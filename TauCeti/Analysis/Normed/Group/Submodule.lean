@@ -6,31 +6,50 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.Submodule
-public import Mathlib.Analysis.Normed.MulAction
 
 /-!
-# Bounded scalar actions on submodules of seminormed modules
+# Submodules of seminormed groups
 
-Mathlib equips submodules and closed submodules of a seminormed module over a ring with the
-restricted seminorm (`Submodule.seminormedAddCommGroup`, `ClosedSubmodule.seminormedAddCommGroup`),
-and equips them with `NormedSpace` when the scalar ring is a normed field
-(`Submodule.normedSpace`, `ClosedSubmodule.normedSpace`). When the scalars form a general
-seminormed ring acting with `IsBoundedSMul`, the restricted action on any submodule or closed
-submodule is again contractive (`IsBoundedSMul`), because the norm of a subtype element equals its
-ambient norm.
+A function on the ambient unit sphere restricts to the unit sphere of a submodule by
+evaluating it at the corresponding ambient unit vectors.
+
+Mathlib's group structure on a closed submodule of a seminormed group comes from
+`ClosedSubmodule.seminormedAddCommGroup`, since `ClosedSubmodule` is only an
+`AddSubmonoidClass`; `ClosedSubmodule.coe_neg` and `ClosedSubmodule.coe_sub` compute the ambient
+value of a negation and a difference.
 -/
 
 public section
 
-variable {R M : Type*} [SeminormedRing R] [SeminormedAddCommGroup M] [Module R M]
-  [IsBoundedSMul R M]
+namespace Submodule
 
-/-- A submodule of a seminormed module with a bounded scalar action inherits a bounded scalar
-action under the subspace norm. -/
-instance Submodule.instIsBoundedSMul (S : Submodule R M) : IsBoundedSMul R S :=
-  IsBoundedSMul.of_norm_smul_le fun r x ↦ norm_smul_le r (x : M)
+variable {𝕜 E α : Type*} [Ring 𝕜] [SeminormedAddCommGroup E] [Module 𝕜 E]
 
-/-- A closed submodule of a seminormed module with a bounded scalar action inherits a bounded
-scalar action under the subspace norm. -/
-instance ClosedSubmodule.instIsBoundedSMul (S : ClosedSubmodule R M) : IsBoundedSMul R S :=
-  IsBoundedSMul.of_norm_smul_le fun r x ↦ norm_smul_le r (x : M)
+/-- Restrict a function on the ambient unit sphere to the unit sphere of a submodule. -/
+def restrictUnitSphere (K : Submodule 𝕜 E) (f : {x : E // ‖x‖ = 1} → α)
+    (v : {x : K // ‖x‖ = 1}) : α :=
+  f ⟨(v.val : E), (Submodule.norm_coe v.val).trans v.property⟩
+
+/-- Evaluate a restricted unit-sphere function at the corresponding ambient unit vector. -/
+@[simp] theorem restrictUnitSphere_apply (K : Submodule 𝕜 E) (f : {x : E // ‖x‖ = 1} → α)
+    (v : {x : K // ‖x‖ = 1}) :
+    K.restrictUnitSphere f v = f ⟨(v.val : E), (Submodule.norm_coe v.val).trans v.property⟩ :=
+  (rfl)
+
+end Submodule
+
+namespace ClosedSubmodule
+
+variable {R M : Type*} [Ring R] [SeminormedAddCommGroup M] [Module R M] {S : ClosedSubmodule R M}
+
+/-- The ambient value of a negation in a closed submodule of a seminormed group. -/
+@[simp, norm_cast]
+theorem coe_neg (x : S) : ((-x : S) : M) = -(x : M) :=
+  (rfl)
+
+/-- The ambient value of a difference in a closed submodule of a seminormed group. -/
+@[simp, norm_cast]
+theorem coe_sub (x y : S) : ((x - y : S) : M) = (x : M) - y :=
+  (rfl)
+
+end ClosedSubmodule

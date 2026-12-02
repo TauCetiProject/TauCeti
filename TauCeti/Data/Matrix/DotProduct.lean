@@ -6,17 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Matrix.Mul
+public import Mathlib.LinearAlgebra.Matrix.Trace
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Algebra.Polynomial.OfFn
 import Mathlib.Algebra.Polynomial.Roots
+import TauCeti.Algebra.BigOperators.Ring.Finset
 
 /-!
 # Dot product lemmas
-
-A vector indexed by `n` can be transported along an injective map `f : n → m` by extending it by
-zero off the range of `f`. Its dot product with any vector indexed by `m` then only sees the
-coordinates in the range of `f`. This lets orthogonality on a subset of coordinates be read off
-in the ambient coordinate space.
 
 A nonnegative vector paired with strictly positive weights has dot product zero precisely when
 the vector is zero.
@@ -27,42 +24,39 @@ space. The vector can be taken of the form `w i = M ^ e i` for a numbering `e` o
 because `w ⬝ᵥ v` is then the value at `M` of a nonzero polynomial with coefficients `v`.
 
 A ring homomorphism carries the bilinear form `v ⬝ᵥ A *ᵥ w` of a (possibly rectangular) matrix
-to the form of the image matrix at the image vectors.
+to the form of the image matrix at the image vectors. Over a commutative semiring the same form is
+the trace of the rank-one matrix `vecMulVec w v` times `A`.
+
+The dot product of a vector with the characteristic vector of a finset is its sum over the finset.
 
 ## Main results
 
-* `Function.Injective.dotProduct_extend_zero`: the dot product with a vector extended by zero
-  along an injective map is the dot product of the pulled-back vectors.
 * `RingHom.map_dotProduct_mulVec`: a ring homomorphism commutes with the bilinear form
   `v ⬝ᵥ A *ᵥ w`.
+* `Matrix.dotProduct_mulVec_eq_trace_vecMulVec_mul`: the bilinear form `w ⬝ᵥ M *ᵥ v` is the
+  trace of `vecMulVec v w * M`.
+* `Matrix.dotProduct_indicator_one`: the dot product with the characteristic vector of a finset
+  `s` is the sum over `s`.
+* `Matrix.intCast_dotProduct`: the dot product of the casts of integer vectors is the cast of their
+  integer dot product.
 * `Matrix.intCast_dotProduct_mulVec`: the form of the cast of an integer matrix, at the casts of
   integer vectors, is the cast of the integer value of the form.
+* `Matrix.indicator_one_dotProduct_one`, `Matrix.indicator_one_dotProduct_self`: the
+  characteristic vector of a finset `s` pairs with the all-ones vector, and with itself, to `#s`.
 * `TauCeti.dotProduct_eq_zero_iff_of_pos`: a nonnegative vector is zero if and only if its pairing
   with strictly positive weights vanishes.
+* `TauCeti.sum_mul_sub_eq_dotProduct_sub`, `TauCeti.sum_mul_sub_eq_sub_dotProduct`: for weights `p`
+  of total weight `1`, the `p`-average of the differences `v i - c` is `p ⬝ᵥ v - c`, and that of
+  the differences `c - v i` is `c - p ⬝ᵥ v`.
+* `TauCeti.dotProduct_ite_eq_zero_of_single_weight`: if a coefficient vector of a single weight
+  pairs to zero with `y`, so does its pairing with the part of `y` of every weight.
 * `Finset.exists_forall_dotProduct_ne_zero`: over an infinite domain, some vector has nonzero dot
   product with each of finitely many nonzero vectors.
 -/
 
 public section
 
-open scoped Matrix
-
-namespace Function.Injective
-
-variable {m n α : Type*} [Fintype m] [Fintype n] [NonUnitalNonAssocSemiring α]
-
-/-- The dot product with a vector extended by zero along an injective map only sees the
-coordinates in the range of that map. -/
-theorem dotProduct_extend_zero {f : n → m} (hf : f.Injective) (x : m → α) (y : n → α) :
-    x ⬝ᵥ f.extend y 0 = (x ∘ f) ⬝ᵥ y := by
-  classical
-  rw [dotProduct, dotProduct, ← Finset.sum_extend_zero_of_injective _ hf fun _ ↦ Finset.mem_univ _]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rcases em (∃ k, f k = i) with ⟨k, rfl⟩ | hi
-  · simp [hf.extend_apply]
-  · simp [extend_apply' _ _ _ hi]
-
-end Function.Injective
+open scoped Finset Matrix
 
 namespace RingHom
 
@@ -80,6 +74,11 @@ namespace Matrix
 
 variable {m n : Type*} [Fintype m] [Fintype n]
 
+/-- The dot product of the casts of integer vectors is the cast of their integer dot product. -/
+theorem intCast_dotProduct {R : Type*} [NonAssocRing R] (v w : m → ℤ) :
+    (fun i ↦ (v i : R)) ⬝ᵥ (fun i ↦ (w i : R)) = ((v ⬝ᵥ w : ℤ) : R) :=
+  ((Int.castRingHom R).map_dotProduct v w).symm
+
 /-- The form of the cast of an integer matrix, at the casts of integer vectors, is the cast of the
 integer value of the form. -/
 theorem intCast_dotProduct_mulVec {R : Type*} [NonAssocRing R] (A : Matrix m n ℤ) (v : m → ℤ)
@@ -87,6 +86,40 @@ theorem intCast_dotProduct_mulVec {R : Type*} [NonAssocRing R] (A : Matrix m n �
     (fun i ↦ (v i : R)) ⬝ᵥ A.map (Int.cast : ℤ → R) *ᵥ (fun i ↦ (w i : R)) =
       ((v ⬝ᵥ A *ᵥ w : ℤ) : R) :=
   ((Int.castRingHom R).map_dotProduct_mulVec A v w).symm
+
+/-- The bilinear form `w ⬝ᵥ M *ᵥ v` of a (possibly rectangular) matrix is the trace of the
+rank-one matrix `vecMulVec v w` times `M`. -/
+theorem dotProduct_mulVec_eq_trace_vecMulVec_mul {R : Type*} [CommSemiring R] (v : n → R)
+    (w : m → R) (M : Matrix m n R) : w ⬝ᵥ M *ᵥ v = (vecMulVec v w * M).trace := by
+  rw [vecMulVec_mul, trace_vecMulVec, dotProduct_mulVec, dotProduct_comm]
+
+/-- The dot product of `x` with the characteristic vector of a finset `s` is the sum of `x`
+over `s`. -/
+@[simp]
+theorem dotProduct_indicator_one {R : Type*} [NonAssocSemiring R] (x : m → R) (s : Finset m) :
+    x ⬝ᵥ (s : Set m).indicator 1 = ∑ i ∈ s, x i := by
+  classical
+  simp [dotProduct, Set.indicator_apply, Finset.sum_ite_mem]
+
+/-- The dot product of the characteristic vector of a finset `s` with `x` is the sum of `x`
+over `s`. -/
+@[simp]
+theorem indicator_one_dotProduct {R : Type*} [NonAssocSemiring R] (s : Finset m) (x : m → R) :
+    (s : Set m).indicator 1 ⬝ᵥ x = ∑ i ∈ s, x i := by
+  classical
+  simp [dotProduct, Set.indicator_apply, Finset.sum_ite_mem]
+
+/-- The characteristic vector of a finset `s` pairs with the all-ones vector to `#s`. -/
+theorem indicator_one_dotProduct_one {R : Type*} [NonAssocSemiring R] (s : Finset m) :
+    (s : Set m).indicator 1 ⬝ᵥ (1 : m → R) = #s := by
+  classical
+  simp [dotProduct, Set.indicator_apply]
+
+/-- The characteristic vector of a finset `s` has squared norm `#s`. -/
+theorem indicator_one_dotProduct_self {R : Type*} [NonAssocSemiring R] (s : Finset m) :
+    (s : Set m).indicator 1 ⬝ᵥ (s : Set m).indicator (1 : m → R) = #s := by
+  classical
+  simp [dotProduct, Set.indicator_apply]
 
 end Matrix
 
@@ -101,6 +134,33 @@ theorem dotProduct_eq_zero_iff_of_pos {ι R : Type*} [Fintype ι] [NonUnitalNonA
     c ⬝ᵥ x = 0 ↔ x = 0 := by
   simp [dotProduct, Finset.sum_eq_zero_iff_of_nonneg fun j _ ↦ mul_nonneg (hc j).le (hx j),
     (hc _).ne', funext_iff]
+
+/-- For weights `p` of total weight `1`, the `p`-average of the differences `v i - c` is
+`p ⬝ᵥ v - c`. -/
+theorem sum_mul_sub_eq_dotProduct_sub {ι R : Type*} [Fintype ι] [NonAssocRing R] {p : ι → R}
+    (hp : ∑ i, p i = 1) (v : ι → R) (c : R) : ∑ i, p i * (v i - c) = p ⬝ᵥ v - c := by
+  simp only [mul_sub, Finset.sum_sub_distrib, sum_mul_const_of_sum_eq_one hp, dotProduct]
+
+/-- For weights `p` of total weight `1`, the `p`-average of the differences `c - v i` is
+`c - p ⬝ᵥ v`. -/
+theorem sum_mul_sub_eq_sub_dotProduct {ι R : Type*} [Fintype ι] [NonAssocRing R] {p : ι → R}
+    (hp : ∑ i, p i = 1) (v : ι → R) (c : R) : ∑ i, p i * (c - v i) = c - p ⬝ᵥ v := by
+  simp only [mul_sub, Finset.sum_sub_distrib, sum_mul_const_of_sum_eq_one hp, dotProduct]
+
+/-- Let `a` be a coefficient vector of a single weight `w` (`a d = 0` unless `u d = w`). If the
+combination of the `y d` with coefficients `a` vanishes, then so does its part of every weight
+`m`. -/
+theorem dotProduct_ite_eq_zero_of_single_weight {R s Λ : Type*}
+    [NonUnitalNonAssocSemiring R] [Fintype s] [DecidableEq Λ] (u : s → Λ) (y a : s → R) {w : Λ}
+    (hw : ∀ d, u d ≠ w → a d = 0) (hy : a ⬝ᵥ y = 0) (m : Λ) :
+    (a ⬝ᵥ fun d ↦ if u d = m then y d else 0) = 0 := by
+  simp only [dotProduct, mul_ite, mul_zero, ← Finset.sum_filter] at hy ⊢
+  -- Only the weight `w` contributes.
+  by_cases hm : m = w
+  · subst hm
+    rwa [Finset.sum_filter_of_ne fun d _ hd ↦ not_not.mp fun h ↦ hd (by rw [hw d h, zero_mul])]
+  · exact Finset.sum_eq_zero fun d hd ↦ by
+      rw [hw d ((Finset.mem_filter.mp hd).2 ▸ hm), zero_mul]
 
 end TauCeti
 

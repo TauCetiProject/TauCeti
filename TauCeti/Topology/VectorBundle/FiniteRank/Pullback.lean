@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.VectorBundle.FiniteRank.Biproduct
+public import Mathlib.CategoryTheory.IsomorphismClasses
 public import Mathlib.Topology.VectorBundle.Constructions
+import TauCeti.Topology.VectorBundle.Pullback
 
 /-!
 # Pullback of point-indexed finite-rank bundle cores
@@ -18,13 +20,17 @@ presenting bundles in the universe of their base.
 
 `FiniteRankBundleCore.pullbackFunctor` pulls back both bundles and continuous linear
 bundle maps, and preserves addition. Identity and composition of base maps give
-strict equalities of functors, not just equality of bundle classes. Pullback is also strictly
-compatible with trivial cores and Whitney sums (`pullback_trivial`, `pullback_whitneySum`) together
-with the Whitney projections, inclusions, pairings, copairings, and direct sums of maps.
-The reconstructed bundle is identified with Mathlib's actual pullback by `pullbackHomeomorph`,
-which carries each core chart to Mathlib's pulled-back trivialization
-(`pullbackHomeomorph_localTriv`, `pullback_trivializationAt_eq`), and lifts to the original core
-total space via `pullbackLift`.
+strict equalities of functors, not just equality of bundle classes, and `pullbackRankClass`
+gives the induced contravariant action on isomorphism classes of fixed rank. Pullback is also
+strictly compatible with trivial cores, constant maps, constant intertwining morphisms and
+isomorphisms, Whitney sums, and actual bundles (`pullback_trivial`, `pullback_const`,
+`pullbackMap_constHom`, `pullbackMap_constIso_hom`, `pullbackMap_constIso_inv`,
+`pullback_whitneySum`, `pullback_ofBundle`) together with the Whitney projections, inclusions,
+pairings, copairings, and direct sums of maps.
+The reconstructed bundle is identified with Mathlib's actual pullback by `pullbackHomeomorph`
+(and for `ofBundle` by `pullbackOfBundleHomeomorph`), which carries each core chart to
+Mathlib's pulled-back trivialization (`pullbackHomeomorph_localTriv`,
+`pullback_trivializationAt_eq`), and lifts to the original core total space via `pullbackLift`.
 
 The construction uses Mathlib's vector-bundle cores and native pullback topology,
 and `VectorBundleCore.CoordinateHom` for descent of continuous linear bundle maps.
@@ -32,7 +38,7 @@ and `VectorBundleCore.CoordinateHom` for descent of continuous linear bundle map
 
 public section
 
-open Bundle CategoryTheory VectorBundleCore
+open Bundle CategoryTheory Set VectorBundleCore
 
 namespace TauCeti.FiniteRankBundleCore
 
@@ -70,6 +76,11 @@ def pullback (A : FiniteRankBundleCore 𝕜 Y) (f : C(X, Y)) : FiniteRankBundleC
     ((A.pullback f).core.localTriv i).baseSet =
       f ⁻¹' (A.core.localTriv (f i)).baseSet := (rfl)
 
+/-- A point lies in the chart `i` of the pullback exactly when its image lies in the chart `f i`
+of the original core. -/
+theorem mem_baseSet_pullback {A : FiniteRankBundleCore 𝕜 Y} {f : C(X, Y)} {i x : X} :
+    x ∈ (A.pullback f).core.baseSet i ↔ f x ∈ A.core.baseSet (f i) := Iff.rfl
+
 @[simp] theorem coordChange_pullback (A : FiniteRankBundleCore 𝕜 Y) (f : C(X, Y))
     (i j x : X) :
     (A.pullback f).core.coordChange i j x = A.core.coordChange (f i) (f j) (f x) := (rfl)
@@ -78,24 +89,94 @@ def pullback (A : FiniteRankBundleCore 𝕜 Y) (f : C(X, Y)) : FiniteRankBundleC
 @[simp] theorem pullback_trivial (f : C(X, Y)) (n : ℕ) :
     (trivial 𝕜 Y n).pullback f = trivial 𝕜 X n := (rfl)
 
+/-- `pullback_trivial` as an isomorphism, by the identity on every fibre. Use it to compose
+pulled-back morphisms with morphisms out of or into the trivial core on the new base. -/
+def pullbackTrivialIso (f : C(X, Y)) (n : ℕ) : (trivial 𝕜 Y n).pullback f ≅ trivial 𝕜 X n :=
+  eqToIso (pullback_trivial f n)
+
+@[simp] theorem fiberMap_pullbackTrivialIso_hom (f : C(X, Y)) (n : ℕ) (x : X) :
+    (pullbackTrivialIso (𝕜 := 𝕜) f n).hom.fiberMap x = ContinuousLinearMap.id 𝕜 (Fin n → 𝕜) :=
+  fiberMap_id _ x
+
+@[simp] theorem fiberMap_pullbackTrivialIso_inv (f : C(X, Y)) (n : ℕ) (x : X) :
+    (pullbackTrivialIso (𝕜 := 𝕜) f n).inv.fiberMap x = ContinuousLinearMap.id 𝕜 (Fin n → 𝕜) :=
+  fiberMap_id _ x
+
+/-- Pulling back any core along a constant map gives the trivial core of the same rank. -/
+@[simp] theorem pullback_const (A : FiniteRankBundleCore 𝕜 Y) (y : Y) :
+    A.pullback (ContinuousMap.const X y) = trivial 𝕜 X A.rank := by
+  have hbase : (fun _ : X ↦ (ContinuousMap.const X y) ⁻¹' A.core.baseSet y) = fun _ ↦ Set.univ :=
+    funext fun _ ↦ Set.eq_univ_of_forall fun _ ↦ by
+      simpa only [Set.mem_preimage, ContinuousMap.const_apply, A.indexAt_eq] using
+        A.core.mem_baseSet_at y
+  have hcoord : (fun (_ _ _ : X) ↦ A.core.coordChange y y y) =
+      fun _ _ _ ↦ ContinuousLinearMap.id 𝕜 (Fin A.rank → 𝕜) :=
+    funext fun _ ↦ funext fun _ ↦ funext fun _ ↦ A.coordChange_self y
+  dsimp only [pullback, trivial, ContinuousMap.const_apply]; congr
+
 /-- Pulling back commutes strictly with Whitney sums. -/
 @[simp] theorem pullback_whitneySum (A D : FiniteRankBundleCore 𝕜 Y) (f : C(X, Y)) :
     (whitneySum A D).pullback f = whitneySum (A.pullback f) (D.pullback f) := (rfl)
+
+/-- A morphism between pullback cores is continuous in any two old charts, including charts
+whose centres do not lie in the images of the pullback maps. -/
+theorem continuousOn_pullback_inChartCoordinates
+    {C : FiniteRankBundleCore 𝕜 X} {E : FiniteRankBundleCore 𝕜 Y}
+    {l : C(Z, X)} {r : C(Z, Y)} (a : C.pullback l ⟶ E.pullback r) (i : X) (j : Y) :
+    ContinuousOn (fun x ↦ (E.core.coordChange (r x) j (r x)).comp
+      ((a.fiberMap x).comp (C.core.coordChange i (l x) (l x))))
+      (l ⁻¹' C.core.baseSet i ∩ r ⁻¹' E.core.baseSet j) := by
+  let S := l ⁻¹' C.core.baseSet i ∩ r ⁻¹' E.core.baseSet j
+  apply continuousOn_of_locally_continuousOn
+  intro x _
+  let T := l ⁻¹' C.core.baseSet (l x) ∩ r ⁻¹' E.core.baseSet (r x)
+  have hTo : IsOpen T := ((C.core.isOpen_baseSet (l x)).preimage l.continuous).inter
+    ((E.core.isOpen_baseSet (r x)).preimage r.continuous)
+  have hxT : x ∈ T := ⟨C.mem_baseSet_self _, E.mem_baseSet_self _⟩
+  refine ⟨T, hTo, hxT, ?_⟩
+  rw [continuousOn_iff_continuous_domRestrict]
+  let q : ↥(S ∩ T) → ↥((C.pullback l).core.baseSet x ∩ (E.pullback r).core.baseSet x) :=
+    fun z ↦ ⟨z.val, z.property.right⟩
+  have hq : Continuous q := continuous_subtypeVal.subtype_mk _
+  have hm := (a.operator x x).continuous.comp hq
+  have hl : Continuous (fun z : ↥(S ∩ T) ↦ C.core.coordChange i (l x) (l z)) :=
+    (C.core.continuousOn_coordChange i (l x)).comp_continuous
+      (l.continuous.comp continuous_subtypeVal)
+      (fun z ↦ ⟨z.property.left.left, z.property.right.left⟩)
+  have hr : Continuous (fun z : ↥(S ∩ T) ↦ E.core.coordChange (r x) j (r z)) :=
+    (E.core.continuousOn_coordChange (r x) j).comp_continuous
+      (r.continuous.comp continuous_subtypeVal)
+      (fun z ↦ ⟨z.property.right.right, z.property.left.right⟩)
+  refine (hr.clm_comp (hm.clm_comp hl)).congr fun z ↦ ?_
+  apply ContinuousLinearMap.ext
+  intro v
+  have h := a.operator_eq x x (q z)
+  rw [inChartCoordinates_core] at h
+  simp only [coordChange_pullback] at h
+  -- Expand evaluation of the three composed chart operators before the cocycle laws.
+  simp only [Function.comp_apply, Set.domRestrict, ContinuousLinearMap.comp_apply]
+  rw [h]
+  simp only [ContinuousLinearMap.comp_apply]
+  rw [C.core.coordChange_comp i (l x) (l z) (l z)
+      ⟨⟨z.property.left.left, z.property.right.left⟩, C.mem_baseSet_self _⟩,
+    E.core.coordChange_comp (r z) (r x) j (r z)
+      ⟨⟨E.mem_baseSet_self _, z.property.right.right⟩, z.property.left.right⟩]
 
 /-- Pull back compatible chart operators. Their continuity is inherited by composition
 with the map between the actual chart intersections. -/
 def pullbackMap {A D : FiniteRankBundleCore 𝕜 Y} (a : A ⟶ D) (f : C(X, Y)) :
     A.pullback f ⟶ D.pullback f where
   operator i j := (a.operator (f i) (f j)).comp
-    ⟨fun x => ⟨f x, x.2⟩, (f.continuous.comp continuous_subtype_val).subtype_mk _⟩
+    ⟨fun x => ⟨f x, x.property⟩, (f.continuous.comp continuous_subtypeVal).subtype_mk _⟩
   compatible i i' j j' x hi hi' hj hj' v :=
     a.compatible (f i) (f i') (f j) (f j') (f x) hi hi' hj hj' v
 
 @[simp] theorem operator_pullbackMap {A D : FiniteRankBundleCore 𝕜 Y} (a : A ⟶ D)
     (f : C(X, Y)) (i j : X) :
     (pullbackMap a f).operator i j = (a.operator (f i) (f j)).comp
-      ⟨fun x : ↥((A.pullback f).core.baseSet i ∩ (D.pullback f).core.baseSet j) => ⟨f x, x.2⟩,
-        (f.continuous.comp continuous_subtype_val).subtype_mk _⟩ := (rfl)
+      ⟨fun x : ↥((A.pullback f).core.baseSet i ∩ (D.pullback f).core.baseSet j) => ⟨f x,
+          x.property⟩,
+        (f.continuous.comp continuous_subtypeVal).subtype_mk _⟩ := (rfl)
 
 /-- In preferred coordinates pullback simply evaluates the original map at `f x`. -/
 @[simp] theorem fiberMap_pullbackMap {A D : FiniteRankBundleCore 𝕜 Y} (a : A ⟶ D)
@@ -106,7 +187,7 @@ def pullbackMap {A D : FiniteRankBundleCore 𝕜 Y} (a : A ⟶ D) (f : C(X, Y)) 
     (fun x => a.fiberMap (f x)) (fun i j x v => by
       -- Normalize the dependent finite-coordinate models before comparing chart operators.
       dsimp only [pullback, pullbackMap, ContinuousMap.comp_apply, ContinuousMap.coe_mk, id_eq]
-      convert a.coordChange_fiberMap (f i) (f j) x.2.1 x.2.2 v using 1 <;>
+      convert a.coordChange_fiberMap (f i) (f j) x.property.1 x.property.2 v using 1 <;>
         simp only [A.indexAt_eq, D.indexAt_eq])) x
 
 /-- Pulling back a cocycle morphism with bijective fibre maps preserves fibrewise bijectivity. -/
@@ -214,16 +295,60 @@ instance (f : C(X, Y)) : (pullbackFunctor (𝕜 := 𝕜) f).Additive where
   exact (fiberMap_pullbackMap (pullbackMap a g) f x).trans
     ((fiberMap_pullbackMap a g (f x)).trans (fiberMap_pullbackMap a (g.comp f) x).symm)
 
+/-- Pulling back a constant intertwining bundle map gives the constant intertwining bundle map
+with the same coordinate matrix over the new base. -/
+@[simp] theorem pullbackMap_constHom {A D : FiniteRankBundleCore 𝕜 Y}
+    (hbase : ∀ i, A.core.baseSet i ⊆ D.core.baseSet i)
+    (T : (Fin A.rank → 𝕜) →L[𝕜] (Fin D.rank → 𝕜))
+    (hT : ∀ i j y, y ∈ A.core.baseSet i → y ∈ A.core.baseSet j →
+      T.comp (A.core.coordChange i j y) = (D.core.coordChange i j y).comp T)
+    (f : C(X, Y)) :
+    pullbackMap (constHom hbase T hT) f =
+      constHom (A := A.pullback f) (D := D.pullback f)
+        (fun x => Set.preimage_mono (hbase (f x))) T
+        (fun i j x hi hj => hT (f i) (f j) (f x) hi hj) :=
+  hom_ext fun _ => by simp
+
+/-- Pulling back the forward morphism of `constIso` gives the forward morphism of `constIso`
+on the pulled-back cores. -/
+@[simp] theorem pullbackMap_constIso_hom {A D : FiniteRankBundleCore 𝕜 Y}
+    (hbase : ∀ i, A.core.baseSet i ⊆ D.core.baseSet i)
+    (e : (Fin A.rank → 𝕜) ≃L[𝕜] (Fin D.rank → 𝕜))
+    (he : ∀ i j y, y ∈ A.core.baseSet i → y ∈ A.core.baseSet j →
+      (e : (Fin A.rank → 𝕜) →L[𝕜] (Fin D.rank → 𝕜)).comp (A.core.coordChange i j y) =
+        (D.core.coordChange i j y).comp (e : (Fin A.rank → 𝕜) →L[𝕜] (Fin D.rank → 𝕜)))
+    (f : C(X, Y)) :
+    pullbackMap (constIso hbase e he).hom f =
+      (constIso (A := A.pullback f) (D := D.pullback f)
+        (fun x => Set.preimage_mono (hbase (f x))) e
+        (fun i j x hi hj => he (f i) (f j) (f x) hi hj)).hom :=
+  hom_ext fun _ => by simp
+
+/-- Pulling back the inverse morphism of `constIso` gives the inverse morphism of `constIso`
+on the pulled-back cores. -/
+@[simp] theorem pullbackMap_constIso_inv {A D : FiniteRankBundleCore 𝕜 Y}
+    (hbase : ∀ i, A.core.baseSet i ⊆ D.core.baseSet i)
+    (e : (Fin A.rank → 𝕜) ≃L[𝕜] (Fin D.rank → 𝕜))
+    (he : ∀ i j y, y ∈ A.core.baseSet i → y ∈ A.core.baseSet j →
+      (e : (Fin A.rank → 𝕜) →L[𝕜] (Fin D.rank → 𝕜)).comp (A.core.coordChange i j y) =
+        (D.core.coordChange i j y).comp (e : (Fin A.rank → 𝕜) →L[𝕜] (Fin D.rank → 𝕜)))
+    (f : C(X, Y)) :
+    pullbackMap (constIso hbase e he).inv f =
+      (constIso (A := A.pullback f) (D := D.pullback f)
+        (fun x => Set.preimage_mono (hbase (f x))) e
+        (fun i j x hi hj => he (f i) (f j) (f x) hi hj)).inv :=
+  hom_ext fun _ => by simp
+
 private def pullbackTotalEquiv (A : FiniteRankBundleCore 𝕜 Y) (f : C(X, Y)) :
     (A.pullback f).core.TotalSpace ≃ TotalSpace (Fin A.rank → 𝕜) ((⇑f) *ᵖ A.core.Fiber) where
-  toFun p := ⟨p.proj, p.2⟩
-  invFun p := ⟨p.proj, p.2⟩
+  toFun p := ⟨p.proj, p.snd⟩
+  invFun p := ⟨p.proj, p.snd⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
 private theorem pullback_chart (A : FiniteRankBundleCore 𝕜 Y) (f : C(X, Y))
     (i : X) (p : (A.pullback f).core.TotalSpace) :
-    ((A.core.localTriv (f i)) ⟨f p.proj, p.2⟩).2 =
+    ((A.core.localTriv (f i)) ⟨f p.proj, p.snd⟩).2 =
       (((A.pullback f).core.localTriv i) p).2 := by
   simp only [localTriv_apply, indexAt_eq, coordChange_pullback]
 
@@ -231,7 +356,7 @@ private theorem pullback_chart (A : FiniteRankBundleCore 𝕜 Y) (f : C(X, Y))
 covering `f` on the base and acting as the identity on preferred fibre coordinates. -/
 def pullbackLift (A : FiniteRankBundleCore 𝕜 Y) (f : C(X, Y))
     (p : (A.pullback f).core.TotalSpace) : A.core.TotalSpace :=
-  ⟨f p.proj, p.2⟩
+  ⟨f p.proj, p.snd⟩
 
 /-- The base projection of `pullbackLift` applies `f` to the base projection. -/
 @[simp] theorem pullbackLift_proj (A : FiniteRankBundleCore 𝕜 Y) (f : C(X, Y))
@@ -241,7 +366,7 @@ def pullbackLift (A : FiniteRankBundleCore 𝕜 Y) (f : C(X, Y))
 /-- On preferred fibre coordinates, `pullbackLift` acts as the identity. -/
 @[simp] theorem pullbackLift_snd (A : FiniteRankBundleCore 𝕜 Y) (f : C(X, Y))
     (p : (A.pullback f).core.TotalSpace) :
-    (A.pullbackLift f p).2 = p.2 := (rfl)
+    (A.pullbackLift f p).snd = p.snd := (rfl)
 
 /-- On a fibre coordinate pair `⟨x, v⟩`, `pullbackLift` shifts the base point to `f x`. -/
 @[simp] theorem pullbackLift_mk (A : FiniteRankBundleCore 𝕜 Y) (f : C(X, Y))
@@ -252,7 +377,7 @@ def pullbackLift (A : FiniteRankBundleCore 𝕜 Y) (f : C(X, Y))
 coordinates. -/
 theorem pullbackLift_eq_mk (A : FiniteRankBundleCore 𝕜 Y) (f : C(X, Y))
     (p : (A.pullback f).core.TotalSpace) {y : Y} {v : Fin A.rank → 𝕜}
-    (hy : f p.proj = y) (hv : p.2 = v) :
+    (hy : f p.proj = y) (hv : p.snd = v) :
     A.pullbackLift f p = ⟨y, v⟩ :=
   TotalSpace.ext ((A.pullbackLift_proj f p).trans hy)
     (heq_of_eq ((A.pullbackLift_snd f p).trans hv))
@@ -261,7 +386,7 @@ theorem pullbackLift_eq_mk (A : FiniteRankBundleCore 𝕜 Y) (f : C(X, Y))
 coordinates. -/
 @[simp] theorem pullbackLift_id (A : FiniteRankBundleCore 𝕜 Y)
     (p : (A.pullback (ContinuousMap.id Y)).core.TotalSpace) :
-    A.pullbackLift (ContinuousMap.id Y) p = ⟨p.proj, p.2⟩ :=
+    A.pullbackLift (ContinuousMap.id Y) p = ⟨p.proj, p.snd⟩ :=
   A.pullbackLift_eq_mk (ContinuousMap.id Y) p rfl rfl
 
 /-- The canonical lift of a composite pullback factors through the two individual lifts. -/
@@ -275,7 +400,7 @@ theorem continuous_pullbackLift (A : FiniteRankBundleCore 𝕜 Y) (f : C(X, Y)) 
   refine continuous_iff_continuousAt.2 fun p => ?_
   rw [FiberBundle.continuousAt_totalSpace]
   refine ⟨(f.continuous.comp (A.pullback f).core.continuous_proj).continuousAt, ?_⟩
-  have hp := (A.pullback f).core.mem_source_at p.proj p.2
+  have hp := (A.pullback f).core.mem_source_at p.proj p.snd
   have hc := (((A.pullback f).core.localTrivAt p.proj).continuousOn.continuousAt
     (((A.pullback f).core.localTrivAt p.proj).open_source.mem_nhds hp)).snd
   apply hc.congr_of_eventuallyEq
@@ -296,7 +421,7 @@ def pullbackHomeomorph (A : FiniteRankBundleCore 𝕜 Y) (f : C(X, Y)) :
     rw [FiberBundle.continuousAt_totalSpace]
     refine ⟨(Pullback.continuous_proj (Fin A.rank → 𝕜) A.core.Fiber f).continuousAt, ?_⟩
     let e := A.core.localTriv (f p.proj)
-    have hp : (⟨f p.proj, p.2⟩ : A.core.TotalSpace) ∈ e.source := by
+    have hp : (⟨f p.proj, p.snd⟩ : A.core.TotalSpace) ∈ e.source := by
       apply (A.core.mem_localTriv_source (f p.proj) _).2
       simpa only [A.indexAt_eq] using A.core.mem_baseSet_at (f p.proj)
     have hc := (e.continuousOn.continuousAt (e.open_source.mem_nhds hp)).comp
@@ -305,15 +430,15 @@ def pullbackHomeomorph (A : FiniteRankBundleCore 𝕜 Y) (f : C(X, Y)) :
     apply hc.snd.congr_of_eventuallyEq
     filter_upwards [] with q
     simp only [VectorBundleCore.trivializationAt, localTrivAt, indexAt_eq, pullbackTotalEquiv]
-    exact (pullback_chart A f p.proj (⟨q.proj, q.2⟩ : _)).symm
+    exact (pullback_chart A f p.proj (⟨q.proj, q.snd⟩ : _)).symm
 
 @[simp] theorem pullbackHomeomorph_apply (A : FiniteRankBundleCore 𝕜 Y) (f : C(X, Y))
     (p : (A.pullback f).core.TotalSpace) :
-    A.pullbackHomeomorph f p = ⟨p.proj, p.2⟩ := (rfl)
+    A.pullbackHomeomorph f p = ⟨p.proj, p.snd⟩ := (rfl)
 
 @[simp] theorem pullbackHomeomorph_symm_apply (A : FiniteRankBundleCore 𝕜 Y) (f : C(X, Y))
     (p : TotalSpace (Fin A.rank → 𝕜) ((⇑f) *ᵖ A.core.Fiber)) :
-    (A.pullbackHomeomorph f).symm p = ⟨p.proj, p.2⟩ := (rfl)
+    (A.pullbackHomeomorph f).symm p = ⟨p.proj, p.snd⟩ := (rfl)
 
 /-- Mathlib's `Pullback.lift f` composed with `pullbackHomeomorph` is `pullbackLift`. -/
 theorem lift_pullbackHomeomorph (A : FiniteRankBundleCore 𝕜 Y) (f : C(X, Y))
@@ -462,4 +587,73 @@ pulled-back Whitney sum. -/
 
 end WhitneySum
 
+section OfBundle
+variable {n : ℕ} (E : Y → Type*) [∀ y, AddCommMonoid (E y)] [∀ y, Module 𝕜 (E y)]
+  [∀ y, TopologicalSpace (E y)] [TopologicalSpace (TotalSpace (Fin n → 𝕜) E)]
+  [FiberBundle (Fin n → 𝕜) E] [VectorBundle 𝕜 (Fin n → 𝕜) E] (f : C(X, Y))
+/-- Pulling back `ofBundle 𝕜 n E` along `f` agrees strictly with `ofBundle 𝕜 n ((⇑f) *ᵖ E)`. -/
+@[simp] theorem pullback_ofBundle :
+    (ofBundle 𝕜 n E).pullback f = ofBundle 𝕜 n ((⇑f) *ᵖ E) := by
+  have htriv (k : X) : trivializationAt (Fin n → 𝕜) ((⇑f) *ᵖ E) k =
+      (trivializationAt (Fin n → 𝕜) E (f k)).pullback f :=
+    FiberBundle.pullback_trivializationAt' (F := Fin n → 𝕜) (E := E) f k
+  dsimp only [pullback, ofBundle]; congr
+  · funext x; rw [VectorBundleCore.baseSet_at, VectorBundleCore.baseSet_at,
+      pointIndexedCore_localTriv_baseSet, pointIndexedCore_localTriv_baseSet,
+      htriv x, Trivialization.pullback_baseSet]
+  · funext x; exact (pointIndexedCore_indexAt 𝕜 (Fin n → 𝕜) ((⇑f) *ᵖ E) x).symm
+  · funext i j x; rw [pointIndexedCore_coordChange, pointIndexedCore_coordChange]; simp only [htriv]
+    rw [Trivialization.coordChangeL_pullback]
+
+/-- Reconstruction of `(ofBundle 𝕜 n E).pullback f` is homeomorphic to Mathlib's pullback bundle
+`TotalSpace (Fin n → 𝕜) ((⇑f) *ᵖ E)`, acting via `pointIndexedCoreFiberEquiv` at `f x`. -/
+noncomputable def pullbackOfBundleHomeomorph :
+    ((ofBundle 𝕜 n E).pullback f).core.TotalSpace ≃ₜ TotalSpace (Fin n → 𝕜) ((⇑f) *ᵖ E) where
+  toFun p := ⟨p.proj, pointIndexedCoreFiberEquiv 𝕜 (Fin n → 𝕜) E (f p.proj) p.snd⟩
+  invFun p := ⟨p.proj, (pointIndexedCoreFiberEquiv 𝕜 (Fin n → 𝕜) E (f p.proj)).symm p.snd⟩
+  left_inv := fun ⟨x, v⟩ ↦ congrArg (TotalSpace.mk x)
+    ((pointIndexedCoreFiberEquiv 𝕜 (Fin n → 𝕜) E (f x)).symm_apply_apply v)
+  right_inv := fun ⟨x, v⟩ ↦ congrArg (TotalSpace.mk x)
+    ((pointIndexedCoreFiberEquiv 𝕜 (Fin n → 𝕜) E (f x)).apply_symm_apply v)
+  continuous_toFun := by
+    rw [(inducing_pullbackTotalSpaceEmbedding (Fin n → 𝕜) E f).continuous_iff]
+    exact ((ofBundle 𝕜 n E).pullback f).core.continuous_proj.prodMk
+      (((pointIndexedCoreHomeomorph 𝕜 (Fin n → 𝕜) E).continuous.comp
+        (continuous_pullbackLift (ofBundle 𝕜 n E) f)).congr fun ⟨x, v⟩ ↦
+          pointIndexedCoreHomeomorph_apply 𝕜 (Fin n → 𝕜) E ⟨f x, v⟩)
+  continuous_invFun := (continuous_core_pullback_iff (ofBundle 𝕜 n E) f).2
+    ⟨Pullback.continuous_proj (Fin n → 𝕜) E f,
+      (((pointIndexedCoreHomeomorph 𝕜 (Fin n → 𝕜) E).symm.continuous.comp
+        (Pullback.continuous_lift (Fin n → 𝕜) E f)).congr fun ⟨x, v⟩ ↦
+          pointIndexedCoreHomeomorph_symm_apply 𝕜 (Fin n → 𝕜) E ⟨f x, v⟩)⟩
+@[simp] theorem pullbackOfBundleHomeomorph_apply
+    (p : ((ofBundle 𝕜 n E).pullback f).core.TotalSpace) :
+    pullbackOfBundleHomeomorph E f p =
+      ⟨p.proj, pointIndexedCoreFiberEquiv 𝕜 (Fin n → 𝕜) E (f p.proj) p.snd⟩ := (rfl)
+@[simp] theorem pullbackOfBundleHomeomorph_symm_apply
+    (p : TotalSpace (Fin n → 𝕜) ((⇑f) *ᵖ E)) :
+    (pullbackOfBundleHomeomorph E f).symm p =
+      ⟨p.proj, (pointIndexedCoreFiberEquiv 𝕜 (Fin n → 𝕜) E (f p.proj)).symm p.snd⟩ := (rfl)
+end OfBundle
+
+variable (𝕜) in
+/-- Isomorphism classes of rank-`n` vector-bundle cores over `X`. -/
+abbrev RankClass (X : Type u) [TopologicalSpace X] (n : ℕ) :=
+  Quotient ((CategoryTheory.isIsomorphicSetoid (FiniteRankBundleCore 𝕜 X)).comap
+    (Subtype.val : {A : FiniteRankBundleCore 𝕜 X // A.rank = n} → _))
+
+/-- Pullback of isomorphism classes of rank-`n` vector-bundle cores along `f : C(X, Y)`. -/
+def pullbackRankClass (f : C(X, Y)) (n : ℕ) : RankClass 𝕜 Y n → RankClass 𝕜 X n :=
+  Quotient.map (fun A ↦ ⟨A.val.pullback f, A.property⟩) fun _ _ ⟨α⟩ ↦ ⟨(pullbackFunctor f).mapIso α⟩
+@[simp] theorem pullbackRankClass_mk (f : C(X, Y)) (n : ℕ)
+    (A : {A : FiniteRankBundleCore 𝕜 Y // A.rank = n}) :
+    pullbackRankClass f n (Quotient.mk _ A) = Quotient.mk _ ⟨A.val.pullback f, A.property⟩ := (rfl)
+@[simp] theorem pullbackRankClass_id (n : ℕ)
+    (c : RankClass 𝕜 Y n) :
+    pullbackRankClass (ContinuousMap.id Y) n c = c :=
+  Quotient.inductionOn c fun A ↦ congrArg (Quotient.mk _) (Subtype.ext (pullback_id A.val))
+@[simp] theorem pullbackRankClass_comp (f : C(X, Y)) (g : C(Y, Z)) (n : ℕ)
+    (c : RankClass 𝕜 Z n) :
+    pullbackRankClass f n (pullbackRankClass g n c) = pullbackRankClass (g.comp f) n c :=
+  Quotient.inductionOn c fun A ↦ congrArg (Quotient.mk _) (Subtype.ext (pullback_comp A.val f g))
 end TauCeti.FiniteRankBundleCore

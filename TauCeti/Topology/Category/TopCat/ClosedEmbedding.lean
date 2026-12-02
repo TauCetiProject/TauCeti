@@ -20,7 +20,10 @@ closed embeddings, and proves that it is stable under the operations used to bui
 complexes:
 
 * cobase change: in a pushout square, the map opposite to a closed embedding is a closed
-  embedding (`TauCeti.TopCat.isClosedEmbedding_of_isPushout`);
+  embedding (`TauCeti.TopCat.isClosedEmbedding_of_isPushout`). Along the way, injectivity
+  transfers to the opposite map (`TauCeti.TopCat.injective_of_isPushout`), and when the
+  attaching map is injective, a point of one piece equals a point of the other exactly when both
+  come from the same attaching point (`TauCeti.TopCat.inl_eq_inr_iff_of_isPushout`);
 * coproducts: a coproduct of closed embeddings is a closed embedding
   (`TauCeti.TopCat.isClosedEmbedding_sigmaMap`);
 * transfinite composition: if every successor map of a well-order-continuous diagram is a closed
@@ -90,21 +93,31 @@ theorem isClosed_iff_of_isPushout (sq : IsPushout g f f' g') (s : Set B') :
   · exact h₁
   · exact h₂
 
+/-- An injective map in a pushout of topological spaces makes the opposite map injective. -/
+theorem injective_of_isPushout (sq : IsPushout g f f' g') (hf : Function.Injective f) :
+    Function.Injective f' :=
+  Types.pushoutCocone_inr_injective_of_isColimit
+    ((forget TopCat).map_isPushout sq.flip).isColimit hf
+
+/-- When the first attaching map is injective, a mixed equality in a topological pushout
+comes from an attaching point. -/
+theorem inl_eq_inr_iff_of_isPushout (sq : IsPushout g f f' g') (hg : Function.Injective g)
+    (x : B) (y : A') : f' x = g' y ↔ ∃ z, g z = x ∧ f z = y :=
+  Types.pushoutCocone_inl_eq_inr_iff_of_isColimit
+    ((forget TopCat).map_isPushout sq).isColimit hg x y
+
 /-- In `TopCat`, the cobase change of a closed embedding is a closed embedding: in a pushout
 square, the map opposite to a closed embedding is a closed embedding. -/
 theorem isClosedEmbedding_of_isPushout (sq : IsPushout g f f' g') (hf : IsClosedEmbedding f) :
     IsClosedEmbedding f' := by
-  have sq' := (forget TopCat).map_isPushout sq.flip
-  have hinj : Function.Injective f' :=
-    Types.pushoutCocone_inr_injective_of_isColimit sq'.isColimit hf.injective
+  have hinj := injective_of_isPushout sq hf.injective
   refine .of_continuous_injective_isClosedMap f'.hom.continuous hinj fun Z hZ ↦ ?_
   have hpre : g' ⁻¹' (f' '' Z) = f '' (g ⁻¹' Z) := by
     ext a'
     constructor
     · rintro ⟨b, hb, hba⟩
       obtain ⟨a, rfl, rfl⟩ :=
-        (Types.pushoutCocone_inl_eq_inr_iff_of_isColimit sq'.isColimit hf.injective a' b).1
-          hba.symm
+        (inl_eq_inr_iff_of_isPushout sq.flip hf.injective a' b).1 hba.symm
       exact ⟨a, hb, rfl⟩
     · rintro ⟨a, ha, rfl⟩
       exact ⟨g a, ha, by rw [← ConcreteCategory.comp_apply, sq.w, ConcreteCategory.comp_apply]⟩
@@ -161,7 +174,7 @@ theorem isClosedEmbedding_ι_of_isColimit {J : Type w} [Preorder J] [IsDirectedO
     {F : J ⥤ TopCat.{u}}
     (hF : ∀ ⦃i j : J⦄ (hij : i ≤ j), IsClosedEmbedding (F.map (homOfLE hij)))
     {c : Cocone F} (hc : IsColimit c) (i : J) : IsClosedEmbedding (c.ι.app i) := by
-  have hinj := injective_ι_of_isColimit (fun _ _ hij ↦ (hF hij).injective) hc
+  have hinj := injective_ι_of_isColimit (fun _ _ f ↦ (hF (leOfHom f)).injective) hc
   refine .of_continuous_injective_isClosedMap (c.ι.app i).hom.continuous (hinj i) fun Z hZ ↦ ?_
   rw [TopCat.isClosed_iff_of_isColimit _ hc]
   intro k
@@ -195,7 +208,7 @@ theorem isClosedEmbedding_map_of_isWellOrderContinuous (F : J ⥤ TopCat.{u})
       simpa using IsClosedEmbedding.id
   | isSuccLimit j hj ih =>
     obtain hij | rfl := hij.lt_or_eq
-    · exact isClosedEmbedding_ι_of_isColimit (fun a b hab ↦ ih b.1 b.2 _)
+    · exact isClosedEmbedding_ι_of_isColimit (fun a b hab ↦ ih b.val b.property _)
         (F.isColimitOfIsWellOrderContinuous j hj) ⟨i, hij⟩
     · simpa using IsClosedEmbedding.id
 

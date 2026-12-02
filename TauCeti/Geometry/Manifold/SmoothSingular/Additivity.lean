@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Homology.QuasiIso
 public import TauCeti.AlgebraicTopology.Singular.Additivity
 public import TauCeti.Geometry.Manifold.SmoothSingular.Basic
+import TauCeti.AlgebraicTopology.SimplicialSet.Subcomplex
+import TauCeti.CategoryTheory.Subfunctor.Coproduct
 
 /-!
 # Additivity of smooth singular chains over disjoint open sets
@@ -15,11 +17,13 @@ public import TauCeti.Geometry.Manifold.SmoothSingular.Basic
 Let `s i` be pairwise disjoint open subsets of a manifold `M`. A smooth singular simplex of the
 union `⨆ i, s i` has connected image, so it lies in exactly one `s i`. Read in `s i`, it is still
 smooth, because smoothness into an open submanifold is smoothness into the ambient manifold
-(`TauCeti.smoothSingularSubcomplex_preimage_inclusion`). Hence in each degree the smooth singular
-simplices of the union are the disjoint union of those of the `s i`
-(`TauCeti.smoothSingularSubcomplexMap_inclusion_app_bijective`), and the smooth singular
-subcomplex of the union is the coproduct of the smooth singular subcomplexes of the `s i`, with
-the maps induced by the inclusions as the cofan legs (`TauCeti.isColimitCofanSmoothSingularOpens`).
+(`TauCeti.smoothSingularSubcomplex_preimage_inclusion`). Restricting the coproduct decomposition
+of singular simplicial sets (`CategoryTheory.Subfunctor.isColimitCofanOfPreimageLE`), the smooth
+singular subcomplex of the union is the coproduct of the smooth singular subcomplexes of the
+`s i`, with the maps induced by the inclusions as the cofan legs
+(`TauCeti.isColimitCofanSmoothSingularOpens`). Hence in each degree the smooth singular simplices
+of the union are the disjoint union of those of the `s i`
+(`TauCeti.smoothSingularSubcomplexMap_inclusion_app_bijective`).
 
 Since the simplicial chain complex functor preserves coproducts, the smooth singular chain
 complex of the union is the coproduct of the smooth singular chain complexes of the `s i`
@@ -70,30 +74,6 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
   {ι : Type u} (s : ι → Opens M)
 
 variable (I) in
-/-- In each degree, the smooth singular simplices of a union of pairwise disjoint open sets `s i`
-are exactly the smooth singular simplices of the members: such a simplex lies in a unique `s i`,
-and it comes from a unique smooth singular simplex there. -/
-theorem smoothSingularSubcomplexMap_inclusion_app_bijective (hs : Pairwise (Disjoint on s))
-    (n : SimplexCategoryᵒᵖ) : Function.Bijective
-      (fun p : Σ i, (smoothSingularSubcomplex I (s i) : SSet).obj n ↦
-        (smoothSingularSubcomplexMap (Opens.inclusion (le_iSup s p.1))
-          (contMDiff_inclusion _)).app n p.2) := by
-  have hcont := toSSet_map_inclusion_app_bijective n s hs
-  refine ⟨?_, fun τ ↦ ?_⟩
-  · rintro ⟨i, σ⟩ ⟨j, σ'⟩ h
-    obtain ⟨rfl, h'⟩ := Sigma.mk.inj_iff.1 (hcont.1 (a₁ := ⟨i, σ.1⟩) (a₂ := ⟨j, σ'.1⟩)
-      ((coe_smoothSingularSubcomplexMap_app _ σ).symm.trans
-        ((congrArg Subtype.val h).trans (coe_smoothSingularSubcomplexMap_app _ σ'))))
-    exact Sigma.ext rfl (heq_of_eq (Subtype.ext (eq_of_heq h')))
-  · obtain ⟨⟨i, σ⟩, hσ⟩ := hcont.2 τ.1
-    dsimp only at hσ
-    have hσs : σ ∈ (smoothSingularSubcomplex I (s i)).obj n :=
-      (smoothSingularSubcomplex_preimage_inclusion (le_iSup s i)).le n (by
-        rw [SSet.Subcomplex.preimage_obj, Set.mem_preimage, hσ]
-        exact τ.2)
-    exact ⟨⟨i, ⟨σ, hσs⟩⟩, Subtype.ext ((coe_smoothSingularSubcomplexMap_app _ _).trans hσ)⟩
-
-variable (I) in
 /-- The smooth singular subcomplex of a union of pairwise disjoint open sets `s i` is the
 coproduct of the smooth singular subcomplexes of the `s i`, with the maps induced by the
 inclusions as the cofan legs. -/
@@ -102,9 +82,24 @@ def isColimitCofanSmoothSingularOpens (hs : Pairwise (Disjoint on s)) :
       (fun i ↦ smoothSingularSubcomplexMap (Opens.inclusion (le_iSup s i))
         (contMDiff_inclusion _)) :
       Cofan fun i ↦ (smoothSingularSubcomplex I (s i) : SSet)) :=
-  evaluationJointlyReflectsColimits _ fun n ↦ (isColimitMapCoconeCofanMkEquiv _ _ _).symm
-    ((Cofan.nonempty_isColimit_iff_bijective_fromSigma _).2
-      (smoothSingularSubcomplexMap_inclusion_app_bijective I s hs n)).some
+  Subfunctor.isColimitCofanOfPreimageLE _ _ (isColimitCofanToSSetOpens s hs) _
+    (fun i ↦ by
+      rw [← SSet.Subcomplex.preimage_eq_subfunctor_preimage]
+      exact (smoothSingularSubcomplex_preimage_inclusion (le_iSup s i)).le) _
+    (fun i ↦ smoothSingularSubcomplexMap_ι (contMDiff_inclusion (le_iSup s i)))
+
+variable (I) in
+/-- In each degree, the smooth singular simplices of a union of pairwise disjoint open sets `s i`
+are exactly the smooth singular simplices of the members: such a simplex lies in a unique `s i`,
+and it comes from a unique smooth singular simplex there. -/
+theorem smoothSingularSubcomplexMap_inclusion_app_bijective (hs : Pairwise (Disjoint on s))
+    (n : SimplexCategoryᵒᵖ) : Function.Bijective
+      (fun p : Σ i, (smoothSingularSubcomplex I (s i) : SSet).obj n ↦
+        (smoothSingularSubcomplexMap (Opens.inclusion (le_iSup s p.1))
+          (contMDiff_inclusion _)).app n p.2) :=
+  (Cofan.nonempty_isColimit_iff_bijective_fromSigma _).1
+    ⟨isColimitMapCoconeCofanMkEquiv ((evaluation _ _).obj n) _ _
+      (isColimitOfPreserves ((evaluation _ _).obj n) (isColimitCofanSmoothSingularOpens I s hs))⟩
 
 section Chains
 

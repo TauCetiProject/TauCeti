@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Fourier.LpSpace
 public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Fourier.Basic
 public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.HilbertBasis
-public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Schwartz
+public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Schwartz.Basic
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 
 /-!
@@ -126,23 +126,8 @@ by construction of the outer factor `√(√(2π))`, so the rescaled Hermite fun
 pointwise orthonormality of the `ψₙ`. -/
 theorem integral_twoPiHermiteFunction_mul_twoPiHermiteFunction (m n : ℕ) :
     ∫ x : ℝ, twoPiHermiteFunction m x * twoPiHermiteFunction n x = if m = n then 1 else 0 := by
-  have hfun : (fun x : ℝ => twoPiHermiteFunction m x * twoPiHermiteFunction n x)
-      = fun x : ℝ => Real.sqrt (2 * Real.pi) *
-          (hermiteFunction m (Real.sqrt (2 * Real.pi) * x)
-            * hermiteFunction n (Real.sqrt (2 * Real.pi) * x)) := by
-    funext x
-    have hsq : Real.sqrt (Real.sqrt (2 * Real.pi)) * Real.sqrt (Real.sqrt (2 * Real.pi))
-        = Real.sqrt (2 * Real.pi) := Real.mul_self_sqrt (Real.sqrt_nonneg _)
-    rw [twoPiHermiteFunction_def, twoPiHermiteFunction_def]
-    linear_combination
-      (hermiteFunction m (Real.sqrt (2 * Real.pi) * x)
-        * hermiteFunction n (Real.sqrt (2 * Real.pi) * x)) * hsq
-  -- The dilation contributes the Jacobian `√(2π)⁻¹`, which the outer factor `√(√(2π))²` cancels.
-  have hcv := Measure.integral_comp_mul_left
-    (fun y : ℝ => hermiteFunction m y * hermiteFunction n y) (Real.sqrt (2 * Real.pi))
-  rw [hfun, integral_const_mul, hcv, integral_hermiteFunction_mul_hermiteFunction,
-    abs_of_pos (inv_pos.2 twoPiScale_pos), smul_eq_mul, ← mul_assoc,
-    mul_inv_cancel₀ twoPiScale_ne_zero, one_mul]
+  simpa only [twoPiHermiteFunction_eq_dilatedHermiteFunction] using
+    integral_dilatedHermiteFunction_mul_dilatedHermiteFunction twoPiScale_pos m n
 
 /-- **The orthogonality relation of the Fourier-adapted system.**
 `∫ Hₘ(2√π·x)Hₙ(2√π·x)e^{-2πx²} = δₘₙ·cₙ` with `cₙ = n!√π/√(2π)`; this is the input the bridge
@@ -187,15 +172,8 @@ private theorem exp_moment_twoPiGaussianWeight :
 dilation, which preserves square-integrability. -/
 theorem memLp_two_twoPiHermiteFunction (n : ℕ) :
     MemLp (twoPiHermiteFunction n) 2 volume := by
-  rw [memLp_two_iff_integrable_sq (continuous_twoPiHermiteFunction n).aestronglyMeasurable]
-  have hsq : Integrable (fun y : ℝ => hermiteFunction n y ^ 2) volume := by
-    rw [← memLp_two_iff_integrable_sq (continuous_hermiteFunction n).aestronglyMeasurable]
-    exact memLp_two_hermiteFunction n
-  have hdil := (hsq.comp_mul_left' twoPiScale_ne_zero).const_mul (Real.sqrt (2 * Real.pi))
-  refine hdil.congr (Filter.Eventually.of_forall fun x => ?_)
-  have hs : Real.sqrt (Real.sqrt (2 * Real.pi)) ^ 2 = Real.sqrt (2 * Real.pi) :=
-    Real.sq_sqrt (Real.sqrt_nonneg _)
-  simp only [twoPiHermiteFunction_def, mul_pow, hs]
+  simpa only [twoPiHermiteFunction_eq_dilatedHermiteFunction] using
+    memLp_two_dilatedHermiteFunction _ n
 
 section Basis
 
@@ -397,39 +375,13 @@ theorem repr_fourier_twoPiHermiteHilbertBasis (f : Lp ℂ 2 (volume : Measure �
 @[simp]
 theorem fourier_fourier_fourier_fourier (f : Lp ℂ 2 (volume : Measure ℝ)) :
     𝓕 (𝓕 (𝓕 (𝓕 f))) = f := by
-  have hI : (-Complex.I) ^ 4 = 1 := by
-    have h2 : (-Complex.I) ^ 2 = -1 := by
-      rw [neg_pow]
-      simp [Complex.I_sq]
-    have hfour : (4 : ℕ) = 2 * 2 := by norm_num
-    rw [hfour, pow_mul, h2]
-    norm_num
-  have hstep : ∀ (a : ℂ) (n : ℕ), 𝓕 (a • twoPiHermiteFunctionLp ℂ n)
-      = (a * (-Complex.I) ^ n) • twoPiHermiteFunctionLp ℂ n := by
-    intro a n
-    rw [fourier_smul, fourier_twoPiHermiteFunctionLp, smul_smul]
-  have hbasis : ∀ n : ℕ, 𝓕 (𝓕 (𝓕 (𝓕 (twoPiHermiteFunctionLp ℂ n))))
-      = twoPiHermiteFunctionLp ℂ n := by
-    intro n
-    have hpow : (-Complex.I) ^ n * (-Complex.I) ^ n * (-Complex.I) ^ n * (-Complex.I) ^ n = 1 := by
-      have hadd : n + n + n + n = 4 * n := by omega
-      rw [← pow_add, ← pow_add, ← pow_add, hadd, pow_mul, hI, one_pow]
-    calc 𝓕 (𝓕 (𝓕 (𝓕 (twoPiHermiteFunctionLp ℂ n))))
-        = 𝓕 (𝓕 (𝓕 ((-Complex.I) ^ n • twoPiHermiteFunctionLp ℂ n))) := by
-          rw [fourier_twoPiHermiteFunctionLp]
-      _ = 𝓕 (𝓕 (((-Complex.I) ^ n * (-Complex.I) ^ n) • twoPiHermiteFunctionLp ℂ n)) := by
-          rw [hstep]
-      _ = 𝓕 (((-Complex.I) ^ n * (-Complex.I) ^ n * (-Complex.I) ^ n) •
-            twoPiHermiteFunctionLp ℂ n) := by rw [hstep]
-      _ = ((-Complex.I) ^ n * (-Complex.I) ^ n * (-Complex.I) ^ n * (-Complex.I) ^ n) •
-            twoPiHermiteFunctionLp ℂ n := by rw [hstep]
-      _ = twoPiHermiteFunctionLp ℂ n := by rw [hpow, one_smul]
-  have hsum := ContinuousLinearMap.hasSum (fourierCLM ℂ (Lp ℂ 2 (volume : Measure ℝ)))
-    (ContinuousLinearMap.hasSum (fourierCLM ℂ (Lp ℂ 2 (volume : Measure ℝ)))
-      (ContinuousLinearMap.hasSum (fourierCLM ℂ (Lp ℂ 2 (volume : Measure ℝ)))
-        (ContinuousLinearMap.hasSum (fourierCLM ℂ (Lp ℂ 2 (volume : Measure ℝ)))
-          ((twoPiHermiteHilbertBasis ℂ).hasSum_repr f))))
-  simp only [fourierCLM_apply, fourier_smul, coe_twoPiHermiteHilbertBasis, hbasis] at hsum
-  exact hsum.unique (by simpa using (twoPiHermiteHilbertBasis ℂ).hasSum_repr f)
+  have hI : (-Complex.I) ^ 4 = 1 := by rw [neg_pow, Complex.I_pow_four]; norm_num
+  -- Compare the coefficients in the Hermite basis: each is multiplied by `((-i)ⁿ)⁴ = 1`.
+  refine (twoPiHermiteHilbertBasis ℂ).repr.injective ?_
+  ext n
+  have hpow : (-Complex.I) ^ n * (-Complex.I) ^ n * (-Complex.I) ^ n * (-Complex.I) ^ n = 1 := by
+    rw [← pow_add, ← pow_add, ← pow_add, show n + n + n + n = 4 * n by omega, pow_mul, hI,
+      one_pow]
+  simp only [repr_fourier_twoPiHermiteHilbertBasis, ← mul_assoc, hpow, one_mul]
 
 end TauCeti

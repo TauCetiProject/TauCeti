@@ -47,6 +47,7 @@ In the namespace `TauCeti.SmoothEmbedding`:
   on the fibre model.
 * `IsCriticalSubmanifold.contMDiff_normalHessian_apply_self`: the quadratic form of the normal
   Hessian is a `C^k` function on the total space of the normal bundle.
+* `IsCriticalSubmanifold.continuous_normalHessian_apply_self`: in particular it is continuous.
 * `IsNondegenerateCriticalSubmanifold.exists_contMDiffOn_normalHessian_normalSpaceTrivialization`:
   for a Morse–Bott submanifold these bilinear forms are nondegenerate.
 
@@ -82,8 +83,9 @@ applied to `a` and `b`. -/
 theorem normalHessian_normalClass_trivializationAt_symm [I.Boundaryless] [IsManifold I 2 M]
     (h : i.IsCriticalSubmanifold f) {s₀ s : S} (hs : i s ∈ (chartAt H (i s₀)).source) (a b : E) :
     h.normalHessian hn s
-        (i.normalClass s hn ((trivializationAt E (TangentSpace I) (i s₀)).symm (i s) a))
-        (i.normalClass s hn ((trivializationAt E (TangentSpace I) (i s₀)).symm (i s) b)) =
+        (i.isImmersion.normalClass s hn ((trivializationAt E (TangentSpace I) (i s₀)).symm (i s) a))
+        (i.isImmersion.normalClass s hn
+            ((trivializationAt E (TangentSpace I) (i s₀)).symm (i s) b)) =
       fderiv ℝ (fderiv ℝ (f ∘ (extChartAt I (i s₀)).symm)) (extChartAt I (i s₀) (i s)) a b := by
   rw [normalHessian_normalClass, criticalHessian_trivializationAt_symm_apply hs (h.contMDiffAt s)
     (TauCeti.mem_criticalPoints.mp (h.mem_criticalPoints s))]
@@ -149,7 +151,9 @@ theorem contMDiff_normalHessian_apply_self {k : ℕ∞ω} [IsManifold I (k + 2) 
     haveI : IsManifold J 1 S := .of_le (n := k + 1) le_add_self
     letI := i.normalSpaceFiberBundle hn hdim
     ContMDiff (J.prod 𝓘(ℝ, P)) 𝓘(ℝ) k
-      fun x : TotalSpace P (fun s ↦ i.NormalSpace s hn) ↦ h.normalHessian hn x.proj x.2 x.2 := by
+      fun x : TotalSpace P (fun s ↦ i.isImmersion.NormalSpace s hn) ↦
+          h.normalHessian hn x.proj x.snd x.snd
+          := by
   have : IsManifold I 2 M := .of_le (n := k + 2) le_add_self
   have : IsManifold I 1 M := .of_le (n := k + 2) (one_le_two.trans le_add_self)
   have : IsManifold J 1 S := .of_le (n := k + 1) le_add_self
@@ -161,7 +165,7 @@ theorem contMDiff_normalHessian_apply_self {k : ℕ∞ω} [IsManifold I (k + 2) 
   obtain ⟨Q, hQ, hQe⟩ := h.exists_contMDiffOn_normalHessian_normalSpaceTrivialization hn
     (le_self_add.trans hk) hf hdim x₀.proj
   rw [← i.normalSpaceFiberBundle_trivializationAt hn hdim] at hQ hQe
-  set e := trivializationAt P (fun s ↦ i.NormalSpace s hn) x₀.proj
+  set e := trivializationAt P (fun s ↦ i.isImmersion.NormalSpace s hn) x₀.proj
   have hx₀ : x₀.proj ∈ e.baseSet := mem_baseSet_trivializationAt P _ x₀.proj
   have hQx : ContMDiffAt (J.prod 𝓘(ℝ, P)) 𝓘(ℝ, P →L[ℝ] P →L[ℝ] ℝ) k (fun x ↦ Q x.proj) x₀ :=
     (hQ.contMDiffAt (e.open_baseSet.mem_nhds hx₀)).comp x₀ (Bundle.contMDiff_proj _).contMDiffAt
@@ -173,6 +177,22 @@ theorem contMDiff_normalHessian_apply_self {k : ℕ∞ω} [IsManifold I (k + 2) 
   filter_upwards [(FiberBundle.continuous_proj P _).continuousAt.preimage_mem_nhds
     (e.open_baseSet.mem_nhds hx₀)] with x hx
   rw [← (hQe x.proj hx (e x).2 (e x).2).1, e.symm_proj_apply x hx]
+
+/-- **The quadratic form of the normal Hessian is continuous on the normal bundle.** For a
+critical submanifold `i` of `f`, the function `v ↦ Hessₛ (v, v)`, for `v` in the normal space over
+`s`, is continuous on the total space of the normal bundle. -/
+theorem continuous_normalHessian_apply_self [IsManifold I 2 M] (h : i.IsCriticalSubmanifold f)
+    (hdim : Module.finrank ℝ P = Module.finrank ℝ E - Module.finrank ℝ E') :
+    letI := i.normalSpaceFiberBundle hn hdim
+    Continuous fun x : TotalSpace P (fun s ↦ i.isImmersion.NormalSpace s hn) ↦
+      h.normalHessian hn x.proj x.snd x.snd := by
+  let := i.normalSpaceFiberBundle hn hdim
+  -- Adapt the smoothness degrees of `contMDiff_normalHessian_apply_self` to `k = 0`.
+  have : IsManifold I (0 + 2) M := by rwa [zero_add]
+  have : IsManifold J (0 + 1) S := by rwa [zero_add]
+  exact (h.contMDiff_normalHessian_apply_self hn (k := 0)
+    (by simpa using ENat.one_le_iff_ne_zero_withTop.mpr hn) (by simpa using h.contMDiffAt)
+    hdim).continuous
 
 end IsCriticalSubmanifold
 

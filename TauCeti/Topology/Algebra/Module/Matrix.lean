@@ -8,10 +8,16 @@ module
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.Monoid
 public import Mathlib.Data.Matrix.Mul
+public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.Algebra.Module.BigOperators
 public import Mathlib.Topology.Instances.Matrix
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
+public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.PiProd
+public import Mathlib.Topology.Algebra.Module.Equiv.Basic
+public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 public import Mathlib.Data.Matrix.Block
+public import TauCeti.LinearAlgebra.Matrix.Module
+public import TauCeti.LinearAlgebra.Matrix.Triangular.Coordinates
 
 /-!
 # Continuous matrix actions and block maps over a topological module
@@ -20,20 +26,31 @@ A matrix `A : Matrix κ ι R` acts on vectors `x : ι → M` with entries in an 
 which `R` acts additively by `k ↦ ∑ i, A k i • x i`. When `M` is a topological additive monoid on
 which each scalar acts continuously, this is the continuous additive map
 `Matrix.smulVecHom A M : (ι → M) →ₜ+ (κ → M)`. When `M` is an `R`-module it is functorial in the
-matrix (`Matrix.smulVecHom_one`, `Matrix.smulVecHom_mul`). For `M = R` it is `Matrix.mulVec`
-(`Matrix.smulVecHom_self_apply`).
+matrix (`Matrix.smulVecHom_one`, `Matrix.smulVecHom_mul`), so the iterates of the map of a square
+matrix are the maps of its powers (`Matrix.iterate_smulVecHom`). For `M = R` it is `Matrix.mulVec`
+(`Matrix.smulVecHom_self_apply`); over a topological commutative semiring, bundling linearity as
+well gives `Matrix.mulVecCLM : (ι → R) →L[R] (κ → R)`, which varies continuously with the matrix
+entries over any normed field (`Matrix.continuous_mulVecCLM`, `Matrix.continuousOn_mulVecCLM`).
 
-The motivating case is `R = ℤ` and `M = AddCircle p`, where an integer matrix induces a map of
-tori `(ι → AddCircle p) → (κ → AddCircle p)`.
+The motivating case for `Matrix.smulVecHom` is `R = ℤ` and `M = AddCircle p`, where an integer
+matrix induces a map of tori `(ι → AddCircle p) → (κ → AddCircle p)`.
 
 The upper-right block projection and the matching insertion are continuous linear maps over
 any semiring and topological module, with arbitrary row and column index types. Their application
 lemmas are `Matrix.toBlocks₁₂CLM_apply` and `Matrix.fromBlocks₁₂CLM_apply`.
 
+The upper and strict lower entries of a square matrix also give a continuous linear
+equivalence with the product of the two coordinate spaces.
+
 ## Main definitions
 
 * `Matrix.smulVecHom`: the continuous additive action of a matrix on vectors in an additive monoid
   with a distributive scalar action.
+* `Matrix.mulVecCLM`: `Matrix.mulVec` as a continuous linear map `(ι → R) →L[R] (κ → R)`, with
+  continuity in families over a normed field (`Matrix.continuous_mulVecCLM`,
+  `Matrix.continuousOn_mulVecCLM`).
+* `TauCeti.schurMatrixCLE`: continuous linear assembly from upper and strict lower entries.
+* `TauCeti.dotProductCLM`: the covector `v ↦ c ⬝ᵥ v` as a continuous linear functional on `ι → R`.
 * `Matrix.toBlocks₁₂CLM`: projection onto the upper-right block as a continuous linear map.
 * `Matrix.fromBlocks₁₂CLM`: insertion into the upper-right block as a continuous linear map.
 -/
@@ -86,11 +103,24 @@ theorem smulVecHom_one [DecidableEq ι] :
 theorem smulVecHom_mul [Fintype κ] (B : Matrix μ κ R) :
     (B * A).smulVecHom M = (B.smulVecHom M).comp (A.smulVecHom M) := by
   ext x m
-  simp only [smulVecHom_apply, ContinuousAddMonoidHom.comp_toFun, Matrix.mul_apply, Finset.sum_smul,
-    Finset.smul_sum, mul_smul]
-  exact Finset.sum_comm
+  simp only [smulVecHom_apply, ContinuousAddMonoidHom.comp_toFun, Matrix.sum_mul_apply_smul]
+
+/-- The iterates of the map induced by a square matrix are the maps induced by its powers. -/
+theorem iterate_smulVecHom [DecidableEq ι] (A : Matrix ι ι R) (n : ℕ) :
+    (⇑(A.smulVecHom M))^[n] = ⇑((A ^ n).smulVecHom M) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Function.iterate_succ, ih, pow_succ, smulVecHom_mul, ContinuousAddMonoidHom.coe_comp]
 
 end Module
+
+/-- The map induced by a difference of matrices is the difference of the maps they induce. -/
+theorem smulVecHom_sub_apply [Ring R] (A B : Matrix κ ι R) (M : Type*) [AddCommGroup M]
+    [Module R M] [TopologicalSpace M] [ContinuousAdd M] [ContinuousConstSMul R M] (x : ι → M) :
+    (A - B).smulVecHom M x = A.smulVecHom M x - B.smulVecHom M x := by
+  ext k
+  simp [sub_smul, Finset.sum_sub_distrib]
 
 noncomputable section Blocks
 
@@ -129,4 +159,163 @@ def fromBlocks₁₂CLM :
 
 end Blocks
 
+section MulVecCLM
+
+section TopologicalSemiring
+
+variable [CommSemiring R] [TopologicalSpace R] [ContinuousAdd R] [ContinuousMul R]
+
+/-- `Matrix.mulVec A` as a continuous `R`-linear map `(ι → R) →L[R] (κ → R)`. -/
+def mulVecCLM (A : Matrix κ ι R) : (ι → R) →L[R] (κ → R) where
+  toLinearMap := A.mulVecLin
+  cont := continuous_const.matrix_mulVec continuous_id
+
+/-- Applying `A.mulVecCLM` computes the matrix-vector product `A *ᵥ v`. -/
+@[simp]
+theorem mulVecCLM_apply (A : Matrix κ ι R) (v : ι → R) : A.mulVecCLM v = A *ᵥ v := (rfl)
+
+/-- Coercing `A.mulVecCLM` to a linear map gives `A.mulVecLin`. -/
+@[simp]
+theorem toLinearMap_mulVecCLM (A : Matrix κ ι R) :
+    (A.mulVecCLM : (ι → R) →ₗ[R] (κ → R)) = A.mulVecLin := (rfl)
+
+/-- The zero matrix induces the zero continuous linear map. -/
+@[simp]
+theorem mulVecCLM_zero : (0 : Matrix κ ι R).mulVecCLM = 0 := by
+  ext; simp
+
+/-- Matrix addition corresponds to addition of continuous linear maps. -/
+@[simp]
+theorem mulVecCLM_add (A B : Matrix κ ι R) :
+    (A + B).mulVecCLM = A.mulVecCLM + B.mulVecCLM := by
+  ext; simp [add_mulVec]
+
+/-- Scalar multiplication of a matrix scales the induced continuous linear map. -/
+@[simp]
+theorem mulVecCLM_smul (c : R) (A : Matrix κ ι R) :
+    (c • A).mulVecCLM = c • A.mulVecCLM := by
+  ext; simp [smul_mulVec]
+
+/-- The identity matrix induces the identity continuous linear map. -/
+@[simp]
+theorem mulVecCLM_one [DecidableEq ι] :
+    (1 : Matrix ι ι R).mulVecCLM = ContinuousLinearMap.id R (ι → R) := by
+  ext; simp
+
+/-- Matrix multiplication corresponds to composition of continuous linear maps. -/
+@[simp]
+theorem mulVecCLM_mul [Fintype κ] (A : Matrix μ κ R) (B : Matrix κ ι R) :
+    (A * B).mulVecCLM = A.mulVecCLM.comp B.mulVecCLM := by
+  ext; simp [mulVec_mulVec]
+
+/-- Decomposition of `A.mulVecCLM` as a finite linear combination of rank-one coordinate maps. -/
+theorem mulVecCLM_eq_sum [Fintype κ] [DecidableEq κ] (A : Matrix κ ι R) :
+    A.mulVecCLM = ∑ i : κ, ∑ j : ι, A i j •
+      (ContinuousLinearMap.single R (fun _ : κ ↦ R) i ∘L
+        ContinuousLinearMap.proj (R := R) (φ := fun _ : ι ↦ R) j) := by
+  ext v k
+  simp [mulVec, dotProduct, Pi.single_apply]
+
+end TopologicalSemiring
+
+section NormedField
+
+variable {𝕜 : Type*} [NormedField 𝕜] [Finite κ]
+
+/-- Over a normed field, `Matrix.mulVecCLM` depends continuously on the matrix. -/
+@[fun_prop]
+theorem continuous_mulVecCLM :
+    Continuous (Matrix.mulVecCLM : Matrix κ ι 𝕜 → (ι → 𝕜) →L[𝕜] (κ → 𝕜)) := by
+  classical
+  cases nonempty_fintype κ
+  have hEq : (Matrix.mulVecCLM : Matrix κ ι 𝕜 → (ι → 𝕜) →L[𝕜] (κ → 𝕜)) =
+      fun A ↦ ∑ i : κ, ∑ j : ι, A i j •
+        (ContinuousLinearMap.single 𝕜 (fun _ : κ ↦ 𝕜) i ∘L
+          ContinuousLinearMap.proj (R := 𝕜) (φ := fun _ : ι ↦ 𝕜) j) :=
+    funext mulVecCLM_eq_sum
+  rw [hEq]
+  fun_prop
+
+/-- A matrix family whose entries are continuous on `s` induces a continuous-on-`s` family of
+continuous linear maps via `Matrix.mulVecCLM`. -/
+theorem continuousOn_mulVecCLM {X : Type*} [TopologicalSpace X] {s : Set X}
+    {M : X → Matrix κ ι 𝕜} (hM : ∀ i j, ContinuousOn (fun x ↦ M x i j) s) :
+    ContinuousOn (fun x ↦ (M x).mulVecCLM) s :=
+  continuous_mulVecCLM.comp_continuousOn
+    (continuousOn_pi.mpr fun i ↦ continuousOn_pi.mpr fun j ↦ hM i j)
+
+end NormedField
+
+end MulVecCLM
+
 end Matrix
+
+namespace TauCeti
+
+section DotProductCLM
+
+variable {ι R : Type*} [Fintype ι] [CommSemiring R] [TopologicalSpace R] [ContinuousAdd R]
+  [ContinuousMul R]
+
+/-- The covector `v ↦ c ⬝ᵥ v` on `ι → R` as a continuous `R`-linear map: Mathlib's
+`dotProductBilin R R c` together with its continuity. -/
+def dotProductCLM (c : ι → R) : (ι → R) →L[R] R where
+  toLinearMap := dotProductBilin R R c
+  cont := continuous_const.dotProduct continuous_id
+
+/-- Applying `dotProductCLM c` computes the dot product with `c`. -/
+@[simp]
+theorem dotProductCLM_apply (c v : ι → R) : dotProductCLM c v = c ⬝ᵥ v :=
+  dotProductBilin_apply_apply R R c v
+
+/-- Coercing `dotProductCLM c` to a linear map gives `dotProductBilin R R c`. -/
+@[simp]
+theorem toLinearMap_dotProductCLM (c : ι → R) :
+    (dotProductCLM c : (ι → R) →ₗ[R] R) = dotProductBilin R R c := (rfl)
+
+end DotProductCLM
+
+section SchurCoordinates
+
+variable {𝕜 ι R : Type*} [CommSemiring 𝕜] [LinearOrder ι] [Semiring R]
+  [Algebra 𝕜 R] [TopologicalSpace R]
+
+/-- Assemble a matrix from its upper and strict lower coordinates, as a continuous linear
+equivalence for the product topologies. -/
+noncomputable def schurMatrixCLE : SchurCoordinates ι R ≃L[𝕜] Matrix ι ι R where
+  toLinearEquiv := schurMatrixEquiv.restrictScalars 𝕜
+  continuous_toFun := by
+    refine continuous_matrix fun i j ↦ ?_
+    -- Scalar restriction keeps the underlying assembly function.
+    change Continuous (fun x : SchurCoordinates ι R ↦ schurMatrixEquiv x i j)
+    rcases le_or_gt i j with h | h
+    · simp only [schurMatrixEquiv_apply_of_le _ h]
+      exact (continuous_apply _).comp continuous_fst
+    · simp only [schurMatrixEquiv_apply_of_gt _ h]
+      exact (continuous_apply _).comp continuous_snd
+  continuous_invFun := by
+    -- The inverse of the restricted map also has the same underlying function.
+    change Continuous (fun A : Matrix ι ι R ↦ schurMatrixEquiv.symm A)
+    have hUpper (ij : {ij : ι × ι // ij.1 ≤ ij.2}) :
+        Continuous (fun A : Matrix ι ι R ↦ (schurMatrixEquiv.symm A).1 ij) := by
+      simp only [Matrix.schurMatrixEquiv_symm_fst]
+      exact continuous_id.matrix_elem _ _
+    have hLower (ij : SchurLowerIndex ι) :
+        Continuous (fun A : Matrix ι ι R ↦ (schurMatrixEquiv.symm A).2 ij) := by
+      simp only [Matrix.schurMatrixEquiv_symm_snd]
+      exact continuous_id.matrix_elem _ _
+    exact (continuous_pi hUpper).prodMk (continuous_pi hLower)
+
+/-- Continuous linear assembly agrees with the algebraic entry assembly. -/
+@[simp] theorem schurMatrixCLE_apply (x : SchurCoordinates ι R) :
+    schurMatrixCLE (𝕜 := 𝕜) x = schurMatrixEquiv x :=
+  (rfl)
+
+/-- Reading coordinates with the continuous linear split agrees with the algebraic split. -/
+@[simp] theorem _root_.Matrix.schurMatrixCLE_symm_apply (A : Matrix ι ι R) :
+    (schurMatrixCLE (𝕜 := 𝕜)).symm A = schurMatrixEquiv.symm A :=
+  (rfl)
+
+end SchurCoordinates
+
+end TauCeti

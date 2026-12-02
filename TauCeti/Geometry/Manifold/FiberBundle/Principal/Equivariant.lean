@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal
 public import Mathlib.Geometry.Manifold.Diffeomorph
+import Mathlib.Logic.Function.Conjugate
+import TauCeti.Topology.FiberBundle.Trivialization
 
 /-!
 # Equivariant equivalences of principal bundles
@@ -54,10 +56,10 @@ variable {n : ℕ∞ω} {𝕜 B G : Type*} [NontriviallyNormedField 𝕜]
 theorem contMDiff_symm_of_equivariant [LieGroup IG n G]
     (e : ∀ b, P b ≃ Q b)
     (he : ∀ b (g : G) (p : P b), e b (op g • p) = op g • e b p)
-    (hf : ContMDiff (IB.prod IG) (IB.prod IG) n (fiberwiseMap (F := G) fun b ↦ e b)) :
-    ContMDiff (IB.prod IG) (IB.prod IG) n (fiberwiseMap (F := G) fun b ↦ (e b).symm) := by
+    (hf : ContMDiff (IB.prod IG) (IB.prod IG) n (fiberwiseMap (F := G) (F' := G) fun b ↦ e b)) :
+    ContMDiff (IB.prod IG) (IB.prod IG) n (fiberwiseMap (F := G) (F' := G) fun b ↦ (e b).symm) := by
   classical
-  have (b : B) : Nonempty (P b) := ⟨(FiberBundle.homeomorphAt G P b).symm 1⟩
+  have (b : B) := nonempty_fiber_of_nonempty G P b
   intro q
   let b₀ := ((ManifoldTotalSpace.homeomorph G Q).symm q).proj
   let t := trivializationAt G P b₀
@@ -75,7 +77,7 @@ theorem contMDiff_symm_of_equivariant [LieGroup IG n G]
   have hq : ContMDiffAt (IB.prod IG) (IB.prod IG) n
       (fun y : ManifoldTotalSpace G Q ↦ ManifoldTotalSpace.homeomorph G Q
         ⟨((ManifoldTotalSpace.homeomorph G Q).symm y).proj,
-          ((ManifoldTotalSpace.homeomorph G Q).symm y).2⟩) q := by
+          ((ManifoldTotalSpace.homeomorph G Q).symm y).snd⟩) q := by
     exact contMDiffAt_id.congr_of_eventuallyEq (.of_forall fun y ↦ by
       simp only [TotalSpace.eta, Homeomorph.apply_symm_apply, id_eq])
   have hd := hfs.division hq
@@ -85,7 +87,7 @@ theorem contMDiff_symm_of_equivariant [LieGroup IG n G]
   simp only [Homeomorph.symm_apply_apply, homeomorph_symm_fiberwiseMap]
   apply congrArg (TotalSpace.mk _)
   apply (e _).injective
-  simp only [Equiv.apply_symm_apply, he, smul_division]
+  simp only [_root_.Equiv.apply_symm_apply, he, smul_division]
 
 variable (G) in
 /-- The diffeomorphism of total spaces determined by a smooth fibrewise equivariant equivalence.
@@ -93,7 +95,7 @@ No separate smoothness hypothesis on the inverse is required. -/
 def diffeomorphOfEquivariant [LieGroup IG n G]
     (e : ∀ b, P b ≃ Q b)
     (he : ∀ b (g : G) (p : P b), e b (op g • p) = op g • e b p)
-    (hf : ContMDiff (IB.prod IG) (IB.prod IG) n (fiberwiseMap (F := G) fun b ↦ e b)) :
+    (hf : ContMDiff (IB.prod IG) (IB.prod IG) n (fiberwiseMap (F := G) (F' := G) fun b ↦ e b)) :
     Diffeomorph (IB.prod IG) (IB.prod IG) (ManifoldTotalSpace G P) (ManifoldTotalSpace G Q) n where
   toFun := fiberwiseMap fun b ↦ e b
   invFun := fiberwiseMap fun b ↦ (e b).symm
@@ -110,20 +112,25 @@ section
 
 variable [LieGroup IG n G] (e : ∀ b, P b ≃ Q b)
   (he : ∀ b (g : G) (p : P b), e b (op g • p) = op g • e b p)
-  (hf : ContMDiff (IB.prod IG) (IB.prod IG) n (fiberwiseMap (F := G) fun b ↦ e b))
+  (hf : ContMDiff (IB.prod IG) (IB.prod IG) n (fiberwiseMap (F := G) (F' := G) fun b ↦ e b))
+
+/-- The underlying map of the induced diffeomorphism is the given fibrewise map. -/
+theorem coe_diffeomorphOfEquivariant :
+    ⇑(diffeomorphOfEquivariant G e he hf) = fiberwiseMap (fun b ↦ e b) := by
+  rfl
 
 /-- On each fibre the induced diffeomorphism is the given equivalence. -/
 @[simp]
 theorem diffeomorphOfEquivariant_apply (p : TotalSpace G P) :
     diffeomorphOfEquivariant G e he hf (ManifoldTotalSpace.homeomorph G P p) =
-      ManifoldTotalSpace.homeomorph G Q ⟨p.proj, e _ p.2⟩ := by
+      ManifoldTotalSpace.homeomorph G Q ⟨p.proj, e _ p.snd⟩ := by
   exact fiberwiseMap_homeomorph (fun b ↦ e b) p
 
 /-- On each fibre the inverse diffeomorphism is the inverse equivalence. -/
 @[simp]
 theorem diffeomorphOfEquivariant_symm_apply (q : TotalSpace G Q) :
     (diffeomorphOfEquivariant G e he hf).symm (ManifoldTotalSpace.homeomorph G Q q) =
-      ManifoldTotalSpace.homeomorph G P ⟨q.proj, (e _).symm q.2⟩ := by
+      ManifoldTotalSpace.homeomorph G P ⟨q.proj, (e _).symm q.snd⟩ := by
   exact fiberwiseMap_homeomorph (fun b ↦ (e b).symm) q
 
 /-- Reading the induced diffeomorphism in the original total space gives the fibre equivalence
@@ -132,7 +139,7 @@ at any point of the charted total space. -/
 theorem homeomorph_symm_diffeomorphOfEquivariant_apply (x : ManifoldTotalSpace G P) :
     (ManifoldTotalSpace.homeomorph G Q).symm (diffeomorphOfEquivariant G e he hf x) =
       ⟨((ManifoldTotalSpace.homeomorph G P).symm x).proj,
-        e _ ((ManifoldTotalSpace.homeomorph G P).symm x).2⟩ :=
+        e _ ((ManifoldTotalSpace.homeomorph G P).symm x).snd⟩ :=
   homeomorph_symm_fiberwiseMap (fun b ↦ e b) x
 
 /-- Reading the inverse diffeomorphism in the original total space gives the inverse fibre
@@ -141,7 +148,7 @@ equivalence at any point of the charted total space. -/
 theorem homeomorph_symm_diffeomorphOfEquivariant_symm_apply (y : ManifoldTotalSpace G Q) :
     (ManifoldTotalSpace.homeomorph G P).symm ((diffeomorphOfEquivariant G e he hf).symm y) =
       ⟨((ManifoldTotalSpace.homeomorph G Q).symm y).proj,
-        (e _).symm ((ManifoldTotalSpace.homeomorph G Q).symm y).2⟩ :=
+        (e _).symm ((ManifoldTotalSpace.homeomorph G Q).symm y).snd⟩ :=
   homeomorph_symm_fiberwiseMap (fun b ↦ (e b).symm) y
 
 /-- The induced diffeomorphism lies over the identity on the base. -/
@@ -164,6 +171,50 @@ theorem diffeomorphOfEquivariant_op_smul (g : G) (x : ManifoldTotalSpace G P) :
   obtain ⟨⟨b, p⟩, rfl⟩ := (ManifoldTotalSpace.homeomorph G P).surjective x
   simp [he]
 
+/-- Passing from a smooth equivariant equivalence to a diffeomorphism preserves inverse. -/
+theorem diffeomorphOfEquivariant_symm :
+    diffeomorphOfEquivariant G (fun b ↦ (e b).symm)
+      (fun b g q ↦ Function.Semiconj.inverse_left (f := e b) (he b g)
+        (e b).symm_apply_apply (e b).apply_symm_apply q)
+      (contMDiff_symm_of_equivariant e he hf) =
+      (diffeomorphOfEquivariant G e he hf).symm := by
+  apply Diffeomorph.ext
+  intro x
+  obtain ⟨q, rfl⟩ := (ManifoldTotalSpace.homeomorph G Q).surjective x
+  rw [diffeomorphOfEquivariant_apply, diffeomorphOfEquivariant_symm_apply]
+
+variable {R : B → Type*}
+  [TopologicalSpace (TotalSpace G R)] [∀ b, TopologicalSpace (R b)] [FiberBundle G R]
+  [∀ b, MulAction Gᵐᵒᵖ (R b)] [PrincipalBundle G R]
+
+/-- Passing from smooth equivariant equivalences to diffeomorphisms preserves composition. -/
+theorem diffeomorphOfEquivariant_trans (e' : ∀ b, Q b ≃ R b)
+    (he' : ∀ b (g : G) (q : Q b), e' b (op g • q) = op g • e' b q)
+    (hf' : ContMDiff (IB.prod IG) (IB.prod IG) n (fiberwiseMap (F := G) (F' := G) fun b ↦ e' b)) :
+    diffeomorphOfEquivariant G (fun b ↦ (e b).trans (e' b))
+      (fun b g p ↦ by simp only [_root_.Equiv.trans_apply, he, he'])
+      (by simpa only [_root_.Equiv.coe_trans] using
+        hf'.fiberwiseMap_comp hf) =
+      (diffeomorphOfEquivariant G e he hf).trans
+        (diffeomorphOfEquivariant G e' he' hf') := by
+  apply Diffeomorph.ext
+  intro x
+  obtain ⟨p, rfl⟩ := (ManifoldTotalSpace.homeomorph G P).surjective x
+  simp
+
 end
+
+/-- The identity fibre equivalence induces the identity diffeomorphism. -/
+@[simp]
+theorem diffeomorphOfEquivariant_refl [LieGroup IG n G] :
+    diffeomorphOfEquivariant (IB := IB) (IG := IG) G
+      (fun b ↦ _root_.Equiv.refl (P b)) (fun _ _ _ ↦ rfl) contMDiff_fiberwiseMap_refl =
+      Diffeomorph.refl (IB.prod IG) (ManifoldTotalSpace G P) n := by
+  apply Diffeomorph.ext
+  intro x
+  obtain ⟨p, rfl⟩ := (ManifoldTotalSpace.homeomorph G P).surjective x
+  simpa only [_root_.Equiv.refl_apply, TotalSpace.eta, Diffeomorph.coe_refl, id_eq] using
+    (diffeomorphOfEquivariant_apply (IB := IB) (IG := IG)
+      (fun b ↦ _root_.Equiv.refl (P b)) (fun _ _ _ ↦ rfl) _ p)
 
 end TauCeti.PrincipalBundle

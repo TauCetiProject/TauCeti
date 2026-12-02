@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.WeakDeriv.TemperedDistribution
 public import TauCeti.Analysis.Sobolev.Wkp.Basic
 public import Mathlib.Analysis.Distribution.Sobolev
 public import TauCeti.Analysis.Distribution.Sobolev
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
 import TauCeti.Analysis.Distribution.SchwartzSpace.Deriv
-import TauCeti.Analysis.Sobolev.Wkp.LineDeriv
+import TauCeti.Analysis.Sobolev.WeakDeriv.TemperedDistribution
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
 import TauCeti.MeasureTheory.Function.Lp.CastMeasure
 
 /-!
@@ -39,6 +40,9 @@ descriptions.
   chosen real.
 * `MeasureTheory.Lp.memSobolev_natCast_iff_exists_wkp_value_eq`: `H^{k,p}(ℝⁿ) = W^{k,p}(ℝⁿ)` for
   every natural `k` and `1 < p < ∞`.
+* `TemperedDistribution.exists_wkp_value_ae_eq_of_mem_realSobolevFunctions` and
+  `TauCeti.Wkp.value_mem_realSobolevFunctions`: the same identification for real functions given
+  up to null sets.
 * `TemperedDistribution.exists_w1p_value_ae_eq_of_mem_realSobolevFunctions`: a real function in
   `H^{s,p}(ℝⁿ)`, `s ≥ 1`, is almost everywhere the value of an element of `W^{1,p}(ℝⁿ)`.
 * `TemperedDistribution.fderiv_apply_mem_realSobolevFunctions`: the classical directional
@@ -155,6 +159,26 @@ open scoped ENNReal LineDeriv
 variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [BorelSpace E]
 
+/-- **Bessel-potential functions of order at least `k` are `W^{k,p}` values.** For `1 < p < ∞`
+and a natural `k ≤ s`, a real function in `H^{s,p}(ℝⁿ)` agrees almost everywhere with the value of
+an element of the weak-derivative Sobolev space `W^{k,p}(ℝⁿ)`. -/
+theorem exists_wkp_value_ae_eq_of_mem_realSobolevFunctions {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (hp : 1 < p) (hp_top : p ≠ ⊤) {k : ℕ} {s : ℝ} (hks : (k : ℝ) ≤ s) {f : E → ℝ}
+    (hf : f ∈ realSobolevFunctions E s p) :
+    ∃ w : Wkp (volume : Measure E) ⊤ p k, (Wkp.value k w : E → ℝ) =ᵐ[volume] f := by
+  obtain ⟨u, hu, hk⟩ := mem_realSobolevFunctions.1 (realSobolevFunctions_mono hp hp_top hks hf)
+  obtain ⟨w, hw⟩ := (Lp.memSobolev_natCast_iff_exists_wkp_value_eq hp hp_top k u).1 hk
+  exact ⟨w, hw.trans hu⟩
+
+/-- **`W^{k,p}` values are Bessel-potential functions of order `k`.** For `1 < p < ∞`, the value
+of an element of the weak-derivative Sobolev space `W^{k,p}(ℝⁿ)` lies in `H^{k,p}(ℝⁿ)`. -/
+theorem _root_.TauCeti.Wkp.value_mem_realSobolevFunctions {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (hp : 1 < p) (hp_top : p ≠ ⊤) {k : ℕ} (w : Wkp (volume : Measure E) ⊤ p k) :
+    (Wkp.value k w : E → ℝ) ∈ realSobolevFunctions E k p := by
+  have hm := Wkp.memLp_value k w
+  exact mem_realSobolevFunctions.2 ⟨hm.toLp _, hm.coeFn_toLp,
+    (Lp.memSobolev_natCast_iff_exists_wkp_value_eq hp hp_top k _).2 ⟨w, hm.coeFn_toLp.symm⟩⟩
+
 /-- **Bessel-potential functions of order at least one are `W^{1,p}` values.** For `1 < p < ∞`
 and `s ≥ 1`, a real function in `H^{s,p}(ℝⁿ)` agrees almost everywhere with the value of an
 element of the weak-derivative Sobolev space `W^{1,p}(ℝⁿ)`. -/
@@ -162,10 +186,9 @@ theorem exists_w1p_value_ae_eq_of_mem_realSobolevFunctions {p : ℝ≥0∞} [Fac
     (hp : 1 < p) (hp_top : p ≠ ⊤) {s : ℝ} (hs : 1 ≤ s) {f : E → ℝ}
     (hf : f ∈ realSobolevFunctions E s p) :
     ∃ w : W1p (volume : Measure E) ⊤ p, (W1p.value w : E → ℝ) =ᵐ[volume] f := by
-  obtain ⟨u, hu, h1⟩ := mem_realSobolevFunctions.1 (realSobolevFunctions_mono hp hp_top hs hf)
-  obtain ⟨w, hw⟩ := (Lp.memSobolev_natCast_iff_exists_wkp_value_eq hp hp_top 1 u).1
-    (by exact_mod_cast h1)
-  exact ⟨Wkp.firstOrder 0 w, by rw [Wkp.value_firstOrder]; exact hw.trans hu⟩
+  obtain ⟨w, hw⟩ := exists_wkp_value_ae_eq_of_mem_realSobolevFunctions hp hp_top (k := 1)
+    (by exact_mod_cast hs) hf
+  exact ⟨Wkp.firstOrder 0 w, by rw [Wkp.value_firstOrder]; exact hw⟩
 
 /-- **Classical derivatives of Sobolev functions.** For `1 < p < ∞` and `s ≥ 0`, each classical
 directional derivative of a real `C¹` function in `H^{s+1,p}` lies in `H^{s,p}`: the
@@ -194,6 +217,16 @@ theorem fderiv_apply_mem_realSobolevFunctions {p : ℝ≥0∞} [Fact (1 ≤ p)] 
   refine mem_realSobolevFunctions.2 ⟨u', ?_, hu' ▸ hd⟩
   simpa only [Opens.coe_top, Measure.restrict_univ, (hdiff _).lineDeriv_eq_fderiv] using hae
 
+/-- **Classical derivatives of Sobolev functions are `Lᵖ`.** For `1 < p < ∞` and `s ≥ 1`, each
+classical directional derivative of a real `C¹` function in `H^{s,p}` lies in `Lᵖ`. -/
+theorem memLp_fderiv_apply_of_mem_realSobolevFunctions {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p)
+    (hp_top : p ≠ ∞) {s : ℝ} (hs : 1 ≤ s) {f : E → ℝ} (hf : ContDiff ℝ 1 f)
+    (hmem : f ∈ realSobolevFunctions E s p) (v : E) :
+    MemLp (fun x ↦ fderiv ℝ f x v) p volume :=
+  memLp_of_mem_realSobolevFunctions
+    (fderiv_apply_mem_realSobolevFunctions hp hp_top (sub_nonneg.2 hs) hf
+      (by rwa [sub_add_cancel]) v)
+
 /-- **Sobolev regularity from classical derivatives.** For `1 < p < ∞`, a real `C¹` function in
 `H^{s,p}` whose classical directional derivatives all lie in `H^{s,p}` lies in `H^{s+1,p}`: the
 classical derivatives are weak derivatives, hence the distributional ones. This is the converse of
@@ -217,10 +250,9 @@ theorem mem_realSobolevFunctions_natCast_of_memLp_iteratedFDeriv {p : ℝ≥0∞
     (hp : 1 < p) (hp_top : p ≠ ∞) :
     ∀ {k : ℕ} {f : E → ℝ}, ContDiff ℝ k f → (∀ i ≤ k, MemLp (iteratedFDeriv ℝ i f) p volume) →
       f ∈ realSobolevFunctions E k p
-  | 0, f, hf, hmem => by
+  | 0, f, _, hmem => by
     rw [Nat.cast_zero, mem_realSobolevFunctions_zero_iff]
-    exact (hmem 0 le_rfl).congr_norm hf.continuous.aestronglyMeasurable
-      (.of_forall fun _ ↦ norm_iteratedFDeriv_zero)
+    exact memLp_iteratedFDeriv_zero_iff.1 (hmem 0 le_rfl)
   | k + 1, f, hf, hmem => by
     have hDf : ContDiff ℝ k (fderiv ℝ f) := hf.fderiv_right (by push_cast; rfl)
     push_cast

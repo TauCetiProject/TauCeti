@@ -67,6 +67,8 @@ All declarations are in the `TauCeti.ParabolicC2HolderSpace` namespace.
   supported in a small parabolic ball.
 * `exists_norm_le_euclideanParabolicOperatorL_add`: the global estimate with the supremum norm of
   `u` on the right.
+* `norm_valueL_le_euclideanParabolicOperatorL_add_of_abs_le`: the comparison principle bound on
+  the supremum of `u` by `‖P u‖_{α,par}` and its initial values.
 * `exists_norm_le_euclideanParabolicOperatorL`: the global Schauder estimate.
 
 ## References
@@ -104,36 +106,6 @@ private local instance instHessianNorm :
 private local instance instHessianSpace :
     NormedSpace ℝ (EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι →L[ℝ] ℝ) :=
   inferInstance
-
-/-! ### Freezing the coefficients at a point -/
-
-section Freezing
-
-variable {t₀ t₁ : ℝ} {ht : t₀ < t₁}
-
-/-- Freezing the coefficients at `p`: the operator `∂ₜ - aⁱʲ(p) ∂ᵢ∂ⱼ` with the principal
-coefficients frozen at `p` and no lower-order terms is `P` plus the principal error
-`(a - a(p))·D²` plus the lower-order part of `P`. -/
-private theorem euclideanParabolicOperatorL_const_apply_eq (hα : α ≤ 1)
-    (a : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ)
-    (b : ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ)
-    (c : HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ)
-    (p : slab (E := EuclideanSpace ℝ ι) t₀ t₁)
-    (w : ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ ht) :
-    euclideanParabolicOperatorL hα (fun i j ↦ HolderSpace.const (a i j p)) 0 0 w =
-      euclideanParabolicOperatorL hα a b c w +
-        spatialOperatorL hα (euclideanSecondOrderCoeff a -
-          HolderSpace.const (euclideanSecondOrderCoeff a p)) 0 0 w +
-        spatialOperatorL hα 0 (euclideanFirstOrderCoeff b) (euclideanZerothOrderCoeff c) w := by
-  ext q
-  simp only [euclideanParabolicOperatorL_apply, HolderSpace.add_apply, spatialOperatorL_apply,
-    HolderSpace.sub_apply, HolderSpace.const_apply, HolderSpace.zero_apply, Pi.zero_apply,
-    _root_.sub_apply, _root_.zero_apply, euclideanSecondOrderCoeff_apply,
-    euclideanFirstOrderCoeff_apply, euclideanZerothOrderCoeff_apply, zero_mul,
-    Finset.sum_const_zero]
-  ring
-
-end Freezing
 
 /-! ### Localization by cutoffs -/
 
@@ -246,7 +218,7 @@ theorem exists_norm_le_euclideanParabolicOperatorL_add_of_forall_lt_dist (hα₀
   -- The constant-coefficient estimate for the operator frozen at `p`.
   have h₀ := hconst (Matrix.of fun i j ↦ a i j p) (ha p) (ha' p) T hT w
   simp only [Matrix.of_apply] at h₀
-  rw [euclideanParabolicOperatorL_const_apply_eq hα₁.le a b c p w] at h₀
+  rw [euclideanParabolicOperatorL_const_apply_eq_add hα₁.le a b c p w] at h₀
   have hTC : C₀ * (1 + T) ≤ Ct := by
     rw [hCt]
     gcongr
@@ -449,6 +421,43 @@ theorem exists_norm_le_euclideanParabolicOperatorL_add (hα₀ : 0 < α) (hα₁
     mul_nonneg (mul_nonneg hk (by positivity : (0 : ℝ) ≤ Cs * (1 + T₀))) hP₀,
     mul_nonneg (mul_nonneg hk (by positivity : (0 : ℝ) ≤ Cs * (1 + T₀))) hV₀]
 
+/-- **The supremum bound.** For positive semidefinite `a`, `‖c‖ ≤ K` and `T ≤ T₀`, the comparison
+principle bounds the supremum of `u` on `ℝⁿ × [0, T]` by `‖P u‖_{α,par}` and a bound `M` on the
+initial values `|u(·, 0)|`:
+`‖u‖_∞ ≤ exp (K T₀) (1 + T₀) (‖P u‖_{α,par} + M)`,
+where `P u = ∂ₜu - aⁱʲ ∂ᵢ∂ⱼu - bⁱ ∂ᵢu - c u`. -/
+theorem norm_valueL_le_euclideanParabolicOperatorL_add_of_abs_le (hα : α ≤ 1) {K T₀ T : ℝ≥0}
+    {hT : (0 : ℝ) < T} (hTT₀ : T ≤ T₀)
+    {a : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ}
+    {b : ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ}
+    {c : HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ}
+    (ha : ∀ p (ξ : EuclideanSpace ℝ ι), 0 ≤ (Matrix.of fun i j ↦ a i j p).toQuadraticForm' ξ)
+    (hck : ‖c‖ ≤ K) (u : ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ hT) {M : ℝ}
+    (hM : ∀ x, |u (slabMk x ⟨0, left_mem_Icc.2 hT.le⟩)| ≤ M) :
+    ‖valueL u‖ ≤
+      Real.exp (K * T₀) * (1 + T₀) * (‖euclideanParabolicOperatorL hα a b c u‖ + M) := by
+  set P := ‖euclideanParabolicOperatorL hα a b c u‖
+  have hM₀ : 0 ≤ M := (abs_nonneg _).trans (hM 0)
+  have hP₀ : 0 ≤ P := norm_nonneg _
+  refine (BoundedContinuousFunction.norm_le (by positivity)).2 fun p ↦ ?_
+  have hmax := abs_le_exp_mul_mul_add_mul_of_abs_euclideanParabolicOperatorL_le hα (b := b) ha
+    (fun q ↦ (le_abs_self _).trans ((HolderSpace.norm_apply_le c q).trans hck))
+    K.coe_nonneg u (fun q ↦ by
+      simpa only [Real.norm_eq_abs] using HolderSpace.norm_apply_le
+        (euclideanParabolicOperatorL hα a b c u) q) hM p
+  obtain ⟨ht₀, htT⟩ := (slabTime p).property
+  have htT₀ : (slabTime p : ℝ) ≤ T₀ := htT.trans (by exact_mod_cast hTT₀)
+  rw [valueL_apply, Real.norm_eq_abs]
+  refine hmax.trans ?_
+  rw [sub_zero]
+  calc _ ≤ Real.exp (K * T₀) * (M + (slabTime p : ℝ) * P) :=
+        mul_le_mul_of_nonneg_right (Real.exp_le_exp.2
+          (mul_le_mul_of_nonneg_left htT₀ K.coe_nonneg)) (by positivity)
+    _ ≤ Real.exp (K * T₀) * ((1 + T₀) * (P + M)) := by
+        gcongr
+        nlinarith [mul_le_mul_of_nonneg_right htT₀ hP₀, T₀.coe_nonneg]
+    _ = _ := by ring
+
 /-- **The global Schauder estimate.** For `0 < α < 1`, ellipticity constants `λ > 0` and `Λ`, a
 bound `K` on the Hölder norms of the coefficients and a bound `T₀` on the horizon, there is a
 constant `C` such that on `ℝⁿ × [0, T]`, `T ≤ T₀`, every `u ∈ C_b^{2+α,1+α/2}` satisfies
@@ -477,32 +486,10 @@ theorem exists_norm_le_euclideanParabolicOperatorL (hα₀ : 0 < α) (hα₁ : �
   set P := ‖euclideanParabolicOperatorL hα₁.le a b c u‖
   set G := ‖u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩‖
   -- The comparison principle bounds the supremum of `u` by its initial values and `P u`.
-  have hV : ‖valueL u‖ ≤ E₀ * (P + G) := by
-    refine (BoundedContinuousFunction.norm_le (by positivity)).2 fun p ↦ ?_
-    have hmax := abs_le_exp_mul_mul_add_mul_of_abs_euclideanParabolicOperatorL_le hα₁.le
-      (b := b) (fun q ξ ↦ (mul_nonneg hlam.le (sq_nonneg ‖ξ‖)).trans (ha q ξ))
-      (fun q ↦ (le_abs_self _).trans ((HolderSpace.norm_apply_le c q).trans hck))
-      K.coe_nonneg u (fun q ↦ by
-        simpa only [Real.norm_eq_abs] using HolderSpace.norm_apply_le
-          (euclideanParabolicOperatorL hα₁.le a b c u) q)
-      (fun x ↦ by simpa using CkHolderSpace.norm_apply_le (u.spatialTrace ⟨0, _⟩) x) p
-    obtain ⟨ht₀, htT⟩ := (slabTime p).2
-    have htT₀ : (slabTime p : ℝ) ≤ T₀ := htT.trans (by exact_mod_cast hTT₀)
-    rw [valueL_apply, Real.norm_eq_abs, hE]
-    refine hmax.trans ?_
-    rw [sub_zero]
-    have hP₀ : 0 ≤ P := norm_nonneg _
-    have hG₀ : 0 ≤ G := norm_nonneg _
-    have hexp : Real.exp (K * (slabTime p : ℝ)) ≤ Real.exp (K * T₀) :=
-      Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left htT₀ K.coe_nonneg)
-    have hlin : G + (slabTime p : ℝ) * P ≤ (1 + T₀) * (P + G) := by
-      nlinarith [mul_le_mul_of_nonneg_right htT₀ hP₀, T₀.coe_nonneg]
-    calc
-      _ ≤ Real.exp (K * T₀) * (G + (slabTime p : ℝ) * P) :=
-        mul_le_mul_of_nonneg_right hexp (by positivity)
-      _ ≤ Real.exp (K * T₀) * ((1 + T₀) * (P + G)) :=
-        mul_le_mul_of_nonneg_left hlin (Real.exp_pos _).le
-      _ = _ := by ring
+  have hV : ‖valueL u‖ ≤ E₀ * (P + G) := hE ▸
+    norm_valueL_le_euclideanParabolicOperatorL_add_of_abs_le hα₁.le hTT₀ (b := b)
+      (fun q ξ ↦ (mul_nonneg hlam.le (sq_nonneg ‖ξ‖)).trans (ha q ξ)) hck u
+      (fun x ↦ by simpa using CkHolderSpace.norm_apply_le (u.spatialTrace ⟨0, _⟩) x)
   have h := hest T hT hTT₀ a b c ha ha' hak hbk hck u
   have : 0 ≤ P := norm_nonneg _
   have : 0 ≤ G := norm_nonneg _

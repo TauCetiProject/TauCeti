@@ -8,6 +8,7 @@ module
 public import TauCeti.Dynamics.Flow.LevelCrossing
 public import TauCeti.Geometry.Manifold.Morse.Stable.LevelSlice
 public import TauCeti.Geometry.Manifold.PullbackGroupoid
+import TauCeti.Geometry.Manifold.Morse.Bott.LevelCrossing
 
 /-!
 # Spaces of unparametrized trajectories on a compact manifold
@@ -57,16 +58,6 @@ namespace IsAdaptedPseudoGradient
 
 variable (hX : IsAdaptedPseudoGradient f X)
 
-/-- Some level is met by every trajectory from `a` to `b`. -/
-private theorem exists_forall_exists_flow_eq
-    (hab : a ≠ b) :
-    ∃ c, ∀ y ∈ hX.flow.unstableSet a ∩ hX.flow.stableSet b, ∃ t, f (hX.flow t y) = c := by
-  rcases (hX.flow.unstableSet a ∩ hX.flow.stableSet b).eq_empty_or_nonempty with hC | ⟨y, hy⟩
-  · exact ⟨0, by simp [hC]⟩
-  · have hc := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hab hy
-    exact ⟨f y, fun z hz ↦
-      (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hab hz hc.1 hc.2).exists⟩
-
 /-- **Time translation on trajectories is a proper action.** For distinct points `a` and `b`, the
 action map `(t, y) ↦ (φ_t y, y)` of the flow on `W^u(a) ∩ W^s(b)`, with its subspace topology, is
 proper. -/
@@ -75,8 +66,13 @@ theorem isProperMap_restrict_pair (hab : a ≠ b) :
       ((hX.flow.restrict (hX.flow.isInvariant_unstableSet_inter_stableSet a b)) ty.1 ty.2,
         ty.2) := by
   have hf := hX.mdifferentiable
-  obtain ⟨c, hex⟩ := hX.exists_forall_exists_flow_eq hab
-  exact Flow.isProperMap_restrict_pair hf.continuous.continuousOn
+  -- Some level is met by every trajectory: the Morse–Bott statement for the pieces `{a}` and `{b}`.
+  obtain ⟨c, hex⟩ := hX.isBottAdaptedPseudoGradient.exists_forall_exists_flow_eq
+    (fun _ hp ↦ by rw [mem_singleton_iff.1 hp]) (fun _ hq ↦ by rw [mem_singleton_iff.1 hq])
+    (disjoint_singleton.2 hab)
+  simp only [hX.isBottAdaptedPseudoGradient_flow, biUnion_singleton] at hex
+  exact Flow.isProperMap_restrict_pair (hX.flow.isInvariant_unstableSet_inter_stableSet a b)
+    hf.continuous.continuousOn
     (fun _ hy ↦ hX.strictAnti_flow_of_mem_unstableSet_inter_stableSet hab hy) hex
 
 /-- **Unparametrized trajectories are a level slice.** For distinct points `a` and `b`, the space of
@@ -87,10 +83,11 @@ theorem exists_orbitQuotient_homeomorph_levelSlice
     (hab : a ≠ b) (hc : f b < c ∧ c < f a) :
     ∃ e : Quotient (Flow.connectingOrbitSetoid hX.flow a b) ≃ₜ
         ↥(hX.flow.unstableSet a ∩ hX.flow.stableSet b ∩ {x | f x = c}),
-      ∀ y, e.symm y = Quotient.mk _ ⟨y.1, y.2.1⟩ :=
-  ⟨_, Flow.orbitQuotientHomeomorphLevelSlice_symm_apply hX.mdifferentiable.continuous.continuousOn
+      ∀ y, e.symm y = Quotient.mk _ ⟨y.val, y.property.1⟩ :=
+  ⟨_, Flow.orbitQuotientHomeomorphLevelSlice_symm_apply
+    (hX.flow.isInvariant_unstableSet_inter_stableSet a b) hX.mdifferentiable.continuous.continuousOn
     (fun _ hy ↦ hX.strictAnti_flow_of_mem_unstableSet_inter_stableSet hab hy)
-    fun _ hy ↦ (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hab hy hc.1
+    fun _ hy ↦ (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hy hc.1
       hc.2).exists⟩
 
 namespace IsMorseSmale

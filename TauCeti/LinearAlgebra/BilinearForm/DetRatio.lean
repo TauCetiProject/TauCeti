@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.PosDef
-public import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
+public import TauCeti.LinearAlgebra.Matrix.BilinearForm
+public import TauCeti.LinearAlgebra.BilinearForm.Prod
+import Mathlib.LinearAlgebra.Determinant
 
 /-!
 # Ratios of Gram determinants
@@ -122,3 +124,28 @@ theorem LinearMap.BilinForm.detRatio_congr (B B' : BilinForm K V) {W : Type*}
   rw [((Module.finBasis K V).map e).bilinFormDetRatio_eq,
     (Module.finBasis K V).bilinFormDetRatio_eq]
   congr 2 <;> ext i j <;> simp [BilinForm.toMatrix_apply, BilinForm.congr_apply]
+
+section Prod
+
+variable {K V W : Type*} [Field K]
+  [AddCommGroup V] [Module K V] [Module.Finite K V]
+  [AddCommGroup W] [Module K W] [Module.Finite K W]
+
+/-- The determinant ratio of two product forms is the product of the factor ratios. -/
+@[simp]
+theorem LinearMap.BilinForm.detRatio_prod (A A' : BilinForm K V) (B B' : BilinForm K W) :
+    (A.prod B).detRatio (A'.prod B') = A.detRatio A' * B.detRatio B' := by
+  let a := Module.finBasis K V
+  let b := Module.finBasis K W
+  rw [(a.prod b).bilinFormDetRatio_eq, a.bilinFormDetRatio_eq, b.bilinFormDetRatio_eq]
+  simp only [BilinForm.toMatrix_prod, Matrix.det_fromBlocks_zero₂₁, mul_div_mul_comm]
+
+/-- Scaling only the second factor of a product of nondegenerate forms multiplies its Gram
+determinant by the scalar to the dimension of that factor. -/
+theorem LinearMap.BilinForm.detRatio_prod_smul_right (A : BilinForm K V) (B : BilinForm K W)
+    (hA : A.Nondegenerate) (hB : B.Nondegenerate) (c : K) :
+    (A.prod B).detRatio (A.prod (c • B)) = c ^ Module.finrank K W := by
+  simp only [BilinForm.detRatio_prod, BilinForm.detRatio_smul_right, BilinForm.detRatio_self,
+    hA, hB, one_mul, mul_one]
+
+end Prod

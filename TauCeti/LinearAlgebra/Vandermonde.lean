@@ -8,15 +8,23 @@ module
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Data.Nat.Factorial.BigOperators
 public import Mathlib.Data.Pi.Interval
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.RingTheory.Polynomial.Pochhammer
+public import TauCeti.Algebra.BigOperators.Finset.Pairs
+import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+import Mathlib.LinearAlgebra.Lagrange
 import Mathlib.Order.SuccPred.Int
 import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
-# Vandermonde determinants in the falling-factorial basis
+# Vandermonde determinants: concatenation and falling factorials
+
+`Matrix.det_vandermonde_append` splits the determinant of two concatenated node families
+into their determinants and the product of their cross differences.
 
 The falling factorials `descPochhammer R j` are monic of degree `j`, so Mathlib's
 `Matrix.det_eval_matrixOfPolynomials_eq_det_vandermonde` rewrites `det (vandermonde y)` as the
@@ -104,8 +112,20 @@ groups, is divisible by `2!/2 · 4!/2 ⋯ (2n - 2)!/2`, with the monic even poly
 `(x² - 0²) ⋯ (x² - k²)`, twice each of which is a sum of two falling factorials of degree `2k + 2`
 (`TauCeti.two_mul_prod_sq_sub_sq_eq`).
 
+## The rank of a rectangular Vandermonde matrix
+
+For a family of distinct points `v : α → K` in a field, the rectangular Vandermonde matrix
+`Matrix.rectVandermonde v 1 n`, whose row at `a` is `1, v a, …, v a ^ (n - 1)`, is the matrix of
+the map sending the coefficients of a polynomial of degree less than `n` to its values at the
+points. Its rank is `min n |α|`: the map is injective when there are at least `n` points, since a
+nonzero polynomial of degree less than `n` has fewer than `n` roots, and it is surjective onto the
+values at finitely many points when there are at most `n` of them, by Lagrange interpolation.
+The index type `α` may be infinite, and then the rank is `n`.
+
 ## Main results
 
+* `TauCeti.abs_det_vandermonde_pow_eq_prod`: the power of the absolute determinant
+  as a product over strictly increasing pairs of indices.
 * `TauCeti.factorial_mul_sum_det_vandermonde`: **the box-sum identity for Vandermonde
   determinants.**
 * `TauCeti.sum_mul_det_vandermonde_update_sub_one` and `TauCeti.sum_mul_prod_sub_update_sub_one`:
@@ -127,6 +147,21 @@ groups, is divisible by `2!/2 · 4!/2 ⋯ (2n - 2)!/2`, with the monic even poly
 * `TauCeti.exists_lt_card_sum_mul_pow_ne_zero`: **nonvanishing power sums.** For pairwise
   distinct nodes `θᵢ` and weights `wᵢ`, not all zero, in a domain, one of the power sums
   `∑ᵢ wᵢ θᵢ ^ k` with `k` less than the number of nodes is nonzero.
+* `TauCeti.mul_pow_eq_sum_inv_vandermonde_mul_sum_mul_pow_add`: **moment recovery.** For
+  pairwise distinct nodes `βᵢ` of a field and arbitrary weights `cᵢ`, each weighted power
+  `c_k β_k ^ n` is a fixed linear combination, with coefficients the column `k` of the inverse
+  Vandermonde matrix, of the `d` consecutive moments `∑ᵢ cᵢ βᵢ ^ (n + j)`, `j < d`.
+* `Finset.apply_eq_of_forall_sum_pow_succ_mul_eq`: **power sums determine weights.** Weightings
+  of a finite set of scalars of a domain with the same power sums in all positive degrees agree
+  at the nonzero scalars; in characteristic zero, this is how traces of powers of an operator
+  determine the dimensions of its generalized eigenspaces of nonzero eigenvalue.
+* `Matrix.rectVandermonde_one_mulVec` and `Matrix.rectVandermonde_one_mulVec_degreeLTEquiv`: the
+  product of a rectangular Vandermonde matrix with a vector is the vector of values of a polynomial
+  at the points.
+* `Matrix.rectVandermonde_one_mulVec_eq_zero_iff`: over a domain, with at least `n` distinct
+  points the rectangular Vandermonde matrix with `n` columns has trivial kernel.
+* `Matrix.rank_rectVandermonde_one`: **the rank of a rectangular Vandermonde matrix**
+  `rectVandermonde v 1 n` of distinct points is `min n |α|`.
 -/
 
 public section
@@ -134,6 +169,19 @@ public section
 namespace TauCeti
 
 open Finset Matrix Polynomial
+
+/-- The absolute Vandermonde determinant to any natural power is the corresponding product
+of powered absolute gaps. -/
+theorem abs_det_vandermonde_pow_eq_prod {R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] {n : ℕ} (d : Fin n → R) (k : ℕ) :
+    |(vandermonde d).det| ^ k = ∏ ij : FinStrictUpper n, |d ij.val.2 - d ij.val.1| ^ k := by
+  let e := Equiv.subtypeProdEquivSigmaSubtype (fun i j : Fin n ↦ i < j)
+  have h : (vandermonde d).det = ∏ ij : FinStrictUpper n, (d ij.val.2 - d ij.val.1) := by
+    rw [det_vandermonde]
+    simp_rw [Finset.prod_subtype _ (fun _ ↦ Finset.mem_Ioi)]
+    rw [← Fintype.prod_sigma']
+    exact (Fintype.prod_equiv e _ _ fun _ ↦ rfl).symm
+  rw [h, Finset.abs_prod, Finset.prod_pow]
 
 /-! ### The box-sum identity -/
 
@@ -362,8 +410,8 @@ theorem prod_dvd_prod_mul_prod_sub {R : Type*} [CommRing R] (m : ℕ) (u w d : �
     (∏ k ∈ Finset.range m, d k)
       ∣ ∏ k ∈ Finset.range m, w k * ∏ l ∈ Finset.Ico (k + 1) m, (u k - u l) := by
   have h := prod_dvd_prod_mul_det_vandermonde (fun i : Fin m => u i) (fun i => w i)
-    (fun j => d j) (fun j => p j) (fun j => hdeg j j.2) (fun j => hmonic j j.2)
-    fun i j => hdvd i i.2 j j.2
+    (fun j => d j) (fun j => p j) (fun j => hdeg j j.isLt) (fun j => hmonic j j.isLt)
+    fun i j => hdvd i i.isLt j j.isLt
   rw [det_vandermonde_eq_prod_range m u, mul_left_comm] at h
   have hunit := (isUnit_neg_one (α := R)).pow (∑ i : Fin m, (Finset.Ioi i).card)
   simpa only [Fin.prod_univ_eq_prod_range, Finset.prod_mul_distrib] using hunit.dvd_mul_left.mp h
@@ -489,9 +537,134 @@ theorem exists_lt_card_sum_mul_pow_ne_zero {ι R : Type*} [CommRing R] [IsDomain
   let e := s.equivFin
   have hv := eq_zero_of_forall_pow_sum_mul_pow_eq_zero (f := fun j ↦ θ (e.symm j))
     (v := fun j ↦ w (e.symm j))
-    (fun j j' hj ↦ e.symm.injective (Subtype.ext (hθ (e.symm j).2 (e.symm j').2 hj))) fun k ↦ by
+    (fun j j' hj ↦ e.symm.injective (Subtype.ext (hθ (e.symm j).property
+        (e.symm j').property hj))) fun k ↦ by
       rw [← h k k.isLt, ← s.sum_coe_sort]
       exact e.symm.sum_comp fun i : s ↦ w i * θ i ^ (k : ℕ)
   exact hw₀ (by simpa using congrFun hv (e ⟨i₀, hi₀⟩))
 
+/-! ### Moment recovery -/
+
+/-- **Recovering a weighted power from a window of moments.** Let `β` be pairwise distinct nodes
+of a field and `c` arbitrary weights. The `d` consecutive moments `∑ i, c i * β i ^ (n + j)`,
+`j < d`, form the row vector `(c i * β i ^ n)ᵢ` multiplied by the Vandermonde matrix of `β`, so
+pairing them with the column `k` of its inverse gives back the weighted power `c k * β k ^ n`.
+Zero nodes are allowed, and `n = 0` recovers the weight `c k` from the moments of order `< d`. -/
+theorem mul_pow_eq_sum_inv_vandermonde_mul_sum_mul_pow_add {K : Type*} [Field K] {d : ℕ}
+    {β : Fin d → K} (hβ : Function.Injective β) (c : Fin d → K) (n : ℕ) (k : Fin d) :
+    c k * β k ^ n = ∑ j, (vandermonde β)⁻¹ j k * ∑ i, c i * β i ^ (n + j) := by
+  have hdet : IsUnit (vandermonde β).det := (det_vandermonde_ne_zero_iff.2 hβ).isUnit
+  have h := congrFun (vecMul_vecMul (fun i ↦ c i * β i ^ n) (vandermonde β) (vandermonde β)⁻¹) k
+  rw [mul_nonsing_inv _ hdet, vecMul_one] at h
+  rw [← h]
+  simp only [vecMul, dotProduct, vandermonde_apply, pow_add, Finset.sum_mul, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun i _ ↦ by ring
+
 end TauCeti
+
+namespace Finset
+
+/-- **Power sums over a finite set of scalars determine the weights of the nonzero scalars.** If
+two weightings `f` and `g` of a finite set `s` of elements of a domain `M` have the same weighted
+power sums `∑ μ ∈ s, μ ^ k * f μ` in every positive degree `k`, then they agree at every nonzero
+`μ ∈ s`. Distinct scalars have linearly independent sequences of powers
+(`TauCeti.exists_lt_card_sum_mul_pow_ne_zero`). The weight of `0` is invisible in positive
+degrees. -/
+theorem apply_eq_of_forall_sum_pow_succ_mul_eq {M : Type*} [CommRing M] [IsDomain M]
+    (s : Finset M) {f g : M → M}
+    (h : ∀ l : ℕ, ∑ μ ∈ s, μ ^ (l + 1) * f μ = ∑ μ ∈ s, μ ^ (l + 1) * g μ) {μ : M}
+    (hμ : μ ∈ s) (hμ₀ : μ ≠ 0) : f μ = g μ := by
+  by_contra hne
+  obtain ⟨l, -, hl⟩ := TauCeti.exists_lt_card_sum_mul_pow_ne_zero
+    (θ := id) (w := fun ν ↦ ν * (f ν - g ν)) (fun _ _ _ _ h ↦ h)
+    ⟨μ, hμ, mul_ne_zero hμ₀ (sub_ne_zero.mpr hne)⟩
+  apply hl
+  have hn := sub_eq_zero.mpr (h l)
+  rw [← Finset.sum_sub_distrib] at hn
+  rw [← hn]
+  exact Finset.sum_congr rfl fun ν _ ↦ by dsimp; ring
+
+end Finset
+
+namespace Matrix
+
+open Polynomial Module
+
+/-- The Vandermonde determinant on concatenated nodes factors into the two within-block
+Vandermonde determinants and all differences from the first block to the second. -/
+theorem det_vandermonde_append {R : Type*} [CommRing R] {n m : ℕ}
+    (u : Fin n → R) (v : Fin m → R) :
+    (vandermonde (Fin.append u v)).det =
+      (vandermonde u).det * (vandermonde v).det * ∏ i, ∏ j, (v j - u i) := by
+  simp only [det_vandermonde]
+  exact TauCeti.prod_prod_Ioi_append (fun a b ↦ b - a) u v
+
+variable {R K α : Type*} [CommRing R] [Field K] {n : ℕ}
+
+/-- The product of the rectangular Vandermonde matrix with a vector `ξ` is the vector of values of
+the polynomial `∑ j, ξ j X ^ j` at the points. -/
+@[simp]
+theorem rectVandermonde_one_mulVec (v : α → R) (n : ℕ) (ξ : Fin n → R) (a : α) :
+    (rectVandermonde v 1 n *ᵥ ξ) a = ∑ j, ξ j * v a ^ (j : ℕ) := by
+  simp [mulVec, dotProduct, rectVandermonde_apply, mul_comm]
+
+/-- The value of a polynomial of degree less than `n` at a point is the product of the row of the
+rectangular Vandermonde matrix at that point with its coefficients. -/
+theorem rectVandermonde_one_mulVec_degreeLTEquiv (v : α → R) (n : ℕ)
+    (p : degreeLT R n) (a : α) :
+    (rectVandermonde v 1 n *ᵥ degreeLTEquiv R n p) a = (p : R[X]).eval (v a) := by
+  rw [rectVandermonde_one_mulVec, eval_eq_sum_degreeLTEquiv p.property]
+
+/-- If there are at least `n` distinct points, the rectangular Vandermonde matrix with `n` columns
+has trivial kernel: a polynomial of degree less than `n` vanishing at `n` points is zero. -/
+theorem rectVandermonde_one_mulVec_eq_zero_iff [IsDomain R] {v : α → R}
+    (hv : Function.Injective v) (hn : (n : ℕ∞) ≤ ENat.card α) {ξ : Fin n → R} :
+    rectVandermonde v 1 n *ᵥ ξ = 0 ↔ ξ = 0 := by
+  classical
+  refine ⟨fun h => ?_, fun h => by simp [h]⟩
+  -- choose `n` of the points
+  obtain ⟨t, -, ht⟩ := Set.exists_subset_encard_eq (k := (n : ℕ∞))
+    (s := (Set.univ : Set α)) (by rwa [Set.encard_univ])
+  have htf : t.Finite := Set.finite_of_encard_eq_coe ht
+  obtain ⟨p, rfl⟩ := (degreeLTEquiv R n).surjective ξ
+  have hp : (p : R[X]) = 0 := by
+    refine eq_zero_of_degree_lt_of_eval_finset_eq_zero (htf.toFinset.image v) ?_ ?_
+    · have hcard : htf.toFinset.card = n := by
+        rw [← Nat.cast_inj (R := ℕ∞), ← Set.encard_coe_eq_coe_finsetCard,
+          Set.Finite.coe_toFinset, ht]
+      rw [Finset.card_image_of_injective _ hv, hcard]
+      exact mem_degreeLT.mp p.property
+    · simp only [Finset.mem_image, Set.Finite.mem_toFinset, forall_exists_index, and_imp]
+      rintro _ a - rfl
+      rw [← rectVandermonde_one_mulVec_degreeLTEquiv, h, Pi.zero_apply]
+  rw [show p = 0 from Subtype.ext hp, map_zero]
+
+/-- **The rank of a rectangular Vandermonde matrix.** For distinct points `v : α → K`, the matrix
+with rows `1, v a, …, v a ^ (n - 1)` has rank `min n |α|`. -/
+theorem rank_rectVandermonde_one {v : α → K} (hv : Function.Injective v) (n : ℕ) :
+    ((rectVandermonde v 1 n).rank : ℕ∞) = min (n : ℕ∞) (ENat.card α) := by
+  classical
+  rw [← finrank_range_mulVecLin]
+  rcases le_or_gt (n : ℕ∞) (ENat.card α) with hn | hn
+  · -- at least `n` points: the evaluation map is injective
+    have hinj : Function.Injective (rectVandermonde v 1 n).mulVecLin := by
+      rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+      exact fun ξ hξ => (rectVandermonde_one_mulVec_eq_zero_iff hv hn).mp hξ
+    rw [LinearMap.finrank_range_of_inj hinj, finrank_fin_fun, min_eq_left hn]
+  · -- fewer than `n` points: the evaluation map is onto, by Lagrange interpolation
+    have : Finite α := ENat.card_lt_top.mp (hn.trans (ENat.natCast_lt_top n))
+    have := Fintype.ofFinite α
+    have hcard : Fintype.card α < n := by
+      rwa [ENat.card_eq_coe_fintype_card, Nat.cast_lt] at hn
+    have hsurj : (rectVandermonde v 1 n).mulVecLin.range = ⊤ := by
+      refine LinearMap.range_eq_top.mpr fun f => ?_
+      let q := Lagrange.interpolate Finset.univ v f
+      have hq : q ∈ degreeLT K n := mem_degreeLT.mpr <|
+        (Lagrange.degree_interpolate_lt _ hv.injOn).trans_le (by exact_mod_cast hcard.le)
+      refine ⟨degreeLTEquiv K n ⟨q, hq⟩, funext fun a => ?_⟩
+      rw [mulVecLin_apply, rectVandermonde_one_mulVec_degreeLTEquiv,
+        Lagrange.eval_interpolate_at_node _ hv.injOn (Finset.mem_univ a)]
+    rw [hsurj, finrank_top, finrank_fintype_fun_eq_card, ENat.card_eq_coe_fintype_card,
+      min_eq_right (Nat.cast_le.mpr hcard.le)]
+
+end Matrix

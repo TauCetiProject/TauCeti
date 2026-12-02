@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Current.Completion
 public import TauCeti.Topology.Algebra.Algebra.Center
 public import TauCeti.Topology.Algebra.LinearTopology
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 
 /-!
 # The center of the completed enveloping algebra at a fixed level
@@ -121,7 +122,7 @@ theorem topologicalClosure_adjoin_range_envelopingι :
   have hrange : Algebra.adjoin R (Set.range
       (toCompletedEnveloping Φ hΦ hΦs a ∘ envelopingι c a)) =
         (toCompletedEnveloping Φ hΦ hΦs a).range := by
-    rw [Set.range_comp, ← AlgHom.map_adjoin, adjoin_range_envelopingι, Algebra.map_top]
+    rw [Set.range_comp, Algebra.adjoin_image_eq_range _ (adjoin_range_envelopingι c a)]
   rw [hrange, SetLike.ext'_iff]
   simpa using (ModuleTower.denseRange_toLimQuotients _ _).closure_range
 
@@ -183,7 +184,7 @@ def centerToModuleEnd : Subalgebra.center R Û →+* Module.End UK M where
   toFun z :=
     { toFun := ModuleTower.limSmul hM z
       map_add' := ModuleTower.limSmul_add hM z
-      map_smul' := limSmul_smul_of_mem_center hM z.2 }
+      map_smul' := limSmul_smul_of_mem_center hM z.property }
   map_one' := LinearMap.ext (one_limSmul hM)
   map_mul' z w := LinearMap.ext fun m ↦ mul_limSmul hM z w m
   map_zero' := LinearMap.ext fun m ↦ ModuleTower.zero_limSmul hM m
@@ -199,7 +200,7 @@ theorem limSmul_centerToModuleEnd (x : Û) (z : Subalgebra.center R Û) (m : M) 
     ModuleTower.limSmul hM x (centerToModuleEnd hM z m) =
       centerToModuleEnd hM z (ModuleTower.limSmul hM x m) := by
   rw [centerToModuleEnd_apply, centerToModuleEnd_apply, ← mul_limSmul, ← mul_limSmul,
-    Subalgebra.mem_center_iff.1 z.2 x]
+    Subalgebra.mem_center_iff.1 z.property x]
 
 /-- The action of the completed center is natural: linear maps between smooth modules commute
 with it. -/

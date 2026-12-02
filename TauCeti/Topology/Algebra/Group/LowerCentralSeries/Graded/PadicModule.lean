@@ -26,9 +26,13 @@ exponent, so the graded bracket is `ℤ_p`-bilinear.
 ## Main results
 
 * `TauCeti.IsProP.mk_padicPow_eq_of_pow_dvd_sub`: exponents congruent modulo `p ^ k` give
-  the same power modulo the `k`-th term of the lower `p`-series.
+  the same power modulo the `k`-th term of the lower `p`-series;
+  `TauCeti.IsProP.padicPow_mem_pLowerCentralSeries`: exponents divisible by `p ^ k` give powers in
+  that term.
 * `TauCeti.IsProP.gradedMk_padicPow`, `TauCeti.IsProP.gradedMkZero_padicPow`: a `p`-adic power
   becomes scalar multiplication on a graded piece.
+* `TauCeti.IsProP.gradedMkZero_padicPow_eq_toZMod_smul`: in degree zero of the lower `p`-series
+  the exponent acts through its residue modulo `p`.
 * `TauCeti.IsProP.mk_commutatorElement_padicPow_left`,
   `TauCeti.IsProP.mk_commutatorElement_padicPow_right`: modulo `λ_{j+k+2}`, a `p`-adic power in
   either input of a commutator is the same power of the commutator.
@@ -78,6 +82,13 @@ theorem IsProP.mk_padicPow_eq_of_pow_dvd_sub (hG : IsProP p G) (g : G) (k : ℕ)
   rw [hu, hG.padicPow_add, hG.padicPow_mul, ← Nat.cast_pow, hG.padicPow_natCast,
     map_mul, haq, mul_one]
 
+/-- In a pro-`p` group, a `p`-adic power whose exponent is divisible by `p ^ k` lies in the `k`-th
+term of the lower `p`-series. -/
+theorem IsProP.padicPow_mem_pLowerCentralSeries (hG : IsProP p G) (g : G) {k : ℕ} {u : ℤ_[p]}
+    (hu : (p : ℤ_[p]) ^ k ∣ u) : hG.padicPow g u ∈ pLowerCentralSeries p G k := by
+  have h := hG.mk_padicPow_eq_of_pow_dvd_sub g k (u := u) (v := 0) (by rwa [sub_zero])
+  rwa [hG.padicPow_zero, map_one, QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff] at h
+
 /-- The canonical `ℤ_p`-module structure on a graded piece of the lower `q`-series of a pro-`p`
 group. It is the module structure on the abelian pro-`p` quotient `λ_n / λ_{n+1}`. -/
 @[instance_reducible]
@@ -100,15 +111,16 @@ theorem IsProP.gradedMk_padicPow (hG : IsProP p G) {q n : ℕ}
     (x : pLowerCentralSeries q G n) (u : ℤ_[p]) :
     letI := hG.gradedPieceModule q n
     gradedMk q G n
-        ⟨hG.padicPow (x : G) u, hG.padicPow_mem (isClosed_pLowerCentralSeries n) x.2 u⟩ =
+        ⟨hG.padicPow (x : G) u, hG.padicPow_mem (isClosed_pLowerCentralSeries n) x.property u⟩ =
       u • gradedMk q G n x := by
   let R := pLowerCentralSeries q G n
   let N := (pLowerCentralSeries q G (n + 1)).subgroupOf R
   let hR : IsProP p R := hG.subgroup R
-  let xuR : R := ⟨hG.padicPow (x : G) u, hG.padicPow_mem (isClosed_pLowerCentralSeries n) x.2 u⟩
+  let xuR : R := ⟨hG.padicPow (x : G) u, hG.padicPow_mem (isClosed_pLowerCentralSeries n) x.property
+      u⟩
   have hpow : hR.padicPow x u = xuR := by
     apply Subtype.ext
-    exact hR.map_padicPow hG R.subtype continuous_subtype_val x u
+    exact hR.map_padicPow hG R.subtype continuous_subtypeVal x u
   let _ : Module ℤ_[p] (gradedPiece q G n) := hG.gradedPieceModule q n
   rw [gradedMk_def, gradedMk_def]
   -- Expose the subgroup quotient underlying the sealed graded class map.
@@ -124,6 +136,20 @@ theorem IsProP.gradedMkZero_padicPow (hG : IsProP p G) (q : ℕ) (x : G) (u : �
     letI := hG.gradedPieceModule q 0
     gradedMkZero q G (hG.padicPow x u) = u • gradedMkZero q G x := by
   simpa only [gradedMk_zero] using hG.gradedMk_padicPow ⟨x, mem_pLowerCentralSeries_zero q x⟩ u
+
+/-- In a pro-`p` group, the degree-zero class of a `p`-adic power in the lower `p`-series is the
+multiple of the class of the base by the residue of the exponent modulo `p`, for the canonical
+`ZMod p`-module structure on `gr_0(G)`. -/
+theorem IsProP.gradedMkZero_padicPow_eq_toZMod_smul (hG : IsProP p G) (x : G) (u : ℤ_[p]) :
+    gradedMkZero p G (hG.padicPow x u) = PadicInt.toZMod u • gradedMkZero p G x := by
+  -- The exponent is congruent modulo `p` to the natural number representing its residue.
+  have hdvd : (p : ℤ_[p]) ^ 1 ∣ u - ((PadicInt.toZMod u).val : ℤ_[p]) := by
+    rw [pow_one, ← PadicInt.toZMod_eq_zero_iff_dvd, map_sub, map_natCast, ZMod.natCast_zmod_val,
+      sub_self]
+  have hmk := hG.mk_padicPow_eq_of_pow_dvd_sub x 1 hdvd
+  rw [QuotientGroup.mk'_apply, QuotientGroup.mk'_apply, ← gradedMkZero_eq_gradedMkZero_iff,
+    hG.padicPow_natCast, gradedMkZero_pow] at hmk
+  rw [hmk, ← Nat.cast_smul_eq_nsmul (ZMod p), ZMod.natCast_zmod_val]
 
 /-- Modulo `λ_{j+k+2}`, taking a `p`-adic power in the left input of a commutator is the same
 as taking that power of the commutator. -/
@@ -151,7 +177,8 @@ theorem IsProP.mk_commutatorElement_padicPow_left (hG : IsProP p G) {q j k : ℕ
   have hcomm : Commute ((x : G) : G ⧸ N)
       ⁅((x : G) : G ⧸ N), ((y : G) : G ⧸ N)⁆ := by
     simpa only [← QuotientGroup.mk'_apply, map_commutatorElement] using
-      commute_mk_of_mem_pLowerCentralSeries (commutator_mem_pLowerCentralSeries x.2 y.2) (x : G)
+      commute_mk_of_mem_pLowerCentralSeries (commutator_mem_pLowerCentralSeries x.property
+          y.property) (x : G)
   -- Restate coercions as the quotient homomorphism so its map lemmas apply.
   change QuotientGroup.mk' N ⁅(x : G) ^ n, (y : G)⁆ =
     QuotientGroup.mk' N ⁅(x : G), (y : G)⁆ ^ n
@@ -184,7 +211,8 @@ theorem IsProP.mk_commutatorElement_padicPow_right (hG : IsProP p G) {q j k : �
   have hcomm : Commute ((y : G) : G ⧸ N)
       ⁅((x : G) : G ⧸ N), ((y : G) : G ⧸ N)⁆ := by
     simpa only [← QuotientGroup.mk'_apply, map_commutatorElement] using
-      commute_mk_of_mem_pLowerCentralSeries (commutator_mem_pLowerCentralSeries x.2 y.2) (y : G)
+      commute_mk_of_mem_pLowerCentralSeries (commutator_mem_pLowerCentralSeries x.property
+          y.property) (y : G)
   -- Restate coercions as the quotient homomorphism so its map lemmas apply.
   change QuotientGroup.mk' N ⁅(x : G), (y : G) ^ n⁆ =
     QuotientGroup.mk' N ⁅(x : G), (y : G)⁆ ^ n
@@ -197,11 +225,11 @@ theorem IsProP.gradedBracket_padicPow_left (hG : IsProP p G) {q j k : ℕ}
     (x : pLowerCentralSeries q G j) (y : pLowerCentralSeries q G k) (u : ℤ_[p]) :
     gradedBracket q G j k
         (gradedMk q G j
-          ⟨hG.padicPow (x : G) u, hG.padicPow_mem (isClosed_pLowerCentralSeries j) x.2 u⟩)
+          ⟨hG.padicPow (x : G) u, hG.padicPow_mem (isClosed_pLowerCentralSeries j) x.property u⟩)
         (gradedMk q G k y) =
       gradedMk q G (j + k + 1)
         ⟨hG.padicPow ⁅(x : G), (y : G)⁆ u, hG.padicPow_mem (isClosed_pLowerCentralSeries _)
-          (commutator_mem_pLowerCentralSeries x.2 y.2) u⟩ := by
+          (commutator_mem_pLowerCentralSeries x.property y.property) u⟩ := by
   rw [gradedBracket_gradedMk, gradedMk_eq_gradedMk_iff]
   exact hG.mk_commutatorElement_padicPow_left x y u
 
@@ -211,10 +239,10 @@ theorem IsProP.gradedBracket_padicPow_right (hG : IsProP p G) {q j k : ℕ}
     (x : pLowerCentralSeries q G j) (y : pLowerCentralSeries q G k) (u : ℤ_[p]) :
     gradedBracket q G j k (gradedMk q G j x)
         (gradedMk q G k
-          ⟨hG.padicPow (y : G) u, hG.padicPow_mem (isClosed_pLowerCentralSeries k) y.2 u⟩) =
+          ⟨hG.padicPow (y : G) u, hG.padicPow_mem (isClosed_pLowerCentralSeries k) y.property u⟩) =
       gradedMk q G (j + k + 1)
         ⟨hG.padicPow ⁅(x : G), (y : G)⁆ u, hG.padicPow_mem (isClosed_pLowerCentralSeries _)
-          (commutator_mem_pLowerCentralSeries x.2 y.2) u⟩ := by
+          (commutator_mem_pLowerCentralSeries x.property y.property) u⟩ := by
   rw [gradedBracket_gradedMk, gradedMk_eq_gradedMk_iff]
   exact hG.mk_commutatorElement_padicPow_right x y u
 
@@ -232,7 +260,7 @@ theorem IsProP.gradedBracket_smul_left (hG : IsProP p G) {q j k : ℕ} (u : ℤ_
   obtain ⟨y, rfl⟩ := gradedMk_surjective k y
   rw [← hG.gradedMk_padicPow x u, hG.gradedBracket_padicPow_left x y u,
     gradedBracket_gradedMk]
-  exact hG.gradedMk_padicPow ⟨_, commutator_mem_pLowerCentralSeries x.2 y.2⟩ u
+  exact hG.gradedMk_padicPow ⟨_, commutator_mem_pLowerCentralSeries x.property y.property⟩ u
 
 /-- The graded bracket of a pro-`p` group is `ℤ_p`-linear in its second argument. -/
 theorem IsProP.gradedBracket_smul_right (hG : IsProP p G) {q j k : ℕ} (u : ℤ_[p])
@@ -248,7 +276,7 @@ theorem IsProP.gradedBracket_smul_right (hG : IsProP p G) {q j k : ℕ} (u : ℤ
   obtain ⟨y, rfl⟩ := gradedMk_surjective k y
   rw [← hG.gradedMk_padicPow y u, hG.gradedBracket_padicPow_right x y u,
     gradedBracket_gradedMk]
-  exact hG.gradedMk_padicPow ⟨_, commutator_mem_pLowerCentralSeries x.2 y.2⟩ u
+  exact hG.gradedMk_padicPow ⟨_, commutator_mem_pLowerCentralSeries x.property y.property⟩ u
 
 /-- The graded map of a continuous homomorphism of pro-`p` groups is `ℤ_p`-linear on every graded
 piece, because continuous homomorphisms commute with `p`-adic powers. -/
@@ -283,7 +311,7 @@ theorem IsProP.gradedMk_commutatorElement_inv_conj_padicPow_inv (hG : IsProP p G
     gradedMk q G (0 + m + 1)
         ⟨⁅(c⁻¹ * hG.padicPow y u * c)⁻¹, ((x⁻¹ : pLowerCentralSeries q G m) : G)⁆,
           commutator_mem_pLowerCentralSeries
-            (mem_pLowerCentralSeries_zero q (c⁻¹ * hG.padicPow y u * c)⁻¹) x⁻¹.2⟩ =
+            (mem_pLowerCentralSeries_zero q (c⁻¹ * hG.padicPow y u * c)⁻¹) x⁻¹.property⟩ =
       u • gradedBracket q G 0 m (gradedMkZero q G y) (gradedMk q G m x) := by
   let _ : Module ℤ_[p] (gradedPiece q G 0) := hG.gradedPieceModule q 0
   let _ : Module ℤ_[p] (gradedPiece q G m) := hG.gradedPieceModule q m

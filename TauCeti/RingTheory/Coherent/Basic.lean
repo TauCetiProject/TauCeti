@@ -62,6 +62,8 @@ finite presentation over non-discrete rank-one valuation rings.
 * `Module.isCoherent_iff_of_surjective`, `Ideal.Quotient.isCoherent_iff`,
   `TauCeti.IsCoherentRing.quotient`: scalar restriction along a surjective finitely presented
   algebra and coherence of quotients by finitely generated ideals.
+* `Module.IsCoherent.quotient_span_singleton_pow`: if `f` is a nonzerodivisor and `R ⧸ (f)` is a
+  coherent `R`-module, then so is `R ⧸ (f ^ n)` for every `n`.
 * `Module.IsCoherent.of_isLocalizedModule`, `TauCeti.IsCoherentRing.of_isLocalization`:
   localization preserves coherent modules and coherent commutative rings.
 * `IsNoetherianRing.isCoherentRing`, `Module.isCoherent_iff_finite`: Noetherian rings are coherent,
@@ -289,7 +291,7 @@ theorem of_exact_middle [hM : Module.IsCoherent R M] [hP : Module.IsCoherent R P
   have : Module.Finite R K := Module.Finite.iff_fg.mpr hK
   have : Module.FinitePresentation R ↥(K.map g) := hP.finitePresentation_of_fg (hK.map g)
   let gK : K →ₗ[R] ↥(K.map g) :=
-    (g.comp K.subtype).codRestrict (K.map g) fun x ↦ Submodule.mem_map_of_mem x.2
+    (g.comp K.subtype).codRestrict (K.map g) fun x ↦ Submodule.mem_map_of_mem x.property
   have hgK : Function.Surjective gK := fun ⟨_, x, hx, rfl⟩ ↦ ⟨⟨x, hx⟩, rfl⟩
   have hfg_ker : (LinearMap.ker gK).FG := Module.FinitePresentation.fg_ker gK hgK
   -- Pull `ker gK ⊆ range f` back to `M` along the injection `f`; coherence of `M` makes it f.p.
@@ -377,7 +379,7 @@ instance inf [Module.IsCoherent R M] (N₁ N₂ : Submodule R M)
   have hex : Function.Exact ι δ := fun ⟨x₁, x₂⟩ ↦ by
     simp only [δ, LinearMap.sub_apply, LinearMap.comp_apply, LinearMap.fst_apply,
       LinearMap.snd_apply, Submodule.coe_subtype, sub_eq_zero, Set.mem_range]
-    exact ⟨fun h ↦ ⟨⟨x₁.1, x₁.2, h ▸ x₂.2⟩, Prod.ext rfl (Subtype.ext h)⟩,
+    exact ⟨fun h ↦ ⟨⟨x₁.val, x₁.property, h ▸ x₂.property⟩, Prod.ext rfl (Subtype.ext h)⟩,
       fun ⟨z, hz⟩ ↦ (congrArg (fun p : N₁ × N₂ ↦ (p.1 : M)) hz).symm.trans
         (congrArg (fun p : N₁ × N₂ ↦ (p.2 : M)) hz)⟩
   exact of_exact_left ι δ hι hex
@@ -598,6 +600,51 @@ theorem TauCeti.IsCoherentRing.quotient [TauCeti.IsCoherentRing R] {I : Ideal R}
     TauCeti.IsCoherentRing.isCoherent_iff_finitePresentation]
   exact Module.FinitePresentation.quotient hI
 
+/-- If `f` is a nonzerodivisor of `R` and `R ⧸ (f)` is a coherent `R`-module, then `R ⧸ (f ^ n)` is
+a coherent `R`-module for every `n`: it is an iterated extension of copies of `R ⧸ (f)`. -/
+theorem Module.IsCoherent.quotient_span_singleton_pow {f : R} (hf : f ∈ nonZeroDivisors R)
+    [Module.IsCoherent R (R ⧸ Ideal.span {f})] (n : ℕ) :
+    Module.IsCoherent R (R ⧸ Ideal.span {f ^ n}) := by
+  induction n with
+  | zero =>
+    have : Subsingleton (R ⧸ Ideal.span {f ^ 0}) := by
+      rw [pow_zero, Ideal.span_singleton_one]
+      infer_instance
+    infer_instance
+  | succ n ih =>
+    -- The short exact sequence `0 → R ⧸ (f ^ n) → R ⧸ (f ^ (n + 1)) → R ⧸ (f) → 0`, whose first
+    -- map is multiplication by `f`.
+    have hle : Ideal.span {f ^ n} ≤
+        Submodule.comap (LinearMap.mulLeft R f) (Ideal.span {f ^ (n + 1)}) := by
+      simp [Ideal.span_le, ← pow_succ']
+    let φ := Submodule.mapQ _ _ (LinearMap.mulLeft R f) hle
+    let ψ := Submodule.factor (Ideal.span_singleton_le_span_singleton.mpr
+      (dvd_pow_self f n.succ_ne_zero))
+    refine Module.IsCoherent.of_exact_middle φ ψ ?_ (Submodule.factor_surjective _) ?_
+    · rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
+      intro y hy
+      obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ y
+      simp only [φ, LinearMap.mem_ker, Submodule.mapQ_apply, LinearMap.mulLeft_apply,
+        Submodule.Quotient.mk_eq_zero] at hy
+      obtain ⟨y, hy⟩ := Ideal.mem_span_singleton'.mp hy
+      refine (Submodule.Quotient.mk_eq_zero _).mpr (Ideal.mem_span_singleton'.mpr ⟨y, ?_⟩)
+      rw [pow_succ', mul_left_comm] at hy
+      exact (mul_cancel_left_mem_nonZeroDivisors hf).mp hy
+    · intro y
+      obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ y
+      refine ⟨fun hz ↦ ?_, ?_⟩
+      · simp only [ψ, Submodule.mapQ_apply, LinearMap.id_apply,
+          Submodule.Quotient.mk_eq_zero] at hz
+        obtain ⟨x, rfl⟩ := Ideal.mem_span_singleton'.mp hz
+        refine ⟨Submodule.Quotient.mk x, ?_⟩
+        simp only [φ, Submodule.mapQ_apply, LinearMap.mulLeft_apply, mul_comm f x]
+      · rintro ⟨y, hy⟩
+        obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ y
+        rw [← hy]
+        simp only [φ, ψ, Submodule.mapQ_apply, LinearMap.mulLeft_apply, LinearMap.id_apply,
+          Submodule.Quotient.mk_eq_zero]
+        exact Ideal.mul_mem_right x _ (Ideal.mem_span_singleton_self f)
+
 /-! ### Localization of coherent modules and rings -/
 
 section Localization
@@ -615,7 +662,7 @@ theorem Module.IsCoherent.of_isLocalizedModule [IsLocalization T Rₜ] [hM : Mod
   classical
   obtain ⟨s, hs⟩ := hK
   -- Clear denominators on the finite generating set `s` of `K ≤ Mₜ` to obtain `L ≤ M` f.g.
-  choose p hp using fun y : s ↦ IsLocalizedModule.mk'_surjective T f y.1
+  choose p hp using fun y : s ↦ IsLocalizedModule.mk'_surjective T f y.val
   dsimp only [Function.uncurry] at hp
   let L : Submodule R M := Submodule.span R (Set.range fun y : s ↦ (p y).1)
   have hLfg : L.FG := ⟨Finset.univ.image fun y : s ↦ (p y).1, by simp [L]⟩
@@ -627,7 +674,7 @@ theorem Module.IsCoherent.of_isLocalizedModule [IsLocalization T Rₜ] [hM : Mod
       rintro _ ⟨_, ⟨y, rfl⟩, rfl⟩
       rw [← IsLocalizedModule.mk'_cancel' f (p y).1 (p y).2, hp y, Submonoid.smul_def,
         ← IsScalarTower.algebraMap_smul Rₜ]
-      exact K.smul_mem _ (hs ▸ Submodule.subset_span y.2)
+      exact K.smul_mem _ (hs ▸ Submodule.subset_span y.property)
     · rw [← hs, Submodule.span_le]
       exact fun y hy ↦ ⟨(p ⟨y, hy⟩).1, Submodule.subset_span ⟨⟨y, hy⟩, rfl⟩, (p ⟨y, hy⟩).2,
         hp ⟨y, hy⟩⟩

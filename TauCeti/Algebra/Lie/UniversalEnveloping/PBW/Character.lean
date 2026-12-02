@@ -564,13 +564,13 @@ private theorem exists_adapted_basis {B : LieSubalgebra K L} {ι : Type w₁} [L
       change (bA (toLex (Sum.inl i)) : L) = v i
       simp [bA, f, bV, Basis.span_apply hv i]⟩
 
-/-- The `OrderEmbedding.subtype` form of `Finsupp.mapDomain_subtypeDomain_subtype`: an exponent
+/-- The `OrderEmbedding.subtype` form of `Finsupp.mapDomain_subtypeDomain_eq_self_iff`: an exponent
 vector supported on `s` is the push-forward of its restriction along the inclusion `s ↪o ι`. -/
 private theorem mapDomain_subtypeDomain_orderEmbedding_subtype {ι : Type*} [LinearOrder ι]
     {s : Set ι} {α : ι →₀ ℕ} (hα : ↑α.support ⊆ s) :
     (α.subtypeDomain (· ∈ s)).mapDomain (OrderEmbedding.subtype (· ∈ s)) = α := by
   rw [OrderEmbedding.coe_subtype]
-  exact Finsupp.mapDomain_subtypeDomain_subtype hα
+  exact Finsupp.mapDomain_subtypeDomain_eq_self_iff.2 hα
 
 /-- The complement monomial of the extension by zero of an exponent vector supported on `s` is
 the ordered monomial in `v`, when the basis `bA` of the complement restricts to `v` along the order
@@ -665,7 +665,7 @@ private theorem exists_linearIndepOn_mkQ_pbwMonomial_of_directed {ι : Type*} [N
   set V := Submodule.span K ((fun j ↦ (bC j : L)) '' S)
   have hVC : V ≤ C := Submodule.span_le.2 <| by
     rintro _ ⟨j, -, rfl⟩
-    exact (bC j).2
+    exact (bC j).property
   have : FiniteDimensional K V := FiniteDimensional.span_of_finite K (S.finite_toSet.image _)
   obtain ⟨i, hVi⟩ := Submodule.exists_disjoint_of_directed V (fun j ↦ (B j : Submodule K L))
     (hB.mono_comp (· ≥ ·) fun _ _ h ↦ (LieSubalgebra.toSubmodule_le_toSubmodule _ _).2 h)
@@ -701,7 +701,7 @@ theorem iInf_span_range_ι_sub_algebraMap {ι : Type*} [Nonempty ι] {B : ι →
     (Set.range fun x : B' ↦ _root_.UniversalEnvelopingAlgebra.ι K (x : L) - algebraMap K UK (χ x))
   have hJ (i : ι) : J Binf ≤ J (B i) := Submodule.span_mono <| by
     rintro _ ⟨x, rfl⟩
-    exact ⟨⟨x, hmem.1 x.2 i⟩, rfl⟩
+    exact ⟨⟨x, hmem.1 x.property i⟩, rfl⟩
   refine le_antisymm ?_ (le_iInf hJ)
   have hχinf : ∀ x ∈ Binf, ∀ y ∈ Binf, χ ⁅x, y⁆ = 0 := fun x hx y hy ↦
     hχ (Classical.arbitrary ι) x (hmem.1 hx _) y (hmem.1 hy _)

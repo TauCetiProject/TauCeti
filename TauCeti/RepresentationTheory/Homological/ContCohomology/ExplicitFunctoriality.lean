@@ -620,6 +620,21 @@ theorem explicitRes1_mk (S : Subgroup G) (c : Z1 G M) :
         continuous_id (ContinuousMonoidHom.id_subgroupSubtype_smul M S) c : H1 S M) :=
   explicitMap1_mk G M S M _ _ _ _ c
 
+variable {G M} in
+/-- **Restriction of characters.** For trivial coefficients, restricting a class of `H¹(G, M)`
+to a subgroup `S` restricts the continuous homomorphism `G → M` it represents. -/
+@[simp]
+theorem H1EquivOfSmulEqSelf_explicitRes1 (htriv : ∀ (g : G) (m : M), g • m = m)
+    (S : Subgroup G) (x : H1 G M) :
+    Additive.toMul (H1EquivOfSmulEqSelf (fun (s : S) (m : M) ↦ htriv s m)
+        (explicitRes1 G M S x)) =
+      (Additive.toMul (H1EquivOfSmulEqSelf htriv x)).comp
+        (ContinuousMonoidHom.subgroupSubtype S) := by
+  induction x using QuotientAddGroup.induction_on with
+  | _ c =>
+    ext s
+    simp [explicitRes1_mk, cocyclesMap1_apply, ContinuousMonoidHom.subgroupSubtype_apply]
+
 /-- Restriction on explicit `H¹` is the compatible-pair pullback along the inclusion of the
 subgroup with the identity on the coefficients, the degree-one counterpart of
 `TauCeti.ContCohomology.explicitRes0_eq_explicitMap0`. -/
@@ -657,8 +672,8 @@ theorem _root_.ContinuousMonoidHom.explicitRes1_explicitMap1_eq_zero_of_map_le
     explicitRes1 H N T (explicitMap1 G M H N φ f hf hequiv c) = 0 := by
   -- The restriction `φ|_T : T → S`, completing the commuting square with the inclusions.
   let φT : T →ₜ* S :=
-    { toMonoidHom := ((φ : H →* G).comp T.subtype).codRestrict S fun t ↦ hTS ⟨t, t.2, rfl⟩
-      continuous_toFun := (φ.continuous.comp continuous_subtype_val).subtype_mk _ }
+    { toMonoidHom := ((φ : H →* G).comp T.subtype).codRestrict S fun t ↦ hTS ⟨t, t.property, rfl⟩
+      continuous_toFun := (φ.continuous.comp continuous_subtypeVal).subtype_mk _ }
   rw [explicitRes1_eq_explicitMap1, explicitMap1_explicitMap1_of_comp_eq G M H N φ f hf hequiv
     T N (ContinuousMonoidHom.subgroupSubtype T) (AddMonoidHom.id N) continuous_id
     (ContinuousMonoidHom.id_subgroupSubtype_smul N T) (ContinuousMonoidHom.subgroupSubtype S)
@@ -1007,6 +1022,19 @@ theorem explicitCoeff2Equiv_symm_apply [ContinuousMul G] {N : Type uN} [AddCommG
         he' x :=
   (rfl)
 
+/-- For a bijective equivariant homomorphism `f` of discrete modules, the equivalence
+`explicitCoeff1Equiv` built from `AddEquiv.ofBijective f hf` agrees pointwise with
+`explicitCoeff1`. -/
+theorem explicitCoeff1Equiv_ofBijective_apply [DiscreteTopology M] {N : Type uN}
+    [AddCommGroup N] [TopologicalSpace N] [DiscreteTopology N] [DistribMulAction G N]
+    [ContinuousSMul G N] {f : M →+[G] N} (hf : Function.Bijective f) (x : H1 G M) :
+    explicitCoeff1Equiv G M (AddEquiv.ofBijective f hf) continuous_of_discreteTopology
+        continuous_of_discreteTopology (AddEquiv.ofBijective_smul hf) x =
+      explicitCoeff1 G M f continuous_of_discreteTopology x := by
+  rw [explicitCoeff1Equiv_apply]
+  exact congrArg (fun φ : M →+[G] N => explicitCoeff1 G M φ continuous_of_discreteTopology x)
+    (AddEquiv.ofBijective_toDistribMulActionHom hf)
+
 /-- A bijective equivariant homomorphism of discrete coefficient modules induces a bijection on
 explicit first cohomology. -/
 theorem explicitCoeff1_bijective [DiscreteTopology M] {N : Type uN} [AddCommGroup N]
@@ -1019,10 +1047,8 @@ theorem explicitCoeff1_bijective [DiscreteTopology M] {N : Type uN} [AddCommGrou
   have e : ⇑(explicitCoeff1Equiv G M (AddEquiv.ofBijective f hf)
       continuous_of_discreteTopology continuous_of_discreteTopology
       (AddEquiv.ofBijective_smul hf)) =
-      ⇑(explicitCoeff1 G M f continuous_of_discreteTopology) := funext fun x => by
-    rw [explicitCoeff1Equiv_apply]
-    exact congrArg (fun φ : M →+[G] N => explicitCoeff1 G M φ continuous_of_discreteTopology x)
-      (AddEquiv.ofBijective_toDistribMulActionHom hf)
+      ⇑(explicitCoeff1 G M f continuous_of_discreteTopology) :=
+    funext (explicitCoeff1Equiv_ofBijective_apply G M hf)
   rwa [e] at h
 
 /-- A bijective equivariant homomorphism of discrete coefficient modules induces a bijection on
@@ -1059,7 +1085,7 @@ theorem explicitCoeff2_eq_card_nsmul (N : Subgroup G) [N.Normal] [Fintype N] (x 
     explicitCoeff2 G M (groupNormHom N M) (continuous_groupNormHom N M) x = Nat.card N • x := by
   induction x using QuotientAddGroup.induction_on with
   | _ c =>
-    obtain ⟨hcont, hc⟩ := mem_Z2_iff.1 c.2
+    obtain ⟨hcont, hc⟩ := mem_Z2_iff.1 c.property
     rw [explicitCoeff2_mk, ← QuotientAddGroup.mk_nsmul, H2pi_eq_iff, mem_B2_iff']
     -- The norm of `c` is `#N • c` plus the coboundary of `k ↦ ∑ n : N, (c (n, k) - c (k, n))`.
     refine ⟨fun k ↦ ∑ n : N, ((c : G × G → M) (n, k) - (c : G × G → M) (k, n)),

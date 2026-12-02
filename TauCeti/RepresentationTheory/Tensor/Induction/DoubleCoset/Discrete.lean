@@ -38,6 +38,19 @@ data of the comparison, as in the algebraic statement; the transversal `s` of `U
 
 * `TauCeti.DiscreteRep.tensorInducedMackeyIso`: the Mackey comparison for discrete continuous
   representations.
+* `TauCeti.DiscreteRep.tensorInducedMackeyIso_inv_apply_tprod` and
+  `Subgroup.smoothTensorInducedMackeyIso_inv_apply_tprod`: inverse Mackey regrouping of pure
+  tensors, using `Subgroup.tensorInducedMackey_symm_tprod`. The invariant diagonal computation is
+  `Subgroup.smoothTensorInducedMackeyIso_inv_apply_tprod_const`.
+* `Subgroup.ρ_smoothTensorInducedMackeyIso_inv_eq_self`: inverse Mackey regrouping preserves
+  fixedness by a restricting subgroup element, by equivariance and the restriction action.
+* `Subgroup.smoothTensorInducedMackeyModule`: the smooth orbitwise tensor representation.
+  Its coefficient map `Subgroup.smoothTensorInducedMackeyModuleMap` applies the coefficient
+  morphism in each slot, using the discrete restriction and tensor-induction functors.
+  Its action tensors the discrete factor actions
+  (`Subgroup.smoothTensorInducedMackeyModule_ρ_apply`), and the tensor of invariant diagonals is
+  fixed (`Subgroup.smoothTensorInducedMackeyModule_ρ_tprod_diagonal`), using
+  `DiscreteRep.piTensorProduct_ρ_apply` and `Representation.tensorInducedDiagonal`.
 * `TauCeti.smoothTensorInducedMackeyIso`: the Mackey comparison for smooth discrete
   representations.
 
@@ -75,7 +88,7 @@ noncomputable def tensorInducedMackeyIso (A : DiscreteRep.{u, v, w} R U) :
     piTensorProduct (fun D ↦
         tensorInduced _ (U.isOpen_mackeySubgroup_subgroupOf V hU (r D)) (t D)
           (res (mackeyToH (r D) U V) (U.continuous_mackeyToH V (r D)) A)) ≅
-      res V.subtype continuous_subtype_val (tensorInduced U hU s A) where
+      res V.subtype continuous_subtypeVal (tensorInduced U hU s A) where
   hom := (Subgroup.tensorInducedMackey U V r hr t A.ρ s).toIntertwiningMap
   inv := (Subgroup.tensorInducedMackey U V r hr t A.ρ s).symm.toIntertwiningMap
   hom_inv_id := Representation.IntertwiningMap.ext <| LinearMap.ext <|
@@ -106,6 +119,18 @@ coset and corrects the factor by the difference between `s` and the Mackey-adapt
           (m ((mackeyQuotientEquiv U V r hr).symm q).1 ((mackeyQuotientEquiv U V r hr).symm q).2) :=
   Subgroup.tensorInducedMackey_tprod U V r hr t A.ρ s m
 
+/-- The inverse discrete Mackey comparison undoes the transversal correction on each slot
+of a pure tensor and regroups the slots over the double cosets. -/
+@[simp] theorem tensorInducedMackeyIso_inv_apply_tprod (A : DiscreteRep.{u, v, w} R U)
+    (m : G ⧸ U → A.V) :
+    (tensorInducedMackeyIso U V hU r hr t s A).inv.toLinearMap
+        (PiTensorProduct.tprod R m) =
+      PiTensorProduct.tprod R fun D ↦ PiTensorProduct.tprod R fun q ↦
+        A.ρ (((U.monomialChangeTransversal s (U.mackeyLeftTransversal V r hr t)).left
+          (mackeyQuotientEquiv U V r hr ⟨D, q⟩))⁻¹) (m (mackeyQuotientEquiv U V r hr ⟨D, q⟩)) := by
+  rw [tensorInducedMackeyIso_inv_toLinearMap]
+  exact U.tensorInducedMackey_symm_tprod V r hr t A.ρ s m
+
 /-- The discrete Mackey comparison is natural in the coefficient representation. -/
 @[reassoc]
 theorem tensorInducedMackeyIso_hom_naturality {A B : DiscreteRep.{u, v, w} R U} (f : A ⟶ B) :
@@ -114,7 +139,7 @@ theorem tensorInducedMackeyIso_hom_naturality {A B : DiscreteRep.{u, v, w} R U} 
           ((resFunctor (mackeyToH (r D) U V) (U.continuous_mackeyToH V (r D))).map f)) ≫
         (tensorInducedMackeyIso U V hU r hr t s B).hom =
       (tensorInducedMackeyIso U V hU r hr t s A).hom ≫
-        (resFunctor V.subtype continuous_subtype_val).map
+        (resFunctor V.subtype continuous_subtypeVal).map
           ((tensorInductionFunctor U hU s).map f) := by
   have e : ((piTensorProductFunctor R V _).map fun D ↦
       (tensorInductionFunctor _ (U.isOpen_mackeySubgroup_subgroupOf V hU (r D)) (t D)).map
@@ -143,26 +168,91 @@ variable {R : Type u} [CommRing R] [TopologicalSpace R] [DiscreteTopology R]
   (t : ∀ D, ((mackeySubgroup (r D) U V).subgroupOf V).LeftTransversal)
   (s : U.LeftTransversal)
 
+/-- The smooth representation on the tensor product over double cosets of the tensor-induced
+restrictions of the coefficient representation `B`. -/
+noncomputable abbrev _root_.Subgroup.smoothTensorInducedMackeyModule
+    (B : SmoothDiscreteTopRep.{u, v, w} R U) :=
+  (toSmoothDiscrete R V).obj (DiscreteRep.piTensorProduct fun D ↦
+    DiscreteRep.tensorInduced _ (U.isOpen_mackeySubgroup_subgroupOf V hU (r D)) (t D)
+      (DiscreteRep.res (mackeyToH (r D) U V) (U.continuous_mackeyToH V (r D))
+        ((ofSmoothDiscrete R U).obj B)))
+
+/-- Apply a morphism of smooth discrete coefficients in each slot of the orbitwise tensor. -/
+noncomputable def _root_.Subgroup.smoothTensorInducedMackeyModuleMap
+    {A B : SmoothDiscreteTopRep.{u, v, w} R U} (f : A ⟶ B) :
+    U.smoothTensorInducedMackeyModule V hU r t A ⟶
+      U.smoothTensorInducedMackeyModule V hU r t B :=
+  (toSmoothDiscrete R V).map ((DiscreteRep.piTensorProductFunctor R V _).map fun D ↦
+    (DiscreteRep.tensorInductionFunctor _ (U.isOpen_mackeySubgroup_subgroupOf V hU (r D))
+      (t D)).map ((DiscreteRep.resFunctor (mackeyToH (r D) U V)
+        (U.continuous_mackeyToH V (r D))).map ((ofSmoothDiscrete R U).map f)))
+
+/-- On arbitrary orbitwise tensors the coefficient map tensors the underlying linear map in
+each slot of each double coset factor. -/
+@[simp]
+theorem _root_.Subgroup.smoothTensorInducedMackeyModuleMap_apply
+    {A B : SmoothDiscreteTopRep.{u, v, w} R U} (f : A ⟶ B)
+    (z : (U.smoothTensorInducedMackeyModule V hU r t A).obj.V) :
+    (U.smoothTensorInducedMackeyModuleMap V hU r t f).hom.hom z =
+      PiTensorProduct.map (fun _ ↦ PiTensorProduct.map (fun _ ↦ f.hom.hom.toLinearMap)) z := by
+  refine (toSmoothDiscrete_map_hom_hom_apply R V _ z).trans ?_
+  refine (LinearMap.congr_fun (DiscreteRep.piTensorProductFunctor_map_toLinearMap _) z).trans ?_
+  refine congrArg (fun maps ↦ PiTensorProduct.map maps z) (funext fun D ↦ ?_)
+  let fD := (DiscreteRep.resFunctor (mackeyToH (r D) U V)
+    (U.continuous_mackeyToH V (r D))).map ((ofSmoothDiscrete R U).map f)
+  refine (Representation.IntertwiningMap.tensorInduced_toLinearMap fD (t D)).trans ?_
+  exact congrArg (fun f' ↦ PiTensorProduct.map fun _ ↦ f')
+    ((DiscreteRep.resFunctor_map_toLinearMap _ _ _).trans (ofSmoothDiscrete_map_toLinearMap R U f))
+
+/-- The orbitwise smooth action tensors the discrete tensor-induced actions on each double
+coset factor. -/
+theorem _root_.Subgroup.smoothTensorInducedMackeyModule_ρ_apply
+    (B : SmoothDiscreteTopRep.{u, v, w} R U) (g : V)
+    (z : (U.smoothTensorInducedMackeyModule V hU r t B).obj.V) :
+    (U.smoothTensorInducedMackeyModule V hU r t B).obj.ρ g z =
+      PiTensorProduct.map (fun D ↦
+        (DiscreteRep.tensorInduced _ (U.isOpen_mackeySubgroup_subgroupOf V hU (r D)) (t D)
+          (DiscreteRep.res (mackeyToH (r D) U V) (U.continuous_mackeyToH V (r D))
+            ((ofSmoothDiscrete R U).obj B))).ρ g) z := by
+  refine (toSmoothDiscrete_obj_obj_ρ_apply _ g z).trans ?_
+  exact DiscreteRep.piTensorProduct_ρ_apply _ g z
+
+/-- The tensor of orbitwise diagonals of a `U`-invariant vector is fixed by each `g : V`. -/
+theorem _root_.Subgroup.smoothTensorInducedMackeyModule_ρ_tprod_diagonal
+    (B : SmoothDiscreteTopRep.{u, v, w} R U) {z : B.obj.V} (hinv : ∀ u, B.obj.ρ u z = z)
+    (g : V) :
+    (U.smoothTensorInducedMackeyModule V hU r t B).obj.ρ g
+        (PiTensorProduct.tprod R (fun D ↦ PiTensorProduct.tprod R
+          (fun _ : V ⧸ (mackeySubgroup (r D) U V).subgroupOf V ↦ z))) =
+      PiTensorProduct.tprod R (fun D ↦ PiTensorProduct.tprod R
+        (fun _ : V ⧸ (mackeySubgroup (r D) U V).subgroupOf V ↦ z)) := by
+  let B' := (ofSmoothDiscrete R U).obj B
+  have hB (u : U) : B'.ρ u z = z :=
+    (ofSmoothDiscrete_obj_ρ_apply R U B u z).trans (hinv u)
+  refine (U.smoothTensorInducedMackeyModule_ρ_apply V hU r t B g _).trans ?_
+  refine (PiTensorProduct.map_tprod _ _).trans ?_
+  congr 1
+  funext D
+  let C := DiscreteRep.res (mackeyToH (r D) U V) (U.continuous_mackeyToH V (r D)) B'
+  have hC : z ∈ C.ρ.invariants := fun u ↦
+    (DiscreteRep.res_ρ_apply _ _ B' u z).trans (hB _)
+  refine (DiscreteRep.tensorInduced_ρ_apply _ _ (t D) C g _).trans ?_
+  have h := (C.ρ.tensorInducedDiagonal (t D) ⟨z, hC⟩).property g
+  simp only [Representation.coe_tensorInducedDiagonal] at h
+  exact h
+
 include hr in
 /-- **The Mackey formula for smooth tensor induction.** Restricted to `V`, smooth tensor induction
 from `U` to `G` is the tensor product, over the double cosets `V \ G / U`, of the smooth tensor
 inductions from the Mackey subgroups `V ⊓ (r D) U (r D)⁻¹` to `V` of the restrictions of `A`
 along `y ↦ (r D)⁻¹ y (r D)`. The tensor product is taken in discrete representations.
 
-The objects are written in the simp-normal form produced by `smoothTensorInductionFunctor_obj`
-and `smoothResFunctor_obj`, so that the pure-tensor computation rule below can be a simp
-lemma. -/
+The source is built directly from the discrete orbit factors. The target uses the object forms
+of `smoothTensorInductionFunctor_obj` and `smoothResFunctor_obj`. -/
 noncomputable def smoothTensorInducedMackeyIso (A : SmoothDiscreteTopRep.{u, v, w} R U) :
-    (toSmoothDiscrete R V).obj (DiscreteRep.piTensorProduct fun D ↦
-        (ofSmoothDiscrete R V).obj
-          ((toSmoothDiscrete R V).obj
-            (DiscreteRep.tensorInduced _ (U.isOpen_mackeySubgroup_subgroupOf V hU (r D)) (t D)
-              ((ofSmoothDiscrete R _).obj
-                ((toSmoothDiscrete R _).obj
-                  (DiscreteRep.res (mackeyToH (r D) U V) (U.continuous_mackeyToH V (r D))
-                    ((ofSmoothDiscrete R U).obj A))))))) ≅
+    U.smoothTensorInducedMackeyModule V hU r t A ≅
       (toSmoothDiscrete R V).obj
-        (DiscreteRep.res V.subtype continuous_subtype_val
+        (DiscreteRep.res V.subtype continuous_subtypeVal
           ((ofSmoothDiscrete R G).obj
             ((toSmoothDiscrete R G).obj
               (DiscreteRep.tensorInduced U hU s ((ofSmoothDiscrete R U).obj A))))) :=
@@ -193,6 +283,55 @@ theorem smoothTensorInducedMackeyIso_inv_apply
     (DiscreteRep.tensorInducedMackeyIso U V hU r hr t s ((ofSmoothDiscrete R U).obj A)).inv z).trans
     (LinearMap.congr_fun (DiscreteRep.tensorInducedMackeyIso_inv_toLinearMap
       U V hU r hr t s ((ofSmoothDiscrete R U).obj A)) z)
+
+/-- Inverse Mackey regrouping sends a vector in the smooth tensor induction fixed by
+`g.val` to an orbitwise tensor fixed by `g : V`. -/
+theorem _root_.Subgroup.ρ_smoothTensorInducedMackeyIso_inv_eq_self
+    (B : SmoothDiscreteTopRep.{u, v, w} R U)
+    {z : ((smoothTensorInductionFunctor R G U hU s).obj B).obj.V} (g : V)
+    (hz : ((smoothTensorInductionFunctor R G U hU s).obj B).obj.ρ g.val z = z) :
+    (U.smoothTensorInducedMackeyModule V hU r t B).obj.ρ g
+        ((smoothTensorInducedMackeyIso U V hU r hr t s B).inv.hom.hom z) =
+      (smoothTensorInducedMackeyIso U V hU r hr t s B).inv.hom.hom z := by
+  let e := smoothTensorInducedMackeyIso U V hU r hr t s B
+  simp only [smoothTensorInductionFunctor_obj] at hz
+  -- Restriction keeps the underlying action and evaluates it at `g.val`.
+  exact (TopRep.hom_comm_apply e.inv.hom g z).symm.trans (congrArg e.inv.hom.hom hz)
+
+/-- The inverse smooth Mackey comparison applies the inverse transversal correction at each
+coset and then regroups the factors over the double cosets. -/
+@[simp]
+theorem _root_.Subgroup.smoothTensorInducedMackeyIso_inv_apply_tprod
+    (A : SmoothDiscreteTopRep.{u, v, w} R U) (m : G ⧸ U → A.obj.V) :
+    (smoothTensorInducedMackeyIso U V hU r hr t s A).inv.hom.hom
+        (PiTensorProduct.tprod R m) =
+      PiTensorProduct.tprod R fun D ↦ PiTensorProduct.tprod R fun q ↦
+        A.obj.ρ (((U.monomialChangeTransversal s (U.mackeyLeftTransversal V r hr t)).left
+          (mackeyQuotientEquiv U V r hr ⟨D, q⟩))⁻¹) (m (mackeyQuotientEquiv U V r hr ⟨D, q⟩)) := by
+  refine (toSmoothDiscrete_map_hom_hom_apply R V
+    (DiscreteRep.tensorInducedMackeyIso U V hU r hr t s ((ofSmoothDiscrete R U).obj A)).inv
+    (PiTensorProduct.tprod R m)).trans ?_
+  refine (DiscreteRep.tensorInducedMackeyIso_inv_apply_tprod U V hU r hr t s
+    ((ofSmoothDiscrete R U).obj A) m).trans ?_
+  exact congrArg (PiTensorProduct.tprod R) (funext fun D ↦
+    congrArg (PiTensorProduct.tprod R) (funext fun q ↦ ofSmoothDiscrete_obj_ρ_apply R U A _ _))
+
+/-- Inverse Mackey regrouping sends a diagonal tensor of a `U`-invariant vector to the tensor
+of its diagonal tensors over the individual double cosets. -/
+theorem _root_.Subgroup.smoothTensorInducedMackeyIso_inv_apply_tprod_const
+    (A : SmoothDiscreteTopRep.{u, v, w} R U) {z : A.obj.V}
+    (hz : ∀ g, A.obj.ρ g z = z) :
+    (smoothTensorInducedMackeyIso U V hU r hr t s A).inv.hom.hom
+        (PiTensorProduct.tprod R (fun _ : G ⧸ U ↦ z)) =
+      PiTensorProduct.tprod R (fun D ↦
+        PiTensorProduct.tprod R (fun _ : V ⧸ (mackeySubgroup (r D) U V).subgroupOf V ↦ z)) := by
+  refine (smoothTensorInducedMackeyIso_inv_apply U V hU r hr t s A _).trans ?_
+  let ρ := ((ofSmoothDiscrete R U).obj A).ρ
+  have hρ (g : U) : ρ g z = z := (ofSmoothDiscrete_obj_ρ_apply R U A g z).trans (hz g)
+  apply (LinearEquiv.symm_apply_eq (U.tensorInducedMackey V r hr t ρ s).toLinearEquiv).2
+  have h := U.tensorInducedMackey_tensorInducedDiagonal V r hr t ρ s ⟨z, hρ⟩
+  simp only [Representation.coe_tensorInducedDiagonal] at h
+  exact h.symm.trans (Representation.Equiv.toLinearEquiv_apply _ _).symm
 
 /-- On arbitrary tensors, applying a coefficient map in every factor commutes with the smooth
 Mackey comparison. -/
@@ -232,17 +371,12 @@ coset and corrects the factor by the difference between `s` and the Mackey-adapt
 @[reassoc]
 theorem smoothTensorInducedMackeyIso_hom_naturality
     {A B : SmoothDiscreteTopRep.{u, v, w} R U} (f : A ⟶ B) :
-    (toSmoothDiscrete R V).map ((DiscreteRep.piTensorProductFunctor R V _).map fun D ↦
-        (ofSmoothDiscrete R V).map
-          ((smoothTensorInductionFunctor R V _ (U.isOpen_mackeySubgroup_subgroupOf V hU (r D))
-            (t D)).map
-              ((smoothResFunctor R (mackeyToH (r D) U V)
-                (U.continuous_mackeyToH V (r D))).map f))) ≫
+    U.smoothTensorInducedMackeyModuleMap V hU r t f ≫
         (smoothTensorInducedMackeyIso U V hU r hr t s B).hom =
       (smoothTensorInducedMackeyIso U V hU r hr t s A).hom ≫
-        (smoothResFunctor R V.subtype continuous_subtype_val).map
+        (smoothResFunctor R V.subtype continuous_subtypeVal).map
           ((smoothTensorInductionFunctor R G U hU s).map f) := by
-  simp only [smoothTensorInductionFunctor_map, smoothResFunctor_map]
+  simp only [smoothTensorInductionFunctor_map]
   apply ObjectProperty.hom_ext
   apply TopRep.hom_ext
   apply ContIntertwiningMap.toIntertwiningMap_injective

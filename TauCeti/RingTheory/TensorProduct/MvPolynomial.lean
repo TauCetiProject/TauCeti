@@ -18,14 +18,17 @@ import TauCeti.RingTheory.TensorProduct.IsIntegral
 # Extension of scalars of multivariate polynomials
 
 Under the identification `A ⊗[R] R[X_σ] ≃ A[X_σ]` of `MvPolynomial.algebraTensorAlgEquiv`, the
-power `(u - a v) ^ i` of polynomials `u, v` over `R` and a scalar `a` of `A` is the image of the
-tensor `∑ₗ (-1)ˡ (i choose l) aˡ ⊗ uⁱ⁻ˡ vˡ`. Contracting the `A`-leg of this tensor against a
-linear functional gives a weighted sum of the binomial terms. For `A = R[t]` and `a = t`,
+power `(u + a v) ^ i` of polynomials `u, v` over `R` and a scalar `a` of `A` is the image of the
+tensor `∑ₗ (i choose l) aˡ ⊗ uⁱ⁻ˡ vˡ`. Contracting the `A`-leg of this tensor against a
+linear functional gives a weighted sum of the binomial terms. For `A = R[t]` and `a = -t`,
 coefficient functionals extract individual terms: the coefficient of `tⁿ` in `(u - t v) ^ i`
 is `(-1)ⁿ (i choose n) uⁱ⁻ⁿ vⁿ`.
 
 An element of `R[X_σ] ⊗[R] N` is determined by its coefficients, the images of the coefficient
 functionals `MvPolynomial.lcoeff R e` on the polynomial leg.
+
+Mathlib's `MvPolynomial.tensorEquivSum : S[X_σ] ⊗[R] R[X_ι] ≃ₐ[S] S[X_(σ ⊕ ι)]` sends `p ⊗ 1` to
+`rename Sum.inl p` and `1 ⊗ q` to `rename Sum.inr q` (with coefficients pushed to `S`).
 
 Evaluating `S[X_ι]` at `1 ⊗ₜ yᵢ` inside `S ⊗[R] A` factors as `(algebraTensorAlgEquiv R S).symm`
 followed by `lTensor S (aeval y)`
@@ -37,9 +40,11 @@ and integrality of `MvPolynomial.aeval y` are preserved under arbitrary base cha
 ## Main declarations
 
 * `MvPolynomial.algebraTensorAlgEquiv_sum_tmul_pow_mul_pow`: the binomial expansion of
-  `(u - a v) ^ i` on the tensor side.
+  `(u + a v) ^ i` on the tensor side.
 * `MvPolynomial.ext_lid_rTensor_lcoeff`: elements of `R[X_σ] ⊗[R] N` with the same coefficients
   are equal.
+* `MvPolynomial.tensorEquivSum_tmul_one`, `MvPolynomial.tensorEquivSum_one_tmul`:
+  `MvPolynomial.tensorEquivSum` on the two factor inclusions.
 * `MvPolynomial.aeval_one_tmul_eq_lTensor_comp_algebraTensorAlgEquiv_symm`,
   `MvPolynomial.aeval_one_tmul_eq_map_algebraTensorAlgEquiv_symm`: `aeval (1 ⊗ₜ y ·)` factors
   through `MvPolynomial.algebraTensorAlgEquiv` and `Algebra.TensorProduct.lTensor`.
@@ -55,19 +60,18 @@ namespace MvPolynomial
 
 section Binomial
 
-variable {R : Type*} [CommRing R] {σ : Type*} {A : Type*} [CommRing A] [Algebra R A]
+variable {R : Type*} [CommSemiring R] {σ : Type*} {A : Type*} [CommSemiring A] [Algebra R A]
 
-/-- The binomial expansion of `(u - a v) ^ i` under `A ⊗[R] R[X_σ] ≃ A[X_σ]`: it is the image of
-`∑ₗ (-1)ˡ (i choose l) aˡ ⊗ uⁱ⁻ˡ vˡ`. -/
+/-- The binomial expansion of `(u + a v) ^ i` under `A ⊗[R] R[X_σ] ≃ A[X_σ]`: it is the image of
+`∑ₗ (i choose l) aˡ ⊗ uⁱ⁻ˡ vˡ`. -/
 theorem algebraTensorAlgEquiv_sum_tmul_pow_mul_pow (a : A) (u v : MvPolynomial σ R) (i : ℕ) :
     algebraTensorAlgEquiv R A
-        (∑ l ∈ Finset.range (i + 1),
-          (((-1) ^ l * (i.choose l : R)) • a ^ l) ⊗ₜ[R] (u ^ (i - l) * v ^ l)) =
-      (map (algebraMap R A) u - C a * map (algebraMap R A) v) ^ i := by
-  rw [sub_eq_neg_add, add_pow, map_sum]
+        (∑ l ∈ Finset.range (i + 1), ((i.choose l : R) • a ^ l) ⊗ₜ[R] (u ^ (i - l) * v ^ l)) =
+      (map (algebraMap R A) u + C a * map (algebraMap R A) v) ^ i := by
+  rw [add_comm (map _ u), add_pow, map_sum]
   refine Finset.sum_congr rfl fun l _ ↦ ?_
   rw [algebraTensorAlgEquiv_tmul, smul_eq_C_mul, Algebra.smul_def]
-  simp only [map_mul, map_pow, map_neg, map_one, map_natCast]
+  simp only [map_mul, map_pow, map_natCast]
   ring
 
 end Binomial
@@ -91,6 +95,36 @@ theorem ext_lid_rTensor_lcoeff {x y : MvPolynomial σ R ⊗[R] N}
     hcoord, h]
 
 end Ext
+
+section TensorEquivSum
+
+variable {R σ ι S : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
+
+/-- `MvPolynomial.tensorEquivSum` sends `p ⊗ 1` to `rename Sum.inl p`. -/
+@[simp]
+theorem tensorEquivSum_tmul_one (p : MvPolynomial σ S) :
+    tensorEquivSum R σ ι S (p ⊗ₜ 1) = rename Sum.inl p := by
+  induction p using MvPolynomial.induction_on with
+  | C a => simp
+  | add p q hp hq => simp [TensorProduct.add_tmul, hp, hq]
+  | mul_X p j hp =>
+    rw [← mul_one (1 : MvPolynomial ι R), ← Algebra.TensorProduct.tmul_mul_tmul, map_mul, hp,
+      map_mul]
+    simp
+
+/-- `MvPolynomial.tensorEquivSum` sends `1 ⊗ q` to `rename Sum.inr (map (algebraMap R S) q)`. -/
+@[simp]
+theorem tensorEquivSum_one_tmul (q : MvPolynomial ι R) :
+    tensorEquivSum R σ ι S (1 ⊗ₜ q) = rename Sum.inr (map (algebraMap R S) q) := by
+  induction q using MvPolynomial.induction_on with
+  | C a => simp
+  | add p q hp hq => simp [TensorProduct.tmul_add, hp, hq]
+  | mul_X q j hq =>
+    rw [← mul_one (1 : MvPolynomial σ S), ← Algebra.TensorProduct.tmul_mul_tmul, map_mul, hq,
+      map_mul]
+    simp
+
+end TensorEquivSum
 
 section BaseChange
 

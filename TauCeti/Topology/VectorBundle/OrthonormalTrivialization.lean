@@ -20,6 +20,8 @@ coordinate changes used to trivialize the orthonormal frame bundle.
 
 The construction uses Mathlib's `OrthonormalBasis.repr` and the continuous local
 Gram–Schmidt bases in `TauCeti.Topology.VectorBundle.GramSchmidt`.
+`Bundle.Trivialization.norm_symm_apply` and `Bundle.Trivialization.inner_symm_apply_left` record
+that the inverse fibre maps of an isometric linear chart preserve norms and inner products.
 `TauCeti.orthonormalBasisOfOrthonormalSections` additionally turns a pointwise orthonormal family
 of sections matching the fibre rank into a pointwise `OrthonormalBasis` over any `RCLike` field.
 
@@ -53,15 +55,15 @@ variable (c : OrthonormalBasis ι ℝ F) {U : Set B} (hU : IsOpen U)
 include hd in
 private theorem continuous_local_repr :
     Continuous fun p : {p : TotalSpace F E // p.proj ∈ U} ↦
-      (d ⟨p.val.proj, p.property⟩).repr p.val.2 := by
+      (d ⟨p.val.proj, p.property⟩).repr p.val.snd := by
   apply continuous_induced_rng.2
   apply continuous_pi
   intro i
   simp only [Function.comp_def, OrthonormalBasis.repr_apply_apply]
   have hbase : Continuous (fun p : {p : TotalSpace F E // p.proj ∈ U} ↦
       (⟨p.val.proj, p.property⟩ : U)) :=
-    ((FiberBundle.continuous_proj F E).comp continuous_subtype_val).subtype_mk _
-  exact ((hd i).comp hbase).inner_bundle continuous_subtype_val
+    ((FiberBundle.continuous_proj F E).comp continuous_subtypeVal).subtype_mk _
+  exact ((hd i).comp hbase).inner_bundle continuous_subtypeVal
 
 include hd in
 omit [IsContinuousRiemannianBundle F E] in
@@ -71,10 +73,10 @@ private theorem continuous_local_repr_symm :
   classical
   refine continuous_iff_continuousAt.2 fun p ↦ ?_
   rw [FiberBundle.continuousAt_totalSpace]
-  refine ⟨(continuous_subtype_val.comp continuous_fst).continuousAt, ?_⟩
+  refine ⟨(continuous_subtypeVal.comp continuous_fst).continuousAt, ?_⟩
   let e := trivializationAt F E (p.1 : B)
   have hmem : ∀ᶠ q : U × F in 𝓝 p, (q.1 : B) ∈ e.baseSet :=
-    (continuous_subtype_val.comp continuous_fst).continuousAt
+    (continuous_subtypeVal.comp continuous_fst).continuousAt
       (e.open_baseSet.mem_nhds (mem_baseSet_trivializationAt F E (p.1 : B)))
   have hc (i : ι) : ContinuousAt
       (fun q : U × F ↦ TotalSpace.mk' F (q.1 : B) (d q.1 i)) p :=
@@ -96,7 +98,7 @@ open scoped Classical in
 /-- A continuous local orthonormal basis defines a bundle chart whose fibre map sends that
 basis to the fixed orthonormal model basis `c`. -/
 def bundleTrivialization : Trivialization F (π F E) where
-  toFun p := (p.proj, if h : p.proj ∈ U then c.repr.symm ((d ⟨p.proj, h⟩).repr p.2) else 0)
+  toFun p := (p.proj, if h : p.proj ∈ U then c.repr.symm ((d ⟨p.proj, h⟩).repr p.snd) else 0)
   invFun p := ⟨p.1, if h : p.1 ∈ U then (d ⟨p.1, h⟩).repr.symm (c.repr p.2) else 0⟩
   source := (π F E) ⁻¹' U
   target := U ×ˢ univ
@@ -110,15 +112,15 @@ def bundleTrivialization : Trivialization F (π F E) where
   open_target := hU.prod isOpen_univ
   continuousOn_toFun := by
     rw [continuousOn_iff_continuous_domRestrict]
-    exact ((FiberBundle.continuous_proj F E).comp continuous_subtype_val).prodMk
+    exact ((FiberBundle.continuous_proj F E).comp continuous_subtypeVal).prodMk
       ((c.repr.symm.continuous.comp (continuous_local_repr d hd)).congr
         fun p ↦ by simp [p.property])
   continuousOn_invFun := by
     rw [continuousOn_iff_continuous_domRestrict]
     have h : Continuous (fun p : U ×ˢ (univ : Set F) ↦
         ((⟨p.val.1, p.property.1⟩ : U), p.val.2)) :=
-      ((continuous_fst.comp continuous_subtype_val).subtype_mk _).prodMk
-        (continuous_snd.comp continuous_subtype_val)
+      ((continuous_fst.comp continuous_subtypeVal).subtype_mk _).prodMk
+        (continuous_snd.comp continuous_subtypeVal)
     exact ((continuous_local_repr_symm c d hd).comp h).congr fun p ↦ by
       simp [p.property.1]
   baseSet := U
@@ -237,6 +239,34 @@ theorem exists_orthonormal_trivialization (c : OrthonormalBasis ι ℝ F) (x : B
 end OrthonormalBasis
 
 end
+
+namespace Bundle.Trivialization
+
+variable {B F : Type*} [TopologicalSpace B] [NormedAddCommGroup F] {E : B → Type*}
+  [TopologicalSpace (TotalSpace F E)] [∀ b, NormedAddCommGroup (E b)]
+  (e : Trivialization F (π F E))
+
+/-- A trivialization with isometric fibre maps has isometric inverse fibre maps. -/
+theorem norm_symm_apply (he : ∀ b ∈ e.baseSet, ∀ v : E b, ‖(e ⟨b, v⟩).2‖ = ‖v‖)
+    {b : B} (hb : b ∈ e.baseSet) (u : F) : ‖e.symm b u‖ = ‖u‖ := by
+  rw [← he b hb, e.apply_mk_symm hb]
+
+/-- A linear trivialization with isometric fibre maps preserves inner products: the inner product
+of `e.symm b u` with `v` is that of `u` with the coordinates of `v`. -/
+theorem inner_symm_apply_left [InnerProductSpace ℝ F] [∀ b, InnerProductSpace ℝ (E b)]
+    [e.IsLinear ℝ] (he : ∀ b ∈ e.baseSet, ∀ v : E b, ‖(e ⟨b, v⟩).2‖ = ‖v‖) {b : B}
+    (hb : b ∈ e.baseSet) (u : F) (v : E b) : ⟪e.symm b u, v⟫_ℝ = ⟪u, (e ⟨b, v⟩).2⟫_ℝ := by
+  let A : E b ≃ₗᵢ[ℝ] F :=
+    { toLinearEquiv := e.linearEquivAt ℝ b hb
+      norm_map' := fun v ↦ by simpa [linearEquivAt_apply] using he b hb v }
+  have hA (v : E b) : A v = (e ⟨b, v⟩).2 := by simp [A, linearEquivAt_apply]
+  have hsymm : e.symm b u = A.symm u := by
+    apply A.injective
+    rw [hA, e.apply_mk_symm hb, LinearIsometryEquiv.apply_symm_apply]
+  rw [hsymm, ← A.inner_map_map, ← hA]
+  simp
+
+end Bundle.Trivialization
 
 namespace TauCeti
 

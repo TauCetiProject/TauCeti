@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.Action.Defs
 public import Mathlib.Data.Finset.Basic
 public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.SetTheory.Cardinal.Finite
+public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 import Mathlib.Algebra.Group.Nat.Defs
 import Mathlib.GroupTheory.QuotientGroup.Basic
 import Mathlib.Data.Set.Finite.Basic
@@ -24,6 +25,11 @@ Let a monoid `G` act freely on `X`, and let `E, P ⊆ G` with `1 ∈ P` be such 
 `e * p ≠ 1` for all `e ∈ E` and `p ∈ P`. Then a finite subset `s ⊆ X` in which every point is
 moved back into `s` by some element of `E` is empty: following such moves from a point of `s`,
 some point must return to itself under a product `e * p ≠ 1`, which freeness forbids.
+
+## Transport
+
+Freeness pulls back along an injective monoid homomorphism into the acting monoid, and descends
+from a subobject of the acting monoid to any smaller one.
 
 ## Counting
 
@@ -41,14 +47,24 @@ The map `(g, s) ↦ g • σ s : G × S → X` is injective on a tube `G × U` i
 `s ∈ U` has trivial stabilizer and `s ↦ ⟦σ s⟧ : U → X ⧸ G` is injective. This is the injectivity
 of a quotient chart in the free proper quotient theorem.
 
+## Freeness in stages
+
+For a normal subgroup `H` of `G`, the group `G` acts freely at a point exactly when `H` acts freely
+at it and `G ⧸ H` acts freely at its `H`-orbit.
+
 ## Main results
 
 * `MulAction.eq_empty_of_forall_exists_smul_mem`: the descent principle.
+* `MulAction.isCancelSMul_of_subsingleton`: a monoid with at most one element acts freely.
+* `MulAction.isCancelSMul_compHom`, `IsCancelSMul.of_le`: freeness pulls back along an injective
+  homomorphism and descends to smaller subobjects of the acting monoid.
 * `MulAction.natCard_dvd_natCard_of_isCancelSMul`: the order of a group acting freely divides
   the number of points.
 * `MulAction.selfEquivOrbitsQuotientProd_symm_apply`: the inverse of the orbit decomposition of a
   free action evaluated at `(q, g)` is `g • q.out`.
 * `MulAction.injOn_smul_univ_prod_iff`: injectivity of `(g, s) ↦ g • σ s` on a tube `G × U`.
+* `MulAction.orbitRel.Quotient.stabilizer_mk_eq_bot_of_stabilizer_eq_bot`,
+  `MulAction.orbitRel.Quotient.stabilizer_eq_bot_of_stabilizer_mk_eq_bot`: freeness in stages.
 
 ## References
 
@@ -94,7 +110,30 @@ theorem eq_empty_of_forall_exists_smul_mem [IsCancelSMul G X] {E P : Set G} (hP 
   rw [mul_smul, ← hpx]
   exact heq.symm
 
+/-- Pulling a free action back along an injective homomorphism gives a free action. -/
+theorem isCancelSMul_compHom {K : Type*} [Monoid K] [IsCancelSMul G X] (f : K →* G)
+    (hf : Function.Injective f) :
+    letI := MulAction.compHom X f
+    IsCancelSMul K X :=
+  letI := MulAction.compHom X f
+  { left_cancel' := fun k _ _ ↦ IsCancelSMul.left_cancel (f k) _ _
+    right_cancel' := fun k k' x h ↦ hf (IsCancelSMul.right_cancel (f k) (f k') x h) }
+
+/-- A monoid with at most one element acts freely. -/
+theorem isCancelSMul_of_subsingleton [Subsingleton G] : IsCancelSMul G X where
+  left_cancel' g a b h := by rwa [Subsingleton.elim g 1, one_smul, one_smul] at h
+  right_cancel' _ _ _ _ := Subsingleton.elim _ _
+
 end Monoid
+
+/-- Freeness descends to smaller subobjects: if `H ≤ K` are subobjects of `G` (submonoids or
+subgroups, for instance) and `K` acts freely, then so does `H`. -/
+theorem _root_.IsCancelSMul.of_le {G X S : Type*} [SMul G X] [SetLike S G] [LE S]
+    [IsConcreteLE S G] {H K : S} (h : H ≤ K) [IsCancelSMul K X] : IsCancelSMul H X :=
+  have hK (g : H) : (g : G) ∈ K := IsConcreteLE.le_iff.mp h g.property
+  { left_cancel' := fun g _ _ ↦ IsCancelSMul.left_cancel (⟨g, hK g⟩ : K) _ _
+    right_cancel' := fun g g' x e ↦ Subtype.ext <| Subtype.mk.inj <|
+      IsCancelSMul.right_cancel (⟨g, hK g⟩ : K) ⟨g', hK g'⟩ x e }
 
 variable {G X : Type*} [Group G] [MulAction G X]
 
@@ -160,5 +199,33 @@ theorem injOn_smul_univ_prod_iff {S : Type*} {σ : S → X} {U : Set S} :
     have hmem : g'⁻¹ * g ∈ stabilizer G (σ s) := mem_stabilizer_iff.mpr hmove
     rw [hstab s hs, Subgroup.mem_bot, inv_mul_eq_one] at hmem
     rw [hmem]
+
+
+namespace orbitRel.Quotient
+
+variable {H : Subgroup G} [H.Normal] {p : X}
+
+/-- **Freeness descends to the quotient group.** If `G` acts freely at `p`, then `G ⧸ H` acts
+freely at the `H`-orbit of `p`. -/
+@[to_additive /-- **Freeness descends to the quotient group.** If `G` acts freely at `p`, then
+`G ⧸ H` acts freely at the `H`-orbit of `p`. -/]
+theorem stabilizer_mk_eq_bot_of_stabilizer_eq_bot (hp : stabilizer G p = ⊥) :
+    stabilizer (G ⧸ H) (Quotient.mk'' p : orbitRel.Quotient H X) = ⊥ := by
+  rw [Subgroup.stabilizer_quotientGroup_orbitRelQuotient_mk, hp, Subgroup.map_bot]
+
+/-- **Freeness in stages.** If `H` acts freely at `p` and `G ⧸ H` acts freely at the `H`-orbit
+of `p`, then `G` acts freely at `p`. -/
+@[to_additive /-- **Freeness in stages.** If `H` acts freely at `p` and `G ⧸ H` acts freely at
+the `H`-orbit of `p`, then `G` acts freely at `p`. -/]
+theorem stabilizer_eq_bot_of_stabilizer_mk_eq_bot (hH : stabilizer H p = ⊥)
+    (hq : stabilizer (G ⧸ H) (Quotient.mk'' p : orbitRel.Quotient H X) = ⊥) :
+    stabilizer G p = ⊥ := by
+  -- The cosets fixing the `H`-orbit of `p` pull back to `H ⊔ stabilizer G p`, which is `H`.
+  have hle := Subgroup.comap_stabilizer_quotientGroup_orbitRelQuotient_mk H p
+  rw [hq, MonoidHom.comap_bot, QuotientGroup.ker_mk', left_eq_sup] at hle
+  rwa [← stabilizer_subgroupOf, Subgroup.subgroupOf_eq_bot,
+    disjoint_of_le_iff_left_eq_bot hle] at hH
+
+end orbitRel.Quotient
 
 end MulAction

@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.Group.Units
 public import TauCeti.Analysis.Matrix.Compact
 public import TauCeti.Analysis.Matrix.EuclideanLin
 public import TauCeti.Analysis.Matrix.Polar
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Positive
 public import TauCeti.RepresentationTheory.Compact.UnitaryModel
 public import TauCeti.Topology.Algebra.Group.Subgroup
 public import TauCeti.Topology.Algebra.UnitaryGroup
@@ -53,8 +54,9 @@ averaged form makes every element of `K` an isometry. The matrix of that automor
 
 An arbitrary compact complex matrix subgroup meets the upper triangular matrices with nonnegative
 real diagonal only at the identity. More generally, its only element with nonnegative real
-spectrum is the identity. The triangular intersection is the uniqueness condition in the
-Iwasawa decomposition.
+spectrum is the identity. In particular a compact subgroup `K` meets the positive upper-triangular
+group `A N` trivially. The triangular intersection is the uniqueness condition in the Iwasawa
+decomposition `K A N`.
 
 ## Main results
 
@@ -68,6 +70,10 @@ Iwasawa decomposition.
   of a compact matrix subgroup whose complex spectrum is nonnegative real is the identity.
 * `Matrix.IsUpperTriangular.eq_one_of_mem_isCompact_subgroup_of_diag_nonneg`: a compact matrix
   subgroup meets the upper triangular matrices with nonnegative real diagonal only in the identity.
+* `Matrix.GeneralLinearGroup.inf_posUpperTriangularGroup_eq_bot_of_isCompact`: a compact subgroup
+  `K` of `GL n ℂ` satisfies `K ⊓ A N = ⊥`.
+* `Matrix.GeneralLinearGroup.maximal_isCompact_unitarySubgroup`: the unitary subgroup is a
+  maximal compact subgroup.
 * `Matrix.GeneralLinearGroup.maximal_isCompact_iff`: the maximal compact subgroups are exactly the
   conjugates of the unitary subgroup.
 * `Matrix.GeneralLinearGroup.eq_inf_unitarySubgroup_of_isCompact_of_le_of_polarUnitary_mem` and
@@ -133,7 +139,7 @@ private theorem tautologicalRep_apply (K : Subgroup (GL ι 𝕜)) (k : K) :
 
 private theorem continuous_tautologicalRep (K : Subgroup (GL ι 𝕜)) :
     Continuous (tautologicalRep K) :=
-  continuous_toEuclideanCLM.comp (Units.continuous_val.comp continuous_subtype_val)
+  continuous_toEuclideanCLM.comp (Units.continuous_val.comp continuous_subtypeVal)
 
 /-- **Every compact subgroup of `GL ι 𝕜` is conjugate into the unitary subgroup.** This is Weyl's
 unitarian trick: the Haar average of the standard inner product over a compact subgroup `K` is a
@@ -204,6 +210,23 @@ theorem _root_.Matrix.IsUpperTriangular.eq_one_of_mem_isCompact_subgroup_of_diag
   rw [sub_eq_zero.mp hi]
   exact hdiag i
 
+/-- **A compact subgroup of `GL n ℂ` meets the positive upper-triangular group `A N` only in the
+identity.** Here `A N` is the group of upper-triangular matrices with positive real diagonal
+entries. -/
+theorem inf_posUpperTriangularGroup_eq_bot_of_isCompact {n : Type*} [Fintype n] [LinearOrder n]
+    {K : Subgroup (GL n ℂ)} (hK : IsCompact (K : Set (GL n ℂ))) :
+    K ⊓ TauCeti.posUpperTriangularGroup n ℂ = ⊥ := by
+  refine eq_bot_iff.mpr fun g hg ↦ Subgroup.mem_bot.mpr ?_
+  obtain ⟨htri, hpos⟩ := TauCeti.PosUpperTriangularGroup.mem_iff.mp hg.2
+  exact htri.eq_one_of_mem_isCompact_subgroup_of_diag_nonneg hK hg.1 fun i ↦ (hpos i).le
+
+
+/-- **The unitary subgroup is a maximal compact subgroup of `GL ι 𝕜`**, in the form of Mathlib's
+`Maximal`. -/
+theorem maximal_isCompact_unitarySubgroup :
+    Maximal (fun H : Subgroup (GL ι 𝕜) ↦ IsCompact (H : Set (GL ι 𝕜)))
+      (unitarySubgroup (GL ι 𝕜)) :=
+  ⟨isCompact_unitarySubgroup, fun _ hL hle ↦ (eq_unitarySubgroup_of_isCompact_of_le hL hle).le⟩
 
 /-- **The maximal compact subgroups of `GL ι 𝕜` are the conjugates of the unitary subgroup.** Over
 `ℝ` these are the conjugates of the orthogonal group `O(n)`, and over `ℂ` of the unitary group
@@ -211,8 +234,7 @@ theorem _root_.Matrix.IsUpperTriangular.eq_one_of_mem_isCompact_subgroup_of_diag
 theorem maximal_isCompact_iff {K : Subgroup (GL ι 𝕜)} :
     Maximal (fun H : Subgroup (GL ι 𝕜) ↦ IsCompact (H : Set (GL ι 𝕜))) K ↔
       ∃ g : GL ι 𝕜, K = MulAut.conj g • unitarySubgroup (GL ι 𝕜) :=
-  Subgroup.maximal_isCompact_iff_exists_eq_conj_smul
-    ⟨isCompact_unitarySubgroup, fun _ hL hle ↦ (eq_unitarySubgroup_of_isCompact_of_le hL hle).le⟩
+  Subgroup.maximal_isCompact_iff_exists_eq_conj_smul maximal_isCompact_unitarySubgroup
     fun _ ↦ exists_conj_smul_le_unitarySubgroup
 
 /-! ### Subgroups stable under the polar decomposition -/
@@ -251,7 +273,7 @@ theorem maximal_isCompact_unitarySubgroup_subgroupOf {G : Subgroup (GL ι 𝕜)}
   refine ⟨hcompact, fun K hK hUK ↦ ?_⟩
   have hmap : K.map G.subtype = G ⊓ unitarySubgroup (GL ι 𝕜) := by
     apply eq_inf_unitarySubgroup_of_isCompact_of_le_of_polarUnitary_mem hG
-    · exact hK.image continuous_subtype_val
+    · exact hK.image continuous_subtypeVal
     · exact Subgroup.map_subtype_le K
     · simpa only [Subgroup.subgroupOf_map_subtype, inf_comm] using
         Subgroup.map_mono (f := G.subtype) hUK

@@ -86,15 +86,9 @@ theorem exists_hasSum_toDistr_and_norm_le_of_ball (hs : 0 < s) (R : ℝ) :
   refine ⟨K * 2 ^ (|s| * N) * (2 * N) + K * (1 - ρ)⁻¹, by have := sub_pos.2 hρ1; positivity,
     fun {p q} _ _ f a h1 ha ↦ ?_⟩
   -- Since `s > 0`, the pieces decay geometrically in `Lᵖ`: `‖fⱼ‖ ≤ ρ ^ j ‖a‖`.
-  have hfn (j : ℕ) : ‖f j‖ ≤ ‖a‖ * ρ ^ j := by
-    have hρj : ρ ^ j * 2 ^ (s * j) = 1 := by
-      simpa using Real.rpow_neg_pow_mul_rpow_mul_natCast_add two_pos s j 0
-    calc ‖f j‖ = ρ ^ j * (2 ^ (s * j) * ‖f j‖) := by rw [← mul_assoc, hρj, one_mul]
-      _ ≤ ρ ^ j * ‖a‖ := by
-          gcongr
-          exact (ha j).trans <| (Real.le_norm_self _).trans <|
-            lp.norm_apply_le_norm (zero_lt_one.trans_le Fact.out).ne' a j
-      _ = _ := mul_comm _ _
+  have hfn (j : ℕ) : ‖f j‖ ≤ ‖a‖ * ρ ^ j :=
+    Real.le_mul_rpow_neg_pow_of_rpow_mul_le two_pos <| (ha j).trans <|
+      (Real.le_norm_self _).trans <| lp.norm_apply_le_norm (zero_lt_one.trans_le Fact.out).ne' a j
   have hgeom := (summable_geometric_of_lt_one hρ0 hρ1).mul_left ‖a‖
   have hW := ((Summable.of_norm_bounded hgeom hfn).hasSum).map
     (Lp.toTemperedDistributionCLM F volume p) (ContinuousLinearMap.continuous _)
@@ -124,8 +118,7 @@ theorem exists_hasSum_toDistr_and_norm_le_of_ball (hs : 0 < s) (R : ℝ) :
   have hGn (k : ℕ) : 2 ^ (s * k) * ‖G k‖ ≤ ((K * 2 ^ (|s| * N)) • A + K • T) k := by
     rw [lp.coeFn_add, lp.coeFn_smul, lp.coeFn_smul, Pi.add_apply, Pi.smul_apply, Pi.smul_apply,
       smul_eq_mul, smul_eq_mul, hA]
-    exact TauCeti.two_rpow_mul_norm_tsum_le (le_max_right _ _) (hg0 k) (hgn' · k)
-      (fun _ ↦ norm_nonneg _) ha (hgsum k) (hT k)
+    exact TauCeti.two_rpow_mul_norm_tsum_le (le_max_right _ _) (hg0 k) (hgn' · k) ha (hT k)
   obtain ⟨v, hv, hvn⟩ := exists_toDistr_eq_and_norm_le_of_littlewoodPaleyBlock_eq G _ hG hGn
   refine ⟨v, hv ▸ hW, hvn.trans ?_⟩
   calc ‖(K * 2 ^ (|s| * N)) • A + K • T‖ ≤ K * 2 ^ (|s| * N) * ‖A‖ + K * ‖T‖ := by

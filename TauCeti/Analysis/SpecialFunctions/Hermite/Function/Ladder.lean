@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Polynomial
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 
 /-!
 # Ladder relations for the Hermite functions
@@ -115,15 +116,12 @@ theorem mul_hermiteFunction (n : ℕ) (x : ℝ) :
       Real.sqrt_zero, zero_mul, add_zero]
     linear_combination (-(x * hermiteFunction 0 x)) * sqrt_half_mul_sqrt_two
   · -- successor case: reduce to the recurrence `√2·x·Hₘ₊₁ = Hₘ₊₂ + (m+1)·Hₘ`
-    -- the `aeval (x√2)` image of the three-term recurrence `Polynomial.hermite_add_two`
+    -- the evaluated three-term recurrence `Polynomial.aeval_hermite_add_two`
     -- (`H_{m+2} = X·H_{m+1} - (m+1)·Hₘ`), rearranged to isolate the `(x√2)·H_{m+1}` term
     have hrec : (x * Real.sqrt 2) * aeval (x * Real.sqrt 2) (hermite (m + 1)) =
         aeval (x * Real.sqrt 2) (hermite (m + 1 + 1))
           + ((m : ℝ) + 1) * aeval (x * Real.sqrt 2) (hermite m) := by
-      have h := congrArg (aeval (x * Real.sqrt 2)) (hermite_add_two m)
-      rw [map_sub, map_mul, map_nsmul, aeval_X, nsmul_eq_mul] at h
-      push_cast at h
-      linear_combination -h
+      linear_combination -aeval_hermite_add_two (x * Real.sqrt 2) m
     simp only [Nat.add_sub_cancel]
     rw [hermiteFunction_def, hermiteFunction_def, hermiteFunction_def,
       Real.sqrt_div (by positivity), Real.sqrt_div (by positivity)]
@@ -155,9 +153,7 @@ theorem hasDerivAt_hermiteFunction (n : ℕ) (x : ℝ) :
     simpa only [Function.comp_def, one_mul, id_eq] using h
   have hE : HasDerivAt (fun x : ℝ => Real.exp (-(x ^ 2 / 2)))
       (-x * Real.exp (-(x ^ 2 / 2))) x := by
-    have hx2 : HasDerivAt (fun x : ℝ => x ^ 2 / 2) x x := by
-      simpa using (hasDerivAt_pow 2 x).div_const 2
-    simpa [mul_comm] using hx2.neg.exp
+    simpa only [mul_comm] using hasDerivAt_exp_neg_sq_div_two x
   -- The derivative value from the product rule is `√2·H'ₙ(x√2)·e/N - x·ψₙ`. The first term is the
   -- lower mode `√(2n)·ψ_{n-1}` (`sqrt_two_mul_aeval_derivative_hermite`) and `x·ψₙ` is the position
   -- relation (`mul_hermiteFunction`), so the whole collapses to the claimed combination by algebra,

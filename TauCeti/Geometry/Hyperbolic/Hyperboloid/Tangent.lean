@@ -7,12 +7,13 @@ module
 
 public import TauCeti.Geometry.Hyperbolic.Hyperboloid.Basic
 public import Mathlib.Analysis.InnerProductSpace.Calculus
+public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Minkowski
 
 /-!
 # The Lorentz form on hyperboloid tangent hyperplanes
 
-On `ℝ × E` the Lorentz form is `L((t,x),(s,y)) = ⟪x,y⟫ - ts`, the negative of
-`minkowskiNormSq` on the diagonal. At a point `p` of the upper unit hyperboloid,
+On `ℝ × E` the Lorentz form `TauCeti.lorentzForm` is `L((t,x),(s,y)) = ⟪x,y⟫ - ts`, the negative
+of `minkowskiNormSq` on the diagonal. At a point `p` of the upper unit hyperboloid,
 the tangent hyperplane is `ker (L p)`. Spatial projection identifies this hyperplane
 with `E`, with inverse `v ↦ (⟪p.2,v⟫ / p.1, v)`.
 
@@ -41,22 +42,6 @@ open scoped InnerProductSpace Topology
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-
-/-- The Lorentz form with negative time direction on `ℝ × E`. -/
-def lorentzForm : (ℝ × E) →L⋆[ℝ] (ℝ × E) →L[ℝ] ℝ :=
-  (innerSL ℝ).bilinearComp (ContinuousLinearMap.snd ℝ ℝ E)
-      (ContinuousLinearMap.snd ℝ ℝ E) -
-    (innerSL ℝ).bilinearComp (ContinuousLinearMap.fst ℝ ℝ E)
-      (ContinuousLinearMap.fst ℝ ℝ E)
-
-/-- Evaluation of the Lorentz form. -/
-@[simp] theorem lorentzForm_apply (p q : ℝ × E) :
-    lorentzForm p q = ⟪p.2, q.2⟫_ℝ - p.1 * q.1 := by
-  simp [lorentzForm, mul_comm]
-
-/-- The Lorentz form is symmetric. -/
-theorem lorentzForm_comm (p q : ℝ × E) : lorentzForm p q = lorentzForm q p := by
-  simp [real_inner_comm, mul_comm]
 
 /-- On the diagonal the Lorentz form is minus the Minkowski square norm. -/
 theorem lorentzForm_self (p : ℝ × E) : lorentzForm p p = -minkowskiNormSq p := by
@@ -134,7 +119,7 @@ def tangentEquiv : tangent p ≃L[ℝ] E where
   right_inv v := by simp
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-  continuous_toFun := continuous_snd.comp continuous_subtype_val
+  continuous_toFun := continuous_snd.comp continuous_subtypeVal
   continuous_invFun := (tangentLift p).continuous.subtype_mk _
 
 /-- The tangent equivalence is spatial projection. -/

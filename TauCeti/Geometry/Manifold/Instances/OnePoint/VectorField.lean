@@ -41,7 +41,10 @@ Cauchy–Riemann operator `∂bar` on `TS²`. Their real dimension `6`
 (`OnePoint.finrank_real_holomorphicVectorFields`) agrees with the value
 `n χ + 2 c₁ = 1 · 2 + 2 · 2` of the Riemann–Roch index formula. This file only computes the
 dimension of the kernel: identifying it with the index also needs the vanishing of the cokernel of
-`∂bar` and the evaluation `c₁(TS²)[S²] = 2`, neither of which is proved here.
+`∂bar` and the evaluation `c₁(TS²)[S²] = 2`. The clutching form of that evaluation, the clutching
+number `2` of `TS²`, is `TauCeti.clutchingNumber_tangentSpace_riemannSphereSquare`; neither the
+vanishing of the cokernel nor the comparison of the clutching number with the `c₁` of the index
+formula is proved here.
 
 ## Main declarations
 
@@ -258,6 +261,11 @@ theorem eval_holomorphicVectorFieldsEquiv_apply (X : holomorphicVectorFields) (z
     (holomorphicVectorFieldsEquiv X : ℂ[X]).eval z = (X : OnePoint ℂ → ℂ) z := by
   conv_rhs => rw [← holomorphicVectorFieldsEquiv.symm_apply_apply X]
   rw [coe_holomorphicVectorFieldsEquiv_symm_apply, polynomialVectorField_coe]
+
+/-- The holomorphic vector fields on the Riemann sphere form a finite-dimensional complex vector
+space. -/
+instance : FiniteDimensional ℂ holomorphicVectorFields :=
+  (holomorphicVectorFieldsEquiv.trans (degreeLTEquiv ℂ 3)).symm.finiteDimensional
 
 /-- The holomorphic vector fields on the Riemann sphere form a complex vector space of
 dimension `3`. -/

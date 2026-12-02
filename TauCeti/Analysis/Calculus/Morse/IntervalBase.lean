@@ -8,9 +8,11 @@ module
 public import TauCeti.Analysis.Calculus.Morse.Fredholm
 public import TauCeti.Analysis.Calculus.Morse.OneDimensional
 public import Mathlib.Analysis.SpecialFunctions.Sigmoid
+public import Mathlib.Topology.Instances.EReal.Lemmas
 import Mathlib.Analysis.ODE.ExistUnique
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Sqrt
+import Mathlib.Topology.Order.MonotoneContinuity
 
 /-!
 # The interval base of a continuation: its flow and the regularity of its scalar operators
@@ -61,14 +63,35 @@ bijective.
 * `TauCeti.intervalBaseOrbit` and `TauCeti.isIntegralCurve_intervalBaseOrbit`: a trajectory from
   `0` to `1`, the flow line through `1 / √2` (`TauCeti.intervalBaseOrbit_eq_intervalBaseFlow`).
 * `TauCeti.intervalBaseTimeCoordinate` and
-  `TauCeti.intervalBaseTimeCoordinate_intervalBaseOrbit`: the coordinate `U` with `U(q(s)) = C s`.
+  `TauCeti.intervalBaseTimeCoordinate_intervalBaseOrbit`: the coordinate `U` with `U(q(s)) = C s`,
+  also along the signed copies `±q`
+  (`TauCeti.intervalBaseTimeCoordinate_abs_mul_intervalBaseOrbit`).
+* `TauCeti.mul_one_sub_sq_inv_mul_eq_of_hasDerivAt`: the linearized flow along a solution in
+  `(0, 1)` preserves `U'(x) w = w / (x (1 - x²))`.
 * `TauCeti.bijOn_intervalBaseTimeCoordinate` and
   `TauCeti.intervalBaseOrbit_one_intervalBaseTimeCoordinate`: `U` identifies `(0, 1)` with `ℝ`.
+* `TauCeti.exists_intervalBaseOrbit_eq`: for `C ≠ 0`, the trajectory `q` passes through every
+  point of `(0, 1)`.
+* `TauCeti.intervalBaseOrbitEReal` and `TauCeti.continuous_intervalBaseOrbitEReal`: the unit-rate
+  trajectory `q` at extended times, by its limits `0` at `⊥` and `1` at `⊤`, continuous on `EReal`.
+* `TauCeti.intervalBaseSourceGluing`, `TauCeti.intervalBaseTargetGluing`,
+  `TauCeti.intervalBaseOrbit_one_add_log`, `TauCeti.intervalBaseOrbit_one_sub_log`,
+  `TauCeti.hasDerivAt_intervalBaseSourceGluing_zero`,
+  `TauCeti.hasDerivAt_intervalBaseTargetGluing_zero` and
+  `TauCeti.hasDerivAt_deriv_intervalBaseTargetGluing_zero`: the unit-rate trajectory `q` in the
+  gluing parameter `ρ = e^{-T}` at its two ends, smooth up to `ρ = 0` with rate `1` at `0` (nonzero
+  first derivative) and rate `2` at `1` (vanishing first and nonzero second derivative).
 * `TauCeti.intervalBaseFlow`, `TauCeti.isIntegralCurve_intervalBaseFlow` and
   `TauCeti.intervalBaseFlow_add`: the flow.
 * `TauCeti.intervalBaseTimeCoordinate_intervalBaseFlow`, `TauCeti.strictMonoOn_intervalBaseFlow`,
   `TauCeti.tendsto_intervalBaseFlow_atTop` and `TauCeti.tendsto_intervalBaseFlow_atBot`: its
   action on the time coordinate, its monotonicity and its limits.
+* `TauCeti.contDiff_intervalBaseFlow_of_mul_nonneg`,
+  `TauCeti.hasDerivAt_intervalBaseFlow_of_mul_nonneg`,
+  `TauCeti.mul_one_sub_sq_mul_deriv_intervalBaseFlow`, `TauCeti.le_intervalBaseFlow` and
+  `TauCeti.intervalBaseFlow_le_intervalBaseFlow`: for `C s ≥ 0` the time-`s` map is smooth on the
+  line with an explicit derivative, carries the field to itself, and moves the points of `[0, 1]`
+  up, increasingly with `s`.
 * `TauCeti.intervalBaseFlow_mem_Ioo`, `TauCeti.tendsto_intervalBaseFlow_atTop_sign` and
   `TauCeti.tendsto_intervalBaseFlow_atBot_ite`: invariance of `(-1, 1)` and the limits of the flow
   from every point of `[-1, 1]`.
@@ -77,12 +100,24 @@ bijective.
 * `TauCeti.intervalBaseOrbit_sq_eq_sigmoid`, `TauCeti.one_sub_intervalBaseOrbit_sq` and
   `TauCeti.intervalBaseFlow_eq_intervalBaseOrbit`: the trajectory `q` through the sigmoid, and
   every flow line through `(0, 1)` as a reparametrization of `q`.
+* `TauCeti.intervalBaseOrbit_eq_exp_mul_inv_sqrt` and
+  `TauCeti.intervalBaseOrbit_eq_inv_sqrt_one_add_exp_sq`: `q` is `ε / √(1 + ε²)` in the gluing
+  parameter `ε = e^{C s}` of its source and `1 / √(1 + ε²)` in the gluing parameter
+  `ε = e^{-C s}` of its sink, a function of `ε²`.
+* `TauCeti.intervalBaseOrbit_add_log_div` and `TauCeti.intervalBaseOrbit_sub_log_div`: shifting
+  the time of `q` by `log x / C` scales its gluing parameters at the two ends by `x`.
+* `TauCeti.intervalBaseFlow_mul_inv_sqrt_one_add_sq` and
+  `TauCeti.intervalBaseFlow_inv_sqrt_one_add_sq`: the flow acts on the end forms
+  `x / √(1 + x²)` and `1 / √(1 + y²)` of the trajectory by scaling `x` with `e^{C s}` and `y` with
+  `e^{-C s}`.
 * `TauCeti.mem_Icc_of_isIntegralCurve_intervalBasePotential`: for `C > 0`, a trajectory whose
   backward limit lies in `[-1, 1]` stays in `[-1, 1]`.
 * `TauCeti.exists_eq_intervalBaseOrbit_of_isIntegralCurve` and
   `TauCeti.eq_const_of_isIntegralCurve_intervalBasePotential`: for `C > 0`, the trajectories from
   `0` to `1` are the translates of `q`, and a trajectory with equal limits at both ends is
   constant.
+* `TauCeti.exists_eq_intervalBaseOrbit_of_hasDerivAt`: for `C ≠ 0`, every solution meeting
+  `(0, 1)` is a translate of `q`, using the equation only inside `(0, 1)`.
 * `TauCeti.index_trajectoryOperator_intervalBasePotential`,
   `TauCeti.exists_ker_trajectoryOperator_intervalBasePotential_eq_span`,
   `TauCeti.surjective_trajectoryOperator_intervalBasePotential` and
@@ -228,6 +263,11 @@ noncomputable def intervalBaseFlow (C s t : ℝ) : ℝ :=
 theorem intervalBaseFlow_apply (C s t : ℝ) :
     intervalBaseFlow C s t = t / √(t ^ 2 + (1 - t ^ 2) * Real.exp (-(2 * C * s))) := (rfl)
 
+/-- The flow depends on the rate `C` and the time `s` only through `C * s`. -/
+theorem intervalBaseFlow_eq_intervalBaseFlow_one_mul (C s : ℝ) :
+    intervalBaseFlow C s = intervalBaseFlow 1 (C * s) := by
+  ext; simp only [intervalBaseFlow_apply, mul_one, mul_assoc]
+
 /-- At time `0` the flow is the identity. -/
 @[simp]
 theorem intervalBaseFlow_zero (C t : ℝ) : intervalBaseFlow C 0 t = t := by
@@ -334,6 +374,11 @@ theorem intervalBaseFlow_neg (C s t : ℝ) : intervalBaseFlow C s (-t) = -interv
 @[simp]
 theorem intervalBaseFlow_apply_neg_one (C s : ℝ) : intervalBaseFlow C s (-1) = -1 := by
   rw [intervalBaseFlow_neg, intervalBaseFlow_apply_one]
+
+/-- The flow commutes with multiplication by a sign `a` in `{-1, 0, 1}`. -/
+theorem intervalBaseFlow_mul (C s : ℝ) {a : ℝ} (ha : a = -1 ∨ a = 0 ∨ a = 1) (t : ℝ) :
+    intervalBaseFlow C s (a * t) = a * intervalBaseFlow C s t := by
+  rcases ha with rfl | rfl | rfl <;> simp [intervalBaseFlow_neg]
 
 /-- The negative gradient field of the base potential is `2 |C|`-Lipschitz on `[-1, 1]`: the
 difference quotient of `C t (1 - t²)` is `C (1 - (a² + a b + b²))`. -/
@@ -443,6 +488,47 @@ theorem one_sub_intervalBaseOrbit_sq (C s : ℝ) :
     1 - intervalBaseOrbit C s ^ 2 = Real.sigmoid (-(2 * C * s)) := by
   rw [intervalBaseOrbit_sq_eq_sigmoid, Real.sigmoid_neg]
 
+/-- **The end chart of `q` at its source.** In the gluing parameter `ε = e^{C s}`, which tends to
+`0` as `s → -∞` for `C > 0`, the trajectory is `q(s) = ε / √(1 + ε²)`. This theorem is only that
+identity; it shows (without formalizing it) that `q` is a smooth function of `ε` vanishing to first
+order at `ε = 0`, so that `q` leaves `0` at rate `C`. -/
+theorem intervalBaseOrbit_eq_exp_mul_inv_sqrt (C s : ℝ) :
+    intervalBaseOrbit C s = Real.exp (C * s) * (√(1 + Real.exp (C * s) ^ 2))⁻¹ := by
+  have he := Real.exp_pos (C * s)
+  have h : 1 + Real.exp (-(2 * C * s)) = (1 + Real.exp (C * s) ^ 2) / Real.exp (C * s) ^ 2 := by
+    rw [show -(2 * C * s) = -(C * s) + -(C * s) by ring, Real.exp_add, Real.exp_neg]
+    field_simp
+    ring
+  rw [intervalBaseOrbit_apply, h, Real.sqrt_div' _ (by positivity), Real.sqrt_sq he.le]
+  field_simp
+
+/-- **Arrival at its sink through `ε²`.** In the gluing parameter `ε = e^{-C s}` of the sink, the
+trajectory is `q(s) = 1 / √(1 + ε²)`: it depends on `ε` only through `ε²`, so that `q` approaches
+`1` at rate `2 C`. -/
+theorem intervalBaseOrbit_eq_inv_sqrt_one_add_exp_sq (C s : ℝ) :
+    intervalBaseOrbit C s = (√(1 + Real.exp (-(C * s)) ^ 2))⁻¹ := by
+  rw [intervalBaseOrbit_apply, ← Real.exp_natCast_mul]
+  congr 4
+  push_cast
+  ring
+
+/-- **The departing chart under a time shift.** Shifting the time of `q` by `+log x / C`
+multiplies its departing gluing parameter `ε = e^{C t}`
+(`TauCeti.intervalBaseOrbit_eq_exp_mul_inv_sqrt`) by `x > 0`. -/
+theorem intervalBaseOrbit_add_log_div {C x : ℝ} (hC : C ≠ 0) (hx : 0 < x) (t : ℝ) :
+    intervalBaseOrbit C (t + Real.log x / C) =
+      Real.exp (C * t) * x * (√(1 + (Real.exp (C * t) * x) ^ 2))⁻¹ := by
+  rw [intervalBaseOrbit_eq_exp_mul_inv_sqrt, mul_add, mul_div_cancel₀ _ hC, Real.exp_add,
+    Real.exp_log hx]
+
+/-- **The arriving chart under a time shift.** Shifting the time of `q` by `-log y / C`
+multiplies its arriving gluing parameter `ε = e^{-C t}`
+(`TauCeti.intervalBaseOrbit_eq_inv_sqrt_one_add_exp_sq`) by `y > 0`. -/
+theorem intervalBaseOrbit_sub_log_div {C y : ℝ} (hC : C ≠ 0) (hy : 0 < y) (t : ℝ) :
+    intervalBaseOrbit C (t - Real.log y / C) = (√(1 + (Real.exp (-(C * t)) * y) ^ 2))⁻¹ := by
+  rw [intervalBaseOrbit_eq_inv_sqrt_one_add_exp_sq, mul_sub, mul_div_cancel₀ _ hC, neg_sub',
+    sub_neg_eq_add, Real.exp_add, Real.exp_log hy]
+
 private theorem inv_sqrt_two_mem_Ioo : (√2)⁻¹ ∈ Ioo (0 : ℝ) 1 :=
   ⟨by positivity, inv_lt_one_of_one_lt₀ Real.one_lt_sqrt_two⟩
 
@@ -465,6 +551,43 @@ theorem intervalBaseFlow_intervalBaseOrbit (C s r : ℝ) :
   rw [intervalBaseOrbit_eq_intervalBaseFlow, intervalBaseOrbit_eq_intervalBaseFlow,
     intervalBaseFlow_add C s r inv_sqrt_two_mem_Icc]
 
+/-- The flow of the base for time `s` acts on the departing form `x / √(1 + x²)` of the
+trajectory (`TauCeti.intervalBaseOrbit_eq_exp_mul_inv_sqrt`) by `x ↦ e^{C s} x`, for every real
+`x`. -/
+theorem intervalBaseFlow_mul_inv_sqrt_one_add_sq (C s x : ℝ) :
+    intervalBaseFlow C s (x * (√(1 + x ^ 2))⁻¹) =
+      Real.exp (C * s) * x * (√(1 + (Real.exp (C * s) * x) ^ 2))⁻¹ := by
+  rw [intervalBaseFlow_eq_intervalBaseFlow_one_mul]
+  generalize C * s = s
+  have key : ∀ x : ℝ, 0 < x → intervalBaseFlow 1 s (x * (√(1 + x ^ 2))⁻¹) =
+      Real.exp s * x * (√(1 + (Real.exp s * x) ^ 2))⁻¹ := fun x hx ↦ by
+    have h := intervalBaseOrbit_add_log_div one_ne_zero hx
+    simp only [div_one, one_mul] at h
+    have h0 := h 0
+    rw [Real.exp_zero, one_mul, zero_add] at h0
+    rw [← h0, intervalBaseFlow_intervalBaseOrbit, h]
+  rcases lt_trichotomy x 0 with hx | rfl | hx
+  · simpa only [neg_sq, mul_neg, neg_mul, intervalBaseFlow_neg, neg_inj] using
+      key (-x) (by linarith)
+  · simp
+  · exact key x hx
+
+/-- The flow of the base for time `s` acts on the arriving form `1 / √(1 + y²)` of the trajectory
+(`TauCeti.intervalBaseOrbit_eq_inv_sqrt_one_add_exp_sq`) by `y ↦ e^{-C s} y`, for every real `y`. -/
+theorem intervalBaseFlow_inv_sqrt_one_add_sq (C s y : ℝ) :
+    intervalBaseFlow C s (√(1 + y ^ 2))⁻¹ = (√(1 + (Real.exp (-(C * s)) * y) ^ 2))⁻¹ := by
+  rw [intervalBaseFlow_eq_intervalBaseFlow_one_mul]
+  generalize C * s = s
+  rcases eq_or_ne y 0 with rfl | hy
+  · simp
+  have key (t : ℝ) :
+      intervalBaseOrbit 1 (t - Real.log |y|) = (√(1 + (Real.exp (-t) * y) ^ 2))⁻¹ := by
+    rw [← div_one (Real.log |y|), intervalBaseOrbit_sub_log_div one_ne_zero (abs_pos.2 hy),
+      one_mul, mul_pow, sq_abs, ← mul_pow]
+  have h0 := key 0
+  rw [neg_zero, Real.exp_zero, one_mul, zero_sub] at h0
+  rw [← h0, intervalBaseFlow_intervalBaseOrbit, ← sub_eq_add_neg, key]
+
 /-- The trajectory `q` takes values in `(0, 1)`. -/
 theorem intervalBaseOrbit_mem_Ioo (C s : ℝ) : intervalBaseOrbit C s ∈ Ioo 0 1 := by
   rw [intervalBaseOrbit_eq_intervalBaseFlow]
@@ -477,6 +600,13 @@ theorem hasDerivAt_intervalBaseOrbit (C s : ℝ) :
   rw [funext (intervalBaseOrbit_eq_intervalBaseFlow C)]
   exact hasDerivAt_intervalBaseFlow C s inv_sqrt_two_mem_Icc
 
+/-- For `C > 0`, the trajectory `q` is strictly increasing. -/
+theorem strictMono_intervalBaseOrbit (hC : 0 < C) : StrictMono (intervalBaseOrbit C) :=
+  strictMono_of_deriv_pos fun s ↦ by
+    have ho := intervalBaseOrbit_mem_Ioo C s
+    rw [(hasDerivAt_intervalBaseOrbit C s).deriv]
+    exact mul_pos (mul_pos hC ho.1) (by nlinarith [ho.1, ho.2])
+
 theorem tendsto_intervalBaseOrbit_atBot (hC : 0 < C) :
     Tendsto (intervalBaseOrbit C) atBot (𝓝 0) := by
   rw [funext (intervalBaseOrbit_eq_intervalBaseFlow C)]
@@ -486,6 +616,18 @@ theorem tendsto_intervalBaseOrbit_atTop (hC : 0 < C) :
     Tendsto (intervalBaseOrbit C) atTop (𝓝 1) := by
   rw [funext (intervalBaseOrbit_eq_intervalBaseFlow C)]
   exact tendsto_intervalBaseFlow_atTop hC (Ioo_subset_Ioc_self inv_sqrt_two_mem_Ioo)
+
+/-- For `C > 0`, the trajectory `q` tends to `0` from above at `-∞`. -/
+theorem tendsto_intervalBaseOrbit_atBot_nhdsGT (hC : 0 < C) :
+    Tendsto (intervalBaseOrbit C) atBot (𝓝[>] 0) :=
+  tendsto_nhdsWithin_iff.2
+    ⟨tendsto_intervalBaseOrbit_atBot hC, .of_forall fun s ↦ (intervalBaseOrbit_mem_Ioo C s).1⟩
+
+/-- For `C > 0`, the trajectory `q` tends to `1` from below at `+∞`. -/
+theorem tendsto_intervalBaseOrbit_atTop_nhdsLT (hC : 0 < C) :
+    Tendsto (intervalBaseOrbit C) atTop (𝓝[<] 1) :=
+  tendsto_nhdsWithin_iff.2
+    ⟨tendsto_intervalBaseOrbit_atTop hC, .of_forall fun s ↦ (intervalBaseOrbit_mem_Ioo C s).2⟩
 
 /-- The trajectory `q` is a negative gradient trajectory of the base potential. -/
 theorem isIntegralCurve_intervalBaseOrbit (C : ℝ) :
@@ -501,6 +643,22 @@ noncomputable def intervalBaseTimeCoordinate (t : ℝ) : ℝ :=
 
 theorem intervalBaseTimeCoordinate_apply (t : ℝ) :
     intervalBaseTimeCoordinate t = Real.log t - Real.log (1 - t ^ 2) / 2 := (rfl)
+
+/-- The time coordinate is even: `U(-t) = U(t)`. -/
+@[simp]
+theorem intervalBaseTimeCoordinate_neg (t : ℝ) :
+    intervalBaseTimeCoordinate (-t) = intervalBaseTimeCoordinate t := by
+  rw [intervalBaseTimeCoordinate, intervalBaseTimeCoordinate, Real.log_neg_eq_log, neg_sq]
+
+/-- The factor `t (1 - t²)` of the vector field `C t (1 - t²)` is positive on `(0, 1)`. -/
+theorem mul_one_sub_sq_pos_of_mem_Ioo {t : ℝ} (ht : t ∈ Ioo 0 1) : 0 < t * (1 - t ^ 2) :=
+  mul_pos ht.1 (by nlinarith [ht.1, ht.2])
+
+/-- On `(0, 1)` the exponential of the time coordinate is `t / √(1 - t²)`. -/
+theorem exp_intervalBaseTimeCoordinate {t : ℝ} (ht : t ∈ Ioo 0 1) :
+    Real.exp (intervalBaseTimeCoordinate t) = t / √(1 - t ^ 2) := by
+  have h1 : 0 < 1 - t ^ 2 := sub_pos.2 (pow_lt_one₀ ht.1.le ht.2 two_ne_zero)
+  rw [intervalBaseTimeCoordinate, Real.exp_sub, Real.exp_log ht.1, Real.exp_half, Real.exp_log h1]
 
 /-- On `(0, 1)` the derivative of the time coordinate is `1 / (t (1 - t²))`. -/
 theorem hasDerivAt_intervalBaseTimeCoordinate {t : ℝ} (ht : t ∈ Ioo 0 1) :
@@ -519,6 +677,34 @@ theorem _root_.HasDerivAt.intervalBaseTimeCoordinate_comp {x : ℝ → ℝ} {s :
   have h1 : 0 < 1 - x s ^ 2 := by nlinarith [hxs.1, hxs.2]
   refine ((hasDerivAt_intervalBaseTimeCoordinate hxs).comp s hx).congr_deriv ?_
   field_simp [hxs.1.ne', h1.ne']
+
+/-- On `(0, 1)` the derivative of the time coordinate is `1 / (t (1 - t²))`. -/
+theorem deriv_intervalBaseTimeCoordinate {t : ℝ} (ht : t ∈ Ioo 0 1) :
+    deriv intervalBaseTimeCoordinate t = (t * (1 - t ^ 2))⁻¹ :=
+  (hasDerivAt_intervalBaseTimeCoordinate ht).deriv
+
+/-- **The linearized flow carries the derivative of the time coordinate along.** Let `x` be a
+solution of `x' = C x (1 - x²)` with values in `(0, 1)`, and `w` a solution of the linearized
+equation `w' + C (3 x² - 1) w = 0` along it. Then `U'(x) w = w / (x (1 - x²))`
+(`TauCeti.deriv_intervalBaseTimeCoordinate`) does not depend on the time. Since the time
+coordinate `U` advances at the same rate `C` along every solution, this is the linearization of
+`U ∘ Φ_s = U + C s`. -/
+theorem mul_one_sub_sq_inv_mul_eq_of_hasDerivAt {x w : ℝ → ℝ}
+    (hx : ∀ s, HasDerivAt x (C * x s * (1 - x s ^ 2)) s) (hxI : ∀ s, x s ∈ Ioo 0 1)
+    (hw : ∀ s, HasDerivAt w (-(C * (3 * x s ^ 2 - 1) * w s)) s) (s r : ℝ) :
+    (x s * (1 - x s ^ 2))⁻¹ * w s = (x r * (1 - x r ^ 2))⁻¹ * w r := by
+  -- The product `w / (x (1 - x²))` has derivative zero: `x (1 - x²)` solves the same linearized
+  -- equation as `w`, since it is `x' / C`.
+  have hg (s : ℝ) : HasDerivAt (fun s ↦ (x s * (1 - x s ^ 2))⁻¹ * w s) 0 s := by
+    have hp : x s * (1 - x s ^ 2) ≠ 0 := (mul_one_sub_sq_pos_of_mem_Ioo (hxI s)).ne'
+    have hdp : HasDerivAt (fun s ↦ x s * (1 - x s ^ 2))
+        (C * x s * (1 - x s ^ 2) * (1 - 3 * x s ^ 2)) s :=
+      ((hx s).mul (((hx s).pow 2).const_sub 1)).congr_deriv (by norm_num; ring)
+    refine ((hdp.inv hp).mul (hw s)).congr_deriv ?_
+    simp only [Pi.inv_apply]
+    field_simp
+    ring
+  exact is_const_of_deriv_eq_zero (fun s ↦ (hg s).differentiableAt) (fun s ↦ (hg s).deriv) s r
 
 /-- **The time coordinate advances at rate `C` along the flow.** -/
 @[simp]
@@ -551,6 +737,25 @@ theorem intervalBaseTimeCoordinate_intervalBaseOrbit (C s : ℝ) :
   rw [intervalBaseOrbit_eq_intervalBaseFlow,
     intervalBaseTimeCoordinate_intervalBaseFlow C s inv_sqrt_two_mem_Ioo,
     intervalBaseTimeCoordinate_inv_sqrt_two, zero_add]
+
+/-- Along a signed copy `c q` of the trajectory, `c = ±1`, the time coordinate of the absolute value
+is `C s`. -/
+theorem intervalBaseTimeCoordinate_abs_mul_intervalBaseOrbit {c : ℝ} (hc : c = -1 ∨ c = 1)
+    (C s : ℝ) : intervalBaseTimeCoordinate |c * intervalBaseOrbit C s| = C * s := by
+  rw [abs_mul, (abs_eq zero_le_one).2 hc.symm, one_mul,
+    abs_of_pos (intervalBaseOrbit_mem_Ioo C s).1, intervalBaseTimeCoordinate_intervalBaseOrbit]
+
+/-- For `C ≠ 0` the trajectory `q` is injective: its time coordinate `C s` recovers the time. -/
+theorem intervalBaseOrbit_injective (hC : C ≠ 0) : Function.Injective (intervalBaseOrbit C) :=
+  fun s t h ↦ mul_left_cancel₀ hC (by
+    rw [← intervalBaseTimeCoordinate_intervalBaseOrbit, h,
+      intervalBaseTimeCoordinate_intervalBaseOrbit])
+
+/-- The trajectory `q(s) = 1 / √(1 + e^{-2 C s})` is smooth. -/
+theorem contDiff_intervalBaseOrbit (C : ℝ) {n : WithTop ℕ∞} :
+    ContDiff ℝ n (intervalBaseOrbit C) := by
+  have h : ContDiff ℝ n fun s : ℝ ↦ 1 + Real.exp (-(2 * C * s)) := by fun_prop
+  exact (h.sqrt fun s ↦ by positivity).inv fun s ↦ by positivity
 
 /-- The time coordinate is strictly increasing on `(0, 1)`. -/
 theorem strictMonoOn_intervalBaseTimeCoordinate :
@@ -588,6 +793,162 @@ theorem tendsto_nhds_one_of_tendsto_intervalBaseTimeCoordinate_atTop {α : Type*
     (h : Tendsto (fun i ↦ intervalBaseTimeCoordinate (x i)) l atTop) : Tendsto x l (𝓝 1) :=
   ((tendsto_intervalBaseOrbit_atTop one_pos).comp h).congr' <| hx.mono fun _ hi ↦
     intervalBaseOrbit_one_intervalBaseTimeCoordinate hi
+
+/-- The time coordinate tends to `-∞` at `0`. -/
+theorem tendsto_intervalBaseTimeCoordinate_nhdsGT_zero :
+    Tendsto intervalBaseTimeCoordinate (𝓝[>] 0) atBot := by
+  have h : Tendsto (fun t : ℝ ↦ Real.log (1 - t ^ 2) / 2) (𝓝[>] 0) (𝓝 0) := by
+    have hc : Continuous (fun t : ℝ ↦ 1 - t ^ 2) := by fun_prop
+    simpa using (((Real.continuousAt_log (by norm_num : (1 : ℝ) - 0 ^ 2 ≠ 0)).tendsto.comp
+      (hc.tendsto 0)).div_const 2).mono_left nhdsWithin_le_nhds
+  refine (Real.tendsto_log_nhdsGT_zero.atBot_add h.neg).congr fun t ↦ ?_
+  rw [intervalBaseTimeCoordinate_apply]; ring
+
+/-- The time coordinate tends to `+∞` at `1`. -/
+theorem tendsto_intervalBaseTimeCoordinate_nhdsLT_one :
+    Tendsto intervalBaseTimeCoordinate (𝓝[<] 1) atTop := by
+  have h₁ : Tendsto (fun t : ℝ ↦ 1 - t ^ 2) (𝓝[<] 1) (𝓝[>] 0) := by
+    refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_
+    · have hc : Continuous (fun t : ℝ ↦ 1 - t ^ 2) := by fun_prop
+      simpa using (hc.tendsto 1).mono_left nhdsWithin_le_nhds
+    · filter_upwards [Ioo_mem_nhdsLT (show (0 : ℝ) < 1 by norm_num)] with t ht
+      exact sub_pos.2 (by nlinarith [ht.1, ht.2])
+  have h₂ : Tendsto (fun t : ℝ ↦ -(Real.log (1 - t ^ 2) / 2)) (𝓝[<] 1) atTop :=
+    tendsto_neg_atBot_atTop.comp ((Real.tendsto_log_nhdsGT_zero.comp h₁).atBot_div_const two_pos)
+  have h₃ : Tendsto Real.log (𝓝[<] 1) (𝓝 0) := by
+    simpa using (Real.continuousAt_log one_ne_zero).tendsto.mono_left nhdsWithin_le_nhds
+  refine (h₃.add_atTop h₂).congr fun t ↦ ?_
+  rw [intervalBaseTimeCoordinate_apply]; ring
+
+/-! ### The unit-rate trajectory in the gluing parameter -/
+
+section Gluing
+
+open Real
+
+/-- The unit-rate trajectory `q = TauCeti.intervalBaseOrbit 1` near its source `0`, read in the
+gluing parameter `ρ = e^{s - a}`: `q (a + log ρ) = ρ / √(ρ² + e^{-2a})` for `ρ > 0`
+(`TauCeti.intervalBaseOrbit_one_add_log`). The right side is defined and smooth for every real
+`ρ`, and vanishes at `ρ = 0`, the critical point `0`, to first order. -/
+noncomputable def intervalBaseSourceGluing (a ρ : ℝ) : ℝ := ρ / √(ρ ^ 2 + exp (-(2 * a)))
+
+theorem intervalBaseSourceGluing_apply (a ρ : ℝ) :
+    intervalBaseSourceGluing a ρ = ρ / √(ρ ^ 2 + exp (-(2 * a))) := (rfl)
+
+/-- The unit-rate trajectory `q = TauCeti.intervalBaseOrbit 1` near its target `1`, read in the
+gluing parameter `ρ = e^{a - s}`: `q (a - log ρ) = 1 / √(1 + e^{-2a} ρ²)` for `ρ > 0`
+(`TauCeti.intervalBaseOrbit_one_sub_log`). The right side is defined and smooth for every real
+`ρ`, and equals the critical point `1` at `ρ = 0`, which it approaches to second order. -/
+noncomputable def intervalBaseTargetGluing (a ρ : ℝ) : ℝ := (√(1 + exp (-(2 * a)) * ρ ^ 2))⁻¹
+
+theorem intervalBaseTargetGluing_apply (a ρ : ℝ) :
+    intervalBaseTargetGluing a ρ = (√(1 + exp (-(2 * a)) * ρ ^ 2))⁻¹ := (rfl)
+
+/-- **The source end in the gluing parameter**: `q (a + log ρ) = ρ / √(ρ² + e^{-2a})`. -/
+theorem intervalBaseOrbit_one_add_log (a : ℝ) {ρ : ℝ} (hρ : 0 < ρ) :
+    intervalBaseOrbit 1 (a + log ρ) = intervalBaseSourceGluing a ρ := by
+  have hρ2 : 0 < ρ ^ 2 := pow_pos hρ 2
+  -- The `log ρ` part of the exponent `-(2 * 1 * s)` of `intervalBaseOrbit 1` becomes the factor
+  -- `ρ⁻²`, as `exp (2 * log ρ) = ρ ^ 2`.
+  have he : exp (-(2 * 1 * (a + log ρ))) = exp (-(2 * a)) / ρ ^ 2 := by
+    rw [← exp_log hρ2, log_pow, ← exp_sub]
+    congr 1
+    push_cast
+    ring
+  -- Put the radicand over the common denominator `ρ²`, whose square root is `ρ`.
+  have hsum : 1 + exp (-(2 * a)) / ρ ^ 2 = (ρ ^ 2 + exp (-(2 * a))) / ρ ^ 2 := by field_simp
+  rw [intervalBaseOrbit_apply, he, intervalBaseSourceGluing_apply, hsum,
+    sqrt_div' _ hρ2.le, sqrt_sq hρ.le, inv_div]
+
+/-- **The target end in the gluing parameter**: `q (a - log ρ) = 1 / √(1 + e^{-2a} ρ²)`. -/
+theorem intervalBaseOrbit_one_sub_log (a : ℝ) {ρ : ℝ} (hρ : 0 < ρ) :
+    intervalBaseOrbit 1 (a - log ρ) = intervalBaseTargetGluing a ρ := by
+  -- The `log ρ` part of the exponent `-(2 * 1 * s)` of `intervalBaseOrbit 1` becomes the factor
+  -- `ρ²`, as `exp (2 * log ρ) = ρ ^ 2`.
+  have he : exp (-(2 * 1 * (a - log ρ))) = exp (-(2 * a)) * ρ ^ 2 := by
+    rw [← exp_log (pow_pos hρ 2), log_pow, ← exp_add]
+    congr 1
+    push_cast
+    ring
+  rw [intervalBaseOrbit_apply, intervalBaseTargetGluing_apply, he]
+
+@[simp]
+theorem intervalBaseSourceGluing_zero (a : ℝ) : intervalBaseSourceGluing a 0 = 0 := by
+  simp [intervalBaseSourceGluing_apply]
+
+@[simp]
+theorem intervalBaseTargetGluing_zero (a : ℝ) : intervalBaseTargetGluing a 0 = 1 := by
+  simp [intervalBaseTargetGluing_apply]
+
+/-- The target end is an even function of the gluing parameter. -/
+@[simp]
+theorem intervalBaseTargetGluing_neg (a ρ : ℝ) :
+    intervalBaseTargetGluing a (-ρ) = intervalBaseTargetGluing a ρ := by
+  simp [intervalBaseTargetGluing_apply]
+
+/-- For fixed `a`, the source end is smooth in the gluing parameter on all of `ℝ`, including the
+broken-trajectory value `ρ = 0`. -/
+theorem contDiff_intervalBaseSourceGluing (a : ℝ) {n : WithTop ℕ∞} :
+    ContDiff ℝ n (intervalBaseSourceGluing a) := by
+  rw [funext (intervalBaseSourceGluing_apply a)]
+  exact contDiff_id.div (((contDiff_id.pow 2).add contDiff_const).sqrt fun _ ↦ by positivity)
+    fun _ ↦ by positivity
+
+/-- For fixed `a`, the target end is smooth in the gluing parameter on all of `ℝ`, including the
+broken-trajectory value `ρ = 0`. -/
+theorem contDiff_intervalBaseTargetGluing (a : ℝ) {n : WithTop ℕ∞} :
+    ContDiff ℝ n (intervalBaseTargetGluing a) := by
+  rw [funext (intervalBaseTargetGluing_apply a)]
+  exact (contDiff_const.add (contDiff_const.mul (contDiff_id.pow 2))).sqrt
+    (fun _ ↦ by positivity) |>.inv fun _ ↦ by positivity
+
+/-- **Rate `1` at the source**: the source end leaves `0` with derivative `e^a` in the gluing
+parameter. -/
+theorem hasDerivAt_intervalBaseSourceGluing_zero (a : ℝ) :
+    HasDerivAt (intervalBaseSourceGluing a) (exp a) 0 := by
+  have hD : HasDerivAt (fun ρ : ℝ ↦ ρ ^ 2 + exp (-(2 * a))) 0 0 := by
+    simpa using (hasDerivAt_pow 2 (0 : ℝ)).add_const (exp (-(2 * a)))
+  have hs : √(exp (-(2 * a))) = (exp a)⁻¹ := by
+    rw [← exp_neg, ← exp_half]
+    congr 1
+    ring
+  rw [funext (intervalBaseSourceGluing_apply a)]
+  -- The quotient rule at `ρ = 0`, where the numerator vanishes, leaves `√(e^{-2a}) / √(e^{-2a})²`.
+  refine ((hasDerivAt_id (0 : ℝ)).div (hD.sqrt (by positivity)) (by positivity)).congr_deriv ?_
+  simp [hs]
+  field_simp
+
+/-- The derivative of the target end in the gluing parameter: `-e^{-2a} ρ T(ρ)³` for the target end
+`T = TauCeti.intervalBaseTargetGluing a`. -/
+theorem hasDerivAt_intervalBaseTargetGluing (a ρ : ℝ) :
+    HasDerivAt (intervalBaseTargetGluing a)
+      (-(exp (-(2 * a)) * ρ * intervalBaseTargetGluing a ρ ^ 3)) ρ := by
+  have hg : 0 < 1 + exp (-(2 * a)) * ρ ^ 2 := by positivity
+  have hD : HasDerivAt (fun ρ : ℝ ↦ 1 + exp (-(2 * a)) * ρ ^ 2) (exp (-(2 * a)) * (2 * ρ)) ρ := by
+    simpa using ((hasDerivAt_pow 2 ρ).const_mul (exp (-(2 * a)))).const_add 1
+  rw [funext (intervalBaseTargetGluing_apply a)]
+  refine ((hD.sqrt hg.ne').inv (by positivity)).congr_deriv ?_
+  -- The chain rule gives `-(2 e^{-2a} ρ / (2 √g)) / √g²` for the radicand `g`.
+  beta_reduce
+  field_simp
+
+/-- The target end reaches `1` with vanishing derivative in the gluing parameter. -/
+theorem hasDerivAt_intervalBaseTargetGluing_zero (a : ℝ) :
+    HasDerivAt (intervalBaseTargetGluing a) 0 0 := by
+  simpa using hasDerivAt_intervalBaseTargetGluing a 0
+
+/-- **Rate `2` at the target**: the second derivative of the target end at `ρ = 0` is
+`-e^{-2a} ≠ 0`, so with the vanishing first derivative
+(`TauCeti.hasDerivAt_intervalBaseTargetGluing_zero`) the target end approaches `1` to exactly
+second order in the gluing parameter. -/
+theorem hasDerivAt_deriv_intervalBaseTargetGluing_zero (a : ℝ) :
+    HasDerivAt (deriv (intervalBaseTargetGluing a)) (-exp (-(2 * a))) 0 := by
+  rw [funext fun ρ ↦ (hasDerivAt_intervalBaseTargetGluing a ρ).deriv]
+  refine (((hasDerivAt_id' (0 : ℝ)).const_mul (exp (-(2 * a)))).mul
+    ((hasDerivAt_intervalBaseTargetGluing_zero a).pow 3)).neg.congr_deriv ?_
+  simp
+
+end Gluing
 
 /-! ### The flow and the time coordinate -/
 
@@ -651,6 +1012,86 @@ theorem intervalBaseFlow_mem_Ioo (C s : ℝ) {t : ℝ} (ht : t ∈ Ioo (-1) 1) :
   · simpa using h ⟨le_rfl, by norm_num⟩ ht' ht.1
   · simpa using h ht' ⟨by norm_num, le_rfl⟩ ht.2
 
+/-! ### The time maps of the flow forwards in time -/
+
+section Forward
+
+variable {s : ℝ}
+
+/-- For `C s ≥ 0` the denominator of the flow is at least `e^{-2 C s}`, at every point. -/
+private theorem exp_le_intervalBaseFlow_denom (hCs : 0 ≤ C * s) (t : ℝ) :
+    Real.exp (-(2 * C * s)) ≤ t ^ 2 + (1 - t ^ 2) * Real.exp (-(2 * C * s)) := by
+  have he : Real.exp (-(2 * C * s)) ≤ 1 := Real.exp_le_one_iff.2 (by linarith)
+  nlinarith [mul_nonneg (sq_nonneg t) (sub_nonneg.2 he)]
+
+private theorem intervalBaseFlow_denom_pos_of_mul_nonneg (hCs : 0 ≤ C * s) (t : ℝ) :
+    0 < t ^ 2 + (1 - t ^ 2) * Real.exp (-(2 * C * s)) :=
+  (Real.exp_pos _).trans_le (exp_le_intervalBaseFlow_denom hCs t)
+
+/-- **The forward time maps are smooth on the line.** For `C s ≥ 0` the time-`s` map of the flow is
+given by its formula at every point, and is smooth. -/
+theorem contDiff_intervalBaseFlow_of_mul_nonneg (hCs : 0 ≤ C * s) {n : WithTop ℕ∞} :
+    ContDiff ℝ n (intervalBaseFlow C s) := by
+  have hpos := intervalBaseFlow_denom_pos_of_mul_nonneg hCs
+  rw [funext (intervalBaseFlow_apply C s)]
+  have hd : ContDiff ℝ n fun t : ℝ ↦ t ^ 2 + (1 - t ^ 2) * Real.exp (-(2 * C * s)) := by fun_prop
+  exact contDiff_id.div (hd.sqrt fun t ↦ (hpos t).ne') fun t ↦ (Real.sqrt_pos.2 (hpos t)).ne'
+
+/-- **The derivative of a forward time map.** For `C s ≥ 0` the time-`s` map of the flow has, at
+every point `t`, the derivative `e^{-2 C s} / D^{3/2}`, where `D = t² + (1 - t²) e^{-2 C s}` is the
+square of the denominator of the flow. -/
+theorem hasDerivAt_intervalBaseFlow_of_mul_nonneg (hCs : 0 ≤ C * s) (t : ℝ) :
+    HasDerivAt (intervalBaseFlow C s)
+      (Real.exp (-(2 * C * s)) / ((t ^ 2 + (1 - t ^ 2) * Real.exp (-(2 * C * s))) *
+        √(t ^ 2 + (1 - t ^ 2) * Real.exp (-(2 * C * s))))) t := by
+  have hD := intervalBaseFlow_denom_pos_of_mul_nonneg hCs t
+  rw [funext (intervalBaseFlow_apply C s)]
+  generalize Real.exp (-(2 * C * s)) = e at hD ⊢
+  have hd : HasDerivAt (fun t : ℝ ↦ t ^ 2 + (1 - t ^ 2) * e) (2 * t * (1 - e)) t := by
+    convert (hasDerivAt_pow 2 t).add (((hasDerivAt_pow 2 t).const_sub 1).mul_const e) using 1
+    push_cast
+    ring
+  have hs : √(t ^ 2 + (1 - t ^ 2) * e) ^ 2 = t ^ 2 + (1 - t ^ 2) * e := Real.sq_sqrt hD.le
+  refine ((hasDerivAt_id t).div (hd.sqrt hD.ne') (Real.sqrt_pos.2 hD).ne').congr_deriv ?_
+  simp only [id_eq, hs]
+  field_simp
+  linear_combination hs
+
+/-- **The forward time maps carry the field to itself.** For `C s ≥ 0`, the derivative of the
+time-`s` map `Φ_s` of the flow transports the field `t (1 - t²)` of the interval base to itself:
+`t (1 - t²) Φ_s'(t) = Φ_s(t) (1 - Φ_s(t)²)` at every point `t`. -/
+theorem mul_one_sub_sq_mul_deriv_intervalBaseFlow (hCs : 0 ≤ C * s) (t : ℝ) :
+    t * (1 - t ^ 2) * deriv (intervalBaseFlow C s) t =
+      intervalBaseFlow C s t * (1 - intervalBaseFlow C s t ^ 2) := by
+  have hD := intervalBaseFlow_denom_pos_of_mul_nonneg hCs t
+  rw [(hasDerivAt_intervalBaseFlow_of_mul_nonneg hCs t).deriv, intervalBaseFlow_apply]
+  generalize Real.exp (-(2 * C * s)) = e at hD ⊢
+  have hs : √(t ^ 2 + (1 - t ^ 2) * e) ^ 2 = t ^ 2 + (1 - t ^ 2) * e := Real.sq_sqrt hD.le
+  field_simp
+  linear_combination -t ^ 3 * hs
+
+/-- **The forward time maps move `[0, 1]` up.** For `C s ≥ 0`, the flow for the time `s` does not
+decrease a point of `[0, 1]`. -/
+theorem le_intervalBaseFlow (hCs : 0 ≤ C * s) {t : ℝ} (ht : t ∈ Icc 0 1) :
+    t ≤ intervalBaseFlow C s t := by
+  have hD := intervalBaseFlow_denom_pos_of_mul_nonneg hCs t
+  have he : Real.exp (-(2 * C * s)) ≤ 1 := Real.exp_le_one_iff.2 (by linarith)
+  have ht2 : 0 ≤ 1 - t ^ 2 := by nlinarith [ht.1, ht.2]
+  have hle : t ^ 2 + (1 - t ^ 2) * Real.exp (-(2 * C * s)) ≤ 1 := by
+    nlinarith [mul_nonneg ht2 (sub_nonneg.2 he)]
+  rw [intervalBaseFlow_apply, le_div_iff₀ (Real.sqrt_pos.2 hD)]
+  nlinarith [ht.1, Real.sqrt_le_one.2 hle]
+
+/-- **The flow is monotone in time on `[0, 1]`.** For `C ≥ 0` and `s ≤ s'`, the flow for the time
+`s'` moves a point of `[0, 1]` at least as far up as the flow for the time `s`. -/
+theorem intervalBaseFlow_le_intervalBaseFlow (hC : 0 ≤ C) {s' : ℝ} (hss' : s ≤ s') {t : ℝ}
+    (ht : t ∈ Icc 0 1) : intervalBaseFlow C s t ≤ intervalBaseFlow C s' t := by
+  rw [show s' = s' - s + s by ring, intervalBaseFlow_add C _ _ ⟨by linarith [ht.1], ht.2⟩]
+  exact le_intervalBaseFlow (mul_nonneg hC (sub_nonneg.2 hss'))
+    (intervalBaseFlow_mem_Icc_zero_one C s ht)
+
+end Forward
+
 /-- **The flow lines through `(0, 1)` lie on one orbit**: the flow line through `t ∈ (0, 1)` is the
 unit-rate reference trajectory `intervalBaseOrbit 1` evaluated at time
 `intervalBaseTimeCoordinate t + C * s`. So for `C > 0` it runs forward from `0` to `1`, for
@@ -663,7 +1104,7 @@ theorem intervalBaseFlow_eq_intervalBaseOrbit (C s : ℝ) {t : ℝ} (ht : t ∈ 
 /-! ### Trajectories with prescribed limits -/
 
 /-- A negative gradient trajectory of the base potential solves `γ' = C γ (1 - γ²)`. -/
-private theorem hasDerivAt_of_isIntegralCurve_intervalBasePotential {γ : ℝ → ℝ}
+theorem hasDerivAt_of_isIntegralCurve_intervalBasePotential {γ : ℝ → ℝ}
     (hγ : IsIntegralCurve γ (fun _ t ↦ -∇ (intervalBasePotential C) t)) (s : ℝ) :
     HasDerivAt γ (C * γ s * (1 - γ s ^ 2)) s :=
   (hγ s).congr_deriv (by simp only [gradient_intervalBasePotential]; ring)
@@ -738,6 +1179,68 @@ theorem intervalBaseOrbit_eq_intervalBaseOrbit_one (C s : ℝ) :
   simp only [intervalBaseOrbit_apply]
   ring_nf
 
+/-- **The trajectory `q` passes through every point of `(0, 1)`**: for `C ≠ 0` and `t ∈ (0, 1)`,
+`q(τ) = t` at the time `τ = U(t) / C`. -/
+theorem exists_intervalBaseOrbit_eq (hC : C ≠ 0) {t : ℝ} (ht : t ∈ Ioo 0 1) :
+    ∃ τ, intervalBaseOrbit C τ = t :=
+  ⟨intervalBaseTimeCoordinate t / C, by
+    rw [intervalBaseOrbit_eq_intervalBaseOrbit_one, mul_div_cancel₀ _ hC,
+      intervalBaseOrbit_one_intervalBaseTimeCoordinate ht]⟩
+
+/-! ### The trajectory at extended times -/
+
+/-- The unit-rate trajectory `q = intervalBaseOrbit 1` at an extended time, extended by its limits
+`0` at `⊥` and `1` at `⊤`. -/
+noncomputable def intervalBaseOrbitEReal (a : EReal) : ℝ :=
+  EReal.rec 0 (intervalBaseOrbit 1) 1 a
+
+@[simp]
+theorem intervalBaseOrbitEReal_bot : intervalBaseOrbitEReal ⊥ = 0 := (rfl)
+
+@[simp]
+theorem intervalBaseOrbitEReal_top : intervalBaseOrbitEReal ⊤ = 1 := (rfl)
+
+@[simp]
+theorem intervalBaseOrbitEReal_coe (s : ℝ) : intervalBaseOrbitEReal s = intervalBaseOrbit 1 s :=
+  (rfl)
+
+theorem intervalBaseOrbitEReal_mem_Icc (a : EReal) : intervalBaseOrbitEReal a ∈ Icc 0 1 := by
+  induction a with
+  | bot => simp
+  | top => simp
+  | coe s => exact Ioo_subset_Icc_self (by simpa using intervalBaseOrbit_mem_Ioo 1 s)
+
+/-- The extended trajectory is strictly increasing. -/
+theorem strictMono_intervalBaseOrbitEReal : StrictMono intervalBaseOrbitEReal := by
+  intro a b hab
+  induction a with
+  | top => exact absurd hab not_top_lt
+  | bot =>
+    induction b with
+    | bot => exact absurd hab (lt_irrefl _)
+    | top => simp
+    | coe s => simpa using (intervalBaseOrbit_mem_Ioo 1 s).1
+  | coe s =>
+    induction b with
+    | bot => exact absurd hab not_lt_bot
+    | top => simpa using (intervalBaseOrbit_mem_Ioo 1 s).2
+    | coe s' => simpa using strictMono_intervalBaseOrbit one_pos (EReal.coe_lt_coe_iff.1 hab)
+
+/-- The extended trajectory is continuous: a strictly increasing map of `EReal` onto `[0, 1]`. -/
+theorem continuous_intervalBaseOrbitEReal : Continuous intervalBaseOrbitEReal := by
+  let g : EReal → Icc (0 : ℝ) 1 := fun a ↦ ⟨_, intervalBaseOrbitEReal_mem_Icc a⟩
+  have hg : Continuous g := by
+    refine Monotone.continuous_of_surjective
+      (fun a b hab ↦ strictMono_intervalBaseOrbitEReal.monotone hab) ?_
+    rintro ⟨y, hy⟩
+    rcases hy.1.eq_or_lt with rfl | h₀
+    · exact ⟨⊥, rfl⟩
+    rcases hy.2.eq_or_lt with rfl | h₁
+    · exact ⟨⊤, rfl⟩
+    obtain ⟨s, hs⟩ := exists_intervalBaseOrbit_eq one_ne_zero ⟨h₀, h₁⟩
+    exact ⟨s, Subtype.ext hs⟩
+  exact continuous_subtypeVal.comp hg
+
 /-- **The trajectories from `0` to `1` are the translates of `q`.** For `C > 0`, every negative
 gradient trajectory of the base potential tending to `0` at `-∞` and to `1` at `+∞` is
 `s ↦ q(s + τ)` for some `τ`. -/
@@ -761,12 +1264,41 @@ theorem exists_eq_intervalBaseOrbit_of_isIntegralCurve (hC : 0 < C) {γ : ℝ �
     have h1 : γ 0 = 1 := le_antisymm (hmem 0).2 h
     rw [h1, ite_eq_right_iff.2 (by norm_num)] at hbot
     norm_num at hbot
-  set τ := intervalBaseTimeCoordinate (γ 0) / C
-  have hq : intervalBaseOrbit C τ = γ 0 := by
-    rw [intervalBaseOrbit_eq_intervalBaseOrbit_one, mul_div_cancel₀ _ hC.ne',
-      intervalBaseOrbit_one_intervalBaseTimeCoordinate ⟨hpos, hlt⟩]
+  obtain ⟨τ, hq⟩ := exists_intervalBaseOrbit_eq hC.ne' ⟨hpos, hlt⟩
   refine ⟨τ, funext fun s ↦ ?_⟩
   rw [congrFun hflow s, ← hq, intervalBaseFlow_intervalBaseOrbit]
+
+/-- **The solutions through `(0, 1)` are the translates of `q`.** For `C ≠ 0`, a continuous curve
+`γ` solving `γ' = C γ (1 - γ²)` at the times where it lies in `(0, 1)`, and lying in `(0, 1)` at
+some time, is `s ↦ q(s + τ)` for some `τ`. In particular it stays in `(0, 1)` forever. Unlike
+`TauCeti.exists_eq_intervalBaseOrbit_of_isIntegralCurve`, no limits at `±∞` are assumed, and the
+equation is only used inside `(0, 1)`. -/
+theorem exists_eq_intervalBaseOrbit_of_hasDerivAt (hC : C ≠ 0) {γ : ℝ → ℝ} (hγc : Continuous γ)
+    (hγ : ∀ s, γ s ∈ Ioo 0 1 → HasDerivAt γ (C * γ s * (1 - γ s ^ 2)) s) {s₀ : ℝ}
+    (h₀ : γ s₀ ∈ Ioo 0 1) : ∃ τ, γ = fun s ↦ intervalBaseOrbit C (s + τ) := by
+  obtain ⟨τ₀, hτ₀⟩ := exists_intervalBaseOrbit_eq hC h₀
+  set σ : ℝ → ℝ := fun s ↦ intervalBaseOrbit C (s + (τ₀ - s₀))
+  have hσ : ∀ s, HasDerivAt σ (C * σ s * (1 - σ s ^ 2)) s := fun s ↦
+    (hasDerivAt_intervalBaseOrbit C (s + (τ₀ - s₀))).comp_add_const s (τ₀ - s₀)
+  have hσc : Continuous σ := continuous_iff_continuousAt.2 fun s ↦ (hσ s).continuousAt
+  have hLip : LipschitzOnWith (2 * ‖C‖₊) (fun t : ℝ ↦ C * t * (1 - t ^ 2)) (Ioo 0 1) := by
+    have hv : (fun t : ℝ ↦ C * t * (1 - t ^ 2)) = fun t ↦ -∇ (intervalBasePotential C) t := by
+      funext t
+      rw [gradient_intervalBasePotential]
+      ring
+    exact hv ▸ (lipschitzOnWith_neg_gradient_intervalBasePotential C).mono
+      (Ioo_subset_Icc_self.trans (Icc_subset_Icc (by norm_num) le_rfl))
+  -- The set of times where `γ` and `σ` agree is open, by local uniqueness inside `(0, 1)`, and
+  -- closed, so it is everything.
+  have hclopen : IsClopen {s | γ s = σ s} := by
+    refine ⟨isClosed_eq hγc hσc, isOpen_iff_mem_nhds.2 fun s (hs : γ s = σ s) ↦ ?_⟩
+    have hmem : ∀ᶠ r in 𝓝 s, γ r ∈ Ioo 0 1 :=
+      hγc.continuousAt.eventually_mem (isOpen_Ioo.mem_nhds (hs ▸ intervalBaseOrbit_mem_Ioo _ _))
+    exact ODE_solution_unique_of_eventually (v := fun _ t ↦ C * t * (1 - t ^ 2))
+      (s := fun _ ↦ Ioo 0 1) (.of_forall fun _ ↦ hLip) (hmem.mono fun r hr ↦ ⟨hγ r hr, hr⟩)
+      (.of_forall fun r ↦ ⟨hσ r, intervalBaseOrbit_mem_Ioo _ _⟩) hs
+  have hall := hclopen.eq_univ ⟨s₀, show γ s₀ = σ s₀ by simp [σ, hτ₀]⟩
+  exact ⟨τ₀ - s₀, funext fun s ↦ Set.eq_univ_iff_forall.1 hall s⟩
 
 /-- **Trajectories with equal limits are constant.** For `C > 0`, a negative gradient trajectory
 of the base potential tending to the same point `a ∈ [-1, 1]` at `-∞` and at `+∞` is constant. -/

@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.SpinorNorm.Basic
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.Map
 public import TauCeti.LinearAlgebra.QuadraticForm.Transvection.Basic
+import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
 # Spin lifts of Eichler transvections
@@ -207,12 +208,12 @@ private theorem transvectionUnit_mem_lipschitzGroup (hQ : Q.Nondegenerate) (hu :
   -- Every vector orthogonal to `u` is orthogonal to `w`, so `polar Q w` is a multiple of
   -- `polar Q u`, and nondegeneracy gives `w ∈ K ∙ u`.
   push Not at hx
-  have hker : ⨅ _ : Unit, LinearMap.ker (Q.polarBilin u) ≤ LinearMap.ker (Q.polarBilin w) := by
+  have hker : LinearMap.ker (Q.polarBilin u) ≤ LinearMap.ker (Q.polarBilin w) := by
     intro x hx'
-    simp only [Submodule.mem_iInf, LinearMap.mem_ker, polarBilin_apply_apply] at hx' ⊢
-    exact hx x (hx' ())
-  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp (by
-    simpa using mem_span_of_iInf_ker_le_ker hker)
+    simp only [LinearMap.mem_ker, polarBilin_apply_apply] at hx' ⊢
+    exact hx x hx'
+  obtain ⟨c, hc⟩ :=
+    Submodule.mem_span_singleton.mp (Module.Dual.mem_span_singleton_of_ker_le_ker hker)
   have hrad : w - c • u ∈ Q.radical := by
     rw [radical_eq_ker_polarBilin, LinearMap.mem_ker, map_sub, map_smul, ← hc, sub_self]
   rw [hQ.radical_eq_bot, Submodule.mem_bot, sub_eq_zero] at hrad
@@ -339,15 +340,16 @@ theorem spinTransvection_eq_one_iff (hQ : Q.Nondegenerate) (hu : Q u = 0)
 `u`. It descends to `u^⊥ / K ∙ u` as `transvectionLiftHom`. -/
 private def spinTransvectionAddHom (hQ : Q.Nondegenerate) (hu : Q u = 0) :
     LinearMap.ker (Q.polarBilin u) →+ Additive (spinGroup Q) :=
-  AddMonoidHom.mk' (fun w => Additive.ofMul (spinTransvection hQ hu (LinearMap.mem_ker.mp w.2)))
+  AddMonoidHom.mk' (fun w => Additive.ofMul (spinTransvection hQ hu
+      (LinearMap.mem_ker.mp w.property)))
     fun w w' => by
-      rw [← ofMul_mul, ← spinTransvection_add hQ hu (LinearMap.mem_ker.mp w.2)
-        (LinearMap.mem_ker.mp w'.2)]
+      rw [← ofMul_mul, ← spinTransvection_add hQ hu (LinearMap.mem_ker.mp w.property)
+        (LinearMap.mem_ker.mp w'.property)]
 
 private theorem spinTransvectionAddHom_apply (hQ : Q.Nondegenerate) (hu : Q u = 0)
     (w : LinearMap.ker (Q.polarBilin u)) :
     Additive.toMul (spinTransvectionAddHom hQ hu w) =
-      spinTransvection hQ hu (LinearMap.mem_ker.mp w.2) := by
+      spinTransvection hQ hu (LinearMap.mem_ker.mp w.property) := by
   rw [spinTransvectionAddHom, AddMonoidHom.mk'_apply, toMul_ofMul]
 
 /-- **The Spin lifts of the Eichler transvections with a fixed isotropic vector `u`**, as a

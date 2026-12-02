@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Projective
 public import TauCeti.GroupTheory.Index.Basic
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
+import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.GroupTheory.QuotientGroup.Index
 
 /-!
@@ -39,6 +40,9 @@ index.
 * `Subgroup.map_liftSL`, `Subgroup.liftSL_map`: the image of `Γ.liftSL` is `Γ`, and the preimage
   of the image of `Γ ≤ SL(n, R)` is `Γ.withCenter`.
 * `Subgroup.index_liftSL`: `Γ.liftSL` has the index of `Γ`.
+* `Subgroup.normalCore_liftSL` and `Subgroup.quotientNormalCoreLiftSLEquiv`: the normal core
+  of `Γ.liftSL` is `Γ.normalCore.liftSL`, giving the canonical isomorphism
+  `(SL(n, R) ⧸ Γ.liftSL.normalCore) ≃* (PSL(n, R) ⧸ Γ.normalCore)`.
 * `Subgroup.liftSL_conjAct_smul`: lifting commutes with conjugation.
 * `Subgroup.index_map_mk'_of_center_le`: the image in `PSL(n, R)` of a subgroup of `SL(n, R)`
   containing the centre has the same index.
@@ -80,7 +84,16 @@ theorem map_center_le_comap_center (f : R →+* S) :
   · rw [Matrix.SpecialLinearGroup.map_apply_coe, ← hrg]
     ext i j
     by_cases hij : i = j <;>
-      simp [RingHom.mapMatrix_apply, Matrix.scalar_apply, hij]
+      simp [Matrix.scalar_apply, hij]
+
+/-- An injective scalar extension pulls the center of the target special linear group back to
+the center of the source special linear group. -/
+theorem comap_center_map (f : R →+* S) (hf : Function.Injective f) :
+    (Subgroup.center (Matrix.SpecialLinearGroup (Fin n) S)).comap
+        (Matrix.SpecialLinearGroup.map f) =
+      Subgroup.center (Matrix.SpecialLinearGroup (Fin n) R) :=
+  le_antisymm (Subgroup.comap_center_le_center (Matrix.SpecialLinearGroup.map_injective hf))
+    (map_center_le_comap_center n f)
 
 /-- Extension of scalars on projective special linear groups. -/
 noncomputable def projectiveMap (f : R →+* S) :
@@ -98,6 +111,20 @@ theorem projectiveMap_mk (f : R →+* S) (g : Matrix.SpecialLinearGroup (Fin n) 
     projectiveMap n f (QuotientGroup.mk g) =
       QuotientGroup.mk (Matrix.SpecialLinearGroup.map f g) := by
   exact QuotientGroup.map_mk _ _ _ _ g
+
+open scoped MatrixGroups in
+/-- Extension of scalars commutes with the quotient maps from the special linear groups. -/
+theorem projectiveMap_comp_mk' (f : R →+* S) :
+    (projectiveMap n f).comp (QuotientGroup.mk' (Subgroup.center SL(n, R))) =
+      (QuotientGroup.mk' (Subgroup.center SL(n, S))).comp (Matrix.SpecialLinearGroup.map f) := by
+  apply MonoidHom.ext
+  intro A
+  simp only [MonoidHom.comp_apply, QuotientGroup.mk'_apply, projectiveMap_mk]
+
+/-- Extension of scalars along a ring embedding is injective on projective special linear groups. -/
+theorem projectiveMap_injective {f : R →+* S} (hf : Function.Injective f) :
+    Function.Injective (projectiveMap n f) :=
+  (QuotientGroup.map_injective_iff _ _ _ _).2 (comap_center_map n f hf).le
 
 /-- Extension of scalars by the identity is the identity on projective special linear groups. -/
 @[simp]
@@ -227,6 +254,36 @@ theorem liftSL_conjAct_smul (g : SpecialLinearGroup n R)
   simp only [mem_pointwise_smul_iff_inv_smul_mem, mem_liftSL, ← map_inv, ConjAct.toConjAct_smul,
     QuotientGroup.mk_mul, QuotientGroup.mk_inv]
 
+/-- The normal core of the lift of `Γ` is the lift of the normal core of `Γ`. -/
+theorem normalCore_liftSL (Γ : Subgroup (ProjectiveSpecialLinearGroup n R)) :
+    Γ.liftSL.normalCore = Γ.normalCore.liftSL :=
+  normalCore_comap_of_forall_exists_mul_eq _ fun g ↦
+    let ⟨x, hx⟩ := QuotientGroup.mk'_surjective _ g
+    ⟨x, 1, one_mem _, by rw [mul_one]; exact hx⟩
+
+/-- The quotient of `SL(n, R)` by the normal core of `Γ.liftSL` is canonically isomorphic to the
+quotient of `PSL(n, R)` by the normal core of `Γ`, since `SL(n, R) →* PSL(n, R)` is surjective. -/
+noncomputable def quotientNormalCoreLiftSLEquiv (Γ : Subgroup (ProjectiveSpecialLinearGroup n R)) :
+    (SpecialLinearGroup n R ⧸ Γ.liftSL.normalCore) ≃*
+      (ProjectiveSpecialLinearGroup n R ⧸ Γ.normalCore) :=
+  let π : SpecialLinearGroup n R →* ProjectiveSpecialLinearGroup n R :=
+    QuotientGroup.mk' (center (SpecialLinearGroup n R))
+  let φ : SpecialLinearGroup n R →* ProjectiveSpecialLinearGroup n R ⧸ Γ.normalCore :=
+    (QuotientGroup.mk' Γ.normalCore).comp π
+  have hker : Γ.liftSL.normalCore = φ.ker := by
+    rw [← MonoidHom.comap_ker, QuotientGroup.ker_mk', ← liftSL_def, normalCore_liftSL]
+  QuotientGroup.liftEquiv Γ.liftSL.normalCore
+    ((QuotientGroup.mk'_surjective _).comp (QuotientGroup.mk'_surjective _)) hker
+
+/-- Evaluation of `Subgroup.quotientNormalCoreLiftSLEquiv` on coset representatives. -/
+@[simp]
+theorem quotientNormalCoreLiftSLEquiv_mk (Γ : Subgroup (ProjectiveSpecialLinearGroup n R))
+    (g : SpecialLinearGroup n R) :
+    Γ.quotientNormalCoreLiftSLEquiv (QuotientGroup.mk g) =
+      QuotientGroup.mk (g : ProjectiveSpecialLinearGroup n R) := by
+  rw [quotientNormalCoreLiftSLEquiv, QuotientGroup.liftEquiv_mk, MonoidHom.comp_apply]
+  exact congrArg QuotientGroup.mk (QuotientGroup.mk'_apply _ g)
+
 end Lift
 
 section FinTwo
@@ -282,3 +339,21 @@ theorem finiteIndex_map_mk'_center_iff :
   · exact ⟨two_mul_index_map_mk'_of_neg_one_notMem hΓ ▸ mul_ne_zero two_ne_zero h.index_ne_zero⟩
 
 end Matrix.SpecialLinearGroup
+
+namespace Matrix.ProjectiveSpecialLinearGroup
+
+variable {n : Type*} [Fintype n] [DecidableEq n] {F : Type*} [Field F] [IsAlgClosed F]
+
+/-- The inverse of Mathlib's isomorphism `PGL(n, F) ≃* PSL(n, F)` over an algebraically closed
+field is the natural map `PSL(n, F) → PGL(n, F)`, for every index type `n`, including the empty
+one, where Mathlib's `isoPSLOfAlgClosed` takes a junk branch. -/
+@[simp]
+theorem isoPSLOfAlgClosed_symm_apply (x : ProjectiveSpecialLinearGroup n F) :
+    (isoPSLOfAlgClosed (n := n) (F := F)).symm x = toPGL x := by
+  classical
+  unfold isoPSLOfAlgClosed
+  split_ifs
+  · rfl
+  · rfl
+
+end Matrix.ProjectiveSpecialLinearGroup

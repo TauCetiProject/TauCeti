@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.PowerSeries.Catalan
 public import Mathlib.RingTheory.PowerSeries.Substitution
 import Mathlib.RingTheory.PowerSeries.Derivative
 import Mathlib.RingTheory.PowerSeries.Inverse
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Power series with a left inverse for substitution
@@ -22,6 +24,12 @@ coefficient is the linear coefficient of `Q`.
 If moreover `Q` has zero constant coefficient, then `Q` is `X` times a unit of `R⟦X⟧`, which is the
 form used to change formal parameters.
 
+The compositional inverse of `X + a X²` is `X C(-a X) = ∑_{n ≥ 0} (-a)ⁿ Cₙ X^(n + 1)`, where
+`C = ∑ Cₙ Xⁿ` is the generating series of the Catalan numbers (`PowerSeries.catalanSeries`). For
+`a = 1` the inverse of `X + X²` is `X - X² + 2 X³ - 5 X⁴ + 14 X⁵ - ⋯`. The series `y = X C(-a X)`
+satisfies `y + a y² = X` by the quadratic identity `C = 1 + X C²`
+(`PowerSeries.catalanSeries_sq_mul_X_add_one`).
+
 ## Main results
 
 * `PowerSeries.isUnit_coeff_one_of_subst_eq_X`: if `Q` can be substituted and `P(Q) = X`, then the
@@ -34,6 +42,11 @@ form used to change formal parameters.
 * `PowerSeries.map_substInvOfIsUnit`: coefficient maps commute with the explicit construction
   `substInvOfIsUnit` for any series with a unit linear coefficient; it is a compositional inverse
   when the constant coefficient is zero.
+* `PowerSeries.substInvOfIsUnit_congr`: `substInvOfIsUnit` respects equality of the input series,
+  independently of the `IsUnit` proof witnesses.
+* `PowerSeries.substInvOfIsUnit_X_add_C_mul_X_sq`,
+  `PowerSeries.coeff_succ_substInvOfIsUnit_X_add_C_mul_X_sq`: the compositional inverse of
+  `X + a X²` is `X C(-a X)`, with coefficient `(-a)ⁿ Cₙ` at `X^(n + 1)`.
 -/
 
 public section
@@ -90,18 +103,18 @@ private theorem map_substInvFun {S : Type*} [CommRing S] (f : R →+* S) (P : R�
     | 0, _ => simp [substInvFun]
     | 1, _ => simp [substInvFun, hinv]
     | m + 2, ih =>
-      have hS : HasSubst (∑ i : Fin (m + 2), C (substInvFun P i.1) * X ^ i.1) := by
+      have hS : HasSubst (∑ i : Fin (m + 2), C (substInvFun P i.val) * X ^ i.val) := by
         refine .of_constantCoeff_zero' ?_
         rw [map_sum]
         refine Finset.sum_eq_zero fun i _ ↦ ?_
         rcases i with ⟨_ | k, hk⟩
         · simp [substInvFun]
         · simp [map_pow]
-      have key : map f (P.subst (∑ i : Fin (m + 2), C (substInvFun P i.1) * X ^ i.1)) =
-          ((P.map f).subst (map f (∑ i : Fin (m + 2), C (substInvFun P i.1) * X ^ i.1))) :=
+      have key : map f (P.subst (∑ i : Fin (m + 2), C (substInvFun P i.val) * X ^ i.val)) =
+          ((P.map f).subst (map f (∑ i : Fin (m + 2), C (substInvFun P i.val) * X ^ i.val))) :=
         map_subst hS P
-      have hSm : map f (∑ i : Fin (m + 2), C (substInvFun P i.1) * X ^ i.1) =
-          ∑ i : Fin (m + 2), C (substInvFun (P.map f) i.1) * X ^ i.1 := by
+      have hSm : map f (∑ i : Fin (m + 2), C (substInvFun P i.val) * X ^ i.val) =
+          ∑ i : Fin (m + 2), C (substInvFun (P.map f) i.val) * X ^ i.val := by
         simp only [map_sum, map_mul, map_C, map_pow, map_X]
         exact Finset.sum_congr rfl fun i _ ↦ by rw [ih i (by omega)]
       rw [substInvFun, substInvFun, map_mul, map_neg, hinv, ← coeff_map, key, hSm]
@@ -122,5 +135,35 @@ theorem map_substInvOfIsUnit {S : Type*} [CommRing S] (f : R →+* S) {P : R⟦X
   ext n
   simp only [substInvOfIsUnit, substInv, coeff_map, coeff_mk]
   exact map_substInvFun f P n
+
+/-- The explicit construction `substInvOfIsUnit` respects equality of the input series,
+independently of the `IsUnit` proof witnesses. -/
+theorem substInvOfIsUnit_congr {P Q : R⟦X⟧} (h : P = Q)
+    (hP : IsUnit (coeff 1 P)) (hQ : IsUnit (coeff 1 Q)) :
+    P.substInvOfIsUnit hP = Q.substInvOfIsUnit hQ := by
+  subst h; rfl
+
+/-- The compositional inverse of `X + a X²` is `X C(-a X)`, where `C` is the generating series of
+the Catalan numbers. -/
+theorem substInvOfIsUnit_X_add_C_mul_X_sq (a : R) (h : IsUnit (coeff 1 (X + C a * X ^ 2))) :
+    (X + C a * X ^ 2).substInvOfIsUnit h =
+      X * rescale (-a) (catalanSeries.map (Nat.castRingHom R)) := by
+  -- the quadratic identity `C = 1 + X C²`, rescaled by `-a`
+  have hc := congrArg (fun f ↦ rescale (-a) (f.map (Nat.castRingHom R)))
+    catalanSeries_sq_mul_X_add_one
+  simp only [map_add, map_mul, map_pow, map_one, map_X, rescale_X, map_neg] at hc
+  generalize rescale (-a) (catalanSeries.map (Nat.castRingHom R)) = c at hc ⊢
+  have hy : HasSubst (X * c) := .of_constantCoeff_zero' (by simp)
+  refine (eq_substInvOfIsUnit_of_subst_eq_X _ (by simp) h hy ?_).symm
+  rw [subst_add hy, subst_mul hy, subst_pow hy, subst_X hy, subst_C, ← C_apply]
+  linear_combination -X * hc
+
+/-- The coefficient of `X^(n + 1)` in the compositional inverse of `X + a X²` is `(-a)ⁿ Cₙ`, where
+`Cₙ` is the `n`-th Catalan number. -/
+@[simp]
+theorem coeff_succ_substInvOfIsUnit_X_add_C_mul_X_sq (a : R)
+    (h : IsUnit (coeff 1 (X + C a * X ^ 2))) (n : ℕ) :
+    coeff (n + 1) ((X + C a * X ^ 2).substInvOfIsUnit h) = (-a) ^ n * catalan n := by
+  simp [substInvOfIsUnit_X_add_C_mul_X_sq, catalanSeries_coeff]
 
 end PowerSeries

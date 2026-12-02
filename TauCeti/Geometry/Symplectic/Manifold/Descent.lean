@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.ConnectedFiber
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Submersion
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 
@@ -30,6 +31,11 @@ kernels of the derivative of the projection; its descent is the reduced symplect
 
 ## Main results
 
+* `TauCeti.SmoothTwoForm.isBasic_of_mpullback_eq_of_ker_mfderiv_le`: an invariant two-form whose
+  kernels contain the vertical vectors is basic.
+* `TauCeti.SmoothTwoForm.existsUnique_isSymplectic_mpullback_eq_of_isPreconnected`: along a
+  surjective submersion with preconnected fibres, a closed two-form whose kernels are the vertical
+  spaces descends to a unique symplectic form, with no group action along the fibres.
 * `TauCeti.SmoothTwoForm.existsUnique_isSymplectic_mpullback_eq`: a closed basic two-form with
   these kernels descends to a unique symplectic form.
 * `TauCeti.SmoothTwoForm.eval₂_descendedForm_mfderiv`: the descent evaluates on images under the
@@ -57,6 +63,46 @@ open scoped Manifold ContDiff
 
 namespace TauCeti.SmoothTwoForm
 
+section Basic
+
+variable {E H M E' H' M' : Type*}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  [TopologicalSpace M] [ChartedSpace H M] {I : ModelWithCorners ℝ E H}
+  [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+  [TopologicalSpace M'] [ChartedSpace H' M'] {I' : ModelWithCorners ℝ E' H'}
+  [IsManifold I ∞ M] {f : M → M'}
+
+/-- A two-form whose null space at `x` contains the kernel of the derivative of `f` at `x` vanishes
+at `x` as soon as one of its two arguments is vertical. -/
+theorem apply_eq_zero_of_ker_mfderiv_le {σ : SmoothTwoForm I M} {x : M}
+    (hker : (mfderiv I I' f x).ker ≤ LinearMap.ker (σ.bilinFormAt x))
+    (v : Fin 2 → TangentSpace I x) {j : Fin 2} (hj : mfderiv I I' f x (v j) = 0) :
+    σ.val x v = 0 := by
+  -- A vertical vector is a null direction of `σ_x`, in either slot.
+  have hnull (u w : TangentSpace I x) (hu : mfderiv I I' f x u = 0) :
+      SmoothBundleForm.eval₂ σ x u w = 0 := by
+    rw [← SmoothForm.bilinFormAt_apply, LinearMap.mem_ker.1 (hker hu), LinearMap.zero_apply]
+  have hv : v = ![v 0, v 1] := (FinVec.etaExpand_eq v).symm
+  rw [hv, ← SmoothBundleForm.eval₂_apply]
+  obtain rfl | rfl : j = 0 ∨ j = 1 := by fin_cases j <;> simp
+  · exact hnull _ _ hj
+  · rw [SmoothBundleForm.eval₂_swap, hnull _ _ hj, neg_zero]
+
+/-- **Invariant two-forms with vertical null directions are basic.** Let `f` be differentiable and
+let `τ` be a family of differentiable self-maps of `M` over `f` (`f ∘ τ i = f`) that is transitive
+on the fibres of `f`. A two-form `σ` invariant under every `τ i` whose kernel at each point contains
+the kernel of the derivative of `f` is basic for `f`. -/
+theorem isBasic_of_mpullback_eq_of_ker_mfderiv_le {ι : Type*} {τ : ι → M → M}
+    (hf : MDifferentiable I I' f) (hτ : ∀ i, MDifferentiable I I (τ i)) (hfτ : ∀ i, f ∘ τ i = f)
+    (hτf : ∀ x y, f x = f y → x = y ∨ ∃ i, τ i x = y) {σ : SmoothTwoForm I M}
+    (hker : ∀ x, (mfderiv I I' f x).ker ≤ LinearMap.ker (σ.bilinFormAt x))
+    (hσ : ∀ i, TauCeti.mpullback I I (τ i) σ.val = σ.val) :
+    RoughForm.IsBasic (V := ℝ) I' f σ.val :=
+  RoughForm.isBasic_of_mpullback_eq hf hτ hfτ hτf
+    (fun x v _ hj ↦ apply_eq_zero_of_ker_mfderiv_le (hker x) v hj) hσ
+
+end Basic
+
 section Descent
 
 variable {E H M E' H' M' : Type*}
@@ -66,7 +112,7 @@ variable {E H M E' H' M' : Type*}
   [TopologicalSpace M'] [ChartedSpace H' M'] {I' : ModelWithCorners ℝ E' H'}
   [IsManifold I ∞ M] [IsManifold I' ∞ M'] [I.Boundaryless]
   {f : M → M'} {hf : IsSubmersion I I' ∞ f} {hsurj : Surjective f} {σ : SmoothTwoForm I M}
-  {hσ : RoughForm.IsBasic (V := ℝ) I' f σ.1}
+  {hσ : RoughForm.IsBasic (V := ℝ) I' f σ.val}
 
 /-- The descent `β` of a basic two-form `σ` evaluates on images under the derivative of `f` as
 `σ`: `σ_x(u, w) = β_(f x)(df_x u, df_x w)`. -/
@@ -116,13 +162,27 @@ whose null space at every point is the kernel of the derivative of `p`, there is
 symplectic two-form `η` with `p^* η = σ`. -/
 theorem existsUnique_isSymplectic_mpullback_eq (hp : IsSubmersion I J ∞ p)
     (hsurj : Surjective p) (hσ : σ.IsClosed)
-    (hbasic : RoughForm.IsBasic (V := ℝ) (k := 2) J p σ.1)
+    (hbasic : RoughForm.IsBasic (V := ℝ) (k := 2) J p σ.val)
     (hker : ∀ z, LinearMap.ker (σ.bilinFormAt z) = (mfderiv I J p z).ker) :
     ∃! η : SmoothTwoForm J Q, η.IsSymplectic ∧ SmoothForm.mpullback p hp.contMDiff η = σ :=
   ⟨SmoothForm.descendedForm hp hsurj σ hbasic,
     ⟨(isSymplectic_descendedForm_iff (hf := hp) (hsurj := hsurj) (hσ := hbasic)).mpr ⟨hσ, hker⟩,
       SmoothForm.mpullback_descendedForm⟩,
     fun _ h ↦ SmoothForm.eq_descendedForm_iff.mpr h.2⟩
+
+/-- **Symplectic descent along a submersion with connected fibres.** For a surjective smooth
+submersion `p` out of a manifold whose model has no boundary, with preconnected fibres, and a
+closed two-form `σ` whose null space at every point is the kernel of the derivative of `p`, there
+is exactly one symplectic two-form `η` with `p^* η = σ`. No symmetry along the fibres is assumed:
+closedness makes `σ` basic (`TauCeti.SmoothForm.IsClosed.isBasic`). This is the reduction of a
+presymplectic form by its characteristic foliation when the leaves are the fibres of `p`. -/
+theorem existsUnique_isSymplectic_mpullback_eq_of_isPreconnected (hp : IsSubmersion I J ∞ p)
+    (hsurj : Surjective p) (hconn : ∀ q, IsPreconnected (p ⁻¹' {q})) (hσ : σ.IsClosed)
+    (hker : ∀ z, LinearMap.ker (σ.bilinFormAt z) = (mfderiv I J p z).ker) :
+    ∃! η : SmoothTwoForm J Q, η.IsSymplectic ∧ SmoothForm.mpullback p hp.contMDiff η = σ :=
+  existsUnique_isSymplectic_mpullback_eq hp hsurj hσ
+    (SmoothForm.IsClosed.isBasic (k := 1) hσ hp hconn fun z v _ hj ↦
+      apply_eq_zero_of_ker_mfderiv_le (hker z).ge v hj) hker
 
 end Existence
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import Mathlib.RingTheory.Valuation.Basic
+public import TauCeti.RingTheory.Valuation.NormNormalization
 
 /-!
 # The logarithmic gauge of a multiplicative pseudo-uniformiser
@@ -50,6 +51,10 @@ Mathlib's `Padic.addValuation`, see `TauCeti.NumberTheory.Padics.LogGauge`.
 * `TauCeti.NormedRing.PseudoUniformizer.logGauge_mul`: additivity for a multiplicative norm.
 * `TauCeti.NormedRing.PseudoUniformizer.logGauge_eq_map_mul`: changing the pseudo-uniformiser
   from `ϖ'` to `ϖ` multiplies the logarithmic gauge by `v_ϖ(ϖ')`.
+* `TauCeti.NormedRing.PseudoUniformizer.logGauge_eq_addValuation_ofNorm`: comparison with
+   `AddValuation.ofNorm` at base `‖ϖ‖⁻¹`.
+* `TauCeti.NormedRing.PseudoUniformizer.addValuation_eq_ofNorm`: the bundled equality with
+  `AddValuation.ofNorm` at that base.
 
 ## References
 
@@ -252,6 +257,30 @@ noncomputable def addValuation [IsUltrametricDist R] : AddValuation R (WithTop �
 @[simp]
 theorem addValuation_apply [IsUltrametricDist R] (x : R) : ϖ.addValuation x = ϖ.logGauge x :=
   AddValuation.of_apply _
+
+/-- For a multiplicative norm and an ultrametric distance, the gauge equals
+`AddValuation.ofNorm` at base `‖ϖ‖⁻¹`, so this additive valuation takes value `1` at `ϖ`
+and value `⊤` at zero. -/
+theorem logGauge_eq_addValuation_ofNorm [IsUltrametricDist R] (x : R) :
+    ϖ.logGauge x =
+      @AddValuation.ofNorm R _ _ _ ϖ.normOneClass ‖(ϖ.unit : R)‖⁻¹
+        ((one_lt_inv₀ ϖ.norm_pos).2 ϖ.norm_lt_one) x := by
+  let normOne : NormOneClass R := ϖ.normOneClass
+  have hb : 1 < ‖(ϖ.unit : R)‖⁻¹ := (one_lt_inv₀ ϖ.norm_pos).2 ϖ.norm_lt_one
+  by_cases hx : ‖x‖ = 0
+  · rw [ϖ.logGauge_of_norm_eq_zero hx, (AddValuation.ofNorm_eq_top_iff hb).2 hx]
+  rw [ϖ.logGauge_of_norm_ne_zero hx, AddValuation.ofNorm_of_norm_ne_zero hb hx,
+    Real.logb_inv_base, neg_neg]
+
+/-- The logarithmic-gauge additive valuation is the norm additive valuation at base
+`‖ϖ‖⁻¹`. -/
+theorem addValuation_eq_ofNorm [IsUltrametricDist R] :
+    ϖ.addValuation =
+      @AddValuation.ofNorm R _ _ _ ϖ.normOneClass ‖(ϖ.unit : R)‖⁻¹
+        ((one_lt_inv₀ ϖ.norm_pos).2 ϖ.norm_lt_one) := by
+  apply AddValuation.ext
+  intro x
+  rw [ϖ.addValuation_apply, ϖ.logGauge_eq_addValuation_ofNorm]
 
 end NormMulClass
 

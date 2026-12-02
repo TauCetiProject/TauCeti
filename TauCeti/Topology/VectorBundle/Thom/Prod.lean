@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Cohomology.Local.Cross
-public import TauCeti.Topology.VectorBundle.EulerClass
+public import TauCeti.AlgebraicTopology.Cohomology.Local.Product
+public import TauCeti.Topology.VectorBundle.MayerVietoris.DirectedUnion
 
 /-!
 # Products of Thom pair classes of direct sums
@@ -31,6 +31,15 @@ orientation is involved; the oriented form is in
 `TauCeti.Topology.VectorBundle.Orientation.Whitney`. These hold in any abelian monoidal category
 of coefficients.
 
+With coefficients in a commutative ring `K`, the product of generators of the local cohomology of
+two vector spaces at the origin is a generator (`TauCeti.span_complZeroPairCross_eq_top`), so the
+product of Thom classes of `E₁` and `E₂` is a Thom class of `E₁ ⊕ E₂`
+(`TauCeti.IsThomClass.thomPairCup`). When `1` is the only unit of `K`, as for `ZMod 2`, Thom classes
+are unique, and this is the Whitney product formula `U(E₁ ⊕ E₂) = p₁^* U(E₁) ⌣ p₂^* U(E₂)`
+(`TauCeti.IsThomClass.eq_thomPairCup_of_subsingleton_units`), with its Euler class form
+`e(E₁ ⊕ E₂) = e(E₁) ⌣ e(E₂)`
+(`TauCeti.IsThomClass.eulerClass_eq_singularCup_of_subsingleton_units`).
+
 ## Main definitions
 
 * `TauCeti.totalSpaceProdFst`, `TauCeti.totalSpaceProdSnd`: the projections of the total space of
@@ -45,6 +54,11 @@ of coefficients.
   restriction of the product to a fibre.
 * `TauCeti.eulerClass_thomPairCup`: the Euler class of the product is the cup product of the
   Euler classes.
+* `TauCeti.IsThomClass.thomPairCup`: the product of Thom classes is a Thom class of the direct
+  sum.
+* `TauCeti.IsThomClass.eq_thomPairCup_of_subsingleton_units`,
+  `TauCeti.IsThomClass.eulerClass_eq_singularCup_of_subsingleton_units`: the Whitney product
+  formulas for Thom and Euler classes with coefficients whose only unit is `1`.
 
 ## References
 
@@ -71,25 +85,25 @@ variable {B : Type w} [TopologicalSpace B]
 /-- The projection of the total space of the direct sum `E₁ ⊕ E₂` onto the total space of `E₁`. -/
 def totalSpaceProdFst :
     TopCat.of (TotalSpace (F₁ × F₂) (E₁ ×ᵇ E₂)) ⟶ TopCat.of (TotalSpace F₁ E₁) :=
-  TopCat.ofHom ⟨fun v ↦ ⟨v.proj, v.2.1⟩,
+  TopCat.ofHom ⟨fun v ↦ ⟨v.proj, v.snd.1⟩,
     continuous_fst.comp (FiberBundle.Prod.isInducing_diag F₁ E₁ F₂ E₂).continuous⟩
 
 /-- The projection of the total space of the direct sum `E₁ ⊕ E₂` onto the total space of `E₂`. -/
 def totalSpaceProdSnd :
     TopCat.of (TotalSpace (F₁ × F₂) (E₁ ×ᵇ E₂)) ⟶ TopCat.of (TotalSpace F₂ E₂) :=
-  TopCat.ofHom ⟨fun v ↦ ⟨v.proj, v.2.2⟩,
+  TopCat.ofHom ⟨fun v ↦ ⟨v.proj, v.snd.2⟩,
     continuous_snd.comp (FiberBundle.Prod.isInducing_diag F₁ E₁ F₂ E₂).continuous⟩
 
 omit [TopologicalSpace B] [TopologicalSpace F₁] [TopologicalSpace F₂] in
 @[simp]
 theorem totalSpaceProdFst_apply (v : TotalSpace (F₁ × F₂) (E₁ ×ᵇ E₂)) :
-    totalSpaceProdFst F₁ E₁ F₂ E₂ v = ⟨v.proj, v.2.1⟩ :=
+    totalSpaceProdFst F₁ E₁ F₂ E₂ v = ⟨v.proj, v.snd.1⟩ :=
   (rfl)
 
 omit [TopologicalSpace B] [TopologicalSpace F₁] [TopologicalSpace F₂] in
 @[simp]
 theorem totalSpaceProdSnd_apply (v : TotalSpace (F₁ × F₂) (E₁ ×ᵇ E₂)) :
-    totalSpaceProdSnd F₁ E₁ F₂ E₂ v = ⟨v.proj, v.2.2⟩ :=
+    totalSpaceProdSnd F₁ E₁ F₂ E₂ v = ⟨v.proj, v.snd.2⟩ :=
   (rfl)
 
 variable [∀ b, Zero (E₁ b)] [∀ b, Zero (E₂ b)]
@@ -258,5 +272,80 @@ theorem eulerClass_thomPairCup (u : T ⟶ R ⊗ S) (μ : M ⊗ N ⟶ L) (p q n :
       (M := N) (zeroSectionHom (F₁ × F₂) (E₁ ×ᵇ E₂)) (totalSpaceProdSnd F₁ E₁ F₂ E₂) q) _).symm
 
 end ThomPairCup
+
+section IsThomClass
+
+variable {K : Type w} [CommRing K] {B : Type w} [TopologicalSpace B]
+  {F₁ : Type w} [NormedAddCommGroup F₁] [NormedSpace ℝ F₁] [FiniteDimensional ℝ F₁]
+  {E₁ : B → Type w} [TopologicalSpace (TotalSpace F₁ E₁)] [∀ b, AddCommMonoid (E₁ b)]
+  [∀ b, Module ℝ (E₁ b)] [∀ b, TopologicalSpace (E₁ b)] [FiberBundle F₁ E₁] [VectorBundle ℝ F₁ E₁]
+  {F₂ : Type w} [NormedAddCommGroup F₂] [NormedSpace ℝ F₂] [FiniteDimensional ℝ F₂]
+  {E₂ : B → Type w} [TopologicalSpace (TotalSpace F₂ E₂)] [∀ b, AddCommMonoid (E₂ b)]
+  [∀ b, Module ℝ (E₂ b)] [∀ b, TopologicalSpace (E₂ b)] [FiberBundle F₂ E₂] [VectorBundle ℝ F₂ E₂]
+  {u₁ : (thomPair F₁ E₁).singularCohomology (ModuleCat.of K K) K (ModuleCat.of K K)
+    (Module.finrank ℝ F₁)}
+  {u₂ : (thomPair F₂ E₂).singularCohomology (ModuleCat.of K K) K (ModuleCat.of K K)
+    (Module.finrank ℝ F₂)}
+
+/-- **The product of Thom classes is a Thom class of the direct sum.** If `u₁` and `u₂` are Thom
+classes of real vector bundles `E₁` and `E₂` over a common base, with coefficients in a
+commutative ring `K`, then `p₁^* u₁ ⌣ p₂^* u₂` (`TauCeti.thomPairCup`) is a Thom class of
+`E₁ ⊕ E₂`: on each fibre it is the product of generators of the local cohomology of `E₁_b` and
+`E₂_b` at the origin, a generator
+(`TauCeti.span_complZeroPairCross_eq_top_of_continuousLinearEquiv`). No orientation is
+involved. -/
+theorem IsThomClass.thomPairCup (hu₁ : IsThomClass F₁ E₁ u₁) (hu₂ : IsThomClass F₂ E₂ u₂) :
+    IsThomClass (F₁ × F₂) (E₁ ×ᵇ E₂) (TauCeti.thomPairCup K F₁ E₁ F₂ E₂
+      (λ_ (𝟙_ (ModuleCat.{w} K))).inv (λ_ (𝟙_ (ModuleCat.{w} K))).hom _ _ _
+      Module.finrank_prod.symm u₁ u₂) := by
+  refine isThomClass_iff.2 ⟨inferInstance, fun b ↦ ?_⟩
+  have hb₁ : b ∈ (trivializationAt F₁ E₁ b).baseSet := FiberBundle.mem_baseSet_trivializationAt' b
+  have hb₂ : b ∈ (trivializationAt F₂ E₂ b).baseSet := FiberBundle.mem_baseSet_trivializationAt' b
+  -- The fibres are `T₁`, being homeomorphic to the model fibres.
+  have : T1Space (E₁ b) :=
+    ((trivializationAt F₁ E₁ b).continuousLinearEquivAt ℝ b hb₁).toHomeomorph.isEmbedding.t1Space
+  have : T1Space (E₂ b) :=
+    ((trivializationAt F₂ E₂ b).continuousLinearEquivAt ℝ b hb₂).toHomeomorph.isEmbedding.t1Space
+  rw [singularCohomologyMap_fiberThomPairMap_thomPairCup_eq_complZeroPairCross]
+  exact span_complZeroPairCross_eq_top_of_continuousLinearEquiv
+    ((trivializationAt F₁ E₁ b).continuousLinearEquivAt ℝ b hb₁)
+    ((trivializationAt F₂ E₂ b).continuousLinearEquivAt ℝ b hb₂) ((isThomClass_iff.1 hu₁).2 b)
+    ((isThomClass_iff.1 hu₂).2 b)
+
+variable [Subsingleton Kˣ]
+
+/-- **The Whitney product formula for Thom classes with coefficients whose only unit is `1`**, such
+as `ZMod 2`: the unique Thom class `u` of `E₁ ⊕ E₂`
+(`TauCeti.existsUnique_isThomClass_of_subsingleton_units`) is the product `p₁^* u₁ ⌣ p₂^* u₂` of the
+Thom classes of `E₁` and `E₂`. -/
+theorem IsThomClass.eq_thomPairCup_of_subsingleton_units (hu₁ : IsThomClass F₁ E₁ u₁)
+    (hu₂ : IsThomClass F₂ E₂ u₂)
+    {u : (thomPair (F₁ × F₂) (E₁ ×ᵇ E₂)).singularCohomology (ModuleCat.of K K) K
+      (ModuleCat.of K K) (Module.finrank ℝ (F₁ × F₂))}
+    (hu : IsThomClass (F₁ × F₂) (E₁ ×ᵇ E₂) u) :
+    u = TauCeti.thomPairCup K F₁ E₁ F₂ E₂ (λ_ (𝟙_ (ModuleCat.{w} K))).inv
+      (λ_ (𝟙_ (ModuleCat.{w} K))).hom _ _ _ Module.finrank_prod.symm u₁ u₂ :=
+  (existsUnique_isThomClass_of_subsingleton_units (F := F₁ × F₂) (E := E₁ ×ᵇ E₂) K).unique hu
+    (hu₁.thomPairCup hu₂)
+
+/-- **The Whitney product formula for Euler classes with coefficients whose only unit is `1`**,
+such as `ZMod 2`: the Euler class of the Thom class of `E₁ ⊕ E₂` is the cup product
+`e(E₁) ⌣ e(E₂)` of the Euler classes of the Thom classes of `E₁` and `E₂`. -/
+theorem IsThomClass.eulerClass_eq_singularCup_of_subsingleton_units (hu₁ : IsThomClass F₁ E₁ u₁)
+    (hu₂ : IsThomClass F₂ E₂ u₂)
+    {u : (thomPair (F₁ × F₂) (E₁ ×ᵇ E₂)).singularCohomology (ModuleCat.of K K) K
+      (ModuleCat.of K K) (Module.finrank ℝ (F₁ × F₂))}
+    (hu : IsThomClass (F₁ × F₂) (E₁ ×ᵇ E₂) u) :
+    eulerClass (ModuleCat.of K K) K (ModuleCat.of K K) (F₁ × F₂) (E₁ ×ᵇ E₂) _ u =
+      (TopCat.of B).singularCup K (λ_ (𝟙_ (ModuleCat.{w} K))).inv
+        (λ_ (𝟙_ (ModuleCat.{w} K))).hom _ _ _ Module.finrank_prod.symm
+        (eulerClass (ModuleCat.of K K) K (ModuleCat.of K K) F₁ E₁ _ u₁)
+        (eulerClass (ModuleCat.of K K) K (ModuleCat.of K K) F₂ E₂ _ u₂) := by
+  rw [hu₁.eq_thomPairCup_of_subsingleton_units hu₂ hu, eulerClass_thomPairCup]
+  -- The two sides differ only in writing the coefficients as `𝟙_ (ModuleCat K)` or as
+  -- `ModuleCat.of K K`, which is its definition.
+  rfl
+
+end IsThomClass
 
 end TauCeti

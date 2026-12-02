@@ -10,7 +10,8 @@ public import Mathlib.LinearAlgebra.ExteriorPower.Basis
 
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.Determinant.SumElim
-import TauCeti.LinearAlgebra.Matrix.Gram
+import TauCeti.LinearAlgebra.Matrix.Gram.Basic
+import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.LinearAlgebra.Submodule.Primitive
 
 /-!
@@ -58,6 +59,7 @@ gcd. The empty family has a single Plücker coordinate, equal to `1`, and a fami
 * `TauCeti.plucker_sum_smul`: replacing the family by its product with a square matrix
   multiplies the Plücker coordinates by the determinant of that matrix.
 * `TauCeti.det_mul_transpose_eq_sum_plucker_mul`: the Cauchy–Binet formula.
+* `Matrix.det_submatrix_mul_eq_sum`: its form for a minor of a product of matrices.
 * `Matrix.det_mul_transpose_eq_sum_plucker_sq`: its Gram-determinant form for a matrix.
 * `Matrix.det_mul_transpose_nonneg` and `Matrix.det_mul_transpose_pos_iff`: over a commutative
   ring with a compatible linear order, the Gram determinant of a matrix is nonnegative; over a
@@ -250,6 +252,27 @@ theorem det_mul_transpose_eq_sum_plucker_mul [Fintype ι] (x y : Fin p → ι �
   refine Finset.sum_congr rfl fun s _ ↦ ?_
   rw [map_smul, pairingDual_ιMulti_exteriorPower_basisFun, ← plucker_eq_repr_ιMulti, smul_eq_mul]
 
+/-- **The Cauchy–Binet formula for a minor of a product**: the minor of `A * B` on the rows `row`
+and the columns `col` is the sum, over the `r`-subsets `T` of the middle index type listed in
+increasing order, of the minor of `A` on the rows `row` and the columns `T` times the minor of `B`
+on the rows `T` and the columns `col`. -/
+theorem _root_.Matrix.det_submatrix_mul_eq_sum {α β : Type*} [Fintype ι] (A : Matrix α ι R)
+    (B : Matrix ι β R) {r : ℕ} (row : Fin r → α) (col : Fin r → β) :
+    ((A * B).submatrix row col).det = ∑ T : powersetCard ι r,
+      (A.submatrix row (ofFinEmbEquiv.symm T)).det *
+        (B.submatrix (ofFinEmbEquiv.symm T) col).det := by
+  -- The slices `A.submatrix row id` and `B.submatrix id col` are the families `x` and `yᵀ`.
+  let x : Fin r → ι → R := fun i k ↦ A (row i) k
+  let y : Fin r → ι → R := fun j k ↦ B k (col j)
+  have hAB : (A * B).submatrix row col = Matrix.of x * (Matrix.of y).transpose :=
+    Matrix.submatrix_mul A B row id col Function.bijective_id
+  rw [hAB, det_mul_transpose_eq_sum_plucker_mul]
+  refine Finset.sum_congr rfl fun T _ ↦ ?_
+  -- Both factors are the minors by definition, the second after transposing.
+  rw [plucker_apply, plucker_apply,
+    ← Matrix.det_transpose (Matrix.of fun j i ↦ y j (ofFinEmbEquiv.symm T i))]
+  rfl
+
 /-- **The Cauchy–Binet formula for a Gram determinant.** The determinant of `A Aᵀ` is the sum of
 the squares of the maximal minors of `A`, the Plücker coordinates of its rows. -/
 theorem _root_.Matrix.det_mul_transpose_eq_sum_plucker_sq [Fintype ι] (A : Matrix (Fin p) ι R) :
@@ -417,7 +440,8 @@ theorem gcd_plucker_eq_one [IsDomain R] [IsPrincipalIdealRing R] [NormalizedGCDM
     Finset.univ.gcd (plucker fun i ↦ (b i : ι → R)) = 1 := by
   classical
   -- Saturation makes the finitely generated quotient torsion-free, hence free over the PID.
-  have : Module.IsTorsionFree R ((ι → R) ⧸ N) := N.isTorsionFree_quotient_of_smul_mem hN
+  have : Module.IsTorsionFree R ((ι → R) ⧸ N) :=
+    Submodule.isTorsionFree_quotient_iff.mpr fun c z hc ↦ hN c z hc.ne_zero
   obtain ⟨P, hP⟩ := N.exists_isCompl_iff_isTorsionFree_quotient.mpr inferInstance
   let π := b.repr.toLinearMap ∘ₗ N.projectionOnto P hP
   let y : Fin p → ι → R := fun i j ↦ π (Pi.single j 1) i

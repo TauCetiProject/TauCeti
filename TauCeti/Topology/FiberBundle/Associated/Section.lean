@@ -19,6 +19,17 @@ used to describe associated tensor fields and, subsequently, their covariant der
 The fibre may be any space with a continuous group action; vector-space, finite-rank and
 nonempty-base assumptions are unnecessary.
 
+A vector `v` of `F` fixed by `G` defines the section `b ↦ [p, v]`, which does not depend on the
+frame `p` (`TauCeti.AssociatedBundle.fixedPointSection`): its representing function is the constant
+function `v`. It is continuous, and in every preferred trivialization its coordinate is `v`
+(`TauCeti.AssociatedBundle.trivializationAt_fixedPointSection_snd`). On an associated vector
+bundle these sections are parallel for every induced connection
+(`TauCeti.AssociatedBundle.covariantDerivative_fixedPointSection`).
+
+A continuous global section `s` of the principal bundle trivializes every associated bundle:
+`(b, v) ↦ [s b, v]` is a homeomorphism `B × F ≃ₜ P ×_G F`
+(`TauCeti.AssociatedBundle.prodHomeomorphOfSection`).
+
 ## References
 
 * I. Kolář, P. W. Michor, J. Slovák, *Natural Operations in Differential Geometry*,
@@ -39,7 +50,7 @@ variable {G B F : Type*} [Group G] [TopologicalSpace G] [TopologicalSpace B]
 /-- The function of frames representing a section, characterized by
 `mk G p (sectionFunction s ⟨b,p⟩) = s b`. -/
 noncomputable def sectionFunction (s : ∀ b, AssociatedBundle G P F b) (p : TotalSpace G P) : F :=
-  (Equiv.ofBijective (mk G p.2) (mk_bijective p.2)).symm (s p.proj)
+  (Equiv.ofBijective (mk G p.snd) (mk_bijective p.snd)).symm (s p.proj)
 
 /-- Reconstruct a section in any frame, not just a preferred local frame. -/
 @[simp]
@@ -80,7 +91,7 @@ noncomputable def sectionEquiv :
         u ⟨b, op g • p⟩ = g⁻¹ • u ⟨b, p⟩} where
   toFun s := ⟨sectionFunction s, fun _ p g ↦ sectionFunction_smul s p g⟩
   invFun u b := mk G ((FiberBundle.homeomorphAt G P b).symm 1)
-    (u.1 ⟨b, (FiberBundle.homeomorphAt G P b).symm 1⟩)
+    (u.val ⟨b, (FiberBundle.homeomorphAt G P b).symm 1⟩)
   left_inv s := by
     funext b
     exact mk_sectionFunction s _
@@ -90,16 +101,16 @@ noncomputable def sectionEquiv :
     apply (mk_bijective (G := G) (F := F) p).1
     rw [mk_sectionFunction]
     set q := (FiberBundle.homeomorphAt G P b).symm 1
-    have h := u.2 b q (PrincipalBundle.division G q p)
+    have h := u.property b q (PrincipalBundle.division G q p)
     rw [PrincipalBundle.smul_division] at h
     rw [h]
     simpa only [PrincipalBundle.smul_division] using
-      (mk_smul_inv_smul q (PrincipalBundle.division G q p) (u.1 ⟨b, q⟩)).symm
+      (mk_smul_inv_smul q (PrincipalBundle.division G q p) (u.val ⟨b, q⟩)).symm
 
 /-- The forward section correspondence is the representing function. -/
 @[simp]
 theorem sectionEquiv_apply (s : ∀ b, AssociatedBundle G P F b) :
-    (sectionEquiv s).1 = sectionFunction s :=
+    (sectionEquiv s).val = sectionFunction s :=
   (rfl)
 
 /-- The representing function of the inverse correspondence is the original function. -/
@@ -107,14 +118,14 @@ theorem sectionEquiv_apply (s : ∀ b, AssociatedBundle G P F b) :
 theorem sectionFunction_sectionEquiv_symm
     (u : {u : TotalSpace G P → F // ∀ (b : B) (p : P b) (g : G),
       u ⟨b, op g • p⟩ = g⁻¹ • u ⟨b, p⟩}) :
-    sectionFunction (sectionEquiv.symm u) = u.1 :=
+    sectionFunction (sectionEquiv.symm u) = u.val :=
   congrArg Subtype.val (sectionEquiv.apply_symm_apply u)
 
 /-- The inverse section correspondence can be evaluated using any frame. -/
 theorem sectionEquiv_symm_apply
     (u : {u : TotalSpace G P → F // ∀ (b : B) (p : P b) (g : G),
       u ⟨b, op g • p⟩ = g⁻¹ • u ⟨b, p⟩}) {b : B} (p : P b) :
-    sectionEquiv.symm u b = mk G p (u.1 ⟨b, p⟩) := by
+    sectionEquiv.symm u b = mk G p (u.val ⟨b, p⟩) := by
   rw [← mk_sectionFunction (sectionEquiv.symm u) p]
   exact congrArg (mk G p) (congrFun (congrArg Subtype.val (sectionEquiv.apply_symm_apply u)) ⟨b, p⟩)
 
@@ -124,6 +135,62 @@ theorem sectionFunction_injective :
   intro s t h
   apply sectionEquiv.injective
   exact Subtype.ext h
+
+/-! ### The section of a fixed vector -/
+
+/-- The **section of a fixed vector**: for a vector `v` of `F` fixed by `G`, the section
+`b ↦ [p, v]` of `P ×_G F`, which does not depend on the frame `p` over `b`
+(`TauCeti.AssociatedBundle.fixedPointSection_apply`). Its representing function is the constant
+function `v`. -/
+noncomputable def fixedPointSection (v : MulAction.fixedPoints G F) :
+    ∀ b, AssociatedBundle G P F b :=
+  sectionEquiv.symm ⟨fun _ ↦ v, fun _ _ g ↦ (MulAction.mem_fixedPoints.1 v.property g⁻¹).symm⟩
+
+/-- The section of a fixed vector `v` is `[p, v]` in every frame `p`. -/
+theorem fixedPointSection_apply (v : MulAction.fixedPoints G F) {b : B} (p : P b) :
+    fixedPointSection v b = mk G p (v : F) :=
+  sectionEquiv_symm_apply _ p
+
+/-- The representing function of the section of a fixed vector `v` is constantly `v`. -/
+@[simp]
+theorem sectionFunction_fixedPointSection (v : MulAction.fixedPoints G F) :
+    sectionFunction (fixedPointSection (P := P) v) = fun _ ↦ (v : F) :=
+  sectionFunction_sectionEquiv_symm _
+
+/-- A section is the section of a fixed vector `v` exactly when it is `[p, v]` in every frame
+`p`. -/
+theorem eq_fixedPointSection_iff {s : ∀ b, AssociatedBundle G P F b}
+    {v : MulAction.fixedPoints G F} :
+    s = fixedPointSection v ↔ ∀ (b : B) (p : P b), s b = mk G p (v : F) := by
+  refine ⟨fun h b p ↦ h ▸ fixedPointSection_apply v p, fun h ↦ funext fun b ↦ ?_⟩
+  rw [h b ((FiberBundle.homeomorphAt G P b).symm 1), fixedPointSection_apply]
+
+/-- Over a nonempty base, the sections of distinct fixed vectors are distinct. -/
+theorem fixedPointSection_injective [Nonempty B] :
+    Function.Injective (fixedPointSection (G := G) (P := P) (F := F)) := by
+  intro v w h
+  have hf := congrArg sectionFunction h
+  simp only [sectionFunction_fixedPointSection] at hf
+  obtain ⟨b⟩ := ‹Nonempty B›
+  exact Subtype.ext (congrFun hf ⟨b, (FiberBundle.homeomorphAt G P b).symm 1⟩)
+
+/-- In every preferred trivialization of `P ×_G F`, the section of a fixed vector `v` has
+coordinate `v` over the base set. -/
+theorem trivializationAt_fixedPointSection_snd (v : MulAction.fixedPoints G F) {b' b : B}
+    (hb : b ∈ (trivializationAt G P b').baseSet) :
+    (trivializationAt F (AssociatedBundle G P F) b' ⟨b, fixedPointSection v b⟩).2 = v := by
+  rw [fixedPointSection_apply v ((FiberBundle.homeomorphAt G P b).symm 1),
+    trivializationAt_mk_snd hb]
+  exact MulAction.mem_fixedPoints.1 v.property _
+
+/-- Near `x`, the section of a fixed vector `v` has coordinate `v` in the preferred trivialization
+of `P ×_G F` at `x`. -/
+theorem eventually_trivializationAt_fixedPointSection_snd (v : MulAction.fixedPoints G F) (x : B) :
+    ∀ᶠ y in 𝓝 x,
+      (trivializationAt F (AssociatedBundle G P F) x ⟨y, fixedPointSection v y⟩).2 = v := by
+  filter_upwards [(trivializationAt G P x).open_baseSet.mem_nhds
+    (mem_baseSet_trivializationAt G P x)] with y hy
+  exact trivializationAt_fixedPointSection_snd v hy
 
 variable [ContinuousInv G]
 
@@ -143,7 +210,7 @@ theorem continuous_sectionFunction (s : ∀ b, AssociatedBundle G P F b)
   refine (hp.snd.inv.smul hs'.snd).congr_of_eventuallyEq ?_
   filter_upwards [hπ.continuousAt ((trivializationAt G P p.proj).open_baseSet.mem_nhds hb)]
     with q hq
-  exact sectionFunction_eq_inv_smul s hq q.2
+  exact sectionFunction_eq_inv_smul s hq q.snd
 
 /-- Continuity of a section is equivalent to continuity of its representing function. -/
 theorem continuous_sectionFunction_iff (s : ∀ b, AssociatedBundle G P F b) :
@@ -154,6 +221,12 @@ theorem continuous_sectionFunction_iff (s : ∀ b, AssociatedBundle G P F b) :
   exact (continuous_id.totalSpaceMk_associatedBundleMk hu).congr
     fun ⟨b, p⟩ ↦ congrArg (TotalSpace.mk b) (mk_sectionFunction s p)
 
+/-- The section of a fixed vector is continuous. -/
+theorem continuous_fixedPointSection (v : MulAction.fixedPoints G F) :
+    Continuous fun b ↦ (⟨b, fixedPointSection v b⟩ : TotalSpace F (AssociatedBundle G P F)) := by
+  rw [← continuous_sectionFunction_iff, sectionFunction_fixedPointSection]
+  exact continuous_const
+
 /-- The section correspondence restricts to continuous sections and continuous
 inverse-equivariant functions. -/
 noncomputable def continuousSectionEquiv :
@@ -161,16 +234,16 @@ noncomputable def continuousSectionEquiv :
       Continuous fun b ↦ (⟨b, s b⟩ : TotalSpace F (AssociatedBundle G P F))} ≃
     {u : C(TotalSpace G P, F) // ∀ (b : B) (p : P b) (g : G),
       u ⟨b, op g • p⟩ = g⁻¹ • u ⟨b, p⟩} where
-  toFun s := ⟨⟨sectionFunction s.1, continuous_sectionFunction s.1 s.2⟩,
-    fun _ p g ↦ sectionFunction_smul s.1 p g⟩
-  invFun u := ⟨sectionEquiv.symm ⟨u.1, u.2⟩, by
+  toFun s := ⟨⟨sectionFunction s.val, continuous_sectionFunction s.val s.property⟩,
+    fun _ p g ↦ sectionFunction_smul s.val p g⟩
+  invFun u := ⟨sectionEquiv.symm ⟨u.val, u.property⟩, by
     apply (continuous_sectionFunction_iff _).1
-    simpa only [sectionFunction_sectionEquiv_symm] using u.1.continuous⟩
-  left_inv s := Subtype.ext (sectionEquiv.symm_apply_apply s.1)
+    simpa only [sectionFunction_sectionEquiv_symm] using u.val.continuous⟩
+  left_inv s := Subtype.ext (sectionEquiv.symm_apply_apply s.val)
   right_inv u := by
     apply Subtype.ext
     apply ContinuousMap.ext
-    exact congrFun (congrArg Subtype.val (sectionEquiv.apply_symm_apply ⟨u.1, u.2⟩))
+    exact congrFun (congrArg Subtype.val (sectionEquiv.apply_symm_apply ⟨u.val, u.property⟩))
 
 /-- The continuous correspondence has the same underlying representing function. -/
 @[simp]
@@ -178,7 +251,7 @@ theorem continuousSectionEquiv_apply
     (s : {s : ∀ b, AssociatedBundle G P F b //
       Continuous fun b ↦ (⟨b, s b⟩ : TotalSpace F (AssociatedBundle G P F))})
     (p : TotalSpace G P) :
-    (continuousSectionEquiv s).1 p = sectionFunction s.1 p :=
+    (continuousSectionEquiv s).val p = sectionFunction s.val p :=
   (rfl)
 
 /-- The continuous inverse correspondence has the same underlying section as the raw one. -/
@@ -186,14 +259,86 @@ theorem continuousSectionEquiv_apply
 theorem continuousSectionEquiv_symm_val
     (u : {u : C(TotalSpace G P, F) // ∀ (b : B) (p : P b) (g : G),
       u ⟨b, op g • p⟩ = g⁻¹ • u ⟨b, p⟩}) :
-    (continuousSectionEquiv.symm u).1 = sectionEquiv.symm ⟨u.1, u.2⟩ :=
+    (continuousSectionEquiv.symm u).val = sectionEquiv.symm ⟨u.val, u.property⟩ :=
   (rfl)
 
 /-- Evaluate the continuous inverse correspondence in any frame. -/
 theorem continuousSectionEquiv_symm_apply
     (u : {u : C(TotalSpace G P, F) // ∀ (b : B) (p : P b) (g : G),
       u ⟨b, op g • p⟩ = g⁻¹ • u ⟨b, p⟩}) {b : B} (p : P b) :
-    (continuousSectionEquiv.symm u).1 b = mk G p (u.1 ⟨b, p⟩) :=
-  sectionEquiv_symm_apply ⟨u.1, u.2⟩ p
+    (continuousSectionEquiv.symm u).val b = mk G p (u.val ⟨b, p⟩) :=
+  sectionEquiv_symm_apply ⟨u.val, u.property⟩ p
+
+/-! ### Global sections of the principal bundle -/
+
+/-- **A global section of the principal bundle trivializes its associated bundles.** For a
+continuous section `s` of `P`, the map `(b, v) ↦ [s b, v]` is a homeomorphism from `B × F` onto
+the total space of the associated bundle. -/
+noncomputable def prodHomeomorphOfSection (s : ∀ b, P b)
+    (hs : Continuous fun b ↦ TotalSpace.mk' G b (s b)) :
+    B × F ≃ₜ TotalSpace F (AssociatedBundle G P F) where
+  toFun x := ⟨x.1, mk G (s x.1) x.2⟩
+  invFun y := (y.proj, (Equiv.ofBijective _ (mk_bijective (F := F) (s y.proj))).symm y.snd)
+  left_inv x := Prod.ext rfl (Equiv.ofBijective_symm_apply_apply _ _ x.2)
+  right_inv y := congrArg (TotalSpace.mk y.proj) (Equiv.ofBijective_apply_symm_apply _ _ y.snd)
+  continuous_toFun := (hs.comp continuous_fst).totalSpaceMk_associatedBundleMk continuous_snd
+  continuous_invFun := by
+    have hπ := FiberBundle.continuous_proj F (AssociatedBundle G P F)
+    refine hπ.prodMk (continuous_iff_continuousAt.2 fun y₀ ↦ ?_)
+    set e := trivializationAt G P y₀.proj
+    set eA := trivializationAt F (AssociatedBundle G P F) y₀.proj
+    have hb₀ := mem_baseSet_trivializationAt G P y₀.proj
+    -- Near `y₀`, the representative of `y` in the frame `s y.proj` is `g⁻¹ • (eA y).2`, where
+    -- `g` is the coordinate of `s y.proj` in the chart `e`.
+    have hg : ContinuousAt (fun y : TotalSpace F (AssociatedBundle G P F) ↦
+        (e ⟨y.proj, s y.proj⟩).2) y₀ :=
+      continuous_snd.continuousAt.comp
+        ((e.continuousAt (e.mem_source.2 hb₀)).comp (hs.comp hπ).continuousAt)
+    have hA : ContinuousAt (fun y ↦ (eA y).2) y₀ :=
+      continuous_snd.continuousAt.comp
+        (eA.continuousAt (eA.mem_source.2 (by simpa [eA] using hb₀)))
+    refine (hg.inv.smul hA).congr_of_eventuallyEq ?_
+    filter_upwards [hπ.continuousAt (e.open_baseSet.mem_nhds hb₀)] with y hy
+    obtain ⟨b, w⟩ := y
+    obtain ⟨v, rfl⟩ := (mk_bijective (F := F) (s b)).2 w
+    simp only [Pi.smul_apply', Pi.inv_apply, Equiv.ofBijective_symm_apply_apply]
+    rw [trivializationAt_mk_snd hy, inv_smul_smul]
+
+/-- The trivialization by a global section sends `(b, v)` to `[s b, v]`. -/
+@[simp]
+theorem prodHomeomorphOfSection_apply (s : ∀ b, P b)
+    (hs : Continuous fun b ↦ TotalSpace.mk' G b (s b)) (x : B × F) :
+    prodHomeomorphOfSection s hs x = ⟨x.1, mk G (s x.1) x.2⟩ :=
+  (rfl)
+
+/-- The inverse of the trivialization by a global section sends `[s b, v]` to `(b, v)`. -/
+@[simp]
+theorem prodHomeomorphOfSection_symm_mk (s : ∀ b, P b)
+    (hs : Continuous fun b ↦ TotalSpace.mk' G b (s b)) (b : B) (v : F) :
+    (prodHomeomorphOfSection s hs).symm ⟨b, mk G (s b) v⟩ = (b, v) :=
+  (prodHomeomorphOfSection s hs).symm_apply_apply (b, v)
+
+/-- The trivialization by a global section preserves the base point. -/
+@[simp]
+theorem fst_prodHomeomorphOfSection_symm (s : ∀ b, P b)
+    (hs : Continuous fun b ↦ TotalSpace.mk' G b (s b)) (y : TotalSpace F (AssociatedBundle G P F)) :
+    ((prodHomeomorphOfSection s hs).symm y).1 = y.proj :=
+  (rfl)
+
+/-- The second component of the inverse of the trivialization by a global section `s` is the
+representative of a point in the frame `s`. -/
+@[simp]
+theorem mk_snd_prodHomeomorphOfSection_symm (s : ∀ b, P b)
+    (hs : Continuous fun b ↦ TotalSpace.mk' G b (s b)) (y : TotalSpace F (AssociatedBundle G P F)) :
+    mk G (s y.proj) ((prodHomeomorphOfSection s hs).symm y).2 = y.snd :=
+  congrArg TotalSpace.snd ((prodHomeomorphOfSection s hs).apply_symm_apply y)
+
+/-- The second component of the inverse of the trivialization by a global section `s` is `v`
+exactly when the point is the class of `s` and `v`. -/
+theorem snd_prodHomeomorphOfSection_symm_eq_iff (s : ∀ b, P b)
+    (hs : Continuous fun b ↦ TotalSpace.mk' G b (s b)) (y : TotalSpace F (AssociatedBundle G P F))
+    (v : F) : ((prodHomeomorphOfSection s hs).symm y).2 = v ↔ mk G (s y.proj) v = y.snd := by
+  rw [← mk_snd_prodHomeomorphOfSection_symm s hs y]
+  exact (mk_bijective (G := G) (F := F) (s y.proj)).1.eq_iff.symm.trans eq_comm
 
 end TauCeti.AssociatedBundle

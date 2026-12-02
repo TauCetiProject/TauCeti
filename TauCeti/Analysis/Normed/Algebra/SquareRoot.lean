@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.Analytic.ChangeOrigin
 public import Mathlib.Topology.Algebra.Algebra.Equiv
+public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Analysis.Analytic.Binomial
+import Mathlib.Analysis.Analytic.Binomial
 
 /-!
 # Square roots near the identity in a Banach algebra
@@ -39,19 +41,27 @@ the identity, and the change of coordinates flattening `f` is built from its squ
 naturality makes that change of coordinates independent of the linear coordinates in which it is
 computed. Nothing here is a substitute for the continuous functional calculus: `CFC.sqrt` computes
 the *positive* square root of a positive element of a C⋆-algebra, whereas what is needed here is a
-square root near `1` in a bare Banach algebra, with smooth dependence on the element.
+square root near `1` in a bare Banach algebra, with smooth dependence on the element. On the reals
+it is the usual square root on `(0, 2)` (`TauCeti.sqrtNearOne_real_eq_sqrt`), and on the nonnegative
+elements of the unit ball about `1` in an algebra with an isometric continuous functional calculus
+it is `CFC.sqrt` (`CFC.sqrt_eq_sqrtNearOne`, in
+`TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Sqrt.Analytic`), which is how the
+analyticity of `CFC.sqrt` at strictly positive elements is proved.
 
 ## Main declarations
 
 * `TauCeti.sqrtNearOne`: the binomial-series square root near the identity.
 * `TauCeti.mul_self_sqrtNearOne`: it is a square root on the open unit ball about `1`.
 * `TauCeti.analyticOnNhd_sqrtNearOne`: it is analytic on the open unit ball about `1`.
+* `TauCeti.sqrtNearOne_real_eq_sqrt`: on the reals it is the usual square root.
 * `TauCeti.eq_of_mul_self_eq_mul_self_of_norm_sub_one_add_norm_sub_one_lt_two`: uniqueness of
   square roots near `1`.
 * `TauCeti.eventually_mul_self_sqrtNearOne`, `TauCeti.eventually_sqrtNearOne_mul_self`: near `1`
   it is a right and a left inverse of squaring.
 * `TauCeti.eventually_sqrtNearOne_eq_of_tendsto`: the same uniqueness along an arbitrary filter,
   for a family of square roots tending to `1`.
+* `TauCeti.analyticOnNhd_complex_sqrtNearOne`: over a complex Banach algebra it is moreover
+  complex analytic on the same ball.
 * `TauCeti.eventually_sqrtNearOne_fixed`: a map continuous at `1` and reversing products
   fixes the square root of every fixed element sufficiently close to `1`.
 * `ContinuousAlgHom.map_sqrtNearOne`, `ContinuousAlgEquiv.map_sqrtNearOne`: naturality under
@@ -145,6 +155,17 @@ theorem analyticOnNhd_sqrtNearOne : AnalyticOnNhd ℝ (sqrtNearOne A) (Metric.ba
   have hsub : AnalyticAt ℝ (fun z : A ↦ z - 1) x := analyticAt_id.sub analyticAt_const
   simpa only [Function.comp_def, ← sqrtNearOne_def] using hsum.comp_of_eq hsub rfl
 
+/-- **On the reals, the square root near the identity is the usual square root**: `√t` for
+`0 < t < 2`. -/
+theorem sqrtNearOne_real_eq_sqrt {t : ℝ} (ht : |t - 1| < 1) : sqrtNearOne ℝ t = √t := by
+  have hmem : t - 1 ∈ Metric.eball (0 : ℝ) 1 := by
+    rwa [Metric.mem_eball, edist_zero_right, ← ofReal_norm, ENNReal.ofReal_lt_one,
+      Real.norm_eq_abs]
+  -- Mathlib's real binomial series of `(1 + y) ^ (1 / 2)`, evaluated at `y = t - 1`.
+  have h := (Real.one_add_rpow_hasFPowerSeriesOnBall_zero (a := 2⁻¹)).hasSum hmem
+  rw [zero_add, add_sub_cancel] at h
+  rw [sqrtNearOne_def, FormalMultilinearSeries.sum, h.tsum_eq, Real.sqrt_eq_rpow, one_div]
+
 /-- The square root near the identity is analytic at the identity.  This gives a single
 neighborhood on which it is smooth to every finite order. -/
 theorem analyticAt_sqrtNearOne : AnalyticAt ℝ (sqrtNearOne A) 1 :=
@@ -203,6 +224,30 @@ theorem eventually_sqrtNearOne_fixed {adj : A → A} (hc : ContinuousAt adj 1)
     hadj.eventually eventually_sqrtNearOne_mul_self] with a hs hu ha
   rw [← hmul, hs, ha] at hu
   exact hu.symm
+
+end TauCeti
+
+namespace TauCeti
+
+/-- **The square root near the identity is complex analytic** on the open unit ball about `1` of a
+complex Banach algebra: its binomial series has real, hence complex, scalar coefficients. -/
+theorem analyticOnNhd_complex_sqrtNearOne {A : Type*} [NormedRing A] [NormedAlgebra ℂ A]
+    [CompleteSpace A] : AnalyticOnNhd ℂ (sqrtNearOne A) (Metric.ball 1 1) := by
+  intro x hx
+  rw [Metric.mem_ball, dist_eq_norm] at hx
+  -- The complex binomial series with exponent `1 / 2` converges at `x - 1`.
+  let a : ℂ := ((2⁻¹ : ℝ) : ℂ)
+  have hsum := ((binomialSeries A a).hasFPowerSeriesOnBall
+    (zero_lt_one.trans_le (binomialSeries_radius_ge_one_of_normedRing a))).analyticAt_of_mem
+      (mem_eball_binomialSeries_radius hx a)
+  have hsub : AnalyticAt ℂ (fun z : A ↦ z - 1) x := analyticAt_id.sub analyticAt_const
+  -- Its sum is the real binomial series defining `sqrtNearOne`: the coefficients agree after
+  -- casting the real binomial coefficients to `ℂ`.
+  have he (z : A) : (binomialSeries A a).sum (z - 1) = sqrtNearOne A z := by
+    rw [binomialSeries_sum_eq_tsum, sqrtNearOne_eq_tsum]
+    simp only [a, ← Complex.ofReal_choose, RCLike.real_smul_eq_coe_smul (K := ℂ)]
+    rfl
+  exact (hsum.comp_of_eq hsub rfl).congr (Filter.Eventually.of_forall he)
 
 end TauCeti
 

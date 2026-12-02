@@ -12,7 +12,7 @@ import Mathlib.Order.Minimal
 import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Orientation
 import TauCeti.Analysis.Complex.UpperHalfPlane.Polygon.Convex.GaussBonnet
 import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Height
-import TauCeti.Topology.Order.Interval
+import TauCeti.Topology.Order.Interval.Basic
 
 /-!
 # Polygons cut out by finitely many half-planes
@@ -222,7 +222,7 @@ private theorem inter_range_eq_extGeodesicSegment (hS : IsClosed (geodesicLine g
     congr 1
     exact Subset.antisymm (fun σ hσ ↦ ⟨csInf_le hb.1 hσ, le_csSup hb.2 hσ⟩)
       (hoc.out (hS.csInf_mem ⟨a, ha⟩ hb.1) (hS.csSup_mem ⟨a, ha⟩ hb.2))
-  rcases hoc.eq_Ici_or_eq_Iic_or_eq_univ hne hS hb with ⟨a, h⟩ | ⟨b, h⟩ | h
+  rcases hoc.eq_Ici_or_eq_Iic_or_eq_univ hS hb with ⟨a, h⟩ | ⟨b, h⟩ | h
   · rw [faceStart, faceEnd, h, ite_eq_left bddBelow_Ici, ite_eq_right (not_bddAbove_Ici a),
       csInf_Ici, geodesicLine_image_Ici]
   · rw [faceStart, faceEnd, h, ite_eq_right (not_bddBelow_Iic b), ite_eq_left bddAbove_Iic,
@@ -965,8 +965,8 @@ theorem exists_convexPolygon_carrier_eq_iInter_closure_leftHalfPlane {ι ι' : T
     simp [L']
   have hess' (k : s) :
       ∃ u : ℝ, ∀ j : s, j ≠ k → geodesicLine (L' k) u ∈ leftHalfPlane (L' j) := by
-    obtain ⟨u, hu⟩ := hess k k.2
-    exact ⟨u, fun j hj ↦ hu j j.2 (Subtype.coe_injective.ne hj)⟩
+    obtain ⟨u, hu⟩ := hess k k.property
+    exact ⟨u, fun j hj ↦ hu j j.property (Subtype.coe_injective.ne hj)⟩
   choose u hu using hess'
   -- an empty family would leave all of `ℍ`, which stays unbounded after removing the horodiscs
   have : Nonempty s := by
@@ -979,7 +979,7 @@ theorem exists_convexPolygon_carrier_eq_iInter_closure_leftHalfPlane {ι ι' : T
   obtain ⟨n, _, P, hPK, hPs, hPv⟩ := exists_convexPolygon_of_faces hK hu g hA (hK ▸ hb)
   refine ⟨n, inferInstance, P, hPK, fun i ↦ ?_, hPv⟩
   obtain ⟨k, h₁, h₂⟩ := hPs i
-  exact ⟨k, hst k.2, h₁, h₂⟩
+  exact ⟨k, hst k.property, h₁, h₂⟩
 
 /-- **A bounded intersection of finitely many closed half-planes is a compact convex polygon.**
 Let `K` be the intersection of the closed left half-planes of the geodesic lines `L k`, `k ∈ t`,

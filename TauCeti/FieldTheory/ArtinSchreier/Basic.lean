@@ -37,6 +37,14 @@ open scoped IntermediateField
 
 namespace TauCeti.ArtinSchreier
 
+/-- The roots of `X ^ p - X` in a field are the images of its prime-field elements. -/
+theorem exists_zmod_eq_of_pow_eq_self {K : Type*} [Field K] {p : ℕ} [Fact p.Prime]
+    (f : ZMod p →+* K) (r : K) (hr : r ^ p = r) : ∃ c : ZMod p, f c = r := by
+  let : CharP K p := charP_of_injective_ringHom f.injective p
+  have hm := (Subfield.mem_bot_iff_pow_eq_self (p := p) (x := r)).2 hr
+  rw [← ZMod.fieldRange_castHom_eq_bot p, RingHom.mem_fieldRange] at hm
+  rwa [Subsingleton.elim (ZMod.castHom (m := p) dvd_rfl K) f] at hm
+
 variable {K L : Type*} [Field K] [Field L] [Algebra K L]
 variable {p : ℕ} [Fact p.Prime]
 variable {u : K}
@@ -74,7 +82,7 @@ theorem splits : ((X ^ p - X - C u).map (algebraMap K L)).Splits := by
   · have := Fact.mk hp
     have : CharP L p := charP_of_injective_algebraMap (algebraMap K L).injective p
     have h0 : (X ^ p - X : L[X]).Splits := by
-      simpa using (Subfield.splits_bot L p).map (Subfield.subtype _)
+      exact Polynomial.splits_X_pow_char_sub_X L p
     have he : (X ^ p - X : L[X]).comp (X - C y) = (X ^ p - X - C u).map (algebraMap K L) := by
       simp only [sub_comp, pow_comp, X_comp, Polynomial.map_sub, Polynomial.map_pow,
         Polynomial.map_X]

@@ -17,14 +17,19 @@ public import TauCeti.Topology.VectorBundle.Pullback
 
 The native `ContMDiffSection` carrier is a module over scalar-valued `ContMDiffMap`s,
 with pointwise multiplication. This extends its vector-space structure: constant functions
-act by the original scalar action, and the two actions form a scalar tower and commute.
+act by the original scalar action, and the two actions form a scalar tower and commute. The
+coercion to functions takes finite sums to pointwise sums (`ContMDiffSection.coe_sum`).
 These structures allow function-linear maps on sections, in particular tensorial bundle
 operators, to be expressed using the usual `LinearMap` API. The points of `M` separate sections
 modulo the kernels of evaluation (`ContMDiffSection.eq_zero_of_forall_mem_ker_evalAlgHom_smul_top`),
 as needed by the algebraic theory of differential operators between modules of sections.
 
+For `m ≤ n`, every `Cⁿ` section is a `Cᵐ` section (`ContMDiffSection.ofLE`), linearly over the
+ground field.
+
 Pullback along a `C^n` map takes values in the pullback bundle. It is linear over the
-ground field and intertwines multiplication with composition of scalar functions.
+ground field and intertwines multiplication with composition of scalar functions, so it is
+semilinear over the pullback of functions (`ContMDiffSection.pullbackSemilinearMap`).
 Restriction to an open subset is pullback along its inclusion. No finite-dimensionality,
 compactness, or boundary assumption is needed, and the construction works at every
 differentiability order.
@@ -52,6 +57,10 @@ variable {𝕜 E H M : Type*} [NontriviallyNormedField 𝕜]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] {n : ℕ∞ω} {V : M → Type*}
   [TopologicalSpace (TotalSpace F V)] [∀ x, TopologicalSpace (V x)] [FiberBundle F V]
 
+/-- On an empty base manifold, `C^n` sections form a subsingleton. -/
+instance subsingleton_of_isEmpty [IsEmpty M] : Subsingleton Cₛ^n⟮I; F, V⟯ :=
+  coe_injective.subsingleton
+
 section Module
 
 variable [∀ x, AddCommGroup (V x)] [∀ x, Module 𝕜 (V x)] [VectorBundle 𝕜 F V]
@@ -73,6 +82,12 @@ instance instIsScalarTowerContMDiffMap : IsScalarTower 𝕜 C^n⟮I, M; 𝕜⟯ 
 instance instSMulCommClassContMDiffMap : SMulCommClass 𝕜 C^n⟮I, M; 𝕜⟯ Cₛ^n⟮I; F, V⟯ where
   smul_comm c f s := by ext x; simp [smul_comm c (f x)]
 
+/-- The coercion of a finite sum of sections is the pointwise sum. -/
+@[simp]
+theorem coe_sum {ι : Type*} (s : Finset ι) (f : ι → Cₛ^n⟮I; F, V⟯) :
+    ⇑(∑ i ∈ s, f i) = ∑ i ∈ s, ⇑(f i) :=
+  map_sum (coeAddHom I F n V) f s
+
 variable (I F n V) in
 /-- Evaluation of sections at a point as a ground-field linear map. -/
 def evalLinearMap (x : M) : Cₛ^n⟮I; F, V⟯ →ₗ[𝕜] V x where
@@ -82,6 +97,16 @@ def evalLinearMap (x : M) : Cₛ^n⟮I; F, V⟯ →ₗ[𝕜] V x where
 
 @[simp]
 theorem evalLinearMap_apply (x : M) (s : Cₛ^n⟮I; F, V⟯) : evalLinearMap I F n V x s = s x :=
+  (rfl)
+
+/-- For `m ≤ n`, `Cⁿ` sections as `Cᵐ` sections, as a ground-field linear map. -/
+def ofLE {m : ℕ∞ω} (hmn : m ≤ n) : Cₛ^n⟮I; F, V⟯ →ₗ[𝕜] Cₛ^m⟮I; F, V⟯ where
+  toFun s := ⟨s, s.contMDiff.of_le hmn⟩
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+@[simp]
+theorem coe_ofLE {m : ℕ∞ω} (hmn : m ≤ n) (s : Cₛ^n⟮I; F, V⟯) : ⇑(ofLE hmn s) = s :=
   (rfl)
 
 /-- The points of `M` separate sections: a section lying in `ker (ev x) • Γ(V)` for every point
@@ -169,6 +194,24 @@ theorem pullbackLinearMap_apply (g : C^n⟮I', N; I, M⟯) (s : Cₛ^n⟮I; F, V
     dsimp% only [ContinuousMap.coe_ofClass]
       (pullbackLinearMap I F n V g s = s.pullback g) := (rfl)
 
+variable (I F n V) in
+/-- Pullback of sections along a `C^n` map `g`, semilinear over the pullback `f ↦ f ∘ g` of
+functions (`ContMDiffMap.compRightAlgHom`): `(f • s).pullback g = (f ∘ g) • s.pullback g`. -/
+def pullbackSemilinearMap (g : C^n⟮I', N; I, M⟯) :
+    Cₛ^n⟮I; F, V⟯ →ₛₗ[(ContMDiffMap.compRightAlgHom 𝕜 𝕜 g).toRingHom]
+      Cₛ^n⟮I'; F, (g : C(N, M)) *ᵖ V⟯ where
+  toFun s := s.pullback g
+  map_add' s t := pullback_add s t g
+  map_smul' f s := by
+    rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, ContMDiffMap.compRightAlgHom_apply]
+    exact pullback_smul_function f s g
+
+-- As for `pullback_apply`, normalize the implicit pullback-bundle type.
+@[simp]
+theorem pullbackSemilinearMap_apply (g : C^n⟮I', N; I, M⟯) (s : Cₛ^n⟮I; F, V⟯) :
+    dsimp% only [ContinuousMap.coe_ofClass]
+      (pullbackSemilinearMap I F n V g s = s.pullback g) := (rfl)
+
 end Pullback
 
 section Restriction
@@ -177,14 +220,36 @@ variable [∀ x, Nonempty (V x)]
 
 /-- Restriction of a section to an open subset, in the pullback bundle along its inclusion. -/
 def restrict (s : Cₛ^n⟮I; F, V⟯) (U : Opens M) :
-    Cₛ^n⟮I; F, (⟨Subtype.val, continuous_subtype_val⟩ : C(U, M)) *ᵖ V⟯ :=
-  s.pullback (⟨Subtype.val, contMDiff_subtype_val⟩ : C^n⟮I, U; I, M⟯)
+    Cₛ^n⟮I; F, (⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V⟯ :=
+  s.pullback (⟨Subtype.val, contMDiff_subtypeVal⟩ : C^n⟮I, U; I, M⟯)
 
 /-- Restriction keeps the value at each point of the open subset. -/
 -- Normalize the bundled inclusion in the implicit pullback-fibre type for simplification.
 @[simp]
 theorem restrict_apply (s : Cₛ^n⟮I; F, V⟯) (U : Opens M) (x : U) :
     dsimp% only [ContinuousMap.coe_mk] (s.restrict U x = s x) := (rfl)
+
+/-- Restriction to an open subset is pullback along its inclusion. -/
+theorem restrict_eq_pullback (s : Cₛ^n⟮I; F, V⟯) (U : Opens M) :
+    s.restrict U = s.pullback (⟨Subtype.val, contMDiff_subtypeVal⟩ : C^n⟮I, U; I, M⟯) :=
+  (rfl)
+
+/-- An ambient section that agrees on an open neighbourhood with a section of the pullback
+along an open inclusion is `C^n` at that point. -/
+theorem contMDiffAt_of_eqOn_open {U : Opens M}
+    (s : Cₛ^n⟮I; F, (⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V⟯)
+    {O : Set M} (ho : IsOpen O) (hOU : O ⊆ U)
+    {g : ∀ x, V x} (heq : ∀ x (hx : x ∈ O), g x = s ⟨x, hOU hx⟩) {x : M} (hx : x ∈ O) :
+    ContMDiffAt I (I.prod 𝓘(𝕜, F)) n (T% g) x := by
+  let u : U := ⟨x, hOU hx⟩
+  let b : C(U, M) := ⟨Subtype.val, continuous_subtypeVal⟩
+  have hs : ContMDiff I (I.prod 𝓘(𝕜, F)) n
+      (fun y : U ↦ TotalSpace.mk' F (y : M) (s y)) :=
+    (Pullback.contMDiff_lift b contMDiff_subtypeVal).comp s.contMDiff
+  apply (contMDiffAt_subtype_iff (x := u)).1
+  apply hs.contMDiffAt.congr_of_eventuallyEq
+  filter_upwards [(ho.preimage continuous_subtypeVal).mem_nhds hx] with y hy
+  exact congrArg (TotalSpace.mk' F (y : M)) (heq y hy)
 
 end Restriction
 
@@ -196,8 +261,8 @@ theorem tsupport_restrict (s : Cₛ^n⟮I; F, V⟯) (U : Opens M) :
     (s.restrict U).tsupport = Subtype.val ⁻¹' s.tsupport := by
   rw [tsupport_def, tsupport_def]
   -- The open carrier and the subtype of its underlying set are the same manifold.
-  erw [U.isOpen.isOpenMap_subtype_val.preimage_closure_eq_closure_preimage
-    continuous_subtype_val {x | s x ≠ 0}]
+  erw [U.isOpen.isOpenMap_subtypeVal.preimage_closure_eq_closure_preimage
+    continuous_subtypeVal {x | s x ≠ 0}]
   -- Restriction evaluates at the inclusion, so the two nonzero loci agree.
   congr 1
 
@@ -213,6 +278,11 @@ theorem restrict_add (s t : Cₛ^n⟮I; F, V⟯) (U : Opens M) :
   pullback_add s t _
 
 @[simp]
+theorem restrict_sub (s t : Cₛ^n⟮I; F, V⟯) (U : Opens M) :
+    (s - t).restrict U = s.restrict U - t.restrict U :=
+  map_sub (pullbackLinearMap I F n V (⟨Subtype.val, contMDiff_subtypeVal⟩ : C^n⟮I, U; I, M⟯)) s t
+
+@[simp]
 theorem restrict_smul (c : 𝕜) (s : Cₛ^n⟮I; F, V⟯) (U : Opens M) :
     (c • s).restrict U = c • s.restrict U :=
   pullback_smul c s _
@@ -221,21 +291,26 @@ theorem restrict_smul (c : 𝕜) (s : Cₛ^n⟮I; F, V⟯) (U : Opens M) :
 @[simp]
 theorem restrict_smul_function (f : C^n⟮I, M; 𝕜⟯) (s : Cₛ^n⟮I; F, V⟯) (U : Opens M) :
     (f • s).restrict U =
-      f.comp (⟨Subtype.val, contMDiff_subtype_val⟩ : C^n⟮I, U; I, M⟯) • s.restrict U :=
+      f.comp (⟨Subtype.val, contMDiff_subtypeVal⟩ : C^n⟮I, U; I, M⟯) • s.restrict U :=
   pullback_smul_function f s _
 
 variable (I F n V) in
 /-- Restriction of sections to an open subset as a ground-field linear map. -/
 def restrictLinearMap (U : Opens M) :
     Cₛ^n⟮I; F, V⟯ →ₗ[𝕜]
-      Cₛ^n⟮I; F, (⟨Subtype.val, continuous_subtype_val⟩ : C(U, M)) *ᵖ V⟯ :=
-  pullbackLinearMap I F n V (⟨Subtype.val, contMDiff_subtype_val⟩ : C^n⟮I, U; I, M⟯)
+      Cₛ^n⟮I; F, (⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V⟯ :=
+  pullbackLinearMap I F n V (⟨Subtype.val, contMDiff_subtypeVal⟩ : C^n⟮I, U; I, M⟯)
 
 -- As for `restrict_apply`, normalize the inclusion in the implicit pullback-bundle type.
 @[simp]
 theorem restrictLinearMap_apply (U : Opens M) (s : Cₛ^n⟮I; F, V⟯) :
     dsimp% only [ContinuousMap.coe_mk]
       (restrictLinearMap I F n V U s = s.restrict U) := (rfl)
+
+@[simp]
+theorem restrict_sum {ι : Type*} (t : Finset ι) (f : ι → Cₛ^n⟮I; F, V⟯) (U : Opens M) :
+    (∑ i ∈ t, f i).restrict U = ∑ i ∈ t, (f i).restrict U :=
+  map_sum (restrictLinearMap I F n V U) f t
 
 /-! ### Functions with values in a normed algebra -/
 
@@ -272,6 +347,30 @@ theorem const_smul_of_normedAlgebra (c : 𝕜') (s : Cₛ^n⟮I; F, V⟯) :
     (ContMDiffMap.const c : C^n⟮I, M; 𝓘(𝕜, 𝕜'), 𝕜'⟯) • s = c • s :=
   ext fun _ ↦ (rfl)
 
+/-- Multiplication by a `𝕜'`-valued function is supported in both the support of the function and
+that of the section. -/
+theorem tsupport_smul_function_subset_of_normedAlgebra (f : C^n⟮I, M; 𝓘(𝕜, 𝕜'), 𝕜'⟯)
+    (s : Cₛ^n⟮I; F, V⟯) : (f • s).tsupport ⊆ _root_.tsupport f ∩ s.tsupport := by
+  refine (tsupport_subset_iff ((_root_.isClosed_tsupport f).inter s.isClosed_tsupport)).2
+    fun x hx ↦ ?_
+  by_cases hf : x ∈ _root_.tsupport f
+  · simp [s.eq_zero_of_notMem_tsupport fun hs ↦ hx ⟨hf, hs⟩]
+  · simp [_root_.image_eq_zero_of_notMem_tsupport hf]
+
+/-- Multiplication by a compactly supported `𝕜'`-valued function gives a compactly supported
+section. -/
+theorem isCompact_tsupport_smul_function_of_hasCompactSupport_of_normedAlgebra
+    {f : C^n⟮I, M; 𝓘(𝕜, 𝕜'), 𝕜'⟯} (hf : HasCompactSupport f) (s : Cₛ^n⟮I; F, V⟯) :
+    IsCompact (f • s).tsupport :=
+  hf.of_isClosed_subset (f • s).isClosed_tsupport
+    ((tsupport_smul_function_subset_of_normedAlgebra f s).trans Set.inter_subset_left)
+
+/-- Multiplication by a `𝕜'`-valued function preserves compact support of a section. -/
+theorem isCompact_tsupport_smul_function_of_normedAlgebra (f : C^n⟮I, M; 𝓘(𝕜, 𝕜'), 𝕜'⟯)
+    {s : Cₛ^n⟮I; F, V⟯} (hs : IsCompact s.tsupport) : IsCompact (f • s).tsupport :=
+  hs.of_isClosed_subset (f • s).isClosed_tsupport
+    ((tsupport_smul_function_subset_of_normedAlgebra f s).trans Set.inter_subset_right)
+
 section Pullback
 
 variable {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
@@ -293,7 +392,7 @@ theorem pullback_smul_function_of_normedAlgebra (f : C^n⟮I, M; 𝓘(𝕜, 𝕜
 theorem restrict_smul_function_of_normedAlgebra (f : C^n⟮I, M; 𝓘(𝕜, 𝕜'), 𝕜'⟯)
     (s : Cₛ^n⟮I; F, V⟯) (U : Opens M) :
     (f • s).restrict U =
-      f.comp (⟨Subtype.val, contMDiff_subtype_val⟩ : C^n⟮I, U; I, M⟯) • s.restrict U :=
+      f.comp (⟨Subtype.val, contMDiff_subtypeVal⟩ : C^n⟮I, U; I, M⟯) • s.restrict U :=
   pullback_smul_function_of_normedAlgebra f s _
 
 end Pullback

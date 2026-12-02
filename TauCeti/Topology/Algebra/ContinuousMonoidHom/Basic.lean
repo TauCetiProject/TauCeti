@@ -8,10 +8,12 @@ module
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.Group.Quotient
 public import Mathlib.Analysis.Complex.Basic
+public import TauCeti.Algebra.Group.Subgroup.Ker
 public import TauCeti.Topology.Algebra.Group.Units
 public import TauCeti.GroupTheory.GroupAction.FixedPoints
 public import TauCeti.GroupTheory.OrderOfElement.Basic
 import Mathlib.RingTheory.RootsOfUnity.Basic
+import TauCeti.Topology.Compactness.Compact
 
 /-!
 # Continuity of homomorphisms and maps involving subgroups and quotients
@@ -29,17 +31,19 @@ Named compatibility proofs describe subgroup inclusions and composition of scala
 for pullbacks of cochains; composition uses Mathlib's semiconjugacy API.
 `Subgroup.fixedPoints_subtype_quotientMk_smul` records compatibility of the quotient map with the
 inclusion of additive fixed points, without a continuity assumption on the action.
-A homomorphism from a group with continuous left translations and open kernel is continuous for
-every topology on the target; for a discrete target, continuity is equivalent to openness of the
-kernel. The projections of a product of topological monoids onto its factors are
-packaged as `ContinuousMonoidHom.proj`, next to Mathlib's `ContinuousMonoidHom.fst` and
-`ContinuousMonoidHom.snd`. Integer powers of continuous homomorphisms into a commutative
-topological group are computed pointwise, and the multiplicative isomorphism underlying a
-continuous multiplicative isomorphism has the same underlying function. A topologically embedded
-continuous group homomorphism is also packaged as a continuous multiplicative equivalence with its
-range, with forward and inverse computation rules. The file also records the
-agreement of finite order before and after forgetting continuity, and the open kernel of a
-finite-order continuous character into the units of a `T1` commutative integral domain.
+Values of a continuous homomorphism from a compact monoid to a discrete left-cancellative monoid
+have finite order, so such a homomorphism into a torsion-free target is trivial.
+A homomorphism, multiplicative or additive, from a group with continuous left translations and open
+kernel is continuous for every topology on the target; for a multiplicative homomorphism into a
+discrete target, continuity is equivalent to openness of the kernel. The projections of a product of
+topological monoids onto its factors are packaged as `ContinuousMonoidHom.proj`, next to Mathlib's
+`ContinuousMonoidHom.fst` and `ContinuousMonoidHom.snd`. Inverses and integer powers of continuous
+homomorphisms into a commutative topological group are computed pointwise, and the multiplicative
+isomorphism underlying a continuous multiplicative isomorphism has the same underlying function. A
+topologically embedded continuous group homomorphism is also packaged as a continuous
+multiplicative equivalence with its range, with forward and inverse computation rules. The file
+also records the agreement of finite order before and after forgetting continuity, and the open
+kernel of a finite-order continuous character into the units of a `T1` commutative integral domain.
 Kernels of continuous homomorphisms into a `T1` monoid are closed, so on a compact group the
 common kernel of a family of them is approximated from outside by the common kernels of its
 finite subfamilies, and the range of a continuous homomorphism out of a compact group into a
@@ -52,6 +56,23 @@ namespace TauCeti
 
 variable {G : Type*} [Group G] [TopologicalSpace G]
 
+/-- **Values of a continuous homomorphism from a compact monoid to a discrete left-cancellative
+monoid have finite order.** The powers of `f a` lie in the image of the compact monoid, which is
+finite. -/
+@[to_additive /-- **Values of a continuous additive homomorphism from a compact additive monoid to
+a discrete left-cancellative additive monoid have finite additive order.** The multiples of `f a`
+lie in the image of the compact additive monoid, which is finite. -/]
+theorem _root_.ContinuousMonoidHom.isOfFinOrder_apply_of_compactSpace
+    {A B : Type*} [Monoid A] [TopologicalSpace A] [CompactSpace A]
+    [LeftCancelMonoid B] [TopologicalSpace B] [DiscreteTopology B]
+    (f : A →ₜ* B) (a : A) : IsOfFinOrder (f a) := by
+  have hfin : (Set.range fun k : ℕ ↦ f a ^ k).Finite :=
+    (isCompact_range f.continuous).finite_of_discrete.subset <| by
+      rintro _ ⟨k, rfl⟩
+      exact ⟨a ^ k, map_pow f a k⟩
+  by_contra h
+  exact Set.infinite_range_of_injective (injective_pow_iff_not_isOfFinOrder.2 h) hfin
+
 /-- A continuous homomorphism from a compact monoid to a discrete torsion-free left-cancellative
 monoid is trivial:
 its image is finite, hence consists of finite-order elements. -/
@@ -63,12 +84,7 @@ theorem _root_.ContinuousMonoidHom.eq_one_of_isMulTorsionFree
     (f : A →ₜ* B) : f = 1 := by
   ext a
   by_contra ha
-  have hfin : (Set.range fun k : ℕ ↦ f a ^ k).Finite :=
-    (isCompact_range f.continuous).finite_of_discrete.subset <| by
-      rintro _ ⟨k, rfl⟩
-      exact ⟨a ^ k, map_pow f a k⟩
-  exact (Set.infinite_range_of_injective
-    (injective_pow_iff_not_isOfFinOrder.2 (not_isOfFinOrder_of_isMulTorsionFree ha))) hfin
+  exact not_isOfFinOrder_of_isMulTorsionFree ha (f.isOfFinOrder_apply_of_compactSpace a)
 
 /-- Forgetting continuity preserves and reflects finite order when continuous homomorphisms
 carry their pointwise monoid structure. -/
@@ -99,6 +115,9 @@ theorem _root_.ContinuousMonoidHom.isOpen_ker_of_isOfFinOrder
 
 /-- A homomorphism with open kernel out of a group with continuous left translations is continuous
 for every topology on the target: it is constant on the open coset `x * ker f` of each point `x`. -/
+@[to_additive /-- An additive homomorphism with open kernel out of an additive group with continuous
+left translations is continuous for every topology on the target: it is constant on the open coset
+`x + ker f` of each point `x`. -/]
 theorem _root_.MonoidHom.continuous_of_isOpen_ker [ContinuousConstSMul G G] {F : Type*}
     [MulOneClass F] [TopologicalSpace F] (f : G →* F) (hf : IsOpen (f.ker : Set G)) :
     Continuous f := by
@@ -135,10 +154,9 @@ theorem exists_finset_iInter_ker_subset [CompactSpace G] {H : Type*}
     [Monoid H] [TopologicalSpace H] [T1Space H] {ι : Type*} (φ : ι → G →ₜ* H)
     {U : Set G} (hU : IsOpen U) (h : ⋂ j, ((φ j).ker : Set G) ⊆ U) :
     ∃ F : Finset ι, ⋂ j ∈ F, ((φ j).ker : Set G) ⊆ U := by
-  obtain ⟨F, hF⟩ := hU.isClosed_compl.isCompact.elim_finite_subfamily_closed
-    (fun j ↦ (((φ j).ker : Subgroup G) : Set G)) (fun j ↦ (φ j).isClosed_ker)
-    (Set.disjoint_left.mpr fun x hx hmem ↦ hx (h hmem))
-  exact ⟨F, fun x hx ↦ not_not.mp fun hxU ↦ Set.disjoint_left.mp hF hxU hx⟩
+  simpa only [Set.univ_inter] using isCompact_univ.exists_finset_inter_iInter_subset hU
+    (fun j ↦ ((φ j).ker : Set G)) (fun j ↦ (φ j).isClosed_ker)
+    (by simpa only [Set.univ_inter] using h)
 
 /-- The range of a continuous homomorphism out of a compact group into a Hausdorff group is a
 closed subgroup. -/
@@ -227,6 +245,24 @@ theorem _root_.ContinuousMonoidHom.equivRangeOfIsEmbedding_symm_apply
   rw [← f.equivRangeOfIsEmbedding_apply hf]
   exact (f.equivRangeOfIsEmbedding hf).symm_apply_apply x
 
+/-- The inverse of a continuous homomorphism into a commutative topological group is computed
+pointwise. -/
+@[to_additive (attr := simp) /-- The negative of a continuous additive homomorphism into a
+commutative additive topological group is computed pointwise. -/]
+theorem _root_.ContinuousMonoidHom.inv_apply {A E : Type*} [Monoid A] [TopologicalSpace A]
+    [CommGroup E] [TopologicalSpace E] [IsTopologicalGroup E] (f : A →ₜ* E) (a : A) :
+    f⁻¹ a = (f a)⁻¹ :=
+  (rfl)
+
+/-- The pointwise inverse of a continuous homomorphism into a commutative topological group has
+the same kernel. -/
+@[to_additive /-- The pointwise negation of a continuous additive homomorphism
+into a commutative additive topological group has the same kernel. -/]
+theorem _root_.ContinuousMonoidHom.ker_inv {A E : Type*} [Group A] [TopologicalSpace A]
+    [CommGroup E] [TopologicalSpace E] [IsTopologicalGroup E] (f : A →ₜ* E) :
+    (f⁻¹).ker = f.ker :=
+  MonoidHom.ker_inv f.toMonoidHom
+
 /-- Integer powers of continuous homomorphisms into a commutative topological group are computed
 pointwise. -/
 @[simp]
@@ -243,15 +279,18 @@ theorem _root_.ContinuousMonoidHom.zpow_apply {A E : Type*} [Monoid A] [Topologi
 -- of `TopRep.res H.subtype X` serve as the coefficient map of `ContinuousCohomology.map` along the
 -- inclusion `H ↪ S` (the restriction `TauCeti.ContinuousCohomology.resLE`).
 /-- The inclusion of a subgroup, carrying the subspace topology, as a continuous homomorphism. -/
-@[expose] def subgroupSubtype (S : Subgroup G) : S →ₜ* G where
+@[expose, to_additive _root_.TauCeti.ContinuousAddMonoidHom.addSubgroupSubtype
+  /-- The inclusion of an additive subgroup, carrying the subspace topology, as a continuous
+  additive homomorphism. -/]
+def subgroupSubtype (S : Subgroup G) : S →ₜ* G where
   __ := S.subtype
-  continuous_toFun := continuous_subtype_val
+  continuous_toFun := continuous_subtypeVal
 
-@[simp]
+@[to_additive (attr := simp) _root_.TauCeti.ContinuousAddMonoidHom.coe_addSubgroupSubtype]
 theorem coe_subgroupSubtype (S : Subgroup G) : (subgroupSubtype S : S →* G) = S.subtype :=
   (rfl)
 
-@[simp]
+@[to_additive (attr := simp) _root_.TauCeti.ContinuousAddMonoidHom.addSubgroupSubtype_apply]
 theorem subgroupSubtype_apply (S : Subgroup G) (s : S) : subgroupSubtype S s = (s : G) :=
   (rfl)
 
@@ -263,35 +302,44 @@ theorem id_subgroupSubtype_smul (M : Type*) [AddZero M] [SMul G M]
 
 /-- The inclusion of a subgroup into a larger subgroup, both carrying the subspace topology, as a
 continuous homomorphism. -/
-@[expose] def subgroupInclusion {H S : Subgroup G} (h : H ≤ S) : H →ₜ* S where
+@[expose, to_additive _root_.TauCeti.ContinuousAddMonoidHom.addSubgroupInclusion
+  /-- The inclusion of an additive subgroup into a larger additive subgroup, both carrying the
+  subspace topology, as a continuous additive homomorphism. -/]
+def subgroupInclusion {H S : Subgroup G} (h : H ≤ S) : H →ₜ* S where
   __ := Subgroup.inclusion h
-  continuous_toFun := continuous_subtype_val.subtype_mk _
+  continuous_toFun := continuous_subtypeVal.subtype_mk _
 
-@[simp]
+@[to_additive (attr := simp) _root_.TauCeti.ContinuousAddMonoidHom.coe_addSubgroupInclusion]
 theorem coe_subgroupInclusion {H S : Subgroup G} (h : H ≤ S) :
     (subgroupInclusion h : H →* S) = Subgroup.inclusion h :=
   (rfl)
 
-@[simp]
+@[to_additive (attr := simp) _root_.TauCeti.ContinuousAddMonoidHom.addSubgroupInclusion_apply]
 theorem subgroupInclusion_apply {H S : Subgroup G} (h : H ≤ S) (x : H) :
     subgroupInclusion h x = Subgroup.inclusion h x :=
   (rfl)
 
 /-- The inclusion of a subgroup into itself is the identity. -/
-@[simp]
+@[to_additive (attr := simp) _root_.TauCeti.ContinuousAddMonoidHom.addSubgroupInclusion_refl
+  /-- The inclusion of an additive subgroup into itself is the identity. -/]
 theorem subgroupInclusion_refl (H : Subgroup G) :
     subgroupInclusion (le_refl H) = ContinuousMonoidHom.id H :=
   (rfl)
 
 /-- Inclusions of subgroups compose: including `H` into `S` and then `S` into `T` is including `H`
 into `T`. -/
-@[simp]
+@[to_additive (attr := simp)
+  _root_.TauCeti.ContinuousAddMonoidHom.addSubgroupInclusion_comp_addSubgroupInclusion
+  /-- Inclusions of additive subgroups compose: including `H` into `S` and then `S` into `T` is
+  including `H` into `T`. -/]
 theorem subgroupInclusion_comp_subgroupInclusion {H S T : Subgroup G} (hHS : H ≤ S) (hST : S ≤ T) :
     (subgroupInclusion hST).comp (subgroupInclusion hHS) = subgroupInclusion (hHS.trans hST) :=
   (rfl)
 
 /-- The inclusion of a subgroup factors through any larger subgroup. -/
-@[simp]
+@[to_additive (attr := simp)
+  _root_.TauCeti.ContinuousAddMonoidHom.addSubgroupSubtype_comp_addSubgroupInclusion
+  /-- The inclusion of an additive subgroup factors through any larger additive subgroup. -/]
 theorem subgroupSubtype_comp_subgroupInclusion {H S : Subgroup G} (h : H ≤ S) :
     (subgroupSubtype S).comp (subgroupInclusion h) = subgroupSubtype H :=
   (rfl)
@@ -304,7 +352,7 @@ def _root_.Subgroup.inverseConjugationHom [SeparatelyContinuousMul G] (N : Subgr
   toMonoidHom := (MulAut.conjNormal g⁻¹ : MulAut N).toMonoidHom
   continuous_toFun := continuous_induced_rng.2 <|
     ((IsTopologicalGroup.continuous_conj (G := G) g⁻¹).comp
-      continuous_subtype_val).congr fun n => (MulAut.conjNormal_apply g⁻¹ n).symm
+      continuous_subtypeVal).congr fun n => (MulAut.conjNormal_apply g⁻¹ n).symm
 
 /-- Evaluation of inverse conjugation on a subgroup element. -/
 @[simp]
@@ -318,6 +366,12 @@ theorem _root_.Subgroup.inverseConjugationHom_apply [SeparatelyContinuousMul G] 
   apply Subtype.ext
   change ((MulAut.conjNormal g⁻¹ : MulAut N) n : G) = _
   simp
+
+/-- Inverse conjugation by `g` on a normal subgroup is `MulAut.conjNormal g⁻¹`. -/
+theorem _root_.Subgroup.inverseConjugationHom_apply_eq_conjNormal_inv [SeparatelyContinuousMul G]
+    (N : Subgroup G) [N.Normal] (g : G) (n : N) :
+    _root_.Subgroup.inverseConjugationHom N g n = MulAut.conjNormal g⁻¹ n :=
+  (rfl)
 
 /-- Inverse conjugation by the identity is the identity continuous homomorphism. -/
 @[simp]
@@ -370,6 +424,14 @@ theorem quotientMkContinuousMonoidHom_apply (N : Subgroup G) [N.Normal] (g : G) 
     quotientMkContinuousMonoidHom N g = (g : G ⧸ N) :=
   (rfl)
 
+/-- The kernel of the projection onto the quotient by a normal subgroup is that subgroup. Not
+tagged `@[simp]`: simp proves it from `coe_quotientMkContinuousMonoidHom` and
+`QuotientGroup.ker_mk'`. -/
+theorem ker_quotientMkContinuousMonoidHom (N : Subgroup G) [N.Normal] :
+    (quotientMkContinuousMonoidHom N).ker = N := by
+  ext
+  simp
+
 /-- The inclusion of the fixed-point additive subgroup is equivariant along the continuous
 quotient map. This is the compatible-pair form of the quotient action on fixed points. -/
 theorem fixedPoints_subtype_quotientMk_smul (N : Subgroup G) [N.Normal]
@@ -416,10 +478,9 @@ theorem quotientLift_comp_quotientMk {H : Type*} [Monoid H] [TopologicalSpace H]
 /-- A continuous homomorphism on the quotient is determined by its values on representatives. -/
 theorem quotientLift_unique {H : Type*} [Monoid H] [TopologicalSpace H]
     (f : G →ₜ* H) (N : Subgroup G) [N.Normal] (hf : N ≤ f.ker) (g : (G ⧸ N) →ₜ* H)
-    (hg : ∀ x : G, g (x : G ⧸ N) = f x) : g = quotientLift f N hf := by
-  ext q
-  obtain ⟨x, rfl⟩ := QuotientGroup.mk'_surjective N q
-  simpa only [QuotientGroup.mk'_apply, quotientLift_mk] using hg x
+    (hg : ∀ x : G, g (x : G ⧸ N) = f x) : g = quotientLift f N hf :=
+  ContinuousMonoidHom.ext fun q =>
+    QuotientGroup.induction_on q fun x => (hg x).trans (quotientLift_mk f N hf x).symm
 
 /-- The restriction of a continuous homomorphism `f : H → G` to the preimage of a subgroup `U`,
 both carrying the subspace topology, as a continuous homomorphism `f⁻¹(U) → U`: the continuous
@@ -427,7 +488,7 @@ form of `MonoidHom.subgroupComap`. -/
 def subgroupComap {H : Type*} [Group H] [TopologicalSpace H] (f : H →ₜ* G)
     (U : Subgroup G) : U.comap (f : H →* G) →ₜ* U where
   toMonoidHom := (f : H →* G).subgroupComap U
-  continuous_toFun := (f.continuous.comp continuous_subtype_val).subtype_mk _
+  continuous_toFun := (f.continuous.comp continuous_subtypeVal).subtype_mk _
 
 @[simp]
 theorem coe_subgroupComap {H : Type*} [Group H] [TopologicalSpace H] (f : H →ₜ* G)
@@ -449,8 +510,11 @@ theorem subgroupComap_smul {H : Type*} [Group H] [TopologicalSpace H] (f : H →
 /-- The kernel of precomposition with the quotient projection contains the subgroup. -/
 theorem le_ker_comp_quotientMk {H : Type*} [Monoid H] [TopologicalSpace H]
     {N : Subgroup G} [N.Normal] (g : (G ⧸ N) →ₜ* H) :
-    N ≤ ((g.comp (Subgroup.quotientMkContinuousMonoidHom N) : G →* H)).ker :=
-  fun x hx => by simp [MonoidHom.mem_ker, (QuotientGroup.eq_one_iff x).mpr hx]
+    N ≤ ((g.comp (Subgroup.quotientMkContinuousMonoidHom N) : G →* H)).ker := by
+  have hcomp : (g.comp (Subgroup.quotientMkContinuousMonoidHom N) : G →* H) =
+      (g : (G ⧸ N) →* H).comp (QuotientGroup.mk' N) := MonoidHom.ext fun _ => by simp
+  rw [hcomp, ← MonoidHom.comap_ker]
+  exact QuotientGroup.le_comap_mk' N _
 
 end ContinuousMonoidHom
 

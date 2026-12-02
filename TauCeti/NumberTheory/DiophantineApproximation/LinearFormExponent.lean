@@ -187,6 +187,35 @@ theorem ofReal_le_linearFormExponent_of_forall_lt {θ : ι → ℝ} {w : ℝ}
     _ < ENNReal.ofReal w' := (ENNReal.ofReal_lt_ofReal_iff_of_nonneg ENNReal.toReal_nonneg).2 hcw'
     _ ≤ linearFormExponent θ := le_linearFormExponent_of_infinite (h w' hw')
 
+/-- If infinitely many integer vectors `x` satisfy `0 < |x₀ + ∑ i, xᵢ θᵢ| ≤ B * ‖x‖ ^ (-w)` for a
+constant `B`, then `w` is at most the linear-form exponent. -/
+theorem ofReal_le_linearFormExponent_of_infinite_of_le_mul {θ : ι → ℝ}
+    {T : Set (ℤ × (ι → ℤ))} (hT : T.Infinite) {B w : ℝ}
+    (hB : ∀ x ∈ T, 0 < |(x.1 : ℝ) + ∑ i, (x.2 i : ℝ) * θ i| ∧
+      |(x.1 : ℝ) + ∑ i, (x.2 i : ℝ) * θ i| ≤ B * ‖x‖ ^ (-w)) :
+    ENNReal.ofReal w ≤ linearFormExponent θ := by
+  -- `B` is positive, as it bounds a positive quantity.
+  have hB0 : 0 < B := by
+    obtain ⟨x, hx⟩ := hT.nonempty
+    obtain ⟨hpos, hle⟩ := hB x hx
+    nlinarith [Real.rpow_nonneg (norm_nonneg x) (-w)]
+  -- For `w' < w`, the vectors of `T` of norm larger than `B ^ (w - w')⁻¹` are solutions with
+  -- exponent `w'`, and all but finitely many vectors of `T` are that large.
+  refine ofReal_le_linearFormExponent_of_forall_lt fun w' hw' ↦ ?_
+  set N := B ^ (w - w')⁻¹
+  refine (hT.sdiff (isCompact_closedBall (0 : ℤ × (ι → ℤ)) N).finite_of_discrete).mono ?_
+  rintro y ⟨hyT, hyN⟩
+  rw [Metric.mem_closedBall, dist_zero_right, not_le] at hyN
+  obtain ⟨hpos, hle⟩ := hB y hyT
+  have hy : 0 < ‖y‖ := (Real.rpow_nonneg hB0.le _).trans_lt hyN
+  refine ⟨hpos, hle.trans ?_⟩
+  have hBy : B ≤ ‖y‖ ^ (w - w') := by
+    calc B = N ^ (w - w') := by
+          rw [← Real.rpow_mul hB0.le, inv_mul_cancel₀ (by linarith), Real.rpow_one]
+      _ ≤ ‖y‖ ^ (w - w') := Real.rpow_le_rpow (by positivity) hyN.le (by linarith)
+  calc B * ‖y‖ ^ (-w) ≤ ‖y‖ ^ (w - w') * ‖y‖ ^ (-w) := by gcongr
+    _ = ‖y‖ ^ (-w') := by rw [← Real.rpow_add hy]; ring_nf
+
 /-- **Transfer of the linear-form exponent.** Let `f` send integer vectors for `θ` to integer
 vectors for `θ'`, multiplying the linear form by a fixed nonzero factor `r` and growing the sup
 norm at most linearly. Then `w(θ) ≤ w(θ')`. -/
@@ -237,22 +266,7 @@ theorem linearFormExponent_le_of_map {θ : ι → ℝ} {θ' : κ → ℝ}
       _ = B * ‖f x‖ ^ (-w) := by
           rw [Real.div_rpow hy.le hA'.le, Real.rpow_neg hA'.le, div_inv_eq_mul]
           ring
-  -- For `w' < w` the images of norm larger than `B ^ (w - w')⁻¹` are solutions for `θ'` with
-  -- exponent `w'`, and all but finitely many images are that large.
-  refine ofReal_le_linearFormExponent_of_forall_lt fun w' hw' ↦ ?_
-  set N := B ^ (w - w')⁻¹
-  refine (hT.sdiff (isCompact_closedBall (0 : ℤ × (κ → ℤ)) N).finite_of_discrete).mono ?_
-  rintro y ⟨hyT, hyN⟩
-  rw [Metric.mem_closedBall, dist_zero_right, not_le] at hyN
-  obtain ⟨hpos, hle⟩ := hB y hyT
-  have hy : 0 < ‖y‖ := (Real.rpow_nonneg (by positivity) _).trans_lt hyN
-  refine ⟨hpos, hle.trans ?_⟩
-  have hBy : B ≤ ‖y‖ ^ (w - w') := by
-    calc B = N ^ (w - w') := by
-          rw [← Real.rpow_mul (by positivity), inv_mul_cancel₀ (by linarith), Real.rpow_one]
-      _ ≤ ‖y‖ ^ (w - w') := Real.rpow_le_rpow (by positivity) hyN.le (by linarith)
-  calc B * ‖y‖ ^ (-w) ≤ ‖y‖ ^ (w - w') * ‖y‖ ^ (-w) := by gcongr
-    _ = ‖y‖ ^ (-w') := by rw [← Real.rpow_add hy]; ring_nf
+  exact ofReal_le_linearFormExponent_of_infinite_of_le_mul hT hB
 
 /-- Precomposing `θ` with a reindexing `f` can only decrease the linear-form exponent: a solution
 for `θ ∘ f` gives one for `θ` with the same linear form, by adding up the coordinates in each
@@ -651,9 +665,12 @@ theorem aeval_linearFormPoly {A : Type*} [CommRing A] {n : ℕ} (x : ℤ × (Fin
     aeval z (linearFormPoly x) = (x.1 : A) + ∑ j, (x.2 j : A) * z ^ (j.val + 1) := by
   rw [← coeffVec_linearForm (natDegree_linearFormPoly_le x), coeffVec_linearFormPoly]
 
-/-- The coefficient sup norm of `linearFormPoly x` is at most the sup norm of `x`. -/
-theorem supNorm_linearFormPoly_le {n : ℕ} (x : ℤ × (Fin n → ℤ)) :
-    (linearFormPoly x).supNorm ≤ ‖x‖ := by
+/-- The coefficient sup norm of `linearFormPoly x` equals the sup norm of `x`. -/
+@[simp]
+theorem supNorm_linearFormPoly {n : ℕ} (x : ℤ × (Fin n → ℤ)) :
+    (linearFormPoly x).supNorm = ‖x‖ := by
+  refine le_antisymm ?_
+    (by simpa only [coeffVec_linearFormPoly] using norm_coeffVec_le n (linearFormPoly x))
   rw [supNorm_eq_iSup]
   refine ciSup_le fun i ↦ ?_
   simp only [linearFormPoly, coeff_add, coeff_C, finsetSum_coeff, coeff_C_mul_X_pow]
@@ -666,6 +683,11 @@ theorem supNorm_linearFormPoly_le {n : ℕ} (x : ℤ × (Fin n → ℤ)) :
         have := j.isLt
         omega
       simp [h]
+
+/-- For `P ∈ ℤ[X]` of degree at most `n`, the sup norm of `coeffVec n P` equals `P.supNorm`. -/
+theorem norm_coeffVec_eq_supNorm {n : ℕ} {P : ℤ[X]} (hP : P.natDegree ≤ n) :
+    ‖coeffVec n P‖ = P.supNorm := by
+  simpa only [linearFormPoly_coeffVec hP] using (supNorm_linearFormPoly (coeffVec n P)).symm
 
 end CoeffVec
 

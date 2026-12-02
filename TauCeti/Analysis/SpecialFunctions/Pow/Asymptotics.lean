@@ -8,6 +8,10 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 public import TauCeti.Analysis.Asymptotics.Lemmas
 public import TauCeti.Analysis.SpecialFunctions.Log.TwoAdd
+import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
+import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
+import Mathlib.Analysis.SpecialFunctions.Log.Base
+import Mathlib.Analysis.SpecificLimits.Normed
 
 /-!
 # Power-law asymptotics
@@ -24,26 +28,108 @@ These facts transfer power-law tail constants between proportional or translated
 On a seminormed group, as `‖s‖ → ∞`:
 
 * `exp (c * ‖s‖ ^ a)` is `O(exp ‖s‖ ^ b)` whenever `a < b`, for every real `c`;
-* every power `‖s‖ ^ n` is `O(exp ‖s‖ ^ b)` whenever `0 < b`;
-* `‖s‖ ^ a` is `o(‖s‖ ^ b)` whenever `a < b`, as is `x ^ a` against `x ^ b` for real `x → ∞`;
-  in particular `√‖s‖ = o(s)`.
+* every power `‖s‖ ^ n` is `O(exp ‖s‖ ^ b)` whenever `0 < b`, and `o(exp (c ‖s‖))` whenever
+  `0 < c`, so a polynomial weight turns `O(exp (-c ‖s‖))` decay into `O(exp (-a ‖s‖))` decay for
+  every `a < c`;
+* `‖s‖ ^ a` is `o(‖s‖ ^ b)` whenever `a < b`, as is `x ^ a` against `x ^ b` for real `x → ∞`
+  (so eventually `K * x ^ a ≤ x ^ b` for every constant `K`), and `O(‖s‖ ^ b)` (resp. `O(x ^ b)`)
+  whenever `a ≤ b`; in particular `√‖s‖ = o(s)`, `‖s‖ ^ a` tends to `0` whenever `a < 0`, and
+  `√x / (x ^ a) ^ k → 0` for real `x → ∞` whenever `1 / 2 < a k`.
 
 These are the comparisons behind the order of growth of an entire function.
 
 ## Positive powers near zero
 
-As `h → 0⁺`, every multiple `A * h ^ θ` of a positive power falls below any positive constant.
-This is how polynomial rates in a small scale `h` become inequalities for all small `h`.
+As `h → 0⁺`, a positive power `h ^ θ` tends to zero, so every function `f = O(h ^ θ)`, in
+particular every multiple `A * h ^ θ`, falls below any positive constant, and every quotient
+`h ^ θ / a` tends to zero as `h → 0` (`TauCeti.tendsto_rpow_div_const_nhds_zero`). This is how
+polynomial rates in a small scale `h` become inequalities for all small `h`. Power laws multiply: if
+`f = O(h ^ a)` and `g = O(h ^ b)` as `h → 0⁺`, then `f * g = O(h ^ (a + b))`, and a bound
+`f = O(h ^ a)` weakens to `f = O(h ^ c)` for every `c ≤ a`; at `+∞` it weakens to
+`f = O(x ^ c)` for every `c ≥ a`. Likewise, near a point `w` of a normed group, a bound
+`f = O(‖x - w‖ ^ a)` within a set avoiding `w` weakens to `f = O(‖x - w‖ ^ c)` for
+every `c ≤ a`.
+
+## Complex powers of a positive real variable
+
+Along any filter eventually in `(0, ∞)`, the complex power `t ^ w` of the real variable `t` is
+`O(t ^ Re w)`, so a bound by `t ^ w` is a bound by the real power `t ^ Re w`
+(`Asymptotics.IsBigO.trans_ofReal_cpow_rpow`). For natural `n ≠ 0`,
+`‖ρ ^ n * n ^ α‖ = ‖ρ‖ ^ n * n ^ Re α` and
+`‖ρ ^ n * n ^ α * n⁻ᴹ‖ = ‖ρ‖ ^ n * n ^ (Re α - M)`. As `n → ∞`, `ρ ^ n * n ^ α = o(r ^ n)` whenever
+`‖ρ‖ < r`, `r ^ n = o(ρ ^ n * n ^ α)` whenever `‖r‖ < ‖ρ‖`, `ρ ^ n * n ^ α` is eventually nonzero
+whenever `ρ ≠ 0`, and `‖ρ‖ ^ n * n ^ β = o(ρ ^ n * n ^ α)`
+whenever `β < Re α`. If `u n ∼ ρ ^ n * n ^ α` with `ρ ≠ 0`, then
+`‖u n‖ / (‖ρ‖ ^ n * n ^ Re α) → 1` and, for each fixed shift `j`,
+`‖ρ‖ ^ k * k ^ Re α / ‖u (k + j)‖ → ‖ρ‖⁻ʲ`. A sequence `v` with `v n / u n = O(θ ^ n)` for some
+`0 ≤ θ < 1` is `O(‖ρ‖ ^ n * n ^ (Re α - N))` for every `N`.
 
 ## Families bounded by integer powers
 
 A family whose norms are bounded by `r ^ g a`, with `1 < r` and integer exponents `g a → -∞`,
 tends to zero. This is how valuation bounds on coefficients give convergence of series.
 
+## Rounded logarithmic orders
+
+For every real `B` and every `s > 0`, the rounded-up orders `⌈B * log x⌉₊` are `o(x ^ s)`, and so
+are the shifted orders `⌈B * log (x + c)⌉₊` for every real `c`. This is how orders of logarithmic
+size are chosen in the moment method for the largest eigenvalue of a random matrix.
+
+## Powers of a fixed base tending to one
+
+For `q > 1` and a nonzero real base `b`, the powers `b ^ (a / q ^ n)` tend to one.
+For `B ≠ 0`, the power `B ^ q⁻¹` tends to `1` as the real number `q` tends to `∞`.
+
 ## Comparing exponents
 
 If `(n + 1) ^ a ≤ C (n + 1) ^ b` for every natural number `n`, then `a ≤ b`: a power with a
-larger exponent outgrows every constant multiple of a smaller one.
+larger exponent outgrows every constant multiple of a smaller one. Symmetrically, if
+`t ^ a ≤ C t ^ b` for every `t ∈ (0, T]`, `T > 0`, then `b ≤ a`: near zero a power with a smaller
+exponent dominates every constant multiple of a larger one.
+
+## Logarithmic comparisons
+
+At positive infinity, `(1 + r) log (2 + r)` is `o(r ^ p)` for every `p > 1`, and any negative real
+power `x ^ r` (`r < 0`) is `o((log x)⁻¹)`.
+
+Any fixed multiple of a power of `log x` is eventually at most any positive power of `x`
+(`TauCeti.eventually_mul_log_pow_le_rpow`), the inequality form of Mathlib's
+`isLittleO_log_rpow_rpow_atTop`. Consequently, for `0 < δ` and `β < δ`, an exponential
+`exp (x ^ δ)` eventually dominates `x ^ κ * (A * log x + B * exp (D * x ^ β))` for all real
+coefficients (`TauCeti.eventually_rpow_mul_log_add_exp_le_exp_rpow`); in particular every real
+power `x ^ a` is eventually at most `exp (x ^ δ)` (`TauCeti.eventually_rpow_le_exp_rpow`).
+Similarly a factor `1 + (log x) ^ 2` costs an arbitrarily small power
+(`TauCeti.eventually_rpow_mul_one_add_log_sq_le_rpow`), and a natural number whose logarithm is
+at least `x ^ a`, `a > 0`, eventually exceeds every `K * x ^ r + C`, uniformly in the number
+(`TauCeti.eventually_forall_natCast_gt_of_rpow_le_log`).
+
+## Power windows
+
+A nonempty window `[y, y ^ J]` with `1 < y` has `0 < J`, and its points satisfy
+`x ^ (1 / J) ≤ y`. Hence a statement holding eventually in `x` for all `y ≥ x ^ (1 / J)` holds
+eventually in `y` throughout the window `[y, y ^ J]`
+(`TauCeti.eventually_forall_mem_Icc_rpow_of_forall_ge_rpow_one_div`).
+
+## Powers outgrowing geometric sequences
+
+For every real `C` and every natural number `r ≥ 4 C ^ 2`, `C ^ r r ^ ((1 - r) / 2) < 1`: the
+power `r ^ (r / 2)` outgrows every geometric sequence. This is the final contradiction of Gelfond's
+proof of the Gelfond–Schneider theorem.
+
+## Exponential limits of rescaled powers
+
+For all reals `a` and `b`, `(1 + a / x) ^ (b * x)` converges to `Real.exp (a * b)` as the real
+number `x` tends to infinity (`Real.tendsto_one_add_div_rpow_mul_exp`).
+
+## A power saving against two logarithms
+
+The logarithm of an affine function is `O(log x)`: `log (a + b * x) = O(log x)` as `x → ∞` for
+all real `a` and `b` (`Real.isBigO_log_add_mul_log_atTop`).
+
+For `δ > 0` and every real `c`, `L ^ (1 - δ) * log (1 + L / c) = o(L / log L)` as `L → ∞`
+(`Real.isLittleO_rpow_one_sub_mul_log_one_add_div_div_log_atTop`): the saving `L ^ (-δ)` beats
+the two logarithms, each of which is `O(log L)`. This makes the contribution of the small primes
+negligible in the maximal order of the divisor function.
 -/
 
 public section
@@ -96,26 +182,154 @@ open Asymptotics Bornology
 
 namespace TauCeti
 
+/-- A function bounded by a positive power of `h` is eventually below every positive bound as
+`h → 0⁺`. -/
+theorem eventually_lt_of_isBigO_rpow {f : ℝ → ℝ} {θ : ℝ} (hθ : 0 < θ)
+    (hf : f =O[𝓝[>] 0] fun h ↦ h ^ θ) {c : ℝ} (hc : 0 < c) : ∀ᶠ h in 𝓝[>] 0, f h < c :=
+  (hf.trans_tendsto <| (tendsto_id.rpow_const_nhds_zero hθ).mono_left nhdsWithin_le_nhds).eventually
+    (gt_mem_nhds hc)
+
 /-- Near `0⁺`, a positive power of `h` with any coefficient is below any positive constant. -/
 theorem eventually_mul_rpow_lt_nhdsGT_zero {θ : ℝ} (hθ : 0 < θ) (A : ℝ) {c : ℝ} (hc : 0 < c) :
-    ∀ᶠ h in 𝓝[>] (0 : ℝ), A * h ^ θ < c := by
-  have ht := (Real.continuousAt_rpow_const 0 θ (Or.inr hθ.le)).tendsto.const_mul A
-  rw [Real.zero_rpow hθ.ne', mul_zero] at ht
-  exact (ht.mono_left nhdsWithin_le_nhds).eventually (gt_mem_nhds hc)
+    ∀ᶠ h in 𝓝[>] (0 : ℝ), A * h ^ θ < c :=
+  eventually_lt_of_isBigO_rpow hθ (isBigO_const_mul_self A _ _) hc
+
+/-- A positive power of `x`, divided by any constant, tends to `0` as `x → 0`. -/
+theorem tendsto_rpow_div_const_nhds_zero {θ : ℝ} (hθ : 0 < θ) (a : ℝ) :
+    Tendsto (fun x : ℝ ↦ x ^ θ / a) (𝓝 0) (𝓝 0) := by
+  simpa using (tendsto_id.rpow_const_nhds_zero hθ).div_const a
+
+/-- Along a filter eventually in `(0, ∞)`, the complex power `t ^ w` is `O(t ^ Re w)`. -/
+theorem isBigO_ofReal_cpow_rpow {l : Filter ℝ} (hl : ∀ᶠ t in l, 0 < t) (w : ℂ) :
+    (fun t : ℝ ↦ (t : ℂ) ^ w) =O[l] fun t ↦ t ^ w.re :=
+  IsBigO.of_bound 1 <| hl.mono fun t ht ↦ by
+    rw [Complex.norm_cpow_eq_rpow_re_of_pos ht, Real.norm_of_nonneg (Real.rpow_nonneg ht.le _),
+      one_mul]
+
+/-- The norm of `ρ ^ n * n ^ α` is `‖ρ‖ ^ n * n ^ Re α` for `n ≠ 0`. -/
+theorem norm_pow_mul_cpow (ρ α : ℂ) {n : ℕ} (hn : n ≠ 0) :
+    ‖ρ ^ n * (n : ℂ) ^ α‖ = ‖ρ‖ ^ n * (n : ℝ) ^ α.re := by
+  rw [norm_mul, norm_pow, Complex.norm_natCast_cpow_of_pos (Nat.pos_of_ne_zero hn)]
+
+/-- The norm of `ρ ^ n * n ^ α * n⁻ᴹ` is `‖ρ‖ ^ n * n ^ (Re α - M)` for `n ≠ 0`. -/
+theorem norm_pow_mul_cpow_mul_inv_pow (ρ α : ℂ) (M : ℕ) {n : ℕ} (hn : n ≠ 0) :
+    ‖ρ ^ n * (n : ℂ) ^ α * (n : ℂ)⁻¹ ^ M‖ = ‖ρ‖ ^ n * (n : ℝ) ^ (α.re - M) := by
+  have hn' : (0 : ℝ) < n := by positivity
+  simp [Complex.norm_natCast_cpow_of_pos (Nat.pos_of_ne_zero hn), Real.rpow_sub hn',
+    Real.rpow_natCast, div_eq_mul_inv, mul_assoc]
+
+/-- The comparison `ρⁿ n^α = o(rⁿ)` for `‖ρ‖ < r`. -/
+theorem isLittleO_pow_mul_cpow_pow_of_norm_lt {ρ : ℂ} (α : ℂ) {r : ℝ} (h : ‖ρ‖ < r) :
+    (fun n : ℕ ↦ ρ ^ n * (n : ℂ) ^ α) =o[atTop] fun n ↦ r ^ n := by
+  have hlo := isLittleO_pow_const_mul_const_pow_const_pow_of_norm_lt (R := ℝ) ⌈α.re⌉₊
+    (show ‖‖ρ‖‖ < r by rwa [norm_norm])
+  refine IsBigO.trans_isLittleO ?_ hlo
+  refine IsBigO.of_bound 1 ?_
+  filter_upwards [eventually_ge_atTop 1] with n hn
+  have hn' : (1 : ℝ) ≤ n := by exact_mod_cast hn
+  rw [norm_pow_mul_cpow ρ α (by omega), one_mul, Real.norm_of_nonneg (by positivity),
+    mul_comm ((n : ℝ) ^ _)]
+  exact mul_le_mul_of_nonneg_left ((Real.rpow_le_rpow_of_exponent_le hn' (Nat.le_ceil _)).trans_eq
+    (Real.rpow_natCast _ _)) (by positivity)
+
+/-- The comparison `rⁿ = o(ρⁿ n^α)` for `‖r‖ < ‖ρ‖`. -/
+theorem isLittleO_pow_pow_mul_cpow_of_norm_lt {ρ : ℂ} (α : ℂ) {r : ℝ} (h : ‖r‖ < ‖ρ‖) :
+    (fun n : ℕ ↦ r ^ n) =o[atTop] fun n ↦ ρ ^ n * (n : ℂ) ^ α := by
+  set k := ⌈-α.re⌉₊
+  have hlo := isLittleO_pow_const_mul_const_pow_const_pow_of_norm_lt (R := ℝ) k h
+  refine IsLittleO.of_bound fun ε hε ↦ ?_
+  filter_upwards [hlo.bound hε, eventually_ge_atTop 1] with n hn hn1
+  have hn' : (1 : ℝ) ≤ n := by exact_mod_cast hn1
+  simp only [norm_mul, norm_pow, Real.norm_natCast, norm_norm] at hn
+  rw [norm_pow_mul_cpow ρ α (by omega), norm_pow]
+  -- `‖r‖ⁿ ≤ ε ‖ρ‖ⁿ n⁻ᵏ ≤ ε ‖ρ‖ⁿ n^{Re α}`
+  have hpow : ((n : ℝ) ^ k)⁻¹ ≤ (n : ℝ) ^ α.re := by
+    rw [← Real.rpow_natCast, ← Real.rpow_neg (by positivity)]
+    exact Real.rpow_le_rpow_of_exponent_le hn' (by linarith [Nat.le_ceil (-α.re)])
+  calc ‖r‖ ^ n = ((n : ℝ) ^ k * ‖r‖ ^ n) * ((n : ℝ) ^ k)⁻¹ := by field_simp
+    _ ≤ (ε * ‖ρ‖ ^ n) * (n : ℝ) ^ α.re := mul_le_mul hn hpow (by positivity) (by positivity)
+    _ = ε * (‖ρ‖ ^ n * (n : ℝ) ^ α.re) := by ring
+
+/-- For `ρ ≠ 0`, `ρⁿ n^α` is eventually nonzero; it vanishes only at `n = 0` when `α ≠ 0`. -/
+theorem eventually_pow_mul_cpow_ne_zero {ρ : ℂ} (α : ℂ) (hρ : ρ ≠ 0) :
+    ∀ᶠ n : ℕ in atTop, ρ ^ n * (n : ℂ) ^ α ≠ 0 :=
+  (eventually_ne_atTop 0).mono fun n hn ↦ by simp [hρ, hn]
+
+/-- If `u n ∼ ρⁿ n^α` with `ρ ≠ 0`, then `‖u n‖ / (‖ρ‖ⁿ n^{Re α}) → 1`. -/
+theorem tendsto_norm_div_of_isEquivalent_pow_mul_cpow {u : ℕ → ℂ} {ρ α : ℂ} (hρ : ρ ≠ 0)
+    (hu : u ~[atTop] fun n : ℕ ↦ ρ ^ n * (n : ℂ) ^ α) :
+    Tendsto (fun n : ℕ ↦ ‖u n‖ / (‖ρ‖ ^ n * (n : ℝ) ^ α.re)) atTop (𝓝 1) := by
+  have h := ((isEquivalent_iff_tendsto_one (eventually_pow_mul_cpow_ne_zero α hρ)).1 hu).norm
+  rw [norm_one] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_ne_atTop 0] with n hn
+  rw [Pi.div_apply, norm_div, norm_pow_mul_cpow ρ α hn]
+
+/-- If `u n ∼ ρⁿ n^α` with `ρ ≠ 0`, then for every fixed shift `j`,
+`‖ρ‖ᵏ k^{Re α} / ‖u (k + j)‖ → ‖ρ‖⁻ʲ`. -/
+theorem tendsto_div_norm_add_of_isEquivalent_pow_mul_cpow {u : ℕ → ℂ} {ρ α : ℂ} (hρ : ρ ≠ 0)
+    (hu : u ~[atTop] fun n : ℕ ↦ ρ ^ n * (n : ℂ) ^ α) (j : ℕ) :
+    Tendsto (fun k : ℕ ↦ ‖ρ‖ ^ k * (k : ℝ) ^ α.re / ‖u (k + j)‖) atTop (𝓝 (‖ρ‖ ^ j)⁻¹) := by
+  have he := (tendsto_norm_div_of_isEquivalent_pow_mul_cpow hρ hu).comp (tendsto_add_atTop_nat j)
+  have hc : Tendsto (fun k : ℕ ↦ ((k : ℝ) / (k + j)) ^ α.re) atTop (𝓝 1) := by
+    simpa using (tendsto_natCast_div_add_atTop (j : ℝ)).rpow_const (Or.inl one_ne_zero)
+  have h := (hc.div he one_ne_zero).div_const (‖ρ‖ ^ j)
+  rw [div_one, one_div] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_ge_atTop 1] with k hk
+  have hk' : (0 : ℝ) < k := by exact_mod_cast hk
+  have hR : ‖ρ‖ ≠ 0 := norm_ne_zero_iff.2 hρ
+  have hkj : ((k : ℝ) + j) ^ α.re ≠ 0 := (Real.rpow_pos_of_pos (by positivity) _).ne'
+  simp only [Pi.div_apply, Function.comp_apply]
+  push_cast
+  rw [Real.div_rpow hk'.le (by positivity)]
+  rcases eq_or_ne ‖u (k + j)‖ 0 with h0 | h0
+  · simp [h0]
+  · field_simp [hR, hkj, h0]
+    ring
+
+/-- If `w n ∼ ρⁿ n^α` with `ρ ≠ 0` and `v n / w n = O(θⁿ)` with `0 ≤ θ < 1`, then
+`v n = O(‖ρ‖ⁿ n^{Re α - N})` for every `N`: a geometric factor `θⁿ` beats every power of `n`. -/
+theorem isBigO_norm_pow_mul_rpow_of_isBigO_div_pow {w v : ℕ → ℂ} {ρ α : ℂ} {θ : ℝ}
+    (hρ : ρ ≠ 0) (hθ0 : 0 ≤ θ) (hθ1 : θ < 1) (hw : w ~[atTop] fun n : ℕ ↦ ρ ^ n * (n : ℂ) ^ α)
+    (hvw : (fun n ↦ v n / w n) =O[atTop] fun n ↦ θ ^ n) (N : ℕ) :
+    v =O[atTop] fun n ↦ ‖ρ‖ ^ n * (n : ℝ) ^ (α.re - N) := by
+  have h₁ : v =O[atTop] fun n ↦ θ ^ n * ‖ρ ^ n * (n : ℂ) ^ α‖ :=
+    (hvw.mul hw.isBigO.norm_right).congr' (by
+      filter_upwards [hw.eventually_ne_zero (eventually_pow_mul_cpow_ne_zero α hρ)] with n hn
+      exact div_mul_cancel₀ (v n) hn) EventuallyEq.rfl
+  refine h₁.trans (IsBigO.of_bound 1 ?_)
+  have hθ : |θ| < 1 := by rwa [abs_of_nonneg hθ0]
+  filter_upwards [eventually_ge_atTop 1, (tendsto_pow_const_mul_const_pow_of_abs_lt_one N
+    hθ).eventually (eventually_le_nhds one_pos)] with n hn hθn
+  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
+  have hθn' : θ ^ n ≤ 1 / (n : ℝ) ^ N := by
+    rw [le_div_iff₀ (by positivity), mul_comm]
+    exact hθn
+  rw [norm_pow_mul_cpow ρ α (by omega), one_mul, Real.norm_of_nonneg
+    (mul_nonneg (pow_nonneg hθ0 n) (by positivity)), Real.norm_of_nonneg (by positivity),
+    Real.rpow_sub hn', Real.rpow_natCast]
+  calc θ ^ n * (‖ρ‖ ^ n * (n : ℝ) ^ α.re) ≤ 1 / (n : ℝ) ^ N * (‖ρ‖ ^ n * (n : ℝ) ^ α.re) :=
+        mul_le_mul_of_nonneg_right hθn' (by positivity)
+    _ = ‖ρ‖ ^ n * ((n : ℝ) ^ α.re / (n : ℝ) ^ N) := by ring
+
+/-- For `a < b` and any constant `K`, eventually `K * x ^ a ≤ x ^ b` as `x → ∞`. -/
+theorem eventually_const_mul_rpow_le_rpow {a b : ℝ} (hab : a < b) (K : ℝ) :
+    ∀ᶠ x : ℝ in atTop, K * x ^ a ≤ x ^ b := by
+  filter_upwards [(tendsto_rpow_atTop (sub_pos.2 hab)).eventually_ge_atTop K,
+    eventually_gt_atTop 0] with x hx hx0
+  calc K * x ^ a ≤ x ^ (b - a) * x ^ a :=
+        mul_le_mul_of_nonneg_right hx (Real.rpow_nonneg hx0.le _)
+    _ = x ^ b := by rw [← Real.rpow_add hx0, sub_add_cancel]
 
 variable {E : Type*} [SeminormedAddCommGroup E]
 
 /-- For `a < b` and any real `c`, `exp (c * ‖s‖ ^ a)` is `O(exp ‖s‖ ^ b)` as `‖s‖ → ∞`. -/
 theorem isBigO_exp_mul_norm_rpow (c : ℝ) {a b : ℝ} (hab : a < b) :
     (fun s : E ↦ Real.exp (c * ‖s‖ ^ a)) =O[cobounded E] fun s ↦ Real.exp (‖s‖ ^ b) := by
-  have h : ∀ᶠ x : ℝ in atTop, c * x ^ a ≤ x ^ b := by
-    filter_upwards [(tendsto_rpow_atTop (sub_pos.2 hab)).eventually_ge_atTop c,
-      eventually_gt_atTop 0] with x hx hx0
-    calc c * x ^ a ≤ x ^ (b - a) * x ^ a :=
-          mul_le_mul_of_nonneg_right hx (Real.rpow_nonneg hx0.le _)
-      _ = x ^ b := by rw [← Real.rpow_add hx0, sub_add_cancel]
   refine Real.isBigO_exp_comp_exp_comp.2 (isBoundedUnder_of_eventually_le (a := 0) ?_)
-  filter_upwards [tendsto_norm_cobounded_atTop.eventually h] with s hs
+  filter_upwards [tendsto_norm_cobounded_atTop.eventually
+    (eventually_const_mul_rpow_le_rpow hab c)] with s hs
   simpa using hs
 
 /-- For `b > 0`, every power `‖s‖ ^ n` is `O(exp ‖s‖ ^ b)` as `‖s‖ → ∞`. -/
@@ -128,6 +342,22 @@ theorem isBigO_norm_pow_exp_norm_rpow (n : ℕ) {b : ℝ} (hb : 0 < b) :
     rw [Function.comp_apply, ← Real.rpow_mul hx, mul_div_cancel₀ _ hb.ne', Real.rpow_natCast]
   exact h.comp_tendsto tendsto_norm_cobounded_atTop
 
+/-- For `c > 0`, every power `‖s‖ ^ n` is `o(exp (c ‖s‖))` as `‖s‖ → ∞`. -/
+theorem isLittleO_norm_pow_exp_mul_norm (n : ℕ) {c : ℝ} (hc : 0 < c) :
+    (fun s : E ↦ ‖s‖ ^ n) =o[cobounded E] fun s ↦ Real.exp (c * ‖s‖) :=
+  (isLittleO_pow_exp_pos_mul_atTop n hc).comp_tendsto tendsto_norm_cobounded_atTop
+
+/-- A polynomial weight costs an arbitrarily small part of an exponential decay rate: if `f` is
+`O(exp (-c ‖s‖))` and `a < c`, then `‖s‖ ^ n • f s` is `O(exp (-a ‖s‖))` as `‖s‖ → ∞`. -/
+theorem isBigO_norm_pow_smul_of_isBigO_exp_neg_mul_norm {F : Type*} [SeminormedAddCommGroup F]
+    [NormedSpace ℝ F] (n : ℕ) {a c : ℝ} (hac : a < c) {f : E → F}
+    (hf : f =O[cobounded E] fun s ↦ Real.exp (-(c * ‖s‖))) :
+    (fun s ↦ ‖s‖ ^ n • f s) =O[cobounded E] fun s ↦ Real.exp (-(a * ‖s‖)) := by
+  refine ((isLittleO_norm_pow_exp_mul_norm n (sub_pos.2 hac)).isBigO.smul hf).congr_right
+    fun s ↦ ?_
+  rw [smul_eq_mul, ← Real.exp_add]
+  ring_nf
+
 /-- For `a < b`, the real power `x ^ a` is `o(x ^ b)` as `x → ∞`. -/
 theorem isLittleO_rpow_rpow_atTop {a b : ℝ} (hab : a < b) :
     (fun x : ℝ ↦ x ^ a) =o[atTop] fun x ↦ x ^ b := by
@@ -137,10 +367,48 @@ theorem isLittleO_rpow_rpow_atTop {a b : ℝ} (hab : a < b) :
   · filter_upwards [eventually_gt_atTop 0] with x hx
     rw [← Real.rpow_sub hx, neg_sub]
 
+/-- For `a ≤ b`, the real power `x ^ a` is `O(x ^ b)` as `x → ∞`. -/
+theorem isBigO_rpow_rpow_atTop_of_le {a b : ℝ} (hab : a ≤ b) :
+    (fun x : ℝ ↦ x ^ a) =O[atTop] fun x ↦ x ^ b := by
+  rcases eq_or_lt_of_le hab with rfl | hlt
+  · exact isBigO_refl _ _
+  · exact (isLittleO_rpow_rpow_atTop hlt).isBigO
+
+/-- The comparison `‖ρ‖ⁿ n^β = o(ρⁿ n^α)` for `β < Re α`. -/
+theorem isLittleO_norm_pow_mul_rpow_pow_mul_cpow (ρ : ℂ) {α : ℂ} {β : ℝ} (h : β < α.re) :
+    (fun n : ℕ ↦ ‖ρ‖ ^ n * (n : ℝ) ^ β) =o[atTop] fun n ↦ ρ ^ n * (n : ℂ) ^ α := by
+  have hβ : (fun n : ℕ ↦ (n : ℝ) ^ β) =o[atTop] fun n ↦ (n : ℝ) ^ α.re :=
+    (isLittleO_rpow_rpow_atTop h).comp_tendsto tendsto_natCast_atTop_atTop
+  refine ((isBigO_refl (fun n : ℕ ↦ ‖ρ‖ ^ n) atTop).mul_isLittleO hβ).trans_isBigO
+    (isBigO_norm_right.1 (isBigO_refl _ _ |>.congr' .rfl ?_))
+  filter_upwards [eventually_ne_atTop 0] with n hn
+  rw [norm_pow_mul_cpow ρ α hn]
+
+/-- For `1 / 2 < a * k`, the square root is negligible against the `k`-th power of `x ^ a`:
+`√x / (x ^ a) ^ k → 0` as `x → ∞`. -/
+theorem tendsto_sqrt_div_rpow_pow_atTop_nhds_zero {a : ℝ} {k : ℕ} (h : 1 / 2 < a * k) :
+    Tendsto (fun x : ℝ ↦ √x / (x ^ a) ^ k) atTop (𝓝 0) := by
+  refine (tendsto_rpow_neg_atTop (sub_pos.2 h)).congr' ?_
+  filter_upwards [eventually_gt_atTop 0] with x hx
+  rw [Real.sqrt_eq_rpow, ← Real.rpow_mul_natCast hx.le, ← Real.rpow_sub hx, neg_sub]
+
 /-- For `a < b`, `‖s‖ ^ a` is `o(‖s‖ ^ b)` as `‖s‖ → ∞`. -/
 theorem isLittleO_norm_rpow_norm_rpow_cobounded {a b : ℝ} (hab : a < b) :
     (fun s : E ↦ ‖s‖ ^ a) =o[cobounded E] fun s ↦ ‖s‖ ^ b :=
   (isLittleO_rpow_rpow_atTop hab).comp_tendsto tendsto_norm_cobounded_atTop
+
+/-- For `a ≤ b`, `‖s‖ ^ a` is `O(‖s‖ ^ b)` as `‖s‖ → ∞`. -/
+theorem isBigO_norm_rpow_norm_rpow_cobounded {a b : ℝ} (hab : a ≤ b) :
+    (fun s : E ↦ ‖s‖ ^ a) =O[cobounded E] fun s ↦ ‖s‖ ^ b := by
+  rcases hab.lt_or_eq with hab | rfl
+  · exact (isLittleO_norm_rpow_norm_rpow_cobounded hab).isBigO
+  · exact isBigO_refl _ _
+
+/-- For `a < 0`, `‖s‖ ^ a` tends to `0` as `‖s‖ → ∞`. -/
+theorem tendsto_norm_rpow_cobounded {a : ℝ} (ha : a < 0) :
+    Tendsto (fun s : E ↦ ‖s‖ ^ a) (cobounded E) (𝓝 0) :=
+  (Asymptotics.isLittleO_one_iff ℝ).1
+    ((isLittleO_norm_rpow_norm_rpow_cobounded ha).congr_right fun _ ↦ Real.rpow_zero _)
 
 /-- `√‖s‖` is `o(s)` as `‖s‖ → ∞`. -/
 theorem isLittleO_sqrt_norm_id_cobounded : (fun s : E ↦ √‖s‖) =o[cobounded E] fun s ↦ s := by
@@ -158,6 +426,13 @@ theorem tendsto_zero_of_norm_le_zpow {α F : Type*} [SeminormedAddGroup F] {l : 
     ((tendsto_intCast_atBot_iff (R := ℝ)).2 hg)
   simpa [Function.comp_def, Real.rpow_intCast] using h
 
+/-- For `q > 1`, the powers `b ^ (a / q ^ n)` of a fixed nonzero base `b` tend to one. -/
+theorem tendsto_const_rpow_div_pow_atTop {b q : ℝ} (hb : b ≠ 0) (hq : 1 < q) (a : ℝ) :
+    Tendsto (fun n : ℕ ↦ b ^ (a / q ^ n)) atTop (𝓝 1) := by
+  have h := (tendsto_pow_atTop_atTop_of_one_lt hq).const_div_atTop a
+  simpa only [Function.comp_def, Real.rpow_zero] using
+    (Real.continuousAt_const_rpow hb (b := 0)).tendsto.comp h
+
 /-- If `(n + 1) ^ a ≤ C (n + 1) ^ b` for every natural number `n`, then `a ≤ b`. -/
 theorem le_of_forall_rpow_le_mul_rpow {a b C : ℝ}
     (h : ∀ n : ℕ, ((n : ℝ) + 1) ^ a ≤ C * ((n : ℝ) + 1) ^ b) : a ≤ b := by
@@ -172,9 +447,203 @@ theorem le_of_forall_rpow_le_mul_rpow {a b C : ℝ}
   rw [Real.rpow_sub hpos, lt_div_iff₀ (Real.rpow_pos_of_pos hpos _)] at hn
   linarith
 
+/-- If `t ^ a ≤ C t ^ b` for every `t ∈ (0, T]`, with `T > 0`, then `b ≤ a`. -/
+theorem le_of_forall_mem_Ioc_rpow_le_mul_rpow {a b C T : ℝ} (hT : 0 < T)
+    (h : ∀ t ∈ Set.Ioc 0 T, t ^ a ≤ C * t ^ b) : b ≤ a := by
+  by_contra hab
+  push Not at hab
+  obtain ⟨t, hCt, ht⟩ := ((eventually_mul_rpow_lt_nhdsGT_zero (sub_pos.2 hab) C one_pos).and
+    (Ioo_mem_nhdsGT hT)).exists
+  have hsplit : C * t ^ b = C * t ^ (b - a) * t ^ a := by
+    rw [mul_assoc, ← Real.rpow_add ht.1, sub_add_cancel]
+  have hle := h t ⟨ht.1, ht.2.le⟩
+  rw [hsplit] at hle
+  nlinarith [Real.rpow_pos_of_pos ht.1 a]
+
+/-- A fixed multiple of `(log x) ^ k` is eventually at most any positive power of `x`. -/
+theorem eventually_mul_log_pow_le_rpow (c : ℝ) (k : ℕ) {δ : ℝ} (hδ : 0 < δ) :
+    ∀ᶠ x : ℝ in atTop, c * log x ^ k ≤ x ^ δ := by
+  filter_upwards [eventually_ge_atTop (0 : ℝ),
+    ((isLittleO_log_rpow_rpow_atTop (k : ℝ) hδ).const_mul_left c).bound zero_lt_one]
+    with x hx₀ hx
+  rw [one_mul, norm_of_nonneg (rpow_nonneg hx₀ δ), rpow_natCast] at hx
+  exact (le_norm_self _).trans hx
+
+/-- A power prefactor and a logarithmic summand are absorbed by an exponential of a larger
+positive power: for `0 < δ` and `β < δ`, eventually
+`x ^ κ * (A * log x + B * exp (D * x ^ β)) ≤ exp (x ^ δ)`. The coefficients and the exponent
+of the prefactor may be signed. -/
+theorem eventually_rpow_mul_log_add_exp_le_exp_rpow {β δ : ℝ} (hδ : 0 < δ) (hβ : β < δ)
+    (A B D κ : ℝ) :
+    ∀ᶠ x : ℝ in atTop, x ^ κ * (A * log x + B * exp (D * x ^ β)) ≤ exp (x ^ δ) := by
+  let C := |A| + |B| + 1
+  have hC : 1 ≤ C := by dsimp only [C]; linarith [abs_nonneg A, abs_nonneg B]
+  filter_upwards [eventually_ge_atTop (exp 1),
+    eventually_mul_log_pow_le_rpow (2 * (|log C| + |κ + 1|)) 1 hδ,
+    eventually_const_mul_rpow_le_rpow hβ (2 * max D 0)] with x hx hsmall hpow
+  rw [pow_one] at hsmall
+  have hx1 : 1 ≤ x := (one_le_exp (by norm_num)).trans hx
+  have hx0 : 0 < x := zero_lt_one.trans_le hx1
+  have hlogx : 1 ≤ log x := (le_log_iff_exp_le hx0).mpr hx
+  have hlog_le : log x ≤ x := (log_le_sub_one_of_pos hx0).trans (by linarith)
+  have hexp : 1 ≤ exp (max D 0 * x ^ β) := one_le_exp (by positivity)
+  have hsum : A * log x + B * exp (D * x ^ β) ≤ C * x * exp (max D 0 * x ^ β) := by
+    have hA : A * log x ≤ |A| * x * exp (max D 0 * x ^ β) := calc
+      _ ≤ |A| * x := mul_le_mul (le_abs_self _) hlog_le (by linarith) (abs_nonneg _)
+      _ ≤ _ := le_mul_of_one_le_right (by positivity) hexp
+    have hB : B * exp (D * x ^ β) ≤ |B| * x * exp (max D 0 * x ^ β) := by
+      gcongr
+      · exact (le_abs_self B).trans (le_mul_of_one_le_right (abs_nonneg _) hx1)
+      · exact le_max_left _ _
+    dsimp only [C]
+    nlinarith [mul_nonneg hx0.le (exp_nonneg (max D 0 * x ^ β))]
+  have hlogsum : log C + log x * (κ + 1) ≤ (|log C| + |κ + 1|) * log x := calc
+    _ ≤ |log C| * log x + |κ + 1| * log x := add_le_add
+      ((le_abs_self _).trans (le_mul_of_one_le_right (abs_nonneg _) hlogx))
+      ((mul_comm _ _).trans_le (mul_le_mul_of_nonneg_right (le_abs_self _) (by linarith)))
+    _ = _ := (add_mul ..).symm
+  calc
+    _ ≤ x ^ κ * (C * x * exp (max D 0 * x ^ β)) :=
+      mul_le_mul_of_nonneg_left hsum (rpow_nonneg hx0.le κ)
+    _ = C * x ^ (κ + 1) * exp (max D 0 * x ^ β) := by
+      rw [rpow_add hx0, rpow_one]
+      ring
+    _ = exp (log C + log x * (κ + 1) + max D 0 * x ^ β) := by
+      rw [exp_add, exp_add, exp_log (by linarith), ← rpow_def_of_pos hx0]
+    _ ≤ exp (x ^ δ) := exp_le_exp.mpr (by linarith [hlogsum, hsmall, hpow])
+
+/-- Every real power is eventually at most `exp (x ^ δ)` for `0 < δ`. -/
+theorem eventually_rpow_le_exp_rpow (a : ℝ) {δ : ℝ} (hδ : 0 < δ) :
+    ∀ᶠ x : ℝ in atTop, x ^ a ≤ exp (x ^ δ) := by
+  filter_upwards [eventually_rpow_mul_log_add_exp_le_exp_rpow hδ hδ 0 1 0 a] with x hx
+  simpa using hx
+
+/-- A factor `1 + (log x) ^ 2` costs an arbitrarily small power: for `δ > 0`, eventually
+`x ^ a * (1 + log x ^ 2) ≤ x ^ (a + δ)`. -/
+theorem eventually_rpow_mul_one_add_log_sq_le_rpow (a : ℝ) {δ : ℝ} (hδ : 0 < δ) :
+    ∀ᶠ x : ℝ in atTop, x ^ a * (1 + log x ^ 2) ≤ x ^ (a + δ) := by
+  filter_upwards [eventually_gt_atTop (0 : ℝ), eventually_mul_log_pow_le_rpow 2 2 hδ,
+    (tendsto_rpow_atTop hδ).eventually_ge_atTop 2] with x hx hlog hpow
+  calc
+    _ ≤ x ^ a * x ^ δ := by gcongr; linarith
+    _ = _ := (rpow_add hx _ _).symm
+
+/-- A natural number whose logarithm is at least a positive power `x ^ a` exceeds every
+fixed polynomial expression `K * x ^ r + C` in `x`, for all large `x`, uniformly in the
+natural number. -/
+theorem eventually_forall_natCast_gt_of_rpow_le_log {a : ℝ} (ha : 0 < a) (K r C : ℝ) :
+    ∀ᶠ x : ℝ in atTop, ∀ n : ℕ, x ^ a ≤ log (n : ℝ) → K * x ^ r + C < n := by
+  let R := max r 0
+  let B := |K| + |C| + 1
+  filter_upwards [eventually_ge_atTop (1 : ℝ),
+    eventually_rpow_mul_log_add_exp_le_exp_rpow ha ha 0 B 0 R] with x hx hcompare n hn
+  have hx₀ : 0 < x := zero_lt_one.trans_le hx
+  have hpoly : K * x ^ r + C < B * x ^ R := by
+    have hR := one_le_rpow hx (show 0 ≤ R from le_max_right ..)
+    have hr := rpow_le_rpow_of_exponent_le hx (show r ≤ R from le_max_left ..)
+    have hK : K * x ^ r ≤ |K| * x ^ R :=
+      mul_le_mul (le_abs_self K) hr (rpow_nonneg hx₀.le r) (abs_nonneg K)
+    dsimp only [B]
+    nlinarith [le_abs_self C, mul_nonneg (abs_nonneg C) (sub_nonneg.mpr hR)]
+  have hbound : B * x ^ R ≤ exp (x ^ a) := by
+    simpa [mul_comm (x ^ R) B] using hcompare
+  have hpos : 0 < (n : ℝ) := (Nat.cast_nonneg n).lt_of_ne' fun he ↦ by
+    rw [he, log_zero] at hn
+    exact (rpow_pos_of_pos hx₀ _).not_ge hn
+  exact hpoly.trans_le (hbound.trans (by simpa only [exp_log hpos] using exp_le_exp.mpr hn))
+
+/-- A nonempty power window `[y, y ^ J]` with `1 < y` forces `0 < J`, and then every point `x`
+of the window satisfies `x ^ (1 / J) ≤ y`. -/
+theorem pos_and_rpow_one_div_le_of_mem_Icc_rpow {J y x : ℝ} (hy : 1 < y)
+    (hx : x ∈ Set.Icc y (y ^ J)) : 0 < J ∧ x ^ (1 / J) ≤ y := by
+  have hJ : 0 < J := by
+    by_contra! h
+    exact hy.not_ge (hx.1.trans (hx.2.trans (rpow_le_one_of_one_le_of_nonpos hy.le h)))
+  have hy₀ : 0 ≤ y := zero_le_one.trans hy.le
+  rw [one_div]
+  exact ⟨hJ, (rpow_inv_le_iff_of_pos (hy₀.trans hx.1) hy₀ hJ).2 hx.2⟩
+
+/-- Transfer across power windows: a statement holding eventually in `x` for all `y ≥ x ^ (1 / J)`
+holds eventually in `y` for all `x ∈ [y, y ^ J]`. The hypothesis is only needed for `0 < J`,
+since otherwise the windows are eventually empty. -/
+theorem eventually_forall_mem_Icc_rpow_of_forall_ge_rpow_one_div {J : ℝ} {P : ℝ → ℝ → Prop}
+    (h : 0 < J → ∀ᶠ x : ℝ in atTop, ∀ y ≥ x ^ (1 / J), P x y) :
+    ∀ᶠ y : ℝ in atTop, ∀ x ∈ Set.Icc y (y ^ J), P x y := by
+  rcases le_or_gt J 0 with hJ | hJ
+  · filter_upwards [eventually_gt_atTop 1] with y hy x hx
+    exact absurd (pos_and_rpow_one_div_le_of_mem_Icc_rpow hy hx).1 hJ.not_gt
+  obtain ⟨x₀, hx₀⟩ := eventually_atTop.mp (h hJ)
+  filter_upwards [eventually_gt_atTop 1, eventually_ge_atTop x₀] with y hy hy₀ x hx
+  exact hx₀ x (hy₀.trans hx.1) y (pos_and_rpow_one_div_le_of_mem_Icc_rpow hy hx).2
+
 end TauCeti
 
+namespace Asymptotics
+
+/-- Power laws multiply near `0⁺`: if `f = O(h ^ a)` and `g = O(h ^ b)` as `h → 0⁺`, then
+`f * g = O(h ^ c)` for every `c ≤ a + b`. This is the counterpart near zero of
+`Asymptotics.IsBigO.mul_atTop_rpow_of_isBigO_rpow`. -/
+theorem IsBigO.mul_nhdsGT_zero_rpow_of_isBigO_rpow {R : Type*} [SeminormedRing R] {f g : ℝ → R}
+    {a b c : ℝ} (hf : f =O[𝓝[>] 0] fun h ↦ h ^ a) (hg : g =O[𝓝[>] 0] fun h ↦ h ^ b)
+    (h : c ≤ a + b) : (f * g) =O[𝓝[>] 0] fun h ↦ h ^ c := by
+  refine (hf.mul hg).trans (Eventually.isBigO ?_)
+  filter_upwards [Ioo_mem_nhdsGT one_pos] with t ht
+  rw [← Real.rpow_add ht.1, Real.norm_of_nonneg (Real.rpow_nonneg ht.1.le (a + b))]
+  exact Real.rpow_le_rpow_of_exponent_ge ht.1 ht.2.le h
+
+/-- Power laws weaken near `0⁺`: if `f = O(h ^ a)` as `h → 0⁺`, then `f = O(h ^ c)` for every
+`c ≤ a`. -/
+theorem IsBigO.nhdsGT_zero_rpow_of_le {R : Type*} [Norm R] {f : ℝ → R} {a c : ℝ}
+    (hf : f =O[𝓝[>] 0] fun h ↦ h ^ a) (h : c ≤ a) : f =O[𝓝[>] 0] fun h ↦ h ^ c := by
+  refine hf.trans (Eventually.isBigO ?_)
+  filter_upwards [Ioo_mem_nhdsGT one_pos] with t ht
+  rw [Real.norm_of_nonneg (Real.rpow_nonneg ht.1.le a)]
+  exact Real.rpow_le_rpow_of_exponent_ge ht.1 ht.2.le h
+
+/-- Power laws weaken at `+∞`: if `f = O(x ^ a)` as `x → ∞`, then `f = O(x ^ c)` for every
+`a ≤ c`. -/
+theorem IsBigO.atTop_rpow_of_le {R : Type*} [Norm R] {f : ℝ → R} {a c : ℝ}
+    (hf : f =O[atTop] fun x ↦ x ^ a) (h : a ≤ c) : f =O[atTop] fun x ↦ x ^ c := by
+  refine hf.trans (Eventually.isBigO ?_)
+  filter_upwards [eventually_ge_atTop 1] with x hx
+  rw [Real.norm_of_nonneg (Real.rpow_nonneg (zero_le_one.trans hx) a)]
+  exact Real.rpow_le_rpow_of_exponent_le hx h
+
+/-- Along a filter eventually in `(0, ∞)`, a bound `f = O(t ^ w)` by a complex power of the real
+variable is a bound `f = O(t ^ a)` by the real power with exponent `a = Re w`. -/
+theorem IsBigO.trans_ofReal_cpow_rpow {R : Type*} [Norm R] {f : ℝ → R} {l : Filter ℝ} {w : ℂ}
+    {a : ℝ} (hf : f =O[l] fun t ↦ (t : ℂ) ^ w) (hl : ∀ᶠ t in l, 0 < t) (ha : w.re = a) :
+    f =O[l] fun t ↦ t ^ a :=
+  ha ▸ hf.trans (TauCeti.isBigO_ofReal_cpow_rpow hl w)
+
+/-- Power laws in the distance weaken near a point: if `f = O(‖x - w‖ ^ a)` as `x → w` within a
+set `s` that does not contain `w`, then `f = O(‖x - w‖ ^ c)` there for every `c ≤ a`. -/
+theorem IsBigO.nhdsWithin_norm_sub_rpow_of_le {E R : Type*} [NormedAddCommGroup E] [Norm R]
+    {f : E → R} {s : Set E} {w : E} {a c : ℝ} (hf : f =O[𝓝[s] w] fun x ↦ ‖x - w‖ ^ a)
+    (hw : w ∉ s) (h : c ≤ a) : f =O[𝓝[s] w] fun x ↦ ‖x - w‖ ^ c := by
+  refine hf.trans (Eventually.isBigO ?_)
+  filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (Metric.ball_mem_nhds w one_pos)]
+    with x hxs hx
+  rw [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) a)]
+  exact Real.rpow_le_rpow_of_exponent_ge (norm_pos_iff.2 (sub_ne_zero.2 fun hxw ↦ hw (hxw ▸ hxs)))
+    (mem_ball_iff_norm.1 hx).le h
+
+end Asymptotics
+
 namespace Real
+
+/-- The logarithm of an affine function is `O(log x)` at infinity: `log (a + b * x) = O(log x)`
+as `x → ∞`, for all real `a` and `b`. -/
+theorem isBigO_log_add_mul_log_atTop (a b : ℝ) :
+    (fun x : ℝ ↦ log (a + b * x)) =O[atTop] log := by
+  rcases eq_or_ne b 0 with rfl | hb
+  · simpa using (isLittleO_const_log_atTop (c := log a)).isBigO
+  have hshift : (fun x : ℝ ↦ log (x + a / b)) =O[atTop] log :=
+    (IsEquivalent.log ((IsEquivalent.refl (u := fun x : ℝ ↦ x)).add_const_of_norm_tendsto_atTop
+      (c := a / b) tendsto_norm_atTop_atTop) tendsto_id).isBigO
+  refine (((isBigO_log_const_mul_log_atTop b).comp_tendsto
+    (tendsto_atTop_add_const_right atTop (a / b) tendsto_id)).trans hshift).congr_left fun x ↦ ?_
+  simp only [Function.comp_apply, id_eq, mul_add, mul_div_cancel₀ a hb, add_comm]
 
 /-- The Mellin growth scale `(1+r) log (2+r)` is negligible compared with every power above one. -/
 theorem isLittleO_add_one_mul_log_add_two_rpow {p : ℝ} (hp : 1 < p) :
@@ -186,13 +655,7 @@ theorem isLittleO_add_one_mul_log_add_two_rpow {p : ℝ} (hp : 1 < p) :
       abs_of_nonneg (by linarith)]
     linarith
   have hlog : (fun r : ℝ ↦ log (2 + r)) =O[atTop] log := by
-    apply IsBigO.of_bound 2
-    filter_upwards [eventually_ge_atTop (2 : ℝ)] with r hr
-    rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (log_nonneg (by linarith)),
-      abs_of_nonneg (log_nonneg (by linarith))]
-    calc
-      log (2 + r) ≤ log (r * r) := log_le_log (by linarith) (by nlinarith)
-      _ = 2 * log r := by rw [log_mul (by linarith) (by linarith)]; ring
+    simpa using isBigO_log_add_mul_log_atTop 2 1
   refine (hlin.mul_isLittleO (hlog.trans_isLittleO
     (isLittleO_log_rpow_atTop (sub_pos.mpr hp)))).congr' .rfl ?_
   filter_upwards [eventually_gt_atTop (0 : ℝ)] with r hr
@@ -218,5 +681,133 @@ theorem add_one_mul_log_add_two_le {r t A : ℝ} (hr : 0 ≤ r) (ht : 0 ≤ t)
     _ ≤ (M * (1 + r)) * ((2 * M + 1) * log (2 + r)) :=
       mul_le_mul h1 hlog' (log_nonneg (by linarith)) (by positivity)
     _ = _ := by dsimp [M]; ring
+
+/-- Any negative real power `x ^ r` (`r < 0`) is negligible compared with `(log x)⁻¹` as
+`x → ∞`. -/
+theorem isLittleO_rpow_inv_log_atTop {r : ℝ} (hr : r < 0) :
+    (fun x : ℝ ↦ x ^ r) =o[atTop] fun x ↦ (log x)⁻¹ := by
+  refine ((isLittleO_log_rpow_atTop (neg_pos.mpr hr)).inv_rev ?_).congr' ?_ .rfl
+  · filter_upwards [eventually_gt_atTop (1 : ℝ)] with x hx h
+    exact absurd h (log_pos hx).ne'
+  · filter_upwards [eventually_ge_atTop (0 : ℝ)] with x hx
+    rw [← rpow_neg hx, neg_neg]
+
+/-- For every real `C` and every natural number `r ≥ 4 C ^ 2`, `C ^ r r ^ ((1 - r) / 2) < 1`. -/
+theorem pow_mul_rpow_lt_one_of_four_mul_sq_le (C : ℝ) {r : ℕ} (hCr : 4 * C ^ 2 ≤ r) :
+    C ^ r * (r : ℝ) ^ ((1 - (r : ℝ)) / 2) < 1 := by
+  rcases Nat.eq_zero_or_pos r with rfl | hr
+  · norm_num
+  have hr₁ : (1 : ℝ) ≤ r := by exact_mod_cast hr
+  have hr₀ : (0 : ℝ) < r := zero_lt_one.trans_le hr₁
+  set s := √(r : ℝ)
+  have hs₀ : 0 < s := sqrt_pos.2 hr₀
+  have hsr : s ≤ r := sqrt_le_self_iff.2 (Or.inr hr₁)
+  -- `2 |C| ≤ s`, since `(2 |C|) ^ 2 = 4 C ^ 2 ≤ r`.
+  have hCs : 2 * |C| ≤ s := le_sqrt_of_sq_le (by rw [mul_pow, sq_abs]; linarith)
+  -- `r ^ ((1 - r) / 2) = s ^ (1 - r) = s / s ^ r`.
+  have hrs : (r : ℝ) ^ ((1 - (r : ℝ)) / 2) = s / s ^ r := by
+    rw [rpow_div_two_eq_sqrt _ hr₀.le, rpow_sub hs₀]
+    simp
+  have hCs' : |C| / s ≤ 1 / 2 := by
+    rw [div_le_div_iff₀ hs₀ two_pos]
+    linarith
+  calc C ^ r * (r : ℝ) ^ ((1 - (r : ℝ)) / 2) ≤ |C| ^ r * (r : ℝ) ^ ((1 - (r : ℝ)) / 2) :=
+        mul_le_mul_of_nonneg_right ((le_abs_self _).trans_eq (abs_pow C r)) (by positivity)
+    _ = s * (|C| / s) ^ r := by
+        rw [hrs, div_pow]
+        field_simp
+    _ ≤ s * (1 / 2) ^ r := by gcongr
+    _ = s / 2 ^ r := by rw [one_div_pow, mul_one_div]
+    _ < 1 := by
+        rw [div_lt_one (by positivity)]
+        exact hsr.trans_lt (by exact_mod_cast Nat.lt_two_pow_self)
+
+/-- Rounded-up logarithmic orders are negligible against every positive power: for every real `B`
+and every `s > 0`, `⌈B * log x⌉₊ / x ^ s` tends to zero as `x → ∞`. -/
+theorem tendsto_natCeil_mul_log_div_rpow_atTop_nhds_zero (B : ℝ) {s : ℝ} (hs : 0 < s) :
+    Tendsto (fun x : ℝ ↦ (⌈B * log x⌉₊ : ℝ) / x ^ s) atTop (𝓝 0) := by
+  have hlim := (((isLittleO_log_rpow_atTop hs).tendsto_div_nhds_zero).const_mul |B|).add
+    (tendsto_rpow_atTop hs).inv_tendsto_atTop
+  rw [mul_zero, zero_add] at hlim
+  -- For `x ≥ 1`, `0 ≤ ⌈B * log x⌉₊ ≤ |B| * log x + 1`.
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim ?_ ?_ <;>
+    filter_upwards [eventually_ge_atTop 1] with x hx
+  · exact div_nonneg (Nat.cast_nonneg _) (rpow_nonneg (zero_le_one.trans hx) _)
+  have hlog : 0 ≤ log x := log_nonneg hx
+  have hceil : (⌈B * log x⌉₊ : ℝ) ≤ |B| * log x + 1 :=
+    (Nat.cast_le.mpr (Nat.ceil_mono (mul_le_mul_of_nonneg_right (le_abs_self B) hlog))).trans
+      (Nat.ceil_lt_add_one (by positivity)).le
+  calc (⌈B * log x⌉₊ : ℝ) / x ^ s ≤ (|B| * log x + 1) / x ^ s :=
+        div_le_div_of_nonneg_right hceil (rpow_nonneg (zero_le_one.trans hx) _)
+    _ = |B| * (log x / x ^ s) + (x ^ s)⁻¹ := by ring
+
+/-- For every real `B`, the rounded-up order `⌈B * log x⌉₊` times `log x / x` tends to zero
+as `x → ∞`. -/
+theorem tendsto_natCeil_mul_log_div_mul_log_atTop_nhds_zero (B : ℝ) :
+    Tendsto (fun x : ℝ ↦ (⌈B * log x⌉₊ : ℝ) / x * log x) atTop (𝓝 0) := by
+  have hhalf : (0 : ℝ) < 1 / 2 := by norm_num
+  have hlim := (tendsto_natCeil_mul_log_div_rpow_atTop_nhds_zero B hhalf).mul
+    (isLittleO_log_rpow_atTop hhalf).tendsto_div_nhds_zero
+  rw [zero_mul] at hlim
+  refine hlim.congr' ?_
+  filter_upwards [eventually_gt_atTop (0 : ℝ)] with x hx
+  rw [div_mul_div_comm, ← rpow_add hx, add_halves, rpow_one, div_mul_eq_mul_div]
+
+/-- Shifting the logarithm keeps rounded-up logarithmic orders negligible against every positive
+power: for all reals `B` and `c` and every `s > 0`, `⌈B * log (x + c)⌉₊ / x ^ s` tends to zero as
+`x → ∞`. -/
+theorem tendsto_natCeil_mul_log_add_div_rpow_atTop_nhds_zero (B c : ℝ) {s : ℝ} (hs : 0 < s) :
+    Tendsto (fun x : ℝ ↦ (⌈B * log (x + c)⌉₊ : ℝ) / x ^ s) atTop (𝓝 0) := by
+  -- Compare with `⌈B * log (x + c)⌉₊ / (x + c) ^ s`, as `((x + c) / x) ^ s` tends to `1`.
+  have hratio := (TauCeti.tendsto_add_div_add_atTop c 0).rpow_const (p := s) (Or.inr hs.le)
+  have hlim := ((tendsto_natCeil_mul_log_div_rpow_atTop_nhds_zero B hs).comp
+    (tendsto_atTop_add_const_right atTop c tendsto_id)).mul hratio
+  rw [one_rpow, zero_mul] at hlim
+  refine hlim.congr' ?_
+  filter_upwards [eventually_gt_atTop 0, eventually_gt_atTop (-c)] with x hx hxc
+  have hx' : 0 < x + c := by linarith
+  simp only [Function.comp_apply, id, add_zero]
+  rw [div_rpow hx'.le hx.le]
+  field_simp [(rpow_pos_of_pos hx' s).ne']
+
+/-- For `B ≠ 0`, the power `B ^ q⁻¹` tends to `1` as the real number `q` tends to `∞`. -/
+theorem tendsto_const_rpow_inv_atTop {B : ℝ} (hB : B ≠ 0) :
+    Tendsto (fun q : ℝ => B ^ q⁻¹) atTop (𝓝 1) := by
+  simpa only [Function.comp_def, rpow_zero] using
+    (continuousAt_const_rpow hB).tendsto.comp tendsto_inv_atTop_zero
+
+/-- For any real numbers `a` and `b`, `(1 + a / x) ^ (b * x)` converges to `exp (a * b)` as the
+real number `x` tends to infinity. -/
+theorem tendsto_one_add_div_rpow_mul_exp (a b : ℝ) :
+    Tendsto (fun x : ℝ ↦ (1 + a / x) ^ (b * x)) atTop (𝓝 (exp (a * b))) := by
+  have h1 : Tendsto (fun x : ℝ ↦ ((1 + a / x) ^ x) ^ b) atTop (𝓝 (exp a ^ b)) :=
+    (tendsto_one_add_div_rpow_exp a).rpow_const (Or.inl (exp_pos _).ne')
+  rw [← exp_mul] at h1
+  have hpos : ∀ᶠ x : ℝ in atTop, 0 ≤ 1 + a / x := by
+    have h0 : Tendsto (fun x : ℝ ↦ 1 + a / x) atTop (𝓝 1) := by
+      simpa using tendsto_const_nhds.add (tendsto_const_nhds.div_atTop (tendsto_id (α := ℝ)))
+    exact (h0.eventually (lt_mem_nhds zero_lt_one)).mono fun _ h ↦ h.le
+  refine h1.congr' ?_
+  filter_upwards [hpos] with x hbase
+  rw [← rpow_mul hbase, mul_comm x b]
+
+/-- For `δ > 0` and every real `c`, the power saving `L ^ (-δ)` beats two logarithms:
+`L ^ (1 - δ) * log (1 + L / c) = o(L / log L)` as `L → ∞`. -/
+theorem isLittleO_rpow_one_sub_mul_log_one_add_div_div_log_atTop {δ : ℝ} (hδ : 0 < δ) (c : ℝ) :
+    (fun L : ℝ ↦ L ^ (1 - δ) * log (1 + L / c)) =o[atTop] fun L ↦ L / log L := by
+  have hlog : (fun L : ℝ ↦ log (1 + L / c)) =O[atTop] log := by
+    simpa [div_eq_inv_mul] using isBigO_log_add_mul_log_atTop 1 c⁻¹
+  -- The two logarithms together are `o(L ^ δ)`.
+  have h1 : (fun L : ℝ ↦ log L * log (1 + L / c)) =o[atTop] fun L ↦ L ^ δ :=
+    (((isBigO_refl log atTop).mul hlog).congr_right fun L ↦ by
+      rw [rpow_two, sq]).trans_isLittleO (isLittleO_log_rpow_rpow_atTop 2 hδ)
+  -- Multiply by `L ^ (1 - δ)`, then move `log L` to the denominator.
+  have h2 : (fun L : ℝ ↦ log L * (L ^ (1 - δ) * log (1 + L / c))) =o[atTop] fun L ↦ L := by
+    refine (((isBigO_refl (fun L : ℝ ↦ L ^ (1 - δ)) atTop).mul_isLittleO h1).congr_left
+      fun L ↦ by ring).congr' .rfl ?_
+    filter_upwards [eventually_gt_atTop 0] with L hL
+    rw [← rpow_add hL, sub_add_cancel, rpow_one]
+  exact (isLittleO_mul_iff_isLittleO_div
+    ((tendsto_log_atTop.eventually_gt_atTop 0).mono fun _ h ↦ h.ne')).1 h2
 
 end Real

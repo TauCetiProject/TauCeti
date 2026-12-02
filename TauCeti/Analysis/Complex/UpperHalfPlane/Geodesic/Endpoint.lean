@@ -54,10 +54,10 @@ dilation to itself or to its inverse either is a dilation or exchanges `0` and `
 * `TauCeti.UpperHalfPlane.boundaryLeftHalfPlane g`: the open arc of ideal points to the left of
   `geodesicLine g`, with `coe_mem_boundaryLeftHalfPlane_iff` and
   `infty_mem_boundaryLeftHalfPlane_iff`.
-* `TauCeti.UpperHalfPlane.exists_smul_zero_eq_and_smul_infty_eq`: every ordered pair of distinct
-  ideal points are the endpoints of a geodesic line.
 * `TauCeti.UpperHalfPlane.exists_geodesicLine_zero_eq_and_smul_infty_eq`: a geodesic line from any
   point of `ℍ` to any ideal point.
+* `TauCeti.UpperHalfPlane.dilation_smul_eq_self_iff`: a nontrivial dilation fixes exactly the
+  ideal points `0` and `∞`.
 * `TauCeti.UpperHalfPlane.exists_eq_conj_dilation_of_two_lt_abs_trace`: the hyperbolic normal form,
   every hyperbolic element of `PSL(2, ℝ)` is conjugate to a nontrivial dilation.
 * `TauCeti.UpperHalfPlane.exists_eq_dilation_or_antidiag_of_conj_dilation`: an element normalizing
@@ -112,10 +112,23 @@ theorem dilation_smul_coe (s x : ℝ) :
     rw [div_eq_mul_inv, ← Real.exp_neg, neg_neg, mul_right_comm, ← Real.exp_add, add_halves]
   simp [OnePoint.smul_some_eq_ite, Real.exp_ne_zero, h]
 
-private theorem pslS_eq_mk :
-    pslS = ((Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) ModularGroup.S : SL(2, ℝ)) :
-      PSL(2, ℝ)) := by
-  rw [pslS_def, psl2zToPSL2R_mk, sl2zToPSL2R_apply]
+/-- A nontrivial dilation fixes exactly the ideal points `0` and `∞`. -/
+theorem dilation_smul_eq_self_iff {s : ℝ} (hs : s ≠ 0) {η : OnePoint ℝ} :
+    ((dilation s : SL(2, ℝ)) : PSL(2, ℝ)) • η = η ↔ η = ((0 : ℝ) : OnePoint ℝ) ∨ η = ∞ := by
+  induction η using OnePoint.rec with
+  | infty =>
+    rw [dilation_smul_infty]
+    simp
+  | coe x =>
+    have hs1 : Real.exp s - 1 ≠ 0 := sub_ne_zero.2 fun h ↦ hs (Real.exp_eq_one_iff s |>.1 h)
+    rw [dilation_smul_coe, OnePoint.coe_eq_coe]
+    simp only [OnePoint.coe_eq_coe, OnePoint.coe_ne_infty, or_false]
+    constructor
+    · intro h
+      have : (Real.exp s - 1) * x = 0 := by linarith
+      exact (mul_eq_zero.1 this).resolve_left hs1
+    · rintro rfl
+      simp
 
 /-- `pslS`, the class of `z ↦ -1/z`, sends the ideal point `0` to `∞`. -/
 @[simp]
@@ -362,19 +375,6 @@ theorem re_geodesicLine_lt {g : PSL(2, ℝ)} {e₀ e₁ : ℝ}
 
 /-! ### Existence and uniqueness from the endpoints -/
 
-/-- Every ordered pair of distinct ideal points are the backward and forward endpoints of a
-geodesic line. -/
-theorem exists_smul_zero_eq_and_smul_infty_eq {ξ η : OnePoint ℝ} (h : ξ ≠ η) :
-    ∃ g : PSL(2, ℝ), g • ((0 : ℝ) : OnePoint ℝ) = ξ ∧ g • (∞ : OnePoint ℝ) = η := by
-  obtain ⟨k, hk⟩ := MulAction.exists_smul_eq PSL(2, ℝ) (∞ : OnePoint ℝ) η
-  have hne : k⁻¹ • ξ ≠ ∞ := by
-    rw [ne_eq, inv_smul_eq_iff, hk]
-    exact h
-  obtain ⟨x, hx⟩ := OnePoint.ne_infty_iff_exists.1 hne
-  refine ⟨k * upperRightHom x, ?_, ?_⟩
-  · rw [mul_smul, upperRightHom_smul_coe, zero_add, hx, smul_inv_smul]
-  · rw [mul_smul, upperRightHom_smul_infty, hk]
-
 /-- An element of `PSL(2, ℝ)` fixing the ideal points `0` and `∞` is a dilation. -/
 theorem exists_eq_dilation_of_smul_zero_of_smul_infty {k : PSL(2, ℝ)}
     (h₀ : k • ((0 : ℝ) : OnePoint ℝ) = ((0 : ℝ) : OnePoint ℝ)) (h₁ : k • (∞ : OnePoint ℝ) = ∞) :
@@ -461,7 +461,7 @@ theorem exists_eq_conj_dilation_of_two_lt_abs_trace {A : SL(2, ℝ)}
       (A : PSL(2, ℝ)) = g * ((dilation s : SL(2, ℝ)) : PSL(2, ℝ)) * g⁻¹ := by
   obtain ⟨ξ, η, hne, hξ, hη⟩ :=
     Matrix.ProjectiveSpecialLinearGroup.exists_ne_smul_eq_self_of_two_lt_abs_trace h
-  obtain ⟨g, rfl, rfl⟩ := exists_smul_zero_eq_and_smul_infty_eq hne
+  obtain ⟨g, rfl, rfl⟩ := OnePoint.exists_psl_smul_zero_infty_eq hne
   obtain ⟨s, hs⟩ := exists_eq_conj_dilation_of_smul_eq_self hξ hη
   refine ⟨g, s, ?_, hs⟩
   rintro rfl

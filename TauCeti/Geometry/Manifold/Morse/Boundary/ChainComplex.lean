@@ -10,6 +10,8 @@ public import TauCeti.Algebra.Homology.EulerCharacteristic.ChainComplex
 public import TauCeti.Algebra.Homology.EulerCharacteristic.MorseInequalities
 public import TauCeti.Geometry.Manifold.Morse.EulerCharacteristic
 public import Mathlib.Algebra.Field.ZMod
+import TauCeti.Algebra.Homology.ModuleCat.Finrank
+import TauCeti.Data.Finsupp.MapDomain
 
 /-!
 # The mod-two Morse chain complex of a compact manifold
@@ -23,8 +25,9 @@ adapted to `f` satisfying the Morse–Smale condition. This file packages the mo
 The term in degree `n` is the free `ZMod 2`-module on the critical points of index `n`, and the
 differential from degree `n + 1` to degree `n` counts trajectories modulo two
 (`IsMorseSmale.morseBoundaryAt`). Including the graded chains into all chains intertwines this
-differential with the total boundary (`IsMorseSmale.mapDomain_morseBoundaryAt`), so the graded
-boundary squares to zero because the total one does
+differential with the total boundary (`IsMorseSmale.mapDomain_morseBoundaryAt`), and so does
+restricting all chains to the graded ones (`IsMorseSmale.morseBoundaryAt_subtypeDomain`), so the
+graded boundary squares to zero because the total one does
 (`IsMorseSmale.morseBoundary_comp_morseBoundary`).
 
 The terms are finite-dimensional, of dimension the number `cₙ` of critical points of index `n`
@@ -49,6 +52,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 * `morseBoundaryAt`: the mod-two Morse boundary from index `n + 1` to index `n`.
 * `morseBoundaryAt_comp_morseBoundaryAt`: consecutive graded boundaries compose to zero.
 * `mapDomain_morseBoundaryAt`: the graded boundary is the restriction of the total boundary.
+* `morseBoundaryAt_subtypeDomain`: the part of index `n` of the total boundary of a chain is the
+  graded boundary of its part of index `n + 1`.
+* `morseBoundary_mapDomain_eq_zero_of_index_zero`: chains of index zero are cycles.
 * `morseComplex`: the mod-two Morse chain complex, indexed by `ℕ`.
 * `finrank_morseComplex_X`: its term in degree `n` has dimension the number of critical points of
   index `n`.
@@ -141,9 +147,46 @@ theorem mapDomain_morseBoundaryAt {n : ℕ}
       (h.morseBoundaryAt_apply hf c ⟨r, hr⟩)
   · -- Outside index `n` both sides vanish: the left side by support, the right side because every
     -- boundary coefficient from index `n + 1` to `r` is zero.
-    rw [Finsupp.mapDomain_of_notMem_range _ _ fun ⟨q, hq⟩ ↦ hr (hq ▸ q.2), Finsupp.sum]
+    rw [Finsupp.mapDomain_of_notMem_range _ _ fun ⟨q, hq⟩ ↦ hr (hq ▸ q.property), Finsupp.sum]
     refine (Finset.sum_eq_zero fun p _ ↦ ?_).symm
     rw [h.morseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one hf (by grind), mul_zero]
+
+/-- **Restricting to an index intertwines the total and graded Morse boundaries.** The part of
+index `n` of the total Morse boundary of a chain is the graded boundary of its part of index
+`n + 1`: the total boundary lowers the index by exactly one. -/
+@[simp]
+theorem morseBoundaryAt_subtypeDomain {n : ℕ} (c : criticalPoints 𝓘(ℝ, E) f →₀ ZMod 2) :
+    h.morseBoundaryAt hf n (c.subtypeDomain fun p : criticalPoints 𝓘(ℝ, E) f ↦
+        manifoldMorseIndex 𝓘(ℝ, E) f p = n + 1) =
+      (h.morseBoundary hf c).subtypeDomain fun q : criticalPoints 𝓘(ℝ, E) f ↦
+        manifoldMorseIndex 𝓘(ℝ, E) f q = n := by
+  induction c using Finsupp.induction_linear with
+  | zero => simp
+  | add c c' hc hc' => simp [hc, hc']
+  | single p a =>
+    ext q
+    rw [Finsupp.subtypeDomain_apply, morseBoundary_single_apply]
+    let P (x : criticalPoints 𝓘(ℝ, E) f) : Prop := manifoldMorseIndex 𝓘(ℝ, E) f x = n + 1
+    by_cases hp : P p
+    · rw [Finsupp.subtypeDomain_single_of_pos (p := P) hp, morseBoundaryAt_single_apply]
+    · -- Off index `n + 1` both sides vanish: the restriction of `a • p` is zero, and so is the
+      -- boundary coefficient from `p` to a critical point of index `n`.
+      have hpq : manifoldMorseIndex 𝓘(ℝ, E) f p ≠ manifoldMorseIndex 𝓘(ℝ, E) f q + 1 := by
+        rw [q.property]; exact hp
+      rw [Finsupp.subtypeDomain_single_of_neg (p := P) hp]
+      simp [h.morseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one hf hpq]
+
+/-- **Chains of index zero are cycles.** The total mod-two Morse boundary vanishes on chains of
+critical points of index zero, since a critical point of index zero bounds no trajectories to a
+critical point of lower index. -/
+theorem morseBoundary_mapDomain_eq_zero_of_index_zero
+    (c : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = 0} →₀ ZMod 2) :
+    h.morseBoundary hf (c.mapDomain Subtype.val) = 0 := by
+  ext r
+  rw [morseBoundary_apply, Finsupp.sum_mapDomain_index (fun _ ↦ zero_mul _) fun _ _ _ ↦ add_mul ..]
+  refine Finset.sum_eq_zero fun p _ ↦ ?_
+  dsimp only
+  rw [h.morseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one hf (by grind), mul_zero]
 
 /-- **The graded mod-two Morse boundary squares to zero.** -/
 @[simp]
@@ -225,7 +268,7 @@ theorem isZero_morseComplex_X_of_finrank_lt {n : ℕ} (hn : finrank ℝ E < n) :
     IsZero ((h.morseComplex hf).X n) := by
   rw [morseComplex_X, ModuleCat.isZero_iff_subsingleton]
   have : IsEmpty {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n} :=
-    ⟨fun p ↦ (manifoldMorseIndex_le_finrank.trans_lt hn).ne p.2⟩
+    ⟨fun p ↦ (manifoldMorseIndex_le_finrank.trans_lt hn).ne p.property⟩
   infer_instance
 
 /-- The mod-two Morse homology is finite-dimensional. -/

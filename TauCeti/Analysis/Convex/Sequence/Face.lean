@@ -32,10 +32,15 @@ unbounded domain. Finite unit slopes before a finite face are strictly less than
 on the face they equal its slope, and after it they are strictly greater. Consequently, on a
 domain with a first finite index, a finite face's left and right endpoints count the unit
 slopes respectively below and at most the face slope, and the unit edges of the face slope are
-exactly those inside the face, so their number is its width. These absolute endpoints are the
+exactly those inside the face, so their number is its width. If moreover `h 0 ≤ a`, the height
+at the number `N` of unit slopes at most `σ` is at most `a + σ N`. These absolute endpoints are the
 geometric interface later used to identify extremal coefficients and count slope multiplicities.
 A sequence lying above a line of slope `τ` meets every line of smaller slope only finitely often,
 which bounds the supporting faces of smaller slope.
+
+When a supporting line meets the sequence at index `m`, the finite heights through `m`
+compute the supporting value at all slopes at most that of the line
+(`TauCeti.IsSupportingLine.exists_finset_supportingValue_eq_inf'_of_mem_supportingFace`).
 
 A supporting line of a point set also supports its lower convex envelope, and every contact
 point with the points is a contact point with the envelope. The envelope touches the line no
@@ -141,6 +146,38 @@ theorem supportingValue_eq_coe_of_mem_supportingFace {h : ℕ → WithTop ℝ} {
     (hc : IsSupportingLine h σ c) {n : ℕ} (hn : n ∈ supportingFace h σ c) :
     supportingValue h σ = (c : EReal) :=
   le_antisymm (supportingValue_le_coe_of_mem_supportingFace hn) (isSupportingLine_iff.mp hc)
+
+/-- If a supporting line of slope `τ` meets the height sequence at `m`, the finite heights
+at indices at most `m` compute the supporting value at every slope `σ ≤ τ`. -/
+theorem IsSupportingLine.exists_finset_supportingValue_eq_inf'_of_mem_supportingFace
+    {a : ℕ → WithTop ℝ} {τ c : ℝ} (hc : IsSupportingLine a τ c) {m : ℕ}
+    (hm : m ∈ supportingFace a τ c) :
+    ∃ (I : Finset ℕ) (hI : I.Nonempty),
+      (∀ n, n ∈ I ↔ n ≤ m ∧ a n ≠ ⊤) ∧
+      ∀ σ ≤ τ, supportingValue a σ =
+        ((I.inf' hI (fun n => (a n).untop₀ - σ * n) : ℝ) : EReal) := by
+  classical
+  let I := (Finset.range (m + 1)).filter (fun n => a n ≠ ⊤)
+  have hmem (n : ℕ) : n ∈ I ↔ n ≤ m ∧ a n ≠ ⊤ := by simp [I]
+  have hmEq : a m = ((c + τ * m : ℝ) : WithTop ℝ) := mem_supportingFace.mp hm
+  have hmI : m ∈ I := (hmem m).mpr ⟨le_rfl, hmEq ▸ WithTop.coe_ne_top⟩
+  refine ⟨I, ⟨m, hmI⟩, hmem, fun σ hστ => ?_⟩
+  let tilt (n : ℕ) : ℝ := (a n).untop₀ - σ * n
+  obtain ⟨j, hj, hjEq⟩ := I.exists_mem_eq_inf' ⟨m, hmI⟩ tilt
+  rw [hjEq]
+  refine supportingValue_eq_coe_of_mem_supportingFace (n := j) (isSupportingLine_iff.mpr ?_) ?_
+  · refine coe_le_supportingValue_iff_untop₀.mpr fun n hn => le_sub_iff_add_le.mp ?_
+    have hle (k : ℕ) (hk : k ∈ I) : tilt j ≤ tilt k := hjEq ▸ I.inf'_le tilt hk
+    by_cases hnm : n ≤ m
+    · exact hle n ((hmem n).mpr ⟨hnm, hn⟩)
+    · have hbound := WithTop.untop₀_le_untop₀ hn (isSupportingLine_iff_forall.mp hc n)
+      have hmul : 0 ≤ (τ - σ) * (n - (m : ℝ)) :=
+        mul_nonneg (sub_nonneg.mpr hστ) (sub_nonneg.mpr (by exact_mod_cast (le_of_not_ge hnm)))
+      refine (hle m hmI).trans ?_
+      simp only [tilt, hmEq, WithTop.untop₀_coe] at hbound ⊢
+      nlinarith only [hbound, hmul]
+  · simpa only [mem_supportingFace, tilt, sub_add_cancel] using
+      (WithTop.coe_untop₀_of_ne_top ((hmem j).mp hj).2).symm
 
 /-- A height sequence with a finite nonempty domain touches a supporting line of every slope,
 and has a least contact index with it. The sequence need not be convex, so the contact set
@@ -475,6 +512,24 @@ theorem finite_setOf_unitSlope_le (hf : IsFiniteFace h σ l u) (hh : IsConvexSeq
     {i | i ∈ finiteEdges h ∧ unitSlope h i ≤ σ}.Finite :=
   (Set.finite_Iio u).subset fun _ hi ↦ Set.mem_Iio.mpr <| lt_of_not_ge fun hui ↦
     (hf.lt_unitSlope hh hi.1 hui).not_ge hi.2
+
+/-- **Slope counts lie under the line of slope `σ` through `(0, a)`.** If `h 0 ≤ a` and `h` has
+a finite face of slope `σ`, let `N` be the number of finite unit edges of slope at most `σ`. Then
+`h N ≤ a + σ N`: these edges are the first `N` edges, and their slopes are at most `σ`. -/
+theorem apply_ncard_setOf_unitSlope_le_le (hf : IsFiniteFace h σ l u) (hh : IsConvexSeq h)
+    {a : ℝ} (h0 : h 0 ≤ a) :
+    h {i | i ∈ finiteEdges h ∧ unitSlope h i ≤ σ}.ncard ≤
+      ((a + σ * {i | i ∈ finiteEdges h ∧ unitSlope h i ≤ σ}.ncard : ℝ) : WithTop ℝ) := by
+  -- The right endpoint of the face is the number of these edges.
+  have hu := hf.right_eq_start_add_ncard_unitSlope_le hh (a := 0)
+    (ne_top_of_le_ne_top WithTop.coe_ne_top h0) fun n _ ↦ n.zero_le
+  rw [zero_add] at hu
+  rw [← hu, ← WithTop.coe_untop₀_of_ne_top hf.right_ne_top, WithTop.coe_le_coe]
+  -- The line of slope `σ` through the right endpoint supports `h`, in particular at `0`.
+  have h0' := (hf.isSupportingLine_untop₀_sub (Set.right_mem_Icc.mpr hf.left_le_right) 0).trans h0
+  rw [WithTop.coe_le_coe] at h0'
+  push_cast at h0'
+  linarith
 
 end IsFiniteFace
 

@@ -109,7 +109,7 @@ theorem endOfPoint_tmul_mem_baseChange (N : Subcomodule R C M) (g : C →ₐ[R] 
     | tmul n c =>
         simp only [TensorProduct.map_tmul, Submodule.coe_subtype, LinearMap.id_coe, id_eq,
           LinearMap.lTensor_tmul, AlgHom.toLinearMap_apply, TensorProduct.comm_tmul]
-        exact Submodule.tmul_mem_baseChange_of_mem _ n.2
+        exact Submodule.tmul_mem_baseChange_of_mem _ n.property
   obtain ⟨t, ht⟩ := N.coact_mem hm
   rw [Comodule.endOfPoint_tmul, ← ht]
   exact hmap t
@@ -127,7 +127,7 @@ theorem endOfPoint_mapsTo_baseChange (N : Subcomodule R C M) (g : C →ₐ[R] A)
       exact (N.toSubmodule.baseChange A).add_mem hs ht
   | tmul a m =>
       rw [LinearMap.baseChange_tmul]
-      exact N.endOfPoint_tmul_mem_baseChange g a m.2
+      exact N.endOfPoint_tmul_mem_baseChange g a m.property
 
 /-- Contracting the action of an algebra-valued point against a linear functional on the value
 algebra preserves every subcomodule. -/
@@ -169,6 +169,14 @@ theorem ofEndOfPointStable_toSubmodule (N : Submodule k M)
       Comodule.endOfPoint M g (1 ⊗ₜ[k] m) ∈ N.baseChange K) :
     (ofEndOfPointStable N hN).toSubmodule = N :=
   (rfl)
+
+/-- Membership in the point-stable subcomodule is membership in the prescribed submodule. -/
+@[simp]
+theorem mem_ofEndOfPointStable (N : Submodule k M)
+    (hN : ∀ (g : C →ₐ[k] K) {m : M}, m ∈ N →
+      Comodule.endOfPoint M g (1 ⊗ₜ[k] m) ∈ N.baseChange K) {m : M} :
+    m ∈ ofEndOfPointStable N hN ↔ m ∈ N :=
+  Iff.rfl
 
 end Subcomodule
 

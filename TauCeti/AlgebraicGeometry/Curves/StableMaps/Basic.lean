@@ -43,8 +43,12 @@ and every section of the target gives a constant prestable map.
   the pullback of `F` along `C ×_S T ⟶ C` and `V ×_S T ⟶ V`.
 * `TauCeti.AlgebraicGeometry.PrestableMap.isPullback_pullback_ev`: the base-changed evaluations
   are the base changes of the evaluations.
+* `TauCeti.AlgebraicGeometry.PrestableMap.image_postcomp_map`: the image of a set under a
+  postcomposed map is the image of its image.
 * `TauCeti.AlgebraicGeometry.PrestableMap.pullback_const`: base change of a constant map is the
   constant map through the base-changed section.
+* `TauCeti.AlgebraicGeometry.PrestableMap.pullback_postcomp`: base change of a postcomposed map
+  is the postcomposition of the base change with the base change of the morphism of targets.
 
 ## References
 
@@ -135,6 +139,20 @@ theorem isPullback_pullback_map (g : T ⟶ S) :
   .of_right (by rw [w, F.w]; exact (IsPullback.of_hasPullback _ g).flip)
     (F.pullback_map_fst g) (IsPullback.of_hasPullback q g).flip
 
+/-- **A map whose base change along a surjection is constant is constant.** -/
+theorem subsingleton_range_map_of_pullback (g : T ⟶ S) [Surjective g]
+    (h : (Set.range (F.pullback g).map).Subsingleton) : (Set.range F.map).Subsingleton := by
+  have key (c : (F.pullback g).curve.total) :
+      F.map (Limits.pullback.fst F.curve.toBase g c) =
+        Limits.pullback.fst q g ((F.pullback g).map c) := by
+    have := congr($(F.pullback_map_fst g) c)
+    simp only [Scheme.Hom.comp_apply] at this
+    exact this.symm
+  rintro _ ⟨a, rfl⟩ _ ⟨b, rfl⟩
+  obtain ⟨a, rfl⟩ := (Limits.pullback.fst F.curve.toBase g).surjective a
+  obtain ⟨b, rfl⟩ := (Limits.pullback.fst F.curve.toBase g).surjective b
+  exact (key a).trans ((congrArg _ (h ⟨a, rfl⟩ ⟨b, rfl⟩)).trans (key b).symm)
+
 /-- The base-changed evaluations lie over the original evaluations. -/
 @[reassoc (attr := simp)]
 theorem pullback_ev_fst (g : T ⟶ S) (i : Fin n) :
@@ -177,6 +195,15 @@ theorem postcomp_ev {r : W ⟶ S} (h : V ⟶ W) (hh : h ≫ r = q) (i : Fin n) :
     (F.postcomp h hh).ev i = F.ev i ≫ h :=
   -- By definition, the evaluation is `sᵢ ≫ F ≫ h`.
   (Category.assoc (F.curve.marking i) F.map h).symm
+
+/-- The image of a set under the map of a postcomposed prestable map is its image under the
+original map, pushed forward along the morphism of targets. -/
+theorem image_postcomp_map {r : W ⟶ S} (h : V ⟶ W) (hh : h ≫ r = q) (E : Set F.curve.total) :
+    (F.postcomp h hh).map '' E = h '' (F.map '' E) := by
+  rw [Set.image_image]
+  -- The source curve of `F.postcomp h hh` is that of `F`, and its map is `F.map ≫ h`
+  -- (`postcomp_curve`, `postcomp_map`); the pointwise identity is stated on that curve.
+  exact Set.image_congr fun x _ ↦ Scheme.Hom.comp_apply F.map h x
 
 /-- Postcomposition with the identity of the target does nothing. -/
 @[simp]
@@ -225,6 +252,16 @@ theorem pullback_const (P : PointedPrestableFamily S n) (σ : S ⟶ V) (hσ : σ
   · rw [Limits.pullback.lift_snd]
     exact ((Category.assoc (P.pullback g).toBase _ _).trans
       (by rw [Limits.pullback.lift_snd, Category.comp_id]; exact P.pullback_toBase g)).symm
+
+/-- The base change of a postcomposed map is the postcomposition of the base change with the base
+change `V ×_S T ⟶ W ×_S T` of the morphism of targets. -/
+theorem pullback_postcomp {r : W ⟶ S} (h : V ⟶ W) (hh : h ≫ r = q) (g : T ⟶ S) :
+    (F.postcomp h hh).pullback g =
+      (F.pullback g).postcomp (pullback.map q g r g h (𝟙 T) (𝟙 S) (by simp [hh]) (by simp))
+        (by simp) := by
+  dsimp only [postcomp, pullback, PointedPrestableFamily.pullback]
+  congr 1
+  apply pullback.hom_ext <;> simp
 
 end PrestableMap
 

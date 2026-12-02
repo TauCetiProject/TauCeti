@@ -27,6 +27,11 @@ the fundamental identity alone forces each summand `e * f` down to `1`.
   the count is maximal exactly when `e = f = 1` at every prime above `P`.
 * `Ideal.bijective_algebraMap_quotient_of_ncard_primesOver_eq_finrank` —
   for `P` maximal, the same count makes the residue map `R ⧸ P → S ⧸ Q` bijective.
+* `Ideal.ncard_primesOver_eq_finrank_tower_bot` — in a tower `R → S → T`, a maximal count of
+  primes of `T` above `P` forces a maximal count of primes of `S` above `P`: complete splitting
+  descends to subextensions.
+* `Ideal.ncard_primesOver_eq_finrank_tower_top` — in the same tower, it also forces a maximal
+  count of primes of `T` above each prime of `S` above `P`.
 
 ## Provenance
 
@@ -34,7 +39,10 @@ Built directly on Mathlib's fundamental identity for finite flat extensions of d
 (`Ideal.sum_ramification_inertia_eq_finrank`). The residue-field consequence additionally uses
 Mathlib's identification of the inertia degree with the rank of the residue extension
 (`Ideal.inertiaDeg_eq_of_isMaximal`) and its characterisation of rank-one algebras over a field
-(`Algebra.finrank_eq_one_iff_bijective_algebraMap`).
+(`Algebra.finrank_eq_one_iff_bijective_algebraMap`). The descent to subextensions uses the
+multiplicativity of ramification indices and inertia degrees in towers
+(`Ideal.ramificationIdx_tower`, `Ideal.inertiaDeg_tower`) and lying over
+(`Ideal.nonempty_primesOver`); the passage to the top of a tower uses the same multiplicativity.
 -/
 
 public section
@@ -58,7 +66,7 @@ theorem ramificationIdx_eq_one_and_inertiaDeg_eq_one_of_ncard_primesOver_eq_finr
   -- the fundamental identity writes the rank as `∑ e * f` over the primes above `P`; each
   -- summand is at least `1`, and their number already accounts for the whole rank
   exact mul_eq_one.mp ((Finset.sum_eq_sum_iff_of_le fun q _ ↦
-    Nat.one_le_of_lt (Nat.mul_pos (ramificationIdx_pos R q.1) (inertiaDeg_pos q.1 R))).mp h.symm
+    Nat.one_le_of_lt (Nat.mul_pos (ramificationIdx_pos R q.val) (inertiaDeg_pos q.val R))).mp h.symm
     ⟨Q, ‹_›, ‹_›⟩ (Finset.mem_univ _)).symm
 
 /-- **The count criterion for complete splitting.** The number of primes of `S` lying over a
@@ -75,7 +83,7 @@ theorem ncard_primesOver_eq_finrank_iff_forall_ramificationIdx_eq_one_and_inerti
     fun h ↦ ?_⟩
   have := (Algebra.QuasiFinite.finite_primesOver (S := S) P).fintype
   rw [← Ideal.sum_ramification_inertia_eq_finrank (p := P),
-    Finset.sum_congr rfl fun q _ ↦ by rw [(h q.1 q.2).1, (h q.1 q.2).2, mul_one]]
+    Finset.sum_congr rfl fun q _ ↦ by rw [(h q.val q.property).1, (h q.val q.property).2, mul_one]]
   simp
 
 /-- **A maximal count of primes above `P` makes the residue extension trivial.** If `P` is maximal
@@ -90,5 +98,45 @@ theorem bijective_algebraMap_quotient_of_ncard_primesOver_eq_finrank
   let := Ideal.Quotient.field P
   rw [← Algebra.finrank_eq_one_iff_bijective_algebraMap, ← inertiaDeg_eq_of_isMaximal P Q]
   exact (ramificationIdx_eq_one_and_inertiaDeg_eq_one_of_ncard_primesOver_eq_finrank P Q hsplit).2
+
+/-- **Complete splitting descends to subextensions.** In a tower `R → S → T` of finite flat
+extensions, with `S → T` injective, if a prime `P` of `R` has as many primes above it in `T` as
+the rank of `T` allows, then it has as many primes above it in `S` as the rank of `S` allows.
+Every prime of `S` above `P` has a prime of `T` above it, and `e` and `f` are multiplicative in
+the tower. -/
+theorem ncard_primesOver_eq_finrank_tower_bot {R S T : Type*} [CommRing R] [IsDomain R]
+    [CommRing S] [CommRing T] [Algebra R S] [Algebra R T] [Algebra S T] [IsScalarTower R S T]
+    [Module.Finite R S] [Module.Flat R S] [Module.Finite R T] [Module.Flat R T] [Module.Flat S T]
+    [FaithfulSMul S T] (P : Ideal R) [P.IsPrime] (hsplit : (P.primesOver T).ncard = finrank R T) :
+    (P.primesOver S).ncard = finrank R S := by
+  have : Module.Finite S T := .of_restrictScalars_finite R S T
+  rw [ncard_primesOver_eq_finrank_iff_forall_ramificationIdx_eq_one_and_inertiaDeg_eq_one]
+  rintro q ⟨_, _⟩
+  obtain ⟨⟨Q, _, _⟩⟩ := q.nonempty_primesOver (S := T)
+  have : Q.LiesOver P := .trans Q q P
+  obtain ⟨he, hf⟩ := ramificationIdx_eq_one_and_inertiaDeg_eq_one_of_ncard_primesOver_eq_finrank
+    P Q hsplit
+  rw [ramificationIdx_tower (q := q)] at he
+  rw [inertiaDeg_tower (q := q)] at hf
+  exact ⟨Nat.eq_one_of_mul_eq_one_right he, Nat.eq_one_of_mul_eq_one_right hf⟩
+
+/-- **Complete splitting passes to the top of a tower.** In a tower `R → S → T` of finite flat
+extensions of domains, if a prime `P` of `R` has as many primes above it in `T` as the rank of `T`
+allows, then so does every prime `p` of `S` above `P`, relative to `S`. Each prime of `T` above
+`p` lies over `P`, and `e` and `f` are multiplicative in the tower. -/
+theorem ncard_primesOver_eq_finrank_tower_top {R S T : Type*} [CommRing R] [IsDomain R]
+    [CommRing S] [IsDomain S] [CommRing T] [Algebra R S] [Algebra R T] [Algebra S T]
+    [IsScalarTower R S T] [Module.Finite R T] [Module.Flat R T] [Module.Flat S T] (P : Ideal R)
+    (p : Ideal S) [p.IsPrime] [p.LiesOver P] (hsplit : (P.primesOver T).ncard = finrank R T) :
+    (p.primesOver T).ncard = finrank S T := by
+  have : Module.Finite S T := .of_restrictScalars_finite R S T
+  rw [ncard_primesOver_eq_finrank_iff_forall_ramificationIdx_eq_one_and_inertiaDeg_eq_one]
+  rintro Q ⟨_, _⟩
+  have : Q.LiesOver P := .trans Q p P
+  obtain ⟨he, hf⟩ := ramificationIdx_eq_one_and_inertiaDeg_eq_one_of_ncard_primesOver_eq_finrank
+    P Q hsplit
+  rw [ramificationIdx_tower (q := p)] at he
+  rw [inertiaDeg_tower (q := p)] at hf
+  exact ⟨Nat.eq_one_of_mul_eq_one_left he, Nat.eq_one_of_mul_eq_one_left hf⟩
 
 end Ideal

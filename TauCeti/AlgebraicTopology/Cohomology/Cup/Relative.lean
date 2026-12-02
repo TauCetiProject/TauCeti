@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.Monoidal.KoszulBraiding
 public import TauCeti.AlgebraicTopology.Cohomology.CrossProduct
 public import TauCeti.AlgebraicTopology.Cohomology.MayerVietoris.Pair
 public import TauCeti.AlgebraicTopology.Singular.AlexanderWhitney.RelativeCup
@@ -68,7 +69,10 @@ relative chains (`TauCeti/AlgebraicTopology/Singular/AlexanderWhitney/RelativeCu
   the targets (`TopCat.singularRelativeCupPullback_singularCohomologyMap`) and its image in
   absolute cohomology (`TopCat.singularCohomologyπ_singularRelativeCupPullback`).  The relative
   cross product is its case of the two projections of a product
-  (`TauCeti.singularRelativeCross_eq_singularRelativeCupPullback`).
+  (`TauCeti.singularRelativeCross_eq_singularRelativeCupPullback`).  With coefficients in a
+  commutative ring, its Kronecker pairing with the image of a homology cross product is the
+  product of the Kronecker pairings
+  (`TopCat.singularKronecker_singularRelativeCupPullback_fst_snd_singularHomologyCross`).
 
 ## References
 
@@ -330,7 +334,7 @@ theorem singularCup_gradedComm (P : TopPair.{w})
   subst hu hμ
   rw [singularCup_def, ← TauCeti.ChainComplex.cup_eq_of_homotopy
       (H := P.rightAlexanderWhitneyDiagonalKoszulBraidingHomotopy u),
-    TauCeti.NatChainComplex.cup_koszulBraidingHom]
+    ChainComplex.cup_tensorBraiding_hom]
 
 end GradedComm
 
@@ -464,8 +468,8 @@ def singularRelativeCupPullback (u : T ⟶ R ⊗ S) (μ : M ⊗ N ⟶ L) (f₁ :
       (TopPair.ofSubset A₂).singularCohomology S k N q →ₗ[k]
         (TopPair.ofSubset Z).singularCohomology T k L n :=
   ((singularRelativeCup k u μ (f₁ ⁻¹' A₁) (f₂ ⁻¹' A₂)
-    ((hA₁.preimage f₁.hom.continuous).preimage continuous_subtype_val)
-    ((hA₂.preimage f₂.hom.continuous).preimage continuous_subtype_val) p q n h).compl₁₂
+    ((hA₁.preimage f₁.hom.continuous).preimage continuous_subtypeVal)
+    ((hA₂.preimage f₂.hom.continuous).preimage continuous_subtypeVal) p q n h).compl₁₂
     (TopPair.singularCohomologyMap (TopPair.ofSubsetMap f₁ (Set.mapsTo_preimage _ _)) p).hom
     (TopPair.singularCohomologyMap (TopPair.ofSubsetMap f₂ (Set.mapsTo_preimage _ _)) q).hom
     ).compr₂
@@ -483,8 +487,8 @@ lemma singularRelativeCupPullback_apply (u : T ⟶ R ⊗ S) (μ : M ⊗ N ⟶ L)
       TopPair.singularCohomologyMap
           (TopPair.ofSubsetMap (𝟙 X) (Set.mapsTo_iff_subset_preimage.2 hZ)) n
         (singularRelativeCup k u μ (f₁ ⁻¹' A₁) (f₂ ⁻¹' A₂)
-          ((hA₁.preimage f₁.hom.continuous).preimage continuous_subtype_val)
-          ((hA₂.preimage f₂.hom.continuous).preimage continuous_subtype_val) p q n h
+          ((hA₁.preimage f₁.hom.continuous).preimage continuous_subtypeVal)
+          ((hA₂.preimage f₂.hom.continuous).preimage continuous_subtypeVal) p q n h
           (TopPair.singularCohomologyMap (TopPair.ofSubsetMap f₁ (Set.mapsTo_preimage _ _)) p a)
           (TopPair.singularCohomologyMap (TopPair.ofSubsetMap f₂ (Set.mapsTo_preimage _ _)) q
             b)) :=
@@ -525,10 +529,10 @@ lemma singularCohomologyMap_singularRelativeCupPullback (u : T ⟶ R ⊗ S) (μ 
   rw [singularRelativeCupPullback_apply, singularRelativeCupPullback_apply, hf₁, hf₂,
     TopPair.singularCohomologyMap_comp_apply, TopPair.singularCohomologyMap_comp_apply,
     singularRelativeCup_naturality k u μ
-      ((hA₁.preimage (φ ≫ f₁).hom.continuous).preimage continuous_subtype_val)
-      ((hA₂.preimage (φ ≫ f₂).hom.continuous).preimage continuous_subtype_val)
-      ((hA₁.preimage f₁.hom.continuous).preimage continuous_subtype_val)
-      ((hA₂.preimage f₂.hom.continuous).preimage continuous_subtype_val) φ hφ₁ hφ₂,
+      ((hA₁.preimage (φ ≫ f₁).hom.continuous).preimage continuous_subtypeVal)
+      ((hA₂.preimage (φ ≫ f₂).hom.continuous).preimage continuous_subtypeVal)
+      ((hA₁.preimage f₁.hom.continuous).preimage continuous_subtypeVal)
+      ((hA₂.preimage f₂.hom.continuous).preimage continuous_subtypeVal) φ hφ₁ hφ₂,
     ← TopPair.singularCohomologyMap_comp_apply, ← TopPair.singularCohomologyMap_comp_apply]
   congr 3
   exact TopPair.ofSubsetMap_comp_ofSubsetMap_eq _ _ _ _
@@ -561,10 +565,10 @@ lemma singularRelativeCupPullback_singularCohomologyMap (u : T ⟶ R ⊗ S) (μ 
     ← TopPair.singularCohomologyMap_comp_apply, ← TopPair.singularCohomologyMap_comp_apply, hf₁,
     hf₂, TopPair.singularCohomologyMap_comp_apply, TopPair.singularCohomologyMap_comp_apply,
     singularRelativeCup_naturality k u μ
-      ((hA₁'.preimage f₁.hom.continuous).preimage continuous_subtype_val)
-      ((hA₂'.preimage f₂.hom.continuous).preimage continuous_subtype_val)
-      ((hA₁.preimage (f₁ ≫ g₁).hom.continuous).preimage continuous_subtype_val)
-      ((hA₂.preimage (f₂ ≫ g₂).hom.continuous).preimage continuous_subtype_val) (𝟙 X) hU hV,
+      ((hA₁'.preimage f₁.hom.continuous).preimage continuous_subtypeVal)
+      ((hA₂'.preimage f₂.hom.continuous).preimage continuous_subtypeVal)
+      ((hA₁.preimage (f₁ ≫ g₁).hom.continuous).preimage continuous_subtypeVal)
+      ((hA₂.preimage (f₂ ≫ g₂).hom.continuous).preimage continuous_subtypeVal) (𝟙 X) hU hV,
     ← TopPair.singularCohomologyMap_comp_apply]
   congr 3
   exact TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ _ (Category.comp_id _)
@@ -592,6 +596,47 @@ lemma singularCohomologyπ_singularRelativeCupPullback (u : T ⟶ R ⊗ S) (μ :
   rfl
 
 end Pullback
+
+section Kronecker
+
+variable {K : Type w} [CommRing K]
+
+/-- **The Kronecker pairing of a relative cross product with an absolute cross product.** For open
+`A ⊆ X` and `B ⊆ Y`, classes `a ∈ Hᵖ(X, A; K)` and `b ∈ H^q(Y, B; K)`, and absolute classes
+`x ∈ Hₚ(X; K)` and `y ∈ H_q(Y; K)`, the relative cup product `pr₁^* a ⌣ pr₂^* b`, restricted to
+`(X × Y, Z)` for `Z ⊆ A × Y ∪ X × B`, evaluates on the image in `Hₙ(X × Y, Z; K)` of the homology
+cross product `x × y` (read with coefficients `K` through `K ⊗ K ≅ K`) to `⟨a, x⟩ ⟨b, y⟩`, where `x`
+and `y` are read in `Hₚ(X, A; K)` and `H_q(Y, B; K)`. -/
+theorem singularKronecker_singularRelativeCupPullback_fst_snd_singularHomologyCross
+    (X Y : TopCat.{w}) {A : Set X} {B : Set Y} (hA : IsOpen A) (hB : IsOpen B) {Z : Set ↑(X ⊗ Y)}
+    (hZ : Z ⊆ fst X Y ⁻¹' A ∪ snd X Y ⁻¹' B) {p q n : ℕ} (h : p + q = n)
+    (a : (TopPair.ofSubset A).singularCohomology (𝟙_ (ModuleCat.{w} K)) K (𝟙_ _) p)
+    (b : (TopPair.ofSubset B).singularCohomology (𝟙_ (ModuleCat.{w} K)) K (𝟙_ _) q)
+    (x : ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} K) p).obj
+      (𝟙_ (ModuleCat.{w} K))).obj X)
+    (y : ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} K) q).obj
+      (𝟙_ (ModuleCat.{w} K))).obj Y) :
+    (TopPair.ofSubset Z).singularKronecker K n
+        (singularRelativeCupPullback K (λ_ _).inv (λ_ _).hom (fst X Y) (snd X Y) hA hB hZ p q n h
+          a b)
+        ((TopPair.ofSubset Z).singularHomologyπ (𝟙_ (ModuleCat.{w} K)) n
+          (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} K) n).map
+            (λ_ (𝟙_ (ModuleCat.{w} K))).hom).app (X ⊗ Y)
+            (singularHomologyCross X Y (𝟙_ (ModuleCat.{w} K)) (𝟙_ (ModuleCat.{w} K)) p q n h
+              (x ⊗ₜ y)))) =
+      (TopPair.ofSubset A).singularKronecker K p a
+          ((TopPair.ofSubset A).singularHomologyπ (𝟙_ (ModuleCat.{w} K)) p x) *
+        (TopPair.ofSubset B).singularKronecker K q b
+          ((TopPair.ofSubset B).singularHomologyπ (𝟙_ (ModuleCat.{w} K)) q y) := by
+  -- Evaluating on the image of an absolute class is evaluating the image in absolute cohomology,
+  -- where the relative cup product becomes the cup product of the pull-backs along the projections.
+  refine (TopPair.singularKronecker_singularCohomologyπ_apply _ K n _ _).symm.trans ?_
+  rw [singularCohomologyπ_singularRelativeCupPullback]
+  exact (singularKronecker_singularCup_fst_snd_singularHomologyCross X Y h _ _ x y).trans
+    (congrArg₂ (· * ·) (TopPair.singularKronecker_singularCohomologyπ_apply _ K p a x)
+      (TopPair.singularKronecker_singularCohomologyπ_apply _ K q b y))
+
+end Kronecker
 
 end TopCat
 
@@ -676,16 +721,14 @@ lemma singularRelativeCross_naturality {X Y X' Y' : TopCat.{w}} {A : Set X} {B :
         (TopPair.singularCohomologyMap (TopPair.ofSubsetMap f hf) p a)
         (TopPair.singularCohomologyMap (TopPair.ofSubsetMap g hg) q b) =
       TopPair.singularCohomologyMap (TopPair.ofSubsetMap (f ⊗ₘ g)
-          ((TopCat.mapsTo_tensorHom_preimage_fst f g hf).union_union
-            (TopCat.mapsTo_tensorHom_preimage_snd f g hg))) n
+          (TopCat.mapsTo_tensorHom_preimage_union f g hf hg)) n
         (singularRelativeCross k X' Y' hA' hB' μ p q n h a b) := by
   rw [singularRelativeCross_eq_singularRelativeCupPullback,
     singularRelativeCross_eq_singularRelativeCupPullback,
     TopCat.singularRelativeCupPullback_singularCohomologyMap k _ μ (fst X Y) (snd X Y) f g hA' hB'
       hA hB hf hg _ (Set.union_subset_union (fun _ hx ↦ hf hx) fun _ hx ↦ hg hx),
     TopCat.singularCohomologyMap_singularRelativeCupPullback k _ μ (fst X' Y') (snd X' Y') hA' hB'
-      _ (f ⊗ₘ g) _ ((TopCat.mapsTo_tensorHom_preimage_fst f g hf).union_union
-        (TopCat.mapsTo_tensorHom_preimage_snd f g hg))]
+      _ (f ⊗ₘ g) _ (TopCat.mapsTo_tensorHom_preimage_union f g hf hg)]
   exact DFunLike.congr_fun (DFunLike.congr_fun (TopCat.singularRelativeCupPullback_congr k _ μ
     (tensorHom_fst f g).symm (tensorHom_snd f g).symm hA' hB' _ _ p q n h) a) b
 

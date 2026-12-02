@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 public import TauCeti.LinearAlgebra.Determinant.Basic
+import TauCeti.GroupTheory.Perm.FiberSubgroup
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Basic
 
 /-!
@@ -50,10 +51,13 @@ sign appears: that is the dual Pieri rule.
 
 ## Main statements
 
+* `TauCeti.eval_alternant`: the value of `a_α` at `x` is `det (x_i ^ α_j)`.
 * `TauCeti.alternant_eq_sum`: the Leibniz expansion of the alternant as a signed sum of monomials,
   and `TauCeti.coeff_alternant` with `TauCeti.coeff_alternant_of_injective` its coefficients.
 * `TauCeti.alternant_ne_zero_of_injective`: an alternant of pairwise distinct exponents is
   nonzero.
+* `TauCeti.det_X_pow_ne_zero`: the determinant of powers of variables is nonzero when the
+  exponents are distinct by row and the variables are distinct by column.
 * `TauCeti.isHomogeneous_alternant`: `a_α` is homogeneous of degree `∑ i, α i`.
 * `TauCeti.rename_alternant`: `a_α` is antisymmetric, permuting the variables by `e` multiplying
   it by `sign e`.
@@ -63,6 +67,9 @@ sign appears: that is the dual Pieri rule.
   `(∏ i, X i) ^ c`.
 * `TauCeti.alternant_fin_val_eq_vandermonde`: for the exponents `0, 1, …, n - 1` the alternant
   is the Vandermonde product `∏_{i < j} (X_j - X_i)`.
+* `MvPolynomial.rename_vandermonde` and `MvPolynomial.vandermonde_ne_zero`: the Vandermonde
+  product is antisymmetric, and nonzero over a nontrivial ring.
+* `TauCeti.prodVandermonde`: the product of the Vandermonde polynomials of the label fibres.
 * `TauCeti.psum_mul_alternant`: the power-sum multiplication rule `p_r · a_α = ∑_j a_{α + r e_j}`.
 * `TauCeti.psum_mul_alternant_eq_sum_filter`: for `r > 0`, only the exponent moves onto a free
   position contribute to `p_r · a_α`.
@@ -102,6 +109,14 @@ variable {σ R}
 theorem alternant_def (α : σ → ℕ) :
     alternant σ R α = (Matrix.of fun i j => (X i : MvPolynomial σ R) ^ α j).det :=
   (rfl)
+
+/-- Evaluating the alternant `a_α` at `x` gives the determinant `det (x i ^ α j)`. -/
+theorem eval_alternant (x : σ → R) (α : σ → ℕ) :
+    eval x (alternant σ R α) = (Matrix.of fun i j => x i ^ α j).det := by
+  rw [alternant_def, RingHom.map_det]
+  congr 1
+  ext i j
+  simp
 
 /-- **The Leibniz expansion of an alternant**: `a_α` is the signed sum, over the permutations `τ`
 of the alphabet, of the monomials `∏ᵢ X_{τ i} ^ α_i`. -/
@@ -157,6 +172,23 @@ theorem alternant_ne_zero_of_injective [Nontrivial R] {α : σ → ℕ} (hα : F
   intro h
   have := coeff_alternant_of_injective (R := R) hα 1
   simp [h] at this
+
+/-- The determinant of a matrix of powers of variables, with distinct exponents in distinct
+rows and distinct variables in distinct columns, is nonzero: it specializes to an
+alternant. -/
+theorem det_X_pow_ne_zero {ι σ A : Type*} [Fintype ι] [DecidableEq ι] [CommRing A]
+    [Nontrivial A] (v : ι → ι → σ) (hv : ∀ u u' b b', v u b = v u' b' → b = b')
+    (e : ι → ℕ) (he : Function.Injective e) :
+    (Matrix.of fun u b ↦ (X (v u b) : MvPolynomial σ A) ^ e u).det ≠ 0 := by
+  classical
+  let φ : MvPolynomial σ A →ₐ[A] MvPolynomial ι A :=
+    aeval fun s ↦ if h : ∃ b u, v u b = s then X h.choose else 0
+  have hφ (u b : ι) : φ (X (v u b)) = X b := by
+    have h : ∃ b' u', v u' b' = v u b := ⟨b, u, rfl⟩
+    simpa [φ, h] using congrArg (X (R := A)) (hv _ _ _ _ h.choose_spec.choose_spec)
+  refine fun h_zero ↦ alternant_ne_zero_of_injective (R := A) he ?_
+  rw [alternant_def, ← Matrix.det_transpose, ← map_zero φ, ← h_zero, AlgHom.map_det]
+  exact congrArg Matrix.det (Matrix.ext fun b u ↦ by simp [hφ])
 
 /-- An alternant is homogeneous of degree the total of its exponents. -/
 theorem isHomogeneous_alternant (α : σ → ℕ) :
@@ -332,5 +364,87 @@ theorem esymm_mul_alternant (r : ℕ) (α : σ → ℕ) :
   rw [h]
   refine sum_congr rfl fun T _ => ?_
   simp [Finsupp.finsetSum_apply, Finsupp.single_apply]
+
+end TauCeti
+
+namespace MvPolynomial
+
+open Equiv Finset
+
+variable {R : Type*} [CommRing R] {n : ℕ}
+
+/-- **The Vandermonde product is antisymmetric**: renaming the variables along a permutation `e`
+multiplies `∏_{i < j} (X j - X i)` by the sign of `e`. -/
+theorem rename_vandermonde (e : Perm (Fin n)) :
+    rename e (∏ i : Fin n, ∏ j ∈ Ioi i, (X j - X i : MvPolynomial (Fin n) R)) =
+      Perm.sign e • ∏ i : Fin n, ∏ j ∈ Ioi i, (X j - X i) := by
+  rw [← TauCeti.alternant_fin_val_eq_vandermonde, TauCeti.rename_alternant]
+
+/-- **The Vandermonde product is nonzero** over a nontrivial ring: it is the alternant of the
+pairwise distinct exponents `0, 1, …, n - 1`. -/
+theorem vandermonde_ne_zero [Nontrivial R] :
+    ∏ i : Fin n, ∏ j ∈ Ioi i, (X j - X i : MvPolynomial (Fin n) R) ≠ 0 := by
+  rw [← TauCeti.alternant_fin_val_eq_vandermonde]
+  exact TauCeti.alternant_ne_zero_of_injective Fin.val_injective
+
+end MvPolynomial
+
+namespace TauCeti
+
+open Equiv Finset MvPolynomial
+
+/-- The product over the labels of the Vandermonde products in each label's variables. -/
+noncomputable def prodVandermonde (Φ : Type*) (N : ℕ) (R : Type*) [Fintype Φ] [CommRing R] :
+    MvPolynomial (Φ × Fin N) R :=
+  ∏ τ : Φ, rename (Prod.mk τ) (alternant (Fin N) R Fin.val)
+
+variable {R Φ : Type*} [CommRing R] [Fintype Φ] {N : ℕ}
+
+/-- The labelwise Vandermonde product is the product of the ordered within-label differences. -/
+theorem prodVandermonde_eq_prod :
+    prodVandermonde Φ N R = ∏ τ : Φ, ∏ i : Fin N, ∏ j ∈ Ioi i, (X (τ, j) - X (τ, i)) := by
+  simp only [prodVandermonde, alternant_fin_val_eq_vandermonde, map_prod, map_sub, rename_X]
+
+/-- The difference of two distinct variables with the same label divides the labelwise
+Vandermonde product. -/
+theorem X_sub_X_dvd_prodVandermonde (τ : Φ) {i j : Fin N} (hij : i ≠ j) :
+    X (τ, j) - X (τ, i) ∣ prodVandermonde Φ N R := by
+  have ordered (a b : Fin N) (hab : a < b) :
+      X (τ, b) - X (τ, a) ∣ prodVandermonde Φ N R := by
+    rw [prodVandermonde_eq_prod]
+    exact (dvd_prod_of_mem (fun v ↦ X (τ, v) - X (τ, a)) (mem_Ioi.2 hab)).trans <|
+      (dvd_prod_of_mem (fun u ↦ ∏ v ∈ Ioi u, (X (τ, v) - X (τ, u))) (mem_univ a)).trans <|
+        dvd_prod_of_mem _ (mem_univ τ)
+  rcases hij.lt_or_gt with h | h
+  · exact ordered i j h
+  · simpa only [← neg_sub (X (τ, i)) (X (τ, j)), neg_dvd] using ordered j i h
+
+open scoped Classical in
+/-- Renaming the variables along a label-preserving permutation multiplies the labelwise
+Vandermonde product by the sign of the permutation. -/
+theorem rename_prodVandermonde {w : Perm (Φ × Fin N)} (hw : ∀ v, (w v).1 = v.1) :
+    rename w (prodVandermonde Φ N R) = Perm.sign w • prodVandermonde Φ N R := by
+  obtain ⟨σ, rfl⟩ := w.exists_prodCongrRight_eq hw
+  have h (τ : Φ) : rename (prodCongrRight σ) (rename (Prod.mk τ) (alternant (Fin N) R Fin.val)) =
+      Perm.sign (σ τ) • rename (Prod.mk τ) (alternant (Fin N) R Fin.val) := by
+    calc
+      _ = rename (Prod.mk τ) (rename (σ τ) (alternant (Fin N) R Fin.val)) := by
+        have hcomp : (prodCongrRight σ : Φ × Fin N → Φ × Fin N) ∘ Prod.mk τ =
+            Prod.mk τ ∘ σ τ :=
+          funext fun i ↦ prodCongrRight_apply σ τ i
+        rw [rename_rename, rename_rename, hcomp]
+      _ = _ := by rw [rename_alternant]; simp [Units.smul_def]
+  rw [prodVandermonde, map_prod, prod_congr rfl fun τ _ ↦ h τ, Perm.sign_prodCongrRight]
+  simp only [Units.smul_def, zsmul_eq_mul, prod_mul_distrib, Units.coe_prod, Int.cast_prod]
+
+/-- The product of Vandermonde products is homogeneous of degree `|Φ| · N (N - 1) / 2`. -/
+theorem isHomogeneous_prodVandermonde :
+    (prodVandermonde Φ N R).IsHomogeneous (Fintype.card Φ * (N * (N - 1) / 2)) := by
+  have hδ : (alternant (Fin N) R Fin.val).IsHomogeneous (N * (N - 1) / 2) := by
+    rw [← sum_range_id, ← Fin.sum_univ_eq_sum_range]
+    exact isHomogeneous_alternant _
+  simpa [prodVandermonde] using IsHomogeneous.prod (univ : Finset Φ)
+    (fun τ ↦ rename (Prod.mk τ) (alternant (Fin N) R Fin.val))
+    (fun _ ↦ N * (N - 1) / 2) fun _ _ ↦ hδ.rename_isHomogeneous
 
 end TauCeti

@@ -51,8 +51,10 @@ closure of `M`.
   `τ ∈ G_L` acts on `K^{ur}` as `Frob_K ^ (f n)` exactly when `τ` acts on `L^{ur}` as
   `Frob_L ^ n`, for every integer `n`.
 * `TauCeti.absoluteGaloisGroupExtend_mem_inertiaSubgroup_iff`: `I_L` is the preimage of `I_K`.
-* `TauCeti.IsArithFrobeniusLift.restrictMaximalUnramifiedHom_absoluteGaloisGroupExtend`: an
-  arithmetic Frobenius lift of `L` acts on `K^{ur}` as `Frob_K ^ f`.
+* `TauCeti.IsArithFrobeniusLift.restrictMaximalUnramifiedHom_absoluteGaloisGroupExtend`,
+  `TauCeti.IsArithFrobeniusLift.unramifiedZHatHom_absoluteGaloisGroupExtend`: an arithmetic
+  Frobenius lift of `L` acts on `K^{ur}` as `Frob_K ^ f`, so its unramified projection to `ℤ̂` is
+  `zHat.gen ^ f`.
 * `TauCeti.inertiaDegree_dvd_of_restrictMaximalUnramifiedHom_absoluteGaloisGroupExtend_eq_zpow`:
   an element of `G_L` acting on `K^{ur}` as `Frob_K ^ m` has `f ∣ m`.
 * `TauCeti.comap_absoluteGaloisGroupExtend_inertiaSubgroup`,
@@ -62,7 +64,8 @@ closure of `M`.
   `TauCeti.index_range_absoluteGaloisGroupExtend_sup_inertiaSubgroup`: the image of `G_L` in
   `Gal(K^{ur}/K)` has index `f`, and so does `G_L · I_K` in `G_K`.
 * `TauCeti.relIndex_map_absoluteGaloisGroupExtend_inertiaSubgroup`: the image of `I_L` has index
-  `e(L/K)` in `I_K`.
+  `e(L/K)` in `I_K`; in particular it is `I_K` when `e(L/K) = 1`
+  (`TauCeti.map_absoluteGaloisGroupExtend_inertiaSubgroup_of_ramificationIndex_eq_one`).
 
 ## References
 
@@ -243,6 +246,14 @@ theorem IsArithFrobeniusLift.restrictMaximalUnramifiedHom_absoluteGaloisGroupExt
   simpa using (restrictMaximalUnramifiedHom_absoluteGaloisGroupExtend_eq_pow_iff ι τ 1).2
     (by simpa using hτ)
 
+/-- The unramified projection `G_K → ℤ̂` sends the image of an arithmetic Frobenius lift of `L` to
+`zHat.gen ^ f`, where `f = f(L/K)`. -/
+theorem IsArithFrobeniusLift.unramifiedZHatHom_absoluteGaloisGroupExtend
+    {τ : Field.absoluteGaloisGroup L} (hτ : IsArithFrobeniusLift L τ) :
+    unramifiedZHatHom K (absoluteGaloisGroupExtend K L ι τ) = zHat.gen ^ inertiaDegree K L := by
+  rw [unramifiedZHatHom_apply, hτ.restrictMaximalUnramifiedHom_absoluteGaloisGroupExtend ι, map_pow,
+    maximalUnramifiedGaloisGroupEquivZHat_apply_frobenius]
+
 /-- If the image of `τ ∈ G_L` acts on `K^{ur}` as the `m`-th power of Frobenius, for `m : ℕ`, then
 `τ` raises every element of the residue field of `L` to the `q^m`-th power: it fixes the
 Teichmüller representatives, which are roots of `X^{q^f} − X`. -/
@@ -392,5 +403,15 @@ theorem relIndex_map_absoluteGaloisGroupExtend_inertiaSubgroup :
     Subgroup.relIndex_sup_of_le_normalizer Subgroup.le_normalizer_of_normal] at h
   rw [map_absoluteGaloisGroupExtend_inertiaSubgroup, Subgroup.inf_relIndex_left]
   exact Nat.eq_of_mul_eq_mul_right inertiaDegree_pos h
+
+/-- **Inertia along an unramified extension.** If `e(L/K) = 1`, the image of the inertia subgroup
+of `L` in `G_K` is the inertia subgroup of `K`: `I_L = I_K`. -/
+theorem map_absoluteGaloisGroupExtend_inertiaSubgroup_of_ramificationIndex_eq_one
+    (he : ramificationIndex K L = 1) :
+    (inertiaSubgroup L).map (absoluteGaloisGroupExtend K L ι) = inertiaSubgroup K := by
+  refine le_antisymm ?_ (Subgroup.relIndex_eq_one.mp
+    ((relIndex_map_absoluteGaloisGroupExtend_inertiaSubgroup ι).trans he))
+  rw [map_absoluteGaloisGroupExtend_inertiaSubgroup]
+  exact inf_le_left
 
 end TauCeti

@@ -11,6 +11,8 @@ public import Mathlib.Analysis.InnerProductSpace.StarOrder
 public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 import TauCeti.Algebra.Star.SelfAdjoint
+import TauCeti.Analysis.InnerProductSpace.QuadraticForm.OpNorm
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
 # Coercive bounded operators
@@ -18,16 +20,18 @@ import TauCeti.Algebra.Star.SelfAdjoint
 A uniformly coercive real part of the quadratic form makes a bounded operator
 on a real or complex Hilbert space invertible. Self-adjointness is not needed.
 The inverse follows from Mathlib’s operator invertibility criterion for a
-uniform lower bound on the norm of the quadratic form.
+uniform lower bound on the norm of the quadratic form. The inverse is coercive
+again, with constant `c / (‖N‖ + 1)²`
+(`ContinuousLinearMap.mul_norm_sq_le_re_inner_inverse_apply`).
 For complex operators the same argument applied to a scalar shift bounds the
 real part of every spectral value below by the coercivity constant.
 
 These facts supply the invertibility and spectral half-plane steps in
 Lyapunov arguments comparing positive spectral subspaces.
 
-For an operator on a real inner product space, the quadratic form `⟪T v, v⟫` is bounded by
-`‖T‖ ‖v‖²` (`ContinuousLinearMap.abs_inner_apply_le`), and the form `⟪S (A v), v⟫` of `S`
-against `A` by `‖S‖ ‖A‖ ‖v‖²` (`ContinuousLinearMap.abs_inner_apply_apply_le`). Two consequences
+For an operator on a real inner product space, the form `⟪S (A v), v⟫` of `S` against `A` is
+bounded by `‖S‖ ‖A‖ ‖v‖²` (`ContinuousLinearMap.abs_inner_apply_apply_le`), a consequence of the
+general bound `ContinuousLinearMap.abs_re_inner_map_self_le_opNorm`. Two consequences
 bound the change of this form under a perturbation of `A`
 (`ContinuousLinearMap.inner_apply_apply_sub_le`) and bound below the form
 `⟪S (A v), v⟫ - ½ ⟪D v, v⟫` that appears when integrating against a family of quadratic forms
@@ -43,6 +47,9 @@ A real coercive quadratic form also loses at most the size of a perturbation of 
 (`sub_norm_mul_norm_sq_le_inner`) and stays nonnegative under a small perturbation and scalar
 shift (`inner_add_smul_id_nonneg_of_norm_sub_le`), which gives the convexity
 of perturbed barrier functions, for instance in the Monge–Ampère viscosity argument.
+Conjugating a coercive operator `A₀` by a map `M` with a right inverse `N` keeps it coercive, with
+constant `c / (‖N‖ + 1)²` (`ContinuousLinearMap.mul_norm_sq_le_inner_comp_comp_adjoint`); this is
+how the ellipticity of a non-divergence-form operator survives a change of variables.
 
 ## Provenance
 
@@ -78,6 +85,34 @@ theorem isUnit_of_coercive [CompleteSpace E] (N : E →L[𝕜] E) {c : ℝ}
   apply isUnit_of_forall_le_norm_inner_map N (c := ⟨c, hc.le⟩) hc
   intro x
   exact (mul_comm _ _).le.trans ((hcoer x).trans (RCLike.re_le_norm _))
+
+/-- A bounded operator with a uniformly coercive real quadratic form is invertible. -/
+theorem isInvertible_of_coercive [CompleteSpace E] (N : E →L[𝕜] E) {c : ℝ}
+    (hc : 0 < c) (hcoer : ∀ z, c * ‖z‖ ^ 2 ≤ RCLike.re ⟪N z, z⟫_𝕜) : N.IsInvertible :=
+  isInvertible_iff_isUnit.2 (isUnit_of_coercive N hc hcoer)
+
+/-- **The inverse of a coercive operator is coercive.** If `c ‖z‖² ≤ re ⟪N z, z⟫` with `c > 0`,
+then `N` is invertible and `c / (‖N‖ + 1)² ‖w‖² ≤ re ⟪N⁻¹ w, w⟫`: writing `w = N u`, the form
+`re ⟪N⁻¹ w, w⟫ = re ⟪N u, u⟫` is at least `c ‖u‖²`, and `‖w‖ ≤ (‖N‖ + 1) ‖u‖`. No self-adjointness
+is needed. -/
+theorem mul_norm_sq_le_re_inner_inverse_apply [CompleteSpace E] (N : E →L[𝕜] E) {c : ℝ}
+    (hc : 0 < c) (hcoer : ∀ z, c * ‖z‖ ^ 2 ≤ RCLike.re ⟪N z, z⟫_𝕜) (w : E) :
+    c / (‖N‖ + 1) ^ 2 * ‖w‖ ^ 2 ≤ RCLike.re ⟪N.inverse w, w⟫_𝕜 := by
+  obtain ⟨e, rfl⟩ := isInvertible_of_coercive N hc hcoer
+  set u := e.symm w
+  have hw : w = e u := (e.apply_symm_apply w).symm
+  have hu : ‖w‖ ≤ (‖(e : E →L[𝕜] E)‖ + 1) * ‖u‖ := by
+    rw [hw]
+    exact ((e : E →L[𝕜] E).le_opNorm u).trans
+      (mul_le_mul_of_nonneg_right (by linarith) (norm_nonneg u))
+  have hre : RCLike.re ⟪(e : E →L[𝕜] E).inverse w, w⟫_𝕜 = RCLike.re ⟪(e : E →L[𝕜] E) u, u⟫_𝕜 := by
+    rw [inverse_equiv, ← inner_conj_symm, RCLike.conj_re, hw]
+    simp [u]
+  rw [hre, div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
+  calc c * ‖w‖ ^ 2 ≤ c * ((‖(e : E →L[𝕜] E)‖ + 1) * ‖u‖) ^ 2 :=
+        mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg w) hu 2) hc.le
+    _ = c * ‖u‖ ^ 2 * (‖(e : E →L[𝕜] E)‖ + 1) ^ 2 := by ring
+    _ ≤ _ := mul_le_mul_of_nonneg_right (hcoer u) (by positivity)
 
 /-- Conjugating a Lyapunov identity by an inverse self-adjoint square root gives the
 Hermitian part of the similar operator. -/
@@ -152,16 +187,12 @@ section Real
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
 
-/-- The quadratic form of a bounded operator `T` is bounded by `‖T‖ ‖v‖²`. -/
-theorem abs_inner_apply_le (T : F →L[ℝ] F) (v : F) : |⟪T v, v⟫_ℝ| ≤ ‖T‖ * ‖v‖ ^ 2 :=
-  calc |⟪T v, v⟫_ℝ| ≤ ‖T v‖ * ‖v‖ := abs_real_inner_le_norm _ _
-    _ ≤ ‖T‖ * ‖v‖ * ‖v‖ := by gcongr; exact T.le_opNorm v
-    _ = ‖T‖ * ‖v‖ ^ 2 := by ring
-
 /-- The quadratic form of `S` against `A` is bounded by `‖S‖ ‖A‖ ‖v‖²`. -/
 theorem abs_inner_apply_apply_le (S A : F →L[ℝ] F) (v : F) :
     |⟪S (A v), v⟫_ℝ| ≤ ‖S‖ * ‖A‖ * ‖v‖ ^ 2 :=
-  ((S.comp A).abs_inner_apply_le v).trans
+  (show |⟪S (A v), v⟫_ℝ| ≤ ‖S.comp A‖ * ‖v‖ ^ 2 by
+    simpa only [RCLike.re_to_real, comp_apply] using
+      (S.comp A).abs_re_inner_map_self_le_opNorm v).trans
     (mul_le_mul_of_nonneg_right (S.opNorm_comp_le A) (sq_nonneg _))
 
 /-- The quadratic form of `S` against `B` differs from that against `A` by at most
@@ -178,7 +209,8 @@ theorem inner_apply_apply_sub_le (S A B : F →L[ℝ] F) (v : F) :
 theorem neg_mul_norm_sq_le_inner_sub (S A D : F →L[ℝ] F) (v : F) :
     -((‖S‖ * ‖A‖ + ‖D‖ / 2) * ‖v‖ ^ 2) ≤ ⟪S (A v), v⟫_ℝ - ⟪D v, v⟫_ℝ / 2 := by
   have h₁ := neg_le_of_abs_le (S.abs_inner_apply_apply_le A v)
-  have h₂ := le_of_abs_le (D.abs_inner_apply_le v)
+  have h₂ := le_of_abs_le (D.abs_re_inner_map_self_le_opNorm v)
+  rw [RCLike.re_to_real] at h₂
   linarith
 
 end Real
@@ -218,14 +250,15 @@ theorem le_re_of_mem_spectrum_of_positive_lyapunov
   have hRR : R * R = C := by
     simpa only [CFC.sqrt_eq_rpow, R] using CFC.sqrt_mul_sqrt_self C hC.nonneg
   -- The inverse-equivalence constructor uses composition; translate at this boundary only.
-  let e := ContinuousLinearEquiv.equivOfInverse' R Rinv
+  let e := ContinuousLinearEquiv.ofContinuousLinearMap R Rinv
     (by simpa only [ContinuousLinearMap.mul_def, ContinuousLinearMap.one_def] using hRRinv)
     (by simpa only [ContinuousLinearMap.mul_def, ContinuousLinearMap.one_def] using hRinvR)
   have he : e.conjContinuousAlgEquiv.toAlgEquiv W = R * W * Rinv := by
     ext x
     simp only [ContinuousAlgEquiv.coe_toAlgEquiv,
       ContinuousLinearEquiv.conjContinuousAlgEquiv_apply_apply,
-      ContinuousLinearEquiv.equivOfInverse'_apply, ContinuousLinearEquiv.symm_equivOfInverse',
+      ContinuousLinearEquiv.coe_ofContinuousLinearMap,
+      ContinuousLinearEquiv.symm_ofContinuousLinearMap,
       mul_apply_eq_comp, e]
   have hz' : z ∈ spectrum ℂ (e.conjContinuousAlgEquiv.toAlgEquiv W) := by
     rwa [AlgEquiv.spectrum_eq]
@@ -244,8 +277,9 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
 theorem sub_norm_mul_norm_sq_le_inner {A : F →L[ℝ] F} {κ : ℝ}
     (hA : ∀ v, κ * ‖v‖ ^ 2 ≤ inner ℝ (A v) v) (D : F →L[ℝ] F) (v : F) :
     (κ - ‖D - A‖) * ‖v‖ ^ 2 ≤ inner ℝ (D v) v := by
-  have h₁ : -(‖D - A‖ * ‖v‖ ^ 2) ≤ inner ℝ ((D - A) v) v :=
-    neg_le_of_abs_le ((D - A).abs_inner_apply_le v)
+  have h₁ : -(‖D - A‖ * ‖v‖ ^ 2) ≤ inner ℝ ((D - A) v) v := by
+    simpa only [RCLike.re_to_real] using
+      neg_le_of_abs_le ((D - A).abs_re_inner_map_self_le_opNorm v)
   have h₂ : inner ℝ (D v) v = inner ℝ (A v) v + inner ℝ ((D - A) v) v := by
     rw [← inner_add_left]; simp
   nlinarith [hA v]
@@ -261,6 +295,37 @@ theorem inner_add_smul_id_nonneg_of_norm_sub_le {A D : F →L[ℝ] F} {κ t : �
       inner_add_left, real_inner_smul_left, real_inner_self_eq_norm_sq]
   rw [h₂]
   nlinarith [sub_norm_mul_norm_sq_le_inner hA D v, mul_nonneg (sub_nonneg.2 hD) (sq_nonneg ‖v‖)]
+
+/-- **Conjugating a coercive operator by a map with a right inverse.** If `M ∘ N = id` and
+`λ ‖ξ‖² ≤ ⟪A₀ ξ, ξ⟫` with `λ ≥ 0`, then `λ / (‖N‖ + 1)² ‖ξ‖² ≤ ⟪M A₀ M† ξ, ξ⟫`. With `M = DΨ(Φ x)`
+and `N = DΦ(x)` for mutually inverse changes of variables `Φ` and `Ψ`, this is the ellipticity of
+the principal coefficients `DΨ ∘ A ∘ DΨ†` of a non-divergence-form equation pulled back along
+`Φ`. -/
+theorem mul_norm_sq_le_inner_comp_comp_adjoint [CompleteSpace F] {M N : F →L[ℝ] F}
+    (hMN : M ∘L N = ContinuousLinearMap.id ℝ F) {A₀ : F →L[ℝ] F} {lam : ℝ} (hlam : 0 ≤ lam)
+    (hA₀ : ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A₀ ξ, ξ⟫_ℝ) (ξ : F) :
+    lam / (‖N‖ + 1) ^ 2 * ‖ξ‖ ^ 2 ≤ ⟪(M ∘L A₀ ∘L M.adjoint) ξ, ξ⟫_ℝ := by
+  -- `ξ = N† (M† ξ)`, so `‖ξ‖ ≤ (‖N‖ + 1) ‖M† ξ‖`.
+  have hξ : N.adjoint (M.adjoint ξ) = ξ := by
+    rw [← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.adjoint_comp, hMN,
+      ContinuousLinearMap.adjoint_id, ContinuousLinearMap.id_apply]
+  have hnorm : ‖ξ‖ ≤ (‖N‖ + 1) * ‖M.adjoint ξ‖ :=
+    calc ‖ξ‖ = ‖N.adjoint (M.adjoint ξ)‖ := by rw [hξ]
+      _ ≤ ‖N.adjoint‖ * ‖M.adjoint ξ‖ := N.adjoint.le_opNorm _
+      _ ≤ (‖N‖ + 1) * ‖M.adjoint ξ‖ := by
+        rw [LinearIsometryEquiv.norm_map]
+        gcongr
+        linarith
+  have hinner : ⟪(M ∘L A₀ ∘L M.adjoint) ξ, ξ⟫_ℝ = ⟪A₀ (M.adjoint ξ), M.adjoint ξ⟫_ℝ := by
+    rw [ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.adjoint_inner_right,
+      ContinuousLinearMap.comp_apply]
+  rw [hinner]
+  refine le_trans ?_ (hA₀ _)
+  have hsq : ‖ξ‖ ^ 2 ≤ (‖N‖ + 1) ^ 2 * ‖M.adjoint ξ‖ ^ 2 := by
+    rw [← mul_pow]
+    exact pow_le_pow_left₀ (norm_nonneg ξ) hnorm 2
+  rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
+  nlinarith
 
 end Real
 

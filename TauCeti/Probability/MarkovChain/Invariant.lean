@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Dynamics.PeriodicPts.Lemmas
 public import TauCeti.Probability.MarkovChain.Recurrence
 import TauCeti.MeasureTheory.Measure.GiryMonad
 import TauCeti.Probability.Kernel.Invariance
@@ -40,10 +39,11 @@ first positive return time to `x`, with extended expectation `κ.meanReturnTime 
   particular, every finite nonempty irreducible chain is positive recurrent and admits a unique
   invariant probability measure.
 
-As checks on the definitions, for a deterministic kernel `deterministic f hf` the mean return time
-of `x` is `Function.minimalPeriod f x` on `Function.periodicPts f` and `∞` off it; for a constant
-point-mass kernel `const α (dirac a)` the mean return time is `1` at `a` and `∞` away from `a`,
-distinguishing positive return times from time-zero entrance.
+As checks on the definitions, for a deterministic kernel `deterministic f hf` positive recurrence
+coincides with `x ∈ Function.periodicPts f`, and the cycle occupation measure sums the point
+masses `Measure.dirac (f^[k] x)` for `k < Function.minimalPeriod f x` on `Function.periodicPts f`
+and over all `k : ℕ` along the forward trajectory (counting multiplicity) off it; for a constant
+point-mass kernel `const α (dirac a)` positive recurrence holds precisely at `x = a`.
 
 ## Main definitions
 
@@ -72,8 +72,9 @@ distinguishing positive return times from time-zero entrance.
 * `ProbabilityTheory.Kernel.isPositiveRecurrent_of_finite` and
   `ProbabilityTheory.Kernel.existsUnique_invariant_probability`: every finite nonempty irreducible
   chain is positive recurrent and has a unique invariant probability measure.
-* `ProbabilityTheory.Kernel.meanReturnTime_deterministic` and
-  `ProbabilityTheory.Kernel.meanReturnTime_const_dirac`: deterministic and constant-kernel
+* `ProbabilityTheory.Kernel.isPositiveRecurrent_deterministic`,
+  `ProbabilityTheory.Kernel.cycleOccupation_deterministic`, and
+  `ProbabilityTheory.Kernel.isPositiveRecurrent_const_dirac`: deterministic and constant-kernel
   evaluations.
 
 ## References
@@ -125,17 +126,16 @@ theorem IsPositiveRecurrent.isRecurrent {κ : Kernel α α} [IsMarkovKernel κ] 
     (hx : κ.IsPositiveRecurrent x) : κ.IsRecurrent x :=
   isRecurrent_of_meanReturnTime_ne_top hx.meanReturnTime_ne_top
 
-/-- Started at a positive recurrent state `x`, the chain returns to `x` almost surely. -/
-theorem IsPositiveRecurrent.ae_hittingAfter_ne_top [MeasurableSingletonClass α]
-    {κ : Kernel α α} [IsMarkovKernel κ] {x : α} (hx : κ.IsPositiveRecurrent x) :
-    ∀ᵐ w ∂markovChainLaw (Measure.dirac x) κ, hittingAfter (fun n w => w n) {x} 1 w ≠ ⊤ := by
-  have hτ : Measurable (hittingAfter (fun n (w : ℕ → α) => w n) {x} 1) :=
-    (Filtration.adapted_piLE.isStoppingTime_hittingAfter
-      (f := Filtration.piLE (X := fun _ : ℕ => α)) (measurableSet_singleton x)).measurable'
-  have hA : MeasurableSet {w : ℕ → α | hittingAfter (fun n w => w n) {x} 1 w = ⊤} :=
-    (measurableSet_singleton ⊤).preimage hτ
-  rw [ae_iff]
-  simpa [Set.compl_def] using (prob_compl_eq_one_iff hA).1 (isRecurrent_iff.mp hx.isRecurrent)
+/-- A positive recurrent state is not transient. -/
+theorem IsPositiveRecurrent.not_isTransient {κ : Kernel α α} [IsMarkovKernel κ] {x : α}
+    (hx : κ.IsPositiveRecurrent x) : ¬ κ.IsTransient x := by
+  rw [isTransient_iff, not_not]
+  exact hx.isRecurrent
+
+/-- A transient state is not positive recurrent. -/
+theorem IsTransient.not_isPositiveRecurrent {κ : Kernel α α} [IsMarkovKernel κ] {x : α}
+    (hx : κ.IsTransient x) : ¬ κ.IsPositiveRecurrent x :=
+  fun h => h.not_isTransient hx
 
 /-- A positive recurrent state has divergent Green function `∑' n, (κ ^ n) x {x} = ∞`. -/
 theorem IsPositiveRecurrent.tsum_pow_apply_singleton_self_eq_top [MeasurableSingletonClass α]
@@ -166,6 +166,13 @@ theorem cycleOccupation_def (κ : Kernel α α) [IsMarkovKernel κ] (x : α) :
       Measure.sum fun n : ℕ =>
         ((markovChainLaw (Measure.dirac x) κ).restrict
           {w | (n : WithTop ℕ) < hittingAfter (fun k w => w k) {x} 1 w}).map fun w => w n := (rfl)
+
+/-- The cycle occupation measure at any state of a Markov kernel is s-finite, as a countable sum
+of pushforwards of restricted probability laws. -/
+instance instSFiniteCycleOccupation (κ : Kernel α α) [IsMarkovKernel κ] (x : α) :
+    SFinite (κ.cycleOccupation x) := by
+  rw [cycleOccupation_def]
+  infer_instance
 
 /-- Congruence in the kernel argument of `Kernel.cycleOccupation`. -/
 theorem cycleOccupation_congr {κ η : Kernel α α} [IsMarkovKernel κ] [IsMarkovKernel η]
@@ -226,6 +233,50 @@ theorem cycleOccupation_univ [MeasurableSingletonClass α] (κ : Kernel α α) [
     κ.cycleOccupation x Set.univ = κ.meanReturnTime x := by
   rw [cycleOccupation_apply _ _ .univ, meanReturnTime_eq_tsum]
   simp
+
+/-- The total mass of the cycle occupation measure around `x` is at least `κ.meanReturnTime x`,
+even without measurable singletons. -/
+theorem meanReturnTime_le_cycleOccupation_univ (κ : Kernel α α) [IsMarkovKernel κ] (x : α) :
+    κ.meanReturnTime x ≤ κ.cycleOccupation x Set.univ := by
+  refine (meanReturnTime_def.trans_le (lintegral_enat_le_tsum _ _)).trans_eq ?_
+  rw [κ.cycleOccupation_apply x MeasurableSet.univ]
+  refine tsum_congr fun n => congrArg (markovChainLaw (Measure.dirac x) κ) (Set.ext fun w => ?_)
+  -- `ℕ∞` is `WithTop ℕ`, so the `ℕ∞` cast comparison in `lintegral_enat_le_tsum` agrees with
+  -- the `WithTop ℕ` cast comparison from `hittingAfter`.
+  simp only [Set.mem_ofPred_eq, Set.mem_univ, true_and]
+  cases hittingAfter (fun k w => w k) {x} 1 w <;> norm_cast
+
+/-- At any state that is not positive recurrent, the cycle occupation measure has infinite total
+mass, even without measurable singletons. -/
+theorem cycleOccupation_univ_eq_top_of_not_isPositiveRecurrent {κ : Kernel α α} [IsMarkovKernel κ]
+    {x : α} (hx : ¬ κ.IsPositiveRecurrent x) :
+    κ.cycleOccupation x Set.univ = ∞ :=
+  top_unique ((not_lt_top_iff.mp ((isPositiveRecurrent_iff κ x).not.mp hx)) ▸
+    κ.meanReturnTime_le_cycleOccupation_univ x)
+
+/-- At any state that is not positive recurrent, the cycle occupation measure is not finite. -/
+theorem not_isFiniteMeasure_cycleOccupation_of_not_isPositiveRecurrent {κ : Kernel α α}
+    [IsMarkovKernel κ] {x : α} (hx : ¬ κ.IsPositiveRecurrent x) :
+    ¬ IsFiniteMeasure (κ.cycleOccupation x) :=
+  fun _ => (measure_lt_top (κ.cycleOccupation x) Set.univ).ne
+    (cycleOccupation_univ_eq_top_of_not_isPositiveRecurrent hx)
+
+/-- If `x` does not reach `y`, the cycle occupation measure around `x` assigns mass zero to `{y}`.
+No measurability of singletons is needed. -/
+theorem cycleOccupation_singleton_eq_zero_of_not_reaches {κ : Kernel α α} [IsMarkovKernel κ]
+    {x y : α} (hxy : ¬ κ.Reaches x y) :
+    κ.cycleOccupation x {y} = 0 := by
+  rw [cycleOccupation_def, Measure.sum_apply_eq_zero]
+  intro n
+  have hle : ((markovChainLaw (Measure.dirac x) κ).restrict
+      {w | (n : WithTop ℕ) < hittingAfter (fun k w => w k) {x} 1 w}).map (fun w => w n) {y} ≤
+      (κ ^ n) x {y} := by
+    have hres : (markovChainLaw (Measure.dirac x) κ).restrict
+        {w | (n : WithTop ℕ) < hittingAfter (fun k w => w k) {x} 1 w} ≤
+        markovChainLaw (Measure.dirac x) κ := Measure.restrict_le_self
+    simpa only [Measure.markovChainLaw_map_eval, Measure.dirac_bind (κ ^ n).measurable] using
+      Measure.map_mono hres (measurable_pi_apply n) ({y} : Set α)
+  exact nonpos_iff_eq_zero.mp (hle.trans (not_lt.mp fun hn => hxy ((reaches_def x y).mpr ⟨n, hn⟩)))
 
 private theorem cycleStep_zero (κ : Kernel α α) [IsMarkovKernel κ] (x : α) :
     cycleStep κ x 0 = Measure.dirac x := by
@@ -293,9 +344,7 @@ private theorem comp_cycleStep_eq [MeasurableSingletonClass α] (κ : Kernel α 
             Measure.dirac x := by
   set P := markovChainLaw (Measure.dirac x) κ
   set τ := hittingAfter (fun k (w : ℕ → α) => w k) {x} 1
-  have hτ : Measurable τ :=
-    (Filtration.adapted_piLE.isStoppingTime_hittingAfter
-      (f := Filtration.piLE (X := fun _ : ℕ => α)) (measurableSet_singleton x)).measurable'
+  have hτ : Measurable τ := measurable_hittingAfter_coord (measurableSet_singleton x) 1
   set E₁ : Set (ℕ → α) := {w | ((n + 1 : ℕ) : WithTop ℕ) < τ w}
   set F : Set (ℕ → α) := {w | τ w = ((n + 1 : ℕ) : WithTop ℕ)}
   have hF : MeasurableSet F := (measurableSet_singleton _).preimage hτ
@@ -368,9 +417,7 @@ theorem comp_cycleOccupation_eq [MeasurableSingletonClass α] (κ : Kernel α α
         (κ.cycleOccupation x).restrict {x}ᶜ := by
   set P := markovChainLaw (Measure.dirac x) κ
   set τ := hittingAfter (fun k (w : ℕ → α) => w k) {x} 1
-  have hτ : Measurable τ :=
-    (Filtration.adapted_piLE.isStoppingTime_hittingAfter
-      (f := Filtration.piLE (X := fun _ : ℕ => α)) (measurableSet_singleton x)).measurable'
+  have hτ : Measurable τ := measurable_hittingAfter_coord (measurableSet_singleton x) 1
   set F : ℕ → Set (ℕ → α) := fun n => {w | τ w = ((n + 1 : ℕ) : WithTop ℕ)}
   have hFm : ∀ n, MeasurableSet (F n) := fun n => (measurableSet_singleton _).preimage hτ
   have hdisj : Pairwise (Function.onFun Disjoint F) := fun m n hmn =>
@@ -523,6 +570,22 @@ theorem Invariant.apply_singleton_eq_zero_of_not_isPositiveRecurrent [Measurable
   rw [htop, ENNReal.mul_top hne] at hle
   exact (measure_lt_top μ Set.univ).not_ge hle
 
+/-- On a countable state space with measurable singletons, if no state is positive recurrent under
+`κ`, then every finite `κ`-invariant measure vanishes. -/
+theorem Invariant.eq_zero_of_forall_not_isPositiveRecurrent [Countable α]
+    [MeasurableSingletonClass α] {κ : Kernel α α} [IsMarkovKernel κ] {μ : Measure α}
+    [IsFiniteMeasure μ] (hμ : κ.Invariant μ) (h : ∀ x, ¬ κ.IsPositiveRecurrent x) :
+    μ = 0 :=
+  Measure.ext_of_singleton fun x => hμ.apply_singleton_eq_zero_of_not_isPositiveRecurrent (h x)
+
+/-- On a countable state space with measurable singletons, a Markov kernel with no positive
+recurrent states admits no invariant probability measure. -/
+theorem not_invariant_of_forall_not_isPositiveRecurrent [Countable α] [MeasurableSingletonClass α]
+    {κ : Kernel α α} [IsMarkovKernel κ] (h : ∀ x, ¬ κ.IsPositiveRecurrent x)
+    (π : Measure α) [IsProbabilityMeasure π] :
+    ¬ κ.Invariant π :=
+  fun hπ => IsProbabilityMeasure.ne_zero π (hπ.eq_zero_of_forall_not_isPositiveRecurrent h)
+
 /-- If a finite `κ`-invariant measure assigns positive mass to `{x}`, then `x` is positive
 recurrent. -/
 theorem Invariant.isPositiveRecurrent_of_apply_singleton_pos [MeasurableSingletonClass α]
@@ -662,6 +725,12 @@ theorem exists_invariant_probability_iff_forall_isPositiveRecurrent (κ : Kernel
   obtain ⟨x⟩ := ‹Nonempty α›
   exact ⟨x, h x⟩
 
+/-- Positive recurrence of a counting-measure-irreducible chain does not depend on the state. -/
+theorem isPositiveRecurrent_iff_isPositiveRecurrent {κ : Kernel α α} [IsMarkovKernel κ]
+    [IsIrreducible Measure.count κ] (x y : α) :
+    κ.IsPositiveRecurrent x ↔ κ.IsPositiveRecurrent y :=
+  Communicates.isPositiveRecurrent_iff (isIrreducible_count_iff_forall_communicates.mp ‹_› x y)
+
 /-- **Existence and uniqueness of the invariant probability measure** from a positive recurrent
 state of a counting-measure-irreducible chain. -/
 theorem IsPositiveRecurrent.existsUnique_invariant_probability {κ : Kernel α α} [IsMarkovKernel κ]
@@ -709,71 +778,53 @@ section Deterministic
 
 variable [MeasurableSingletonClass α]
 
-open scoped Classical in
-/-- Under `deterministic f hf`, the mean return time of `x` is `Function.minimalPeriod f x` when
-`x` is periodic under `f`, and `∞` otherwise. -/
-@[simp]
-theorem meanReturnTime_deterministic {f : α → α} (hf : Measurable f) (x : α) :
-    (deterministic f hf).meanReturnTime x =
-      if x ∈ Function.periodicPts f then (Function.minimalPeriod f x : ℝ≥0∞) else ∞ := by
-  have hτ : Measurable (hittingAfter (fun (n : ℕ) (w : ℕ → α) => w n) {x} 1) :=
-    (Filtration.adapted_piLE.isStoppingTime_hittingAfter
-      (f := Filtration.piLE (X := fun _ : ℕ => α)) (measurableSet_singleton x)).measurable'
-  have hm : Measurable fun w : ℕ → α =>
-      ENat.toENNReal (hittingAfter (fun (n : ℕ) (w : ℕ → α) => w n) {x} 1 w) :=
-    Measurable.of_discrete.comp hτ
-  have hex : (∃ j : ℕ, 1 ≤ j ∧ f^[j] x ∈ ({x} : Set α)) ↔ x ∈ Function.periodicPts f := by
-    rw [Function.mem_periodicPts]
-    exact ⟨fun ⟨j, hj, hx⟩ => ⟨j, hj, hx⟩, fun ⟨j, hj, hx⟩ => ⟨j, hj, hx⟩⟩
-  have hset : {i : ℕ | 1 ≤ i ∧ f^[i] x ∈ ({x} : Set α)} =
-      {n : ℕ | 0 < n ∧ Function.IsPeriodicPt f n x} := by
-    ext i
-    simp [Nat.pos_iff_ne_zero, Nat.one_le_iff_ne_zero, Function.IsPeriodicPt, Function.IsFixedPt]
-  have hhit : hittingAfter (fun (n : ℕ) (w : ℕ → α) => w n) {x} 1 (fun n => f^[n] x) =
-      if x ∈ Function.periodicPts f then WithTop.some (Function.minimalPeriod f x) else ⊤ := by
-    rw [hittingAfter_def]
-    dsimp only
-    by_cases hx : x ∈ Function.periodicPts f
-    · rw [ite_eq_left (hex.mpr hx), ite_eq_left hx, hset,
-        ← Function.minimalPeriod_eq_sInf_n_pos_IsPeriodicPt]
-    · rw [ite_eq_right (mt hex.mp hx), ite_eq_right hx]
-  rw [meanReturnTime_def, markovChainLaw_dirac_deterministic, lintegral_dirac' _ hm, hhit]
-  split_ifs <;> rfl
-
-open scoped Classical in
 /-- Under `deterministic f hf`, `x` is positive recurrent if and only if `x` is a periodic point of
 `f`. -/
 @[simp]
 theorem isPositiveRecurrent_deterministic {f : α → α} (hf : Measurable f) (x : α) :
     (deterministic f hf).IsPositiveRecurrent x ↔ x ∈ Function.periodicPts f := by
+  classical
   rw [isPositiveRecurrent_iff, meanReturnTime_deterministic]
   split_ifs with hx <;> simp [hx]
 
-/-- Under the constant kernel `const α (Measure.dirac a)` sending every state to `a`, the mean
-return time is `1` at `a` and `∞` at every `x ≠ a` (distinguishing positive return times `t ≥ 1`
-from time-zero entrance). -/
+open scoped Classical in
+/-- Under `deterministic f hf`, the cycle occupation measure at `x` sums the point masses
+`Measure.dirac (f^[k] x)` for `k < Function.minimalPeriod f x` along the periodic orbit when `x` is
+periodic under `f`, and sums `Measure.dirac (f^[k] x)` over all times `k : ℕ` (counting
+multiplicity along the forward trajectory `k ↦ f^[k] x`) otherwise. -/
 @[simp]
-theorem meanReturnTime_const_dirac [DecidableEq α] (a x : α) :
-    (const α (Measure.dirac a)).meanReturnTime x = if x = a then 1 else ∞ := by
-  have hconst : const α (Measure.dirac a) = deterministic (fun _ : α => a) measurable_const := by
-    ext1 _
-    simp [deterministic_apply]
-  rw [meanReturnTime_congr hconst, meanReturnTime_deterministic]
-  by_cases hxa : x = a
-  · subst hxa
-    have hper : x ∈ Function.periodicPts (fun _ : α => x) :=
-      Function.mk_mem_periodicPts zero_lt_one rfl
-    have hmin : Function.minimalPeriod (fun _ : α => x) x = 1 :=
-      Function.minimalPeriod_eq_one_iff_isFixedPt.mpr rfl
-    simp [hper, hmin]
-  · have hnper : x ∉ Function.periodicPts (fun _ : α => a) := by
-      rw [Function.mem_periodicPts]
-      rintro ⟨n, hn, hfix⟩
-      obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
-      have ha : (fun _ : α => a)^[k + 1] x = a := by
-        rw [Function.iterate_succ_apply']
-      exact hxa (hfix.symm.trans ha)
-    simp [hxa, hnper]
+theorem cycleOccupation_deterministic {f : α → α} (hf : Measurable f) (x : α) :
+    (deterministic f hf).cycleOccupation x =
+      if x ∈ Function.periodicPts f then
+        ∑ k ∈ Finset.range (Function.minimalPeriod f x), Measure.dirac (f^[k] x)
+      else
+        Measure.sum fun k : ℕ => Measure.dirac (f^[k] x) := by
+  rw [cycleOccupation_def, markovChainLaw_dirac_deterministic]
+  have hterm (k : ℕ) :
+      ((Measure.dirac fun n => f^[n] x).restrict
+          {w | (k : WithTop ℕ) < hittingAfter (fun j w => w j) {x} 1 w}).map (fun w => w k) =
+        if (k : WithTop ℕ) <
+            (if x ∈ Function.periodicPts f then
+              (Function.minimalPeriod f x : WithTop ℕ)
+            else ⊤)
+          then Measure.dirac (f^[k] x) else 0 := by
+    rw [restrict_dirac, apply_ite (Measure.map fun w : ℕ → α => w k)]
+    simp only [Set.mem_ofPred_eq, hittingAfter_one_iterate, Measure.map_dirac, Measure.map_zero]
+  simp_rw [hterm]
+  by_cases hx : x ∈ Function.periodicPts f
+  · simp only [hx, ↓reduceIte]
+    ext s hs
+    rw [Measure.sum_apply _ hs, sum_apply,
+      tsum_eq_sum (s := Finset.range (Function.minimalPeriod f x))]
+    · refine Finset.sum_congr rfl fun k hk => ?_
+      have hklt : (k : WithTop ℕ) < (Function.minimalPeriod f x : WithTop ℕ) :=
+        WithTop.coe_lt_coe.mpr (Finset.mem_range.mp hk)
+      simp [hklt]
+    · intro k hk
+      have hklt : ¬ (k : WithTop ℕ) < (Function.minimalPeriod f x : WithTop ℕ) := by
+        simpa [WithTop.coe_lt_coe] using hk
+      simp [hklt]
+  · simp [hx]
 
 /-- Under `const α (Measure.dirac a)`, `x` is positive recurrent if and only if `x = a`. -/
 @[simp]
@@ -782,6 +833,20 @@ theorem isPositiveRecurrent_const_dirac (a x : α) :
   classical
   rw [isPositiveRecurrent_iff, meanReturnTime_const_dirac]
   split_ifs with hxa <;> simp [hxa]
+
+/-- Under `const α (Measure.dirac a)`, `x` is recurrent if and only if `x = a`. -/
+@[simp]
+theorem isRecurrent_const_dirac (a x : α) :
+    (const α (Measure.dirac a)).IsRecurrent x ↔ x = a := by
+  rw [isRecurrent_congr (const_dirac_eq_deterministic a), isRecurrent_deterministic,
+    ← isPositiveRecurrent_deterministic measurable_const x,
+    ← isPositiveRecurrent_congr (const_dirac_eq_deterministic a), isPositiveRecurrent_const_dirac]
+
+/-- Under `const α (Measure.dirac a)`, `x` is transient if and only if `x ≠ a`. -/
+@[simp]
+theorem isTransient_const_dirac (a x : α) :
+    (const α (Measure.dirac a)).IsTransient x ↔ x ≠ a := by
+  rw [isTransient_iff, isRecurrent_const_dirac]
 
 end Deterministic
 

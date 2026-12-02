@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Lie.Subgroup.Atlas
 public import TauCeti.Geometry.Lie.Subgroup.Immersion
 public import Mathlib.Geometry.Manifold.SmoothEmbedding
 import TauCeti.Geometry.Manifold.Immersion.Differential
+import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
 # Embedded Lie subgroups and the closed-subgroup theorem
@@ -21,15 +22,21 @@ underlying topological space of `K` is the subspace topology of `G`, the inclusi
 a topological embedding, which is what distinguishes an embedded from a merely immersed subgroup;
 the remaining content is the smooth structure and the splitting of the differential.
 
-The theorem of this file is **Cartan's closed-subgroup theorem**: a closed subgroup of a
+The main theorem of this file is **Cartan's closed-subgroup theorem**: a closed subgroup of a
 finite-dimensional real Lie group is an embedded Lie subgroup, with model vector space its Lie
 algebra `TauCeti.Lie.lieSubalgebraOfSubgroup`.  It is what makes a group cut out of a Lie group by
 closed conditions -- a matrix group, a maximal torus, the kernel or centralizer of a continuous
-homomorphism -- a Lie group in its own right.
+homomorphism -- a Lie group in its own right.  Conversely an embedded Lie subgroup is closed, since
+it is locally compact in its subspace topology, so the embedded Lie subgroups are exactly the closed
+subgroups.
 
-The model space being the Lie algebra pins the dimension of `K`.  The finer statement that the Lie
-algebra of `K` *as a Lie group* maps isomorphically onto `lieSubalgebraOfSubgroup K` along the
-differential of the inclusion is not proved here.
+The model space being the Lie algebra pins the dimension of `K`.  The differential at `1` of the
+inclusion, from the Lie algebra of `K` *as a Lie group* to that of `G`, is injective
+(`TauCeti.Lie.EmbeddedLieSubgroupData.injective_groupLieAlgebraMap_subtype`).  Its image is
+`lieSubalgebraOfSubgroup K`, read in the tangent space at `1`, for every finite-dimensional model
+of `K` (`TauCeti.Lie.EmbeddedLieSubgroupData.range_groupLieAlgebraMap_subtype`, proved in
+`TauCeti.Geometry.Lie.Subgroup.Differential` from
+`TauCeti.Lie.EmbeddedLieSubgroupData.range_lieMapSubtypeVal_eq`).
 
 ## Main definitions and results
 
@@ -38,8 +45,16 @@ differential of the inclusion is not proved here.
 * `TauCeti.Lie.EmbeddedLieSubgroupData.injective_mfderiv_subtypeVal`: the immersion half of being
   an embedded submanifold, read off from the data.  The topological-embedding half is
   `Topology.IsEmbedding.subtypeVal`, since `K` carries the subspace topology.
+* `TauCeti.Lie.EmbeddedLieSubgroupData.injective_groupLieAlgebraMap_subtype`: the differential
+  at `1` of the inclusion is injective on tangent Lie algebras.
 * `TauCeti.Lie.EmbeddedLieSubgroupData.isSmoothEmbedding_subtypeVal`: the smooth embedding of
   a subgroup with a finite-dimensional boundaryless ambient model.
+* `TauCeti.Lie.EmbeddedLieSubgroupData.isImmersion_codRestrict`: an immersion into the ambient
+  group with values in an embedded Lie subgroup is an immersion into the subgroup.
+* `TauCeti.Lie.EmbeddedLieSubgroupData.contMDiffSMul`: an embedded Lie subgroup acts smoothly on
+  every manifold on which the ambient group acts smoothly, such as the ambient group itself, and
+  `TauCeti.Lie.EmbeddedLieSubgroupData.injective_mfderiv_mul_left_subtypeVal`: the differential of
+  `k ↦ g k` is injective.
 * `TauCeti.Lie.EmbeddedLieSubgroupData.ofIsClosed`: selected data for a closed subgroup.
 * `TauCeti.Lie.IsEmbeddedLieSubgroup`: a subgroup admits such data, with
   `TauCeti.Lie.isEmbeddedLieSubgroup_iff` its characterization.
@@ -49,6 +64,10 @@ differential of the inclusion is not proved here.
   **the closed-subgroup theorem with its model space**, the data for a closed subgroup with model
   space its Lie algebra.
 * `TauCeti.Lie.isEmbeddedLieSubgroup_of_isClosed`: **the closed-subgroup (Cartan) theorem**.
+* `TauCeti.Lie.EmbeddedLieSubgroupData.isClosed`, `TauCeti.Lie.IsEmbeddedLieSubgroup.isClosed`:
+  conversely, an embedded Lie subgroup is closed.
+* `TauCeti.Lie.isEmbeddedLieSubgroup_iff_isClosed`: the embedded Lie subgroups of a
+  finite-dimensional real Lie group are exactly its closed subgroups.
 * `TauCeti.Lie.discreteTopology_iff_lieSubalgebraOfSubgroup_eq_bot`: a closed subgroup is discrete
   exactly when its Lie algebra is trivial.
 
@@ -109,6 +128,25 @@ theorem injective_mfderiv_subtypeVal (d : EmbeddedLieSubgroupData I K E') (k : K
   let _ : ChartedSpace E' K := d.chartedSpace
   exact (d.isDiffImmersionAt_subtypeVal k).mfderiv_injective
 
+/-- The differential at `1` of the inclusion of an embedded Lie subgroup, as a map of tangent Lie
+algebras `Lie(K) → Lie(G)`, is injective. -/
+theorem injective_groupLieAlgebraMap_subtype (d : EmbeddedLieSubgroupData I K E') :
+    let _ : ChartedSpace E' K := d.chartedSpace
+    Function.Injective (K.subtype.groupLieAlgebraMap 𝓘(ℝ, E') I) := by
+  let _ : ChartedSpace E' K := d.chartedSpace
+  intro _ a b hab
+  rw [MonoidHom.groupLieAlgebraMap_apply, MonoidHom.groupLieAlgebraMap_apply] at hab
+  exact d.injective_mfderiv_subtypeVal 1 hab
+
+/-- **The model space of an embedded Lie subgroup is finite-dimensional** when that of the ambient
+group is: the differential of the inclusion at `1` embeds it linearly in `E`. -/
+theorem finiteDimensional [FiniteDimensional ℝ E] (d : EmbeddedLieSubgroupData I K E') :
+    FiniteDimensional ℝ E' :=
+  let _ := d.chartedSpace
+  Module.Finite.of_injective
+    (mfderiv 𝓘(ℝ, E') I (fun x : K ↦ (x : G)) 1 : E' →L[ℝ] E).toLinearMap
+    (d.injective_mfderiv_subtypeVal 1)
+
 /-- The inclusion of an embedded Lie subgroup is a smooth embedding. -/
 theorem isSmoothEmbedding_subtypeVal [FiniteDimensional ℝ E] [LieGroup I ∞ G]
     [I.Boundaryless] (d : EmbeddedLieSubgroupData I K E') :
@@ -118,6 +156,71 @@ theorem isSmoothEmbedding_subtypeVal [FiniteDimensional ℝ E] [LieGroup I ∞ G
   let _ := d.lieGroup
   exact ⟨d.contMDiff_subtypeVal.isImmersion_of_injective_mfderiv (by simp)
     d.injective_mfderiv_subtypeVal, Topology.IsEmbedding.subtypeVal⟩
+
+/-- An immersion into the ambient group with values in an embedded Lie subgroup is an immersion
+into the subgroup. -/
+theorem isImmersion_codRestrict [FiniteDimensional ℝ E] [FiniteDimensional ℝ E']
+    [LieGroup I ∞ G] [I.Boundaryless] (d : EmbeddedLieSubgroupData I K E')
+    {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] {HM : Type*} [TopologicalSpace HM]
+    {IM : ModelWithCorners ℝ EM HM} [IM.Boundaryless] {M : Type*} [TopologicalSpace M]
+    [ChartedSpace HM M] [IsManifold IM ∞ M] {f : M → G} (himm : Manifold.IsImmersion IM I ∞ f)
+    (hf : ∀ x, f x ∈ K) :
+    let _ := d.chartedSpace
+    Manifold.IsImmersion IM 𝓘(ℝ, E') ∞ (fun x ↦ (⟨f x, hf x⟩ : K)) := by
+  let _ := d.chartedSpace
+  let _ := d.lieGroup
+  exact d.isSmoothEmbedding_subtypeVal.isImmersion_of_isImmersion_comp (by simp) himm
+
+/-- An embedded Lie subgroup acts smoothly on every manifold on which the ambient group acts
+smoothly, for instance on the ambient group itself by left multiplication. -/
+theorem contMDiffSMul {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E'']
+    {H'' : Type*} [TopologicalSpace H''] {I'' : ModelWithCorners ℝ E'' H''}
+    {M : Type*} [TopologicalSpace M] [ChartedSpace H'' M] [MulAction G M]
+    [ContMDiffSMul I I'' ∞ G M] (d : EmbeddedLieSubgroupData I K E') :
+    let _ := d.chartedSpace
+    ContMDiffSMul 𝓘(ℝ, E') I'' ∞ K M := by
+  let _ := d.chartedSpace
+  exact MulAction.contMDiffSMul_compHom (f := K.subtype) d.contMDiff_subtypeVal
+
+/-- On an embedded Lie subgroup, the map `k ↦ g k` into the ambient group is
+differentiable. -/
+theorem mdifferentiableAt_mul_left_subtypeVal [ContMDiffMul I ∞ G]
+    (d : EmbeddedLieSubgroupData I K E') (g : G) (k : K) :
+    let _ := d.chartedSpace
+    MDifferentiableAt 𝓘(ℝ, E') I (fun x : K ↦ g * x) k := by
+  let _ := d.chartedSpace
+  exact ((contMDiff_mul_left (I := I) (n := ∞)).comp d.contMDiff_subtypeVal k).mdifferentiableAt
+    (by simp)
+
+/-- On an embedded Lie subgroup, the differential of `k ↦ g k` is injective: left translation by
+`g⁻¹` turns it into the differential of the inclusion. -/
+theorem injective_mfderiv_mul_left_subtypeVal [ContMDiffMul I ∞ G]
+    (d : EmbeddedLieSubgroupData I K E') (g : G) (k : K) :
+    let _ := d.chartedSpace
+    Function.Injective (mfderiv 𝓘(ℝ, E') I (fun x : K ↦ g * x) k) := by
+  intro _ v w hvw
+  apply d.injective_mfderiv_subtypeVal k
+  -- The inclusion is left translation by `g⁻¹` after `x ↦ g x`.
+  have hcomp : (fun x : K ↦ (x : G)) = (g⁻¹ * ·) ∘ fun x : K ↦ g * x :=
+    funext fun x ↦ by simp
+  have hder (u) : mfderiv 𝓘(ℝ, E') I (fun x : K ↦ (x : G)) k u =
+      mfderiv I I (g⁻¹ * ·) (g * (k : G)) (mfderiv 𝓘(ℝ, E') I (fun x : K ↦ g * x) k u) := by
+    rw [hcomp]
+    exact mfderiv_comp_apply k mdifferentiableAt_mul_left
+      (d.mdifferentiableAt_mul_left_subtypeVal g k) u
+  rw [hder, hder, hvw]
+
+/-- **An embedded Lie subgroup is closed.** The differential of the inclusion at `1` is injective,
+so the model space of `K` is finite-dimensional and `K` is locally compact in its subspace
+topology; a locally compact subgroup of a `T0` topological group is closed
+(`Subgroup.isClosed_of_weaklyLocallyCompactSpace`). -/
+theorem isClosed [FiniteDimensional ℝ E] [IsTopologicalGroup G]
+    (d : EmbeddedLieSubgroupData I K E') : IsClosed (K : Set G) := by
+  let _ := d.chartedSpace
+  have := I.t1Space G
+  have := d.finiteDimensional
+  have : LocallyCompactSpace K := ChartedSpace.locallyCompactSpace E' K
+  exact Subgroup.isClosed_of_weaklyLocallyCompactSpace K
 
 end EmbeddedLieSubgroupData
 
@@ -146,6 +249,12 @@ theorem EmbeddedLieSubgroupData.isEmbeddedLieSubgroup {K : Subgroup G} {E' : Typ
     [NormedAddCommGroup E'] [NormedSpace ℝ E'] (d : EmbeddedLieSubgroupData I K E') :
     IsEmbeddedLieSubgroup (I := I) K :=
   ⟨E', inferInstance, inferInstance, ⟨d⟩⟩
+
+/-- **An embedded Lie subgroup is closed**; see `TauCeti.Lie.EmbeddedLieSubgroupData.isClosed`. -/
+theorem IsEmbeddedLieSubgroup.isClosed [FiniteDimensional ℝ E] [IsTopologicalGroup G]
+    {K : Subgroup G} (hK : IsEmbeddedLieSubgroup (I := I) K) : IsClosed (K : Set G) := by
+  obtain ⟨_, _, _, ⟨d⟩⟩ := hK
+  exact d.isClosed
 
 variable [FiniteDimensional ℝ E] [LieGroup I ∞ G]
 
@@ -185,6 +294,15 @@ theorem isEmbeddedLieSubgroup_of_isClosed {K : Subgroup G} (hK : IsClosed (K : S
   let _ : T2Space G := I.t2Space_of_lieGroup ∞
   obtain ⟨d⟩ := nonempty_embeddedLieSubgroupData_lieSubalgebraOfSubgroup_of_isClosed (I := I) hK
   exact d.isEmbeddedLieSubgroup
+
+/-- **The embedded Lie subgroups are the closed subgroups.** A subgroup of a finite-dimensional
+real Lie group is an embedded Lie subgroup exactly when it is closed: one direction is Cartan's
+closed-subgroup theorem `TauCeti.Lie.isEmbeddedLieSubgroup_of_isClosed`, the other
+`TauCeti.Lie.IsEmbeddedLieSubgroup.isClosed`. -/
+theorem isEmbeddedLieSubgroup_iff_isClosed {K : Subgroup G} :
+    IsEmbeddedLieSubgroup (I := I) K ↔ IsClosed (K : Set G) :=
+  let _ : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
+  ⟨IsEmbeddedLieSubgroup.isClosed, isEmbeddedLieSubgroup_of_isClosed⟩
 
 /-- **A closed subgroup is discrete exactly when its Lie algebra is trivial.** If `K` is discrete,
 each one-parameter subgroup lying in `K` is constant, so its generator vanishes. Conversely, by the

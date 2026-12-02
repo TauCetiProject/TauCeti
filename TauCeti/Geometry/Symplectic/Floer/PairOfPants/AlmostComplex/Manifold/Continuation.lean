@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.ThricePuncturedSphere.End.Shift
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.AlmostComplex.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Continuation
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Manifold.Basic
@@ -69,6 +70,9 @@ compactness of `M` is used.
 * `pairOfPantsContinuationAlmostComplex_eq_continuationAlmostComplex`,
   `pairOfPantsContinuationAlmostComplex_cylindricalEndLift`,
   `pairOfPantsContinuationAlmostComplex_eq_endStructure`: the structure far out on the ends.
+* `TauCeti.SmoothTwoForm.Compatible.pairOfPantsContinuationAlmostComplex_endShift`: translating
+  along the end `q` by `L q - c` moves its neck to the position `c`: beyond the collar, the
+  structure at the translated point is the structure with every neck at `c`.
 * `TauCeti.SmoothTwoForm.Compatible.contMDiff_pairOfPantsContinuationAlmostComplex`: joint
   smoothness in the neck positions, the domain point and the target point.
 
@@ -239,6 +243,25 @@ theorem pairOfPantsContinuationAlmostComplex_eq_endStructure {L : Puncture → �
   rw [pairOfPantsContinuationAlmostComplex_eq_continuationAlmostComplex h₀ J₁ J₂ hJ₁ hJ₂ L hw,
     continuationAlmostComplex_of_one_le h₀ _ _ _ _ (by dsimp only; linarith)]
 
+/-- **The neck of an end in coordinates independent of its position.** Let `χ` be the translation
+`TauCeti.ThricePuncturedSphere.Puncture.endShift q (L q - c)` along the end `q`, which moves the
+neck at `L q` to the position `c ≤ L q`. At every point `w` whose signed longitudinal coordinate on
+the end `q` is at least `2`, the structure with neck positions `L` at `χ w` is the structure with
+every neck at `c` at `w`: both are the continuation homotopy `J^c_q(σ_q - c, t_q)`. -/
+theorem pairOfPantsContinuationAlmostComplex_endShift {L : Puncture → ℝ} {c : ℝ} (hc : c ≤ L q)
+    {w : ThricePuncturedSphere} (hw : 2 ≤ q.endSign * (q.endCoord w).re)
+    (hχ : q.endShift (L q - c) w ≠ 0 ∧ q.endShift (L q - c) w ≠ 1) :
+    h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ L ⟨q.endShift (L q - c) w, hχ⟩ =
+      h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ (fun _ ↦ c) w := by
+  have hcw : (w : ℂ) ≠ q.endCenter := q.ne_endCenter_of_endSign_mul_re_endCoord_pos (by linarith)
+  have hσ := q.endSign_mul_re_endCoord_endShift (L q - c) hcw
+  rw [pairOfPantsContinuationAlmostComplex_eq_continuationAlmostComplex h₀ J₁ J₂ hJ₁ hJ₂ L
+      (w := ⟨_, hχ⟩) (by dsimp only; rw [hσ]; linarith),
+    pairOfPantsContinuationAlmostComplex_eq_continuationAlmostComplex h₀ J₁ J₂ hJ₁ hJ₂ _ hw]
+  dsimp only
+  rw [hσ, q.im_endCoord_endShift _ hcw, show q.endSign * (q.endCoord w).re + (L q - c) - L q =
+    q.endSign * (q.endCoord w).re - c by ring]
+
 /-- **The structure on an end, in end coordinates.** If `J₁ q` and `J₂ q` have period one in `t`,
 then at the point of the part `σ_q > 0` of the end `q` with end coordinates `z = s + i t`, the
 Cayley coordinate of the structure relative to `J₀` is `β(±s - 1) • cayley (J^c_q(±s - L q, t))`,
@@ -319,7 +342,8 @@ theorem contMDiff_pairOfPantsContinuationAlmostComplex
       (h₀.tames_pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ _ _) (b y))
     (fun q _ => h₀.tames_continuationAlmostComplex _ _ _ _ _)
     (fun y => cayley_pairOfPantsContinuationAlmostComplex h₀ J₁ J₂ hJ₁ hJ₂ _ _ _) (hb y₀)
-    (fun q => Floer.contMDiffAt_smoothTransition_endCoord_comp q 1 (hf y₀) (hq q)) fun q => ?_
+    (fun q => Floer.contMDiffAt_smoothTransition_endCoord_comp q (hf y₀) contMDiffAt_const (hq q))
+    fun q => ?_
   -- The continuation homotopy of the end `q` is read at `(σ_q - L q, t_q)`: its longitudinal
   -- argument is smooth away from the center of the end, and the end families are smooth at the
   -- angular coordinate by periodicity.

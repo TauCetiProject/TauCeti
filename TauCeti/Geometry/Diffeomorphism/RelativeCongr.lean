@@ -93,8 +93,7 @@ theorem map_fixingSubgroup_diffCongr (e : M ≃ₘ^n⟮I, J⟯ N) (s : Set M) :
         _ = e.symm (ψ (e x)) :=
           congrArg (fun y => e.symm (ψ y)) (e.toEquiv.symm_symm_apply x)
         _ = x := by simpa using congrArg e.symm hfix
-    · ext y
-      simp [diffCongr_apply_apply]
+    · simp
 
 /-- Conjugation by `e` maps the subgroup fixing `s` pointwise onto the subgroup fixing a named
 target `t` pointwise, when `t` is the image of `s`. -/
@@ -234,10 +233,10 @@ def relativeDiffCongrContinuousMulEquivOfImageEq (e : M ≃ₘ^n⟮I, J⟯ N)
     fixingSubgroup (I := I) (n := n) s ≃ₜ* fixingSubgroup (I := J) (n := n) t where
   toMulEquiv := relativeDiffCongrOfImageEq e hst
   continuous_toFun :=
-    ((continuous_diffCongr e).comp continuous_subtype_val).subtype_mk _
+    ((continuous_diffCongr e).comp continuous_subtypeVal).subtype_mk _
   continuous_invFun := by
     apply Continuous.subtype_mk
-    exact ((continuous_diffCongr e.symm).comp continuous_subtype_val).congr fun ψ ↦
+    exact ((continuous_diffCongr e.symm).comp continuous_subtypeVal).congr fun ψ ↦
       (relativeDiffCongrOfImageEq_symm_apply e hst ψ).symm
 
 /-- Conjugation gives a homeomorphic group isomorphism between the weak-Whitney spaces fixing `s`

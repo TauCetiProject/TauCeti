@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.Topology.MetricSpace.Contracting
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ApproximatesLinearOn
+import TauCeti.Analysis.Normed.Ring.Units
 
 /-!
 # Stability of surjectivity under small perturbations
@@ -43,9 +44,21 @@ locus of such maps inside `E →L[𝕜] F`, not of any one of them.
   stays surjective under a perturbation bounded by `θ < 1` times the map.
 * `ContinuousLinearMap.surjective_of_norm_sub_lt_inv_rightInverse`: a perturbation smaller than
   the reciprocal bound of a given bounded nonlinear right inverse stays surjective.
+* `ContinuousLinearMap.exists_injective_ker_of_norm_mul_norm_sub_lt_one`: if `A` has a bounded
+  linear right inverse `Q`, the kernel of every `A'` with `‖Q‖ ‖A' - A‖ < 1` embeds into the
+  kernel of `A`.
+* `ContinuousLinearMap.exists_rightInverse_of_norm_comp_sub_id_lt` and its special case
+  `ContinuousLinearMap.exists_rightInverse_of_norm_comp_sub_id_le_half`: an approximate bounded
+  linear right inverse, with `‖T ∘ Q₀ - id‖ < 1`, corrects to an exact one.
+* `ContinuousLinearMap.exists_rightInverse_of_norm_sub_mul_le_half`: a perturbation `T` of an
+  operator `T₀` with a right inverse `Q₀`, with `‖T - T₀‖ ‖Q₀‖ ≤ 1 / 2`, has a right inverse of
+  norm at most `2 ‖Q₀‖`.
 * `ContinuousLinearMap.surjective_coprod_toSpanSingleton_iff`: a continuous linear map extended
   by the line through a vector is surjective exactly when its range and the vector span the
   target.
+* `ContinuousLinearMap.range_comp_sub_smulRight_sup_span_eq_top`: for a surjective `L`, the range
+  of `L ∘ (1 - ℓ.smulRight u)` (the restriction of `L` to `ker ℓ` when `ℓ u = 1`) together with
+  `L u` spans the target.
 -/
 
 public section
@@ -164,6 +177,81 @@ theorem surjective_of_norm_sub_lt_inv_rightInverse [CompleteSpace E]
   rw [LinearMap.coe_range, ContinuousLinearMap.coe_coe, hopen.interior_eq]
   exact ⟨0, 0, map_zero S⟩
 
+/-- **Kernels of operators near a surjection.** If `A` has a bounded linear right inverse `Q` and
+`‖Q‖ ‖A' - A‖ < 1`, then `ξ ↦ ξ - Q (A ξ)` embeds the kernel of `A'` linearly into that of `A`. -/
+theorem exists_injective_ker_of_norm_mul_norm_sub_lt_one {A A' : E →L[𝕜] F} {Q : F →L[𝕜] E}
+    (hQ : A.comp Q = ContinuousLinearMap.id 𝕜 F) (h : ‖Q‖ * ‖A' - A‖ < 1) :
+    ∃ f : A'.ker →ₗ[𝕜] A.ker, Function.Injective f := by
+  have hAQ : ∀ y, A (Q y) = y := fun y ↦ by
+    simpa using congr($hQ y)
+  refine ⟨LinearMap.codRestrict A.ker
+    ((ContinuousLinearMap.id 𝕜 E - Q.comp A : E →L[𝕜] E).toLinearMap ∘ₗ A'.ker.subtype)
+    fun ξ ↦ by simp [hAQ], (injective_iff_map_eq_zero _).2 fun ξ hξ ↦ ?_⟩
+  -- An element of the kernel of `A'` killed by the embedding is `Q (A - A') ξ`, so it is zero.
+  have hξ : (ξ : E) = Q ((A - A') ξ) := by
+    have h0 : (ξ : E) - Q (A ξ) = 0 := congr(($hξ : E))
+    have hA' : A' ξ = 0 := ξ.property
+    rw [sub_apply, hA', sub_zero]
+    exact sub_eq_zero.1 h0
+  have hle : ‖(ξ : E)‖ ≤ ‖Q‖ * ‖A' - A‖ * ‖(ξ : E)‖ := by
+    calc ‖(ξ : E)‖ = ‖Q ((A - A') ξ)‖ := by rw [← hξ]
+      _ ≤ ‖Q‖ * (‖A - A'‖ * ‖(ξ : E)‖) :=
+        (Q.le_opNorm _).trans (mul_le_mul_of_nonneg_left ((A - A').le_opNorm _) (norm_nonneg _))
+      _ = ‖Q‖ * ‖A' - A‖ * ‖(ξ : E)‖ := by rw [norm_sub_rev, mul_assoc]
+  have hz : ‖(ξ : E)‖ = 0 := by
+    by_contra hne
+    have hpos := lt_of_le_of_ne (norm_nonneg (ξ : E)) (Ne.symm hne)
+    exact lt_irrefl _ (hle.trans_lt (mul_lt_of_lt_one_left hpos h))
+  exact Subtype.ext (norm_eq_zero.1 hz)
+
+/-- **Approximate right inverses can be corrected.** If `Q₀` is an approximate bounded linear
+right inverse of `T`, with `‖T ∘ Q₀ - id‖ < 1`, then `T` has a bounded linear right inverse `Q`
+with `‖Q‖ ≤ ‖Q₀‖ / (1 - ‖T ∘ Q₀ - id‖)`, namely `Q₀ ∘ (T ∘ Q₀)⁻¹`, where `T ∘ Q₀` is inverted by
+its Neumann series. -/
+theorem exists_rightInverse_of_norm_comp_sub_id_lt [CompleteSpace F] (T : E →L[𝕜] F)
+    (Q₀ : F →L[𝕜] E) (h : ‖T.comp Q₀ - ContinuousLinearMap.id 𝕜 F‖ < 1) :
+    ∃ Q : F →L[𝕜] E, T.comp Q = ContinuousLinearMap.id 𝕜 F ∧
+      ‖Q‖ ≤ ‖Q₀‖ * (1 - ‖T.comp Q₀ - ContinuousLinearMap.id 𝕜 F‖)⁻¹ := by
+  set t : F →L[𝕜] F := ContinuousLinearMap.id 𝕜 F - T.comp Q₀
+  have ht : ‖t‖ < 1 := by rwa [norm_sub_rev]
+  set U := Units.oneSub t ht
+  have hU : (U : F →L[𝕜] F) = T.comp Q₀ := by
+    rw [Units.val_oneSub, one_def, sub_sub_cancel]
+  refine ⟨Q₀.comp ((U⁻¹ : (F →L[𝕜] F)ˣ) : F →L[𝕜] F), ?_, ?_⟩
+  · rw [← comp_assoc, ← hU, ← mul_def, Units.mul_inv, one_def]
+  · rw [norm_sub_rev]
+    refine (opNorm_comp_le _ _).trans (mul_le_mul_of_nonneg_left ?_ (norm_nonneg Q₀))
+    rw [← Ring.inverse_unit, Units.val_oneSub]
+    refine (NormedRing.norm_inverse_one_sub_le ht).trans ?_
+    have h1 : ‖(1 : F →L[𝕜] F)‖ ≤ 1 := by
+      rw [one_def]
+      exact norm_id_le
+    linarith
+
+/-- **Approximate right inverses within `1 / 2`.** If `‖T ∘ Q₀ - id‖ ≤ 1 / 2`, then `T` has a
+bounded linear right inverse of norm at most `2 ‖Q₀‖`. -/
+theorem exists_rightInverse_of_norm_comp_sub_id_le_half [CompleteSpace F] (T : E →L[𝕜] F)
+    (Q₀ : F →L[𝕜] E) (h : ‖T.comp Q₀ - ContinuousLinearMap.id 𝕜 F‖ ≤ 1 / 2) :
+    ∃ Q : F →L[𝕜] E, T.comp Q = ContinuousLinearMap.id 𝕜 F ∧ ‖Q‖ ≤ 2 * ‖Q₀‖ := by
+  obtain ⟨Q, hQ, hQn⟩ := T.exists_rightInverse_of_norm_comp_sub_id_lt Q₀ (by linarith)
+  refine ⟨Q, hQ, hQn.trans ?_⟩
+  have hinv : (1 - ‖T.comp Q₀ - ContinuousLinearMap.id 𝕜 F‖)⁻¹ ≤ 2 := by
+    rw [inv_le_comm₀ (by linarith) (by norm_num)]
+    linarith
+  rw [mul_comm]
+  exact mul_le_mul_of_nonneg_right hinv (norm_nonneg Q₀)
+
+/-- **Right inverses under small perturbations.** If `Q₀` is a bounded linear right inverse of
+`T₀` and `‖T - T₀‖ ‖Q₀‖ ≤ 1 / 2`, then `T` has a bounded linear right inverse of norm at most
+`2 ‖Q₀‖`. -/
+theorem exists_rightInverse_of_norm_sub_mul_le_half [CompleteSpace F] {T₀ : E →L[𝕜] F}
+    {Q₀ : F →L[𝕜] E} (hQ₀ : T₀.comp Q₀ = ContinuousLinearMap.id 𝕜 F) (T : E →L[𝕜] F)
+    (h : ‖T - T₀‖ * ‖Q₀‖ ≤ 1 / 2) :
+    ∃ Q : F →L[𝕜] E, T.comp Q = ContinuousLinearMap.id 𝕜 F ∧ ‖Q‖ ≤ 2 * ‖Q₀‖ :=
+  T.exists_rightInverse_of_norm_comp_sub_id_le_half Q₀ <| by
+    rw [← hQ₀, ← sub_comp]
+    exact (opNorm_comp_le _ _).trans h
+
 /-- A continuous linear map and a vector together span the target exactly when the map extended
 by the line through the vector is surjective. -/
 theorem surjective_coprod_toSpanSingleton_iff {V : Type*} [NormedAddCommGroup V]
@@ -172,5 +260,18 @@ theorem surjective_coprod_toSpanSingleton_iff {V : Type*} [NormedAddCommGroup V]
       LinearMap.range (L : V →ₗ[𝕜] F) ⊔ (𝕜 ∙ v) = ⊤ := by
   rw [← coe_coe, ← LinearMap.range_eq_top, range_coprod, toLinearMap_toSpanSingleton,
     LinearMap.range_toSpanSingleton]
+
+/-- If `L` is onto, then the range of `L ∘ (1 - ℓ.smulRight u)`, the restriction of `L` to the
+hyperplane `ker ℓ` when `ℓ u = 1`, together with `L u` spans the codomain: every `η` is
+`(η - ℓ η • u) + ℓ η • u`. The codomain need not be normed. -/
+theorem range_comp_sub_smulRight_sup_span_eq_top {G : Type*} [AddCommGroup G] [Module 𝕜 G]
+    [TopologicalSpace G] (L : E →L[𝕜] G) (hL : Function.Surjective L) (ℓ : StrongDual 𝕜 E)
+    (u : E) :
+    LinearMap.range ((L.comp (1 - ℓ.smulRight u) : E →L[𝕜] G) : E →ₗ[𝕜] G) ⊔ (𝕜 ∙ L u) = ⊤ := by
+  refine eq_top_iff.2 fun ξ _ ↦ ?_
+  obtain ⟨η, rfl⟩ := hL ξ
+  refine Submodule.mem_sup.2 ⟨_, ⟨η, rfl⟩, ℓ η • L u,
+    Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _), ?_⟩
+  simp [map_sub]
 
 end ContinuousLinearMap

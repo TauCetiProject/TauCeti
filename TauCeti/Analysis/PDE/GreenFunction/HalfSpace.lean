@@ -143,6 +143,21 @@ theorem halfSpacePoissonKernel_eq_div (v : {w : E // ‖w‖ = 1}) (x y : E) :
   simp only [div_eq_mul_inv, mul_inv_rev]
   ring
 
+/-- **The half-space Poisson kernel through the Gamma function.** The normalizing factor
+`2 / (n ωₙ)` is `Γ(n / 2) / π ^ (n / 2)`, since `n ωₙ = 2 π ^ (n / 2) / Γ(n / 2)` is the area of
+the unit sphere, so `K(x, y) = Γ(n / 2) / π ^ (n / 2) · ⟪v, x⟫ ‖y - x‖ ^ (-n)`. -/
+theorem halfSpacePoissonKernel_eq_Gamma (v : U) (x y : E) :
+    halfSpacePoissonKernel n v x y =
+      Real.Gamma (n / 2) / Real.pi ^ ((n : ℝ) / 2) * ⟪(v : E), x⟫_ℝ * ‖y - x‖ ^ (-(n : ℝ)) := by
+  rw [halfSpacePoissonKernel_def, volume_real_unitBall, finrank_euclideanSpace_fin]
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp [Real.Gamma_zero]
+  have hn' : (0 : ℝ) < n / 2 := by positivity
+  rw [Real.Gamma_add_one hn'.ne']
+  have hΓ := (Real.Gamma_pos_of_pos hn').ne'
+  have hπ := (Real.rpow_pos_of_pos Real.pi_pos ((n : ℝ) / 2)).ne'
+  field_simp
+
 /-- The half-space Poisson kernel is positive for an interior pole and a distinct point. -/
 theorem halfSpacePoissonKernel_pos {v : {w : E // ‖w‖ = 1}} {x y : E}
     (hx : 0 < ⟪(v : E), x⟫_ℝ) (hxy : y ≠ x) :
@@ -190,7 +205,7 @@ private theorem ne_of_inner_eq_zero (v : U) {x y : E} (hx : 0 < ⟪(v : E), x⟫
 theorem halfSpacePoissonKernel_pos_on_hyperplane (v : U) {x : E} (hx : 0 < ⟪(v : E), x⟫_ℝ)
     (y : (ℝ ∙ (v : E))ᗮ) : 0 < halfSpacePoissonKernel n v x y :=
   halfSpacePoissonKernel_pos hx
-    (ne_of_inner_eq_zero v hx (Submodule.mem_orthogonal_singleton_iff_inner_right.1 y.2))
+    (ne_of_inner_eq_zero v hx (Submodule.mem_orthogonal_singleton_iff_inner_right.1 y.property))
 
 /-- **Comparison of Poisson kernels.** If `y` lies on the hyperplane and
 `‖y - x₁‖ ≤ A ‖y - x‖`, then `K(x, y) ≤ (⟪v, x⟫ / ⟪v, x₁⟫) Aⁿ K(x₁, y)` for poles `x` in the
@@ -223,7 +238,7 @@ theorem halfSpacePoissonKernel_le_of_norm_sub_le (v : U) {x x₀ y : E}
     (hx₀ : 0 < ⟪(v : E), x₀⟫_ℝ) (hx : ‖x - x₀‖ ≤ ⟪(v : E), x₀⟫_ℝ / 2) (hy : ⟪(v : E), y⟫_ℝ = 0) :
     0 < ⟪(v : E), x⟫_ℝ ∧
       halfSpacePoissonKernel n v x y ≤ 3 / 2 * 2 ^ n * halfSpacePoissonKernel n v x₀ y := by
-  have hv : ‖(v : E)‖ = 1 := v.2
+  have hv : ‖(v : E)‖ = 1 := v.property
   have hinner : |⟪(v : E), x⟫_ℝ - ⟪(v : E), x₀⟫_ℝ| ≤ ⟪(v : E), x₀⟫_ℝ / 2 := by
     rw [← inner_sub_right]
     exact (abs_real_inner_le_norm _ _).trans (by rwa [hv, one_mul])

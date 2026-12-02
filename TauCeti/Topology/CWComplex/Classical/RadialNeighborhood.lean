@@ -142,8 +142,8 @@ private lemma continuousOn_map_inv_norm_smul (n : ℕ) (j : cell C n) :
   refine (continuousOn n j).comp ?_ fun y hy ↦
     mem_closedBall_zero_iff.2 (norm_inv_norm_smul_of_half_le hy.le).le
   refine ContinuousOn.smul (f := fun y : closedBall (0 : Fin n → ℝ) 1 ↦ ‖(y : Fin n → ℝ)‖⁻¹)
-    (g := fun y ↦ (y : Fin n → ℝ)) ?_ continuous_subtype_val.continuousOn
-  exact ((continuous_norm.comp continuous_subtype_val).continuousOn).inv₀
+    (g := fun y ↦ (y : Fin n → ℝ)) ?_ continuous_subtypeVal.continuousOn
+  exact ((continuous_norm.comp continuous_subtypeVal).continuousOn).inv₀
     fun y hy ↦ (lt_trans (by norm_num) hy).ne'
 
 section
@@ -163,8 +163,7 @@ private lemma radialNeighborhoodLT_subset_skeletonLT (n : ℕ) :
 /-- The radial projection of a point of the outer half of an `n`-cell lies in `skeletonLT C n`. -/
 private lemma map_inv_norm_smul_mem_skeletonLT {n : ℕ} (j : cell C n) {y : Fin n → ℝ}
     (hy : 2⁻¹ ≤ ‖y‖) : map n j (‖y‖⁻¹ • y) ∈ (skeletonLT C (n : ℕ∞) : Set X) :=
-  cellFrontier_subset_skeletonLT n j ⟨_, mem_sphere_zero_iff_norm.2
-    (norm_inv_norm_smul_of_half_le hy), rfl⟩
+  map_mem_skeletonLT_of_norm_eq_one j (norm_inv_norm_smul_of_half_le hy)
 
 /-- The radial neighborhood meets `skeletonLT C n` in its `n`-th stage. -/
 private lemma radialNeighborhood_inter_skeletonLT (n : ℕ) :
@@ -209,7 +208,7 @@ private lemma map_mem_radialNeighborhood_iff_of_norm_eq_one {n : ℕ} (j : cell 
     {y : Fin n → ℝ} (hy : ‖y‖ = 1) :
     map n j y ∈ A.radialNeighborhood ↔ map n j y ∈ radialNeighborhoodLT A n := by
   rw [← radialNeighborhood_inter_skeletonLT, mem_inter_iff, iff_self_and]
-  exact fun _ ↦ cellFrontier_subset_skeletonLT n j ⟨y, mem_sphere_zero_iff_norm.2 hy, rfl⟩
+  exact fun _ ↦ map_mem_skeletonLT_of_norm_eq_one j hy
 
 private lemma map_mem_radialNeighborhood_iff_of_norm_lt {n : ℕ} (j : cell C n) {y : Fin n → ℝ}
     (hy : ‖y‖ < 1) :
@@ -236,7 +235,7 @@ lemma subset_radialNeighborhood : (A : Set X) ⊆ A.radialNeighborhood := by
   rw [← A.union]
   refine union_subset (base_subset_radialNeighborhood A) (iUnion₂_subset fun n j ↦ ?_)
   rintro _ ⟨y, hy, rfl⟩
-  exact (map_mem_radialNeighborhood_iff_of_norm_lt A j (mem_ball_zero_iff.1 hy)).2 (.inl j.2)
+  exact (map_mem_radialNeighborhood_iff_of_norm_lt A j (mem_ball_zero_iff.1 hy)).2 (.inl j.property)
 
 /-- **Membership of a point of a closed cell in the radial neighborhood.** The point `map n j y`,
 `‖y‖ ≤ 1`, lies in the radial neighborhood of `A` exactly when the cell lies in `A`, or the point
@@ -382,18 +381,19 @@ private lemma continuous_mem_radialNeighborhood_map (n : ℕ) (j : cell C n) :
     rw [continuous_complex_iff]
     refine ⟨fun m ⟨i, hi⟩ ↦ ih m (by
       simpa only [RelCWComplex.skeletonLT_I, mem_ofPred_eq, Nat.cast_lt] using hi) i, ?_⟩
-    exact continuous_const.congr fun d ↦ (eq_true (base_subset_radialNeighborhood A d.2)).symm
+    exact continuous_const.congr fun d ↦ (eq_true (base_subset_radialNeighborhood A
+        d.property)).symm
   by_cases hj : j ∈ A.I n
   · -- A closed cell of `A` lies in `A`.
     exact continuous_const.congr fun y ↦ (eq_true (subset_radialNeighborhood A
-      (A.closedCell_subset_of_mem hj ⟨_, y.2, rfl⟩))).symm
+      (A.closedCell_subset_of_mem hj ⟨_, y.property, rfl⟩))).symm
   have hskel' : IsOpen {x : (skeletonLT C (n : ℕ∞) : Set X) | (x : X) ∈ A.radialNeighborhood} :=
     isOpen_iff_continuous_mem.2 hskel
   obtain ⟨V, hV, hVN⟩ := isOpen_induced_iff.1 hskel'
   -- On the outer half of the closed ball, membership is that of the radial projection.
   let f : closedBall (0 : Fin n → ℝ) 1 → X := fun y ↦ map n j (‖(y : Fin n → ℝ)‖⁻¹ • y)
   have hU : IsOpen {y : closedBall (0 : Fin n → ℝ) 1 | 2⁻¹ < ‖(y : Fin n → ℝ)‖} :=
-    isOpen_lt continuous_const (continuous_norm.comp continuous_subtype_val)
+    isOpen_lt continuous_const (continuous_norm.comp continuous_subtypeVal)
   have hf : ContinuousOn f {y | 2⁻¹ < ‖(y : Fin n → ℝ)‖} := continuousOn_map_inv_norm_smul n j
   refine (isOpen_iff_continuous_mem
     (s := {y : closedBall (0 : Fin n → ℝ) 1 | map n j y ∈ A.radialNeighborhood})).1 ?_
@@ -403,20 +403,20 @@ private lemma continuous_mem_radialNeighborhood_map (n : ℕ) (j : cell C n) :
     have hfs : f y ∈ (skeletonLT C (n : ℕ∞) : Set X) := map_inv_norm_smul_mem_skeletonLT j h2.le
     exact (Set.ext_iff.1 hVN ⟨f y, hfs⟩)
   simp only [mem_ofPred_eq, mem_inter_iff, mem_preimage]
-  rw [map_mem_radialNeighborhood_iff_of_norm_le A hj (mem_closedBall_zero_iff.1 y.2)]
+  rw [map_mem_radialNeighborhood_iff_of_norm_le A hj (mem_closedBall_zero_iff.1 y.property)]
   exact and_congr_right fun h2 ↦ (hfy h2).symm
 
 /-- **The radial neighborhood of a subcomplex is open in the complex.** -/
 theorem isOpen_preimage_val_radialNeighborhood : IsOpen ((↑) ⁻¹' A.radialNeighborhood : Set C) := by
   rw [isOpen_iff_continuous_mem, continuous_complex_iff]
   exact ⟨continuous_mem_radialNeighborhood_map A, continuous_const.congr fun d ↦
-    (eq_true (base_subset_radialNeighborhood A d.2)).symm⟩
+    (eq_true (base_subset_radialNeighborhood A d.property)).symm⟩
 
 /-- **The radial neighborhood of a subcomplex of an open complex is open.** This applies to a CW
 complex structure on the whole space. -/
 theorem isOpen_radialNeighborhood (hC : IsOpen C) : IsOpen A.radialNeighborhood := by
   rw [← inter_eq_right.2 (radialNeighborhood_subset_complex A), ← Subtype.image_preimage_coe]
-  exact hC.isOpenMap_subtype_val _ (isOpen_preimage_val_radialNeighborhood A)
+  exact hC.isOpenMap_subtypeVal _ (isOpen_preimage_val_radialNeighborhood A)
 
 end
 
@@ -496,49 +496,22 @@ private lemma stage_one_mem {m : ℕ} {x : X}
 
 end
 
-/-- Stage `m` runs during the time interval `[2⁻¹ ^ (m + 1), 2⁻¹ ^ m]`. -/
-private def stageTime (m : ℕ) (t : I) : I :=
-  projIcc 0 1 zero_le_one (2 ^ (m + 1) * (t : ℝ) - 1)
-
-private lemma stageTime_def (m : ℕ) (t : I) :
-    stageTime m t = projIcc 0 1 zero_le_one (2 ^ (m + 1) * (t : ℝ) - 1) :=
-  rfl
-
-private lemma continuous_stageTime (m : ℕ) : Continuous (stageTime m) :=
-  continuous_projIcc.comp ((continuous_const.mul continuous_subtype_val).sub continuous_const)
-
-private lemma stageTime_of_le {m : ℕ} {t : I} (ht : (t : ℝ) ≤ ((2 : ℝ) ^ (m + 1))⁻¹) :
-    stageTime m t = 0 := by
-  refine projIcc_of_le_left _ ?_
-  rw [sub_nonpos, ← le_div_iff₀' (by positivity), one_div]
-  exact ht
-
-private lemma stageTime_of_ge {m : ℕ} {t : I} (ht : ((2 : ℝ) ^ m)⁻¹ ≤ t) : stageTime m t = 1 := by
-  refine projIcc_of_right_le _ ?_
-  have h2 : (0 : ℝ) < 2 ^ m := by positivity
-  have : (1 : ℝ) ≤ 2 ^ m * t := by rwa [inv_le_iff_one_le_mul₀' h2] at ht
-  rw [pow_succ]
-  nlinarith
-
-private lemma stageTime_one (m : ℕ) : stageTime m 1 = 1 :=
-  stageTime_of_ge (by simpa using inv_le_one_of_one_le₀ (one_le_pow₀ one_le_two))
-
 /-- The stages `0, …, m` at time `t`, the higher ones first. -/
 private def stagesUpTo : ℕ → I → X → X
-  | 0, t, x => stage A 0 (stageTime 0 t) x
-  | m + 1, t, x => stagesUpTo m t (stage A (m + 1) (stageTime (m + 1) t) x)
+  | 0, t, x => stage A 0 (dyadicArcParam 0 t) x
+  | m + 1, t, x => stagesUpTo m t (stage A (m + 1) (dyadicArcParam (m + 1) t) x)
 
 private lemma stagesUpTo_succ (m : ℕ) (t : I) (x : X) :
-    stagesUpTo A (m + 1) t x = stagesUpTo A m t (stage A (m + 1) (stageTime (m + 1) t) x) :=
+    stagesUpTo A (m + 1) t x = stagesUpTo A m t (stage A (m + 1) (dyadicArcParam (m + 1) t) x) :=
   rfl
 
 /-- Before time `2⁻¹ ^ (m + 1)` the stages `0, …, m` have not started. -/
 private lemma stagesUpTo_of_le {m : ℕ} {t : I} (ht : (t : ℝ) ≤ ((2 : ℝ) ^ (m + 1))⁻¹) (x : X) :
     stagesUpTo A m t x = x := by
   induction m generalizing x with
-  | zero => rw [stagesUpTo, stageTime_of_le ht, stage_zero]
+  | zero => rw [stagesUpTo, dyadicArcParam_eq_zero_iff.mpr ht, stage_zero]
   | succ m ih =>
-    rw [stagesUpTo_succ, stageTime_of_le ht, stage_zero]
+    rw [stagesUpTo_succ, dyadicArcParam_eq_zero_iff.mpr ht, stage_zero]
     refine ih (ht.trans ?_) x
     exact inv_anti₀ (by positivity) (pow_le_pow_right₀ one_le_two (Nat.le_succ _))
 
@@ -576,12 +549,12 @@ private lemma stagesUpTo_one_mem {m : ℕ} {x : X}
   induction m generalizing x with
   | zero =>
     have h := stage_one_mem A hx
-    rw [stagesUpTo, stageTime_one]
+    rw [stagesUpTo, dyadicArcParam_one]
     obtain ⟨-, h⟩ | h := h
     · exact A.base_subset (by simpa [skeletonLT_zero_eq_base] using h)
     · exact h
   | succ m ih =>
-    rw [stagesUpTo_succ, stageTime_one]
+    rw [stagesUpTo_succ, dyadicArcParam_one]
     exact ih (stage_one_mem A hx)
 
 /-- The **radial deformation** of the radial neighborhood of `A`. It pushes the outer half of each
@@ -659,8 +632,8 @@ lemma radialDeformation_map_of_le {n : ℕ} {j : cell C n} (hj : j ∉ A.I n) {t
       map n j (radialPush 2⁻¹ (projIcc 0 1 zero_le_one (2 ^ (n + 1) * (t : ℝ) - 1)) y) := by
   rw [radialDeformation_eq A t (map_mem_skeletonLT_succ j hy)]
   cases n with
-  | zero => rw [stagesUpTo, stage_map A hj _ hy, stageTime_def]
-  | succ m => rw [stagesUpTo_succ, stage_map A hj _ hy, stagesUpTo_of_le A ht, stageTime_def]
+  | zero => rw [stagesUpTo, stage_map A hj _ hy, dyadicArcParam_def]
+  | succ m => rw [stagesUpTo_succ, stage_map A hj _ hy, stagesUpTo_of_le A ht, dyadicArcParam_def]
 
 /-- **The radial deformation on a closed cell outside `A`, from time `2⁻¹ ^ n` on.** By then a
 point of the outer half of a closed `n`-cell outside `A` has been pushed to the frontier, and it
@@ -672,7 +645,8 @@ lemma radialDeformation_map_of_ge {n : ℕ} {j : cell C n} (hj : j ∉ A.I n) {t
   | zero => norm_num [Subsingleton.elim y 0] at hy2
   | succ m =>
     rw [radialDeformation_eq A t (map_mem_skeletonLT_succ j hy), stagesUpTo_succ,
-      stage_map A hj _ hy, stageTime_of_ge ht, radialPush_one_of_le_norm (by norm_num) hy2,
+      stage_map A hj _ hy, dyadicArcParam_eq_one_iff.mpr ht,
+      radialPush_one_of_le_norm (by norm_num) hy2,
       ← radialDeformation_eq A t (map_inv_norm_smul_mem_skeletonLT j hy2)]
 
 /-- If the radial deformation is continuous along the closed cells of dimension below `n`, at the
@@ -688,12 +662,12 @@ private lemma continuousOn_radialDeformation_skeletonLT {n : ℕ}
     inter_subset_right ?_ (fun m ⟨i, hi⟩ ↦ (ih m (by
       simpa only [RelCWComplex.skeletonLT_I, mem_ofPred_eq, Nat.cast_lt] using hi) i).mono
         fun p hp ↦ hp.1) ?_
-  · convert (isOpen_preimage_val_radialNeighborhood A).preimage (continuous_subtype_val.subtype_mk
-      fun x : (skeletonLT C (n : ℕ∞) : Set X) ↦ (skeletonLT C n).subset_complex x.2) using 1
+  · convert (isOpen_preimage_val_radialNeighborhood A).preimage (continuous_subtypeVal.subtype_mk
+      fun x : (skeletonLT C (n : ℕ∞) : Set X) ↦ (skeletonLT C n).subset_complex x.property) using 1
     ext x
-    exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, x.2⟩⟩
-  · refine (continuous_subtype_val.comp continuous_snd).continuousOn.congr fun p _ ↦ ?_
-    exact radialDeformation_of_mem A _ (A.base_subset p.2.2)
+    exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, x.property⟩⟩
+  · refine (continuous_subtypeVal.comp continuous_snd).continuousOn.congr fun p _ ↦ ?_
+    exact radialDeformation_of_mem A _ (A.base_subset p.2.property)
 
 /-- **Continuity of the radial deformation along the closed cells**, at the points of the radial
 neighborhood. -/
@@ -708,14 +682,15 @@ private lemma continuousOn_radialDeformation_map (n : ℕ) (j : cell C n) :
   | _ n ih =>
   by_cases hj : j ∈ A.I n
   · -- A closed cell of `A` is fixed.
-    refine ((continuousOn n j).comp_continuous (continuous_subtype_val.comp continuous_snd)
-      fun p ↦ p.2.2).continuousOn.congr fun p _ ↦ ?_
-    exact radialDeformation_of_mem A _ (A.closedCell_subset_of_mem hj ⟨_, p.2.2, rfl⟩)
+    refine ((continuousOn n j).comp_continuous (continuous_subtypeVal.comp continuous_snd)
+      fun p ↦ p.2.property).continuousOn.congr fun p _ ↦ ?_
+    exact radialDeformation_of_mem A _ (A.closedCell_subset_of_mem hj ⟨_, p.2.property, rfl⟩)
   -- The points of the radial neighborhood lie in the outer half of the cell, and their radial
   -- projections in the radial neighborhood.
   have hS : ∀ p ∈ {p : I × closedBall (0 : Fin n → ℝ) 1 | map n j p.2 ∈ A.radialNeighborhood},
       2⁻¹ < ‖(p.2 : Fin n → ℝ)‖ ∧ map n j (‖(p.2 : Fin n → ℝ)‖⁻¹ • p.2) ∈ A.radialNeighborhood :=
-    fun p ↦ (map_mem_radialNeighborhood_iff_of_norm_le A hj (mem_closedBall_zero_iff.1 p.2.2)).1
+    fun p ↦ (map_mem_radialNeighborhood_iff_of_norm_le A hj
+        (mem_closedBall_zero_iff.1 p.2.property)).1
   cases n with
   | zero =>
     -- There is no outer half in dimension `0`.
@@ -725,34 +700,34 @@ private lemma continuousOn_radialDeformation_map (n : ℕ) (j : cell C n) :
   | succ m =>
   let c : ℝ := ((2 : ℝ) ^ (m + 1))⁻¹
   let G : I × closedBall (0 : Fin (m + 1) → ℝ) 1 → X := fun p ↦
-    if (p.1 : ℝ) ≤ c then map (m + 1) j (radialPush 2⁻¹ (stageTime (m + 1) p.1) p.2)
+    if (p.1 : ℝ) ≤ c then map (m + 1) j (radialPush 2⁻¹ (dyadicArcParam (m + 1) p.1) p.2)
     else radialDeformation A p.1 (map (m + 1) j (‖(p.2 : Fin (m + 1) → ℝ)‖⁻¹ • p.2))
   have hG : ∀ p ∈ {p : I × closedBall (0 : Fin (m + 1) → ℝ) 1 |
       map (m + 1) j p.2 ∈ A.radialNeighborhood},
       radialDeformation A p.1 (map (m + 1) j p.2) = G p := by
     intro p hp
-    have hp1 := mem_closedBall_zero_iff.1 p.2.2
+    have hp1 := mem_closedBall_zero_iff.1 p.2.property
     by_cases ht : (p.1 : ℝ) ≤ c
-    · rw [radialDeformation_map_of_le A hj ht hp1]
+    · rw [radialDeformation_map_of_le A hj ht hp1, ← dyadicArcParam_def]
       exact (ite_eq_left ht).symm
     · rw [radialDeformation_map_of_ge A hj (not_le.1 ht).le (hS p hp).1.le hp1]
       exact (ite_eq_right ht).symm
   refine ContinuousOn.congr ?_ hG
   have hc1 : Continuous fun p : I × closedBall (0 : Fin (m + 1) → ℝ) 1 ↦ (p.1 : ℝ) :=
-    continuous_subtype_val.comp continuous_fst
+    continuous_subtypeVal.comp continuous_fst
   refine ContinuousOn.if ?_ ?_ ?_
   · -- At time `c` the push has reached the frontier, which is still stationary.
     intro p ⟨hp, hpf⟩
     have hpc : (p.1 : ℝ) = c := frontier_le_subset_eq hc1 continuous_const hpf
     obtain ⟨h2, -⟩ := hS p hp
-    rw [stageTime_of_ge hpc.ge, radialPush_one_of_le_norm (by norm_num) h2.le,
+    rw [dyadicArcParam_eq_one_iff.mpr hpc.ge, radialPush_one_of_le_norm (by norm_num) h2.le,
       radialDeformation_of_le A hpc.le (map_inv_norm_smul_mem_skeletonLT j h2.le)]
   · refine ((continuousOn (m + 1) j).comp_continuous ?_ fun p ↦
       mem_closedBall_zero_iff.2 (norm_radialPush_le_one _
-        (mem_closedBall_zero_iff.1 p.2.2))).continuousOn
+        (mem_closedBall_zero_iff.1 p.2.property))).continuousOn
     exact continuous_radialPush (E := Fin (m + 1) → ℝ) (by norm_num) |>.comp
-      ((continuous_stageTime (m + 1)).comp continuous_fst |>.prodMk
-        (continuous_subtype_val.comp continuous_snd))
+      ((continuous_dyadicArcParam (m + 1)).comp continuous_fst |>.prodMk
+        (continuous_subtypeVal.comp continuous_snd))
   · refine (continuousOn_radialDeformation_skeletonLT A ih).comp
       (continuous_fst.continuousOn.prodMk ?_) fun p hp ↦
       ⟨mem_univ _, (hS p hp.1).2, map_inv_norm_smul_mem_skeletonLT j (hS p hp.1).1.le⟩
@@ -764,19 +739,19 @@ lemma continuousOn_radialDeformation :
     ContinuousOn (fun p : I × X ↦ A.radialDeformation p.1 p.2) (univ ×ˢ A.radialNeighborhood) :=
   continuousOn_prod_of_continuousOn_map (radialNeighborhood_subset_complex A)
     (isOpen_preimage_val_radialNeighborhood A) (continuousOn_radialDeformation_map A)
-    ((continuous_subtype_val.comp continuous_snd).continuousOn.congr fun p _ ↦
-      radialDeformation_of_mem A _ (A.base_subset p.2.2))
+    ((continuous_subtypeVal.comp continuous_snd).continuousOn.congr fun p _ ↦
+      radialDeformation_of_mem A _ (A.base_subset p.2.property))
 
 private lemma continuous_radialDeformation_radialNeighborhood :
     Continuous fun p : I × A.radialNeighborhood ↦ A.radialDeformation p.1 p.2 :=
   (continuousOn_radialDeformation A).comp_continuous
-    (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd))
-    fun p ↦ ⟨mem_univ _, p.2.2⟩
+    (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))
+    fun p ↦ ⟨mem_univ _, p.2.property⟩
 
 /-- The **radial retraction** of the radial neighborhood of `A` onto `A`: the radial deformation
 `Topology.RelCWComplex.Subcomplex.radialDeformation` at time `1`. -/
 def radialNeighborhoodRetraction : C(A.radialNeighborhood, A) where
-  toFun x := ⟨A.radialDeformation 1 x, radialDeformation_one_mem A x.2⟩
+  toFun x := ⟨A.radialDeformation 1 x, radialDeformation_one_mem A x.property⟩
   continuous_toFun := ((continuous_radialDeformation_radialNeighborhood A).comp
     (continuous_const.prodMk continuous_id)).subtype_mk _
 
@@ -789,7 +764,7 @@ lemma coe_radialNeighborhoodRetraction_apply (x : A.radialNeighborhood) :
 @[simp]
 lemma radialNeighborhoodRetraction_inclusion (a : A) :
     A.radialNeighborhoodRetraction (Set.inclusion (subset_radialNeighborhood A) a) = a :=
-  Subtype.ext (radialDeformation_of_mem A 1 a.2)
+  Subtype.ext (radialDeformation_of_mem A 1 a.property)
 
 /-- The radial deformation `Topology.RelCWComplex.Subcomplex.radialDeformation`, as a homotopy
 rel `A` from the identity of the radial neighborhood to the radial retraction
@@ -798,7 +773,7 @@ def radialNeighborhoodDeformation :
     (ContinuousMap.id A.radialNeighborhood).HomotopyRel
       ((ContinuousMap.inclusion (subset_radialNeighborhood A)).comp
         A.radialNeighborhoodRetraction) {x | (x : X) ∈ A} where
-  toFun p := ⟨A.radialDeformation p.1 p.2, radialDeformation_mem A p.1 p.2.2⟩
+  toFun p := ⟨A.radialDeformation p.1 p.2, radialDeformation_mem A p.1 p.2.property⟩
   continuous_toFun := (continuous_radialDeformation_radialNeighborhood A).subtype_mk _
   map_zero_left x := Subtype.ext (radialDeformation_zero A x)
   map_one_left _ := rfl

@@ -7,12 +7,14 @@ module
 
 import Mathlib.Tactic.Linarith
 public import Mathlib.Algebra.MvPolynomial.Degrees
+public import Mathlib.RingTheory.MvPolynomial.Basic
 public import TauCeti.Algebra.MvPolynomial.Rename
 public import TauCeti.KnotTheory.Grid.Chain.Relabeling
 public import TauCeti.KnotTheory.Grid.Grading.MarkingCount
 public import TauCeti.RingTheory.MvPolynomial.ConstantCoeffReduction
 import TauCeti.KnotTheory.Grid.Rectangle.Count
 import TauCeti.KnotTheory.Grid.Rectangle.Swap
+import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 
 /-!
 # The unblocked grid complex `GC⁻`
@@ -61,6 +63,8 @@ assignment, which `SignAssignment/Differential.lean` does.
 * `TauCeti.GridDiagram.OMonomial`: the monomial `V^{O(r)}` weighting a rectangle.
 * `TauCeti.GridDiagram.unblockedRectangles`: the empty rectangles carrying no `X`-marking.
 * `TauCeti.GridChainMinus`: the free `R[V₀, …, V_{n-1}]`-module on grid states.
+* `TauCeti.GridChainMinus.monomialChainBasis`: the ground-semiring basis of `GC⁻` given by the
+  monomial generators `V^e · x`.
 * `TauCeti.GridChain.relabelColumnsRenameEquiv`: the semilinear equivalence on `GC⁻` that
   relabels columns and renames the coefficient variables.
 * `TauCeti.GridChain.renameMatrixMap`: the semilinear map on `GC⁻` over a renaming of the
@@ -92,6 +96,8 @@ assignment, which `SignAssignment/Differential.lean` does.
   state is counted, and each grid state has an even number, zero or two, of them.
 * `TauCeti.GridDiagram.unblockedDifferentialOnGenerator_support_subset`: the differential of a
   generator is supported on the column transpositions of that generator.
+* `TauCeti.GridDiagram.mapRange_map_unblockedDifferential`: mapping coefficients along a ring
+  homomorphism intertwines the unblocked differentials.
 * `TauCeti.GridDiagram.unblockedDifferential_sq_single_apply`: the matrix of `∂⁻ ∘ ∂⁻` is a
   sum over intermediate states of products of matrix coefficients.
 * `TauCeti.GridDiagram.maslovO_sub_two_mul_card_OColumns_eq_maslovO_sub_one`,
@@ -129,6 +135,32 @@ open MvPolynomial
 states over the polynomial ring `R[V₀, …, V_{n-1}]`, with one variable for each `O`-marking. -/
 abbrev GridChainMinus (R : Type*) [CommSemiring R] (n : ℕ) : Type _ :=
   GridChain (MvPolynomial (Fin n) R) n
+
+namespace GridChainMinus
+
+variable {n : ℕ} (R : Type*) [CommSemiring R]
+
+/-- The ground-semiring basis of `GC⁻` given by the monomial generators `V^e · x`. -/
+noncomputable def monomialChainBasis :
+    Module.Basis (Σ _ : GridState n, Fin n →₀ ℕ) R (GridChainMinus R n) :=
+  Finsupp.basis fun _ : GridState n ↦ MvPolynomial.basisMonomials (Fin n) R
+
+/-- Evaluating `monomialChainBasis` at `(x, d)` gives `Finsupp.single x (monomial d 1)`. -/
+@[simp]
+theorem monomialChainBasis_apply (ix : Σ _ : GridState n, Fin n →₀ ℕ) :
+    monomialChainBasis (n := n) R ix = Finsupp.single ix.fst (monomial ix.snd 1) := by
+  simp [monomialChainBasis, Finsupp.coe_basis]
+
+/-- The coordinate of a chain `c` in `monomialChainBasis` at `(x, e)` is the polynomial
+coefficient `(c x).coeff e`. -/
+@[simp]
+theorem monomialChainBasis_repr {R : Type*} [CommSemiring R] (c : GridChainMinus R n)
+    (ix : Σ _ : GridState n, Fin n →₀ ℕ) :
+    (monomialChainBasis (n := n) R).repr c ix = (c ix.fst).coeff ix.snd := by
+  simp only [monomialChainBasis, Finsupp.basis_repr]
+  rfl
+
+end GridChainMinus
 
 namespace GridChain
 
@@ -222,17 +254,15 @@ noncomputable def matrixMap (M : GridState n → GridState n → MvPolynomial (F
 /-- The matrix coefficients of the map with matrix coefficients `M`. -/
 theorem matrixMap_single_apply (M : GridState n → GridState n → MvPolynomial (Fin n) R)
     (x y : GridState n) (p : MvPolynomial (Fin n) R) :
-    matrixMap R M (Finsupp.single x p) y = p * M x y := by
-  rw [matrixMap, Finsupp.linearCombination_single, Finsupp.smul_apply, smul_eq_mul,
-    Finsupp.equivFunOnFinite_symm_apply_apply]
+    matrixMap R M (Finsupp.single x p) y = p * M x y :=
+  Finsupp.linearCombination_equivFunOnFinite_symm_single_apply M x y p
 
 /-- The coefficient formula for the map with matrix coefficients `M` on an arbitrary chain. -/
 @[simp]
 theorem matrixMap_apply_apply (M : GridState n → GridState n → MvPolynomial (Fin n) R)
     (c : GridChainMinus R n) (y : GridState n) :
-    matrixMap R M c y = c.sum fun x p => p * M x y := by
-  rw [matrixMap, Finsupp.linearCombination_apply]
-  simp [Finsupp.sum_apply]
+    matrixMap R M c y = c.sum fun x p => p * M x y :=
+  Finsupp.linearCombination_equivFunOnFinite_symm_apply M c y
 
 /-- The map on `GC⁻` with matrix coefficients `M`, semilinear over the renaming of the variables
 by `σ`: it sends the generator `x` with coefficient `p` to `∑ y, rename σ p * M x y • y`. -/
@@ -774,7 +804,7 @@ theorem constantCoeff_sum_OMonomial {x y : GridState n} (s : Finset (GridRectang
     simp
   have h₂ : ∀ r ∈ s.filter fun r => ¬G.OColumns r.toGridRectangle = ∅,
       constantCoeff (G.OMonomial R r.toGridRectangle) = 0 := fun r hr => by
-    obtain ⟨c, hc⟩ := Finset.nonempty_iff_ne_empty.mpr (Finset.mem_filter.mp hr).2
+    obtain ⟨c, hc⟩ := Finset.ne_empty_iff_nonempty.1 (Finset.mem_filter.mp hr).2
     rw [G.OMonomial_eq_monomial R, MvPolynomial.constantCoeff_monomial]
     have hsum : (∑ c ∈ G.OColumns r.toGridRectangle, Finsupp.single c 1) ≠
         (0 : Fin n →₀ ℕ) := by
@@ -863,7 +893,7 @@ theorem unblockedDifferentialOnGenerator_support_subset (x : GridState n) :
   intro y hy
   rw [Finsupp.mem_support_iff, unblockedDifferentialOnGenerator_apply] at hy
   have hne : (G.unblockedRectangles x y).Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     intro he
     rw [unblockedCoefficient, he, Finset.sum_empty] at hy
     exact hy rfl
@@ -941,12 +971,48 @@ theorem unblockedDifferential_apply (c : GridChainMinus R n) :
   rw [unblockedDifferential, Finsupp.lsum_apply]
   simp [Finsupp.sum, LinearMap.smulRight_apply]
 
+/-- The unblocked differential is the polynomial linear combination of its generator rows. -/
+theorem unblockedDifferential_eq_linearCombination (c : GridChainMinus R n) :
+    G.unblockedDifferential R c =
+      Finsupp.linearCombination (MvPolynomial (Fin n) R)
+        (G.unblockedDifferentialOnGenerator R) c := by
+  rw [unblockedDifferential_apply, Finsupp.linearCombination_apply]
+
 /-- The coefficient formula for the unblocked differential on an arbitrary chain. -/
 @[simp]
 theorem unblockedDifferential_apply_apply (c : GridChainMinus R n) (y : GridState n) :
     G.unblockedDifferential R c y = c.sum fun x a => a * G.unblockedCoefficient R x y := by
   rw [unblockedDifferential_apply]
   simp [Finsupp.sum_apply]
+
+/-- Mapping coefficients along a ring homomorphism preserves the matrix coefficients of the
+unblocked differential. -/
+@[simp]
+theorem map_unblockedCoefficient {F R : Type*} [CommSemiring F] [CommSemiring R]
+    (φ : F →+* R) (x y : GridState n) :
+    MvPolynomial.map φ (G.unblockedCoefficient F x y) = G.unblockedCoefficient R x y := by
+  simp only [unblockedCoefficient_def, map_sum, OMonomial_eq_prod_OColumns, map_prod,
+    MvPolynomial.map_X]
+
+/-- Mapping coefficients along a ring homomorphism preserves the unblocked differential of each
+grid-state generator. -/
+@[simp]
+theorem mapRange_map_unblockedDifferentialOnGenerator {F R : Type*} [CommSemiring F]
+    [CommSemiring R] (φ : F →+* R) (x : GridState n) :
+    (G.unblockedDifferentialOnGenerator F x).mapRange (MvPolynomial.map φ) (map_zero _) =
+      G.unblockedDifferentialOnGenerator R x := by
+  ext y
+  simp [unblockedDifferentialOnGenerator_apply]
+
+/-- Mapping coefficients along a ring homomorphism intertwines the unblocked differentials. -/
+@[simp]
+theorem mapRange_map_unblockedDifferential {F R : Type*} [CommSemiring F] [CommSemiring R]
+    (φ : F →+* R) (c : GridChainMinus F n) :
+    (G.unblockedDifferential F c).mapRange (MvPolynomial.map φ) (map_zero _) =
+      G.unblockedDifferential R (c.mapRange (MvPolynomial.map φ) (map_zero _)) := by
+  rw [unblockedDifferential_eq_linearCombination, unblockedDifferential_eq_linearCombination,
+    Finsupp.mapRange_linearCombination (MvPolynomial.map φ)]
+  simp only [mapRange_map_unblockedDifferentialOnGenerator]
 
 /-- The matrix of the square of the unblocked differential: its `(x, z)` entry is the sum over
 intermediate grid states of the products of the two matrix coefficients. -/

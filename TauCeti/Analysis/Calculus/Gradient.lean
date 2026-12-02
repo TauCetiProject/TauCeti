@@ -11,14 +11,17 @@ public import Mathlib.Analysis.Calculus.FDeriv.Measurable
 public import Mathlib.Analysis.InnerProductSpace.Symmetric
 public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 public import TauCeti.Topology.MetricSpace.Holder
--- Private: the derivative sum and scalar rules and the symmetry of second derivatives are used
--- only inside the proofs below.
+-- Private: the derivative sum and scalar rules, the symmetry of second derivatives, the local
+-- Lipschitz property of `C¹` maps and the continuity of slice derivatives are used only inside the
+-- proofs below.
+import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.FDeriv.Norm
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 
 /-!
 # The gradient is an isometric conjugate-linear image of the Fréchet derivative
@@ -42,22 +45,40 @@ chain rule for the gradient of a real profile composed with a real function.
 ## Main declarations
 
 * `TauCeti.norm_gradient_eq_norm_fderiv`: `‖∇ f x‖ = ‖fderiv 𝕜 f x‖`.
+* `TauCeti.gradient_eq_of_iteratedFDeriv_one`: equal first iterated derivatives give equal
+  gradients, including at different points.
 * `TauCeti.gradient_add`: additivity of the gradient at a point of differentiability.
+* `TauCeti.gradient_add_const` and `TauCeti.gradient_const_add`: adding a constant does not change
+  the gradient.
+* `TauCeti.hasGradientAt_inner_const_left` and `TauCeti.gradient_inner_const_left`: the functional
+  `y ↦ ⟪v, y⟫_𝕜` has gradient `v`.
+* `TauCeti.hasGradientAt_euclideanSpace_apply` and `TauCeti.gradient_euclideanSpace_apply`: on
+  `EuclideanSpace 𝕜 ι`, the coordinate `y ↦ y i` has gradient `eᵢ`.
 * `TauCeti.gradient_const_smul`: `∇ (c • f) x = conj c • ∇ f x`.
 * `TauCeti.gradient_neg` and `TauCeti.gradient_sub`: the gradient of a negative and of a
   difference.
+* `TauCeti.gradient_fun_mul`: the Leibniz rule `∇ (f g) = conj f ∇ g + conj g ∇ f`.
 * `TauCeti.gradient_comp_linearIsometryEquiv_right`: `∇ (f ∘ l) x = l⁻¹ (∇ f (l x))` for a
   linear isometry equivalence `l`.
+* `TauCeti.gradient_comp_neg`: `∇ (fun y ↦ f (-y)) x = -∇ f (-x)`, and
+  `TauCeti.gradient_neg_of_even`: the gradient of an even function is odd.
 * `TauCeti.gradient_of_notMem_tsupport`: the gradient vanishes off the topological support.
 * `TauCeti.gradient_eq_zero_iff`: `∇ f x = 0 ↔ fderiv 𝕜 f x = 0`.
+* `OrthonormalBasis.sum_fderiv_mul_inner`: the expansion
+  `∑ i, fderiv 𝕜 f x (b i) * ⟪b i, v⟫_𝕜 = ⟪∇ f x, v⟫_𝕜` in an orthonormal basis `b`.
 * `HasCompactSupport.gradient`: the gradient of a compactly supported function is compactly
   supported; `HasCompactSupport.mono_of_forall_gradient`: so is any function vanishing where both
   the function and its gradient vanish.
 * `TauCeti.measurable_gradient`: the gradient of any function is measurable.
+* `TauCeti.gradient_apply_eq_fderiv_apply_single`: on `EuclideanSpace ℝ ι`, the `i`-th coordinate
+  of the gradient `∇ f` is the partial derivative `∂ᵢ f`.
 * `ContDiff.gradient_right`: over `ℝ`, where `toDual` is linear, the gradient of a `C^{m+1}`
   function is `Cᵐ`, and `ContDiff.continuous_gradient`: that of a `Cⁿ` function with `n ≠ 0` is
-  continuous; `HasCompactSupport.memLp_gradient`: the gradient of a compactly supported
-  `C¹` function is in `Lᵖ(μ)` for every measure `μ` finite on compact sets;
+  continuous; `TauCeti.continuous_gradient_slice_right`: the gradients of the second-variable
+  slices of a `C¹` function of two variables are continuous in both variables;
+  `ContDiff.locallyLipschitz_neg_gradient`: the negative gradient field of a `C²`
+  function is locally Lipschitz; `HasCompactSupport.memLp_gradient`: the gradient of a compactly
+  supported `C¹` function is in `Lᵖ(μ)` for every measure `μ` finite on compact sets;
   `ContDiffAt.continuousAt_fderiv_gradient` and
   `ContDiffAt.eventually_differentiableAt_gradient`: the Hessian of a function `C²` at `x` is
   continuous at `x`, and its gradient is differentiable near `x`.
@@ -67,9 +88,17 @@ chain rule for the gradient of a real profile composed with a real function.
   `y ↦ ‖y - x₀‖ ^ 2` has gradient `2 • (x - x₀)` at `x`.
 * `HasDerivAt.comp_hasGradientAt`: over `ℝ`, the chain rule for the gradient of `f ∘ g`, namely
   `f' • g'` when `f` has derivative `f'` at `g x` and `g` has gradient `g'` at `x`.
+* `TauCeti.inner_fderiv_gradient`: over `ℝ`,
+  `⟪fderiv ℝ (∇ f) x v, w⟫ = iteratedFDeriv ℝ 2 f x ![v, w]`.
+* `HasDerivAt.hasGradientAt_comp_apply`: on `EuclideanSpace ℝ ι`, if `f` has derivative `f'` at
+  `x i`, then `y ↦ f (y i)` has gradient `f' • eᵢ` at `x`.
+* `TauCeti.norm_smul_gradient_add_smul_gradient_le`: over `ℝ`, the product-rule gradient
+  `ζ ∇φ + φ ∇ζ` is bounded by `2 N P` when `ζ`, `∇ζ` are bounded by `N` and `φ`, `∇φ` by `P`.
 * `TauCeti.isSymmetric_of_hasFDerivAt_gradient`: over `ℝ`, the derivative of the gradient (the
   Hessian as an endomorphism of `E`) is a symmetric operator wherever it exists, provided the
   function is differentiable nearby.
+* `IsOpen.exists_gradient_eq_and_eq_of_fderiv_gradient_eq_smul_id`: over `ℝ`, a function whose
+  Hessian is `σ id` on a connected open set is `(σ / 2) ‖x‖² + ⟪c, x⟫ + β` there.
 * `TauCeti.isLocalMax_sub_inner_of_forall_le` and `TauCeti.eq_gradient_of_forall_le`: over `ℝ`,
   if the affine function `u y + ⟪p, · - y⟫` lies above `u` on a neighbourhood of `y`, then
   `u - ⟪p, ·⟫` has a local maximum at `y`, and `p = ∇ u y` when `u` is differentiable at `y`.
@@ -103,11 +132,64 @@ theorem norm_gradient_sub_gradient_eq_norm_fderiv_sub (f g : F → 𝕜) (x : F)
     ‖∇ f x - ∇ g x‖ = ‖fderiv 𝕜 f x - fderiv 𝕜 g x‖ := by
   simp only [gradient, ← map_sub, LinearIsometryEquiv.norm_map]
 
+/-- Equal first iterated derivatives give equal gradients, with no differentiability assumptions. -/
+theorem gradient_eq_of_iteratedFDeriv_one {y : F}
+    (h : iteratedFDeriv 𝕜 1 f x = iteratedFDeriv 𝕜 1 g y) : ∇ f x = ∇ g y := by
+  apply (toDual 𝕜 F).injective
+  rw [toDual_gradient, toDual_gradient]
+  ext e
+  simpa only [iteratedFDeriv_one_apply] using
+    congrArg (fun A : F [×1]→L[𝕜] 𝕜 ↦ A (fun _ ↦ e)) h
+
 /-- The gradient is additive wherever both summands are differentiable. -/
 theorem gradient_add (hf : DifferentiableAt 𝕜 f x) (hg : DifferentiableAt 𝕜 g x) :
     ∇ (f + g) x = ∇ f x + ∇ g x := by
   apply (toDual 𝕜 F).injective
   simp only [toDual_gradient, map_add, fderiv_add hf hg]
+
+/-- Adding a constant to a function does not change its gradient. -/
+@[simp]
+theorem gradient_add_const (c : 𝕜) : ∇ (fun y => f y + c) x = ∇ f x := by
+  simp only [gradient, fderiv_add_const]
+
+/-- Adding a constant on the left to a function does not change its gradient. -/
+@[simp]
+theorem gradient_const_add (c : 𝕜) : ∇ (fun y => c + f y) x = ∇ f x := by
+  simp only [gradient, fderiv_const_add]
+
+/-- The continuous linear functional `y ↦ inner 𝕜 v y` has gradient `v` at every point `x`. -/
+theorem hasGradientAt_inner_const_left (v x : F) :
+    HasGradientAt (fun y : F => inner 𝕜 v y) v x := by
+  rw [hasGradientAt_iff_hasFDerivAt]
+  refine (innerSL 𝕜 v).hasFDerivAt.congr_fderiv ?_
+  ext y
+  simp
+
+/-- The continuous linear functional `y ↦ inner 𝕜 v y` has gradient `v` at every point `x`. -/
+@[simp]
+theorem gradient_inner_const_left (v x : F) :
+    ∇ (fun y : F => inner 𝕜 v y) x = v :=
+  (hasGradientAt_inner_const_left v x).gradient
+
+/-- On `EuclideanSpace 𝕜 ι`, the coordinate function `y ↦ y i` has gradient `eᵢ` at every point
+`x`. -/
+theorem hasGradientAt_euclideanSpace_apply {ι : Type*} [Fintype ι] [DecidableEq ι] (i : ι)
+    (x : EuclideanSpace 𝕜 ι) :
+    HasGradientAt (fun y : EuclideanSpace 𝕜 ι => y i) (EuclideanSpace.single i 1) x := by
+  have hcoord : (fun y : EuclideanSpace 𝕜 ι => y i) =
+      fun y => inner 𝕜 (EuclideanSpace.single i (1 : 𝕜)) y := by
+    funext y
+    simp [EuclideanSpace.inner_single_left]
+  rw [hcoord]
+  exact hasGradientAt_inner_const_left _ x
+
+/-- On `EuclideanSpace 𝕜 ι`, the coordinate function `y ↦ y i` has gradient `eᵢ` at every point
+`x`. -/
+@[simp]
+theorem gradient_euclideanSpace_apply {ι : Type*} [Fintype ι] [DecidableEq ι] (i : ι)
+    (x : EuclideanSpace 𝕜 ι) :
+    ∇ (fun y : EuclideanSpace 𝕜 ι => y i) x = EuclideanSpace.single i 1 :=
+  (hasGradientAt_euclideanSpace_apply i x).gradient
 
 /-- The gradient is conjugate-homogeneous: `toDual` is conjugate-linear, so scaling the function
 by `c` scales the gradient by `conj c`. Over `ℝ` the conjugation is the identity. -/
@@ -127,6 +209,15 @@ theorem gradient_sub (hf : DifferentiableAt 𝕜 f x) (hg : DifferentiableAt �
     ∇ (f - g) x = ∇ f x - ∇ g x := by
   rw [sub_eq_add_neg, gradient_add hf hg.neg, gradient_neg, sub_eq_add_neg]
 
+/-- **The Leibniz rule for the gradient.** The gradient of a product of functions differentiable
+at `x` is `conj (f x) • ∇ g x + conj (g x) • ∇ f x`: `toDual` is conjugate-linear. Over `ℝ` the
+conjugation is the identity. -/
+theorem gradient_fun_mul (hf : DifferentiableAt 𝕜 f x) (hg : DifferentiableAt 𝕜 g x) :
+    ∇ (fun y => f y * g y) x = conj (f x) • ∇ g x + conj (g x) • ∇ f x := by
+  apply (toDual 𝕜 F).injective
+  simp only [toDual_gradient, fderiv_fun_mul hf hg, map_add, map_smulₛₗ,
+    RingHomCompTriple.comp_apply, RingHom.id_apply]
+
 /-- The gradient transforms under right composition by a linear isometry equivalence `l` as
 `∇ (f ∘ l) x = l⁻¹ (∇ f (l x))`. No differentiability hypothesis is needed. -/
 theorem gradient_comp_linearIsometryEquiv_right {E : Type*} [NormedAddCommGroup E]
@@ -137,15 +228,37 @@ theorem gradient_comp_linearIsometryEquiv_right {E : Type*} [NormedAddCommGroup 
     ContinuousLinearEquiv.comp_right_fderiv]
   simp [LinearIsometryEquiv.inner_map_eq_flip]
 
+/-- The gradient of `y ↦ f (-y)` at `x` is `-∇ f (-x)`. No differentiability hypothesis is
+needed. -/
+theorem gradient_comp_neg (f : F → 𝕜) (x : F) : ∇ (fun y ↦ f (-y)) x = -∇ f (-x) := by
+  simpa [Function.comp_def] using
+    gradient_comp_linearIsometryEquiv_right (LinearIsometryEquiv.neg 𝕜 (E := F)) f x
+
+/-- The gradient of an even function, `f (-y) = f y`, is odd: `∇ f (-x) = -∇ f x`. -/
+theorem gradient_neg_of_even (hf : ∀ y, f (-y) = f y) (x : F) : ∇ f (-x) = -∇ f x := by
+  simpa [hf, neg_eq_iff_eq_neg] using (gradient_comp_neg f x).symm
+
 /-- The gradient vanishes off the topological support of the function, as the Fréchet derivative
 does. -/
 @[simp]
 theorem gradient_of_notMem_tsupport (h : x ∉ tsupport f) : ∇ f x = 0 := by
   rw [gradient, fderiv_of_notMem_tsupport 𝕜 h, map_zero]
 
+/-- A function vanishes, together with its gradient, off its topological support. -/
+theorem eq_zero_and_gradient_eq_zero_of_notMem_tsupport (h : x ∉ tsupport f) :
+    f x = 0 ∧ ∇ f x = 0 :=
+  ⟨image_eq_zero_of_notMem_tsupport h, gradient_of_notMem_tsupport h⟩
+
 /-- The gradient vanishes exactly where the Fréchet derivative does: `toDual` is injective. -/
 theorem gradient_eq_zero_iff : ∇ f x = 0 ↔ fderiv 𝕜 f x = 0 := by
   rw [gradient, map_eq_zero_iff _ (toDual 𝕜 F).symm.injective]
+
+/-- **The inner product with a gradient in an orthonormal basis** `b`: the derivatives of `f` along
+`b`, paired with the coordinates of `v`, sum to `⟪∇ f x, v⟫`. No differentiability is needed. -/
+theorem _root_.OrthonormalBasis.sum_fderiv_mul_inner {ι : Type*} [Fintype ι]
+    (b : OrthonormalBasis ι 𝕜 F) (f : F → 𝕜) (x v : F) :
+    ∑ i, fderiv 𝕜 f x (b i) * ⟪b i, v⟫_𝕜 = ⟪∇ f x, v⟫_𝕜 := by
+  simp only [← inner_gradient_left, b.sum_inner_mul_inner]
 
 /-- The gradient of a compactly supported function is compactly supported, as is its Fréchet
 derivative (`HasCompactSupport.fderiv`). -/
@@ -160,15 +273,18 @@ theorem _root_.HasCompactSupport.mono_of_forall_gradient {M : Type*} [Zero M] {g
   hf.mono' fun y hy ↦ by_contra fun h ↦
     hy (hg y (image_eq_zero_of_notMem_tsupport h) (gradient_of_notMem_tsupport h))
 
+/-- The gradient is the Riesz representative of the Fréchet derivative, pointwise: `∇ f` is
+`(toDual 𝕜 F).symm ∘ fderiv 𝕜 f`. -/
+theorem gradient_eq_toDual_symm_comp_fderiv (f : F → 𝕜) :
+    ∇ f = (toDual 𝕜 F).symm ∘ fderiv 𝕜 f :=
+  rfl
+
 /-- The gradient of an arbitrary function is Borel measurable, as is its Fréchet derivative
 (`measurable_fderiv`); no differentiability is assumed, the gradient being `0` where `f` is not
 differentiable. -/
 @[fun_prop]
 theorem measurable_gradient [MeasurableSpace F] [BorelSpace F] (f : F → 𝕜) : Measurable (∇ f) := by
-  have h : ∇ f = (toDual 𝕜 F).symm ∘ fderiv 𝕜 f := by
-    ext1 x
-    rw [Function.comp_apply, ← toDual_gradient, LinearIsometryEquiv.symm_apply_apply]
-  rw [h]
+  rw [gradient_eq_toDual_symm_comp_fderiv]
   exact (toDual 𝕜 F).symm.continuous.measurable.comp (measurable_fderiv 𝕜 f)
 
 /-- Over `ℝ` the Riesz isomorphism is a linear isometry, so the gradient of a `C^{m+1}` function
@@ -184,6 +300,21 @@ theorem _root_.ContDiff.continuous_gradient {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [CompleteSpace E] {n : WithTop ℕ∞} {f : E → ℝ} (hf : ContDiff ℝ n f)
     (hn : n ≠ 0) : Continuous (∇ f) :=
   (toDual ℝ E).symm.continuous.comp (hf.continuous_fderiv hn)
+
+/-- Over `ℝ`, the gradient `∇ (f a) y` of the second-variable slices of a `C¹` function of `(a, y)`
+is continuous in `(a, y)`, as is the derivative (`TauCeti.continuous_fderiv_slice_right`). -/
+theorem continuous_gradient_slice_right {D E : Type*} [NormedAddCommGroup D] [NormedSpace ℝ D]
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E] {f : D → E → ℝ}
+    (hf : ContDiff ℝ 1 fun p : D × E ↦ f p.1 p.2) :
+    Continuous fun p : D × E ↦ ∇ (f p.1) p.2 :=
+  (toDual ℝ E).symm.continuous.comp (continuous_fderiv_slice_right hf)
+
+/-- Over `ℝ`, the negative gradient field `-∇f` of a `C²` function is `C¹`, hence locally
+Lipschitz. -/
+theorem _root_.ContDiff.locallyLipschitz_neg_gradient {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [CompleteSpace E] {n : WithTop ℕ∞} {f : E → ℝ} (hf : ContDiff ℝ n f)
+    (hn : 2 ≤ n) : LocallyLipschitz (-∇ f) :=
+  (hf.gradient_right (m := 1) (by rwa [one_add_one_eq_two])).neg.locallyLipschitz
 
 /-- Over `ℝ`, the gradient of a compactly supported `C¹` function is in `Lᵖ(μ)` for every
 measure `μ` finite on compact sets, being continuous with compact support. -/
@@ -246,6 +377,34 @@ theorem isSymmetric_of_hasFDerivAt_gradient {E : Type*} [NormedAddCommGroup E]
   intro v w
   simpa [L, real_inner_comm] using
     second_derivative_symmetric_of_eventually h₁ (L.hasFDerivAt.comp x hH) v w
+
+/-- **A function whose Hessian is a constant multiple of the identity is quadratic.** If `ρ` and
+its gradient are differentiable on a connected open set `U`, and `D(∇ρ) = σ id` on `U`, then
+`∇ρ x = σ x + c` and `ρ x = (σ / 2) ‖x‖² + ⟪c, x⟫ + β` on `U`, for a vector `c` and a real `β`. -/
+theorem _root_.IsOpen.exists_gradient_eq_and_eq_of_fderiv_gradient_eq_smul_id {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E] {ρ : E → ℝ} {U : Set E}
+    (hU : IsOpen U) (hU' : IsPreconnected U) (hρ : DifferentiableOn ℝ ρ U)
+    (hρ' : DifferentiableOn ℝ (∇ ρ) U) {σ : ℝ}
+    (hσ : ∀ x ∈ U, fderiv ℝ (∇ ρ) x = σ • ContinuousLinearMap.id ℝ E) :
+    ∃ (c : E) (β : ℝ), ∀ x ∈ U, ∇ ρ x = σ • x + c ∧ ρ x = σ / 2 * ‖x‖ ^ 2 + ⟪c, x⟫_ℝ + β := by
+  -- Integrate twice: `∇ρ` has the derivative of `x ↦ σ x`, and then `ρ` has the derivative of
+  -- `x ↦ σ / 2 ‖x‖² + ⟪c, x⟫`.
+  obtain ⟨c, hc⟩ := hU.exists_eq_add_of_fderiv_eq hU' hρ'
+    (g := fun x ↦ σ • x) (by fun_prop) fun x hx ↦ by
+      rw [hσ x hx]
+      exact ((hasFDerivAt_id x).const_smul σ).fderiv.symm
+  have hq : ∀ x, HasFDerivAt (fun y : E ↦ σ / 2 * ‖y‖ ^ 2 + ⟪c, y⟫_ℝ)
+      (toDual ℝ E (σ • x + c)) x := fun x ↦ by
+    refine (((hasFDerivAt_id x).norm_sq.const_mul (σ / 2)).add
+      (innerSL ℝ c).hasFDerivAt).congr_fderiv ?_
+    ext w
+    simp
+    ring
+  obtain ⟨β, hβ⟩ := hU.exists_eq_add_of_fderiv_eq hU' hρ
+    (fun x _ ↦ (hq x).differentiableAt.differentiableWithinAt)
+    fun x hx ↦ by
+      rw [(hq x).fderiv, ← toDual_gradient, hc hx]
+  exact ⟨c, β, fun x hx ↦ ⟨hc hx, hβ hx⟩⟩
 
 /-- If the affine function `u y + ⟪p, · - y⟫` lies above `u` on a neighbourhood `s` of `y`, then
 `u - ⟪p, ·⟫` has a local maximum at `y`. -/
@@ -360,5 +519,49 @@ theorem _root_.HasDerivAt.comp_hasGradientAt {E : Type*} [NormedAddCommGroup E]
   refine (hf.comp_hasFDerivAt x hg).congr_fderiv ?_
   ext v
   simp
+
+/-- Over `ℝ`, the inner product of the derivative of the gradient with a vector equals the second
+Fréchet derivative: `⟪fderiv ℝ (∇ f) x v, w⟫ = iteratedFDeriv ℝ 2 f x ![v, w]`. No
+differentiability assumption is needed. -/
+theorem inner_fderiv_gradient {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [CompleteSpace E] (f : E → ℝ) (x v w : E) :
+    ⟪fderiv ℝ (∇ f) x v, w⟫_ℝ = iteratedFDeriv ℝ 2 f x ![v, w] := by
+  rw [iteratedFDeriv_two_apply, ← toDual_comp_gradient, LinearIsometryEquiv.comp_fderiv]
+  simpa using (toDual_apply_apply (𝕜 := ℝ)).symm
+
+/-- **The gradient in Euclidean coordinates**: the `i`-th coordinate of the gradient of a real
+function on `ℝⁿ` is its derivative in the `i`-th coordinate direction. No differentiability is
+needed. -/
+theorem gradient_apply_eq_fderiv_apply_single {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (f : EuclideanSpace ℝ ι → ℝ) (x : EuclideanSpace ℝ ι) (i : ι) :
+    ∇ f x i = fderiv ℝ f x (EuclideanSpace.single i 1) := by
+  rw [← inner_gradient_left, EuclideanSpace.inner_single_right]
+  simp
+
+/-- **The gradient of a function of one Euclidean coordinate.** If `f` has derivative `f'` at
+`x i`, then `y ↦ f (y i)` has gradient `f' • eᵢ` at `x`. -/
+theorem _root_.HasDerivAt.hasGradientAt_comp_apply {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {f : ℝ → ℝ} {f' : ℝ} {x : EuclideanSpace ℝ ι} {i : ι} (hf : HasDerivAt f f' (x i)) :
+    HasGradientAt (fun y : EuclideanSpace ℝ ι => f (y i)) (f' • EuclideanSpace.single i 1) x := by
+  rw [hasGradientAt_iff_hasFDerivAt]
+  refine (hf.comp_hasFDerivAt x
+    (EuclideanSpace.proj i : EuclideanSpace ℝ ι →L[ℝ] ℝ).hasFDerivAt).congr_fderiv
+    (ContinuousLinearMap.ext fun y => ?_)
+  simp [EuclideanSpace.inner_single_left]
+
+/-- The gradient `ζ ∇φ + φ ∇ζ` of a product is bounded by `2 N P` when `|ζ|, ‖∇ζ‖ ≤ N` and
+`|φ|, ‖∇φ‖ ≤ P`. -/
+theorem norm_smul_gradient_add_smul_gradient_le {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [CompleteSpace E] {ζ φ : E → ℝ} {N P : ℝ} (hζN : ∀ x, |ζ x| ≤ N)
+    (hgradN : ∀ x, ‖∇ ζ x‖ ≤ N) (hφP : ∀ x, |φ x| ≤ P) (hgradP : ∀ x, ‖∇ φ x‖ ≤ P) (x : E) :
+    ‖ζ x • ∇ φ x + φ x • ∇ ζ x‖ ≤ 2 * N * P := by
+  have hN : 0 ≤ N := (abs_nonneg _).trans (hζN x)
+  calc ‖ζ x • ∇ φ x + φ x • ∇ ζ x‖ ≤ |ζ x| * ‖∇ φ x‖ + |φ x| * ‖∇ ζ x‖ := by
+        refine (norm_add_le _ _).trans_eq ?_
+        rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs]
+    _ ≤ N * P + P * N := by
+        gcongr
+        exacts [hζN x, hgradP x, (abs_nonneg _).trans (hφP x), hφP x, hgradN x]
+    _ = 2 * N * P := by ring
 
 end TauCeti

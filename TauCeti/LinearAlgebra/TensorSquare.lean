@@ -391,7 +391,7 @@ theorem trace_piTensorProduct_map_two {R : Type} {M : Type*}
       = (SymmetricPower.map (ι := Fin 2) f) ∘ₗ (SymmetricPower.mk R (Fin 2) M) :=
     ext fun x ↦ (SymmetricPower.map_mk f x).symm
   have h := trace_eq_add_of_exact
-    exteriorPower.toTensorPower_injective_of_free
+    exteriorPower.toTensorPower_injective_of_projective
     (range_eq_top.mp (SymmetricPower.range_mk R (Fin 2) M))
     exteriorPower.exact_toTensorPower_two_symmetricPower_mk
     (exteriorPower.toTensorPower_comp_map 2 f).symm hq
@@ -421,7 +421,7 @@ theorem trace_symmetricPower_sub_trace_exteriorPower {R : Type} {M : Type*}
         = (SymmetricPower.map (ι := Fin 2) f).comp (SymmetricPower.mk R (Fin 2) M) := by
     exact ext fun x ↦ by simp [← SymmetricPower.map_mk]
   have h := trace_eq_add_of_exact
-    exteriorPower.toTensorPower_injective_of_free
+    exteriorPower.toTensorPower_injective_of_projective
     (range_eq_top.mp (SymmetricPower.range_mk R (Fin 2) M))
     exteriorPower.exact_toTensorPower_two_symmetricPower_mk
     hfi hfq
@@ -821,7 +821,7 @@ noncomputable def symmetricTensorsEquivSymmetricPower :
       have hz : tensorSwap R M (tensorProductEquivTensorSquare R M (z : M ⊗[R] M)) =
           tensorProductEquivTensorSquare R M (z : M ⊗[R] M) := by
         rw [← tensorProductEquivTensorSquare_comm]
-        exact congrArg _ (mem_symmetricTensors.mp z.2)
+        exact congrArg _ (mem_symmetricTensors.mp z.property)
       refine Subtype.ext ?_
       simp only [LinearMap.comp_apply, LinearMap.codRestrict_apply, Submodule.subtype_apply,
         LinearEquiv.coe_coe, LinearMap.id_apply,
@@ -901,7 +901,7 @@ noncomputable def antisymmetricTensorsEquivExteriorPower :
       refine LinearMap.ext fun z ↦ ?_
       have hz : tensorSwap R M (tensorProductEquivTensorSquare R M (z : M ⊗[R] M)) =
           -tensorProductEquivTensorSquare R M (z : M ⊗[R] M) := by
-        rw [← tensorProductEquivTensorSquare_comm, mem_antisymmetricTensors.mp z.2, map_neg]
+        rw [← tensorProductEquivTensorSquare_comm, mem_antisymmetricTensors.mp z.property, map_neg]
       refine Subtype.ext ?_
       simp only [LinearMap.comp_apply, LinearMap.codRestrict_apply, Submodule.subtype_apply,
         LinearEquiv.coe_coe, LinearMap.id_apply,

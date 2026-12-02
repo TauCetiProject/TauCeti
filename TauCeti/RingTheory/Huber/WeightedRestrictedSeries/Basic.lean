@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Huber.Restricted.PowerSeries
 public import Mathlib.RingTheory.MvPowerSeries.Equiv
 public import Mathlib.Topology.Algebra.Nonarchimedean.Bases
 import TauCeti.Topology.Algebra.Nonarchimedean.Absorption
+import TauCeti.Topology.Algebra.Nonarchimedean.OpenSubgroupBasis
 
 /-!
 # Weighted restricted power series `A⟨X⟩_T`
@@ -488,18 +489,8 @@ theorem isWeightedRestricted_one_weight_iff [NonarchimedeanAddGroup A]
     {f : MvPowerSeries (Fin k) A} :
     IsWeightedRestricted (fun _ : Fin k ↦ ({1} : Set A)) f ↔
       Tendsto (fun ν ↦ MvPowerSeries.coeff ν f) cofinite (nhds 0) := by
-  rw [isWeightedRestricted_iff]
-  constructor
-  · intro h
-    rw [tendsto_nhds]
-    intro V hV h0V
-    obtain ⟨U, hUV⟩ := NonarchimedeanAddGroup.is_nonarchimedean V (hV.mem_nhds h0V)
-    filter_upwards [h U] with ν hν
-    exact hUV (by simpa using hν)
-  · intro h U
-    have := (tendsto_nhds.mp h) _ U.isOpen (SetLike.mem_coe.mpr U.zero_mem)
-    filter_upwards [this] with ν hν
-    simpa using hν
+  simp [isWeightedRestricted_iff,
+    (NonarchimedeanAddGroup.nhds_zero_hasBasis_openAddSubgroup A).tendsto_right_iff]
 
 /-- Anything with only finitely many nonzero coefficients is `T`-restricted, whatever the weight:
 the zero coefficients meet every bound. This is the source of all the polynomial constructors
@@ -832,16 +823,6 @@ theorem weightedC_mem_weightedNhd [NonarchimedeanRing A] {T : Fin k → Set A}
       exact ha
     · exact (weightMul T ν U).zero_mem
 
-/-- A monomial `c Xᵢ ^ j` lies in `U⟨X⟩` when `c` meets the bound `T(j eᵢ) · U` of its degree. -/
-theorem weightedC_mul_weightedX_pow_mem_weightedNhd [NonarchimedeanRing A] {T : Fin k → Set A}
-    (hT : IsWeightFamily T) {U : AddSubgroup A} {c : A} {i : Fin k} {j : ℕ}
-    (hc : c ∈ weightMul T (Finsupp.single i j) U) :
-    weightedC T hT c * weightedX T hT i ^ j ∈ weightedNhd T hT U := fun ν ↦ by
-  classical
-  simp only [Subring.coe_mul, SubmonoidClass.coe_pow, coe_weightedC, coe_weightedX,
-    MvPowerSeries.coeff_C_mul, MvPowerSeries.coeff_X_pow]
-  split_ifs with h <;> simp [h, hc]
-
 /-- `R⟨X⟩_T` for a subring `R` of `A`: the series all of whose coefficients meet the `R` bound,
 `aν ∈ Tν · R` for every `ν`. Its carrier is the subgroup `TauCeti.Huber.weightedNhd` of `R`; that
 it is a subring is coefficientwise multiplicativity of `R`.
@@ -891,7 +872,7 @@ theorem exists_weightedNhd_mul_mem [NonarchimedeanRing A] {T : Fin k → Set A}
   classical
   have hUnhds : (U : Set A) ∈ nhds (0 : A) := U.isOpen.mem_nhds U.zero_mem
   obtain ⟨W, hWU⟩ := NonarchimedeanRing.mul_subset U
-  have hx : IsWeightedRestricted T (x : MvPowerSeries (Fin k) A) := x.2
+  have hx : IsWeightedRestricted T (x : MvPowerSeries (Fin k) A) := x.property
   have hF := hx.finite_coeff_notMem W
   obtain ⟨Zx, hZx⟩ := NonarchimedeanAddGroup.exists_openAddSubgroup_forall_mul_mem hF.toFinset
     (fun α ↦ MvPowerSeries.coeff α (x : MvPowerSeries (Fin k) A))
@@ -1056,21 +1037,43 @@ theorem weightedPolynomialHom_X [NonarchimedeanRing A] {T : Fin k → Set A}
     weightedPolynomialHom T hT (MvPolynomial.X i) = weightedX T hT i :=
   Subtype.ext (by simp)
 
-/-- A monomial `a Xν` lies in `R⟨X⟩_T` exactly when its coefficient meets the `R` bound,
-`a ∈ Tν · R`. -/
+/-- A polynomial lies in `U⟨X⟩` exactly when each of its coefficients `aν` lies in `Tν · U`, for any
+additive subgroup `U`. -/
+theorem weightedPolynomialHom_mem_weightedNhd [NonarchimedeanRing A] {T : Fin k → Set A}
+    {hT : IsWeightFamily T} {U : AddSubgroup A} {p : MvPolynomial (Fin k) A} :
+    weightedPolynomialHom T hT p ∈ weightedNhd T hT U ↔ ∀ ν, p.coeff ν ∈ weightMul T ν U := by
+  simp only [mem_weightedNhd, coe_weightedPolynomialHom, MvPolynomial.coeff_coe]
+
+/-- A monomial `a Xν` lies in `U⟨X⟩` exactly when `a ∈ Tν · U`. -/
+@[simp 1100] theorem weightedPolynomialHom_monomial_mem_weightedNhd [NonarchimedeanRing A]
+    {T : Fin k → Set A} {hT : IsWeightFamily T} {U : AddSubgroup A} {ν : Fin k →₀ ℕ} {a : A} :
+    weightedPolynomialHom T hT (MvPolynomial.monomial ν a) ∈ weightedNhd T hT U ↔
+      a ∈ weightMul T ν U := by
+  classical
+  rw [weightedPolynomialHom_mem_weightedNhd]
+  refine ⟨fun h ↦ by simpa using h ν, fun h μ ↦ ?_⟩
+  rw [MvPolynomial.coeff_monomial]
+  split_ifs with hμ
+  · exact hμ ▸ h
+  · exact zero_mem _
+
+/-- A monomial `a Xν` lies in `R⟨X⟩_T` exactly when its coefficient is in `Tν · R`. -/
 -- Apply before `mem_weightedSubring`, which expands the bound on every coefficient.
 @[simp 1100]
 theorem weightedPolynomialHom_monomial_mem_weightedSubring [NonarchimedeanRing A]
     {T : Fin k → Set A} {hT : IsWeightFamily T} {R : Subring A} {ν : Fin k →₀ ℕ} {a : A} :
     weightedPolynomialHom T hT (MvPolynomial.monomial ν a) ∈ weightedSubring T hT R ↔
-      a ∈ weightMul T ν R.toAddSubgroup := by
-  classical
-  simp only [mem_weightedSubring, mem_weightedNhd, coe_weightedPolynomialHom,
-    MvPolynomial.coe_monomial, MvPowerSeries.coeff_monomial]
-  refine ⟨fun h ↦ by simpa using h ν, fun h μ ↦ ?_⟩
-  split_ifs with hμ
-  · exact hμ ▸ h
-  · exact zero_mem _
+      a ∈ weightMul T ν R.toAddSubgroup :=
+  mem_weightedSubring.trans weightedPolynomialHom_monomial_mem_weightedNhd
+
+/-- A monomial `c Xᵢ ^ j` lies in `U⟨X⟩` exactly when `c ∈ T(j eᵢ) · U`. -/
+@[simp 1100] theorem weightedC_mul_weightedX_pow_mem_weightedNhd [NonarchimedeanRing A]
+    {T : Fin k → Set A} (hT : IsWeightFamily T) {U : AddSubgroup A} {c : A} {i : Fin k} {j : ℕ} :
+    weightedC T hT c * weightedX T hT i ^ j ∈ weightedNhd T hT U ↔
+      c ∈ weightMul T (Finsupp.single i j) U := by
+  rw [← weightedPolynomialHom_monomial_mem_weightedNhd (hT := hT),
+    ← MvPolynomial.C_mul_X_pow_eq_monomial, map_mul, map_pow, weightedPolynomialHom_C,
+    weightedPolynomialHom_X]
 
 /-- **The inclusion of the polynomials is injective**: a polynomial is determined by its
 coefficients, and the inclusion changes none of them.
@@ -1154,9 +1157,8 @@ theorem dense_weightedPolynomials [NonarchimedeanRing A] {T : Fin k → Set A}
   refine hU ?_
   have hxp : x - weightedPolynomialHom T hT p ∈ weightedNhd T hT U.toAddSubgroup := fun ν ↦ by
     simpa only [AddSubgroupClass.coe_sub, coe_weightedPolynomialHom] using hp ν
-  have hneg : (weightedPolynomialHom T hT p) - x ∈ weightedNhd T hT U.toAddSubgroup := by
-    simpa only [neg_sub] using (weightedNhd T hT U.toAddSubgroup).neg_mem hxp
-  simpa only [SetLike.mem_coe, sub_eq_add_neg] using hneg
+  simpa only [SetLike.mem_coe, sub_eq_add_neg, neg_add_rev, neg_neg] using
+    (weightedNhd T hT U.toAddSubgroup).neg_mem hxp
 
 /-- **Agreement on the generators propagates to the polynomials.** Two ring homomorphisms out of
 `A⟨X⟩_T` that agree on every constant series and every variable agree on the whole polynomial
@@ -1188,9 +1190,16 @@ theorem weightedRestrictedSubring_ringHom_ext_of_continuous [NonarchimedeanRing 
 
 /-! ### The discrete case
 
-Over a discrete ring the picture collapses: `{0}` is an open subgroup, so a restricted series
-has finitely many nonzero coefficients — `A⟨X⟩_T` *is* the polynomial ring — and the topology
-generated by `U⟨X⟩` at `U = ⊥` is discrete. -/
+Over a discrete ring the picture collapses: `{0}` is an open subgroup, so every family of sets is a
+weight family (`isWeightFamily_of_discreteTopology`), a restricted series has finitely many nonzero
+coefficients — `A⟨X⟩_T` *is* the polynomial ring — and the topology generated by `U⟨X⟩` at `U = ⊥`
+is discrete. -/
+
+/-- Over a discrete ring, every family of sets is a weight family because `{0}` is open and
+contained in every additive subgroup. -/
+theorem isWeightFamily_of_discreteTopology [DiscreteTopology A] (T : Fin k → Set A) :
+    IsWeightFamily T :=
+  isWeightFamily_iff.mpr fun _ _ _ _ ↦ (isOpen_discrete _).mem_nhds (zero_mem _)
 
 /-- Over a discrete ring every weighted topology is discrete: `⊥⟨X⟩ = {0}` is open. -/
 instance discreteTopology_weightedRestrictedSubring [NonarchimedeanRing A] [DiscreteTopology A]
@@ -1202,13 +1211,11 @@ instance discreteTopology_weightedRestrictedSubring [NonarchimedeanRing A] [Disc
 
 /-- Over a discrete ring the restricted series are exactly the polynomials. -/
 theorem weightedPolynomials_eq_top [NonarchimedeanRing A] [DiscreteTopology A]
-    {T : Fin k → Set A} {hT : IsWeightFamily T} : weightedPolynomials T hT = ⊤ := by
-  rw [Subring.eq_top_iff']
-  intro f
-  rw [mem_weightedPolynomials_iff]
-  have h := (isWeightedRestricted_iff.mp (mem_weightedRestrictedSubring.mp f.2))
-    ⟨⊥, isOpen_discrete _⟩
-  simpa [weightMul_bot, Filter.eventually_cofinite] using h
+    {T : Fin k → Set A} {hT : IsWeightFamily T} : weightedPolynomials T hT = ⊤ :=
+  (Subring.eq_top_iff' _).mpr fun f ↦ mem_weightedPolynomials_iff.mpr <| by
+    simpa [weightMul_bot, Filter.eventually_cofinite] using
+      (isWeightedRestricted_iff.mp (mem_weightedRestrictedSubring.mp f.property))
+        ⟨⊥, isOpen_discrete _⟩
 
 /-- Over a discrete ring, the coefficientwise inclusion of the polynomials into `A⟨X⟩_T` is a
 ring isomorphism. -/
@@ -1217,12 +1224,7 @@ noncomputable def weightedPolynomialEquivOfDiscrete [NonarchimedeanRing A] [Disc
     MvPolynomial (Fin k) A ≃+* weightedRestrictedSubring T hT :=
   RingEquiv.ofBijective (weightedPolynomialHom T hT)
     ⟨weightedPolynomialHom_injective hT,
-      fun f ↦ by
-        have hmem : f ∈ weightedPolynomials T hT := by
-          rw [weightedPolynomials_eq_top (hT := hT)]
-          exact Subring.mem_top f
-        obtain ⟨p, hp⟩ := hmem
-        exact ⟨p, hp⟩⟩
+      RingHom.range_eq_top.mp (weightedPolynomials_eq_top (hT := hT))⟩
 
 /-- The forward polynomial comparison is the coefficientwise inclusion `weightedPolynomialHom`. -/
 @[simp]

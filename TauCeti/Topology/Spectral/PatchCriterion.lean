@@ -5,6 +5,7 @@ Authors: Chris Birkbeck
 -/
 module
 
+public import Mathlib.Topology.InductiveDimension.Classes
 public import Mathlib.Topology.Spectral.Basic
 
 /-!
@@ -27,6 +28,8 @@ explicit second topology.
 * `TauCeti.isCompact_of_isClosed_generateFrom` : every `t'`-closed set is quasi-compact for the
   generated topology, and `TauCeti.isCompact_of_isClopen_generateFrom` : in particular every
   member of `U` is.
+* `TauCeti.spectralSpace_of_zeroDimensionalSpace` : every compact T0 zero-dimensional space (in
+  particular, every profinite space) is spectral.
 
 ## References
 
@@ -104,15 +107,10 @@ lemma isCompact_of_isClopen_generateFrom (htU : t = generateFrom U)
   isCompact_of_isClosed_generateFrom htU hcomp (fun u hu ↦ @IsClopen.isOpen X t' u (hU u hu))
     (@IsClopen.isClosed X t' _ (hU s hs))
 
-/-- The finite intersections of members of `U` form a basis of the generated topology. -/
-private lemma isTopologicalBasis_sInter_of_patch (htU : t = generateFrom U) :
-    IsTopologicalBasis ((fun f ↦ ⋂₀ f) '' { f : Set (Set X) | f.Finite ∧ f ⊆ U }) :=
-  isTopologicalBasis_of_subbasis htU
-
 /-- The generated topology of a compact patch presentation is prespectral. -/
 lemma prespectralSpace_of_isClopen_generateFrom (htU : t = generateFrom U)
     (hcomp : @CompactSpace X t') (hU : ∀ s ∈ U, @IsClopen X t' s) : PrespectralSpace X := by
-  refine .of_isTopologicalBasis (isTopologicalBasis_sInter_of_patch htU) ?_
+  refine .of_isTopologicalBasis (isTopologicalBasis_of_subbasis htU) ?_
   rintro _ ⟨f, ⟨-, hfU⟩, rfl⟩
   exact isCompact_sInter_of_isClopen_generateFrom htU hcomp hU hfU
 
@@ -122,28 +120,29 @@ lemma isClopen_of_isCompact_of_isOpen_generateFrom (htU : t = generateFrom U)
     (hU : ∀ s ∈ U, @IsClopen X t' s) {V : Set X} (hV : IsCompact V)
     (hVo : IsOpen V) : @IsClopen X t' V := by
   obtain ⟨T, hT⟩ := eq_sUnion_finset_of_isTopologicalBasis_of_isCompact_open _
-    (isTopologicalBasis_sInter_of_patch htU) V hV hVo
+    (isTopologicalBasis_of_subbasis htU) V hV hVo
   rw [hT, Set.sUnion_image]
   exact @isClopen_biUnion_finset X t' _ T Subtype.val fun b _ ↦
-    isClopen_patch_of_mem_basis hU b.2
+    isClopen_patch_of_mem_basis hU b.property
 
 /-- The generated topology of a compact patch presentation is quasi-separated. -/
 lemma quasiSeparatedSpace_of_isClopen_generateFrom (htU : t = generateFrom U)
     (hcomp : @CompactSpace X t') (hU : ∀ s ∈ U, @IsClopen X t' s) : QuasiSeparatedSpace X := by
   refine QuasiSeparatedSpace.of_isTopologicalBasis
-    (b := fun f : {f : Set (Set X) // f.Finite ∧ f ⊆ U} ↦ ⋂₀ f.1)
+    (b := fun f : {f : Set (Set X) // f.Finite ∧ f ⊆ U} ↦ ⋂₀ f.val)
     (by
-      have h := isTopologicalBasis_sInter_of_patch htU
+      have h := isTopologicalBasis_of_subbasis htU
       rw [Set.image_eq_range] at h
       exact h) fun i j ↦ ?_
   rw [← Set.sInter_union]
-  exact isCompact_sInter_of_isClopen_generateFrom htU hcomp hU (Set.union_subset i.2.2 j.2.2)
+  exact isCompact_sInter_of_isClopen_generateFrom htU hcomp hU (Set.union_subset i.property.2
+      j.property.2)
 
 /-- The generated topology of a compact patch presentation is quasi-sober
 (Wedhorn, Lemma 3.29). -/
 lemma quasiSober_of_isClopen_generateFrom (htU : t = generateFrom U)
     (hcomp : @CompactSpace X t') (hU : ∀ s ∈ U, @IsClopen X t' s) : QuasiSober X := by
-  have hB := isTopologicalBasis_sInter_of_patch htU
+  have hB := isTopologicalBasis_of_subbasis htU
   -- the witness topology `t'` is finer than the generated topology `t`, since every member
   -- of `U` is witness-open
   have hle : t' ≤ t := htU ▸ le_generateFrom fun s hs ↦ @IsClopen.isOpen X t' s (hU s hs)
@@ -180,5 +179,11 @@ theorem spectralSpace_of_isClopen_generateFrom (htU : t = generateFrom U)
   toPrespectralSpace := prespectralSpace_of_isClopen_generateFrom htU hcomp hU
 
 end Criterion
+
+/-- Every compact T0 zero-dimensional space (in particular, every profinite space) is spectral. -/
+theorem spectralSpace_of_zeroDimensionalSpace (X : Type*) [TopologicalSpace X]
+    [CompactSpace X] [T0Space X] [ZeroDimensionalSpace X] : SpectralSpace X :=
+  spectralSpace_of_isClopen_generateFrom isTopologicalBasis_isClopen.eq_generateFrom ‹_›
+    fun _ hs ↦ hs
 
 end TauCeti

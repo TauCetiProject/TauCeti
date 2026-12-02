@@ -7,8 +7,13 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Manifold
 import TauCeti.Analysis.Hofer
+import TauCeti.Analysis.Normed.Module.Ball.Rescale
+import TauCeti.Geometry.Manifold.ContMDiff.AddSmul
 import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
+import TauCeti.Geometry.Symplectic.Floer.Chart
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Limit
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Function.Jacobian.Plane
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Topology.VectorBundle.Trivialization
@@ -38,6 +43,15 @@ equation for the rescaled perturbation `ε K(c + ε w)` and the structure `J(c +
 
 None of these needs differentiability: the chain rule for the affine reparametrization
 `w ↦ c + ε w` holds for arbitrary maps (`TauCeti.mfderiv_comp_const_add_smul_apply`).
+
+For the zero perturbation the rescaled perturbation is again zero, so rescaling preserves
+pseudoholomorphic maps
+(`TauCeti.SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_zero_rescale_iff`) and multiplies
+their energy density by `ε²` (`TauCeti.SmoothTwoForm.floerEnergyDensity_zero_rescale`). For a
+nondegenerate `ω` taming the structure, the rescaled map of a `C¹` pseudoholomorphic map with
+integrable energy density on the ball `B_{ε r}(c)` has integrable energy density on `B_r(0)`, with
+at most the same energy
+(`TauCeti.SmoothTwoForm.IsNondegenerate.integrableOn_and_setIntegral_rescale_le`).
 
 As the scale tends to zero the rescaled perturbation tends to zero and the rescaled structure
 freezes at the limit `z₀` of the centres. So a limit of rescaled solutions is pseudoholomorphic for
@@ -69,6 +83,16 @@ energy density one at the origin and at most four on those discs, while the resc
 `c i + ε i • closedBall 0 (R i)` shrink to `z₀`
 (`TauCeti.SmoothTwoForm.exists_rescale_isComplexLinearMap_perturbedMFDeriv`).
 
+The convergence of the energy densities, the area bound and the choice of centres and scales also
+hold for data `K_p`, `J_p` depending on a parameter `p`, along parameters `p i → p₀`, with the
+limits read at `p₀`
+(`TauCeti.SmoothTwoForm.tendsto_floerEnergyDensity_rescale_parametric`,
+`TauCeti.SmoothTwoForm.lintegral_eval₂_le_liminf_of_tendsto_rescale_parametric`,
+`TauCeti.SmoothTwoForm.exists_rescale_isComplexLinearMap_perturbedMFDeriv_parametric`): this is
+the form needed for bubbling in the families of Floer data behind continuation maps and the
+identities of the pair-of-pants product. The statements for fixed data are their case of a
+one-point parameter space.
+
 The convergence of the rescaled maps and the removal of the singularity at infinity of the limit
 plane are not carried out here.
 
@@ -83,6 +107,8 @@ plane are not carried out here.
 * `TauCeti.SmoothTwoForm.lintegral_floerEnergyDensity_rescale`,
   `TauCeti.SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_rescale`: the energy and the
   curvature allowance are invariant under rescaling.
+* `TauCeti.SmoothTwoForm.IsNondegenerate.integrableOn_and_setIntegral_rescale_le`: the energy of a
+  rescaled pseudoholomorphic map over `B_r(0)` is at most that of the map over `B_{ε r}(c)`.
 * `TauCeti.SmoothTwoForm.isComplexLinearMap_of_tendsto_rescale`: limits of rescaled solutions
   solve the Cauchy–Riemann equation for the frozen structure.
 * `TauCeti.SmoothTwoForm.tendsto_floerEnergyDensity_rescale`: the energy densities of the rescaled
@@ -94,6 +120,10 @@ plane are not carried out here.
 * `TauCeti.SmoothTwoForm.exists_rescale_isComplexLinearMap_perturbedMFDeriv`: where the energy
   densities of Floer solutions blow up, rescaling gives solutions of the rescaled equation on
   growing discs with energy density one at the origin and at most four on the discs.
+* `TauCeti.SmoothTwoForm.tendsto_floerEnergyDensity_rescale_parametric`,
+  `TauCeti.SmoothTwoForm.lintegral_eval₂_le_liminf_of_tendsto_rescale_parametric`,
+  `TauCeti.SmoothTwoForm.exists_rescale_isComplexLinearMap_perturbedMFDeriv_parametric`: the same
+  for data depending on a parameter, along converging parameters.
 
 ## References
 
@@ -163,6 +193,29 @@ theorem floerEnergyDensity_rescale (ω : SmoothTwoForm I M) :
     SmoothBundleForm.eval₂_smul_right, smul_eq_mul]
   ring
 
+/-- **Rescaled pseudoholomorphic maps.** For a nonzero scale `ε` and the zero perturbation, the
+rescaled map `w ↦ u(c + ε w)` is `J`-holomorphic at `w` exactly when `u` is at `c + ε w`. -/
+theorem isComplexLinearMap_perturbedMFDeriv_zero_rescale_iff (ω : SmoothTwoForm I M)
+    {J : AlmostComplexStructure (TangentSpace I (u (c + ε • w)))} (hε : ε ≠ 0) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
+        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0) (fun w ↦ u (c + ε • w)) w).toLinearMap ↔
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
+        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0) u (c + ε • w)).toLinearMap := by
+  have h := ω.isComplexLinearMap_perturbedMFDeriv_rescale_iff (Ks := fun _ _ ↦ 0)
+    (Kt := fun _ _ ↦ 0) (u := u) (c := c) (w := w) (J := J) hε
+  simp only [mul_zero] at h
+  exact h
+
+/-- **The energy density of a rescaled pseudoholomorphic map.** For the zero perturbation, the
+energy density of `w ↦ u(c + ε w)` is `ε²` times that of `u` at `c + ε w`. -/
+theorem floerEnergyDensity_zero_rescale (ω : SmoothTwoForm I M) :
+    ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) (fun w ↦ u (c + ε • w)) w =
+      ε ^ 2 * ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u (c + ε • w) := by
+  have h := ω.floerEnergyDensity_rescale (Ks := fun _ _ ↦ 0) (Kt := fun _ _ ↦ 0) (u := u)
+    (c := c) (ε := ε) (w := w)
+  simp only [mul_zero] at h
+  exact h
+
 /-- **The curvature of rescaled data.** The curvature of the rescaled perturbation
 `ε K(c + ε w)` is `ε²` times the curvature of `K` at `c + ε w`. -/
 theorem hamiltonianCurvature_rescale (ω : SmoothTwoForm I M) {x : M} :
@@ -223,6 +276,55 @@ theorem lintegral_enorm_hamiltonianCurvature_rescale (ω : SmoothTwoForm I M) (h
   rw [h.fderiv, ω.hamiltonianCurvature_rescale]
   simp [ContinuousLinearMap.det, sq]
 
+open Metric in
+/-- **The energy of a rescaled pseudoholomorphic map.** Let `ω` be nondegenerate on a boundaryless
+manifold, taming structures `J`, and let `u` be `C¹` on an open set `U` containing the ball
+`B_{ε r}(c)`, `ε > 0`, and `J`-holomorphic on that ball, with integrable energy density there.
+Then the rescaled map `w ↦ u(c + ε w)` has integrable energy density on the ball `B_r(0)`, and its
+energy there is at most the energy of `u` over `B_{ε r}(c)`. -/
+theorem IsNondegenerate.integrableOn_and_setIntegral_rescale_le [I.Boundaryless]
+    {ω : SmoothTwoForm I M} (hω : ω.IsNondegenerate)
+    {J : (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJ : ∀ x, (hω.symplecticFormAt x).Tames (J x)) {U : Set (ℝ × ℝ)} (hU : IsOpen U)
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u U) (hε : 0 < ε) {r : ℝ} (hcU : ball c (ε * r) ⊆ U)
+    (hhol : ∀ y ∈ ball c (ε * r), IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (u y))
+      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0) u y).toLinearMap)
+    (hint : IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u) (ball c (ε * r))) :
+    IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) (fun w ↦ u (c + ε • w)))
+        (ball 0 r) ∧
+      ∫ w in ball 0 r, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0)
+          (fun w ↦ u (c + ε • w)) w ≤
+        ∫ y in ball c (ε * r), ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u y := by
+  set ρ := ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u
+  have hρ0 : ∀ y ∈ ball c (ε * r), 0 ≤ ρ y := fun y hy ↦
+    floerEnergyDensity_nonneg hω (hJ _) (hhol y hy)
+  have hmaps : MapsTo (fun w : ℝ × ℝ ↦ c + ε • w) (ball 0 r) (ball c (ε * r)) :=
+    fun _ hw ↦ add_smul_mem_ball hε hw
+  -- The energy density of the rescaled map is continuous on the open preimage of `U`.
+  have hcont := ω.continuousOn_floerEnergyDensity_of_continuousOn_inChartAt
+    (hU.preimage (continuous_const.add (continuous_const_smul ε))) (hu.comp_add_smul c ε)
+    (fun α ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_zero ω α (n := 0)).continuousOn)
+    (fun α ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_zero ω α (n := 0)).continuousOn)
+  have hmeas := (hcont.mono fun w hw ↦ hcU (hmaps hw)).aestronglyMeasurable (μ := volume)
+    (measurableSet_ball (x := (0 : ℝ × ℝ)) (ε := r))
+  have hnn : 0 ≤ᵐ[volume.restrict (ball (0 : ℝ × ℝ) r)]
+      ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) (fun w ↦ u (c + ε • w)) :=
+    (ae_restrict_iff' measurableSet_ball).2 <| Eventually.of_forall fun w hw ↦ by
+      rw [floerEnergyDensity_zero_rescale]
+      exact mul_nonneg (sq_nonneg ε) (hρ0 _ (hmaps hw))
+  -- The energy of the rescaled map over `B_r(0)` is that of `u` over the image of the ball.
+  have hl := ω.lintegral_floerEnergyDensity_rescale (Ks := fun _ _ ↦ 0) (Kt := fun _ _ ↦ 0)
+    (u := u) (c := c) hε.ne' (measurableSet_ball (x := (0 : ℝ × ℝ)) (ε := r))
+  simp only [mul_zero] at hl
+  have hE : ∫⁻ w in ball 0 r, ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
+      (fun _ _ ↦ 0) (fun w ↦ u (c + ε • w)) w) ≤
+        ENNReal.ofReal (∫ y in ball c (ε * r), ρ y) := by
+    rw [hl, ofReal_integral_eq_lintegral_ofReal hint
+      ((ae_restrict_iff' measurableSet_ball).2 (Eventually.of_forall hρ0))]
+    exact lintegral_mono_set (image_subset_iff.2 hmaps)
+  exact MeasureTheory.integrableOn_and_setIntegral_le_of_setLIntegral_ofReal_le hmeas hnn
+    subset_rfl (setIntegral_nonneg measurableSet_ball hρ0) hE
+
 end Integral
 
 section Limit
@@ -230,42 +332,34 @@ section Limit
 variable {ι : Type*} {l : Filter ι} {u : ι → ℝ × ℝ → M} {c : ι → ℝ × ℝ} {ε : ι → ℝ}
   {z₀ : ℝ × ℝ} {x₀ : M}
 
-/-- The rescaled Hamiltonian terms `ε i • X_K(c i + ε i • w, x i)`, in the fibre coordinates at
-`x₀`, tend to zero when `X_K` is continuous at the limit point as a map into the tangent
-bundle. -/
-private theorem tendsto_smul_hamiltonianVectorField_coord (ω : SmoothTwoForm I M)
-    {K : ℝ × ℝ → M → ℝ} {x : ι → M} (w : ℝ × ℝ)
-    (hc : Tendsto c l (𝓝 z₀)) (hε : Tendsto ε l (𝓝 0)) (hx : Tendsto x l (𝓝 x₀))
-    (hX : ContinuousAt (fun p : (ℝ × ℝ) × M ↦
-      (⟨p.2, ω.hamiltonianVectorField (K p.1) p.2⟩ : TangentBundle I M)) (z₀, x₀)) :
-    Tendsto (fun i ↦ (trivializationAt E (TangentSpace I) x₀).continuousLinearMapAt ℝ (x i)
-      (ε i • ω.hamiltonianVectorField (K (c i + ε i • w)) (x i))) l (𝓝 0) := by
-  have hz : Tendsto (fun i ↦ c i + ε i • w) l (𝓝 z₀) := by simpa using hc.add (hε.smul_const w)
-  have h := (((trivializationAt E (TangentSpace I) x₀).tendsto_mk_nhds_mk_iff ℝ
-    (FiberBundle.mem_baseSet_trivializationAt E _ x₀)).1
-    (hX.tendsto.comp (hz.prodMk_nhds hx))).2
-  simpa only [map_smul, zero_smul] using hε.smul h
-
 /-- The rescaled perturbed derivatives `ε i • (du - X_K)` at the points `c i + ε i • w`, in the
 fibre coordinates at `x₀`, converge to the coordinates of the limit `L v` of the derivatives of
-the rescaled maps: the Hamiltonian terms carry a factor `ε i → 0`. -/
-private theorem tendsto_coord_smul_perturbedMFDeriv_rescale (ω : SmoothTwoForm I M) {w : ℝ × ℝ}
-    {L : ℝ × ℝ →L[ℝ] TangentSpace I x₀} (hc : Tendsto c l (𝓝 z₀)) (hε : Tendsto ε l (𝓝 0))
+the rescaled maps: the Hamiltonian terms carry a factor `ε i → 0`. The perturbations `K i` may
+depend on the index, provided their Hamiltonian vector fields at the points of the sequence
+converge in the tangent bundle. -/
+private theorem tendsto_coord_smul_perturbedMFDeriv_rescale (ω : SmoothTwoForm I M)
+    {Ks Kt : ι → ℝ × ℝ → M → ℝ} {w : ℝ × ℝ} {L : ℝ × ℝ →L[ℝ] TangentSpace I x₀}
+    {Ys Yt : TangentSpace I x₀} (hε : Tendsto ε l (𝓝 0))
     (hL : ∀ v, Tendsto (fun i ↦ (⟨u i (c i + ε i • w),
       mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun w' ↦ u i (c i + ε i • w')) w v⟩ : TangentBundle I M)) l
       (𝓝 ⟨x₀, L v⟩))
-    (hXs : ContinuousAt (fun p : (ℝ × ℝ) × M ↦
-      (⟨p.2, ω.hamiltonianVectorField (Ks p.1) p.2⟩ : TangentBundle I M)) (z₀, x₀))
-    (hXt : ContinuousAt (fun p : (ℝ × ℝ) × M ↦
-      (⟨p.2, ω.hamiltonianVectorField (Kt p.1) p.2⟩ : TangentBundle I M)) (z₀, x₀))
+    (hXs : Tendsto (fun i ↦ (⟨u i (c i + ε i • w), ω.hamiltonianVectorField
+      (Ks i (c i + ε i • w)) (u i (c i + ε i • w))⟩ : TangentBundle I M)) l (𝓝 ⟨x₀, Ys⟩))
+    (hXt : Tendsto (fun i ↦ (⟨u i (c i + ε i • w), ω.hamiltonianVectorField
+      (Kt i (c i + ε i • w)) (u i (c i + ε i • w))⟩ : TangentBundle I M)) l (𝓝 ⟨x₀, Yt⟩))
     (v : ℝ × ℝ) :
     Tendsto (fun i ↦ (trivializationAt E (TangentSpace I) x₀).continuousLinearMapAt ℝ
-      (u i (c i + ε i • w)) (ε i • ω.perturbedMFDeriv Ks Kt (u i) (c i + ε i • w) v)) l
+      (u i (c i + ε i • w)) (ε i • ω.perturbedMFDeriv (Ks i) (Kt i) (u i) (c i + ε i • w) v)) l
       (𝓝 ((trivializationAt E (TangentSpace I) x₀).continuousLinearMapAt ℝ x₀ (L v))) := by
-  obtain ⟨hx, hD⟩ := ((trivializationAt E (TangentSpace I) x₀).tendsto_mk_nhds_mk_iff ℝ
-    (FiberBundle.mem_baseSet_trivializationAt E _ x₀)).1 (hL v)
-  have h := (hD.sub ((ω.tendsto_smul_hamiltonianVectorField_coord w hc hε hx hXs).const_smul
-    v.1)).sub ((ω.tendsto_smul_hamiltonianVectorField_coord w hc hε hx hXt).const_smul v.2)
+  have hx₀ := FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) x₀
+  have hD := (((trivializationAt E (TangentSpace I) x₀).tendsto_mk_nhds_mk_iff ℝ hx₀).1 (hL v)).2
+  -- The Hamiltonian terms converge in the fibre coordinates, so their multiples by `ε i` vanish.
+  have hs := hε.smul
+    (((trivializationAt E (TangentSpace I) x₀).tendsto_mk_nhds_mk_iff ℝ hx₀).1 hXs).2
+  have ht := hε.smul
+    (((trivializationAt E (TangentSpace I) x₀).tendsto_mk_nhds_mk_iff ℝ hx₀).1 hXt).2
+  rw [zero_smul] at hs ht
+  have h := (hD.sub (hs.const_smul v.1)).sub (ht.const_smul v.2)
   rw [smul_zero, smul_zero, sub_zero, sub_zero] at h
   refine h.congr fun i ↦ ?_
   rw [mfderiv_comp_const_add_smul_apply, perturbedMFDeriv_apply]
@@ -296,35 +390,85 @@ theorem isComplexLinearMap_of_tendsto_rescale (ω : SmoothTwoForm I M) [FiniteDi
       (J (c i + ε i • w) (u i (c i + ε i • w)))
       (ω.perturbedMFDeriv Ks Kt (u i) (c i + ε i • w)).toLinearMap) :
     IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z₀ x₀) L.toLinearMap := by
-  set T := trivializationAt E (TangentSpace I) x₀
-  have hx₀ : x₀ ∈ T.baseSet := FiberBundle.mem_baseSet_trivializationAt E _ x₀
   have hx : Tendsto (fun i ↦ u i (c i + ε i • w)) l (𝓝 x₀) :=
-    ((T.tendsto_mk_nhds_mk_iff ℝ hx₀).1 (hL 0)).1
+    (((trivializationAt E (TangentSpace I) x₀).tendsto_mk_nhds_mk_iff ℝ
+      (FiberBundle.mem_baseSet_trivializationAt E _ x₀)).1 (hL 0)).1
   have hz : Tendsto (fun i ↦ c i + ε i • w) l (𝓝 z₀) := by simpa using hc.add (hε.smul_const w)
-  have hbase : ∀ᶠ i in l, u i (c i + ε i • w) ∈ T.baseSet := hx (T.open_baseSet.mem_nhds hx₀)
-  -- In coordinates, the rescaled perturbed derivatives converge to `L`, and the structures along
-  -- the sequence converge to the frozen structure.
-  have hP := ω.tendsto_coord_smul_perturbedMFDeriv_rescale hc hε hL hXs hXt
-  have h := (isBoundedBilinearMap_apply.continuous.tendsto _).comp
-    ((hJ.tendsto.comp (hz.prodMk_nhds hx)).prodMk_nhds (hP stdComplexLineReal))
-  -- Pass to the limit in `ε i • P i (0, 1) = J_i (ε i • P i (1, 0))`, read in coordinates, where
-  -- the coordinate expression of `J_i` acts on coordinates of vectors as `J_i` on the vectors.
-  have hlim : T.continuousLinearMapAt ℝ x₀ (L stdComplexLineImag) =
-      ContinuousLinearMap.inCoordinates E (TangentSpace I) E (TangentSpace I) x₀ x₀ x₀ x₀
-        (J z₀ x₀).toLinearMap.toContinuousLinearMap
-        (T.continuousLinearMapAt ℝ x₀ (L stdComplexLineReal)) :=
-    tendsto_nhds_unique (hP stdComplexLineImag) (h.congr' ((hsol.and hbase).mono
-      fun i ⟨hi, hb⟩ ↦ ?_))
-  · rw [ContinuousLinearMap.inCoordinates, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.comp_apply, Trivialization.symmL_continuousLinearMapAt _ hx₀] at hlim
-    rw [isComplexLinearMap_stdComplexLine_iff, ContinuousLinearMap.coe_coe]
-    rw [← T.coe_continuousLinearEquivAt_eq hx₀] at hlim
-    exact (T.continuousLinearEquivAt ℝ x₀ hx₀).injective hlim
-  · rw [isComplexLinearMap_stdComplexLine_iff, ContinuousLinearMap.coe_coe] at hi
-    simp only [comp_apply]
-    rw [ContinuousLinearMap.inCoordinates, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.comp_apply, Trivialization.symmL_continuousLinearMapAt _ hb, map_smul, hi]
-    rfl
+  -- The rescaled perturbed derivatives `ε i • (du - X_K)` converge to `L` in the tangent bundle,
+  -- and are complex linear for the structures along the sequence.
+  refine isComplexLinearMap_of_tendsto_tangentBundle
+    (A := fun i ↦ ε i • ω.perturbedMFDeriv Ks Kt (u i) (c i + ε i • w)) hz
+    (fun v ↦ ((trivializationAt E (TangentSpace I) x₀).tendsto_mk_nhds_mk_iff ℝ
+      (FiberBundle.mem_baseSet_trivializationAt E _ x₀)).2
+      ⟨hx, ω.tendsto_coord_smul_perturbedMFDeriv_rescale (Ks := fun _ ↦ Ks) (Kt := fun _ ↦ Kt)
+        hε hL (hXs.tendsto.comp (hz.prodMk_nhds hx)) (hXt.tendsto.comp (hz.prodMk_nhds hx)) v⟩)
+    hJ
+    (hsol.mono fun i hi ↦ hi.smul (ε i))
+
+/-- The Hamiltonian vector fields of the constant family `(_, z) ↦ K z` over a one-point parameter
+space are continuous in `((_, z), x)` where those of `K` are continuous in `(z, x)`, as maps into
+the tangent bundle. -/
+private theorem continuousAt_hamiltonianVectorField_uncurry_const (ω : SmoothTwoForm I M)
+    {K : ℝ × ℝ → M → ℝ}
+    (hK : ContinuousAt (fun p : (ℝ × ℝ) × M ↦
+      (⟨p.2, ω.hamiltonianVectorField (K p.1) p.2⟩ : TangentBundle I M)) (z₀, x₀)) :
+    ContinuousAt (fun q : (Unit × (ℝ × ℝ)) × M ↦
+      (⟨q.2, ω.hamiltonianVectorField (uncurry (fun (_ : Unit) ↦ K) q.1) q.2⟩ :
+        TangentBundle I M)) (((), z₀), x₀) := by
+  -- The family is `K` composed with the projection forgetting the parameter.
+  simpa only [uncurry_def, comp_def] using
+    hK.comp (x := (((), z₀), x₀)) (f := fun q : (Unit × (ℝ × ℝ)) × M ↦ (q.1.2, q.2))
+      (continuous_fst.snd.prodMk continuous_snd).continuousAt
+
+/-- **The energy densities of rescaled maps converge to the area density of the limit, for
+converging data.** Let the perturbations `K_p` depend on a parameter `p` of a topological space
+`P`, and rescale maps `u i` into `M` at centres `c i → z₀` by scales `ε i → 0`, with parameters
+`p i → p₀`. Suppose that the derivatives of the rescaled maps `w' ↦ u i (c i + ε i • w')` at `w`
+converge in the tangent bundle to those of a map `v`, and that the Hamiltonian vector fields of
+`K_p(z)` are continuous in `((p, z), x)` at `((p₀, z₀), v w)` as maps into the tangent bundle.
+Then the Floer energy densities `ε i ^ 2 * e(u i)(c i + ε i • w)` of the rescaled maps, for the
+data `K_{p i}`, converge to the area density `ω(∂_s v, ∂_t v)` of `v` at `w`: the rescaled
+perturbation disappears in the limit. -/
+theorem tendsto_floerEnergyDensity_rescale_parametric (ω : SmoothTwoForm I M) {P : Type*}
+    [TopologicalSpace P] {Ks Kt : P → ℝ × ℝ → M → ℝ} {p : ι → P} {p₀ : P} {v : ℝ × ℝ → M}
+    {w : ℝ × ℝ} (hp : Tendsto p l (𝓝 p₀)) (hc : Tendsto c l (𝓝 z₀)) (hε : Tendsto ε l (𝓝 0))
+    (hdv : ∀ a, Tendsto (fun i ↦ (⟨u i (c i + ε i • w),
+      mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun w' ↦ u i (c i + ε i • w')) w a⟩ : TangentBundle I M)) l
+      (𝓝 ⟨v w, mfderiv 𝓘(ℝ, ℝ × ℝ) I v w a⟩))
+    (hXs : ContinuousAt (fun q : (P × (ℝ × ℝ)) × M ↦
+      (⟨q.2, ω.hamiltonianVectorField (uncurry Ks q.1) q.2⟩ : TangentBundle I M)) ((p₀, z₀), v w))
+    (hXt : ContinuousAt (fun q : (P × (ℝ × ℝ)) × M ↦
+      (⟨q.2, ω.hamiltonianVectorField (uncurry Kt q.1) q.2⟩ : TangentBundle I M))
+      ((p₀, z₀), v w)) :
+    Tendsto (fun i ↦ ε i ^ 2 * ω.floerEnergyDensity (Ks (p i)) (Kt (p i)) (u i) (c i + ε i • w))
+      l (𝓝 (SmoothBundleForm.eval₂ ω (v w) (mfderiv 𝓘(ℝ, ℝ × ℝ) I v w stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I v w stdComplexLineImag))) := by
+  set T := trivializationAt E (TangentSpace I) (v w)
+  have hx₀ : v w ∈ T.baseSet := FiberBundle.mem_baseSet_trivializationAt E _ (v w)
+  have hx : Tendsto (fun i ↦ u i (c i + ε i • w)) l (𝓝 (v w)) :=
+    ((T.tendsto_mk_nhds_mk_iff ℝ hx₀).1 (hdv 0)).1
+  have hq : Tendsto (fun i ↦ ((p i, c i + ε i • w), u i (c i + ε i • w))) l
+      (𝓝 ((p₀, z₀), v w)) :=
+    (hp.prodMk_nhds (by simpa using hc.add (hε.smul_const w))).prodMk_nhds hx
+  -- The rescaled perturbed derivatives converge in the tangent bundle to the derivative of `v`.
+  have hP (a : ℝ × ℝ) : Tendsto (fun i ↦ (⟨u i (c i + ε i • w),
+      ε i • ω.perturbedMFDeriv (Ks (p i)) (Kt (p i)) (u i) (c i + ε i • w) a⟩ :
+        TangentBundle I M)) l (𝓝 ⟨v w, mfderiv 𝓘(ℝ, ℝ × ℝ) I v w a⟩) :=
+    (T.tendsto_mk_nhds_mk_iff ℝ hx₀).2 ⟨hx, ω.tendsto_coord_smul_perturbedMFDeriv_rescale
+      (Ks := fun i ↦ Ks (p i)) (Kt := fun i ↦ Kt (p i)) hε hdv (hXs.tendsto.comp hq)
+      (hXt.tendsto.comp hq) a⟩
+  have h := (ω.isSmoothForm.of_le (by simp)).tendsto_apply hx
+    (v := fun i ↦ ![ε i • ω.perturbedMFDeriv (Ks (p i)) (Kt (p i)) (u i) (c i + ε i • w)
+        stdComplexLineReal,
+      ε i • ω.perturbedMFDeriv (Ks (p i)) (Kt (p i)) (u i) (c i + ε i • w) stdComplexLineImag])
+    (v₀ := ![mfderiv 𝓘(ℝ, ℝ × ℝ) I v w stdComplexLineReal,
+      mfderiv 𝓘(ℝ, ℝ × ℝ) I v w stdComplexLineImag])
+    (fun j ↦ by fin_cases j <;> exact hP _)
+  rw [SmoothBundleForm.eval₂_apply]
+  refine h.congr fun i ↦ ?_
+  rw [← ω.floerEnergyDensity_rescale, floerEnergyDensity_def, ω.perturbedMFDeriv_rescale,
+    SmoothBundleForm.eval₂_apply]
+  simp only [FunLike.coe_smul, Pi.smul_apply]
 
 /-- **The energy densities of rescaled maps converge to the area density of the limit.** Rescale
 maps `u i` into `M` at centres `c i → z₀` by scales `ε i → 0`. Suppose that the derivatives of the
@@ -332,7 +476,8 @@ rescaled maps `w' ↦ u i (c i + ε i • w')` at `w` converge in the tangent bu
 `v`, and that the Hamiltonian vector fields of `K` are continuous at `(z₀, v w)` as maps into the
 tangent bundle. Then the Floer energy densities `ε i ^ 2 * e(u i)(c i + ε i • w)` of the rescaled
 maps converge to the area density `ω(∂_s v, ∂_t v)` of `v` at `w`: the rescaled perturbation
-disappears in the limit. -/
+disappears in the limit. This is the case of a one-point parameter space of
+`TauCeti.SmoothTwoForm.tendsto_floerEnergyDensity_rescale_parametric`. -/
 theorem tendsto_floerEnergyDensity_rescale (ω : SmoothTwoForm I M) {v : ℝ × ℝ → M} {w : ℝ × ℝ}
     (hc : Tendsto c l (𝓝 z₀)) (hε : Tendsto ε l (𝓝 0))
     (hdv : ∀ a, Tendsto (fun i ↦ (⟨u i (c i + ε i • w),
@@ -344,28 +489,93 @@ theorem tendsto_floerEnergyDensity_rescale (ω : SmoothTwoForm I M) {v : ℝ × 
       (⟨p.2, ω.hamiltonianVectorField (Kt p.1) p.2⟩ : TangentBundle I M)) (z₀, v w)) :
     Tendsto (fun i ↦ ε i ^ 2 * ω.floerEnergyDensity Ks Kt (u i) (c i + ε i • w)) l
       (𝓝 (SmoothBundleForm.eval₂ ω (v w) (mfderiv 𝓘(ℝ, ℝ × ℝ) I v w stdComplexLineReal)
-        (mfderiv 𝓘(ℝ, ℝ × ℝ) I v w stdComplexLineImag))) := by
-  set T := trivializationAt E (TangentSpace I) (v w)
-  have hx₀ : v w ∈ T.baseSet := FiberBundle.mem_baseSet_trivializationAt E _ (v w)
-  have hx : Tendsto (fun i ↦ u i (c i + ε i • w)) l (𝓝 (v w)) :=
-    ((T.tendsto_mk_nhds_mk_iff ℝ hx₀).1 (hdv 0)).1
-  -- The rescaled perturbed derivatives converge in the tangent bundle to the derivative of `v`.
-  have hP (a : ℝ × ℝ) : Tendsto (fun i ↦ (⟨u i (c i + ε i • w),
-      ε i • ω.perturbedMFDeriv Ks Kt (u i) (c i + ε i • w) a⟩ : TangentBundle I M)) l
-      (𝓝 ⟨v w, mfderiv 𝓘(ℝ, ℝ × ℝ) I v w a⟩) :=
-    (T.tendsto_mk_nhds_mk_iff ℝ hx₀).2
-      ⟨hx, ω.tendsto_coord_smul_perturbedMFDeriv_rescale hc hε hdv hXs hXt a⟩
-  have h := (ω.isSmoothForm.of_le (by simp)).tendsto_apply hx
-    (v := fun i ↦ ![ε i • ω.perturbedMFDeriv Ks Kt (u i) (c i + ε i • w) stdComplexLineReal,
-      ε i • ω.perturbedMFDeriv Ks Kt (u i) (c i + ε i • w) stdComplexLineImag])
-    (v₀ := ![mfderiv 𝓘(ℝ, ℝ × ℝ) I v w stdComplexLineReal,
-      mfderiv 𝓘(ℝ, ℝ × ℝ) I v w stdComplexLineImag])
-    (fun j ↦ by fin_cases j <;> exact hP _)
-  rw [SmoothBundleForm.eval₂_apply]
-  refine h.congr fun i ↦ ?_
-  rw [← ω.floerEnergyDensity_rescale, floerEnergyDensity_def, ω.perturbedMFDeriv_rescale,
-    SmoothBundleForm.eval₂_apply]
-  simp only [FunLike.coe_smul, Pi.smul_apply]
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I v w stdComplexLineImag))) :=
+  ω.tendsto_floerEnergyDensity_rescale_parametric (Ks := fun (_ : Unit) ↦ Ks)
+    (Kt := fun _ ↦ Kt) (p := fun _ ↦ ()) tendsto_const_nhds hc hε hdv
+    (ω.continuousAt_hamiltonianVectorField_uncurry_const hXs)
+    (ω.continuousAt_hamiltonianVectorField_uncurry_const hXt)
+
+/-- **The area of a bubble in a manifold is at most the energy concentrating at its bubbling
+point, for converging data.** Let the perturbations `K_p` depend on a parameter `p` of a
+topological space `P`. Rescale maps `u i` into `M` at centres `c i → z₀` by scales `ε i → 0`, with
+parameters `p i → p₀`, and suppose that at every point `w` of the plane the derivatives of the
+rescaled maps `w' ↦ u i (c i + ε i • w')` converge in the tangent bundle to those of a map `v`, and
+that the Hamiltonian vector fields of `K_p(z)` are continuous in `((p, z), x)` at the points
+`((p₀, z₀), v w)` as maps into the tangent bundle. Then for every `δ > 0` the symplectic area
+`∫ ω(∂_s v, ∂_t v)` of `v` over the whole plane, with the area density truncated at zero, is at most
+the lower limit of the Floer energies of `u i` for the data `K_{p i}` over the disc of radius `δ`
+about `z₀`, provided these energy densities are measurable on that disc. -/
+theorem lintegral_eval₂_le_liminf_of_tendsto_rescale_parametric (ω : SmoothTwoForm I M) [l.NeBot]
+    [l.IsCountablyGenerated] {P : Type*} [TopologicalSpace P] {Ks Kt : P → ℝ × ℝ → M → ℝ}
+    {p : ι → P} {p₀ : P} {v : ℝ × ℝ → M} {δ : ℝ} (hδ : 0 < δ)
+    (hmeas : ∀ i, AEMeasurable (ω.floerEnergyDensity (Ks (p i)) (Kt (p i)) (u i))
+      (volume.restrict (Metric.ball z₀ δ)))
+    (hp : Tendsto p l (𝓝 p₀)) (hc : Tendsto c l (𝓝 z₀)) (hε : Tendsto ε l (𝓝 0))
+    (hdv : ∀ w a, Tendsto (fun i ↦ (⟨u i (c i + ε i • w),
+      mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun w' ↦ u i (c i + ε i • w')) w a⟩ : TangentBundle I M)) l
+      (𝓝 ⟨v w, mfderiv 𝓘(ℝ, ℝ × ℝ) I v w a⟩))
+    (hXs : ∀ w, ContinuousAt (fun q : (P × (ℝ × ℝ)) × M ↦
+      (⟨q.2, ω.hamiltonianVectorField (uncurry Ks q.1) q.2⟩ : TangentBundle I M))
+      ((p₀, z₀), v w))
+    (hXt : ∀ w, ContinuousAt (fun q : (P × (ℝ × ℝ)) × M ↦
+      (⟨q.2, ω.hamiltonianVectorField (uncurry Kt q.1) q.2⟩ : TangentBundle I M))
+      ((p₀, z₀), v w)) :
+    ∫⁻ w, ENNReal.ofReal (SmoothBundleForm.eval₂ ω (v w)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I v w stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I v w stdComplexLineImag)) ≤
+      liminf (fun i ↦ ∫⁻ z in Metric.ball z₀ δ,
+        ENNReal.ofReal (ω.floerEnergyDensity (Ks (p i)) (Kt (p i)) (u i) z)) l := by
+  have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
+  set B := Metric.ball z₀ δ
+  -- The rescaled energy densities, cut off outside the preimage of the disc `B`.
+  set g : ι → ℝ × ℝ → ENNReal := fun i w ↦
+    ENNReal.ofReal
+      (ε i ^ 2 * B.indicator (ω.floerEnergyDensity (Ks (p i)) (Kt (p i)) (u i)) (c i + ε i • w))
+  -- Each cut-off density integrates to at most the energy of `u i` over `B`, by the change of
+  -- variables `z = c i + ε i • w`.
+  have hint (i : ι) : ∫⁻ w, g i w ≤
+      ∫⁻ z in B, ENNReal.ofReal (ω.floerEnergyDensity (Ks (p i)) (Kt (p i)) (u i) z) := by
+    rcases eq_or_ne (ε i) 0 with h0 | h0
+    · simp [g, h0]
+    have hpre : MeasurableSet ((fun w ↦ c i + ε i • w) ⁻¹' B) := (Metric.isOpen_ball.preimage
+      (continuous_const.add (continuous_id.const_smul (ε i)))).measurableSet
+    have hg : g i = ((fun w ↦ c i + ε i • w) ⁻¹' B).indicator fun w ↦
+        ENNReal.ofReal (ω.floerEnergyDensity (fun w x ↦ ε i * Ks (p i) (c i + ε i • w) x)
+          (fun w x ↦ ε i * Kt (p i) (c i + ε i • w) x) (fun w ↦ u i (c i + ε i • w)) w) := by
+      funext w
+      by_cases hw : c i + ε i • w ∈ B
+      · simp [g, hw, ω.floerEnergyDensity_rescale]
+      · simp [g, hw]
+    rw [hg, lintegral_indicator hpre, ω.lintegral_floerEnergyDensity_rescale h0 hpre]
+    exact lintegral_mono_set (image_preimage_subset _ B)
+  -- Each cut-off density is measurable: the affine change of variables is quasi-measure
+  -- preserving.
+  have hmeas' (i : ι) : AEMeasurable (g i) := by
+    rcases eq_or_ne (ε i) 0 with h0 | h0
+    · have hg : g i = fun _ ↦ 0 := funext fun w ↦ by simp [g, h0]
+      exact hg ▸ aemeasurable_const
+    have he : AEMeasurable (B.indicator (ω.floerEnergyDensity (Ks (p i)) (Kt (p i)) (u i))) :=
+      (aemeasurable_indicator_iff Metric.isOpen_ball.measurableSet).2 (hmeas i)
+    exact ENNReal.measurable_ofReal.comp_aemeasurable (aemeasurable_const.mul
+      (he.comp_quasiMeasurePreserving (Measure.quasiMeasurePreserving_add_smul volume (c i) h0)))
+  -- Pointwise, the cut-off densities converge to the area density of the limit `v`.
+  have hlim (w : ℝ × ℝ) : Tendsto (fun i ↦ g i w) l (𝓝 (ENNReal.ofReal
+      (SmoothBundleForm.eval₂ ω (v w) (mfderiv 𝓘(ℝ, ℝ × ℝ) I v w stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I v w stdComplexLineImag)))) := by
+    have hz : Tendsto (fun i ↦ c i + ε i • w) l (𝓝 z₀) := by simpa using hc.add (hε.smul_const w)
+    have hB : ∀ᶠ i in l, c i + ε i • w ∈ B :=
+      hz.eventually_mem (Metric.isOpen_ball.mem_nhds (Metric.mem_ball_self hδ))
+    refine (ENNReal.tendsto_ofReal (ω.tendsto_floerEnergyDensity_rescale_parametric hp hc hε
+      (hdv w) (hXs w) (hXt w))).congr' (hB.mono fun i hi ↦ ?_)
+    simp only [g, indicator_of_mem hi]
+  -- Fatou's lemma.
+  calc ∫⁻ w, ENNReal.ofReal (SmoothBundleForm.eval₂ ω (v w)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I v w stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I v w stdComplexLineImag))
+      = ∫⁻ w, liminf (fun i ↦ g i w) l := lintegral_congr fun w ↦ ((hlim w).liminf_eq).symm
+    _ ≤ liminf (fun i ↦ ∫⁻ w, g i w) l := lintegral_liminf_le' hmeas'
+    _ ≤ _ := liminf_le_liminf (Eventually.of_forall hint)
+
 
 /-- **The area of a bubble in a manifold is at most the energy concentrating at its bubbling
 point.** Rescale maps `u i` into `M` at centres `c i → z₀` by scales `ε i → 0`, and suppose that at
@@ -374,7 +584,9 @@ converge in the tangent bundle to those of a map `v`, and that the Hamiltonian v
 are continuous at the points `(z₀, v w)` as maps into the tangent bundle. Then for every `δ > 0`
 the symplectic area `∫ ω(∂_s v, ∂_t v)` of `v` over the whole plane, with the area density
 truncated at zero, is at most the lower limit of the Floer energies of `u i` over the disc of
-radius `δ` about `z₀`, provided these energy densities are measurable on that disc. -/
+radius `δ` about `z₀`, provided these energy densities are measurable on that disc. This is the
+case of a one-point parameter space of
+`TauCeti.SmoothTwoForm.lintegral_eval₂_le_liminf_of_tendsto_rescale_parametric`. -/
 theorem lintegral_eval₂_le_liminf_of_tendsto_rescale (ω : SmoothTwoForm I M) [l.NeBot]
     [l.IsCountablyGenerated] {v : ℝ × ℝ → M} {δ : ℝ} (hδ : 0 < δ)
     (hmeas : ∀ i, AEMeasurable (ω.floerEnergyDensity Ks Kt (u i))
@@ -391,61 +603,11 @@ theorem lintegral_eval₂_le_liminf_of_tendsto_rescale (ω : SmoothTwoForm I M) 
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I v w stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I v w stdComplexLineImag)) ≤
       liminf (fun i ↦ ∫⁻ z in Metric.ball z₀ δ,
-        ENNReal.ofReal (ω.floerEnergyDensity Ks Kt (u i) z)) l := by
-  have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
-  set B := Metric.ball z₀ δ
-  -- The rescaled energy densities, cut off outside the preimage of the disc `B`.
-  set g : ι → ℝ × ℝ → ENNReal := fun i w ↦
-    ENNReal.ofReal (ε i ^ 2 * B.indicator (ω.floerEnergyDensity Ks Kt (u i)) (c i + ε i • w))
-  -- Each cut-off density integrates to at most the energy of `u i` over `B`, by the change of
-  -- variables `z = c i + ε i • w`.
-  have hint (i : ι) : ∫⁻ w, g i w ≤
-      ∫⁻ z in B, ENNReal.ofReal (ω.floerEnergyDensity Ks Kt (u i) z) := by
-    rcases eq_or_ne (ε i) 0 with h0 | h0
-    · simp [g, h0]
-    have hpre : MeasurableSet ((fun w ↦ c i + ε i • w) ⁻¹' B) :=
-      (Metric.isOpen_ball.preimage
-        (continuous_const.add (continuous_id.const_smul (ε i)))).measurableSet
-    have hg : g i = ((fun w ↦ c i + ε i • w) ⁻¹' B).indicator fun w ↦
-        ENNReal.ofReal (ω.floerEnergyDensity (fun w x ↦ ε i * Ks (c i + ε i • w) x)
-          (fun w x ↦ ε i * Kt (c i + ε i • w) x) (fun w ↦ u i (c i + ε i • w)) w) := by
-      funext w
-      by_cases hw : c i + ε i • w ∈ B
-      · simp [g, hw, ω.floerEnergyDensity_rescale]
-      · simp [g, hw]
-    rw [hg, lintegral_indicator hpre, ω.lintegral_floerEnergyDensity_rescale h0 hpre]
-    exact lintegral_mono_set (image_preimage_subset _ B)
-  -- Each cut-off density is measurable: the affine change of variables is quasi-measure
-  -- preserving.
-  have hmeas' (i : ι) : AEMeasurable (g i) := by
-    rcases eq_or_ne (ε i) 0 with h0 | h0
-    · have hg : g i = fun _ ↦ 0 := by
-        funext w
-        simp [g, h0]
-      rw [hg]
-      exact aemeasurable_const
-    have he : AEMeasurable (B.indicator (ω.floerEnergyDensity Ks Kt (u i))) :=
-      (aemeasurable_indicator_iff Metric.isOpen_ball.measurableSet).2 (hmeas i)
-    exact ENNReal.measurable_ofReal.comp_aemeasurable (aemeasurable_const.mul
-      (he.comp_quasiMeasurePreserving (Measure.quasiMeasurePreserving_add_smul volume (c i) h0)))
-  -- Pointwise, the cut-off densities converge to the area density of the limit `v`.
-  have hlim (w : ℝ × ℝ) : Tendsto (fun i ↦ g i w) l (𝓝 (ENNReal.ofReal
-      (SmoothBundleForm.eval₂ ω (v w) (mfderiv 𝓘(ℝ, ℝ × ℝ) I v w stdComplexLineReal)
-        (mfderiv 𝓘(ℝ, ℝ × ℝ) I v w stdComplexLineImag)))) := by
-    have hz : Tendsto (fun i ↦ c i + ε i • w) l (𝓝 z₀) := by
-      simpa using hc.add (hε.smul_const w)
-    have hB : ∀ᶠ i in l, c i + ε i • w ∈ B :=
-      hz.eventually_mem (Metric.isOpen_ball.mem_nhds (Metric.mem_ball_self hδ))
-    refine (ENNReal.tendsto_ofReal (ω.tendsto_floerEnergyDensity_rescale hc hε (hdv w) (hXs w)
-      (hXt w))).congr' (hB.mono fun i hi ↦ ?_)
-    simp only [g, indicator_of_mem hi]
-  -- Fatou's lemma.
-  calc ∫⁻ w, ENNReal.ofReal (SmoothBundleForm.eval₂ ω (v w)
-        (mfderiv 𝓘(ℝ, ℝ × ℝ) I v w stdComplexLineReal)
-        (mfderiv 𝓘(ℝ, ℝ × ℝ) I v w stdComplexLineImag))
-      = ∫⁻ w, liminf (fun i ↦ g i w) l := lintegral_congr fun w ↦ ((hlim w).liminf_eq).symm
-    _ ≤ liminf (fun i ↦ ∫⁻ w, g i w) l := lintegral_liminf_le' hmeas'
-    _ ≤ _ := liminf_le_liminf (Eventually.of_forall hint)
+        ENNReal.ofReal (ω.floerEnergyDensity Ks Kt (u i) z)) l :=
+  ω.lintegral_eval₂_le_liminf_of_tendsto_rescale_parametric (Ks := fun (_ : Unit) ↦ Ks)
+    (Kt := fun _ ↦ Kt) (p := fun _ ↦ ()) hδ hmeas tendsto_const_nhds hc hε hdv
+    (fun w ↦ ω.continuousAt_hamiltonianVectorField_uncurry_const (hXs w))
+    (fun w ↦ ω.continuousAt_hamiltonianVectorField_uncurry_const (hXt w))
 
 /-- **The area of a bubble of `C¹` maps in a manifold is at most the energy concentrating at its
 bubbling point.** Let `u i` be `C¹` on an open set `U` containing `z₀`, and let the Hamiltonian
@@ -494,42 +656,47 @@ section Bubbling
 
 variable {ι : Type*} {l : Filter ι} {u : ι → ℝ × ℝ → M} {z : ι → ℝ × ℝ} {z₀ : ℝ × ℝ}
 
-/-- **Rescaling Floer solutions in a manifold where their energy density blows up.** Let `u i`
-solve the Floer equation `(du - X_K)^{0,1} = 0` in a manifold `M` on an open set `U` of the
-domain, for a domain-dependent structure `J(z, x)` on `T_x M`, with Floer energy densities
-`e i = ω(∂_s u - X_{K_s}, ∂_t u - X_{K_t})` continuous on `U`. If `e i (z i) → ∞` along points
-`z i → z₀ ∈ U`, there are centres `c i → z₀`, scales `ε i > 0` with `ε i → 0` and radii
-`R i → ∞` with `ε i * R i → 0` such that eventually the rescaled maps `w ↦ u i (c i + ε i • w)`
+/-- **Rescaling Floer solutions in a manifold where their energy density blows up, for data
+depending on the index.** Let `K_p` and `J_p(z, x)` be perturbations and domain-dependent
+structures on `T_x M` depending on a parameter `p` of a type `P`, and let `u i` solve the Floer
+equation `(du - X_{K_{p i}})^{0,1} = 0` for `J_{p i}` in a manifold `M` on an open set `U` of the
+domain, with Floer energy densities `e i = ω(∂_s u - X_{K_s}, ∂_t u - X_{K_t})` for the data
+`K_{p i}` continuous on `U`. If `e i (z i) → ∞` along points `z i → z₀ ∈ U`, there are centres
+`c i → z₀`, scales `ε i > 0` with `ε i → 0` and radii `R i → ∞` with `ε i * R i → 0` such that
+eventually the rescaled maps `w ↦ u i (c i + ε i • w)`
 
-* have energy density one at the origin for the rescaled perturbation `ε i K(c i + ε i • w)`;
+* have energy density one at the origin for the rescaled perturbation
+  `ε i K_{p i}(c i + ε i • w)`;
 * for `‖w‖ ≤ R i`, are defined at `w`, in the sense that `c i + ε i • w ∈ U`, have energy density
   at most four there, and solve the rescaled Floer equation there for the structure
-  `J(c i + ε i • w, ·)`.
+  `J_{p i}(c i + ε i • w, ·)`.
 
 This is the choice of centres and scales of bubbling analysis. The energy density replaces the norm
 of the derivative of the vector-space statement
 `TauCeti.SymplecticForm.exists_rescale_isComplexLinearMap_perturbedFDeriv`: it is defined without a
 metric on `M` and scales by `ε²` under rescaling
 (`TauCeti.SmoothTwoForm.floerEnergyDensity_rescale`). -/
-theorem exists_rescale_isComplexLinearMap_perturbedMFDeriv (ω : SmoothTwoForm I M)
-    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {U : Set (ℝ × ℝ)}
-    (hU : IsOpen U) (hz₀ : z₀ ∈ U) (he : ∀ i, ContinuousOn (ω.floerEnergyDensity Ks Kt (u i)) U)
+theorem exists_rescale_isComplexLinearMap_perturbedMFDeriv_parametric (ω : SmoothTwoForm I M)
+    {P : Type*} {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    {Ks Kt : P → ℝ × ℝ → M → ℝ} {p : ι → P} {U : Set (ℝ × ℝ)}
+    (hU : IsOpen U) (hz₀ : z₀ ∈ U)
+    (he : ∀ i, ContinuousOn (ω.floerEnergyDensity (Ks (p i)) (Kt (p i)) (u i)) U)
     (hsol : ∀ᶠ i in l, ∀ y ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      (J y (u i y)) (ω.perturbedMFDeriv Ks Kt (u i) y).toLinearMap)
+      (J (p i) y (u i y)) (ω.perturbedMFDeriv (Ks (p i)) (Kt (p i)) (u i) y).toLinearMap)
     (hz : Tendsto z l (𝓝 z₀))
-    (hblow : Tendsto (fun i ↦ ω.floerEnergyDensity Ks Kt (u i) (z i)) l atTop) :
+    (hblow : Tendsto (fun i ↦ ω.floerEnergyDensity (Ks (p i)) (Kt (p i)) (u i) (z i)) l atTop) :
     ∃ (c : ι → ℝ × ℝ) (ε R : ι → ℝ), (∀ i, 0 < ε i) ∧ Tendsto c l (𝓝 z₀) ∧
       Tendsto ε l (𝓝 0) ∧ Tendsto R l atTop ∧ Tendsto (fun i ↦ ε i * R i) l (𝓝 0) ∧
-      ∀ᶠ i in l, ω.floerEnergyDensity (fun w x ↦ ε i * Ks (c i + ε i • w) x)
-          (fun w x ↦ ε i * Kt (c i + ε i • w) x) (fun w ↦ u i (c i + ε i • w)) 0 = 1 ∧
+      ∀ᶠ i in l, ω.floerEnergyDensity (fun w x ↦ ε i * Ks (p i) (c i + ε i • w) x)
+          (fun w x ↦ ε i * Kt (p i) (c i + ε i • w) x) (fun w ↦ u i (c i + ε i • w)) 0 = 1 ∧
         ∀ w, ‖w‖ ≤ R i → c i + ε i • w ∈ U ∧
-          ω.floerEnergyDensity (fun w x ↦ ε i * Ks (c i + ε i • w) x)
-            (fun w x ↦ ε i * Kt (c i + ε i • w) x) (fun w ↦ u i (c i + ε i • w)) w ≤ 4 ∧
+          ω.floerEnergyDensity (fun w x ↦ ε i * Ks (p i) (c i + ε i • w) x)
+            (fun w x ↦ ε i * Kt (p i) (c i + ε i • w) x) (fun w ↦ u i (c i + ε i • w)) w ≤ 4 ∧
           IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-            (J (c i + ε i • w) (u i (c i + ε i • w)))
-            (ω.perturbedMFDeriv (fun w x ↦ ε i * Ks (c i + ε i • w) x)
-              (fun w x ↦ ε i * Kt (c i + ε i • w) x) (fun w ↦ u i (c i + ε i • w)) w).toLinearMap
-    := by
+            (J (p i) (c i + ε i • w) (u i (c i + ε i • w)))
+            (ω.perturbedMFDeriv (fun w x ↦ ε i * Ks (p i) (c i + ε i • w) x)
+              (fun w x ↦ ε i * Kt (p i) (c i + ε i • w) x)
+              (fun w ↦ u i (c i + ε i • w)) w).toLinearMap := by
   obtain ⟨r, hr, hrU⟩ := Metric.nhds_basis_closedBall.mem_iff.1 (hU.mem_nhds hz₀)
   obtain ⟨c, ε, R, hε, hc, hε0, hR, hεR, hev⟩ :=
     exists_tendsto_sq_mul_rescale_le hr (fun i ↦ (he i).mono hrU) hz hblow
@@ -550,6 +717,42 @@ theorem exists_rescale_isComplexLinearMap_perturbedMFDeriv (ω : SmoothTwoForm I
     linarith
   exact ⟨hmem, by rw [ω.floerEnergyDensity_rescale]; exact hi.2 w hw,
     (ω.isComplexLinearMap_perturbedMFDeriv_rescale_iff (hε i).ne').2 (hsol _ hmem)⟩
+
+
+/-- **Rescaling Floer solutions in a manifold where their energy density blows up.** Let `u i`
+solve the Floer equation `(du - X_K)^{0,1} = 0` in a manifold `M` on an open set `U` of the
+domain, for a domain-dependent structure `J(z, x)` on `T_x M`, with Floer energy densities
+`e i = ω(∂_s u - X_{K_s}, ∂_t u - X_{K_t})` continuous on `U`. If `e i (z i) → ∞` along points
+`z i → z₀ ∈ U`, there are centres `c i → z₀`, scales `ε i > 0` with `ε i → 0` and radii
+`R i → ∞` with `ε i * R i → 0` such that eventually the rescaled maps `w ↦ u i (c i + ε i • w)`
+
+* have energy density one at the origin for the rescaled perturbation `ε i K(c i + ε i • w)`;
+* for `‖w‖ ≤ R i`, are defined at `w`, in the sense that `c i + ε i • w ∈ U`, have energy density
+  at most four there, and solve the rescaled Floer equation there for the structure
+  `J(c i + ε i • w, ·)`.
+
+This is the case of a one-point parameter space of
+`TauCeti.SmoothTwoForm.exists_rescale_isComplexLinearMap_perturbedMFDeriv_parametric`. -/
+theorem exists_rescale_isComplexLinearMap_perturbedMFDeriv (ω : SmoothTwoForm I M)
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {U : Set (ℝ × ℝ)}
+    (hU : IsOpen U) (hz₀ : z₀ ∈ U) (he : ∀ i, ContinuousOn (ω.floerEnergyDensity Ks Kt (u i)) U)
+    (hsol : ∀ᶠ i in l, ∀ y ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J y (u i y)) (ω.perturbedMFDeriv Ks Kt (u i) y).toLinearMap)
+    (hz : Tendsto z l (𝓝 z₀))
+    (hblow : Tendsto (fun i ↦ ω.floerEnergyDensity Ks Kt (u i) (z i)) l atTop) :
+    ∃ (c : ι → ℝ × ℝ) (ε R : ι → ℝ), (∀ i, 0 < ε i) ∧ Tendsto c l (𝓝 z₀) ∧
+      Tendsto ε l (𝓝 0) ∧ Tendsto R l atTop ∧ Tendsto (fun i ↦ ε i * R i) l (𝓝 0) ∧
+      ∀ᶠ i in l, ω.floerEnergyDensity (fun w x ↦ ε i * Ks (c i + ε i • w) x)
+          (fun w x ↦ ε i * Kt (c i + ε i • w) x) (fun w ↦ u i (c i + ε i • w)) 0 = 1 ∧
+        ∀ w, ‖w‖ ≤ R i → c i + ε i • w ∈ U ∧
+          ω.floerEnergyDensity (fun w x ↦ ε i * Ks (c i + ε i • w) x)
+            (fun w x ↦ ε i * Kt (c i + ε i • w) x) (fun w ↦ u i (c i + ε i • w)) w ≤ 4 ∧
+          IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+            (J (c i + ε i • w) (u i (c i + ε i • w)))
+            (ω.perturbedMFDeriv (fun w x ↦ ε i * Ks (c i + ε i • w) x)
+              (fun w x ↦ ε i * Kt (c i + ε i • w) x) (fun w ↦ u i (c i + ε i • w)) w).toLinearMap :=
+  ω.exists_rescale_isComplexLinearMap_perturbedMFDeriv_parametric (J := fun (_ : Unit) ↦ J)
+    (Ks := fun _ ↦ Ks) (Kt := fun _ ↦ Kt) (p := fun _ ↦ ()) hU hz₀ he hsol hz hblow
 
 end Bubbling
 

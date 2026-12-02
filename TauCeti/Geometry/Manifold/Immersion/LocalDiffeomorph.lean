@@ -12,7 +12,6 @@ public import Mathlib.Topology.Sets.OpenCover
 public import TauCeti.Geometry.Manifold.Immersion.Basic
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import all Mathlib.Geometry.Manifold.LocalDiffeomorph
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 
 /-!
@@ -56,9 +55,10 @@ are the basic examples of the latter
 * `TauCeti.isSmoothEmbedding_comp_isLocalDiffeomorph`,
   `TauCeti.isSmoothEmbedding_isLocalDiffeomorphAt_comp`: the corresponding statements for smooth
   embeddings.
-* `TauCeti.isImmersionAt_comp_subtypeVal_iff`, `TauCeti.isImmersionAt_codRestrict_opens_iff`:
-  immersions at a point, restricted to an open subset of the source or corestricted to an open
-  subset of the target.
+* `TauCeti.isImmersionAt_comp_subtypeVal_iff`,
+  `TauCeti.isImmersionAtOfComplement_codRestrict_opens_iff`,
+  `TauCeti.isImmersionAt_codRestrict_opens_iff`: immersions at a point, restricted to an open
+  subset of the source or corestricted to an open subset of the target.
 * `TauCeti.isImmersion_comp_subtypeVal_iff`, `TauCeti.isImmersion_iff_of_isOpenCover`:
   restriction to open source subsets and locality on open covers for finite-dimensional targets.
 * `Manifold.IsImmersion.codRestrict`: an immersion with image in an open subset is an immersion
@@ -270,17 +270,8 @@ theorem isSmoothEmbedding_isLocalDiffeomorphAt_comp [IsManifold J n P] {k : N �
 /-- A map is an immersion at a point of an open subset of its source exactly when its restriction
 to that subset is. -/
 theorem isImmersionAt_comp_subtypeVal_iff [IsManifold I n M] {U : TopologicalSpace.Opens M}
-    {x : U} : IsImmersionAt I J n (f ∘ Subtype.val) x ↔ IsImmersionAt I J n f x := by
-  have hU : IsLocalDiffeomorphAt I I n (Subtype.val : U → M) x := isLocalDiffeomorph_subtype_val x
-  refine ⟨fun h => ?_, isImmersionAt_comp_isLocalDiffeomorphAt hU⟩
-  -- Near `x`, `f` is its restriction composed with a local inverse of the inclusion.
-  have h' : IsImmersionAt I J n ((f ∘ Subtype.val) ∘ hU.localInverse) (x : M) := by
-    refine isImmersionAt_comp_isLocalDiffeomorphAt hU.localInverse_isLocalDiffeomorphAt ?_
-    rwa [hU.localInverse_left_inv hU.localInverse_mem_target]
-  refine h'.congr_of_eventuallyEq ?_
-  filter_upwards [hU.localInverse_eventuallyEq_right] with y hy
-  simp only [Function.comp_apply] at hy ⊢
-  rw [hy, id_eq]
+    {x : U} : IsImmersionAt I J n (f ∘ Subtype.val) x ↔ IsImmersionAt I J n f x :=
+  isImmersionAt_comp_isLocalDiffeomorphAt_iff (isLocalDiffeomorph_subtype_val x)
 
 /-- For a finite-dimensional target model, restriction to an open source subset is an
 immersion exactly when the original map is an immersion at every point of that subset. -/
@@ -303,19 +294,20 @@ theorem isImmersion_iff_of_isOpenCover [CompleteSpace 𝕜] [FiniteDimensional �
     obtain ⟨i, hi⟩ := hU.exists_mem x
     exact h i x hi⟩
 
-/-- A map into an open subset of a manifold is an immersion at a point exactly when its
-composition with the inclusion of the subset is. -/
-theorem isImmersionAt_codRestrict_opens_iff [IsManifold J n N] {U : TopologicalSpace.Opens N}
-    (hf : ∀ y, f y ∈ U) {x : M} :
-    IsImmersionAt I J n (fun y => (⟨f y, hf y⟩ : U)) x ↔ IsImmersionAt I J n f x := by
+/-- A map into an open subset of a manifold is an immersion at a point, with complement `F`,
+exactly when its composition with the inclusion of the subset is. -/
+theorem isImmersionAtOfComplement_codRestrict_opens_iff [IsManifold J n N]
+    {U : TopologicalSpace.Opens N} (hf : ∀ y, f y ∈ U) {x : M} :
+    IsImmersionAtOfComplement F I J n (fun y => (⟨f y, hf y⟩ : U)) x ↔
+      IsImmersionAtOfComplement F I J n f x := by
   have hU : IsLocalDiffeomorphAt J J n (Subtype.val : U → N) ⟨f x, hf x⟩ :=
     isLocalDiffeomorph_subtype_val _
   refine ⟨fun h => ?_, fun h => ?_⟩
   · -- `f` is the corestriction followed by the inclusion.
-    exact isImmersionAt_isLocalDiffeomorphAt_comp (k := Subtype.val)
+    exact isImmersionAtOfComplement_isLocalDiffeomorphAt_comp (k := Subtype.val)
       (f := fun y => (⟨f y, hf y⟩ : U)) hU h
   -- Near `x`, the corestriction is `f` followed by a local inverse of the inclusion.
-  have h' := isImmersionAt_isLocalDiffeomorphAt_comp (k := hU.localInverse) (f := f)
+  have h' := isImmersionAtOfComplement_isLocalDiffeomorphAt_comp (k := hU.localInverse) (f := f)
     hU.localInverse_isLocalDiffeomorphAt h
   refine h'.congr_of_eventuallyEq ?_
   have hcont : ContinuousAt (fun y => (⟨f y, hf y⟩ : U)) x :=
@@ -323,31 +315,31 @@ theorem isImmersionAt_codRestrict_opens_iff [IsManifold J n N] {U : TopologicalS
   filter_upwards [hcont.eventually hU.localInverse_eventuallyEq_left] with y hy
   exact hy
 
+/-- A map into an open subset of a manifold is an immersion at a point exactly when its
+composition with the inclusion of the subset is. -/
+theorem isImmersionAt_codRestrict_opens_iff [IsManifold J n N] {U : TopologicalSpace.Opens N}
+    (hf : ∀ y, f y ∈ U) {x : M} :
+    IsImmersionAt I J n (fun y => (⟨f y, hf y⟩ : U)) x ↔ IsImmersionAt I J n f x :=
+  ⟨isImmersionAt_isLocalDiffeomorphAt_comp (k := Subtype.val)
+      (f := fun y => (⟨f y, hf y⟩ : U)) (isLocalDiffeomorph_subtype_val _),
+    fun h ↦ ((isImmersionAtOfComplement_codRestrict_opens_iff hf).2
+      h.isImmersionAtOfComplement_complement).isImmersionAt⟩
+
 /-! ### Codomain restriction and the inverse function theorem -/
 
 /-- An immersion with image in an open subset `U` stays an immersion into the open submanifold
 `U`. -/
 theorem _root_.Manifold.IsImmersion.codRestrict [IsManifold J n N] (hf : IsImmersion I J n f)
     (U : TopologicalSpace.Opens N) (h : ∀ x, f x ∈ U) :
-    IsImmersion I J n fun x ↦ (⟨f x, h x⟩ : U) := by
-  rcases isEmpty_or_nonempty M with hM | hM
-  · exact IsImmersionOfComplement.isImmersion (F := E') fun x ↦ isEmptyElim x
-  have : Nonempty U := ⟨⟨f hM.some, h _⟩⟩
-  -- Read `f` through the inverse of the inclusion `U → N`, a partial diffeomorphism with
-  -- target `U`.
-  let Φ := ((isLocalDiffeomorph_subtype_val (I := J) (n := n) (U := U)).isLocalDiffeomorphOn
-    univ).partialDiffeomorphOfInjOn isOpen_univ Subtype.val_injective.injOn
-  have hk (x : M) : IsLocalDiffeomorphAt J J n Φ.symm (f x) :=
-    Φ.symm.isLocalDiffeomorphAt J J n (by simpa [Φ] using h x)
-  have hcomp : Φ.symm ∘ f = fun x ↦ (⟨f x, h x⟩ : U) := funext fun x ↦
-    (congrArg Φ.symm (by simp [Φ] : f x = Φ ⟨f x, h x⟩)).trans (Φ.left_inv (by simp [Φ]))
-  exact hcomp ▸ isImmersion_isLocalDiffeomorphAt_comp hk hf
+    IsImmersion I J n fun x ↦ (⟨f x, h x⟩ : U) :=
+  IsImmersionOfComplement.isImmersion fun x ↦
+    (isImmersionAtOfComplement_codRestrict_opens_iff h).2 (hf.isImmersionOfComplement_complement x)
 
 /-- A map into an open submanifold `U` is an immersion exactly when its composition with the
 inclusion of `U` is. -/
 theorem isImmersion_subtypeVal_comp_iff [IsManifold J n N] {U : TopologicalSpace.Opens N}
     {g : M → U} : IsImmersion I J n (Subtype.val ∘ g) ↔ IsImmersion I J n g :=
-  ⟨fun h ↦ h.codRestrict U fun x ↦ (g x).2,
+  ⟨fun h ↦ h.codRestrict U fun x ↦ (g x).property,
     isImmersion_isLocalDiffeomorphAt_comp fun _ ↦ isLocalDiffeomorph_subtype_val _⟩
 
 /-- A map into an open submanifold `U` is a smooth embedding exactly when its composition with the
@@ -366,14 +358,13 @@ theorem _root_.Manifold.IsSmoothEmbedding.comp_subtypeVal [IsManifold I n M]
 section InverseFunctionTheorem
 
 variable {𝕂 : Type*} [RCLike 𝕂] {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕂 F]
-  [FiniteDimensional 𝕂 F] {K : ModelWithCorners 𝕂 F H}
+  {K : ModelWithCorners 𝕂 F H}
   {F' : Type*} [NormedAddCommGroup F'] [NormedSpace 𝕂 F'] [FiniteDimensional 𝕂 F']
   {K' : ModelWithCorners 𝕂 F' G}
   {X : Type*} [TopologicalSpace X] [ChartedSpace H X]
   {Y : Type*} [TopologicalSpace Y] [ChartedSpace G Y]
   [IsManifold K n X] [IsManifold K' n Y] [BoundarylessManifold K X]
 
-omit [FiniteDimensional 𝕂 F] in
 /-- An immersion of a boundaryless manifold into a manifold modelled on a space of the same
 finite dimension is a local diffeomorphism. -/
 theorem _root_.Manifold.IsImmersion.isLocalDiffeomorph {g : X → Y} (hg : IsImmersion K K' n g)
@@ -389,13 +380,9 @@ theorem _root_.Manifold.IsImmersion.isLocalDiffeomorph {g : X → Y} (hg : IsImm
     exact FiniteDimensional.of_injective (mfderiv K K' g x₀).toLinearMap
       (hg.isDiffImmersionAt hn0 x₀).mfderiv_injective
   have := FiniteDimensional.completeSpace 𝕂 F
-  refine isLocalDiffeomorph_of_mfderiv_eq hg.contMDiff hn fun y ↦ ?_
-  let L := (mfderiv K K' g y : TangentSpace K y →ₗ[𝕂] TangentSpace K' (g y))
-  have hinj : Function.Injective L :=
-    (hg.isDiffImmersionAt hn0 y).mfderiv_injective
-  exact ⟨(LinearEquiv.ofInjectiveOfFinrankEq L hinj hd).toContinuousLinearEquiv,
-    ContinuousLinearMap.ext fun v ↦
-      LinearMap.congr_fun (LinearEquiv.coe_ofInjectiveOfFinrankEq L hinj hd) v⟩
+  exact fun y ↦ isLocalDiffeomorphAt_of_injective_mfderiv hg.contMDiff.contMDiffOn isOpen_univ
+    (mem_univ y) BoundarylessManifold.isInteriorPoint hn
+    (hg.isDiffImmersionAt hn0 y).mfderiv_injective hd
 
 end InverseFunctionTheorem
 

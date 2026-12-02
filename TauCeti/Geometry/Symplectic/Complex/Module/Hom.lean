@@ -29,6 +29,11 @@ real-linear equivalences from scalar-restricted complex modules.
 
 ## Main declarations
 
+* `LinearMap.isComplexLinearMap_iff_apply_I_eq_toLinearMap_apply_one`: a real-linear map out of
+  `ℂ` intertwines the structures exactly when its value at `Complex.I` is the target structure
+  applied to its value at `1`. For `J = AlmostComplexStructure.ofComplexModule E`, the criterion
+  becomes `L Complex.I = Complex.I • L 1`.
+
 * `TauCeti.AlmostComplexStructure.ofRestrictScalars_transport_naturality`: transport naturality
   through a commuting square of arbitrary modules.
 
@@ -49,6 +54,19 @@ they are introduced with `letI` exactly as in `ComplexModule.lean`, `Finrank.lea
 -/
 
 public section
+
+open TauCeti in
+/-- A real-linear map `L` out of `ℂ` intertwines multiplication by `Complex.I` with `J` exactly
+when `L Complex.I = J.toLinearMap (L 1)`. -/
+@[simp]
+theorem LinearMap.isComplexLinearMap_iff_apply_I_eq_toLinearMap_apply_one
+    {E : Type*} [AddCommGroup E] [Module ℝ E] (L : ℂ →ₗ[ℝ] E)
+    (J : AlmostComplexStructure E) :
+    IsComplexLinearMap (AlmostComplexStructure.ofComplexModule ℂ) J L ↔
+      L Complex.I = J.toLinearMap (L 1) := by
+  rw [isComplexLinearMap_iff_apply]
+  simp only [AlmostComplexStructure.ofComplexModule_apply, smul_eq_mul]
+  exact L.forall_apply_I_mul_eq_iff_apply_I_eq J.apply_apply
 
 namespace TauCeti
 
@@ -169,7 +187,7 @@ the induced complex module structures `J.complexModule` and `J'.complexModule`. 
   letI := J'.complexModule
   letI := J.complexModule_isScalarTower
   letI := J'.complexModule_isScalarTower
-  { toFun := fun F => F.2.toComplexLinearMap
+  { toFun := fun F => F.property.toComplexLinearMap
     invFun := fun G => ⟨G.restrictScalars ℝ, isComplexLinearMap_restrictScalars J J' G⟩
     left_inv := fun _ => Subtype.ext (LinearMap.ext fun _ => rfl)
     right_inv := fun _ => LinearMap.ext fun _ => rfl }

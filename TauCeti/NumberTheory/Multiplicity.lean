@@ -34,6 +34,13 @@ valuation of two-variable cyclotomic values and for the nonprimitive prime divis
 `emultiplicity_pow_sub_pow_of_prime`, `Nat.multiplicity_pow_sub_pow` and
 `Nat.multiplicity_pow_two_sub_pow`.
 
+## The divisibility `2 ^ r ∣ 3 ^ r - 1`
+
+By lifting the exponent, `v₂(3 ^ r - 1) = 1` for odd `r` and `v₂(3 ^ r - 1) = v₂(r) + 2` for even
+`r ≠ 0`. Comparing with `r` shows that `2 ^ r ∣ 3 ^ r - 1` only for `r ∈ {0, 1, 2, 4}`. This is the
+arithmetic step in Adams and Atiyah's K-theoretic proof that a map `S^(4r-1) → S^(2r)` of odd
+Hopf invariant exists only for `r ∈ {1, 2, 4}`.
+
 ## Lifting a residue so that `b ^ n - 1` has exact `p`-adic valuation
 
 Let `p` be a prime and `n` a natural number prime to `p`. If `b₀ ^ n ≡ 1 (mod p ^ k)`, then `b₀`
@@ -43,6 +50,13 @@ that is, so that `b ^ n - 1` has `p`-adic valuation exactly `k`.
 In the computation of the generator rank of the absolute Galois group of a `p`-adic field
 (NSW (7.4.1)), this chooses the exponent through which a generator of tame inertia acts on the
 `p`-power roots of unity.
+
+## The geometric sum `1 + a + ⋯ + a ^ (p - 1)`
+
+If `a ≡ 1 (mod p)`, and moreover `a ≡ 1 (mod 4)` when `p = 2`, then `p ^ 2` does not divide
+`1 + a + ⋯ + a ^ (p - 1)`. An automorphism of order `p` fixing the `p`-th roots of unity (the
+fourth roots of unity when `p = 2`) acts on a `p`-power root of unity `η` by such an exponent `a`,
+so the product of the `p` conjugates of `η` is `η ^ (1 + a + ⋯ + a ^ (p - 1))`.
 
 ## Main statements
 
@@ -55,6 +69,11 @@ In the computation of the generator rank of the absolute Galois group of a `p`-a
   `v₂(x ^ n - y ^ n) = v₂(x - y)`.
 * `Nat.multiplicity_pow_two_sub_pow_of_even`: for odd `y < x` and even `n ≠ 0`,
   `v₂(x ^ n - y ^ n) + 1 = v₂(x ^ 2 - y ^ 2) + v₂(n)`.
+* `Nat.multiplicity_two_pow_two_pow_sub_one_of_mod_four_eq_three`: for `q ≡ 3 mod 4`,
+  `v₂(q ^ (2 ^ (k + 1)) - 1) = v₂(q + 1) + k + 1`.
+* `Nat.two_pow_dvd_three_pow_sub_one_iff`: `2 ^ r ∣ 3 ^ r - 1` exactly for `r ∈ {0, 1, 2, 4}`.
+* `Nat.not_sq_dvd_geom_sum`: `p ^ 2 ∤ 1 + a + ⋯ + a ^ (p - 1)` when `a ≡ 1 (mod p)`, and
+  `a ≡ 1 (mod 4)` if `p = 2`.
 * `TauCeti.exists_modEq_pow_sub_one_eq_mul`: the lift with `b ^ n - 1 = p ^ k * c`, `p ∤ c`.
 
 ## References
@@ -63,6 +82,8 @@ In the computation of the generator rank of the absolute Galois group of a `p`-a
   Math. (2) 5 (1904), 173–180, Theorem III, p. 175.
 * Ö. Avcı, *Large Zsigmondy primes*, arXiv:2011.06136v2 (2023), Lemma 2.2.
 * J. Neukirch, A. Schmidt, K. Wingberg, *Cohomology of Number Fields*, proof of (7.4.1).
+* J. F. Adams and M. F. Atiyah, *K-theory and the Hopf invariant*, Quart. J. Math. Oxford (2)
+  17 (1966), 31–38.
 -/
 
 public section
@@ -116,6 +137,73 @@ theorem multiplicity_pow_two_sub_pow_of_even {x y n : ℕ} (hyx : y < x) (hx : O
   rw [Nat.sq_sub_sq, multiplicity_mul (by omega) (by omega),
     multiplicity_pow_two_sub_pow hyx (even_iff_two_dvd.mp (Nat.Odd.sub_odd hx hy))
       hx.not_two_dvd_nat hn0 hn]
+
+/-- For `q ≡ 3 mod 4`, `v₂(q ^ (2 ^ (k + 1)) - 1) = v₂(q + 1) + k + 1`: the factor `q - 1`
+contributes exactly one `2`, and each squaring one more. -/
+theorem multiplicity_two_pow_two_pow_sub_one_of_mod_four_eq_three {q : ℕ} (hq : q % 4 = 3)
+    (k : ℕ) : multiplicity 2 (q ^ 2 ^ (k + 1) - 1) = multiplicity 2 (q + 1) + (k + 1) := by
+  have hq₁ : 1 < q := by omega
+  -- Since `4 ∤ q - 1`, the factor `q - 1` of `q ^ 2 - 1` has valuation exactly one.
+  have hval₁ : multiplicity 2 (q - 1) = 1 := by
+    have h (j : ℕ) := Nat.pow_dvd_iff_le_multiplicity (p := 2) (k := j)
+      (by decide) (Nat.sub_ne_zero_of_lt hq₁)
+    have h₁ : 1 ≤ multiplicity 2 (q - 1) := (h 1).mp (by norm_num; omega)
+    have h₂ : ¬ 2 ≤ multiplicity 2 (q - 1) := fun h₂ ↦ by have := (h 2).mpr h₂; omega
+    omega
+  have hval := multiplicity_pow_two_sub_pow_of_even hq₁ (Nat.odd_iff.mpr (by omega)) odd_one
+    (even_iff_two_dvd.mpr (dvd_pow_self _ (by omega))) (by positivity : (2 ^ (k + 1) : ℕ) ≠ 0)
+  have hsq : q ^ 2 - 1 = (q + 1) * (q - 1) := by simpa only [one_pow] using Nat.sq_sub_sq q 1
+  rw [one_pow, one_pow, hsq, multiplicity_mul (by omega) (by omega), hval₁,
+    multiplicity_pow_self (by decide : (2 : ℕ) ≠ 0) (by simp)] at hval
+  omega
+
+/-- `2 ^ r` divides `3 ^ r - 1` exactly when `r ∈ {0, 1, 2, 4}`. For odd `r` the valuation
+`v₂(3 ^ r - 1)` is `1`; for even `r ≠ 0` it is `v₂(r) + 2`, which is at least `r` only for
+`r ∈ {2, 4}`. -/
+theorem two_pow_dvd_three_pow_sub_one_iff {r : ℕ} :
+    2 ^ r ∣ 3 ^ r - 1 ↔ r = 0 ∨ r = 1 ∨ r = 2 ∨ r = 4 := by
+  refine ⟨fun h ↦ ?_, by rintro (rfl | rfl | rfl | rfl) <;> norm_num⟩
+  rcases eq_or_ne r 0 with rfl | hr
+  · exact .inl rfl
+  have h3 : 1 < 3 ^ r := Nat.one_lt_pow hr (by norm_num)
+  have hle : r ≤ multiplicity 2 (3 ^ r - 1) :=
+    (pow_dvd_iff_le_multiplicity (by norm_num) (by omega)).mp h
+  rcases r.even_or_odd with hev | hodd
+  · -- `v₂(3 ^ r - 1) = v₂(r) + 2`, while `2 ^ v₂(r) ≤ r`, so `v₂(r) ≤ 2` and `r ≤ 4`.
+    have hv := multiplicity_pow_two_sub_pow_of_even (by norm_num : 1 < 3) (by decide) odd_one hev hr
+    rw [one_pow, show 3 ^ 2 - 1 ^ 2 = 2 ^ 3 by norm_num,
+      multiplicity_pow_self (by norm_num) (by norm_num)] at hv
+    have hpow : 2 ^ multiplicity 2 r ≤ r := Nat.le_of_dvd (by omega) (pow_multiplicity_dvd 2 r)
+    have hv2 : multiplicity 2 r ≤ 2 := by
+      by_contra! h3
+      obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le h3
+      have := Nat.lt_two_pow_self (n := m)
+      rw [hm, pow_add] at hpow
+      omega
+    obtain ⟨k, hk⟩ := hev
+    omega
+  · have hv := multiplicity_pow_two_sub_pow_of_odd (by decide : Odd 3) odd_one hodd
+    rw [one_pow, show 3 - 1 = 2 by norm_num, multiplicity_self (by norm_num)] at hv
+    omega
+
+/-- If `a ≡ 1 (mod p)`, and moreover `a ≡ 1 (mod 4)` when `p = 2`, then `p ^ 2` does not divide
+`1 + a + ⋯ + a ^ (p - 1)`. The condition at `p = 2` is needed: `1 + 3 = 4`. -/
+theorem not_sq_dvd_geom_sum {a : ℕ} (ha : a ≡ 1 [MOD p]) (h2 : p = 2 → a ≡ 1 [MOD 4]) :
+    ¬p ^ 2 ∣ ∑ i ∈ Finset.range p, a ^ i := by
+  rcases hp.out.eq_two_or_odd' with rfl | hodd
+  · have h4 : a % 4 = 1 := h2 rfl
+    simp only [Finset.sum_range_succ, Finset.range_one, Finset.sum_singleton, pow_zero, pow_one]
+    omega
+  -- for odd `p`, Mathlib's `emultiplicity_geom_sum₂_eq_one` gives the valuation `1`
+  intro h
+  have hpZ : _root_.Prime (p : ℤ) := Nat.prime_iff_prime_int.mp hp.out
+  have hxy : (p : ℤ) ∣ (a : ℤ) - 1 := by simpa using Nat.modEq_iff_dvd.1 ha.symm
+  have hx : ¬(p : ℤ) ∣ a := fun hpa ↦ hpZ.not_dvd_one ((dvd_sub_right hpa).1 hxy)
+  have hv := emultiplicity_geom_sum₂_eq_one hpZ hodd hxy hx
+  simp only [one_pow, mul_one] at hv
+  have h' : (p : ℤ) ^ 2 ∣ ∑ i ∈ Finset.range p, (a : ℤ) ^ i := by exact_mod_cast h
+  rw [pow_dvd_iff_le_emultiplicity, hv] at h'
+  exact absurd h' (by norm_num)
 
 end Nat
 

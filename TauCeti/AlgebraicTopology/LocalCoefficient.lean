@@ -95,6 +95,14 @@ instance projective_pullback_obj_obj {X : TopCat.{v₁}} {Y : TopCat.{v₂}} (f 
     Projective (((pullback (R := R) f).obj L).obj x) :=
   inferInstanceAs (Projective (L.obj _))
 
+/-- The fibres of a pulled-back local coefficient system are fibres of the original system, so
+they are finitely generated when those are. -/
+instance finite_pullback_obj_obj {X : TopCat.{v₁}} {Y : TopCat.{v₂}} (f : C(X, Y))
+    (L : LocalCoefficientSystem.{u, v₂, w} R Y) [∀ y, Module.Finite R (L.obj y)]
+    (x : FundamentalGroupoid X) :
+    Module.Finite R (((pullback (R := R) f).obj L).obj x) :=
+  inferInstanceAs (Module.Finite R (L.obj _))
+
 @[simp]
 theorem pullback_obj_map {X : TopCat.{v₁}} {Y : TopCat.{v₂}} (f : C(X, Y))
     (L : LocalCoefficientSystem.{u, v₂, w} R Y)
@@ -109,6 +117,31 @@ theorem pullback_map_app {X : TopCat.{v₁}} {Y : TopCat.{v₂}} (f : C(X, Y))
     ((pullback (R := R) f).map η).app x =
       η.app ((FundamentalGroupoid.map f).obj x) :=
   rfl
+
+/-- **Transport in a pulled-back local system only sees the image of a path.** Two paths with the
+same end points whose images under `f` are homotopic have the same transport in the pullback along
+`f` of a local coefficient system. -/
+theorem pullback_obj_map_mk_eq_of_homotopic {X : TopCat.{v₁}} {Y : TopCat.{v₂}}
+    (f : C(X, Y)) (L : LocalCoefficientSystem.{u, v₂, w} R Y) {x y : X} {P Q : Path x y}
+    (h : (P.map f.continuous).Homotopic (Q.map f.continuous)) :
+    ((pullback (R := R) f).obj L).map
+        (Path.Homotopic.Quotient.mk P : FundamentalGroupoid.mk x ⟶ FundamentalGroupoid.mk y) =
+      ((pullback (R := R) f).obj L).map (Path.Homotopic.Quotient.mk Q) := by
+  rw [pullback_obj_map, pullback_obj_map, FundamentalGroupoid.map_map,
+    FundamentalGroupoid.map_map, ← Path.Homotopic.Quotient.mk_map,
+    ← Path.Homotopic.Quotient.mk_map]
+  exact congrArg L.map (Quotient.sound h)
+
+/-- Two paths with the same end points whose images under `f` agree at every time have the same
+transport in the pullback along `f` of a local coefficient system. -/
+theorem pullback_obj_map_mk_eq_of_forall_apply_eq {X : TopCat.{v₁}} {Y : TopCat.{v₂}}
+    (f : C(X, Y)) (L : LocalCoefficientSystem.{u, v₂, w} R Y) {x y : X} {P Q : Path x y}
+    (h : ∀ t, f (P t) = f (Q t)) :
+    ((pullback (R := R) f).obj L).map
+        (Path.Homotopic.Quotient.mk P : FundamentalGroupoid.mk x ⟶ FundamentalGroupoid.mk y) =
+      ((pullback (R := R) f).obj L).map (Path.Homotopic.Quotient.mk Q) :=
+  pullback_obj_map_mk_eq_of_homotopic f L <|
+    (Path.ext (funext h) : P.map f.continuous = Q.map f.continuous) ▸ .refl _
 
 /-- Transport along corresponding morphisms, with propositionally equal targets, gives
 corresponding coefficients. -/
@@ -196,6 +229,30 @@ theorem pullbackCompIso_inv_app_app {X : TopCat.{v₁}} {Y : TopCat.{v₂}} {Z :
   rw [eqToHom_app, eqToHom_map, Category.id_comp]
   rfl
 
+/-- Pulling back along the identity map leaves a local coefficient system unchanged. This is the
+equality underlying `TauCeti.LocalCoefficientSystem.pullbackIdIso`. -/
+theorem pullback_obj_id (X : TopCat.{v}) (L : LocalCoefficientSystem.{u, v, w} R X) :
+    (pullback (R := R) (.id X)).obj L = L :=
+  congrArg (· ⋙ L) FundamentalGroupoid.map_id
+
+/-- The component of `TauCeti.LocalCoefficientSystem.pullbackIdIso` at `L` is the identification
+along `TauCeti.LocalCoefficientSystem.pullback_obj_id`. -/
+theorem pullbackIdIso_inv_app_eq_eqToHom (X : TopCat.{v})
+    (L : LocalCoefficientSystem.{u, v, w} R X) :
+    (pullbackIdIso (R := R) X).inv.app L = eqToHom (pullback_obj_id X L).symm := by
+  ext x : 2
+  rw [pullbackIdIso_inv_app_app, eqToHom_app]
+  -- The two ends of `eqToHom` are `L.obj x` only up to unfolding the pullback, so
+  -- `eqToHom_refl` applies by unification rather than by rewriting.
+  exact (eqToHom_refl _ rfl).symm
+
+/-- Pulling back along a composite is pulling back twice. This is the equality underlying
+`TauCeti.LocalCoefficientSystem.pullbackCompIso`. -/
+theorem pullback_obj_comp {X : TopCat.{v₁}} {Y : TopCat.{v₂}} {Z : TopCat.{v₃}}
+    (f : C(X, Y)) (g : C(Y, Z)) (L : LocalCoefficientSystem.{u, v₃, w} R Z) :
+    (pullback (R := R) (g.comp f)).obj L = (pullback f).obj ((pullback g).obj L) :=
+  congrArg (· ⋙ L) (FundamentalGroupoid.map_comp g f)
+
 /-- Pulling back a constant local coefficient system leaves it constant. -/
 def pullbackConstantIso {X : TopCat.{v₁}} {Y : TopCat.{v₂}} (f : C(X, Y))
     (M : ModuleCat.{w} R) :
@@ -271,6 +328,120 @@ theorem pullbackTensorIso_inv_app {X : TopCat.{v₁}} {Y : TopCat.{v₂}} (f : C
     (L K : LocalCoefficientSystem.{w, v₂, w} S Y) (x : FundamentalGroupoid X) :
     (pullbackTensorIso f L K).inv.app x = 𝟙 _ := by
   rfl
+
+/-- The tensor product of the constant system `M` with the pullback of `K` along `f` is the
+pullback of the tensor product of the constant system `M` with `K`. -/
+def pullbackConstantTensorIso {X : TopCat.{v₁}} {Y : TopCat.{v₂}} (f : C(X, Y))
+    (M : ModuleCat.{w} S) (K : LocalCoefficientSystem.{w, v₂, w} S Y) :
+    (constantFunctor X).obj M ⊗ (pullback f).obj K ≅
+      (pullback f).obj ((constantFunctor Y).obj M ⊗ K) :=
+  whiskerRightIso (pullbackConstantIso f M).symm _ ≪≫
+    (pullbackTensorIso f ((constantFunctor Y).obj M) K).symm
+
+/-- The comparison `M ⊗ f^*K ≅ f^*(M ⊗ K)` is the identity on each coefficient fibre. -/
+@[simp]
+theorem pullbackConstantTensorIso_hom_app {X : TopCat.{v₁}} {Y : TopCat.{v₂}} (f : C(X, Y))
+    (M : ModuleCat.{w} S) (K : LocalCoefficientSystem.{w, v₂, w} S Y)
+    (x : FundamentalGroupoid X) :
+    (pullbackConstantTensorIso f M K).hom.app x = 𝟙 _ := by
+  simp [pullbackConstantTensorIso]
+
+/-- The inverse comparison `f^*(M ⊗ K) ≅ M ⊗ f^*K` is the identity on each coefficient fibre. -/
+@[simp]
+theorem pullbackConstantTensorIso_inv_app {X : TopCat.{v₁}} {Y : TopCat.{v₂}} (f : C(X, Y))
+    (M : ModuleCat.{w} S) (K : LocalCoefficientSystem.{w, v₂, w} S Y)
+    (x : FundamentalGroupoid X) :
+    (pullbackConstantTensorIso f M K).inv.app x = 𝟙 _ := by
+  simp [pullbackConstantTensorIso]
+
+/-- The constant system with fibre `S` is the unit of the tensor product of local systems: the left
+unitor, with the unit written as the constant system, as it appears in the target of a cap
+product with values in `S`. -/
+def constantTensorIso {X : TopCat.{v₁}} (K : LocalCoefficientSystem.{w, v₁, w} S X) :
+    (constantFunctor X).obj (ModuleCat.of S S) ⊗ K ≅ K :=
+  λ_ K
+
+@[simp]
+theorem constantTensorIso_hom_app {X : TopCat.{v₁}} (K : LocalCoefficientSystem.{w, v₁, w} S X)
+    (x : FundamentalGroupoid X) :
+    (constantTensorIso K).hom.app x = (λ_ (K.obj x)).hom :=
+  (rfl)
+
+@[simp]
+theorem constantTensorIso_inv_app {X : TopCat.{v₁}} (K : LocalCoefficientSystem.{w, v₁, w} S X)
+    (x : FundamentalGroupoid X) :
+    (constantTensorIso K).inv.app x = (λ_ (K.obj x)).inv :=
+  (rfl)
+
+/-- The identification `S ⊗ K ≅ K` is natural in `K`. This is `leftUnitor_naturality` with the
+unit written as the constant system, so that it rewrites against `constantTensorIso`. -/
+@[reassoc]
+theorem constantTensorIso_hom_naturality {X : TopCat.{v₁}}
+    {K K' : LocalCoefficientSystem.{w, v₁, w} S X} (η : K ⟶ K') :
+    (constantFunctor X).obj (ModuleCat.of S S) ◁ η ≫ (constantTensorIso K').hom =
+      (constantTensorIso K).hom ≫ η :=
+  leftUnitor_naturality η
+
+/-- Pulling back the identification `S ⊗ K ≅ K` along `f` gives the identification
+`S ⊗ f^*K ≅ f^*K`, after the comparison `S ⊗ f^*K ≅ f^*(S ⊗ K)`. -/
+@[reassoc]
+theorem pullbackConstantTensorIso_hom_map_constantTensorIso_hom {X : TopCat.{v₁}}
+    {Y : TopCat.{v₂}} (f : C(X, Y)) (K : LocalCoefficientSystem.{w, v₂, w} S Y) :
+    (pullbackConstantTensorIso f (ModuleCat.of S S) K).hom ≫
+        (pullback f).map (constantTensorIso K).hom =
+      (constantTensorIso ((pullback f).obj K)).hom := by
+  ext x : 2
+  simp only [NatTrans.comp_app, pullbackConstantTensorIso_hom_app, pullback_map_app,
+    constantTensorIso_hom_app]
+  -- Both sides are the left unitor of the fibre `K.obj (f x)`, read on `(f^*K).obj x`.
+  rfl
+
+/-- The pullback tensor comparison along a composite `g ∘ f` is the comparison along `g` pulled
+back along `f`, followed by the comparison along `f`, after the identifications
+`(g ∘ f)^* ≅ f^* g^*`. -/
+@[reassoc]
+theorem pullbackTensorIso_pullbackCompIso {X : TopCat.{v₁}} {Y : TopCat.{v₂}} {Z : TopCat.{v₃}}
+    (f : C(X, Y)) (g : C(Y, Z)) (L K : LocalCoefficientSystem.{w, v₃, w} S Z) :
+    (pullbackCompIso f g).inv.app (L ⊗ K) ≫ (pullbackTensorIso (g.comp f) L K).hom ≫
+        ((pullbackCompIso f g).hom.app L ⊗ₘ (pullbackCompIso f g).hom.app K) =
+      (pullback f).map (pullbackTensorIso g L K).hom ≫
+        (pullbackTensorIso f ((pullback g).obj L) ((pullback g).obj K)).hom := by
+  ext x : 2
+  simp only [NatTrans.comp_app, pullbackCompIso_inv_app_app, pullbackTensorIso_hom_app,
+    Monoidal.tensorHom_app, pullbackCompIso_hom_app_app, pullback_map_app]
+  -- Every component is an identity, but on fibres at `(g ∘ f) x` and `g (f x)`, which agree only
+  -- by unfolding `FundamentalGroupoid.map`; so `rw` cannot remove the identity composites (its
+  -- motive is ill-typed), and `exact` closes the goal up to that unfolding.
+  exact MonoidalCategory.id_tensorHom_id (C := ModuleCat S) _ _
+
+/-- The pullback tensor comparison is natural in both local systems: pulling back `a ⊗ b` and
+then splitting the pullback of the tensor product is splitting first and then pulling back `a` and
+`b` separately. This is Mathlib's `Functor.OplaxMonoidal.δ_natural` for the precomposition functor,
+stated with `pullback` and `pullbackTensorIso` so that it rewrites against them. -/
+@[reassoc]
+theorem pullbackTensorIso_hom_naturality {X : TopCat.{v₁}} {Y : TopCat.{v₂}} (f : C(X, Y))
+    {L L' K K' : LocalCoefficientSystem.{w, v₂, w} S Y} (a : L ⟶ L') (b : K ⟶ K') :
+    (pullback f).map (a ⊗ₘ b) ≫ (pullbackTensorIso f L' K').hom =
+      (pullbackTensorIso f L K).hom ≫ ((pullback f).map a ⊗ₘ (pullback f).map b) := by
+  -- `pullback f` is precomposition with `FundamentalGroupoid.map f` and `pullbackTensorIso` is the
+  -- inverse tensorator `δ` of that monoidal functor, so this is the naturality of `δ`.
+  exact (Functor.OplaxMonoidal.δ_natural
+    ((Functor.whiskeringLeft _ _ (ModuleCat.{w} S)).obj (FundamentalGroupoid.map f)) a b).symm
+
+/-- Pulling back a change of coefficients `ε : K ⟶ L ⊗ N` along `g` and then along `f`, followed by
+the two pullback tensor comparisons, is pulling it back along `g ∘ f` and splitting there, after
+the identifications `(g ∘ f)^* ≅ f^* g^*`. -/
+@[reassoc]
+theorem pullbackCompIso_hom_app_pullback_map_comp_pullbackTensorIso_hom {X : TopCat.{v₁}}
+    {Y : TopCat.{v₂}} {Z : TopCat.{v₃}} (f : C(X, Y)) (g : C(Y, Z))
+    {K L N : LocalCoefficientSystem.{w, v₃, w} S Z} (ε : K ⟶ L ⊗ N) :
+    (pullbackCompIso f g).hom.app K ≫
+        (pullback f).map ((pullback g).map ε ≫ (pullbackTensorIso g L N).hom) ≫
+        (pullbackTensorIso f ((pullback g).obj L) ((pullback g).obj N)).hom =
+      (pullback (g.comp f)).map ε ≫ (pullbackTensorIso (g.comp f) L N).hom ≫
+        ((pullbackCompIso f g).hom.app L ⊗ₘ (pullbackCompIso f g).hom.app N) := by
+  rw [Functor.map_comp, Category.assoc, ← pullbackTensorIso_pullbackCompIso, ← Functor.comp_map,
+    ← NatTrans.naturality_assoc, Iso.hom_inv_id_app_assoc]
 
 end Tensor
 
@@ -357,6 +528,15 @@ theorem transport_refl (L : LocalCoefficientSystem.{u, v, w} R X) (x : X) :
   rw [h]
   exact L.map_id_apply _ a
 
+/-- Transport in a constant system is the identity of its fibre, along any path class. -/
+@[simp]
+theorem transport_constantFunctor (M : ModuleCat.{w} R) {x y : X}
+    (p : Path.Homotopic.Quotient x y) :
+    transport ((constantFunctor X).obj M) p = LinearEquiv.refl R M := by
+  ext a
+  rw [transport_apply, constantFunctor_obj_map]
+  exact ModuleCat.id_apply M a
+
 /-- Transport along a concatenation of paths is the composite of the two transports. -/
 @[simp]
 theorem transport_trans {x y z : X} (L : LocalCoefficientSystem.{u, v, w} R X)
@@ -380,6 +560,18 @@ theorem transport_symm {x y : X} (L : LocalCoefficientSystem.{u, v, w} R X)
   rw [h]
   exact L.map_id_apply _ a
 
+/-- Transport along a path class whose ends are moved by equalities is the transport along the
+class, conjugated by the transports along the constant classes that move the ends. -/
+theorem transport_cast {a b a' b' : X} (L : LocalCoefficientSystem.{u, v, w} R X)
+    (p : Path.Homotopic.Quotient a b) (ha : a' = a) (hb : b' = b) :
+    transport L (p.cast ha hb) =
+      ((transport L ((Path.Homotopic.Quotient.refl a').cast rfl ha.symm)).trans
+        (transport L p)).trans
+          (transport L ((Path.Homotopic.Quotient.refl b').cast rfl hb.symm)).symm := by
+  subst ha hb
+  ext v
+  simp
+
 /-- Transport commutes with a morphism of local coefficient systems. -/
 theorem transport_naturality {x y : X} {L K : LocalCoefficientSystem.{u, v, w} R X}
     (η : L ⟶ K) (p : Path.Homotopic.Quotient x y)
@@ -387,6 +579,19 @@ theorem transport_naturality {x y : X} {L K : LocalCoefficientSystem.{u, v, w} R
     η.app (FundamentalGroupoid.mk y) (transport L p a) =
       transport K p (η.app (FundamentalGroupoid.mk x) a) := by
   exact η.naturality_apply p a
+
+open MonoidalCategory in
+open scoped TensorProduct in
+/-- **Transport in a tensor product** of local coefficient systems is the tensor product of the
+transports: on the fibre `L(x) ⊗ K(x)` of the pointwise tensor product, a path class acts on
+`a ⊗ b` by acting on `a` and on `b`. -/
+theorem transport_tensor_tmul {S : Type w} [CommRing S] {x y : X}
+    (L K : LocalCoefficientSystem.{w, v, w} S X) (p : Path.Homotopic.Quotient x y)
+    (a : L.obj (FundamentalGroupoid.mk x)) (b : K.obj (FundamentalGroupoid.mk x)) :
+    transport (L ⊗ K) p (a ⊗ₜ[S] b) = transport L p a ⊗ₜ[S] transport K p b := by
+  -- The pointwise tensor product acts on a path class by the tensor product of the actions.
+  exact (transport_apply (L ⊗ K) p (a ⊗ₜ[S] b)).trans
+    (ModuleCat.MonoidalCategory.tensorHom_tmul (L.map p) (K.map p) a b)
 
 /-- Pullback transport is transport along the image path. -/
 @[simp]
@@ -433,6 +638,26 @@ theorem pullback_monodromyRepresentation {X : TopCat.{v₁}} {Y : TopCat.{v₂}}
       (monodromyRepresentation L (f x)).comp (FundamentalGroup.map f x) :=
   rfl
 
+/-- Transport in a pulled-back system along a loop at `x` is transport in the original system
+along the image loop at `y`, after identifying the fibres at `f x = y`. -/
+@[reassoc]
+theorem pullback_obj_map_comp_eqToHom {X : TopCat.{v₁}} {Y : TopCat.{v₂}} (f : C(X, Y))
+    {x : X} {y : Y} (h : f x = y) (L : LocalCoefficientSystem.{u, v₂, w} R Y)
+    (γ : FundamentalGroup X x) :
+    ((pullback (R := R) f).obj L).map γ.asHom ≫
+        eqToHom (show ((pullback (R := R) f).obj L).obj (.mk x) = L.obj (.mk y) from
+          congrArg L.obj (congrArg FundamentalGroupoid.mk h)) =
+      eqToHom (show ((pullback (R := R) f).obj L).obj (.mk x) = L.obj (.mk y) from
+          congrArg L.obj (congrArg FundamentalGroupoid.mk h)) ≫
+        L.map (FundamentalGroup.mapOfEq f h γ).asHom := by
+  subst h
+  simp only [pullback_obj_map, FundamentalGroupoid.map_map, FundamentalGroup.mapOfEq,
+    eqToIso_refl, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_comp, MonoidHom.coe_ofClass,
+    Function.comp_apply, Iso.refl_conj, FundamentalGroup.map_apply_asHom]
+  -- Both `eqToHom`s identify the fibre `L.obj ((FundamentalGroupoid.map f).obj x)` with the
+  -- definitionally equal `L.obj (FundamentalGroupoid.mk (f x))`, so they are identities.
+  exact (Category.comp_id _).trans (Category.id_comp _).symm
+
 /-- A morphism of local coefficient systems induces an intertwining map between the monodromy
 representations on each fibre. -/
 @[expose] def monodromyMap {L K : LocalCoefficientSystem.{u, v, w} R X}
@@ -478,6 +703,19 @@ theorem monodromyFunctor_map_hom (x : X) {L K : LocalCoefficientSystem.{u, v, w}
     (η : L ⟶ K) :
     ((monodromyFunctor R X x).map η).hom = monodromyMap η x :=
   rfl
+
+/-- The underlying linear map of the monodromy of a morphism of local systems is its component
+at the basepoint. -/
+theorem forget₂_map_monodromyFunctor_map (x : X) {L K : LocalCoefficientSystem.{u, v, w} R X}
+    (η : L ⟶ K) :
+    (forget₂ (Rep R (FundamentalGroup X x)) (ModuleCat R)).map ((monodromyFunctor R X x).map η) =
+      η.app (FundamentalGroupoid.mk x) := by
+  ext a
+  rw [Rep.forget₂_moduleCat_map, ModuleCat.hom_ofHom,
+    Representation.IntertwiningMap.toLinearMap_apply, monodromyFunctor_map_hom]
+  -- `rw` cannot use `monodromyMap_apply` here: the coercion is typed by the fibres of
+  -- `monodromyFunctor`, which are those of `L` only up to `monodromyFunctor_obj_V`.
+  exact monodromyMap_apply η x a
 
 /-- Transport along a path intertwines monodromy after changing the basepoint along that path. -/
 @[expose] def basepointChangeEquiv (L : LocalCoefficientSystem.{u, v, w} R X) {x y : X}

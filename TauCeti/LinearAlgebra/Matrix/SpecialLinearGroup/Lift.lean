@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Block
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 
 /-!
@@ -21,6 +22,8 @@ lift; in particular, upper-triangular determinant-one matrices lift to upper-tri
 
 ## Main declarations
 
+* `Matrix.SpecialLinearGroup.toGL_map`: entrywise scalar change is compatible with the
+  inclusion into the general linear group.
 * `Matrix.SpecialLinearGroup.exists_map_eq_of_map_eq`: a lift of a determinant-one matrix
   corrects to a determinant-one lift with at least the same vanishing entries.
 * `Matrix.SpecialLinearGroup.map_surjective`: a surjective ring homomorphism that reflects units
@@ -38,6 +41,14 @@ public section
 namespace Matrix.SpecialLinearGroup
 
 variable {n : Type*} [Fintype n] [DecidableEq n] {R S : Type*} [CommRing R] [CommRing S]
+
+/-- The inclusion into the general linear group commutes with entrywise ring maps. -/
+theorem toGL_map {R S : Type*} [CommRing R] [CommRing S] {n : Type*}
+    [Fintype n] [DecidableEq n] (f : R →+* S) (g : SpecialLinearGroup n R) :
+    toGL (map f g) = GeneralLinearGroup.map f (toGL g) := by
+  apply GeneralLinearGroup.ext
+  intro i j
+  simp only [coe_GL_coe_matrix, map_apply_coe, GeneralLinearGroup.map_apply, Matrix.map_apply]
 
 /-- Along a ring homomorphism that reflects units, a matrix lifting a determinant-one matrix can
 be corrected to a determinant-one lift that vanishes wherever the original lift does: its
@@ -58,9 +69,9 @@ theorem exists_map_eq_of_map_eq (φ : R →+* S) [IsLocalHom φ] (A : SpecialLin
     have hu_inv : φ ↑u⁻¹ = 1 := by simpa [hu, hdet] using congrArg φ u.inv_mul
     let N : Matrix n n R := M.updateRow i₀ ((↑u⁻¹ : R) • M i₀)
     have hNdet : N.det = 1 := by rw [det_updateRow_smul, updateRow_eq_self, ← hu, Units.inv_mul]
-    refine ⟨⟨N, hNdet⟩, Subtype.ext <| (map_apply_coe φ ⟨N, hNdet⟩).trans ?_,
+    refine ⟨.mk N hNdet, Subtype.ext <| (map_apply_coe φ (.mk N hNdet)).trans ?_,
       fun i j hij ↦ ?_⟩
-    · rw [RingHom.mapMatrix_apply, coe_mk, ← hM]
+    · rw [coe_mk, ← hM]
       ext i j
       rcases eq_or_ne i i₀ with rfl | hi
       · simp [N, hu_inv]

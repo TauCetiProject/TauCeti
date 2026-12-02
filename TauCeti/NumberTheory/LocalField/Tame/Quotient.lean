@@ -103,7 +103,7 @@ field.
 * `TauCeti.topologicalClosure_zpowers_toTameQuotient_eq_iff`: the class of an inertia element
   generates tame inertia exactly when its tame character generates the Tate module.
 * `TauCeti.IsArithFrobeniusLift.tameQuotientToZHat_comp_lift`: the continuous homomorphism
-  `ℤ̂ → G_K^t` sending `1` to the image of a Frobenius lift splits the sequence.
+  `ℤ̂ → G_K^t` sending `zHat.gen` to the image of a Frobenius lift splits the sequence.
 * `TauCeti.tameInertiaHom_smul`: conjugation in `G_K^t` acts on `ℤ̂^{(p')}(1)` through the
   Galois action on the roots of unity.
 * `TauCeti.IsArithFrobeniusLift.smul_eq_pow`: a Frobenius lift acts on `ℤ̂^{(p')}(1)` as
@@ -201,7 +201,7 @@ theorem exists_topologicalClosure_zpowers_inertiaTameCharacter_eq_top :
   obtain ⟨τ, hτ⟩ := PrimeToPTateModule.exists_forall_isPrimitiveRoot_proj
     (inertiaTameCharacter K).continuous (proj_inertiaTameCharacter_surjective K) fun m ↦ by
       have : NeZero ((m : ℕ) : K) := ⟨natCast_ne_zero_of_isUnit
-        (IsLocalRing.isUnit_natCast_iff_not_dvd.2 (hp.coprime_iff_not_dvd.1 m.2.2.symm))⟩
+        (IsLocalRing.isUnit_natCast_iff_not_dvd.2 (hp.coprime_iff_not_dvd.1 m.property.2.symm))⟩
       exact HasEnoughRootsOfUnity.exists_isPrimitiveRoot (AlgebraicClosure K) m
   exact ⟨τ, PrimeToPTateModule.topologicalClosure_zpowers_eq_top hτ⟩
 
@@ -216,7 +216,7 @@ theorem topologicalClosure_zpowers_sup_wildInertiaSubgroup {τ : inertiaSubgroup
   have : CompactSpace (inertiaSubgroup K) :=
     isCompact_iff_compactSpace.1 (isClosed_inertiaSubgroup K).isCompact
   refine le_antisymm (Subgroup.topologicalClosure_minimal _
-    (sup_le (Subgroup.zpowers_le.2 τ.2) (wildInertiaSubgroup_le_inertiaSubgroup K))
+    (sup_le (Subgroup.zpowers_le.2 τ.property) (wildInertiaSubgroup_le_inertiaSubgroup K))
     (isClosed_inertiaSubgroup K)) fun σ hσ ↦ ?_
   -- The tame character maps the compact closure `S` of the powers of `τ` in `I_K` onto
   -- `ℤ̂^{(p')}(1)`, so `σ` agrees with some `c ∈ S` modulo the kernel `P_K`.
@@ -232,7 +232,7 @@ theorem topologicalClosure_zpowers_sup_wildInertiaSubgroup {τ : inertiaSubgroup
     exact inv_mul_eq_one.2 hc
   have hcσ : (c : Field.absoluteGaloisGroup K) ∈ (Subgroup.zpowers
       (τ : Field.absoluteGaloisGroup K)).topologicalClosure := by
-    have := (inertiaSubgroup K).subtype.map_topologicalClosure_le continuous_subtype_val _
+    have := (inertiaSubgroup K).subtype.map_topologicalClosure_le continuous_subtypeVal _
       ⟨c, hcS, rfl⟩
     rwa [MonoidHom.map_zpowers] at this
   rw [← mul_inv_cancel_left (c : Field.absoluteGaloisGroup K) σ]
@@ -414,7 +414,7 @@ def tameInertiaHom :
     QuotientGroup.map _ _ (inertiaSubgroup K).subtype le_rfl
   have hf : Continuous f :=
     (QuotientGroup.isQuotientMap_mk _).continuous_iff.2
-      (QuotientGroup.continuous_mk.comp continuous_subtype_val)
+      (QuotientGroup.continuous_mk.comp continuous_subtypeVal)
   (ContinuousMonoidHom.mk f hf).comp ((quotientWildInertiaSubgroupEquiv K).symm : _ →ₜ* _)
 
 variable {K} in
@@ -445,7 +445,7 @@ theorem range_tameInertiaHom : (tameInertiaHom K).toMonoidHom.range = tameInerti
   constructor
   · rintro ⟨y, rfl⟩
     obtain ⟨τ, rfl⟩ := inertiaTameCharacter_surjective K y
-    exact ⟨τ, τ.2, (tameInertiaHom_inertiaTameCharacter τ).symm⟩
+    exact ⟨τ, τ.property, (tameInertiaHom_inertiaTameCharacter τ).symm⟩
   · rintro ⟨τ, hτ, rfl⟩
     exact ⟨inertiaTameCharacter K ⟨τ, hτ⟩, tameInertiaHom_inertiaTameCharacter ⟨τ, hτ⟩⟩
 
@@ -456,26 +456,20 @@ instance tameInertia_isMulCommutative : IsMulCommutative (tameInertia K) :=
 /-! ### The unramified quotient `ℤ̂` -/
 
 /-- **The surjection `G_K^t →ₜ* ℤ̂`**: restriction to the maximal unramified extension, followed by
-the identification `Gal(K^{ur}/K) ≃ₜ* ℤ̂` carrying arithmetic Frobenius to `1`. It is well defined
-on the tame quotient because wild inertia fixes `K^{ur}`. -/
+the identification `Gal(K^{ur}/K) ≃ₜ* ℤ̂` carrying arithmetic Frobenius to `zHat.gen`. It is well
+defined on the tame quotient because wild inertia fixes `K^{ur}`. -/
 def tameQuotientToZHat : tameQuotient K →ₜ* zHat.{u} :=
-  let f : Field.absoluteGaloisGroup K →ₜ* zHat.{u} :=
-    (maximalUnramifiedGaloisGroupEquivZHat K (AlgebraicClosure K) : _ →ₜ* _).comp
-      ⟨restrictMaximalUnramifiedHom K, continuous_restrictMaximalUnramifiedHom K⟩
-  ContinuousMonoidHom.quotientLift f _ fun σ hσ ↦ by
-    have h := wildInertiaSubgroup_le_inertiaSubgroup K hσ
-    rw [← ker_restrictMaximalUnramifiedHom, MonoidHom.mem_ker] at h
-    simp [f, MonoidHom.mem_ker, h]
+  ContinuousMonoidHom.quotientLift (unramifiedZHatHom K) _ fun _ hσ ↦
+    unramifiedZHatHom_eq_one_iff.2 (wildInertiaSubgroup_le_inertiaSubgroup K hσ)
 
 variable {K} in
-/-- The image in `ℤ̂` of the class of `σ` is the image of the restriction of `σ` to `K^{ur}`. -/
+/-- The image in `ℤ̂` of the class of `σ` is the unramified projection of `σ`: the image of the
+restriction of `σ` to `K^{ur}`. -/
 @[simp]
 theorem tameQuotientToZHat_toTameQuotient (σ : Field.absoluteGaloisGroup K) :
-    tameQuotientToZHat K (toTameQuotient K σ) =
-      maximalUnramifiedGaloisGroupEquivZHat K (AlgebraicClosure K)
-        (restrictMaximalUnramifiedHom K σ) := by
+    tameQuotientToZHat K (toTameQuotient K σ) = unramifiedZHatHom K σ := by
   rw [toTameQuotient_apply]
-  exact ContinuousMonoidHom.quotientLift_mk _ _ _ σ
+  exact ContinuousMonoidHom.quotientLift_mk (unramifiedZHatHom K) _ _ σ
 
 /-- **Exactness in the middle**: the kernel of `G_K^t → ℤ̂` is the image of `ℤ̂^{(p')}(1)`, since
 both are the image of the inertia subgroup. -/
@@ -484,10 +478,7 @@ theorem ker_tameQuotientToZHat :
   have h : (tameQuotientToZHat K).toMonoidHom.ker.comap (toTameQuotient K).toMonoidHom =
       inertiaSubgroup K := by
     ext σ
-    rw [Subgroup.mem_comap, MonoidHom.mem_ker, ← ker_restrictMaximalUnramifiedHom,
-      MonoidHom.mem_ker, ContinuousMonoidHom.coe_toMonoidHom, ContinuousMonoidHom.coe_toMonoidHom,
-      MonoidHom.coe_ofClass, MonoidHom.coe_ofClass, tameQuotientToZHat_toTameQuotient,
-      map_eq_one_iff _ (maximalUnramifiedGaloisGroupEquivZHat K (AlgebraicClosure K)).injective]
+    simp
   rw [range_tameInertiaHom, tameInertia_def, ← h,
     Subgroup.map_comap_eq_self_of_surjective (toTameQuotient_surjective K)]
 
@@ -530,8 +521,8 @@ theorem smul_eq_pow {σ : Gal(AlgebraicClosure K/K)} (hσ : IsArithFrobeniusLift
   refine PrimeToPTateModule.ext fun m ↦ Subtype.ext (Units.ext ?_)
   have h : ((PrimeToPTateModule.proj m x : (AlgebraicClosure K)ˣ) : AlgebraicClosure K) ^
       (m : ℕ) = 1 := by
-    simpa using congrArg Units.val ((mem_rootsOfUnity _ _).1 (PrimeToPTateModule.proj m x).2)
-  rw [PrimeToPTateModule.coe_proj_smul, AlgEquiv.smul_def, hσ.apply_of_pow_eq_one m.2.2 h]
+    simpa using congrArg Units.val ((mem_rootsOfUnity _ _).1 (PrimeToPTateModule.proj m x).property)
+  rw [PrimeToPTateModule.coe_proj_smul, AlgEquiv.smul_def, hσ.apply_of_pow_eq_one m.property.2 h]
   simp
 
 variable {σ : Field.absoluteGaloisGroup K}
@@ -564,11 +555,10 @@ theorem toTameQuotient_mul_mul_inv_of_mem_tameInertia (hσ : IsArithFrobeniusLif
 /-- The image of an arithmetic Frobenius lift in `ℤ̂` is the canonical generator. -/
 theorem tameQuotientToZHat_eq_gen (hσ : IsArithFrobeniusLift K σ) :
     tameQuotientToZHat K (toTameQuotient K σ) = zHat.gen := by
-  rw [tameQuotientToZHat_toTameQuotient, isArithFrobeniusLift_def.1 hσ,
-    maximalUnramifiedGaloisGroupEquivZHat_apply_frobenius]
+  rw [tameQuotientToZHat_toTameQuotient, unramifiedZHatHom_apply_of_isArithFrobeniusLift hσ]
 
-/-- **The splitting by a Frobenius lift**: the continuous homomorphism `ℤ̂ → G_K^t` sending `1` to
-the image of an arithmetic Frobenius lift is a section of `G_K^t → ℤ̂`. -/
+/-- **The splitting by a Frobenius lift**: the continuous homomorphism `ℤ̂ → G_K^t` sending
+`zHat.gen` to the image of an arithmetic Frobenius lift is a section of `G_K^t → ℤ̂`. -/
 theorem tameQuotientToZHat_comp_lift (hσ : IsArithFrobeniusLift K σ) :
     (tameQuotientToZHat K).comp (zHat.lift (toTameQuotient K σ)) =
       ContinuousMonoidHom.id zHat.{u} :=
@@ -604,7 +594,7 @@ theorem not_dvd_orderOf_mk_of_mem_inertiaSubgroup
     isCompact_iff_compactSpace.1 (isClosed_inertiaSubgroup K).isCompact
   -- The image of `I_K` in `G_K / U` is a quotient of `I_K` by the open subgroup `V = I_K ∩ U`,
   -- which contains the Sylow pro-`p` subgroup `P_K`, so `[I_K : V]` is prime to `p`.
-  set V := U.comap (inertiaSubgroup K).subtype continuous_subtype_val
+  set V := U.comap (inertiaSubgroup K).subtype continuous_subtypeVal
   have hV := (isProPSylow_wildInertiaSubgroup K p).not_dvd_index_of_le V.toOpenSubgroup
     fun σ hσ ↦ OpenNormalSubgroup.mem_comap.2 (hU (Subgroup.mem_subgroupOf.1 hσ))
   -- `τ ^ [I_K : V]` lies in `V`, so the order of the image of `τ` divides `[I_K : V]`.
@@ -626,7 +616,8 @@ theorem exists_tameFrame_quotient :
           ¬ p ∣ orderOf (τ : Field.absoluteGaloisGroup K ⧸ U.toSubgroup) := by
   obtain ⟨σ, hσ⟩ := exists_isArithFrobeniusLift K
   obtain ⟨τ, hτ⟩ := exists_topologicalClosure_zpowers_inertiaTameCharacter_eq_top K
-  refine ⟨σ, τ, hσ, τ.2, fun U hU ↦ ⟨?_, not_dvd_orderOf_mk_of_mem_inertiaSubgroup p U hU τ.2⟩⟩
+  refine ⟨σ, τ, hσ, τ.property, fun U hU ↦ ⟨?_, not_dvd_orderOf_mk_of_mem_inertiaSubgroup p U hU
+      τ.property⟩⟩
   -- The frame generates `G_K` modulo `P_K ≤ U`, hence topologically generates the discrete
   -- quotient `G_K / U`, where every subgroup is closed.
   have : DiscreteTopology (Field.absoluteGaloisGroup K ⧸ U.toSubgroup) :=
@@ -689,7 +680,7 @@ theorem exists_topologicalClosure_zpowers_eq_tameInertia :
     ∃ τ ∈ inertiaSubgroup K,
       (Subgroup.zpowers (toTameQuotient K τ)).topologicalClosure = tameInertia K := by
   obtain ⟨τ, hτ⟩ := exists_topologicalClosure_zpowers_inertiaTameCharacter_eq_top K
-  exact ⟨τ, τ.2, topologicalClosure_zpowers_toTameQuotient hτ⟩
+  exact ⟨τ, τ.property, topologicalClosure_zpowers_toTameQuotient hτ⟩
 
 /-- **A tame inertia generator generates the finite tame inertia groups.** If the tame character
 of `τ ∈ I_K` topologically generates `ℤ̂^{(p')}(1)`, then in every finite quotient `G_K / U`

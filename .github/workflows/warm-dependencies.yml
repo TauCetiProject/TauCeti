@@ -54,16 +54,16 @@ jobs:
           persist-credentials: false
 
       - name: Prepare pinned shared tools
-        uses: TauCetiProject/TauCetiTools/.github/actions/setup@9244a654823e62f85361e9ce3c7a100f3eed94c8
+        uses: TauCetiProject/TauCetiTools/.github/actions/setup@main
         with:
           tools-repository: TauCetiProject/TauCetiTools
-          tools-ref: 9244a654823e62f85361e9ce3c7a100f3eed94c8
           project-directory: .
       - name: Resolve immutable pins and validate before any dependency code executes
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ inputs.pr || github.event.pull_request.number }}
           EVENT_HEAD: ${{ github.sha }}
+          REPLICA: ${{ matrix.replica }}
         shell: bash
         run: |
           set -euo pipefail
@@ -87,7 +87,7 @@ jobs:
           rmdir warm-git
           git -C warm-input/project update-ref refs/heads/warm "$head"
           git -C warm-input/project symbolic-ref HEAD refs/heads/warm
-          echo "Warm input: $head; policy base: $policy_base; workflow: ${{ github.workflow_sha }}; replica: ${{ matrix.replica }}"
+          echo "Warm input: $head; policy base: $policy_base; workflow: $GITHUB_WORKFLOW_SHA; replica: $REPLICA"
 
       - name: Install elan (trusted, pinned + checksum)
         env:

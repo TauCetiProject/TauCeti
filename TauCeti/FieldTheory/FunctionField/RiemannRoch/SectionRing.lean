@@ -10,7 +10,7 @@ public import TauCeti.FieldTheory.FunctionField.HolomorphyRing.Basic
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Principal
 public import TauCeti.RingTheory.GradedAlgebra.CoeffSubalgebra.Basic
 public import TauCeti.RingTheory.GradedAlgebra.HomogeneousLocalization.Basic
-public import TauCeti.RingTheory.GradedAlgebra.Veronese.Basic
+import TauCeti.RingTheory.GradedAlgebra.Veronese.Basic
 
 /-!
 # The section ring of a divisor
@@ -72,8 +72,8 @@ ring is a closed subscheme of the projective space of `L(D)`, by
   a function `z` is regular at every place `P` where `ord_P f = -n D(P)` exactly when
   `z fʳ ∈ L(nrD)` for some `r`.
 * `TauCeti.Divisor.exists_riemannRochSpace_mul_eq_pow`: if the section ring of `D` is finitely
-  generated, then sufficiently divisible section rings are generated in degree one over their
-  degree-zero part `L(0)`, so over `k` when `L(0) = k`.
+  generated over its degree-zero part `L(0)`, then sufficiently divisible section rings are
+  generated in degree one over `L(0)`, so over `k` when `L(0) = k`.
 * `TauCeti.Divisor.sectionRingAwayEquiv_mk`: the isomorphism sends `g Xⁿʳ / (f Xⁿ)ʳ` to `g / fʳ`.
 * `TauCeti.Divisor.irrelevant_le_radical_span_monomialDegreeOne`: sections of `L(D)` without a
   common base point generate the irrelevant ideal up to radical.
@@ -156,7 +156,7 @@ noncomputable def sectionRingGradeOneEquiv (D : Divisor k F) :
 
 @[simp]
 theorem coe_sectionRingGradeOneEquiv_apply (D : Divisor k F) (s : riemannRochSpace D) :
-    ((sectionRingGradeOneEquiv D s : sectionRing D)) = monomialDegreeOne s.2 := by
+    ((sectionRingGradeOneEquiv D s : sectionRing D)) = monomialDegreeOne s.property := by
   ext1
   simp [sectionRingGradeOneEquiv]
 
@@ -226,6 +226,39 @@ theorem adjoin_sectionRingGrade_one_eq_top (hF : IsFunctionField k F)
 
 /-! ### Functions regular where a section attains its bound -/
 
+/-- The forward direction of `mem_holomorphyRing_iff_exists_mul_pow_mem_riemannRochSpace`: if `z`
+is regular at the places where `f` attains the bound `-n D(P)`, then a high power of `f` absorbs the
+poles of `z`. -/
+private theorem exists_mul_pow_mem_riemannRochSpace_of_forall_ord_nonneg
+    (hF : IsFunctionField k F) {D : Divisor k F} {n : ℕ} {f : F} (hf0 : f ≠ 0)
+    (hfP : ∀ P : Place k F, 0 ≤ P.ord f + n * D.coeff P) {z : F}
+    (hz : ∀ P : Place k F, P.ord f = -(n * D.coeff P) → 0 ≤ P.ord z) :
+    ∃ r : ℕ, z * f ^ r ∈ riemannRochSpace ((n * r) • D) := by
+  rcases eq_or_ne z 0 with rfl | hz0
+  · exact ⟨0, by simp⟩
+  have hT : {P : Place k F | P.ord z < 0}.Finite := Place.finite_setOf_ord_neg hF z
+  set r : ℕ := hT.toFinset.sup fun P ↦ (-P.ord z).toNat
+  refine ⟨r, (mem_riemannRochSpace_iff_neg_le_ord (mul_ne_zero hz0 (pow_ne_zero r hf0))).mpr
+    fun P ↦ ?_⟩
+  rw [P.ord_mul hz0 (pow_ne_zero r hf0), P.ord_pow, WeilDivisor.coeff_nsmul]
+  push_cast
+  by_cases hPz : P.ord z < 0
+  · -- `P` is a pole of `z`, hence a zero of `div f + nD`, and `r` absorbs it.
+    have hpos : 1 ≤ P.ord f + n * D.coeff P := by
+      by_contra h
+      have := hfP P
+      have := hz P (by omega)
+      omega
+    have hle : (-P.ord z).toNat ≤ r :=
+      Finset.le_sup (f := fun P : Place k F ↦ (-P.ord z).toNat) (hT.mem_toFinset.mpr hPz)
+    have h1 : ((-P.ord z).toNat : ℤ) = -P.ord z := Int.toNat_of_nonneg (by omega)
+    have h2 : (r : ℤ) ≤ r * (P.ord f + n * D.coeff P) :=
+      le_mul_of_one_le_right (Nat.cast_nonneg r) hpos
+    linarith
+  · have h2 : 0 ≤ (r : ℤ) * (P.ord f + n * D.coeff P) :=
+      mul_nonneg (Nat.cast_nonneg r) (hfP P)
+    linarith
+
 /-- **Functions regular where a section attains its bound.** Let `f ∈ L(nD)`. A function `z` is
 regular at every place `P` at which `f` has valuation `exp (n D(P))`, that is,
 `ord_P f = -n D(P)`, so that `f` attains the bound defining `L(nD)`, exactly when `z fʳ ∈ L(nrD)`
@@ -252,32 +285,7 @@ theorem mem_holomorphyRing_iff_exists_mul_pow_mem_riemannRochSpace (hF : IsFunct
     rw [P.ord_eq_iff_valuation_eq_exp_neg hf0, neg_neg]
   simp only [mem_holomorphyRing_iff_forall_ord_nonneg, Set.mem_ofPred_eq, hval]
   constructor
-  · intro hz
-    rcases eq_or_ne z 0 with rfl | hz0
-    · exact ⟨0, by simp⟩
-    classical
-    have hT : {P : Place k F | P.ord z < 0}.Finite := Place.finite_setOf_ord_neg hF z
-    set r : ℕ := hT.toFinset.sup fun P ↦ (-P.ord z).toNat
-    refine ⟨r, (mem_riemannRochSpace_iff_neg_le_ord (mul_ne_zero hz0 (pow_ne_zero r hf0))).mpr
-      fun P ↦ ?_⟩
-    rw [P.ord_mul hz0 (pow_ne_zero r hf0), P.ord_pow, WeilDivisor.coeff_nsmul]
-    push_cast
-    by_cases hPz : P.ord z < 0
-    · -- `P` is a pole of `z`, hence a zero of `div f + nD`, and `r` absorbs it.
-      have hpos : 1 ≤ P.ord f + n * D.coeff P := by
-        by_contra h
-        have := hfP P
-        have := hz P (by omega)
-        omega
-      have hle : (-P.ord z).toNat ≤ r :=
-        Finset.le_sup (f := fun P : Place k F ↦ (-P.ord z).toNat) (hT.mem_toFinset.mpr hPz)
-      have h1 : ((-P.ord z).toNat : ℤ) = -P.ord z := Int.toNat_of_nonneg (by omega)
-      have h2 : (r : ℤ) ≤ r * (P.ord f + n * D.coeff P) :=
-        le_mul_of_one_le_right (Nat.cast_nonneg r) hpos
-      linarith
-    · have h2 : 0 ≤ (r : ℤ) * (P.ord f + n * D.coeff P) :=
-        mul_nonneg (Nat.cast_nonneg r) (hfP P)
-      linarith
+  · exact exists_mul_pow_mem_riemannRochSpace_of_forall_ord_nonneg hF hf0 hfP
   · rintro ⟨r, hr⟩ P hP
     rcases eq_or_ne z 0 with rfl | hz0
     · simp
@@ -311,7 +319,7 @@ private theorem map_evalOne_sectionRingGrade (D : Divisor k F) (n : ℕ) :
   constructor
   · rintro ⟨f, hf, rfl⟩
     rw [AlgHom.toLinearMap_apply, evalOne_of_mem hf]
-    exact mem_coeffSubalgebra_iff.mp f.2 n
+    exact mem_coeffSubalgebra_iff.mp f.property n
   · intro hz
     let f := coeffSubalgebra.monomial (fun i : ℕ ↦ riemannRochSpace (i • D)) n z hz
     have hf : f ∈ sectionRingGrade D n := coeffSubalgebra.monomial_mem_grade _ _ _
@@ -320,22 +328,17 @@ private theorem map_evalOne_sectionRingGrade (D : Divisor k F) (n : ℕ) :
       coeff_monomial_same]
 
 /-- **Sufficiently divisible section rings are generated in degree one over `L(0)`.** If the
-section ring of `D` is finitely generated over `k`, then there is an `e > 0` such that for every
-multiple `e'` of `e` and every `m > 0`, every section in `L(m e' D)` is a sum of products of `m`
-sections in `L(e' D)`. So the section ring of `e' D` is generated by its elements of degree one
-over its degree-zero part `L(0)`. By `TauCeti.Divisor.adjoin_sectionRingGrade_one_eq_top_iff`, it
-is generated in degree one over `k` exactly when `L(0) = k`; for a function field `F` this holds
-exactly when `k` is the exact constant field of `F` (`TauCeti.riemannRochSpace_zero`). -/
+section ring of `D` is finitely generated over its degree-zero part `L(0)` (for instance when it is
+finitely generated over `k`), then there is an `e > 0` such that for every multiple `e'` of `e` and
+every `m > 0`, every section in `L(m e' D)` is a sum of products of `m` sections in `L(e' D)`. So
+the section ring of `e' D` is generated by its elements of degree one over its degree-zero part
+`L(0)`. By `TauCeti.Divisor.adjoin_sectionRingGrade_one_eq_top_iff`, it is generated in degree one
+over `k` exactly when `L(0) = k`; for a function field `F` this holds exactly when `k` is the exact
+constant field of `F` (`TauCeti.riemannRochSpace_zero`). -/
 theorem exists_riemannRochSpace_mul_eq_pow (D : Divisor k F)
-    [Algebra.FiniteType k (sectionRing D)] :
+    [Algebra.FiniteType (sectionRingGrade D 0) (sectionRing D)] :
     ∃ e, 0 < e ∧ ∀ ⦃e'⦄, e ∣ e' → ∀ ⦃m⦄, m ≠ 0 →
       riemannRochSpace ((m * e') • D) = riemannRochSpace (e' • D) ^ m := by
-  let _ : IsScalarTower k (sectionRingGrade D 0) (sectionRing D) :=
-    ⟨fun r s a ↦ by
-      rw [Algebra.smul_def (r • s) a, Algebra.smul_def s a, SetLike.GradeZero.algebraMap_apply,
-        SetLike.GradeZero.algebraMap_apply, Submodule.coe_smul, smul_mul_assoc]⟩
-  let _ : Algebra.FiniteType (sectionRingGrade D 0) (sectionRing D) :=
-    Algebra.FiniteType.of_restrictScalars_finiteType k _ _
   obtain ⟨e, he, hgen⟩ :=
     TauCeti.GradedAlgebra.exists_grade_mul_eq_pow (sectionRingGrade D)
   refine ⟨e, he, fun {e'} he' {m} hm ↦ ?_⟩
@@ -381,7 +384,8 @@ private theorem range_awayLift :
     (awayLift hf hf0).range =
       holomorphyRing {P : Place k F | P.valuation ((f : F[X]).coeff n) =
         WithZero.exp (n * D.coeff P)} := by
-  have hfn : (f : F[X]).coeff n ∈ riemannRochSpace (n • D) := mem_coeffSubalgebra_iff.mp f.2 n
+  have hfn : (f : F[X]).coeff n ∈ riemannRochSpace (n • D) := mem_coeffSubalgebra_iff.mp f.property
+      n
   have ha0 := (coeffSubalgebra.coeff_eq_zero_iff_of_mem_grade hf).not.mpr hf0
   ext z
   rw [AlgHom.mem_range, mem_holomorphyRing_iff_exists_mul_pow_mem_riemannRochSpace hF hfn]
@@ -391,7 +395,7 @@ private theorem range_awayLift :
     refine ⟨r, ?_⟩
     rw [awayLift_mk, inv_mul_cancel_right₀ (pow_ne_zero r ha0)]
     have hg' : (g : F[X]).coeff (r • n) ∈ riemannRochSpace ((r • n) • D) :=
-      mem_coeffSubalgebra_iff.mp g.2 (r • n)
+      mem_coeffSubalgebra_iff.mp g.property (r • n)
     rw [smul_eq_mul, mul_comm r n] at hg' ⊢
     exact hg'
   · rintro ⟨r, hr⟩
@@ -479,6 +483,39 @@ private theorem span_range_div_pow_eq_top (hF : IsFunctionField k F) {D : Diviso
     div_self (pow_ne_zero m WithZero.exp_ne_zero)] at hlt
   exact lt_irrefl _ hlt
 
+/-- A section `s ∈ L(D)` has `sᵐ / a` regular at the places `P` where `ord_P a = -m D(P)`. -/
+private theorem div_pow_mem_holomorphyRing_toSubring {D : Divisor k F} {m : ℕ} {a s : F}
+    (hs : s ∈ riemannRochSpace D) :
+    s ^ m / a ∈ (holomorphyRing
+      {P : Place k F | P.valuation a = WithZero.exp (m * D.coeff P)}).toSubring := by
+  refine mem_holomorphyRing_iff.mpr fun P hP ↦ ?_
+  rw [Set.mem_ofPred_eq] at hP
+  have hsi := mem_riemannRochSpace_iff.mp hs P
+  rw [Place.mem_integers_iff, map_div₀, map_pow, hP, div_le_one₀ (pos_iff_ne_zero.mpr
+    WithZero.exp_ne_zero), ← nsmul_eq_mul, WithZero.exp_nsmul]
+  exact pow_le_pow_left₀ zero_le hsi m
+
+/-- Finitely many functions `cᵢ`, each regular where `ord_P a = -m D(P)`, are simultaneously
+brought into `L(m R D)` by one power `aᴿ`, when `a ∈ L(m D)`. -/
+private theorem exists_forall_mul_pow_mem_riemannRochSpace (hF : IsFunctionField k F)
+    {D : Divisor k F} {ι : Type*} {m : ℕ} {a : F} (ha : a ∈ riemannRochSpace (m • D))
+    (c : ι →₀ (holomorphyRing
+      {P : Place k F | P.valuation a = WithZero.exp (m * D.coeff P)}).toSubring) :
+    ∃ R : ℕ, ∀ i, (c i : F) * a ^ R ∈ riemannRochSpace ((m * R) • D) := by
+  have hr (i : ι) : ∃ r : ℕ, (c i : F) * a ^ r ∈ riemannRochSpace ((m * r) • D) :=
+    (mem_holomorphyRing_iff_exists_mul_pow_mem_riemannRochSpace hF ha).mp (c i).property
+  choose r hr using hr
+  set R := c.support.sup r
+  have hR (i : ι) : (c i : F) * a ^ R ∈ riemannRochSpace ((m * R) • D) := by
+    by_cases hi : i ∈ c.support
+    · have hle : r i ≤ R := Finset.le_sup hi
+      have := mul_mem_riemannRochSpace_add (hr i) (pow_mem_riemannRochSpace_zsmul ha (R - r i))
+      rwa [mul_assoc, ← pow_add, Nat.add_sub_cancel' hle, natCast_zsmul, smul_smul, ← add_smul,
+        mul_comm (R - r i) m, ← mul_add, Nat.add_sub_cancel' hle] at this
+    · rw [Finsupp.notMem_support_iff.mp hi, ZeroMemClass.coe_zero, zero_mul]
+      exact zero_mem _
+  exact ⟨R, hR⟩
+
 /-- A homogeneous element `f Xᵐ` of positive degree has a power in the ideal generated by the
 elements `sᵢ X` of degree one, when the sections `sᵢ ∈ L(D)` have no common base point.
 
@@ -492,24 +529,17 @@ private theorem pow_mem_span_monomialDegreeOne (hF : IsFunctionField k F) {D : D
     (hbase : ∀ P : Place k F, ∃ i, P.valuation (s i) = WithZero.exp (D.coeff P)) {m : ℕ}
     (hm : 0 < m) {y : sectionRing D} (hy : y ∈ sectionRingGrade D m) :
     ∃ r : ℕ, y ^ r ∈ Ideal.span (Set.range fun i ↦ monomialDegreeOne (hs i)) := by
-  classical
   set a := (y : F[X]).coeff m
-  have ha : a ∈ riemannRochSpace (m • D) := mem_coeffSubalgebra_iff.mp y.2 m
+  have ha : a ∈ riemannRochSpace (m • D) := mem_coeffSubalgebra_iff.mp y.property m
   have hy_eq : (y : F[X]) = Polynomial.monomial m a :=
     (coeffSubalgebra.mem_grade_iff_monomial_coeff.mp hy).symm
   rcases eq_or_ne a 0 with ha0 | ha0
   · refine ⟨1, ?_⟩
-    rw [(coeffSubalgebra.coeff_eq_zero_iff_of_mem_grade hy).mp ha0, pow_one]
-    exact zero_mem _
+    rw [(coeffSubalgebra.coeff_eq_zero_iff_of_mem_grade hy).mp ha0, pow_one]; exact zero_mem _
   set O := holomorphyRing {P : Place k F | P.valuation a = WithZero.exp (m * D.coeff P)}
   -- The generators `sᵢᵐ / a` are regular at the places where `ord_P a = -m D(P)`.
-  have hgen (i : ι) : s i ^ m / a ∈ O.toSubring := by
-    refine mem_holomorphyRing_iff.mpr fun P hP ↦ ?_
-    rw [Set.mem_ofPred_eq] at hP
-    have hsi := mem_riemannRochSpace_iff.mp (hs i) P
-    rw [Place.mem_integers_iff, map_div₀, map_pow, hP, div_le_one₀ (zero_lt_iff.mpr
-      WithZero.exp_ne_zero), ← nsmul_eq_mul, WithZero.exp_nsmul]
-    exact pow_le_pow_left₀ zero_le hsi m
+  have hgen (i : ι) : s i ^ m / a ∈ O.toSubring :=
+    div_pow_mem_holomorphyRing_toSubring (hs i)
   set I : Ideal O.toSubring := Ideal.span (Set.range fun i ↦ (⟨_, hgen i⟩ : O.toSubring))
   have hI : I = ⊤ := span_range_div_pow_eq_top hF hbase ha0 hgen
   -- Write `1 = ∑ cᵢ sᵢᵐ / a` and clear denominators with a common power of `a`.
@@ -517,18 +547,7 @@ private theorem pow_mem_span_monomialDegreeOne (hF : IsFunctionField k F) {D : D
   obtain ⟨c, hc⟩ := (Finsupp.mem_span_range_iff_exists_finsupp).mp hone
   have hc' : ∑ i ∈ c.support, (c i : F) * (s i ^ m / a) = 1 := by
     simpa [Finsupp.sum] using congr_arg Subtype.val hc
-  have hr (i : ι) : ∃ r : ℕ, (c i : F) * a ^ r ∈ riemannRochSpace ((m * r) • D) :=
-    (mem_holomorphyRing_iff_exists_mul_pow_mem_riemannRochSpace hF ha).mp (c i).2
-  choose r hr using hr
-  set R := c.support.sup r
-  have hR (i : ι) : (c i : F) * a ^ R ∈ riemannRochSpace ((m * R) • D) := by
-    by_cases hi : i ∈ c.support
-    · have hle : r i ≤ R := Finset.le_sup hi
-      have := mul_mem_riemannRochSpace_add (hr i) (pow_mem_riemannRochSpace_zsmul ha (R - r i))
-      rwa [mul_assoc, ← pow_add, Nat.add_sub_cancel' hle, natCast_zsmul, smul_smul, ← add_smul,
-        mul_comm (R - r i) m, ← mul_add, Nat.add_sub_cancel' hle] at this
-    · rw [Finsupp.notMem_support_iff.mp hi, ZeroMemClass.coe_zero, zero_mul]
-      exact zero_mem _
+  obtain ⟨R, hR⟩ := exists_forall_mul_pow_mem_riemannRochSpace hF ha c
   refine ⟨R + 1, ?_⟩
   have hsum : y ^ (R + 1) = ∑ i ∈ c.support,
       coeffSubalgebra.monomial _ (m * R) _ (hR i) * monomialDegreeOne (hs i) ^ m := by
@@ -555,16 +574,8 @@ theorem irrelevant_le_radical_span_monomialDegreeOne (hF : IsFunctionField k F)
     (hbase : ∀ P : Place k F, ∃ i, P.valuation (s i) = WithZero.exp (D.coeff P)) :
     (HomogeneousIdeal.irrelevant (sectionRingGrade D)).toIdeal ≤
       (Ideal.span (Set.range fun i ↦ monomialDegreeOne (hs i))).radical := by
-  classical
-  intro y hy
-  rw [← DirectSum.sum_support_decompose (sectionRingGrade D) y]
-  refine Ideal.sum_mem _ fun m _ ↦ ?_
-  rcases Nat.eq_zero_or_pos m with rfl | hm
-  · -- The degree-zero component of an element of the irrelevant ideal vanishes.
-    rw [HomogeneousIdeal.mem_iff, HomogeneousIdeal.mem_irrelevant_iff, GradedRing.proj_apply] at hy
-    rw [hy]
-    exact zero_mem _
-  · exact pow_mem_span_monomialDegreeOne hF hs hbase hm (SetLike.coe_mem _)
+  exact (HomogeneousIdeal.toIdeal_irrelevant_le _).mpr fun m hm y hy ↦
+    pow_mem_span_monomialDegreeOne hF hs hbase hm hy
 
 /-! ### The pole divisor of a function -/
 
@@ -622,8 +633,8 @@ noncomputable def sectionRingAwayOneEquiv (hF : IsFunctionField k F) (z : Fˣ) :
   rw [Nat.cast_one, one_mul, map_one, ← WithZero.exp_zero, WithZero.exp_inj, eq_comm]
   exact coeff_poles_eq_zero_iff hF z P
 
-/-- Under `TauCeti.Divisor.sectionRingAwayOneEquiv`, the fraction `g Xʳ / Xʳ` is sent to
-the degree-`r` coefficient of `g`. -/
+/-- Under `TauCeti.Divisor.sectionRingAwayOneEquiv`, the fraction `g / Xʳ`, for `g` a section
+of degree `r`, is sent to the degree-`r` coefficient of `g`. -/
 @[simp]
 theorem sectionRingAwayOneEquiv_mk (hF : IsFunctionField k F) (z : Fˣ) (r : ℕ)
     (g : sectionRing (poles hF z)) (hg : g ∈ sectionRingGrade (poles hF z) r) :

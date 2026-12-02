@@ -73,9 +73,54 @@ isomorphism `Ω ≃ P∨ / Q∨` (`RootPairing.fundamentalAlcoveStabilizerEquivQ
 
 public section
 
-open Set
+open Set Function
 
 namespace RootPairing
+
+section SeparatingRoots
+
+variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N]
+  [Module R N] (P : RootPairing ι R M N) [PartialOrder R] [IsOrderedAddMonoid R]
+
+/-- The extended affine Weyl group preserves the number of affine roots separating two points.
+This counts indexed affine roots and does not require the root pairing to be reduced. -/
+theorem ncard_separatingAffineRoots_apply_of_mem_extendedAffineWeylGroup
+    {f : N ≃ᵃ[R] N} (hf : f ∈ P.extendedAffineWeylGroup) (x y : N) :
+    (P.separatingAffineRoots (f x) (f y)).ncard = (P.separatingAffineRoots x y).ncard := by
+  classical
+  obtain ⟨π, hπ, hπc⟩ :=
+    P.exists_root'_apply_eq_and_apply_coroot_eq_of_mem_closure_range_coreflection
+      (P.mem_extendedAffineWeylGroup_iff.mp hf).1
+  have hπinj : Injective π := fun i j hij ↦ P.coroot.injective <| by
+    rw [← hπc i, ← hπc j, hij]
+  have hπsurj : Surjective π := by
+    obtain ⟨ρ, _, hρc⟩ :=
+      P.exists_root'_apply_eq_and_apply_coroot_eq_of_mem_closure_range_coreflection
+        (inv_mem (P.mem_extendedAffineWeylGroup_iff.mp hf).1)
+    intro j
+    refine ⟨ρ j, P.coroot.injective (f.linear.injective ?_)⟩
+    rw [hπc]
+    simpa using congrArg f.linear (hρc j)
+  have hm := P.mem_coweightLattice.mp (P.mem_extendedAffineWeylGroup_iff.mp hf).2
+  choose m hm using hm
+  have hroot (j : ι) (z : N) : P.root' j (f z) = P.root' (π j) z + (m j : R) := by
+    rw [AffineEquiv.apply_eq_linear_add f z, map_add, hπ, hm]
+  have hmem (j : ι) (k : ℤ) :
+      (j, k) ∈ P.separatingAffineRoots (f x) (f y) ↔
+        (π j, k - m j) ∈ P.separatingAffineRoots x y := by
+    simp only [mem_separatingAffineRoots, hroot, Int.cast_sub, sub_lt_iff_lt_add,
+      lt_sub_iff_add_lt]
+  refine Set.ncard_congr (fun p _ ↦ (π p.1, p.2 - m p.1))
+    (fun p hp ↦ (hmem p.1 p.2).mp hp) ?_ ?_
+  · rintro ⟨i, k⟩ ⟨j, l⟩ _ _ h
+    have hij : i = j := hπinj (congrArg Prod.fst h)
+    subst j
+    exact Prod.ext rfl (by simpa using congrArg Prod.snd h)
+  · rintro ⟨j, k⟩ hk
+    obtain ⟨i, rfl⟩ := hπsurj j
+    exact ⟨(i, k + m i), (hmem i _).mpr (by simpa using hk), by simp⟩
+
+end SeparatingRoots
 
 section CommRing
 
@@ -115,9 +160,9 @@ theorem fundamentalAlcoveStabilizer_le_extendedAffineWeylGroup :
 variable {P} in
 /-- The translation part `ω 0` of an element of `Ω` lies in the coweight lattice. -/
 theorem apply_zero_mem_coweightLattice (ω : P.fundamentalAlcoveStabilizer b) :
-    ω.1 0 ∈ P.coweightLattice :=
+    ω.val 0 ∈ P.coweightLattice :=
   (P.mem_extendedAffineWeylGroup_iff.1
-    (P.fundamentalAlcoveStabilizer_le_extendedAffineWeylGroup b ω.2)).2
+    (P.fundamentalAlcoveStabilizer_le_extendedAffineWeylGroup b ω.property)).2
 
 end Definition
 
@@ -178,8 +223,8 @@ def fundamentalAlcoveStabilizerToQuotient :
 @[simp]
 lemma fundamentalAlcoveStabilizerToQuotient_apply (ω : P.fundamentalAlcoveStabilizer b) :
     P.fundamentalAlcoveStabilizerToQuotient b ω =
-      .ofAdd (Submodule.Quotient.mk ⟨ω.1 0, (P.mem_extendedAffineWeylGroup_iff.1
-        (P.fundamentalAlcoveStabilizer_le_extendedAffineWeylGroup b ω.2)).2⟩) :=
+      .ofAdd (Submodule.Quotient.mk ⟨ω.val 0, (P.mem_extendedAffineWeylGroup_iff.1
+        (P.fundamentalAlcoveStabilizer_le_extendedAffineWeylGroup b ω.property)).2⟩) :=
   P.extendedAffineWeylGroupToQuotient_apply _
 
 /-- The kernel of `Ω → P∨ / (P∨ ∩ Q∨)` is the part `Ω ∩ W_aff` of `Ω` lying in the affine Weyl
@@ -211,7 +256,7 @@ theorem affineWeylGroup_subgroupOf_fundamentalAlcoveStabilizer_eq_bot :
   refine (Subgroup.eq_bot_iff_forall _).mpr fun ω hω ↦ Subtype.ext ?_
   exact eq_one_of_mem_affineWeylGroup_of_mapsTo b (fundamentalAlcove_nonempty b)
     (Subgroup.mem_subgroupOf.mp hω) fun x hx ↦
-      ((P.mem_fundamentalAlcoveStabilizer b).mp ω.2).2 ▸ mem_image_of_mem _ hx
+      ((P.mem_fundamentalAlcoveStabilizer b).mp ω.property).2 ▸ mem_image_of_mem _ hx
 
 /-- **The homomorphism `Ω → P∨ / Q∨` is injective**: its kernel `Ω ∩ W_aff` is trivial. -/
 theorem fundamentalAlcoveStabilizerToQuotient_injective :
@@ -221,7 +266,7 @@ theorem fundamentalAlcoveStabilizerToQuotient_injective :
 
 /-- **An element of `Ω` is determined by its translation part** `ω 0`. -/
 theorem fundamentalAlcoveStabilizer_apply_zero_injective :
-    Function.Injective fun ω : P.fundamentalAlcoveStabilizer b ↦ ω.1 0 := by
+    Function.Injective fun ω : P.fundamentalAlcoveStabilizer b ↦ ω.val 0 := by
   -- Even the class of `ω 0` modulo the coroot lattice determines `ω`.
   intro ω₁ ω₂ h
   refine fundamentalAlcoveStabilizerToQuotient_injective b ?_
@@ -263,7 +308,7 @@ theorem fundamentalAlcoveStabilizerToQuotient_surjective :
     Function.Surjective (P.fundamentalAlcoveStabilizerToQuotient b) := by
   intro q
   obtain ⟨f, rfl⟩ := P.extendedAffineWeylGroupToQuotient_surjective q
-  obtain ⟨g, hg, hgf⟩ := exists_mem_affineWeylGroup_mul_mem_fundamentalAlcoveStabilizer b f.2
+  obtain ⟨g, hg, hgf⟩ := exists_mem_affineWeylGroup_mul_mem_fundamentalAlcoveStabilizer b f.property
   refine ⟨⟨g * f, hgf⟩, ?_⟩
   -- `g` lies in the kernel `W_aff` of `W_ext → P∨ / Q∨`.
   have hg' : (⟨g, P.affineWeylGroup_le_extendedAffineWeylGroup hg⟩ : P.extendedAffineWeylGroup) ∈
@@ -285,7 +330,7 @@ theorem exists_mem_fundamentalAlcoveStabilizer_sub_mem_corootSpan {v : N}
     (.ofAdd (Submodule.Quotient.mk ⟨v, hv⟩))
   rw [fundamentalAlcoveStabilizerToQuotient_apply, Multiplicative.ofAdd.injective.eq_iff,
     Submodule.Quotient.eq, Submodule.mem_comap] at hω
-  exact ⟨ω, ω.2, by simpa using hω⟩
+  exact ⟨ω, ω.property, by simpa using hω⟩
 
 /-! ### `Ω ≃ P∨ / Q∨` -/
 
@@ -312,10 +357,10 @@ lemma ofAdd_mk_fundamentalAlcoveStabilizerEquivQuotient_symm_apply
     (q : Multiplicative
       (P.coweightLattice ⧸ (P.corootSpan ℤ).comap P.coweightLattice.subtype)) :
     Multiplicative.ofAdd (Submodule.Quotient.mk
-      ⟨((P.fundamentalAlcoveStabilizerEquivQuotient b).symm q).1 0,
+      ⟨((P.fundamentalAlcoveStabilizerEquivQuotient b).symm q).val 0,
         (P.mem_extendedAffineWeylGroup_iff.1
           (P.fundamentalAlcoveStabilizer_le_extendedAffineWeylGroup b
-            ((P.fundamentalAlcoveStabilizerEquivQuotient b).symm q).2)).2⟩) = q := by
+            ((P.fundamentalAlcoveStabilizerEquivQuotient b).symm q).property)).2⟩) = q := by
   simpa only [fundamentalAlcoveStabilizerEquivQuotient_apply,
     fundamentalAlcoveStabilizerToQuotient_apply] using
     (P.fundamentalAlcoveStabilizerEquivQuotient b).apply_symm_apply q

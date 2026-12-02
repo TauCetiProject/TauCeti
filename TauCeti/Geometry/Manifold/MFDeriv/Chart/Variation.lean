@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.MFDeriv.Curve
+public import TauCeti.Analysis.Calculus.BumpFunction.IntervalIntegral
+public import TauCeti.Geometry.Manifold.MFDeriv.Variation
 public import Mathlib.Analysis.Complex.Trigonometric
 public import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import Mathlib.Analysis.Calculus.Deriv.Add
@@ -43,6 +44,10 @@ displacement `φ t • e` small enough along `J`, then the variation is `C^n` on
 * `TauCeti.Manifold.contMDiffAt_chartVariation`: it is `C^n` at `(s, t)` when `γ` is `C^n` at `t`
   and the displaced point lies in the chart target.
 * `TauCeti.Manifold.variationField_chartVariation`: its variation field.
+* `TauCeti.Manifold.isFixedEndpointVariation_chartVariation`: a profile supported in the open
+  parameter interval gives a fixed-endpoint variation.
+* `TauCeti.Manifold.eq_zero_of_intervalIntegral_chartBump_mul_eq_zero`: a tangent pairing
+  vanishes at an interior point if all its localized chart tests vanish.
 * `TauCeti.Manifold.sinChartVariation`: the chart variation with amplitude `sin s`, a map of the
   plane.
 * `TauCeti.Manifold.contMDiff_sinChartVariation`: it is `C^n` on the plane for `C^n` data when the
@@ -58,7 +63,7 @@ displacement `φ t • e` small enough along `J`, then the variation is `C^n` on
 
 public section
 
-open Bundle Filter Set
+open Bundle Filter Metric Set
 open scoped ContDiff Manifold Topology
 
 noncomputable section
@@ -70,6 +75,45 @@ variable
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   {n : ℕ∞} {γ : ℝ → M} {x₀ : M} {J : Set ℝ} {φ : ℝ → ℝ} {e : E}
+
+/-- Near an interior parameter, a continuous curve stays in the extended chart at that point
+throughout some closed parameter ball contained in the interval interior. -/
+theorem exists_closedBall_subset_uIoo_inter_preimage_extChartAt_source
+    {a b t₀ : ℝ} (ht₀ : t₀ ∈ uIoo a b) (hγ : ContinuousAt γ t₀) :
+    ∃ δ > 0, closedBall t₀ δ ⊆ uIoo a b ∩ γ ⁻¹' (extChartAt I (γ t₀)).source := by
+  obtain ⟨δ, hδ, hsub⟩ := Metric.mem_nhds_iff.mp (inter_mem (isOpen_Ioo.mem_nhds ht₀)
+    (hγ.preimage_mem_nhds ((isOpen_extChartAt_source (I := I) (γ t₀)).mem_nhds
+      (mem_extChartAt_source (γ t₀)))))
+  exact ⟨δ / 2, half_pos hδ, (closedBall_subset_ball (half_lt_self hδ)).trans hsub⟩
+
+/-- Vanishing integral tests against bumps in a chart force a tangent pairing to vanish
+on every tangent vector at the chart center. Continuity is needed only for the bump products. -/
+theorem eq_zero_of_intervalIntegral_chartBump_mul_eq_zero [IsManifold I 1 M]
+    (η : ∀ t, TangentSpace I (γ t) → ℝ) {a b t₀ : ℝ}
+    (ht₀ : t₀ ∈ uIoo a b) (hγ : ContinuousAt γ t₀)
+    (htest : ∀ {δ : ℝ}, ball t₀ δ ⊆ uIoo a b →
+      (∀ t ∈ ball t₀ δ, γ t ∈ (extChartAt I (γ t₀)).source) →
+      ∀ {c : ℝ} (φ : ContDiffBump c), tsupport φ ⊆ ball t₀ δ → ∀ e : E,
+        let f : ℝ → ℝ := fun t ↦ η t
+          ((trivializationAt E (TangentSpace I) (γ t₀)).symmL ℝ (γ t) e)
+        (∫ t in a..b, φ t * f t) = 0 ∧
+          ContinuousOn (fun t ↦ φ t * f t) (uIcc a b))
+    (v : TangentSpace I (γ t₀)) : η t₀ v = 0 := by
+  let tr := trivializationAt E (TangentSpace I) (γ t₀)
+  let e := tr.continuousLinearMapAt ℝ (γ t₀) v
+  let f : ℝ → ℝ := fun t ↦ η t (tr.symmL ℝ (γ t) e)
+  obtain ⟨δ, hδ, hsub⟩ :=
+    exists_closedBall_subset_uIoo_inter_preimage_extChartAt_source (I := I) ht₀ hγ
+  have hball : ball t₀ δ ⊆ uIoo a b ∩ γ ⁻¹' (extChartAt I (γ t₀)).source :=
+    ball_subset_closedBall.trans hsub
+  have hbump {c : ℝ} (φ : ContDiffBump c) (hφ : tsupport φ ⊆ ball t₀ δ) :
+      (∫ t in a..b, φ t * f t) = 0 ∧ ContinuousOn (fun t ↦ φ t * f t) (uIcc a b) :=
+    htest (fun _ ht ↦ (hball ht).1) (fun _ ht ↦ (hball ht).2) φ hφ e
+  have hz := TauCeti.eq_zero_of_intervalIntegral_contDiffBump_mul_eq_zero
+    (g := f) (nonempty_uIoo.mp ⟨t₀, ht₀⟩) (uIoo_subset_uIcc_self ht₀) hδ
+    (fun φ hφ ↦ (hbump φ hφ).2) (fun φ hφ ↦ (hbump φ (hφ.trans inter_subset_left)).1)
+  simpa only [f, e, tr, Trivialization.symmL_continuousLinearMapAt _
+    (FiberBundle.mem_baseSet_trivializationAt' (γ t₀))] using hz
 
 open scoped Classical in
 variable (I) in
@@ -169,6 +213,37 @@ theorem variationField_chartVariation (hJ : ∀ t ∈ J, γ t ∈ (extChartAt I 
     TangentBundle.symmL_trivializationAt (by simpa using hJ t htJ), I.range_eq_univ,
     mfderivWithin_univ]
   exact (mfderiv 𝓘(ℝ, E) I (extChartAt I x₀).symm (extChartAt I x₀ (γ t))).map_smul (φ t) e
+
+/-- For a profile supported in the chosen chart times, the chart-variation field has its
+coordinate formula at every time, including times outside that chart set. -/
+theorem variationField_chartVariation_of_support_subset
+    (hJ : ∀ t ∈ J, γ t ∈ (extChartAt I x₀).source) (hφJ : Function.support φ ⊆ J)
+    (t : ℝ) :
+    variationField I (chartVariation I γ x₀ J φ e) t =
+      φ t • (trivializationAt E (TangentSpace I) x₀).symmL ℝ (γ t) e := by
+  by_cases ht : t ∈ J
+  · exact variationField_chartVariation hJ ht
+  · have hφ : φ t = 0 := Function.notMem_support.mp fun h ↦ ht (hφJ h)
+    rw [variationField_eq_zero (Eventually.of_forall fun s ↦ by
+      rw [chartVariation_of_notMem ht, chartVariation_of_notMem ht]), hφ, zero_smul]
+    rfl
+
+omit [IsManifold I 1 M] in
+/-- On a `C^n` manifold, the chart variation of a curve which is `C^n` on `[a, b]`, for a `C^n`
+profile supported in an open set `J ⊆ uIoo a b`, is a `C^n` variation with fixed endpoints between
+`a` and `b`. -/
+theorem isFixedEndpointVariation_chartVariation {a b : ℝ} [IsManifold I n M] (hJo : IsOpen J)
+    (hJab : J ⊆ uIoo a b) (hJ : ∀ t ∈ J, γ t ∈ (extChartAt I x₀).source) (hφ : ContDiff ℝ n φ)
+    (hφJ : tsupport φ ⊆ J) (hγ : ∀ t ∈ uIcc a b, ContMDiffAt 𝓘(ℝ, ℝ) I n γ t) :
+    IsFixedEndpointVariation I n (chartVariation I γ x₀ J φ e) a b := by
+  have hend : ∀ c ∉ uIoo a b, ∀ᶠ s in 𝓝 (0 : ℝ),
+      chartVariation I γ x₀ J φ e s c = chartVariation I γ x₀ J φ e 0 c :=
+    fun c hc ↦ .of_forall fun s ↦ by
+      rw [chartVariation_of_notMem (fun hcJ ↦ hc (hJab hcJ)),
+        chartVariation_of_notMem (fun hcJ ↦ hc (hJab hcJ))]
+  exact ⟨fun t ht ↦ contMDiffAt_chartVariation hJo hJ hφ hφJ (hγ t ht)
+      fun htJ ↦ by simpa using (extChartAt I x₀).map_source (hJ t htJ),
+    hend a left_notMem_uIoo, hend b right_notMem_uIoo⟩
 
 end Boundaryless
 

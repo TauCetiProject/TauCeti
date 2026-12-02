@@ -21,7 +21,8 @@ cycles is a relative cycle. This is the chain operation used to take products of
 fundamental chains relative to the boundary of a product of manifolds. For the cubes themselves
 the product is exact: the cross product of the identity cubes of `(Iᵖ, ∂Iᵖ)` and `(I^q, ∂I^q)`,
 read in `(I^(p + q), ∂I^(p + q))`, is the identity cube
-(`TauCeti.RelativeCubicalChain.map_appendHomeomorph_crossProduct_mk_ofCube_id`).
+(`TauCeti.RelativeCubicalChain.map_appendHomeomorph_crossProduct_mk_ofCube_id`), which is a
+relative cycle (`TauCeti.NormalizedCubicalChain.boundary_ofCube_id_mem_supportedIn`).
 
 The support lemmas on normalized chains allow any target subspace containing the
 appropriate product subspace. No closedness or separation assumptions are needed.
@@ -49,7 +50,7 @@ theorem crossProduct_left_mem_supportedIn {A : Set X} {C : Set (X × Y)}
   rw [supportedIn_def] at ha
   obtain ⟨a, rfl⟩ := ha
   let f : C(A × Y, C) := ⟨fun x ↦ ⟨(x.1.val, x.2), hC ⟨x.1.property, Set.mem_univ _⟩⟩,
-    (continuous_subtype_val.comp continuous_fst).prodMk continuous_snd |>.subtype_mk _⟩
+    (continuous_subtypeVal.comp continuous_fst).prodMk continuous_snd |>.subtype_mk _⟩
   rw [supportedIn_def]
   refine ⟨map R f (p + q) (crossProduct A Y R p q a b), ?_⟩
   have hf : (ContinuousMap.subtypeVal C).comp f =
@@ -66,13 +67,24 @@ theorem crossProduct_right_mem_supportedIn {B : Set Y} {C : Set (X × Y)}
   rw [supportedIn_def] at hb
   obtain ⟨b, rfl⟩ := hb
   let f : C(X × B, C) := ⟨fun x ↦ ⟨(x.1, x.2.val), hC ⟨Set.mem_univ _, x.2.property⟩⟩,
-    continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd) |>.subtype_mk _⟩
+    continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd) |>.subtype_mk _⟩
   rw [supportedIn_def]
   refine ⟨map R f (p + q) (crossProduct X B R p q a b), ?_⟩
   have hf : (ContinuousMap.subtypeVal C).comp f =
       (ContinuousMap.id X).prodMap (ContinuousMap.subtypeVal B) :=
     ContinuousMap.ext fun _ ↦ rfl
   rw [← LinearMap.comp_apply, ← map_comp, hf, map_crossProduct, map_id, LinearMap.id_apply]
+
+open unitInterval in
+/-- **The identity cube is a relative cycle of `(Iⁿ⁺¹, ∂Iⁿ⁺¹)`**: the boundary of the identity
+cube, the signed sum of the faces of `Iⁿ⁺¹`, is supported in the boundary `∂Iⁿ⁺¹`. -/
+theorem boundary_ofCube_id_mem_supportedIn (n : ℕ) :
+    boundary (Fin (n + 1) → I) R n (ofCube _ R (ContinuousMap.id _)) ∈
+      supportedIn R (Cube.boundary (Fin (n + 1))) n := by
+  rw [boundary_ofCube]
+  refine Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (Submodule.sub_mem _ ?_ ?_) <;>
+    refine ofCube_mem_supportedIn _ ?_ <;>
+    rintro _ ⟨x, rfl⟩ <;> exact ⟨i, by simp⟩
 
 end NormalizedCubicalChain
 

@@ -342,7 +342,7 @@ theorem exists_pos_ae_span_tangentConeAt_unstableSet_sup_span_tangentConeAt_stab
       (∀ z ∈ e.target, ContDiffAt ℝ (m + 1 : ℕ) e.symm z) ∧
       ∀ z ∈ e.source, z ∈ Flow.unstableSet (negativeGradientFlow f hf) p ↔
         e z ∈ hp.contDiffAt.unstableLinearSubspace := fun x ↦
-    hp.exists_unstableSet_chart hfs' hf (hCu x.2)
+    hp.exists_unstableSet_chart hfs' hf (hCu x.property)
   choose e hxe he hes heS using key
   obtain ⟨t, ht⟩ := hC.elim_finite_subcover (fun x : C ↦ (e x).source)
     (fun x ↦ (e x).open_source) fun x hx ↦ mem_iUnion.2 ⟨⟨x, hx⟩, hxe _⟩

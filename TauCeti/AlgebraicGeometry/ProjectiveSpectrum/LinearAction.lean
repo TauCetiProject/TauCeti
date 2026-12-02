@@ -63,8 +63,7 @@ theorem symmetricAlgebraMapIso_hom (e : M ≃ₗ[R] N) :
     (symmetricAlgebraMapIso R e).hom =
       map (SymmetricAlgebra.gradedMap R e.toLinearMap)
         (HomogeneousIdeal.irrelevant_le_map_of_surjective _
-          (by simpa only [Function.Surjective, SymmetricAlgebra.gradedMap_apply] using
-            SymmetricAlgebra.map_surjective R e.toLinearMap e.surjective)) := by
+          (SymmetricAlgebra.gradedMap_surjective R e.toLinearMap e.surjective)) := by
   rw [symmetricAlgebraMapIso, mapIso_hom]
 
 /-- The inverse projective map pulls coordinates back by the inverse linear equivalence. -/
@@ -73,8 +72,7 @@ theorem symmetricAlgebraMapIso_inv (e : M ≃ₗ[R] N) :
     (symmetricAlgebraMapIso R e).inv =
       map (SymmetricAlgebra.gradedMap R e.symm.toLinearMap)
         (HomogeneousIdeal.irrelevant_le_map_of_surjective _
-          (by simpa only [Function.Surjective, SymmetricAlgebra.gradedMap_apply] using
-            SymmetricAlgebra.map_surjective R e.symm.toLinearMap e.symm.surjective)) := by
+          (SymmetricAlgebra.gradedMap_surjective R e.symm.toLinearMap e.symm.surjective)) := by
   rw [symmetricAlgebraMapIso, mapIso_inv]
 
 /-- A projective linear automorphism fixes the degree-zero structural morphism. -/
@@ -92,11 +90,7 @@ it commutes with the structure morphisms `TauCeti.SymmetricAlgebra.projToSpec`. 
 @[reassoc (attr := simp↓)]
 theorem symmetricAlgebraMapIso_hom_projToSpec (e : M ≃ₗ[R] N) :
     (symmetricAlgebraMapIso R e).hom ≫ projToSpec R M = projToSpec R N := by
-  rw [symmetricAlgebraMapIso_hom, projToSpec_def, projToSpec_def, ← toSpecCoeff_def,
-    ← toSpecCoeff_def, map_toSpecCoeff]
-  intro r
-  apply Subtype.ext
-  simp [GradedRingHom.gradedZeroRingHom]
+  rw [symmetricAlgebraMapIso_hom, map_gradedMap_projToSpec]
 
 /-- Inverting a linear equivalence inverts its projective isomorphism. -/
 @[simp]

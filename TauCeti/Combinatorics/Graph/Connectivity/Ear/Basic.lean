@@ -20,8 +20,9 @@ edges are retained: a loop can be a one-edge closed ear, and two parallel edges 
 two-edge closed ear.
 
 The prefix interface exposes the graph after every initial segment, the ear added at every step,
-and a decomposition of each prefix, together with connectedness of every stage, the cycles created
-by new edges, vertex and edge coverage, and pairwise edge disjointness of the added ears.
+and a decomposition of each prefix, together with connectedness of every stage and the cycles
+created by new edges. Vertex and edge coverage is developed in
+`TauCeti.Combinatorics.Graph.Connectivity.Ear.Coverage`.
 Replacing the initial stage and normalizing cycle-started decompositions to vertex-started ones are
 developed in `TauCeti.Combinatorics.Graph.Connectivity.Ear.VertexStart`.
 
@@ -145,6 +146,16 @@ theorem ext (e f : G.Ear H) (hwalk : e.toWalk = f.toWalk) : e = f := by
   · cases hwalk
     rfl
 
+/-- Two bundled `(base, ear)` pairs are equal when their base graphs and underlying walks
+agree. -/
+theorem sigma_ext {p q : Σ K : Graph α β, G.Ear K}
+    (h1 : p.1 = q.1) (hw : p.2.toWalk = q.2.toWalk) : p = q := by
+  rcases p with ⟨K, e₁⟩
+  rcases q with ⟨_, e₂⟩
+  dsimp only at h1 hw
+  subst h1
+  exact congrArg (Sigma.mk K) (Ear.ext e₁ e₂ hw)
+
 /-- The graph traced by an ear. -/
 def toGraph (e : G.Ear H) : Graph α β :=
   G.walkGraph e.toWalk.2.2
@@ -173,6 +184,26 @@ theorem toGraph_closed {s : α} (hHG : H ≤ G) (walk : G.Walk s s) (isCycle : w
 theorem vertexSet_toGraph (e : G.Ear H) :
     V(e.toGraph) = {x | x ∈ e.toWalk.2.2.support} :=
   e.toWalk.2.2.vertexSet_walkGraph
+
+/-- A vertex of an ear other than its two endpoints does not belong to the base graph. -/
+theorem internal_notMem_base (e : G.Ear H) {x : α} (hx : x ∈ e.toWalk.2.2.support)
+    (hxs : x ≠ e.toWalk.1) (hxt : x ≠ e.toWalk.2.1) : x ∉ V(H) := by
+  cases e with
+  | «open» h walk isPath start_mem end_mem endpoints_ne internal_new edges_new =>
+      rw [toWalk_open] at hx hxs hxt
+      exact internal_new x hx hxs hxt
+  | «closed» h walk isCycle base_mem internal_new edges_new =>
+      rw [toWalk_closed] at hx hxs hxt
+      exact internal_new x hx hxs
+
+/-- The vertices traced by an ear but absent from its base are exactly its internal vertices. -/
+theorem mem_vertexSet_toGraph_sdiff_iff (e : G.Ear H) {x : α} :
+    x ∈ V(e.toGraph) \ V(H) ↔
+      x ∈ e.toWalk.2.2.support ∧ x ≠ e.toWalk.1 ∧ x ≠ e.toWalk.2.1 := by
+  rw [vertexSet_toGraph]
+  exact ⟨fun hx ↦ ⟨hx.1, fun h ↦ hx.2 (h ▸ e.toWalk_fst_mem),
+      fun h ↦ hx.2 (h ▸ e.toWalk_snd_mem)⟩,
+    fun hx ↦ ⟨hx.1, e.internal_notMem_base hx.1 hx.2.1 hx.2.2⟩⟩
 
 @[simp]
 theorem edgeSet_toGraph (e : G.Ear H) :
@@ -485,7 +516,7 @@ end Ear
 /-- The possible initial graphs of an ear decomposition: one actual vertex or the graph traced by
 a cycle. -/
 inductive EarStart (G : Graph α β) : Graph α β → Type (max u v)
-  | vertex (v : V(G)) : G.EarStart (Graph.noEdge {v.1} β)
+  | vertex (v : V(G)) : G.EarStart (Graph.noEdge {v.val} β)
   | cycle {s : α} (walk : G.Walk s s) (isCycle : walk.IsCycle) :
       G.EarStart (G.walkGraph walk)
 
@@ -518,6 +549,21 @@ theorem isCycle_iff_of_heq {K L : Graph α β} {s₁ : G.EarStart K} {s₂ : G.E
   cases eq_of_heq hs
   rfl
 
+/-- Equal cycle walks yield heterogeneously equal cycle initial witnesses. -/
+theorem heq_cycle_of_eq {s : α} {c₁ c₂ : G.Walk s s} (hc₁ : c₁.IsCycle) (hc₂ : c₂.IsCycle)
+    (h : c₁ = c₂) : HEq (EarStart.cycle c₁ hc₁) (EarStart.cycle c₂ hc₂) := by
+  subst h
+  rfl
+
+/-- Cycle walks that agree after changing their base vertex yield heterogeneously equal cycle
+initial witnesses. -/
+theorem heq_cycle_of_copy_eq {s s' : α} {c₁ : G.Walk s s} {c₂ : G.Walk s' s'} (hc₁ : c₁.IsCycle)
+    (hc₂ : c₂.IsCycle) (hs : s = s') (h : c₁.copy hs hs = c₂) :
+    HEq (EarStart.cycle c₁ hc₁) (EarStart.cycle c₂ hc₂) := by
+  subst hs
+  rw [Walk.copy_rfl_rfl] at h
+  exact heq_cycle_of_eq hc₁ hc₂ h
+
 /-- Every allowed initial graph is a subgraph of its ambient graph. -/
 theorem le : ∀ _start : G.EarStart H, H ≤ G
   | .vertex v => Graph.noEdge_le_iff.mpr (singleton_subset_iff.mpr v.property)
@@ -531,12 +577,12 @@ theorem vertexSet_nonempty (start : G.EarStart H) : V(H).Nonempty := by
 
 /-- Every allowed initial graph of an ear decomposition is connected. -/
 theorem connected : ∀ _start : G.EarStart H, H.Connected
-  | .vertex v => connected_of_vertexSet_eq_singleton (vertexSet_noEdge {v.1} β)
+  | .vertex v => connected_of_vertexSet_eq_singleton (vertexSet_noEdge {v.val} β)
   | .cycle walk _ => walk.connected_walkGraph
 
 /-- A vertex-started initial graph is an edgeless single-vertex graph. -/
 theorem exists_noEdge_of_not_isCycle :
-    ∀ {start : G.EarStart H}, ¬ start.IsCycle → ∃ v : V(G), H = Graph.noEdge {v.1} β
+    ∀ {start : G.EarStart H}, ¬ start.IsCycle → ∃ v : V(G), H = Graph.noEdge {v.val} β
   | .vertex v, _ => ⟨v, rfl⟩
   | .cycle walk isCycle, h => False.elim (h ((isCycle_cycle walk isCycle).mpr trivial))
 
@@ -601,6 +647,33 @@ theorem ext (d e : G.EarDecomposition H) (hlength : d.length = e.length)
   cases hearAt'
   rfl
 
+/-- Two length-zero ear decompositions of the same graph are equal if their initial stages are
+heterogeneously equal. -/
+theorem ext_of_length_eq_zero {d₁ d₂ : G.EarDecomposition H}
+    (h₁ : d₁.length = 0) (h₂ : d₂.length = 0) (hs : HEq d₁.start d₂.start) : d₁ = d₂ :=
+  ext _ _ (h₁.trans h₂.symm) hs
+    ((Fin.heq_fun_iff (h₁.trans h₂.symm)).mpr fun i ↦ (Fin.cast h₁ i).elim0)
+
+/-- Equal ear decompositions have equal stage graphs at matching natural indices. -/
+theorem graphAfter_eq_of_eq {d₁ d₂ : G.EarDecomposition H} (h : d₁ = d₂) (m : ℕ)
+    (hm₁ : m < d₁.length + 1) (hm₂ : m < d₂.length + 1) :
+    d₁.graphAfter ⟨m, hm₁⟩ = d₂.graphAfter ⟨m, hm₂⟩ := by
+  subst h
+  rfl
+
+/-- Equal ear decompositions have equal ears at matching natural indices. -/
+theorem earAt_eq_of_eq {d₁ d₂ : G.EarDecomposition H} (h : d₁ = d₂) (m : ℕ)
+    (hm₁ : m < d₁.length) (hm₂ : m < d₂.length) :
+    d₁.earAt ⟨m, hm₁⟩ = d₂.earAt ⟨m, hm₂⟩ := by
+  subst h
+  rfl
+
+/-- Equal ear decompositions have heterogeneously equal initial stages. -/
+theorem heq_start_of_eq {d₁ d₂ : G.EarDecomposition H} (h : d₁ = d₂) :
+    HEq d₁.start d₂.start := by
+  subst h
+  rfl
+
 /-- The initial graph of a decomposition. -/
 def initial (d : G.EarDecomposition H) : Graph α β :=
   d.graphAfter 0
@@ -634,11 +707,11 @@ def IsOpen (d : G.EarDecomposition H) : Prop :=
 
 /-- An ear decomposition starts from a single actual vertex rather than from a cycle. -/
 def IsVertexStart (d : G.EarDecomposition H) : Prop :=
-  ∃ v : V(G), d.initial = Graph.noEdge {v.1} β
+  ∃ v : V(G), d.initial = Graph.noEdge {v.val} β
 
 /-- Characterization of a vertex-starting ear decomposition by its initial graph. -/
 theorem isVertexStart_iff (d : G.EarDecomposition H) :
-    d.IsVertexStart ↔ ∃ v : V(G), d.initial = Graph.noEdge {v.1} β :=
+    d.IsVertexStart ↔ ∃ v : V(G), d.initial = Graph.noEdge {v.val} β :=
   Iff.rfl
 
 /-- An ear decomposition starts from a single actual vertex if and only if its initial stage is
@@ -670,9 +743,9 @@ theorem IsOpen.kindAt_eq_open {d : G.EarDecomposition H} (hd : d.IsOpen)
   hd.2 i
 
 /-- A decomposition consisting only of one actual vertex. -/
-def vertex (v : V(G)) : G.EarDecomposition (Graph.noEdge {v.1} β) where
+def vertex (v : V(G)) : G.EarDecomposition (Graph.noEdge {v.val} β) where
   length := 0
-  graphAfter _ := Graph.noEdge {v.1} β
+  graphAfter _ := Graph.noEdge {v.val} β
   start := .vertex v
   earAt i := Fin.elim0 i
   earAt_fst i := Fin.elim0 i
@@ -683,11 +756,11 @@ def vertex (v : V(G)) : G.EarDecomposition (Graph.noEdge {v.1} β) where
 theorem length_vertex (v : V(G)) : (vertex v).length = 0 := (rfl)
 
 /-- The initial graph of a single-vertex decomposition is that vertex without edges. -/
-theorem initial_vertex (v : V(G)) : (vertex v).initial = Graph.noEdge {v.1} β := (rfl)
+theorem initial_vertex (v : V(G)) : (vertex v).initial = Graph.noEdge {v.val} β := (rfl)
 
 @[simp]
 theorem graphAfter_vertex_zero (v : V(G)) :
-    (vertex v).graphAfter 0 = Graph.noEdge {v.1} β := by
+    (vertex v).graphAfter 0 = Graph.noEdge {v.val} β := by
   rw [vertex]
 
 /-- The initial stage data of `vertex v` is `EarStart.vertex v`. -/
@@ -760,6 +833,19 @@ protected def copy {H' : Graph α β} (d : G.EarDecomposition H) (h : H = H') :
   graphAfter_last := d.graphAfter_last.trans h
 
 @[simp]
+theorem copy_copy {H' H'' : Graph α β} (d : G.EarDecomposition H) (h : H = H')
+    (h' : H' = H'') : (d.copy h).copy h' = d.copy (h.trans h') := by
+  cases h
+  cases h'
+  rfl
+
+@[simp]
+theorem copy_inj {H' : Graph α β} {d₁ d₂ : G.EarDecomposition H} {h : H = H'} :
+    d₁.copy h = d₂.copy h ↔ d₁ = d₂ := by
+  cases h
+  rfl
+
+@[simp]
 theorem length_copy {H' : Graph α β} (d : G.EarDecomposition H) (h : H = H') :
     (d.copy h).length = d.length := (rfl)
 
@@ -806,6 +892,23 @@ theorem walkAt_copy {H' : Graph α β} (d : G.EarDecomposition H) (h : H = H')
 @[simp]
 theorem isOpen_copy {H' : Graph α β} (d : G.EarDecomposition H) (h : H = H') :
     (d.copy h).IsOpen ↔ d.IsOpen := Iff.rfl
+
+/-- Reindexing the final graph along an equality `H₁ = H₂` is an equivalence of multigraph ear
+decompositions. -/
+def copyEquiv {H₁ H₂ : Graph α β} (h : H₁ = H₂) :
+    G.EarDecomposition H₁ ≃ G.EarDecomposition H₂ where
+  toFun d := d.copy h
+  invFun d := d.copy h.symm
+  left_inv d := by simp
+  right_inv d := by simp
+
+@[simp]
+theorem copyEquiv_apply {H₁ H₂ : Graph α β} (h : H₁ = H₂) (d : G.EarDecomposition H₁) :
+    copyEquiv h d = d.copy h := (rfl)
+
+@[simp]
+theorem copyEquiv_symm_apply {H₁ H₂ : Graph α β} (h : H₁ = H₂) (d : G.EarDecomposition H₂) :
+    (copyEquiv h).symm d = d.copy h.symm := (rfl)
 
 private theorem snoc_graphAfter_zero (d : G.EarDecomposition H) (ear : G.Ear H) :
     Fin.lastCases ear.add d.graphAfter (0 : Fin (d.length + 2)) = d.graphAfter 0 := by
@@ -1167,108 +1270,6 @@ theorem IsOpen.prefix {d : G.EarDecomposition H} (hd : d.IsOpen)
     intro k
     exact kindAt_prefix d i k |>.trans (hd.kindAt_eq_open _)
   simpa using hkind (Fin.cast (length_prefix d i) j)
-
-/-! ### Vertex and edge coverage -/
-
-private theorem set_graphAfter_eq_union_biUnion {γ : Type*} (d : G.EarDecomposition H)
-    (f : Graph α β → Set γ)
-    (hadd : ∀ {K : Graph α β} (e : G.Ear K), f e.add = f K ∪ f e.toGraph)
-    (i : Fin (d.length + 1)) :
-    f (d.graphAfter i) =
-      f d.initial ∪ ⋃ (j : Fin d.length) (_ : j.castSucc < i), f (d.earAt j).2.toGraph := by
-  induction i using Fin.induction with
-  | zero =>
-      simp
-  | succ k ih =>
-      rw [d.graphAfter_succ, hadd, congrArg f (d.earAt_fst k), ih]
-      ext x
-      simp only [mem_union, mem_iUnion]
-      constructor
-      · rintro ((hx | ⟨j, hj, hxj⟩) | hxk)
-        · exact Or.inl hx
-        · exact Or.inr ⟨j, hj.trans k.castSucc_lt_succ, hxj⟩
-        · exact Or.inr ⟨k, k.castSucc_lt_succ, hxk⟩
-      · rintro (hx | ⟨j, hj, hxj⟩)
-        · exact Or.inl (Or.inl hx)
-        · have hjk : j ≤ k := not_lt.mp fun hkj ↦ hj.not_ge (Fin.succ_le_castSucc_iff.mpr hkj)
-          rcases lt_or_eq_of_le hjk with hjk | rfl
-          · exact Or.inl (Or.inr ⟨j, Fin.castSucc_lt_castSucc_iff.mpr hjk, hxj⟩)
-          · exact Or.inr hxj
-
-/-- The actual vertices of the `i`-th stage graph are those of the initial graph together with
-those traced by the preceding ears. -/
-theorem vertexSet_graphAfter_eq_union_biUnion (d : G.EarDecomposition H)
-    (i : Fin (d.length + 1)) :
-    V(d.graphAfter i) =
-      V(d.initial) ∪ ⋃ (j : Fin d.length) (_ : j.castSucc < i), V((d.earAt j).2.toGraph) :=
-  d.set_graphAfter_eq_union_biUnion vertexSet (fun e ↦ e.vertexSet_add) i
-
-/-- An ear decomposition covers every actual vertex of its final graph by its initial graph and
-displayed ears. -/
-theorem vertexSet_eq_union_iUnion (d : G.EarDecomposition H) :
-    V(H) = V(d.initial) ∪ ⋃ j : Fin d.length, V((d.earAt j).2.toGraph) := by
-  rw [← congrArg vertexSet d.graphAfter_last, d.vertexSet_graphAfter_eq_union_biUnion]
-  simp [Fin.castSucc_lt_last]
-
-/-- The actual edges of the `i`-th stage graph are those of the initial graph together with those
-traced by the preceding ears. -/
-theorem edgeSet_graphAfter_eq_union_biUnion (d : G.EarDecomposition H)
-    (i : Fin (d.length + 1)) :
-    E(d.graphAfter i) =
-      E(d.initial) ∪ ⋃ (j : Fin d.length) (_ : j.castSucc < i), E((d.earAt j).2.toGraph) :=
-  d.set_graphAfter_eq_union_biUnion edgeSet (fun e ↦ e.edgeSet_add) i
-
-/-- An ear decomposition covers every actual edge of its final graph by its initial graph and
-displayed ears. -/
-theorem edgeSet_eq_union_iUnion (d : G.EarDecomposition H) :
-    E(H) = E(d.initial) ∪ ⋃ j : Fin d.length, E((d.earAt j).2.toGraph) := by
-  rw [← congrArg edgeSet d.graphAfter_last, d.edgeSet_graphAfter_eq_union_biUnion]
-  simp [Fin.castSucc_lt_last]
-
-/-- In a vertex-started ear decomposition, the displayed ears cover every actual edge of the final
-graph. -/
-theorem edgeSet_eq_iUnion_of_isVertexStart {d : G.EarDecomposition H} (h : d.IsVertexStart) :
-    E(H) = ⋃ j : Fin d.length, E((d.earAt j).2.toGraph) := by
-  obtain ⟨v, hv⟩ := h
-  rw [d.edgeSet_eq_union_iUnion, hv]
-  simp
-
-/-- Every ear of a decomposition is edge-disjoint from the initial graph. -/
-theorem disjoint_edgeSet_initial_earAt (d : G.EarDecomposition H) (i : Fin d.length) :
-    Disjoint E(d.initial) E((d.earAt i).2.toGraph) :=
-  ((d.earAt i).2.disjoint_edgeSet_toGraph).mono_left
-    (((d.initial_le_graphAfter i.castSucc).trans_eq (d.earAt_fst i).symm).edgeSet_mono)
-
-/-- Distinct ears of an ear decomposition have disjoint edge sets. -/
-theorem pairwise_disjoint_edgeSet_earAt (d : G.EarDecomposition H) :
-    Pairwise fun i j : Fin d.length ↦
-      Disjoint E((d.earAt i).2.toGraph) E((d.earAt j).2.toGraph) := by
-  have hlt : ∀ {i j : Fin d.length}, i < j →
-      Disjoint E((d.earAt i).2.toGraph) E((d.earAt j).2.toGraph) := by
-    intro i j hij
-    have hle : (d.earAt i).2.toGraph ≤ (d.earAt j).1 := by
-      rw [d.earAt_fst j]
-      exact (d.toGraph_earAt_le_graphAfter_succ i).trans
-        (d.monotone_graphAfter (Fin.succ_le_castSucc_iff.mpr hij))
-    exact (d.earAt j).2.disjoint_edgeSet_toGraph.mono_left hle.edgeSet_mono
-  intro i j hij
-  rcases lt_trichotomy i j with h | rfl | h
-  · exact hlt h
-  · exact absurd rfl hij
-  · exact (hlt h).symm
-
-/-- In a vertex-started ear decomposition, every actual edge of the final graph is traversed by a
-unique displayed ear. -/
-theorem existsUnique_mem_edges_walkAt_of_isVertexStart {d : G.EarDecomposition H}
-    (h : d.IsVertexStart) {e : β} (he : e ∈ E(H)) :
-    ∃! i : Fin d.length, e ∈ (d.walkAt i).2.2.edges := by
-  rw [d.edgeSet_eq_iUnion_of_isVertexStart h, mem_iUnion] at he
-  obtain ⟨i, hi⟩ := he
-  have hmem : ∀ j : Fin d.length, e ∈ (d.walkAt j).2.2.edges ↔ e ∈ E((d.earAt j).2.toGraph) :=
-    fun j ↦ by rw [Ear.edgeSet_toGraph, mem_ofPred_eq, d.walkAt_eq j]
-  refine ⟨i, (hmem i).mpr hi, fun j hj ↦ ?_⟩
-  by_contra hji
-  exact Set.disjoint_left.mp (d.pairwise_disjoint_edgeSet_earAt hji) ((hmem j).mp hj) hi
 
 end EarDecomposition
 

@@ -13,6 +13,8 @@ public import TauCeti.Geometry.Symplectic.CompatibleMetric
 public import TauCeti.Geometry.Symplectic.SymplecticTransport
 public import TauCeti.RepresentationTheory.Compact.UnitaryModel
 
+import TauCeti.Geometry.Symplectic.ExistsCompatible
+
 /-!
 # Polar normalization and invariant compatible complex structures
 
@@ -71,6 +73,9 @@ normalizations of smooth families of forms and metrics on a manifold are shown t
   polar normalization read through a linear isomorphism, in terms of the metric change transport.
 * `TauCeti.SymplecticForm.exists_compatible_forall_isComplexLinearMap`: a symplectic continuous
   representation of a compact group preserves some compatible complex structure.
+* `TauCeti.AlmostComplexStructure.exists_continuousLinearEquiv_euclideanSpace_conj`: every complex
+  structure on a finite-dimensional real normed space is, in suitable linear coordinates on a
+  Euclidean space, an orthogonal complex structure.
 
 ## References
 
@@ -342,14 +347,14 @@ theorem isStrictlyPositive_neg_mul_self_metricChangeTransport (ω : SymplecticFo
   have hR := ContinuousLinearMap.nonneg_iff_isPositive.mp
     (ContinuousLinearMap.isStrictlyPositive_metricChangeTransport hg).nonneg
   -- `R` is invertible, and `R s♯ R` represents the form `(c, d) ↦ ω (R c) (R d)`.
-  let Φ : W ≃L[ℝ] W := ContinuousLinearEquiv.equivOfInverse' R (CFC.sqrt g♯)
+  let Φ : W ≃L[ℝ] W := ContinuousLinearEquiv.ofContinuousLinearMap R (CFC.sqrt g♯)
     (ContinuousLinearMap.metricChangeTransport_mul_sqrt hg)
     (ContinuousLinearMap.sqrt_mul_metricChangeTransport hg)
   refine (ω.transport Φ.toLinearEquiv.symm).isStrictlyPositive_neg_mul_self fun c d ↦ ?_
   rw [transport_apply, LinearEquiv.symm_symm, mul_apply_eq_comp, mul_apply_eq_comp,
     hR.inner_left_eq_inner_right, continuousLinearMapOfBilin_apply, hs]
-  simp only [ContinuousLinearEquiv.coe_toLinearEquiv, ContinuousLinearEquiv.equivOfInverse'_apply,
-    Φ, R]
+  simp only [ContinuousLinearEquiv.coe_toLinearEquiv,
+    ContinuousLinearEquiv.coe_ofContinuousLinearMap, Φ, R]
 
 /-- **Polar normalization in coordinates.** Let `K : V ≃L W` be any linear isomorphism, and read
 the inner product and the symplectic form of `V` through `K` as the bilinear forms `g` and `s`
@@ -374,13 +379,13 @@ theorem conjContinuousAlgEquiv_toContinuousLinearMap_polarComplexStructure
   have hR := ContinuousLinearMap.nonneg_iff_isPositive.mp
     (ContinuousLinearMap.isStrictlyPositive_metricChangeTransport hgpos).nonneg
   -- `Φ = K⁻¹ R` is a linear isometry from `W` onto `V`, with inverse `R⁻¹ K = √(g♯) K`.
-  let Φ₀ : W ≃L[ℝ] W := ContinuousLinearEquiv.equivOfInverse' R (CFC.sqrt g♯)
+  let Φ₀ : W ≃L[ℝ] W := ContinuousLinearEquiv.ofContinuousLinearMap R (CFC.sqrt g♯)
     (ContinuousLinearMap.metricChangeTransport_mul_sqrt hgpos)
     (ContinuousLinearMap.sqrt_mul_metricChangeTransport hgpos)
   let Φ : W ≃ₗᵢ[ℝ] V := (Φ₀.trans K.symm).toLinearEquiv.isometryOfInner fun c d ↦ by
     simp only [ContinuousLinearEquiv.trans_toLinearEquiv, ContinuousLinearEquiv.toLinearEquiv_symm,
       LinearEquiv.trans_apply, ContinuousLinearEquiv.coe_toLinearEquiv,
-      ContinuousLinearEquiv.equivOfInverse'_apply, ContinuousLinearEquiv.coe_symm_toLinearEquiv,
+      ContinuousLinearEquiv.coe_ofContinuousLinearMap, ContinuousLinearEquiv.coe_symm_toLinearEquiv,
       ← hg, ContinuousLinearMap.apply_metricChangeTransport_metricChangeTransport hgpos, Φ₀, R]
   have hΦ (c : W) : Φ c = K.symm (R c) := rfl
   have hΦsymm (v : V) : Φ.symm v = CFC.sqrt g♯ (K v) := rfl
@@ -447,3 +452,37 @@ theorem exists_compatible_forall_isComplexLinearMap {E G : Type*} [NormedAddComm
     simp [h]
 
 end TauCeti.SymplecticForm
+
+/-! ### Orthogonal coordinates for a complex structure -/
+
+namespace TauCeti.AlmostComplexStructure
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+
+/-- **Orthogonal coordinates for a complex structure.** In suitable linear coordinates
+`L : E ≃L[ℝ] W` on a Euclidean space `W`, a complex structure `A` on a finite-dimensional real
+normed space `E` becomes an orthogonal complex structure `J_c`: `⟪J_c v, J_c w⟫ = ⟪v, w⟫` and
+`L (A v) = J_c (L v)`. -/
+theorem exists_continuousLinearEquiv_euclideanSpace_conj (A : AlmostComplexStructure E) :
+    ∃ (Jc : AlmostComplexStructure (EuclideanSpace ℝ (Fin (Module.finrank ℝ E))))
+      (_ : ∀ v w, ⟪Jc v, Jc w⟫ = ⟪v, w⟫)
+      (L : E ≃L[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ E))), ∀ v, L (A v) = Jc (L v) := by
+  -- The polar normalization of any symplectic form on `W` is an orthogonal complex structure, and
+  -- any two complex structures of the same dimension are linearly conjugate.
+  set W := EuclideanSpace ℝ (Fin (Module.finrank ℝ E))
+  have hW : Module.finrank ℝ W = Module.finrank ℝ E := finrank_euclideanSpace_fin
+  obtain ⟨σ, -⟩ := (A.transport (LinearEquiv.ofFinrankEq E W hW.symm)).exists_tames
+  obtain ⟨φ₁, hφ₁⟩ := A.exists_linearEquiv_I_smul (G := Fin A.complexFinrank → ℂ)
+    (by rw [Module.finrank_fin_fun, A.finrank_real_eq_two_mul_complexFinrank])
+  obtain ⟨φ₂, hφ₂⟩ := σ.polarComplexStructure.exists_linearEquiv_I_smul
+    (G := Fin A.complexFinrank → ℂ)
+    (by rw [Module.finrank_fin_fun, hW, A.finrank_real_eq_two_mul_complexFinrank])
+  refine ⟨σ.polarComplexStructure, σ.inner_polarComplexStructure_apply_apply,
+    (φ₁.symm.trans φ₂).toContinuousLinearEquiv, fun v ↦ ?_⟩
+  have h : φ₁.symm (A v) = Complex.I • φ₁.symm v := by
+    conv_lhs => rw [← φ₁.apply_symm_apply v]
+    rw [← hφ₁, φ₁.symm_apply_apply]
+  rw [LinearEquiv.coe_toContinuousLinearEquiv', LinearEquiv.trans_apply, h, hφ₂,
+    LinearEquiv.trans_apply]
+
+end TauCeti.AlmostComplexStructure

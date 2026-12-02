@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Finance.SimpleStrategy.Basic
 public import TauCeti.Probability.Process.Predictable.Measure
-import Mathlib.MeasureTheory.Function.LpSeminorm.Prod
+import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # Square energy of elementary holdings
@@ -78,6 +78,23 @@ theorem lintegral_enorm_sq_simpleHolding_timeMeasure {τ : ℕ → ℝ≥0}
   rw [Measure.lintegral_enorm_sq_simpleHolding _ hτ (fun _ _ ↦ measurableSet_Ioc)]
   simp only [TauCeti.Probability.timeMeasure_Ioc]
 
+/-- Under finite-horizon Lebesgue time, the pathwise Bochner square integral of a simple
+holding equals the finite-grid sum of squared heights times clipped interval lengths. -/
+theorem integral_sq_simpleHolding_timeMeasure {τ : ℕ → ℝ≥0}
+    (hτ : MonotoneOn τ (Set.Iic n)) (t : ℝ≥0) (ω : Ω) :
+    ∫ s, simpleHolding τ n a s ω ^ 2 ∂TauCeti.Probability.timeMeasure t =
+      ∑ j ∈ range n, a j ω ^ 2 * (↑(min (τ (j + 1)) t) - ↑(min (τ j) t)) := by
+  rw [MeasureTheory.integral_sq_eq_toReal_lintegral_enorm
+      (measurable_simpleHolding (fun _ _ ↦ measurableSet_Ioc) ω).aestronglyMeasurable,
+    Measure.lintegral_enorm_sq_simpleHolding _ hτ (fun _ _ ↦ measurableSet_Ioc),
+    ENNReal.toReal_sum (fun _ _ ↦
+      ENNReal.mul_ne_top (ENNReal.pow_ne_top eNorm_ne_top) (measure_ne_top _ _))]
+  refine sum_congr rfl fun j hj ↦ ?_
+  have hj' := mem_range.mp hj
+  have hle : τ j ≤ τ (j + 1) := hτ (mem_Iic.mpr hj'.le) (mem_Iic.mpr hj') (Nat.le_succ j)
+  simp only [ENNReal.toReal_mul, ENNReal.toReal_pow, toReal_eNorm, Real.norm_eq_abs, sq_abs,
+    TauCeti.Probability.toReal_timeMeasure_Ioc_of_le t hle]
+
 /-- Left-measurable `Lᵖ` heights give predictable `Lᵖ` holdings on every finite horizon.
 No order condition on the grid, boundedness, or finiteness of the sample measure is needed. -/
 theorem memLp_simpleHolding_predictableMeasure {τ : ℕ → ℝ≥0} {mΩ : MeasurableSpace Ω}
@@ -85,17 +102,9 @@ theorem memLp_simpleHolding_predictableMeasure {τ : ℕ → ℝ≥0} {mΩ : Mea
     (ha : ∀ i < n, StronglyMeasurable[ℱ (τ i)] (a i))
     (haLp : ∀ i < n, MemLp (a i) p P) (T : ℝ≥0) :
     MemLp (Function.uncurry (simpleHolding τ n a)) p (ℱ.predictableMeasure P T) := by
-  rw [ℱ.memLp_predictableMeasure_iff P (isStronglyPredictable_simpleHolding ha) T p]
-  have hterm (i : ℕ) (hi : i ∈ range n) : MemLp
-      ((Ioc (τ i) (τ (i + 1)) ×ˢ (univ : Set Ω)).indicator (fun q ↦ a i q.2)) p
-      ((TauCeti.Probability.timeMeasure T).prod P) :=
-    ((haLp i (mem_range.mp hi)).comp_snd _).indicator
-      (measurableSet_Ioc.prod MeasurableSet.univ).nullMeasurableSet
-  convert memLp_finsetSum (range n) hterm using 1
-  ext ⟨t, ω⟩
-  simp only [Function.uncurry_apply_pair, simpleHolding_def]
-  apply sum_congr rfl
-  intro i _
-  by_cases ht : t ∈ Ioc (τ i) (τ (i + 1)) <;> simp [ht]
+  simpa only [Function.uncurry_def, simpleHolding_def] using
+    memLp_finsetSum (range n) fun i hi ↦
+      ℱ.memLp_indicator_Ioc_predictableMeasure T (τ i) (τ (i + 1))
+        (ha i (mem_range.mp hi)) (haLp i (mem_range.mp hi))
 
 end TauCeti.Finance

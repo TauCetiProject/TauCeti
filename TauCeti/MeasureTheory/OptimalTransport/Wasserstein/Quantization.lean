@@ -87,6 +87,17 @@ theorem eLpNorm_infEDist_le_wassersteinEDist {s : Set X} (hν : ∀ᵐ y ∂ν, 
   exact eLpNorm_mono_eNorm_ae (hm.comp_measurePreserving hπ.measurePreserving_fst)
     (hs.mono fun z hz ↦ by simpa using infEDist_le_edist_of_mem hz)
 
+/-- Pushing a measure along a measurable nearest-point selection attains the distance
+to its carrier in every extended Wasserstein exponent. -/
+theorem wassersteinEDist_map_eq_eLpNorm_infEDist
+    (hd : Measurable fun z : X × X ↦ edist z.1 z.2) {T : X → X} (hT : AEMeasurable T μ)
+    {s : Set X} (hs : MeasurableSet s) (hTs : ∀ x, T x ∈ s)
+    (hTd : ∀ x, edist x (T x) = infEDist x s) (p : ℝ≥0∞) :
+    wassersteinEDist p μ (μ.map T) = eLpNorm (fun x ↦ infEDist x s) p μ := by
+  refine le_antisymm ?_ (eLpNorm_infEDist_le_wassersteinEDist ?_ p)
+  · simpa only [hTd] using wassersteinEDist_map_le hd hT p
+  · exact (ae_map_iff hT hs).2 (.of_forall hTs)
+
 variable [MeasurableSingletonClass X]
 
 /-- **The Voronoi quantizer.** For a nonempty finite set `s`, pushing `μ` forward along a
@@ -99,9 +110,8 @@ theorem exists_map_wassersteinEDist_eq_eLpNorm_infEDist
     ∃ T : X → X, Measurable T ∧ (∀ x, T x ∈ s) ∧
       wassersteinEDist p μ (μ.map T) = eLpNorm (fun x ↦ infEDist x s) p μ := by
   obtain ⟨T, hT, hTs, hTd⟩ := exists_measurable_edist_eq_infEDist hs
-  refine ⟨T, hT, hTs, le_antisymm ?_ (eLpNorm_infEDist_le_wassersteinEDist ?_ p)⟩
-  · simpa only [hTd] using wassersteinEDist_map_le hd hT.aemeasurable p
-  · exact (ae_map_iff hT.aemeasurable s.measurableSet).2 (.of_forall hTs)
+  exact ⟨T, hT, hTs, wassersteinEDist_map_eq_eLpNorm_infEDist hd hT.aemeasurable
+    s.measurableSet hTs hTd p⟩
 
 /-- **The quantization error as a problem on finite sets.** For a probability measure `μ`, the
 `N`-point quantization error is the infimum, over the nonempty sets `s` of at most `N` points, of
@@ -119,7 +129,7 @@ theorem wassersteinQuantizationError_eq_iInf_eLpNorm_infEDist
     exact (ae_map_iff hT.aemeasurable s.measurableSet).2 (.of_forall hTs)
   · obtain ⟨s, hsN, hνs⟩ := hcarrier
     have hs : s.Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty]
+      rw [← Finset.ne_empty_iff_nonempty]
       rintro rfl
       simp at hνs
     exact (iInf₂_le s hs).trans ((iInf_le _ hsN).trans
@@ -166,10 +176,10 @@ private theorem exists_finitePart_eq {s : Finset X} (hs : s.card ≤ N) :
   · rintro ⟨i, hi⟩
     split_ifs at hi with h
     · rw [← OnePoint.coe_injective hi]
-      exact (s.equivFin.symm ⟨i, h⟩).2
+      exact (s.equivFin.symm ⟨i, h⟩).property
     · exact absurd hi.symm (OnePoint.coe_ne_infty y)
   · intro hy
-    refine ⟨⟨s.equivFin ⟨y, hy⟩, (s.equivFin ⟨y, hy⟩).2.trans_le hs⟩, ?_⟩
+    refine ⟨⟨s.equivFin ⟨y, hy⟩, (s.equivFin ⟨y, hy⟩).isLt.trans_le hs⟩, ?_⟩
     simp
 
 variable [PseudoMetricSpace X]

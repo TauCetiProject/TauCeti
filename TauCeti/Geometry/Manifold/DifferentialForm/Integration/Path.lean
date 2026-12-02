@@ -39,6 +39,14 @@ concatenation of curves (`TauCeti.pathIntegral_curveConcat`), is natural under p
 (`TauCeti.pathIntegral_congr`) and on the curve away from the endpoints
 (`TauCeti.pathIntegral_congr_of_eqOn_uIoo`).
 
+Along a map `i : N → M` pulling `φ` back to the differential of `f`, the line integral of `φ` along
+`i ∘ c` is the change of `f` along `c` (`TauCeti.pathIntegral_comp_eq_sub_of_mpullback_eq`). For a
+family of such maps `i s` with primitives `f s`, along a curve `s ↦ i s (c s)` moving with the
+family, the change of `f s (c s)` acquires a correction: the integral of the moving-primitive term
+`φ(∂_s i) - ∂_s f` (`TauCeti.movingPrimitiveTerm`,
+`TauCeti.pathIntegral_eq_sub_add_integral_movingPrimitiveTerm`). This is how the boundary of a
+Floer strip contributes to its energy when the boundary Lagrangians move.
+
 ## Main declarations
 
 * `TauCeti.pathIntegral φ γ a b`: the integral of the `1`-form `φ` along `γ` from `a` to `b`.
@@ -56,11 +64,14 @@ concatenation of curves (`TauCeti.pathIntegral_curveConcat`), is natural under p
 * `TauCeti.Manifold.IsPiecewiseContMDiffOn.intervalIntegrable_apply_curveVelocity`: integrability
   along piecewise `C¹` curves.
 * `Function.Periodic.pathIntegral_add_eq`: the integral over a period is independent of its origin.
-* `TauCeti.pathIntegral_comp`: invariance under `C¹` reparametrization.
+* `TauCeti.pathIntegral_comp`, `TauCeti.pathIntegral_comp_of_contDiff`: invariance under `C¹`
+  reparametrization.
 * `TauCeti.pathIntegral_curveConcat`: additivity under concatenation of curves.
 * `TauCeti.exists_contMDiff_loop_pathIntegral_eq_sub`: two smooth curves with common endpoints
   form a smooth loop whose line integral is the difference of theirs.
 * `TauCeti.pathIntegral_mpullback`: naturality under pullback.
+* `TauCeti.movingPrimitiveTerm` and `TauCeti.pathIntegral_eq_sub_add_integral_movingPrimitiveTerm`:
+  the fundamental theorem of calculus along a moving family of maps with exact pullbacks.
 
 ## References
 
@@ -90,6 +101,19 @@ def pathIntegral (φ : RoughForm I M F 1) (γ : ℝ → M) (a b : ℝ) : F :=
 theorem pathIntegral_def (φ : RoughForm I M F 1) (γ : ℝ → M) (a b : ℝ) :
     pathIntegral φ γ a b = ∫ t in a..b, φ (γ t) fun _ ↦ Manifold.curveVelocity I γ t :=
   (rfl)
+
+/-- On a real normed space, the line integral of a rough `1`-form is the
+interval integral of its ordinary derivative formula. -/
+theorem pathIntegral_eq_integral_deriv {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] (φ : RoughForm 𝓘(ℝ, E) E F 1)
+    (γ : ℝ → E) (a b : ℝ) :
+    pathIntegral φ γ a b = ∫ x in a..b,
+      (ContinuousAlternatingMap.ofSubsingleton ℝ E F (0 : Fin 1)).symm (φ (γ x)) (deriv γ x) := by
+  rw [pathIntegral_def]; simp only [Manifold.curveVelocity_eq_deriv]
+  refine intervalIntegral.integral_congr fun x _ ↦ ?_
+  let ψ : E [⋀^Fin 1]→L[ℝ] F := φ (γ x)
+  exact (ContinuousAlternatingMap.ofSubsingleton_symm_apply_apply ℝ E F (0 : Fin 1)
+    ψ (deriv γ x)).symm
 
 /-- The line integral is the interval integral of the pullback of the form to the parameter
 line, evaluated on the unit vector. -/
@@ -373,6 +397,14 @@ theorem pathIntegral_comp_mul_add {φ : RoughForm I M F 1} (hφ : IsSmoothForm I
   pathIntegral_comp hφ hγ (σ := fun t ↦ c * t + d) (σ' := fun _ ↦ c)
     (fun t _ ↦ by simpa using ((hasDerivAt_id t).const_mul c).add_const d) continuousOn_const
 
+/-- The line integral along a reparametrization `γ ∘ σ` by a `C¹` map `σ : ℝ → ℝ` is the line
+integral along `γ` between the image endpoints. -/
+theorem pathIntegral_comp_of_contDiff {φ : RoughForm I M F 1} (hφ : IsSmoothForm I 0 φ)
+    {γ : ℝ → M} (hγ : ContMDiff 𝓘(ℝ, ℝ) I 1 γ) {σ : ℝ → ℝ} (hσ : ContDiff ℝ 1 σ) (a b : ℝ) :
+    pathIntegral φ (γ ∘ σ) a b = pathIntegral φ γ (σ a) (σ b) :=
+  pathIntegral_comp hφ hγ (σ' := deriv σ) (fun t _ ↦ (hσ.differentiable one_ne_zero t).hasDerivAt)
+    (hσ.continuous_deriv le_rfl).continuousOn
+
 /-- The line integral along the reversed curve `t ↦ γ (d - t)` is the negative of the line integral
 along `γ` between the image endpoints. -/
 theorem pathIntegral_comp_sub_left {φ : RoughForm I M F 1} (hφ : IsSmoothForm I 0 φ)
@@ -548,9 +580,120 @@ theorem pathIntegral_eq_zero_of_mem_exactForms [IsManifold I 2 M] {φ : SmoothFo
     (hab : γ a = γ b) : pathIntegral (φ : RoughForm I M ℝ 1) γ a b = 0 := by
   rw [exactForms_succ, LinearMap.mem_range] at hφ
   obtain ⟨g, rfl⟩ := hφ
-  have hg : IsSmoothForm I 1 g.1 :=
+  have hg : IsSmoothForm I 1 g.val :=
     g.isSmoothForm.of_le (by exact_mod_cast le_top)
   rw [mextDerivₗ_apply, pathIntegral_mextDeriv hg hγ, hab, sub_self]
+
+/-! ### Families of maps with exact pullbacks -/
+
+section Family
+
+variable {N : Type*}
+
+/-- The **moving-primitive term** of a family of maps `i s : N → M` and functions `f s : N → F`,
+at the parameter `s` and the point `y`:
+
+`φ(∂_s i(s, y)) - ∂_s f(s, y)`.
+
+When each `i s` pulls `φ` back to the differential of `f s`, as for a family of exact Lagrangians
+with their primitives, this is the correction to the fundamental theorem of calculus along a curve
+`s ↦ i s (c s)` which moves with the family
+(`TauCeti.pathIntegral_eq_sub_add_integral_movingPrimitiveTerm`). It vanishes for a family
+constant in `s` (`TauCeti.movingPrimitiveTerm_const`). -/
+def movingPrimitiveTerm (φ : RoughForm I M F 1) (i : ℝ → N → M) (f : ℝ → N → F) (s : ℝ)
+    (y : N) : F :=
+  φ (i s y) (fun _ ↦ Manifold.curveVelocity I (fun σ ↦ i σ y) s) - deriv (fun σ ↦ f σ y) s
+
+theorem movingPrimitiveTerm_def (φ : RoughForm I M F 1) (i : ℝ → N → M) (f : ℝ → N → F)
+    (s : ℝ) (y : N) :
+    movingPrimitiveTerm φ i f s y =
+      φ (i s y) (fun _ ↦ Manifold.curveVelocity I (fun σ ↦ i σ y) s) - deriv (fun σ ↦ f σ y) s :=
+  (rfl)
+
+/-- A family constant in the parameter has no moving-primitive term. -/
+@[simp]
+theorem movingPrimitiveTerm_const (φ : RoughForm I M F 1) (i : N → M) (f : N → F) (s : ℝ)
+    (y : N) : movingPrimitiveTerm φ (fun _ ↦ i) (fun _ ↦ f) s y = 0 := by
+  rw [movingPrimitiveTerm_def, Manifold.curveVelocity_const, deriv_const, sub_zero]
+  exact (φ (i y)).map_zero
+
+variable {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+  {J : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N]
+
+/-- **The derivative of a moving primitive along a curve.** Let `i σ : N → M` be a family of
+maps and `f σ : N → F` a family of functions, both differentiable jointly in `(σ, y)` at
+`(s, c s)`, such that `i s` pulls the one-form `φ` back to the differential of `f s`. Along a curve
+`c` in `N`, differentiable at `s`, the derivative of `σ ↦ f σ (c σ)` at `s` is `φ` evaluated on the
+velocity of `σ ↦ i σ (c σ)`, minus the moving-primitive term
+`TauCeti.movingPrimitiveTerm φ i f s (c s)`. -/
+theorem hasDerivAt_apply_sub_movingPrimitiveTerm {φ : RoughForm I M F 1} {i : ℝ → N → M}
+    {f : ℝ → N → F} {c : ℝ → N} {s : ℝ}
+    (hi : MDifferentiableAt (𝓘(ℝ, ℝ).prod J) I (Function.uncurry i) (s, c s))
+    (hf : MDifferentiableAt (𝓘(ℝ, ℝ).prod J) 𝓘(ℝ, F) (Function.uncurry f) (s, c s))
+    (hφ : mpullback J I (i s) φ = mextDeriv (RoughForm.ofFunction J (f s)))
+    (hc : MDifferentiableAt 𝓘(ℝ, ℝ) J c s) :
+    HasDerivAt (fun σ ↦ f σ (c σ))
+      (φ (i s (c s)) (fun _ ↦ Manifold.curveVelocity I (fun σ ↦ i σ (c σ)) s) -
+        movingPrimitiveTerm φ i f s (c s)) s := by
+  have hg : MDifferentiableAt 𝓘(ℝ, ℝ) 𝓘(ℝ, F) (fun σ ↦ f σ (c σ)) s :=
+    hf.comp s (mdifferentiableAt_id.prodMk hc)
+  refine (mdifferentiableAt_iff_differentiableAt.mp hg).hasDerivAt.congr_deriv ?_
+  -- Both velocities split into the partial derivative in `s` and the derivative along `c`.
+  rw [← Manifold.curveVelocity_eq_deriv, Manifold.curveVelocity_apply_curve hf hc,
+    Manifold.curveVelocity_apply_curve hi hc, Manifold.curveVelocity_eq_deriv,
+    movingPrimitiveTerm_def]
+  -- Along the map `i s`, the form `φ` is the differential of `f s`.
+  have hfib := mpullback_apply_one (i s) φ (c s) (Manifold.curveVelocity J c s)
+  rw [hφ, mextDeriv_ofFunction_apply] at hfib
+  have hadd := (φ (i s (c s))).map_update_add
+    (fun _ ↦ Manifold.curveVelocity I (fun σ ↦ i σ (c s)) s) 0
+    (Manifold.curveVelocity I (fun σ ↦ i σ (c s)) s)
+    (mfderiv J I (i s) (c s) (Manifold.curveVelocity J c s))
+  simp only [Function.update_eq_const_of_subsingleton, Matrix.vec_single_eq_const] at hadd hfib
+  -- The values live in `F`, read through different tangent spaces.
+  have key (X Y Z W : F) (h : W = Z + Y) : X + Y = W - (Z - X) := by rw [h]; abel
+  exact key _ _ _ _ (hadd.trans (congrArg (_ + ·) hfib.symm))
+
+variable [CompleteSpace F]
+
+/-- **The fundamental theorem of calculus along a moving family with exact pullbacks.** Let
+`i s : N → M` be a family of maps, jointly differentiable in `(s, y)`, pulling the one-form `φ`
+back to the differentials of the functions `f s`, jointly `C¹`. For a `C¹` curve `c` in `N`,
+provided `φ` is interval-integrable along `s ↦ i s (c s)` on `[a, b]`, the line integral of `φ`
+along `s ↦ i s (c s)` from `a` to `b` is the change of the moving primitive `f s (c s)`, plus the
+integral of the moving-primitive term
+`TauCeti.movingPrimitiveTerm φ i f s (c s) = φ(∂_s i) - ∂_s f`.
+For a family constant in `s` this specialises `TauCeti.pathIntegral_comp_eq_sub_of_mpullback_eq`,
+up to the integrability hypothesis, which that theorem does not need. -/
+theorem pathIntegral_eq_sub_add_integral_movingPrimitiveTerm {φ : RoughForm I M F 1}
+    {i : ℝ → N → M} {f : ℝ → N → F}
+    (hi : MDifferentiable (𝓘(ℝ, ℝ).prod J) I (Function.uncurry i))
+    (hf : ContMDiff (𝓘(ℝ, ℝ).prod J) 𝓘(ℝ, F) 1 (Function.uncurry f))
+    (hφ : ∀ s, mpullback J I (i s) φ = mextDeriv (RoughForm.ofFunction J (f s))) {c : ℝ → N}
+    (hc : ContMDiff 𝓘(ℝ, ℝ) J 1 c) {a b : ℝ}
+    (hint : IntervalIntegrable
+      (fun s ↦ φ (i s (c s)) fun _ ↦ Manifold.curveVelocity I (fun σ ↦ i σ (c σ)) s) volume a b) :
+    pathIntegral φ (fun s ↦ i s (c s)) a b =
+      f b (c b) - f a (c a) + ∫ s in a..b, movingPrimitiveTerm φ i f s (c s) := by
+  have hd (s : ℝ) := hasDerivAt_apply_sub_movingPrimitiveTerm (hi _)
+    ((hf _).mdifferentiableAt one_ne_zero) (hφ s) ((hc s).mdifferentiableAt one_ne_zero)
+  -- The derivative of `s ↦ f s (c s)` is continuous, since this function is `C¹`.
+  have hg : ContDiff ℝ 1 fun s ↦ f s (c s) :=
+    contMDiff_iff_contDiff.mp (hf.comp (contMDiff_id.prodMk hc))
+  have hderiv : deriv (fun s ↦ f s (c s)) = fun s ↦
+      φ (i s (c s)) (fun _ ↦ Manifold.curveVelocity I (fun σ ↦ i σ (c σ)) s) -
+        movingPrimitiveTerm φ i f s (c s) := funext fun s ↦ (hd s).deriv
+  have hint' : IntervalIntegrable (fun s ↦
+      φ (i s (c s)) (fun _ ↦ Manifold.curveVelocity I (fun σ ↦ i σ (c σ)) s) -
+        movingPrimitiveTerm φ i f s (c s)) volume a b := by
+    rw [← hderiv]
+    exact (hg.continuous_deriv le_rfl).intervalIntegrable a b
+  have hK : IntervalIntegrable (fun s ↦ movingPrimitiveTerm φ i f s (c s)) volume a b := by
+    simpa using hint.sub hint'
+  rw [pathIntegral_def, ← intervalIntegral.integral_eq_sub_of_hasDerivAt (fun s _ ↦ hd s) hint',
+    intervalIntegral.integral_sub hint hK, sub_add_cancel]
+
+end Family
 
 /-! ### Comparison with oriented interval integration -/
 

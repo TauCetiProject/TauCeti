@@ -6,18 +6,27 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.End
+public import Mathlib.Algebra.Group.PowIterate
 public import Mathlib.Topology.Homeomorph.Defs
 import TauCeti.GroupTheory.Perm.Basic
 
 /-!
 # Semiconjugacy of homeomorphisms
 
-This file relates integer powers of homeomorphisms to integer powers of their underlying
-permutations. In particular, a map intertwining two homeomorphisms also intertwines all of their
-integer powers.
+This file records that the group operations on `X ≃ₜ X` act on points as the identity and
+composition (the `IsOneApplyEqSelf` and `IsMulApplyEqComp` instances), so that natural powers of
+homeomorphisms are iterates, and relates integer powers of homeomorphisms to integer powers of
+their underlying permutations. In particular, a map
+intertwining two homeomorphisms also intertwines all of their integer powers.
 
 ## Main declarations
 
+* The `IsOneApplyEqSelf` and `IsMulApplyEqComp` instances for `X ≃ₜ X`: the unit acts as the
+  identity and the product as composition.
+* `Homeomorph.coe_pow`: the underlying function of a natural power of a homeomorphism is the
+  corresponding iterate.
+* `Homeomorph.coe_pow_symm`: the underlying function of the inverse of a natural power of a
+  homeomorphism is the corresponding iterate of its inverse.
 * `Homeomorph.coe_zpow`: the underlying function of a power of a homeomorphism is the underlying
   function of the corresponding power of its underlying equivalence.
 * `Function.Semiconj.homeomorph_zpow_right`: semiconjugacy of homeomorphisms is preserved by
@@ -29,6 +38,21 @@ public section
 namespace Homeomorph
 
 variable {X : Type*} [TopologicalSpace X]
+
+instance : IsOneApplyEqSelf (X ≃ₜ X) where
+
+instance : IsMulApplyEqComp (X ≃ₜ X) where
+
+/-- The underlying function of the `n`-th power of a homeomorphism is its `n`-th iterate. -/
+@[simp]
+theorem coe_pow (f : X ≃ₜ X) (n : ℕ) : ⇑(f ^ n) = f^[n] :=
+  FunLike.coe_pow_eq_iterate f n
+
+/-- The underlying function of the inverse of the `n`-th power of a homeomorphism is the `n`-th
+iterate of its inverse. -/
+@[simp]
+theorem coe_pow_symm (f : X ≃ₜ X) (n : ℕ) : ⇑(f ^ n).symm = f.symm^[n] := by
+  rw [← inv_def, ← inv_pow, inv_def, coe_pow]
 
 /-- The underlying function of an integer power of a homeomorphism is the underlying function of
 the corresponding power of its underlying equivalence. -/

@@ -5,25 +5,33 @@ Authors: Arend Mellendijk, OpenAI Codex
 -/
 module
 
+public import Mathlib.Algebra.Order.Archimedean.Real.Basic
+public import Mathlib.Data.Nat.Totient
 public import Mathlib.NumberTheory.SelbergSieve
 public import TauCeti.NumberTheory.ArithmeticFunction.EulerProduct
-public import Mathlib.NumberTheory.Harmonic.Bounds
+
+import Mathlib.Tactic.FieldSimp
+import TauCeti.Data.Nat.Totient
+import TauCeti.NumberTheory.SelbergSieve.UnitWeight
 
 /-!
 # Lower bounds for finite Selberg normalizers
 
 The density and harmonic comparisons hold at every real cutoff. The logarithmic comparison
-assumes a nonnegative cutoff.
+`BoundingSieve.log_le_sum_selbergTerms` is a corollary of the coprime diagonal bound in
+`TauCeti.NumberTheory.SelbergSieve.CoprimeDiagonal`.
 The finite-prime argument is adapted from Arend Mellendijk's PNT+ Selberg bounds.
 
 ## Main results
 
 * `BoundingSieve.selbergTerms_le_of_prime_le` compares supported coefficients when the prime
   densities increase.
+* `BoundingSieve.inv_totient_le_selbergTerms`: a supported coefficient is at least `1 / φ(d)`
+  when the densities of the primes of `d` are at least their reciprocals.
 * `BoundingSieve.sum_nu_le_sum_selbergTerms` bounds the density sum for completely multiplicative
   densities, at every real cutoff.
-* `BoundingSieve.sum_inv_le_sum_selbergTerms` and `BoundingSieve.log_le_sum_selbergTerms` use only
-  reciprocal lower bounds on the relevant prime densities.
+* `BoundingSieve.sum_inv_le_sum_selbergTerms` uses only reciprocal lower bounds on the relevant
+  prime densities.
 
 ## References
 
@@ -157,15 +165,13 @@ theorem sum_nu_le_sum_selbergTerms (s : BoundingSieve) (z : ℝ)
 
 private noncomputable def reciprocalDensity (s : BoundingSieve) : BoundingSieve :=
   { s with
-    nu := ⟨fun n ↦ (n : ℝ)⁻¹, by simp⟩
-    nu_mult := ⟨by simp, by intro a b _; simp [Nat.cast_mul, mul_comm]⟩
-    nu_pos_of_prime := by intro p hp _; exact inv_pos.mpr (Nat.cast_pos.mpr hp.pos)
-    nu_lt_one_of_prime := by
-      intro p hp _
-      exact inv_lt_one_of_one_lt₀ (by exact_mod_cast hp.one_lt) }
+    nu := reciprocalNu
+    nu_mult := isMultiplicative_reciprocalNu
+    nu_pos_of_prime := fun _ hp _ ↦ reciprocalNu_pos_iff.2 hp.ne_zero
+    nu_lt_one_of_prime := fun _ hp _ ↦ reciprocalNu_lt_one_iff.2 hp.ne_one }
 
 @[simp] private theorem reciprocalDensity_nu_apply (s : BoundingSieve) (n : ℕ) :
-    (reciprocalDensity s).nu n = (n : ℝ)⁻¹ := (rfl)
+    (reciprocalDensity s).nu n = (n : ℝ)⁻¹ := reciprocalNu_apply n
 
 @[simp] private theorem reciprocalDensity_prodPrimes (s : BoundingSieve) :
     (reciprocalDensity s).prodPrimes = s.prodPrimes := (rfl)
@@ -192,6 +198,18 @@ theorem selbergTerms_le_of_prime_le (s t : BoundingSieve) (d : ℕ)
       (hnu p hp)
       (sub_pos.mpr (nu_bounds_of_mem_primeFactors s hs hp).2)
       (sub_le_sub_left (hnu p hp) 1)
+
+/-- On a sieve-supported index `d` whose primes have densities at least their reciprocals,
+`1 / φ(d) ≤ selbergTerms d`. -/
+theorem inv_totient_le_selbergTerms (s : BoundingSieve) {d : ℕ} (hd : d ∣ s.prodPrimes)
+    (hnu : ∀ p ∈ d.primeFactors, (p : ℝ)⁻¹ ≤ s.nu p) :
+    (φ d : ℝ)⁻¹ ≤ s.selbergTerms d := by
+  have hd0 := (s.squarefree_of_dvd_prodPrimes hd).ne_zero
+  have ht : (reciprocalDensity s).selbergTerms d = (φ d : ℝ)⁻¹ := by
+    simp only [selbergTerms_apply, reciprocalDensity_nu_apply,
+      TauCeti.Nat.prod_inv_one_sub_inv_eq_div_totient (Nat.cast_ne_zero.2 hd0)]
+    field_simp
+  exact ht ▸ selbergTerms_le_of_prime_le s _ d hd (fun p _ ↦ by simp) (by simpa using hnu)
 
 /-- Prime densities at least `1 / p` give a harmonic lower bound for the normalizer.
 Only prime values at or below the cutoff matter; no complete multiplicativity is assumed. -/
@@ -225,16 +243,5 @@ theorem sum_inv_le_sum_selbergTerms (s : BoundingSieve) (z : ℝ)
         have hpd : (p : ℝ) ≤ d := by exact_mod_cast Nat.le_of_mem_primeFactors hp
         exact hpd.trans hdz
       · rfl
-
-/-- The finite Selberg normalizer is at least the logarithm of any nonnegative cutoff
-whose primes are in the sieve and have density at least the reciprocal prime. -/
-theorem log_le_sum_selbergTerms (s : BoundingSieve) (z : ℝ) (hz : 0 ≤ z)
-    (hP : ∀ p : ℕ, p.Prime → (p : ℝ) ≤ z → p ∣ s.prodPrimes)
-    (hnu : ∀ p : ℕ, p.Prime → (p : ℝ) ≤ z → (p : ℝ)⁻¹ ≤ s.nu p) :
-    Real.log z ≤
-      ∑ d ∈ s.prodPrimes.divisors, if (d : ℝ) ≤ z then s.selbergTerms d else 0 := by
-  refine (log_le_harmonic_floor z hz).trans ?_
-  simpa only [harmonic_eq_sum_Icc, Rat.cast_sum, Rat.cast_inv, Rat.cast_natCast] using
-    sum_inv_le_sum_selbergTerms s z hP hnu
 
 end BoundingSieve

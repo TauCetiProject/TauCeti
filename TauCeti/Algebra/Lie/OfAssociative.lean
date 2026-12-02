@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Bilinear
 public import Mathlib.Algebra.Lie.OfAssociative
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
 import Mathlib.RingTheory.Nilpotent.Lemmas
 import Mathlib.Tactic.Module
 import Mathlib.Tactic.NoncommRing
@@ -56,11 +57,16 @@ If `x * x = c • 1` is a scalar, then `ad x` satisfies the cubic `(ad x)³ = 4 
 * `LieHom.leftRegularRep_mem_of_mem`: every left ideal of `A` is invariant.
 * `LieHom.ad_apply_eq_leftRegularRep_sub_mulRight`: the inner derivation action is the difference
   of the left-regular action and right multiplication.
+* `LieAlgebra.ker_ad_eq_centralizer`: the kernel of `ad x` is the centralizer of `x`.
 * `LieAlgebra.ad_comp_ad`: `ad x ∘ ad y` expanded into left and right multiplications.
+* `LieAlgebra.mul_mem_eigenspace_ad_add`, `LieAlgebra.eigenspace_ad_mul_le`: `ad a` is a
+  derivation of the product, so the eigenvalues of `ad a` add on products.
 * `LieAlgebra.ad_pow_three_eq_smul_ad`: `(ad x)³ = 4 c • ad x` when `x * x = c • 1`.
 * `LieSubalgebra.ad_pow_three_eq_smul_ad`: the same cubic for `ad x` on a Lie subalgebra.
 * `LieSubalgebra.commute_coe_iff`: two elements of a Lie subalgebra of `A` commute in `A` exactly
   when their bracket vanishes.
+* `Module.End.commutator_apply`: the bracket of two endomorphisms, applied to a vector.
+* `TauCeti.map_lie_eq_zero`: a ring homomorphism into a commutative ring kills commutators.
 
 ## References
 
@@ -152,6 +158,13 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 
 variable {R : Type u} {A : Type w} [CommRing R] [Ring A] [Algebra R A]
 
+/-- **The kernel of an adjoint operator of an associative algebra is a centralizer**: `⁅x, y⁆`
+vanishes exactly when `y` commutes with `x`. -/
+theorem ker_ad_eq_centralizer (x : A) :
+    LinearMap.ker (ad R A x) = Subalgebra.toSubmodule (Subalgebra.centralizer R {x}) := by
+  ext y
+  simp [Subalgebra.mem_centralizer_iff, Ring.lie_def, sub_eq_zero, eq_comm]
+
 /-- **The composite of two adjoint operators of an associative algebra**, expanded into left and
 right multiplications: `⁅x, ⁅y, z⁆⁆ = x y z - x z y - y z x + z y x`. -/
 theorem ad_comp_ad (x y : A) :
@@ -162,6 +175,21 @@ theorem ad_comp_ad (x y : A) :
   simp only [LinearMap.comp_apply, ad_apply, Ring.lie_def, LinearMap.add_apply,
     LinearMap.sub_apply, LinearMap.mulLeft_apply, LinearMap.mulRight_apply]
   noncomm_ring
+
+/-- **The adjoint operators of an associative algebra are derivations of the product**, so their
+eigenvalues add on products: if `x` and `y` are eigenvectors of `ad a` of eigenvalues `μ` and `ν`,
+then `x * y` is one of eigenvalue `μ + ν`. -/
+theorem mul_mem_eigenspace_ad_add {a x y : A} {μ ν : R} (hx : x ∈ (ad R A a).eigenspace μ)
+    (hy : y ∈ (ad R A a).eigenspace ν) : x * y ∈ (ad R A a).eigenspace (μ + ν) := by
+  rw [Module.End.mem_eigenspace_iff, ad_apply, Ring.lie_def] at hx hy ⊢
+  calc a * (x * y) - x * y * a = (a * x - x * a) * y + x * (a * y - y * a) := by noncomm_ring
+    _ = (μ + ν) • (x * y) := by rw [hx, hy, smul_mul_assoc, mul_smul_comm, add_smul]
+
+/-- The eigenspaces of an adjoint operator of an associative algebra multiply like the pieces of a
+grading: `E_μ * E_ν ≤ E_(μ + ν)`. -/
+theorem eigenspace_ad_mul_le (a : A) (μ ν : R) :
+    (ad R A a).eigenspace μ * (ad R A a).eigenspace ν ≤ (ad R A a).eigenspace (μ + ν) :=
+  Submodule.mul_le.mpr fun _ hx _ hy ↦ mul_mem_eigenspace_ad_add hx hy
 
 /-- **The adjoint action of a square root of a scalar.** If `x * x = c • 1`, then
 `(ad x)³ = 4 c • ad x`, that is `⁅x, ⁅x, ⁅x, y⁆⁆⁆ = 4 c • ⁅x, y⁆`. -/
@@ -200,3 +228,27 @@ theorem ad_pow_three_eq_smul_ad {K : LieSubalgebra R A} {u : K} {c : R}
     LieAlgebra.ad_pow_three_eq_smul_ad hu, LinearMap.smul_apply]
 
 end LieSubalgebra
+
+namespace Module.End
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+variable {R : Type u} {M : Type v} [Semiring R] [AddCommGroup M] [Module R M]
+
+/-- The bracket of two endomorphisms, applied to a vector. -/
+@[simp]
+theorem commutator_apply (X Y : Module.End R M) (m : M) : ⁅X, Y⁆ m = X (Y m) - Y (X m) := by
+  rw [Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp, mul_apply_eq_comp]
+
+end Module.End
+
+namespace TauCeti
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+/-- A ring homomorphism into a commutative ring kills commutators. -/
+theorem map_lie_eq_zero {B C F : Type*} [Ring B] [CommRing C] [FunLike F B C]
+    [RingHomClass F B C] (ε : F) (a b : B) : ε ⁅a, b⁆ = 0 := by
+  rw [Ring.lie_def, map_sub, map_mul, map_mul, mul_comm, sub_self]
+
+end TauCeti

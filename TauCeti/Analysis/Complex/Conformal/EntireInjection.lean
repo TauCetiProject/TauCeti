@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Algebra.Polynomial.Degree.SmallDegree
-import Mathlib.Analysis.Calculus.DSlope
 import Mathlib.Analysis.Complex.OpenMapping
 import Mathlib.Analysis.Complex.RemovableSingularity
+import TauCeti.Analysis.Calculus.DSlope.Basic
 import TauCeti.Analysis.Complex.Conformal.LocalDegree
 
 /-!
@@ -33,6 +33,8 @@ polynomial of degree at most one.
 * `Differentiable.exists_eq_mul_add_of_injective`: an injective entire function is affine.
 * `Differentiable.injective_iff_exists_eq_mul_add`: an entire function is injective exactly when
   it is a nonconstant affine map.
+* `Differentiable.injective_of_injOn_compl`: an entire function that is injective off a finite set
+  is injective.
 
 ## References
 
@@ -143,16 +145,8 @@ theorem exists_eq_mul_add_of_injective (hf : Differentiable ℂ f) (hinj : Injec
   have hd : _root_.deriv φ 0 ≠ 0 :=
     TauCeti.deriv_ne_zero_of_injOn hdiff isOpen_ball hinjφ (mem_ball_self one_pos)
   -- Near `0`, `‖φ w‖` is at least half of `‖φ'(0)‖ ‖w‖`.
-  have hslope : ∀ᶠ w in 𝓝 (0 : ℂ), ‖_root_.deriv φ 0‖ / 2 * ‖w‖ ≤ ‖φ w‖ := by
-    have hc : ContinuousAt (dslope φ 0) 0 :=
-      continuousAt_dslope_same.2 (hdiff.differentiableAt (ball_mem_nhds 0 one_pos))
-    have hpos : 0 < ‖_root_.deriv φ 0‖ := norm_pos_iff.2 hd
-    have hlt : ‖_root_.deriv φ 0‖ / 2 < ‖dslope φ 0 0‖ := by rw [dslope_same]; linarith
-    filter_upwards [hc.norm.eventually (lt_mem_nhds hlt)] with w hw
-    have hφw := sub_smul_dslope φ 0 w
-    rw [sub_zero, hφ0, sub_zero, smul_eq_mul] at hφw
-    rw [← hφw, norm_mul, mul_comm]
-    exact mul_le_mul_of_nonneg_left hw.le (norm_nonneg w)
+  have hslope := TauCeti.eventually_mul_norm_sub_le_norm_sub (half_lt_self (norm_pos_iff.2 hd))
+  simp only [sub_zero, hφ0] at hslope
   -- Hence `‖f z - f 0‖ ≤ 2 ‖z‖ / ‖φ'(0)‖` at infinity, so `f` has linear growth.
   have hO : f =O[cobounded ℂ] (· ^ 1) := by
     refine Asymptotics.IsBigO.of_bound (‖f 0‖ + 2 / ‖_root_.deriv φ 0‖) ?_
@@ -183,5 +177,29 @@ theorem injective_iff_exists_eq_mul_add (hf : Differentiable ℂ f) :
   rintro ⟨a, b, ha, hab⟩ z w h
   rw [hab, hab] at h
   exact mul_left_cancel₀ ha (add_right_cancel h)
+
+/-- An entire function that is injective off a finite set is injective. -/
+theorem injective_of_injOn_compl (hf : Differentiable ℂ f) {s : Set ℂ} (hs : s.Finite)
+    (hinj : InjOn f sᶜ) : Injective f := by
+  -- `f` is not constant, since it is injective on the infinite set `sᶜ`.
+  have hopen : IsOpenMap f := by
+    refine (AnalyticOnNhd.is_constant_or_isOpenMap fun z _ => hf.analyticAt z).resolve_left ?_
+    rintro ⟨w, hw⟩
+    obtain ⟨x, hx, y, hy, hxy⟩ := hs.infinite_compl.nontrivial
+    exact hxy (hinj hx hy ((hw x).trans (hw y).symm))
+  -- If two points had the same value, then by the open mapping theorem disjoint neighbourhoods of
+  -- them would share all values near it, including values not taken on the finite set.
+  intro x y hxy
+  by_contra hne
+  obtain ⟨U, V, hU, hV, hxU, hyV, hUV⟩ := t2_separation hne
+  have hW : f '' U ∩ f '' V ∈ 𝓝 (f x) :=
+    inter_mem ((hopen U hU).mem_nhds (mem_image_of_mem f hxU))
+      (hxy ▸ (hopen V hV).mem_nhds (mem_image_of_mem f hyV))
+  have : Finite (f '' s) := (hs.image f).to_subtype
+  obtain ⟨_, ⟨⟨u, hu, rfl⟩, v, hv, hvu⟩, hus⟩ :=
+    Filter.nonempty_of_mem (nhdsNE_of_nhdsNE_sdiff_finite (nhdsWithin_le_nhds hW) this)
+  have hu' : u ∉ s := fun h => hus (mem_image_of_mem f h)
+  have hv' : v ∉ s := fun h => hus (hvu ▸ mem_image_of_mem f h)
+  exact hUV.ne_of_mem hu hv (hinj hu' hv' hvu.symm)
 
 end Differentiable

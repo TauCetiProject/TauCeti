@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 public import Mathlib.RepresentationTheory.Induced
-import TauCeti.RepresentationTheory.FiniteIndex
 
 /-!
 # General facts about induced representations
@@ -19,29 +19,56 @@ on the groups or on the representations.
 
 ## Main definitions
 
+* `Representation.IndV.lift`: universe-polymorphic Frobenius reciprocity descent of a
+  `G`-equivariant linear map `A →ₗ[k] B` to an `H`-equivariant linear map `IndV φ ρ →ₗ[k] B`.
+* `Representation.IndV.retract`: along an injective homomorphism `φ`, the `k`-linear left inverse
+  `⟦φ x ⊗ a⟧ ↦ ρ x⁻¹ a` of the generator map `a ↦ ⟦1 ⊗ a⟧`, vanishing off the range of `φ`.
 * `Representation.IntertwiningMap.ind`: induction of an intertwining map along `φ`, the unbundled
   form of `Rep.indMap`.
 * `Representation.Equiv.ind`: induction of an equivalence of representations along `φ`.
+* `Representation.indProdEquiv`: induction along `φ` commutes with binary products,
+  `Ind (ρ × σ) ≅ Ind ρ × Ind σ`.
 
 ## Main statements
 
-* `Rep.indMap_hom_mk`: an induced intertwiner acts on the coefficient of each generator.
+* `Rep.indMap_hom_mk`: an induced intertwiner acts on the coefficient of each generator, and
+  `Rep.indMap_hom`: its underlying intertwining map is `Representation.IntertwiningMap.ind`.
 * `Rep.indMap_add`: inducing an intertwiner along `φ` is additive, and `Rep.indFunctor_additive`:
   the same fact as a `CategoryTheory.Functor.Additive` instance for `Rep.indFunctor`.
 * `Rep.indMap_smul` and `Rep.indFunctor_linear`: induction is linear over the coefficient ring.
-* `Representation.IndV.mk_one_injective`: the generator map `a ↦ ⟦1 ⊗ a⟧` is injective for a
-  subgroup.
-* `Rep.indMap_injective` and `Rep.indFunctor_faithful`: induction from a subgroup is faithful.
+* `Representation.IndV.retract_mk`: `Representation.IndV.retract` sends `⟦φ x ⊗ a⟧` to `ρ x⁻¹ a`,
+  and `Representation.IndV.retract_mk_of_notMem_range`: it sends `⟦h ⊗ a⟧` to `0` for `h` outside
+  the range of `φ`.
+* `Representation.IndV.mk_one_injective`: the generator map `a ↦ ⟦1 ⊗ a⟧` is injective along an
+  injective homomorphism.
+* `Representation.ind_apply_map_mk_one`: on `IndV.mk φ ρ 1 a`, the induced action of `φ g`
+  coincides with the original action of `g`.
+* `Representation.IndV.hom_ext_of_comp_mk_one`: two `H`-equivariant maps out of `IndV φ ρ` that
+  agree on the generators `⟦1 ⊗ a⟧` are equal.
+* `Representation.IndV.lift_mk` and `Representation.IndV.lift_comp_ind`: evaluation on generators
+  and `H`-equivariance of `Representation.IndV.lift`.
+* `Representation.iSup_range_indV_mk_eq_top`: the images of the generator maps `a ↦ ⟦h ⊗ a⟧`
+  span an induced representation.
+* `Representation.indV_mk_apply_eq_ind`: the generator map at `h` turns the action of `g` on the
+  coefficient into the induced action of `h⁻¹ φ(g) h`, and `Representation.indV_mk_comp_conjNormal`
+  is the resulting `N`-equivariance for subgroups `N ≤ H` of `G` with `N` normal, twisted by
+  conjugation `n ↦ s n s⁻¹`.
+* `Rep.indMap_injective`: induction along an injective homomorphism is injective on intertwining
+  spaces, and `Rep.indFunctor_faithful`: induction from a subgroup is faithful.
 * `Representation.IntertwiningMap.ind_id`, `Representation.IntertwiningMap.ind_comp`: induction
   of intertwining maps is functorial.
+* `Representation.IntertwiningMap.ind_surjective`: induction preserves surjectivity.
 
 ## Implementation notes
 
 As in `TauCeti/RepresentationTheory/Induction/Projection.lean`, the generator lemmas
-`Representation.IntertwiningMap.ind_mk`, `Representation.Equiv.ind_mk` and
-`Representation.Equiv.ind_symm_mk` are stated with the reducible abbreviation
-`Representation.IndV.mk`, which `simp` unfolds, so they are not `simp` lemmas and are applied by
-`rw`.
+`Representation.ind_apply_map_mk_one`, `Representation.indV_mk_apply_eq_ind`,
+`Representation.IndV.retract_mk`, `Representation.IndV.retract_mk_of_notMem_range`,
+`Representation.IndV.lift_mk`, `Representation.IntertwiningMap.ind_mk`,
+`Representation.Equiv.ind_mk`, `Representation.Equiv.ind_symm_mk`,
+`Representation.indProdEquiv_mk`, and `Representation.indProdEquiv_symm_mk` are stated with the
+reducible abbreviation `Representation.IndV.mk`, which `simp` unfolds, so they are not `simp`
+lemmas and are applied by `rw`.
 -/
 
 public section
@@ -101,24 +128,98 @@ end Rep
 
 namespace Representation
 
-/-- The generator map `a ↦ ⟦1 ⊗ a⟧` from a representation `A` of a subgroup `S` into the carrier
-`(k[G] ⊗ A)_S` of its induced representation is injective. -/
-theorem IndV.mk_one_injective {k : Type u} {G : Type v} [CommRing k] [Group G] (S : Subgroup G)
-    {A : Type w} [AddCommGroup A] [Module k A] (ρ : Representation k S A) :
-    Function.Injective (IndV.mk S.subtype ρ 1) := by
-  classical
-  -- Mathlib's induction-to-coinduction map, evaluated at `1`, is a left inverse.
-  have key (x : A) : (Rep.indToCoind (Rep.of ρ) (IndV.mk S.subtype ρ 1 x)).1 1 = x :=
-    congrFun (TauCeti.indToCoind_mk (A := Rep.of ρ) 1 x) 1 |>.trans
-      (Rep.indToCoindAux_self (A := Rep.of ρ) 1 x)
-  intro a b h
-  rw [← key a, ← key b, h]
-
 section Ind
 
 variable {k G H A B : Type*} [CommRing k] [Group G] [Group H] (φ : G →* H)
   [AddCommGroup A] [Module k A] [AddCommGroup B] [Module k B]
   {ρ : Representation k G A} {σ : Representation k G B}
+
+/-- The `k`-linear retraction of the carrier `(k[H] ⊗ A)_G` of an induced representation along an
+injective homomorphism `φ : G →* H` onto `A`: it sends `⟦φ x ⊗ a⟧` to `ρ x⁻¹ a`, and `⟦h ⊗ a⟧` to
+`0` for `h` outside the range of `φ`. It is a left inverse of the generator map `IndV.mk φ ρ 1`. -/
+noncomputable def IndV.retract {φ : G →* H} (hφ : Function.Injective φ)
+    (ρ : Representation k G A) : IndV φ ρ →ₗ[k] A :=
+  Coinvariants.lift _
+    (TensorProduct.lift <| (Finsupp.lift _ _ _ (Function.extend φ (fun g ↦ ρ g⁻¹) 0)) ∘ₗ
+      (MonoidAlgebra.coeffLinearEquiv k).toLinearMap) fun g ↦ by
+    ext h a
+    by_cases hh : ∃ x, φ x = h
+    · obtain ⟨x, rfl⟩ := hh
+      simp [ofMulAction_single, ← map_mul, ← mul_apply_eq_comp, hφ.extend_apply]
+    · have hh' : ¬∃ x, φ x = φ g * h := fun ⟨x, hx⟩ ↦ hh ⟨g⁻¹ * x, by simp [hx]⟩
+      simp [ofMulAction_single, Function.extend_apply' _ _ _ hh,
+        Function.extend_apply' _ _ _ hh']
+
+/-- `Representation.IndV.retract` sends the generator `⟦φ x ⊗ a⟧` to `ρ x⁻¹ a`. -/
+theorem IndV.retract_mk {φ : G →* H} (hφ : Function.Injective φ) (ρ : Representation k G A)
+    (x : G) (a : A) : IndV.retract hφ ρ (IndV.mk φ ρ (φ x) a) = ρ x⁻¹ a := by
+  simp [IndV.retract, hφ.extend_apply]
+
+/-- `Representation.IndV.retract` vanishes on the generator `⟦h ⊗ a⟧` for `h` outside the range
+of `φ`. -/
+theorem IndV.retract_mk_of_notMem_range {φ : G →* H} (hφ : Function.Injective φ)
+    (ρ : Representation k G A) {h : H} (hh : h ∉ φ.range) (a : A) :
+    IndV.retract hφ ρ (IndV.mk φ ρ h a) = 0 := by
+  simp [IndV.retract, Function.extend_apply' _ _ _ (by simpa using hh)]
+
+/-- The generator map `a ↦ ⟦1 ⊗ a⟧` from a representation `A` of `G` into the carrier
+`(k[H] ⊗ A)_G` of its induced representation along an injective homomorphism `φ : G →* H` is
+injective. -/
+theorem IndV.mk_one_injective {φ : G →* H} (hφ : Function.Injective φ)
+    (ρ : Representation k G A) : Function.Injective (IndV.mk φ ρ 1) :=
+  Function.LeftInverse.injective (g := IndV.retract hφ ρ) fun a ↦ by
+    simpa using IndV.retract_mk hφ ρ 1 a
+
+/-- On the canonical generator `IndV.mk φ ρ 1 a`, the induced action of `φ g` coincides with the
+original action of `g`. -/
+theorem ind_apply_map_mk_one (ρ : Representation k G A) (g : G) (a : A) :
+    ind φ ρ (φ g) (IndV.mk φ ρ 1 a) = IndV.mk φ ρ 1 (ρ g a) := by
+  simp [← Coinvariants.mk_inv_tmul, ofMulAction_single]
+
+/-- Two `H`-equivariant linear maps from `IndV φ ρ` to a representation `τ` of `H` that agree on
+the generators `⟦1 ⊗ a⟧` are equal, since the generators `⟦h ⊗ a⟧ = h⁻¹ • ⟦1 ⊗ a⟧` span
+`IndV φ ρ`. This is the uniqueness half of Frobenius reciprocity. -/
+theorem IndV.hom_ext_of_comp_mk_one {C : Type*} [AddCommGroup C] [Module k C]
+    {τ : Representation k H C} {f g : IndV φ ρ →ₗ[k] C}
+    (hf : ∀ h, f ∘ₗ ind φ ρ h = τ h ∘ₗ f) (hg : ∀ h, g ∘ₗ ind φ ρ h = τ h ∘ₗ g)
+    (h1 : f ∘ₗ IndV.mk φ ρ 1 = g ∘ₗ IndV.mk φ ρ 1) : f = g :=
+  IndV.hom_ext _ _ fun h ↦ LinearMap.ext fun a ↦ by
+    have hmk : IndV.mk φ ρ h a = ind φ ρ h⁻¹ (IndV.mk φ ρ 1 a) := by
+      rw [ind_mk, one_mul, inv_inv]
+    have ha : f (IndV.mk φ ρ 1 a) = g (IndV.mk φ ρ 1 a) := LinearMap.congr_fun h1 a
+    rw [LinearMap.comp_apply f, LinearMap.comp_apply g, hmk, ← LinearMap.comp_apply f,
+      ← LinearMap.comp_apply g, hf, hg, LinearMap.comp_apply (τ h⁻¹) f,
+      LinearMap.comp_apply (τ h⁻¹) g, ha]
+
+/-- **Universal property (Frobenius reciprocity) of `Representation.IndV`.** Any `G`-equivariant
+`k`-linear map `f : A →ₗ[k] B` into an `H`-representation `(B, τ)` (restricted along `φ`) descends
+to an `H`-equivariant `k`-linear map `IndV φ ρ →ₗ[k] B` sending `IndV.mk φ ρ h a` to `τ h⁻¹ (f a)`.
+Unlike `Rep.indResHomEquiv`, the coefficient ring `k`, groups `G`, `H`, and module carriers `A`,
+`B` may lie in independent universes. -/
+noncomputable def IndV.lift {τ : Representation k H B} (f : A →ₗ[k] B)
+    (hf : ∀ g : G, f ∘ₗ ρ g = τ (φ g) ∘ₗ f) : IndV φ ρ →ₗ[k] B :=
+  Coinvariants.lift _
+    (TensorProduct.lift <| (Finsupp.lift _ _ _ fun h ↦ τ h⁻¹ ∘ₗ f) ∘ₗ
+      (MonoidAlgebra.coeffLinearEquiv k).toLinearMap)
+    fun g ↦ by
+      ext h x
+      simp only [LinearMap.coe_comp, Function.comp_apply, MonoidAlgebra.lsingle_apply]
+      have hgx : f (ρ g x) = τ (φ g) (f x) := LinearMap.congr_fun (hf g) x
+      simp [ofMulAction_single, mul_inv_rev, hgx]
+
+/-- Evaluating `Representation.IndV.lift` on a generator `IndV.mk φ ρ h a` yields `τ h⁻¹ (f a)`. -/
+theorem IndV.lift_mk {τ : Representation k H B} (f : A →ₗ[k] B)
+    (hf : ∀ g : G, f ∘ₗ ρ g = τ (φ g) ∘ₗ f) (h : H) (a : A) :
+    IndV.lift φ f hf (IndV.mk φ ρ h a) = τ h⁻¹ (f a) := by
+  simp [IndV.lift]
+
+/-- `Representation.IndV.lift` intertwines the induced representation `Representation.ind φ ρ`
+with `τ`. -/
+theorem IndV.lift_comp_ind {τ : Representation k H B} (f : A →ₗ[k] B)
+    (hf : ∀ g : G, f ∘ₗ ρ g = τ (φ g) ∘ₗ f) (h : H) :
+    IndV.lift φ f hf ∘ₗ ind φ ρ h = τ h ∘ₗ IndV.lift φ f hf := by
+  refine IndV.hom_ext φ ρ fun h' ↦ LinearMap.ext fun a ↦ ?_
+  simp [IndV.lift]
 
 namespace IntertwiningMap
 
@@ -127,7 +228,7 @@ This is the unbundled form of `Rep.indMap`. -/
 noncomputable def ind (f : IntertwiningMap ρ σ) :
     IntertwiningMap (Representation.ind φ ρ) (Representation.ind φ σ) where
   toLinearMap := Coinvariants.map _ _ ⟨f.toLinearMap.lTensor _, by
-    simp [LinearMap.lTensor_comp_map, f.2, LinearMap.map_comp_lTensor]⟩
+    simp [LinearMap.lTensor_comp_map, f.isIntertwining', LinearMap.map_comp_lTensor]⟩
   isIntertwining' _ := by ext; simp
 
 theorem ind_mk (f : IntertwiningMap ρ σ) (h : H) (a : A) :
@@ -142,6 +243,14 @@ theorem ind_comp {C : Type*} [AddCommGroup C] [Module k C] {τ : Representation 
     (f : IntertwiningMap σ τ) (g : IntertwiningMap ρ σ) :
     (f.comp g).ind φ = (f.ind φ).comp (g.ind φ) :=
   IntertwiningMap.ext <| IndV.hom_ext φ _ fun _ => rfl
+
+/-- **Induction preserves surjectivity** of intertwining maps, along any group homomorphism `φ`:
+tensoring with `k[H]` is right exact and passing to coinvariants is surjective. -/
+theorem ind_surjective (f : IntertwiningMap ρ σ) (hf : Function.Surjective f) :
+    Function.Surjective (f.ind φ) := fun y ↦ by
+  obtain ⟨t, rfl⟩ := Coinvariants.mk_surjective _ y
+  obtain ⟨s, rfl⟩ := LinearMap.lTensor_surjective _ hf t
+  exact ⟨Coinvariants.mk _ s, rfl⟩
 
 end IntertwiningMap
 
@@ -166,26 +275,95 @@ theorem ind_symm_mk (e : Equiv ρ σ) (h : H) (b : B) :
 
 end Equiv
 
+/-- The underlying intertwining map of Mathlib's `Rep.indMap` is `IntertwiningMap.ind`. -/
+theorem _root_.Rep.indMap_hom {A B : Rep k G} (f : A ⟶ B) :
+    (Rep.indMap φ f).hom = f.hom.ind φ :=
+  (rfl)
+
+/-- **Induction commutes with binary products**: `Ind_φ (ρ × σ) ≅ Ind_φ ρ × Ind_φ σ`, by
+`⟦h ⊗ (a, b)⟧ ↦ (⟦h ⊗ a⟧, ⟦h ⊗ b⟧)`, the pair of the inductions of the two projections. -/
+noncomputable def indProdEquiv (ρ : Representation k G A) (σ : Representation k G B) :
+    Equiv (Representation.ind φ (ρ.prod σ))
+      ((Representation.ind φ ρ).prod (Representation.ind φ σ)) :=
+  .mk (LinearEquiv.ofLinearMap
+      (((IntertwiningMap.fst k ρ σ).ind φ).toLinearMap.prod
+        ((IntertwiningMap.snd k ρ σ).ind φ).toLinearMap)
+      (((IntertwiningMap.inl k ρ σ).ind φ).toLinearMap.coprod
+        ((IntertwiningMap.inr k ρ σ).ind φ).toLinearMap)
+      -- `ext` reduces both round trips to generators `⟦h ⊗ a⟧`, `⟦h ⊗ b⟧`, `⟦h ⊗ (a, 0)⟧` and
+      -- `⟦h ⊗ (0, b)⟧`, where every induced map acts by its underlying map. Mathlib has no
+      -- evaluation lemmas for `IntertwiningMap.inl`, `inr` or `prod`, so these are unfolded.
+      (by ext <;> simp [IntertwiningMap.ind, IntertwiningMap.inl, IntertwiningMap.inr,
+        IntertwiningMap.prod])
+      (by ext <;> simp [IntertwiningMap.ind, IntertwiningMap.inl, IntertwiningMap.inr,
+        IntertwiningMap.prod]))
+    ((IntertwiningMap.fst k ρ σ).ind φ |>.prod ((IntertwiningMap.snd k ρ σ).ind φ)).isIntertwining'
+
+theorem indProdEquiv_mk (h : H) (a : A) (b : B) :
+    indProdEquiv φ ρ σ (IndV.mk φ (ρ.prod σ) h (a, b)) = (IndV.mk φ ρ h a, IndV.mk φ σ h b) :=
+  (rfl)
+
+theorem indProdEquiv_symm_mk (h : H) (a : A) (b : B) :
+    (indProdEquiv φ ρ σ).symm (IndV.mk φ ρ h a, IndV.mk φ σ h b) =
+      IndV.mk φ (ρ.prod σ) h (a, b) := by
+  rw [← indProdEquiv_mk, Equiv.symm_apply_apply]
+
 end Ind
+
+section Generators
+
+variable {k G G' U : Type*} [CommRing k] [Group G] [Group G'] [AddCommGroup U] [Module k U]
+
+/-- The images of the generator maps `a ↦ ⟦s ⊗ a⟧`, for `s` ranging over the target group, span an
+induced representation. -/
+theorem iSup_range_indV_mk_eq_top (φ : G' →* G) (ρ : Representation k G' U) :
+    ⨆ s : G, LinearMap.range (IndV.mk φ ρ s) = ⊤ := by
+  set P := ⨆ s : G, LinearMap.range (IndV.mk φ ρ s)
+  have h : P.mkQ = 0 := IndV.hom_ext _ _ fun s ↦ LinearMap.ext fun a ↦ by
+    simpa using (le_iSup (fun s : G ↦ LinearMap.range (IndV.mk φ ρ s)) s)
+      (LinearMap.mem_range_self _ a)
+  rw [← Submodule.ker_mkQ P, h, LinearMap.ker_zero]
+
+/-- The generator map at `s` turns the action of `h` on the coefficient into the induced action of
+the conjugate `s⁻¹ φ(h) s`: `⟦s ⊗ h a⟧ = (s⁻¹ φ(h) s) ⟦s ⊗ a⟧`. -/
+theorem indV_mk_apply_eq_ind (φ : G' →* G) (ρ : Representation k G' U) (h : G') (s : G)
+    (a : U) : IndV.mk φ ρ s (ρ h a) = ind φ ρ (s⁻¹ * φ h * s) (IndV.mk φ ρ s a) := by
+  rw [ind_mk]
+  simpa [ofMulAction_single, mul_assoc] using Coinvariants.mk_tmul_inv
+    (ρ := (leftRegular k G).comp φ) (τ := ρ) (MonoidAlgebra.single s (1 : k)) a h⁻¹
+
+variable {H N : Subgroup G} [N.Normal]
+
+/-- For `s ∈ G` and a representation `ρ` of `H ≥ N`, the generator map `a ↦ ⟦s ⊗ a⟧` into
+`Ind_H^G ρ` is `N`-equivariant from `ρ` restricted along `n ↦ s n s⁻¹ : N → H`. -/
+theorem indV_mk_comp_conjNormal (ρ : Representation k H U) (hNH : N ≤ H) (s : G) (n : N) :
+    IndV.mk H.subtype ρ s ∘ₗ
+        ρ ((Subgroup.inclusion hNH).comp (MulAut.conjNormal s).toMonoidHom n) =
+      ind H.subtype ρ (n : G) ∘ₗ IndV.mk H.subtype ρ s := by
+  refine LinearMap.ext fun a ↦ ?_
+  rw [LinearMap.comp_apply, indV_mk_apply_eq_ind, LinearMap.comp_apply]
+  simp [MulAut.conjNormal_apply, mul_assoc]
+
+end Generators
 
 end Representation
 
 namespace Rep
 
-/-- Induction from a subgroup is injective on intertwining spaces. -/
-theorem indMap_injective {k : Type u} {G : Type v} [CommRing k] [Group G] {S : Subgroup G}
-    {V W : Rep.{w'} k S} : Function.Injective (indMap S.subtype : (V ⟶ W) → _) := by
+/-- Induction along an injective homomorphism of groups is injective on intertwining spaces. -/
+theorem indMap_injective {k : Type u} {G : Type v} {H : Type w} [CommRing k] [Group G] [Group H]
+    {φ : G →* H} (hφ : Function.Injective φ) {V W : Rep.{w'} k G} :
+    Function.Injective (indMap φ : (V ⟶ W) → _) := by
   intro f g h
   apply hom_ext
   ext x
-  apply IndV.mk_one_injective S W.ρ
-  simpa using congrArg (fun m : ind S.subtype V ⟶ ind S.subtype W ↦
-    m.hom (IndV.mk S.subtype V.ρ 1 x)) h
+  apply IndV.mk_one_injective hφ W.ρ
+  simpa using congrArg (fun m : ind φ V ⟶ ind φ W ↦ m.hom (IndV.mk φ V.ρ 1 x)) h
 
 /-- Induction from a subgroup is a faithful functor, the functorial form of
 `Rep.indMap_injective`. -/
 instance indFunctor_faithful {k : Type u} {G : Type v} [CommRing k] [Group G] (S : Subgroup G) :
     (indFunctor k S.subtype : Rep.{w'} k S ⥤ Rep k G).Faithful where
-  map_injective h := indMap_injective h
+  map_injective h := indMap_injective S.subtype_injective h
 
 end Rep

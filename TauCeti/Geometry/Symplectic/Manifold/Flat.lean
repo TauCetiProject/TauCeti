@@ -11,7 +11,9 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
 public import TauCeti.Geometry.Manifold.DifferentialForm.Interior
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 import TauCeti.Analysis.Normed.Module.Alternating.Curry
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Section
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
@@ -52,6 +54,9 @@ skew-adjoint everywhere without changing that value.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.interior_injective`: for a nondegenerate form,
   `X ↦ ι_X σ` is injective.
 * `TauCeti.SmoothTwoForm.contMDiff_flat`: the flat maps form a smooth section.
+* `TauCeti.SmoothTwoForm.contMDiff_precomp_comp_flat_comp`: the pullback of a two-form to a
+  smooth vector bundle along `C^m` fibrewise linear maps into the tangent bundle is a `C^m` section
+  of bilinear forms.
 * `TauCeti.SmoothTwoForm.contMDiffAt_sectionAlong_flatL` and
   `TauCeti.SmoothTwoForm.contMDiffAt_sectionAlong_flat`: the flat maps of a smooth family of
   two-forms along a map depend smoothly on the parameter.
@@ -60,6 +65,9 @@ skew-adjoint everywhere without changing that value.
   globally and at each point, in finite dimensions.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.surjective_of_eval₂_map`: a linear map between tangent
   spaces preserving a nondegenerate form is surjective, in finite dimensions.
+* `TauCeti.SmoothTwoForm.flat_const_apply_apply`,
+  `TauCeti.SmoothTwoForm.surjective_flat_const_iff`: the flat maps of the constant two-form of a
+  bilinear form `B` are `B`, and they are onto the continuous dual exactly when `B` is.
 * `TauCeti.SmoothTwoForm.interiorₗ`: contraction of smooth vector fields, as a linear map to smooth
   one-forms.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.interiorEquiv`: for a nondegenerate form in finite
@@ -95,12 +103,12 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 continuous linear map from the tangent space to its dual. -/
 def flat (σ : SmoothTwoForm I M) (x : M) : TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ :=
   -- The tangent space is the model space `E`, whose norm gives continuous currying.
-  ContinuousAlternatingMap.flatL ℝ E ℝ (σ.1 x)
+  ContinuousAlternatingMap.flatL ℝ E ℝ (σ.val x)
 
 /-- The flat map at a point is the currying `ContinuousAlternatingMap.flatL` of the value of the
 form there. -/
 theorem flat_def (σ : SmoothTwoForm I M) (x : M) :
-    σ.flat x = ContinuousAlternatingMap.flatL ℝ E ℝ (σ.1 x) :=
+    σ.flat x = ContinuousAlternatingMap.flatL ℝ E ℝ (σ.val x) :=
   (rfl)
 
 /-- The flat map evaluates as the two-form. -/
@@ -108,20 +116,20 @@ theorem flat_def (σ : SmoothTwoForm I M) (x : M) :
 theorem flat_apply (σ : SmoothTwoForm I M) (x : M) (v w : TangentSpace I x) :
     σ.flat x v w = SmoothBundleForm.eval₂ σ x v w := by
   rw [SmoothBundleForm.eval₂_apply]
-  exact ContinuousAlternatingMap.flatL_apply_apply (E := E) (σ.1 x) v w
+  exact ContinuousAlternatingMap.flatL_apply_apply (E := E) (σ.val x) v w
 
 /-- The interior product `ι_X σ` at a point is the flat map applied to `X`, read as a one-form. -/
 theorem interior_apply_eq_ofSubsingleton_flat (σ : SmoothTwoForm I M)
     (X : (x : M) → TangentSpace I x) (x : M) :
-    RoughForm.interior X σ.1 x =
+    RoughForm.interior X σ.val x =
       ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℝ 0 (σ.flat x (X x)) := by
   rw [RoughForm.interior_apply_eq_curryLeft]
-  exact (ContinuousAlternatingMap.ofSubsingleton_flatL_apply (E := E) (σ.1 x) (X x)).symm
+  exact (ContinuousAlternatingMap.ofSubsingleton_flatL_apply (E := E) (σ.val x) (X x)).symm
 
 /-- For a nondegenerate two-form, a vector field is determined by its contraction with the form:
 if `ι_X σ = ι_Y σ`, then `X = Y`. In particular, the Liouville field of a primitive is unique. -/
 theorem IsNondegenerate.interior_injective (h : σ.IsNondegenerate) :
-    Function.Injective fun X : (x : M) → TangentSpace I x ↦ RoughForm.interior X σ.1 := by
+    Function.Injective fun X : (x : M) → TangentSpace I x ↦ RoughForm.interior X σ.val := by
   intro X Y hXY
   funext x
   rw [← sub_eq_zero]
@@ -180,7 +188,7 @@ theorem contMDiffAt_sectionAlong_flat {EN HN N : Type*} [NormedAddCommGroup EN]
     [ChartedSpace HN N] {n : WithTop ℕ∞} {b : N → M} {σ : N → SmoothTwoForm I M} {m₀ : N}
     (hσ : ContMDiffAt J (I.prod 𝓘(ℝ, E [⋀^Fin 2]→L[ℝ] ℝ)) n
       (fun m ↦ TotalSpace.mk' (E [⋀^Fin 2]→L[ℝ] ℝ)
-        (E := fun x : M ↦ TangentSpace I x [⋀^Fin 2]→L[ℝ] Trivial M ℝ x) (b m) ((σ m).1 (b m)))
+        (E := fun x : M ↦ TangentSpace I x [⋀^Fin 2]→L[ℝ] Trivial M ℝ x) (b m) ((σ m).val (b m)))
       m₀) :
     ContMDiffAt J (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) n
       (fun m ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
@@ -201,22 +209,77 @@ theorem toBilinForm_flat (σ : SmoothTwoForm I M) (x : M) :
   ext v w
   simp
 
+/-! ### Pulling a two-form back to a vector bundle -/
+
+section Pullback
+
+variable {E' H' M' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+  {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M'] [ChartedSpace H' M']
+  {m : ℕ∞ω} {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
+  {W : M' → Type*} [TopologicalSpace (TotalSpace P W)] [∀ x, AddCommGroup (W x)]
+  [∀ x, Module ℝ (W x)] [∀ x, TopologicalSpace (W x)] [FiberBundle P W] [VectorBundle ℝ P W]
+  [ContMDiffVectorBundle m P W I']
+
+variable (σ) in
+/-- **Pulling a two-form back to a vector bundle is smooth.** Let `W` be a `C^m` vector bundle
+over `M'`, with `m` finite or `∞`, and let `L x : W x →L[ℝ] T_(f x) M` be fibrewise linear maps
+whose total-space map `w ↦ L x w` into `TM` is `C^m`. Then the pullbacks `σ_(f x)(L x ·, L x ·)`
+are a `C^m` section of the bundle of bilinear forms on `W`. -/
+theorem contMDiff_precomp_comp_flat_comp [ENat.LEInfty m]
+    {f : M' → M} (L : ∀ x, W x →L[ℝ] TangentSpace I (f x))
+    (hL : ContMDiff (I'.prod 𝓘(ℝ, P)) (I.prod 𝓘(ℝ, E)) m
+      (fun w : TotalSpace P W ↦ (⟨f w.proj, L w.proj w.snd⟩ : TangentBundle I M))) :
+    ContMDiff I' (I'.prod 𝓘(ℝ, P →L[ℝ] P →L[ℝ] ℝ)) m
+      (fun x ↦ TotalSpace.mk' (P →L[ℝ] P →L[ℝ] ℝ) (E := fun x ↦ W x →L[ℝ] W x →L[ℝ] ℝ) x
+        ((ContinuousLinearMap.precomp ℝ (L x)).comp ((σ.flat (f x)).comp (L x)))) := by
+  intro x
+  let e := trivializationAt P W x
+  let b := Module.Basis.ofVectorSpace ℝ P
+  -- The images of the frame sections are `C^m` tangent fields along `f`.
+  have hframe (i) : ContMDiffOn I' I.tangent m
+      (fun y ↦ TotalSpace.mk' E (f y) (L y (e.localFrame b i y))) e.baseSet :=
+    hL.comp_contMDiffOn (e.contMDiffOn_localFrame_baseSet m b i)
+  -- Test the bilinear section on two copies of the local frame.
+  have hform := TauCeti.Manifold.contMDiffOn_bilinear_of_localFrame (I := I') (n := m) b
+    (e := e) subset_rfl
+    (A := fun y ↦ (ContinuousLinearMap.precomp ℝ (L y)).comp ((σ.flat (f y)).comp (L y)))
+    fun i j y hy ↦ by
+    have hpair := (σ.contMDiffAt_eval₂ ((hframe i y hy).contMDiffAt
+      (e.open_baseSet.mem_nhds hy)) ((hframe j y hy).contMDiffAt
+      (e.open_baseSet.mem_nhds hy))).contMDiffWithinAt (s := e.baseSet)
+    rw [Bundle.contMDiffWithinAt_totalSpace_iff] at hpair
+    simpa [Trivial.fiberBundle_trivializationAt'] using hpair.2
+  exact hform.contMDiffAt (e.open_baseSet.mem_nhds (mem_baseSet_trivializationAt _ _ x))
+
+end Pullback
+
+/-- A two-form is nondegenerate exactly when all its flat maps are injective. This is *weak*
+nondegeneracy; in infinite dimensions the flat maps need not be onto the continuous dual. -/
+theorem isNondegenerate_iff_injective_flat :
+    σ.IsNondegenerate ↔ ∀ x, Function.Injective (σ.flat x) := by
+  simp only [isNondegenerate_iff_separatingLeft, ← flat_apply, injective_iff_map_eq_zero,
+    ContinuousLinearMap.ext_iff, zero_apply]
+
 /-- In finite dimensions, the flat map of a two-form at a point is invertible exactly when the
 form is nondegenerate there. -/
 theorem isInvertible_flat_iff [FiniteDimensional ℝ E] {x : M} :
     (σ.flat x).IsInvertible ↔ (σ.bilinFormAt x).Nondegenerate := by
   rw [← toBilinForm_flat]
-  exact ContinuousLinearMap.isInvertible_iff_nondegenerate_toBilinForm (E := E)
+  exact ContinuousLinearMap.isInvertible_iff_nondegenerate_toBilinForm
 
 /-- In finite dimensions, a two-form is nondegenerate exactly when all its flat maps are
 invertible. -/
 theorem isNondegenerate_iff_isInvertible_flat [FiniteDimensional ℝ E] :
     σ.IsNondegenerate ↔ ∀ x, (σ.flat x).IsInvertible := by
   rw [isNondegenerate_iff_forall_ker_bilinFormAt_eq_bot]
-  -- For the alternating form at `x`, nondegeneracy is triviality of the kernel.
-  refine forall_congr' fun x ↦ Iff.symm <| isInvertible_flat_iff.trans ?_
-  exact (SmoothForm.isAlt_bilinFormAt σ x).isRefl.nondegenerate_iff_separatingLeft.trans
-    LinearMap.separatingLeft_iff_ker_eq_bot
+  exact forall_congr' fun x ↦ Iff.symm <| isInvertible_flat_iff.trans
+    (SmoothForm.nondegenerate_bilinFormAt_iff_ker_eq_bot σ x)
+
+/-- In finite dimensions, the points at which a two-form is nondegenerate form an open set. -/
+theorem isOpen_setOf_nondegenerate_bilinFormAt [FiniteDimensional ℝ E] (σ : SmoothTwoForm I M) :
+    IsOpen {x | (σ.bilinFormAt x).Nondegenerate} := by
+  simp_rw [← isInvertible_flat_iff]
+  exact Continuous.isOpen_setOf_clm_bundle_isInvertible σ.contMDiff_flat.continuous
 
 /-- The flat maps of a nondegenerate two-form on a finite-dimensional manifold are invertible. -/
 theorem IsNondegenerate.isInvertible_flat [FiniteDimensional ℝ E] (h : σ.IsNondegenerate)
@@ -236,23 +299,50 @@ theorem IsNondegenerate.surjective_of_eval₂_map [FiniteDimensional ℝ E] (h :
         rw [← hD, hu, ← flat_apply, map_zero, zero_apply]
   exact (LinearMap.injective_iff_surjective (f := (D.toLinearMap : E →ₗ[ℝ] E))).1 hinj
 
+/-! ### Flat maps of constant two-forms -/
+
+section Const
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+
+/-- The flat map of the constant two-form of an alternating continuous bilinear form `B` is `B`,
+read through the identification `NormedSpace.fromTangentSpace` of the tangent space with `V`. -/
+theorem flat_const_apply_apply (B : V →L[ℝ] V →L[ℝ] ℝ) (hB : ∀ v, B v v = 0) (x : V)
+    (v w : TangentSpace 𝓘(ℝ, V) x) :
+    (const B).flat x v w =
+      B (NormedSpace.fromTangentSpace x v) (NormedSpace.fromTangentSpace x w) := by
+  rw [flat_apply, const_apply B hB]
+
+/-- **Strong nondegeneracy of a constant two-form.** The flat map at any point of the constant
+two-form of an alternating continuous bilinear form `B` is onto the continuous dual exactly when
+`B` is: it is `B` composed with continuous linear equivalences. -/
+theorem surjective_flat_const_iff (B : V →L[ℝ] V →L[ℝ] ℝ) (hB : ∀ v, B v v = 0) (x : V) :
+    Function.Surjective ((const B).flat x) ↔ Function.Surjective B := by
+  let e := NormedSpace.fromTangentSpace (𝕜 := ℝ) x
+  have h : ⇑((const B).flat x) = e.symm.arrowCongr (ContinuousLinearEquiv.refl ℝ ℝ) ∘ B ∘ e := by
+    ext v w
+    simp [e, flat_const_apply_apply B hB]
+  rw [h, EquivLike.comp_surjective, EquivLike.surjective_comp]
+
+end Const
+
 /-! ### Contraction of smooth vector fields -/
 
 variable (σ) in
 /-- Contraction `X ↦ ι_X σ = σ(X, ·)` of smooth vector fields into a two-form, as a linear map to
 smooth one-forms. -/
 def interiorₗ : Cₛ^∞⟮I; E, TangentSpace I (M := M)⟯ →ₗ[ℝ] SmoothForm I M ℝ 1 where
-  toFun X := ⟨RoughForm.interior X σ.1, by
+  toFun X := ⟨RoughForm.interior X σ.val, by
     rw [funext (σ.interior_apply_eq_ofSubsingleton_flat X)]
     exact (isSmoothForm_ofSubsingleton_iff.2
       (σ.contMDiff_flat.clm_bundle_apply X.contMDiff)).mem_smoothBundleForms⟩
-  map_add' X Y := Subtype.ext (RoughForm.interior_add_field _ _ σ.1)
-  map_smul' c X := Subtype.ext (RoughForm.interior_smul_field (fun _ ↦ c) X σ.1)
+  map_add' X Y := Subtype.ext (RoughForm.interior_add_field _ _ σ.val)
+  map_smul' c X := Subtype.ext (RoughForm.interior_smul_field (fun _ ↦ c) X σ.val)
 
 /-- The one-form `ι_X σ` is the interior product of `σ` with `X`. -/
 @[simp]
 theorem coe_interiorₗ (X : Cₛ^∞⟮I; E, TangentSpace I (M := M)⟯) :
-    (σ.interiorₗ X : RoughForm I M ℝ 1) = RoughForm.interior X σ.1 :=
+    (σ.interiorₗ X : RoughForm I M ℝ 1) = RoughForm.interior X σ.val :=
   (rfl)
 
 /-- As a section of the bundle of covectors, `ι_X σ` is the flat map applied to `X`. -/
@@ -302,13 +392,13 @@ theorem IsNondegenerate.interiorₗ_interiorEquiv_symm [FiniteDimensional ℝ E]
 @[simp]
 theorem IsNondegenerate.interior_interiorEquiv_symm [FiniteDimensional ℝ E]
     (h : σ.IsNondegenerate) (α : SmoothForm I M ℝ 1) :
-    RoughForm.interior (h.interiorEquiv.symm α) σ.1 = α.1 :=
+    RoughForm.interior (h.interiorEquiv.symm α) σ.val = α.val :=
   congrArg Subtype.val (h.interiorₗ_interiorEquiv_symm α)
 
 /-- The vector field `(σ♭)⁻¹ α` vanishes exactly where `α` does. -/
 theorem IsNondegenerate.interiorEquiv_symm_apply_eq_zero_iff [FiniteDimensional ℝ E]
     (h : σ.IsNondegenerate) (α : SmoothForm I M ℝ 1) (x : M) :
-    h.interiorEquiv.symm α x = 0 ↔ α.1 x = 0 := by
+    h.interiorEquiv.symm α x = 0 ↔ α.val x = 0 := by
   rw [interiorEquiv_symm_apply, (h.isInvertible_flat x).inverse_apply_eq, map_zero,
     ← SmoothForm.degreeOneEquiv_coe_eq_zero_iff, ← ContinuousLinearMap.toLinearMap_zero,
     ContinuousLinearMap.coe_inj]

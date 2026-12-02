@@ -33,6 +33,9 @@ difference has `p`-power denominator and is a `p`-adic integer.
   is a `p`-adic integer at every prime.
 * `Padic.den_eq_one_of_pow_mul_eq_of_norm_rat_le_one`: a `p`-adic integer whose product with a
   power of `p` is an integer is an integer.
+* `TauCeti.ratCircleToPadicQuotient`, `TauCeti.ratCircleToPadicQuotient_coe`: rational inclusion
+  induces an additive map from the full rational circle to `ℚ_p/ℤ_p`, with its equation on
+  rational representatives.
 * `Padic.addCircle_coe_eq_coe_of_eq_add_algebraMap`: two rational numbers agree in `ℚ/ℤ` when their
   difference has `p`-power denominator and lies in `ℤ_p`.
 -/
@@ -116,7 +119,7 @@ theorem exists_nat_eq_pow_mul (k : Nat.Primes → ℕ)
   let S := hS.toFinset
   have hkS {q : Nat.Primes} (hq : q ∉ S) : k q = 0 := by simpa [S] using hq
   refine ⟨∏ q ∈ S, (q : ℕ) ^ k q, fun p ↦ ∏ q ∈ S.erase p, (q : ℕ) ^ k q,
-    Finset.prod_ne_zero_iff.mpr fun q _ ↦ pow_ne_zero _ q.2.ne_zero, fun p ↦ ?_,
+    Finset.prod_ne_zero_iff.mpr fun q _ ↦ pow_ne_zero _ q.property.ne_zero, fun p ↦ ?_,
     fun {p q} hqp ↦ ?_, fun p ↦ ?_⟩
   · by_cases hp : p ∈ S
     · exact (Finset.mul_prod_erase S _ hp).symm
@@ -125,9 +128,34 @@ theorem exists_nat_eq_pow_mul (k : Nat.Primes → ℕ)
     · exact Finset.dvd_prod_of_mem _ (Finset.mem_erase.mpr ⟨hqp, hq⟩)
     · simp [hkS hq]
   · rw [PadicInt.isUnit_iff, PadicInt.norm_natCast_eq_one_iff,
-      Nat.Prime.coprime_iff_not_dvd p.2, Prime.dvd_finsetProd_iff p.2.prime]
+      Nat.Prime.coprime_iff_not_dvd p.property, Prime.dvd_finsetProd_iff p.property.prime]
     rintro ⟨q, hq, hpq⟩
     exact (Finset.mem_erase.mp hq).1
-      (Subtype.ext ((Nat.prime_dvd_prime_iff_eq p.2 q.2).mp (p.2.dvd_of_dvd_pow hpq))).symm
+      (Subtype.ext ((Nat.prime_dvd_prime_iff_eq p.property q.property).mp
+          (p.property.dvd_of_dvd_pow hpq))).symm
 
 end Padic
+
+namespace TauCeti
+
+variable (p : ℕ) [Fact p.Prime]
+
+/-- Rational inclusion induces an additive map from `ℚ/ℤ` to `ℚ_p/ℤ_p`. -/
+noncomputable def ratCircleToPadicQuotient :
+    AddCircle (1 : ℚ) →+ ℚ_[p] ⧸ (1 : Submodule ℤ_[p] ℚ_[p]) :=
+  QuotientAddGroup.lift (AddSubgroup.zmultiples (1 : ℚ))
+    ((1 : Submodule ℤ_[p] ℚ_[p]).mkQ.toAddMonoidHom.comp
+      (Rat.castHom ℚ_[p]).toAddMonoidHom) <| by
+    rw [AddSubgroup.zmultiples_le, AddMonoidHom.mem_ker]
+    simpa [AddMonoidHom.comp_apply] using
+      (Submodule.Quotient.mk_eq_zero (1 : Submodule ℤ_[p] ℚ_[p])).mpr
+        (Submodule.mem_one.mpr ⟨1, map_one (algebraMap ℤ_[p] ℚ_[p])⟩)
+
+/-- The canonical map sends a rational class to its class in `ℚ_p/ℤ_p`. -/
+@[simp]
+theorem ratCircleToPadicQuotient_coe (q : ℚ) :
+    ratCircleToPadicQuotient p (q : AddCircle (1 : ℚ)) =
+      Submodule.Quotient.mk (q : ℚ_[p]) := by
+  simp [ratCircleToPadicQuotient, QuotientAddGroup.lift_mk, AddMonoidHom.comp_apply]
+
+end TauCeti

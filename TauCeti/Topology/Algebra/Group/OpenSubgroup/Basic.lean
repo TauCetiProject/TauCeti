@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.OpenSubgroup
 import Mathlib.Topology.Compactness.LocallyCompact
 import Mathlib.Topology.LocallyConstant.Basic
+import TauCeti.Algebra.Group.Subgroup.Map
 
 /-!
 # Topology of open subgroups and their coset spaces
@@ -29,7 +30,10 @@ preimages. These apply to arbitrary open subgroups, without normality. Separate 
 multiplication makes the target coset spaces discrete; the preimage criterion only needs this
 on the target group of the homomorphism.
 
-## Main instances
+A compact set meets only finitely many left cosets of an open subgroup
+(`IsCompact.finite_image_mk`), since the coset space is discrete.
+
+## Main instances and results
 
 * `OpenSubgroup.instSeparatelyContinuousMul`, `OpenSubgroup.instContinuousMul`,
   `OpenSubgroup.instContinuousInv`, `OpenSubgroup.instIsTopologicalGroup`: topological group
@@ -37,6 +41,14 @@ on the target group of the homomorphism.
 * `OpenSubgroup.instLocallyCompactSpace`, `OpenSubgroup.instWeaklyLocallyCompactSpace`,
   `OpenSubgroup.instCompactSpace`: local compactness and compactness inherited from the ambient
   group, with additive versions on `OpenAddSubgroup`.
+* `OpenSubgroup.directedOn_ge_isCompact_and_le`, `OpenSubgroup.isCoinitial_isCompact_and_le`:
+  compact open subgroups below a given open subgroup `U₀` are downward-directed, and when `U₀` is
+  compact they form a coinitial family in `OpenSubgroup G`.
+* `MonoidHom.continuous_iff_continuous_domRestrict_of_isOpen`: continuity of a homomorphism
+  can be tested on any open subgroup.
+* `IsCompact.finite_image_mk`: a compact set meets only finitely many left cosets of an open
+  subgroup.
+* `Subgroup.isOpen_conjAct_smul_subgroupOf`: for `K` open, `H ∩ aKa⁻¹` is open in `H`.
 -/
 
 public section
@@ -94,6 +106,28 @@ instance instCompactSpace [SeparatelyContinuousMul G] [CompactSpace G] (U : Open
     CompactSpace U :=
   isCompact_iff_compactSpace.mp U.isClosed.isCompact
 
+/-- For any open subgroup `U₀`, the compact open subgroups contained in `U₀` are downward-directed
+(directed under `≥`). -/
+@[to_additive /-- For any open additive subgroup `U₀`, the compact open additive subgroups
+contained in `U₀` are downward-directed (directed under `≥`). -/]
+theorem directedOn_ge_isCompact_and_le [SeparatelyContinuousMul G] (U₀ : OpenSubgroup G) :
+    DirectedOn (· ≥ ·) {V : OpenSubgroup G | IsCompact (V : Set G) ∧ V ≤ U₀} :=
+  directedOn_of_inf_mem fun V₁ V₂ h₁ _ ↦
+    ⟨h₁.1.of_isClosed_subset (V₁ ⊓ V₂).isClosed inf_le_left, inf_le_of_left_le h₁.2⟩
+
+/-- **Cofinality under reverse inclusion.** The compact open subgroups contained in a given compact
+open subgroup `U₀` are coinitial in `OpenSubgroup G` (that is, cofinal in `(OpenSubgroup G)ᵒᵈ`
+under reverse inclusion `≥`): every open subgroup `W` contains `U₀ ⊓ W`. -/
+@[to_additive /-- **Cofinality under reverse inclusion.** The compact open additive subgroups
+contained in a given compact open additive subgroup `U₀` are coinitial in `OpenAddSubgroup G` (that
+is, cofinal in `(OpenAddSubgroup G)ᵒᵈ` under reverse inclusion `≥`): every open additive subgroup
+`W` contains `U₀ ⊓ W`. -/]
+theorem isCoinitial_isCompact_and_le [SeparatelyContinuousMul G] {U₀ : OpenSubgroup G}
+    (hU₀ : IsCompact (U₀ : Set G)) :
+    IsCoinitial {V : OpenSubgroup G | IsCompact (V : Set G) ∧ V ≤ U₀} :=
+  fun W ↦ ⟨U₀ ⊓ W, ⟨hU₀.of_isClosed_subset (U₀ ⊓ W).isClosed inf_le_left, inf_le_left⟩,
+    inf_le_right⟩
+
 variable {H X : Type*} [Group H] [TopologicalSpace H] [TopologicalSpace X]
 
 /-- A map into the coset space of an intersection of open subgroups is continuous if and only
@@ -133,16 +167,13 @@ theorem continuous_mk_comap_iff [SeparatelyContinuousMul H] (U : OpenSubgroup H)
     (hf : Continuous f) {g : X → G} :
     (Continuous fun x ↦ (g x : G ⧸ (U.comap f hf).toSubgroup)) ↔
       (Continuous fun x ↦ (f (g x) : H ⧸ U.toSubgroup)) := by
-  let φ : G ⧸ (U.comap f hf).toSubgroup → H ⧸ U.toSubgroup :=
-    Quotient.map' f fun a b h ↦ by
-      simpa only [QuotientGroup.leftRel_apply, toSubgroup_comap, Subgroup.mem_comap,
-        map_mul, map_inv] using h
   constructor
   · intro h
-    have hφ : Continuous φ :=
-      (QuotientGroup.isQuotientMap_mk _).continuous_iff.mpr
-        (QuotientGroup.continuous_mk.comp hf)
-    exact hφ.comp h
+    have hφ : Continuous (TauCeti.QuotientGroup.mapComap f U.toSubgroup) :=
+      (QuotientGroup.isQuotientMap_mk _).continuous_iff.mpr <| by
+        rw [TauCeti.QuotientGroup.mapComap_comp_mk]
+        exact QuotientGroup.continuous_mk.comp hf
+    exact (hφ.comp h).congr fun x ↦ TauCeti.QuotientGroup.mapComap_mk f U.toSubgroup (g x)
   · intro h
     apply IsLocallyConstant.continuous
     rw [IsLocallyConstant.iff_isOpen_fiber_apply]
@@ -152,9 +183,49 @@ theorem continuous_mk_comap_iff [SeparatelyContinuousMul H] (U : OpenSubgroup H)
           {(g x : G ⧸ (U.comap f hf).toSubgroup)} =
         (fun y ↦ (f (g y) : H ⧸ U.toSubgroup)) ⁻¹' {(f (g x) : H ⧸ U.toSubgroup)} := by
       ext y
-      simp only [Set.mem_preimage, Set.mem_singleton_iff, QuotientGroup.eq]
-      simp only [toSubgroup_comap, Subgroup.mem_comap, map_mul, map_inv]
+      rw [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_preimage, Set.mem_singleton_iff,
+        ← TauCeti.QuotientGroup.mapComap_mk f U.toSubgroup,
+        ← TauCeti.QuotientGroup.mapComap_mk f U.toSubgroup]
+      exact (TauCeti.QuotientGroup.injective_mapComap f U.toSubgroup).eq_iff.symm
     rw [hfiber]
     exact h.isOpen_preimage _ (isOpen_discrete _)
 
 end OpenSubgroup
+
+/-- When left translations on the source and target are continuous, a group homomorphism is
+continuous if and only if its restriction to an open subgroup is continuous. -/
+theorem MonoidHom.continuous_iff_continuous_domRestrict_of_isOpen {G A : Type*}
+    [Group G] [TopologicalSpace G] [ContinuousConstSMul G G]
+    [MulOneClass A] [TopologicalSpace A] [ContinuousConstSMul A A]
+    (ψ : G →* A) {H : Subgroup G} (hH : IsOpen (H : Set G)) :
+    Continuous ψ ↔ Continuous (ψ.domRestrict H) := by
+  refine ⟨fun h ↦ h.comp continuous_subtypeVal, fun h ↦ ?_⟩
+  have h₁ : ContinuousAt ψ 1 :=
+    ((continuousWithinAt_iff_continuousAt_domRestrict ψ H.one_mem).mpr
+      (h.continuousAt (x := 1))).continuousAt (hH.mem_nhds H.one_mem)
+  refine continuous_iff_continuousAt.mpr fun x ↦ ?_
+  have htranslate : ContinuousAt (fun y ↦ x⁻¹ * y) x :=
+    (continuous_const_smul x⁻¹).continuousAt
+  have h₁' : ContinuousAt ψ (x⁻¹ * x) := by simpa using h₁
+  have hpull := h₁'.comp htranslate
+  simpa [Function.comp_def, smul_eq_mul, ← map_mul, mul_assoc] using
+    (continuous_const_smul (ψ x)).continuousAt.comp hpull
+
+/-- A compact set meets only finitely many left cosets of an open subgroup. -/
+theorem IsCompact.finite_image_mk {G : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] {K : Set G} (hK : IsCompact K) (W : OpenSubgroup G) :
+    (((↑) : G → G ⧸ (W : Subgroup G)) '' K).Finite := by
+  have := QuotientGroup.discreteTopology W.isOpen
+  exact (hK.image continuous_quotient_mk').finite_of_discrete
+
+namespace Subgroup
+
+open scoped Pointwise
+
+/-- For `K` open, `H ∩ aKa⁻¹`, as a subgroup of `H`, is open in `H`. -/
+theorem isOpen_conjAct_smul_subgroupOf {G : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] (H : Subgroup G) {K : Subgroup G} (hK : IsOpen (K : Set G))
+    (a : G) : IsOpen ((ConjAct.toConjAct a • K).subgroupOf H : Set H) :=
+  H.subgroupOf_isOpen _ (by rw [coe_pointwise_smul]; exact hK.smul _)
+
+end Subgroup

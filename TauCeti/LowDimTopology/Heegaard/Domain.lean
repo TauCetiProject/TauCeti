@@ -5,12 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Field.Rat
 public import Mathlib.Algebra.Group.Subgroup.Defs
 public import Mathlib.Algebra.Order.Pi
 public import TauCeti.Algebra.Group.AddSubgroup.NonnegativeCoset
 public import TauCeti.GroupTheory.Perm.Basic
 public import TauCeti.LowDimTopology.Heegaard.Generator
+import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Tactic.Abel
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.NormNum.Basic
+import Mathlib.Tactic.Ring
 
 /-!
 # Domains and periodic domains of a pointed Heegaard diagram
@@ -53,10 +58,15 @@ differential of `HF̂` is a finite count.
 * `TauCeti.HeegaardRegionSystem`: intersection data together with the cyclic order of the
   intersection points along each curve, the regions on the two sides of each arc, and the
   regions containing the basepoints.
+* `TauCeti.HeegaardRegionSystem.IsCrossingCompatible`: the four region labels at a transverse
+  crossing of two oriented curves agree.
 * `TauCeti.HeegaardRegionSystem.alphaBoundary`, `TauCeti.HeegaardRegionSystem.betaBoundary`: the
   `α`- and `β`-parts of the boundary of a domain.
 * `TauCeti.HeegaardRegionSystem.alphaArcBoundary`, `TauCeti.HeegaardRegionSystem.betaArcBoundary`:
   the boundary of a `1`-chain on the `α`- or `β`-arcs.
+* `TauCeti.HeegaardRegionSystem.withBasepoints`: the same curves and regions with other
+  basepoints; its generators and domains are those of the original diagram
+  (`TauCeti.HeegaardRegionSystem.isDomainBetween_withBasepoints`).
 * `TauCeti.HeegaardRegionSystem.IsDomainBetween`: `D` is a domain connecting `x` to `y`.
 * `TauCeti.HeegaardRegionSystem.periodicDomains`: the subgroup of periodic domains.
 * `TauCeti.HeegaardRegionSystem.WeaklyAdmissible`: every nonzero periodic domain has both
@@ -97,6 +107,126 @@ namespace TauCeti
 
 universe u v w
 
+namespace HeegaardRegionSystem
+
+section Crossing
+
+variable {A B R : Type*}
+
+/-- Two oriented curves `a` and `b` cross transversally at a point, which is the start of the arc
+of `a` labelled `a₀` and of the arc of `b` labelled `b₀`; the arcs ending there are the
+predecessors `aNext.symm a₀` and `bNext.symm b₀`. The crossing is *compatible* with the region
+labels on the two sides of these four arcs when the four corner regions agree, for one of the two
+local orientations of the crossing. -/
+def IsCrossingCompatible (aNext : Equiv.Perm A) (aLeft aRight : A → R) (bNext : Equiv.Perm B)
+    (bLeft bRight : B → R) (a₀ : A) (b₀ : B) : Prop :=
+  (aLeft (aNext.symm a₀) = bLeft b₀ ∧ aRight (aNext.symm a₀) = bLeft (bNext.symm b₀) ∧
+      aLeft a₀ = bRight b₀ ∧ aRight a₀ = bRight (bNext.symm b₀)) ∨
+    (aLeft (aNext.symm a₀) = bRight (bNext.symm b₀) ∧ aRight (aNext.symm a₀) = bRight b₀ ∧
+      aLeft a₀ = bLeft (bNext.symm b₀) ∧ aRight a₀ = bLeft b₀)
+
+variable {aNext : Equiv.Perm A} {aLeft aRight : A → R} {bNext : Equiv.Perm B}
+  {bLeft bRight : B → R} {a₀ : A} {b₀ : B}
+
+/-- A crossing is compatible exactly when the four corner regions agree for one of the two local
+orientations of the crossing. -/
+theorem isCrossingCompatible_iff :
+    IsCrossingCompatible aNext aLeft aRight bNext bLeft bRight a₀ b₀ ↔
+      (aLeft (aNext.symm a₀) = bLeft b₀ ∧ aRight (aNext.symm a₀) = bLeft (bNext.symm b₀) ∧
+          aLeft a₀ = bRight b₀ ∧ aRight a₀ = bRight (bNext.symm b₀)) ∨
+        (aLeft (aNext.symm a₀) = bRight (bNext.symm b₀) ∧ aRight (aNext.symm a₀) = bRight b₀ ∧
+          aLeft a₀ = bLeft (bNext.symm b₀) ∧ aRight a₀ = bLeft b₀) :=
+  Iff.rfl
+
+/-- At a compatible crossing, the boundaries along the two curves of every region chain cancel:
+the `a`-boundary of the `a`-part of `∂D` and the `b`-boundary of its `b`-part sum to zero there. -/
+theorem IsCrossingCompatible.sum_eq_zero
+    (h : IsCrossingCompatible aNext aLeft aRight bNext bLeft bRight a₀ b₀) (D : R → ℤ) :
+    (D (aLeft (aNext.symm a₀)) - D (aRight (aNext.symm a₀)) - (D (aLeft a₀) - D (aRight a₀))) +
+      (D (bLeft (bNext.symm b₀)) - D (bRight (bNext.symm b₀)) - (D (bLeft b₀) - D (bRight b₀))) =
+      0 := by
+  rcases h with ⟨h₁, h₂, h₃, h₄⟩ | ⟨h₁, h₂, h₃, h₄⟩ <;> rw [h₁, h₂, h₃, h₄] <;> abel
+
+/-- At a compatible crossing, the multiplicities of a region chain at the four corners, read along
+the arcs of either curve, have the same sum. -/
+theorem IsCrossingCompatible.corner_sum_eq
+    (h : IsCrossingCompatible aNext aLeft aRight bNext bLeft bRight a₀ b₀) (D : R → ℤ) :
+    D (aLeft (aNext.symm a₀)) + D (aRight (aNext.symm a₀)) + (D (aLeft a₀) + D (aRight a₀)) =
+      D (bLeft (bNext.symm b₀)) + D (bRight (bNext.symm b₀)) + (D (bLeft b₀) + D (bRight b₀)) := by
+  rcases h with ⟨h₁, h₂, h₃, h₄⟩ | ⟨h₁, h₂, h₃, h₄⟩ <;> rw [h₁, h₂, h₃, h₄] <;> abel
+
+/-- At a compatible crossing, the sum of the multiplicities of `D` at the four corners is twice the
+sum of the coefficients of the `a`- and `b`-parts of `∂D` on the arcs starting there, modulo four,
+after weighting by `1 - u - v` for `u` and `v` in `{0, 1}` whose difference `v - u` is the jump of
+the `a`-part of `∂D` across the crossing. Where `u = v` the crossing is not a corner of the
+`a`-part, and where `u ≠ v` the weight vanishes. -/
+theorem IsCrossingCompatible.four_dvd_mul_cornerSum_sub
+    (h : IsCrossingCompatible aNext aLeft aRight bNext bLeft bRight a₀ b₀) (D : R → ℤ) {u v : ℤ}
+    (hu : u = 0 ∨ u = 1) (hv : v = 0 ∨ v = 1)
+    (ha : D (aLeft (aNext.symm a₀)) - D (aRight (aNext.symm a₀)) - (D (aLeft a₀) - D (aRight a₀)) =
+      v - u) :
+    (4 : ℤ) ∣ (1 - u - v) * (D (aLeft (aNext.symm a₀)) + D (aRight (aNext.symm a₀)) +
+        D (aLeft a₀) + D (aRight a₀)) -
+      2 * ((1 - u - v) * (D (aLeft a₀) - D (aRight a₀) + (D (bLeft b₀) - D (bRight b₀)))) := by
+  have huv : (1 - u - v) * (v - u) = 0 := by
+    rcases hu with rfl | rfl <;> rcases hv with rfl | rfl <;> norm_num
+  rcases h with ⟨h₁, -, h₃, -⟩ | ⟨-, h₂, -, h₄⟩
+  · rw [← h₁, ← h₃]
+    exact ⟨(1 - u - v) * D (aRight a₀), by linear_combination -(1 - u - v) * ha - huv⟩
+  · rw [← h₂, ← h₄]
+    exact ⟨(1 - u - v) * D (aRight (aNext.symm a₀)), by linear_combination (1 - u - v) * ha + huv⟩
+
+/-- At a compatible crossing, the local intersection number of the `a`-part of `∂D` with the
+`b`-part of `∂E` cancels that of the `b`-part of `∂E` with the `a`-part of `∂D`. Each is the sum of
+the coefficients of one boundary on the two arcs at the crossing, times the change across the other
+curve of the sum of the multiplicities on the two sides of the first. -/
+theorem IsCrossingCompatible.cross_add_cross_eq_zero
+    (h : IsCrossingCompatible aNext aLeft aRight bNext bLeft bRight a₀ b₀) (D E : R → ℤ) :
+    (D (aLeft (aNext.symm a₀)) - D (aRight (aNext.symm a₀)) + (D (aLeft a₀) - D (aRight a₀))) *
+        (E (aLeft a₀) + E (aRight a₀) - (E (aLeft (aNext.symm a₀)) + E (aRight (aNext.symm a₀)))) +
+      (E (bLeft (bNext.symm b₀)) - E (bRight (bNext.symm b₀)) + (E (bLeft b₀) - E (bRight b₀))) *
+        (D (bLeft b₀) + D (bRight b₀) - (D (bLeft (bNext.symm b₀)) + D (bRight (bNext.symm b₀)))) =
+      0 := by
+  rcases h with ⟨h₁, h₂, h₃, h₄⟩ | ⟨h₁, h₂, h₃, h₄⟩ <;> rw [h₁, h₂, h₃, h₄] <;> ring
+
+/-- Summation by parts along an oriented curve: pairing the boundary of the `1`-chain `∂X` with
+the corner sums of `Y` equals pairing the sums of the coefficients of `∂X` on the two arcs at each
+point with the change there of the side sums of `Y`. -/
+theorem sum_arcBoundary_mul_cornerSum {P : Type*} [Fintype P] (next : Equiv.Perm P)
+    (left right : P → R) (X Y : R → ℤ) :
+    ∑ q, (X (left (next.symm q)) - X (right (next.symm q)) - (X (left q) - X (right q))) *
+        (Y (left (next.symm q)) + Y (right (next.symm q)) + (Y (left q) + Y (right q))) =
+      ∑ q, (X (left (next.symm q)) - X (right (next.symm q)) + (X (left q) - X (right q))) *
+        (Y (left q) + Y (right q) - (Y (left (next.symm q)) + Y (right (next.symm q)))) := by
+  have h := Equiv.sum_comp next.symm fun q =>
+    (X (left q) - X (right q)) * (Y (left q) + Y (right q))
+  rw [← sub_eq_zero, ← Finset.sum_sub_distrib]
+  calc _ = ∑ q, 2 * ((X (left (next.symm q)) - X (right (next.symm q))) *
+          (Y (left (next.symm q)) + Y (right (next.symm q))) -
+            (X (left q) - X (right q)) * (Y (left q) + Y (right q))) :=
+        Finset.sum_congr rfl fun q _ => by ring
+    _ = 0 := by rw [← Finset.mul_sum, Finset.sum_sub_distrib, h, sub_self, mul_zero]
+
+/-- Summation by parts along an oriented curve, for point measures `m` given by the corner sums of
+`Y` divided by four: pairing the boundary `c` of the `1`-chain `∂X` with `m` equals pairing the
+sums of the coefficients of `∂X` on the two arcs at each point with the change there of the side
+sums of `Y`, divided by four. -/
+theorem sum_mul_cornerSum_div_four {P : Type*} [Fintype P] (next : Equiv.Perm P)
+    (left right : P → R) (X Y : R → ℤ) (c : P → ℤ) (m : P → ℚ)
+    (hc : ∀ q, c q = X (left (next.symm q)) - X (right (next.symm q)) - (X (left q) - X (right q)))
+    (hm : ∀ q, m q = ((Y (left (next.symm q)) + Y (right (next.symm q)) +
+      (Y (left q) + Y (right q)) : ℤ) : ℚ) / 4) :
+    ∑ q, (c q : ℚ) * m q =
+      ((∑ q, (X (left (next.symm q)) - X (right (next.symm q)) + (X (left q) - X (right q))) *
+        (Y (left q) + Y (right q) - (Y (left (next.symm q)) + Y (right (next.symm q)))) : ℤ) :
+          ℚ) / 4 := by
+  rw [← sum_arcBoundary_mul_cornerSum, Int.cast_sum, Finset.sum_div]
+  exact Finset.sum_congr rfl fun q _ => by rw [hc, hm]; push_cast; ring
+
+end Crossing
+
+end HeegaardRegionSystem
+
 /-- The incidence data of a pointed Heegaard diagram needed for domains. On top of the
 intersection data it records, for each intersection point `p`, the next intersection point along
 the oriented `α`- and `β`-curve through `p`, the regions to the left and to the right of the arcs
@@ -131,14 +261,8 @@ structure HeegaardRegionSystem (n : ℕ) (Point : Type u) (Region : Type v) (Bas
   /-- The four region labels around each transverse crossing agree on the `α`- and `β`-arc
   sides. The two alternatives are the two possible local crossing orientations. -/
   crossingCompatible (p : Point) :
-    (alphaLeft (alphaNext.symm p) = betaLeft p ∧
-      alphaRight (alphaNext.symm p) = betaLeft (betaNext.symm p) ∧
-      alphaLeft p = betaRight p ∧
-      alphaRight p = betaRight (betaNext.symm p)) ∨
-    (alphaLeft (alphaNext.symm p) = betaRight (betaNext.symm p) ∧
-      alphaRight (alphaNext.symm p) = betaRight p ∧
-      alphaLeft p = betaLeft (betaNext.symm p) ∧
-      alphaRight p = betaLeft p)
+    HeegaardRegionSystem.IsCrossingCompatible alphaNext alphaLeft alphaRight betaNext betaLeft
+      betaRight p p
   /-- Every region meets an arc, except for the unique region of a diagram with no
   intersection arcs. -/
   regionCovered (r : Region) :
@@ -148,6 +272,7 @@ structure HeegaardRegionSystem (n : ℕ) (Point : Type u) (Region : Type v) (Bas
   basepoint : Basepoint → Region
 
 namespace HeegaardRegionSystem
+
 
 variable {n : ℕ} {Point : Type u} {Region : Type v} {Basepoint : Type w}
   (H : HeegaardRegionSystem n Point Region Basepoint)
@@ -171,6 +296,62 @@ theorem beta_betaNext (p : Point) : H.beta (H.betaNext p) = H.beta p :=
 @[simp]
 theorem beta_betaNext_symm (p : Point) : H.beta (H.betaNext.symm p) = H.beta p := by
   simpa using (H.beta_betaNext (H.betaNext.symm p)).symm
+
+section WithBasepoints
+
+/-- The same curves and regions with the basepoints replaced by basepoints indexed by `B` in the
+regions `b`. Generators and domains do not involve the basepoints, so the generators of
+`H.withBasepoints b` are those of `H`. Forgetting some of the basepoints is the case
+`b = H.basepoint ∘ ι`; for a doubly pointed knot diagram this passes from the knot diagram to the
+diagram of the ambient three-manifold pointed at `w` only. -/
+abbrev withBasepoints {B : Type*} (b : B → Region) : HeegaardRegionSystem n Point Region B :=
+  { H with basepoint := b }
+
+variable {B : Type*} (b : B → Region)
+
+@[simp]
+theorem withBasepoints_basepoint : (H.withBasepoints b).basepoint = b :=
+  (rfl)
+
+@[simp]
+theorem withBasepoints_toHeegaardIntersectionSystem :
+    (H.withBasepoints b).toHeegaardIntersectionSystem = H.toHeegaardIntersectionSystem :=
+  (rfl)
+
+@[simp]
+theorem withBasepoints_alphaLeft : (H.withBasepoints b).alphaLeft = H.alphaLeft :=
+  (rfl)
+
+@[simp]
+theorem withBasepoints_alphaRight : (H.withBasepoints b).alphaRight = H.alphaRight :=
+  (rfl)
+
+@[simp]
+theorem withBasepoints_betaLeft : (H.withBasepoints b).betaLeft = H.betaLeft :=
+  (rfl)
+
+@[simp]
+theorem withBasepoints_betaRight : (H.withBasepoints b).betaRight = H.betaRight :=
+  (rfl)
+
+@[simp]
+theorem withBasepoints_alphaNext : (H.withBasepoints b).alphaNext = H.alphaNext :=
+  (rfl)
+
+@[simp]
+theorem withBasepoints_betaNext : (H.withBasepoints b).betaNext = H.betaNext :=
+  (rfl)
+
+@[simp]
+theorem withBasepoints_basepoint_self : H.withBasepoints H.basepoint = H :=
+  (rfl)
+
+@[simp]
+theorem withBasepoints_withBasepoints {B' : Type*} (b' : B' → Region) :
+    (H.withBasepoints b).withBasepoints b' = H.withBasepoints b' :=
+  (rfl)
+
+end WithBasepoints
 
 section Boundary
 
@@ -245,11 +426,7 @@ theorem boundary_boundary_eq_zero (D : Region → ℤ) :
   funext p
   simp only [Pi.add_apply, Pi.zero_apply, alphaArcBoundary_apply, betaArcBoundary_apply,
     alphaBoundary_apply, betaBoundary_apply]
-  rcases H.crossingCompatible p with ⟨h₁, h₂, h₃, h₄⟩ | ⟨h₁, h₂, h₃, h₄⟩
-  · rw [h₁, h₂, h₃, h₄]
-    abel
-  · rw [h₁, h₂, h₃, h₄]
-    abel
+  exact (H.crossingCompatible p).sum_eq_zero D
 
 /-- A `1`-chain on the `α`-arcs is a cycle exactly when it is a combination of whole `α`-curves,
 that is, constant along each `α`-curve. -/
@@ -262,6 +439,20 @@ that is, constant along each `β`-curve. -/
 theorem betaArcBoundary_eq_zero_iff (c : Point → ℤ) :
     H.betaArcBoundary c = 0 ↔ ∃ b : Fin n → ℤ, ∀ p, c p = b (H.beta p) := by
   simpa [funext_iff] using H.betaNext.forall_comp_symm_sub_eq_zero_iff H.betaNext_isCycleOn c
+
+/-- Summation by parts along the oriented `α`-curves: twice the pairing of the boundary of a
+`1`-chain `c` on the `α`-arcs with `c` itself is minus the sum of the squares of the coefficients
+of that boundary. -/
+theorem two_mul_sum_alphaArcBoundary_mul_self [Fintype Point] (c : Point → ℤ) :
+    2 * ∑ q, H.alphaArcBoundary c q * c q = -∑ q, H.alphaArcBoundary c q ^ 2 :=
+  H.alphaNext.two_mul_sum_comp_symm_sub_mul_self c
+
+/-- Summation by parts along the oriented `β`-curves: twice the pairing of the boundary of a
+`1`-chain `c` on the `β`-arcs with `c` itself is minus the sum of the squares of the coefficients
+of that boundary. -/
+theorem two_mul_sum_betaArcBoundary_mul_self [Fintype Point] (c : Point → ℤ) :
+    2 * ∑ q, H.betaArcBoundary c q * c q = -∑ q, H.betaArcBoundary c q ^ 2 :=
+  H.betaNext.two_mul_sum_comp_symm_sub_mul_self c
 
 end Boundary
 
@@ -283,9 +474,21 @@ theorem isDomainBetween_iff {x y : H.Generator} {D : Region → ℤ} :
         H.betaArcBoundary (H.betaBoundary D) = H.generatorChain x - H.generatorChain y :=
   Iff.rfl
 
+/-- Being a domain between two generators does not involve the basepoints. -/
+theorem isDomainBetween_withBasepoints {B : Type*} (b : B → Region) {x y : H.Generator}
+    {D : Region → ℤ} : (H.withBasepoints b).IsDomainBetween x y D ↔ H.IsDomainBetween x y D :=
+  Iff.rfl
+
 /-- The zero domain connects every generator to itself. -/
 theorem isDomainBetween_zero (x : H.Generator) : H.IsDomainBetween x x 0 := by
   simp
+
+/-- The zero domain connects a generator only to itself. -/
+theorem isDomainBetween_zero_iff {x y : H.Generator} : H.IsDomainBetween x y 0 ↔ x = y := by
+  refine ⟨fun h => H.generatorChain_injective ?_, fun h => h ▸ isDomainBetween_zero x⟩
+  have := h.1
+  rw [map_zero, map_zero] at this
+  exact (sub_eq_zero.mp this.symm).symm
 
 /-- The whole surface connects every generator to itself. -/
 theorem isDomainBetween_one (x : H.Generator) : H.IsDomainBetween x x 1 := by
@@ -351,6 +554,15 @@ theorem mem_periodicDomains_iff {P : Region → ℤ} :
       H.alphaArcBoundary (H.alphaBoundary P) = 0 ∧ H.betaArcBoundary (H.betaBoundary P) = 0 :=
   Iff.rfl
 
+/-- A domain is periodic for the diagram pointed at the region `z` exactly when it vanishes at
+`z` and its `α`- and `β`-parts are cycles. -/
+theorem mem_periodicDomains_withBasepoints_iff {z : Region} {P : Region → ℤ} :
+    P ∈ (H.withBasepoints fun _ : Unit => z).periodicDomains ↔
+      P z = 0 ∧ H.alphaArcBoundary (H.alphaBoundary P) = 0 ∧
+        H.betaArcBoundary (H.betaBoundary P) = 0 :=
+  -- `withBasepoints` changes only `basepoint`, so the boundary maps agree definitionally.
+  ⟨fun h => ⟨h.1 (), h.2⟩, fun h => ⟨fun _ => h.1, h.2⟩⟩
+
 /-- A domain is periodic exactly when it has multiplicity zero at every basepoint and its
 boundary is `∑ aᵢ αᵢ + ∑ bⱼ βⱼ` for some integers `aᵢ`, `bⱼ`. -/
 theorem mem_periodicDomains_iff_exists_curves {P : Region → ℤ} :
@@ -364,6 +576,16 @@ periodic. -/
 theorem isDomainBetween_self_iff {x : H.Generator} {P : Region → ℤ} :
     H.IsDomainBetween x x P ∧ (∀ z, P (H.basepoint z) = 0) ↔ P ∈ H.periodicDomains := by
   simp [and_comm, and_assoc]
+
+/-- A periodic domain connects every generator to itself. -/
+theorem isDomainBetween_of_mem_periodicDomains {P : Region → ℤ} (hP : P ∈ H.periodicDomains)
+    (x : H.Generator) : H.IsDomainBetween x x P :=
+  (isDomainBetween_self_iff.mpr hP).1
+
+/-- A periodic domain has multiplicity zero at every basepoint. -/
+theorem basepoint_eq_zero_of_mem_periodicDomains {P : Region → ℤ} (hP : P ∈ H.periodicDomains)
+    (z : Basepoint) : P (H.basepoint z) = 0 :=
+  (mem_periodicDomains_iff.mp hP).1 z
 
 /-- Given a domain `D` connecting `x` to `y`, another domain `D'` connects `x` to `y` with the
 same basepoint multiplicities as `D` exactly when `D' - D` is periodic. So the domains connecting

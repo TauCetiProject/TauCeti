@@ -13,8 +13,16 @@ public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 
 On a `μ`-null set `s`, the Radon–Nikodym derivative `μ.rnDeriv ν` vanishes `ν`-almost everywhere
 (`MeasureTheory.Measure.ae_rnDeriv_eq_zero_of_measure_eq_zero`): its integral over `s` is
-at most `μ s = 0`. For σ-finite `μ ≪ ν`, a measurable set `Z` and reals `ε`, `L`, it follows that
-`(ε * L)⁺ * μ Z` is the integral over `Z` of the positive part of `ε * L * μ.rnDeriv ν`
+at most `μ s = 0`. Likewise, when `μ ≪ ν` and `ν` admits a Lebesgue decomposition with respect to
+`κ`, vanishing of `ν.rnDeriv κ` forces vanishing of `μ.rnDeriv κ` `κ`-almost everywhere
+(`MeasureTheory.Measure.ae_rnDeriv_eq_zero_imp`), and when `ν` is σ-finite the same holds for
+`.toReal` (`MeasureTheory.Measure.ae_toReal_rnDeriv_eq_zero_imp`). When `μ` and `ν` are both
+dominated by `ξ`, this vanishing condition characterizes `μ ≪ ν`
+(`MeasureTheory.Measure.absolutelyContinuous_iff_ae_rnDeriv_eq_zero_imp`), and `μ ⟂ₘ ν` holds
+exactly when one of `dμ/dξ` and `dν/dξ` vanishes `ξ`-almost everywhere
+(`MeasureTheory.Measure.mutuallySingular_iff_ae_rnDeriv_eq_zero_or`). For σ-finite `μ ≪ ν`, a
+measurable set `Z` and reals `ε`, `L`, it follows that `(ε * L)⁺ * μ Z` is the integral over `Z` of
+the positive part of `ε * L * μ.rnDeriv ν`
 (`MeasureTheory.Measure.toENNReal_mul_measure_eq_setLIntegral_ofReal_mul_rnDeriv`).
 
 The Radon–Nikodym derivative `μ.rnDeriv ν` is a fixed representative of an almost-everywhere
@@ -61,6 +69,89 @@ theorem ae_rnDeriv_eq_zero_of_measure_eq_zero {s : Set α} (hs : μ s = 0) :
   (ae_restrict_iff (measurable_rnDeriv μ ν (measurableSet_singleton 0))).1 <|
     (lintegral_eq_zero_iff (measurable_rnDeriv μ ν)).1 <|
       le_antisymm ((setLIntegral_rnDeriv_le s).trans hs.le) zero_le
+
+/-- If `μ ≪ ν`, then `κ`-almost everywhere the vanishing of `dν/dκ` forces the vanishing of
+`dμ/dκ`. -/
+theorem ae_rnDeriv_eq_zero_imp {κ : Measure α} [ν.HaveLebesgueDecomposition κ] (h : μ ≪ ν) :
+    ∀ᵐ x ∂κ, ν.rnDeriv κ x = 0 → μ.rnDeriv κ x = 0 := by
+  obtain ⟨t, htm, hsing, hκt⟩ := mutuallySingular_singularPart ν κ
+  set s := {x | ν.rnDeriv κ x = 0} ∩ t
+  have hsm : MeasurableSet s := (measurable_rnDeriv ν κ (measurableSet_singleton 0)).inter htm
+  have hνs : ν s = 0 := by
+    rw [haveLebesgueDecomposition_add ν κ, add_apply,
+      measure_mono_null Set.inter_subset_right hsing, zero_add,
+      withDensity_apply _ hsm, setLIntegral_congr_fun hsm fun x hx ↦ hx.1, lintegral_zero]
+  filter_upwards [ae_rnDeriv_eq_zero_of_measure_eq_zero (ν := κ) (h hνs),
+    ae_iff.2 hκt] with x hxs hxt hν₀
+  exact hxs ⟨hν₀, hxt⟩
+
+/-- If `μ ≪ ν` with `ν` σ-finite, then `κ`-almost everywhere the vanishing of `(dν/dκ).toReal`
+forces the vanishing of `(dμ/dκ).toReal`. -/
+theorem ae_toReal_rnDeriv_eq_zero_imp {κ : Measure α} [SigmaFinite ν]
+    [ν.HaveLebesgueDecomposition κ] (h : μ ≪ ν) :
+    ∀ᵐ x ∂κ, (ν.rnDeriv κ x).toReal = 0 → (μ.rnDeriv κ x).toReal = 0 := by
+  filter_upwards [ae_rnDeriv_eq_zero_imp (κ := κ) h, rnDeriv_lt_top ν κ] with x himp hfin hv
+  have hν₀ : ν.rnDeriv κ x = 0 := (ENNReal.toReal_eq_zero_iff _).1 hv |>.resolve_right hfin.ne
+  rw [himp hν₀, ENNReal.toReal_zero]
+
+section Dominated
+
+variable {ξ : Measure α}
+
+/-- For `μ` and `ν` absolutely continuous with respect to `ξ`, `μ ≪ ν` exactly when the density
+`dν/dξ` is nonzero `μ`-almost everywhere. -/
+theorem absolutelyContinuous_iff_ae_rnDeriv_ne_zero [ν.HaveLebesgueDecomposition ξ] (hμ : μ ≪ ξ)
+    (hν : ν ≪ ξ) : μ ≪ ν ↔ ∀ᵐ x ∂μ, ν.rnDeriv ξ x ≠ 0 := by
+  refine ⟨fun h ↦ h.ae_le ((rnDeriv_pos hν).mono fun _ hx ↦ hx.ne'), fun h s hs ↦ ?_⟩
+  rw [← withDensity_rnDeriv_eq ν ξ hν, withDensity_apply_eq_zero (ν.measurable_rnDeriv ξ)] at hs
+  refine measure_mono_null (fun x hx ↦ ?_) (measure_union_null (hμ hs) (ae_iff.mp h))
+  by_cases hx0 : ν.rnDeriv ξ x = 0
+  · exact Or.inr (by simpa using hx0)
+  · exact Or.inl ⟨hx0, hx⟩
+
+/-- For `μ` and `ν` absolutely continuous with respect to `ξ`, `μ ≪ ν` exactly when, `ξ`-almost
+everywhere, the density `dμ/dξ` vanishes wherever `dν/dξ` does. -/
+theorem absolutelyContinuous_iff_ae_rnDeriv_eq_zero_imp [μ.HaveLebesgueDecomposition ξ]
+    [ν.HaveLebesgueDecomposition ξ] (hμ : μ ≪ ξ) (hν : ν ≪ ξ) :
+    μ ≪ ν ↔ ∀ᵐ x ∂ξ, ν.rnDeriv ξ x = 0 → μ.rnDeriv ξ x = 0 := by
+  refine ⟨ae_rnDeriv_eq_zero_imp, fun h ↦ ?_⟩
+  rw [absolutelyContinuous_iff_ae_rnDeriv_ne_zero hμ hν]
+  have h' := ae_withDensity_iff (μ := ξ) (p := fun x ↦ ν.rnDeriv ξ x ≠ 0)
+    (μ.measurable_rnDeriv ξ)
+  rw [withDensity_rnDeriv_eq μ ξ hμ] at h'
+  exact h'.mpr (h.mono fun _ ↦ not_imp_not.mpr)
+
+/-- For `μ` and `ν` absolutely continuous with respect to `ξ`, `μ ⟂ₘ ν` exactly when,
+`ξ`-almost everywhere, one of the densities `dμ/dξ` and `dν/dξ` vanishes. -/
+theorem mutuallySingular_iff_ae_rnDeriv_eq_zero_or [μ.HaveLebesgueDecomposition ξ]
+    [ν.HaveLebesgueDecomposition ξ] (hμ : μ ≪ ξ) (hν : ν ≪ ξ) :
+    μ ⟂ₘ ν ↔ ∀ᵐ x ∂ξ, μ.rnDeriv ξ x = 0 ∨ ν.rnDeriv ξ x = 0 := by
+  -- A measure `ρ ≪ ξ` vanishes on `s` iff `ξ` does on the part of `s` where `dρ/dξ ≠ 0`.
+  have hzero (ρ : Measure α) [ρ.HaveLebesgueDecomposition ξ] (hρ : ρ ≪ ξ) (s : Set α) :
+      ρ s = 0 ↔ ξ ({x | ρ.rnDeriv ξ x ≠ 0} ∩ s) = 0 := by
+    rw [← withDensity_apply_eq_zero (ρ.measurable_rnDeriv _), withDensity_rnDeriv_eq ρ ξ hρ]
+  constructor
+  · rintro ⟨s, -, hμs, hνs⟩
+    rw [hzero μ hμ] at hμs
+    rw [hzero ν hν] at hνs
+    refine ae_iff.mpr (measure_mono_null (fun x hx ↦ ?_) (measure_union_null hμs hνs))
+    simp only [Set.mem_ofPred_eq, not_or] at hx
+    by_cases hxs : x ∈ s
+    · exact Or.inl ⟨hx.1, hxs⟩
+    · exact Or.inr ⟨hx.2, hxs⟩
+  · intro h
+    refine ⟨{x | μ.rnDeriv ξ x = 0},
+      measurableSet_eq_fun (μ.measurable_rnDeriv _) measurable_const, ?_, ?_⟩
+    · rw [hzero μ hμ]
+      convert measure_empty (μ := ξ)
+      ext x
+      simp
+    · rw [hzero ν hν]
+      refine measure_mono_null (fun x hx ↦ ?_) (ae_iff.mp h)
+      simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, Set.mem_compl_iff] at hx ⊢
+      tauto
+
+end Dominated
 
 /-- For `μ ≪ ν` with `μ` σ-finite, a measurable set `Z` and a real `L` which is the extended real
 `c` unless `μ Z = 0`, the term `(ε c)⁺ μ(Z)` is the integral over `Z` of the positive part of

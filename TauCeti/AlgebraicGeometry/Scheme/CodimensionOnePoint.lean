@@ -7,29 +7,46 @@ module
 
 public import Mathlib.AlgebraicGeometry.Properties
 public import Mathlib.Order.KrullDimension
+import Mathlib.RingTheory.Ideal.MinimalPrime.Localization
+import Mathlib.Topology.KrullDimension
+import TauCeti.RingTheory.Ideal.Height
 
 /-!
 # Codimension-one points of a scheme
 
 A point of a scheme has codimension one when its coheight for the specialization order is one,
 equivalently when it is the generic point of an irreducible closed subset of codimension one.
-This file introduces the subtype of such points and records the one order-theoretic fact about
-them that does not mention any further structure: a codimension-one point has no codimension-one
-generization other than itself.
+This file introduces the subtype of such points and records two facts about them that do not
+mention any further structure: a codimension-one point has no codimension-one generization other
+than itself, and, for an irreducible scheme with Noetherian underlying space, a nonempty open
+subset contains all but finitely many codimension-one points. The second fact is deduced from
+Mathlib's `NoetherianSpace.finite_coheight_one_of_closure_ne_univ` applied to the closed
+complement.
 
 Codimension-one points index prime divisors, and they arise as centres of places of the function
-field; this file holds only the common definition, independent of either theory.
+field; this file holds only the common definition and these two facts, independent of either
+theory.
 
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.CodimensionOnePoint`: the codimension-one points of a scheme.
 * `TauCeti.AlgebraicGeometry.CodimensionOnePoint.eq_of_specializes`: a codimension-one
   generization of a codimension-one point is equal to it.
+* `TauCeti.AlgebraicGeometry.CodimensionOnePoint.finite_setOfPred_notMem`: a nonempty open of an
+  irreducible scheme with Noetherian underlying space misses only finitely many codimension-one
+  points.
+* `TauCeti.AlgebraicGeometry.CodimensionOnePoint.mem_minimalPrimes_of_notMem_basicOpen` and
+  `TauCeti.AlgebraicGeometry.CodimensionOnePoint.ofMemMinimalPrimes`: for a nonzerodivisor `a` of a
+  Noetherian ring `R`, the codimension-one points of `Spec R` outside `D(a)` are the primes minimal
+  over `a`.
+* `TauCeti.AlgebraicGeometry.CodimensionOnePoint.mapOfIsOpenImmersion`: pushforward of a
+  codimension-one point along an open immersion, with its injectivity, range characterization,
+  and functoriality lemmas.
 -/
 
 public section
 
-open Order AlgebraicGeometry
+open CategoryTheory Order AlgebraicGeometry TopologicalSpace
 
 namespace TauCeti
 
@@ -42,14 +59,111 @@ that is, the generic point of an irreducible closed subset of codimension one. -
 abbrev CodimensionOnePoint (X : Scheme.{u}) : Type u :=
   {x : X // coheight x = 1}
 
+namespace CodimensionOnePoint
+
 /-- A codimension-one point admits no codimension-one generization other than itself. -/
-lemma CodimensionOnePoint.eq_of_specializes {X : Scheme.{u}} {x y : CodimensionOnePoint X}
+lemma eq_of_specializes {X : Scheme.{u}} {x y : CodimensionOnePoint X}
     (h : (y : X) ⤳ (x : X)) : y = x := by
   refine Subtype.ext (h.antisymm ?_).eq
   by_contra hxy
   have := coheight_add_one_le <|
     lt_of_le_not_ge (Scheme.le_iff_specializes.mpr h) (mt Scheme.le_iff_specializes.mp hxy)
   norm_num [x.property, y.property] at this
+
+/-- A nonempty open subset of an irreducible scheme with Noetherian underlying space contains all
+but finitely many codimension-one points. -/
+lemma finite_setOfPred_notMem {X : Scheme.{u}} [IrreducibleSpace X]
+    [NoetherianSpace X] (U : X.Opens) [Nonempty U] :
+    {x : CodimensionOnePoint X | (x : X) ∉ U}.Finite := by
+  have hU := U.isOpen.isClosed_compl
+  have : QuasiSober ((U : Set X)ᶜ : Set X) := hU.isClosedEmbedding_subtypeVal.quasiSober
+  refine ((NoetherianSpace.finite_coheight_one_of_closure_ne_univ (p := (U : Set X)ᶜ) ?_).preimage
+    Subtype.val_injective.injOn).subset fun x hx ↦ ⟨hx, x.property⟩
+  rw [hU.closure_eq]
+  exact fun h ↦ (Set.nonempty_coe_sort.mp ‹Nonempty U›).ne_empty (compl_eq_top.mp h)
+
+/-- Pushforward of a codimension-one point along an open immersion. -/
+def mapOfIsOpenImmersion {U X : Scheme.{u}} (j : U ⟶ X) [IsOpenImmersion j]
+    (y : CodimensionOnePoint U) : CodimensionOnePoint X :=
+  ⟨j y, (coheight_eq_of_isOpenImmersion j).trans y.property⟩
+
+/-- Coercing `CodimensionOnePoint.mapOfIsOpenImmersion j y` to `X` gives `j y`. -/
+@[simp] theorem coe_mapOfIsOpenImmersion {U X : Scheme.{u}} (j : U ⟶ X) [IsOpenImmersion j]
+    (y : CodimensionOnePoint U) : (mapOfIsOpenImmersion j y : X) = j y := (rfl)
+
+/-- `CodimensionOnePoint.mapOfIsOpenImmersion j` is injective. -/
+theorem mapOfIsOpenImmersion_injective {U X : Scheme.{u}} (j : U ⟶ X) [IsOpenImmersion j] :
+    Function.Injective (mapOfIsOpenImmersion j) :=
+  fun _ _ h ↦ Subtype.ext (j.isOpenEmbedding.injective (congrArg Subtype.val h))
+
+/-- `CodimensionOnePoint.mapOfIsOpenImmersion j` is injective in simp normal form. -/
+@[simp] theorem mapOfIsOpenImmersion_eq_iff {U X : Scheme.{u}} (j : U ⟶ X) [IsOpenImmersion j]
+    {y₁ y₂ : CodimensionOnePoint U} :
+    mapOfIsOpenImmersion j y₁ = mapOfIsOpenImmersion j y₂ ↔ y₁ = y₂ :=
+  (mapOfIsOpenImmersion_injective j).eq_iff
+
+/-- A codimension-one point lies in the range of `mapOfIsOpenImmersion j` iff its underlying point
+lies in `Set.range j` (not `@[simp]`; see `range_mapOfIsOpenImmersion`). -/
+theorem mem_range_mapOfIsOpenImmersion {U X : Scheme.{u}} (j : U ⟶ X) [IsOpenImmersion j]
+    {η : CodimensionOnePoint X} :
+    η ∈ Set.range (mapOfIsOpenImmersion j) ↔ (η : X) ∈ Set.range j :=
+  ⟨fun ⟨y, hy⟩ ↦ ⟨y, congrArg Subtype.val hy⟩, fun ⟨u, hu⟩ ↦
+    ⟨⟨u, (coheight_eq_of_isOpenImmersion j).symm.trans (hu.symm ▸ η.property)⟩, Subtype.ext hu⟩⟩
+
+/-- The range of `mapOfIsOpenImmersion j` is the preimage of `Set.range j` under coercion. -/
+@[simp] theorem range_mapOfIsOpenImmersion {U X : Scheme.{u}} (j : U ⟶ X) [IsOpenImmersion j] :
+    Set.range (mapOfIsOpenImmersion j) = Subtype.val ⁻¹' Set.range j :=
+  Set.ext fun _ ↦ mem_range_mapOfIsOpenImmersion j
+
+/-- Pushforward of codimension-one points along the identity is the identity. -/
+@[simp] theorem mapOfIsOpenImmersion_id {X : Scheme.{u}} (y : CodimensionOnePoint X) :
+    mapOfIsOpenImmersion (𝟙 X) y = y := Subtype.ext (by simp)
+
+/-- Pushforward of codimension-one points is functorial under composition of open immersions. -/
+@[simp] theorem mapOfIsOpenImmersion_comp {U V X : Scheme.{u}} (f : U ⟶ V) (g : V ⟶ X)
+    [IsOpenImmersion f] [IsOpenImmersion g] (y : CodimensionOnePoint U) :
+    mapOfIsOpenImmersion (f ≫ g) y = mapOfIsOpenImmersion g (mapOfIsOpenImmersion f y) :=
+  Subtype.ext (Scheme.Hom.comp_apply f g y.val)
+
+section BasicOpen
+
+variable {R : Type u} [CommRing R] [IsNoetherianRing R] {a : R}
+
+/-- For a nonzerodivisor `a` of a Noetherian ring `R`, a codimension-one point of `Spec R` outside
+`D(a)` is a prime minimal over `a`. -/
+theorem mem_minimalPrimes_of_notMem_basicOpen (ξ : CodimensionOnePoint (Spec (.of R)))
+    (ha : a ∈ nonZeroDivisors R) (hξ : (ξ : Spec (.of R)) ∉ PrimeSpectrum.basicOpen a) :
+    ξ.val.asIdeal ∈ (Ideal.span {a}).minimalPrimes := by
+  have : ξ.val.asIdeal.IsPrime := ξ.val.isPrime
+  exact Ideal.mem_minimalPrimes_of_height_le
+    ((Ideal.span_singleton_le_iff_mem _).2 (not_not.mp hξ))
+    (by rw [(idealHeight_eq_coheight (.of R) ξ).trans ξ.property]
+        exact Ideal.one_le_height_span_singleton_of_mem_nonZeroDivisors ha)
+
+/-- For a nonzerodivisor `a` of a Noetherian ring `R`, a prime `P` minimal over `a` as a
+codimension-one point of `Spec R`, by Krull's principal ideal theorem. It lies outside `D(a)`,
+see `TauCeti.AlgebraicGeometry.CodimensionOnePoint.ofMemMinimalPrimes_notMem_basicOpen`. -/
+def ofMemMinimalPrimes (ha : a ∈ nonZeroDivisors R) {P : Ideal R}
+    (hP : P ∈ (Ideal.span {a}).minimalPrimes) : CodimensionOnePoint (Spec (.of R)) :=
+  ⟨⟨P, hP.1.1⟩, (idealHeight_eq_coheight (.of R) ⟨P, hP.1.1⟩).symm.trans <|
+    Ideal.height_eq_one_of_mem_minimalPrimes_span_singleton
+      (fun _ hq h ↦ notMem_nonZeroDivisors_of_mem_mem_minimalPrimes h hq ha) hP⟩
+
+/-- The prime of `CodimensionOnePoint.ofMemMinimalPrimes ha hP` is `P`. -/
+@[simp] theorem asIdeal_ofMemMinimalPrimes (ha : a ∈ nonZeroDivisors R) {P : Ideal R}
+    (hP : P ∈ (Ideal.span {a}).minimalPrimes) :
+    (ofMemMinimalPrimes ha hP).val.asIdeal = P :=
+  (rfl)
+
+/-- A prime minimal over `a`, as a codimension-one point of `Spec R`, lies outside `D(a)`. -/
+theorem ofMemMinimalPrimes_notMem_basicOpen (ha : a ∈ nonZeroDivisors R) {P : Ideal R}
+    (hP : P ∈ (Ideal.span {a}).minimalPrimes) :
+    (ofMemMinimalPrimes ha hP : Spec (.of R)) ∉ PrimeSpectrum.basicOpen a := fun h ↦
+  h ((asIdeal_ofMemMinimalPrimes ha hP).symm ▸ hP.1.2 (Ideal.mem_span_singleton_self a))
+
+end BasicOpen
+
+end CodimensionOnePoint
 
 end AlgebraicGeometry
 

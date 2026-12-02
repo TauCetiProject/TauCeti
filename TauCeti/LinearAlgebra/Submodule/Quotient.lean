@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.Ideal.Maps
-import Mathlib.LinearAlgebra.Isomorphisms
+public import Mathlib.RingTheory.Finiteness.Defs
+public import Mathlib.LinearAlgebra.Isomorphisms
+import Mathlib.RingTheory.Ideal.Quotient.Operations
 
 /-!
 # Quotients of submodules
@@ -30,11 +33,34 @@ the case `φ = p.subtype`.
 
 Two surjective linear maps with the same kernel identify their codomains, by the first
 isomorphism theorem; `LinearMap.equivOfSurjectiveOfKerEq` packages this equivalence.
+Descending a surjective linear map along another surjection preserves surjectivity
+(`LinearMap.liftOfSurjective_surjective`).
+
+For linear maps `f : M₁ → M₂` and `g : M₂ → M₃` with `g ∘ f = 0`, the homology of
+`M₁ → M₂ → M₃` can be described either as `ker g` modulo the image of `f`, or as the image of
+`ker g` in the cokernel of `f`; `LinearMap.mapMkQKerEquiv` identifies the two.
 
 If an ideal `I` annihilates `S`, every linear map `M → S` kills `I • M`, so maps out of
 `M ⧸ I • M` into `S` are the same as maps out of `M`; `TauCeti.linearMapQuotientSMulTopEquiv`
 packages this as an additive equivalence. For `I = Ring.jacobson R` it applies to every semisimple
 `S`, by `IsSemisimpleModule.jacobson_le_annihilator`.
+
+The images of a set `S` span `M ⧸ p` exactly when `p ⊔ span S = ⊤`
+(`Submodule.span_image_mkQ_eq_top_iff`). When the quotient is finitely generated, finitely many
+vectors of `S` already suffice (`Submodule.exists_finset_subset_sup_span_eq_top`). For the range
+of a linear map `f`, this says that finitely many vectors `vᵢ` of `S` make
+`(x, c) ↦ f x + ∑ cᵢ vᵢ` onto (`LinearMap.exists_surjective_coprod_fintypeLinearCombination`),
+the form in which transversality arguments enlarge an operator with finite cokernel by finitely
+many parameter directions.
+
+If an `R`-submodule `P` of an `S`-module `M` equals the scalar restriction `Q.restrictScalars R`
+of an `S`-submodule `Q`, composing `Submodule.quotEquivOfEq` with
+`Submodule.Quotient.restrictScalarsEquiv` gives a canonical `R`-linear equivalence
+`Submodule.quotEquivOfEqRestrictScalars : (M ⧸ P) ≃ₗ[R] M ⧸ Q`.
+
+For an ideal `J` of a commutative ring `R`, the image in `M ⧸ J M` of the `R`-span of a family is
+the `R ⧸ J`-span of its classes, viewed as an `R`-submodule
+(`Submodule.map_mkQ_span_eq_restrictScalars_span`).
 -/
 
 public section
@@ -125,6 +151,67 @@ theorem quotientComapEquivSupQuotient_apply_mk {P : Type*} [AddCommGroup P] [Mod
   simp [quotientComapEquivSupQuotient]
   rfl
 
+/-- The images of a set `S` span the quotient `M ⧸ p` exactly when `p` and the span of `S`
+together span `M`. -/
+theorem span_image_mkQ_eq_top_iff {p : Submodule R M} {S : Set M} :
+    span R (p.mkQ '' S) = ⊤ ↔ p ⊔ span R S = ⊤ := by
+  rw [← map_span, map_mkQ_eq_top]
+
+/-- **Finitely many vectors complete a submodule with finitely generated quotient.** If `M ⧸ p`
+is finitely generated and `p ⊔ span R S = ⊤`, then some finite subset `t ⊆ S` already gives
+`p ⊔ span R t = ⊤`. -/
+theorem exists_finset_subset_sup_span_eq_top {p : Submodule R M} [Module.Finite R (M ⧸ p)]
+    {S : Set M} (h : p ⊔ span R S = ⊤) : ∃ t : Finset M, ↑t ⊆ S ∧ p ⊔ span R t = ⊤ := by
+  classical
+  rw [← span_image_mkQ_eq_top_iff] at h
+  obtain ⟨b, hbS, hbspan⟩ := (fg_span_iff_fg_span_finset_subset _).1 (h ▸ Module.Finite.fg_top)
+  obtain ⟨t, htS, rfl⟩ := Finset.subset_set_image_iff.1 hbS
+  refine ⟨t, htS, ?_⟩
+  rw [← span_image_mkQ_eq_top_iff, ← Finset.coe_image, ← hbspan, h]
+
+section RestrictScalars
+
+variable {S : Type*} [Ring S] [SMul R S] [Module S M] [IsScalarTower R S M]
+
+/-- If an `R`-submodule `P` equals the scalar restriction of an `S`-submodule `Q`, the quotients
+`M ⧸ P` and `M ⧸ Q` are canonically `R`-linearly equivalent. -/
+def quotEquivOfEqRestrictScalars (P : Submodule R M) (Q : Submodule S M)
+    (h : P = Q.restrictScalars R) : (M ⧸ P) ≃ₗ[R] M ⧸ Q :=
+  (quotEquivOfEq P (Q.restrictScalars R) h).trans (Quotient.restrictScalarsEquiv R Q)
+
+/-- `Submodule.quotEquivOfEqRestrictScalars` sends a quotient class to the class of the same
+representative. -/
+@[simp]
+theorem quotEquivOfEqRestrictScalars_mk (P : Submodule R M) (Q : Submodule S M)
+    (h : P = Q.restrictScalars R) (x : M) :
+    P.quotEquivOfEqRestrictScalars Q h (Quotient.mk x) = Quotient.mk x := by
+  simp [quotEquivOfEqRestrictScalars]
+
+/-- The inverse of `Submodule.quotEquivOfEqRestrictScalars` sends a quotient class to the class of
+the same representative. -/
+@[simp]
+theorem quotEquivOfEqRestrictScalars_symm_mk (P : Submodule R M) (Q : Submodule S M)
+    (h : P = Q.restrictScalars R) (x : M) :
+    (P.quotEquivOfEqRestrictScalars Q h).symm (Quotient.mk x) = Quotient.mk x := by
+  rw [LinearEquiv.symm_apply_eq, quotEquivOfEqRestrictScalars_mk]
+
+end RestrictScalars
+
+end Submodule
+
+namespace Submodule
+
+variable {R M ι : Type*} [CommRing R] [AddCommGroup M] [Module R M] {J : Ideal R}
+
+/-- If the classes of a family `v` in `M` are the family `w` in `M ⧸ J M`, then the image in
+`M ⧸ J M` of the `R`-span of `v` is the `R ⧸ J`-span of `w`. -/
+theorem map_mkQ_span_eq_restrictScalars_span {v : ι → M} {w : ι → M ⧸ J • (⊤ : Submodule R M)}
+    (h : ∀ i, Quotient.mk (v i) = w i) :
+    (span R (Set.range v)).map (J • (⊤ : Submodule R M)).mkQ =
+      (span (R ⧸ J) (Set.range w)).restrictScalars R := by
+  rw [map_span, ← Set.range_comp, show (J • ⊤ : Submodule R M).mkQ ∘ v = w from funext h,
+    restrictScalars_span R (R ⧸ J) Ideal.Quotient.mk_surjective]
+
 end Submodule
 
 namespace LinearMap
@@ -132,6 +219,14 @@ namespace LinearMap
 variable {R M N N' : Type*} [Ring R] [AddCommGroup M] [AddCommGroup N] [AddCommGroup N']
   [Module R M] [Module R N] [Module R N'] (g : M →ₗ[R] N) (h : M →ₗ[R] N')
   (hg : Function.Surjective g) (hh : Function.Surjective h) (hk : ker g = ker h)
+
+/-- Descending a surjective linear map along a surjection preserves surjectivity. -/
+theorem liftOfSurjective_surjective (f : M →ₗ[R] N) (hf : Function.Surjective f)
+    (g : M →ₗ[R] N') (hfg : ker f ≤ ker g) (hg : Function.Surjective g) :
+    Function.Surjective (f.liftOfSurjective hf ⟨g, hfg⟩) := by
+  intro y
+  obtain ⟨x, rfl⟩ := hg y
+  exact ⟨f x, equivOfSurjective_apply hf hfg⟩
 
 /-- Two surjective linear maps with the same kernel identify their codomains, by the first
 isomorphism theorem. -/
@@ -152,6 +247,47 @@ under the first map. -/
 theorem equivOfSurjectiveOfKerEq_symm_apply (x : M) :
     (g.equivOfSurjectiveOfKerEq h hg hh hk).symm (h x) = g x :=
   (LinearEquiv.symm_apply_eq _).mpr (equivOfSurjectiveOfKerEq_apply g h hg hh hk x).symm
+
+section MapMkQKer
+
+variable {M₁ M₂ M₃ : Type*} [AddCommGroup M₁] [Module R M₁] [AddCommGroup M₂] [Module R M₂]
+  [AddCommGroup M₃] [Module R M₃]
+
+/-- For linear maps `f : M₁ → M₂` and `g : M₂ → M₃` with `g ∘ f = 0`, the image of `ker g` in the
+cokernel of `f` is the quotient of `ker g` by the image of `f`, that is by the range of the
+corestriction of `f` to `ker g`. Both describe the homology of `M₁ → M₂ → M₃`. -/
+noncomputable def mapMkQKerEquiv (f : M₁ →ₗ[R] M₂) (g : M₂ →ₗ[R] M₃)
+    (hfg : ∀ x, f x ∈ ker g) :
+    (ker g ⧸ range (f.codRestrict (ker g) hfg)) ≃ₗ[R] (ker g).map (range f).mkQ :=
+  Submodule.quotEquivOfEq _ _ (by
+      rw [range_codRestrict, ker_comp, Submodule.ker_mkQ]) ≪≫ₗ
+    ((range f).mkQ ∘ₗ (ker g).subtype).quotKerEquivRange ≪≫ₗ
+      LinearEquiv.ofEq _ _ (by rw [range_comp, Submodule.range_subtype])
+
+/-- `mapMkQKerEquiv` sends the class of `x ∈ ker g` to the class of `x` modulo the image of `f`. -/
+@[simp]
+theorem coe_mapMkQKerEquiv_mk (f : M₁ →ₗ[R] M₂) (g : M₂ →ₗ[R] M₃) (hfg : ∀ x, f x ∈ ker g)
+    (x : ker g) :
+    (f.mapMkQKerEquiv g hfg (Submodule.Quotient.mk x) : M₂ ⧸ range f) =
+      Submodule.Quotient.mk (x : M₂) := by
+  simp [mapMkQKerEquiv]
+
+end MapMkQKer
+
+/-- **Finitely many vectors make a map with finitely generated cokernel onto.** If the cokernel
+`N ⧸ range f` of `f : P → N` is finitely generated and `range f` and the span of `S` together
+span `N`, then finitely many vectors `v₁, …, vₙ` of `S` make `(x, c) ↦ f x + ∑ cᵢ vᵢ` onto. -/
+theorem exists_surjective_coprod_fintypeLinearCombination {P : Type*} [AddCommMonoid P]
+    [Module R P] {f : P →ₗ[R] N}
+    [Module.Finite R (N ⧸ range f)] {S : Set N} (hS : range f ⊔ Submodule.span R S = ⊤) :
+    ∃ (n : ℕ) (v : Fin n → N), (∀ i, v i ∈ S) ∧
+      Function.Surjective (f.coprod (Fintype.linearCombination R v)) := by
+  classical
+  obtain ⟨t, htS, htop⟩ := Submodule.exists_finset_subset_sup_span_eq_top hS
+  refine ⟨t.card, fun i ↦ t.equivFin.symm i, fun i ↦ htS (t.equivFin.symm i).property, ?_⟩
+  rw [← range_eq_top, range_coprod, Fintype.range_linearCombination, ← htop]
+  congr
+  exact (EquivLike.range_comp (Subtype.val : t → N) t.equivFin.symm).trans Subtype.range_coe
 
 end LinearMap
 

@@ -134,7 +134,7 @@ theorem mem_cartanSubalgebra_iff {D : derivationLieAlgebra R (Octonion R)} :
     have htr : (N : Matrix (Fin 3) (Fin 3) R) 0 0 + (N : Matrix (Fin 3) (Fin 3) R) 1 1 +
         (N : Matrix (Fin 3) (Fin 3) R) 2 2 = 0 := by
       rw [← trace_fin_three]
-      exact LinearMap.mem_ker.mp N.2
+      exact LinearMap.mem_ker.mp N.property
     have hNeq : N = (-(N : Matrix (Fin 3) (Fin 3) R) 2 2) •
         (singleSubSingle 1 0 1 + singleSubSingle 1 2 1) +
           ((N : Matrix (Fin 3) (Fin 3) R) 0 0 - (N : Matrix (Fin 3) (Fin 3) R) 2 2) •
@@ -146,7 +146,7 @@ theorem mem_cartanSubalgebra_iff {D : derivationLieAlgebra R (Octonion R)} :
     have h1 := cartanDerivation_mem_cartanSubalgebra (R := R) 1
     rw [cartanDerivation_zero] at h0
     rw [cartanDerivation_one] at h1
-    rw [hNeq, map_add, map_smul, map_smul]
+    rw [hNeq, map_add, _root_.map_smul, _root_.map_smul]
     exact add_mem ((cartanSubalgebra R).smul_mem _ h0) ((cartanSubalgebra R).smul_mem _ h1)
 
 /-- The two Cartan generators of `Der 𝕆` are linearly independent over every commutative ring. -/
@@ -159,7 +159,7 @@ theorem linearIndependent_cartanDerivation :
     fin_cases i <;> simp
   rw [hpair, LinearIndependent.pair_iff]
   intro s t hst
-  rw [← map_smul, ← map_smul, ← map_add] at hst
+  rw [← _root_.map_smul, ← _root_.map_smul, ← map_add] at hst
   have h := congrArg (fun D : derivationLieAlgebra R (Octonion R) =>
     (((D : Module.End R (Octonion R)) ⟨0, 0, Pi.single 2 1, 0⟩).v 2,
       ((D : Module.End R (Octonion R)) ⟨0, 0, Pi.single 0 1, 0⟩).v 0)) hst
@@ -294,7 +294,7 @@ private def cartanElement (k : Fin 2) : 𝔥 :=
 /-- Every element of the Cartan subalgebra is a combination of the two Cartan generators. -/
 private theorem exists_eq_sum_cartanElement (h : 𝔥) :
     ∃ c : Fin 2 → R, h = ∑ k, c k • cartanElement k := by
-  obtain ⟨c, hc⟩ := exists_sum_cartanDerivation_eq h.2
+  obtain ⟨c, hc⟩ := exists_sum_cartanDerivation_eq h.property
   exact ⟨c, Subtype.ext (by rw [← hc]; simp)⟩
 
 /-- A vector on which each Cartan generator acts by minus a linear functional `χ` lies in the
@@ -307,7 +307,7 @@ private theorem mem_genWeightSpace_neg
   refine mem_genWeightSpace_of_forall_lie_eq_smul fun h => ?_
   obtain ⟨c, rfl⟩ := exists_eq_sum_cartanElement h
   simp only [Fin.sum_univ_two, AddMemClass.coe_add, SetLike.val_smul, coe_cartanElement, add_lie,
-    smul_lie, hy, Pi.neg_apply, map_add, map_smul, smul_eq_mul]
+    smul_lie, hy, Pi.neg_apply, map_add, _root_.map_smul, smul_eq_mul]
   module
 
 variable [IsDomain R]
@@ -320,7 +320,7 @@ private theorem apply_cartanElement_eq {χ : 𝔥 → R} {x : derivationLieAlgeb
     {φ : derivationLieAlgebra R (Octonion R) →ₗ[R] R} {c : R}
     (hφ : ∀ D, φ ⁅slDerivation N, D⁆ = c * φ D) (hx0 : φ x ≠ 0) : χ (cartanElement k) = c :=
   apply_eq_of_mem_genWeightSpace hx _ φ (fun D => by
-    rw [LieSubalgebra.coe_bracket_of_module, coe_cartanElement, hk]
+    rw [LieSubalgebra.coe_bracket_of_module, coe_cartanElement, hk, smul_eq_mul]
     exact hφ D) hx0
 
 end CommRing
@@ -368,7 +368,7 @@ private theorem eq_top_of_upperDerivation_mem {I : LieIdeal K (derivationLieAlge
         Pi.single j 1 = (if j = i then (-2 : K) else 1) • Pi.single j 1 := by
       rw [hdiag, diagonal_mulVec_single]
       split_ifs <;> simp [← Pi.single_smul, Pi.single_neg]
-    rw [lie_slDerivation_upperDerivation, hv, map_smul] at h
+    rw [lie_slDerivation_upperDerivation, hv, _root_.map_smul] at h
     exact (I.toSubmodule.smul_mem_iff (by split_ifs <;> norm_num)).mp h
   have hl : ∀ j, lowerDerivation (Pi.single j (1 : K)) ∈ I := by
     intro j
@@ -378,7 +378,7 @@ private theorem eq_top_of_upperDerivation_mem {I : LieIdeal K (derivationLieAlge
           (if j = i then (2 : K) else -1) • Pi.single j 1 := by
       rw [hdiag, diagonal_transpose, diagonal_mulVec_single]
       split_ifs <;> simp [← Pi.single_smul, Pi.single_neg]
-    rw [lie_slDerivation_lowerDerivation, hv, map_smul] at h
+    rw [lie_slDerivation_lowerDerivation, hv, _root_.map_smul] at h
     exact (I.toSubmodule.smul_mem_iff (by split_ifs <;> norm_num)).mp h
   have htop := eq_top_of_upperDerivation_mem_of_lowerDerivation_mem
     (S := I.toLieSubalgebra) hu hl
@@ -397,7 +397,7 @@ private theorem eq_top_of_slDerivation_mem {I : LieIdeal K (derivationLieAlgebra
     simpa [diagonal_mulVec_single, ← Pi.single_smul] using
       congrArg (fun A : Matrix (Fin 3) (Fin 3) K => A *ᵥ Pi.single i 1)
         hdiag.diagonal_diag.symm
-  rw [lie_slDerivation_upperDerivation, hv, map_smul] at h
+  rw [lie_slDerivation_upperDerivation, hv, _root_.map_smul] at h
   exact eq_top_of_upperDerivation_mem ((I.toSubmodule.smul_mem_iff hi).mp h)
 
 /-- An ideal of `Der 𝕆` containing a generalized weight vector `x` of weight `χ` is everything,
@@ -438,7 +438,7 @@ private theorem eq_top_of_mem_genWeightSpace_of_upper_ne_zero
     obtain ⟨N, d, hk, hN⟩ := exists_cartanDerivation_eq (R := K) k
     rw [apply_cartanElement_eq hx hk (coordV_one_lie hN i) (by simpa using hi), hk,
       lie_slDerivation_lowerDerivation, hN, diagonal_transpose, diagonal_mulVec_single,
-      ← map_smul]
+      ← _root_.map_smul]
     congr 1
     ext l
     by_cases hl : l = i <;> simp [hl]
@@ -466,7 +466,7 @@ private theorem eq_top_of_mem_genWeightSpace_of_lower_ne_zero
   · simp only [Weight.toLinear_apply]
     obtain ⟨N, d, hk, hN⟩ := exists_cartanDerivation_eq (R := K) k
     rw [apply_cartanElement_eq hx hk (coordW_one_lie hN i) (by simpa using hi), hk,
-      lie_slDerivation_upperDerivation, hN, diagonal_mulVec_single, neg_neg, ← map_smul]
+      lie_slDerivation_upperDerivation, hN, diagonal_mulVec_single, neg_neg, ← _root_.map_smul]
     congr 1
     ext l
     by_cases hl : l = i <;> simp [hl]
@@ -507,7 +507,7 @@ private theorem eq_top_of_mem_genWeightSpace
       obtain ⟨N, d, hk, hN⟩ := exists_cartanDerivation_eq (R := K) k
       rw [apply_cartanElement_eq hx hk (coordV_single_lie hN i j) (by simpa using hi), hk,
         ← LieHom.map_lie,
-        LieAlgebra.SpecialLinear.lie_single_of_isDiag (hN ▸ isDiag_diagonal d), map_smul, hN,
+        LieAlgebra.SpecialLinear.lie_single_of_isDiag (hN ▸ isDiag_diagonal d), _root_.map_smul, hN,
         diagonal_apply_eq, diagonal_apply_eq, neg_sub]
     · simp [add_lie, ← lie_skew (upperDerivation _) (slDerivation _),
         ← lie_skew (lowerDerivation _) (slDerivation _), ← LieHom.map_lie]

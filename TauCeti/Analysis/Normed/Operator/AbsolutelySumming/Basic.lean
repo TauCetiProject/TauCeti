@@ -7,12 +7,9 @@ module
 
 public import TauCeti.Analysis.Normed.Lp.Weak
 public import TauCeti.Analysis.OperatorIdeal.Carrier
+public import Mathlib.Topology.Algebra.SeparationQuotient.Basic
 public import Mathlib.Topology.Semicontinuity.Basic
 import TauCeti.Analysis.Normed.Operator.Basic
-import Mathlib.Analysis.SpecificLimits.Basic
-import Mathlib.Basic.Denumerable
-import Mathlib.Topology.Algebra.InfiniteSum.Real
-import Mathlib.Topology.Instances.ENNReal.Lemmas
 
 /-!
 # Absolutely summing operators
@@ -53,6 +50,8 @@ norm at most `‖A‖`, `‖B‖` and `1`.
 * `ContinuousLinearMap.enorm_toLp_le_summingENorm_mul`: the defining inequality with the
   constant `πₚ(T)`, for families indexed by any finite type.
 * `ContinuousLinearMap.summingENorm_comp_comp_le`: the ideal inequality.
+* `ContinuousLinearMap.summingENorm_comp_separationQuotient`: invariance under postcomposing with
+  `SeparationQuotient.mkCLM`.
 * `ContinuousLinearMap.enorm_le_summingENorm`: `‖T‖ ≤ πₚ(T)`.
 * `ContinuousLinearMap.summingENorm_smulRight`: the rank-one value.
 * `ContinuousLinearMap.lowerSemicontinuous_summingENorm`: lower semicontinuity.
@@ -250,6 +249,13 @@ theorem summingENorm_comp_comp_le (A : G →L[𝕜] H) (T : F →L[𝕜] G) (B :
     _ ≤ ‖A‖ₑ * (T.summingENorm p * ‖B‖ₑ) := by gcongr; exact summingENorm_comp_right_le T B
     _ = _ := (mul_assoc _ _ _).symm
 
+/-- Composing an operator with `SeparationQuotient.mkCLM` preserves its `p`-summing gauge. -/
+@[simp]
+theorem summingENorm_comp_separationQuotient (T : E →L[𝕜] F) :
+    ((SeparationQuotient.mkCLM 𝕜 F).comp T).summingENorm p = T.summingENorm p := by
+  simp only [summingENorm_def, ContinuousLinearMap.comp_apply, SeparationQuotient.mkCLM_apply,
+    ← ofReal_norm, PiLp.norm_toLp_comp_separationQuotient]
+
 /-- The rank-one operator `x ↦ f x • y` has gauge at most `‖f‖ ‖y‖`. -/
 theorem summingENorm_smulRight_le (f : StrongDual 𝕜 E) (y : F) :
     (f.smulRight y).summingENorm p ≤ ‖f‖ₑ * ‖y‖ₑ := by
@@ -257,7 +263,7 @@ theorem summingENorm_smulRight_le (f : StrongDual 𝕜 E) (y : F) :
     summingENorm_le_ofReal_iff (mul_nonneg (norm_nonneg _) (norm_nonneg _))]
   intro n x
   simp only [smulRight_apply]
-  rw [PiLp.norm_toLp_smul_const]
+  rw [PiLp.norm_toLp_smul_const (zero_lt_one.trans_le Fact.out).ne']
   calc
     _ ≤ weakLpNorm (𝕜 := 𝕜) p x * ‖f‖ * ‖y‖ := by
       gcongr
@@ -582,6 +588,7 @@ def summingGauge : OperatorGauge 𝕜 E F where
 
 variable {𝕜 p E F}
 
+/-- The `p`-summing gauge evaluated at an operator is its `p`-summing norm `πₚ`. -/
 @[simp]
 theorem summingGauge_apply (T : E →L[𝕜] F) : summingGauge 𝕜 p E F T = T.summingENorm p := (rfl)
 
@@ -597,9 +604,10 @@ theorem lowerSemicontinuous_summingGauge : LowerSemicontinuous (summingGauge �
   ContinuousLinearMap.lowerSemicontinuous_summingENorm
 
 variable (𝕜 p E F) in
-/-- The operator ideal `Πₚ(E, F)` of absolutely `p`-summing operators, normed by the
-`p`-summing norm `πₚ`. It is a Banach space when `F` is complete, and its inclusion
-`OperatorGauge.Carrier.toContinuousLinearMapL` into the bounded operators is a contraction. -/
+/-- The operator ideal `Πₚ(E, F)` of absolutely `p`-summing operators. When `F` is a normed
+space it is normed by the `p`-summing norm `πₚ`; it is then a Banach space when `F` is complete,
+and its inclusion `OperatorGauge.Carrier.toContinuousLinearMapL` into the bounded operators is a
+contraction. -/
 abbrev AbsolutelySumming := (summingGauge 𝕜 p E F).Carrier
 
 namespace AbsolutelySumming
@@ -614,17 +622,20 @@ def mk' {T : E →L[𝕜] F} (hT : T ∈ absolutelySummingOperators 𝕜 p E F) 
     AbsolutelySumming 𝕜 p E F :=
   ⟨T, by simpa using hT⟩
 
+/-- The operator underlying `mk' hT` is the operator `T` it was built from. -/
 @[simp]
 theorem toContinuousLinearMap_mk' {T : E →L[𝕜] F}
     (hT : T ∈ absolutelySummingOperators 𝕜 p E F) : (mk' hT).toContinuousLinearMap = T := (rfl)
 
+variable (p) in
 /-- The rank-one operator `x ↦ f x • y` in `Πₚ(E, F)`. -/
 def smulRight (f : StrongDual 𝕜 E) (y : F) : AbsolutelySumming 𝕜 p E F :=
   mk' (smulRight_mem_absolutelySummingOperators f y)
 
+/-- The operator underlying `smulRight f y` is the rank-one operator `f.smulRight y`. -/
 @[simp]
 theorem toContinuousLinearMap_smulRight (f : StrongDual 𝕜 E) (y : F) :
-    (smulRight (p := p) f y).toContinuousLinearMap = f.smulRight y := (rfl)
+    (smulRight p f y).toContinuousLinearMap = f.smulRight y := (rfl)
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
 
@@ -660,7 +671,7 @@ theorem norm_le_iff {T : AbsolutelySumming 𝕜 p E F} {C : ℝ} (hC : 0 ≤ C) 
 /-- The rank-one operator `x ↦ f x • y` has `p`-summing norm `‖f‖ ‖y‖`. -/
 @[simp]
 theorem norm_smulRight (f : StrongDual 𝕜 E) (y : F) :
-    ‖smulRight (p := p) f y‖ = ‖f‖ * ‖y‖ := by
+    ‖smulRight p f y‖ = ‖f‖ * ‖y‖ := by
   rw [norm_def, toContinuousLinearMap_smulRight, ContinuousLinearMap.summingENorm_smulRight,
     ENNReal.toReal_mul, toReal_eNorm, toReal_eNorm]
 
@@ -678,6 +689,7 @@ def postcomp (A : F →L[𝕜] G) : AbsolutelySumming 𝕜 p E F →L[𝕜] Abso
       ofReal_norm, ofReal_norm, ofReal_norm, enorm_eq_summingENorm, enorm_eq_summingENorm]
     exact A.summingENorm_comp_left_le _
 
+/-- The operator underlying `postcomp p E A T` is the composite `A ∘L T`. -/
 @[simp]
 theorem toContinuousLinearMap_postcomp (A : F →L[𝕜] G) (T : AbsolutelySumming 𝕜 p E F) :
     (postcomp p E A T).toContinuousLinearMap = A ∘L T.toContinuousLinearMap := (rfl)
@@ -702,6 +714,7 @@ def precomp (B : D →L[𝕜] E) : AbsolutelySumming 𝕜 p E F →L[𝕜] Absol
       mul_comm]
     exact ContinuousLinearMap.summingENorm_comp_right_le _ B
 
+/-- The operator underlying `precomp p F B T` is the composite `T ∘L B`. -/
 @[simp]
 theorem toContinuousLinearMap_precomp (B : D →L[𝕜] E) (T : AbsolutelySumming 𝕜 p E F) :
     (precomp p F B T).toContinuousLinearMap = T.toContinuousLinearMap ∘L B := (rfl)
@@ -735,6 +748,7 @@ def inclusion {q : ℝ≥0∞} [Fact (1 ≤ q)] (hpq : p ≤ q) :
     exact ENNReal.toReal_mono T.toContinuousLinearMap_mem.ne
       (ContinuousLinearMap.summingENorm_le_summingENorm_of_exponent_le hpq _)
 
+/-- The operator underlying `inclusion 𝕜 E F hpq T` is the operator underlying `T`. -/
 @[simp]
 theorem toContinuousLinearMap_inclusion {q : ℝ≥0∞} [Fact (1 ≤ q)] (hpq : p ≤ q)
     (T : AbsolutelySumming 𝕜 p E F) :

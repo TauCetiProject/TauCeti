@@ -32,6 +32,7 @@ Coefficients are an object `R` of an abelian category with coproducts.
 * `TopCat.reducedMayerVietorisδ`: the connecting morphism `Hₖ₊₁(X) ⟶ H_redₖ(U ∩ V)`.
 * `TopCat.reducedMayerVietorisδ_comp_ι`: it lifts the Mayer–Vietoris connecting morphism.
 * `TopCat.reducedMayerVietorisδ_naturality`: naturality in maps of covered spaces.
+* `TopCat.reducedMayerVietorisδ_coefficient_naturality`: naturality in the coefficients.
 * `TopCat.epi_reducedMayerVietorisδ`: it is an epimorphism when `U` and `V` have vanishing
   reduced homology in its target degree.
 * `TopCat.isIso_reducedMayerVietorisδ`: it is an isomorphism when `U` and `V` have vanishing
@@ -252,9 +253,9 @@ theorem eq_zero_of_comp_reducedSingularHomologyFunctor_map_inclusion {Y : TopCat
   -- preimages `U` and `V` of `A` and `B`; these are homeomorphic to `A` and `B` over `Y`.
   let U : Set (of ↥(A ∪ B)) := Subtype.val ⁻¹' A
   let V : Set (of ↥(A ∪ B)) := Subtype.val ⁻¹' B
-  have hU : IsOpen U := hA.preimage continuous_subtype_val
-  have hV : IsOpen V := hB.preimage continuous_subtype_val
-  have hUV : U ∪ V = univ := eq_univ_of_forall fun y ↦ y.2
+  have hU : IsOpen U := hA.preimage continuous_subtypeVal
+  have hV : IsOpen V := hB.preimage continuous_subtypeVal
+  have hUV : U ∪ V = univ := eq_univ_of_forall fun y ↦ y.property
   let eU : ↥U ≃ₜ ↥A := IsEmbedding.subtypeVal.homeomorphOfSubsetRange
     (subset_union_left.trans Subtype.range_coe.symm.subset)
   let eV : ↥V ≃ₜ ↥B := IsEmbedding.subtypeVal.homeomorphOfSubsetRange
@@ -322,9 +323,9 @@ def reducedMayerVietorisIsoOfIsZero {Y : TopCat.{w}} {A B D E : Set Y} (hA : IsO
   have hBE : B ⊆ range (Subtype.val : E → Y) := hE ▸ subset_union_right.trans Subtype.range_coe.ge
   let A' : Set (of ↥E) := Subtype.val ⁻¹' A
   let B' : Set (of ↥E) := Subtype.val ⁻¹' B
-  have hA' : IsOpen A' := hA.preimage continuous_subtype_val
-  have hB' : IsOpen B' := hB.preimage continuous_subtype_val
-  have hAB' : A' ∪ B' = univ := eq_univ_of_forall fun y ↦ (hE ▸ y.2 : (y : Y) ∈ A ∪ B)
+  have hA' : IsOpen A' := hA.preimage continuous_subtypeVal
+  have hB' : IsOpen B' := hB.preimage continuous_subtypeVal
+  have hAB' : A' ∪ B' = univ := eq_univ_of_forall fun y ↦ (hE ▸ y.property : (y : Y) ∈ A ∪ B)
   let iA : of ↥A' ≅ of ↥A := isoOfHomeo (IsEmbedding.subtypeVal.homeomorphOfSubsetRange hAE)
   let iB : of ↥B' ≅ of ↥B := isoOfHomeo (IsEmbedding.subtypeVal.homeomorphOfSubsetRange hBE)
   -- `A' ∩ B'` is `Subtype.val ⁻¹' (A ∩ B)` by `Set.preimage_inter`, which holds by definition.
@@ -383,3 +384,19 @@ theorem bijective_singularHomologyMap_inclusion_prod_neg {k : Type w} [Ring k] {
   rwa [hP_eq] at hP
 
 end TauCeti
+
+/-- **The reduced Mayer–Vietoris connecting morphism `Hₖ₊₁(X) ⟶ H~ₖ(U ∩ V)` of an open cover is
+natural in the coefficients.** -/
+@[reassoc]
+lemma TopCat.reducedMayerVietorisδ_coefficient_naturality {C : Type u} [Category.{v} C]
+    [HasCoproducts.{w} C] [Abelian C] {R R' : C} (φ : R ⟶ R') {X : TopCat.{w}} {U V : Set X}
+    (hU : IsOpen U) (hV : IsOpen V) (hUV : U ∪ V = Set.univ) (k : ℕ) :
+    reducedMayerVietorisδ R hU hV hUV k ≫
+        (TauCeti.reducedSingularHomologyCoefficientMap φ k).app (of ↥(U ∩ V)) =
+      HomologicalComplex.homologyMap (((SSet.chainComplexFunctor C).map φ).app (toSSet.obj X))
+          (k + 1) ≫
+        reducedMayerVietorisδ R' hU hV hUV k := by
+  rw [← cancel_mono ((TauCeti.reducedSingularHomologyι R' k).app (of ↥(U ∩ V)))]
+  simp only [Category.assoc, TauCeti.reducedSingularHomologyCoefficientMap_app_comp_ι,
+    reducedMayerVietorisδ_comp_ι_assoc, reducedMayerVietorisδ_comp_ι]
+  exact mayerVietorisδ_coefficient_naturality φ hU hV hUV (k + 1) k rfl

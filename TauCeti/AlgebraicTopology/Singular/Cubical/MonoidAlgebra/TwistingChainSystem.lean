@@ -37,11 +37,22 @@ Two facts about the right-hand side, the **twisting sum** `TauCeti.twistingChain
   `q (ι (u, v)) = q u * q v`, carry it to the twisting product of the push-forwards
   (`TauCeti.cubicalChainSumMap_twistingChainSum`).
 
+Twisting chain systems are carried along maps of the spaces that carry the composition maps to
+composition maps (`TauCeti.TwistingChainSystem.map`), functorially, and along bijections of the
+generators that preserve the grading (`TauCeti.TwistingChainSystem.reindex`).
+
 Consequently the push-forwards `q_* (s x y)` form a twisting cocycle with values in the
 differential graded algebra `C^□_*(G; R)` (`TauCeti.TwistingChainSystem.twistingCocycle`). When
 the system is a representing chain system, `G` is the Moore loops of a space `B` and `q` evaluates
 trajectories into loops, this is the **Barraud–Cornea cocycle**, the input of the Morse complex
 with coefficients in a DG local system.
+
+A twisting chain system can be pushed forward along maps `g x y : M x y → M' x y` compatible with
+the composition maps (`TauCeti.TwistingChainSystem.map`), and its twisting cocycle is then that of
+the system itself evaluated by the composites `q ∘ g`
+(`TauCeti.TwistingChainSystem.twistingCocycle_map`). This is how a homeomorphism of the
+compactified trajectory spaces compatible with breaking, such as a change of the levels on which
+broken trajectories are recorded, carries chain systems and their cocycles.
 
 ## Main definitions
 
@@ -49,16 +60,32 @@ with coefficients in a DG local system.
 * `TauCeti.TwistingChainSystem`: chains satisfying the twisting equation.
 * `TauCeti.TwistingChainSystem.twistingCocycle`: the twisting cocycle of push-forwards along
   multiplicative evaluation maps.
+* `TauCeti.TwistingChainSystem.map`: the push-forward of a twisting chain system along maps
+  compatible with the composition maps.
+* `TauCeti.TwistingChainSystem.reindex`: a twisting chain system reindexed along a bijection of
+  the generators preserving the grading.
 
 ## Main results
 
 * `TauCeti.twistingChainSum_eq_zero_of_le`: the twisting sum of a graded family vanishes when
   `ind x ≤ ind y`, and so does the chain of `(x, y)` in a twisting chain system
   (`TauCeti.TwistingChainSystem.chain_eq_zero_of_le`).
-* `TauCeti.twistingChainSum_congr`: the twisting sum of `(x, y)` only depends on the chains of
-  the pairs `(x, z)` and `(z, y)` with `z` strictly between `y` and `x` in index.
+* `TauCeti.twistingChainSum_eq_zero_of_isEmpty`, `TauCeti.twistingChainSum_eq_zero_of_eq_empty`:
+  the twisting sum of `(x, y)` vanishes when nothing composes into `M x y`, for instance when the
+  composition maps land in an empty set `A x y`; the chain of `(x, y)` of a twisting chain system
+  is then a cycle
+  (`TauCeti.TwistingChainSystem.cubicalChainDifferential_chain_eq_zero_of_eq_empty`).
+* `TauCeti.twistingChainSum_eq_sum_subtype`, `TauCeti.twistingChainSum_congr`: only the `z`
+  strictly between `y` and `x` in index contribute to the twisting sum of `(x, y)`, which therefore
+  only depends on the chains of the pairs `(x, z)` and `(z, y)` for those `z`.
 * `TauCeti.cubicalChainDifferential_twistingChainSum`: the twisting sum is a cycle.
 * `TauCeti.cubicalChainSumMap_twistingChainSum`: push-forward along multiplicative evaluation maps.
+* `TauCeti.cubicalChainSumMap_twistingChainSum_of_comp`: push-forward along maps compatible with
+  the composition maps.
+* `TauCeti.TwistingChainSystem.map_id`, `TauCeti.TwistingChainSystem.map_map`: push-forwards of
+  twisting chain systems are functorial.
+* `TauCeti.TwistingChainSystem.twistingCocycle_map`: the twisting cocycle of a push-forward is the
+  twisting cocycle of the system for the composite evaluations.
 
 ## References
 
@@ -124,6 +151,25 @@ theorem twistingChainSum_eq_zero_of_le
       LinearMap.zero_apply, smul_zero]
   · rw [eq_zero_of_mem_cubicalChainGrading_of_pos _ _ (by omega) (hs z y), map_zero, smul_zero]
 
+/-- Only the `z` whose index lies strictly between those of `y` and `x` contribute to the twisting
+sum of a family of chains of cohomological degrees `ind y - ind x + 1`. -/
+theorem twistingChainSum_eq_sum_subtype
+    (hs : ∀ x y, s x y ∈ cubicalChainGrading (M x y) R (ind y - ind x + 1)) (x y : P) :
+    twistingChainSum ind ι R s x y = ∑ z : {z // ind y < ind z ∧ ind z < ind x},
+      (ind x - ind z.val).negOnePow •
+        cubicalChainSumPairing R (ι x z.val y) (s x z.val) (s z.val y) := by
+  rw [twistingChainSum_def, ← Finset.sum_filter_of_ne (p := fun z ↦ ind y < ind z ∧ ind z < ind x)
+    fun z _ hz ↦ ?_, Finset.sum_subtype (p := fun z ↦ ind y < ind z ∧ ind z < ind x) _ (by simp)]
+  -- Outside that range one of the two factors has positive cohomological degree, so vanishes.
+  by_contra hz'
+  rcases le_or_gt (ind x) (ind z) with hxz | hxz
+  · rw [eq_zero_of_mem_cubicalChainGrading_of_pos _ _ (by omega) (hs x z), map_zero,
+      LinearMap.zero_apply, smul_zero] at hz
+    exact hz rfl
+  · rw [eq_zero_of_mem_cubicalChainGrading_of_pos _ _ (by omega) (hs z y), map_zero,
+      smul_zero] at hz
+    exact hz rfl
+
 /-- The twisting sum of `(x, y)` only depends on the chains of the pairs `(x, z)` and `(z, y)`
 for the `z` whose index lies strictly between those of `y` and `x`: two families of chains of
 cohomological degrees `ind y - ind x + 1` which agree there have the same twisting sum. -/
@@ -132,16 +178,9 @@ theorem twistingChainSum_congr {s' : ∀ x y, normalizedCubicalChainAlgebra (M x
     (hs' : ∀ x y, s' x y ∈ cubicalChainGrading (M x y) R (ind y - ind x + 1)) {x y : P}
     (h : ∀ z, ind y < ind z → ind z < ind x → s x z = s' x z ∧ s z y = s' z y) :
     twistingChainSum ind ι R s x y = twistingChainSum ind ι R s' x y := by
-  refine Finset.sum_congr rfl fun z _ ↦ ?_
-  -- Outside the range, the chain of `(x, z)` or that of `(z, y)` vanishes in both families.
-  by_cases hxz : ind z < ind x
-  · by_cases hzy : ind y < ind z
-    · rw [(h z hzy hxz).1, (h z hzy hxz).2]
-    · rw [eq_zero_of_mem_cubicalChainGrading_of_pos _ _ (by omega) (hs z y),
-        eq_zero_of_mem_cubicalChainGrading_of_pos _ _ (by omega) (hs' z y), map_zero, map_zero]
-  · rw [eq_zero_of_mem_cubicalChainGrading_of_pos _ _ (by omega) (hs x z),
-      eq_zero_of_mem_cubicalChainGrading_of_pos _ _ (by omega) (hs' x z), map_zero,
-      LinearMap.zero_apply, LinearMap.zero_apply]
+  rw [twistingChainSum_eq_sum_subtype hs, twistingChainSum_eq_sum_subtype hs']
+  exact Finset.sum_congr rfl fun z _ ↦ by
+    rw [(h z.val z.prop.1 z.prop.2).1, (h z.val z.prop.1 z.prop.2).2]
 
 end Graded
 
@@ -161,6 +200,54 @@ theorem chain_eq_zero_of_le (S : TwistingChainSystem ind ι R) {x y : P} (hxy : 
   eq_zero_of_mem_cubicalChainGrading_of_pos _ _ (by omega) (S.mem_graded x y)
 
 end TwistingChainSystem
+
+/-! ### Vanishing when nothing composes -/
+
+section Empty
+
+variable (ind ι R) in
+/-- **The twisting sum vanishes when nothing composes.** If every product `M x z × M z y` is
+empty, then every term `ι_* (s x z × s z y)` of the twisting sum of `(x, y)` is zero, since one of
+the two factors is a chain of an empty space. -/
+theorem twistingChainSum_eq_zero_of_isEmpty {x y : P} (hM : ∀ z, IsEmpty (M x z × M z y))
+    (s : ∀ x y, normalizedCubicalChainAlgebra (M x y) R) :
+    twistingChainSum ind ι R s x y = 0 := by
+  rw [twistingChainSum_def]
+  refine Finset.sum_eq_zero fun z _ ↦ ?_
+  rcases isEmpty_prod.1 (hM z) with h | h
+  · rw [Subsingleton.elim (s x z) 0, map_zero, LinearMap.zero_apply, smul_zero]
+  · rw [Subsingleton.elim (s z y) 0, map_zero, smul_zero]
+
+variable (ind R) in
+/-- **The twisting sum vanishes when the composition maps land in an empty set.** If the
+composition maps land in the sets `A x y` and `A x y` is empty, then every product
+`M x z × M z y` is empty, so the twisting sum of `(x, y)` vanishes. -/
+theorem twistingChainSum_eq_zero_of_eq_empty {A : ∀ x y, Set (M x y)}
+    (hA : ∀ x z y p, ι x z y p ∈ A x y) {x y : P} (hxy : A x y = ∅)
+    (s : ∀ x y, normalizedCubicalChainAlgebra (M x y) R) :
+    twistingChainSum ind ι R s x y = 0 :=
+  twistingChainSum_eq_zero_of_isEmpty ind ι R
+    (fun z ↦ ⟨fun p ↦ by simpa [hxy] using hA x z y p⟩) s
+
+namespace TwistingChainSystem
+
+/-- When nothing composes into `M x y`, the chain of `(x, y)` of a twisting chain system is a
+cycle. -/
+theorem cubicalChainDifferential_chain_eq_zero_of_isEmpty (S : TwistingChainSystem ind ι R)
+    {x y : P} (hM : ∀ z, IsEmpty (M x z × M z y)) :
+    cubicalChainDifferential (M x y) R (S.chain x y) = 0 := by
+  rw [S.twisting, twistingChainSum_eq_zero_of_isEmpty ind ι R hM]
+
+/-- When the composition maps land in the sets `A x y` and `A x y` is empty, the chain of `(x, y)`
+of a twisting chain system is a cycle. -/
+theorem cubicalChainDifferential_chain_eq_zero_of_eq_empty (S : TwistingChainSystem ind ι R)
+    {A : ∀ x y, Set (M x y)} (hA : ∀ x z y p, ι x z y p ∈ A x y) {x y : P} (hxy : A x y = ∅) :
+    cubicalChainDifferential (M x y) R (S.chain x y) = 0 := by
+  rw [S.twisting, twistingChainSum_eq_zero_of_eq_empty ind R hA hxy]
+
+end TwistingChainSystem
+
+end Empty
 
 /-! ### The twisting sum is a cycle -/
 
@@ -294,5 +381,119 @@ theorem twistingCocycle_m (S : TwistingChainSystem ind ι R)
 end TwistingChainSystem
 
 end Evaluation
+
+/-! ### Push-forward along maps of the spaces -/
+
+section Map
+
+variable {N : P → P → Type*} [∀ x y, TopologicalSpace (N x y)]
+  {κ : ∀ x y z, C(N x y × N y z, N x z)} {φ : ∀ x y, C(M x y, N x y)}
+
+/-- **Push-forward of the twisting sum along maps compatible with the composition maps**: if
+`φ x y (ι x z y (u, v)) = κ x z y (φ x z u, φ z y v)`, the push-forward of the twisting sum for `ι`
+is the twisting sum for `κ` of the push-forwards. -/
+theorem cubicalChainSumMap_twistingChainSum_of_comp {x y : P}
+    (hφ : ∀ z (u : M x z) (v : M z y), φ x y (ι x z y (u, v)) = κ x z y (φ x z u, φ z y v))
+    (s : ∀ x y, normalizedCubicalChainAlgebra (M x y) R) :
+    cubicalChainSumMap R (φ x y) (twistingChainSum ind ι R s x y) =
+      twistingChainSum ind κ R (fun x y ↦ cubicalChainSumMap R (φ x y) (s x y)) x y := by
+  rw [twistingChainSum_def, twistingChainSum_def, map_sum]
+  refine Finset.sum_congr rfl fun z _ ↦ ?_
+  rw [map_zsmul_unit, cubicalChainSumMap_cubicalChainSumPairing_of_comp (hφ z)]
+
+namespace TwistingChainSystem
+
+variable (φ) in
+/-- **The push-forward of a twisting chain system** along maps `φ x y : M x y → N x y` that carry
+the composition maps `ι` to the composition maps `κ`: its chains are the push-forwards
+`φ_* (s x y)`. Along homeomorphisms of the spaces compatible with their composition maps, such as
+the changes of the levels on which Morse trajectories are recorded, this transports twisting chain
+systems from one family of spaces to the other. -/
+def map (S : TwistingChainSystem ind ι R)
+    (hφ : ∀ x z y (u : M x z) (v : M z y), φ x y (ι x z y (u, v)) = κ x z y (φ x z u, φ z y v)) :
+    TwistingChainSystem ind κ R where
+  chain x y := cubicalChainSumMap R (φ x y) (S.chain x y)
+  mem_graded x y := cubicalChainSumMap_mem _ (S.mem_graded x y)
+  twisting x y := by
+    rw [cubicalChainDifferential_cubicalChainSumMap, S.twisting,
+      cubicalChainSumMap_twistingChainSum_of_comp (hφ x · y)]
+
+variable (hφ : ∀ x z y (u : M x z) (v : M z y), φ x y (ι x z y (u, v)) = κ x z y (φ x z u, φ z y v))
+
+/-- The chains of the push-forward of a twisting chain system are the push-forwards of its
+chains. -/
+@[simp]
+theorem map_chain (S : TwistingChainSystem ind ι R) (x y : P) :
+    (S.map φ hφ).chain x y = cubicalChainSumMap R (φ x y) (S.chain x y) :=
+  (rfl)
+
+/-- The push-forward along the identities is the identity. -/
+@[simp]
+theorem map_id (S : TwistingChainSystem ind ι R) :
+    S.map (fun x y ↦ ContinuousMap.id (M x y)) (fun _ _ _ _ _ ↦ by simp) = S :=
+  ext fun x y ↦ by rw [map_chain, cubicalChainSumMap_id, LinearMap.id_apply]
+
+/-- **Push-forwards compose**: pushing forward along `φ` and then along `ψ` is pushing forward
+along the composites. -/
+@[simp]
+theorem map_map {L : P → P → Type*} [∀ x y, TopologicalSpace (L x y)]
+    {κ' : ∀ x y z, C(L x y × L y z, L x z)} {ψ : ∀ x y, C(N x y, L x y)}
+    (hψ : ∀ x z y (u : N x z) (v : N z y), ψ x y (κ x z y (u, v)) = κ' x z y (ψ x z u, ψ z y v))
+    (S : TwistingChainSystem ind ι R) :
+    (S.map φ hφ).map ψ hψ =
+      S.map (fun x y ↦ (ψ x y).comp (φ x y)) fun x z y u v ↦ by
+        simp only [ContinuousMap.comp_apply, hφ, hψ] :=
+  ext fun x y ↦ by
+    rw [map_chain, map_chain, map_chain, cubicalChainSumMap_comp, LinearMap.comp_apply]
+
+variable {G : Type*} [Monoid G] [TopologicalSpace G] [ContinuousMul G] {q : ∀ x y, C(N x y, G)}
+
+/-- **The twisting cocycle of a push-forward** along `φ`, evaluated by `q`, is the twisting cocycle
+of the system itself evaluated by the composites `q x y ∘ φ x y`. -/
+theorem twistingCocycle_map (S : TwistingChainSystem ind ι R)
+    (hq : ∀ x z y (u : N x z) (v : N z y), q x y (κ x z y (u, v)) = q x z u * q z y v) :
+    (S.map φ hφ).twistingCocycle q hq =
+      S.twistingCocycle (fun x y ↦ (q x y).comp (φ x y))
+        fun x z y u v ↦ by simp only [ContinuousMap.comp_apply, hφ, hq] := by
+  ext x y
+  rw [twistingCocycle_m, twistingCocycle_m, map_chain, cubicalChainSumMap_comp,
+    LinearMap.comp_apply]
+
+end TwistingChainSystem
+
+end Map
+
+/-! ### Reindexing along a bijection of the generators -/
+
+section Reindex
+
+variable {P' : Type*} [Fintype P'] {ind' : P' → ℤ} {M' : P' → P' → Type*}
+  [∀ x y, TopologicalSpace (M' x y)] {ι' : ∀ x y z, C(M' x y × M' y z, M' x z)}
+
+namespace TwistingChainSystem
+
+/-- **Reindexing a twisting chain system** along a bijection `e : P ≃ P'` of the generators that
+preserves the grading: the chains `s (e x) (e y)` of the spaces `M' (e x) (e y)`, with the
+composition maps `ι' (e x) (e y) (e z)`, form a twisting chain system on `P`. -/
+def reindex (S : TwistingChainSystem ind' ι' R) (e : P ≃ P') (hind : ∀ x, ind' (e x) = ind x) :
+    TwistingChainSystem (M := fun x y ↦ M' (e x) (e y)) ind (fun x y z ↦ ι' (e x) (e y) (e z))
+      R where
+  chain x y := S.chain (e x) (e y)
+  mem_graded x y := by simpa only [hind] using S.mem_graded (e x) (e y)
+  twisting x y := by
+    rw [S.twisting, twistingChainSum_def, twistingChainSum_def, ← e.sum_comp]
+    simp only [hind]
+
+/-- The chains of a reindexed twisting chain system are the chains of the system at the images of
+the generators. -/
+@[simp]
+theorem reindex_chain (S : TwistingChainSystem ind' ι' R) (e : P ≃ P')
+    (hind : ∀ x, ind' (e x) = ind x) (x y : P) :
+    (S.reindex e hind).chain x y = S.chain (e x) (e y) :=
+  (rfl)
+
+end TwistingChainSystem
+
+end Reindex
 
 end TauCeti

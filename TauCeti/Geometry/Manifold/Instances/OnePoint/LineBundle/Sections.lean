@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Polynomial
 public import Mathlib.RingTheory.Polynomial.DegreeLT
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.LineBundle
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.VectorField
+import TauCeti.RingTheory.Polynomial.DegreeLT
 
 /-!
 # Holomorphic sections of `𝒪(k)` on the Riemann sphere
@@ -48,7 +49,8 @@ holomorphic vector fields `(a + b z + c z²) ∂_z` correspond to the holomorphi
 * `OnePoint.holomorphicTwistSections k`: the space of holomorphic sections of `𝒪(k)`.
 * `OnePoint.holomorphicTwistSections_eq_bot`: `H⁰(𝒪(k)) = 0` for `k < 0`.
 * `OnePoint.holomorphicTwistSectionsEquiv n`: `H⁰(𝒪(n)) ≃ Polynomial.degreeLT ℂ (n + 1)`, and
-  `OnePoint.finrank_holomorphicTwistSections`: complex dimension `n + 1`.
+  `OnePoint.finrank_holomorphicTwistSections`: complex dimension `n + 1`; in particular
+  `H⁰(𝒪(k))` is finite-dimensional for every `k`.
 * `OnePoint.contMDiff_section_twistCore_iff_mdifferentiable`: holomorphic sections of `𝒪(k)` are
   analytic.
 
@@ -84,6 +86,12 @@ def twistInvCoeff (k : ℤ) (s : OnePoint 𝕜 → 𝕜) (w : 𝕜) : 𝕜 :=
 @[simp]
 theorem twistInvCoeff_zero (k : ℤ) (s : OnePoint 𝕜 → 𝕜) : twistInvCoeff k s 0 = s ∞ := by
   simp [twistInvCoeff, invChart_symm_zero]
+
+/-- The inverted coordinate of the zero section vanishes. -/
+@[simp]
+theorem twistInvCoeff_zero_section (k : ℤ) : twistInvCoeff k (0 : OnePoint 𝕜 → 𝕜) = 0 := by
+  funext w
+  simp [twistInvCoeff]
 
 theorem twistInvCoeff_of_ne_zero (k : ℤ) (s : OnePoint 𝕜 → 𝕜) {w : 𝕜} (hw : w ≠ 0) :
     twistInvCoeff k s w = w ^ k * s (w⁻¹ : 𝕜) := by
@@ -205,9 +213,8 @@ theorem twistInvCoeff_polynomialSection {n : ℕ} {p : 𝕜[X]} (hp : p ∈ degr
   · simp [← coeff_zero_eq_eval_zero, coeff_reflect]
   · rw [twistInvCoeff_of_ne_zero _ _ hw, polynomialSection_coe, zpow_natCast]
     let : Invertible w⁻¹ := invertibleOfNonzero (inv_ne_zero hw)
-    have hn : p.natDegree ≤ n :=
-      natDegree_le_iff_degree_le.2 <| mem_degreeLE.1 <| by rwa [← degreeLT_succ_eq_degreeLE]
-    have h := eval₂_reflect_mul_pow (RingHom.id 𝕜) w⁻¹ n p hn
+    have h := eval₂_reflect_mul_pow (RingHom.id 𝕜) w⁻¹ n p
+      (mem_degreeLT_succ_iff_natDegree_le.1 hp)
     rw [invOf_eq_inv, inv_inv] at h
     simp only [eval₂_id] at h
     rw [← h, inv_pow, mul_comm, inv_mul_cancel_right₀ (pow_ne_zero n hw)]
@@ -356,6 +363,34 @@ theorem mem_holomorphicTwistSections {k : ℤ} {s : OnePoint ℂ → ℂ} :
       (fun x ↦ TotalSpace.mk' ℂ (E := (twistCore k).Fiber) x (s x)) :=
   (Iff.rfl)
 
+/-- A holomorphic section is analytic in its affine coordinate away from `∞`, and its reading
+`twistTransition k x ∞ x * s x` in the frame at `∞` is analytic away from `0`. -/
+theorem contMDiffOn_coeffs_of_mem_holomorphicTwistSections {k : ℤ} {s : OnePoint ℂ → ℂ}
+    (hs : s ∈ holomorphicTwistSections k) :
+    ContMDiffOn 𝓘(ℂ) 𝓘(ℂ) ω s {(∞ : OnePoint ℂ)}ᶜ ∧
+      ContMDiffOn 𝓘(ℂ) 𝓘(ℂ) ω (fun x ↦ twistTransition k x (∞ : OnePoint ℂ) x * s x)
+        {((0 : ℂ) : OnePoint ℂ)}ᶜ :=
+  (contMDiff_section_twistCore_iff k s).1
+    ((contMDiff_section_twistCore_iff_mdifferentiable k (by simp) s).2
+      (mem_holomorphicTwistSections.1 hs))
+
+/-- A holomorphic section has an analytic coefficient throughout the inverted chart. -/
+theorem analyticAt_twistInvCoeff {k : ℤ} (s : holomorphicTwistSections k) (w : ℂ) :
+    AnalyticAt ℂ (twistInvCoeff k s.val) w := by
+  have hs := contMDiffOn_coeffs_of_mem_holomorphicTwistSections s.property
+  have hmem (z : ℂ) : z ∈ (invChart : OpenPartialHomeomorph (OnePoint ℂ) ℂ).target := by
+    simp [invChart_target]
+  have hx (z : ℂ) : invChart.symm z ∈ ({((0 : ℂ) : OnePoint ℂ)}ᶜ : Set (OnePoint ℂ)) := by
+    simpa only [invChart_source] using invChart.map_target (hmem z)
+  have heq : (fun x : OnePoint ℂ ↦ twistTransition k x ∞ x * s.val x) ∘ invChart.symm =
+      twistInvCoeff k s.val := by
+    funext z
+    rw [Function.comp_apply, twistTransition_mul_eq_twistInvCoeff k s.val (hx z),
+      invChart.right_inv (hmem z)]
+  rw [← heq]
+  exact ((hs.2.contMDiffAt (isClosed_singleton.isOpen_compl.mem_nhds (hx w))).comp w
+    (contMDiff_invChart_symm w)).contDiffAt.analyticAt
+
 /-- `H⁰(𝒪(k)) = 0` for `k < 0`. -/
 theorem holomorphicTwistSections_eq_bot {k : ℤ} (hk : k < 0) : holomorphicTwistSections k = ⊥ :=
   (Submodule.eq_bot_iff _).2 fun _ hs ↦ eq_zero_of_mdifferentiable_section_twistCore hk hs
@@ -400,6 +435,14 @@ theorem finrank_holomorphicTwistSections (n : ℕ) :
   rw [(holomorphicTwistSectionsEquiv n).finrank_eq, (degreeLTEquiv ℂ (n + 1)).finrank_eq,
     Module.finrank_fin_fun]
 
+/-- The holomorphic sections of `𝒪(k)` form a finite-dimensional complex vector space. -/
+instance (k : ℤ) : FiniteDimensional ℂ (holomorphicTwistSections k) := by
+  rcases lt_or_ge k 0 with hk | hk
+  · rw [holomorphicTwistSections_eq_bot hk]
+    infer_instance
+  · obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le hk
+    exact Module.finite_of_finrank_pos (by rw [finrank_holomorphicTwistSections]; omega)
+
 /-- The holomorphic sections of `𝒪(n)` form a real vector space of dimension `2 (n + 1)`. -/
 theorem finrank_real_holomorphicTwistSections (n : ℕ) :
     Module.finrank ℝ (holomorphicTwistSections n) = 2 * (n + 1) := by
@@ -427,8 +470,8 @@ theorem not_mdifferentiable_section_twistCore_zero_of_coe {s : OnePoint ℂ → 
       (fun x ↦ TotalSpace.mk' ℂ (E := (twistCore (0 : ℤ)).Fiber) x (s x)) := by
   intro h
   obtain ⟨p, hp, rfl⟩ := (mdifferentiable_section_twistCore_natCast_iff 0 s).1 h
-  have hp0 : p = C (p.coeff 0) := eq_C_of_natDegree_eq_zero <| Nat.le_zero.1 <|
-    natDegree_le_iff_degree_le.2 <| mem_degreeLE.1 <| by rwa [← degreeLT_succ_eq_degreeLE]
+  have hp0 : p = C (p.coeff 0) :=
+    eq_C_of_natDegree_eq_zero <| Nat.le_zero.1 <| mem_degreeLT_succ_iff_natDegree_le.1 hp
   have h0 := hs 0
   have h1 := hs 1
   rw [polynomialSection_coe, hp0, eval_C] at h0 h1

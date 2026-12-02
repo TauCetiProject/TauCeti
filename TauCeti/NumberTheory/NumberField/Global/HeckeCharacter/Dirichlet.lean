@@ -139,9 +139,7 @@ theorem existsUnique_primitive_dirichletCharacter (χ : HeckeCharacter ℚ) (hχ
       ∃! ψ : DirichletCharacter ℂ (Ideal.absNorm (χ.conductor hχ).finitePart),
         ψ.IsPrimitive ∧ ofDirichletCharacter _ hn ψ = χ := by
   let n := Ideal.absNorm (χ.conductor hχ).finitePart
-  have hn : n ≠ 0 := by
-    rw [Ne, Ideal.absNorm_eq_zero_iff]
-    exact (χ.conductor hχ).finitePart_ne_bot
+  have hn : n ≠ 0 := NeZero.ne _
   have hmod : χ.conductor hχ ∣ ratModulus n hn := dvd_ratModulus_absNorm _
   obtain ⟨η, hη⟩ := (conductor_dvd_iff hχ).mp hmod
   have hψ : ofDirichletCharacter n hn (ratDirichletEquiv n hn η) = χ := by
@@ -215,7 +213,7 @@ theorem coe_infiniteComponent_ofDirichletCharacter_neg_one (ψ : DirichletCharac
   -- The modulus `(n)·∞` has a single real place, so the sign pattern is constant.
   have hsign : (Pi.mulSingle ⟨_, hw⟩ (-1) : (ratModulus n hn).infinitePart → ℤˣ) = fun _ ↦ -1 :=
     funext fun w' ↦ by
-      rw [Subtype.ext (Subtype.ext (Subsingleton.elim w'.1.1 _)), Pi.mulSingle_eq_same]
+      rw [Subtype.ext (Subtype.ext (Subsingleton.elim w'.val.val _)), Pi.mulSingle_eq_same]
   rw [infiniteComponent_apply, ofDirichletCharacter_eq_ofRayClassCharacter,
     ofRayClassCharacter_apply, rayClassQuotient_ofCompletion_neg_one (ratModulus n hn) ⟨_, hw⟩,
     hsign, ← ratDirichletEquiv_neg_one, MulEquiv.apply_symm_apply]

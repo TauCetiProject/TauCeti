@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Quotient.Basic
+public import Mathlib.RingTheory.Noetherian.Basic
 public import TauCeti.Algebra.DirectSum.Internal
 public import TauCeti.Algebra.Module.GradedModule.Internal
 public import TauCeti.LinearAlgebra.Graded.LinearMap
+public import TauCeti.LinearAlgebra.Submodule.Independent
+import TauCeti.LinearAlgebra.LinearMap.Ker
 
 /-!
 # Gradings of homogeneous submodules and of their quotients
@@ -30,7 +33,7 @@ The submodule may be over a larger semiring `S` than the semiring `R` of the gra
 for rings, the quotient by it then inherit gradings by `R`-submodules through scalar restriction.
 
 The kernel of a homogeneous linear map is homogeneous
-(`TauCeti.LinearMap.IsHomogeneous.isHomogeneous_ker`), so it inherits a grading in the same way.
+(`LinearMap.IsHomogeneous.isHomogeneous_ker`), so it inherits a grading in the same way.
 The map may be linear over a larger ring `S` than the ring `R` of the grading, as for a
 differential over a polynomial ring whose variables move the degree; the kernel is then an
 `S`-module graded by `R`-submodules.
@@ -39,6 +42,8 @@ differential over a polynomial ring whose variables move the degree; the kernel 
 
 * `TauCeti.InternalGrading.submodule`: the grading of a homogeneous submodule.
 * `TauCeti.InternalGrading.ker`: the grading of the kernel of a homogeneous linear map.
+* `TauCeti.InternalGrading.kerPieceEquivKerRestrict`: equivalence between a kernel piece and
+  the kernel of the restricted map.
 * `TauCeti.InternalGrading.quotient`: the grading of the quotient by a homogeneous submodule.
 
 ## Main results
@@ -47,11 +52,15 @@ differential over a polynomial ring whose variables move the degree; the kernel 
   submodule is homogeneous projection in the ambient module.
 * `TauCeti.InternalGrading.mem_ker_piece`: an element of the kernel of a homogeneous map is
   homogeneous exactly when it is homogeneous in the source.
+* `TauCeti.InternalGrading.map_subtype_ker_piece`: viewed in the source, the degree-`p` piece of
+  the kernel of a homogeneous map is the part of the kernel lying in degree `p`.
 * `TauCeti.InternalGrading.decompose_quotient_mk`: homogeneous projection commutes with the
   quotient map.
 * `TauCeti.InternalGrading.isHomogeneous_rangeRestrict`: the corestriction of a homogeneous map
   to its image keeps its degree.
 * `TauCeti.InternalGrading.isHomogeneous_mkQ`: the quotient map has degree zero.
+* `TauCeti.InternalGrading.isHomogeneous_mapQ`: the endomorphism induced on the quotient by a
+  homogeneous endomorphism preserving the submodule keeps its degree.
 -/
 
 public section
@@ -103,12 +112,20 @@ noncomputable def submodule : InternalGrading R U ι where
   piece p := (G.piece p).comap (U.subtype.restrictScalars R)
   isInternal := DirectSum.isInternal_comap G.piece _ (U.subtype.restrictScalars R)
     Subtype.val_injective
-    (fun _ _ ↦ Iff.rfl) fun p x ↦ ⟨⟨_, hU p x.2⟩, rfl⟩
+    (fun _ _ ↦ Iff.rfl) fun p x ↦ ⟨⟨_, hU p x.property⟩, rfl⟩
 
 @[simp]
 theorem submodule_piece (p : ι) :
     (G.submodule U hU).piece p = (G.piece p).comap (U.subtype.restrictScalars R) :=
   (rfl)
+
+/-- When the ambient piece `G.piece p` is Noetherian over `R`, the degree-`p` piece of any
+homogeneous submodule is finitely generated over `R`. -/
+instance finite_submodule_piece (p : ι) [IsNoetherian R (G.piece p)] :
+    Module.Finite R ((G.submodule U hU).piece p) := by
+  rw [submodule_piece]
+  exact Module.Finite.of_injective ((U.subtype.restrictScalars R).restrict fun _ hx ↦ hx)
+    (_root_.LinearMap.injective_restrict (f := U.subtype.restrictScalars R) U.injective_subtype _)
 
 theorem mem_submodule_piece {p : ι} {x : U} :
     x ∈ (G.submodule U hU).piece p ↔ (x : M) ∈ G.piece p :=
@@ -120,7 +137,7 @@ module. -/
 theorem coe_decompose_submodule (p : ι) (x : U) :
     ((decompose (G.submodule U hU).piece x p : U) : M) = decompose G.piece (x : M) p :=
   DirectSum.map_decompose_restrict G.piece (G.submodule U hU).piece (U.subtype.restrictScalars R)
-    (fun _ _ ↦ Iff.rfl) p x
+    (fun _ _ ↦ id) p x
 
 /-- The inclusion of a homogeneous submodule has degree zero. -/
 theorem isHomogeneous_subtype [AddMonoid ι] :
@@ -154,6 +171,13 @@ of the elements of the kernel lying in the degree-`p` piece of `M`. -/
 noncomputable def ker : InternalGrading R (_root_.LinearMap.ker f) ι :=
   G.submodule (_root_.LinearMap.ker f) hf.isHomogeneous_ker
 
+/-- When the ambient piece `G.piece p` is Noetherian over `R`, the degree-`p` piece of the kernel of
+a homogeneous map is finitely generated over `R`. -/
+instance finite_ker_piece (p : ι) [IsNoetherian R (G.piece p)] :
+    Module.Finite R ((G.ker hf).piece p) := by
+  rw [ker]
+  infer_instance
+
 /-- An element of the kernel of `f` is homogeneous of degree `p` exactly when it is homogeneous of
 degree `p` in `M`. -/
 @[simp]
@@ -168,7 +192,60 @@ theorem coe_decompose_ker (p : ι) (z : _root_.LinearMap.ker f) :
       decompose G.piece (z : M) p :=
   G.coe_decompose_submodule (_root_.LinearMap.ker f) hf.isHomogeneous_ker p z
 
+/-- The degree-`p` piece of the kernel of a homogeneous map is linearly equivalent to the kernel
+of the map restricted to the degree-`p` piece of the source. -/
+noncomputable def kerPieceEquivKerRestrict [IsScalarTower R S N] (p : ι) :
+    (G.ker hf).piece p ≃ₗ[R]
+      _root_.LinearMap.ker ((f.restrictScalars R).comp (G.piece p).subtype) where
+  toFun z := ⟨⟨z.val.val, (G.mem_ker_piece hf).1 z.property⟩,
+    _root_.LinearMap.mem_ker.2 (_root_.LinearMap.mem_ker.1 z.val.property)⟩
+  invFun w := ⟨⟨w.val.val, _root_.LinearMap.mem_ker.2 (_root_.LinearMap.mem_ker.1 w.property)⟩,
+    (G.mem_ker_piece hf).2 w.val.property⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+/-- The forward map of `kerPieceEquivKerRestrict` preserves the underlying element of `M`. -/
+@[simp]
+theorem coe_kerPieceEquivKerRestrict_apply [IsScalarTower R S N] (p : ι)
+    (z : (G.ker hf).piece p) :
+    ((G.kerPieceEquivKerRestrict hf p z : G.piece p) : M) = ((z : _root_.LinearMap.ker f) : M) := by
+  rw [kerPieceEquivKerRestrict]
+  rfl
+
+/-- The inverse map of `kerPieceEquivKerRestrict` preserves the underlying element of `M`. -/
+@[simp]
+theorem coe_kerPieceEquivKerRestrict_symm_apply [IsScalarTower R S N] (p : ι)
+    (w : _root_.LinearMap.ker ((f.restrictScalars R).comp (G.piece p).subtype)) :
+    (((G.kerPieceEquivKerRestrict hf p).symm w : _root_.LinearMap.ker f) : M) =
+      ((w : G.piece p) : M) := by
+  rw [kerPieceEquivKerRestrict]
+  rfl
+
+/-- The grading of the kernel of `f` vanishes in every degree in which the grading of `M` does. -/
+theorem ker_piece_eq_bot {p : ι} (hp : G.piece p = ⊥) : (G.ker hf).piece p = ⊥ :=
+  (Submodule.eq_bot_iff _).mpr fun _ hz ↦ Subtype.ext <|
+    (Submodule.eq_bot_iff _).mp hp _ ((G.mem_ker_piece hf).1 hz)
+
 end Ker
+
+section KerSubtype
+
+variable [AddRightCancelMonoid ι] {N : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+  [AddCommMonoid N] [Module R N] (G : InternalGrading R M ι) {H : InternalGrading R N ι}
+  {f : M →ₗ[R] N} {r : ι} (hf : LinearMap.IsHomogeneous f G.piece H.piece r)
+
+/-- The degree-`p` piece of the grading of the kernel of `f`, viewed in `M`, consists of the
+elements of degree `p` in the kernel. -/
+theorem map_subtype_ker_piece (p : ι) :
+    ((G.ker hf).piece p).map (_root_.LinearMap.ker f).subtype =
+      G.piece p ⊓ _root_.LinearMap.ker f := by
+  ext x
+  simp only [Submodule.mem_map, mem_ker_piece, Submodule.mem_inf]
+  exact ⟨fun ⟨z, hz, hzx⟩ ↦ hzx ▸ ⟨hz, z.property⟩, fun ⟨hx, hk⟩ ↦ ⟨⟨x, hk⟩, hx, rfl⟩⟩
+
+end KerSubtype
 
 section Quotient
 
@@ -199,6 +276,12 @@ theorem quotient_piece (p : ι) :
     (G.quotient U hU).piece p = (G.piece p).map (U.mkQ.restrictScalars R) :=
   (rfl)
 
+/-- Finite generation of `G.piece p` passes to the degree-`p` piece of any homogeneous quotient. -/
+instance finite_quotient_piece (p : ι) [Module.Finite R (G.piece p)] :
+    Module.Finite R ((G.quotient U hU).piece p) := by
+  rw [quotient_piece]
+  infer_instance
+
 /-- An element of the quotient has degree `p` exactly when it is the class of an element of
 degree `p`. -/
 theorem mem_quotient_piece_iff {p : ι} {y : M ⧸ U} :
@@ -211,11 +294,25 @@ theorem mk_mem_quotient_piece {p : ι} {x : M} (hx : x ∈ G.piece p) :
     (Submodule.Quotient.mk x : M ⧸ U) ∈ (G.quotient U hU).piece p :=
   (G.mem_quotient_piece_iff U hU).2 ⟨x, hx, rfl⟩
 
+/-- The grading of the quotient vanishes in every degree in which the grading of `M` does. -/
+theorem quotient_piece_eq_bot {p : ι} (hp : G.piece p = ⊥) : (G.quotient U hU).piece p = ⊥ := by
+  rw [quotient_piece, hp, Submodule.map_bot]
+
 /-- The quotient map by a homogeneous submodule has degree zero. -/
 theorem isHomogeneous_mkQ [AddMonoid ι] :
     LinearMap.IsHomogeneous U.mkQ G.piece (G.quotient U hU).piece 0 :=
   LinearMap.isHomogeneous_def.2 fun _ _ hx ↦ by
     simpa using G.mk_mem_quotient_piece U hU hx
+
+/-- The endomorphism of `M ⧸ U` induced by a homogeneous `d` preserving `U` is homogeneous of the
+same degree for the quotient grading. -/
+theorem isHomogeneous_mapQ [AddMonoid ι] {d : M →ₗ[S] M} {r : ι}
+    (hd : LinearMap.IsHomogeneous d G.piece G.piece r) (hdU : U ≤ U.comap d) :
+    LinearMap.IsHomogeneous (U.mapQ U d hdU) (G.quotient U hU).piece (G.quotient U hU).piece r :=
+  LinearMap.isHomogeneous_def.2 fun _ y hy ↦ by
+    obtain ⟨x, hx, rfl⟩ := (G.mem_quotient_piece_iff U hU).1 hy
+    rw [Submodule.mapQ_apply]
+    exact G.mk_mem_quotient_piece U hU (hd.map_mem hx)
 
 /-- Homogeneous projection commutes with the quotient map. -/
 @[simp]

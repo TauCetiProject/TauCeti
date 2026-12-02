@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.NonUnitalHom
 public import Mathlib.LinearAlgebra.Multilinear.Basic
 public import Mathlib.Logic.Equiv.Fin.Rotate
+public import TauCeti.LinearAlgebra.Multilinear.ContractNth
 import Mathlib.Algebra.Module.BigOperators
 import Mathlib.Algebra.Ring.GeomSum
 import TauCeti.Algebra.BigOperators.AlternatingSum
@@ -150,53 +151,6 @@ private theorem natContract_natRotate_natRotate {n : ℕ} (b : ℕ → A) {k : �
 
 end Mul
 
-/-- The position of the contracted sequence at which the entry `k` of the original sequence
-appears, for the contraction of the entries `j` and `j + 1`. -/
-private def natContractPos (j k : ℕ) : ℕ := if k ≤ j then k else k - 1
-
-private theorem natContractPos_lt {n j k : ℕ} (hj : j < n + 1) (hk : k < n + 2) :
-    natContractPos j k < n + 1 := by
-  simp only [natContractPos]
-  split_ifs <;> omega
-
-private theorem natContract_update_of_ne [Mul A] {j k m : ℕ}
-    (hm : m ≠ natContractPos j k) (b : ℕ → A) (x : A) :
-    natContract j (update b k x) m = natContract j b m := by
-  simp only [natContract, natContractPos, update_apply] at hm ⊢
-  split_ifs at hm ⊢ <;> first | omega | rfl
-
-/-- Updating one entry of a tuple only changes one entry of a contraction of it. -/
-private theorem contractNth_update_comp_val [Mul A] {n : ℕ} (j : Fin (n + 1)) (b : ℕ → A)
-    (k : Fin (n + 2)) (x : A) :
-    Fin.contractNth j.castSucc (· * ·) (update (fun m : Fin (n + 2) ↦ b m) k x) =
-      update (fun m : Fin (n + 1) ↦ natContract j b m)
-        ⟨natContractPos j k, natContractPos_lt j.2 k.2⟩
-        (natContract j (update b k x) (natContractPos j k)) := by
-  have hupd : update (fun m : Fin (n + 2) ↦ b m) k x = fun m : Fin (n + 2) ↦ update b k x m :=
-    (update_comp_eq_of_injective b Fin.val_injective k x).symm
-  rw [hupd, contractNth_comp_val]
-  funext m
-  by_cases hm : (m : ℕ) = natContractPos j k
-  · obtain rfl : m = ⟨natContractPos j k, natContractPos_lt j.2 k.2⟩ := Fin.ext hm
-    rw [update_self, Fin.val_castSucc]
-  · rw [update_of_ne (fun h ↦ hm (congrArg Fin.val h)), Fin.val_castSucc,
-      natContract_update_of_ne hm]
-
-private theorem natContract_update_add [Distrib A] (j k : ℕ) (b : ℕ → A)
-    (x y : A) :
-    natContract j (update b k (x + y)) (natContractPos j k) =
-      natContract j (update b k x) (natContractPos j k) +
-        natContract j (update b k y) (natContractPos j k) := by
-  simp only [natContract, natContractPos, update_apply]
-  split_ifs <;> first | omega | simp [add_mul, mul_add]
-
-private theorem natContract_update_smul {R : Type*} [Mul A] [SMul R A]
-    [IsScalarTower R A A] [SMulCommClass R A A] (j k : ℕ) (b : ℕ → A) (c : R) (x : A) :
-    natContract j (update b k (c • x)) (natContractPos j k) =
-      c • natContract j (update b k x) (natContractPos j k) := by
-  simp only [natContract, natContractPos, update_apply]
-  split_ifs <;> first | omega | simp [smul_mul_assoc, mul_smul_comm]
-
 end NatFace
 
 /-! ### Hochschild faces of tuples -/
@@ -268,12 +222,12 @@ theorem hochschildFace_succ_comp_finRotate_symm (i : Fin (n + 1)) (a : Fin (n + 
     rw [Fin.succ_last, hochschildFace_last_comp_val, hochschildFace_castSucc_comp_val,
       comp_finRotate_symm_comp_val]
     funext k
-    exact natContract_natRotate_natRotate b (Nat.le_of_lt_succ k.2)
+    exact natContract_natRotate_natRotate b (Nat.le_of_lt_succ k.isLt)
   | cast i =>
     rw [Fin.succ_castSucc, hochschildFace_castSucc_comp_val, hochschildFace_castSucc_comp_val,
       comp_finRotate_symm_comp_val]
     funext k
-    exact natContract_succ_natRotate i.2 b k
+    exact natContract_succ_natRotate i.isLt b k
 
 /-- A multiplicative map commutes with the Hochschild faces. -/
 theorem comp_hochschildFace {B F : Type*} [Mul B] [FunLike F A B] [MulHomClass F A B] (f : F)
@@ -305,18 +259,15 @@ end Mul
 theorem hochschildFace_castSucc_eq_succ_of_apply_succ_eq_one [MulOneClass A]
     (a : Fin (n + 2) → A) (j : Fin (n + 1))
     (ha : a j.succ = 1) : hochschildFace j.castSucc a = hochschildFace j.succ a := by
-  have hleft : hochschildFace j.castSucc a = Fin.removeNth j.succ a := by
-    simp [hochschildFace_castSucc, Fin.contractNth_castSucc_eq_update_removeNth_succ, ha,
-      Fin.removeNth_apply]
-  rw [hleft]
+  rw [hochschildFace_castSucc, Fin.contractNth_castSucc_eq_removeNth_succ_of_apply_succ_eq_one ha]
   induction j using Fin.lastCases with
   | last =>
     ext k
     cases k using Fin.cases <;> simp_all [Fin.init]
   | cast j =>
     rw [Fin.succ_castSucc] at ha ⊢
-    simp only [hochschildFace_castSucc, Fin.contractNth_castSucc_eq_update_removeNth_succ, ha,
-      one_mul, Fin.update_removeNth_succ_eq_removeNth_castSucc]
+    rw [hochschildFace_castSucc,
+      Fin.contractNth_castSucc_eq_removeNth_castSucc_of_apply_castSucc_eq_one ha]
 
 /-- In a commutative monoid every Hochschild face preserves the product of the entries. -/
 @[simp]
@@ -343,12 +294,13 @@ theorem hochschildFace_hochschildFace [Semigroup A] {i j : Fin (n + 2)} (hij : i
       rw [hochschildFace_last_comp_val, hochschildFace_castSucc_comp_val,
         hochschildFace_last_comp_val]
       funext k
-      exact natContract_natRotate_natContract_natRotate b (Nat.le_of_lt_succ k.2)
+      exact natContract_natRotate_natContract_natRotate b (Nat.le_of_lt_succ k.isLt)
     | cast i =>
       rw [hochschildFace_castSucc_comp_val, hochschildFace_castSucc_comp_val,
         hochschildFace_last_comp_val]
       funext k
-      exact natContract_natContract_natRotate (Nat.le_of_lt_succ i.2) b (Nat.le_of_lt_succ k.2)
+      exact natContract_natContract_natRotate (Nat.le_of_lt_succ i.isLt) b
+          (Nat.le_of_lt_succ k.isLt)
   | cast j =>
     induction i using Fin.lastCases with
     | last => exact absurd hij (not_le.2 (Fin.castSucc_lt_last j))
@@ -360,6 +312,124 @@ theorem hochschildFace_hochschildFace [Semigroup A] {i j : Fin (n + 2)} (hij : i
 
 end Face
 
+/-! ### Hochschild faces of tuples with an inserted entry -/
+
+private def faceNat {X : Type*} [Mul X] (last j : ℕ) (f : ℕ → X) (k : ℕ) : X :=
+  if j = last then (if k = 0 then f last * f 0 else f k)
+  else if k < j then f k else if k = j then f k * f (k + 1) else f (k + 1)
+
+private theorem hochschildFace_values {X : Type*} [Mul X] {n : ℕ}
+    (j : Fin (n + 2)) (k : Fin (n + 1)) (f : ℕ → X) :
+    hochschildFace j (fun i ↦ f i.val) k = faceNat (n + 1) j.val f k.val := by
+  cases j using Fin.lastCases with
+  | last =>
+    rw [hochschildFace_last, faceNat, Fin.val_last, ite_eq_left rfl]
+    cases k using Fin.cases with
+    | zero => simp only [Fin.cons_zero, Fin.val_zero, ite_true]
+    | succ i => simp only [Fin.cons_succ, Fin.val_succ, Fin.val_castSucc, Nat.add_one_ne_zero,
+        ite_false]
+  | cast j =>
+    rw [hochschildFace_castSucc, faceNat, Fin.val_castSucc, ite_eq_right (Nat.ne_of_lt j.isLt)]
+    rcases lt_trichotomy k j with h | rfl | h
+    · have hk : k.val < j.val := h
+      rw [Fin.contractNth_apply_of_lt _ _ _ _ hk, ite_eq_left hk, Fin.val_castSucc]
+    · rw [Fin.contractNth_apply_of_eq _ _ _ _ rfl, ite_eq_right (lt_irrefl _), ite_eq_left rfl,
+        Fin.val_castSucc, Fin.val_succ]
+    · have hk : j.val < k.val := h
+      rw [Fin.contractNth_apply_of_gt _ _ _ _ hk, ite_eq_right hk.not_gt, ite_eq_right hk.ne',
+        Fin.val_succ]
+
+private theorem faceNat_insert_before {X : Type*} [Mul X] (f : ℕ → X) (x : X)
+    {N j q k : ℕ} (hq : q < j) :
+    faceNat (N + 1) (j + 1) (Nat.insertNat (q + 1) x f) k =
+      Nat.insertNat (q + 1) x (faceNat N j f) k := by
+  simp only [faceNat, Nat.insertNat_def]
+  split_ifs <;> first | omega | rfl | (congr 2; omega)
+
+private theorem faceNat_insert_after {X : Type*} [Mul X] (f : ℕ → X) (x : X)
+    {N j q k : ℕ} (hq : j ≤ q) (hqN : q < N) :
+    faceNat (N + 1) j (Nat.insertNat (q + 2) x f) k =
+      Nat.insertNat (q + 1) x (faceNat N j f) k := by
+  simp only [faceNat, Nat.insertNat_def]
+  split_ifs <;> first | omega | rfl | (congr 2; omega)
+
+private theorem faceNat_insert_neighbour {X : Type*} [CommMagma X] (f : ℕ → X) (x : X)
+    {N p k : ℕ} (hp : p < N) :
+    faceNat (N + 1) (p + 1) (Nat.insertNat (p + 1) x f) k =
+      faceNat (N + 1) (p + 1) (Nat.insertNat (p + 2) x f) k := by
+  simp only [faceNat, Nat.insertNat_def]
+  split_ifs <;> first | omega | rfl | simp [mul_comm]
+
+private theorem faceNat_insert_wrap {X : Type*} [CommMagma X] (f : ℕ → X) (x : X)
+    {N k : ℕ} (hkN : k ≤ N) :
+    faceNat (N + 1) (N + 1) (Nat.insertNat (N + 1) x f) k =
+      faceNat (N + 1) 0 (Nat.insertNat 1 x f) k := by
+  by_cases hk : k = 0
+  · subst k
+    simp [faceNat, mul_comm]
+  · have h₁ : k < N + 1 := by omega
+    have h₂ : ¬ k + 1 < 1 := by omega
+    simp [faceNat, Nat.insertNat_def, hk, h₁, h₂]
+
+/-- An insertion and a Hochschild face at disjoint positions commute with the shifted indices. -/
+theorem hochschildFace_insertNth_disjoint {X : Type*} [Mul X] {n : ℕ}
+    (j : Fin (n + 2)) (q : Fin (n + 1)) (x : X) (a : Fin (n + 2) → X) :
+    let p := j.succAbove q
+    hochschildFace (p.succ.succAbove j) (p.succ.insertNth x a) =
+      q.succ.insertNth x (hochschildFace j a) := by
+  dsimp only
+  obtain ⟨f, rfl⟩ := Fin.val_injective.surjective_comp_right' (fun _ : ℕ ↦ x) a
+  simp only [Function.comp_def]
+  have hface : hochschildFace j (fun i ↦ f i.val) =
+      fun k ↦ faceNat (n + 1) j.val f k.val :=
+    funext fun k ↦ hochschildFace_values j k f
+  rw [hface]
+  have hins : (j.succAbove q).succ.insertNth x (fun i ↦ f i.val) =
+      fun k ↦ Nat.insertNat (j.succAbove q).succ.val x f k.val :=
+    funext fun k ↦ Fin.insertNth_comp_val_apply _ k x f
+  rw [hins]
+  funext k
+  rw [hochschildFace_values, Fin.insertNth_comp_val_apply]
+  simp only [Fin.val_succAbove, Fin.val_succ]
+  by_cases h : q.val < j.val
+  · have hbound : ¬ j.val < q.val + 1 := by omega
+    simp only [ite_eq_left h, ite_eq_right hbound]
+    exact faceNat_insert_before f x h
+  · have hbound : j.val < q.val + 1 + 1 := by omega
+    simp only [ite_eq_right h, ite_eq_left hbound]
+    exact faceNat_insert_after f x (Nat.le_of_not_gt h) q.isLt
+
+/-- For commutative multiplication, the face multiplying an adjacent pair agrees
+for the two possible insertion positions. -/
+theorem hochschildFace_insertNth_neighbour {X : Type*} [CommMagma X] {n : ℕ}
+    (p : Fin (n + 1)) (x : X) (a : Fin (n + 2) → X) :
+    hochschildFace p.castSucc.succ (p.castSucc.succ.insertNth x a) =
+      hochschildFace p.castSucc.succ (p.succ.succ.insertNth x a) := by
+  obtain ⟨f, rfl⟩ := Fin.val_injective.surjective_comp_right' (fun _ : ℕ ↦ x) a
+  simp only [Function.comp_def]
+  have hins (i : Fin (n + 3)) : i.insertNth x (fun j ↦ f j.val) =
+      fun k ↦ Nat.insertNat i.val x f k.val := funext fun k ↦ Fin.insertNth_comp_val_apply _ k x f
+  simp only [hins]
+  funext k
+  simp only [hochschildFace_values, Fin.val_castSucc, Fin.val_succ]
+  exact faceNat_insert_neighbour f x p.isLt
+
+/-- For commutative multiplication, inserting at the last position then taking the
+cyclic face agrees with inserting at the first tail position then taking the first face. -/
+theorem hochschildFace_insertNth_wrap {X : Type*} [CommMagma X] {n : ℕ}
+    (x : X) (a : Fin (n + 2) → X) :
+    hochschildFace (Fin.last (n + 2)) ((Fin.last (n + 1)).succ.insertNth x a) =
+      hochschildFace 0 ((0 : Fin (n + 2)).succ.insertNth x a) := by
+  obtain ⟨f, rfl⟩ := Fin.val_injective.surjective_comp_right' (fun _ : ℕ ↦ x) a
+  simp only [Function.comp_def]
+  have hins (i : Fin (n + 3)) : i.insertNth x (fun j ↦ f j.val) =
+      fun k ↦ Nat.insertNat i.val x f k.val := funext fun k ↦ Fin.insertNth_comp_val_apply _ k x f
+  simp only [hins]
+  funext k
+  simp only [hochschildFace_values, Fin.val_last, Fin.val_succ, Fin.val_zero, zero_add]
+  exact faceNat_insert_wrap f x (Nat.le_of_lt_succ k.isLt)
+
+
 /-! ### Cochains and the Hochschild coboundary -/
 
 section Cochain
@@ -369,38 +439,12 @@ variable (R A M : Type*) [Semiring R] [NonUnitalNonAssocSemiring A] [Module R A]
   [SMulCommClass R R M] {n : ℕ}
 
 variable {R A M} in
-/-- Precomposition of a cochain with the contraction of the entries `j` and `j + 1`. -/
-private def contractCoface (j : Fin (n + 1)) (φ : MultilinearMap (RingHom.id R) (fun _ : Fin (n +
-    1) ↦ A) M) :
-    MultilinearMap (RingHom.id R) (fun _ : Fin (n + 2) ↦ A) M where
-  toFun a := φ (Fin.contractNth j.castSucc (· * ·) a)
-  map_update_add' := by
-    intro _ a k x y
-    obtain rfl : ‹DecidableEq (Fin (n + 2))› = instDecidableEqFin _ := Subsingleton.elim _ _
-    obtain ⟨b, hb⟩ := Fin.val_injective.surjective_comp_right' (fun _ : ℕ ↦ a 0) a
-    obtain rfl : a = fun k : Fin _ ↦ b k := hb.symm
-    simp only [contractNth_update_comp_val, natContract_update_add, MultilinearMap.map_update_add]
-  map_update_smul' := by
-    intro _ a k c x
-    obtain rfl : ‹DecidableEq (Fin (n + 2))› = instDecidableEqFin _ := Subsingleton.elim _ _
-    obtain ⟨b, hb⟩ := Fin.val_injective.surjective_comp_right' (fun _ : ℕ ↦ a 0) a
-    obtain rfl : a = fun k : Fin _ ↦ b k := hb.symm
-    simp only [contractNth_update_comp_val, natContract_update_smul,
-      MultilinearMap.map_update_smul]
-
-omit [SMulCommClass R R M] in
-private theorem contractCoface_apply (j : Fin (n + 1))
-    (φ : MultilinearMap (RingHom.id R) (fun _ : Fin (n + 1) ↦ A) M) (a : Fin (n + 2) → A) :
-    contractCoface j φ a = φ (Fin.contractNth j.castSucc (· * ·) a) :=
-  rfl
-
-variable {R A M} in
 /-- The multilinear map `a ↦ φ (dᵢ a)`, assembled from contractions and a cyclic reindexing. -/
 private def cofaceAux (i : Fin (n + 2)) (φ : MultilinearMap (RingHom.id R) (fun _ : Fin (n + 1) ↦
     A) M) :
     MultilinearMap (RingHom.id R) (fun _ : Fin (n + 2) ↦ A) M :=
-  Fin.lastCases ((contractCoface 0 φ).domDomCongr (finRotate (n + 2)).symm)
-    (fun j ↦ contractCoface j φ) i
+  Fin.lastCases ((φ.compContractNth 0).domDomCongr (finRotate (n + 2)).symm)
+    (fun j ↦ φ.compContractNth j) i
 
 omit [SMulCommClass R R M] in
 private theorem cofaceAux_apply (i : Fin (n + 2))
@@ -409,10 +453,11 @@ private theorem cofaceAux_apply (i : Fin (n + 2))
   induction i using Fin.lastCases with
   | last =>
     simp only [cofaceAux, Fin.lastCases_last, MultilinearMap.domDomCongr_apply,
-      contractCoface_apply, hochschildFace_last_eq_contractNth, Function.comp_def,
+      MultilinearMap.compContractNth_apply, hochschildFace_last_eq_contractNth, Function.comp_def,
       Fin.castSucc_zero]
   | cast j =>
-    simp only [cofaceAux, Fin.lastCases_castSucc, contractCoface_apply, hochschildFace_castSucc]
+    simp only [cofaceAux, Fin.lastCases_castSucc, MultilinearMap.compContractNth_apply,
+      hochschildFace_castSucc]
 
 /-- The `i`-th Hochschild coface, sending an `n`-cochain `φ` (a multilinear map in `n + 1`
 arguments) to the `(n + 1)`-cochain `a ↦ φ (dᵢ a)`. -/
@@ -860,6 +905,18 @@ end Coboundary
 
 /-! ### Pullback of cochains -/
 
+/-- Each Hochschild coface commutes with pulling cochains back along a nonunital algebra
+homomorphism. -/
+theorem hochschildCoface_compLinearMap {R A B M : Type*} [Semiring R] [NonUnitalNonAssocSemiring A]
+    [Module R A] [IsScalarTower R A A] [SMulCommClass R A A] [NonUnitalNonAssocSemiring B]
+    [Module R B] [IsScalarTower R B B] [SMulCommClass R B B] [AddCommMonoid M] [Module R M]
+    [SMulCommClass R R M] {n : ℕ} (f : A →ₙₐ[R] B) (i : Fin (n + 2))
+    (φ : MultilinearMap (RingHom.id R) (fun _ : Fin (n + 1) ↦ B) M) :
+    hochschildCoface R A M i (φ.compLinearMap fun _ ↦ (f : A →ₗ[R] B)) =
+      (hochschildCoface R B M i φ).compLinearMap fun _ ↦ (f : A →ₗ[R] B) := by
+  ext a; simp only [hochschildCoface_apply, MultilinearMap.compLinearMap_apply]
+  exact congrArg φ (comp_hochschildFace f i a)
+
 section Pullback
 
 variable {R A B C M : Type*} [Semiring R] [AddCommGroup M] [Module R M] [SMulCommClass R R M]
@@ -884,7 +941,7 @@ def cyclicCochainsMap (f : A →ₗ[R] B) (n : ℕ) :
     cyclicCochains R B M n →ₗ[R] cyclicCochains R A M n where
   toFun φ := ⟨(φ : MultilinearMap (RingHom.id R) (fun _ : Fin (n + 1) ↦ B) M).compLinearMap fun _ ↦
       f,
-    compLinearMap_mem_cyclicCochains f φ.2⟩
+    compLinearMap_mem_cyclicCochains f φ.property⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 

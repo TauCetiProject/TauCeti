@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Fin.Rev
 public import TauCeti.Combinatorics.NoncrossingPartition.Basic
+public import TauCeti.Order.Partition.Pairing
 
 /-!
 # Reversal of noncrossing partitions
@@ -29,6 +30,8 @@ Reversal is the combinatorial side of taking adjoints of words: the adjoint of a
 
 * `TauCeti.NoncrossingPartition.parts_reverse` — the parts of `reverse n π` are the images of the
   parts of `π` under `Fin.rev`.
+* `TauCeti.NoncrossingPartition.isPairing_reverse_iff` — reversal preserves and reflects
+  `Finpartition.IsPairing`.
 * `TauCeti.NoncrossingPartition.reverse_reverse` and `TauCeti.NoncrossingPartition.reverse_symm`
   — the reversal is an involution.
 * `TauCeti.NoncrossingPartition.prod_parts_reverse` — a product over the parts of `reverse n π` is
@@ -67,10 +70,10 @@ private theorem isNoncrossing_comap_copy_revPerm {P : Finpartition (univ : Finse
 def reverse (n : ℕ) :
     NoncrossingPartition (univ : Finset (Fin n)) ≃o NoncrossingPartition (univ : Finset (Fin n))
     where
-  toFun π := ⟨(π.1.copy (image_univ_equiv Fin.revPerm).symm).comap Fin.revPerm,
-    isNoncrossing_comap_copy_revPerm π.2⟩
-  invFun π := ⟨(π.1.copy (image_univ_equiv Fin.revPerm).symm).comap Fin.revPerm,
-    isNoncrossing_comap_copy_revPerm π.2⟩
+  toFun π := ⟨(π.val.copy (image_univ_equiv Fin.revPerm).symm).comap Fin.revPerm,
+    isNoncrossing_comap_copy_revPerm π.property⟩
+  invFun π := ⟨(π.val.copy (image_univ_equiv Fin.revPerm).symm).comap Fin.revPerm,
+    isNoncrossing_comap_copy_revPerm π.property⟩
   left_inv π := Subtype.ext <| Finpartition.ext <| by
     simp [Finpartition.parts_comap_copy_equiv, image_image, map_eq_image, Function.comp_def]
   right_inv π := Subtype.ext <| Finpartition.ext <| by
@@ -81,8 +84,22 @@ def reverse (n : ℕ) :
 `Fin.rev`. -/
 @[simp]
 theorem parts_reverse (π : NoncrossingPartition (univ : Finset (Fin n))) :
-    (reverse n π).1.parts = π.1.parts.image fun B => B.map Fin.revPerm.toEmbedding :=
-  Finpartition.parts_comap_copy_equiv π.1 Fin.revPerm
+    (reverse n π).val.parts = π.val.parts.image fun B => B.map Fin.revPerm.toEmbedding :=
+  Finpartition.parts_comap_copy_equiv π.val Fin.revPerm
+
+/-- Membership in a part of a reversed noncrossing partition transports by `Fin.rev`. -/
+@[simp]
+theorem mem_part_reverse_iff (π : NoncrossingPartition (univ : Finset (Fin n)))
+    {x y : Fin n} :
+    y ∈ (reverse n π).val.part x ↔ y.rev ∈ π.val.part x.rev := by
+  simp only [Finpartition.mem_part_iff_exists, parts_reverse, mem_image, exists_exists_and_eq_and,
+    mem_map_equiv, Fin.revPerm_symm, Fin.revPerm_apply]
+
+/-- Reversal preserves and reflects `Finpartition.IsPairing` for noncrossing partitions. -/
+@[simp]
+theorem isPairing_reverse_iff {π : NoncrossingPartition (univ : Finset (Fin n))} :
+    (reverse n π).val.IsPairing ↔ π.val.IsPairing :=
+  Finpartition.isPairing_comap_equiv_iff π.val Fin.revPerm
 
 /-- The reversal of noncrossing partitions is its own inverse. -/
 @[simp]
@@ -100,7 +117,7 @@ theorem reverse_reverse (π : NoncrossingPartition (univ : Finset (Fin n))) :
 `π` evaluated at the reversed parts `Fin.rev '' B`. -/
 theorem prod_parts_reverse {M : Type*} [CommMonoid M]
     (π : NoncrossingPartition (univ : Finset (Fin n))) (g : Finset (Fin n) → M) :
-    ∏ B ∈ (reverse n π).1.parts, g B = ∏ B ∈ π.1.parts, g (B.map Fin.revPerm.toEmbedding) := by
+    ∏ B ∈ (reverse n π).val.parts, g B = ∏ B ∈ π.val.parts, g (B.map Fin.revPerm.toEmbedding) := by
   rw [parts_reverse, prod_image fun B _ C _ h => map_injective _ h]
 
 end TauCeti.NoncrossingPartition

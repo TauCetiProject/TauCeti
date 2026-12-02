@@ -15,8 +15,11 @@ import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Operations
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Linear
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.OrientationLift
 import TauCeti.Geometry.Manifold.ExtChartAt
+import TauCeti.Geometry.Manifold.ExtChartAt.Integral
+import TauCeti.Topology.Algebra.Support
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Order.Disjointed
+import Mathlib.Topology.PartitionOfUnity
 
 /-!
 # Integration of compactly supported top forms
@@ -33,7 +36,7 @@ the localization, and their common refinement proves independence of the chosen 
 noncomputable section
 
 open MeasureTheory Set
-open scoped Manifold
+open scoped Manifold Topology
 
 namespace TauCeti
 
@@ -51,58 +54,9 @@ public def IntegrableTopForm (φ : RoughForm I M ℝ k) : Prop := by
     ∀ (b : Module.Basis (Fin k) ℝ E) (α : M),
       Integrable (φ.signedInChartAt b α (fun _ ↦ 1)) b.addHaar
 
-private structure ChartCover (s : Set M) where
-  n : ℕ
-  center : Fin n → M
-  domain : Fin n → Set M
-  isOpen_domain : ∀ i, IsOpen (domain i)
-  domain_subset : ∀ i, domain i ⊆ (extChartAt I (center i)).source
-  covers : s ⊆ ⋃ i, domain i
-
-private def chooseChartCover [ProperSpace E] (s : Set M) (hc : IsCompact s) :
-    ChartCover (I := I) s := by
-  let : LocallyCompactSpace H := I.locallyCompactSpace
-  let h := exists_finite_precompact_chart_cover (I := I) hc
-  let n := h.choose
-  let α := h.choose_spec.choose
-  let u := h.choose_spec.choose_spec.choose
-  have hp := h.choose_spec.choose_spec.choose_spec.choose_spec
-  exact ⟨n, α, u, fun i ↦ (hp.1 i).1, fun i ↦ (hp.1 i).2.1, hp.2⟩
-
-private def ChartCover.piece {s : Set M} (c : ChartCover (I := I) s) (i : Fin c.n) : Set M :=
-  disjointed c.domain i
-
-private theorem ChartCover.piece_subset {s : Set M} (c : ChartCover (I := I) s)
-    (i : Fin c.n) : c.piece i ⊆ (extChartAt I (c.center i)).source :=
-  (disjointed_subset c.domain i).trans (c.domain_subset i)
-
-private theorem ChartCover.piece_covers {s : Set M} (c : ChartCover (I := I) s) :
-    s ⊆ ⋃ i, c.piece i := by
-  simpa only [ChartCover.piece, iUnion_disjointed] using c.covers
-
-private theorem ChartCover.pairwise_disjoint {s : Set M} (c : ChartCover (I := I) s) :
-    Pairwise (fun i j ↦ Disjoint (c.piece i) (c.piece j)) := disjoint_disjointed c.domain
-
 section WithMeasure
 
 variable [MeasurableSpace E] [BorelSpace E]
-
-private theorem ChartCover.measurableSet_image_piece {s : Set M} (c : ChartCover (I := I) s)
-    (i : Fin c.n) : MeasurableSet ((extChartAt I (c.center i)) '' c.piece i) := by
-  rw [ChartCover.piece, disjointed_apply]
-  have ho : IsOpen ((Finset.Iio i).sup c.domain) := by
-    rw [Finset.sup_set_eq_biUnion]
-    exact isOpen_biUnion fun j _ ↦ c.isOpen_domain j
-  exact ((c.isOpen_domain i).isChartMeasurable.diff ho.isChartMeasurable).image_extChartAt
-    (c.center i) (Set.sdiff_subset.trans (c.domain_subset i))
-
-private theorem ChartCover.isChartMeasurable_piece {s : Set M} (c : ChartCover (I := I) s)
-    (i : Fin c.n) : IsChartMeasurable I (c.piece i) := by
-  rw [ChartCover.piece, disjointed_apply]
-  have ho : IsOpen ((Finset.Iio i).sup c.domain) := by
-    rw [Finset.sup_set_eq_biUnion]
-    exact isOpen_biUnion fun j _ ↦ c.isOpen_domain j
-  exact (c.isOpen_domain i).isChartMeasurable.diff ho.isChartMeasurable
 
 /-- The coordinate characterization of integrability, with any Borel measurable structure on
 the model. Neither a chart cover nor an orientation occurs in this condition. -/
@@ -129,45 +83,23 @@ public theorem RoughForm.integrableTopForm_of_open_cover {J : Type*}
     (hcover : _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) φ ⊆ ⋃ i, u i)
     (hlocal : ∀ i, IntegrableOn (φ.signedInChartAt b (β i) (fun _ ↦ 1))
       ((extChartAt I (β i)) '' u i) b.addHaar) : IntegrableTopForm φ := by
-  classical
   -- The basis of `Fin k` makes the model space finite-dimensional.
   have : FiniteDimensional ℝ E := Module.Finite.of_basis b
-  obtain ⟨t, ht⟩ := hc.elim_finite_subcover u hu hcover
-  have hcover' : (_root_.tsupport (α := E [⋀^Fin _]→L[ℝ] ℝ) φ) ⊆ ⋃ i : t, u i := by
-    intro x hx
-    obtain ⟨i, hi, hxi⟩ := mem_iUnion₂.mp (ht hx)
-    exact mem_iUnion.mpr ⟨⟨i, hi⟩, hxi⟩
   have hcoef (α : M) : Integrable (φ.signedInChartAt b α (fun _ ↦ 1)) b.addHaar := by
-    let s : t → Set M := fun i ↦ (extChartAt I α).source ∩ u i
-    let A : t → Set E := fun i ↦ (extChartAt I α) '' s i
-    have hA : ∀ i, MeasurableSet (A i) := fun i ↦
-      (hu i).measurableSet_image_extChartAt_source_inter α
-    have hpiece : ∀ i, IntegrableOn (φ.signedInChartAt b α (fun _ ↦ 1)) (A i) b.addHaar := by
-      intro i
-      have hsub : s i ⊆ (extChartAt I α).source ∩ (extChartAt I (β i)).source := by
-        intro x hx
-        refine ⟨hx.1, ?_⟩
-        simpa only [extChartAt_source] using hsource i hx.2
-      apply (φ.integrableOn_signedInChartAt_one_changeChart b α (β i) hsub (hA i) b.addHaar).mpr
+    refine integrable_of_isCompact_of_open_cover_extChartAt (I := I) α hc u hu hcover (fun i ↦ ?_)
+      fun y hy ↦ ?_
+    · have hsub : (extChartAt I α).source ∩ u i ⊆
+          (extChartAt I α).source ∩ (extChartAt I (β i)).source := fun x hx ↦
+        ⟨hx.1, by simpa only [extChartAt_source] using hsource i hx.2⟩
+      apply (φ.integrableOn_signedInChartAt_one_changeChart b α (β i) hsub
+        ((hu i).measurableSet_image_extChartAt_source_inter α) b.addHaar).mpr
       exact (hlocal i).mono_set (image_mono inter_subset_right)
-    have htotal : IntegrableOn (φ.signedInChartAt b α (fun _ ↦ 1)) (⋃ i, A i) b.addHaar :=
-      integrableOn_finite_iUnion.mpr hpiece
-    apply (integrableOn_iff_integrable_of_support_subset ?_).mp htotal
-    intro y hy
-    have hn := Function.mem_support.mp hy
-    by_cases ht : y ∈ (extChartAt I α).target
-    · have hne : φ ((extChartAt I α).symm y) ≠ 0 := by
-        intro hz
-        apply hn
-        rw [RoughForm.signedInChartAt_apply, dite_eq_left ht,
-          RoughForm.inChartAt_apply, hz]
+    · by_cases ht : y ∈ (extChartAt I α).target
+      · refine ⟨ht, _root_.subset_tsupport (α := E [⋀^Fin _]→L[ℝ] ℝ) φ fun hz ↦ hy ?_⟩
+        rw [RoughForm.signedInChartAt_apply, dite_eq_left ht, RoughForm.inChartAt_apply, hz]
         simp only [Units.val_one, Int.cast_one, one_mul]
         rfl
-      obtain ⟨i, hi⟩ := mem_iUnion.mp (hcover'
-        (_root_.subset_tsupport (α := E [⋀^Fin _]→L[ℝ] ℝ) φ hne))
-      exact mem_iUnion.mpr ⟨i, ⟨(extChartAt I α).symm y,
-        ⟨(extChartAt I α).map_target ht, hi⟩, (extChartAt I α).right_inv ht⟩⟩
-    · exact False.elim (hn (by rw [RoughForm.signedInChartAt_apply, dite_eq_right ht]))
+      · exact absurd (by rw [RoughForm.signedInChartAt_apply, dite_eq_right ht]) hy
   rw [integrableTopForm_iff]
   exact ⟨hc, ⟨b⟩, fun b' α ↦
     (φ.integrable_signedInChartAt_basis_iff b b' α (fun _ ↦ 1)).mpr (hcoef α)⟩
@@ -317,31 +249,11 @@ private theorem integral_chart_piece_refine [FiniteDimensional ℝ E]
     (∫ y in (extChartAt I α) '' u, φ.signedInChartAt b α (fun x ↦ l.signAt α x) y ∂b.addHaar) =
       ∑ i, ∫ y in (extChartAt I α) '' (u ∩ c.piece i),
         φ.signedInChartAt b α (fun x ↦ l.signAt α x) y ∂b.addHaar := by
-  let e := extChartAt I α
-  let f := φ.signedInChartAt b α (fun x ↦ l.signAt α x)
-  let v : Fin c.n → Set E := fun i ↦ e '' (u ∩ c.piece i)
-  have hv (i : Fin c.n) : MeasurableSet (v i) :=
-    (hu.inter (c.isChartMeasurable_piece i)).image_extChartAt α (inter_subset_left.trans hus)
-  have hvs : (⋃ i, v i) ⊆ e '' u := iUnion_subset fun _ ↦ image_mono inter_subset_left
-  have hdisj : Pairwise (fun i j ↦ Disjoint (v i) (v j)) := by
-    intro i j hij
-    exact ((c.pairwise_disjoint hij).mono inter_subset_right inter_subset_right).image e.injOn
-      (inter_subset_left.trans hus) (inter_subset_left.trans hus)
-  have hf : Integrable f b.addHaar := signed_coefficient_integrable l hi b α
-  have hz : ∀ y ∈ e '' u \ ⋃ i, v i, f y = 0 := by
-    rintro y ⟨⟨x, hx, rfl⟩, hn⟩
-    have hx0 : x ∉ (_root_.tsupport (α := E [⋀^Fin _]→L[ℝ] ℝ) φ) := by
-      intro ht
-      obtain ⟨i, hi⟩ := mem_iUnion.mp (c.piece_covers (hc ht))
-      exact hn (mem_iUnion.mpr ⟨i, mem_image_of_mem e ⟨hx, hi⟩⟩)
-    have hφ : φ x = 0 :=
-      _root_.image_eq_zero_of_notMem_tsupport (α := E [⋀^Fin _]→L[ℝ] ℝ) hx0
-    dsimp only [f, e]
-    rw [RoughForm.signedInChartAt_apply_of_mem_source _ _ _ _ (hus hx),
-      RoughForm.inChartAt_apply, e.left_inv (hus hx), hφ]
-    simp
-  exact (setIntegral_eq_of_subset_of_forall_sdiff_eq_zero (hu.image_extChartAt α hus) hvs hz).trans
-    (integral_iUnion_fintype hv hdisj (fun _ ↦ hf.integrableOn))
+  simpa only [ChartCover.piece_def] using setIntegral_image_extChartAt_eq_sum_disjointed α
+    (signed_coefficient_integrable l hi b α).integrableOn hu hus
+    (fun j ↦ (c.isOpen_domain j).isChartMeasurable) fun _ hx hn ↦
+      φ.signedInChartAt_eq_zero_of_notMem_tsupport b α (fun x ↦ l.signAt α x) (hus hx)
+        fun ht ↦ hn (c.covers (hc ht))
 
 private theorem coverIntegral_eq [FiniteDimensional ℝ E] [IsManifold I 1 M]
     (l : Manifold.OrientationLift I M (Fin k)) (φ : RoughForm I M ℝ k)
@@ -351,21 +263,17 @@ private theorem coverIntegral_eq [FiniteDimensional ℝ E] [IsManifold I 1 M]
     (hd : _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) φ ⊆ t) :
     coverIntegral l b φ c = coverIntegral l b φ d := by
   unfold coverIntegral
+  simp only [ChartCover.piece_def]
   apply congrArg (fun r : ℝ ↦ (Orientation.signBasis l.modelOrientation b : ℝ) * r)
-  simp_rw [integral_chart_piece_refine l φ hi b _ d hd
-    (c.isChartMeasurable_piece _) (c.piece_subset _),
-    integral_chart_piece_refine l φ hi b _ c hc
-    (d.isChartMeasurable_piece _) (d.piece_subset _)]
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
-  intro j _
-  apply Finset.sum_congr rfl
-  intro i _
-  have h := signed_changeChart l φ b (c.center i) (d.center j)
-    (s := c.piece i ∩ d.piece j)
-    (fun x hx ↦ ⟨c.piece_subset i hx.1, d.piece_subset j hx.2⟩)
-    ((c.isChartMeasurable_piece i).inter (d.isChartMeasurable_piece j))
-  simpa only [inter_comm] using h
+  exact sum_setIntegral_image_extChartAt_disjointed_eq
+    (f := fun γ ↦ φ.signedInChartAt b γ (fun x ↦ l.signAt γ x))
+    (fun γ _ hx hφ ↦
+      φ.signedInChartAt_eq_zero_of_notMem_tsupport b γ (fun x ↦ l.signAt γ x) hx hφ)
+    (fun γ δ _ hsub hs ↦ signed_changeChart l φ b γ δ hsub hs)
+    c.center c.domain (fun i ↦ (c.isOpen_domain i).isChartMeasurable) c.domain_subset
+    (hc.trans c.covers) (fun i ↦ (signed_coefficient_integrable l hi b _).integrableOn)
+    d.center d.domain (fun j ↦ (d.isOpen_domain j).isChartMeasurable) d.domain_subset
+    (hd.trans d.covers) (fun j ↦ (signed_coefficient_integrable l hi b _).integrableOn)
 
 private theorem coverIntegral_eq_chartIntegral_of_ae_support
     [FiniteDimensional ℝ E] [IsManifold I 1 M]
@@ -377,57 +285,19 @@ private theorem coverIntegral_eq_chartIntegral_of_ae_support
       y ∉ (extChartAt I β) '' ((extChartAt I β).source ∩ (extChartAt I α).source) →
         φ.signedInChartAt b β (fun _ ↦ 1) y = 0) :
     coverIntegral l b φ c = l.chartIntegral φ α := by
-  let e := extChartAt I α
-  let f := φ.signedInChartAt b α (fun x ↦ l.signAt α x)
-  let s : Fin c.n → Set M := fun i ↦ c.piece i ∩ e.source
-  have hs (i : Fin c.n) : IsChartMeasurable I (s i) :=
-    (c.isChartMeasurable_piece i).inter
-      (by dsimp only [e]; simpa only [extChartAt_source] using
-        (chartAt H α).open_source.isChartMeasurable (I := I))
   rw [l.chartIntegral_eq_integral φ b α, coverIntegral]
-  apply congrArg (fun r : ℝ ↦ (Orientation.signBasis l.modelOrientation b : ℝ) * r)
-  calc
-    (∑ i, ∫ y in (extChartAt I (c.center i)) '' c.piece i,
-      φ.signedInChartAt b (c.center i) (fun x ↦ l.signAt (c.center i) x) y ∂b.addHaar) =
-        ∑ i, ∫ y in e '' s i, f y ∂b.addHaar := by
-      apply Finset.sum_congr rfl
-      intro i _
-      have hzero : ∀ᵐ y ∂b.addHaar,
-          y ∈ (extChartAt I (c.center i)) '' c.piece i \
-            (extChartAt I (c.center i)) '' s i →
-            φ.signedInChartAt b (c.center i) (fun x ↦ l.signAt (c.center i) x) y = 0 := by
-        filter_upwards [hα (c.center i)] with y hy hys
-        obtain ⟨x, hx, rfl⟩ := hys.1
-        have hn : extChartAt I (c.center i) x ∉ (extChartAt I (c.center i)) ''
-            ((extChartAt I (c.center i)).source ∩ e.source) := by
-          rintro ⟨z, hz, he⟩
-          have hxz : x = z := (extChartAt I (c.center i)).injOn (c.piece_subset i hx) hz.1 he.symm
-          exact hys.2 (mem_image_of_mem _ ⟨hx, hxz ▸ hz.2⟩)
-        have hz := hy hn
-        rw [RoughForm.signedInChartAt_apply_of_mem_source _ _ _ _ (c.piece_subset i hx)] at hz ⊢
-        simp only [Units.val_one, Int.cast_one, one_mul] at hz
-        rw [hz, mul_zero]
-      have hspiece : s i ⊆ c.piece i := inter_subset_left
-      have heq := setIntegral_eq_of_subset_of_ae_sdiff_eq_zero (μ := b.addHaar)
-        (c.measurableSet_image_piece i).nullMeasurableSet
-        (image_mono hspiece) hzero
-      exact heq.trans (signed_changeChart l φ b (c.center i) α
-        (fun _ hx ↦ ⟨c.piece_subset i hx.1, hx.2⟩) (hs i))
-    _ = ∫ y, f y ∂b.addHaar := by
-      have he := integral_chart_piece_refine l φ hi b α c Subset.rfl
-        (by simpa only [extChartAt_source] using
-          (chartAt H α).open_source.isChartMeasurable (I := I)) Subset.rfl
-      -- Unfold the local chart e and coefficient f in the refinement identity; the
-      -- original statement names extChartAt and signedInChartAt explicitly.
-      change (∫ y in e '' e.source, f y ∂b.addHaar) =
-        ∑ i, ∫ y in e '' (e.source ∩ c.piece i), f y ∂b.addHaar at he
-      have he' : (∑ i, ∫ y in e '' s i, f y ∂b.addHaar) =
-          ∫ y in e '' e.source, f y ∂b.addHaar := by
-        simpa only [s, inter_comm] using he.symm
-      rw [he', e.image_source_eq_target]
-      exact setIntegral_eq_integral_of_forall_compl_eq_zero fun y hy ↦
-        Function.notMem_support.mp (fun hn ↦
-          hy (φ.support_signedInChartAt_subset_target b α (fun x ↦ l.signAt α x) hn))
+  refine congrArg (fun r : ℝ ↦ (Orientation.signBasis l.modelOrientation b : ℝ) * r) ?_
+  refine sum_setIntegral_image_extChartAt_piece_eq_integral
+    (f := fun γ ↦ φ.signedInChartAt b γ (fun x ↦ l.signAt γ x)) c α
+    (signed_coefficient_integrable l hi b α)
+    (φ.support_signedInChartAt_subset_target b α _)
+    (fun x hx hn ↦ φ.signedInChartAt_eq_zero_of_notMem_tsupport b α _ hx hn)
+    (fun i s hsub hs ↦ signed_changeChart l φ b (c.center i) α hsub hs) fun i ↦ ?_
+  filter_upwards [hα (c.center i)] with y hy hxo ⟨x, hx, hxy⟩
+  have hz := hy hxo
+  rw [← hxy, RoughForm.signedInChartAt_apply_of_mem_source _ _ _ _ (c.piece_subset i hx)] at hz ⊢
+  simp only [Units.val_one, Int.cast_one, one_mul] at hz
+  rw [hz, mul_zero]
 
 end WithMeasure
 
@@ -437,6 +307,13 @@ public theorem IntegrableTopForm.isCompact {φ : RoughForm I M ℝ k}
   let : MeasurableSpace E := borel E
   let : BorelSpace E := ⟨rfl⟩
   exact ((integrableTopForm_iff φ).mp hi).1
+
+/-- An integrable top form of degree `k` forces the model space to have dimension `k`. -/
+public theorem IntegrableTopForm.nonempty_basis {φ : RoughForm I M ℝ k}
+    (hi : IntegrableTopForm φ) : Nonempty (Module.Basis (Fin k) ℝ E) := by
+  let : MeasurableSpace E := borel E
+  let : BorelSpace E := ⟨rfl⟩
+  exact ((integrableTopForm_iff φ).mp hi).2.1
 
 /-- Multiplication by a nonzero scalar preserves top-form integrability. -/
 public theorem integrableTopForm_smul_iff (c : ℝ) (φ : RoughForm I M ℝ k) (hc : c ≠ 0) :
@@ -491,11 +368,72 @@ public theorem IntegrableTopForm.smul {φ : RoughForm I M ℝ k}
   classical
   by_cases hc : c = 0
   · subst c
-    let : MeasurableSpace E := borel E
-    let : BorelSpace E := ⟨rfl⟩
-    obtain ⟨b⟩ := ((integrableTopForm_iff φ).mp hφ).2.1
+    obtain ⟨b⟩ := hφ.nonempty_basis
     simpa only [zero_smul] using IntegrableTopForm.zero (I := I) (M := M) b
   · exact (integrableTopForm_smul_iff c φ hc).mpr hφ
+
+/-- Multiplication by a continuous function preserves top-form integrability. This is how a
+partition of unity localizes an integrable top form. -/
+public theorem IntegrableTopForm.fun_smul {φ : RoughForm I M ℝ k} (hφ : IntegrableTopForm φ)
+    {g : M → ℝ} (hg : Continuous g) : IntegrableTopForm (fun x ↦ g x • φ x) := by
+  let : MeasurableSpace E := borel E
+  have : BorelSpace E := ⟨rfl⟩
+  -- `TangentSpace I x` is definitionally `E`, so clamp `g` on the compact support of `φ`.
+  obtain ⟨C, hC, g', hg'c, hg'b, hgg'⟩ :=
+    TauCeti.exists_continuous_abs_le_fun_smul_eq (f := (show M → E [⋀^Fin k]→L[ℝ] ℝ from φ))
+      hφ.isCompact hg
+  have hgg'φ : (fun x ↦ g x • φ x) = fun x ↦ g' x • φ x := funext fun x ↦ (congrFun hgg' x).symm
+  rw [hgg'φ]
+  rw [integrableTopForm_iff] at hφ ⊢
+  refine ⟨hφ.1.of_isClosed_subset (isClosed_tsupport _) (tsupport_smul_subset_right _ _), hφ.2.1,
+    fun b α ↦ ?_⟩
+  -- The coefficient vanishes off the chart target, so only the values of `g'` on the source of
+  -- the chart matter, and there `g'` is continuous in the chart coordinate.
+  set t := (extChartAt I α).target
+  have heq : RoughForm.signedInChartAt (I := I) (fun x ↦ g' x • φ x) b α (fun _ ↦ 1) =
+      fun y ↦ t.indicator (g' ∘ (extChartAt I α).symm) y *
+        φ.signedInChartAt b α (fun _ ↦ 1) y := by
+    funext y
+    rw [RoughForm.signedInChartAt_fun_smul]
+    by_cases hy : y ∈ t
+    · rw [indicator_of_mem hy, Function.comp_apply]
+    · rw [indicator_of_notMem hy, zero_mul, RoughForm.signedInChartAt_apply, dite_eq_right hy,
+        mul_zero]
+  rw [heq]
+  refine (hφ.2.2 b α).bdd_mul (c := C) ((aestronglyMeasurable_indicator_iff
+    (measurableSet_extChartAt_target α)).2 ((hg'c.comp_continuousOn
+      (continuousOn_extChartAt_symm α)).aestronglyMeasurable (measurableSet_extChartAt_target α)))
+    (Filter.Eventually.of_forall fun y ↦ ?_)
+  by_cases hy : y ∈ t
+  · simpa [indicator_of_mem hy] using hg'b _
+  · simpa [indicator_of_notMem hy] using hC
+
+/-- **A partition of unity localizes an integrable top form.** If every point `x` of the support of
+an integrable top form `φ` has a neighbourhood `V x`, then `φ` is a finite sum of integrable top
+forms, each supported in `V x` for some point `x` of the support. -/
+public theorem IntegrableTopForm.exists_eq_sum_tsupport_subset [FiniteDimensional ℝ E]
+    [T2Space M] {φ : RoughForm I M ℝ k} (hφ : IntegrableTopForm φ)
+    (V : _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) φ → Set M)
+    (hV : ∀ x : _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) φ, V x ∈ 𝓝 (x : M)) :
+    ∃ (t : Finset (_root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) φ)) (φ' : t → RoughForm I M ℝ k),
+      (∀ i, IntegrableTopForm (φ' i)) ∧
+      (∀ i, _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) (φ' i) ⊆ V i) ∧ φ = ∑ i, φ' i := by
+  classical
+  have : LocallyCompactSpace H := I.locallyCompactSpace
+  have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
+  obtain ⟨t, ht⟩ := hφ.isCompact.elim_finite_subcover
+    (fun x : _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) φ ↦ interior (V x))
+    (fun _ ↦ isOpen_interior) fun x hx ↦
+      mem_iUnion.mpr ⟨⟨x, hx⟩, mem_interior_iff_mem_nhds.mpr (hV ⟨x, hx⟩)⟩
+  obtain ⟨ρ, hρ, -⟩ := PartitionOfUnity.exists_isSubordinate_of_locallyFinite_t2space
+    hφ.isCompact (fun x : t ↦ interior (V x)) (fun _ ↦ isOpen_interior)
+    (locallyFinite_of_finite _) fun x hx ↦ by
+      obtain ⟨i, hi, hxi⟩ := mem_iUnion₂.mp (ht hx)
+      exact mem_iUnion.mpr ⟨⟨i, hi⟩, hxi⟩
+  refine ⟨t, fun i x ↦ ρ i x • φ x, fun i ↦ hφ.fun_smul (ρ i).continuous,
+    fun i ↦ (tsupport_smul_subset_left _ _).trans ((hρ i).trans interior_subset), ?_⟩
+  exact (φ.eq_sum_fun_smul (fun i : t ↦ ρ i) fun x hx ↦ by
+    rw [← finsum_eq_sum_of_fintype]; exact ρ.sum_eq_one hx).trans (Finset.sum_fn _ _).symm
 
 /-- Negation preserves top-form integrability. -/
 public theorem IntegrableTopForm.neg {φ : RoughForm I M ℝ k}
@@ -587,7 +525,10 @@ public theorem integralTopForm_eq_sum_disjointed_chart_integrals [IsManifold I 1
         ∫ y in (extChartAt I (α i)) '' disjointed u i,
           φ.signedInChartAt b (α i) (fun x ↦ l.signAt (α i) x) y ∂b.addHaar := by
   let c : ChartCover (I := I) (_root_.tsupport (α := E [⋀^Fin _]→L[ℝ] ℝ) φ) := ⟨m, α, u, hu, hs, hc⟩
-  exact integralTopForm_eq_coverIntegral l φ hi b c Subset.rfl
+  rw [integralTopForm_eq_coverIntegral l φ hi b c Subset.rfl]
+  unfold coverIntegral
+  simp only [ChartCover.piece_def]
+  rfl
 
 /-- A compact manifold admits a finite disjoint chartwise Borel partition computing every
 integrable top-form integral. No measurable structure on the manifold is installed. -/
@@ -692,6 +633,24 @@ public theorem integralTopForm_smul (o : Manifold.Orientation I M (Fin k))
   · have hi' : ¬IntegrableTopForm (c • φ) := fun h ↦ hi ((integrableTopForm_smul_iff c φ hc).mp h)
     rw [integralTopForm_eq_zero_of_not_integrable _ _ hi',
       integralTopForm_eq_zero_of_not_integrable _ _ hi, mul_zero]
+
+/-- Constant factors of the coefficient function come out of the integral against a fixed top
+form, even for nonintegrable rough forms: `∫_M (c f)·φ = c ∫_M f·φ`. -/
+public theorem integralTopForm_mul_smul (o : Manifold.Orientation I M (Fin k)) (c : ℝ)
+    (f : M → ℝ) (φ : RoughForm I M ℝ k) :
+    integralTopForm o (fun x ↦ (c * f x) • φ x) = c * integralTopForm o (fun x ↦ f x • φ x) := by
+  rw [← integralTopForm_smul]
+  congr 1
+  funext x
+  rw [Pi.smul_apply, mul_smul]
+
+/-- The top-form integral respects subtraction of integrable rough forms. -/
+public theorem integralTopForm_sub_of_integrable [IsManifold I 1 M]
+    (o : Manifold.Orientation I M (Fin k)) {φ ψ : RoughForm I M ℝ k}
+    (hφ : IntegrableTopForm φ) (hψ : IntegrableTopForm ψ) :
+    integralTopForm o (φ - ψ) = integralTopForm o φ - integralTopForm o ψ := by
+  rw [sub_eq_add_neg, integralTopForm_add_of_integrable o hφ hψ.neg, ← neg_one_smul ℝ ψ,
+    integralTopForm_smul, neg_one_mul, ← sub_eq_add_neg]
 
 /-- A preferred chart computes the whole integral when the form vanishes outside that
 chart up to a chartwise null set. The premise uses the actual nonzero values, rather than

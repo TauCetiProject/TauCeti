@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Compactness.SigmaCompact
 public import TauCeti.Topology.Sets.Opens
 
+import TauCeti.Order.CompleteLattice.Basic
 import TauCeti.Order.SupClosed
 
 /-!
@@ -60,8 +61,8 @@ theorem exists_nat_cover_finite_sup (hB : Opens.IsBasis B) (U : Opens X) :
   let K := K₀.shiftr
   let C (n : ℕ) : Set X := Subtype.val '' K n
   let V (n : ℕ) : Opens X :=
-    ⟨Subtype.val '' interior (K n), U.isOpen.isOpenMap_subtype_val _ isOpen_interior⟩
-  have hC (n : ℕ) : IsCompact (C n) := (K.isCompact n).image continuous_subtype_val
+    ⟨Subtype.val '' interior (K n), U.isOpen.isOpenMap_subtypeVal _ isOpen_interior⟩
+  have hC (n : ℕ) : IsCompact (C n) := (K.isCompact n).image continuous_subtypeVal
   have hCV (n : ℕ) : C n ⊆ V (n + 1) := image_mono (K.subset_interior_succ n)
   have hVC (n : ℕ) : (V n : Set X) ⊆ C n := image_mono interior_subset
   have hmono {i j : ℕ} (hij : i ≤ j) : C i ⊆ C j := image_mono (K.subset hij)
@@ -87,7 +88,7 @@ theorem exists_nat_cover_finite_sup (hB : Opens.IsBasis B) (U : Opens X) :
   · apply le_antisymm
     · exact iSup_le fun n x hx ↦ by
         obtain ⟨y, _, rfl⟩ := (hsW n hx).1
-        exact y.2
+        exact y.property
     · intro x hx
       let y : U := ⟨x, hx⟩
       have hy := K₀.mem_sdiff_shiftr_find y
@@ -119,18 +120,9 @@ theorem mayerVietoris_induction {X : Type*} [TopologicalSpace X] [T2Space X]
     ∀ U, P U := by
   classical
   -- Adjoining `⊥` to `B` gives a basis closed under all binary intersections, on which `P` holds.
-  have hB' : Opens.IsBasis (insert ⊥ B) := Opens.isBasis_iff_nbhd.2 fun hx ↦ by
-    obtain ⟨V, hVB, hxV, hVU⟩ := Opens.isBasis_iff_nbhd.1 hB hx
-    exact ⟨V, mem_insert_of_mem _ hVB, hxV, hVU⟩
-  have hB'_inf : ∀ U ∈ insert ⊥ B, ∀ V ∈ insert ⊥ B, U ⊓ V ∈ insert ⊥ B := by
-    rintro U hU V hV
-    rcases ((U ⊓ V : Opens X) : Set X).eq_empty_or_nonempty with h | h
-    · exact .inl (Opens.coe_eq_empty.1 h)
-    rcases hU with rfl | hU
-    · simp at h
-    rcases hV with rfl | hV
-    · simp at h
-    exact .inr (hB_inf U hU V hV h)
+  have hB' : Opens.IsBasis (insert ⊥ B) := hB.insert_bot
+  have hB'_inf : InfClosed (insert ⊥ B) := infClosed_insert_bot fun U hU V hV hne ↦
+    hB_inf U hU V hV (Set.ne_empty_iff_nonempty.1 fun h ↦ hne (Opens.coe_eq_empty.1 h))
   have hbase' : ∀ U ∈ insert ⊥ B, P U := by
     rintro U (rfl | hU)
     · exact hbot
@@ -141,11 +133,11 @@ theorem mayerVietoris_induction {X : Type*} [TopologicalSpace X] [T2Space X]
     ∃ s : Finset (Opens X), (∀ V ∈ s, V ∈ insert ⊥ B) ∧ s.sup id = U
   have hFP {U : Opens X} (hU : F U) : P U := by
     obtain ⟨s, hs, rfl⟩ := hU
-    exact finset_sup_of_inf_closed P (fun _ hU _ hV ↦ hB'_inf _ hU _ hV)
+    exact finset_sup_of_inf_closed P hB'_inf
       hbot hbase' hsup s hs
   have hF_inf : InfClosed {U | F U} := by
     rintro U ⟨s, hs, rfl⟩ V ⟨t, ht, rfl⟩
-    exact InfClosed.exists_finset_sup_inf (fun _ hU _ hV ↦ hB'_inf _ hU _ hV) hs ht
+    exact InfClosed.exists_finset_sup_inf hB'_inf hs ht
   -- Disjoint countable unions of finite basis unions still have the property.
   -- Their intersections have the same form, indexed by pairs of natural numbers.
   let D (U : Opens X) : Prop := ∃ s : ℕ → Opens X,
@@ -168,20 +160,7 @@ theorem mayerVietoris_induction {X : Type*} [TopologicalSpace X] [T2Space X]
     · exact hsdisj _ _ (by omega)
     · exact (hsdisj _ _ (by omega)).symm
   have hcover : (A 0 ⊔ A 1) ⊔ A 2 = U := by
-    rw [← hsU]
-    apply le_antisymm
-    · exact sup_le (sup_le (iSup_mono' fun n ↦ ⟨_, le_rfl⟩)
-        (iSup_mono' fun n ↦ ⟨_, le_rfl⟩)) (iSup_mono' fun n ↦ ⟨_, le_rfl⟩)
-    · apply iSup_le
-      intro n
-      have hle : (s n).sup id ≤ A (n % 3) := by
-        have hn : 3 * (n / 3) + n % 3 = n := by omega
-        exact le_iSup_of_le (n / 3) (by rw [hn])
-      have hmod : n % 3 = 0 ∨ n % 3 = 1 ∨ n % 3 = 2 := by omega
-      rcases hmod with h | h | h
-      · exact hle.trans (by rw [h]; exact le_sup_of_le_left le_sup_left)
-      · exact hle.trans (by rw [h]; exact le_sup_of_le_left le_sup_right)
-      · exact hle.trans (by rw [h]; exact le_sup_right)
+    rw [← hsU, ← iSup_mul_add_eq_iSup three_ne_zero, iSup_fin_three]; simp [A]
   rw [← hcover]
   apply hsup _ _ (hsup _ _ (hDP (hDA 0)) (hDP (hDA 1))
     (hDP (hD_inf (hDA 0) (hDA 1)))) (hDP (hDA 2))
@@ -210,8 +189,8 @@ theorem mayerVietoris_induction_le {X : Type*} [TopologicalSpace X] (W : Opens X
   -- Transport the induction to the opens of the subspace `W`, through the image of the
   -- inclusion, which identifies them with the opens of `X` contained in `W`.
   let ι : Opens W → Opens X := fun V ↦
-    ⟨Subtype.val '' (V : Set W), W.isOpen.isOpenMap_subtype_val _ V.isOpen⟩
-  let κ : Opens X → Opens W := Opens.comap ⟨Subtype.val, continuous_subtype_val⟩
+    ⟨Subtype.val '' (V : Set W), W.isOpen.isOpenMap_subtypeVal _ V.isOpen⟩
+  let κ : Opens X → Opens W := Opens.comap ⟨Subtype.val, continuous_subtypeVal⟩
   have hι_coe (V : Opens W) : (ι V : Set X) = Subtype.val '' (V : Set W) := Opens.coe_mk
   have hικ (U : Opens X) (hU : U ≤ W) : ι (κ U) = U := by
     refine Opens.ext ?_

@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Topology.PartitionOfUnity
 public import TauCeti.Topology.Homotopy.HurewiczFibration.Basic
+import TauCeti.Topology.ContinuousMap.Glue.DisjointOpen
+import TauCeti.Topology.ContinuousMap.Glue.OpenClosure
 import TauCeti.Topology.LocallyFinite.Basic
 import TauCeti.Topology.Order.Lattice
 import TauCeti.Topology.PartitionOfUnity.Gap
@@ -56,8 +58,6 @@ Given a homotopy `H : C(I × A, B)` starting at `p ∘ f` on a space `A`:
   cover of a normal paracompact base.
 * `TauCeti.isHurewiczFibration_of_partitionOfUnity`: a continuous map locally a Hurewicz fibration
   over a numerable cover is a Hurewicz fibration.
-* `TauCeti.isHurewiczFibration_of_isSubordinate`: convenience form for closed-support subordination
-  `ρ.IsSubordinate U`.
 * `TauCeti.isHurewiczFibration_of_isOpenCover`: a continuous map locally a Hurewicz fibration over
   an open cover of a normal paracompact base is a Hurewicz fibration.
 
@@ -80,7 +80,7 @@ section UniformSegments
 private noncomputable def segEndpt (m : ℕ) (j : Fin (m + 2)) : I :=
   ⟨(j : ℝ) / (m + 1 : ℝ),
     ⟨by positivity,
-      div_le_one_of_le₀ (by exact_mod_cast Nat.le_of_lt_succ j.2) (by positivity)⟩⟩
+      div_le_one_of_le₀ (by exact_mod_cast Nat.le_of_lt_succ j.isLt) (by positivity)⟩⟩
 
 private theorem segEndpt_zero (m : ℕ) : segEndpt m 0 = 0 := by
   apply Subtype.ext
@@ -112,22 +112,22 @@ variable {ι : Type*} {B : Type v} {A : Type w} [TopologicalSpace B] [Topologica
 private noncomputable def tubeWeight (ρ : PartitionOfUnity ι B) (H : C(I × A, B))
     (m : ℕ) (α : Fin (m + 1) → ι) : C(A, ℝ) :=
   ⟨fun a ↦ ⨅ k : Fin (m + 1),
-      ⨅ t : Icc (segEndpt m k.castSucc) (segEndpt m k.succ), ρ (α k) (H (t.1, a)),
+      ⨅ t : Icc (segEndpt m k.castSucc) (segEndpt m k.succ), ρ (α k) (H (t.val, a)),
     TauCeti.continuous_ciInf_of_finite fun k ↦
       (by fun_prop : Continuous fun p : Icc (segEndpt m k.castSucc) (segEndpt m k.succ) × A ↦
-        ρ (α k) (H (p.1.1, p.2))).iInf_of_compactSpace⟩
+        ρ (α k) (H (p.1.val, p.2))).iInf_of_compactSpace⟩
 
 private theorem tubeWeight_apply (ρ : PartitionOfUnity ι B) (H : C(I × A, B))
     (m : ℕ) (α : Fin (m + 1) → ι) (a : A) :
     tubeWeight ρ H m α a = ⨅ k : Fin (m + 1),
-      ⨅ t : Icc (segEndpt m k.castSucc) (segEndpt m k.succ), ρ (α k) (H (t.1, a)) :=
+      ⨅ t : Icc (segEndpt m k.castSucc) (segEndpt m k.succ), ρ (α k) (H (t.val, a)) :=
   rfl
 
 private theorem tubeWeight_nonneg (ρ : PartitionOfUnity ι B) (H : C(I × A, B))
     (m : ℕ) (α : Fin (m + 1) → ι) (a : A) :
     0 ≤ tubeWeight ρ H m α a := by
   rw [tubeWeight_apply]
-  exact le_ciInf fun k ↦ le_ciInf fun t ↦ ρ.nonneg (α k) (H (t.1, a))
+  exact le_ciInf fun k ↦ le_ciInf fun t ↦ ρ.nonneg (α k) (H (t.val, a))
 
 private theorem tubeWeight_le_apply (ρ : PartitionOfUnity ι B) (H : C(I × A, B))
     (m : ℕ) (α : Fin (m + 1) → ι) (a : A) (k : Fin (m + 1))
@@ -135,11 +135,11 @@ private theorem tubeWeight_le_apply (ρ : PartitionOfUnity ι B) (H : C(I × A, 
     tubeWeight ρ H m α a ≤ ρ (α k) (H (t, a)) := by
   rw [tubeWeight_apply]
   have hbdd₁ : BddBelow (range fun k' : Fin (m + 1) ↦
-      ⨅ s : Icc (segEndpt m k'.castSucc) (segEndpt m k'.succ), ρ (α k') (H (s.1, a))) :=
+      ⨅ s : Icc (segEndpt m k'.castSucc) (segEndpt m k'.succ), ρ (α k') (H (s.val, a))) :=
     (finite_range _).bddBelow
   have hbdd₂ : BddBelow (range fun s : Icc (segEndpt m k.castSucc) (segEndpt m k.succ) ↦
-      ρ (α k) (H (s.1, a))) :=
-    ⟨0, forall_mem_range.2 fun s ↦ ρ.nonneg (α k) (H (s.1, a))⟩
+      ρ (α k) (H (s.val, a))) :=
+    ⟨0, forall_mem_range.2 fun s ↦ ρ.nonneg (α k) (H (s.val, a))⟩
   exact (ciInf_le hbdd₁ k).trans (ciInf_le hbdd₂ ⟨t, ht⟩)
 
 private theorem tubeWeight_le_one (ρ : PartitionOfUnity ι B) (H : C(I × A, B))
@@ -173,9 +173,9 @@ private theorem exists_tubeWeight_pos (ρ : PartitionOfUnity ι B) (H : C(I × A
   choose α hα using hseg
   refine ⟨m, α, ?_⟩
   obtain ⟨k₀, hk₀⟩ := exists_eq_ciInf_of_finite (f := fun k : Fin (m + 1) ↦
-    ⨅ t : Icc (segEndpt m k.castSucc) (segEndpt m k.succ), ρ (α k) (H (t.1, a)))
+    ⨅ t : Icc (segEndpt m k.castSucc) (segEndpt m k.succ), ρ (α k) (H (t.val, a)))
   rw [tubeWeight_apply, ← hk₀]
-  exact (Continuous.lowerSemicontinuous (by fun_prop)).lt_ciInf_iff.2 fun t ↦ hα k₀ t.2
+  exact (Continuous.lowerSemicontinuous (by fun_prop)).lt_ciInf_iff.2 fun t ↦ hα k₀ t.property
 
 private theorem exists_nhds_finset_support (ρ : PartitionOfUnity ι B) (H : C(I × A, B))
     (a₀ : A) :
@@ -207,14 +207,14 @@ private theorem le_levelMax (ρ : PartitionOfUnity ι B) (H : C(I × A, B))
 private theorem levelMax_eq_of_support_subset {ρ : PartitionOfUnity ι B}
     {H : C(I × A, B)} {F : Finset ι} {a : A}
     (hF : ∀ t : I, support (fun i ↦ ρ i (H (t, a))) ⊆ F) (m : ℕ) :
-    levelMax ρ H m a = ⨆ α : Fin (m + 1) → F, tubeWeight ρ H m (fun k ↦ (α k).1) a := by
-  have hnonneg : 0 ≤ ⨆ α : Fin (m + 1) → F, tubeWeight ρ H m (fun k ↦ (α k).1) a :=
+    levelMax ρ H m a = ⨆ α : Fin (m + 1) → F, tubeWeight ρ H m (fun k ↦ (α k).val) a := by
+  have hnonneg : 0 ≤ ⨆ α : Fin (m + 1) → F, tubeWeight ρ H m (fun k ↦ (α k).val) a :=
     Real.iSup_nonneg fun α ↦ tubeWeight_nonneg ρ H m _ a
   refine le_antisymm (Real.iSup_le (fun α ↦ ?_) hnonneg)
     (Real.iSup_le (fun α ↦ le_levelMax ρ H m _ a) (levelMax_nonneg ρ H m a))
   by_cases hα : ∀ k, α k ∈ F
   · exact le_ciSup (finite_range (fun β : Fin (m + 1) → F ↦
-      tubeWeight ρ H m (fun k ↦ (β k).1) a)).bddAbove fun k ↦ ⟨α k, hα k⟩
+      tubeWeight ρ H m (fun k ↦ (β k).val) a)).bddAbove fun k ↦ ⟨α k, hα k⟩
   · push Not at hα
     obtain ⟨k, hk⟩ := hα
     have hzero : ρ (α k) (H (segEndpt m k.castSucc, a)) = 0 :=
@@ -228,7 +228,7 @@ private theorem continuous_levelMax (ρ : PartitionOfUnity ι B) (H : C(I × A, 
   refine continuous_iff_continuousAt.2 fun a₀ ↦ ?_
   obtain ⟨F, hF⟩ := exists_nhds_finset_support ρ H a₀
   have hcont : Continuous fun a ↦
-      ⨆ α : Fin (m + 1) → F, tubeWeight ρ H m (fun k ↦ (α k).1) a :=
+      ⨆ α : Fin (m + 1) → F, tubeWeight ρ H m (fun k ↦ (α k).val) a :=
     TauCeti.continuous_ciSup_of_finite fun α ↦ (tubeWeight ρ H m _).continuous
   exact hcont.continuousAt.congr (hF.mono fun a ha ↦ (levelMax_eq_of_support_subset ha m).symm)
 
@@ -277,6 +277,30 @@ private theorem exists_truncTubeWeight_pos (ρ : PartitionOfUnity ι B)
     max_eq_right (tubeWeight_nonneg ρ H m₀ α₀ a)]
   exact hα₀
 
+/-- A positive truncated tube weight at level `m` forces `m` below the explicit bound
+`max (m₀ + 1) (⌈1 / c⌉₊ + 1)` when `c` is at most the level maximum `levelMax ρ H m₀ a`: at and
+above the bound, the truncation penalty `m * ∑ j < m, levelMax ρ H j a` is at least one. -/
+private theorem lt_max_of_truncTubeWeight_pos (ρ : PartitionOfUnity ι B)
+    (H : C(I × A, B)) {m₀ m : ℕ} {α : Fin (m + 1) → ι} {a : A} {c : ℝ} (hc : 0 < c)
+    (hc_le : c ≤ levelMax ρ H m₀ a) (hpos : 0 < truncTubeWeight ρ H ⟨m, α⟩ a) :
+    m < max (m₀ + 1) (⌈1 / c⌉₊ + 1) := by
+  set N : ℕ := max (m₀ + 1) (⌈1 / c⌉₊ + 1)
+  by_contra hm_ge
+  have hm_le : N ≤ m := not_lt.1 hm_ge
+  have hm₀_lt : m₀ < m := (Nat.lt_succ_self m₀).trans_le ((le_max_left _ _).trans hm_le)
+  have hsum_ge : c ≤ ∑ j ∈ Finset.range m, levelMax ρ H j a :=
+    hc_le.trans <| Finset.single_le_sum (fun j _ ↦ levelMax_nonneg ρ H j a)
+      (Finset.mem_range.2 hm₀_lt)
+  have hNc : 1 ≤ (N : ℝ) * c := by
+    have hceil : 1 / c ≤ ⌈1 / c⌉₊ := Nat.le_ceil (1 / c)
+    have hN_ge : (⌈1 / c⌉₊ : ℝ) ≤ N := by exact_mod_cast (Nat.le_succ _).trans (le_max_right _ _)
+    linarith [(div_le_iff₀ hc).1 (hceil.trans hN_ge)]
+  have hm_cast : (N : ℝ) ≤ m := by exact_mod_cast hm_le
+  have hmul : 1 ≤ (m : ℝ) * ∑ j ∈ Finset.range m, levelMax ρ H j a :=
+    hNc.trans (mul_le_mul hm_cast hsum_ge hc.le m.cast_nonneg)
+  have hsub := (lt_max_iff.1 hpos).resolve_left (lt_irrefl 0)
+  linarith [tubeWeight_le_one ρ H m α a]
+
 private theorem locallyFinite_truncTubeWeight (ρ : PartitionOfUnity ι B)
     (H : C(I × A, B)) :
     LocallyFinite fun idx ↦ support (truncTubeWeight ρ H idx) := by
@@ -297,22 +321,7 @@ private theorem locallyFinite_truncTubeWeight (ρ : PartitionOfUnity ι B)
   have hpos : 0 < truncTubeWeight ρ H ⟨m, α⟩ a :=
     lt_of_le_of_ne (truncTubeWeight_nonneg ρ H ⟨m, α⟩ a) (Ne.symm hne)
   have hη_pos : 0 < tubeWeight ρ H m α a := tubeWeight_pos_of_truncTubeWeight_pos hpos
-  have hmN : m < N := by
-    by_contra hm_ge
-    have hm_le : N ≤ m := not_lt.1 hm_ge
-    have hm₀_lt : m₀ < m := (Nat.lt_succ_self m₀).trans_le ((le_max_left _ _).trans hm_le)
-    have hsum_ge : c ≤ ∑ j ∈ Finset.range m, levelMax ρ H j a :=
-      hc_lt.le.trans <| Finset.single_le_sum (fun j _ ↦ levelMax_nonneg ρ H j a)
-        (Finset.mem_range.2 hm₀_lt)
-    have hNc : 1 ≤ (N : ℝ) * c := by
-      have hceil : 1 / c ≤ ⌈1 / c⌉₊ := Nat.le_ceil (1 / c)
-      have hN_ge : (⌈1 / c⌉₊ : ℝ) ≤ N := by exact_mod_cast (Nat.le_succ _).trans (le_max_right _ _)
-      linarith [(div_le_iff₀ hc).1 (hceil.trans hN_ge)]
-    have hm_cast : (N : ℝ) ≤ m := by exact_mod_cast hm_le
-    have hmul : 1 ≤ (m : ℝ) * ∑ j ∈ Finset.range m, levelMax ρ H j a :=
-      hNc.trans (mul_le_mul hm_cast hsum_ge hc.le m.cast_nonneg)
-    have hsub := (lt_max_iff.1 hpos).resolve_left (lt_irrefl 0)
-    linarith [tubeWeight_le_one ρ H m α a]
+  have hmN : m < N := lt_max_of_truncTubeWeight_pos ρ H hc hc_lt.le hpos
   refine Finset.mem_coe.2 (Finset.mem_sigma.2 ⟨Finset.mem_range.2 hmN, ?_⟩)
   exact Fintype.mem_piFinset.2 fun k ↦ hF (segEndpt m k.castSucc)
     (pos_of_tubeWeight_pos hη_pos k (left_mem_Icc.2 (segEndpt_mono m k.castSucc_le_succ))).ne'
@@ -357,22 +366,23 @@ private def PartialLift.initial {X : Type*} [TopologicalSpace X] {p : E → B}
 
 private def restrictHomotopy {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
     (H : C(I × X, Y)) (S : Set X) : C(I × S, Y) :=
-  ⟨fun z ↦ H (z.1, z.2.1), by fun_prop⟩
+  ⟨fun z ↦ H (z.1, z.2.val), by fun_prop⟩
 
 @[simp]
 private theorem restrictHomotopy_apply {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
     (H : C(I × X, Y)) (S : Set X) (t : I) (x : S) :
-    restrictHomotopy H S (t, x) = H (t, x.1) :=
+    restrictHomotopy H S (t, x) = H (t, x.val) :=
   rfl
 
 private def PartialLift.restrict {X : Type*} [TopologicalSpace X] {p : E → B}
     {f : C(X, E)} {H : C(I × X, B)} {τ : C(X, I)} (L : PartialLift p f H τ) (S : Set X) :
     PartialLift p (f.restrict S) (restrictHomotopy H S) (τ.restrict S) where
   map := restrictHomotopy L.map S
-  proj_eq t x := L.proj_eq t x.1
-  zero_eq x := L.zero_eq x.1
-  const_of_ge t x h := L.const_of_ge t x.1 h
+  proj_eq t x := L.proj_eq t x.val
+  zero_eq x := L.zero_eq x.val
+  const_of_ge t x h := L.const_of_ge t x.val h
 
+open scoped Classical in
 /-- Extend a `PartialLift` defined on an open neighbourhood `O` of `closure {x | τ₁ x < τ₂ x}`
 to `X` by keeping `L` outside `O`. -/
 private theorem PartialLift.extendFromOpen {X : Type*} [TopologicalSpace X] {p : E → B}
@@ -380,46 +390,27 @@ private theorem PartialLift.extendFromOpen {X : Type*} [TopologicalSpace X] {p :
     (L : PartialLift p f H τ₁) {O : Set X} (hO : IsOpen O)
     (hclos : closure {x : X | τ₁ x < τ₂ x} ⊆ O)
     (LO : PartialLift p (f.restrict O) (restrictHomotopy H O) (τ₂.restrict O))
-    (hLO : ∀ (t : I) (x : O), τ₁ x.1 = τ₂ x.1 → LO.map (t, x) = L.map (t, x.1)) :
+    (hLO : ∀ (t : I) (x : O), τ₁ x.val = τ₂ x.val → LO.map (t, x) = L.map (t, x.val)) :
     ∃ L' : PartialLift p f H τ₂,
       (∀ t x, τ₁ x = τ₂ x → L'.map (t, x) = L.map (t, x)) ∧
-        ∀ (t : I) (x : O), L'.map (t, x.1) = LO.map (t, x) := by
-  classical
+        ∀ (t : I) (x : O), L'.map (t, x.val) = LO.map (t, x) := by
   let raw (z : I × X) : E :=
     if hz : z.2 ∈ O then LO.map (z.1, ⟨z.2, hz⟩) else L.map z
-  have hraw_pos : ∀ (t : I) {x : X} (hx : x ∈ O), raw (t, x) = LO.map (t, ⟨x, hx⟩) := by
-    intro t x hx; dsimp only [raw]; split_ifs; rfl
-  have hraw_neg : ∀ (t : I) {x : X}, x ∉ O → raw (t, x) = L.map (t, x) := by
-    intro t x hx; dsimp only [raw]; split_ifs; rfl
-  have hraw_eq_of_eq : ∀ t x, τ₁ x = τ₂ x → raw (t, x) = L.map (t, x) := fun t x heq ↦ by
-    by_cases hx : x ∈ O
-    · rw [hraw_pos t hx]; exact hLO t ⟨x, hx⟩ heq
-    · exact hraw_neg t hx
+  have hraw_pos : ∀ (t : I) {x : X} (hx : x ∈ O), raw (t, x) = LO.map (t, ⟨x, hx⟩) :=
+    fun t x hx ↦ dite_eq_left hx
+  have hraw_neg : ∀ t {x : X}, x ∉ O → raw (t, x) = L.map (t, x) := fun t x hx ↦ dite_eq_right hx
+  have hraw_eq_of_eq : ∀ t x, τ₁ x = τ₂ x → raw (t, x) = L.map (t, x) := fun t x heq ↦
+    if hx : x ∈ O then (hraw_pos t hx).trans (hLO t ⟨x, hx⟩ heq) else hraw_neg t hx
   have heq_of_notMem : ∀ {x : X}, x ∉ O → τ₁ x = τ₂ x := fun {x} hx ↦
     le_antisymm (hτ x) (not_lt.1 fun hlt ↦ hx (hclos (subset_closure hlt)))
-  have hraw_cont : Continuous raw := by
-    refine continuous_iff_continuousAt.2 fun ⟨t₀, x₀⟩ ↦ ?_
-    by_cases hx₀ : x₀ ∈ O
-    · have hOn : ContinuousOn raw (univ ×ˢ O) :=
-        continuousOn_iff_continuous_domRestrict.2 <|
-          (by fun_prop : Continuous fun z : univ ×ˢ O ↦ LO.map (z.1.1, ⟨z.1.2, z.2.2⟩)).congr
-            fun z ↦ (hraw_pos z.1.1 z.2.2).symm
-      exact hOn.continuousAt ((isOpen_univ.prod hO).mem_nhds ⟨mem_univ t₀, hx₀⟩)
-    · have hx₀_compl : x₀ ∈ (closure {x : X | τ₁ x < τ₂ x})ᶜ := fun hmem ↦ hx₀ (hclos hmem)
-      have hopen_compl : IsOpen ((univ : Set I) ×ˢ (closure {x : X | τ₁ x < τ₂ x})ᶜ) :=
-        isOpen_univ.prod isClosed_closure.isOpen_compl
-      refine L.map.continuous.continuousAt.congr
-        (Filter.eventually_of_mem (hopen_compl.mem_nhds ⟨mem_univ t₀, hx₀_compl⟩) fun z hz ↦ ?_)
-      exact (hraw_eq_of_eq z.1 z.2
-        (le_antisymm (hτ z.2) (not_lt.1 fun hlt ↦ hz.2 (subset_closure hlt)))).symm
   refine ⟨{
-    map := ⟨raw, hraw_cont⟩
+    map := ⟨raw, continuous_prod_dite_of_closure_subset hO hclos LO.map L.map
+      fun t x hx ↦ hLO t x (le_antisymm (hτ _) (not_lt.1 hx))⟩
     proj_eq := fun t x ↦ by
       rw [ContinuousMap.coe_mk]
       by_cases hx : x ∈ O
       · rw [hraw_pos t hx, LO.proj_eq]; rfl
-      · have heq := heq_of_notMem hx
-        rw [hraw_eq_of_eq t x heq, L.proj_eq, heq]
+      · rw [hraw_neg t hx, L.proj_eq, heq_of_notMem hx]
     zero_eq := fun x ↦ by
       rw [ContinuousMap.coe_mk]
       by_cases hx : x ∈ O
@@ -430,15 +421,14 @@ private theorem PartialLift.extendFromOpen {X : Type*} [TopologicalSpace X] {p :
       by_cases hx : x ∈ O
       · rw [hraw_pos t hx, hraw_pos (τ₂ x) hx]
         exact LO.const_of_ge t ⟨x, hx⟩ ht
-      · have heq := heq_of_notMem hx
-        rw [hraw_eq_of_eq t x heq, hraw_eq_of_eq (τ₂ x) x heq, ← heq]
-        exact L.const_of_ge t x (heq ▸ ht)
-  }, hraw_eq_of_eq, fun t x ↦ hraw_pos t x.2⟩
+      · rw [hraw_neg t hx, hraw_neg (τ₂ x) hx, ← heq_of_notMem hx]
+        exact L.const_of_ge t x (heq_of_notMem hx ▸ ht)
+  }, hraw_eq_of_eq, fun t x ↦ hraw_pos t x.property⟩
 
 private def stepTime {X : Type*} [TopologicalSpace X] (τ₁ τ₂ : C(X, I)) : C(I × X, I) :=
   ⟨fun z ↦ ⟨min (τ₂ z.2 : ℝ) ((τ₁ z.2 : ℝ) + (z.1 : ℝ)),
-      ⟨le_min (τ₂ z.2).2.1 (add_nonneg (τ₁ z.2).2.1 z.1.2.1),
-        (min_le_left _ _).trans (τ₂ z.2).2.2⟩⟩,
+      ⟨le_min (τ₂ z.2).property.1 (add_nonneg (τ₁ z.2).property.1 z.1.property.1),
+        (min_le_left _ _).trans (τ₂ z.2).property.2⟩⟩,
     by fun_prop⟩
 
 @[simp]
@@ -449,7 +439,7 @@ private theorem coe_stepTime {X : Type*} [TopologicalSpace X] (τ₁ τ₂ : C(X
 private theorem stepTime_mem_Icc {X : Type*} [TopologicalSpace X] {τ₁ τ₂ : C(X, I)}
     {x : X} (hx : τ₁ x ≤ τ₂ x) (s : I) :
     stepTime τ₁ τ₂ (s, x) ∈ Icc (τ₁ x) (τ₂ x) :=
-  ⟨le_min hx (le_add_of_nonneg_right s.2.1), min_le_left _ _⟩
+  ⟨le_min hx (le_add_of_nonneg_right s.property.1), min_le_left _ _⟩
 
 private theorem stepTime_zero {X : Type*} [TopologicalSpace X] {τ₁ τ₂ : C(X, I)}
     {x : X} (hx : τ₁ x ≤ τ₂ x) :
@@ -464,7 +454,7 @@ private def stepOffset {X : Type*} [TopologicalSpace X] {τ₁ τ₂ : C(X, I)}
       ⟨sub_nonneg.2 (le_max_left _ _), by
         have h1 : max (τ₁ z.2 : ℝ) (min (τ₂ z.2 : ℝ) (z.1 : ℝ)) ≤ τ₂ z.2 :=
           max_le (hτ z.2) (min_le_left _ _)
-        linarith [(τ₁ z.2).2.1, (τ₂ z.2).2.2]⟩⟩,
+        linarith [(τ₁ z.2).property.1, (τ₂ z.2).property.2]⟩⟩,
     by fun_prop⟩
 
 @[simp]
@@ -506,44 +496,45 @@ private theorem PartialLift.advanceOpen {X : Type*} [TopologicalSpace X] {p : E 
     (hHU : ∀ x ∈ O, ∀ t ∈ Icc (τ₁ x) (τ₂ x), H (t, x) ∈ U) :
     ∃ L' : PartialLift p f H τ₂,
       ∀ t x, τ₁ x = τ₂ x → L'.map (t, x) = L.map (t, x) := by
-  let gO : C(O, E) := ⟨fun x ↦ L.map (τ₁ x.1, x.1), by fun_prop⟩
-  let KO : C(I × O, B) := ⟨fun z ↦ H (stepTime τ₁ τ₂ (z.1, z.2.1), z.2.1), by fun_prop⟩
+  let gO : C(O, E) := ⟨fun x ↦ L.map (τ₁ x.val, x.val), by fun_prop⟩
+  let KO : C(I × O, B) := ⟨fun z ↦ H (stepTime τ₁ τ₂ (z.1, z.2.val), z.2.val), by fun_prop⟩
   obtain ⟨GO, hGO_proj, hGO_zero⟩ := hhlp.exists_lift_of_mem gO KO
-    (fun z ↦ hHU z.2.1 z.2.2 _ (stepTime_mem_Icc (hτ _) z.1))
+    (fun z ↦ hHU z.2.val z.2.property _ (stepTime_mem_Icc (hτ _) z.1))
     (fun x ↦ by simp only [KO, gO, ContinuousMap.coe_mk, stepTime_zero (hτ _), L.proj_eq, min_self])
   let onO : C(I × O, E) :=
-    ⟨fun z ↦ if z.1 ≤ τ₁ z.2.1 then L.map (z.1, z.2.1)
-        else GO (stepOffset hτ (z.1, z.2.1), z.2),
+    ⟨fun z ↦ if z.1 ≤ τ₁ z.2.val then L.map (z.1, z.2.val)
+        else GO (stepOffset hτ (z.1, z.2.val), z.2),
       Continuous.if_le (by fun_prop) (by fun_prop) continuous_fst (by fun_prop) fun z hz ↦ by
         rw [stepOffset_eq_zero_of_le hτ hz.le, hGO_zero z.2, hz]; rfl⟩
   have honO_apply (t : I) (x : O) :
-      onO (t, x) = if t ≤ τ₁ x.1 then L.map (t, x.1) else GO (stepOffset hτ (t, x.1), x) := rfl
-  have honO_eq_of_eq : ∀ (t : I) (x : O), τ₁ x.1 = τ₂ x.1 → onO (t, x) = L.map (t, x.1) := by
+      onO (t, x) = if t ≤ τ₁ x.val then L.map (t, x.val) else GO (stepOffset hτ (t, x.val), x)
+          := rfl
+  have honO_eq_of_eq : ∀ (t : I) (x : O), τ₁ x.val = τ₂ x.val → onO (t, x) = L.map (t, x.val) := by
     intro t x heq
     rw [honO_apply]
     split_ifs with ht
     · rfl
     · rw [stepOffset_eq_zero_of_eq hτ t heq, hGO_zero x]
-      exact (L.const_of_ge t x.1 (le_of_not_ge ht)).symm
+      exact (L.const_of_ge t x.val (le_of_not_ge ht)).symm
   let LO : PartialLift p (f.restrict O) (restrictHomotopy H O) (τ₂.restrict O) :=
     { map := onO
       proj_eq := fun t x ↦ by
         rw [honO_apply, restrictHomotopy_apply, ContinuousMap.restrict_apply]
         split_ifs with ht
-        · rw [L.proj_eq, min_eq_left ht, min_eq_left (ht.trans (hτ x.1))]
+        · rw [L.proj_eq, min_eq_left ht, min_eq_left (ht.trans (hτ x.val))]
         · rw [← Function.comp_apply (f := p), hGO_proj]
           exact stepTime_stepOffset_of_ge hτ (not_le.1 ht).le ▸ rfl
       zero_eq := fun x ↦ by
         rw [honO_apply, ContinuousMap.restrict_apply, ite_eq_left unitInterval.nonneg', L.zero_eq]
       const_of_ge := fun t x ht ↦ by
         rw [ContinuousMap.restrict_apply] at ht ⊢
-        by_cases heq : τ₁ x.1 = τ₂ x.1
-        · rw [honO_eq_of_eq t x heq, honO_eq_of_eq (τ₂ x.1) x heq, ← heq]
-          exact L.const_of_ge t x.1 (heq ▸ ht)
-        · have hlt : τ₁ x.1 < τ₂ x.1 := lt_of_le_of_ne (hτ x.1) heq
+        by_cases heq : τ₁ x.val = τ₂ x.val
+        · rw [honO_eq_of_eq t x heq, honO_eq_of_eq (τ₂ x.val) x heq, ← heq]
+          exact L.const_of_ge t x.val (heq ▸ ht)
+        · have hlt : τ₁ x.val < τ₂ x.val := lt_of_le_of_ne (hτ x.val) heq
           rw [honO_apply, honO_apply,
             ite_eq_right (not_le.2 (hlt.trans_le ht)), ite_eq_right (not_le.2 hlt)]
-          have htle : (τ₂ x.1 : ℝ) ≤ t := ht
+          have htle : (τ₂ x.val : ℝ) ≤ t := ht
           exact congrArg (fun s ↦ GO (s, x)) (Subtype.ext (by simp [min_eq_left htle])) }
   exact (L.extendFromOpen hτ hO hclos LO honO_eq_of_eq).imp fun _ h ↦ h.1
 
@@ -612,6 +603,48 @@ private theorem Icc_clipSegTime_subset {X : Type*} [TopologicalSpace X] {τ₁ �
   exact ⟨((min_eq_right hx.1).symm.trans_le (le_max_right _ _)).trans ht.1,
     ht.2.trans (max_le hx.2 (min_le_right _ _))⟩
 
+/-- One step of `advanceTube`: advance a `PartialLift` from the clipped time of segment endpoint
+`k` to that of endpoint `k + 1`, on an open stratum `S ⊆ A` whose `k`-th segment maps into
+`{b | 0 < ρ (α k) b}`. -/
+private theorem PartialLift.advanceSegment {ι : Type*} {A : Type w} [TopologicalSpace A]
+    {p : E → B} {U : ι → Set B} (ρ : PartitionOfUnity ι B) (hρ : ∀ i, support (ρ i) ⊆ U i)
+    (hlift : ∀ i (W : Set A), IsOpen W →
+      HasHomotopyLiftingProperty
+        ((U i).restrictPreimage p) W)
+    {S : Set A} (hS : IsOpen S) {f : C(S, E)} {H : C(I × S, B)} {τ₁ τ₂ : C(S, I)}
+    (m : ℕ) (α : Fin (m + 1) → ι) (k : Fin (m + 1))
+    (hseg : ∀ x : S, ∀ t ∈ Icc (segEndpt m k.castSucc) (segEndpt m k.succ), 0 < ρ (α k) (H (t, x)))
+    (Lk : PartialLift p f H (clipSegTime τ₁ τ₂ m k.castSucc)) :
+    ∃ L' : PartialLift p f H (clipSegTime τ₁ τ₂ m k.succ),
+      ∀ t x, τ₁ x = τ₂ x → L'.map (t, x) = Lk.map (t, x) := by
+  let σ₁ := clipSegTime τ₁ τ₂ m k.castSucc
+  let σ₂ := clipSegTime τ₁ τ₂ m k.succ
+  let hσ : ∀ x, σ₁ x ≤ σ₂ x := clipSegTime_mono τ₁ τ₂ m k
+  have hφ_cont : Continuous fun z : I × S ↦
+      ρ (α k) (H (Icc.convexComb (σ₁ z.2) (σ₂ z.2) z.1, z.2)) :=
+    (ρ (α k)).continuous.comp <| H.continuous.comp <|
+      (Icc.continuous_convexComb_prod.comp
+        (by fun_prop : Continuous fun z : I × S ↦ (σ₁ z.2, σ₂ z.2, z.1))).prodMk continuous_snd
+  have hφx_cont : ∀ x : S, Continuous fun u : I ↦
+      ρ (α k) (H (Icc.convexComb (σ₁ x) (σ₂ x) u, x)) :=
+    fun x ↦ hφ_cont.comp (continuous_id.prodMk continuous_const)
+  let O : Set S := {x : S | 0 < ⨅ u : I, ρ (α k) (H (Icc.convexComb (σ₁ x) (σ₂ x) u, x))}
+  have hO : IsOpen O := isOpen_lt continuous_const hφ_cont.iInf_of_compactSpace
+  have hclos : closure {x : S | σ₁ x < σ₂ x} ⊆ O := by
+    refine (closure_lt_clipSegTime_subset m k).trans fun x hx ↦ ?_
+    rw [mem_ofPred_eq]
+    refine (hφx_cont x).lowerSemicontinuous.lt_ciInf_iff.2 fun u ↦ ?_
+    exact hseg x _ (Icc_clipSegTime_subset hx
+      ⟨Icc.le_convexComb (hσ x) u, Icc.convexComb_le (hσ x) u⟩)
+  have hHU : ∀ x ∈ O, ∀ t ∈ Icc (σ₁ x) (σ₂ x), H (t, x) ∈ U (α k) := by
+    intro x hx t ht
+    rw [Icc.eq_convexComb ht.1 ht.2]
+    exact hρ (α k) (((hφx_cont x).lowerSemicontinuous.lt_ciInf_iff.1 hx) _).ne'
+  obtain ⟨Lk', hLk'⟩ := Lk.advanceOpen hσ hO hclos
+    (.of_isOpenEmbedding (hlift (α k))
+      (hS.isOpenEmbedding_subtypeVal.comp hO.isOpenEmbedding_subtypeVal)) hHU
+  exact ⟨Lk', fun t x heq ↦ hLk' t x (clipSegTime_eq_of_eq m k heq)⟩
+
 /-- Advance a `PartialLift` across `m + 1` uniform segments on an open stratum `S ⊆ A` where each
 segment `[k/(m+1), (k+1)/(m+1)]` maps into `{b | 0 < ρ (α k) b} ⊆ U (α k)`. -/
 private theorem PartialLift.advanceTube {ι : Type*} {A : Type w} [TopologicalSpace A]
@@ -630,33 +663,8 @@ private theorem PartialLift.advanceTube {ι : Type*} {A : Type w} [TopologicalSp
     refine Fin.induction ?_ ?_
     · exact ⟨L.congrTime fun x ↦ (clipSegTime_zero m x).symm, fun _ _ _ ↦ rfl⟩
     · intro k ⟨Lk, hLk⟩
-      let σ₁ := clipSegTime τ₁ τ₂ m k.castSucc
-      let σ₂ := clipSegTime τ₁ τ₂ m k.succ
-      let hσ : ∀ x, σ₁ x ≤ σ₂ x := clipSegTime_mono τ₁ τ₂ m k
-      have hφ_cont : Continuous fun z : I × S ↦
-          ρ (α k) (H (Icc.convexComb (σ₁ z.2) (σ₂ z.2) z.1, z.2)) :=
-        (ρ (α k)).continuous.comp <| H.continuous.comp <|
-          (Icc.continuous_convexComb_prod.comp
-            (by fun_prop : Continuous fun z : I × S ↦ (σ₁ z.2, σ₂ z.2, z.1))).prodMk continuous_snd
-      have hφx_cont : ∀ x : S, Continuous fun u : I ↦
-          ρ (α k) (H (Icc.convexComb (σ₁ x) (σ₂ x) u, x)) :=
-        fun x ↦ hφ_cont.comp (continuous_id.prodMk continuous_const)
-      let O : Set S := {x : S | 0 < ⨅ u : I, ρ (α k) (H (Icc.convexComb (σ₁ x) (σ₂ x) u, x))}
-      have hO : IsOpen O := isOpen_lt continuous_const hφ_cont.iInf_of_compactSpace
-      have hclos : closure {x : S | σ₁ x < σ₂ x} ⊆ O := by
-        refine (closure_lt_clipSegTime_subset m k).trans fun x hx ↦ ?_
-        rw [mem_ofPred_eq]
-        refine (hφx_cont x).lowerSemicontinuous.lt_ciInf_iff.2 fun u ↦ ?_
-        exact hseg x k _ (Icc_clipSegTime_subset hx
-          ⟨Icc.le_convexComb (hσ x) u, Icc.convexComb_le (hσ x) u⟩)
-      have hHU : ∀ x ∈ O, ∀ t ∈ Icc (σ₁ x) (σ₂ x), H (t, x) ∈ U (α k) := by
-        intro x hx t ht
-        rw [Icc.eq_convexComb ht.1 ht.2]
-        exact hρ (α k) (((hφx_cont x).lowerSemicontinuous.lt_ciInf_iff.1 hx) _).ne'
-      obtain ⟨Lk', hLk'⟩ := Lk.advanceOpen hσ hO hclos
-        (.of_isOpenEmbedding (hlift (α k))
-          (hS.isOpenEmbedding_subtypeVal.comp hO.isOpenEmbedding_subtypeVal)) hHU
-      exact ⟨Lk', fun t x heq ↦ (hLk' t x (clipSegTime_eq_of_eq m k heq)).trans (hLk t x heq)⟩
+      obtain ⟨Lk', hLk'⟩ := PartialLift.advanceSegment ρ hρ hlift hS m α k (fun x ↦ hseg x k) Lk
+      exact ⟨Lk', fun t x heq ↦ (hLk' t x heq).trans (hLk t x heq)⟩
   obtain ⟨Llast, hLlast⟩ := step (Fin.last (m + 1))
   exact ⟨Llast.congrTime (fun x ↦ clipSegTime_last (hτ x) m), hLlast⟩
 
@@ -668,35 +676,23 @@ private theorem PartialLift.exists_of_pairwise_disjoint_isOpen {X : Type*} [Topo
     (LF : ∀ i, PartialLift p (f.restrict (S i)) (restrictHomotopy H (S i)) (τ.restrict (S i))) :
     ∃ LO : PartialLift p (f.restrict (⋃ i, S i)) (restrictHomotopy H (⋃ i, S i))
         (τ.restrict (⋃ i, S i)),
-      ∀ i t (x : ⋃ i, S i) (hx : x.1 ∈ S i), LO.map (t, x) = (LF i).map (t, ⟨x.1, hx⟩) := by
-  let T (i : κ) : Set (I × ⋃ i, S i) := {z | z.2.1 ∈ S i}
-  let φ (i : κ) : C(T i, E) :=
-    (LF i).map.comp ⟨fun z ↦ (z.1.1, ⟨z.1.2.1, z.2⟩), by fun_prop⟩
-  let onO : C(I × ⋃ i, S i, E) :=
-    ContinuousMap.liftCover T φ
-      (fun i j z hzi hzj ↦ by
-        cases hdisj i j z.2.1 hzi hzj
-        rfl)
-      fun z ↦ by
-        obtain ⟨i, hi⟩ := mem_iUnion.1 z.2.2
-        exact ⟨i, ((hS i).preimage continuous_subtype_val).preimage continuous_snd |>.mem_nhds hi⟩
-  have honO_stratum : ∀ i t (x : ⋃ i, S i) (hx : x.1 ∈ S i),
-      onO (t, x) = (LF i).map (t, ⟨x.1, hx⟩) :=
-    fun i t x hx ↦ ContinuousMap.liftCover_coe (φ := φ) (i := i) ⟨(t, x), hx⟩
+      ∀ i t (x : ⋃ i, S i) (hx : x.val ∈ S i), LO.map (t, x) = (LF i).map (t, ⟨x.val, hx⟩) := by
+  obtain ⟨onO, honO_stratum⟩ := exists_continuousMap_prod_iUnion hS
+    (fun i j hij ↦ disjoint_left.2 fun x hi hj ↦ hij (hdisj i j x hi hj)) fun i ↦ (LF i).map
   refine ⟨{ map := onO
             proj_eq := fun t x ↦ ?_
             zero_eq := fun x ↦ ?_
             const_of_ge := fun t x ht ↦ ?_ }, honO_stratum⟩
-  · obtain ⟨i, hxi⟩ := mem_iUnion.1 x.2
+  · obtain ⟨i, hxi⟩ := mem_iUnion.1 x.property
     rw [honO_stratum i t x hxi]
-    exact (LF i).proj_eq t ⟨x.1, hxi⟩
-  · obtain ⟨i, hxi⟩ := mem_iUnion.1 x.2
+    exact (LF i).proj_eq t ⟨x.val, hxi⟩
+  · obtain ⟨i, hxi⟩ := mem_iUnion.1 x.property
     rw [honO_stratum i 0 x hxi]
-    exact (LF i).zero_eq ⟨x.1, hxi⟩
-  · obtain ⟨i, hxi⟩ := mem_iUnion.1 x.2
+    exact (LF i).zero_eq ⟨x.val, hxi⟩
+  · obtain ⟨i, hxi⟩ := mem_iUnion.1 x.property
     rw [ContinuousMap.restrict_apply, honO_stratum i t x hxi,
-      honO_stratum i (τ x.1) x hxi]
-    exact (LF i).const_of_ge t ⟨x.1, hxi⟩ ht
+      honO_stratum i (τ x.val) x hxi]
+    exact (LF i).const_of_ge t ⟨x.val, hxi⟩ ht
 
 end PartialLift
 
@@ -739,6 +735,22 @@ private theorem cumTime_eq_one_of_finsupport_subset {A : Type w} [TopologicalSpa
     cumTime μ n a = 1 :=
   Subtype.ext (μ.sum_finsupport' (mem_univ a) h)
 
+/-- The closure of the set where the cumulative times of the shrunk gap partition of `ν` differ
+between `n` and `n + 1` lies in the union of the gap strata of the finite index sets of cardinality
+`n`. -/
+private theorem closure_cumTime_lt_subset_iUnion_gap {κ : Type*} {A : Type w} [TopologicalSpace A]
+    (ν : PartitionOfUnity κ A) (n : ℕ) :
+    closure {a : A | cumTime ν.gapPartition.shrink n a < cumTime ν.gapPartition.shrink (n + 1) a} ⊆
+      ⋃ F : {F : Finset κ // F.card = n ∧ F.Nonempty}, {a : A | 0 < ν.gap F.val a} :=
+  fun a ha ↦ by
+    have hsupp_gap : a ∈ support (ν.gapPartition n) :=
+      ν.gapPartition.tsupport_shrink_subset_support n
+        (closure_cumTime_lt_subset ν.gapPartition.shrink n ha)
+    have hpos_gap : 0 < ν.gapPartition n a :=
+      lt_of_le_of_ne (ν.gapPartition.nonneg n a) (Ne.symm hsupp_gap)
+    obtain ⟨F, hcard, hgap⟩ := ν.exists_gap_pos_of_gapPartition_pos hpos_gap
+    exact mem_iUnion.2 ⟨⟨F, hcard, (ν.gap_pos_iff.1 hgap).1⟩, hgap⟩
+
 /-- Advance a global `PartialLift` on `A` from `cumTime μ n` to `cumTime μ (n + 1)` by lifting
 independently on the pairwise disjoint open gap strata `{a | 0 < ν.gap E a}` of cardinality `n`. -/
 private theorem PartialLift.advanceGapStep {ι : Type*} {E : Type u} {B : Type v} {A : Type w}
@@ -762,35 +774,28 @@ private theorem PartialLift.advanceGapStep {ι : Type*} {E : Type u} {B : Type v
   have hStratum_open : ∀ F, IsOpen (Stratum F) := fun F ↦
     isOpen_lt continuous_const (ν.continuous_gap F)
   have hlocal : ∀ F : {F : Finset (Σ m : ℕ, Fin (m + 1) → ι) // F.card = n ∧ F.Nonempty},
-      ∃ LF : PartialLift p (f.restrict (Stratum F.1)) (restrictHomotopy H (Stratum F.1))
-        (τ₂.restrict (Stratum F.1)),
-      ∀ t (x : Stratum F.1), τ₁ x.1 = τ₂ x.1 → LF.map (t, x) = L.map (t, x.1) := by
+      ∃ LF : PartialLift p (f.restrict (Stratum F.val)) (restrictHomotopy H (Stratum F.val))
+        (τ₂.restrict (Stratum F.val)),
+      ∀ t (x : Stratum F.val), τ₁ x.val = τ₂ x.val → LF.map (t, x) = L.map (t, x.val) := by
     intro ⟨F, _, hne⟩
     let idx := hne.choose
     refine (L.restrict (Stratum F)).advanceTube ρ hρ hlift (hStratum_open F)
-      (fun x ↦ hτ x.1) idx.1 idx.2 fun x k t ht ↦ ?_
-    have hν_pos : 0 < tubePartition ρ H idx x.1 := ν.pos_of_gap_pos x.2 hne.choose_spec
+      (fun x ↦ hτ x.val) idx.1 idx.2 fun x k t ht ↦ ?_
+    have hν_pos : 0 < tubePartition ρ H idx x.val := ν.pos_of_gap_pos x.property hne.choose_spec
     rw [tubePartition, PartitionOfUnity.ofExistsPos_pos_iff] at hν_pos
     exact pos_of_tubeWeight_pos (tubeWeight_pos_of_truncTubeWeight_pos hν_pos) k ht
   choose LF hLF using hlocal
-  have hclos_sub : closure {a : A | τ₁ a < τ₂ a} ⊆
-      ⋃ F : {F : Finset (Σ m : ℕ, Fin (m + 1) → ι) // F.card = n ∧ F.Nonempty}, Stratum F.1 :=
-    fun a ha ↦ by
-    have hsupp_gap : a ∈ support (ν.gapPartition n) :=
-      ν.gapPartition.tsupport_shrink_subset_support n (closure_cumTime_lt_subset μ n ha)
-    have hpos_gap : 0 < ν.gapPartition n a :=
-      lt_of_le_of_ne (ν.gapPartition.nonneg n a) (Ne.symm hsupp_gap)
-    obtain ⟨F, hcard, hgap⟩ := ν.exists_gap_pos_of_gapPartition_pos hpos_gap
-    exact mem_iUnion.2 ⟨⟨F, hcard, (ν.gap_pos_iff.1 hgap).1⟩, hgap⟩
+  have hclos_sub := closure_cumTime_lt_subset_iUnion_gap ν n
   obtain ⟨LO, hLO⟩ := PartialLift.exists_of_pairwise_disjoint_isOpen
     (S := fun F : {F : Finset (Σ m : ℕ, Fin (m + 1) → ι) // F.card = n ∧ F.Nonempty} ↦
-      Stratum F.1) (fun F ↦ hStratum_open F.1)
-    (fun F F' x hF hF' ↦ Subtype.ext (ν.eq_of_gap_pos_of_card_eq hF hF' (F.2.1.trans F'.2.1.symm)))
+      Stratum F.val) (fun F ↦ hStratum_open F.val)
+    (fun F F' x hF hF' ↦ Subtype.ext (ν.eq_of_gap_pos_of_card_eq hF hF'
+        (F.property.1.trans F'.property.1.symm)))
     LF
   refine (L.extendFromOpen hτ ?_ hclos_sub LO fun t x heq ↦ ?_).imp fun _ h ↦ h.1
-  · exact isOpen_iUnion fun F ↦ hStratum_open F.1
-  obtain ⟨F, hxF⟩ := mem_iUnion.1 x.2
-  exact (hLO F t x hxF).trans (hLF F t ⟨x.1, hxF⟩ heq)
+  · exact isOpen_iUnion fun F ↦ hStratum_open F.val
+  obtain ⟨F, hxF⟩ := mem_iUnion.1 x.property
+  exact (hLO F t x hxF).trans (hLF F t ⟨x.val, hxF⟩ heq)
 
 end SequentialSchedule
 
@@ -819,10 +824,10 @@ theorem HasHomotopyLiftingProperty.of_partitionOfUnity {p : E → B}
       (Ln.advanceGapStep ρ hρ hlift n).choose_spec⟩
   let L : ∀ n : ℕ, PartialLift p f H (cumTime μ n) :=
     Nat.rec ((PartialLift.initial f H hH).congrTime fun a ↦ (cumTime_zero_apply μ a).symm)
-      fun n Ln ↦ (stepChoice n Ln).1
+      fun n Ln ↦ (stepChoice n Ln).val
   have hL_eq : ∀ n t a, cumTime μ n a = cumTime μ (n + 1) a →
       (L (n + 1)).map (t, a) = (L n).map (t, a) :=
-    fun n ↦ (stepChoice n (L n)).2
+    fun n ↦ (stepChoice n (L n)).property
   have hL_stable : ∀ {N n : ℕ}, N ≤ n → ∀ {a : A},
       μ.finsupport a ⊆ Finset.range N → ∀ (t : I),
       (L n).map (t, a) = (L N).map (t, a) := by
@@ -883,16 +888,6 @@ theorem isHurewiczFibration_of_partitionOfUnity {p : E → B} (hp : Continuous p
   isHurewiczFibration_iff.2 ⟨hp, fun _ _ ↦
     HasHomotopyLiftingProperty.of_partitionOfUnity ρ hρ
       fun i W _ ↦ (hpU i).hasHomotopyLiftingProperty W⟩
-
-/-- Convenience form of `TauCeti.isHurewiczFibration_of_partitionOfUnity` for a partition of unity
-subordinate to `U` in the closed-support sense (`PartitionOfUnity.IsSubordinate`). -/
-theorem isHurewiczFibration_of_isSubordinate {p : E → B} (hp : Continuous p)
-    {U : ι → Set B} {ρ : PartitionOfUnity ι B} (hρ : ρ.IsSubordinate U)
-    (hpU : ∀ i, IsHurewiczFibration.{w}
-      ((U i).restrictPreimage p)) :
-    IsHurewiczFibration.{w} p :=
-  isHurewiczFibration_of_partitionOfUnity hp ρ
-    (fun i ↦ (subset_tsupport _).trans (hρ i)) hpU
 
 /-- Over a normal paracompact base (including every paracompact Hausdorff base), a continuous map
 that is locally a Hurewicz fibration over an open cover is globally a Hurewicz fibration. -/

@@ -40,6 +40,10 @@ induces a bijection on `Hₖ(Sᵏ; ℤ)`
 (`TauCeti.IsFramedTube.bijective_singularHomologyMap_pontryaginThomSphereMap_comp_sphere`), as in
 the proof of Lemma 7.6 of Barraud–Damian–Humilière–Oancea.
 
+A framed point of a compact oriented `k`-manifold `M` is the case `σ = id` with a core of a single
+point: the collapse `M → Sᵏ` is the inverse of the chart `v ↦ τ (x, v)` near the point, so it has
+degree `±1` (`TauCeti.IsFramedTube.degree_pontryaginThomSphereMap_eq_one_or_eq_neg_one`).
+
 ## Main results
 
 * `TauCeti.IsFramedTube.pontryaginThomSphereMap_eq_iff`: the core is the fibre of the collapse
@@ -49,6 +53,8 @@ the proof of Lemma 7.6 of Barraud–Damian–Humilière–Oancea.
 * `TauCeti.IsFramedTube.degree_pontryaginThomSphereMap_comp_eq_one_or_eq_neg_one`: a map meeting
   the core once, at a point where its composite with the collapse is a local homeomorphism, has
   composite of degree `±1`.
+* `TauCeti.IsFramedTube.degree_pontryaginThomSphereMap_eq_one_or_eq_neg_one`: the collapse of a
+  framed point has degree `±1`.
 * `TauCeti.IsFramedTube.bijective_singularHomologyMap_pontryaginThomSphereMap_comp`: for connected
   `M`, such a composite is bijective on `Hₖ(-; ℤ)`; the variant
   `TauCeti.IsFramedTube.bijective_singularHomologyMap_pontryaginThomSphereMap_comp_sphere` treats
@@ -100,7 +106,7 @@ theorem degree_pontryaginThomSphereMap_comp_eq_sum_localIndex (h : IsFramedTube 
     o.degree o' hE ((pontryaginThomSphereMap h.isOpenEmbedding s₀).comp σ) = ∑ x ∈ hσ.toFinset,
       o.localIndex o' ((pontryaginThomSphereMap h.isOpenEmbedding s₀).comp σ) x := by
   have : ConnectedSpace (sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) :=
-    connectedSpace_euclideanSphere (by omega)
+    connectedSpace_euclideanSphere (by rw [Fintype.card_fin]; omega)
   -- The fibre of the composite over the image of the origin is `σ⁻¹(range f)`.
   have hpre : (pontryaginThomSphereMap h.isOpenEmbedding s₀).comp σ ⁻¹'
       {onePointHomeomorphSphere k s₀ (0 : Fin k → ℝ)} = σ ⁻¹' range f :=
@@ -120,7 +126,7 @@ theorem degree_pontryaginThomSphereMap_comp_eq_one_or_eq_neg_one (h : IsFramedTu
     o.degree o' hE ((pontryaginThomSphereMap h.isOpenEmbedding s₀).comp σ) = 1 ∨
       o.degree o' hE ((pontryaginThomSphereMap h.isOpenEmbedding s₀).comp σ) = -1 := by
   have : ConnectedSpace (sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) :=
-    connectedSpace_euclideanSphere (by omega)
+    connectedSpace_euclideanSphere (by rw [Fintype.card_fin]; omega)
   have hσx : σ x ∈ range f := hx.symm.subset (mem_singleton x)
   -- The fibre of the composite over the image of the origin is `σ⁻¹(range f) = {x}`.
   have hfib : (pontryaginThomSphereMap h.isOpenEmbedding s₀).comp σ ⁻¹'
@@ -144,9 +150,44 @@ theorem bijective_singularHomologyMap_pontryaginThomSphereMap_comp [ConnectedSpa
     Function.Bijective (ContinuousMap.singularHomologyMap ℤ k
       ((pontryaginThomSphereMap h.isOpenEmbedding s₀).comp σ)) := by
   have : ConnectedSpace (sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) :=
-    connectedSpace_euclideanSphere (by omega)
+    connectedSpace_euclideanSphere (by rw [Fintype.card_fin]; omega)
   exact (o.bijective_singularHomologyMap_iff o' hE finrank_euclideanSpace_fin _).2
     (h.degree_pontryaginThomSphereMap_comp_eq_one_or_eq_neg_one o o' hE s₀ hk σ hx hσ)
+
+/-- **A framed point is collapsed by a map of degree `±1`.** Let `ρ : S × ℝᵏ → M` be a framed tube
+in a compact oriented `k`-manifold, `k ≥ 1`, around a core `S` with a single point. Then the
+Pontryagin–Thom collapse `M → Sᵏ` has degree `1` or `-1`: near the point it is the inverse of the
+chart `v ↦ ρ (x, v)`, and every point outside the image of the tube is sent to the basepoint. -/
+theorem degree_pontryaginThomSphereMap_eq_one_or_eq_neg_one [Unique S] {g : S → M}
+    {ρ : S × (Fin k → ℝ) → M} (h : IsFramedTube g ρ)
+    (s₀ : sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) (hk : 1 ≤ k) :
+    o.degree o' hE (pontryaginThomSphereMap h.isOpenEmbedding s₀) = 1 ∨
+      o.degree o' hE (pontryaginThomSphereMap h.isOpenEmbedding s₀) = -1 := by
+  have : Nonempty (S × (Fin k → ℝ)) := ⟨(default, 0)⟩
+  -- The inverse of the tube on its image, whose normal coordinate is a local homeomorphism there.
+  set e := h.isOpenEmbedding.toOpenPartialHomeomorph ρ
+  have hx : g default ∈ e.target := by
+    rw [Topology.IsOpenEmbedding.toOpenPartialHomeomorph_target, ← h.apply_zero]
+    exact mem_range_self _
+  have hg : ∀ m ∈ ({g default} : Set M), ρ ∘ e.symm =ᶠ[nhds m] ContinuousMap.id M := by
+    rintro m rfl
+    filter_upwards [e.open_target.mem_nhds hx] with m hm
+    exact e.right_inv hm
+  have hν : IsLocalHomeomorphOn (Prod.snd ∘ e.symm) {g default} :=
+    ((Homeomorph.uniqueProd S (Fin k → ℝ)).isLocalHomeomorph.isLocalHomeomorphOn.comp
+      (IsLocalHomeomorphOn.OpenPartialHomeomorph.isLocalHomeomorphOn e.symm)
+      (mapsTo_univ _ _)).mono (singleton_subset_iff.2 hx)
+  have hσ : IsLocalHomeomorphOn (pontryaginThomSphereMap h.isOpenEmbedding s₀ ∘
+      ContinuousMap.id M) {g default} := by
+    rw [coe_pontryaginThomSphereMap]
+    exact (onePointHomeomorphSphere k s₀).isLocalHomeomorph.isLocalHomeomorphOn.comp
+        (isLocalHomeomorphOn_pontryaginThomCollapse_comp h.isOpenEmbedding.injective hg hν)
+        (mapsTo_univ _ _)
+  -- The core is the single point `g default`.
+  have hcore : ContinuousMap.id M ⁻¹' range g = {g default} := by
+    rw [ContinuousMap.coe_id, preimage_id, range_unique]
+  simpa using h.degree_pontryaginThomSphereMap_comp_eq_one_or_eq_neg_one o o' hE s₀ hk
+    (ContinuousMap.id M) hcore hσ
 
 /-- **The collapse of a sphere meeting the core once is bijective on `Hₖ(Sᵏ; ℤ)`.** For
 `k ≥ 2`, let `σ : Sᵏ → Q` meet the core of a framed tube with fibre `ℝᵏ` in the single point `x`.

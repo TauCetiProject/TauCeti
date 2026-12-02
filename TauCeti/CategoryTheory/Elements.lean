@@ -23,6 +23,9 @@ of the total arrows of `C` and the total space, along the source and the anchor
 (`CategoryTheory.Functor.Elements.totalEquiv`). This is the algebraic description behind the
 topology of action categories of families in `TauCeti.Topology.CategoryTheory.Elements.Basic`.
 
+An element `x : F.obj X` such that every element of `F` is the image of `x` under a unique arrow
+of `C` is initial in `F.Elements` (`CategoryTheory.Functor.Elements.isInitialOfExistsUnique`).
+
 ## References
 
 * I. Moerdijk and J. Mrčun, *Introduction to foliations and Lie groupoids*, Section 5.3.
@@ -44,13 +47,13 @@ variable (F : C ⥤ Type*)
 the action map `Γ₁ ×_{Γ₀} Z → Z` of the family. -/
 def act (q : (Quiver.Total.left : Quiver.Total C → C).Pullback (Functor.Elements.obj (F := F))) :
     F.Elements :=
-  .mk (F.map (eqToHom q.2.symm ≫ q.1.1.hom) q.1.2.val)
+  .mk (F.map (eqToHom q.property.symm ≫ q.val.1.hom) q.val.2.val)
 
 /-- The translate of a point by an arrow lies over the target of the arrow. -/
 @[simp]
 theorem act_obj
     (q : (Quiver.Total.left : Quiver.Total C → C).Pullback (Functor.Elements.obj (F := F))) :
-    (act F q).obj = q.1.1.right := (rfl)
+    (act F q).obj = q.val.1.right := (rfl)
 
 /-- The translate of a point `z` over `x` by an arrow `g : x ⟶ y` is `F.map g z`. -/
 @[simp]
@@ -63,7 +66,7 @@ of the total space lying over its source. -/
 def totalEquiv : Quiver.Total F.Elements ≃
     (Quiver.Total.left : Quiver.Total C → C).Pullback (Functor.Elements.obj (F := F)) where
   toFun a := ⟨(⟨a.left.obj, a.right.obj, a.hom.hom⟩, a.left), rfl⟩
-  invFun q := ⟨q.1.2, act F q, homMk (eqToHom q.2.symm ≫ q.1.1.hom) rfl⟩
+  invFun q := ⟨q.val.2, act F q, homMk (eqToHom q.property.symm ≫ q.val.1.hom) rfl⟩
   left_inv := by
     rintro ⟨x, y, f⟩
     have hy : act F ⟨(⟨x.obj, y.obj, f.hom⟩, x), rfl⟩ = y := by
@@ -90,7 +93,7 @@ theorem totalEquiv_apply (a : Quiver.Total F.Elements) :
 @[simp]
 theorem totalEquiv_symm_apply_left
     (q : (Quiver.Total.left : Quiver.Total C → C).Pullback (Functor.Elements.obj (F := F))) :
-    ((totalEquiv F).symm q).left = q.1.2 := (rfl)
+    ((totalEquiv F).symm q).left = q.val.2 := (rfl)
 
 /-- The target of the total arrow corresponding to `(g, z)` is the translate of `z` by `g`. -/
 @[simp]
@@ -102,7 +105,27 @@ theorem totalEquiv_symm_apply_right
 theorem act_totalEquiv (a : Quiver.Total F.Elements) : act F (totalEquiv F a) = a.right := by
   rw [← totalEquiv_symm_apply_right, Equiv.symm_apply_apply]
 
+section Initial
+
+variable {F}
+
+open Limits in
+/-- An element `x : F.obj X` is initial in the category of elements of `F` when every element
+of `F` is the image of `x` under a unique morphism. -/
+noncomputable def isInitialOfExistsUnique {X : C} (x : F.obj X)
+    (h : ∀ (U : C) (s : F.obj U), ∃! g : X ⟶ U, F.map g x = s) :
+    IsInitial (F.elementsMk X x) :=
+  IsInitial.ofUniqueHom
+    (fun e ↦ ⟨(h e.obj e.val).exists.choose, (h e.obj e.val).exists.choose_spec⟩)
+    (fun e f ↦ by
+      apply Functor.Elements.hom_ext
+      exact (h e.obj e.val).unique f.map_val (h e.obj e.val).exists.choose_spec)
+
+end Initial
+
 section BaseChange
+
+universe w
 
 variable {D : Type*} [Category D] (K : D ⥤ C)
 
@@ -111,7 +134,7 @@ the original anchor. This uses the native precomposition functor on categories o
 def precompEquiv : (K ⋙ F).Elements ≃
     K.obj.Pullback (Functor.Elements.obj (F := F)) where
   toFun z := ⟨(z.obj, (precomp K F).obj z), rfl⟩
-  invFun q := { obj := q.1.1, val := F.map (eqToHom q.2.symm) q.1.2.val }
+  invFun q := { obj := q.val.1, val := F.map (eqToHom q.property.symm) q.val.2.val }
   left_inv z := by
     cases z
     simp
@@ -129,13 +152,71 @@ theorem precompEquiv_apply (z : (K ⋙ F).Elements) :
 /-- The anchor of the point reconstructed from fiber-product coordinates. -/
 @[simp]
 theorem precompEquiv_symm_apply_obj (q : K.obj.Pullback (Functor.Elements.obj (F := F))) :
-    ((precompEquiv F K).symm q).obj = q.1.1 := (rfl)
+    ((precompEquiv F K).symm q).obj = q.val.1 := (rfl)
 
 /-- The original point is recovered by forgetting the new base coordinate. -/
 @[simp]
 theorem precomp_obj_precompEquiv_symm (q : K.obj.Pullback (Functor.Elements.obj (F := F))) :
-    (precomp K F).obj ((precompEquiv F K).symm q) = q.1.2 := by
-  exact congrArg (fun p => p.1.2) ((precompEquiv F K).apply_symm_apply q)
+    (precomp K F).obj ((precompEquiv F K).symm q) = q.val.2 := by
+  exact congrArg (fun p => p.val.2) ((precompEquiv F K).apply_symm_apply q)
+
+end BaseChange
+
+section BaseChange
+
+universe w
+
+variable {D : Type*} [Category* D]
+variable {W : C ⥤ Type w} {V : D ⥤ Type w}
+
+/-- A natural transformation to a weight restricted along `F` induces a functor
+on the categories of elements over `F`. -/
+def mapElementsAlong (F : C ⥤ D) (α : W ⟶ F ⋙ V) : W.Elements ⥤ V.Elements :=
+  α.mapElements ⋙ Functor.Elements.precomp F V
+
+/-- A stage element is sent to its image under the weight transformation. -/
+@[simp]
+theorem mapElementsAlong_obj (F : C ⥤ D) (α : W ⟶ F ⋙ V) (a : W.Elements) :
+    (mapElementsAlong F α).obj a = V.elementsMk (F.obj a.obj) (α.app a.obj a.val) := by
+  unfold mapElementsAlong
+  rfl
+
+/-- The induced functor of elements projects to the base functor on arrows. -/
+@[simp]
+theorem mapElementsAlong_map_hom (F : C ⥤ D) (α : W ⟶ F ⋙ V) {a b : W.Elements}
+    (f : a ⟶ b) :
+    eqToHom (congrArg Elements.obj (mapElementsAlong_obj F α a)).symm ≫
+      ((mapElementsAlong F α).map f).hom ≫
+      eqToHom (congrArg Elements.obj (mapElementsAlong_obj F α b)) = F.map f.hom := by
+  unfold mapElementsAlong
+  -- The defining composite has the required base objects. Both transports are identities.
+  change 𝟙 _ ≫ F.map f.hom ≫ 𝟙 _ = _
+  simp only [Category.id_comp, Category.comp_id]
+
+/-- Mapping along a base functor commutes with the projection from elements to objects. -/
+def mapElementsAlongProjectionIso (F : C ⥤ D) (α : W ⟶ F ⋙ V) :
+    mapElementsAlong F α ⋙ π V ≅ π W ⋙ F :=
+  NatIso.ofComponents (fun a ↦ eqToIso (congrArg Elements.obj (mapElementsAlong_obj F α a)))
+    (fun {a b} f ↦ by
+      have h := mapElementsAlong_map_hom F α f
+      -- The naturality square is the transported equality of underlying arrows.
+      apply (cancel_epi (eqToHom (congrArg Elements.obj (mapElementsAlong_obj F α a)).symm)).mp
+      change eqToHom (congrArg Elements.obj (mapElementsAlong_obj F α a)).symm ≫
+          ((mapElementsAlong F α).map f).hom ≫
+          eqToHom (congrArg Elements.obj (mapElementsAlong_obj F α b)) =
+        eqToHom (congrArg Elements.obj (mapElementsAlong_obj F α a)).symm ≫
+          eqToHom (congrArg Elements.obj (mapElementsAlong_obj F α a)) ≫ F.map f.hom
+      rw [eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+      exact h)
+
+/-- The projection comparison is induced by the object equation on elements. -/
+@[simp]
+theorem mapElementsAlongProjectionIso_hom_app (F : C ⥤ D) (α : W ⟶ F ⋙ V)
+    (a : W.Elements) :
+    (mapElementsAlongProjectionIso F α).hom.app a =
+      eqToHom (congrArg Elements.obj (mapElementsAlong_obj F α a)) := by
+  unfold mapElementsAlongProjectionIso
+  rfl
 
 end BaseChange
 

@@ -6,11 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Algebra.Group.Subgroup.Lattice
+public import Mathlib.Data.Fin.Rev
 public import Mathlib.Data.Finset.Sort
 public import Mathlib.GroupTheory.Perm.Fin
+public import TauCeti.GroupTheory.Perm.Basic
 public import Mathlib.GroupTheory.Perm.List
 public import Mathlib.Logic.Equiv.Fin.Basic
+import Mathlib.Tactic
 import Mathlib.Data.Fintype.Fin
+import TauCeti.Data.Fin.Basic
+-- Non-public: a cycle and an adjacent transposition generate the permutation group.
+import Mathlib.GroupTheory.Perm.Closure
 
 /-!
 # Permutations of `Fin n`
@@ -25,13 +32,32 @@ This file supplements Mathlib's `Mathlib.GroupTheory.Perm.Fin`.
   are stated on natural numbers, ready for `omega`.
 * `List.formPerm_finRange`, `Fin.formPerm_sort_univ`: the cycle through the points of `Fin n` in
   increasing order is the rotation `finRotate n`, that is `i ↦ i + 1` modulo `n`.
+* `Fin.cons_comp_perm`: prepending a fixed first entry commutes with permuting the other entries,
+  through the permutation `Equiv.Perm.decomposeFin.symm (0, σ)` of `Fin (n + 1)` fixing `0`.
+* `Fin.exists_perm_mem_iff_val_lt_card`: some permutation of `Fin n` carries the first `#S`
+  indices onto a given `S : Finset (Fin n)`.
 * `TauCeti.isCycleOn_finRotate`: the rotation `finRotate n` is a single cycle on all of `Fin n`.
+* `TauCeti.closure_finRotate_swap_eq_top`: the rotation `finRotate n` and the transposition `(0 1)`
+  generate the permutations of `Fin n`.
+* `MonoidHom.ext_perm_fin`: a monoid homomorphism out of the permutations of `Fin n` is
+  determined by its values at `finRotate n` and `(0 1)`.
 * `Equiv.Perm.eq_one_of_rows`: a permutation of `Fin (m * n)` that fixes every point of each
   row `finProdFinEquiv (i, ·)` is the identity. Checking one row at a time keeps each
   `decide +kernel` certificate small.
 * `Equiv.Perm.sum_comp_symm_apply_zero`: summing a function of `σ⁻¹ 0` over all permutations of
   `Fin (n + 1)` counts each value `n!` times.
+* `Equiv.Perm.consFin`, `Equiv.Perm.snocFin`: ordered insertion and its sign in every
+  dimension, including the empty tail missing from the primed Mathlib decomposition.
+* `Equiv.Perm.insertLastEquiv`: order-preserving insertion of `Fin.last n` at a prescribed
+  position, obtained by conjugating `snocFinEquiv n` with permutation inversion.
+* `TauCeti.sum_sign_smul_eq_sum_consFin`: reindex a signed permutation sum through ordered
+  first-coordinate insertion, including dimension zero.
 * `Equiv.Perm.card_filter_val_lt`: a permutation of `Fin n` maps `min n m` indices below `m`.
+* `Equiv.Perm.IsSwap.two_le`: if `Fin n` admits a transposition, then `2 ≤ n`.
+* `Equiv.Perm.finRotatePowEquiv`: every permutation of `Fin (n + 1)` is uniquely an inverse power
+  of `finRotate (n + 1)` followed by a permutation fixing `0`; `Equiv.Perm.sign_finRotatePowEquiv`
+  gives its sign.
+* `Fin.revPerm_mul_self`: reversing indices twice via `Fin.revPerm` is the identity.
 -/
 
 public section
@@ -70,6 +96,36 @@ theorem formPerm_sort_univ (n : ℕ) :
     (Finset.univ : Finset (Fin n)).sort.formPerm = finRotate n := by
   rw [sort_univ, List.formPerm_finRange]
 
+/-- Prepending a fixed first entry commutes with permuting the other entries: the permutation `σ`
+of the last `n` coordinates extends, by `Equiv.Perm.decomposeFin`, to the permutation of
+`Fin (n + 1)` that fixes `0`. -/
+theorem cons_comp_perm {α : Type*} {n : ℕ} (a : α) (y : Fin n → α) (σ : Equiv.Perm (Fin n)) :
+    (cons a (y ∘ σ) : Fin (n + 1) → α) =
+      (cons a y : Fin (n + 1) → α) ∘ Equiv.Perm.decomposeFin.symm (0, σ) := by
+  funext i
+  cases i using Fin.cases <;>
+    simp [Equiv.Perm.decomposeFin_symm_apply_zero, Equiv.Perm.decomposeFin_symm_apply_succ]
+
+open Finset in
+/-- For `S : Finset (Fin n)`, some permutation of `Fin n` carries the first `#S` indices onto
+`S`. -/
+theorem exists_perm_mem_iff_val_lt_card {n : ℕ} (S : Finset (Fin n)) :
+    ∃ σ : Equiv.Perm (Fin n), ∀ i, σ i ∈ S ↔ (i : ℕ) < #S := by
+  classical
+  have h₁ : Fintype.card {i : Fin n // (i : ℕ) < #S} = Fintype.card {i : Fin n // i ∈ S} := by
+    rw [Fintype.card_subtype, Fin.card_filter_val_lt, Fintype.card_coe,
+      min_eq_right (by simpa using S.card_le_univ)]
+  -- Match the indices below `#S` with `S`; the others go to its complement.
+  exact ⟨(Fintype.equivOfCardEq h₁).extendSubtype, fun i ↦
+    ⟨fun h ↦ by_contra fun hi ↦ Equiv.extendSubtype_not_mem _ i hi h,
+      fun hi ↦ Equiv.extendSubtype_mem _ i hi⟩⟩
+
+/-- Reversing indices twice via `Fin.revPerm` is the identity permutation. -/
+@[simp]
+theorem revPerm_mul_self {n : ℕ} : (revPerm : Equiv.Perm (Fin n)) * revPerm = 1 := by
+  ext i
+  simp [revPerm_apply]
+
 end Fin
 
 namespace TauCeti
@@ -83,7 +139,30 @@ theorem isCycleOn_finRotate : ∀ {n : ℕ}, (finRotate n).IsCycleOn Set.univ
     ext x
     simp
 
+/-- **The rotation `finRotate n` and the transposition `(0 1)` generate the permutations of
+`Fin n`.** -/
+theorem closure_finRotate_swap_eq_top : ∀ {n : ℕ} [NeZero n],
+    Subgroup.closure {finRotate n, Equiv.swap (0 : Fin n) 1} = ⊤
+  | 0, h => absurd rfl h.out
+  | 1, _ => eq_top_iff.2 fun g _ => Subsingleton.elim g 1 ▸ one_mem _
+  | n + 2, _ => by
+    simpa using Equiv.Perm.closure_cycle_adjacent_swap (σ := finRotate (n + 2)) isCycle_finRotate
+      support_finRotate 0
+
 end TauCeti
+
+namespace MonoidHom
+
+/-- A monoid homomorphism out of the permutations of `Fin n` is determined by its values at the
+generators `finRotate n` and `(0 1)`. -/
+theorem ext_perm_fin {n : ℕ} [NeZero n] {M : Type*} [Monoid M]
+    {f g : Equiv.Perm (Fin n) →* M} (h₁ : f (finRotate n) = g (finRotate n))
+    (h₂ : f (Equiv.swap 0 1) = g (Equiv.swap 0 1)) : f = g :=
+  eq_of_eqOn_dense TauCeti.closure_finRotate_swap_eq_top <| by
+    rintro x (rfl | rfl)
+    exacts [h₁, h₂]
+
+end MonoidHom
 
 namespace Equiv.Perm
 
@@ -150,4 +229,285 @@ theorem card_filter_val_lt {n m : ℕ} (σ : Perm (Fin n)) :
 
 end
 
+/-- If `Fin n` admits a transposition, then `2 ≤ n`. -/
+theorem IsSwap.two_le {n : ℕ} {τ : Perm (Fin n)} (hτ : τ.IsSwap) : 2 ≤ n := by
+  simpa only [Fintype.card_fin] using hτ.two_le_card
+
 end Equiv.Perm
+
+noncomputable section
+
+namespace Equiv.Perm
+
+
+/-- Ordered first-coordinate insertion, extending Mathlib's primed decomposition to the
+empty tail. The positive-dimensional cases are exactly `decomposeFin'Symm`. -/
+def consFin : {n : ℕ} → Fin (n + 1) → Perm (Fin n) → Perm (Fin (n + 1))
+  | 0, _, _ => 1
+  | _ + 1, j, π => decomposeFin'Symm j π
+
+/-- Positive-dimensional ordered insertion is the native Mathlib construction. -/
+lemma consFin_eq_decomposeFin'Symm {n : ℕ} (j : Fin (n + 2)) (π : Perm (Fin (n + 1))) :
+    consFin j π = decomposeFin'Symm j π := by
+  rfl
+
+/-- The distinguished coordinate is first. -/
+@[simp]
+lemma consFin_zero {n : ℕ} (j : Fin (n + 1)) (π : Perm (Fin n)) :
+    consFin j π 0 = j := by
+  cases n with
+  | zero => exact Subsingleton.elim (α := Fin 1) _ _
+  | succ n => exact decomposeFin'Symm_zero j π
+
+/-- The remaining coordinates preserve their increasing-coordinate identification. -/
+@[simp]
+lemma consFin_succ {n : ℕ} (j : Fin (n + 1)) (π : Perm (Fin n)) (k : Fin n) :
+    consFin j π k.succ = j.succAbove (π k) := by
+  cases n with
+  | zero => exact k.elim0
+  | succ n => exact decomposeFin'Symm_succ j π k
+
+/-- The first coordinate has position zero. -/
+@[simp]
+lemma consFin_symm_self {n : ℕ} (j : Fin (n + 1)) (π : Perm (Fin n)) :
+    (consFin j π).symm j = 0 := by
+  cases n with
+  | zero => exact Subsingleton.elim (α := Fin 1) _ _
+  | succ n => exact decomposeFin'Symm_symm_eq_zero j π
+
+/-- The position of another coordinate is its position in the smaller permutation, plus one. -/
+@[simp]
+lemma consFin_symm_succAbove {n : ℕ} (j : Fin (n + 1))
+    (π : Perm (Fin n)) (k : Fin n) :
+    (consFin j π).symm (j.succAbove (π k)) = k.succ := by
+  cases n with
+  | zero => exact k.elim0
+  | succ n => exact decomposeFin'Symm_symm_succAbove j π k
+
+/-- Ordered insertion has the native coordinate insertion sign, including the empty tail. -/
+@[simp]
+lemma sign_consFin {n : ℕ} (j : Fin (n + 1)) (π : Perm (Fin n)) :
+    (consFin j π).sign = (-1) ^ (j : ℕ) * π.sign := by
+  cases n with
+  | zero =>
+    have hj : j = 0 := Subsingleton.elim (α := Fin 1) _ _
+    have hπ : π = 1 := Subsingleton.elim _ _
+    subst j
+    subst π
+    simp [consFin]
+  | succ n => exact sign_decomposeFin'Symm j π
+
+/-- Every permutation is uniquely an ordered insertion. For a nonempty tail this is the
+inverse of Mathlib's `decomposeFin'`; the empty-tail case is the unique map. -/
+def consFinEquiv : (n : ℕ) → Fin (n + 1) × Perm (Fin n) ≃ Perm (Fin (n + 1))
+  | 0 => Equiv.ofBijective (fun p : Fin 1 × Perm (Fin 0) ↦
+      (consFin p.1 p.2 : Perm (Fin 1)))
+      (Function.bijective_of_subsingleton' (α := Fin 1 × Perm (Fin 0))
+        (β := Perm (Fin 1)) _)
+  | _ + 1 => decomposeFin'.symm
+
+/-- The first-coordinate equivalence evaluates to ordered insertion. -/
+@[simp]
+lemma consFinEquiv_apply {n : ℕ} (j : Fin (n + 1)) (π : Perm (Fin n)) :
+    consFinEquiv n (j, π) = consFin j π := by
+  cases n with
+  | zero => exact Subsingleton.elim (α := Perm (Fin 1)) _ _
+  | succ n => exact decomposeFin'_symm j π
+
+/-- The ordering obtained by placing the distinguished coordinate last. -/
+def snocFin {n : ℕ} (j : Fin (n + 1)) (π : Perm (Fin n)) :
+    Perm (Fin (n + 1)) := consFin j π * finRotate (n + 1)
+
+/-- The earlier steps of the last-coordinate ordering follow the smaller permutation. -/
+@[simp]
+lemma snocFin_castSucc {n : ℕ} (j : Fin (n + 1)) (π : Perm (Fin n))
+    (i : Fin n) : snocFin j π i.castSucc = j.succAbove (π i) := by
+  have hi : finRotate (n + 1) i.castSucc = i.succ := by
+    apply Fin.ext
+    rw [coe_finRotate_of_ne_last (Fin.castSucc_ne_last i)]
+    rfl
+  simp [snocFin, Perm.mul_apply, hi]
+
+/-- The distinguished coordinate is the last step. -/
+@[simp]
+lemma snocFin_last {n : ℕ} (j : Fin (n + 1)) (π : Perm (Fin n)) :
+    snocFin j π (Fin.last (n)) = j := by
+  simp [snocFin, Perm.mul_apply]
+
+/-- The distinguished coordinate has the last position in this ordering. -/
+@[simp]
+lemma snocFin_symm_self {n : ℕ} (j : Fin (n + 1)) (π : Perm (Fin n)) :
+    (snocFin j π).symm j = Fin.last (n) := by
+  apply (snocFin j π).injective
+  simp
+
+/-- The position of an earlier coordinate in the last-coordinate ordering. -/
+@[simp]
+lemma snocFin_symm_succAbove {n : ℕ} (j : Fin (n + 1))
+    (π : Perm (Fin n)) (i : Fin n) :
+    (snocFin j π).symm (j.succAbove (π i)) = i.castSucc := by
+  apply (snocFin j π).injective
+  simp
+
+/-- The sign of the ordering with the distinguished coordinate last. -/
+@[simp]
+lemma sign_snocFin {n : ℕ} (j : Fin (n + 1)) (π : Perm (Fin n)) :
+    (snocFin j π).sign = (-1) ^ ((j : ℕ) + n) * π.sign := by
+  simp [snocFin, Perm.sign_mul, sign_consFin, sign_finRotate,
+    pow_add, mul_assoc, mul_comm]
+
+/-- Every permutation is uniquely a last-coordinate insertion, including the empty tail. -/
+def snocFinEquiv (n : ℕ) : Fin (n + 1) × Perm (Fin n) ≃ Perm (Fin (n + 1)) :=
+  (consFinEquiv n).trans (Equiv.mulRight (finRotate (n + 1)))
+
+/-- The last-coordinate equivalence evaluates to ordered insertion. -/
+@[simp]
+lemma snocFinEquiv_apply {n : ℕ} (j : Fin (n + 1)) (π : Perm (Fin n)) :
+    snocFinEquiv n (j, π) = snocFin j π := by
+  simp [snocFinEquiv, snocFin]
+
+/-- Order-preserving insertion of `Fin.last n` at position `p` into a permutation `σ` of `Fin n`,
+obtained by transporting `snocFinEquiv n` under inversion. -/
+def insertLastEquiv (n : ℕ) : Fin (n + 1) × Perm (Fin n) ≃ Perm (Fin (n + 1)) :=
+  (Equiv.prodCongr (Equiv.refl _) (Equiv.inv _)).trans ((snocFinEquiv n).trans (Equiv.inv _))
+
+/-- Evaluating `insertLastEquiv` in terms of `snocFin`. -/
+lemma insertLastEquiv_apply {n : ℕ} (p : Fin (n + 1)) (σ : Perm (Fin n)) :
+    insertLastEquiv n (p, σ) = (snocFin p σ⁻¹)⁻¹ := by
+  simp [insertLastEquiv]
+
+/-- In `insertLastEquiv n (p, σ)`, the maximum value `Fin.last n` sits at position `p`. -/
+@[simp]
+lemma insertLastEquiv_apply_self {n : ℕ} (p : Fin (n + 1)) (σ : Perm (Fin n)) :
+    insertLastEquiv n (p, σ) p = Fin.last n := by
+  rw [insertLastEquiv_apply, Perm.inv_def, snocFin_symm_self]
+
+/-- At any position `p.succAbove j`, `insertLastEquiv n (p, σ)` takes the shifted value
+`Fin.castSucc (σ j)`. -/
+@[simp]
+lemma insertLastEquiv_apply_succAbove {n : ℕ} (p : Fin (n + 1)) (σ : Perm (Fin n)) (j : Fin n) :
+    insertLastEquiv n (p, σ) (p.succAbove j) = (σ j).castSucc := by
+  rw [insertLastEquiv_apply, Perm.inv_def]
+  simpa using snocFin_symm_succAbove p σ⁻¹ (σ j)
+
+/-- Away from the inserted position `p`, `insertLastEquiv` preserves strict order of values. -/
+lemma insertLastEquiv_apply_succAbove_lt_iff {n : ℕ} (p : Fin (n + 1)) (σ : Perm (Fin n))
+    (a b : Fin n) :
+    insertLastEquiv n (p, σ) (p.succAbove a) < insertLastEquiv n (p, σ) (p.succAbove b) ↔
+      σ a < σ b := by
+  simp [Fin.castSucc_lt_castSucc_iff]
+
+/-- In the inverse decomposition `(insertLastEquiv n).symm τ`, the inserted position of `Fin.last n`
+is `τ.symm (Fin.last n)`. -/
+@[simp]
+lemma insertLastEquiv_symm_fst {n : ℕ} (τ : Perm (Fin (n + 1))) :
+    ((insertLastEquiv n).symm τ).1 = τ.symm (Fin.last n) := by
+  obtain ⟨⟨p, σ⟩, rfl⟩ := (insertLastEquiv n).surjective τ
+  rw [Equiv.symm_apply_apply, Equiv.eq_symm_apply, insertLastEquiv_apply_self]
+
+/-- In the inverse decomposition `(insertLastEquiv n).symm τ`, the smaller permutation evaluates at
+`j` to `τ` evaluated at `(τ.symm (Fin.last n)).succAbove j`, shifted by `Fin.castSucc`. -/
+@[simp]
+lemma castSucc_insertLastEquiv_symm_snd {n : ℕ} (τ : Perm (Fin (n + 1))) (j : Fin n) :
+    (((insertLastEquiv n).symm τ).2 j).castSucc =
+      τ ((τ.symm (Fin.last n)).succAbove j) := by
+  obtain ⟨⟨p, σ⟩, rfl⟩ := (insertLastEquiv n).surjective τ
+  rw [← insertLastEquiv_symm_fst, Equiv.symm_apply_apply, insertLastEquiv_apply_succAbove]
+
+/-- The inverse of the `k`-th power of `finRotate (n + 1)`, followed by the permutation fixing `0`
+and acting by `σ` on the remaining points, sends `k` to `0`. -/
+private theorem decomposeFin_symm_mul_finRotate_pow_symm_apply_self {n : ℕ} (k : Fin (n + 1))
+    (σ : Perm (Fin n)) :
+    (decomposeFin.symm (0, σ) * (finRotate (n + 1) ^ (k : ℕ)).symm) k = 0 := by
+  rw [mul_apply, (Equiv.symm_apply_eq _).2 (Fin.finRotate_pow_apply_zero k).symm,
+    decomposeFin_symm_apply_zero]
+
+/-- Every permutation of `Fin (n + 1)` is uniquely an inverse power of the rotation
+`finRotate (n + 1)` followed by a permutation fixing `0`: the pair `(k, σ)` goes to the product
+`decomposeFin.symm (0, σ) * (finRotate (n + 1) ^ k)⁻¹`, the inverse of the `k`-th power of the
+rotation followed by the permutation fixing `0` and acting by `σ` on the remaining points. The
+resulting permutation sends `k` to `0`. -/
+def finRotatePowEquiv (n : ℕ) : Fin (n + 1) × Perm (Fin n) ≃ Perm (Fin (n + 1)) :=
+  Equiv.ofBijective
+    (fun p ↦ decomposeFin.symm (0, p.2) * (finRotate (n + 1) ^ (p.1 : ℕ)).symm) <| by
+    have hself (p : Fin (n + 1) × Perm (Fin n)) :
+        (decomposeFin.symm (0, p.2) * (finRotate (n + 1) ^ (p.1 : ℕ)).symm) p.1 = 0 :=
+      decomposeFin_symm_mul_finRotate_pow_symm_apply_self p.1 p.2
+    rw [Fintype.bijective_iff_injective_and_card]
+    refine ⟨fun p q h ↦ ?_, by simp [Fintype.card_perm, Nat.factorial_succ]⟩
+    beta_reduce at h
+    have hk : p.1 = q.1 := by
+      apply (decomposeFin.symm (0, q.2) * (finRotate (n + 1) ^ (q.1 : ℕ)).symm).injective
+      rw [hself, ← h, hself]
+    rw [hk] at h
+    exact Prod.ext hk (Prod.ext_iff.mp (decomposeFin.symm.injective (mul_right_cancel h))).2
+
+/-- The permutation `finRotatePowEquiv n (k, σ)` is the inverse of the `k`-th power of
+`finRotate (n + 1)`, followed by the permutation fixing `0` and acting by `σ` on the remaining
+points. -/
+-- The definition is not `@[expose]`d; the parentheses in `(rfl)` keep the definitional step inside
+-- this module.
+theorem finRotatePowEquiv_apply (n : ℕ) (p : Fin (n + 1) × Perm (Fin n)) :
+    finRotatePowEquiv n p = decomposeFin.symm (0, p.2) * (finRotate (n + 1) ^ (p.1 : ℕ)).symm :=
+  (rfl)
+
+/-- The permutation `finRotatePowEquiv n (k, σ)` sends `k` to `0`. -/
+@[simp]
+theorem finRotatePowEquiv_apply_self (n : ℕ) (k : Fin (n + 1)) (σ : Perm (Fin n)) :
+    finRotatePowEquiv n (k, σ) k = 0 := by
+  rw [finRotatePowEquiv_apply]
+  exact decomposeFin_symm_mul_finRotate_pow_symm_apply_self k σ
+
+/-- In the inverse decomposition `(finRotatePowEquiv n).symm τ`, the rotation index is `τ.symm 0`,
+the position that `τ` sends to `0`. -/
+@[simp]
+theorem finRotatePowEquiv_symm_fst (n : ℕ) (τ : Perm (Fin (n + 1))) :
+    ((finRotatePowEquiv n).symm τ).1 = τ.symm 0 := by
+  obtain ⟨⟨k, σ⟩, rfl⟩ := (finRotatePowEquiv n).surjective τ
+  rw [Equiv.symm_apply_apply, Equiv.eq_symm_apply, finRotatePowEquiv_apply_self]
+
+/-- In the inverse decomposition `(finRotatePowEquiv n).symm τ`, the permutation of the remaining
+points is read off from `τ * finRotate (n + 1) ^ k`, which fixes `0`, where `k = τ.symm 0`. -/
+@[simp]
+theorem finRotatePowEquiv_symm_snd (n : ℕ) (τ : Perm (Fin (n + 1))) :
+    ((finRotatePowEquiv n).symm τ).2 =
+      (decomposeFin (τ * finRotate (n + 1) ^ (τ.symm 0 : ℕ))).2 := by
+  obtain ⟨p, rfl⟩ := (finRotatePowEquiv n).surjective τ
+  rw [← finRotatePowEquiv_symm_fst, Equiv.symm_apply_apply, finRotatePowEquiv_apply,
+    mul_assoc, ← Perm.inv_def, inv_mul_cancel, mul_one, Equiv.apply_symm_apply]
+
+/-- The inverse of the `k`-th power of the rotation `finRotate (n + 1)`, a cycle of length
+`n + 1`, has sign `(-1) ^ (n k)`. -/
+theorem sign_finRotate_pow_symm (n k : ℕ) :
+    sign ((finRotate (n + 1) ^ k).symm) = (-1) ^ (n * k) := by
+  rw [sign_symm, map_pow, sign_finRotate, Nat.add_sub_cancel, pow_mul]
+
+/-- The sign of `finRotatePowEquiv n (k, σ)` is `sign σ · (-1) ^ (n k)`: the sign of the `k`-th
+power of a cycle of length `n + 1` is `(-1) ^ (n k)`. -/
+@[simp]
+theorem sign_finRotatePowEquiv (n : ℕ) (p : Fin (n + 1) × Perm (Fin n)) :
+    sign (finRotatePowEquiv n p) = sign p.2 * (-1) ^ (n * (p.1 : ℕ)) := by
+  rw [finRotatePowEquiv_apply, sign_mul, sign_finRotate_pow_symm,
+    Equiv.Perm.decomposeFin.symm_sign]
+  simp
+
+end Equiv.Perm
+
+end
+
+namespace TauCeti
+
+open Equiv
+
+/-- Reindex a signed permutation sum by the first coordinate and the remaining ordering.
+This is the common decomposition step in simplex and cube boundary formulas. -/
+theorem sum_sign_smul_eq_sum_consFin {A : Type*} [AddCommGroup A] (n : ℕ)
+    (F : Perm (Fin (n + 1)) → A) :
+    ∑ π : Perm (Fin (n + 1)), π.sign • F π =
+      ∑ j : Fin (n + 1), ((-1 : ℤ) ^ (j : ℕ)) •
+        ∑ π : Perm (Fin n), π.sign • F (Perm.consFin j π) := by
+  rw [← (Perm.consFinEquiv n).sum_comp, Fintype.sum_prod_type]
+  simp only [Perm.consFinEquiv_apply, Perm.sign_consFin, mul_smul, Finset.smul_sum,
+    Units.smul_def, Units.val_pow_eq_pow_val, Units.val_neg, Units.val_one]
+
+end TauCeti

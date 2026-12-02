@@ -7,8 +7,15 @@ module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Group.Irreducible.Lemmas
+public import Mathlib.Algebra.Ring.Commute
+public import Mathlib.Algebra.Ring.Idempotent
 public import Mathlib.RingTheory.Ideal.Defs
+public import Mathlib.RingTheory.Coprime.Basic
 import Mathlib.Algebra.Polynomial.Div
+import Mathlib.Tactic.Abel
+import Mathlib.Tactic.Module
+import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Ring.SpectralIdempotent
 
 /-!
 # Irreducibility under algebra isomorphisms, evaluation modulo an ideal and faithfulness
@@ -18,9 +25,31 @@ isomorphism of algebras over the coefficient ring.
 
 Since `x - c` divides `p(x) - p(c)`, a congruence `(x - c) e ≡ 0` modulo an ideal gives
 `(p(x) - p(c)) e ≡ 0` for every polynomial `p` (`Polynomial.aeval_sub_algebraMap_eval_mul_mem`).
+For an idempotent `e` commuting with `u`, evaluating a polynomial `P` at `u e` or `u (1 - e)`
+splits as `P(u) e + P(0) • (1 - e)` or `P(u) (1 - e) + P(0) • e`
+(`Polynomial.aeval_mul_of_isIdempotentElem`, `Polynomial.aeval_mul_one_sub_of_isIdempotentElem`),
+and when `P(0)` is a unit and `P(u)` is invertible modulo `e`, `P(u (1 - e))` is a unit
+(`Polynomial.isUnit_aeval_mul_one_sub_of_isIdempotentElem`). Polynomials congruent modulo a
+polynomial vanishing at `x` take the same value at `x` (`Polynomial.aeval_eq_aeval_of_dvd_sub`).
+
+For an `R[X]`-algebra `S` compatible with its `R`-algebra structure, the algebra map `R[X] → S` is
+evaluation at the image of `X` (`Polynomial.algebraMap_eq_aeval`).
 
 A monic polynomial of positive degree dividing every polynomial that vanishes at `f : B` forces
-`A` to act faithfully on `B` (`Polynomial.Monic.faithfulSMul_of_dvd`).
+`A` to act faithfully on `B` (`Polynomial.Monic.faithfulSMul_of_dvd`), evaluating `1 - C c * P`
+at `u` recovers `c • P(u)` via `1 - (1 - C c * P)(u)` (`Polynomial.one_sub_aeval_one_sub_C_mul`),
+and evaluating `(1 - C a * X) ^ n` at `w` gives `(1 - a • w) ^ n`
+(`Polynomial.aeval_one_sub_C_mul_X_pow`).
+
+If `q(x) = 0` and `q` is coprime to `p`, a Bézout relation `a * q + b * p = 1` evaluated at `x`
+shows that `p(x)` is a unit (`Polynomial.isUnit_aeval_of_isCoprime`). If `(A * B)(x) = 0` and
+`u * A + v * B = 1`, then `(v * B)(x)` is idempotent
+(`Polynomial.isIdempotentElem_aeval_mul_of_add_eq_one`): for an endomorphism `x`, it is the
+projection onto the kernel of `A(x)` along the kernel of `B(x)`.
+
+Evaluation at `a : R` yields scalar towers `R → R[X] → C`
+(`Polynomial.isScalarTower_evalRingHom_left`) and `R[X] → R → C`
+(`Polynomial.isScalarTower_evalRingHom_right`).
 -/
 
 public section
@@ -42,6 +71,13 @@ end TauCeti
 
 namespace Polynomial
 
+/-- For an `R[X]`-algebra `S` whose `R`-algebra structure factors through `R[X]`, the algebra map
+`R[X] → S` is evaluation at the image of `X`. -/
+theorem algebraMap_eq_aeval {R S : Type*} [CommSemiring R] [Semiring S] [Algebra R S]
+    [Algebra R[X] S] [IsScalarTower R R[X] S] (f : R[X]) :
+    algebraMap R[X] S f = aeval (algebraMap R[X] S X) f := by
+  rw [← IsScalarTower.coe_toAlgHom' R, aeval_algHom_apply, aeval_X_left_apply]
+
 /-- If `(x - c) e` lies in an ideal `K`, then so does `(p(x) - p(c)) e` for every polynomial `p`,
 since `x - c` divides `p(x) - p(c)`. -/
 theorem aeval_sub_algebraMap_eval_mul_mem {R S : Type*} [CommSemiring R] [CommRing S]
@@ -51,6 +87,50 @@ theorem aeval_sub_algebraMap_eval_mul_mem {R S : Type*} [CommSemiring R] [CommRi
   rw [eval_map_algebraMap, eval_map_algebraMap, aeval_algebraMap_apply_eq_algebraMap_eval] at hw
   rw [hw, mul_right_comm]
   exact K.mul_mem_right w he
+
+/-- Evaluating a polynomial `P` at `u * e` for a commuting idempotent `e` splits along `e` and
+`1 - e` as `P(u) * e + P.coeff 0 • (1 - e)`. -/
+theorem aeval_mul_of_isIdempotentElem {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
+    {u e : A} (he : IsIdempotentElem e) (hue : Commute u e) (P : R[X]) :
+    aeval (u * e) P = aeval u P * e + P.coeff 0 • (1 - e) := by
+  induction P using Polynomial.induction_on' with
+  | add p q hp hq =>
+    rw [map_add, map_add, coeff_add, add_mul, add_smul, hp, hq]
+    abel
+  | monomial n a =>
+    cases n with
+    | zero =>
+      simp only [monomial_zero_left, aeval_C, coeff_C_zero, Algebra.algebraMap_eq_smul_one,
+        smul_mul_assoc, one_mul, ← smul_add, add_sub_cancel]
+    | succ k =>
+      simp only [aeval_monomial, coeff_monomial_succ, zero_smul, add_zero, hue.mul_pow,
+        he.pow_succ_eq, Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul]
+
+/-- Evaluating a polynomial `P` at `u * (1 - e)` for a commuting idempotent `e` splits along
+`1 - e` and `e` as `P(u) * (1 - e) + P.coeff 0 • e`. -/
+theorem aeval_mul_one_sub_of_isIdempotentElem {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
+    {u e : A} (he : IsIdempotentElem e) (hue : Commute u e) (P : R[X]) :
+    aeval (u * (1 - e)) P = aeval u P * (1 - e) + P.coeff 0 • e := by
+  simpa only [sub_sub_cancel] using
+    aeval_mul_of_isIdempotentElem he.one_sub ((Commute.one_right u).sub_right hue) P
+
+/-- If `e` is a commuting idempotent for `u`, `P(0)` is a unit, and `P(u)` is invertible modulo
+`e`, then `P(u * (1 - e))` is invertible. -/
+theorem isUnit_aeval_mul_one_sub_of_isIdempotentElem {R A : Type*} [CommRing R] [Ring A]
+    [Algebra R A] {u e w : A} {P : R[X]} (he : IsIdempotentElem e) (hue : Commute u e)
+    (hP0 : IsUnit (P.coeff 0)) (hw₁ : aeval u P * w = 1 - e) (hw₂ : w * aeval u P = 1 - e) :
+    IsUnit (aeval (u * (1 - e)) P) := by
+  have hunit := he.isUnit_add_mul_one_sub hw₁ hw₂
+  have hscale := he.isUnit_one_add_sub_one_smul hP0
+  have hCE : Commute (aeval u P) e := Commute.of_mul_eq_one_sub hw₁ hw₂
+  have hE_mul : e * (aeval u P * (1 - e)) = 0 := by
+    rw [← mul_assoc, ← hCE.eq, mul_assoc]
+    simp [mul_sub, he.eq]
+  have heq : (1 + (P.coeff 0 - 1) • e) * (e + aeval u P * (1 - e)) = aeval (u * (1 - e)) P := by
+    rw [aeval_mul_one_sub_of_isIdempotentElem he hue]
+    simp only [add_mul, one_mul, mul_add, smul_mul_assoc, he.eq, hE_mul, smul_zero, add_zero]
+    module
+  exact heq ▸ hscale.mul hunit
 
 /-- If a monic polynomial `p` over `A` of positive degree divides every polynomial over `A`
 that vanishes at `f : B`, then `A` acts faithfully on `B`: a nonzero constant is not divisible
@@ -63,5 +143,64 @@ theorem Monic.faithfulSMul_of_dvd {A B : Type*} [CommRing A] [Ring B] [Algebra A
   by_contra ha0
   exact hp.not_dvd_of_natDegree_lt (C_ne_zero.mpr ha0) (by rwa [natDegree_C])
     (hdvd _ (by rwa [aeval_C]))
+
+/-- Two polynomials congruent modulo a polynomial `r` vanishing at `x` take the same value at `x`:
+if `r(x) = 0` and `r ∣ p - q`, then `p(x) = q(x)`. -/
+theorem aeval_eq_aeval_of_dvd_sub {R A : Type*} [CommRing R] [Ring A] [Algebra R A] {x : A}
+    {r p q : R[X]} (hr : aeval x r = 0) (h : r ∣ p - q) : aeval x p = aeval x q := by
+  rw [← sub_eq_zero, ← map_sub]
+  exact aeval_eq_zero_of_dvd_aeval_eq_zero h hr
+
+/-- Evaluating `1 - C c * P` at `u` satisfies `1 - aeval u (1 - C c * P) = c • aeval u P`. -/
+theorem one_sub_aeval_one_sub_C_mul {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
+    (u : A) (c : R) (P : R[X]) :
+    1 - aeval u (1 - C c * P) = c • aeval u P := by
+  simp [Algebra.algebraMap_eq_smul_one]
+
+/-- Evaluating `(1 - C a * X) ^ n` at `w` gives `(1 - a • w) ^ n`. -/
+theorem aeval_one_sub_C_mul_X_pow {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
+    (w : A) (a : R) (n : ℕ) :
+    aeval w ((1 - C a * X) ^ n) = (1 - a • w) ^ n := by
+  simp [Algebra.algebraMap_eq_smul_one]
+
+/-- Evaluation at `a : R` yields a scalar tower `R → R[X] → C`. -/
+theorem isScalarTower_evalRingHom_left (R C : Type*) [CommSemiring R] [Semiring C]
+    [Algebra R C] (a : R) :
+    letI := Algebra.compHom C (evalRingHom a)
+    IsScalarTower R R[X] C :=
+  letI := Algebra.compHom C (evalRingHom a)
+  IsScalarTower.of_algebraMap_eq fun r ↦ by simp [Algebra.compHom_algebraMap_apply]
+
+/-- Evaluation at `a : R` yields a scalar tower `R[X] → R → C`. -/
+theorem isScalarTower_evalRingHom_right (R C : Type*) [CommSemiring R] [Semiring C]
+    [Algebra R C] (a : R) :
+    letI := Algebra.compHom R (evalRingHom a)
+    letI := Algebra.compHom C (evalRingHom a)
+    IsScalarTower R[X] R C :=
+  letI := Algebra.compHom R (evalRingHom a)
+  letI := Algebra.compHom C (evalRingHom a)
+  IsScalarTower.of_algebraMap_eq fun p ↦ by simp [Algebra.compHom_algebraMap_apply]
+
+section Bezout
+
+variable {R S : Type*} [CommSemiring R] [Semiring S] [Algebra R S] {x : S}
+
+/-- If `q(x) = 0` and `q` is coprime to `p`, then `p(x)` is a unit. -/
+theorem isUnit_aeval_of_isCoprime {p q : R[X]} (hq : aeval x q = 0) (h : IsCoprime q p) :
+    IsUnit (aeval x p) := by
+  obtain ⟨a, b, hab⟩ := h
+  have h1 : aeval x b * aeval x p = 1 := by simpa [hq] using congrArg (aeval x) hab
+  have h2 : aeval x p * aeval x b = 1 := by rw [← map_mul, mul_comm, map_mul, h1]
+  exact isUnit_iff_exists.2 ⟨_, h2, h1⟩
+
+/-- If `(A * B)(x) = 0` and `u * A + v * B = 1`, then `(v * B)(x)` is idempotent. -/
+theorem isIdempotentElem_aeval_mul_of_add_eq_one {A B u v : R[X]} (huv : u * A + v * B = 1)
+    (hx : aeval x (A * B) = 0) : IsIdempotentElem (aeval x (v * B)) := by
+  have hvBuA : v * B * (u * A) = u * v * (A * B) := by ring
+  refine (IsIdempotentElem.of_mul_add (b := aeval x (u * A)) ?_ ?_).1
+  · rw [← map_mul, hvBuA, map_mul, hx, mul_zero]
+  · rw [← map_add, add_comm, huv, map_one]
+
+end Bezout
 
 end Polynomial

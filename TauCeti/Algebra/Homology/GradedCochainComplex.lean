@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.DirectSum.Decomposition
 public import Mathlib.Algebra.Module.ULift
 public import Mathlib.Algebra.Category.ModuleCat.Basic
 import Mathlib.Algebra.Category.ModuleCat.Ulift
@@ -13,6 +14,7 @@ import Mathlib.Algebra.Homology.Additive
 import Mathlib.Algebra.Category.ModuleCat.EpiMono
 import Mathlib.Algebra.Homology.HomotopyCategory.HomComplex
 import TauCeti.Algebra.Homology.HomotopyCategory.HomComplex.Basic
+import TauCeti.Algebra.Module.GradedModule.Internal
 public import TauCeti.LinearAlgebra.Graded.LinearMap
 
 /-!
@@ -104,7 +106,7 @@ theorem gradedCochainComplex_d_apply (p : ℤ) (x : ℳ p) :
     eqToHom (gradedCochainComplex_X (hdeg := hdeg) (hsq := hsq) (p + 1))
         ((gradedCochainComplex ℳ dM hdeg hsq).d p (p + 1)
           (eqToHom (gradedCochainComplex_X (hdeg := hdeg) (hsq := hsq) p).symm x)) =
-      (⟨dM x, hdeg.map_mem x.2⟩ : ℳ (p + 1)) :=
+      (⟨dM x, hdeg.map_mem x.property⟩ : ℳ (p + 1)) :=
   by
     rw [gradedCochainComplex_d]
     rw [gradedCochainComplex_X_proof_eq_rfl, gradedCochainComplex_X_proof_eq_rfl]
@@ -156,6 +158,19 @@ theorem gradedCochainComplex_d_eq_zero_iff {p q : ℤ} (hpq : p + 1 = q)
     ((gradedCochainComplex ℳ dM hdeg hsq).d p q).hom x = 0 ↔
       dM (gradedCochainComplexXEquiv p x) = 0 := by
   rw [gradedCochainComplex_d_eq_iff hpq, map_zero, Submodule.coe_zero]
+
+/-- A term `x` of degree `q` of `gradedCochainComplex` is a boundary as soon as its element of `M`
+is `dM v` for some `v : M`, homogeneous or not: when `ℳ` is a decomposition, the component of `v`
+of degree `p` is then a preimage. -/
+theorem mem_range_gradedCochainComplex_d_of_eq [DirectSum.Decomposition ℳ] {p q : ℤ}
+    (hpq : p + 1 = q) (x : (gradedCochainComplex ℳ dM hdeg hsq).X q) {v : M}
+    (hv : dM v = gradedCochainComplexXEquiv q x) :
+    x ∈ LinearMap.range ((gradedCochainComplex ℳ dM hdeg hsq).d p q).hom := by
+  subst hpq
+  refine ⟨(gradedCochainComplexXEquiv p).symm ⟨_, SetLike.coe_mem (DirectSum.decompose ℳ v p)⟩,
+    (gradedCochainComplexXEquiv (p + 1)).injective (Subtype.ext ?_)⟩
+  rw [gradedCochainComplexXEquiv_d, LinearEquiv.apply_symm_apply, hdeg.map_decompose, hv,
+    DirectSum.decompose_of_mem_same _ (SetLike.coe_mem _)]
 
 section Hom
 
@@ -237,7 +252,7 @@ theorem gradedCochainComplexHom_comp {P : Type uM} [AddCommGroup P] [Module R P]
       (g ∘ₗ f) (by simpa only [add_zero] using hg.comp hf)
       (fun p x ↦ by
         rw [LinearMap.comp_apply, LinearMap.comp_apply,
-          hcommg p ⟨f x, by simpa only [add_zero] using hf.map_mem x.2⟩, hcommf p x]) =
+          hcommg p ⟨f x, by simpa only [add_zero] using hf.map_mem x.property⟩, hcommf p x]) =
       gradedCochainComplexHom (hdegN := hdegN) (hsqN := hsqN) f hf hcommf ≫
         gradedCochainComplexHom g hg hcommg :=
   gradedCochainComplex_hom_ext fun _ _ ↦ by
@@ -389,7 +404,7 @@ theorem mem_range_gradedCochainComplexInclusion_f_iff (h : ∀ n, ℳ n ≤ 𝒩
   constructor
   · rintro ⟨y, rfl⟩
     rw [gradedCochainComplexInclusion_apply]
-    exact (gradedCochainComplexXEquiv n y).2
+    exact (gradedCochainComplexXEquiv n y).property
   · intro hx
     refine ⟨(gradedCochainComplexXEquiv n).symm ⟨_, hx⟩,
       (gradedCochainComplexXEquiv n).injective (Subtype.ext ?_)⟩
@@ -557,7 +572,7 @@ theorem gradedCochainComplexMap_comp (f : M →ₗ[R] N) (g : N →ₗ[R] P)
         (by simpa using hg.comp hf)
         (fun p x ↦ by
           have hfx : f x ∈ 𝒩 p := by
-            simpa only [add_zero] using hf.map_mem x.2
+            simpa only [add_zero] using hf.map_mem x.property
           rw [LinearMap.comp_apply, hcommg p ⟨f x, hfx⟩,
             hcommf p x, LinearMap.comp_apply]) =
         gradedCochainComplexMap.{uR, uM, max uP uExtra, uN} (hdeg := hdeg) (hsq := hsq)

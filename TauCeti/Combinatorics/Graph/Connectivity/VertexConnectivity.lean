@@ -167,6 +167,28 @@ its loops and edge multiplicities. -/
 theorem vertexConnectivity_of_subsingleton [Subsingleton V(G)] : G.vertexConnectivity = 0 :=
   SimpleGraph.vertexConnectivity_of_subsingleton
 
+/-- A connected multigraph on exactly two actual vertices has vertex connectivity one. -/
+theorem vertexConnectivity_eq_one_of_connected_of_encard_eq_two (hconn : G.Connected)
+    (hV : V(G).encard = 2) : G.vertexConnectivity = 1 := by
+  have hnt : V(G).Nontrivial := Set.one_lt_encard_iff_nontrivial.mp (by rw [hV]; norm_num)
+  let _ : Nonempty V(G) := Set.nonempty_coe_sort.mpr hconn.nonempty
+  apply le_antisymm
+  · have hu := G.toSimpleGraph.vertexConnectivity_le_card_sub_one
+    norm_num [ENat.card_coe_set_eq, hV] at hu
+    exact hu
+  · have hconn' : G.IsVertexConnected 1 := isVertexConnected_one.mpr ⟨hconn, hnt⟩
+    simpa only [ENat.natCast_one] using
+      (isVertexConnected_iff_le_vertexConnectivity (G := G) 1).mp hconn'
+
+/-- Two distinct vertices joined by a nonempty set of parallel edges have vertex connectivity
+one, independently of the number of edges. -/
+@[simp]
+theorem vertexConnectivity_banana {u w : α} {F : Set β} (huw : u ≠ w) (hF : F.Nonempty) :
+    (banana u w F).vertexConnectivity = 1 := by
+  apply vertexConnectivity_eq_one_of_connected_of_encard_eq_two
+  · exact componentCount_eq_one_iff.mp (componentCount_banana hF)
+  · simpa only [vertexSet_banana] using Set.encard_pair huw
+
 /-- Local vertex reachability agrees with the simple-graph predicate on
 `Graph.ofSimpleGraph`. -/
 @[simp]
@@ -198,3 +220,19 @@ theorem vertexConnectivity_ofSimpleGraph (H : SimpleGraph α) :
   (toSimpleGraphOfSimpleGraphIso H).vertexConnectivity_eq.symm
 
 end Graph
+
+namespace SimpleGraph.Subgraph
+
+variable {α : Type u} {H : SimpleGraph α} {S : H.Subgraph}
+
+@[simp]
+theorem isVertexConnected_toGraph_iff (k : ℕ) :
+    S.toGraph.IsVertexConnected k ↔ S.coe.IsVertexConnected k :=
+  S.toSimpleGraphToGraphIso.isVertexConnected_iff.symm
+
+@[simp]
+theorem vertexConnectivity_toGraph :
+    S.toGraph.vertexConnectivity = S.coe.vertexConnectivity :=
+  S.toSimpleGraphToGraphIso.vertexConnectivity_eq.symm
+
+end SimpleGraph.Subgraph

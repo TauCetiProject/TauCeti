@@ -89,8 +89,8 @@ theorem _root_.lipschitzGroup.exists_mem_evenOdd {x : (CliffordAlgebra Q)ˣ}
   | inv_mem x hx =>
     -- The inverse of the odd unit `x` is odd: cancel `x` from `x * x⁻¹ = 1 ∈ evenOdd Q (1 + 1)`.
     obtain ⟨m, hm⟩ := hx
-    refine ⟨1, TauCeti.GradedAlgebra.mem_of_mul_mem_add_of_isLeftRegular (evenOdd Q)
-      (hm ▸ ι_mem_evenOdd_one Q m) x.isUnit.isRegular.left ?_⟩
+    refine ⟨1, TauCeti.GradedAlgebra.mem_of_mul_mem_add_of_mem_nonZeroDivisorsLeft (evenOdd Q)
+      (hm ▸ ι_mem_evenOdd_one Q m) x.isUnit.isRegular.left.mem_nonZeroDivisorsLeft ?_⟩
     rw [Units.mul_inv]
     exact SetLike.one_mem_graded (evenOdd Q)
   | one => exact ⟨0, SetLike.GradedOne.one_mem⟩

@@ -6,10 +6,13 @@ Authors: Codex
 module
 
 public import TauCeti.Probability.Distributions.WrappedNormal.Density
+public import TauCeti.Probability.Moments.IntegrableExpMul
 public import TauCeti.Probability.Quantile
+import TauCeti.Probability.Distributions.Gaussian.PDF
 import TauCeti.Probability.Distributions.Gaussian.Periodization
 import TauCeti.MeasureTheory.Measure.AddCircle
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
 # The wrapped normal law in the fixed angle chart
@@ -18,7 +21,8 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 variance its real density is the periodized Gaussian density. Its cdf is the integral
 of that density from `-π`, with zero and one extensions outside the chart. Interior quantiles
 are the unique roots of this integral, vary continuously and strictly increasingly with the
-probability level, and tend to the chart endpoints.
+probability level, and tend to the chart endpoints. Since the chart is bounded, every exponential
+moment of its real coordinate exists.
 
 At variance zero the angle law is the Dirac mass at the chosen representative of the location.
 The location parameter remains a circle point, so the formulas are independent of its real
@@ -48,6 +52,7 @@ namespace TauCeti.Probability
 local instance wrappedNormalAnglePeriodPos : Fact (0 < 2 * π) := ⟨two_pi_pos⟩
 
 variable {m : AddCircle (2 * π)} {v : ℝ≥0} {x u : ℝ}
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 
 /-- The real angle of a wrapped normal point, chosen in `[-π, π)`. Zero variance gives the
 Dirac mass at the chosen representative of the location. -/
@@ -87,17 +92,119 @@ theorem wrappedNormalAngleMeasure_eq_withDensity (hv : v ≠ 0) :
   simp only [wrappedNormalPDF_apply]
   rw [ENNReal.ofReal_div_of_pos two_pi_pos, div_eq_mul_inv, mul_comm]
 
+/-- The Lebesgue density of the wrapped normal angle in the fixed chart. It vanishes outside
+`[-π, π)`; at zero variance it is the zero function because the law is a point mass. -/
+def wrappedNormalAnglePDFReal (m : AddCircle (2 * π)) (v : ℝ≥0) (t : ℝ) : ℝ :=
+  (Ico (-π) π).indicator (fun s ↦ wrappedNormalPDFReal m v s / (2 * π)) t
+
+/-- The `ℝ≥0∞`-valued Lebesgue density of the wrapped normal angle in the fixed chart. -/
+def wrappedNormalAnglePDF (m : AddCircle (2 * π)) (v : ℝ≥0) (t : ℝ) : ℝ≥0∞ :=
+  ENNReal.ofReal (wrappedNormalAnglePDFReal m v t)
+
+/-- The extended-real angle density is obtained by applying `ENNReal.ofReal`. -/
+theorem wrappedNormalAnglePDF_def (m : AddCircle (2 * π)) (v : ℝ≥0) (t : ℝ) :
+    wrappedNormalAnglePDF m v t = ENNReal.ofReal (wrappedNormalAnglePDFReal m v t) := by
+  rw [wrappedNormalAnglePDF]
+
+/-- The value of the real wrapped normal angle density inside the fixed chart. -/
+@[simp]
+theorem wrappedNormalAnglePDFReal_of_mem (ht : t ∈ Ico (-π) π) :
+    wrappedNormalAnglePDFReal m v t = wrappedNormalPDFReal m v t / (2 * π) := by
+  simp [wrappedNormalAnglePDFReal, ht]
+
+/-- The real wrapped normal angle density vanishes outside the fixed chart. -/
+@[simp]
+theorem wrappedNormalAnglePDFReal_of_notMem (ht : t ∉ Ico (-π) π) :
+    wrappedNormalAnglePDFReal m v t = 0 := by
+  simp [wrappedNormalAnglePDFReal, ht]
+
+/-- At zero variance the real wrapped normal angle density is the zero function. -/
+@[simp]
+theorem wrappedNormalAnglePDFReal_zero_var (m : AddCircle (2 * π)) :
+    wrappedNormalAnglePDFReal m 0 = 0 := by
+  funext t
+  simp [wrappedNormalAnglePDFReal, wrappedNormalPDFReal_zero_var]
+
+/-- The real fixed-chart wrapped normal density is nonnegative. -/
+theorem wrappedNormalAnglePDFReal_nonneg (m : AddCircle (2 * π)) (v : ℝ≥0) (t : ℝ) :
+    0 ≤ wrappedNormalAnglePDFReal m v t := by
+  by_cases ht : t ∈ Ico (-π) π
+  · rw [wrappedNormalAnglePDFReal_of_mem ht]
+    exact div_nonneg (wrappedNormalPDFReal_nonneg m v t) two_pi_pos.le
+  · rw [wrappedNormalAnglePDFReal_of_notMem ht]
+
+/-- Converting the fixed-chart wrapped normal density to `ℝ≥0∞` and back recovers its real
+value. -/
+@[simp]
+theorem toReal_wrappedNormalAnglePDF (m : AddCircle (2 * π)) (v : ℝ≥0) (t : ℝ) :
+    (wrappedNormalAnglePDF m v t).toReal = wrappedNormalAnglePDFReal m v t :=
+  ENNReal.toReal_ofReal (wrappedNormalAnglePDFReal_nonneg m v t)
+
+/-- The fixed-chart wrapped normal density is measurable. -/
+theorem measurable_wrappedNormalAnglePDFReal (m : AddCircle (2 * π)) (v : ℝ≥0) :
+    Measurable (wrappedNormalAnglePDFReal m v) :=
+  (((continuous_wrappedNormalPDFReal m v).comp (AddCircle.continuous_mk' _)).measurable.div_const _)
+    |>.indicator measurableSet_Ico
+
+/-- The `ℝ≥0∞`-valued fixed-chart wrapped normal density is measurable. -/
+theorem measurable_wrappedNormalAnglePDF (m : AddCircle (2 * π)) (v : ℝ≥0) :
+    Measurable (wrappedNormalAnglePDF m v) :=
+  ENNReal.measurable_ofReal.comp (measurable_wrappedNormalAnglePDFReal m v)
+
+/-- At positive variance the wrapped normal angle law has its named density with respect to
+Lebesgue measure. -/
+theorem wrappedNormalAngleMeasure_eq_withDensity_volume (m : AddCircle (2 * π))
+    {v : ℝ≥0} (hv : v ≠ 0) :
+    wrappedNormalAngleMeasure m v = volume.withDensity (wrappedNormalAnglePDF m v) := by
+  rw [wrappedNormalAngleMeasure_eq_withDensity hv, ← withDensity_indicator measurableSet_Ico]
+  congr 1
+  funext t
+  by_cases ht : t ∈ Ico (-π) π <;>
+    simp [wrappedNormalAnglePDF_def, wrappedNormalAnglePDFReal_of_mem,
+      wrappedNormalAnglePDFReal_of_notMem, ht]
+
+/-- The Radon–Nikodym derivative of a positive-variance wrapped normal angle law is its
+fixed-chart density. -/
+theorem rnDeriv_wrappedNormalAngleMeasure (m : AddCircle (2 * π)) {v : ℝ≥0} (hv : v ≠ 0) :
+    (wrappedNormalAngleMeasure m v).rnDeriv volume =ᵐ[volume] wrappedNormalAnglePDF m v := by
+  rw [wrappedNormalAngleMeasure_eq_withDensity_volume m hv]
+  exact Measure.rnDeriv_withDensity volume (measurable_wrappedNormalAnglePDF m v)
+
+/-- A real random variable with a positive-variance wrapped normal angle law has a Lebesgue
+density. -/
+theorem hasPDF_of_hasLaw_wrappedNormalAngleMeasure {X : Ω → ℝ}
+    (hX : HasLaw X (wrappedNormalAngleMeasure m v) P) (hv : v ≠ 0) : HasPDF X P := by
+  rw [wrappedNormalAngleMeasure_eq_withDensity_volume m hv] at hX
+  exact hasPDF_of_hasLaw_withDensity (measurable_wrappedNormalAnglePDF m v).aemeasurable hX
+
+/-- The density of a real random variable with a positive-variance wrapped normal angle law is
+the named fixed-chart density. -/
+theorem pdf_eq_wrappedNormalAnglePDF_of_hasLaw_wrappedNormalAngleMeasure {X : Ω → ℝ}
+    (hX : HasLaw X (wrappedNormalAngleMeasure m v) P) (hv : v ≠ 0) :
+    pdf X P =ᵐ[volume] wrappedNormalAnglePDF m v := by
+  rw [wrappedNormalAngleMeasure_eq_withDensity_volume m hv] at hX
+  exact pdf_eq_of_hasLaw_withDensity (measurable_wrappedNormalAnglePDF m v).aemeasurable hX
+
 /-- Every chosen angle lies in the half-open chart, including at the seam. -/
 theorem ae_mem_Ico_wrappedNormalAngleMeasure (m : AddCircle (2 * π)) (v : ℝ≥0) :
     ∀ᵐ t ∂wrappedNormalAngleMeasure m v, t ∈ Ico (-π) π := by
   rw [wrappedNormalAngleMeasure_def]
   have hm : Measurable (fun θ : AddCircle (2 * π) ↦
       (AddCircle.equivIco (2 * π) (-π) θ : ℝ)) :=
-    measurable_subtype_coe.comp (AddCircle.measurableEquivIco (2 * π) (-π)).measurable
+    measurable_subtypeVal.comp (AddCircle.measurableEquivIco (2 * π) (-π)).measurable
   apply (ae_map_iff hm.aemeasurable measurableSet_Ico).2
   exact ae_of_all _ fun θ ↦ by
     have hπ : -π + 2 * π = π := by ring
     simpa only [mem_Ico, hπ] using (AddCircle.equivIco (2 * π) (-π) θ).property
+
+/-- Every exponential moment of the fixed-chart wrapped normal angle exists. -/
+@[simp]
+theorem integrableExpSet_id_wrappedNormalAngleMeasure
+    (m : AddCircle (2 * π)) (v : ℝ≥0) :
+    integrableExpSet id (wrappedNormalAngleMeasure m v) = univ := by
+  apply TauCeti.integrableExpSet_eq_univ_of_mem_Icc measurable_id.aemeasurable
+  exact (ae_mem_Ico_wrappedNormalAngleMeasure m v).mono
+    fun _ hx ↦ Set.Ico_subset_Icc_self hx
 
 /-- At positive variance the angle law has no atoms. -/
 theorem nullSingletonClass_wrappedNormalAngleMeasure (hv : v ≠ 0) :
@@ -142,9 +249,9 @@ theorem cdf_wrappedNormalAngleMeasure_eq_integral (hv : v ≠ 0) (hx : x ∈ Icc
     ((continuous_wrappedNormalPDFReal m v).comp (AddCircle.continuous_mk' _)).div_const _
   rw [cdf_eq_real, wrappedNormalAngleMeasure_eq_withDensity hv,
     Measure.restrict_congr_set Ico_ae_eq_Ioc,
-    measureReal_withDensity_ofReal
+    MeasureTheory.measureReal_withDensity_ofReal
       (ae_of_all _ fun t ↦ (div_pos (wrappedNormalPDFReal_pos _ hv _) two_pi_pos).le)
-      measurableSet_Iic hf.aemeasurable,
+      nullMeasurableSet_Iic hf.aemeasurable,
     Measure.restrict_restrict measurableSet_Iic, Iic_inter_Ioc_of_le hx.2,
     ← intervalIntegral.integral_of_le hx.1, intervalIntegral.integral_div]
 
@@ -178,8 +285,7 @@ theorem hasSum_gaussianReal_wrappedNormalAngleMeasure (a : ℝ) (hv : v ≠ 0)
   simp only [Function.comp_apply]
   rw [intervalIntegral.integral_comp_add_right,
     intervalIntegral.integral_of_le (by linarith [hx.1]),
-    measureReal_def, gaussianReal_apply_eq_integral a hv,
-    ENNReal.toReal_ofReal (integral_nonneg (gaussianPDFReal_nonneg _ _))]
+    measureReal_gaussianReal_eq_setIntegral a hv]
 
 /-- The fixed-chart cdf is the sum of Gaussian interval probabilities, with the location
 specified by any real representative. -/
@@ -299,7 +405,7 @@ theorem tendsto_quantile_wrappedNormalAngleMeasure_nhdsLT_one (hv : v ≠ 0) :
 theorem measurable_wrappedNormalAngleMeasure :
     Measurable fun p : AddCircle (2 * π) × ℝ≥0 ↦ wrappedNormalAngleMeasure p.1 p.2 := by
   simp only [wrappedNormalAngleMeasure_def]
-  exact (Measure.measurable_map _ (measurable_subtype_coe.comp
+  exact (Measure.measurable_map _ (measurable_subtypeVal.comp
     (AddCircle.measurableEquivIco (2 * π) (-π)).measurable)).comp measurable_wrappedNormalMeasure
 
 end TauCeti.Probability
@@ -317,7 +423,7 @@ theorem HasLaw.angle_wrappedNormalMeasure {Ω : Type*} [MeasurableSpace Ω] {P :
     HasLaw (fun ω ↦ (AddCircle.equivIco (2 * π) (-π) (X ω) : ℝ))
       (wrappedNormalAngleMeasure m v) P := by
   rw [wrappedNormalAngleMeasure_def]
-  exact (hasLaw_map (measurable_subtype_coe.comp
+  exact (hasLaw_map (measurable_subtypeVal.comp
     (AddCircle.measurableEquivIco (2 * π) (-π)).measurable).aemeasurable).comp hX
 
 end ProbabilityTheory

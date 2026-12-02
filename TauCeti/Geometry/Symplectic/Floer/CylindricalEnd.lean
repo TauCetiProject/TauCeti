@@ -15,12 +15,11 @@ import TauCeti.Analysis.Complex.ReProdIm
 import TauCeti.MeasureTheory.Integral.Lebesgue.ReProdIm
 import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 import TauCeti.Algebra.Order.Floor.Ring
-import TauCeti.Geometry.Symplectic.Floer.Breaking
-import TauCeti.Geometry.Symplectic.Floer.Graph
+import TauCeti.Geometry.Symplectic.Floer.Breaking.Basic
+import TauCeti.Geometry.Symplectic.Floer.Graph.Basic
 import TauCeti.Geometry.Symplectic.JHolomorphic.Energy.MeanValue
 import TauCeti.Analysis.Calculus.FDeriv.WithLp
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
 import TauCeti.Topology.ContinuousMap.Ascoli
 
@@ -84,8 +83,8 @@ subsequence `φ` and a `1`-periodic orbit `x` of `X_{H_t}` such that the transla
 uniformly on `ℝ × ℝ`. On each band `[-m, m] × ℝ` the translates are eventually uniformly
 Lipschitz with values in `K`, so the Arzelà–Ascoli theorem along exhausting bands
 (`TauCeti.exists_subseq_tendstoLocallyUniformly_of_lipschitzOnWith`) gives a convergent
-subsequence, and `TauCeti.Geometry.Symplectic.Floer.Breaking` identifies every such limit as a
-stationary cylinder over a Hamiltonian orbit. This is the behaviour of a sequence of Floer
+subsequence, and `TauCeti.Geometry.Symplectic.Floer.Breaking.Basic` identifies every such limit
+as a stationary cylinder over a Hamiltonian orbit. This is the behaviour of a sequence of Floer
 cylinders of bounded energy along its necks, between the levels at which its energy concentrates.
 For a single finite-energy half-cylinder translated along its end it is **breaking off an orbit
 at the end**
@@ -102,11 +101,17 @@ in `TauCeti.Geometry.Symplectic.JHolomorphic.Energy.MeanValue`) has no additive 
 threshold: on discs of a radius `r` depending only on the data and a bound for `∂ₛu`, it gives
 `π r² ‖∂ₛu(z₀)‖² ≤ 15 ∫_{B_r(z₀)} ‖∂ₛu‖²`
 (`Floer.exists_nonneg_forall_pi_mul_sq_mul_norm_fderiv_one_sq_le_fifteen_mul_setIntegral_ball`).
-Combined with the bounded derivative, this bounds `‖∂ₛu(s, t)‖²` by a constant times the energy of
-`u` over `(s - 1, ∞) × [0, 1]`
-(`exists_forall_ofReal_norm_fderiv_sq_le_mul_setLIntegral_floerEnergyDensity`). At a
-nondegenerate orbit, where the energy of the end decays exponentially, this gives the exponential
-decay of the derivatives in `TauCeti.Geometry.Symplectic.Floer.ExponentialDecay`.
+So wherever `‖du‖ ≤ M` on a band `[s - r, s + r] × ℝ` with `r` small depending on `M`,
+`‖∂ₛu(s, t)‖²` is at most `A / r²` times the energy of `u` over the band
+(`exists_pos_forall_ofReal_norm_fderiv_sq_le_div_sq_mul_setLIntegral_floerEnergyDensity`). The
+bound on `du` holds along a finite-energy end, which bounds `‖∂ₛu(s, t)‖²` by a constant times the
+energy of `u` over `(s - 1, ∞) × [0, 1]`
+(`exists_forall_ofReal_norm_fderiv_sq_le_mul_setLIntegral_floerEnergyDensity`), and on every band
+of small energy, which bounds `‖∂ₛu(s, t)‖²` by a constant times the energy of a band about `s`
+(`exists_pos_forall_ofReal_norm_fderiv_sq_le_mul_setLIntegral_floerEnergyDensity_of_le`). At a
+nondegenerate orbit, where the energy of an end or a neck decays exponentially, this gives the
+exponential decay of the derivatives in `TauCeti.Geometry.Symplectic.Floer.ExponentialDecay` and
+`TauCeti.Geometry.Symplectic.Floer.ExponentialDecay.Neck`.
 
 ## References
 
@@ -678,8 +683,9 @@ private theorem exists_complexCoordinate (hH : ContDiff ℝ 3 (uncurry H)) (hHpe
     fun z hz ↦ by simpa [heq hz, heapp] using huK _ hz z.im, fun z hz ↦ ?_, fun p hp ↦ ?_,
     fun A hA hAS ↦ ?_⟩
   · rw [hderiv z hz, heq hz]
-    simpa [Jc, heapp] using ω.fderiv_comp_equivRealProdCLM_I_sub (J := fun w x ↦ J w.2 x)
-      (hfloer' (e z) (hmaps hz))
+    simpa [Jc, heapp] using
+      (ω.isComplexLinearMap_perturbedFDeriv_iff_fderiv_comp_equivRealProdCLM_I_sub
+        (J := fun w x ↦ J w.2 x)).1 (hfloer' (e z) (hmaps hz))
   · rw [hderiv z hz, fderiv_comp_equivRealProdCLM_one, heapp, stdComplexLineReal_eq]
   · -- Near `p`, `u` is `v` read back through `e`.
     have hre (y : ℝ × ℝ) : (e.symm y).re = y.1 := by simp [he]
@@ -819,74 +825,67 @@ theorem exists_lipschitzOnWith_of_floer (hH : ContDiff ℝ 3 (uncurry H))
   · rw [← NNReal.coe_le_coe, coe_nnNorm]
     exact (hM z hz.1).trans (Real.le_coe_toNNReal M)
 
-/-- **On a cylindrical end, `∂ₛu` is controlled by the energy beyond it.** Under the hypotheses of
-`TauCeti.SymplecticForm.exists_forall_norm_fderiv_le_of_floer`, there is `C` such that for every
-point `z` with `b ≤ z.1`, the square `‖∂ₛu(z)‖²` is at most `C` times the energy of `u` over
-`(z.1 - 1, ∞) × [0, 1]`. In particular `∂ₛu` decays along the end at least as fast as the square
-root of the energy of the end. -/
-theorem exists_forall_ofReal_norm_fderiv_sq_le_mul_setLIntegral_floerEnergyDensity
-    (hH : ContDiff ℝ 3 (uncurry H))
-    (hHper : Periodic H 1) (hW : IsOpen W)
+/-- **`∂ₛu` is controlled by the energy of a band where `du` is bounded.** Let `H` be a `C³`,
+`1`-periodic Hamiltonian and `J_t(x)` a `1`-periodic family of almost complex structures, `C²` on
+an open set `W ⊆ ℝ × V` containing `ℝ × K` for a compact `K ⊆ V`, and tamed by `ω` on `ℝ × K`, and
+let `M` be a bound for the derivative. There are `r₀ > 0` and `A` with the following property. Let
+`0 < r ≤ r₀` and let `u` be `C³` on `S × ℝ`, for an open set `S` of `s`-values containing
+`[z.1 - r, z.1 + r]`, with `1`-periodic loops `t ↦ u(s, t)` in `K`, solving the Floer equation
+`∂_s u + J_t(u) (∂_t u - X_{H_t}(u)) = 0` on `S × [0, 1]`. If `‖du‖ ≤ M` on
+`[z.1 - r, z.1 + r] × ℝ`, then `‖∂ₛu(z)‖²` is at most `A / r²` times the energy of `u` over
+`(z.1 - r, z.1 + r) × [0, 1]`. -/
+theorem exists_pos_forall_ofReal_norm_fderiv_sq_le_div_sq_mul_setLIntegral_floerEnergyDensity
+    (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1) (hW : IsOpen W)
     (hJ : ContDiffOn ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) W)
     (hJper : Periodic J 1) (hK : IsCompact K) (hKW : univ ×ˢ K ⊆ W)
-    (hJt : ∀ t, ∀ x ∈ K, ω.Tames (J t x))
-    (hu : ContDiffOn ℝ 3 u (Ioi a ×ˢ univ)) (hper : ∀ s, a < s → Periodic (fun t ↦ u (s, t)) 1)
-    (huK : ∀ s, a < s → ∀ t, u (s, t) ∈ K)
-    (hfloer : ∀ z ∈ Ioi a ×ˢ Icc 0 1, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      (J z.2 (u z)) (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z : ℝ × ℝ →ₗ[ℝ] V))
-    (hE : ∫⁻ z in Ioi a ×ˢ Icc 0 1,
-      ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) ≠ ⊤)
-    {b : ℝ} (hab : a < b) :
-    ∃ C, ∀ z : ℝ × ℝ, b ≤ z.1 → ENNReal.ofReal (‖fderiv ℝ u z (1, 0)‖ ^ 2) ≤
-      ENNReal.ofReal C * ∫⁻ w in Ioi (z.1 - 1) ×ˢ Icc 0 1,
-        ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u w) := by
+    (hJt : ∀ t, ∀ x ∈ K, ω.Tames (J t x)) (M : ℝ) :
+    ∃ r₀ > 0, ∃ A, ∀ ⦃r : ℝ⦄, 0 < r → r ≤ r₀ → ∀ ⦃u : ℝ × ℝ → V⦄ ⦃S : Set ℝ⦄ ⦃z : ℝ × ℝ⦄,
+      IsOpen S → Icc (z.1 - r) (z.1 + r) ⊆ S → ContDiffOn ℝ 3 u (S ×ˢ univ) →
+      (∀ s ∈ S, Periodic (fun t ↦ u (s, t)) 1) → (∀ s ∈ S, ∀ t, u (s, t) ∈ K) →
+      (∀ w ∈ S ×ˢ Icc 0 1, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        (J w.2 (u w)) (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u w : ℝ × ℝ →ₗ[ℝ] V)) →
+      (∀ w : ℝ × ℝ, w.1 ∈ Icc (z.1 - r) (z.1 + r) → ‖fderiv ℝ u w‖ ≤ M) →
+      ENNReal.ofReal (‖fderiv ℝ u z (1, 0)‖ ^ 2) ≤
+        ENNReal.ofReal (A / r ^ 2) * ∫⁻ w in Ioo (z.1 - r) (z.1 + r) ×ˢ Icc 0 1,
+          ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u w) := by
   obtain ⟨c, hc, Mj, hcM⟩ := exists_pos_forall_mul_norm_sq_le_and_norm_le hK
     (hJ.continuousOn.mono hKW) hJper hJt
-  -- A bound `M` for `du` on `s ≥ b' = (a + b) / 2`.
-  set b' := (a + b) / 2 with hb'
-  obtain ⟨M, hM⟩ := exists_forall_norm_fderiv_le_of_floer hH hHper hW hJ hJper hK hKW hJt hu hper
-    huK hfloer hE (b := b') (by linarith)
-  set M' := max M 0
-  -- The solution `v` in the complex coordinate, for data that do not depend on `re z`.
+  -- The coordinate equation and its mean-value inequality.
   obtain ⟨Jc, Xc, Wc, hWc, hJc, hXc, hKWc, hJsq, hJτ, hJI, hXτ, hXI, hcoord⟩ :=
     exists_complexCoordinate (ω := ω) hH hHper hW hJ hJper hKW
-  obtain ⟨v, hv3, hvper, hvCR, hvK, hderiv, -, hEv⟩ := hcoord isOpen_Ioi hu hper huK hfloer
-  set S : Set ℂ := re ⁻¹' Ioi a
-  have hS : IsOpen S := isOpen_Ioi.preimage continuous_re
-  set e : ℂ ≃L[ℝ] ℝ × ℝ := equivRealProdCLM with he
-  obtain ⟨A, hA0, hmean⟩ :=
+  obtain ⟨Am, hA0, hmean⟩ :=
     Floer.exists_nonneg_forall_pi_mul_sq_mul_norm_fderiv_one_sq_le_fifteen_mul_setIntegral_ball
       hWc hJc hXc hK hKWc hJsq hJτ hJI hXτ hXI
-  -- A radius `r ≤ 1 / 2` below the gap `(b - a) / 4` with `16 A (1 + M')² r² ≤ 1`.
-  set r : ℝ := min (min (1 / 2) ((b - a) / 4)) (1 / (4 * (1 + M') * (A + 1)))
+  set M' := max M 0
   have : 0 ≤ M' := le_max_right _ _
-  have hr : 0 < r := lt_min (lt_min (by norm_num) (by linarith)) (by positivity)
-  have hr2 : r ≤ 1 / 2 := (min_le_left _ _).trans (min_le_left _ _)
-  have hrab : r ≤ (b - a) / 4 := (min_le_left _ _).trans (min_le_right _ _)
-  have hrA : 16 * A * (1 + M') ^ 2 * r ^ 2 ≤ 1 := by
-    have h1 : r * (4 * (1 + M') * (A + 1)) ≤ 1 :=
-      (le_div_iff₀ (by positivity)).1 (min_le_right _ _)
+  -- A radius `r ≤ 1 / 2` with `16 A (1 + M')² r² ≤ 1`.
+  refine ⟨min (1 / 2) (1 / (4 * (1 + M') * (Am + 1))), lt_min (by norm_num) (by positivity),
+    30 / π * (2 / c), fun r hr hr₀ u S z hS hzS hu hper huK hfloer hM ↦ ?_⟩
+  have hr2 : r ≤ 1 / 2 := hr₀.trans (min_le_left _ _)
+  have hrA : 16 * Am * (1 + M') ^ 2 * r ^ 2 ≤ 1 := by
+    have h1 : r * (4 * (1 + M') * (Am + 1)) ≤ 1 :=
+      (le_div_iff₀ (by positivity)).1 (hr₀.trans (min_le_right _ _))
     have h2 : 0 ≤ r * (4 * (1 + M')) := by positivity
-    nlinarith [mul_le_mul_of_nonneg_left (le_add_of_nonneg_right zero_le_one : A ≤ A + 1) h2]
-  refine ⟨30 / (π * r ^ 2) * (2 / c), fun z hz ↦ ?_⟩
+    nlinarith [mul_le_mul_of_nonneg_left (le_add_of_nonneg_right zero_le_one : Am ≤ Am + 1) h2]
+  -- The solution `v` in the complex coordinate, for data that do not depend on `re z`.
+  obtain ⟨v, hv3, hvper, hvCR, hvK, hderiv, -, hEv⟩ := hcoord hS hu hper huK hfloer
+  set e : ℂ ≃L[ℝ] ℝ × ℝ := equivRealProdCLM with he
   set y : ℂ := e.symm z
   have hyre : y.re = z.1 := by simp [y, he]
   have hey : (y.re, y.im) = z := by simp [y, he]
-  -- The closed disc `B_r(y)` lies in `re > b'`, where `du` is bounded by `M`.
-  have hball : closedBall y r ⊆ {w : ℂ | b' < w.re} := fun w hw ↦ by
+  -- The closed disc `B_r(y)` lies over `[z.1 - r, z.1 + r]`, where `du` is bounded by `M`.
+  have hball : closedBall y r ⊆ re ⁻¹' Icc (z.1 - r) (z.1 + r) := fun w hw ↦ by
     have := abs_re_le_norm (w - y)
     rw [mem_closedBall, dist_eq_norm] at hw
-    rw [sub_re, abs_le] at this
-    rw [mem_ofPred_eq]
-    linarith [this.1]
-  have hbS : {w : ℂ | b' < w.re} ⊆ S := fun w hw ↦ by
-    rw [mem_ofPred_eq] at hw
-    exact mem_Ioi.2 (by linarith)
-  have hdv : ContinuousOn (fderiv ℝ v) S := hv3.continuousOn_fderiv_of_isOpen hS (by norm_num)
+    rw [sub_re, abs_le, hyre] at this
+    exact ⟨by linarith [this.1], by linarith [this.2]⟩
+  have hbS : re ⁻¹' Icc (z.1 - r) (z.1 + r) ⊆ re ⁻¹' S := preimage_mono hzS
+  have hdv : ContinuousOn (fderiv ℝ v) (re ⁻¹' S) :=
+    hv3.continuousOn_fderiv_of_isOpen (hS.preimage continuous_re) (by norm_num)
   have hbound (w : ℂ) (hw : w ∈ closedBall y r) : ‖fderiv ℝ v w 1‖ ≤ M' := by
     rw [hderiv w (hbS (hball hw))]
     exact ((fderiv ℝ u (w.re, w.im)).unit_le_opNorm _ (by simp)).trans
-      ((hM _ (hball hw).le).trans (le_max_left _ _))
+      ((hM (w.re, w.im) (hball hw)).trans (le_max_left _ _))
   have hmv := hmean (u := v) (z₀ := y) (r := r) (m := M') hr.le (by linarith)
     (hv3.mono (ball_subset_closedBall.trans (hball.trans hbS)))
     ((hdv.clm_apply continuousOn_const).mono (hball.trans hbS))
@@ -894,9 +893,9 @@ theorem exists_forall_ofReal_norm_fderiv_sq_le_mul_setLIntegral_floerEnergyDensi
     (fun w hw ↦ hvK w (hbS (hball (ball_subset_closedBall hw))))
     (fun w hw ↦ hbound w (ball_subset_closedBall hw)) hrA
   rw [hderiv y (hbS (hball (mem_closedBall_self hr.le))), hey] at hmv
-  -- Pass from the disc to one period of the band `(z.1 - r, z.1 + r)` of the end.
+  -- Pass from the disc to one period of the band `(z.1 - r, z.1 + r)`.
   have hπr : 0 < π * r ^ 2 := by positivity
-  have hband : Ioo (z.1 - r) (z.1 + r) ⊆ Ioi a := fun s hs ↦ mem_Ioi.2 (by linarith [hs.1])
+  have hband : Ioo (z.1 - r) (z.1 + r) ⊆ S := Ioo_subset_Icc_self.trans hzS
   have hint : IntegrableOn (fun w ↦ ‖fderiv ℝ v w 1‖ ^ 2) (ball y r) :=
     (((hdv.clm_apply continuousOn_const).mono (hball.trans hbS)).norm.pow 2).integrableOn_compact
       (isCompact_closedBall y r) |>.mono_set ball_subset_closedBall
@@ -920,19 +919,103 @@ theorem exists_forall_ofReal_norm_fderiv_sq_le_mul_setLIntegral_floerEnergyDensi
         rw [← ENNReal.ofReal_mul (by positivity)]
         exact ENNReal.ofReal_le_ofReal hpt
     _ ≤ ENNReal.ofReal (15 / (π * r ^ 2)) * (2 * (ENNReal.ofReal (2 / c) *
-          ∫⁻ p in Ioi (z.1 - 1) ×ˢ Icc 0 1,
+          ∫⁻ p in Ioo (z.1 - r) (z.1 + r) ×ˢ Icc 0 1,
             ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u p))) := by
         gcongr
-        refine hdisc.trans ?_
-        gcongr
-        refine hstrip.trans ?_
-        gcongr
-        exact fun s hs ↦ mem_Ioi.2 (by linarith [hs.1])
+        exact hdisc.trans (by gcongr)
     _ = _ := by
-        rw [ENNReal.ofReal_mul (by positivity),
-          show (30 : ℝ) / (π * r ^ 2) = 2 * (15 / (π * r ^ 2)) by ring,
-          ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_ofNat]
+        rw [show 30 / π * (2 / c) / r ^ 2 = 2 * (15 / (π * r ^ 2)) * (2 / c) by
+            field_simp; ring,
+          ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by norm_num),
+          ENNReal.ofReal_ofNat]
         ring
+
+/-- **On a cylindrical end, `∂ₛu` is controlled by the energy beyond it.** Under the hypotheses of
+`TauCeti.SymplecticForm.exists_forall_norm_fderiv_le_of_floer`, there is `C` such that for every
+point `z` with `b ≤ z.1`, the square `‖∂ₛu(z)‖²` is at most `C` times the energy of `u` over
+`(z.1 - 1, ∞) × [0, 1]`. In particular `∂ₛu` decays along the end at least as fast as the square
+root of the energy of the end. -/
+theorem exists_forall_ofReal_norm_fderiv_sq_le_mul_setLIntegral_floerEnergyDensity
+    (hH : ContDiff ℝ 3 (uncurry H))
+    (hHper : Periodic H 1) (hW : IsOpen W)
+    (hJ : ContDiffOn ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) W)
+    (hJper : Periodic J 1) (hK : IsCompact K) (hKW : univ ×ˢ K ⊆ W)
+    (hJt : ∀ t, ∀ x ∈ K, ω.Tames (J t x))
+    (hu : ContDiffOn ℝ 3 u (Ioi a ×ˢ univ)) (hper : ∀ s, a < s → Periodic (fun t ↦ u (s, t)) 1)
+    (huK : ∀ s, a < s → ∀ t, u (s, t) ∈ K)
+    (hfloer : ∀ z ∈ Ioi a ×ˢ Icc 0 1, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J z.2 (u z)) (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z : ℝ × ℝ →ₗ[ℝ] V))
+    (hE : ∫⁻ z in Ioi a ×ˢ Icc 0 1,
+      ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) ≠ ⊤)
+    {b : ℝ} (hab : a < b) :
+    ∃ C, ∀ z : ℝ × ℝ, b ≤ z.1 → ENNReal.ofReal (‖fderiv ℝ u z (1, 0)‖ ^ 2) ≤
+      ENNReal.ofReal C * ∫⁻ w in Ioi (z.1 - 1) ×ˢ Icc 0 1,
+        ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u w) := by
+  -- A bound `M` for `du` on `s ≥ (a + b) / 2`.
+  obtain ⟨M, hM⟩ := exists_forall_norm_fderiv_le_of_floer hH hHper hW hJ hJper hK hKW hJt hu hper
+    huK hfloer hE (b := (a + b) / 2) (by linarith)
+  obtain ⟨r₀, hr₀, A, hA⟩ :=
+    exists_pos_forall_ofReal_norm_fderiv_sq_le_div_sq_mul_setLIntegral_floerEnergyDensity hH hHper
+      hW hJ hJper hK hKW hJt M
+  -- A radius `r ≤ 1 / 2` below the gap `(b - a) / 4`.
+  set r := min (min r₀ (1 / 2)) ((b - a) / 4)
+  have hr : 0 < r := lt_min (lt_min hr₀ (by norm_num)) (by linarith)
+  have hr₀' : r ≤ r₀ := (min_le_left _ _).trans (min_le_left _ _)
+  have hr2 : r ≤ 1 / 2 := (min_le_left _ _).trans (min_le_right _ _)
+  have hrab : r ≤ (b - a) / 4 := min_le_right _ _
+  refine ⟨A / r ^ 2, fun z hz ↦ (hA hr hr₀' isOpen_Ioi
+    (fun s hs ↦ mem_Ioi.2 (by linarith [hs.1])) hu hper huK hfloer
+    (fun w hw ↦ hM w (by linarith [hw.1]))).trans ?_⟩
+  exact mul_le_mul' le_rfl (lintegral_mono_set (prod_mono
+    (fun s hs ↦ mem_Ioi.2 (by linarith [hs.1])) le_rfl))
+
+/-- **On a band of small energy, `∂ₛu` is controlled by the energy of the band.** Let `H` be a
+`C³`, `1`-periodic Hamiltonian and `J_t(x)` a `1`-periodic family of almost complex structures,
+`C²` on an open set `W ⊆ ℝ × V` containing `ℝ × K` for a compact `K ⊆ V`, and tamed by `ω` on
+`ℝ × K`. There are a width `r > 0`, an energy `ε > 0` and a constant `C` with the following
+property. Let `u` be `C³` on `S × ℝ`, for an open set `S` of `s`-values containing
+`[z.1 - r, z.1 + r]`, with `1`-periodic loops `t ↦ u(s, t)` in `K`, solving the Floer equation
+`∂_s u + J_t(u) (∂_t u - X_{H_t}(u)) = 0` on `S × [0, 1]`. If the energy `E` of `u` over
+`[z.1 - r, z.1 + r] × [0, 1]` is at most `ε`, then `‖∂ₛu(z)‖² ≤ C E`.
+
+Unlike
+`TauCeti.SymplecticForm.exists_pos_forall_norm_fderiv_le_of_setLIntegral_floerEnergyDensity_le`,
+which bounds `du(z)` by a constant, the bound is linear in the energy, so it turns decay of the
+energy along a neck into pointwise decay of `∂ₛu`. -/
+theorem exists_pos_forall_ofReal_norm_fderiv_sq_le_mul_setLIntegral_floerEnergyDensity_of_le
+    (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1) (hW : IsOpen W)
+    (hJ : ContDiffOn ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) W)
+    (hJper : Periodic J 1) (hK : IsCompact K) (hKW : univ ×ˢ K ⊆ W)
+    (hJt : ∀ t, ∀ x ∈ K, ω.Tames (J t x)) :
+    ∃ r > 0, ∃ ε > 0, ∃ C, ∀ ⦃u : ℝ × ℝ → V⦄ ⦃S : Set ℝ⦄ ⦃z : ℝ × ℝ⦄, IsOpen S →
+      Icc (z.1 - r) (z.1 + r) ⊆ S → ContDiffOn ℝ 3 u (S ×ˢ univ) →
+      (∀ s ∈ S, Periodic (fun t ↦ u (s, t)) 1) → (∀ s ∈ S, ∀ t, u (s, t) ∈ K) →
+      (∀ w ∈ S ×ˢ Icc 0 1, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        (J w.2 (u w)) (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u w : ℝ × ℝ →ₗ[ℝ] V)) →
+      ∫⁻ w in Icc (z.1 - r) (z.1 + r) ×ˢ Icc 0 1,
+        ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u w) ≤
+          ENNReal.ofReal ε →
+      ENNReal.ofReal (‖fderiv ℝ u z (1, 0)‖ ^ 2) ≤
+        ENNReal.ofReal C * ∫⁻ w in Icc (z.1 - r) (z.1 + r) ×ˢ Icc 0 1,
+          ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u w) := by
+  -- Small energy over a band of width `r₁` bounds `du` by `B`.
+  obtain ⟨r₁, hr₁, ε, hε, B, hB⟩ :=
+    exists_pos_forall_norm_fderiv_le_of_setLIntegral_floerEnergyDensity_le hH hHper hW hJ hJper
+      hK hKW hJt
+  obtain ⟨r₀, hr₀, A, hA⟩ :=
+    exists_pos_forall_ofReal_norm_fderiv_sq_le_div_sq_mul_setLIntegral_floerEnergyDensity hH hHper
+      hW hJ hJper hK hKW hJt B
+  refine ⟨r₁ + r₀, by positivity, ε, hε, A / r₀ ^ 2,
+    fun u S z hS hzS hu hper huK hfloer hE ↦ ?_⟩
+  -- Every band of width `r₁` about a point of `[z.1 - r₀, z.1 + r₀]` lies in the big band.
+  have hwin (w : ℝ × ℝ) (hw : w.1 ∈ Icc (z.1 - r₀) (z.1 + r₀)) :
+      Icc (w.1 - r₁) (w.1 + r₁) ⊆ Icc (z.1 - (r₁ + r₀)) (z.1 + (r₁ + r₀)) :=
+    Icc_subset_Icc (by linarith [hw.1]) (by linarith [hw.2])
+  refine (hA hr₀ le_rfl hS ((Icc_subset_Icc (by linarith) (by linarith)).trans hzS) hu hper huK
+    hfloer fun w hw ↦ hB hS ((hwin w hw).trans hzS) hu hper huK hfloer
+      ((lintegral_mono_set (prod_mono (hwin w hw) le_rfl)).trans hE)).trans ?_
+  exact mul_le_mul' le_rfl (lintegral_mono_set (prod_mono
+    (fun s hs ↦ ⟨by linarith [hs.1], by linarith [hs.2]⟩) le_rfl))
 
 /-- Under the hypotheses of
 `exists_subseq_periodic_hasDerivAt_tendstoLocallyUniformly_of_tendsto_setLIntegral`,
@@ -1013,62 +1096,25 @@ theorem exists_subseq_periodic_hasDerivAt_tendstoLocallyUniformly_of_tendsto_set
     ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ x : ℝ → V, Periodic x 1 ∧
       (∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) ∧
       TendstoLocallyUniformly (fun n z ↦ u (φ n) (z + (σ (φ n), 0))) (fun z ↦ x z.2) atTop := by
-  have hzσ (y : ℝ × ℝ) (c : ℝ) : y + (c, 0) = (y.1 + c, y.2) := by ext <;> simp
   obtain ⟨B, hband⟩ := exists_forall_eventually_lipschitzOnWith_comp_add hH hHper hW hJ hJper hK
     hKW hJt hS hu hper huK hfloer hσ hen
   -- A subsequence `φ` has the bound on `[-n, n] × ℝ` at its `n`-th term, and Arzelà–Ascoli gives a
   -- further subsequence `ψ` converging locally uniformly.
   obtain ⟨φ, hφ, hφP⟩ := Filter.extraction_forall_of_eventually hband
   obtain ⟨ψ, hψ, g, htr⟩ := exists_subseq_tendstoLocallyUniformly_of_lipschitzOnWith hK
-    (R := fun n ↦ (n : ℝ)) (fun n ↦ Nat.cast_nonneg n) tendsto_natCast_atTop_atTop
+    (R := fun n ↦ (n : ℝ)) tendsto_natCast_atTop_atTop
     (fun n ↦ (hφP n).1) fun n ↦ (hφP n).2
   have hχ : Tendsto (fun n ↦ φ (ψ n)) atTop atTop := (hφ.comp hψ).tendsto_atTop
-  -- The limit is periodic in `t`, since the translates eventually are at each point.
-  have hgper (z : ℝ × ℝ) : g (z.1, z.2 + 1) = g z := by
-    refine tendsto_nhds_unique ?_ (htr.tendstoLocallyUniformlyOn.tendsto_at (mem_univ z))
-    refine (htr.tendstoLocallyUniformlyOn.tendsto_at (mem_univ (z.1, z.2 + 1))).congr' ?_
-    filter_upwards [hχ.eventually (hσ z.1 z.1)] with n hn
-    simp only [hzσ]
-    exact hper _ _ (hn ⟨le_rfl, le_rfl⟩) z.2
   -- The limit is a stationary cylinder over a Hamiltonian orbit.
   obtain ⟨c, hc, M, hcM⟩ := exists_pos_forall_mul_norm_sq_le_and_norm_le hK
     (hJ.continuousOn.mono hKW) hJper hJt
-  have hU : IsOpen (S ×ˢ (univ : Set ℝ)) := hS.prod isOpen_univ
-  have hEU : S ×ˢ Icc (0 : ℝ) 1 ⊆ S ×ˢ univ := prod_mono le_rfl (subset_univ _)
-  have hH1 : ContDiff ℝ 1 (uncurry H) := hH.of_le (by norm_num)
-  have hu1 (n : ℕ) : ContDiffOn ℝ 1 (u (φ (ψ n))) (S ×ˢ univ) := (hu _).of_le (by norm_num)
-  have hJc (n : ℕ) : ∀ z ∈ S ×ˢ Icc (0 : ℝ) 1, ∀ v,
-      c * ‖v‖ ^ 2 ≤ ω v (J z.2 (u (φ (ψ n)) z) v) :=
-    fun z hz v ↦ (hcM z.2 _ (huK _ z.1 hz.1 z.2) v).1
-  have hJM (n : ℕ) : ∀ z ∈ S ×ˢ Icc (0 : ℝ) 1, ∀ v, ‖J z.2 (u (φ (ψ n)) z) v‖ ≤ M * ‖v‖ :=
-    fun z hz v ↦ (hcM z.2 _ (huK _ z.1 hz.1 z.2) v).2
-  have hwin (α β : ℝ) : ∀ᶠ n in atTop,
-      Icc (α + σ (φ (ψ n))) (β + σ (φ (ψ n))) ×ˢ Icc (0 : ℝ) 1 ⊆ S ×ˢ Icc 0 1 :=
-    (hχ.eventually (hσ α β)).mono fun n hn ↦ prod_mono hn le_rfl
-  have hv := htr.tendstoLocallyUniformlyOn (s := univ ×ˢ Icc 0 1)
-  have hstat := eq_of_tendstoLocallyUniformlyOn_comp_add hU hu1 hEU hc hJc hJM
-    (fun n ↦ hfloer _) hwin (fun α β ↦ (hen α β).comp hχ) hv
-  have hder := hasDerivWithinAt_of_tendstoLocallyUniformlyOn_comp_add hH1 hU hu1 hEU hc hJc hJM
-    (fun n ↦ hfloer _) hwin (fun α β ↦ (hen α β).comp hχ) hv
-  set x : ℝ → V := fun t ↦ g (0, t)
-  have hxper : Periodic x 1 := fun t ↦ hgper (0, t)
-  have hxc : Continuous x := g.continuous.comp (continuous_const.prodMk continuous_id)
-  have hgx : (g : ℝ × ℝ → V) = fun z ↦ x z.2 := funext fun z ↦
-    calc g z = g (z.1, Int.fract z.2) :=
-          (Periodic.apply_fract (f := fun t ↦ g (z.1, t)) (fun t ↦ hgper (z.1, t)) z.2).symm
-      _ = x (Int.fract z.2) := hstat z.1 _ ⟨Int.fract_nonneg _, (Int.fract_lt_one _).le⟩
-      _ = x z.2 := hxper.apply_fract z.2
-  -- `x' = X_{H_t}(x)` on `[0, 1]` and periodicity give the equation on all of `ℝ`.
-  set Y : ℝ → V := fun t ↦ ω.hamiltonianVectorField (H t) (x t)
-  have hY : Continuous Y :=
-    (ω.continuous_uncurry_hamiltonianVectorField hH1).comp (continuous_id.prodMk hxc)
-  have hYper : Periodic Y 1 := fun t ↦ by simp only [Y, hHper t, hxper t]
-  have hint : ∀ t ∈ Icc (0 : ℝ) 1, x t - x 0 = ∫ τ in 0..t, Y τ := fun t ht ↦
-    (intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le ht.1 hxc.continuousOn
-      (fun τ hτ ↦ (hder τ ⟨hτ.1.le, hτ.2.le.trans ht.2⟩).hasDerivAt
-        (Icc_mem_nhds hτ.1 (hτ.2.trans_le ht.2))) (hY.intervalIntegrable _ _)).symm
-  exact ⟨fun n ↦ φ (ψ n), hφ.comp hψ, x, hxper,
-    hasDerivAt_of_periodic_of_sub_eq_integral one_pos hxper hY hYper hint, hgx ▸ htr⟩
+  obtain ⟨x, hxper, hxd, -, hgx⟩ := exists_periodic_hasDerivAt_of_tendsto_setLIntegral_comp_add
+    (J := fun n z ↦ J z.2 (u (φ (ψ n)) z)) (s := fun n ↦ σ (φ (ψ n))) (hH.of_le (by norm_num))
+    hHper hK.isClosed hS (fun n ↦ (hu _).of_le (by norm_num)) (fun n ↦ hper _) (fun n ↦ huK _) hc
+    (fun n z hz v ↦ (hcM z.2 _ (huK _ z.1 hz.1 z.2) v).1)
+    (fun n z hz v ↦ (hcM z.2 _ (huK _ z.1 hz.1 z.2) v).2) (fun n ↦ hfloer _)
+    (fun α β ↦ hχ.eventually (hσ α β)) (fun α β ↦ (hen α β).comp hχ) htr
+  exact ⟨fun n ↦ φ (ψ n), hφ.comp hψ, x, hxper, hxd, hgx ▸ htr⟩
 
 /-- **A finite-energy Floer half-cylinder breaks off an orbit along every sequence.** Under the
 hypotheses of `TauCeti.SymplecticForm.exists_forall_norm_fderiv_le_of_floer`, let `σ_n → ∞`.

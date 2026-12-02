@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Inversions.Basic
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.Orthogonal
 
 /-!
 # The root-level exchange step
@@ -26,6 +27,9 @@ identification of Coxeter length with the number of inversions.
   say in which direction the count moves: it goes up exactly when the defining simple root is not
   already an inversion.
 * `TauCeti.ncard_inversions_mul_ofIdx` proves that the inversion count changes by one.
+* `TauCeti.ncard_inversions_mul_orthogonalProd`: right multiplication by the product of pairwise
+  orthogonal simple reflections, all of whose simple roots are inversions, lowers the count by the
+  number of factors.
 
 ## References
 
@@ -60,14 +64,14 @@ after right multiplication by that simple reflection. -/
 private noncomputable def puncturedInversionsEquiv {i : ι} (hi : i ∈ b.support) :
     ↥(inversions P b (w * RootPairing.weylGroup.ofIdx P i) \ {i}) ≃
       ↥(inversions P b w \ {i}) where
-  toFun x := ⟨P.reflectionPerm i x.1, by
-    obtain ⟨hx, hxi⟩ := x.2
+  toFun x := ⟨P.reflectionPerm i x.val, by
+    obtain ⟨hx, hxi⟩ := x.property
     have hx' := (mem_inversions P b _ _).mp hx
     refine reflectionPerm_mem_inversions_sdiff P b w hi hx'.1 (by simpa using hxi) ?_
     rw [RootPairing.weylGroupToPerm_mul_ofIdx_apply] at hx'
     exact hx'.2⟩
-  invFun x := ⟨P.reflectionPerm i x.1, by
-    obtain ⟨hx, hxi⟩ := x.2
+  invFun x := ⟨P.reflectionPerm i x.val, by
+    obtain ⟨hx, hxi⟩ := x.property
     have hx' := (mem_inversions P b _ _).mp hx
     refine reflectionPerm_mem_inversions_sdiff P b (w * RootPairing.weylGroup.ofIdx P i) hi
       hx'.1 (by simpa using hxi) ?_
@@ -75,10 +79,10 @@ private noncomputable def puncturedInversionsEquiv {i : ι} (hi : i ∈ b.suppor
     exact hx'.2⟩
   left_inv x := by
     apply Subtype.ext
-    exact P.reflectionPerm_self i x.1
+    exact P.reflectionPerm_self i x.val
   right_inv x := by
     apply Subtype.ext
-    exact P.reflectionPerm_self i x.1
+    exact P.reflectionPerm_self i x.val
 
 omit [Finite ι] [IsDomain R] [P.IsCrystallographic] [P.IsReduced] in
 /-- Right multiplication by the reflection in a positive root toggles whether that root is an
@@ -142,5 +146,31 @@ theorem ncard_inversions_mul_ofIdx {i : ι} (hi : i ∈ b.support) :
   by_cases hiw : i ∈ inversions P b w
   · exact Or.inr (ncard_inversions_mul_ofIdx_of_mem P w b hi hiw)
   · exact Or.inl (ncard_inversions_mul_ofIdx_of_notMem P w b hi hiw)
+
+/-- Right multiplication by the product of the reflections in a set `s` of pairwise orthogonal
+simple roots, each of them an inversion, lowers the number of inversions by the size of `s`. Each
+factor fixes the other simple roots of `s`, so they stay inversions after each step. -/
+theorem ncard_inversions_mul_orthogonalProd {s : Finset ι}
+    (hs : (s : Set ι).Pairwise P.IsOrthogonal) (hsub : s ⊆ b.support)
+    (hsw : ∀ j ∈ s, j ∈ inversions P b w) :
+    (inversions P b (w * P.orthogonalProd s hs)).ncard + s.card = (inversions P b w).ncard := by
+  induction s using Finset.cons_induction generalizing w with
+  | empty => simp
+  | cons a s ha ih =>
+    have hs' : (s : Set ι).Pairwise P.IsOrthogonal :=
+      hs.mono fun _ h ↦ Finset.mem_cons.mpr (Or.inr h)
+    have hsw' (j : ι) (hj : j ∈ s) :
+        j ∈ inversions P b (w * RootPairing.weylGroup.ofIdx P a) := by
+      have hja : P.reflectionPerm a j = j := P.reflectionPerm_eq_of_pairing_eq_zero
+        (hs (Finset.mem_cons_of_mem hj) (Finset.mem_cons_self a s) fun h ↦ ha (h ▸ hj)).1
+      have hj' := hsw j (Finset.mem_cons_of_mem hj)
+      rw [mem_inversions] at hj' ⊢
+      rwa [RootPairing.weylGroupToPerm_mul_ofIdx_apply, hja]
+    have h₁ := ncard_inversions_mul_ofIdx_of_mem P w b (hsub (Finset.mem_cons_self a s))
+      (hsw a (Finset.mem_cons_self a s))
+    have h₂ := ih (w := w * RootPairing.weylGroup.ofIdx P a) hs'
+      (fun _ h ↦ hsub (Finset.mem_cons_of_mem h)) hsw'
+    rw [RootPairing.orthogonalProd_cons, ← mul_assoc, Finset.card_cons]
+    omega
 
 end TauCeti

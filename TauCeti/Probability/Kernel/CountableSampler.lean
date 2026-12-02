@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Cdf
+public import TauCeti.Probability.Quantile
 public import Mathlib.MeasureTheory.Measure.GiryMonad
 
 /-!
@@ -20,6 +20,12 @@ transports this construction to any nonempty countable measurable space with mea
 The samplers are jointly measurable in a measurable family of probability laws.
 Their pushforward identities allow the independent-noise construction of Markov
 chains to use this explicit endpoint convention instead of an abstract sampler.
+
+The sampled index is nondecreasing in the uniform variable: the sampler is the
+quantile function of the law for the order given by the enumeration. Because the
+intervals are left-closed, it is the right-continuous inverse of the cumulative
+distribution function, `MeasureTheory.Measure.upperQuantile`, at every level in `[0,1)`
+(`upperQuantile_map_natCast_eq_natSampler`, `upperQuantile_map_eq_apply_countableSampler`).
 
 The cumulative-weight construction is the usual inverse-transform method; see
 J. R. Norris, *Markov Chains* (1997), §1.1. The independent-noise path-law theorem
@@ -49,6 +55,20 @@ theorem natSampler_eq_iff (u : Ico (0 : ℝ) 1) (n : ℕ) :
   classical
   simp only [natSampler, Nat.find_eq_iff, not_lt]
 
+/-- The sampled index is at most `n` exactly when the level lies strictly below the cumulative
+mass of the states up to `n`. -/
+@[simp] theorem natSampler_le_iff (u : Ico (0 : ℝ) 1) (n : ℕ) :
+    μ.natSampler u ≤ n ↔ (u : ℝ) < μ.real (Iic n) := by
+  have hu := (μ.natSampler_eq_iff u _).1 rfl
+  refine ⟨fun h => hu.1.trans_le (measureReal_mono (Iic_subset_Iic.2 h)), fun h => ?_⟩
+  by_contra! hn
+  exact (hu.2 n hn).not_gt h
+
+/-- The sampled index is nondecreasing in the uniform variable. -/
+theorem monotone_natSampler : Monotone μ.natSampler := fun u v huv =>
+  (μ.natSampler_le_iff u _).2 <|
+    (Subtype.coe_le_coe.2 huv).trans_lt ((μ.natSampler_le_iff v _).1 le_rfl)
+
 /-- The interval assigned to `n` includes its left endpoint and excludes its right endpoint. -/
 @[simp] theorem natSampler_eq_iff_mem_Ico (u : Ico (0 : ℝ) 1) (n : ℕ) :
     μ.natSampler u = n ↔ (u : ℝ) ∈ Ico (μ.real (Iio n)) (μ.real (Iic n)) := by
@@ -71,7 +91,7 @@ theorem measurable_natSampler_family {Ω : Type*} [MeasurableSpace Ω]
   classical
   apply measurable_find
   intro n
-  exact measurableSet_lt (measurable_subtype_coe.comp measurable_snd)
+  exact measurableSet_lt (measurable_subtypeVal.comp measurable_snd)
     (((Measure.measurable_coe .of_discrete).comp (hν.comp measurable_fst)).ennreal_toReal)
 
 /-- A fixed cumulative sampler is measurable. -/
@@ -92,13 +112,28 @@ theorem preimage_natSampler_singleton (n : ℕ) :
   apply Measure.ext_of_singleton
   intro n
   rw [Measure.map_apply μ.measurable_natSampler .of_discrete,
-    μ.preimage_natSampler_singleton, ← volume_set_coe_def,
+    μ.preimage_natSampler_singleton, ← volume_set_subtypeVal_def,
     volume_preimage_coe measurableSet_Ico.nullMeasurableSet measurableSet_Ico]
   have hsub : Ico (μ.real (Iio n)) (μ.real (Iic n)) ⊆ Ico (0 : ℝ) 1 :=
     fun u hu => ⟨measureReal_nonneg.trans hu.1, hu.2.trans_le measureReal_le_one⟩
   rw [inter_eq_left.2 hsub, Real.volume_Ico]
   rw [← measureReal_sdiff Iio_subset_Iic_self .of_discrete, Iic_sdiff_Iio_same,
     ofReal_measureReal]
+
+/-- The cumulative sampler is the upper quantile function of the law cast to the reals: the
+left-closed intervals make it the right-continuous inverse of the cumulative distribution
+function, at every level in `[0,1)`, including the level `0`. -/
+theorem upperQuantile_map_natCast_eq_natSampler (u : Ico (0 : ℝ) 1) :
+    (μ.map (Nat.cast : ℕ → ℝ)).upperQuantile u = μ.natSampler u := by
+  have hset : {x : ℝ | (u : ℝ) < cdf (μ.map (Nat.cast : ℕ → ℝ)) x} =
+      Ici (μ.natSampler u : ℝ) := by
+    ext x
+    rcases lt_or_ge x 0 with hx | hx
+    · rw [mem_ofPred_eq, cdf_map_natCast_of_neg μ hx, mem_Ici]
+      exact iff_of_false u.property.1.not_gt (hx.trans_le (Nat.cast_nonneg _)).not_ge
+    · rw [mem_ofPred_eq, cdf_map_natCast μ hx, mem_Ici, ← Nat.le_floor_iff hx,
+        natSampler_le_iff]
+  rw [upperQuantile_def, hset, csInf_Ici]
 
 /-- Every sampled state has strictly positive mass, not just almost surely. -/
 theorem measureReal_singleton_natSampler_pos (u : Ico (0 : ℝ) 1) :
@@ -144,6 +179,22 @@ theorem natSampler_map_mem_range (u : Ico (0 : ℝ) 1) :
     natSampler_eq_iff_mem_Ico, map_measureReal_apply (measurable_of_countable e) .of_discrete,
     map_measureReal_apply (measurable_of_countable e) .of_discrete]
   rfl
+
+omit [Countable α] in
+/-- The enumeration index of the sampled state is nondecreasing in the uniform variable. -/
+theorem monotone_apply_countableSampler : Monotone fun u => e (ν.countableSampler e u) :=
+  fun u v huv => by
+    have := e.injective.countable
+    simpa only [apply_countableSampler] using (ν.map e).monotone_natSampler huv
+
+omit [Countable α] in
+/-- The countable sampler is the upper quantile function of the law of the enumeration index,
+cast to the reals: the sampled state is the one whose index is that quantile. -/
+theorem upperQuantile_map_eq_apply_countableSampler (u : Ico (0 : ℝ) 1) :
+    (ν.map fun a => (e a : ℝ)).upperQuantile u = e (ν.countableSampler e u) := by
+  have := e.injective.countable
+  rw [apply_countableSampler, ← upperQuantile_map_natCast_eq_natSampler,
+    Measure.map_map (measurable_of_countable _) (measurable_of_countable e), Function.comp_def]
 
 /-- Every sampled countable state has strictly positive mass, even at cumulative endpoints. -/
 theorem measureReal_singleton_countableSampler_pos (u : Ico (0 : ℝ) 1) :

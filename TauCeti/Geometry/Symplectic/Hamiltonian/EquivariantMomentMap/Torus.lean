@@ -45,8 +45,10 @@ invariant open subsets and invariant submanifolds. They restrict along smooth ho
 reparametrizations of the torus. They are compatible with the diagonal action of one group on
 a product (`TauCeti.SmoothTwoForm.HamiltonianTorusData.prod`) and with external products: if
 `T₁` acts on `(M₁, σ₁)` with moment map `μ₁` and `T₂` on `(M₂, σ₂)` with moment map `μ₂`, then
-`T₁ × T₂` acts on `M₁ × M₂` with moment map `(x₁, x₂) ↦ μ₁(x₁) ∘ pr₁ + μ₂(x₂) ∘ pr₂`
-(`TauCeti.SmoothTwoForm.HamiltonianTorusData.prodMap`), where `pr₁` and `pr₂` are the
+`T₁ × T₂` acts on `M₁ × M₂` with moment map `(x₁, x₂) ↦ (μ₁(x₁), μ₂(x₂))`
+(`TauCeti.SmoothTwoForm.HamiltonianTorusData.prodMap`), where the dual of the Lie algebra of
+`T₁ × T₂` is identified with `𝔱₁* × 𝔱₂*` by `TauCeti.Lie.groupLieAlgebraDualProdDualEquivDual`,
+so that `(x₁, x₂)` is sent to `μ₁(x₁) ∘ pr₁ + μ₂(x₂) ∘ pr₂` with `pr₁` and `pr₂` the
 differentials at the identity of the projections of `T₁ × T₂`.
 
 This is the structure carried by the compact Hamiltonian torus manifolds of the convexity
@@ -63,6 +65,8 @@ manifolds.
 * `TauCeti.SmoothTwoForm.HamiltonianTorusData.apply_smul_eq`: `μ (g • x) = μ x`.
 * `TauCeti.SmoothTwoForm.hamiltonianTorusData_iff`: Hamiltonian torus data are exactly an action
   preserving `σ` with a `T`-invariant moment map.
+* `TauCeti.SmoothTwoForm.HamiltonianTorusData.eval₂_fundamentalVectorField_fundamentalVectorField`:
+  the orbits are isotropic, `σ(ξ_M, η_M) = 0`.
 * `TauCeti.SmoothTwoForm.HamiltonianTorusData.add_const`,
   `TauCeti.SmoothTwoForm.HamiltonianTorusData.hamiltonianTorusData_iff_exists_eq_add`: the
   moment maps of a Hamiltonian torus action on a preconnected manifold are the constant shifts of
@@ -164,6 +168,19 @@ theorem neg (h : σ.HamiltonianTorusData μ) : (-σ).HamiltonianTorusData fun x 
   toIsEquivariantMomentMap := h.toIsEquivariantMomentMap.neg
   mpullback_smul g := by rw [map_neg, h.mpullback_smul]
 
+/-- **The orbits of a Hamiltonian torus action are isotropic**: `σ(ξ_M, η_M) = dμ_ξ(η_M) = 0`,
+since the moment map is invariant. -/
+theorem eval₂_fundamentalVectorField_fundamentalVectorField
+    (h : σ.HamiltonianTorusData μ) (ξ η : GroupLieAlgebra I G) (z : M) :
+    SmoothBundleForm.eval₂ σ z (fundamentalVectorField I' ξ z)
+      (fundamentalVectorField I' η z) = 0 := by
+  rw [← InfinitesimalAction.fundamental_apply (I := I) (G := G) (I' := I') (M := M) ξ]
+  refine ((isHamiltonianVectorField_iff.1 (h.isHamiltonianVectorField ξ)) z _).trans ?_
+  exact mvfderiv_fundamentalVectorField_eq_zero_of_smul_invariant
+    ((h.contMDiff ξ).mdifferentiableAt (by simp))
+    ((ContMDiffSMul.contMDiff_smul_const (I := I) (n := 1) z).mdifferentiableAt one_ne_zero)
+    (fun g ↦ by rw [h.apply_smul_eq]) η
+
 /-- **Uniqueness of torus moment maps.** On a preconnected manifold, the moment maps of a
 Hamiltonian torus action are exactly the shifts `x ↦ μ x + ν` of any one of them `μ` by constants
 `ν ∈ 𝔤*`. -/
@@ -242,28 +259,25 @@ variable {E₂ HG₂ : Type*} [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] [
 /-- **External products.** If `G` acts on `(M, σ)` with Hamiltonian torus data `μ` and `G₂` acts on
 `(N, τ)` with Hamiltonian torus data `ν`, then the componentwise action of `G × G₂` on `M × N`,
 `(g, g₂) • (x, y) = (g • x, g₂ • y)`, carries Hamiltonian torus data for the product form, with
-moment map `(x, y) ↦ μ x ∘ pr₁ + ν y ∘ pr₂`. Here `pr₁` and `pr₂` are the differentials at the
-identity of the projections of `G × G₂`. -/
-theorem prodMap [inst : MulAction (G × G₂) (M × N)]
-    [ContMDiffSMul (I.prod I₂) (I'.prod J) ∞ (G × G₂) (M × N)]
-    (hsmul : ∀ (g : G × G₂) (p : M × N), g • p = (g.1 • p.1, g.2 • p.2)) {τ : SmoothTwoForm J N}
+moment map `(x, y) ↦ (μ x, ν y)`. Here the dual of the Lie algebra of `G × G₂` is identified with
+the product of the duals by `TauCeti.Lie.groupLieAlgebraDualProdDualEquivDual`, so that `(x, y)`
+is sent to `μ x ∘ pr₁ + ν y ∘ pr₂`, where `pr₁` and `pr₂` are the differentials at the identity of
+the projections of `G × G₂`. -/
+theorem prodMap [MulAction (G × G₂) (M × N)]
+    [ContMDiffSMul (I.prod I₂) (I'.prod J) ∞ (G × G₂) (M × N)] {τ : SmoothTwoForm J N}
     {ν : N → Module.Dual ℝ (GroupLieAlgebra I₂ G₂)} (h : σ.HamiltonianTorusData μ)
-    (h' : τ.HamiltonianTorusData ν) :
+    (h' : τ.HamiltonianTorusData ν)
+    (hsmul : ∀ (g : G × G₂) (p : M × N), g • p = (g.1 • p.1, g.2 • p.2)) :
     (σ.prod τ).HamiltonianTorusData fun p ↦
-      (μ p.1).comp ((MonoidHom.fst G G₂).groupLieAlgebraMap (I.prod I₂) I).toLinearMap +
-        (ν p.2).comp ((MonoidHom.snd G G₂).groupLieAlgebraMap (I.prod I₂) I₂).toLinearMap := by
-  -- Let `G × G₂` act on each factor through the corresponding projection; the given action is
-  -- then the diagonal action of `G × G₂` on `M × N`.
-  let _ : MulAction (G × G₂) M := MulAction.compHom M (MonoidHom.fst G G₂)
-  let _ : MulAction (G × G₂) N := MulAction.compHom N (MonoidHom.snd G G₂)
-  have _ : ContMDiffSMul (I.prod I₂) I' ∞ (G × G₂) M :=
-    MulAction.contMDiffSMul_compHom (I := I) (f := MonoidHom.fst G G₂) contMDiff_fst
-  have _ : ContMDiffSMul (I.prod I₂) J ∞ (G × G₂) N :=
-    MulAction.contMDiffSMul_compHom (I := I₂) (f := MonoidHom.snd G G₂) contMDiff_snd
-  -- By definition of `MulAction.compHom`, `g • x = g.1 • x` on `M` and `g • y = g.2 • y` on `N`.
-  obtain rfl : inst = Prod.mulAction := MulAction.ext (funext₂ hsmul)
-  exact (h.comp_monoidHom (MonoidHom.fst G G₂) mdifferentiableAt_fst fun _ _ ↦ rfl).prod
-    (h'.comp_monoidHom (MonoidHom.snd G G₂) mdifferentiableAt_snd fun _ _ ↦ rfl)
+      Lie.groupLieAlgebraDualProdDualEquivDual ℝ I G I₂ G₂ (μ p.1, ν p.2) where
+  toIsEquivariantMomentMap := h.toIsEquivariantMomentMap.prodMap h'.toIsEquivariantMomentMap hsmul
+  mpullback_smul g := by
+    have hg := mpullback_prodMap_prod (ContMDiffSMul.contMDiff_const_smul (I := I) (I' := I') g.1)
+      (ContMDiffSMul.contMDiff_const_smul (I := I₂) (I' := J) g.2) σ τ
+    rw [h.mpullback_smul, h'.mpullback_smul] at hg
+    simp only [hsmul]
+    -- `Prod.map` of the two actions is by definition the factorwise action.
+    exact hg
 
 end Prod
 

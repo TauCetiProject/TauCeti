@@ -6,16 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Order
+public import Mathlib.Analysis.Complex.UpperHalfPlane.Manifold
 public import Mathlib.NumberTheory.ModularForms.JacobiTheta.OneVariable
+import Mathlib.Geometry.Manifold.MFDeriv.FDeriv
 import TauCeti.Analysis.SpecialFunctions.Gaussian.PoissonSummation
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
 # Transformation identities and estimates for the one-variable Jacobi theta function
 
-Three identities, a positivity statement and two estimates for Mathlib's `jacobiTheta`,
-`θ(τ) = ∑_n e^{πi n² τ}`, complementing the transformation laws in
-`Mathlib.NumberTheory.ModularForms.JacobiTheta.OneVariable`.
+Three identities, holomorphy of `z ↦ jacobiTheta (2 * z)` on `ℍ`, a positivity statement and two
+estimates for Mathlib's `jacobiTheta`, `θ(τ) = ∑_n e^{πi n² τ}`, complementing the transformation
+laws in `Mathlib.NumberTheory.ModularForms.JacobiTheta.OneVariable`.
 
 ## Main results
 
@@ -29,12 +31,13 @@ Three identities, a positivity statement and two estimates for Mathlib's `jacobi
   its terms `(-1)^n e^{-π n² y}` alternate in sign.
 * `TauCeti.norm_jacobiTheta₂_sub_one_le`: for real `z`, `‖θ₂(z, τ) - 1‖ ≤ ‖θ(i im τ) - 1‖`.
 * `TauCeti.tendsto_jacobiTheta_comap_im_atTop`: `θ(τ) → 1` as `im τ → ∞`.
+* `TauCeti.mdifferentiable_jacobiTheta_two_mul`: `z ↦ jacobiTheta (2 * z)` is holomorphic on `ℍ`.
 -/
 
 public section
 
 open Complex Filter Topology
-open scoped Real ComplexOrder
+open scoped Manifold Real ComplexOrder UpperHalfPlane
 
 namespace TauCeti
 
@@ -143,7 +146,8 @@ theorem jacobiTheta_one_add_I_mul {y : ℝ} :
       n * (π * I) + m * (2 * π * I) + ((-π * n ^ 2 * y : ℝ) : ℂ) by
         push_cast
         linear_combination (π * I) * hm' + π * n ^ 2 * y * I_sq,
-    Complex.exp_add, Complex.exp_add, Complex.exp_int_mul, exp_pi_mul_I, exp_int_mul_two_pi_mul_I]
+    Complex.exp_add, Complex.exp_add, Complex.exp_intCast_mul, exp_pi_mul_I,
+    exp_int_mul_two_pi_mul_I]
   push_cast
   ring
 
@@ -205,5 +209,13 @@ theorem tendsto_jacobiTheta_comap_im_atTop :
   have h : Tendsto (fun τ : ℂ ↦ rexp (-π * τ.im)) (comap im atTop) (𝓝 0) :=
     Real.tendsto_exp_atBot.comp (tendsto_comap.const_mul_atTop_of_neg (neg_neg_of_pos Real.pi_pos))
   simpa using (isBigO_at_im_infty_jacobiTheta_sub_one.trans_tendsto h).add_const 1
+
+/-- `z ↦ jacobiTheta (2 * z)` is holomorphic on the upper half-plane. -/
+theorem mdifferentiable_jacobiTheta_two_mul :
+    MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (fun z : ℍ ↦ jacobiTheta (2 * (z : ℂ))) := fun z ↦
+  have h : DifferentiableAt ℂ (fun w : ℂ ↦ jacobiTheta (2 * w)) (z : ℂ) :=
+    (differentiableAt_jacobiTheta (by simpa using mul_pos two_pos z.im_pos)).comp (z : ℂ)
+      (differentiableAt_id.const_mul 2)
+  h.mdifferentiableAt.comp z z.mdifferentiable_coe
 
 end TauCeti

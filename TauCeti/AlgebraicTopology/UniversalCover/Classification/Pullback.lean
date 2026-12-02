@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.FundamentalGroup.Homeomorph
+public import TauCeti.AlgebraicTopology.FundamentalGroup.Homeomorph.Basic
 public import TauCeti.AlgebraicTopology.UniversalCover.Classification.NumberedFiber
 public import TauCeti.Topology.Homotopy.Monodromy.Functoriality
 
@@ -32,7 +32,7 @@ its effect on monodromy.
   `π₁(X, x) ≃* π₁(Y, y)` induced by `h`.
 * Consequently a fibre-numbered cover of `(Y, y)` pulls back to a fibre-numbered cover of
   `(X, x)` whose numbered monodromy representation is the original one precomposed with that
-  isomorphism (`TauCeti.ConnectedFiberNumberedCover.permCongrHom_comp_monodromyPerm_pullback`), a
+  isomorphism (`TauCeti.ConnectedFiberNumberedCover.monodromyRepresentation_pullback`), a
   pointed cover pulls back to a pointed cover, and a bare cover to a bare cover. Pullback descends
   to the isomorphism classes of all three kinds of covers, satisfies the identity and composition
   laws on the nose at every level, and commutes with relabelling and with the forgetful maps
@@ -56,14 +56,15 @@ pullback along `z ↦ 1 − z`, which fixes the basepoint, realizes the exchange
   compatibility with monodromy.
 * `TauCeti.ConnectedFiberNumberedCover.pullback`, `TauCeti.ConnectedPointedCover.pullback`,
   `TauCeti.ConnectedCover.pullback`: pullback of numbered, of pointed and of bare covers, with
-  `TauCeti.ConnectedFiberNumberedCover.permCongrHom_comp_monodromyPerm_pullback` computing the
+  `TauCeti.ConnectedFiberNumberedCover.monodromyRepresentation_pullback` computing the
   numbered monodromy of the pullback, and the laws `pullback_refl` and `pullback_pullback` in each
   namespace.
 * `TauCeti.ConnectedFiberNumberedCoverClass.pullback`,
   `TauCeti.ConnectedPointedCoverClass.pullback`, `TauCeti.ConnectedCoverClass.pullback`: the
   descended maps on isomorphism classes, with their
-  `pullback_mk`, `pullback_refl` and `pullback_pullback` lemmas and the compatibilities
-  `TauCeti.ConnectedFiberNumberedCoverClass.pullback_smul`,
+  `pullback_mk`, `pullback_refl` and `pullback_pullback` lemmas, the numbered monodromy
+  `TauCeti.ConnectedFiberNumberedCoverClass.monodromyRepresentation_pullback`, and the
+  compatibilities `TauCeti.ConnectedFiberNumberedCoverClass.pullback_smul`,
   `TauCeti.ConnectedFiberNumberedCoverClass.markLabel_pullback`,
   `TauCeti.ConnectedFiberNumberedCoverClass.forgetNumbering_pullback` and
   `TauCeti.ConnectedPointedCoverClass.forgetPoint_pullback`.
@@ -204,11 +205,12 @@ theorem pullback_ν :
 
 /-- **The numbered monodromy of a pullback is the numbered monodromy precomposed with the induced
 isomorphism of fundamental groups.** -/
-theorem permCongrHom_comp_monodromyPerm_pullback :
-    (c.pullback h hx).ν.permCongrHom.toMonoidHom.comp
-        ((c.pullback h hx).cover.isCoveringMap_proj.monodromyPerm x) =
-      (c.ν.permCongrHom.toMonoidHom.comp (c.cover.isCoveringMap_proj.monodromyPerm y)).comp
+@[simp]
+theorem monodromyRepresentation_pullback :
+    (c.pullback h hx).monodromyRepresentation =
+      c.monodromyRepresentation.comp
         (FundamentalGroup.homeomorphMulEquivOfEq h hx).toMonoidHom := by
+  rw [monodromyRepresentation_def, monodromyRepresentation_def]
   refine MonoidHom.ext fun γ => Equiv.ext fun i => ?_
   -- Unfolding the transported permutations, the left side is `c.ν (Φ (γ • Φ.symm (c.ν.symm i)))`
   -- and the right side is `c.ν (h γ • c.ν.symm i)`, for the fibre identification `Φ`, which
@@ -282,6 +284,16 @@ theorem pullback_pullback (C : ConnectedFiberNumberedCoverClass z n) :
       C.pullback (h.trans h') ((h.trans_apply h' x).trans ((congrArg h' hx).trans hy)) :=
   ind (fun c => by
     rw [pullback_mk, pullback_mk, pullback_mk, ConnectedFiberNumberedCover.pullback_pullback]) C
+
+/-- The numbered monodromy of the pullback of a class is its numbered monodromy precomposed with
+the induced isomorphism of fundamental groups. -/
+@[simp]
+theorem monodromyRepresentation_pullback (C : ConnectedFiberNumberedCoverClass y n) :
+    (C.pullback h hx).monodromyRepresentation =
+      C.monodromyRepresentation.comp (FundamentalGroup.homeomorphMulEquivOfEq h hx).toMonoidHom :=
+  ind (fun c => by
+    rw [pullback_mk, monodromyRepresentation_mk, monodromyRepresentation_mk,
+      ConnectedFiberNumberedCover.monodromyRepresentation_pullback]) C
 
 end ConnectedFiberNumberedCoverClass
 

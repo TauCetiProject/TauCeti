@@ -15,8 +15,8 @@ public import TauCeti.Algebra.Homology.Opposite
 # Computing `Ext` from projective resolutions
 
 Mathlib's `CategoryTheory.ProjectiveResolution.isoExt` computes `Extⁿ(X, Y)` from any projective
-resolution `P` of `X`. When two resolutions of `X` are related by a chain map lying over the
-identity of `X`, `isoExt_hom_comp_homologyMap` identifies the resulting computations.
+resolution `P` of `X`. For a morphism lifted to a chain map between two projective resolutions,
+`isoExt_hom_naturality` identifies the induced map on `Ext` with the cohomology map.
 
 Mathlib computes `Extⁿ(X, Y)` from a projective resolution `R` of `X` as the `n`-th cohomology of
 the complex `Hom(R, Y)`: `CategoryTheory.ProjectiveResolution.extMk` builds a class from a cocycle,
@@ -42,7 +42,7 @@ dimension of `X` by `n`.
 
 ## Main results
 
-* `CategoryTheory.ProjectiveResolution.isoExt_hom_comp_homologyMap`: computing `Ext` from two
+* `CategoryTheory.ProjectiveResolution.isoExt_hom_naturality`: computing `Ext` from two
   resolutions related by a chain map agrees with the induced map on cohomology.
 * `CategoryTheory.ProjectiveResolution.hasProjectiveDimensionLT`: a projective resolution whose
   terms vanish from degree `n` on gives `HasProjectiveDimensionLT X n`.
@@ -65,6 +65,36 @@ section Comparison
 variable {R : Type*} [Ring R] {D : Type*} [Category* D] [Abelian D] [Linear R D]
   [EnoughProjectives D]
 
+/-- The comparison with the cohomology of the Hom complex unopposes the inverse comparison
+for the left-derived functor, then identifies the two homology objects by `homologyUnop`. -/
+theorem isoExt_hom_eq {X : D} (P : ProjectiveResolution X) (n : ℕ) (Z : D) :
+    (P.isoExt n Z).hom =
+      (P.isoLeftDerivedObj ((linearYoneda R D).obj Z).rightOp n).inv.unop ≫
+        (HomologicalComplex.homologyUnop _ n).inv := by
+  rfl
+
+/-- A chain map lifting `f : X ⟶ Y` between projective resolutions induces the map
+`Extⁿ(Y, Z) ⟶ Extⁿ(X, Z)` under the cohomological computations of `Ext`. -/
+@[reassoc]
+theorem isoExt_hom_naturality {X Y : D} (f : X ⟶ Y)
+    (P : ProjectiveResolution X) (Q : ProjectiveResolution Y)
+    (φ : P.complex ⟶ Q.complex) (comm : φ.f 0 ≫ Q.π.f 0 = P.π.f 0 ≫ f) (n : ℕ) (Z : D) :
+    ((_root_.Ext R D n).map f.op).app Z ≫ (P.isoExt n Z).hom =
+      (Q.isoExt n Z).hom ≫ HomologicalComplex.homologyMap
+        ((HomologicalComplex.unopFunctor _ _).map
+          ((((linearYoneda R D).obj Z).rightOp.mapHomologicalComplex _).map φ).op) n := by
+  let F := ((linearYoneda R D).obj Z).rightOp
+  let ψ := (F.mapHomologicalComplex _).map φ
+  have h := isoLeftDerivedObj_inv_naturality f P Q φ comm F n
+  have hExt : ((_root_.Ext R D n).map f.op).app Z ≫ (P.isoLeftDerivedObj F n).inv.unop =
+      (Q.isoLeftDerivedObj F n).inv.unop ≫ (HomologicalComplex.homologyMap ψ n).unop :=
+    congrArg Quiver.Hom.unop h
+  rw [isoExt_hom_eq (R := R) P n Z, isoExt_hom_eq (R := R) Q n Z]
+  exact (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) hExt).trans
+    ((Category.assoc _ _ _).trans
+      ((congrArg (_ ≫ ·) (TauCeti.HomologicalComplex.homologyUnop_inv_naturality ψ n)).trans
+        (Category.assoc _ _ _).symm)))
+
 /-- **`Ext` computed from two resolutions related by a chain map.** If `φ : P ⟶ Q` is a chain map
 between projective resolutions of `X` lying over the identity of `X`, then computing `Extⁿ(X, Y)`
 from `Q` and precomposing with `φ` gives the computation from `P`. -/
@@ -74,29 +104,22 @@ theorem isoExt_hom_comp_homologyMap {X : D} (P Q : ProjectiveResolution X)
       ((HomologicalComplex.unopFunctor _ _).map
         ((((linearYoneda R D).obj Y).rightOp.mapHomologicalComplex _).map φ).op) n =
       (P.isoExt n Y).hom := by
-  have h := isoLeftDerivedObj_hom_naturality (𝟙 X) P Q φ
-    (comm.trans (Category.comp_id _).symm) ((linearYoneda R D).obj Y).rightOp n
-  rw [CategoryTheory.Functor.map_id, Category.id_comp] at h
-  have hP := congrArg Quiver.Hom.unop ((Iso.comp_inv_eq _).2 ((Iso.eq_inv_comp _).2 h.symm))
-  have hn := TauCeti.HomologicalComplex.homologyUnop_inv_naturality
-    ((((linearYoneda R D).obj Y).rightOp.mapHomologicalComplex _).map φ) n
-  -- `isoExt` is by definition the inverse of `isoLeftDerivedObj`, unopposed, followed by the
-  -- inverse of `homologyUnop`; its two constituents are what the two naturality squares govern.
-  have e : (Q.isoExt n Y).hom =
-      (Q.isoLeftDerivedObj ((linearYoneda R D).obj Y).rightOp n).inv.unop ≫
-        (HomologicalComplex.homologyUnop _ n).inv := rfl
-  rw [e]
-  exact (Category.assoc _ _ _).trans ((congrArg (_ ≫ ·) hn.symm).trans
-    ((Category.assoc _ _ _).symm.trans (congrArg (· ≫ _) hP)))
+  have h := isoExt_hom_naturality (R := R) (𝟙 X) P Q φ
+    (comm.trans (Category.comp_id _).symm) n Y
+  rw [CategoryTheory.op_id, CategoryTheory.Functor.map_id, CategoryTheory.NatTrans.id_app,
+    Category.id_comp] at h
+  exact h.symm
 
 end Comparison
 
 universe w v u t
 
-variable {C : Type u} [Category.{v} C] [Abelian C] {k : Type t} [Ring k] [Linear k C]
-  [HasExt.{w} C] {X Y : C}
+variable {C : Type u} [Category.{v} C] [Abelian C]
 
-omit [Ring k] [Linear k C] in
+section SubsingletonHom
+
+variable [HasExt.{w} C] {X Y : C}
+
 /-- If the degree-`n` term of a projective resolution has no nonzero morphism to `Y`, then
 `Extⁿ(X,Y)` vanishes. No condition on the neighboring terms is needed. -/
 theorem subsingleton_ext_of_subsingleton_hom (R : ProjectiveResolution X) (n : ℕ)
@@ -107,16 +130,21 @@ theorem subsingleton_ext_of_subsingleton_hom (R : ProjectiveResolution X) (n : �
   obtain rfl : f = 0 := Subsingleton.elim _ _
   simp
 
-omit [HasExt.{w} C] in
+end SubsingletonHom
+
 /-- A projective resolution of `X` whose terms vanish from degree `n` on shows that `X` has
 projective dimension less than `n`. -/
-theorem hasProjectiveDimensionLT (R : ProjectiveResolution X) (n : ℕ)
+theorem hasProjectiveDimensionLT {X : C} (R : ProjectiveResolution X) (n : ℕ)
     (h : ∀ i, n ≤ i → Limits.IsZero (R.complex.X i)) : HasProjectiveDimensionLT X n := by
   let := HasExt.standard C
   refine HasProjectiveDimensionLT.mk fun i hi Y e ↦ ?_
   have : Subsingleton (R.complex.X i ⟶ Y) := ⟨fun f g ↦ (h i hi).eq_of_src f g⟩
   have := R.subsingleton_ext_of_subsingleton_hom (Y := Y) i
   exact Subsingleton.elim _ _
+
+section LinearEquiv
+
+variable {k : Type t} [Ring k] [Linear k C] [HasExt.{w} C] {X Y : C}
 
 /-- If the two differentials of a projective resolution `R` of `X` adjacent to degree `n + 1`
 become zero after applying `Hom(-, Y)`, then `Extⁿ⁺¹(X, Y)` is the degree `n + 1` term of that
@@ -149,5 +177,7 @@ theorem extLinearEquiv_apply (R : ProjectiveResolution X) (n : ℕ)
     (f : R.complex.X (n + 1) ⟶ Y) :
     extLinearEquiv (k := k) R n h₁ h₂ f = R.extMk f (n + 2) rfl (h₁ f) :=
   (rfl)
+
+end LinearEquiv
 
 end CategoryTheory.ProjectiveResolution

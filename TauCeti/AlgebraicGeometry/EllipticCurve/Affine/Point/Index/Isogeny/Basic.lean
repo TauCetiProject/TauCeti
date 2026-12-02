@@ -93,9 +93,8 @@ reduction and the Tamagawa number (Silverman VII.6).
   of `f` is the ratio of the orders of the `deg f`-primary components.
 * `TauCeti.Isogeny.Hom.index_range_div_card_ker_eq_reduction`: at good reduction prime to `n`,
   compute this ratio using only the primary components of the finite reduced point groups.
-* `TauCeti.Isogeny.Hom.index_range_eq_card_ker_of_isElliptic` and
-  `TauCeti.Isogeny.Hom.index_range_eq_card_ker_of_isElliptic_integralModel`: at good reduction
-  prime to `n`, the ratio is `1`.
+* `TauCeti.Isogeny.Hom.index_range_eq_card_ker_of_isElliptic`: at good reduction prime to `n`, the
+  ratio is `1`.
 * `TauCeti.Isogeny.eventually_map_pointMapHom_formalPointFiltration_eq`: `φ(E₁,k) = E₂,j` for
   all large `k`.
 * `TauCeti.Isogeny.eventually_formalPointFiltration_inf_ker_pointMapHom_eq_bot`: `φ` is injective on
@@ -259,33 +258,6 @@ theorem index_range_eq_card_ker_of_isElliptic
     TauCeti.AddCommGroup.natCard_primaryComponent_eq_of_natCard_eq hcard f.degree, mul_comm] at h
   exact Nat.eq_of_mul_eq_mul_left Nat.card_pos h
 
-open _root_.ValuativeRel WeierstrassCurve in
-/-- **The local cokernel/kernel ratio is `1` at good reduction, for the integral model over
-`𝒪[F_u]`**: the variant of `index_range_eq_card_ker_of_isElliptic` for curves over `F_u` whose
-integral model over the ring of integers `𝒪[F_u]` of the valuative relation is elliptic. This is
-the form in which good reduction at almost every place is available
-(`TauCeti.eventually_isElliptic_integralModel_adicCompletion`); the model is carried to `O_u`
-along `IsDedekindDomain.HeightOneSpectrum.integerEquivAdicCompletionIntegers`. -/
-theorem index_range_eq_card_ker_of_isElliptic_integralModel
-    {V₁ V₂ : WeierstrassCurve (u.adicCompletion F)} [V₁.IsElliptic] [V₂.IsElliptic]
-    [IsIntegral 𝒪[u.adicCompletion F] V₁] [(integralModel 𝒪[u.adicCompletion F] V₁).IsElliptic]
-    [IsIntegral 𝒪[u.adicCompletion F] V₂] [(integralModel 𝒪[u.adicCompletion F] V₂).IsElliptic]
-    (f : Hom V₁.toAffine V₂.toAffine) (hf : (f.degree : A) ∉ u.asIdeal) :
-    f.pointMapHom.range.index = Nat.card f.pointMapHom.ker := by
-  -- `C.map e` is an elliptic model over `O_u` with the same base change to `F_u` as `C`
-  have model (V : WeierstrassCurve (u.adicCompletion F)) [IsIntegral 𝒪[u.adicCompletion F] V]
-      [(integralModel 𝒪[u.adicCompletion F] V).IsElliptic] :
-      ∃ C : WeierstrassCurve (u.adicCompletionIntegers F),
-        C.IsElliptic ∧ C.baseChange (u.adicCompletion F) = V := by
-    refine ⟨(integralModel 𝒪[u.adicCompletion F] V).map
-      u.integerEquivAdicCompletionIntegers.toRingHom, inferInstance, ?_⟩
-    conv_rhs => rw [← baseChange_integralModel_eq 𝒪[u.adicCompletion F] V]
-    rw [WeierstrassCurve.baseChange, WeierstrassCurve.baseChange, WeierstrassCurve.map_map]
-    exact congrArg _ (RingHom.ext u.coe_integerEquivAdicCompletionIntegers)
-  obtain ⟨C₁, _, rfl⟩ := model V₁
-  obtain ⟨C₂, _, rfl⟩ := model V₂
-  exact index_range_eq_card_ker_of_isElliptic f hf
-
 end GoodReduction
 
 end TauCeti.Isogeny.Hom
@@ -332,13 +304,13 @@ private theorem map_pointMapHom_formalPointFiltration_le {c : F_u} (hc0 : c ≠ 
   have hP0 : P ≠ 0 := by
     rintro rfl
     rw [Affine.Point.xCoord_zero, map_zero] at hP
-    exact (pow_ne_zero 2 exp_ne_zero) (le_zero_iff.mp hP)
+    exact (pow_ne_zero 2 exp_ne_zero) (nonpos_iff_eq_zero.mp hP)
   obtain ⟨x, y, h, rfl⟩ := Affine.Point.exists_eq_some_of_ne_zero hP0
   rw [Affine.Point.xCoord_some] at hP
   obtain ⟨-, hv⟩ := hR x y h (hRk.trans_le hP)
   -- `exp j ^ 2 · v c ^ 2 = exp k ^ 2 ≤ v x = v (x (φ P)) · v c ^ 2`
   have hc2 : 0 < Valued.v c ^ 2 :=
-    pow_pos (zero_lt_iff.mpr ((Valued.v : Valuation F_u ℤᵐ⁰).ne_zero_iff.mpr hc0)) 2
+    pow_pos (pos_iff_ne_zero.mpr ((Valued.v : Valuation F_u ℤᵐ⁰).ne_zero_iff.mpr hc0)) 2
   refine Or.inr (le_of_mul_le_mul_right ?_ hc2)
   rw [hv, ← mul_pow, mul_comm, hjk]
   exact hP

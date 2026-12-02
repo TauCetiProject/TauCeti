@@ -7,7 +7,13 @@ module
 
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.SetTheory.Cardinal.Finite
+import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Basic.Denumerable
+import Mathlib.Data.Fintype.BigOperators
+import Mathlib.Data.Fintype.Card
+import Mathlib.Data.Fintype.Option
+import Mathlib.SetTheory.Cardinal.Arithmetic
+import Mathlib.SetTheory.Cardinal.NatCard
 
 /-!
 # Finite and extended cardinalities
@@ -25,13 +31,30 @@ For instance, two linear maps intertwined by linear equivalences on the source a
 have ranges of the same cardinality; this is a counting step of exact-sequence arguments.
 
 For countable types, equality of extended natural cardinalities also gives an equivalence,
-including when both types are infinite.
+including when both types are infinite. A finite nonempty power `κ → ι` of an infinite type `ι`
+has the cardinality of `ι`, so it is equivalent to `ι`; for instance, for a cover indexed by an
+infinite type, the index tuples of a Čech term are in bijection with the indices.
 
 Finally, the cardinality `Nat.card` of an infinite type is `0`, and `0` is coprime only to `1`, so a
 type whose cardinality is coprime to that of an infinite type has `Nat.card` equal to `1`, and in
-particular is a subsingleton.
+particular is a subsingleton. For the same reason a type whose `Nat.card` is a power `q ^ k` of a
+nonzero `q` is finite, with no finiteness assumed; this is how a field given by `Nat.card K = q ^ 2`
+is shown finite.
+
+Mathlib's `Cardinal.sum` is the cardinal sum over an arbitrary index type; over a finite index
+type it agrees with the `Finset` sum, as needed to read `rank_directSum` as a finite sum of ranks.
+
+Mathlib counts the strictly increasing pairs of a finite linear order with
+`Fintype.card_product_filter_lt`; `Fintype.natCard_subtype_lt` records the same count as a
+`Nat.card`, as needed to count by `Nat.card` the entries above the diagonal of a matrix over a
+ring.
 
 ## Main results
+
+* `Finite.eq_or_eq_of_card_le_two`: two distinct elements exhaust a finite type of
+  cardinality at most two.
+* `Fintype.sum_eq_add_of_natCard_le_two`: so a sum over such a type is the sum of the values at
+  the two elements.
 
 * `Nat.card_pi_eq_prod_of_card_eq_one`: `Nat.card (∀ i, X i) = ∏ i ∈ s, Nat.card (X i)` when every
   factor outside `s` has cardinality one.
@@ -42,10 +65,22 @@ particular is a subsingleton.
   type is `0`.
 * `Nat.card_range_eq_card_range_of_comp_eq`: `Nat.card (Set.range f) = Nat.card (Set.range f')`
   when `e' ∘ f = f' ∘ e` with `e` surjective and `e'` injective on the range of `f`.
+* `TauCeti.nonempty_pi_equiv_of_infinite`: for infinite `ι` and finite nonempty `κ`, the type
+  `κ → ι` is equivalent to `ι`.
+* `TauCeti.finite_iff_of_natCard_eq`: nonempty types with equal `Nat.card` are either both finite or
+  both infinite.
 * `TauCeti.finite_of_natCast_card_ne_zero`: a type whose cardinality has a nonzero cast in an
   additive monoid with one is finite, since `Nat.card` vanishes on infinite types.
+* `TauCeti.isUnit_natCard_pi_iff`: the cardinality of a product `∀ i, X i` over a finite index
+  type is a unit of a commutative semiring exactly when the cardinality of every factor is.
+* `TauCeti.finite_of_natCard_eq_pow` and `TauCeti.one_lt_of_natCard_eq_pow`: a type `α` with
+  `Nat.card α = q ^ k` for some `q ≠ 0` is finite, and if it is nontrivial then `1 < q`. Neither
+  assumes `[Finite α]`.
 * `Nat.Coprime.subsingleton_of_infinite`: if `Nat.card α` and `Nat.card β` are coprime and `α` is
   infinite, then `β` is a subsingleton.
+* `Fintype.natCard_subtype_lt`: the strictly increasing pairs of a finite linear order `α` are
+  `(Fintype.card α).choose 2` many, as a `Nat.card`.
+* `Cardinal.sum_eq_finsetSum`: `Cardinal.sum f = ∑ i, f i` over a finite index type.
 -/
 
 public section
@@ -59,7 +94,7 @@ theorem card_pi_eq_prod_of_card_eq_one {ι : Type*} {X : ι → Type*} (s : Fins
     (hX : ∀ i ∉ s, Nat.card (X i) = 1) :
     Nat.card (∀ i, X i) = ∏ i ∈ s, Nat.card (X i) := by
   classical
-  have h (i : {i // i ∉ s}) := Nat.card_eq_one_iff_unique.mp (hX i.1 i.2)
+  have h (i : {i // i ∉ s}) := Nat.card_eq_one_iff_unique.mp (hX i.val i.property)
   have (i : {i // i ∉ s}) : Subsingleton (X i) := (h i).1
   have (i : {i // i ∉ s}) : Nonempty (X i) := (h i).2
   rw [Nat.card_congr (Equiv.piEquivPiSubtypeProd (· ∈ s) X), Nat.card_prod,
@@ -79,7 +114,7 @@ theorem card_sigma_eq_finsum {ι : Type*} (β : ι → Type*) [∀ i, Finite (β
     rw [Nat.card_sigma, ← finsum_mem_support, ← finsum_set_coe_eq_finsum_mem,
       finsum_eq_sum_of_fintype]
   · have : Infinite s := Set.infinite_coe_iff.mpr hs
-    have (i : s) : Nonempty (β i) := (Nat.card_ne_zero.mp i.2).1
+    have (i : s) : Nonempty (β i) := (Nat.card_ne_zero.mp i.property).1
     rw [Nat.card_eq_zero_of_infinite, finsum_of_infinite_support hs]
 
 /-- **A sigma type with constant fibre cardinality.** If every fibre `β a` has `Nat.card` equal to
@@ -146,9 +181,110 @@ theorem nonempty_equiv_of_enatCard_eq {α β : Type*} [Countable α] [Countable 
     have : Infinite β := ENat.card_eq_top.1 (by rw [← h]; simp)
     exact nonempty_equiv_of_countable
 
+/-- A finite nonempty power of an infinite type is equivalent to the type. -/
+theorem nonempty_pi_equiv_of_infinite (ι κ : Type*) [Infinite ι] [Finite κ] [Nonempty κ] :
+    Nonempty ((κ → ι) ≃ ι) := by
+  have := Fintype.ofFinite κ
+  have hcard : Cardinal.mk (κ → ι) = Cardinal.lift (Cardinal.mk ι) := by
+    rw [Cardinal.mk_arrow, Cardinal.mk_fintype κ, Cardinal.lift_natCast]
+    exact Cardinal.power_nat_eq (Cardinal.aleph0_le_lift.mpr (Cardinal.aleph0_le_mk ι))
+      Fintype.card_pos
+  exact Cardinal.lift_mk_eq'.mp (by rw [hcard, Cardinal.lift_lift])
+
+/-- Nonempty types with equal `Nat.card` are either both finite or both infinite. -/
+theorem finite_iff_of_natCard_eq {α β : Type*} [Nonempty α] [Nonempty β]
+    (h : Nat.card α = Nat.card β) : Finite α ↔ Finite β :=
+  ⟨fun _ ↦ Nat.finite_of_card_ne_zero (h ▸ Nat.card_pos.ne'),
+    fun _ ↦ Nat.finite_of_card_ne_zero (h.symm ▸ Nat.card_pos.ne')⟩
+
 /-- A type is finite if its cardinality has a nonzero cast. -/
 theorem finite_of_natCast_card_ne_zero {α R : Type*} [AddMonoidWithOne R]
     (h : (Nat.card α : R) ≠ 0) : Finite α :=
   Nat.finite_of_card_ne_zero fun hcard ↦ h (by simp [hcard])
 
+/-- A type `α` with `Nat.card α = q ^ k` for some `q ≠ 0` is finite, since `Nat.card` of an
+infinite type is `0`. No `[Finite α]` is assumed: the `Nat.card` equation and `q ≠ 0` together
+give it. -/
+theorem finite_of_natCard_eq_pow {α : Type*} {q k : ℕ} (hq : q ≠ 0) (h : Nat.card α = q ^ k) :
+    Finite α :=
+  Nat.finite_of_card_ne_zero (h ▸ pow_ne_zero k hq)
+
+/-- A nontrivial type `α` with `Nat.card α = q ^ k` for some `q ≠ 0` has `1 < q`. No `[Finite α]`
+is assumed: `finite_of_natCard_eq_pow` gives it, and then `1 < Nat.card α = q ^ k`. -/
+theorem one_lt_of_natCard_eq_pow {α : Type*} [Nontrivial α] {q k : ℕ} (hq : q ≠ 0)
+    (h : Nat.card α = q ^ k) : 1 < q := by
+  have := finite_of_natCard_eq_pow hq h
+  exact lt_of_pow_lt_pow_left₀ k q.zero_le (by rw [one_pow, ← h]; exact Finite.one_lt_card)
+
+/-- **The order of a finite product is a unit exactly when the orders of its factors are**: the
+cardinality of `∀ i, X i` over a finite index type is the product of the cardinalities of the
+factors (`Nat.card_pi`), and a finite product in a commutative semiring is a unit exactly when
+every factor is. -/
+theorem isUnit_natCard_pi_iff {ι : Type*} [Finite ι] {X : ι → Type*} {R : Type*}
+    [CommSemiring R] : IsUnit (Nat.card (∀ i, X i) : R) ↔ ∀ i, IsUnit (Nat.card (X i) : R) := by
+  let := Fintype.ofFinite ι
+  rw [Nat.card_pi, Nat.cast_prod, IsUnit.prod_univ_iff]
+
 end TauCeti
+
+namespace Finite
+
+/-- Two distinct elements exhaust a finite type with at most two elements. -/
+theorem eq_or_eq_of_card_le_two {K : Type*} [Finite K] (hK : Nat.card K ≤ 2)
+    {i j : K} (hij : i ≠ j) (k : K) : k = i ∨ k = j := by
+  classical
+  let := Fintype.ofFinite K
+  by_contra hk
+  push Not at hk
+  have hlt := Fintype.two_lt_card_iff.mpr ⟨k, i, j, hk.1, hk.2, hij⟩
+  rw [← Nat.card_eq_fintype_card] at hlt
+  omega
+
+end Finite
+
+namespace Fintype
+
+/-- Over a finite type of cardinality at most two, a product is the product of the values at any
+two distinct elements `i` and `j`. -/
+@[to_additive /-- Over a finite type of cardinality at most two, a sum is the sum of the values at
+any two distinct elements `i` and `j`. -/]
+theorem prod_eq_mul_of_natCard_le_two {K M : Type*} [Fintype K] [CommMonoid M]
+    (hK : Nat.card K ≤ 2) {i j : K} (hij : i ≠ j) (f : K → M) :
+    ∏ k, f k = f i * f j :=
+  prod_eq_mul i j hij fun k hk ↦
+    ((Finite.eq_or_eq_of_card_le_two hK hij k).elim hk.1 hk.2).elim
+
+/-- The number of strictly increasing pairs of a finite linear order `α` is
+`(Fintype.card α).choose 2`, as a `Nat.card`; this is `Fintype.card_product_filter_lt` read off
+the subtype. -/
+theorem natCard_subtype_lt {α : Type*} [Fintype α] [LinearOrder α] :
+    Nat.card {p : α × α // p.1 < p.2} = (Fintype.card α).choose 2 := by
+  rw [Nat.card_eq_fintype_card, Fintype.card_subtype, Fintype.card_product_filter_lt]
+
+end Fintype
+
+namespace Cardinal
+
+universe u v
+
+/-- Over a finite index type, the cardinal sum `Cardinal.sum f` is the `Finset` sum `∑ i, f i`. -/
+theorem sum_eq_finsetSum {ι : Type u} [Fintype ι] (f : ι → Cardinal.{max u v}) :
+    sum f = ∑ i, f i := by
+  classical
+  -- Induct on the finite index type: it is empty, an `Option`, or equivalent to one of these.
+  refine Fintype.induction_empty_option
+    (P := fun ι _ ↦ ∀ f : ι → Cardinal.{max u v}, sum f = ∑ i, f i) ?_ ?_ ?_ ι f
+  · intro α β _ e ih f
+    let := Fintype.ofEquiv β e.symm
+    rw [← e.sum_comp, ← ih, sum, sum]
+    exact mk_congr (Equiv.sigmaCongrLeft e).symm
+  · intro f
+    simp [sum]
+  · -- `Σ o : Option α, (f o).out` splits as `(f none).out ⊕ Σ a : α, (f (some a)).out`.
+    intro α _ ih f
+    rw [Fintype.sum_option, ← ih, ← mk_out (f none), sum, sum, add_def]
+    exact mk_congr ((Equiv.sigmaCongrLeft (Equiv.optionEquivSumPUnit.{0} α).symm).symm.trans
+      ((Equiv.sumSigmaDistrib _).trans ((Equiv.sumCongr (Equiv.refl _)
+        (Equiv.uniqueSigma _)).trans (Equiv.sumComm _ _))))
+
+end Cardinal

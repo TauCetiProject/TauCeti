@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.Presheaf.ExteriorPower.Pullback
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExteriorPower.Basic
+public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PullbackFree
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pushforward.Comparison
 
 /-!
@@ -25,7 +26,9 @@ for each model of pullback: `SheafOfModules.pullbackPushforwardAdjunction φ` gi
 `SheafOfModules.pullback φ`, and, for a morphism of schemes `f`,
 `AlgebraicGeometry.Scheme.Modules.pullbackPushforwardAdjunction f` gives it for
 `AlgebraicGeometry.Scheme.Modules.pullback f`. Both maps are characterized on sheafified wedges
-of sections. In degree one the comparison is an isomorphism, for every such adjunction.
+of sections. In degree one the comparison is an isomorphism, for every such adjunction. In degree
+zero it is the transpose `G S ⟶ R` of the unit map `S ⟶ φ_* R`, which for pullback of sheaves of
+modules is `SheafOfModules.pullbackObjUnitToUnit φ`.
 
 ## Main declarations
 
@@ -57,7 +60,7 @@ public section
 
 open CategoryTheory
 open TauCeti.SheafOfModules (commRingCatHom presheafPushforward ringCatSheaf
-  sheafifyPushforwardComparison sheafifyPushforwardComparison_app_comp_pushforward_map
+  sheafifyPushforwardComparison sheafifyPushforwardComparison_app_comp_pushforward_map_eq_comp
   unit_comp_forget_map_sheafifyPushforwardComparison_app)
 
 namespace SheafOfModules
@@ -112,19 +115,14 @@ the target coefficient ring. -/
 theorem pushforwardExteriorPowerComparison_app_val_app_mk (n : ℕ)
     (M : SheafOfModules.{u} (ringCatSheaf R)) (U : Cᵒᵖ)
     (m : Fin n → PresheafOfModulesOfCommRing.obj (R := S.obj) ((pushforward φ).obj M).val U) :
-    dsimp% only [Functor.comp_obj, ObjectProperty.ι_obj]
+    dsimp% only [Functor.comp_obj, ObjectProperty.ι_obj, sheafCompose_obj_obj,
+      CommRingCat.forgetToRingCat_obj, Functor.id_obj]
     (((pushforwardExteriorPowerComparison φ n).app M).val.app U
-      ((exteriorPowerIso n ((pushforward φ).obj M)).inv.val.app U
-        (((PresheafOfModules.sheafificationAdjunction (𝟙 (ringCatSheaf S).obj)).unit.app
-          ((PresheafOfModulesOfCommRing.exteriorPower (R := S.obj) n).obj
-            ((pushforward φ).obj M).val)).app U
-          (ModuleCat.exteriorPower.mk (M := PresheafOfModulesOfCommRing.obj (R := S.obj)
-            ((pushforward φ).obj M).val U) m))) =
-    (exteriorPowerIso n M).inv.val.app (F.op.obj U)
-      (((PresheafOfModules.sheafificationAdjunction (𝟙 (ringCatSheaf R).obj)).unit.app
-          ((PresheafOfModulesOfCommRing.exteriorPower (R := R.obj) n).obj M.val)).app (F.op.obj U)
-        (ModuleCat.exteriorPower.mk
-          (M := PresheafOfModulesOfCommRing.obj (R := R.obj) M.val (F.op.obj U)) m))) := by
+      (((pushforward φ).obj M).exteriorPowerMk (R := S) U m) =
+      M.exteriorPowerMk (R := R) (F.op.obj U) m) := by
+  refine (congrArg (((pushforwardExteriorPowerComparison φ n).app M).val.app U)
+    (exteriorPowerMk_def (R := S) ((pushforward φ).obj M) U m)).trans ?_
+  refine Eq.trans ?_ (exteriorPowerMk_def (R := R) M (F.op.obj U) m).symm
   have h := ConcreteCategory.congr_hom (congrArg (fun α ↦ α.app U)
     (unit_comp_forget_map_pushforwardExteriorPowerComparison_app φ n M))
     (ModuleCat.exteriorPower.mk (M := PresheafOfModulesOfCommRing.obj (R := S.obj)
@@ -148,14 +146,38 @@ theorem pushforwardExteriorPowerComparison_app_comp_map_exteriorPowerOneIso
     (pushforwardExteriorPowerComparison φ 1).app M ≫
         (pushforward φ).map ((exteriorPowerOneIso R).hom.app M) =
       (exteriorPowerOneIso S).hom.app ((pushforward φ).obj M) :=
-  sheafifyPushforwardComparison_app_comp_pushforward_map φ _ _ _ _ _ M
+  (sheafifyPushforwardComparison_app_comp_pushforward_map_eq_comp φ _ _ _ _ _ M (g := 𝟙 _)
     (oS := (PresheafOfModulesOfCommRing.exteriorPowerOneIso S.obj).hom.app
       ((pushforward φ).obj M).val)
     (oR := (PresheafOfModulesOfCommRing.exteriorPowerOneIso R.obj).hom.app M.val)
     (by rw [exteriorPowerOneIso_hom_app, Iso.inv_hom_id_assoc])
     (by rw [exteriorPowerOneIso_hom_app, Iso.inv_hom_id_assoc]) <|
-  TauCeti.PresheafOfModules.pushforwardExteriorPowerComparison_app_comp_map_exteriorPowerOneIso
-    (commRingCatHom φ) M.val
+    (TauCeti.PresheafOfModules.pushforwardExteriorPowerComparison_app_comp_map_exteriorPowerOneIso
+      (commRingCatHom φ) M.val).trans (Category.comp_id _).symm).trans (Category.comp_id _)
+
+/-- In degree zero, the exterior-power comparison of pushforward is the unit map `S ⟶ φ_* R`,
+read through the identifications `⋀⁰ M ≅ R`. -/
+-- Not `@[simp]`: `exteriorPowerZeroIso_hom_app` unfolds the left-hand side.
+@[reassoc]
+theorem pushforwardExteriorPowerComparison_app_comp_map_exteriorPowerZeroIso
+    (M : SheafOfModules.{u} (ringCatSheaf R)) :
+    (pushforwardExteriorPowerComparison φ 0).app M ≫
+        (pushforward φ).map ((exteriorPowerZeroIso R).hom.app M) =
+      (exteriorPowerZeroIso S).hom.app ((pushforward φ).obj M) ≫ unitToPushforwardObjUnit φ :=
+  sheafifyPushforwardComparison_app_comp_pushforward_map_eq_comp φ _ _ _ _ _ M
+    (oS := (PresheafOfModulesOfCommRing.exteriorPowerZeroIso S.obj).hom.app
+      ((pushforward φ).obj M).val)
+    (oR := (PresheafOfModulesOfCommRing.exteriorPowerZeroIso R.obj).hom.app M.val)
+    -- The closing `rfl` is `Functor.const_obj_obj`, which `rw` cannot use under the dependent
+    -- type of the sheafification counit.
+    (by rw [exteriorPowerZeroIso_hom_app, Iso.inv_hom_id_assoc]; rfl)
+    (by rw [exteriorPowerZeroIso_hom_app, Iso.inv_hom_id_assoc]; rfl) <|
+  (TauCeti.PresheafOfModules.pushforwardExteriorPowerComparison_app_comp_map_exteriorPowerZeroIso
+    (commRingCatHom φ) M.val).trans (congrArg (_ ≫ ·) (by
+      -- Both unit maps act on sections by `φ`.
+      ext U
+      exact (TauCeti.PresheafOfModules.pushforward_ε_app_apply F (commRingCatHom φ) U 1).trans
+        (unitToPushforwardObjUnit_val_app_apply φ (X := U) 1).symm))
 
 -- Adapted from `SheafOfModules.isIso_pushforwardSymmetricPowerComparison`.
 /-- Restriction along a continuous and cocontinuous functor with an isomorphism of coefficient
@@ -205,28 +227,16 @@ sheafified wedge of the images of its factors under the unit. -/
 theorem pullbackExteriorPowerComparison_app_val_app_unit_mk (n : ℕ)
     (M : SheafOfModules.{u} (ringCatSheaf S)) (U : Cᵒᵖ)
     (m : Fin n → PresheafOfModulesOfCommRing.obj (R := S.obj) M.val U) :
-    dsimp% only [Functor.comp_obj, ObjectProperty.ι_obj, Functor.id_obj, Functor.op_obj]
+    dsimp% only [Functor.comp_obj, ObjectProperty.ι_obj, Functor.id_obj, Functor.op_obj,
+      sheafCompose_obj_obj, CommRingCat.forgetToRingCat_obj]
     (((pullbackExteriorPowerComparison adj n).app M).val.app (F.op.obj U)
       ((adj.unit.app ((exteriorPower S n).obj M)).val.app U
-        ((exteriorPowerIso n M).inv.val.app U
-          (((PresheafOfModules.sheafificationAdjunction (𝟙 (ringCatSheaf S).obj)).unit.app
-            ((PresheafOfModulesOfCommRing.exteriorPower (R := S.obj) n).obj M.val)).app U
-            (ModuleCat.exteriorPower.mk
-              (M := PresheafOfModulesOfCommRing.obj (R := S.obj) M.val U) m)))) =
-    (exteriorPowerIso n (G.obj M)).inv.val.app (F.op.obj U)
-      (((PresheafOfModules.sheafificationAdjunction (𝟙 (ringCatSheaf R).obj)).unit.app
-          ((PresheafOfModulesOfCommRing.exteriorPower (R := R.obj) n).obj (G.obj M).val)).app
-            (F.op.obj U)
-        (ModuleCat.exteriorPower.mk
-          (M := PresheafOfModulesOfCommRing.obj (R := R.obj) (G.obj M).val (F.op.obj U))
-          (fun i ↦ (adj.unit.app M).val.app U (m i))))) := by
+        (M.exteriorPowerMk (R := S) U m)) =
+      (G.obj M).exteriorPowerMk (R := R) (F.op.obj U)
+        (fun i ↦ (adj.unit.app M).val.app U (m i))) := by
   have h := ConcreteCategory.congr_hom (congrArg (fun α ↦ α.val.app U)
     (unit_comp_pushforward_pullbackExteriorPowerComparison adj n M))
-    ((exteriorPowerIso n M).inv.val.app U
-      (((PresheafOfModules.sheafificationAdjunction (𝟙 (ringCatSheaf S).obj)).unit.app
-        ((PresheafOfModulesOfCommRing.exteriorPower (R := S.obj) n).obj M.val)).app U
-        (ModuleCat.exteriorPower.mk
-          (M := PresheafOfModulesOfCommRing.obj (R := S.obj) M.val U) m)))
+    (M.exteriorPowerMk (R := S) U m)
   -- As in `pushforwardExteriorPowerComparison_app_val_app_mk`, composites evaluate on sections by
   -- definition; it remains to compute `⋀ⁿ` of the unit and the pushforward comparison on wedges.
   refine h.trans ?_
@@ -257,6 +267,47 @@ instance isIso_pullbackExteriorPowerComparison_one :
   rw [(Iso.eq_comp_inv ((exteriorPowerOneIso R).app _)).mpr
     (pullbackExteriorPowerComparison_app_comp_exteriorPowerOneIso adj M)]
   infer_instance
+
+/-- In degree zero, the pullback comparison is the transpose `G S ⟶ R` of the unit map
+`S ⟶ φ_* R`, read through the identifications `⋀⁰ M ≅ S` and `⋀⁰ (G M) ≅ R`. For `G` the
+pullback of sheaves of modules this transpose is `SheafOfModules.pullbackObjUnitToUnit φ`. -/
+-- Not `@[simp]`: `exteriorPowerZeroIso_hom_app` unfolds the left-hand side.
+@[reassoc]
+theorem pullbackExteriorPowerComparison_app_comp_exteriorPowerZeroIso
+    (M : SheafOfModules.{u} (ringCatSheaf S)) :
+    (pullbackExteriorPowerComparison adj 0).app M ≫
+        (exteriorPowerZeroIso R).hom.app (G.obj M) =
+      G.map ((exteriorPowerZeroIso S).hom.app M) ≫
+        (adj.homEquiv (unit (ringCatSheaf S)) (unit (ringCatSheaf R))).symm
+          (unitToPushforwardObjUnit φ) := by
+  apply (adj.homEquiv _ _).injective
+  rw [Adjunction.homEquiv_unit, Adjunction.homEquiv_unit, Functor.map_comp,
+    unit_comp_pushforward_pullbackExteriorPowerComparison_assoc,
+    pushforwardExteriorPowerComparison_app_comp_map_exteriorPowerZeroIso,
+    Functor.map_comp, Adjunction.unit_naturality_assoc, ← Adjunction.homEquiv_unit]
+  -- The transpose of the transpose of the unit map is the unit map itself.
+  simp only [Functor.const_obj_obj, Equiv.apply_symm_apply]
+  exact ((exteriorPowerZeroIso S).hom.naturality_assoc _ _).trans
+    (congrArg (_ ≫ ·) (Category.id_comp _))
+
+/-- The pullback comparison is an isomorphism in degree zero whenever the transpose `G S ⟶ R` of
+the unit map `S ⟶ φ_* R` is. -/
+theorem isIso_pullbackExteriorPowerComparison_zero
+    (h : IsIso ((adj.homEquiv (unit (ringCatSheaf S)) (unit (ringCatSheaf R))).symm
+      (unitToPushforwardObjUnit φ))) :
+    IsIso (pullbackExteriorPowerComparison adj 0) := by
+  rw [NatTrans.isIso_iff_isIso_app]
+  intro M
+  rw [(Iso.eq_comp_inv ((exteriorPowerZeroIso R).app _)).mpr
+    (pullbackExteriorPowerComparison_app_comp_exteriorPowerZeroIso adj M)]
+  exact IsIso.comp_isIso' (IsIso.comp_isIso' inferInstance h) inferInstance
+
+/-- The comparison for pullback of sheaves of modules is an isomorphism in degree zero whenever
+`SheafOfModules.pullbackObjUnitToUnit φ` is, for instance when the functor of sites is final. -/
+instance isIso_pullbackExteriorPowerComparison_zero_of_isIso_pullbackObjUnitToUnit
+    [(pushforward.{u} φ).IsRightAdjoint] [h : IsIso (pullbackObjUnitToUnit φ)] :
+    IsIso (pullbackExteriorPowerComparison (pullbackPushforwardAdjunction.{u} φ) 0) :=
+  isIso_pullbackExteriorPowerComparison_zero (pullbackPushforwardAdjunction.{u} φ) h
 
 end
 

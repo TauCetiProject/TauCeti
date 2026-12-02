@@ -51,7 +51,7 @@ part of a summatory function at the rescaled cutoff `x / N(P)`.
 
 Two lemmas move a summatory function between the three carriers.
 `TauCeti.idealSummatory_eq_primePowerSummatory` reads an ideal weight vanishing off the prime
-powers as a prime-power weight, and `TauCeti.idealSummatory_eq_sum_range_normFiber` regroups an
+powers as a prime-power weight, and `TauCeti.idealSummatory_eq_sum_range_absNormFiber` regroups an
 ideal summatory function into the partial sum, over `n ≤ ⌊x⌋₊`, of the total mass on the norm
 fibre at `n`; `TauCeti.idealSummatory_eq_sum_Icc_normCoeff` writes the same regrouping as a
 partial sum of `TauCeti.normCoeff`.  Together they present a sum over prime powers as a partial
@@ -138,40 +138,40 @@ theorem two_le_absNorm_asIdeal_real (v : HeightOneSpectrum (𝓞 K)) :
 
 /-- The absolute norm of a prime-power ideal is at least `2`, as a real number. -/
 theorem two_le_absNorm_idealPrimePower_real (A : IdealPrimePower K) :
-    (2 : ℝ) ≤ Ideal.absNorm (A.1 : Ideal (𝓞 K)) := by
-  have hne_zero : Ideal.absNorm (A.1 : Ideal (𝓞 K)) ≠ 0 :=
-    Ideal.absNorm_ne_zero_of_nonZeroDivisors A.1
-  have hne_one : Ideal.absNorm (A.1 : Ideal (𝓞 K)) ≠ 1 := fun h ↦
+    (2 : ℝ) ≤ Ideal.absNorm (A.val : Ideal (𝓞 K)) := by
+  have hne_zero : Ideal.absNorm (A.val : Ideal (𝓞 K)) ≠ 0 :=
+    Ideal.absNorm_ne_zero_of_nonZeroDivisors A.val
+  have hne_one : Ideal.absNorm (A.val : Ideal (𝓞 K)) ≠ 1 := fun h ↦
     A.property.not_isUnit (Ideal.isUnit_iff.mpr (Ideal.absNorm_eq_one_iff.mp h))
-  have hnorm : 2 ≤ Ideal.absNorm (A.1 : Ideal (𝓞 K)) := by omega
+  have hnorm : 2 ≤ Ideal.absNorm (A.val : Ideal (𝓞 K)) := by omega
   exact_mod_cast hnorm
 
 /-! ### The prime base and the exponent of a prime-power ideal -/
 
 /-- The **exponent** of a prime-power ideal `A`: the unique `k ≥ 1` with `A = 𝔭 ^ k`. -/
 noncomputable def primePowerExponent (A : IdealPrimePower K) : ℕ :=
-  A.2.choose_spec.choose
+  A.property.choose_spec.choose
 
 /-- The **prime base** of a prime-power ideal `A`: the unique height-one prime `𝔭` with
 `A = 𝔭 ^ k` for some `k ≥ 1`. -/
 noncomputable def primePowerBase (A : IdealPrimePower K) : HeightOneSpectrum (𝓞 K) where
-  asIdeal := A.2.choose
-  isPrime := Ideal.isPrime_of_prime A.2.choose_spec.choose_spec.1
-  ne_bot := A.2.choose_spec.choose_spec.1.ne_zero
+  asIdeal := A.property.choose
+  isPrime := Ideal.isPrime_of_prime A.property.choose_spec.choose_spec.1
+  ne_bot := A.property.choose_spec.choose_spec.1.ne_zero
 
 /-- The ideal underlying the prime base of a prime-power ideal is prime. -/
 theorem prime_primePowerBase (A : IdealPrimePower K) : Prime (primePowerBase A).asIdeal :=
-  A.2.choose_spec.choose_spec.1
+  A.property.choose_spec.choose_spec.1
 
 omit [NumberField K] in
 /-- The exponent of a prime-power ideal is positive. -/
 theorem primePowerExponent_pos (A : IdealPrimePower K) : 0 < primePowerExponent A :=
-  A.2.choose_spec.choose_spec.2.1
+  A.property.choose_spec.choose_spec.2.1
 
 /-- The defining factorization of a prime-power ideal. -/
 theorem primePowerBase_pow_primePowerExponent (A : IdealPrimePower K) :
     (primePowerBase A).asIdeal ^ primePowerExponent A = (A : Ideal (𝓞 K)) :=
-  A.2.choose_spec.choose_spec.2.2
+  A.property.choose_spec.choose_spec.2.2
 
 /-- The prime base is determined by any factorization of `A` as a power of a prime. -/
 theorem primePowerBase_asIdeal_eq {A : IdealPrimePower K} {P : Ideal (𝓞 K)} (hP : Prime P)
@@ -321,13 +321,13 @@ theorem idealsLE_eq_empty_of_lt_one {x : ℝ} (hx : x < 1) : idealsLE K x = ∅ 
 
 /-- At the cutoff `1` the only nonzero integral ideal counted is the unit ideal. -/
 theorem idealsLE_one : idealsLE K 1 = {1} := by
-  have h : idealsLE K 1 = normFiber K 1 := by
+  have h : idealsLE K 1 = Ideal.absNormFiber (𝓞 K) 1 := by
     ext I
-    rw [mem_normLE, mem_normFiber]
+    rw [mem_normLE, Ideal.mem_absNormFiber]
     exact ⟨fun hI ↦ by
       exact_mod_cast le_antisymm hI (one_le_absNorm_real_of_nonZeroDivisors I),
       fun hI ↦ by simp [hI]⟩
-  rw [h, normFiber_one]
+  rw [h, Ideal.absNormFiber_one]
 
 open Classical in
 /-- **The multiples of a nonzero ideal below a cutoff.** The nonzero integral ideals of absolute
@@ -344,7 +344,7 @@ theorem idealsLE_filter_dvd (P : (Ideal (𝓞 K))⁰) (x : ℝ) :
   · rintro ⟨hle, J, hJ⟩
     have hJ0 : J ≠ 0 := by
       rintro rfl
-      exact mem_nonZeroDivisors_iff_ne_zero.mp I.2 (by simpa using hJ)
+      exact mem_nonZeroDivisors_iff_ne_zero.mp I.property (by simpa using hJ)
     refine ⟨⟨J, mem_nonZeroDivisors_of_ne_zero hJ0⟩, ?_, Subtype.ext hJ.symm⟩
     rw [le_div_iff₀ hP]
     calc (Ideal.absNorm J : ℝ) * Ideal.absNorm (P : Ideal (𝓞 K))
@@ -386,7 +386,7 @@ theorem card_primesLE_le_card_idealsLE (x : ℝ) : (primesLE K x).card ≤ (idea
 theorem card_primePowersLE_le_card_idealsLE (x : ℝ) :
     (primePowersLE K x).card ≤ (idealsLE K x).card := by
   refine Finset.card_le_card_of_injOn
-    (fun A : IdealPrimePower K => (A.1 : (Ideal (𝓞 K))⁰))
+    (fun A : IdealPrimePower K => (A.val : (Ideal (𝓞 K))⁰))
     (fun A hA => ?_) (fun A _ B _ h => ?_)
   · simpa using (mem_normLE _).mp hA
   · apply Subtype.ext
@@ -499,7 +499,7 @@ theorem idealSummatory_ite_dvd {M : Type*} [AddCommMonoid M] (P : (Ideal (𝓞 K
       idealSummatory K (fun J ↦ w (P * J)) (x / Ideal.absNorm (P : Ideal (𝓞 K))) := by
   rw [idealSummatory_apply, ← Finset.sum_filter, idealsLE_filter_dvd, idealSummatory_apply,
     Finset.sum_image fun a _ b _ h ↦
-      Subtype.ext (mul_left_cancel₀ (mem_nonZeroDivisors_iff_ne_zero.mp P.2)
+      Subtype.ext (mul_left_cancel₀ (mem_nonZeroDivisors_iff_ne_zero.mp P.property)
         (by simpa using congrArg (fun I : (Ideal (𝓞 K))⁰ ↦ (I : Ideal (𝓞 K))) h))]
 
 variable {K}
@@ -553,9 +553,9 @@ open Classical in
 fibre at `n`, as soon as `n` is at most `⌊x⌋₊`. -/
 private theorem idealsLE_filter_absNorm_eq {n : ℕ} {x : ℝ} (hn : n ≤ ⌊x⌋₊) (hx : 0 ≤ x) :
     (idealsLE K x).filter (fun I : (Ideal (𝓞 K))⁰ ↦ Ideal.absNorm (I : Ideal (𝓞 K)) = n) =
-      normFiber K n := by
+      Ideal.absNormFiber (𝓞 K) n := by
   ext I
-  simp only [Finset.mem_filter, mem_normLE, mem_normFiber]
+  simp only [Finset.mem_filter, mem_normLE, Ideal.mem_absNormFiber]
   refine ⟨fun hI ↦ hI.2, fun hI ↦ ⟨?_, hI⟩⟩
   rw [hI]
   exact (Nat.cast_le.mpr hn).trans (Nat.floor_le hx)
@@ -566,9 +566,10 @@ the nonzero integral ideals of absolute norm at most `x` is the sum, over the na
 
 This is the finite form of norm regrouping: it reads a summatory function over ideals as a
 partial sum of the `ArithmeticFunction` obtained from the same weight by `TauCeti.normCoeff`. -/
-theorem idealSummatory_eq_sum_range_normFiber {M : Type*} [AddCommMonoid M]
+theorem idealSummatory_eq_sum_range_absNormFiber {M : Type*} [AddCommMonoid M]
     (w : (Ideal (𝓞 K))⁰ → M) (x : ℝ) :
-    idealSummatory K w x = ∑ n ∈ Finset.range (⌊x⌋₊ + 1), ∑ I ∈ normFiber K n, w I := by
+    idealSummatory K w x =
+      ∑ n ∈ Finset.range (⌊x⌋₊ + 1), ∑ I ∈ Ideal.absNormFiber (𝓞 K) n, w I := by
   classical
   rcases lt_or_ge x 1 with hx | hx
   · rw [idealSummatory_eq_zero_of_lt_one K w hx, Nat.floor_eq_zero.mpr hx]
@@ -586,10 +587,10 @@ theorem idealSummatory_eq_sum_range_normFiber {M : Type*} [AddCommMonoid M]
 coefficients of `f`, in the `Finset.Icc 1` form of Mathlib's `LSeries_eq_mul_integral`. -/
 theorem idealSummatory_eq_sum_Icc_normCoeff (f : IdealArithmeticFunction K) (x : ℝ) :
     idealSummatory K f x = ∑ n ∈ Finset.Icc 1 ⌊x⌋₊, normCoeff K f n := by
-  rw [idealSummatory_eq_sum_range_normFiber, Nat.range_succ_eq_Icc_zero,
+  rw [idealSummatory_eq_sum_range_absNormFiber, Nat.range_succ_eq_Icc_zero,
     ← Finset.insert_Icc_add_one_left_eq_Icc (Nat.zero_le _), Finset.sum_insert (by simp),
-    normFiber_zero, Finset.sum_empty, zero_add, zero_add]
-  exact Finset.sum_congr rfl fun n _ ↦ (normCoeff_eq_sum_normFiber K f n).symm
+    Ideal.absNormFiber_zero, Finset.sum_empty, zero_add, zero_add]
+  exact Finset.sum_congr rfl fun n _ ↦ (normCoeff_eq_sum_absNormFiber K f n).symm
 
 /-- **An ideal weight concentrated on the prime powers, read as a prime-power weight.** An ideal
 weight vanishing off the prime-power ideals has the same summatory function as its restriction to
@@ -605,7 +606,7 @@ theorem idealSummatory_eq_primePowerSummatory {M : Type*} [AddCommMonoid M]
       I ∈ (primePowersLE K x).image (fun A : IdealPrimePower K ↦ (A : (Ideal (𝓞 K))⁰)) ↔
         IsPrimePow (I : Ideal (𝓞 K)) ∧ (Ideal.absNorm (I : Ideal (𝓞 K)) : ℝ) ≤ x := by
     simp only [Finset.mem_image, mem_normLE]
-    exact ⟨fun ⟨A, hA, hAI⟩ ↦ ⟨hAI ▸ A.2, hAI ▸ hA⟩, fun ⟨h, hI⟩ ↦ ⟨⟨I, h⟩, hI, rfl⟩⟩
+    exact ⟨fun ⟨A, hA, hAI⟩ ↦ ⟨hAI ▸ A.property, hAI ▸ hA⟩, fun ⟨h, hI⟩ ↦ ⟨⟨I, h⟩, hI, rfl⟩⟩
   rw [idealSummatory_apply, primePowerSummatory_apply]
   calc ∑ I ∈ idealsLE K x, v I
       = ∑ I ∈ (primePowersLE K x).image

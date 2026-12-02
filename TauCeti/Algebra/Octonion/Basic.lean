@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.CrossProduct
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import Mathlib.RingTheory.Finiteness.Prod
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # The split octonions
@@ -45,11 +46,12 @@ nothing more.
 ## Main definitions
 
 * `TauCeti.Octonion`: the split octonions over `R`, as Zorn vector matrices, with their
-  `NonAssocRing` and `Module R` structure and the two scalar towers.
+  `NonAssocRing` and `Module R` structure and compatible scalar actions.
 * `TauCeti.Octonion.conj`: octonion conjugation `⟨a, b, v, w⟩ ↦ ⟨b, a, -v, -w⟩`, an `R`-linear
   involution.
 * `TauCeti.Octonion.trace` and `TauCeti.Octonion.norm`: the trace `a + b` and the norm
   `a * b - v ⬝ᵥ w` of the composition algebra.
+* `TauCeti.Octonion.map`: coordinatewise transport along a coefficient ring homomorphism.
 * `TauCeti.Octonion.intCast`: coordinatewise transport of integral octonions to another ring.
 * `TauCeti.Octonion.trialityTrilinearForm`: the trace of a triple octonion product as a bundled
   trilinear form.
@@ -89,6 +91,8 @@ nothing more.
 * `TauCeti.Octonion.nondegenerate_associated_normQuadraticForm`: the symmetric bilinear form of the
   norm is nondegenerate when `2` is invertible.
 * `TauCeti.Octonion.exists_eq_smul_one_of_forall_mul_mul_eq`: the nucleus of `𝕆` is the scalars.
+* `TauCeti.Octonion.eq_zero_of_forall_smul_self_eq_smul_one`: a linear functional `f` with
+  `f y • y` a multiple of `1` for every `y` vanishes.
 * `TauCeti.Octonion.finrank_imaginary`: the imaginary octonions, the trace-zero subspace, are
   `7`-dimensional. The derivation algebra `Der 𝕆` is `TauCeti.derivationLieAlgebra R (Octonion R)`
   (`TauCeti/Algebra/Lie/Derivation/Basic.lean`), of rank `14` by
@@ -215,6 +219,13 @@ instance [SMul S R] : SMul S (Octonion R) :=
 @[simp] theorem smul_b [SMul S R] (s : S) (x : Octonion R) : (s • x).b = s • x.b := (rfl)
 @[simp] theorem smul_v [SMul S R] (s : S) (x : Octonion R) : (s • x).v = s • x.v := (rfl)
 @[simp] theorem smul_w [SMul S R] (s : S) (x : Octonion R) : (s • x).w = s • x.w := (rfl)
+
+/-- Compatible scalar actions on coefficients induce compatible actions on octonions. -/
+instance {K L : Type*} [SMul K L] [SMul L R] [SMul K R] [IsScalarTower K L R] :
+    IsScalarTower K L (Octonion R) where
+  smul_assoc k l x := by
+    refine Octonion.ext ?_ ?_ (funext fun i => ?_) (funext fun i => ?_) <;>
+      exact smul_assoc k l _
 
 instance [AddCommMonoid R] : AddCommMonoid (Octonion R) :=
   Function.Injective.addCommMonoid (fun x : Octonion R => (x.a, x.b, x.v, x.w))
@@ -369,6 +380,45 @@ def trace : Octonion R →ₗ[R] R where
   map_smul' _ _ := by simp [smul_eq_mul, mul_add]
 
 @[simp] theorem trace_apply (x : Octonion R) : trace x = x.a + x.b := (rfl)
+
+section CoefficientMap
+
+variable [CommRing S] {T : Type*} [CommRing T]
+
+/-- Apply a coefficient homomorphism to all entries of a Zorn vector matrix. -/
+def map (f : R →+* S) : Octonion R →+* Octonion S where
+  toFun x := ⟨f x.a, f x.b, f ∘ x.v, f ∘ x.w⟩
+  map_zero' := by
+    refine Octonion.ext ?_ ?_ (funext fun i => ?_) (funext fun i => ?_) <;> simp
+  map_one' := by
+    refine Octonion.ext ?_ ?_ (funext fun i => ?_) (funext fun i => ?_) <;> simp
+  map_add' x y := by
+    refine Octonion.ext ?_ ?_ (funext fun i => ?_) (funext fun i => ?_) <;> simp
+  map_mul' x y := by
+    refine Octonion.ext ?_ ?_ (funext fun i => ?_) (funext fun i => ?_)
+    · simp [RingHom.map_dotProduct]
+    · simp [RingHom.map_dotProduct]
+    · fin_cases i <;> simp [cross_apply, Matrix.vecHead, Matrix.vecTail, smul_eq_mul]
+    · fin_cases i <;> simp [cross_apply, Matrix.vecHead, Matrix.vecTail, smul_eq_mul]
+
+@[simp] theorem map_a (f : R →+* S) (x : Octonion R) : (map f x).a = f x.a := (rfl)
+@[simp] theorem map_b (f : R →+* S) (x : Octonion R) : (map f x).b = f x.b := (rfl)
+@[simp] theorem map_v (f : R →+* S) (x : Octonion R) : (map f x).v = f ∘ x.v := (rfl)
+@[simp] theorem map_w (f : R →+* S) (x : Octonion R) : (map f x).w = f ∘ x.w := (rfl)
+
+@[simp] theorem map_id : map (RingHom.id R) = RingHom.id (Octonion R) := by
+  ext x <;> rfl
+
+@[simp] theorem map_comp (f : S →+* T) (g : R →+* S) :
+    map (f.comp g) = (map f).comp (map g) := by
+  ext x <;> rfl
+
+@[simp] theorem map_smul (f : R →+* S) (r : R) (x : Octonion R) :
+    map f (r • x) = f r • map f x := by
+  refine Octonion.ext ?_ ?_ (funext fun i => ?_) (funext fun i => ?_) <;>
+    simp [smul_eq_mul]
+
+end CoefficientMap
 
 /-- Transport an integral octonion coordinatewise to a ring. -/
 def intCast (S : Type*) [Ring S] (x : Octonion ℤ) : Octonion S :=
@@ -712,7 +762,7 @@ by its norm. -/
 @[simp, grind =]
 theorem mul_mul_conj (x y : Octonion R) : x * y * conj y = norm y • x := by
   have h := congrArg conj (conj_mul_mul (conj y) (conj x))
-  simpa only [conj_mul, conj_conj, map_smul, norm_conj] using h
+  simpa only [conj_mul, conj_conj, _root_.map_smul, norm_conj] using h
 
 /-- Conjugate cancellation through the conjugate of a product: `x * conj (y * x) = N x • conj y`.
 Not a `simp` lemma, since `TauCeti.Octonion.conj_mul` rewrites its left-hand side. -/
@@ -743,7 +793,7 @@ theorem mul_mul_conj_add_mul_mul_conj (x y z : Octonion R) :
     z * x * conj y + z * y * conj x =
       QuadraticMap.polar (normQuadraticForm R) x y • z := by
   have h := congrArg conj (conj_mul_mul_add_conj_mul_mul (conj x) (conj y) (conj z))
-  simpa only [map_add, map_smul, conj_mul, conj_conj, polar_normQuadraticForm_conj,
+  simpa only [map_add, _root_.map_smul, conj_mul, conj_conj, polar_normQuadraticForm_conj,
     add_comm] using h
 
 /-! ### The Moufang identities
@@ -849,12 +899,13 @@ theorem trace_surjective : Function.Surjective (trace : Octonion R →ₗ[R] R) 
 transport the dimension count in `TauCeti.Octonion.finrank_imaginary`. -/
 private def imaginaryLinearEquivProd (R : Type*) [CommRing R] :
     imaginary R ≃ₗ[R] R × (Fin 3 → R) × (Fin 3 → R) where
-  toFun x := (x.1.a, x.1.v, x.1.w)
+  toFun x := (x.val.a, x.val.v, x.val.w)
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   invFun p := ⟨⟨p.1, -p.1, p.2.1, p.2.2⟩, by simp⟩
   left_inv x :=
-    Subtype.ext (Octonion.ext rfl (neg_eq_iff_add_eq_zero.mpr (mem_imaginary.mp x.2)) rfl rfl)
+    Subtype.ext (Octonion.ext rfl (neg_eq_iff_add_eq_zero.mpr (mem_imaginary.mp x.property)) rfl
+        rfl)
   right_inv _ := rfl
 
 /-- **The imaginary split octonions are `7`-dimensional**: a vanishing trace pins the second
@@ -908,6 +959,28 @@ theorem exists_eq_smul_one_of_forall_mul_mul_eq {c : Octonion R}
     (funext fun j => ?_)⟩
   · fin_cases j <;> simp [v₀, v₁, v₂]
   · fin_cases j <;> simp [w₀, w₁, w₂]
+
+/-- **A linear functional `f` on `𝕆` with `f y • y` a multiple of `1` for every `y` vanishes**,
+over every commutative ring: the multiples `c y` are arbitrary. Applied to
+`trace (D y) • y = ⟨y, D y⟩ • 1` it shows that a derivation `D` has trace-zero values, and applied
+to the transported rank-two equation `(trace (g x) - trace x) • g x = (norm (g x) - norm x) • 1` of
+an automorphism `g`, that `g` preserves the trace. -/
+theorem eq_zero_of_forall_smul_self_eq_smul_one {f : Octonion R →ₗ[R] R} {c : Octonion R → R}
+    (h : ∀ y, f y • y = c y • 1) : f = 0 := by
+  -- The two diagonal entries of the relation at the idempotent `e = ⟨1, 0, 0, 0⟩` give `f e = 0`;
+  -- comparing them at `y` and at `y + e` then gives `f y = 0`.
+  ext y
+  set e : Octonion R := ⟨1, 0, 0, 0⟩
+  have hea := congrArg Octonion.a (h e)
+  have heb := congrArg Octonion.b (h e)
+  have hya := congrArg Octonion.a (h y)
+  have hyb := congrArg Octonion.b (h y)
+  have hyea := congrArg Octonion.a (h (y + e))
+  have hyeb := congrArg Octonion.b (h (y + e))
+  simp only [map_add, smul_a, smul_b, add_a, add_b, one_a, one_b, smul_eq_mul, mul_one, e,
+    mul_zero, add_zero] at hea heb hya hyb hyea hyeb
+  rw [LinearMap.zero_apply]
+  linear_combination hyea - hyeb - hya + hyb - (y.a + 1 - y.b) * hea + (y.a + 1 - y.b) * heb
 
 end Octonion
 

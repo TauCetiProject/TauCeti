@@ -273,7 +273,7 @@ order of the nondegenerate module of glue words. -/
 theorem isLagrangian_a11d7e6GlueSubgroup :
     (FiniteQuadraticModule.pi fun i ↦ (a11d7e6 i).glueAlphabet
       (isSimplyLaced_a11d7e6 i)).IsLagrangian a11d7e6GlueSubgroup :=
-  isIsotropic_a11d7e6GlueSubgroup.isLagrangian_of_card_sq_eq _
+  isIsotropic_a11d7e6GlueSubgroup.isLagrangian_of_card_sq_eq
     (isNondegenerate_pi_glueAlphabet _ _)
     (by rw [natCard_a11d7e6GlueSubgroup, natCard_pi_glueAlphabet_a11d7e6]; norm_num)
 
@@ -414,7 +414,7 @@ theorem coe_a11d7e6GlueDual :
 /-- `a11d7e6GlueVector` lies in the dual carrier of `A₁₁ ⊥ D₇ ⊥ E₆`. -/
 theorem a11d7e6GlueVector_mem_dualCarrier :
     a11d7e6GlueVector ∈ a11d7e6RootLattice.dualCarrier :=
-  a11d7e6GlueDual.2
+  a11d7e6GlueDual.property
 
 /-- The `A₁₁` component of `a11d7e6GlueVector` is the first fundamental weight `ω₁`. -/
 @[simp]
@@ -527,7 +527,7 @@ theorem form_a11d7e6GlueVector_self :
           hform (Isometry.ofEq (rootLattice_E6 (isSimplyLaced_a11d7e6 2)))
             (by rw [a11d7e6GlueVector_two]; exact Isometry.ofEq_apply _ _)
       _ = 4 / 3 := form_typeE₆MinusculeWeight_self
-  rw [a11d7e6Lattice_form, pi_form, piForm_apply, Fin.sum_univ_three, h0, h1, h2]
+  rw [a11d7e6Lattice_form, pi_form, LinearMap.BilinForm.pi_apply, Fin.sum_univ_three, h0, h1, h2]
   norm_num
 
 /-- The discriminant class of `(k : ℤ) • a11d7e6GlueDual` corresponds to `k • [111]`. -/

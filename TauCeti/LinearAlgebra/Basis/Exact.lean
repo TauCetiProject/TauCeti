@@ -34,6 +34,8 @@ transition matrix between two such bases is block upper triangular
 * `Module.Basis.eq_reindex_ofExactLift`: the same for a basis indexed by `Fin (m + n)`.
 * `Module.Basis.coe_reindex_ofExactLift`: indexed by `Fin (m + n)`, the basis `ofExactLift` is
   `Fin.append (f ∘ a) s`.
+* `Module.Basis.coe_reindex_finAddFlip_ofExactLift`: further reindexed by `finAddFlip`, it is
+  `Fin.append s (f ∘ a)`.
 * `Module.Basis.exists_coe_eq_append_lift`: for surjective `g`, some lifts `s` of `c` give such a
   basis `Fin.append (f ∘ a) s`.
 * `Module.Basis.ofExactLift_det_eq_mul`: the determinant with respect to such a basis of a family
@@ -56,6 +58,8 @@ noncomputable section
 
 namespace Module.Basis
 
+section Semiring
+
 variable {R A B C : Type*} [Semiring R] [AddCommGroup A] [AddCommGroup B] [AddCommGroup C]
   [Module R A] [Module R B] [Module R C] {f : A →ₗ[R] B} {g : B →ₗ[R] C} {κ σ : Type*}
   (hf : Function.Injective f) (hfg : Function.Exact f g)
@@ -64,21 +68,19 @@ variable {R A B C : Type*} [Semiring R] [AddCommGroup A] [AddCommGroup B] [AddCo
 `C`. -/
 private def exactLiftEquiv (c : Basis σ R C) (s : σ → B) (hs : ∀ j, g (s j) = c j) :
     B ≃ₗ[R] A × C :=
-  (hfg.splitSurjectiveEquiv hf ⟨c.constr ℕ s, c.ext fun j ↦ by simp [hs]⟩).1
+  (hfg.splitSurjectiveEquiv hf ⟨c.constr ℕ s, c.ext fun j ↦ by simp [hs]⟩).val
 
 variable {hf hfg}
 
 private theorem exactLiftEquiv_apply (c : Basis σ R C) (s : σ → B) (hs : ∀ j, g (s j) = c j)
     (x : A) : exactLiftEquiv hf hfg c s hs (f x) = (x, 0) := by
-  have := congrArg (fun φ : A →ₗ[R] B ↦ exactLiftEquiv hf hfg c s hs (φ x))
-    (hfg.splitSurjectiveEquiv hf ⟨c.constr ℕ s, c.ext fun j ↦ by simp [hs]⟩).2.1
-  simpa [exactLiftEquiv] using this
+  rw [exactLiftEquiv, ← LinearEquiv.eq_symm_apply]
+  exact LinearMap.congr_fun (hfg.splitSurjectiveEquiv hf _).property.1 x
 
 private theorem exactLiftEquiv_apply_snd (c : Basis σ R C) (s : σ → B)
     (hs : ∀ j, g (s j) = c j) (y : B) : (exactLiftEquiv hf hfg c s hs y).2 = g y := by
-  have := congrArg (fun φ : B →ₗ[R] C ↦ φ y)
-    (hfg.splitSurjectiveEquiv hf ⟨c.constr ℕ s, c.ext fun j ↦ by simp [hs]⟩).2.2
-  simpa [exactLiftEquiv] using this.symm
+  rw [exactLiftEquiv]
+  exact (LinearMap.congr_fun (hfg.splitSurjectiveEquiv hf _).property.2 y).symm
 
 private theorem exactLiftEquiv_symm_inr (c : Basis σ R C) (s : σ → B)
     (hs : ∀ j, g (s j) = c j) (j : σ) : (exactLiftEquiv hf hfg c s hs).symm (0, c j) = s j := by
@@ -86,7 +88,7 @@ private theorem exactLiftEquiv_symm_inr (c : Basis σ R C) (s : σ → B)
   -- The inverse of `splitSurjectiveEquiv` sends a splitting `e` to the section `e.symm ∘ₗ inr`,
   -- so the first step holds by definition.
   calc (exactLiftEquiv hf hfg c s hs).symm (0, c j)
-      = ((hfg.splitSurjectiveEquiv hf).symm (hfg.splitSurjectiveEquiv hf l)).1 (c j) := rfl
+      = ((hfg.splitSurjectiveEquiv hf).symm (hfg.splitSurjectiveEquiv hf l)).val (c j) := rfl
     _ = s j := by rw [Equiv.symm_apply_apply, constr_basis]
 
 variable (hf hfg)
@@ -142,14 +144,7 @@ theorem eq_reindex_ofExactLift {m n : ℕ} (a : Basis (Fin m) R A) (c : Basis (F
     (b : Basis (Fin (m + n)) R B) (hb : ∀ i, b (Fin.castAdd n i) = f (a i))
     (hb' : ∀ j, g (b (Fin.natAdd m j)) = c j) :
     b = (ofExactLift hf hfg a c (fun j ↦ b (Fin.natAdd m j)) hb').reindex finSumFinEquiv :=
-  calc b = (b.reindex finSumFinEquiv.symm).reindex finSumFinEquiv :=
-        eq_of_apply_eq fun _ ↦ by simp
-    _ = _ := by
-      rw [eq_ofExactLift hf hfg a c (b.reindex finSumFinEquiv.symm) (by simp [hb])
-        fun j ↦ by simpa using hb' j]
-      congr 2
-      ext j
-      simp
+  eq_of_apply_eq fun k ↦ by induction k using Fin.addCases <;> simp [hb]
 
 /-- Reindexed by `finSumFinEquiv`, the basis `ofExactLift` lists the image of the basis `a` of `A`
 followed by the lifts `s`. -/
@@ -158,6 +153,18 @@ theorem coe_reindex_ofExactLift {m n : ℕ} (a : Basis (Fin m) R A) (c : Basis (
     ⇑((ofExactLift hf hfg a c s hs).reindex finSumFinEquiv) = Fin.append (f ∘ a) s := by
   funext j
   induction j using Fin.addCases <;> simp
+
+/-- Reindexed by `finSumFinEquiv` and then by the block swap `finAddFlip`, the basis
+`ofExactLift` lists the lifts `s` followed by the image of the basis `a` of `A`. -/
+theorem coe_reindex_finAddFlip_ofExactLift {m n : ℕ} (a : Basis (Fin m) R A)
+    (c : Basis (Fin n) R C) (s : Fin n → B) (hs : ∀ j, g (s j) = c j) :
+    ⇑(((ofExactLift hf hfg a c s hs).reindex finSumFinEquiv).reindex finAddFlip) =
+      Fin.append s (f ∘ a) := by
+  rw [coe_reindex, coe_reindex_ofExactLift]
+  funext j
+  induction j using Fin.addCases with
+  | left j => simp [(Equiv.symm_apply_eq _).2 (finAddFlip_apply_natAdd j m).symm]
+  | right i => simp [(Equiv.symm_apply_eq _).2 (finAddFlip_apply_castAdd i n).symm]
 
 include hf hfg in
 /-- In a short exact sequence `0 → A → B → C → 0`, a basis `a` of `A` and a basis `c` of `C`
@@ -169,13 +176,14 @@ theorem exists_coe_eq_append_lift (hg : Function.Surjective g) {m n : ℕ} (a : 
   ⟨Function.surjInv hg ∘ c, _, funext fun _ ↦ Function.surjInv_eq hg _,
     coe_reindex_ofExactLift hf hfg a c _ fun _ ↦ Function.surjInv_eq hg _⟩
 
+end Semiring
+
 section CommSemiring
 
 variable {R A B C : Type*} [CommSemiring R] [AddCommGroup A] [AddCommGroup B] [AddCommGroup C]
   [Module R A] [Module R B] [Module R C] {f : A →ₗ[R] B} {g : B →ₗ[R] C} {κ σ : Type*}
   (hf : Function.Injective f) (hfg : Function.Exact f g)
-  (a a' : Basis κ R A) (c c' : Basis σ R C) (s s' : σ → B)
-  (hs : ∀ j, g (s j) = c j) (hs' : ∀ j, g (s' j) = c' j)
+  (a : Basis κ R A) (c : Basis σ R C) (s : σ → B) (hs : ∀ j, g (s j) = c j)
 
 /-- The matrix with respect to `ofExactLift a c s` of a family `v` of `B`, made of the images of a
 family `x` of `A` followed by lifts of a family `y` of `C`, is block upper triangular, with

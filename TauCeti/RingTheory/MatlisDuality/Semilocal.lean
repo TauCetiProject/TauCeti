@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.HopkinsLevitzki
-public import TauCeti.Algebra.Module.Injective.Cogenerator
+public import TauCeti.Algebra.Module.Injective.Cogenerator.Basic
 public import TauCeti.Algebra.Module.Injective.Envelope.Existence
+public import TauCeti.Algebra.Module.Injective.SelfInjective
 import Mathlib.RingTheory.SimpleModule.InjectiveProjective
+import TauCeti.RingTheory.Jacobson.Basic
 
 /-!
 # Matlis duality over a semilocal ring
@@ -23,7 +25,7 @@ there up to evaluation. No locality is assumed; over a local ring `R ⧸ J(R)` i
 the case treated in `TauCeti/RingTheory/MatlisDuality/FiniteLength.lean`.
 
 The argument applies the cogenerator criteria of
-`TauCeti/Algebra/Module/Injective/Cogenerator.lean`: an injective module `E` such that
+`TauCeti/Algebra/Module/Injective/Cogenerator/Basic.lean`: an injective module `E` such that
 `Hom_R(R ⧸ 𝔪, E)` has length one for every maximal ideal `𝔪` gives a duality preserving length,
 with biduality on modules of finite length. For the injective hull of `R ⧸ J(R)`, every map from
 `R ⧸ 𝔪` lands in the essential image of `R ⧸ J(R)`, and `Hom_R(R ⧸ 𝔪, R ⧸ J(R))` is simple:
@@ -40,10 +42,19 @@ at most one-dimensional over `R ⧸ 𝔪` because `J(R)` is a radical ideal.
   `TauCeti.IsInjectiveEnvelope.bijective_applyₗ_quotient_jacobson`: Matlis duality for modules of
   finite length over `R`.
 * `TauCeti.isInjectiveEnvelope_quotEquivOfEqBot_jacobson`: over a semisimple commutative ring,
-  for instance a field, `R` itself is the injective hull of `R ⧸ J(R)`.
+  for instance a field, `R` itself is the injective hull of `R ⧸ J(R)`, so that `E = R` satisfies
+  this hypothesis (`TauCeti.length_quotient_linearMap_self_eq_one`); such a ring is injective over
+  itself (`TauCeti.moduleInjective_self_of_isSemisimpleRing`, in
+  `TauCeti/Algebra/Module/Injective/SelfInjective.lean`).
+* `TauCeti.isFiniteLength_of_forall_isMaximal` and `TauCeti.finite_of_forall_isMaximal`: over a
+  commutative Artinian ring, an injective `E` with each `Hom_R(R ⧸ 𝔪, E)` of length one has finite
+  length.
 * `TauCeti.IsInjectiveEnvelope.isFiniteLength_quotient_jacobson` and
   `TauCeti.exists_isInjectiveEnvelope_quotient_jacobson`: over a commutative Artinian ring, every
-  injective hull of `R ⧸ J(R)` has finite length, and one exists in the universe of `R`.
+  injective hull of `R ⧸ J(R)` has finite length, and one exists in any universe in which `R`
+  is small.
+* `TauCeti.exists_injective_finite_length_quotient_linearMap_eq_one`: over a commutative Artinian
+  ring, a finitely generated injective `E` with each `Hom_R(R ⧸ 𝔪, E)` of length one exists.
 
 ## References
 
@@ -81,8 +92,6 @@ theorem length_linearMap_quotient_jacobson_eq_one (𝔪 : Ideal R) [h𝔪 : 𝔪
   -- Two elements of the layer are proportional, since `J(R)` is a radical ideal.
   refine isSimpleModule_iff_toSpanSingleton_surjective.mpr
     ⟨(𝔪.quotientLinearMapEquivTorsionBySet _).symm.toEquiv.nontrivial, fun x hx y => ?_⟩
-  have hJ : (Ring.jacobson R).IsRadical := by
-    simpa only [Ideal.jacobson_bot] using Ideal.isRadical_jacobson (⊥ : Ideal R)
   have hsmul (r : R) (z : R ⧸ Ring.jacobson R) : r • z = Ideal.Quotient.mk _ r * z := by
     rw [Algebra.smul_def, Ideal.Quotient.algebraMap_eq]
   obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (x : R ⧸ Ring.jacobson R)
@@ -91,7 +100,7 @@ theorem length_linearMap_quotient_jacobson_eq_one (𝔪 : Ideal R) [h𝔪 : 𝔪
     have h0 := (Submodule.mem_torsionBySet_iff _ _).mp x.prop ⟨a, ha𝔪⟩
     rw [hsmul, ← ha, ← map_mul, Ideal.Quotient.eq_zero_iff_mem, ← pow_two] at h0
     rw [Submodule.coe_zero, ← ha, Ideal.Quotient.eq_zero_iff_mem]
-    exact hJ ⟨2, h0⟩
+    exact Ring.isRadical_jacobson R ⟨2, h0⟩
   obtain ⟨c, i, hi, hci⟩ := h𝔪.exists_inv ha𝔪
   have hiy := (Submodule.mem_torsionBySet_iff _ _).mp y.prop ⟨i, hi⟩
   rw [hsmul, ← hb, ← map_mul, Ideal.Quotient.eq_zero_iff_mem] at hiy
@@ -110,11 +119,11 @@ open LinearMap
 
 section Semilocal
 
-variable {R : Type u} [CommRing R] [IsSemisimpleRing (R ⧸ Ring.jacobson R)]
-  {E : Type v} [AddCommGroup E] [Module R E] [Small.{v} R]
-  {f : R ⧸ Ring.jacobson R →ₗ[R] E}
+section Quotient
 
-omit [Small.{v} R] in
+variable {R : Type u} [CommRing R] [IsSemisimpleRing (R ⧸ Ring.jacobson R)]
+  {E : Type v} [AddCommGroup E] [Module R E] {f : R ⧸ Ring.jacobson R →ₗ[R] E}
+
 /-- In an injective hull of `R ⧸ J(R)`, each simple module occurs once: `Hom_R(R ⧸ 𝔪, E)` has
 length one for every maximal ideal `𝔪`. -/
 theorem IsInjectiveEnvelope.length_quotient_linearMap_eq_one (hf : IsInjectiveEnvelope f)
@@ -132,6 +141,12 @@ theorem IsInjectiveEnvelope.length_quotient_linearMap_eq_one (hf : IsInjectiveEn
     φ.codRestrict _ fun z => hf.isEssential_range.atom_le hatom (LinearMap.mem_range_self φ z),
     LinearMap.ext fun z => ?_⟩
   simp [LinearEquiv.ofInjective_symm_apply]
+
+end Quotient
+
+variable {R : Type u} [CommRing R] [IsSemisimpleRing (R ⧸ Ring.jacobson R)]
+  {E : Type v} [AddCommGroup E] [Module R E] [Small.{v} R]
+  {f : R ⧸ Ring.jacobson R →ₗ[R] E}
 
 /-- **Matlis duality preserves length.** For an injective hull `E` of `R ⧸ J(R)`, where `R ⧸ J(R)`
 is a semisimple ring, `Hom_R(M, E)` has the same length as `M`, for every module `M`. -/
@@ -168,28 +183,68 @@ theorem isInjectiveEnvelope_quotEquivOfEqBot_jacobson :
     rw [LinearEquiv.range]
     exact isEssential_top
 
+/-- Over a semisimple commutative ring, for instance a field, `R` itself satisfies the hypothesis of
+Matlis duality: each `Hom_R(R ⧸ 𝔪, R)` has length one. -/
+theorem length_quotient_linearMap_self_eq_one (𝔪 : Ideal R) (h𝔪 : 𝔪.IsMaximal) :
+    Module.length R (R ⧸ 𝔪 →ₗ[R] R) = 1 :=
+  (isInjectiveEnvelope_quotEquivOfEqBot_jacobson R).length_quotient_linearMap_eq_one 𝔪 h𝔪
+
 end Semisimple
 
 section Artinian
 
 variable {R : Type u} [CommRing R] [IsArtinianRing R]
 
+/-- Over a commutative Artinian ring, an injective module `E` such that each `Hom_R(R ⧸ 𝔪, E)` has
+length one has finite length: it has the length of `Hom_R(R, E)`, which is the length of `R`. -/
+theorem isFiniteLength_of_forall_isMaximal {E : Type v} [AddCommGroup E] [Module R E]
+    [Module.Injective R E] [Small.{v} R]
+    (hE : ∀ 𝔪 : Ideal R, 𝔪.IsMaximal → Module.length R (R ⧸ 𝔪 →ₗ[R] E) = 1) :
+    IsFiniteLength R E := by
+  rw [← Module.length_ne_top_iff, ← (LinearMap.ringLmapEquivSelf R R E).length_eq,
+    length_linearMap_of_forall_isMaximal hE, Module.length_ne_top_iff]
+  exact (isArtinianRing_iff_isFiniteLength (R := R)).mp ‹_›
+
+/-- Over a commutative Artinian ring, an injective module `E` such that each `Hom_R(R ⧸ 𝔪, E)` has
+length one is finitely generated. -/
+theorem finite_of_forall_isMaximal {E : Type v} [AddCommGroup E] [Module R E]
+    [Module.Injective R E] [Small.{v} R]
+    (hE : ∀ 𝔪 : Ideal R, 𝔪.IsMaximal → Module.length R (R ⧸ 𝔪 →ₗ[R] E) = 1) :
+    Module.Finite R E :=
+  have := (isFiniteLength_iff_isNoetherian_isArtinian.mp
+    (isFiniteLength_of_forall_isMaximal hE)).1
+  inferInstance
+
 /-- Over a commutative Artinian ring, every injective hull of `R ⧸ J(R)` has finite length. -/
 theorem IsInjectiveEnvelope.isFiniteLength_quotient_jacobson {E : Type v} [AddCommGroup E]
     [Module R E] [Small.{v} R] {f : R ⧸ Ring.jacobson R →ₗ[R] E} (hf : IsInjectiveEnvelope f) :
-    IsFiniteLength R E := by
-  rw [← Module.length_ne_top_iff, ← (LinearMap.ringLmapEquivSelf R R E).length_eq,
-    hf.length_linearMap_quotient_jacobson, Module.length_ne_top_iff]
-  exact (isArtinianRing_iff_isFiniteLength (R := R)).mp ‹_›
+    IsFiniteLength R E :=
+  have := hf.moduleInjective
+  isFiniteLength_of_forall_isMaximal hf.length_quotient_linearMap_eq_one
 
 variable (R) in
 /-- **The injective cogenerator of a commutative Artinian ring.** `R ⧸ J(R)` has an injective hull
-of finite length. -/
-theorem exists_isInjectiveEnvelope_quotient_jacobson :
-    ∃ (E : Type u) (_ : AddCommGroup E) (_ : Module R E) (f : R ⧸ Ring.jacobson R →ₗ[R] E),
+of finite length, in any universe in which `R` is small. -/
+theorem exists_isInjectiveEnvelope_quotient_jacobson [Small.{w} R] :
+    ∃ (E : Type w) (_ : AddCommGroup E) (_ : Module R E) (f : R ⧸ Ring.jacobson R →ₗ[R] E),
       IsInjectiveEnvelope f ∧ IsFiniteLength R E := by
-  obtain ⟨E, _, _, f, hf⟩ := exists_isInjectiveEnvelope R (R ⧸ Ring.jacobson R)
-  exact ⟨E, _, _, f, hf, hf.isFiniteLength_quotient_jacobson⟩
+  -- Take a hull of a copy of `R ⧸ J(R)` in the universe `w`.
+  have : Small.{w} (R ⧸ Ring.jacobson R) := small_of_surjective Ideal.Quotient.mk_surjective
+  let e := Shrink.linearEquiv.{w} R (R ⧸ Ring.jacobson R)
+  obtain ⟨E, _, _, i, hi⟩ := exists_isInjectiveEnvelope R (Shrink.{w} (R ⧸ Ring.jacobson R))
+  have hf := hi.comp e.symm.injective (by rw [LinearEquiv.range]; exact isEssential_top)
+  exact ⟨E, _, _, _, hf, hf.isFiniteLength_quotient_jacobson⟩
+
+variable (R) in
+/-- **A coefficient module for Matlis duality.** A commutative Artinian ring has a finitely
+generated injective module `E` such that each `Hom_R(R ⧸ 𝔪, E)` has length one, for instance an
+injective hull of `R ⧸ J(R)`. -/
+theorem exists_injective_finite_length_quotient_linearMap_eq_one :
+    ∃ (E : Type u) (_ : AddCommGroup E) (_ : Module R E), Module.Injective R E ∧
+      Module.Finite R E ∧ ∀ 𝔪 : Ideal R, 𝔪.IsMaximal → Module.length R (R ⧸ 𝔪 →ₗ[R] E) = 1 := by
+  obtain ⟨E, _, _, f, hf, hLen⟩ := exists_isInjectiveEnvelope_quotient_jacobson.{u, u} R
+  have := (isFiniteLength_iff_isNoetherian_isArtinian.mp hLen).1
+  exact ⟨E, _, _, hf.moduleInjective, inferInstance, hf.length_quotient_linearMap_eq_one⟩
 
 end Artinian
 

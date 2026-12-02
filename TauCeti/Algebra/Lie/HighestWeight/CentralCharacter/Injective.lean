@@ -11,7 +11,7 @@ public import TauCeti.Algebra.Lie.HighestWeight.CentralCharacter.Linear
 -- by its values over the infinite field `K`, used only inside the proofs.
 import Mathlib.Algebra.CharZero.Infinite
 import TauCeti.Algebra.Lie.Killing.ChevalleyRestriction
-import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Center
+import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Center.Basic
 import TauCeti.LinearAlgebra.SymmetricAlgebra.DegreeFiltration
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Evaluation
 
@@ -54,6 +54,8 @@ algebraically closed field). Since the projection records the central characters
   characters.
 * `TauCeti.hcProjectionLinear_mem_wordFiltration_iff` and `TauCeti.hcProjectionLinear_injective`:
   the same for the linear Harish-Chandra projection.
+* `TauCeti.hcProjectionLinear_sub_lieCartanRestriction_mem_wordFiltrationPrevious`: the leading
+  term of the linear Harish-Chandra projection is the Chevalley restriction.
 
 ## References
 
@@ -67,9 +69,9 @@ namespace TauCeti
 
 open LieAlgebra TauCeti.Algebra TauCeti.SymmetricAlgebra
 
-universe v
+universe u v
 
-variable {K : Type} {L : Type v} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L]
+variable {K : Type u} {L : Type v} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L]
   [IsKilling K L] [FiniteDimensional K L]
   {H : LieSubalgebra K L} [H.IsCartanSubalgebra] [LieModule.IsTriangularizable K H L]
   (b : (IsKilling.rootSystem H).Base)
@@ -89,7 +91,8 @@ private theorem mem_pbwFiltrationPrevious_of_hcProjection_mem {m : ℕ}
   obtain ⟨p, hp⟩ := UniversalEnvelopingAlgebra.pbwHomogeneousComponentMap_surjective K L m
     (Submodule.Quotient.mk ⟨z, hzm⟩)
   have hinv :=
-    UniversalEnvelopingAlgebra.mem_lieInvariants_of_pbwHomogeneousComponentMap_eq_mk hm z.2 hzm hp
+    UniversalEnvelopingAlgebra.mem_lieInvariants_of_pbwHomogeneousComponentMap_eq_mk hm z.property
+        hzm hp
   -- its symmetrization `s` is central and agrees with `z` up to degree below `m`
   let s : Subalgebra.center K (U L) :=
     ⟨UniversalEnvelopingAlgebra.pbwHomogeneousSymmetrization K L m hm p,
@@ -109,7 +112,7 @@ private theorem mem_pbwFiltrationPrevious_of_hcProjection_mem {m : ℕ}
     convert sub_mem (add_mem hdiff hz) hlead using 1
     abel
   have hres0 := Submodule.disjoint_def.mp (disjoint_homogeneousSubmodule_wordFiltrationPrevious m)
-    _ (lieCartanRestriction_mem_homogeneousSubmodule H p.2) hres
+    _ (lieCartanRestriction_mem_homogeneousSubmodule H p.property) hres
   -- Chevalley's restriction theorem is injective on the invariants, so `p = 0`
   have hp0 : p = 0 := Subtype.ext <|
     LieSubalgebra.lieCartanRestriction_injOn_lieInvariants H hinv (zero_mem _)
@@ -180,6 +183,25 @@ theorem hcProjectionLinear_mem_wordFiltration_iff {n : ℕ} {z : Subalgebra.cent
       (z : U L) ∈ UniversalEnvelopingAlgebra.pbwFiltration K L n := by
   rw [hcProjectionLinear_apply, _root_.SymmetricAlgebra.translation_mem_wordFiltration_iff,
     hcProjection_mem_wordFiltration_iff]
+
+/-- **The leading term of the linear Harish-Chandra projection is the Chevalley restriction**: if
+the central element `z` is the PBW symmetrization of `p`, homogeneous of degree `n`, then
+`hcProjectionLinear b z` agrees with the restriction `TauCeti.lieCartanRestriction H p` up to
+degree strictly less than `n` in `S(H)`, since translation by `-ρ` only changes lower-degree terms
+(compare `TauCeti.hcProjection_sub_lieCartanRestriction_mem_wordFiltrationPrevious`). -/
+theorem hcProjectionLinear_sub_lieCartanRestriction_mem_wordFiltrationPrevious {n : ℕ}
+    (hn : IsUnit (n.factorial : K)) (p : homogeneousSubmodule K L n)
+    {z : Subalgebra.center K (U L)}
+    (hz : (z : U L) = UniversalEnvelopingAlgebra.pbwHomogeneousSymmetrization K L n hn p) :
+    hcProjectionLinear b z - lieCartanRestriction H p ∈
+      wordFiltrationPrevious (_root_.SymmetricAlgebra.ι K H) n := by
+  have hzn : (z : U L) ∈ UniversalEnvelopingAlgebra.pbwFiltration K L n := by
+    rw [hz]
+    exact UniversalEnvelopingAlgebra.pbwHomogeneousSymmetrization_mem_pbwFiltration K L n hn p
+  rw [hcProjectionLinear_apply, ← sub_add_sub_cancel _ (hcProjection b z)]
+  exact add_mem (_root_.SymmetricAlgebra.translation_sub_self_mem_wordFiltrationPrevious _
+      (hcProjection_mem_wordFiltration b hzn))
+    (hcProjection_sub_lieCartanRestriction_mem_wordFiltrationPrevious b hn p hz)
 
 /-- **The linear Harish-Chandra projection is injective.** -/
 theorem hcProjectionLinear_injective : Function.Injective (hcProjectionLinear b) := by

@@ -7,7 +7,10 @@ module
 
 public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.Analysis.Analytic.TaylorSeries
+public import TauCeti.Analysis.Meromorphic.OrderFiltration
 public import TauCeti.Analysis.Meromorphic.PrincipalPart
+import TauCeti.RingTheory.LaurentSeries.Basic
+import TauCeti.RingTheory.LaurentSeries.Multiplication
 
 /-!
 # The Laurent expansion of a meromorphic germ
@@ -32,6 +35,12 @@ nonnegative coefficients are the Taylor coefficients of the regular part.
 * `TauCeti.meromorphicGerms.laurentSeries`: the Laurent expansion, as an algebra homomorphism.
 * `TauCeti.meromorphicGerms.laurentSeries_eq`: its value through any representation
   `(z - a)⁻ᴺ h z` with `h` analytic at `a`.
+* `TauCeti.meromorphicGerms.orderTop_laurentSeries`: the Laurent order equals the germ order,
+  with both equal to `⊤` for the zero germ.
+* `TauCeti.meromorphicGerms.coeff_laurentSeries_mul_eq_sum`: each coefficient of a product is a
+  finite convolution over the interval determined by lower bounds on the germ orders.
+* `TauCeti.meromorphicGerms.coeff_principalPart_mul`: the negative coefficients of a product
+  are finite convolutions with limits determined by lower bounds on the germ orders.
 * `TauCeti.meromorphicGerms.laurentSeries_injective`: a meromorphic germ is determined by its
   Laurent expansion.
 * `TauCeti.meromorphicGerms.laurentSeries_evalInvSub`: the expansion of a polynomial in
@@ -56,10 +65,10 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {a : 𝕜}
 
 /-- Every meromorphic germ at `a` is the germ of `(z - a)⁻ᴺ h z` for some `N` and some `h`
 analytic at `a`. -/
-private theorem exists_eq_inv_pow_mul (φ : meromorphicGerms 𝕜 a) :
+theorem exists_eq_inv_pow_mul (φ : meromorphicGerms 𝕜 a) :
     ∃ N : ℕ, ∃ h : 𝕜 → 𝕜, AnalyticAt 𝕜 h a ∧
       (φ : Germ (𝓝[≠] a) 𝕜) = (fun z ↦ ((z - a) ^ N)⁻¹ * h z : 𝕜 → 𝕜) := by
-  obtain ⟨f, ⟨N, hN⟩, hφ⟩ := mem_meromorphicGerms_iff.1 φ.2
+  obtain ⟨f, ⟨N, hN⟩, hφ⟩ := mem_meromorphicGerms_iff.1 φ.property
   refine ⟨N, _, hN, hφ.symm.trans (Germ.coe_eq.2 ?_)⟩
   filter_upwards [self_mem_nhdsWithin] with z (hz : z ≠ a)
   rw [smul_eq_mul, inv_mul_cancel_left₀ (pow_ne_zero N (sub_ne_zero.2 hz))]
@@ -203,10 +212,49 @@ theorem laurentSeries_coordinate : laurentSeries a (coordinate a) = single 1 1 :
   rw [hc, laurentSeries_mk_of_analyticAt (by fun_prop), taylorSeries_sub_const,
     ofPowerSeries_X]
 
+/-- If `f` agrees with `(z - a) ^ m * u z` near `a` away from `a`, with `u` analytic at `a`,
+its Laurent expansion is `X ^ m` times the Taylor series of `u` at `a`. -/
+theorem laurentSeries_eq_zpow {f u : 𝕜 → 𝕜} {hf : MeromorphicAt f a} {m : ℤ}
+    (hu : AnalyticAt 𝕜 u a) (h : f =ᶠ[𝓝[≠] a] fun z ↦ (z - a) ^ m * u z) :
+    laurentSeries a (mk f hf) = single m 1 * ofPowerSeries ℤ 𝕜 (taylorSeries u a) := by
+  have hφ : mk f hf = coordinate a ^ m * mk u hu.meromorphicAt := by
+    rw [coordinate_zpow_eq_mk, ← mk_mul, mk_eq_mk_iff]
+    exact h.mono fun z hz ↦ by simpa only [Pi.mul_apply] using hz
+  rw [hφ, map_mul, map_zpow₀, laurentSeries_coordinate, ← RatFunc.single_zpow,
+    laurentSeries_mk_of_analyticAt hu]
+
 /-- **Uniqueness of Laurent expansions.** A meromorphic germ is determined by its Laurent
 expansion. -/
 theorem laurentSeries_injective : Injective (laurentSeries (𝕜 := 𝕜) a) :=
   (laurentSeries a).toRingHom.injective
+
+/-- The order of the formal Laurent expansion is the meromorphic order of the germ.
+The zero germ has order `⊤` on both sides. -/
+@[simp]
+theorem orderTop_laurentSeries (φ : meromorphicGerms 𝕜 a) :
+    (laurentSeries a φ).orderTop = order φ := by
+  cases ho : order φ with
+  | top => simp [(order_eq_top_iff φ).mp ho]
+  | coe m =>
+    obtain ⟨f, hf, rfl⟩ := exists_mk φ
+    rw [order_mk] at ho
+    obtain ⟨u, hu, hua, hfu⟩ := (meromorphicOrderAt_eq_int_iff hf).mp ho
+    have hu₀ : (taylorSeries u a).order = 0 :=
+      PowerSeries.order_zero_of_isUnit <|
+        PowerSeries.isUnit_iff_constantCoeff.mpr (by simpa using hua)
+    rw [laurentSeries_eq_zpow hu (hfu.mono fun z hz ↦ by simpa only [smul_eq_mul] using hz)]
+    simp [orderTop_mul, orderTop_single, hu₀]
+
+/-- In any integer degree, the Laurent coefficient of a product is the finite convolution
+over the interval determined by lower bounds on the two germ orders. -/
+theorem coeff_laurentSeries_mul_eq_sum {φ ψ : meromorphicGerms 𝕜 a} {l r : ℤ}
+    (hl : (l : WithTop ℤ) ≤ order φ) (hr : (r : WithTop ℤ) ≤ order ψ) (n : ℤ) :
+    (laurentSeries a (φ * ψ)).coeff n = ∑ i ∈ Finset.Icc l (n - r),
+      (laurentSeries a φ).coeff i * (laurentSeries a ψ).coeff (n - i) := by
+  rw [map_mul]
+  exact _root_.LaurentSeries.coeff_mul_eq_sum
+    (by simpa only [orderTop_laurentSeries] using hl)
+    (by simpa only [orderTop_laurentSeries] using hr) n
 
 /-- The Laurent expansion of the polynomial `P` in `(z - a)⁻¹` is `P` evaluated at `X⁻¹`. -/
 theorem laurentSeries_evalInvSub (P : 𝕜[X]) :
@@ -275,6 +323,16 @@ theorem coeff_laurentSeries_neg (φ : meromorphicGerms 𝕜 a) {k : ℕ} (hk : k
   rintro ⟨m, hm⟩
   simp only [Nat.castOrderEmbedding_apply] at hm
   omega
+
+/-- The coefficient of degree `k + 1` in the principal part of a product is the finite
+convolution in Laurent degree `-(k + 1)` over the interval given by bounds on the germ orders. -/
+theorem coeff_principalPart_mul {φ ψ : meromorphicGerms 𝕜 a} {l r : ℤ}
+    (hl : (l : WithTop ℤ) ≤ order φ) (hr : (r : WithTop ℤ) ≤ order ψ) (k : ℕ) :
+    (principalPart (φ * ψ)).coeff (k + 1) =
+      ∑ i ∈ Finset.Icc l (-(↑(k + 1) : ℤ) - r),
+        (laurentSeries a φ).coeff i * (laurentSeries a ψ).coeff (-(↑(k + 1) : ℤ) - i) := by
+  rw [← coeff_laurentSeries_neg _ (Nat.succ_ne_zero k)]
+  exact coeff_laurentSeries_mul_eq_sum hl hr _
 
 /-- **Nonnegative Laurent coefficients.** If `g` is analytic at `a` and represents the regular
 part `φ - P((z - a)⁻¹)` of a meromorphic germ `φ` with principal part `P`, then the coefficient of

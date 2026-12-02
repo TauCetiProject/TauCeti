@@ -6,7 +6,7 @@ Authors: The Tau Ceti authors
 module
 
 public import Mathlib.Topology.Algebra.Group.Matrix
-public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup
+public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.Basic
 public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.FinTwo
 public import TauCeti.Topology.Algebra.Group.Subgroup
 
@@ -61,7 +61,7 @@ theorem isEmbedding_psl2zToPSL2R :
     dsimp only [Function.comp_apply, p, q, f]
     rw [psl2zToPSL2R_mk]
     exact sl2zToPSL2R_apply g
-  · exact Real.isClosedEmbedding_intCast.specialLinearGroup_map.1.isInducing
+  · exact Real.isClosedEmbedding_intCast.specialLinearGroup_map.toIsEmbedding.isInducing
   · exact QuotientGroup.isQuotientMap_mk _
   · exact QuotientGroup.isOpenQuotientMap_mk
   · exact psl2zToPSL2R_injective

@@ -46,6 +46,11 @@ for the fibre sums over the range holds for the fibre sum over every value of th
   `TauCeti.forall_sum_filter_eq_of_forall_apply`: a property holding at the unit and at fibre
   products over the range holds at every fibre product; for instance a lower bound `c ≤ 0` on
   the fibre sums over the range bounds every fibre sum.
+* `Finset.card_filter_apply_eq_sum_card_filter`: counting elements `e ∈ s` satisfying `P (f e) e`
+  splits fiberwise along `f` over any `t` containing the relevant image values.
+* `Finset.sum_sum_ite_eq_sum_card_filter_sq`: the ordered pairs of elements of `s` with the same
+  image under `f` number `∑_a m_a²`, where `m_a` is the number of elements of `s` that `f` sends
+  to `a` and `a` ranges over any finite set that contains the image of `s`.
 -/
 
 public section
@@ -143,5 +148,31 @@ theorem forall_prod_filter_eq_of_forall_apply {ι κ M : Type*} [Fintype ι] [De
   · obtain ⟨j, rfl⟩ := hk
     exact h j
   · rwa [prod_eq_one fun i hi ↦ (hk ⟨i, (mem_filter.mp hi).2⟩).elim]
+
+/-- Partitioning `s` along `f : ι → κ` splits the count of elements `e ∈ s` satisfying
+`P (f e) e` into a sum over any `t : Finset κ` containing `f e` on those elements. -/
+theorem _root_.Finset.card_filter_apply_eq_sum_card_filter {ι κ : Type*} [DecidableEq κ]
+    {f : ι → κ} {s : Finset ι} {t : Finset κ} (P : κ → ι → Prop) [∀ c e, Decidable (P c e)]
+    (h : ∀ e ∈ s, P (f e) e → f e ∈ t) :
+    #{e ∈ s | P (f e) e} = ∑ c ∈ t, #{e ∈ s | f e = c ∧ P c e} := by
+  rw [card_eq_sum_card_fiberwise (f := f) (t := t) fun e he ↦
+    h e (mem_filter.1 he).1 (mem_filter.1 he).2]
+  refine sum_congr rfl fun c _ ↦ congrArg card (ext fun e ↦ ?_)
+  simp only [mem_filter]
+  exact ⟨fun ⟨⟨he, hP⟩, hf⟩ ↦ ⟨he, hf, hf ▸ hP⟩, fun ⟨he, hf, hP⟩ ↦ ⟨⟨he, hf.symm ▸ hP⟩, hf⟩⟩
+
+/-- The ordered pairs of elements of `s` with the same image under `f` number `∑_{a ∈ t} m_a²`,
+where `m_a` is the number of elements of `s` that `f` sends to `a`, for any `t : Finset κ` that
+contains the image of `s`. -/
+theorem _root_.Finset.sum_sum_ite_eq_sum_card_filter_sq {ι κ : Type*} [DecidableEq κ]
+    (s : Finset ι) (f : ι → κ) {t : Finset κ} (h : ∀ x ∈ s, f x ∈ t) :
+    ∑ x ∈ s, ∑ y ∈ s, (if f x = f y then 1 else 0) = ∑ a ∈ t, #{x ∈ s | f x = a} ^ 2 := by
+  have hrow (x) (_ : x ∈ s) :
+      ∑ y ∈ s, (if f x = f y then 1 else 0) = #{y ∈ s | f y = f x} := by
+    rw [sum_boole, Nat.cast_id]
+    exact congr_arg card (filter_congr fun _ _ ↦ eq_comm)
+  rw [sum_congr rfl hrow]
+  simpa only [nsmul_eq_mul, Nat.cast_id, sq] using
+    (TauCeti.sum_card_filter_nsmul_eq_sum_comp h fun a ↦ #{y ∈ s | f y = a}).symm
 
 end TauCeti

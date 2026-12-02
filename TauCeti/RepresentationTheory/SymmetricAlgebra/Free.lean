@@ -41,6 +41,8 @@ algebra are `|G|`.
 
 * `Representation.span_range_eq_top_of_span_range_mk_eq_top`: homogeneous elements spanning the
   coinvariant algebra generate `Sym M` over its invariants.
+* `Representation.ker_linearCombination_le_under_irrelevant_smul_top`: a relation among lifts of an
+  independent family of the coinvariant algebra has its coefficients in `A₊`.
 * `Representation.linearIndependent_of_linearIndependent_mk`: if `Sym M` is flat over its
   invariants, homogeneous lifts of a basis of the coinvariant algebra are linearly independent
   over the invariants, hence a basis.
@@ -104,7 +106,7 @@ theorem span_range_eq_top_of_span_range_mk_eq_top {ι : Type*} (b : ι → Symme
       obtain ⟨N, f, g, rfl⟩ := Submodule.mem_span_set'.1 hq
       rw [map_sum]
       refine U.sum_mem fun j _ ↦ ?_
-      obtain ⟨hgA, m, hm, hgm⟩ := (g j).2
+      obtain ⟨hgA, m, hm, hgm⟩ := (g j).property
       rw [smul_eq_mul, GradedRing.proj_apply, DirectSum.coe_decompose_mul_of_right_mem _ _ hgm]
       split_ifs with hmn
       · have h := U.smul_mem ⟨_, hgA⟩ (ih (n - m) (by omega) _ (SetLike.coe_mem
@@ -138,6 +140,43 @@ theorem span_range_eq_top_of_span_range_mk_eq_top {ι : Type*} (b : ι → Symme
   rw [← DirectSum.sum_support_decompose (homogeneousSubmodule R M) p]
   exact U.sum_mem fun n _ ↦ key n _ (SetLike.coe_mem _)
 
+/-- **Relations among lifts of an independent family of the coinvariant algebra.** If the images
+of `b i` in the coinvariant algebra `Sym M ⧸ A₊ · Sym M` are linearly independent over `R`, every
+relation `∑ aᵢ bᵢ = 0` with coefficients in the invariants `A` has all `aᵢ ∈ A₊`. Indeed the
+constant terms of the `aᵢ` give a relation among the images of the `b i`. -/
+theorem ker_linearCombination_le_under_irrelevant_smul_top {ι : Type*}
+    (b : ι → SymmetricAlgebra R M)
+    (hli : LinearIndependent R (Ideal.Quotient.mkₐ R ρ.symmetricAlgebraHilbertIdeal ∘ b)) :
+    LinearMap.ker (Finsupp.linearCombination ρ.symmetricAlgebraInvariants b) ≤
+      (HomogeneousIdeal.irrelevant (homogeneousSubmodule R M)).toIdeal.under
+        ρ.symmetricAlgebraInvariants • ⊤ := by
+  classical
+  intro x hx
+  set ε : SymmetricAlgebra R M →ₐ[R] R := SymmetricAlgebra.algebraMapInv
+  -- The constant terms `ε (x i)` of the coefficients form a relation among the images of `b`.
+  have hc : x.mapRange (fun a : ρ.symmetricAlgebraInvariants ↦ ε a) (by simp) = 0 := by
+    refine linearIndependent_iff.1 hli _ ?_
+    have hx : ∑ i ∈ x.support, (x i : SymmetricAlgebra R M) * b i = 0 := by
+      simpa [Finsupp.linearCombination_apply, Finsupp.sum, Subalgebra.smul_def] using hx
+    have hmem : ∑ i ∈ x.support, ε (x i) • b i -
+        ∑ i ∈ x.support, (x i : SymmetricAlgebra R M) * b i ∈ ρ.symmetricAlgebraHilbertIdeal := by
+      rw [← Finset.sum_sub_distrib]
+      refine Ideal.sum_mem _ fun i _ ↦ ?_
+      rw [Algebra.smul_def, ← sub_mul, ← neg_sub]
+      exact Ideal.mul_mem_right _ _ (neg_mem
+        (ρ.sub_algebraMap_algebraMapInv_mem_symmetricAlgebraHilbertIdeal (x i).property))
+    rw [hx, sub_zero] at hmem
+    rw [Finsupp.linearCombination_apply, Finsupp.sum_mapRange_index (by simp)]
+    simp only [Finsupp.sum, Function.comp_apply, ← map_smul, ← map_sum]
+    rwa [Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem]
+  -- So every coefficient lies in `A₊`.
+  rw [← Finsupp.sum_single x]
+  refine Submodule.finsuppSum_mem _ _ _ _ fun i _ ↦ ?_
+  rw [← mul_one (x i), ← smul_eq_mul, ← Finsupp.smul_single]
+  refine Submodule.smul_mem_smul ?_ Submodule.mem_top
+  rw [Ideal.mem_comap, toIdeal_irrelevant_eq_ker_algebraMapInv, RingHom.mem_ker]
+  simpa using DFunLike.congr_fun hc i
+
 end CommRing
 
 section Field
@@ -168,34 +207,8 @@ theorem linearIndependent_of_linearIndependent_mk
   have hf : Function.Surjective f := by
     rw [← LinearMap.range_eq_top, Finsupp.range_linearCombination]
     exact ρ.span_range_eq_top_of_span_range_mk_eq_top b hb hspan
-  -- A relation among the `b i` has its coefficients in `A₊`: their constant terms give a
-  -- relation among the images of the `b i` in the coinvariant algebra.
-  have hker : LinearMap.ker f ≤ 𝔪 • ⊤ := by
-    intro x hx
-    set ε : SymmetricAlgebra k M →ₐ[k] k := SymmetricAlgebra.algebraMapInv
-    have hε : ∀ a : A, (a : SymmetricAlgebra k M) - algebraMap k _ (ε a) ∈
-        ρ.symmetricAlgebraHilbertIdeal := fun a ↦
-      ρ.sub_algebraMap_algebraMapInv_mem_symmetricAlgebraHilbertIdeal a.2
-    have hc : ∀ i, ε (x i) = 0 := by
-      refine Fintype.linearIndependent_iff.1 hli (fun i ↦ ε (x i)) ?_
-      have hx : ∑ i, (x i : SymmetricAlgebra k M) * b i = 0 := by
-        simpa [f, Finsupp.linearCombination_apply, Finsupp.sum_fintype, Subalgebra.smul_def]
-          using hx
-      have hmem : ∑ i, ε (x i) • b i - ∑ i, (x i : SymmetricAlgebra k M) * b i ∈
-          ρ.symmetricAlgebraHilbertIdeal := by
-        rw [← Finset.sum_sub_distrib]
-        refine Ideal.sum_mem _ fun i _ ↦ ?_
-        rw [Algebra.smul_def, ← sub_mul, ← neg_sub]
-        exact Ideal.mul_mem_right _ _ (neg_mem (hε (x i)))
-      rw [hx, sub_zero] at hmem
-      simp only [Function.comp_apply, ← map_smul, ← map_sum]
-      rwa [Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem]
-    have hx : x = ∑ i, x i • Finsupp.single i 1 := by
-      simp [Finsupp.univ_sum_single]
-    rw [hx]
-    refine Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem_smul ?_ Submodule.mem_top
-    rw [Ideal.mem_comap, toIdeal_irrelevant_eq_ker_algebraMapInv, RingHom.mem_ker]
-    exact hc i
+  -- A relation among the `b i` has its coefficients in `A₊`.
+  have hker : LinearMap.ker f ≤ 𝔪 • ⊤ := ρ.ker_linearCombination_le_under_irrelevant_smul_top b hli
   -- By flatness, `ker f ⊓ A₊ • A^(ι) = A₊ • ker f`, so `ker f = A₊ • ker f`.
   have hle : LinearMap.ker f ≤ 𝔪 • LinearMap.ker f := by
     have h := LinearMap.ker_inf_smul_top_eq_smul_of_flat (R := A) (M := ι →₀ A)
@@ -233,7 +246,7 @@ theorem exists_basis_quotient_mk_eq_of_flat
     obtain ⟨p, rfl⟩ := Ideal.Quotient.mkₐ_surjective k _ y
     rw [← DirectSum.sum_support_decompose (homogeneousSubmodule k M) p, map_sum]
     exact Submodule.sum_mem _ fun n _ ↦ Submodule.subset_span ⟨n, _, SetLike.coe_mem _, rfl⟩
-  choose n b hb hbt using fun y : t ↦ hts y.2
+  choose n b hb hbt using fun y : t ↦ hts y.property
   have hmk : Ideal.Quotient.mkₐ k ρ.symmetricAlgebraHilbertIdeal ∘ b = (↑) := funext hbt
   have hli : LinearIndependent k (Ideal.Quotient.mkₐ k ρ.symmetricAlgebraHilbertIdeal ∘ b) :=
     hmk ▸ htli

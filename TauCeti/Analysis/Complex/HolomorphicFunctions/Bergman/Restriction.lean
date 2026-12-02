@@ -36,8 +36,13 @@ open scoped ENNReal
 
 namespace TauCeti.BergmanSpace
 
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
-variable {U V W : Opens ℂ}
+open WeightedBergmanSpace
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
+
+section Complete
+
+variable [CompleteSpace F] {U V W : Opens ℂ}
 
 private def restrictBoundedAux (hV : IsCompact (closure (V : Set ℂ)))
     (hVU : closure (V : Set ℂ) ⊆ U) (u : bergmanSpace F U) :
@@ -69,8 +74,9 @@ def restrictBounded (hV : IsCompact (closure (V : Set ℂ)))
       map_smul' := fun c u ↦ Subtype.ext (BoundedContinuousFunction.ext fun x ↦ by
         simpa [restrictBoundedAux_apply] using
           representative_smul c u (hVU (subset_closure x.property))) }
-  let C := (exists_norm_representative_le (F := F) hV hVU).choose
-  have hC := (exists_norm_representative_le (F := F) hV hVU).choose_spec
+  have hle := exists_norm_representative_le (F := F) (μ := volume.restrict (U : Set ℂ)) hV hVU
+  let C := hle.choose
+  have hC := hle.choose_spec
   refine T.mkContinuous C fun u ↦ (BoundedContinuousFunction.norm_le
     (mul_nonneg hC.1 (norm_nonneg u))).2 fun x ↦ ?_
   simpa [T, restrictBoundedAux_apply] using hC.2 u x (subset_closure x.property)
@@ -97,6 +103,12 @@ theorem restrict_comp_restrictBounded (hW : IsCompact (closure (W : Set ℂ)))
     (restrictBounded hW hWU u) x).trans ((restrictBounded_apply hW hWU u _).trans
       (restrictBounded_apply hV _ u x).symm)
 
+end Complete
+
+section Inclusion
+
+variable {U V W : Opens ℂ}
+
 /-- For proper (in particular, finite-dimensional) values, Bergman restriction to a
 relatively compact open set is compact. -/
 theorem isCompactOperator_restrictBounded [ProperSpace F]
@@ -115,16 +127,12 @@ theorem isCompactOperator_restrictBounded [ProperSpace F]
   rw [← heq]
   exact hcompact.comp_clm (restrictBounded hW hWU)
 
-section Inclusion
-
-omit [CompleteSpace F]
-
 /-- On a finite-measure open set, bounded holomorphic functions define native Bergman classes. -/
 def ofBounded [IsFiniteMeasure (volume.restrict (V : Set ℂ))] :
     boundedHolomorphicFunctions F V →L[ℂ] bergmanSpace F V := by
   let T : boundedHolomorphicFunctions F V →ₗ[ℂ] bergmanSpace F V :=
     { toFun := fun f ↦ ⟨(BoundedHolomorphicFunctions.memLp_extend (μ := volume) 2 f).toLp _,
-        (mem_bergmanSpace_iff F V).2 ⟨
+        (mem_weightedBergmanSpace_iff F V _).2 ⟨
         BoundedHolomorphicFunctions.extend f,
         BoundedHolomorphicFunctions.differentiableOn_extend f, MemLp.coeFn_toLp _⟩⟩
       map_add' := by
@@ -184,7 +192,7 @@ def restrict (hVU : V ≤ U) : bergmanSpace F U →L[ℂ] bergmanSpace F V := by
     (castLpₗᵢ (𝕜 := ℂ) hμ).toContinuousLinearEquiv.toContinuousLinearMap.comp
       (MeasureTheory.LpToLpRestrictCLM ℂ F ℂ (volume.restrict (U : Set ℂ)) 2 (V : Set ℂ))
   refine ContinuousLinearMap.codRestrict (L.comp (bergmanSpace F U).subtypeL)
-    (bergmanSpace F V) fun u ↦ (mem_bergmanSpace_iff F V).mpr
+    (bergmanSpace F V) fun u ↦ (mem_weightedBergmanSpace_iff F V _).mpr
       ⟨representative u,
         (differentiableOn_representative u).mono (SetLike.coe_subset_coe.mpr hVU), ?_⟩
   have hL : L u.val =ᵐ[volume.restrict (V : Set ℂ)] u.val := by
@@ -253,12 +261,16 @@ theorem restrict_comp_restrict (hVU : V ≤ U) (hWV : W ≤ V) :
     (restrict (F := F) hWV).comp (restrict hVU) = restrict (hWV.trans hVU) := by
   apply ContinuousLinearMap.ext
   intro u
-  apply ext
+  apply WeightedBergmanSpace.ext
   intro x hx
   simp only [ContinuousLinearMap.comp_apply, representative_restrict hWV _ hx,
     representative_restrict hVU _ (hWV hx), representative_restrict (hWV.trans hVU) _ hx]
 
 end Inclusion
+
+section Complete
+
+variable [CompleteSpace F] {U V : Opens ℂ}
 
 /-- Relatively compact Bergman restriction factors through the native bounded-holomorphic
 stage, identifying the analytic bonding map used in the compactness argument. -/
@@ -278,8 +290,10 @@ theorem ofBounded_comp_restrictBounded (hV : IsCompact (closure (V : Set ℂ)))
   rw [h1, h2, representative_restrict _ _ hx,
     BoundedHolomorphicFunctions.extend_apply _ ⟨x, hx⟩, restrictBounded_apply]
 
+end Complete
+
 /-- Bergman restriction is compact for proper, in particular finite-dimensional, values. -/
-theorem isCompactOperator_restrict [ProperSpace F]
+theorem isCompactOperator_restrict {U V : Opens ℂ} [ProperSpace F]
     (hV : IsCompact (closure (V : Set ℂ))) (hVU : closure (V : Set ℂ) ⊆ U) :
     IsCompactOperator
       (restrict (F := F) (SetLike.coe_subset_coe.mp (subset_closure.trans hVU))) := by
@@ -291,8 +305,6 @@ theorem isCompactOperator_restrict [ProperSpace F]
 /-! ### Componentwise restriction of families of Bergman classes -/
 
 section Pi
-
-omit [CompleteSpace F]
 
 variable {ι : Type*} {U V W : ι → Opens ℂ}
 
@@ -331,8 +343,6 @@ theorem isCompactOperator_restrictPi [Finite ι] [ProperSpace F]
 end Pi
 
 section Pi₂
-
-omit [CompleteSpace F]
 
 variable {ι κ : Type*} {U V W : ι → κ → Opens ℂ}
 

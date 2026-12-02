@@ -4,10 +4,12 @@ Where the build cache lives, who owns it, and which knob feeds which workflow.
 
 ## Mathlib download cache (GitHub Actions)
 
-The main `ci.yml` workflow maintains a narrow snapshot of Mathlib's compressed download store:
-`$MATHLIB_CACHE_DIR/*.ltar`. The `.ltar` files are content-addressed; cache-tool scratch files,
-executables, and the unpacked `.lake` tree are not included. The local
-`.github/actions/restore-mathlib-ltars` action sets `MATHLIB_CACHE_DIR` job-wide through
+The post-merge `ci.yml` workflow maintains a narrow snapshot of Mathlib's compressed download store:
+`$MATHLIB_CACHE_DIR/*.ltar`. (TauCeti's `ci.yml` is a stub; its jobs are TauCetiTools'
+reusable `ci.yml`.) The `.ltar` files are content-addressed; cache-tool scratch files,
+executables, and the unpacked `.lake` tree are not included. The `restore-mathlib-ltars` action
+(TauCetiTools' copy for `ci.yml` and `pr-build.yml`, and an identical local
+`.github/actions/restore-mathlib-ltars` for the other workflows) sets `MATHLIB_CACHE_DIR` job-wide through
 `$GITHUB_ENV`, defaulting to `$GITHUB_WORKSPACE/.mathlib-ltar-cache`; its `cache-dir` input can
 override that location. Main publishes only after a non-exact restore: an exact key is immutable
 and already contains this pin's snapshot. Before publishing, main runs `lake exe cache clean` so
@@ -29,15 +31,16 @@ the snapshot lacks. This design mirrors Mathlib's own cache-snapshot warming in
 instead of per-run artifacts.
 
 GitHub Actions cache entries are immutable. If an entry is poisoned or the format becomes
-incompatible, bump `mathlib-ltar-v1` once in
-`.github/actions/restore-mathlib-ltars/action.yml`. To discard a single entry instead, find it with
+incompatible, bump `mathlib-ltar-v1` in both copies of `restore-mathlib-ltars/action.yml`
+(TauCetiTools' and the local one), which share the key namespace. To discard a single entry instead, find it with
 `gh cache list --repo TauCetiProject/TauCeti` and delete its exact key with
 `gh cache delete <key> --repo TauCetiProject/TauCeti`. A failed fetch also retries once with
 `lake exe cache get!`, which forces every linked file to be downloaded and unpacked again.
 
 Downloads go to the cache tool's default read endpoint. The escape hatch is a repository
 variable. Every workflow that runs `lake exe cache get` (`ci.yml`, `pr-build.yml`,
-`pr-profile.yml`, `nightly-verify.yml`, `pages.yml`) exports
+`pr-profile.yml`, `pages.yml`, and TauCetiTools' `nightly-verify.yml`, which
+`nightly-verify-schedule.yml` calls) exports
 `MATHLIB_CACHE_DEBUG_USE_LEGACY` from `vars.MATHLIB_CACHE_DEBUG_USE_LEGACY`. An operator
 sets the variable to `1` to send reads back to the legacy storage endpoint, and clears it
 to return to the default endpoint. Both changes apply on the next run, with no code
@@ -136,10 +139,60 @@ than the bucket's `pub-<id>.r2.dev` development URL. Public access on that devel
 it answers 401 for every path, which a caller whose cache miss is non-fatal cannot tell from a cold
 revision.
 
+## Who publishes `main`
+
+Each merge-queue landing fast-forwards `main` to a staging tip whose map `pr-build.yml`'s
+`publish-merge-group-cache` job has already published, and the queue dispatches staging only on a
+base whose map, or that of a first-parent ancestor with the same Lean build inputs, is published.
+`ci.yml` is therefore `main`'s post-merge check, not its publisher. Its `publish-lake-cache` job
+remains a best-effort fallback for pushes made outside the queue: it skips when the exact map is
+already public, and no workflow or queue step may wait for it. A Mathlib or toolchain bump pushed
+directly can exceed the hosted runner's 6h limit and stay unpublished; staging then waits for that
+base, and the queue alerts, until the map is published, by hand if necessary.
+
+## Trusted channel
+
+A second, separate channel lives in its own bucket, `tauceti-trusted-cache`, served at
+`trusted-cache.taucetiproject.org`, with its own upload token. Only clean builds write it:
+TauCetiTools' `nightly-verify.yml` builds a commit from source with no cached TauCeti output
+restored, stages that build's own archives, and its `publish-trusted-cache` job uploads them
+through the same isolated publisher with `trusted: true`. Merge-group builds run unmerged PR code
+while producing their outputs, and main CI restores from the shared channel, so neither may write
+here; the publisher refuses the trusted channel for anything but a scheduled or manual run on
+`main`, and an unset trusted variable never falls back to the shared endpoints.
+
+The TauCeti commits Palomar accepts as pins are these two kinds. The channel holds an exact map
+for each one whose clean build ran and published; a tag without one (an older tag not yet
+backfilled, or one whose build failed) is still accepted, but builds from source:
+
+- `main-YYYY-MM-DD`: a nightly-verified, security-audited commit of `main`;
+  [toolchain-tags.md](toolchain-tags.md#which-commits-to-pin) gives the rules for when one is
+  tagged.
+- toolchain tags (`v4.36.0`, `v4.37.0-rc1`, `v4.35.0+patch1`; see
+  [toolchain-tags.md](toolchain-tags.md)). Pushing one dispatches the same clean build for the
+  tagged commit, which the publisher checks against the tag itself. Tags made before this existed
+  are backfilled by hand: `gh workflow run nightly-verify-schedule.yml --ref main -f tag=v4.36.0`.
+
+A clean build takes about four hours on the nightly slot, and tag runs queue there behind the
+nightly. Find the newest snapshot with
+`git ls-remote --tags https://github.com/TauCetiProject/TauCeti 'main-*'`.
+
+| Purpose | Value |
+|---|---|
+| `LAKE_CACHE_TRUSTED_ARTIFACT_ENDPOINT_PUBLIC` | `https://trusted-cache.taucetiproject.org/artifacts` |
+| `LAKE_CACHE_TRUSTED_REVISION_ENDPOINT_PUBLIC` | `https://trusted-cache.taucetiproject.org/revisions` |
+| `LAKE_CACHE_TRUSTED_ARTIFACT_ENDPOINT` | `https://ec2169bdf033f56b009956d4b64ba8ef.r2.cloudflarestorage.com/tauceti-trusted-cache/artifacts` |
+| `LAKE_CACHE_TRUSTED_REVISION_ENDPOINT` | `https://ec2169bdf033f56b009956d4b64ba8ef.r2.cloudflarestorage.com/tauceti-trusted-cache/revisions` |
+| `LAKE_CACHE_TRUSTED_KEY` (secret) | `<ACCESS_KEY_ID>:<SECRET>` of a token for that bucket only, passed only to `publish-trusted-cache` |
+
+The channel is dormant until those four variables and the secret are set, and no nightly run
+is a `main-YYYY-MM-DD` candidate while it is. The shared channel's key cannot write this bucket.
+
 ## Why the upload is its own job
 
-`ci.yml` publishes in two jobs. `build` compiles main and *stages* the artifacts; the separate
-`publish-lake-cache` job holds `LAKE_CACHE_KEY` and uploads them. The split is a trust boundary,
+`ci.yml` publishes in two jobs, both defined in TauCetiTools' reusable `ci.yml` and shown as
+`ci / build` and `ci / publish-lake-cache / publish`. `build` compiles main and *stages* the
+artifacts; the separate `publish-lake-cache` job holds `LAKE_CACHE_KEY` and uploads them. The split is a trust boundary,
 not a convenience.
 
 `build` runs `lake build` unsandboxed, as the runner user, on whatever landed on main, and Lean
@@ -161,10 +214,12 @@ manifest for inherited objects. Anonymous HEAD checks are an optimization filter
 ETags are not the publisher's final integrity check. Merge-group staging runs on the host after
 the sandbox exits. Ordinary PR outputs never enter shared publication.
 
-The flat staging directory is passed to the reusable `publish-lake-cache` workflow as a workflow
-artifact. The publisher has no Lake workspace or project dependencies. Only `lean-toolchain`
-comes from the immutable revision being published; the planning, probe and file helpers are
-checked out at `github.workflow_sha`. The pin must name an official `leanprover/lean4:` release
+The flat staging directory is passed to TauCetiTools' reusable `publish-lake-cache` workflow as a
+workflow artifact; both `ci.yml` and merge-group builds use that publisher. (TauCeti's own
+`.github/workflows/publish-lake-cache.yml` is no longer called; the TauCetiQueueControl runner
+group still lists it.) The publisher has no Lake workspace or project dependencies. Only
+`lean-toolchain` comes from the immutable revision being published; the planning, probe and file
+helpers are checked out from TauCetiTools at the publisher's own revision (`job.workflow_sha`). The pin must name an official `leanprover/lean4:` release
 and match the reported toolchain. Neither the reported values nor the staged data are trusted.
 
 Before credentials are present, the workflow-pinned planner's `prepare()` validates the map
@@ -191,7 +246,7 @@ the publisher.
 Digests establish byte integrity; the existing exact-candidate builds and audits establish
 proof correctness and producer eligibility. If inherited bytes disappear after staging,
 publication fails closed. A new producer run with `LAKE_CACHE_FULL_PUBLICATION=1` transfers all
-built objects to repair the cache. See [incremental publication operations](../scripts/lake-cache-publication.md)
+built objects to repair the cache. See [incremental publication operations](https://github.com/TauCetiProject/TauCetiTools/blob/main/tauceti_tools/assets/scripts/lake-cache-publication.md)
 for the fallback bounds, retry behavior and byte/time fields to compare.
 
 ## Why a custom domain
@@ -302,3 +357,12 @@ Analytics says how much of the 27M is still reaching the bucket.
   has already recovered from.
 - https://github.com/leanprover/lean4/pull/14651, merged: `lake cache get` exit status was
   unreliable. Ships in v4.34.0, not backported to v4.33.0.
+- Bulk extraction: the sandboxed PR build runs TauCetiTools' `bulk-unpack-cache.py` before
+  `lake build`, unpacking every cached module archive with one `leantar` process, because stock Lake
+  starts one per module. It falls back to stock restoration when the cache does not have the layout
+  it supports. Main-push builds in `ci.yml` do not; they use stock restoration.
+  https://github.com/leanprover/lean4/pull/16418, merged in v4.37.0-rc1: process spawning through
+  libuv (`posix_spawn`) instead of a full `fork()` of Lake, the change expected to make bulk
+  extraction unnecessary once measured on the pinned toolchain.
+  https://github.com/leanprover/lean4/pull/15868, open: native bulk unpacking in Lake, which the
+  workaround originally waited for.

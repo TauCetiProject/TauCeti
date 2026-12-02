@@ -11,6 +11,7 @@ import Mathlib.NumberTheory.NumberField.Cyclotomic.PID
 import TauCeti.NumberTheory.MulChar.Basic
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Norm
+import TauCeti.NumberTheory.NumberField.TotallyPositive
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 /-!
@@ -151,16 +152,13 @@ theorem IsPrimaryEisenstein.cubic_reciprocity {π₁ π₂ : 𝓞 K} (hπ₁ : I
   have := hmax hp₁
   have := hmax hp₂
   -- The norms of `π₁` and `π₂` are nonnegative, so their ideal norms differ and are coprime.
-  have hnorm (π : 𝓞 K) : 0 ≤ Algebra.norm ℤ π := by
-    have hζ := IsCyclotomicExtension.zeta_spec 3 ℚ K
-    obtain ⟨a, b, rfl⟩ := hζ.exists_intCast_add_intCast_mul_toInteger_eq (by decide) π
-    rw [hζ.norm_intCast_add_intCast_mul_toInteger_of_three]
-    nlinarith [sq_nonneg (a - b), sq_nonneg a, sq_nonneg b]
   have h₁₂ : (absNorm (span {π₁})).Coprime (absNorm (span {π₂})) := by
     refine NumberField.coprime_absNorm_of_absNorm_ne (IsCyclotomicExtension.finrank (n := 3) K
       (Polynomial.cyclotomic.irreducible_rat (by norm_num))) fun h ↦ hN ?_
     rw [absNorm_span_singleton, absNorm_span_singleton] at h
-    rw [← Int.natAbs_of_nonneg (hnorm π₁), ← Int.natAbs_of_nonneg (hnorm π₂), h]
+    have := IsCyclotomicExtension.Rat.isTotallyComplex (n := 3) K (by norm_num)
+    rw [← Int.natAbs_of_nonneg (RingOfIntegers.norm_nonneg_of_isTotallyComplex π₁),
+      ← Int.natAbs_of_nonneg (RingOfIntegers.norm_nonneg_of_isTotallyComplex π₂), h]
   have hc₁ := hπ₁.absNorm_span_singleton_coprime_three
   have hc₂ := hπ₂.absNorm_span_singleton_coprime_three
   -- With `x = (π₂ / π₁)_3`, `y = (π₁ / π₂)_3`, `a = (N(π₁) / π₂)_3` and `b = (N(π₂) / π₁)_3`, the
@@ -194,8 +192,7 @@ private theorem cubic_reciprocity_of_isUnit {π γ : 𝓞 K} (hγ : IsPrimaryEis
     hζ.zeta_sub_one_prime'.not_isUnit (isUnit_of_dvd_one h)
   have hγ' : γ = -1 := by
     have := (hζ.existsUnique_isPrimaryEisenstein_unit_mul h1).unique
-      (y₁ := hu.unit) (y₂ := -1) (by simpa using hγ)
-      (by simpa using (isPrimaryEisenstein_intCast_iff (K := K) (a := -1)).mpr (by decide))
+      (y₁ := hu.unit) (y₂ := -1) (by simpa using hγ) (by simp)
     simpa using congrArg Units.val this
   -- Both symbols are trivial: `(-1 / π)_3 = 1` and `γ 𝓞 K` is the unit ideal.
   rw [span_singleton_eq_top.mpr hu, powerResidueSymbolIdeal_top, hγ']

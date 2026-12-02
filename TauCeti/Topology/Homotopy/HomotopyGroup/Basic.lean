@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import Mathlib.Topology.Homotopy.HomotopyGroup
 public import TauCeti.Topology.Homotopy.Cube.Basic
 import TauCeti.Topology.Homotopy.GenLoop.Homotopic
@@ -12,14 +13,25 @@ import TauCeti.Topology.Homotopy.GenLoop.Homotopic
 /-!
 # Basic properties of homotopy groups
 
-A pointed space is path connected if and only if its zeroth homotopy set is a subsingleton.
-This follows from Mathlib's equivalence between the zeroth homotopy set and path components.
+A pointed space is path connected if and only if its zeroth homotopy set, or more generally its
+homotopy set indexed by any empty type, is a subsingleton
+(`TauCeti.pathConnectedSpace_iff_subsingleton_homotopyGroup_zero`). This follows from Mathlib's
+equivalence between such a homotopy set and the path components.
+So a simply connected space has trivial homotopy groups below degree two
+(`TauCeti.subsingleton_homotopyGroup_of_lt_two`), the connectivity hypothesis of the Hurewicz
+theorem in degree two.
 
 For an infinite index set the boundary of the cube is dense (`Cube.dense_boundary`). Hence a
 generalized loop into a `T1` space is constant, so there is only one generalized loop
 (`GenLoop.subsingleton_of_infinite`). In an arbitrary space every generalized loop is still
 homotopic relative to the boundary to the constant loop (`GenLoop.homotopic_const_of_infinite`),
 so the homotopy set is trivial (the instance `HomotopyGroup.subsingleton_of_infinite`).
+
+On classes of generalized loops, Mathlib's identification of `π_0` with the path components and
+of a homotopy group indexed by a singleton with the fundamental group are computed by
+`HomotopyGroup.pi0EquivZerothHomotopy_mk` and `homotopyGroupEquivFundamentalGroupOfUnique_mk_asHom`,
+and the inverse of the identification `π_1 ≃* FundamentalGroup` by
+`HomotopyGroup.pi1MulEquivFundamentalGroup_symm_fromPath_mk`.
 -/
 
 public section
@@ -31,14 +43,21 @@ namespace TauCeti
 
 variable {X : Type*} [TopologicalSpace X]
 
-/-- A pointed space is path connected if and only if its zeroth homotopy set `π_ 0 X x` is a
-subsingleton. -/
-theorem pathConnectedSpace_iff_subsingleton_homotopyGroup_zero (x : X) :
-    PathConnectedSpace X ↔ Subsingleton (π_ 0 X x) := by
-  rw [pathConnectedSpace_iff_zerothHomotopy]
-  have hne : Nonempty (ZerothHomotopy X) := ⟨ZerothHomotopy.mk x⟩
-  simp only [hne, true_and]
-  exact (homotopyGroupEquivZerothHomotopyOfIsEmpty (Fin 0) x).symm.subsingleton_congr
+/-- A pointed space is path connected if and only if its homotopy set indexed by an empty type,
+such as the zeroth homotopy set `π_ 0 X x`, is a subsingleton. -/
+theorem pathConnectedSpace_iff_subsingleton_homotopyGroup_zero {N : Type*} [IsEmpty N]
+    (x : X) : PathConnectedSpace X ↔ Subsingleton (HomotopyGroup N X x) := by
+  rw [pathConnectedSpace_iff_zerothHomotopy,
+    (homotopyGroupEquivZerothHomotopyOfIsEmpty N x).subsingleton_congr]
+  exact and_iff_right ⟨ZerothHomotopy.mk x⟩
+
+/-- **A simply connected space has trivial homotopy groups below degree two**, at every base
+point. -/
+theorem subsingleton_homotopyGroup_of_lt_two [SimplyConnectedSpace X] (x : X) {k : ℕ}
+    (hk : k < 2) : Subsingleton (π_ k X x) := by
+  obtain rfl | rfl : k = 0 ∨ k = 1 := by omega
+  · exact (pathConnectedSpace_iff_subsingleton_homotopyGroup_zero x).1 inferInstance
+  · exact HomotopyGroup.pi1MulEquivFundamentalGroup.toEquiv.subsingleton
 
 end TauCeti
 
@@ -76,3 +95,27 @@ instance HomotopyGroup.subsingleton_of_infinite {N X : Type*} [Infinite N] [Topo
     {x : X} : Subsingleton (HomotopyGroup N X x) :=
   ⟨Quotient.ind₂ fun f g ↦ Quotient.sound <|
     (GenLoop.homotopic_const_of_infinite f).trans (GenLoop.homotopic_const_of_infinite g).symm⟩
+
+/-- Mathlib's identification of `π_0` with the path components sends the class of a
+zero-dimensional generalized loop to the path component of its value. -/
+theorem HomotopyGroup.pi0EquivZerothHomotopy_mk {X : Type*} [TopologicalSpace X] {x : X}
+    (γ : Ω^ (Fin 0) X x) : HomotopyGroup.pi0EquivZerothHomotopy ⟦γ⟧ = ZerothHomotopy.mk (γ 0) :=
+  (rfl)
+
+/-- Mathlib's identification of a homotopy group indexed by a singleton with the fundamental
+group sends the class of a generalized loop to the class of the corresponding loop. -/
+theorem homotopyGroupEquivFundamentalGroupOfUnique_mk_asHom {M X : Type*} [Unique M]
+    [TopologicalSpace X] {x : X} (γ : Ω^ M X x) :
+    (homotopyGroupEquivFundamentalGroupOfUnique M ⟦γ⟧).asHom =
+      Path.Homotopic.Quotient.mk (genLoopEquivOfUnique M γ) :=
+  (rfl)
+
+/-- The inverse of `pi1MulEquivFundamentalGroup` sends the class of a loop `γ` to the class of the
+corresponding cube loop `(genLoopEquivOfUnique (Fin 1)).symm γ`. -/
+theorem HomotopyGroup.pi1MulEquivFundamentalGroup_symm_fromPath_mk {X : Type*}
+    [TopologicalSpace X] {x : X} (γ : Path x x) :
+    pi1MulEquivFundamentalGroup.symm (FundamentalGroup.fromPath (.mk γ)) =
+      ⟦(genLoopEquivOfUnique (Fin 1)).symm γ⟧ :=
+  -- Mathlib defines `pi1MulEquivFundamentalGroup` as the quotient of
+  -- `genLoopEquivOfUnique (Fin 1)`, so its inverse is computed on representatives
+  rfl

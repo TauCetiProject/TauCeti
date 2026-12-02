@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-public import Mathlib.Probability.Process.Predictable
+public import TauCeti.Probability.Process.Predictable.Basic
 public import TauCeti.Probability.Martingale.Basic
 public import TauCeti.Order.Interval.Set.Subdivision
 
@@ -36,7 +36,10 @@ transform `∑_{i < j} a i · (X (τ (i + 1)) - X (τ i))`
 (`TauCeti.Finance.simpleGains_apply_eq_sum`); so they are known at that date when `X` is known at
 each trading date (`TauCeti.Finance.stronglyMeasurable_simpleGains`), and integrable when each
 trade has integrable gains (`TauCeti.Finance.integrable_simpleGains`). After the last date they
-stay at their terminal value (`TauCeti.Finance.simpleGains_of_ge`). When a real-time price path
+stay at their terminal value (`TauCeti.Finance.simpleGains_of_ge`); at any time `t` they are the
+discrete transform over the grid clipped at `t` (`TauCeti.Finance.simpleGains_eq_sum_ite_le`),
+and they have continuous paths along continuous price paths
+(`TauCeti.Finance.continuous_simpleGains`). When a real-time price path
 is the indefinite integral of a rate `X'`, as a deterministic bond is, the gains are the time
 integral `∫ a_u X'_u du` (`TauCeti.Finance.simpleGains_eq_integral`).
 
@@ -127,6 +130,22 @@ theorem simpleGains_def (τ : ℕ → ι) (n : ℕ) (a : ℕ → Ω → ℝ) (X 
       ∑ j ∈ range n, a j ω * (X (min (τ (j + 1)) t) ω - X (min (τ j) t) ω) :=
   (rfl)
 
+/-- An order embedding of the time axis preserves elementary holdings at embedded times. -/
+@[simp]
+theorem simpleHolding_map {κ : Type*} [LinearOrder κ]
+    (τ : ℕ → ι) (n : ℕ) (a : ℕ → Ω → ℝ) (e : ι ↪o κ) (t : ι) (ω : Ω) :
+    simpleHolding (fun j ↦ e (τ j)) n a (e t) ω = simpleHolding τ n a t ω := by
+  simp [simpleHolding_def, Set.indicator_apply]
+
+/-- A monotone change of time preserves elementary gains after pulling back the price path. -/
+@[simp]
+theorem simpleGains_map {κ : Type*} [LinearOrder κ]
+    (τ : ℕ → ι) (n : ℕ) (a : ℕ → Ω → ℝ) (X : κ → Ω → ℝ) (e : ι → κ)
+    (he : Monotone e) (t : ι) (ω : Ω) :
+    simpleGains (fun j ↦ e (τ j)) n a X (e t) ω =
+      simpleGains τ n a (fun u ↦ X (e u)) t ω := by
+  simp only [simpleGains_def, he.map_min]
+
 /-- Elementary gains only inspect the price at the clipped endpoints of the grid.
 No order condition on the grid is needed for this identity. -/
 theorem simpleGains_congr_price {X Y : ι → Ω → ℝ} (ω : Ω)
@@ -136,6 +155,24 @@ theorem simpleGains_congr_price {X Y : ι → Ω → ℝ} (ω : Ω)
   refine sum_congr rfl fun j hj ↦ ?_
   have hj := mem_range.mp hj
   rw [hXY _ hj, hXY _ (by omega)]
+
+/-- Elementary holdings depend only on the dates up to `n` and the positions before `n`. -/
+theorem simpleHolding_congr {τ ρ : ℕ → ι} {a b : ℕ → Ω → ℝ} {ω : Ω}
+    (hτ : ∀ j ≤ n, τ j = ρ j) (ha : ∀ j < n, a j ω = b j ω) (t : ι) :
+    simpleHolding τ n a t ω = simpleHolding ρ n b t ω := by
+  rw [simpleHolding_def, simpleHolding_def]
+  refine sum_congr rfl fun j hj ↦ ?_
+  have hj' := mem_range.mp hj
+  rw [hτ j hj'.le, hτ (j + 1) hj', ha j hj']
+
+/-- Elementary gains depend only on the dates up to `n` and the positions before `n`. -/
+theorem simpleGains_congr {τ ρ : ℕ → ι} {a b : ℕ → Ω → ℝ} {ω : Ω}
+    (hτ : ∀ j ≤ n, τ j = ρ j) (ha : ∀ j < n, a j ω = b j ω) (X : ι → Ω → ℝ) (t : ι) :
+    simpleGains τ n a X t ω = simpleGains ρ n b X t ω := by
+  rw [simpleGains_def, simpleGains_def]
+  refine sum_congr rfl fun j hj ↦ ?_
+  have hj' := mem_range.mp hj
+  rw [hτ j hj'.le, hτ (j + 1) hj', ha j hj']
 
 /-- On the interval `(τ j, τ (j + 1)]` of a partition monotone up to `n`, the simple holding is
 `a j`. -/
@@ -154,6 +191,17 @@ theorem simpleHolding_of_notMem_Ioc (hτ : MonotoneOn τ (Set.Iic n))
   exact Set.Ioc_subset_Ioc (hτ (Nat.zero_le n) (mem_range.1 hi).le (Nat.zero_le i))
     (hτ (mem_range.1 hi) Set.self_mem_Iic (mem_range.1 hi)) hit
 
+/-- Over a partition monotone up to `n`, a simple strategy whose positions are bounded in norm
+by `C` at a sample point `ω` holds at most `max C 0` there at every time. -/
+theorem norm_simpleHolding_le (hτ : MonotoneOn τ (Set.Iic n)) (t : ι) (ω : Ω) {C : ℝ}
+    (haC : ∀ j < n, ‖a j ω‖ ≤ C) :
+    ‖simpleHolding τ n a t ω‖ ≤ max C 0 := by
+  by_cases ht : t ∈ Set.Ioc (τ 0) (τ n)
+  · obtain ⟨j, hj, htj⟩ := TauCeti.exists_lt_mem_Ioc_of_mem_Ioc ht
+    rw [simpleHolding_of_mem_Ioc hτ hj htj]
+    exact (haC j hj).trans (le_max_left _ _)
+  · simp [simpleHolding_of_notMem_Ioc hτ ht]
+
 /-- The gains over a partition monotone up to `n` vanish up to its first date. -/
 @[simp]
 theorem simpleGains_of_le (hτ : MonotoneOn τ (Set.Iic n)) (ht : t ≤ τ 0) (X : ι → Ω → ℝ)
@@ -171,6 +219,28 @@ theorem simpleGains_of_ge (hτ : MonotoneOn τ (Set.Iic n)) (ht : τ n ≤ t) (X
   have h₀ : τ i ≤ τ n := hτ (mem_range.1 hi).le Set.self_mem_Iic (mem_range.1 hi).le
   have h₁ : τ (i + 1) ≤ τ n := hτ (mem_range.1 hi) Set.self_mem_Iic (mem_range.1 hi)
   simp [h₀, h₁, h₀.trans ht, h₁.trans ht]
+
+/-- At time `t`, the gains over a partition monotone up to `n` are the discrete transform over
+the grid clipped at `t`, with the positions on intervals starting after `t` discarded. -/
+theorem simpleGains_eq_sum_ite_le (hτ : MonotoneOn τ (Set.Iic n)) (X : ι → Ω → ℝ) (t : ι)
+    (ω : Ω) :
+    simpleGains τ n a X t ω = ∑ i ∈ range n, (if τ i ≤ t then a i else 0) ω *
+      (X (min (τ (i + 1)) t) ω - X (min (τ i) t) ω) := by
+  refine sum_congr rfl fun i hi ↦ ?_
+  by_cases hit : τ i ≤ t
+  · simp only [hit, ↓reduceIte]
+  · have h₀ : min (τ i) t = t := min_eq_right (not_le.mp hit).le
+    have h₁ : min (τ (i + 1)) t = t := min_eq_right ((not_le.mp hit).le.trans
+      (hτ (mem_range.mp hi).le (mem_range.mp hi) (Nat.le_succ i)))
+    simp only [hit, ↓reduceIte, Pi.zero_apply, h₀, h₁, sub_self, mul_zero]
+
+/-- The gains along a continuous price path are continuous in time. -/
+theorem continuous_simpleGains [TopologicalSpace ι] [OrderClosedTopology ι] {ω : Ω}
+    (hX : Continuous fun t ↦ X t ω) : Continuous fun t ↦ simpleGains τ n a X t ω := by
+  simp only [simpleGains_def]
+  exact continuous_finsetSum _ fun j _ ↦ continuous_const.mul
+    ((hX.comp (continuous_const.min continuous_id)).sub
+      (hX.comp (continuous_const.min continuous_id)))
 
 /-- The gains from trading a constant price vanish. -/
 @[simp]
@@ -238,6 +308,61 @@ theorem simpleHolding_smul (τ : ℕ → ι) (n : ℕ) (c : ℝ) (a : ℕ → Ω
   refine sum_congr rfl fun j _ ↦ ?_
   by_cases ht : t ∈ Set.Ioc (τ j) (τ (j + 1)) <;> simp [ht]
 
+/-- Multiplying each height by a sample-dependent factor scales the elementary gains pointwise. -/
+@[simp]
+theorem simpleGains_mul_left (τ : ℕ → ι) (n : ℕ) (ξ : Ω → ℝ) (a : ℕ → Ω → ℝ) (X : ι → Ω → ℝ)
+    (t : ι) (ω : Ω) :
+    simpleGains τ n (fun j ω ↦ ξ ω * a j ω) X t ω = ξ ω * simpleGains τ n a X t ω := by
+  simp only [simpleGains_def, mul_sum, mul_assoc]
+
+/-- Multiplying each height by a sample-dependent factor scales the simple holding pointwise. -/
+@[simp]
+theorem simpleHolding_mul_left (τ : ℕ → ι) (n : ℕ) (ξ : Ω → ℝ) (a : ℕ → Ω → ℝ) (t : ι) (ω : Ω) :
+    simpleHolding τ n (fun j ω ↦ ξ ω * a j ω) t ω = ξ ω * simpleHolding τ n a t ω := by
+  simp only [simpleHolding_def, mul_sum]
+  refine sum_congr rfl fun j _ ↦ ?_
+  by_cases ht : t ∈ Set.Ioc (τ j) (τ (j + 1)) <;> simp [ht]
+
+/-- Shifting every grid date up to `max (τ i) u` restricts `simpleHolding` to `(u, ∞)`. -/
+theorem simpleHolding_max_eq (u : ι) (s : ι) (ω : Ω) :
+    simpleHolding (fun i ↦ max (τ i) u) n a s ω =
+      (Set.Ioi u).indicator (fun _ ↦ simpleHolding τ n a s ω) s := by
+  have hmem (i : ℕ) : s ∈ Set.Ioc (max (τ i) u) (max (τ (i + 1)) u) ↔
+      u < s ∧ s ∈ Set.Ioc (τ i) (τ (i + 1)) := by
+    simp only [Set.mem_Ioc, max_lt_iff, le_max_iff]
+    exact ⟨fun ⟨⟨h1, h2⟩, h3⟩ ↦ ⟨h2, h1, h3.resolve_right h2.not_ge⟩,
+      fun ⟨h2, h1, h3⟩ ↦ ⟨⟨h1, h2⟩, Or.inl h3⟩⟩
+  by_cases hs : u < s <;> simp [simpleHolding_def, Set.indicator_apply, hmem, hs]
+
+/-- Shifting every grid date up to `max (τ i) u` gives the post-`u` gains increment against any
+price path `X`. -/
+theorem simpleGains_max_eq (u : ι) (X : ι → Ω → ℝ) (t : ι) (ω : Ω) :
+    simpleGains (fun i ↦ max (τ i) u) n a X t ω =
+      simpleGains τ n a X t ω - simpleGains τ n a X (min u t) ω := by
+  have hpair (s : ι) :
+      X (min (max s u) t) ω + X (min s (min u t)) ω = X (min s t) ω + X (min u t) ω := by
+    have hmin : min (min s t) (min u t) = min s (min u t) := by
+      rw [min_assoc, min_left_comm]; exact min_eq_right (min_le_of_right_le (min_le_right u t))
+    rw [min_max_distrib_right, ← hmin]
+    rcases le_total (min s t) (min u t) with h | h <;> simp [h, add_comm]
+  simp only [simpleGains_def, ← sum_sub_distrib]
+  refine sum_congr rfl fun i _ ↦ ?_
+  have hdiff : X (min (max (τ (i + 1)) u) t) ω - X (min (max (τ i) u) t) ω =
+      (X (min (τ (i + 1)) t) ω - X (min (τ i) t) ω) -
+        (X (min (τ (i + 1)) (min u t)) ω - X (min (τ i) (min u t)) ω) := by
+    linarith [hpair (τ (i + 1)), hpair (τ i)]
+  rw [hdiff, mul_sub]
+
+/-- Applying a function fixing zero to each height applies that function to the holding
+process, because the trading intervals are disjoint. No continuity of the function is needed. -/
+theorem simpleHolding_comp {f : ℝ → ℝ} (hf : f 0 = 0)
+    (hτ : MonotoneOn τ (Set.Iic n)) (t : ι) (ω : Ω) :
+    simpleHolding τ n (fun j ω ↦ f (a j ω)) t ω = f (simpleHolding τ n a t ω) := by
+  by_cases ht : t ∈ Set.Ioc (τ 0) (τ n)
+  · obtain ⟨j, hj, ht⟩ := exists_lt_mem_Ioc_of_mem_Ioc ht
+    rw [simpleHolding_of_mem_Ioc hτ hj ht, simpleHolding_of_mem_Ioc hτ hj ht]
+  · rw [simpleHolding_of_notMem_Ioc hτ ht, simpleHolding_of_notMem_Ioc hτ ht, hf]
+
 /-! ### Measurability -/
 
 section Measurability
@@ -253,20 +378,17 @@ theorem isStronglyPredictable_simpleHolding [OrderBot ι]
       ∑ j ∈ range n, (Set.Ioc (τ j) (τ (j + 1))).indicator (fun _ ↦ a j p.2) p.1 :=
     funext fun p ↦ simpleHolding_def τ n a p.1 p.2
   rw [IsStronglyPredictable, huncurry]
-  refine Finset.stronglyMeasurable_fun_sum _ fun j hj ↦ Measurable.stronglyMeasurable ?_
-  intro B hB
-  have hA : MeasurableSet[ℱ (τ j)] (a j ⁻¹' B) := (ha j (mem_range.1 hj)).measurable hB
-  have hI : MeasurableSet[ℱ.predictable] (Set.Ioc (τ j) (τ (j + 1)) ×ˢ (a j ⁻¹' B)) :=
-    measurableSet_predictable_Ioc_prod _ _ hA
-  have hU : MeasurableSet[ℱ.predictable] (Set.Ioc (τ j) (τ (j + 1)) ×ˢ (Set.univ : Set Ω)) :=
-    measurableSet_predictable_Ioc_prod _ _ MeasurableSet.univ
-  by_cases h0 : (0 : ℝ) ∈ B
-  · convert hI.union hU.compl using 1
-    ext ⟨s, ω⟩
-    by_cases hs : s ∈ Set.Ioc (τ j) (τ (j + 1)) <;> simp [hs, h0]
-  · convert hI using 1
-    ext ⟨s, ω⟩
-    by_cases hs : s ∈ Set.Ioc (τ j) (τ (j + 1)) <;> simp [hs, h0]
+  exact Finset.stronglyMeasurable_fun_sum _ fun j hj ↦
+    ℱ.stronglyMeasurable_indicator_Ioc_predictable _ _ (ha j (mem_range.1 hj))
+
+/-- For every sample `ω`, a simple holding is measurable in time whenever its trading intervals
+are measurable. -/
+theorem measurable_simpleHolding [MeasurableSpace ι]
+    (hI : ∀ j < n, MeasurableSet (Set.Ioc (τ j) (τ (j + 1)))) (ω : Ω) :
+    Measurable (fun t ↦ simpleHolding τ n a t ω) := by
+  simp only [simpleHolding_def]
+  exact Finset.measurable_sum _ fun j hj ↦
+    measurable_const.indicator (hI j (Finset.mem_range.mp hj))
 
 /-- The gains of a simple strategy over a partition monotone up to `n`, with each position chosen
 at the start of its interval, are adapted when the price is. -/
@@ -298,6 +420,16 @@ theorem stronglyMeasurable_simpleGains {m : ℕ} (hτ : MonotoneOn τ (Set.Iic n
   have him : i + 1 ≤ m := mem_range.1 hi
   exact ((ha i (him.trans hm)).mono (hle i (by omega))).mul
     (((hXm _ (him.trans hm)).mono (hle _ him)).sub ((hXm i (by omega)).mono (hle i (by omega))))
+
+/-- A position chosen at `τ j` and discarded when its interval starts after `t` is known at the
+clipped date `min (τ j) t`. -/
+theorem stronglyMeasurable_ite_le_min (ha : ∀ j < n, StronglyMeasurable[ℱ (τ j)] (a j))
+    (t : ι) (hj : j < n) :
+    StronglyMeasurable[ℱ (min (τ j) t)] (if τ j ≤ t then a j else 0) := by
+  by_cases hjt : τ j ≤ t
+  · rw [min_eq_left hjt]
+    simpa only [hjt, ↓reduceIte] using ha j hj
+  · simpa only [hjt, ↓reduceIte] using stronglyMeasurable_zero
 
 /-- The gains of a simple strategy at a trading date are integrable when each of its trades has
 integrable gains. -/

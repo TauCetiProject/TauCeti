@@ -11,10 +11,11 @@ public import TauCeti.Analysis.Calculus.InverseFunctionTheorem
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 
 import TauCeti.Geometry.Manifold.Diffeomorph.NormedSpace
-import TauCeti.Geometry.Manifold.IsManifold.InteriorChart
+import TauCeti.Geometry.Manifold.IsManifold.Interior.Chart
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
@@ -56,6 +57,8 @@ diffeomorphism of the model space read through it has explicit source and forwar
   has the original forward map.
 * `OpenPartialHomeomorph.toPartialDiffeomorphOfMemMaximalAtlas`: extend any maximal-atlas chart
   for a boundaryless model to a partial diffeomorphism onto the model vector space.
+* `OpenPartialHomeomorph.toPartialDiffeomorph`: any maximal-atlas chart as a partial
+  diffeomorphism onto its target in the model space.
 * `TauCeti.extChartPartialDiffeomorph`: an extended chart restricted to the interior of its target,
   as a partial diffeomorphism onto an open subset of the model space.
 * `TauCeti.exists_partialDiffeomorph_comp_extChartAt`: a diffeomorphism from the model space onto
@@ -66,6 +69,9 @@ diffeomorphism of the model space read through it has explicit source and forwar
   a chart of the maximal atlas, with the differential given by the chain rule.
 * `TauCeti.PartialDiffeomorph.ofOpenPartialHomeomorph`: an open partial homeomorphism between
   model spaces which is `C^n` in both directions, as a partial diffeomorphism.
+* `TauCeti.exists_norm_fderiv_comp_extend_symm_le_mul_norm_fderiv_comp_extChartAt_symm`: on a
+  boundaryless manifold, Fréchet derivative norms of a map into a normed space read in any
+  maximal-atlas chart are bounded by a multiple of those read in the preferred chart.
 * `TauCeti.isLocalDiffeomorphAt_of_mfderiv_eq`: the inverse function theorem for manifolds.
 * `TauCeti.isLocalDiffeomorphAt_iff_exists_mfderiv_eq`: the resulting characterisation of
   `IsLocalDiffeomorphAt` at an interior point, for a map which is `C^n` on an open set.
@@ -85,6 +91,8 @@ diffeomorphism of the model space read through it has explicit source and forwar
   is a maximal-atlas chart.
 * `PartialDiffeomorph.trans_mem_maximalAtlas`: a partial diffeomorphism followed by a
   maximal-atlas chart is a maximal-atlas chart.
+* `PartialDiffeomorph.contDiffOn_comp_symm_of_contMDiffOn`: a `C^n` map `K : P × M → W` into a
+  normed space, read through the inverse of a partial diffeomorphism `φ : M → V`, is `C^n`.
 * `IsLocalDiffeomorphAt.exists_mem_maximalAtlas_eventuallyEq`: a maximal-atlas chart pulls back
   along a local diffeomorphism to a maximal-atlas chart.
 * `IsLocalDiffeomorphAt.exists_mem_maximalAtlas_extend_eventuallyEq`: the pulled back chart can
@@ -99,6 +107,8 @@ diffeomorphism of the model space read through it has explicit source and forwar
   diffeomorphism is itself one.
 * `IsLocalDiffeomorphAt.comp_iff_right`: the resulting characterisation of local
   diffeomorphisms out of the target of a local diffeomorphism.
+* `TauCeti.isLocalDiffeomorph_inclusion`: the inclusion between two open subsets is a local
+  diffeomorphism.
 * `IsLocalDiffeomorphAt.of_comp_left`: a continuous map followed by a local diffeomorphism is a
   local diffeomorphism if the composite is one.
 * `TauCeti.isLocalDiffeomorphAt_of_writtenInExtChartAt`: at an interior point with interior image,
@@ -229,6 +239,17 @@ theorem _root_.IsLocalDiffeomorphAt.range_mfderiv_comp
   · have hgφ : ¬MDifferentiableAt I K (g ∘ φ) x := (hφ.mdifferentiableAt_comp_iff hn).not.mpr hg
     rw [mfderiv_zero_of_not_mdifferentiableAt hg, mfderiv_zero_of_not_mdifferentiableAt hgφ]
     simp
+
+/-- The coordinate expression of a `C^n` local diffeomorphism at `x`, `n ≠ 0`, in the preferred
+extended charts has invertible derivative at the chart image of `x`, when the source model is
+boundaryless: this is `isInvertible_fderivWithin_writtenInExtChartAt`, read on the whole model
+space. -/
+theorem _root_.IsLocalDiffeomorphAt.isInvertible_fderiv_writtenInExtChartAt
+    {I : ModelWithCorners 𝕂 E H} [I.Boundaryless] {J : ModelWithCorners 𝕂 F G} {n : WithTop ℕ∞}
+    {f : M → N} {x : M} (hf : IsLocalDiffeomorphAt I J n f x) (hn : n ≠ 0) :
+    (fderiv 𝕂 (writtenInExtChartAt I J x f) (extChartAt I x x)).IsInvertible := by
+  have h := isInvertible_fderivWithin_writtenInExtChartAt (hf.isInvertible_mfderiv hn)
+  rwa [I.range_eq_univ, fderivWithin_univ] at h
 
 section Charts
 
@@ -475,8 +496,9 @@ theorem isLocalDiffeomorphAt_of_eqOn {Φ : PartialDiffeomorph I J M N n} {f : M 
     (hx : x ∈ Φ.source) (hf : EqOn f Φ Φ.source) : IsLocalDiffeomorphAt I J n f x :=
   ⟨Φ, hx, hf⟩
 
-/-- A chart in the `C^n` maximal atlas, as a partial diffeomorphism to the model space. -/
-private def partialDiffeomorphOfMemMaximalAtlas (e : OpenPartialHomeomorph M H)
+/-- A chart in the `C^n` maximal atlas, as a partial diffeomorphism to the model space `H`. Compare
+`OpenPartialHomeomorph.toPartialDiffeomorphOfMemMaximalAtlas`, which extends the chart to `E`. -/
+def _root_.OpenPartialHomeomorph.toPartialDiffeomorph (e : OpenPartialHomeomorph M H)
     (he : e ∈ IsManifold.maximalAtlas I n M) : PartialDiffeomorph I I M H n :=
   { e.toPartialEquiv with
     open_source := e.open_source
@@ -484,18 +506,35 @@ private def partialDiffeomorphOfMemMaximalAtlas (e : OpenPartialHomeomorph M H)
     contMDiffOn_toFun := contMDiffOn_of_mem_maximalAtlas he
     contMDiffOn_invFun := contMDiffOn_symm_of_mem_maximalAtlas he }
 
+/-- A maximal-atlas chart, as a partial diffeomorphism, is the chart. -/
+theorem _root_.OpenPartialHomeomorph.coe_toPartialDiffeomorph (e : OpenPartialHomeomorph M H)
+    (he : e ∈ IsManifold.maximalAtlas I n M) : ⇑(e.toPartialDiffeomorph he) = e :=
+  (rfl)
+
+/-- The inverse of a maximal-atlas chart, as a partial diffeomorphism, is the inverse chart. -/
+theorem _root_.OpenPartialHomeomorph.coe_toPartialDiffeomorph_symm (e : OpenPartialHomeomorph M H)
+    (he : e ∈ IsManifold.maximalAtlas I n M) : ⇑(e.toPartialDiffeomorph he).symm = e.symm :=
+  (rfl)
+
+/-- A maximal-atlas chart, as a partial diffeomorphism, has the partial equivalence of the chart. -/
+@[simp]
+theorem _root_.OpenPartialHomeomorph.toPartialDiffeomorph_toPartialEquiv
+    (e : OpenPartialHomeomorph M H) (he : e ∈ IsManifold.maximalAtlas I n M) :
+    (e.toPartialDiffeomorph he).toPartialEquiv = e.toPartialEquiv :=
+  (rfl)
+
 /-- A chart in the `C^n` maximal atlas is a local diffeomorphism at every point of its source. -/
 theorem _root_.OpenPartialHomeomorph.isLocalDiffeomorphAt_of_mem_maximalAtlas
     (e : OpenPartialHomeomorph M H) (he : e ∈ IsManifold.maximalAtlas I n M) {x : M}
     (hx : x ∈ e.source) : IsLocalDiffeomorphAt I I n e x :=
-  isLocalDiffeomorphAt_of_eqOn (Φ := partialDiffeomorphOfMemMaximalAtlas e he) hx fun _ _ => rfl
+  isLocalDiffeomorphAt_of_eqOn (Φ := e.toPartialDiffeomorph he) hx fun _ _ => rfl
 
 /-- The inverse of a chart in the `C^n` maximal atlas is a local diffeomorphism at every point of
 its target. -/
 theorem _root_.OpenPartialHomeomorph.isLocalDiffeomorphAt_symm_of_mem_maximalAtlas
     (e : OpenPartialHomeomorph M H) (he : e ∈ IsManifold.maximalAtlas I n M) {y : H}
     (hy : y ∈ e.target) : IsLocalDiffeomorphAt I I n e.symm y :=
-  isLocalDiffeomorphAt_of_eqOn (Φ := (partialDiffeomorphOfMemMaximalAtlas e he).symm) hy
+  isLocalDiffeomorphAt_of_eqOn (Φ := (e.toPartialDiffeomorph he).symm) hy
     fun _ _ => rfl
 
 /-- **The maximal atlas consists of the local diffeomorphisms to the model.** An open partial
@@ -510,7 +549,8 @@ theorem _root_.IsManifold.mem_maximalAtlas_iff_forall_isLocalDiffeomorphAt [IsMa
   rcases isEmpty_or_nonempty M with hM | hM
   · exact fun z _ ↦ isEmptyElim (e.symm z)
   -- On the target, the inverse of `e` agrees with its inverse on the injective open source.
-  have hinv := IsLocalDiffeomorphOn.contMDiffOn_invFunOn (fun x ↦ h x x.2) e.open_source e.injOn
+  have hinv := IsLocalDiffeomorphOn.contMDiffOn_invFunOn (fun x ↦ h x x.property) e.open_source
+      e.injOn
   rw [e.image_source_eq_target] at hinv
   refine hinv.congr fun z hz ↦ ?_
   conv_rhs => rw [← e.right_inv hz]
@@ -603,7 +643,7 @@ theorem _root_.Set.InjOn.exists_isOpen_superset_isLocalDiffeomorphOn [T2Space N]
   have hloc : ∀ᶠ y in 𝓝ˢ K, IsLocalDiffeomorphAt I J n f y :=
     eventually_nhdsSet_iff_forall.mpr fun x hx ↦ (hf x hx).eventually
   obtain ⟨U, hUo, hKU, hU⟩ := mem_nhdsSet_iff_exists.mp (Filter.inter_mem ht hloc)
-  exact ⟨U, hUo, hKU, hinj.mono fun y hy ↦ (hU hy).1, fun y ↦ (hU y.2).2⟩
+  exact ⟨U, hUo, hKU, hinj.mono fun y hy ↦ (hU hy).1, fun y ↦ (hU y.property).2⟩
 
 /-- **Cancelling a local diffeomorphism on the right.** If `e` is a `C^n` local diffeomorphism at
 `x` and `f ∘ e` is a `C^n` local diffeomorphism at `x`, then `f` is a `C^n` local diffeomorphism at
@@ -646,6 +686,14 @@ theorem _root_.IsLocalDiffeomorphAt.of_comp_left {F' : Type*} [NormedAddCommGrou
   · obtain ⟨⟨hyΨ, hyt⟩, -⟩ : (y ∈ Ψ.source ∧ y ∈ t) ∧ _ := by simpa using hy
     simp [← hfeΨ hyΨ, hf.localInverse_left_inv (hte hyt)]
 
+/-- The inclusion of an open subset `U` into a larger open subset `V`, both charted by the
+restrictions of the charts of `M`, is a `C^n` local diffeomorphism. -/
+theorem isLocalDiffeomorph_inclusion {U V : TopologicalSpace.Opens M} (h : U ≤ V) :
+    IsLocalDiffeomorph I I n (TopologicalSpace.Opens.inclusion h) := fun x ↦
+  IsLocalDiffeomorphAt.of_comp_left (f := (Subtype.val : V → M))
+    (isLocalDiffeomorph_subtype_val x) (isLocalDiffeomorph_subtype_val _)
+    (continuous_inclusion h).continuousAt
+
 /-- The extended chart at `x` is a `C^n` local diffeomorphism to the model vector space at every
 point of its source whose chart image lies in the interior of the chart target. -/
 theorem isLocalDiffeomorphAt_extChartAt [IsManifold I n M] {x y : M}
@@ -681,6 +729,61 @@ theorem isLocalDiffeomorphAt_of_writtenInExtChartAt [IsManifold I n M] [IsManifo
     ((ModelWithCorners.isInteriorPoint_iff (I := J)).mp hJfx)) hf
 
 end EqOn
+
+section CompSymm
+
+variable {I : ModelWithCorners 𝕂 E H} {P V W : Type*} [NormedAddCommGroup P] [NormedSpace 𝕂 P]
+  [NormedAddCommGroup V] [NormedSpace 𝕂 V] [NormedAddCommGroup W] [NormedSpace 𝕂 W]
+
+/-- **A map read through a partial diffeomorphism is smooth.** Let `φ` be a `C^m` partial
+diffeomorphism from `M` to a normed space `V`, with `n ≤ m`, and let `K : P × M → W` be `C^n` on
+`U × φ.source` for an open subset `U` of a normed space `P`. Then `(p, y) ↦ K(p, φ⁻¹ y)`, the map
+`K` read in the chart `φ`, is `C^n` on `U × φ.target`. -/
+theorem _root_.PartialDiffeomorph.contDiffOn_comp_symm_of_contMDiffOn {m : WithTop ℕ∞}
+    (φ : PartialDiffeomorph I 𝓘(𝕂, V) M V m) {K : P → M → W} {U : Set P} {n : ℕ∞}
+    (hU : IsOpen U) (hK : ContMDiffOn (𝓘(𝕂, P).prod I) 𝓘(𝕂, W) n (Function.uncurry K)
+      (U ×ˢ φ.source))
+    (hnm : (n : WithTop ℕ∞) ≤ m) :
+    ContDiffOn 𝕂 n (fun q : P × V ↦ K q.1 (φ.symm q.2)) (U ×ˢ φ.target) := by
+  rintro ⟨z, y⟩ ⟨hz, hy⟩
+  refine ContDiffAt.contDiffWithinAt ?_
+  -- The point `z` and the chart inverse `φ⁻¹` are `C^n` into `P × M`.
+  have hsymm : ContMDiffAt 𝓘(𝕂, V) I n φ.symm y :=
+    (φ.symm.contMDiffOn.of_le hnm).contMDiffAt (φ.open_target.mem_nhds hy)
+  have hpair : ContMDiffAt 𝓘(𝕂, P × V) (𝓘(𝕂, P).prod I) n
+      (fun q : P × V ↦ (q.1, φ.symm q.2)) (z, y) :=
+    (contDiff_fst.contMDiff.contMDiffAt).prodMk
+      (hsymm.comp (z, y) contDiff_snd.contMDiff.contMDiffAt)
+  have hK' := hK.contMDiffAt ((hU.prod φ.open_source).mem_nhds (mk_mem_prod hz (φ.map_target hy)))
+  exact contMDiffAt_iff_contDiffAt.1 (hK'.comp (z, y) hpair)
+
+end CompSymm
+
+section ChartBound
+
+variable {I : ModelWithCorners 𝕂 E H} [IsManifold I 1 M] [I.Boundaryless] {f : M → F} {x : M}
+
+/-- **Bounds on the differential read in a chart do not depend on the chart.** On a boundaryless
+manifold, if `f` is `C¹` at `x` and `e` is a chart of the `C¹` maximal atlas whose source contains
+`x`, then near `x` the ordinary Fréchet derivative of the coordinate expression of `f` in `e` has
+norm at most a fixed multiple of that of its coordinate expression in the preferred extended chart
+at `x`. This is the special case of
+`PartialDiffeomorph.exists_norm_fderiv_comp_symm_le_mul_norm_fderiv_comp_extChartAt_symm` for the
+extended chart `e.toPartialDiffeomorphOfMemMaximalAtlas he`. -/
+theorem exists_norm_fderiv_comp_extend_symm_le_mul_norm_fderiv_comp_extChartAt_symm
+    {e : OpenPartialHomeomorph M H} (he : e ∈ IsManifold.maximalAtlas I 1 M)
+    (hx : x ∈ e.source) (hf : ContMDiffAt I 𝓘(𝕂, F) 1 f x) :
+    ∃ K > 0, ∀ᶠ y in 𝓝 x, ‖fderiv 𝕂 (f ∘ (e.extend I).symm) (e.extend I y)‖ ≤
+      K * ‖fderiv 𝕂 (f ∘ (extChartAt I x).symm) (extChartAt I x y)‖ := by
+  -- The extended chart, as a partial diffeomorphism, has the same inverse and forward map.
+  simpa only [OpenPartialHomeomorph.coe_toPartialDiffeomorphOfMemMaximalAtlas_symm,
+    OpenPartialHomeomorph.toPartialDiffeomorphOfMemMaximalAtlas_apply,
+    OpenPartialHomeomorph.extend_coe, Function.comp_apply] using
+    PartialDiffeomorph.exists_norm_fderiv_comp_symm_le_mul_norm_fderiv_comp_extChartAt_symm
+      (e.toPartialDiffeomorphOfMemMaximalAtlas he) one_ne_zero
+      (by rwa [OpenPartialHomeomorph.toPartialDiffeomorphOfMemMaximalAtlas_source]) hf
+
+end ChartBound
 
 end General
 
@@ -772,6 +875,26 @@ theorem isLocalDiffeomorphAt_of_injective_mfderiv [FiniteDimensional 𝕂 E]
     (e := (LinearMap.linearEquivOfInjective (mfderiv I J f x).toLinearMap hinj
       hdim).toContinuousLinearEquiv)
     (ContinuousLinearMap.ext fun w ↦ LinearMap.linearEquivOfInjective_apply hinj hdim w)
+
+/-- A `C^m` map (`1 ≤ m`) from a manifold modeled on `ℝ` to a manifold modeled on a
+one-dimensional real space is a `C^m` local diffeomorphism if at each point `x` its derivative is
+`t ↦ t • v x` for a nonzero tangent vector `v x`. -/
+theorem isLocalDiffeomorph_of_hasMFDerivAt_smulRight
+    {F' H' P M' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] [TopologicalSpace H']
+    {J' : ModelWithCorners ℝ F' H'} [TopologicalSpace P] [ChartedSpace ℝ P]
+    [TopologicalSpace M'] [ChartedSpace H' M'] {m : WithTop ℕ∞}
+    [IsManifold 𝓘(ℝ) m P] [IsManifold J' m M'] {f : P → M'}
+    {v : (x : P) → TangentSpace J' (f x)}
+    (hf : ContMDiff 𝓘(ℝ) J' m f) (hm : 1 ≤ m) (hdim : Module.finrank ℝ F' = 1)
+    (hv : ∀ x, v x ≠ 0)
+    (hderiv : ∀ x, HasMFDerivAt 𝓘(ℝ) J' f x ((1 : ℝ →L[ℝ] ℝ).smulRight (v x))) :
+    IsLocalDiffeomorph 𝓘(ℝ) J' m f := by
+  let : FiniteDimensional ℝ F' := .of_finrank_eq_succ hdim
+  intro x
+  apply isLocalDiffeomorphAt_of_injective_mfderiv hf.contMDiffOn isOpen_univ (mem_univ x)
+    BoundarylessManifold.isInteriorPoint hm _ ((Module.finrank_self ℝ).trans hdim.symm)
+  rw [(hderiv x).mfderiv]
+  exact smul_left_injective ℝ (hv x)
 
 /-- **Descending a local diffeomorphism.** If `Φ ∘ Ψ = κ` on an open set `s` containing an interior
 point `x`, where `Ψ` is a `C^n` local diffeomorphism at `x` and `κ` is `C^n` on `s` (`1 ≤ n`) with

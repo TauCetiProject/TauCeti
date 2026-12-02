@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
+import TauCeti.Analysis.InnerProductSpace.Gram.ChangeOfFamily
 
 /-!
 # Gram determinants of pairs
@@ -17,17 +18,35 @@ The Gram determinant of two vectors, with inner products valued in a commutative
 denominator in the definition of sectional curvature.
 
 The results here specialize Mathlib's general Gram-matrix API to a pair, exposing the explicit
-formula without introducing a second notion of Gram determinant.  The real Gram determinant
-`‖u‖² ‖v‖² - ⟪u, v⟫²` of a pair is also differentiated as a function of the pair
+formula without introducing a second notion of Gram determinant, and record invariance of the
+`2 × 2` Gram matrix of a pair under linear isometries (`LinearIsometry.gram_pair`).  The real Gram
+determinant `‖u‖² ‖v‖² - ⟪u, v⟫²` of a pair is also differentiated as a function of the pair
 (`TauCeti.hasStrictFDerivAt_sq_sub_inner_sq`); in mechanics it is the squared angular momentum
 `ℓ² = ‖q‖² ‖p‖² - ⟪q, p⟫²` of a phase-space point `(q, p)`.  Replacing the pair by
 `(a q + b p, c q + d p)` multiplies it by `(a d - b c)²`
 (`TauCeti.sq_sub_inner_sq_smul_add_smul`), so changes with `a d - b c = ±1` preserve it.
+A bilinear form `B = c ⟪·, ·⟫` has `(B(u, u) B(v, v) - B(u, v)²) / det Gram(u, v) = c²` on
+linearly independent pairs
+(`TauCeti.apply_self_mul_apply_self_sub_sq_div_det_gram_of_eq_mul_inner`).
 -/
 
 public section
 
 open scoped InnerProductSpace Matrix
+
+namespace LinearIsometry
+
+variable {𝕜 E F : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  [SeminormedAddCommGroup F] [InnerProductSpace 𝕜 F] (l : E →ₗᵢ[𝕜] F)
+
+/-- A linear isometry preserves the `2 × 2` Gram matrix of a pair. -/
+@[simp]
+theorem gram_pair (u v : E) : Matrix.gram 𝕜 ![l u, l v] = Matrix.gram 𝕜 ![u, v] := by
+  have hcomp : (![l u, l v] : Fin 2 → F) = l ∘ ![u, v] :=
+    funext <| Fin.forall_fin_two.mpr ⟨rfl, rfl⟩
+  rw [hcomp, l.gram_comp]
+
+end LinearIsometry
 
 namespace Matrix
 
@@ -63,6 +82,17 @@ theorem hasStrictFDerivAt_sq_sub_inner_sq (x : V × V) :
   have h12 := (hasStrictFDerivAt_fst (p := x)).inner ℝ (hasStrictFDerivAt_snd (p := x))
   refine ((h1.mul h2).sub (h12.pow 2)).congr_fderiv (ContinuousLinearMap.ext fun v ↦ ?_)
   simp [real_inner_comm]
+  ring
+
+/-- If a bilinear form is `c` times the inner product, then
+`(B(u, u) B(v, v) - B(u, v)²) / det Gram(u, v) = c²` on linearly independent vectors. -/
+theorem apply_self_mul_apply_self_sub_sq_div_det_gram_of_eq_mul_inner
+    {B : V →ₗ[ℝ] V →ₗ[ℝ] ℝ} {c : ℝ}
+    (hB : ∀ u w, B u w = c * ⟪u, w⟫_ℝ) {u v : V} (huv : LinearIndependent ℝ ![u, v]) :
+    (B u u * B v v - B u v ^ 2) / (Matrix.gram ℝ ![u, v]).det = c ^ 2 := by
+  have hdet := (Matrix.det_gram_ne_zero_iff_linearIndependent (𝕜 := ℝ)).2 huv
+  rw [Matrix.real_det_gram_fin_two] at hdet ⊢
+  rw [hB, hB, hB, div_eq_iff hdet]
   ring
 
 end Normed

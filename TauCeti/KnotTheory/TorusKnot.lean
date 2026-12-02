@@ -133,7 +133,7 @@ private theorem hasDerivAt_torusKnotMap_comp_circleExp (p q : ℤ) (t : ℝ) :
   have hfun : torusKnotMap p q ∘ Circle.exp = fun s : ℝ ↦
       cliffordScale (Complex.exp (p * (s * Complex.I)), Complex.exp (q * (s * Complex.I))) := by
     ext1 s
-    simp only [comp_apply, torusKnotMap, Circle.coe_zpow, Circle.coe_exp, Complex.exp_int_mul]
+    simp only [comp_apply, torusKnotMap, Circle.coe_zpow, Circle.coe_exp, Complex.exp_intCast_mul]
   rw [hfun]
   exact cliffordScale.hasFDerivAt.comp_hasDerivAt t ((hexp p).prodMk (hexp q))
 
@@ -169,7 +169,6 @@ private theorem isSmoothEmbedding_torusKnotSphereMap {p q : ℤ} (h : IsCoprime 
       one_ne_zero)
     (hsmooth.mdifferentiableAt (by simp))
   have hcurve := injective_mfderiv_of_deriv_comp_circleExp_ne_zero
-    ((contMDiff_torusKnotMap p q).mdifferentiableAt (by simp))
     (deriv_torusKnotMap_comp_circleExp_ne_zero h t)
   have hfun : torusKnotMap p q = Subtype.val ∘ torusKnotSphereMap p q := (rfl)
   rw [hfun, hcomp, ContinuousLinearMap.coe_comp] at hcurve

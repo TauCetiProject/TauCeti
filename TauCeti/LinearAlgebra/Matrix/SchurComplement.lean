@@ -8,7 +8,7 @@ module
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.LinearAlgebra.Matrix.SchurComplement
-public import TauCeti.LinearAlgebra.Matrix.PosSemidef
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 
 /-!
 # Schur complements and rank-one inverse updates
@@ -35,6 +35,9 @@ Mathlib's `Matrix.det_one_sub_mul_comm` says that `A * B` and `B * A` have the s
 
 ## Main results
 
+* `Matrix.conjTranspose_mul_fromBlocks_one₂₂_mul`: split an orthonormal block off a
+  hermitian matrix by a congruence leaving its Schur complement.
+
 * `Matrix.PosSemidef.schur_complement₂₂` and `Matrix.PosSemidef.schur_complement₁₁`:
   positivity of generalized Schur complements, without invertibility of the pivot block.
 * `Matrix.inv_inv_apply_self_eq_sub`: the reciprocal of `(A⁻¹) i i` is the scalar Schur
@@ -56,6 +59,20 @@ public section
 
 namespace Matrix
 
+/-- **A block-diagonal congruence identity.** For a block matrix `fromBlocks A B Bᴴ 1`, whose last
+block of basis vectors is orthonormal, the multiplier `fromBlocks kS 0 (-(Bᴴ * kS)) 1`
+makes the two blocks orthogonal, and transforms the first block into the congruence of the Schur
+complement `A - B * Bᴴ` by `kS`. This is a change of basis when `kS` is invertible. -/
+theorem conjTranspose_mul_fromBlocks_one₂₂_mul {α m p : Type*} [Ring α] [StarRing α]
+    [Fintype m] [Fintype p] [DecidableEq p] (A : Matrix m m α) (B : Matrix m p α)
+    (kS : Matrix m m α) :
+    (fromBlocks kS 0 (-(Bᴴ * kS)) (1 : Matrix p p α))ᴴ * fromBlocks A B Bᴴ (1 : Matrix p p α) *
+        fromBlocks kS 0 (-(Bᴴ * kS)) (1 : Matrix p p α) =
+      fromBlocks (kSᴴ * (A - B * Bᴴ) * kS) 0 0 (1 : Matrix p p α) := by
+  simp [fromBlocks_conjTranspose, fromBlocks_multiply, Matrix.mul_sub, Matrix.sub_mul,
+    Matrix.add_mul, Matrix.mul_assoc]
+  abel
+
 section Generalized
 
 variable {m n R : Type*} [Ring R] [PartialOrder R] [StarRing R]
@@ -69,11 +86,8 @@ theorem PosSemidef.schur_complement₂₂ [Fintype n]
     (hP : P.IsHermitian) (hPDP : P * D * P = P) :
     (A - B * P * Bᴴ).PosSemidef := by
   classical
-  refine TauCeti.posSemidef_of_support_posSemidef (fun a b ↦ (A - B * P * Bᴴ) a b)
-    ((isHermitian_fromBlocks_iff.1 h.1).1.sub
-      (by simp [IsHermitian, conjTranspose_mul, hP.eq, Matrix.mul_assoc]))
-    fun x ↦ ?_
-  let e : x.support → m := (↑)
+  refine posSemidef_iff_submatrix_finset.mpr fun s ↦ ?_
+  let e : s → m := (↑)
   have hmat : (fromBlocks A B Bᴴ D).submatrix (Sum.map e id) (Sum.map e id) =
       fromBlocks (A.submatrix e e) (B.submatrix e id) (B.submatrix e id)ᴴ D := by
     ext (i | i) (j | j) <;> simp [conjTranspose_apply]
@@ -96,9 +110,6 @@ theorem PosSemidef.schur_complement₂₂ [Fintype n]
       Matrix.add_mul, Matrix.neg_mul, Matrix.mul_neg,
       ← Matrix.mul_assoc, hcancel]
     abel
-  -- The support helper states its goal for `Matrix.of fun a b ↦ (A - B * P * Bᴴ) a b`, which is
-  -- `(A - B * P * Bᴴ).submatrix e e` by definition (both are `fun a b ↦ _ (e a) (e b)`).
-  change ((A - B * P * Bᴴ).submatrix e e).PosSemidef
   rw [← hcompress, ← hmat]
   exact (h.submatrix _).mul_mul_conjTranspose_same _
 
@@ -199,16 +210,7 @@ theorem inv_inv_apply_self_eq_sub (A : Matrix n n K) (i : n)
       dotProduct,
       mulVec, Finset.mul_sum, Finset.sum_mul, mul_assoc]
     rw [Finset.sum_comm]
-  have hadj : adjugate A i i = B.det := by
-    have hblk : (A.updateRow i (Pi.single i 1)).submatrix e e =
-        fromBlocks 1 0 (A.submatrix (↑) (↑)) B := by
-      ext (⟨x, rfl⟩ | ⟨x, hx⟩) (⟨y, hy⟩ | ⟨y, hy⟩)
-      · simp [e, updateRow_apply, hy.symm]
-      · simp [e, updateRow_apply, hy]
-      · simp [e, updateRow_apply, hx, B]
-      · simp [e, updateRow_apply, hx, B]
-    rw [adjugate_apply, ← det_submatrix_equiv_self e, hblk, det_fromBlocks_zero₁₂, det_one,
-      one_mul]
+  have hadj : adjugate A i i = B.det := adjugate_apply_self_eq_det_submatrix A i
   have hB0 : B.det ≠ 0 := hB.ne_zero
   rw [inv_def, Matrix.smul_apply, hadj, hdet, Ring.inverse_eq_inv', smul_eq_mul, mul_comm,
     ← div_eq_mul_inv, inv_div, mul_div_cancel_left₀ s hB0]

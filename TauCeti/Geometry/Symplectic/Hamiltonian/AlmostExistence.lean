@@ -75,10 +75,14 @@ monotone in `W`.
 * `TauCeti.SmoothTwoForm.HasContractibleAlmostExistence.exists_hasContractibleClosedCharacteristic`:
   when the nearby values are regular, almost existence gives closed characteristics on levels
   arbitrarily close to the given one.
+* `TauCeti.SmoothTwoForm.not_hasContractibleAlmostExistence_of_ae`: conversely, the property fails
+  when almost every value is regular with a level carrying no contractible closed characteristic.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.hasContractibleClosedCharacteristic_image_iff`: closed
   characteristics are invariant under symplectic diffeomorphisms, and by its variant
   `IsNondegenerate.hasContractibleClosedCharacteristic_image_iff_of_mpullback_eq_smul` under
   conformally symplectic ones.
+* `TauCeti.SmoothTwoForm.IsNondegenerate.hasContractibleAlmostExistence_image_iff`: so is the
+  contractible almost existence property.
 
 ## References
 
@@ -317,6 +321,21 @@ theorem HasContractibleAlmostExistence.exists_hasContractibleClosedCharacteristi
   have hcε : c' ∈ Ioo (c - ε) (c + ε) := Ioo_subset_Ioo (by linarith) (by linarith) hc'
   exact ⟨c', hcδ, h' hcε (hreg c' hcδ)⟩
 
+/-- **Almost existence fails where closed characteristics are absent.** If almost every value is
+a regular value of `F` whose level carries no closed characteristic contractible in `W`, then no
+level of `F` has the contractible almost existence property in `W`: the property asks for such
+closed characteristics on almost every regular level of an interval of positive length. -/
+theorem not_hasContractibleAlmostExistence_of_ae
+    (h : ∀ᵐ c', IsRegularValue I 𝓘(ℝ) F c' ∧ ¬σ.HasContractibleClosedCharacteristic W F c') :
+    ¬σ.HasContractibleAlmostExistence W F c := by
+  rintro ⟨ε, hε, hae⟩
+  -- Almost every value lies outside `(c - ε, c + ε)`, an interval of positive length.
+  have hout : ∀ᵐ c' : ℝ, c' ∉ Ioo (c - ε) (c + ε) := by
+    filter_upwards [hae, h] with c' h₁ h₂ hmem using h₂.2 (h₁ hmem h₂.1)
+  have hzero := ae_iff.1 hout
+  simp only [not_not, ofPred_mem_eq, Real.volume_Ioo, ENNReal.ofReal_eq_zero] at hzero
+  linarith
+
 /-- **Conformal invariance of almost existence.** For a nondegenerate form on a
 finite-dimensional manifold and `a ≠ 0`, a level has the contractible almost existence property
 for `aσ` exactly when it has it for `σ`. -/
@@ -348,7 +367,7 @@ theorem HasContractibleClosedCharacteristic.image (hσ₂ : σ₂.IsNondegenerat
   obtain ⟨T, γ, hT, hγ, hper, ⟨t₀, ht₀⟩, hlev, g, hg, hgγ⟩ := h
   have hFψ : (F ∘ ψ.symm) ∘ ψ = F := funext fun x ↦ by simp
   refine ⟨T, ψ ∘ γ, hT, ?_, hper.comp ψ, ⟨t₀, fun h ↦ ht₀ (ψ.injective h)⟩,
-    fun t ↦ by simp [hlev], (⟨fun x ↦ ⟨ψ x, mem_image_of_mem ψ x.2⟩, by fun_prop⟩ :
+    fun t ↦ by simp [hlev], (⟨fun x ↦ ⟨ψ x, mem_image_of_mem ψ x.property⟩, by fun_prop⟩ :
       C(W, ψ '' W)).comp g, hg.comp_right _, fun t ↦ by simp [hgγ]⟩
   refine hσ.isMIntegralCurve_comp_hamiltonianVectorField hσ₂ ψ.contMDiff hψ
     (fun _ ↦ (ψ.isInvertible_mfderiv (by simp)).surjective) (fun t ↦ ?_) (by rwa [hFψ])
@@ -393,6 +412,22 @@ theorem IsNondegenerate.hasContractibleClosedCharacteristic_image_iff_of_mpullba
   have hσ : σ.IsNondegenerate := (isNondegenerate_smul_iff a ha).1 haσ
   rw [hσ₂.hasContractibleClosedCharacteristic_image_iff ψ hψ hF,
     hσ.hasContractibleClosedCharacteristic_smul_iff ha]
+
+/-- **Almost existence is symplectically invariant.** If a diffeomorphism `ψ : M → M₂` pulls a
+nondegenerate form `σ₂` back to `σ`, then the level `c` of `F ∘ ψ⁻¹` has the contractible almost
+existence property in `ψ(W)` for `σ₂` exactly when `F⁻¹(c)` has it in `W` for `σ`. The regular
+values of `F ∘ ψ⁻¹` are those of `F`, and `F` is differentiable along its regular levels, so no
+smoothness of `F` is assumed. -/
+theorem IsNondegenerate.hasContractibleAlmostExistence_image_iff
+    (hσ₂ : σ₂.IsNondegenerate) (ψ : M ≃ₘ⟮I, I₂⟯ M₂)
+    (hψ : SmoothForm.mpullback ψ ψ.contMDiff σ₂ = σ) :
+    σ₂.HasContractibleAlmostExistence (ψ '' W) (F ∘ ψ.symm) c ↔
+      σ.HasContractibleAlmostExistence W F c := by
+  simp only [hasContractibleAlmostExistence_iff, ψ.symm.isRegularValue_comp_iff (by simp)]
+  refine exists_congr fun ε ↦ and_congr_right fun _ ↦ Filter.eventually_congr
+    (Filter.Eventually.of_forall fun c' ↦ imp_congr_right fun _ ↦ imp_congr_right fun hc' ↦ ?_)
+  exact hσ₂.hasContractibleClosedCharacteristic_image_iff ψ hψ fun x hx ↦
+    (hc'.isRegularPoint hx).mdifferentiableAt
 
 end Invariance
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.ComplexStructure
 
 /-!
@@ -50,6 +51,8 @@ that the orientation is the complex one.
 ## Main definitions
 
 * `TauCeti.AlmostComplexStructure.hermitianForm J F`: the Hermitian part `B` of `F`.
+* `TauCeti.AlmostComplexStructure.continuousHermitianForm J`: `(F, v, w) ↦ B(v, w)` as a
+  continuous trilinear map.
 
 ## Main results
 
@@ -57,6 +60,9 @@ In the namespace `TauCeti.AlmostComplexStructure`:
 
 * `hermitianForm_apply_self`: `B(v, v) = F(v, J v)`.
 * `hermitianForm_kahlerForm`: the Hermitian part of `ω` is the inner product.
+* `continuousHermitianForm_apply`: the continuous trilinear map evaluates to `B(v, w)`.
+* `continuousOn_hermitianForm_apply`, `contDiffAt_hermitianForm_apply`: `y ↦ B_y(v y, w y)` is
+  continuous, respectively `Cⁿ`, along continuous, respectively `Cⁿ`, fields `F`, `v` and `w`.
 * `twoVectorContraction_apply_apply_of_lieMap_eq_zero`, `hermitianForm_apply_of_lieMap_eq_zero`:
   for an orthogonal `J` and a `J`-invariant `η`, the contraction by `η` commutes with `J` and
   `B(v, w) = η(v, J w)`.
@@ -100,7 +106,7 @@ symmetric bilinear form `QuadraticMap.associated` to the quadratic form `B(v, v)
 def hermitianForm (J : AlmostComplexStructure V) : ⋀[ℝ]^2 V →ₗ[ℝ] LinearMap.BilinForm ℝ V :=
   QuadraticMap.associated ∘ₗ LinearMap.BilinMap.toQuadraticMapLinearMap ℝ ℝ V ∘ₗ
     LinearMap.compRight ℝ ((innerₗ V).compl₂ J.toLinearMap) ∘ₗ
-      ⟨⟨twoVectorContraction, twoVectorContraction_add⟩, twoVectorContraction_smul⟩
+      twoVectorContractionₗ
 
 /-- The Hermitian part is `B(v, w) = (F(v, J w) + F(w, J v)) / 2`. -/
 theorem hermitianForm_apply (J : AlmostComplexStructure V) (F : ⋀[ℝ]^2 V) (v w : V) :
@@ -118,14 +124,46 @@ theorem hermitianForm_apply_self (J : AlmostComplexStructure V) (F : ⋀[ℝ]^2 
     J.hermitianForm F v v = ⟪F, ιMulti ℝ 2 ![v, J v]⟫ := by
   rw [hermitianForm, LinearMap.comp_apply, QuadraticMap.associated_eq_self_apply]
   simp only [LinearMap.comp_apply, LinearMap.BilinMap.toQuadraticMapLinearMap_apply,
-    LinearMap.BilinMap.toQuadraticMap_apply, LinearMap.compRight_apply, LinearMap.coe_mk,
-    AddHom.coe_mk, LinearMap.compl₂_apply, innerₗ_apply_apply, inner_twoVectorContraction_apply]
+    LinearMap.BilinMap.toQuadraticMap_apply, LinearMap.compRight_apply,
+    twoVectorContractionₗ_apply, LinearMap.compl₂_apply, innerₗ_apply_apply,
+    inner_twoVectorContraction_apply]
 
 omit [FiniteDimensional ℝ V] in
 /-- The Hermitian part of a two-form is symmetric. -/
 theorem isSymm_hermitianForm (J : AlmostComplexStructure V) (F : ⋀[ℝ]^2 V) :
     (J.hermitianForm F).IsSymm :=
   ⟨QuadraticMap.associated_isSymm ℝ _⟩
+
+/-- The Hermitian part `(F, v, w) ↦ B(v, w)` as a continuous trilinear map: in finite dimension
+`J.hermitianForm` is continuous, with values in the continuous bilinear forms on `V`. -/
+def continuousHermitianForm (J : AlmostComplexStructure V) :
+    ⋀[ℝ]^2 V →L[ℝ] V →L[ℝ] V →L[ℝ] ℝ :=
+  (J.hermitianForm.compr₂ (LinearMap.toContinuousLinearMap : (V →ₗ[ℝ] ℝ) ≃ₗ[ℝ] _).toLinearMap)
+    |>.toContinuousBilinearMap
+
+/-- The continuous trilinear map `J.continuousHermitianForm` evaluates to `B(v, w)`. -/
+@[simp]
+theorem continuousHermitianForm_apply (J : AlmostComplexStructure V) (F : ⋀[ℝ]^2 V) (v w : V) :
+    J.continuousHermitianForm F v w = J.hermitianForm F v w := by
+  simp [continuousHermitianForm]
+
+/-- The Hermitian part `y ↦ B_y(v y, w y)` of a field of two-forms `F`, evaluated along fields of
+vectors `v` and `w`, is continuous on `s` when `F`, `v` and `w` are. -/
+theorem continuousOn_hermitianForm_apply {X : Type*} [TopologicalSpace X]
+    (J : AlmostComplexStructure V) {s : Set X} {F : X → ⋀[ℝ]^2 V} {v w : X → V}
+    (hF : ContinuousOn F s) (hv : ContinuousOn v s) (hw : ContinuousOn w s) :
+    ContinuousOn (fun y ↦ J.hermitianForm (F y) (v y) (w y)) s := by
+  simpa using ((J.continuousHermitianForm.continuous.comp_continuousOn hF).clm_apply hv).clm_apply
+    hw
+
+/-- The Hermitian part `y ↦ B_y(v y, w y)` of a field of two-forms `F`, evaluated along fields of
+vectors `v` and `w`, is `Cⁿ` at `x` when `F`, `v` and `w` are. -/
+theorem contDiffAt_hermitianForm_apply {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    (J : AlmostComplexStructure V) {F : X → ⋀[ℝ]^2 V} {v w : X → V} {x : X} {n : WithTop ℕ∞}
+    (hF : ContDiffAt ℝ n F x) (hv : ContDiffAt ℝ n v x) (hw : ContDiffAt ℝ n w x) :
+    ContDiffAt ℝ n (fun y ↦ J.hermitianForm (F y) (v y) (w y)) x := by
+  simpa using ((J.continuousHermitianForm.contDiff.contDiffAt.comp x hF).clm_apply hv).clm_apply
+    hw
 
 /-- **The Hermitian part of the Kähler form is the metric**: for an orthogonal `J`,
 `ω(v, J w) = ⟪v, w⟫`. -/

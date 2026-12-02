@@ -75,20 +75,17 @@ restriction to the maximal unramified extension `K^{ur}`, followed by the identi
 `Gal(K^{ur}/K) ≃ₜ* ℤ̂` sending arithmetic Frobenius to `zHat.gen`, factored through the
 topological abelianization of the absolute Galois group. -/
 def unramifiedCoordinate : Field.absoluteGaloisGroupAbelianization K →ₜ* zHat.{u} :=
-  TopologicalAbelianization.lift
-    ((maximalUnramifiedGaloisGroupEquivZHat K (AlgebraicClosure K) : _ →ₜ* _).comp
-      ⟨restrictMaximalUnramifiedHom K, continuous_restrictMaximalUnramifiedHom K⟩)
+  TopologicalAbelianization.lift (unramifiedZHatHom K)
 
 variable {K}
 
 open scoped IsMulCommutative in
-/-- The unramified coordinate of the class of `σ` is the image in `ℤ̂` of the restriction of `σ`
-to the maximal unramified extension. -/
+/-- The unramified coordinate of the class of `σ` is the unramified projection of `σ`: the image
+in `ℤ̂` of the restriction of `σ` to the maximal unramified extension. -/
 @[simp]
 theorem unramifiedCoordinate_mk (σ : Field.absoluteGaloisGroup K) :
     unramifiedCoordinate K (σ : Field.absoluteGaloisGroupAbelianization K) =
-      maximalUnramifiedGaloisGroupEquivZHat K (AlgebraicClosure K)
-        (restrictMaximalUnramifiedHom K σ) :=
+      unramifiedZHatHom K σ :=
   TopologicalAbelianization.lift_mk _ σ
 
 /-- **Integral coordinates.** The class of `σ` has unramified coordinate `zHat.gen ^ n` exactly
@@ -97,7 +94,8 @@ Frobenius. -/
 theorem unramifiedCoordinate_mk_eq_gen_zpow_iff (σ : Field.absoluteGaloisGroup K) (n : ℤ) :
     unramifiedCoordinate K (σ : Field.absoluteGaloisGroupAbelianization K) = zHat.gen ^ n ↔
       restrictMaximalUnramifiedHom K σ = maximalUnramifiedFrobenius K (AlgebraicClosure K) ^ n := by
-  rw [unramifiedCoordinate_mk, ← maximalUnramifiedGaloisGroupEquivZHat_symm_apply_ofInt,
+  rw [unramifiedCoordinate_mk, unramifiedZHatHom_apply,
+    ← maximalUnramifiedGaloisGroupEquivZHat_symm_apply_ofInt,
     zHat.ofInt_ofAdd, ContinuousMulEquiv.eq_symm_apply]
 
 /-- **Arithmetic normalization.** The class of `σ` has unramified coordinate `zHat.gen` exactly
@@ -105,7 +103,7 @@ when `σ` is an arithmetic Frobenius lift. -/
 theorem unramifiedCoordinate_mk_eq_gen_iff (σ : Field.absoluteGaloisGroup K) :
     unramifiedCoordinate K (σ : Field.absoluteGaloisGroupAbelianization K) = zHat.gen ↔
       IsArithFrobeniusLift K σ := by
-  simpa using unramifiedCoordinate_mk_eq_gen_zpow_iff σ 1
+  rw [unramifiedCoordinate_mk, unramifiedZHatHom_eq_gen_iff]
 
 /-- Two elements of the absolute Galois group have the same unramified coordinate exactly when they
 agree on the unramified extension `K_f` of every degree `f`. -/
@@ -116,12 +114,13 @@ theorem unramifiedCoordinate_mk_eq_unramifiedCoordinate_mk_iff
       ∀ (f : ℕ), ∀ x ∈ unramifiedExtension K (AlgebraicClosure K) f,
         DFunLike.coe (F := Gal(AlgebraicClosure K/K)) σ x =
           DFunLike.coe (F := Gal(AlgebraicClosure K/K)) τ x := by
-  rw [unramifiedCoordinate_mk, unramifiedCoordinate_mk, EmbeddingLike.apply_eq_iff_eq]
+  rw [unramifiedCoordinate_mk, unramifiedCoordinate_mk, unramifiedZHatHom_apply,
+    unramifiedZHatHom_apply, EmbeddingLike.apply_eq_iff_eq]
   refine ⟨fun h f x hx ↦ ?_, fun h ↦ AlgEquiv.ext fun y ↦ Subtype.ext ?_⟩
   · have hy := congrArg Subtype.val (AlgEquiv.congr_fun h
       ⟨x, unramifiedExtension_le_maximalUnramifiedExtension K _ f hx⟩)
     rwa [restrictMaximalUnramifiedHom_coe_apply, restrictMaximalUnramifiedHom_coe_apply] at hy
-  · obtain ⟨f, -, hf⟩ := mem_maximalUnramifiedExtension_iff.1 y.2
+  · obtain ⟨f, -, hf⟩ := mem_maximalUnramifiedExtension_iff.1 y.property
     rw [restrictMaximalUnramifiedHom_coe_apply, restrictMaximalUnramifiedHom_coe_apply]
     exact h f y hf
 
@@ -148,9 +147,7 @@ subgroup. -/
 theorem unramifiedCoordinate_mk_eq_one_iff (σ : Field.absoluteGaloisGroup K) :
     unramifiedCoordinate K (σ : Field.absoluteGaloisGroupAbelianization K) = 1 ↔
       σ ∈ inertiaSubgroup K := by
-  rw [unramifiedCoordinate_mk, map_eq_one_iff _
-    (maximalUnramifiedGaloisGroupEquivZHat K (AlgebraicClosure K)).injective,
-    ← MonoidHom.mem_ker, ker_restrictMaximalUnramifiedHom]
+  rw [unramifiedCoordinate_mk, unramifiedZHatHom_eq_one_iff]
 
 variable (K)
 
@@ -169,8 +166,7 @@ theorem ker_unramifiedCoordinate :
 element of the absolute Galois group. -/
 theorem unramifiedCoordinate_surjective : Function.Surjective (unramifiedCoordinate K) := by
   intro z
-  obtain ⟨σ, hσ⟩ := restrictMaximalUnramifiedHom_surjective K
-    ((maximalUnramifiedGaloisGroupEquivZHat K (AlgebraicClosure K)).symm z)
-  exact ⟨σ, by rw [unramifiedCoordinate_mk, hσ, ContinuousMulEquiv.apply_symm_apply]⟩
+  obtain ⟨σ, hσ⟩ := unramifiedZHatHom_surjective K z
+  exact ⟨σ, (unramifiedCoordinate_mk σ).trans hσ⟩
 
 end TauCeti

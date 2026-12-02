@@ -6,13 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Exact.ExtensionClosed
+public import TauCeti.CategoryTheory.ObjectProperty.Kernels
 public import TauCeti.RepresentationTheory.Quiver.Representation.AsModule
 public import Mathlib.Algebra.Category.FGModuleCat.EssentiallySmall
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.CategoryTheory.Abelian.FunctorCategory
 public import Mathlib.CategoryTheory.Abelian.Subcategory
 public import Mathlib.LinearAlgebra.DirectSum.Finite
-import Mathlib.CategoryTheory.Preadditive.LeftExact
 -- Non-public: monomorphisms and epimorphisms of functors into an abelian category are
 -- monomorphisms and epimorphisms at every object.
 import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
@@ -36,8 +36,10 @@ that a path algebra module finite-dimensional over the base field gives such a r
 * `TauCeti.IsFinDim.of_mono` and `TauCeti.IsFinDim.of_epi`: subobjects and quotients of pointwise
   finite-dimensional representations are pointwise finite-dimensional.
 * The full subcategory of `IsFinDim` representations is abelian, by Mathlib's abelian
-  full-subcategory construction. Its inclusion preserves finite limits and colimits, so kernels,
-  cokernels and short exact sequences have their ambient pointwise meaning.
+  full-subcategory construction. Its inclusion preserves finite limits and colimits, by the general
+  instances `CategoryTheory.ObjectProperty.preservesFiniteLimits_ι` and
+  `CategoryTheory.ObjectProperty.preservesFiniteColimits_ι`, so kernels, cokernels and short exact
+  sequences have their ambient pointwise meaning.
 * `TauCeti.isFinDim_biproduct`: finite biproducts of finite-dimensional representations are
   finite-dimensional.
 * The full subcategory of `IsFinDim` representations is essentially small for finite `Q`.
@@ -47,6 +49,9 @@ that a path algebra module finite-dimensional over the base field gives such a r
   by `TauCeti.quiverRepEquivalence` is finite-dimensional over the base field.
 * `TauCeti.isFinDim_quiverRepFunctor_obj`: finite-dimensionality passes from a module to its
   associated representation.
+* `TauCeti.isFinDim_quiverRepFunctor_obj_iff`: when the path algebra is finite-dimensional, the
+  associated representation is pointwise finite-dimensional exactly when the module is finitely
+  generated.
 
 ## Implementation notes
 
@@ -178,16 +183,6 @@ theorem isFinDim_biproduct {ι : Type*} [Finite ι]
   ObjectProperty.prop_of_iso _ (Limits.biproduct.isoProduct M).symm
     (ObjectProperty.prop_pi (IsFinDim.{u, v, w, t} k Q) M hM)
 
-/-- The inclusion of pointwise finite-dimensional representations preserves finite limits. -/
-instance : PreservesFiniteLimits (ObjectProperty.ι (IsFinDim.{u, v, w, t} k Q)) := by
-  have := ObjectProperty.preservesKernels_ι (IsFinDim.{u, v, w, t} k Q)
-  exact Functor.preservesFiniteLimits_of_preservesKernels _
-
-/-- The inclusion of pointwise finite-dimensional representations preserves finite colimits. -/
-instance : PreservesFiniteColimits (ObjectProperty.ι (IsFinDim.{u, v, w, t} k Q)) := by
-  have := ObjectProperty.preservesCokernels_ι (IsFinDim.{u, v, w, t} k Q)
-  exact Functor.preservesFiniteColimits_of_preservesCokernels _
-
 /-- The exact structure on pointwise finite-dimensional quiver representations. -/
 noncomputable def IsFinDim.exactStructure :
     ExactStructure (ObjectProperty.FullSubcategory (IsFinDim.{u, v, w, t} k Q)) :=
@@ -258,13 +253,13 @@ instance : EssentiallySmall.{max (max u v) w}
   apply essentiallySmall_of_fully_faithful
     ((ModuleCat.isFG (pathAlgebra k Q)).lift
       ((ObjectProperty.ι (IsFinDim k Q)) ⋙ (quiverRepEquivalence k Q).functor) (fun M => by
-        let hmodule : Module.Finite (pathAlgebra k Q) (QuiverRep.asModule k Q M.1) :=
-          module_finite_asModule_of_isFinDim k Q M.1 M.property
+        let hmodule : Module.Finite (pathAlgebra k Q) (QuiverRep.asModule k Q M.obj) :=
+          module_finite_asModule_of_isFinDim k Q M.obj M.property
         let hshrink : Module.Finite (pathAlgebra k Q)
-            (QuiverRep.asModuleShrink k Q M.1) :=
-          Module.Finite.equiv (QuiverRep.asModuleShrinkEquiv k Q M.1).symm
+            (QuiverRep.asModuleShrink k Q M.obj) :=
+          Module.Finite.equiv (QuiverRep.asModuleShrinkEquiv k Q M.obj).symm
         exact Module.Finite.equiv
-          ((quiverRepEquivalenceFunctorObjShrinkIso k Q M.1).toLinearEquiv.symm)))
+          ((quiverRepEquivalenceFunctorObjShrinkIso k Q M.obj).toLinearEquiv.symm)))
 
 /-- A path algebra module finite-dimensional over the base field gives a representation with
 finite-dimensional vertex spaces. -/
@@ -278,5 +273,21 @@ theorem isFinDim_quiverRepFunctor_obj (M : ModuleCat (pathAlgebra k Q))
   change Q at v
   rw [quiverRepFunctor_obj, quiverRepOfModule_obj]
   infer_instance
+
+/-- When the path algebra of a finite quiver is finite-dimensional, the representation of a
+path-algebra module has finite-dimensional vertex spaces exactly when the module is finitely
+generated. -/
+theorem isFinDim_quiverRepFunctor_obj_iff [Module.Finite k (pathAlgebra k Q)]
+    (N : ModuleCat.{t} (pathAlgebra k Q)) :
+    IsFinDim k Q ((quiverRepFunctor k Q).obj N) ↔ Module.Finite (pathAlgebra k Q) N := by
+  constructor
+  · intro h
+    have : Module.Finite (pathAlgebra k Q)
+        (((quiverRepEquivalence k Q).inverse ⋙ (quiverRepEquivalence k Q).functor).obj N) :=
+      module_finite_pathAlgebra_quiverRepEquivalenceFunctorObj_of_isFinDim k Q _
+        (by rwa [quiverRepEquivalence_inverse])
+    exact Module.Finite.equiv ((quiverRepEquivalence k Q).counitIso.app N).toLinearEquiv
+  · intro h
+    exact isFinDim_quiverRepFunctor_obj k Q N (Module.Finite.trans (pathAlgebra k Q) N)
 
 end TauCeti

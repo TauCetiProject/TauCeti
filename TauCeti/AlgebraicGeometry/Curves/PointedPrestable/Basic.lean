@@ -37,6 +37,8 @@ prestable family.
 * `TauCeti.AlgebraicGeometry.PointedPrestableFamily.reindex`: reindexing the markings.
 * `TauCeti.AlgebraicGeometry.PointedPrestableFamily.ofSmooth`: a smooth proper relative curve with
   geometrically connected fibres and pairwise disjoint sections.
+* `TauCeti.AlgebraicGeometry.PointedPrestableFamily.markingPoint`: the point of a pointed
+  prestable curve over a field at a marking, as a point of the smooth locus.
 
 ## Main results
 
@@ -44,6 +46,10 @@ prestable family.
   marking is a relative effective Cartier divisor.
 * `TauCeti.AlgebraicGeometry.PointedPrestableFamily.isRelativeEffectiveCartier_prod_ker_marking`:
   the divisor `s₁ + ⋯ + sₙ` is a relative effective Cartier divisor.
+* `TauCeti.AlgebraicGeometry.PointedPrestableFamily.isPullback_pullback_scalarMap` and
+  `TauCeti.AlgebraicGeometry.PointedPrestableFamily.pullback_fst_markingPoint`: the base change of
+  a pointed prestable curve over a field `K` to an extension `L` is a pullback square of total
+  spaces over `Spec L ⟶ Spec K`, carrying its marked points to those of the curve.
 
 ## References
 
@@ -99,6 +105,11 @@ instance instOverTotal : P.total.Over S :=
 @[simp]
 theorem over_eq_toBase : P.total ↘ S = P.toBase :=
   (rfl)
+
+/-- The total space of a pointed prestable family, as a scheme over the base, is a prestable
+family. -/
+instance prestableFamily_over : PrestableFamily (P.total ↘ S) :=
+  P.prestableFamily
 
 /-- The total space of a pointed prestable family over a quasi-compact base is quasi-compact,
 the structure morphism being proper. -/
@@ -211,6 +222,53 @@ def ofSmooth {X : Scheme.{u}} (f : X ⟶ S) [IsProper f] [SmoothOfRelativeDimens
   range_marking_subset_smoothLocus _ := by
     have := SmoothOfRelativeDimension.smooth 1 f
     simp [Scheme.Hom.smoothLocus_eq_top]
+
+/-- The point of a pointed prestable curve over a field at its `i`th marking, as a point of the
+smooth locus. -/
+def markingPoint {K : Type u} [Field K] (P : PointedPrestableFamily (Spec (.of K)) n) (i : Fin n) :
+    (P.total ↘ Spec (.of K)).smoothLocus :=
+  ⟨P.marking i default, P.range_marking_subset_smoothLocus i ⟨default, rfl⟩⟩
+
+/-- The point at the `i`th marking is the value of the `i`th section at the point of `Spec K`. -/
+@[simp]
+theorem coe_markingPoint {K : Type u} [Field K] (P : PointedPrestableFamily (Spec (.of K)) n)
+    (i : Fin n) : (P.markingPoint i : P.total) = P.marking i default :=
+  (rfl)
+
+/-- The points at the markings of a reindexed pointed prestable curve are the points at the
+reindexed markings. -/
+@[simp]
+theorem markingPoint_reindex {K : Type u} [Field K] (P : PointedPrestableFamily (Spec (.of K)) n)
+    (e : Fin m ↪ Fin n) (i : Fin m) : (P.reindex e).markingPoint i = P.markingPoint (e i) :=
+  (rfl)
+
+section FieldExtension
+
+variable {K : Type u} [Field K] (L : Type u) [Field L] [Algebra K L]
+  (P : PointedPrestableFamily (Spec (.of K)) n)
+
+/-- The base change of a pointed prestable curve along `Spec L ⟶ Spec K` is a pullback square of
+total spaces over the scalar extension. -/
+theorem isPullback_pullback_scalarMap :
+    IsPullback (P := (P.pullback (Spec.map (CommRingCat.ofHom (algebraMap K L)))).total)
+      (Limits.pullback.fst P.toBase (Spec.map (CommRingCat.ofHom (algebraMap K L))))
+      ((P.pullback (Spec.map (CommRingCat.ofHom (algebraMap K L)))).total ↘ Spec (.of L))
+      (P.total ↘ Spec (.of K)) (Spec.map (CommRingCat.ofHom (algebraMap K L))) :=
+  IsPullback.of_hasPullback P.toBase _
+
+/-- The first projection carries the marked points of the base change to the marked points. -/
+theorem pullback_fst_markingPoint (i : Fin n) :
+    Limits.pullback.fst P.toBase (Spec.map (CommRingCat.ofHom (algebraMap K L)))
+        ((P.pullback (Spec.map (CommRingCat.ofHom (algebraMap K L)))).markingPoint i).val =
+      (P.markingPoint i).val := by
+  rw [coe_markingPoint, coe_markingPoint]
+  -- The total space of the base change is the chosen pullback only up to unfolding, so the
+  -- composites are evaluated in term mode rather than with `rw`.
+  exact (Scheme.Hom.comp_apply _ _ _).symm.trans <|
+    (congrArg (fun φ : Spec (.of L) ⟶ P.total ↦ φ default) (P.pullback_marking_fst _ i)).trans <|
+      (Scheme.Hom.comp_apply _ _ _).trans (congrArg (P.marking i) (Subsingleton.elim _ _))
+
+end FieldExtension
 
 end PointedPrestableFamily
 

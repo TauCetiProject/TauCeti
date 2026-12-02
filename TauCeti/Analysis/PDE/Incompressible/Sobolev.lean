@@ -1,0 +1,317 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.InnerProductSpace.GelfandTriple
+public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Basic
+public import TauCeti.Analysis.PDE.Incompressible.Solenoidal
+public import TauCeti.Analysis.Sobolev.GraphStep.WholeSpace
+public import TauCeti.Topology.Algebra.Module.ClosedSubmodule
+import Mathlib.MeasureTheory.Measure.SeparableMeasure
+import TauCeti.Analysis.Calculus.BumpFunction.Convolution
+import TauCeti.Analysis.PDE.Incompressible.Convolution
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.GradientEnergy
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.Norm
+
+/-!
+# Solenoidal Sobolev spaces and the Gelfand triple of `H¹_σ`
+
+Let `E` be a real Hilbert space with a measure `μ`. The solenoidal Sobolev space
+`W^{1,p}_σ(E) = W^{1,p}(E; E) ∩ Lᵖ_σ(E)` consists of the vector fields in `Lᵖ` that have a weak
+derivative in `Lᵖ` and weak divergence zero. It is a closed subspace of `W^{1,p}(E; E)`, the
+weak-derivative graph `TauCeti.WeakDerivStep` over `Lᵖ`. The case `p = 2` is the space `H¹_σ(E)`
+in which weak solutions of the incompressible Navier–Stokes equations take their values at almost
+every time.
+
+Forgetting the weak derivative embeds `W^{1,p}_σ(E)` into `Lᵖ_σ(E)`. If `E` is finite-dimensional,
+this embedding is injective. If moreover `μ` is an additive Haar measure and `1 ≤ p < ∞`, then it
+has dense range, because mollification preserves solenoidality and maps `Lᵖ` into `W^{1,p}`. For
+`p = 2` this gives the Gelfand triple
+
+`H¹_σ(E) ↪ L²_σ(E) ↪ (H¹_σ(E))*`,
+
+in which `u ∈ L²_σ(E)` acts on `v ∈ H¹_σ(E)` by `∫ ⟪u, v⟫`. This is the setting of the energy
+identity for functions in `L²(a, b; H¹_σ(E))` whose time derivative lies in
+`L²(a, b; (H¹_σ(E))*)`.
+
+## Main declarations
+
+* `TauCeti.solenoidalW1pSubmodule`: the closed subspace of solenoidal fields in `W^{1,p}(E; E)`.
+  Membership means that the weak divergence is zero
+  (`TauCeti.mem_solenoidalW1pSubmodule_iff_isSolenoidalOn`), or equivalently that the trace of the
+  weak derivative vanishes almost everywhere
+  (`TauCeti.mem_solenoidalW1pSubmodule_iff_trace_ae_eq_zero`).
+* `TauCeti.SolenoidalW1p`: the Banach space `W^{1,p}_σ(E)`, with its isometric inclusion
+  `TauCeti.SolenoidalW1p.subtypeₗᵢ` into `W^{1,p}(E; E)`.
+* `TauCeti.SolenoidalW1p.toLpL`: the embedding into `Lᵖ_σ(E)`, which is injective
+  (`TauCeti.SolenoidalW1p.toLpL_injective`) and has dense range for `p < ∞`
+  (`TauCeti.SolenoidalW1p.denseRange_toLpL`).
+* `TauCeti.SolenoidalW1p.weakFDerivL`: the weak derivative as a class in `Lᵖ(μ; E →L[ℝ] E)`. The
+  squared norm of `W^{1,p}_σ(E)` is the sum of the squared `Lᵖ` norms of the field and of its weak
+  derivative (`TauCeti.SolenoidalW1p.norm_sq_eq_norm_toLpL_sq_add_norm_weakFDerivL_sq`). For
+  finite-dimensional `E` and `p < ∞`, it follows that `W^{1,p}_σ(E)` is separable
+  (`TauCeti.SolenoidalW1p.separableSpace`).
+* `TauCeti.SolenoidalW1p.gelfandDual_toLpL_apply` and
+  `TauCeti.SolenoidalW1p.gelfandDual_toLpL_injective`: the second embedding of the Gelfand triple.
+* `TauCeti.SolenoidalW1p.integral_sq_hilbertSchmidtNorm_weakFDeriv_eq_sub_adjoint_div_two`: on
+  `H¹_σ(E)`, `‖∇u‖²_{L²} = ½ ‖∇u - (∇u)†‖²_{L²}`.
+
+## References
+
+* R. Temam, *Navier–Stokes Equations: Theory and Numerical Analysis*, AMS Chelsea, 2001,
+  Chapter I, §1 and Chapter III, §1.
+* G. P. Galdi, *An Introduction to the Mathematical Theory of the Navier–Stokes Equations*,
+  2nd ed., Springer, 2011, Chapter III.
+-/
+
+public section
+
+noncomputable section
+
+namespace TauCeti
+
+open MeasureTheory TopologicalSpace ContinuousLinearMap Filter
+open scoped ENNReal InnerProductSpace
+
+section Definition
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+  [MeasurableSpace E] [OpensMeasurableSpace E] {p : ℝ≥0∞} [Fact (1 ≤ p)] {μ : Measure E}
+  [IsFiniteMeasureOnCompacts μ]
+  {u : WeakDerivStep μ ⊤ p (ContinuousLinearMap.id ℝ (Lp E p (μ.restrict (⊤ : Opens E))))}
+
+variable (E p μ) in
+/-- The fields of `W^{1,p}(E; E)` that lie in `Lᵖ_σ(E)`, as a closed subspace of
+`W^{1,p}(E; E)`. -/
+def solenoidalW1pSubmodule : ClosedSubmodule ℝ (WeakDerivStep μ ⊤ p
+    (ContinuousLinearMap.id ℝ (Lp E p (μ.restrict (⊤ : Opens E))))) :=
+  (solenoidalLp E p μ).comap (WeakDerivStep.topBaseL _)
+
+/-- A field in `W^{1,p}(E; E)` belongs to the solenoidal subspace exactly when its class in `Lᵖ`
+lies in `Lᵖ_σ(E)`. -/
+theorem mem_solenoidalW1pSubmodule_iff :
+    u ∈ solenoidalW1pSubmodule E p μ ↔ WeakDerivStep.topBaseL _ u ∈ solenoidalLp E p μ :=
+  (Iff.rfl)
+
+/-- A field in `W^{1,p}(E; E)` belongs to the solenoidal subspace exactly when it has weak
+divergence zero. -/
+theorem mem_solenoidalW1pSubmodule_iff_isSolenoidalOn [IsLocallyFiniteMeasure μ] :
+    u ∈ solenoidalW1pSubmodule E p μ ↔ IsSolenoidalOn μ ⊤ ⇑(WeakDerivStep.prev _ u) := by
+  rw [mem_solenoidalW1pSubmodule_iff, mem_solenoidalLp_iff, WeakDerivStep.coeFn_topBaseL,
+    ContinuousLinearMap.id_apply]
+
+-- A separate type, so that its topology comes only from its norm. On the nested subtype, instance
+-- search has to compare two topologies and fails to find the normed structure of the dual.
+variable (E p μ) in
+/-- The **solenoidal Sobolev space** `W^{1,p}_σ(E) = W^{1,p}(E; E) ∩ Lᵖ_σ(E)`, with the norm of
+`W^{1,p}(E; E)`. For `p = 2` this is `H¹_σ(E)`.
+
+The isometric inclusion `TauCeti.SolenoidalW1p.subtypeₗᵢ` identifies it with the closed subspace
+`TauCeti.solenoidalW1pSubmodule`. -/
+def SolenoidalW1p : Type _ := (solenoidalW1pSubmodule E p μ).toSubmodule
+
+namespace SolenoidalW1p
+
+/-- The norm that `W^{1,p}_σ(E)` inherits from `W^{1,p}(E; E)`. -/
+instance : NormedAddCommGroup (SolenoidalW1p E p μ) :=
+  inferInstanceAs (NormedAddCommGroup (solenoidalW1pSubmodule E p μ).toSubmodule)
+
+/-- The scalar action that `W^{1,p}_σ(E)` inherits from `W^{1,p}(E; E)`. -/
+instance : NormedSpace ℝ (SolenoidalW1p E p μ) :=
+  inferInstanceAs (NormedSpace ℝ (solenoidalW1pSubmodule E p μ).toSubmodule)
+
+/-- `W^{1,p}_σ(E)` is complete, since it is a closed subspace of `W^{1,p}(E; E)`. -/
+instance : CompleteSpace (SolenoidalW1p E p μ) :=
+  inferInstanceAs (CompleteSpace (solenoidalW1pSubmodule E p μ).toSubmodule)
+
+variable (E p μ) in
+/-- The isometric inclusion of `W^{1,p}_σ(E)` into `W^{1,p}(E; E)`. -/
+def subtypeₗᵢ : SolenoidalW1p E p μ →ₗᵢ[ℝ]
+    WeakDerivStep μ ⊤ p (ContinuousLinearMap.id ℝ (Lp E p (μ.restrict (⊤ : Opens E)))) :=
+  (solenoidalW1pSubmodule E p μ).toSubmodule.subtypeₗᵢ
+
+/-- The inclusion of `W^{1,p}_σ(E)` takes values in the solenoidal subspace of
+`W^{1,p}(E; E)`. -/
+theorem subtypeₗᵢ_mem (u : SolenoidalW1p E p μ) :
+    subtypeₗᵢ E p μ u ∈ solenoidalW1pSubmodule E p μ :=
+  u.property
+
+/-- The element of `W^{1,p}_σ(E)` given by a solenoidal field in `W^{1,p}(E; E)`. -/
+def mk (u : WeakDerivStep μ ⊤ p
+    (ContinuousLinearMap.id ℝ (Lp E p (μ.restrict (⊤ : Opens E)))))
+    (hu : u ∈ solenoidalW1pSubmodule E p μ) : SolenoidalW1p E p μ :=
+  ⟨u, hu⟩
+
+/-- Including the element given by a solenoidal field returns that field. -/
+theorem subtypeₗᵢ_mk (hu : u ∈ solenoidalW1pSubmodule E p μ) :
+    subtypeₗᵢ E p μ (mk u hu) = u :=
+  (rfl)
+
+/-- An element of `W^{1,p}_σ(E)` is the one given by its image in `W^{1,p}(E; E)`. -/
+theorem mk_subtypeₗᵢ (u : SolenoidalW1p E p μ) :
+    mk (subtypeₗᵢ E p μ u) u.subtypeₗᵢ_mem = u :=
+  (rfl)
+
+/-- Two elements of `W^{1,p}_σ(E)` are equal when they are equal in `W^{1,p}(E; E)`. -/
+@[ext]
+theorem ext {u v : SolenoidalW1p E p μ} (h : subtypeₗᵢ E p μ u = subtypeₗᵢ E p μ v) : u = v :=
+  (subtypeₗᵢ E p μ).injective h
+
+/-- The inclusion identifies `W^{1,p}_σ(E)` with the solenoidal subspace of `W^{1,p}(E; E)`. -/
+theorem range_subtypeₗᵢ :
+    Set.range (subtypeₗᵢ E p μ) = (solenoidalW1pSubmodule E p μ : Set _) :=
+  Set.Subset.antisymm (Set.range_subset_iff.2 subtypeₗᵢ_mem)
+    fun u hu ↦ ⟨mk u hu, subtypeₗᵢ_mk hu⟩
+
+variable (E p μ) in
+/-- The embedding of `W^{1,p}_σ(E)` into `Lᵖ_σ(E)`, which forgets the weak derivative. -/
+def toLpL : SolenoidalW1p E p μ →L[ℝ] (solenoidalLp E p μ).toSubmodule :=
+  ((WeakDerivStep.topBaseL _).comp (subtypeₗᵢ E p μ).toContinuousLinearMap).codRestrict _
+    fun u ↦ mem_solenoidalW1pSubmodule_iff.1 u.subtypeₗᵢ_mem
+
+/-- The embedding of `W^{1,p}_σ(E)` into `Lᵖ_σ(E)` does not change the field. -/
+@[simp]
+theorem coe_toLpL_apply (u : SolenoidalW1p E p μ) :
+    (toLpL E p μ u : Lp E p μ) = WeakDerivStep.topBaseL _ (subtypeₗᵢ E p μ u) :=
+  (rfl)
+
+/-- The embedding of `W^{1,p}_σ(E)` into `Lᵖ_σ(E)` has operator norm at most one. -/
+theorem norm_toLpL_le : ‖toLpL E p μ‖ ≤ 1 :=
+  opNorm_le_bound _ zero_le_one fun u ↦ by
+    rw [one_mul, ← Submodule.norm_coe, coe_toLpL_apply, WeakDerivStep.norm_topBaseL,
+      ← (subtypeₗᵢ E p μ).norm_map u]
+    exact WeakDerivStep.norm_prev_le _ _
+
+variable (E p μ) in
+/-- The weak derivative of a field in `W^{1,p}_σ(E)`, as a class in `Lᵖ(μ; E →L[ℝ] E)`. -/
+def weakFDerivL : SolenoidalW1p E p μ →L[ℝ] Lp (E →L[ℝ] E) p μ :=
+  (WeakDerivStep.topWeakFDerivL _).comp (subtypeₗᵢ E p μ).toContinuousLinearMap
+
+/-- The weak derivative on `W^{1,p}_σ(E)` is that of `W^{1,p}(E; E)`. -/
+@[simp]
+theorem weakFDerivL_apply (u : SolenoidalW1p E p μ) :
+    weakFDerivL E p μ u = WeakDerivStep.topWeakFDerivL _ (subtypeₗᵢ E p μ u) :=
+  (rfl)
+
+/-- The squared norm of `W^{1,p}_σ(E)` is the sum of the squared `Lᵖ` norms of the field and of its
+weak derivative, the latter with pointwise operator norms. -/
+theorem norm_sq_eq_norm_toLpL_sq_add_norm_weakFDerivL_sq (u : SolenoidalW1p E p μ) :
+    ‖u‖ ^ 2 = ‖toLpL E p μ u‖ ^ 2 + ‖weakFDerivL E p μ u‖ ^ 2 := by
+  rw [← (subtypeₗᵢ E p μ).norm_map u,
+    WeakDerivStep.norm_sq_eq_norm_prev_sq_add_norm_weakFDeriv_sq, ← Submodule.norm_coe,
+    coe_toLpL_apply, WeakDerivStep.norm_topBaseL, weakFDerivL_apply,
+    WeakDerivStep.norm_topWeakFDerivL, ContinuousLinearMap.id_apply]
+
+/-- In the Gelfand triple `H¹_σ(E) ↪ L²_σ(E) ↪ (H¹_σ(E))*`, a field `u ∈ L²_σ(E)` acts on
+`v ∈ H¹_σ(E)` by `∫ ⟪u, v⟫`. -/
+theorem gelfandDual_toLpL_apply
+    (u : (solenoidalLp E 2 μ).toSubmodule) (v : SolenoidalW1p E 2 μ) :
+    (toLpL E 2 μ).gelfandDual u v =
+      ∫ x, ⟪(u : Lp E 2 μ) x, WeakDerivStep.prev _ (subtypeₗᵢ E 2 μ v) x⟫_ℝ ∂μ := by
+  rw [gelfandDual_apply, Submodule.coe_inner, coe_toLpL_apply, L2.inner_def,
+    WeakDerivStep.coeFn_topBaseL, ContinuousLinearMap.id_apply]
+
+end SolenoidalW1p
+
+end Definition
+
+section FiniteDimensional
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {p : ℝ≥0∞} [Fact (1 ≤ p)] {μ : Measure E}
+
+/-- A field in `W^{1,p}(E; E)` belongs to the solenoidal subspace exactly when the trace of its
+weak derivative vanishes almost everywhere. -/
+theorem mem_solenoidalW1pSubmodule_iff_trace_ae_eq_zero [IsFiniteMeasureOnCompacts μ]
+    {u : WeakDerivStep μ ⊤ p (ContinuousLinearMap.id ℝ (Lp E p (μ.restrict (⊤ : Opens E))))} :
+    u ∈ solenoidalW1pSubmodule E p μ ↔
+      ∀ᵐ x ∂μ, LinearMap.trace ℝ E (WeakDerivStep.weakFDeriv _ u x) = 0 := by
+  have hu := (WeakDerivStep.hasWeakFDerivOn_base_prev _ u).hasWeakDivergenceOn
+  rw [mem_solenoidalW1pSubmodule_iff_isSolenoidalOn, isSolenoidalOn_iff_hasWeakDivergenceOn,
+    ← Measure.ae_restrict_coe_opens_top μ]
+  exact ⟨fun h ↦ hu.ae_eq h, fun h ↦ hu.congr_ae .rfl h⟩
+
+namespace SolenoidalW1p
+
+/-- The embedding of `W^{1,p}_σ(E)` into `Lᵖ_σ(E)` is injective: the field determines its weak
+derivative. -/
+theorem toLpL_injective [IsFiniteMeasureOnCompacts μ] :
+    Function.Injective (toLpL E p μ) := fun u v h ↦
+  ext <| WeakDerivStep.topBaseL_injective Function.injective_id <| by
+    simpa only [coe_toLpL_apply] using congrArg Subtype.val h
+
+/-- `W^{1,p}_σ(E)` is separable for `p < ∞`: the field and its weak derivative embed it into a
+product of two separable `Lᵖ` spaces. -/
+theorem separableSpace [IsFiniteMeasureOnCompacts μ] (hp : p ≠ ∞) :
+    SeparableSpace (SolenoidalW1p E p μ) := by
+  have : Fact (p ≠ ∞) := ⟨hp⟩
+  let L := (toLpL E p μ).prod (weakFDerivL E p μ)
+  have hL : AntilipschitzWith 2 L := AddMonoidHomClass.antilipschitz_of_bound L fun u ↦ by
+    have h₁ : ‖toLpL E p μ u‖ ≤ ‖L u‖ := norm_fst_le (L u)
+    have h₂ : ‖weakFDerivL E p μ u‖ ≤ ‖L u‖ := norm_snd_le (L u)
+    refine abs_le_of_sq_le_sq' ?_ (by positivity) |>.2
+    rw [norm_sq_eq_norm_toLpL_sq_add_norm_weakFDerivL_sq, NNReal.coe_ofNat]
+    nlinarith [norm_nonneg (toLpL E p μ u), norm_nonneg (weakFDerivL E p μ u)]
+  have : SecondCountableTopology (SolenoidalW1p E p μ) :=
+    (hL.isUniformInducing L.uniformContinuous).isInducing.secondCountableTopology
+  infer_instance
+
+/-- `H¹_σ(E)` is separable. -/
+instance [IsFiniteMeasureOnCompacts μ] : SeparableSpace (SolenoidalW1p E 2 μ) :=
+  separableSpace ENNReal.ofNat_ne_top
+
+/-- **`W^{1,p}_σ(E)` is dense in `Lᵖ_σ(E)`.** For `1 ≤ p < ∞`, every solenoidal field in `Lᵖ` is
+an `Lᵖ` limit of solenoidal fields with a weak derivative in `Lᵖ`. -/
+theorem denseRange_toLpL [μ.IsAddHaarMeasure] (hp : p ≠ ∞) : DenseRange (toLpL E p μ) := by
+  intro u
+  -- The mollifications of `u` are solenoidal, converge to `u`, and lie in `W^{1,p}`.
+  let φ : ℕ → ContDiffBump (0 : E) := ContDiffBump.shrinking one_pos
+  have hmem (n : ℕ) : normedBumpLp hp (φ n) μ u.val ∈ solenoidalLp E p μ := by
+    rw [normedBumpLp_eq_convolutionLp]
+    exact convolutionLp_mem_solenoidalLp hp _ u.property
+  have hlim : Tendsto (fun n ↦ normedBumpLp hp (φ n) μ u.val) atTop (nhds u.val) :=
+    tendsto_normedBumpLp hp (ContDiffBump.tendsto_rOut_shrinking one_pos) u.val
+  refine mem_closure_of_tendsto
+    (f := fun n ↦ (⟨_, hmem n⟩ : (solenoidalLp E p μ).toSubmodule))
+    (tendsto_subtype_rng.2 hlim) (.of_forall fun n ↦ ?_)
+  obtain ⟨w, hw⟩ := WeakDerivStep.exists_topBaseL_eq_convolutionLp hp (ρ := (φ n).normed μ)
+    (φ n).hasCompactSupport_normed (φ n).contDiff_normed u.val
+  rw [← normedBumpLp_eq_convolutionLp] at hw
+  refine ⟨mk w (mem_solenoidalW1pSubmodule_iff.2 (hw ▸ hmem n)), Subtype.ext ?_⟩
+  rw [coe_toLpL_apply, subtypeₗᵢ_mk, hw]
+
+/-! ### The Gelfand triple -/
+
+/-- **The Gelfand triple `H¹_σ(E) ↪ L²_σ(E) ↪ (H¹_σ(E))*`.** The embedding
+`TauCeti.SolenoidalW1p.toLpL` of `H¹_σ(E)` into `L²_σ(E)` is injective
+(`TauCeti.SolenoidalW1p.toLpL_injective`) with dense range
+(`TauCeti.SolenoidalW1p.denseRange_toLpL`). Hence the `L²` pairing embeds `L²_σ(E)` into the dual
+of `H¹_σ(E)`. -/
+theorem gelfandDual_toLpL_injective [μ.IsAddHaarMeasure] :
+    Function.Injective (toLpL E 2 μ).gelfandDual :=
+  gelfandDual_injective _ (denseRange_toLpL ENNReal.ofNat_ne_top)
+
+/-! ### The gradient energy -/
+
+/-- **The gradient energy on `H¹_σ(E)`.** For `u ∈ H¹_σ(E)`,
+`‖∇u‖²_{L²} = ½ ‖∇u - (∇u)†‖²_{L²}`, with pointwise Hilbert–Schmidt norms. -/
+theorem integral_sq_hilbertSchmidtNorm_weakFDeriv_eq_sub_adjoint_div_two [μ.IsAddHaarMeasure]
+    (u : SolenoidalW1p E 2 μ) :
+    ∫ x, (WeakDerivStep.weakFDeriv _ (subtypeₗᵢ E 2 μ u) x).hilbertSchmidtNorm ^ 2 ∂μ =
+      (∫ x, (WeakDerivStep.weakFDeriv _ (subtypeₗᵢ E 2 μ u) x -
+        adjoint (WeakDerivStep.weakFDeriv _ (subtypeₗᵢ E 2 μ u) x)).hilbertSchmidtNorm ^ 2 ∂μ) /
+          2 :=
+  (mem_solenoidalW1pSubmodule_iff_isSolenoidalOn.1 u.subtypeₗᵢ_mem)
+    |>.integral_sq_hilbertSchmidtNorm_eq_sub_adjoint_div_two
+      (WeakDerivStep.hasWeakFDerivOn_base_prev _ (subtypeₗᵢ E 2 μ u))
+      (Lp.memLp_of_restrict_coe_opens_top _) (Lp.memLp_of_restrict_coe_opens_top _)
+
+end SolenoidalW1p
+
+end FiniteDimensional
+
+end TauCeti

@@ -15,6 +15,8 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 -- Proof-only: a subsequence of functions with vanishing integrals tends to `0` a.e.
 import TauCeti.MeasureTheory.Integral.Lebesgue.Subsequence
+-- Proof-only: the pointwise comparison of `tᵖ` with the dyadic indicator series.
+import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
 # Layer-cake formulas for products, distances, and moments
@@ -57,7 +59,14 @@ truncated integrals `∫ g ^ q min(g, k) ^ δ` increase to `∫ g ^ (q + δ)` as
 
 A dyadic discretization of the layer-cake formula bounds `∫ ((f - m)⁺) ^ s` by
 `∑_{k ∈ ℤ} 4 ^ s 2 ^ {k s} ν {f ≥ m + 2 ^ {k + 1}}`, the form in which Maz'ya's truncation method
-sums weak-type estimates over dyadic heights.
+sums weak-type estimates over dyadic heights. A discretization at the integer heights bounds
+`∫ exp (-f)` for `f ≥ 0` by `exp (-N) ν(univ) + ∑_{j < N} exp (-j) ν {f < j + 1}`, which turns
+measure bounds for the sublevel sets of `f` into bounds for exponential integrals.
+For `ℝ≥0∞`-valued functions, `N > 1` and `p > 0`, the dyadic layer-cake bounds
+`∫_S fᵖ ≤ μ S + Nᵖ ∑ₖ N^{kp} μ(S ∩ {Nᵏ < f})` and
+`∑ₖ N^{kp} μ(S ∩ {Nᵏ < g}) ≤ (1 - N⁻ᵖ)⁻¹ ∫_S gᵖ` compare the weighted sums of the measures of the
+level sets at the heights `Nᵏ` with the `p`-th power integrals, as in the `W^{2,p}` theory of
+Caffarelli and Cabré (*Fully Nonlinear Elliptic Equations*, Lemma 7.3).
 
 For positive real powers on a finite measure space, it also characterizes integrability by the
 weighted strict tail `μ.real {x | t < f x} * t ^ (p - 1)`, either on `(0, ∞)` or at infinity.
@@ -65,6 +74,11 @@ The weighted tail is measurable without any measurability assumption on `f`, and
 from bounded thresholds is integrable. For measures on the nonnegative half-line, the integral
 of the shifted tail is the extended integral of a truncated difference. A finite first moment
 therefore makes every shifted tail integrable.
+
+Finally, an affine domination `μ s ≤ c * ν s + δ` of measures on all measurable sets extends to
+the integrals of functions with values in `[0, 1]`, with the constant `δ` paid once. This follows
+the first stage of the proof of `CKSD.isDifferentiallyPrivate_compProd` in lean-CKSD
+(<https://github.com/bjbraams/lean-CKSD>), file `CKSD/Learning/Privacy/Basic.lean`.
 
 ## Main statements
 
@@ -100,6 +114,13 @@ therefore makes every shifted tail integrable.
   forms for a measure on pairs of real variables;
 * `TauCeti.setLIntegral_ofReal_max_sub_rpow_le_tsum` — a dyadic layer-cake bound for a power of
   a positive part, through its superlevel sets at the heights `m + 2^{k+1}`, `k ∈ ℤ`;
+* `TauCeti.setLIntegral_rpow_le_add_mul_tsum` and
+  `TauCeti.tsum_mul_measure_inter_le_setLIntegral_rpow` — the dyadic layer-cake bounds of
+  `∫_S fᵖ` from above and from below through the level sets at the heights `Nᵏ`, `k ∈ ℕ`;
+* `TauCeti.tsum_mul_measure_inter_eq_setLIntegral` — the weighted sum of the measures of the
+  level sets `S ∩ {Nᵏ < f}` as the integral over `S` of the weighted indicator series of `f`;
+* `Filter.EventuallyLE.integral_exp_neg_le_add_sum_measureReal_setOf_lt` — a layer-cake bound for
+  `∫ exp (-f)` through the sublevel sets of `f` at the integer heights `j + 1`, `j < N`;
 * `TauCeti.integral_indicator_Iio_sub_indicator_Iio_zero` — the signed layer-cake representation
   `a = ∫ (1_{t < a} - 1_{t < 0}) dt` of a real number, with
   `TauCeti.integral_abs_indicator_Iio_sub_indicator_Iio_zero` computing the `L¹` norm `|a|` of
@@ -107,6 +128,8 @@ therefore makes every shifted tail integrable.
 * `TauCeti.integrable_rpow_iff_integrableOn_weighted_tail` and
   `TauCeti.integrable_rpow_iff_integrableAtFilter_weighted_tail` — the weighted-tail
   integrability criteria for positive real-power moments.
+* `TauCeti.lintegral_le_mul_lintegral_add_of_forall_measure_le` — affine domination of measures
+  extends from sets to functions with values at most `1`.
 -/
 
 public section
@@ -627,7 +650,7 @@ theorem lintegral_edist_rpow_eq {p : ℝ} (hp : 1 < p) (m : Measure (ℝ × ℝ)
   refine lintegral_congr fun r ↦ ?_
   rw [lintegral_const_mul _ (by fun_prop), lintegral_add_left (by fun_prop)]
 
-/-! ### A dyadic layer-cake bound -/
+/-! ### Dyadic layer-cake bounds -/
 
 /-- **Dyadic domination of a positive part.** For `s > 0`, the integral of `((f - m)⁺)^s` over `Ω`
 is at most `∑_{k ∈ ℤ} 4^s 2^{ks} ν(Ω ∩ {f ≥ m + 2^{k+1}})`: a point with `f > m` lies in the
@@ -672,6 +695,110 @@ theorem setLIntegral_ofReal_max_sub_rpow_le_tsum {ν : Measure α} {Ω : Set α}
           lintegral_const_mul' _ _ (ENNReal.rpow_ne_top_of_nonneg hs0.le ENNReal.ofReal_ne_top),
           lintegral_indicator_one (hAm k), Measure.restrict_apply (hAm k),
           inter_eq_left.2 inter_subset_left]
+
+section DyadicPowers
+
+variable {μ : Measure α} {S : Set α} {N : ℝ≥0∞} {p : ℝ}
+
+/-- The weighted sum of the measures of the level sets `S ∩ {Nᵏ < f}` as an integral over `S`. -/
+theorem tsum_mul_measure_inter_eq_setLIntegral {f : α → ℝ≥0∞}
+    (hf : AEMeasurable f (μ.restrict S)) (M : ℝ≥0∞) :
+    ∑' k : ℕ, M ^ k * μ (S ∩ {x | N ^ k < f x}) =
+      ∫⁻ x in S, ∑' k : ℕ, {s : ℝ≥0∞ | N ^ k < s}.indicator (fun _ => M ^ k) (f x) ∂μ := by
+  have hmeas : ∀ k : ℕ, NullMeasurableSet {x | N ^ k < f x} (μ.restrict S) := fun k =>
+    hf.nullMeasurableSet_preimage measurableSet_Ioi
+  have hind : ∀ k : ℕ, (fun x => {s : ℝ≥0∞ | N ^ k < s}.indicator (fun _ => M ^ k) (f x)) =
+      {x | N ^ k < f x}.indicator fun _ => M ^ k := fun k =>
+    funext fun _ => (indicator_comp_right (s := {s : ℝ≥0∞ | N ^ k < s}) f).symm
+  rw [lintegral_tsum fun k => (hind k).symm ▸ aemeasurable_const.indicator₀ (hmeas k)]
+  refine tsum_congr fun k => ?_
+  rw [hind, lintegral_indicator_const₀ (hmeas k), Measure.restrict_apply₀ (hmeas k), inter_comm]
+
+/-- **The dyadic layer-cake bound from above.** For `N > 1` and `p > 0`,
+
+`∫_S fᵖ ≤ μ S + Nᵖ ∑ₖ Nᵏᵖ μ(S ∩ {Nᵏ < f})`. -/
+theorem setLIntegral_rpow_le_add_mul_tsum {f : α → ℝ≥0∞} (hf : AEMeasurable f (μ.restrict S))
+    (hp : 0 < p) (hN : 1 < N) :
+    ∫⁻ x in S, f x ^ p ∂μ ≤
+      μ S + N ^ p * ∑' k : ℕ, (N ^ p) ^ k * μ (S ∩ {x | N ^ k < f x}) := by
+  have hsum : AEMeasurable (fun x => ∑' k : ℕ,
+      {s : ℝ≥0∞ | N ^ k < s}.indicator (fun _ => (N ^ p) ^ k) (f x)) (μ.restrict S) :=
+    (Measurable.tsum fun _ => measurable_const.indicator measurableSet_Ioi).comp_aemeasurable hf
+  rw [tsum_mul_measure_inter_eq_setLIntegral hf, ← lintegral_const_mul'' _ hsum, ← one_mul (μ S),
+    ← setLIntegral_const, ← lintegral_add_left measurable_const]
+  exact lintegral_mono fun x => ENNReal.rpow_le_one_add_mul_tsum_indicator hp hN (f x)
+
+/-- **The dyadic layer-cake bound from below.** For `N > 1` and `p > 0`,
+
+`∑ₖ Nᵏᵖ μ(S ∩ {Nᵏ < g}) ≤ (1 - N⁻ᵖ)⁻¹ ∫_S gᵖ`. -/
+theorem tsum_mul_measure_inter_le_setLIntegral_rpow {g : α → ℝ≥0∞}
+    (hg : AEMeasurable g (μ.restrict S)) (hp : 0 < p) (hN : 1 < N) :
+    ∑' k : ℕ, (N ^ p) ^ k * μ (S ∩ {x | N ^ k < g x}) ≤
+      (1 - (N ^ p)⁻¹)⁻¹ * ∫⁻ x in S, g x ^ p ∂μ := by
+  have hK : (1 - (N ^ p)⁻¹)⁻¹ ≠ ⊤ := ENNReal.inv_ne_top.2 (tsub_pos_of_lt
+    (ENNReal.inv_lt_one.2 (ENNReal.one_lt_rpow hN hp))).ne'
+  rw [tsum_mul_measure_inter_eq_setLIntegral hg, ← lintegral_const_mul' _ _ hK]
+  exact lintegral_mono fun x => ENNReal.tsum_indicator_le_mul_rpow hp hN (g x)
+
+end DyadicPowers
+
+/-- **A discrete layer-cake bound for `exp (-f)`.** For a finite measure `ν`, a function `f`
+with `0 ≤ f` almost everywhere and `N : ℕ`,
+`∫ x, exp (-f x) ∂ν ≤ exp (-N) ν(univ) + ∑_{j < N} exp (-j) ν {x | f x < j + 1}`. -/
+theorem _root_.Filter.EventuallyLE.integral_exp_neg_le_add_sum_measureReal_setOf_lt
+    {ν : Measure α} [IsFiniteMeasure ν] {f : α → ℝ} (hf0 : 0 ≤ᵐ[ν] f) (N : ℕ) :
+    ∫ x, Real.exp (-f x) ∂ν ≤ Real.exp (-(N : ℝ)) * ν.real univ +
+      ∑ j ∈ Finset.range N, Real.exp (-(j : ℝ)) * ν.real {x | f x < j + 1} := by
+  by_cases hint : Integrable (fun x => Real.exp (-f x)) ν
+  swap
+  · rw [integral_undef hint]
+    positivity
+  -- `f` is almost everywhere measurable, so it may be replaced by a measurable modification `g`.
+  have hfm : AEMeasurable f ν :=
+    (Real.measurable_log.comp_aemeasurable hint.aemeasurable).neg.congr
+      (ae_of_all _ fun x => by simp)
+  obtain ⟨g, hgm, hfg⟩ : ∃ g, Measurable g ∧ f =ᵐ[ν] g :=
+    ⟨hfm.mk f, hfm.measurable_mk, hfm.ae_eq_mk⟩
+  have hsets : ∀ j : ℕ, ν.real {x | f x < j + 1} = ν.real {x | g x < j + 1} := fun j =>
+    measureReal_congr (Filter.eventuallyEqSet_iff.2 (by filter_upwards [hfg] with x hx; simp [hx]))
+  rw [integral_congr_ae (hfg.mono fun x hx => by rw [hx])]
+  simp_rw [hsets]
+  set S : ℕ → Set α := fun j => {x | g x < j + 1}
+  have hS : ∀ j, MeasurableSet (S j) := fun j => measurableSet_lt hgm measurable_const
+  have hind : ∀ j : ℕ, Integrable ((S j).indicator fun _ => Real.exp (-(j : ℝ))) ν :=
+    fun j => (integrable_const _).indicator (hS j)
+  -- A point with `g x < N` lies in the sublevel set of height `⌊g x⌋₊ + 1`, where
+  -- `exp (-g x) ≤ exp (-⌊g x⌋₊)`.
+  have hpt : ∀ᵐ x ∂ν, Real.exp (-g x) ≤ Real.exp (-(N : ℝ)) +
+      ∑ j ∈ Finset.range N, (S j).indicator (fun _ => Real.exp (-(j : ℝ))) x := by
+    filter_upwards [hf0, hfg] with x hx hxg
+    rw [hxg] at hx
+    have hsum0 : 0 ≤ ∑ j ∈ Finset.range N, (S j).indicator (fun _ => Real.exp (-(j : ℝ))) x :=
+      Finset.sum_nonneg fun j _ => indicator_nonneg (fun _ _ => (Real.exp_pos _).le) _
+    rcases lt_or_ge (g x) N with h | h
+    · have hxS : x ∈ S ⌊g x⌋₊ := by
+        simp only [S, mem_ofPred_eq]
+        exact Nat.lt_floor_add_one (g x)
+      calc Real.exp (-g x) ≤ Real.exp (-(⌊g x⌋₊ : ℝ)) :=
+            Real.exp_le_exp.2 (neg_le_neg (Nat.floor_le hx))
+        _ = (S ⌊g x⌋₊).indicator (fun _ => Real.exp (-(⌊g x⌋₊ : ℝ))) x :=
+            (indicator_of_mem hxS fun _ => Real.exp (-(⌊g x⌋₊ : ℝ))).symm
+        _ ≤ ∑ j ∈ Finset.range N, (S j).indicator (fun _ => Real.exp (-(j : ℝ))) x :=
+            Finset.single_le_sum (f := fun j => (S j).indicator (fun _ => Real.exp (-(j : ℝ))) x)
+              (fun j _ => indicator_nonneg (fun _ _ => (Real.exp_pos _).le) _)
+              (Finset.mem_range.2 ((Nat.floor_lt hx).2 h))
+        _ ≤ _ := le_add_of_nonneg_left (Real.exp_pos _).le
+    · exact (Real.exp_le_exp.2 (neg_le_neg h)).trans (le_add_of_nonneg_right hsum0)
+  calc ∫ x, Real.exp (-g x) ∂ν ≤ ∫ x, (Real.exp (-(N : ℝ)) +
+        ∑ j ∈ Finset.range N, (S j).indicator (fun _ => Real.exp (-(j : ℝ))) x) ∂ν :=
+      integral_mono_of_nonneg (ae_of_all _ fun x => (Real.exp_pos _).le)
+        ((integrable_const _).add (integrable_finsetSum _ fun j _ => hind j)) hpt
+    _ = _ := by
+      rw [integral_add (integrable_const _) (integrable_finsetSum _ fun j _ => hind j),
+        integral_const, integral_finsetSum _ fun j _ => hind j, smul_eq_mul, mul_comm]
+      congr 1
+      exact Finset.sum_congr rfl fun j _ => by
+        rw [integral_indicator_const _ (hS j), smul_eq_mul, mul_comm]
 
 /-! ### The signed layer-cake representation of a real number -/
 
@@ -797,6 +924,50 @@ theorem integrable_rpow_iff_integrableAtFilter_weighted_tail
     exact hbounded.union htail
 
 end WeightedTail
+
+section AffineDomination
+
+/-- **Affine domination extends from sets to functions.** If `μ s ≤ c * ν s + δ` for every
+measurable set `s`, then `∫⁻ f ∂μ ≤ c * ∫⁻ f ∂ν + δ` for every function `f` with values at
+most `1`: the additive constant `δ` is not multiplied.
+
+Adapted from the first stage of the proof of `CKSD.isDifferentiallyPrivate_compProd` in lean-CKSD
+(<https://github.com/bjbraams/lean-CKSD>), file `CKSD/Learning/Privacy/Basic.lean`. -/
+theorem lintegral_le_mul_lintegral_add_of_forall_measure_le {μ ν : Measure α} {c δ : ℝ≥0∞}
+    (h : ∀ s, MeasurableSet s → μ s ≤ c * ν s + δ) {f : α → ℝ≥0∞} (hf : ∀ x, f x ≤ 1) :
+    ∫⁻ x, f x ∂μ ≤ c * ∫⁻ x, f x ∂ν + δ := by
+  -- Reduce to a measurable minorant with the same `μ`-integral.
+  obtain ⟨g, hg, hgf, hfg⟩ := exists_measurable_le_lintegral_eq μ f
+  have hlevel : ∀ t : ℝ, μ {x | ENNReal.ofReal t ≤ g x} ≤
+      c * ν {x | ENNReal.ofReal t ≤ g x} + (Iic (1 : ℝ)).indicator (fun _ ↦ δ) t := by
+    intro t
+    by_cases ht : t ≤ 1
+    · rw [indicator_of_mem (mem_Iic.2 ht)]
+      exact h _ (measurableSet_le measurable_const hg)
+    · have hempty : {x | ENNReal.ofReal t ≤ g x} = ∅ := by
+        refine eq_empty_of_forall_notMem fun x hx ↦ ?_
+        have : ENNReal.ofReal t ≤ 1 := (mem_ofPred_eq ▸ hx).trans ((hgf x).trans (hf x))
+        exact ht (by simpa using this)
+      simp [hempty]
+  have hδ : ∫⁻ t in Ioi 0, (Iic (1 : ℝ)).indicator (fun _ ↦ δ) t ≤ δ := by
+    simp [lintegral_indicator_const measurableSet_Iic, Measure.restrict_apply measurableSet_Iic,
+      Iic_inter_Ioi]
+  calc ∫⁻ x, f x ∂μ = ∫⁻ t in Ioi 0, μ {x | ENNReal.ofReal t ≤ g x} := by
+        rw [hfg, lintegral_eq_lintegral_measure_ofReal_le μ hg.aemeasurable]
+    _ ≤ ∫⁻ t in Ioi 0, (c * ν {x | ENNReal.ofReal t ≤ g x} +
+          (Iic (1 : ℝ)).indicator (fun _ ↦ δ) t) := lintegral_mono hlevel
+    _ = c * (∫⁻ t in Ioi 0, ν {x | ENNReal.ofReal t ≤ g x}) +
+          ∫⁻ t in Ioi 0, (Iic (1 : ℝ)).indicator (fun _ ↦ δ) t := by
+        rw [lintegral_add_right _ (measurable_const.indicator measurableSet_Iic),
+          lintegral_const_mul c (Antitone.measurable (f := fun t : ℝ ↦
+            ν {x | ENNReal.ofReal t ≤ g x}) fun t t' htt' ↦ measure_mono
+              fun x hx ↦ (ENNReal.ofReal_le_ofReal htt').trans hx)]
+    _ ≤ c * ∫⁻ x, g x ∂ν + δ := by
+        rw [lintegral_eq_lintegral_measure_ofReal_le ν hg.aemeasurable]
+        exact add_le_add_right hδ _
+    _ ≤ c * ∫⁻ x, f x ∂ν + δ := by gcongr with x; exact hgf x
+
+end AffineDomination
 
 end TauCeti
 

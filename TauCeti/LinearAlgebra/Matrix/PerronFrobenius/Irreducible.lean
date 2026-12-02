@@ -35,6 +35,8 @@ of the transpose (simplicity as a root of the characteristic polynomial, and the
 
 ## Main results
 
+* `Matrix.isIrreducible_iff_forall_transGen`: a nonnegative matrix is irreducible exactly when
+  nonempty chains of positive entries join every index to every index.
 * `Matrix.IsIrreducible.isPrimitive_one_add`: if `A` is irreducible, then `1 + A` is primitive.
 * `Matrix.IsIrreducible.exists_mulVec_eq_smul`: an irreducible real matrix has an eigenvector with
   strictly positive entries, for a strictly positive eigenvalue.
@@ -59,6 +61,27 @@ public section
 open scoped Matrix
 
 namespace Matrix
+
+/-- A matrix with nonnegative entries is irreducible exactly when every index reaches every index,
+itself included, through a nonempty chain of strictly positive entries. -/
+theorem isIrreducible_iff_forall_transGen {n R : Type*} [Ring R] [LinearOrder R]
+    {A : Matrix n n R} (hA : ∀ i j, 0 ≤ A i j) :
+    A.IsIrreducible ↔ ∀ i j, Relation.TransGen (fun i j ↦ 0 < A i j) i j := by
+  let := toQuiver A
+  refine ⟨fun h i j ↦ ?_, fun h ↦ ⟨hA, fun i j ↦ ?_⟩⟩
+  · obtain ⟨p, hp⟩ := h.connected i j
+    induction p with
+    | nil => simp at hp
+    | cons p e ih =>
+      rcases Nat.eq_zero_or_pos p.length with h0 | h0
+      · obtain rfl := Quiver.Path.eq_of_length_zero p h0
+        exact .single e.down
+      · exact (ih h0).tail e.down
+  · induction h i j with
+    | single hab => exact ⟨Quiver.Path.nil.cons ⟨hab⟩, by simp⟩
+    | tail _ hbc ih =>
+      obtain ⟨p, -⟩ := ih
+      exact ⟨p.cons ⟨hbc⟩, by simp⟩
 
 variable {n : Type*} [Fintype n]
 
@@ -196,7 +219,7 @@ theorem IsIrreducible.exists_mulVec_eq_smul (hA : A.IsIrreducible) :
 
 /-- An irreducible real matrix with a strictly positive eigenvector for `r` has a strictly positive
 left eigenvector for the same `r`. -/
-private theorem IsIrreducible.exists_vecMul_eq_smul [Nonempty n] (hA : A.IsIrreducible)
+theorem IsIrreducible.exists_vecMul_eq_smul [Nonempty n] (hA : A.IsIrreducible)
     (hv : ∀ i, 0 < v i) (hAv : A *ᵥ v = r • v) :
     ∃ u : n → ℝ, (∀ i, 0 < u i) ∧ u ᵥ* A = r • u := by
   obtain ⟨s, -, u, hu, hAu⟩ := hA.transpose.exists_mulVec_eq_smul

@@ -33,6 +33,9 @@ terminal vertices of nerves to results about initial vertices of nerves by duali
   same descriptions for the inverse isomorphism.
 * `CategoryTheory.nerve.opIso_hom_app_nerveEquiv_symm`: on vertices, the isomorphism is the
   identification of the objects of `Cᵒᵖ` with those of `C`.
+* `CategoryTheory.nerve.opIso_hom_app_edgeMk_edge`: on edges, it sends the `1`-simplex `f.op` of
+  `nerve Cᵒᵖ` to the `1`-simplex `f` of `nerve C`.
+* `CategoryTheory.nerve.opIso_hom_naturality`: the isomorphism is natural in functors.
 -/
 
 public section
@@ -105,5 +108,30 @@ lemma opIso_hom_app_nerveEquiv_symm (x : Cᵒᵖ) :
     (opIso C).hom.app (op ⦋0⦌) (nerveEquiv.symm x) =
       (SSet.opObjEquiv (X := nerve C) (n := op ⦋0⦌)).symm (nerveEquiv.symm x.unop) :=
   ComposableArrows.ext₀ rfl
+
+/-- On `1`-simplices, `opIso` sends the opposite `f.op` of an arrow to `f`. -/
+lemma opIso_hom_app_edgeMk_edge {X Y : C} (f : X ⟶ Y) :
+    (nerve C).opObjEquiv ((opIso C).hom.app (op ⦋1⦌) (edgeMk f.op).edge) = (edgeMk f).edge := by
+  refine ComposableArrows.ext₁ rfl rfl ?_
+  simp only [ComposableArrows.hom, ComposableArrows.map', opIso_hom_app_map]
+  simp [edgeMk_edge]
+
+variable {C} in
+/-- The isomorphism `nerve Cᵒᵖ ≅ (nerve C)ᵒᵖ` is natural in `C`: it intertwines the nerve of the
+opposite `F.op` of a functor with the opposite of the nerve of `F`. -/
+@[reassoc]
+lemma opIso_hom_naturality {D : Type u} [Category.{v} D] (F : C ⥤ D) :
+    nerveMap F.op ≫ (opIso D).hom = (opIso C).hom ≫ SSet.opFunctor.map (nerveMap F) := by
+  ext n G
+  induction n using Opposite.rec with | op n => ?_
+  induction n using SimplexCategory.rec with | _ n => ?_
+  apply (nerve D).opObjEquiv.injective
+  -- Both sides send the vertex `i` of the string `G` to `F.obj (unop (G.obj i.rev))`, and its
+  -- arrows to the images under `F` of the opposite arrows of `G`, up to identity transports.
+  -- This is definitional: `nerveMap` postcomposes with `F` and `opIso` applies
+  -- `ComposableArrows.opEquivalence`, which commute on the nose (Mathlib's
+  -- `Functor.mapComposableArrowsOpIso` is `Iso.refl _`).
+  exact ComposableArrows.ext (fun _ ↦ rfl)
+    (fun _ _ ↦ ((Category.id_comp _).trans (Category.comp_id _)).symm)
 
 end CategoryTheory.nerve

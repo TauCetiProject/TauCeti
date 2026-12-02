@@ -19,7 +19,17 @@ topology. Derivatives are taken within the extended source chart target, includi
 and corner points; values outside the target chart never enter a test.
 
 For maps between normed spaces, this agrees with the global weak Whitney topology.
-Evaluation is continuous, so the map space is Hausdorff when the target is Hausdorff.
+Since each test only sees derivatives at points of a compact set, maps which eventually agree
+with `f` near every compact set converge to `f`
+(`ContMDiffMap.tendsto_manifoldWeakWhitney_of_eventually_eventuallyEq_nhdsSet`), however far they
+move points outside it.
+Evaluation is continuous, so the map space is Hausdorff when the target is Hausdorff. For a
+boundaryless model with a locally compact model space and a vector target, the weak Whitney
+topology is finer than the compact-open topology
+(`ContMDiffMap.continuous_toContinuousMap_manifoldWeakWhitney`).
+Regarding a `C^n₁` map as a `C^n₂` map, for `n₂ ≤ n₁`, is continuous
+(`ContMDiffMap.continuous_mk_of_le_manifoldWeakWhitney`): the topology of the smoother maps is the
+finer one.
 The topology is not a global function-space instance; use `open scoped
 TauCeti.ManifoldWeakWhitney` to select it, which also supplies the Hausdorff instance.
 
@@ -119,6 +129,31 @@ theorem tendsto_manifoldWeakWhitney_iff {P : Type*} {l : Filter P}
   · rintro h _ ⟨x, y, m, hm, K, hK, V, hV, rfl⟩ hf
     exact h x y m hm K hK V hV hf
 
+/-- **Maps agreeing with `f` near every compact set converge to `f`.** If, for every compact set
+`C` of the source, the maps `g p` eventually agree with `f` on a neighbourhood of `C`, then they
+converge to `f` in the weak Whitney topology. For instance, maps which equal `f` outside compact
+sets eventually disjoint from each compact set converge to `f`. -/
+theorem tendsto_manifoldWeakWhitney_of_eventually_eventuallyEq_nhdsSet {P : Type*}
+    {l : Filter P} {g : P → C^n⟮I, M; J, N⟯} {f : C^n⟮I, M; J, N⟯}
+    (h : ∀ C : Set M, IsCompact C → ∀ᶠ p in l, (g p : M → N) =ᶠ[𝓝ˢ C] f) :
+    Tendsto g l (𝓝 f) := by
+  refine tendsto_manifoldWeakWhitney_iff.mpr fun x y m _ K hK V _ hf ↦ ?_
+  -- The points of `M` tested by the chart test form a compact set.
+  have hC : IsCompact ((extChartAt I x).symm '' (Subtype.val '' K)) :=
+    (hK.image continuous_subtypeVal).image_of_continuousOn
+      ((continuousOn_extChartAt_symm x).mono (image_subset_iff.2 fun z _ ↦ z.property))
+  filter_upwards [h _ hC] with p hp
+  intro z hz
+  have hgerm : (g p : M → N) =ᶠ[𝓝 ((extChartAt I x).symm z)] f :=
+    eventually_nhdsSet_iff_forall.1 hp _ ⟨z, ⟨z, hz, rfl⟩, rfl⟩
+  -- Near `z` within the chart target, the two coordinate expressions agree.
+  have hchart : extChartAt J y ∘ g p ∘ (extChartAt I x).symm
+      =ᶠ[𝓝[(extChartAt I x).target] (z : E)] extChartAt J y ∘ f ∘ (extChartAt I x).symm :=
+    ((continuousOn_extChartAt_symm x (z : E) z.property).tendsto.eventually hgerm).mono
+      fun w hw ↦ by simp only [Function.comp_apply, hw]
+  rw [hgerm.eq_of_nhds, hchart.iteratedFDerivWithin_eq (hchart.eq_of_nhdsWithin z.property) m]
+  exact hf z hz
+
 /-- Evaluation at a fixed source point is continuous for the manifold weak Whitney topology. -/
 theorem continuous_eval_const_manifoldWeakWhitney (x : M) :
     Continuous (fun f : C^n⟮I, M; J, N⟯ ↦ f x) := by
@@ -155,6 +190,19 @@ theorem continuous_eval_const_manifoldWeakWhitney (x : M) :
 theorem t2Space_manifoldWeakWhitney [T2Space N] : T2Space C^n⟮I, M; J, N⟯ :=
   T2Space.of_injective_continuous DFunLike.coe_injective
     (continuous_pi (fun x ↦ continuous_eval_const_manifoldWeakWhitney x))
+
+/-- **Lowering the order of differentiability is continuous**: for `n₂ ≤ n₁`, regarding a `C^n₁`
+map as a `C^n₂` map is continuous for the weak Whitney topologies. -/
+theorem continuous_mk_of_le_manifoldWeakWhitney {n₁ n₂ : WithTop ℕ∞} [IsManifold I n₁ M]
+    [IsManifold J n₁ N] [IsManifold I n₂ M] [IsManifold J n₂ N] (h : n₂ ≤ n₁) :
+    Continuous (X := C^n₁⟮I, M; J, N⟯) (Y := C^n₂⟮I, M; J, N⟯)
+      fun f ↦ ⟨f, f.contMDiff.of_le h⟩ := by
+  refine continuous_manifoldWeakWhitney_iff.2 fun x y m hm K hK V hV ↦ ?_
+  convert isOpen_chartJetSet (I := I) (J := J) (M := M) (N := N) (n := n₁) x y m (hm.trans h) hK
+    hV using 1
+  -- A derivative test only reads the underlying function, whatever the order of the map space.
+  ext f
+  exact Iff.rfl
 
 end Topology
 
@@ -206,7 +254,7 @@ theorem continuous_manifoldWeakWhitney_iff_compact_chartIteratedFDeriv
     ext p
     constructor
     · intro hp z _
-      exact hp z.2
+      exact hp z.property
     · intro hp z hz
       exact hp (mem_univ (⟨z, hz⟩ : K'))
 
@@ -224,16 +272,66 @@ theorem continuous_manifoldWeakWhitney_iff_chartIteratedFDeriv
     intro x m hm K
     exact (ContinuousMap.continuous_restrict (K : Set _)).comp (h x m hm)
 
+/-- **The weak Whitney topology is finer than the compact-open topology.** For a boundaryless
+model and a locally compact model space, the coercion `C^n⟮I, M; 𝓘(𝕜, F), F⟯ → C(M, F)` of
+vector-valued maps is continuous from the weak Whitney topology to the compact-open topology. -/
+theorem continuous_toContinuousMap_manifoldWeakWhitney [I.Boundaryless]
+    [LocallyCompactSpace E] :
+    Continuous (fun f : C^n⟮I, M; 𝓘(𝕜, F), F⟯ ↦ (f : C(M, F))) := by
+  refine ContinuousMap.continuous_compactOpen.2 fun K hK U hU ↦
+    isOpen_iff_mem_nhds.2 fun f₀ hf₀ ↦ ?_
+  -- Membership in the compact-open test `{g | MapsTo g K U}` unfolds to a pointwise statement.
+  have hf₀' : ∀ x ∈ K, f₀ x ∈ U := hf₀
+  suffices h : ∀ᶠ f in 𝓝 f₀, ∀ y ∈ K, f y ∈ U from h
+  refine hK.eventually_forall_of_forall_eventually
+    (P := fun (f : C^n⟮I, M; 𝓘(𝕜, F), F⟯) (y : M) ↦ f y ∈ U) fun x hx ↦ ?_
+  -- Choose a compact coordinate neighbourhood `L'` of `x` on which `f₀` stays in `U`.
+  set e := extChartAt I x
+  have hW : IsOpen (e.target ∩ e.symm ⁻¹' (f₀ ⁻¹' U)) :=
+    (continuousOn_extChartAt_symm x).isOpen_inter_preimage (isOpen_extChartAt_target x)
+      (hU.preimage (map_continuous f₀))
+  have hxW : e x ∈ e.target ∩ e.symm ⁻¹' (f₀ ⁻¹' U) :=
+    ⟨mem_extChartAt_target x, by simpa [e, extChartAt_to_inv] using hf₀' x hx⟩
+  obtain ⟨L', hL', hxL', hL'W⟩ := exists_compact_subset hW hxW
+  let L : Set e.target := Subtype.val ⁻¹' L'
+  have hL : IsCompact L := by
+    rw [Subtype.isCompact_iff, Subtype.image_preimage_coe,
+      inter_eq_right.2 fun z hz ↦ (hL'W hz).1]
+    exact hL'
+  let V : Set (E [×0]→L[𝕜] F) := (fun A ↦ A 0) ⁻¹' U
+  have hm : ((0 : ℕ) : WithTop ℕ∞) ≤ n := by simp
+  have hS : IsOpen (chartJetSet (J := 𝓘(𝕜, F)) x (0 : F) 0 L V) :=
+    isOpen_chartJetSet x 0 0 hm hL (hU.preimage (continuous_eval_const _))
+  -- A map passing the order `0` test on `L` sends the chart preimage of `L` into `U`.
+  have hmem {f : C^n⟮I, M; 𝓘(𝕜, F), F⟯} (hf : f ∈ chartJetSet x (0 : F) 0 L V) (z : e.target)
+      (hz : (z : E) ∈ L') : f (e.symm z) ∈ U := by
+    rw [chartJetSet_self_target x 0 0 hm] at hf
+    -- `L` is the preimage of `L'` in the chart target, so `hz` is membership in `L`.
+    have h := hf (show z ∈ L from hz)
+    rwa [mem_preimage, chartIteratedFDeriv_self_target_apply, iteratedFDerivWithin_zero_apply]
+      at h
+  have hf₀S : f₀ ∈ chartJetSet x (0 : F) 0 L V := by
+    rw [chartJetSet_self_target x 0 0 hm]
+    intro z hz
+    rw [mem_preimage, chartIteratedFDeriv_self_target_apply, iteratedFDerivWithin_zero_apply]
+    exact (hL'W hz).2
+  have hN : e ⁻¹' interior L' ∩ e.source ∈ 𝓝 x :=
+    inter_mem (continuousAt_extChartAt x (isOpen_interior.mem_nhds hxL'))
+      (extChartAt_source_mem_nhds x)
+  filter_upwards [prod_mem_nhds (hS.mem_nhds hf₀S) hN] with p ⟨hp₁, hp₂, hp₃⟩
+  have h := hmem hp₁ ⟨e p.2, e.map_source hp₃⟩ (interior_subset hp₂)
+  rwa [e.left_inv hp₃] at h
+
 /-- The linear map recording every chart derivative restricted to every compact coordinate set,
 with each component valued in its native supremum-norm continuous-map space. -/
 noncomputable def compactChartJet :
     C^n⟮I, M; 𝓘(𝕜, F), F⟯ →ₗ[𝕜]
       (∀ i : Σ x : M, {m : ℕ // m ≤ n} × TopologicalSpace.Compacts (extChartAt I x).target,
-        C(i.2.2, E [×i.2.1.1]→L[𝕜] F)) :=
+        C(i.2.2, E [×i.2.1.val]→L[𝕜] F)) :=
   LinearMap.pi fun i ↦
-    (ContinuousMap.compCLM 𝕜 (E [×i.2.1.1]→L[𝕜] F)
+    (ContinuousMap.compCLM 𝕜 (E [×i.2.1.val]→L[𝕜] F)
       (ContinuousMap.subtypeVal (i.2.2 : Set (extChartAt I i.1).target))).toLinearMap ∘ₗ
-        chartIteratedFDerivLinearMap i.1 i.2.1.1 i.2.1.2
+        chartIteratedFDerivLinearMap i.1 i.2.1.val i.2.1.property
 
 /-- A component of the compact chart jet is the corresponding restricted chart derivative. -/
 -- Spell out the chart target in the coercion type, as for chartIteratedFDerivLinearMap_apply.
@@ -243,14 +341,14 @@ theorem compactChartJet_apply (f : C^n⟮I, M; 𝓘(𝕜, F), F⟯)
     DFunLike.coe (F := C^n⟮I, M; 𝓘(𝕜, F), F⟯ →ₗ[𝕜]
       (∀ j : Σ x : M, {m : ℕ // m ≤ n} ×
           TopologicalSpace.Compacts ↥(I.target ∩ I.symm ⁻¹' (chartAt H x).target),
-        C(j.2.2, E [×j.2.1.1]→L[𝕜] F))) compactChartJet f i =
-      (chartIteratedFDeriv f i.1 i.2.1.1 i.2.1.2).restrict (i.2.2 : Set _) := by
+        C(j.2.2, E [×j.2.1.val]→L[𝕜] F))) compactChartJet f i =
+      (chartIteratedFDeriv f i.1 i.2.1.val i.2.1.property).restrict (i.2.2 : Set _) := by
   -- The expanded target in chartIteratedFDerivLinearMap_apply is definitionally
   -- (extChartAt I i.1).target, so restriction acts on the same continuous-map space.
   exact congrArg
-    (fun A : C((extChartAt I i.1).target, E [×i.2.1.1]→L[𝕜] F) ↦
+    (fun A : C((extChartAt I i.1).target, E [×i.2.1.val]→L[𝕜] F) ↦
       A.restrict (i.2.2 : Set _))
-    (chartIteratedFDerivLinearMap_apply i.1 i.2.1.1 i.2.1.2 f)
+    (chartIteratedFDerivLinearMap_apply i.1 i.2.1.val i.2.1.property f)
 
 /-- All compact chart jets together induce the vector-valued weak Whitney topology. -/
 theorem isInducing_compactChartJet :
@@ -259,7 +357,7 @@ theorem isInducing_compactChartJet :
     apply continuous_pi
     intro i
     exact ((ContinuousMap.continuous_restrict (i.2.2 : Set (extChartAt I i.1).target)).comp
-      (continuous_chartIteratedFDeriv (I := I) (F := F) i.1 i.2.1.1 i.2.1.2)).congr
+      (continuous_chartIteratedFDeriv (I := I) (F := F) i.1 i.2.1.val i.2.1.property)).congr
         (fun f ↦ (compactChartJet_apply f i).symm)
   constructor
   apply le_antisymm

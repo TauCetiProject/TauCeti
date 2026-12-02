@@ -54,7 +54,7 @@ theorem IsTriangulable.lift_of_compactSpace {X : Type u} [TopologicalSpace X] [C
   let r := K.toPreAbstractSimplicialComplex.realizationRelabelingHomeomorph
     (L := L) f.toEmbedding rfl rfl le_rfl
   have hr : {y : AbstractSimplicialComplex.Realization L |
-      y.1.support ∈ L.toPreAbstractSimplicialComplex} = Set.univ :=
+      y.val.support ∈ L.toPreAbstractSimplicialComplex} = Set.univ :=
     Set.eq_univ_of_forall (AbstractSimplicialComplex.support_mem L)
   exact (isTriangulable_iff X).mpr ⟨_, L, ⟨(r.trans
     ((Homeomorph.setCongr hr).trans (Homeomorph.Set.univ _))).symm.trans e⟩⟩
@@ -83,7 +83,7 @@ theorem IsTriangulable.exists_finite_triangulation_card_ge
       exact Finset.singleton_injective (congrArg Subtype.val hij)
     have hns : ¬ Function.Surjective f := by
       intro hs
-      have hK : K = ⊥ := K.eq_bot_of_surjective_singleton hs
+      have hK : K = ⊥ := K.eq_bot_iff_surjective_singleton.mpr hs
       subst K
       have hsurj : Function.Surjective (e ∘ vertex (⊥ : AbstractSimplicialComplex ι)) :=
         e.surjective.comp vertex_bot_surjective

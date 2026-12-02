@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Preadditive.Radical.Quotient
+public import TauCeti.CategoryTheory.Preadditive.Radical.Quotient.Basic
 public import TauCeti.RingTheory.LocalRing.Residue
 -- Non-public: the dimension theory of a module over a division ring, and the left-right symmetry
 -- of the Jacobson radical, are used only inside proofs; the statements below mention only
@@ -27,8 +27,8 @@ file builds them.
 Between objects with local endomorphism rings both residue rings are **division** rings
 (`TauCeti.IsLocalRing.instDivisionRingQuotientJacobson`), so the space of irreducible morphisms has
 a rank over each of them. These are two genuinely different invariants of it, and neither is the
-`k`-dimension computed in `TauCeti/CategoryTheory/Preadditive/Radical/Quotient.lean`: all three
-agree when the two residue division rings are `k` itself, as happens for instance over an
+`k`-dimension computed in `TauCeti/CategoryTheory/Preadditive/Radical/Quotient/Basic.lean`: all
+three agree when the two residue division rings are `k` itself, as happens for instance over an
 algebraically closed `k` when the two endomorphism algebras are finite-dimensional over it, and
 also, vacuously, whenever `Irr(X, Y)` vanishes. The textbook convention recalled in the references
 below puts a single arrow `X → Y` in a *valued* Auslander-Reiten quiver exactly when `Irr(X, Y)` is
@@ -179,7 +179,7 @@ postcomposition descend to the residue ring of `End Y`. -/
 theorem irreducibleMorphismPostcomp_eq_zero_of_mem_jacobson {g : End Y}
     (hg : g ∈ Ring.jacobson (End Y)) : irreducibleMorphismPostcomp k X Y g = 0 := by
   ext f
-  simpa using comp_mem_jacobsonRadicalSq (mem_jacobsonRadicalSubmodule.mp f.2)
+  simpa using comp_mem_jacobsonRadicalSq (mem_jacobsonRadicalSubmodule.mp f.property)
     (mem_jacobsonRadical_self_iff_mem_jacobson.mpr hg)
 
 /-! ### Composing with an endomorphism of the source -/
@@ -253,7 +253,7 @@ theorem irreducibleMorphismPrecomp_eq_zero_of_mem_jacobson {a : End X}
     (ha : a ∈ Ring.jacobson (End X)) : irreducibleMorphismPrecomp k X Y a = 0 := by
   ext f
   simpa using comp_mem_jacobsonRadicalSq
-    (mem_jacobsonRadical_self_iff_mem_jacobson.mpr ha) (mem_jacobsonRadicalSubmodule.mp f.2)
+    (mem_jacobsonRadical_self_iff_mem_jacobson.mpr ha) (mem_jacobsonRadicalSubmodule.mp f.property)
 
 /-- The two actions commute: `a ≫ (f ≫ g)` and `(a ≫ f) ≫ g` are the same morphism. -/
 theorem irreducibleMorphismPrecomp_comp_postcomp (a : End X) (g : End Y) :

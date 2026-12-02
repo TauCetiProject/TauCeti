@@ -14,7 +14,7 @@ public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Distinguished
 
 Let `R` be an ultrametric normed commutative ring with `‖1‖ = 1`. The triangular substitution
 `Y ↦ Y`, `Xᵢ ↦ Xᵢ + Y ^ α i`, with `Y = X none`, is an automorphism of the Monsky–Washnitzer
-algebra `R⟨X, Y⟩†`. Over a complete nonarchimedean field `K`, a suitable such automorphism makes
+algebra `R⟨X, Y⟩†`. Over a nonarchimedean field `K`, a suitable such automorphism makes
 any nonzero overconvergent series `f` distinguished in `Y`: written as a series in `Y` over the
 Tate algebra in the remaining variables, its image is distinguished of some degree `s` at radius
 `1`, and its coefficient in degree `s` is a unit. This is the change of variables that precedes
@@ -51,7 +51,7 @@ strictly greater than one, over any ultrametric normed commutative ring.
 * `TauCeti.Dagger.washnitzerAlgebra.norm_triangularEquiv`: the triangular automorphism preserves
   the Gauss norm.
 * `TauCeti.Dagger.washnitzerAlgebra.exists_triangularEquiv_isDistinguished_isUnit`: over a
-  complete nonarchimedean field, a triangular automorphism makes every nonzero overconvergent
+  nonarchimedean field, a triangular automorphism makes every nonzero overconvergent
   series distinguished in `Y`, with a unit coefficient in the distinguished degree.
 * `TauCeti.Dagger.exists_isDistinguished_of_isDistinguished_one`: radius selection preserving a
   one-variable distinguished degree.
@@ -137,14 +137,14 @@ theorem norm_triangularEquiv (α : σ → ℕ) (hα : ∀ i, α i ≠ 0)
 
 end Triangular
 
-/-- **Distinguishing automorphisms of Monsky–Washnitzer algebras.** Over a complete
-nonarchimedean field `K`, every nonzero overconvergent series `f` in the variables `Option σ`,
+/-- **Distinguishing automorphisms of Monsky–Washnitzer algebras.** Over a nonarchimedean
+field `K`, every nonzero overconvergent series `f` in the variables `Option σ`,
 for finite `σ`, is carried by a triangular automorphism `Y ↦ Y`, `Xᵢ ↦ Xᵢ + Y ^ α i` of
 `K⟨X, Y⟩†` to a series which, as a restricted series in the variable `Y = none` over the Tate
 algebra in the variables `σ`, is distinguished of some degree `s` at radius `1` with a unit
 coefficient in degree `s`. -/
 theorem exists_triangularEquiv_isDistinguished_isUnit {K : Type*} [NormedField K]
-    [IsUltrametricDist K] [CompleteSpace K] [Finite σ] (f : washnitzerAlgebra (Option σ) K)
+    [IsUltrametricDist K] [Finite σ] (f : washnitzerAlgebra (Option σ) K)
     (hf : f ≠ 0) :
     ∃ (α : σ → ℕ) (hα : ∀ i, α i ≠ 0) (s : ℕ),
       PowerSeries.IsDistinguished 1 s (restrictedOptionEquiv
@@ -176,7 +176,7 @@ theorem exists_isDistinguished_of_isDistinguished_one
     ∃ ρ > (1 : ℝ), ρ ≤ ρ₀ ∧ PowerSeries.IsRestricted ρ (f : PowerSeries R) ∧
       IsDistinguished ρ s (f : PowerSeries R) := by
   -- The strict bound on the tail persists at a radius greater than one.
-  obtain ⟨ρ₁, hρ₁, hfρ₁, htail⟩ := exists_isRestricted_forall_mem_norm_coeff_mul_pow_lt f.2
+  obtain ⟨ρ₁, hρ₁, hfρ₁, htail⟩ := exists_isRestricted_forall_mem_norm_coeff_mul_pow_lt f.property
     (S := {u | s < u ()}) (fun u hu ↦ by
       rw [← PowerSeries.coeff_def (rfl : u () = u ())]
       simpa [← hf.norm_coeff_mul_pow_eq] using hf.norm_coeff_mul_pow_lt _ hu)
@@ -210,7 +210,7 @@ end Radius
 
 section Field
 
-variable [NormedField K] [IsUltrametricDist K] [CompleteSpace K]
+variable [NormedField K] [IsUltrametricDist K]
 
 local notation "Tate" => IsRestricted.subring (R := K) (fun _ : σ ↦ (1 : ℝ))
 
@@ -316,12 +316,12 @@ theorem exists_isDistinguished_isUnit_of_isDistinguished_one {g : washnitzerAlge
   obtain ⟨hN, hle, hlt⟩ := norm_coeff_le_of_isDistinguished_one hg hu
   set N := ‖coeff ((0 : σ →₀ ℕ).optionElim s) (g : MvPowerSeries (Option σ) K)‖
   -- First choice: the strict bounds persist to a radius `ρ₁ > 1`.
-  obtain ⟨ρ₁, hρ₁, hgρ₁, hρ₁S⟩ := exists_isRestricted_forall_mem_norm_coeff_mul_pow_lt g.2
+  obtain ⟨ρ₁, hρ₁, hgρ₁, hρ₁S⟩ := exists_isRestricted_forall_mem_norm_coeff_mul_pow_lt g.property
     (S := {u | s < u none ∨ u none = s ∧ u.some ≠ 0}) hlt
   set r := min ρ₁ ρ₀
   have hr : 1 < r := lt_min hρ₁ hρ₀
   -- Second choice, depending on `r`: the coefficients in `Y`-degrees below `s` stay below `N r`.
-  obtain ⟨ρ₂, hρ₂, -, hρ₂S⟩ := exists_isRestricted_forall_mem_norm_coeff_mul_pow_lt g.2
+  obtain ⟨ρ₂, hρ₂, -, hρ₂S⟩ := exists_isRestricted_forall_mem_norm_coeff_mul_pow_lt g.property
     (S := {u | u none < s}) (r := N * r) fun u _ ↦ (hle u).trans_lt (lt_mul_of_one_lt_right hN hr)
   set ρ := min ρ₂ r
   have hρ : 1 < ρ := lt_min hρ₂ hr
@@ -357,8 +357,8 @@ theorem exists_isDistinguished_isUnit_of_isDistinguished_one {g : washnitzerAlge
     exact mul_pow_mul_pow_lt_of_ne (w := fun u ↦ ‖coeff u (g : MvPowerSeries (Option σ) K)‖)
       (fun _ ↦ norm_nonneg _) hm hN hρ0 hr hρ₂ (min_le_left _ _) (min_le_left _ _) hρr
       (fun u hu ↦ hρ₁S u (Or.inl hu)) (fun u hu ↦ hρ₂S u hu) t
-  obtain ⟨hd, hunit⟩ := MvPowerSeries.isDistinguished_isUnit_of_norm_coeff_lt (zero_lt_one.trans hr)
-    (by rw [hGs0]; exact norm_pos_iff.1 hN) (by rw [hGs0]; exact hs) (by rw [hGs0]; exact hm)
+  obtain ⟨hd, hunit⟩ := MvPowerSeries.isDistinguished_isUnit_of_norm_coeff_lt
+    (by rw [hGs0]; exact hs) (by rw [hGs0]; exact hm)
   exact ⟨ρ, this, r, hρ, hρr, min_le_right _ _,
     isRestricted_of_le hgρ₁ (fun _ ↦ (zero_lt_one.trans hr).le) fun _ ↦ min_le_left _ _, G, hG,
     hd, hunit⟩

@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Simple
 public import TauCeti.CategoryTheory.FinitelyPresentedFunctor.Basic
 public import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.Basic
 public import TauCeti.CategoryTheory.Preadditive.Radical.Basic
+import TauCeti.CategoryTheory.Preadditive.Radical.Minimal
 
 /-!
 # Projective covers of functors
@@ -103,14 +104,8 @@ when every endomorphism `ψ` of `P` with `(-, ψ) ≫ p = 0` lies in the radical
 theorem isRepresentableProjectiveCover_iff {P : C} (p : preadditiveYoneda.obj P ⟶ F) :
     IsRepresentableProjectiveCover p ↔
       Epi p ∧ ∀ ψ : P ⟶ P, preadditiveYoneda.map ψ ≫ p = 0 → ψ ∈ jacobsonRadical P P := by
-  constructor
-  · rintro ⟨hp, hmin⟩
-    exact ⟨hp, fun ψ hψ ↦ mem_jacobsonRadical_iff_isIso_id_sub_comp_left.2 fun g ↦
-      hmin _ (by simp [hψ])⟩
-  · rintro ⟨hp, hrad⟩
-    refine ⟨hp, fun φ hφ ↦ ?_⟩
-    have h := hrad (𝟙 P - φ) (by simp [hφ])
-    simpa using mem_jacobsonRadical_iff_isIso_id_sub_comp_right.1 h (𝟙 P)
+  have h := preadditiveYoneda.isIso_of_map_comp_eq_self_iff_forall_mem_jacobsonRadical p
+  exact ⟨fun ⟨hp, hmin⟩ ↦ ⟨hp, h.mp hmin⟩, fun ⟨hp, hrad⟩ ↦ ⟨hp, h.mpr hrad⟩⟩
 
 namespace IsRepresentableProjectiveCover
 
@@ -119,7 +114,8 @@ variable {P Q : C} {p : preadditiveYoneda.obj P ⟶ F} {q : preadditiveYoneda.ob
 /-- A functor with a projective cover is finitely generated. -/
 theorem isFinitelyGeneratedFunctor (hp : IsRepresentableProjectiveCover p) :
     IsFinitelyGeneratedFunctor F :=
-  isFinitelyGeneratedFunctor_def.2 ⟨P, p, hp.epi⟩
+  have := hp.epi
+  (isFinitelyGeneratedFunctor_preadditiveYoneda_obj P).of_epi p
 
 /-- **Rigidity of projective covers.** A morphism `u : P ⟶ Q` between the sources of two
 projective covers of `F` that commutes with them is an isomorphism. -/
@@ -326,7 +322,7 @@ private theorem exists_isRepresentableProjectiveCover_of_biproduct (n : ℕ) :
     classical
     obtain ⟨j, hj⟩ := exists_epi_of_not_isRepresentableProjectiveCover P hP p hmin
     exact ih _ (hn ▸ Fintype.card_subtype_lt (x := j) (by simp))
-      (Subtype.restrict (· ≠ j) P) rfl (fun k ↦ hP k.1) _ hj
+      (Subtype.restrict (· ≠ j) P) rfl (fun k ↦ hP k.val) _ hj
 
 /-- A quotient of the representable functor `(-, P₁ ⊞ ⋯ ⊞ Pₙ)` of a finite biproduct of objects
 with local endomorphism rings has a projective cover. -/
@@ -341,7 +337,7 @@ finitely generated functor `F : Cᵒᵖ ⥤ AddCommGrpCat` has a projective cove
 theorem IsKrullSchmidt.exists_isRepresentableProjectiveCover [IsKrullSchmidt C]
     (hF : IsFinitelyGeneratedFunctor F) :
     ∃ (P : C) (p : preadditiveYoneda.obj P ⟶ F), IsRepresentableProjectiveCover p := by
-  obtain ⟨Y, p, hp⟩ := isFinitelyGeneratedFunctor_def.1 hF
+  obtain ⟨Y, p, hp⟩ := (isFinitelyGeneratedFunctor_iff_exists_single _).1 hF
   obtain ⟨n, P, hP, ⟨e⟩⟩ := IsKrullSchmidt.exists_iso_biproduct Y
   exact exists_isRepresentableProjectiveCover_of_epi_biproduct P hP
     (preadditiveYoneda.map e.inv ≫ p)

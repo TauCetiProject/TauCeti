@@ -159,8 +159,8 @@ private theorem measurableSet_extendSimpleRange {Q G β : Type*} [mQ : Measurabl
 agrees with `s` along `π`. -/
 private theorem liftSimpleList_apply_eq {Q G β : Type*} [mQ : MeasurableSpace Q]
     [MeasurableSpace G] (π : G → Q) (s : SimpleFunc G β) (b₀ : β) {A B : ↥s.range → Set Q}
-    (hA : ∀ b, MeasurableSet (A b)) (hpreA : ∀ b, π ⁻¹' A b ⊆ s ⁻¹' {b.1})
-    (hpreB : ∀ b, s ⁻¹' {b.1} ⊆ π ⁻¹' B b) {x : G} (hx : ∀ b : ↥s.range, π x ∉ B b \ A b) :
+    (hA : ∀ b, MeasurableSet (A b)) (hpreA : ∀ b, π ⁻¹' A b ⊆ s ⁻¹' {b.val})
+    (hpreB : ∀ b, s ⁻¹' {b.val} ⊆ π ⁻¹' B b) {x : G} (hx : ∀ b : ↥s.range, π x ∉ B b \ A b) :
     liftSimpleList (extendSimpleRange s A) (measurableSet_extendSimpleRange s hA) b₀
       s.range.toList (π x) = s x := by
   have hmem : s x ∈ s.range := s.mem_range_self x
@@ -358,41 +358,50 @@ private theorem exists_forall_of_isQuotientSandwiched {ι : Type*} [Countable ι
     rw [← preimage_sdiff, ← preimage_comp, hp_mk i]
     exact hnull₁ i
 
+omit [BorelSpace G] [μ.IsMulLeftInvariant] [IsLocallyFiniteMeasure μ]
+  [μ.InnerRegularCompactLTTop] in
+/-- The empty set satisfies `IsQuotientSandwiched μ`. -/
+private theorem isQuotientSandwiched_empty : IsQuotientSandwiched μ ∅ := by
+  obtain ⟨K, hK_norm, hK_cp, hK_cl, _, hK_cg, hK_met, hK_sc⟩ :=
+    exists_compact_normal_subgroup_quotient_metrizable (fun _ : Unit ↦ (univ : Set G))
+      fun _ ↦ univ_mem
+  exact ⟨K, hK_norm, hK_cp, hK_cl, hK_cg, hK_met, hK_sc, ∅, ∅,
+    @MeasurableSet.empty _ (borel (G ⧸ K)), @MeasurableSet.empty _ (borel (G ⧸ K)),
+    Subset.rfl, empty_subset _, empty_subset _, by simp⟩
+
+omit [IsTopologicalGroup G] [LocallyCompactSpace G] [SigmaCompactSpace G] [BorelSpace G]
+  [μ.IsMulLeftInvariant] [IsLocallyFiniteMeasure μ] [μ.InnerRegularCompactLTTop] in
+/-- `IsQuotientSandwiched μ` is closed under complements. -/
+private theorem IsQuotientSandwiched.compl {S : Set G} (hS : IsQuotientSandwiched μ S) :
+    IsQuotientSandwiched μ Sᶜ := by
+  obtain ⟨K, hK_norm, hK_cp, hK_cl, hK_cg, hK_met, hK_sc, A', B', hA', hB', hAB',
+    hpreA', hpreB', hnull⟩ := hS
+  refine ⟨K, hK_norm, hK_cp, hK_cl, hK_cg, hK_met, hK_sc, B'ᶜ, A'ᶜ, hB'.compl, hA'.compl,
+    compl_subset_compl.mpr hAB', compl_subset_compl.mpr hpreB', compl_subset_compl.mpr hpreA', ?_⟩
+  rwa [compl_sdiff_compl]
+
+omit [BorelSpace G] [μ.IsMulLeftInvariant] [IsLocallyFiniteMeasure μ]
+  [μ.InnerRegularCompactLTTop] in
+/-- `IsQuotientSandwiched μ` is closed under countable unions. -/
+private theorem isQuotientSandwiched_iUnion {S : ℕ → Set G}
+    (hS : ∀ n, IsQuotientSandwiched μ (S n)) : IsQuotientSandwiched μ (⋃ n, S n) := by
+  obtain ⟨K, hK_norm, hK_cp, hK_cl, hK_cg, hK_met, hK_sc, A', B', hA', hB', hAB',
+    hpreA', hpreB', hnull⟩ := exists_forall_of_isQuotientSandwiched hS
+  refine ⟨K, hK_norm, hK_cp, hK_cl, hK_cg, hK_met, hK_sc, ⋃ n, A' n, ⋃ n, B' n,
+    MeasurableSet.iUnion hA', MeasurableSet.iUnion hB', iUnion_mono hAB',
+    by rw [preimage_iUnion]; exact iUnion_mono hpreA',
+    by rw [preimage_iUnion]; exact iUnion_mono hpreB', ?_⟩
+  have hdiff : (⋃ n, B' n) \ (⋃ n, A' n) ⊆ ⋃ n, (B' n \ A' n) := by
+    rintro q ⟨hqB, hqA⟩
+    obtain ⟨n, hn⟩ := mem_iUnion.mp hqB
+    exact mem_iUnion.mpr ⟨n, hn, fun hnA ↦ hqA (mem_iUnion.mpr ⟨n, hnA⟩)⟩
+  refine measure_mono_null (preimage_mono hdiff) ?_
+  rw [preimage_iUnion]
+  exact measure_iUnion_null hnull
+
 /-- Every Borel set `E ⊆ G` satisfies `IsQuotientSandwiched μ`. -/
 private theorem isQuotientSandwiched_of_measurableSet {E : Set G} (hE : MeasurableSet E) :
     IsQuotientSandwiched μ E := by
-  have hempty : IsQuotientSandwiched μ ∅ := by
-    obtain ⟨K, hK_norm, hK_cp, hK_cl, _, hK_cg, hK_met, hK_sc⟩ :=
-      exists_compact_normal_subgroup_quotient_metrizable (fun _ : Unit ↦ (univ : Set G))
-        fun _ ↦ univ_mem
-    exact ⟨K, hK_norm, hK_cp, hK_cl, hK_cg, hK_met, hK_sc, ∅, ∅,
-      @MeasurableSet.empty _ (borel (G ⧸ K)), @MeasurableSet.empty _ (borel (G ⧸ K)),
-      Subset.rfl, empty_subset _, empty_subset _, by simp⟩
-  have hcompl {S : Set G} (hS : IsQuotientSandwiched μ S) : IsQuotientSandwiched μ Sᶜ := by
-    obtain ⟨K, hK_norm, hK_cp, hK_cl, hK_cg, hK_met, hK_sc, A', B', hA', hB', hAB',
-      hpreA', hpreB', hnull⟩ := hS
-    refine ⟨K, hK_norm, hK_cp, hK_cl, hK_cg, hK_met, hK_sc, B'ᶜ, A'ᶜ, hB'.compl, hA'.compl,
-      compl_subset_compl.mpr hAB', compl_subset_compl.mpr hpreB', compl_subset_compl.mpr hpreA', ?_⟩
-    have heq : (QuotientGroup.mk : G → G ⧸ K) ⁻¹' (A'ᶜ \ B'ᶜ) =
-        (QuotientGroup.mk : G → G ⧸ K) ⁻¹' (B' \ A') := by
-      ext x
-      simp [and_comm]
-    rwa [heq]
-  have hiUnion {S : ℕ → Set G} (hS : ∀ n, IsQuotientSandwiched μ (S n)) :
-      IsQuotientSandwiched μ (⋃ n, S n) := by
-    obtain ⟨K, hK_norm, hK_cp, hK_cl, hK_cg, hK_met, hK_sc, A', B', hA', hB', hAB',
-      hpreA', hpreB', hnull⟩ := exists_forall_of_isQuotientSandwiched hS
-    refine ⟨K, hK_norm, hK_cp, hK_cl, hK_cg, hK_met, hK_sc, ⋃ n, A' n, ⋃ n, B' n,
-      MeasurableSet.iUnion hA', MeasurableSet.iUnion hB', iUnion_mono hAB',
-      by rw [preimage_iUnion]; exact iUnion_mono hpreA',
-      by rw [preimage_iUnion]; exact iUnion_mono hpreB', ?_⟩
-    have hdiff : (⋃ n, B' n) \ (⋃ n, A' n) ⊆ ⋃ n, (B' n \ A' n) := by
-      rintro q ⟨hqB, hqA⟩
-      obtain ⟨n, hn⟩ := mem_iUnion.mp hqB
-      exact mem_iUnion.mpr ⟨n, hn, fun hnA ↦ hqA (mem_iUnion.mpr ⟨n, hnA⟩)⟩
-    refine measure_mono_null (preimage_mono hdiff) ?_
-    rw [preimage_iUnion]
-    exact measure_iUnion_null hnull
   -- Every open set is a countable union of open finite-measure sets via `compactCovering G`.
   have hisOpen {O : Set G} (hO : IsOpen O) : IsQuotientSandwiched μ O := by
     choose W hCW hWo hμW using fun n ↦
@@ -402,15 +411,15 @@ private theorem isQuotientSandwiched_of_measurableSet {E : Set G} (hE : Measurab
       obtain ⟨n, hn⟩ := exists_mem_compactCovering x
       exact mem_iUnion.mpr ⟨n, hx, hCW n hn⟩
     rw [hcover]
-    exact hiUnion fun n ↦ isQuotientSandwiched_of_isOpen_lt_top (hO.inter (hWo n))
-      ((measure_mono inter_subset_right).trans_lt (hμW n))
+    exact isQuotientSandwiched_iUnion fun n ↦ isQuotientSandwiched_of_isOpen_lt_top
+      (hO.inter (hWo n)) ((measure_mono inter_subset_right).trans_lt (hμW n))
   -- Conclude for all Borel sets via `MeasurableSpace.generateFrom` on open sets.
   have h_borel : (‹MeasurableSpace G› : MeasurableSpace G) = borel G := BorelSpace.measurable_eq
   let m : MeasurableSpace G :=
     { MeasurableSet' := IsQuotientSandwiched μ
-      measurableSet_empty := hempty
-      measurableSet_compl := fun _ ↦ hcompl
-      measurableSet_iUnion := fun _ ↦ hiUnion }
+      measurableSet_empty := isQuotientSandwiched_empty
+      measurableSet_compl := fun _ ↦ IsQuotientSandwiched.compl
+      measurableSet_iUnion := fun _ ↦ isQuotientSandwiched_iUnion }
   have hle : borel G ≤ m := MeasurableSpace.generateFrom_le fun _ hO ↦ hisOpen hO
   exact hle E (h_borel ▸ hE)
 
@@ -582,7 +591,7 @@ theorem AEStronglyMeasurable.exists_compact_normal_subgroup_quotient_eq_off_null
   have hfam (i : idx) : NullMeasurableSet (fam i) μ := by
     cases i with
     | inl _ => exact NullMeasurableSet.of_null hN₀_null
-    | inr p => exact ((s p.1).measurableSet_fiber p.2.1).nullMeasurableSet
+    | inr p => exact ((s p.1).measurableSet_fiber p.2.val).nullMeasurableSet
   obtain ⟨K, hK_norm, hK_cp, hK_cl, hK_met, hK_sc, A', B', hA', hB', _, hpreA', hpreB',
     hnull⟩ := TauCeti.exists_compact_normal_subgroup_forall_quotient_borel_sandwich hfam
   let π : G → G ⧸ K := QuotientGroup.mk

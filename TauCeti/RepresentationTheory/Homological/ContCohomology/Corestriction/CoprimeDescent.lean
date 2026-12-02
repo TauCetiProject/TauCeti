@@ -55,6 +55,8 @@ invariants is bijective (`explicitResConj1_bijective_of_coprime`).
 * `TauCeti.ContCohomology.explicitResConj1_bijective_of_coprime`: restriction
   `H¹(G, M) → H¹(N, M)^{G/N}` is bijective for an open normal subgroup of index prime to an
   exponent of `M`.
+* `TauCeti.ContCohomology.explicitResConj1_top_bijective`: for `N = G`, restriction is bijective
+  in degree one. The case `N = 1` is `TauCeti.ContCohomology.explicitInfl1_bot_bijective`.
 * `TauCeti.h1CoprimeDescentEquiv`: for `ZMod n`-module coefficients, the same restriction is a
   linear equivalence.
 
@@ -90,7 +92,7 @@ theorem mem_range_explicitRes0_iff (x : H0 N M) :
   constructor
   · rintro ⟨y, rfl⟩ g
     rw [coe_explicitRes0]
-    exact y.2 g
+    exact y.property g
   · intro hx
     exact ⟨⟨x, fun g => hx g⟩, Subtype.ext (coe_explicitRes0 G M N _)⟩
 
@@ -147,7 +149,7 @@ theorem explicitRes1_explicitCor1_of_normal (t : G ⧸ N → G)
     refine Subtype.ext (funext fun n => ?_)
     rw [AddSubgroup.val_finsetSum, Finset.sum_apply, cocyclesMap1_apply, AddMonoidHom.id_apply,
       ContinuousMonoidHom.subgroupSubtype_apply, coe_cocyclesCor1,
-      cochainsCor1_apply_of_mem G M N t ht _ n.2]
+      cochainsCor1_apply_of_mem G M N t ht _ n.property]
     refine Finset.sum_congr rfl fun u _ => ?_
     rw [cocyclesMap1_apply, DistribSMul.toAddMonoidHom_apply,
       Subgroup.inverseConjugationHom_apply]
@@ -195,7 +197,15 @@ theorem explicitResConj1_bijective_of_coprime (N : Subgroup G) [N.Normal] [N.Fin
     refine ⟨x, Subtype.ext ((nsmul_right_bijective_of_coprime
       (nsmul_H1_eq_zero (G := N) he) hcop).injective ?_)⟩
     simp only [coe_explicitResConj1, ← map_nsmul, hx,
-      explicitRes1_explicitCor1_of_mem_H1ConjInvariants G M N hN y.2]
+      explicitRes1_explicitCor1_of_mem_H1ConjInvariants G M N hN y.property]
+
+variable (G M) in
+/-- **Restriction to `N = G` is bijective in degree one.** The subgroup `⊤` is open of index `1`,
+which is prime to the exponent `0` of `M`, so restriction `H¹(G, M) → H¹(⊤, M)^{G ⧸ ⊤}` is
+bijective. -/
+theorem explicitResConj1_top_bijective : Function.Bijective (explicitResConj1 G M ⊤) :=
+  explicitResConj1_bijective_of_coprime ⊤ isOpen_univ (e := 0) (fun y ↦ zero_nsmul y)
+    (by rw [Subgroup.index_top]; exact Nat.coprime_one_left 0)
 
 end Cohomology
 
@@ -235,7 +245,7 @@ noncomputable def h1CoprimeDescentEquiv [N.FiniteIndex] (hopen : IsOpen (N : Set
         congrArg Subtype.val hxy
     · intro y
       let z : H1ConjInvariants G A N :=
-        ⟨y, (AddSubgroup.mem_toZModSubmodule n).1 y.2⟩
+        ⟨y, (AddSubgroup.mem_toZModSubmodule n).1 y.property⟩
       obtain ⟨x, hx⟩ := hb.surjective z
       refine ⟨x, Subtype.ext ?_⟩
       have hx' := congrArg Subtype.val hx
