@@ -191,8 +191,7 @@ theorem coefficient_extDeriv_zero_toLp_ofReal_one (p : X × E) :
       exteriorPower.oneEquiv_symm_apply]
     congr 1
     funext i
-    fin_cases i
-    rfl
+    rw [Fin.fin_one_eq_zero i, Fin.cons_zero]
   rw [coefficient_extDeriv, smul_apply,
     ContinuousLinearMap.complexifyL2_toLp_ofReal, LinearMap.coe_toContinuousLinearMap', h]
 
@@ -221,8 +220,8 @@ theorem range_coefficient_extDeriv_zero (x : X) (ξ : E) :
     rw [Submodule.span_singleton_le_iff_mem]
     refine ⟨-Complex.I • WithLp.toLp 2
       (Complexification.ofReal ((exteriorPower.zeroEquiv ℝ E).symm 1)), ?_⟩
-    rw [map_smul, ContinuousLinearMap.coe_coe, coefficient_extDeriv_zero_toLp_ofReal_one, smul_smul,
-      neg_mul, Complex.I_mul_I, neg_neg, one_smul]
+    rw [map_smul, ContinuousLinearMap.coe_coe, coefficient_extDeriv_zero_toLp_ofReal_one]
+    simp [w, smul_smul]
   refine (Submodule.eq_of_le_of_finrank_eq hle ?_).symm
   rw [finrank_span_singleton hw, finrank_range_coefficient_extDeriv_zero hξ]
 

@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Pseudodifferential.DeRham.Symbol
 public import TauCeti.Analysis.Pseudodifferential.Elliptic
 public import TauCeti.Analysis.Sobolev.BesselPotential.Holder
-public import TauCeti.Analysis.Sobolev.BesselPotential.SobolevEmbedding
 
 /-!
 # Checks for elliptic symbols and elliptic regularity
@@ -22,7 +21,8 @@ against small explicit cases.
 
 * At `ξ = 2` the symbol is `4` and its inverse is `1 / 4`
   (`coefficient_inverse_normRpow_two_two`), and both products are `1`
-  (`coefficient_normRpow_two_two_comp_inverse`).
+  (`coefficient_normRpow_two_two_comp_coefficient_inverse`,
+  `coefficient_inverse_comp_coefficient_normRpow_two_two`).
 * At `ξ = 0` the inverse takes the value `0` assigned to every homogeneous symbol at the zero
   covector (`coefficient_inverse_normRpow_two_zero`), and there it is not an inverse
   (`coefficient_inverse_comp_coefficient_normRpow_two_zero_ne_id`): the inverse equations are only
@@ -46,14 +46,15 @@ has the symbol `σ(d)(ξ) c = i c ξ`, with `ξ` read as a `1`-form
 four-dimensional manifold and `D f = Q(f, f)` with `f ∈ W^{1,3}`, the bootstrap of
 `TauCeti.Analysis.Pseudodifferential.NonlinearRegularity` uses the exponents `3 → 12 → 6`.
 
-* The Sobolev embedding `H^{1,3}(ℝ⁴) ⊆ L^{12} = H^{0,12}`, since `1 / 12 = 1 / 3 - 1 / 4`
-  (`memSobolev_zero_twelve_of_memSobolev_one_three`).
-* Hölder's inequality for bilinear maps, `L^{12} × L^{12} → L^6`, since `1 / 6 = 1 / 12 + 1 / 12`
-  (`memLp_six_of_memLp_twelve`).
+* The Sobolev embedding `H^{1,3}(ℝ⁴) ⊆ L^{12} = H^{0,12}`, since `1 / 12 = 1 / 3 - 1 / 4`, is
+  `TemperedDistribution.MemSobolev.zero_twelve_of_one_three` in that file.
+* Hölder's inequality for bilinear maps, `L^{12} × L^{12} → L^6`, since `1 / 6 = 1 / 12 + 1 / 12`,
+  is `ContinuousLinearMap.memLp_six_of_memLp_twelve` in that file.
 * The Hölder embedding `W^{1,6}(ℝ⁴) ⊆ C^{0,1/3}`, of margin `1 - 4 / 6 = 1 / 3 > 0`
-  (`exists_wkp_one_six_toCkHolderSpace_zero_one_third`), whereas `W^{1,3}(ℝ⁴)` has the negative
-  margin `1 - 4 / 3` and no Hölder embedding of this kind (`not_le_one_sub_finrank_div_three`):
-  the bootstrap cannot start from a bounded or Hölder solution.
+  (`exists_continuousLinearMap_wkp_one_six_ckHolderSpace_zero_one_third`). By contrast
+  `W^{1,3}(ℝ⁴)` has the negative margin `1 - 4 / 3`, so it does not meet the hypothesis
+  `α ≤ 1 - n / p` of the Hölder embedding `Wkp.toCkHolderSpace` for any exponent `α ≥ 0`
+  (`not_le_one_sub_finrank_div_three`).
 
 ## References
 
@@ -64,8 +65,8 @@ four-dimensional manifold and `D f = Q(f, f)` with `f ∈ W^{1,3}`, the bootstra
 
 public section
 
-open MeasureTheory Module TemperedDistribution
-open scoped ENNReal NNReal SchwartzMap
+open MeasureTheory Module
+open scoped ENNReal NNReal
 
 namespace TauCeti.EllipticExample
 
@@ -76,7 +77,7 @@ open HomogeneousSymbol
 section Inverse
 
 /-- The scalar principal symbol `ξ²` on `ℝ` is `4` at `ξ = 2`. -/
-theorem coefficient_normRpow_two_eq_four (x : ℝ) :
+theorem coefficient_normRpow_two_two (x : ℝ) :
     (normRpow ℝ ℝ ℂ 2).coefficient (x, 2) = (4 : ℝ) • ContinuousLinearMap.id ℂ ℂ := by
   rw [coefficient_normRpow_of_ne_zero _ _ _ two_ne_zero, Real.norm_two]
   norm_num
@@ -88,20 +89,22 @@ theorem coefficient_inverse_normRpow_two_two (x : ℝ) :
   rw [coefficient_inverse]
   refine ((isElliptic_iff.1 (isElliptic_normRpow ℝ ℝ ℂ 2) x 2
     two_ne_zero).eq_inverse_of_comp_eq_id_left ?_).symm
-  rw [coefficient_normRpow_two_eq_four, ContinuousLinearMap.smul_comp,
-    ContinuousLinearMap.comp_smul, ContinuousLinearMap.id_comp, smul_smul]
+  simp [smul_smul]
   norm_num
 
-/-- At `ξ = 2`, both products of `ξ²` with its inverse are `1`. -/
-theorem coefficient_normRpow_two_two_comp_inverse (x : ℝ) :
+/-- At `ξ = 2`, the product of `ξ²` with its inverse on the right is `1`. -/
+theorem coefficient_normRpow_two_two_comp_coefficient_inverse (x : ℝ) :
     (normRpow ℝ ℝ ℂ 2).coefficient (x, 2) ∘L
         ((normRpow ℝ ℝ ℂ 2).inverse (isElliptic_normRpow ℝ ℝ ℂ 2)).coefficient (x, 2) =
-      ContinuousLinearMap.id ℂ ℂ ∧
+      ContinuousLinearMap.id ℂ ℂ :=
+  coefficient_comp_coefficient_inverse _ _ two_ne_zero
+
+/-- At `ξ = 2`, the product of `ξ²` with its inverse on the left is `1`. -/
+theorem coefficient_inverse_comp_coefficient_normRpow_two_two (x : ℝ) :
     ((normRpow ℝ ℝ ℂ 2).inverse (isElliptic_normRpow ℝ ℝ ℂ 2)).coefficient (x, 2) ∘L
         (normRpow ℝ ℝ ℂ 2).coefficient (x, 2) =
       ContinuousLinearMap.id ℂ ℂ :=
-  ⟨coefficient_comp_coefficient_inverse _ _ two_ne_zero,
-    coefficient_inverse_comp_coefficient _ _ two_ne_zero⟩
+  coefficient_inverse_comp_coefficient _ _ two_ne_zero
 
 /-- At the zero covector the inverse of `ξ²` takes the value `0`, as every homogeneous symbol
 does. -/
@@ -185,37 +188,12 @@ end DeRham
 
 section Bootstrap
 
-local instance : Fact (1 ≤ ((3 : ℝ≥0) : ℝ≥0∞)) := ⟨by norm_num⟩
-local instance : Fact (1 ≤ ((12 : ℝ≥0) : ℝ≥0∞)) := ⟨by norm_num⟩
-
-/-- **The Sobolev embedding `H^{1,3}(ℝ⁴) ⊆ L^{12}`**, since `1 / 12 = 1 / 3 - 1 / 4`. -/
-theorem memSobolev_zero_twelve_of_memSobolev_one_three {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℂ F] [CompleteSpace F] {f : 𝓢'(CoordinateSpace 4, F)}
-    (hf : f.MemSobolev 1 (3 : ℝ≥0)) :
-    f.MemSobolev 0 (12 : ℝ≥0) := by
-  refine MemSobolev.of_add_of_inv_eq (δ := 1) (p := 3) (q := 12) one_pos (by norm_num) ?_
-    (by simpa using hf)
-  simp only [finrank_euclideanSpace, Fintype.card_fin]
-  norm_num
-
-/-- **Hölder's inequality `L^{12} × L^{12} → L^6`** for a continuous bilinear map, since
-`1 / 6 = 1 / 12 + 1 / 12`. -/
-theorem memLp_six_of_memLp_twelve {U V W : Type*} [NormedAddCommGroup U] [NormedSpace ℝ U]
-    [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup W] [NormedSpace ℝ W]
-    (Q : U →L[ℝ] V →L[ℝ] W) {f : CoordinateSpace 4 → U} {g : CoordinateSpace 4 → V}
-    (hf : MemLp f (12 : ℝ≥0) volume) (hg : MemLp g (12 : ℝ≥0) volume) :
-    MemLp (fun x ↦ Q (f x) (g x)) (6 : ℝ≥0) volume := by
-  have h : ((12 : ℝ≥0)⁻¹ + 12⁻¹ : ℝ≥0) = 6⁻¹ := by norm_num
-  have : ENNReal.HolderTriple ((12 : ℝ≥0) : ℝ≥0∞) ((12 : ℝ≥0) : ℝ≥0∞) ((6 : ℝ≥0) : ℝ≥0∞) :=
-    ⟨by exact_mod_cast h⟩
-  exact Q.memLp_of_bilin _ hf hg
-
 local instance : Fact (1 ≤ (6 : ℝ≥0∞)) := ⟨by norm_num⟩
 
 /-- **The Hölder embedding `W^{1,6}(ℝ⁴) ⊆ C^{0,1/3}`**: its margin `1 - 4 / 6 = 1 / 3` is
 positive, so every `W^{1,6}` function on `ℝ⁴` has a bounded `1 / 3`-Hölder continuous
 representative, depending continuously on it. -/
-theorem exists_wkp_one_six_toCkHolderSpace_zero_one_third :
+theorem exists_continuousLinearMap_wkp_one_six_ckHolderSpace_zero_one_third :
     ∃ T : Wkp (volume : Measure (CoordinateSpace 4)) ⊤ 6 1 →L[ℝ]
         CkHolderSpace 0 (1 / 3) (CoordinateSpace 4) ℝ,
       ∀ u, (Wkp.value 1 u : CoordinateSpace 4 → ℝ) =ᵐ[volume] T u := by
