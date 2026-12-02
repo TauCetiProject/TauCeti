@@ -37,6 +37,7 @@ closed), so every Schatten class is a Banach space.
 ## Main results
 
 * `TauCeti.schattenGauge_of_ne_top`, `TauCeti.schattenGauge_top`: the two cases.
+* `TauCeti.rpow_schattenGauge_of_ne_top`: for `p < ∞`, `‖X‖_p^p = Σ' aₙ(X)^p`.
 * `TauCeti.mem_finiteSubmodule_schattenOperatorGauge_top_iff`,
   `TauCeti.finiteSubmodule_schattenOperatorGauge_top`, `TauCeti.schattenGauge_top_lt_top_iff`:
   `S_∞` consists of the compact operators.
@@ -90,6 +91,13 @@ theorem schattenGauge_eq_tsum_of_ne_top (hp' : p ≠ ∞) (X : E →L[𝕜] F) :
     schattenGauge p X =
       (∑' n, (X.singularValue n : ℝ≥0∞) ^ p.toReal) ^ (1 / p.toReal) := by
   rw [schattenGauge_of_ne_top p hp', OperatorIdealFamily.gauge_schatten]
+
+/-- For a finite exponent, the `p`-th power of the extended Schatten gauge is `Σ' aₙ(X)^p`. -/
+theorem rpow_schattenGauge_of_ne_top (hp' : p ≠ ∞) (X : E →L[𝕜] F) :
+    schattenGauge p X ^ p.toReal = ∑' n, (X.singularValue n : ℝ≥0∞) ^ p.toReal := by
+  have hp : p.toReal ≠ 0 := (ENNReal.toReal_pos (zero_lt_one.trans_le Fact.out).ne' hp').ne'
+  rw [schattenGauge_eq_tsum_of_ne_top p hp', ← ENNReal.rpow_mul, one_div_mul_cancel hp,
+    ENNReal.rpow_one]
 
 open Classical in
 /-- At `p = ∞` the extended Schatten gauge is the operator norm of a compact operator and `∞`
