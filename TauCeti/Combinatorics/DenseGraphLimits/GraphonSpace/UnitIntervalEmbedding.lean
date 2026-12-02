@@ -129,7 +129,7 @@ theorem toGraphonSpaceI_mk (W : Graphon Ω μ) :
 
 /-- **Every graphon space embeds isometrically in the unit-interval graphon space.** -/
 theorem isometry_toGraphonSpaceI : Isometry (toGraphonSpaceI (μ := μ)) :=
-  Graphon.isometry_unitIntervalRepr.separationQuotientMap
+  Graphon.isometry_unitIntervalRepr.separationQuotient_map
 
 /-- On the unit-interval graphon space the embedding is the identity. -/
 @[simp]

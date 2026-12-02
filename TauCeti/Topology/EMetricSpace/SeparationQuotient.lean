@@ -16,10 +16,10 @@ A map `f : X → Y` of pseudo-extended metric spaces that is uniformly continuou
 of `f x`. Since the extended distance of two classes is that of any representatives
 (`SeparationQuotient.edist_mk`), the induced map inherits metric bounds from `f`:
 
-* an isometry induces an isometry (`Isometry.separationQuotientMap`), in particular an injective
+* an isometry induces an isometry (`Isometry.separationQuotient_map`), in particular an injective
   map of the quotients;
 * a map that is Lipschitz with constant `K` induces a map that is Lipschitz with constant `K`
-  (`LipschitzWith.separationQuotientMap`).
+  (`LipschitzWith.separationQuotient_map`).
 -/
 
 public section
@@ -30,13 +30,13 @@ variable {X Y : Type*} [PseudoEMetricSpace X] [PseudoEMetricSpace Y] {f : X → 
 
 /-- An isometry of pseudo-extended metric spaces induces an isometry of their separation
 quotients. -/
-theorem Isometry.separationQuotientMap (hf : Isometry f) : Isometry (SeparationQuotient.map f) :=
+theorem Isometry.separationQuotient_map (hf : Isometry f) : Isometry (SeparationQuotient.map f) :=
   surjective_mk.forall₂.2 fun x y ↦ by
     simp only [map_mk hf.uniformContinuous, edist_mk, hf.edist_eq]
 
 /-- A map of pseudo-extended metric spaces that is Lipschitz with constant `K` induces a map of
 their separation quotients that is Lipschitz with constant `K`. -/
-theorem LipschitzWith.separationQuotientMap {K : NNReal} (hf : LipschitzWith K f) :
+theorem LipschitzWith.separationQuotient_map {K : NNReal} (hf : LipschitzWith K f) :
     LipschitzWith K (SeparationQuotient.map f) :=
   surjective_mk.forall₂.2 fun x y ↦ by
     simpa only [map_mk hf.uniformContinuous, edist_mk] using hf x y

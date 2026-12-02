@@ -197,7 +197,7 @@ theorem isometry_preimage {f : α → β} (hf : MeasurePreserving f μ ν) :
 modulo null sets. -/
 theorem isometry_map_preimage {f : α → β} (hf : MeasurePreserving f μ ν) :
     Isometry (SeparationQuotient.map fun t : FiniteMeasuredSets ν ↦ t.preimage hf) :=
-  (isometry_preimage hf).separationQuotientMap
+  (isometry_preimage hf).separationQuotient_map
 
 @[simp]
 theorem map_preimage_mk {f : α → β} (hf : MeasurePreserving f μ ν) (t : FiniteMeasuredSets ν) :
@@ -228,7 +228,7 @@ theorem lipschitzWith_restrict (A : Set α) :
 modulo null sets. -/
 theorem lipschitzWith_map_restrict (A : Set α) :
     LipschitzWith 1 (SeparationQuotient.map fun s : FiniteMeasuredSets μ ↦ s.restrict A) :=
-  (lipschitzWith_restrict A).separationQuotientMap
+  (lipschitzWith_restrict A).separationQuotient_map
 
 @[simp]
 theorem map_restrict_mk (A : Set α) (s : FiniteMeasuredSets μ) :
@@ -261,7 +261,7 @@ sets of `μ.restrict A` modulo null sets into those of `μ`. -/
 theorem isometry_map_ofRestrict {A : Set α} (hA : MeasurableSet A) :
     Isometry
       (SeparationQuotient.map fun s : FiniteMeasuredSets (μ.restrict A) ↦ s.ofRestrict hA) :=
-  (isometry_ofRestrict hA).separationQuotientMap
+  (isometry_ofRestrict hA).separationQuotient_map
 
 @[simp]
 theorem map_ofRestrict_mk {A : Set α} (hA : MeasurableSet A)
@@ -291,7 +291,7 @@ theorem isometry_toCompletion : Isometry (toCompletion (μ := μ)) := fun s t �
 spaces of finite-measure sets modulo null sets. -/
 theorem isometry_map_toCompletion :
     Isometry (SeparationQuotient.map (toCompletion (μ := μ))) :=
-  isometry_toCompletion.separationQuotientMap
+  isometry_toCompletion.separationQuotient_map
 
 /-- Every null-measurable set of finite measure agrees almost everywhere with a measurable one. -/
 theorem surjective_map_toCompletion :
