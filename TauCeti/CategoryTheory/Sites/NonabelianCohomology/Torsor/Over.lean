@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
-public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Restrict
+public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Restrict
 public import TauCeti.CategoryTheory.Sites.Over.Basic
 public import TauCeti.CategoryTheory.Sites.PseudofunctorSheafOver
 
@@ -25,21 +25,21 @@ the sheaf is restricted by Mathlib's `GrothendieckTopology.overMapPullback`, and
 
 The restrictions along identities and composites are identified, up to the identifications of
 `Over.mapId` and `Over.mapComp`, by the isomorphisms `Torsor.overMapPullbackId` and
-`Torsor.overMapPullbackComp`, whose underlying isomorphisms of sheaves are those of Mathlib's
+`Torsor.overMapPullbackCompSymm`, whose underlying isomorphisms of sheaves are those of Mathlib's
 pseudofunctor `J.pseudofunctorOver (Type w)` of sheaves on slices. They satisfy the coherence
-conditions of a pseudofunctor (`Torsor.overMapPullbackComp_assoc`,
-`Torsor.overMapPullbackComp_comp_id`, `Torsor.overMapPullbackComp_id_comp`), which gives the
+conditions of a pseudofunctor (`Torsor.overMapPullbackCompSymm_assoc`,
+`Torsor.overMapPullbackCompSymm_comp_id`, `Torsor.overMapPullbackCompSymm_id_comp`), which gives the
 pseudofunctor of torsors `CategoryTheory.Sheaf.torsorPseudofunctor G` with fibre
 `Torsor (G.over U)` over `U`. Its fibres are groupoids, and taking the underlying sheaves is a
 strong transformation `Sheaf.torsorPseudofunctorForget` to `J.pseudofunctorOver (Type w)`, with
 identity naturality isomorphisms. That `torsorPseudofunctor G` is a stack, indeed a gerbe, is
-proved in `TauCeti.CategoryTheory.Sites.Descent.TorsorStack`.
+proved in `TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Stack`.
 
 ## Main declarations
 
 * `CategoryTheory.Sheaf.Torsor.overMapPullback`: the restriction of torsors along `V ⟶ U`.
 * `CategoryTheory.Sheaf.Torsor.overMapPullbackId` and
-  `CategoryTheory.Sheaf.Torsor.overMapPullbackComp`: its unit and composition isomorphisms, with
+  `CategoryTheory.Sheaf.Torsor.overMapPullbackCompSymm`: its unit and composition isomorphisms, with
   their coherence conditions.
 * `CategoryTheory.Sheaf.torsorPseudofunctor`: the pseudofunctor `U ↦ Torsor (G.over U)`.
 * `CategoryTheory.Sheaf.torsorPseudofunctorForget`: the strong transformation to the pseudofunctor
@@ -100,6 +100,10 @@ lemma overMapPullback_map_hom (a : V ⟶ U) {P Q : Torsor (G.over U)} (φ : P �
     ((overMapPullback a).map φ).hom = (J.overMapPullback (Type w) a).map φ.hom :=
   (rfl)
 
+-- The comparison proofs below first project torsor morphisms to sheaf morphisms. The `change`
+-- steps expose only `NatIso.ofComponents` or `mkCatPseudofunctor` projections, then use `isoMk`'s
+-- lemmas. `erw` permits the slice sheaf identifications in the dependent types of those lemmas;
+-- the final reflexivity steps identify the standard `NatIso.app` and `Cat.Hom.toNatIso` wrappers.
 variable (G) in
 /-- The restriction of torsors along an identity is the identity, up to the identifications of
 `Over.mapId`. -/
@@ -109,19 +113,27 @@ def overMapPullbackId (U : C) : overMapPullback (G := G) (𝟙 U) ≅ 𝟭 _ :=
       refine ((P.map_smul ((Over.mapId U).inv.app X.unop).op g p).trans (congrArg (· • _) ?_))
       -- The restriction is along a morphism whose underlying morphism of `C` is an identity.
       exact over_obj_map_apply_of_left_eq_id G ((Over.mapId U).inv.app X.unop) rfl g))
-    (fun φ ↦ by ext1; exact (J.overMapPullbackId (Type w) U).hom.naturality φ.hom)
+    (fun φ ↦ by
+      ext1
+      simp only [comp_hom, overMapPullback_map_hom, Functor.id_map]
+      erw [isoMk_hom_hom, isoMk_hom_hom]
+      exact (J.overMapPullbackId (Type w) U).hom.naturality φ.hom)
 
 variable (G) in
 /-- The restriction of torsors along a composite `b ≫ a = ab` is the restriction along `a` followed
 by the restriction along `b`, up to the identifications of `Over.map`. The underlying isomorphism
 of sheaves is the composition isomorphism `mapComp'` of the pseudofunctor of sheaves on
 slices. -/
-def overMapPullbackComp (a : V ⟶ U) (b : W ⟶ V) (ab : W ⟶ U) (h : b ≫ a = ab) :
+def overMapPullbackCompSymm (a : V ⟶ U) (b : W ⟶ V) (ab : W ⟶ U) (h : b ≫ a = ab) :
     overMapPullback (G := G) ab ≅ overMapPullback a ⋙ overMapPullback b :=
   NatIso.ofComponents (fun P ↦ isoMk ((Cat.Hom.toNatIso ((J.pseudofunctorOver (Type w)).mapComp'
-      a.op.toLoc b.op.toLoc ab.op.toLoc (by rw [← h]; rfl))).app P.sheaf) (fun ⟨X⟩ g p ↦ by
+      a.op.toLoc b.op.toLoc ab.op.toLoc (by
+        simpa only [op_comp, Quiver.Hom.comp_toLoc] using
+          congrArg (fun k ↦ k.op.toLoc) h))).app P.sheaf) (fun ⟨X⟩ g p ↦ by
       have key : ((Cat.Hom.toNatIso ((J.pseudofunctorOver (Type w)).mapComp'
-          a.op.toLoc b.op.toLoc ab.op.toLoc (by rw [← h]; rfl))).app P.sheaf).hom.hom.app (op X) =
+          a.op.toLoc b.op.toLoc ab.op.toLoc (by
+            simpa only [op_comp, Quiver.Hom.comp_toLoc] using
+              congrArg (fun k ↦ k.op.toLoc) h))).app P.sheaf).hom.hom.app (op X) =
             P.sheaf.obj.map (Over.homMk (𝟙 X.left) (by simp [← h]) :
               (Over.map a).obj ((Over.map b).obj X) ⟶ (Over.map ab).obj X).op :=
         GrothendieckTopology.pseudofunctorOver_mapComp'_hom_app b a ab h P.sheaf X
@@ -132,62 +144,86 @@ def overMapPullbackComp (a : V ⟶ U) (b : W ⟶ V) (ab : W ⟶ U) (h : b ≫ a 
       exact over_obj_map_apply_of_left_eq_id (U := U) G _ rfl g))
     (fun φ ↦ by
       ext1
+      simp only [comp_hom, overMapPullback_map_hom, Functor.comp_map]
+      erw [isoMk_hom_hom, isoMk_hom_hom]
       exact ((J.pseudofunctorOver (Type w)).mapComp' a.op.toLoc b.op.toLoc ab.op.toLoc
-        (by rw [← h]; rfl)).hom.toNatTrans.naturality φ.hom)
+        (by
+          simpa only [op_comp, Quiver.Hom.comp_toLoc] using
+            congrArg (fun k ↦ k.op.toLoc) h)).hom.toNatTrans.naturality φ.hom)
 
 /-- The underlying morphisms of sheaves of `overMapPullbackId` are those of Mathlib's
 `GrothendieckTopology.overMapPullbackId`. -/
 @[simp]
 lemma overMapPullbackId_hom_app_hom (U : C) (P : Torsor (G.over U)) :
-    ((overMapPullbackId G U).hom.app P).hom = (J.overMapPullbackId (Type w) U).hom.app P.sheaf :=
-  (rfl)
+    ((overMapPullbackId G U).hom.app P).hom = (J.overMapPullbackId (Type w) U).hom.app P.sheaf := by
+  change (isoMk _ _).hom.hom = _
+  erw [isoMk_hom_hom]
+  rfl
 
 /-- The underlying morphisms of sheaves of the inverse of `overMapPullbackId` are those of
 Mathlib's `GrothendieckTopology.overMapPullbackId`. -/
 @[simp]
 lemma overMapPullbackId_inv_app_hom (U : C) (P : Torsor (G.over U)) :
-    ((overMapPullbackId G U).inv.app P).hom = (J.overMapPullbackId (Type w) U).inv.app P.sheaf :=
-  (rfl)
+    ((overMapPullbackId G U).inv.app P).hom = (J.overMapPullbackId (Type w) U).inv.app P.sheaf := by
+  change (isoMk _ _).inv.hom = _
+  erw [isoMk_inv_hom]
+  rfl
 
-/-- The underlying morphisms of sheaves of `overMapPullbackComp` are the components of the
+/-- The underlying morphisms of sheaves of `overMapPullbackCompSymm` are the components of the
 composition isomorphisms `mapComp'` of the pseudofunctor of sheaves on slices. -/
 @[simp]
-lemma overMapPullbackComp_hom_app_hom (a : V ⟶ U) (b : W ⟶ V) (ab : W ⟶ U) (h : b ≫ a = ab)
+lemma overMapPullbackCompSymm_hom_app_hom (a : V ⟶ U) (b : W ⟶ V) (ab : W ⟶ U) (h : b ≫ a = ab)
     (P : Torsor (G.over U)) :
-    ((overMapPullbackComp G a b ab h).hom.app P).hom =
+    ((overMapPullbackCompSymm G a b ab h).hom.app P).hom =
       ((J.pseudofunctorOver (Type w)).mapComp' a.op.toLoc b.op.toLoc ab.op.toLoc
-        (by rw [← h]; rfl)).hom.toNatTrans.app P.sheaf :=
-  (rfl)
+        (by
+          simpa only [op_comp, Quiver.Hom.comp_toLoc] using
+            congrArg (fun k ↦ k.op.toLoc) h)).hom.toNatTrans.app P.sheaf := by
+  change (isoMk _ _).hom.hom = _
+  erw [isoMk_hom_hom]
+  rfl
 
-/-- The underlying morphisms of sheaves of the inverse of `overMapPullbackComp` are the
+/-- The underlying morphisms of sheaves of the inverse of `overMapPullbackCompSymm` are the
 components of the inverses of the isomorphisms `mapComp'` of the pseudofunctor of sheaves on
 slices. -/
 @[simp]
-lemma overMapPullbackComp_inv_app_hom (a : V ⟶ U) (b : W ⟶ V) (ab : W ⟶ U) (h : b ≫ a = ab)
+lemma overMapPullbackCompSymm_inv_app_hom (a : V ⟶ U) (b : W ⟶ V) (ab : W ⟶ U) (h : b ≫ a = ab)
     (P : Torsor (G.over U)) :
-    ((overMapPullbackComp G a b ab h).inv.app P).hom =
+    ((overMapPullbackCompSymm G a b ab h).inv.app P).hom =
       ((J.pseudofunctorOver (Type w)).mapComp' a.op.toLoc b.op.toLoc ab.op.toLoc
-        (by rw [← h]; rfl)).inv.toNatTrans.app P.sheaf :=
-  (rfl)
+        (by
+          simpa only [op_comp, Quiver.Hom.comp_toLoc] using
+            congrArg (fun k ↦ k.op.toLoc) h)).inv.toNatTrans.app P.sheaf := by
+  change (isoMk _ _).inv.hom = _
+  erw [isoMk_inv_hom]
+  rfl
 
 /-- The composition isomorphisms of the restriction of torsors are associative. -/
-lemma overMapPullbackComp_assoc {U₀ U₁ U₂ U₃ : C} (a : U₁ ⟶ U₀) (b : U₂ ⟶ U₁) (c : U₃ ⟶ U₂)
+lemma overMapPullbackCompSymm_assoc {U₀ U₁ U₂ U₃ : C} (a : U₁ ⟶ U₀) (b : U₂ ⟶ U₁) (c : U₃ ⟶ U₂)
     (ab : U₂ ⟶ U₀) (bc : U₃ ⟶ U₁) (abc : U₃ ⟶ U₀) (hab : b ≫ a = ab) (hbc : c ≫ b = bc)
     (habc : c ≫ ab = abc) (habc' : bc ≫ a = abc) (P : Torsor (G.over U₀)) :
-    (overMapPullbackComp G ab c abc habc).hom.app P ≫
-        (overMapPullback c).map ((overMapPullbackComp G a b ab hab).hom.app P) =
-      (overMapPullbackComp G a bc abc habc').hom.app P ≫
-        (overMapPullbackComp G b c bc hbc).hom.app ((overMapPullback a).obj P) :=
-  hom_ext ((J.pseudofunctorOver (Type w)).mapComp'_hom_app_comp_map_mapComp'_hom_app
-    a.op.toLoc b.op.toLoc c.op.toLoc ab.op.toLoc bc.op.toLoc abc.op.toLoc (by rw [← hab]; rfl)
-    (by rw [← hbc]; rfl) (by rw [← habc]; rfl) (by rw [← habc']; rfl) P.sheaf)
+    (overMapPullbackCompSymm G ab c abc habc).hom.app P ≫
+        (overMapPullback c).map ((overMapPullbackCompSymm G a b ab hab).hom.app P) =
+      (overMapPullbackCompSymm G a bc abc habc').hom.app P ≫
+        (overMapPullbackCompSymm G b c bc hbc).hom.app ((overMapPullback a).obj P) :=
+  hom_ext (by
+    simp only [comp_hom, overMapPullback_map_hom, overMapPullbackCompSymm_hom_app_hom]
+    exact (J.pseudofunctorOver (Type w)).mapComp'_hom_app_comp_map_mapComp'_hom_app
+      a.op.toLoc b.op.toLoc c.op.toLoc ab.op.toLoc bc.op.toLoc abc.op.toLoc
+      (by simpa only [op_comp, Quiver.Hom.comp_toLoc] using congrArg (fun k ↦ k.op.toLoc) hab)
+      (by simpa only [op_comp, Quiver.Hom.comp_toLoc] using congrArg (fun k ↦ k.op.toLoc) hbc)
+      (by simpa only [op_comp, Quiver.Hom.comp_toLoc] using congrArg (fun k ↦ k.op.toLoc) habc)
+      (by simpa only [op_comp, Quiver.Hom.comp_toLoc] using congrArg (fun k ↦ k.op.toLoc) habc')
+      P.sheaf)
 
 /-- The unit law of the composition isomorphisms of the restriction of torsors for a composite
 `a ≫ 𝟙 U`: the left unit law of the pseudofunctor of sheaves on slices. -/
-lemma overMapPullbackComp_comp_id (a : V ⟶ U) (h : a ≫ 𝟙 U = a) (P : Torsor (G.over U)) :
-    (overMapPullbackComp G (𝟙 U) a a h).hom.app P ≫
+lemma overMapPullbackCompSymm_comp_id (a : V ⟶ U) (h : a ≫ 𝟙 U = a) (P : Torsor (G.over U)) :
+    (overMapPullbackCompSymm G (𝟙 U) a a h).hom.app P ≫
       (overMapPullback a).map ((overMapPullbackId G U).hom.app P) = 𝟙 _ :=
   hom_ext (by
+    simp only [comp_hom, overMapPullback_map_hom, overMapPullbackCompSymm_hom_app_hom,
+      overMapPullbackId_hom_app_hom, id_hom]
     have := (J.pseudofunctorOver (Type w)).mapComp'_hom_app_comp_map_mapId'_hom_app
       (𝟙 (⟨op U⟩ : LocallyDiscrete Cᵒᵖ)) rfl a.op.toLoc (by simp) P.sheaf
     rw [Pseudofunctor.mapId'_eq_mapId] at this
@@ -195,10 +231,12 @@ lemma overMapPullbackComp_comp_id (a : V ⟶ U) (h : a ≫ 𝟙 U = a) (P : Tors
 
 /-- The unit law of the composition isomorphisms of the restriction of torsors for a composite
 `𝟙 V ≫ a`: the right unit law of the pseudofunctor of sheaves on slices. -/
-lemma overMapPullbackComp_id_comp (a : V ⟶ U) (h : 𝟙 V ≫ a = a) (P : Torsor (G.over U)) :
-    (overMapPullbackComp G a (𝟙 V) a h).hom.app P ≫
+lemma overMapPullbackCompSymm_id_comp (a : V ⟶ U) (h : 𝟙 V ≫ a = a) (P : Torsor (G.over U)) :
+    (overMapPullbackCompSymm G a (𝟙 V) a h).hom.app P ≫
       (overMapPullbackId G V).hom.app ((overMapPullback a).obj P) = 𝟙 _ :=
   hom_ext (by
+    simp only [comp_hom, overMapPullbackCompSymm_hom_app_hom,
+      overMapPullbackId_hom_app_hom, id_hom]
     have := (J.pseudofunctorOver (Type w)).mapComp'_hom_app_comp_mapId'_hom_app
       (𝟙 (⟨op V⟩ : LocallyDiscrete Cᵒᵖ)) rfl a.op.toLoc (by simp) P.sheaf
     rw [Pseudofunctor.mapId'_eq_mapId] at this
@@ -217,12 +255,17 @@ the pseudofunctor `J.pseudofunctorOver (Type w)` of sheaves on slices
 @[expose] def torsorPseudofunctor : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{max u v w, max u v (w + 1)} :=
   LocallyDiscrete.mkCatPseudofunctor (obj := fun U ↦ Cat.of (Torsor (G.over U.unop)))
     (fun f ↦ Torsor.overMapPullback f.unop) (fun U ↦ Torsor.overMapPullbackId G U.unop)
-    (fun f g fg h ↦ Torsor.overMapPullbackComp G f.unop g.unop fg.unop (by rw [← h]; rfl))
-    (fun f g h fg gh fgh hfg hgh hfgh hfgh' P ↦ Torsor.overMapPullbackComp_assoc f.unop g.unop
-      h.unop fg.unop gh.unop fgh.unop (by rw [← hfg]; rfl) (by rw [← hgh]; rfl)
-      (by rw [← hfgh]; rfl) (by rw [← hfgh']; rfl) P)
-    (fun f _ P ↦ Torsor.overMapPullbackComp_comp_id f.unop (by simp) P)
-    (fun f _ P ↦ Torsor.overMapPullbackComp_id_comp f.unop (by simp) P)
+    (fun f g fg h ↦ Torsor.overMapPullbackCompSymm G f.unop g.unop fg.unop (by
+        simpa only [unop_comp] using congrArg Quiver.Hom.unop h))
+    (fun f g h fg gh fgh hfg hgh hfgh hfgh' P ↦ Torsor.overMapPullbackCompSymm_assoc f.unop g.unop
+      h.unop fg.unop gh.unop fgh.unop (by
+        simpa only [unop_comp] using congrArg Quiver.Hom.unop hfg) (by
+        simpa only [unop_comp] using congrArg Quiver.Hom.unop hgh)
+      (by
+        simpa only [unop_comp] using congrArg Quiver.Hom.unop hfgh) (by
+        simpa only [unop_comp] using congrArg Quiver.Hom.unop hfgh') P)
+    (fun f _ P ↦ Torsor.overMapPullbackCompSymm_comp_id f.unop (by simp) P)
+    (fun f _ P ↦ Torsor.overMapPullbackCompSymm_id_comp f.unop (by simp) P)
 
 /-- The fibre of the pseudofunctor of torsors over `U` is the category of torsors under
 `G.over U`. -/
@@ -248,8 +291,10 @@ pseudofunctor of sheaves on slices. -/
 lemma torsorPseudofunctor_mapId_hom_app_hom (U : LocallyDiscrete Cᵒᵖ)
     (P : Torsor (G.over U.as.unop)) :
     (((torsorPseudofunctor G).mapId U).hom.toNatTrans.app P).hom =
-      ((J.pseudofunctorOver (Type w)).mapId U).hom.toNatTrans.app P.sheaf :=
-  (rfl)
+      ((J.pseudofunctorOver (Type w)).mapId U).hom.toNatTrans.app P.sheaf := by
+  change (Torsor.isoMk _ _).hom.hom = _
+  erw [Torsor.isoMk_hom_hom]
+  rfl
 
 /-- The inverses of the unit isomorphisms `mapId` of the pseudofunctor of torsors lie over those
 of the pseudofunctor of sheaves on slices. -/
@@ -257,8 +302,10 @@ of the pseudofunctor of sheaves on slices. -/
 lemma torsorPseudofunctor_mapId_inv_app_hom (U : LocallyDiscrete Cᵒᵖ)
     (P : Torsor (G.over U.as.unop)) :
     (((torsorPseudofunctor G).mapId U).inv.toNatTrans.app P).hom =
-      ((J.pseudofunctorOver (Type w)).mapId U).inv.toNatTrans.app P.sheaf :=
-  (rfl)
+      ((J.pseudofunctorOver (Type w)).mapId U).inv.toNatTrans.app P.sheaf := by
+  change (Torsor.isoMk _ _).inv.hom = _
+  erw [Torsor.isoMk_inv_hom]
+  rfl
 
 /-- The composition isomorphisms `mapComp'` of the pseudofunctor of torsors lie over those of the
 pseudofunctor of sheaves on slices. -/
@@ -269,6 +316,8 @@ lemma torsorPseudofunctor_mapComp'_hom_app_hom {U V W : LocallyDiscrete Cᵒᵖ}
       ((J.pseudofunctorOver (Type w)).mapComp' f g fg h).hom.toNatTrans.app P.sheaf := by
   subst h
   rw [Pseudofunctor.mapComp'_eq_mapComp]
+  change (Torsor.isoMk _ _).hom.hom = _
+  erw [Torsor.isoMk_hom_hom]
   rfl
 
 /-- The inverses of the composition isomorphisms `mapComp'` of the pseudofunctor of torsors lie
@@ -280,7 +329,27 @@ lemma torsorPseudofunctor_mapComp'_inv_app_hom {U V W : LocallyDiscrete Cᵒᵖ}
       ((J.pseudofunctorOver (Type w)).mapComp' f g fg h).inv.toNatTrans.app P.sheaf := by
   subst h
   rw [Pseudofunctor.mapComp'_eq_mapComp]
+  change (Torsor.isoMk _ _).inv.hom = _
+  erw [Torsor.isoMk_inv_hom]
   rfl
+
+/-- The ordinary composition isomorphisms lie over those of sheaves on slices. -/
+@[simp]
+lemma torsorPseudofunctor_mapComp_hom_app_hom {U V W : LocallyDiscrete Cᵒᵖ} (f : U ⟶ V)
+    (g : V ⟶ W) (P : Torsor (G.over U.as.unop)) :
+    (((torsorPseudofunctor G).mapComp f g).hom.toNatTrans.app P).hom =
+      ((J.pseudofunctorOver (Type w)).mapComp f g).hom.toNatTrans.app P.sheaf := by
+  simpa only [Pseudofunctor.mapComp'_eq_mapComp] using
+    torsorPseudofunctor_mapComp'_hom_app_hom G f g (f ≫ g) rfl P
+
+/-- The inverse ordinary composition isomorphisms lie over those of sheaves on slices. -/
+@[simp]
+lemma torsorPseudofunctor_mapComp_inv_app_hom {U V W : LocallyDiscrete Cᵒᵖ} (f : U ⟶ V)
+    (g : V ⟶ W) (P : Torsor (G.over U.as.unop)) :
+    (((torsorPseudofunctor G).mapComp f g).inv.toNatTrans.app P).hom =
+      ((J.pseudofunctorOver (Type w)).mapComp f g).inv.toNatTrans.app P.sheaf := by
+  simpa only [Pseudofunctor.mapComp'_eq_mapComp] using
+    torsorPseudofunctor_mapComp'_inv_app_hom G f g (f ≫ g) rfl P
 
 /-- The forgetful strong transformation from the pseudofunctor of torsors to the pseudofunctor of
 sheaves on slices: its components send a torsor to its underlying sheaf, and its naturality
@@ -296,10 +365,10 @@ isomorphisms are identities. -/
     (fun U ↦ (Torsor.toSheaf (G.over U.as.unop)).toCatHom) (fun _ ↦ Iso.refl _) η
   naturality_id U := by
     ext P
-    rfl
+    exact (torsorPseudofunctor_mapId_hom_app_hom G U P).symm
   naturality_comp f g := by
     ext P
-    rfl
+    exact (torsorPseudofunctor_mapComp_hom_app_hom G f g P).symm
 
 /-- The components of the forgetful strong transformation send a torsor to its sheaf. -/
 @[simp]
