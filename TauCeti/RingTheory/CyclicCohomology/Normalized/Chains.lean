@@ -27,7 +27,7 @@ rotations with an initial unit. These are the operators used for periodic Chern 
 Linear maps of normalized chains commuting with `b` assemble into a chain map, `chainMapOfComm`.
 Since `B` sends cycles to cycles and boundaries to boundaries, it descends to normalized
 Hochschild homology as `homologyB : HH_n(A/R) → HH_{n+1}(A/R)`, computed on representing cycles
-(`homologyB_homologyπ_of_chain`).
+(`homologyB_homologyπ_of_chain`), and it squares to zero there (`homologyB_homologyB`).
 
 This file uses the quotient-by-degeneracies model. Its identification with the tensor product
 having factors `A / R1` is in `Normalized.TensorCoordinates`. Comparison of its homology with
@@ -526,6 +526,25 @@ theorem homologyB_homologyπ_of_chain {n : ℕ} {z : (chainComplex R A).cycles n
   rw [homologyB_homologyπ]
   congr 1
   exact cycles_ext R A (by rw [iCycles_cyclesB, h])
+
+/-- Connes' boundary of the underlying chain of a cycle is the underlying chain of a cycle. -/
+theorem exists_iCycles_eq_B (n : ℕ) (z : (chainComplex R A).cycles n) :
+    ∃ w : (chainComplex R A).cycles (n + 1),
+      (chainComplexXIso R A (n + 1)).hom ((chainComplex R A).iCycles (n + 1) w) =
+        B R A n ((chainComplexXIso R A n).hom ((chainComplex R A).iCycles n z)) :=
+  ⟨cyclesB R A n z, iCycles_cyclesB R A n z⟩
+
+/-- Connes' operator squares to zero on normalized Hochschild homology. -/
+@[simp]
+theorem homologyB_homologyB (n : ℕ) (x : (chainComplex R A).homology n) :
+    homologyB R A (n + 1) (homologyB R A n x) = 0 := by
+  obtain ⟨z, rfl⟩ := (chainComplex R A).moduleCat_homologyπ_surjective n x
+  obtain ⟨w, hw⟩ := exists_iCycles_eq_B R A n z
+  obtain ⟨w', hw'⟩ := exists_iCycles_eq_B R A (n + 1) w
+  rw [homologyB_homologyπ_of_chain R A hw, homologyB_homologyπ_of_chain R A hw']
+  have hw0 : w' = 0 := cycles_ext R A (by
+    rw [hw', hw, ← LinearMap.comp_apply, B_B, LinearMap.zero_apply, map_zero, map_zero])
+  rw [hw0, map_zero]
 
 end Homology
 
