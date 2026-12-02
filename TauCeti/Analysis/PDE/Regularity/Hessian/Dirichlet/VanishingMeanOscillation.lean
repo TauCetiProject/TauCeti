@@ -113,13 +113,16 @@ local notation "G" => WithLp 2 (ℝ × EuclideanSpace ℝ (Fin n))
 
 /-! ### Transport to the model space `ℝ × ℝⁿ` -/
 
-/-- The image `g Ω` of `Ω ⊆ ℝ^{n+1}` under `g = euclideanSpaceIsometryWithLpProd n`. -/
+/-- The image `g Ω` of `Ω ⊆ ℝ^{n+1}` under the isometry `g = euclideanSpaceIsometryWithLpProd`
+onto `ℝ × ℝⁿ`. -/
 private def modelDomain (Omega : Opens E) : Opens G :=
-  ⟨(euclideanSpaceIsometryWithLpProd n).symm ⁻¹' Omega,
-    Omega.isOpen.preimage (euclideanSpaceIsometryWithLpProd n).symm.continuous⟩
+  ⟨(euclideanSpaceIsometryWithLpProd (n := n) finrank_euclideanSpace_fin).symm ⁻¹' Omega,
+    Omega.isOpen.preimage
+      (euclideanSpaceIsometryWithLpProd (n := n) finrank_euclideanSpace_fin).symm.continuous⟩
 
 private theorem coe_eq_preimage_modelDomain (Omega : Opens E) :
-    (Omega : Set E) = euclideanSpaceIsometryWithLpProd n ⁻¹' (modelDomain Omega) := by
+    (Omega : Set E) = euclideanSpaceIsometryWithLpProd (n := n) finrank_euclideanSpace_fin ⁻¹'
+      (modelDomain Omega) := by
   ext x
   simp [modelDomain]
 
@@ -127,7 +130,8 @@ private theorem isBounded_modelDomain {Omega : Opens E} (hΩ : Bornology.IsBound
     Bornology.IsBounded (modelDomain Omega : Set G) := by
   obtain ⟨R, hR⟩ := isBounded_iff_forall_norm_le.1 hΩ
   exact isBounded_iff_forall_norm_le.2 ⟨R, fun y hy => by
-    simpa using hR ((euclideanSpaceIsometryWithLpProd n).symm y) hy⟩
+    simpa using
+      hR ((euclideanSpaceIsometryWithLpProd (n := n) finrank_euclideanSpace_fin).symm y) hy⟩
 
 /-- The `C^{1,1}` graph charts of `Ω`, composed with `g⁻¹`, are boundary charts of `g Ω` in the form
 of the `W^{2,p}` theory for continuous coefficients. -/
@@ -139,7 +143,7 @@ private theorem exists_chart_of_mem_frontier_modelDomain {Omega : Opens E}
           LocallyLipschitz (fderiv ℝ φ) ∧
           ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ modelDomain Omega ↔ φ z.snd < z.fst) := by
   intro y hy
-  set g := euclideanSpaceIsometryWithLpProd n
+  set g := euclideanSpaceIsometryWithLpProd (n := n) finrank_euclideanSpace_fin
   have hy' : g.symm y ∈ frontier (Omega : Set E) := by
     have h := g.symm.toHomeomorph.preimage_frontier (Omega : Set E)
     rw [LinearIsometryEquiv.coe_toHomeomorph] at h
@@ -162,7 +166,7 @@ private theorem exists_firstOrder_mem_w1p0Submodule_and_trace_iteratedGradient_a
     ∃ u : Wkp (volume : Measure E) Omega p 2, firstOrder 1 u ∈ w1p0Submodule volume Omega p ∧
       ∀ᵐ x ∂volume.restrict (Omega : Set E),
         LinearMap.trace ℝ E (iteratedGradient 1 u x) = f x := by
-  set g := euclideanSpaceIsometryWithLpProd n
+  set g := euclideanSpaceIsometryWithLpProd (n := n) finrank_euclideanSpace_fin
   have hΩΩ' := coe_eq_preimage_modelDomain Omega
   have hg : MeasurePreserving g volume volume := g.measurePreserving
   have hg' : MeasurePreserving g.symm (volume.restrict (modelDomain Omega : Set G))
@@ -206,7 +210,7 @@ private theorem eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero_of_has
     (heq : ∀ᵐ x ∂volume.restrict (Omega : Set E),
       traceCLM ℝ E (A x ∘L iteratedGradient 1 u x) + c x * value 2 u x = 0) :
     u = 0 := by
-  set g := euclideanSpaceIsometryWithLpProd n
+  set g := euclideanSpaceIsometryWithLpProd (n := n) finrank_euclideanSpace_fin
   have hgs : MeasurePreserving g.symm volume volume := g.symm.measurePreserving
   have hΩ'Ω : (modelDomain Omega : Set G) = g.symm ⁻¹' Omega := rfl
   have hg' : MeasurePreserving g.symm (volume.restrict (modelDomain Omega : Set G))
@@ -215,7 +219,8 @@ private theorem eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero_of_has
   set T := compLinearIsometryEquiv (p := p) hgs hΩ'Ω 2
   obtain ⟨L, hL⟩ := exists_isLipschitzDomainWith_of_isBounded_of_locallyLipschitz_fderiv
     (isBounded_modelDomain hΩ) (exists_chart_of_mem_frontier_modelDomain hbdry)
-  have hpn' : (finrank ℝ G : ℝ≥0∞) ≤ p := by rwa [finrank_withLp_prod_euclideanSpace]
+  have hpn' : (finrank ℝ G : ℝ≥0∞) ≤ p := by
+    rwa [finrank_withLp_real_prod, finrank_euclideanSpace_fin]
   -- On `g Ω`, `u ∘ g⁻¹` solves the equation with the conjugated coefficient `g A g⁻¹`.
   refine T.map_eq_zero_iff.1 (eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero hp_top hpn'
     hL (isBounded_modelDomain hΩ)

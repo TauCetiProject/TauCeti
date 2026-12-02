@@ -319,7 +319,7 @@ theorem exists_forall_exists_sum_mul_inner_iteratedGradient_eq_and_norm_le_of_ba
           ‖iteratedGradient 1 u‖ ≤ C * ‖f‖ := by
   -- A linear isometry `g` from `ℝ × ℝⁿ` onto `ℝ^{n+1}`.
   set g : WithLp 2 (ℝ × EuclideanSpace ℝ (Fin n)) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (n + 1)) :=
-    (euclideanSpaceIsometryWithLpProd n).symm
+    (euclideanSpaceIsometryWithLpProd finrank_euclideanSpace_fin).symm
   obtain ⟨C, hC⟩ := exists_norm_iteratedGradient_le_of_traceCLM_comp_iteratedGradient_eq_of_ball
     (E := EuclideanSpace ℝ (Fin n)) hp hp_top hlam Λ
   refine ⟨max C 0, le_max_right C 0, fun A hA hAΛ x₀ R hR Omega hΩ f => ?_⟩

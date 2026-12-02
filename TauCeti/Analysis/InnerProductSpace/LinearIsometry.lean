@@ -47,8 +47,8 @@ diffeomorphisms.
 * `TauCeti.orthogonalLineIsometry` and `TauCeti.orthogonalLineEquiv`: orthogonal line coordinates.
 * `TauCeti.lineOrthogonalIsometry`: isometric orthogonal line coordinates with the factors swapped,
   the scalar line first.
-* `TauCeti.euclideanSpaceIsometryWithLpProd`: a linear isometry of `ℝ^{n+1}` onto `ℝ × ℝⁿ` with
-  the `L²` norm, the model space of boundary charts.
+* `TauCeti.euclideanSpaceIsometryWithLpProd`: a linear isometry of `ℝ^{n+1}` onto `ℝ × E` with
+  the `L²` norm, for `E` of dimension `n`; `ℝ × E` is the model space of boundary charts.
 * `LinearIsometry.prodOrthogonalRangeEquiv`: the continuous linear equivalence
   `E × (range f)ᗮ ≃L[𝕜] F` given by `(u, w) ↦ f u + w`.
 * `LinearIsometry.orthogonalComplementSingletonMap`: the restriction of a linear isometry to a map
@@ -456,19 +456,19 @@ theorem exists_orthogonalLineEuclideanIsometry {n : ℕ}
     WithLp.toLp_fst, WithLp.toLp_snd, LinearIsometryEquiv.coe_refl, id_eq]
   rw [orthogonalLineIsometry_apply e he, inner_add_smul e he]
 
-/-- `ℝ × ℝⁿ` with the `L²` norm has dimension `n + 1`. -/
-theorem finrank_withLp_prod_euclideanSpace (n : ℕ) :
-    Module.finrank ℝ (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin n))) = n + 1 := by
-  rw [(WithLp.linearEquiv 2 ℝ (ℝ × EuclideanSpace ℝ (Fin n))).finrank_eq, Module.finrank_prod,
-    Module.finrank_self, finrank_euclideanSpace_fin, add_comm]
+/-- `ℝ × E` with the `L²` norm has dimension `finrank ℝ E + 1`. -/
+theorem finrank_withLp_real_prod [FiniteDimensional ℝ E] :
+    Module.finrank ℝ (WithLp 2 (ℝ × E)) = Module.finrank ℝ E + 1 := by
+  rw [(WithLp.linearEquiv 2 ℝ (ℝ × E)).finrank_eq, Module.finrank_prod, Module.finrank_self,
+    add_comm]
 
-/-- A linear isometry of `ℝ^{n+1}` onto `ℝ × ℝⁿ` with the `L²` norm: the coordinates in the
-standard orthonormal basis of `ℝ × ℝⁿ`. Boundary charts take values in `ℝ × ℝⁿ`, and this
-isometry transports a domain of `ℝ^{n+1}` there. -/
-def euclideanSpaceIsometryWithLpProd (n : ℕ) :
-    EuclideanSpace ℝ (Fin (n + 1)) ≃ₗᵢ[ℝ] WithLp 2 (ℝ × EuclideanSpace ℝ (Fin n)) :=
-  (((stdOrthonormalBasis ℝ (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin n)))).reindex
-    (finCongr (finrank_withLp_prod_euclideanSpace n))).repr).symm
+/-- A linear isometry of `ℝ^{n+1}` onto `ℝ × E` with the `L²` norm, for `E` of dimension `n`: the
+coordinates in the standard orthonormal basis of `ℝ × E`. Boundary charts take values in `ℝ × E`,
+and this isometry transports a domain of `ℝ^{n+1}` there. -/
+def euclideanSpaceIsometryWithLpProd [FiniteDimensional ℝ E] {n : ℕ}
+    (h : Module.finrank ℝ E = n) : EuclideanSpace ℝ (Fin (n + 1)) ≃ₗᵢ[ℝ] WithLp 2 (ℝ × E) :=
+  (((stdOrthonormalBasis ℝ (WithLp 2 (ℝ × E))).reindex
+    (finCongr (by rw [finrank_withLp_real_prod, h]))).repr).symm
 
 end TauCeti
 
