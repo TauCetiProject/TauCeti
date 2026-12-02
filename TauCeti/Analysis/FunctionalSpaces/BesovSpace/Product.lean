@@ -64,6 +64,11 @@ The time-weighted product estimate lives in
   `T_u^N v + T_v^N u + R_N(u, v)` for any admissible gap `N`.
 * Single-block (`toDistr_smulL_of_block_eq_zero`) and constant-`1` (`smulL_one_left`,
   `smulL_one_right`) identities.
+* `TauCeti.BesovSpace.tendsto_lowPass_smul_lowPass_of_toDistr_eq`: if `u` has positive regularity
+  and `v` is an `L^{p₂}` function with `p₂ < ∞`, the products `S_M u · S_M v` converge to the
+  pointwise product in the tempered distributions, whatever the regularity of `v`.
+* `TauCeti.BesovSpace.toDistr_paraproductLpCLM_add_paraproductRightLpCLM_add_resonantCLM_eq_smul`:
+  Bony's decomposition of the pointwise product of elements of positive regularity.
 * `TauCeti.BesovSpace.exists_toDistr_eq_smul_and_norm_le`: for `s > 0`, the product of
   `u ∈ B^s_{p₁,q} ∩ L^{p₃}` and `v ∈ B^s_{p₂,q} ∩ L^{p₄}` lies in `B^s_{r,q}`, with the tame
   estimate above, uniformly in the exponents.
@@ -338,6 +343,60 @@ private theorem tendsto_lowPass_smul_lowPass_ofLpCLM [Fact (1 ≤ p₃)] [Fact (
   exact mul_le_mul_of_nonneg_left (norm_lowPass_le_of_toDistr_eq g' (toDistr_ofLpCLM g) M)
     (norm_nonneg _)
 
+/-- **The products of the low-frequency cut-offs converge to the pointwise product.** For `s > 0`,
+let `u ∈ B^s_{p₁,q}` be represented by `f ∈ L^{p₃}`, and let `v`, an element of any Besov space
+built on `L^{p₄}`, be represented by `g ∈ L^{p₂}` with `p₂ < ∞`. If `1/p₁ + 1/p₂ = 1/r₀ ≤ 1`, then
+`S_M u · S_M v → f g` in the tempered distributions: the products converge in `L^{r₀}`. The
+exponents `r₁` and `r₂` in which `S_M u · S_M v` and `f g` are formed, with
+`1/r₁ = 1/p₁ + 1/p₄` and `1/r₂ = 1/p₃ + 1/p₂`, may be different from `r₀`. -/
+theorem tendsto_lowPass_smul_lowPass_of_toDistr_eq (r₀ : ℝ≥0∞) {q' r₁ r₂ : ℝ≥0∞}
+    [Fact (1 ≤ r₀)] [Fact (1 ≤ p₃)] [Fact (1 ≤ p₄)] [Fact (1 ≤ q)] [Fact (1 ≤ r₁)] [Fact (1 ≤ r₂)]
+    [p₁.HolderTriple p₂ r₀] [p₁.HolderTriple p₄ r₁] [p₃.HolderTriple p₂ r₂] (hs : 0 < s)
+    (hp₂ : p₂ ≠ ∞) {u : BesovSpace ℂ φ s p₁ q} {f : Lp ℂ p₃ (volume : Measure E)}
+    (hf : u.toDistr = f) {v : BesovSpace F φ β p₄ q'} {g : Lp F p₂ (volume : Measure E)}
+    (hg : v.toDistr = g) :
+    Tendsto (fun M ↦ ((u.lowPass M • v.lowPass M : Lp F r₁ (volume : Measure E)) : 𝓢'(E, F)))
+      atTop (𝓝 ((f • g : Lp F r₂ (volume : Measure E)) : 𝓢'(E, F))) := by
+  set g' := ofLpCLM F φ p₂ g
+  have hlim := ((Lp.toTemperedDistributionCLM F volume r₀).continuous.tendsto _).comp
+    (Lp.tendsto_lpSMul (r := r₀) (tendsto_lowPass hs u)
+      (tendsto_lowPass_of_toDistr_eq hp₂ (u := g') (toDistr_ofLpCLM g)))
+  have hUf : toLpCLM ℂ φ p₁ q hs u =ᵐ[volume] f :=
+    Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.1 <| by rw [coe_toLpCLM, hf]
+  have hgv (M : ℕ) : g'.lowPass M =ᵐ[volume] v.lowPass M :=
+    Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.1 <| by
+      rw [coe_lowPass, coe_lowPass, toDistr_ofLpCLM, hg]
+  rw [← Lp.toTemperedDistribution_smul_eq_smul_of_ae_eq (r := r₀) hUf .rfl]
+  exact hlim.congr fun M ↦ Lp.toTemperedDistribution_smul_eq_smul_of_ae_eq .rfl (hgv M)
+
+omit [p₁.HolderTriple p₂ r] in
+/-- **Bony's decomposition of a product at positive regularity.** For `s > 0`, let `u ∈ B^s_{p₁,q}`
+be represented by `f ∈ L^{p₃}` and `v ∈ B^s_{p₂,q}` by `g ∈ L^{p₄}`, with
+`1/r = 1/p₁ + 1/p₄ = 1/p₃ + 1/p₂`. For every gap `N` with `φ.rOut < 2 ^ N * φ.rIn`, the paraproducts
+`T_f v` and `T_g u` and the resonant part `R_N(u, g)` add up to the pointwise product `u g`. -/
+theorem toDistr_paraproductLpCLM_add_paraproductRightLpCLM_add_resonantCLM_eq_smul {N : ℕ}
+    (hN : φ.rOut < 2 ^ N * φ.rIn) [Fact (1 ≤ p₃)] [Fact (1 ≤ p₄)] [Fact (1 ≤ q)]
+    [p₁.HolderTriple p₄ r] [p₃.HolderTriple p₂ r] (hs : 0 < s)
+    (u : BesovSpace ℂ φ s p₁ q) (v : BesovSpace F φ s p₂ q) {f : Lp ℂ p₃ (volume : Measure E)}
+    {g : Lp F p₄ (volume : Measure E)} (hf : u.toDistr = f) (hg : v.toDistr = g) :
+    (paraproductLpCLM r hN f v).toDistr + (paraproductRightLpCLM r hN u g).toDistr +
+        (resonantCLM r q N (by linarith : 0 < s + 0) u (ofLpCLM F φ p₄ g)).toDistr =
+      ((toLpCLM ℂ φ p₁ q hs u • g : Lp F r (volume : Measure E)) : 𝓢'(E, F)) := by
+  set g' := ofLpCLM F φ p₄ g
+  have hT₁ : HasSum (fun j ↦ ((u.lowPass (j - N) • g'.block j : Lp F r (volume : Measure E)) :
+      𝓢'(E, F))) (paraproductLpCLM r hN f v).toDistr :=
+    (hasSum_paraproductLpCLM (r := r) hN f v).congr_fun fun j ↦ congrArg _ <|
+      Lp.smul_eq_smul_of_ae_eq
+        (Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.1 <| by
+          rw [coe_lowPass, coe_lowPass, toDistr_ofLpCLM, hf])
+        (Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.1 <| by
+          rw [coe_block, coe_block, toDistr_ofLpCLM, hg])
+  have hlim := tendsto_lowPass_smul_lowPass_of_hasSum (r := r) u g' hT₁
+    (hasSum_paraproductRightLpCLM (r := r) hN u g)
+    (tendsto_sum_block_smul_sum_resonantCLM (r := r) (q := q) N (by linarith : 0 < s + 0) u g')
+  exact tendsto_nhds_unique hlim <| ((Lp.toTemperedDistributionCLM F volume r).continuous.tendsto
+    _).comp (tendsto_lowPass_smul_lowPass_ofLpCLM hs u v hf hg)
+
 variable (F φ) in
 /-- **The tame product estimate on Besov spaces** (Bahouri–Chemin–Danchin, Corollary 2.86). Let
 `s > 0`. There is `C ≥ 0`, depending only on `E`, `F`, `φ` and `s`, with the following property
@@ -375,20 +434,8 @@ theorem exists_toDistr_eq_smul_and_norm_le (hs : 0 < s) :
   set w₂ := paraproductRightLpCLM (F := F) (α := s) (p₁ := p₁) (p₂ := p₄) (q := q) r hN u g
   set w₃ := resonantCLM r q N hs₀ u g'
   refine ⟨w₁ + w₂ + inclusion F φ r hle le_rfl w₃, ?_, ?_⟩
-  · have hT₁ : HasSum (fun j ↦ ((u.lowPass (j - N) • g'.block j : Lp F r (volume : Measure E)) :
-        𝓢'(E, F))) w₁.toDistr :=
-      (hasSum_paraproductLpCLM (r := r) hN f v).congr_fun fun j ↦ congrArg _ <|
-        Lp.smul_eq_smul_of_ae_eq
-          (Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.1 <| by
-            rw [coe_lowPass, coe_lowPass, toDistr_ofLpCLM, hf])
-          (Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.1 <| by
-            rw [coe_block, coe_block, toDistr_ofLpCLM, hg])
-    have hlim := tendsto_lowPass_smul_lowPass_of_hasSum (r := r) u g' hT₁
-      (hasSum_paraproductRightLpCLM (r := r) hN u g)
-      (tendsto_sum_block_smul_sum_resonantCLM (r := r) (q := q) N hs₀ u g')
-    rw [toDistr_add, toDistr_add, toDistr_inclusion]
-    exact tendsto_nhds_unique hlim <| ((Lp.toTemperedDistributionCLM F volume r).continuous.tendsto
-      _).comp (tendsto_lowPass_smul_lowPass_ofLpCLM hs u v hf hg)
+  · rw [toDistr_add, toDistr_add, toDistr_inclusion]
+    exact toDistr_paraproductLpCLM_add_paraproductRightLpCLM_add_resonantCLM_eq_smul hN hs u v hf hg
   · have hn₁ : ‖w₁‖ ≤ C₁ * ‖f‖ * ‖v‖ :=
       ((paraproductLpCLM r hN).le_opNorm₂ f v).trans (by gcongr; exact h₁)
     have hn₂ : ‖w₂‖ ≤ C₂ * ‖u‖ * ‖g‖ :=
