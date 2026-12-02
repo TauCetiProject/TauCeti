@@ -10,6 +10,8 @@ public import TauCeti.MeasureTheory.Function.Lp.Const
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Function.LpSeminorm.Count
 import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
+import TauCeti.Basic.Real.ConjExponents
 
 /-!
 # The endpoint Strichartz estimate fails at the decay rate `σ = 1`
@@ -132,12 +134,6 @@ private theorem slowDecayProfile_mul (s t : ℝ) (z : ℝ × ℝ) :
       zero_mul, indicator_of_notMem (s := Ioi (0 : ℝ)) (fun hx ↦ hy hx)]
     simp
 
-private theorem volume_Icc_max_min (s t y : ℝ) :
-    volume (Icc (max s t) (min (s + y) (t + y))) = ENNReal.ofReal (y - |s - t|) := by
-  rw [Real.volume_Icc, min_add_add_right]
-  congr 1
-  linarith [max_sub_min_eq_abs s t, max_sub_min_eq_abs' s t]
-
 private theorem two_mul_sub_div_one_add_pow_three_nonneg {c y : ℝ} (hc : 0 ≤ c) (hy : y ∈ Ioi c) :
     0 ≤ 2 * (y - c) / (1 + y) ^ 3 :=
   div_nonneg (mul_nonneg zero_le_two (by linarith [mem_Ioi.mp hy]))
@@ -197,7 +193,7 @@ private theorem lintegral_slowDecayProfile_mul (s t : ℝ) :
       ext x
       simp only [indicator]
       split_ifs <;> simp
-    rw [this, lintegral_indicator_const measurableSet_Icc, volume_Icc_max_min]
+    rw [this, lintegral_indicator_const measurableSet_Icc, volume_Icc_max_min_add_add]
     by_cases hy : |s - t| < y
     · have hy0 : 0 < y := hc.trans_lt hy
       rw [indicator_of_mem (mem_Ioi.mpr hy), indicator_of_mem (mem_Ioi.mpr hy0),
@@ -408,22 +404,6 @@ theorem aestronglyMeasurable_slowDecayFamily_adjoint_apply {G : ℝ → Lp ℝ 2
   exact ((innerSL ℝ _).continuous.comp_aestronglyMeasurable hG).smul
     continuous_slowDecayVector.aestronglyMeasurable
 
-/-- A time exponent `p` with `1 / 2 < 1 / p < 1` has `1 < p` and conjugate exponent `2 < q`. -/
-private theorem one_lt_toNNReal_and_two_lt_conjExponent {p : ℝ≥0∞} (hp₁ : 2⁻¹ < p.toReal⁻¹)
-    (hp₂ : p.toReal⁻¹ < 1) : 1 < p.toNNReal ∧ 2 < p.toNNReal.conjExponent := by
-  have hp₀ : 1 < p.toNNReal := by
-    have hpos : 0 < p.toReal⁻¹ := (by norm_num : (0 : ℝ) < 2⁻¹).trans hp₁
-    rw [← NNReal.coe_lt_coe, ENNReal.coe_toNNReal_eq_toReal]
-    simpa using (inv_lt_inv₀ (inv_pos.mp hpos) one_pos).mp (by simpa using hp₂)
-  have hconj := NNReal.HolderConjugate.conjExponent hp₀
-  have hq_inv : ((p.toNNReal.conjExponent : ℝ≥0) : ℝ)⁻¹ = 1 - p.toReal⁻¹ := by
-    have h' := congrArg (fun x : ℝ≥0 ↦ (x : ℝ)) hconj.inv_add_inv_eq_one
-    push_cast at h'
-    linarith
-  have hq_pos : (0 : ℝ) < (p.toNNReal.conjExponent : ℝ) := by exact_mod_cast hconj.symm.pos
-  have : ((p.toNNReal.conjExponent : ℝ≥0) : ℝ)⁻¹ < 2⁻¹ := by rw [hq_inv]; linarith
-  exact ⟨hp₀, by exact_mod_cast (inv_lt_inv₀ hq_pos (by norm_num)).mp this⟩
-
 /-- **The non-endpoint dual Strichartz estimates for `U(t)`.** For every time exponent `1 < p < 2`,
 the dual of a non-endpoint pair at the decay rate `σ = 1`, and every exponent `b ≠ 0`, there is
 `K` with `‖∫ U(t)* G(t) dt‖ ≤ K ‖G‖_{L^p_t L^b_x}`. This is the non-endpoint `TT*` argument
@@ -438,7 +418,7 @@ theorem exists_enorm_integral_slowDecayFamily_adjoint_le {p b : ℝ≥0∞} (hp�
     rintro rfl
     norm_num at hp₁
   -- the conjugate time exponent `q` of `p`, with `2 < q`
-  obtain ⟨hp₀, hq⟩ := one_lt_toNNReal_and_two_lt_conjExponent hp₁ hp₂
+  obtain ⟨hp₀, hq⟩ := ENNReal.one_lt_toNNReal_and_two_lt_conjExponent hp₁ hp₂
   have hconj := NNReal.HolderConjugate.conjExponent hp₀
   have hγ : 2 / (p.toNNReal.conjExponent : ℝ) ≤ 1 := by
     rw [div_le_one (by exact_mod_cast two_pos.trans hq)]

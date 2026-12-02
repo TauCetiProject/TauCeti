@@ -49,7 +49,7 @@ extend continuously to `t = 1`.
 * `MeasureTheory.Lp.eLpNorm_dirac_eq_eNorm`: over a Dirac measure all the `Lᵖ` seminorms of an
   `L^q` class agree with its norm.
 * `MeasureTheory.Lp.norm_const_of_isProbabilityMeasure`,
-  `MeasureTheory.Lp.enorm_const_of_isProbabilityMeasure`: over a probability measure the constant
+  `MeasureTheory.Lp.eNorm_const_of_isProbabilityMeasure`: over a probability measure the constant
   class `c` has norm `‖c‖`.
 * `TauCeti.not_exists_tendsto_eLpNorm_const_sub`: uniformly separated constants have no
   subsequence converging in `Lᵖ`.
@@ -203,7 +203,7 @@ theorem norm_const_of_isProbabilityMeasure {α E : Type*} [MeasurableSpace α]
 /-- Over a probability measure, the constant class `c` in `Lᵖ`, `p ≠ 0`, has extended norm
 `‖c‖ₑ`. -/
 @[simp]
-theorem enorm_const_of_isProbabilityMeasure {α E : Type*} [MeasurableSpace α]
+theorem eNorm_const_of_isProbabilityMeasure {α E : Type*} [MeasurableSpace α]
     [NormedAddCommGroup E] {μ : Measure α} [IsProbabilityMeasure μ] {p : ℝ≥0∞} (hp : p ≠ 0)
     (c : E) : ‖Lp.const p μ c‖ₑ = ‖c‖ₑ := by
   simp [eNorm_eq_nnNorm, ← NNReal.coe_inj, hp]
