@@ -48,6 +48,9 @@ subspace under a suitable geometric hypothesis but not on all of `W^{1,p}(Ω)`.
 * `TauCeti.w1p0Submodule` and `TauCeti.W1p0`: the space `W^{1,p}_0(Ω)`, complete for the graph
   norm.
 * `TauCeti.W1p0.valueL`: the canonical continuous value map into `Lᵖ(Ω)`.
+* `TauCeti.W1p0.aestronglyMeasurable_value` and `TauCeti.W1p0.aestronglyMeasurable_gradient`: the
+  values and the gradients of an almost everywhere strongly measurable family in `W^{1,p}_0(Ω)`
+  are almost everywhere strongly measurable families in `Lᵖ(Ω)`.
 * `TauCeti.W1p0.denseRange_valueL_two`: test functions make the value map from
   `W^{1,2}_0(Ω)` dense in `L²(Ω)`, and `TauCeti.W1p0.valueL_ne_zero`: on a nonempty `Ω` the value
   map is nonzero for every `p`.
@@ -261,6 +264,21 @@ def W1p0.valueL : W1p0 mu Omega p →L[ℝ] Lp ℝ p (mu.restrict Omega) :=
 theorem W1p0.valueL_apply (u : W1p0 mu Omega p) :
     W1p0.valueL u = W1p.value (u : W1p mu Omega p) :=
   by simp [W1p0.valueL]
+
+/-- The values of an almost everywhere strongly measurable family in `W^{1,p}_0(Ω)` form an almost
+everywhere strongly measurable family in `Lᵖ(Ω)`. -/
+theorem W1p0.aestronglyMeasurable_value {α : Type*} [MeasurableSpace α] {ν : Measure α}
+    {u : α → W1p0 mu Omega p} (hu : AEStronglyMeasurable u ν) :
+    AEStronglyMeasurable (fun t => W1p.value (u t : W1p mu Omega p)) ν := by
+  simpa only [W1p0.valueL_apply] using W1p0.valueL.continuous.comp_aestronglyMeasurable hu
+
+/-- The gradients of an almost everywhere strongly measurable family in `W^{1,p}_0(Ω)` form an
+almost everywhere strongly measurable family in `Lᵖ(Ω)`. -/
+theorem W1p0.aestronglyMeasurable_gradient {α : Type*} [MeasurableSpace α] {ν : Measure α}
+    {u : α → W1p0 mu Omega p} (hu : AEStronglyMeasurable u ν) :
+    AEStronglyMeasurable (fun t => W1p.gradient (u t : W1p mu Omega p)) ν := by
+  simpa only [Function.comp_apply, W1p.gradientL_apply] using
+    (W1p.gradientL.continuous.comp continuous_subtypeVal).comp_aestronglyMeasurable hu
 
 /-- The value map `W^{1,2}_0(Ω) → L²(Ω)` has dense range.  Indeed, its range contains
 all test functions, and an `L²` function orthogonal to every test function vanishes almost

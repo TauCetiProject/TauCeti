@@ -130,31 +130,20 @@ theorem IsConvexSeq.exists_finset_supportingValue_eq_inf' (hh : IsConvexSeq h)
       (∀ n, n ∈ I ↔ n ≤ m ∧ h n ≠ ⊤) ∧
       ∀ σ < unitSlope h m, supportingValue h σ =
         ((I.inf' hI (fun n => (h n).untop₀ - σ * n) : ℝ) : EReal) := by
-  classical
-  let I := (range (m + 1)).filter (fun n => h n ≠ ⊤)
-  have hmem (n : ℕ) : n ∈ I ↔ n ≤ m ∧ h n ≠ ⊤ := by
-    simp [I]
-  have hI : I.Nonempty := ⟨m, (hmem m).mpr ⟨le_rfl, (mem_finiteEdges.mp hm).1⟩⟩
-  refine ⟨I, hI, hmem, fun σ hσ => ?_⟩
-  obtain ⟨l, u, hf, hum⟩ := hh.exists_isFiniteFace_of_lt_unitSlope hm hσ
-  obtain ⟨c, hc, hface⟩ := hf.exists_intercept
-  have hl : l ∈ supportingFace h σ c := hface.symm.subset ⟨le_rfl, hf.left_le_right⟩
-  have hlfin : h l ≠ ⊤ := by
-    rw [mem_supportingFace] at hl
-    rw [hl]
-    exact WithTop.coe_ne_top
-  have hlreal : (h l).untop₀ - σ * l = c := by
-    rw [mem_supportingFace] at hl
-    rw [hl, WithTop.untop₀_coe]
-    ring
-  rw [supportingValue_eq_coe_of_mem_supportingFace hc hl, EReal.coe_eq_coe_iff]
-  apply le_antisymm
-  · apply le_inf'
-    intro n hn
-    have hcn := coe_le_supportingValue_iff_untop₀.mp (isSupportingLine_iff.mp hc)
-      n ((hmem n).mp hn).2
-    linarith
-  · exact (I.inf'_le _ ((hmem l).mpr ⟨hf.left_le_right.trans hum, hlfin⟩)).trans_eq hlreal
+  have hmfinite := (mem_finiteEdges.mp hm).1
+  have hc : IsSupportingLine h (unitSlope h m) ((h m).untop₀ - unitSlope h m * m) :=
+    (hh.isSupportingLine_iff_unitSlope hmfinite (unitSlope h m)).mpr
+      ⟨fun i hi hif => hh.monotoneOn
+        (mem_finiteEdges.mpr ⟨hif, by simpa [hi] using hmfinite⟩) hm (by omega),
+        fun _ => le_rfl⟩
+  have hmface : m ∈ supportingFace h (unitSlope h m)
+      ((h m).untop₀ - unitSlope h m * m) := by
+    have hintercept : (h m).untop₀ - unitSlope h m * m + unitSlope h m * m =
+        (h m).untop₀ := sub_add_cancel _ _
+    rw [mem_supportingFace, hintercept, WithTop.coe_untop₀_of_ne_top hmfinite]
+  obtain ⟨I, hI, hmem, hval⟩ :=
+    hc.exists_finset_supportingValue_eq_inf'_of_mem_supportingFace hmface
+  exact ⟨I, hI, hmem, fun σ hσ => hval σ hσ.le⟩
 
 /-- The real supporting value of a convex height sequence is continuous at all slopes
 strictly below the slope of a specified finite edge, with no bounded-domain assumption. -/

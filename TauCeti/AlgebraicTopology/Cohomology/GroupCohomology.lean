@@ -191,6 +191,7 @@ def singularCochainComplexIsoLinearYonedaObj :
 lemma singularCochainComplexIsoLinearYonedaObj_hom_f_hom_apply (n : ℕ)
     (f : ((singularChains k).obj B).X n ⟶ ModuleCat.of k M) (c : ((singularChains k).obj E).X n) :
     haveI := hG.toContinuousConstSMul
+    dsimp% only [ChainComplex.linearYonedaObj_X, CategoryTheory.linearYoneda_obj_obj_carrier]
     ((hG.singularCochainComplexIsoLinearYonedaObj k M).hom.f n f).hom c =
       f (((singularChains k).map p).f n c) :=
   singularCochainLinearEquiv_apply_hom_apply hG k M n f c

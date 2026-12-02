@@ -230,7 +230,8 @@ theorem finiteConductor_dvd_finitePart (χ : Grossencharacter K 𝔪) :
   refine (le_iInf fun v ↦ ?_).trans
     (Ideal.iInf_maxPowDividing_eq χ.toHeckeCharacter.finiteConductor_ne_bot).le
   -- `maxPowDividing` is the prime power recorded by the conductor exponent.
-  rw [HeightOneSpectrum.maxPowDividing, χ.toHeckeCharacter.count_finiteConductor]
+  rw [HeightOneSpectrum.maxPowDividing, ← Ideal.count_associates_factors_eq_multiplicity,
+    χ.toHeckeCharacter.count_finiteConductor]
   exact (Ideal.dvd_iff_le.mp (𝔪.pow_exponent_dvd_finitePart v)).trans
     (Ideal.pow_le_pow_right (χ.conductorExponent_le_exponent v))
 

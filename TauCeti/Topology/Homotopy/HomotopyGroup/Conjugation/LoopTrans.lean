@@ -324,15 +324,15 @@ private theorem conjLoopContraction_apply_eq_apply_id (p : Path x y) (a t : I) :
 /-- A loop at `y` that is pointwise the image under `p` of a loop in `[0, 1]` is its image under
 the induced map of loop spaces. -/
 private theorem eq_loopMap_of_apply (p : Path x y) {ℓ : Ω X y} {m : Ω I 1}
-    (h : ∀ t, ℓ t = p (m t)) : ℓ = (p : C(I, X)).loopMap p.target m :=
+    (h : ∀ t, ℓ t = p (m t)) : ℓ = p.toContinuousMap.loopMap p.target m :=
   Path.ext (funext fun t => (h t).trans (ContinuousMap.loopMap_apply _ _ m t).symm)
 
 /-- Two paths between the same two loops at `y` are homotopic once they are the images under `p`
 of two paths between the same two loops in `[0, 1]`. -/
 private theorem homotopic_of_apply_eq_apply (p : Path x y) {ℓ₀ ℓ₁ : Ω X y} (A B : Path ℓ₀ ℓ₁)
-    {m₀ m₁ : Ω I 1} (A' B' : Path m₀ m₁) (hA : ∀ a, A a = (p : C(I, X)).loopMap p.target (A' a))
-    (hB : ∀ a, B a = (p : C(I, X)).loopMap p.target (B' a)) : A.Homotopic B := by
-  set Φ := (p : C(I, X)).loopMap p.target
+    {m₀ m₁ : Ω I 1} (A' B' : Path m₀ m₁) (hA : ∀ a, A a = p.toContinuousMap.loopMap p.target (A' a))
+    (hB : ∀ a, B a = p.toContinuousMap.loopMap p.target (B' a)) : A.Homotopic B := by
+  set Φ := p.toContinuousMap.loopMap p.target
   obtain rfl : ℓ₀ = Φ m₀ := by rw [← A.source, hA, A'.source]
   obtain rfl : ℓ₁ = Φ m₁ := by rw [← A.target, hA, A'.target]
   obtain rfl : A = A'.map Φ.continuous := Path.ext (funext hA)
@@ -380,15 +380,15 @@ theorem conjLoopTransHom_refl_comp_pathHmul_comp_eqToHom (p : Path x y) :
         HSpace.hmul.continuous).trans (constPath (HSpace.hmul_e_e (X := Ω I 1)))))
     ((constPath (congrArg Path.id.conjLoop (HSpace.hmul_e_e (X := Ω I 0)))).trans
       Path.id.conjLoopContraction) ?_ ?_)
-  · refine trans_apply_of_apply ((p : C(I, X)).loopMap p.target)
+  · refine trans_apply_of_apply (p.toContinuousMap.loopMap p.target)
       (fun a => eq_loopMap_of_apply p (conjLoopHmulHomotopy_refl_apply p a))
-      (trans_apply_of_apply ((p : C(I, X)).loopMap p.target)
+      (trans_apply_of_apply (p.toContinuousMap.loopMap p.target)
         (fun a => eq_loopMap_of_apply p fun t => ?_) (fun _ => eq_loopMap_of_apply p fun t => ?_))
     · exact trans_apply_of_apply p (conjLoopContraction_apply_eq_apply_id p a)
         (conjLoopContraction_apply_eq_apply_id p a) t
     · exact trans_apply_of_apply p (refl_apply_of_apply p p.target.symm)
         (refl_apply_of_apply p p.target.symm) t
-  · refine trans_apply_of_apply ((p : C(I, X)).loopMap p.target)
+  · refine trans_apply_of_apply (p.toContinuousMap.loopMap p.target)
       (fun a => eq_loopMap_of_apply p fun t => ?_)
       (fun a => eq_loopMap_of_apply p (conjLoopContraction_apply_eq_apply_id p a))
     refine (congrArg (fun ℓ : Ω X y => ℓ t) (constPath_apply _ a)).trans ?_

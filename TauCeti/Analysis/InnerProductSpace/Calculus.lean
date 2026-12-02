@@ -64,6 +64,8 @@ are bounded by `‖ζ‖` times those of `f`, plus `‖ξ‖`.
 
 ## Main results
 
+* `TauCeti.fderiv_inner_const_left`: the derivative of `y ↦ ⟪v, y⟫` is the constant map
+  `innerSL 𝕜 v`.
 * `TauCeti.fderiv_fderiv_norm_sq`, `TauCeti.fderiv_fderiv_norm_sq_apply`: the second derivative
   of the squared norm is `2 • innerSL ℝ`, so it sends `(u, v)` to `2 ⟪u, v⟫`.
 * `Submodule.hasFDerivAt_norm_sq_starProjection`, `Submodule.hasGradientAt_norm_sq_starProjection`:
@@ -108,6 +110,15 @@ theorem HasDerivAt.inner_comp_conj {f g : ℂ → X} {f' g' : X} {z : ℂ}
   refine hasDerivAt_iff_hasFDerivAt.2 (hasFDerivAt_of_restrictScalars ℝ hD ?_)
   ext1 h
   simp [fderivInnerCLM_apply, inner_smul_left, inner_smul_right, mul_add, add_comm]
+
+/-- The derivative of the continuous linear functional `y ↦ ⟪v, y⟫` is the constant map
+`innerSL 𝕜 v`. -/
+@[simp]
+theorem TauCeti.fderiv_inner_const_left {𝕜 F : Type*} [RCLike 𝕜] [NormedAddCommGroup F]
+    [InnerProductSpace 𝕜 F] (v : F) :
+    fderiv 𝕜 (fun y : F ↦ ⟪v, y⟫_𝕜) = fun _ ↦ innerSL 𝕜 v := by
+  rw [← coe_innerSL_apply]
+  exact funext fun _ ↦ (innerSL 𝕜 v).fderiv
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 

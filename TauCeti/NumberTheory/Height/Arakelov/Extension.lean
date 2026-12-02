@@ -146,7 +146,7 @@ theorem arakelovMulHeight_comp (e : K ≃+* K') (x : ι → K) :
   let _ : Algebra K K' := e.toRingHom.toAlgebra
   have h := arakelovMulHeight_algebraMap (L := K') x
   -- Transport the algebra structure along `e`; the extension has degree one.
-  rwa [← (AlgEquiv.ofRingEquiv (f := e) fun _ ↦ rfl).toLinearEquiv.finrank_eq,
+  rwa [← (AlgEquiv.ofCommutes (e := e) fun _ ↦ rfl).toLinearEquiv.finrank_eq,
     finrank_self, pow_one] at h
 
 /-- A ring isomorphism of number fields preserves relative logarithmic Euclidean height. -/
