@@ -28,7 +28,9 @@ namespace TauCeti.SymmetricHyperbolic.Examples
 noncomputable def transportSystem (a : ℝ) : LinearSystem 1 1 :=
   ⟨fun _ _ ↦ 1, fun _ _ _ ↦ a • 1, fun _ _ ↦ 0⟩
 
-example (a t : ℝ) (x : EuclideanSpace ℝ (Fin 1)) : (transportSystem a).energyMatrix t x = 0 := by
+/-- The energy matrix of transport with constant speed vanishes. -/
+theorem transportSystem_energyMatrix (a t : ℝ) (x : EuclideanSpace ℝ (Fin 1)) :
+    (transportSystem a).energyMatrix t x = 0 := by
   ext p q
   simp [LinearSystem.energyMatrix_def, transportSystem]
 
@@ -41,10 +43,7 @@ example (a t : ℝ) (x : EuclideanSpace ℝ (Fin 1)) (u : ℝ → EuclideanSpace
   have h := (transportSystem a).energy_identity (u := u) (t := t) (x := x)
     (fun _ _ ↦ by simp [transportSystem]) (fun _ _ _ ↦ by simp [transportSystem]) hut hux
     (by simp [transportSystem, isSymm_one]) (fun _ ↦ (isSymm_one.smul a))
-  have hK : (transportSystem a).energyMatrix t x = 0 := by
-    ext p q
-    simp [LinearSystem.energyMatrix_def, transportSystem]
-  rw [hK, zero_mulVec, dotProduct_zero, zero_add] at h
+  rw [transportSystem_energyMatrix, zero_mulVec, dotProduct_zero, zero_add] at h
   simpa [transportSystem, LinearSystem.apply_def, smul_mulVec, dotProduct_smul] using h
 
 /-- The constant Jordan block `[[0, 1], [0, 0]]`. -/
@@ -54,7 +53,7 @@ def jordanBlock : Matrix (Fin 2) (Fin 2) ℝ := !![0, 1; 0, 0]
 noncomputable def jordanField (y : EuclideanSpace ℝ (Fin 1)) : Fin 2 → ℝ := ![1, y 0]
 
 /-- The derivative of `u(x) = (1, x)` is `v ↦ (0, v)`. -/
-theorem jordanField_hasFDerivAt (x : EuclideanSpace ℝ (Fin 1)) :
+theorem hasFDerivAt_jordanField (x : EuclideanSpace ℝ (Fin 1)) :
     HasFDerivAt jordanField
       ((ContinuousLinearMap.pi ![0, EuclideanSpace.proj (0 : Fin 1)]) :
         EuclideanSpace ℝ (Fin 1) →L[ℝ] Fin 2 → ℝ) x := by
@@ -73,7 +72,7 @@ example (x : EuclideanSpace ℝ (Fin 1)) :
       fun y : EuclideanSpace ℝ (Fin 1) ↦ y 0 := by
     ext y
     simp [jordanField, jordanBlock, dotProduct, Fin.sum_univ_two, mulVec]
-  rw [hq, (jordanField_hasFDerivAt x).fderiv]
+  rw [hq, (hasFDerivAt_jordanField x).fderiv]
   have hp : fderiv ℝ (fun y : EuclideanSpace ℝ (Fin 1) ↦ y 0) x =
       EuclideanSpace.proj (0 : Fin 1) :=
     (EuclideanSpace.proj (0 : Fin 1) : EuclideanSpace ℝ (Fin 1) →L[ℝ] ℝ).fderiv

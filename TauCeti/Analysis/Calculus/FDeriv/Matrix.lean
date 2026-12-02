@@ -42,6 +42,8 @@ differentiability of the induced continuous-linear-map family `x ↦ (M x).mulVe
 `Matrix.differentiableOn_mulVecCLM`, `Matrix.differentiable_mulVecCLM`), and hence of the
 matrix-vector product with a differentiable vector field (`Matrix.differentiableAt_mulVec`),
 whose derivative in any direction obeys the product rule (`Matrix.fderiv_mulVec_apply`).
+When `M x` is symmetric, the two vector-derivative terms in the directional derivative of the
+quadratic form `y ↦ ⟪u y, M y u y⟫` agree (`Matrix.IsSymm.fderiv_dotProduct_mulVec_self_apply`).
 Over `RCLike 𝕜`, the real entrywise derivative of a family of Hermitian matrices is Hermitian in
 every direction (`Matrix.isHermitian_fderiv_apply`). For the elementwise norm, the entries of the
 self-adjoint part `(X + Xᴴ) / 2` of a matrix are smooth real-linear functions of `X`
@@ -125,6 +127,32 @@ theorem fderiv_mulVec_apply {κ : Type*} [Finite κ]
     simpa only [zero_smul, add_zero] using hasDerivAt_mulVec_of_entries
       (A' := of fun i j ↦ fderiv 𝕜 (fun y ↦ M y i j) x d) hMd hvd
   exact ((differentiableAt_mulVec hM hv).hasFDerivAt.hasLineDerivAt d).unique hline
+
+/-- **Directional derivative of a symmetric quadratic form.** If every entry of
+`M : E → Matrix ι ι 𝕜` and the vector field `u` are differentiable at `x` and `M x` is symmetric,
+the derivative of `y ↦ ⟪u y, M y u y⟫` in the direction `d` is `⟪u, (∂_d M) u⟫ + 2⟪u, M ∂_d u⟫`. -/
+theorem IsSymm.fderiv_dotProduct_mulVec_self_apply {M : E → Matrix ι ι 𝕜} {u : E → ι → 𝕜}
+    {x : E} (hS : (M x).IsSymm) (hM : ∀ i j, DifferentiableAt 𝕜 (fun y ↦ M y i j) x)
+    (hu : DifferentiableAt 𝕜 u x) (d : E) :
+    fderiv 𝕜 (fun y ↦ u y ⬝ᵥ (M y *ᵥ u y)) x d =
+      u x ⬝ᵥ (of (fun i j ↦ fderiv 𝕜 (fun y ↦ M y i j) x d) *ᵥ u x) +
+        2 * (u x ⬝ᵥ (M x *ᵥ fderiv 𝕜 u x d)) := by
+  have hline : HasLineDerivAt 𝕜 (fun y ↦ u y ⬝ᵥ (M y *ᵥ u y))
+      (u x ⬝ᵥ (of (fun i j ↦ fderiv 𝕜 (fun y ↦ M y i j) x d) *ᵥ u x) +
+        2 * (u x ⬝ᵥ (M x *ᵥ fderiv 𝕜 u x d))) x d := by
+    have hMd (i j : ι) := (hM i j).hasFDerivAt.hasLineDerivAt d
+    have hud := hu.hasFDerivAt.hasLineDerivAt d
+    unfold HasLineDerivAt at hMd hud ⊢
+    have hS' : (M (x + (0 : 𝕜) • d)).IsSymm := by rwa [zero_smul, add_zero]
+    simpa only [zero_smul, add_zero] using IsSymm.hasDerivAt_dotProduct_mulVec_self_of_entries
+      (M := fun s ↦ M (x + s • d)) (M' := of fun i j ↦ fderiv 𝕜 (fun y ↦ M y i j) x d)
+      (u := fun s ↦ u (x + s • d)) hS' hMd hud
+  have hf : DifferentiableAt 𝕜 (fun y ↦ u y ⬝ᵥ (M y *ᵥ u y)) x := by
+    have hMu : DifferentiableAt 𝕜 (fun y ↦ M y *ᵥ u y) x := differentiableAt_mulVec hM hu
+    simp only [dotProduct]
+    exact DifferentiableAt.fun_sum fun i _ ↦
+      (differentiableAt_pi.1 hu i).mul (differentiableAt_pi.1 hMu i)
+  exact (hf.hasFDerivAt.hasLineDerivAt d).unique hline
 
 /-- The componentwise divergence product rule for a matrix field times a vector field. -/
 theorem sum_fderiv_mulVec_eq_trace_add
