@@ -205,6 +205,7 @@ theorem base_prodDiffeomorph_symm (w : TorusFamily p × TorusFamily q) :
     ((prodDiffeomorph p q IB IB' n).symm w).base = (w.1.base, w.2.base) := (rfl)
 
 /-- The inverse splitting of the tori over `b` and over `b'` is the torus over `(b, b')`. -/
+@[simp]
 theorem prodDiffeomorph_symm_mk (b : B) (b' : B') (x : ∀ i, AddCircle (p i b : ℝ))
     (y : ∀ k, AddCircle (q k b' : ℝ)) :
     (prodDiffeomorph p q IB IB' n).symm (mk b x, mk b' y) =

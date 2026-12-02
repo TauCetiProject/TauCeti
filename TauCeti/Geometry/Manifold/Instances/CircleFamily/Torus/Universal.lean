@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Diffeomorph.Pi
 public import TauCeti.Geometry.Manifold.Instances.CircleFamily.Torus
 
 /-!
@@ -207,7 +206,7 @@ def diffeomorphPullback (n : ℕ∞ω) :
     rw [coord_mk]
     exact congrArg (mk b) (funext fun i ↦ by
       obtain rfl : i = default := Subsingleton.elim _ _
-      rfl)
+      exact uniqueElim_default _)
   right_inv z := by
     rw [coord_mk, uniqueElim_default]
   contMDiff_toFun := contMDiff_coord p IB n default
