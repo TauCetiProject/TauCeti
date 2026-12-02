@@ -158,23 +158,26 @@ theorem integral_exp_inner_uniformSphereMeasure_eq_besselI (hd : 2 ≤ Module.fi
   simp_rw [hF, ← cosh_eq_tsum, ← hcosh, integral_inner_pow_div_uniformSphereMeasure hd hη] at hsum
   simpa only [neg_sub, mul_assoc] using hsum.unique hseries
 
-/-- In dimension one the sphere normalizer is `cosh ‖η‖`: the coordinate `⟪η, x⟫` has the law
-of `‖η‖ ε` for a Rademacher sign `ε`. (`integral_exp_inner_uniformSphereMeasure_of_finrank_eq_one`
-gives it as `cosh ⟪η, e⟫` for a chosen unit vector `e`.) -/
+/-- In dimension one the sphere normalizer is `cosh ‖η‖`: this is
+`integral_exp_inner_uniformSphereMeasure_of_finrank_eq_one`, `cosh ⟪η, e⟫` for a unit vector `e`,
+at `e = η / ‖η‖` (any `e` for `η = 0`). -/
 theorem integral_exp_inner_uniformSphereMeasure_eq_cosh_norm
     (h : Module.finrank ℝ E = 1) (η : E) :
     ∫ x : sphere (0 : E) 1, exp ⟪η, (x : E)⟫ ∂uniformSphereMeasure E = cosh ‖η‖ := by
-  have hX : AEMeasurable (fun x : sphere (0 : E) 1 ↦ ⟪η, (x : E)⟫)
-      (uniformSphereMeasure E) := by fun_prop
-  calc ∫ x : sphere (0 : E) 1, exp ⟪η, (x : E)⟫ ∂uniformSphereMeasure E
-      = mgf (fun x : sphere (0 : E) 1 ↦ ⟪η, (x : E)⟫) (uniformSphereMeasure E) 1 := by
-        simp only [mgf, one_mul]
-    _ = mgf (fun y ↦ ‖η‖ * id y) rademacherMeasure 1 := by
-        rw [← mgf_id_map hX,
-          map_inner_uniformSphereMeasure_eq_map_rademacher_of_finrank_eq_one h η,
-          mgf_id_map (by fun_prop)]
-        simp only [id_eq]
-    _ = cosh ‖η‖ := by rw [mgf_const_mul, mul_one, mgf_id_rademacherMeasure]
+  have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
+  by_cases hη : η = 0
+  · obtain ⟨e⟩ := (NormedSpace.sphere_nonempty.mpr zero_le_one :
+      (sphere (0 : E) 1).Nonempty).to_subtype
+    rw [integral_exp_inner_uniformSphereMeasure_of_finrank_eq_one h η e, hη]
+    simp
+  let e : sphere (0 : E) 1 :=
+    ⟨NormedSpace.normalize η, mem_sphere_zero_iff_norm.mpr (NormedSpace.norm_normalize hη)⟩
+  rw [integral_exp_inner_uniformSphereMeasure_of_finrank_eq_one h η e]
+  -- `⟪η, η / ‖η‖⟫ = ‖η‖²/‖η‖ = ‖η‖`
+  have hn : ‖η‖ ≠ 0 := norm_ne_zero_iff.mpr hη
+  simp only [e, NormedSpace.normalize, real_inner_smul_right, real_inner_self_eq_norm_sq]
+  congr 1
+  field_simp
 
 /-- The sphere normalizer in regularized hypergeometric form, in every dimension `d`:
 `∫ exp ⟪η, x⟫ dσ(x) = Γ(d / 2) ₀F₁(; d / 2; ‖η‖² / 4)`. Its argument is the squared norm divided
@@ -196,8 +199,9 @@ theorem integral_exp_inner_uniformSphereMeasure_eq_regularizedHGFun (η : E) :
     · -- Dimension one: the normalizer is `cosh ‖η‖`.
       have hc := congrArg Complex.re
         (Complex.Gamma_one_half_mul_regularizedHGFun_sq_div_four (‖η‖ : ℂ))
-      rw [Complex.cosh_ofReal_re, show (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) by push_cast; ring,
-        Complex.Gamma_ofReal, Complex.re_ofReal_mul] at hc
+      have h12 : ((1 / 2 : ℝ) : ℂ) = 1 / 2 := by
+        rw [Complex.ofReal_div, Complex.ofReal_one, Complex.ofReal_ofNat]
+      rw [Complex.cosh_ofReal_re, ← h12, Complex.Gamma_ofReal, Complex.re_ofReal_mul] at hc
       rw [integral_exp_inner_uniformSphereMeasure_eq_cosh_norm h, ← hc, h]
       push_cast
       ring_nf
