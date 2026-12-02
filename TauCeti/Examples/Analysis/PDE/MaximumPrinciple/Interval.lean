@@ -10,7 +10,6 @@ public import TauCeti.Analysis.PDE.MaximumPrinciple.IntervalHopf
 public import TauCeti.Analysis.Sobolev.W1p.Interval.Trace
 public import TauCeti.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Calculus.ContDiff.WithLp
-public import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 
 /-!
@@ -70,24 +69,6 @@ namespace TauCeti.Examples.MaximumPrincipleInterval
 open Metric Set Filter MeasureTheory
 open scoped Real
 
-/-! ### The Euclidean line -/
-
-/-- For a function `F` of one variable, the operator `L = d² / dx²` with `a = 1` and `b = 0` sends
-`y ↦ F (y 0)` to `F''` at `x 0`. No differentiability of `F` is needed, since the coordinate is a
-linear equivalence (`ContinuousLinearEquiv.fderiv_fderiv_comp_right_apply`). -/
-private theorem sum_mul_fderiv_fderiv_add_fderiv_comp_coord (F : ℝ → ℝ)
-    (x : EuclideanSpace ℝ (Fin 1)) :
-    ∑ i, ∑ j, (1 : Matrix (Fin 1) (Fin 1) ℝ) i j *
-        fderiv ℝ (fderiv ℝ fun y : EuclideanSpace ℝ (Fin 1) ↦ F (y 0)) x
-          (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) +
-      fderiv ℝ (fun y : EuclideanSpace ℝ (Fin 1) ↦ F (y 0)) x 0 =
-    deriv (deriv F) (x 0) := by
-  have he : (fun y : EuclideanSpace ℝ (Fin 1) ↦ F (y 0)) =
-      F ∘ PiLp.equivOfUnique 2 ℝ fun _ : Fin 1 ↦ ℝ :=
-    rfl
-  rw [he]
-  simp [ContinuousLinearEquiv.fderiv_fderiv_comp_right_apply]
-
 /-! ### The sign condition: `sin x` on `[0, π]` -/
 
 /-- `u = sin x` solves `u'' = -u`: with `a = 1` and `b = 0`, `L u = -sin x`. -/
@@ -97,7 +78,7 @@ theorem sum_mul_fderiv_fderiv_add_fderiv_sin (x : EuclideanSpace ℝ (Fin 1)) :
           (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) +
       fderiv ℝ (fun y : EuclideanSpace ℝ (Fin 1) ↦ Real.sin (y 0)) x 0 =
     -Real.sin (x 0) := by
-  rw [sum_mul_fderiv_fderiv_add_fderiv_comp_coord]
+  rw [TauCeti.PDE.sum_mul_fderiv_fderiv_add_fderiv_fin_one]
   simp [Real.deriv_sin, Real.deriv_cos']
 
 /-- **The sign condition of the weak maximum principle is necessary.** On `[0, π]`, the closed
@@ -126,12 +107,12 @@ theorem not_forall_le_zero_of_neg_mul_le_sum_mul_fderiv_fderiv_add_fderiv :
     (fun x hx ↦ ?_) (mem_closedBall_self (by positivity))
   · norm_num at hle
   · -- The frontier is the sphere: the two endpoints `0` and `π`, where `sin` vanishes.
-    rw [frontier_closedBall _ (by positivity), mem_sphere, dist_eq_norm,
-      EuclideanSpace.norm_fin_one, PiLp.sub_apply] at hx
-    simp only [PiLp.single_apply, ↓reduceIte] at hx
-    rcases (abs_eq (by positivity)).1 hx with hx | hx
-    · rw [show x 0 = π by linarith, Real.sin_pi]
-    · rw [show x 0 = 0 by linarith, Real.sin_zero]
+    rw [frontier_closedBall _ (by positivity), EuclideanSpace.mem_sphere_fin_one (by positivity)]
+      at hx
+    simp only [PiLp.single_apply, ↓reduceIte, sub_self, add_halves] at hx
+    rcases hx with hx | hx
+    · rw [hx, Real.sin_zero]
+    · rw [hx, Real.sin_pi]
 
 /-! ### Supersolutions: `x (1 - x)` on `[0, 1]` -/
 
@@ -144,8 +125,9 @@ theorem sum_mul_fderiv_fderiv_add_fderiv_mul_one_sub (x : EuclideanSpace ℝ (Fi
   have hD : deriv (fun t : ℝ ↦ t * (1 - t)) = fun t ↦ 1 - 2 * t := funext fun t ↦ by
     rw [((hasDerivAt_id' t).fun_mul ((hasDerivAt_id' t).const_sub 1)).deriv]
     ring
-  rw [sum_mul_fderiv_fderiv_add_fderiv_comp_coord fun t ↦ t * (1 - t), hD,
-    (((hasDerivAt_id' (x 0)).const_mul 2).const_sub 1).deriv]
+  rw [TauCeti.PDE.sum_mul_fderiv_fderiv_add_fderiv_fin_one _ fun t ↦ t * (1 - t), hD,
+    (((hasDerivAt_id' (x 0)).const_mul 2).const_sub 1).deriv, Matrix.one_apply_eq,
+    PiLp.zero_apply]
   ring
 
 /-- **The weak minimum principle for the supersolution `x (1 - x)`.** On `[0, 1]`, the closed ball
@@ -162,14 +144,9 @@ theorem zero_le_mul_one_sub_of_mem_closedBall {x : EuclideanSpace ℝ (Fin 1)}
     (fun _ _ ↦ le_rfl) le_rfl (by fun_prop) (fun x _ ↦ by fun_prop)
     (fun x _ ↦ by rw [sum_mul_fderiv_fderiv_add_fderiv_mul_one_sub]; norm_num) (fun x hx ↦ ?_) hx
   -- The frontier is the sphere: the two endpoints `0` and `1`, where `x (1 - x)` vanishes.
-  rw [frontier_closedBall _ (by norm_num), mem_sphere, dist_eq_norm, EuclideanSpace.norm_fin_one,
-    PiLp.sub_apply] at hx
+  rw [frontier_closedBall _ (by norm_num), EuclideanSpace.mem_sphere_fin_one (by norm_num)] at hx
   simp only [PiLp.single_apply, ↓reduceIte] at hx
-  rcases (abs_eq (by norm_num)).1 hx with hx | hx
-  · rw [show x 0 = 1 by linarith]
-    norm_num
-  · rw [show x 0 = 0 by linarith]
-    norm_num
+  rcases hx with hx | hx <;> rw [hx] <;> norm_num
 
 /-- **A supersolution may have an interior maximum.** The supersolution `x (1 - x)` of
 `zero_le_mul_one_sub_of_mem_closedBall` attains its maximum over `[0, 1]` at the interior point
@@ -198,7 +175,9 @@ theorem sum_mul_fderiv_fderiv_add_fderiv_neg_add_one (x : EuclideanSpace ℝ (Fi
       fderiv ℝ (fun y : EuclideanSpace ℝ (Fin 1) ↦ -(y 0 + 1)) x 0 = 0 := by
   have hD : deriv (fun t : ℝ ↦ -(t + 1)) = fun _ ↦ -1 := funext fun t ↦ by
     rw [((hasDerivAt_id' t).add_const 1).fun_neg.deriv]
-  rw [sum_mul_fderiv_fderiv_add_fderiv_comp_coord fun t ↦ -(t + 1), hD, deriv_const]
+  rw [TauCeti.PDE.sum_mul_fderiv_fderiv_add_fderiv_fin_one _ fun t ↦ -(t + 1), hD, deriv_const,
+    PiLp.zero_apply]
+  ring
 
 /-- **Classical Hopf on `(-1, 1)`.** The function `v = -(x + 1)` is a subsolution of `L v = v''`
 with `c = 0` on the ball `(-1, 1)` of radius `1` about `0`, and is strictly below its value `0` at
@@ -218,10 +197,9 @@ theorem exists_pos_mul_le_sub_neg_add_one :
     (by fun_prop : Continuous fun y : EuclideanSpace ℝ (Fin 1) ↦ -(y 0 + 1)).continuousWithinAt
     (fun x _ ↦ by rw [sum_mul_fderiv_fderiv_add_fderiv_neg_add_one, zero_mul])
     (fun x hx ↦ ?_) (Or.inl fun _ _ ↦ rfl)
-  · rw [mem_sphere, dist_eq_norm, EuclideanSpace.norm_fin_one]
+  · rw [EuclideanSpace.mem_sphere_fin_one zero_le_one]
     simp
-  · rw [mem_ball, dist_eq_norm, EuclideanSpace.norm_fin_one] at hx
-    simp only [sub_zero, abs_lt] at hx
+  · rw [EuclideanSpace.mem_ball_fin_one, PiLp.zero_apply] at hx
     simp only [PiLp.single_apply, ↓reduceIte]
     linarith [hx.1]
 
