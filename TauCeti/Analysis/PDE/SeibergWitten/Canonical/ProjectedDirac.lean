@@ -176,6 +176,27 @@ theorem sum_smul_ι_apply_eq_ι_apply_of_zeroOneFlat_apply_eq {ψ : positiveHalf
 
 end Orthogonal
 
+/-! ### The norm of a Clifford sum over an orthonormal basis -/
+
+/-- **The Clifford sum over an orthonormal basis of a four-space is at most twice the `ℓ²` norm of
+its entries**: `‖∑ₖ c(eₖ) yₖ‖ ≤ 2 √(∑ₖ ‖yₖ‖²)`, since each `c(eₖ)` is an isometry and the basis has
+four elements. For `yₖ = ∇_{eₖ} β` this bounds the Dirac operator by the covariant derivative:
+`|D β| ≤ 2 |∇β|`. -/
+theorem norm_sum_ι_apply_le_two_mul_sqrt (hQ : ∀ v, Q v = -‖v‖ ^ 2)
+    (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)) {κ : Type*} [Fintype κ]
+    (e : OrthonormalBasis κ ℝ V) (y : κ → W) :
+    ‖∑ k, ρ (ι Q (e k)) (y k)‖ ≤ 2 * √(∑ k, ‖y k‖ ^ 2) := by
+  refine (norm_sum_le _ _).trans ?_
+  simp only [norm_map_ι_apply hQ hρ, e.orthonormal.1, one_mul]
+  -- Cauchy–Schwarz over the four elements of the basis.
+  have hcard : (Fintype.card κ : ℝ) = 4 := by
+    rw [← finrank_eq_card_basis e.toBasis, Fact.out (p := finrank ℝ V = 4), Nat.cast_ofNat]
+  have hcs : (∑ k, ‖y k‖) ^ 2 ≤ 4 * ∑ k, ‖y k‖ ^ 2 := by
+    simpa [hcard] using sq_sum_le_card_mul_sum_sq (s := Finset.univ) (f := fun k ↦ ‖y k‖)
+  calc ∑ k, ‖y k‖ ≤ √(4 * ∑ k, ‖y k‖ ^ 2) := Real.le_sqrt_of_sq_le hcs
+    _ = 2 * √(∑ k, ‖y k‖ ^ 2) := by
+      rw [Real.sqrt_mul (by norm_num), show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq two_pos.le]
+
 /-! ### The bound on `∂bar_a α` in a unitary frame -/
 
 section Frame
@@ -223,15 +244,7 @@ theorem norm_le_norm_mul_sqrt_div_four_add_sqrt_of_sum_ι_apply_eq_zero
       Real.sqrt_div' _ (by norm_num : (0 : ℝ) ≤ 4), show (4 : ℝ) = 2 ^ 2 by norm_num,
       Real.sqrt_sq two_pos.le]
   -- Each `c(eₖ)` is an isometry, and Cauchy–Schwarz bounds `∑ₖ ‖yₖ‖` by `2 |∇β|`.
-  have hy : ‖∑ k, ρ (ι Q (e k)) (y k)‖ ≤ 2 * √(∑ k, ‖y k‖ ^ 2) := by
-    refine (norm_sum_le _ _).trans ?_
-    simp only [norm_map_ι_apply hQ hρ, e.orthonormal.1, one_mul]
-    have hcs : (∑ k, ‖y k‖) ^ 2 ≤ 4 * ∑ k, ‖y k‖ ^ 2 := by
-      simpa using sq_sum_le_card_mul_sum_sq (s := Finset.univ) (f := fun k ↦ ‖y k‖)
-    calc ∑ k, ‖y k‖ ≤ √(4 * ∑ k, ‖y k‖ ^ 2) := Real.le_sqrt_of_sq_le hcs
-      _ = 2 * √(∑ k, ‖y k‖ ^ 2) := by
-        rw [Real.sqrt_mul (by norm_num), show (4 : ℝ) = 2 ^ 2 by norm_num,
-          Real.sqrt_sq two_pos.le]
+  have hy := norm_sum_ι_apply_le_two_mul_sqrt hQ hρ e y
   have heq := two_mul_norm_mul_norm_eq_norm_sum_ι_apply_of_sum_ι_apply_eq_zero hQ hJ e hg₁ hp hρ
     hu₀ hD hdirac
   simp only [map_add, map_smul, Finset.sum_add_distrib, ← Finset.smul_sum, hu₀₁, mul_one] at heq
