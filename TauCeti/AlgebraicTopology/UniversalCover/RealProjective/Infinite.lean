@@ -50,7 +50,10 @@ CW complex `⋃ₙ ℝPⁿ`; both are `K(ℤ/2, 1)` spaces.
   exactly when they are equal or antipodal.
 * `TauCeti.InfiniteRealProjectiveSpace.isQuotientCoveringMap_mk`: the quotient map is a quotient
   covering map with group `ℤˣ` (in particular a quotient map,
-  `TauCeti.InfiniteRealProjectiveSpace.isQuotientMap_mk`).
+  `TauCeti.InfiniteRealProjectiveSpace.isQuotientMap_mk`, and an open quotient map,
+  `TauCeti.InfiniteRealProjectiveSpace.isOpenQuotientMap_mk`).
+* `TauCeti.InfiniteRealProjectiveSpace.continuous_lift`,
+  `TauCeti.InfiniteRealProjectiveSpace.continuousAt_lift`: continuity of lifted functions.
 * `TauCeti.InfiniteRealProjectiveSpace.isEilenbergMacLaneSpaceOne`,
   `TauCeti.InfiniteRealProjectiveSpace.isEilenbergMacLaneSpaceOne_zmod`: `ℝP^∞` is a `K(ℤ/2, 1)`.
 * `TauCeti.InfiniteRealProjectiveSpace.not_subsingleton_singularHomology_one_zmod_two`:
@@ -147,6 +150,23 @@ theorem isQuotientMap_mk : Topology.IsQuotientMap mk :=
 /-- The quotient map from the sphere to `ℝP^∞` is continuous. -/
 theorem continuous_mk : Continuous mk :=
   isQuotientMap_mk.continuous
+
+/-- The quotient map from the sphere to `ℝP^∞` is an open quotient map. -/
+theorem isOpenQuotientMap_mk : IsOpenQuotientMap mk :=
+  isQuotientCoveringMap_mk.isOpenQuotientMap
+
+/-- The lift of a continuous antipodal-invariant function is continuous. -/
+theorem continuous_lift {α : Type*} [TopologicalSpace α] {f : sphere (0 : ℓ^2(ℕ, ℝ)) 1 → α}
+    (h : ∀ x, f (-x) = f x) (hf : Continuous f) :
+    Continuous (InfiniteRealProjectiveSpace.lift f h) :=
+  isQuotientMap_mk.continuous_iff.2 hf
+
+/-- The lift of an antipodal-invariant function is continuous at the class of every unit vector
+at which the function is continuous, because the quotient map is open. -/
+theorem continuousAt_lift {α : Type*} [TopologicalSpace α] {f : sphere (0 : ℓ^2(ℕ, ℝ)) 1 → α}
+    (h : ∀ x, f (-x) = f x) {x : sphere (0 : ℓ^2(ℕ, ℝ)) 1} (hf : ContinuousAt f x) :
+    ContinuousAt (InfiniteRealProjectiveSpace.lift f h) (mk x) :=
+  isOpenQuotientMap_mk.continuousAt_comp_iff.1 hf
 
 /-- `ℝP^∞` is path-connected, as a continuous image of the contractible sphere `S^∞`. -/
 instance instPathConnectedSpace : PathConnectedSpace InfiniteRealProjectiveSpace :=
