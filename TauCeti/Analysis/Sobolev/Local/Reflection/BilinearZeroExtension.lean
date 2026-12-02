@@ -13,11 +13,26 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.Local
 /-!
 # Weak Leibniz rule for extension by zero across the real axis
 
-For finite exponents satisfying the Hölder conditions, the weak derivative of a bilinear product
-extends by zero across the real axis if the first factor and its weak derivative already do so.
-On each disc centered on the real axis, `TauCeti.HasWeakFDerivOn.planarReflection` extends
-the other factor evenly. `TauCeti.HasWeakFDerivOn.bilin_of_memLp` then gives the two weak
-derivative terms on the full disc.
+A bilinear product of two Sobolev functions on the upper part of a planar domain extends by zero
+across the real axis, with the zero-extended Leibniz derivative, as soon as one factor and its
+weak derivative already extend by zero; the other factor may have a nonzero trace on the axis.
+This is the product step of the Green formula for Sobolev functions with a boundary condition on
+the real axis.
+
+## Main results
+
+* `TauCeti.HasWeakFDerivOn.indicator_setOf_im_pos_of_axis`: a weak derivative extends by zero
+  across the real axis once the extension holds near each real point of the domain.
+* `TauCeti.MemLpLoc.indicator_setOf_im_pos`: the zero extension of a locally `Lᵖ` function on the
+  upper part is locally `Lᵖ`.
+* `TauCeti.HasWeakFDerivOn.indicator_setOf_im_pos_bilin`: the bilinear Leibniz rule for zero
+  extension, for finite exponents satisfying the Hölder conditions.
+
+## Implementation notes
+
+Near the axis, the second factor is extended evenly by
+`TauCeti.HasWeakFDerivOn.planarReflection`, and `TauCeti.HasWeakFDerivOn.bilin_of_memLp` gives
+the product rule on the full disc.
 -/
 
 public section
