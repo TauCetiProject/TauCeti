@@ -54,10 +54,9 @@ theorem finite_iff_baseChange_and_localized
   classical
   refine ⟨fun _ ↦ ⟨inferInstance, fun _ _ ↦ inferInstance⟩, ?_⟩
   rintro ⟨hS, hloc⟩
-  obtain ⟨P, hP, hPS⟩ := Submodule.exists_fg_baseChange_eq_top (R := R) (A := S) (M := M)
+  obtain ⟨P, hP, hPS⟩ := Submodule.exists_fg_baseChange_eq_top_iff.mpr hS
   have hfg (g : G) : ∃ Q : Submodule R M, Q.FG ∧ Q.baseChange (Localization.Away g.val) = ⊤ := by
-    have := hloc g.val g.property
-    exact Submodule.exists_fg_baseChange_eq_top
+    exact Submodule.exists_fg_baseChange_eq_top_iff.mpr (hloc g.val g.property)
   choose Q hQ hQg using hfg
   let N := P ⊔ ⨆ g : G, Q g
   have hN : N.FG := hP.sup (Submodule.fg_iSup _ hQ)
