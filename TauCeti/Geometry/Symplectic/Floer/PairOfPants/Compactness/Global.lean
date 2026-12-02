@@ -515,7 +515,6 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_thricePunc
     exact TauCeti.MeasureTheory.le_setIntegral_of_ofReal_le_withDensity measurableSet_ball
       isOpen_thricePuncturedSphereReal.measurableSet
       (ω.integrableOn_and_setIntegral_floerEnergyDensity_le isOpen_thricePuncturedSphereReal
-        (measurableSet_ball.inter isOpen_thricePuncturedSphereReal.measurableSet)
         inter_subset_right ((hu _).of_le (by norm_num))
         (contDiffOn_uncurry_pairOfPantsPerturbation hH (fun q ↦ (hHs q).of_le (by norm_num)) 1)
         (contDiffOn_uncurry_pairOfPantsPerturbation hH (fun q ↦ (hHs q).of_le (by norm_num)) I)
