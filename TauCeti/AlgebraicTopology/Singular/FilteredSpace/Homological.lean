@@ -1,0 +1,173 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Indexing
+public import TauCeti.AlgebraicTopology.Singular.FilteredSpace.Basic
+
+/-!
+# The homological spectral sequence of a filtered space
+
+Let `X : ℤ → Set Y` be an increasing family of subsets of a topological space `Y`. The spectral
+sequence of the filtration of the singular chains of `Y` by those of the `X p`
+(`TauCeti.filteredSpaceSpectralSequence`) is written in the indexing of
+`CochainComplex.spectralSequence`: its first page is numbered `2`, and it holds the relative
+homology of the step `(X (q + 1), X q)` at the position `(p, q)` with `p + q = -n`. This file writes
+the same spectral sequence in the classical homological `E¹` indexing
+(`TauCeti.filteredSpaceHomologicalSpectralSequence`), the reindexing
+`CochainComplex.homologicalFiltrationSpectralSequence` of the filtration of the singular chains.
+Its differentials are `d_r : E^r_{p,q} ⟶ E^r_{p-r,q+r-1}`, and
+
+* **First page.** `E¹_{p,q}` is the relative singular homology `H_{p+q}(X p, X (p - 1))` of the
+  `p`th step (`TauCeti.filteredSpaceHomologicalSpectralSequenceFirstPageXIso`), and it vanishes
+  when `p + q < 0` (`TauCeti.isZero_filteredSpaceHomologicalSpectralSequence_page_one_X`). So the
+  first index `p` is the position of the step in the filtration and `p + q` is the degree of the
+  homology, and the first page is the relative homology of the steps without a shift.
+* **First differential.** `d¹ : E¹_{p+1,q} ⟶ E¹_{p,q}` is the connecting map
+  `H_{n+1}(X (p + 1), X p) ⟶ Hₙ(X p, X (p - 1))` of the triple `(X (p + 1), X p, X (p - 1))`
+  (`TauCeti.filteredSpaceHomologicalSpectralSequence_first_page_d_eq`), which need not vanish.
+* **Convergence.** When `X a = ∅` and `X b = Y`, the filtration is finite and on every late enough
+  page `E^r_{p,q}` is the graded piece `F_p H_{p+q} / F_{p-1} H_{p+q}` of the filtration of
+  `H_{p+q}(Y)` by the images of the homology of the `X p`
+  (`TauCeti.filteredSpaceHomologicalSpectralSequencePageXIsoGradedOfFinite`). The abutment is
+  identified with the homology of `Y` by `TauCeti.chainFiltrationAbutmentIso`, and the pieces of
+  its filtration with these images by
+  `TauCeti.range_filteredSpaceAbutmentFiltrationι_comp_chainFiltrationAbutmentIso_hom`.
+
+For the sublevels `X p = {f ≤ a p}` of a function, cut at the levels `a p`, the first page holds
+the relative homology of the bands `(M_{a p}, M_{a (p - 1)})`, indexed by the position `p` of the
+band, as in the critical-band spectral sequences of Morse and Morse–Bott functions.
+
+## References
+
+* J. McCleary, *A User's Guide to Spectral Sequences*, 2nd ed., Cambridge Studies in Advanced
+  Mathematics 58, Cambridge University Press, 2001, Section 2.2, the spectral sequence of a filtered
+  complex in the homological indexing.
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory Limits AlgebraicTopology
+
+universe w v u
+
+namespace TauCeti
+
+variable {A : Type u} [Category.{v} A] [Abelian A] {Y : TopCat.{w}} [HasCoproducts.{w} A] (R : A)
+  {X : ℤ → Set Y} (hX : Monotone X)
+
+/-- **The homological spectral sequence of a filtered space.** For an increasing family
+`X : ℤ → Set Y` of subsets of a space `Y`, this is the spectral sequence of the filtration of the
+singular chains of `Y` by those of the `X p`, in the classical homological indexing: it starts on
+page `1`, its differentials are `d_r : E^r_{p,q} ⟶ E^r_{p-r,q+r-1}`, and `E¹_{p,q}` is the
+relative singular homology `H_{p+q}(X p, X (p - 1))`
+(`TauCeti.filteredSpaceHomologicalSpectralSequenceFirstPageXIso`). Its page `r` is page `r + 1` of
+`TauCeti.filteredSpaceSpectralSequence`, reindexed along
+`CochainComplex.homologicalFiltrationBidegreeEquiv`. -/
+abbrev filteredSpaceHomologicalSpectralSequence :
+    SpectralSequence A (fun r ↦ ComplexShape.up' (⟨-r, r - 1⟩ : ℤ × ℤ)) 1 :=
+  CochainComplex.homologicalFiltrationSpectralSequence _
+    (monotone_chainFiltration ((singularChainComplexFunctor A).obj R) hX)
+
+/-- **The first page of the homological spectral sequence of a filtered space.** The object
+`E¹_{p,q}` is the relative singular homology `Hₙ(X p, X (p - 1))`, where `n = p + q`. The indices
+`p - 1` and `p` of the pair are given as `a` and `b` together with equations, for flexibility. -/
+def filteredSpaceHomologicalSpectralSequenceFirstPageXIso (p q a b : ℤ) (ha : a = p - 1)
+    (hb : b = p) (n : ℕ) (hn : p + q = n) :
+    ((filteredSpaceHomologicalSpectralSequence R hX).page 1).X (p, q) ≅
+      (TopPair.ofInclusion (hX (by lia : a ≤ b))).singularHomology R n :=
+  CochainComplex.homologicalFiltrationSpectralSequencePageXIso _ _ 1 2 le_rfl rfl p q _ _ rfl
+      rfl ≪≫
+    filteredSpaceSpectralSequenceFirstPageXIso R hX _ a b ha (by dsimp; lia) _ rfl n
+      (by dsimp; lia)
+
+/-- `TauCeti.filteredSpaceHomologicalSpectralSequenceFirstPageXIso` is the identification
+`CochainComplex.homologicalFiltrationSpectralSequencePageXIso` of `E¹_{p,q}` with the object at
+`(1 - 2p - q, p - 1)` on the first page of `TauCeti.filteredSpaceSpectralSequence`, followed by the
+identification `TauCeti.filteredSpaceSpectralSequenceFirstPageXIso` of that object with relative
+singular homology. -/
+lemma filteredSpaceHomologicalSpectralSequenceFirstPageXIso_hom (p q a b : ℤ) (ha : a = p - 1)
+    (hb : b = p) (n : ℕ) (hn : p + q = n) :
+    (filteredSpaceHomologicalSpectralSequenceFirstPageXIso R hX p q a b ha hb n hn).hom =
+      (CochainComplex.homologicalFiltrationSpectralSequencePageXIso _ _ 1 2 le_rfl rfl p q _ _ rfl
+          rfl).hom ≫
+        (filteredSpaceSpectralSequenceFirstPageXIso R hX _ a b ha (by dsimp; lia) _ rfl n
+          (by dsimp; lia)).hom :=
+  (rfl)
+
+/-- The first page of the homological spectral sequence of a filtered space vanishes in negative
+total degree `p + q`, since there is no singular homology in negative degrees. -/
+lemma isZero_filteredSpaceHomologicalSpectralSequence_page_one_X (p q : ℤ) (h : p + q < 0) :
+    IsZero (((filteredSpaceHomologicalSpectralSequence R hX).page 1).X (p, q)) :=
+  (isZero_filteredSpaceSpectralSequence_page_two_X R hX (1 - 2 * p - q, p - 1)
+    (by dsimp; lia)).of_iso
+    (CochainComplex.homologicalFiltrationSpectralSequencePageXIso _ _ 1 2 le_rfl rfl p q _ _ rfl
+      rfl)
+
+/-- The first differential of `TauCeti.filteredSpaceSpectralSequence`, from `(c, k)` to
+`(c + 2, k - 1)`, is the connecting map of the triple `(X (k + 1), X k, X (k - 1))`
+(`TauCeti.filteredSpaceSpectralSequence_first_page_d_eq`), with all indices given together with
+equations. -/
+private lemma filteredSpaceSpectralSequence_first_page_d_eq_of_eq (c k c' k' a₀ a₁ a₂ : ℤ) (n : ℕ)
+    (hk : k = a₁) (h₀ : a₀ = a₁ - 1) (h₂ : a₂ = a₁ + 1) (hc' : c' = c + 2) (hk' : k' = k - 1)
+    (hn : c + k = -(n + 1 : ℕ)) :
+    ((filteredSpaceSpectralSequence R hX).page 2).d (c, k) (c', k') =
+      (filteredSpaceSpectralSequenceFirstPageXIso R hX (c, k) a₁ a₂ hk.symm (by dsimp; lia)
+          (c + k) rfl (n + 1) hn).hom ≫
+        (TopTriple.ofInclusions (hX (by lia : a₀ ≤ a₁))
+          (hX (by lia : a₁ ≤ a₂))).singularHomologyδ R (n + 1) n ≫
+          (filteredSpaceSpectralSequenceFirstPageXIso R hX (c', k') a₀ a₁ (by dsimp; lia)
+            (by dsimp; lia) (c' + k') rfl n (by lia)).inv := by
+  subst hk h₀ h₂ hc' hk'
+  rw [filteredSpaceSpectralSequence_first_page_d_eq R hX k c n hn,
+    filteredSpaceSpectralSequenceFirstPageXIso_congr R hX (c + 2, k - 1) (k - 1) k rfl (by lia)
+      (c + k + 1) (c + 2 + (k - 1)) (by lia) rfl n (by lia) (by lia)]
+
+/-- **The first differential of the homological spectral sequence of a filtered space.** Under the
+identifications of the first page with relative singular homology, the differential
+`d¹ : E¹_{p+1,q} ⟶ E¹_{p,q}` is the connecting map
+`Hₙ₊₁(X (p + 1), X p) ⟶ Hₙ(X p, X (p - 1))` of the triple `(X (p + 1), X p, X (p - 1))`, where
+`n = p + q`. -/
+theorem filteredSpaceHomologicalSpectralSequence_first_page_d_eq (p q : ℤ) (n : ℕ)
+    (hn : p + q = n) :
+    ((filteredSpaceHomologicalSpectralSequence R hX).page 1).d (p + 1, q) (p, q) =
+      (filteredSpaceHomologicalSpectralSequenceFirstPageXIso R hX (p + 1) q p (p + 1) (by lia) rfl
+          (n + 1) (by push_cast; lia)).hom ≫
+        (TopTriple.ofInclusions (hX (by lia : p - 1 ≤ p))
+          (hX (by lia : p ≤ p + 1))).singularHomologyδ R (n + 1) n ≫
+          (filteredSpaceHomologicalSpectralSequenceFirstPageXIso R hX p q (p - 1) p rfl rfl n
+            hn).inv := by
+  -- Both sides are compared with the first differential of `TauCeti.filteredSpaceSpectralSequence`
+  -- through the identification of the pages of the two indexings.
+  have h := CochainComplex.homologicalFiltrationSpectralSequencePageXIso_hom_d _
+    (monotone_chainFiltration ((singularChainComplexFunctor A).obj R) hX) 1 2 le_rfl rfl (p + 1) q
+    p q
+  rw [filteredSpaceSpectralSequence_first_page_d_eq_of_eq R hX _ _ _ _ (p - 1) p (p + 1) n (by lia)
+    rfl rfl (by lia) (by lia) (by lia)] at h
+  refine ((Iso.eq_comp_inv _).2 h.symm).trans ?_
+  simp only [filteredSpaceHomologicalSpectralSequenceFirstPageXIso, Iso.trans_hom, Iso.trans_inv,
+    Category.assoc]
+  -- The pages of the two indexings agree only up to unfolding, so `simp` cannot reassociate the
+  -- last composite and it is reassociated as a term.
+  exact congrArg (_ ≫ ·) (congrArg (_ ≫ ·) (Category.assoc _ _ _))
+
+/-- **Strong convergence of the homological spectral sequence of a finite filtration of a
+space.** If `X a = ∅` and `X b` is all of `Y`, then on every page `r ≥ 1` with `p - r ≤ a` and
+`b ≤ p + r - 1`, the object at `(p, q)` is the graded piece `F_p H / F_{p-1} H` of the filtration
+of the abutment in total degree `p + q`, which is `H_{p+q}(Y)` by
+`TauCeti.chainFiltrationAbutmentIso`; its `p`th piece is the image of `H_{p+q}(X p)`
+(`TauCeti.range_filteredSpaceAbutmentFiltrationι_comp_chainFiltrationAbutmentIso_hom`). -/
+def filteredSpaceHomologicalSpectralSequencePageXIsoGradedOfFinite {a b : ℤ} (ha : X a = ∅)
+    (hb : X b = Set.univ) (r : ℤ) (hr : 1 ≤ r) (p q : ℤ) (hra : p - r ≤ a)
+    (hrb : b ≤ p + r - 1) :
+    ((filteredSpaceHomologicalSpectralSequence R hX).page r).X (p, q) ≅
+      cokernel ((filteredSpaceSpectralObject R hX).abutmentFiltrationMap (p - 1) (-(p + q))) :=
+  CochainComplex.homologicalFiltrationSpectralSequencePageXIsoGradedOfFinite _ _
+    (singularChainFiltration_eq_bot R ha) (chainFiltration_eq_top _ hb) r hr p q hra hrb
+
+end TauCeti

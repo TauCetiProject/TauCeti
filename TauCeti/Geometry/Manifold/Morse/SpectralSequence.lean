@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.SpectralSequence.Degeneration
-public import TauCeti.AlgebraicTopology.Singular.FilteredSpace.Basic
+public import TauCeti.AlgebraicTopology.Singular.FilteredSpace.Homological
 public import TauCeti.Geometry.Manifold.Morse.Cell.Homology
 import TauCeti.Geometry.Manifold.Morse.Generic.Inequalities
 
@@ -45,7 +45,12 @@ For a Morse function the first page is then free on the critical points
 the `q`th band, by Milnor's cell attachment theorem in homology
 (`TauCeti.IsMorse.nonempty_singularHomology_sublevelPair_iso_sigma`). In particular it vanishes when
 the band has no critical point of index `n`, and over a division ring its dimension is the number
-of these critical points times the dimension of the coefficients. For a Morse–Bott function the
+of these critical points times the dimension of the coefficients. In the homological indexing
+(`TauCeti.filteredSpaceHomologicalSpectralSequence`), the object `E¹_{p,q}` is free on the critical
+points of index `p + q` in the band `f⁻¹[a (p - 1), a p]`
+(`TauCeti.IsMorse.nonempty_filteredSpaceHomologicalSpectralSequence_page_one_X_iso_sigma`): the
+first index is the position of the band in the filtration, and the Morse index is the total
+degree. For a Morse–Bott function the
 object at `(p, q)` is instead the relative homology of the lower sublevel with the negative disc
 bundles of the critical submanifolds in the band attached, by Bott's theorem
 (`TauCeti.Geometry.Manifold.Morse.Bott.SpectralSequence`).
@@ -104,6 +109,9 @@ which records only the dimensions.
   the morphism induced by a map `g` with `f' ∘ g ≤ f` is the map of the critical parts of the bands.
 * `TauCeti.IsMorse.nonempty_filteredSpaceSpectralSequence_page_two_X_iso_sigma`: the first page is
   free on the critical points of the band.
+* `TauCeti.IsMorse.nonempty_filteredSpaceHomologicalSpectralSequence_page_one_X_iso_sigma`: the
+  same in the homological indexing, with `E¹_{p,q}` free on the critical points of index `p + q`
+  in the `p`th band.
 * `TauCeti.IsMorse.isZero_filteredSpaceSpectralSequence_page_two_X`: it vanishes in a total degree
   in which the band has no critical point.
 * `TauCeti.IsMorse.finrank_filteredSpaceSpectralSequence_page_two_X`: its dimension over a
@@ -443,6 +451,29 @@ theorem IsMorse.nonempty_filteredSpaceSpectralSequence_page_two_X_iso_sigma (hf 
       fun _ ↦ Iff.rfl
   exact ⟨filteredSpaceSpectralSequenceFirstPageXIso R ((sublevel_mono f).comp ha) pq pq.2
     (pq.2 + 1) rfl rfl _ rfl n hn ≪≫ e ≪≫ Sigma.whiskerEquiv σ fun _ ↦ Iso.refl R⟩
+
+/-- **The homological first page of a critical-band filtration is free on the critical
+points.** Let `f` be a Morse function and `a : ℤ → ℝ` monotone, and let the band
+`f⁻¹[a (p - 1), a p]` be a critical band: compact with at most one critical value, lying strictly
+between `a (p - 1)` and `a p`. Then in the homological spectral sequence of the filtration
+`p ↦ {f ≤ a p}` (`TauCeti.filteredSpaceHomologicalSpectralSequence`), the object `E¹_{p,q}` is the
+coproduct of one copy of `R` for each critical point of index `p + q` with value in
+`(a (p - 1), a p]`. So the first index `p` is the position of the band in the filtration, not the
+index of the critical points, which is the total degree. -/
+theorem IsMorse.nonempty_filteredSpaceHomologicalSpectralSequence_page_one_X_iso_sigma
+    (hf : IsMorse I f) (ha : Monotone a) {p : ℤ} (hband : IsCriticalBand I f (a (p - 1)) (a p))
+    (q : ℤ) (n : ℕ) (hn : p + q = n) :
+    Nonempty (((filteredSpaceHomologicalSpectralSequence (Y := TopCat.of M) R
+        ((sublevel_mono f).comp ha)).page 1).X (p, q) ≅
+      ∐ fun _ : {x : ↥(criticalPoints I f ∩ f ⁻¹' Ioc (a (p - 1)) (a p)) //
+        manifoldMorseIndex I f x = n} ↦ R) := by
+  -- `E¹_{p,q}` is the object at `(1 - 2p - q, p - 1)` on the first page of
+  -- `TauCeti.filteredSpaceSpectralSequence`.
+  obtain ⟨e⟩ := hf.nonempty_filteredSpaceSpectralSequence_page_two_X_iso_sigma R ha (q := p - 1)
+    (by rwa [sub_add_cancel]) (1 - 2 * p - q, p - 1) rfl n (by dsimp; lia)
+  rw [sub_add_cancel] at e
+  exact ⟨CochainComplex.homologicalFiltrationSpectralSequencePageXIso _ _ 1 2 le_rfl rfl p q _ _ rfl
+    rfl ≪≫ e⟩
 
 /-- **Vanishing on the first page.** Under the hypotheses of
 `TauCeti.IsMorse.nonempty_filteredSpaceSpectralSequence_page_two_X_iso_sigma`, if no critical point
