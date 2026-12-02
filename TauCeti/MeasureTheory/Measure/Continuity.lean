@@ -28,7 +28,9 @@ point `t` with `c < μ {y | t < f y}` is not maximal, hence is a right accumulat
 gives a strictly higher level `s > t` with `c < μ {y | s < f y}`.
 
 For a finite measure, the Boolean indicators of finite partial unions converge to the indicator
-of the countable union in measure.
+of the countable union in measure. More generally, for an increasing family of measurable sets
+whose union has finite measure, the measure of the symmetric difference of each set with the union
+tends to zero.
 
 ## Main statements
 
@@ -36,6 +38,8 @@ of the countable union in measure.
   `s ↦ μ {y | s < f y}`.
 * `MeasureTheory.Measure.exists_lt_lt_measure_setOf_lt`: if `c < μ {y | t < f y}`, then
   `c < μ {y | s < f y}` for some `s > t`, when the order is dense.
+* `TauCeti.tendsto_measure_symmDiff_iUnion_of_monotone`: the sets of an increasing family whose
+  union has finite measure converge in measure to the union.
 -/
 
 @[expose] public section
@@ -121,3 +125,27 @@ theorem tendsto_measureReal_ne_boolIndicator (s : ℕ → Set X)
 end BoolIndicator
 
 end MeasureTheory.Measure
+
+namespace TauCeti
+
+open MeasureTheory
+open scoped symmDiff
+
+variable {X : Type*} [MeasurableSpace X] {μ : Measure X}
+
+/-- For an increasing family of measurable sets whose union has finite measure, the measure of
+the symmetric difference of each set with the union tends to zero. -/
+theorem tendsto_measure_symmDiff_iUnion_of_monotone {ι : Type*} [Preorder ι]
+    [IsCountablyGenerated (atTop : Filter ι)] {t : ι → Set X} (ht : ∀ i, MeasurableSet (t i))
+    (hmono : Monotone t) (hμ : μ (⋃ i, t i) ≠ ∞) :
+    Tendsto (fun i ↦ μ (t i ∆ ⋃ j, t j)) atTop (𝓝 0) := by
+  have hdiff (i : ι) : μ (t i ∆ ⋃ j, t j) = μ (⋃ j, t j) - μ (t i) := by
+    rw [symmDiff_of_le (Set.subset_iUnion t i),
+      measure_sdiff (Set.subset_iUnion t i) (ht i).nullMeasurableSet
+        (ne_top_of_le_ne_top hμ (measure_mono (Set.subset_iUnion t i)))]
+  simp_rw [hdiff]
+  have := ENNReal.Tendsto.sub tendsto_const_nhds (tendsto_measure_iUnion_atTop (μ := μ) hmono)
+    (.inl hμ)
+  rwa [tsub_self] at this
+
+end TauCeti

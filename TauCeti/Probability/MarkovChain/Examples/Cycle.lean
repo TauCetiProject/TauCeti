@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 public import TauCeti.Probability.MarkovChain.Invariant
 public import TauCeti.Probability.MarkovChain.Occupation
 public import TauCeti.Probability.MarkovChain.Period
+import TauCeti.Probability.Kernel.Invariance
 
 /-!
 # A deterministic finite-cycle chain
@@ -19,11 +20,19 @@ public import TauCeti.Probability.MarkovChain.Period
 integer `n`. Its transition powers are point masses at `x + k`, every state reaches every
 other state, its period is exactly `n`, and the uniform probability is invariant.
 
+A measure is invariant exactly when all states have the same mass. Detailed balance is stronger:
+for `n ≤ 2` it holds exactly for the invariant measures, but for `n ≥ 3` it holds only for the zero
+measure, because the flux from `x` to `x + 1` is never returned in one step. So for `n ≥ 3` the
+uniform law is stationary without being reversible.
+
 Started at `x`, the path law is the point mass on the periodic trajectory `k ↦ x + k`.
 Consequently the first entrance time to `y` is almost surely `(y - x).val` (in particular `0`
 when `y = x`), while the first positive return time to `x` is almost surely `n` (and the first
 positive passage time to `y ≠ x` is `(y - x).val`). At `n = 1`, the recurrent one-state chain
-therefore has entrance time `0` and first positive return time `1`. Every state has mean return
+therefore has entrance time `0` and first positive return time `1`. More generally, almost surely
+the visit to `y` indexed by `j` occurs at time `(y - x).val + n * j`, every return gap to `y` is
+`n`, and every excursion from `y` is the word `y + 1, …, y + (n - 1)`: the return gap is the
+excursion length plus one, not the excursion length. Every state has mean return
 time `n`, is positive recurrent (hence recurrent and not transient), and has infinite Green
 function. Its cycle occupation measure is counting measure on `Fin n`, whose normalization by
 `1 / n` recovers the uniform invariant probability.
@@ -36,9 +45,19 @@ surely (for every initial measure) and in expectation (for every initial probabi
 well as the empirical occupation limits, also transfer to realizations on arbitrary measurable
 sample spaces via `ProbabilityTheory.HasLaw`.
 
+Two independent copies of the cycle, the chain of `cycleKernel n ∥ₖ cycleKernel n`, move in
+lockstep: the product kernel is deterministic, the difference `y - x` of the two coordinates is
+conserved, and `(x, y)` reaches `(x', y')` exactly when `y' - x' = y - x`. So for `n ≥ 2` the
+product of the irreducible cycle with itself is not irreducible; aperiodicity cannot be dropped
+from `ProbabilityTheory.Kernel.IsAperiodic.isIrreducible_parallelComp`. Two copies started apart
+never meet: from any initial measure `ρ`, the probability of not having met by time `m` is the
+mass `ρ {p | p.1 ≠ p.2}` of the off-diagonal, for every `m`. More strongly, any two realizations
+on a common sample space started at distinct states, independent or not, almost surely never
+meet.
+
 ## References
 
-* J. R. Norris, *Markov Chains*, Cambridge University Press, 1997, §§1.5, 1.7–1.8, and 1.10.
+* J. R. Norris, *Markov Chains*, Cambridge University Press, 1997, §§1.5 and 1.7–1.10.
 -/
 
 public section
@@ -124,19 +143,56 @@ instance : Kernel.IsIrreducible Measure.count (cycleKernel n) := by
 @[simp] theorem cycleKernel_isAperiodic_iff : (cycleKernel n).IsAperiodic ↔ n = 1 := by
   simp [Kernel.isAperiodic_iff]
 
+/-- A measure is invariant for the finite cycle exactly when every state has the mass of the
+previous one, that is when all states have the same mass. -/
+@[simp] theorem cycleKernel_invariant_iff (π : Measure (Fin n)) :
+    (cycleKernel n).Invariant π ↔ ∀ x, π {x + 1} = π {x} := by
+  -- The step `x ↦ x + 1` of the cycle is the bijection `Equiv.addRight 1`.
+  have h := Kernel.invariant_deterministic_equiv_iff (π := π) (Equiv.addRight (1 : Fin n))
+    (measurable_of_countable _)
+  simp only [Equiv.coe_addRight] at h
+  rwa [cycleKernel]
+
 /-- The uniform law is stationary for the deterministic finite cycle. -/
 theorem cycleKernel_invariant_uniformOn :
-    (cycleKernel n).Invariant (uniformOn (Set.univ : Set (Fin n))) := by
-  rw [Kernel.Invariant, cycleKernel, Measure.deterministic_comp_eq_map]
-  apply Measure.ext_iff_singleton.mpr
-  intro y
-  rw [Measure.map_apply (measurable_of_countable _) (measurableSet_singleton _)]
-  have hpre : (fun x : Fin n => x + 1) ⁻¹' {y} = {y - 1} := by
-    ext x
-    simp only [Set.mem_preimage, Set.mem_singleton_iff]
-    exact eq_sub_iff_add_eq.symm
-  rw [hpre]
-  simp [uniformOn_univ]
+    (cycleKernel n).Invariant (uniformOn (Set.univ : Set (Fin n))) :=
+  (cycleKernel_invariant_iff n _).2 fun x => by simp [uniformOn_univ]
+
+/-- **Detailed balance for the finite cycle.** For `n ≤ 2` the step `x ↦ x + 1` is an
+involution and a measure is reversible exactly when every state has the mass of the next one; for
+`n ≥ 3` a measure is reversible exactly when every state has mass zero. -/
+@[simp] theorem cycleKernel_isReversible_iff (π : Measure (Fin n)) :
+    (cycleKernel n).IsReversible π ↔ ∀ x, π {x} = if n ≤ 2 then π {x + 1} else 0 := by
+  have h2 (x : Fin n) : x + 1 + 1 = x ↔ n ≤ 2 := by
+    -- Two steps return `x` to itself exactly when `2 = 0` in `Fin n`, that is when `n ∣ 2`.
+    have hdvd : x + 1 + 1 = x ↔ n ∣ 2 := by
+      rw [← Fin.natCast_eq_zero, add_assoc, add_eq_left]
+      norm_num
+    have hn := NeZero.pos n
+    rw [hdvd, Nat.dvd_prime Nat.prime_two]
+    omega
+  simp only [cycleKernel, Kernel.isReversible_deterministic_iff, h2]
+
+/-- For `n ≤ 2` the finite cycle satisfies detailed balance for exactly its invariant measures. -/
+theorem cycleKernel_isReversible_iff_invariant (hn : n ≤ 2) (π : Measure (Fin n)) :
+    (cycleKernel n).IsReversible π ↔ (cycleKernel n).Invariant π := by
+  simp only [cycleKernel_isReversible_iff, cycleKernel_invariant_iff, hn, ↓reduceIte]
+  exact forall_congr' fun x => eq_comm
+
+/-- For `n ≥ 3` the zero measure is the only measure for which the finite cycle satisfies
+detailed balance, although the cycle has invariant probabilities. -/
+theorem cycleKernel_isReversible_iff_eq_zero (hn : 2 < n) (π : Measure (Fin n)) :
+    (cycleKernel n).IsReversible π ↔ π = 0 := by
+  simp [cycleKernel_isReversible_iff, Measure.ext_iff_singleton (μ := π), not_le.2 hn]
+
+/-- **Stationarity without detailed balance.** The uniform invariant law of the finite cycle is
+reversible exactly when `n ≤ 2`. The priority lets `simp` use this closed form before expanding
+the general characterization `cycleKernel_isReversible_iff`. -/
+@[simp high] theorem cycleKernel_isReversible_uniformOn_iff :
+    (cycleKernel n).IsReversible (uniformOn (Set.univ : Set (Fin n))) ↔ n ≤ 2 := by
+  refine ⟨fun h => not_lt.1 fun hn => ?_, fun hn =>
+    (cycleKernel_isReversible_iff_invariant n hn _).2 (cycleKernel_invariant_uniformOn n)⟩
+  exact IsProbabilityMeasure.ne_zero _ ((cycleKernel_isReversible_iff_eq_zero n hn _).1 h)
 
 /-- At every time, the distance from a point-started cycle to its invariant uniform law is
 `2 * (1 - 1 / n)`, with Mathlib's total variation normalization. -/
@@ -232,6 +288,36 @@ theorem hasLaw_hittingAfter_one_cycleKernel (x y : Fin n) :
       (Measure.dirac (if y = x then (n : WithTop ℕ) else ((y - x).val : WithTop ℕ)))
       (markovChainLaw (Measure.dirac x) (cycleKernel n)) :=
   hasLaw_dirac_of_ae_eq (ae_hittingAfter_one_cycleKernel n x y)
+
+/-! ### Successive visits, return gaps, and excursions -/
+
+/-- Started at `x`, almost surely every visit to `y` occurs on schedule: the visit indexed by `j`
+(visit zero being the first entrance) occurs at time `(y - x).val + n * j`. -/
+theorem ae_successiveVisit_cycleKernel (x y : Fin n) :
+    ∀ᵐ ω ∂markovChainLaw (Measure.dirac x) (cycleKernel n),
+      ∀ j : ℕ, successiveVisit (fun k ω => ω k) y j ω =
+        (((y - x).val + n * j : ℕ) : WithTop ℕ) := by
+  simp
+
+/-- Started at `x`, almost surely every return gap to `y` is the cycle length `n`. -/
+theorem ae_returnGap_cycleKernel (x y : Fin n) :
+    ∀ᵐ ω ∂markovChainLaw (Measure.dirac x) (cycleKernel n),
+      ∀ j : ℕ, returnGap (fun k ω => ω k) y j ω = n := by
+  simp
+
+/-- Started at `x`, each return gap to `y` has the point-mass law at `n`. For `y = x` this is the
+law of the first positive return time (`hasLaw_hittingAfter_one_cycleKernel`). -/
+theorem hasLaw_returnGap_cycleKernel (x y : Fin n) (j : ℕ) :
+    HasLaw (returnGap (fun k (ω : ℕ → Fin n) => ω k) y j) (Measure.dirac n)
+      (markovChainLaw (Measure.dirac x) (cycleKernel n)) :=
+  hasLaw_dirac_of_ae_eq ((ae_returnGap_cycleKernel n x y).mono fun _ h => h j)
+
+/-- Started at `x`, almost surely every excursion from `y` is the word `y + 1, …, y + (n - 1)`,
+of length `n - 1`. -/
+theorem ae_excursion_cycleKernel (x y : Fin n) :
+    ∀ᵐ ω ∂markovChainLaw (Measure.dirac x) (cycleKernel n),
+      ∀ j : ℕ, excursion ω y j = (List.Ico 1 n).map fun i : ℕ => y + (i : Fin n) := by
+  simp
 
 /-! ### Positive recurrence, cycle occupation, and empirical occupation limits -/
 
@@ -330,6 +416,81 @@ theorem tendsto_integral_visitCount_div_cycleKernel (ν : Measure (Fin n))
   simpa [hprob, cycleKernel_meanReturnTime, ENNReal.toReal_inv] using
     Measure.tendsto_integral_visitCount_div_markovChainLaw ν (cycleKernel n) y
 
+/-! ### Two independent copies of the cycle -/
+
+/-- Two independent copies of the finite cycle move in lockstep: the product kernel
+`cycleKernel n ∥ₖ cycleKernel n` is the deterministic kernel advancing both coordinates by one. -/
+theorem cycleKernel_parallelComp_self :
+    cycleKernel n ∥ₖ cycleKernel n =
+      Kernel.deterministic (Prod.map (· + 1) (· + 1)) (measurable_of_countable _) := by
+  ext1 p
+  simp [Kernel.parallelComp_apply, Kernel.deterministic_apply, Measure.dirac_prod_dirac, Prod.map]
+
+/-- Started at `p = (x, y)`, the path law of two independent copies of the finite cycle is the
+point mass on the trajectory `k ↦ (x + k, y + k)`. -/
+@[simp] theorem markovChainLaw_dirac_cycleKernel_parallelComp_self (p : Fin n × Fin n) :
+    markovChainLaw (Measure.dirac p) (cycleKernel n ∥ₖ cycleKernel n) =
+      Measure.dirac (fun k : ℕ => (p.1 + (k : Fin n), p.2 + (k : Fin n))) := by
+  simp only [cycleKernel_parallelComp_self, markovChainLaw_dirac_deterministic, Prod.map_iterate,
+    add_right_iterate, nsmul_one, Prod.map]
+
+/-- For any initial measure `ρ`, the path law of two independent copies of the finite cycle is the
+pushforward of `ρ` along the trajectory map `(x, y) ↦ (k ↦ (x + k, y + k))`. -/
+theorem markovChainLaw_cycleKernel_parallelComp_self (ρ : Measure (Fin n × Fin n)) :
+    markovChainLaw ρ (cycleKernel n ∥ₖ cycleKernel n) =
+      ρ.map fun (p : Fin n × Fin n) (k : ℕ) => (p.1 + (k : Fin n), p.2 + (k : Fin n)) := by
+  simp only [cycleKernel_parallelComp_self, Measure.markovChainLaw_deterministic, Prod.map_iterate,
+    add_right_iterate, nsmul_one, Prod.map]
+
+/-- In the product of two copies of the finite cycle, `p = (x, y)` reaches `q = (x', y')` exactly
+when the two pairs have the same difference, `y - x = y' - x'`. -/
+@[simp] theorem cycleKernel_parallelComp_self_reaches_iff (p q : Fin n × Fin n) :
+    (cycleKernel n ∥ₖ cycleKernel n).Reaches p q ↔ p.2 - p.1 = q.2 - q.1 := by
+  rw [cycleKernel_parallelComp_self, Kernel.reaches_deterministic]
+  simp only [Prod.map_iterate, add_right_iterate, nsmul_one, Prod.map, Prod.ext_iff]
+  constructor
+  · rintro ⟨k, h₁, h₂⟩
+    grind
+  · intro h
+    -- Advance by the gap `x' - x` between the first coordinates.
+    refine ⟨(q.1 - p.1).val, by simp, ?_⟩
+    simp only [Fin.cast_val_eq_self]
+    grind
+
+/-- The communicating classes of the product of two copies of the finite cycle are the `n`
+diagonals `{q | q.2 - q.1 = d}`, one for each difference `d : Fin n`. -/
+@[simp] theorem cycleKernel_parallelComp_self_communicatingClass (p : Fin n × Fin n) :
+    (cycleKernel n ∥ₖ cycleKernel n).communicatingClass p = {q | q.2 - q.1 = p.2 - p.1} := by
+  ext q
+  simp [Kernel.communicates_def, eq_comm]
+
+/-- The product of two copies of the finite cycle is irreducible only in the one-state case.
+For `n ≥ 2` the cycle is irreducible with period `n`, and the aperiodicity hypothesis of
+`ProbabilityTheory.Kernel.IsAperiodic.isIrreducible_parallelComp` cannot be dropped. -/
+@[simp] theorem isIrreducible_count_cycleKernel_parallelComp_self_iff :
+    Kernel.IsIrreducible Measure.count (cycleKernel n ∥ₖ cycleKernel n) ↔ n = 1 := by
+  rw [Kernel.isIrreducible_count_iff_forall_reaches]
+  constructor
+  · intro h
+    -- The pair `(0, 0)` reaches `(0, 1)` only if `0 = 1` in `Fin n`.
+    simpa using (cycleKernel_parallelComp_self_reaches_iff n (0, 0) (0, 1)).mp (h _ _)
+  · rintro rfl p q
+    simp [Subsingleton.elim (p.2 - p.1) (q.2 - q.1)]
+
+/-- **Two copies of the finite cycle meet only if they start together.** Run the product chain
+`cycleKernel n ∥ₖ cycleKernel n` from any initial measure `ρ`. Whatever `m`, the event that its two
+coordinates have not met by time `m` has the mass `ρ {p | p.1 ≠ p.2}` of the off-diagonal. -/
+theorem markovChainLaw_cycleKernel_parallelComp_self_setOf_forall_ne
+    (ρ : Measure (Fin n × Fin n)) (m : ℕ) :
+    markovChainLaw ρ (cycleKernel n ∥ₖ cycleKernel n) {ω | ∀ k ≤ m, (ω k).1 ≠ (ω k).2} =
+      ρ {p | p.1 ≠ p.2} := by
+  rw [markovChainLaw_cycleKernel_parallelComp_self,
+    Measure.map_apply (measurable_pi_iff.2 fun _ => measurable_of_countable _) (by measurability)]
+  congr 1
+  ext p
+  simp only [Set.mem_preimage, Set.mem_ofPred_eq, ne_eq, add_left_inj]
+  exact ⟨fun h => h 0 m.zero_le, fun h _ _ => h⟩
+
 end TauCeti.Probability
 
 namespace ProbabilityTheory.HasLaw
@@ -347,6 +508,17 @@ theorem ae_forall_eq_add_cycleKernel
   have h := TauCeti.Probability.ae_forall_eq_add_cycleKernel n x
   rw [← hX.map_eq] at h
   exact ae_of_ae_map hX.aemeasurable h
+
+/-- Two realizations of the finite cycle on a common sample space, started at distinct states `x`
+and `y`, almost surely never meet, whatever their joint law. -/
+theorem ae_forall_ne_cycleKernel {Y : Ω → ℕ → Fin n} {y : Fin n}
+    (hX : HasLaw X (markovChainLaw (Measure.dirac x) (cycleKernel n)) P)
+    (hY : HasLaw Y (markovChainLaw (Measure.dirac y) (cycleKernel n)) P) (hxy : x ≠ y) :
+    ∀ᵐ ω ∂P, ∀ k : ℕ, X ω k ≠ Y ω k := by
+  filter_upwards [hX.ae_forall_eq_add_cycleKernel, hY.ae_forall_eq_add_cycleKernel]
+    with ω hXω hYω k
+  rw [hXω, hYω]
+  simpa using hxy
 
 /-- Every realization of the finite cycle started at `x` enters `y` at time `(y - x).val` almost
 surely. -/
@@ -404,6 +576,42 @@ theorem lintegral_hittingAfter_one_cycleKernel
     (f := fun t : WithTop ℕ => ENat.toENNReal t) aemeasurable_dirac,
     lintegral_dirac (f := fun t : WithTop ℕ => ENat.toENNReal t)]
   split_ifs <;> exact ENat.toENNReal_coe _
+
+/-- Every realization of the finite cycle started at `x` visits `y` on schedule almost surely: the
+visit indexed by `j` occurs at time `(y - x).val + n * j`. -/
+theorem ae_successiveVisit_cycleKernel
+    (hX : HasLaw X (markovChainLaw (Measure.dirac x) (cycleKernel n)) P) (y : Fin n) :
+    ∀ᵐ ω ∂P, ∀ j : ℕ, successiveVisit (fun k ω => X ω k) y j ω =
+      (((y - x).val + n * j : ℕ) : WithTop ℕ) := by
+  have h := TauCeti.Probability.ae_successiveVisit_cycleKernel n x y
+  rw [← hX.map_eq] at h
+  simpa only [successiveVisit_def, hittingAfter_def] using ae_of_ae_map hX.aemeasurable h
+
+/-- Every realization of the finite cycle started at `x` has all return gaps to `y` equal to `n`
+almost surely. -/
+theorem ae_returnGap_cycleKernel
+    (hX : HasLaw X (markovChainLaw (Measure.dirac x) (cycleKernel n)) P) (y : Fin n) :
+    ∀ᵐ ω ∂P, ∀ j : ℕ, returnGap (fun k ω => X ω k) y j ω = n := by
+  have h := TauCeti.Probability.ae_returnGap_cycleKernel n x y
+  rw [← hX.map_eq] at h
+  simpa only [returnGap_def] using ae_of_ae_map hX.aemeasurable h
+
+/-- Transfer the point-mass law at `n` of each return gap of `cycleKernel n` to any realization of
+its path law. -/
+theorem returnGap_cycleKernel
+    (hX : HasLaw X (markovChainLaw (Measure.dirac x) (cycleKernel n)) P) (y : Fin n) (j : ℕ) :
+    HasLaw (returnGap (fun k ω => X ω k) y j) (Measure.dirac n) P :=
+  ((hasLaw_returnGap_cycleKernel n x y j).fun_comp hX).congr
+    (ae_of_all P fun ω => by simp only [returnGap_def])
+
+/-- Every realization of the finite cycle started at `x` has, almost surely, every excursion from
+`y` equal to the word `y + 1, …, y + (n - 1)`. -/
+theorem ae_excursion_cycleKernel
+    (hX : HasLaw X (markovChainLaw (Measure.dirac x) (cycleKernel n)) P) (y : Fin n) :
+    ∀ᵐ ω ∂P, ∀ j : ℕ, excursion (X ω) y j = (List.Ico 1 n).map fun i : ℕ => y + (i : Fin n) := by
+  have h := TauCeti.Probability.ae_excursion_cycleKernel n x y
+  rw [← hX.map_eq] at h
+  exact ae_of_ae_map hX.aemeasurable h
 
 /-- Almost-sure empirical occupation convergence to `1 / n` transfers to any realization of
 `cycleKernel n` on an arbitrary measurable sample space. -/
