@@ -9,8 +9,8 @@ public import Mathlib.Data.Set.Finite.Basic
 public import TauCeti.NumberTheory.LocalField.AbsoluteRamificationIndex
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
 
-import Mathlib.LinearAlgebra.Vandermonde
 import TauCeti.Data.Set.Finite
+import TauCeti.LinearAlgebra.Vandermonde
 import TauCeti.NumberTheory.LocalField.DeepUnits.PowerSeries
 import TauCeti.NumberTheory.LocalField.FiniteExtension.PadicNorm
 import TauCeti.NumberTheory.LocalField.UnitFiltration.Graded
@@ -64,22 +64,16 @@ theorem finite_setOf_sum_mul_zpow_eq_zero_of_mem_unitFiltration {d : ℕ}
     rw [(hrest i).evalAt_smul _ hm, evalAt_rescale_log_exp_intCast hd (hu i) m, smul_eq_mul]
   have hF0 : F ≠ 0 := by
     intro hzero
-    let e := (Fintype.equivFin ι).symm
-    have hV : (fun i ↦ a (e i)) = 0 :=
-      Matrix.eq_zero_of_forall_pow_sum_mul_pow_eq_zero
-        (Units.val_injective.comp (hinj.comp e.injective)) fun j ↦ by
-          calc
-            _ = ∑ i, a i * (u i : L) ^ (j : ℕ) :=
-              Fintype.sum_equiv e _ _ fun _ ↦ rfl
-            _ = F.evalAt (((j : ℕ) : ℤ) : L) := by
-              simpa only [zpow_natCast] using (heval (j : ℕ)).symm
-            _ = 0 := by rw [hzero, PowerSeries.evalAt_zero]
-    exact ha (funext fun i ↦ by simpa using congrFun hV (e.symm i))
+    obtain ⟨j, hj⟩ := Function.ne_iff.mp ha
+    obtain ⟨k, -, hk⟩ := exists_lt_card_sum_mul_pow_ne_zero (s := univ) (w := a)
+      (θ := fun i ↦ (u i : L)) (Units.val_injective.comp hinj).injOn ⟨j, mem_univ _, hj⟩
+    exact hk (by simpa only [zpow_natCast, hzero, PowerSeries.evalAt_zero] using (heval k).symm)
   refine (hF.finite_setOf_norm_le_and_evalAt_eq_zero (L := L) hF0).preimage
     Int.cast_injective.injOn |>.subset ?_
   intro m hm
   exact ⟨IsUltrametricDist.norm_intCast_le_one L m, (heval m).trans hm⟩
 
+variable (p) in
 include hL in
 /-- Over a finite extension of `ℚ_[p]`, a nontrivial simple exponential sum with unit bases
 has finitely many integer zeros if the bases remain distinct on taking any positive power. -/

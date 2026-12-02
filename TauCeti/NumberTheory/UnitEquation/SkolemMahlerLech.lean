@@ -70,7 +70,7 @@ theorem finite_setOf_sum_mul_zpow_eq_zero_of_numberField {K ι : Type*} [Field K
     exact Units.map_injective f.injective (by simpa only [w, map_pow] using hij)
   have hfa : (fun i ↦ f (a i)) ≠ 0 := fun h ↦ ha (funext fun i ↦
     f.injective ((congrFun h i).trans (map_zero f).symm))
-  refine (finite_setOf_sum_mul_zpow_eq_zero_of_valuation_eq_one (p := p) hw hwInj hfa).subset ?_
+  refine (finite_setOf_sum_mul_zpow_eq_zero_of_valuation_eq_one p hw hwInj hfa).subset ?_
   intro m hm
   simpa only [Set.mem_ofPred_eq, hwval, map_sum, map_mul, map_zpow₀, map_zero] using congrArg f hm
 
@@ -112,7 +112,7 @@ open Polynomial
 
 /-- A nonzero sequence satisfying a nondegenerate linear recurrence with separable
 characteristic polynomial over an algebraic extension of `ℚ` has finitely many zeros. -/
-theorem finite_setOf_eq_zero_of_isNondegenerate {K : Type*} [Field K] [CharZero K]
+theorem finite_setOf_eq_zero_of_isNondegenerate_of_isAlgebraic {K : Type*} [Field K] [CharZero K]
     [Algebra.IsAlgebraic ℚ K] (E : LinearRecurrence K) (hnd : E.IsNondegenerate)
     (hsep : E.charPoly.Separable) {u : ℕ → K} (hu : E.IsSolution u) (hu0 : u ≠ 0) :
     {m : ℕ | u m = 0}.Finite := by
