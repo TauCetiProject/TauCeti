@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
+public import TauCeti.MeasureTheory.Function.LpSeminorm.Multiplier
 
 /-!
 # Multiplication by `x`: kernel estimates do not give `L²` boundedness
@@ -26,7 +27,8 @@ The operator is multiplication by the coordinate, `T f (x) = x f(x)`.
 * **It is unbounded.** For `f = c 1_{[R, R + 1]}` one has `‖f‖₂ = ‖c‖`, while
   `‖T f‖₂² = ∫_R^{R+1} x² ‖c‖² dx = (R² + R + 1/3) ‖c‖²`
   (`integral_norm_smul_indicator_Icc_sq`), which tends to infinity with `R`. More generally a
-  function vanishing below `R` has `R ‖f‖_p ≤ ‖T f‖_p` (`ofReal_mul_eLpNorm_le_eLpNorm_smul`), so
+  function vanishing below `R > 0` has `R ‖f‖_p ≤ ‖T f‖_p`
+  (`MeasureTheory.ofReal_mul_eLpNorm_le_eLpNorm_smul` with the factor `x`), so
   for no `p ≠ 0` is there a constant `C` with `‖T f‖_p ≤ C ‖f‖_p` for all compactly supported
   `f ∈ Lᵖ` (`not_exists_eLpNorm_smul_le`), and no bounded linear operator on `Lᵖ`, `1 ≤ p ≤ ∞`,
   agrees with `T` on the compactly supported elements
@@ -78,32 +80,6 @@ theorem integral_norm_smul_indicator_Icc_sq (R : ℝ) (c : F) :
     integral_pow]
   ring
 
-/-- **Multiplication by `x` is bounded below far out.** If `f` vanishes almost everywhere below
-`R`, then `R ‖f‖_p ≤ ‖x f‖_p`, for every exponent `p` and every measure on `ℝ`. -/
-theorem ofReal_mul_eLpNorm_le_eLpNorm_smul {μ : Measure ℝ} {p : ℝ≥0∞} {f : ℝ → F} {R : ℝ}
-    (hfR : ∀ᵐ x ∂μ, x < R → f x = 0) :
-    ENNReal.ofReal R * eLpNorm f p μ ≤ eLpNorm (fun x ↦ x • f x) p μ := by
-  rcases le_or_gt R 0 with hR | hR
-  · simp [ENNReal.ofReal_of_nonpos hR]
-  by_cases hg : AEStronglyMeasurable (fun x ↦ x • f x) μ
-  swap
-  · simp [eLpNorm_of_not_aestronglyMeasurable hg]
-  -- Where `f` does not vanish, `x ≥ R > 0` and `f x = x⁻¹ • (x • f x)`, so `f` is measurable.
-  have hf : AEStronglyMeasurable f μ := by
-    refine (measurable_inv.aestronglyMeasurable.smul hg).congr ?_
-    filter_upwards [hfR] with x hx
-    rcases lt_or_ge x R with hxR | hxR
-    · simp [hx hxR]
-    · simp [smul_smul, inv_mul_cancel₀ (hR.trans_le hxR).ne']
-  rw [← Real.eNorm_of_nonneg hR.le, ← eLpNorm_const_smul]
-  refine eLpNorm_mono_ae (hf.const_smul R) ?_
-  filter_upwards [hfR] with x hx
-  rcases lt_or_ge x R with hxR | hxR
-  · simp [hx hxR]
-  · simp only [Pi.smul_apply, norm_smul, Real.norm_eq_abs, abs_of_pos hR,
-      abs_of_pos (hR.trans_le hxR)]
-    gcongr
-
 /-- **Multiplication by `x` is bounded on no `Lᵖ`.** For every exponent `p ≠ 0` there is no
 constant `C` with `‖x f‖_p ≤ C ‖f‖_p` for all compactly supported `f ∈ Lᵖ(ℝ)`: the indicators of
 `[R, R + 1]` violate it once `R > C`. -/
@@ -121,21 +97,22 @@ theorem not_exists_eLpNorm_smul_le [Nontrivial F] {p : ℝ≥0∞} (hp : p ≠ 0
   have hf : eLpNorm f p = ‖c‖ₑ := by
     rw [eLpNorm_indicator_const' measurableSet_Icc.nullMeasurableSet (by simp) hp]
     simp
-  have hfR : ∀ᵐ x, x < R → f x = 0 := Filter.Eventually.of_forall fun x hx ↦
-    indicator_of_notMem (fun h : x ∈ Icc R (R + 1) ↦ hx.not_ge h.1) _
+  have hfR : ∀ᵐ x, f x ≠ 0 → R ≤ ‖x‖ := Filter.Eventually.of_forall fun x hx ↦
+    (mem_of_indicator_ne_zero hx).1.trans (Real.le_norm_self x)
   have hle : ENNReal.ofReal R * ‖c‖ₑ ≤ C * ‖c‖ₑ := by
     rw [← hf]
-    exact (ofReal_mul_eLpNorm_le_eLpNorm_smul hfR).trans (hC f hfs hfp)
+    exact (ofReal_mul_eLpNorm_le_eLpNorm_smul (φ := fun x : ℝ ↦ x)
+      aestronglyMeasurable_id hfR p).trans (hC f hfs hfp)
   have hR : ENNReal.ofReal R ≤ C :=
     (ENNReal.mul_le_mul_iff_left (eNorm_ne_zero.2 hc) eNorm_ne_top).1 hle
   rw [ENNReal.ofReal_le_iff_le_toReal ENNReal.coe_ne_top, ENNReal.coe_toReal] at hR
   linarith [hRC]
 
-/-- **No bounded operator on `Lᵖ` is multiplication by `x`.** For `1 ≤ p ≤ ∞` and any normed field
-of scalars, no continuous linear map `T` on `Lᵖ(ℝ, F)` satisfies `T f = x f` for every `f` vanishing
-outside a compact set. In particular no Calderón–Zygmund operator (`TauCeti.HasStandardKernel`)
-acts on compactly supported functions as multiplication by `x`, although that multiplication has
-the off-diagonal kernel `0` (`ae_smul_eq_integral_zero_smul`). -/
+/-- **No bounded operator on `Lᵖ` is multiplication by `x`.** For `1 ≤ p ≤ ∞` and any nontrivially
+normed field of scalars, no continuous linear map `T` on `Lᵖ(ℝ, F)` satisfies `T f = x f` for
+every `f` vanishing outside a compact set. In particular no Calderón–Zygmund operator
+(`TauCeti.HasStandardKernel`) acts on compactly supported functions as multiplication by `x`,
+although that multiplication has the off-diagonal kernel `0` (`ae_smul_eq_integral_zero_smul`). -/
 theorem not_exists_continuousLinearMap_ae_eq_smul [Nontrivial F] {𝕜 : Type*}
     [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 F] {p : ℝ≥0∞} [Fact (1 ≤ p)] :
     ¬ ∃ T : Lp F p (volume : Measure ℝ) →L[𝕜] Lp F p (volume : Measure ℝ),
