@@ -65,13 +65,14 @@ private theorem exists_eLpNormWkp_succ_le_of_frozen {p : ℝ≥0} (hp : 2 < p) (
   have hp' : (2 : ℝ≥0∞) < p := by exact_mod_cast hp
   let Λ : Submodule ℝ V := LinearMap.eqLocus (R : V →ₗ[ℝ] V) LinearMap.id
   obtain ⟨C, hC⟩ := exists_eLpNormWkp_succ_le_of_isWeakCRSolutionHalf_of_hasWeakFDerivOn
-    (R := R) hR (Λ := Λ) hΩ (fun v hv => hv) hp
+    (R := R) hR (Λ := Λ) hΩ (fun v hv => LinearMap.mem_eqLocus.2 hv) hp
     (ENNReal.inv_add_inv_lt_one_of_two_lt hp') le_rfl (m + 1) hUc hUΩ Cₐ
   refine ⟨C * (Cη + M), fun J η u W hW hJ huW hJ2 hu huR hJR hA hf hu₀ => ?_⟩
   let A (z : ℂ) := J z (u z)
   let f (z : ℂ) := η z (u z)
   have hΛ (s : ℝ) (hs : (s : ℂ) ∈ Ω) (v : V) (hv : v ∈ Λ) : ⟪v, A s (u s)⟫_ℝ = 0 :=
-    R.toLinearIsometry.inner_apply_eq_zero_of_anticomm (hJR s hs) hv (huR s hs)
+    R.toLinearIsometry.inner_apply_eq_zero_of_anticomm (hJR s hs) (LinearMap.mem_eqLocus.1 hv)
+      (huR s hs)
   obtain ⟨DA, hDA, -, hsol⟩ := exists_isWeakCRSolutionHalf_of_isWeakCauchyRiemannOn hp'
     ENNReal.coe_ne_top hW (hJ.mono inter_subset_left) huW hΛ hu
   rw [← Opens.interior_inter_setOf_im_nonneg_eq_upperHalf] at hDA
