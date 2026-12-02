@@ -47,6 +47,11 @@ omit [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E] in
     y ∈ tangentWindow P ε x r ↔
       dist y x < r ∧ infDist (y - x) (P : Set E) < ε * ‖y - x‖ := Iff.rfl
 
+omit [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E] in
+private theorem tangentWindow_subset_closedBall {P : Submodule ℝ E} {ε r : ℝ} :
+    (tangentWindow P ε x r : Set E) ⊆ closedBall x r :=
+  fun _ hy ↦ ball_subset_closedBall hy.1
+
 private theorem perimeter_blowup_tangentWindow {P : Submodule ℝ E} {ε r : ℝ} (hr : 0 < r)
     (hn : 1 ≤ finrank ℝ E) :
     perimeter volume (tangentWindow P ε 0 1) ((fun y ↦ x + r • y) ⁻¹' s) =
@@ -55,11 +60,9 @@ private theorem perimeter_blowup_tangentWindow {P : Submodule ℝ E} {ε r : ℝ
       tangentWindow P ε 0 1 := by
     apply SetLike.ext
     intro y
-    simp only [Opens.mem_comap, mem_tangentWindow, ContinuousMap.coe_mk]
-    rw [dist_eq_norm, add_sub_cancel_left, dist_zero_right, sub_zero, norm_smul,
-      Real.norm_of_nonneg hr.le, infDist_smul_of_smul_mem (fun t _ v hv ↦ P.smul_mem t hv) hr,
-      mul_left_comm ε, mul_lt_mul_iff_right₀ hr]
-    exact and_congr_left' (by simpa using (mul_lt_mul_iff_right₀ (a := r) hr (b := ‖y‖) (c := 1)))
+    simp [dist_eq_norm, norm_smul, abs_of_pos hr,
+      infDist_smul_of_smul_mem (fun t _ _ hv ↦ P.smul_mem t hv) hr, mul_left_comm ε,
+      mul_lt_mul_iff_right₀ hr, mul_lt_iff_lt_one_right hr]
   rw [← hw, perimeter_comap_add_smul, ENNReal.div_eq_inv_mul, abs_of_pos hr,
     ← ENNReal.ofReal_inv_of_pos (by positivity)]
   congr 2
@@ -108,7 +111,7 @@ private theorem tendsto_reducedBoundary_tangentWindow_div {ε : ℝ} (hε : 0 < 
   obtain ⟨hint, hfin⟩ := locallyIntegrableOn_and_totalVariationOn_ne_top_of_mem_reducedBoundary hx
   refine tendsto_of_le_liminf_of_limsup_le ?_ ?_
   · have hl := perimeter_setOf_inner_lt_le_liminf (μ := volume) hn hx
-        (V := W 0 1) (isBounded_ball.subset (fun _ hz ↦ hz.1))
+        (V := W 0 1) (isBounded_closedBall.subset tangentWindow_subset_closedBall)
     rw [perimeter_tangentWindow_halfSpace (norm_outerNormal hx) hε hn] at hl
     refine hl.trans_eq (liminf_congr ?_)
     filter_upwards [Ioo_mem_nhdsGT hδ] with r hr
@@ -118,8 +121,8 @@ private theorem tendsto_reducedBoundary_tangentWindow_div {ε : ℝ} (hε : 0 < 
   · refine (limsup_le_limsup (Eventually.of_forall fun r ↦ ?_)).trans
         (tendsto_variationMeasure_closedBall_div hn hx).limsup_eq.le
     rw [restrict_reducedBoundary_apply hn (W x r).isOpen.measurableSet]
-    have hsub : (W x r : Set E) ⊆ closedBall x r := fun _ hy ↦ ball_subset_closedBall hy.1
-    exact ENNReal.div_le_div_right (measure_mono (preimage_mono hsub)) _
+    exact ENNReal.div_le_div_right
+      (measure_mono (preimage_mono tangentWindow_subset_closedBall)) _
 
 private theorem tendsto_reducedBoundary_outside_tangentWindow_div {ε : ℝ} (hε : 0 < ε)
     (hn : 2 ≤ finrank ℝ E) (hx : x ∈ reducedBoundary volume Ω s) :
@@ -145,13 +148,13 @@ private theorem tendsto_reducedBoundary_outside_tangentWindow_div {ε : ℝ} (h�
   filter_upwards [hgood.eventually (gt_mem_nhds hω.lt_top), self_mem_nhdsWithin]
     with r hfinite (hr : 0 < r)
   have hc : ENNReal.ofReal (r ^ k) ≠ 0 := (ENNReal.ofReal_pos.mpr (pow_pos hr k)).ne'
-  have hW : (W r : Set E) ⊆ closedBall x r := fun _ hz ↦ ball_subset_closedBall hz.1
   have hwfin : μ (W r) ≠ ∞ := by
     intro ht
     simp [ht, ENNReal.top_div_of_ne_top ENNReal.ofReal_ne_top] at hfinite
   -- Unfold the local measure and window abbreviations to apply measure_sdiff.
   change μ (closedBall x r) / _ - μ (W r) / _ = μ (closedBall x r \ (W r : Set E)) / _
-  rw [measure_sdiff hW (W r).isOpen.measurableSet.nullMeasurableSet hwfin]
+  rw [measure_sdiff tangentWindow_subset_closedBall
+    (W r).isOpen.measurableSet.nullMeasurableSet hwfin]
   simp only [div_eq_mul_inv]
   exact (ENNReal.sub_mul (fun _ _ ↦ ENNReal.inv_ne_top.mpr hc)).symm
 
