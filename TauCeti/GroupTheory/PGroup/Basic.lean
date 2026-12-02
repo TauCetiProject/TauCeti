@@ -166,10 +166,13 @@ theorem _root_.IsPGroup.sSup_of_directedOn {K : Set (Subgroup G)} (hK : Directed
   exact ⟨k, Subtype.ext (by simpa using congrArg Subtype.val hk)⟩
 
 /-- For a `p`-subgroup `P` not contained in `Q`, the index `|P : Q ∩ P|` is divisible by `p`, being
-a positive power of `p`. -/
+a positive power of `p` (or `0`, when it is infinite). -/
 theorem _root_.IsPGroup.dvd_index_subgroupOf [Fact p.Prime] {Q P : Subgroup G}
-    [(Q.subgroupOf P).FiniteIndex] (hP : IsPGroup p P) (hPQ : ¬ P ≤ Q) :
-    p ∣ (Q.subgroupOf P).index := by
+    (hP : IsPGroup p P) (hPQ : ¬ P ≤ Q) : p ∣ (Q.subgroupOf P).index := by
+  rcases (Q.subgroupOf P).index.eq_zero_or_pos with h0 | h0
+  · rw [h0]
+    exact dvd_zero p
+  have : (Q.subgroupOf P).FiniteIndex := ⟨h0.ne'⟩
   obtain ⟨n, hn⟩ := hP.index (Q.subgroupOf P)
   have hn0 : n ≠ 0 := by
     rintro rfl
@@ -181,7 +184,7 @@ theorem _root_.IsPGroup.dvd_index_subgroupOf [Fact p.Prime] {Q P : Subgroup G}
 /-- In characteristic `p`, the index `|P : Q ∩ P|` vanishes for a `p`-subgroup `P` not contained
 in `Q`. -/
 theorem _root_.IsPGroup.natCast_index_subgroupOf_eq_zero [Fact p.Prime] {R : Type*}
-    [AddMonoidWithOne R] [CharP R p] {Q P : Subgroup G} [(Q.subgroupOf P).FiniteIndex]
+    [AddMonoidWithOne R] [CharP R p] {Q P : Subgroup G}
     (hP : IsPGroup p P) (hPQ : ¬ P ≤ Q) : ((Q.subgroupOf P).index : R) = 0 :=
   (CharP.cast_eq_zero_iff R p _).2 (hP.dvd_index_subgroupOf hPQ)
 

@@ -10,7 +10,7 @@ public import Mathlib.CategoryTheory.Linear.FunctorCategory
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 public import TauCeti.AlgebraicGeometry.Scheme.Opens
 import Mathlib.Algebra.Category.ModuleCat.Presheaf.EpiMono
-import TauCeti.Topology.Sheaves.Presheaf
+import TauCeti.CategoryTheory.Thin
 import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
 
 /-!
@@ -482,7 +482,7 @@ noncomputable def sectionsEquivTop : M.sections ≃ Γ(M, ⊤) where
     fun {U _} f ↦ (ConcreteCategory.congr_hom (M.presheaf.map_comp U.unop.leTop.op f) t).symm
   left_inv s := PresheafOfModules.sections_ext _ _ fun U ↦
     PresheafOfModules.sections_property s U.unop.leTop.op
-  right_inv t := TopCat.Presheaf.map_apply_eq_self M.presheaf _ t
+  right_inv t := Functor.map_apply_eq_self M.presheaf _ t
 
 @[simp]
 lemma sectionsEquivTop_apply (s : M.sections) : M.sectionsEquivTop s = s.val (op ⊤) :=

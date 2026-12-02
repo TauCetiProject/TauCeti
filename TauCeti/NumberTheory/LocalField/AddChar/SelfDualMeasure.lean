@@ -60,6 +60,8 @@ zeta integrals of `f` and of `𝓕 f`. Nothing here uses the characteristic of `
   measure `μ`.
 * `AddChar.addHaar_eq_selfDualMeasure_iff`: a Haar measure `μ` is the self-dual measure exactly
   when `μ(P ^ m) μ(P ^ (-ν - m)) = 1`, for any single `m`.
+* `AddChar.selfDualMeasure_mulShift`, `AddChar.selfDualMeasure_mulShift_eq_sqrt_smul`: the
+  self-dual measure of `x ↦ ψ (b * x)`, `b ∈ Kˣ`, is `|b|_K ^ (1/2)` times that of `ψ`.
 * `AddChar.isLocallyConstant_fourierIntegral`, `AddChar.hasCompactSupport_fourierIntegral`: the
   Fourier transform of a locally constant compactly supported function is again one.
 * `AddChar.integral_mul_fourierIntegral_mul_comm`: the pairing `∫ f(x) 𝓕g(x t) dμ(x)` is
@@ -81,7 +83,7 @@ public section
 noncomputable section
 
 open MeasureTheory Measure Filter Topology ValuativeRel TauCeti Function Set
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K]
@@ -189,6 +191,37 @@ theorem addHaar_eq_selfDualMeasure_iff (μ : Measure K) [μ.IsAddHaarMeasure] (m
 theorem selfDualMeasure_inv {N : Type*} [CommMonoid N] (χ : AddChar K N) :
     χ⁻¹.selfDualMeasure = χ.selfDualMeasure := by
   simp [selfDualMeasure]
+
+/-- **The self-dual measure of a shifted character.** For a nontrivial character `χ` trivial on
+a neighbourhood of `0` and `b ∈ Kˣ`, the self-dual measure of `χ_b = χ.mulShift b`,
+`x ↦ χ (b * x)`, is `q ^ (-v_K(b) / 2)` times that of `χ`. -/
+theorem selfDualMeasure_mulShift {N : Type*} [CommMonoid N] {χ : AddChar K N}
+    (h0 : {x | χ x = 1} ∈ 𝓝 (0 : K)) (h1 : χ ≠ 1) (b : Kˣ) :
+    (χ.mulShift (b : K)).selfDualMeasure =
+      (Nat.card 𝓀[K] : ℝ≥0∞) ^ (-((normalizedValuation K b).toAdd : ℝ) / 2) •
+        χ.selfDualMeasure := by
+  rw [selfDualMeasure, selfDualMeasure, conductorExponent_mulShift h0 h1, smul_smul,
+    ← ENNReal.rpow_add _ _ natCard_residueField_pos.ne' (ENNReal.natCast_ne_top _)]
+  congr 2
+  push_cast
+  ring
+
+/-- **The self-dual measure of a shifted character, with the absolute value.** For a nontrivial
+character `χ` trivial on a neighbourhood of `0` and `b ∈ Kˣ`, the self-dual measure of
+`x ↦ χ (b * x)` is `|b|_K ^ (1/2)` times that of `χ`, where `|b|_K` is the normalized absolute
+value. -/
+theorem selfDualMeasure_mulShift_eq_sqrt_smul {N : Type*} [CommMonoid N] {χ : AddChar K N}
+    (h0 : {x | χ x = 1} ∈ 𝓝 (0 : K)) (h1 : χ ≠ 1) (b : Kˣ) :
+    (χ.mulShift (b : K)).selfDualMeasure =
+      NNReal.sqrt (normalizedAbsoluteValue K (b : K)) • χ.selfDualMeasure := by
+  have hq : (Nat.card 𝓀[K] : ℝ≥0) ≠ 0 := by exact_mod_cast natCard_residueField_pos.ne'
+  have h : ((NNReal.sqrt (normalizedAbsoluteValue K (b : K)) : ℝ≥0) : ℝ≥0∞) =
+      (Nat.card 𝓀[K] : ℝ≥0∞) ^ (-((normalizedValuation K b).toAdd : ℝ) / 2) := by
+    rw [normalizedAbsoluteValue_coe, NNReal.sqrt_eq_rpow, ← ENNReal.coe_natCast,
+      ← ENNReal.coe_rpow_of_ne_zero hq]
+    push_cast [← NNReal.rpow_intCast, ← NNReal.rpow_mul]
+    ring_nf
+  rw [selfDualMeasure_mulShift h0 h1, ← h, ENNReal.smul_def]
 
 end Measure
 
