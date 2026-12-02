@@ -61,8 +61,8 @@ In the namespace `TauCeti.IsRealCauchyRiemannOperator`:
   kernel element with finitely many zeros, each zero has a positive order, its section index, which
   is the analytic order of a local factorization of the reading in each covering chart, and these
   orders sum to `c₁(L)[X]`.
-* `sectionIndex_eq_analyticOrderNatAt_of_coord_eventually_eq_mul`: every such local factorization
-  has the section index as its analytic order.
+* `sectionIndex_eq_analyticOrderNatAt_of_coord_eventually_eq_mul`: for any continuous section,
+  every such local factorization of its chart reading has the section index as its analytic order.
 * `toSection_ne_zero_of_evalFundamentalClass_nonpos_of_perturbedSobolevL_eq_zero`: if
   `c₁(L)[X] ≤ 0`, a kernel element with finitely many zeros vanishes nowhere.
 * `ncard_le_evalFundamentalClass_complexEulerClass_of_perturbedSobolevL_eq_zero`: a kernel
@@ -269,16 +269,15 @@ private theorem orientation_compatible (i : Fin A.n) {z : X} (hz : z ∈ A.dom i
 
 omit [∀ x, IsTopologicalAddGroup (L x)] [∀ x, ContinuousSMul ℝ (L x)]
   [ContMDiffVectorBundle ∞ ℂ L 𝓘(ℝ, ℂ)] in
-/-- At a zero in the domain of a chart of `A`, the section index of the continuous representative
-of `ξ` for the canonical orientations is the analytic order of the analytic factor of any local
-factorization `v * σ` of its chart reading with `v` continuous and nonvanishing. -/
-theorem sectionIndex_eq_analyticOrderNatAt_of_coord_eventually_eq_mul
-    (hs : Continuous fun x ↦ TotalSpace.mk' ℂ x (SobolevSection.toSection ξ x)) (i : Fin A.n)
+/-- At a zero in the domain of a chart of `A`, the section index of a continuous section `s` for the
+canonical orientations is the analytic order of the analytic factor of any local factorization
+`v * σ` of its chart reading with `v` continuous and nonvanishing. -/
+theorem sectionIndex_eq_analyticOrderNatAt_of_coord_eventually_eq_mul {s : (x : X) → L x}
+    (hs : Continuous fun x ↦ TotalSpace.mk' ℂ x (s x)) (i : Fin A.n)
     {z : X} (hz : z ∈ A.dom i) {v σ : ℂ → ℂ}
     (hv : ContinuousAt v (chartAt ℂ (A.center i) z)) (hv₀ : v (chartAt ℂ (A.center i) z) ≠ 0)
     (hσ : AnalyticAt ℂ σ (chartAt ℂ (A.center i) z))
-    (hfac : ∀ᶠ w in 𝓝 (chartAt ℂ (A.center i) z),
-      A.coord i ξ.toSection w = v w * σ w) :
+    (hfac : ∀ᶠ w in 𝓝 (chartAt ℂ (A.center i) z), A.coord i s w = v w * σ w) :
     (VectorBundleOrientation.reindex (finCongr (by rw [finrank_self]))
         (VectorBundleOrientation.complex ℂ L)).sectionIndex Complex.finrank_real_complex
       (complexHomologicalOrientation X) hs z =
