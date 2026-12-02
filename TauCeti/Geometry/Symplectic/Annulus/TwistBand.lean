@@ -37,10 +37,11 @@ that generating function satisfies the generating equations everywhere on the ba
   boundary graphs, `{(x, X) | X ∈ [X(x, c), X(x, d)]}`
   (`TauCeti.image_stripTwistCoord_preimage_snd_uIcc`). For `[c, d] = [0, 1]` this is the
   boundary-graph band of the twist map.
-* With no twist hypothesis, the band `G(ℝ × J)` of a map `F` continuous on a strip over a
-  compact set `J` is closed (`TauCeti.isClosed_image_stripTwistCoord_preimage_snd`). If `F` also
-  commutes with a translation `(x, y) ↦ (x + a, y)`, `a ≠ 0`, there, such as `a = 1`, the
-  displacement `X - x` is bounded on the band
+* With no twist hypothesis, the band `G(ℝ × J)` of a map `F` whose first component `X` is
+  continuous on a strip over a compact set `J` is closed
+  (`TauCeti.isClosed_image_stripTwistCoord_preimage_snd`). If `X` also commutes with a translation
+  `(x, y) ↦ (x + a, y)`, `a ≠ 0`, there, such as `a = 1`, the displacement `X - x` is bounded on
+  the band
   (`TauCeti.exists_forall_mem_image_stripTwistCoord_abs_sub_le`). These make the block of the bands
   of a chain of lifts compact on the diagonal quotient of the configuration space.
 * By the inverse function theorem, `G` is a `C^n` local diffeomorphism on the open strip when `F`
@@ -244,18 +245,20 @@ theorem stripBandGeneratingFunction_stripTwistCoord_mk_zero
   simpa using stripBandGeneratingFunction_stripTwistCoord (S := stripGeneratingFunction F) hinj
     (q := (x, 0)) (mem_preimage.2 h0)
 
-/-- If `F` commutes at `q` with the translation `(x, y) ↦ (x + a, y)`, then the twist coordinates
-of `q + (a, 0)` are those of `q` translated by `(a, a)`. -/
+/-- If the first component of `F` commutes at `q` with the translation `(x, y) ↦ (x + a, y)`, as it
+does when `F` itself commutes with it, then the twist coordinates of `q + (a, 0)` are those of `q`
+translated by `(a, a)`. -/
 theorem stripTwistCoord_add_fst {a : ℝ} {q : ℝ × ℝ}
-    (h : F (q + (a, 0)) = F q + (a, 0)) :
+    (h : (F (q + (a, 0))).1 = (F q).1 + a) :
     stripTwistCoord F (q + (a, 0)) = stripTwistCoord F q + (a, a) := by
   ext <;> simp [h]
 
-/-- **Periodicity of the band.** If `F` commutes on the strip `ℝ × J` with the translation
-`(x, y) ↦ (x + a, y)`, as a lift of an annulus map does for `a = 1`, then the band `G(ℝ × J)` of
-twist coordinates is invariant under the simultaneous translation `(x, X) ↦ (x + a, X + a)`. -/
+/-- **Periodicity of the band.** If the first component of `F` commutes on the strip `ℝ × J` with
+the translation `(x, y) ↦ (x + a, y)`, as it does for a lift of an annulus map and `a = 1`, then the
+band `G(ℝ × J)` of twist coordinates is invariant under the simultaneous translation
+`(x, X) ↦ (x + a, X + a)`. -/
 theorem add_mem_image_stripTwistCoord_iff {a : ℝ}
-    (hFa : ∀ q ∈ Prod.snd ⁻¹' J, F (q + (a, 0)) = F q + (a, 0)) (z : ℝ × ℝ) :
+    (hFa : ∀ q ∈ Prod.snd ⁻¹' J, (F (q + (a, 0))).1 = (F q).1 + a) (z : ℝ × ℝ) :
     z + (a, a) ∈ stripTwistCoord F '' (Prod.snd ⁻¹' J) ↔
       z ∈ stripTwistCoord F '' (Prod.snd ⁻¹' J) := by
   refine ⟨fun ⟨q, hq, hqz⟩ ↦ ?_, fun ⟨q, hq, hqz⟩ ↦ ⟨q + (a, 0), by simpa using hq, ?_⟩⟩
@@ -264,16 +267,17 @@ theorem add_mem_image_stripTwistCoord_iff {a : ℝ}
     rw [← stripTwistCoord_add_fst (hFa _ hq'), sub_add_cancel, hqz]
   · rw [stripTwistCoord_add_fst (hFa q hq), hqz]
 
-/-- **The band over a compact strip is closed.** If `F` is continuous on the strip `ℝ × J` over a
-compact set `J`, such as a closed interval `[c, d]`, the image of that strip under the twist
-coordinates `(x, y) ↦ (x, X(x, y))` is closed. The twist coordinates keep the first coordinate, so
-near a point `(x, X)` the band is the image of the compact set `[x - 1, x + 1] × J`. -/
+/-- **The band over a compact strip is closed.** If the first component `X` of `F` is continuous on
+the strip `ℝ × J` over a compact set `J`, such as a closed interval `[c, d]`, the image of that
+strip under the twist coordinates `(x, y) ↦ (x, X(x, y))` is closed. The twist coordinates keep
+the first coordinate, so near a point `(x, X)` the band is the image of the compact set
+`[x - 1, x + 1] × J`. -/
 theorem isClosed_image_stripTwistCoord_preimage_snd (hJ : IsCompact J)
-    (hF : ContinuousOn F (Prod.snd ⁻¹' J)) :
+    (hF : ContinuousOn (fun q ↦ (F q).1) (Prod.snd ⁻¹' J)) :
     IsClosed (stripTwistCoord F '' (Prod.snd ⁻¹' J)) := by
   have hG : ContinuousOn (stripTwistCoord F) (Prod.snd ⁻¹' J) := by
     rw [funext stripTwistCoord_apply]
-    exact continuousOn_fst.prodMk (continuous_fst.comp_continuousOn hF)
+    exact continuousOn_fst.prodMk hF
   refine isClosed_of_closure_subset fun z hz ↦ ?_
   set K : Set (ℝ × ℝ) := Icc (z.1 - 1) (z.1 + 1) ×ˢ J
   have hK : IsCompact (stripTwistCoord F '' K) :=
@@ -289,13 +293,14 @@ theorem isClosed_image_stripTwistCoord_preimage_snd (hJ : IsCompact J)
   obtain ⟨q, hq, rfl⟩ := hK.isClosed.closure_subset_iff.2 hsub (hO.inter_closure ⟨hzO, hz⟩)
   exact ⟨q, mem_preimage.2 hq.2, rfl⟩
 
-/-- **The band has bounded displacement.** If `F = (X, Y)` is continuous on the strip `ℝ × J` over
-a compact set `J` and commutes there with a translation `(x, y) ↦ (x + a, y)`, `a ≠ 0`, as a lift
-of an annulus map does for `a = 1`, then the displacement `X(x, y) - x` is bounded on the strip,
-so `|X - x| ≤ C` on the band of twist coordinates for some `C`. -/
+/-- **The band has bounded displacement.** If the first component `X` of `F = (X, Y)` is continuous
+on the strip `ℝ × J` over a compact set `J` and commutes there with a translation
+`(x, y) ↦ (x + a, y)`, `a ≠ 0`, as it does for a lift of an annulus map and `a = 1`, then the
+displacement `X(x, y) - x` is bounded on the strip, so `|X - x| ≤ C` on the band of twist
+coordinates for some `C`. -/
 theorem exists_forall_mem_image_stripTwistCoord_abs_sub_le (hJ : IsCompact J)
-    (hF : ContinuousOn F (Prod.snd ⁻¹' J)) {a : ℝ} (ha : a ≠ 0)
-    (hFa : ∀ q ∈ Prod.snd ⁻¹' J, F (q + (a, 0)) = F q + (a, 0)) :
+    (hF : ContinuousOn (fun q ↦ (F q).1) (Prod.snd ⁻¹' J)) {a : ℝ} (ha : a ≠ 0)
+    (hFa : ∀ q ∈ Prod.snd ⁻¹' J, (F (q + (a, 0))).1 = (F q).1 + a) :
     ∃ C, ∀ z ∈ stripTwistCoord F '' (Prod.snd ⁻¹' J), |z.2 - z.1| ≤ C := by
   have := isCompact_iff_compactSpace.1 hJ
   -- the displacement is periodic in `x` and jointly continuous with the height in compact `J`
@@ -304,32 +309,33 @@ theorem exists_forall_mem_image_stripTwistCoord_abs_sub_le (hJ : IsCompact J)
     (fun x ↦ funext fun y ↦ by
       have h := hFa (x, y) y.property
       simp only [Prod.mk_add_mk, add_zero] at h
-      simp only [h, Prod.fst_add]
+      simp only [h]
       ring) ha
-    (((hF.comp_continuous (f := fun p : ℝ × J ↦ ((p.1, (p.2 : ℝ)) : ℝ × ℝ)) (by fun_prop)
-      fun p ↦ p.2.property).fst).sub continuous_fst)
+    ((hF.comp_continuous (f := fun p : ℝ × J ↦ ((p.1, (p.2 : ℝ)) : ℝ × ℝ)) (by fun_prop)
+      fun p ↦ p.2.property).sub continuous_fst)
   refine ⟨C, ?_⟩
   rintro _ ⟨q, hq, rfl⟩
   simpa [stripTwistCoord_apply, Real.norm_eq_abs] using hC q.1 ⟨q.2, hq⟩
 
-/-- **Periodicity of the band generating function.** If `F` commutes on the strip `ℝ × J` with the
-translation `(x, y) ↦ (x + a, y)`, as a lift of an annulus map does for `a = 1`, the twist
-coordinates are injective there and the primitive `S` is invariant under the translation on the
-strip, then the band generating function is periodic with period `(a, a)` on all of `ℝ × ℝ`: it is
-invariant under the simultaneous translation `(x, X) ↦ (x + a, X + a)` of the band, and off the
-band, which is invariant under the translation (`TauCeti.add_mem_image_stripTwistCoord_iff`), it
-takes the same unspecified value at `z` and `z + (a, a)`. For the generating function of an
-area-preserving map, the invariance of `S` is
+/-- **Periodicity of the band generating function.** If the first component of `F` commutes on the
+strip `ℝ × J` with the translation `(x, y) ↦ (x + a, y)`, as it does for a lift of an annulus map
+and `a = 1`, the twist coordinates are injective there and the primitive `S` is invariant under the
+translation on the strip, then the band generating function is periodic with period `(a, a)` on
+all of `ℝ × ℝ`: it is invariant under the simultaneous translation `(x, X) ↦ (x + a, X + a)` of the
+band, and off the band, which is invariant under the translation
+(`TauCeti.add_mem_image_stripTwistCoord_iff`), it takes the same unspecified value at `z` and
+`z + (a, a)`. For the generating function of an area-preserving map, the invariance of `S` is
 `TauCeti.stripGeneratingFunction_add_fst_of_mem`. -/
 theorem periodic_stripBandGeneratingFunction (hinj : InjOn (stripTwistCoord F) (Prod.snd ⁻¹' J))
-    {a : ℝ} (hFa : ∀ q ∈ Prod.snd ⁻¹' J, F (q + (a, 0)) = F q + (a, 0))
+    {a : ℝ} (hFa : ∀ q ∈ Prod.snd ⁻¹' J, (F (q + (a, 0))).1 = (F q).1 + a)
     (hS : ∀ q ∈ Prod.snd ⁻¹' J, S (q + (a, 0)) = S q) :
     Periodic (stripBandGeneratingFunction F J S) (a, a) := by
   intro z
   by_cases hz : z ∈ stripTwistCoord F '' (Prod.snd ⁻¹' J)
   · obtain ⟨q, hq, rfl⟩ := hz
     have hqa : q + (a, 0) ∈ Prod.snd ⁻¹' J := by simpa using hq
-    rw [← stripTwistCoord_add_fst (hFa q hq), stripBandGeneratingFunction_stripTwistCoord hinj hqa,
+    rw [← stripTwistCoord_add_fst (hFa q hq),
+      stripBandGeneratingFunction_stripTwistCoord hinj hqa,
       stripBandGeneratingFunction_stripTwistCoord hinj hq, hS q hq]
   · rw [stripBandGeneratingFunction_def, stripBandGeneratingFunction_def,
       invFunOn_neg ((add_mem_image_stripTwistCoord_iff hFa z).not.2 hz), invFunOn_neg hz]

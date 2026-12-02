@@ -20,11 +20,15 @@ tested on coefficient functions on the whole index type that vanish off `s`, wit
 indices. This is the subfamily counterpart of Mathlib's `Fintype.linearIndependent_iff`, and the
 form in which Carathéodory-type reductions of finite linear combinations use it.
 
+Over a division ring of characteristic zero, rescaling the vectors of a linearly independent
+subfamily by nonzero natural numbers keeps it linearly independent.
+
 ## Main results
 
 * `TauCeti.linearIndepOn_image_iff`: linear independence on `f '' s` versus of `v ∘ f` on `s`.
 * `Fintype.linearIndepOn_iff`: linear independence of a subfamily of a finite family, in terms of
   coefficient functions vanishing off the subfamily.
+* `LinearIndepOn.nsmul`: rescaling by nonzero natural numbers keeps linear independence.
 -/
 
 public section
@@ -40,6 +44,19 @@ theorem linearIndepOn_image_iff {s : Set ι} {f : ι → ι'} (v : ι' → M) (h
   ⟨fun h ↦ h.comp_of_image hf, fun h ↦ h.image_of_comp f v⟩
 
 end TauCeti
+
+/-- Rescaling the vectors of a linearly independent subfamily by nonzero natural numbers keeps it
+linearly independent, over a division ring of characteristic zero. -/
+theorem LinearIndepOn.nsmul {K M ι : Type*} [DivisionRing K] [CharZero K] [AddCommGroup M]
+    [Module K M] {v : ι → M} {s : Set ι} (hv : LinearIndepOn K v s) {m : ι → ℕ}
+    (hm : ∀ j ∈ s, m j ≠ 0) : LinearIndepOn K (fun j ↦ m j • v j) s := by
+  have heq : (fun j : s ↦ m j • v j) =
+      (fun j : s ↦ Units.mk0 (m j : K) (Nat.cast_ne_zero.2 (hm j j.property))) •
+        fun j : s ↦ v j := by
+    funext j
+    simp [Units.smul_def, Nat.cast_smul_eq_nsmul]
+  rw [LinearIndepOn, heq]
+  exact hv.linearIndependent.units_smul _
 
 /-- **Linear independence of a subfamily of a finite family.** The vectors `v i` with `i ∈ s` are
 linearly independent exactly when every coefficient function vanishing off `s` with

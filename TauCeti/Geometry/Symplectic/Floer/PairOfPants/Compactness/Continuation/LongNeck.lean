@@ -79,7 +79,8 @@ In the namespace `TauCeti.SmoothTwoForm.Compatible`:
 
 In each case the neck positions need not be bounded. The parts of the ends between the
 truncation and the translated windows, where Floer cylinders of the inner Hamiltonians break off,
-the bubbles at the bubbling points and the regularity of the limits are not treated here.
+and the bubbles at the bubbling points are not treated here. The regularity of the limits is
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.LongNeck.Regularity`.
 
 ## References
 
@@ -119,7 +120,7 @@ theorem perturbationPullback_pairOfPantsContinuationPerturbation_endShift {M : T
 
 /-- On the truncation `S_T`, once every neck is at `T` or beyond, the components of the datum with
 continuation necks are those of the pair-of-pants datum of the inner Hamiltonians. -/
-private theorem pairOfPantsContinuationPerturbation_components_eq_of_mem_truncation {M : Type*}
+theorem pairOfPantsContinuationPerturbation_components_eq_of_mem_truncation {M : Type*}
     {G H : Puncture → ℝ → M → ℝ} {L : Puncture → ℝ} {T : ℝ} (hL : ∀ q, T ≤ L q) {z : ℝ × ℝ}
     (hz : equivRealProdCLM.symm z ∈ truncation T) (v : ℂ) :
     (fun x ↦ pairOfPantsContinuationPerturbation G H L (equivRealProdCLM.symm z) x v) =
@@ -232,7 +233,7 @@ omit [FiniteDimensional ℝ E] in
 /-- On the truncation `S_T`, once every neck is at `T` or beyond, the energy density for the datum
 with continuation necks is the energy density for the pair-of-pants datum of the inner
 Hamiltonians. -/
-private theorem floerEnergyDensity_pairOfPantsContinuationPerturbation_eq_of_mem_truncation
+theorem floerEnergyDensity_pairOfPantsContinuationPerturbation_eq_of_mem_truncation
     (ω : SmoothTwoForm I M) {T : ℝ} (hL : ∀ q, T ≤ L q) (u : ℝ × ℝ → M) {z : ℝ × ℝ}
     (hz : equivRealProdCLM.symm z ∈ truncation T) :
     ω.floerEnergyDensity
@@ -292,7 +293,7 @@ variable {σ : SmoothTwoForm I M} {J₀ : SmoothAlmostComplexStructure I M}
 `χ = TauCeti.ThricePuncturedSphere.Puncture.endShift q (L q - c)`: at a point `w` whose signed
 longitudinal coordinate on the end `q` is at least `2`, the structure with neck positions `L` at
 `χ(w)` is the structure with every neck at `c` at `w`. -/
-private theorem pairOfPantsContinuationAlmostComplex_realChart_endShift (h₀ : σ.Compatible J₀)
+theorem pairOfPantsContinuationAlmostComplex_realChart_endShift (h₀ : σ.Compatible J₀)
     (J₁ J₂ : Puncture → ℝ → SmoothAlmostComplexStructure I M)
     (hJ₁ : ∀ q t, σ.Tames (J₁ q t)) (hJ₂ : ∀ q t, σ.Tames (J₂ q t)) {q : Puncture} {c : ℝ}
     (hc : c ≤ L q) {w : ℝ × ℝ} (hw : 2 ≤ q.endSign * (q.endCoord (equivRealProdCLM.symm w)).re)

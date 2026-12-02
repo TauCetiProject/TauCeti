@@ -119,7 +119,9 @@ quadratic forms with the subgroup preserving both summands.
   `(v, w) ↦ (a v + x w, b w)` of `V × W`.
 * `LinearMap.shear s`: the linear automorphism `(v, w) ↦ (v + s w, w)` of `V × W`, and
   `LinearMap.shear_blockTriangular`: the shear by `s` conjugates the block map with upper right
-  block `a ∘ s - s ∘ b + y` to the one with upper right block `y`.
+  block `a ∘ s - s ∘ b + y` to the one with upper right block `y`. The shear by `0` is the
+  identity, shears compose by adding the maps and the inverse of the shear by `s` is the shear by
+  `-s` (`LinearMap.shear_zero`, `LinearMap.shear_trans_shear`, `LinearMap.shear_symm`).
 * `LinearMap.range_comp_eq_top_and_disjoint_ker`: eliminating the first coordinate of an onto
   map `A : K × E → C` along a linear form normalizing `A (1, 0)`, then projecting away the line of
   `A (1, 0)`, leaves an onto map `E → C'` whose kernel meets any `W₀` on whose product with `K`
@@ -1229,6 +1231,19 @@ theorem shear_blockTriangular (a : Module.End R V) (b : Module.End R W) (s y : W
     (p : V × W) :
     s.shear (a.blockTriangular b (a ∘ₗ s - s ∘ₗ b + y) p) = a.blockTriangular b y (s.shear p) := by
   ext <;> simp; abel
+
+/-- The shear by `0` is the identity. -/
+@[simp]
+theorem shear_zero : (0 : W →ₗ[R] V).shear = LinearEquiv.refl R (V × W) :=
+  LinearEquiv.ext fun p ↦ by simp
+
+/-- Shears compose by adding the maps. -/
+theorem shear_trans_shear (s t : W →ₗ[R] V) : s.shear.trans t.shear = (s + t).shear :=
+  LinearEquiv.ext fun p ↦ by simp [add_assoc]
+
+/-- The inverse of the shear by `s` is the shear by `-s`. -/
+theorem shear_symm (s : W →ₗ[R] V) : s.shear.symm = (-s).shear :=
+  LinearEquiv.ext fun p ↦ by simp [sub_eq_add_neg]
 
 end Shear
 

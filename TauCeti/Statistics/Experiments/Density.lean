@@ -47,8 +47,8 @@ multiply to a density of the product measure.
 * `TauCeti.HasDensity.measure_apply`, `TauCeti.HasDensity.measureReal_apply`,
   `TauCeti.HasDensity.restrict`: extended and real set masses as integrals of the density, and
   restriction of a density to a measurable set.
-* `TauCeti.HasDensity.lintegral_eq`, `TauCeti.HasDensity.integral_eq`: Lebesgue and Bochner
-  integral transfers for `P`.
+* `TauCeti.HasDensity.lintegral_eq`, `TauCeti.HasDensity.integral_eq`,
+  `TauCeti.HasDensity.integral_mul_eq`: Lebesgue and Bochner integral transfers for `P`.
 * `TauCeti.HasDensity.integrable_iff`: `g` is `P`-integrable iff `f • g` is `μ`-integrable.
 * `TauCeti.HasDensity.integrable`, `TauCeti.HasDensity.integral_eq_one`: the density of a finite
   measure is integrable, and that of a probability measure has integral `1`.
@@ -209,6 +209,11 @@ theorem integral_eq (h : HasDensity P μ f) (g : X → E) :
     ∫ x, g x ∂P = ∫ x, f x • g x ∂μ := by
   rw [h.eq_withDensity]
   exact MeasureTheory.integral_withDensity_ofReal h.measurable.aemeasurable h.ae_nonneg g
+
+/-- Real-valued integral transfer with the integrand on the left: `∫ g dP = ∫ g * f dμ`. -/
+theorem integral_mul_eq (h : HasDensity P μ f) (g : X → ℝ) :
+    ∫ x, g x ∂P = ∫ x, g x * f x ∂μ := by
+  simpa only [smul_eq_mul, mul_comm] using h.integral_eq g
 
 /-- A function is `P`-integrable iff its product with the density is `μ`-integrable. -/
 theorem integrable_iff (h : HasDensity P μ f) {g : X → E} :

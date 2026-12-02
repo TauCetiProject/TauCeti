@@ -29,10 +29,16 @@ having sections with disjoint zero sets. It is the complex case of
 preserve the complex orientations (`TauCeti.VectorBundleOrientation.map_complex`). Only the values
 of the isomorphisms off `Z₂`, resp. off `Z₁`, enter the hypotheses.
 
+The same holds for the first Chern class `TauCeti.firstChernClass` of the determinant line, for
+complex lines with model fibres in any universe (`TauCeti.firstChernClass_eq_add_of_disjoint`): the
+identifications `det L ≃ L` (`TauCeti.DetBundle.lineEquiv`) carry the sections and isomorphisms
+to the determinant lines, whose model fibre is `ℂ`.
+
 ## Main results
 
 * `TauCeti.complexEulerClass_eq_add_of_disjoint`: `e(E₃) = e(E₁) + e(E₂)`.
 * `TauCeti.lineFirstChernClass_eq_add_of_disjoint`: `c₁(L₃) = c₁(L₁) + c₁(L₂)`.
+* `TauCeti.firstChernClass_eq_add_of_disjoint`: the same for `TauCeti.firstChernClass`.
 
 ## References
 
@@ -49,6 +55,8 @@ open Bundle Module Set
 universe w
 
 namespace TauCeti
+
+section EulerClass
 
 variable {B : Type w} [TopologicalSpace B] {r : ℕ}
   {F₁ : Type w} [NormedAddCommGroup F₁] [NormedSpace ℝ F₁] [NormedSpace ℂ F₁]
@@ -132,5 +140,67 @@ theorem lineFirstChernClass_eq_add_of_disjoint (hF₁ : finrank ℂ F₁ = 1)
   rw [lineFirstChernClass_def, lineFirstChernClass_def, lineFirstChernClass_def]
   exact complexEulerClass_eq_add_of_disjoint hF₁ hF₂ hF₃ hZ₁ hZ₂ hZ hs₁ hs₁₀ hs₂ hs₂₀ hs₃ hφ₁
     hs₁₃ hφ₂ hs₂₃
+
+end EulerClass
+
+section FirstChernClass
+
+/-! ### The first Chern class of the determinant line -/
+
+variable {B : Type} [TopologicalSpace B]
+  {F₁ : Type*} [NormedAddCommGroup F₁] [NormedSpace ℂ F₁] [FiniteDimensional ℂ F₁]
+  {E₁ : B → Type} [TopologicalSpace (TotalSpace F₁ E₁)] [∀ b, AddCommGroup (E₁ b)]
+  [∀ b, Module ℂ (E₁ b)] [∀ b, TopologicalSpace (E₁ b)] [FiberBundle F₁ E₁] [VectorBundle ℂ F₁ E₁]
+  {F₂ : Type*} [NormedAddCommGroup F₂] [NormedSpace ℂ F₂] [FiniteDimensional ℂ F₂]
+  {E₂ : B → Type} [TopologicalSpace (TotalSpace F₂ E₂)] [∀ b, AddCommGroup (E₂ b)]
+  [∀ b, Module ℂ (E₂ b)] [∀ b, TopologicalSpace (E₂ b)] [FiberBundle F₂ E₂] [VectorBundle ℂ F₂ E₂]
+  {F₃ : Type*} [NormedAddCommGroup F₃] [NormedSpace ℂ F₃] [FiniteDimensional ℂ F₃]
+  {E₃ : B → Type} [TopologicalSpace (TotalSpace F₃ E₃)] [∀ b, AddCommGroup (E₃ b)]
+  [∀ b, Module ℂ (E₃ b)] [∀ b, TopologicalSpace (E₃ b)] [FiberBundle F₃ E₃] [VectorBundle ℂ F₃ E₃]
+
+/-- **Additivity of the first Chern class of the determinant line from sections with disjoint zero
+sets.** This is `TauCeti.lineFirstChernClass_eq_add_of_disjoint` for `TauCeti.firstChernClass`: for
+complex line bundles `L₁`, `L₂` and `L₃`, with model fibres in any universe, continuous sections
+`s₁` nonzero off `Z₁` and `s₂` nonzero off `Z₂`, for disjoint closed sets `Z₁` and `Z₂`, and
+complex-linear isomorphisms `L₁ b ≃ L₃ b` off `Z₂` and `L₂ b ≃ L₃ b` off `Z₁`, continuous on the
+total spaces there and carrying `s₁` and `s₂` to a continuous section `s₃`,
+`c₁(L₃) = c₁(L₁) + c₁(L₂)`. -/
+theorem firstChernClass_eq_add_of_disjoint (hF₁ : finrank ℂ F₁ = 1)
+    (hF₂ : finrank ℂ F₂ = 1) (hF₃ : finrank ℂ F₃ = 1) {Z₁ Z₂ : Set B}
+    (hZ₁ : IsClosed Z₁) (hZ₂ : IsClosed Z₂) (hZ : Disjoint Z₁ Z₂) {s₁ : ∀ b, E₁ b}
+    (hs₁ : Continuous fun b ↦ TotalSpace.mk' F₁ b (s₁ b)) (hs₁₀ : ∀ b ∉ Z₁, s₁ b ≠ 0)
+    {s₂ : ∀ b, E₂ b} (hs₂ : Continuous fun b ↦ TotalSpace.mk' F₂ b (s₂ b))
+    (hs₂₀ : ∀ b ∉ Z₂, s₂ b ≠ 0) {s₃ : ∀ b, E₃ b}
+    (hs₃ : Continuous fun b ↦ TotalSpace.mk' F₃ b (s₃ b)) {φ₁ : ∀ b, E₁ b ≃L[ℂ] E₃ b}
+    (hφ₁ : ContinuousOn (fun v : TotalSpace F₁ E₁ ↦ TotalSpace.mk' F₃ v.proj (φ₁ v.proj v.snd))
+      (π F₁ E₁ ⁻¹' Z₂ᶜ))
+    (hs₁₃ : ∀ b ∉ Z₂, φ₁ b (s₁ b) = s₃ b) {φ₂ : ∀ b, E₂ b ≃L[ℂ] E₃ b}
+    (hφ₂ : ContinuousOn (fun v : TotalSpace F₂ E₂ ↦ TotalSpace.mk' F₃ v.proj (φ₂ v.proj v.snd))
+      (π F₂ E₂ ⁻¹' Z₁ᶜ))
+    (hs₂₃ : ∀ b ∉ Z₁, φ₂ b (s₂ b) = s₃ b) :
+    firstChernClass F₃ E₃ = firstChernClass F₁ E₁ + firstChernClass F₂ E₂ := by
+  -- Read the sections and the isomorphisms on the determinant lines, through `det Lᵢ ≃ Lᵢ`.
+  rw [firstChernClass_def, firstChernClass_def, firstChernClass_def]
+  refine lineFirstChernClass_eq_add_of_disjoint (F₁ := ℂ) (E₁ := DetBundle ℂ F₁ E₁) (F₂ := ℂ)
+    (E₂ := DetBundle ℂ F₂ E₂) (F₃ := ℂ) (E₃ := DetBundle ℂ F₃ E₃)
+    (φ₁ := fun b ↦
+      ((DetBundle.lineEquiv hF₁ b).trans (φ₁ b)).trans (DetBundle.lineEquiv hF₃ b).symm)
+    (φ₂ := fun b ↦
+      ((DetBundle.lineEquiv hF₂ b).trans (φ₂ b)).trans (DetBundle.lineEquiv hF₃ b).symm)
+    _ _ _ hZ₁ hZ₂ hZ
+    (DetBundle.continuous_lineEquiv_symm_section hF₁ hs₁)
+    (fun b hb ↦ EmbeddingLike.map_ne_zero_iff.2 (hs₁₀ b hb))
+    (DetBundle.continuous_lineEquiv_symm_section hF₂ hs₂)
+    (fun b hb ↦ EmbeddingLike.map_ne_zero_iff.2 (hs₂₀ b hb))
+    (DetBundle.continuous_lineEquiv_symm_section hF₃ hs₃)
+    (DetBundle.continuousOn_lineEquiv_conj hF₁ hF₃ hφ₁) ?_
+    (DetBundle.continuousOn_lineEquiv_conj hF₂ hF₃ hφ₂) ?_
+  -- `simp` must not unfold `(lineEquiv hFᵢ b).symm (sᵢ b)`, so that `apply_symm_apply` cancels it.
+  · intro b hb
+    simp [hs₁₃ b hb, -DetBundle.lineEquiv_symm_apply]
+  · intro b hb
+    simp [hs₂₃ b hb, -DetBundle.lineEquiv_symm_apply]
+
+end FirstChernClass
 
 end TauCeti
