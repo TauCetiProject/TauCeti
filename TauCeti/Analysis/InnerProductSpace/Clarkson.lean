@@ -10,9 +10,11 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Basic.Real.ConjExponents
 import Mathlib.Analysis.MeanInequalitiesPow
 import Mathlib.Analysis.Complex.Hadamard
+import TauCeti.Analysis.SpecialFunctions.Pow.PowSign
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
-# The pointwise Clarkson inequality
+# Pointwise Clarkson inequalities
 
 For `2 ≤ q` and vectors `a`, `b` of a normed group whose norm satisfies the parallelogram
 identity (`InnerProductSpaceable`), in particular of any real or complex inner product space,
@@ -24,9 +26,16 @@ from the parallelogram identity, superadditivity of `t ↦ t ^ (q / 2)` on `[0, 
 mean inequality `(s + t) ^ r ≤ 2 ^ (r - 1) * (s ^ r + t ^ r)`. Integrating it gives Clarkson's
 inequality for `Lᵖ` spaces, `2 ≤ p < ∞`, and with it their uniform convexity.
 
+For complex scalars and Hölder conjugates `1 < p ≤ 2` and `q`, the second inequality
+`‖a + b‖ ^ q + ‖a - b‖ ^ q ≤ 2 * (‖a‖ ^ p + ‖b‖ ^ p) ^ (q - 1)` feeds the scalar `Lᵖ` bound.
+Unlike Clarkson's original proof, this argument uses three-lines interpolation with
+`TauCeti.powSign`, the triangle and parallelogram bounds at the endpoints, and duality.
+
 ## Main statements
 
-* `TauCeti.norm_add_rpow_add_norm_sub_rpow_le`: the pointwise Clarkson inequality.
+* `TauCeti.norm_add_rpow_add_norm_sub_rpow_le`: the pointwise Clarkson inequality for `2 ≤ q`.
+* `Complex.norm_add_rpow_add_norm_sub_rpow_le_of_holderConjugate`: the pointwise second
+  Clarkson inequality for complex scalars.
 
 ## References
 
@@ -83,46 +92,29 @@ private theorem norm_hadamard_pairing_sq_le (a b c d : ℂ) :
       nlinarith only [sq_nonneg (‖a + b‖ * ‖d‖ - ‖a - b‖ * ‖c‖)]
     _ = _ := by rw [parallelogram_law_with_norm (𝕜 := ℂ)]; ring
 
-private noncomputable def clarksonStripValue (p : ℝ) (x z : ℂ) : ℂ :=
-  x * Complex.exp ((Real.log ‖x‖ : ℂ) * ((p : ℂ) * (1 - z / 2) - 1))
+private theorem clarkson_interp_bound {p q S : ℝ} (hpq : p.HolderConjugate q) (hS : 0 ≤ S) :
+    S ^ (1 - 2 * q⁻¹) * ((2 * S) ^ (1 / 2 : ℝ)) ^ (2 * q⁻¹) = 2 ^ q⁻¹ * S ^ p⁻¹ := by
+  have hhalf : (1 / 2 : ℝ) * (2 * q⁻¹) = q⁻¹ := by ring
+  have hexp : 1 - 2 * q⁻¹ + q⁻¹ = p⁻¹ := by linarith [hpq.inv_add_inv_eq_one]
+  rw [← Real.rpow_mul (mul_nonneg zero_le_two hS), hhalf, Real.mul_rpow zero_le_two hS]
+  rw [mul_left_comm, ← Real.rpow_add' hS (hexp.trans_ne hpq.inv_pos.ne'), hexp]
 
-private theorem norm_clarksonStripValue {p : ℝ} (x z : ℂ) (he₀ : p * (1 - z.re / 2) ≠ 0) :
-    ‖clarksonStripValue p x z‖ = ‖x‖ ^ (p * (1 - z.re / 2)) := by
-  by_cases hx : x = 0
-  · simp [clarksonStripValue, hx, Real.zero_rpow he₀]
-  · have hn := norm_pos_iff.mpr hx
-    have he : ((Real.log ‖x‖ : ℂ) * ((p : ℂ) * (1 - z / 2) - 1)).re =
-        Real.log ‖x‖ * (p * (1 - z.re / 2) - 1) := by
-      simp [Complex.mul_re, Complex.div_ofNat_re, Complex.sub_re]
-    rw [clarksonStripValue, norm_mul, Complex.norm_exp, he, ← Real.rpow_def_of_pos hn,
-      ← Real.rpow_one_add' hn.le (by rwa [add_sub_cancel])]
-    congr 1; ring
-
-private theorem differentiable_clarksonStripValue (p : ℝ) (x : ℂ) :
-    Differentiable ℂ (clarksonStripValue p x) := by unfold clarksonStripValue; fun_prop
-
-private theorem norm_clarksonStripValue_le {p : ℝ} (hp : 0 < p) (x z : ℂ)
-    (hz : z ∈ Complex.HadamardThreeLines.verticalClosedStrip 0 1) :
-    ‖clarksonStripValue p x z‖ ≤ (max 1 ‖x‖) ^ p := by
-  have he : 0 < 1 - z.re / 2 := by linarith [hz.2]
-  rw [norm_clarksonStripValue x z (mul_pos hp he).ne']
-  exact (Real.rpow_le_rpow (norm_nonneg _) (le_max_right ..) (mul_pos hp he).le).trans
-    (Real.rpow_le_rpow_of_exponent_le (le_max_left ..) (by nlinarith [hz.1]))
-
+open Complex HadamardThreeLines in
 private theorem norm_hadamard_pairing_le {p q : ℝ} (hpq : p.HolderConjugate q)
     (hp : p ≤ 2) (a b c d : ℂ) :
     ‖(a + b) * c + (a - b) * d‖ ≤
       2 ^ q⁻¹ * ((‖a‖ ^ p + ‖b‖ ^ p) * (‖c‖ ^ p + ‖d‖ ^ p)) ^ p⁻¹ := by
-  open Complex HadamardThreeLines in
-  let F := clarksonStripValue p
+  -- Twist each coefficient along the strip using the same profile as Riesz–Thorin.
+  let F (x z : ℂ) := powSign ((p : ℂ) * (1 - z / 2)) x
   let G (z : ℂ) := (F a z + F b z) * F c z + (F a z - F b z) * F d z
   let S := (‖a‖ ^ p + ‖b‖ ^ p) * (‖c‖ ^ p + ‖d‖ ^ p)
   have hS : 0 ≤ S := by dsimp [S]; positivity
   have hinv : (2 : ℝ)⁻¹ ≤ p⁻¹ := (inv_le_inv₀ (by norm_num) hpq.pos).2 hp
   have hθ : 0 ≤ 2 * q⁻¹ ∧ 2 * q⁻¹ ≤ 1 :=
     ⟨mul_nonneg zero_le_two hpq.symm.inv_pos.le, by linarith [hpq.inv_add_inv_eq_one]⟩
-  have hF (x z : ℂ) (hz : z.re ≤ 1) :=
-    norm_clarksonStripValue x z (mul_pos hpq.pos (by linarith)).ne'
+  have hF (x z : ℂ) : ‖F x z‖ ≤ ‖x‖ ^ (p * (1 - z.re / 2)) := by
+    simpa [F, Complex.mul_re, Complex.div_ofNat_re, Complex.sub_re] using
+      norm_powSign_le ((p : ℂ) * (1 - z / 2)) x
   have hT (z : ℂ) : ‖G z‖ ≤ (‖F a z‖ + ‖F b z‖) * (‖F c z‖ + ‖F d z‖) := by
     refine (norm_add_le _ _).trans ?_
     rw [norm_mul, norm_mul, mul_add]
@@ -131,37 +123,35 @@ private theorem norm_hadamard_pairing_le {p q : ℝ} (hpq : p.HolderConjugate q)
     let B (x : ℂ) := (max 1 ‖x‖) ^ p
     use (B a + B b) * (B c + B d)
     rintro _ ⟨z, hz, rfl⟩
-    exact (hT z).trans (by gcongr <;> exact norm_clarksonStripValue_le hpq.pos _ z hz)
+    have hb (x : ℂ) : ‖F x z‖ ≤ B x := by
+      apply (hF x z).trans
+      refine (Real.rpow_le_rpow (norm_nonneg _) (le_max_right 1 _)
+        (mul_nonneg hpq.pos.le (by linarith [hz.2]))).trans ?_
+      exact Real.rpow_le_rpow_of_exponent_le (le_max_left ..) (by nlinarith [hz.1, hpq.pos])
+    exact (hT z).trans (by gcongr <;> apply hb)
+  -- The left boundary uses the triangle inequality; the right uses the parallelogram law.
   have h₀ (z : ℂ) (hz : z.re = 0) : ‖G z‖ ≤ S := by
-    have he (x : ℂ) : ‖F x z‖ = ‖x‖ ^ p := by simpa [hz] using hF x z (by linarith)
-    simpa only [he] using hT z
+    have hb (x : ℂ) : ‖F x z‖ ≤ ‖x‖ ^ p := by simpa [hz] using hF x z
+    exact (hT z).trans (by dsimp only [S]; gcongr <;> apply hb)
   have h₁ (z : ℂ) (hz : z.re = 1) : ‖G z‖ ≤ (2 * S) ^ (1 / 2 : ℝ) := by
-    have he (x : ℂ) : ‖F x z‖ ^ 2 = ‖x‖ ^ p := by
-      rw [hF x z hz.le, ← Real.rpow_natCast, ← Real.rpow_mul (norm_nonneg _), hz]
-      congr 1; ring
     rw [← Real.sqrt_eq_rpow]
-    exact Real.le_sqrt_of_sq_le (by
-      simpa only [he] using norm_hadamard_pairing_sq_le (F a z) (F b z) (F c z) (F d z))
+    refine Real.le_sqrt_of_sq_le ((norm_hadamard_pairing_sq_le ..).trans ?_)
+    have he (x : ℂ) : ‖F x z‖ ^ 2 ≤ ‖x‖ ^ p := calc
+      _ ≤ (‖x‖ ^ (p * (1 - z.re / 2))) ^ 2 := by gcongr; exact hF x z
+      _ = _ := by rw [← Real.rpow_natCast, ← Real.rpow_mul (norm_nonneg _), hz]; congr 1; ring
+    dsimp only [S]
+    gcongr <;> apply he
+  -- At the interpolation point the profile recovers the original coefficients.
   have hval (x : ℂ) : F x ((2 * q⁻¹ : ℝ) : ℂ) = x := by
     have he : p * (1 - 2 * q⁻¹ / 2) = 1 := by
       rw [mul_comm 2, mul_div_cancel_right₀ _ two_ne_zero, hpq.symm.one_sub_inv]
       exact mul_inv_cancel₀ hpq.pos.ne'
     have hc : (p : ℂ) * (1 - ↑((2 * q⁻¹ : ℝ)) / 2) = 1 := by exact_mod_cast he
-    simp only [F, clarksonStripValue, hc, sub_self, mul_zero, Complex.exp_zero, mul_one]
-  let hD := differentiable_clarksonStripValue p
+    exact (congrArg (fun w ↦ powSign w x) hc).trans (powSign_one x)
+  have hG : Differentiable ℂ G := by simp only [G, F, powSign_def]; fun_prop
   have hi := norm_le_interp_of_mem_verticalClosedStrip₀₁' G
-    (z := ((2 * q⁻¹ : ℝ) : ℂ)) (by simpa [verticalClosedStrip] using hθ)
-    (((((hD a).add (hD b)).mul (hD c)).add (((hD a).sub (hD b)).mul (hD d))).diffContOnCl)
-    hB h₀ h₁
-  simp only [G, hval, ofReal_re] at hi
-  rw [Real.mul_rpow (by norm_num : (0 : ℝ) ≤ 2) hS,
-    Real.mul_rpow (Real.rpow_nonneg zero_le_two _) (Real.rpow_nonneg hS _),
-    ← Real.rpow_mul (by norm_num : (0 : ℝ) ≤ 2), ← Real.rpow_mul hS] at hi
-  have hhalf : (1 / 2 : ℝ) * (2 * q⁻¹) = q⁻¹ := by ring
-  rw [hhalf, mul_left_comm,
-    ← Real.rpow_add' hS (by linarith [hpq.inv_add_inv_eq_one, hpq.inv_pos])] at hi
-  have hexp : 1 - 2 * q⁻¹ + q⁻¹ = p⁻¹ := by linarith [hpq.inv_add_inv_eq_one]
-  simpa only [hexp] using hi
+    (z := ((2 * q⁻¹ : ℝ) : ℂ)) (by simpa [verticalClosedStrip] using hθ) hG.diffContOnCl hB h₀ h₁
+  simpa only [G, hval, ofReal_re, clarkson_interp_bound hpq hS] using hi
 
 /-- The pointwise second Clarkson inequality for complex scalars with Hölder conjugate
 exponents `p` and `q` and `p ≤ 2`. -/
@@ -171,8 +161,8 @@ theorem _root_.Complex.norm_add_rpow_add_norm_sub_rpow_le_of_holderConjugate
   let w (u : ℂ) := (starRingEnd ℂ u) * (‖u‖ ^ (q - 2) : ℝ)
   have hmul (u : ℂ) : u * w u = (‖u‖ ^ q : ℝ) := by
     dsimp only [w]
-    rw [← mul_assoc, Complex.mul_conj', ← Complex.ofReal_pow, ← Complex.ofReal_mul,
-      ← Real.rpow_natCast, ← Real.rpow_add' (norm_nonneg u) (by simpa using hpq.symm.pos.ne')]
+    rw [← mul_assoc, Complex.mul_conj', ← Complex.ofReal_pow, ← Complex.ofReal_mul]
+    rw [← Real.rpow_natCast, ← Real.rpow_add' (norm_nonneg u) (by simpa using hpq.symm.pos.ne')]
     congr 2; ring
   have hn (u : ℂ) : ‖w u‖ ^ p = ‖u‖ ^ q := by
     dsimp only [w]
@@ -196,10 +186,10 @@ theorem _root_.Complex.norm_add_rpow_add_norm_sub_rpow_le_of_holderConjugate
   have hsplit : W ^ q⁻¹ * W ^ p⁻¹ = W := by
     rw [← Real.rpow_add' hW (by rw [he]; norm_num), he, Real.rpow_one]
   have hc := le_of_mul_le_mul_right (hsplit.le.trans h) (Real.rpow_pos_of_pos h₀ p⁻¹)
-  have hr := Real.rpow_le_rpow (Real.rpow_nonneg hW _) hc hpq.symm.nonneg
-  rwa [Real.rpow_inv_rpow hW hpq.symm.pos.ne',
-    Real.mul_rpow (Real.rpow_nonneg zero_le_two _) (Real.rpow_nonneg hA _),
-    Real.rpow_inv_rpow zero_le_two hpq.symm.pos.ne', ← Real.rpow_mul hA, mul_comm p⁻¹ q,
-    ← div_eq_mul_inv, hpq.symm.div_conj_eq_sub_one] at hr
+  have hexp : p⁻¹ * q = q - 1 := by
+    rw [mul_comm, ← div_eq_mul_inv, hpq.symm.div_conj_eq_sub_one]
+  have hAq : (A ^ p⁻¹) ^ q = A ^ (q - 1) := by rw [← Real.rpow_mul hA, hexp]
+  rw [← hAq]
+  exact (Real.rpow_inv_le_mul_iff hW zero_le_two (Real.rpow_nonneg hA _) hpq.symm.pos).mp hc
 
 end TauCeti
