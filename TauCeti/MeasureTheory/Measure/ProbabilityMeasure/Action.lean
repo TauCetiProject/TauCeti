@@ -24,7 +24,8 @@ homeomorphism of `ProbabilityMeasure X` (Mathlib's `Homeomorph.smul`). For examp
 acting on a subshift by shifts acts on its probability measures; invariant measures are the fixed
 points of this action (`MeasureTheory.ProbabilityMeasure.smulInvariantMeasure_iff_forall_smul_eq`),
 so they form a weakly closed set
-(`MeasureTheory.ProbabilityMeasure.isClosed_setOf_smulInvariantMeasure`).
+(`MeasureTheory.ProbabilityMeasure.isClosed_setOf_smulInvariantMeasure`). Each declaration has an
+additive twin for the push-forward action `g +ᵥ μ` of an additive action.
 
 ## Main declarations
 
@@ -84,20 +85,23 @@ instance instContinuousConstSMulPushforward [TopologicalSpace X] [BorelSpace X]
 variable [MeasurableConstSMul M X]
 
 /-- The mass of a measurable set under `g • μ` is the mass of its preimage under `x ↦ g • x`. -/
-@[simp]
+@[to_additive (attr := simp) /-- The mass of a measurable set under `g +ᵥ μ` is the mass of its
+preimage under `x ↦ g +ᵥ x`. -/]
 theorem smul_apply (g : M) (μ : ProbabilityMeasure X) {s : Set X} (hs : MeasurableSet s) :
     (g • μ) s = μ ((g • ·) ⁻¹' s) :=
   map_apply μ (measurable_const_smul g).aemeasurable hs
 
 /-- **The action is affine.** Acting on a convex combination of probability measures gives the
 convex combination of the translates. -/
-@[simp]
+@[to_additive (attr := simp) /-- **The additive action is affine.** Acting on a convex combination
+of probability measures gives the convex combination of the translates. -/]
 theorem smul_convexComb (g : M) {a b : ℝ≥0∞} (hab : a + b = 1) (P Q : ProbabilityMeasure X) :
     g • convexComb hab P Q = convexComb hab (g • P) (g • Q) :=
   map_convexComb (measurable_const_smul g) hab P Q
 
 /-- The action moves point masses along the action on `X`. -/
-@[simp]
+@[to_additive (attr := simp) /-- The additive action moves point masses along the additive action
+on `X`. -/]
 theorem smul_diracProba (g : M) (x : X) : g • diracProba x = diracProba (g • x) :=
   map_diracProba (measurable_const_smul g) x
 
@@ -127,6 +131,8 @@ end SMul
 
 /-- **The push-forward action.** A monoid acting on `X` by measurable maps acts on the
 probability measures on `X` by push-forward. -/
+@[to_additive /-- **The push-forward additive action.** An additive monoid acting additively on
+`X` by measurable maps acts additively on the probability measures on `X` by push-forward. -/]
 instance instMulActionPushforward [Monoid M] [MulAction M X] [MeasurableConstSMul M X] :
     MulAction M (ProbabilityMeasure X) where
   one_smul μ := toMeasure_injective <| by
@@ -139,6 +145,8 @@ instance instMulActionPushforward [Monoid M] [MulAction M X] [MeasurableConstSMu
 
 /-- For a group action, the mass of a measurable set under `g • μ` is the mass of its translate
 by `g⁻¹`. -/
+@[to_additive /-- For an additive group action, the mass of a measurable set under `g +ᵥ μ` is the
+mass of its translate by `-g`. -/]
 theorem smul_apply_eq_inv_smul [Group M] [MulAction M X] [MeasurableConstSMul M X] (g : M)
     (μ : ProbabilityMeasure X) {s : Set X} (hs : MeasurableSet s) :
     (g • μ) s = μ (g⁻¹ • s) := by
