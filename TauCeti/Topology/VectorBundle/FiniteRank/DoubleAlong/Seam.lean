@@ -44,7 +44,8 @@ def doubleAlongInlTrivialIso :
 given trivialization of the original core. -/
 def doubleAlongInrTrivialIso :
     (C.doubleAlong hC).pullback (DoubleAlong.inr A) ≅ trivial ℂ X n :=
-  C.doubleAlongInrIso hC ≪≫ (conjugate X).mapIso e ≪≫ conjugateTrivialIso X n
+  C.doubleAlongInrIso hC ≪≫ (conjugate X).mapIso e ≪≫
+    CoordinateFunctor.conjugate.mapCoreTrivialIso X n
 
 @[simp]
 theorem fiberMap_doubleAlongInlTrivialIso_hom (x : X) :
@@ -64,8 +65,11 @@ theorem fiberMap_doubleAlongInlTrivialIso_inv (x : X) :
 theorem fiberMap_doubleAlongInrTrivialIso_hom (x : X) :
     (doubleAlongInrTrivialIso hC e).hom.fiberMap x =
       (star (toConv (e.hom.fiberMap x))).ofConv := by
-  simp only [doubleAlongInrTrivialIso, Iso.trans_hom, Functor.mapIso_hom, fiberMap_comp,
-    fiberMap_doubleAlongInrIso_hom, fiberMap_conjugate_map, fiberMap_conjugateTrivialIso_hom]
+  rw [doubleAlongInrTrivialIso, Iso.trans_hom, fiberMap_comp, fiberMap_doubleAlongInrIso_hom]
+  -- `erw`: `CoordinateFunctor.conjugate.mapCoreTrivialIso X n` has target rank
+  -- `CoordinateFunctor.conjugate.rank n`, which is `n` only up to unfolding (`rank_conjugate`).
+  erw [Iso.trans_hom, fiberMap_comp, CoordinateFunctor.fiberMap_mapCoreTrivialIso_hom]
+  rw [Functor.mapIso_hom, fiberMap_conjugate_map]
   -- The two identities act on the coordinates of the pulled-back double and of the conjugate,
   -- whose ranks are `C.rank` by `rfl` (`rank_pullback`, `rank_doubleAlong`,
   -- `rank_conjugate_obj`), so `id_comp` and `comp_id` are applied up to that unfolding.
@@ -75,8 +79,11 @@ theorem fiberMap_doubleAlongInrTrivialIso_hom (x : X) :
 theorem fiberMap_doubleAlongInrTrivialIso_inv (x : X) :
     (doubleAlongInrTrivialIso hC e).inv.fiberMap x =
       (star (toConv (e.inv.fiberMap x))).ofConv := by
-  simp only [doubleAlongInrTrivialIso, Iso.trans_inv, Functor.mapIso_inv, fiberMap_comp,
-    fiberMap_doubleAlongInrIso_inv, fiberMap_conjugate_map, fiberMap_conjugateTrivialIso_inv]
+  rw [doubleAlongInrTrivialIso, Iso.trans_inv, fiberMap_comp, fiberMap_doubleAlongInrIso_inv]
+  -- `erw`: `CoordinateFunctor.conjugate.mapCoreTrivialIso X n` has target rank
+  -- `CoordinateFunctor.conjugate.rank n`, which is `n` only up to unfolding (`rank_conjugate`).
+  erw [Iso.trans_inv, fiberMap_comp, CoordinateFunctor.fiberMap_mapCoreTrivialIso_inv]
+  rw [Functor.mapIso_inv, fiberMap_conjugate_map]
   -- As above, the identities are cancelled up to the `rfl` rank equalities.
   exact (ContinuousLinearMap.id_comp _).trans (ContinuousLinearMap.comp_id _)
 
