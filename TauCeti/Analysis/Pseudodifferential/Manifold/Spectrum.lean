@@ -36,7 +36,8 @@ eigenvalues.
   realization has compact resolvent exactly when its resolvent set is nonempty
   (`TauCeti.hasCompactResolvent_chartSobolevRealization_iff`), and its spectrum then meets every
   bounded set of `ℂ` in finitely many points
-  (`TauCeti.finite_inter_spectrum_chartSobolevRealization`). The resolvent set need not be
+  (`TauCeti.finite_inter_spectrum_chartSobolevRealization`), and it consists of eigenvalues
+  (`TauCeti.mem_spectrum_chartSobolevRealization_iff`). The resolvent set need not be
   nonempty for a general elliptic operator, but the realization of a formally self-adjoint
   elliptic operator is self-adjoint
   (`TauCeti.IsClassicalElliptic.isSelfAdjoint_chartSobolevRealization`), so `i` lies in its
@@ -80,6 +81,7 @@ eigenvalues.
 * `TauCeti.hasCompactResolvent_chartSobolevRealization_iff`: for `m > 0`, the realization has
   compact resolvent exactly when its resolvent set is nonempty.
 * `TauCeti.finite_inter_spectrum_chartSobolevRealization`: its spectrum is then discrete.
+* `TauCeti.mem_spectrum_chartSobolevRealization_iff`: and it consists of eigenvalues.
 * `TauCeti.IsClassicalElliptic.hasCompactResolvent_chartSobolevRealization`: the realization of a
   formally self-adjoint elliptic operator of positive order has compact resolvent.
 * `TauCeti.IsClassicalElliptic.exists_toChartSobolevSpace_eq_of_chartSobolevExtension_eq_smul`,
@@ -151,6 +153,18 @@ theorem finite_inter_spectrum_chartSobolevRealization (hm : 0 < m)
   rw [chartSobolevRealization_def] at h₀ ⊢
   exact ContinuousLinearMap.finite_inter_spectrum_domainOperator
     (isCompactOperator_chartSobolevToLp hc ψ hμ hψ hm) h₀ hs
+
+/-- **The spectrum of a realization of positive order consists of eigenvalues.** For `m > 0`, if
+the realization in `L²(M, μ)` of an operator `P` with domain `H^m(M)` has a resolvent point, then
+`z` lies in its spectrum exactly when it is an eigenvalue: the kernel of the shift by `z` is
+nonzero. -/
+theorem mem_spectrum_chartSobolevRealization_iff (hm : 0 < m)
+    (h₀ : (chartSobolevRealization hμ hc ψ hψ P hm.le).resolventSet.Nonempty) {z : ℂ} :
+    z ∈ (chartSobolevRealization hμ hc ψ hψ P hm.le).spectrum ↔
+      ((chartSobolevRealization hμ hc ψ hψ P hm.le).subScalar z).ker ≠ ⊥ := by
+  rw [chartSobolevRealization_def] at h₀ ⊢
+  exact ContinuousLinearMap.mem_spectrum_domainOperator_iff
+    (isCompactOperator_chartSobolevToLp hc ψ hμ hψ hm) h₀
 
 /-- **Formally self-adjoint elliptic operators have compact resolvent.** On a compact manifold
 modelled on `ℝⁿ` with `n ≠ 0`, with a finite measure `μ` that has a smooth positive density, the

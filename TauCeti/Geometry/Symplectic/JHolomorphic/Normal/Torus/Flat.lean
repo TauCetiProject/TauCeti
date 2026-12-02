@@ -94,14 +94,14 @@ adds the constant `κ = π i (c' 1 + i c' i)` to the coefficient of a twisted op
 `Im (κ conj ω) = π c' ω` is a rational multiple of `π` for every `ω ∈ Λ`. -/
 theorem exists_im_mul_conj_eq_ratCast_mul_pi_of_signTwisted {Λ : AddSubgroup ℂ}
     (c' : ℂ →L[ℝ] ℝ) {χ : Λ →+ ZMod 2}
-    (hc' : ∀ g, cexp (2 * π * I * c' (Λ.subtype g)) = ((hilbertSign (χ g) : ℤ) : ℂ)) {γ : ℂ}
+    (hc' : ∀ g, cexp (2 * π * I * c' (Λ.subtype g)) = (((-1 : ℤˣ) ^ χ g : ℤˣ) : ℂ)) {γ : ℂ}
     (hγ : γ ∈ Λ) : ∃ q : ℚ, ((π * I * (c' 1 + I * c' I)) * conj γ).im = q * π := by
   -- `c' ω` is a half-integer, since `exp (2π i (2 c' ω)) = ((-1) ^ χ ω) ^ 2 = 1`.
   obtain ⟨k, hk⟩ : ∃ k : ℤ, 2 * c' γ = k := by
     have h1 : cexp ((2 * c' γ : ℝ) * (2 * π * I)) = 1 := by
       have h2 := congrArg (· ^ 2) (hc' ⟨γ, hγ⟩)
       simp only [AddSubgroup.coe_subtype, ← Complex.exp_natCast_mul] at h2
-      have hsq : ((hilbertSign (χ ⟨γ, hγ⟩) : ℤ) : ℂ) ^ 2 = 1 := by
+      have hsq : (((-1 : ℤˣ) ^ χ ⟨γ, hγ⟩ : ℤˣ) : ℂ) ^ 2 = 1 := by
         norm_cast
         simp [Int.units_sq]
       rw [hsq] at h2
