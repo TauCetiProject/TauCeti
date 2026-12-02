@@ -647,7 +647,7 @@ theorem eLpNorm_apply_le_rpow_mul_rpow_mul_eLpNorm (T : Lp ℂ 2 μ →L[ℂ] Lp
   -- Since `q ≥ 2`, `p` is finite and the bound on simple functions extends to `L² ∩ Lᵖ`.
   have hptop : p ≠ ∞ :=
     (ENNReal.HolderConjugate.ne_top_iff_ne_one p q).2 (ENNReal.one_lt_two.trans_le hq).ne'
-  exact eLpNorm_apply_le_of_forall_simpleFunc ENNReal.ofNat_ne_top T
+  exact T.continuous.eLpNorm_apply_le_of_forall_simpleFunc ENNReal.ofNat_ne_top
     (ENNReal.HolderTriple.le p q 1) hptop (eLpNorm_apply_toLp_le T h₀ h₁ hq) f hf
 
 end ContinuousLinearMap

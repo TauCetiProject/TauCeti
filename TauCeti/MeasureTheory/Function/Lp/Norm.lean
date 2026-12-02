@@ -114,8 +114,8 @@ bounds.
 * `MeasureTheory.MemLp.norm_toLp_le_of_ae_bound`: on a finite measure space, a function in `Lᵖ`
   bounded almost everywhere in norm by `C ≥ 0` has `Lᵖ` norm at most
   `measureUnivNNReal μ ^ p.toReal⁻¹ * C`.
-* `MeasureTheory.MemLp.norm_toLp_le_of_eLpNorm_le`: an `eLpNorm` bound `‖g‖_p ≤ B ‖u‖_p` against
-  a representative `u` of `v ∈ Lᵖ` is the norm bound `‖g‖ ≤ B ‖v‖`.
+* `MeasureTheory.MemLp.norm_toLp_le_of_eLpNorm_le`: an `eLpNorm` bound `‖g‖_q ≤ B ‖u‖_p` against
+  a representative `u` of `v ∈ Lᵖ` is the norm bound `‖g‖ ≤ B ‖v‖`, with `g` read in `L^q`.
 * `MeasureTheory.memLp_and_toReal_eLpNorm_le_of_eLpNorm_le_mul`: a bound `‖g‖_p ≤ K ‖f‖_p` with
   `‖f‖_p ≤ N` puts `g` in `Lᵖ`, with `‖g‖_p ≤ K N` as a real number.
 * `TauCeti.Lp.isBounded_range_of_ae_bound` and `TauCeti.isBounded_range_toLp_of_ae_bound`: on a
@@ -771,12 +771,13 @@ theorem memLp_of_eLpNorm_add_mul_ne_top {α E : Type*} [MeasurableSpace α] {μ 
   refine ⟨memLp_iff.2 hfin₀.lt_top, memLp_iff.2 (lt_top_iff_ne_top.2 fun htop => hfin₁ ?_)⟩
   rw [htop, ENNReal.mul_top (by simpa using ht)]
 
-/-- An `eLpNorm` bound `‖g‖_p ≤ B ‖u‖_p`, with `u` a representative of `v ∈ Lᵖ`, is the norm
-bound `‖g‖ ≤ B ‖v‖` in `Lᵖ`. -/
-theorem MemLp.norm_toLp_le_of_eLpNorm_le {α E F : Type*} [MeasurableSpace α]
-    [NormedAddCommGroup E] [NormedAddCommGroup F] {μ : Measure α} {p : ℝ≥0∞} {g : α → F}
-    (hg : MemLp g p μ) {u : α → E} {v : Lp E p μ} (hv : u =ᵐ[μ] v) {B : ℝ≥0}
-    (h : eLpNorm g p μ ≤ B * eLpNorm u p μ) : ‖hg.toLp g‖ ≤ B * ‖v‖ := by
+/-- An `eLpNorm` bound `‖g‖_q ≤ B ‖u‖_p`, with `u` a representative of `v ∈ Lᵖ`, is the norm
+bound `‖g‖ ≤ B ‖v‖` with `g` read in `L^q`. -/
+theorem MemLp.norm_toLp_le_of_eLpNorm_le {α β E F : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] [NormedAddCommGroup E] [NormedAddCommGroup F] {μ : Measure α}
+    {ν : Measure β} {p q : ℝ≥0∞} {g : β → F} (hg : MemLp g q ν) {u : α → E} {v : Lp E p μ}
+    (hv : u =ᵐ[μ] v) {B : ℝ≥0} (h : eLpNorm g q ν ≤ B * eLpNorm u p μ) :
+    ‖hg.toLp g‖ ≤ B * ‖v‖ := by
   rw [Lp.norm_toLp, Lp.norm_def, ← eLpNorm_congr_ae hv, ← ENNReal.coe_toReal,
     ← ENNReal.toReal_mul]
   exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top
