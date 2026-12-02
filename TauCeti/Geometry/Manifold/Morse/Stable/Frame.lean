@@ -87,6 +87,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   read off the derivative of `φ ∘ Φ_T`, which is smooth (`contMDiffAt_toChart_comp_flow`).
 * `stableNormal_eq_zero_iff`, `surjective_stableNormal`: the normal coordinates vanish exactly on
   the tangent space of the stable manifold, and are onto.
+* `stableNormal_add_of_mem_span`: adding a tangent vector of the stable manifold does not change
+  the normal coordinates.
 * `range_unstableFrame`, `injective_unstableFrame`: the frame is an isomorphism onto the tangent
   space of the unstable manifold.
 * `mem_linearForwardTimes_self`, `mem_linearBackwardTimes_self`: every time is a time of linear
@@ -526,6 +528,15 @@ theorem stableNormal_eq_zero_iff {y : M}
   rw [hspan, stableNormal_apply hφ hT, smul_eq_zero_iff_right (Real.exp_ne_zero _)]
   -- Membership in the preimage `Submodule.comap` is membership of the image.
   exact φ.mem_stableSubspace_iff_negativeCoord_eq_zero.symm
+
+/-- **The normal coordinates ignore the tangent space of the stable manifold.** At a point `y` of
+`W^s(x)`, adding to a tangent vector `u₁` a vector `u₂` in the span of the tangent cone of `W^s(x)`
+at `y` does not change its normal coordinates. -/
+theorem stableNormal_add_of_mem_span {y : M} (hy : y ∈ hX.flow.stableSet x)
+    (u₁ : TangentSpace 𝓘(ℝ, E) y) {u₂ : TangentSpace 𝓘(ℝ, E) y}
+    (hu₂ : u₂ ∈ Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.stableSet x) y)) :
+    hX.stableNormal φ y (u₁ + u₂) = hX.stableNormal φ y u₁ := by
+  rw [map_add, (stableNormal_eq_zero_iff hφ hy u₂).2 hu₂, add_zero]
 
 /-- **The normal coordinates are onto.** -/
 theorem surjective_stableNormal {y : M} {T : ℝ} (hT : T ∈ hX.linearForwardTimes φ y) :
