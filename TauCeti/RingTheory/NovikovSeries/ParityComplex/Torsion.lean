@@ -44,7 +44,8 @@ This class does not change under
   monomial `e^(ρ (s i))` of `K`, for the retraction `ρ` of `H` onto `K` along `g`
   (`TauCeti.NovikovSeries.parityComplexLiftChangeIso`);
 * replacing `g` by `-g`, which does not change the torsion itself
-  (`TauCeti.NovikovSeries.parityComplexTorsion_neg_generator`);
+  (`TauCeti.NovikovSeries.parityComplexTorsion_neg_generator`,
+  `TauCeti.NovikovSeries.parityComplexTorsionClass_neg_generator`);
 * shifting the degrees of all generators by an even integer
   (`TauCeti.NovikovSeries.parityComplexTorsionClass_shift_of_even`).
 
@@ -58,7 +59,10 @@ Two checks pin the normalization. Without generators the parity complex is zero,
 with torsion `1` (`TauCeti.NovikovSeries.parityComplexTorsion_of_isEmpty`). With at least one
 generator and the zero differential, as for the single constant section of the zero-dimensional
 model, no base change is acyclic and the torsion is `0`
-(`TauCeti.NovikovSeries.parityComplexTorsion_zero`); this is not the zero complex.
+(`TauCeti.NovikovSeries.parityComplexTorsion_zero`); this is not the zero complex. More generally,
+an acyclic complex over a field has even and odd terms of the same dimension, so the torsion is `0`
+whenever the numbers of even and odd generators differ
+(`TauCeti.NovikovSeries.parityComplexTorsion_eq_zero_of_card_ne`).
 
 ## Main definitions
 
@@ -72,13 +76,18 @@ model, no base change is acyclic and the torsion is `0`
   of the order of the generators.
 * `TauCeti.NovikovSeries.parityComplexTorsionClass_diagonal_mul_mul_diagonal`: independence of the
   reference lifts.
-* `TauCeti.NovikovSeries.parityComplexTorsion_neg_generator`: independence of the sign of `g`.
+* `TauCeti.NovikovSeries.parityComplexTorsion_neg_generator`,
+  `TauCeti.NovikovSeries.parityComplexTorsionClass_neg_generator`: independence of the sign of `g`.
 * `TauCeti.NovikovSeries.parityComplexTorsionClass_shift_of_even`,
   `TauCeti.NovikovSeries.parityComplexTorsionClass_shift_of_odd`: the class under a shift of the
   degrees.
 * `TauCeti.NovikovSeries.parityComplexTorsion_of_isEmpty`,
+  `TauCeti.NovikovSeries.parityComplexTorsionClass_of_isEmpty`,
   `TauCeti.NovikovSeries.parityComplexTorsion_zero`: the torsion without generators and with the
   zero differential.
+* `TauCeti.NovikovSeries.parityComplexTorsion_eq_zero_of_card_ne`,
+  `TauCeti.NovikovSeries.parityComplexTorsionClass_eq_zero_of_card_ne`: the torsion is `0` when the
+  numbers of even and odd generators differ.
 
 ## References
 
@@ -257,6 +266,13 @@ theorem parityComplexTorsion_neg_generator (hg' : ∀ h, ψ (-g) ∣ ψ h) :
     rw [parityComplexTorsion_def]
   exact key _ (parityMatrix_neg_generator ψ g deg D) _ _
 
+/-- Replacing the deck transformation `g` by `-g` does not change the parity torsion class. -/
+theorem parityComplexTorsionClass_neg_generator (hg' : ∀ h, ψ (-g) ∣ ψ h) :
+    parityComplexTorsionClass ψ (-g) deg D hg' hψ hD hDD Q =
+      parityComplexTorsionClass ψ g deg D hg hψ hD hDD Q := by
+  rw [parityComplexTorsionClass_def, parityComplexTorsionClass_def,
+    parityComplexTorsion_neg_generator ψ hg hψ hD hDD Q hg']
+
 end Generator
 
 section Shift
@@ -409,6 +425,29 @@ section Checks
 theorem parityComplexTorsion_of_isEmpty [IsEmpty ι] :
     parityComplexTorsion ψ g deg D hg hψ hD hDD Q = 1 :=
   componentwiseParityTorsion_eq_one (by simp) (by simp)
+
+/-- Without generators the parity torsion class is `1`. -/
+@[simp]
+theorem parityComplexTorsionClass_of_isEmpty [IsEmpty ι] :
+    parityComplexTorsionClass ψ g deg D hg hψ hD hDD Q = 1 := by
+  rw [parityComplexTorsionClass_def, parityComplexTorsion_of_isEmpty, _root_.map_one]
+
+/-- **The parity torsion is `0` when the numbers of even and odd generators differ**: an acyclic
+complex over a field has even and odd terms of the same dimension, so no base change of the parity
+complex to a residue field of `Q` is acyclic. -/
+theorem parityComplexTorsion_eq_zero_of_card_ne
+    (h : Fintype.card {i // ((deg i : ℤ) : ZMod 2) = 0} ≠
+      Fintype.card {i // ((deg i : ℤ) : ZMod 2) = 1}) :
+    parityComplexTorsion ψ g deg D hg hψ hD hDD Q = 0 :=
+  componentwiseParityTorsion_eq_zero_of_ne h
+
+/-- The parity torsion class is `0` when the numbers of even and odd generators differ. -/
+theorem parityComplexTorsionClass_eq_zero_of_card_ne
+    (h : Fintype.card {i // ((deg i : ℤ) : ZMod 2) = 0} ≠
+      Fintype.card {i // ((deg i : ℤ) : ZMod 2) = 1}) :
+    parityComplexTorsionClass ψ g deg D hg hψ hD hDD Q = 0 := by
+  rw [parityComplexTorsionClass_def, parityComplexTorsion_eq_zero_of_card_ne ψ hg hψ hD hDD Q h,
+    TauCeti.TorsionClass.mk_zero]
 
 /-- With at least one generator and the zero differential, no base change of the parity complex to
 a residue field of `Q` is acyclic, so the parity torsion is `0`. For a single generator, as in
