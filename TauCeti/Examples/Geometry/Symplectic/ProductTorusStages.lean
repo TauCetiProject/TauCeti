@@ -742,8 +742,9 @@ theorem mpullback_firstStageProjection :
   have hemb := isEquivariantMomentMap_firstCircle.isSmoothEmbedding_coe_levelSubMulAction
     differential_firstCircle_surjective finrank_firstStage
   have hπ : (firstStageProjection : Z₁ → ℂ¹) = secondCoordinate ∘ Subtype.val := rfl
-  have hker := isEquivariantMomentMap_firstCircle.differential_mfderiv_coe_levelSubMulAction
-    differential_firstCircle_surjective finrank_firstStage
+  have hker :=
+    isEquivariantMomentMap_firstCircle.differential_mfderiv_coe_levelSubMulAction_eq_zero
+      differential_firstCircle_surjective finrank_firstStage
   refine SmoothBundleForm.ext_eval₂ fun z u v ↦ ?_
   rw [SmoothForm.eval₂_mpullback, SmoothForm.eval₂_mpullback,
     SymplecticForm.fromTangentSpace_constSmooth_apply,
@@ -786,8 +787,7 @@ theorem isSubmersion_residualLevel_const :
   let := residualAtlas
   have := isEquivariantMomentMap_residualMomentMap.isManifold_levelSubMulAction
     differential_residual_surjective finrank_residual
-  exact (contMDiff_const.isSubmersionOfComplement_of_surjective_mfderiv (by simp)
-    fun _ _ ↦ ⟨0, Subsingleton.elim (α := PUnit.{1}) _ _⟩).isSubmersion
+  exact Manifold.isSubmersion_punit _
 
 /-- A tangent vector `v` of the residual level at `w` is orthogonal to `w`. -/
 private theorem inner_eq_zero_of_mem_ker_residual {w : ℂ¹} {v : TangentSpace 𝓘(ℝ, ℂ¹) w}
@@ -811,8 +811,9 @@ theorem mpullback_coe_residualLevel_eq_zero :
   have := isEquivariantMomentMap_residualMomentMap.isManifold_levelSubMulAction
     differential_residual_surjective finrank_residual
   have : IsManifold 𝓘(ℝ, Fin 1 → ℝ) 1 Z₂ := IsManifold.of_le (n := ∞) (by simp)
-  have hker := isEquivariantMomentMap_residualMomentMap.differential_mfderiv_coe_levelSubMulAction
-    differential_residual_surjective finrank_residual
+  have hker :=
+    isEquivariantMomentMap_residualMomentMap.differential_mfderiv_coe_levelSubMulAction_eq_zero
+      differential_residual_surjective finrank_residual
   refine SmoothBundleForm.ext_eval₂ fun y u v ↦ ?_
   rw [SmoothForm.eval₂_mpullback, SymplecticForm.fromTangentSpace_constSmooth_apply]
   have h0 := mul_sub_mul_eq_zero_of_inner_eq_zero
@@ -867,8 +868,7 @@ theorem isSubmersion_torusLevel_const :
   let := torusAtlas
   have := isEquivariantMomentMap_torusMomentMap.isManifold_levelSubMulAction
     differential_torus_surjective finrank_torus
-  exact (contMDiff_const.isSubmersionOfComplement_of_surjective_mfderiv (by simp)
-    fun _ _ ↦ ⟨0, Subsingleton.elim (α := PUnit.{1}) _ _⟩).isSubmersion
+  exact Manifold.isSubmersion_punit _
 
 /-- A tangent vector `v` of the direct level at `z` is orthogonal to both coordinates of `z`. -/
 private theorem inner_eq_zero_of_mem_ker_torus {z : ℂ²} {v : TangentSpace 𝓘(ℝ, ℂ²) z}
@@ -897,8 +897,9 @@ theorem mpullback_coe_torusLevel_eq_zero :
   have := isEquivariantMomentMap_torusMomentMap.isManifold_levelSubMulAction
     differential_torus_surjective finrank_torus
   have : IsManifold 𝓘(ℝ, Fin 2 → ℝ) 1 Zc := IsManifold.of_le (n := ∞) (by simp)
-  have hker := isEquivariantMomentMap_torusMomentMap.differential_mfderiv_coe_levelSubMulAction
-    differential_torus_surjective finrank_torus
+  have hker :=
+    isEquivariantMomentMap_torusMomentMap.differential_mfderiv_coe_levelSubMulAction_eq_zero
+      differential_torus_surjective finrank_torus
   refine SmoothBundleForm.ext_eval₂ fun z u v ↦ ?_
   rw [SmoothForm.eval₂_mpullback, SymplecticForm.fromTangentSpace_constSmooth_apply]
   obtain ⟨hz₀, hz₁⟩ := mem_levelSubMulAction_torus_iff.1 z.property
