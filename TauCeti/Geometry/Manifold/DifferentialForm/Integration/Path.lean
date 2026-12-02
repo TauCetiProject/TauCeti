@@ -64,7 +64,8 @@ Floer strip contributes to its energy when the boundary Lagrangians move.
 * `TauCeti.Manifold.IsPiecewiseContMDiffOn.intervalIntegrable_apply_curveVelocity`: integrability
   along piecewise `C¹` curves.
 * `Function.Periodic.pathIntegral_add_eq`: the integral over a period is independent of its origin.
-* `TauCeti.pathIntegral_comp`: invariance under `C¹` reparametrization.
+* `TauCeti.pathIntegral_comp`, `TauCeti.pathIntegral_comp_of_contDiff`: invariance under `C¹`
+  reparametrization.
 * `TauCeti.pathIntegral_curveConcat`: additivity under concatenation of curves.
 * `TauCeti.exists_contMDiff_loop_pathIntegral_eq_sub`: two smooth curves with common endpoints
   form a smooth loop whose line integral is the difference of theirs.
@@ -395,6 +396,14 @@ theorem pathIntegral_comp_mul_add {φ : RoughForm I M F 1} (hφ : IsSmoothForm I
     pathIntegral φ (fun t ↦ γ (c * t + d)) a b = pathIntegral φ γ (c * a + d) (c * b + d) :=
   pathIntegral_comp hφ hγ (σ := fun t ↦ c * t + d) (σ' := fun _ ↦ c)
     (fun t _ ↦ by simpa using ((hasDerivAt_id t).const_mul c).add_const d) continuousOn_const
+
+/-- The line integral along a reparametrization `γ ∘ σ` by a `C¹` map `σ : ℝ → ℝ` is the line
+integral along `γ` between the image endpoints. -/
+theorem pathIntegral_comp_of_contDiff {φ : RoughForm I M F 1} (hφ : IsSmoothForm I 0 φ)
+    {γ : ℝ → M} (hγ : ContMDiff 𝓘(ℝ, ℝ) I 1 γ) {σ : ℝ → ℝ} (hσ : ContDiff ℝ 1 σ) (a b : ℝ) :
+    pathIntegral φ (γ ∘ σ) a b = pathIntegral φ γ (σ a) (σ b) :=
+  pathIntegral_comp hφ hγ (σ' := deriv σ) (fun t _ ↦ (hσ.differentiable one_ne_zero t).hasDerivAt)
+    (hσ.continuous_deriv le_rfl).continuousOn
 
 /-- The line integral along the reversed curve `t ↦ γ (d - t)` is the negative of the line integral
 along `γ` between the image endpoints. -/
