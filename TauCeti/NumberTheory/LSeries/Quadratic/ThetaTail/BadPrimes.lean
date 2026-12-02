@@ -7,20 +7,22 @@ module
 
 public import TauCeti.NumberTheory.LSeries.Quadratic.ThetaTail.Basic
 public import TauCeti.NumberTheory.LSeries.Quadratic.TwistSelection
-import TauCeti.NumberTheory.DirichletCharacter.LFunction.ChangeLevel
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LegendreTwist
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Primitive
+import TauCeti.NumberTheory.DirichletCharacter.Primitive.LegendreTwist
 import TauCeti.NumberTheory.LSeries.Quadratic.TailComparison
 import TauCeti.NumberTheory.LSeries.Quadratic.ThetaTail.ZeroDetection
 
 /-!
 # Detecting primes with a zero of a quadratic twist
 
-A prime in a residue class with a twist zero can be detected by a large Jacobi theta tail,
-using the primitive character inducing the original base character. The uniform detection
-threshold applies to the same set of primes as the density-to-selection theorem. A bound on
-summed tails can then be used to count these primes.
+A prime `d` in a residue class modulo `q` with a twist zero can be detected by a large Jacobi
+theta tail when `d ≡ 7 (mod 8)` and `d` is coprime to `q`. The tail uses the primitive character
+inducing the original base character. The threshold is uniform over the qualifying primes in the
+bad-prime set used for density and selection, without imposing conditions on the entire class.
 
-This is the zero-detection step of `New.zero_density_quadTwist` in
+This follows the `h_large` argument in `New.exists_card_zero_quadTwist_le`, used by
+`New.zero_density_quadTwist`, in
 `grh/src/Lib/Analytic/QuadraticTwist.lean` of [lsernau/grh-lean](https://github.com/lsernau/grh-lean)
 (revision `72fead102f663d5c7a407964a13dc0cf9d977207`).
 -/
@@ -32,22 +34,22 @@ open scoped Nat
 
 namespace TauCeti
 
-/-- At sufficiently large scale `T`, every prime `d` in the class with a quadratic twist zero
-in the box, and with `q * d ≤ T²`, has a Jacobi theta tail larger than `T^(2δ)` for one of the
-primitive characters inducing a character modulo `q`, and one of the two parities. -/
-theorem eventually_exists_lt_thetaTail_of_mem_quadraticTwistBadPrimes
-    {q : ℕ} [NeZero q] {a : ZMod q}
-    (ha : ∀ d : ℕ, d.Prime → (d : ZMod q) = a → d % 8 = 7 ∧ q.Coprime d)
-    (H : ℝ) {δ : ℝ} (hδ : 0 < δ) :
+/-- For `δ > 0` and all sufficiently large `T`, a prime `d` in the class `a` modulo `q` with
+`d ≡ 7 (mod 8)`, coprime to `q`, and with `q * d ≤ T²` is detected if some quadratic twist has
+a zero at `s` with `1/2 + 9δ ≤ Re(s)` and `|Im(s)| ≤ H`. Its Jacobi theta tail exceeds `T^(2δ)`
+for the primitive character inducing a character modulo `q` and one of the two parities. -/
+theorem
+    eventually_exists_rpow_lt_quadraticTwistGaussianThetaTailIntegral_of_mem_quadraticTwistBadPrimes
+    {q : ℕ} [NeZero q] {a : ZMod q} (H : ℝ) {δ : ℝ} (hδ : 0 < δ) :
     ∀ᶠ T : ℝ in atTop, ∀ d ∈ quadraticTwistBadPrimes a (1 / 2 + 9 * δ) H,
-      (q : ℝ) * d ≤ T ^ 2 → ∃ (χ : DirichletCharacter ℂ q) (j : Fin 2),
-        T ^ (2 * δ) < quadraticTwistGaussianThetaTailIntegral j
-          (fun n ↦ χ.primitiveCharacter n * (jacobiSym (-(d : ℤ)) (ordCompl[2] n) : ℂ)) T := by
+      d % 8 = 7 → q.Coprime d → (q : ℝ) * d ≤ T ^ 2 →
+        ∃ (χ : DirichletCharacter ℂ q) (j : Fin 2),
+          T ^ (2 * δ) < quadraticTwistGaussianThetaTailIntegral j
+            (fun n ↦ χ.primitiveCharacter n * (jacobiSym (-(d : ℤ)) (ordCompl[2] n) : ℂ)) T := by
   have h := Filter.eventually_all.mpr fun j : Fin 2 ↦
     eventually_rpow_lt_quadraticTwistGaussianThetaTailIntegral j H hδ
-  filter_upwards [h] with T hT d hd hqd
-  obtain ⟨hda, hp, χ, s, hs, hH, hz⟩ := mem_quadraticTwistBadPrimes_iff.mp hd
-  obtain ⟨hmod, hcop⟩ := ha d hp hda
+  filter_upwards [h] with T hT d hd hmod hcop hqd
+  obtain ⟨_, hp, χ, s, hs, hH, hz⟩ := mem_quadraticTwistBadPrimes_iff.mp hd
   let : Fact d.Prime := ⟨hp⟩
   let : NeZero d := ⟨hp.ne_zero⟩
   let : NeZero (χ.conductor.lcm d) := ⟨Nat.lcm_ne_zero χ.conductor_ne_zero hp.ne_zero⟩
@@ -60,8 +62,7 @@ theorem eventually_exists_lt_thetaTail_of_mem_quadraticTwistBadPrimes
     exact hψ (by rw [legendreTwist_eq_changeLevel_mul_jacobiChar, he, map_one])
   have hre : s.re ≠ 0 := by linarith
   have hz' : (χ.primitiveCharacter.legendreTwist d).LFunction s = 0 := by
-    rw [legendreTwist_eq_changeLevel_mul_jacobiChar,
-      LFunction_changeLevel_eq_zero_iff _ _ hre (.inl hn)]
+    rw [← LFunction_mul_jacobiChar_eq_legendreTwist χ.primitiveCharacter hcop']
     exact (χ.LFunction_mul_primitiveCharacter_eq_zero_iff _ hre (.inl hn)).mp hz
   have hlevel : ((χ.conductor * d : ℕ) : ℝ) ≤ T ^ 2 := by
     rw [Nat.cast_mul]
