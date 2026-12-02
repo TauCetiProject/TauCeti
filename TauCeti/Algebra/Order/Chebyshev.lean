@@ -20,10 +20,10 @@ counted: `(∑ i ∈ s, f i) ^ 2 ≤ #{i ∈ s | f i ≠ 0} * ∑ i ∈ s, f i ^
 (`sq_sum_le_card_filter_ne_zero_mul_sum_sq`). This is the form used for sums with bounded overlap,
 in which every sum has many terms but at most a fixed number of them are nonzero at each point.
 
-For two functions satisfying `MonovaryOn` on a finset, the product of their weighted sums is
-bounded by the weighted sum of their pointwise products times the total weight
-(`MonovaryOn.sum_mul_sum_le_sum_mul_sum`). With weights summing to one this gives
-`MonovaryOn.sum_mul_sum_le_sum_mul_of_sum_eq_one`.
+For two functions satisfying `MonovaryOn` on a finset, with nonnegative weights on that finset,
+the product of their weighted sums is bounded by the weighted sum of their pointwise products
+times the total weight (`MonovaryOn.sum_mul_sum_le_sum_mul_sum`). With weights summing to one this
+gives `MonovaryOn.sum_mul_sum_le_sum_mul_of_sum_eq_one`.
 -/
 
 public section
