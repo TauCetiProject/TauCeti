@@ -364,22 +364,6 @@ theorem denseRange_bundleTestToBesselPotentialSpace (hp : 1 < p) (hp_top : p ≠
 
 /-! ### The density pairing -/
 
-omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [MeasurableSpace E] [BorelSpace E]
-  [T2Space M] [SigmaCompactSpace M] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] in
-/-- The coordinates in the fixed basis of `F →L[ℝ] ℝ` of the dual basis of the fixed basis of `F`
-form the inverse of the matrix of the values of the first basis on the second. -/
-private theorem sum_repr_coord_mul (l l' : Fin (finrank ℝ F)) :
-    ∑ j, (finBasis ℝ (F →L[ℝ] ℝ)).repr
-        (LinearMap.toContinuousLinearMap ((finBasis ℝ F).coord l)) j *
-      finBasis ℝ (F →L[ℝ] ℝ) j (finBasis ℝ F l') = if l = l' then 1 else 0 := by
-  have h := congrArg (fun L : F →L[ℝ] ℝ ↦ L (finBasis ℝ F l'))
-    ((finBasis ℝ (F →L[ℝ] ℝ)).sum_repr (LinearMap.toContinuousLinearMap ((finBasis ℝ F).coord l)))
-  simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
-    LinearMap.coe_toContinuousLinearMap', Basis.coord_apply, Basis.repr_self,
-    Finsupp.single_apply] at h
-  rw [h]
-  exact if_congr eq_comm rfl rfl
-
 variable {s p} {q : ℝ≥0∞} [Fact (1 ≤ q)] [p.HolderConjugate q]
 
 omit [T2Space M] [SigmaCompactSpace M] in
@@ -397,7 +381,7 @@ private theorem sum_smul_ofSectionLocalization (i : Fin A.n) (l : Fin (finrank �
           (LinearMap.toContinuousLinearMap ((finBasis ℝ F).coord l)) j *
         (haarFactor E * finBasis ℝ (F →L[ℝ] ℝ) j (finBasis ℝ F l')) =
         if l = l' then 1 else 0 := by
-    rw [← sum_repr_coord_mul l l']
+    rw [← (finBasis ℝ (F →L[ℝ] ℝ)).sum_repr_coord_mul_apply (finBasis ℝ F) l l']
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     field_simp
   simp only [ofSectionLocalization, sum_apply, smul_apply, Finset.smul_sum, smul_smul]
@@ -440,8 +424,10 @@ variable (s p q) in
 Bessel-potential space `H^{-s,q}` of `A.squareChartPartition ρ hρ`, made of functionals on the tests
 of `V`, that is of distributional sections of `V* ⊗ |Λ|`. On the distributional section of a test
 `φ` of `V` it is the value at `φ` of the functional
-(`TauCeti.FiniteBundleAtlas.besselPotentialDualPairing_bundleTestToBesselPotentialSpace`), and the
-tests are dense, so this characterizes it. -/
+(`TauCeti.FiniteBundleAtlas.besselPotentialDualPairing_bundleTestToBesselPotentialSpace`). For
+`1 < p < ∞` the tests are dense
+(`TauCeti.FiniteBundleAtlas.denseRange_bundleTestToBesselPotentialSpace`), so this characterizes
+it. -/
 def besselPotentialDualPairing :
     (𝒫).besselPotentialSpace s p →L[ℝ] (𝒬).besselPotentialSpace (-s) q →L[ℝ] ℝ :=
   (A.productPairing s p q).bilinearComp ((𝒫).besselPotentialSpace s p).subtypeL
@@ -465,6 +451,7 @@ theorem besselPotentialDualPairing_bundleTestToBesselPotentialSpace
     smul_eq_mul, Complex.re_sum, Complex.re_ofReal_mul, Fintype.sum_prod_type]
   exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_comm
 
+variable (s p q) in
 /-- **The density pairing is nondegenerate on `H^{-s,q}`.** An element of the Bessel-potential space
 `H^{-s,q}` of `A.squareChartPartition ρ hρ` pairing to zero with every element of `H^{s,p}` is zero:
 it vanishes on every test. -/
@@ -474,6 +461,7 @@ theorem besselPotentialDualPairing_flip_injective :
     simpa [besselPotentialDualPairing_bundleTestToBesselPotentialSpace] using
       congrArg (fun L ↦ L (A.bundleTestToBesselPotentialSpace ρ hρ s p φ)) h
 
+variable (s p q) in
 /-- **Every functional on `H^{s,p}` is a density pairing.** Let `1 < p < ∞`. Every continuous
 linear functional `ℓ` on the Bessel-potential space `H^{s,p}` of
 `A.dualDensitySquareChartPartition ρ hρ` is the density pairing with an element of the
@@ -509,20 +497,23 @@ theorem besselPotentialDualPairing_flip_surjective (hp : 1 < p) (hp_top : p ≠ 
   rw [← (𝒫).besselPotentialReconstruction_coe s hp hp_top
     (A.bundleTestToBesselPotentialSpace ρ hρ s p φ)]
   have hlam (k : Fin A.n × Fin (finrank ℝ (F →L[ℝ] ℝ))) (x : H^{s, p}(E, ℂ)) :
-      ℓ ((𝒫).besselPotentialReconstruction s hp hp_top (Pi.single k x)) = lam k x := (rfl)
+      ℓ ((𝒫).besselPotentialReconstruction s hp hp_top (Pi.single k x)) = lam k x := by
+    simp only [lam, ContinuousLinearMap.comp_apply, ContinuousLinearMap.single_apply]
   have hof (k : Fin A.n × Fin (finrank ℝ (F →L[ℝ] ℝ))) :
       lam k (SchwartzMap.toBesselPotentialSpaceCLM s p (A.ofSectionLocalization ρ hρ k.1 k.2 φ)) =
         ∑ l, (haarFactor E * finBasis ℝ (F →L[ℝ] ℝ) k.2 (finBasis ℝ F l)) *
           lam k (SchwartzMap.toBesselPotentialSpaceCLM s p ((𝒬).testLocalization k.1 l φ)) := by
     have h (ψ : 𝓢(E, ℂ)) : lam k (SchwartzMap.toBesselPotentialSpaceCLM s p ψ) =
-        (lam k ∘L (SchwartzMap.toBesselPotentialSpaceCLM s p).restrictScalars ℝ) ψ := (rfl)
+        (lam k ∘L (SchwartzMap.toBesselPotentialSpaceCLM s p).restrictScalars ℝ) ψ := by
+      rw [ContinuousLinearMap.comp_apply (lam k), ContinuousLinearMap.coe_restrictScalars']
     simp only [h, ofSectionLocalization, sum_apply, smul_apply, map_sum, map_smul, smul_eq_mul]
   have hw' (k : Fin A.n × Fin (finrank ℝ F)) (ψ : 𝓢(E, ℂ)) :
       (w k ψ).re = ∑ j, (haarFactor E * finBasis ℝ (F →L[ℝ] ℝ) j (finBasis ℝ F k.2)) *
         lam (k.1, j) (SchwartzMap.toBesselPotentialSpaceCLM s p ψ) := by
     have hwk : w k ψ =
-        StrongDual.extendRCLike (𝕜 := ℂ) (μ k) (SchwartzMap.toBesselPotentialSpaceCLM s p ψ) :=
-      (rfl)
+        StrongDual.extendRCLike (𝕜 := ℂ) (μ k) (SchwartzMap.toBesselPotentialSpaceCLM s p ψ) := by
+      simp only [w, ContinuousLinearMap.toPointwiseConvergenceCLM_apply]
+      exact ContinuousLinearMap.comp_apply _ _ _
     rw [hwk, ← RCLike.re_to_complex, StrongDual.re_extendRCLike_apply]
     simp only [μ, sum_apply, smul_apply, smul_eq_mul]
   rw [← Finset.univ_sum_single (A.bundleTestToBesselPotentialSpace ρ hρ s p φ :
@@ -530,6 +521,7 @@ theorem besselPotentialDualPairing_flip_surjective (hp : 1 < p) (hp_top : p ≠ 
   simp only [hw', hlam, bundleTestToBesselPotentialSpace_apply, hof, Fintype.sum_prod_type]
   exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_comm
 
+variable (s p q) in
 /-- **Density duality of the bundle Bessel-potential spaces.** Let `1 < p < ∞` and
 `1 / p + 1 / q = 1`. The density pairing identifies the Bessel-potential space `H^{-s,q}` of
 `A.squareChartPartition ρ hρ`, made of distributional sections of `V* ⊗ |Λ|`, with the continuous
@@ -540,26 +532,29 @@ represented by `S`
 (`TauCeti.FiniteBundleAtlas.besselPotentialDualEquiv_apply_bundleTestToBesselPotentialSpace`). -/
 def besselPotentialDualEquiv (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) :
     (𝒬).besselPotentialSpace (-s) q ≃L[ℝ] StrongDual ℝ ((𝒫).besselPotentialSpace s p) :=
-  let e : (𝒬).besselPotentialSpace (-s) q ≃ₗ[ℝ] StrongDual ℝ ((𝒫).besselPotentialSpace s p) :=
-    LinearEquiv.ofBijective (A.besselPotentialDualPairing ρ hρ s p q).flip.toLinearMap
-      ⟨A.besselPotentialDualPairing_flip_injective ρ hρ,
-        A.besselPotentialDualPairing_flip_surjective ρ hρ hp hp_top⟩
-  LinearEquiv.toContinuousLinearEquivOfContinuous (σ := RingHom.id ℝ)
-    (E := (𝒬).besselPotentialSpace (-s) q) (F := StrongDual ℝ ((𝒫).besselPotentialSpace s p)) e
-    (A.besselPotentialDualPairing ρ hρ s p q).flip.continuous
+  ContinuousLinearEquiv.ofBijective (σ := RingHom.id ℝ) (E := (𝒬).besselPotentialSpace (-s) q)
+    (F := StrongDual ℝ ((𝒫).besselPotentialSpace s p))
+    (A.besselPotentialDualPairing ρ hρ s p q).flip
+    (LinearMap.ker_eq_bot.2 (A.besselPotentialDualPairing_flip_injective ρ hρ s p q))
+    (LinearMap.range_eq_top.2 (A.besselPotentialDualPairing_flip_surjective ρ hρ s p q hp hp_top))
 
-/-- `A.besselPotentialDualEquiv ρ hρ hp hp_top S` is the density pairing with `S`. -/
+variable (s p q) in
+/-- `A.besselPotentialDualEquiv ρ hρ s p q hp hp_top S` is the density pairing with `S`. -/
 @[simp]
 theorem besselPotentialDualEquiv_apply (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞))
     (S : (𝒬).besselPotentialSpace (-s) q) (T : (𝒫).besselPotentialSpace s p) :
-    A.besselPotentialDualEquiv ρ hρ hp hp_top S T = A.besselPotentialDualPairing ρ hρ s p q T S :=
-  (rfl)
+    A.besselPotentialDualEquiv ρ hρ s p q hp hp_top S T =
+      A.besselPotentialDualPairing ρ hρ s p q T S := by
+  simp only [besselPotentialDualEquiv, ContinuousLinearEquiv.coeFn_ofBijective,
+    ContinuousLinearMap.flip_apply]
 
+variable (s p q) in
 /-- The functional on `H^{s,p}` given by `S` takes, on the distributional section of a test `φ` of
 `V`, the value at `φ` of the functional represented by `S`. -/
 theorem besselPotentialDualEquiv_apply_bundleTestToBesselPotentialSpace (hp : 1 < p)
     (hp_top : p ≠ (∞ : ℝ≥0∞)) (S : (𝒬).besselPotentialSpace (-s) q) (φ : BundleTest 𝓘(ℝ, E) F V) :
-    A.besselPotentialDualEquiv ρ hρ hp hp_top S (A.bundleTestToBesselPotentialSpace ρ hρ s p φ) =
+    A.besselPotentialDualEquiv ρ hρ s p q hp hp_top S
+        (A.bundleTestToBesselPotentialSpace ρ hρ s p φ) =
       (𝒬).besselPotentialToDistribution (-s) q S φ := by
   rw [besselPotentialDualEquiv_apply, besselPotentialDualPairing_bundleTestToBesselPotentialSpace]
 
@@ -601,7 +596,7 @@ theorem exists_besselPotentialDualEquiv
   obtain ⟨ρ, hρ⟩ := SmoothPartitionOfUnity.exists_isSubordinate 𝓘(ℝ, E) isClosed_univ A.dom
     A.isOpen_dom fun y _ ↦ A.iUnion_dom.symm ▸ mem_univ y
   refine ⟨(C.besselPotentialSpaceCongr (A.squareChartPartition ρ hρ) (-s) hq hq_top).trans
-      ((A.besselPotentialDualEquiv ρ hρ hp hp_top).trans
+      ((A.besselPotentialDualEquiv ρ hρ s p q hp hp_top).trans
         (((A.dualDensitySquareChartPartition ρ hρ).besselPotentialSpaceCongr B s hp
           hp_top).arrowCongr (ContinuousLinearEquiv.refl ℝ ℝ))), fun S T φ hT ↦ ?_⟩
   have hι : ((A.dualDensitySquareChartPartition ρ hρ).besselPotentialSpaceCongr B s hp
