@@ -52,13 +52,14 @@ theorem ball_subset_naturalParameterSpace
       exact (real_inner_le_norm _ _).trans
         (mul_le_mul_of_nonneg_right ht' (norm_nonneg _))
 
-/-- An interior natural parameter gives almost-everywhere strong measurability of the
-statistic in a separable space: each projection `⟪u, T⟫` is a difference quotient of the
-exponents `⟪η + ε • u, T⟫` and `⟪η, T⟫`, which are a.e. measurable because their exponentials
-are integrable, and Pettis' theorem assembles the projections. -/
+/-- If `η` is an interior point of the natural parameter space and `E` is separable, the
+statistic `T` is almost everywhere strongly measurable with respect to `ν`. -/
 theorem aestronglyMeasurable_of_mem_interior_naturalParameterSpace
     [TopologicalSpace.SeparableSpace E] (hη : η ∈ interior (naturalParameterSpace ν T)) :
     AEStronglyMeasurable T ν := by
+  -- Each projection `⟪u, T⟫` is a difference quotient of the exponents `⟪η + ε • u, T⟫` and
+  -- `⟪η, T⟫`, a.e. measurable because their exponentials are integrable; Pettis' theorem
+  -- assembles the projections.
   have hmeas {t : E} (ht : t ∈ naturalParameterSpace ν T) :
       AEMeasurable (fun x ↦ ⟪t, T x⟫) ν :=
     aemeasurable_of_aemeasurable_exp (mem_naturalParameterSpace.mp ht).aemeasurable
