@@ -11,7 +11,6 @@ public import Mathlib.RingTheory.Ideal.Defs
 public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 public import Mathlib.RingTheory.RootsOfUnity.CyclotomicUnits
 public import Mathlib.RingTheory.RootsOfUnity.Minpoly
-public import TauCeti.RingTheory.RootsOfUnity.Orthogonality
 import TauCeti.Algebra.Group.Hom.Instances
 import Mathlib.RingTheory.Localization.FractionRing
 import TauCeti.GroupTheory.OrderOfElement.Cauchy
@@ -30,8 +29,6 @@ integral over `ℤ`. It identifies the `n`-torsion of a unit group, written addi
 kernel of the `n`-th power map of a commutative group with the `n`-th roots of unity, and shows
 that homomorphisms out of an `n`-torsion monoid into `Mˣ` factor uniquely through `μₙ(M)`.
 Finally, for `n ∣ m` it records the power map from the `m`-th to the `n`-th roots of unity.
-The orthogonality of the characters of `ℤ ⧸ m` lives in the lighter module
-`TauCeti.RingTheory.RootsOfUnity.Orthogonality`, which this file imports.
 
 ## Main definitions
 

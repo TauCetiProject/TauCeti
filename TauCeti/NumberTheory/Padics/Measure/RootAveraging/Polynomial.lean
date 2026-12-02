@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.Padics.Measure.PhiPsi
 public import TauCeti.RingTheory.RootsOfUnity.Basic
 import Mathlib.Algebra.Polynomial.Taylor
+import TauCeti.RingTheory.RootsOfUnity.Orthogonality
 
 /-!
 # Root averaging of integral polynomials

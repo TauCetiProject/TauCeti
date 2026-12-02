@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.LogDeriv
 public import Mathlib.Analysis.Complex.Periodic
 public import Mathlib.RingTheory.RootsOfUnity.Complex
-import TauCeti.RingTheory.RootsOfUnity.Basic
+import TauCeti.RingTheory.RootsOfUnity.Orthogonality
 
 /-!
 # The local parameter under translation, period rescaling, and differentiation
