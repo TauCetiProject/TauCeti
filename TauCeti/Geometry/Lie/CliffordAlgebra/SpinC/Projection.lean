@@ -91,26 +91,29 @@ local notation "G" => spinCGroup (realCliffordForm n 0) hQ
 /-- The rotation part `[s, z] ↦ π(s)` of compact `Spinᶜ(n)`, as a continuous homomorphism onto the
 closed special-orthogonal range in the matrix units. -/
 def realToSpecialOrthogonalRange : G →ₜ* SpecialOrthogonalUnitsRange(n) where
+  -- The ascription reads `realCliffordForm n 0` on `Fin n → ℝ`, using `n + 0 ≡ n`.
   toMonoidHom :=
     (QuadraticMap.specialOrthogonalToGeneralLinear
-      (show QuadraticForm ℝ (Fin n → ℝ) from realCliffordForm n 0)).rangeRestrict.comp
+      (realCliffordForm n 0 : QuadraticForm ℝ (Fin n → ℝ))).rangeRestrict.comp
       (toSpecialOrthogonal (realCliffordForm n 0) hQ)
   continuous_toFun := by
     apply continuous_induced_rng.mpr
     exact (isEmbedding_realCliffordSpecialOrthogonalToGeneralLinear n).continuous.comp
       (continuous_toSpecialOrthogonal_pi _ hQ)
 
-/-- The matrix of the rotation part of `x` is the matrix of `toSpecialOrthogonal x`. -/
+/-- The matrix of the rotation part of `x` is the matrix of `toSpecialOrthogonal x`. The
+ascription reads `realCliffordForm n 0` on `Fin n → ℝ`, using `n + 0 ≡ n`. -/
 @[simp]
 theorem coe_realToSpecialOrthogonalRange_apply (x : G) :
     (realToSpecialOrthogonalRange n hQ x : Matrix.GeneralLinearGroup (Fin n) ℝ) =
       QuadraticMap.specialOrthogonalToGeneralLinear
-        (show QuadraticForm ℝ (Fin n → ℝ) from realCliffordForm n 0)
+        (realCliffordForm n 0 : QuadraticForm ℝ (Fin n → ℝ))
         (toSpecialOrthogonal (realCliffordForm n 0) hQ x) :=
   (rfl)
 
 /-- On the class of `(s, z)`, the rotation part of `Spinᶜ(n)` is the Spin projection of `s`
 between the closed range carriers. -/
+@[simp]
 theorem realToSpecialOrthogonalRange_mk (s : spinGroup (realCliffordForm n 0)) (z : Circle) :
     realToSpecialOrthogonalRange n hQ (mk (realCliffordForm n 0) hQ (s, z)) =
       realCliffordSpinToSpecialOrthogonalRange n
