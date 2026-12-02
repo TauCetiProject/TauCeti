@@ -113,7 +113,6 @@ def seamCollar (p : ↥((𝓡∂ (n + 1)).boundary M) × signedDepth) :
 
 /-- The seam collar is the signed collar `TauCeti.SmoothCollar.glueHomeomorph`, read at the signed
 depth in `(-1, 1)`. -/
-@[simp]
 theorem seamCollar_apply (p : ↥((𝓡∂ (n + 1)).boundary M) × signedDepth) :
     seamCollar c d e p =
       SmoothCollar.glueHomeomorph c d e.toHomeomorph (p.1, ⟨p.2, mem_signedDepth.1 p.2.property⟩) :=
@@ -592,6 +591,16 @@ private def negDepthOfNormal (t : normalIioOpens 1) : signedDepth :=
   ⟨-(t : EuclideanHalfSpace 1).val 0, by linarith [mem_normalIioOpens.1 t.property], by
     linarith [(t : EuclideanHalfSpace 1).property]⟩
 
+@[simp]
+private theorem coe_depthOfNormal (t : normalIioOpens 1) :
+    ((depthOfNormal t : signedDepth) : ℝ) = (t : EuclideanHalfSpace 1).val 0 :=
+  rfl
+
+@[simp]
+private theorem coe_negDepthOfNormal (t : normalIioOpens 1) :
+    ((negDepthOfNormal t : signedDepth) : ℝ) = -(t : EuclideanHalfSpace 1).val 0 :=
+  rfl
+
 private theorem contMDiff_depthOfNormal : ContMDiff (𝓡∂ 1) 𝓘(ℝ) k depthOfNormal :=
   (ContMDiff.subtypeVal_comp_iff signedDepth _).1
     (contMDiff_val_zero.comp contMDiff_subtypeVal)
@@ -616,7 +625,9 @@ theorem contMDiff_inl :
   -- Composed with the collar of `M`, the inclusion is the seam collar.
   refine ((isLocalDiffeomorph_seamCollar c d e).contMDiff.comp
     (contMDiff_id.prodMap contMDiff_depthOfNormal)).congr fun q ↦ ?_
-  have hq : 0 ≤ ((depthOfNormal q.2 : signedDepth) : ℝ) := (q.2 : EuclideanHalfSpace 1).property
+  have hq : 0 ≤ ((depthOfNormal q.2 : signedDepth) : ℝ) := by
+    rw [coe_depthOfNormal]
+    exact (q.2 : EuclideanHalfSpace 1).property
   rw [Function.comp_apply, Function.comp_apply, Prod.map_apply, id_eq,
     seamCollar_eq_inl_leftCollar c d e (p := (q.1, depthOfNormal q.2)) hq, leftCollar,
     depthPos_depthOfNormal]
@@ -630,8 +641,9 @@ theorem contMDiff_inr :
   -- Composed with the collar of `N`, the inclusion is the seam collar read through `e⁻¹`.
   refine ((isLocalDiffeomorph_seamCollar c d e).contMDiff.comp
     (e.symm.contMDiff.prodMap contMDiff_negDepthOfNormal)).congr fun q ↦ ?_
-  have hq : ((negDepthOfNormal q.2 : signedDepth) : ℝ) ≤ 0 :=
-    neg_nonpos.2 (q.2 : EuclideanHalfSpace 1).property
+  have hq : ((negDepthOfNormal q.2 : signedDepth) : ℝ) ≤ 0 := by
+    rw [coe_negDepthOfNormal]
+    exact neg_nonpos.2 (q.2 : EuclideanHalfSpace 1).property
   rw [Function.comp_apply, Function.comp_apply, Prod.map_apply,
     seamCollar_eq_inr_rightCollar c d e (p := (e.symm q.1, negDepthOfNormal q.2)) hq, rightCollar,
     Diffeomorph.apply_symm_apply, depthNeg_negDepthOfNormal]
