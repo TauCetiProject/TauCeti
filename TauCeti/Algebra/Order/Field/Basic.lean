@@ -139,6 +139,8 @@ zero only at `0`. For `0 ≤ w` the truncation `w / (1 + ε w)` lies between `0`
 * `TauCeti.add_mul_div_le_add`: `t + m * M / t ≤ m + M` for `0 < t` and `m ≤ t ≤ M`.
 * `TauCeti.mul_le_sq_div_of_add_mul_le`: `a * b ≤ c ^ 2 / (4 * k)` for `0 < k` and
   `0 ≤ a + k * b ≤ c`.
+* `TauCeti.bilinear_sub_div_add_le`: four-corner scalar estimate bounding a bilinear combination of
+  difference quotients by the bilinear value and endpoint differences.
 -/
 
 public section
@@ -632,6 +634,47 @@ theorem div_one_add_mul_le_one_div {α : Type*} [Semifield α] [LinearOrder α]
   rw [div_le_div_iff₀ (add_pos_of_pos_of_nonneg zero_lt_one (mul_nonneg hε.le hw)) hε, one_mul,
     mul_comm]
   exact le_add_of_nonneg_left zero_le_one
+
+/-- Four-corner scalar inequality combining difference-quotient bounds and absorption bounds into a
+bilinear bound with nonnegative growth rate `max 0 (-2 * m + 2 * m² * τ + 2 * m² * η)`. -/
+theorem bilinear_sub_div_add_le {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    {a₀₀ a₁₀ a₀₁ a₁₁ eU₀ eU₁ eV₀ eV₁ dU dV m τ η α β : K}
+    (ha₀₀ : 0 ≤ a₀₀) (ha₁₀ : 0 ≤ a₁₀) (ha₀₁ : 0 ≤ a₀₁) (ha₁₁ : 0 ≤ a₁₁)
+    (hτ : 0 ≤ τ) (hη : 0 ≤ η) (hα : α ∈ Set.Icc (0 : K) 1) (hβ : β ∈ Set.Icc (0 : K) 1)
+    (hUk : (a₁₀ - a₀₀) / τ ≤ eV₀ - eU₁ - dU - m * a₁₀)
+    (hUk1 : (a₁₁ - a₀₁) / τ ≤ eV₁ - eU₁ - dU - m * a₁₁)
+    (hVn : (a₀₁ - a₀₀) / η ≤ eU₀ - eV₁ - dV - m * a₀₁)
+    (hVn1 : (a₁₁ - a₁₀) / η ≤ eU₁ - eV₁ - dV - m * a₁₁)
+    (hs1 : α * m * (a₀₀ - a₁₀) - dU ≤ 2 * m ^ 2 * τ * (α * a₀₀))
+    (hs2 : α * m * (a₀₁ - a₁₁) - dU ≤ 2 * m ^ 2 * τ * (α * a₀₁))
+    (hs3 : β * m * (a₀₀ - a₀₁) - dV ≤ 2 * m ^ 2 * η * (β * a₀₀))
+    (hs4 : β * m * (a₁₀ - a₁₁) - dV ≤ 2 * m ^ 2 * η * (β * a₁₀)) :
+    β * (a₁₀ - a₀₀) / τ + (1 - β) * (a₁₁ - a₀₁) / τ +
+      α * (a₀₁ - a₀₀) / η + (1 - α) * (a₁₁ - a₁₀) / η ≤
+      max 0 (-2 * m + 2 * m ^ 2 * τ + 2 * m ^ 2 * η) *
+        (β * (α * a₀₀ + (1 - α) * a₁₀) + (1 - β) * (α * a₀₁ + (1 - α) * a₁₁)) +
+        α * (eU₀ - eU₁) + β * (eV₀ - eV₁) := by
+  set b := β * (α * a₀₀ + (1 - α) * a₁₀) + (1 - β) * (α * a₀₁ + (1 - α) * a₁₁)
+  have hα0 := hα.1; have hα1 := sub_nonneg.2 hα.2; have hβ0 := hβ.1; have hβ1 := sub_nonneg.2 hβ.2
+  have hb0 : 0 ≤ b := by dsimp [b]; positivity
+  have hα_le : β * (α * a₀₀) + (1 - β) * (α * a₀₁) ≤ b := by
+    dsimp [b]; linarith [mul_nonneg hβ0 (mul_nonneg hα1 ha₁₀), mul_nonneg hβ1 (mul_nonneg hα1 ha₁₁)]
+  have hβ_le : α * (β * a₀₀) + (1 - α) * (β * a₁₀) ≤ b := by
+    dsimp [b]; linarith [mul_nonneg hβ1 (add_nonneg (mul_nonneg hα0 ha₀₁) (mul_nonneg hα1 ha₁₁))]
+  have hdecomp : β * (eV₀ - eU₁ - dU - m * a₁₀) + (1 - β) * (eV₁ - eU₁ - dU - m * a₁₁) +
+      α * (eU₀ - eV₁ - dV - m * a₀₁) + (1 - α) * (eU₁ - eV₁ - dV - m * a₁₁) =
+      -2 * m * b + β * (α * m * (a₀₀ - a₁₀) - dU) + (1 - β) * (α * m * (a₀₁ - a₁₁) - dU) +
+        α * (β * m * (a₀₀ - a₀₁) - dV) + (1 - α) * (β * m * (a₁₀ - a₁₁) - dV) +
+        α * (eU₀ - eU₁) + β * (eV₀ - eV₁) := by dsimp [b]; ring
+  simp only [mul_div_assoc]
+  linarith [hdecomp,
+    mul_le_mul_of_nonneg_left hα_le (by positivity : 0 ≤ 2 * m ^ 2 * τ),
+    mul_le_mul_of_nonneg_left hβ_le (by positivity : 0 ≤ 2 * m ^ 2 * η),
+    mul_le_mul_of_nonneg_right (le_max_right 0 (-2 * m + 2 * m ^ 2 * τ + 2 * m ^ 2 * η)) hb0,
+    mul_le_mul_of_nonneg_left hUk hβ0, mul_le_mul_of_nonneg_left hUk1 hβ1,
+    mul_le_mul_of_nonneg_left hVn hα0, mul_le_mul_of_nonneg_left hVn1 hα1,
+    mul_le_mul_of_nonneg_left hs1 hβ0, mul_le_mul_of_nonneg_left hs2 hβ1,
+    mul_le_mul_of_nonneg_left hs3 hα0, mul_le_mul_of_nonneg_left hs4 hα1]
 
 end TauCeti
 

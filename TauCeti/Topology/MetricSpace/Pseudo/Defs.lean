@@ -8,8 +8,10 @@ module
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import Mathlib.Topology.Separation.Hausdorff
 import Mathlib.Topology.Instances.Real.Lemmas
+import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
 
 /-!
 # Spheres and balls in pseudo-metric spaces
@@ -32,7 +34,8 @@ On the real line, the extended distance from `b` to `a ≤ b` is `b - a`
 (`Real.edist_eq_ofReal_sub_of_le`).
 
 The squared distance `dist · z ^ 2` satisfies the one-sided perturbation bound
-`TauCeti.dist_sq_sub_le` and two-sided bound `TauCeti.abs_dist_sq_sub_le`.
+`TauCeti.dist_sq_sub_le`, the two-sided bound `TauCeti.abs_dist_sq_sub_le`, and the dissipation
+absorption bound `TauCeti.mul_half_dist_sq_sub_le`.
 
 In a Hausdorff pseudometric space, if `f → a` and `g → b` along a nontrivial filter `l` with
 `dist (g z) (f z) ≤ dist (f z) a` eventually, then `a = b`
@@ -127,6 +130,33 @@ theorem abs_dist_sq_sub_le {X : Type*} [PseudoMetricSpace X] (x y z : X) :
     _ ≤ dist x y * (2 * dist x z + dist x y) :=
         mul_le_mul h1 h2 (add_nonneg dist_nonneg dist_nonneg) dist_nonneg
     _ = 2 * dist x z * dist x y + dist x y ^ 2 := by ring
+
+/-- Absorbs a metric shift `α * m * (d(x, y)² / 2 - d(x', y)² / 2)` into the one-step dissipation
+`-d(x, x')² / (2 * τ)` when `0 < τ`, `(-m) * τ ≤ 1 / 2`, and `α ∈ [0, 1]`. -/
+theorem mul_half_dist_sq_sub_le {X : Type*} [PseudoMetricSpace X] (x x' y : X)
+    {m τ α : ℝ} (hτ : 0 < τ) (hmτ : (-m) * τ ≤ 1 / 2) (hα : α ∈ Set.Icc (0 : ℝ) 1) :
+    α * m * (dist x y ^ 2 / 2 - dist x' y ^ 2 / 2) - dist x x' ^ 2 / (2 * τ) ≤
+      2 * m ^ 2 * τ * (α * (dist x y ^ 2 / 2)) := by
+  set d := dist x y; set d' := dist x' y; set Δ := dist x x'; have hα0 := hα.1
+  refine le_of_mul_le_mul_right ?_ (by positivity : 0 < 4 * τ)
+  have hclear : (α * m * (d ^ 2 / 2 - d' ^ 2 / 2) - Δ ^ 2 / (2 * τ)) * (4 * τ) =
+      2 * τ * α * (m * (d ^ 2 - d' ^ 2)) - 2 * Δ ^ 2 := by field_simp; ring
+  have hαm := mul_le_mul_of_nonneg_right (by nlinarith [hα.1, hα.2] : α ^ 2 ≤ α)
+    (by positivity : 0 ≤ 4 * τ ^ 2 * m ^ 2 * d ^ 2)
+  rw [hclear]
+  rcases le_or_gt m 0 with hm0 | hm0
+  · have hm_bd : m * (d ^ 2 - d' ^ 2) ≤ (-m) * (2 * d * Δ + Δ ^ 2) :=
+      calc m * (d ^ 2 - d' ^ 2) = (-m) * (-(d ^ 2 - d' ^ 2)) := by ring
+        _ ≤ (-m) * |d ^ 2 - d' ^ 2| := mul_le_mul_of_nonneg_left (neg_le_abs _) (neg_nonneg.2 hm0)
+        _ ≤ (-m) * (2 * d * Δ + Δ ^ 2) :=
+            mul_le_mul_of_nonneg_left (abs_dist_sq_sub_le x x' y) (neg_nonneg.2 hm0)
+    have h1 := mul_le_mul_of_nonneg_left hm_bd (by positivity : 0 ≤ 2 * τ * α)
+    have hΔ := (mul_le_mul_of_nonneg_right (by nlinarith [hα.1, hα.2, hmτ] :
+      2 * τ * α * (-m) ≤ 1) (sq_nonneg Δ)).trans_eq (one_mul _)
+    nlinarith [sq_nonneg (Δ + 2 * τ * α * m * d), h1, hΔ, hαm]
+  · have h1 := mul_le_mul_of_nonneg_left
+      (mul_le_mul_of_nonneg_left (dist_sq_sub_le x x' y) hm0.le) (by positivity : 0 ≤ 2 * τ * α)
+    nlinarith [sq_nonneg (Δ - 2 * τ * α * m * d), sq_nonneg Δ, h1, hαm]
 
 end TauCeti
 

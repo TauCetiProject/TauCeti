@@ -10,6 +10,7 @@ public import TauCeti.Analysis.GradientFlow.MinimizingMovement.Basic
 public import TauCeti.Analysis.GradientFlow.MoreauYosida.Convex
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Algebra.Order.Floor.Semifield
 import TauCeti.Analysis.Calculus.Deriv.GridInterpolation
 import TauCeti.Topology.ContinuousOn.GridInterpolation
@@ -26,17 +27,15 @@ Assumption 4.0.1), and `(-m) * τ ≤ 1 / 2`, `(-m) * η ≤ 1 / 2`, this file p
 `TauCeti.dist_ceil_sq_le_of_penalizedConvex` (Ambrosio–Gigli–Savaré, Theorem 4.0.4 / Section 4.1)
 for every observation time `t ≥ 0`.
 
-Interpolating `a_{n,k} = d(U n, V k)² / 2` bilinearly on `[n τ, (n + 1) τ] × [k η, (k + 1) η]`
-gives a continuous function `B(t)` on `[0, ∞)` whose right derivative is the sum of two convex
-combinations of difference quotients, one for each grid direction. Summing the four discrete
-variational inequalities cancels the cross energies into
-`α_n(t) (φ(U n) - φ(U (n + 1))) + β_k(t) (φ(V k) - φ(V (k + 1)))`, while the dissipations absorb
-the `-m` metric shift terms. Subtracting the weighted energy drops via
-`TauCeti.stepWeightDiffPrimitive`, right-derivative comparison
-(`TauCeti.image_le_of_liminf_slope_right_le_deriv_boundary`) then bounds
-`d(U ⌈t / τ⌉₊, V ⌈t / η⌉₊)²` at every `t ≥ 0` in terms of `d(U 0, V 0)²`, `τ` times the
-energy dissipated by `U` up to step `⌊t / τ⌋₊ + 1`, and `η` times the energy dissipated by `V` up
-to step `⌊t / η⌋₊ + 1`.
+Using the two-variable bilinear interpolant `B(s, t)` of `d(U n, V k)² / 2` on
+`[n τ, (n + 1) τ] × [k η, (k + 1) η]` and its diagonal curve `b(t) = B(t, t)` on `[0, ∞)`,
+`TauCeti.dist_ceil_sq_le_of_penalizedConvex` bounds `d(U ⌈t / τ⌉₊, V ⌈t / η⌉₊)²` by
+`TauCeti.twoStepErrorBound` in terms of `d(U 0, V 0)²`, exponential growth at rate
+`TauCeti.twoStepRate m τ η`, `τ` times the energy dissipated by `U` up to step `⌊t / τ⌋₊ + 1`,
+and `η` times the energy dissipated by `V` up to step `⌊t / η⌋₊ + 1`. This quantitative estimate
+controls trajectory error across distinct step sizes and initial points, yielding uniform Cauchy
+convergence on compact intervals `[0, T]` (`TauCeti.dist_ceil_sq_le_of_same_init` and
+`TauCeti.uniformCauchySeqOn_of_same_init`).
 
 ## Main definitions
 * `TauCeti.twoStepRate`, `TauCeti.twoStepErrorBound`: exponential growth rate and scalar upper
@@ -69,33 +68,6 @@ namespace TauCeti
 
 section TwoStepBound
 
-/-- Absorbs one metric shift `α m (d(x, y)² / 2 - d(x', y)² / 2)` into the one-step dissipation
-`-d(x, x')² / (2τ)` when `(-m) * τ ≤ 1 / 2` and `α ∈ [0, 1]`. -/
-private theorem mul_half_dist_sq_sub_le {X : Type*} [PseudoMetricSpace X] (x x' y : X)
-    {m τ α : ℝ} (hτ : 0 < τ) (hmτ : (-m) * τ ≤ 1 / 2) (hα : α ∈ Icc (0 : ℝ) 1) :
-    α * m * (dist x y ^ 2 / 2 - dist x' y ^ 2 / 2) - dist x x' ^ 2 / (2 * τ) ≤
-      2 * m ^ 2 * τ * (α * (dist x y ^ 2 / 2)) := by
-  set d := dist x y; set d' := dist x' y; set Δ := dist x x'; have hα0 := hα.1
-  refine le_of_mul_le_mul_right ?_ (by positivity : 0 < 4 * τ)
-  have hclear : (α * m * (d ^ 2 / 2 - d' ^ 2 / 2) - Δ ^ 2 / (2 * τ)) * (4 * τ) =
-      2 * τ * α * (m * (d ^ 2 - d' ^ 2)) - 2 * Δ ^ 2 := by field_simp; ring
-  have hαm := mul_le_mul_of_nonneg_right (by nlinarith [hα.1, hα.2] : α ^ 2 ≤ α)
-    (by positivity : 0 ≤ 4 * τ ^ 2 * m ^ 2 * d ^ 2)
-  rw [hclear]
-  rcases le_or_gt m 0 with hm0 | hm0
-  · have hm_bd : m * (d ^ 2 - d' ^ 2) ≤ (-m) * (2 * d * Δ + Δ ^ 2) :=
-      calc m * (d ^ 2 - d' ^ 2) = (-m) * (-(d ^ 2 - d' ^ 2)) := by ring
-        _ ≤ (-m) * |d ^ 2 - d' ^ 2| := mul_le_mul_of_nonneg_left (neg_le_abs _) (neg_nonneg.2 hm0)
-        _ ≤ (-m) * (2 * d * Δ + Δ ^ 2) :=
-            mul_le_mul_of_nonneg_left (abs_dist_sq_sub_le x x' y) (neg_nonneg.2 hm0)
-    have h1 := mul_le_mul_of_nonneg_left hm_bd (by positivity : 0 ≤ 2 * τ * α)
-    have hΔ := (mul_le_mul_of_nonneg_right (by nlinarith [hα.1, hα.2, hmτ] :
-      2 * τ * α * (-m) ≤ 1) (sq_nonneg Δ)).trans_eq (one_mul _)
-    nlinarith [sq_nonneg (Δ + 2 * τ * α * m * d), h1, hΔ, hαm]
-  · have h1 := mul_le_mul_of_nonneg_left
-      (mul_le_mul_of_nonneg_left (dist_sq_sub_le x x' y) hm0.le) (by positivity : 0 ≤ 2 * τ * α)
-    nlinarith [sq_nonneg (Δ - 2 * τ * α * m * d), sq_nonneg Δ, h1, hαm]
-
 /-- One-step real-valued discrete variational inequality for `d(U (n + 1), v)² / 2 - d(U n, v)² / 2`
 along a minimizing movement sequence with real energies. -/
 private theorem div_sub_half_dist_sq_le {X : Type*} [PseudoMetricSpace X] {m : ℝ} {τ : ℝ≥0}
@@ -112,46 +84,6 @@ private theorem div_sub_half_dist_sq_le {X : Type*} [PseudoMetricSpace X] {m : �
   have hτr : (0 : ℝ) < τ := NNReal.coe_pos.2 hτ
   rw [div_le_iff₀ hτr]; have := mul_le_mul_of_nonneg_right hvi hτr.le
   field_simp at this ⊢; linarith
-
-/-- Algebraic four-corner bound combining discrete variational inequalities and metric shift bounds
-into the bilinear interpolation derivative estimate. -/
-private theorem bilin_deriv_algebraic_le {a₀₀ a₁₀ a₀₁ a₁₁ eU₀ eU₁ eV₀ eV₁ dU dV m τ η α β : ℝ}
-    (ha₀₀ : 0 ≤ a₀₀) (ha₁₀ : 0 ≤ a₁₀) (ha₀₁ : 0 ≤ a₀₁) (ha₁₁ : 0 ≤ a₁₁)
-    (hτ : 0 ≤ τ) (hη : 0 ≤ η) (hα : α ∈ Icc (0 : ℝ) 1) (hβ : β ∈ Icc (0 : ℝ) 1)
-    (hUk : (a₁₀ - a₀₀) / τ ≤ eV₀ - eU₁ - dU - m * a₁₀)
-    (hUk1 : (a₁₁ - a₀₁) / τ ≤ eV₁ - eU₁ - dU - m * a₁₁)
-    (hVn : (a₀₁ - a₀₀) / η ≤ eU₀ - eV₁ - dV - m * a₀₁)
-    (hVn1 : (a₁₁ - a₁₀) / η ≤ eU₁ - eV₁ - dV - m * a₁₁)
-    (hs1 : α * m * (a₀₀ - a₁₀) - dU ≤ 2 * m ^ 2 * τ * (α * a₀₀))
-    (hs2 : α * m * (a₀₁ - a₁₁) - dU ≤ 2 * m ^ 2 * τ * (α * a₀₁))
-    (hs3 : β * m * (a₀₀ - a₀₁) - dV ≤ 2 * m ^ 2 * η * (β * a₀₀))
-    (hs4 : β * m * (a₁₀ - a₁₁) - dV ≤ 2 * m ^ 2 * η * (β * a₁₀)) :
-    β * (a₁₀ - a₀₀) / τ + (1 - β) * (a₁₁ - a₀₁) / τ +
-      α * (a₀₁ - a₀₀) / η + (1 - α) * (a₁₁ - a₁₀) / η ≤
-      max 0 (-2 * m + 2 * m ^ 2 * τ + 2 * m ^ 2 * η) *
-        (β * (α * a₀₀ + (1 - α) * a₁₀) + (1 - β) * (α * a₀₁ + (1 - α) * a₁₁)) +
-        α * (eU₀ - eU₁) + β * (eV₀ - eV₁) := by
-  set b := β * (α * a₀₀ + (1 - α) * a₁₀) + (1 - β) * (α * a₀₁ + (1 - α) * a₁₁)
-  have hα0 := hα.1; have hα1 := sub_nonneg.2 hα.2; have hβ0 := hβ.1; have hβ1 := sub_nonneg.2 hβ.2
-  have hb0 : 0 ≤ b := by dsimp [b]; positivity
-  have hα_le : β * (α * a₀₀) + (1 - β) * (α * a₀₁) ≤ b := by
-    dsimp [b]; linarith [mul_nonneg hβ0 (mul_nonneg hα1 ha₁₀), mul_nonneg hβ1 (mul_nonneg hα1 ha₁₁)]
-  have hβ_le : α * (β * a₀₀) + (1 - α) * (β * a₁₀) ≤ b := by
-    dsimp [b]; linarith [mul_nonneg hβ1 (add_nonneg (mul_nonneg hα0 ha₀₁) (mul_nonneg hα1 ha₁₁))]
-  have hdecomp : β * (eV₀ - eU₁ - dU - m * a₁₀) + (1 - β) * (eV₁ - eU₁ - dU - m * a₁₁) +
-      α * (eU₀ - eV₁ - dV - m * a₀₁) + (1 - α) * (eU₁ - eV₁ - dV - m * a₁₁) =
-      -2 * m * b + β * (α * m * (a₀₀ - a₁₀) - dU) + (1 - β) * (α * m * (a₀₁ - a₁₁) - dU) +
-        α * (β * m * (a₀₀ - a₀₁) - dV) + (1 - α) * (β * m * (a₁₀ - a₁₁) - dV) +
-        α * (eU₀ - eU₁) + β * (eV₀ - eV₁) := by dsimp [b]; ring
-  simp only [mul_div_assoc]
-  linarith [hdecomp,
-    mul_le_mul_of_nonneg_left hα_le (by positivity : 0 ≤ 2 * m ^ 2 * τ),
-    mul_le_mul_of_nonneg_left hβ_le (by positivity : 0 ≤ 2 * m ^ 2 * η),
-    mul_le_mul_of_nonneg_right (le_max_right 0 (-2 * m + 2 * m ^ 2 * τ + 2 * m ^ 2 * η)) hb0,
-    mul_le_mul_of_nonneg_left hUk hβ0, mul_le_mul_of_nonneg_left hUk1 hβ1,
-    mul_le_mul_of_nonneg_left hVn hα0, mul_le_mul_of_nonneg_left hVn1 hα1,
-    mul_le_mul_of_nonneg_left hs1 hβ0, mul_le_mul_of_nonneg_left hs2 hβ1,
-    mul_le_mul_of_nonneg_left hs3 hα0, mul_le_mul_of_nonneg_left hs4 hα1]
 
 /-- Exponential growth rate `max 0 (-2 * m + 2 * m² * τ + 2 * m² * η)` for the discrete two-step
 comparison at time steps `τ` and `η`. -/
@@ -256,7 +188,7 @@ private theorem bilin_deriv_le_of_penalizedConvex {X : Type*} [PseudoMetricSpace
     (NNReal.coe_pos.2 hη) (halfDistSq U V) ht, ?_⟩
   rw [gridBilinearInterpolant_apply]; simp only [smul_eq_mul, div_mul_eq_mul_div]
   dsimp only [twoStepRate, halfDistSq]
-  exact bilin_deriv_algebraic_le (by positivity) (by positivity) (by positivity) (by positivity)
+  exact bilinear_sub_div_add_le (by positivity) (by positivity) (by positivity) (by positivity)
     (NNReal.coe_nonneg τ) (NNReal.coe_nonneg η) hα hβ
     (div_sub_half_dist_sq_le hτc hτ hU heU (heV k) n)
     (div_sub_half_dist_sq_le hτc hτ hU heU (heV (k + 1)) n) hVn hVn1
