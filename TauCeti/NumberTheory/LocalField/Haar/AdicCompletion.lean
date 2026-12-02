@@ -62,12 +62,7 @@ theorem localAddHaar_adicCompletionIntegers [Finite (R ⧸ v.asIdeal)]
     [MeasurableSpace (v.adicCompletion K)] [BorelSpace (v.adicCompletion K)] :
     localAddHaar (v.adicCompletion K)
       (v.adicCompletionIntegers K : Set (v.adicCompletion K)) = 1 := by
-  have h : (v.adicCompletionIntegers K : Set (v.adicCompletion K)) =
-      (𝒪[v.adicCompletion K] : Set (v.adicCompletion K)) := by
-    rw [v.integer_eq_adicCompletionIntegers (K := K)]
-    ext x
-    simp [ValuationSubring.mem_toSubring]
-  rw [h, localAddHaar_integer]
+  rw [v.coe_adicCompletionIntegers_eq_integer, localAddHaar_integer]
 
 /-- **Adic completion Haar character equals pinned `nnnorm`.** When `R` has finite quotients, the
 distributive Haar character of `a ∈ (v.adicCompletion K)ˣ` coincides with `‖a‖₊` for the pinned

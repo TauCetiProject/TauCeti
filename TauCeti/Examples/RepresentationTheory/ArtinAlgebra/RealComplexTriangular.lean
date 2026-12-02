@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Complex.Module
 public import TauCeti.Algebra.Category.ModuleCat.AuslanderReiten.ValuedQuiver
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import TauCeti.Algebra.Category.ModuleCat.Colimits
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.AlmostSplit.Minimal
 import TauCeti.RingTheory.Jacobson.Quotient
@@ -457,10 +458,6 @@ private instance : Module.Finite T firstColumn :=
 
 private instance : Module.Finite T secondColumn :=
   Module.Finite.of_surjective _ secondColumn_toSpanSingleton_surjective
-
-private instance : Module.Finite T (↑(cokernel inclusion) : Type) :=
-  Module.Finite.of_surjective (cokernel.π inclusion).hom
-    ((ModuleCat.epi_iff_surjective _).mp inferInstance)
 
 /-- The second arrow of the same mesh has valuation `(2, 1)`. Its second entry
 counts the same middle summand as the first entry of the incoming map to the middle term. -/

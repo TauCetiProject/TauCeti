@@ -182,6 +182,14 @@ theorem measureEntropy_le_log_two_add_coverEntropy (hT : MeasurePreserving T μ 
     EReal.coe_ennreal_le_coe_iff_le_ofReal (add_nonneg (Real.log_nonneg one_le_two) ht0)]
   exact measureEntropy_le_ofReal_log_two_add hT ht
 
+/-- Finite topological entropy bounds the entropy of a weakly regular invariant probability. -/
+theorem measureEntropy_ne_top_of_coverEntropy_lt_top (hT : MeasurePreserving T μ μ)
+    (hfinite : coverEntropy T univ < ⊤) : measureEntropy μ T ≠ ∞ := by
+  have hle := measureEntropy_le_log_two_add_coverEntropy hT
+  intro h
+  rw [h, EReal.coe_ennreal_top, top_le_iff, EReal.coe_add_eq_top_iff] at hle
+  exact hfinite.ne hle
+
 /-- **Goodwyn's inequality.** For a continuous map `T` of a compact uniform space (for instance a
 compact metric space) and a `T`-invariant weakly regular Borel probability measure `μ`, the
 measure entropy is at most the topological entropy: `h_μ(T) ≤ coverEntropy T univ`. -/

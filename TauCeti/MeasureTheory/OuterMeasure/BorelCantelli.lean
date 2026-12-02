@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
 public import Mathlib.MeasureTheory.OuterMeasure.BorelCantelli
 public import Mathlib.Topology.Algebra.InfiniteSum.Real
 import Mathlib.Analysis.Normed.Group.InfiniteSum
+import Mathlib.MeasureTheory.Measure.Real
 import Mathlib.Order.Filter.EventuallyConst
 
 /-!
@@ -61,6 +63,16 @@ theorem ae_eventually_notMem_of_eventually_measure_le {s : ℕ → Set α} {b : 
       (tsum_comp_le_tsum_of_injective (add_left_injective N) b)).trans_lt hb |>.ne
   filter_upwards [ae_eventually_notMem hs] with x hx
   rwa [← map_add_atTop_eq_nat N, eventually_map]
+
+/-- For a finite measure, if the real-valued measures of a sequence of sets are eventually bounded
+by a summable real sequence, then almost every point eventually lies outside the sets. -/
+theorem ae_eventually_notMem_of_eventually_measureReal_le [MeasurableSpace α] {ν : Measure α}
+    [IsFiniteMeasure ν] {s : ℕ → Set α} {b : ℕ → ℝ} (hb : Summable b)
+    (h : ∀ᶠ n in atTop, ν.real (s n) ≤ b n) : ∀ᵐ x ∂ν, ∀ᶠ n in atTop, x ∉ s n := by
+  refine ae_eventually_notMem_of_eventually_measure_le hb.tsum_ofReal_lt_top ?_
+  filter_upwards [h] with n hn
+  rw [← ofReal_measureReal (measure_ne_top ν (s n))]
+  exact ENNReal.ofReal_le_ofReal hn
 
 /-- If consecutive sets of a sequence differ by sets of summable measure, then for almost every
 point, membership in the sets is eventually the same as membership in their `liminf`. -/

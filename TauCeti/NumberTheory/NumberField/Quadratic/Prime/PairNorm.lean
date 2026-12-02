@@ -90,9 +90,7 @@ theorem exists_norm_eq_mul_of_classNumber_lt_card_of_ncard_primesOver_eq_finrank
     exact ⟨⟨P, absNorm_ne_zero_iff_mem_nonZeroDivisors.mp (hN ▸ hp₀)⟩, hN⟩
   obtain ⟨p, hp, q, hq, hne, x, hx⟩ :=
     exists_natAbs_norm_eq_mul_of_classNumber_lt_card hK hcard hideal
-  have hpos : 0 ≤ Algebra.norm ℤ x := by
-    have hr := norm_nonneg_of_isTotallyPositive (x := (x : K)) (by simp [isTotallyPositive_iff])
-    exact_mod_cast (Algebra.coe_norm_int x ▸ hr)
+  have hpos := RingOfIntegers.norm_nonneg_of_isTotallyComplex x
   refine ⟨p, hp, q, hq, hne, x, ?_⟩
   calc
     Algebra.norm ℤ x = ((Algebra.norm ℤ x).natAbs : ℤ) := (Int.natAbs_of_nonneg hpos).symm

@@ -17,6 +17,7 @@ import TauCeti.Analysis.Calculus.InverseFunctionTheorem
 import TauCeti.Analysis.Sobolev.W1p.CompactSupport
 import TauCeti.Analysis.Sobolev.WeakDeriv.Coordinates
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
+import TauCeti.Analysis.Sobolev.WeakDeriv.MeasurePreserving
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
@@ -54,7 +55,11 @@ inverse function theorem `Φ` is injective on a small ball around each point of 
 whose closure lies in `U` the derivative of `Φ` is bounded and its Jacobian is bounded below, so
 `TauCeti.W1p.compL` applies to each scalar component `ℓ ∘ u`; the local identities glue
 (`TauCeti.hasWeakFDerivOn_iff_locally`) and continuous linear functionals detect the
-vector-valued identity (`TauCeti.hasWeakFDerivOn_of_forall_strongDual`).
+vector-valued identity (`TauCeti.hasWeakFDerivOn_of_forall_strongDual`). The chain rule needs no
+inner product on the source: a linear equivalence with a Euclidean space of the same dimension
+carries weak derivatives for any pair of additive Haar measures
+(`TauCeti.HasWeakFDerivOn.comp_continuousLinearEquiv_of_isAddHaarMeasure`), so it holds on every
+finite-dimensional real normed space with an additive Haar measure.
 
 Such changes of variables are the standard tool for flattening the boundary of a domain that is
 locally the region above a graph, which reduces trace and extension problems there to the
@@ -76,7 +81,7 @@ half-space, where `TauCeti.W1p.halfSpaceTrace` and `TauCeti.W1p.extendByReflecti
   `TauCeti.W1p.norm_gradient_compContinuousLinearEquivL_le`: the `Lᵖ` norm of the value scales by
   `|det e| ^ (-1/p)`, and that of the gradient by at most `‖e‖ |det e| ^ (-1/p)`.
 * `TauCeti.HasWeakFDerivOn.comp_contDiffOn_diffeo`: the chain rule for weak derivatives under a
-  `C¹` change of variables.
+  `C¹` change of variables, on every finite-dimensional real normed source.
 * `TauCeti.HasWeakFDerivOn.comp_continuousLinearEquiv_add`: its affine case `x ↦ A x + b`.
 
 ## References
@@ -651,12 +656,10 @@ private theorem hasWeakFDerivOn_comp_ball {u : E → ℝ} {Du : E → E →L[ℝ
     ext v
     simp [ContinuousLinearMap.adjoint_inner_left]
 
-/-- **The chain rule for weak derivatives under a `C¹` change of variables.** Let `Φ` be `C¹` on
-an open set `U`, with invertible derivative there, mapping `U` into an open set `V`. If `Du` is a
-weak derivative of `u` on `V`, then `x ↦ Du(Φ x) ∘ DΦ(x)` is a weak derivative of `u ∘ Φ` on `U`.
-The map `Φ` need not be injective, its derivative need not be bounded on `U`, nor its Jacobian
-bounded below, and the codomain may be any complete real normed space. -/
-theorem HasWeakFDerivOn.comp_contDiffOn_diffeo {u : E → F} {Du : E → E →L[ℝ] F}
+/-- The chain rule for weak derivatives under a `C¹` change of variables on an inner product
+space; `TauCeti.HasWeakFDerivOn.comp_contDiffOn_diffeo` transfers it to every finite-dimensional
+normed source. -/
+private theorem hasWeakFDerivOn_comp_contDiffOn_diffeo_of_inner {u : E → F} {Du : E → E →L[ℝ] F}
     (hu : HasWeakFDerivOn mu V u Du) (hΦ : ContDiffOn ℝ 1 Φ U)
     (hdet : ∀ x ∈ (U : Set E), (fderiv ℝ Φ x).det ≠ 0) (hmaps : MapsTo Φ U V) :
     HasWeakFDerivOn mu U (fun x => u (Φ x)) (fun x => (Du (Φ x)).comp (fderiv ℝ Φ x)) := by
@@ -678,18 +681,66 @@ theorem HasWeakFDerivOn.comp_contDiffOn_diffeo {u : E → F} {Du : E → E →L[
     hasWeakFDerivOn_comp_ball (hu.clm_comp ℓ) hΦ hdet hmaps (hrUW.trans inter_subset_left)
       (hinj.mono (Metric.ball_subset_closedBall.trans (hrUW.trans inter_subset_right)))
 
+end ChainRule
+
+/-! ### The chain rule on a finite-dimensional normed source -/
+
+/-- **The chain rule for weak derivatives under a `C¹` change of variables.** Let `Φ` be `C¹` on
+an open subset `U` of a finite-dimensional real normed space, with invertible derivative there,
+mapping `U` into an open set `V`. If `Du` is a weak derivative of `u` on `V`, then
+`x ↦ Du(Φ x) ∘ DΦ(x)` is a weak derivative of `u ∘ Φ` on `U`, for every additive Haar measure.
+The map `Φ` need not be injective, its derivative need not be bounded on `U`, nor its Jacobian
+bounded below, the source carries no inner product, and the codomain may be any complete real
+normed space. -/
+theorem HasWeakFDerivOn.comp_contDiffOn_diffeo {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    {μ : Measure E} [μ.IsAddHaarMeasure] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {U V : Opens E} {Φ : E → E} {u : E → F} {Du : E → E →L[ℝ] F}
+    (hu : HasWeakFDerivOn μ V u Du) (hΦ : ContDiffOn ℝ 1 Φ U)
+    (hdet : ∀ x ∈ (U : Set E), (fderiv ℝ Φ x).det ≠ 0) (hmaps : MapsTo Φ U V) :
+    HasWeakFDerivOn μ U (fun x => u (Φ x)) (fun x => (Du (Φ x)).comp (fderiv ℝ Φ x)) := by
+  -- Transport `Φ` to a Euclidean space of the same dimension, which has an inner product.
+  let e : E ≃L[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) :=
+    ContinuousLinearEquiv.ofFinrankEq finrank_euclideanSpace_fin.symm
+  let U₀ : Opens (EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) :=
+    ⟨e.symm ⁻¹' U, U.isOpen.preimage e.symm.continuous⟩
+  let V₀ : Opens (EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) :=
+    ⟨e.symm ⁻¹' V, V.isOpen.preimage e.symm.continuous⟩
+  have hfd : ∀ y, fderiv ℝ (fun y => e (Φ (e.symm y))) y =
+      (e : E →L[ℝ] _).comp ((fderiv ℝ Φ (e.symm y)).comp (e.symm : _ →L[ℝ] E)) := fun y => by
+    rw [show (fun y => e (Φ (e.symm y))) = e ∘ (Φ ∘ e.symm) from rfl, e.comp_fderiv,
+      e.symm.comp_right_fderiv]
+  have hv := hu.comp_continuousLinearEquiv_of_isAddHaarMeasure (μ := volume) (U := V₀) e.symm
+    fun y hy => hy
+  have h₀ := hasWeakFDerivOn_comp_contDiffOn_diffeo_of_inner (U := U₀) hv
+    (Φ := fun y => e (Φ (e.symm y)))
+    (e.contDiff.comp_contDiffOn (hΦ.comp e.symm.contDiff.contDiffOn fun y hy => hy))
+    (fun y hy => by
+      rw [hfd, ContinuousLinearMap.det]
+      exact (LinearMap.det_conj (fderiv ℝ Φ (e.symm y) : E →ₗ[ℝ] E) e.toLinearEquiv).trans_ne
+        (hdet _ hy))
+    fun y hy => by simpa [V₀] using hmaps hy
+  have h₁ := h₀.comp_continuousLinearEquiv_of_isAddHaarMeasure (μ := μ) e
+    fun x hx => by simpa [U₀] using hx
+  convert h₁ using 1
+  · ext x
+    simp
+  · ext x v
+    simp [hfd]
+
 /-- **Affine changes of variables.** For `A : E ≃L[ℝ] E` and `b : E` with `x ↦ A x + b` mapping `U`
 into `V`, a weak derivative `Du` of `u` on `V` gives the weak derivative `x ↦ Du (A x + b) ∘ A` of
 `x ↦ u (A x + b)` on `U`. -/
-theorem HasWeakFDerivOn.comp_continuousLinearEquiv_add {u : E → F} {Du : E → E →L[ℝ] F}
-    (hu : HasWeakFDerivOn mu V u Du) (A : E ≃L[ℝ] E) (b : E)
+theorem HasWeakFDerivOn.comp_continuousLinearEquiv_add {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    {μ : Measure E} [μ.IsAddHaarMeasure] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {U V : Opens E} {u : E → F} {Du : E → E →L[ℝ] F}
+    (hu : HasWeakFDerivOn μ V u Du) (A : E ≃L[ℝ] E) (b : E)
     (hmaps : MapsTo (fun x => A x + b) U V) :
-    HasWeakFDerivOn mu U (fun x => u (A x + b)) (fun x => (Du (A x + b)).comp (A : E →L[ℝ] E)) := by
+    HasWeakFDerivOn μ U (fun x => u (A x + b)) (fun x => (Du (A x + b)).comp (A : E →L[ℝ] E)) := by
   simpa only [fderiv_add_const, A.fderiv] using hu.comp_contDiffOn_diffeo (Φ := fun x => A x + b)
     (A.contDiff.add contDiff_const).contDiffOn
     (fun x _ => by rw [fderiv_add_const, A.fderiv]; exact A.toLinearEquiv.isUnit_det'.ne_zero)
     hmaps
-
-end ChainRule
 
 end TauCeti

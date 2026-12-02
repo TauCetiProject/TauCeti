@@ -10,9 +10,11 @@ public import TauCeti.Geometry.Manifold.IsManifold.RestrictScalars
 public import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 public import TauCeti.Geometry.Manifold.Morse.Hessian
+import Mathlib.Geometry.Manifold.Algebra.SMul
 import Mathlib.Geometry.Manifold.MFDeriv.Tangent
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.Atlas
+import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
 # The Levi form on a complex manifold
@@ -65,6 +67,7 @@ index is at most `dim_ℂ E + q`.
   `TauCeti.manifoldLeviForm_mul_apply`, `TauCeti.manifoldLeviForm_scalar_comp_apply`: the sum,
   negation, scalar multiple, product and composition rules, and `TauCeti.manifoldLeviForm_const`:
   the Levi form of a constant function vanishes.
+* `TauCeti.manifoldLeviForm_mul_of_eq_zero_of_mvfderiv_eq_zero`: product rule at a first-order zero.
 * `TauCeti.manifoldLeviForm_I_smul_I_smul`: invariance under `I • ·` in both arguments.
 * `TauCeti.manifoldLeviForm_comp_apply`: the pullback rule under a complex `C²` map.
 * `TauCeti.le_re_manifoldLeviForm_scalar_comp_apply_self`: post-composition with an increasing
@@ -74,6 +77,9 @@ index is at most `dim_ℂ E + q`.
 * `TauCeti.IsManifoldStrictlyPlurisubharmonicAt.scalar_comp` and
   `TauCeti.IsManifoldStronglyPseudoconvexAt.scalar_comp`: increasing convex post-composition
   preserves the corresponding positivity conditions.
+* `TauCeti.IsManifoldStrictlyPlurisubharmonicAt.eventually_atTop_add_smul`: a large multiple
+  of a strictly plurisubharmonic function makes a sum strictly plurisubharmonic at a point,
+  by `IsCompact.eventually_exists_pos_forall_mul_norm_sq_le_mul_add`.
 * `TauCeti.IsManifoldStrictlyPlurisubharmonicAt.comp` and
   `TauCeti.IsManifoldStronglyPseudoconvexAt.comp`: the positivity conditions restrict along
   holomorphic immersions.
@@ -238,6 +244,22 @@ theorem manifoldLeviForm_mul_apply {g : M → ℝ} (hf : ContMDiffAt 𝓘(ℝ, E
   rwa [TauCeti.fderiv_comp_chartAt_symm (g := f),
     TauCeti.fderiv_comp_chartAt_symm (g := g), comp_apply, comp_apply,
     (chartAt E x).left_inv (mem_chart_source E x)] at h
+
+/-- For real `C²` functions `r` and `p`, at a first-order zero of `p` the Levi form of `r * p`
+is `r(x)` times that of `p`. -/
+theorem manifoldLeviForm_mul_of_eq_zero_of_mvfderiv_eq_zero
+    {p r : M → ℝ} (hr : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 r x)
+    (hp : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 p x)
+    (h₀ : p x = 0) (h₁ : mvfderiv 𝓘(ℝ, E) p x = 0) :
+    manifoldLeviForm E (r * p) x = (r x : ℂ) • manifoldLeviForm E p x := by
+  ext v w
+  rw [manifoldLeviForm_mul_apply hr hp]
+  have hD : (StrongDual.extendRCLike (F := E) (mvfderiv 𝓘(ℝ, E) p x) : StrongDual ℂ E) = 0 := by
+    trans StrongDual.extendRCLike (0 : StrongDual ℝ E)
+    · exact congrArg StrongDual.extendRCLike h₁
+    · simpa only [StrongDual.extendRCLikeₗ_apply] using
+        (StrongDual.extendRCLikeₗ (𝕜 := ℂ) (F := E)).map_zero
+  simp [h₀, hD]
 
 /-- **The composition rule** for the Levi form on a complex manifold, for post-composition with a
 function of one real variable. Writing `∂f` for the complex-linear extension
@@ -544,6 +566,42 @@ theorem IsManifoldStrictlyPlurisubharmonicAt.add {g : M → ℝ}
   intro v hv
   rw [manifoldLeviForm_add hf' hg']
   simpa using add_pos (hf v hv) (hg v hv)
+
+/-- At a point where `p` is strictly plurisubharmonic, adding a sufficiently large constant
+multiple of `p` to a `C²` function makes the sum strictly plurisubharmonic. -/
+theorem IsManifoldStrictlyPlurisubharmonicAt.eventually_atTop_add_smul
+    {p r : M → ℝ} {x : M} [FiniteDimensional ℂ E] (h : IsManifoldStrictlyPlurisubharmonicAt E p x)
+    (hp : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 p x) (hr : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 r x) :
+    ∀ᶠ c : ℝ in atTop, IsManifoldStrictlyPlurisubharmonicAt E (r + c • p) x := by
+  have : FiniteDimensional ℝ E := Module.Finite.trans ℂ E
+  let J : E →L[ℝ] E := ContinuousLinearMap.lsmul ℝ ℂ I
+  let H (u : M → ℝ) : E →L[ℝ] E →L[ℝ] ℝ := criticalHessian 𝓘(ℝ, E) u x
+  let B (u : M → ℝ) : E →L[ℝ] E →L[ℝ] ℝ :=
+    (4 : ℝ)⁻¹ • (H u + (H u).bilinearComp J J)
+  have hB (u : M → ℝ) (v w : E) : B u v w = (manifoldLeviForm E u x v w).re := by
+    simp only [B, J, re_manifoldLeviForm_apply, _root_.smul_apply, _root_.add_apply,
+      ContinuousLinearMap.bilinearComp_apply, ContinuousLinearMap.lsmul_apply, smul_eq_mul,
+      div_eq_inv_mul]
+    rfl
+  have hpos (v : E) (hv : v ≠ 0) : 0 < B p v v := by
+    simpa only [hB] using isManifoldStrictlyPlurisubharmonicAt_iff.mp h v hv
+  have hnonneg (v : E) : 0 ≤ B p v v := by
+    by_cases hv : v = 0
+    · simp [hv]
+    · exact (hpos v hv).le
+  have hlarge := (isCompact_singleton (x := ())).eventually_exists_pos_forall_mul_norm_sq_le_mul_add
+    (a := fun _ ↦ B p) (b := fun _ ↦ B r) continuousOn_const continuousOn_const
+    (fun _ _ ↦ hnonneg) (fun _ _ v hv hz ↦ ((hpos v hv).ne' hz).elim)
+  filter_upwards [hlarge] with c hc
+  obtain ⟨δ, hδ, hbound⟩ := hc
+  rw [isManifoldStrictlyPlurisubharmonicAt_iff]
+  intro v hv
+  have hcp : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 (c • p) x :=
+    (ContMDiffSMul.contMDiff_const_smul (I := 𝓘(ℝ)) (I' := 𝓘(ℝ)) c).contMDiffAt.comp x hp
+  rw [manifoldLeviForm_add hr hcp, manifoldLeviForm_smul]
+  simp only [LinearMap.add_apply, LinearMap.smul_apply, Complex.add_re, smul_eq_mul,
+    Complex.re_ofReal_mul, ← hB, add_comm (B r v v)]
+  exact (mul_pos hδ (sq_pos_of_ne_zero (norm_ne_zero_iff.mpr hv))).trans_le (hbound () rfl v)
 
 section Pullback
 

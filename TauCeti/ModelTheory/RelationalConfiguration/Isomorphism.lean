@@ -35,12 +35,15 @@ decoded structure.
 A set of configurations is *isomorphism invariant* when it contains every configuration
 isomorphic to one of its members. Equivalently, every permutation of the carrier maps it into
 itself (Mathlib's `MulAction.IsInvariantBlock` for the logic action), or it equals its saturation
-`Quotient.mk _ ⁻¹' (Quotient.mk _ '' A)` under isomorphism.
+`Quotient.mk _ ⁻¹' (Quotient.mk _ '' A)` under isomorphism. The range of every map into
+configurations that is equivariant for the logic action is isomorphism invariant.
 
 ## Main definitions
 
 * `TauCeti.RelationalConfiguration.isoSetoid L V` — isomorphism of decoded structures, as a setoid
   on the configurations on `V`.
+* `TauCeti.RelationalConfiguration.classIso K` — isomorphism restricted to a class `K` of
+  configurations.
 * `TauCeti.RelationalConfiguration.IsomorphismInvariant` — a set of configurations closed under
   isomorphism.
 
@@ -49,6 +52,10 @@ itself (Mathlib's `MulAction.IsInvariantBlock` for the logic action), or it equa
 * `TauCeti.RelationalConfiguration.isoSetoid_iff_exists_perm_smul_eq` and
   `TauCeti.RelationalConfiguration.isoSetoid_eq_orbitRel` — isomorphism is the orbit relation of
   the relabelling action of `Equiv.Perm V`;
+* `TauCeti.RelationalConfiguration.classIso_apply`,
+  `TauCeti.RelationalConfiguration.classIso_iff_exists_perm_smul_eq`, and
+  `TauCeti.RelationalConfiguration.comap_inclusion_classIso` — basic API for isomorphism restricted
+  to a class;
 * `Equiv.isoSetoid_encodeVia_iff` — encodings of two structures on a common carrier are
   isomorphic exactly when the structures are;
 * `TauCeti.RelationalConfiguration.isoSetoid_relabel_iff` — relabelling along a bijection of
@@ -64,6 +71,8 @@ itself (Mathlib's `MulAction.IsInvariantBlock` for the logic action), or it equa
   `TauCeti.RelationalConfiguration.isomorphismInvariant_iff_preimage_image_quotientMk` —
   isomorphism invariance is invariance under the logic action, and is equality with the
   saturation;
+* `TauCeti.RelationalConfiguration.IsomorphismInvariant.isFixedBlock` — every
+  isomorphism-invariant set is a fixed block of the logic action;
 * `TauCeti.RelationalConfiguration.IsomorphismInvariant.image` — a bijection of coding spaces
   that preserves and reflects isomorphism carries invariant sets to invariant sets;
 * `TauCeti.RelationalConfiguration.analyticSet_iUnion_smul` — on a countable carrier the
@@ -115,8 +124,7 @@ theorem perm_smul_eq_encodeVia (σ : Equiv.Perm V) (c : RelationalConfiguration 
 @[simp]
 theorem toStructure_perm_smul (σ : Equiv.Perm V) (c : RelationalConfiguration L V) :
     (σ • c).toStructure = @Equiv.inducedStructure L V V c.toStructure σ := by
-  rw [perm_smul_eq_encodeVia]
-  exact @Equiv.toStructure_encodeVia L V V c.toStructure _ σ
+  rw [← relabel_perm, toStructure_relabel]
 
 /-- A relabelled configuration is isomorphic to the original one. -/
 theorem isoSetoid_perm_smul (σ : Equiv.Perm V) (c : RelationalConfiguration L V) :
@@ -149,6 +157,44 @@ theorem isoSetoid_eq_orbitRel :
   ext c d
   rw [MulAction.orbitRel_apply, MulAction.mem_orbit_iff, ← (isoSetoid L V).comm',
     isoSetoid_iff_exists_perm_smul_eq]
+
+section ClassIso
+
+variable {α : Type w} {K A : Set (RelationalConfiguration L α)}
+
+/-- **Isomorphism restricted to a class.** For a set `K` of configurations on `α`, two members of
+`K` are related when their decoded structures are isomorphic: the pullback of `isoSetoid L α`
+along the inclusion of `K`. It is an abbreviation, so results stated for that pullback apply to
+it. -/
+abbrev classIso (K : Set (RelationalConfiguration L α)) : Setoid K :=
+  (isoSetoid L α).comap Subtype.val
+
+/-- Isomorphism on a class is the pullback of isomorphism along the inclusion of the class. -/
+theorem classIso_def (K : Set (RelationalConfiguration L α)) :
+    classIso K = (isoSetoid L α).comap Subtype.val :=
+  (rfl)
+
+/-- Two members of a class are related exactly when they are isomorphic as configurations. -/
+@[simp]
+theorem classIso_apply {x y : K} : classIso K x y ↔ isoSetoid L α x y :=
+  Iff.rfl
+
+/-- Isomorphism on a class is the orbit relation of the logic action, pulled back to the class. -/
+theorem classIso_eq_comap_orbitRel :
+    classIso K = (MulAction.orbitRel (Equiv.Perm α) _).comap Subtype.val := by
+  rw [classIso_def, isoSetoid_eq_orbitRel]
+
+/-- Two members of a class are related exactly when a permutation of the carrier relabels the
+first into the second. -/
+theorem classIso_iff_exists_perm_smul_eq {x y : K} :
+    classIso K x y ↔ ∃ σ : Equiv.Perm α, σ • (x : RelationalConfiguration L α) = y :=
+  isoSetoid_iff_exists_perm_smul_eq
+
+/-- Isomorphism on a subclass is isomorphism on the class, pulled back along the inclusion. -/
+theorem comap_inclusion_classIso (h : A ⊆ K) : (classIso K).comap (inclusion h) = classIso A :=
+  (rfl)
+
+end ClassIso
 
 /-- Structures transported to a common carrier have isomorphic encodings exactly when they are
 isomorphic, whatever their universes. -/
@@ -244,6 +290,11 @@ theorem isomorphismInvariant_iff_isInvariantBlock :
   · obtain ⟨σ, rfl⟩ := isoSetoid_iff_exists_perm_smul_eq.1 h
     exact hA σ (smul_mem_smul_set hc)
 
+/-- Every isomorphism-invariant set of configurations is a fixed block of the logic action. -/
+theorem IsomorphismInvariant.isFixedBlock (hA : IsomorphismInvariant A) :
+    MulAction.IsFixedBlock (Equiv.Perm V) A :=
+  MulAction.isInvariantBlock_iff_isFixedBlock.1 (isomorphismInvariant_iff_isInvariantBlock.1 hA)
+
 /-- The saturation of a set under isomorphism is the union of its images under the logic
 action. -/
 theorem preimage_image_quotientMk_eq_iUnion_smul (A : Set (RelationalConfiguration L V)) :
@@ -271,6 +322,17 @@ theorem isomorphismInvariant_iUnion_smul (A : Set (RelationalConfiguration L V))
     IsomorphismInvariant (⋃ σ : Equiv.Perm V, σ • A) := by
   rw [← preimage_image_quotientMk_eq_iUnion_smul]
   exact isomorphismInvariant_preimage_quotientMk _
+
+/-- The range of a map into configurations that is equivariant for the logic action is
+isomorphism invariant. -/
+theorem isomorphismInvariant_range {Y F : Type*} [MulAction (Equiv.Perm V) Y]
+    [FunLike F Y (RelationalConfiguration L V)]
+    [MulActionHomClass F (Equiv.Perm V) Y (RelationalConfiguration L V)] (f : F) :
+    IsomorphismInvariant (range f) := by
+  rw [isomorphismInvariant_iff]
+  rintro c d hcd ⟨x, rfl⟩
+  obtain ⟨σ, rfl⟩ := isoSetoid_iff_exists_perm_smul_eq.1 hcd
+  exact ⟨σ • x, map_smul f σ x⟩
 
 /-- The empty set is isomorphism invariant. -/
 @[simp]

@@ -82,8 +82,9 @@ theorem inclusion_inclusion (h : s ≤ s') (h' : s' ≤ s'') (x : SobolevFieldSp
 Bessel-potential spaces, for `0 ≤ s ≤ s'`. -/
 theorem subRef_inclusion (h₀ : 0 ≤ s) (h : s ≤ s') (x : SobolevFieldSpace f m s') (j : Fin 4) :
     subRef (inclusion h x) j = BesselPotentialSpace.inclusion h (subRef x j) := by
-  rw [subRef_eq_iff h₀, BesselPotentialSpace.inclusion_inclusion]
-  exact coeFn_toLp_inclusion_subRef (h₀.trans h) x j
+  rw [subRef_eq_iff h₀, BesselPotentialSpace.inclusion_inclusion,
+    BesselPotentialSpace.toLp_inclusion]
+  exact coeFn_inclusionLp_subRef (h₀.trans h) x j
 
 /-- **The inclusion `A_m^(s') ⊆ A_m^s` is continuous** for `0 ≤ s ≤ s'`: the topology of `A_m^(s')`
 on its continuous fields is finer than that of `A_m^s`. -/

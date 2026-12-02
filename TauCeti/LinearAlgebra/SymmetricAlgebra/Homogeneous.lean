@@ -29,6 +29,8 @@ degree one preserves every homogeneous submodule.
   exactly `n` generators.
 * `TauCeti.SymmetricAlgebra.iSup_homogeneousSubmodule_eq_top`: the homogeneous pieces span the
   whole symmetric algebra.
+* `TauCeti.SymmetricAlgebra.homogeneousSubmodule_add`: the degree-`m + n` piece is the product of
+  the degree-`m` and degree-`n` pieces.
 * `TauCeti.SymmetricAlgebra.instGradedMonoid`: the homogeneous submodules form a graded monoid.
 * `TauCeti.SymmetricAlgebra.homogeneousSubmoduleZeroEquiv`,
   `TauCeti.SymmetricAlgebra.homogeneousSubmoduleOneEquiv`: the homogeneous pieces of degree zero
@@ -212,6 +214,11 @@ theorem homogeneousSubmoduleOneEquiv_mk_ι (m : M)
     homogeneousSubmoduleOneEquiv R M ⟨SymmetricAlgebra.ι R M m, h⟩ = m :=
   (homogeneousSubmoduleOneEquiv R M).eq_symm_apply.mp
     (Subtype.ext (coe_homogeneousSubmoduleOneEquiv_symm_apply R M m).symm)
+
+/-- The homogeneous part of degree `m + n` is the product of those of degrees `m` and `n`. -/
+theorem homogeneousSubmodule_add (m n : ℕ) :
+    homogeneousSubmodule R M (m + n) = homogeneousSubmodule R M m * homogeneousSubmodule R M n :=
+  pow_add _ m n
 
 /-- The homogeneous submodules form a graded monoid: the unit is homogeneous of degree zero, and
 multiplication adds degrees. -/

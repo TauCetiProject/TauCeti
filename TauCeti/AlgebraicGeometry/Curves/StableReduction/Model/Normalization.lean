@@ -218,7 +218,7 @@ theorem le_isoLocus_fromNormalization_genericι (V : M.total.Opens) [IsNormalSch
   have : IsIntegrallyClosedIn Γ(M.total, U) Γ(C, M.genericι ⁻¹ᵁ U) := by
     refine Spec.isIntegrallyClosedIn_of_presheaf_map_leTop_bijective
       (Submonoid.powers_le.mpr (M.algebraMap_mem_nonZeroDivisors_sections hU hπ.ne_zero)) ⊤
-      (fun p _ ↦ (isNormalScheme_Spec_iff_forall_localization _).mp ‹_› p.asIdeal) ?_
+      (fun p _ ↦ ((isNormalScheme_Spec_iff_forall_localization _).mp ‹_› p.asIdeal).2) ?_
     -- Restriction from `Spec Γ(X, U)` to its top open is the identity.
     rw [TopologicalSpace.Opens.leTop, homOfLE_refl, op_id, CategoryTheory.Functor.map_id]
     exact ConcreteCategory.bijective_of_isIso _

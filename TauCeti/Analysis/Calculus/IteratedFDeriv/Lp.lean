@@ -189,7 +189,8 @@ theorem memLp_and_toReal_eLpNorm_iteratedFDeriv_two_le_of_support_subset_closedB
     simpa [iteratedFDeriv_two_apply] using hB x hx i j
   have hle : eLpNorm (iteratedFDeriv ℝ 2 w) p (μ.restrict s) ≤
       μ (closedBall (0 : E) R) ^ p.toReal⁻¹ * ENNReal.ofReal ((Fintype.card ι : ℝ) ^ 2 * B) := by
-    refine (eLpNorm_le_of_ae_bound_of_support_subset (hw.aestronglyMeasurable hs) hsupp
+    refine (eLpNorm_le_of_ae_bound_of_ae_compl_eq_zero (hw.aestronglyMeasurable hs)
+      (.of_forall (Function.support_subset_iff'.1 hsupp))
       (ae_restrict_of_forall_mem hs hnorm)).trans ?_
     refine mul_le_mul_left (ENNReal.rpow_le_rpow ?_ (by positivity)) _
     exact (Measure.restrict_apply_le _ _).trans_eq (Measure.addHaar_closedBall_center _ _ _)
@@ -304,6 +305,19 @@ theorem eLpNorm_fderiv_iteratedFDeriv (f : E → F) (n : ℕ) (p : ENNReal) (μ 
 theorem lpNorm_fderiv_iteratedFDeriv (f : E → F) (n : ℕ) (p : ENNReal) (μ : Measure E) :
     lpNorm (fderiv 𝕜 (iteratedFDeriv 𝕜 n f)) p μ = lpNorm (iteratedFDeriv 𝕜 (n + 1) f) p μ := by
   rw [← toReal_eLpNorm, ← toReal_eLpNorm, eLpNorm_fderiv_iteratedFDeriv]
+
+/-- The `n`-th derivative of the derivative is in `Lᵖ` exactly when the `(n + 1)`-th derivative
+is: `Dⁿ (D f)` and `Dⁿ⁺¹ f` differ by a linear isometry equivalence
+(`iteratedFDeriv_succ_eq_comp_right`). -/
+theorem memLp_iteratedFDeriv_fderiv_iff {f : E → F} {n : ℕ} {p : ENNReal} {μ : Measure E} :
+    MemLp (iteratedFDeriv 𝕜 n (fderiv 𝕜 f)) p μ ↔ MemLp (iteratedFDeriv 𝕜 (n + 1) f) p μ := by
+  obtain ⟨L, hL⟩ : ∃ L : (E [×n]→L[𝕜] E →L[𝕜] F) ≃ₗᵢ[𝕜] E [×n.succ]→L[𝕜] F,
+      L = (continuousMultilinearCurryRightEquiv' 𝕜 n E F).symm := ⟨_, rfl⟩
+  have h : iteratedFDeriv 𝕜 (n + 1) f = L ∘ iteratedFDeriv 𝕜 n (fderiv 𝕜 f) :=
+    funext fun _ ↦ hL ▸ iteratedFDeriv_succ_eq_comp_right
+  rw [h]
+  exact (L.lipschitzWith.memLp_comp_iff_of_antilipschitz L.antilipschitzWith
+    L.toLinearEquiv.map_zero).symm
 
 end TauCeti
 

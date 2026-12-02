@@ -151,8 +151,7 @@ theorem arf_binaryQuadraticForm_one_prod_pi_zero (k : ℕ) :
     ((binaryQuadraticForm (ZMod 2) 1 1).prod
       (QuadraticMap.pi fun _ : Fin k ↦ binaryQuadraticForm (ZMod 2) 0 0)).arf = 1 := by
   rw [QuadraticMap.arf_prod (nondegenerate_polarBilin_binaryQuadraticForm 1 1)
-    (QuadraticMap.nondegenerate_polarBilin_pi_iff.mpr fun _ ↦
-      nondegenerate_polarBilin_binaryQuadraticForm 0 0),
+    nondegenerate_polarBilin_pi_binaryQuadraticForm_zero,
     arf_binaryQuadraticForm, arf_pi_binaryQuadraticForm_zero]
   simp
 

@@ -14,6 +14,7 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.BigOperators.Finset.Fiber
+import TauCeti.Data.Int.MulPred
 
 /-!
 # The combinatorial Maslov index of a domain
@@ -39,6 +40,14 @@ The key combinatorial fact is that for a domain `D` from `x` to `y` and a domain
 `w`, `n_x(E) + n_w(D) = n_y(D) + n_y(E)`. Both sides differ by a corner-averaged intersection
 number of `∂D ∩ α` with `∂E ∩ β`, computed once along the `α`-curves and once along the
 `β`-curves, and the two computations agree up to sign at every crossing.
+
+The point measures and the Euler measure are only multiples of `1 / 4`, but the Maslov index of a
+domain `D` from `x` to `y` is an integer. At a point `p` that is not a corner of `∂D ∩ α`, four
+times the point measure is congruent modulo four to twice the sum of the coefficients of `∂D ∩ α`
+and `∂D ∩ β` on the arcs starting at `p`, by the crossing condition. The corners of `∂D ∩ α` are
+the points where `x` and `y` differ, which cancel between `∑ₚ n_p(D)` and `n_x(D) + n_y(D)`, and
+the remaining coefficients have an even sum by summation by parts along the curves. The proof uses
+only the incidence data and the corner conditions, not a surface realizing them.
 
 For a nonnegative domain `D` from `x` to `y`, the points of `x` and of `y` on each of the `m`
 `α`-curves where they differ are corners of `D`, so each has point measure at least `1 / 4`, and
@@ -80,6 +89,8 @@ differential (`TauCeti.LowDimTopology.Heegaard.Nice`).
   (`TauCeti.HeegaardRegionSystem.maslovIndex_one_eq_two`).
 * `TauCeti.HeegaardRegionSystem.maslovIndex_mem_zmultiples_inv_four`: every Maslov index is an
   integer multiple of `1 / 4`, since every corner contributes a quarter.
+* `TauCeti.HeegaardRegionSystem.IsDomainBetween.exists_maslovIndex_eq_intCast`: the Maslov index
+  of a domain from `x` to `y` is an integer.
 * `TauCeti.HeegaardRegionSystem.IsDomainBetween.eulerMeasure_add_half_hammingDist_le_maslovIndex`:
   a nonnegative domain from `x` to `y` has a corner at the points of `x` and of `y` on every
   `α`-curve where they differ, so its Maslov index is at least its Euler measure plus half the
@@ -641,6 +652,100 @@ theorem IsDomainBetween.pointMeasure_point_eq_zero_of_maslovIndex_le (χ : Regio
   linarith
 
 end NonnegDomain
+
+section Integrality
+
+/-! ### Integrality
+
+Write `N(p) = 4 n_p(D)`, and `A(p)` and `B(p)` for the coefficients of `∂D ∩ α` and `∂D ∩ β` on
+the arcs starting at `p`. For a domain `D` from `x` to `y`,
+`4 (∑ₚ n_p(D) - n_x(D) - n_y(D)) = ∑ₚ wₚ N(p)` with weights `wₚ = 1` outside `x` and `y`, `-1` at
+their common points and `0` where they differ. Where `wₚ ≠ 0`, `N(p) ≡ 2 (A(p) + B(p))` modulo
+four, and `∑ₚ wₚ (A(p) + B(p))` is even, so four divides `∑ₚ wₚ N(p)`. -/
+
+variable [Fintype Point]
+
+/-- The coefficients of `∂D ∩ α` and `∂D ∩ β` on all the arcs have an even sum: modulo two, the
+two sums are the sums of the multiplicities on the two sides of the `α`- and of the `β`-arcs, and
+these agree, since each is half the sum of the multiplicities at all corners. -/
+private theorem even_sum_alphaBoundary_add_betaBoundary (D : Region → ℤ) :
+    Even (∑ p, (H.alphaBoundary D p + H.betaBoundary D p)) := by
+  have h := sum_congr rfl fun p (_ : p ∈ univ) => (H.crossingCompatible p).corner_sum_eq D
+  simp only [sum_add_distrib] at h
+  rw [Equiv.sum_comp H.alphaNext.symm fun p => D (H.alphaLeft p),
+    Equiv.sum_comp H.alphaNext.symm fun p => D (H.alphaRight p),
+    Equiv.sum_comp H.betaNext.symm fun p => D (H.betaLeft p),
+    Equiv.sum_comp H.betaNext.symm fun p => D (H.betaRight p)] at h
+  refine ⟨∑ p, D (H.alphaLeft p) - ∑ p, D (H.betaRight p), ?_⟩
+  simp only [alphaBoundary_apply, betaBoundary_apply, sum_add_distrib, sum_sub_distrib]
+  omega
+
+variable {H} {x y : H.Generator} {D : Region → ℤ}
+
+/-- For a domain `D` from `x` to `y`, put the weight `1` on the points outside `x` and `y`, `-1`
+on their common points and `0` on the others. Then the weighted sum of four times the point
+measures of `D` is twice the weighted sum of the coefficients of `∂D ∩ α` and `∂D ∩ β`, modulo
+four. -/
+private theorem IsDomainBetween.four_dvd_sum_sub (hD : H.IsDomainBetween x y D) :
+    (4 : ℤ) ∣ ∑ p, (1 - H.generatorChain x p - H.generatorChain y p) *
+        (D (H.alphaLeft (H.alphaNext.symm p)) + D (H.alphaRight (H.alphaNext.symm p)) +
+          D (H.alphaLeft p) + D (H.alphaRight p)) -
+      2 * ∑ p, (1 - H.generatorChain x p - H.generatorChain y p) *
+        (H.alphaBoundary D p + H.betaBoundary D p) := by
+  rw [mul_sum, ← sum_sub_distrib]
+  refine dvd_sum fun p _ => ?_
+  have hc := congrFun (isDomainBetween_iff.mp hD).1 p
+  simp only [Pi.sub_apply, alphaArcBoundary_apply, alphaBoundary_apply] at hc
+  simp only [alphaBoundary_apply, betaBoundary_apply]
+  exact (H.crossingCompatible p).four_dvd_mul_cornerSum_sub D
+    (H.generatorChain_eq_zero_or_eq_one x p) (H.generatorChain_eq_zero_or_eq_one y p) hc
+
+/-- For a domain `D` from `x` to `y`, the sum of the coefficients of `∂D ∩ α` and `∂D ∩ β` on
+the arcs starting at the points outside `x` and `y`, minus that at their common points, is even. -/
+private theorem IsDomainBetween.even_sum_mul_boundary (hD : H.IsDomainBetween x y D) :
+    Even (∑ p, (1 - H.generatorChain x p - H.generatorChain y p) *
+      (H.alphaBoundary D p + H.betaBoundary D p)) := by
+  set A := H.alphaBoundary D
+  set B := H.betaBoundary D
+  set c := H.generatorChain y - H.generatorChain x with hc_def
+  -- The boundaries `∂(∂D ∩ α) = y - x` and `∂(∂D ∩ β) = x - y`, paired with `A` and `B`.
+  have hA := H.two_mul_sum_alphaArcBoundary_mul_self A
+  have hB := H.two_mul_sum_betaArcBoundary_mul_self B
+  obtain ⟨hα, hβ⟩ := isDomainBetween_iff.mp hD
+  rw [hα, ← hc_def] at hA
+  rw [hβ, ← neg_sub, ← hc_def] at hB
+  simp only [Pi.neg_apply, neg_sq, neg_mul, sum_neg_distrib, mul_neg, neg_inj] at hB
+  -- `∑ c(p)² ≡ ∑ c(p) = 0` modulo two.
+  have hsum : ∑ p, c p = 0 := by
+    simp only [hc_def, ← hα, alphaArcBoundary_apply]
+    exact H.alphaNext.sum_comp_symm_sub_eq_zero A
+  obtain ⟨s, hs⟩ := (Int.even_sum_sq_iff univ c).2 (by simp [hsum])
+  obtain ⟨r, hr⟩ : Even (∑ p, (A p + B p)) := H.even_sum_alphaBoundary_add_betaBoundary D
+  have e : ∑ p, (1 - H.generatorChain x p - H.generatorChain y p) * (A p + B p) =
+      ∑ p, (A p + B p) - ∑ p, c p * A p + ∑ p, c p * B p -
+        2 * ∑ p, (H.generatorChain x p * A p + H.generatorChain y p * B p) := by
+    rw [mul_sum, ← sum_sub_distrib, ← sum_add_distrib, ← sum_sub_distrib]
+    exact sum_congr rfl fun p _ => by rw [hc_def, Pi.sub_apply]; ring
+  exact ⟨r + s - ∑ p, (H.generatorChain x p * A p + H.generatorChain y p * B p), by omega⟩
+
+variable [DecidableEq Region] [Fintype Region]
+
+/-- **Integrality of the Maslov index.** The combinatorial Maslov index
+`μ(D) = e(D) + n_x(D) + n_y(D)` of a domain `D` from `x` to `y` is an integer, although its three
+terms are in general only multiples of `1 / 4`. -/
+theorem IsDomainBetween.exists_maslovIndex_eq_intCast (χ : Region → ℤ)
+    (hD : H.IsDomainBetween x y D) : ∃ k : ℤ, H.maslovIndex χ x y D = k := by
+  obtain ⟨k, hk⟩ := (dvd_sub_left hD.four_dvd_sum_sub).mp
+    (by obtain ⟨r, hr⟩ := hD.even_sum_mul_boundary; exact ⟨r, by rw [hr]; ring⟩)
+  refine ⟨∑ r, χ r * D r - k, ?_⟩
+  rw [maslovIndex_apply, eulerMeasure_eq_sub_sum_pointMeasure,
+    generatorPointMeasure_eq_sum_generatorChain, generatorPointMeasure_eq_sum_generatorChain]
+  have h := congrArg (fun m : ℤ => (m : ℚ) / 4) hk
+  simp only [pointMeasure_apply]
+  push_cast [sub_mul, one_mul, sub_div, sum_sub_distrib, sum_div, mul_div_assoc] at h ⊢
+  linarith
+
+end Integrality
 
 end HeegaardRegionSystem
 

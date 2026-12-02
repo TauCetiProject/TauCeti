@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Heegaard.AlexanderGrading
-public import TauCeti.LowDimTopology.Heegaard.Knot.Full
+public import TauCeti.LowDimTopology.Heegaard.Knot.Full.Basic
 
 import TauCeti.Algebra.MvPolynomial.AevalConstX
 
@@ -36,9 +36,10 @@ counting nonnegative domains in place of holomorphic disks, as the hat and minus
   with the actions of `U` and `V`.
 
 These are the full coefficient and the full differential
-(`TauCeti.LowDimTopology.Heegaard.Knot.Full`) of the diagram pointed at `w` and `z` alone, with
-`U` the variable of `w` and `V` that of `z` (`fullCoefficient_withBasepoints_eq_knotCoefficient`),
-and their basic API is derived from the full one.
+(`TauCeti.LowDimTopology.Heegaard.Knot.Full.Basic`) of the diagram pointed at `w` and `z` alone,
+with `U` the variable of `w` and `V` that of `z`
+(`fullCoefficient_withBasepoints_eq_knotCoefficient`), and their basic API is derived from the full
+one.
 
 The domains counted do not involve the basepoints, so these are the domains of the singly pointed
 diagram `(Σ, α, β, w)` of the ambient manifold as well (`minusDomains_withBasepoints`); if that

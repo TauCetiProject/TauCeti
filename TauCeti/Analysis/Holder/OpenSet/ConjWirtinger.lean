@@ -9,9 +9,11 @@ public import TauCeti.Analysis.Complex.Wirtinger.IteratedFDeriv
 public import TauCeti.Analysis.Holder.OpenSet.Comp.Left
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.Calculus.DiffContOnCl
+public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 import TauCeti.Analysis.Complex.Wirtinger.Holomorphic
 import TauCeti.Analysis.Holder.Bilinear
 import TauCeti.Analysis.Holder.OpenSet.Zero
+import TauCeti.Analysis.Holder.OpenSet.Compact
 
 /-!
 # The Cauchy–Riemann operator and its conjugate on the Hölder space `C^{1,α}(Ω)`
@@ -51,6 +53,9 @@ holomorphic curves.
 * `TauCeti.CkHolderSpaceOn.wirtingerPerturbationL`: the perturbation `u ↦ A ∂u/∂z + B u`, with
   the norm bound `TauCeti.CkHolderSpaceOn.norm_wirtingerPerturbationL_le` and its smooth
   dependence on the coefficients `TauCeti.CkHolderSpaceOn.contDiff_wirtingerPerturbationL`.
+* `TauCeti.CkHolderSpaceOn.isCompactOperator_wirtingerPerturbationL_zero_left`: on a totally
+  bounded convex open set, with values in a proper space and for `α < 1`, the zero-order
+  perturbation `u ↦ B u` is compact.
 -/
 
 public noncomputable section
@@ -213,6 +218,24 @@ theorem contDiff_wirtingerPerturbationL {n : WithTop ℕ∞} :
       contDiff_const)
     (((ContinuousLinearMap.id ℝ (F →L[ℝ] F)).compHolder₂.contDiff.comp contDiff_snd).clm_comp
       contDiff_const)
+
+/-- **The zero-order perturbation is compact.** On a totally bounded convex open set, with values in
+a proper space and for `α < 1`, the perturbation `u ↦ B u`, the case `A = 0` of
+`TauCeti.CkHolderSpaceOn.wirtingerPerturbationL`, is a compact operator
+`C^{1,α}(Ω, F) → C^{0,α}(Ω, F)`: it is multiplication by `B` after the compact inclusion
+`C^{1,α}(Ω, F) → C^{0,α}(Ω, F)` (`TauCeti.CkHolderSpaceOn.isCompactOperator_inclusionSuccL`). So
+adding it to a Fredholm operator keeps the Fredholm property and the index. The first-order part
+`u ↦ A ∂u/∂z` is not compact in general. -/
+theorem isCompactOperator_wirtingerPerturbationL_zero_left [ProperSpace F]
+    (hΩ : TotallyBounded (Ω : Set ℂ)) (hα1 : α < 1) (B : HolderSpace α Ω (F →L[ℝ] F)) :
+    IsCompactOperator (wirtingerPerturbationL Ω F hconv hα1.le 0 B) := by
+  have h : wirtingerPerturbationL Ω F hconv hα1.le 0 B =
+      (ContinuousLinearMap.id ℝ (F →L[ℝ] F)).compHolder₂ B ∘L
+        (zeroEquivHolderSpace.toLinearIsometry.toContinuousLinearMap ∘L
+          inclusionSuccL (k := 0) hconv hα1.le) :=
+    ContinuousLinearMap.ext fun u ↦ HolderSpace.ext fun z ↦ by simp
+  rw [h, coe_comp, coe_comp]
+  exact ((isCompactOperator_inclusionSuccL hΩ hconv hα1).clm_comp _).clm_comp _
 
 end perturbation
 

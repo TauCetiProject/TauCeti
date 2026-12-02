@@ -1,0 +1,365 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Combinatorics.ElectricalNetwork.Harmonic
+public import TauCeti.Combinatorics.WeightedGraph.Laplacian
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
+
+/-!
+# Voltages and effective resistance of an electrical network
+
+The Laplacian of a network with conductances `c` is the matrix `diag(c x) - (c x y)`; it sends a
+potential `f` to the current `∑ y, c x y * (f x - f y)` leaving each vertex `x`, and a potential is
+harmonic at `x` exactly when this current vanishes. Grounding a vertex `z`, that is deleting the row
+and the column of `z`, gives the grounded Laplacian. It is invertible exactly when the network is
+connected: on a connected network a potential vanishing at `z` and harmonic elsewhere vanishes by
+the maximum principle, while on a disconnected network the indicator of a component avoiding `z`
+lies in its kernel.
+
+The voltage `v = voltage a z` is the column of `a` of the inverse of the grounded Laplacian,
+extended by `0` at `z`. On a connected network with `a ≠ z` it is the potential that vanishes at
+`z`, is harmonic away from `a` and `z`, and sends a unit current out of `a`. The effective
+resistance `R(a ↔ z) = effResistance a z` is its value `v a` at `a`, the voltage drop across the
+network when a unit current flows from `a` to `z`. Every potential harmonic away from `a` and `z`
+is an affine function of `v`, so the effective resistance is the voltage drop divided by the
+current of any such potential (`TauCeti.ElectricalNetwork.effResistance_eq_div`).
+
+The definitions take junk values off the connected case: `R(a ↔ a) = 0`, and on a disconnected
+network the inverse of the grounded Laplacian is Mathlib's junk value `0`, so every voltage and
+every effective resistance vanishes.
+
+The edge-indexed `TauCeti.ResistorNetwork.effectiveResistance` is defined for a family of
+resistors through a choice of potential; here the voltage is the explicit column of an inverse
+matrix, so that it is a function of the conductances alone. On a connected network the two agree
+for a resistor family with the corresponding conductances, but their junk values differ otherwise:
+the resistor-network version takes its junk value `0` only when no unit current can flow from `a`
+to `z`, that is when they lie in different components, while `effResistance` vanishes on every
+disconnected network, even between two vertices of one component.
+
+## Main definitions
+
+* `TauCeti.ElectricalNetwork.laplacian`: the Laplacian `diag(c x) - (c x y)`, the combinatorial
+  Laplacian `TauCeti.WeightedGraph.laplacian` of the conductance matrix.
+* `TauCeti.ElectricalNetwork.groundedLaplacian`: the Laplacian with the row and the column of a
+  vertex deleted.
+* `TauCeti.ElectricalNetwork.voltage`: the voltage of a unit current from `a` to `z`.
+* `TauCeti.ElectricalNetwork.effResistance`: the effective resistance `R(a ↔ z)`.
+
+## Main results
+
+* `TauCeti.ElectricalNetwork.isUnit_det_groundedLaplacian_iff`: the grounded Laplacian is invertible
+  exactly when the network is connected.
+* `TauCeti.ElectricalNetwork.harmonicAt_voltage` and
+  `TauCeti.ElectricalNetwork.sum_cond_mul_voltage_sub_eq_one`: the voltage is harmonic away from `a`
+  and `z` and sends a unit current out of `a`.
+* `TauCeti.ElectricalNetwork.effResistance_pos`: effective resistances between distinct vertices
+  of a connected network are positive.
+* `TauCeti.ElectricalNetwork.effResistance_eq_div`: the effective resistance is the voltage drop
+  over the current of any potential harmonic away from `a` and `z`.
+
+## References
+
+* D. A. Levin and Y. Peres, *Markov chains and mixing times*, second edition, American
+  Mathematical Society, 2017, §9.4, (9.11).
+* R. Lyons and Y. Peres, *Probability on trees and networks*, Cambridge University Press, 2016,
+  §2.2, (2.4), and Exercise 2.62.
+* P. G. Doyle and J. L. Snell, *Random walks and electric networks*, Carus Mathematical
+  Monographs 22, Mathematical Association of America, 1984, §1.3.4.
+-/
+
+public section
+
+open Finset Matrix
+
+namespace TauCeti.ElectricalNetwork
+
+variable {V : Type*} [Fintype V] [DecidableEq V] (N : ElectricalNetwork V) {f : V → ℝ} {a z x : V}
+
+/-! ### The Laplacian -/
+
+/-- The Laplacian `diag(c x) - (c x y)` of a network: the combinatorial Laplacian
+`TauCeti.WeightedGraph.laplacian` of its matrix of conductances, whose degrees are the weights
+`c x`. A loop at `x` contributes `c x x` to the weight and to the conductance matrix, so it cancels
+on the diagonal. -/
+def laplacian : Matrix V V ℝ :=
+  WeightedGraph.laplacian (of N.cond)
+
+/-- The Laplacian of a network is the combinatorial Laplacian of its conductance matrix. -/
+theorem laplacian_def : N.laplacian = WeightedGraph.laplacian (of N.cond) := (rfl)
+
+/-- The diagonal entries of the Laplacian: a loop at `x` cancels against its contribution to the
+weight. -/
+@[simp]
+theorem laplacian_apply_self (x : V) : N.laplacian x x = N.weight x - N.cond x x := by
+  simp [laplacian_def, WeightedGraph.degree_def, weight_def]
+
+/-- The off-diagonal entries of the Laplacian are the negated conductances. -/
+@[simp]
+theorem laplacian_apply_of_ne {x y : V} (h : x ≠ y) : N.laplacian x y = -N.cond x y := by
+  simp [laplacian_def, h]
+
+/-- The constant potential `1` lies in the kernel of the Laplacian; by linearity, so does every
+constant potential. -/
+@[simp]
+theorem laplacian_mulVec_one : N.laplacian *ᵥ 1 = 0 :=
+  WeightedGraph.laplacian_mulVec_one _
+
+/-- The Laplacian sends a potential `f` to the current `∑ y, c x y * (f x - f y)` leaving `x`. -/
+theorem laplacian_mulVec_apply (f : V → ℝ) (x : V) :
+    (N.laplacian *ᵥ f) x = ∑ y, N.cond x y * (f x - f y) := by
+  simp [laplacian_def, WeightedGraph.laplacian_mulVec_apply]
+
+/-- The current leaving a vertex is the negative of the net current flowing into it. -/
+theorem laplacian_mulVec_apply_eq_neg_netInwardCurrent (f : V → ℝ) (x : V) :
+    (N.laplacian *ᵥ f) x = -N.netInwardCurrent x f := by
+  rw [laplacian_mulVec_apply, netInwardCurrent_apply, ← Finset.sum_neg_distrib]
+  exact Finset.sum_congr rfl fun y _ => by ring
+
+/-- A potential is harmonic at a vertex exactly when its Laplacian vanishes there. -/
+theorem harmonicAt_iff_laplacian_mulVec_apply_eq_zero :
+    N.HarmonicAt f x ↔ (N.laplacian *ᵥ f) x = 0 := by
+  rw [laplacian_mulVec_apply_eq_neg_netInwardCurrent, neg_eq_zero,
+    harmonicAt_iff_netInwardCurrent_eq_zero]
+
+/-- The Laplacian of a network is symmetric. -/
+theorem isSymm_laplacian : N.laplacian.IsSymm :=
+  WeightedGraph.isSymm_laplacian (IsSymm.ext fun x y => by simp [N.symm x y])
+
+/-! ### The grounded Laplacian -/
+
+/-- The grounded Laplacian at `z`: the Laplacian with the row and the column of `z` deleted. -/
+def groundedLaplacian (z : V) : Matrix {x // x ≠ z} {x // x ≠ z} ℝ :=
+  N.laplacian.submatrix Subtype.val Subtype.val
+
+/-- The entries of the grounded Laplacian are those of the Laplacian. -/
+@[simp]
+theorem groundedLaplacian_apply (z : V) (x y : {x // x ≠ z}) :
+    N.groundedLaplacian z x y = N.laplacian x y := (rfl)
+
+/-- The grounded Laplacian at `z` is symmetric. -/
+theorem isSymm_groundedLaplacian (z : V) : (N.groundedLaplacian z).IsSymm :=
+  N.isSymm_laplacian.submatrix _
+
+/-- The grounded Laplacian acts on a function on the vertices other than `z` as the Laplacian acts
+on its extension by `0` at `z`. -/
+private theorem groundedLaplacian_mulVec_apply (z : V) (g : {x // x ≠ z} → ℝ) (x : {x // x ≠ z}) :
+    (N.groundedLaplacian z *ᵥ g) x = (N.laplacian *ᵥ Function.extend Subtype.val g 0) x := by
+  simp only [mulVec, dotProduct, groundedLaplacian_apply]
+  rw [Fintype.sum_eq_add_sum_subtype_ne _ z, Function.extend_val_apply' (p := (· ≠ z)) (b := z)
+    (fun h => h rfl), Pi.zero_apply, mul_zero, zero_add]
+  simp
+
+/-- On a preconnected network the grounded Laplacian at any vertex is invertible: a potential
+vanishing at the grounded vertex and harmonic elsewhere vanishes by the maximum principle. -/
+theorem isUnit_det_groundedLaplacian (hN : N.graph.Preconnected) (z : V) :
+    IsUnit (N.groundedLaplacian z).det := by
+  rw [isUnit_iff_ne_zero, Ne, ← exists_mulVec_eq_zero_iff]
+  rintro ⟨g, hg0, hg⟩
+  have hext : Function.extend Subtype.val g 0 = 0 :=
+    N.eq_of_eqOn_of_harmonicAt (B := {z}) (by simp)
+      (fun x hx => by
+        rw [harmonicAt_iff_laplacian_mulVec_apply_eq_zero,
+          ← N.groundedLaplacian_mulVec_apply z g ⟨x, hx⟩, hg, Pi.zero_apply])
+      (fun x _ => N.harmonicAt_const 0 x) fun x => ⟨z, rfl, hN x z⟩
+  exact hg0 (funext fun x => by simpa [Function.extend_val_apply x.property] using congrFun hext x)
+
+/-- On a disconnected network the grounded Laplacian at any vertex is singular: the indicator of
+a component not containing the grounded vertex lies in its kernel. -/
+theorem det_groundedLaplacian_eq_zero_of_not_connected (hN : ¬N.graph.Connected) (z : V) :
+    (N.groundedLaplacian z).det = 0 := by
+  classical
+  obtain ⟨u, hu⟩ : ∃ u, ¬N.graph.Reachable u z := by
+    obtain ⟨u, hu⟩ := (by simpa [SimpleGraph.connected_iff_exists_forall_reachable] using hN :
+      ∀ v, ∃ w, ¬N.graph.Reachable v w) z
+    exact ⟨u, mt SimpleGraph.Reachable.symm hu⟩
+  have huz : u ≠ z := fun h => hu (h ▸ .rfl)
+  -- The indicator of the component of `u`, which does not contain `z`.
+  let g : {x // x ≠ z} → ℝ := fun x => if N.graph.Reachable u x then 1 else 0
+  have hext :
+      Function.extend Subtype.val g 0 = fun x => if N.graph.Reachable u x then 1 else 0 := by
+    funext x
+    by_cases hx : x = z
+    · rw [hx, Function.extend_val_apply' (p := (· ≠ z)) (b := z) (fun h => h rfl)]
+      simp [hu]
+    · exact Function.extend_val_apply (p := (· ≠ z)) hx
+  rw [← exists_mulVec_eq_zero_iff]
+  refine ⟨g, fun h => by simpa [g] using congrFun h ⟨u, huz⟩, funext fun x => ?_⟩
+  rw [N.groundedLaplacian_mulVec_apply, hext, laplacian_mulVec_apply, Pi.zero_apply]
+  refine Finset.sum_eq_zero fun y _ => ?_
+  rcases eq_or_ne x.val y with hxy | hxy
+  · simp [hxy]
+  rcases (N.nonneg x y).eq_or_lt with hc | hc
+  · simp [← hc]
+  have hreach : N.graph.Reachable x y := (N.graph_adj.2 ⟨hxy, hc⟩).reachable
+  have hiff : N.graph.Reachable u x ↔ N.graph.Reachable u y :=
+    ⟨fun h => h.trans hreach, fun h => h.trans hreach.symm⟩
+  simp [hiff]
+
+/-- The grounded Laplacian at a vertex is invertible exactly when the network is connected. -/
+theorem isUnit_det_groundedLaplacian_iff (z : V) :
+    IsUnit (N.groundedLaplacian z).det ↔ N.graph.Connected := by
+  refine ⟨fun h => ?_, fun hN => N.isUnit_det_groundedLaplacian hN.preconnected z⟩
+  by_contra hN
+  simp [N.det_groundedLaplacian_eq_zero_of_not_connected hN] at h
+
+/-! ### Voltages -/
+
+/-- The voltage `v` of a unit current from `a` to `z`: it vanishes at `z`, and at `x ≠ z` it is the
+entry in row `x` and column `a` of the inverse of the grounded Laplacian at `z`. It is `0` when
+`a = z`. It is harmonic away from `a` and `z` (`TauCeti.ElectricalNetwork.harmonicAt_voltage`)
+and, on a connected network with `a ≠ z`, sends a unit current out of `a`
+(`TauCeti.ElectricalNetwork.sum_cond_mul_voltage_sub_eq_one`). -/
+noncomputable def voltage (a z x : V) : ℝ :=
+  if ha : a = z then 0 else if hx : x = z then 0 else (N.groundedLaplacian z)⁻¹ ⟨x, hx⟩ ⟨a, ha⟩
+
+/-- Away from `z`, the voltage from `a ≠ z` to `z` is an entry of the inverse of the grounded
+Laplacian. -/
+theorem voltage_apply_of_ne (ha : a ≠ z) (hx : x ≠ z) :
+    N.voltage a z x = (N.groundedLaplacian z)⁻¹ ⟨x, hx⟩ ⟨a, ha⟩ := by
+  simp [voltage, ha, hx]
+
+/-- The voltage from a vertex to itself is `0`. -/
+@[simp]
+theorem voltage_self (a : V) : N.voltage a a = 0 := by
+  funext x
+  simp [voltage]
+
+/-- The voltage vanishes at the vertex `z` where the current leaves. -/
+@[simp]
+theorem voltage_apply_right (a z : V) : N.voltage a z z = 0 := by
+  simp [voltage]
+
+/-- On a disconnected network every voltage vanishes. -/
+theorem voltage_eq_zero_of_not_connected (hN : ¬N.graph.Connected) (a z : V) :
+    N.voltage a z = 0 := by
+  have h : ¬IsUnit (N.groundedLaplacian z).det := by
+    rwa [isUnit_det_groundedLaplacian_iff]
+  funext x
+  simp [voltage, nonsing_inv_apply_not_isUnit _ h]
+
+/-- The voltage from `a ≠ z` to `z` is the column of `a` of the inverse of the grounded Laplacian,
+extended by `0` at `z`. -/
+private theorem voltage_eq_extend (ha : a ≠ z) :
+    N.voltage a z =
+      Function.extend Subtype.val (fun x => (N.groundedLaplacian z)⁻¹ x ⟨a, ha⟩) (0 : V → ℝ) := by
+  funext x
+  by_cases hx : x = z
+  · rw [hx, voltage_apply_right,
+      Function.extend_val_apply' (p := (· ≠ z)) (b := z) (fun h => h rfl), Pi.zero_apply]
+  · rw [N.voltage_apply_of_ne ha hx, Function.extend_val_apply (p := (· ≠ z)) hx]
+
+/-- On a preconnected network, the voltage from `a` to `z` solves the voltage problem: away from
+`z`, its Laplacian is `1` at `a` and `0` elsewhere. -/
+theorem laplacian_mulVec_voltage_apply (hN : N.graph.Preconnected) (hx : x ≠ z) :
+    (N.laplacian *ᵥ N.voltage a z) x = if x = a then 1 else 0 := by
+  rcases eq_or_ne a z with rfl | ha
+  · simp [hx]
+  rw [N.voltage_eq_extend ha, ← N.groundedLaplacian_mulVec_apply z _ ⟨x, hx⟩]
+  have h := congrFun (congrFun (mul_nonsing_inv _ (N.isUnit_det_groundedLaplacian hN z))
+    ⟨x, hx⟩) ⟨a, ha⟩
+  rw [Matrix.mul_apply, Matrix.one_apply] at h
+  simpa [mulVec, dotProduct] using h
+
+/-- The voltage from `a` to `z` is harmonic at every vertex other than `a` and `z`. -/
+theorem harmonicAt_voltage (hx : x ∉ ({a, z} : Set V)) : N.HarmonicAt (N.voltage a z) x := by
+  by_cases hN : N.graph.Connected
+  · simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hx
+    rw [harmonicAt_iff_laplacian_mulVec_apply_eq_zero,
+      N.laplacian_mulVec_voltage_apply hN.preconnected hx.2]
+    simp [hx.1]
+  · rw [N.voltage_eq_zero_of_not_connected hN]
+    exact N.harmonicAt_const 0 x
+
+/-- On a preconnected network, the voltage from `a ≠ z` to `z` sends a unit current out of `a`. -/
+theorem sum_cond_mul_voltage_sub_eq_one (hN : N.graph.Preconnected) (ha : a ≠ z) :
+    ∑ y, N.cond a y * (N.voltage a z a - N.voltage a z y) = 1 := by
+  rw [← laplacian_mulVec_apply, N.laplacian_mulVec_voltage_apply hN ha]
+  simp
+
+/-! ### Effective resistance -/
+
+/-- The effective resistance `R(a ↔ z)` between two vertices: the value at `a` of the voltage of a
+unit current from `a` to `z`. It is `0` when `a = z` and on a disconnected network. -/
+noncomputable def effResistance (a z : V) : ℝ :=
+  N.voltage a z a
+
+/-- The effective resistance is the voltage at `a` of a unit current from `a` to `z`. -/
+theorem effResistance_def (a z : V) : N.effResistance a z = N.voltage a z a := (rfl)
+
+/-- The effective resistance between a vertex and itself is `0`. -/
+@[simp]
+theorem effResistance_self (a : V) : N.effResistance a a = 0 := by
+  simp [effResistance_def]
+
+/-- On a disconnected network every effective resistance is `0`. -/
+theorem effResistance_eq_zero_of_not_connected (hN : ¬N.graph.Connected) (a z : V) :
+    N.effResistance a z = 0 := by
+  simp [effResistance_def, N.voltage_eq_zero_of_not_connected hN]
+
+/-- On a preconnected network the effective resistance between distinct vertices is positive. -/
+theorem effResistance_pos (hN : N.graph.Preconnected) (ha : a ≠ z) : 0 < N.effResistance a z := by
+  rw [effResistance_def]
+  by_contra! hneg
+  -- By the minimum principle the voltage is at least its boundary minimum `v a`, so no current
+  -- leaves `a`, against the unit current of the voltage.
+  have hle (y : V) : N.voltage a z a ≤ N.voltage a z y := by
+    obtain ⟨b, hb, -, hby⟩ := N.exists_mem_le_of_harmonicAt (f := -N.voltage a z)
+      (B := {a, z}) y ⟨z, by simp, hN y z⟩
+      fun w _ hw => N.harmonicAt_neg_iff.2 (N.harmonicAt_voltage hw)
+    rcases hb with rfl | hb
+    · simpa using hby
+    · rw [Set.mem_singleton_iff.1 hb] at hby
+      simp only [Pi.neg_apply, voltage_apply_right, neg_zero, Left.neg_nonpos_iff] at hby
+      linarith
+  have hsum : ∑ y, N.cond a y * (N.voltage a z a - N.voltage a z y) ≤ 0 :=
+    Finset.sum_nonpos fun y _ => mul_nonpos_of_nonneg_of_nonpos (N.nonneg a y)
+      (sub_nonpos.2 (hle y))
+  linarith [N.sum_cond_mul_voltage_sub_eq_one hN ha]
+
+/-- On a preconnected network, every potential `W` harmonic away from `a` and `z` is the affine
+function `W z + (W a - W z) / R(a ↔ z) * v` of the voltage `v` from `a` to `z`. For `a = z` this
+says that `W` is constant. -/
+theorem apply_eq_add_div_effResistance_mul_voltage (hN : N.graph.Preconnected) {W : V → ℝ}
+    (hW : ∀ x ∉ ({a, z} : Set V), N.HarmonicAt W x) (x : V) :
+    W x = W z + (W a - W z) / N.effResistance a z * N.voltage a z x := by
+  have hWa : W a = (((W a - W z) / N.effResistance a z) • N.voltage a z) a + W z := by
+    rcases eq_or_ne a z with rfl | ha
+    · simp
+    · simp [← effResistance_def, (N.effResistance_pos hN ha).ne']
+  have hWz : W z = (((W a - W z) / N.effResistance a z) • N.voltage a z) z + W z := by simp
+  have hu : ∀ y ∉ ({a, z} : Set V),
+      N.HarmonicAt (fun w => (((W a - W z) / N.effResistance a z) • N.voltage a z) w + W z) y :=
+    fun y hy => (N.harmonicAt_add_const_iff _).2 ((N.harmonicAt_voltage hy).const_smul _)
+  have h := N.eq_of_eqOn_of_harmonicAt (B := {a, z}) (f := W) ?_ hW hu
+    fun v => ⟨z, by simp, hN v z⟩
+  · simpa [add_comm] using congrFun h x
+  rintro y (rfl | rfl)
+  exacts [hWa, hWz]
+
+/-- **Effective resistance as voltage drop over current**: on a preconnected network, for every
+potential `W` harmonic away from `a` and `z` with `W a ≠ W z`, the effective resistance
+`R(a ↔ z)` is the voltage drop `W a - W z` divided by the current `∑ y, c a y * (W a - W y)` that
+`W` sends out of `a`. -/
+theorem effResistance_eq_div (hN : N.graph.Preconnected) {W : V → ℝ}
+    (hW : ∀ x ∉ ({a, z} : Set V), N.HarmonicAt W x) (hWaz : W a ≠ W z) :
+    N.effResistance a z = (W a - W z) / ∑ y, N.cond a y * (W a - W y) := by
+  have ha : a ≠ z := fun h => hWaz (h ▸ rfl)
+  have hrep := N.apply_eq_add_div_effResistance_mul_voltage hN hW
+  have hsum : ∑ y, N.cond a y * (W a - W y) = (W a - W z) / N.effResistance a z := by
+    calc ∑ y, N.cond a y * (W a - W y)
+        = (W a - W z) / N.effResistance a z *
+            ∑ y, N.cond a y * (N.voltage a z a - N.voltage a z y) := by
+          rw [Finset.mul_sum]
+          refine Finset.sum_congr rfl fun y _ => ?_
+          conv_lhs => rw [hrep a, hrep y]
+          ring
+      _ = (W a - W z) / N.effResistance a z := by
+          rw [N.sum_cond_mul_voltage_sub_eq_one hN ha, mul_one]
+  rw [hsum, div_div_cancel₀ (sub_ne_zero.2 hWaz)]
+
+end TauCeti.ElectricalNetwork

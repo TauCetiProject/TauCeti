@@ -10,11 +10,14 @@ public import Mathlib.CategoryTheory.Abelian.FunctorCategory
 public import Mathlib.CategoryTheory.Limits.MonoCoprod
 public import Mathlib.CategoryTheory.ObjectProperty.ContainsZero
 public import Mathlib.CategoryTheory.ObjectProperty.FiniteProducts
+public import Mathlib.CategoryTheory.ObjectProperty.FiniteLimits
 public import Mathlib.CategoryTheory.ObjectProperty.Kernels
 public import Mathlib.CategoryTheory.ObjectProperty.Retract
 public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 public import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.Basic
 public import TauCeti.CategoryTheory.Preadditive.Yoneda
+
+import TauCeti.CategoryTheory.ObjectProperty.Kernels
 
 /-!
 # Finitely presented functors
@@ -200,7 +203,7 @@ theorem IsFiniteSumOfRepresentables.of_iso {A B : Cᵒᵖ ⥤ AddCommGrpCat.{v}}
 
 /-- A coproduct of representable functors indexed by a finite type is a finite sum of
 representables. -/
-theorem isFiniteSumOfRepresentables_sigma {J : Type} [Finite J] (Y : J → C) :
+theorem isFiniteSumOfRepresentables_sigma {J : Type*} [Finite J] (Y : J → C) :
     IsFiniteSumOfRepresentables (∐ fun j ↦ preadditiveYoneda.obj (Y j)) := by
   obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin J
   exact ⟨n, Y ∘ e.symm, ⟨(Sigma.reindex e.symm (fun j ↦ preadditiveYoneda.obj (Y j))).symm⟩⟩
@@ -221,7 +224,8 @@ private noncomputable def biprodSigmaIso {J K : Type} (X : J → C) (Y : K → C
       (coproductIsCoproduct fun j ↦ preadditiveYoneda.obj (X j))
       (coproductIsCoproduct fun k ↦ preadditiveYoneda.obj (Y k)))
 
-private theorem IsFiniteSumOfRepresentables.biprod {A B : Cᵒᵖ ⥤ AddCommGrpCat.{v}}
+/-- The binary biproduct of two finite sums of representable functors is again such a sum. -/
+theorem IsFiniteSumOfRepresentables.biprod {A B : Cᵒᵖ ⥤ AddCommGrpCat.{v}}
     (hA : IsFiniteSumOfRepresentables A) (hB : IsFiniteSumOfRepresentables B) :
     IsFiniteSumOfRepresentables (A ⊞ B) := by
   obtain ⟨m, X, ⟨eA⟩⟩ := hA
@@ -418,6 +422,10 @@ instance : (isFinitelyPresentedFunctor C).IsClosedUnderBinaryProducts where
 instance : (isFinitelyPresentedFunctor C).IsClosedUnderFiniteCoproducts := .mk'
 
 instance : (isFinitelyPresentedFunctor C).IsClosedUnderFiniteProducts := .mk'
+
+/-- Finitely presented functors are closed under finite colimits. -/
+instance : (isFinitelyPresentedFunctor C).IsClosedUnderFiniteColimits :=
+  (isFinitelyPresentedFunctor C).isClosedUnderFiniteColimits_of_isClosedUnderCokernels
 
 end TauCeti
 

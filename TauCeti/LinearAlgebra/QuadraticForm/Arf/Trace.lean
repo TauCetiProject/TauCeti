@@ -239,8 +239,9 @@ theorem trace_sum_mul_eq_of_toMatrix_polarBilin_eq_J [Finite k]
     have hbdim := Module.finrank_eq_two_mul_card_of_basis_sum b
     have hcdim := Module.finrank_eq_two_mul_card_of_basis_sum c
     omega
-  refine eq_of_neg_one_pow_val_mul_eq (pow_ne_zero (Fintype.card κ)
-    (Nat.cast_ne_zero.mpr Fintype.card_ne_zero : (Fintype.card k : ℤ) ≠ 0)) ?_
+  have hneg : (Fintype.card k : ℤ) ^ Fintype.card κ ≠ -(Fintype.card k : ℤ) ^ Fintype.card κ :=
+    mt CharZero.eq_neg_self_iff.mp (pow_ne_zero _ (Nat.cast_ne_zero.mpr Fintype.card_ne_zero))
+  refine eq_of_neg_one_pow_val_mul_eq hneg ?_
   conv_lhs => rw [← hcard]
   rw [← Q.traceGaussSum_eq_of_toMatrix_polarBilin_eq_J hb,
     Q.traceGaussSum_eq_of_toMatrix_polarBilin_eq_J hc]
@@ -328,7 +329,7 @@ theorem traceArf_eq_of_traceGaussSum_eq [Fintype k] [Fintype V] {Q : QuadraticFo
     Q.traceArf = a := by
   rw [Q.traceGaussSum_eq_of_finrank_eq hQ hdim] at hg
   exact eq_of_neg_one_pow_val_mul_eq
-    (pow_ne_zero m (Nat.cast_ne_zero.mpr Fintype.card_ne_zero)) hg
+    (mt CharZero.eq_neg_self_iff.mp (pow_ne_zero m (Nat.cast_ne_zero.mpr Fintype.card_ne_zero))) hg
 
 /-- The sign of the trace Gauss sum is `(-1) ^ Q.traceArf.val`: over a finite field, the trace
 Gauss sum of a form with nondegenerate polar form is nonzero and equals `(-1) ^ Q.traceArf.val`
@@ -349,7 +350,8 @@ private theorem traceArf_eq_of_traceGaussSum_eq_neg_one_pow_mul_abs [Finite k] [
     {Q : QuadraticForm k V} (hQ : Q.polarBilin.Nondegenerate) {a : ZMod 2}
     (hg : Q.traceGaussSum = (-1 : ℤ) ^ a.val * |Q.traceGaussSum|) : Q.traceArf = a :=
   have h := traceGaussSum_eq_neg_one_pow_mul_abs hQ
-  eq_of_neg_one_pow_val_mul_eq (abs_ne_zero.mpr h.1) (h.2.symm.trans hg)
+  eq_of_neg_one_pow_val_mul_eq (mt CharZero.eq_neg_self_iff.mp (abs_ne_zero.mpr h.1))
+    (h.2.symm.trans hg)
 
 /-- Isometric quadratic forms over a finite field of characteristic two have the same
 absolute-trace Arf invariant. -/

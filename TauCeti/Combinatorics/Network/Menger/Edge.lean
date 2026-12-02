@@ -8,7 +8,7 @@ module
 public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Combinatorics.Network.Decomposition
 public import TauCeti.Combinatorics.Network.SetFlow
-import TauCeti.Combinatorics.Network.PathTrimming
+import TauCeti.Combinatorics.Network.Path.Trimming
 import Mathlib.Tactic.Linarith
 
 /-!

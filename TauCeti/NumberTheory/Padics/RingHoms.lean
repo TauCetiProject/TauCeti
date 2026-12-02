@@ -42,6 +42,9 @@ to a `p`-adic exponent: `g ^ x.appr n` does not change when `n` grows past the o
 * `PadicInt.isLocalHom_toZModPow`: for `n ≠ 0`, truncation modulo `p ^ n` is a local ring
   homomorphism, so a `p`-adic integer is a unit exactly when its residue modulo `p ^ n` is
   (`isUnit_map_iff`).
+* `PadicInt.dist_le_pow_iff_toZModPow_eq`: two `p`-adic integers lie within `p ^ (-n)` exactly
+  when they have the same truncation modulo `p ^ n`; `PadicInt.tendsto_of_forall_toZModPow_eq`:
+  a sequence agreeing with `a` modulo `p ^ k` at step `k` converges to `a`.
 * `PadicInt.continuous_toZModPow`, `PadicInt.continuous_toZMod`: truncation modulo `p ^ n` and
   reduction modulo `p` are continuous, `ZMod (p ^ n)` and `ZMod p` carrying the discrete
   topology.
@@ -64,6 +67,8 @@ to a `p`-adic exponent: `g ^ x.appr n` does not change when `n` grows past the o
 * `PadicInt.cast_toZModPow_eq_toZMod`: reducing the truncation modulo `p ^ n` further modulo `p`
   recovers `toZMod`.
 * `PadicInt.dvd_sub_appr`: `x - appr x n` is divisible by `p ^ n` in `ℤ_[p]`.
+* `Padic.exists_nat_lt_pow_quotient_mk_eq`: a denominator-controlled representative of a
+  p-adic class whose product with a power of `p` is integral.
 * `PadicInt.exists_intCast_dvd_sub_and_toZMod_eq`: every `p`-adic integer is congruent modulo
   `p ^ n` to an integer with the same reduction modulo `p`.
 * `PadicInt.div_pow_le_card_filter_dvd`: among `n` consecutive elements of `ℤ_[p]`, at least
@@ -81,6 +86,9 @@ to a `p`-adic exponent: `g ^ x.appr n` does not change when `n` grows past the o
   `PadicInt.appr_eq_iff_norm_sub_le`, `PadicInt.tendsto_appr`: `x` is within `p ^ (-m)` of its
   truncation modulo `p ^ n` for `m ≤ n`, the fibres of the truncation are closed balls, and the
   truncations converge to `x`.
+* `PadicInt.norm_le_pow_iff_le_addVal`, `PadicInt.appr_eq_iff_le_addVal_sub`: the norm bound
+  `‖x‖ ≤ p ^ (-n)` is the additive valuation bound `n ≤ vₚ(x)`, so for `k < p ^ n` the truncation
+  of `a` modulo `p ^ n` is `k` exactly when `n ≤ vₚ(k - a)`.
 * `PadicInt.continuous_appr`: the truncation modulo `p ^ n` is locally constant.
 * `PadicInt.pow_appr_eq_pow_appr`: raising an element of `p`-power order to the truncated
   exponent is independent of the truncation level, once that level is large enough.
@@ -109,8 +117,9 @@ to a `p`-adic exponent: `g ^ x.appr n` does not change when `n` grows past the o
   elements (`PadicInt.coe_unitsToZModPow_apply`); it is surjective, that is, every unit of
   `ZMod (p ^ n)` lifts to a unit of `ℤ_[p]` (`PadicInt.unitsToZModPow_surjective`),
   compatible with the reductions `ZMod.unitsMap` between levels
-  (`PadicInt.unitsMap_unitsToZModPow`), and trivial at level `0`
-  (`PadicInt.unitsToZModPow_zero_apply`).
+  (`PadicInt.unitsMap_unitsToZModPow`), trivial at level `0`
+  (`PadicInt.unitsToZModPow_zero_apply`), and a sequence agreeing with `a` modulo `p ^ k` at step
+  `k` converges to `a` (`PadicInt.tendsto_of_forall_unitsToZModPow_eq`).
 * `PadicInt.finite_residueField`, `PadicInt.card_residueField`: the residue field of `ℤ_[p]` is
   finite of cardinality `p`.
 * `PadicInt.ringHom_eq_id`, `PadicInt.RingHom.unique`: the identity is the unique ring
@@ -158,6 +167,22 @@ This is the `p ^ n` analogue of `PadicInt.val_toZMod_eq_zmodRepr`. -/
 theorem val_toZModPow_eq_appr (x : ℤ_[p]) (n : ℕ) : (toZModPow n x).val = x.appr n := by
   rw [toZModPow_eq_natCast_appr, ZMod.val_natCast_of_lt (appr_lt x n)]
 
+/-- Two `p`-adic integers lie within distance `p ^ (-n)` of each other exactly when they have the
+same truncation modulo `p ^ n`. -/
+theorem dist_le_pow_iff_toZModPow_eq (n : ℕ) {x y : ℤ_[p]} :
+    dist x y ≤ (p : ℝ) ^ (-(n : ℤ)) ↔ toZModPow n x = toZModPow n y := by
+  rw [dist_eq_norm, norm_le_pow_iff_mem_span_pow, ← ker_toZModPow, RingHom.mem_ker, map_sub,
+    sub_eq_zero]
+
+/-- A sequence in `ℤ_[p]` agreeing with `a` modulo `p ^ k` at step `k` converges to `a`. -/
+theorem tendsto_of_forall_toZModPow_eq {f : ℕ → ℤ_[p]} {a : ℤ_[p]}
+    (h : ∀ k, toZModPow k (f k) = toZModPow k a) :
+    Filter.Tendsto f Filter.atTop (nhds a) := by
+  refine Metric.tendsto_atTop.mpr fun ε hε ↦ ?_
+  obtain ⟨j, hj⟩ := PadicInt.exists_pow_neg_lt p hε
+  refine ⟨j, fun k hjk ↦ ((dist_le_pow_iff_toZModPow_eq j).mpr ?_).trans_lt hj⟩
+  rw [← cast_toZModPow j k hjk, h k, cast_toZModPow j k hjk]
+
 /-- Truncation modulo `p ^ n` is continuous: its fibres are the closed balls of radius
 `p ^ (-n)`, which are open because the `p`-adic distance is ultrametric. -/
 theorem continuous_toZModPow (n : ℕ) : Continuous (toZModPow (p := p) n) := by
@@ -165,8 +190,8 @@ theorem continuous_toZModPow (n : ℕ) : Continuous (toZModPow (p := p) n) := by
   have h : (toZModPow (p := p) n) ⁻¹' {toZModPow n x}
       = Metric.closedBall x ((p : ℝ) ^ (-n : ℤ)) := by
     ext y
-    simp only [Set.mem_preimage, Set.mem_singleton_iff, Metric.mem_closedBall, dist_eq_norm]
-    rw [norm_le_pow_iff_mem_span_pow, ← ker_toZModPow, RingHom.mem_ker, map_sub, sub_eq_zero]
+    simp only [Set.mem_preimage, Set.mem_singleton_iff, Metric.mem_closedBall,
+      dist_le_pow_iff_toZModPow_eq]
   have hp0 : (0 : ℝ) < p := by exact_mod_cast hp.out.pos
   rw [h]
   exact IsUltrametricDist.isOpen_closedBall _ (zpow_ne_zero _ hp0.ne')
@@ -339,6 +364,30 @@ theorem cast_toZModPow_eq_toZMod {n : ℕ} (hn : n ≠ 0) (x : ℤ_[p]) :
 theorem dvd_sub_appr (x : ℤ_[p]) (n : ℕ) : (p : ℤ_[p]) ^ n ∣ x - x.appr n :=
   Ideal.mem_span_singleton.mp (appr_spec n x)
 
+/-- If `p ^ n * x` is integral, the class of `x` in `ℚ_p/ℤ_p` has a representative
+`a / p ^ n` with `a < p ^ n`. The numerator is obtained by truncating the integral
+multiple modulo `p ^ n`. -/
+theorem _root_.Padic.exists_nat_lt_pow_quotient_mk_eq (x : ℚ_[p]) (n : ℕ)
+    (hnorm : ‖(p : ℚ_[p]) ^ n * x‖ ≤ 1) :
+    ∃ a : ℕ, a < p ^ n ∧
+      (Submodule.Quotient.mk ((a : ℚ_[p]) / (p : ℚ_[p]) ^ n) :
+        ℚ_[p] ⧸ (1 : Submodule ℤ_[p] ℚ_[p])) = Submodule.Quotient.mk x := by
+  have hp : (p : ℚ_[p]) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
+  let z : ℤ_[p] := ⟨(p : ℚ_[p]) ^ n * x, hnorm⟩
+  let a := z.appr n
+  obtain ⟨w, hw⟩ := PadicInt.dvd_sub_appr z n
+  have hw' : (p : ℚ_[p]) ^ n * x - a = (p : ℚ_[p]) ^ n * w := by
+    have h := congrArg (algebraMap ℤ_[p] ℚ_[p]) hw
+    simp only [map_sub, map_mul, map_pow, map_natCast] at h
+    simpa only [PadicInt.algebraMap_apply z, PadicInt.algebraMap_apply w, z, Subtype.coe_mk] using h
+  refine ⟨a, z.appr_lt n, (Submodule.Quotient.eq _).mpr ?_⟩
+  apply neg_mem_iff.mp
+  refine Submodule.mem_one.mpr ⟨w, ?_⟩
+  simp only [neg_sub, PadicInt.algebraMap_apply]
+  apply mul_left_cancel₀ (pow_ne_zero n hp)
+  rw [mul_sub, mul_div_cancel₀ _ (pow_ne_zero n hp)]
+  exact hw'.symm
+
 /-- A `p`-adic integer is congruent modulo `p ^ n` to an integer with the same reduction modulo
 `p`. -/
 theorem exists_intCast_dvd_sub_and_toZMod_eq (x : ℤ_[p]) (n : ℕ) :
@@ -451,6 +500,19 @@ theorem appr_eq_iff_norm_sub_le (x : ℤ_[p]) {k n : ℕ} (hk : k < p ^ n) :
     x.appr n = k ↔ ‖x - k‖ ≤ (p : ℝ) ^ (-(n : ℤ)) := by
   rw [norm_le_pow_iff_mem_span_pow, ← ker_toZModPow, RingHom.mem_ker, map_sub, map_natCast,
     sub_eq_zero, ← (ZMod.val_injective _).eq_iff, val_toZModPow_eq_appr, ZMod.val_natCast_of_lt hk]
+
+/-- The norm of a `p`-adic integer is at most `p ^ (-n)` exactly when its additive valuation is
+at least `n`. This includes `x = 0`, whose valuation is `⊤`. -/
+theorem norm_le_pow_iff_le_addVal (x : ℤ_[p]) (n : ℕ) :
+    ‖x‖ ≤ (p : ℝ) ^ (-(n : ℤ)) ↔ (n : ℕ∞) ≤ IsDiscreteValuationRing.addVal ℤ_[p] x := by
+  rw [norm_le_pow_iff_mem_span_pow, Ideal.mem_span_singleton,
+    ← IsDiscreteValuationRing.addVal_le_iff_dvd, irreducible_p.addVal_pow]
+
+/-- For `k < p ^ n`, the truncation of `a` modulo `p ^ n` is `k` exactly when the additive
+valuation of `k - a` is at least `n`. -/
+theorem appr_eq_iff_le_addVal_sub (a : ℤ_[p]) {k n : ℕ} (hk : k < p ^ n) :
+    a.appr n = k ↔ (n : ℕ∞) ≤ IsDiscreteValuationRing.addVal ℤ_[p] ((k : ℤ_[p]) - a) := by
+  rw [appr_eq_iff_norm_sub_le a hk, norm_sub_rev, norm_le_pow_iff_le_addVal]
 
 /-- The truncations of a `p`-adic integer converge to it. -/
 theorem tendsto_appr (x : ℤ_[p]) :
@@ -636,6 +698,18 @@ theorem unitsMap_unitsToZModPow {m n : ℕ} (h : p ^ m ∣ p ^ n) (u : ℤ_[p]ˣ
 theorem unitsToZModPow_zero_apply (u : ℤ_[p]ˣ) : unitsToZModPow 0 u = 1 := by
   have : Subsingleton (ZMod (p ^ 0)) := by rw [pow_zero]; infer_instance
   exact Subsingleton.elim _ _
+
+/-- A sequence in `ℤ_[p]ˣ` agreeing with `a` modulo `p ^ k` at step `k` converges to `a`. -/
+theorem tendsto_of_forall_unitsToZModPow_eq {f : ℕ → ℤ_[p]ˣ} {a : ℤ_[p]ˣ}
+    (h : ∀ k, unitsToZModPow k (f k) = unitsToZModPow k a) :
+    Filter.Tendsto f Filter.atTop (nhds a) := by
+  rw [Units.isInducing_embedProduct.tendsto_nhds_iff, Prod.tendsto_iff]
+  simp only [Function.comp_def, Units.embedProduct_apply]
+  refine ⟨tendsto_of_forall_toZModPow_eq fun k ↦ ?_,
+    MulOpposite.continuous_op.continuousAt.tendsto.comp
+      (tendsto_of_forall_toZModPow_eq fun k ↦ ?_)⟩
+  · simp only [← coe_unitsToZModPow_apply, h k]
+  · simp only [← coe_unitsToZModPow_apply, map_inv, h k]
 
 /-- Every `p`-adically separated commutative ring admits at most one ring homomorphism from `ℤ_[p]`:
 any two ring homomorphisms agree modulo `p ^ n` because every `c : ℤ_[p]` is congruent modulo

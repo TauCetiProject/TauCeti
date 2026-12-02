@@ -79,6 +79,8 @@ For a finite group, a sum can also be split over the left or right cosets of a s
 * `QuotientAddGroup.image_mk_eq_univ_iff`: the additive form, `K + Γ = G`.
 * `QuotientGroup.mk'_bot_injective` and `QuotientAddGroup.mk'_bot_injective`: the quotient map by
   the trivial subgroup is injective.
+* `QuotientAddGroup.mk'_eq_mk'_add_of_coe_sub_eq`: if `p - q ≡ c (mod Λ)` and
+  `a + e - b = p - q - c`, then `b ≡ a + e (mod Λ)`.
 -/
 
 public section
@@ -296,7 +298,8 @@ theorem _root_.QuotientGroup.inv_mul_mul_list_prod_map_mul_mem {ι : Type*} (K :
   have hprod : ∀ l : List ι, (((l.map fun i ↦ t i * u i).prod : G) : G ⧸ K) =
       ((l.map t).prod : G ⧸ K) * ((l.map u).prod : G ⧸ K) := fun l ↦ by
     simpa [Function.comp_def] using
-      List.prod_map_mul_of_mem_center l (fun i ↦ ((t i : G) : G ⧸ K)) _ fun i _ ↦ hu i
+      List.prod_map_mul_of_pairwise_commute (l := l) (f := fun i ↦ ((t i : G) : G ⧸ K))
+        (List.pairwise_of_forall fun i j ↦ (Submonoid.mem_center_iff.mp (hu i) _).symm)
   have hUcen : ∀ l : List ι, (((l.map u).prod : G) : G ⧸ K) ∈ Submonoid.center _ := fun l ↦ by
     rw [QuotientGroup.mk_list_prod, List.map_map]
     exact Submonoid.list_prod_mem _ fun x hx ↦ by
@@ -390,3 +393,15 @@ theorem mk'_bot_injective : Function.Injective (mk' (⊥ : Subgroup G)) :=
   (mk' ⊥).ker_eq_bot_iff.mp (ker_mk' ⊥)
 
 end QuotientGroup
+
+namespace QuotientAddGroup
+
+variable {G : Type*} [AddCommGroup G] {Λ : AddSubgroup G}
+
+/-- If `p - q ≡ c (mod Λ)` and `a + e - b = p - q - c`, then `b ≡ a + e (mod Λ)`. -/
+theorem mk'_eq_mk'_add_of_coe_sub_eq {p q c a b e : G} (h : ((p - q : G) : G ⧸ Λ) = c)
+    (hab : a + e - b = p - q - c) : mk' Λ b = mk' Λ a + mk' Λ e := by
+  rw [← map_add, mk'_apply, mk'_apply, eq_iff_sub_mem, ← neg_sub, hab]
+  exact neg_mem (eq_iff_sub_mem.mp h)
+
+end QuotientAddGroup

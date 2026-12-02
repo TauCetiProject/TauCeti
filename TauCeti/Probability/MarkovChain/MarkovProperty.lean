@@ -32,9 +32,13 @@ This file proves it in the following forms.
   (`MeasureTheory.Measure.condExp_indicator_shift_iterate_markovChainLaw`).
 * Without conditioning, the future path is again a chain, started from the time-`n` law:
   `(markovChainLaw ν κ).map (shift α)^[n] = markovChainLaw ((κ ^ n) ∘ₘ ν) κ`
-  (`MeasureTheory.Measure.markovChainLaw_map_shift_iterate`). On an event `{(X 0, …, X n) ∈ A}` of
-  the history, the future path has the law of the chain started from the law of `X n` restricted
-  to that event (`MeasureTheory.Measure.markovChainLaw_restrict_map_shift_iterate`).
+  (`MeasureTheory.Measure.markovChainLaw_map_shift_iterate`); from a state `x`, the probability
+  that the future path lies in a set `E` is `∫ ℙ_y(E) d(κ ^ n) x`
+  (`TauCeti.Probability.markovChainLaw_dirac_preimage_shift_iterate`; the law of that future path
+  is `TauCeti.Probability.markovChainLaw_dirac_map_shift_iterate`). On an event
+  `{(X 0, …, X n) ∈ A}` of the history, the future path has the law of the chain started from
+  the law of `X n` restricted to that event
+  (`MeasureTheory.Measure.markovChainLaw_restrict_map_shift_iterate`).
 * `k` steps ahead, for an s-finite initial measure: the joint law of the prefix `(X 0, …, X n)` and
   of the state `X (n + k)` is the prefix law extended by the kernel power `κ ^ k` out of the last
   coordinate (`MeasureTheory.Measure.markovChainLaw_map_prefix_eval_add_eq_compProd`), and, as an
@@ -62,6 +66,7 @@ recursion of the future follows from the one-step Markov property
 public section
 
 open MeasureTheory ProbabilityTheory
+open scoped ENNReal
 
 namespace TauCeti.Probability
 
@@ -136,6 +141,37 @@ theorem _root_.MeasureTheory.Measure.markovChainLaw_map_shift_iterate [IsFiniteM
     (markovChainLaw ν κ).map (shift α)^[n] = markovChainLaw ((κ ^ n : Kernel α α) ∘ₘ ν) κ := by
   simpa [Measure.markovChainLaw_map_eval] using
     Measure.markovChainLaw_restrict_map_shift_iterate ν κ n MeasurableSet.univ
+
+/-- **The future path from a state, as a law.** For the chain started at `x`, the path seen from
+time `n` has the law of the chain started at the time-`n` state, mixed over the `n`-step transition
+law from `x`. -/
+theorem markovChainLaw_dirac_map_shift_iterate (n : ℕ) (x : α) :
+    (markovChainLaw (Measure.dirac x) κ).map (shift α)^[n] =
+      κ.markovChainKernel ∘ₘ (κ ^ n) x := by
+  rw [Measure.markovChainLaw_map_shift_iterate, Measure.dirac_bind (Kernel.measurable _),
+    Measure.markovChainLaw_eq_comp]
+
+/-- **The future path from a state, for integrals.** For the chain started at `x` and a measurable
+`f : (ℕ → α) → ℝ≥0∞`, the mean of `f` of the path seen from time `n` is the mean of `f` for the
+chain started at the time-`n` state, averaged over the `n`-step transition law from `x`. -/
+theorem lintegral_markovChainLaw_dirac_comp_shift_iterate (n : ℕ) {f : (ℕ → α) → ℝ≥0∞}
+    (hf : Measurable f) (x : α) :
+    ∫⁻ ω, f ((shift α)^[n] ω) ∂markovChainLaw (Measure.dirac x) κ =
+      ∫⁻ y, ∫⁻ ω, f ω ∂markovChainLaw (Measure.dirac y) κ ∂(κ ^ n) x := by
+  rw [← lintegral_map hf (measurable_shift_iterate n), markovChainLaw_dirac_map_shift_iterate,
+    Measure.lintegral_bind (Kernel.aemeasurable _) hf.aemeasurable]
+  simp only [Kernel.markovChainKernel_apply]
+
+/-- **The future path from a state.** For the chain started at `x`, the probability that the path
+seen from time `n` lies in a measurable set `E` of paths is the probability of `E` for the chain
+started at the time-`n` state, averaged over the `n`-step transition law from `x`. -/
+theorem markovChainLaw_dirac_preimage_shift_iterate (n : ℕ) {E : Set (ℕ → α)}
+    (hE : MeasurableSet E) (x : α) :
+    markovChainLaw (Measure.dirac x) κ ((shift α)^[n] ⁻¹' E) =
+      ∫⁻ y, markovChainLaw (Measure.dirac y) κ E ∂(κ ^ n) x := by
+  rw [← Measure.map_apply (measurable_shift_iterate n) hE,
+    markovChainLaw_dirac_map_shift_iterate, Measure.bind_apply hE (Kernel.aemeasurable _)]
+  simp only [Kernel.markovChainKernel_apply]
 
 /-- **The Markov property at time `n`, as a joint law.** Under `markovChainLaw ν κ`, the prefix
 `(X 0, …, X n)` and the future path `(X (n + k))ₖ` have joint law the prefix law composed with the

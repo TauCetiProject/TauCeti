@@ -8,10 +8,12 @@ module
 public import TauCeti.RingTheory.NovikovSeries.Multiplication
 public import TauCeti.RingTheory.NovikovSeries.Topology
 public import Mathlib.Algebra.GradedMonoid
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.RingTheory.Ideal.Defs
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import TauCeti.Topology.Algebra.Nonarchimedean.GeometricSeries
 public import Mathlib.Topology.Algebra.LinearTopology
+public import Mathlib.Topology.Algebra.IsOpenUnits
 public import TauCeti.RingTheory.Ideal.PrincipalUnitGroup
 
 /-!
@@ -52,6 +54,15 @@ ideals of it, so it is linearly topologized. For an `S`-algebra of coefficients 
 `S`-algebra. These are the hypotheses of Mathlib's continuous evaluation of power series
 (`PowerSeries.aeval`) at its topologically nilpotent elements, such as those of the positive ideal.
 
+The same geometric series make inversion continuous. If `a` is a unit and `b - a` has periods
+large enough compared with those of `a⁻¹`, then `b = a (1 + a⁻¹ (b - a))` is a unit, the second
+factor being `1` plus a series of strictly positive periods
+(`TauCeti.NovikovSeries.exists_val_eq_and_inv_mem_periodFiltration`), and
+`b⁻¹ - a⁻¹ = b⁻¹ (a - b) a⁻¹` has large periods as well. So the units form an open set and
+`Ring.inverse` is continuous at every unit (`TauCeti.NovikovSeries.continuousAt_ringInverse`):
+the units are an open subspace in the sense of Mathlib's `IsOpenUnits`. In particular a Novikov
+ring that is a field is a topological field (`TauCeti.NovikovSeries.continuousInv₀_of_isField`).
+
 ## Main definitions
 
 * `TauCeti.NovikovSeries.nonnegSubring`: the subring of series supported in periods `≥ 0`.
@@ -83,6 +94,11 @@ ideals of it, so it is linearly topologized. For an `S`-algebra of coefficients 
 * `TauCeti.NovikovSeries.tsum_pow_mem_nonnegSubring` and
   `TauCeti.NovikovSeries.isUnit_one_sub_of_mem_posIdeal`: for `a` in the positive ideal, the
   geometric series `∑ aⁿ` lies in the nonnegative subring and `1 - a` is a unit there.
+* `TauCeti.NovikovSeries.exists_val_eq_and_inv_mem_periodFiltration`: a perturbation of a unit by
+  a series of large enough periods is a unit.
+* `TauCeti.NovikovSeries.isOpen_setOf_isUnit` and `TauCeti.NovikovSeries.continuousAt_ringInverse`:
+  the units form an open set and inversion is continuous at every unit; the instance
+  `IsOpenUnits` packages both.
 * `TauCeti.NovikovSeries.posIdeal_ne_top`: over nontrivial coefficients the positive ideal is
   proper, so its elements are not units of the nonnegative subring.
 * `TauCeti.NovikovSeries.one_sub_single_mul_tsum` and
@@ -495,6 +511,83 @@ theorem coe_aeval_nonnegSubring (a : nonnegSubring R N) (p : Polynomial S) :
       nonnegSubring R N →ₐ[S] NovikovSeries R H N) a p).symm
 
 end Algebra
+
+/-! ### Perturbations of units and continuity of inversion -/
+
+/-- **Perturbations of a unit are units.** If the inverse of a unit `a` vanishes below the period
+`C`, and `b - a` vanishes below a period `D` with `0 < C + D`, then `b` is a unit whose inverse
+also vanishes below `C`: writing `b = a (1 + a⁻¹ (b - a))`, the second factor is `1` plus a series
+of strictly positive periods, inverted by its geometric series. -/
+theorem exists_val_eq_and_inv_mem_periodFiltration {a : (NovikovSeries R H N)ˣ} {D : ℝ}
+    {b : NovikovSeries R H N} (ha : (↑a⁻¹ : NovikovSeries R H N) ∈ periodFiltration R N C)
+    (hb : b - a ∈ periodFiltration R N D) (hCD : 0 < C + D) :
+    ∃ v : (NovikovSeries R H N)ˣ, (v : NovikovSeries R H N) = b ∧
+      (↑v⁻¹ : NovikovSeries R H N) ∈ periodFiltration R N C := by
+  obtain ⟨x, hxdef⟩ : ∃ x : NovikovSeries R H N, x = -(↑a⁻¹ * (b - a)) := ⟨_, rfl⟩
+  have hx : x ∈ periodFiltration R N (C + D) := hxdef ▸ neg_mem (mul_mem_periodFiltration ha hb)
+  have hxpos : (⟨x, antitone_periodFiltration hCD.le hx⟩ : nonnegSubring R N) ∈ posIdeal R N :=
+    mem_posIdeal.2 fun h hh => mem_periodFiltration.1 hx h (hh.trans_lt hCD)
+  let u := Units.map (nonnegSubring R N).subtype.toMonoidHom (unitsOneSub hxpos)
+  have hu : (u : NovikovSeries R H N) = 1 - x := by simp [u, val_unitsOneSub]
+  refine ⟨a * u, ?_, ?_⟩
+  · -- `a (1 - x) = a + a a⁻¹ (b - a) = b`.
+    simp [hu, hxdef, mul_sub, ← mul_assoc]
+  · -- The inverse is `(1 - x)⁻¹ a⁻¹`, a series of nonnegative periods times `a⁻¹`.
+    rw [mul_inv_rev, Units.val_mul, ← zero_add C]
+    refine mul_mem_periodFiltration ?_ ha
+    rw [Units.coe_map_inv]
+    exact ((unitsOneSub hxpos)⁻¹ : (nonnegSubring R N)ˣ).val.property
+
+/-- The difference of the inverses of two units `a` and `b` whose inverses vanish below the period
+`C`, and with `b - a` vanishing below `D`, vanishes below `C + D + C`: it is
+`b⁻¹ (a - b) a⁻¹`. -/
+theorem inv_sub_inv_mem_periodFiltration {a b : (NovikovSeries R H N)ˣ} {D : ℝ}
+    (ha : (↑a⁻¹ : NovikovSeries R H N) ∈ periodFiltration R N C)
+    (hb : (↑b⁻¹ : NovikovSeries R H N) ∈ periodFiltration R N C)
+    (hab : (b : NovikovSeries R H N) - a ∈ periodFiltration R N D) :
+    (↑b⁻¹ : NovikovSeries R H N) - ↑a⁻¹ ∈ periodFiltration R N (C + D + C) := by
+  have h : (↑b⁻¹ : NovikovSeries R H N) - ↑a⁻¹ = ↑b⁻¹ * (a - b) * ↑a⁻¹ := by
+    simpa only [Ring.inverse_unit] using
+      Ring.inverse_sub_inverse (a := (b : NovikovSeries R H N)) (b := (a : NovikovSeries R H N))
+        (by simp)
+  rw [h]
+  exact mul_mem_periodFiltration (mul_mem_periodFiltration hb
+    (by simpa only [neg_sub] using neg_mem hab)) ha
+
+variable (R H N) in
+/-- **The units of a Novikov ring form an open set** in the period topology. -/
+theorem isOpen_setOf_isUnit : IsOpen {a : NovikovSeries R H N | IsUnit a} := by
+  refine isOpen_iff_mem_nhds.2 ?_
+  rintro _ ⟨a, rfl⟩
+  obtain ⟨C, hC⟩ := exists_mem_periodFiltration (↑a⁻¹ : NovikovSeries R H N)
+  refine (hasBasis_nhds (a : NovikovSeries R H N)).mem_iff.2 ⟨1 - C, trivial, fun b hb ↦ ?_⟩
+  obtain ⟨v, rfl, -⟩ := exists_val_eq_and_inv_mem_periodFiltration hC hb (by linarith)
+  exact v.isUnit
+
+/-- **Inversion is continuous at every unit** of a Novikov ring, for the period topology:
+`Ring.inverse` sends a unit to its inverse and every other element to `0`, and near a unit `a`
+every series `b` is a unit with `b⁻¹ - a⁻¹ = b⁻¹ (a - b) a⁻¹` small. -/
+theorem continuousAt_ringInverse {a : NovikovSeries R H N} (ha : IsUnit a) :
+    ContinuousAt Ring.inverse a := by
+  obtain ⟨a, rfl⟩ := ha
+  obtain ⟨C, hC⟩ := exists_mem_periodFiltration (↑a⁻¹ : NovikovSeries R H N)
+  rw [ContinuousAt, (hasBasis_nhds _).tendsto_iff (hasBasis_nhds _)]
+  refine fun E _ ↦ ⟨max (E - C - C) (1 - C), trivial, fun b hb ↦ ?_⟩
+  have hb' : b - a ∈ periodFiltration R N (max (E - C - C) (1 - C)) := hb
+  obtain ⟨v, rfl, hv⟩ := exists_val_eq_and_inv_mem_periodFiltration hC hb'
+    (by linarith [le_max_right (E - C - C) (1 - C)])
+  rw [Set.mem_ofPred_eq, Ring.inverse_unit, Ring.inverse_unit]
+  exact antitone_periodFiltration (by linarith [le_max_left (E - C - C) (1 - C)])
+    (inv_sub_inv_mem_periodFiltration hC hv hb')
+
+/-- **The units of a Novikov ring form an open subspace**: they are open, and inversion is
+continuous on them, so `Units.val` is an open embedding. -/
+instance : IsOpenUnits (NovikovSeries R H N) where
+  isOpenEmbedding_unitsVal :=
+    { toIsEmbedding := Units.isEmbedding_val_mk'
+        (fun _ ⟨u, hu⟩ ↦ hu ▸ (continuousAt_ringInverse u.isUnit).continuousWithinAt)
+        Ring.inverse_unit
+      isOpen_range := isOpen_setOf_isUnit R H N }
 
 end Ring
 
