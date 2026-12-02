@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LowDimTopology.Heegaard.MapRegion
 public import TauCeti.LowDimTopology.Heegaard.MaslovIndex
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Tactic.Ring
@@ -110,6 +111,15 @@ theorem sameBetaComponent_iff {r r' : Region} :
       Relation.EqvGen (fun a b => ∃ p, H.alphaLeft p = a ∧ H.alphaRight p = b) r r' :=
   Iff.rfl
 
+/-- Moving the basepoints, along the identity relabelling of the regions, does not change the
+components of `Σ - β`. -/
+@[simp]
+theorem sameBetaComponent_mapRegion_id_iff {Basepoint' : Type*} (b : Basepoint' → Region)
+    {r r' : Region} :
+    (H.mapRegion Function.surjective_id b).SameBetaComponent r r' ↔
+      H.SameBetaComponent r r' := by
+  simp only [sameBetaComponent_iff, Function.id_comp]
+
 /-- **Elimination principle for components of `Σ - β`.** A function of the regions taking the same
 value on the two sides of every `α`-arc takes the same value on two regions of a common
 component. -/
@@ -206,6 +216,15 @@ theorem betaComponentDomain_congr (h : H.SameBetaComponent r₀ r₁) :
       betaComponentDomain_of_sameBetaComponent (hr.trans h)]
   · rw [betaComponentDomain_of_not_sameBetaComponent hr,
       betaComponentDomain_of_not_sameBetaComponent fun hr' => hr (hr'.trans h.symm)]
+
+/-- Moving the basepoints, along the identity relabelling of the regions, does not change the
+domains of the components of `Σ - β`. -/
+@[simp]
+theorem betaComponentDomain_mapRegion_id {Basepoint' : Type*} (b : Basepoint' → Region)
+    (r₀ : Region) :
+    (H.mapRegion Function.surjective_id b).betaComponentDomain r₀ =
+      H.betaComponentDomain r₀ := by
+  simp only [betaComponentDomain, sameBetaComponent_mapRegion_id_iff]
 
 variable (H)
 
