@@ -28,10 +28,11 @@ For an additive group `M`, the same carrier is an additive subgroup
 (`TauCeti.periodicSequencesAddSubgroup.exists_shift_sub_eq`), giving the exact sequence
 `0 → M → periodicSequencesAddSubgroup M →^{σ - 1} periodicSequencesAddSubgroup M → 0`.
 
-For a commutative semiring `R`, the same carrier forms an `R`-subalgebra
-`TauCeti.periodicSequences R` of `ℕ → R` with shift endomorphism `TauCeti.periodicSequences.shift`;
-over a commutative ring `S` with `(p : S) = 0` (`p > 0`), surjectivity of `σ - 1`
-(`TauCeti.periodicSequences.exists_shift_sub_eq`) follows from the additive-group statement.
+For a commutative semiring `R` and an `R`-algebra `S`, the same carrier forms an `R`-subalgebra
+`TauCeti.periodicSequences R S` of `ℕ → S` with `R`-algebra shift endomorphism
+`TauCeti.periodicSequences.shift R S`; when `S` is a ring with `(p : S) = 0` (`p > 0`),
+surjectivity of `σ - 1` (`TauCeti.periodicSequences.exists_shift_sub_eq`) follows from the
+additive-group statement.
 
 ## Main definitions
 
@@ -39,8 +40,8 @@ over a commutative ring `S` with `(p : S) = 0` (`p > 0`), surjectivity of `σ - 
   additive submonoid of periodic sequences `ℕ → M` and its additive shift endomorphism.
 * `TauCeti.periodicSequencesAddSubgroup M`, `TauCeti.periodicSequencesAddSubgroup.shift M`: the
   additive subgroup of periodic sequences `ℕ → M` and its additive shift endomorphism.
-* `TauCeti.periodicSequences R`, `TauCeti.periodicSequences.shift R`: the `R`-subalgebra of
-  periodic sequences `ℕ → R` and its `R`-algebra shift endomorphism.
+* `TauCeti.periodicSequences R S`, `TauCeti.periodicSequences.shift R S`: the `R`-subalgebra of
+  periodic sequences `ℕ → S` and its `R`-algebra shift endomorphism.
 
 ## Main results
 
@@ -56,7 +57,7 @@ over a commutative ring `S` with `(p : S) = 0` (`p > 0`), surjectivity of `σ - 
   `periodicSequencesAddSubgroup M` when `[AddCommGroup M]` and `IsAddTorsion M`.
 * `TauCeti.mem_periodicSequences_iff`, `TauCeti.periodicSequences.shift_apply_val`,
   `TauCeti.periodicSequences.shift_eq_self_iff`, `TauCeti.periodicSequences.exists_shift_sub_eq`:
-  the corresponding statements for `periodicSequences R`.
+  the corresponding statements for `periodicSequences R S`.
 
 ## References
 
@@ -172,45 +173,47 @@ end AddSubgroup
 
 section Subalgebra
 
-variable (R : Type*) [CommSemiring R]
+variable (R S : Type*) [CommSemiring R] [Semiring S] [Algebra R S]
 
-/-- The `R`-algebra of periodic sequences `ℕ → R`: those with a positive period. -/
-def periodicSequences : Subalgebra R (ℕ → R) where
-  toAddSubmonoid := periodicSequencesAddSubmonoid R
+/-- The `R`-subalgebra of periodic sequences `ℕ → S`: those with a positive period. -/
+def periodicSequences : Subalgebra R (ℕ → S) where
+  toAddSubmonoid := periodicSequencesAddSubmonoid S
   mul_mem' := fun ⟨n, hn, hf⟩ ⟨m, hm, hg⟩ ↦
     ⟨m * n, Nat.mul_pos hm hn, (hf.nat_mul m).mul (mul_comm n m ▸ hg.nat_mul n)⟩
   algebraMap_mem' _ := ⟨1, one_pos, fun _ ↦ rfl⟩
 
 @[simp]
-theorem mem_periodicSequences_iff {R : Type*} [CommSemiring R] {f : ℕ → R} :
-    f ∈ periodicSequences R ↔ ∃ n, 0 < n ∧ Function.Periodic f n := Iff.rfl
+theorem mem_periodicSequences_iff {R S : Type*} [CommSemiring R] [Semiring S] [Algebra R S]
+    {f : ℕ → S} :
+    f ∈ periodicSequences R S ↔ ∃ n, 0 < n ∧ Function.Periodic f n := Iff.rfl
 
 namespace periodicSequences
 
-variable {R}
+variable {R S}
 
-variable (R) in
+variable (R S) in
 /-- The shift `f ↦ (k ↦ f (k + 1))` of periodic sequences, as an `R`-algebra endomorphism. -/
-def shift : periodicSequences R →ₐ[R] periodicSequences R :=
-  ((AlgHom.pi fun k ↦ Pi.evalAlgHom R (fun _ : ℕ ↦ R) (k + 1)).comp
-    (periodicSequences R).val).codRestrict _ fun f ↦
-      (periodicSequencesAddSubmonoid.shift R ⟨f.val, f.property⟩).property
+def shift : periodicSequences R S →ₐ[R] periodicSequences R S :=
+  ((AlgHom.pi fun k ↦ Pi.evalAlgHom R (fun _ : ℕ ↦ S) (k + 1)).comp
+    (periodicSequences R S).val).codRestrict _ fun f ↦
+      (periodicSequencesAddSubmonoid.shift S ⟨f.val, f.property⟩).property
 
 @[simp]
-theorem shift_apply_val (f : periodicSequences R) (k : ℕ) :
-    (shift R f).val k = f.val (k + 1) := (rfl)
+theorem shift_apply_val (f : periodicSequences R S) (k : ℕ) :
+    (shift R S f).val k = f.val (k + 1) := (rfl)
 
 /-- The shift fixes exactly the constant sequences. -/
-theorem shift_eq_self_iff {f : periodicSequences R} :
-    shift R f = f ↔ ∃ c : R, algebraMap R (periodicSequences R) c = f := by
-  have h := periodicSequencesAddSubmonoid.shift_eq_self_iff (f := ⟨f.val, f.property⟩)
-  rw [Subtype.ext_iff] at h ⊢
-  exact h.trans (exists_congr fun c ↦ by rw [Subtype.ext_iff, eq_comm]; rfl)
+theorem shift_eq_self_iff {f : periodicSequences R S} :
+    shift R S f = f ↔ ∃ c : S, f.val = Function.const ℕ c := by
+  rw [← periodicSequencesAddSubmonoid.shift_eq_self_iff (f := ⟨f.val, f.property⟩),
+    Subtype.ext_iff, Subtype.ext_iff]
+  rfl
 
 /-- If `p = 0` in `S` for a positive integer `p`, every periodic sequence is `σ g - g` for a
 periodic sequence `g`. -/
-theorem exists_shift_sub_eq {S : Type*} [CommRing S] {p : ℕ} [NeZero p] (hp : (p : S) = 0)
-    (f : periodicSequences S) : ∃ g : periodicSequences S, shift S g - g = f := by
+theorem exists_shift_sub_eq {R S : Type*} [CommRing R] [Ring S] [Algebra R S]
+    {p : ℕ} [NeZero p] (hp : (p : S) = 0) (f : periodicSequences R S) :
+    ∃ g : periodicSequences R S, shift R S g - g = f := by
   have hS : IsAddTorsion S := fun x ↦
     isOfFinAddOrder_iff_nsmul_eq_zero.mpr ⟨p, NeZero.pos p, by rw [nsmul_eq_mul, hp, zero_mul]⟩
   obtain ⟨g, hg⟩ := periodicSequencesAddSubgroup.exists_shift_sub_eq hS ⟨f.val, f.property⟩
