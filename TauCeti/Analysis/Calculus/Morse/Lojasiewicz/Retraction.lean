@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Calculus.Morse.Lojasiewicz
 public import TauCeti.Dynamics.Flow.Stable.Retraction
-import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
