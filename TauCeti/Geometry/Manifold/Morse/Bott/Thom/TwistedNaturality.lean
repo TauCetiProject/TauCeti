@@ -194,7 +194,8 @@ indexed by `κ j`. The identification `negativeNormalSpaceEquivOfComp` of the ne
 bundles carries the gauge of the negative disc bundle of size `ε` of `f ∘ σ` to that of `f`, and
 the map `(D_ε(f ∘ σ), S_ε(f ∘ σ)) ⟶ (D_ε(f), S_ε(f))` of disc-sphere pairs it induces is an
 isomorphism on `H_d(-; K)` in every degree `d`, over every commutative ring `K`. -/
-theorem isIso_singularHomologyMap_gaugeDiscSpherePairMapOfFiberwise_negativeNormalSpaceEquivOfComp
+theorem
+  isIso_singularHomologyMap_gaugeDiscSpherePairMapOfFiberwise_negativeNormalSpaceEquivOfDiffeomorph
     [∀ j, Finite (κ j)] (j : ι) (d : ℕ) :
     letI := subbundleTopology (P j) (F' := κ j → ℝ) ((h j).negativeNormalSpace hn (g j))
     letI := subbundleTopology (P' j) (F' := κ j → ℝ) ((h' j).negativeNormalSpace hn' (g' j))
@@ -264,8 +265,9 @@ theorem isIso_biproductDesc_singularHomologyMap_negativeDiscCharacteristicMap_of
       hnr hnr' (hdim j) (hdim' j) σ hm hm2 (hσi j) (h j) (h' j) (hg j) (Θ j) (κ j → ℝ) hε (hΘc j)
       (hΘf j))
   simp only [TopPair.singularHomologyMap_comp] at hsq
-  have := isIso_singularHomologyMap_gaugeDiscSpherePairMapOfFiberwise_negativeNormalSpaceEquivOfComp
-    hn hn' hnr hnr' hdim hdim' σ hm2 hσi h h' hg hV hV' hε K
+  have :=
+   isIso_singularHomologyMap_gaugeDiscSpherePairMapOfFiberwise_negativeNormalSpaceEquivOfDiffeomorph
+      hn hn' hnr hnr' hdim hdim' σ hm2 hσi h h' hg hV hV' hε K
   -- `σ` induces an isomorphism of the sublevel pairs, with inverse induced by `σ⁻¹`.
   have : IsIso (TopPair.singularHomologyMap (sublevelPairMap (f := f ∘ σ) (f' := f)
       (σ.toHomeomorph : C(M, M')) (fun _ ↦ le_rfl) (by linarith : c - ε ≤ c + ε))
