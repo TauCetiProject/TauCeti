@@ -33,10 +33,9 @@ private theorem coeff_hermite_equation_of_natDegree_le {R : Type*} [Ring R] {p :
     (h : p.natDegree ≤ k) :
     (p.derivative.derivative - X * p.derivative + C (n : R) * p).coeff k =
       ((n : R) - k) * p.coeff k := by
-  rw [coeff_add, coeff_sub, coeff_derivative, coeff_derivative,
-    coeff_eq_zero_of_natDegree_lt (by omega : p.natDegree < k + 1 + 1),
-    coeff_X_mul_derivative, coeff_C_mul, sub_mul, zero_mul, zero_mul, zero_sub,
-    sub_eq_add_neg, add_comm]
+  have hcoeff : p.coeff (k + 1 + 1) = 0 := coeff_eq_zero_of_natDegree_lt (by omega)
+  simp [coeff_derivative, hcoeff, coeff_X_mul_derivative, sub_mul]
+  abel
 
 variable {K : Type*} [Field K] [CharZero K]
 
@@ -103,8 +102,10 @@ public theorem hermite_equilibrium_iff {n : ℕ} {x : Fin n → K} (hx : Functio
       hpq ▸ hqode
     have hd : p.derivative.eval (x i) ≠ 0 :=
       eval_derivative_nodal_ne_zero (mem_univ i) (hdistinct i)
-    have hzero := heval i
-    rw [hpode, eval_zero, eq_comm, mul_eq_zero, or_iff_right hd, sub_eq_zero] at hzero
-    exact (eq_div_iff (two_ne_zero : (2 : K) ≠ 0)).mpr (by simpa [mul_comm] using hzero)
+    have hzero := (heval i).symm
+    rw [hpode, eval_zero] at hzero
+    have hbalance := (mul_eq_zero.mp hzero).resolve_left hd
+    apply (eq_div_iff (two_ne_zero : (2 : K) ≠ 0)).mpr
+    linear_combination hbalance
 
 end Polynomial
