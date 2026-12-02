@@ -1,0 +1,32 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.RingTheory.Jacobson.Ideal
+import Mathlib.RingTheory.Ideal.Quotient.PowTransition
+
+/-!
+# When reduction between ideal quotients reflects units
+
+The reduction map between two ideal quotients is local precisely when the larger ideal
+lies in the Jacobson radical of the smaller one. This can be used to count invertible
+matrices under reduction without separately describing their inverses.
+-/
+
+public section
+
+namespace Ideal.Quotient
+
+/-- Reduction from `R/J` to `R/I` reflects units exactly when `I` is contained in the
+Jacobson radical of `J`. -/
+theorem isLocalHom_factor_iff {R : Type*} [CommRing R] {I J : Ideal R} (h : J ≤ I) :
+    IsLocalHom (factor h) ↔ I ≤ J.jacobson := by
+  rw [RingHom.isLocalHom_iff_ker_le_jacobson (factor_surjective h), factor_ker,
+    Ideal.map_le_iff_le_comap]
+  rw [← Ideal.jacobson_bot, Ideal.comap_jacobson_of_surjective (f := mk J) mk_surjective,
+    ← RingHom.ker_eq_comap_bot, mk_ker]
+
+end Ideal.Quotient
