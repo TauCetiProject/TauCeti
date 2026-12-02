@@ -58,7 +58,9 @@ Koszul sign of the permutation on the dimensions of the factors
 (`ContinuousLinearMap.detLineProdPiTensorEquiv_perm_trans`). A point constraint on a curve in a
 four-manifold has the normal plane as its factor, of even real dimension, so this sign is `+1`
 and the ordered identification does not depend on the order of the points
-(`ContinuousLinearMap.detLineProdPiTensorEquiv_eq_of_even`).
+(`ContinuousLinearMap.detLineProdPiTensorEquiv_eq_of_even`). It is compatible with changes of the
+constraint map by the equation in the same way
+(`ContinuousLinearMap.detLineProdPiTensorEquiv_detLineCongr`).
 
 ## Main definitions
 
@@ -72,6 +74,8 @@ and the ordered identification does not depend on the order of the points
 * `ContinuousLinearMap.detLineProdTensorEquiv_tmul`: its value on exterior products.
 * `ContinuousLinearMap.detLineProdTensorEquiv_detLineCongr`: it is natural for changes of the
   presentation of the constraints fixing `D`.
+* `ContinuousLinearMap.detLineProdPiTensorEquiv_detLineCongr`: the ordered identification is
+  natural for changes of the presentation of the constraints fixing `D` and the constraint space.
 * `ContinuousLinearMap.detLineProdPiTensorEquiv_perm_trans`: the permutation law of the ordered
   identification.
 * `ContinuousLinearMap.detLineProdPiTensorEquiv_eq_of_even`: for even-dimensional constraint
@@ -196,10 +200,10 @@ theorem detLineProdTensorEquiv_tmul (v : Fin (finrank 𝕜 (D.prod L).ker) → (
     LinearMap.finrank_range_of_inj (kerProdToKer_injective D L)
   -- The empty family opening the sequence at the zero space.
   have hp : finrank 𝕜 PUnit.{1} = 0 := finrank_zero_of_subsingleton
-  set u : Fin (finrank 𝕜 PUnit.{1}) → PUnit.{1} := Fin.elim0 ∘ Fin.cast hp
+  set u : Fin (finrank 𝕜 PUnit.{1}) → PUnit.{1} := Fin.elim0 ∘ Fin.cast hp with hu_def
   have hu : ExteriorAlgebra.ιMulti 𝕜 _ (punitToKerProd (D := D) (L := L) ∘ u) = 1 := by
-    rw [show punitToKerProd ∘ u = (punitToKerProd ∘ Fin.elim0) ∘ Fin.cast hp from rfl,
-      TauCeti.ExteriorAlgebra.ιMulti_comp_cast, ExteriorAlgebra.ιMulti_zero_apply]
+    rw [hu_def, ← Function.comp_assoc, TauCeti.ExteriorAlgebra.ιMulti_comp_cast,
+      ExteriorAlgebra.ιMulti_zero_apply]
   have hβ' : (β : ExteriorAlgebra 𝕜 (D.prod L).ker) =
       ExteriorAlgebra.ιMulti 𝕜 _ (Fin.append (punitToKerProd ∘ u) (v ∘ Fin.cast hr)) := by
     rw [hβ, ← ExteriorAlgebra.ιMulti_mul_ιMulti, TauCeti.ExteriorAlgebra.ιMulti_comp_cast, hu,
@@ -291,8 +295,8 @@ theorem detLineProdTensorEquiv_detLineCongr (e : (F × G) ≃ₗ[𝕜] F × G') 
   refine detLineProdTensorEquiv_congr eG _ _ (fun v ↦ Subtype.ext ?_) (fun x ↦ ?_)
     (fun g ↦ ?_) (fun z ↦ ?_) t
   · -- The kernels are identified by the identity of `E`.
-    rw [coe_kerProdToKer_apply, coe_kerProdToKer_apply, LinearEquiv.ofSubmodules_apply]
-    rfl
+    rw [coe_kerProdToKer_apply, coe_kerProdToKer_apply, LinearEquiv.ofSubmodules_apply,
+      LinearEquiv.refl_apply]
   · -- On `ker D`, the constrained operators read `(0, L x)` and `(0, L' x) = e (0, L x)`.
     have hx := hD' x
     have h0 : D x = 0 := x.property
@@ -383,6 +387,29 @@ theorem detLineProdPiTensorEquiv_eq_of_even (h : ∀ i, Even (finrank 𝕜 (V i)
   rw [← he, detLineProdPiTensorEquiv_perm_trans, Equiv.Perm.koszulSign_eq_one, Units.val_one,
     Int.cast_one, one_smul]
   exact fun k ↦ (h (e k)).neg_one_pow
+
+/-- **Independence of the presentation of ordered point constraints.** If
+`e : F × Π i, V i ≃ F × Π i, V i` does not change the first component, fixes `0 × Π i, V i`
+pointwise and intertwines `D.prod L₃` with `D.prod L₃'`, then transporting determinant lines along
+`e` (`LinearMap.detLineCongr`) carries the ordered identification for `L₃` to the one for `L₃'`,
+for every enumeration of the factors. This covers `L₃' = L₃ + M ∘ D` with `e (y, g) = (y, g + M y)`.
+-/
+theorem detLineProdPiTensorEquiv_detLineCongr {L₃' : E →L[𝕜] (i : κ) → V i}
+    (e : (F × ((i : κ) → V i)) ≃ₗ[𝕜] F × ((i : κ) → V i)) (heF : ∀ p, (e p).1 = p.1)
+    (heV : ∀ g, e (0, g) = (0, g))
+    (hD : ((D.prod L₃' : E →L[𝕜] F × ((i : κ) → V i)) : E →ₗ[𝕜] F × ((i : κ) → V i)) ∘ₗ
+        (LinearEquiv.refl 𝕜 E).toLinearMap = e.toLinearMap ∘ₗ
+        ((D.prod L₃ : E →L[𝕜] F × ((i : κ) → V i)) : E →ₗ[𝕜] F × ((i : κ) → V i)))
+    (f : Fin n ≃ κ)
+    (t : ((D.prod L₃ : E →L[𝕜] F × ((i : κ) → V i)) :
+      E →ₗ[𝕜] F × ((i : κ) → V i)).detLine) :
+    detLineProdPiTensorEquiv D L₃' f (LinearMap.detLineCongr _ (LinearEquiv.refl 𝕜 E) e hD t) =
+      detLineProdPiTensorEquiv D L₃ f t := by
+  simp only [detLineProdPiTensorEquiv, LinearEquiv.trans_apply]
+  rw [detLineProdTensorEquiv_detLineCongr e (LinearEquiv.refl 𝕜 _) heF heV hD]
+  induction detLineProdTensorEquiv D L₃ t using TensorProduct.inductionOn with
+  | tmul a ψ => simp
+  | add a b ha hb => rw [map_add, map_add, map_add, ha, hb]
 
 end Ordered
 

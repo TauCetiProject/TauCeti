@@ -136,7 +136,8 @@ theorem exact_kerProdToKer_domRestrict :
   intro x
   constructor
   · intro hx
-    exact ⟨kerProdEquiv D L ⟨x, hx⟩, rfl⟩
+    exact ⟨kerProdEquiv D L ⟨x, hx⟩,
+      Subtype.ext <| (coe_kerProdToKer_apply D L _).trans (kerProdEquiv_apply D L _)⟩
   · rintro ⟨v, rfl⟩
     exact ((ker_prod D L).le v.property).2
 
