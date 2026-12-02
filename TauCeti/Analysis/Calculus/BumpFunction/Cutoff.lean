@@ -16,6 +16,7 @@ import Mathlib.Analysis.Calculus.Deriv.Support
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Geometry.Manifold.PartitionOfUnity
 import TauCeti.Algebra.Order.Field.SquareGap
+import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.Deriv.AffineProfile
 import TauCeti.Analysis.Calculus.FDeriv.RadialField
 import TauCeti.Analysis.Calculus.Gradient
@@ -74,7 +75,9 @@ given compactly supported `C¹` function, `ContDiff.exists_abs_le_and_norm_gradi
 product `L (f x) (g x)` is globally `C^k` when `g` is supported inside an open set on which `f` and
 `g` are `C^k` (`ContinuousLinearMap.contDiff_of_tsupport_subset_right`), and satisfies the usual
 derivative rule when `g` is differentiable and `f` is differentiable on that set
-(`ContinuousLinearMap.fderiv_of_tsupport_subset_right`).
+(`ContinuousLinearMap.fderiv_of_tsupport_subset_right`). A compact set disjoint from a closed set
+has a smooth compactly supported Urysohn function, equal to one exactly on the compact set and
+vanishing on the closed one (`IsCompact.exists_contDiff_hasCompactSupport_eq_one_iff`).
 
 It also provides radial cutoffs between two concentric closed balls of radii `r < R` whose gradient
 is at most `c / (R - r)` and whose second derivative is at most `c / (R - r)²` for a universal
@@ -179,6 +182,46 @@ theorem _root_.IsCompact.exists_contDiff_cutoff_eventuallyEq_one [NormedSpace �
         (∀ x ∈ K, ∀ᶠ y in 𝓝 x, ψ y = 1) ∧ HasCompactSupport ψ ∧ tsupport ψ ⊆ U := by
   obtain ⟨ψ, hψ, hr, h1, hc, hs⟩ := hK.exists_contDiff_cutoff hU hKU
   exact ⟨ψ, hψ, hr, fun x hx => mem_interior_iff_mem_nhds.1 (h1 hx), hc, hs⟩
+
+/-- **A smooth Urysohn function for a compact set.** If the compact set `s` is disjoint from the
+closed set `t`, there is a compactly supported `C^n` function with values in `[0, 1]` that is equal
+to `1` exactly on `s` and vanishes on `t`. -/
+theorem _root_.IsCompact.exists_contDiff_hasCompactSupport_eq_one_iff [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] {n : ℕ∞} {s t : Set E} (hs : IsCompact s) (ht : IsClosed t)
+    (hst : Disjoint s t) :
+    ∃ f : E → ℝ, ContDiff ℝ n f ∧ HasCompactSupport f ∧ range f ⊆ Icc 0 1 ∧
+      (∀ y, y ∈ s ↔ f y = 1) ∧ ∀ y ∈ t, f y = 0 := by
+  obtain ⟨f, hf, hfr, hfs, hf1⟩ := exists_contDiff_support_eq_eq_one_iff (n := n)
+    (Metric.isOpen_thickening.inter ht.isOpen_compl) hs.isClosed
+    (subset_inter (Metric.self_subset_thickening one_pos s) hst.subset_compl_right)
+  refine ⟨f, hf, HasCompactSupport.intro (hs.cthickening (r := 1)) fun y hy => ?_, hfr, hf1,
+    fun y hy => ?_⟩
+  · rw [← notMem_support, hfs]
+    exact fun h => hy (Metric.thickening_subset_cthickening 1 s h.1)
+  · rw [← notMem_support, hfs]
+    exact fun h => h.2 hy
+
+/-- **A cutoff between concentric balls with bounded derivatives.** For `r < R` there is a smooth
+`χ` with topological support in `ball 0 R`, equal to `1` near every point of `closedBall 0 r`,
+whose derivatives of order at most `N` are bounded everywhere by a single constant `D`. -/
+theorem exists_contDiff_cutoff_closedBall_ball_with_bounds [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] (N : ℕ) {r R : ℝ} (hrR : r < R) :
+    ∃ χ : E → ℝ, ∃ D : ℝ, 0 ≤ D ∧ ContDiff ℝ ∞ χ ∧ tsupport χ ⊆ Metric.ball 0 R ∧
+      (∀ x ∈ Metric.closedBall 0 r, χ =ᶠ[𝓝 x] fun _ ↦ 1) ∧
+      ∀ j ≤ N, ∀ x, ‖iteratedFDeriv ℝ j χ x‖ ≤ D := by
+  obtain ⟨χ, hχ, -, hχ1, hχc, hχs⟩ :=
+    (isCompact_closedBall (0 : E) r).exists_contDiff_cutoff_eventuallyEq_one Metric.isOpen_ball
+      (Metric.closedBall_subset_ball hrR)
+  -- The derivatives are bounded on the compact support and vanish off it.
+  have hχn : ContDiffOn ℝ N χ univ := (hχ.of_le (by simp)).contDiffOn
+  obtain ⟨D, hD, hDb⟩ := hχn.exists_nonneg_bound_iteratedFDeriv_of_isOpen
+    isOpen_univ hχc.isCompact (subset_univ _)
+  refine ⟨χ, D, hD, hχ, hχs, hχ1, fun j hj x ↦ ?_⟩
+  by_cases hx : x ∈ tsupport χ
+  · exact hDb j (by exact_mod_cast hj) x hx
+  · rw [image_eq_zero_of_notMem_tsupport fun hx' ↦ hx (tsupport_iteratedFDeriv_subset j hx'),
+      norm_zero]
+    exact hD
 
 /-- **A cutoff between sublevel sets.** Let `ν : E → ℝ` be continuous with compact sublevel set
 `{ν ≤ a}`, and let `a < b`. There is a smooth function `ψ` with values in `[0, 1]`, equal to `1`

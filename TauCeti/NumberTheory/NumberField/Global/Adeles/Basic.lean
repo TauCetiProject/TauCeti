@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.AdeleRing
 public import Mathlib.Topology.Algebra.IsOpenUnits
+public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Real
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
 public import TauCeti.Topology.Homeomorph.Pi
 
@@ -19,12 +20,12 @@ finite adele ring of `R`.  Both are defined as type synonyms, so the Hausdorff p
 underlying products is not found by instance search.  This file records it, so that closedness of
 discrete subgroups and separation of quotients apply to the adele ring.  For the same reason
 `Prod.fst_mul` does not apply to adeles, so the file also records that the components of sums,
-products, and differences of adeles are the corresponding sums, products, and differences of
-components (`NumberField.AdeleRing.fst_mul`, `NumberField.AdeleRing.snd_mul`,
+products, differences, and negatives of adeles are the corresponding sums, products, differences,
+and negatives of components (`NumberField.AdeleRing.fst_mul`, `NumberField.AdeleRing.snd_mul`,
 `NumberField.AdeleRing.fst_add`, `NumberField.AdeleRing.snd_add`, `NumberField.AdeleRing.fst_sub`,
-`NumberField.AdeleRing.snd_sub`), and that the embeddings of a completion at an infinite place into
-the infinite adele ring and into the adele ring are continuous
-(`NumberField.InfiniteAdeleRing.continuous_ofCompletion`,
+`NumberField.AdeleRing.snd_sub`, `NumberField.AdeleRing.fst_neg`, `NumberField.AdeleRing.snd_neg`),
+and that the embeddings of a completion at an infinite place into the infinite adele ring and into
+the adele ring are continuous (`NumberField.InfiniteAdeleRing.continuous_ofCompletion`,
 `NumberField.AdeleRing.continuous_ofCompletion`), as is the embedding of a completion at a finite
 place into the adele ring (`NumberField.AdeleRing.continuous_ofAdicCompletion`).
 
@@ -39,8 +40,16 @@ continuous additive equivalence (`TauCeti.adelicVectorEquiv`).
 
 It also upgrades Mathlib's ring equivalence between the infinite adele ring and the Minkowski
 mixed space to a homeomorphism.  Each local factor is isometric to `ℝ` or `ℂ`, so the product
-equivalence and its inverse are continuous, and the norm of the mixed space
-(`NumberField.mixedEmbedding.norm`) is carried to the norm of the infinite adele ring.
+equivalence and its inverse are continuous, giving a continuous additive and a continuous
+multiplicative equivalence (`NumberField.InfiniteAdeleRing.continuousAddEquivMixedSpace`,
+`NumberField.InfiniteAdeleRing.continuousMulEquivMixedSpace`), and the norm of the mixed space
+(`NumberField.mixedEmbedding.norm`) is carried to the norm of the infinite adele ring. Read in the
+mixed space, the infinite component of the principal adele of `x ∈ K` is the mixed embedding of `x`
+(`NumberField.AdeleRing.continuousAddEquivMixedSpace_algebraMap_fst`).
+
+For any field `E`, `TauCeti.invSqrtTwo E` is the infinite adele with component `1/√2` at every
+infinite place (via `NumberField.InfinitePlace.Completion.ofReal`), satisfying
+`2 * (invSqrtTwo E * invSqrtTwo E) = 1` (`TauCeti.two_mul_invSqrtTwo_mul_self`).
 -/
 
 public section
@@ -186,6 +195,42 @@ theorem InfiniteAdeleRing.continuousAddEquivMixedSpace_symm_apply
   unfold InfiniteAdeleRing.continuousAddEquivMixedSpace
   exact InfiniteAdeleRing.homeomorphMixedSpace_symm_apply K x
 
+/-- The homeomorphism from the infinite adeles to the Minkowski mixed space as a continuous
+multiplicative equivalence. -/
+noncomputable def InfiniteAdeleRing.continuousMulEquivMixedSpace :
+    InfiniteAdeleRing K ≃ₜ* mixedEmbedding.mixedSpace K :=
+  ContinuousMulEquiv.mk' (InfiniteAdeleRing.homeomorphMixedSpace K) fun x y ↦ by
+    simpa only [InfiniteAdeleRing.homeomorphMixedSpace_apply] using
+      (InfiniteAdeleRing.ringEquiv_mixedSpace K).map_mul x y
+
+/-- The continuous multiplicative equivalence agrees with the standard ring equivalence. -/
+@[simp]
+theorem InfiniteAdeleRing.continuousMulEquivMixedSpace_apply (x : InfiniteAdeleRing K) :
+    InfiniteAdeleRing.continuousMulEquivMixedSpace K x =
+      InfiniteAdeleRing.ringEquiv_mixedSpace K x := by
+  unfold InfiniteAdeleRing.continuousMulEquivMixedSpace
+  exact InfiniteAdeleRing.homeomorphMixedSpace_apply K x
+
+/-- The inverse continuous multiplicative equivalence agrees with the inverse ring equivalence. -/
+@[simp]
+theorem InfiniteAdeleRing.continuousMulEquivMixedSpace_symm_apply
+    (x : mixedEmbedding.mixedSpace K) :
+    (InfiniteAdeleRing.continuousMulEquivMixedSpace K).symm x =
+      (InfiniteAdeleRing.ringEquiv_mixedSpace K).symm x := by
+  unfold InfiniteAdeleRing.continuousMulEquivMixedSpace
+  exact InfiniteAdeleRing.homeomorphMixedSpace_symm_apply K x
+
+variable {K} in
+/-- The infinite component of the principal adele of `x ∈ K`, read in the mixed space through
+`InfiniteAdeleRing.continuousAddEquivMixedSpace`, is the mixed embedding of `x`. -/
+-- Not `@[simp]`: `simp` rewrites the left-hand side with
+-- `InfiniteAdeleRing.continuousAddEquivMixedSpace_apply` and evaluates it coordinatewise.
+theorem AdeleRing.continuousAddEquivMixedSpace_algebraMap_fst [NumberField K] (x : K) :
+    InfiniteAdeleRing.continuousAddEquivMixedSpace K (algebraMap K (AdeleRing (𝓞 K) K) x).1 =
+      mixedEmbedding K x := by
+  rw [InfiniteAdeleRing.continuousAddEquivMixedSpace_apply, AdeleRing.algebraMap_fst_def,
+    InfiniteAdeleRing.mixedEmbedding_eq_algebraMap_comp]
+
 /-- The standard ring equivalence from the infinite adele ring to the Minkowski mixed space is
 continuous. -/
 @[continuity, fun_prop]
@@ -259,6 +304,19 @@ theorem AdeleRing.snd_mul (a b : AdeleRing R K) : (a * b).2 = a.2 * b.2 :=
   rfl
 
 variable {R K} in
+/-- The infinite component of the negative of an adele is the negative of its infinite component.
+-/
+@[simp]
+theorem AdeleRing.fst_neg (a : AdeleRing R K) : (-a).1 = -a.1 :=
+  rfl
+
+variable {R K} in
+/-- The finite component of the negative of an adele is the negative of its finite component. -/
+@[simp]
+theorem AdeleRing.snd_neg (a : AdeleRing R K) : (-a).2 = -a.2 :=
+  rfl
+
+variable {R K} in
 /-- The infinite component of a sum of adeles is the sum of their infinite components. -/
 @[simp]
 theorem AdeleRing.fst_add (a b : AdeleRing R K) : (a + b).1 = a.1 + b.1 :=
@@ -328,6 +386,8 @@ namespace TauCeti
 
 open NumberField
 
+section AdelicVector
+
 variable (R K : Type*) [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
   [IsFractionRing R K]
 
@@ -365,5 +425,36 @@ theorem adelicVectorEquiv_symm_apply_snd {n : Type*} (x : n → AdeleRing R K) (
     ((adelicVectorEquiv R K n).symm x).2 i = (x i).2 := by
   simpa only [adelicVectorEquiv_apply] using
     congrArg (fun y ↦ (y i).2) ((adelicVectorEquiv R K n).apply_symm_apply x)
+
+end AdelicVector
+
+section InvSqrtTwo
+
+variable (E : Type*) [Field E]
+
+/-- The infinite adele `1/√2` of a field `E`: at every infinite place `w`, its component is the
+image of `(√2)⁻¹` under `NumberField.InfinitePlace.Completion.ofReal w`. -/
+noncomputable def invSqrtTwo : InfiniteAdeleRing E := fun w ↦
+  InfinitePlace.Completion.ofReal w (√2)⁻¹
+
+/-- The component of `invSqrtTwo E` at an infinite place `w`, read in `ℂ` through `w`, is
+`1/√2`. -/
+@[simp]
+theorem extensionEmbedding_invSqrtTwo (w : InfinitePlace E) :
+    InfinitePlace.Completion.extensionEmbedding w (invSqrtTwo E w) = ((√2)⁻¹ : ℝ) :=
+  InfinitePlace.Completion.extensionEmbedding_ofReal w (√2)⁻¹
+
+/-- **`2 · r · r = 1`** for the infinite adele `r = 1/√2`. -/
+theorem two_mul_invSqrtTwo_mul_self : 2 * (invSqrtTwo E * invSqrtTwo E) = 1 := by
+  have hreal : (2 : ℝ) * ((√2)⁻¹ * (√2)⁻¹) = 1 := by
+    rw [← mul_inv, Real.mul_self_sqrt zero_le_two, mul_inv_cancel₀ two_ne_zero]
+  funext w
+  have h1 : (1 : InfiniteAdeleRing E) w = 1 :=
+    map_one (Pi.evalRingHom (fun v : InfinitePlace E ↦ v.Completion) w)
+  rw [InfiniteAdeleRing.mul_apply, InfiniteAdeleRing.ofNat_apply, InfiniteAdeleRing.mul_apply, h1,
+    invSqrtTwo, ← map_mul, ← map_ofNat (InfinitePlace.Completion.ofReal w), ← map_mul, hreal,
+    map_one]
+
+end InvSqrtTwo
 
 end TauCeti

@@ -14,9 +14,10 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 For a nonzero fractional ideal `I`, its finite adelic extension `finiteAdelicIdeal I` is the
 module `I Ô` over the integral finite adeles. It is defined independently of a generator.
 Any finite idele `t` representing `I` gives its usual local divisibility criterion, and exhibits
-`I Ô` as the image `t Ô` of the integral finite adeles under multiplication by `t`; so `I Ô` is
-compact when the local integer rings are. A finite adele supported at one place `v` lies in `I Ô`
-exactly when its `v`-component has valuation at most `exp (-ord_v I)`
+`I Ô` as the image `t Ô` of the integral finite adeles under multiplication by `t`, and as the
+preimage of `Ô` under multiplication by `t⁻¹`; so `I Ô` is open and closed, and compact when the
+local integer rings are. A finite adele supported at one place `v` lies in `I Ô` exactly when its
+`v`-component has valuation at most `exp (-ord_v I)`
 (`IsDedekindDomain.FiniteAdeleRing.single_mem_finiteAdelicIdeal_iff`).
 -/
 
@@ -99,6 +100,28 @@ theorem _root_.Units.coe_finiteAdelicIdeal_eq_image (t : 𝔸ᶠ[R, K]ˣ)
   (Set.ext fun _ ↦ mem_finiteAdelicIdeal_iff t ht).trans
     ((Units.mulLeft t).image_eq_preimage_symm _).symm
 
+/-- The finite adelic extension of a fractional ideal is the preimage of the integral finite adeles
+under multiplication by the inverse of any finite idele representing it. -/
+theorem _root_.Units.coe_finiteAdelicIdeal_eq_preimage (t : 𝔸ᶠ[R, K]ˣ)
+    {I : (FractionalIdeal R⁰ K)ˣ} (ht : toFractionalIdeal t = I) :
+    (finiteAdelicIdeal I : Set 𝔸ᶠ[R, K]) =
+      (fun x ↦ (↑t⁻¹ : 𝔸ᶠ[R, K]) * x) ⁻¹' (integralAdeles R K : Set 𝔸ᶠ[R, K]) :=
+  Set.ext fun _ ↦ mem_finiteAdelicIdeal_iff t ht
+
+/-- The finite adelic extension of a fractional ideal is open. -/
+theorem isOpen_finiteAdelicIdeal (I : (FractionalIdeal R⁰ K)ˣ) :
+    IsOpen (finiteAdelicIdeal I : Set 𝔸ᶠ[R, K]) := by
+  obtain ⟨t, ht⟩ := toFractionalIdeal_surjective I
+  rw [t.coe_finiteAdelicIdeal_eq_preimage ht]
+  exact (isOpen_integralAdeles R K).preimage (continuous_const.mul continuous_id)
+
+/-- The finite adelic extension of a fractional ideal is closed. -/
+theorem isClosed_finiteAdelicIdeal (I : (FractionalIdeal R⁰ K)ˣ) :
+    IsClosed (finiteAdelicIdeal I : Set 𝔸ᶠ[R, K]) := by
+  obtain ⟨t, ht⟩ := toFractionalIdeal_surjective I
+  rw [t.coe_finiteAdelicIdeal_eq_preimage ht]
+  exact (isClosed_integralAdeles R K).preimage (continuous_const.mul continuous_id)
+
 /-- The finite adelic extension of a fractional ideal is compact when every local integer ring is
 compact. -/
 theorem _root_.Units.isCompact_finiteAdelicIdeal
@@ -112,21 +135,12 @@ theorem _root_.Units.isCompact_finiteAdelicIdeal
 theorem closure_image_algebraMap_fractionalIdeal (I : (FractionalIdeal R⁰ K)ˣ) :
     closure ((algebraMap K 𝔸ᶠ[R, K]) '' (↑(I : FractionalIdeal R⁰ K) : Set K)) =
       (finiteAdelicIdeal I : Set 𝔸ᶠ[R, K]) := by
-  obtain ⟨t, ht⟩ := toFractionalIdeal_surjective I
-  have hpreimage : (finiteAdelicIdeal I : Set 𝔸ᶠ[R, K]) =
-      (fun x : 𝔸ᶠ[R, K] ↦ (↑t⁻¹ : 𝔸ᶠ[R, K]) * x) ⁻¹'
-        (integralAdeles R K : Set 𝔸ᶠ[R, K]) :=
-    Set.ext fun _ ↦ mem_finiteAdelicIdeal_iff t ht
-  have hopen := hpreimage ▸ (isOpen_integralAdeles R K).preimage
-    (continuous_const.mul continuous_id)
-  have hclosed := hpreimage ▸ (isClosed_integralAdeles R K).preimage
-    (continuous_const.mul continuous_id)
   have hideal : (↑(I : FractionalIdeal R⁰ K) : Set K) =
       (algebraMap K 𝔸ᶠ[R, K]) ⁻¹' (finiteAdelicIdeal I : Set 𝔸ᶠ[R, K]) :=
     Set.ext fun a ↦ (algebraMap_mem_finiteAdelicIdeal_iff I a).symm
   rw [hideal, Set.image_preimage_eq_inter_range]
-  exact le_antisymm (closure_minimal Set.inter_subset_left hclosed)
-    ((denseRange_algebraMap R K).open_subset_closure_inter hopen)
+  exact le_antisymm (closure_minimal Set.inter_subset_left (isClosed_finiteAdelicIdeal I))
+    ((denseRange_algebraMap R K).open_subset_closure_inter (isOpen_finiteAdelicIdeal I))
 
 /-- **Local membership in an adelic ideal.** The finite adele supported at the single place `v`
 with `v`-component `x` lies in `I Ô` exactly when `x` lies in the `v`-adic completion of `I`, that

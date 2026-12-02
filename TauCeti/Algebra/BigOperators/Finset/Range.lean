@@ -32,6 +32,9 @@ as those of noncrossing partitions, into sums over `Finset.range`.
 * `Finset.sum_range_sq_sub_eq`: the telescoping-square identity for successive differences.
 * `TauCeti.map_prod_iterate_div`, `TauCeti.map_sum_iterate_sub`: telescope the product or sum
   of the first `n` iterates of an endomorphism.
+* `TauCeti.prod_range_iterate_div_eq_one_of_iterate_eq`,
+  `TauCeti.sum_range_iterate_sub_eq_zero_of_iterate_eq`: the orbit product of `x / f x` (or sum of
+  `x - f x`) over `range n` is trivial when `f^[n] x = x`.
 * `Finset.prod_range_ite_even`, `Finset.sum_range_ite_even`: keeping only the even-indexed factors
   among the first `N` gives the first `(N + 1) / 2` values `g k` at the halved indices.
 * `sum_Ioo_eq_sum_range`: a sum over `Ioo 0 n` equals the sum over `range n` when the summand at
@@ -435,6 +438,16 @@ theorem map_prod_iterate_div {F M : Type*} [CommGroup M] [FunLike F M M] [Monoid
     f (∏ i ∈ Finset.range n, f^[i] x) / ∏ i ∈ Finset.range n, f^[i] x = f^[n] x / x := by
   simp only [map_prod, ← Finset.prod_div_distrib, ← Function.iterate_succ_apply']
   exact Finset.prod_range_div (fun i ↦ f^[i] x) n
+
+/-- If `f^[n] x = x` for a monoid endomorphism `f` of a commutative group, then the product of
+`f^[i] (x / f x)` over `i ∈ range n` telescopes to `1`. -/
+@[to_additive /-- If `f^[n] x = x` for an additive monoid endomorphism `f` of an additive
+commutative group, then the sum of `f^[i] (x - f x)` over `i ∈ range n` telescopes to `0`. -/]
+theorem prod_range_iterate_div_eq_one_of_iterate_eq {F M : Type*} [CommGroup M]
+    [FunLike F M M] [MonoidHomClass F M M] (f : F) {n : ℕ} {x : M} (hx : f^[n] x = x) :
+    ∏ i ∈ Finset.range n, f^[i] (x / f x) = 1 := by
+  simp only [iterate_map_div, ← Function.iterate_succ_apply, Finset.prod_range_div',
+    Function.iterate_zero_apply, hx, div_self']
 
 /-- Replacing a summation over `Finset.Ioo 0 n` by one over `Finset.range n`, provided the
 summand at `0` vanishes. -/

@@ -99,6 +99,9 @@ here.
 * `TauCeti.SeibergWitten.forall_ne_zero_of_tendstoLocallyUniformlyOn_of_setIntegral_ball_le`: a
   flat limit with quadratic defect growth has no zeros where it is a locally uniform limit of
   functions without zeros.
+* `TauCeti.SeibergWitten.norm_eq_one_and_eq_neg_phaseForm_of_tendstoLocallyUniformly`: a flat
+  limit with quadratic defect growth that is the locally uniform limit of functions without zeros
+  on balls of every radius is a gauge transform of the vacuum.
 
 ## References
 
@@ -520,6 +523,40 @@ theorem forall_ne_zero_of_tendstoLocallyUniformlyOn_of_setIntegral_ball_le
     sub_zero, MeasureTheory.setIntegral_const, smul_eq_mul, mul_one] at h
   rwa [MeasureTheory.measureReal_def, MeasureTheory.Measure.addHaar_ball μ y₀ (by linarith),
     ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity), ← hkl] at h
+
+include hkl he h₀ h₂₃ hQ h₂ hρ hu₀ hu₀₁ in
+/-- **Limits of zero-free sections are the vacuum.** Let `e` be a positively oriented unitary
+frame of `V = ℂ_base × ℂ_normal`, `J e₀ = e₁` and `J e₂ = e₃`, and `u₀` a unit spinor of the
+canonical line. Let `(b, α u₀)` be a solution of the flat limiting equations
+
+`∑ₖ c(eₖ) ∇_{eₖ} (α u₀) = 0`,  `F + ⋆F = ω / 8 - q(α u₀) / 2`,  `F = -db`,
+
+with a smooth connection form and a `C²` section with `|α| ≤ 1`, whose defect `1 - |α|²` has
+integral at most `C R²` over every ball of radius `R ≥ 1`. If `α` is the locally uniform limit of
+functions `F i` such that, for every radius `R`, infinitely many of them (frequently along `l`) are
+continuous and without zeros on the ball of radius `R` about `y₀`, then `|α| = 1` and
+`b = -Im (α⁻¹ dα)`. -/
+theorem norm_eq_one_and_eq_neg_phaseForm_of_tendstoLocallyUniformly
+    [MeasurableSpace V] [BorelSpace V] {μ : MeasureTheory.Measure V} [μ.IsAddHaarMeasure]
+    (hb : ContDiff ℝ ∞ b) (hα : ContDiff ℝ 2 α) (hα₁ : ∀ y, ‖α y‖ ≤ 1)
+    (hD : ∀ y, ∑ k, covariantDeriv b α y (e k) • ρ (ι Q (e k)) u₀ = 0)
+    (hF : ∀ y, (alternatingFormEquiv V 2).symm (-extDeriv b y) +
+        o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv b y)) =
+      (1 / 8 : ℝ) • J.kahlerForm -
+        (1 / 2 : ℝ) • (quadraticTwoForm o ρ hkl (α y • u₀) : ⋀[ℝ]^2 V))
+    {C : ℝ} (hC : ∀ y R, 1 ≤ R → ∫ x in Metric.ball y R, (1 - ‖α x‖ ^ 2) ∂μ ≤ C * R ^ 2)
+    {ι : Type*} {l : Filter ι} {F : ι → V → ℂ} (hconv : TendstoLocallyUniformly F α l)
+    {y₀ : V} (hFU : ∀ R, ∃ᶠ i in l,
+      ContinuousOn (F i) (Metric.ball y₀ R) ∧ ∀ x ∈ Metric.ball y₀ R, F i x ≠ 0) :
+    (∀ y, ‖α y‖ = 1) ∧ b = -phaseForm α := by
+  -- On every ball about `y₀` the section has no zeros, by Hurwitz's theorem.
+  have hα₀ (y : V) : α y ≠ 0 :=
+    forall_ne_zero_of_tendstoLocallyUniformlyOn_of_setIntegral_ball_le hkl he h₀ h₂₃ hQ h₂ hρ hu₀
+      hu₀₁ hb (hα.differentiable two_ne_zero) hD hF (hC y₀) Metric.isOpen_ball
+      ((tendstoLocallyUniformlyOn_univ.2 hconv).mono (Set.subset_univ _)) (hFU (dist y y₀ + 1)) y
+      (Metric.mem_ball.2 (lt_add_one _))
+  exact norm_eq_one_and_eq_neg_phaseForm_of_sum_covariantDeriv_smul_eq_zero hkl he h₀ h₂₃ hQ h₂
+    hρ hu₀ hu₀₁ (hb.differentiable (by simp)) hα hα₀ hα₁ hD hF hC
 
 end Classification
 

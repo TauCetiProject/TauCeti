@@ -10,7 +10,6 @@ public import Mathlib.MeasureTheory.Function.LpOrder
 public import TauCeti.MeasureTheory.Function.Lp.CastMeasure
 public import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 public import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
-public import TauCeti.MeasureTheory.Integral.Bochner.Subtype
 public import TauCeti.MeasureTheory.Integral.ComapSubtype
 
 /-!
@@ -266,7 +265,7 @@ theorem norm_restrictComapCLM_of_ae_restrict_compl_eq_zero (hs : MeasurableSet s
 theorem integral_extendByZeroComapₗᵢ [NormedSpace ℝ E] (hs : MeasurableSet s)
     (f₀ : Lp E p (μ.comap ((↑) : s → α))) :
     ∫ x, extendByZeroComapₗᵢ 𝕜 μ hs f₀ x ∂μ = ∫ x : s, f₀ x ∂(μ.comap ((↑) : s → α)) := by
-  rw [← integral_subtype_comap_of_ae_restrict_compl_eq_zero hs
+  rw [integral_eq_subtype_comap_of_ae_eq_zero hs
     (coeFn_extendByZeroComapₗᵢ_restrict_compl (𝕜 := 𝕜) hs f₀)]
   exact integral_congr_ae (coeFn_extendByZeroComapₗᵢ_comp_subtype (𝕜 := 𝕜) hs f₀)
 

@@ -28,7 +28,8 @@ sections are continuous (`ContinuousAt.add_section`, `ContinuousAt.smul_section`
 multiples use `Continuous.smul_totalSpace`), and a function with
 closed support inside an open set multiplies a section continuous on that set into a globally
 continuous section (`ContinuousOn.smul_section_of_tsupport`). For global continuity of
-fibrewise sums along a varying base map from another space, use `Continuous.add_totalSpace`.
+fibrewise sums and differences along a varying base map from another space, use
+`Continuous.add_totalSpace` and `Continuous.sub_totalSpace`.
 The continuous sections form `TauCeti.VectorBundle.continuousSectionsSubmodule`.
 
 A linear trivialization reconstructs a section from arbitrary model coordinates by
@@ -132,6 +133,43 @@ theorem Continuous.add_totalSpace
   continuous_iff_continuousAt.2 fun _ ↦ hs.continuousAt.add_totalSpace 𝕜 ht.continuousAt
 
 end MovingBase
+
+section MovingBaseSub
+
+variable {𝕜 B F : Type*} [NontriviallyNormedField 𝕜] [TopologicalSpace B]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] {E : B → Type*}
+  [∀ x, AddCommGroup (E x)] [∀ x, Module 𝕜 (E x)] [∀ x, TopologicalSpace (E x)]
+  [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle 𝕜 F E]
+
+variable {Y : Type*} [TopologicalSpace Y] {b : Y → B} {s t : ∀ y, E (b y)}
+  {u : Set Y} {y₀ : Y}
+
+variable (𝕜) in
+include 𝕜 in
+/-- The fibrewise difference of maps into a vector bundle over a common, possibly varying, base
+map, both continuous at a point within a set, is continuous there. -/
+theorem ContinuousWithinAt.sub_totalSpace
+    (hs : ContinuousWithinAt (fun y ↦ TotalSpace.mk' F (b y) (s y)) u y₀)
+    (ht : ContinuousWithinAt (fun y ↦ TotalSpace.mk' F (b y) (t y)) u y₀) :
+    ContinuousWithinAt (fun y ↦ TotalSpace.mk' F (b y) (s y - t y)) u y₀ := by
+  rw [FiberBundle.continuousWithinAt_totalSpace] at hs ht ⊢
+  obtain ⟨h, h₀⟩ :=
+    (trivializationAt F E (b y₀)).toPretrivialization.snd_apply_mk_op_eventuallyEq_and_eq 𝕜
+      (s := s) (t := t) (fun _ g ↦ g.map_sub) hs.1 (mem_baseSet_trivializationAt F E (b y₀))
+  exact ⟨hs.1, (hs.2.sub ht.2).congr_of_eventuallyEq h h₀⟩
+
+variable (𝕜) in
+include 𝕜 in
+/-- The fibrewise difference of continuous maps into a vector bundle over a common, possibly
+varying, base map is continuous. -/
+theorem Continuous.sub_totalSpace
+    (hs : Continuous (fun y ↦ TotalSpace.mk' F (b y) (s y)))
+    (ht : Continuous (fun y ↦ TotalSpace.mk' F (b y) (t y))) :
+    Continuous (fun y ↦ TotalSpace.mk' F (b y) (s y - t y)) :=
+  continuous_iff_continuousAt.2 fun _ ↦ (continuousWithinAt_univ _ _).1 <|
+    hs.continuousWithinAt.sub_totalSpace 𝕜 ht.continuousWithinAt
+
+end MovingBaseSub
 
 section Operations
 

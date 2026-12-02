@@ -14,6 +14,7 @@ public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 import Mathlib.CategoryTheory.Sites.Coverage
 import Mathlib.CategoryTheory.Sites.Hypercover.SheafOfTypes
 import TauCeti.CategoryTheory.Sites.Over.Basic
+import TauCeti.CategoryTheory.Sites.Sieves.Basic
 
 /-!
 # Prestack restriction, gluing, and closure properties
@@ -791,8 +792,8 @@ theorem IsPrestackFor.comp {J : GrothendieckTopology C} [F.IsPrestack J]
   let S₁ : Sieve S := Sieve.ofArrows Y p
   let S₂ : Sieve S := Sieve.ofArrows (fun jk : Σ j, ι j ↦ X jk.1 jk.2)
     (fun jk ↦ u jk.1 jk.2 ≫ p jk.1)
-  have hle : S₂ ≤ S₁ := (Sieve.generate_le_iff _ _).2 (Presieve.ofArrows_le_iff.2 fun jk ↦
-    ⟨Y jk.1, u jk.1 jk.2, p jk.1, Presieve.ofArrows.mk jk.1, rfl⟩)
+  have hle : S₂ ≤ S₁ := Sieve.ofArrows_le_iff.2 fun jk ↦
+    ⟨Y jk.1, u jk.1 jk.2, p jk.1, Presieve.ofArrows.mk jk.1, rfl⟩
   rw [← IsPrestackFor_generate_iff, isPrestackFor_iff_isSheafFor]
   intro M N
   refine Presieve.isSheafFor_trans (F.presheafHom M N)

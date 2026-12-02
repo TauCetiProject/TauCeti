@@ -32,6 +32,7 @@ partial-fraction expansion of a rational function with a pole of order `m` at `a
 ## Main results
 
 * `Polynomial.iteratedDeriv`: the iterated derivative of a polynomial function.
+* `Polynomial.iteratedDerivWithin`: the same within a set with unique derivatives.
 * `Polynomial.hasDerivAt_eval_div_eval`: the quotient rule `(P / Q)' = W(Q, P) / Q²`.
 * `Polynomial.differentiableOn_eval_div_eval`: a polynomial quotient `p / q` is differentiable on
   any set where `q` does not vanish.
@@ -62,6 +63,14 @@ protected theorem iteratedDeriv (p : 𝕜[X]) (n : ℕ) :
   | succ n ih =>
     rw [iteratedDeriv_succ', Function.iterate_succ_apply, ← ih]
     exact congrArg _ (funext fun x ↦ p.deriv)
+
+/-- On a set with unique derivatives, the `n`-th derivative within the set of a polynomial
+function is the function of the `n`-th formal derivative. -/
+protected theorem iteratedDerivWithin (p : 𝕜[X]) (n : ℕ) {s : Set 𝕜} (hs : UniqueDiffOn 𝕜 s)
+    {x : 𝕜} (hx : x ∈ s) :
+    iteratedDerivWithin n (fun x ↦ p.eval x) s x = (derivative^[n] p).eval x := by
+  have hp : ContDiff 𝕜 n fun x ↦ p.eval x := by simpa using p.contDiff_aeval (𝕜 := 𝕜) n
+  rw [iteratedDerivWithin_eq_iteratedDeriv hs hp.contDiffAt hx, Polynomial.iteratedDeriv]
 
 /-- The `n`-th derivative of a polynomial function at `x` is `n !` times the Hasse derivative of
 order `n` at `x`. -/

@@ -220,6 +220,14 @@ theorem sub_mem_Icc_of_productBoundary {lam μ γ : DominantWeight n} {h : Integ
   have hk := h.toGTPattern.rowWeight_mem_Icc k
   rwa [topRow_toGTPattern_of_productBoundary hb, rowWeight_toGTPattern_of_productBoundary hb] at hk
 
+/-- If an integer hive has boundary `(λ, μ, γ*)` with `μ` polynomial, then `λ ≤ γ` entrywise. -/
+theorem le_of_productBoundary_of_isPolynomial {lam μ γ : DominantWeight n} {h : IntegerHive n}
+    (hb : h.boundary = productBoundary lam μ γ) (hμ : μ.IsPolynomial) (k : Fin n) :
+    lam.val k ≤ γ.val k := by
+  have hk := (sub_mem_Icc_of_productBoundary hb k).1
+  have := (μ.isPolynomial_def.mp hμ) ⟨n - 1, by have := k.isLt; omega⟩
+  linarith
+
 /-- Inverse chart formula `TauCeti.prefixSum j lam.1 + ∑ k ∈ Finset.range i, P k j` reconstructing
 the hive value at `(i, j)` (`0 ≤ i ≤ j ≤ n`) from the side-`0` dominant weight `lam` and a
 Gelfand–Tsetlin pattern `P`. -/

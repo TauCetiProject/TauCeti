@@ -298,9 +298,8 @@ theorem isLocalization_resFixedPoints {U V : X.Opens} (hU : IsAffineOpen U)
   let := Scheme.sectionsMulSemiringAction σ hVσ
   let := (resFixedPoints hUσ hVσ h).toAlgebra
   let := (X.presheaf.map (homOfLE h).op).hom.toAlgebra
-  have : IsLocalization (Algebra.algebraMapSubmonoid Γ(X, U) (.powers r)) Γ(X, V) := by
-    rw [Algebra.algebraMapSubmonoid_powers]
-    exact hU.isLocalization_of_eq_basicOpen _ (homOfLE h) hV
+  have : IsLocalization.Away (algebraMap _ Γ(X, U) r) Γ(X, V) :=
+    hU.isLocalization_of_eq_basicOpen _ (homOfLE h) hV
   -- The images of the invariant sections are the sections fixed by every `g`.
   have hfix {W : X.Opens} (hW : W.IsInvariant σ) (a : Γ(X, W)) :
       letI := Scheme.sectionsMulSemiringAction σ hW

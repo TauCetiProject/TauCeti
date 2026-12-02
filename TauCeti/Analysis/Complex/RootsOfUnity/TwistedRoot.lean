@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.RingTheory.RootsOfUnity.Complex
+import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
 # The solutions of `z ^ n = (−1) ^ c`
@@ -25,6 +26,8 @@ For `c = 0` these are the `n`-th roots of unity, and for `c = 1` the `n`-th root
 * `TauCeti.exp_pi_mul_I_mul_div_pow`: `e^{πic/n}` solves `z^n = (−1)^c`.
 * `TauCeti.twistedRoot_pow`, `TauCeti.twistedRoot_injective`, `TauCeti.range_twistedRoot`: the
   `twistedRoot n c j` are the `n` distinct solutions of `z^n = (−1)^c`.
+* `TauCeti.sum_twistedRoot_pow_mul_inv_pow`: the twisted characters are orthogonal,
+  `∑_j z(j)^u z(j)^{−v} = n [u = v]` for `u, v ∈ [0, n)`.
 -/
 
 public section
@@ -87,5 +90,27 @@ theorem range_twistedRoot {n : ℕ} [NeZero n] (c : Fin 2) :
     (ξ := z / exp (π * I * (c : ℕ) / n))
     (by rw [div_pow, Set.mem_ofPred.1 hz, hr, div_self (pow_ne_zero _ (by norm_num))])
   exact ⟨⟨i, hi⟩, by rw [twistedRoot_def, h, mul_div_cancel₀ _ (Complex.exp_ne_zero _)]⟩
+
+/-- **The twisted characters are orthogonal.** For `u, v ∈ [0, n)`, the sum over the `n` twisted
+roots `z^n = (−1)^c` of `z^u z^{−v}` is `n` if `u = v` and `0` otherwise. -/
+theorem sum_twistedRoot_pow_mul_inv_pow {n : ℕ} (c : Fin 2) (u v : Fin n) :
+    ∑ j : Fin n, twistedRoot n c j ^ (u : ℕ) * (twistedRoot n c j ^ (v : ℕ))⁻¹ =
+      if u = v then (n : ℂ) else 0 := by
+  have hn : n ≠ 0 := u.pos.ne'
+  have hζ := isPrimitiveRoot_exp n hn
+  -- The twist factors out, leaving the character sum of `ζ ^ (u - v)`.
+  have hterm (j : Fin n) : twistedRoot n c j ^ (u : ℕ) * (twistedRoot n c j ^ (v : ℕ))⁻¹ =
+      exp (π * I * (c : ℕ) / n) ^ (u : ℕ) * (exp (π * I * (c : ℕ) / n) ^ (v : ℕ))⁻¹ *
+        (exp (2 * π * I / n) ^ ((u : ℤ) - v)) ^ (j : ℕ) := by
+    rw [zpow_sub₀ (hζ.ne_zero hn), zpow_natCast, zpow_natCast, twistedRoot_def]
+    simp only [mul_pow, div_pow, mul_inv, ← pow_mul]
+    ring
+  have hdvd : (n : ℤ) ∣ (u : ℤ) - v ↔ u = v :=
+    ⟨fun h ↦ Fin.ext ((Nat.modEq_iff_dvd.2 h).symm.eq_of_lt_of_lt u.isLt v.isLt),
+      fun h ↦ by simp [h]⟩
+  simp_rw [hterm, ← Finset.mul_sum, hζ.sum_zpow_pow_eq, hdvd]
+  split_ifs with huv
+  · simp [huv]
+  · exact mul_zero _
 
 end TauCeti

@@ -104,6 +104,9 @@ inequality of `Set.ncard` (`Set.encard_eq_encard_iff_ncard_eq_ncard`,
 A set of lists built from an optional empty list `[]` and disjoint `List.cons a` images over a
 finite set `T` has cardinality `(if P then 1 else 0) + ∑ a ∈ hT.toFinset, (S a).ncard`
 (`Set.ncard_nil_union_biUnion_cons`).
+
+The preimage of a finite set `S` with finite fibres is counted fibrewise as
+`∑ y ∈ hS.toFinset, (f ⁻¹' {y}).ncard` (`Set.ncard_preimage_eq_sum_ncard_preimage_singleton`).
 -/
 
 public section
@@ -518,6 +521,16 @@ theorem InjOn.encard_inter_preimage_singleton {α β : Type*} {f : α → β} {s
     (hf : InjOn f s) (y : β) : (s ∩ f ⁻¹' {y}).encard = (f '' s).indicator 1 y := by
   rw [← (hf.mono inter_subset_left).encard_image, image_inter_preimage]
   by_cases hy : y ∈ f '' s <;> simp [hy]
+
+/-- The cardinality of the preimage of a finite set `S` with finite fibres is the sum of the
+cardinalities of the fibres over `S`. -/
+theorem ncard_preimage_eq_sum_ncard_preimage_singleton {α β : Type*} (f : α → β)
+    {S : Set β} (hS : S.Finite) (hf : ∀ y ∈ S, (f ⁻¹' {y}).Finite) :
+    (f ⁻¹' S).ncard = ∑ y ∈ hS.toFinset, (f ⁻¹' {y}).ncard := by
+  have hpair : S.PairwiseDisjoint fun y => f ⁻¹' {y} := fun y _ z _ hyz =>
+    Disjoint.preimage f (disjoint_singleton.2 hyz)
+  rw [← Set.biUnion_preimage_singleton f S, hS.ncard_biUnion hf hpair,
+    finsum_mem_eq_finite_toFinset_sum _ hS]
 
 end Set
 

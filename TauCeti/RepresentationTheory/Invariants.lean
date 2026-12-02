@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
 public import Mathlib.CategoryTheory.Limits.Preserves.Filtered
 public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RepresentationTheory.Irreducible
+public import Mathlib.RepresentationTheory.Subrepresentation
 import Mathlib.Algebra.Category.ModuleCat.Free
 import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
 import Mathlib.Algebra.Category.ModuleCat.Projective
@@ -22,6 +23,7 @@ import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.Finsupp
 import TauCeti.RepresentationTheory.Intertwining
+import TauCeti.RepresentationTheory.Subrepresentation
 
 /-!
 # Invariants of group representations
@@ -131,6 +133,11 @@ first variable: its invariants are `Tor'ₙ(N, M^G)`.
   homomorphism gives the direct sum of the restrictions.
 * `Representation.map_subtype_invariants_subrepresentation`: the invariants of the restriction to
   a `G`-stable submodule `W` are `ρ.invariants ⊓ W`.
+* `Representation.invariantsSubrepresentation`: the invariants `V^G` as a subrepresentation, on
+  which `G` acts trivially (`instIsTrivialToRepresentationInvariantsSubrepresentation`); it is
+  `⊤` exactly when the action is trivial (`invariantsSubrepresentation_eq_top_iff`).
+* `Representation.exists_isIrreducible_mem_of_mem_invariants`: over a field, every nonzero
+  invariant vector lies in an irreducible subrepresentation.
 * `Representation.tmul_mem_invariants_tprod`: the tensor product of invariant vectors is
   invariant.
 * `Representation.finrank_invariants_tprod_of_comp`: invariant dimensions of tensor products may
@@ -359,7 +366,55 @@ theorem map_subtype_invariants_subrepresentation :
   rintro ⟨x, hx, rfl⟩
   exact ⟨(ρ.mem_invariants_subrepresentation hW).1 hx, x.property⟩
 
+/-- The invariants `V^G` as a subrepresentation. -/
+noncomputable def invariantsSubrepresentation : Subrepresentation ρ where
+  toSubmodule := ρ.invariants
+  apply_mem_toSubmodule g v hv := by
+    rw [mem_invariants] at hv ⊢
+    intro h
+    rw [hv g, hv h]
+
+@[simp]
+theorem toSubmodule_invariantsSubrepresentation :
+    ρ.invariantsSubrepresentation.toSubmodule = ρ.invariants :=
+  (rfl)
+
+@[simp]
+theorem mem_invariantsSubrepresentation {v : V} :
+    v ∈ ρ.invariantsSubrepresentation ↔ ∀ g, ρ g v = v :=
+  Iff.rfl
+
+/-- The group acts trivially on the invariants subrepresentation. -/
+instance instIsTrivialToRepresentationInvariantsSubrepresentation :
+    ρ.invariantsSubrepresentation.toRepresentation.IsTrivial :=
+  ⟨fun g ↦ LinearMap.ext fun v ↦ Subtype.ext <| by
+    rw [Subrepresentation.coe_toRepresentation_apply, LinearMap.id_apply]
+    exact ρ.mem_invariantsSubrepresentation.1 (Subrepresentation.mem_toSubmodule.1 v.property) g⟩
+
+/-- The invariants are the whole representation exactly when the action is trivial. -/
+theorem invariantsSubrepresentation_eq_top_iff :
+    ρ.invariantsSubrepresentation = ⊤ ↔ ρ = trivial k G V := by
+  refine ⟨fun h ↦ ?_, fun h ↦ eq_top_iff.2 fun v _ ↦
+    (ρ.mem_invariantsSubrepresentation).2 fun g ↦ by rw [h, trivial_apply]⟩
+  ext g v
+  have hv : v ∈ ρ.invariantsSubrepresentation := by
+    rw [h]
+    exact Submodule.mem_top
+  simpa using (ρ.mem_invariantsSubrepresentation).1 hv g
+
 end Subrepresentation
+
+/-- **Invariant vectors lie in irreducible subrepresentations.** Every nonzero invariant vector of
+a representation over a field lies in some irreducible subrepresentation. -/
+theorem exists_isIrreducible_mem_of_mem_invariants {k G V : Type*} [Field k] [Group G]
+    [AddCommGroup V] [Module k V] {ρ : Representation k G V} {v : V} (hv : v ∈ ρ.invariants)
+    (hv0 : v ≠ 0) :
+    ∃ U : Subrepresentation ρ, U.toRepresentation.IsIrreducible ∧ v ∈ U.toSubmodule := by
+  let U : Subrepresentation ρ := Subrepresentation.spanSingleton v fun g ↦
+    ⟨1, by rw [one_smul]; exact (mem_invariants ρ v).1 hv g⟩
+  refine ⟨U, isIrreducible_of_finrank_eq_one _ ?_, Subrepresentation.self_mem_spanSingleton v _⟩
+  rw [Subrepresentation.toSubmodule_spanSingleton]
+  exact finrank_span_singleton hv0
 
 section Quotient
 

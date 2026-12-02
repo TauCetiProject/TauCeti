@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.SeibergWitten.DiscCharge.RootSupport
+public import TauCeti.Analysis.PDE.SeibergWitten.DiscCharge.Root.Support
 public import TauCeti.Analysis.Polynomial.ContinuityOfRoots.RootGraph
 
 /-!
@@ -50,7 +50,7 @@ of points of the tube at which `|α|² ≤ σ` for a fixed `σ < 1`, such as mar
 (`TauCeti.SeibergWitten.mem_rootGraph_of_tendsto_of_normSq_le`).
 
 The inputs that the coupled equations have to supply are hypotheses here, as in
-`TauCeti.Analysis.PDE.SeibergWitten.DiscCharge.RootSupport`: the smallness of the Newton variance,
+`TauCeti.Analysis.PDE.SeibergWitten.DiscCharge.Root.Support`: the smallness of the Newton variance,
 the off-zero bound, the positivity of the winding number of the field around its zeros, and the
 uniform convergence of the coefficients of the Newton polynomials.
 
