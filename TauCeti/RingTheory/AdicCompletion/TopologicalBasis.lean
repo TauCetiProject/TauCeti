@@ -14,6 +14,7 @@ public import Mathlib.RingTheory.Regular.RegularSequence
 import Mathlib.RingTheory.AdicCompletion.Functoriality
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 import TauCeti.RingTheory.AdicCompletion.Finite
+import TauCeti.RingTheory.Ideal.SpanPair
 import TauCeti.RingTheory.Regular.Pair
 
 /-!
@@ -149,6 +150,7 @@ theorem coord_b_self (i : ι) : c.coord i (c.b i) = 1 := by
   simpa using c.dual i (Finsupp.single i 1)
 
 /-- The `i`-th coordinate functional vanishes on `c.b j` for `i ≠ j`. -/
+@[simp]
 theorem coord_b_ne {i j : ι} (h : i ≠ j) : c.coord i (c.b j) = 0 := by
   simpa [Finsupp.single_eq_of_ne h] using c.dual i (Finsupp.single j 1)
 
@@ -234,18 +236,6 @@ theorem ext [IsHausdorff I S] {c₁ c₂ : AdicBasis ι I A} (h : ∀ i : ι, c�
 end AdicBasis
 
 /-! ### Existence of `(p, z)`-adic topological bases and finite freeness -/
-
-/-- For any `p, z : S` and `m n : ℕ`, `(p, z) ^ (m + n) ≤ (p ^ m, z ^ n)`. -/
-theorem span_pair_pow_add_le_span_pow_pair {S : Type*} [CommSemiring S] (p z : S) (m n : ℕ) :
-    Ideal.span {p, z} ^ (m + n) ≤ Ideal.span {p ^ m, z ^ n} := by
-  simp only [Ideal.span_insert, ← Ideal.span_singleton_pow]
-  exact Ideal.sup_pow_add_le_pow_sup_pow
-
-/-- For any `p, z : S` and `n : ℕ`, `(p ^ n, z ^ n) ≤ (p, z) ^ n`. -/
-theorem span_pow_pair_le_span_pair_pow {S : Type*} [CommSemiring S] (p z : S) (n : ℕ) :
-    Ideal.span {p ^ n, z ^ n} ≤ Ideal.span {p, z} ^ n := by
-  simp only [Ideal.span_insert, ← Ideal.span_singleton_pow]
-  exact sup_le (Ideal.pow_right_mono le_sup_left n) (Ideal.pow_right_mono le_sup_right n)
 
 /-- **Existence of an `I`-adic topological basis.** Let `S` be complete for a maximal ideal
 `I = (p, z)`, and let `M` be an `S`-module on which `p` is zero or regular (`hp`) and `z` is
