@@ -204,7 +204,10 @@ theorem circleExp_app_apply {U : Opens (TopCat.of M)} (f : C^∞⟮IM, U; 𝓘(�
         (no_index ((@Additive.toMul C^∞⟮IM, U; 𝓡 1, Circle⟯)
           ((circleExp IM M p).hom.app (op U) f))) x =
       Circle.exp (2 * π / p * f x) := by
-  rw [← AddCircle.toCircle_apply_mk, ← coeAddCircle_app_apply f x]
+  rw [← coeAddCircle_comp_addCircleIsoCircle_hom, ← AddCircle.toCircle_apply_mk,
+    ← coeAddCircle_app_apply f x]
+  -- The component of a composite of sheaf morphisms at `U` is the composite of the components,
+  -- and a composite in `AddCommGrpCat` applies its factors in turn, both by definition.
   exact addCircleIsoCircle_hom_app_apply _ x
 
 variable (IM M p)
