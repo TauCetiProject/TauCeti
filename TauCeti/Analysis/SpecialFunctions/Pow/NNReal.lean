@@ -136,6 +136,7 @@ On a seminormed group, `x ↦ c * ‖x‖₊ ^ a` tends to `0` at `0` for every 
 * `ENNReal.min_le_rpow_one_sub_mul_rpow`: `min x y ≤ x ^ (1 - p) * y ^ p` for `p ∈ [0, 1]`.
 * `ENNReal.rpow_le_rpow_of_nonpos`: `x ≤ y` gives `y ^ z ≤ x ^ z` for `z ≤ 0`.
 * `ENNReal.rpow_le_self_of_one_le`: `x ^ z ≤ x` for `1 ≤ x` and `z ≤ 1`.
+* `ENNReal.rpow_inv_sub_inv_ne_top`: `a ^ (1/q - 1/p)` is finite for finite `a` and `0 < q ≤ p`.
 * `ENNReal.rpow_le_rpow_sub_mul_rpow`: `a ^ (p - q) ≤ b ^ (p - q)` gives
   `a ^ p ≤ b ^ (p - q) * a ^ q` for `a ≠ ∞` and `0 < p`.
 * `ENNReal.eventually_forall_mem_Icc_rpow_le_add`: `y ^ d ≤ x ^ d + ε` for `y ∈ [x, z]` and `z`
@@ -362,6 +363,17 @@ theorem rpow_le_rpow_of_nonpos {x y : ℝ≥0∞} {z : ℝ} (hxy : x ≤ y) (hz 
 `Real.rpow_le_self_of_one_le`. No sign condition on the exponent is needed. -/
 theorem rpow_le_self_of_one_le {x : ℝ≥0∞} {z : ℝ} (hx : 1 ≤ x) (hz : z ≤ 1) : x ^ z ≤ x :=
   (rpow_le_rpow_of_exponent_le hx hz).trans_eq (rpow_one x)
+
+/-- For finite `a` and exponents `0 < q ≤ p` in `ℝ≥0∞`, the power `a ^ (1/q - 1/p)` is finite,
+since the exponent is nonnegative (with `1/∞` read as `0`). With `a = |Ω|` it is the factor of
+Hölder's inequality comparing the `L^q` and `Lᵖ` norms on a domain of finite measure. -/
+theorem rpow_inv_sub_inv_ne_top {a : ℝ≥0∞} (ha : a ≠ ∞) {q p : ℝ≥0∞} (hq : q ≠ 0) (hqp : q ≤ p) :
+    a ^ (q.toReal⁻¹ - p.toReal⁻¹) ≠ ∞ := by
+  refine ENNReal.rpow_ne_top_of_nonneg (sub_nonneg.2 ?_) ha
+  rcases eq_or_ne p ∞ with rfl | hp
+  · simp
+  · exact inv_anti₀ (ENNReal.toReal_pos hq (ne_top_of_le_ne_top hp hqp))
+      (ENNReal.toReal_mono hp hqp)
 
 /-- Since `a ^ p = a ^ (p - q) * a ^ q` for `a ≠ 0, ∞`, a bound `a ^ (p - q) ≤ b ^ (p - q)` gives
 `a ^ p ≤ b ^ (p - q) * a ^ q`, trading the power `p` of `a` for the power `q`. For `0 < p` the
