@@ -27,6 +27,8 @@ of the Schwartz reconstructions gives density of the smooth sections.
 
 ## Main declarations
 
+* `TauCeti.SquareChartPartition.forall_memSobolev_iff_singularSupport_eq_empty`: a distributional
+  section lies in every Sobolev order exactly when its singular support is empty.
 * `TauCeti.SquareChartPartition.exists_contMDiffSection_reconstruction_schwartzMap`:
   a Schwartz reconstruction is the distributional section of a smooth section.
 * `TauCeti.SquareChartPartition.ofContMDiffSection`: the canonical linear map of smooth sections
@@ -56,25 +58,29 @@ variable {ι : Type*} [Fintype ι]
 variable (A : SquareChartPartition ι I (G →L[ℝ] ℝ)
   (fun x ↦ W x →L[ℝ] DensityBundle I M x))
 
+omit [SigmaCompactSpace M] in
+/-- A distributional section lies in every real Sobolev order exactly when its singular support is
+empty. -/
+theorem forall_memSobolev_iff_singularSupport_eq_empty {T} :
+    (∀ s, A.MemSobolev s T) ↔ BundleTest.singularSupport I T = ∅ := by
+  simp only [A.memSobolev_iff_forall_isLocallySobolevAt, eq_empty_iff_forall_notMem,
+    BundleTest.notMem_singularSupport_iff_eventually_forall_isLocallySobolevAt]
+  exact ⟨fun h _ ↦ .of_forall fun y s ↦ h s y, fun h s x ↦ (h x).self_of_nhds s⟩
+
 /-- A reconstruction of Schwartz functions on the charts represents an actual smooth section. -/
 theorem exists_contMDiffSection_reconstruction_schwartzMap
     (f : ι × Fin (Module.finrank ℝ (G →L[ℝ] ℝ)) → 𝓢(E, ℂ)) :
     ∃ u : Cₛ^∞⟮I; G, W⟯,
-      A.reconstruction (fun k ↦ (f k : 𝓢'(E, ℂ))) = BundleDistribution.ofSection I G u := by
-  apply (BundleDistribution.singularSupport_eq_empty_iff_exists_contMDiffSection).1
-  refine eq_empty_iff_forall_notMem.2 fun x ↦
-    BundleTest.notMem_singularSupport_iff_eventually_forall_isLocallySobolevAt.2 ?_
-  exact Filter.Eventually.of_forall fun y t ↦
-    (A.memSobolev_iff_forall_isLocallySobolevAt.1 (A.memSobolev_reconstruction_schwartzMap t f)) y
+      A.reconstruction (fun k ↦ (f k : 𝓢'(E, ℂ))) = BundleDistribution.ofSection I G u :=
+  BundleDistribution.singularSupport_eq_empty_iff_exists_contMDiffSection.1 <|
+    A.forall_memSobolev_iff_singularSupport_eq_empty.1 fun t ↦
+      A.memSobolev_reconstruction_schwartzMap t f
 
 /-- The distributional section represented by a smooth section is in every real Sobolev order. -/
 theorem memSobolev_ofSection (s : ℝ) (u : Cₛ^∞⟮I; G, W⟯) :
-    A.MemSobolev s (BundleDistribution.ofSection I G u) := by
-  refine A.memSobolev_iff_forall_isLocallySobolevAt.2 fun x ↦ ?_
-  have h := (BundleTest.notMem_singularSupport_iff_eventually_forall_isLocallySobolevAt
-    (x := x) (T := BundleDistribution.ofSection I G u)).1
-    (by simp [BundleDistribution.singularSupport_ofSection_eq_empty u.contMDiff])
-  exact (Filter.Eventually.self_of_nhds h) s
+    A.MemSobolev s (BundleDistribution.ofSection I G u) :=
+  A.forall_memSobolev_iff_singularSupport_eq_empty.2
+    (BundleDistribution.singularSupport_ofSection_eq_empty u.contMDiff) s
 
 /-- The canonical real-linear map from smooth sections to the distributional Sobolev space. -/
 def ofContMDiffSection (s : ℝ) : Cₛ^∞⟮I; G, W⟯ →ₗ[ℝ] A.sobolevSpace s where
