@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.MeasureTheory.Integral.Marginal
 import TauCeti.Analysis.Sobolev.Trace.Interval
 import TauCeti.Data.ENNReal.Mul
-import TauCeti.Logic.Function.Update
+import TauCeti.Data.Finset.Update
 import TauCeti.MeasureTheory.Integral.Lebesgue.Add
 import TauCeti.MeasureTheory.Integral.Lebesgue.Norm
 
