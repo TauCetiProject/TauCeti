@@ -20,6 +20,8 @@ those results can be read for `volume`.
 ## Main results
 
 * An instance stating that the volume on the unit circle `UnitAddCircle` is a probability measure.
+* `TauCeti.UnitAddCircle.haarAddCircle_eq_volume`: on the unit circle the Haar probability
+  measure is the volume.
 * `TauCeti.UnitAddTorus.volume_eq_pi_haarAddCircle`: the volume on the unit torus is the product of
   the Haar probability measures on its circle factors.
 * `TauCeti.UnitAddTorus.mFourierCoeff_eq_integral_volume`: the Fourier coefficients on the unit
@@ -48,6 +50,11 @@ instance : IsProbabilityMeasure (volume : Measure UnitAddCircle) :=
 
 namespace UnitAddCircle
 
+/-- On the unit circle `ℝ / ℤ`, of length one, the Haar probability measure is the volume. -/
+theorem haarAddCircle_eq_volume :
+    (AddCircle.haarAddCircle : Measure UnitAddCircle) = volume := by
+  rw [AddCircle.volume_eq_smul_haarAddCircle, ENNReal.ofReal_one, one_smul]
+
 /-- **An interval of length `n` covers the circle `n` times**: Lebesgue measure on `(a, a + n]`,
 pushed to the circle `ℝ / ℤ`, is `n` times the Haar probability measure. -/
 theorem map_coe_restrict_Ioc (a : ℝ) (n : ℕ) :
@@ -61,7 +68,7 @@ theorem map_coe_restrict_Ioc (a : ℝ) (n : ℕ) :
       rw [← add_assoc, Ioc_union_Ioc_eq_Ioc (by linarith [n.cast_nonneg (α := ℝ)]) (by linarith)]
     rw [hU, Measure.restrict_union (Ioc_disjoint_Ioc_of_le le_rfl) measurableSet_Ioc,
       Measure.map_add _ _ (by fun_prop), ih, (UnitAddCircle.measurePreserving_mk (a + n)).map_eq,
-      AddCircle.volume_eq_smul_haarAddCircle, ENNReal.ofReal_one, one_smul]
+      ← haarAddCircle_eq_volume]
     push_cast
     rw [add_smul, one_smul]
 
