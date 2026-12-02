@@ -88,7 +88,7 @@ theorem mass_massRestrict_integrationCurrent_comp_extDerivCLM_eq_perimeter (hA :
       (extDerivCLM : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _)) = TauCeti.perimeter volume Ω A := by
   let T := massRestrict (o.integrationCurrent Ω) (hA.preimage measurable_subtypeVal) ∘L
     (extDerivCLM : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _)
-  let e := o.volumeFormInteriorLinearIsometryEquiv
+  let e := o.volumeFormContractionLinearIsometryEquiv
   let C : 𝓓(Ω, E) →L[ℝ] 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) :=
     postcompCLM e.toContinuousLinearEquiv.toContinuousLinearMap
   have hC : C = postcompCLM o.volumeFormL.curryLeft := by

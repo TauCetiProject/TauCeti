@@ -461,7 +461,7 @@ theorem alternatingFormInner_wedge_curryLeft_add_formHodgeStar (hkk : 2 + 2 = fi
     o.inner_ιMulti_twoVectorContraction_add_hodgeStar hkk hT x, inner_ιMulti_ιMulti]
   simp [real_inner_comm (o.hodgeStar hkk x), inner_hodgeStar_apply]
 
-section VolumeFormInterior
+section VolumeFormContraction
 
 open ContinuousAlternatingMap
 
@@ -506,7 +506,7 @@ theorem norm_volumeFormL_curryLeft (v : E) : ‖o.volumeFormL.curryLeft v‖ = �
 
 /-- Contraction with the oriented volume form identifies vectors isometrically with
 continuous alternating forms of codimension one, equipped with the comass norm. -/
-def volumeFormInteriorLinearIsometryEquiv : E ≃ₗᵢ[ℝ] E [⋀^Fin k]→L[ℝ] ℝ := by
+def volumeFormContractionLinearIsometryEquiv : E ≃ₗᵢ[ℝ] E [⋀^Fin k]→L[ℝ] ℝ := by
   letI : FiniteDimensional ℝ E := FiniteDimensional.of_fact_finrank_eq_succ k
   let P : E →ₗᵢ[ℝ] E [⋀^Fin k]→L[ℝ] ℝ :=
     ⟨o.volumeFormL.curryLeft.toLinearMap, o.norm_volumeFormL_curryLeft⟩
@@ -521,9 +521,9 @@ def volumeFormInteriorLinearIsometryEquiv : E ≃ₗᵢ[ℝ] E [⋀^Fin k]→L[�
 
 /-- The volume-form isometry sends a vector to contraction by that vector. -/
 @[simp]
-theorem volumeFormInteriorLinearIsometryEquiv_apply (v : E) :
-    o.volumeFormInteriorLinearIsometryEquiv v = o.volumeFormL.curryLeft v := (rfl)
+theorem volumeFormContractionLinearIsometryEquiv_apply (v : E) :
+    o.volumeFormContractionLinearIsometryEquiv v = o.volumeFormL.curryLeft v := (rfl)
 
-end VolumeFormInterior
+end VolumeFormContraction
 
 end Orientation
