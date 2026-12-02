@@ -30,10 +30,10 @@ Sandwiching any continuous linear map `T` with `T x ≠ 0` between `rankOneDivNo
 `TauCeti.rankOneDivNormSq_mul_mul_rankOne`). Both `rankOne` and `rankOneDivNormSq`
 are compact operators (`InnerProductSpace.isCompactOperator_rankOne`,
 `TauCeti.isCompactOperator_rankOneDivNormSq`). A rank-one operator has rank at most one
-(`InnerProductSpace.rank_rankOne_le`), so a sum of `n` of them has rank at most `n`
-(`InnerProductSpace.rank_sum_rankOne_le`). For orthonormal families `(eᵢ)` and `(fᵢ)` the finite
-partial isometries `Σ_{i ∈ s} eᵢ ⊗ fᵢ*` are contractions (`Orthonormal.norm_sum_rankOne_le_one`),
-and an operator `T = Σᵢ cᵢ fᵢ ⊗ eᵢ*` sends `eₖ` to `cₖ fₖ`
+(`ContinuousLinearMap.rank_smulRight_le`, `InnerProductSpace.rank_rankOne_le`), so a sum of
+`n` of them has rank at most `n` (`InnerProductSpace.rank_sum_rankOne_le`). For orthonormal
+families `(eᵢ)` and `(fᵢ)` the finite partial isometries `Σ_{i ∈ s} eᵢ ⊗ fᵢ*` are contractions
+(`Orthonormal.norm_sum_rankOne_le_one`), and an operator `T = Σᵢ cᵢ fᵢ ⊗ eᵢ*` sends `eₖ` to `cₖ fₖ`
 (`Orthonormal.apply_eq_of_hasSum_smul_rankOne`).
 
 Over the reals, the symmetric operator `u ↦ ⟪a, u⟫ b + ⟪b, u⟫ a` sends a nonzero `a` to a vector
@@ -115,6 +115,21 @@ theorem norm_rankOneDivNormSq (y : F) (x : E) :
 
 end TauCeti
 
+namespace ContinuousLinearMap
+
+/-- The rank-one operator `z ↦ f z • y` has rank at most one. -/
+theorem rank_smulRight_le {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜 F] (f : StrongDual 𝕜 E) (y : F) :
+    (f.smulRight y).rank ≤ 1 := by
+  calc _ ≤ Module.rank 𝕜 (Submodule.span 𝕜 ({y} : Set F)) :=
+        Submodule.rank_mono (by
+          rintro z ⟨x, rfl⟩
+          exact Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_singleton y)))
+    _ ≤ 1 := by simpa using rank_span_le ({y} : Set F)
+
+end ContinuousLinearMap
+
 namespace InnerProductSpace
 
 /-- Every rank-one operator is compact. -/
@@ -130,13 +145,8 @@ theorem isCompactOperator_rankOne {𝕜 E F : Type*} [RCLike 𝕜]
 theorem rank_rankOne_le {𝕜 E F : Type*} [RCLike 𝕜]
     [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
     [SeminormedAddCommGroup F] [InnerProductSpace 𝕜 F] (x : E) (y : F) :
-    (rankOne 𝕜 x y).rank ≤ 1 := by
-  calc _ ≤ Module.rank 𝕜 (Submodule.span 𝕜 ({x} : Set E)) :=
-        Submodule.rank_mono (by
-          rintro z ⟨w, rfl⟩
-          rw [ContinuousLinearMap.coe_coe, rankOne_apply]
-          exact Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_singleton x)))
-    _ ≤ 1 := by simpa using rank_span_le ({x} : Set E)
+    (rankOne 𝕜 x y).rank ≤ 1 :=
+  (innerSL 𝕜 y).rank_smulRight_le x
 
 /-- A finite sum `Σ_{i ∈ s} xᵢ ⊗ yᵢ*` of rank-one operators has rank at most `|s|`. -/
 theorem rank_sum_rankOne_le {𝕜 E F ι : Type*} [RCLike 𝕜]
