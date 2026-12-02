@@ -49,7 +49,8 @@ private theorem cutoff_bounds (D : AdmissibleData P vacuumBound x) :
 private theorem cutoff_large (D : AdmissibleData P vacuumBound x) : (10 ^ 12 : ℝ) ^ 4 ≤ x :=
   (pow_le_pow_left₀ (by positivity) (le_max_left _ _) 4).trans D.cutoff_bounds
 
-private theorem conductor_le (D : AdmissibleData P vacuumBound x) :
+/-- The product of the quadratic conductor and cyclotomic order is at most `x^12`. -/
+theorem conductor_le (D : AdmissibleData P vacuumBound x) :
     (P.d : ℝ) * P.q₁ (22 * D.e) ≤ (x : ℝ) ^ 12 := by
   apply P.d_mul_q₁_le_pow_twelve D.cutoff_bounds
   have h := pow_le_pow_left₀ (by positivity : 0 ≤ (2 : ℝ) ^ D.e) D.length_mem.2 22
@@ -58,7 +59,8 @@ private theorem conductor_le (D : AdmissibleData P vacuumBound x) :
     _ = _ := by rw [sq_sqrt (Nat.cast_nonneg x)]
   simpa only [← pow_mul', mul_pow, hsq] using h
 
-private theorem host_place_count_le (D : AdmissibleData P vacuumBound x) :
+/-- The number of infinite places of the cyclotomic host is at most `x^12`. -/
+theorem host_place_count_le (D : AdmissibleData P vacuumBound x) :
     (Fintype.card (InfinitePlace (P.hostField (22 * D.e))) : ℝ) ≤ (x : ℝ) ^ 12 := by
   rw [Fintype.card_congr (P.hostPlaceEquiv (22 * D.e)), ZMod.card_units_eq_totient]
   calc
