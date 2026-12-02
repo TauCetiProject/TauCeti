@@ -71,14 +71,10 @@ theorem mem_normOneClassSubgroup_of_mem_sIdeles {x : N} (hx : (x : I) ∈ U) :
   rw [normOneClassSubgroup_def]
   exact Subgroup.mem_sup_right (Subgroup.mem_subgroupOf.mpr hx)
 
-private theorem toClassGroup_comp_toFiniteIdele_surjective : Function.Surjective classOfIdele := by
-  intro a
-  obtain ⟨u, hu⟩ := toClassGroup_surjective (K := L) a
-  exact ⟨IdeleGroup.ofFiniteIdele (𝓞 L) L u, by simpa using hu⟩
-
 private theorem toClassGroup_comp_toFiniteIdele_ker_le (σ : L ≃ₐ[K] L) :
     MonoidHom.ker classOfIdele ≤ (normOneClassSubgroup K L).comap (normOneIdeleDivSmul σ) := by
   intro x hx
+  rw [MonoidHom.mem_ker, MonoidHom.comp_apply] at hx
   have hx' : toClassGroup (𝓞 L) L (IdeleGroup.toFiniteIdele (𝓞 L) L x) ∈
       Subgroup.closure (HeightOneSpectrum.classGroupMk '' (∅ : Set (HeightOneSpectrum (𝓞 L)))) :=
     hx ▸ one_mem _
@@ -105,7 +101,7 @@ induced by `x ↦ x / σ(x)` on ideles. -/
 noncomputable def normOneClassGroupHom (σ : L ≃ₐ[K] L) :
     ClassGroup (𝓞 L) →* (N ⧸ normOneClassSubgroup K L) :=
   let e := QuotientGroup.quotientKerEquivOfSurjective classOfIdele
-    toClassGroup_comp_toFiniteIdele_surjective
+    IdeleGroup.toClassGroup_comp_toFiniteIdele_surjective
   (QuotientGroup.map (MonoidHom.ker classOfIdele) (normOneClassSubgroup K L)
     (normOneIdeleDivSmul σ) (toClassGroup_comp_toFiniteIdele_ker_le σ)).comp e.symm.toMonoidHom
 
@@ -125,7 +121,8 @@ theorem normOneClassGroupHom_surjective [Algebra.IsQuadraticExtension K L]
     {σ : L ≃ₐ[K] L} (hσ : σ ≠ 1) : Function.Surjective (normOneClassGroupHom σ) := by
   intro q
   obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective q
-  have hx := (ideleNormMap_eq_one_iff_mul_smul_eq_one hσ (x : I)).mp x.property
+  have hx := (ideleNormMap_eq_one_iff_mul_smul_eq_one hσ (x : I)).mp
+    (MonoidHom.mem_ker.mp x.property)
   obtain ⟨y, hy⟩ := exists_div_smul_div_mem_sIdeles_empty σ x fun w ↦ by
     simpa only [map_mul, adicOrd_mul, adicOrd_toFiniteIdele_smul, map_one, adicOrd_one] using
       congrArg (fun z : I ↦ adicOrd (IdeleGroup.toFiniteIdele (𝓞 L) L z) w) hx
@@ -136,15 +133,17 @@ theorem normOneClassGroupHom_surjective [Algebra.IsQuadraticExtension K L]
   rw [Subgroup.coe_mul, Subgroup.coe_inv, coe_normOneIdeleDivSmul_apply]
   simpa only [div_eq_mul_inv, mul_comm] using hy
 
-/-- The unramified norm-one class group is finite, and its order divides the ideal class
-number of the quadratic field. -/
-theorem finite_and_card_dvd_normOneClassGroup [Algebra.IsQuadraticExtension K L] :
-    Finite (N ⧸ normOneClassSubgroup K L) ∧
-      Nat.card (N ⧸ normOneClassSubgroup K L) ∣ classNumber L := by
+/-- The unramified norm-one class group of a quadratic extension is finite. -/
+instance [Algebra.IsQuadraticExtension K L] : Finite (N ⧸ normOneClassSubgroup K L) := by
   obtain ⟨σ, hσ⟩ := Algebra.IsQuadraticExtension.exists_algEquiv_ne_one K L
-  have hf := normOneClassGroupHom_surjective hσ
-  exact ⟨Finite.of_surjective _ hf, by
-    rw [classNumber, ← Nat.card_eq_fintype_card]
-    exact Subgroup.card_dvd_of_surjective hf⟩
+  exact Finite.of_surjective _ (normOneClassGroupHom_surjective hσ)
+
+/-- The order of the unramified norm-one class group divides the ideal class number of
+its quadratic field. -/
+theorem card_normOneClassGroup_dvd_classNumber [Algebra.IsQuadraticExtension K L] :
+    Nat.card (N ⧸ normOneClassSubgroup K L) ∣ classNumber L := by
+  obtain ⟨σ, hσ⟩ := Algebra.IsQuadraticExtension.exists_algEquiv_ne_one K L
+  rw [classNumber, ← Nat.card_eq_fintype_card]
+  exact Subgroup.card_dvd_of_surjective (normOneClassGroupHom_surjective hσ)
 
 end TauCeti.GlobalNumberFields
