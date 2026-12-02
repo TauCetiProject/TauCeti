@@ -125,6 +125,24 @@ theorem differentiableOn_representative (u : weightedBergmanSpace F U μ) :
 theorem coeFn_ae_eq_representative (u : weightedBergmanSpace F U μ) :
     (u : Lp F 2 μ) =ᵐ[μ] representative u := u.property.choose_spec.2
 
+/-- The norm of an element of the Bergman space is the `L²(μ)` norm of its chosen
+representative. -/
+theorem eLpNorm_representative (u : weightedBergmanSpace F U μ) :
+    eLpNorm (representative u) 2 μ = ENNReal.ofReal ‖u‖ := by
+  rw [← Submodule.norm_coe, Lp.norm_def, ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top _),
+    eLpNorm_congr_ae (coeFn_ae_eq_representative u)]
+
+/-- The square norm of an element of the Bergman space is the integral of the square norm of its
+chosen representative. -/
+theorem lintegral_enorm_representative_sq (u : weightedBergmanSpace F U μ) :
+    ∫⁻ z, ‖representative u z‖ₑ ^ 2 ∂μ = ENNReal.ofReal (‖u‖ ^ 2) := by
+  have h := eLpNorm_representative u
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top
+    ((Lp.aestronglyMeasurable _).congr (coeFn_ae_eq_representative u))] at h
+  simp only [ENNReal.toReal_ofNat, ENNReal.rpow_two] at h
+  rw [ENNReal.ofReal_pow (norm_nonneg u), ← h, ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
+  norm_num
+
 /-- Construct a weighted Bergman class from an actual holomorphic square-integrable function. -/
 def of (f : ℂ → F) (hf : DifferentiableOn ℂ f U) (hm : MemLp f 2 μ) :
     weightedBergmanSpace F U μ :=

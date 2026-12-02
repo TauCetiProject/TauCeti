@@ -200,23 +200,20 @@ private theorem exists_pos_forall_subseq_off_finset_thricePuncturedSphereReal_ca
         ∀ z ∈ thricePuncturedSphereReal \ ↑Z, Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z)) := by
   have hS₁ (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) : equivRealProdCLM.symm z ≠ 1 :=
     (mem_thricePuncturedSphereReal_iff.1 hz).2
-  -- Each component of the perturbations is `C³` jointly in the parameter, the domain point and
-  -- the target point, so its Hamiltonian vector field is `C²` in every chart.
-  have hK (w : ℂ) (p : ℝ × (ℝ × ℝ)) (hp : p ∈ univ ×ˢ thricePuncturedSphereReal) (x : M) :=
-    contMDiffAt_uncurry_cappedExchangePerturbation_apply (n := (2 : ℕ∞) + 1) hH hHs hL w
-      (hS₁ _ hp.2) x
   have hWS : IsOpen (W ∩ univ ×ˢ thricePuncturedSphereReal) :=
     hW.inter (isOpen_univ.prod isOpen_thricePuncturedSphereReal)
+  have hWS₁ : W ∩ univ ×ˢ thricePuncturedSphereReal ⊆ univ ×ˢ {z | equivRealProdCLM.symm z ≠ 1} :=
+    fun p hp ↦ ⟨mem_univ _, hS₁ _ hp.2.2⟩
   -- Beyond the height `max T₀ L` the family is `H_1(t) dt` and `0` on the input ends, and its
   -- translate by `c` is `H_∞(t) dt` on the output end.
   exact hω.exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_of_recentered
     (H := update H zero 0) (K := fun c ↦ cappedExchangePerturbation H L c) (J := J) hWS hC
     (subset_inter hCW (prod_mono (subset_univ _) subset_rfl))
     (fun α ↦ (hJ α).mono (prod_mono inter_subset_left subset_rfl))
-    (fun α ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt (hK 1) α).mono
-      (prod_mono inter_subset_right subset_rfl))
-    (fun α ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt (hK Complex.I) α).mono
-      (prod_mono inter_subset_right subset_rfl))
+    (fun α ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_cappedExchangePerturbation hω hH hHs hL
+      1 α).mono (prod_mono hWS₁ subset_rfl))
+    (fun α ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_cappedExchangePerturbation hω hH hHs hL
+      Complex.I α).mono (prod_mono hWS₁ subset_rfl))
     hJt hJc (fun D hD hDS ↦ exists_forall_norm_mvfderiv_hamiltonianVectorField_cappedExchange_le
       hω hH hHs hL hC hD (fun z hz ↦ hS₁ z (hDS hz)) he) (a := id) continuousOn_id
     (T₀ := max T₀ L)

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.Basic
+public import TauCeti.Geometry.Symplectic.Orientation
+import TauCeti.Geometry.Symplectic.Complex.OrthonormalBasis
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Square
 
@@ -50,7 +52,20 @@ basis `(e₀, e₂)`) to the `J′`-adapted real orthonormal basis
 `((1, 0), J′ (1, 0), (0, ρ₁), J′ (0, ρ₁))` of `ℝ ⊕ Λ⁺` (with complex basis `((1, 0), (0, ρ₁))`).
 Every unit covector is `e₀` for such a frame
 (`TauCeti.AlmostComplexStructure.exists_orthonormalBasis_apply_zero_eq`), so by unitary covariance
-the calculation holds at every unit `ξ`.
+the calculation holds at every unit `ξ`. The factor `√2` is forced: rescaling the two-form
+component of `σ_ξ` by `t` gives a map intertwining `J` and `J′` only for `t = 1`
+(`TauCeti.SeibergWitten.forall_deformationSymbol_toLinearMap_smul_snd_iff`), so the symbol of
+`(-d*, d⁺)` is not complex linear.
+
+**The complex orientation of `ℝ ⊕ Λ⁺`.** Since `σ_ξ` is complex linear from `J` to `J′`, it carries
+the complex orientation of `J`, which is `o`, to the complex orientation of `J′`
+(`TauCeti.SeibergWitten.orientation_deformationSelfDualComplexStructure`). The symbol does not
+involve `J`, so the complex orientation of `J′` on `ℝ ⊕ Λ⁺` depends only on `o`, not on the choice
+of `J` (`TauCeti.SeibergWitten.orientation_deformationSelfDualComplexStructure_congr`), and the
+orientation `σ_ξ` carries `o` to does not depend on the nonzero covector `ξ`
+(`TauCeti.SeibergWitten.map_deformationSymbolEquiv_eq_map_deformationSymbolEquiv`). This is the
+pointwise model for orienting the determinant line of the complex-linear operator `δ_ω` complexly:
+the complex orientations of its source and target are those the symbol of `δ₀` relates.
 
 ## Main definitions
 
@@ -90,6 +105,13 @@ the calculation holds at every unit `ξ`.
   `J e₀ ↦ (0, ω_u)`, `e₂ ↦ (0, ρ₁)`, `e₃ ↦ (0, ρ₂)` at `ξ = e₀`.
 * `TauCeti.SeibergWitten.deformationComplexStructure_one_zero`,
   `TauCeti.SeibergWitten.deformationComplexStructure_zero_smul_sub`: `J′ 1 = ω_u` and `J′ ρ₁ = ρ₂`.
+* `TauCeti.SeibergWitten.forall_deformationSymbol_toLinearMap_smul_snd_iff`: the normalization
+  `√2` is the only one making the symbol complex linear.
+* `TauCeti.SeibergWitten.orientation_deformationSelfDualComplexStructure`: `σ_ξ` carries `o` to the
+  complex orientation of `J′`.
+* `TauCeti.SeibergWitten.orientation_deformationSelfDualComplexStructure_congr` and
+  `TauCeti.SeibergWitten.map_deformationSymbolEquiv_eq_map_deformationSymbolEquiv`: this
+  orientation of `ℝ ⊕ Λ⁺` depends neither on `J` nor on `ξ`.
 
 ## References
 
@@ -215,20 +237,21 @@ theorem deformationSymbolSelfDual_injective {ξ : V} (hξ : ξ ≠ 0) :
   deformationSymbol_injective o hkl hξ <| Prod.ext (Prod.mk.inj hab).1
     (congrArg Subtype.val (Prod.mk.inj hab).2)
 
+/-- The target `ℝ ⊕ Λ⁺` of the symbol is four-dimensional, since `dim Λ⁺ = 3`. -/
+theorem finrank_prod_eigenspace_hodgeStar_one :
+    finrank ℝ (ℝ × Module.End.eigenspace (o.hodgeStar hkl : Module.End ℝ (⋀[ℝ]^2 V)) 1) = 4 := by
+  rw [Module.finrank_prod, Module.finrank_self,
+    o.finrank_eigenspace_hodgeStar_one_of_finrank_eq_four hkl]
+
 /-- **Ellipticity as bijectivity**: at every nonzero covector `ξ ≠ 0`, the principal symbol of `δ₀`
 is a bijection `V → ℝ × Λ⁺`. -/
 theorem deformationSymbolSelfDual_bijective {ξ : V} (hξ : ξ ≠ 0) :
     Function.Bijective (deformationSymbolSelfDual o hkl ξ) := by
   have hinj := deformationSymbolSelfDual_injective o hkl hξ
   refine ⟨hinj, ?_⟩
-  have hsd := o.two_mul_finrank_eigenspace_hodgeStar_one even_two two_pos hkl
-  have hv : finrank ℝ V = 4 := Fact.out
   have hdim : finrank ℝ V =
-      finrank ℝ (ℝ × Module.End.eigenspace (o.hodgeStar hkl : Module.End ℝ (⋀[ℝ]^2 V)) 1) := by
-    rw [Module.finrank_prod, Module.finrank_self, hv]
-    have hchoose : Nat.choose 4 2 = 6 := by decide
-    rw [hchoose] at hsd
-    omega
+      finrank ℝ (ℝ × Module.End.eigenspace (o.hodgeStar hkl : Module.End ℝ (⋀[ℝ]^2 V)) 1) :=
+    (Fact.out : finrank ℝ V = 4).trans (finrank_prod_eigenspace_hodgeStar_one o hkl).symm
   exact (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim).1 hinj
 
 /-- **The principal symbol isomorphism `V ≃ₗ[ℝ] ℝ × Λ⁺`** at a nonzero covector `ξ ≠ 0`. -/
@@ -570,6 +593,74 @@ theorem two_inv_smul_sub_deformationComplexStructure_deformationSymbol (ξ a : V
     hkl he h₀ h₂ (hodgeStar_deformationSymbol_snd o hkl ξ a)]
   module
 
+/-- **The normalization `√2` is forced.** Rescaling the two-form component of the symbol by `t`
+gives a map `a ↦ (⟪ξ, a⟫, t √2 (ξ ∧ a)⁺)` that intertwines `J` and `J′` only for `t = 1`. In
+particular the symbol `a ↦ (⟪ξ, a⟫, (ξ ∧ a)⁺)` of the normalization `(-d*, d⁺)`, the case
+`t = 1 / √2`, is not complex linear. -/
+theorem forall_deformationSymbol_toLinearMap_smul_snd_iff {ξ : V} (hξ : ξ ≠ 0) (t : ℝ) :
+    (∀ a, ((deformationSymbol o hkl ξ (J a)).1, t • (deformationSymbol o hkl ξ (J a)).2) =
+        deformationComplexStructure J
+          ((deformationSymbol o hkl ξ a).1, t • (deformationSymbol o hkl ξ a).2)) ↔ t = 1 := by
+  refine ⟨fun h ↦ ?_, fun ht a ↦ ?_⟩
+  · -- Test at `a = ξ`: the rescaled map sends `J ξ` to `(0, t ‖ξ‖² ω_u)`, while `J′` sends the
+    -- image `(‖ξ‖², 0)` of `ξ` to `(0, ‖ξ‖² ω_u)`, and `ω_u ≠ 0`.
+    have hJ := AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂
+    have : Nontrivial V := nontrivial_of_ne ξ 0 hξ
+    have hω := AlmostComplexStructure.kahlerForm_ne_zero hJ
+    have hc : √2 / 2 * ‖ξ‖ ^ 2 ≠ 0 := by positivity
+    have h' := congrArg Prod.snd (h ξ)
+    simp only [deformationSymbol_toLinearMap_self hkl he h₀ h₂, deformationSymbol_self,
+      smul_zero, deformationComplexStructure_apply_snd, map_zero, add_zero, smul_smul] at h'
+    exact (mul_left_inj' hc).1 ((smul_left_injective ℝ hω h').trans (one_mul _).symm)
+  · subst ht
+    simp only [one_smul]
+    exact LinearMap.congr_fun (deformationSymbol_comp_toLinearMap hkl he h₀ h₂ ξ) a
+
+/-- **The symbol carries the orientation to the complex orientation of `J′`.** At every nonzero
+covector `ξ`, the symbol isomorphism `σ_ξ : V ≃ ℝ ⊕ Λ⁺` carries the orientation `o` of `V`, which
+is the complex orientation of `J`, to the complex orientation of `J′` on `ℝ ⊕ Λ⁺`. -/
+theorem orientation_deformationSelfDualComplexStructure {ξ : V} (hξ : ξ ≠ 0) :
+    (deformationSelfDualComplexStructure hkl he h₀ h₂).orientation
+        (finrank_prod_eigenspace_hodgeStar_one o hkl) =
+      o.map (Fin 4) (deformationSymbolEquiv o hkl hξ) := by
+  have hJ : J.orientation (Fact.out : finrank ℝ V = 4) = o :=
+    (J.orientation_eq_basis_orientation_four (b := e.toBasis) (by simpa using h₀)
+      (by simpa using h₂) Fact.out).trans he
+  have h := AlmostComplexStructure.map_orientation (e := deformationSymbolEquiv o hkl hξ)
+    (isComplexLinearMap_deformationSymbolSelfDual hkl he h₀ h₂ ξ) (Fact.out : finrank ℝ V = 4)
+  rw [hJ] at h
+  exact h.symm
+
 end Frame
+
+/-- **The complex orientation of `J′` does not depend on `J`.** Two almost complex structures
+`J₁` and `J₂` on `V` with positively oriented unitary frames for the same orientation `o` induce,
+through the construction `J′` on `ℝ ⊕ Λ⁺`, the same complex orientation of `ℝ ⊕ Λ⁺`. -/
+theorem orientation_deformationSelfDualComplexStructure_congr {o : Orientation ℝ V (Fin 4)}
+    {e₁ e₂ : OrthonormalBasis (Fin 4) ℝ V} (he₁ : e₁.toBasis.orientation = o)
+    (he₂ : e₂.toBasis.orientation = o) {J₁ J₂ : AlmostComplexStructure V}
+    (h₀₁ : J₁ (e₁ 0) = e₁ 1) (h₂₁ : J₁ (e₁ 2) = e₁ 3) (h₀₂ : J₂ (e₂ 0) = e₂ 1)
+    (h₂₂ : J₂ (e₂ 2) = e₂ 3) :
+    (deformationSelfDualComplexStructure hkl he₁ h₀₁ h₂₁).orientation
+        (finrank_prod_eigenspace_hodgeStar_one o hkl) =
+      (deformationSelfDualComplexStructure hkl he₂ h₀₂ h₂₂).orientation
+        (finrank_prod_eigenspace_hodgeStar_one o hkl) := by
+  -- Both are the image of `o` under the symbol isomorphism at `e₁ 0`, which does not involve
+  -- the complex structure.
+  rw [orientation_deformationSelfDualComplexStructure hkl he₁ h₀₁ h₂₁ (e₁.orthonormal.ne_zero 0),
+    orientation_deformationSelfDualComplexStructure hkl he₂ h₀₂ h₂₂ (e₁.orthonormal.ne_zero 0)]
+
+/-- **The symbol orientation does not depend on the covector.** For nonzero covectors `ξ` and `η`,
+the symbol isomorphisms `σ_ξ` and `σ_η` carry the orientation `o` of `V` to the same orientation of
+`ℝ ⊕ Λ⁺`, the complex orientation of `J′` for any `J` with a positively oriented unitary frame. -/
+theorem map_deformationSymbolEquiv_eq_map_deformationSymbolEquiv {ξ η : V} (hξ : ξ ≠ 0)
+    (hη : η ≠ 0) :
+    o.map (Fin 4) (deformationSymbolEquiv o hkl hξ) =
+      o.map (Fin 4) (deformationSymbolEquiv o hkl hη) := by
+  obtain ⟨e, he⟩ : ∃ e : OrthonormalBasis (Fin 4) ℝ V, e.toBasis.orientation = o :=
+    ⟨o.finOrthonormalBasis (by norm_num) Fact.out, o.finOrthonormalBasis_orientation _ _⟩
+  obtain ⟨J, h₀, h₂⟩ := e.exists_almostComplexStructure_finFour
+  rw [← orientation_deformationSelfDualComplexStructure hkl he h₀ h₂ hξ,
+    ← orientation_deformationSelfDualComplexStructure hkl he h₀ h₂ hη]
 
 end TauCeti.SeibergWitten

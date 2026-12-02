@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DeRham.CircleHolonomy
 public import TauCeti.Geometry.Symplectic.AtiyahBott.Circle.Basic
+import TauCeti.Algebra.Module.Equiv.IntLinear
 
 /-!
 # The moduli torus of flat connections on the trivial circle bundle
@@ -40,6 +41,13 @@ embeds into the homomorphisms `H₁(M; ℤ) → ℝ / 2πℤ` (`TauCeti.flatCirc
 Reading periods modulo `2π`, and not modulo `1`, is what makes this true: the lattice
 `2π H¹(M; ℤ)` is `2π` times the integral classes
 (`TauCeti.deRhamCohomology.circlePeriodLattice_eq_map_integralLattice`).
+
+**Holonomy representations.** If `M` is path-connected and σ-compact and `H₁(M; ℤ)` is projective,
+equivalently free, every homomorphism `H₁(M; ℤ) → ℝ / 2πℤ` is the holonomy of a flat connection
+(`TauCeti.flatCircleHolonomy_surjective`): lift it to a real homomorphism and realize that as the
+periods of a closed form by the de Rham theorem in degree one. So the moduli space is
+`Hom(H₁(M; ℤ), U(1)) = Hom(π₁(M), U(1))` (`TauCeti.flatCircleHolonomyEquiv`). Without freeness the
+holonomy misses the characters that are nontrivial on torsion classes.
 
 **The torus.** If moreover `M` is path-connected and σ-compact with finitely generated
 `H₁(M; ℤ)`, the holonomies around the integral homology classes `c₁, …, c_b`,
@@ -186,6 +194,48 @@ theorem flatCircleHolonomy_mk_apply (a : closedForms I M 1)
 /-- **A flat connection modulo gauge is determined by its holonomy.** -/
 theorem flatCircleHolonomy_injective : Function.Injective (flatCircleHolonomy I M) :=
   deRhamCohomology.quotientCircleHolonomy_injective.comp (flatCircleModuliEquiv I M).injective
+
+section Surjective
+
+variable [SigmaCompactSpace M] [PathConnectedSpace M]
+  [Module.Projective ℤ (((singularChains ℤ).obj (.of M)).homology 1)]
+
+/-- **Every circle-valued homomorphism of a free first homology group is a holonomy.** On a
+path-connected σ-compact manifold whose first integral homology group `H₁(M; ℤ)` is projective
+(equivalently free), every homomorphism `H₁(M; ℤ) → ℝ / 2πℤ` is the holonomy of a flat connection
+on the trivial circle bundle. Without this hypothesis it fails: the holonomy of such a connection
+is a period modulo `2π`, so it vanishes on the torsion of `H₁(M; ℤ)`. -/
+theorem flatCircleHolonomy_surjective : Function.Surjective (flatCircleHolonomy I M) := by
+  intro f
+  -- Lift `f` through `ℝ → ℝ / 2πℤ`, using that `H₁(M; ℤ)` is projective, then realize the lift as
+  -- the periods of a closed form by the de Rham theorem in degree one.
+  obtain ⟨h, hh⟩ := Module.projective_lifting_property
+    (QuotientAddGroup.mk' (AddSubgroup.zmultiples (2 * π))).toIntLinearMap
+    (intLinearMapAddEquivAddMonoidHom.symm f)
+    (QuotientAddGroup.mk'_surjective _)
+  obtain ⟨c, hc⟩ := deRhamCohomology.homologyPeriod_surjective (I := I) (M := M) h.toAddMonoidHom
+  obtain ⟨a, rfl⟩ := deRhamCohomology.mk_surjective I 1 c
+  refine ⟨QuotientAddGroup.mk a, AddMonoidHom.ext fun z ↦ ?_⟩
+  rw [flatCircleHolonomy_mk_apply, ← deRhamCohomology.homologyPeriod_mk, hc]
+  exact (LinearMap.congr_fun hh z).trans (intLinearMapAddEquivAddMonoidHom_symm_apply_apply f z)
+
+variable (I M) in
+/-- **Flat circle connections modulo gauge are the homomorphisms `H₁(M; ℤ) → U(1)`.** On a
+path-connected σ-compact manifold with projective (equivalently free) first integral homology, the
+holonomy identifies the gauge orbits of flat connections on the trivial circle bundle with the
+homomorphisms `H₁(M; ℤ) → ℝ / 2πℤ`, that is, with `Hom(π₁(M), U(1))`. -/
+def flatCircleHolonomyEquiv :
+    closedForms I M 1 ⧸ circleLogDerivSubgroup I M ≃+
+      (((singularChains ℤ).obj (.of M)).homology 1 →+ AddCircle (2 * π)) :=
+  AddEquiv.ofBijective (flatCircleHolonomy I M)
+    ⟨flatCircleHolonomy_injective, flatCircleHolonomy_surjective⟩
+
+@[simp]
+theorem flatCircleHolonomyEquiv_apply (x : closedForms I M 1 ⧸ circleLogDerivSubgroup I M) :
+    flatCircleHolonomyEquiv I M x = flatCircleHolonomy I M x :=
+  (rfl)
+
+end Surjective
 
 /-! ### The moduli torus -/
 
