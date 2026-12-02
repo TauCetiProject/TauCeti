@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Algebra.GCDMonoid.Finset
 public import Mathlib.LinearAlgebra.ExteriorPower.Basis
-public import TauCeti.Order.Hom.PowersetCard
 
+import TauCeti.Order.Hom.PowersetCard
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.Determinant.SumElim
 import TauCeti.LinearAlgebra.Matrix.Gram.Basic
@@ -55,8 +55,6 @@ gcd. The empty family has a single Plücker coordinate, equal to `1`, and a fami
 
 ## Main results
 
-* `TauCeti.plucker_fin_two_graph`: the six Plücker coordinates on the `p12 = 1` quotient graph
-  chart of the rank-two Grassmannian in rank four, indexed by `Set.powersetCard.ofLtPair`.
 * `TauCeti.plucker_eq_repr_ιMulti`: the Plücker coordinates are the coordinates of
   `exteriorPower.ιMulti R p x` in the exterior-power basis induced by `Pi.basisFun R ι`.
 * `TauCeti.plucker_sum_smul`: replacing the family by its product with a square matrix
@@ -112,25 +110,6 @@ def plucker (x : Fin p → ι → R) (s : powersetCard ι p) : R :=
 /-- The Plücker coordinate at `s` is the minor on the columns in `s`. -/
 theorem plucker_apply (x : Fin p → ι → R) (s : powersetCard ι p) :
     plucker x s = (Matrix.of fun i j ↦ x i (ofFinEmbEquiv.symm s j)).det := (rfl)
-
-/-- On the `p12 = 1` quotient graph chart, the Plücker coordinates in order
-`p12, p13, p14, p23, p24, p34` are `1, c, d, -a, -b, a * d - b * c`.
-The label `pij` uses one-indexed columns `i, j`; the statement indexes it via
-`ofLtPair` at the zero-indexed pair `(i - 1, j - 1)`.
-For the chart convention, see [Nitsure, Construction of Hilbert and Quot Schemes]
-(https://arxiv.org/abs/math/0504590), §1. -/
-theorem plucker_fin_two_graph {R : Type*} [CommRing R] (a b c d : R) :
-    (fun i : Fin 6 ↦ plucker (Matrix.row !![1, 0, a, b; 0, 1, c, d])
-      ((ofLtPair (I := Fin 4))
-        (![⟨(0, 1), by decide⟩, ⟨(0, 2), by decide⟩, ⟨(0, 3), by decide⟩,
-           ⟨(1, 2), by decide⟩, ⟨(1, 3), by decide⟩, ⟨(2, 3), by decide⟩] i))) =
-      ![1, c, d, -a, -b, a * d - b * c] := by
-  funext i
-  simp only [plucker_apply, Matrix.det_fin_two, Matrix.of_apply,
-    coe_ofFinEmbEquiv_symm_ofLtPair, Matrix.row_apply]
-  fin_cases i <;>
-    simp only [Fin.reduceFinMk, Matrix.cons_val, one_mul, mul_one, mul_zero, zero_mul,
-      sub_zero, zero_sub]
 
 /-- A maximal minor on any enumeration of its columns is the Plücker coordinate on its sorted
 range, multiplied by a permutation sign. -/
