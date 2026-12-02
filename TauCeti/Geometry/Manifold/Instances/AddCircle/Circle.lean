@@ -11,6 +11,9 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import TauCeti.Geometry.Sphere.Circle
 public import TauCeti.Geometry.Diffeomorphism.Sphere
 public import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
+public import Mathlib.Geometry.Manifold.GroupLieAlgebra
+public import TauCeti.Geometry.Manifold.Algebra.TypeTags
+import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.Instances.Sphere
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 
@@ -47,6 +50,8 @@ circle be compared, which is done in `TauCeti.Geometry.Manifold.DeRham.Circle`.
   of `ℝ²` sending the class of `t` to `(cos (2π t / p), sin (2π t / p))`.
 * `AddCircle.diffeomorphSphere_neg`: `diffeomorphSphere p n` carries `θ ↦ -θ` to the reflection
   `(x, y) ↦ (x, -y)`.
+* `AddCircle.finrank_groupLieAlgebra_multiplicative`: the Lie algebra of the circle group
+  `Multiplicative (AddCircle p)` is a line.
 
 ## References
 
@@ -220,5 +225,11 @@ theorem diffeomorphSphere_symm_apply (n : ℕ∞ω)
       (TauCeti.EuclideanSpace.sphereHomeomorphCircle x) := by
   rw [← Diffeomorph.coe_toHomeomorph, Diffeomorph.symm_toHomeomorph,
     toHomeomorph_diffeomorphSphere, Homeomorph.symm_trans_apply, Homeomorph.symm_symm]
+
+/-- **The Lie algebra of the circle is a line**: the Lie algebra of the circle group
+`Multiplicative (AddCircle p)`, its tangent space at the identity, has dimension `1`. -/
+theorem finrank_groupLieAlgebra_multiplicative :
+    Module.finrank ℝ (GroupLieAlgebra 𝓘(ℝ) (Multiplicative (AddCircle p))) = 1 :=
+  (finrank_tangentSpace (1 : Multiplicative (AddCircle p))).trans (Module.finrank_self ℝ)
 
 end AddCircle

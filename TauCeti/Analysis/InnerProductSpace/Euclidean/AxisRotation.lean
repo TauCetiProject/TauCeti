@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.WithLp
 public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.InnerProductSpace.SpecialOrthogonal
@@ -30,6 +31,8 @@ The `Spinᶜ(3)` lift of these rotations is `TauCeti.axisSpinCLift`, in
 * `TauCeti.axisRotationAngle`: the angle `SO(2) → U(1)` of a rotation about the first axis.
 * `TauCeti.axisPlaneInclusion`: the plane `⟨e₁, e₂⟩` as the complex line `ℂ`,
   `w ↦ Re w e₁ + Im w e₂`.
+* `TauCeti.axisRotate w`: the map of `ℝ³` fixing `x₀` and multiplying `x₁ + i x₂` by the complex
+  number `w`, the rotation about the first axis by `w` when `‖w‖ = 1`.
 
 ## Main results
 
@@ -40,6 +43,10 @@ The `Spinᶜ(3)` lift of these rotations is `TauCeti.axisSpinCLift`, in
 * `TauCeti.range_axisPlaneInclusion`, `TauCeti.axisRotation_axisPlaneInclusion`: the image of
   `axisPlaneInclusion` is the plane orthogonal to `e₀`, on which a rotation about the first axis
   is multiplication by its angle.
+* `TauCeti.axisRotate_mul`, `TauCeti.norm_axisRotate`, `TauCeti.axisRotate_eq_self_iff`,
+  `TauCeti.contDiff_axisRotate`: the maps `axisRotate w` compose by multiplying the complex
+  numbers, preserve the norm when `‖w‖ = 1`, fix exactly the points whose `x₁ + i x₂` is fixed by
+  `w`, and depend smoothly on `(w, x)`.
 -/
 
 public section
@@ -294,5 +301,76 @@ theorem axisRotation_axisPlaneInclusion (g : axisRotationGroup) (w : ℂ) :
   · simp [axisRotation_apply_one]
   · simp [axisRotation_apply_two]
     ring
+
+/-! ### The rotation by a complex number -/
+
+/-- The rotation of `ℝ³` about the first coordinate axis by the complex number `w`: it fixes the
+coordinate `x₀` and multiplies the point `x₁ + i x₂` of the plane `⟨e₁, e₂⟩` by `w`. -/
+def axisRotate (w : ℂ) (x : ℝ³) : ℝ³ :=
+  !₂[x 0, w.re * x 1 - w.im * x 2, w.im * x 1 + w.re * x 2]
+
+/-- The rotation fixes the coordinate `x₀`. -/
+@[simp]
+theorem axisRotate_apply_zero (w : ℂ) (x : ℝ³) : axisRotate w x 0 = x 0 := by
+  simp [axisRotate]
+
+/-- The coordinate `x₁` of a rotated point is the real part of `w (x₁ + i x₂)`. -/
+@[simp]
+theorem axisRotate_apply_one (w : ℂ) (x : ℝ³) :
+    axisRotate w x 1 = w.re * x 1 - w.im * x 2 := by
+  simp [axisRotate]
+
+/-- The coordinate `x₂` of a rotated point is the imaginary part of `w (x₁ + i x₂)`. -/
+@[simp]
+theorem axisRotate_apply_two (w : ℂ) (x : ℝ³) :
+    axisRotate w x 2 = w.im * x 1 + w.re * x 2 := by
+  simp [axisRotate]
+
+/-- The rotation by `1` is the identity. -/
+@[simp]
+theorem axisRotate_one (x : ℝ³) : axisRotate 1 x = x := by
+  ext i
+  fin_cases i <;> simp
+
+/-- Rotations compose by multiplying their complex numbers. -/
+theorem axisRotate_mul (w w' : ℂ) (x : ℝ³) :
+    axisRotate (w * w') x = axisRotate w (axisRotate w' x) := by
+  ext i
+  fin_cases i <;> simp <;> ring
+
+/-- A rotation by a unit complex number preserves the norm. -/
+theorem norm_axisRotate {w : ℂ} (hw : ‖w‖ = 1) (x : ℝ³) : ‖axisRotate w x‖ = ‖x‖ := by
+  have hw' : w.re ^ 2 + w.im ^ 2 = 1 := by
+    rw [← Complex.normSq_add_mul_I, Complex.re_add_im, Complex.normSq_eq_norm_sq, hw, one_pow]
+  simp only [EuclideanSpace.norm_eq, Fin.sum_univ_three, Real.norm_eq_abs, sq_abs,
+    axisRotate_apply_zero, axisRotate_apply_one, axisRotate_apply_two]
+  congr 1
+  linear_combination (x 1 ^ 2 + x 2 ^ 2) * hw'
+
+/-- A rotation fixes `x` exactly when its complex number fixes the point `x₁ + i x₂`. -/
+theorem axisRotate_eq_self_iff {w : ℂ} {x : ℝ³} :
+    axisRotate w x = x ↔ w * ⟨x 1, x 2⟩ = ⟨x 1, x 2⟩ := by
+  rw [Complex.ext_iff]
+  simp only [Complex.mul_re, Complex.mul_im]
+  constructor
+  · intro h
+    exact ⟨(axisRotate_apply_one w x).symm.trans congr($h 1),
+      by linarith [(axisRotate_apply_two w x).symm.trans congr($h 2)]⟩
+  · rintro ⟨h₁, h₂⟩
+    ext i
+    fin_cases i <;> simp <;> linarith
+
+/-- The rotation `(w, x) ↦ axisRotate w x` is jointly smooth. -/
+theorem contDiff_axisRotate {n : WithTop ℕ∞} :
+    ContDiff ℝ n fun p : ℂ × ℝ³ ↦ axisRotate p.1 p.2 := by
+  refine contDiff_piLp' 2 fun i ↦ ?_
+  have hx (j : Fin 3) : ContDiff ℝ n fun p : ℂ × ℝ³ ↦ p.2 j :=
+    (contDiff_piLp_apply (p := 2)).comp contDiff_snd
+  have hre : ContDiff ℝ n fun p : ℂ × ℝ³ ↦ p.1.re := Complex.reCLM.contDiff.comp contDiff_fst
+  have him : ContDiff ℝ n fun p : ℂ × ℝ³ ↦ p.1.im := Complex.imCLM.contDiff.comp contDiff_fst
+  fin_cases i
+  · simpa using hx 0
+  · simpa using (hre.mul (hx 1)).sub (him.mul (hx 2))
+  · simpa using (him.mul (hx 1)).add (hre.mul (hx 2))
 
 end TauCeti

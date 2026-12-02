@@ -5,13 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.Euclidean.AxisRotation
 public import TauCeti.Geometry.Lie.FundamentalVectorField.OrbitMap
 public import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 public import TauCeti.Geometry.Manifold.Algebra.TypeTags
 public import TauCeti.Geometry.Manifold.Instances.AddCircle.Circle
-import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import TauCeti.Algebra.Lie.Submodule.Finrank
-import TauCeti.Geometry.Manifold.IsManifold.Basic
 
 /-!
 # Checks: stabilizers and orbit maps of the rotations of `S²` about an axis
@@ -51,9 +50,8 @@ and turns the point `x₁ + i x₂` of the plane `⟨e₁, e₂⟩` by `e^{iθ}`
   isotropy algebra at a pole (`TauCeti.Examples.SphereRotation.iInf_isotropy_lt_isotropy`), so
   it cannot replace the pointwise isotropy algebras.
 
-The rotation by a unit complex number `w` is the map
-`TauCeti.Examples.SphereRotation.axisRotate w`, and the circle acts through
-`AddCircle.toCircle : ℝ / 2πℤ → S¹ ⊆ ℂ`, which sends `θ` to `e^{iθ}`.
+The rotation by a unit complex number `w` is the map `TauCeti.axisRotate w`, and the circle acts
+through `AddCircle.toCircle : ℝ / 2πℤ → S¹ ⊆ ℂ`, which sends `θ` to `e^{iθ}`.
 
 ## References
 
@@ -84,77 +82,6 @@ local notation "ℝ³" => EuclideanSpace ℝ (Fin 3)
 local notation "𝕋" => Multiplicative (AddCircle (2 * Real.pi))
 
 local instance factFinrankEuclideanSpace : Fact (finrank ℝ ℝ³ = 2 + 1) := ⟨by simp⟩
-
-/-! ### The rotations about the first axis -/
-
-/-- The rotation of `ℝ³` about the first coordinate axis by the complex number `w`: it fixes the
-coordinate `x₀` and multiplies the point `x₁ + i x₂` of the plane `⟨e₁, e₂⟩` by `w`. -/
-def axisRotate (w : ℂ) (x : ℝ³) : ℝ³ :=
-  !₂[x 0, w.re * x 1 - w.im * x 2, w.im * x 1 + w.re * x 2]
-
-/-- The rotation fixes the coordinate `x₀`. -/
-@[simp]
-theorem axisRotate_apply_zero (w : ℂ) (x : ℝ³) : axisRotate w x 0 = x 0 := by
-  simp [axisRotate]
-
-/-- The coordinate `x₁` of a rotated point is the real part of `w (x₁ + i x₂)`. -/
-@[simp]
-theorem axisRotate_apply_one (w : ℂ) (x : ℝ³) :
-    axisRotate w x 1 = w.re * x 1 - w.im * x 2 := by
-  simp [axisRotate]
-
-/-- The coordinate `x₂` of a rotated point is the imaginary part of `w (x₁ + i x₂)`. -/
-@[simp]
-theorem axisRotate_apply_two (w : ℂ) (x : ℝ³) :
-    axisRotate w x 2 = w.im * x 1 + w.re * x 2 := by
-  simp [axisRotate]
-
-/-- The rotation by `1` is the identity. -/
-@[simp]
-theorem axisRotate_one (x : ℝ³) : axisRotate 1 x = x := by
-  ext i
-  fin_cases i <;> simp
-
-/-- Rotations compose by multiplying their complex numbers. -/
-theorem axisRotate_mul (w w' : ℂ) (x : ℝ³) :
-    axisRotate (w * w') x = axisRotate w (axisRotate w' x) := by
-  ext i
-  fin_cases i <;> simp <;> ring
-
-/-- A rotation by a unit complex number preserves the norm. -/
-theorem norm_axisRotate {w : ℂ} (hw : ‖w‖ = 1) (x : ℝ³) : ‖axisRotate w x‖ = ‖x‖ := by
-  have hw' : w.re ^ 2 + w.im ^ 2 = 1 := by
-    rw [← Complex.normSq_add_mul_I, Complex.re_add_im, Complex.normSq_eq_norm_sq, hw, one_pow]
-  simp only [EuclideanSpace.norm_eq, Fin.sum_univ_three, Real.norm_eq_abs, sq_abs,
-    axisRotate_apply_zero, axisRotate_apply_one, axisRotate_apply_two]
-  congr 1
-  linear_combination (x 1 ^ 2 + x 2 ^ 2) * hw'
-
-/-- A rotation fixes `x` exactly when its complex number fixes the point `x₁ + i x₂`. -/
-theorem axisRotate_eq_self_iff {w : ℂ} {x : ℝ³} :
-    axisRotate w x = x ↔ w * ⟨x 1, x 2⟩ = ⟨x 1, x 2⟩ := by
-  rw [Complex.ext_iff]
-  simp only [Complex.mul_re, Complex.mul_im]
-  constructor
-  · intro h
-    exact ⟨(axisRotate_apply_one w x).symm.trans congr($h 1),
-      by linarith [(axisRotate_apply_two w x).symm.trans congr($h 2)]⟩
-  · rintro ⟨h₁, h₂⟩
-    ext i
-    fin_cases i <;> simp <;> linarith
-
-/-- The rotation `(w, x) ↦ axisRotate w x` is jointly smooth. -/
-theorem contDiff_axisRotate {n : WithTop ℕ∞} :
-    ContDiff ℝ n fun p : ℂ × ℝ³ ↦ axisRotate p.1 p.2 := by
-  refine contDiff_piLp' 2 fun i ↦ ?_
-  have hx (j : Fin 3) : ContDiff ℝ n fun p : ℂ × ℝ³ ↦ p.2 j :=
-    (contDiff_piLp_apply (p := 2)).comp contDiff_snd
-  have hre : ContDiff ℝ n fun p : ℂ × ℝ³ ↦ p.1.re := Complex.reCLM.contDiff.comp contDiff_fst
-  have him : ContDiff ℝ n fun p : ℂ × ℝ³ ↦ p.1.im := Complex.imCLM.contDiff.comp contDiff_fst
-  fin_cases i
-  · simpa using hx 0
-  · simpa using (hre.mul (hx 1)).sub (him.mul (hx 2))
-  · simpa using (him.mul (hx 1)).add (hre.mul (hx 2))
 
 /-! ### The action of the circle on the sphere -/
 
@@ -197,9 +124,15 @@ local instance circleContMDiffSMul : ContMDiffSMul 𝓘(ℝ) (𝓡 2) ∞ 𝕋 (
 def poles : Set (sphere (0 : ℝ³) 1) :=
   {x | (x : ℝ³) = EuclideanSpace.single 0 1 ∨ (x : ℝ³) = -EuclideanSpace.single 0 1}
 
+/-- A point of the sphere is a pole exactly when it is `e₀` or `-e₀`. -/
+theorem mem_poles {x : sphere (0 : ℝ³) 1} :
+    x ∈ poles ↔ (x : ℝ³) = EuclideanSpace.single 0 1 ∨ (x : ℝ³) = -EuclideanSpace.single 0 1 :=
+  (Iff.rfl)
+
 /-- A point of the sphere is a pole exactly when its coordinates `x₁` and `x₂` vanish. -/
 theorem mem_poles_iff {x : sphere (0 : ℝ³) 1} :
     x ∈ poles ↔ (x : ℝ³) 1 = 0 ∧ (x : ℝ³) 2 = 0 := by
+  rw [mem_poles]
   constructor
   · rintro (h | h) <;> simp [h]
   · rintro ⟨h₁, h₂⟩
@@ -226,15 +159,6 @@ private theorem equatorPoint_notMem_poles : equatorPoint ∉ poles := by
 
 /-! ### Stabilizers -/
 
-/-- The angle `π` is not the identity of the circle. -/
-private theorem ofAdd_pi_ne_one :
-    (Multiplicative.ofAdd (Real.pi : AddCircle (2 * Real.pi))) ≠ 1 := by
-  -- Both `π` and `0` lie in the fundamental interval `[0, 2π)`, where the projection is injective.
-  rw [Ne, ofAdd_eq_one, ← AddCircle.coe_zero (p := 2 * Real.pi),
-    AddCircle.coe_eq_coe_iff_of_mem_Ico (a := 0) ⟨Real.pi_pos.le, by linarith [Real.pi_pos]⟩
-      ⟨le_rfl, by linarith [Real.pi_pos]⟩]
-  exact Real.pi_ne_zero
-
 /-- **The rotation by `θ` fixes `x` exactly when `θ` is the identity or `x` is a pole.** -/
 theorem smul_eq_self_iff {θ : 𝕋} {x : sphere (0 : ℝ³) 1} : θ • x = x ↔ θ = 1 ∨ x ∈ poles := by
   rw [← Subtype.coe_inj, coe_smul, axisRotate_eq_self_iff, mem_poles_iff]
@@ -250,22 +174,16 @@ theorem smul_eq_self_iff {θ : 𝕋} {x : sphere (0 : ℝ³) 1} : θ • x = x �
 theorem stabilizer_eq_top_iff {x : sphere (0 : ℝ³) 1} :
     MulAction.stabilizer 𝕋 x = ⊤ ↔ x ∈ poles := by
   refine ⟨fun h ↦ ?_, fun hx ↦ ?_⟩
-  · have hπ := (Subgroup.eq_top_iff' _).1 h (.ofAdd (Real.pi : AddCircle (2 * Real.pi)))
-    rw [MulAction.mem_stabilizer_iff, smul_eq_self_iff] at hπ
-    exact hπ.resolve_left ofAdd_pi_ne_one
+  · -- The circle is nontrivial, so some angle `θ ≠ 1` fixes `x`.
+    obtain ⟨θ, hθ⟩ := exists_ne (1 : 𝕋)
+    exact (smul_eq_self_iff.1 ((Subgroup.eq_top_iff' _).1 h θ)).resolve_left hθ
   · exact (Subgroup.eq_top_iff' _).2 fun θ ↦ smul_eq_self_iff.2 (.inr hx)
 
 /-- **Every point other than the poles has trivial stabilizer.** -/
 theorem stabilizer_eq_bot_iff {x : sphere (0 : ℝ³) 1} :
     MulAction.stabilizer 𝕋 x = ⊥ ↔ x ∉ poles := by
-  refine ⟨fun h hx ↦ ?_, fun hx ↦ ?_⟩
-  · have hπ : Multiplicative.ofAdd (Real.pi : AddCircle (2 * Real.pi)) ∈
-        MulAction.stabilizer 𝕋 x := by
-      rw [stabilizer_eq_top_iff.2 hx]
-      exact Subgroup.mem_top _
-    rw [h, Subgroup.mem_bot] at hπ
-    exact ofAdd_pi_ne_one hπ
-  · exact (Subgroup.eq_bot_iff_forall _).2 fun θ hθ ↦
+  refine ⟨fun h hx ↦ bot_ne_top (h.symm.trans (stabilizer_eq_top_iff.2 hx)), fun hx ↦ ?_⟩
+  exact (Subgroup.eq_bot_iff_forall _).2 fun θ hθ ↦
       (smul_eq_self_iff.1 (MulAction.mem_stabilizer_iff.1 hθ)).resolve_right hx
 
 /-- **The action is effective**: the kernel of the action, the intersection of all stabilizers,
@@ -275,9 +193,23 @@ theorem iInf_stabilizer_eq_bot : ⨅ x : sphere (0 : ℝ³) 1, MulAction.stabili
 
 /-! ### Isotropy algebras and the ranks of the orbit maps -/
 
-/-- The Lie algebra of the circle is a line. -/
-theorem finrank_groupLieAlgebra : finrank ℝ (GroupLieAlgebra 𝓘(ℝ) 𝕋) = 1 :=
-  (finrank_tangentSpace (1 : 𝕋)).trans (finrank_self ℝ)
+/-- The whole Lie algebra of the circle is a line. -/
+private theorem finrank_top_lieSubalgebra :
+    finrank ℝ (⊤ : LieSubalgebra ℝ (GroupLieAlgebra 𝓘(ℝ) 𝕋)) = 1 := by
+  rw [← LieSubalgebra.finrank_toSubmodule, LieSubalgebra.top_toSubmodule, finrank_top,
+    AddCircle.finrank_groupLieAlgebra_multiplicative]
+
+/-- The zero subalgebra of the Lie algebra of the circle has dimension `0`. -/
+private theorem finrank_bot_lieSubalgebra :
+    finrank ℝ (⊥ : LieSubalgebra ℝ (GroupLieAlgebra 𝓘(ℝ) 𝕋)) = 0 := by
+  rw [← LieSubalgebra.finrank_toSubmodule, LieSubalgebra.bot_toSubmodule, finrank_bot]
+
+/-- The zero subalgebra of the Lie algebra of the circle is not the whole Lie algebra. -/
+private theorem bot_ne_top_lieSubalgebra :
+    (⊥ : LieSubalgebra ℝ (GroupLieAlgebra 𝓘(ℝ) 𝕋)) ≠ ⊤ := fun h ↦ by
+  have h₁ := finrank_top_lieSubalgebra
+  rw [← h, finrank_bot_lieSubalgebra] at h₁
+  exact zero_ne_one h₁
 
 /-- **The orbit map of a pole has rank `0`** at every point of the circle: it is constant. -/
 theorem finrank_range_mfderiv_smul_const_of_mem_poles {x : sphere (0 : ℝ³) 1} (hx : x ∈ poles)
@@ -294,7 +226,8 @@ private theorem finrank_range_mfderiv_add_finrank_isotropy (x : sphere (0 : ℝ�
     finrank ℝ (LinearMap.range (mfderiv 𝓘(ℝ) (𝓡 2) (fun h : 𝕋 ↦ h • x) g).toLinearMap) +
         finrank ℝ ((InfinitesimalAction.fundamental 𝓘(ℝ) 𝕋 (𝓡 2)
           (sphere (0 : ℝ³) 1)).isotropy x) = 1 := by
-  rw [finrank_range_mfderiv_smul_const_add_finrank_isotropy, finrank_groupLieAlgebra]
+  rw [finrank_range_mfderiv_smul_const_add_finrank_isotropy,
+    AddCircle.finrank_groupLieAlgebra_multiplicative]
 
 /-- The isotropy algebra of every point other than the poles is zero. -/
 theorem isotropy_eq_bot_of_notMem_poles {x : sphere (0 : ℝ³) 1} (hx : x ∉ poles) :
@@ -307,8 +240,7 @@ theorem finrank_range_mfderiv_smul_const_of_notMem_poles {x : sphere (0 : ℝ³)
     (hx : x ∉ poles) (g : 𝕋) :
     finrank ℝ (LinearMap.range (mfderiv 𝓘(ℝ) (𝓡 2) (fun h : 𝕋 ↦ h • x) g).toLinearMap) = 1 := by
   have h := finrank_range_mfderiv_add_finrank_isotropy x g
-  rwa [isotropy_eq_bot_of_notMem_poles hx, ← LieSubalgebra.finrank_toSubmodule,
-    LieSubalgebra.bot_toSubmodule, finrank_bot, add_zero] at h
+  rwa [isotropy_eq_bot_of_notMem_poles hx, finrank_bot_lieSubalgebra, add_zero] at h
 
 /-- The isotropy algebra of a pole is the whole Lie algebra `ℝ` of the circle. -/
 theorem isotropy_eq_top_of_mem_poles {x : sphere (0 : ℝ³) 1} (hx : x ∈ poles) :
@@ -317,27 +249,23 @@ theorem isotropy_eq_top_of_mem_poles {x : sphere (0 : ℝ³) 1} (hx : x ∈ pole
   rw [finrank_range_mfderiv_smul_const_of_mem_poles hx, zero_add,
     ← LieSubalgebra.finrank_toSubmodule] at h
   rw [← LieSubalgebra.toSubmodule_eq_top]
-  exact Submodule.eq_top_of_finrank_eq (h.trans finrank_groupLieAlgebra.symm)
+  exact Submodule.eq_top_of_finrank_eq
+    (h.trans (AddCircle.finrank_groupLieAlgebra_multiplicative _).symm)
 
 /-- **The isotropy algebra of a point is the whole Lie algebra `ℝ` exactly at the poles.** -/
 theorem isotropy_eq_top_iff {x : sphere (0 : ℝ³) 1} :
     (InfinitesimalAction.fundamental 𝓘(ℝ) 𝕋 (𝓡 2) (sphere (0 : ℝ³) 1)).isotropy x = ⊤ ↔
       x ∈ poles := by
-  refine ⟨fun h ↦ by_contra fun hx ↦ ?_, isotropy_eq_top_of_mem_poles⟩
-  have h₁ := finrank_range_mfderiv_add_finrank_isotropy x 1
-  rw [finrank_range_mfderiv_smul_const_of_notMem_poles hx, h, ← LieSubalgebra.finrank_toSubmodule,
-    LieSubalgebra.top_toSubmodule, finrank_top, finrank_groupLieAlgebra] at h₁
-  exact absurd h₁ (by norm_num)
+  exact ⟨fun h ↦ by_contra fun hx ↦
+    bot_ne_top_lieSubalgebra ((isotropy_eq_bot_of_notMem_poles hx).symm.trans h),
+    isotropy_eq_top_of_mem_poles⟩
 
 /-- **The isotropy algebra of a point is zero exactly away from the poles.** -/
 theorem isotropy_eq_bot_iff {x : sphere (0 : ℝ³) 1} :
     (InfinitesimalAction.fundamental 𝓘(ℝ) 𝕋 (𝓡 2) (sphere (0 : ℝ³) 1)).isotropy x = ⊥ ↔
       x ∉ poles := by
-  refine ⟨fun h hx ↦ ?_, isotropy_eq_bot_of_notMem_poles⟩
-  have h₁ := finrank_range_mfderiv_add_finrank_isotropy x 1
-  rw [finrank_range_mfderiv_smul_const_of_mem_poles hx, h, ← LieSubalgebra.finrank_toSubmodule,
-    LieSubalgebra.bot_toSubmodule, finrank_bot] at h₁
-  exact absurd h₁ (by norm_num)
+  exact ⟨fun h hx ↦ bot_ne_top_lieSubalgebra (h.symm.trans (isotropy_eq_top_of_mem_poles hx)),
+    isotropy_eq_bot_of_notMem_poles⟩
 
 /-- **The Lie algebra of the stabilizer of a pole is the line `ℝ`.** -/
 theorem finrank_lieSubalgebraOfSubgroup_stabilizer_of_mem_poles {x : sphere (0 : ℝ³) 1}
@@ -345,8 +273,7 @@ theorem finrank_lieSubalgebraOfSubgroup_stabilizer_of_mem_poles {x : sphere (0 :
     finrank ℝ (Lie.lieSubalgebraOfSubgroup (I := 𝓘(ℝ)) (MulAction.stabilizer 𝕋 x)) = 1 := by
   rw [Lie.finrank_lieSubalgebraOfSubgroup_stabilizer (I' := 𝓡 2)
     BoundarylessManifold.isInteriorPoint, isotropy_eq_top_of_mem_poles hx,
-    ← LieSubalgebra.finrank_toSubmodule, LieSubalgebra.top_toSubmodule, finrank_top,
-    finrank_groupLieAlgebra]
+    finrank_top_lieSubalgebra]
 
 /-- **The Lie algebra of the stabilizer of a point other than the poles is zero.** -/
 theorem finrank_lieSubalgebraOfSubgroup_stabilizer_of_notMem_poles {x : sphere (0 : ℝ³) 1}
@@ -354,7 +281,7 @@ theorem finrank_lieSubalgebraOfSubgroup_stabilizer_of_notMem_poles {x : sphere (
     finrank ℝ (Lie.lieSubalgebraOfSubgroup (I := 𝓘(ℝ)) (MulAction.stabilizer 𝕋 x)) = 0 := by
   rw [Lie.finrank_lieSubalgebraOfSubgroup_stabilizer (I' := 𝓡 2)
     BoundarylessManifold.isInteriorPoint, isotropy_eq_bot_of_notMem_poles hx,
-    ← LieSubalgebra.finrank_toSubmodule, LieSubalgebra.bot_toSubmodule, finrank_bot]
+    finrank_bot_lieSubalgebra]
 
 /-- **The global isotropy algebra vanishes.** The Lie algebra elements `ξ` with `ξ_M = 0` on all
 of the sphere, the Lie algebra of the kernel of the action, form the zero subalgebra. -/
@@ -369,12 +296,7 @@ theorem iInf_isotropy_lt_isotropy {x : sphere (0 : ℝ³) 1} (hx : x ∈ poles) 
     ⨅ y : sphere (0 : ℝ³) 1,
         (InfinitesimalAction.fundamental 𝓘(ℝ) 𝕋 (𝓡 2) (sphere (0 : ℝ³) 1)).isotropy y <
       (InfinitesimalAction.fundamental 𝓘(ℝ) 𝕋 (𝓡 2) (sphere (0 : ℝ³) 1)).isotropy x := by
-  rw [iInf_isotropy_eq_bot, isotropy_eq_top_of_mem_poles hx, bot_lt_iff_ne_bot]
-  intro h
-  have h₁ :=
-    congr_arg (fun K : LieSubalgebra ℝ (GroupLieAlgebra 𝓘(ℝ) 𝕋) ↦ finrank ℝ K.toSubmodule) h
-  simp only [LieSubalgebra.top_toSubmodule, LieSubalgebra.bot_toSubmodule, finrank_top,
-    finrank_bot, finrank_groupLieAlgebra] at h₁
-  exact one_ne_zero h₁
+  rw [iInf_isotropy_eq_bot, isotropy_eq_top_of_mem_poles hx]
+  exact bot_lt_iff_ne_bot.2 bot_ne_top_lieSubalgebra.symm
 
 end TauCeti.Examples.SphereRotation
