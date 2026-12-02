@@ -620,7 +620,7 @@ theorem exists_norm_sub_lt_windingNumber_ne [Fact (0 < T)] (f : C(AddCircle T, �
       _ ≤ ‖p - f‖ + ‖(p x₀ • AddCircle.fourier (T := T) 0 : C(AddCircle T, ℂ))‖ := norm_sub_le _ _
       _ < ε / 3 + ε / 3 := add_lt_add hp_dist (hconst_norm.trans_lt hpx₀)
       _ = 2 * ε / 3 := by ring
-  obtain ⟨N, P, hP⟩ := exists_polynomial_of_mem_span_fourier hq_mem
+  obtain ⟨N, P, hP⟩ := mem_span_fourier_iff_exists_polynomial.1 hq_mem
   by_cases hP0 : P = 0
   · have hf_norm : ‖f‖ < 2 * ε / 3 := by
       have hq0 : q = 0 := by ext x; simp [hP x, hP0]
