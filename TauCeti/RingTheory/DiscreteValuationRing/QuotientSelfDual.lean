@@ -35,6 +35,8 @@ and the inverse different.
 
 ## Main results
 
+* `TauCeti.IsDiscreteValuationRing.map_factor_quotientEquivMatlisDual`: compatibility with
+  change of level; the Matlis dual of the reduction `O ⧸ (ab) → O ⧸ (a)` is multiplication by `b`.
 * `TauCeti.IsDiscreteValuationRing.dualEquivMatlisDual_comp`: naturality in `N`; precomposition
   with an `A`-linear map `g` corresponds to the Matlis dual `MatlisDual.map g`.
 * `TauCeti.IsDiscreteValuationRing.dualEquivMatlisDual_smul`: the action of `A` on values of
@@ -90,6 +92,23 @@ theorem divQuotient_quotientEquivMatlisDual_symm_apply (ha : a ≠ 0)
     divQuotient a ((quotientEquivMatlisDual ha).symm φ) = MatlisDual.equivLinearMap _ _ _ φ 1 := by
   conv_rhs => rw [← (quotientEquivMatlisDual ha).apply_symm_apply φ]
   rw [quotientEquivMatlisDual_apply_apply, one_mul]
+
+/-- **Self-duality and reduction.** For `ab ≠ 0`, the Matlis dual of the reduction
+`O ⧸ (ab) → O ⧸ (a)` corresponds, under `quotientEquivMatlisDual` at `a` and at `ab`, to
+multiplication by `b`. For `a = ϖᵐ` and `b = ϖⁿ⁻ᵐ` the transpose of the reduction `Aₙ → Aₘ` is
+multiplication by `ϖⁿ⁻ᵐ` from `Aₘ` to `Aₙ`. -/
+theorem map_factor_quotientEquivMatlisDual {b : O} (hab : a * b ≠ 0) (t : O) :
+    MatlisDual.map
+        (Submodule.factor (Ideal.span_singleton_le_span_singleton.2 (dvd_mul_right a b)))
+        (quotientEquivMatlisDual (K := K) (left_ne_zero_of_mul hab) (Ideal.Quotient.mk _ t)) =
+      quotientEquivMatlisDual hab (Ideal.Quotient.mk _ (b * t)) := by
+  ext y
+  obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective y
+  rw [MatlisDual.map_apply, quotientEquivMatlisDual_apply_apply,
+    quotientEquivMatlisDual_apply_apply, ← map_mul, mul_left_comm,
+    divQuotient_mul_mk_mul (right_ne_zero_of_mul hab), ← Ideal.Quotient.mk_eq_mk,
+    ← Submodule.mkQ_apply, Submodule.factor_mk, Submodule.mkQ_apply, Ideal.Quotient.mk_eq_mk,
+    ← map_mul]
 
 variable (N : Type w) [AddCommGroup N] [Module O N] [Module (O ⧸ Ideal.span {a}) N]
   [IsScalarTower O (O ⧸ Ideal.span {a}) N]
