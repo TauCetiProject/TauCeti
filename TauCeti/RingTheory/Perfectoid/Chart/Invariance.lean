@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Perfectoid.Chart
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
 
 import TauCeti.RingTheory.AdicCompletion.Perfection
+import TauCeti.RingTheory.AdicCompletion.Principal
 import TauCeti.RingTheory.WittVector.Complete
 
 /-!
@@ -90,43 +91,24 @@ theorem dvd_map_sub (σ : WittVector p (PreTilt A p) →+* WittVector p (PreTilt
   have := c.isAdicComplete_span_z
   let tail : ℕ → (WittVector p (frobeniusFixedSubring (PreTilt A p) p f))⟦X⟧ :=
     fun k ↦ PowerSeries.mk fun j ↦ coeff (j + k) F
-  let u : ℕ → WittVector p (PreTilt A p) :=
-    fun n ↦ ∑ k ∈ Finset.range n, c.z ^ k * (r * σ (c.seriesMap (tail (k + 1))))
-  have happrox : ∀ n, σ (c.seriesMap F) - c.seriesMap F =
-      δ * u n + c.z ^ n * (σ (c.seriesMap (tail n)) - c.seriesMap (tail n)) := by
-    intro n
-    induction n with
-    | zero =>
-      have ht0 : tail 0 = F := PowerSeries.ext fun j ↦ by simp [tail]
-      simp [u, ht0]
-    | succ n ih =>
-      have hstep : c.seriesMap (tail n) =
-          WittVector.map (frobeniusFixedSubring (PreTilt A p) p f).subtype
-            (constantCoeff (tail n)) + c.z * c.seriesMap (tail (n + 1)) := by
-        simpa [tail, add_assoc, add_comm 1] using c.seriesMap_eq_const_add_z_mul (tail n)
-      have hdiff : σ (c.seriesMap (tail n)) - c.seriesMap (tail n) =
-          δ * (r * σ (c.seriesMap (tail (n + 1)))) +
-            c.z * (σ (c.seriesMap (tail (n + 1))) - c.seriesMap (tail (n + 1))) := by
-        rw [hstep, map_add, map_mul, hconst]
-        linear_combination σ (c.seriesMap (tail (n + 1))) * hr
-      rw [ih, hdiff]; dsimp only [u]; rw [Finset.sum_range_succ]; ring
-  obtain ⟨L, hL⟩ := IsPrecomplete.prec (I := span {c.z}) inferInstance (f := u) fun {m n} hmn ↦ by
-    rw [SModEq.sub_mem, smul_eq_mul, mul_top, span_singleton_pow]
-    have hsub : u m - u n = -(∑ k ∈ Finset.Ico m n,
-        c.z ^ k * (r * σ (c.seriesMap (tail (k + 1))))) := by
-      rw [Finset.sum_Ico_eq_sub _ hmn, neg_sub]
-    rw [hsub]
-    exact neg_mem (Ideal.sum_mem _ fun k hk ↦ Ideal.mul_mem_right _ _
-      (mem_span_singleton.mpr (pow_dvd_pow c.z (Finset.mem_Ico.mp hk).left)))
-  refine ⟨L, sub_eq_zero.mp (IsHausdorff.haus (I := span {c.z}) inferInstance _ fun n ↦ ?_)⟩
-  rw [SModEq.sub_mem, sub_zero, smul_eq_mul, mul_top, span_singleton_pow]
-  have hrew : σ (c.seriesMap F) - c.seriesMap F - δ * L =
-      δ * (u n - L) + c.z ^ n * (σ (c.seriesMap (tail n)) - c.seriesMap (tail n)) := by
-    rw [happrox n]; ring
-  rw [hrew]
-  exact add_mem (Ideal.mul_mem_left _ _ <| by
-    simpa [SModEq.sub_mem, smul_eq_mul, mul_top, span_singleton_pow] using hL n)
-    (Ideal.mul_mem_right _ _ (mem_span_singleton_self _))
+  refine IsAdicComplete.dvd_of_forall_eq_mul_add_pow_mul (I := span {c.z})
+    (mem_span_singleton_self c.z) (fun k ↦ r * σ (c.seriesMap (tail (k + 1))))
+    (fun n ↦ σ (c.seriesMap (tail n)) - c.seriesMap (tail n)) fun n ↦ ?_
+  induction n with
+  | zero =>
+    have ht0 : tail 0 = F := PowerSeries.ext fun j ↦ by simp [tail]
+    simp [ht0]
+  | succ n ih =>
+    have hstep : c.seriesMap (tail n) =
+        WittVector.map (frobeniusFixedSubring (PreTilt A p) p f).subtype
+          (constantCoeff (tail n)) + c.z * c.seriesMap (tail (n + 1)) := by
+      simpa [tail, add_assoc, add_comm 1] using c.seriesMap_eq_const_add_z_mul (tail n)
+    have hdiff : σ (c.seriesMap (tail n)) - c.seriesMap (tail n) =
+        δ * (r * σ (c.seriesMap (tail (n + 1)))) +
+          c.z * (σ (c.seriesMap (tail (n + 1))) - c.seriesMap (tail (n + 1))) := by
+      rw [hstep, map_add, map_mul, hconst]
+      linear_combination σ (c.seriesMap (tail (n + 1))) * hr
+    rw [ih, hdiff, Finset.sum_range_succ]; ring
 
 /-- If `τ : A →+* A` and `σ : A_inf →+* A_inf` commute with Fontaine's map `θ`, `σ` fixes the
 constants `Λ` pointwise, and `τ` fixes `θ(z)`, then `τ` fixes `θ(s)` for every `s ∈ S`. -/
