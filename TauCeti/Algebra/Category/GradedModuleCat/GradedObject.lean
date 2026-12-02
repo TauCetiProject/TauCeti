@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Category.GradedModuleCat.Coproducts.Basic
 public import TauCeti.Algebra.Category.GradedModuleCat.Monoidal
 public import TauCeti.Algebra.Module.GradedModule.TensorProduct.GradedObject
 public import TauCeti.RingTheory.GradedAlgebra.Trivial
-import Mathlib.Algebra.Module.Submodule.Equiv
 
 /-!
 # Internally graded modules and graded objects
@@ -18,8 +17,8 @@ For an algebra concentrated in degree zero, its action preserves every homogeneo
 The equivalence with Mathlib's graded objects takes those pieces as modules over the algebra
 in one direction and forms their external direct sum in the other. The morphism formulas
 identify degree-preserving linear maps with families of linear maps on the homogeneous pieces.
-The functor taking pieces over the base ring also compares reindexing, degreewise coproducts
-and graded tensors.
+Taking pieces over the base ring also compares reindexing and degreewise coproducts.
+Taking pieces over a commutative trivially graded algebra compares graded tensors over that algebra.
 
 The functors are definitionally equal on objects to the homogeneous pieces and external
 direct sums, so component maps accept elements of these modules directly. The equivalence's
@@ -365,76 +364,64 @@ section Tensor
 open scoped MonoidalCategory
 open GradedObject.Monoidal
 
-variable (M N : GradedModuleCat.{u} (trivialGrading R R))
+variable {A : Type v} [CommRing A] [Algebra R A]
+variable (M N : GradedModuleCat.{v} (trivialGrading R A))
 
-private def tensorBaseEquiv :
-    (M ⊗[R] N) ≃ₗ[R] (M ⊗ N : GradedModuleCat (trivialGrading R R)) := by
-  -- The expected type fixes the actions on each tensor product and the linearity ring.
-  apply (config := { synthAssignedInstances := false, allowSynthFailures := true })
-    TensorProduct.equivOfCompatibleSMul
-  -- The reverse balancing law moves the algebra action across the base tensor product.
-  apply (config := { synthAssignedInstances := false }) TensorProduct.CompatibleSMul.mk
-  intro r m n
-  let := M.isModuleBase
-  let := N.isModuleBase
-  let tmul := TensorProduct.tmul R (M := M) (N := N)
-  calc
-    _ = tmul (M.isModuleBase.smul r m) n :=
-      congrArg (tmul · n) (algebraModule_smul_eq_baseModule_smul M r m)
-    _ = tmul m (N.isModuleBase.smul r n) := TensorProduct.smul_tmul (R := R) r m n
-    _ = _ := congrArg (tmul m) (algebraModule_smul_eq_baseModule_smul N r n).symm
-
-/-- Taking homogeneous pieces identifies the tensor in the existing graded-module category
-with Mathlib's degreewise tensor product. -/
-noncomputable def toGradedObjectFunctorTensorIso :
-    GradedObject.Monoidal.tensorObj (toGradedObjectFunctor.obj M) (toGradedObjectFunctor.obj N) ≅
-      toGradedObjectFunctor.obj (M ⊗ N) :=
-  M.grading.tensorProductGradedObjectIso N.grading ≪≫
-    GradedObject.isoMk _ _ fun p ↦
-      (((tensorBaseEquiv M N).submoduleMap ((M.grading.tensorProduct N.grading).piece p)).trans
-        (LinearEquiv.ofEq _ _ (by
-          rw [tensorObj_grading, InternalGrading.tensorProductOver_piece]
-          -- Mathlib's equivalence has `mapOfCompatibleSMul` as its underlying linear map.
-          rfl))).toModuleIso
+/-- Taking homogeneous pieces over a commutative trivially graded algebra identifies
+the total-degree tensor product with Mathlib's graded tensor product. -/
+noncomputable def toGradedObjectOverAlgebraFunctorTensorIso :
+    GradedObject.Monoidal.tensorObj (toGradedObjectOverAlgebraFunctor.obj M)
+      (toGradedObjectOverAlgebraFunctor.obj N) ≅ toGradedObjectOverAlgebraFunctor.obj (M ⊗ N) := by
+  refine M.gradingOverAlgebra.tensorProductGradedObjectIso N.gradingOverAlgebra ≪≫
+    GradedObject.isoMk _ _ fun n ↦ (LinearEquiv.ofEq _ _ ?_).toModuleIso
+  apply le_antisymm
+  · apply M.gradingOverAlgebra.tensorProduct_piece_le_of_add_eq N.gradingOverAlgebra
+    intro p q hpq x hx y hy
+    rw [mem_gradingOverAlgebra_piece, tensorObj_grading]
+    exact hpq ▸ M.grading.tmul_mem_tensorProductOver (trivialGrading R A) N.grading hx hy
+  · -- Restrict scalars to use the spanning property of the category's grading.
+    change (M ⊗ N).grading.piece n ≤
+      ((M.gradingOverAlgebra.tensorProduct N.gradingOverAlgebra).piece n).restrictScalars R
+    rw [tensorObj_grading]
+    apply M.grading.tensorProductOver_piece_le_of_add_eq (trivialGrading R A) N.grading
+    intro p q hpq x hx y hy
+    exact hpq ▸ M.gradingOverAlgebra.tmul_mem_tensorProduct N.gradingOverAlgebra hx hy
 
 /-- On a pure tensor of homogeneous elements, the tensor comparison uses their underlying
 elements in the tensor product of the internally graded modules. -/
 @[simp↓]
-theorem toGradedObjectFunctorTensorIso_hom_tmul {p q n : ℤ} (h : p + q = n)
+theorem toGradedObjectOverAlgebraFunctorTensorIso_hom_tmul {p q n : ℤ} (h : p + q = n)
     (x : M.grading.piece p) (y : N.grading.piece q) :
-    Subtype.val ((toGradedObjectFunctorTensorIso M N).hom n
-      (ιTensorObj (toGradedObjectFunctor.obj M) (toGradedObjectFunctor.obj N) p q n h
-        (x ⊗ₜ[R] y))) = @TensorProduct.tmul R _ M N _ _ M.isModule N.isModule x.val y.val := by
-  rw [toGradedObjectFunctorTensorIso, Iso.trans_hom,
+    Subtype.val ((toGradedObjectOverAlgebraFunctorTensorIso M N).hom n
+      (ιTensorObj (toGradedObjectOverAlgebraFunctor.obj M) (toGradedObjectOverAlgebraFunctor.obj N)
+        p q n h (x ⊗ₜ[A] y))) = (x : M) ⊗ₜ[A] (y : N) := by
+  rw [toGradedObjectOverAlgebraFunctorTensorIso, Iso.trans_hom,
     GradedObject.categoryOfGradedObjects_comp, ModuleCat.comp_apply, GradedObject.isoMk_hom]
-  -- On underlying elements, the component's submodule restriction and ofEq
-  -- transport reduce to applying tensorBaseEquiv.
-  exact congrArg (tensorBaseEquiv M N)
-    (M.grading.tensorProductGradedObjectIso_hom_tmul N.grading h x y)
+  -- The transport between equal submodules fixes the underlying tensor.
+  exact M.gradingOverAlgebra.tensorProductGradedObjectIso_hom_tmul N.gradingOverAlgebra h x y
 
 /-- The inverse tensor comparison sends a pure tensor of homogeneous elements to the
 corresponding bidegree summand of the graded tensor product. -/
 -- The ambient tensor alone does not determine the two degrees, so this is a named rewrite.
-theorem toGradedObjectFunctorTensorIso_inv_tmul {p q n : ℤ} (h : p + q = n)
+theorem toGradedObjectOverAlgebraFunctorTensorIso_inv_tmul {p q n : ℤ} (h : p + q = n)
     (x : M.grading.piece p) (y : N.grading.piece q)
-    (hxy : @TensorProduct.tmul R _ M N _ _ M.isModule N.isModule x.val y.val ∈
-      (M ⊗ N).grading.piece n) :
-    (toGradedObjectFunctorTensorIso M N).inv n
-      ⟨@TensorProduct.tmul R _ M N _ _ M.isModule N.isModule x.val y.val, hxy⟩ =
-      ιTensorObj (toGradedObjectFunctor.obj M) (toGradedObjectFunctor.obj N) p q n h
-        (x ⊗ₜ[R] y) := by
-  let e := (GradedObject.eval n).mapIso (toGradedObjectFunctorTensorIso M N)
+    (hxy : (x : M) ⊗ₜ[A] (y : N) ∈ (M ⊗ N).grading.piece n) :
+    (toGradedObjectOverAlgebraFunctorTensorIso M N).inv n ⟨(x : M) ⊗ₜ[A] (y : N), hxy⟩ =
+      ιTensorObj (toGradedObjectOverAlgebraFunctor.obj M) (toGradedObjectOverAlgebraFunctor.obj N)
+        p q n h (x ⊗ₜ[A] y) := by
+  let e := (GradedObject.eval n).mapIso (toGradedObjectOverAlgebraFunctorTensorIso M N)
   refine (congrArg e.inv ?_).trans (ModuleCat.inv_hom_apply e _)
-  exact Subtype.ext (toGradedObjectFunctorTensorIso_hom_tmul M N h x y).symm
+  exact Subtype.ext (toGradedObjectOverAlgebraFunctorTensorIso_hom_tmul M N h x y).symm
 
-variable {M N} {M' N' : GradedModuleCat.{u} (trivialGrading R R)}
+variable {M N} {M' N' : GradedModuleCat.{v} (trivialGrading R A)}
 
 /-- The graded tensor comparison is natural in both internally graded modules. -/
 @[reassoc]
-theorem toGradedObjectFunctorTensorIso_naturality (f : M ⟶ M') (g : N ⟶ N') :
-    tensorHom (toGradedObjectFunctor.map f) (toGradedObjectFunctor.map g) ≫
-      (toGradedObjectFunctorTensorIso M' N').hom =
-    (toGradedObjectFunctorTensorIso M N).hom ≫ toGradedObjectFunctor.map (f ⊗ₘ g) := by
+theorem toGradedObjectOverAlgebraFunctorTensorIso_naturality (f : M ⟶ M') (g : N ⟶ N') :
+    tensorHom (toGradedObjectOverAlgebraFunctor.map f) (toGradedObjectOverAlgebraFunctor.map g) ≫
+      (toGradedObjectOverAlgebraFunctorTensorIso M' N').hom =
+    (toGradedObjectOverAlgebraFunctorTensorIso M N).hom ≫
+      toGradedObjectOverAlgebraFunctor.map (f ⊗ₘ g) := by
   apply GradedObject.hom_ext
   intro n
   apply tensorObj_ext
@@ -445,7 +432,8 @@ theorem toGradedObjectFunctorTensorIso_naturality (f : M ⟶ M') (g : N ⟶ N') 
   intro x y
   apply Subtype.ext
   simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.MonoidalCategory.tensorHom_tmul,
-    toGradedObjectFunctorTensorIso_hom_tmul, toGradedObjectFunctor_map_apply, tensorHom_tmul]
+    toGradedObjectOverAlgebraFunctorTensorIso_hom_tmul, toGradedObjectOverAlgebraFunctor_map_apply,
+    tensorHom_tmul]
 
 end Tensor
 
