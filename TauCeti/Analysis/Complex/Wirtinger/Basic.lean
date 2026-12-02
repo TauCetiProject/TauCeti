@@ -68,6 +68,8 @@ Their comparison with the Levi form is in `TauCeti.Analysis.Complex.Wirtinger.Le
   and `\bar∂` up to conjugation, so `conj ∘ g` has vanishing `∂` whenever `g` is holomorphic.
 * `TauCeti.wirtingerDeriv_smul_apply`, `TauCeti.conjWirtingerDeriv_smul_apply`: the product rules
   `∂(c g) = c ∂g + (∂c) g` and `\bar∂(c g) = c \bar∂g + (\bar∂c) g` for a complex-valued factor `c`.
+* `TauCeti.conjWirtingerDeriv_smul_apply_of_tsupport_subset`: for a real `C¹` cutoff `ψ` supported
+  in an open set on which `g` is `C¹`, `\bar∂(ψ g) = ψ \bar∂g + (\bar∂ψ) g` on the whole space.
 * `TauCeti.norm_wirtingerDeriv_smul_sub_smul_le`,
   `TauCeti.norm_conjWirtingerDeriv_smul_sub_smul_le`: for a real factor `χ`,
   `‖∂(χ u)(x) v - χ ∂u(x) v‖ ≤ ‖Dχ(x)‖ ‖v‖ ‖u(x)‖`, and likewise for `\bar∂`.
@@ -512,6 +514,32 @@ theorem conjWirtingerDeriv_smul_apply {c : V → ℂ} {g : V → W} {x : V}
   simp only [conjWirtingerDeriv_apply, fderiv_fun_smul hc hg, add_apply, FunLike.coe_smul,
     Pi.smul_apply, ContinuousLinearMap.smulRight_apply]
   module
+
+/-- Off the topological support of a real function `ψ`, the conjugate Wirtinger derivative of its
+complexification vanishes. -/
+theorem conjWirtingerDeriv_ofReal_comp_of_notMem_tsupport {ψ : V → ℝ} {x : V}
+    (hx : x ∉ tsupport ψ) : conjWirtingerDeriv (fun y ↦ (ψ y : ℂ)) x = 0 :=
+  conjWirtingerDeriv_of_notMem_tsupport fun h ↦
+    hx (tsupport_comp_subset (g := ((↑) : ℝ → ℂ)) ofReal_zero ψ h)
+
+/-- **The product rule for a cutoff.** If `g` is `C¹` on an open set `U` containing the support
+of a real `C¹` cutoff `ψ`, then `\bar∂(ψ g) = ψ \bar∂g + (\bar∂ψ) g` on the whole space: off `U`
+both sides vanish. -/
+theorem conjWirtingerDeriv_smul_apply_of_tsupport_subset {ψ : V → ℝ} {g : V → W} {U : Set V}
+    (hU : IsOpen U) (hψ : ContDiff ℝ 1 ψ) (hψU : tsupport ψ ⊆ U) (hg : ContDiffOn ℝ 1 g U)
+    (x v : V) :
+    conjWirtingerDeriv (fun y ↦ ψ y • g y) x v =
+      ψ x • conjWirtingerDeriv g x v + conjWirtingerDeriv (fun y ↦ (ψ y : ℂ)) x v • g x := by
+  by_cases hx : x ∈ U
+  · have hsm : (fun y ↦ ψ y • g y) = fun y ↦ (ψ y : ℂ) • g y := funext fun y ↦ (coe_smul _ _).symm
+    have hψd : DifferentiableAt ℝ (fun y ↦ (ψ y : ℂ)) x :=
+      (ofRealCLM.contDiff.comp hψ).differentiable one_ne_zero x
+    rw [hsm, conjWirtingerDeriv_smul_apply hψd
+      ((hg.differentiableOn one_ne_zero x hx).differentiableAt (hU.mem_nhds hx)), coe_smul]
+  · have hψx : x ∉ tsupport ψ := fun h ↦ hx (hψU h)
+    rw [conjWirtingerDeriv_of_notMem_tsupport fun h ↦ hψx (tsupport_smul_subset_left _ _ h),
+      conjWirtingerDeriv_ofReal_comp_of_notMem_tsupport hψx, image_eq_zero_of_notMem_tsupport hψx]
+    simp
 
 /-- Against a real factor `χ`, `∂(χ u)` differs from `χ ∂u` by `(∂χ) u`, whose norm is at most
 `‖Dχ‖ ‖v‖ ‖u‖`. -/
