@@ -40,7 +40,13 @@ instance succOrder : SuccOrder (α ⊕ₗ β) where
     rcases x with a | b
     · -- `succ a ≤ a` would make `a` maximal in `α`
       simp at h
-    · simp_all [IsMax]
+    · -- `succ b ≤ b` makes `b` maximal in `β`, and every element of `α` lies below `inr b`
+      have hb : IsMax b := by simpa using h
+      intro y hy
+      cases y with | h y => ?_
+      rcases y with a | c
+      · exact inl_le_inr a b
+      · exact inr_le_inr_iff.mpr (hb (inr_le_inr_iff.mp hy))
   succ_le_of_lt {x y} h := by
     cases x with | h x => ?_
     cases y with | h y => ?_
@@ -67,7 +73,13 @@ instance predOrder : PredOrder (α ⊕ₗ β) where
   min_of_le_pred {x} h := by
     cases x with | h x => ?_
     rcases x with a | b
-    · simp_all [IsMin]
+    · -- `a ≤ pred a` makes `a` minimal in `α`, and every element of `β` lies above `inl a`
+      have ha : IsMin a := by simpa using h
+      intro y hy
+      cases y with | h y => ?_
+      rcases y with c | b
+      · exact inl_le_inl_iff.mpr (ha (inl_le_inl_iff.mp hy))
+      · exact inl_le_inr a b
     · -- `b ≤ pred b` would make `b` minimal in `β`
       simp at h
   le_pred_of_lt {x y} h := by
