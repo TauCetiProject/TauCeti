@@ -418,6 +418,14 @@ theorem nsmul_H1_kummerCoeff_eq_zero (x : H1 (AbsoluteGaloisGroup K) (KummerCoef
     exact (mem_rootsOfUnity _ _).1 c.toMul.property) x
 
 variable {K n} in
+/-- `n` kills the discrete first cohomology group with coefficients in `μₙ`. -/
+theorem nsmul_discreteH1_kummerCoeff_eq_zero
+    (x : DiscreteH1 (AbsoluteGaloisGroup K) (KummerCoeff K n)) : n • x = 0 := by
+  apply (discreteH1Equiv _ _).injective
+  simp only [map_nsmul, map_zero]
+  exact nsmul_H1_kummerCoeff_eq_zero _
+
+variable {K n} in
 /-- **`H¹` of a cyclic trivial module over a field containing the roots of unity.** Let `K` be a
 field containing a primitive `n`th root of unity and with `Kˣ ⧸ (Kˣ)ⁿ` finite, and `H` a
 topological group isomorphic to `G_K`. Then `H¹(H, M)` is finite for every cyclic discrete

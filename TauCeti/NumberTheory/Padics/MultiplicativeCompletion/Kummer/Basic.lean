@@ -24,7 +24,9 @@ file passes the Kummer isomorphisms to the inverse limit.
 The source is the `p`-adic completion `A(K) = lim_m Kˣ/(Kˣ)^(p^m)` of the multiplicative group
 (`TauCeti.padicCompletionUnits`). The target `TauCeti.kummerH1Limit` is the inverse limit
 `lim_m H¹(G_K, μ_{p^m})` of the tower of abelian groups `TauCeti.kummerH1Tower` along the power
-maps, realized as the subgroup of compatible families in the product of the cohomology groups.
+maps, realized as the subgroup of compatible families in the product of the discrete cohomology
+groups. The stages use `TauCeti.ContCohomology.DiscreteH1`, avoiding the pointwise quotient
+topology inherited by the bare algebraic `H1` carrier.
 The **limit Kummer map** `TauCeti.padicKummerMap` is the Kummer class map in every coordinate; it
 is injective and surjective because every finite-level Kummer map is, and the two transition maps
 correspond. No finiteness of the power-class groups is assumed, and the source is the completion
@@ -44,7 +46,7 @@ cohomology of `ℤ_p(1) = lim_m μ_{p^m}` to the inverse limit of the finite-lev
 
 * `TauCeti.kummerH1Transition`: the transition `H¹(G_K, μ_{p^(m+1)}) → H¹(G_K, μ_{p^m})` induced
   by the power map on roots of unity.
-* `TauCeti.kummerH1Tower`: the tower `H¹(G_K, μ_p) ← H¹(G_K, μ_{p^2}) ← ⋯` of abelian groups.
+* `TauCeti.kummerH1Tower`: the tower `H¹(G_K, μ₁) ← H¹(G_K, μ_p) ← ⋯` of abelian groups.
 * `TauCeti.kummerH1Limit`: the inverse limit `lim_m H¹(G_K, μ_{p^m})`, with its intrinsic
   `ℤ_p`-module structure `TauCeti.kummerH1LimitPadicModule` for `p` prime.
 * `TauCeti.padicKummerMap`: the limit Kummer map `A(K) → lim_m H¹(G_K, μ_{p^m})`.
@@ -52,8 +54,8 @@ cohomology of `ℤ_p(1) = lim_m μ_{p^m}` to the inverse limit of the finite-lev
 
 ## Main results
 
-* `TauCeti.kummerH1Transition_def`: the transition maps are induced by the power maps on
-  coefficients.
+* `TauCeti.discreteH1Equiv_kummerH1Transition`: the transition maps are induced by the
+  power maps on coefficients.
 * `TauCeti.kummerH1Transition_kummerMap`: the transition maps change the level of Kummer
   classes.
 * `TauCeti.padicKummerMap_apply_of_eq`: the coordinates of the limit Kummer map are Kummer
@@ -86,30 +88,36 @@ variable (p : ℕ) (K : Type*) [Field K]
 `μ_{p^(m+1)} → μ_{p^m}`, `ζ ↦ ζ ^ p`, on coefficients. On Kummer classes it is the change of level
 (`TauCeti.kummerH1Transition_kummerMap`). -/
 def kummerH1Transition (m : ℕ) :
-    H1 (AbsoluteGaloisGroup K) (KummerCoeff K (p ^ (m + 1))) →+
-      H1 (AbsoluteGaloisGroup K) (KummerCoeff K (p ^ m)) :=
-  explicitCoeff1 (AbsoluteGaloisGroup K) (KummerCoeff K (p ^ (m + 1)))
-    (kummerCoeffPow K (pow_dvd_pow p m.le_succ)) continuous_of_discreteTopology
+    DiscreteH1 (AbsoluteGaloisGroup K) (KummerCoeff K (p ^ (m + 1))) →+
+      DiscreteH1 (AbsoluteGaloisGroup K) (KummerCoeff K (p ^ m)) :=
+  (discreteH1Equiv _ _).symm.toAddMonoidHom.comp
+    ((explicitCoeff1 (AbsoluteGaloisGroup K) (KummerCoeff K (p ^ (m + 1)))
+      (kummerCoeffPow K (pow_dvd_pow p m.le_succ)) continuous_of_discreteTopology).comp
+        (discreteH1Equiv _ _).toAddMonoidHom)
 
-/-- **The tower** `H¹(G_K, μ_p) ← H¹(G_K, μ_{p^2}) ← ⋯` of abelian groups, along the transition
+/-- **The tower** `H¹(G_K, μ₁) ← H¹(G_K, μ_p) ← ⋯` of abelian groups, along the transition
 maps `TauCeti.kummerH1Transition`. -/
 abbrev kummerH1Tower : CompactCoefficients.Tower where
-  obj m := H1 (AbsoluteGaloisGroup K) (KummerCoeff K (p ^ m))
+  obj m := DiscreteH1 (AbsoluteGaloisGroup K) (KummerCoeff K (p ^ m))
   map := kummerH1Transition p K
 
 /-- **The inverse limit** `lim_m H¹(G_K, μ_{p^m})` of the tower `TauCeti.kummerH1Tower`, realized
-as the subgroup of compatible families in the product of the cohomology groups. -/
+as the subgroup of compatible families in the product of the `DiscreteH1` groups. -/
 abbrev kummerH1Limit :
-    AddSubgroup (∀ m : ℕ, H1 (AbsoluteGaloisGroup K) (KummerCoeff K (p ^ m))) :=
+    AddSubgroup (∀ m : ℕ, DiscreteH1 (AbsoluteGaloisGroup K) (KummerCoeff K (p ^ m))) :=
   (kummerH1Tower p K).lim
 
 /-- The transition map `TauCeti.kummerH1Transition` is the map induced on `H¹` by the power map
 `TauCeti.kummerCoeffPow` on coefficients. -/
-theorem kummerH1Transition_def (m : ℕ) :
-    kummerH1Transition p K m =
+@[simp]
+theorem discreteH1Equiv_kummerH1Transition (m : ℕ)
+    (x : DiscreteH1 (AbsoluteGaloisGroup K) (KummerCoeff K (p ^ (m + 1)))) :
+    discreteH1Equiv _ _ (kummerH1Transition p K m x) =
       explicitCoeff1 (AbsoluteGaloisGroup K) (KummerCoeff K (p ^ (m + 1)))
-        (kummerCoeffPow K (pow_dvd_pow p m.le_succ)) continuous_of_discreteTopology :=
-  (rfl)
+        (kummerCoeffPow K (pow_dvd_pow p m.le_succ)) continuous_of_discreteTopology
+          (discreteH1Equiv _ _ x) := by
+  simp only [AddMonoidHom.comp_apply, kummerH1Transition, AddEquiv.toAddMonoidHom_eq_coe,
+    AddMonoidHom.coe_ofClass, AddEquiv.apply_symm_apply]
 
 variable {p K}
 
@@ -117,26 +125,33 @@ variable {p K}
 level `m`. -/
 theorem kummerH1Transition_kummerMap (hp : IsUnit (p : K)) (m : ℕ) (a : Kˣ) :
     kummerH1Transition p K m
-        (Multiplicative.toAdd (kummerMap K (p ^ (m + 1)) (hp.natCast_pow (m + 1)) a)) =
-      Multiplicative.toAdd (kummerMap K (p ^ m) (hp.natCast_pow m) a) :=
-  explicitCoeff1_kummerCoeffPow_kummerMap _ _ a
+        ((discreteH1Equiv _ _).symm
+          (Multiplicative.toAdd (kummerMap K (p ^ (m + 1)) (hp.natCast_pow (m + 1)) a))) =
+      (discreteH1Equiv _ _).symm
+        (Multiplicative.toAdd (kummerMap K (p ^ m) (hp.natCast_pow m) a)) := by
+  apply (discreteH1Equiv _ _).injective
+  simp only [discreteH1Equiv_kummerH1Transition, AddEquiv.apply_symm_apply]
+  exact explicitCoeff1_kummerCoeffPow_kummerMap _ _ a
 
 /-! ### The limit Kummer map -/
 
 /-- The Kummer isomorphism `TauCeti.kummerIso` at level `p^m` on the coordinate
 `Kˣ ⧸ (Kˣ)^(p^m)` of `A(K)`, whose denominator is spelled as the range of the power map rather
-than as `TauCeti.powerSubgroup`. -/
+than as `TauCeti.powerSubgroup`, with the discrete cohomology carrier. -/
 private def kummerCoord (hp : IsUnit (p : K)) (m : ℕ) :
     (Kˣ ⧸ (powMonoidHom (p ^ m) : Kˣ →* Kˣ).range) ≃*
-      Multiplicative (H1 (AbsoluteGaloisGroup K) (KummerCoeff K (p ^ m))) :=
+      Multiplicative (DiscreteH1 (AbsoluteGaloisGroup K) (KummerCoeff K (p ^ m))) :=
   (QuotientGroup.quotientMulEquivOfEq
       (powerSubgroup_eq_range_powMonoidHom Kˣ (p ^ m)).symm).trans
-    (kummerIso K (p ^ m) (hp.natCast_pow m))
+    ((kummerIso K (p ^ m) (hp.natCast_pow m)).trans
+      (discreteH1Equiv _ _).symm.toMultiplicative)
 
 private theorem kummerCoord_mk (hp : IsUnit (p : K)) (m : ℕ) (a : Kˣ) :
     kummerCoord hp m (a : Kˣ ⧸ (powMonoidHom (p ^ m) : Kˣ →* Kˣ).range) =
-      kummerMap K (p ^ m) (hp.natCast_pow m) a := by
-  rw [kummerCoord, MulEquiv.trans_apply, QuotientGroup.quotientMulEquivOfEq_mk, kummerIso_mk]
+      Multiplicative.ofAdd ((discreteH1Equiv _ _).symm
+        (Multiplicative.toAdd (kummerMap K (p ^ m) (hp.natCast_pow m) a))) := by
+  simp only [kummerCoord, MulEquiv.trans_apply, QuotientGroup.quotientMulEquivOfEq_mk,
+    kummerIso_mk, AddEquiv.toMultiplicative_apply_apply]
 
 /-- The Kummer class maps commute with the transition maps of the two inverse systems. -/
 private theorem kummerH1Transition_kummerCoord (hp : IsUnit (p : K)) (m : ℕ)
@@ -146,7 +161,7 @@ private theorem kummerH1Transition_kummerCoord (hp : IsUnit (p : K)) (m : ℕ)
   induction x using QuotientGroup.induction_on with
   | H a =>
     rw [kummerCoord_mk, padicCompletionTransition_mk, kummerCoord_mk]
-    exact kummerH1Transition_kummerMap hp m a
+    simpa only [toAdd_ofAdd] using kummerH1Transition_kummerMap hp m a
 
 variable (p K)
 
@@ -181,15 +196,27 @@ power class of `a ∈ Kˣ`, the `m`-th coordinate of its image is the Kummer cla
 theorem padicKummerMap_apply_of_eq (hp : IsUnit (p : K))
     {x : Additive (padicCompletionUnits p K)} {m : ℕ} {a : Kˣ} (h : x.toMul.val m = a) :
     (padicKummerMap p K hp x).val m =
-      Multiplicative.toAdd (kummerMap K (p ^ m) (hp.natCast_pow m) a) := by
-  rw [padicKummerMap_apply, h, kummerCoord_mk]
+      (discreteH1Equiv _ _).symm
+        (Multiplicative.toAdd (kummerMap K (p ^ m) (hp.natCast_pow m) a)) := by
+  rw [padicKummerMap_apply, h, kummerCoord_mk, toAdd_ofAdd]
+
+/-- Two Kummer families agree at a given level exactly when their power-class coordinates
+agree there. -/
+@[simp]
+theorem padicKummerMap_apply_eq_iff (hp : IsUnit (p : K))
+    (x y : Additive (padicCompletionUnits p K)) (m : ℕ) :
+    (padicKummerMap p K hp x).val m = (padicKummerMap p K hp y).val m ↔
+      x.toMul.val m = y.toMul.val m := by
+  rw [padicKummerMap_apply, padicKummerMap_apply]
+  exact Multiplicative.toAdd.injective.eq_iff.trans (kummerCoord hp m).injective.eq_iff
 
 /-- The limit Kummer map sends the class of a unit `a ∈ Kˣ` in `A(K)` to the family of its Kummer
 classes in `H¹(G_K, μ_{p^m})`. -/
 @[simp]
 theorem padicKummerMap_padicCompletionUnitsOf (hp : IsUnit (p : K)) (a : Kˣ) (m : ℕ) :
     (padicKummerMap p K hp (Additive.ofMul (padicCompletionUnitsOf p K a))).val m =
-      Multiplicative.toAdd (kummerMap K (p ^ m) (hp.natCast_pow m) a) :=
+      (discreteH1Equiv _ _).symm
+        (Multiplicative.toAdd (kummerMap K (p ^ m) (hp.natCast_pow m) a)) :=
   padicKummerMap_apply_of_eq hp (by
     rw [toMul_ofMul, padicCompletionUnitsOf_apply, QuotientGroup.mk'_apply])
 
@@ -234,7 +261,7 @@ variable (p K)
 integer acts at level `m` through its residue modulo `p^m` (`TauCeti.kummerH1Limit_smul_apply`);
 this is well defined since `p^m` kills `H¹(G_K, μ_{p^m})`. -/
 instance kummerH1LimitPadicModule : Module ℤ_[p] (kummerH1Limit p K) :=
-  (kummerH1Tower p K).limPadicModule p fun _ ↦ nsmul_H1_kummerCoeff_eq_zero
+  (kummerH1Tower p K).limPadicModule p fun _ ↦ nsmul_discreteH1_kummerCoeff_eq_zero
 
 variable {p K}
 
@@ -244,7 +271,7 @@ the `m`-th coordinate. -/
 theorem kummerH1Limit_smul_apply (a : ℤ_[p]) (y : kummerH1Limit p K) (m : ℕ) :
     (a • y).val m = a.appr m • y.val m :=
   (kummerH1Tower p K).coe_limPadicModule_smul_apply p
-    (fun _ ↦ nsmul_H1_kummerCoeff_eq_zero) a y m
+    (fun _ ↦ nsmul_discreteH1_kummerCoeff_eq_zero) a y m
 
 /-- **The limit Kummer map is `ℤ_p`-linear.** -/
 theorem padicKummerMap_smul (hp : IsUnit (p : K)) (a : ℤ_[p])
@@ -279,11 +306,12 @@ theorem padicKummerEquiv_apply (hp : IsUnit (p : K)) (x : Additive (padicComplet
 preimage in `A(K)` is the power class of `a`. -/
 theorem padicKummerEquiv_symm_apply_of_eq (hp : IsUnit (p : K)) {y : kummerH1Limit p K}
     {m : ℕ} {a : Kˣ}
-    (h : Multiplicative.toAdd (kummerMap K (p ^ m) (hp.natCast_pow m) a) = y.val m) :
+    (h : (discreteH1Equiv _ _).symm
+      (Multiplicative.toAdd (kummerMap K (p ^ m) (hp.natCast_pow m) a)) = y.val m) :
     ((padicKummerEquiv p K hp).symm y).toMul.val m = a := by
   refine (kummerCoord hp m).injective (Multiplicative.toAdd.injective ?_)
   rw [← padicKummerMap_apply, ← padicKummerEquiv_apply, LinearEquiv.apply_symm_apply,
-    kummerCoord_mk, h]
+    kummerCoord_mk, toAdd_ofAdd, h]
 
 end PadicModule
 
