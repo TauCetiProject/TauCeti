@@ -32,7 +32,7 @@ structure `TauCeti.SmoothTwoForm.Compatible.pairOfPantsAlmostComplex h₀ J₁ h
 on `L`. So, as every `L_k q → ∞`, a solution `uₖ` of the family at `Lₖ` is a Floer pair of pants of
 the inner data on the interior `Uₖ` of the truncation `S_{Tₖ}`, `Tₖ = min_q Lₖ q`, and the sets
 `Uₖ` exhaust `S`: they eventually contain every compact subset of `S`
-(`TauCeti.ThricePuncturedSphere.exists_subset_interior_truncation`). If `|G_q|, |H_q| ≤ B_q` and
+(`TauCeti.ThricePuncturedSphere.eventually_subset_interior_truncation`). If `|G_q|, |H_q| ≤ B_q` and
 `|H_q - G_q| ≤ Δ_q`, the energy identity of the family bounds the Floer energy of `uₖ` over `Uₖ` by
 `A + ∑ q, (B_q + Δ_q)` for solutions of topological energy at most `A`
 (`setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le` in the namespace
@@ -48,9 +48,6 @@ namespace `TauCeti.SmoothTwoForm`).
 
 ## Main results
 
-* `TauCeti.SmoothTwoForm.Compatible.contDiffOn_almostComplexInChartAt_pairOfPantsAlmostComplex`:
-  the pair-of-pants structure, read in the chart at any point of `M`, is `C²` on `S` times the
-  chart target.
 * `exists_tendstoLocallyUniformlyOn_comp_subseq_off_discrete_pantsContinuation_longNeck` in the
   namespace `TauCeti.SmoothTwoForm.Compatible`:
   as every neck position tends to infinity, a subsequence of the solutions converges on the whole
@@ -87,51 +84,6 @@ variable {E X M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [TopologicalSpace X] {I : ModelWithCorners ℝ E X} [TopologicalSpace M] [ChartedSpace X M]
   [IsManifold I ⊤ M] {σ : SmoothTwoForm I M} {J₀ : SmoothAlmostComplexStructure I M}
 
-/-- **The pair-of-pants structure is `C²` in the charts of `M`.** A family of structures on the
-plane chart which agrees on the pair of pants `S` with the pair-of-pants structure
-`TauCeti.SmoothTwoForm.Compatible.pairOfPantsAlmostComplex h₀ J hJ`, read in the chart at every
-point of `M`, is `C²` on `S` times the chart target, for period-one end structures which are `C²` on
-`ℝ × M`. -/
-theorem contDiffOn_almostComplexInChartAt_pairOfPantsAlmostComplex (h₀ : σ.Compatible J₀)
-    {J : Puncture → ℝ → SmoothAlmostComplexStructure I M} (hJ : ∀ q t, σ.Tames (J q t))
-    (hJp : ∀ q, Periodic (J q) 1)
-    (hJs : ∀ q, ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 2
-      (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
-        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
-        p.2 ((J q p.1).toEndomorphism p.2)))
-    {J' : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hJ' : ∀ z (hz : z ∈ thricePuncturedSphereReal), J' z =
-      (h₀.pairOfPantsAlmostComplex J hJ ⟨equivRealProdCLM.symm z, hz⟩).almostComplexStructureAt)
-    (α : M) :
-    ContDiffOn ℝ 2 (almostComplexInChartAt I α J')
-      (thricePuncturedSphereReal ×ˢ (extChartAt I α).target) := by
-  classical
-  -- Extend the structures off `S` by `J₀`; on the open set `U` of points `(z, x)` with `z ∈ S` the
-  -- extension is the family of `contMDiff_pairOfPantsAlmostComplex`.
-  set Jf : ℝ × ℝ → SmoothAlmostComplexStructure I M := fun z ↦
-    if hz : z ∈ thricePuncturedSphereReal then
-      h₀.pairOfPantsAlmostComplex J hJ ⟨equivRealProdCLM.symm z, hz⟩
-    else J₀
-  let U : TopologicalSpace.Opens ((ℝ × ℝ) × M) :=
-    ⟨{y | y.1 ∈ thricePuncturedSphereReal},
-      isOpen_thricePuncturedSphereReal.preimage continuous_fst⟩
-  have hU : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 2
-      (fun y : U ↦ TotalSpace.mk' (E →L[ℝ] E)
-        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) y.val.2
-        ((Jf y.val.1).toEndomorphism y.val.2)) :=
-    (h₀.contMDiff_pairOfPantsAlmostComplex J hJ hJp hJs
-      (f := fun y : U ↦ equivRealProdCLM.symm y.val.1) (b := fun y : U ↦ y.val.2)
-      ((equivRealProdCLM.symm.contDiff.contMDiff.comp contMDiff_fst).comp contMDiff_subtypeVal)
-      (contMDiff_snd.comp contMDiff_subtypeVal) fun y ↦ y.property).congr fun y ↦ by
-        have hy : (y : (ℝ × ℝ) × M).1 ∈ thricePuncturedSphereReal := y.property
-        simp only [Jf, hy, ↓reduceDIte]
-  refine (contDiffOn_almostComplexInChartAt_almostComplexStructureAt
-    (U := thricePuncturedSphereReal) (J := Jf)
-    (fun z hz x ↦ (contMDiffAt_subtype_iff (U := U) (x := ⟨(z, x), hz⟩)).1 (hU _)) α).congr
-    fun ⟨z, y⟩ hp ↦ ContinuousLinearMap.ext fun v ↦ ?_
-  rw [almostComplexInChartAt_apply, almostComplexInChartAt_apply, hJ' z hp.1]
-  simp only [Jf, hp.1, ↓reduceDIte]
-
 variable {G H : Puncture → ℝ → M → ℝ}
 
 /-- **A solution of the continuation family is a Floer pair of pants on the interior of a
@@ -140,7 +92,8 @@ neck positions `L`, with integrable Floer energy and symplectic area densities a
 energy at most `A`, solves on the interior `U` of the truncation `S_T` the Floer equation of the
 pair-of-pants data of `G`, for any structures `J'` agreeing on `S` with the pair-of-pants structure
 of `J₁`; its energy density for these data is that for the family on `U`, and it is integrable on
-`U` with integral at most `A + ∑ q, (B_q + Δ_q)`. -/
+`U` with integral at most `A + ∑ q, (B_q + Δ_q)`. Over the part in `U` of a measurable set `s`, this
+energy is at most the energy of the family over the part of `s` in `S`. -/
 private theorem floer_pairOfPants_interior_truncation (h₀ : σ.Compatible J₀)
     {J₁ J₂ : Puncture → ℝ → SmoothAlmostComplexStructure I M}
     {hJ₁ : ∀ q t, σ.Tames (J₁ q t)} (hJ₂ : ∀ q t, σ.Tames (J₂ q t))
@@ -192,10 +145,17 @@ private theorem floer_pairOfPants_interior_truncation (h₀ : σ.Compatible J₀
       (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
       (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I) u)
       (equivRealProdCLM.symm ⁻¹' interior (truncation T)) ∧
-    ∫ z in equivRealProdCLM.symm ⁻¹' interior (truncation T),
+    (∫ z in equivRealProdCLM.symm ⁻¹' interior (truncation T),
       σ.floerEnergyDensity (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
         (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I) u z ≤
-          A + ∑ q, (B q + Δ q) := by
+          A + ∑ q, (B q + Δ q)) ∧
+    ∀ s, MeasurableSet s → ∫ z in s ∩ equivRealProdCLM.symm ⁻¹' interior (truncation T),
+      σ.floerEnergyDensity (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I) u z ≤
+      ∫ z in s ∩ thricePuncturedSphereReal, σ.floerEnergyDensity
+        (fun z x ↦ pairOfPantsContinuationPerturbation G H L (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsContinuationPerturbation G H L (equivRealProdCLM.symm z) x Complex.I)
+        u z := by
   have hUS : equivRealProdCLM.symm ⁻¹' interior (truncation T) ⊆ thricePuncturedSphereReal :=
     (preimage_mono interior_subset).trans (preimage_truncation_subset_thricePuncturedSphereReal T)
   have hU : MeasurableSet (equivRealProdCLM.symm ⁻¹' interior (truncation T)) :=
@@ -204,45 +164,23 @@ private theorem floer_pairOfPants_interior_truncation (h₀ : σ.Compatible J₀
     (σ.floerEnergyDensity_pairOfPantsContinuationPerturbation_eq_of_mem_truncation (G := G)
       (H := H) hL u (interior_subset hz)).symm
   refine ⟨fun z hz ↦ ?_, fun z hz ↦ hρ hz,
-    (hint.mono_set hUS).congr_fun (fun z hz ↦ (hρ hz).symm) hU, ?_⟩
+    (hint.mono_set hUS).congr_fun (fun z hz ↦ (hρ hz).symm) hU, ?_, fun s hs ↦ ?_⟩
   · -- On `S_T` the structure and the datum of the family are those of the pair of pants.
-    have h := hfl z (hUS hz)
-    rwa [h₀.pairOfPantsContinuationAlmostComplex_eq_pairOfPantsAlmostComplex_of_forall_le J₁ J₂ hJ₁
-      hJ₂ fun q ↦ ((mem_truncation.1 (interior_subset hz)).2.2 q).trans (hL q), ← hJ' z (hUS hz),
-      σ.perturbedMFDeriv_congr_perturbation u
-        (Ks' := fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
-        (Kt' := fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I)
-        (pairOfPantsContinuationPerturbation_components_eq_of_mem_truncation (G := G) (H := H) hL
-          (interior_subset hz) 1)
-        (pairOfPantsContinuationPerturbation_components_eq_of_mem_truncation (G := G) (H := H) hL
-          (interior_subset hz) Complex.I)] at h
+    rw [hJ' z (hUS hz)]
+    exact (h₀.isComplexLinearMap_perturbedMFDeriv_pantsContinuation_iff_of_mem_truncation J₁ J₂ hJ₁
+      hJ₂ hL u (interior_subset hz) (hUS hz)).1 (hfl z (hUS hz))
   · -- The energy identity of the family bounds the energy over the interior of `S_T`.
     rw [setIntegral_congr_fun hU fun z hz ↦ hρ hz]
     exact setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le h₀ J₁ J₂ hJ₁ hJ₂ hG
       hH hGs hHs hGB hHB hΔ hu hx hint harea hfl htop hUS
-
-/-- As every neck position `Lₖ q` tends to infinity, the interiors `Uₖ` of the truncations
-`S_{Tₖ}` at the shortest necks `Tₖ = min_q Lₖ q`, read in real coordinates, exhaust `S`: they are
-open subsets of `S` which eventually contain every compact subset of `S`, and `Tₖ ≤ Lₖ q` on every
-end. -/
-private theorem exhaustion_interior_truncation_iInf {L : ℕ → Puncture → ℝ}
-    (hL : ∀ q, Tendsto (fun k ↦ L k q) atTop atTop) :
-    (∀ k q, ⨅ r, L k r ≤ L k q) ∧
-      (∀ k, IsOpen (equivRealProdCLM.symm ⁻¹' interior (truncation (⨅ r, L k r)))) ∧
-      (∀ k, equivRealProdCLM.symm ⁻¹' interior (truncation (⨅ r, L k r)) ⊆
-        thricePuncturedSphereReal) ∧
-      ∀ C, IsCompact C → C ⊆ thricePuncturedSphereReal → ∀ᶠ k in atTop,
-        C ⊆ equivRealProdCLM.symm ⁻¹' interior (truncation (⨅ r, L k r)) := by
-  have : Nonempty Puncture := ⟨.zero⟩
-  refine ⟨fun k q ↦ ciInf_le (finite_range _).bddBelow q,
-    fun _ ↦ isOpen_interior.preimage equivRealProdCLM.symm.continuous,
-    fun _ ↦ (preimage_mono interior_subset).trans
-      (preimage_truncation_subset_thricePuncturedSphereReal _), fun C hC hCS ↦ ?_⟩
-  obtain ⟨R, hR⟩ := exists_subset_interior_truncation
-    (hC.image equivRealProdCLM.symm.continuous) (image_subset_iff.2 hCS)
-  filter_upwards [eventually_all.2 fun q ↦ (hL q).eventually_ge_atTop R] with k hk
-  exact (image_subset_iff.1 hR).trans
-    (preimage_mono (interior_mono (truncation_mono (le_ciInf hk))))
+  · -- The energy density of the family is nonnegative, so its energy grows from `U` to `S`.
+    have hω := h₀.isNondegenerate
+    rw [setIntegral_congr_fun (hs.inter hU) fun z hz ↦ hρ hz.2]
+    exact setIntegral_mono_set (hint.mono_set inter_subset_right)
+      (ae_restrict_of_forall_mem (hs.inter isOpen_thricePuncturedSphereReal.measurableSet)
+        fun y hy ↦ floerEnergyDensity_nonneg hω (hω.tames_iff.1
+          (h₀.tames_pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ _ _) _) (hfl y hy.2))
+      (inter_subset_inter_right _ hUS).eventuallySubset
 
 variable [I.Boundaryless] [CompactSpace M] [NormedAddCommGroup F] [NormedSpace ℝ F] {e : M → F}
 
@@ -348,7 +286,15 @@ theorem exists_tendstoLocallyUniformlyOn_comp_subseq_off_discrete_pantsContinuat
       (h₀.pairOfPantsAlmostComplex J₁ hJ₁ ⟨equivRealProdCLM.symm z, hz⟩).almostComplexStructureAt :=
     by simp only [J', hz, ↓reduceDIte]
   -- The interiors `Uₖ` of the truncations at the shortest necks `Tₖ = min_q Lₖ q` exhaust `S`.
-  obtain ⟨hTL, hUo, hUS, hUC⟩ := exhaustion_interior_truncation_iInf hL
+  have : Nonempty Puncture := ⟨.zero⟩
+  have hTL (k q) : ⨅ r, L k r ≤ L k q := ciInf_le (finite_range _).bddBelow q
+  have hUS (k) := (preimage_mono (f := equivRealProdCLM.symm) (interior_subset (s := truncation
+    (⨅ r, L k r)))).trans (preimage_truncation_subset_thricePuncturedSphereReal _)
+  have hUC (C) (hC : IsCompact C) (hCS : C ⊆ thricePuncturedSphereReal) :=
+    (eventually_subset_interior_truncation (tendsto_atTop.2 fun R ↦ (eventually_all.2 fun q ↦
+      (hL q).eventually_ge_atTop R).mono fun _ ↦ le_ciInf)
+      (hC.image equivRealProdCLM.symm.continuous) (image_subset_iff.2 hCS)).mono
+      fun _ ↦ image_subset_iff.1
   -- On `Uₖ` the solutions are Floer pairs of pants of the inner data, of energy bounded in `k`.
   have hfp (k : ℕ) := floer_pairOfPants_interior_truncation h₀ hJ₂ hJ' hG hH
     (fun q ↦ (hGs q).of_le (by norm_num)) hHs hGB hHB hΔ (hTL k) ((hu k).of_le (by norm_num))
@@ -364,26 +310,18 @@ theorem exists_tendstoLocallyUniformlyOn_comp_subseq_off_discrete_pantsContinuat
         exact hω.tames_iff.1 (h₀.tames_pairOfPantsAlmostComplex J₁ hJ₁ _) x)
       (fun C hC hCS ↦ (hJc C hC hCS).imp fun c ⟨hc, h⟩ ↦
         ⟨hc, fun z hz x v ↦ by rw [hJ' z (hCS hz)]; exact h z hz x v⟩)
-      hB hUo hUS hUC (fun k ↦ (hu k).mono (hUS k)) (fun k ↦ (hfp k).1)
-      (fun k ↦ (hfp k).2.2.1) fun k ↦ (hfp k).2.2.2
+      hB (fun _ ↦ isOpen_interior.preimage equivRealProdCLM.symm.continuous) hUS hUC
+      (fun k ↦ (hu k).mono (hUS k)) (fun k ↦ (hfp k).1)
+      (fun k ↦ (hfp k).2.2.1) fun k ↦ (hfp k).2.2.2.1
   refine ⟨φ, Z, v, hφ, hZS, hZC, fun z hz ↦ ?_, fun C hC hCZ ↦ ?_, hvc, hlim, hpt⟩
-  · -- The energy of the pair-of-pants data over a disc in `Uₖ` is that of the family there, which
-    -- is at most the energy of the family over the disc in `S`.
+  · -- The energy of the pair-of-pants data over a disc in `Uₖ` is at most the energy of the family
+    -- over the disc in `S`.
     obtain ⟨δ, hδ, h⟩ := hconc z hz
-    refine ⟨δ, hδ, fun ε hε ↦ (h ε hε).mono fun n hn ↦ hn.trans ?_⟩
-    rw [setIntegral_congr_fun (measurableSet_ball.inter (hUo _).measurableSet)
-      fun y hy ↦ (hfp _).2.1 y hy.2]
-    exact setIntegral_mono_set ((hint _).mono_set inter_subset_right)
-      (ae_restrict_of_forall_mem
-        (measurableSet_ball.inter isOpen_thricePuncturedSphereReal.measurableSet) fun y hy ↦
-          floerEnergyDensity_nonneg hω (hω.tames_iff.1
-            (h₀.tames_pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ _ _) _) (hfl _ y hy.2))
-      (inter_subset_inter_right _ (hUS _)).eventuallySubset
+    exact ⟨δ, hδ, fun ε hε ↦ (h ε hε).mono fun n hn ↦
+      hn.trans ((hfp _).2.2.2.2 _ measurableSet_ball)⟩
   · -- Eventually `C ⊆ U_{φ n}`, where the two energy densities agree.
     obtain ⟨A', hA'⟩ := hbd C hC hCZ
-    refine ⟨A', ((hφ.tendsto_atTop.eventually (hUC C hC fun y hy ↦ (hCZ hy).1)).and hA').mono
-      fun n ⟨hCU, hn⟩ y hy ↦ ?_⟩
-    rw [← (hfp _).2.1 y (hCU hy)]
-    exact hn y hy
+    exact ⟨A', ((hφ.tendsto_atTop.eventually (hUC C hC fun y hy ↦ (hCZ hy).1)).and hA').mono
+      fun n ⟨hCU, hn⟩ y hy ↦ ((hfp _).2.1 y (hCU hy)).symm.trans_le (hn y hy)⟩
 
 end TauCeti.SmoothTwoForm.Compatible

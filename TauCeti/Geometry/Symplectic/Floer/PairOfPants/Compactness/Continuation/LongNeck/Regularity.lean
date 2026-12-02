@@ -290,40 +290,24 @@ theorem
     hΩD.trans (hDT.trans (preimage_truncation_subset_thricePuncturedSphereReal T))
   have hT : ∀ q : Puncture, T ≤ (fun _ ↦ T : Puncture → ℝ) q := fun _ ↦ le_rfl
   -- On `S_T`, the data with every neck at `T` or beyond are the pair-of-pants data of `G`, `J₁`.
-  have hK {L₀ : Puncture → ℝ} (hL₀ : ∀ q, T ≤ L₀ q) {z : ℝ × ℝ} (hz : z ∈ Ω) :=
-    pairOfPantsContinuationPerturbation_components_eq_of_mem_truncation (G := G) (H := H) hL₀
-      (hDT (hΩD hz))
-  have hJ {L₀ : Puncture → ℝ} (hL₀ : ∀ q, T ≤ L₀ q) {z : ℝ × ℝ} (hz : z ∈ Ω)
-      (hz' : z ∈ thricePuncturedSphereReal) :
-      h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ L₀ ⟨equivRealProdCLM.symm z, hz'⟩ =
-        h₀.pairOfPantsAlmostComplex J₁ hJ₁ ⟨equivRealProdCLM.symm z, hz'⟩ :=
-    h₀.pairOfPantsContinuationAlmostComplex_eq_pairOfPantsAlmostComplex_of_forall_le J₁ J₂ hJ₁ hJ₂
-      fun q ↦ ((mem_truncation.1 (hDT (hΩD hz))).2.2 q).trans (hL₀ q)
+  have hfl' {L₀ : Puncture → ℝ} (hL₀ : ∀ q, T ≤ L₀ q) {z : ℝ × ℝ} (hz : z ∈ Ω)
+      (hz' : z ∈ thricePuncturedSphereReal) (w : ℝ × ℝ → M) :=
+    h₀.isComplexLinearMap_perturbedMFDeriv_pantsContinuation_iff_of_mem_truncation (G := G)
+      (H := H) J₁ J₂ hJ₁ hJ₂ hL₀ w (hDT (hΩD hz)) hz'
   -- The data with every neck at `T` do not depend on `k`, so the limit is a `C¹` solution of them.
   obtain ⟨hvC1, hdconv, hvfl⟩ :=
     contMDiffOn_and_isComplexLinearMap_pantsContinuation_of_tendstoLocallyUniformlyOn h₀ J₁ J₂ hJ₁
       hJ₂ hJ₁p hJ₂p hJ₁s hJ₂s hG hH hGs hHs (fun _ ↦ T) (hΩ.sdiff Z.finite_toSet.isClosed)
       (sdiff_subset.trans hΩS) (continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt) he_inj
       (w := fun n ↦ u (φ n)) (fun n ↦ (hu (φ n)).mono (sdiff_subset.trans hΩS))
-      (fun n z hz ↦ by
-        have h := hfl (φ n) z (hΩS hz.1)
-        rwa [hJ (hL (φ n)) hz.1, ← hJ hT hz.1, σ.perturbedMFDeriv_congr_perturbation _
-          (Ks' := fun z x ↦ pairOfPantsContinuationPerturbation G H (fun _ ↦ T)
-            (equivRealProdCLM.symm z) x 1)
-          (Kt' := fun z x ↦ pairOfPantsContinuationPerturbation G H (fun _ ↦ T)
-            (equivRealProdCLM.symm z) x Complex.I)
-          ((hK (hL (φ n)) hz.1 1).trans (hK hT hz.1 1).symm)
-          ((hK (hL (φ n)) hz.1 Complex.I).trans (hK hT hz.1 Complex.I).symm)] at h)
+      (fun n z hz ↦ (hfl' hT hz.1 (hΩS hz.1) (u (φ n))).2
+        ((hfl' (hL (φ n)) hz.1 (hΩS hz.1) (u (φ n))).1 (hfl (φ n) z (hΩS hz.1))))
       (fun C hC hCZ ↦ (hbd C hC hCZ).imp fun A' hA' n y hy ↦
         (σ.floerEnergyDensity_pairOfPantsContinuationPerturbation_eq_of_mem_truncation hT _
           (hDT (hΩD (hCZ hy).1))).trans_le (hA' n y hy))
       hv hconv hpt
-  refine ⟨φ, hφ, Z, hZ, hcard, hconc, hbd, v, hvC1, hconv, hpt, hdconv, fun y _ hy ↦ ?_⟩
-  have h := hvfl y hy
-  rwa [hJ hT hy.1, σ.perturbedMFDeriv_congr_perturbation _
-    (Ks' := fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
-    (Kt' := fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I)
-    (hK hT hy.1 1) (hK hT hy.1 Complex.I)] at h
+  exact ⟨φ, hφ, Z, hZ, hcard, hconc, hbd, v, hvC1, hconv, hpt, hdconv, fun y hyS hy ↦
+    (hfl' hT hy.1 hyS v).1 (hvfl y hy)⟩
 
 /-- **The translated solutions in a closed manifold converge in `C¹` on the necks of the
 continuation family, uniformly along the long necks.** Under the hypotheses of
