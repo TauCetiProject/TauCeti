@@ -99,16 +99,34 @@ variable (hc : ∀ k < n, ContinuousOn (fun q ↦ (F k q).1) (univ ×ˢ Icc 0 1)
   (hF : ∀ k < n, ∀ x, ∀ t ∈ Icc (0 : ℝ) 1, (F k (x + 1, t)).1 = (F k (x, t)).1 + 1)
 
 include hF in
+/-- The band of a factor is the band of the map keeping its first component and the momentum,
+which commutes with the deck translation on the strip. -/
+private theorem band_eq_and_add_one_zero (k : ZMod n) :
+    stripTwistCoord (F k.val) '' (Prod.snd ⁻¹' Icc 0 1) =
+        stripTwistCoord (fun q ↦ ((F k.val q).1, q.2)) '' (Prod.snd ⁻¹' Icc 0 1) ∧
+      ∀ q ∈ Prod.snd ⁻¹' Icc (0 : ℝ) 1, ((F k.val (q + (1, 0))).1, (q + (1, 0)).2) =
+        ((F k.val q).1, q.2) + (1, 0) :=
+  -- The twist coordinates only see the first component, which commutes with the translation.
+  ⟨congrArg (· '' _) (funext fun _ ↦ by simp), fun q hq ↦ Prod.ext
+    (by simpa [Prod.add_def] using hF k.val (ZMod.val_lt k) q.1 q.2 hq) (by simp)⟩
+
+include hF in
 /-- The band of a factor is invariant under the diagonal translation `(x, X) ↦ (x + 1, X + 1)`. -/
 private theorem add_one_one_mem_band_iff (k : ZMod n) (z : ℝ × ℝ) :
     z + (1, 1) ∈ stripTwistCoord (F k.val) '' (Prod.snd ⁻¹' Icc 0 1) ↔
       z ∈ stripTwistCoord (F k.val) '' (Prod.snd ⁻¹' Icc 0 1) := by
-  -- The twist coordinates only see the first component, which commutes with the translation.
-  have hG : stripTwistCoord (F k.val) = stripTwistCoord fun q ↦ ((F k.val q).1, q.2) :=
-    funext fun _ ↦ by simp
-  rw [hG]
-  exact add_mem_image_stripTwistCoord_iff (fun q hq ↦ Prod.ext
-    (by simpa [Prod.add_def] using hF k.val (ZMod.val_lt k) q.1 q.2 hq) (by simp)) z
+  rw [(band_eq_and_add_one_zero hF k).1]
+  exact add_mem_image_stripTwistCoord_iff (band_eq_and_add_one_zero hF k).2 z
+
+include hc hF in
+/-- The block of the bands of the factors is compact. -/
+private theorem isCompact_quotientCyclicBlock_band :
+    IsCompact (quotientCyclicBlock fun k : ZMod n ↦
+      stripTwistCoord (F k.val) '' (Prod.snd ⁻¹' Icc 0 1)) := by
+  simp_rw [fun k : ZMod n ↦ (band_eq_and_add_one_zero hF k).1]
+  exact isCompact_quotientCyclicBlock_image_stripTwistCoord isCompact_Icc
+    (fun k ↦ (univ_prod ▸ hc _ (ZMod.val_lt k)).prodMk continuousOn_snd)
+    fun k ↦ (band_eq_and_add_one_zero hF k).2
 
 omit [NeZero n] in
 include hc hF in
@@ -238,23 +256,6 @@ private theorem annulusQuotientCyclicBlockProj_coe_mem_iff {q : ZMod n → ℝ}
   rw [annulusQuotientCyclicBlockProj_apply, mem_prod, and_iff_right (mem_univ _),
     exists_stripGeneratingSource_snd_mem_iff_annulusClosingBlockHomeomorph_symm_mem hc hF _ hgen hq]
 
-omit [DecidablePred (· ∈ P)] in
-include hc hF hP hN in
-/-- The block of configurations is compact, being homeomorphic to the closing block. -/
-private theorem isCompact_quotientCyclicBlock_band :
-    IsCompact (quotientCyclicBlock fun k : ZMod n ↦
-      stripTwistCoord (F k.val) '' (Prod.snd ⁻¹' Icc 0 1)) := by
-  classical
-  -- The closing block is closed in the compact space of all configurations.
-  have hB : cubeLevelSet (annulusClosingDefect F n P) =
-      {p | uncurry (annulusClosingDefect F n P) p = 0} :=
-    Set.ext fun _ ↦ mem_cubeLevelSet
-  have : CompactSpace (cubeLevelSet (annulusClosingDefect F n P)) := by
-    rw [← isCompact_iff_compactSpace, hB]
-    exact (isClosed_eq (continuous_uncurry_annulusClosingDefect hc hF) continuous_const).isCompact
-  exact isCompact_iff_compactSpace.2 (annulusClosingBlockHomeomorph P hc hF
-    (injOn_fst_of_strictMonoOn_of_strictAntiOn hP hN)).compactSpace
-
 include hc hF hx hP hN h₀ h₁ hmaps hinjF hline₀ hline₁ hgen hU hWU hSU hband hface hpos hneg hPP in
 /-- **The exit time from the block.** Let `V` be a complete `C¹` vector field on the diagonal
 quotient which is the negative gradient of the cyclic action on an open set containing the block.
@@ -313,7 +314,7 @@ private theorem continuousOn_exitTime_and_mem_preimage_iff
     hS2 (fun q hq ↦ hVO _ hq.2) (fun q hq k ↦ (htgt q hq k).1) (fun q hq k ↦ (htgt q hq k).2)
     (fun q hq k ↦ hface k _ (hedge hq k)) (fun q hq k hk ↦ hpos k hk _ (hedge hq k))
     (fun q hq k hk ↦ hneg k hk _ (hedge hq k)) hPP hfull
-    (isCompact_quotientCyclicBlock_band hc hF hP hN).isClosed, fun c ↦ ?_⟩
+    (isCompact_quotientCyclicBlock_band hc hF).isClosed, fun c ↦ ?_⟩
   -- The exit set is the preimage of the faces of the cube of negative momenta.
   obtain ⟨c, hcK⟩ := c
   obtain ⟨q, hq, rfl⟩ : c ∈ QuotientAddGroup.mk '' cyclicBlock W := by
@@ -347,7 +348,7 @@ theorem two_le_encard_setOf_mem_and_mvfderiv_quotientCyclicAction_eq_zero :
   let := diagonalQuotientRiemannianBundle (ZMod n)
   set W := fun k : ZMod n ↦ stripTwistCoord (F k.val) '' (Prod.snd ⁻¹' Icc (0 : ℝ) 1)
   set K := quotientCyclicBlock W
-  have hKc : IsCompact K := isCompact_quotientCyclicBlock_band hc hF hP hN
+  have hKc : IsCompact K := isCompact_quotientCyclicBlock_band hc hF
   -- The complete cut-off negative gradient field, equal to `-grad W` on an open set `O ⊇ K`.
   obtain ⟨V, hV, hVc, hVK, hVg, C, -, hCU, hV0⟩ :=
     exists_isCompleteVectorField_eventuallyEq_neg_mgradient_quotientCyclicAction hS le_rfl hU
