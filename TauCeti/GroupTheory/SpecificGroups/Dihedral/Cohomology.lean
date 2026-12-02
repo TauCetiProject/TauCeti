@@ -39,8 +39,8 @@ recognition API of `DihedralGroup` does not pull in group cohomology.
   `dihedralRotations m` vanishes in `H²` for every `m : ℕ`.
 * `TauCeti.cohomologyClass_factorSet_dihedralExtension`: any normalized section of
   `dihedralExtension m` has factor-set class `dihedralExtensionClass m`.
-* `TauCeti.relabelCohomologyIso_dihedral_cohomologyClass`: relabelling sends the quotient
-  extension class of `DihedralGroup m` to `dihedralExtensionClass m`.
+* `TauCeti.relabelCohomologyIso_hom_cohomologyClass_eq_dihedralExtensionClass`: relabelling sends
+  the quotient extension class of `DihedralGroup m` to `dihedralExtensionClass m`.
 * `TauCeti.dihedralExtensionClass_eq_zero`: `dihedralExtensionClass m = 0` for every `m : ℕ`.
 -/
 
@@ -87,7 +87,7 @@ theorem cohomologyClass_factorSet_dihedralExtension (m : ℕ)
 
 /-- Relabelling sends the cohomology class of any normalized section of the dihedral quotient
 extension to `dihedralExtensionClass m`. -/
-theorem relabelCohomologyIso_dihedral_cohomologyClass (m : ℕ)
+theorem relabelCohomologyIso_hom_cohomologyClass_eq_dihedralExtensionClass (m : ℕ)
     (σ : (dihedralRotations m).quotientExtension.Section) (hσ : σ 1 = 1) :
     ((dihedralRotationsMulEquiv m).symm.relabelCohomologyIso
         (dihedralQuotientEquiv m) (dihedralRotationsMulEquiv_symm_smul m) 2).hom
@@ -106,7 +106,7 @@ theorem dihedralExtensionClass_eq_zero (m : ℕ) : dihedralExtensionClass m = 0 
   let σ := GroupExtension.normalizeSection
     (dihedralRotations m).quotientExtension.surjInvRightHom
   have hσ : σ 1 = 1 := GroupExtension.normalizeSection_one _
-  rw [← relabelCohomologyIso_dihedral_cohomologyClass m σ hσ,
+  rw [← relabelCohomologyIso_hom_cohomologyClass_eq_dihedralExtensionClass m σ hσ,
     cohomologyClass_dihedralRotations_eq_zero m σ hσ, map_zero]
 
 end TauCeti

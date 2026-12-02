@@ -41,8 +41,9 @@ subgroup and recognition API of `QuaternionGroup` does not pull in group cohomol
   quotient extension class of `QuaternionGroup n` is nonzero in `H²`.
 * `TauCeti.cohomologyClass_factorSet_quaternionExtension`: any normalized section of
   `quaternionExtension n` has factor-set class `quaternionExtensionClass n`.
-* `TauCeti.relabelCohomologyIso_quaternion_cohomologyClass`: relabelling sends the rotation
-  quotient extension class of `QuaternionGroup n` to `quaternionExtensionClass n`.
+* `TauCeti.relabelCohomologyIso_hom_cohomologyClass_eq_quaternionExtensionClass`: relabelling
+  sends the rotation quotient extension class of `QuaternionGroup n` to
+  `quaternionExtensionClass n`.
 * `TauCeti.groupCohomologyTwoInvEquivZModTwo_quaternionExtensionClass`:
   `quaternionExtensionClass n` maps to `1 : ZMod 2` for `n ≠ 0`.
 * `TauCeti.quaternionExtensionClass_ne_zero`: `quaternionExtensionClass n ≠ 0` for `n ≠ 0`.
@@ -100,7 +101,7 @@ theorem cohomologyClass_factorSet_quaternionExtension (n : ℕ)
 
 /-- Relabelling sends the cohomology class of any normalized section of the quaternion quotient
 extension to `quaternionExtensionClass n`. -/
-theorem relabelCohomologyIso_quaternion_cohomologyClass (n : ℕ)
+theorem relabelCohomologyIso_hom_cohomologyClass_eq_quaternionExtensionClass (n : ℕ)
     (σ : (quaternionRotations n).quotientExtension.Section) (hσ : σ 1 = 1) :
     ((quaternionRotationsMulEquiv n).symm.relabelCohomologyIso
         (quaternionQuotientEquiv n) (quaternionRotationsMulEquiv_symm_smul n) 2).hom

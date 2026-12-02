@@ -125,7 +125,7 @@ example (n : ℕ) [NeZero n] :
   rw [(quaternionRotations n).exists_complement_iff_cohomologyClass_eq_zero σ hσ]
   intro h0
   apply quaternionExtensionClass_ne_zero n
-  rw [← relabelCohomologyIso_quaternion_cohomologyClass n σ hσ, h0, map_zero]
+  rw [← relabelCohomologyIso_hom_cohomologyClass_eq_quaternionExtensionClass n σ hσ, h0, map_zero]
 
 end Separation
 

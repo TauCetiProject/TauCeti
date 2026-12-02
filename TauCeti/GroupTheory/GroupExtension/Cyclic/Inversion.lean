@@ -50,7 +50,7 @@ theorem
     rw [orderOf_ofAdd_eq_addOrderOf, ZMod.addOrderOf_one, ha]
   rw [σ.cohomologyClass_factorSet_eq_groupCohomologyπEven hσ hact
       Multiplicative.mem_zpowers_ofAdd_one he ha',
-    groupCohomologyTwoInvEquivZModTwo_groupCohomologyπEven]
+    groupCohomologyTwoInvEquivZModTwo_groupCohomologyπEven_eq_iff]
   simp
 
 end InversionTwo

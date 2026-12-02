@@ -31,6 +31,8 @@ registered as a global instance; install it locally where needed via
 
 * `TauCeti.invMulDistribMulAction_smul`: pointwise formula for the inversion action.
 * `TauCeti.invMulDistribMulAction_ofAdd_one_smul`: the generator `ofAdd 1` acts by inversion.
+* `TauCeti.invMulDistribMulAction_ofAdd_one_smul_eq_self_iff`: fixed points of `ofAdd 1` are
+  elements of order dividing `2`.
 -/
 
 public section
@@ -69,6 +71,12 @@ theorem invMulDistribMulAction_smul (g : Multiplicative (ZMod 2)) (a : M) :
 theorem invMulDistribMulAction_ofAdd_one_smul (a : M) :
     (Multiplicative.ofAdd (1 : ZMod 2)) • a = a⁻¹ := by
   simp [invMulDistribMulAction_smul]
+
+/-- Under `TauCeti.invMulDistribMulAction`, an element `a : M` is fixed by the generator `ofAdd 1`
+if and only if `a ^ 2 = 1`. -/
+theorem invMulDistribMulAction_ofAdd_one_smul_eq_self_iff (a : M) :
+    (Multiplicative.ofAdd (1 : ZMod 2)) • a = a ↔ a ^ 2 = 1 := by
+  rw [invMulDistribMulAction_ofAdd_one_smul, inv_eq_iff_mul_eq_one, sq]
 
 /-- Any monoid homomorphism intertwines the inversion actions of `C₂`. -/
 theorem _root_.MonoidHom.map_invMulDistribMulAction_smul {N : Type*} [CommGroup N]

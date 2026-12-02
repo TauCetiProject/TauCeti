@@ -67,9 +67,7 @@ theorem toCocycles₂_factorSet_cyclicPowerSection [Finite G] (hact : S.InducesA
   dsimp only
   rw [factorSetFun_cyclicPowerSection hg he ha]
   split_ifs
-  · -- `Rep.toAdditive` is `AddEquiv.refl _`, so `(Rep.toAdditive).symm (Additive.ofMul a)` is
-    -- definitionally `Additive.ofMul a`.
-    rfl
+  · exact (Rep.toAdditive_symm_apply _).symm
   · exact ofMul_one
 
 /-- **Cohomology class of a cyclic-quotient extension.** Let `G` be a finite cyclic group
