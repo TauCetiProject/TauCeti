@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.UniformLimitsDeriv
 public import TauCeti.Analysis.Holder.Normed
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
+import TauCeti.Analysis.Holder.MeanValue
 
 /-!
 # Bounded `C^{1,α}` maps
@@ -33,6 +34,7 @@ space in which the derivative fields converge.
 * `TauCeti.C1HolderSpace.valueL`: the continuous linear map forgetting the derivative.
 * `TauCeti.C1HolderSpace.fderivL`: the continuous linear map returning the Hölder derivative.
 * `TauCeti.C1HolderSpace.instCompleteSpace`: the Banach-space structure.
+* `TauCeti.C1HolderSpace.apply_eq_apply_of_one_lt`: constancy at exponents greater than one.
 
 ## References
 
@@ -347,6 +349,46 @@ noncomputable instance instCompleteSpace [CompleteSpace F] :
 
 attribute [irreducible] instNormedAddCommGroup instNormedSpace
   _root_.TauCeti.C1HolderSpace
+
+/-- The max norm of a constant `C1HolderSpace` map is the norm of its value. -/
+@[simp]
+theorem norm_const (c : F) : ‖const (α := α) (E := E) c‖ = ‖c‖ := by
+  have hc : (const (α := α) (E := E) c).toBoundedContinuousFunction =
+      BoundedContinuousFunction.const E c := by
+    ext x
+    simp only [toBoundedContinuousFunction_apply, const_apply,
+      BoundedContinuousFunction.const_apply']
+  rw [norm_eq_max, hc]
+  simp only [fderiv_const, norm_zero, max_eq_left (norm_nonneg _),
+    BoundedContinuousFunction.norm_const_eq]
+
+/-- Above exponent one, a bounded `C^{1,α}` map is constant: its derivative is constant and a
+bounded affine map on the whole space has zero linear part. -/
+theorem apply_eq_apply_of_one_lt (f : C1HolderSpace α E F) (hα : 1 < α) (x y : E) : f x = f y := by
+  obtain ⟨C, hC⟩ := f.memHolder_fderiv
+  let D := f.fderiv 0
+  obtain ⟨c, hc⟩ := isOpen_univ.exists_eq_add_of_fderiv_eq isPreconnected_univ
+    (fun z _ ↦ (f.hasFDerivAt z).differentiableAt.differentiableWithinAt)
+    D.differentiable.differentiableOn (fun z _ ↦ by
+      rw [D.fderiv]
+      simpa only [fderiv_eq] using
+        (hC.holderOnWith Set.univ).eq_of_one_lt hα isOpen_univ isPreconnected_univ
+          (Set.mem_univ z) (Set.mem_univ (0 : E)))
+  have haff (z : E) : f z = D z + c := hc (Set.mem_univ z)
+  have hbound (z : E) : ‖D z‖ ≤ ‖f.toBoundedContinuousFunction‖ + ‖c‖ := by
+    have hz : D z = f z - c := by rw [haff z, add_sub_cancel_right]
+    rw [hz, ← toBoundedContinuousFunction_apply]
+    exact (norm_sub_le _ _).trans (add_le_add_left
+      (f.toBoundedContinuousFunction.norm_coe_le_norm z) _)
+  have hDz (z : E) : D z = 0 := by
+    by_contra hn
+    have hp : 0 < ‖D z‖ := norm_pos_iff.mpr hn
+    let t := (‖f.toBoundedContinuousFunction‖ + ‖c‖ + 1) / ‖D z‖
+    have ht : 0 ≤ t := by dsimp [t]; positivity
+    have hz := hbound (t • z)
+    rw [map_smul, norm_smul_of_nonneg ht, div_mul_cancel₀ _ hp.ne'] at hz
+    linarith
+  rw [haff x, haff y, hDz x, hDz y]
 
 end C1HolderSpace
 
