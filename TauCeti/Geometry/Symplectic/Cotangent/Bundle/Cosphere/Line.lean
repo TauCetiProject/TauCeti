@@ -20,8 +20,8 @@ import TauCeti.Topology.FiberBundle.Separation
 # The unit cosphere bundle of the line
 
 This file works out the unit cosphere bundle `S*ℝ` of the real line with its Euclidean metric,
-its two contact forms and their Reeb flows, in the global coordinates `(q, p) = (q, p 1)` of
-`T*ℝ ≃ ℝ × ℝ` (`TauCeti.CotangentBundle.lineDiffeomorph`).
+its two contact forms, their Reeb fields and the Reeb flow of `α_g`, in the global coordinates
+`(q, p) = (q, p 1)` of `T*ℝ ≃ ℝ × ℝ` (`TauCeti.CotangentBundle.lineDiffeomorph`).
 
 * The norm of a covector `p` of the line is `|p 1|`
   (`TauCeti.CotangentBundle.norm_snd_real`), so `S*ℝ` is the pair of lines `p = 1` and `p = -1`
@@ -68,8 +68,17 @@ namespace TauCeti.CotangentBundle
 
 /-- A covector `p` of the line is multiplication by `p 1`. -/
 theorem snd_apply_real (z : CotangentBundle 𝓘(ℝ) ℝ) (v : TangentSpace 𝓘(ℝ) z.proj) :
-    z.snd v = NormedSpace.fromTangentSpace _ v * z.snd (1 : ℝ) :=
-  (congrArg z.snd (mul_one (NormedSpace.fromTangentSpace _ v)).symm).trans (z.snd.map_smul _ 1)
+    z.snd v = NormedSpace.fromTangentSpace _ v * z.snd (1 : ℝ) := by
+  -- Read in `ℝ` through `NormedSpace.fromTangentSpace`, the tangent vector `v` is `v • 1`.
+  have hv : NormedSpace.fromTangentSpace _ v • (NormedSpace.fromTangentSpace z.proj).symm 1 = v :=
+    (NormedSpace.fromTangentSpace z.proj).injective (by simp)
+  have h := z.snd.map_smul (NormedSpace.fromTangentSpace _ v)
+    ((NormedSpace.fromTangentSpace z.proj).symm 1)
+  rw [hv] at h
+  rw [h, smul_eq_mul]
+  -- The statement evaluates `z.snd` at `1 : ℝ`, which is the tangent vector
+  -- `(NormedSpace.fromTangentSpace z.proj).symm 1` by definition.
+  rfl
 
 /-- For the Euclidean metric of the line, the norm of a covector `p` is `|p 1|`. -/
 @[simp]
@@ -127,6 +136,15 @@ theorem mfderiv_lineDiffeomorph_hamiltonianVectorField_kineticEnergy_real
   rw [hK, mfderiv_lineDiffeomorph_symplecticForm_hamiltonianVectorField_sq_div_add
     (differentiableAt_const _), div_one, deriv_const, neg_zero]
 
+/-- `lineDiffeomorph` carries the cogeodesic field of the line to the field `(q, p) ↦ (p, 0)` of
+the plane. -/
+private theorem mfderiv_lineDiffeomorph_hamiltonianVectorField_kineticEnergy_real_eq_snd
+    (z : CotangentBundle 𝓘(ℝ) ℝ) :
+    mfderiv (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) 𝓘(ℝ, ℝ × ℝ) (lineDiffeomorph ℝ) z
+        ((symplecticForm 𝓘(ℝ) ℝ).hamiltonianVectorField (kineticEnergy 𝓘(ℝ) ℝ) z) =
+      (fun y : ℝ × ℝ ↦ ((y.2, 0) : TangentSpace 𝓘(ℝ, ℝ × ℝ) y)) (lineDiffeomorph ℝ z) := by
+  rw [mfderiv_lineDiffeomorph_hamiltonianVectorField_kineticEnergy_real, lineDiffeomorph_apply]
+
 /-- The straight line `t ↦ (q + t p, p)` is an integral curve of the field `(q, p) ↦ (p, 0)` of
 the plane. -/
 private theorem isMIntegralCurve_add_mul_prodMk (q p : ℝ) :
@@ -149,8 +167,7 @@ theorem isMIntegralCurve_hamiltonianVectorField_kineticEnergy_real (z : Cotangen
   rw [isMIntegralCurve_iff_isMIntegralCurveOn,
     ← (lineDiffeomorph ℝ).isMIntegralCurveOn_comp_iff (by simp)
       (Y := fun y : ℝ × ℝ ↦ ((y.2, 0) : TangentSpace 𝓘(ℝ, ℝ × ℝ) y))
-      fun x ↦ (mfderiv_lineDiffeomorph_hamiltonianVectorField_kineticEnergy_real x).trans
-        (by rw [lineDiffeomorph_apply])]
+      mfderiv_lineDiffeomorph_hamiltonianVectorField_kineticEnergy_real_eq_snd]
   have h := isMIntegralCurve_iff_isMIntegralCurveOn.1
     (isMIntegralCurve_add_mul_prodMk z.proj (z.snd (1 : ℝ)))
   simpa only [Function.comp_def, Diffeomorph.apply_symm_apply] using h
@@ -167,8 +184,7 @@ theorem lineDiffeomorph_flowOf_kineticEnergy_real (t : ℝ) (z : CotangentBundle
     contMDiff_tangentBundle_mk_modelSpace contMDiff_id
       (contDiff_snd.prodMk contDiff_const).contMDiff
   rw [(lineDiffeomorph ℝ).apply_flowOf (by simp) hY
-    (fun x ↦ (mfderiv_lineDiffeomorph_hamiltonianVectorField_kineticEnergy_real x).trans
-      (by rw [lineDiffeomorph_apply])) t z]
+    mfderiv_lineDiffeomorph_hamiltonianVectorField_kineticEnergy_real_eq_snd t z]
   simpa using flowOf_eq_of_isMIntegralCurve hY (isMIntegralCurve_add_mul_prodMk z.proj
     (z.snd (1 : ℝ))) t
 
