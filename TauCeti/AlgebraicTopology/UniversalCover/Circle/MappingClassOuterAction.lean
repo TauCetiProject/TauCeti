@@ -42,12 +42,6 @@ open TauCeti FundamentalGroup
 
 namespace Circle
 
-/-- **The full mapping class group of the circle has two elements**: isotopy classes of
-homeomorphisms of the circle are its ambient mapping classes. -/
-theorem natCard_mappingClassGroupFull : Nat.card (MappingClassGroupFull Circle) = 2 := by
-  rw [← Nat.card_congr (ambientMappingClassGroupEquivMappingClassGroupFull Circle
-    (EuclideanSpace ℝ (Fin 1))).toEquiv, natCard_ambientMappingClassGroup]
-
 variable (x : Circle)
 
 /-- **The outer action of the full mapping class group of the circle is bijective.** -/
@@ -79,10 +73,9 @@ def ambientMappingClassOuterActionMulEquiv :
 @[simp]
 theorem ambientMappingClassOuterActionMulEquiv_mk (f : Circle ≃ₜ Circle) :
     ambientMappingClassOuterActionMulEquiv x (QuotientGroup.mk f) = homeomorphOuterAction x f := by
-  let δ := PathConnectedSpace.somePath x (f x)
   rw [ambientMappingClassOuterActionMulEquiv, MulEquiv.trans_apply,
     ambientMappingClassGroupEquivMappingClassGroupFull_mk, mappingClassOuterActionMulEquiv_apply,
-    f.mappingClassOuterAction_mk δ, f.homeomorphOuterAction_apply δ]
+    mappingClassOuterAction_mk_eq_homeomorphOuterAction]
 
 /-- **A homeomorphism of the circle has trivial outer action exactly when it has degree `1`**,
 that is, exactly when it is ambient isotopic to the identity. -/

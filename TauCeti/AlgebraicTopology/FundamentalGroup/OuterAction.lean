@@ -144,6 +144,13 @@ noncomputable def _root_.TauCeti.mappingClassOuterAction (x : X) :
   MappingClassGroupFull.lift (TauCeti.homeomorphOuterAction x) fun f hf ↦
     Homeomorph.homeomorphOuterAction_eq_one_of_isotopic f hf
 
+/-- The mapping class of a homeomorphism acts by the outer action of that homeomorphism. -/
+@[simp]
+theorem _root_.TauCeti.mappingClassOuterAction_mk_eq_homeomorphOuterAction (x : X) (f : X ≃ₜ X) :
+    TauCeti.mappingClassOuterAction x (MappingClassGroupFull.mk X f) =
+      TauCeti.homeomorphOuterAction x f := by
+  rw [TauCeti.mappingClassOuterAction, MappingClassGroupFull.lift_mk]
+
 /-- A representative homeomorphism acts by its induced outer automorphism. -/
 theorem _root_.Homeomorph.mappingClassOuterAction_mk (f : X ≃ₜ X) (δ : Path x (f x)) :
     TauCeti.mappingClassOuterAction x (MappingClassGroupFull.mk X f) =
