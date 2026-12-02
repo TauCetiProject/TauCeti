@@ -34,7 +34,7 @@ The proofs go through `Pseudofunctor.baseChangeTranspose`: for a commutative squ
 `a ≫ r = b ≫ g` it sends `u : B ⟶ r^* g_* M` to `a^* B ⟶ b^* M`. On a pullback square it is
 injective when base change holds (`baseChangeTranspose_injective`), and it sends the coaction of
 `D` at `i, j` to the gluing morphism of `D` along any pair of maps to `X i` and `X j`
-(`baseChangeTranspose_descentCoaction_eq`).
+(`baseChangeTranspose_descentCoalgebraHom`).
 
 ## References
 
@@ -43,86 +43,13 @@ injective when base change holds (`baseChangeTranspose_injective`), and it sends
 * G. Janelidze, W. Tholen, *Facets of descent, I*, Appl. Categ. Structures 2 (1994), 245–281.
 -/
 
-@[expose] public section
+public section
 
 universe t v' v u' u
-
-namespace Quiver.Hom
-
-open CategoryTheory Opposite
-
-/-- A factorization `x ≫ y = z` in `C` gives the factorization `y.op.toLoc ≫ x.op.toLoc =
-z.op.toLoc` in `LocallyDiscrete Cᵒᵖ`. -/
-lemma op_toLoc_comp_op_toLoc {C : Type*} [Category C] {X Y Z : C} {x : X ⟶ Y} {y : Y ⟶ Z}
-    {z : X ⟶ Z} (e : x ≫ y = z) : y.op.toLoc ≫ x.op.toLoc = z.op.toLoc :=
-  congrArg (fun k ↦ k.op.toLoc) e
-
-end Quiver.Hom
 
 namespace CategoryTheory.Pseudofunctor
 
 open Bicategory Opposite Limits LocallyDiscreteOpToCat Quiver.Hom
-
-section
-
-variable {B₀ : Type*} [Category B₀] (P : LocallyDiscrete B₀ ⥤ᵖ Cat.{v', u'})
-
-/-- A componentwise associativity law for the comparisons of a pseudofunctor into `Cat`, moving an
-inverse comparison past a forward one; it follows from
-`Pseudofunctor.mapComp'_hom_app_comp_map_mapComp'_hom_app`. -/
-@[reassoc]
-lemma mapComp'_hom_app_comp_map_mapComp'_inv_app {X₀ X₁ X₂ X₃ : LocallyDiscrete B₀}
-    (f : X₀ ⟶ X₁) (g : X₁ ⟶ X₂) (h : X₂ ⟶ X₃) (fg : X₀ ⟶ X₂) (gh : X₁ ⟶ X₃) (fgh : X₀ ⟶ X₃)
-    (hfg : f ≫ g = fg) (hgh : g ≫ h = gh) (hfgh : fg ≫ h = fgh) (hfgh' : f ≫ gh = fgh)
-    (x : P.obj X₀) :
-    (P.mapComp' g h gh hgh).hom.toNatTrans.app ((P.map f).toFunctor.obj x) ≫
-        (P.map h).toFunctor.map ((P.mapComp' f g fg hfg).inv.toNatTrans.app x) =
-      (P.mapComp' f gh fgh hfgh').inv.toNatTrans.app x ≫
-        (P.mapComp' fg h fgh hfgh).hom.toNatTrans.app x := by
-  rw [← cancel_epi ((P.mapComp' f gh fgh hfgh').hom.toNatTrans.app x),
-    ← P.mapComp'_hom_app_comp_map_mapComp'_hom_app_assoc f g h fg gh fgh hfg hgh hfgh hfgh' x,
-    ← Functor.map_comp, Cat.Hom.hom_inv_id_toNatTrans_app, Functor.map_id]
-  simp
-
-/-- A componentwise associativity law for the comparisons of a pseudofunctor into `Cat`, moving a
-forward comparison past an inverse one. -/
-@[reassoc]
-lemma map_mapComp'_hom_app_comp_mapComp'_inv_app {X₀ X₁ X₂ X₃ : LocallyDiscrete B₀}
-    (f : X₀ ⟶ X₁) (g : X₁ ⟶ X₂) (h : X₂ ⟶ X₃) (fg : X₀ ⟶ X₂) (gh : X₁ ⟶ X₃) (fgh : X₀ ⟶ X₃)
-    (hfg : f ≫ g = fg) (hgh : g ≫ h = gh) (hfgh : fg ≫ h = fgh) (hfgh' : f ≫ gh = fgh)
-    (x : P.obj X₀) :
-    (P.map h).toFunctor.map ((P.mapComp' f g fg hfg).hom.toNatTrans.app x) ≫
-        (P.mapComp' g h gh hgh).inv.toNatTrans.app ((P.map f).toFunctor.obj x) =
-      (P.mapComp' fg h fgh hfgh).inv.toNatTrans.app x ≫
-        (P.mapComp' f gh fgh hfgh').hom.toNatTrans.app x := by
-  rw [← cancel_epi ((P.mapComp' fg h fgh hfgh).hom.toNatTrans.app x),
-    P.mapComp'_hom_app_comp_map_mapComp'_hom_app_assoc f g h fg gh fgh hfg hgh hfgh hfgh' x,
-    Cat.Hom.hom_inv_id_toNatTrans_app]
-  simp
-
-/-- The componentwise associativity law for the inverse comparisons of a pseudofunctor into
-`Cat`. -/
-@[reassoc]
-lemma map_mapComp'_inv_app_comp_mapComp'_inv_app {X₀ X₁ X₂ X₃ : LocallyDiscrete B₀}
-    (f : X₀ ⟶ X₁) (g : X₁ ⟶ X₂) (h : X₂ ⟶ X₃) (fg : X₀ ⟶ X₂) (gh : X₁ ⟶ X₃) (fgh : X₀ ⟶ X₃)
-    (hfg : f ≫ g = fg) (hgh : g ≫ h = gh) (hfgh : fg ≫ h = fgh) (hfgh' : f ≫ gh = fgh)
-    (x : P.obj X₀) :
-    (P.map h).toFunctor.map ((P.mapComp' f g fg hfg).inv.toNatTrans.app x) ≫
-        (P.mapComp' fg h fgh hfgh).inv.toNatTrans.app x =
-      (P.mapComp' g h gh hgh).inv.toNatTrans.app ((P.map f).toFunctor.obj x) ≫
-        (P.mapComp' f gh fgh hfgh').inv.toNatTrans.app x := by
-  rw [← cancel_epi ((P.mapComp' g h gh hgh).hom.toNatTrans.app _),
-    ← cancel_epi ((P.mapComp' f gh fgh hfgh').hom.toNatTrans.app x),
-    ← P.mapComp'_hom_app_comp_map_mapComp'_hom_app_assoc f g h fg gh fgh hfg hgh hfgh hfgh' x]
-  simp [← Functor.map_comp_assoc]
-
-/-- A morphism is the identity if its image under the pullback functor along an identity is. -/
-lemma eq_id_of_map_id {b : LocallyDiscrete B₀} {e : b ⟶ b} (he : e = 𝟙 b) {x : P.obj b}
-    {φ : x ⟶ x} (hφ : (P.map e).toFunctor.map φ = 𝟙 _) : φ = 𝟙 x := by
-  rw [← cancel_epi ((P.mapId' e he).hom.toNatTrans.app x), ← mapId'_hom_naturality, hφ]
-  simp
-
-end
 
 variable {C : Type u} [Category.{v} C] (F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Adj Cat.{v', u'})
 
@@ -137,19 +64,19 @@ noncomputable def descentBaseChangeMap {P X Y S : C} (p : P ⟶ X) (q : P ⟶ Y)
 
 /-- `F` satisfies base change for pullbacks if the canonical base change map
 `descentBaseChangeMap` is an isomorphism for every pullback square in `C`. -/
-def HasPullbackBaseChange : Prop :=
+@[expose] def HasPullbackBaseChange : Prop :=
   ∀ ⦃P X Y S : C⦄ (p : P ⟶ X) (q : P ⟶ Y) (f : X ⟶ S) (g : Y ⟶ S)
     (h : IsPullback p q f g), IsIso (F.descentBaseChangeMap p q f g h.w)
 
 /-- The right adjoint `f_*` of `F` at `f`, as a functor between the fibres of the
 category-valued pseudofunctor `F.comp Adj.forget₁`. -/
-noncomputable def descentPushforward {X Y : C} (f : X ⟶ Y) :
+@[expose] noncomputable def descentPushforward {X Y : C} (f : X ⟶ Y) :
     (F.comp Adj.forget₁).obj (.mk (op X)) ⥤ (F.comp Adj.forget₁).obj (.mk (op Y)) :=
   (F.map f.op.toLoc).r.toFunctor
 
 /-- The adjunction `f^* ⊣ f_*` of `F` at `f`, as an adjunction between the fibres of the
 category-valued pseudofunctor `F.comp Adj.forget₁`. -/
-noncomputable def descentAdjunction {X Y : C} (f : X ⟶ Y) :
+@[expose] noncomputable def descentAdjunction {X Y : C} (f : X ⟶ Y) :
     ((F.comp Adj.forget₁).map f.op.toLoc).toFunctor ⊣ F.descentPushforward f :=
   Adjunction.ofCat (F.map f.op.toLoc).adj
 
@@ -170,9 +97,13 @@ noncomputable def descentBaseChangeApp {P X Y S : C} (p : P ⟶ X) (q : P ⟶ Y)
       (((F.comp Adj.forget₁).map q.op.toLoc).toFunctor.map ((F.descentAdjunction g).counit.app M))
 
 /-- The components of `descentBaseChangeMap` are given by `descentBaseChangeApp`. -/
+@[simp]
 lemma descentBaseChangeMap_app {P X Y S : C} (p : P ⟶ X) (q : P ⟶ Y) (f : X ⟶ S)
     (g : Y ⟶ S) (hw : p ≫ f = q ≫ g) (M : (F.obj (.mk (op Y))).obj) :
     (F.descentBaseChangeMap p q f g hw).toNatTrans.app M = F.descentBaseChangeApp p q f g hw M := by
+  -- The `erw`s and the final `rfl` cross the definitional equalities between the left adjoints
+  -- `(F.map _).l` of `F` and the values `(F.comp Adj.forget₁).map _` (`Adj.forget₁` sends an
+  -- adjunction to its left adjoint), and between `Adjunction.ofCat` and `descentAdjunction`.
   dsimp only [descentBaseChangeMap, descentBaseChangeApp]
   erw [Bicategory.toNatTrans_mateEquiv]
   rw [isoMapOfCommSq_eq _ _ (p ≫ f).op.toLoc rfl]
@@ -200,7 +131,7 @@ variable {F}
 
 /-- Given a commutative square `a ≫ r = b ≫ g = s` and `u : B ⟶ r^* g_* M`, this is the
 composite `a^* B ⟶ a^* r^* g_* M ≅ s^* g_* M ≅ b^* g^* g_* M ⟶ b^* M`. -/
-noncomputable def baseChangeTranspose {Y Z W S : C} {a : Y ⟶ Z} {b : Y ⟶ W} {r : Z ⟶ S}
+@[expose] noncomputable def baseChangeTranspose {Y Z W S : C} {a : Y ⟶ Z} {b : Y ⟶ W} {r : Z ⟶ S}
     {g : W ⟶ S} {s : Y ⟶ S} (ha : a ≫ r = s) (hb : b ≫ g = s)
     {B : (F.comp Adj.forget₁).obj (.mk (op Z))} {M : (F.comp Adj.forget₁).obj (.mk (op W))}
     (u : B ⟶ ((F.comp Adj.forget₁).map r.op.toLoc).toFunctor.obj
@@ -317,20 +248,22 @@ lemma baseChangeTranspose_map_comp_mapComp'_inv {Y Z Z' W S : C} {a' : Y ⟶ Z'}
       ((F.comp Adj.forget₁).mapComp' z.op.toLoc a'.op.toLoc a.op.toLoc
           (op_toLoc_comp_op_toLoc haz)).inv.toNatTrans.app B ≫
         baseChangeTranspose (a := a) (by rw [← haz, Category.assoc, hr, ha']) hb u := by
+  have e := (F.comp Adj.forget₁).map_compIso_inv_comp_compIso_inv r.op z.op a'.op r'.op a.op s.op
+    (by rw [← op_comp, hr]) (by rw [← op_comp, haz]) (by rw [← op_comp, ha'])
+    (by rw [← op_comp, ← haz, Category.assoc, hr, ha'])
+    ((F.descentPushforward g).obj M)
+  simp only [compIso_inv] at e
   simp only [baseChangeTranspose, Functor.map_comp, Category.assoc]
-  rw [map_mapComp'_inv_app_comp_mapComp'_inv_app_assoc _ r.op.toLoc z.op.toLoc a'.op.toLoc
-    r'.op.toLoc a.op.toLoc s.op.toLoc (op_toLoc_comp_op_toLoc hr) (op_toLoc_comp_op_toLoc haz)
-    (op_toLoc_comp_op_toLoc ha') (op_toLoc_comp_op_toLoc (by rw [← haz, Category.assoc, hr, ha']))]
+  rw [reassoc_of% e]
   simp
 
 /-- Under `HasPullbackBaseChange`, `baseChangeTranspose` along a pullback square is
 injective. -/
 lemma baseChangeTranspose_injective (hBC : F.HasPullbackBaseChange) {P X Y S : C} {p : P ⟶ X}
     {q : P ⟶ Y} {f : X ⟶ S} {g : Y ⟶ S} (h : IsPullback p q f g)
-    {B : (F.comp Adj.forget₁).obj (.mk (op X))} {M : (F.comp Adj.forget₁).obj (.mk (op Y))}
-    {u u' : B ⟶ ((F.comp Adj.forget₁).map f.op.toLoc).toFunctor.obj
-      ((F.descentPushforward g).obj M)}
-    (e : baseChangeTranspose rfl h.w.symm u = baseChangeTranspose rfl h.w.symm u') : u = u' := by
+    {B : (F.comp Adj.forget₁).obj (.mk (op X))} {M : (F.comp Adj.forget₁).obj (.mk (op Y))} :
+    Function.Injective (baseChangeTranspose (F := F) (B := B) (M := M) rfl h.w.symm) := by
+  intro u u' e
   have := hBC.isIso_app h M
   rw [baseChangeTranspose_eq_homEquiv_symm h.w, baseChangeTranspose_eq_homEquiv_symm h.w] at e
   exact (cancel_mono _).1 (((F.descentAdjunction p).homEquiv _ _).symm.injective e)
@@ -338,12 +271,9 @@ lemma baseChangeTranspose_injective (hBC : F.HasPullbackBaseChange) {P X Y S : C
 variable (F) [HasPullbacks C] (hBC : F.HasPullbackBaseChange) {ι : Type t} {S : C} {X : ι → C}
   (f : ∀ i, X i ⟶ S)
 
-/-- The coaction `D_i ⟶ f_i^* (f_j)_* D_j` attached to a descent datum `D`, written with the fibres
-and left adjoints of `F.comp Adj.forget₁`: the transpose of the gluing morphism
-`p^* D_i ⟶ q^* D_j` on `X_i ×_S X_j` under `p^* ⊣ p_*`, followed by the inverse of the base change
-isomorphism `f_i^* (f_j)_* ≅ p_* q^*`. See `descentCoalgebraHom` for the same morphism with the
-fibres of `F`. -/
-noncomputable def descentCoaction (D : (F.comp Adj.forget₁).DescentData f) (i j : ι) :
+/-- `descentCoalgebraHom` written with the fibres and left adjoints of `F.comp Adj.forget₁`, in
+which the proofs below are carried out. -/
+private noncomputable def descentCoaction (D : (F.comp Adj.forget₁).DescentData f) (i j : ι) :
     D.obj i ⟶ ((F.comp Adj.forget₁).map (f i).op.toLoc).toFunctor.obj
       ((F.descentPushforward (f j)).obj (D.obj j)) :=
   have := hBC.isIso_app (IsPullback.of_hasPullback (f i) (f j)) (D.obj j)
@@ -351,55 +281,50 @@ noncomputable def descentCoaction (D : (F.comp Adj.forget₁).DescentData f) (i 
       (D.hom (pullback.fst (f i) (f j) ≫ f i) _ _ rfl pullback.condition.symm) ≫
     inv (F.descentBaseChangeApp _ _ _ _ pullback.condition (D.obj j))
 
-/-- The defining property of `descentCoaction`: its `baseChangeTranspose` along the chosen
-pullback square is the gluing morphism of `D`. -/
-lemma baseChangeTranspose_descentCoaction (D : (F.comp Adj.forget₁).DescentData f) (i j : ι) :
+private lemma baseChangeTranspose_descentCoaction_pullback (D : (F.comp Adj.forget₁).DescentData f)
+    (i j : ι) :
     baseChangeTranspose rfl pullback.condition.symm (descentCoaction F hBC f D i j) =
       D.hom (pullback.fst (f i) (f j) ≫ f i) _ _ rfl pullback.condition.symm := by
   rw [baseChangeTranspose_eq_homEquiv_symm pullback.condition]
   simp [descentCoaction]
 
-/-- `baseChangeTranspose` of the coaction of `D` along any square over `X i` and `X j` is the
-gluing morphism of `D` along that square. -/
-lemma baseChangeTranspose_descentCoaction_eq (D : (F.comp Adj.forget₁).DescentData f)
+private lemma baseChangeTranspose_descentCoaction (D : (F.comp Adj.forget₁).DescentData f)
     {i j : ι} {Y : C} (a : Y ⟶ X i) (b : Y ⟶ X j) (s : Y ⟶ S) (ha : a ≫ f i = s)
     (hb : b ≫ f j = s) :
     baseChangeTranspose ha hb (descentCoaction F hBC f D i j) = D.hom s a b ha hb := by
   have h1 := pullHom_baseChangeTranspose rfl pullback.condition.symm
     (descentCoaction F hBC f D i j) (pullback.lift a b (ha.trans hb.symm)) a b s (by simp)
     (by simp) (by simp [ha])
-  rw [baseChangeTranspose_descentCoaction] at h1
+  rw [baseChangeTranspose_descentCoaction_pullback] at h1
   rw [← h1]
   exact D.pullHom_hom _ _ _ (by simp [ha]) _ _ rfl pullback.condition.symm _ _ (by simp)
     (by simp)
 
-/-- The counit law of `descentCoaction`. -/
-lemma descentCoaction_counit (D : (F.comp Adj.forget₁).DescentData f) (i : ι) :
+private lemma descentCoaction_counit (D : (F.comp Adj.forget₁).DescentData f) (i : ι) :
     descentCoaction F hBC f D i i ≫ (F.descentAdjunction (f i)).counit.app (D.obj i) = 𝟙 _ := by
   apply eq_id_of_map_id _ (e := (𝟙 (X i)).op.toLoc) rfl
-  rw [← baseChangeTranspose_id, baseChangeTranspose_descentCoaction_eq, D.hom_self]
+  rw [← baseChangeTranspose_id, baseChangeTranspose_descentCoaction, D.hom_self]
   simp
 
-/-- Morphisms of descent data commute with `descentCoaction`. -/
-lemma descentCoaction_naturality {D E : (F.comp Adj.forget₁).DescentData f} (φ : D ⟶ E)
+private lemma descentCoaction_naturality {D E : (F.comp Adj.forget₁).DescentData f} (φ : D ⟶ E)
     (i j : ι) :
     descentCoaction F hBC f D i j ≫ ((F.comp Adj.forget₁).map (f i).op.toLoc).toFunctor.map
         ((F.descentPushforward (f j)).map (φ.hom j)) =
       φ.hom i ≫ descentCoaction F hBC f E i j := by
   apply baseChangeTranspose_injective hBC (IsPullback.of_hasPullback (f i) (f j))
   rw [baseChangeTranspose_comp_map, baseChangeTranspose_precomp,
-    baseChangeTranspose_descentCoaction, baseChangeTranspose_descentCoaction]
+    baseChangeTranspose_descentCoaction_pullback,
+    baseChangeTranspose_descentCoaction_pullback]
   exact (φ.comm _ _ _ rfl pullback.condition.symm).symm
 
-/-- The coassociativity of `descentCoaction`. -/
-lemma descentCoaction_coassoc (D : (F.comp Adj.forget₁).DescentData f) (i j k : ι) :
+private lemma descentCoaction_coassoc (D : (F.comp Adj.forget₁).DescentData f) (i j k : ι) :
     descentCoaction F hBC f D i j ≫ ((F.comp Adj.forget₁).map (f i).op.toLoc).toFunctor.map
         ((F.descentPushforward (f j)).map (descentCoaction F hBC f D j k)) =
       descentCoaction F hBC f D i k ≫ ((F.comp Adj.forget₁).map (f i).op.toLoc).toFunctor.map
         ((F.descentAdjunction (f j)).unit.app ((F.descentPushforward (f k)).obj (D.obj k))) := by
   apply baseChangeTranspose_injective hBC (IsPullback.of_hasPullback (f i) (f j))
   rw [baseChangeTranspose_comp_map, baseChangeTranspose_comp_map_unit,
-    baseChangeTranspose_descentCoaction]
+    baseChangeTranspose_descentCoaction_pullback]
   rw [← cancel_mono (((F.comp Adj.forget₁).mapComp' (f j).op.toLoc
     (pullback.snd (f i) (f j)).op.toLoc (pullback.fst (f i) (f j) ≫ f i).op.toLoc
     (op_toLoc_comp_op_toLoc pullback.condition.symm)).inv.toNatTrans.app _)]
@@ -410,7 +335,7 @@ lemma descentCoaction_coassoc (D : (F.comp Adj.forget₁).DescentData f) (i j k 
     baseChangeTranspose_map_comp_mapComp'_inv rfl pullback.condition.symm rfl
       pullback.condition.symm,
     baseChangeTranspose_map_comp_mapComp'_inv rfl rfl rfl pullback.condition.symm,
-    baseChangeTranspose_descentCoaction_eq, baseChangeTranspose_descentCoaction_eq]
+    baseChangeTranspose_descentCoaction, baseChangeTranspose_descentCoaction]
   rw [map_eq_pullHom_assoc _ _ _ _ rfl rfl,
     D.pullHom_hom _ _ _ rfl _ _ rfl pullback.condition.symm _ _ rfl rfl,
     Cat.Hom.hom_inv_id_toNatTrans_app_assoc, DescentData.hom_comp]
@@ -421,12 +346,33 @@ followed by the inverse of the canonical base change isomorphism `f_i^* (f_j)_* 
 noncomputable def descentCoalgebraHom (D : (F.comp Adj.forget₁).DescentData f) (i j : ι) :
     D.obj i ⟶ (F.map (f i).op.toLoc).l.toFunctor.obj
       ((F.map (f j).op.toLoc).r.toFunctor.obj (D.obj j)) :=
+  -- `Adj.forget₁` sends an adjunction to its left adjoint, so the fibres and left adjoints of
+  -- `F.comp Adj.forget₁` agree definitionally with those of `F` used in this statement.
   descentCoaction F hBC f D i j
+
+/-- `baseChangeTranspose` of the coaction of `D` along the chosen pullback square is the gluing
+morphism of `D` there. -/
+lemma baseChangeTranspose_descentCoalgebraHom_pullback (D : (F.comp Adj.forget₁).DescentData f)
+    (i j : ι) :
+    baseChangeTranspose rfl pullback.condition.symm (descentCoalgebraHom F hBC f D i j) =
+      D.hom (pullback.fst (f i) (f j) ≫ f i) _ _ rfl pullback.condition.symm :=
+  baseChangeTranspose_descentCoaction_pullback F hBC f D i j
+
+/-- `baseChangeTranspose` of the coaction of `D` along any square over `X i` and `X j` is the
+gluing morphism of `D` along that square. -/
+@[simp]
+lemma baseChangeTranspose_descentCoalgebraHom (D : (F.comp Adj.forget₁).DescentData f)
+    {i j : ι} {Y : C} (a : Y ⟶ X i) (b : Y ⟶ X j) (s : Y ⟶ S) (ha : a ≫ f i = s)
+    (hb : b ≫ f j = s) :
+    baseChangeTranspose ha hb (descentCoalgebraHom F hBC f D i j) = D.hom s a b ha hb :=
+  baseChangeTranspose_descentCoaction F hBC f D a b s ha hb
 
 /-- The counit law of the coaction `descentCoalgebraHom`, from the normalization of `D`. -/
 theorem descentCoalgebraHom_counit (D : (F.comp Adj.forget₁).DescentData f) (i : ι) :
     descentCoalgebraHom F hBC f D i i ≫
       (F.map (f i).op.toLoc).adj.counit.toNatTrans.app _ = 𝟙 _ :=
+  -- The statement in the fibres of `F.comp Adj.forget₁`, which agree definitionally with those
+  -- of `F` (`descentAdjunction` is `Adjunction.ofCat` of `(F.map _).adj`).
   descentCoaction_counit F hBC f D i
 
 /-- The coassociativity of the coaction `descentCoalgebraHom`, from the cocycle condition of
@@ -438,6 +384,7 @@ theorem descentCoalgebraHom_coassoc (D : (F.comp Adj.forget₁).DescentData f) (
     descentCoalgebraHom F hBC f D i k ≫
       (F.map (f i).op.toLoc).l.toFunctor.map
         ((F.map (f j).op.toLoc).adj.unit.toNatTrans.app _) :=
+  -- As for `descentCoalgebraHom_counit`, the fibre forms agree definitionally.
   descentCoaction_coassoc F hBC f D i j k
 
 /-- A morphism of descent data commutes with the coactions `descentCoalgebraHom`. -/
@@ -447,6 +394,7 @@ theorem descentCoalgebraHom_naturality {D E : (F.comp Adj.forget₁).DescentData
       (F.map (f i).op.toLoc).l.toFunctor.map
         ((F.map (f j).op.toLoc).r.toFunctor.map (φ.hom j)) =
       φ.hom i ≫ descentCoalgebraHom F hBC f E i j :=
+  -- As for `descentCoalgebraHom_counit`, the fibre forms agree definitionally.
   descentCoaction_naturality F hBC f φ i j
 
 end CategoryTheory.Pseudofunctor
