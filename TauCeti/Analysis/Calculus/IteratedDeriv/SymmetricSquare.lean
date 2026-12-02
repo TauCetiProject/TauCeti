@@ -7,8 +7,9 @@ module
 
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
+import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 import Mathlib.LinearAlgebra.Matrix.Nondegenerate
+import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 
 /-!
 # The Wronskian of a symmetric square
@@ -19,6 +20,10 @@ first two derivatives at `x`, is twice the cube of the Wronskian `f g' - f' g` o
 This is a polynomial identity in the values of `f`, `g` and their first two derivatives, through
 the second-order product rule `(f g)'' = f'' g + 2 f' g' + f g''`; no differential equation is
 involved.
+
+When `2 ≠ 0` in the scalar field and `f g' - f' g ≠ 0` at `x`, the matrix is therefore
+invertible, so a linear combination of `f²`, `f g` and `g²` takes any prescribed value and first
+two derivatives at `x`.
 
 Independently of this identity, if `f` and `g` take values in a normed field and are
 differentiable at a point where `f g' - f' g` does not vanish, then `f²`, `f g` and `g²` are
@@ -33,8 +38,11 @@ whose Wronskian at the origin is nonzero.
 
 ## Main results
 
-* `TauCeti.iteratedDeriv_two_fun_mul`: `(f g)'' = f'' g + 2 f' g' + f g''`.
-* `TauCeti.det_iteratedDeriv_sq_mul_sq`: `𝒲{f², f g, g²} = 2 (f g' - f' g)³`.
+* `TauCeti.det_iteratedDeriv_sq_mul_sq`: `𝒲{f², f g, g²} = 2 (f g' - f' g)³`, through the
+  second-order product rule `TauCeti.iteratedDeriv_two_fun_mul`.
+* `TauCeti.exists_iteratedDeriv_sq_mul_sq_combination_eq`: if `2 ≠ 0`, `f`, `g` are `C²` at `x`
+  and `f g' - f' g ≠ 0` there, a combination of `f²`, `f g` and `g²` takes any prescribed value
+  and first two derivatives at `x`.
 * `TauCeti.linearIndependent_sq_mul_sq`: if `f`, `g` are differentiable at a point where
   `f g' - f' g ≠ 0`, then `f²`, `f g` and `g²` are linearly independent.
 
@@ -54,18 +62,6 @@ open scoped Matrix
 namespace TauCeti
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {x : 𝕜}
-
-/-- **The second-order product rule**: for `f`, `g` that are `C²` at `x`,
-`(f g)'' = f'' g + 2 f' g' + f g''` at `x`. -/
-theorem iteratedDeriv_two_fun_mul {A : Type*} [NormedRing A] [NormedAlgebra 𝕜 A] {f g : 𝕜 → A}
-    (hf : ContDiffAt 𝕜 2 f x) (hg : ContDiffAt 𝕜 2 g x) :
-    iteratedDeriv 2 (fun t => f t * g t) x =
-      iteratedDeriv 2 f x * g x + 2 * (deriv f x * deriv g x) + f x * iteratedDeriv 2 g x := by
-  rw [iteratedDeriv_fun_mul hf hg]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.choose_zero_right,
-    Nat.choose_one_right, Nat.choose_self, Nat.cast_one, Nat.cast_ofNat, iteratedDeriv_zero,
-    iteratedDeriv_one, Nat.sub_zero, Nat.reduceSub, Nat.sub_self, zero_add, one_mul, mul_assoc]
-  abel
 
 section CommRing
 
@@ -88,6 +84,34 @@ theorem det_iteratedDeriv_sq_mul_sq (hf : ContDiffAt 𝕜 2 f x) (hg : ContDiffA
   ring
 
 end CommRing
+
+/-- **Matching initial values.** Suppose `2 ≠ 0` in `𝕜`. If `f` and `g` are `C²` at `x` and
+their Wronskian `f g' - f' g` does not vanish at `x`, then for every prescribed value, first and
+second derivative at `x`, given as `v : Fin 3 → 𝕜`, some linear combination of `f²`, `f g` and
+`g²` takes them at `x`. -/
+theorem exists_iteratedDeriv_sq_mul_sq_combination_eq [NeZero (2 : 𝕜)] {f g : 𝕜 → 𝕜}
+    (hf : ContDiffAt 𝕜 2 f x) (hg : ContDiffAt 𝕜 2 g x)
+    (hW : f x * deriv g x - deriv f x * g x ≠ 0) (v : Fin 3 → 𝕜) :
+    ∃ a b c : 𝕜, ∀ i : Fin 3,
+      iteratedDeriv i (fun t => a * f t ^ 2 + b * (f t * g t) + c * g t ^ 2) x = v i := by
+  set u : Fin 3 → 𝕜 → 𝕜 := ![fun t => f t ^ 2, fun t => f t * g t, fun t => g t ^ 2] with hu_def
+  have hu (j : Fin 3) : ContDiffAt 𝕜 2 (u j) x := by
+    fin_cases j <;>
+      simp only [hu_def, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val] <;> fun_prop
+  have hM : (Matrix.of fun i j : Fin 3 => iteratedDeriv i (u j) x).det ≠ 0 := by
+    rw [det_iteratedDeriv_sq_mul_sq hf hg]
+    exact mul_ne_zero two_ne_zero (pow_ne_zero 3 hW)
+  -- the coefficients solve the linear system given by the nonsingular Wronskian matrix at `x`
+  obtain ⟨c, hc⟩ := Matrix.mulVec_surjective_iff_isUnit.mpr
+    ((Matrix.isUnit_iff_isUnit_det _).mpr hM.isUnit) v
+  have hcomb : (fun t => c 0 * f t ^ 2 + c 1 * (f t * g t) + c 2 * g t ^ 2) = ∑ j, c j • u j :=
+    funext fun t => by simp [hu_def, Fin.sum_univ_three]
+  refine ⟨c 0, c 1, c 2, fun i => ?_⟩
+  rw [hcomb, iteratedDeriv_sum (f := fun j => c j • u j) fun j _ =>
+    ((hu j).of_le (by exact_mod_cast i.is_le)).const_smul (c j), ← hc, Matrix.mulVec_eq_sum]
+  simp only [iteratedDeriv_const_smul_field, smul_eq_mul, Finset.sum_apply, Pi.smul_apply,
+    MulOpposite.smul_eq_mul_unop, MulOpposite.unop_op, Matrix.transpose_apply, Matrix.of_apply,
+    mul_comm]
 
 /-- If `f`, `g` are differentiable at `x` and their Wronskian `f g' - f' g` does not vanish at
 `x`, then `f²`, `f g` and `g²` are linearly independent. This holds in every characteristic. -/

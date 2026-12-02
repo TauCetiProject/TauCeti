@@ -30,7 +30,8 @@ The Wronskian of `f²`, `f g` and `g²`, the determinant of the matrix of their 
 two derivatives, is `2 𝒲³`, where `𝒲 = f g' - f' g`
 (`TauCeti.det_iteratedDeriv_sq_mul_sq`). For `Ai` and `Bi`, with `𝒲 = 1/π`, it is `2/π³`
 (DLMF 9.11.2). When `𝒲 ≠ 0` at the origin this matrix is invertible there, so a combination of
-`f²`, `f g` and `g²` matches any prescribed `w(0)`, `w'(0)` and `w''(0)`. Writing the product
+`f²`, `f g` and `g²` matches any prescribed `w(0)`, `w'(0)` and `w''(0)`
+(`TauCeti.exists_iteratedDeriv_sq_mul_sq_combination_eq`). Writing the product
 equation as a `TauCeti.LinearEquation` on `ℂ`, whose solutions form a vector space and are
 determined by their initial values, and with the linear independence of `f²`, `f g`, `g²`
 (`TauCeti.linearIndependent_sq_mul_sq`), these three functions form a basis of the entire
@@ -46,9 +47,6 @@ solutions of the product equation.
   `w''(0)` are equal.
 * `TauCeti.wronskian_airyAi_sq_airyAi_mul_airyBi_airyBi_sq`: the Wronskian of `Ai²`, `Ai Bi`
   and `Bi²` is `2/π³` (DLMF 9.11.2).
-* `TauCeti.exists_iterate_deriv_product_combination_eq`: for entire `f`, `g` with `𝒲 ≠ 0` at
-  the origin, a combination of `f²`, `f g` and `g²` takes any prescribed `w(0)`, `w'(0)`,
-  `w''(0)`.
 * `TauCeti.exists_eq_product_combination_of_productEquation`: for entire solutions `f`, `g` of
   Airy's equation with `𝒲 ≠ 0` at the origin, every entire solution of the product equation is
   a combination of `f²`, `f g` and `g²`.
@@ -157,33 +155,6 @@ theorem wronskian_airyAi_sq_airyAi_mul_airyBi_airyBi_sq (z : ℂ) :
     differentiable_airyBi.contDiff.contDiffAt, wronskian_airyAi_airyBi]
   ring
 
-/-- **Matching initial values.** If `f` and `g` are entire with nonzero Wronskian `f g' - f' g` at
-the origin, then for every prescribed `w(0)`, `w'(0)`, `w''(0)`, given as `v : Fin 3 → ℂ`, some
-linear combination of `f²`, `f g` and `g²` takes these initial values. -/
-theorem exists_iterate_deriv_product_combination_eq {f g : ℂ → ℂ} (hf : Differentiable ℂ f)
-    (hg : Differentiable ℂ g) (hW : f 0 * deriv g 0 - deriv f 0 * g 0 ≠ 0) (v : Fin 3 → ℂ) :
-    ∃ a b c : ℂ, ∀ i : Fin 3,
-      deriv^[i] (fun z => a * f z ^ 2 + b * (f z * g z) + c * g z ^ 2) 0 = v i := by
-  set u : Fin 3 → ℂ → ℂ := ![fun t => f t ^ 2, fun t => f t * g t, fun t => g t ^ 2] with hu_def
-  have hu (j : Fin 3) : Differentiable ℂ (u j) := by
-    fin_cases j <;>
-      simp only [hu_def, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val] <;> fun_prop
-  have hM : (Matrix.of fun i j : Fin 3 => iteratedDeriv i (u j) 0).det ≠ 0 := by
-    rw [det_iteratedDeriv_sq_mul_sq hf.contDiff.contDiffAt hg.contDiff.contDiffAt]
-    exact mul_ne_zero two_ne_zero (pow_ne_zero 3 hW)
-  -- the coefficients solve the linear system given by the nonsingular Wronskian matrix at `0`
-  obtain ⟨c, hc⟩ := Matrix.mulVec_surjective_iff_isUnit.mpr
-    ((Matrix.isUnit_iff_isUnit_det _).mpr hM.isUnit) v
-  have hcomb : (fun z => c 0 * f z ^ 2 + c 1 * (f z * g z) + c 2 * g z ^ 2) = ∑ j, c j • u j :=
-    funext fun z => by simp [hu_def, Fin.sum_univ_three]
-  refine ⟨c 0, c 1, c 2, fun i => ?_⟩
-  rw [← iteratedDeriv_eq_iterate, hcomb,
-    iteratedDeriv_sum fun j _ => ((hu j).const_smul (c j)).contDiff.contDiffAt, ← hc,
-    Matrix.mulVec_eq_sum]
-  simp only [iteratedDeriv_const_smul_field, smul_eq_mul, Finset.sum_apply, Pi.smul_apply,
-    MulOpposite.smul_eq_mul_unop, MulOpposite.unop_op, Matrix.transpose_apply, Matrix.of_apply,
-    mul_comm]
-
 /-- If `f` and `g` are entire solutions of Airy's equation with nonzero Wronskian
 `f g' - f' g` at the origin, then every entire solution of `w''' - 4 z w' - 2 w = 0` is a linear
 combination of `f²`, `f g` and `g²`. -/
@@ -210,8 +181,8 @@ theorem exists_eq_product_combination_of_productEquation {f g w : ℂ → ℂ}
       (hpe : ∀ z, deriv^[2] p z = z * p z) (hqe : ∀ z, deriv^[2] q z = z * q z) :
       E.IsSolution fun t => p t * q t :=
     hE (hp.mul hq) (productEquation_mul_of_airy_ode hp hq hpe hqe)
-  obtain ⟨a, b, c, h⟩ := exists_iterate_deriv_product_combination_eq hf hg hW
-    ![w 0, deriv w 0, deriv^[2] w 0]
+  obtain ⟨a, b, c, h⟩ := exists_iteratedDeriv_sq_mul_sq_combination_eq hf.contDiff.contDiffAt
+    hg.contDiff.contDiffAt hW ![w 0, deriv w 0, iteratedDeriv 2 w 0]
   -- the combination solves `E`, since the solutions of `E` form a vector space
   have hsum : E.IsSolution fun z => a * f z ^ 2 + b * (f z * g z) + c * g z ^ 2 := by
     have hcomb : (fun z => a * f z ^ 2 + b * (f z * g z) + c * g z ^ 2) =
@@ -223,8 +194,7 @@ theorem exists_eq_product_combination_of_productEquation {f g w : ℂ → ℂ}
   -- both solve `E` and have the same initial values at `0`
   refine ⟨a, b, c, funext fun z => (hE hw hwe).eqOn_of_isPreconnected hsum
     (by simpa using isPreconnected_univ) (a := 0) trivial (fun j hj => ?_) (Set.mem_univ z)⟩
-  have hj' := h ⟨j, hj⟩
-  rw [iteratedDeriv_eq_iterate, iteratedDeriv_eq_iterate, hj']
+  rw [h ⟨j, hj⟩]
   interval_cases j <;> simp
 
 /-- `Ai²`, `Ai Bi` and `Bi²` are linearly independent. -/
