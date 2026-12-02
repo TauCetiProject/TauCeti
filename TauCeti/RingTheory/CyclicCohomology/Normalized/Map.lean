@@ -192,11 +192,10 @@ theorem homologyMap_comp_homologyB (f : A →ₐ[R] A') (n : ℕ) :
     homologyMap f (n + 1) ∘ₗ homologyB R A n = homologyB R A' n ∘ₗ homologyMap f n := by
   ext h
   obtain ⟨z, rfl⟩ := (chainComplex R A).moduleCat_homologyπ_surjective n h
-  obtain ⟨w, hw⟩ := exists_iCycles_eq_B R A n z
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, homologyB_homologyπ_of_chain R A hw,
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, homologyB_homologyπ,
     homologyMap_homologyπ, homologyMap_homologyπ]
   refine (homologyB_homologyπ_of_chain R A' ?_).symm
-  rw [iCycles_cyclesMap_chainMap, iCycles_cyclesMap_chainMap, hw]
+  rw [iCycles_cyclesMap_chainMap, iCycles_cyclesMap_chainMap, iCycles_cyclesB]
   exact (LinearMap.congr_fun (B_comp_map f n) _).symm
 
 /-- Connes' operator is natural, on elements. -/
