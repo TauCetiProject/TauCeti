@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Order.Ring.Defs
 import Mathlib.Algebra.Order.GroupWithZero.Basic
 import Mathlib.Data.Nat.Cast.Order.Ring
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
 
 /-!
 # Inequalities in ordered rings
@@ -33,9 +32,10 @@ In a linearly ordered semiring, clipping two nonnegative elements `x`, `y` at `1
 lower bound `1 ≤ a x + y` when `a = 0` or `1 ≤ a`. This caps a dual certificate of a covering
 linear programme at `1` without losing feasibility.
 
-Under the assumptions of Mathlib's `two_mul_le_add_sq` (a linearly ordered commutative semiring
-with `ExistsAddOfLE`, `MulPosStrictMono`, `AddLeftReflectLE` and `AddLeftMono`), equality holds in
-the AM-GM inequality `2 * a * b ≤ a ^ 2 + b ^ 2` only for `a = b`.
+In a linearly ordered commutative semiring with `ExistsAddOfLE`, `MulPosStrictMono` and
+`AddLeftReflectLE` (the assumptions of Mathlib's `two_mul_le_add_sq`, whose `AddLeftMono` follows
+from the others), equality holds in the AM-GM inequality `2 * a * b ≤ a ^ 2 + b ^ 2` only for
+`a = b`.
 
 ## Main results
 
@@ -89,12 +89,16 @@ theorem one_add_pow_mul_one_add_pow_le {α : Type*} [Semiring α] [PartialOrder 
     _ ≤ (1 + s + t) ^ M :=
         pow_le_pow_right₀ ((le_add_of_nonneg_right ht).trans' (le_add_of_nonneg_right hs)) h
 
-/-- The equality case of the AM-GM inequality `2 * a * b ≤ a ^ 2 + b ^ 2`: under the assumptions
-of Mathlib's `two_mul_le_add_sq`, equality holds exactly when `a = b`. -/
+/-- The equality case of the AM-GM inequality `2 * a * b ≤ a ^ 2 + b ^ 2`: in a linearly ordered
+commutative semiring with `ExistsAddOfLE`, `MulPosStrictMono` and `AddLeftReflectLE` (the
+assumptions of Mathlib's `two_mul_le_add_sq`, whose `AddLeftMono` follows from the others),
+equality holds exactly when `a = b`. -/
 theorem two_mul_eq_add_sq_iff {R : Type*} [CommSemiring R] [LinearOrder R] [ExistsAddOfLE R]
-    [MulPosStrictMono R] [AddLeftReflectLE R] [AddLeftMono R] {a b : R} :
+    [MulPosStrictMono R] [AddLeftReflectLE R] {a b : R} :
     2 * a * b = a ^ 2 + b ^ 2 ↔ a = b := by
-  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h]; ring⟩
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, sq, two_mul, add_mul]⟩
+  -- In a linear order `AddLeftReflectLE` gives strict monotonicity, hence monotonicity.
+  have : AddLeftMono R := addLeftMono_of_addLeftStrictMono R
   have h' : a * b + b * a = a * a + b * b := by
     rw [mul_comm b a, ← two_mul, ← mul_assoc, h, sq, sq]
   -- If `a ≠ b`, the rearrangement inequality makes `a * b + b * a < a * a + b * b` strict.

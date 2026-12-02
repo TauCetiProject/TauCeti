@@ -59,20 +59,17 @@ nonnegative on `p` and nonpositive on `¬p`, when `u` jumps by at least `δ` fro
 `TauCeti.sq_sum_div_eq_sum_sq_div_iff` is the equality case of Bergström's inequality (also called
 Sedrakyan's or Titu's lemma) `Finset.sq_sum_div_le_sum_sq_div`: in a linearly ordered semifield
 with `ExistsAddOfLE`, if `b > 0` on `s`, then `(∑ a i) ^ 2 / ∑ b i = ∑ a i ^ 2 / b i` if and only
-if `a i = c * b i` on `s` for some `c`. Mathlib proves the inequality through the Cauchy-Schwarz
-inequality `Finset.sum_sq_le_sum_mul_sum_of_sq_le_mul`, whose proof bounds each term by the
-AM-GM inequality. The proof here tracks equality in those termwise bounds, specialized to
-`2 c a i ≤ a i ^ 2 / b i + c ^ 2 b i` with `c = (∑ a i) / ∑ b i`: the two sides have equal sums
-exactly in the equality case, and then the equality case `TauCeti.two_mul_eq_add_sq_iff` of the
-AM-GM inequality gives `a i = c * b i` termwise. Over a field the deficit of the inequality is the
-weighted sum of squared residuals `Finset.sum_sq_div_sub_sq_sum_div`.
+if `a i = c * b i` on `s` for some `c`. For nonempty `s` the constant is then necessarily
+`c = (∑ a i) / ∑ b i`, since summing `a i = c * b i` gives `∑ a i = c * ∑ b i` with `∑ b i > 0`.
+Over a field, `Finset.sum_sq_div_sub_sq_sum_div` measures how far the inequality is from equality:
+the deficit is the weighted sum of squared residuals `∑ (a i - c * b i) ^ 2 / b i` for that `c`.
 
 ## References
 
 For the equality case of Bergström's inequality, the Cauchy-Schwarz equality case
 `DLMF.AlgebraicAnalytic.sq_sum_mul_eq_iff` of lean-DLMF
 (<https://github.com/bjbraams/lean-DLMF>, `DLMF/AlgebraicAnalytic/Calculus/Inequalities.lean`)
-was consulted; the proof here does not use inner product spaces.
+was consulted.
 -/
 
 public section
