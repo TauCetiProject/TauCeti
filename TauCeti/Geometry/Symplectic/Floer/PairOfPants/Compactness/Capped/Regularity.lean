@@ -62,9 +62,11 @@ finite-energy hypothesis under which its punctures and its ends are analysed. In
 `TauCeti.SmoothTwoForm.Compatible`, this is
 `exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset_cappedComparison_univ`.
 
-The pole `∞` is not a point of the plane chart, and its treatment needs the removal of the
-singularity of `uₖ` at `∞` for manifold targets. The bubbles at the points of `Z` and the long-neck
-end `R → ∞` are not treated here either.
+The pole `∞` is not a point of the plane chart. It is treated in the chart at `∞`, after the
+removal of the singularity of `uₖ` at `∞`
+(`exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_cappedComparison_update_inv`,
+in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`). The bubbles at the points of `Z` and the
+long-neck end `R → ∞` are not treated here.
 
 ## Main results
 
