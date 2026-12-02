@@ -298,7 +298,8 @@ private theorem exists_orientingCoordinate (h : IsMorseSmalePair hX₀ hX₁)
     (eventually_pairIntersectionOrientation_eq_iff_mvfderiv_pos hφp hφr hf₀ op or hk hx hC₀ hg b₀
       hb₀ hpos)
   exact ⟨q, ℓ, V ∩ q.source, hq, hV.inter q.open_source, ⟨hxV, hxq⟩, inter_subset_right,
-    hs.injOn_comp hL huL (by rw [hℓ]; exact one_ne_zero),
+    ContinuousLinearMap.coe_coe ℓ ▸ hs.injOn_comp (ℓ := (ℓ : E →ₗ[ℝ] ℝ)) hL huL
+      (by rw [ContinuousLinearMap.coe_coe, hℓ]; exact one_ne_zero),
     fun z hz hC b ↦ hVS ⟨hz.1.1, hz.2⟩ hC b⟩
 
 /-- **Orienting coordinates on a one-dimensional intersection of a Morse–Smale pair.** Let

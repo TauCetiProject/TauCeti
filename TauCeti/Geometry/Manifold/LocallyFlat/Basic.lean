@@ -407,8 +407,8 @@ theorem exists_sub_eq_smul (hφ : IsSliceChart φ (L : Set F) A) (hL : Module.fi
 /-- **A linear form nonzero on the line is injective along the curve.** If the chart `φ` flattens
 `A` onto a line `L`, a linear form `ℓ` that does not vanish on `L` is injective on the points of `A`
 in the source of `φ`, read in `φ`. -/
-theorem injOn_comp [TopologicalSpace K] (hφ : IsSliceChart φ (L : Set F) A)
-    (hL : Module.finrank K L = 1) {ℓ : F →L[K] K} (huL : u ∈ L) (hℓu : ℓ u ≠ 0) :
+theorem injOn_comp (hφ : IsSliceChart φ (L : Set F) A)
+    (hL : Module.finrank K L = 1) {ℓ : F →ₗ[K] K} (huL : u ∈ L) (hℓu : ℓ u ≠ 0) :
     InjOn (ℓ ∘ φ) (φ.source ∩ A) := by
   have hu0 : u ≠ 0 := by
     rintro rfl
