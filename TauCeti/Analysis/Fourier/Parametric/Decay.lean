@@ -136,9 +136,11 @@ theorem exists_pow_mul_norm_fourier_exp_div_le {T : Type u} [NormedAddCommGroup 
       (‖a‖ * (1 + ‖b‖)) ^ M *
         ‖𝓕 (fun x : E ↦ c (s, x) * Complex.exp (q (s, x) / a)) b‖ ≤ C * D := by
   rcases K.eq_empty_or_nonempty with rfl | ⟨x₀, hx₀⟩
-  · exact ⟨0, le_rfl, fun b s hs a _ D _ ↦ by
-      simp [show (fun x : E ↦ c (s, x) * Complex.exp (q (s, x) / a)) = 0 from
-        funext fun x ↦ by simp [h_zero s hs x (notMem_empty x)], fourier_eq]⟩
+  · refine ⟨0, le_rfl, fun b s hs a _ D _ ↦ ?_⟩
+    have h_integrand_zero : (fun x : E ↦ c (s, x) * Complex.exp (q (s, x) / a)) = 0 := by
+      ext x
+      simp [h_zero s hs x (notMem_empty x)]
+    simp [h_integrand_zero, fourier_eq]
   induction M generalizing T with
   | zero =>
     obtain ⟨B, hB⟩ := (hS.prod hK).exists_bound_of_continuousOn hc.continuous.continuousOn
