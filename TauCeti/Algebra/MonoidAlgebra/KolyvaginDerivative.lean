@@ -59,8 +59,7 @@ classes of an Euler system.
 * `TauCeti.natCast_dvd_kolyvaginDerivative_pow_sub_nsmul`: `D(σ^a, n) - a' D(σ, n)` is divisible by
   `n` when `σ ^ n = 1` and `a a' ≡ 1 (mod n)`;
 * `TauCeti.natCast_dvd_kolyvaginDerivative_zpow_sub_zsmul`: the same divisibility for integer
-  exponents and scalars
-  `a` and `a'`;
+  exponents and scalars `a` and `a'`;
 * `TauCeti.sub_one_mul_prod_kolyvaginDerivative`: `(σ_q - 1) ∏_{q'} D_{q'}` is
   `(m_q - N_q) ∏_{q' ≠ q} D_{q'}`.
 
@@ -220,8 +219,8 @@ theorem natCast_dvd_kolyvaginDerivative_pow_sub_nsmul {σ : G} {n : ℕ} (h : σ
   rw [← nsmul_eq_mul]
   linear_combination (norm := module) hc • of k G (σ ^ (a * i % n))
 
-/-- For integer exponents `a` and `a'` with `a * a' ≡ 1 [ZMOD n]`, if `σ ^ n = 1` then
-`D(σ ^ a, n) - a' • D(σ, n)` is divisible by `n` in the group algebra. -/
+/-- For an integer exponent `a` and integer scalar `a'` with `a * a' ≡ 1 [ZMOD n]`,
+if `σ ^ n = 1` then `D(σ ^ a, n) - a' • D(σ, n)` is divisible by `n` in the group algebra. -/
 theorem natCast_dvd_kolyvaginDerivative_zpow_sub_zsmul {G : Type*} [Group G] {σ : G}
     {n : ℕ} (h : σ ^ n = 1)
     {a a' : ℤ} (ha : a * a' ≡ 1 [ZMOD (n : ℤ)]) :
@@ -246,9 +245,8 @@ theorem natCast_dvd_kolyvaginDerivative_zpow_sub_zsmul {G : Type*} [Group G] {σ
       residue a' • kolyvaginDerivative k σ n - a' • kolyvaginDerivative k σ n := by
     obtain ⟨c, hc⟩ := Int.modEq_iff_dvd.mp (hr a').symm
     refine ⟨c • kolyvaginDerivative k σ n, ?_⟩
-    -- Factor the difference of the two integer scalars before converting to ring multiplication.
-    rw [← natCast_zsmul, ← sub_smul, hc]
-    rw [mul_smul, natCast_zsmul, nsmul_eq_mul]
+    rw [← nsmul_eq_mul]
+    linear_combination (norm := module) hc • kolyvaginDerivative k σ n
   simpa only [sub_add_sub_cancel] using dvd_add hderiv hsmul
 
 /-- At the order of `σ`, **Kolyvagin's identity** reads `(σ - 1) D(σ, |σ|) = |σ| - N`, where `N`
