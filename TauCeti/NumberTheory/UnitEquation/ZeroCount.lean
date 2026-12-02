@@ -21,7 +21,8 @@ vanishing subsums. Each block contributes a unit equation in a cyclic group, wit
 unknown than terms. Applying the rank-one case of the Evertse–Schlickewei–Schmidt bound to each
 block gives at most `exp ((6n)^(3n))` residue classes for a nonempty sum of `n` nonzero terms.
 For nondegenerate sums the same expression bounds the number of zeros. Applying this bound
-to the nonzero coefficients of the closed form gives finiteness for simple recurrences.
+to the nonzero coefficients of the closed form gives a finite zero set for each nonzero solution
+of a nondegenerate recurrence with split separable characteristic polynomial.
 
 The results assume the explicit unit-equation subspace cover over the algebraic closure of
 `ℚ`. The arithmetic input is `IsUnitEquationCoverBound` with the constants of the unperturbed
