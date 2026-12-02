@@ -217,17 +217,6 @@ theorem ContinuousAut.compactSpace_ker_mapQuotient_proPFrattini
   exact isCompact_iff_compactSpace.mp
     ((Subgroup.isClosed_of_isOpen _ (isOpen_ker_mapQuotient_proPFrattini hG p)).isCompact)
 
-omit [TotallyDisconnectedSpace G] in
-/-- Characteristic open normal subgroups inside the Frattini subgroup are cofinal among
-all open normal subgroups of a topologically finitely generated compact group. -/
-theorem IsTopologicallyFinitelyGenerated.exists_subtype_isTopCharacteristic_le_proPFrattini_le
-    (hG : IsTopologicallyFinitelyGenerated G) (p : ℕ) (M : OpenNormalSubgroup G) :
-    ∃ N : {N : OpenNormalSubgroup G //
-        IsTopCharacteristic G N ∧ (N : Subgroup G) ≤ proPFrattini p G},
-      N.val ≤ M := by
-  obtain ⟨N, hN, hΦ, hle⟩ := hG.exists_isTopCharacteristic_le_proPFrattini p M.toOpenSubgroup
-  exact ⟨⟨N, hN, hΦ⟩, fun _ hx ↦ hle hx⟩
-
 /-- For a compact, totally disconnected, topologically finitely generated group `G`, the quotient
 coordinates embed the kernel of `ContinuousAut G →* MulAut (G ⧸ proPFrattini p G)` into the
 product of the discrete automorphism groups of `G ⧸ N`, indexed by the topologically characteristic
