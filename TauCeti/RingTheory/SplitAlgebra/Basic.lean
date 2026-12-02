@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.TensorProduct.Basic
+public import Mathlib.RingTheory.TensorProduct.Quotient
 public import TauCeti.LinearAlgebra.Dual.BaseChange
 
 import Mathlib.Tactic.NormNum
@@ -44,6 +45,8 @@ maps and their detection at maximal ideals are in
 * `TauCeti.SplitAlgebra.of_algHom`: if `T` is split over `R`, so is every `R`-algebra mapping to
   `T`.
 * `TauCeti.SplitAlgebra.baseChange`: splittings are stable under base change.
+* `TauCeti.SplitAlgebra.quotient`: splittings pass to quotients, `S ⧸ I S` being split over
+  `R ⧸ I` for every ideal `I` of `R`.
 * `TauCeti.SplitAlgebra.algebraMap_injective`: the unit map of a split algebra is injective.
 * `TauCeti.splitAlgebra_of_free`: a nontrivial algebra that is free as a module is split.
 * `TauCeti.SplitAlgebra.comap_map_eq_self`: every ideal `I` of `R` is contracted from a split
@@ -212,6 +215,20 @@ theorem SplitAlgebra.tmul_one_injective (h : SplitAlgebra R S) (M : Type*) [AddC
   simp [hρ]
 
 end BaseChange
+
+section Quotient
+
+variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+
+/-- Splittings pass to quotients: if `S` is split over `R`, then `S ⧸ I S` is split over `R ⧸ I`
+for every ideal `I` of `R`. This is base change along `R → R ⧸ I`, since `S ⧸ I S` is
+`(R ⧸ I) ⊗[R] S`. -/
+theorem SplitAlgebra.quotient (h : SplitAlgebra R S) (I : Ideal R) :
+    SplitAlgebra (R ⧸ I) (S ⧸ I.map (algebraMap R S)) :=
+  (h.baseChange (R ⧸ I)).of_algHom
+    (Algebra.TensorProduct.quotIdealMapEquivQuotTensor S I).toAlgHom
+
+end Quotient
 
 section Examples
 
