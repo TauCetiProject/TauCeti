@@ -367,8 +367,6 @@ theorem index_sobolevL_eq_zero_of_finrank_eq_zero (hF : finrank ℂ F = 0) :
   have : FiniteDimensional ℂ F := Module.Finite.of_restrictScalars_finite ℝ ℂ F
   have hFR : finrank ℝ F = 0 := by rw [← Module.finrank_mul_finrank ℝ ℂ F, hF, mul_zero]
   have : Subsingleton F := (Module.finrank_eq_zero_iff_of_free ℝ F).mp hFR
-  have : Subsingleton (ℂ →L[ℝ] F) :=
-    ⟨fun f g ↦ ContinuousLinearMap.ext fun _ ↦ Subsingleton.elim _ _⟩
   have : Subsingleton (SobolevSection A μ p 1) :=
     A.sectionChartData.subsingleton_sobolevSections_of_finrank_eq_zero μ p 1 hFR
   have : Subsingleton (SobolevSection A.tangentHom μ p 0) :=
