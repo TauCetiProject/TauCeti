@@ -34,7 +34,8 @@ derivative of the inverse of a preferred chart of the total space, it is the der
 inverse base chart applied to the first coordinate
 (`Bundle.mfderiv_proj_comp_mfderivWithin_extChartAt_symm`). This is how forms built from the
 derivative of the projection, such as the Liouville form of a cotangent bundle, are computed in
-charts. In particular the derivative of the projection is surjective at every point
+charts. In the preferred charts the derivative of the projection keeps the base coordinate
+(`Bundle.mfderiv_proj`, `Bundle.mfderiv_proj_apply`), so it is surjective at every point
 (`Bundle.mfderiv_proj_surjective`). A self-map of the total space covering the identity of the
 base commutes with the derivative of the projection
 (`Bundle.mfderiv_proj_comp_mfderiv_of_proj_eq`), and the derivative of a section is a right
@@ -220,6 +221,14 @@ theorem mfderiv_proj (p : TotalSpace F V) :
       (extChartAt IB p.proj).right_inv (fst_mem_extChartAt_target p hy)]
   · simp only [writtenInExtChartAt, Function.comp_apply, proj_extChartAt_symm p hy,
       (extChartAt IB p.proj).right_inv (fst_mem_extChartAt_target p hy)]
+
+/-- The derivative of the bundle projection sends a tangent vector of the total space, read in the
+preferred chart as a pair of a base and a fibre coordinate, to its base coordinate. -/
+theorem mfderiv_proj_apply (p : TotalSpace F V) (v : TangentSpace (IB.prod 𝓘(𝕜, F)) p) :
+    mfderiv (IB.prod 𝓘(𝕜, F)) IB (π F V) p v = v.1 := by
+  rw [mfderiv_proj]
+  -- The tangent spaces are the type synonyms `EB × F` and `EB` of the models.
+  exact congrFun (ContinuousLinearMap.coe_fst' (R := 𝕜) (M₁ := EB) (M₂ := F)) v
 
 /-- The derivative of the projection of a fibre bundle is surjective at every point of the total
 space: every tangent vector of the base lifts to a tangent vector of the total space. -/
