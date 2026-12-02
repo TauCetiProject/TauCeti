@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.ModuleCat.Exact
 public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Periodic.Basic
+public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Periodic.Fold
 public import TauCeti.LinearAlgebra.Determinant.Exact
 import TauCeti.Algebra.Homology.ModuleCat.Finrank
 import TauCeti.LinearAlgebra.Exact
@@ -16,7 +17,7 @@ import TauCeti.LinearAlgebra.TensorProduct.Dual
 import TauCeti.RingTheory.PicardGroup.Contraction
 
 /-!
-# The determinant line of a two-periodic complex
+# The determinant line of a two-periodic or bounded complex
 
 Let `C` be a two-periodic complex of finite-dimensional vector spaces over a field `K`, a complex
 for the shape `ComplexShape.up (ZMod 2)` with differentials `d₀ : C₀ → C₁` and `d₁ : C₁ → C₀`.
@@ -59,12 +60,35 @@ complexes.
 * `HomologicalComplex.parityDetLineEquiv`: the determinant readout
   `det C₀ ⊗ (det C₁)^* ≃ det H₀ ⊗ (det H₁)^*`.
 
+A bounded `ℤ`-graded complex `C` of finite-dimensional spaces, vanishing outside a finite set `S`
+of degrees, has a determinant readout too. Its parity fold `ChainComplex.parityFold C S` is the
+two-periodic complex with the products `C_ev = ∏ C_j` over the even and `C_odd = ∏ C_j` over the
+odd degrees `j ∈ S` as terms, and its homology in each parity is the product of the homologies of
+`C` in the degrees of that parity (`ChainComplex.parityFoldHomologyEquiv`). Composing the readout
+of the fold with these identifications gives the canonical isomorphism
+
+`det C_ev ⊗ (det C_odd)^* ≃ det (∏_(j even) H_j) ⊗ (det (∏_(j odd) H_j))^*`
+
+(`ChainComplex.parityFoldDetLineEquiv`), defined for every bounded complex, acyclic or not. On an
+acyclic complex it sends the exterior products of chain bases built from bases of the `C_j` to the
+Reidemeister torsion `HomologicalComplex.reidemeisterTorsion` of `C`, up to the sign of reordering
+those bases
+(`ChainComplex.parityFoldDetLineEquiv_tmul_eq_reidemeisterTorsion_smul_or_eq_neg_smul`).
+
+## Main definitions
+
+* `HomologicalComplex.parityDetLineEquiv`: the determinant readout
+  `det C₀ ⊗ (det C₁)^* ≃ det H₀ ⊗ (det H₁)^*` of a two-periodic complex.
+* `ChainComplex.parityFoldDetLineEquiv`: the determinant readout of a bounded complex.
+
 ## Main results
 
 * `HomologicalComplex.parityDetLineEquiv_tmul`: its value on exterior products of bases made of
   boundaries, homology representatives and lifts.
 * `HomologicalComplex.parityDetLineEquiv_tmul_eq_parityTorsion_smul`: on an acyclic complex, the
   readout of the chain bases is the torsion.
+* `ChainComplex.parityFoldDetLineEquiv_tmul_eq_reidemeisterTorsion_smul_or_eq_neg_smul`: on an
+  acyclic bounded complex, the readout of the chain bases is the Reidemeister torsion up to sign.
 
 ## References
 
@@ -469,3 +493,94 @@ theorem parityDetLineEquiv_tmul_eq_parityTorsion_smul (h : C.Acyclic) {n : ZMod 
   exact key
 
 end HomologicalComplex
+
+namespace ChainComplex
+
+open HomologicalComplex Limits
+
+variable {K : Type*} [Field K] {C : ChainComplex (ModuleCat K) ℤ} {S : Finset ℤ}
+  (hS : ∀ j ∉ S, IsZero (C.X j))
+  [FiniteDimensional K ((C.parityFold S).X 0)] [FiniteDimensional K ((C.parityFold S).X 1)]
+
+/-- The **determinant readout** of a bounded complex `C` of finite-dimensional vector spaces,
+vanishing outside the finite set `S` of degrees: the canonical isomorphism
+
+`det C_ev ⊗ (det C_odd)^* ≃ det (∏_(j even) H_j) ⊗ (det (∏_(j odd) H_j))^*`,
+
+where `C_ev` and `C_odd`, the terms of the parity fold of `C`, are the products of the terms of `C`
+in the even and in the odd degrees of `S`, and `H_j` is the homology of `C` in degree `j`. It is
+the readout `HomologicalComplex.parityDetLineEquiv` of the parity fold, followed by the
+identification of the homology of the fold with the products of the homologies of `C`
+(`ChainComplex.parityFoldHomologyEquiv`). -/
+def parityFoldDetLineEquiv :
+    detLine K ((C.parityFold S).X 0) ⊗[K] Dual K (detLine K ((C.parityFold S).X 1)) ≃ₗ[K]
+      detLine K (∀ j : parityFoldDegrees S 0, C.homology j) ⊗[K]
+        Dual K (detLine K (∀ j : parityFoldDegrees S 1, C.homology j)) :=
+  (C.parityFold S).parityDetLineEquiv ≪≫ₗ
+    TensorProduct.congr (LinearEquiv.detLineCongr (parityFoldHomologyEquiv hS 0))
+      (LinearEquiv.detLineCongr (parityFoldHomologyEquiv hS 1)).symm.dualMap
+
+/-- The determinant readout of a bounded complex is that of its parity fold, followed by the
+identification of the homology of the fold with the products of the homologies of `C`. -/
+theorem parityFoldDetLineEquiv_apply
+    (t : detLine K ((C.parityFold S).X 0) ⊗[K] Dual K (detLine K ((C.parityFold S).X 1))) :
+    parityFoldDetLineEquiv hS t =
+      TensorProduct.congr (LinearEquiv.detLineCongr (parityFoldHomologyEquiv hS 0))
+        (LinearEquiv.detLineCongr (parityFoldHomologyEquiv hS 1)).symm.dualMap
+        ((C.parityFold S).parityDetLineEquiv t) :=
+  (rfl)
+
+/-- **On an acyclic bounded complex the determinant readout is the Reidemeister torsion, up to
+sign.** Let `C` be acyclic, with ordered bases `c j` of its terms, and let `ω₀`, `ω₁` be the
+exterior products of the bases `ChainComplex.parityFoldBasis S c e` of the even and odd terms of
+its parity fold, made of the bases `c j` in the orders `e`, and `ξ₁` the functional on `det C_odd`
+with `ξ₁ ω₁ = 1`. The homology of `C` vanishes; let `η₀`, `η₁` be the empty exterior products `1`
+of the products of its even and odd homologies, and `ξ` the functional with `ξ η₁ = 1`. Then the
+readout sends `ω₀ ⊗ ξ₁` to `± τ(C, c) • (η₀ ⊗ ξ)`, where `τ(C, c)` is
+`HomologicalComplex.reidemeisterTorsion`; the sign comes from the orders `e`. -/
+theorem parityFoldDetLineEquiv_tmul_eq_reidemeisterTorsion_smul_or_eq_neg_smul (h : C.Acyclic)
+    {n : ℤ → ℕ} (c : ∀ j, Basis (Fin (n j)) K (C.X j)) {m : ZMod 2 → ℕ}
+    (e : ∀ r, (Σ j : parityFoldDegrees S r, Fin (n j)) ≃ Fin (m r))
+    {ω₀ : detLine K ((C.parityFold S).X 0)}
+    (hω₀ : (ω₀ : ExteriorAlgebra K ((C.parityFold S).X 0)) =
+      ExteriorAlgebra.ιMulti K (m 0) (parityFoldBasis S c e 0))
+    {ω₁ : detLine K ((C.parityFold S).X 1)}
+    (hω₁ : (ω₁ : ExteriorAlgebra K ((C.parityFold S).X 1)) =
+      ExteriorAlgebra.ιMulti K (m 1) (parityFoldBasis S c e 1))
+    {ξ₁ : Dual K (detLine K ((C.parityFold S).X 1))} (hξ₁ : ξ₁ ω₁ = 1)
+    {η₀ : detLine K (∀ j : parityFoldDegrees S 0, C.homology j)}
+    (hη₀ : (η₀ : ExteriorAlgebra K (∀ j : parityFoldDegrees S 0, C.homology j)) = 1)
+    {η₁ : detLine K (∀ j : parityFoldDegrees S 1, C.homology j)}
+    (hη₁ : (η₁ : ExteriorAlgebra K (∀ j : parityFoldDegrees S 1, C.homology j)) = 1)
+    {ξ : Dual K (detLine K (∀ j : parityFoldDegrees S 1, C.homology j))} (hξ : ξ η₁ = 1) :
+    parityFoldDetLineEquiv hS (ω₀ ⊗ₜ ξ₁) = C.reidemeisterTorsion c • (η₀ ⊗ₜ ξ) ∨
+      parityFoldDetLineEquiv hS (ω₀ ⊗ₜ ξ₁) = -C.reidemeisterTorsion c • (η₀ ⊗ₜ ξ) := by
+  -- Outside `S` the terms vanish, so their bases are empty.
+  have hn (j : ℤ) (hj : j ∉ S) : n j = 0 := by
+    have := ModuleCat.subsingleton_of_isZero (hS j hj)
+    simpa using (Module.finrank_eq_card_basis (c j)).symm.trans Module.finrank_zero_of_subsingleton
+  set e₀ := LinearEquiv.detLineCongr (parityFoldHomologyEquiv hS 0)
+  set e₁ := LinearEquiv.detLineCongr (parityFoldHomologyEquiv hS 1)
+  -- The readout of the fold, with the elements of the determinant lines of its homology that
+  -- correspond to `η₀`, `η₁` and `ξ`.
+  have he (r : ZMod 2) (η : detLine K (∀ j : parityFoldDegrees S r, C.homology j))
+      (hη : (η : ExteriorAlgebra K (∀ j : parityFoldDegrees S r, C.homology j)) = 1) :
+      ((LinearEquiv.detLineCongr (parityFoldHomologyEquiv hS r)).symm η :
+        ExteriorAlgebra K ((C.parityFold S).homology r)) = 1 := by
+    rw [LinearEquiv.detLineCongr_symm, LinearEquiv.coe_detLineCongr, hη, map_one]
+  have key := parityDetLineEquiv_tmul_eq_parityTorsion_smul ((parityFold_acyclic_iff hS).2 h)
+    (parityFoldBasis S c e) hω₀ hω₁ hξ₁ (he 0 η₀ hη₀) (he 1 η₁ hη₁) (ξ := e₁.dualMap ξ)
+    (by rw [LinearEquiv.dualMap_apply, LinearEquiv.apply_symm_apply, hξ])
+  have hval : parityFoldDetLineEquiv hS (ω₀ ⊗ₜ ξ₁) =
+      (C.parityFold S).parityTorsion (parityFoldBasis S c e) • (η₀ ⊗ₜ ξ) := by
+    rw [parityFoldDetLineEquiv_apply, key, map_smul, TensorProduct.congr_tmul,
+      LinearEquiv.apply_symm_apply]
+    congr 2
+    refine LinearMap.ext fun x ↦ ?_
+    rw [LinearEquiv.dualMap_apply, LinearEquiv.dualMap_apply, LinearEquiv.apply_symm_apply]
+  rcases homologicalComplex_parityTorsion_parityFold_eq_reidemeisterTorsion_or_eq_neg c e hn
+    with hτ | hτ
+  · exact Or.inl (by rw [hval, hτ])
+  · exact Or.inr (by rw [hval, hτ])
+
+end ChainComplex

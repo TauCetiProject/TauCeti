@@ -411,6 +411,15 @@ lemma moduleCat_homologyπ_eq_iff {m : ι} (hm : c.prev n = m) (z w : K.cycles n
   rw [← (K.moduleCat_iCycles_injective n).eq_iff, map_sub, moduleCat_iCycles_toCycles_apply]
 
 variable {n} in
+/-- A degree-`n` cycle of a homological complex of modules has zero homology class exactly when its
+underlying element is the image of the differential from the term of degree `c.prev n`. -/
+lemma moduleCat_homologyπ_eq_zero_iff_exists_d_eq {m : ι} (hm : c.prev n = m) (z : K.cycles n) :
+    K.homologyπ n z = 0 ↔ ∃ y : K.X m, K.d m n y = K.iCycles n z := by
+  rw [K.moduleCat_homologyπ_eq_zero_iff hm]
+  refine exists_congr fun y ↦ ?_
+  rw [← (K.moduleCat_iCycles_injective n).eq_iff, moduleCat_iCycles_toCycles_apply]
+
+variable {n} in
 /-- The class of a degree-`n` cycle `z` of a complex of modules, read in the explicit homology
 `ker d ⧸ range d` of the short complex `K.sc' i n k`, is the quotient class of the underlying
 element of `z`. -/

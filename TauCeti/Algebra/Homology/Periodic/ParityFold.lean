@@ -23,7 +23,12 @@ integer grading relates to that integer complex.
 
 The parity fold is exact in parity `r` exactly when `C` is exact in every degree of parity `r`
 (`ChainComplex.parityFold_exactAt_iff`), so it is acyclic exactly when `C` is
-(`ChainComplex.parityFold_acyclic_iff`).
+(`ChainComplex.parityFold_acyclic_iff`). More precisely, its cycles and its homology in parity `r`
+are the products of the cycles and of the homologies of `C` in the degrees of `S` of parity `r`
+(`ChainComplex.parityFoldCyclesEquiv`, `ChainComplex.parityFoldHomologyEquiv`): the differential
+into a degree `j` of the fold only involves the degree `j + 1` of `C`, and the differential out of
+it only the degree `j - 1`. This identifies the determinant lines of the homology of the fold with
+those of the homology of `C`.
 
 The compression of cochain complexes `TauCeti.PeriodicComplex.compression` folds an
 integer-indexed complex in any category through coproducts. The parity fold is the concrete form
@@ -38,6 +43,9 @@ explicit product bases the torsion of the fold needs (see
 
 ## Main results
 
+* `ChainComplex.parityFoldCyclesEquiv`, `ChainComplex.parityFoldHomologyEquiv`: the cycles and the
+  homology of the parity fold in parity `r` are the products of those of `C` in the degrees of
+  parity `r`.
 * `ChainComplex.parityFold_exactAt_iff`: the parity fold is exact in parity `r` exactly when `C`
   is exact in every degree of parity `r`.
 * `ChainComplex.parityFold_acyclic_iff`: the parity fold is acyclic exactly when `C` is.
@@ -213,6 +221,40 @@ private theorem parityFold_d_foldSingleSucc (hS : ∀ j ∉ S, IsZero (C.X j)) {
     rw [this, map_zero, (ModuleCat.subsingleton_of_isZero (hS _ h)).elim z 0, map_zero,
       Pi.single_zero]
 
+/-- If `C` vanishes outside `S`, every component of a cycle of the parity fold is a cycle of `C`. -/
+private theorem d_apply_eq_zero_of_parityFold_d_eq_zero (hS : ∀ j ∉ S, IsZero (C.X j))
+    {r : ZMod 2} {x : (C.parityFold S).X r} (hx : ((C.parityFold S).d r (r + 1)).hom x = 0)
+    (j : parityFoldDegrees S r) : (C.d j (j - 1)).hom (x j) = 0 := by
+  by_cases hj : (j : ℤ) - 1 ∈ S
+  · exact (parityFold_d_apply_of_eq_add_one C S x j
+      ⟨j - 1, mem_parityFoldDegrees_sub_one j.property hj⟩ (sub_add_cancel _ _).symm).symm.trans
+      (congrFun hx _)
+  · exact (ModuleCat.subsingleton_of_isZero (hS _ hj)).elim _ _
+
+/-- Every component of a boundary of the parity fold is a boundary of `C`. -/
+private theorem exists_d_eq_of_parityFold_d_eq {r : ZMod 2} {x : (C.parityFold S).X r}
+    {y : (C.parityFold S).X (r + 1)} (hy : ((C.parityFold S).d (r + 1) r).hom y = x)
+    (j : parityFoldDegrees S r) : ∃ w : C.X (j + 1), (C.d (j + 1) j).hom w = x j := by
+  have hj := congrFun hy j
+  by_cases h : (j : ℤ) + 1 ∈ S
+  · rw [parityFold_d_apply_of_eq_add_one C S y ⟨j + 1, mem_parityFoldDegrees_add_one j.property h⟩
+      j rfl] at hj
+    exact ⟨_, hj⟩
+  · rw [parityFold_d_apply_of_add_one_notMem C S y j h] at hj
+    exact ⟨0, by rw [map_zero, hj]⟩
+
+/-- If `C` vanishes outside `S`, a vector of the parity fold each of whose components is a boundary
+of `C` is a boundary of the parity fold. -/
+private theorem exists_parityFold_d_eq (hS : ∀ j ∉ S, IsZero (C.X j)) {r : ZMod 2}
+    {x : (C.parityFold S).X r}
+    (h : ∀ j : parityFoldDegrees S r, ∃ w : C.X (j + 1), (C.d (j + 1) j).hom w = x j) :
+    ∃ y, ((C.parityFold S).d (r + 1) r).hom y = x := by
+  choose w hw using h
+  refine ⟨∑ j : parityFoldDegrees S r, foldSingleSucc S j (w j), ?_⟩
+  rw [map_sum]
+  conv_rhs => rw [← Finset.univ_sum_single x]
+  exact Finset.sum_congr rfl fun j _ ↦ by rw [parityFold_d_foldSingleSucc hS, hw]
+
 /-- Exactness of the parity fold in parity `r`, on elements. -/
 private theorem parityFold_exactAt_iff_forall (r : ZMod 2) :
     (C.parityFold S).ExactAt r ↔ ∀ x, ((C.parityFold S).d r (r + 1)).hom x = 0 →
@@ -236,39 +278,20 @@ private theorem exactAt_of_parityFold_exactAt {r : ZMod 2} (hP : (C.parityFold S
   -- boundary, and `z` is the component in degree `j` of that boundary.
   obtain ⟨y, hy⟩ := (parityFold_exactAt_iff_forall r).1 hP (Pi.single ⟨j, hj⟩ z)
     (parityFold_d_single_eq_zero C S ⟨j, hj⟩ z hz)
-  have hz' := congrFun hy ⟨j, hj⟩
-  rw [Pi.single_eq_same] at hz'
-  by_cases h : j + 1 ∈ S
-  · rw [parityFold_d_apply_of_eq_add_one C S y ⟨j + 1, mem_parityFoldDegrees_add_one hj h⟩ ⟨j, hj⟩
-      rfl] at hz'
-    exact ⟨_, hz'⟩
-  · rw [parityFold_d_apply_of_add_one_notMem C S y ⟨j, hj⟩ h] at hz'
-    exact ⟨0, by rw [map_zero, hz']⟩
+  obtain ⟨w, hw⟩ := exists_d_eq_of_parityFold_d_eq hy ⟨j, hj⟩
+  exact ⟨w, hw.trans (Pi.single_eq_same _ _)⟩
 
 /-- If `C` vanishes outside `S` and is exact in every degree of `S` of parity `r`, then the parity
 fold is exact in parity `r`. -/
 private theorem parityFold_exactAt_of_exactAt (hS : ∀ j ∉ S, IsZero (C.X j)) {r : ZMod 2}
     (hC : ∀ j ∈ parityFoldDegrees S r, C.ExactAt j) : (C.parityFold S).ExactAt r := by
   rw [parityFold_exactAt_iff_forall]
-  intro x hx
-  -- Every component of `x` is a cycle of `C`.
-  have hcyc (j : parityFoldDegrees S r) : (C.d j (j - 1)).hom (x j) = 0 := by
-    by_cases hj : (j : ℤ) - 1 ∈ S
-    · exact (parityFold_d_apply_of_eq_add_one C S x j
-        ⟨j - 1, mem_parityFoldDegrees_sub_one j.property hj⟩ (sub_add_cancel _ _).symm).symm.trans
-        (congrFun hx _)
-    · exact (ModuleCat.subsingleton_of_isZero (hS _ hj)).elim _ _
-  -- Hence a boundary of `C`, and `x` is the boundary of the sum of the vectors it comes from.
-  have hlift (j : parityFoldDegrees S r) : ∃ w : C.X (j + 1), (C.d (j + 1) j).hom w = x j := by
-    have hj := hC j j.property
-    rw [HomologicalComplex.exactAt_iff' _ ((j : ℤ) + 1) j ((j : ℤ) - 1) (by simp) (by simp),
-      ShortComplex.moduleCat_exact_iff] at hj
-    exact hj _ (hcyc j)
-  choose w hw using hlift
-  refine ⟨∑ j : parityFoldDegrees S r, foldSingleSucc S j (w j), ?_⟩
-  rw [map_sum]
-  conv_rhs => rw [← Finset.univ_sum_single x]
-  exact Finset.sum_congr rfl fun j _ ↦ by rw [parityFold_d_foldSingleSucc hS, hw]
+  refine fun x hx ↦ exists_parityFold_d_eq hS fun j ↦ ?_
+  -- Every component of `x` is a cycle of `C`, hence a boundary.
+  have hj := hC j j.property
+  rw [HomologicalComplex.exactAt_iff' _ ((j : ℤ) + 1) j ((j : ℤ) - 1) (by simp) (by simp),
+    ShortComplex.moduleCat_exact_iff] at hj
+  exact hj _ (d_apply_eq_zero_of_parityFold_d_eq_zero hS hx j)
 
 /-- The parity fold is exact in parity `r` exactly when `C` is exact in every degree of `S` of
 parity `r`, provided `C` vanishes outside `S`. -/
@@ -285,5 +308,120 @@ theorem parityFold_acyclic_iff (hS : ∀ j ∉ S, IsZero (C.X j)) :
   · exact .of_isZero (hS j hj)
 
 end Acyclic
+
+section Homology
+
+variable {C S} (hS : ∀ j ∉ S, IsZero (C.X j)) (r : ZMod 2)
+
+/-- A family of cycles of `C` in the degrees of parity `r` is a cycle of the parity fold. -/
+private theorem parityFold_d_iCycles_eq_zero (z : ∀ j : parityFoldDegrees S r, C.cycles j) :
+    ((C.parityFold S).d r (r + 1)).hom (fun j ↦ C.iCycles j (z j)) = 0 := by
+  funext k
+  rw [parityFold_d_apply]
+  exact Finset.sum_eq_zero fun i _ ↦ C.moduleCat_d_iCycles_apply _ _ _
+
+/-- If `C` vanishes outside `S`, the cycles of its parity fold in parity `r` are the families of
+cycles of `C` in the degrees of `S` of parity `r`: a cycle of the fold has a cycle of `C` as each
+component (`ChainComplex.iCycles_parityFoldCyclesEquiv_apply`). -/
+def parityFoldCyclesEquiv :
+    (C.parityFold S).cycles r ≃ₗ[R] ∀ j : parityFoldDegrees S r, C.cycles j where
+  toFun x j := C.moduleCatCyclesMk ((C.parityFold S).iCycles r x j) (j - 1) (by simp)
+    (d_apply_eq_zero_of_parityFold_d_eq_zero hS
+      ((C.parityFold S).moduleCat_d_iCycles_apply r (r + 1) x) j)
+  invFun z := (C.parityFold S).moduleCatCyclesMk (fun j ↦ C.iCycles j (z j)) (r + 1)
+    (CochainComplex.next _ r) (parityFold_d_iCycles_eq_zero r z)
+  map_add' x y := funext fun j ↦ C.moduleCat_iCycles_injective j <| by
+    -- The fold's terms are products, with componentwise operations.
+    simp only [HomologicalComplex.iCycles_moduleCatCyclesMk, map_add, Pi.add_apply]
+    rfl
+  map_smul' a x := funext fun j ↦ C.moduleCat_iCycles_injective j <| by
+    simp only [HomologicalComplex.iCycles_moduleCatCyclesMk, map_smul, Pi.smul_apply,
+      RingHom.id_apply]
+    rfl
+  left_inv x := (C.parityFold S).moduleCat_iCycles_injective r <| by
+    funext j
+    simp only [HomologicalComplex.iCycles_moduleCatCyclesMk]
+  right_inv z := funext fun j ↦ C.moduleCat_iCycles_injective j <| by
+    simp only [HomologicalComplex.iCycles_moduleCatCyclesMk]
+
+/-- The component in degree `j` of a cycle `x` of the parity fold is the cycle
+`parityFoldCyclesEquiv hS r x j` of `C`. -/
+@[simp]
+theorem iCycles_parityFoldCyclesEquiv_apply (x : (C.parityFold S).cycles r)
+    (j : parityFoldDegrees S r) :
+    C.iCycles j (parityFoldCyclesEquiv hS r x j) = (C.parityFold S).iCycles r x j :=
+  HomologicalComplex.iCycles_moduleCatCyclesMk ..
+
+/-- The cycle of the parity fold made of a family `z` of cycles of `C` has the cycles `z j` as
+its components. -/
+@[simp]
+theorem iCycles_parityFoldCyclesEquiv_symm_apply (z : ∀ j : parityFoldDegrees S r, C.cycles j)
+    (j : parityFoldDegrees S r) :
+    (C.parityFold S).iCycles r ((parityFoldCyclesEquiv hS r).symm z) j = C.iCycles j (z j) := by
+  rw [← iCycles_parityFoldCyclesEquiv_apply hS, LinearEquiv.apply_symm_apply]
+
+/-- The class map of the families of cycles of `C` onto the families of homology classes. -/
+private abbrev piHomologyπ :
+    (∀ j : parityFoldDegrees S r, C.cycles j) →ₗ[R] ∀ j : parityFoldDegrees S r, C.homology j :=
+  LinearMap.piMap fun j ↦ (C.homologyπ j).hom
+
+/-- A cycle of the parity fold is a boundary exactly when each of its components is a boundary
+of `C`. -/
+private theorem map_ker_homologyπ_parityFoldCyclesEquiv :
+    (LinearMap.ker ((C.parityFold S).homologyπ r).hom).map
+        (parityFoldCyclesEquiv hS r :
+          (C.parityFold S).cycles r →ₗ[R] ∀ j : parityFoldDegrees S r, C.cycles j) =
+      LinearMap.ker (piHomologyπ r) := by
+  have hprev : (ComplexShape.up (ZMod 2)).prev r = r + 1 := by
+    rw [CochainComplex.prev, CharTwo.sub_eq_add]
+  ext z
+  rw [Submodule.mem_map_equiv, LinearMap.mem_ker, LinearMap.mem_ker]
+  refine ((C.parityFold S).moduleCat_homologyπ_eq_zero_iff_exists_d_eq hprev _).trans
+    ⟨fun ⟨y, hy⟩ ↦ ?_, fun h ↦ ?_⟩
+  · funext j
+    obtain ⟨w, hw⟩ := exists_d_eq_of_parityFold_d_eq hy j
+    refine (C.moduleCat_homologyπ_eq_zero_iff_exists_d_eq (by simp) (z j)).2 ⟨w, ?_⟩
+    rw [hw, iCycles_parityFoldCyclesEquiv_symm_apply]
+  · refine exists_parityFold_d_eq hS fun j ↦ ?_
+    rw [iCycles_parityFoldCyclesEquiv_symm_apply]
+    exact (C.moduleCat_homologyπ_eq_zero_iff_exists_d_eq (by simp) (z j)).1 (congrFun h j)
+
+/-- If `C` vanishes outside `S`, the homology of its parity fold in parity `r` is the product of
+the homologies of `C` in the degrees of `S` of parity `r`: the class of a cycle of the fold goes to
+the classes of its components (`ChainComplex.parityFoldHomologyEquiv_homologyπ`). -/
+def parityFoldHomologyEquiv :
+    (C.parityFold S).homology r ≃ₗ[R] ∀ j : parityFoldDegrees S r, C.homology j :=
+  (((C.parityFold S).homologyπ r).hom.quotKerEquivOfSurjective
+      ((C.parityFold S).moduleCat_homologyπ_surjective r)).symm ≪≫ₗ
+    Submodule.Quotient.equiv _ _ (parityFoldCyclesEquiv hS r)
+      (map_ker_homologyπ_parityFoldCyclesEquiv hS r) ≪≫ₗ
+    (piHomologyπ r).quotKerEquivOfSurjective (by
+      rw [LinearMap.coe_piMap]
+      exact Function.Surjective.piMap fun j ↦ C.moduleCat_homologyπ_surjective j)
+
+/-- The class of a cycle `x` of the parity fold corresponds to the family of the classes of its
+components. -/
+@[simp]
+theorem parityFoldHomologyEquiv_homologyπ (x : (C.parityFold S).cycles r) :
+    parityFoldHomologyEquiv hS r ((C.parityFold S).homologyπ r x) =
+      fun j : parityFoldDegrees S r ↦ C.homologyπ j (parityFoldCyclesEquiv hS r x j) := by
+  have hx : (((C.parityFold S).homologyπ r).hom.quotKerEquivOfSurjective
+      ((C.parityFold S).moduleCat_homologyπ_surjective r)).symm ((C.parityFold S).homologyπ r x) =
+        Submodule.Quotient.mk x :=
+    LinearMap.quotKerEquivOfSurjective_symm_apply _ _ x
+  rw [parityFoldHomologyEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply, hx,
+    Submodule.Quotient.equiv_apply, Submodule.mapQ_apply,
+    LinearMap.quotKerEquivOfSurjective_apply_mk, LinearMap.coe_piMap]
+  -- `Pi.map f x` is by definition `fun j ↦ f j (x j)`.
+  rfl
+
+/-- The family of the classes of cycles `z j` of `C` corresponds to the class of the cycle of the
+parity fold made of them. -/
+theorem parityFoldHomologyEquiv_symm_apply (z : ∀ j : parityFoldDegrees S r, C.cycles j) :
+    (parityFoldHomologyEquiv hS r).symm (fun j : parityFoldDegrees S r ↦ C.homologyπ j (z j)) =
+      (C.parityFold S).homologyπ r ((parityFoldCyclesEquiv hS r).symm z) := by
+  rw [LinearEquiv.symm_apply_eq, parityFoldHomologyEquiv_homologyπ, LinearEquiv.apply_symm_apply]
+
+end Homology
 
 end ChainComplex
