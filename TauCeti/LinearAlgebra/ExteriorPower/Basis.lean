@@ -45,6 +45,8 @@ power.
   for a basis indexed by `Fin n`.
 * `Module.Basis.exteriorPowerTopEquiv_map` gives the scalar coordinate formula for every
   endomorphism in this identification.
+* `Module.Basis.isUnit_apply_ιMulti`: every trivialisation of the degree-`n` exterior power
+  sends the exterior product of a basis indexed by `Fin n` to a unit.
 * `LinearMap.map_exteriorPower_finrank_eq_det_smul` gives the action in degree `Module.finrank`
   as its determinant, and `LinearMap.ιMulti_comp_eq_det_smul` the same on exterior products in the
   exterior algebra.
@@ -216,6 +218,15 @@ lemma _root_.Module.Basis.exists_smul_ιMulti_eq (b : Module.Basis (Fin n) R M) 
     ∃ r : R, r • ιMulti R n ⇑b = x :=
   ⟨b.exteriorPowerTopEquiv x, by
     rw [← Module.Basis.exteriorPowerTopEquiv_symm_apply, LinearEquiv.symm_apply_apply]⟩
+
+/-- Every trivialisation of the degree-`n` exterior power sends the exterior product of a basis
+indexed by `Fin n` to a unit. This is the `ιMulti` form of Mathlib's
+`exteriorPower.isUnit_apply_topVector`, for any degree `n` carrying a basis. -/
+lemma _root_.Module.Basis.isUnit_apply_ιMulti (b : Module.Basis (Fin n) R M)
+    (d : ⋀[R]^n M ≃ₗ[R] R) : IsUnit (d (ιMulti R n ⇑b)) := by
+  obtain ⟨r, hr⟩ := b.exists_smul_ιMulti_eq (d.symm 1)
+  refine .of_mul_eq_one_right r ?_
+  rw [← smul_eq_mul, ← map_smul, hr, LinearEquiv.apply_symm_apply]
 
 /-- For a basis indexed by `Fin n`, the trace of the induced endomorphism on the degree-`n`
 exterior power is the determinant. -/
