@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.Hessian.CurvedBoundary.VanishingMeanOscillation
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Dirichlet.Existence
+import TauCeti.Algebra.Order.Ring.Abs
 import TauCeti.Analysis.InnerProductSpace.Positive.Definite
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GraphPatch
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.RellichKondrachov
@@ -22,7 +23,8 @@ Let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{1,1}` graph boundary
 have principal coefficients `A` that are bounded and of vanishing mean oscillation on `ℝ^{n+1}` and
 uniformly elliptic on a neighbourhood of `closure Ω`, neither symmetric nor continuous in general,
 and lower-order coefficients `b`, `c` that are bounded and measurable with `c ≤ 0`. For an exponent
-`p` with `2 < p < ∞` and `n + 1 < p`, this file proves:
+`p` with `2 < p < ∞` and `n + 1 < p`, and also for `p = n + 1 > 2` when there is no drift
+(`b = 0`), this file proves:
 
 * **The a priori estimate** (in the `TauCeti.PDE` namespace,
   `exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_memVMO`): every
@@ -31,6 +33,11 @@ and lower-order coefficients `b`, `c` that are bounded and measurable with `c �
   `existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_inner_add_mul_eq_of_memVMO`):
   for every `f ∈ Lᵖ(Ω)` the problem `L u = f` almost everywhere in `Ω`, `u ∈ W^{1,p}_0(Ω)`, has
   exactly one solution `u ∈ W^{2,p}(Ω)`.
+
+Without drift the two hold for every `p > 2` with `p ≥ n + 1`
+(`exists_norm_le_of_traceCLM_comp_iteratedGradient_add_mul_eq_of_memVMO` and
+`existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_mul_eq_of_memVMO`, in the
+`TauCeti.PDE` namespace); in the plane (`n = 1`) this is the whole range `2 < p < ∞`.
 
 These are Chiarenza–Frasca–Longo's Theorem 4.4 in the range `p > max 2 (n + 1)`, for nonsymmetric
 coefficients with lower-order terms; for continuous `A` they are Gilbarg–Trudinger's Lemma 9.17 and
@@ -46,6 +53,10 @@ Theorem 9.15 (`TauCeti.exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inne
   It needs only that `Ω` is a Lipschitz domain and that `A` is elliptic almost everywhere
   (in the `TauCeti` namespace,
   `eq_zero_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_zero_of_isLipschitzDomain`).
+  Without drift, `p ≥ n + 1` suffices: Morrey's embedding still makes `u` continuous on
+  `closure Ω` and zero on `∂Ω`, and the weak maximum principle for strong solutions in
+  `W^{2,n+1}` applies (in the `TauCeti` namespace,
+  `eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero_of_isLipschitzDomain`).
   Neither continuity nor vanishing mean oscillation of `A` is used here.
 * **The a priori estimate.** The global estimate `‖u‖ ≤ C (‖L u‖ + ‖u‖_{Lᵖ})`
   (`TauCeti.PDE.exists_norm_le_of_memVMO_of_lipschitzWith_fderiv_graph`), Rellich–Kondrachov on the
@@ -85,19 +96,16 @@ variable {n : ℕ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 local notation "E" => EuclideanSpace ℝ (Fin (n + 1))
 
-/-- **The a priori estimate for the Dirichlet problem with VMO coefficients.** Let
-`Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{1,1}` graph boundary, and let `2 < p < ∞` with
-`n + 1 < p`. Let `A` be bounded by `Λ` and of vanishing mean oscillation on all of `ℝ^{n+1}`, and
-elliptic with constant `λ > 0` on an open set `W ⊇ closure Ω`; let `b` and `c` be measurable and
-bounded on `Ω`, with `c ≤ 0`. Then there is `C` such that every `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)`
-solving `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f ∈ Lᵖ(Ω)` almost everywhere on `Ω` satisfies
-`‖u‖_{W^{2,p}(Ω)} ≤ C ‖f‖_{Lᵖ(Ω)}`. -/
-theorem exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_memVMO (hp : 2 < p)
-    (hpn : ((n + 1 : ℕ) : ℝ≥0∞) < p) (hp_top : p ≠ ⊤) {Omega : Opens E}
+/-- The a priori estimate for the Dirichlet problem with VMO coefficients, in the range of
+exponents where uniqueness is known: `n + 1 < p`, or `n + 1 ≤ p` without drift. -/
+private theorem exists_norm_le_of_memVMO_of_lt_or_le_of_eq_zero
+    (hp : 2 < p) {b : E → E}
+    (hpn : ((n + 1 : ℕ) : ℝ≥0∞) < p ∨ ((n + 1 : ℕ) : ℝ≥0∞) ≤ p ∧ b = 0)
+    (hp_top : p ≠ ⊤) {Omega : Opens E}
     (hΩ : Bornology.IsBounded (Omega : Set E)) (hbdry : (Omega : Set E).HasC11GraphBoundary)
     {A : E → E →L[ℝ] E} (hA : MemVMO A volume) {Λ : ℝ≥0} (hAΛ : ∀ y, ‖A y‖ ≤ Λ) {W : Set E}
     (hW : IsOpen W) (hΩW : closure (Omega : Set E) ⊆ W) {lam : ℝ} (hlam : 0 < lam)
-    (hell : ∀ y ∈ W, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ) {b : E → E} {β : ℝ}
+    (hell : ∀ y ∈ W, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ) {β : ℝ}
     (hb : AEStronglyMeasurable b (volume.restrict (Omega : Set E)))
     (hbβ : ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b x‖ ≤ β) {c₀ : E → ℝ} {κ : ℝ}
     (hc : AEStronglyMeasurable c₀ (volume.restrict (Omega : Set E)))
@@ -125,31 +133,101 @@ theorem exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of
   -- `T` is injective on zero boundary values by uniqueness, hence bounded below there.
   obtain ⟨κ', hκ', hκb⟩ := exists_pos_mul_norm_le_of_mem_w1p0Submodule_of_isCompactOperator hK T
     (fun u hu0 => hD u (T u) hu0 ((eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq hTae u _).1 rfl))
-    (fun u hu0 hTu =>
-      eq_zero_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_zero_of_isLipschitzDomain
-        (by simp) (by rwa [finrank_euclideanSpace_fin]) hp_top hΩ hL hlam
-        ((ae_restrict_mem Omega.isOpen.measurableSet).mono fun y hy =>
-          hell y (hΩW (subset_closure hy))) hbβ hc0 hu0 (by
-          filter_upwards [(eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq hTae u 0).1 hTu,
-            Lp.coeFn_zero ℝ p (volume.restrict (Omega : Set E))] with x h1 h2
-          exact h1.trans h2))
+    (fun u hu0 hTu => by
+      have heq : ∀ᵐ x ∂volume.restrict (Omega : Set E),
+          traceCLM ℝ E (A x ∘L iteratedGradient 1 u x) +
+            ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c₀ x * value 2 u x = 0 := by
+        filter_upwards [(eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq hTae u 0).1 hTu,
+          Lp.coeFn_zero ℝ p (volume.restrict (Omega : Set E))] with x h1 h2
+        exact h1.trans h2
+      have hell' : ∀ᵐ x ∂volume.restrict (Omega : Set E), ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ :=
+        (ae_restrict_mem Omega.isOpen.measurableSet).mono fun y hy =>
+          hell y (hΩW (subset_closure hy))
+      rcases hpn with hpn | ⟨hpn, rfl⟩
+      · exact
+          eq_zero_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_zero_of_isLipschitzDomain
+            (by simp) (by rwa [finrank_euclideanSpace_fin]) hp_top hΩ hL hlam hell' hbβ hc0 hu0
+            heq
+      · -- Without drift, `n + 1 ≤ p` suffices.
+        exact eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero_of_isLipschitzDomain hp_top
+          (by rwa [finrank_euclideanSpace_fin]) hL hΩ
+          (hell'.mono fun x hx ξ hξ => (mul_pos hlam (by positivity)).trans_le (hx ξ)) hc0 hu0
+          (heq.mono fun x hx => by simpa using hx))
   refine ⟨κ'⁻¹, fun u f hu0 heq => ?_⟩
   have h := hκb u hu0
   rw [(eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq hTae u f).2 heq] at h
   rw [inv_mul_eq_div, le_div_iff₀ hκ']
   linarith
 
-/-- The a priori estimate along the segment from the Laplacian to
-`L u = tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u`: if `T₀` and `T₁` realize the two operators on `W^{2,p}(Ω)`,
-then for each `t ∈ [0, 1]` the operator `(1 - t) T₀ + t T₁`, which is the operator of the same
-form with coefficients `(1 - t) I + t A`, `t b` and `t c`, is bounded below on
-`W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)`. -/
-private theorem exists_norm_le_mul_norm_lineMap_apply (hp : 2 < p)
+/-- **The a priori estimate for the Dirichlet problem with VMO coefficients.** Let
+`Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{1,1}` graph boundary, and let `2 < p < ∞` with
+`n + 1 < p`. Let `A` be bounded by `Λ` and of vanishing mean oscillation on all of `ℝ^{n+1}`, and
+elliptic with constant `λ > 0` on an open set `W ⊇ closure Ω`; let `b` and `c` be measurable and
+bounded on `Ω`, with `c ≤ 0`. Then there is `C` such that every `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)`
+solving `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f ∈ Lᵖ(Ω)` almost everywhere on `Ω` satisfies
+`‖u‖_{W^{2,p}(Ω)} ≤ C ‖f‖_{Lᵖ(Ω)}`. Without drift, `n + 1 ≤ p` suffices
+(`TauCeti.PDE.exists_norm_le_of_traceCLM_comp_iteratedGradient_add_mul_eq_of_memVMO`). -/
+theorem exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_memVMO (hp : 2 < p)
     (hpn : ((n + 1 : ℕ) : ℝ≥0∞) < p) (hp_top : p ≠ ⊤) {Omega : Opens E}
     (hΩ : Bornology.IsBounded (Omega : Set E)) (hbdry : (Omega : Set E).HasC11GraphBoundary)
     {A : E → E →L[ℝ] E} (hA : MemVMO A volume) {Λ : ℝ≥0} (hAΛ : ∀ y, ‖A y‖ ≤ Λ) {W : Set E}
     (hW : IsOpen W) (hΩW : closure (Omega : Set E) ⊆ W) {lam : ℝ} (hlam : 0 < lam)
     (hell : ∀ y ∈ W, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ) {b : E → E} {β : ℝ}
+    (hb : AEStronglyMeasurable b (volume.restrict (Omega : Set E)))
+    (hbβ : ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b x‖ ≤ β) {c₀ : E → ℝ} {κ : ℝ}
+    (hc : AEStronglyMeasurable c₀ (volume.restrict (Omega : Set E)))
+    (hcκ : ∀ᵐ x ∂volume.restrict (Omega : Set E), |c₀ x| ≤ κ)
+    (hc0 : ∀ᵐ x ∂volume.restrict (Omega : Set E), c₀ x ≤ 0) :
+    ∃ C : ℝ, ∀ (u : Wkp volume Omega p 2) (f : Lp ℝ p (volume.restrict (Omega : Set E))),
+      firstOrder 1 u ∈ w1p0Submodule volume Omega p →
+      (∀ᵐ x ∂volume.restrict (Omega : Set E),
+        traceCLM ℝ E (A x ∘L iteratedGradient 1 u x) +
+          ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c₀ x * value 2 u x = f x) →
+      ‖u‖ ≤ C * ‖f‖ :=
+  exists_norm_le_of_memVMO_of_lt_or_le_of_eq_zero hp
+    (Or.inl hpn) hp_top hΩ hbdry hA hAΛ hW hΩW hlam hell hb hbβ hc hcκ hc0
+
+/-- **The a priori estimate for the Dirichlet problem with VMO coefficients and no drift**
+(Gilbarg–Trudinger, Lemma 9.17, for coefficients of vanishing mean oscillation). Let `p > 2` with
+`p ≥ n + 1`, and let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{1,1}` graph boundary
+(`Set.HasC11GraphBoundary`). Let `A` be a field of endomorphisms of `ℝ^{n+1}` of vanishing mean
+oscillation, neither symmetric nor continuous in general, bounded by `Λ` and elliptic with constant
+`λ > 0` on an open set `W` containing `closure Ω`, and let `c` be measurable with `|c| ≤ κ` and
+`c ≤ 0` almost everywhere on `Ω`. Then there is a constant `C` such that every
+`u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` solving `tr (A ∘ D²u) + c u = f ∈ Lᵖ(Ω)` almost everywhere on `Ω`
+satisfies `‖u‖_{W^{2,p}(Ω)} ≤ C ‖f‖_{Lᵖ(Ω)}`. -/
+theorem exists_norm_le_of_traceCLM_comp_iteratedGradient_add_mul_eq_of_memVMO (hp : 2 < p)
+    (hpn : ((n + 1 : ℕ) : ℝ≥0∞) ≤ p) (hp_top : p ≠ ⊤) {Omega : Opens E}
+    (hΩ : Bornology.IsBounded (Omega : Set E)) (hbdry : (Omega : Set E).HasC11GraphBoundary)
+    {A : E → E →L[ℝ] E} (hA : MemVMO A volume) {Λ : ℝ≥0} (hAΛ : ∀ y, ‖A y‖ ≤ Λ) {W : Set E}
+    (hW : IsOpen W) (hΩW : closure (Omega : Set E) ⊆ W) {lam : ℝ} (hlam : 0 < lam)
+    (hell : ∀ y ∈ W, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ) {c₀ : E → ℝ} {κ : ℝ}
+    (hc : AEStronglyMeasurable c₀ (volume.restrict (Omega : Set E)))
+    (hcκ : ∀ᵐ x ∂volume.restrict (Omega : Set E), |c₀ x| ≤ κ)
+    (hc0 : ∀ᵐ x ∂volume.restrict (Omega : Set E), c₀ x ≤ 0) :
+    ∃ C : ℝ, ∀ (u : Wkp volume Omega p 2) (f : Lp ℝ p (volume.restrict (Omega : Set E))),
+      firstOrder 1 u ∈ w1p0Submodule volume Omega p →
+      (∀ᵐ x ∂volume.restrict (Omega : Set E),
+        traceCLM ℝ E (A x ∘L iteratedGradient 1 u x) + c₀ x * value 2 u x = f x) →
+      ‖u‖ ≤ C * ‖f‖ := by
+  obtain ⟨C, hC⟩ :=
+    exists_norm_le_of_memVMO_of_lt_or_le_of_eq_zero hp
+      (Or.inr ⟨hpn, rfl⟩) hp_top hΩ hbdry hA hAΛ hW hΩW hlam hell aestronglyMeasurable_const
+      (β := 0) (ae_of_all _ fun _ => by simp) hc hcκ hc0
+  exact ⟨C, fun u f hu0 heq => hC u f hu0 (heq.mono fun x hx => by simpa using hx)⟩
+
+/-- The a priori estimate along the segment from the Laplacian to
+`L u = tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u`: if `T₀` and `T₁` realize the two operators on `W^{2,p}(Ω)`,
+then for each `t ∈ [0, 1]` the operator `(1 - t) T₀ + t T₁`, which is the operator of the same
+form with coefficients `(1 - t) I + t A`, `t b` and `t c`, is bounded below on
+`W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)`. -/
+private theorem exists_norm_le_mul_norm_lineMap_apply (hp : 2 < p) {b : E → E}
+    (hpn : ((n + 1 : ℕ) : ℝ≥0∞) < p ∨ ((n + 1 : ℕ) : ℝ≥0∞) ≤ p ∧ b = 0)
+    (hp_top : p ≠ ⊤) {Omega : Opens E}
+    (hΩ : Bornology.IsBounded (Omega : Set E)) (hbdry : (Omega : Set E).HasC11GraphBoundary)
+    {A : E → E →L[ℝ] E} (hA : MemVMO A volume) {Λ : ℝ≥0} (hAΛ : ∀ y, ‖A y‖ ≤ Λ) {W : Set E}
+    (hW : IsOpen W) (hΩW : closure (Omega : Set E) ⊆ W) {lam : ℝ} (hlam : 0 < lam)
+    (hell : ∀ y ∈ W, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ) {β : ℝ}
     (hb : AEStronglyMeasurable b (volume.restrict (Omega : Set E)))
     (hbβ : ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b x‖ ≤ β) {c₀ : E → ℝ} {κ : ℝ}
     (hc : AEStronglyMeasurable c₀ (volume.restrict (Omega : Set E)))
@@ -167,8 +245,11 @@ private theorem exists_norm_le_mul_norm_lineMap_apply (hp : 2 < p)
   have hAt : MemVMO (fun x => (1 - t) • ContinuousLinearMap.id ℝ E + t • A x) volume :=
     (memVMO_const _).add (hA.const_smul t)
   obtain ⟨C, hC⟩ :=
-    exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_memVMO hp hpn hp_top
-    hΩ hbdry hAt (Λ := max 1 Λ) (fun y => by
+    exists_norm_le_of_memVMO_of_lt_or_le_of_eq_zero hp
+    (hpn.imp_right fun ⟨hpn, hb0⟩ => ⟨hpn, by
+      rw [hb0]
+      funext x
+      simp⟩) hp_top hΩ hbdry hAt (Λ := max 1 Λ) (fun y => by
       calc ‖(1 - t) • ContinuousLinearMap.id ℝ E + t • A y‖
           ≤ (1 - t) * 1 + t * Λ := by
             refine (norm_add_le _ _).trans (add_le_add ?_ ?_) <;>
@@ -188,26 +269,21 @@ private theorem exists_norm_le_mul_norm_lineMap_apply (hp : 2 < p)
       rw [norm_smul, Real.norm_of_nonneg ht.1]
       nlinarith [norm_nonneg (b x), ht.2])
     (c₀ := fun x => t * c₀ x) (κ := κ) (hc.const_mul t)
-    (hcκ.mono fun x hx => by
-      rw [abs_mul, abs_of_nonneg ht.1]
-      nlinarith [abs_nonneg (c₀ x), ht.2])
+    (hcκ.mono fun x hx => abs_mul_le_of_abs_le_one ((abs_of_nonneg ht.1).trans_le ht.2) hx)
     (hc0.mono fun x hx => mul_nonpos_of_nonneg_of_nonpos ht.1 hx)
   exact ⟨C, fun u hu0 => hC u _ hu0
     (ae_traceCLM_comp_add_inner_add_mul_eq_lineMap_apply hT₀ hT₁ t u)⟩
 
-/-- **The Dirichlet problem in `W^{2,p}` for VMO coefficients** (Chiarenza–Frasca–Longo,
-Theorem 4.4, for `p > max 2 (n + 1)`). Let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{1,1}`
-graph boundary, and let `2 < p < ∞` with `n + 1 < p`. Let `A` be bounded and of vanishing mean
-oscillation on all of `ℝ^{n+1}`, and elliptic with constant `λ > 0` on an open set
-`W ⊇ closure Ω`; let `b` and `c` be
-measurable and bounded on `Ω`, with `c ≤ 0`. Then for every `f ∈ Lᵖ(Ω)` there is exactly one
-`u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` with `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f` almost everywhere on `Ω`. -/
-theorem existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_inner_add_mul_eq_of_memVMO
-    (hp : 2 < p) (hpn : ((n + 1 : ℕ) : ℝ≥0∞) < p) (hp_top : p ≠ ⊤) {Omega : Opens E}
+/-- The Dirichlet problem in `W^{2,p}` for VMO coefficients, in the range of exponents where
+uniqueness is known: `n + 1 < p`, or `n + 1 ≤ p` without drift. -/
+private theorem existsUnique_of_memVMO_of_lt_or_le_of_eq_zero
+    (hp : 2 < p) {b : E → E}
+    (hpn : ((n + 1 : ℕ) : ℝ≥0∞) < p ∨ ((n + 1 : ℕ) : ℝ≥0∞) ≤ p ∧ b = 0) (hp_top : p ≠ ⊤)
+    {Omega : Opens E}
     (hΩ : Bornology.IsBounded (Omega : Set E)) (hbdry : (Omega : Set E).HasC11GraphBoundary)
     {A : E → E →L[ℝ] E} (hA : MemVMO A volume) {Λ : ℝ≥0} (hAΛ : ∀ y, ‖A y‖ ≤ Λ) {W : Set E}
     (hW : IsOpen W) (hΩW : closure (Omega : Set E) ⊆ W) {lam : ℝ} (hlam : 0 < lam)
-    (hell : ∀ y ∈ W, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ) {b : E → E} {β : ℝ}
+    (hell : ∀ y ∈ W, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ) {β : ℝ}
     (hb : AEStronglyMeasurable b (volume.restrict (Omega : Set E)))
     (hbβ : ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b x‖ ≤ β) {c₀ : E → ℝ} {κ : ℝ}
     (hc : AEStronglyMeasurable c₀ (volume.restrict (Omega : Set E)))
@@ -245,6 +321,61 @@ theorem existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_inner_ad
   refine ⟨u, hu0, Lp.ext ?_⟩
   filter_upwards [hT₀' u, hu] with x h₁ h₂
   rw [h₁, h₂]
+
+/-- **The Dirichlet problem in `W^{2,p}` for VMO coefficients** (Chiarenza–Frasca–Longo,
+Theorem 4.4, for `p > max 2 (n + 1)`). Let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{1,1}`
+graph boundary, and let `2 < p < ∞` with `n + 1 < p`. Let `A` be bounded and of vanishing mean
+oscillation on all of `ℝ^{n+1}`, and elliptic with constant `λ > 0` on an open set
+`W ⊇ closure Ω`; let `b` and `c` be
+measurable and bounded on `Ω`, with `c ≤ 0`. Then for every `f ∈ Lᵖ(Ω)` there is exactly one
+`u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` with `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f` almost everywhere on `Ω`.
+Without drift, `n + 1 ≤ p` suffices
+(`TauCeti.PDE.existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_mul_eq_of_memVMO`). -/
+theorem existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_inner_add_mul_eq_of_memVMO
+    (hp : 2 < p) (hpn : ((n + 1 : ℕ) : ℝ≥0∞) < p) (hp_top : p ≠ ⊤) {Omega : Opens E}
+    (hΩ : Bornology.IsBounded (Omega : Set E)) (hbdry : (Omega : Set E).HasC11GraphBoundary)
+    {A : E → E →L[ℝ] E} (hA : MemVMO A volume) {Λ : ℝ≥0} (hAΛ : ∀ y, ‖A y‖ ≤ Λ) {W : Set E}
+    (hW : IsOpen W) (hΩW : closure (Omega : Set E) ⊆ W) {lam : ℝ} (hlam : 0 < lam)
+    (hell : ∀ y ∈ W, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ) {b : E → E} {β : ℝ}
+    (hb : AEStronglyMeasurable b (volume.restrict (Omega : Set E)))
+    (hbβ : ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b x‖ ≤ β) {c₀ : E → ℝ} {κ : ℝ}
+    (hc : AEStronglyMeasurable c₀ (volume.restrict (Omega : Set E)))
+    (hcκ : ∀ᵐ x ∂volume.restrict (Omega : Set E), |c₀ x| ≤ κ)
+    (hc0 : ∀ᵐ x ∂volume.restrict (Omega : Set E), c₀ x ≤ 0)
+    (f : Lp ℝ p (volume.restrict (Omega : Set E))) :
+    ∃! u : Wkp volume Omega p 2, firstOrder 1 u ∈ w1p0Submodule volume Omega p ∧
+      ∀ᵐ x ∂volume.restrict (Omega : Set E),
+        traceCLM ℝ E (A x ∘L iteratedGradient 1 u x) +
+          ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c₀ x * value 2 u x = f x :=
+  existsUnique_of_memVMO_of_lt_or_le_of_eq_zero hp
+    (Or.inl hpn) hp_top hΩ hbdry hA hAΛ hW hΩW hlam hell hb hbβ hc hcκ hc0 f
+
+/-- **The Dirichlet problem in `W^{2,p}` for VMO coefficients without drift**
+(Chiarenza–Frasca–Longo, Theorem 4.4, for `p > 2` with `p ≥ n + 1`). Let `Ω ⊆ ℝ^{n+1}` be a bounded
+open set with `C^{1,1}` graph boundary (`Set.HasC11GraphBoundary`). Let `A` be a field of
+endomorphisms of `ℝ^{n+1}` of vanishing mean oscillation, neither symmetric nor continuous in
+general, bounded by `Λ` and elliptic with constant `λ > 0` on an open set `W` containing
+`closure Ω`, and let `c` be measurable with `|c| ≤ κ` and `c ≤ 0` almost everywhere on `Ω`. Then for
+every `f ∈ Lᵖ(Ω)` there is exactly one `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` with
+`tr (A ∘ D²u) + c u = f` almost everywhere on `Ω`. Its norm is bounded by a multiple of `‖f‖`
+(`TauCeti.PDE.exists_norm_le_of_traceCLM_comp_iteratedGradient_add_mul_eq_of_memVMO`). -/
+theorem existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_mul_eq_of_memVMO
+    (hp : 2 < p) (hpn : ((n + 1 : ℕ) : ℝ≥0∞) ≤ p) (hp_top : p ≠ ⊤) {Omega : Opens E}
+    (hΩ : Bornology.IsBounded (Omega : Set E)) (hbdry : (Omega : Set E).HasC11GraphBoundary)
+    {A : E → E →L[ℝ] E} (hA : MemVMO A volume) {Λ : ℝ≥0} (hAΛ : ∀ y, ‖A y‖ ≤ Λ) {W : Set E}
+    (hW : IsOpen W) (hΩW : closure (Omega : Set E) ⊆ W) {lam : ℝ} (hlam : 0 < lam)
+    (hell : ∀ y ∈ W, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ) {c₀ : E → ℝ} {κ : ℝ}
+    (hc : AEStronglyMeasurable c₀ (volume.restrict (Omega : Set E)))
+    (hcκ : ∀ᵐ x ∂volume.restrict (Omega : Set E), |c₀ x| ≤ κ)
+    (hc0 : ∀ᵐ x ∂volume.restrict (Omega : Set E), c₀ x ≤ 0)
+    (f : Lp ℝ p (volume.restrict (Omega : Set E))) :
+    ∃! u : Wkp volume Omega p 2, firstOrder 1 u ∈ w1p0Submodule volume Omega p ∧
+      ∀ᵐ x ∂volume.restrict (Omega : Set E),
+        traceCLM ℝ E (A x ∘L iteratedGradient 1 u x) + c₀ x * value 2 u x = f x :=
+  (existsUnique_congr fun u => and_congr_right fun _ => by simp).1
+    (existsUnique_of_memVMO_of_lt_or_le_of_eq_zero
+      hp (Or.inr ⟨hpn, rfl⟩) hp_top hΩ hbdry hA hAΛ hW hΩW hlam hell aestronglyMeasurable_const
+      (β := 0) (ae_of_all _ fun _ => by simp) hc hcκ hc0 f)
 
 end PDE
 
