@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Isometry
 public import TauCeti.MeasureTheory.Function.Lp.QuotientCovering
+public import TauCeti.RepresentationTheory.Continuous.LpKoopman
 public import TauCeti.Topology.Covering.Quotient
 
 /-!
@@ -55,7 +56,9 @@ pullback along `q` multiplies `Lᵖ` norms by `|G| ^ (1/p)`.
 * `IsQuotientCoveringMap.mem_range_normalizedPullbackLp_iff`: its range is the subspace of
   `G`-invariant elements of `Lᵖ(M)`, and
   `IsQuotientCoveringMap.compMeasurePreserving_normalizedPullbackLp` restates the invariance of its
-  values as an identity in `Lᵖ(M)`.
+  values as an identity in `Lᵖ(M)`; `IsQuotientCoveringMap.range_normalizedPullbackLp_eq_invariants`
+  identifies the range with the fixed vectors of the pullback representation `TauCeti.lpKoopman`
+  of `G`.
 * `IsQuotientCoveringMap.compLp_normalizedPullbackLp`: it commutes with pointwise real-linear maps,
   such as the real and imaginary parts of complex functions.
 
@@ -287,6 +290,20 @@ theorem mem_range_normalizedPullbackLp_iff (hq : IsQuotientCoveringMap q G)
   rw [normalizedPullbackLp]
   exact hq.mem_range_normalizedCompOfMapEqSmul_iff
     (fun g ↦ (hq.measurePreserving_smul_riemannianVolume hinner g).quasiMeasurePreserving) _ _ _ f
+
+/-- **The normalized pullback is onto the fixed vectors.** The range of the normalized pullback
+`|G| ^ (-1/p) q^*` from `Lᵖ(N)` is the subspace of `Lᵖ(M)` fixed by the pullback representation
+`(g · f)(x) = f (g⁻¹ • x)` of the deck group `G` (`TauCeti.lpKoopman`). -/
+theorem range_normalizedPullbackLp_eq_invariants (hq : IsQuotientCoveringMap q G)
+    (hinner : ∀ x (v w : TangentSpace I x),
+      ⟪mfderiv I I' q x v, mfderiv I I' q x w⟫_ℝ = ⟪v, w⟫_ℝ) :
+    LinearMap.range (normalizedPullbackLp (F := F) 𝕜 p hq hinner).toLinearMap =
+      (lpKoopman 𝕜 F p (riemannianVolume I M)
+        (hq.measurePreserving_smul_riemannianVolume hinner)).invariants := by
+  ext f
+  rw [LinearMap.mem_range, mem_invariants_lpKoopman_iff,
+    ← hq.mem_range_normalizedPullbackLp_iff (𝕜 := 𝕜) hinner, Set.mem_range]
+  simp only [LinearIsometry.coe_toLinearMap]
 
 /-- **Deck invariance in `Lᵖ`.** The normalized pullback of `f ∈ Lᵖ(N)` is invariant under
 composition with the translation by every `g : G`. -/
