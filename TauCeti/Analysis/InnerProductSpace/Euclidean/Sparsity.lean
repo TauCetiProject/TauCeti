@@ -41,9 +41,12 @@ approximation of `x` (Foucart–Rauhut, Def 2.2).
 * `EuclideanSpace.toLp_indicator_apply_of_notMem`, `EuclideanSpace.norm_sq_toLp_indicator`: the
   truncation of `x` to `B` vanishes off `B`, and its squared norm is `∑_{j ∈ B} xⱼ²`;
   `EuclideanSpace.hammingNorm_toLp_indicator_le`: it is `#B`-sparse.
-* `EuclideanSpace.sum_toLp_indicator_fiber`, `EuclideanSpace.sum_restrictedL1Norm_fiber`: `x`
-  and `‖x‖₁` are the sums over the fibres of a map `ℓ : ι → ℕ` with values below `N`.
-* `EuclideanSpace.restrictedL1Norm_le_sqrt_card_mul_norm`: `‖x_B‖₁ ≤ √#B ‖x_B‖`.
+* `EuclideanSpace.inner_toLp_indicator_toLp_indicator_of_disjoint`: truncations to disjoint sets
+  of coordinates are orthogonal.
+* `EuclideanSpace.sum_toLp_indicator_fiber`: `x` is the sum of its truncations to the fibres of a
+  map `ℓ : ι → ℕ` with values below `N`.
+* `EuclideanSpace.restrictedL1Norm_le_sqrt_card_mul_norm_toLp_indicator`:
+  `‖x_B‖₁ ≤ √#B ‖x_B‖`.
 * `EuclideanSpace.norm_toLp_indicator_le_div_sqrt`: if `#B ≤ s`, `c ≥ 0` and `s |xⱼ| ≤ c` on
   `B`, then `‖x_B‖ ≤ c / √s`.
 * `EuclideanSpace.restrictedL1Norm_univ_add_restrictedL1Norm_compl_le`: for `β` vanishing
@@ -81,9 +84,13 @@ approximation of `x` (Foucart–Rauhut, Def 2.2).
   2013, Def 2.2 (p. 42).
 
 The definitions are adapted from the lean-CKSD project (<https://github.com/bjbraams/lean-CKSD>),
-file `CKSD/Nonparametric/Basic.lean`; the proofs are new.
+file `CKSD/Nonparametric/Basic.lean`. `EuclideanSpace.sum_toLp_indicator_fiber` and
+`EuclideanSpace.norm_sq_toLp_indicator` are adapted from `eq_blockVector_zero_add_sum` and
+`norm_blockVector_sq` in `CKSD/Nonparametric/SparseRecovery/Nullspace.lean`, restated for an
+arbitrary finite index type and for truncations instead of block vectors.
 `EuclideanSpace.restrictedL1Norm_univ_add_restrictedL1Norm_compl_le` isolates a step of the proof
-of `hasNullspaceProperty_iff` in `CKSD/Nonparametric/SparseRecovery/Basic.lean`.
+of `hasNullspaceProperty_iff` in `CKSD/Nonparametric/SparseRecovery/Basic.lean`. The other
+proofs are new.
 -/
 
 public section
@@ -235,30 +242,35 @@ theorem sum_toLp_indicator_fiber (x : EuclideanSpace ℝ ι) {ℓ : ι → ℕ} 
     rw [WithLp.ofLp_toLp, Set.indicator_of_notMem (by simpa using Ne.symm hk)]
   · exact fun h ↦ absurd (mem_range.2 (hℓ j)) h
 
-/-- The `ℓ¹` norm of `x` is the sum of its restricted norms on the fibres of a map
-`ℓ : ι → ℕ` with values below `N`. -/
-theorem sum_restrictedL1Norm_fiber (x : EuclideanSpace ℝ ι) {ℓ : ι → ℕ} {N : ℕ}
-    (hℓ : ∀ j, ℓ j < N) :
-    ∑ k ∈ range N, x.restrictedL1Norm {j | ℓ j = k} = x.restrictedL1Norm univ := by
-  simp only [restrictedL1Norm_def]
-  exact sum_fiberwise_of_maps_to (fun j _ ↦ mem_range.2 (hℓ j)) _
-
 /-- The truncation of `x` to `B` is `#B`-sparse. -/
 theorem hammingNorm_toLp_indicator_le (x : EuclideanSpace ℝ ι) (B : Finset ι) :
     hammingNorm (WithLp.ofLp (WithLp.toLp 2 ((B : Set ι).indicator (WithLp.ofLp x)))) ≤ #B := by
   rw [WithLp.ofLp_toLp]
   exact TauCeti.hammingNorm_indicator_le B _
 
+/-- Truncations of `x` and `y` to disjoint sets of coordinates are orthogonal. -/
+theorem inner_toLp_indicator_toLp_indicator_of_disjoint (x y : EuclideanSpace ℝ ι)
+    {B C : Finset ι} (h : Disjoint B C) :
+    inner ℝ (WithLp.toLp 2 ((B : Set ι).indicator (WithLp.ofLp x)))
+      (WithLp.toLp 2 ((C : Set ι).indicator (WithLp.ofLp y))) = 0 := by
+  rw [PiLp.inner_apply]
+  refine sum_eq_zero fun j _ ↦ ?_
+  by_cases hj : j ∈ B
+  · rw [toLp_indicator_apply_of_notMem y (disjoint_left.1 h hj), inner_zero_right]
+  · rw [toLp_indicator_apply_of_notMem x hj, inner_zero_left]
+
 /-- The squared norm of the truncation of `x` to `B` is `∑_{j ∈ B} xⱼ²`. -/
 @[simp]
 theorem norm_sq_toLp_indicator (x : EuclideanSpace ℝ ι) (B : Finset ι) :
     ‖WithLp.toLp 2 ((B : Set ι).indicator (WithLp.ofLp x))‖ ^ 2 = ∑ j ∈ B, x j ^ 2 := by
-  rw [EuclideanSpace.real_norm_sq_eq, WithLp.ofLp_toLp]
+  rw [EuclideanSpace.real_norm_sq_eq]
+  refine (sum_congr rfl fun j _ ↦ congrArg (· ^ 2) (PiLp.toLp_apply 2 _ _ j)).trans ?_
   exact sum_indicator_subset_of_eq_zero _ (fun _ a ↦ a ^ 2) (subset_univ B)
     fun _ ↦ zero_pow two_ne_zero
 
 /-- **Cauchy–Schwarz on a set of coordinates.** `‖x_B‖₁ ≤ √#B ‖x_B‖`. -/
-theorem restrictedL1Norm_le_sqrt_card_mul_norm (x : EuclideanSpace ℝ ι) (B : Finset ι) :
+theorem restrictedL1Norm_le_sqrt_card_mul_norm_toLp_indicator (x : EuclideanSpace ℝ ι)
+    (B : Finset ι) :
     x.restrictedL1Norm B ≤ √(#B : ℝ) * ‖WithLp.toLp 2 ((B : Set ι).indicator (WithLp.ofLp x))‖ := by
   refine (pow_le_pow_iff_left₀ (x.restrictedL1Norm_nonneg B) (by positivity)
     two_ne_zero).1 ?_

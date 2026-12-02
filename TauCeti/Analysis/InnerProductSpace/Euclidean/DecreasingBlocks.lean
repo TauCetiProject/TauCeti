@@ -37,11 +37,11 @@ every coordinate of a block is at most the average of `|x|` over the preceding b
 * S. Foucart and H. Rauhut, *A Mathematical Introduction to Compressive Sensing*, Birkhäuser,
   2013, proof of Thm 6.9 (p. 141).
 
-The block construction is adapted from the lean-CKSD project
+The block construction and the two block estimates are adapted from the lean-CKSD project
 (<https://github.com/bjbraams/lean-CKSD>), file `CKSD/Nonparametric/SparseRecovery/Nullspace.lean`
-(`exists_decreasing_blocks`, `norm_blockVector_sq`, `eq_blockVector_zero_add_sum`,
-`sum_range_sum_abs_eq_restrictedL1Norm`), restated for an arbitrary finite index type and for
-truncations instead of block vectors.
+(`exists_decreasing_blocks`, `sum_le_sum_filter_eq_zero_of_decreasing_blocks` and steps of the
+proof of `hasNullspaceProperty_of_hasRestrictedIsometry`), restated for an arbitrary finite index
+type and for truncations instead of block vectors.
 -/
 
 public section
@@ -96,13 +96,13 @@ theorem restrictedL1Norm_le_sqrt_mul_norm_toLp_indicator (x : EuclideanSpace ℝ
   by_cases h : ∃ i, 0 < ℓ i
   · -- The first block has `s` coordinates and dominates every other coordinate.
     refine (x.restrictedL1Norm_le_of_card_le (hfull h ▸ hS) fun i hi j hj ↦ hcmp j i ?_).trans
-      ((x.restrictedL1Norm_le_sqrt_card_mul_norm _).trans (by rw [hfull h]))
+      ((x.restrictedL1Norm_le_sqrt_card_mul_norm_toLp_indicator _).trans (by rw [hfull h]))
     rw [mem_filter_univ] at hi hj
     omega
   · -- The first block is everything, so `‖x_S‖₁ ≤ √#S ‖x_S‖ ≤ √s ‖x‖`.
     push Not at h
     rw [filter_true_of_mem fun j _ ↦ Nat.le_zero.1 (h j)]
-    refine (x.restrictedL1Norm_le_sqrt_card_mul_norm S).trans ?_
+    refine (x.restrictedL1Norm_le_sqrt_card_mul_norm_toLp_indicator S).trans ?_
     gcongr
     rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), norm_sq_toLp_indicator,
       norm_sq_toLp_indicator]

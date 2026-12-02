@@ -83,11 +83,8 @@ theorem one_sub_mul_restrictedL1Norm_le (hA : A.HasRIP (2 * s) δ) (hs : 0 < s)
     (by simpa only [hu_def] using (v.hammingNorm_toLp_indicator_le _).trans (hcard 0))
     (fun k _ ↦ by
       simpa only [hu_def] using (v.hammingNorm_toLp_indicator_le _).trans (hcard (k + 1)))
-    (fun k _ ↦ by
-      -- The leading block and block `k + 1` are disjoint, so the truncations are orthogonal.
-      simp only [hu_def, PiLp.inner_apply]
-      refine sum_eq_zero fun j _ ↦ ?_
-      by_cases h : ℓ j = 0 <;> simp [Set.indicator_apply, h])
+    (fun k _ ↦ v.inner_toLp_indicator_toLp_indicator_of_disjoint v
+      (disjoint_filter.2 fun j _ h0 h1 ↦ by omega))
     (hdecomp ▸ hv)
   rcases le_or_gt 1 δ with h1 | h1
   · nlinarith [v.restrictedL1Norm_nonneg S, v.restrictedL1Norm_nonneg univ, hA.nonneg (by omega)]
@@ -121,7 +118,7 @@ theorem hasRestrictedNullspace (hA : A.HasRIP (2 * s) δ) (hδ : δ < 1 / 3) {S 
     rcases le_or_gt 0 δ with _ | _ <;> nlinarith
   have h0 : v.restrictedL1Norm univ = 0 := by linarith
   ext j
-  exact restrictedL1Norm_eq_zero_iff.1 h0 j (mem_univ j)
+  simpa only [PiLp.zero_apply] using restrictedL1Norm_eq_zero_iff.1 h0 j (mem_univ j)
 
 end HasRIP
 
