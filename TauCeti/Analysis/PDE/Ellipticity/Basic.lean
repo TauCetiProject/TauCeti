@@ -94,6 +94,8 @@ constants are parameters, not hidden existential data.
   the coefficients `M` at `A` changes the contraction by at most `n ‖M - A‖ ‖H‖`.
 * `TauCeti.PDE.matrixBilinearForm_opNorm_le_of_upper_bound`: a pointwise bilinear upper
   bound controls the operator norm of the attached matrix bilinear form.
+* `TauCeti.PDE.opNorm_matrixBilinearForm_smul_one_le`: the bilinear form of `c • 1` has
+  operator norm at most any bound for `|c|`.
 * `TauCeti.PDE.norm_matrixBilinearForm_le_sum_abs`: the operator norm of the attached bilinear
   form is at most the sum of the absolute values of the entries.
 * `TauCeti.PDE.norm_matrixBilinearForm_eq_norm_toEuclideanCLM`: the operator norm of the attached
@@ -602,6 +604,13 @@ lemma norm_matrixBilinearForm_smul_one_le_of_abs_le {c Lam : ℝ} (hc : |c| ≤ 
     ‖matrixBilinearForm (c • (1 : Matrix n n ℝ)) η ξ‖ ≤ Lam * ‖η‖ * ‖ξ‖ :=
   norm_matrixBilinearForm_le_of_upper_bound (c • (1 : Matrix n n ℝ))
     (abs_dotProduct_smul_one_mulVec_le_of_abs_le hc) η ξ
+
+/-- The bilinear form of a scalar multiple of the identity has operator norm at most any upper
+bound for the absolute value of the scalar. -/
+lemma opNorm_matrixBilinearForm_smul_one_le {c Lam : ℝ} (hc : |c| ≤ Lam) :
+    ‖matrixBilinearForm (c • (1 : Matrix n n ℝ))‖ ≤ Lam :=
+  matrixBilinearForm_opNorm_le_of_upper_bound _ ((abs_nonneg c).trans hc)
+    (abs_dotProduct_smul_one_mulVec_le_of_abs_le hc)
 
 /-- Adding a nonnegative quadratic form preserves a lower quadratic bound. -/
 lemma lower_bound_toQuadraticForm'_add {A B : Matrix n n ℝ} {lam : ℝ}

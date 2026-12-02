@@ -259,9 +259,7 @@ theorem exists_bounded_lipschitzWith_extension_of_cutoff [DecidableEq ι] {X : T
     hLam₀ (fun x hx i j => ha.abs_apply_le hx i j) hK
   let C := matrixBilinearForm (lam • (1 : Matrix ι ι ℝ))
   let a' := fun x => χ x • abar x + (1 - χ x) • (lam • 1)
-  have hC : ‖C‖ ≤ lam :=
-    (uniformlyEllipticOn_const_smul_one univ hlam le_rfl le_rfl
-      (n := ι) (X := Unit)).opNorm_matrixBilinearForm_le (mem_univ ())
+  have hC : ‖C‖ ≤ lam := opNorm_matrixBilinearForm_smul_one_le (abs_of_pos hlam).le
   have hCneg : ‖-C‖ ≤ lam := (ContinuousLinearMap.opNorm_neg C).trans_le hC
   have hF (x) (_ : x ∈ tsupport χ) : ‖matrixBilinearForm (abar x) + -C‖ ≤ B.toNNReal := by
     calc
