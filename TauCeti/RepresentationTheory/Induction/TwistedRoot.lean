@@ -176,7 +176,7 @@ theorem indClassFun_eq [Finite N] (h : φ.IsTwistedRoot σ ρ)
     Subgroup.ext fun x ↦ by simpa [Subgroup.mem_comap] using (hS (SemidirectProduct.inl x)).symm
   have hsurj : Function.Surjective
       fun x : N ↦ (QuotientGroup.mk (SemidirectProduct.inl x : N ⋊[φ] Q) : (N ⋊[φ] Q) ⧸ S) :=
-    fun q ↦ Quotient.inductionOn' q fun g ↦ ⟨g.left, QuotientGroup.eq.2 ((hS _).2 (by
+    fun q ↦ Quotient.inductionOn q fun g ↦ ⟨g.left, QuotientGroup.eq.2 ((hS _).2 (by
       simp [SemidirectProduct.mul_left, H.one_mem]))⟩
   let e : N ⧸ H ≃ (N ⋊[φ] Q) ⧸ S := (Subgroup.quotientEquivOfEq hcomap).trans
     (TauCeti.QuotientGroup.congrComapOfSurjectiveMk SemidirectProduct.inl S hsurj)
@@ -212,7 +212,7 @@ theorem indClassFunction_eq [Finite N] (h : φ.IsTwistedRoot σ ρ)
     {H : Subgroup N} {S : Subgroup (N ⋊[φ] Q)} [S.FiniteIndex]
     (hS : ∀ g : N ⋊[φ] Q, g ∈ S ↔ g.left ∈ H)
     (hρ : ∀ γ : TauCeti.fixedSubgroup (φ σ).toMonoidHom, (γ : N) ∈ H → ρ γ ∈ H)
-    {k : Type*} [CommSemiring k]
+    {k : Type*} [Semiring k]
     (f : ClassFunction k S)
     (f₀ : ClassFunction k (H.subgroupOf (TauCeti.fixedSubgroup (φ σ).toMonoidHom)))
     (hdesc : ∀ δ : H.subgroupOf (TauCeti.fixedSubgroup (φ σ).toMonoidHom),
