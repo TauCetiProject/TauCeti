@@ -9,8 +9,6 @@ public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.GreenT
 
 import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.LinearAlgebra.Lagrange
-import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Adjunction
-import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Torus
 
 /-!
 # Degree formulas for parabolic products of Green's cuspidal functions
