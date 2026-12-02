@@ -47,9 +47,13 @@ Hamiltonian vector fields of the two components of `K` are bounded (in the same 
 `M`, so it is chosen before the sequence. The Hausdorff property of `M`, which the
 rescaling theorem uses, follows from the injectivity of `e`.
 
-The bubbles are planes; extending them to spheres of `M` needs the removal of their singularity at
-infinity for manifold targets. Iterating to sphere trees and the breaking of Floer cylinders off
-the end are not treated here.
+The bubbles are planes. They extend to spheres of `M` by the removal of their singularity at
+infinity (in the namespace `TauCeti.SmoothTwoForm`,
+`IsNondegenerate.exists_tendsto_cocompact_and_contMDiffOn_update_comp_inv`, in
+`TauCeti.Geometry.Symplectic.Floer.Compactness.Infinity`) under three conditions: `M` is closed,
+the frozen structure is tamed by `ω` at every point of `M`, and it is uniformly tame with respect
+to an injective differentiable map `e` on all of `M`. Iterating to sphere trees and the breaking of
+Floer cylinders off the end are not treated here.
 
 ## References
 

@@ -40,9 +40,13 @@ the Hamiltonian vector fields bounded there; the quantum of the disc about `z` d
 frozen structure `J(z, ·)`. The upper bound by the mass is
 `TauCeti.le_ofReal_of_tendsto_setIntegral_ball`.
 
-The bubbles are planes. Extending them to spheres of `M` needs the removal of their singularity
-at infinity for manifold targets, which is not proved here, and neither is the breaking of Floer
-cylinders off the ends.
+The bubbles are planes. They extend to spheres of `M` by the removal of their singularity at
+infinity (in the namespace `TauCeti.SmoothTwoForm`,
+`IsNondegenerate.exists_tendsto_cocompact_and_contMDiffOn_update_comp_inv`, in
+`TauCeti.Geometry.Symplectic.Floer.Compactness.Infinity`) under three conditions: `M` is closed,
+the frozen structure is tamed by `ω` at every point of `M`, and it is uniformly tame with respect
+to an injective differentiable map `e` on all of `M`. The breaking of Floer cylinders off the ends
+is not proved here.
 
 ## References
 
