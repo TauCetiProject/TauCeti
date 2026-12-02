@@ -37,10 +37,10 @@ line from `v` to `√(ε / ε') • v`, read through `Θ`, stays below the level
 
 `(χ_ε')_* ≫ j_* = φ_* ≫ (χ_ε)_* ≫ k_*`
 
-(`IsCriticalSubmanifold.singularHomologyMap_negativeDiscCharacteristicMap_comp_ofInclusionMap`, and
-in cohomology `singularCohomologyMap_ofInclusionMap_comp_negativeDiscCharacteristicMap`). When the
-bands `f⁻¹[c - ε, c - ε']` and `f⁻¹[c + ε', c + ε]` are compact and free of critical points, `j`
-and `k` induce isomorphisms on relative homology, by the deformation across a regular band.
+(`singularHomologyMap_negativeDiscCharacteristicMap_comp_sublevelPairInclusion` and in cohomology
+`singularCohomologyMap_sublevelPairInclusion_comp_negativeDiscCharacteristicMap`). When the bands
+`f⁻¹[c - ε, c - ε']` and `f⁻¹[c + ε', c + ε]` are compact and free of critical points, `j` and `k`
+induce isomorphisms on relative homology, by the deformation across a regular band.
 
 The disc-sphere pairs are compared with the Thom pair `(ν⁻, ν⁻₀)` of the negative normal bundle by
 the inclusions `ι_ε : (D_ε, S_ε) ⟶ (ν⁻, ν⁻₀)` (`TauCeti.gaugeDiscSpherePairMap`), which induce
@@ -50,7 +50,7 @@ two sizes agree:
 
 `(ι_ε')_*⁻¹ ≫ (χ_ε')_* ≫ j_* = (ι_ε)_*⁻¹ ≫ (χ_ε)_* ≫ k_*`
 
-(`inv_singularHomologyMap_comp_negativeDiscCharacteristicMap_comp_ofInclusionMap`, with its
+(`inv_singularHomologyMap_comp_negativeDiscCharacteristicMap_comp_sublevelPairInclusion`, with its
 cohomology counterpart). This is the compatibility of the Morse–Bott attachment with the
 deformation across a regular band: the identification of the homology across a critical level
 with that of the Thom pair of `ν⁻` through a characteristic map, and so its description by the
@@ -85,12 +85,13 @@ homology across a critical level is compatible with the deformation across regul
 
 In the namespace `TauCeti.SmoothEmbedding.IsCriticalSubmanifold`:
 
-* `singularHomologyMap_negativeDiscCharacteristicMap_comp_ofInclusionMap` and
-  `singularCohomologyMap_ofInclusionMap_comp_negativeDiscCharacteristicMap`: the characteristic
-  maps of sizes `ε'` and `ε` agree up to the rescaling and the inclusions of sublevel pairs.
-* `inv_singularHomologyMap_comp_negativeDiscCharacteristicMap_comp_ofInclusionMap` and
-  `singularCohomologyMap_ofInclusionMap_comp_negativeDiscCharacteristicMap_comp_inv`: read on the
-  Thom pair of the negative normal bundle, they agree up to the inclusions.
+* `singularHomologyMap_negativeDiscCharacteristicMap_comp_sublevelPairInclusion` and
+  `singularCohomologyMap_sublevelPairInclusion_comp_negativeDiscCharacteristicMap`: the
+  characteristic maps of sizes `ε'` and `ε` agree up to the rescaling and the inclusions of sublevel
+  pairs.
+* `inv_singularHomologyMap_comp_negativeDiscCharacteristicMap_comp_sublevelPairInclusion` and
+  `singularCohomologyMap_sublevelPairInclusion_comp_negativeDiscCharacteristicMap_comp_inv`: read on
+  the Thom pair of the negative normal bundle, they agree up to the inclusions.
 
 In the namespace `TauCeti.SmoothEmbedding`, for finitely many critical submanifolds:
 
@@ -196,35 +197,39 @@ theorem coe_negativeNormalGaugeRescale_snd_apply
   letI := subbundleTopology P (F' := F') (h.negativeNormalSpace hn g)
   coe_gaugeDiscSpherePairMapOfFiberwise_snd_apply _ _
 
-/-- Rescaling the negative disc-sphere pair from size `ε'` to size `ε` and back is the identity. -/
-@[reassoc (attr := simp)]
-theorem negativeNormalGaugeRescale_comp_negativeNormalGaugeRescale
-    (hdim : Module.finrank ℝ P = Module.finrank ℝ E - Module.finrank ℝ E') (hε' : 0 < ε')
-    (hε : 0 < ε) :
-    letI := subbundleTopology P (F' := F') (h.negativeNormalSpace hn g)
-    h.negativeNormalGaugeRescale hn g F' hdim hε' hε ≫
-      h.negativeNormalGaugeRescale hn g F' hdim hε hε' = 𝟙 _ := by
-  let := subbundleTopology P (F' := F') (h.negativeNormalSpace hn g)
-  have hone : √(ε' / ε) * √(ε / ε') = 1 := by
-    rw [← Real.sqrt_mul (div_nonneg hε'.le hε.le), div_mul_div_comm, mul_comm ε' ε,
-      div_self (mul_pos hε hε').ne', Real.sqrt_one]
-  refine TopPair.hom_ext_of_fst _ (TopCat.ext fun v ↦ Subtype.ext ?_)
-  simp only [TopPair.Hom.fst_comp, TopPair.Hom.fst_id, ConcreteCategory.comp_apply, TopCat.id_app]
-  refine (coe_negativeNormalGaugeRescale_fst_apply hdim hε hε' _).trans ?_
-  rw [coe_negativeNormalGaugeRescale_fst_apply hdim hε' hε v]
-  simp [TotalSpace.mk', smul_smul, hone]
-
 /-- The rescaling of the negative disc-sphere pair from size `ε'` to size `ε` is an isomorphism of
-pairs, with inverse the rescaling from size `ε` to size `ε'`. -/
+pairs, with inverse the rescaling by `√(ε / ε')⁻¹ = √(ε' / ε)`: it is the forward map of the
+isomorphism of disc-sphere pairs of the fibrewise scalar multiplication
+(`TauCeti.gaugeDiscSpherePairIsoOfFiberwise`). -/
 theorem isIso_negativeNormalGaugeRescale
     (hdim : Module.finrank ℝ P = Module.finrank ℝ E - Module.finrank ℝ E') (hε' : 0 < ε')
     (hε : 0 < ε) :
     letI := subbundleTopology P (F' := F') (h.negativeNormalSpace hn g)
-    IsIso (h.negativeNormalGaugeRescale hn g F' hdim hε' hε) :=
-  letI := subbundleTopology P (F' := F') (h.negativeNormalSpace hn g)
-  ⟨h.negativeNormalGaugeRescale hn g F' hdim hε hε',
-    negativeNormalGaugeRescale_comp_negativeNormalGaugeRescale hdim hε' hε,
-    negativeNormalGaugeRescale_comp_negativeNormalGaugeRescale hdim hε hε'⟩
+    IsIso (h.negativeNormalGaugeRescale hn g F' hdim hε' hε) := by
+  let := i.normalSpaceFiberBundle hn hdim
+  have := i.normalSpaceVectorBundle hn hdim
+  let := subbundleTopology P (F' := F') (h.negativeNormalSpace hn g)
+  set u := Units.mk0 √(ε / ε') (Real.sqrt_pos.2 (div_pos hε hε')).ne'
+  -- The inverse of scaling by `√(ε / ε')` is scaling by `√(ε' / ε)`.
+  have hsymm (s : S) (w : h.negativeNormalSpace hn g s) :
+      (ContinuousLinearEquiv.smulLeft (M₁ := h.negativeNormalSpace hn g s) (R₁ := ℝ) u).symm w =
+        √(ε' / ε) • w := by
+    rw [ContinuousLinearEquiv.symm_apply_eq, ContinuousLinearEquiv.smulLeft_apply_apply,
+      Units.smul_def, smul_smul]
+    rw [Units.val_mk0, ← Real.sqrt_mul (div_nonneg hε.le hε'.le), div_mul_div_comm, mul_comm ε ε',
+      div_self (mul_pos hε' hε).ne', Real.sqrt_one, one_smul]
+  have hc : Continuous fun v : TotalSpace F' fun s ↦ h.negativeNormalSpace hn g s ↦
+      TotalSpace.mk' F' (E := fun s ↦ h.negativeNormalSpace hn g s) v.proj (√(ε' / ε) • v.snd) :=
+    (continuous_smul_subbundle ℝ P F' (h.negativeNormalSpace hn g)).comp
+      ((continuous_const (y := √(ε' / ε))).prodMk continuous_id)
+  -- The forward map of this isomorphism is the rescaling by definition.
+  have hiso := (gaugeDiscSpherePairIsoOfFiberwise (φ := fun _ ↦ ContinuousLinearEquiv.smulLeft u)
+    ((continuous_smul_subbundle ℝ P F' (h.negativeNormalSpace hn g)).comp
+      (continuous_const.prodMk continuous_id))
+    (by simpa only [hsymm] using hc) (negativeNormalGauge_sqrt_div_smul hε' hε)
+    (fun v ↦ by simpa only [hsymm] using negativeNormalGauge_sqrt_div_smul hε hε' v)).isIso_hom
+  convert hiso using 1
+  exact (gaugeDiscSpherePairIsoOfFiberwise_hom _ _ _ _).symm
 
 /-! ### Comparing the characteristic maps of two sizes -/
 
@@ -345,18 +350,12 @@ private theorem nonempty_homotopy_negativeDiscCharacteristicMap
       (h.negativeDiscCharacteristicMap hn g F' hε'
         (hΘc.mono (h.negativeDiscBundle_mono hn P g hεε'))
         (fun x hx ↦ hΘf x (h.negativeDiscBundle_mono hn P g hεε' hx)) ≫
-      TopPair.ofInclusionMap (X := TopCat.of M) (Y := TopCat.of M)
-        (sublevel_mono f (by linarith : c - ε' ≤ c + ε'))
-        (sublevel_mono f (by linarith : c - ε' ≤ c + ε))
-        (ContinuousMap.inclusion (sublevel_mono f (by linarith : c + ε' ≤ c + ε)))
-        fun _ hx ↦ hx)
+      sublevelPairInclusion f (by linarith : c - ε' ≤ c + ε') (by linarith : c - ε' ≤ c + ε) le_rfl
+        (by linarith : c + ε' ≤ c + ε))
       (h.negativeNormalGaugeRescale hn g F' hdim hε' (hε'.trans_le hεε') ≫
       h.negativeDiscCharacteristicMap hn g F' (hε'.trans_le hεε') hΘc hΘf ≫
-      TopPair.ofInclusionMap (X := TopCat.of M) (Y := TopCat.of M)
-        (sublevel_mono f (by linarith : c - ε ≤ c + ε))
-        (sublevel_mono f (by linarith : c - ε' ≤ c + ε))
-        (ContinuousMap.inclusion (sublevel_mono f le_rfl))
-        fun _ hx ↦ sublevel_mono f (by linarith : c - ε ≤ c - ε') hx)) := by
+      sublevelPairInclusion f (by linarith : c - ε ≤ c + ε) (by linarith : c - ε' ≤ c + ε)
+        (by linarith : c - ε ≤ c - ε') le_rfl)) := by
   let := subbundleTopology P (F' := F') (h.negativeNormalSpace hn g)
   let H := h.shrinkHomotopyMap hn g F' hdim hε' hεε' hΘc hΘf
   let F : ContinuousMap.Homotopy (H.curry 0) (H.curry 1) := ⟨H, fun _ ↦ rfl, fun _ ↦ rfl⟩
@@ -374,7 +373,8 @@ private theorem nonempty_homotopy_negativeDiscCharacteristicMap
     refine .trans ?_ ((congrArg Subtype.val (TopPair.ofInclusionMap_fst_apply
       (X := TopCat.of (TotalSpace F' fun s ↦ h.negativeNormalSpace hn g s)) (Y := TopCat.of M)
       _ _ v)).trans (coe_shrinkHomotopyMap_apply hdim hε' hεε' hΘc hΘf _)).symm
-    refine (congrArg Subtype.val (TopPair.ofInclusionMap_fst_apply _ _ _)).trans <|
+    refine (congrArg Subtype.val
+      (ConcreteCategory.congr_hom (sublevelPairInclusion_fst f _ _ _ _) _)).trans <|
       (Set.coe_inclusion (sublevel_mono f (by linarith)) _).trans <|
         (coe_negativeDiscCharacteristicMap_fst_apply hn _ _ _ _ _ _ _).trans (congrArg Θ ?_)
   · simp [shrinkPath_apply]
@@ -391,7 +391,7 @@ homology the map induced by the rescaling `φ : (D_ε', S_ε') ⟶ (D_ε, S_ε)`
 followed by the characteristic map `χ_ε` of `Θ` on `D_ε` and the inclusion
 `k : ({f ≤ c + ε}, {f ≤ c - ε}) ⟶ ({f ≤ c + ε}, {f ≤ c - ε'})`:
 `(χ_ε')_* ≫ j_* = φ_* ≫ (χ_ε)_* ≫ k_*`. -/
-theorem singularHomologyMap_negativeDiscCharacteristicMap_comp_ofInclusionMap
+theorem singularHomologyMap_negativeDiscCharacteristicMap_comp_sublevelPairInclusion
     (hdim : Module.finrank ℝ P = Module.finrank ℝ E - Module.finrank ℝ E') (hε' : 0 < ε')
     (hεε' : ε' ≤ ε) (hΘc : ContinuousOn Θ (h.negativeDiscBundle hn P g ε))
     (hΘf : ∀ x ∈ h.negativeDiscBundle hn P g ε,
@@ -402,20 +402,14 @@ theorem singularHomologyMap_negativeDiscCharacteristicMap_comp_ofInclusionMap
     TopPair.singularHomologyMap (h.negativeDiscCharacteristicMap hn g F' hε'
         (hΘc.mono (h.negativeDiscBundle_mono hn P g hεε'))
         fun x hx ↦ hΘf x (h.negativeDiscBundle_mono hn P g hεε' hx)) R k ≫
-      TopPair.singularHomologyMap (TopPair.ofInclusionMap (X := TopCat.of M) (Y := TopCat.of M)
-        (sublevel_mono f (by linarith : c - ε' ≤ c + ε'))
-        (sublevel_mono f (by linarith : c - ε' ≤ c + ε))
-        (ContinuousMap.inclusion (sublevel_mono f (by linarith : c + ε' ≤ c + ε)))
-        fun _ hx ↦ hx) R k =
+      TopPair.singularHomologyMap (sublevelPairInclusion f (by linarith : c - ε' ≤ c + ε')
+        (by linarith : c - ε' ≤ c + ε) le_rfl (by linarith : c + ε' ≤ c + ε)) R k =
     TopPair.singularHomologyMap
         (h.negativeNormalGaugeRescale hn g F' hdim hε' (hε'.trans_le hεε')) R k ≫
       TopPair.singularHomologyMap
         (h.negativeDiscCharacteristicMap hn g F' (hε'.trans_le hεε') hΘc hΘf) R k ≫
-      TopPair.singularHomologyMap (TopPair.ofInclusionMap (X := TopCat.of M) (Y := TopCat.of M)
-        (sublevel_mono f (by linarith : c - ε ≤ c + ε))
-        (sublevel_mono f (by linarith : c - ε' ≤ c + ε))
-        (ContinuousMap.inclusion (sublevel_mono f le_rfl))
-        fun _ hx ↦ sublevel_mono f (by linarith : c - ε ≤ c - ε') hx) R k := by
+      TopPair.singularHomologyMap (sublevelPairInclusion f (by linarith : c - ε ≤ c + ε)
+        (by linarith : c - ε' ≤ c + ε) (by linarith : c - ε ≤ c - ε') le_rfl) R k := by
   let := subbundleTopology P (F' := F') (h.negativeNormalSpace hn g)
   obtain ⟨H⟩ := nonempty_homotopy_negativeDiscCharacteristicMap (h := h) (F' := F') hdim hε' hεε'
     hΘc hΘf
@@ -423,9 +417,9 @@ theorem singularHomologyMap_negativeDiscCharacteristicMap_comp_ofInclusionMap
   exact H.congr_singularHomologyMap R k
 
 /-- **The characteristic maps of two sizes agree on cohomology up to the regular band.** Under the
-hypotheses of `singularHomologyMap_negativeDiscCharacteristicMap_comp_ofInclusionMap`, on
+hypotheses of `singularHomologyMap_negativeDiscCharacteristicMap_comp_sublevelPairInclusion`, on
 relative singular cohomology `j^* ≫ (χ_ε')^* = k^* ≫ (χ_ε)^* ≫ φ^*`. -/
-theorem singularCohomologyMap_ofInclusionMap_comp_negativeDiscCharacteristicMap
+theorem singularCohomologyMap_sublevelPairInclusion_comp_negativeDiscCharacteristicMap
     (hdim : Module.finrank ℝ P = Module.finrank ℝ E - Module.finrank ℝ E') (hε' : 0 < ε')
     (hεε' : ε' ≤ ε) (hΘc : ContinuousOn Θ (h.negativeDiscBundle hn P g ε))
     (hΘf : ∀ x ∈ h.negativeDiscBundle hn P g ε,
@@ -434,20 +428,14 @@ theorem singularCohomologyMap_ofInclusionMap_comp_negativeDiscCharacteristicMap
     [Linear K C] (N : C) (k : ℕ) :
     letI := subbundleTopology P (F' := F') (h.negativeNormalSpace hn g)
     TopPair.singularCohomologyMap (R := R) (k := K) (M := N)
-        (TopPair.ofInclusionMap (X := TopCat.of M) (Y := TopCat.of M)
-          (sublevel_mono f (by linarith : c - ε' ≤ c + ε'))
-          (sublevel_mono f (by linarith : c - ε' ≤ c + ε))
-          (ContinuousMap.inclusion (sublevel_mono f (by linarith : c + ε' ≤ c + ε)))
-          fun _ hx ↦ hx) k ≫
+        (sublevelPairInclusion f (by linarith : c - ε' ≤ c + ε')
+          (by linarith : c - ε' ≤ c + ε) le_rfl (by linarith : c + ε' ≤ c + ε)) k ≫
       TopPair.singularCohomologyMap (h.negativeDiscCharacteristicMap hn g F' hε'
         (hΘc.mono (h.negativeDiscBundle_mono hn P g hεε'))
         fun x hx ↦ hΘf x (h.negativeDiscBundle_mono hn P g hεε' hx)) k =
     TopPair.singularCohomologyMap (R := R) (k := K) (M := N)
-        (TopPair.ofInclusionMap (X := TopCat.of M) (Y := TopCat.of M)
-          (sublevel_mono f (by linarith : c - ε ≤ c + ε))
-          (sublevel_mono f (by linarith : c - ε' ≤ c + ε))
-          (ContinuousMap.inclusion (sublevel_mono f le_rfl))
-          fun _ hx ↦ sublevel_mono f (by linarith : c - ε ≤ c - ε') hx) k ≫
+        (sublevelPairInclusion f (by linarith : c - ε ≤ c + ε) (by linarith : c - ε' ≤ c + ε)
+          (by linarith : c - ε ≤ c - ε') le_rfl) k ≫
       TopPair.singularCohomologyMap
         (h.negativeDiscCharacteristicMap hn g F' (hε'.trans_le hεε') hΘc hΘf) k ≫
       TopPair.singularCohomologyMap
@@ -549,7 +537,7 @@ level through the characteristic maps `χ_ε'` and `χ_ε` agree in
 
 where `j` and `k` are the inclusions of `({f ≤ c + ε'}, {f ≤ c - ε'})` and
 `({f ≤ c + ε}, {f ≤ c - ε})` into `({f ≤ c + ε}, {f ≤ c - ε'})`. -/
-theorem inv_singularHomologyMap_comp_negativeDiscCharacteristicMap_comp_ofInclusionMap
+theorem inv_singularHomologyMap_comp_negativeDiscCharacteristicMap_comp_sublevelPairInclusion
     (hk : 1 ≤ n) (hf : ∀ s, ContMDiffAt I 𝓘(ℝ) 2 f (i s))
     (hdim : Module.finrank ℝ P = Module.finrank ℝ E - Module.finrank ℝ E') {κ : Type*} [Finite κ]
     (hV : letI := i.normalSpaceFiberBundle hn hdim
@@ -573,39 +561,33 @@ theorem inv_singularHomologyMap_comp_negativeDiscCharacteristicMap_comp_ofInclus
         TopPair.singularHomologyMap (h.negativeDiscCharacteristicMap hn g (κ → ℝ) hε'
           (hΘc.mono (h.negativeDiscBundle_mono hn P g hεε'))
           fun x hx ↦ hΘf x (h.negativeDiscBundle_mono hn P g hεε' hx)) R k ≫
-        TopPair.singularHomologyMap (TopPair.ofInclusionMap (X := TopCat.of M) (Y := TopCat.of M)
-          (sublevel_mono f (by linarith : c - ε' ≤ c + ε'))
-          (sublevel_mono f (by linarith : c - ε' ≤ c + ε))
-          (ContinuousMap.inclusion (sublevel_mono f (by linarith : c + ε' ≤ c + ε)))
-          fun _ hx ↦ hx) R k =
+        TopPair.singularHomologyMap (sublevelPairInclusion f (by linarith : c - ε' ≤ c + ε')
+          (by linarith : c - ε' ≤ c + ε) le_rfl (by linarith : c + ε' ≤ c + ε)) R k =
       inv (TopPair.singularHomologyMap (gaugeDiscSpherePairMap
           (h.isFiberGauge_negativeNormalGauge (F' := κ → ℝ) hn g hk hf hdim
             (hε'.trans_le hεε'))) R k) ≫
         TopPair.singularHomologyMap
           (h.negativeDiscCharacteristicMap hn g (κ → ℝ) (hε'.trans_le hεε') hΘc hΘf) R k ≫
-        TopPair.singularHomologyMap (TopPair.ofInclusionMap (X := TopCat.of M) (Y := TopCat.of M)
-          (sublevel_mono f (by linarith : c - ε ≤ c + ε))
-          (sublevel_mono f (by linarith : c - ε' ≤ c + ε))
-          (ContinuousMap.inclusion (sublevel_mono f le_rfl))
-          fun _ hx ↦ sublevel_mono f (by linarith : c - ε ≤ c - ε') hx) R k := by
+        TopPair.singularHomologyMap (sublevelPairInclusion f (by linarith : c - ε ≤ c + ε)
+          (by linarith : c - ε' ≤ c + ε) (by linarith : c - ε ≤ c - ε') le_rfl) R k := by
   let := i.normalSpaceFiberBundle hn hdim
   have := i.normalSpaceVectorBundle hn hdim
   let := subbundleTopology P (F' := κ → ℝ) (h.negativeNormalSpace hn g)
   let := hV.fiberBundle
   have := Fintype.ofFinite κ
   have : VectorBundle ℝ (κ → ℝ) fun s ↦ h.negativeNormalSpace hn g s := hV.vectorBundle
-  rw [singularHomologyMap_negativeDiscCharacteristicMap_comp_ofInclusionMap hdim hε' hεε' hΘc hΘf,
-    IsIso.inv_comp_eq,
+  rw [singularHomologyMap_negativeDiscCharacteristicMap_comp_sublevelPairInclusion hdim hε' hεε' hΘc
+      hΘf, IsIso.inv_comp_eq,
     ← singularHomologyMap_negativeNormalGaugeRescale_comp_gaugeDiscSpherePairMap hk hf hdim hV hε'
       (hε'.trans_le hεε'), Category.assoc, IsIso.hom_inv_id_assoc]
 
 /-- **The Thom-pair readings of the characteristic maps of two sizes agree in cohomology.** Under
 the hypotheses of
-`inv_singularHomologyMap_comp_negativeDiscCharacteristicMap_comp_ofInclusionMap`, the
+`inv_singularHomologyMap_comp_negativeDiscCharacteristicMap_comp_sublevelPairInclusion`, the
 inclusions `ι_ε : (D_ε, S_ε) ⟶ (ν⁻, ν⁻₀)` induce isomorphisms on cohomology, and
 `j^* ≫ (χ_ε')^* ≫ (ι_ε')^*⁻¹ = k^* ≫ (χ_ε)^* ≫ (ι_ε)^*⁻¹` as maps
 `Hᵏ({f ≤ c + ε}, {f ≤ c - ε'}) ⟶ Hᵏ(ν⁻, ν⁻₀)`. -/
-theorem singularCohomologyMap_ofInclusionMap_comp_negativeDiscCharacteristicMap_comp_inv
+theorem singularCohomologyMap_sublevelPairInclusion_comp_negativeDiscCharacteristicMap_comp_inv
     (hk : 1 ≤ n) (hf : ∀ s, ContMDiffAt I 𝓘(ℝ) 2 f (i s))
     (hdim : Module.finrank ℝ P = Module.finrank ℝ E - Module.finrank ℝ E') {κ : Type*} [Finite κ]
     (hV : letI := i.normalSpaceFiberBundle hn hdim
@@ -627,22 +609,16 @@ theorem singularCohomologyMap_ofInclusionMap_comp_negativeDiscCharacteristicMap_
       (h.isFiberGauge_negativeNormalGauge (F' := κ → ℝ) hn g hk hf hdim (hε'.trans_le hεε'))
         R K N k
     TopPair.singularCohomologyMap (R := R) (k := K) (M := N)
-        (TopPair.ofInclusionMap (X := TopCat.of M) (Y := TopCat.of M)
-          (sublevel_mono f (by linarith : c - ε' ≤ c + ε'))
-          (sublevel_mono f (by linarith : c - ε' ≤ c + ε))
-          (ContinuousMap.inclusion (sublevel_mono f (by linarith : c + ε' ≤ c + ε)))
-          fun _ hx ↦ hx) k ≫
+        (sublevelPairInclusion f (by linarith : c - ε' ≤ c + ε')
+          (by linarith : c - ε' ≤ c + ε) le_rfl (by linarith : c + ε' ≤ c + ε)) k ≫
         TopPair.singularCohomologyMap (h.negativeDiscCharacteristicMap hn g (κ → ℝ) hε'
           (hΘc.mono (h.negativeDiscBundle_mono hn P g hεε'))
           fun x hx ↦ hΘf x (h.negativeDiscBundle_mono hn P g hεε' hx)) k ≫
         inv (TopPair.singularCohomologyMap (R := R) (k := K) (M := N) (gaugeDiscSpherePairMap
           (h.isFiberGauge_negativeNormalGauge (F' := κ → ℝ) hn g hk hf hdim hε')) k) =
       TopPair.singularCohomologyMap (R := R) (k := K) (M := N)
-        (TopPair.ofInclusionMap (X := TopCat.of M) (Y := TopCat.of M)
-          (sublevel_mono f (by linarith : c - ε ≤ c + ε))
-          (sublevel_mono f (by linarith : c - ε' ≤ c + ε))
-          (ContinuousMap.inclusion (sublevel_mono f le_rfl))
-          fun _ hx ↦ sublevel_mono f (by linarith : c - ε ≤ c - ε') hx) k ≫
+        (sublevelPairInclusion f (by linarith : c - ε ≤ c + ε) (by linarith : c - ε' ≤ c + ε)
+          (by linarith : c - ε ≤ c - ε') le_rfl) k ≫
         TopPair.singularCohomologyMap
           (h.negativeDiscCharacteristicMap hn g (κ → ℝ) (hε'.trans_le hεε') hΘc hΘf) k ≫
         inv (TopPair.singularCohomologyMap (R := R) (k := K) (M := N) (gaugeDiscSpherePairMap
@@ -669,8 +645,9 @@ theorem singularCohomologyMap_ofInclusionMap_comp_negativeDiscCharacteristicMap_
     rw [IsIso.comp_inv_eq,
       ← singularCohomologyMap_gaugeDiscSpherePairMap_comp_negativeNormalGaugeRescale hk hf hdim hV
         hε' (hε'.trans_le hεε'), IsIso.inv_hom_id_assoc]
-  rw [← Category.assoc, singularCohomologyMap_ofInclusionMap_comp_negativeDiscCharacteristicMap
-    hdim hε' hεε' hΘc hΘf, Category.assoc, Category.assoc, hφ]
+  rw [← Category.assoc,
+    singularCohomologyMap_sublevelPairInclusion_comp_negativeDiscCharacteristicMap hdim hε' hεε' hΘc
+      hΘf, Category.assoc, Category.assoc, hφ]
 
 end TauCeti.SmoothEmbedding.IsCriticalSubmanifold
 
@@ -781,9 +758,9 @@ theorem
   -- Piece by piece, the Thom-pair readings of the characteristic maps of the two sizes agree.
   exact singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_inv_comp_eq_inv_comp _ K o
     _ _ _ d _ _ _ _ fun j _ ↦ by
-      rw [sublevelPairInclusion_eq_ofInclusionMap, sublevelPairInclusion_eq_ofInclusionMap]
-      exact (h j).inv_singularHomologyMap_comp_negativeDiscCharacteristicMap_comp_ofInclusionMap hk
-        (hf j) (hdim j) (hV j) hε' hεε' (hΘc j) (hΘf j) (ModuleCat.of K K) d
+      exact
+        (h j).inv_singularHomologyMap_comp_negativeDiscCharacteristicMap_comp_sublevelPairInclusion
+          hk (hf j) (hdim j) (hV j) hε' hεε' (hΘc j) (hΘf j) (ModuleCat.of K K) d
 
 end Twisted
 
@@ -881,9 +858,8 @@ theorem isIso_biproductDesc_singularHomologyMap_negativeDiscCharacteristicMap_of
     refine biproduct.hom_ext' _ _ fun j ↦ ?_
     rw [biproduct.ι_desc_assoc, biproduct.ι_map_assoc, biproduct.ι_desc_assoc]
     unfold jm km
-    rw [sublevelPairInclusion_eq_ofInclusionMap, sublevelPairInclusion_eq_ofInclusionMap]
-    exact (h j).singularHomologyMap_negativeDiscCharacteristicMap_comp_ofInclusionMap (hdim j) hε'
-      hεε' (hΘc j) (hΘf j) R d
+    exact (h j).singularHomologyMap_negativeDiscCharacteristicMap_comp_sublevelPairInclusion
+      (hdim j) hε' hεε' (hΘc j) (hΘf j) R d
   have : IsIso ((biproduct.desc fun j ↦ TopPair.singularHomologyMap (χ' j) R d) ≫
       TopPair.singularHomologyMap jm R d) :=
     hsq ▸ inferInstance

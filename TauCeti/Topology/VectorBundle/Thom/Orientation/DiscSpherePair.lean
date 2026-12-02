@@ -83,11 +83,14 @@ of the homologies of the disc-sphere pairs, then
 coefficients being the direct sum of the changes along the isomorphisms `o(E' j) ≅ o(E j)`
 (`singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_hom_naturality`).
 
-On the summand of `E j` this identification is the inverse of `ψ j` followed by the inclusion of
-the disc-sphere pair into the Thom pair `(E j, (E j)₀)` and the twisted Thom isomorphism, which does
-not see the gauge. So two attachments of the same bundles along different gauges give the same
-identification as soon as their readings on the Thom pairs agree, for instance after maps into a
-common pair
+On the summand of `E j`, the inverse of this identification is the inverse of the twisted Thom
+isomorphism of `E j`, which does not see the gauge, followed by the inverse of the isomorphism
+induced on homology by the inclusion `ι_{ρ j}` of the disc-sphere pair into the Thom pair
+`(E j, (E j)₀)`, and then by `(ψ j)_*`. So consider two attachments `ψ` and `ψ'` of the same
+bundles along gauges `ρ` and `ρ'`, into pairs `(X, A)` and `(X', A')`, with maps `x` and `x'` from
+their homologies into a common target, for instance induced by inclusions into a common pair. If
+the summand-wise readings `(ι_{ρ j})_*⁻¹ ≫ (ψ j)_* ≫ x` and `(ι_{ρ' j})_*⁻¹ ≫ (ψ' j)_* ≫ x'` agree,
+then the inverses of the two identifications agree after `x` and `x'`
 (`singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_inv_comp_eq_inv_comp`). This is
 the form in which the description of the homology across a critical level of a Morse–Bott function
 is compared for negative disc bundles of different sizes.
@@ -112,8 +115,9 @@ is compared for negative disc bundles of different sizes.
   namespace `TauCeti.VectorBundleOrientationCover`: naturality of these identifications along
   bundle isomorphisms.
 * `singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_inv_comp_eq_inv_comp`, in the
-  namespace `TauCeti.VectorBundleOrientationCover`: the identification for finitely many
-  attachments depends on the attaching maps only through their readings on the Thom pairs.
+  namespace `TauCeti.VectorBundleOrientationCover`: the inverses of the identifications for two
+  families of attachments agree after maps into a common target whenever their readings on the
+  Thom pairs do.
 
 ## References
 

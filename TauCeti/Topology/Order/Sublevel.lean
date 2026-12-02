@@ -85,7 +85,7 @@ A continuous map `g : X → X'` with `f' ∘ g ≤ f`, such as a homeomorphism w
 carries sublevels into sublevels, so it induces maps of sublevel pairs
 `TauCeti.sublevelPairMap g : ({f ≤ b}, {f ≤ a}) ⟶ ({f' ≤ b}, {f' ≤ a})`. These are functorial
 (`TauCeti.sublevelPairMap_id`, `TauCeti.sublevelPairMap_comp`) and commute with the inclusions of
-sublevel pairs (`TauCeti.ofInclusionMap_sublevel_comp_sublevelPairMap`).
+sublevel pairs (`TauCeti.sublevelPairInclusion_comp_sublevelPairMap`).
 
 If the motion is a flow along whose lines `f` never increases, then its time-`(b - a)` map carries
 `{f ≤ b}` exactly onto `{f ≤ a}` (`Flow.apply_le_iff_of_apply_eq_sub`), and, when `f`
@@ -513,14 +513,10 @@ theorem sublevelPairMap_comp {X'' : Type u} [TopologicalSpace X''] {f'' : X'' �
 and `b₁ ≤ b₂`, commute with the maps of sublevel pairs induced by a continuous map `g` with
 `f' ∘ g ≤ f`. -/
 @[reassoc]
-theorem ofInclusionMap_sublevel_comp_sublevelPairMap (g : C(X, X')) (hg : ∀ x, f' (g x) ≤ f x)
+theorem sublevelPairInclusion_comp_sublevelPairMap (g : C(X, X')) (hg : ∀ x, f' (g x) ≤ f x)
     {a₁ b₁ a₂ b₂ : β} (h₁ : a₁ ≤ b₁) (h₂ : a₂ ≤ b₂) (ha : a₁ ≤ a₂) (hb : b₁ ≤ b₂) :
-    TopPair.ofInclusionMap (X := TopCat.of X) (Y := TopCat.of X) (sublevel_mono f h₁)
-        (sublevel_mono f h₂) (ContinuousMap.inclusion (sublevel_mono f hb))
-        (fun _ hx ↦ sublevel_mono f ha hx) ≫ sublevelPairMap g hg h₂ =
-      sublevelPairMap g hg h₁ ≫ TopPair.ofInclusionMap (X := TopCat.of X') (Y := TopCat.of X')
-        (sublevel_mono f' h₁) (sublevel_mono f' h₂) (ContinuousMap.inclusion (sublevel_mono f' hb))
-        (fun _ hx ↦ sublevel_mono f' ha hx) :=
+    sublevelPairInclusion f h₁ h₂ ha hb ≫ sublevelPairMap g hg h₂ =
+      sublevelPairMap g hg h₁ ≫ sublevelPairInclusion f' h₁ h₂ ha hb :=
   TopPair.ofInclusionMap_comp_ofInclusionMap_eq _ _ _ _ _ _ _ _ fun _ ↦ rfl
 
 end SublevelPairMap

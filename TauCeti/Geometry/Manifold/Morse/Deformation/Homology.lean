@@ -481,19 +481,17 @@ lemma singularHomologyMap_comp_singularHomologySublevelPairIsoOfCriticalValue_ho
     (hcompact' : IsCompact (f ⁻¹' Icc s' t'))
     (hcrit : ∀ x ∈ criticalPoints I f, f x ∈ Icc s t → f x = c)
     (hcrit' : ∀ x ∈ criticalPoints I f, f x ∈ Icc s' t' → f x = c) (R : A) (n : ℕ) :
-    TopPair.singularHomologyMap (TopPair.ofInclusionMap (X := TopCat.of M) (Y := TopCat.of M)
-        (sublevel_mono f ((min_le_left s s').trans (hsc.trans (lt_min hct hct')).le))
-        (sublevel_mono f (hsc.trans hct).le)
-        (ContinuousMap.inclusion (sublevel_mono f (min_le_left t t')))
-        fun _ hx ↦ (hx : f _ ≤ min s s').trans (min_le_left s s')) R n ≫
+    TopPair.singularHomologyMap (sublevelPairInclusion f
+        ((min_le_left s s').trans (hsc.trans (lt_min hct hct')).le) (hsc.trans hct).le
+        (min_le_left s s') (min_le_left t t')) R n ≫
       (singularHomologySublevelPairIsoOfCriticalValue hf hsc hct hs'c hct' hcompact hcompact'
         hcrit hcrit' R n).hom =
-      TopPair.singularHomologyMap (TopPair.ofInclusionMap (X := TopCat.of M) (Y := TopCat.of M)
-        (sublevel_mono f ((min_le_left s s').trans (hsc.trans (lt_min hct hct')).le))
-        (sublevel_mono f (hs'c.trans hct').le)
-        (ContinuousMap.inclusion (sublevel_mono f (min_le_right t t')))
-        fun _ hx ↦ (hx : f _ ≤ min s s').trans (min_le_right s s')) R n := by
-  simp only [singularHomologySublevelPairIsoOfCriticalValue, Iso.trans_hom, Iso.symm_hom]
+      TopPair.singularHomologyMap (sublevelPairInclusion f
+        ((min_le_left s s').trans (hsc.trans (lt_min hct hct')).le) (hs'c.trans hct').le
+        (min_le_right s s') (min_le_right t t')) R n := by
+  -- The inclusions of sublevel pairs are the maps of pairs of the naturality lemma for `K` and `L`.
+  simp only [singularHomologySublevelPairIsoOfCriticalValue, Iso.trans_hom, Iso.symm_hom,
+    sublevelPairInclusion_eq_ofInclusionMap]
   rw [← Category.assoc, Iso.comp_inv_eq,
     singularHomologyMap_comp_singularHomologySublevelPairIsoOfCollars_hom (hK := subset_rfl)
       (hL := sublevel_mono f (min_le_left s s')),
@@ -619,18 +617,20 @@ lemma singularHomologySublevelPairIsoOfCollars_hom_naturality (hf : ContMDiff I 
     (Y := TopCat.of M) (sublevel_mono f (has.trans hst))
     (sublevel_mono f (has.trans (hst.trans htb))) (ContinuousMap.inclusion (sublevel_mono f htb))
     fun _ hx ↦ hx) R n)]
-  -- Both identifications are induced by inclusions of pairs, which commute with `g`.
-  rw [← TopPair.singularHomologyMap_comp_assoc,
-    ofInclusionMap_sublevel_comp_sublevelPairMap g hg (has.trans hst)
-      (has.trans (hst.trans htb)) le_rfl htb,
+  -- Both identifications are induced by inclusions of pairs, which commute with `g`; read these
+  -- inclusions of sublevel pairs as the maps of pairs of the naturality lemma for `K` and `L`.
+  have h₁ := sublevelPairInclusion_comp_sublevelPairMap g hg (has.trans hst)
+    (has.trans (hst.trans htb)) le_rfl htb
+  have h₂ := sublevelPairInclusion_comp_sublevelPairMap g hg (has.trans hst) hst has le_rfl
+  simp only [sublevelPairInclusion_eq_ofInclusionMap] at h₁ h₂
+  rw [← TopPair.singularHomologyMap_comp_assoc, h₁,
     TopPair.singularHomologyMap_comp_assoc,
     singularHomologyMap_comp_singularHomologySublevelPairIsoOfCollars_hom hf' has hst htb
       hcompact₁' hcompact₂' hreg₁' hreg₂' (sublevel_mono f' (has.trans hst)) subset_rfl subset_rfl,
     singularHomologyMap_comp_singularHomologySublevelPairIsoOfCollars_hom_assoc hf has hst htb
       hcompact₁ hcompact₂ hreg₁ hreg₂ (sublevel_mono f (has.trans hst)) subset_rfl subset_rfl,
     ← TopPair.singularHomologyMap_comp, ← TopPair.singularHomologyMap_comp]
-  exact congrArg (TopPair.singularHomologyMap · R n)
-    (ofInclusionMap_sublevel_comp_sublevelPairMap g hg (has.trans hst) hst has le_rfl).symm
+  exact congrArg (TopPair.singularHomologyMap · R n) h₂.symm
 
 /-- **The identification of the relative homology of an isolated critical value is natural.** Let
 `g : M → M'` be a continuous map with `f' ∘ g ≤ f`, and let the bands `f⁻¹[s, t]`, `f⁻¹[s', t']`
