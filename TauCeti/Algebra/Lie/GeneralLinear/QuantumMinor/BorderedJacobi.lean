@@ -117,7 +117,9 @@ theorem quantumComatrix_jacobi_doubleCofactor [HasUniqueDiv A]
       omega
     _ = _ := by rw [quantumDoubleCofactor_swap_cols, mul_neg, neg_neg]
 
-private theorem covector_mul_quantumDoubleCofactor
+/-- Move a covector from the left to the right of the signed double cofactors with fixed
+first deletions and second deleted column, by raising the spectral parameter by one. -/
+theorem sum_covector_mul_quantumDoubleCofactor_eq
     (E : Matrix (Fin (n + 2)) (Fin (n + 2)) A) (u : K) (d s j : Fin (n + 2))
     (η : Fin (n + 2) → A) (hη : ∀ a b c, ⁅E a b, η c⁆ = if b = c then η a else 0) :
     (∑ i, η i * E.quantumDoubleCofactor (u - 1) d s j i) =
@@ -127,20 +129,42 @@ private theorem covector_mul_quantumDoubleCofactor
   rw [Fin.sum_univ_succAbove _ s, Fin.sum_univ_succAbove (fun i ↦ _ * η i) s]
   have h := E.sum_covector_mul_quantumMinor_eq u (s.removeNth id) (j.removeNth (d.removeNth id))
     η (fun r k t _ ↦ hη _ _ _)
-  have h' := congrArg ((-1 : ℤ) ^ (s.val + d.val + j.val) • ·) h
-  simpa only [quantumDoubleCofactor_same_row, mul_zero, zero_mul, zero_add,
-    quantumDoubleCofactor_succAbove, Fin.removeNth_apply, id_eq, mul_smul_comm, smul_mul_assoc,
-    Finset.smul_sum, smul_smul, ← pow_add, add_assoc, add_comm, add_left_comm] using h'
+  -- The sign of the double cofactor is the sign of the row deletion `i` times a constant.
+  have hsign (i : Fin (n + 1)) : (-1 : ℤ) ^ ((s.val + i.val) + (d.val + j.val)) =
+      (-1 : ℤ) ^ (s.val + d.val + j.val) * (-1 : ℤ) ^ i.val := by
+    rw [← pow_add]
+    congr 1
+    omega
+  simp only [quantumDoubleCofactor_same_row, mul_zero, zero_mul, zero_add,
+    quantumDoubleCofactor_succAbove, hsign, mul_smul, mul_smul_comm, smul_mul_assoc,
+    ← Finset.smul_sum]
+  simp only [Fin.removeNth_apply, id_eq] at h
+  rw [h]
 
-private theorem covector_mul_quantumComatrix (E : Matrix (Fin (n + 2)) (Fin (n + 2)) A)
-    (u : K) (d : Fin (n + 2)) (η : Fin (n + 2) → A)
+/-- The commutator of a quantum cofactor with a covector component is the contraction of the
+covector with the signed double cofactors, the covector on the right. -/
+theorem quantumComatrix_lie_covector (E : Matrix (Fin (n + 2)) (Fin (n + 2)) A)
+    (hE : E.HasMatrixUnitLieRelations) (u : K) (d s i : Fin (n + 2)) (η : Fin (n + 2) → A)
     (hη : ∀ a b c, ⁅E a b, η c⁆ = if b = c then η a else 0) :
-    ∑ i, η i * E.quantumComatrix (u - 1) d i = ∑ i, E.quantumComatrix u d i * η i := by
-  have h := E.sum_covector_mul_quantumMinor_eq u id (d.removeNth id) η
-    (fun r j s _ ↦ hη r (d.removeNth id j) s)
-  have h' := congrArg ((-1 : ℤ) ^ d.val • ·) h
-  simpa only [quantumComatrix_apply, mul_smul_comm, smul_mul_assoc, Finset.smul_sum,
-    smul_smul, ← pow_add, id_eq] using h'
+    ⁅E.quantumComatrix u d s, η i⁆ = ∑ k, E.quantumDoubleCofactor u d s i k * η k := by
+  rcases Fin.eq_self_or_eq_succAbove d i with rfl | ⟨i, rfl⟩
+  · have h := E.quantumMinor_lie_covector_of_notMem_range u (s.removeNth id) (i.removeNth id)
+        η (c := i) (by simp [Set.mem_range, Fin.removeNth]) (fun a b ↦ hη _ _ _)
+    rw [quantumComatrix_apply, zsmul_lie, h]
+    simp
+  rw [quantumComatrix_apply, zsmul_lie, Fin.sum_univ_succAbove _ s]
+  have h := E.quantumMinor_lie_covector hE u (s.removeNth id) (d.removeNth id) η i
+    (fun k hk ↦ d.succAbove_right_injective hk) (fun a b ↦ hη _ _ _)
+  simp only [Fin.removeNth_apply, id_eq] at h
+  -- The sign of the double cofactor is the sign of the cofactor times that of the expansion.
+  have hsign (k : Fin (n + 1)) : (-1 : ℤ) ^ ((s.val + k.val) + (d.val + i.val)) =
+      (-1 : ℤ) ^ (d.val + s.val) * (-1 : ℤ) ^ (i.val + k.val) := by
+    rw [← pow_add]
+    congr 1
+    omega
+  rw [h, Finset.smul_sum]
+  simp only [quantumDoubleCofactor_same_row, zero_mul, zero_add, quantumDoubleCofactor_succAbove,
+    hsign, smul_mul_assoc, smul_smul]
 
 -- The correction to the alternating product is the bracket of the unshifted cofactor with `η`.
 private theorem quantumComatrix_mul_covector_mul [HasUniqueDiv A]
@@ -152,19 +176,7 @@ private theorem quantumComatrix_mul_covector_mul [HasUniqueDiv A]
         E.quantumMinor (u + 1) id id * E.quantumDoubleCofactor u d s j i * η i -
         E.quantumComatrix (u + 1) j i * (∑ k, E.quantumDoubleCofactor u d s i k * η k) := by
   have hj := E.quantumComatrix_jacobi_doubleCofactor hE u d s j i
-  have hc : ⁅E.quantumComatrix u d s, η i⁆ = ∑ k, E.quantumDoubleCofactor u d s i k * η k := by
-    rcases Fin.eq_self_or_eq_succAbove d i with rfl | ⟨i, rfl⟩
-    · have h := E.quantumMinor_lie_covector_of_notMem_range u (s.removeNth id) (i.removeNth id)
-          η (c := i) (by simp [Set.mem_range, Fin.removeNth]) (fun a b ↦ hη _ _ _)
-      rw [quantumComatrix_apply, zsmul_lie, h]
-      simp
-    rw [quantumComatrix_apply, zsmul_lie, Fin.sum_univ_succAbove _ s]
-    have h := E.quantumMinor_lie_covector hE u (s.removeNth id) (d.removeNth id) η i
-      (fun k hk ↦ d.succAbove_right_injective hk) (fun a b ↦ hη _ _ _)
-    simp only [Fin.removeNth_apply, id_eq] at h
-    rw [h, Finset.smul_sum]
-    simp only [quantumDoubleCofactor_same_row, zero_mul, zero_add, quantumDoubleCofactor_succAbove,
-      smul_mul_assoc, smul_smul, ← pow_add, add_comm, add_left_comm]
+  have hc := E.quantumComatrix_lie_covector hE u d s i η hη
   rw [Ring.lie_def] at hc
   rw [← hc, ← hj]
   noncomm_ring
@@ -173,7 +185,7 @@ private theorem quantumComatrix_mul_covector_mul [HasUniqueDiv A]
 The remaining borders are a vector operator `y` and covector operator `η`. Only the
 mixed commutators `Commute (η i) (y j)` are needed, not pairwise commutativity within
 `y` or within `η`. -/
-theorem quantumComatrix_bordered_jacobi_apply [HasUniqueDiv A]
+theorem quantumComatrix_bordered_jacobi_single [HasUniqueDiv A]
     (E : Matrix (Fin (n + 2)) (Fin (n + 2)) A) (hE : E.HasMatrixUnitLieRelations) (u : K)
     (d s : Fin (n + 2)) (y η : Fin (n + 2) → A)
     (hy : ∀ a b c, ⁅E a b, y c⁆ = if a = c then -y b else 0)
@@ -187,12 +199,12 @@ theorem quantumComatrix_bordered_jacobi_apply [HasUniqueDiv A]
   let D := E.quantumMinor (u + 1) id id
   let S := E.quantumDoubleCofactor u d s
   -- Move the covector past the cofactors, once in each singly bordered contraction.
-  have hleft := E.covector_mul_quantumComatrix u d η hη
+  have hleft := E.sum_covector_mul_quantumComatrix_eq u d η hη
   have hright : ∀ j, ∑ i, η i * y j * B j i = y j * ∑ i, P j i * η i := by
     intro j
     simp_rw [(hηy _ j).eq, mul_assoc, ← Finset.mul_sum]
     simpa [B, P, add_sub_cancel_right] using congrArg (y j * ·)
-      (E.covector_mul_quantumComatrix (u + 1) j η hη)
+      (E.sum_covector_mul_quantumComatrix_eq (u + 1) j η hη)
   let C (j) := ∑ i, S j i * η i
   -- Compare the two cofactor products before moving the vector through the determinant.
   have hprod (j i : Fin (n + 2)) :
@@ -212,7 +224,7 @@ theorem quantumComatrix_bordered_jacobi_apply [HasUniqueDiv A]
   have hswap (j : Fin (n + 2)) :
       (∑ i, η i * y j * E.quantumDoubleCofactor (u - 1) d s j i) = y j * C j := by
     simp_rw [(hηy _ j).eq, mul_assoc, ← Finset.mul_sum]
-    rw [E.covector_mul_quantumDoubleCofactor u d s j η hη]
+    rw [E.sum_covector_mul_quantumDoubleCofactor_eq u d s j η hη]
   have hcollect : (∑ j, y j * (∑ i, P j i * C i)) = ∑ i, (∑ j, y j * P j i) * C i := by
     simp_rw [Finset.mul_sum, Finset.sum_mul, mul_assoc]
     exact Finset.sum_comm
@@ -258,6 +270,6 @@ theorem quantumComatrix_bordered_jacobi [HasUniqueDiv A]
   simp only [Finset.mul_sum, mul_smul_comm, ← Finset.sum_add_distrib, ← smul_add]
   refine Finset.sum_congr rfl fun d _ ↦ Finset.sum_congr rfl fun s _ ↦ ?_
   simp_rw [← Finset.mul_sum]
-  exact congrArg ((x d * ξ s) • ·) (E.quantumComatrix_bordered_jacobi_apply hE u d s y η hy hη hηy)
+  exact congrArg ((x d * ξ s) • ·) (E.quantumComatrix_bordered_jacobi_single hE u d s y η hy hη hηy)
 
 end Matrix
