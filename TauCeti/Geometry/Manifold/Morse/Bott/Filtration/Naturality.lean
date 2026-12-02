@@ -52,6 +52,11 @@ Filtered comparison maps relate, for instance, the Bott complexes of the symmetr
 metric on the torus, whose spectral sequences are compared this way in
 `TauCeti.Geometry.Manifold.Morse.Bott.Examples.ShearedTorus.Comparison`.
 
+The construction of the morphism of spectral sequences and of the comparison theorem follows the
+filtered-space analogue `TauCeti.filteredSpaceSpectralSequenceMap` (with
+`TauCeti.isIso_filteredSpaceSpectralSequenceMap`) in
+`TauCeti.AlgebraicTopology.Singular.FilteredSpace.Basic`.
+
 ## Main definitions
 
 * `TauCeti.BottChainData.MapsSublevel`: a chain map carries a sublevel into a sublevel.
@@ -120,6 +125,19 @@ theorem mem_restrict_totalDegree_iff (B : BottChainData R ι M) (p : ι → Prop
     exact hx C
   · rw [h C hC]
     exact Submodule.zero_mem _
+
+/-- The part on the components of `p` of a chain of total degree `k` is a chain of total degree `k`
+on the components of `p`. -/
+theorem restrictProj_mem_restrict_totalDegree (B : BottChainData R ι M) (p : ι → Prop)
+    [DecidablePred p]
+    (hp : ∀ C E D, p C → p D → ¬p E → B.pushforward E D ∘ₗ B.pushforward C E = 0) {k : ℤ}
+    {x : ∀ C, M C} (hx : x ∈ B.totalDegree S k) :
+    restrictProj R p x ∈ (B.restrict p hp).totalDegree (restrictGrading p S) k :=
+  (mem_totalDegree_iff _ _).2 fun C ↦ restrictProj_apply_mem_restrictGrading (q := fun _ ↦ True) _
+    (by
+      rw [restrictGrading_of_pos (p := fun _ ↦ True) _ trivial]
+      simpa using (mem_totalDegree_iff _ _).1 hx C)
+    fun _ _ ↦ trivial
 
 /-! ### Chain maps respecting sublevels -/
 
@@ -264,23 +282,6 @@ theorem sublevelMap_f_apply_coe {b b' : ℝ} (hφ : MapsSublevel v v' φ b b') (
         B'.totalDegree S' k).val :=
   (rfl)
 
-/-- Following a chain of total degree `k` of `B'` by the restriction to the band `Ioc b₀' b₁'`
-gives a chain of total degree `k` of the band. -/
-private theorem restrictProj_mem_band (b₀' b₁' : ℝ) {k : ℤ} (y : B'.totalDegree S' k) :
-    restrictProj R (fun C ↦ v' C ∈ Ioc b₀' b₁') y.val ∈
-      (B'.restrict (fun C ↦ v' C ∈ Ioc b₀' b₁')
-        (B'.pushforward_comp_pushforward_eq_zero_of_ordConnected v' hv' _)).totalDegree
-          (restrictGrading (fun C ↦ v' C ∈ Ioc b₀' b₁') S') k := by
-  refine (B'.mem_restrict_totalDegree_iff _ _).2
-    ⟨?_, fun C hC ↦ by rw [restrictProj_apply, ite_eq_right_of_eq_false _ _ (eq_false hC)]⟩
-  rw [mem_totalDegree_iff]
-  intro C
-  by_cases hC : v' C ∈ Ioc b₀' b₁'
-  · rw [restrictProj_apply, ite_eq_left_of_eq_true _ _ (eq_true hC)]
-    exact (mem_totalDegree_iff _ _).1 y.property C
-  · rw [restrictProj_apply, ite_eq_right_of_eq_false _ _ (eq_false hC)]
-    exact Submodule.zero_mem _
-
 /-- The components of the chain map of bands induced by `φ`. -/
 private noncomputable def bandMapF (b₀ b₁ b₀' b₁' : ℝ) (k : ℤ) :
     (B.complexOn v hv hboundary hpushforward (Ioc b₀ b₁)).X k ⟶
@@ -288,7 +289,8 @@ private noncomputable def bandMapF (b₀ b₁ b₀' b₁' : ℝ) (k : ℤ) :
   ModuleCat.ofHom (LinearMap.codRestrict _
     (restrictProj R (fun C ↦ v' C ∈ Ioc b₀' b₁') ∘ₗ (B'.totalDegree S' k).subtype ∘ₗ
       (φ.f k).hom ∘ₗ Submodule.inclusion (B.restrict_totalDegree_le_totalDegree _ _ k))
-    fun x ↦ restrictProj_mem_band hv' b₀' b₁' ((φ.f k).hom (Submodule.inclusion _ x)))
+    fun x ↦ B'.restrictProj_mem_restrict_totalDegree _ _
+      ((φ.f k).hom (Submodule.inclusion _ x)).property)
 
 /-- **The parts on a band of two chains which differ below the band.** If `φ` carries the sublevel
 `b₀` into the sublevel `b₀'`, and the chain `y` is the part on the band `Ioc b₀ b₁` of a chain `x`
@@ -481,8 +483,7 @@ theorem filtrationMap_comp
   rw [filtrationMap, CochainComplex.filtrationFunctorMap_congr
     (f' := restrictionMap φ _ ≫ restrictionMap ψ _) (restrictionMap_comp ..),
     CochainComplex.filtrationFunctorMap_comp _ _ (factors_filtration hv hv' φ hφ)
-      (factors_filtration hv' hv'' ψ hψ)]
-  rfl
+      (factors_filtration hv' hv'' ψ hψ), filtrationMap_def, filtrationMap_def]
 
 /-- **The morphism of critical-value spectral sequences induced by `φ`**, for a chain map of Bott
 complexes carrying each sublevel `a q` into the sublevel `a' q`. -/
@@ -571,8 +572,7 @@ theorem filtrationAbutmentIso_hom_naturality (hφ : ∀ q, MapsSublevel v v' φ 
   rw [filtrationAbutmentIso_def, filtrationAbutmentIso_def, Iso.trans_hom, Iso.trans_hom,
     filtrationMap_def,
     spectralObjectMap_filtrationFunctorMap_hom_app_comp_filtrationAbutmentIso_hom_assoc,
-    restrictionHomologyIso_hom_naturality]
-  rfl
+    restrictionHomologyIso_hom_naturality, Category.assoc]
 
 /-- **The comparison theorem on the first page.** If for every `q` the chain map of bands
 `Ioc (a q) (a (q + 1)) ⟶ Ioc (a' q) (a' (q + 1))` induced by `φ` gives isomorphisms in homology,

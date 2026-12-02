@@ -29,16 +29,18 @@ inverse isomorphisms of the critical-value spectral sequences of the two models
 
 Each band `Ioc (q - 1) q` contains at most one of the two circles, and on a single circle `Φ` is the
 identity: it is `(x, 0) ↦ (x, 0)` on `C₀`, and on `C₁` the part on `C₁` of `Φ (0, y) = (P y, y)`
-is `y`. So on the Bott complex of every band the chain map induced by `Φ` is the identity on chains
-(`TauCeti.BottChainData.bandMap_shearedTorusComplexIso_hom_f_apply_coe`), and on the first page the
-isomorphism of spectral sequences is the map in homology of this chain map
-(`TauCeti.BottChainData.spectralSequenceFirstPageXIso_hom_naturality`). On the abutment it is the
-map in homology of `Φ` (`TauCeti.BottChainData.filtrationAbutmentIso_hom_naturality`).
+is `y`. So on the Bott complex of every band the chain map induced by `Φ` is the identity on
+underlying chains (`TauCeti.BottChainData.bandMap_shearedTorusComplexIso_hom_f_apply_coe`). By the
+general naturality results, on the first page the isomorphism of spectral sequences is then the map
+in homology of this chain map
+(`TauCeti.BottChainData.spectralSequenceFirstPageXIso_hom_naturality`), and on the abutment it is
+the map in homology of `Φ`
+(`TauCeti.BottChainData.filtrationAbutmentIso_hom_naturality`); this file does not restate these
+identifications for the shear.
 
-So the symmetric and the sheared metric give the same spectral sequence, through an isomorphism
-induced by an actual filtered chain map and equal to the identity of the homology of the bands on
-the first page, although the trajectory correspondence `F` vanishes on chains for the first and not
-for the second.
+So the symmetric and the sheared metric have isomorphic spectral sequences, through an isomorphism
+induced by an actual filtered chain map, although the trajectory correspondence `F` vanishes on
+chains for the first and not for the second.
 
 ## Main results
 
@@ -121,6 +123,7 @@ noncomputable def shearedTorusSpectralSequenceIso :
 
 /-- The isomorphism of spectral sequences induced by the shear is the morphism of critical-value
 spectral sequences induced by the shear. -/
+@[simp]
 theorem shearedTorusSpectralSequenceIso_hom :
     (shearedTorusSpectralSequenceIso boundary hboundary F G hF hG S hboundaryS hFS hGS hPS
         hP).hom =
@@ -130,6 +133,19 @@ theorem shearedTorusSpectralSequenceIso_hom :
         (fun _ ↦ mapsSublevel_shearedTorusComplexIso_hom boundary hboundary F G hF hG S
           hboundaryS hFS hGS hPS hP _) :=
   spectralSequenceIso_hom ..
+
+/-- The inverse of the isomorphism of spectral sequences induced by the shear is the morphism of
+critical-value spectral sequences induced by the inverse shear. -/
+@[simp]
+theorem shearedTorusSpectralSequenceIso_inv :
+    (shearedTorusSpectralSequenceIso boundary hboundary F G hF hG S hboundaryS hFS hGS hPS
+        hP).inv =
+      spectralSequenceMap _ _
+        (shearedTorusComplexIso boundary hboundary F G hF hG S hboundaryS hFS hGS hPS hP).inv
+        (monotone_intCast_sub 1) (monotone_intCast_sub 1)
+        (fun _ ↦ mapsSublevel_shearedTorusComplexIso_inv boundary hboundary F G hF hG S
+          hboundaryS hFS hGS hPS hP _) :=
+  spectralSequenceIso_inv ..
 
 /-- **On each band the shear is the identity.** The band `Ioc (q - 1) q` contains at most one of
 the two circles, and on a single circle the shear `Φ (x, y) = (x + P y, y)` followed by the
@@ -175,7 +191,6 @@ theorem bandMap_shearedTorusComplexIso_hom_f_apply_coe (q k : ℤ)
     split_ifs with h₀
     · rw [shearedTorusShear_apply_zero, hx 1 fun h₁ ↦ ?_, map_zero, add_zero]
       rw [intCast_mem_Ioc_sub_one_add_one_sub_one_iff] at h₀ h₁
-      simp at h₀ h₁
       omega
     · exact (hx 0 h₀).symm
   · split_ifs with h₁
