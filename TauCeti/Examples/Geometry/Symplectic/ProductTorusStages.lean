@@ -743,8 +743,9 @@ theorem mpullback_firstStageProjection :
     differential_firstCircle_surjective finrank_firstStage
   have hπ : (firstStageProjection : Z₁ → ℂ¹) = secondCoordinate ∘ Subtype.val := rfl
   have hker :=
-    isEquivariantMomentMap_firstCircle.differential_mfderiv_coe_levelSubMulAction_eq_zero
-      differential_firstCircle_surjective finrank_firstStage
+    isEquivariantMomentMap_firstCircle.toIsMomentMap.differential_mfderiv_eq_zero
+      (J := 𝓘(ℝ, Fin 3 → ℝ)) fun y : Z₁ ↦
+        isEquivariantMomentMap_firstCircle.mem_levelSubMulAction.1 y.property
   refine SmoothBundleForm.ext_eval₂ fun z u v ↦ ?_
   rw [SmoothForm.eval₂_mpullback, SmoothForm.eval₂_mpullback,
     SymplecticForm.fromTangentSpace_constSmooth_apply,
@@ -812,8 +813,9 @@ theorem mpullback_coe_residualLevel_eq_zero :
     differential_residual_surjective finrank_residual
   have : IsManifold 𝓘(ℝ, Fin 1 → ℝ) 1 Z₂ := IsManifold.of_le (n := ∞) (by simp)
   have hker :=
-    isEquivariantMomentMap_residualMomentMap.differential_mfderiv_coe_levelSubMulAction_eq_zero
-      differential_residual_surjective finrank_residual
+    isEquivariantMomentMap_residualMomentMap.toIsMomentMap.differential_mfderiv_eq_zero
+      (J := 𝓘(ℝ, Fin 1 → ℝ)) fun y : Z₂ ↦
+        isEquivariantMomentMap_residualMomentMap.mem_levelSubMulAction.1 y.property
   refine SmoothBundleForm.ext_eval₂ fun y u v ↦ ?_
   rw [SmoothForm.eval₂_mpullback, SymplecticForm.fromTangentSpace_constSmooth_apply]
   have h0 := mul_sub_mul_eq_zero_of_inner_eq_zero
@@ -898,8 +900,9 @@ theorem mpullback_coe_torusLevel_eq_zero :
     differential_torus_surjective finrank_torus
   have : IsManifold 𝓘(ℝ, Fin 2 → ℝ) 1 Zc := IsManifold.of_le (n := ∞) (by simp)
   have hker :=
-    isEquivariantMomentMap_torusMomentMap.differential_mfderiv_coe_levelSubMulAction_eq_zero
-      differential_torus_surjective finrank_torus
+    isEquivariantMomentMap_torusMomentMap.toIsMomentMap.differential_mfderiv_eq_zero
+      (J := 𝓘(ℝ, Fin 2 → ℝ)) fun y : Zc ↦
+        isEquivariantMomentMap_torusMomentMap.mem_levelSubMulAction.1 y.property
   refine SmoothBundleForm.ext_eval₂ fun z u v ↦ ?_
   rw [SmoothForm.eval₂_mpullback, SymplecticForm.fromTangentSpace_constSmooth_apply]
   obtain ⟨hz₀, hz₁⟩ := mem_levelSubMulAction_torus_iff.1 z.property
