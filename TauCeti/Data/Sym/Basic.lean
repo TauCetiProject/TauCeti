@@ -217,8 +217,9 @@ theorem sum_single_eq_sum_single_iff {f g : Fin n → α} :
   classical
   refine ⟨fun h => Sym.coe_injective (Multiset.ext.mpr fun a => ?_),
     fun h => Finsupp.ext fun a => ?_⟩
-  · simpa only [count_coe_ofFn, Finsupp.sum_single_one_apply] using DFunLike.congr_fun h a
-  · simpa only [count_coe_ofFn, Finsupp.sum_single_one_apply] using
+  · simpa only [count_coe_ofFn, Finsupp.sum_single_one_apply, Nat.cast_id] using
+      DFunLike.congr_fun h a
+  · simpa only [count_coe_ofFn, Finsupp.sum_single_one_apply, Nat.cast_id] using
       congrArg (fun s : Sym α n => Multiset.count a (s : Multiset α)) h
 
 /-! ### Adjoining a fixed point -/
