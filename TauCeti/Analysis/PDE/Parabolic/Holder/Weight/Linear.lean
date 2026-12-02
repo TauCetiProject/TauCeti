@@ -75,33 +75,17 @@ variable {α : ℝ≥0} {T : ℝ≥0} {ι : Type*} [Fintype ι]
 
 section Linear
 
-variable {t₀ t₁ : ℝ}
+/-- The derivative of the linear exponent `⟪ν, x⟫` is the constant functional `innerSL ℝ ν`. -/
+private theorem fderiv_inner_eq (ν : EuclideanSpace ℝ ι) :
+    fderiv ℝ (fun y ↦ ⟪ν, y⟫_ℝ) = fun _ ↦ innerSL ℝ ν := by
+  rw [← coe_innerSL_apply]
+  exact funext fun _ ↦ (innerSL ℝ ν).fderiv
 
-/-- **Conjugating constant coefficients by `exp ⟪ν, x⟫`: the drift.** For constant coefficients
-`aⁱʲ = A i j`, `bⁱ = B i` and the linear exponent with gradient `ν`, the conjugated first-order
-coefficient is the constant `bⁱ + ∑ⱼ (aⁱʲ + aʲⁱ) νⱼ`. On the line with `ν = 1` it is `b + 2a`. -/
-@[simp]
-theorem euclideanWeightedFirstOrderCoeff_const (A : Matrix ι ι ℝ) (B ν : EuclideanSpace ℝ ι)
-    (i : ι) :
-    euclideanWeightedFirstOrderCoeff (α := α) (t₀ := t₀) (t₁ := t₁)
-        (fun i j ↦ HolderSpace.const (A i j))
-        (fun i ↦ HolderSpace.const (B i)) (fun j ↦ HolderSpace.const (ν j)) i =
-      HolderSpace.const (B i + ∑ j, (A i j + A j i) * ν j) :=
-  HolderSpace.ext fun p ↦ by simp
-
-/-- **Conjugating constant coefficients by `exp ⟪ν, x⟫`: the potential.** For constant
-coefficients `aⁱʲ = A i j`, `bⁱ = B i`, `c = C` and the linear exponent with gradient `ν`, whose
-second derivatives vanish, the conjugated zeroth-order coefficient is the constant
-`c + ∑ᵢⱼ aⁱʲ νᵢ νⱼ + ∑ᵢ bⁱ νᵢ`. On the line with `ν = 1` it is `c + a + b`. -/
-@[simp]
-theorem euclideanWeightedZerothOrderCoeff_const (A : Matrix ι ι ℝ) (B ν : EuclideanSpace ℝ ι)
-    (C : ℝ) :
-    euclideanWeightedZerothOrderCoeff (α := α) (t₀ := t₀) (t₁ := t₁)
-        (fun i j ↦ HolderSpace.const (A i j))
-        (fun i ↦ HolderSpace.const (B i)) (HolderSpace.const C) (fun j ↦ HolderSpace.const (ν j))
-        0 =
-      HolderSpace.const (C + ∑ i, ∑ j, A i j * (ν i * ν j) + ∑ i, B i * ν i) :=
-  HolderSpace.ext fun p ↦ by simp
+/-- The linear exponent `⟪ν, x⟫` is `C²`. -/
+private theorem contDiff_inner_two (ν : EuclideanSpace ℝ ι) :
+    ContDiff ℝ 2 (fun y ↦ ⟪ν, y⟫_ℝ) := by
+  rw [← coe_innerSL_apply]
+  exact (innerSL ℝ ν).contDiff
 
 variable [DecidableEq ι]
 
@@ -111,17 +95,14 @@ private theorem fderiv_inner_apply_single_eq_const (ν : EuclideanSpace ℝ ι) 
     (x : EuclideanSpace ℝ ι) :
     fderiv ℝ (fun y ↦ ⟪ν, y⟫_ℝ) x (EuclideanSpace.single i 1) =
       HolderSpace.const (α := α) (ν i) x := by
-  rw [show (fun y ↦ ⟪ν, y⟫_ℝ) = ⇑(innerSL ℝ ν) from rfl, ContinuousLinearMap.fderiv]
-  simp [EuclideanSpace.inner_single_right]
+  simp [fderiv_inner_eq, EuclideanSpace.inner_single_right]
 
 /-- The second partial derivatives of the linear exponent vanish. -/
 private theorem fderiv_fderiv_inner_apply_single_eq_zero (ν : EuclideanSpace ℝ ι) (i j : ι)
     (x : EuclideanSpace ℝ ι) :
     fderiv ℝ (fderiv ℝ fun y ↦ ⟪ν, y⟫_ℝ) x (EuclideanSpace.single i 1)
       (EuclideanSpace.single j 1) = (0 : ι → ι → HolderSpace α (EuclideanSpace ℝ ι) ℝ) i j x := by
-  have h : fderiv ℝ (fun y ↦ ⟪ν, y⟫_ℝ) = fun _ ↦ innerSL ℝ ν :=
-    funext fun _ ↦ (innerSL ℝ ν).fderiv
-  simp [h]
+  simp [fderiv_inner_eq]
 
 /-- **The Cauchy problem with the weight `exp ⟪ν, x⟫`.** Let `v ∈ C_b^{2+α,1+α/2}` and
 `u = exp ⟪ν, x⟫ v`, and let `f ∈ C_b^{α,α/2}` and `g ∈ C_b^{2,α}`. Then `u` is a classical solution
@@ -150,7 +131,7 @@ theorem eq_euclideanInitialDataCLE_symm_iff_exp_inner_mul (hα₀ : 0 < α) (hα
           c (slabMk x t) * u x t) = exp ⟪ν, x⟫_ℝ * f (slabMk x t)) ∧
         ∀ x, u x 0 = exp ⟪ν, x⟫_ℝ * g x :=
   eq_euclideanInitialDataCLE_symm_iff_exp_mul (ℓ := fun y ↦ ⟪ν, y⟫_ℝ) hα₀ hα₁ hT b c ha
-    ((innerSL ℝ ν).contDiff.of_le le_top) (fderiv_inner_apply_single_eq_const ν)
+    (contDiff_inner_two ν) (fderiv_inner_apply_single_eq_const ν)
     (fderiv_fderiv_inner_apply_single_eq_zero ν) v hu f g
 
 /-- **Unique solvability of the Cauchy problem with the weight `exp ⟪ν, x⟫`.** For uniformly
@@ -176,7 +157,7 @@ theorem existsUnique_exp_inner_mul (hα₀ : 0 < α) (hα₁ : α < 1) (hT : (0 
             c (slabMk x t) * u x t) = exp ⟪ν, x⟫_ℝ * f (slabMk x t)) ∧
           ∀ x, u x 0 = exp ⟪ν, x⟫_ℝ * g x :=
   existsUnique_exp_mul (ℓ := fun y ↦ ⟪ν, y⟫_ℝ) hα₀ hα₁ hT b c ha
-    ((innerSL ℝ ν).contDiff.of_le le_top) (fderiv_inner_apply_single_eq_const ν)
+    (contDiff_inner_two ν) (fderiv_inner_apply_single_eq_const ν)
     (fderiv_fderiv_inner_apply_single_eq_zero ν) f g
 
 /-- **Unique solvability of the terminal-value problem with the weight `exp ⟪ν, x⟫`.** For
@@ -201,7 +182,7 @@ theorem existsUnique_exp_inner_mul_backward (hα₀ : 0 < α) (hα₁ : α < 1) 
             c (slabMk x t) * u x t) = exp ⟪ν, x⟫_ℝ * f (slabMk x t)) ∧
           ∀ x, u x T = exp ⟪ν, x⟫_ℝ * g x :=
   existsUnique_exp_mul_backward (ℓ := fun y ↦ ⟪ν, y⟫_ℝ) hα₀ hα₁ hT b c ha
-    ((innerSL ℝ ν).contDiff.of_le le_top) (fderiv_inner_apply_single_eq_const ν)
+    (contDiff_inner_two ν) (fderiv_inner_apply_single_eq_const ν)
     (fderiv_fderiv_inner_apply_single_eq_zero ν) f g
 
 end Linear
@@ -210,7 +191,29 @@ end Linear
 
 section Quadratic
 
-variable [DecidableEq ι] [Nonempty ι]
+variable [DecidableEq ι]
+
+/-- The conjugated zeroth-order coefficient for the quadratic exponent `ℓ(x) = ‖x‖²` at the
+point `x = s eᵢ₀`:
+`C + ∑ᵢⱼ Aⁱʲ (∂ᵢ∂ⱼℓ + ∂ᵢℓ ∂ⱼℓ) + ∑ᵢ Bⁱ ∂ᵢℓ = C + 2 ∑ᵢ Aⁱⁱ + 4 s² Aⁱ⁰ⁱ⁰ + 2 s Bⁱ⁰`. -/
+private theorem add_sum_mul_fderiv_norm_sq_single (A : ι → ι → ℝ) (B : ι → ℝ) (C : ℝ) (i₀ : ι)
+    (s : ℝ) :
+    C + ∑ i, ∑ j, A i j *
+        (fderiv ℝ (fderiv ℝ fun y : EuclideanSpace ℝ ι ↦ ‖y‖ ^ 2) (EuclideanSpace.single i₀ s)
+            (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) +
+          fderiv ℝ (fun y : EuclideanSpace ℝ ι ↦ ‖y‖ ^ 2) (EuclideanSpace.single i₀ s)
+              (EuclideanSpace.single i 1) *
+            fderiv ℝ (fun y : EuclideanSpace ℝ ι ↦ ‖y‖ ^ 2) (EuclideanSpace.single i₀ s)
+              (EuclideanSpace.single j 1)) +
+      ∑ i, B i * fderiv ℝ (fun y : EuclideanSpace ℝ ι ↦ ‖y‖ ^ 2) (EuclideanSpace.single i₀ s)
+        (EuclideanSpace.single i 1) =
+      C + 2 * ∑ i, A i i + 4 * s ^ 2 * A i₀ i₀ + 2 * s * B i₀ := by
+  simp [fderiv_norm_sq_apply, TauCeti.fderiv_fderiv_norm_sq_apply,
+    EuclideanSpace.inner_single_right, PiLp.single_apply, mul_add, mul_ite,
+    Finset.sum_add_distrib, ← Finset.sum_mul]
+  ring
+
+variable [Nonempty ι]
 
 /-- **The quadratic exponent has unbounded derivatives.** No bounded `α`-Hölder fields represent
 the partial derivatives `2 xᵢ` of `x ↦ ‖x‖²`, so the weight `exp ‖x‖²` is not admissible in the
@@ -259,17 +262,12 @@ theorem not_bddAbove_range_add_sum_mul_fderiv_norm_sq {t₀ t₁ : ℝ} (ht : t�
     ⟨slabMk _ ⟨t₀, left_mem_Icc.2 ht⟩, space_slabMk _ _⟩
   -- At `x = s eᵢ₀` the coefficient is `c + 2 ∑ᵢ aⁱⁱ + 4 s² aⁱ⁰ⁱ⁰ + 2 s bⁱ⁰`.
   have hval := hM (mem_range_self p)
-  simp only [hp, TauCeti.fderiv_fderiv_norm_sq_apply, EuclideanSpace.inner_single_right,
-    PiLp.single_apply, MonoidWithZeroHom.map_ite_one_zero, mul_ite, mul_one, mul_zero,
-    fderiv_norm_sq_apply, _root_.smul_apply, coe_innerSL_apply, conj_trivial, one_mul, smul_ite,
-    nsmul_eq_mul, Nat.cast_ofNat, ite_mul, zero_mul, mul_add, Finset.sum_add_distrib,
-    Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte] at hval
+  rw [hp, add_sum_mul_fderiv_norm_sq_single (fun i j ↦ a i j p) (fun i ↦ b i p)] at hval
   -- The diagonal entries of `a` are at least `λ`.
   have hle (i : ι) : lam ≤ a i i p := by
     simpa [Matrix.toQuadraticForm'_single] using ha p (EuclideanSpace.single i 1)
-  have hdiag : 0 ≤ ∑ i, a i i p * 2 := Finset.sum_nonneg fun i _ ↦
-    mul_nonneg (hlam.le.trans (hle i)) zero_le_two
-  have ha₀ : lam * (2 * s * (2 * s)) ≤ a i₀ i₀ p * (2 * s * (2 * s)) :=
+  have hdiag : 0 ≤ ∑ i, a i i p := Finset.sum_nonneg fun i _ ↦ hlam.le.trans (hle i)
+  have ha₀ : lam * s ^ 2 ≤ a i₀ i₀ p * s ^ 2 :=
     mul_le_mul_of_nonneg_right (hle i₀) (by positivity)
   have hb : -B * (2 * s) ≤ b i₀ p * (2 * s) :=
     mul_le_mul_of_nonneg_right (neg_le_of_abs_le (HolderSpace.abs_apply_le_norm _ _))
