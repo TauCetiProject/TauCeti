@@ -111,11 +111,11 @@ private lemma projectionFormulaHomologicalComplexXIso_inv_d₁ (p q m : I) :
           (curriedTensor D) c p q m) := by
   by_cases hp : c.Rel p (c.next p)
   · by_cases hm : c.next p + q = m
-    · simp [mapBifunctor.d₁_eq (c₂ := c) _ _ _ c hp q m hm,
-        ι_projectionFormulaHomologicalComplexXIso_inv, ← tensorHom_id]
-      simpa using projectionFormula_inv_naturality_assoc L G e (K.d p (c.next p))
-        (𝟙 (E.X q))
-        (L.map (ιTensorObj ((G.mapHomologicalComplex c).obj K) E (c.next p) q m hm))
+    · have h_natural : K.d p (c.next p) ▷ L.obj (E.X q) ≫ (e.app (K.X (c.next p), E.X q)).inv =
+          (e.app (K.X p, E.X q)).inv ≫ L.map (G.map (K.d p (c.next p)) ▷ E.X q) := by
+        simpa using projectionFormula_inv_naturality L G e (K.d p (c.next p)) (𝟙 (E.X q))
+      simp [mapBifunctor.d₁_eq (c₂ := c) _ _ _ c hp q m hm,
+        ι_projectionFormulaHomologicalComplexXIso_inv, -Iso.app_inv, reassoc_of% h_natural]
     · simp [mapBifunctor.d₁_eq_zero' (c₂ := c) _ _ _ c hp q m hm]
   · simp [mapBifunctor.d₁_eq_zero _ _ _ _ p q m hp]
 
@@ -127,12 +127,11 @@ private lemma projectionFormulaHomologicalComplexXIso_inv_d₂ (p q m : I) :
           (curriedTensor D) c p q m) := by
   by_cases hq : c.Rel q (c.next q)
   · by_cases hm : p + c.next q = m
-    · simp [mapBifunctor.d₂_eq (c₁ := c) _ _ _ c p hq m hm, Units.smul_def,
-        ι_projectionFormulaHomologicalComplexXIso_inv, ← id_tensorHom]
-      congr 1
-      simpa using projectionFormula_inv_naturality_assoc L G e (𝟙 (K.X p))
-        (E.d q (c.next q))
-        (L.map (ιTensorObj ((G.mapHomologicalComplex c).obj K) E p (c.next q) m hm))
+    · have h_natural : K.X p ◁ L.map (E.d q (c.next q)) ≫ (e.app (K.X p, E.X (c.next q))).inv =
+          (e.app (K.X p, E.X q)).inv ≫ L.map (G.obj (K.X p) ◁ E.d q (c.next q)) := by
+        simpa using projectionFormula_inv_naturality L G e (𝟙 (K.X p)) (E.d q (c.next q))
+      simp [mapBifunctor.d₂_eq (c₁ := c) _ _ _ c p hq m hm, Units.smul_def,
+        ι_projectionFormulaHomologicalComplexXIso_inv, -Iso.app_inv, reassoc_of% h_natural]
     · simp [mapBifunctor.d₂_eq_zero' (c₁ := c) _ _ _ c p hq m hm]
   · simp [mapBifunctor.d₂_eq_zero _ _ _ _ p q m hq]
 
