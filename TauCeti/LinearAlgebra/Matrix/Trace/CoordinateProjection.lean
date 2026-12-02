@@ -22,7 +22,8 @@ open Finset
 namespace Matrix
 
 /-- The trace of a product crossing a coordinate cut in both directions. -/
-theorem trace_mul_one_sub_diagonal_mul {ι R : Type*} [Fintype ι] [DecidableEq ι] [Ring R]
+theorem trace_diagonal_mul_mul_one_sub_diagonal_mul {ι R : Type*}
+    [Fintype ι] [DecidableEq ι] [NonAssocRing R]
     (A B : Matrix ι ι R) (s : Finset ι) :
     let P := diagonal (fun i ↦ if i ∈ s then 1 else 0 : ι → R)
     (P * A * (1 - P) * B).trace =
@@ -30,9 +31,10 @@ theorem trace_mul_one_sub_diagonal_mul {ι R : Type*} [Fintype ι] [DecidableEq 
   dsimp only
   have hP : (1 : Matrix ι ι R) - diagonal (fun i ↦ if i ∈ s then 1 else 0) =
       diagonal (fun i ↦ if i ∈ s then 0 else 1) := by
-    ext i j
-    by_cases hij : i = j <;> simp [Matrix.sub_apply, hij]
-    split_ifs <;> simp
+    rw [← diagonal_one, diagonal_sub]
+    congr 1
+    funext i
+    by_cases hi : i ∈ s <;> simp [hi]
   rw [hP]
   simp only [Matrix.trace, diag_apply, Matrix.mul_apply (M := _ * diagonal _), mul_diagonal,
     diagonal_mul]
@@ -43,6 +45,6 @@ theorem trace_mul_one_sub_diagonal_mul {ι R : Type*} [Fintype ι] [DecidableEq 
       · simp only [hi, ite_true, one_mul]
         exact sum_congr rfl fun j _ ↦ by by_cases hj : j ∈ s <;> simp [hj]
       · simp [hi]
-    _ = _ := by simp only [← sum_filter, filter_mem_eq_of_subset (subset_univ _)]
+    _ = _ := by simp only [sum_ite_mem, univ_inter]
 
 end Matrix

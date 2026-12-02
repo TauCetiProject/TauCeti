@@ -31,6 +31,21 @@ theorem blockStrictUpperPart_apply {ι α β R : Type*} [Zero R] [LT α] [Decida
     Z.blockStrictUpperPart ε o i j = if ε i = ε j ∧ o i < o j then Z i j else 0 :=
   (rfl)
 
+/-- The blockwise strict upper part vanishes on the diagonal. -/
+@[simp high] -- Simplify diagonal entries before expanding `blockStrictUpperPart_apply`.
+theorem blockStrictUpperPart_apply_self {ι α β R : Type*} [Zero R] [LT α] [DecidableLT α]
+    [Std.Irrefl ((· < ·) : α → α → Prop)] [DecidableEq β]
+    (Z : Matrix ι ι R) (ε : ι → β) (o : ι → α) (i : ι) : Z.blockStrictUpperPart ε o i i = 0 := by
+  simp [irrefl]
+
+/-- The diagonal of the blockwise strict upper part is the zero vector. -/
+@[simp]
+theorem diag_blockStrictUpperPart {ι α β R : Type*} [Zero R] [LT α] [DecidableLT α]
+    [Std.Irrefl ((· < ·) : α → α → Prop)] [DecidableEq β]
+    (Z : Matrix ι ι R) (ε : ι → β) (o : ι → α) : (Z.blockStrictUpperPart ε o).diag = 0 := by
+  funext i
+  exact blockStrictUpperPart_apply_self Z ε o i
+
 /-- The blockwise strict upper part is block triangular for the chosen ranking. -/
 theorem blockTriangular_blockStrictUpperPart {ι α β R : Type*} [Zero R] [Preorder α]
     [DecidableLT α] [DecidableEq β] (Z : Matrix ι ι R) (ε : ι → β) (o : ι → α) :
