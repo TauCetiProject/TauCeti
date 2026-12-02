@@ -25,10 +25,12 @@ over `Q`.
   homomorphism into it determined by its two components.
 * `TauCeti.CoefficientSemifieldHom.eval` and `TauCeti.CoefficientSemifieldHom.pi`: the same for
   indexed products.
+* `TauCeti.CoefficientSemifieldHom.prod_unique` and `TauCeti.CoefficientSemifieldHom.pi_unique`:
+  homomorphisms into products are determined by their components.
 * The `Unique` instance for homomorphisms into the one-element coefficient semifield.
 
-The universal properties of these products and of the one-element object are stated in
-`TauCeti.Algebra.Category.CoefficientSemifieldCat.Limits`.
+The universal properties of these products and of the one-element object are stated as limits in
+`TauCeti.CoefficientSemifieldCat`, in `TauCeti.Algebra.Category.CoefficientSemifieldCat.Limits`.
 
 ## References
 
@@ -36,7 +38,7 @@ The universal properties of these products and of the one-element object are sta
   §2.
 -/
 
-@[expose] public section
+public section
 
 universe u
 
@@ -167,6 +169,11 @@ theorem snd_comp_prod (f : CoefficientSemifieldHom P Q) (g : CoefficientSemifiel
     (snd Q R).comp (f.prod g) = g :=
   ext fun _ => rfl
 
+/-- A homomorphism into a product is determined by its two components. -/
+theorem prod_unique (f : CoefficientSemifieldHom P (Q × R)) :
+    ((fst Q R).comp f).prod ((snd Q R).comp f) = f :=
+  ext fun _ => rfl
+
 end Prod
 
 /-! ### Indexed products -/
@@ -198,6 +205,11 @@ theorem pi_apply (f : ∀ i, CoefficientSemifieldHom P (A i)) (x : P) (i : ι) :
 @[simp]
 theorem eval_comp_pi (f : ∀ i, CoefficientSemifieldHom P (A i)) (i : ι) :
     (eval A i).comp (CoefficientSemifieldHom.pi f) = f i :=
+  ext fun _ => rfl
+
+/-- A homomorphism into an indexed product is determined by its components. -/
+theorem pi_unique (f : CoefficientSemifieldHom P (∀ i, A i)) :
+    (CoefficientSemifieldHom.pi fun i => (eval A i).comp f) = f :=
   ext fun _ => rfl
 
 end Pi

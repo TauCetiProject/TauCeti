@@ -78,8 +78,8 @@ instance : ConcreteCategory CoefficientSemifieldCat.{u}
     (fun P Q ↦ CoefficientSemifieldHom P Q) where
   hom := Hom.hom'
   ofHom := Hom.mk
-  id_apply _ := rfl
-  comp_apply _ _ _ := rfl
+  id_apply _ := CoefficientSemifieldHom.id_apply _
+  comp_apply f g x := CoefficientSemifieldHom.comp_apply g.hom' f.hom' x
 
 variable {P Q R : CoefficientSemifieldCat.{u}}
 
@@ -192,13 +192,15 @@ recovers it. -/
 @[simp]
 theorem RingEquiv.toCoefficientSemifieldCatIso_coefficientSemifieldCatIsoToRingEquiv
     {P Q : Type u} [CoefficientSemifield P] [CoefficientSemifield Q] (e : P ≃+* Q) :
-    e.toCoefficientSemifieldCatIso.coefficientSemifieldCatIsoToRingEquiv = e :=
-  rfl
+    e.toCoefficientSemifieldCatIso.coefficientSemifieldCatIsoToRingEquiv = e := by
+  ext x
+  exact congrFun (RingEquiv.coe_toCoefficientSemifieldHom e) x
 
 /-- Converting a categorical isomorphism to an isomorphism of coefficient semifields and back
 recovers it. -/
 @[simp]
 theorem CategoryTheory.Iso.coefficientSemifieldCatIsoToRingEquiv_toCoefficientSemifieldCatIso
     {P Q : CoefficientSemifieldCat.{u}} (e : P ≅ Q) :
-    e.coefficientSemifieldCatIsoToRingEquiv.toCoefficientSemifieldCatIso = e :=
-  rfl
+    e.coefficientSemifieldCatIsoToRingEquiv.toCoefficientSemifieldCatIso = e := by
+  ext x
+  exact congrFun (RingEquiv.coe_toCoefficientSemifieldHom _) x

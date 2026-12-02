@@ -54,10 +54,12 @@ abbrev prodFan : BinaryFan P Q :=
 
 /-- `P × Q` with its two projections is a product of `P` and `Q`. -/
 def prodFanIsLimit : IsLimit (prodFan P Q) :=
-  BinaryFan.IsLimit.mk _ (fun f g ↦ ofHom (f.hom.prod g.hom)) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
-    fun _ _ _ h₁ h₂ ↦ by
-      ext x
-      exact Prod.ext (ConcreteCategory.congr_hom h₁ x) (ConcreteCategory.congr_hom h₂ x)
+  BinaryFan.IsLimit.mk _ (fun f g ↦ ofHom (f.hom.prod g.hom))
+    (fun f g ↦ hom_ext (CoefficientSemifieldHom.fst_comp_prod f.hom g.hom))
+    (fun f g ↦ hom_ext (CoefficientSemifieldHom.snd_comp_prod f.hom g.hom))
+    fun f g m h₁ h₂ ↦ hom_ext <| by
+      rw [← CoefficientSemifieldHom.prod_unique m.hom, hom_ofHom]
+      exact congrArg₂ CoefficientSemifieldHom.prod (congrArg Hom.hom h₁) (congrArg Hom.hom h₂)
 
 /-- The lift into `P × Q` is the homomorphism with the two given components. -/
 @[simp]
@@ -81,9 +83,9 @@ abbrev piFan : Fan A :=
 /-- `∀ i, A i` with its evaluation maps is a product of the family `A`. -/
 def piFanIsLimit : IsLimit (piFan A) :=
   Fan.IsLimit.mk _ (fun s ↦ ofHom (CoefficientSemifieldHom.pi fun i ↦ (s.proj i).hom))
-    (fun _ _ ↦ rfl) fun _ _ h ↦ by
-      ext x
-      exact funext fun i ↦ ConcreteCategory.congr_hom (h i) x
+    (fun s i ↦ hom_ext (CoefficientSemifieldHom.eval_comp_pi _ i)) fun s m h ↦ hom_ext <| by
+      rw [← CoefficientSemifieldHom.pi_unique m.hom, hom_ofHom]
+      exact congrArg CoefficientSemifieldHom.pi (funext fun i ↦ congrArg Hom.hom (h i))
 
 /-- The lift into `∀ i, A i` is the homomorphism with the given components. -/
 @[simp]
