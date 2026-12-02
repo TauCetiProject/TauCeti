@@ -435,8 +435,8 @@ theorem pairing_eq_hadamardPairing (ε : ℝ) {i : ℕ} (w : W) (Y : Finset (Poi
     (κ : Matrix Y Y ℂ) :
     D.pairing ε w Y κ = Matrix.hadamardPairing ((D.gram ε i w).submatrix (↑) (↑)) κ
       (D.weight w) := by
-  rw [Matrix.hadamardPairing_def]
-  rfl
+  simp only [pairing_def, Matrix.hadamardPairing_def, Matrix.submatrix_apply,
+    RCLike.re_to_complex]
 
 /-- The pairing with a positive semidefinite matrix is nonnegative when the restricted
 regularized Gram kernel is positive semidefinite. -/
