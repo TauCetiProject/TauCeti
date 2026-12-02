@@ -159,7 +159,6 @@ protected theorem continuous [TopologicalSpace X] [_root_.Diffeology.IsDTopology
   f.dSmooth.continuous'
 
 /-- The identity map as a bundled smooth map. -/
-@[expose]
 protected def id : DSmoothMap X X :=
   ⟨_root_.id, _root_.Diffeology.dSmooth_id⟩
 
@@ -192,7 +191,6 @@ theorem const_apply (y : Y) (x : X) : (const y : DSmoothMap X Y) x = y :=
   (rfl)
 
 /-- Composition of bundled smooth maps. -/
-@[expose]
 def comp (g : DSmoothMap Y Z) (f : DSmoothMap X Y) : DSmoothMap X Z :=
   ⟨g ∘ f, g.dSmooth.comp f.dSmooth⟩
 
@@ -204,6 +202,22 @@ theorem coe_comp (g : DSmoothMap Y Z) (f : DSmoothMap X Y) : ⇑(g.comp f) = g �
 /-- Evaluating `g.comp f` at `x` returns `g (f x)`. -/
 @[simp]
 theorem comp_apply (g : DSmoothMap Y Z) (f : DSmoothMap X Y) (x : X) : (g.comp f) x = g (f x) :=
+  (rfl)
+
+/-- Right identity law for `DSmoothMap.comp`. -/
+@[simp]
+theorem comp_id (f : DSmoothMap X Y) : f.comp DSmoothMap.id = f :=
+  (rfl)
+
+/-- Left identity law for `DSmoothMap.comp`. -/
+@[simp]
+theorem id_comp (f : DSmoothMap X Y) : DSmoothMap.id.comp f = f :=
+  (rfl)
+
+/-- Associativity of `DSmoothMap.comp`. -/
+@[simp]
+theorem comp_assoc (h : DSmoothMap Z W) (g : DSmoothMap Y Z) (f : DSmoothMap X Y) :
+    (h.comp g).comp f = h.comp (g.comp f) :=
   (rfl)
 
 /-- Composing a constant map on the left yields the same constant map. -/

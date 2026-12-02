@@ -46,7 +46,12 @@ diffeologies, form a full subcategory: the functor `TauCeti.DiffCat.ofMfld E` fr
 * `TauCeti.DiffCat.isLimitProdFan`: the product diffeology is a categorical product.
 * `TauCeti.DiffCat.instCartesianMonoidalCategory`: the chosen finite products.
 * `TauCeti.DiffCat.instMonoidalClosed`: Cartesian closedness, with internal hom
-  `TauCeti.DiffCat.ihomFunctor`.
+  `TauCeti.DiffCat.ihomFunctor` and adjunction given by `TauCeti.DiffCat.curryHomEquiv`.
+* `TauCeti.DiffCat.lift_hom_apply`, `TauCeti.DiffCat.tensorHom_hom_apply`,
+  `TauCeti.DiffCat.curry_hom_apply_apply`, `TauCeti.DiffCat.uncurry_hom_apply`,
+  `TauCeti.DiffCat.ihom_ev_app_hom_apply`, `TauCeti.DiffCat.ihom_coev_app_hom_apply_apply`,
+  `TauCeti.DiffCat.ihom_map_hom_apply`, `TauCeti.DiffCat.pre_app_hom_apply`: the categorical
+  operations evaluated on points.
 * `TauCeti.DiffCat.ofMfld` and `TauCeti.DiffCat.fullyFaithfulOfMfld`: the fully faithful
   embedding of finite-dimensional boundaryless manifolds.
 
@@ -99,6 +104,9 @@ instance : Category DiffCat.{u} where
   Hom X Y := Hom X Y
   id _ := ⟨DSmoothMap.id⟩
   comp f g := ⟨g.hom'.comp f.hom'⟩
+  id_comp f := Hom.ext (DSmoothMap.comp_id f.hom')
+  comp_id f := Hom.ext (DSmoothMap.id_comp f.hom')
+  assoc f g h := Hom.ext (DSmoothMap.comp_assoc h.hom' g.hom' f.hom').symm
 
 instance : ConcreteCategory DiffCat.{u} (fun X Y ↦ DSmoothMap X Y) where
   hom := Hom.hom'
@@ -245,6 +253,9 @@ instance instCartesianMonoidalCategory : CartesianMonoidalCategory DiffCat.{u} :
 
 variable {W X Y Z : DiffCat.{u}}
 
+-- The chosen product cone of `CartesianMonoidalCategory.ofChosenFiniteProducts` is
+-- `prodFan X Y`, so the projections are definitionally `Prod.fst` and `Prod.snd`.
+
 /-- The first projection is `Prod.fst`. -/
 @[simp]
 theorem fst_hom_apply (p : X × Y) : (fst X Y).hom p = p.1 :=
@@ -255,31 +266,53 @@ theorem fst_hom_apply (p : X × Y) : (fst X Y).hom p = p.1 :=
 theorem snd_hom_apply (p : X × Y) : (snd X Y).hom p = p.2 :=
   rfl
 
+/-- A morphism into `X ⊗ Y` is the pairing of its composites with the projections. -/
+theorem hom_apply_eq_of_fst_snd {g : W ⟶ X ⊗ Y} {a : W ⟶ X} {b : W ⟶ Y}
+    (h₁ : g ≫ fst X Y = a) (h₂ : g ≫ snd X Y = b) (w : W) :
+    g.hom w = (a.hom w, b.hom w) := by
+  -- `Prod.ext` needs the carrier of `X ⊗ Y` presented as the product type `X × Y`.
+  refine Prod.ext (α := X) (β := Y) ?_ ?_
+  · rw [← h₁, ConcreteCategory.comp_apply]
+    exact (fst_hom_apply (g.hom w)).symm
+  · rw [← h₂, ConcreteCategory.comp_apply]
+    exact (snd_hom_apply (g.hom w)).symm
+
 /-- The pairing of two morphisms is the pairing of the underlying maps. -/
 @[simp]
 theorem lift_hom_apply (f : W ⟶ X) (g : W ⟶ Y) (w : W) :
     (lift f g).hom w = (f.hom w, g.hom w) :=
-  Prod.ext (α := X) (β := Y)
-    ((fst_hom_apply _).symm.trans <| (ConcreteCategory.comp_apply _ _ _).symm.trans <|
-      ConcreteCategory.congr_hom (lift_fst f g) w)
-    ((snd_hom_apply _).symm.trans <| (ConcreteCategory.comp_apply _ _ _).symm.trans <|
-      ConcreteCategory.congr_hom (lift_snd f g) w)
+  hom_apply_eq_of_fst_snd (lift_fst f g) (lift_snd f g) w
 
 /-- Whiskering on the left by `X` applies the morphism to the second component. -/
 @[simp]
 theorem whiskerLeft_hom_apply (f : Y ⟶ Z) (p : X × Y) : (X ◁ f).hom p = (p.1, f.hom p.2) :=
-  Prod.ext (α := X) (β := Z)
-    ((fst_hom_apply _).symm.trans <| (ConcreteCategory.comp_apply _ _ _).symm.trans <|
-      ConcreteCategory.congr_hom (whiskerLeft_fst X f) p)
-    ((snd_hom_apply _).symm.trans <| (ConcreteCategory.comp_apply _ _ _).symm.trans <|
-      ConcreteCategory.congr_hom (whiskerLeft_snd X f) p)
+  (hom_apply_eq_of_fst_snd (whiskerLeft_fst X f) (whiskerLeft_snd X f) p).trans
+    (congrArg₂ Prod.mk (fst_hom_apply p)
+      ((ConcreteCategory.comp_apply (snd X Y) f p).trans (congrArg _ (snd_hom_apply p))))
+
+/-- Whiskering on the right by `Z` applies the morphism to the first component. -/
+@[simp]
+theorem whiskerRight_hom_apply (f : X ⟶ Y) (p : X × Z) : (f ▷ Z).hom p = (f.hom p.1, p.2) :=
+  (hom_apply_eq_of_fst_snd (whiskerRight_fst f Z) (whiskerRight_snd f Z) p).trans
+    (congrArg₂ Prod.mk
+      ((ConcreteCategory.comp_apply (fst X Z) f p).trans (congrArg _ (fst_hom_apply p)))
+      (snd_hom_apply p))
+
+/-- The tensor product of two morphisms acts componentwise. -/
+@[simp]
+theorem tensorHom_hom_apply (f : W ⟶ X) (g : Y ⟶ Z) (p : W × Y) :
+    (f ⊗ₘ g).hom p = (f.hom p.1, g.hom p.2) :=
+  (hom_apply_eq_of_fst_snd (tensorHom_fst f g) (tensorHom_snd f g) p).trans
+    (congrArg₂ Prod.mk
+      ((ConcreteCategory.comp_apply (fst W Y) f p).trans (congrArg _ (fst_hom_apply p)))
+      ((ConcreteCategory.comp_apply (snd W Y) g p).trans (congrArg _ (snd_hom_apply p))))
 
 /-! ### Cartesian closedness -/
 
 /-- The internal hom `X ⟹ -`: the functional diffeology on `DSmoothMap X Y`, with
 postcomposition. -/
-@[expose, simps]
-def ihomFunctor (X : DiffCat.{u}) : DiffCat.{u} ⥤ DiffCat.{u} where
+@[simps]
+abbrev ihomFunctor (X : DiffCat.{u}) : DiffCat.{u} ⥤ DiffCat.{u} where
   obj Y := of (DSmoothMap X Y)
   map g := ofHom ⟨g.hom.comp, (dSmooth_const (y := g.hom)).comp_dSmoothMap dSmooth_id⟩
   map_id _ := by ext; simp
@@ -309,40 +342,92 @@ theorem curryHomEquiv_symm_apply_hom_apply (g : Y ⟶ of (DSmoothMap X Z)) (x : 
     ((curryHomEquiv X Y Z).symm g).hom (x, y) = g.hom y x :=
   rfl
 
+/-- The currying bijection is natural, so it presents the adjunction `tensorLeft X ⊣ X ⟹ -`. -/
+@[expose]
+def curryCoreHomEquiv (X : DiffCat.{u}) :
+    Adjunction.CoreHomEquiv (tensorLeft X) (ihomFunctor X) where
+      homEquiv := curryHomEquiv X
+      homEquiv_naturality_left_symm := fun f g ↦ by
+        ext ⟨x, y⟩
+        refine (curryHomEquiv_symm_apply_hom_apply (f ≫ g) x y).trans <|
+          (congrArg (fun h ↦ h x) (ConcreteCategory.comp_apply f g y)).trans <|
+            Eq.trans ?_ (ConcreteCategory.comp_apply _ _ _).symm
+        exact (curryHomEquiv_symm_apply_hom_apply g x (f.hom y)).symm.trans
+          (congrArg _ (whiskerLeft_hom_apply f (x, y))).symm
+      homEquiv_naturality_right := fun f g ↦ by
+        ext y x
+        simp only [ConcreteCategory.comp_apply, hom_ofHom, DSmoothMap.coe_mk, DSmoothMap.comp_apply]
+        exact (curryHomEquiv_apply_hom_apply_apply (f ≫ g) y x).trans
+          ((ConcreteCategory.comp_apply f g (x, y)).trans
+            (congrArg _ (curryHomEquiv_apply_hom_apply_apply f y x).symm))
+
 /-- `DiffCat` is Cartesian closed, with internal hom the functional diffeology. -/
 instance instMonoidalClosed : MonoidalClosed DiffCat.{u} where
-  closed X := ⟨ihomFunctor X, Adjunction.mkOfHomEquiv
-    { homEquiv := curryHomEquiv X
-      homEquiv_naturality_left_symm := fun _ _ ↦ rfl
-      homEquiv_naturality_right := fun _ _ ↦ rfl }⟩
-
-/-- Postcomposition `(ihom X).map g` composes with `g`. -/
-@[simp]
-theorem ihom_map_hom_apply (g : Y ⟶ Z) (f : DSmoothMap X Y) :
-    ((ihom X).map g).hom f = g.hom.comp f :=
-  rfl
+  closed X := ⟨ihomFunctor X, Adjunction.mkOfHomEquiv (curryCoreHomEquiv X)⟩
 
 /-- Currying is `TauCeti.DiffCat.curryHomEquiv`. -/
-theorem curry_eq_curryHomEquiv (f : X ⊗ Y ⟶ Z) : curry f = curryHomEquiv X Y Z f :=
+theorem curry_eq_curryHomEquiv (f : X ⊗ Y ⟶ Z) : curry f = curryHomEquiv X Y Z f := by
+  rw [← homEquiv_apply_eq]
+  -- The adjunction of `instMonoidalClosed` is `Adjunction.mkOfHomEquiv (curryCoreHomEquiv X)`.
+  change (Adjunction.mkOfHomEquiv (curryCoreHomEquiv X)).homEquiv Y Z f = _
+  rw [Adjunction.mkOfHomEquiv_homEquiv]
   rfl
 
 /-- Uncurrying is the inverse of `TauCeti.DiffCat.curryHomEquiv`. -/
 theorem uncurry_eq_curryHomEquiv_symm (g : Y ⟶ (ihom X).obj Z) :
     uncurry g = (curryHomEquiv X Y Z).symm g :=
+  ((curry_eq_iff ((curryHomEquiv X Y Z).symm g) g).1
+    ((curry_eq_curryHomEquiv _).trans (Equiv.apply_symm_apply _ g))).symm
+
+/-- Currying evaluates the uncurried map. -/
+@[simp]
+theorem curry_hom_apply_apply (f : X ⊗ Y ⟶ Z) (y : Y) (x : X) :
+    Hom.hom (Y := of (DSmoothMap X Z)) (curry f) y x = f.hom (x, y) :=
+  (congrArg (fun h ↦ Hom.hom (Y := of (DSmoothMap X Z)) h y x) (curry_eq_curryHomEquiv f)).trans
+    (curryHomEquiv_apply_hom_apply_apply f y x)
+
+/-- Uncurrying evaluates the curried family. -/
+@[simp]
+theorem uncurry_hom_apply (g : Y ⟶ (ihom X).obj Z) (x : X) (y : Y) :
+    (uncurry g).hom (x, y) = Hom.hom (Y := of (DSmoothMap X Z)) g y x :=
+  (congrArg (fun h ↦ h.hom (x, y)) (uncurry_eq_curryHomEquiv_symm g)).trans
+    (curryHomEquiv_symm_apply_hom_apply g x y)
+
+/-- Postcomposition `(ihom X).map g` composes with `g`. -/
+@[simp]
+theorem ihom_map_hom_apply (g : Y ⟶ Z) (f : DSmoothMap X Y) :
+    Hom.hom (X := of (DSmoothMap X Y)) (Y := of (DSmoothMap X Z)) ((ihom X).map g) f =
+      g.hom.comp f :=
+  -- `ihom X` is `ihomFunctor X` by the definition of `instMonoidalClosed`.
   rfl
 
 /-- Evaluation `ihom.ev` evaluates. -/
 @[simp]
 theorem ihom_ev_app_hom_apply (x : X) (f : DSmoothMap X Y) :
     Hom.hom (X := X ⊗ (ihom X).obj Y) (Y := Y) ((ihom.ev X).app Y) (x, f) = f x := by
-  rw [← uncurry_id_eq_ev, uncurry_eq_curryHomEquiv_symm]
-  exact curryHomEquiv_symm_apply_hom_apply (𝟙 (of (DSmoothMap X Y))) x f
+  have h : (ihom.ev X).app Y = (curryHomEquiv X (of (DSmoothMap X Y)) Y).symm (𝟙 _) :=
+    (uncurry_id_eq_ev X Y).symm.trans (uncurry_eq_curryHomEquiv_symm _)
+  rw [h]
+  refine (curryHomEquiv_symm_apply_hom_apply (𝟙 (of (DSmoothMap X Y))) x f).trans ?_
+  rw [hom_id, DSmoothMap.id_apply]
+
+/-- The unit `ihom.coev` pairs with the argument. -/
+@[simp]
+theorem ihom_coev_app_hom_apply_apply (y : Y) (x : X) :
+    Hom.hom (X := Y) (Y := of (DSmoothMap X ↑(X ⊗ Y))) ((ihom.coev X).app Y) y x = (x, y) := by
+  rw [← curry_id_eq_coev, curry_hom_apply_apply]
+  exact ConcreteCategory.id_apply _
 
 /-- Precomposition `MonoidalClosed.pre f` composes with `f`. -/
 @[simp]
 theorem pre_app_hom_apply (f : W ⟶ X) (g : DSmoothMap X Y) :
-    ((pre f).app Y).hom g = g.comp f.hom :=
-  rfl
+    Hom.hom (X := of (DSmoothMap X Y)) (Y := of (DSmoothMap W Y)) ((pre f).app Y) g =
+      g.comp f.hom :=
+  DSmoothMap.ext fun w ↦ (uncurry_hom_apply ((pre f).app Y) w g).symm.trans <|
+    (ConcreteCategory.congr_hom (uncurry_pre f Y) (w, g)).trans <|
+      (ConcreteCategory.comp_apply (f ▷ (ihom X).obj Y) ((ihom.ev X).app Y) (w, g)).trans <|
+        (congrArg _ (whiskerRight_hom_apply (Z := (ihom X).obj Y) f (w, g))).trans <|
+          (ihom_ev_app_hom_apply (f.hom w) g).trans (DSmoothMap.comp_apply g f.hom w).symm
 
 /-! ### Manifolds -/
 
@@ -351,23 +436,47 @@ open scoped ContDiff Manifold
 variable (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
 
 /-- A smooth map of manifolds is diffeologically smooth for the manifold diffeologies. -/
+@[expose]
 def mfldHom {M N : ModelWithCorners.MfldCat.{u} 𝓘(ℝ, E) ∞} (f : M ⟶ N) :
     letI := manifoldDiffeology E M; letI := manifoldDiffeology E N
     DSmoothMap M N :=
   letI := manifoldDiffeology E M; letI := manifoldDiffeology E N
   ⟨f.hom, f.hom.contMDiff.dSmooth⟩
 
+/-- The smooth map underlying `mfldHom E f` is `f`. -/
+@[simp]
+theorem mfldHom_apply {M N : ModelWithCorners.MfldCat.{u} 𝓘(ℝ, E) ∞} (f : M ⟶ N) (x : M) :
+    letI := manifoldDiffeology E M; letI := manifoldDiffeology E N
+    mfldHom E f x = f.hom x :=
+  rfl
+
 /-- Finite-dimensional boundaryless smooth manifolds modelled on `E`, with their manifold
 diffeologies. -/
+@[expose, simps obj]
 def ofMfld : ModelWithCorners.MfldCat.{u} 𝓘(ℝ, E) ∞ ⥤ DiffCat.{u} where
   obj M := @of M (manifoldDiffeology E M)
   map f := ⟨mfldHom E f⟩
+  map_id M := by
+    let := manifoldDiffeology E M
+    exact Hom.ext (DSmoothMap.ext fun x ↦ (DSmoothMap.id_apply x).symm)
+  map_comp {M N P} f g := by
+    let := manifoldDiffeology E M; let := manifoldDiffeology E N; let := manifoldDiffeology E P
+    exact Hom.ext (DSmoothMap.ext fun x ↦
+      (DSmoothMap.comp_apply (mfldHom E g) (mfldHom E f) x).symm)
+
+/-- The image of a smooth map under `ofMfld E` is the map itself. -/
+@[simp]
+theorem ofMfld_map_hom_apply {M N : ModelWithCorners.MfldCat.{u} 𝓘(ℝ, E) ∞} (f : M ⟶ N)
+    (x : M) : ((ofMfld E).map f).hom x = f.hom x :=
+  rfl
 
 /-- Manifolds form a full subcategory of diffeological spaces: diffeological smoothness between
 manifold diffeologies is manifold smoothness (`TauCeti.dSmooth_iff_contMDiff`). -/
 def fullyFaithfulOfMfld : (ofMfld.{u} E).FullyFaithful where
   preimage {M N} f :=
     letI := manifoldDiffeology E M; letI := manifoldDiffeology E N
+    -- `f.hom` has domain and codomain `(ofMfld E).obj M` and `(ofMfld E).obj N`; `id (α := N)`
+    -- restates it as a map `M → N`, so that the charted-space instances on `M` and `N` apply.
     have hf : DSmooth (fun x : M ↦ id (α := N) (f.hom x)) := f.hom.dSmooth
     ModelWithCorners.MfldCat.ofHom ⟨fun x : M ↦ id (α := N) (f.hom x), hf.contMDiff (E := E)⟩
 
