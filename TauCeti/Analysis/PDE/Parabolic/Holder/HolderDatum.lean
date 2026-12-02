@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Parabolic.Holder.CauchyPotential
 public import TauCeti.Analysis.PDE.Parabolic.Holder.Restriction
 import TauCeti.Analysis.PDE.HeatKernel.BoundedContinuous
+import TauCeti.Analysis.PDE.HeatKernel.TraceExamples
 
 /-!
 # The heat flow of a Hölder datum at positive times
@@ -88,7 +89,8 @@ theorem exists_ckHolderSpace_heatCauchyPotential (α β : ℝ≥0) (hα : α ≤
   obtain ⟨C₃, hC₃, h₃⟩ :=
     exists_holderWith_iteratedFDeriv_two_heatCauchyPotential (E := E) (F := F) α β hα
   refine ⟨C₁ + C₂ + C₃, by positivity, fun {g M H} hM hH {τ} hτ => ?_⟩
-  have hu := contDiff_heatCauchyPotential hM hτ
+  have hM' : ∀ᵐ y, ‖g y‖ ≤ M := ae_of_all _ hM
+  have hu := contDiff_heatCauchyPotential hM' hτ
   have h₀ (x : E) : ‖iteratedFDeriv ℝ 0 (heatCauchyPotential g τ) x‖ ≤ M := by
     rw [norm_iteratedFDeriv_zero]
     exact norm_heatCauchyPotential_le hM τ x
@@ -96,10 +98,11 @@ theorem exists_ckHolderSpace_heatCauchyPotential (α β : ℝ≥0) (hα : α ≤
     intro i hi
     interval_cases i
     · exact ⟨M, h₀⟩
-    · exact ⟨_, h₁ hM hH hτ⟩
-    · exact ⟨_, h₂ hM hH hτ⟩
+    · exact ⟨_, h₁ hM' hH hτ⟩
+    · exact ⟨_, h₂ hM' hH hτ⟩
   set G : CkHolderSpace 2 α E F :=
-    CkHolderSpace.ofContDiff _ (hu.of_le (WithTop.coe_le_coe.2 le_top)) hbdd (h₃ hM hH hτ).memHolder
+    CkHolderSpace.ofContDiff _ (hu.of_le (WithTop.coe_le_coe.2 le_top)) hbdd
+      (h₃ hM' hH hτ).memHolder
   have hG : ⇑G = heatCauchyPotential g τ := CkHolderSpace.coe_ofContDiff _ _ _ _
   refine ⟨G, hG, ?_⟩
   -- Bound the three supremum norms and the Hölder seminorm of the Hessian separately.
@@ -118,11 +121,11 @@ theorem exists_ckHolderSpace_heatCauchyPotential (α β : ℝ≥0) (hα : α ≤
   have he₂ : 0 ≤ e₂ := by positivity
   have he₃ : 0 ≤ e₃ := by positivity
   have hS₀ := hfield 0 hM₀ h₀
-  have hS₁ := hfield 1 (by positivity) (h₁ hM hH hτ)
-  have hS₂ := hfield 2 (by positivity) (h₂ hM hH hτ)
+  have hS₁ := hfield 1 (by positivity) (h₁ hM' hH hτ)
+  have hS₂ := hfield 2 (by positivity) (h₂ hM' hH hτ)
   have hS₃ : (nnHolderNorm α (iteratedFDeriv ℝ 2 ⇑G) : ℝ) ≤ C₃ * H * e₃ := by
     rw [hG]
-    exact (NNReal.coe_le_coe.2 (h₃ hM hH hτ).nnholderNorm_le).trans_eq
+    exact (NNReal.coe_le_coe.2 (h₃ hM' hH hτ).nnholderNorm_le).trans_eq
       (Real.coe_toNNReal _ (by positivity))
   rw [CkHolderSpace.norm_eq, Fin.sum_univ_three]
   push_cast at hS₁ hS₂
@@ -239,11 +242,8 @@ theorem exists_parabolicC2HolderSpace_heatCauchyPotential_min_norm_one (α : ℝ
   obtain ⟨C₀, hC₀, h⟩ := exists_parabolicC2HolderSpace_heatCauchyPotential (E := E) (F := ℝ) α 1 hα
   refine ⟨C₀ * (2 * |T| ^ ((1 + (α : ℝ)) / 2) + |T| ^ ((α : ℝ) / 2) + 1), by positivity,
     fun {δ} hδ hδT => ?_⟩
-  have hM (y : E) : ‖min ‖y‖ 1‖ ≤ 1 := by
-    rw [Real.norm_of_nonneg (le_min (norm_nonneg y) zero_le_one)]
-    exact min_le_right _ _
-  obtain ⟨v, hv, hn⟩ := h (continuous_norm.min continuous_const) hM
-    (lipschitzWith_one_norm.min_const 1).holderWith hδ hδT
+  obtain ⟨v, hv, hn⟩ := h (continuous_norm.min continuous_const) norm_min_norm_one_le
+    holderWith_min_norm_one hδ hδT
   refine ⟨v, hv, hn.trans ?_⟩
   push_cast
   rw [show ((1 : ℝ) - 1) / 2 = 0 by norm_num,

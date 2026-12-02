@@ -99,13 +99,13 @@ theorem abs_heatCauchyPotential_min_norm_one_sub_le {t : ℝ} (ht : 0 ≤ t) (x 
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- The datum `min ‖x‖ 1` is bounded by `1`. -/
-private theorem norm_min_norm_one_le (y : E) : ‖min ‖y‖ 1‖ ≤ 1 := by
+theorem norm_min_norm_one_le (y : E) : ‖min ‖y‖ 1‖ ≤ 1 := by
   rw [Real.norm_of_nonneg (le_min (norm_nonneg y) zero_le_one)]
   exact min_le_right _ _
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- The datum `min ‖x‖ 1` is `1`-Lipschitz. -/
-private theorem holderWith_min_norm_one : HolderWith 1 1 fun y : E ↦ min ‖y‖ 1 :=
+theorem holderWith_min_norm_one : HolderWith 1 1 fun y : E ↦ min ‖y‖ 1 :=
   (lipschitzWith_one_norm.min_const 1).holderWith
 
 /-- **The second derivatives of the heat flow of `min ‖x‖ 1` are `O(t^(-1/2))`.** -/
@@ -116,7 +116,7 @@ theorem exists_norm_iteratedFDeriv_two_heatCauchyPotential_min_norm_one_le :
   obtain ⟨C, hC, h⟩ := exists_norm_iteratedFDeriv_heatCauchyPotential_le (E := E) (F := ℝ) 1
     two_ne_zero
   refine ⟨C, hC, fun {t} ht x => ?_⟩
-  have := h norm_min_norm_one_le holderWith_min_norm_one ht x
+  have := h (ae_of_all _ norm_min_norm_one_le) holderWith_min_norm_one ht x
   norm_num at this ⊢
   linarith
 
@@ -136,7 +136,8 @@ theorem exists_le_norm_iteratedFDeriv_two_heatCauchyPotential_min_norm_one [Nont
   by_contra! hlt
   set u := heatCauchyPotential (fun y : E ↦ min ‖y‖ 1) t
   have hu : ContDiff ℝ 2 u :=
-    (contDiff_heatCauchyPotential norm_min_norm_one_le ht).of_le (WithTop.coe_le_coe.2 le_top)
+    (contDiff_heatCauchyPotential (ae_of_all _ norm_min_norm_one_le) ht).of_le
+      (WithTop.coe_le_coe.2 le_top)
   set N : ℝ := 1 / a ^ 2 * t ^ (-(1 / 2 : ℝ))
   -- Test the second difference at `0` along `h = r e`, `‖e‖ = 1`, `r = a √t ≤ 1`.
   obtain ⟨e, he⟩ := exists_norm_eq E zero_le_one

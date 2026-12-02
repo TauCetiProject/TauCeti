@@ -91,8 +91,8 @@ bounded derivatives `Δu(t, ·)` is the Cauchy potential of `Δg`. If `g` is mor
   time `t > 0`, hence the time derivative, is `O(H t^(α/2 - 1))`.
 * `TauCeti.exists_norm_heatCauchyPotential_sub_heatCauchyPotential_le_mul`: for Hölder data, the
   potential is Lipschitz in time away from `t = 0`, with constant `O(|t|^(α/2 - 1))`.
-* `TauCeti.contDiff_heatCauchyPotential`: for bounded data, every time slice `u(τ)`, `τ > 0`, is
-  smooth.
+* `TauCeti.contDiff_heatCauchyPotential`: for essentially bounded data, every time slice `u(τ)`,
+  `τ > 0`, is smooth.
 * `TauCeti.exists_norm_iteratedFDeriv_heatCauchyPotential_le`: for `β`-Hölder data with constant
   `H`, the derivatives of order `m ≥ 1` of `u(τ)` are `O(H τ^((β - m) / 2))`.
 * `TauCeti.exists_holderWith_iteratedFDeriv_two_heatCauchyPotential`: for `β`-Hölder data, the
@@ -683,8 +683,9 @@ theorem norm_heatCauchyPotential_sub_heatCauchyPotential_le_of_holderWith_fderiv
 
 /-! ### Positive-time bounds for Hölder data
 
-At a positive time `τ` the heat flow of a bounded `β`-Hölder datum is smooth, and its derivatives
-of order `m ≥ 1` are `O(τ^((β - m) / 2))`, as for the heat kernel against the weight `‖z‖^β`.
+At a positive time `τ` the heat flow of an essentially bounded `β`-Hölder datum is smooth, and its
+derivatives of order `m ≥ 1` are `O(τ^((β - m) / 2))`, as for the heat kernel against the weight
+`‖z‖^β`.
 Interpolating the bounds of orders two and three at the parabolic scale `√τ` makes the Hessian
 `α`-Hölder with constant `O(τ^((β - 2 - α) / 2))`. -/
 
@@ -692,17 +693,18 @@ section HolderData
 
 open scoped ContDiff
 
-/-- The heat flow of a bounded datum is smooth at every positive time. -/
-theorem contDiff_heatCauchyPotential {g : E → F} {M : ℝ} (hM : ∀ y, ‖g y‖ ≤ M) {τ : ℝ}
+/-- The heat flow of an essentially bounded datum is smooth at every positive time. -/
+theorem contDiff_heatCauchyPotential {g : E → F} {M : ℝ} (hM : ∀ᵐ y, ‖g y‖ ≤ M) {τ : ℝ}
     (hτ : 0 < τ) : ContDiff ℝ ∞ (heatCauchyPotential g τ) := by
   rw [heatCauchyPotential_eq_convolution_fun g hτ]
-  exact contDiff_heatKernel_convolution hτ (Filter.Eventually.of_forall hM)
+  exact contDiff_heatKernel_convolution hτ hM
 
-/-- **Derivative bounds for the heat flow of a Hölder datum.** For a bounded `β`-Hölder datum `g`
-with constant `H`, every spatial derivative of order `m ≥ 1` of `u(τ) = K_τ ⋆ g` satisfies
-`‖D^m u(τ)‖ ≤ C H τ^((β - m) / 2)`, with `C` depending only on `m`, `β` and the dimension. -/
+/-- **Derivative bounds for the heat flow of a Hölder datum.** For an essentially bounded
+`β`-Hölder datum `g` with constant `H`, every spatial derivative of order `m ≥ 1` of
+`u(τ) = K_τ ⋆ g` satisfies `‖D^m u(τ)‖ ≤ C H τ^((β - m) / 2)`, with `C` depending only on `m`,
+`β` and the dimension. -/
 theorem exists_norm_iteratedFDeriv_heatCauchyPotential_le (β : ℝ≥0) {m : ℕ} (hm : m ≠ 0) :
-    ∃ C ≥ 0, ∀ {g : E → F} {M : ℝ} {H : ℝ≥0}, (∀ y, ‖g y‖ ≤ M) → HolderWith H β g →
+    ∃ C ≥ 0, ∀ {g : E → F} {M : ℝ} {H : ℝ≥0}, (∀ᵐ y, ‖g y‖ ≤ M) → HolderWith H β g →
       ∀ {τ : ℝ}, 0 < τ → ∀ x,
         ‖iteratedFDeriv ℝ m (heatCauchyPotential g τ) x‖ ≤ C * H * τ ^ (((β : ℝ) - m) / 2) := by
   obtain ⟨C, hC₀, hC⟩ :=
@@ -710,17 +712,16 @@ theorem exists_norm_iteratedFDeriv_heatCauchyPotential_le (β : ℝ≥0) {m : �
   refine ⟨C, hC₀.le, fun {g M H} hM hH {τ} hτ x => ?_⟩
   rw [heatCauchyPotential_eq_convolution_fun g hτ]
   calc _ ≤ H * ∫ z, ‖iteratedFDeriv ℝ m (heatKernel τ : E → ℝ) z‖ * ‖z‖ ^ (β : ℝ) :=
-        norm_iteratedFDeriv_heatKernel_convolution_le_of_holderWith hτ
-          (Filter.Eventually.of_forall hM) hH hm x
+        norm_iteratedFDeriv_heatKernel_convolution_le_of_holderWith hτ hM hH hm x
     _ ≤ H * (C * τ ^ (((β : ℝ) - m) / 2)) := by gcongr; exact hC τ hτ
     _ = _ := by ring
 
-/-- **The Hessian of the heat flow of a Hölder datum is Hölder.** For a bounded `β`-Hölder datum
-`g` with constant `H` and `α ≤ 1`, the second derivative of `u(τ) = K_τ ⋆ g` is `α`-Hölder in
-space with constant `C H τ^((β - 2 - α) / 2)`, with `C` depending only on `α`, `β` and the
-dimension. -/
+/-- **The Hessian of the heat flow of a Hölder datum is Hölder.** For an essentially bounded
+`β`-Hölder datum `g` with constant `H` and `α ≤ 1`, the second derivative of `u(τ) = K_τ ⋆ g`
+is `α`-Hölder in space with constant `C H τ^((β - 2 - α) / 2)`, with `C` depending only on `α`,
+`β` and the dimension. -/
 theorem exists_holderWith_iteratedFDeriv_two_heatCauchyPotential (α β : ℝ≥0) (hα : α ≤ 1) :
-    ∃ C ≥ 0, ∀ {g : E → F} {M : ℝ} {H : ℝ≥0}, (∀ y, ‖g y‖ ≤ M) → HolderWith H β g →
+    ∃ C ≥ 0, ∀ {g : E → F} {M : ℝ} {H : ℝ≥0}, (∀ᵐ y, ‖g y‖ ≤ M) → HolderWith H β g →
       ∀ {τ : ℝ}, 0 < τ → HolderWith (C * H * τ ^ (((β : ℝ) - 2 - α) / 2)).toNNReal α
         (iteratedFDeriv ℝ 2 (heatCauchyPotential g τ)) := by
   obtain ⟨C₂, hC₂, h₂⟩ := exists_norm_iteratedFDeriv_heatCauchyPotential_le (E := E) (F := F) β
