@@ -77,7 +77,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 map `u(x, t) = exp (t ‖ξ‖²) cos ⟪ξ, x⟫` lies in `C_b^{2+α,1+α/2}(E × [0, T])`, solves the
 backward heat equation `∂ₜu + Δu = 0` on the closed slab, and has initial datum
 `cos ⟪ξ, ·⟫`. -/
-theorem exists_coe_eq_exp_mul_cos_inner (hα : α ≤ 1) (ξ : E) :
+theorem exists_coe_eq_exp_mul_cos_inner (hT : (0 : ℝ) < T) (hα : α ≤ 1) (ξ : E) :
     ∃ u : ParabolicC2HolderSpace α E ℝ hT,
       (∀ p, u p = exp ((p : ParabolicSpaceTime E).time * ‖ξ‖ ^ 2) *
         cos ⟪ξ, (p : ParabolicSpaceTime E).space⟫) ∧
@@ -135,8 +135,7 @@ theorem not_exists_forall_norm_le_mul_norm_backwardParabolicOperatorL_add_norm_s
     simp only [s]
     field_simp
   obtain ⟨e, he⟩ := exists_norm_eq E zero_le_one
-  obtain ⟨u, hu, hP, h0⟩ :=
-    exists_coe_eq_exp_mul_cos_inner (hT := hT) hα (s • e)
+  obtain ⟨u, hu, hP, h0⟩ := exists_coe_eq_exp_mul_cos_inner hT hα (s • e)
   have hξ : ‖s • e‖ = s := by rw [norm_smul, he, mul_one, Real.norm_of_nonneg (by linarith)]
   -- The initial datum has norm at most `5 s³`.
   have hg : ‖u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩‖ ≤ 5 * s ^ 3 := by
