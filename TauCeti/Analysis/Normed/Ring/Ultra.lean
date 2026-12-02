@@ -602,13 +602,29 @@ theorem norm_prod_sub_prod_le {ι R : Type*} [SeminormedCommRing R]
 
 /-- **Ultrametric perturbation bound for powers.** If `‖x‖ ≤ r`, `‖y‖ ≤ r`, and `‖x - y‖ ≤ δ * r`
 with `0 ≤ δ`, then `‖x ^ m - y ^ m‖ ≤ δ * r ^ m` for every `m : ℕ`. -/
-theorem norm_pow_sub_pow_le_mul_pow {R : Type*} [SeminormedCommRing R] [IsUltrametricDist R]
+theorem norm_pow_sub_pow_le_mul_pow {R : Type*} [SeminormedRing R] [IsUltrametricDist R]
     {x y : R} {r δ : ℝ} (hδ : 0 ≤ δ) (hx : ‖x‖ ≤ r) (hy : ‖y‖ ≤ r)
     (hxy : ‖x - y‖ ≤ δ * r) (m : ℕ) :
     ‖x ^ m - y ^ m‖ ≤ δ * r ^ m := by
-  simpa using norm_prod_sub_prod_le_mul_prod (s := Finset.range m)
-    (f := fun _ ↦ x) (g := fun _ ↦ y) (M := fun _ ↦ r) hδ
-    (fun _ _ ↦ hx) (fun _ _ ↦ hy) (fun _ _ ↦ hxy)
+  have hr : 0 ≤ r := (norm_nonneg x).trans hx
+  induction m with
+  | zero => simpa
+  | succ m ih =>
+    calc
+      ‖x ^ (m + 1) - y ^ (m + 1)‖ = ‖x * (x ^ m - y ^ m) + (x - y) * y ^ m‖ := by
+        rw [pow_succ', pow_succ', mul_sub, sub_mul, sub_add_sub_cancel]
+      _ ≤ max (‖x‖ * ‖x ^ m - y ^ m‖) (‖x - y‖ * ‖y‖ ^ m) :=
+        (IsUltrametricDist.norm_add_le_max _ _).trans
+          (max_le_max (norm_mul_le _ _) (norm_mul_pow_le _ _ _))
+      _ ≤ δ * r ^ (m + 1) := by
+        rw [max_le_iff, pow_succ]
+        constructor
+        · calc
+            ‖x‖ * ‖x ^ m - y ^ m‖ ≤ r * (δ * r ^ m) := by gcongr
+            _ = δ * (r ^ m * r) := by ring
+        · calc
+            ‖x - y‖ * ‖y‖ ^ m ≤ (δ * r) * r ^ m := by gcongr
+            _ = δ * (r ^ m * r) := by ring
 
 /-- **Monomials in close families of a bounded subring are close.** In an ultrametric seminormed
 commutative ring, let `b` and `y` be families whose members indexed by a finset `s` lie in a

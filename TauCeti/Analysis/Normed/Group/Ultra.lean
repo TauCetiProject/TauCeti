@@ -23,7 +23,9 @@ norms. Likewise `max ‖x‖ r = max ‖y‖ r` whenever `‖x - y‖ ≤ r`
 (`IsUltrametricDist.max_norm_eq_of_norm_sub_le`). In a commutative ultrametric group, a common
 weighted bound `‖f i‖ * w ≤ B` (`w, B ≥ 0`) passes to a finite product or sum without dividing by
 `w` (`IsUltrametricDist.norm_prod_mul_le_of_forall_le`, additively
-`IsUltrametricDist.norm_sum_mul_le_of_forall_le`).
+`IsUltrametricDist.norm_sum_mul_le_of_forall_le`). A convergent series whose terms after its
+leading term are bounded by a geometric sequence with ratio strictly below one has the norm of
+its leading term (`HasSum.norm_eq_of_geometric_tail`).
 
 A separable ultrametric additive group with a strictly decreasing sequence of norms `‖cₙ‖`
 bounded away from `0` is not spherically complete: there are decreasing closed balls of radii
@@ -157,3 +159,28 @@ theorem exists_antitone_closedBall_iInter_eq_empty [TopologicalSpace.SeparableSp
 end SphericalCompleteness
 
 end IsUltrametricDist
+
+/-- In an ultrametric group, if a convergent series starts with `0` and `z`, and its
+remaining terms have norms bounded by `‖z‖ * q ^ (n + 1)` for `q < 1`, its sum has norm `‖z‖`. -/
+theorem HasSum.norm_eq_of_geometric_tail {E : Type*} [SeminormedAddCommGroup E]
+    [IsUltrametricDist E] {t : ℕ → E} {s z : E} {q : ℝ} (hs : HasSum t s)
+    (h0 : t 0 = 0) (h1 : t 1 = z) (hq : q < 1)
+    (ht : ∀ n, ‖t (n + 2)‖ ≤ ‖z‖ * q ^ (n + 1)) : ‖s‖ = ‖z‖ := by
+  have htail := (hasSum_nat_add_iff' (f := t) 2).mpr hs
+  rw [Finset.sum_range_succ, Finset.sum_range_one, h0, h1, _root_.zero_add] at htail
+  have hq₀ : 0 ≤ ‖z‖ * q := (norm_nonneg _).trans
+    (by simpa only [_root_.zero_add, pow_one] using ht 0)
+  have hT : ‖s - z‖ ≤ ‖z‖ * q := by
+    refine le_of_tendsto' htail.norm fun u ↦
+      IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg hq₀ fun n _ ↦ ?_
+    by_cases hz : ‖z‖ = 0
+    · simpa only [hz, zero_mul] using ht n
+    have hzpos : 0 < ‖z‖ := lt_of_le_of_ne (norm_nonneg _) (Ne.symm hz)
+    exact (ht n).trans (mul_le_mul_of_nonneg_left
+      (pow_le_of_le_one (nonneg_of_mul_nonneg_right hq₀ hzpos) hq.le (by omega)) hzpos.le)
+  by_cases hz : ‖z‖ = 0
+  · have hT₀ : ‖s - z‖ ≤ ‖z‖ := by simpa only [hz, zero_mul] using hT
+    exact (IsUltrametricDist.norm_le_of_norm_sub_le le_rfl hT₀).antisymm (hz ▸ norm_nonneg _)
+  have hlt : ‖s - z‖ < ‖z‖ := hT.trans_lt
+    (mul_lt_of_lt_one_right (lt_of_le_of_ne (norm_nonneg _) (Ne.symm hz)) hq)
+  exact (IsUltrametricDist.norm_eq_of_norm_sub_lt_left ((norm_sub_rev z s).trans_lt hlt)).symm
