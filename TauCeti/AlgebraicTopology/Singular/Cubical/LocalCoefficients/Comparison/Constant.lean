@@ -32,8 +32,9 @@ They agree in degree zero, where both send a point to the same point
 (`TauCeti.LocalCoefficientSystem.twistedCubicalToSingularConstant_app_f_zero`). So by acyclic
 models they are naturally chain homotopic
 (`TauCeti.LocalCoefficientSystem.twistedCubicalToSingularConstantHomotopy`), and they induce the
-same map on homology: on a constant system, the comparison isomorphism of cubical with singular
-homology with local coefficients is the comparison isomorphism without coefficients
+same map on homology: on a constant system, the map induced on homology by the comparison with
+local coefficients is the inverse of the comparison isomorphism
+`TauCeti.singularCubicalHomologyIso` from singular to cubical homology without coefficients
 (`TauCeti.LocalCoefficientSystem.homologyMap_twistedCubicalToSingularMap_constant`).
 
 The homotopy is natural, so it descends to relative chains. Relative cubical chains with
@@ -42,8 +43,9 @@ coefficients in the constant system are the ordinary relative cubical chains
 coefficients `TopPair.twistedCubicalToSingularRel` is chain homotopic, through these
 identifications, to the relative comparison `TopPair.cubicalToSingularRel` without coefficients
 (`TopPair.twistedCubicalToSingularRelConstantHomotopy`). On homology, the relative comparison
-isomorphism `TopPair.twistedCubicalSingularHomologyIso` on a constant system is the relative
-comparison isomorphism `TopPair.singularCubicalHomologyIso` without coefficients
+isomorphism `TopPair.twistedCubicalSingularHomologyIso` on a constant system agrees with the
+inverse of the relative comparison isomorphism `TopPair.singularCubicalHomologyIso` from relative
+singular to relative cubical homology without coefficients
 (`TopPair.twistedCubicalSingularHomologyIso_constant`).
 
 These results are the constant-system input for comparing a local system `L` with a constant
@@ -69,9 +71,10 @@ file does not carry out that comparison for any particular `L`.
 * `TauCeti.LocalCoefficientSystem.twistedCubicalToSingularConstant_app_f_zero`: in degree zero
   the two comparisons agree.
 * `TauCeti.LocalCoefficientSystem.homologyMap_twistedCubicalToSingularMap_constant`: on a
-  constant system, the comparison with local coefficients induces the comparison isomorphism
-  without coefficients on homology.
-* `TopPair.twistedCubicalSingularHomologyIso_constant`: the same for relative homology.
+  constant system, the comparison with local coefficients induces on homology the inverse of the
+  comparison isomorphism `TauCeti.singularCubicalHomologyIso` without coefficients.
+* `TopPair.twistedCubicalSingularHomologyIso_constant`: the same for relative homology, with the
+  inverse of `TopPair.singularCubicalHomologyIso`.
 
 ## References
 
@@ -118,12 +121,15 @@ private theorem twistedCubicalToSingularConstantApp_naturality {X Y : TopCat.{u}
   have hD := twistedChainComplexConstantIso_hom_space_naturality f (ModuleCat.of k k)
   have hcub : normalizedTwistedCubicalChainComplexCoefficientMap e.inv ≫
       normalizedTwistedCubicalChainComplexCoefficientMap e.hom = 𝟙 _ := by
-    rw [← normalizedTwistedCubicalChainComplexCoefficientMap_comp, e.inv_hom_id,
-      normalizedTwistedCubicalChainComplexCoefficientMap_id]
+    simpa only [normalizedTwistedCubicalChainComplexCoefficientIso_hom,
+      normalizedTwistedCubicalChainComplexCoefficientIso_inv] using
+      (normalizedTwistedCubicalChainComplexCoefficientIso e).inv_hom_id
   have hsing : twistedChainComplexCoefficientMap e.inv ≫ twistedChainComplexCoefficientMap e.hom =
       𝟙 _ := by
-    rw [← twistedChainComplexCoefficientMap_comp, e.inv_hom_id,
-      twistedChainComplexCoefficientMap_id]
+    -- The fibre universe of the simplicial chains is `max v w`; the constant system over `k`
+    -- fixes it to `u` only up to `max u ?w = u`, which unification cannot solve, so `w` is given.
+    simpa only [twistedChainComplexCoefficientIso_hom, twistedChainComplexCoefficientIso_inv] using
+      (twistedChainComplexCoefficientIso.{u, u, u} e).inv_hom_id
   have hA' : (normalizedCubicalChainComplex.{u} k).map f =
       (normalizedTwistedCubicalChainComplexConstantIso k X).inv ≫
         normalizedTwistedCubicalChainComplexCoefficientMap e.inv ≫
@@ -221,11 +227,14 @@ theorem twistedCubicalToSingularConstantHomotopy_hom_naturality {X Y : TopCat.{u
       (twistedCubicalToSingularConstantHomotopy k X).hom i j ≫ ((singularChains k).map f).f j :=
   AcyclicModels.ModelPresentation.homotopy_hom_naturality _ _ _ _ _ f i j
 
-/-- **On a constant system, the comparison with local coefficients is the comparison without
-coefficients on homology**: read through the identifications of cubical and simplicial chains with
-constant coefficients with ordinary chains, the map induced by
-`TauCeti.LocalCoefficientSystem.twistedCubicalToSingularMap` on homology is the comparison
-isomorphism `TauCeti.singularCubicalHomologyIso` from cubical to singular homology. -/
+/-- **On a constant system, the comparison with local coefficients agrees with the comparison
+without coefficients on homology**: read through the identifications of cubical and simplicial
+chains with constant coefficients with ordinary chains, the map induced by
+`TauCeti.LocalCoefficientSystem.twistedCubicalToSingularMap` on homology is the inverse
+`(singularCubicalHomologyIso k X n).inv` of the comparison isomorphism
+`TauCeti.singularCubicalHomologyIso` from singular to cubical homology, that is, the map induced on
+homology by `TauCeti.cubicalToSingular`. -/
+@[reassoc]
 theorem homologyMap_twistedCubicalToSingularMap_constant (X : TopCat.{u}) (n : ℕ) :
     HomologicalComplex.homologyMap (normalizedTwistedCubicalChainComplexConstantIso k X).inv n ≫
         HomologicalComplex.homologyMap
@@ -327,11 +336,14 @@ def twistedCubicalToSingularRelConstantHomotopy :
         twistedCubicalToSingularConstant_app, Category.assoc, Category.assoc, singularRelπ_eq])
     (π_cubicalToSingularRel k P)
 
-/-- **On a constant system, the relative comparison isomorphism with local coefficients is the
-relative comparison isomorphism without coefficients**: read through the identifications of
-relative cubical and relative singular homology with constant coefficients with the ordinary ones,
-`TopPair.twistedCubicalSingularHomologyIso` is the comparison isomorphism
-`TopPair.singularCubicalHomologyIso` from relative cubical to relative singular homology. -/
+/-- **On a constant system, the relative comparison isomorphism with local coefficients agrees
+with the inverse of the relative comparison isomorphism without coefficients**: read through the
+identifications of relative cubical and relative singular homology with constant coefficients with
+the ordinary ones,
+`TopPair.twistedCubicalSingularHomologyIso` agrees with the inverse
+`(singularCubicalHomologyIso k P n).inv` of the comparison isomorphism
+`TopPair.singularCubicalHomologyIso` from relative singular to relative cubical homology. -/
+@[reassoc]
 theorem twistedCubicalSingularHomologyIso_constant (n : ℕ) :
     HomologicalComplex.homologyMap (P.twistedCubicalChainComplexConstantIso k).inv n ≫
         (P.twistedCubicalSingularHomologyIso ((constantFunctor P.fst).obj (ModuleCat.of k k))
