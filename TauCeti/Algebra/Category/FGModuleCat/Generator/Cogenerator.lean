@@ -13,7 +13,7 @@ public import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.AdditiveClosure
 
 import Mathlib.LinearAlgebra.FreeModule.PID
 import Mathlib.RingTheory.Flat.TorsionFree
-import Mathlib.RingTheory.Finiteness.Nakayama
+import TauCeti.Algebra.Category.FGModuleCat.Injective
 import TauCeti.Algebra.Category.ModuleCat.Indecomposable
 import TauCeti.RingTheory.SimpleModule.Basic
 import TauCeti.Algebra.Subalgebra.Center
@@ -91,10 +91,6 @@ not a generator-cogenerator.
 * `FGModuleCat.not_isCoseparator_int`: `ℤ` is not a coseparator of `mod ℤ`.
 * `FGModuleCat.isAdditiveGenerator_of_nontrivial`: over a division ring, every nonzero object of
   `mod k` is an additive generator.
-* `FGModuleCat.subsingleton_of_injective_of_not_isField`: over a domain that is not a field, such
-  as `ℤ`, every injective object of `mod R` is zero.
-* `FGModuleCat.exists_smul_eq_of_injective`: an injective object of `mod R` is divisible by every
-  right non-zero-divisor.
 * `FGModuleCat.nonempty_iso_of_projective_of_indecomposable`: over a principal ideal domain, an
   indecomposable projective object of `mod R` is isomorphic to `R`.
 
@@ -231,55 +227,6 @@ theorem _root_.FGModuleCat.isAdditiveGenerator_of_nontrivial {k : Type u} [Divis
   isAdditiveGenerator_def.2 fun X ↦
     have := FGModuleCat.projective k X
     FGModuleCat.additiveClosure_of_isGenerator_of_projective M X
-
-/-- **An injective object of `mod R` is divisible by every right non-zero-divisor** of a ring
-`R`: every element is a multiple of `n` whenever right multiplication by `n` on `R` is
-injective. -/
-theorem _root_.FGModuleCat.exists_smul_eq_of_injective {R : Type u} [Ring R]
-    (I : FGModuleCat.{u} R) [Injective I] {n : R} (hn : n ∈ nonZeroDivisorsRight R) (x : I) :
-    ∃ y : I, n • y = x := by
-  -- Extend `1 ↦ x` along the monomorphism `· * n : R ⟶ R` and evaluate at `1`.
-  let m : FGModuleCat.of R R ⟶ FGModuleCat.of R R := FGModuleCat.ofHom (LinearMap.mulRight R n)
-  have : Mono m := (ObjectProperty.ι _).mono_of_mono_map ((ModuleCat.mono_iff_injective _).2
-    fun a b h ↦ (mul_cancel_right_mem_nonZeroDivisorsRight hn).1 h)
-  let g : FGModuleCat.of R R ⟶ I := FGModuleCat.ofHom (LinearMap.toSpanSingleton R I x)
-  refine ⟨(Injective.factorThru g m).hom.hom 1, ?_⟩
-  -- `n • 1 = 1 * n` is `m 1`, by the definition of `m` as
-  -- `FGModuleCat.ofHom (LinearMap.mulRight R n)`.
-  rw [← LinearMap.map_smul, smul_eq_mul, mul_one, ← one_mul n]
-  exact congr(($(Injective.comp_factorThru g m)).hom.hom 1).trans
-    (LinearMap.toSpanSingleton_apply_one R I x)
-
-section Domain
-
-variable {R : Type u} [CommRing R] [IsDomain R]
-
-/-- **`mod R` has no nonzero injective object** when `R` is a domain that is not a field, such as
-`ℤ`. -/
-theorem _root_.FGModuleCat.subsingleton_of_injective_of_not_isField (hR : ¬ IsField R)
-    (I : FGModuleCat.{u} R) [Injective I] : Subsingleton I := by
-  have hdiv (n : R) (hn : n ≠ 0) (x : I) : ∃ y : I, n • y = x :=
-    FGModuleCat.exists_smul_eq_of_injective I
-      ((mem_nonZeroDivisorsRight_iff _).2 fun a ha ↦ (mul_eq_zero.1 ha).resolve_right hn) x
-  obtain ⟨p, hp₀, hpu⟩ : ∃ p : R, p ≠ 0 ∧ ¬ IsUnit p := by
-    by_contra! h
-    exact hR ⟨exists_pair_ne R, mul_comm, fun hp ↦ (h _ hp).exists_right_inv⟩
-  -- By Nakayama's lemma, `I = p I` is killed by some `r ≡ 1 mod p`, which is nonzero as `p` is
-  -- not a unit; and every element of `I` is a multiple of `r`.
-  obtain ⟨r, hr, hr0⟩ := Submodule.exists_sub_one_mem_and_smul_eq_zero_of_fg_of_le_smul
-    (Ideal.span {p}) (⊤ : Submodule R I) Module.Finite.fg_top fun x _ ↦ by
-      obtain ⟨y, rfl⟩ := hdiv p hp₀ x
-      exact Submodule.smul_mem_smul (Ideal.mem_span_singleton_self p) Submodule.mem_top
-  have hr' : r ≠ 0 := by
-    rintro rfl
-    obtain ⟨c, hc⟩ := Ideal.mem_span_singleton'.1 hr
-    exact hpu (.of_mul_eq_one (-c) (by linear_combination -hc))
-  refine ⟨fun a b ↦ ?_⟩
-  obtain ⟨y, rfl⟩ := hdiv r hr' a
-  obtain ⟨z, rfl⟩ := hdiv r hr' b
-  rw [hr0 y trivial, hr0 z trivial]
-
-end Domain
 
 section PrincipalIdealRing
 

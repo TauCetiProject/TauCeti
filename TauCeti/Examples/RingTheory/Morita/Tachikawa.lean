@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.FGModuleCat.Generator.Cogenerator
 import Mathlib.RingTheory.Morita.Matrix
+import TauCeti.Algebra.Category.FGModuleCat.Injective
 import TauCeti.Algebra.Category.FGModuleCat.Zero
 import TauCeti.Algebra.Category.ModuleCat.CartanMap.Morita
 import TauCeti.Algebra.Category.ModuleCat.End
