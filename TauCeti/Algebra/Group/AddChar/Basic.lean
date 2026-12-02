@@ -24,6 +24,10 @@ import TauCeti.RingTheory.RootsOfUnity.Endomorphism
   the product of its values on the components.
 * `AddChar.map_eq_one_of_add_eq_zero`: an additive character trivial at `x` is trivial at every
   additive left inverse of `x`, even over a monoid.
+* `AddChar.map_neg_apply`: evaluating a character-valued character `χ : AddChar I (AddChar G M)` at
+  `-i` and `x` yields `(χ i x)⁻¹`.
+* `AddChar.exists_ne_of_separates`: a family of characters on an additive group whose common kernel
+  is trivial separates distinct points.
 * `AddChar.pow_char_eq_one`: every additive character on a ring of characteristic `p`, such as
   `ZMod p`, takes values in the `p`-th roots of unity.
 * `AddChar.pow_ringChar_eq_one`: the order of an additive character of a ring divides the
@@ -101,6 +105,26 @@ theorem AddChar.map_eq_one_of_add_eq_zero {A M : Type*} [AddMonoid A] [Monoid M]
     (ψ : AddChar A M) {x y : A} (hx : ψ x = 1) (hxy : y + x = 0) : ψ y = 1 :=
   calc ψ y = ψ y * ψ x := by rw [hx, mul_one]
     _ = 1 := by rw [← AddChar.map_add_eq_mul, hxy, AddChar.map_zero_eq_one]
+
+/-- Evaluating a character-valued additive character `χ : AddChar I (AddChar G M)` at `-i` and `x`
+yields `(χ i x)⁻¹`. -/
+@[simp]
+theorem AddChar.map_neg_apply {I G M : Type*} [AddGroup I] [AddMonoid G] [CommGroup M]
+    (χ : AddChar I (AddChar G M)) (i : I) (x : G) : χ (-i) x = (χ i x)⁻¹ :=
+  eq_inv_of_mul_eq_one_left <| by
+    rw [← _root_.mul_apply, ← AddChar.map_add_eq_mul, neg_add_cancel, AddChar.map_zero_eq_one,
+      _root_.one_apply]
+
+/-- A family of additive characters on an additive group whose common kernel is trivial separates
+distinct points. -/
+theorem AddChar.exists_ne_of_separates {I G M : Type*} [AddGroup G] [Group M]
+    {χ : I → AddChar G M} (hsep : ∀ x : G, (∀ i : I, χ i x = 1) → x = 0) {x y : G}
+    (hxy : x ≠ y) : ∃ i : I, χ i x ≠ χ i y := by
+  by_contra h
+  push Not at h
+  have hsub : x - y = 0 := hsep (x - y) fun i ↦ by
+    rw [sub_eq_add_neg, AddChar.map_add_eq_mul, AddChar.map_neg_eq_inv, h i, mul_inv_cancel]
+  exact hxy (sub_eq_zero.mp hsub)
 
 /-- **The Galois action on an additive character.** If `ψ ^ n = 1` and a monoid endomorphism `σ`
 of a domain sends a primitive `n`-th root of unity `ζ` to `ζ ^ c`, then `σ ∘ ψ = ψ ^ c`: every
