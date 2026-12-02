@@ -53,6 +53,7 @@ similitude group `GU(0)` is `Sˣ` rather than trivial.
 * `LinearMap.isometryGroup_neg`, `LinearMap.similitudeGroup_neg`: the forms `B` and `-B` have the
   same isometries and the same similitudes.
 * `LinearMap.isometryGroup_smul`: the forms `B` and `c • B` have the same isometries for a unit `c`.
+* `LinearMap.isometryGroup_flip`: the forms `B` and `B.flip` have the same isometries.
 * `LinearMap.similitudeToLinearEquiv_injective`: for a nonzero form, with multipliers in a
   cancellative ring acting on `N` without torsion, a similitude is determined by its action.
 * `LinearMap.similitudeMultiplier_surjective_of_eq_zero`: for the zero form every unit is a
@@ -103,6 +104,13 @@ theorem mem_isometryGroup_iff {e : M ≃ₗ[R] M} :
 theorem isometryGroup_map_app (e : B.isometryGroup) (x y : M) :
     B ((e : M ≃ₗ[R] M) x) ((e : M ≃ₗ[R] M) y) = B x y :=
   e.property x y
+
+/-- Exchanging the two arguments of a form does not change its isometry group. -/
+@[simp]
+theorem isometryGroup_flip : B.flip.isometryGroup = B.isometryGroup := by
+  ext e
+  simp only [mem_isometryGroup_iff, flip_apply]
+  exact forall_comm
 
 section SMul
 
