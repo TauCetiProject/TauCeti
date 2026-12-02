@@ -35,6 +35,9 @@ included where necessary.
 Along a field extension, a ramification formula `ord_w = e · ord_v` with `e > 0` makes `w` an
 extension of `v` in the sense of `Valuation.HasExtension`
 (`Valuation.HasExtension.of_ord_algebraMap_eq_mul`).
+The file also defines the valuation-power character `Valuation.powChar v u : Fˣ →* A`,
+`x ↦ u ^ WithZero.log (v x) = u ^ (-ord_v x)` (with simp lemma `Valuation.powChar_apply`),
+used to build modulus characters of the diagonal torus.
 -/
 
 public section
