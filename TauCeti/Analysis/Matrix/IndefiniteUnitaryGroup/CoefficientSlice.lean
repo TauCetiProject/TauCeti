@@ -7,14 +7,16 @@ module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.NormBall
 public import Mathlib.MeasureTheory.Integral.Pi
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
 /-!
 # Integrating decaying coefficients on translated unitary subgroups
 
-A power-decaying coefficient pulled back along a translated homomorphism is integrable. Over a
-finite product of places, keep one part of the decay exponent for integrability in each factor and
-use a lower bound for the product of matrix norms to extract the remaining decay. This gives a
-bound for each real slice in a Poincaré period, before summing over the arithmetic cosets.
+Over a finite product of groups with left-invariant measures of finite mass on the pulled-back
+unit balls, a decay exponent exceeding twice the real dimension of the matrix space pays for
+integrability in each factor. A lower bound for the product of translated operator norms extracts
+the remaining decay. This bounds each real slice in a Poincaré period before summing over the
+arithmetic cosets.
 
 The slice estimate is the analytic step of
 `New.Exchange.integrable_translatedCoeff_and_integral_norm_le` in
@@ -32,49 +34,27 @@ namespace Matrix.unitaryGroupOf
 
 variable {𝕜 : Type*} [RCLike 𝕜] {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- The inverse power of the matrix norm is integrable on a left translate of a subgroup.
-Its integral is bounded by the measure of the radius-one matrix ball about the identity times
-the covering constant, uniformly in the translate. -/
-theorem integrable_and_integral_norm_mul_rpow_neg_le {J : Matrix n n 𝕜} {G : Type*}
-    [Group G] [MeasurableSpace G] [MeasurableMul G] [TopologicalSpace G] [OpensMeasurableSpace G]
-    (ν : Measure G) [ν.IsMulLeftInvariant] (hJ : J ∈ unitary (Matrix n n 𝕜))
-    {j : G →* unitaryGroupOf J} (hj : Continuous j)
-    (hν : ν {r | ‖((j r : GL n 𝕜) : Matrix n n 𝕜) - 1‖ ≤ 1} ≠ ⊤)
-    (g : unitaryGroupOf J) {A : ℝ} (hA : 2 * finrank ℝ (Matrix n n 𝕜) < A) :
-    let f := fun r ↦ ‖(((g * j r : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜)‖ ^ (-A)
-    Integrable f ν ∧ ∫ r, f r ∂ν ≤
-      (3 ^ finrank ℝ (Matrix n n 𝕜) * A / (A - 2 * finrank ℝ (Matrix n n 𝕜))) *
-        ν.real {r | ‖((j r : GL n 𝕜) : Matrix n n 𝕜) - 1‖ ≤ 1} := by
-  dsimp only
-  have h := integrable_norm_mul_rpow_neg ν hJ hj hν g hA
-  refine ⟨h, ?_⟩
-  have hle := lintegral_norm_mul_rpow_neg_le ν hJ j g hA
-  rw [integral_eq_lintegral_of_nonneg_ae (.of_forall fun _ ↦ by positivity) h.aestronglyMeasurable]
-  have hA₀ : 0 < A := lt_of_le_of_lt (by positivity) hA
-  have hC : 0 ≤ (3 : ℝ) ^ finrank ℝ (Matrix n n 𝕜) * A / (A - 2 * finrank ℝ (Matrix n n 𝕜)) :=
-    div_nonneg (by positivity) (sub_pos.mpr hA).le
-  simpa only [measureReal_def, ENNReal.toReal_mul, ENNReal.toReal_ofReal hC] using
-    ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hν) hle
-
-/-- Integrate a coefficient over a product of left translates `rᵢ ↦ gᵢ jᵢ(rᵢ)` of homomorphisms
-into matrix unitary groups. If the coefficient on the slice is bounded by `K` times the product of
-operator norms to power `-(A + B)`, and that product of norms is at least `t > 0`, the absolute
-integral gains `t⁻ᴮ`. The exponent `A` pays for the separate integrations; `B` is available for
-summing over the translates. -/
-theorem integrable_and_integral_norm_translated_coefficient_le
+/-- An a.e. strongly measurable coefficient on a product of left translates `rᵢ ↦ gᵢ jᵢ(rᵢ)` is
+integrable over the product measure when its norm is bounded a.e. by `K` times the product of
+operator norms to power `-(A + B)`, with `A > 2 * finrank ℝ (Matrix n n 𝕜)` and `B ≥ 0`.
+The translated norms must be a.e. measurable and the left-invariant measures must give finite mass
+to the pulled-back unit balls. If the product of the norms is at least `t > 0` a.e., the integral
+of the coefficient's norm gains a factor of `t ^ (-B)`. -/
+theorem integrable_and_integral_norm_le_of_norm_mul_rpow_decay
     {ι : Type*} [Fintype ι] {J : ι → Matrix n n 𝕜}
     {G : ι → Type*} [∀ i, Group (G i)] [∀ i, MeasurableSpace (G i)] [∀ i, MeasurableMul (G i)]
-    [∀ i, TopologicalSpace (G i)] [∀ i, OpensMeasurableSpace (G i)]
-    (ν : (i : ι) → Measure (G i)) [∀ i, (ν i).IsMulLeftInvariant] [∀ i, SigmaFinite (ν i)]
+    (ν : (i : ι) → Measure (G i)) [∀ i, (ν i).IsMulLeftInvariant]
     (hJ : ∀ i, J i ∈ unitary (Matrix n n 𝕜)) (j : (i : ι) → G i →* unitaryGroupOf (J i))
-    (hj : ∀ i, Continuous (j i)) (g : (i : ι) → unitaryGroupOf (J i))
+    (g : (i : ι) → unitaryGroupOf (J i))
+    (hj : ∀ i, AEMeasurable
+      (fun r ↦ ‖((g i * j i r : unitaryGroupOf (J i)) : GL n 𝕜).val‖) (ν i))
     (hν : ∀ i, ν i {r | ‖((j i r : GL n 𝕜) : Matrix n n 𝕜) - 1‖ ≤ 1} ≠ ⊤)
     {E : Type*} [NormedAddCommGroup E] {c : ((i : ι) → G i) → E}
     (hc : AEStronglyMeasurable c (Measure.pi ν))
     {A B K t : ℝ} (hA : 2 * finrank ℝ (Matrix n n 𝕜) < A) (hB : 0 ≤ B) (ht : 0 < t)
-    (ht_le : ∀ r : (i : ι) → G i, t ≤ ∏ i,
+    (ht_le : ∀ᵐ r ∂Measure.pi ν, t ≤ ∏ i,
       ‖((g i * j i (r i) : unitaryGroupOf (J i)) : GL n 𝕜).val‖)
-    (hdecay : ∀ r : (i : ι) → G i, ‖c r‖ ≤ K * ∏ i,
+    (hdecay : ∀ᵐ r ∂Measure.pi ν, ‖c r‖ ≤ K * ∏ i,
       ‖((g i * j i (r i) : unitaryGroupOf (J i)) : GL n 𝕜).val‖ ^ (-(A + B))) :
     Integrable c (Measure.pi ν) ∧
       ∫ r, ‖c r‖ ∂Measure.pi ν ≤ K * t ^ (-B) * ∏ i,
@@ -82,32 +62,41 @@ theorem integrable_and_integral_norm_translated_coefficient_le
           (ν i).real {r | ‖((j i r : GL n 𝕜) : Matrix n n 𝕜) - 1‖ ≤ 1}) := by
   classical
   let N (i : ι) (r : G i) := ‖((g i * j i r : unitaryGroupOf (J i)) : GL n 𝕜).val‖
-  have hN (r : (i : ι) → G i) (i : ι) : 0 < N i (r i) := by
-    refine (norm_nonneg _).lt_of_ne fun h ↦ ?_
-    have hp : ∏ k, N k (r k) = 0 := Finset.prod_eq_zero (Finset.mem_univ i) h.symm
-    exact ht.not_ge (hp ▸ ht_le r)
-  have hK : 0 ≤ K := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hdecay (fun _ ↦ 1)))
-    (Finset.prod_pos fun i _ ↦ Real.rpow_pos_of_pos (hN (fun _ ↦ 1) i) _)
+  -- Norm sublevel sets exhaust each group and have finite measure by the covering bound.
+  have (i : ι) : SigmaFinite (ν i) := by
+    refine ⟨⟨⟨fun m : ℕ ↦ {r | N i r ≤ m}, fun _ ↦ trivial, ?_, ?_⟩⟩⟩
+    · intro m
+      exact (measure_setOf_norm_mul_le_le (ν i) (hJ i) (j i) (g i) (R := m) one_pos).trans_lt
+        (ENNReal.mul_lt_top ENNReal.ofReal_lt_top (hν i).lt_top)
+    · exact Set.eq_univ_of_forall fun r ↦ Set.mem_iUnion.2 (exists_nat_ge (N i r))
+  by_cases hzero : Measure.pi ν = 0
+  · have hprod : ∏ i, ν i Set.univ = 0 := by rw [← Measure.pi_univ, hzero]; simp
+    obtain ⟨i, hi, hν₀⟩ := Finset.prod_eq_zero_iff.mp hprod
+    have hfactor := Measure.measure_univ_eq_zero.mp hν₀
+    have hz : (∏ i, (3 ^ finrank ℝ (Matrix n n 𝕜) * A / (A - 2 * finrank ℝ (Matrix n n 𝕜))) *
+        (ν i).real {r | ‖((j i r : GL n 𝕜) : Matrix n n 𝕜) - 1‖ ≤ 1}) = 0 :=
+      Finset.prod_eq_zero hi (by simp [hfactor])
+    simp [hzero, hz]
+  have : (ae (Measure.pi ν)).NeBot := ae_neBot.mpr hzero
+  have hK : 0 ≤ K := by
+    obtain ⟨r, hr, hd⟩ := (ht_le.and hdecay).exists
+    simp only [Real.finsetProd_rpow _ _ (fun _ _ ↦ norm_nonneg _)] at hd
+    exact nonneg_of_mul_nonneg_left ((norm_nonneg _).trans hd)
+      (Real.rpow_pos_of_pos (ht.trans_le hr) _)
   let w (i : ι) (r : G i) := N i r ^ (-A)
   have hint (i : ι) :=
-    integrable_and_integral_norm_mul_rpow_neg_le (ν i) (hJ i) (hj i) (hν i) (g i) hA
-  have hpoint (r : (i : ι) → G i) : ‖c r‖ ≤ (K * t ^ (-B)) * ∏ i, w i (r i) := by
-    have hsplit (i : ι) : N i (r i) ^ (-(A + B)) = w i (r i) * N i (r i) ^ (-B) := by
-      rw [neg_add, Real.rpow_add (hN r i)]
-    have htail : ∏ i, N i (r i) ^ (-B) ≤ t ^ (-B) := by
-      rw [Real.finsetProd_rpow Finset.univ (fun i ↦ N i (r i)) (fun i _ ↦ (hN r i).le)]
-      exact Real.rpow_le_rpow_of_nonpos ht (ht_le r) (neg_nonpos.mpr hB)
-    calc
-      _ ≤ K * ∏ i, N i (r i) ^ (-(A + B)) := hdecay r
-      _ = (K * ∏ i, N i (r i) ^ (-B)) * ∏ i, w i (r i) := by
-        simp_rw [hsplit, Finset.prod_mul_distrib]
-        ring
-      _ ≤ _ := by gcongr
+    integrable_and_integral_norm_mul_rpow_neg_le (ν i) (hJ i) (j i) (g i) (hj i) (hν i) hA
+  have hpoint : ∀ᵐ r ∂Measure.pi ν, ‖c r‖ ≤ (K * t ^ (-B)) * ∏ i, w i (r i) := by
+    filter_upwards [ht_le, hdecay] with r hr hd
+    have hsplit := Real.finsetProd_rpow_add_le Finset.univ (x := fun i ↦ N i (r i))
+      (a := -A) (fun _ _ ↦ norm_nonneg _) (neg_nonpos.mpr hB) ht hr
+    rw [← neg_add] at hsplit
+    exact hd.trans ((mul_le_mul_of_nonneg_left hsplit hK).trans_eq (mul_assoc _ _ _).symm)
   have hprod : Integrable (fun r : (i : ι) → G i ↦ ∏ i, w i (r i)) (Measure.pi ν) :=
     Integrable.fintype_prod_dep fun i ↦ (hint i).1
   have hmajor := hprod.const_mul (K * t ^ (-B))
-  have hi := hmajor.mono' hc (ae_of_all _ hpoint)
-  refine ⟨hi, (integral_mono_ae hi.norm hmajor (ae_of_all _ hpoint)).trans ?_⟩
+  have hi := hmajor.mono' hc hpoint
+  refine ⟨hi, (integral_mono_ae hi.norm hmajor hpoint).trans ?_⟩
   rw [integral_const_mul, integral_fintype_prod_eq_prod]
   refine mul_le_mul_of_nonneg_left
     (Finset.prod_le_prod₀ (fun i _ ↦ ?_) (fun i _ ↦ ?_)) (by positivity)
