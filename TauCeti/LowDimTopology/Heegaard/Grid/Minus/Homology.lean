@@ -420,7 +420,8 @@ variable {n m : ℕ} [NeZero n] [NeZero m] {G : GridDiagram n} {G' : GridDiagram
 diagrams are related by grid moves, the homologies with `X = 0` of their Heegaard diagrams have
 the same dimension in every `(O-Maslov, Alexander)` bidegree. Unlike the hat homology, which gains
 a factor `V` with each extra pair of basepoints, the homology with one variable for each
-`O`-marking has no stabilization factor: it is `HFK⁻` of the knot. -/
+`O`-marking has no stabilization factor, in accordance with its identification with `HFK⁻` by
+Manolescu–Ozsváth–Sarkar. -/
 theorem finrank_minusHomologyGrading_piece_eq_of_movesTo (hG : G.IsKnot) (hG' : G'.IsKnot)
     (h : G.MovesTo G') (p : ℤ × ℤ) :
     Module.finrank (ZMod 2) (hG.toOddComponentGridDiagram.minusHomologyGrading.piece p) =
@@ -462,8 +463,9 @@ theorem finrank_minusHomologyGrading_piece_eq_zero_of_toGridLink_eq_unknot (hG :
     GridLink.isKnot_unknot hG h,
     GridLink.bigradedUnblockedHomologyPieceFinrank_unknot_eq_zero (ZMod 2) hp]
 
-/-- **The `U`-tower of the unknot.** For a grid diagram of the unknot, the homology with `X = 0`
-of its Heegaard diagram is nonzero in every bidegree `(-2 k, -k)`. -/
+/-- **Nonvanishing along the diagonal `(-2 k, -k)` for the unknot.** For a grid diagram of the
+unknot, the homology with `X = 0` of its Heegaard diagram is nonzero in every bidegree
+`(-2 k, -k)`. -/
 theorem finrank_minusHomologyGrading_piece_pos_of_toGridLink_eq_unknot (hG : G.IsKnot)
     (h : G.toGridLink = GridLink.unknot) (k : ℕ) :
     0 < Module.finrank (ZMod 2)
