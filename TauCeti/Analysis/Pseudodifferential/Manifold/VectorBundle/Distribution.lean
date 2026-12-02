@@ -404,12 +404,10 @@ theorem sectionPseudodifferentialCLM_zero
 theorem sectionPseudodifferentialCLM_ofReal_smul (c : ℝ) {m' : ℝ}
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (hcP : (c : ℂ) • P ∈ sectionClassicalPseudodifferentialOperators m') :
-    sectionPseudodifferentialCLM ((c : ℂ) • P) hcP = c • sectionPseudodifferentialCLM P hP :=
-  ContinuousLinearMap.ext fun s ↦ BundleTest.ext fun x ↦ by
-    rw [_root_.smul_apply, BundleTest.smul_apply, sectionPseudodifferentialCLM_apply,
-      sectionPseudodifferentialCLM_apply, LinearMap.smul_apply]
-    -- Constant complex scalars act on sections pointwise.
-    exact (RCLike.real_smul_eq_coe_smul (K := ℂ) c _).symm
+    sectionPseudodifferentialCLM ((c : ℂ) • P) hcP = c • sectionPseudodifferentialCLM P hP := by
+  ext s x
+  -- Keep the complex scalar `(c : ℂ)` on the operator side, matching the real scalar pointwise.
+  simp [-Complex.coe_smul, RCLike.real_smul_eq_coe_smul (K := ℂ)]
 
 /-- Cutting off `P` by smooth functions `f` and `g` cuts off its action on bundle tests by `f`
 and `g`. -/
@@ -491,12 +489,12 @@ theorem sectionPseudodifferentialDualCLM_id
   ext
   simp
 
-/-- The transpose of a sum is the sum of the transposes. -/
-theorem sectionPseudodifferentialDualCLM_add
+/-- The transpose of a sum is the sum of the transposes, at any orders. -/
+theorem sectionPseudodifferentialDualCLM_add {m' m'' : ℝ}
     {P' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
-    (hP' : P' ∈ sectionClassicalPseudodifferentialOperators m)
-    (hPP' : P + P' ∈ sectionClassicalPseudodifferentialOperators m := add_mem hP hP') :
+    (hP' : P' ∈ sectionClassicalPseudodifferentialOperators m')
+    (hPP' : P + P' ∈ sectionClassicalPseudodifferentialOperators m'') :
     sectionPseudodifferentialDualCLM (G := G) (P + P') hPP' =
       sectionPseudodifferentialDualCLM P hP + sectionPseudodifferentialDualCLM P' hP' := by
   ext

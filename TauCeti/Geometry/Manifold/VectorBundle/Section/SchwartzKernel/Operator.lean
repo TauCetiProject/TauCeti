@@ -40,7 +40,9 @@ of `A` and `f₁ A g₁` agree on the tests `(f ⊗ g) Φ`
 bundle tests over a single manifold `M`, each point `(x, y)` off the diagonal then has a
 neighbourhood on which `K_A` is the kernel of `f₁ A g₁` for cutoffs `f₁`, `g₁` with disjoint
 supports (`ContinuousLinearMap.exists_sectionSchwartzKernel_eq_of_ne`). If `A` is local, as
-differential operators are, then `f₁ A g₁ = 0`, so `K_A` is supported on the diagonal
+differential operators are, then `f₁ A g₁ = 0`
+(`TauCeti.BundleTest.smulLeftCLM_comp_comp_smulLeftCLM_eq_zero_of_disjoint`), so `K_A` is
+supported on the diagonal
 (`ContinuousLinearMap.dsupport_sectionSchwartzKernel_subset_diagonal`).
 
 ## Main declarations
@@ -231,20 +233,10 @@ theorem dsupport_sectionSchwartzKernel_subset_diagonal
   rintro ⟨x, y⟩ hp
   by_contra hxy
   obtain ⟨f₁, g₁, hfg, U, hU, hK⟩ := exists_sectionSchwartzKernel_eq_of_ne A hxy
-  -- The cut-off operator `f₁ A g₁` is zero, since `f₁` and `g₁` have disjoint supports.
-  have hA0 : smulLeftCLM f₁ ∘L A ∘L smulLeftCLM g₁ = 0 := by
-    refine ContinuousLinearMap.ext fun t ↦ BundleTest.ext fun z ↦ ?_
-    rw [comp_apply, comp_apply, smulLeftCLM_apply, _root_.zero_apply,
-      BundleTest.zero_apply]
-    by_cases hz : z ∈ tsupport f₁
-    · refine (congrArg _ (hloc _ z ?_)).trans (smul_zero _)
-      filter_upwards [(isClosed_tsupport _).isOpen_compl.mem_nhds
-        (hfg.notMem_of_mem_left hz)] with w hw
-      simp [image_eq_zero_of_notMem_tsupport hw]
-    · simp [image_eq_zero_of_notMem_tsupport hz]
   refine notMem_dsupport_iff.2 ⟨interior U, isOpen_interior,
     mem_interior_iff_mem_nhds.2 hU, isVanishingOn_iff.2 fun Φ hΦ ↦ ?_⟩ hp
-  rw [hK Φ (hΦ.trans interior_subset), hA0, sectionSchwartzKernel_zero,
+  rw [hK Φ (hΦ.trans interior_subset),
+    smulLeftCLM_comp_comp_smulLeftCLM_eq_zero_of_disjoint hloc hfg, sectionSchwartzKernel_zero,
     _root_.zero_apply]
 
 end Diagonal
