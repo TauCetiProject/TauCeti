@@ -7,8 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.SimpleModule.Isotypic
-public import TauCeti.Algebra.Module.Submodule.LinearMap
 import Mathlib.RingTheory.Noetherian.Basic
+import TauCeti.Algebra.Module.Submodule.LinearMap
 
 /-!
 # Hom spaces and direct sums of isotypic components
@@ -21,21 +21,21 @@ semisimple module is the internal direct sum of its isotypic components. When th
 many components, for instance when the module is Noetherian, composing with
 `DFinsupp.linearEquivFunOnFintype` presents it as their product.
 
-Maps from a simple module `S` into `M` land in its `S`-isotypic component. Restricting the
-codomain therefore gives an equivalence of hom spaces, without any semisimplicity or
-finiteness assumption on `M`. A map from a simple module into an isotypic module of a different
-type is zero (`IsIsotypicOfType.linearMap_eq_zero`). The isotypic components of pairwise
-non-isomorphic simple modules are independent (`TauCeti.iSupIndep_isotypicComponent`); this is the
-indexed form of Mathlib's `sSupIndep_isotypicComponents`, allowing types that do not occur in the
-module. In particular, the isotypic components of two non-isomorphic simple modules are disjoint
+Maps from a simple module `S` into `M` land in its `S`-isotypic component
+(`LinearMap.apply_mem_isotypicComponent`). Restricting the codomain therefore gives an
+equivalence of hom spaces, `Submodule.linearMapSubtypeEquiv` applied to that fact, without any
+semisimplicity or finiteness assumption on `M`; in particular it preserves `finrank`
+(`TauCeti.finrank_linearMap_isotypicComponent`). A map from a simple module into an isotypic
+module of a different type is zero (`IsIsotypicOfType.linearMap_eq_zero`). The isotypic
+components of pairwise non-isomorphic simple modules are independent
+(`TauCeti.iSupIndep_isotypicComponent`); this is the indexed form of Mathlib's
+`sSupIndep_isotypicComponents`, allowing types that do not occur in the module. In particular,
+the isotypic components of two non-isomorphic simple modules are disjoint
 (`TauCeti.disjoint_isotypicComponent`), and a Noetherian module receives nonzero maps from only
 finitely many of a family of pairwise non-isomorphic simple modules
 (`TauCeti.finite_setOf_nontrivial_linearMap`).
 
 ## Main definitions
-
-* `TauCeti.linearMapIsotypicComponentEquiv`: the hom space from `S` into its isotypic component
-  is linearly equivalent to the hom space from `S` into the ambient module.
 
 * `IsSemisimpleModule.linearEquivIsotypicComponents`: a semisimple module is linearly
   equivalent to the direct sum of its isotypic components.
@@ -90,40 +90,15 @@ theorem _root_.LinearMap.apply_mem_isotypicComponent (f : S →ₗ[R] M) (s : S)
   rw [isotypicComponent_self_eq_top] at h
   exact h Submodule.mem_top
 
-variable (k : Type*) [Semiring k] [SMul k R] [Module k M] [IsScalarTower k R M]
-  [SMulCommClass R k M]
-
-/-- Composition with the inclusion of the `S`-isotypic component is an equivalence of hom
-spaces out of the simple module `S`. Its inverse corestricts a map to that component.
-The equivalence is linear over the scalar semiring acting on the target. -/
-def linearMapIsotypicComponentEquiv :
-    (S →ₗ[R] isotypicComponent R M S) ≃ₗ[k] (S →ₗ[R] M) :=
-  (isotypicComponent R M S).linearMapSubtypeEquiv k LinearMap.apply_mem_isotypicComponent
-
-/-- The forward equivalence composes a map into the isotypic component with its inclusion
-into the ambient module. -/
-@[simp]
-theorem linearMapIsotypicComponentEquiv_apply
-    (f : S →ₗ[R] isotypicComponent R M S) (s : S) :
-    linearMapIsotypicComponentEquiv k f s = f s := by
-  simp [linearMapIsotypicComponentEquiv]
-
-/-- The inverse equivalence corestricts a map into the ambient module to its isotypic
-component, preserving its values. -/
-@[simp]
-theorem linearMapIsotypicComponentEquiv_symm_apply (f : S →ₗ[R] M) (s : S) :
-    (linearMapIsotypicComponentEquiv k).symm f s =
-      ⟨f s, f.apply_mem_isotypicComponent s⟩ :=
-  Subtype.ext <| Submodule.coe_linearMapSubtypeEquiv_symm_apply k _ _ f s
-
-variable {k} in
 /-- The `finrank` of a hom space out of `S` is unchanged by restricting the target to its
 `S`-isotypic component, because every map out of `S` lands there. The scalar semiring acts only
 on the target; no field or scalar action on `S` is needed. -/
 @[simp]
-theorem finrank_linearMap_isotypicComponent :
+theorem finrank_linearMap_isotypicComponent {k : Type*} [Semiring k] [SMul k R] [Module k M]
+    [IsScalarTower k R M] [SMulCommClass R k M] :
     Module.finrank k (S →ₗ[R] isotypicComponent R M S) = Module.finrank k (S →ₗ[R] M) :=
-  (linearMapIsotypicComponentEquiv k).finrank_eq
+  ((isotypicComponent R M S).linearMapSubtypeEquiv k
+    LinearMap.apply_mem_isotypicComponent).finrank_eq
 
 end Hom
 
