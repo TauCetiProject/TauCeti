@@ -165,7 +165,8 @@ theorem _root_.Submodule.weakModuleHom_qext (p : Submodule R M) (hB : B.IsStable
 
 namespace Hom
 
-/-- A morphism vanishes on a stable subspace exactly when it factors uniquely through its quotient. -/
+/-- A morphism vanishes on a stable subspace exactly when it factors uniquely through
+its quotient. -/
 theorem le_ker_iff_existsUnique_comp_quotientProjection_eq (f : Hom B C)
     (p : Submodule R M) (hB : B.IsStable p) :
     p ≤ LinearMap.ker f.toLinearMap ↔
