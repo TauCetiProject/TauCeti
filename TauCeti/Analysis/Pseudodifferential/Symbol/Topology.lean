@@ -45,6 +45,9 @@ The main results are:
 * `TauCeti.Symbol.continuous_of_seminorm_sub_le`: a family of symbols is continuous when the
   seminorms of its differences are dominated by seminorms of the differences of a continuous
   family;
+* `TauCeti.Symbol.tendsto_inclusion_of_continuousAt_mixedDeriv`: a parameter family of symbols of
+  order `m` with jointly continuous mixed derivatives and locally uniform estimates converges in
+  the symbols of every order `m' > m`;
 * `TauCeti.Symbol.isUniform_iff_bddAbove_seminorm`: a symbol is uniform exactly when its seminorms
   are bounded independently of the compact set.
 * `TauCeti.Symbol.seminorm_comp_le`: the Leibniz estimate bounding the seminorms of a composition
@@ -410,6 +413,121 @@ theorem continuous_of_seminorm_sub_le {V' W' : Type*} [NormedAddCommGroup V'] [N
   have key : Tendsto (fun t ↦ Symbol.seminorm L α β (F t - F t₀)) (𝓝 t₀) (𝓝 0) :=
     squeeze_zero (fun _ ↦ apply_nonneg _ _) (fun t ↦ hC t t₀) hP
   simpa only [seminormFamily_apply] using (tendsto_order.1 key).2 ε hε
+
+section LargerOrder
+
+open Filter Topology
+
+variable {Y : Type*} [TopologicalSpace Y] {b : Y → Symbol n V W m} {y₀ : Y}
+
+/-- **High frequencies.** If the estimates of order `m` on a compact set `K` of positions hold
+with one constant for all `y` near `y₀`, then at large frequencies the mixed derivatives of `b y`
+and `b y₀` differ by little relative to the weight of any order `m' > m`. -/
+private theorem exists_eventually_norm_mixedDeriv_sub_le_of_le_norm (h : m < m')
+    {K : Set (CoordinateSpace n)} {α β : List (Fin n)}
+    (hbound : ∃ C : ℝ, 0 ≤ C ∧ ∀ᶠ y in 𝓝 y₀, ∀ x ∈ K, ∀ ξ,
+      ‖mixedDeriv α β (b y).coefficient x ξ‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2))
+    {ε : ℝ} (hε : 0 < ε) :
+    ∃ R : ℝ, ∀ᶠ y in 𝓝 y₀, ∀ x ∈ K, ∀ ξ, R ≤ ‖ξ‖ →
+      ‖mixedDeriv α β (b y).coefficient x ξ - mixedDeriv α β (b y₀).coefficient x ξ‖ ≤
+        ε * (1 + ‖ξ‖ ^ 2) ^ ((m' - β.length) / 2) := by
+  obtain ⟨C, hC0, hC⟩ := hbound
+  -- Past a radius `R`, the factor `R ^ (m - m')` bounding `⟨ξ⟩ ^ (m - m')` is small.
+  obtain ⟨R, hR0, hR⟩ : ∃ R : ℝ, 0 < R ∧ 2 * C * R ^ (m - m') ≤ ε := by
+    have ht : Tendsto (fun R : ℝ ↦ 2 * C * R ^ (m - m')) atTop (𝓝 0) := by
+      simpa [neg_sub] using (tendsto_rpow_neg_atTop (sub_pos.2 h)).const_mul (2 * C)
+    exact ((ht.eventually (ge_mem_nhds hε)).and (eventually_gt_atTop 0)).exists.imp
+      fun R hR ↦ ⟨hR.2, hR.1⟩
+  refine ⟨R, ?_⟩
+  filter_upwards [hC] with y hy x hx ξ hξ
+  have hweight := rpow_weight_le_rpow_mul_rpow_weight (s := m - β.length)
+    (s' := m' - β.length) hR0 hξ (by linarith)
+  rw [show m - β.length - (m' - β.length) = m - m' by ring] at hweight
+  calc ‖mixedDeriv α β (b y).coefficient x ξ - mixedDeriv α β (b y₀).coefficient x ξ‖
+      ≤ ‖mixedDeriv α β (b y).coefficient x ξ‖ + ‖mixedDeriv α β (b y₀).coefficient x ξ‖ :=
+        norm_sub_le _ _
+    _ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2) + C * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2) :=
+        add_le_add (hy x hx ξ) (hC.self_of_nhds x hx ξ)
+    _ ≤ 2 * C * (R ^ (m - m') * (1 + ‖ξ‖ ^ 2) ^ ((m' - β.length) / 2)) := by
+        rw [← two_mul, ← mul_assoc]
+        exact mul_le_mul_of_nonneg_left hweight (by linarith)
+    _ = (2 * C * R ^ (m - m')) * (1 + ‖ξ‖ ^ 2) ^ ((m' - β.length) / 2) := by ring
+    _ ≤ ε * (1 + ‖ξ‖ ^ 2) ^ ((m' - β.length) / 2) :=
+        mul_le_mul_of_nonneg_right hR (rpow_weight_pos ξ _).le
+
+/-- **Bounded frequencies.** If a mixed derivative of `b y` is jointly continuous at every point
+`(y₀, x, ξ)`, then for `y` near `y₀` it is uniformly close to that of `b y₀` on a compact set of
+positions and a ball of frequencies, relative to the weight of any order `m'`. -/
+private theorem eventually_norm_mixedDeriv_sub_le_of_norm_le {α β : List (Fin n)}
+    (hcont : ∀ q : CoordinateSpace n × CoordinateSpace n,
+      ContinuousAt (fun p : Y × (CoordinateSpace n × CoordinateSpace n) ↦
+        mixedDeriv α β (b p.1).coefficient p.2.1 p.2.2) (y₀, q))
+    {K : Set (CoordinateSpace n)} (hK : IsCompact K) (R : ℝ) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ y in 𝓝 y₀, ∀ x ∈ K, ∀ ξ, ‖ξ‖ ≤ R →
+      ‖mixedDeriv α β (b y).coefficient x ξ - mixedDeriv α β (b y₀).coefficient x ξ‖ ≤
+        ε * (1 + ‖ξ‖ ^ 2) ^ ((m' - β.length) / 2) := by
+  -- Divide the jets by the positive continuous weight, and use the tube lemma on the compact set
+  -- `K × closedBall 0 R`.
+  obtain ⟨w, hw⟩ : ∃ w : CoordinateSpace n → ℝ,
+      w = fun ξ ↦ (1 + ‖ξ‖ ^ 2) ^ ((m' - β.length) / 2) := ⟨_, rfl⟩
+  have hwpos (ξ : CoordinateSpace n) : 0 < w ξ := hw ▸ rpow_weight_pos ξ _
+  have hwc : Continuous w := hw ▸ (continuous_const.add (continuous_norm.pow 2)).rpow_const
+    fun ξ ↦ Or.inl (ne_of_gt (by positivity : (0 : ℝ) < 1 + ‖ξ‖ ^ 2))
+  obtain ⟨g, hg⟩ : ∃ g : Y × (CoordinateSpace n × CoordinateSpace n) → V →L[ℂ] W,
+      g = fun p ↦ (w p.2.2)⁻¹ • mixedDeriv α β (b p.1).coefficient p.2.1 p.2.2 := ⟨_, rfl⟩
+  have hgc (q : CoordinateSpace n × CoordinateSpace n) : ContinuousAt g (y₀, q) :=
+    hg ▸ ((hwc.comp (continuous_snd.comp continuous_snd)).inv₀
+      fun p ↦ (hwpos p.2.2).ne').continuousAt.smul (hcont q)
+  have hQ : IsCompact (K ×ˢ Metric.closedBall (0 : CoordinateSpace n) R) :=
+    hK.prod (isCompact_closedBall 0 R)
+  have hev := hQ.eventually_forall_of_forall_eventually (x₀ := y₀)
+    (P := fun y q ↦ dist (g (y, q)) (g (y₀, q)) < ε) fun q _ ↦ by
+      have h1 : Tendsto (fun z : Y × (CoordinateSpace n × CoordinateSpace n) ↦
+          dist (g (z.1, z.2)) (g (y₀, z.2))) (𝓝 (y₀, q)) (𝓝 0) := by
+        simpa using (hgc q).tendsto.dist
+          (((hgc q).comp_of_eq ((continuous_const (y := y₀)).prodMk continuous_snd).continuousAt
+            rfl).tendsto)
+      exact h1.eventually (gt_mem_nhds hε)
+  filter_upwards [hev] with y hy x hx ξ hξ
+  have hd := hy (x, ξ) ⟨hx, by simpa using hξ⟩
+  rw [dist_eq_norm] at hd
+  have heq : mixedDeriv α β (b y).coefficient x ξ - mixedDeriv α β (b y₀).coefficient x ξ =
+      w ξ • (g (y, (x, ξ)) - g (y₀, (x, ξ))) := by
+    simp only [hg, ← smul_sub, smul_smul, mul_inv_cancel₀ (hwpos ξ).ne', one_smul]
+  have hwξ : w ξ = (1 + ‖ξ‖ ^ 2) ^ ((m' - β.length) / 2) := by rw [hw]
+  rw [heq, norm_smul, Real.norm_of_nonneg (hwpos ξ).le, mul_comm, hwξ]
+  exact mul_le_mul_of_nonneg_right hd.le (hwξ ▸ hwpos ξ).le
+
+/-- **Convergence in larger orders.** Let `b y` be symbols of order `m` depending on a parameter
+`y`. If every mixed derivative is jointly continuous in `y` and `(x, ξ)` at each point `(y₀, x, ξ)`,
+and the estimates of order `m` on each compact set of positions hold with one constant for all `y`
+near `y₀`, then `b y → b y₀` in the symbols of every order `m' > m`. At large frequencies the
+difference has order `m`, so it is small relative to `⟨ξ⟩ ^ m'`; at bounded frequencies the mixed
+derivatives are uniformly continuous on compact sets. The convergence may fail in order `m`. -/
+theorem tendsto_inclusion_of_continuousAt_mixedDeriv (h : m < m')
+    (hcont : ∀ (α β : List (Fin n)) (q : CoordinateSpace n × CoordinateSpace n),
+      ContinuousAt (fun p : Y × (CoordinateSpace n × CoordinateSpace n) ↦
+        mixedDeriv α β (b p.1).coefficient p.2.1 p.2.2) (y₀, q))
+    (hbound : ∀ K : Set (CoordinateSpace n), IsCompact K → ∀ α β : List (Fin n),
+      ∃ C : ℝ, 0 ≤ C ∧ ∀ᶠ y in 𝓝 y₀, ∀ x ∈ K, ∀ ξ,
+        ‖mixedDeriv α β (b y).coefficient x ξ‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2)) :
+    Tendsto (fun y ↦ inclusion h.le (b y)) (𝓝 y₀) (𝓝 (inclusion h.le (b y₀))) := by
+  rw [withSeminorms.tendsto_nhds]
+  rintro ⟨K, α, β⟩ ε hε
+  obtain ⟨R, hR⟩ := exists_eventually_norm_mixedDeriv_sub_le_of_le_norm h
+    (hbound K K.isCompact α β) (half_pos hε)
+  filter_upwards [hR, eventually_norm_mixedDeriv_sub_le_of_norm_le (m' := m') (hcont α β)
+    K.isCompact R (half_pos hε)] with y hyR hy
+  rw [seminormFamily_apply]
+  refine lt_of_le_of_lt (seminorm_le_bound K α β _ (half_pos hε).le fun x hx ξ ↦ ?_)
+    (half_lt_self hε)
+  rw [coefficient_sub, coefficient_inclusion, coefficient_inclusion, sub_eq_add_neg,
+    mixedDeriv_add (b y).contDiff_coefficient (b := -(b y₀).coefficient)
+      (b y₀).contDiff_coefficient.neg, mixedDeriv_neg, ← sub_eq_add_neg]
+  rcases le_or_gt R ‖ξ‖ with hξ | hξ
+  exacts [hyR x hx ξ hξ, hy x hx ξ hξ.le]
+
+end LargerOrder
 
 end Topology
 

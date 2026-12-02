@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Quantization
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Integral
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
 
 /-!
 # Parameter integration and quantization
@@ -149,13 +150,8 @@ theorem quantizeSchwartzValue_integral_of_uniform_bound
     quantizeSchwartzValue (fun p ↦ ∫ y, a y p ∂μ) u x =
       ∫ y, quantizeSchwartzValue (a y) u x ∂μ := by
   obtain ⟨C, -, h⟩ := hbound
-  refine quantizeSchwartzValue_integral_of_integrable_bound μ a u x ?_ (integrable_const C) h
-  borelize (V →L[ℂ] W)
-  refine (stronglyMeasurable_iff_measurable_separable.2 ⟨hc.measurable, ?_⟩).aestronglyMeasurable
-  -- The continuous image of the sigma-compact parameter/frequency space is separable.
-  obtain ⟨K, hK, hcover⟩ := isSigmaCompact_range hc
-  rw [← hcover]
-  exact TopologicalSpace.IsSeparable.iUnion (fun k ↦ (hK k).isSeparable)
+  exact quantizeSchwartzValue_integral_of_integrable_bound μ a u x
+    hc.stronglyMeasurable_of_sigmaCompactSpace.aestronglyMeasurable (integrable_const C) h
 
 end Coefficients
 
