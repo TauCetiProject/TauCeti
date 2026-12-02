@@ -40,7 +40,7 @@ variable {ι : Type*} {V W : ι → Type*} [∀ i, AddCommGroup (V i)] [∀ i, M
 
 /-- The almost complex structure on the product `∀ i, V i` of a family of real vector spaces with
 almost complex structures `J i`, acting coordinatewise by `(v i)ᵢ ↦ (J i (v i))ᵢ`. -/
-@[expose] def pi (J : ∀ i, AlmostComplexStructure (V i)) :
+def pi (J : ∀ i, AlmostComplexStructure (V i)) :
     AlmostComplexStructure (∀ i, V i) where
   toLinearMap := LinearMap.piMap fun i ↦ (J i).toLinearMap
   square_neg := by
@@ -50,12 +50,11 @@ almost complex structures `J i`, acting coordinatewise by `(v i)ᵢ ↦ (J i (v 
 @[simp]
 lemma pi_toLinearMap (J : ∀ i, AlmostComplexStructure (V i)) :
     (pi J).toLinearMap = LinearMap.piMap fun i ↦ (J i).toLinearMap :=
-  rfl
+  (rfl)
 
-@[simp]
 lemma pi_apply (J : ∀ i, AlmostComplexStructure (V i)) (v : ∀ i, V i) (i : ι) :
     pi J v i = J i (v i) :=
-  rfl
+  (rfl)
 
 /-- **Coordinatewise maps of complex-linear maps are complex linear.** If every `F i` intertwines
 `J i` and `J' i`, then `LinearMap.piMap F` intertwines the product structures `pi J` and

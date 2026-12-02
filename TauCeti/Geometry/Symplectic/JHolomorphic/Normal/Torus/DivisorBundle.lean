@@ -9,6 +9,8 @@ public import TauCeti.Analysis.Fredholm.Pi
 public import TauCeti.Analysis.Normed.Operator.Banach
 public import TauCeti.Geometry.Symplectic.AlmostComplex.Pi
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Flat
+import TauCeti.Analysis.Complex.QuasiPeriodic.CauchyRiemann
+import TauCeti.Logic.Function.Basic
 
 /-!
 # The leading operator of the divisor bundle of a flat torus
@@ -139,18 +141,8 @@ theorem bijective_torusDivisorOperator_iff {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp
     (hp_top : p ≠ ⊤) :
     Function.Bijective (torusDivisorOperator A c m p) ↔
       ∀ j : Fin m, ∃ γ ∈ Λ, ∀ n : ℤ, (((j : ℕ) + 1 : ℂ) * c * conj γ).im ≠ n * Real.pi := by
-  rw [torusDivisorOperator, ContinuousLinearMap.coe_piMap']
-  refine ⟨fun h j ↦ (bijective_torusCauchyRiemannSobolevL_const_iff A _ hp hp_top).1
-    ⟨fun x y hxy ↦ ?_, fun z ↦ ?_⟩, fun h ↦ Function.Bijective.piMap fun j ↦
-      (bijective_torusCauchyRiemannSobolevL_const_iff A _ hp hp_top).2 (h j)⟩
-  · -- The summand `j` of the product sends `x` and `y` placed in coordinate `j` to the same image.
-    have hsingle := h.1 (a₁ := Pi.single j x) (a₂ := Pi.single j y) <| funext fun i ↦ by
-      rcases eq_or_ne i j with rfl | hi
-      · simpa using hxy
-      · simp [Pi.single_eq_of_ne hi]
-    simpa using congrFun hsingle j
-  · obtain ⟨σ, hσ⟩ := h.2 (Pi.single j z)
-    exact ⟨σ j, by simpa using congrFun hσ j⟩
+  rw [torusDivisorOperator, ContinuousLinearMap.coe_piMap', Pi.map_bijective]
+  exact forall_congr' fun _ ↦ bijective_torusCauchyRiemannSobolevL_const_iff A _ hp hp_top
 
 /-- **The leading operator of the divisor bundle of a flat line of irrational holonomy is
 bijective**, on every finite cover. Let `Im (c conj ω₀) / π` be irrational for a period `ω₀` of a
@@ -160,12 +152,10 @@ line has nontrivial holonomy on `ℂ ⧸ Λ`. -/
 theorem bijective_torusDivisorOperator_of_irrational (hω₀L : ω₀ ∈ L)
     (hω₀ : Irrational ((c * conj ω₀).im / Real.pi)) (hidx : Λ.relIndex L ≠ 0) {p : ℝ≥0∞}
     [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ ⊤) :
-    Function.Bijective (torusDivisorOperator A c m p) := by
-  rw [torusDivisorOperator, ContinuousLinearMap.coe_piMap']
-  refine Function.Bijective.piMap fun j ↦ ?_
-  have h := bijective_torusCauchyRiemannSobolevL_of_irrational A hω₀L hω₀ hidx
-    (j := (j : ℤ) + 1) (by omega) (κ := 0) (fun _ _ ↦ ⟨0, by simp⟩) hp hp_top
-  simpa using h
+    Function.Bijective (torusDivisorOperator A c m p) :=
+  (bijective_torusDivisorOperator_iff A m hp hp_top).2 fun j ↦ by
+    simpa using exists_mem_forall_im_mul_conj_ne_of_irrational (κ := 0) (j := (j : ℤ) + 1)
+      hω₀L hω₀ hidx (by omega) fun _ _ ↦ ⟨0, by simp⟩
 
 /-- **The leading complex inverse of the divisor bundle.** For irrational holonomy, the leading
 operator `⊕_{j=1}^m (∂bar + j c)` of the divisor bundle on `ℂ ⧸ Λ`, `1 < p < ∞`, is invertible as a
