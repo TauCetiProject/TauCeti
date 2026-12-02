@@ -23,7 +23,9 @@ space, such as translations, convolutions and Fourier multipliers, act on `Lᵖ(
 `TauCeti.WeakDerivStep.topBaseL` is the same field as a class in `Lᵖ(μ; F)`, with the same
 representative. In the same way, `TauCeti.WeakDerivStep.topWeakFDerivL` is its weak derivative as a
 class in `Lᵖ(μ; E →L[ℝ] F)`; it is a weak derivative of the field in `Lᵖ(μ; F)`
-(`TauCeti.WeakDerivStep.hasWeakFDerivOn_topBaseL`).
+(`TauCeti.WeakDerivStep.hasWeakFDerivOn_topBaseL`). Conversely, `TauCeti.WeakDerivStep.mkTop` builds
+an element of the graph from a field in `Lᵖ(μ; F)` and a weak derivative of it in
+`Lᵖ(μ; E →L[ℝ] F)`.
 
 Convolution with a compactly supported `C¹` kernel maps all of `Lᵖ(μ; F)` into the first-order
 Sobolev space (`TauCeti.WeakDerivStep.exists_topBaseL_eq_convolutionLp`).
@@ -118,6 +120,28 @@ theorem hasWeakFDerivOn_topBaseL [IsLocallyFiniteMeasure μ]
     (base : X →L[ℝ] Lp F p (μ.restrict (⊤ : Opens E))) (u : WeakDerivStep μ ⊤ p base) :
     HasWeakFDerivOn μ ⊤ (topBaseL base u) (topWeakFDerivL base u) := by
   simpa only [coeFn_topBaseL, coeFn_topWeakFDerivL] using hasWeakFDerivOn_base_prev base u
+
+/-- The element of the whole-space graph over `Lᵖ(μ; F)` with field `f ∈ Lᵖ(μ; F)` and weak
+derivative `D ∈ Lᵖ(μ; E →L[ℝ] F)`, transported along `μ = μ.restrict ⊤`. -/
+def mkTop (f : Lp F p μ) (D : Lp (E →L[ℝ] F) p μ) (h : HasWeakFDerivOn μ ⊤ f D) :
+    WeakDerivStep μ ⊤ p (ContinuousLinearMap.id ℝ (Lp F p (μ.restrict (⊤ : Opens E)))) :=
+  mk _ (castLpₗᵢ (𝕜 := ℝ) (Measure.restrict_coe_opens_top μ).symm f)
+    (castLpₗᵢ (𝕜 := ℝ) (Measure.restrict_coe_opens_top μ).symm D) <| by
+    rw [ContinuousLinearMap.id_apply, funext (coeFn_castLpₗᵢ (𝕜 := ℝ) _ f),
+      funext (coeFn_castLpₗᵢ (𝕜 := ℝ) _ D)]
+    exact h
+
+/-- The field of `mkTop f D h` in `Lᵖ(μ; F)` is `f`. -/
+theorem topBaseL_mkTop (f : Lp F p μ) (D : Lp (E →L[ℝ] F) p μ) (h : HasWeakFDerivOn μ ⊤ f D) :
+    topBaseL _ (mkTop f D h) = f := by
+  rw [topBaseL_apply, mkTop, prev_mk, ContinuousLinearMap.id_apply,
+    ← castLpₗᵢ_symm (Measure.restrict_coe_opens_top μ), LinearIsometryEquiv.apply_symm_apply]
+
+/-- The weak derivative of `mkTop f D h` in `Lᵖ(μ; E →L[ℝ] F)` is `D`. -/
+theorem topWeakFDerivL_mkTop (f : Lp F p μ) (D : Lp (E →L[ℝ] F) p μ)
+    (h : HasWeakFDerivOn μ ⊤ f D) : topWeakFDerivL _ (mkTop f D h) = D := by
+  rw [topWeakFDerivL_apply, mkTop, weakFDeriv_mk,
+    ← castLpₗᵢ_symm (Measure.restrict_coe_opens_top μ), LinearIsometryEquiv.apply_symm_apply]
 
 end Field
 

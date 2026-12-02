@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.SkewAdjoint
+public import TauCeti.Analysis.PDE.Incompressible.Sobolev
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.GradientEnergy
+import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # The gradient energy of a solenoidal field in dimensions two and three
@@ -27,8 +29,11 @@ by a vector, and the identity takes its classical forms:
   always exists: its coordinates are the differences of opposite entries of `U`
   (`TauCeti.sub_adjoint_apply_eq_euclideanCrossProduct`).
 
-These are the identities `‖∇u‖₂ = ‖ω‖₂` and `‖∇u‖₂ = ‖curl u‖₂` on `H¹_σ`. Both fail without
-`div u = 0`: a gradient field has no vorticity.
+These are the identities `‖∇u‖₂ = ‖ω‖₂` and `‖∇u‖₂ = ‖curl u‖₂` on `H¹_σ`, stated for
+`u : TauCeti.SolenoidalW1p E 2 μ` with these canonical vorticities in
+`TauCeti.SolenoidalW1p.integral_sq_hilbertSchmidtNorm_weakFDeriv_eq_integral_sq` and
+`TauCeti.SolenoidalW1p.integral_sq_hilbertSchmidtNorm_weakFDeriv_eq_integral_norm_sq`. Both fail
+without `div u = 0`: a gradient field has no vorticity.
 
 ## References
 
@@ -67,6 +72,24 @@ theorem IsSolenoidalOn.integral_sq_hilbertSchmidtNorm_eq_integral_sq
       rw [hx, o.sq_hilbertSchmidtNorm_smul_rightAngleRotation]), integral_const_mul]
   ring
 
+namespace SolenoidalW1p
+
+/-- **The gradient energy on `H¹_σ` of an oriented plane is the enstrophy.** For `u ∈ H¹_σ(E)`,
+`∫ ‖∇u‖_HS² dμ = ∫ ω² dμ` for the scalar vorticity `ω = -trace (J ∇u)` of `u`, where `J` is the
+quarter turn of the orientation `o`. -/
+theorem integral_sq_hilbertSchmidtNorm_weakFDeriv_eq_integral_sq (o : Orientation ℝ E (Fin 2))
+    (u : SolenoidalW1p E 2 μ) :
+    ∫ x, (WeakDerivStep.weakFDeriv _ (subtypeₗᵢ E 2 μ u) x).hilbertSchmidtNorm ^ 2 ∂μ =
+      ∫ x, (-LinearMap.trace ℝ E ((o.rightAngleRotation : E →L[ℝ] E) ∘L
+        WeakDerivStep.weakFDeriv _ (subtypeₗᵢ E 2 μ u) x : E →L[ℝ] E)) ^ 2 ∂μ :=
+  (mem_solenoidalW1pSubmodule_iff_isSolenoidalOn.1 u.subtypeₗᵢ_mem)
+    |>.integral_sq_hilbertSchmidtNorm_eq_integral_sq
+      (WeakDerivStep.hasWeakFDerivOn_base_prev _ (subtypeₗᵢ E 2 μ u))
+      (Lp.memLp_of_restrict_coe_opens_top _) (Lp.memLp_of_restrict_coe_opens_top _)
+      (.of_forall fun _ ↦ o.sub_adjoint_eq_neg_trace_smul_rightAngleRotation _)
+
+end SolenoidalW1p
+
 end Plane
 
 /-- **The gradient energy of a solenoidal field in `ℝ³` is the squared `L²` norm of its curl.** Let
@@ -85,5 +108,27 @@ theorem IsSolenoidalOn.integral_sq_hilbertSchmidtNorm_eq_integral_norm_sq
     integral_congr_ae (hω.mono fun x hx ↦
       sq_hilbertSchmidtNorm_eq_of_apply_eq_euclideanCrossProduct hx), integral_const_mul]
   ring
+
+/-- **The gradient energy on `H¹_σ(ℝ³)` is the squared `L²` norm of the curl.** For
+`u ∈ H¹_σ(ℝ³)`, `∫ ‖∇u‖_HS² dμ = ∫ ‖curl u‖² dμ`, where
+`curl u = (∂₁u₂ - ∂₂u₁, ∂₂u₀ - ∂₀u₂, ∂₀u₁ - ∂₁u₀)` is read off the entries of the weak
+derivative `∇u`. -/
+theorem SolenoidalW1p.integral_sq_hilbertSchmidtNorm_weakFDeriv_eq_integral_norm_sq
+    {μ : Measure (EuclideanSpace ℝ (Fin 3))} [μ.IsAddHaarMeasure]
+    (u : SolenoidalW1p (EuclideanSpace ℝ (Fin 3)) 2 μ) :
+    ∫ x, (WeakDerivStep.weakFDeriv _ (subtypeₗᵢ _ 2 μ u) x).hilbertSchmidtNorm ^ 2 ∂μ =
+      ∫ x, ‖WithLp.toLp 2
+        ![WeakDerivStep.weakFDeriv _ (subtypeₗᵢ _ 2 μ u) x (EuclideanSpace.single 1 1) 2 -
+            WeakDerivStep.weakFDeriv _ (subtypeₗᵢ _ 2 μ u) x (EuclideanSpace.single 2 1) 1,
+          WeakDerivStep.weakFDeriv _ (subtypeₗᵢ _ 2 μ u) x (EuclideanSpace.single 2 1) 0 -
+            WeakDerivStep.weakFDeriv _ (subtypeₗᵢ _ 2 μ u) x (EuclideanSpace.single 0 1) 2,
+          WeakDerivStep.weakFDeriv _ (subtypeₗᵢ _ 2 μ u) x (EuclideanSpace.single 0 1) 1 -
+            WeakDerivStep.weakFDeriv _ (subtypeₗᵢ _ 2 μ u) x (EuclideanSpace.single 1 1) 0]‖ ^ 2
+        ∂μ :=
+  (mem_solenoidalW1pSubmodule_iff_isSolenoidalOn.1 u.subtypeₗᵢ_mem)
+    |>.integral_sq_hilbertSchmidtNorm_eq_integral_norm_sq
+      (WeakDerivStep.hasWeakFDerivOn_base_prev _ (subtypeₗᵢ _ 2 μ u))
+      (Lp.memLp_of_restrict_coe_opens_top _) (Lp.memLp_of_restrict_coe_opens_top _)
+      (.of_forall fun _ ↦ sub_adjoint_apply_eq_euclideanCrossProduct _)
 
 end TauCeti

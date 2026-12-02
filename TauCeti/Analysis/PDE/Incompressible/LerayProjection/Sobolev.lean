@@ -63,26 +63,15 @@ element of `H¹(E; E)`. -/
 private def lerayProjectionAux
     (u : WeakDerivStep μ ⊤ 2 (ContinuousLinearMap.id ℝ (Lp E 2 (μ.restrict (⊤ : Opens E))))) :
     WeakDerivStep μ ⊤ 2 (ContinuousLinearMap.id ℝ (Lp E 2 (μ.restrict (⊤ : Opens E)))) :=
-  WeakDerivStep.mk _
-    (castLpₗᵢ (𝕜 := ℝ) (Measure.restrict_coe_opens_top μ).symm
-      (lerayProjection μ (WeakDerivStep.topBaseL _ u)))
-    (castLpₗᵢ (𝕜 := ℝ) (Measure.restrict_coe_opens_top μ).symm
-      (WeakDerivStep.hasWeakFDerivOn_topBaseL _ u).exists_lerayProjection.choose) <| by
-    have h := (WeakDerivStep.hasWeakFDerivOn_topBaseL _ u).exists_lerayProjection.choose_spec.1
-    have hf : ⇑(ContinuousLinearMap.id ℝ _ (castLpₗᵢ (𝕜 := ℝ)
-        (Measure.restrict_coe_opens_top μ).symm (lerayProjection μ (WeakDerivStep.topBaseL _ u)))) =
-          ⇑(lerayProjection μ (WeakDerivStep.topBaseL _ u)) :=
-      funext (coeFn_castLpₗᵢ _ _)
-    rw [hf, funext (coeFn_castLpₗᵢ (𝕜 := ℝ) _ _)]
-    exact h
+  WeakDerivStep.mkTop (lerayProjection μ (WeakDerivStep.topBaseL _ u))
+    (WeakDerivStep.hasWeakFDerivOn_topBaseL _ u).exists_lerayProjection.choose
+    (WeakDerivStep.hasWeakFDerivOn_topBaseL _ u).exists_lerayProjection.choose_spec.1
 
 private theorem topBaseL_lerayProjectionAux
     (u : WeakDerivStep μ ⊤ 2 (ContinuousLinearMap.id ℝ (Lp E 2 (μ.restrict (⊤ : Opens E))))) :
     WeakDerivStep.topBaseL _ (lerayProjectionAux u) =
-      lerayProjection μ (WeakDerivStep.topBaseL _ u) := by
-  rw [WeakDerivStep.topBaseL_apply, lerayProjectionAux, WeakDerivStep.prev_mk,
-    ContinuousLinearMap.id_apply, ← castLpₗᵢ_symm (Measure.restrict_coe_opens_top μ),
-    LinearIsometryEquiv.apply_symm_apply]
+      lerayProjection μ (WeakDerivStep.topBaseL _ u) :=
+  WeakDerivStep.topBaseL_mkTop _ _ _
 
 /-- The Leray projection `H¹(E; E) → H¹_σ(E)` as a linear map. -/
 private def lerayProjectionₗ :
@@ -137,12 +126,17 @@ def lerayProjectionL :
   toLinearMap := lerayProjectionₗ
   cont := continuous_lerayProjectionₗ
 
+private theorem lerayProjectionL_apply
+    (u : WeakDerivStep μ ⊤ 2 (ContinuousLinearMap.id ℝ (Lp E 2 (μ.restrict (⊤ : Opens E))))) :
+    lerayProjectionL μ u = lerayProjectionₗ u :=
+  (rfl)
+
 /-- **The field of `ℙu` is the Leray projection of the field of `u`.** -/
 theorem topBaseL_subtypeₗᵢ_lerayProjectionL
     (u : WeakDerivStep μ ⊤ 2 (ContinuousLinearMap.id ℝ (Lp E 2 (μ.restrict (⊤ : Opens E))))) :
     WeakDerivStep.topBaseL _ (subtypeₗᵢ E 2 μ (lerayProjectionL μ u)) =
       lerayProjection μ (WeakDerivStep.topBaseL _ u) := by
-  rw [← coe_toLpL_apply]
+  rw [← coe_toLpL_apply, lerayProjectionL_apply]
   exact coe_toLpL_lerayProjectionₗ u
 
 /-- **`ℙu` has the weak derivative of its `H¹_σ` class:** the Leray projection of the field of
