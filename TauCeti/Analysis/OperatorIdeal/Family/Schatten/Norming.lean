@@ -21,31 +21,30 @@ For a bounded operator `X : F →L[𝕜] E` between Hilbert spaces, the trace pa
 operator norm:
 
 * `‖X‖₁ = sup { |Tr (X B)| : B of finite rank, ‖B‖ ≤ 1 }` in `[0, ∞]`
-  (`TauCeti.nuclearENorm_eq_iSup_trace_comp`), where both sides are `∞` when `X` is not
+  (`ContinuousLinearMap.nuclearENorm_eq_iSup_trace_comp`), where both sides are `∞` when `X` is not
   trace class;
 * `‖X‖ = sup { |Tr (X B)| : B of finite rank, ‖B‖₁ ≤ 1 }`
-  (`TauCeti.enorm_eq_iSup_trace_comp`).
+  (`ContinuousLinearMap.enorm_eq_iSup_trace_comp`).
 
 The upper bounds are `|Tr Y| ≤ ‖Y‖₁` with the ideal bounds `‖X B‖₁ ≤ ‖X‖₁ ‖B‖` and
-`‖X B‖₁ ≤ ‖X‖ ‖B‖₁` (`TauCeti.enorm_trace_comp_le_nuclearENorm_mul`,
-`TauCeti.enorm_trace_comp_le_mul_nuclearENorm`). For the operator norm the rank-one operators
-`x ⊗ v*` with `‖x‖ < 1` and `v = X x / ‖X x‖` give `Tr (X (x ⊗ v*)) = ‖X x‖`, so rank-one `B`
-already suffice. For the trace norm, a compact `T` has a Schmidt decomposition
+`‖X B‖₁ ≤ ‖X‖ ‖B‖₁` (`ContinuousLinearMap.enorm_trace_comp_le_nuclearENorm_mul`,
+`ContinuousLinearMap.enorm_trace_comp_le_mul_nuclearENorm`). For the operator norm the rank-one
+operators `x ⊗ v*` with `‖x‖ < 1` and `v = X x / ‖X x‖` give `Tr (X (x ⊗ v*)) = ‖X x‖`, so
+rank-one `B` already suffice. For the trace norm, a compact `T` has a Schmidt decomposition
 `T = Σᵢ σᵢ fᵢ ⊗ eᵢ*`, and the partial isometries `Σ_{i ∈ s} eᵢ ⊗ fᵢ*` over finite sets `s` have
 norm at most `1` (`Orthonormal.norm_sum_rankOne_le_one`) and pair with `T` to `Σ_{i ∈ s} σᵢ`,
-whose supremum bounds `‖T‖₁` (`TauCeti.nuclearENorm_le_iSup_trace_comp_of_isCompactOperator`).
+whose supremum bounds `‖T‖₁`.
 A general `X` is reduced to its compressions `X P` by the projections `P` onto
 finite-dimensional subspaces, by the lower semicontinuity bound `‖X‖₁ ≤ liminf ‖X P‖₁`
 (`TauCeti.schattenGauge_le_liminf_schattenGauge_of_tendsto`), using `Tr ((X P) B) = Tr (X (P B))`.
 
 ## Main results
 
-* `TauCeti.enorm_trace_comp_le_nuclearENorm_mul`,
-  `TauCeti.enorm_trace_comp_le_mul_nuclearENorm`: `|Tr (X B)| ≤ ‖X‖₁ ‖B‖, ‖X‖ ‖B‖₁`.
-* `TauCeti.nuclearENorm_le_iSup_trace_comp_of_isCompactOperator`: for compact `T`, `‖T‖₁` is at
-  most the supremum of `|Tr (T B)|` over finite-rank contractions `B`.
-* `TauCeti.nuclearENorm_eq_iSup_trace_comp`: norming of `‖X‖₁`.
-* `TauCeti.enorm_eq_iSup_trace_comp`: norming of `‖X‖`.
+* `ContinuousLinearMap.enorm_trace_comp_le_nuclearENorm_mul`,
+  `ContinuousLinearMap.enorm_trace_comp_le_mul_nuclearENorm`:
+  `|Tr (X B)| ≤ ‖X‖₁ ‖B‖, ‖X‖ ‖B‖₁`.
+* `ContinuousLinearMap.nuclearENorm_eq_iSup_trace_comp`: norming of `‖X‖₁`.
+* `ContinuousLinearMap.enorm_eq_iSup_trace_comp`: norming of `‖X‖`.
 
 ## References
 
@@ -56,10 +55,10 @@ public section
 
 noncomputable section
 
-open Filter ContinuousLinearMap InnerProductSpace
+open Filter InnerProductSpace TauCeti
 open scoped ENNReal NNReal Topology InnerProductSpace
 
-namespace TauCeti
+namespace ContinuousLinearMap
 
 variable {𝕜 : Type*} [RCLike 𝕜] {E F : Type*}
   [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
@@ -123,7 +122,7 @@ theorem enorm_eq_iSup_trace_comp (X : F →L[𝕜] E) :
 
 /-- **Trace-norm bound for compact operators.** For a compact `T`, `‖T‖₁` is at most the
 supremum of `|Tr (T B)|` over finite-rank `B` with `‖B‖ ≤ 1`. -/
-theorem nuclearENorm_le_iSup_trace_comp_of_isCompactOperator {T : F →L[𝕜] E}
+private theorem nuclearENorm_le_iSup_trace_comp_of_isCompactOperator {T : F →L[𝕜] E}
     (hT : IsCompactOperator T) :
     T.nuclearENorm ≤ ⨆ (B : E →L[𝕜] F) (_ : ∃ k : ℕ, B.rank ≤ k) (_ : ‖B‖ ≤ 1),
       ‖(T ∘L B).trace‖ₑ := by
@@ -191,4 +190,4 @@ theorem nuclearENorm_eq_iSup_trace_comp (X : F →L[𝕜] E) :
   rw [schattenGauge_one]
   exact nuclearENorm_comp_starProjection_le X _
 
-end TauCeti
+end ContinuousLinearMap
