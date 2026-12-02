@@ -9,6 +9,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Density
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 public import TauCeti.Combinatorics.SimpleGraph.Dart.Basic
 import TauCeti.Combinatorics.SimpleGraph.Density
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # Quadratic forms of the adjacency, degree and Laplacian matrices
@@ -30,7 +31,7 @@ form counts the edges from `S` to its complement.
 * `SimpleGraph.dotProduct_mulVec_adjMatrix_self`: the quadratic form of `A`.
 * `SimpleGraph.dotProduct_mulVec_degMatrix_self`: the quadratic form of `D`.
 * `SimpleGraph.dotProduct_mulVec_lapMatrix_self`: the quadratic form of `L`.
-* `SimpleGraph.dotProduct_lapMatrix_mulVec_indicator`: the quadratic form of `L` at the
+* `SimpleGraph.dotProduct_mulVec_lapMatrix_indicator`: the quadratic form of `L` at the
   indicator vector of `S` is the number of edges from `S` to its complement.
 
 ## References
@@ -79,7 +80,7 @@ theorem dotProduct_mulVec_lapMatrix_self {R : Type*} [Ring R] (u : V → R) :
 /-- **The Laplacian quadratic form counts a cut.** Over any ring, the quadratic form of the
 Laplacian at the indicator vector of a vertex set `S` is the number of edges from `S` to its
 complement. -/
-theorem dotProduct_lapMatrix_mulVec_indicator {R : Type*} [NonAssocRing R] (S : Finset V) :
+theorem dotProduct_mulVec_lapMatrix_indicator {R : Type*} [NonAssocRing R] (S : Finset V) :
     (S : Set V).indicator 1 ⬝ᵥ (G.lapMatrix R *ᵥ (S : Set V).indicator 1) =
       (#(G.interedges S Sᶜ) : R) := by
   have hrow (x : V) (hx : x ∈ S) :
@@ -93,9 +94,7 @@ theorem dotProduct_lapMatrix_mulVec_indicator {R : Type*} [NonAssocRing R] (S : 
         congr 2
         ext y
         simp [and_comm]
-  rw [card_interedges_eq_sum, Nat.cast_sum, dotProduct]
-  simp only [Set.indicator_apply, mem_coe, Pi.one_apply, ite_mul, one_mul, zero_mul,
-    ← sum_filter, filter_mem_eq_inter, univ_inter]
+  rw [indicator_one_dotProduct, card_interedges_eq_sum, Nat.cast_sum]
   exact sum_congr rfl hrow
 
 end SimpleGraph

@@ -10,13 +10,14 @@ public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.AlgebraicConnectivity
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.QuadraticForm
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # Laplacian bounds on cuts
 
 For a set `S` of vertices of a finite simple graph `G`, the quadratic form of the Laplacian `L` at
 the indicator vector `𝟙_S` counts the edges leaving `S`: `𝟙_Sᵀ L 𝟙_S = #(G.interedges S Sᶜ)`
-(`SimpleGraph.dotProduct_lapMatrix_mulVec_indicator`, in `LapMatrix/QuadraticForm.lean`). On
+(`SimpleGraph.dotProduct_mulVec_lapMatrix_indicator`, in `LapMatrix/QuadraticForm.lean`). On
 `n ≥ 1` vertices the vector `𝟙_S - (|S|/n) 𝟙` is orthogonal to `𝟙`, has the same quadratic form
 and squared norm `|S| (n - |S|) / n`; comparing its Rayleigh quotient with the algebraic
 connectivity `ν_{n-1}` and the largest Laplacian eigenvalue `ν₁` gives
@@ -57,29 +58,26 @@ theorem cut_bounds [Nonempty V] (S : Finset V) :
       G.largestLapEigenvalue * #S * (Fintype.card V - #S) / Fintype.card V := by
   set n : ℝ := (Fintype.card V : ℝ)
   have hn : 0 < n := Nat.cast_pos.2 Fintype.card_pos
-  set v : V → ℝ := (S : Set V).indicator 1
-  set u : V → ℝ := v - (#S / n) • 1
-  have hv1 : v ⬝ᵥ 1 = #S := by simp [v, dotProduct, Set.indicator_apply]
-  have hvv : v ⬝ᵥ v = #S := by
-    simp [v, dotProduct, Set.indicator_apply, apply_ite (fun t : ℝ ↦ t * t)]
+  set u : V → ℝ := (S : Set V).indicator 1 - (#S / n) • 1
   have h11 : (1 : V → ℝ) ⬝ᵥ 1 = n := by simp [n]
   have hu : ∑ x, u x = 0 := by
     have : ∑ x, u x = u ⬝ᵥ 1 := by simp [dotProduct]
-    rw [this, sub_dotProduct, smul_dotProduct, hv1, h11, smul_eq_mul, div_mul_cancel₀ _ hn.ne',
-      sub_self]
+    rw [this, sub_dotProduct, smul_dotProduct, indicator_one_dotProduct_one S, h11, smul_eq_mul,
+      div_mul_cancel₀ _ hn.ne', sub_self]
   have huu : u ⬝ᵥ u = #S * (n - #S) / n := by
-    simp only [u, sub_dotProduct, dotProduct_sub, smul_dotProduct, dotProduct_smul, hv1, hvv,
-      h11, dotProduct_comm (1 : V → ℝ) v, smul_eq_mul]
+    simp only [u, sub_dotProduct, dotProduct_sub, smul_dotProduct, dotProduct_smul,
+      indicator_one_dotProduct_one S, indicator_one_dotProduct_self S, h11,
+      dotProduct_comm (1 : V → ℝ) ((S : Set V).indicator 1), smul_eq_mul]
     field_simp
     ring
-  -- `L 𝟙 = 0` and `L` is symmetric, so the quadratic form at `u` is the one at `v`.
+  -- `L 𝟙 = 0` and `L` is symmetric, so the quadratic form at `u` is the one at `𝟙_S`.
   have hL1 : G.lapMatrix ℝ *ᵥ 1 = 0 := G.lapMatrix_mulVec_one_eq_zero (R := ℝ)
   have hq : u ⬝ᵥ (G.lapMatrix ℝ *ᵥ u) = #(G.interedges S Sᶜ) := by
-    rw [← G.dotProduct_lapMatrix_mulVec_indicator S]
+    rw [← G.dotProduct_mulVec_lapMatrix_indicator S]
     simp only [u, mulVec_sub, mulVec_smul, hL1, smul_zero, sub_zero, sub_dotProduct,
-      smul_dotProduct, G.one_dotProduct_lapMatrix_mulVec, smul_zero, sub_zero, v]
+      smul_dotProduct, G.one_dotProduct_mulVec_lapMatrix, smul_zero, sub_zero]
   have hlo := G.algebraicConnectivity_mul_dotProduct_self_le hu
-  have hhi := G.dotProduct_mulVec_le_largestLapEigenvalue_mul u
+  have hhi := G.dotProduct_mulVec_lapMatrix_le u
   rw [hq, huu] at hlo hhi
   constructor
   · calc _ = G.algebraicConnectivity * (#S * (n - #S) / n) := by ring

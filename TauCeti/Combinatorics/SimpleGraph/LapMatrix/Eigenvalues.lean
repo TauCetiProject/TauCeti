@@ -30,7 +30,7 @@ eigenvalue at index `i` vanishes exactly when `n ≤ i + c`
 
 The largest eigenvalue `SimpleGraph.largestLapEigenvalue` is the entry at index `0` on a nonempty
 vertex type; it bounds the quadratic form, `xᵀLx ≤ ν₁ · xᵀx`
-(`SimpleGraph.dotProduct_mulVec_le_largestLapEigenvalue_mul`). The algebraic connectivity
+(`SimpleGraph.dotProduct_mulVec_lapMatrix_le`). The algebraic connectivity
 `SimpleGraph.algebraicConnectivity` is the second smallest eigenvalue `νₙ₋₁`, at index `n - 2`,
 and `0` by convention when `n ≤ 1`; for `n ≥ 2` it is positive exactly when the graph is
 connected (`SimpleGraph.algebraicConnectivity_pos_iff_connected`).
@@ -139,7 +139,7 @@ theorem largestLapEigenvalue_nonneg [Nonempty V] : 0 ≤ G.largestLapEigenvalue 
 
 /-- **The variational upper bound for the largest Laplacian eigenvalue.** For every real vector
 `x`, the quadratic form `xᵀLx` is at most `ν₁ · xᵀx`. -/
-theorem dotProduct_mulVec_le_largestLapEigenvalue_mul [Nonempty V] (x : V → ℝ) :
+theorem dotProduct_mulVec_lapMatrix_le [Nonempty V] (x : V → ℝ) :
     x ⬝ᵥ (G.lapMatrix ℝ *ᵥ x) ≤ G.largestLapEigenvalue * (x ⬝ᵥ x) := by
   simpa [largestLapEigenvalue_def, lapEigenvalues_def] using
     ((G.isHermitian_lapMatrix ℝ).re_star_dotProduct_mulVec_mem_Icc x).2

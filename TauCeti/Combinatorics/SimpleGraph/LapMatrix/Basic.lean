@@ -35,7 +35,7 @@ theorem lapMatrix_add_lapMatrix_compl (R : Type*) [AddGroupWithOne R] (G : Simpl
   rw [← lapMatrix_sup_of_disjoint R disjoint_compl_right, htop, lapMatrix_top]
 
 /-- The all-ones vector is orthogonal to the range of the Laplacian: `𝟙 ⬝ᵥ (L *ᵥ y) = 0`. -/
-theorem one_dotProduct_lapMatrix_mulVec (G : SimpleGraph V) [DecidableRel G.Adj] {R : Type*}
+theorem one_dotProduct_mulVec_lapMatrix (G : SimpleGraph V) [DecidableRel G.Adj] {R : Type*}
     [NonAssocRing R] (y : V → R) : 1 ⬝ᵥ (G.lapMatrix R *ᵥ y) = 0 := by
   -- Exchange the sums; each column of `L` sums to `0` since `L` is symmetric and `L 𝟙 = 0`.
   rw [one_dotProduct]

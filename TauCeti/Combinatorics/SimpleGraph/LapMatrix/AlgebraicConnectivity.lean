@@ -91,7 +91,7 @@ theorem algebraicConnectivity_mul_dotProduct_self_le {x : V → ℝ} (hx : ∑ v
   · rw [G.algebraicConnectivity_of_lt_two (by omega), zero_mul]
     exact hpsd x
   -- Facts about the all-ones vector `𝟙`: it is in the kernel of `L`, orthogonal to `x` (and to
-  -- the range of `L`, `one_dotProduct_lapMatrix_mulVec`), and its squared norm is `n`.
+  -- the range of `L`, `one_dotProduct_mulVec_lapMatrix`), and its squared norm is `n`.
   have hL1 : G.lapMatrix ℝ *ᵥ 1 = 0 := G.lapMatrix_mulVec_one_eq_zero (R := ℝ)
   have hx1 : 1 ⬝ᵥ x = 0 := by rw [one_dotProduct, hx]
   have hx1' : x ⬝ᵥ 1 = 0 := by rw [dotProduct_one, hx]
@@ -117,7 +117,7 @@ theorem algebraicConnectivity_mul_dotProduct_self_le {x : V → ℝ} (hx : ∑ v
           α, β]
         ring)
     simp only [mulVec_sub, mulVec_smul, hL1, smul_zero, sub_zero, dotProduct_smul,
-      sub_dotProduct, smul_dotProduct, G.one_dotProduct_lapMatrix_mulVec, hx1, hx1', h11,
+      sub_dotProduct, smul_dotProduct, G.one_dotProduct_mulVec_lapMatrix, hx1, hx1', h11,
       dotProduct_sub, smul_eq_mul] at h
     have hβ : 0 ≤ G.algebraicConnectivity * (β ^ 2 * Fintype.card V) := by positivity
     have hα2 : 0 < α ^ 2 := by positivity
