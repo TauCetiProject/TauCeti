@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DifferentialCharacter.Basic
 public import TauCeti.Geometry.Manifold.SmoothSingular.SingularCohomology
 public import Mathlib.Algebra.Exact.Basic
-import Mathlib.Algebra.Category.Grp.Injective
+import TauCeti.GroupTheory.Divisible.Extension
 
 /-!
 # The curvature exact sequence of differential characters
@@ -178,23 +178,16 @@ theorem range_curvature :
   let ψ : ((smoothSingularSubcomplex I M : SSet).chainComplex (ModuleCat.of ℤ ℤ)).X (k + 1) →+
       UnitAddCircle :=
     (QuotientAddGroup.mk' _).comp (integrationCochain φ.val).hom.toAddMonoidHom
-  have hker : T.rangeRestrict.ker ≤ ψ.ker := fun c hc ↦ by
-    rw [AddMonoidHom.ker_rangeRestrict] at hc
+  obtain ⟨χ, hχ⟩ := (T.exists_comp_eq_iff_ker_le_ker_of_divisibleBy ψ).2 fun c hc ↦ by
     have hd : ((smoothSingularSubcomplex I M : SSet).chainComplex (ModuleCat.of ℤ ℤ)).d (k + 1) k
         c = 0 := by
       rw [← moduleCat_iCycles_toCycles_apply]
-      exact (congrArg _ hc).trans (map_zero _)
+      exact (congrArg _ (AddMonoidHom.mem_ker.1 hc)).trans (map_zero _)
     obtain ⟨n, hn⟩ := mem_integralPeriodForms_iff.1 hφ
       (moduleCatCyclesMk _ c k (ChainComplex.next_nat_succ k) hd)
     rw [iCycles_moduleCatCyclesMk] at hn
     simp [ψ, hn]
-  obtain ⟨χ, hχ⟩ := (Module.Baer.of_divisible UnitAddCircle).extension_property_addMonoidHom
-    T.range.subtype Subtype.val_injective
-    (T.rangeRestrict.liftOfSurjective T.rangeRestrict_surjective ⟨ψ, hker⟩)
-  have hχT : ∀ c, χ (T c) = ψ c := fun c ↦
-    (DFunLike.congr_fun hχ (T.rangeRestrict c)).trans
-      (AddMonoidHom.liftOfRightInverse_comp_apply T.rangeRestrict _
-        (Function.rightInverse_surjInv T.rangeRestrict_surjective) _ c)
+  have hχT : ∀ c, χ (T c) = ψ c := DFunLike.congr_fun hχ
   exact ⟨⟨χ, mem_differentialCharacters_iff.2 ⟨φ, hχT⟩⟩, curvature_eq_of_forall hχT⟩
 
 end Exact

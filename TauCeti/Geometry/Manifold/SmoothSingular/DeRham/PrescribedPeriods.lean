@@ -181,9 +181,7 @@ theorem exists_closedForm_integrationCochain_iCycles_eq
     ((mem_closedForms I _).mp φ.property)] at h
 
 /-- **Exactness from integral chains.** A closed `(p + 1)`-form whose integration cochain on the
-integral smooth singular chains of `M` is the coboundary `T ∘ ∂` of a real cochain `T` is exact. By
-the de Rham theorem its class vanishes, since the integration cochain on real chains is then the
-coboundary of the real cochain with the simplex values of `T`. -/
+integral smooth singular chains of `M` is the coboundary `T ∘ ∂` of a real cochain `T` is exact. -/
 theorem mem_exactForms_of_integrationCochain_eq_d_comp (φ : closedForms I M (p + 1))
     (T : ((smoothSingularSubcomplex I M : SSet).chainComplex (ModuleCat.of ℤ ℤ)).X p ⟶
       ModuleCat.of ℤ ℝ)
@@ -203,8 +201,7 @@ theorem mem_exactForms_of_integrationCochain_eq_d_comp (φ : closedForms I M (p 
     rw [cochainValuesEquiv_symm_cochainValuesEquiv_integrationCochain, h]
     refine Eq.trans ?_ (cochainValuesEquiv_symm_cochainValuesEquiv_d_comp ℝ (ModuleCat.of ℝ ℝ) K
       (p + 1) p Tℝ).symm
-    simp only [Tℝ, LinearEquiv.apply_symm_apply, LinearEquiv.symm_apply_apply]
-    rfl
+    simp only [Tℝ, K, LinearEquiv.apply_symm_apply, LinearEquiv.symm_apply_apply]
   rw [← deRhamCohomology.mk_eq_zero_iff]
   apply (deRhamCohomology.bijective_integration I M (p + 1)).1
   rw [map_zero, deRhamCohomology.integration_mk,
