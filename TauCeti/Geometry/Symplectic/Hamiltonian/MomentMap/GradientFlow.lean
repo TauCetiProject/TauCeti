@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.ExponentialConvergence
+public import TauCeti.Geometry.Manifold.Morse.Lojasiewicz.Retraction
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Lojasiewicz
--- Private: a `C¹` metric is continuous, and `‖T ∘ μ‖²` is smooth, which are used only inside
--- proofs.
+-- Public: the smoothness of `‖T ∘ μ‖²` enters the statement of the retraction of a stable stratum.
+public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.NormSq
+-- Private: a `C¹` metric is continuous, which is used only inside proofs.
 import TauCeti.Geometry.Manifold.Riemannian.Basic
-import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.NormSq
 import TauCeti.Topology.Algebra.Order.Field
 
 /-!
@@ -65,6 +66,15 @@ This is Łojasiewicz's bound `(f (γ t) - b) ^ (1 - θ) / (c (1 - θ))` for `θ 
 (`TauCeti.eventually_pathELength_maximalIntegralCurve_neg_mgradient_le_rpow`), with the constant
 of the inequality near the compact level set `f⁻¹(b)`.
 
+Let `C` be a compact set on which `f` is constant, such as a compact connected component of the
+critical set of `f` on which `f` is constant. Its **stable stratum** is the set of points whose
+trajectory converges into `C` (`TauCeti.negGradientStableSet`). Since the Łojasiewicz inequality
+holds near `C`, the results on Łojasiewicz critical sets of
+`TauCeti.Geometry.Manifold.Morse.Lojasiewicz.Retraction` apply. The trajectories converge to their
+limits locally uniformly on the stable stratum, hence uniformly on its compact subsets, the limit
+map is continuous there, and when `C` consists of critical points the stable stratum strong
+deformation retracts onto `C` (`exists_strong_deformation_retraction_negGradientStableSet`).
+
 ## Main results
 
 All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
@@ -78,12 +88,19 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
 * `exists_forall_eventually_pathELength_le_and_riemannianEDist_le`: on a compact manifold, the
   tail lengths of the trajectories converging into one level set are bounded by
   `4 (f (γ t) - b) ^ (1 / 4) / c`, with one constant `c` for the whole level set.
+* `exists_mem_nhdsWithin_eventually_forall_riemannianEDist_lt` and
+  `eventually_forall_riemannianEDist_lt`: on the stable stratum of a compact set `C` on which
+  `‖T ∘ μ‖²` is constant, the trajectories converge to their limits locally uniformly, and
+  uniformly on compact subsets.
+* `continuousOn_limUnder_negGradientStableSet`: the limit map is continuous on the stable stratum.
+* `exists_strong_deformation_retraction_negGradientStableSet`: the stable stratum of a compact set
+  of critical points on which `‖T ∘ μ‖²` is constant strong deformation retracts onto it.
 
 ## References
 
 * E. Lerman, *Gradient flow of the norm squared of a moment map*, Enseign. Math. (2) 51 (2005),
   117–127, arXiv:math/0410568 (convergence of the gradient flow through Łojasiewicz's
-  inequality).
+  inequality, and the retraction of the stable strata, Theorem 1.1).
 * S. Łojasiewicz, *Une propriété topologique des sous-ensembles analytiques réels*, Les Équations
   aux Dérivées Partielles, CNRS, Paris, 1963, 87–89.
 -/
@@ -216,6 +233,97 @@ theorem exists_forall_eventually_pathELength_le_and_riemannianEDist_le (b : ℝ)
     (by norm_num) hc hlojp hconv] with t hlen hdist
   rw [hbound, hfp] at hlen hdist
   exact ⟨hlen, hdist⟩
+
+/-! ### Stable strata -/
+
+variable {C : Set M} {b : ℝ} (hC : IsCompact C) (hCb : ∀ p ∈ C, ‖T (μ p)‖ ^ 2 = b)
+include hC hCb
+
+/-- The hypotheses of the results on Łojasiewicz critical sets for `f = ‖T ∘ μ‖²` near `C`: `f` is
+`C²`, `-grad f` is complete, and `f` satisfies a Łojasiewicz inequality with exponent `3 / 4` near
+`C`, in the one-sided form where `f ≥ b`. -/
+private theorem contMDiff_and_isCompleteVectorField_and_exists_lojasiewicz :
+    ContMDiff I' 𝓘(ℝ) 2 (fun y ↦ ‖T (μ y)‖ ^ 2) ∧
+      IsCompleteVectorField (-mgradient I' (fun y ↦ ‖T (μ y)‖ ^ 2)) ∧
+      ∃ c > 0, ∀ᶠ y in 𝓝ˢ C, b ≤ ‖T (μ y)‖ ^ 2 → c * (‖T (μ y)‖ ^ 2 - b) ^ (3 / 4 : ℝ) ≤
+        ‖mgradient I' (fun y ↦ ‖T (μ y)‖ ^ 2) y‖ := by
+  have : IsContinuousRiemannianBundle E' (fun x : M ↦ TangentSpace I' x) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I') (n := 1)
+  have hf : ContMDiff I' 𝓘(ℝ) 2 fun y ↦ ‖T (μ y)‖ ^ 2 :=
+    (h.contMDiff_norm_apply_sq T).of_le (by simp)
+  obtain ⟨c, hc, hloj⟩ := h.exists_mul_abs_sub_rpow_le_norm_mgradient_nhdsSet hσ hG T hC hCb
+  exact ⟨hf, isCompleteVectorField_of_compactSpace (contMDiff_neg_mgradient_one hf), c, hc,
+    hloj.mono fun y hy hby ↦ by rwa [abs_of_nonneg (sub_nonneg.2 hby)] at hy⟩
+
+/-- **Trajectories of the norm square of a torus moment map converge locally uniformly on a
+stable stratum.** In the setting of `exists_tendsto_maximalIntegralCurve_neg_mgradient`, let `C`
+be a compact set on which `f = ‖T ∘ μ‖²` takes a single value, such as a compact connected
+component of the critical set of `f`. Near every point `x` of the stable stratum of `C`, the set
+of points whose trajectory of `-grad f` converges into `C`, relative to that stratum, the
+trajectories are eventually within Riemannian distance `ε` of their limits, after one common
+time. -/
+theorem exists_mem_nhdsWithin_eventually_forall_riemannianEDist_lt [Nonempty M] {x : M}
+    (hx : x ∈ negGradientStableSet I' (fun y ↦ ‖T (μ y)‖ ^ 2) C) {ε : ℝ} (hε : 0 < ε) :
+    ∃ V ∈ 𝓝[negGradientStableSet I' (fun y ↦ ‖T (μ y)‖ ^ 2) C] x, ∀ᶠ t in atTop, ∀ y ∈ V,
+      Manifold.riemannianEDist I'
+        (maximalIntegralCurve (-mgradient I' (fun y ↦ ‖T (μ y)‖ ^ 2)) y t)
+        (limUnder atTop (maximalIntegralCurve (-mgradient I' (fun y ↦ ‖T (μ y)‖ ^ 2)) y)) <
+        ENNReal.ofReal ε := by
+  obtain ⟨hf, hcomp, c, hc, hloj⟩ :=
+    contMDiff_and_isCompleteVectorField_and_exists_lojasiewicz h hσ hG T hC hCb
+  exact exists_mem_nhdsWithin_eventually_forall_riemannianEDist_lt_of_lojasiewicz
+    hf hcomp hC hCb hc (by norm_num) hloj hx hε
+
+/-- **Trajectories of the norm square of a torus moment map converge uniformly on compact subsets
+of a stable stratum.** In the setting of
+`exists_mem_nhdsWithin_eventually_forall_riemannianEDist_lt`, on a compact subset `K` of the
+stable stratum of `C` the trajectories of `-grad f`, for `f = ‖T ∘ μ‖²`, are eventually within
+Riemannian distance `ε` of their limits, after one common time. -/
+theorem eventually_forall_riemannianEDist_lt [Nonempty M] {K : Set M} (hK : IsCompact K)
+    (hKS : K ⊆ negGradientStableSet I' (fun y ↦ ‖T (μ y)‖ ^ 2) C) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ t in atTop, ∀ x ∈ K,
+      Manifold.riemannianEDist I'
+        (maximalIntegralCurve (-mgradient I' (fun y ↦ ‖T (μ y)‖ ^ 2)) x t)
+        (limUnder atTop (maximalIntegralCurve (-mgradient I' (fun y ↦ ‖T (μ y)‖ ^ 2)) x)) <
+        ENNReal.ofReal ε := by
+  obtain ⟨hf, hcomp, c, hc, hloj⟩ :=
+    contMDiff_and_isCompleteVectorField_and_exists_lojasiewicz h hσ hG T hC hCb
+  exact eventually_forall_riemannianEDist_lt_of_lojasiewicz
+    hf hcomp hC hCb hc (by norm_num) hloj hK hKS hε
+
+/-- **The limit map of the norm square of a torus moment map is continuous on a stable
+stratum.** In the setting of `exists_mem_nhdsWithin_eventually_forall_riemannianEDist_lt`, the map
+sending a point of the stable stratum of `C` to the limit of its trajectory of `-grad f`, for
+`f = ‖T ∘ μ‖²`, is continuous on that stratum. -/
+theorem continuousOn_limUnder_negGradientStableSet [Nonempty M] :
+    ContinuousOn
+      (fun x ↦ limUnder atTop (maximalIntegralCurve (-mgradient I' (fun y ↦ ‖T (μ y)‖ ^ 2)) x))
+      (negGradientStableSet I' (fun y ↦ ‖T (μ y)‖ ^ 2) C) := by
+  obtain ⟨hf, hcomp, c, hc, hloj⟩ :=
+    contMDiff_and_isCompleteVectorField_and_exists_lojasiewicz h hσ hG T hC hCb
+  exact continuousOn_limUnder_negGradientStableSet_of_lojasiewicz
+    hf hcomp hC hCb hc (by norm_num) hloj
+
+/-- **A stable stratum of the norm square of a torus moment map deformation retracts onto its
+critical set.** In the setting of `exists_mem_nhdsWithin_eventually_forall_riemannianEDist_lt`,
+let `C` consist of critical points of `f = ‖T ∘ μ‖²`, such as a compact connected component of
+the critical set on which `f` is constant. Then the stable stratum of `C` strong deformation
+retracts onto `C`. -/
+theorem exists_strong_deformation_retraction_negGradientStableSet
+    (hCcrit : C ⊆ criticalPoints I' (fun y ↦ ‖T (μ y)‖ ^ 2)) :
+    ∃ r : C(negGradientStableSet I' (fun y ↦ ‖T (μ y)‖ ^ 2) C, C),
+      (∀ p, r (ContinuousMap.inclusion
+        (subset_negGradientStableSet ((h.contMDiff_norm_apply_sq T).of_le (by simp)) hCcrit) p) =
+          p) ∧
+      (ContinuousMap.id _).HomotopicRel
+        ((ContinuousMap.inclusion
+          (subset_negGradientStableSet ((h.contMDiff_norm_apply_sq T).of_le (by simp))
+            hCcrit)).comp r)
+        {x | (x : M) ∈ C} := by
+  obtain ⟨hf, hcomp, c, hc, hloj⟩ :=
+    contMDiff_and_isCompleteVectorField_and_exists_lojasiewicz h hσ hG T hC hCb
+  exact exists_strong_deformation_retraction_negGradientStableSet_of_lojasiewicz
+    hf hcomp hC hCb hc (by norm_num) hloj hCcrit
 
 end Flow
 
