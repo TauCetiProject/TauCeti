@@ -62,6 +62,10 @@ described in `TauCeti.Geometry.Manifold.Morse.Sphere.Bott`.
 
 ## Main results
 
+* `IsMIntegralCurve.apply_eq_of_neg_mgradient_sphereHeight`,
+  `IsMIntegralCurve.strictAnti_sphereHeight_comp_of_neg_mgradient_sphereHeight`: a gradient
+  trajectory of the height through a pole is constant, and the height strictly decreases along
+  any other one.
 * `IsMIntegralCurve.coe_mem_span_pair_of_neg_mgradient_comp_sphereHeight`: a trajectory stays in
   the plane spanned by `v` and any of its points.
 * `IsMIntegralCurve.coe_eq_of_neg_mgradient_comp_sphereHeight`: a trajectory through a regular
@@ -311,6 +315,35 @@ private theorem notMem_criticalPoints_of_isMIntegralCurve
     (contMDiff_neg_mgradient_one (hφ.comp_contMDiff (contMDiff_sphereHeight v))).contMDiffAt
     hz 0] at h0
   exact h0 ht
+
+/-- **A gradient trajectory of the height through a pole is constant.** If a negative gradient
+trajectory of the height `h` passes through `v` or `-v`, it stays there. -/
+theorem _root_.IsMIntegralCurve.apply_eq_of_neg_mgradient_sphereHeight
+    (hγ : IsMIntegralCurve γ (-mgradient (𝓡 n) (sphereHeight v))) {t₀ : ℝ}
+    (h : γ t₀ = v ∨ γ t₀ = -v) (t : ℝ) : γ t = γ t₀ :=
+  hγ.apply_eq_of_eq_zero
+    (contMDiff_neg_mgradient_one (contMDiff_sphereHeight (m := 2) v)).contMDiffAt
+    (by rwa [Pi.neg_apply, neg_eq_zero, mgradient_eq_zero_iff, mvfderiv_sphereHeight_eq_zero_iff])
+    t
+
+/-- **The height strictly decreases along a gradient trajectory off the poles.** If a negative
+gradient trajectory of the height `h` starts at a point with `-1 < h < 1`, then `h` is strictly
+decreasing along it. -/
+theorem _root_.IsMIntegralCurve.strictAnti_sphereHeight_comp_of_neg_mgradient_sphereHeight
+    (hγ : IsMIntegralCurve γ (-mgradient (𝓡 n) (sphereHeight v)))
+    (h₀ : sphereHeight v (γ 0) ∈ Ioo (-1) 1) : StrictAnti (sphereHeight v ∘ γ) := by
+  have hf := contMDiff_sphereHeight (n := n) (m := 1) v
+  intro s t hst
+  refine hγ.lt_of_mvfderiv_apply_lt_zero (fun _ ↦ hf.mdifferentiableAt one_ne_zero)
+    (fun _ ↦ ?_) ?_ hst
+  · rw [Pi.neg_apply, mvfderiv_apply_neg_mgradient, neg_nonpos]
+    positivity
+  · rw [Pi.neg_apply, mvfderiv_apply_neg_mgradient, neg_lt_zero, sq_pos_iff, norm_ne_zero_iff,
+      Ne, mgradient_eq_zero_iff, mvfderiv_sphereHeight_eq_zero_iff]
+    -- Through a pole the trajectory would be constant, with height `±1` at time `0`.
+    intro hs
+    rw [hγ.apply_eq_of_neg_mgradient_sphereHeight hs 0, sphereHeight_mem_Ioo_iff] at h₀
+    exact not_or.2 h₀ hs
 
 /-- A gradient trajectory of `φ ∘ h` through a regular point `x` stays on the side of `x` of the
 line through the poles: `⟪γ t, x - h x • v⟫ > 0`. -/
