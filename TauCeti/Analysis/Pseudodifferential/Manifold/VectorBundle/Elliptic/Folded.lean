@@ -56,7 +56,8 @@ Atiyah and Singer (I, §7) that its index is the Euler characteristic of the com
 
   `index D = dim H⁰ - dim H¹`
 
-  (`TauCeti.IsSectionClassicalElliptic.index_sectionChartSobolevExtension_add`).
+  (`index_sectionChartSobolevExtension_add_eq_finrank_quotient_sub_finrank_quotient`, in the
+  namespace `TauCeti.IsSectionClassicalElliptic`).
 
 ## Main results
 
@@ -64,8 +65,9 @@ Atiyah and Singer (I, §7) that its index is the Euler characteristic of the com
   `TauCeti.isSectionClassicalElliptic_add_iff_exact`: the folded operator is elliptic exactly when
   the Laplacians of the complex at `E` and at `F` are, and exactly when its symbol complex is
   exact.
-* `TauCeti.IsSectionClassicalElliptic.index_sectionChartSobolevExtension_add`: the index of the
-  folded operator is the Euler characteristic `dim H⁰ - dim H¹` of the complex.
+* `index_sectionChartSobolevExtension_add_eq_finrank_quotient_sub_finrank_quotient`, in the
+  namespace `TauCeti.IsSectionClassicalElliptic`: the index of the folded operator is the Euler
+  characteristic `dim H⁰ - dim H¹` of the complex.
 
 ## References
 
@@ -206,6 +208,8 @@ variable {ι κ : Type*} [Fintype ι] [Fintype κ] {e : ι → OpenPartialHomeom
   [∀ j, MemTrivializationAtlas (t' j)] {χ : ι' → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯}
   {hχ : ∀ j, tsupport (χ j) ⊆ (t' j).baseSet} {b' : Module.Basis κ' ℂ W}
 
+namespace IsSectionClassicalElliptic
+
 /-- **The index of the folded operator is the Euler characteristic.** On a compact manifold, let
 `P : Γ(E) → Γ(F)` and `Q : Γ(F) → Γ(E)` be classical pseudodifferential operators of order `m > 0`
 with `Q ∘ P = 0` and `P ∘ Q = 0`, between bundles with smooth Hermitian metrics, and `P'`, `Q'`
@@ -216,7 +220,7 @@ operator `P + Q'` is elliptic, then for every real `s` the index of its extensio
 `dim (ker P ⧸ range Q) - dim (ker Q ⧸ range P)`
 
 of the complex of smooth sections `Γ(E) --P--> Γ(F) --Q--> Γ(E)`. -/
-theorem IsSectionClassicalElliptic.index_sectionChartSobolevExtension_add
+theorem index_sectionChartSobolevExtension_add_eq_finrank_quotient_sub_finrank_quotient
     (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
     (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
       IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
@@ -253,5 +257,7 @@ theorem IsSectionClassicalElliptic.index_sectionChartSobolevExtension_add
       (ContMDiffSection.forall_integral_inner_add_eq hPP' hQQ') hψ hρψ hφ hχφ s, hker, hker',
     hΔE.finrank_ker_quotient_range hμ hE hQ hQ' hP hP' hQQ' hPP' hPQ hm,
     hΔF.finrank_ker_quotient_range hμ hF hP hP' hQ hQ' hPP' hQQ' hQP hm]
+
+end IsSectionClassicalElliptic
 
 end TauCeti
