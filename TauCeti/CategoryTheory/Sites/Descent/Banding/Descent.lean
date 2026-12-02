@@ -23,9 +23,8 @@ effective object descent assumption is used.
 
 * `AbelianBanding.descend` constructs the transported band, with its formula on any object
   isomorphic to an image and `existsUnique_bandPreserving`.
-* `BandPreserving.of_comp` checks preservation after precomposition with a locally essentially
-  surjective band-preserving transformation. Automorphism separatedness follows from the band,
-  so this assertion needs no prestack assumption.
+* `AbelianBanding.descend_id` and `AbelianBanding.descend_comp` compute descent along the identity
+  and along a composite.
 
 The formal precedents for the local automorphism descent are
 `GerbeAutTransport.conjugateCoverAut` in `Gerbe/AutTransport.lean` and
@@ -326,22 +325,23 @@ theorem descend_mulEquiv_of_iso {U : C} {z : G.obj (.mk (op U))}
       ((η.app (.mk (op U))).toFunctor.mapAut x (b.mulEquiv U x a)) := by
   rw [← (b.descend η hη).autMulEquivOfIso_mulEquiv e a, descend_mulEquiv_obj]
 
-/-- Descending along the identity leaves a banding unchanged. -/
+/-- Descending along the identity leaves a banding unchanged, whichever full faithfulness data
+is used. -/
 @[simp]
-theorem descend_id [F.IsPrestack J] :
-    b.descend (StrongTrans.id F) (fun _ ↦ .id _) = b := by
-  let := b.bandPreserving_descend (StrongTrans.id F) (fun _ ↦ .id _)
+theorem descend_id [F.IsPrestack J]
+    (hid : ∀ U : C, ((StrongTrans.id F).app (.mk (op U))).toFunctor.FullyFaithful) :
+    b.descend (StrongTrans.id F) hid = b := by
+  let := b.bandPreserving_descend (StrongTrans.id F) hid
   exact b.eq_of_bandPreserving (StrongTrans.id F) _ _
 
 open scoped StrongTrans in
 /-- Descending successively along two transformations agrees with descending along their
-composite. -/
+composite, whichever full faithfulness data is used for the composite. -/
 theorem descend_comp {H : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}}
     (θ : G ⟶ H) (hθ : ∀ U : C, (θ.app (.mk (op U))).toFunctor.FullyFaithful)
+    (hηθ : ∀ U : C, ((η ≫ θ).app (.mk (op U))).toFunctor.FullyFaithful)
     [H.IsPrestack J] [θ.IsLocallyEssSurj J] :
-    (b.descend η hη).descend θ hθ =
-      b.descend (η ≫ θ) (fun U ↦ by
-        simpa only [StrongTrans.comp_app, Cat.Hom.comp_toFunctor] using (hη U).comp (hθ U)) := by
+    (b.descend η hη).descend θ hθ = b.descend (η ≫ θ) hηθ := by
   have := BandPreserving.comp (bF := b) (bH := (b.descend η hη).descend θ hθ)
     (b.descend η hη) η θ
   exact b.eq_of_bandPreserving (η ≫ θ) _ _

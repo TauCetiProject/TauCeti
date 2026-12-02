@@ -28,8 +28,9 @@ variable {C : Type (u + 1)} [Category.{u} C] {J : GrothendieckTopology C}
   {A : Sheaf J AddCommGrpCat.{u}}
   {F G : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{u, u + 1}}
 
-example [F.IsPrestack J] (b : F.AbelianBanding J A) :
-    b.descend (StrongTrans.id F) (fun _ ↦ .id _) = b := by
+example [F.IsPrestack J] (b : F.AbelianBanding J A)
+    (hid : ∀ U : C, ((StrongTrans.id F).app (.mk (op U))).toFunctor.FullyFaithful) :
+    b.descend (StrongTrans.id F) hid = b := by
   simp
 
 example [G.IsPrestack J] (b : F.AbelianBanding J A) (η : StrongTrans F G)

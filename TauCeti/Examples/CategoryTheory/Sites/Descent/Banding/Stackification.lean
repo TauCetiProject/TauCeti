@@ -8,7 +8,7 @@ module
 public import TauCeti.CategoryTheory.Sites.Descent.Banding.Stackification
 
 /-!
-# Checks for descent of abelian bandings
+# Checks for abelian bandings on stackification
 
 These checks use the independent site and fibre universes needed by a big scheme site.
 They verify the unit formula and simplification of band preservation for maps and lifts.
