@@ -18,8 +18,9 @@ Every algebra character `χ : Z(U(L)) →ₐ[K] K` is the central character `χ_
 group (`TauCeti.vermaCentralCharacter_eq_iff`). Through the linear Harish-Chandra isomorphism
 `Z(U(L)) ≃ S(H)^W`, `χ` is a character of the Weyl invariants; `S(H)` is a finite module over
 `S(H)^W` (Noether), hence integral over it (`TauCeti.isIntegral_linearInvariants`), so `χ` extends
-to a character of the polynomial algebra `S(H)` (`TauCeti.exists_algHom_comp_toAlgHom_eq`), which
-is evaluation at a weight `μ`; then `χ = χ_{μ - ρ}`.
+to a character of the polynomial algebra `S(H)`
+(`TauCeti.exists_algHom_comp_eq_of_isIntegral`), which is evaluation at a weight `μ`; then
+`χ = χ_{μ - ρ}`.
 
 ## Main results
 
@@ -54,8 +55,10 @@ form over an algebraically closed field of characteristic zero, every algebra ch
 theorem exists_eq_vermaCentralCharacter (χ : Subalgebra.center K (U L) →ₐ[K] K) :
     ∃ lam : Module.Dual K H, χ = vermaCentralCharacter b lam := by
   -- `χ` is a character of `S(H)^W`, which extends to a character of `S(H)`.
-  obtain ⟨g, hg⟩ := exists_algHom_comp_toAlgHom_eq (S := _root_.SymmetricAlgebra K H)
+  obtain ⟨g, hg⟩ := exists_algHom_comp_eq_of_isIntegral
+    (IsScalarTower.toAlgHom K _ (_root_.SymmetricAlgebra K H))
     (χ.comp (harishChandraLinearIso b).symm.toAlgHom)
+    (algebraMap_isIntegral_iff.mpr inferInstance)
     fun p hp ↦ by simp_all
   -- A character of `S(H)` is evaluation at the weight `μ = g ∘ ι`.
   let μ : Module.Dual K H := g.toLinearMap.comp (_root_.SymmetricAlgebra.ι K H)

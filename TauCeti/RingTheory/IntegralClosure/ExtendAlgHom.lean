@@ -6,74 +6,86 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
-public import Mathlib.RingTheory.Ideal.GoingUp
+public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
+import Mathlib.FieldTheory.AlgebraicClosure
+import Mathlib.RingTheory.Ideal.GoingUp
 
 /-!
-# Extending rational points along integral extensions
+# Extending homomorphisms along integral maps
 
-Let `S` be a commutative algebra over an algebraically closed field `k`, integral over a
-`k`-algebra `R`, for instance a subalgebra `R ⊆ S` over which `S` is integral. Every `k`-algebra
-homomorphism `R →ₐ[k] k` vanishing on the kernel of `R → S` extends to `S`. Geometrically, the
-morphism `Spec S → Spec R` is surjective onto the `k`-points of the closed subscheme cut out by
-that kernel; for injective `R → S`, it is surjective on `k`-points.
+Let `φ : A →+* C` be an integral ring homomorphism and `ψ : A →+* L` a ring homomorphism into an
+algebraically closed field `L` whose kernel contains `ker φ`. Then `ψ` extends along `φ` to a ring
+homomorphism `χ : C →+* L` satisfying `χ.comp φ = ψ`. The same holds for `k`-algebra
+homomorphisms over any commutative semiring `k`, generalizing the `L = k` case of rational points.
 
-The proof is lying over. The kernel of `f : R →ₐ[k] k` is a maximal ideal of `R` containing the
-kernel of `R → S`, and by lying over (`Ideal.exists_ideal_over_maximal_of_isIntegral`) it is the
-contraction of a maximal ideal `Q` of `S`. The residue field `S ⧸ Q` is integral over
-`R ⧸ ker f = k`, hence equal to `k`, and the quotient map `S → S ⧸ Q ≃ k` extends `f`.
-
-This applies to the invariants of a finite group acting on a polynomial ring: every character of
-the invariants is evaluation at a point.
+The proof combines lying over (`Ideal.exists_ideal_over_prime_of_isIntegral`) for the prime ideal
+`ker ψ` with `IsAlgClosed.lift` on the resulting algebraic extension `C ⧸ q` of the domain
+`A ⧸ ker ψ`.
 
 ## Main results
 
-* `TauCeti.exists_algHom_comp_toAlgHom_eq`: a `k`-point of `R` vanishing on the kernel of `R → S`
-  extends to `S`, when `S` is integral over `R`.
+* `TauCeti.exists_ringHom_comp_eq_of_isIntegral`: extends `ψ : A →+* L` along an integral
+  `φ : A →+* C` with `ker φ ≤ ker ψ`.
+* `TauCeti.exists_algHom_comp_eq_of_isIntegral`: the `k`-algebra version of
+  `exists_ringHom_comp_eq_of_isIntegral`.
 
 ## References
 
 * M. F. Atiyah and I. G. Macdonald, *Introduction to Commutative Algebra*, Chapter 5,
   Theorem 5.10 (lying over).
+
+## Provenance
+
+The general `RingHom` and `AlgHom` statements are adapted from `grh-lean`
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), file
+`src/Lib/Cohomology/PointClass/NoetherNormalization.lean`
+(`New.Variety.CutsOutLocus.exists_algHom_comp_eq_of_integral`).
 -/
 
 public section
 
 namespace TauCeti
 
-variable {k S : Type*} [Field k] [IsAlgClosed k] [CommRing S] [Algebra k S]
+/-- **Extending a ring homomorphism along an integral map.** Let `φ : A →+* C` be an integral ring
+homomorphism and `ψ : A →+* L` a ring homomorphism into an algebraically closed field `L` with
+`ker φ ≤ ker ψ`. Then `ψ` extends along `φ` to a ring homomorphism `χ : C →+* L` satisfying
+`χ.comp φ = ψ`. -/
+theorem exists_ringHom_comp_eq_of_isIntegral {A C L : Type*} [CommRing A] [CommRing C] [Field L]
+    [IsAlgClosed L] (φ : A →+* C) (ψ : A →+* L) (hφ : φ.IsIntegral)
+    (hker : RingHom.ker φ ≤ RingHom.ker ψ) :
+    ∃ χ : C →+* L, χ.comp φ = ψ := by
+  algebraize [φ, RingHom.kerLift ψ]
+  have : (RingHom.ker ψ).IsPrime := RingHom.ker_isPrime ψ
+  obtain ⟨q, -, hq_prime, hq⟩ :=
+    Ideal.exists_ideal_over_prime_of_isIntegral (S := C) (RingHom.ker ψ) ⊥ hker
+  have : q.LiesOver (RingHom.ker ψ) := ⟨hq.symm⟩
+  have : Algebra.IsAlgebraic (A ⧸ RingHom.ker ψ) (C ⧸ q) :=
+    (Algebra.IsIntegral.tower_top A).isAlgebraic
+  have : Module.IsTorsionFree (A ⧸ RingHom.ker ψ) L :=
+    Module.isTorsionFree_iff_algebraMap_injective.mpr (RingHom.kerLift_injective ψ)
+  have : Module.IsTorsionFree (A ⧸ RingHom.ker ψ) (C ⧸ q) :=
+    FaithfulSMul.to_isTorsionFree (A ⧸ RingHom.ker ψ) (C ⧸ q)
+  let χ : C ⧸ q →ₐ[A ⧸ RingHom.ker ψ] L := IsAlgClosed.lift
+  refine ⟨χ.toRingHom.comp (Ideal.Quotient.mk q), RingHom.ext fun a ↦ ?_⟩
+  have hcomm := χ.commutes (Ideal.Quotient.mk (RingHom.ker ψ) a)
+  rw [RingHom.algebraMap_toAlgebra, RingHom.kerLift_mk] at hcomm
+  simpa [Ideal.Quotient.algebraMap_quotient_map_quotient,
+    IsScalarTower.algebraMap_apply A C (C ⧸ q), Ideal.Quotient.algebraMap_eq,
+    RingHom.algebraMap_toAlgebra] using hcomm
 
-/-- **Extension of rational points along an integral extension.** Let `S` be a commutative algebra
-over an algebraically closed field `k`, integral over a `k`-algebra `R`. Every `k`-algebra
-homomorphism `f : R →ₐ[k] k` vanishing on the kernel of `R → S` is the restriction of one on `S`.
-The kernel condition holds when `R → S` is injective, for instance for a subalgebra `R` of `S`. -/
-theorem exists_algHom_comp_toAlgHom_eq {R : Type*} [CommRing R] [Algebra k R] [Algebra R S]
-    [IsScalarTower k R S] [Algebra.IsIntegral R S] (f : R →ₐ[k] k)
-    (hf : RingHom.ker (algebraMap R S) ≤ RingHom.ker f) :
-    ∃ g : S →ₐ[k] k, g.comp (IsScalarTower.toAlgHom k R S) = f := by
-  -- The kernel of `f` is maximal, and lies under a maximal ideal `Q` of `S`.
-  have hmax : (RingHom.ker f).IsMaximal :=
-    RingHom.ker_isMaximal_of_surjective f fun c ↦ ⟨algebraMap k R c, f.commutes c⟩
-  obtain ⟨Q, hQ, hQf⟩ := Ideal.exists_ideal_over_maximal_of_isIntegral (S := S) _ hf
-  -- Modulo `Q`, each `a ∈ R` is the scalar `f a`, since `a - f a` lies in the kernel of `f`.
-  have hA (a : R) : Ideal.Quotient.mk Q (algebraMap R S a) = algebraMap k (S ⧸ Q) (f a) := by
-    have ha : a - algebraMap k R (f a) ∈ RingHom.ker f := by
-      simp [RingHom.mem_ker]
-    rw [← hQf, Ideal.mem_comap] at ha
-    simpa [← Ideal.Quotient.mk_algebraMap, Ideal.Quotient.eq,
-      ← IsScalarTower.algebraMap_apply] using ha
-  -- So `S ⧸ Q` is integral over `k`, hence equal to `k`.
-  have : Algebra.IsIntegral k (S ⧸ Q) := by
-    refine ⟨fun x ↦ ?_⟩
-    obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective x
-    obtain ⟨p, hp, hps⟩ := Algebra.IsIntegral.isIntegral (R := R) s
-    refine ⟨p.map f.toRingHom, hp.map _, ?_⟩
-    have hcomp : (algebraMap k (S ⧸ Q)).comp f.toRingHom =
-        (Ideal.Quotient.mk Q).comp (algebraMap R S) :=
-      RingHom.ext fun a ↦ (hA a).symm
-    rw [Polynomial.eval₂_map, hcomp, ← Polynomial.hom_eval₂, hps, map_zero]
-  let e : k ≃ₐ[k] S ⧸ Q := AlgEquiv.ofBijective (Algebra.ofId k _)
-    IsAlgClosed.algebraMap_bijective_of_isIntegral
-  refine ⟨e.symm.toAlgHom.comp (Ideal.Quotient.mkₐ k Q), AlgHom.ext fun a ↦ ?_⟩
-  simp [e, hA]
+/-- **Extending an algebra homomorphism along an integral map.** Let `φ : A →ₐ[k] C` be an integral
+`k`-algebra homomorphism and `ψ : A →ₐ[k] L` a `k`-algebra homomorphism into an algebraically
+closed field `L` with `ker φ ≤ ker ψ`. Then `ψ` extends along `φ` to a `k`-algebra homomorphism
+`χ : C →ₐ[k] L` satisfying `χ.comp φ = ψ`. -/
+theorem exists_algHom_comp_eq_of_isIntegral {k A C L : Type*} [CommSemiring k] [CommRing A]
+    [Algebra k A] [CommRing C] [Algebra k C] [Field L] [IsAlgClosed L] [Algebra k L]
+    (φ : A →ₐ[k] C) (ψ : A →ₐ[k] L) (hφ : φ.toRingHom.IsIntegral)
+    (hker : RingHom.ker φ ≤ RingHom.ker ψ) :
+    ∃ χ : C →ₐ[k] L, χ.comp φ = ψ := by
+  obtain ⟨χ, hχ⟩ := exists_ringHom_comp_eq_of_isIntegral φ.toRingHom ψ.toRingHom hφ hker
+  refine ⟨{ χ with commutes' := fun r ↦ ?_ }, AlgHom.ext fun a ↦ RingHom.congr_fun hχ a⟩
+  calc χ (algebraMap k C r) = χ (φ (algebraMap k A r)) := congrArg χ (φ.commutes r).symm
+    _ = ψ (algebraMap k A r) := RingHom.congr_fun hχ (algebraMap k A r)
+    _ = algebraMap k L r := ψ.commutes r
 
 end TauCeti
