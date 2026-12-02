@@ -53,15 +53,15 @@ theorem toFun_one_add_smul_eq_of_isNilpotent_of_span_eq_top
     {S : Type*} [CommSemiring S] [Algebra A S] {t : S} (ht : IsNilpotent t) (x : S ⊗[A] R) :
     D.toLaw.toFun S (1 + t • x) = E.toLaw.toFun S (1 + t • x) := by
   let : CommRing S := (algebraMap A S).commSemiringToCommRing
-  let F (L : Determinant A R d) : S ⊗[A] R →* S ⊗[A] A :=
-    ⟨⟨L.toLaw.toFun S, L.isMultiplicative.toFun_one S⟩, L.isMultiplicative.toFun_mul⟩
   have hs' : Submodule.span S (TensorProduct.mk A S R 1 '' s) = ⊤ := by
     rw [← Submodule.baseChange_span, hs, Submodule.baseChange_top]
+  rw [← D.coe_toFunMonoidHom S, ← E.coe_toFunMonoidHom S]
   refine MonoidHom.mem_eqLocusM.mp
-    (((F D).eqLocusM (F E)).one_add_smul_mem_of_isNilpotent_of_span_eq_top ht hs' ?_ x)
+    (Submonoid.one_add_smul_mem_of_isNilpotent_of_span_eq_top
+      ((D.toFunMonoidHom S).eqLocusM (E.toFunMonoidHom S)) ht hs' ?_ x)
   rintro _ ⟨b, hb, rfl⟩ c
   refine MonoidHom.mem_eqLocusM.mpr ?_
-  dsimp only [F, MonoidHom.coe_mk, OneHom.coe_mk, TensorProduct.mk_apply]
+  simp only [coe_toFunMonoidHom, TensorProduct.mk_apply]
   rw [smul_tmul', smul_eq_mul, mul_one, Algebra.TensorProduct.one_def, add_comm (1 ⊗ₜ[A] (1 : R)),
     D.toFun_tmul_add_tmul_one, E.toFun_tmul_add_tmul_one]
   refine Finset.sum_congr rfl fun i _ ↦ ?_

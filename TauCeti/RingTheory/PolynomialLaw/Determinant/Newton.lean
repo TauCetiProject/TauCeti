@@ -39,15 +39,6 @@ section CommSemiring
 
 variable {A : Type*} [CommSemiring A] {R : Type*} [Semiring R] [Algebra A R] {d : ℕ}
 
-/-- The characteristic-coefficient expansion of the determinant at `t ⊗ₜ x + 1`,
-with the scalar output identified via the right unitor. -/
-private theorem rid_toFun_tmul_add_one {S : Type*} [CommSemiring S] [Algebra A S]
-    (D : Determinant A R d) (t : S) (x : R) :
-    Algebra.TensorProduct.rid A A S (D.toLaw.toFun S (t ⊗ₜ x + 1)) =
-      ∑ i ∈ range (d + 1), algebraMap A S (D.charCoeff i x) * t ^ i := by
-  rw [Algebra.TensorProduct.one_def, D.toFun_tmul_add_tmul_one, map_sum]
-  simp only [one_pow, mul_one, Algebra.TensorProduct.rid_tmul, Algebra.smul_def, mul_comm]
-
 -- Match both evaluations before `DualNumber.inr_eq_smul_eps` rewrites their inputs.
 /-- The determinant at a single infinitesimal direction has linear term given by the trace. -/
 @[simp↓]
