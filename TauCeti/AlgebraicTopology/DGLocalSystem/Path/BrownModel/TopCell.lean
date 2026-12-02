@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.TopIndex
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.QuasiIso
 public import TauCeti.AlgebraicTopology.Singular.Fibration.TopCell
-import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Relative.Support
+import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.Support
 import TauCeti.AlgebraicTopology.Singular.Homotopy.FiberHomotopyEquiv
 import TauCeti.Topology.PathSpace.Moore.Replacement.Equiv
 
@@ -204,13 +204,15 @@ theorem livesOverFundamentalClass_iff_notMem_range_cubicalChainModuleDifferentia
     (subset_univ _) hn j hu
   rw [hz, hE'] at h1
   have h2 := h1.trans
-    ((exists_cubicalChainModuleLof_sub_differential_mem_cubicalChainModuleSupportedIn_iff H
-      _).trans (exists_sub_boundary_mem_supportedIn_iff_singularCubicalHomologyIso_inv_mem_range z))
+    ((exists_cubicalChainModuleLof_sub_differential_mem_cubicalChainModuleSupportedIn_iff
+      (H := H) _).trans
+      (exists_sub_boundary_mem_supportedIn_iff_singularCubicalHomologyIso_inv_mem_range z))
   -- The inclusion `E → E'` sends the class to `x`, since it is a homotopy inverse of the
   -- projection.
   have hx : ContinuousMap.singularHomologyMap R k (fiberHomotopyEquiv hp₀).toFun
       (ContinuousMap.singularHomologyMap R k (proj p) x) = x := by
-    have hH : ((incl p).comp (proj p)).Homotopic (.id _) := ⟨(shrinkHomotopy p).toHomotopy⟩
+    have hH : ((incl p).comp (proj p)).Homotopic (.id _) := by
+      convert (homotopyEquiv p).right_inv <;> ext <;> simp
     rw [fiberHomotopyEquiv_toFun, ← ContinuousMap.singularHomologyMap_comp,
       ContinuousMap.singularHomologyMap_eq_of_homotopic R k hH,
       ContinuousMap.singularHomologyMap_id]

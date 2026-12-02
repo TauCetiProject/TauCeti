@@ -54,14 +54,12 @@ theorem mem_range_singularHomologyMap_subtypeVal_iff (Φ : FiberHomotopyEquiv p 
       ContinuousMap.singularHomologyMap k n Φ.toFun α ∈
         LinearMap.range (ContinuousMap.singularHomologyMap k n (.subtypeVal (q ⁻¹' S))) := by
   -- `Φ` and its inverse lie over `B`, so they restrict to maps between the preimages of `S`.
-  have hf : Set.MapsTo Φ.toFun (p ⁻¹' S) (q ⁻¹' S) := fun x hx ↦ by
-    rwa [Set.mem_preimage, ← ContinuousMap.comp_apply, Φ.comp_toFun]
-  have hg : Set.MapsTo Φ.invFun (q ⁻¹' S) (p ⁻¹' S) := fun x hx ↦ by
-    rwa [Set.mem_preimage, ← ContinuousMap.comp_apply, Φ.comp_invFun]
-  let f : C(p ⁻¹' S, q ⁻¹' S) := ⟨hf.restrict _ _ _, Φ.toFun.continuous.restrict hf⟩
-  let g : C(q ⁻¹' S, p ⁻¹' S) := ⟨hg.restrict _ _ _, Φ.invFun.continuous.restrict hg⟩
-  have hfS : Φ.toFun.comp (.subtypeVal _) = (ContinuousMap.subtypeVal _).comp f := rfl
-  have hgS : Φ.invFun.comp (.subtypeVal _) = (ContinuousMap.subtypeVal _).comp g := rfl
+  let f := (Φ.restrictPreimage S).toFun
+  let g := (Φ.restrictPreimage S).invFun
+  have hfS : Φ.toFun.comp (.subtypeVal _) = (ContinuousMap.subtypeVal _).comp f :=
+    ContinuousMap.ext fun e ↦ (Φ.coe_restrictPreimage_toFun_apply S e).symm
+  have hgS : Φ.invFun.comp (.subtypeVal _) = (ContinuousMap.subtypeVal _).comp g :=
+    ContinuousMap.ext fun e ↦ (Φ.coe_restrictPreimage_invFun_apply S e).symm
   refine ⟨fun ⟨β, hβ⟩ ↦ ⟨ContinuousMap.singularHomologyMap k n f β, ?_⟩,
     fun ⟨γ, hγ⟩ ↦ ⟨ContinuousMap.singularHomologyMap k n g γ, ?_⟩⟩
   · rw [← hβ, ← ContinuousMap.singularHomologyMap_comp, ← ContinuousMap.singularHomologyMap_comp,
