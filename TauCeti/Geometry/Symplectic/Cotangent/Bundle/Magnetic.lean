@@ -40,6 +40,11 @@ when the level `c` of `F ∘ τ⁻¹`, which is `τ(F⁻¹(c))`, has it for `ω`
 how Barraud, Damian, Humilière and Oancea transport their almost existence theorems for domains
 of cotangent bundles to exact magnetic cotangent bundles (their Corollary D): the domain `U` is
 replaced by `τ(U)`, whose maps from closed manifolds have the same projections to `M`.
+The translated function `F ∘ τ⁻¹` is again smooth with compact sublevel sets and the same regular
+values, and it is below `c` on `τ(K)` when `F` is on `K`
+(`TauCeti.CotangentBundle.exists_hasContractibleAlmostExistence_magneticSymplecticForm`), so an
+almost existence theorem for `ω` stated for such functions, as Theorems A and C are, gives the same
+theorem for `ω_σ`.
 
 ## Main declarations
 
@@ -52,6 +57,10 @@ replaced by `τ(U)`, whose maps from closed manifolds have the same projections 
 * `TauCeti.CotangentBundle.isSymplectic_magneticSymplecticForm`: `ω_σ` is symplectic.
 * `TauCeti.CotangentBundle.hasContractibleAlmostExistence_magneticSymplecticForm_iff`: almost
   existence for `ω_σ` is almost existence for `ω` after the fibre translation.
+* `TauCeti.CotangentBundle.exists_hasContractibleAlmostExistence_magneticSymplecticForm`: a
+  regular level of a smooth function with compact sublevel sets, below the level on `K`, has the
+  almost existence property for `ω_σ` as soon as a regular level of such a function, below the
+  level on `τ(K)`, has it for `ω`.
 
 ## References
 
@@ -135,6 +144,44 @@ theorem hasContractibleAlmostExistence_magneticSymplecticForm_iff (σ : SmoothFo
           (SmoothForm.degreeOneEquiv (-σ)).contMDiff).symm) c :=
   (isSymplectic_symplecticForm.isNondegenerate.hasContractibleAlmostExistence_image_iff _
     (mpullback_vectorBundleTranslateDiffeomorph_neg_symplecticForm σ)).symm
+
+/-- **Corollary D of Barraud–Damian–Humilière–Oancea, reduced to almost existence for `ω`.** Let
+`τ` be the fibre translation `p ↦ p - σ_x`, which covers the identity of `M`, and let `F` be a
+smooth function on `T*M` with compact sublevel sets and regular value `c`, below `c` on a set `K`.
+Then there is a smooth function `F'` with compact sublevel sets and regular value `c`, below `c` on
+`τ(K)`, such that if its level `c` has the contractible almost existence property for the
+canonical form `ω`, the level `c` of `F` has it for the magnetic form `ω_σ`; namely `F ∘ τ⁻¹`.
+
+So an almost existence theorem for the canonical form, for the regular levels of the functions
+with compact sublevel sets that are below the level on a set `τ(K)`, gives the same theorem for
+`ω_σ` on `K`. When `K` is the image of a map `φ` from a closed manifold, `τ(K)` is the image of
+`τ ∘ φ`, whose projection to `M` is that of `φ`
+(`TauCeti.vectorBundleTranslateDiffeomorph_apply`): this is how Theorems A and C of
+Barraud–Damian–Humilière–Oancea pass to exact magnetic cotangent bundles. -/
+theorem exists_hasContractibleAlmostExistence_magneticSymplecticForm (σ : SmoothForm I M ℝ 1)
+    {F : CotangentBundle I M → ℝ} {c : ℝ} {K : Set (CotangentBundle I M)}
+    (hF : ContMDiff (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 𝓘(ℝ) ∞ F)
+    (hFc : ∀ b, IsCompact (F ⁻¹' Set.Iic b))
+    (hreg : IsRegularValue (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 𝓘(ℝ) F c) (hK : ∀ x ∈ K, F x < c) :
+    ∃ F' : CotangentBundle I M → ℝ, ContMDiff (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 𝓘(ℝ) ∞ F' ∧
+      (∀ b, IsCompact (F' ⁻¹' Set.Iic b)) ∧
+      IsRegularValue (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 𝓘(ℝ) F' c ∧
+      (∀ x ∈ vectorBundleTranslateDiffeomorph (SmoothForm.degreeOneEquiv (-σ))
+          (SmoothForm.degreeOneEquiv (-σ)).contMDiff '' K, F' x < c) ∧
+      ((symplecticForm I M).HasContractibleAlmostExistence Set.univ F' c →
+        (magneticSymplecticForm σ).HasContractibleAlmostExistence Set.univ F c) := by
+  set τ := vectorBundleTranslateDiffeomorph (SmoothForm.degreeOneEquiv (-σ))
+    (SmoothForm.degreeOneEquiv (-σ)).contMDiff
+  refine ⟨F ∘ τ.symm, hF.comp τ.symm.contMDiff, fun b ↦ ?_,
+    (τ.symm.isRegularValue_comp_iff (by simp)).2 hreg, ?_, fun hae ↦ ?_⟩
+  · -- The sublevel sets of `F ∘ τ⁻¹` are the images under `τ` of those of `F`.
+    rw [Set.preimage_comp, ← τ.image_eq_preimage_symm]
+    exact (hFc b).image τ.continuous
+  · rintro _ ⟨x, hx, rfl⟩
+    simpa using hK x hx
+  · rw [hasContractibleAlmostExistence_magneticSymplecticForm_iff,
+      Set.image_univ_of_surjective (EquivLike.surjective _)]
+    exact hae
 
 end CotangentBundle
 
