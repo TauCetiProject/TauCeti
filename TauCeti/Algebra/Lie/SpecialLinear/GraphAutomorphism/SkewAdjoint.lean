@@ -56,7 +56,9 @@ def typeASpecialLinearFixedSkewAdjointEquiv :
           Y.val := by
       simpa only [mem_skewAdjointMatricesLieSubalgebra, mem_skewAdjointMatricesSubmodule] using
         Y.property
-    ⟨⟨Y.val, Matrix.IsSkewAdjoint.trace_eq_zero (isUnit_typeAGraphConjugator_inv r A) hY⟩,
+    ⟨⟨Y.val, Matrix.IsSkewAdjoint.trace_eq_zero
+        ((isUnit_iff_isUnit_det _).mp (isUnit_typeAGraphConjugator_inv r A)).mem_nonZeroDivisors
+        (isUnit_of_invertible (2 : A)).mem_nonZeroDivisors hY⟩,
       (mem_typeASpecialLinearGraphAutomorphism_fixedSubalgebra_iff r A _).mpr hY⟩
   -- The carriers inherit their operations from matrices, and both maps retain the matrix.
   left_inv X := Subtype.ext (Subtype.ext rfl)

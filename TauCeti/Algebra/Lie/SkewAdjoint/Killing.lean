@@ -76,8 +76,9 @@ private theorem trace_transposeConj_comp_ad_comp_ad (hJ : Jᵀ = ε • J) (hJu 
   rw [ad_comp_ad]
   simp only [LinearMap.comp_add, LinearMap.comp_sub, map_add, map_sub]
   rw [hl, hr]
-  simp only [trace_transposeConj_comp_mulLeft_comp_mulRight hJ, transpose_one, Matrix.mul_one,
-    hJJ, Matrix.one_mul, hA', hB', hBA, neg_mul, trace_neg, trace_mul_comm B A]
+  simp only [trace_transposeConj_comp_mulLeft_comp_mulRight, hJ, Matrix.mul_smul,
+    Matrix.smul_mul, trace_smul, smul_eq_mul, transpose_one, Matrix.mul_one, hJJ, Matrix.one_mul,
+    hA', hB', hBA, neg_mul, trace_neg, trace_mul_comm B A]
   ring
 
 variable [NeZero (2 : K)]
@@ -124,9 +125,10 @@ private theorem two_mul_killingForm_skewAdjointMatricesLieSubalgebra_apply (hJ :
     rw [← LinearMap.comp_assoc, ← LinearMap.trace_comp_comm', ← LinearMap.comp_assoc, h2,
       LinearMap.sub_comp, map_sub, LinearMap.id_comp]
   rw [h1, map_smul, smul_eq_mul, ← killingForm_apply_apply] at htrace
-  have := invertibleOfNonzero (two_ne_zero (α := K))
   rw [htrace, hL, ← killingForm_apply_apply, Matrix.killingForm_apply,
-    IsSkewAdjoint.trace_eq_zero hJu ((mem_skewAdjointMatricesSubmodule J _).mp X.property),
+    IsSkewAdjoint.trace_eq_zero ((isUnit_iff_isUnit_det J).mp hJu).mem_nonZeroDivisors
+      (mem_nonZeroDivisors_of_ne_zero two_ne_zero)
+      ((mem_skewAdjointMatricesSubmodule J _).mp X.property),
     trace_transposeConj_comp_ad_comp_ad hJ hJu X.property Y.property]
   ring
 
