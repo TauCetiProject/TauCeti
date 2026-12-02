@@ -125,11 +125,14 @@ theorem exists_forall_pos_forall_exists_rescale_ofReal_le_lintegral_eval₂_cyli
   have : T2Space M := .of_injective_continuous he_inj he.continuous
   -- On every compact set `D` of the domain the structures are uniformly tame, and the vector
   -- fields `X_{H_t}` are bounded since the times of the points of `D` form a compact set.
-  have hJ' (α : M) := Floer.contDiffOn_almostComplexInChartAt_comp_snd (hJ α)
+  have hC (α : M) :=
+    hω.contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical (n := 1)
+      hH hJ α
+  have hJ' (α : M) := (hC α).1
   obtain ⟨r, κ, hrκ⟩ := hω.exists_forall_closedBall_subset_forall_exists_rescale_of_concentration
     (U := univ) (Ks := fun _ _ ↦ 0) (Kt := fun z ↦ H z.2) (J := fun z ↦ J z.2) isOpen_univ hJ'
     (fun α ↦ ω.contDiffOn_hamiltonianVectorFieldInChartAt_zero α)
-    (hω.contDiffOn_hamiltonianVectorFieldInChartAt_comp_snd (n := 1) hH) (fun z _ ↦ hJt z.2)
+    (fun α ↦ (hC α).2) (fun z _ ↦ hJt z.2)
     (fun z _ ↦ hJ₀ z.2)
     (fun D hD _ ↦ (hω.exists_pos_forall_mul_norm_mvfderiv_sq_le hD isCompact_univ
       (fun α _ ↦ (hJ' α).continuousOn.mono (prod_mono (subset_univ _) subset_rfl))

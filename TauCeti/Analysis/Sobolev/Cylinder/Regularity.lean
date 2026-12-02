@@ -120,7 +120,7 @@ variable {M : ℝ × ℝ → V × V × V →L[ℝ] W} {C T : ℝ} {ξ : ℝ × �
 
 /-- A `C²` section of period one in `t`, cut off by a `C²` function of `s` vanishing for
 `|s| > R`, is a test section. -/
-private theorem smul_fst_mem_testSection {ρ : ℝ → ℝ} (hρ : ContDiff ℝ 2 ρ) {R : ℝ}
+private theorem smul_fst_mem_testSection_of_eq_zero {ρ : ℝ → ℝ} (hρ : ContDiff ℝ 2 ρ) {R : ℝ}
     (hρ0 : ∀ s, R < |s| → ρ s = 0) (hξ : ContDiff ℝ 2 ξ)
     (hper : ∀ s t, ξ (s, t + 1) = ξ (s, t)) :
     (fun w : ℝ × ℝ ↦ ρ w.1 • ξ w) ∈ testSection V := by
@@ -163,7 +163,7 @@ private theorem exists_eLpNorm_jet_smul_fst_le (hM : MemLp M ∞ stripMeasure)
     (eLpNorm ξ 2 stripMeasure).toReal)), ENNReal.ofReal_ne_top,
     fun ρ ρ' R hρ hρ01 hρ0 hρd hρ'B ↦ ?_⟩
   have hB : 0 ≤ B := (abs_nonneg _).trans (hρ'B 0)
-  set η : testSection V := ⟨_, smul_fst_mem_testSection hρ hρ0 hξ hper⟩
+  set η : testSection V := ⟨_, smul_fst_mem_testSection_of_eq_zero hρ hρ0 hξ hper⟩
   have hξd : Differentiable ℝ ξ := hξ.differentiable two_ne_zero
   have hηc : Continuous fun w : ℝ × ℝ ↦ ρ w.1 • ξ w :=
     (hρ.continuous.comp continuous_fst).smul hξ.continuous
@@ -243,7 +243,7 @@ theorem toLp_jet_mem_W1p {p : ℝ≥0∞} [Fact (1 ≤ p)] (hpt : p ≠ ∞) (h�
   obtain ⟨B, ρ, ρ', hρ, h01, h1, h0, hd, hb⟩ := exists_cutoff_seq
   have hB : 0 ≤ B := (abs_nonneg _).trans (hb 0 0)
   have hmem (n : ℕ) : (fun w : ℝ × ℝ ↦ ρ n w.1 • ξ w) ∈ testSection V :=
-    smul_fst_mem_testSection (hρ n) (h0 n) hξ hper
+    smul_fst_mem_testSection_of_eq_zero (hρ n) (h0 n) hξ hper
   refine (isClosed_jetClosure p (testSection V)).mem_of_tendsto (b := atTop)
     (f := fun n : ℕ ↦ jetLp p (testSection V) ⟨_, hmem n⟩) ?_
     (Eventually.of_forall fun n ↦ jetLp_mem_jetClosure _)
