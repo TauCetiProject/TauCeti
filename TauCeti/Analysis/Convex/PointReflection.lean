@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.Basic
-public import Mathlib.Analysis.Normed.Affine.AddTorsor
-import Mathlib.Tactic.Module
+public import Mathlib.Analysis.Convex.StrictConvexBetween
 
 /-!
 # Point reflections and the exterior sphere condition for a ball
@@ -15,11 +13,12 @@ import Mathlib.Tactic.Module
 The point reflection of `c` through `ξ` is `Equiv.pointReflection ξ c = 2 ξ - c`; in particular
 the reflection of the origin through `ξ` is `2 ξ` (`Equiv.pointReflection_zero_right`).
 
-In a real inner product space, a ball `ball c r` satisfies the **exterior sphere condition** at
-each point `ξ ∈ sphere c r`, with the pole `2 ξ - c`: the closed ball of radius `r` about this
-pole meets the closed ball `closedBall c r` only at `ξ`. Mathlib's `dist_left_pointReflection`
-puts `ξ` at distance `dist ξ c` from the pole, and every other point of `closedBall c r` is
-strictly farther from it.
+In a metric affine space over a strictly convex real normed space (for instance a real inner
+product space), a ball `ball c r` satisfies the **exterior sphere condition** at each point
+`ξ ∈ sphere c r`, with the pole `2 ξ - c`: the closed ball of radius `r` about this pole meets the
+closed ball `closedBall c r` only at `ξ`. Mathlib's `dist_left_pointReflection` puts `ξ` at
+distance `dist ξ c` from the pole, and every other point of `closedBall c r` is strictly farther
+from it.
 
 ## Main declarations
 
@@ -46,28 +45,26 @@ theorem Equiv.pointReflection_zero_right {R G : Type*} [Semiring R] [AddCommGrou
 
 namespace TauCeti
 
-variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] {c ξ x : V}
+variable {V P : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [StrictConvexSpace ℝ V]
+  [MetricSpace P] [NormedAddTorsor V P] {c ξ x : P}
 
 /-- **The exterior sphere condition for a ball.** Every point `x ≠ ξ` at distance at most
 `dist ξ c` from `c` is farther than `dist ξ c` from the reflection `2 ξ - c` of `c` through `ξ`.
-Indeed, with `a = x - c` and `b = ξ - c`, `‖a - 2 b‖² - ‖b‖² = 2 ‖a - b‖² + (‖b‖² - ‖a‖²)`, which
-is positive. -/
+Indeed, `c` is at distance `2 dist ξ c` from the reflection, so by the triangle inequality `x`
+is at distance at least `dist ξ c` from it, and equality would make `x` the midpoint `ξ` of `c`
+and the reflection, by strict convexity. -/
 theorem lt_dist_pointReflection (hx : dist x c ≤ dist ξ c) (hxξ : x ≠ ξ) :
     dist ξ c < dist x (Equiv.pointReflection ξ c) := by
-  rw [dist_eq_norm, dist_eq_norm] at hx ⊢
-  have hpos : 0 < ‖(x - c) - (ξ - c)‖ ^ 2 := by
-    have := norm_pos_iff.2 (sub_ne_zero.2 hxξ)
-    rw [sub_sub_sub_cancel_right]
-    positivity
-  have key (a b : V) : ‖a - (2 : ℝ) • b‖ ^ 2 = 2 * ‖a - b‖ ^ 2 + (‖b‖ ^ 2 - ‖a‖ ^ 2) + ‖b‖ ^ 2 := by
-    rw [norm_sub_sq_real, norm_sub_sq_real, norm_smul, inner_smul_right]
-    norm_num
-    ring
-  have hsq := key (x - c) (ξ - c)
-  rw [show x - c - (2 : ℝ) • (ξ - c) = x - Equiv.pointReflection ξ c by
-    rw [Equiv.pointReflection_apply, vsub_eq_sub, vadd_eq_add]; module] at hsq
-  have hx2 : ‖x - c‖ ^ 2 ≤ ‖ξ - c‖ ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hx 2
-  nlinarith [norm_nonneg (x - Equiv.pointReflection ξ c), norm_nonneg (ξ - c)]
+  have hcp : dist c (Equiv.pointReflection ξ c) = 2 * dist ξ c := by
+    rw [dist_right_pointReflection ℝ, Real.norm_two]
+  have htri := dist_triangle c x (Equiv.pointReflection ξ c)
+  rw [dist_comm c x] at htri
+  by_contra! h
+  refine hxξ ((eq_midpoint_of_dist_eq_half ?_ ?_).trans (midpoint_pointReflection_right ξ c))
+  · rw [hcp, dist_comm]
+    linarith
+  · rw [hcp]
+    linarith
 
 /-- **The exterior sphere condition for a ball**, in the form taken by the exterior sphere
 barriers: for `ξ` on `sphere c r`, every point `x ≠ ξ` of `closure (ball c r)` is farther from

@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.PointReflection
+public import TauCeti.Analysis.Convex.PointReflection
 public import TauCeti.Analysis.PDE.Perron.Barrier
+import Mathlib.Analysis.InnerProductSpace.Convex
 
 /-!
 # Exterior sphere barriers on the unit disk and the unit ball of `ℝ³`
@@ -25,10 +26,10 @@ the exterior sphere condition at `ξ` with the pole `y` (the case `c = 0`, `r = 
   the origin.
 * **In `ℝ³`.** With the Newtonian kernel `Φ(x) = 1 / (4π ‖x‖)`, the barrier is
   `Φ(ξ - y) - Φ(x - y) = (1 - 1 / ‖x - 2 ξ‖) / (4π)`
-  (`TauCeti.Examples.ExteriorSphereBarrier.isBarrier_newtonianKernel_three_sub_two_smul`), again
-  zero at `ξ` and positive elsewhere on the closed ball. The sign-reversed function
+  (`TauCeti.Examples.ExteriorSphereBarrier.isBarrier_newtonianKernel_three_sub_two_smul_sub`),
+  again zero at `ξ` and positive elsewhere on the closed ball. The sign-reversed function
   `Φ(x - y) - Φ(ξ - y)` is negative there, so it is not a barrier
-  (`TauCeti.Examples.ExteriorSphereBarrier.not_isBarrier_newtonianKernel_three_sub_two_smul_sub`):
+  (`not_isBarrier_newtonianKernel_three_sub_two_smul_sub_rev`, in the same namespace):
   `Φ` decreases with the distance to the pole while `log` increases, which is why the planar and
   the three-dimensional formulas subtract in opposite orders.
 
@@ -40,11 +41,11 @@ All declarations are in the namespace `TauCeti.Examples.ExteriorSphereBarrier`.
 * `isBarrier_log_norm_sub_two_smul`, `harmonicOnNhd_log_norm_sub_two_smul` and
   `log_norm_zero_sub_two_smul`: the planar barrier, its harmonicity and its value `log 2` at the
   origin.
-* `newtonianKernel_three_sub_two_smul_sub`, `isBarrier_newtonianKernel_three_sub_two_smul`: the
-  barrier in `ℝ³` and its closed form.
-* `newtonianKernel_three_sub_two_smul_sub_neg` and
-  `not_isBarrier_newtonianKernel_three_sub_two_smul_sub`: the sign-reversed function is negative
-  and is not a barrier.
+* `newtonianKernel_three_sub_two_smul_sub`, `isBarrier_newtonianKernel_three_sub_two_smul_sub`:
+  the barrier `Φ(ξ - 2 ξ) - Φ(x - 2 ξ)` in `ℝ³` and its closed form.
+* `newtonianKernel_three_sub_two_smul_lt` and
+  `not_isBarrier_newtonianKernel_three_sub_two_smul_sub_rev`: `Φ(x - 2 ξ) < Φ(ξ - 2 ξ)` away from
+  `ξ`, so the sign-reversed function `Φ(x - 2 ξ) - Φ(ξ - 2 ξ)` is negative and is not a barrier.
 
 ## References
 
@@ -151,24 +152,24 @@ theorem newtonianKernel_three_sub_two_smul_sub (hξ : ‖ξ‖ = 1) (x : E₃) :
 `x ↦ Φ(ξ - 2 ξ) - Φ(x - 2 ξ) = (1 - 1 / ‖x - 2 ξ‖) / (4π)` is a barrier at `ξ` relative to the unit
 ball: it is superharmonic in the ball, continuous on the closed ball, zero at `ξ` and positive at
 every other point of the closed ball. -/
-theorem isBarrier_newtonianKernel_three_sub_two_smul (hξ : ‖ξ‖ = 1) :
+theorem isBarrier_newtonianKernel_three_sub_two_smul_sub (hξ : ‖ξ‖ = 1) :
     IsBarrier (ball (0 : E₃) 1) ξ
       fun x ↦ newtonianKernel 3 (ξ - (2 : ℝ) • ξ) - newtonianKernel 3 (x - (2 : ℝ) • ξ) :=
   isBarrier_newtonianKernel_sub (by norm_num) (ne_two_smul_self hξ) (dist_lt_dist_two_smul hξ)
 
 /-- **The sign-reversed function is negative.** For `ξ` on the unit sphere and every point
-`x ≠ ξ` of the closed unit ball of `ℝ³`, `Φ(x - 2 ξ) - Φ(ξ - 2 ξ) < 0`, since `x` is farther from
-the pole than `ξ` and the Newtonian kernel decreases with the distance to its pole. -/
-theorem newtonianKernel_three_sub_two_smul_sub_neg (hξ : ‖ξ‖ = 1) {x : E₃}
+`x ≠ ξ` of the closed unit ball of `ℝ³`, `Φ(x - 2 ξ) < Φ(ξ - 2 ξ)`, so `Φ(x - 2 ξ) - Φ(ξ - 2 ξ)` is
+negative: `x` is farther from the pole than `ξ` and the Newtonian kernel decreases with the
+distance to its pole. -/
+theorem newtonianKernel_three_sub_two_smul_lt (hξ : ‖ξ‖ = 1) {x : E₃}
     (hx : x ∈ closure (ball (0 : E₃) 1)) (hxξ : x ≠ ξ) :
-    newtonianKernel 3 (x - (2 : ℝ) • ξ) - newtonianKernel 3 (ξ - (2 : ℝ) • ξ) < 0 := by
-  have h := (isBarrier_newtonianKernel_three_sub_two_smul hξ).pos x hx hxξ
-  linarith
+    newtonianKernel 3 (x - (2 : ℝ) • ξ) < newtonianKernel 3 (ξ - (2 : ℝ) • ξ) :=
+  sub_pos.1 ((isBarrier_newtonianKernel_three_sub_two_smul_sub hξ).pos x hx hxξ)
 
 /-- **The sign-reversed function is not a barrier.** For `ξ` on the unit sphere of `ℝ³`, the
 function `x ↦ Φ(x - 2 ξ) - Φ(ξ - 2 ξ)` is not a barrier at `ξ` relative to the unit ball: it is
 negative at the origin, where a barrier is positive. -/
-theorem not_isBarrier_newtonianKernel_three_sub_two_smul_sub (hξ : ‖ξ‖ = 1) :
+theorem not_isBarrier_newtonianKernel_three_sub_two_smul_sub_rev (hξ : ‖ξ‖ = 1) :
     ¬ IsBarrier (ball (0 : E₃) 1) ξ
       fun x ↦ newtonianKernel 3 (x - (2 : ℝ) • ξ) - newtonianKernel 3 (ξ - (2 : ℝ) • ξ) := by
   intro h
@@ -176,7 +177,7 @@ theorem not_isBarrier_newtonianKernel_three_sub_two_smul_sub (hξ : ‖ξ‖ = 1
   have hne : (0 : E₃) ≠ ξ := by
     rintro rfl
     simp at hξ
-  exact (h.pos 0 h0 hne).not_gt (newtonianKernel_three_sub_two_smul_sub_neg hξ h0 hne)
+  exact (h.pos 0 h0 hne).not_gt (sub_neg.2 (newtonianKernel_three_sub_two_smul_lt hξ h0 hne))
 
 end Three
 
