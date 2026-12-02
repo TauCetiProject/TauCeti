@@ -36,7 +36,8 @@ apply to `e ∘ R`.
 
 ## Main results
 
-* `IsLocalDiffeomorphAt.comp_contMDiffWithinAt_iff`: pointwise-within cancellation.
+* `IsLocalDiffeomorphAt.comp_contMDiffWithinAt_iff`, `IsLocalDiffeomorphAt.comp_contMDiffAt_iff`:
+  pointwise-within and pointwise cancellation.
 * `IsLocalDiffeomorphOn.comp_contMDiffOn_iff`: on-set cancellation, for a map into a set on which
   `p` is a local diffeomorphism.
 * `IsLocalDiffeomorph.comp_contMDiff_iff`: global cancellation.
@@ -90,6 +91,14 @@ theorem _root_.IsLocalDiffeomorphAt.comp_contMDiffWithinAt_iff {s : Set N} {y : 
     hp.localInverse_eventuallyEq_left.comp_tendsto hf
   exact hcomp.congr_of_eventuallyEq heq.symm
     (hp.localInverse_left_inv hp.localInverse_mem_target).symm
+
+/-- If `p` is a `C^n` local diffeomorphism at `f y` and `f` is continuous at `y`, then `p ∘ f` is
+`C^n` at `y` exactly when `f` is. -/
+theorem _root_.IsLocalDiffeomorphAt.comp_contMDiffAt_iff {y : N}
+    (hp : IsLocalDiffeomorphAt I J n p (f y)) (hf : ContinuousAt f y) :
+    ContMDiffAt I' J n (p ∘ f) y ↔ ContMDiffAt I' I n f y := by
+  rw [← contMDiffWithinAt_univ, ← contMDiffWithinAt_univ]
+  exact hp.comp_contMDiffWithinAt_iff hf.continuousWithinAt
 
 /-- If `p` is a `C^n` local diffeomorphism on `t`, and `f` is continuous on `s` and maps `s` into
 `t`, then `p ∘ f` is `C^n` on `s` exactly when `f` is. -/
@@ -255,9 +264,9 @@ theorem _root_.IsLocalDiffeomorph.comp_continuousLinearEquiv {e : E → M}
   exact hL.comp (hg := d (L v))
 
 /-- A map out of a normed space `E` which is an open embedding remains one when precomposed with
-a linear isometry `R` of `E`, stated for `e ∘ R` itself. -/
+a linear isometric equivalence `R : E' ≃ₗᵢ[𝕜] E`, stated for `e ∘ R` itself. -/
 theorem _root_.Topology.IsOpenEmbedding.comp_linearIsometryEquiv {X : Type*}
-    [TopologicalSpace X] {e : E → X} (h : Topology.IsOpenEmbedding e) (R : E ≃ₗᵢ[𝕜] E) :
+    [TopologicalSpace X] {e : E → X} (h : Topology.IsOpenEmbedding e) (R : E' ≃ₗᵢ[𝕜] E) :
     Topology.IsOpenEmbedding (e ∘ R) :=
   R.toHomeomorph.isOpenEmbedding_comp_iff.2 h
 
