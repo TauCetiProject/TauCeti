@@ -107,13 +107,6 @@ private def rho₂Row : C.Gen (2 * C.tau) → matchedSummand R genusOne.pair 1 :
   Sum.elim (fun b ↦ (C.basisChange : Matrix G G R) C.horizUnpaired b •
     oneStrandChord R genusOne.pair (by decide : (1 : Fin 4) < 2)) 0
 
-/-- The coefficient matrix of the type `D` structure with framing `2τ` squares to zero: the torus
-algebra has no differential. -/
-private theorem typeD_coeff_mul_self :
-    (C.typeD (2 * C.tau)).coeff * (C.typeD (2 * C.tau)).coeff = 0 := by
-  have h := (C.typeD (2 * C.tau)).map_coeff_add_coeff_mul_coeff
-  rwa [Matrix.map_matchedSummandDifferential_of_le_one _ le_rfl, zero_add] at h
-
 /-- Nothing that leads into `ξ₀` is followed by `ρ₁`: the coefficients into `ξ₀` are `ρ₂` and
 `ρ₁₂`. -/
 private theorem typeD_coeff_mulVec_rho₁Col : (C.typeD (2 * C.tau)).coeff *ᵥ rho₁Col C = 0 := by
@@ -132,11 +125,10 @@ private theorem rho₂Row_vecMul_typeD_coeff : rho₂Row C ᵥ* (C.typeD (2 * C.
   · simp [rho₂Row, mul_add,
       oneStrandChord_mul_oneStrandChord_of_ne _ _ _ (by decide : (2 : Fin 4) ≠ 0)]
   · by_cases hk : (k : ℕ) = 0
-    · simp only [rho₂Row, Sum.elim_inl, typeD_coeff_inl_horizChain, hk, ↓reduceIte,
-        smul_mul_smul_comm, oneStrandChord_mul_oneStrandChord, Sum.elim_inr, Pi.zero_apply,
-        zero_mul, Finset.sum_const_zero, add_zero, Pi.zero_apply, ← Finset.sum_smul]
-      rw [← Matrix.mul_apply, Units.mul_inv,
-        Matrix.one_apply_ne (C.horizSource_ne_horizUnpaired h).symm, zero_smul]
+    · -- The coefficients are those of `(P P⁻¹) η₀ (s h) = 0`, since `s h ≠ η₀`.
+      simp [rho₂Row, hk, smul_smul, ← Finset.sum_smul,
+        mul_comm (((C.basisChange⁻¹ : (Matrix G G R)ˣ) : Matrix G G R) _ _), ← Matrix.mul_apply,
+        Matrix.one_apply_ne (C.horizSource_ne_horizUnpaired h).symm]
     · simp [rho₂Row, hk]
   · simp [rho₂Row]
 
@@ -183,8 +175,10 @@ def boundedTypeD : TypeDStructure (matchedSummandDifferential R genusOne.pair 1)
     rw [Matrix.map_matchedSummandDifferential_of_le_one _ le_rfl, zero_add,
       Matrix.fromBlocks_multiply, ← Matrix.fromBlocks_zero]
     simp only [Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_vecMulVec, Matrix.vecMulVec_mul,
-      typeD_coeff_mul_self, typeD_coeff_mulVec_rho₁Col, rho₂Row_vecMul_typeD_coeff,
-      rho₂Row_dotProduct_rho₁Col, Matrix.sub_mulVec, Matrix.vecMulVec_mulVec]
+      (C.typeD (2 * C.tau)).coeff_mul_coeff_eq_zero_of_map_coeff_eq_zero
+        (Matrix.map_matchedSummandDifferential_of_le_one _ le_rfl), typeD_coeff_mulVec_rho₁Col,
+      rho₂Row_vecMul_typeD_coeff, rho₂Row_dotProduct_rho₁Col, Matrix.sub_mulVec,
+      Matrix.vecMulVec_mulVec]
     have h₁ : (Pi.single 1 1 : Fin 2 → matchedSummand R genusOne.pair 1) ⬝ᵥ Pi.single 0 1 = 0 := by
       simp [dotProduct_single]
     simp only [h₁]

@@ -843,18 +843,11 @@ private theorem vecMul_boundedTypeD_coeff_map_rho2 (hh : ∀ h, 0 < C.horizLengt
   funext y
   rw [Matrix.vecMul, dotProduct, Fintype.sum_sum_type, Fintype.sum_sum_type]
   rcases y with ((b | ⟨v', k'⟩ | ⟨h', k'⟩ | j') | i')
-  · simp only [boundedLift, Sum.elim_inl, Pi.zero_apply, Matrix.map_apply,
-      boundedTypeD_coeff_inl_inl, Sum.isLeft_inl, and_self, ↓reduceIte, map_zero, mul_zero,
-      Finset.sum_const_zero, Sum.elim_inr, Function.comp_apply, Sum.isLeft_inr, Bool.false_eq_true,
-      and_true, Fintype.sum_sum_type, Fintype.sum_sigma, typeD_coeff_vertChain_inl,
-      typeD_coeff_horizChain_inl, apply_ite (oneStrandChordCoord _ _ _), map_smul,
-      oneStrandChordCoord_oneStrandChord, smul_eq_mul, mul_one, mul_ite, sub_self, Int.natAbs_zero,
-      Fin.isEmpty_iff, Finset.univ_eq_empty, typeD_coeff_unstableChain_inl, lt_self_iff_false,
-      Nat.add_eq_zero_iff, one_ne_zero, and_false, add_zero, zero_add, boundedTypeD_coeff_inr_inl,
-      Finset.sum_ite_eq', Finset.mem_univ, boundedChainEnd, add_left_inj]
-    refine Finset.sum_congr rfl fun h _ ↦ ?_
-    simpa [mul_ite] using sum_mul_ite_add_one_eq (hh h) (fun k ↦ ψ (.inl (.inr (.inl ⟨h, k⟩))))
-      ((C.basisChange : Matrix G G R) (C.horizTarget h) b)
+  · -- Only the last generator of each horizontal chain has a coefficient along `ρ₂`.
+    simpa [boundedLift, boundedChainEnd, Fintype.sum_sum_type, Fintype.sum_sigma,
+      apply_ite (oneStrandChordCoord _ _ _), oneStrandChordCoord_oneStrandChord, mul_ite] using
+      Finset.sum_congr rfl fun h (_ : h ∈ Finset.univ) ↦ sum_mul_ite_add_one_eq (hh h)
+        (fun k ↦ ψ (.inl (.inr (.inl ⟨h, k⟩)))) ((C.basisChange : Matrix G G R) (C.horizTarget h) b)
   all_goals simp [boundedLift, Fintype.sum_sum_type, Fintype.sum_sigma,
     apply_ite (oneStrandChordCoord _ _ _), oneStrandChordCoord_oneStrandChord]
 
@@ -1040,6 +1033,27 @@ private theorem coe_typeABoxTensorTorusRho₂Rho₁TypeAEquiv_symm_apply (ψ : C
     ((typeABoxTensorTorusRho₂Rho₁TypeAEquiv C n).symm ψ : C.Gen n → R) = Sum.elim (0 : G → R) ψ :=
   rfl
 
+omit [CharP R 2] in
+/-- The rank argument behind both rank formulas for the filling with `M₀`. When a square-zero
+endomorphism `d`, transported along `e` to the row vectors on `X`, reads a row vector along an
+injection `t`, applies `D` and extends by zero along an injection `s`, its image has dimension
+`rank D`, so its homology has dimension `|X| - 2 rank D`. -/
+private theorem finrank_homology_add_two_mul_rank_of_conj {B X r c : Type*} [AddCommGroup B]
+    [Module R B] [Fintype X] [Fintype r] (d : B →ₗ[R] B) (hd : d ∘ₗ d = 0)
+    (e : B ≃ₗ[R] (X → R)) (D : Matrix r c R) {s : c → X} {t : r → X}
+    (hs : Function.Injective s) (ht : Function.Injective t)
+    (hconj : (e : B →ₗ[R] X → R) ∘ₗ d ∘ₗ (e.symm : (X → R) →ₗ[R] B) =
+      Function.ExtendByZero.linearMap R R s ∘ₗ D.vecMulLinear ∘ₗ LinearMap.funLeft R R t) :
+    Module.finrank R (d.homology hd) + 2 * D.rank = Fintype.card X := by
+  have : FiniteDimensional R B := e.symm.finiteDimensional
+  have : Finite c := Finite.of_injective s hs
+  have hR : Module.finrank R (LinearMap.range d) = D.rank := by
+    rw [LinearMap.finrank_range_eq_of_conj e d D.vecMulLinear (Function.extend_injective hs _)
+      (LinearMap.funLeft_surjective_of_injective R R _ ht) hconj, ← Matrix.mulVecLin_transpose,
+      Matrix.finrank_range_mulVecLin, Matrix.rank_transpose]
+  rw [← hR, LinearMap.finrank_homology_add_two_mul_finrank_range, e.finrank_eq,
+    Module.finrank_fintype_fun_eq_card]
+
 /-- **The homology of the filling with `M₀`.** Away from the framing `2τ`, and when the vertical and
 horizontal arrows have positive lengths, the homology of `M₀ ⊠ N` has dimension
 `∑ ℓ(v) + ∑ ℓ(h) + |n - 2τ| - 2 rank D`, for the matrix `D` of the filling
@@ -1071,19 +1085,9 @@ theorem finrank_homology_torusRho₂Rho₁TypeA_typeD_add_two_mul_rank (hn : n �
       funext (LinearMap.funLeft_apply R R _ ψ)
     simp [T, D, hf]
   -- So its image is the image of `D` under the injective extension `T`.
-  have hR : Module.finrank R (LinearMap.range d) = D.rank := by
-    rw [LinearMap.finrank_range_eq_of_conj e d D.vecMulLinear
-      (Function.extend_injective (chainStart_injective C n hv hn) _)
-      (LinearMap.funLeft_surjective_of_injective R R _ (chainEnd_injective C n hh hn)) hconj,
-      ← Matrix.mulVecLin_transpose, Matrix.finrank_range_mulVecLin, Matrix.rank_transpose]
-  have hB : Module.finrank R ((C.typeD n).typeABoxTensor (torusRho₂Rho₁TypeA R)) =
-      ∑ v, C.vertLength v + ∑ h, C.horizLength h + (n - 2 * C.tau).natAbs := by
-    rw [e.finrank_eq, Module.finrank_fintype_fun_eq_card]
-    simp [add_assoc]
-  have := LinearMap.finrank_homology_add_two_mul_finrank_range d
-    (typeABoxTensorDifferential_torusRho₂Rho₁TypeA_typeD_comp_self_eq_zero C n hn)
-  rw [hR, hB] at this
-  exact this
+  rw [finrank_homology_add_two_mul_rank_of_conj d _ e D (chainStart_injective C n hv hn)
+    (chainEnd_injective C n hh hn) hconj]
+  simp [add_assoc]
 
 variable (R) in
 /-- **Large surgeries on the right-handed trefoil.** In every framing `n > 2`, the filling of the
@@ -1198,19 +1202,9 @@ theorem finrank_homology_torusRho₂Rho₁TypeA_boundedTypeD_add_two_mul_rank
     -- Both sides extend `(ψ ∘ boundedChainEnd) ᵥ* D` by zero from the chain starts.
     rfl
   -- So its image is the image of `D` under the injective extension `T`.
-  have hR : Module.finrank R (LinearMap.range d) = D.rank := by
-    rw [LinearMap.finrank_range_eq_of_conj e d D.vecMulLinear
-      (Function.extend_injective (boundedChainStart_injective C hv) _)
-      (LinearMap.funLeft_surjective_of_injective R R _ (boundedChainEnd_injective C hh)) hconj,
-      ← Matrix.mulVecLin_transpose, Matrix.finrank_range_mulVecLin, Matrix.rank_transpose]
-  have hB : Module.finrank R (C.boundedTypeD.typeABoxTensor (torusRho₂Rho₁TypeA R)) =
-      ∑ v, C.vertLength v + ∑ h, C.horizLength h + 2 := by
-    rw [e.finrank_eq, Module.finrank_fintype_fun_eq_card]
-    simp [add_assoc]
-  have := LinearMap.finrank_homology_add_two_mul_finrank_range d
-    (typeABoxTensorDifferential_torusRho₂Rho₁TypeA_boundedTypeD_comp_self_eq_zero C)
-  rw [hR, hB] at this
-  exact this
+  rw [finrank_homology_add_two_mul_rank_of_conj d _ e D (boundedChainStart_injective C hv)
+    (boundedChainEnd_injective C hh) hconj]
+  simp [add_assoc]
 
 variable (R) in
 /-- **Zero surgery on the unknot.** At the framing `0 = 2τ`, the filling of the unknot complement
