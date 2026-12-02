@@ -199,11 +199,14 @@ private theorem coe_orthogonalRangeEquiv (hA : Continuous A) {Aminus Aplus : E �
     (v : ↥(trajectoryOperator (p := 2) AL).rangeᗮ) {w : ℝ → E} (hw : Continuous w)
     (hvw : ⇑(v : Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))
       =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] w) :
-    (orthogonalRangeEquiv hA hminus hplus hbot htop AL hAL v : E) = w 0 :=
-  kerTrajectoryOperatorEquiv_apply hA.clm_adjoint.neg (-adjointClass AL hAL)
+    (orthogonalRangeEquiv hA hminus hplus hbot htop AL hAL v : E) = w 0 := by
+  rw [orthogonalRangeEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
+    LinearEquiv.coe_ofEq_apply]
+  refine kerTrajectoryOperatorEquiv_apply hA.clm_adjoint.neg (-adjointClass AL hAL)
     (neg_adjointClass_ae_eq AL hAL)
-    (orthogonalRangeTrajectoryOperatorEquivKer (adjointClass_ae_eq AL hAL) v) hw
-    ((prev_orthogonalRangeTrajectoryOperatorEquivKer (adjointClass_ae_eq AL hAL) v).symm ▸ hvw)
+    (orthogonalRangeTrajectoryOperatorEquivKer (adjointClass_ae_eq AL hAL) v) hw ?_
+  rw [prev_orthogonalRangeTrajectoryOperatorEquivKer]
+  exact hvw
 
 /-- **The cokernel of the trajectory operator.** Let `A` be a continuous family of operators on a
 finite-dimensional real inner product space `E` whose limits at `±∞` have Lyapunov forms, with
