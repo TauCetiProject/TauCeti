@@ -89,8 +89,8 @@ example : (⟨fun _ _ ↦ 1, fun _ _ _ ↦ !![0, -1; -1, 0], fun _ _ ↦ 0⟩ :
   have hS : (⟨fun _ _ ↦ 1, fun _ _ _ ↦ !![0, -1; -1, 0], fun _ _ ↦ 0⟩ :
       LinearSystem 1 2).IsSymmetricHyperbolic 1 :=
     (LinearSystem.isSymmetricHyperbolic_iff _ _).mpr
-      ⟨one_pos, fun _ _ ↦ ⟨isSymm_one, fun _ ↦ by ext a b; fin_cases a <;> fin_cases b <;> rfl,
-        fun ξ ↦ by simp⟩⟩
+      ⟨one_pos, fun _ _ ↦ ⟨isSymm_one,
+        fun _ ↦ IsSymm.ext fun i j ↦ by fin_cases i <;> fin_cases j <;> simp, fun ξ ↦ by simp⟩⟩
   have hA : ∀ ξ : Fin 2 → ℝ, |ξ ⬝ᵥ (!![(0 : ℝ), -1; -1, 0] *ᵥ ξ)| ≤ 1 * (ξ ⬝ᵥ ξ) := by
     intro ξ
     have hq : ξ ⬝ᵥ (!![(0 : ℝ), -1; -1, 0] *ᵥ ξ) = -2 * (ξ 0 * ξ 1) := by
