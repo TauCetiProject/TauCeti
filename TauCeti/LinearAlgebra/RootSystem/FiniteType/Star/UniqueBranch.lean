@@ -197,9 +197,9 @@ theorem exists_doubleFork_submatrix [Fintype B] (h : IsFiniteType A) {u v : B}
   obtain ⟨n, hn⟩ : ∃ n, q.length = n + 1 := by
     exact Nat.exists_eq_succ_of_ne_zero (SimpleGraph.Walk.length_eq_zero_iff.not.mpr hqnil)
   obtain ⟨leftVertex, hleft_inj, hleft_adj, hleft_ne_snd⟩ :=
-    (diagramGraph A).exists_injective_adj_ne_of_lt_degree hu.ge q.snd
+    (diagramGraph A).exists_injective_adj_ne_of_lt_degree (k := 2) hu.ge q.snd
   obtain ⟨rightVertex, hright_inj, hright_adj, hright_ne_penultimate⟩ :=
-    (diagramGraph A).exists_injective_adj_ne_of_lt_degree hv.ge q.penultimate
+    (diagramGraph A).exists_injective_adj_ne_of_lt_degree (k := 2) hv.ge q.penultimate
   have hleft_not_mem (i : Fin 2) : leftVertex i ∉ q.support := fun hi ↦
     hleft_ne_snd i (h.isAcyclic_diagramGraph.eq_snd_of_adj_start hq (hleft_adj i) hi)
   have hright_not_mem (i : Fin 2) : rightVertex i ∉ q.support := fun hi ↦

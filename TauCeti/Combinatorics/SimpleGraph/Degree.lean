@@ -64,7 +64,7 @@ three.** -/
 theorem exists_adj_adj_ne_of_three_le_degree {V : Type*}
     {G : SimpleGraph V} {v : V} [Fintype (G.neighborSet v)] (hv : 3 ≤ G.degree v) (x : V) :
     ∃ a b, G.Adj v a ∧ G.Adj v b ∧ a ≠ b ∧ a ≠ x ∧ b ≠ x := by
-  obtain ⟨c, hc, hadj, hne⟩ := G.exists_injective_adj_ne_of_lt_degree hv x
+  obtain ⟨c, hc, hadj, hne⟩ := G.exists_injective_adj_ne_of_lt_degree (k := 2) hv x
   exact ⟨c 0, c 1, hadj 0, hadj 1, hc.ne zero_ne_one, hne 0, hne 1⟩
 
 /-- A group acting by graph automorphisms preserves degrees: `g • i` has the same degree as `i`
