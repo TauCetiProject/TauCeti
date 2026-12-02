@@ -67,6 +67,9 @@ All declarations are in the namespace `TauCeti.DynkinType`.
   the generators at `αᵢ` normalize `Û⁽ⁱ⁾`.
 * `mem_steinbergPositiveSubgroup_iff_exists_mul_steinbergRootSubgroup`: the
   factorization `Û = Û⁽ⁱ⁾ X_{αᵢ}`.
+* `conj_steinbergRootSubgroup_of_mem_normalizer`: a conjugation formula between root generators
+  in a normalized subgroup on which Steinberg's homomorphism is injective is read off in the
+  Chevalley group.
 * `steinbergWeylElement_simpleIndex_conj_steinbergRootSubgroup`: Steinberg's
   conjugation relation for `W_{αᵢ}(s)` at the positive roots `γ ≠ αᵢ`.
 * `steinbergWeylElement_simpleIndex_mem_normalizer_steinbergPuncturedNegativeSubgroup`:
@@ -258,6 +261,25 @@ theorem closure_steinbergSimpleRootPair_le_normalizer_steinbergPuncturedPositive
 
 /-! ## Conjugation by simple Weyl elements -/
 
+/-- **Conjugation formulas transport from a Chevalley group.** Let `g` normalize a subgroup `K` of
+the presented group which lies in a subgroup `H` on which Steinberg's homomorphism to the Chevalley
+group of `D` is injective. For roots `γ` and `γ'` whose generators lie in `K`, the formula
+`g X_γ(u) g⁻¹ = X_{γ'}(v)` holds in the presented group as soon as its image holds in the
+Chevalley group. -/
+theorem conj_steinbergRootSubgroup_of_mem_normalizer {D : ChevalleyDatum t ht}
+    {K H : Subgroup (PresentedGroup (t.steinbergRelators ht A))} (hKH : K ≤ H)
+    (hinj : Set.InjOn (D.steinbergLift A) H)
+    {g : PresentedGroup (t.steinbergRelators ht A)} (hg : g ∈ Subgroup.normalizer (K : Set _))
+    {γ γ' : Fin t.numRoots} (hγ : ∀ a, t.steinbergRootSubgroup ht A γ a ∈ K)
+    (hγ' : ∀ a, t.steinbergRootSubgroup ht A γ' a ∈ K) (u v : A)
+    (h : D.steinbergLift A g * D.rootSubgroupPoints γ A (ofAdd u) * (D.steinbergLift A g)⁻¹ =
+      D.rootSubgroupPoints γ' A (ofAdd v)) :
+    g * t.steinbergRootSubgroup ht A γ (ofAdd u) * g⁻¹ =
+      t.steinbergRootSubgroup ht A γ' (ofAdd v) :=
+  hinj (hKH ((Subgroup.mem_normalizer_iff.mp hg _).mp (hγ _))) (hKH (hγ' _)) (by
+    simpa only [map_mul, map_inv, steinbergRootSubgroup_apply, ChevalleyDatum.steinbergLift_of,
+      toAdd_ofAdd] using h)
+
 /-- **Steinberg's simple Weyl element `W_{αᵢ}(s)` normalizes `Û⁽ⁱ⁾`**, for every unit `s`. -/
 theorem steinbergWeylElement_simpleIndex_mem_normalizer_steinbergPuncturedPositiveSubgroup
     (i : Fin t.rank) (s : Aˣ) :
@@ -285,19 +307,18 @@ theorem steinbergWeylElement_simpleIndex_conj_steinbergRootSubgroup (i : Fin t.r
             ((t.simplyConnectedRootDatum ht).reflectionPerm (t.simpleIndex ht i) γ)
             (t.simpleIndex ht i) : Aˣ) : A) *
           (((t.chevalleyWeylSign ht (t.simpleIndex ht i) γ : ℤ) : A) * u))) := by
-  have hle := t.steinbergPuncturedPositiveSubgroup_le_steinbergPositiveSubgroup ht A i
   have hrefl : (t.simplyConnectedRootDatum ht).reflectionPerm (t.simpleIndex ht i) γ ∈
       posRoots (t.rationalRootSystem ht) (t.rationalBase ht) \ {t.simpleIndex ht i} := by
     rw [← reflectionPerm_rationalRootSystem,
       reflectionPerm_mem_posRoots_diff_singleton_iff _ _ (simpleIndex_mem_support i)]
     exact hγ
-  refine injOn_steinbergLift_steinbergPositiveSubgroup A
-    (hle ((Subgroup.mem_normalizer_iff.mp
-      (steinbergWeylElement_simpleIndex_mem_normalizer_steinbergPuncturedPositiveSubgroup i s) _).mp
-        (steinbergRootSubgroup_mem_steinbergPuncturedPositiveSubgroup hγ _)))
-    (hle (steinbergRootSubgroup_mem_steinbergPuncturedPositiveSubgroup hrefl _)) ?_
-  simp only [map_mul, map_inv, ChevalleyDatum.steinbergLift_steinbergWeylElement,
-    steinbergRootSubgroup_apply, ChevalleyDatum.steinbergLift_of, toAdd_ofAdd]
+  refine conj_steinbergRootSubgroup_of_mem_normalizer
+    (t.steinbergPuncturedPositiveSubgroup_le_steinbergPositiveSubgroup ht A i)
+    (injOn_steinbergLift_steinbergPositiveSubgroup A)
+    (steinbergWeylElement_simpleIndex_mem_normalizer_steinbergPuncturedPositiveSubgroup i s)
+    (steinbergRootSubgroup_mem_steinbergPuncturedPositiveSubgroup hγ)
+    (steinbergRootSubgroup_mem_steinbergPuncturedPositiveSubgroup hrefl) u _ ?_
+  rw [ChevalleyDatum.steinbergLift_steinbergWeylElement]
   exact (t.scChevalleyDatum ht).weylElement_simpleIndex_conj_rootSubgroupPoints γ A i s u
 
 /-! ## The punctured negative subgroup -/
@@ -354,23 +375,6 @@ theorem steinbergPuncturedNegativeSubgroup_le_steinbergNegativeSubgroup (i : Fin
 
 end NegativeDefinition
 
-/-- A root `γ` is negative and different from `-αᵢ` exactly when `-γ` is positive and different
-from `αᵢ`. -/
-private theorem mem_negRoots_diff_iff (i : Fin t.rank) (γ : Fin t.numRoots) :
-    γ ∈ negRoots (t.rationalRootSystem ht) (t.rationalBase ht) \
-        {(t.simplyConnectedRootDatum ht).reflectionPerm (t.simpleIndex ht i) (t.simpleIndex ht i)} ↔
-      (t.simplyConnectedRootDatum ht).reflectionPerm γ γ ∈
-        posRoots (t.rationalRootSystem ht) (t.rationalBase ht) \ {t.simpleIndex ht i} := by
-  simpa only [reflectionPerm_rationalRootSystem] using
-    (reflectionPerm_self_mem_posRoots_diff_singleton_iff (t.rationalRootSystem ht)
-      (t.rationalBase ht) (t.simpleIndex ht i) γ).symm
-
-/-- The root of `-γ` in the rational root system is the negative of the root of `γ`. -/
-private theorem root_rationalRootSystem_reflectionPerm_self (γ : Fin t.numRoots) :
-    (t.rationalRootSystem ht).root ((t.simplyConnectedRootDatum ht).reflectionPerm γ γ) =
-      -(t.rationalRootSystem ht).root γ := by
-  rw [← reflectionPerm_rationalRootSystem, RootPairing.root_reflectionPerm_self]
-
 /-- **The generators at `αᵢ` normalize `Û⁻⁽ⁱ⁾`**, over every commutative ring: for a negative root
 `γ ≠ -αᵢ` every root `jαᵢ + kγ` with `j, k > 0` is the negative of the positive root
 `j(-αᵢ) + k(-γ) ≠ αᵢ`. -/
@@ -385,7 +389,7 @@ theorem range_steinbergRootSubgroup_simpleIndex_le_normalizer_steinbergPunctured
     refine hγ.2 (R.root.injective ?_)
     rw [RootPairing.root_reflectionPerm_self]
     exact (neg_eq_of_add_eq_zero_right h).symm
-  · rw [mem_negRoots_diff_iff] at hγ ⊢
+  · rw [mem_negRoots_diff_singleton_iff_reflectionPerm_self_mem_posRoots] at hγ ⊢
     have hlin' : LinearIndependent ℚ
         ![(t.rationalRootSystem ht).root ((t.rationalRootSystem ht).reflectionPerm
             (t.simpleIndex ht i) (t.simpleIndex ht i)),
@@ -420,13 +424,18 @@ theorem range_steinbergRootSubgroup_neg_simpleIndex_le_normalizer_steinbergPunct
     rw [RootPairing.root_reflectionPerm_self] at h
     obtain rfl := R.root.injective (neg_add_eq_zero.mp h).symm
     exact (mem_negRoots Q b _).mp hγ.1 ((mem_posRoots Q b _).mp (simpleIndex_mem_posRoots i))
-  · rw [mem_negRoots_diff_iff] at hγ
+  · rw [mem_negRoots_diff_singleton_iff_reflectionPerm_self_mem_posRoots] at hγ
     rw [root_rationalRootSystem_reflectionPerm_self] at hlin hδ
     refine ⟨?_, fun hδi => ?_⟩
     · -- `-δ = jαᵢ + k(-γ)` is a nonnegative combination of positive roots.
+      have hδneg : (t.rationalRootSystem ht).root (R.reflectionPerm δ δ) =
+          j • (t.rationalRootSystem ht).root (t.simpleIndex ht i) +
+            k • (t.rationalRootSystem ht).root (R.reflectionPerm γ γ) := by
+        rw [root_rationalRootSystem_reflectionPerm_self,
+          root_rationalRootSystem_reflectionPerm_self, hδ]
+        module
       rw [← reflectionPerm_self_mem_posRoots_iff_mem_negRoots, reflectionPerm_rationalRootSystem,
-        mem_posRoots_iff_root_mem_posRootCone, root_rationalRootSystem_reflectionPerm_self, hδ,
-        neg_add, ← smul_neg, neg_neg, ← smul_neg, ← root_rationalRootSystem_reflectionPerm_self]
+        mem_posRoots_iff_root_mem_posRootCone, hδneg]
       exact add_mem
         (nsmul_mem (root_mem_posRootCone_of_mem_posRoots Q b (simpleIndex_mem_posRoots i)) j)
         (nsmul_mem (root_mem_posRootCone_of_mem_posRoots Q b hγ.1) k)
@@ -470,7 +479,6 @@ theorem steinbergWeylElement_simpleIndex_conj_steinbergRootSubgroup_of_mem_negRo
             (t.simpleIndex ht i) : Aˣ) : A) *
           (((t.chevalleyWeylSign ht (t.simpleIndex ht i) γ : ℤ) : A) * u))) := by
   let R := t.simplyConnectedRootDatum ht
-  have hle := t.steinbergPuncturedNegativeSubgroup_le_steinbergNegativeSubgroup ht A i
   -- The reflection `sᵢ` commutes with negation of roots and permutes the positive roots `≠ αᵢ`.
   have hneg : R.reflectionPerm (R.reflectionPerm (t.simpleIndex ht i) γ)
       (R.reflectionPerm (t.simpleIndex ht i) γ) =
@@ -480,17 +488,19 @@ theorem steinbergWeylElement_simpleIndex_conj_steinbergRootSubgroup_of_mem_negRo
   have hrefl : R.reflectionPerm (t.simpleIndex ht i) γ ∈
       negRoots (t.rationalRootSystem ht) (t.rationalBase ht) \
         {R.reflectionPerm (t.simpleIndex ht i) (t.simpleIndex ht i)} := by
-    rw [mem_negRoots_diff_iff, hneg, ← reflectionPerm_rationalRootSystem,
+    rw [mem_negRoots_diff_singleton_iff_reflectionPerm_self_mem_posRoots, hneg,
+      ← reflectionPerm_rationalRootSystem,
       reflectionPerm_mem_posRoots_diff_singleton_iff _ _ (simpleIndex_mem_support i),
-      reflectionPerm_rationalRootSystem, ← mem_negRoots_diff_iff]
+      reflectionPerm_rationalRootSystem,
+      ← mem_negRoots_diff_singleton_iff_reflectionPerm_self_mem_posRoots]
     exact hγ
-  refine injOn_steinbergLift_steinbergNegativeSubgroup A
-    (hle ((Subgroup.mem_normalizer_iff.mp
-      (steinbergWeylElement_simpleIndex_mem_normalizer_steinbergPuncturedNegativeSubgroup i s)
-        _).mp (steinbergRootSubgroup_mem_steinbergPuncturedNegativeSubgroup hγ _)))
-    (hle (steinbergRootSubgroup_mem_steinbergPuncturedNegativeSubgroup hrefl _)) ?_
-  simp only [map_mul, map_inv, ChevalleyDatum.steinbergLift_steinbergWeylElement,
-    steinbergRootSubgroup_apply, ChevalleyDatum.steinbergLift_of, toAdd_ofAdd]
+  refine conj_steinbergRootSubgroup_of_mem_normalizer
+    (t.steinbergPuncturedNegativeSubgroup_le_steinbergNegativeSubgroup ht A i)
+    (injOn_steinbergLift_steinbergNegativeSubgroup A)
+    (steinbergWeylElement_simpleIndex_mem_normalizer_steinbergPuncturedNegativeSubgroup i s)
+    (steinbergRootSubgroup_mem_steinbergPuncturedNegativeSubgroup hγ)
+    (steinbergRootSubgroup_mem_steinbergPuncturedNegativeSubgroup hrefl) u _ ?_
+  rw [ChevalleyDatum.steinbergLift_steinbergWeylElement]
   exact (t.scChevalleyDatum ht).weylElement_simpleIndex_conj_rootSubgroupPoints γ A i s u
 
 end TauCeti.DynkinType

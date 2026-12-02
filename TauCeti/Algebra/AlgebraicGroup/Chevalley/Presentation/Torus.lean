@@ -154,23 +154,6 @@ theorem steinbergCoroot_conj_steinbergRootSubgroup_reflectionPerm_self (γ : Fin
 
 /-! ## The action of the simple coroot words on the root generators -/
 
-/-- Conjugation by an element `g` normalizing a subgroup `K` on which Steinberg's homomorphism to
-`G_sc(t)` is injective is read off in `G_sc(t)`, for generators lying in `K`. -/
-private theorem conj_steinbergRootSubgroup_of_mem_normalizer
-    {K H : Subgroup (PresentedGroup (t.steinbergRelators ht A))} (hKH : K ≤ H)
-    (hinj : Set.InjOn ((t.scChevalleyDatum ht).steinbergLift A) H)
-    {g : PresentedGroup (t.steinbergRelators ht A)} (hg : g ∈ Subgroup.normalizer (K : Set _))
-    {γ : Fin t.numRoots} (hγ : ∀ a, t.steinbergRootSubgroup ht A γ a ∈ K) (u v : A)
-    (h : (t.scChevalleyDatum ht).steinbergLift A g *
-        (t.scChevalleyDatum ht).rootSubgroupPoints γ A (ofAdd u) *
-        ((t.scChevalleyDatum ht).steinbergLift A g)⁻¹ =
-      (t.scChevalleyDatum ht).rootSubgroupPoints γ A (ofAdd v)) :
-    g * t.steinbergRootSubgroup ht A γ (ofAdd u) * g⁻¹ =
-      t.steinbergRootSubgroup ht A γ (ofAdd v) :=
-  hinj (hKH ((Subgroup.mem_normalizer_iff.mp hg _).mp (hγ _))) (hKH (hγ _)) (by
-    simpa only [map_mul, map_inv, steinbergRootSubgroup_apply, ChevalleyDatum.steinbergLift_of,
-      toAdd_ofAdd] using h)
-
 /-- **The action of a simple coroot word on the root generators.** For a simple root `αᵢ`, a unit
 `s`, every root `γ` and every `u`, `H_{αᵢ}(s) X_γ(u) H_{αᵢ}(s)⁻¹ = X_γ(s ^ ⟨γ, αᵢ^∨⟩ u)`, over
 every commutative ring. -/
@@ -206,11 +189,13 @@ theorem steinbergCoroot_simpleIndex_conj_steinbergRootSubgroup (i : Fin t.rank)
       (steinbergPuncturedPositiveSubgroup_le_steinbergPositiveSubgroup t ht A i)
       (injOn_steinbergLift_steinbergPositiveSubgroup A)
       (hW _ (steinbergWeylElement_simpleIndex_mem_normalizer_steinbergPuncturedPositiveSubgroup i))
+      (steinbergRootSubgroup_mem_steinbergPuncturedPositiveSubgroup ⟨hγ, h₁⟩)
       (steinbergRootSubgroup_mem_steinbergPuncturedPositiveSubgroup ⟨hγ, h₁⟩) u _ hG
   · exact conj_steinbergRootSubgroup_of_mem_normalizer
       (steinbergPuncturedNegativeSubgroup_le_steinbergNegativeSubgroup t ht A i)
       (injOn_steinbergLift_steinbergNegativeSubgroup A)
       (hW _ (steinbergWeylElement_simpleIndex_mem_normalizer_steinbergPuncturedNegativeSubgroup i))
+      (steinbergRootSubgroup_mem_steinbergPuncturedNegativeSubgroup ⟨hγ, h₂⟩)
       (steinbergRootSubgroup_mem_steinbergPuncturedNegativeSubgroup ⟨hγ, h₂⟩) u _ hG
 
 /-! ## Commutation of coroot words -/

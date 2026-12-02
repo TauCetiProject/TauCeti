@@ -318,8 +318,7 @@ theorem steinbergWeylElement_conj_steinbergRootSubgroup_reflectionPerm_self (γ 
       t.steinbergRootSubgroup ht A γ (ofAdd (-((s : A) ^ 2 * u))) := by
   have h := steinbergWeylElement_conj_steinbergRootSubgroup_self t ht A γ (-s) (-((s : A) ^ 2 * u))
   have hu : -((((-s)⁻¹ : Aˣ) : A) ^ 2 * -((s : A) ^ 2 * u)) = u := by
-    rw [inv_neg, Units.val_neg, neg_sq, mul_neg, neg_neg, ← mul_assoc, ← mul_pow, Units.inv_mul,
-      one_pow, one_mul]
+    simp [← mul_assoc, ← mul_pow]
   rw [← steinbergWeylElement_inv, hu, inv_inv] at h
   rw [← h]
   group
