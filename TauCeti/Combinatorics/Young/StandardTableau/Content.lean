@@ -9,7 +9,8 @@ public import TauCeti.Combinatorics.Young.StandardTableau.Corner.Basic
 import TauCeti.Combinatorics.Young.HookLength.Basic
 import TauCeti.Combinatorics.Young.StandardTableau.Order
 import TauCeti.Combinatorics.Young.StandardTableau.Separation
-import TauCeti.GroupTheory.Perm.Fin
+import TauCeti.Data.Fin.Basic
+import TauCeti.Logic.Equiv.Basic
 
 /-!
 # Contents of labels in standard Young tableaux
@@ -249,13 +250,17 @@ def swap (k : ℕ) (hk : k + 1 < μ.card) (h : |YoungTableau.axialDistance T.toT
   toTableau := YoungTableau.relabel (Equiv.swap ⟨k, by omega⟩ ⟨k + 1, hk⟩) T.toTableau
   row_strict' {i j₁ j₂} hj hcell := by
     simp only [YoungTableau.relabel_apply, toTableau_apply]
-    refine Fin.swap_apply_lt_swap_apply rfl (T.row_strict hj hcell) fun ⟨ha, hb⟩ => h ?_
+    refine Equiv.swap_apply_lt_swap_apply
+      (Fin.covBy_of_val_add_one_eq rfl)
+      (T.row_strict hj hcell) fun ⟨ha, hb⟩ => h ?_
     obtain rfl := T.eq_add_one_of_row hj hcell (by rw [ha, hb])
     rw [YoungTableau.axialDistance_eq_of_apply_eq T.toTableau ha hb]
     simp
   col_strict' {i₁ i₂ j} hi hcell := by
     simp only [YoungTableau.relabel_apply, toTableau_apply]
-    refine Fin.swap_apply_lt_swap_apply rfl (T.col_strict hi hcell) fun ⟨ha, hb⟩ => h ?_
+    refine Equiv.swap_apply_lt_swap_apply
+      (Fin.covBy_of_val_add_one_eq rfl)
+      (T.col_strict hi hcell) fun ⟨ha, hb⟩ => h ?_
     obtain rfl := T.eq_add_one_of_col hi hcell (by rw [ha, hb])
     rw [YoungTableau.axialDistance_eq_of_apply_eq T.toTableau ha hb]
     simp

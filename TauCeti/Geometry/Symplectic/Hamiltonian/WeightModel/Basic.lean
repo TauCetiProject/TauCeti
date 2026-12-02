@@ -54,7 +54,8 @@ the minus sign in `μ`.
 
 The local invariants of the model are explicit:
 
-* the image of `μ` is the cone `-cone{α_i}` spanned by the negated weights;
+* `μ` is homogeneous of degree two (`TauCeti.weightMomentMap_smul`), and its image is the cone
+  `-cone{α_i}` spanned by the negated weights;
 * the rotation by `θ` fixes `z` exactly when `θ_i ∈ 2πℤ` for every `i` with `z_i ≠ 0`, and the
   generator of `θ` vanishes at `z` exactly when `θ_i = 0` for those `i`;
 * the image of the derivative of `μ` at `z` is the span of the weights `α_i` with `z_i ≠ 0`, and
@@ -336,6 +337,14 @@ theorem weightMomentMap_apply (α : ι → StrongDual ℝ 𝔱)
 @[simp]
 theorem weightMomentMap_zero (α : ι → StrongDual ℝ 𝔱) : weightMomentMap α 0 = 0 := by
   simp [weightMomentMap]
+
+/-- The moment map of the weight model is homogeneous of degree two. -/
+theorem weightMomentMap_smul (α : ι → StrongDual ℝ 𝔱) (c : ℝ)
+    (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
+    weightMomentMap α (c • x) = c ^ 2 • weightMomentMap α x := by
+  simp only [weightMomentMap_def, Finset.smul_sum, smul_smul, Prod.smul_fst, Prod.smul_snd,
+    PiLp.smul_apply, smul_eq_mul]
+  exact Finset.sum_congr rfl fun k _ ↦ by ring_nf
 
 /-- The moment map of the weight model is continuous. -/
 @[fun_prop]

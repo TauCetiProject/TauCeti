@@ -40,8 +40,11 @@ normalised to `C ^ h`.
 A square-zero differential commutes with any element `e` satisfying a homotopy identity
 `d * h + h * d = 1 - e`.
 
+Ring elements `r` and `s` with `r + s = 1` commute, since `s = 1 - r`.
+
 ## Main results
 
+* `TauCeti.commute_of_add_eq_one`: elements `r` and `s` with `r + s = 1` commute.
 * `Commute.one_sub_smul_left`, `Commute.one_sub_smul_right`: commutation with `1 - a • u`.
 * `Commute.one_sub_pow_left`, `Commute.one_sub_pow_right`: commutation with `1 - u ^ n`.
 * `Commute.pow_succ_mul_eq_pow_mul_of_mul_eq`: `C ^ (h + 1) W_h = C ^ h d_h` when `C` commutes
@@ -115,6 +118,12 @@ theorem pow_succ_mul_eq_pow_mul_of_mul_eq {A : Type*} [Semiring A] {C u : A} {W 
 end Commute
 
 namespace TauCeti
+
+/-- Elements `r` and `s` with `r + s = 1` commute, since `s = 1 - r`. -/
+theorem commute_of_add_eq_one {α : Type*} [NonAssocRing α] {r s : α} (h : r + s = 1) :
+    Commute r s := by
+  rw [eq_sub_of_add_eq' h]
+  exact (Commute.one_right _).sub_right (Commute.refl _)
 
 /-- A square-zero differential commutes with an element satisfying its contracting homotopy
 identity. Thus contraction constructions can derive this compatibility rather than requiring

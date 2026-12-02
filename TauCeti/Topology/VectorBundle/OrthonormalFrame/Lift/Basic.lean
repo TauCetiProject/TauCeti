@@ -78,6 +78,7 @@ precomposed frames (`TauCeti.OrthonormalFrameLift.Equiv.precomp`).
 
 * `TauCeti.OrthonormalFrameLift.frameAt_smul`: the frame of `p • g` is the frame of `p`
   precomposed with `ρ g`.
+* `TauCeti.OrthonormalFrameLift.Equiv.frameAt_toEquiv`: an equivalence of lifts keeps the frames.
 * `TauCeti.OrthonormalFrameLift.finrank_fiber`, `TauCeti.OrthonormalFrameLift.finrank_model`:
   a bundle whose orthonormal frame bundle of rank `n` has a lift has fibres of dimension `n`.
 * `TauCeti.OrthonormalFrameLift.pullback_map`,
@@ -243,6 +244,14 @@ attribute [simp] toFrame_map
 theorem toFrame_map_symm (φ : s.Equiv t) (x : X) (p : t.P x) :
     s.toFrame ⟨x, (φ.toEquiv x).symm p⟩ = t.toFrame ⟨x, p⟩ := by
   rw [← φ.toFrame_map x ((φ.toEquiv x).symm p), _root_.Equiv.apply_symm_apply]
+
+/-- An equivalence of lifts keeps the frames: the frame of `E x` at `φ p` is the frame at `p`. -/
+@[simp]
+theorem frameAt_toEquiv (φ : s.Equiv t) {x : X} (p : s.P x) :
+    t.frameAt (φ.toEquiv x p) = s.frameAt p := by
+  have h := φ.toFrame_map x p
+  rw [toFrame_mk, toFrame_mk] at h
+  exact OrthonormalFrameBundle.mk_eq_mk_iff.1 h
 
 /-- Two equivalences of lifts are equal when their bijections agree pointwise. -/
 @[ext]

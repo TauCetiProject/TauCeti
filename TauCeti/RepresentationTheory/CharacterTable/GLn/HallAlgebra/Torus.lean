@@ -6,18 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Lagrange
+public import TauCeti.FieldTheory.Finite.CharpolyMulLeft
 public import TauCeti.LinearAlgebra.End.MulGenerator
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Adjunction
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Cuspidal
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Semisimple
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.LinearAlgebra.End.FiniteField
 import TauCeti.LinearAlgebra.Lagrange
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.RingTheory.Jacobson.FiniteType
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.FieldTheory.Finite.GaloisField
-import Mathlib.RingTheory.AdjoinRoot
 
 /-!
 # Green's cuspidal functions at multiplication by a field generator, and the torus identity
@@ -41,8 +42,9 @@ The torus identity is the form in which `C_η` is used: for a finite extension `
 characteristic polynomial a power of an irreducible polynomial (by
 `TauCeti.HallAlgebra.IsCuspidal.exists_charpoly_eq_pow` and
 `Module.End.isSemisimple_of_moebius_ne_zero`), and these are the conjugates of multiplication by
-an element `y ∈ Lˣ`; there `C_η · μ` is computed by the first part, applied to the field `k(y)`
-acting on `L`. So `C_η · μ` is induced from the subgroup `Lˣ` of `GL_k(L)`.
+an element `y ∈ Lˣ` (by `Module.End.IsSemisimple.exists_conj_lmul_eq`); there `C_η · μ` is
+computed by the first part, applied to the field `k(y)` acting on `L`. So `C_η · μ` is induced
+from the subgroup `Lˣ` of `GL_k(L)`.
 
 ## Main results
 
@@ -53,6 +55,11 @@ acting on `L`. So `C_η · μ` is induced from the subgroup `Lˣ` of `GL_k(L)`.
   nonzero finite-dimensional `V`, by applying the generator case to `k(z)`.
 * `TauCeti.HallAlgebra.rankInner_greenCuspidal_fun_mul_moebius`: the torus identity
   `⟨C_η, B · μ⟩_m = 𝔼 z : Lˣ, conj (η (φ z)) · B(z ·)`.
+* `TauCeti.HallAlgebra.rankInner_greenCuspidal_greenCuspidal`: the inner product of two Green's
+  cuspidal functions, `⟨C_η, C_η'⟩_m = 𝔼 z : Lˣ, conj (η (φ z)) · Σ_{i < m} η' (φ z ^ |k| ^ i)`.
+  The sum runs over all `m` Frobenius iterates, with repetitions.
+* `TauCeti.HallAlgebra.rankInner_greenCuspidal_constOne`:
+  `⟨C_η, 𝟙⟩_m = -𝔼 z : Lˣ, conj (η (φ z))`.
 
 ## References
 
@@ -63,8 +70,9 @@ acting on `L`. So `C_η · μ` is induced from the subgroup `Lˣ` of `GL_k(L)`.
 * Adapted from `src/Lib/LocalGL/Green/CuspidalFunctions.lean` in grh-lean
   (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC):
   `New.moebius_and_greenCuspidal_lsmul`, `New.moebius_simClassOf_lsmul`,
-  `New.mulMoebius_greenCuspidal_lsmul`, `New.card_GL_eq_prod`, `New.exists_conj_mulLeft_eq` and
-  `New.rankInner_greenCuspidal_mulMoebius`.
+  `New.mulMoebius_greenCuspidal_lsmul`, `New.card_GL_eq_prod` and
+  `New.rankInner_greenCuspidal_mulMoebius`; the inner products with `C_η'` and with `𝟙` follow the
+  first steps of `New.rankInner_greenTau` in `src/Lib/LocalGL/Green/TauFunctions.lean`.
 -/
 
 public section
@@ -334,50 +342,6 @@ end Generator
 
 section Torus
 
-/-- Over a finite field `k`, a semisimple endomorphism `g` of a finite extension `L` of `k` whose
-characteristic polynomial is a power `P ^ j` of an irreducible `P` is conjugate to multiplication
-by an element of `L`: `g` makes `L` a vector space over the field `k[X]/(P)`, which embeds in `L`
-and so makes `L` a vector space over `k[X]/(P)` of the same dimension. -/
-private theorem exists_conj_lmul_eq {L : Type*} [Field L] [Finite L] [Algebra k L]
-    {g : Module.End k L} {P : k[X]} {j : ℕ} (hg : g.IsSemisimple) (hP : Irreducible P)
-    (h_charpoly : g.charpoly = P ^ j) :
-    ∃ (e : L ≃ₗ[k] L) (y : L), e.conj (Algebra.lmul k L y) = g := by
-  -- The minimal polynomial is squarefree and divides `P ^ j`, so `P` kills `g`.
-  have h_aeval : aeval g P = 0 := minpoly.dvd_iff.mp
-    (hg.minpoly_squarefree.isRadical j P ((LinearMap.minpoly_dvd_charpoly g).trans h_charpoly.dvd))
-  have : Fact (Irreducible P) := ⟨hP⟩
-  have : Module.Finite k (AdjoinRoot P) := (AdjoinRoot.powerBasis hP.ne_zero).finite
-  -- `V` is `L` as a module over `k[X]/(P)` through `g`.
-  let V : Type _ := Module.AEval' g
-  have : Finite V := inferInstanceAs (Finite L)
-  have h_tors : Module.IsTorsionBy k[X] V P := fun x ↦ LinearMap.congr_fun h_aeval x
-  let : Module (AdjoinRoot P) V := h_tors.module
-  have : IsScalarTower k (AdjoinRoot P) V := Module.IsTorsionBySet.isScalarTower _
-  have h_V : finrank k (AdjoinRoot P) * finrank (AdjoinRoot P) V = finrank k L :=
-    finrank_mul_finrank k (AdjoinRoot P) V
-  -- So the degree of `P` divides that of `L`, and `k[X]/(P)` embeds in `L`.
-  let : Algebra (AdjoinRoot P) L :=
-    (FiniteField.nonempty_algHom_of_finrank_dvd ⟨_, h_V.symm⟩).some.toAlgebra
-  have h_L : finrank k (AdjoinRoot P) * finrank (AdjoinRoot P) L = finrank k L :=
-    finrank_mul_finrank k (AdjoinRoot P) L
-  -- The two structures have the same dimension; `t` carries `g` to the product with the root.
-  let t : V ≃ₗ[AdjoinRoot P] L :=
-    LinearEquiv.ofFinrankEq _ _ (mul_left_cancel₀ finrank_pos.ne' (h_V.trans h_L.symm))
-  refine ⟨(t.symm.restrictScalars k).trans (Module.AEval'.of g).symm,
-    algebraMap _ L (AdjoinRoot.root P), LinearMap.ext fun x ↦ ?_⟩
-  have h_root (v : V) : t.symm (AdjoinRoot.root P • t v) = AdjoinRoot.root P • v :=
-    t.symm_apply_eq.mpr (t.map_smul _ v).symm
-  -- The root of `P` acts on `V` as `X`, that is as `g`.
-  have h_X (v : V) : AdjoinRoot.root P • v = (X : k[X]) • v := by
-    rw [← AdjoinRoot.mk_X]
-    exact h_tors.mk_smul _ _
-  rw [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
-    LinearEquiv.coe_coe, LinearEquiv.symm_trans_apply, LinearEquiv.symm_symm,
-    LinearEquiv.restrictScalars_symm_apply, LinearEquiv.symm_symm, Algebra.coe_lmul_eq_mul,
-    LinearMap.mul_apply', ← Algebra.smul_def, LinearEquiv.trans_apply,
-    LinearEquiv.restrictScalars_apply, h_root, h_X, Module.AEval'.X_smul_of,
-    LinearEquiv.symm_apply_apply]
-
 variable [Finite k] {K : Type*} [Field K] [Algebra k K] (η : K → ℂ) {L : Type*} [Field L]
   [Finite L] [Algebra k L]
 
@@ -437,9 +401,11 @@ private theorem card_units_mul_greenCuspidal_mul_moebius (φ : L →ₐ[k] K) (g
       by_contra h_ne
       obtain ⟨hC, hμ⟩ := mul_ne_zero_iff.mp h_ne
       obtain ⟨P, j, hP, hg⟩ := (isCuspidal_greenCuspidal K η).exists_charpoly_eq_pow hC
-      obtain ⟨e, y, he⟩ :=
-        exists_conj_lmul_eq (Module.End.isSemisimple_of_moebius_ne_zero g hμ) hP hg
-      exact h ⟨e, y, by rw [conjLmul_apply, he]⟩
+      obtain ⟨e, y, he⟩ := (Module.End.isSemisimple_of_moebius_ne_zero g hμ).exists_conj_lmul_eq
+        rfl hP hg
+      exact h ⟨e, y, by
+        rw [conjLmul_apply, LinearEquiv.conj_apply, ← he, LinearEquiv.conjAlgEquiv_apply,
+          LinearMap.comp_assoc]⟩
     rw [h_zero, mul_zero]
     refine (Finset.sum_eq_zero fun z _ ↦ ?_).symm
     have : IsEmpty {e : L ≃ₗ[k] L // conjLmul e z = g} := ⟨fun e ↦ h ⟨e.val, z, e.property⟩⟩
@@ -551,6 +517,55 @@ theorem rankInner_greenCuspidal_fun_mul_moebius (φ : L →ₐ[k] K) (B : HallAl
   -- `Fintype.ofFinite`; `Fintype Lˣ` is a subsingleton.
   congr 2
   exact congrArg (@Finset.univ Lˣ) (Subsingleton.elim _ _)
+
+variable [Fintype k] [DecidableEq k] in
+/-- **The inner product of two Green's cuspidal functions.** Let `L` be a finite extension of the
+finite field `k` of degree `m` and `φ : L → K` a `k`-algebra map. Then `⟨C_η, C_η'⟩_m` is the mean
+over `z ∈ Lˣ` of `conj (η (φ z))` times the sum of `η'` over all `m` Frobenius iterates
+`φ z ^ |k| ^ i`, `i < m`, of `φ z`, counted with repetitions. -/
+theorem rankInner_greenCuspidal_greenCuspidal (φ : L →ₐ[k] K) (η' : K → ℂ) :
+    rankInner (finrank k L) (greenCuspidal K η : HallAlgebra k) (greenCuspidal K η') =
+      𝔼 z : Lˣ, conj (η (φ z)) *
+        ∑ i ∈ Finset.range (finrank k L), η' (φ z ^ Nat.card k ^ i) := by
+  let o : SimilarityClass k := ofEnd (0 : Module.End k (Fin 0 → k))
+  have ho : o.dim = 0 := by simp [o]
+  -- `C_η' = F ∗ 𝟙` for `F = β_η' · μ`, which vanishes in size `0`; by the Leibniz rule for the
+  -- cuspidal `C_η`, only `⟨C_η, F⟩` remains, which is the torus identity for `B = β_η'`.
+  rw [greenCuspidal_eq_mul_constOne K η' (F := fun c ↦ eigenvalueSum K η' c * moebius c)
+      fun _ ↦ rfl, rankInner_mul_of_isCuspidal (isCuspidal_greenCuspidal K η)
+      Module.finrank_pos.ne' _ _ ho]
+  simp only [eigenvalueSum_eq_zero_of_dim_eq_zero K η' ho, constOne_apply, zero_mul, add_zero,
+    mul_one]
+  rw [rankInner_greenCuspidal_fun_mul_moebius η φ]
+  refine Finset.expect_congr rfl fun z _ ↦ ?_
+  -- The multiset of eigenvalues of multiplication by `z` consists of the `m` Frobenius iterates
+  -- of `φ z`, with repetitions.
+  have h_lmul : Algebra.lmul k L z = LinearMap.mulLeft k (z : L) :=
+    LinearMap.ext fun v ↦ by simp
+  rw [eigenvalueSum_ofEnd, h_lmul, φ.aroots_charpoly_mulLeft, Multiset.map_map,
+    Finset.sum_eq_multiset_sum, Finset.range_val, Function.comp_def]
+
+variable [Fintype k] [DecidableEq k] in
+/-- Let `L` be a finite extension of the finite field `k` of degree `m` and `φ : L → K` a
+`k`-algebra map. The inner product of Green's cuspidal function `C_η` with the constant function
+`𝟙` in rank `m` is minus the mean of `conj (η (φ z))` over `z ∈ Lˣ`. -/
+theorem rankInner_greenCuspidal_constOne (φ : L →ₐ[k] K) :
+    rankInner (finrank k L) (greenCuspidal K η : HallAlgebra k) constOne =
+      -𝔼 z : Lˣ, conj (η (φ z)) := by
+  let o : SimilarityClass k := ofEnd (0 : Module.End k (Fin 0 → k))
+  have ho : o.dim = 0 := by simp [o]
+  have hm : finrank k L ≠ 0 := Module.finrank_pos.ne'
+  -- `μ ∗ 𝟙 = 1` lives in size `0`, so by the Leibniz rule `0 = ⟨C_η, μ⟩ + ⟨C_η, 𝟙⟩`, and
+  -- `⟨C_η, μ⟩` is the torus identity for `B = 𝟙`.
+  have h_leibniz := rankInner_mul_of_isCuspidal (isCuspidal_greenCuspidal K η) hm moebius
+    constOne ho
+  have h_torus := rankInner_greenCuspidal_fun_mul_moebius η φ constOne
+  simp only [constOne_apply, one_mul, mul_one] at h_torus
+  rw [moebius_mul_constOne, one_eq_rankPart] at h_leibniz
+  simp only [rankInner_rankPart_right, hm, ↓reduceIte, constOne_apply,
+    moebius_eq_one_of_dim_eq_zero ho, mul_one, one_mul] at h_leibniz
+  rw [← h_torus]
+  linear_combination -h_leibniz
 
 end Torus
 

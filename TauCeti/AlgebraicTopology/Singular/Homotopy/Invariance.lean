@@ -84,6 +84,19 @@ lemma singularChainComplexFunctorObjMap_hom_comm (H : TopCat.Homotopy f g)
     simp only [← Functor.map_comp, huv]
   exact H.toSSet.chainComplexMap_hom_comm H'.toSSet hu R p q
 
+/-- Pointwise equal topological homotopies between equal pairs of maps induce the same singular
+chain homotopy components. -/
+theorem toSSet_chainComplexMap_hom_eq (R : C) {f₁ f₂ g₁ g₂ : X ⟶ Y}
+    (hf : f₁ = f₂) (hg : g₁ = g₂) (H₁ : TopCat.Homotopy f₁ g₁) (H₂ : TopCat.Homotopy f₂ g₂)
+    (hH : ∀ p, H₁ p = H₂ p) :
+    (H₁.toSSet.chainComplexMap R).hom = (H₂.toSSet.chainComplexMap R).hom := by
+  subst hf hg
+  have h : H₁ = H₂ := by
+    ext p
+    exact hH p
+  subst h
+  rfl
+
 end TopCat.Homotopy
 
 namespace TopPair.Homotopy

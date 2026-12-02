@@ -62,6 +62,8 @@ measures on `E × E`, which is why the product identity is stated for `volume`.
   taken with Lebesgue measure on both sides.
 * `Distribution.compCLMOfOpenPartialHomeomorph_product`: the same for a smooth change of
   variables `e`, `e^* (S T) = (e^* S) (e^* T)`.
+* `Distribution.restrictCLM_product`: the restriction of `S T` to an open subset is the product of
+  the restrictions.
 
 ## References
 
@@ -254,5 +256,20 @@ theorem compCLMOfOpenPartialHomeomorph_product (h : ∀ y, NoOppositeCovectorsOn
   exact compCLMOfSubmersion_product (he.mono hU) hUΩ hsurj h
 
 end ChangeOfVariables
+
+omit [FiniteDimensional ℝ E₀] [MeasurableSpace E₀] [BorelSpace E₀] in
+/-- **The product is local**: on an open subset `U ≤ Ω`, the restriction of `S T` is the product of
+the restrictions of `S` and `T`. This is the change of variables by the identity. -/
+theorem restrictCLM_product {U : Opens E} (hU : U ≤ Ω) (h : ∀ y, NoOppositeCovectorsOn S T {y}) :
+    (restrictCLM (S.product T h) : 𝓓'(U, ℂ)) =
+      (restrictCLM S : 𝓓'(U, ℂ)).product (restrictCLM T) (fun x ↦ (h x).restrictCLM hU) := by
+  have he : ContDiffOn ℝ ∞ (OpenPartialHomeomorph.refl E) (OpenPartialHomeomorph.refl E).source :=
+    by simpa using contDiffOn_id
+  have hr (R : 𝓓'(Ω, ℂ)) : compCLMOfOpenPartialHomeomorph (OpenPartialHomeomorph.refl E) he he
+      (U := U) (subset_univ _) (fun _ hx ↦ hU hx) R = restrictCLM R :=
+    DFunLike.congr_fun compCLMOfOpenPartialHomeomorph_refl R
+  have h' := compCLMOfOpenPartialHomeomorph_product he he (subset_univ _) (fun _ hx ↦ hU hx) h
+  simp only [hr] at h'
+  exact h'
 
 end Distribution

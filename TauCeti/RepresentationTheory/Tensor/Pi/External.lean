@@ -148,19 +148,12 @@ theorem isIrreducible_piExternalTensor [IsAlgClosed k]
   have : Nontrivial (⨂[k] i, V i) := nontrivial_of_ne _ _ (PiTensorProduct.tprod_ne_zero hv)
   refine isIrreducible_of_asAlgebraHom_surjective _ ?_
   rw [← AlgHom.range_eq_top, ← Algebra.toSubmodule_eq_top, toSubmodule_range_asAlgebraHom]
-  let e := PiTensorProduct.piTensorHomEquiv k V V
-  have hspan := PiTensorProduct.submodule_span_eq_top
-    (fun i ↦ span_range_eq_top_of_isIrreducible (hρ i))
-  have himage : (Set.range (piExternalTensor ρ)) =
-      e.toLinearMap '' Set.range (fun g : ∀ i, G i ↦
-        PiTensorProduct.tprod k fun i ↦ ρ i (g i)) := by
-    rw [← Set.range_comp]
-    congr 1
-    funext g
-    rw [Function.comp_apply, LinearEquiv.coe_coe, piExternalTensor_apply]
-    exact (PiTensorProduct.piTensorHomEquiv_tprod _).symm
-  rw [himage, Submodule.span_image, hspan, Submodule.map_top, LinearMap.range_eq_top]
-  exact e.surjective
+  -- The operators `⨂ᵢ ρᵢ(gᵢ)` span, as each `ρᵢ` is absolutely irreducible.
+  have hρ' : (piExternalTensor ρ : (∀ i, G i) → _) =
+      fun g ↦ PiTensorProduct.map fun i ↦ ρ i (g i) :=
+    funext (piExternalTensor_apply ρ)
+  rw [hρ']
+  exact PiTensorProduct.span_range_map_eq_top fun i ↦ span_range_eq_top_of_isIrreducible (hρ i)
 
 end Field
 

@@ -49,6 +49,8 @@ is the shadow of the valued one. No algebraic closedness is assumed.
   `Irr(τ M, X)` is the valuation of `Irr(X, M)` with its two entries exchanged.
 * `ModuleCat.isValuedTranslationQuiver_valuedTranslation`: **the valued Auslander–Reiten quiver
   is a valued translation quiver.**
+* `ModuleCat.nonempty_hom_valuedQuiver_of_iff`: there is an arrow between the classes of two
+  finitely generated indecomposable modules exactly when they admit an irreducible morphism.
 
 ## References
 
@@ -109,5 +111,22 @@ theorem isValuedTranslationQuiver_valuedTranslation :
       (arTranslation.{u, v, w} R A E hE).valuedTranslation :=
   (ARTranslation.isValuedTranslationQuiver_iff _).2 fun _ _ h x ↦
     valuationMatrix_eq_map_swap (irreducibleMorphismValuation_eq_swap_of_translate_eq_some h x)
+
+variable {A} in
+/-- In the valued Auslander–Reiten quiver of an Artin algebra, an arrow between the classes of two
+finitely generated indecomposable modules exists exactly when there is an irreducible morphism
+between the modules. -/
+theorem nonempty_hom_valuedQuiver_of_iff {M N : ModuleCat.{w} A} (hM : Module.Finite A M)
+    (hiM : Indecomposable M) (hN : Module.Finite A N) (hiN : Indecomposable N) :
+    Nonempty ((ValuedQuiver.of (IrreducibleMorphismQuiver.of R hM hiM) : ValuedQuiver
+        (IrreducibleMorphismQuiver.valuationMatrix R fun M : ModuleCat.{w} A ↦ Module.Finite A M)) ⟶
+        ValuedQuiver.of (IrreducibleMorphismQuiver.of R hN hiN)) ↔
+      ∃ f : M ⟶ N, IsIrreducibleMorphism f := by
+  rw [ValuedQuiver.nonempty_hom_iff, IrreducibleMorphismQuiver.isSome_valuationMatrix_iff]
+  let P : ObjectProperty (ModuleCat.{w} A) := fun M ↦ Module.Finite A M
+  let eM := IrreducibleMorphismQuiver.representativeIso R (P := P) hM hiM
+  let eN := IrreducibleMorphismQuiver.representativeIso R (P := P) hN hiN
+  exact ⟨fun ⟨f, hf⟩ ↦ ⟨_, (hf.iso_comp eM.inv).comp_iso eN.hom⟩,
+    fun ⟨f, hf⟩ ↦ ⟨_, (hf.iso_comp eM.hom).comp_iso eN.inv⟩⟩
 
 end ModuleCat

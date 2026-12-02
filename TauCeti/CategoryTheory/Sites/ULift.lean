@@ -8,9 +8,10 @@ module
 public import Mathlib.Algebra.Category.Grp.FilteredColimits
 public import Mathlib.Algebra.Category.Grp.Ulift
 public import Mathlib.CategoryTheory.Sites.PreservesSheafification
+public import TauCeti.Algebra.Category.ModuleCat.ULift
 
 /-!
-# Lifting the universe of abelian group coefficients preserves sheafification
+# Lifting the universe of abelian group or module coefficients preserves sheafification
 
 On a small site `(C, J)`, the universe lift `AddCommGrpCat.uliftFunctor : AddCommGrpCat.{u} ⥤
 AddCommGrpCat.{max u w}` preserves sheafification, for any target universe `w`
@@ -19,6 +20,11 @@ plus construction is built from filtered colimits over the opposite categories o
 and from multiequalizers, all `u`-small, and the universe lift preserves both. Through Mathlib's
 `CategoryTheory.GrothendieckTopology.PreservesSheafification.transport`, this extends to sites
 that are dense subsites of essentially small ones, such as the small étale site of a scheme.
+The same holds for modules over a ring `R : Type u`, with the universe lift
+`ModuleCat.uliftFunctor R`
+(`CategoryTheory.GrothendieckTopology.preservesSheafification_moduleCat_uliftFunctor`), which
+preserves filtered colimits (`ModuleCat.uliftFunctor_preservesFilteredColimitsOfSize`) and small
+limits.
 -/
 
 public section
@@ -41,5 +47,21 @@ instance preservesSheafification_addCommGrpCat_uliftFunctor {C : Type u} [SmallC
   have (X : C) : PreservesColimitsOfShape (J.Cover X)ᵒᵖ (forget AddCommGrpCat.{max u w}) :=
     PreservesFilteredColimitsOfSize.preserves_filtered_colimits _
   instPreservesSheafification J AddCommGrpCat.uliftFunctor.{w, u}
+
+/-- On a small site, the universe lift of modules over a ring `R : Type u` preserves
+sheafification: it preserves the `u`-small filtered colimits and multiequalizers of the plus
+construction. -/
+instance preservesSheafification_moduleCat_uliftFunctor {C : Type u} [SmallCategory C]
+    (J : GrothendieckTopology C) (R : Type u) [Ring R] :
+    J.PreservesSheafification (ModuleCat.uliftFunctor.{w, u} R) :=
+  have : PreservesFilteredColimitsOfSize.{u, u} (forget (ModuleCat.{max u w} R)) :=
+    preservesFilteredColimitsOfSize_shrink.{u, max u w, u, max u w} _
+  have (X : C) : PreservesColimitsOfShape (J.Cover X)ᵒᵖ (forget (ModuleCat.{max u w} R)) :=
+    PreservesFilteredColimitsOfSize.preserves_filtered_colimits _
+  have (X : C) : PreservesColimitsOfShape (J.Cover X)ᵒᵖ (forget (ModuleCat.{u} R)) :=
+    PreservesFilteredColimitsOfSize.preserves_filtered_colimits _
+  have (X : C) : PreservesColimitsOfShape (J.Cover X)ᵒᵖ (ModuleCat.uliftFunctor.{w, u} R) :=
+    PreservesFilteredColimitsOfSize.preserves_filtered_colimits _
+  instPreservesSheafification J (ModuleCat.uliftFunctor.{w, u} R)
 
 end CategoryTheory.GrothendieckTopology

@@ -7,9 +7,10 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Bipartite
 public import Mathlib.Combinatorics.SimpleGraph.Matching
+public import TauCeti.Combinatorics.SimpleGraph.Subgraph
+public import TauCeti.Combinatorics.SimpleGraph.Sum
 public import TauCeti.Combinatorics.SimpleGraph.VertexCover
 
-import TauCeti.Combinatorics.SimpleGraph.Subgraph
 import TauCeti.Data.Set.Card
 
 /-!
@@ -29,6 +30,14 @@ Mathlib's `SimpleGraph.vertexCoverNum`:
   `SimpleGraph.Subgraph.IsMatching.ncard_verts_inter_left`), characterizing when `M` saturates a
   finite side `L` (`SimpleGraph.Subgraph.IsMatching.verts_superset_iff_encard_edgeSet_eq`,
   `SimpleGraph.Subgraph.IsMatching.verts_superset_iff_ncard_edgeSet_eq`).
+* A graph on an odd number of vertices has no perfect matching
+  (`SimpleGraph.ncard_isPerfectMatching_eq_zero_of_odd`).
+* Matchings pull back along an embedding when the neighbours of its image stay in its range
+  (`SimpleGraph.Subgraph.IsMatching.comap`). Hence the matchings of a disjoint sum `G ⊕g H` are the
+  pairs of matchings of `G` and `H` (`SimpleGraph.isMatching_subgraphSumEquiv_symm_iff`), and the
+  matchings of an induced graph `G.induce s` are the matchings of `G` with vertices in `s`
+  (`SimpleGraph.isMatching_subgraphInduceEquiv_iff`). These are packaged as the equivalences
+  `SimpleGraph.matchingSumEquiv` and `SimpleGraph.matchingInduceEquiv` between types of matchings.
 * The matching number `SimpleGraph.matchingNum G : ℕ∞` is the supremum of `M.edgeSet.encard` over
   all matchings `M : G.Subgraph`. Every simple graph with finite matching number admits a matching
   attaining `G.matchingNum` (`SimpleGraph.matchingNum_exists`) and a maximal matching
@@ -91,6 +100,24 @@ open Function Set
 namespace SimpleGraph
 
 variable {V W : Type*} {G G' : SimpleGraph V} {H : SimpleGraph W}
+
+/-- A graph that alternates with respect to another graph has at most two neighbours at each
+vertex: a third neighbour `c` of `v` equals one of two distinct neighbours `a` and `b`. -/
+theorem IsAlternating.eq_or_eq_of_adj {K : SimpleGraph V} {v a b c : V}
+    (h : K.IsAlternating G') (hab : a ≠ b) (ha : K.Adj v a) (hb : K.Adj v b) (hc : K.Adj v c) :
+    c = a ∨ c = b := by
+  by_contra! hne
+  have := h hab ha hb
+  have := h (Ne.symm hne.1) ha hc
+  have := h (Ne.symm hne.2) hb hc
+  tauto
+
+/-- If a subgraph `N` alternates with respect to a subgraph `M`, then of two distinct edges of `N`
+at a vertex, exactly one lies in `M`. -/
+theorem IsAlternating.subgraph_adj_iff_not_adj {M N : G.Subgraph} {v a b : V}
+    (h : N.spanningCoe.IsAlternating M.spanningCoe) (hab : a ≠ b) (ha : N.Adj v a)
+    (hb : N.Adj v b) : M.Adj v a ↔ ¬M.Adj v b := by
+  simpa only [Subgraph.spanningCoe_adj] using h hab ha hb
 
 namespace Subgraph
 
@@ -189,6 +216,22 @@ theorem IsMatching.two_mul_encard_edgeSet_le_card (hM : M.IsMatching) :
     2 * M.edgeSet.encard ≤ ENat.card V := by
   rw [← hM.encard_verts]
   exact M.verts.encard_le_card
+
+/-- The preimage of a matching of `H` along an embedding `f : G ↪g H` is a matching of `G`,
+provided every `M`-neighbour of a vertex `f v` lies in the range of `f`. -/
+protected theorem IsMatching.comap (f : G ↪g H) {M : H.Subgraph} (hM : M.IsMatching)
+    (hf : ∀ v w, M.Adj (f v) w → w ∈ Set.range f) : (M.comap f.toHom).IsMatching := by
+  intro v hv
+  obtain ⟨w, hw, hu⟩ := hM hv
+  obtain ⟨u, rfl⟩ := hf v w hw
+  exact ⟨u, ⟨f.map_adj_iff.1 (M.adj_sub hw), hw⟩, fun u' hu' ↦ f.injective (hu _ hu'.2)⟩
+
+/-- On a finite vertex type, twice the `ncard` of the edge set of a matching is at most
+`Nat.card V`. -/
+theorem IsMatching.two_mul_ncard_edgeSet_le_card [Finite V] (hM : M.IsMatching) :
+    2 * M.edgeSet.ncard ≤ Nat.card V := by
+  rw [← hM.ncard_verts]
+  exact M.verts.ncard_le_card
 
 /-- A matching has finitely many edges if and only if it has finitely many vertices. -/
 @[simp]
@@ -344,6 +387,82 @@ theorem IsMatching.verts_superset_iff_ncard_edgeSet_eq {L R : Set V}
     fun h ↦ eq_of_subset_of_ncard_le inter_subset_right h.ge hL ▸ inter_subset_left⟩
 
 end Subgraph
+
+/-- A graph on an odd number of vertices has no perfect matching. -/
+theorem ncard_isPerfectMatching_eq_zero_of_odd (G : SimpleGraph V)
+    (hn : Odd (Nat.card V)) : {M : G.Subgraph | M.IsPerfectMatching}.ncard = 0 := by
+  rw [← Set.ncard_empty G.Subgraph]
+  refine congrArg Set.ncard (Set.eq_empty_iff_forall_notMem.2 fun M hM ↦ ?_)
+  have := Subgraph.IsPerfectMatching.two_mul_ncard_edgeSet hM
+  obtain ⟨m, hm⟩ := hn
+  omega
+
+/-- The subgraph of `G ⊕g H` assembled from subgraphs `A` of `G` and `B` of `H` is a matching if
+and only if `A` and `B` are. -/
+theorem isMatching_subgraphSumEquiv_symm_iff {A : G.Subgraph} {B : H.Subgraph} :
+    ((G.subgraphSumEquiv H).symm (A, B)).IsMatching ↔ A.IsMatching ∧ B.IsMatching := by
+  constructor
+  · intro hM
+    have h : (G.subgraphSumEquiv H ((G.subgraphSumEquiv H).symm (A, B))).1.IsMatching ∧
+        (G.subgraphSumEquiv H ((G.subgraphSumEquiv H).symm (A, B))).2.IsMatching := by
+      rw [subgraphSumEquiv_apply]
+      refine ⟨hM.comap _ fun _ w hw ↦ ?_, hM.comap _ fun _ w hw ↦ ?_⟩
+      · cases w with
+        | inl b => exact ⟨b, rfl⟩
+        | inr b => simpa using Subgraph.adj_sub _ hw
+      · cases w with
+        | inl b => simpa using Subgraph.adj_sub _ hw
+        | inr b => exact ⟨b, rfl⟩
+    rwa [Equiv.apply_symm_apply] at h
+  · rintro ⟨hA, hB⟩
+    have hA' := hA.map (Embedding.sumInl (H := H)).toHom Sum.inl_injective
+    have hB' := hB.map (Embedding.sumInr (G := G)).toHom Sum.inr_injective
+    rw [subgraphSumEquiv_symm_apply]
+    refine hA'.sup hB' ?_
+    rw [hA'.support_eq_verts, hB'.support_eq_verts, Set.disjoint_left]
+    rintro _ ⟨a, -, rfl⟩ ⟨b, -, h⟩
+    exact Sum.inr_ne_inl h
+
+/-- A subgraph of the induced graph `G.induce s` is a matching if and only if its image in `G`
+is. -/
+theorem isMatching_subgraphInduceEquiv_iff {s : Set V} {M : (G.induce s).Subgraph} :
+    (G.subgraphInduceEquiv s M).val.IsMatching ↔ M.IsMatching := by
+  refine ⟨fun hM ↦ ?_, fun hM ↦ ?_⟩
+  · rw [← (G.subgraphInduceEquiv s).symm_apply_apply M, subgraphInduceEquiv_symm_apply]
+    exact hM.comap _ fun _ w hw ↦ ⟨⟨w, (G.subgraphInduceEquiv s M).property
+      ((G.subgraphInduceEquiv s M).val.edge_vert hw.symm)⟩, rfl⟩
+  · rw [subgraphInduceEquiv_apply_coe]
+    exact hM.map _ (Embedding.induce (G := G) s).injective
+
+/-- The matchings of the disjoint sum `G ⊕g H` are the pairs of matchings of `G` and `H`, through
+`SimpleGraph.subgraphSumEquiv`. -/
+@[expose, simps apply_fst_coe apply_snd_coe symm_apply_coe]
+def matchingSumEquiv (G : SimpleGraph V) (H : SimpleGraph W) :
+    {M : (G ⊕g H).Subgraph // M.IsMatching} ≃
+      {A : G.Subgraph // A.IsMatching} × {B : H.Subgraph // B.IsMatching} where
+  toFun M :=
+    (⟨(G.subgraphSumEquiv H M.val).1, (isMatching_subgraphSumEquiv_symm_iff.1
+        (((G.subgraphSumEquiv H).symm_apply_apply M.val).symm ▸ M.property)).1⟩,
+      ⟨(G.subgraphSumEquiv H M.val).2, (isMatching_subgraphSumEquiv_symm_iff.1
+        (((G.subgraphSumEquiv H).symm_apply_apply M.val).symm ▸ M.property)).2⟩)
+  invFun A := ⟨(G.subgraphSumEquiv H).symm (A.1.val, A.2.val),
+    isMatching_subgraphSumEquiv_symm_iff.2 ⟨A.1.property, A.2.property⟩⟩
+  left_inv M := Subtype.ext ((G.subgraphSumEquiv H).symm_apply_apply M.val)
+  right_inv A := by ext1 <;> simp only [Equiv.apply_symm_apply]
+
+/-- The matchings of the induced graph `G.induce s` are the matchings of `G` whose vertices lie in
+`s`, through `SimpleGraph.subgraphInduceEquiv`. -/
+@[expose, simps]
+def matchingInduceEquiv (G : SimpleGraph V) (s : Set V) :
+    {M : (G.induce s).Subgraph // M.IsMatching} ≃
+      {M : {M : G.Subgraph // M.IsMatching} // M.val.verts ⊆ s} where
+  toFun M := ⟨⟨G.subgraphInduceEquiv s M.val, isMatching_subgraphInduceEquiv_iff.2 M.property⟩,
+    (G.subgraphInduceEquiv s M.val).property⟩
+  invFun M := ⟨(G.subgraphInduceEquiv s).symm ⟨M.val.val, M.property⟩, by
+    rw [← isMatching_subgraphInduceEquiv_iff, Equiv.apply_symm_apply]
+    exact M.val.property⟩
+  left_inv M := Subtype.ext ((G.subgraphInduceEquiv s).symm_apply_apply M.val)
+  right_inv M := by simp only [Equiv.apply_symm_apply]
 
 /-- Every neighbour of a vertex outside a vertex cover `C` belongs to `C`. -/
 theorem IsVertexCover.biUnion_neighborSet_sdiff_subset {C : Set V}
@@ -513,7 +632,7 @@ theorem IsContained.matchingNum_le_matchingNum (h : G ⊑ H) :
     G.matchingNum ≤ H.matchingNum := by
   obtain ⟨f⟩ := h
   refine matchingNum_le_iff.2 fun M hM ↦ ?_
-  exact (Subgraph.encard_edgeSet_map f.toHom f.injective M).symm.trans_le
+  exact (Subgraph.encard_edgeSet_map f.toHom M f.injective.injOn).symm.trans_le
     (hM.map f.toHom f.injective).encard_edgeSet_le_matchingNum
 
 /-- Edge-order monotonicity for `SimpleGraph.matchingNum`. -/
@@ -660,7 +779,7 @@ theorem Iso.isMaximumMatching_map (f : G ≃g H) (M : G.Subgraph) :
     (M.map f.toHom).IsMaximumMatching ↔ M.IsMaximumMatching := by
   rw [Subgraph.isMaximumMatching_iff_encard_edgeSet_eq,
     Subgraph.isMaximumMatching_iff_encard_edgeSet_eq,
-    Subgraph.Iso.isMatching_map, Subgraph.encard_edgeSet_map f.toHom f.injective,
+    Subgraph.Iso.isMatching_map, Subgraph.encard_edgeSet_map f.toHom M f.injective.injOn,
     matchingNum_congr f]
 
 /-- Every simple graph with finite matching number admits a maximum matching. -/

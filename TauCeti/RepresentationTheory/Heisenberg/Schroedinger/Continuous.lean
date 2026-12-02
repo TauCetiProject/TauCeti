@@ -1,0 +1,149 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RepresentationTheory.Heisenberg.Schroedinger.Lp
+public import TauCeti.Topology.Algebra.GroupExtension.FactorSet
+import Mathlib.MeasureTheory.Function.LpSpace.Complete
+import TauCeti.Analysis.Normed.Operator.Basic
+import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
+import TauCeti.MeasureTheory.Function.Lp.Translation
+
+/-!
+# Strong continuity of the Schrödinger representation on `Lᵖ`
+
+Let `B : X × Y → C` be a pairing and `ψ` a continuous unitary character of `C` such that each
+`y ↦ B u y` is continuous. Give the Heisenberg group of the polarized form its product topology
+(`TauCeti.FactorSet.Extension.instTopologicalSpace`). For a finite exponent `p`, a
+translation-invariant measure `μ` on `X` that is locally finite and inner regular for sets of
+finite measure (for instance a Haar measure), and a first-countable `Y`, the polarized Schrödinger
+representation on `Lᵖ(X, μ; V)` is strongly continuous: for each `f`, the orbit
+`h ↦ ρψ(h) f` is continuous (`LinearMap.continuous_polarizedSchroedingerLp_apply`).
+
+The operator of `h = (t, (x, y))` is `ψ t` times the modulation by `u ↦ ψ (B u y)` of the
+translate of `f` by `x`. Translation of a fixed `Lᵖ` class is continuous in the translation
+(`MeasureTheory.Lp.continuous_compMeasurePreserving_add_right`), modulation of a fixed class is
+continuous in `y` by dominated convergence
+(`LinearMap.continuous_polarizedSchroedingerLp_modulation`), and the modulations are isometries,
+so the composite is jointly continuous.
+
+The same holds for the half-form Schrödinger representation when `B` is jointly continuous
+(`LinearMap.continuous_schroedingerLp_apply`), since its coordinate change to the polarized form
+`(t, w) ↦ (t + ½ B' (w, w), w)` is then continuous. For `p = 2` this is the strong continuity of
+the Hilbert Schrödinger model of Weil and Kudla.
+
+## Main results
+
+* `LinearMap.continuous_polarizedSchroedingerLp_modulation`: modulation of a fixed `Lᵖ` class is
+  continuous in `y`.
+* `LinearMap.continuous_polarizedSchroedingerLp_apply`: strong continuity of the polarized
+  Schrödinger representation on `Lᵖ`.
+* `LinearMap.continuous_schroedingerLp_apply`: strong continuity of the Schrödinger
+  representation on `Lᵖ`.
+
+## References
+
+* A. Weil, *Sur certains groupes d'opérateurs unitaires*, Acta Math. 111 (1964), I.§4.
+-/
+
+public section
+
+noncomputable section
+
+open Multiplicative TauCeti MeasureTheory Filter Topology
+open scoped ENNReal
+
+attribute [local instance] trivialMulDistribMulAction
+
+namespace LinearMap
+
+variable {R X Y C : Type*} [CommSemiring R] [AddCommGroup X] [Module R X]
+  [AddCommGroup Y] [Module R Y] [AddCommGroup C] [Module R C] {B : X →ₗ[R] Y →ₗ[R] C}
+  [MeasurableSpace X] [MeasurableAdd X]
+  {k : Type*} [NormedField k] {ψ : AddChar C k} {V : Type*} [NormedAddCommGroup V]
+  [NormedSpace k V] {μ : Measure X} [μ.IsAddRightInvariant] {p : ℝ≥0∞}
+
+section Polarized
+
+variable [Fact (1 ≤ p)] [TopologicalSpace Y] [FirstCountableTopology Y] [TopologicalSpace C]
+
+/-- **Continuity of modulation.** For a continuous unitary `ψ` and continuous `y ↦ B u y`, the
+modulation `(0, (0, y))` of a fixed `Lᵖ` class depends continuously on `y`, for `p < ∞`. -/
+theorem continuous_polarizedSchroedingerLp_modulation (hp : p ≠ ∞) (hψ : ∀ c, ‖ψ c‖ = 1)
+    (hm : ∀ y, AEStronglyMeasurable (fun u ↦ ψ (B u y)) μ) (hψc : Continuous ψ)
+    (hB : ∀ u, Continuous (B u)) (g : Lp V p μ) :
+    Continuous fun y : Y ↦ B.polarizedSchroedingerLp ψ V μ p hψ hm ⟨1, ofAdd (0, y)⟩ g := by
+  have hψe : ∀ c, ‖ψ c‖ₑ = 1 := fun c ↦ by
+    rw [← ofReal_norm, hψ, ENNReal.ofReal_one]
+  refine continuous_iff_continuousAt.mpr fun y₀ ↦ ?_
+  rw [ContinuousAt, Lp.tendsto_Lp_iff_tendsto_eLpNorm']
+  have key : Tendsto (fun y ↦ eLpNorm ((fun u ↦ ψ (B u y) • g u) - fun u ↦ ψ (B u y₀) • g u) p μ)
+      (𝓝 y₀) (𝓝 0) :=
+    tendsto_eLpNorm_sub_of_ae_tendsto hp
+      (Eventually.of_forall fun y ↦ (hm y).smul (Lp.aestronglyMeasurable g)) (Lp.memLp g)
+      (C := 2) (Eventually.of_forall fun y ↦ Eventually.of_forall fun u ↦ by
+        rw [← sub_smul, eNorm_smul]
+        gcongr
+        refine eNorm_sub_le.trans_eq ?_
+        rw [hψe, hψe, one_add_one_eq_two, ENNReal.coe_ofNat])
+      (Eventually.of_forall fun u ↦ ((hψc.comp (hB u)).tendsto y₀).smul_const (g u))
+  refine key.congr' (Eventually.of_forall fun y ↦ (eLpNorm_congr_ae ?_).symm)
+  filter_upwards [coeFn_polarizedSchroedingerLp_modulation hψ hm y g,
+    coeFn_polarizedSchroedingerLp_modulation hψ hm y₀ g] with u h1 h2
+  simp [h1, h2]
+
+variable [TopologicalSpace X] [ContinuousAdd X] [BorelSpace X] [R1Space X]
+  [μ.InnerRegularCompactLTTop] [IsLocallyFiniteMeasure μ]
+
+/-- **Strong continuity of the polarized Schrödinger representation on `Lᵖ`.** For `p < ∞`, a
+continuous unitary `ψ`, continuous `y ↦ B u y` and a locally finite, inner regular
+translation-invariant measure, `h ↦ ρψ(h) f` is continuous for every `f ∈ Lᵖ`. -/
+theorem continuous_polarizedSchroedingerLp_apply (hp : p ≠ ∞) (hψ : ∀ c, ‖ψ c‖ = 1)
+    (hm : ∀ y, AEStronglyMeasurable (fun u ↦ ψ (B u y)) μ) (hψc : Continuous ψ)
+    (hB : ∀ u, Continuous (B u)) (f : Lp V p μ) :
+    Continuous fun h ↦ B.polarizedSchroedingerLp ψ V μ p hψ hm h f := by
+  simp_rw [polarizedSchroedingerLp_eq_smul hψ hm _ f]
+  have hr : Continuous fun h : B.polarizedForm.bilinearFactorSet.Extension ↦ h.right.toAdd :=
+    continuous_toAdd.comp FactorSet.Extension.continuous_right
+  refine (hψc.comp (continuous_toAdd.comp FactorSet.Extension.continuous_left)).smul ?_
+  exact AddMonoidHomClass.continuous_apply_of_bound
+    (T := fun h : B.polarizedForm.bilinearFactorSet.Extension ↦
+      B.polarizedSchroedingerLp ψ V μ p hψ hm ⟨1, ofAdd (0, h.right.toAdd.2)⟩) (C := 1)
+    (fun g ↦ (continuous_polarizedSchroedingerLp_modulation hp hψ hm hψc hB g).comp
+      (continuous_snd.comp hr))
+    (fun _ _ ↦ (norm_polarizedSchroedingerLp_apply hψ hm _ _).trans_le (one_mul _).ge)
+    ((Lp.continuous_compMeasurePreserving_add_right hp f).comp (continuous_fst.comp hr))
+
+end Polarized
+
+section HalfForm
+
+variable [Fact (1 ≤ p)] [TopologicalSpace Y] [FirstCountableTopology Y] [TopologicalSpace C]
+  [ContinuousAdd C] [ContinuousConstSMul R C] [Invertible (2 : R)]
+  [TopologicalSpace X] [ContinuousAdd X] [BorelSpace X] [R1Space X]
+  [μ.InnerRegularCompactLTTop] [IsLocallyFiniteMeasure μ]
+
+/-- **Strong continuity of the Schrödinger representation on `Lᵖ`.** For `p < ∞`, a continuous
+unitary `ψ`, a jointly continuous pairing `B` and a locally finite, inner regular
+translation-invariant measure, `h ↦ ρψ(h) f` is continuous for every `f ∈ Lᵖ`. -/
+theorem continuous_schroedingerLp_apply (hp : p ≠ ∞) (hψ : ∀ c, ‖ψ c‖ = 1)
+    (hm : ∀ y, AEStronglyMeasurable (fun u ↦ ψ (B u y)) μ) (hψc : Continuous ψ)
+    (hB : Continuous fun w : X × Y ↦ B w.1 w.2) (f : Lp V p μ) :
+    Continuous fun h ↦ B.schroedingerLp ψ V μ p hψ hm h f := by
+  have hq : Continuous fun w : Multiplicative (X × Y) ↦
+      ofAdd (⅟(2 : R) • B.polarizedForm w.toAdd w.toAdd) := by
+    simp only [polarizedForm_apply]
+    exact continuous_ofAdd.comp ((hB.comp continuous_toAdd).const_smul _)
+  simp_rw [schroedingerLp_eq_polarizedSchroedingerLp]
+  exact (continuous_polarizedSchroedingerLp_apply hp hψ hm hψc
+    (fun u ↦ hB.comp (Continuous.prodMk_right u)) f).comp
+    ((FactorSet.continuous_rescaleEquiv
+      (BilinMap.bilinearFactorSet_invOf_two_smul_sub_flip_mul _) hq).congr fun _ ↦ by
+        simp [FactorSet.rescaleEquiv_apply])
+
+end HalfForm
+
+end LinearMap

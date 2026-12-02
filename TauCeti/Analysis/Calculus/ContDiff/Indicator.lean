@@ -19,7 +19,8 @@ This is the smooth counterpart of Mathlib's `continuous_indicator`.
 It is how a smooth compactly supported function on the whole space whose support stays away from
 the frontier of an open set `Ω` is turned into a test function supported in `Ω`. Conversely, a
 function that is `Cⁿ` on an open set `U` and vanishes on `U` off a closed subset of `U` extends by
-zero to a `Cⁿ` function on the whole space.
+zero to a `Cⁿ` function on the whole space. In particular a function that is `Cⁿ` on an open set
+containing its topological support is `Cⁿ` on the whole space.
 
 ## Main declarations
 
@@ -27,6 +28,8 @@ zero to a `Cⁿ` function on the whole space.
   frontier misses its support is `Cⁿ`.
 * `ContDiffOn.contDiff_indicator_of_isClosed`: the extension by zero off an open set `U` of a
   function that is `Cⁿ` on `U` and vanishes on `U` off a closed subset of `U` is `Cⁿ`.
+* `ContDiffOn.contDiff_of_tsupport_subset`: a function that is `Cⁿ` on an open set containing its
+  topological support is `Cⁿ`.
 -/
 
 public section
@@ -74,3 +77,10 @@ theorem ContDiffOn.contDiff_indicator_of_isClosed {U K : Set E} (hf : ContDiffOn
     exact (contDiffAt_const (c := (0 : F))).congr_of_eventuallyEq <|
       mem_of_superset (hK.isOpen_compl.mem_nhds fun h => hx (hKU h)) fun y hy =>
         indicator_apply_eq_zero.2 fun hyU => Function.notMem_support.1 fun h => hy (hfK ⟨hyU, h⟩)
+
+/-- **Smoothness near the support suffices.** A function that is `Cⁿ` on an open set `U`
+containing its topological support is `Cⁿ` on the whole space, with no condition off `U`. -/
+theorem ContDiffOn.contDiff_of_tsupport_subset {U : Set E} (hf : ContDiffOn 𝕜 n f U)
+    (hU : IsOpen U) (h : tsupport f ⊆ U) : ContDiff 𝕜 n f :=
+  indicator_eq_self.2 ((subset_tsupport f).trans h) ▸ hf.contDiff_indicator_of_isClosed hU
+    (isClosed_tsupport f) h (inter_subset_right.trans (subset_tsupport f))

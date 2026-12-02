@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.BoundedVariation.Weighted.Coarea
 public import TauCeti.Analysis.BoundedVariation.Weighted.HalfSpace
-import TauCeti.Analysis.BoundedVariation.Weighted.Gaussian
+import TauCeti.Analysis.BoundedVariation.Weighted.Gaussian.Basic
 import TauCeti.Geometry.Euclidean.Volume.Sphere
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.Analysis.Calculus.FDeriv.Norm

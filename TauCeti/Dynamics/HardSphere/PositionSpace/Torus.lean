@@ -63,6 +63,22 @@ instance : BorelSpace (LatticeTorus L) :=
 def mk : E[d] →+ LatticeTorus L := QuotientAddGroup.mk' L.toAddSubgroup
 
 omit [DiscreteTopology L] [IsZLattice ℝ L] in
+/-- The covering homomorphism is the quotient map. -/
+theorem coe_mk : ⇑(mk L) = ((↑) : E[d] → E[d] ⧸ L.toAddSubgroup) := by
+  unfold mk
+  exact QuotientAddGroup.coe_mk' _
+
+omit [DiscreteTopology L] [IsZLattice ℝ L] in
+/-- The function induced on a lattice torus by an `L`-periodic function `g` on `ℝ^d` takes the
+value `g a` at the class `mk L a`. -/
+@[simp]
+theorem liftPeriodic_mk {α : Type*} (g : E[d] → α)
+    (hg : ∀ a, ∀ v ∈ L.toAddSubgroup, g (a + v) = g a) (a : E[d]) :
+    QuotientAddGroup.liftPeriodic L.toAddSubgroup g hg (mk L a) = g a := by
+  rw [coe_mk]
+  exact QuotientAddGroup.liftPeriodic_mk _ _ _ a
+
+omit [DiscreteTopology L] [IsZLattice ℝ L] in
 /-- Two torus positions are equal exactly when the difference of their lifts is a lattice vector. -/
 theorem mk_eq_mk_iff {a b : E[d]} : mk L a = mk L b ↔ a - b ∈ L := by
   exact QuotientAddGroup.eq_iff_sub_mem
@@ -72,6 +88,27 @@ omit [DiscreteTopology L] [IsZLattice ℝ L] in
 @[simp]
 theorem mk_eq_zero_iff {a : E[d]} : mk L a = 0 ↔ a ∈ L := by
   rw [← (mk L).map_zero, mk_eq_mk_iff, sub_zero]
+
+omit [DiscreteTopology L] [IsZLattice ℝ L] in
+/-- The covering homomorphism is continuous. -/
+@[fun_prop]
+theorem continuous_mk : Continuous (mk L) := by
+  rw [coe_mk]
+  exact continuous_quotient_mk'
+
+omit [DiscreteTopology L] [IsZLattice ℝ L] in
+/-- The covering homomorphism is an open map. -/
+theorem isOpenMap_mk : IsOpenMap (mk L) := by
+  rw [coe_mk]
+  exact QuotientAddGroup.isOpenMap_coe
+
+omit [DiscreteTopology L] [IsZLattice ℝ L] in
+/-- The image of Lebesgue measure restricted to a set `s` under the covering homomorphism has
+total mass the volume of `s`. -/
+theorem map_restrict_apply_univ (s : Set E[d]) :
+    (volume.restrict s).map (mk L) univ = volume s := by
+  rw [Measure.map_apply (by rw [coe_mk]; exact measurable_quotient_mk'') MeasurableSet.univ,
+    preimage_univ, Measure.restrict_apply_univ]
 
 /-- The torus measure has total mass equal to the lattice covolume. -/
 theorem volume_univ : volume (univ : Set (LatticeTorus L)) =
@@ -126,6 +163,15 @@ theorem injOn_mk (L : Submodule ℤ E[d]) :
     exact QuotientAddGroup.injOn_mk_ball_zero hsep (hball ha) (hball hb) hab
   · have hs : Subsingleton E[d] := Module.finrank_zero_iff.mp (Nat.eq_zero_of_not_pos hd)
     exact fun _ _ _ _ _ ↦ Subsingleton.elim _ _
+
+omit [DiscreteTopology L] [IsZLattice ℝ L] in
+/-- The covering homomorphism is injective on every ball about the origin whose radius is at most
+the injectivity radius. -/
+theorem injOn_mk_ball {r : ℝ} (hr : ENNReal.ofReal r ≤ injectivityRadius L) :
+    InjOn (mk L) (ball (0 : E[d]) r) :=
+  (injOn_mk L).mono fun z hz ↦ by
+    have hz' := mem_ball_zero_iff.1 hz
+    exact ((ENNReal.ofReal_lt_ofReal_iff ((norm_nonneg z).trans_lt hz')).2 hz').trans_le hr
 
 /-- Injective measurable parts of the Euclidean cover retain their volume on the torus. -/
 theorem volume_image_mk {A : Set E[d]} (hA : MeasurableSet A) (h : InjOn (mk L) A) :

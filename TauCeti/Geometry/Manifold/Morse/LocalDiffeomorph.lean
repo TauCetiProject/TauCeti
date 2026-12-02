@@ -43,6 +43,8 @@ preimages of those of `f`, with the same nondegeneracy and indices.
 * `TauCeti.IsMorse.comp_isLocalDiffeomorph`: a Morse function pulls back to a Morse function along
   a smooth local diffeomorphism, possibly between different models, for instance to every open
   submanifold.
+* `TauCeti.isMorse_comp_diffeomorph_iff`: composing with a smooth diffeomorphism neither creates
+  nor destroys the Morse property.
 
 ## References
 
@@ -180,5 +182,14 @@ theorem IsMorse.comp_isLocalDiffeomorph (hf : IsMorse I' f) (hπ : IsLocalDiffeo
   have hx' : π x ∈ criticalPoints I' f := ((hπ x).mem_criticalPoints_comp_iff (by simp)).1 hx
   exact ((hπ x).isManifoldNondegenerateCriticalPoint_comp_iff (by simp)).2
     (hf.2 _ (mem_univ _) hx')
+
+/-- **Being Morse is invariant under diffeomorphisms.** If `σ : M → M'` is a smooth diffeomorphism
+between boundaryless manifolds, possibly modelled on different spaces, then `f ∘ σ` is a Morse
+function exactly when `f` is. -/
+theorem isMorse_comp_diffeomorph_iff (σ : M ≃ₘ⟮I, I'⟯ M') : IsMorse I (f ∘ σ) ↔ IsMorse I' f := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.comp_isLocalDiffeomorph σ.isLocalDiffeomorph⟩
+  have hf : (f ∘ σ) ∘ σ.symm = f :=
+    funext fun x ↦ by rw [comp_apply, comp_apply, σ.apply_symm_apply]
+  simpa only [hf] using h.comp_isLocalDiffeomorph σ.symm.isLocalDiffeomorph
 
 end TauCeti

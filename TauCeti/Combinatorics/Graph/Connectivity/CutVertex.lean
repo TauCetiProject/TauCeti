@@ -71,10 +71,7 @@ theorem exists_deleteVertexComponentMap_eq_of_mem {C : G.ConnectedComponent} {z 
     ∃ D, G.deleteVertexComponentMap v D = C := by
   have hzG : z ∈ V(G) := C.property.le.vertexSet_mono hzC
   have hz : z ∈ V(G.deleteVerts {v}) := by simp [hzG, hzv]
-  refine ⟨(G.deleteVerts {v}).connectedComponentOf z hz, ?_⟩
-  rw [deleteVertexComponentMap_connectedComponentOf]
-  exact ConnectedComponent.eq_of_mem_of_mem
-    (mem_vertexSet_connectedComponentOf_self hzG) hzC
+  exact C.exists_mapOfLE_eq_of_mem deleteVerts_le hzC hz
 
 /-- A vertex is a cut vertex exactly when two components created by its deletion map to the same
 original component. -/

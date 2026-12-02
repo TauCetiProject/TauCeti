@@ -8,7 +8,7 @@ module
 public import Mathlib.Data.ZMod.Defs
 public import Mathlib.GroupTheory.Perm.Fin
 public import TauCeti.CategoryTheory.Sites.Descent.BandFixtures.ConnectedCenter
-public import TauCeti.GroupTheory.Perm.Centralizer
+public import TauCeti.GroupTheory.Perm.Centralizer.Basic
 
 /-!
 # Checks for the central sections of connected constant fixtures

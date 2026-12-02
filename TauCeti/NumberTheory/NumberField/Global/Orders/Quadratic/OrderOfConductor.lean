@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Orders.Quadratic.Conductor
 public import TauCeti.NumberTheory.NumberField.Quadratic.ResidueUnits
 public import TauCeti.NumberTheory.QuadraticOrder.Embedding
 import Mathlib.LinearAlgebra.FreeModule.IdealQuotient
+import TauCeti.Data.Nat.Totient
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.IntCast
 
 /-!
@@ -159,11 +160,7 @@ theorem card_pic_intAddMulOrder_mul_index_mul_prod (hK : Module.finrank ℚ K = 
   have hf : f ≠ 0 := NeZero.ne f
   have hA := congrArg (Nat.cast : ℕ → ℤ) (card_pic_intAddMulOrder_mul_index_mul_totient hK f)
   push_cast at hA
-  have hT : (f.totient : ℤ) * ∏ p ∈ f.primeFactors, (p : ℤ) =
-      f * ∏ p ∈ f.primeFactors, ((p : ℤ) - 1) := by
-    have h := congrArg (Nat.cast : ℕ → ℤ) (Nat.totient_mul_prod_primeFactors f)
-    push_cast at h
-    rw [h, Finset.prod_congr rfl fun p hp ↦ Nat.cast_pred (Nat.prime_of_mem_primeFactors hp).pos]
+  have hT := Nat.cast_totient_mul_prod_primeFactors (R := ℤ) f
   have hU := TauCeti.NumberField.card_units_quotient_span_natCast_mul_prod hK hf
   rw [Finset.prod_pow, Finset.prod_mul_distrib] at hU
   have hY : ∏ p ∈ f.primeFactors, ((p : ℤ) - 1) ≠ 0 := Finset.prod_ne_zero_iff.mpr fun p hp ↦

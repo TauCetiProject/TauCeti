@@ -9,8 +9,6 @@ public import Mathlib.Algebra.Category.Grp.Colimits
 import Mathlib.Algebra.Category.Grp.FilteredColimits
 import Mathlib.CategoryTheory.Sites.EpiMono
 public import Mathlib.Algebra.Homology.ShortComplex.Ab
-public import Mathlib.CategoryTheory.Functor.EpiMono
-public import Mathlib.CategoryTheory.Sites.Over
 public import Mathlib.Topology.Sheaves.Abelian
 
 /-!
@@ -32,10 +30,6 @@ of the target over an open `Y` lifts near every point, on a member of any set of
 contains a basis of the topology of `Y` (`TopCat.Sheaf.exists_mem_lift_of_epi`). This holds for
 sheaves valued in any concrete category satisfying the hypotheses of Mathlib's
 `CategoryTheory.Sheaf.isLocallySurjective_iff_epi'`, such as sets, abelian groups or modules.
-
-For sheaves valued in any category with zero morphisms, a morphism intertwined, under a morphism
-restricting to an epimorphism over `V`, with a morphism vanishing on all opens inside `V` also
-vanishes on all opens inside `V` (`TopCat.Sheaf.app_eq_zero_of_epi_comp`).
 
 ## References
 
@@ -118,28 +112,5 @@ theorem exists_mem_lift_of_epi {Y : Opens X}
   rfl
 
 end ConcreteCategory
-
-section ZeroMorphisms
-
-/-- Let `π₁ : G₁ ⟶ Z₁` be a morphism of sheaves valued in a category with zero morphisms whose
-restriction to the over site of `V` is an epimorphism, for instance an epimorphism when that
-restriction preserves epimorphisms. If `π₁ ≫ ζ = φ ≫ π₂`, where `φ : G₁ ⟶ G₂` vanishes on all
-opens inside `V`, then `ζ : Z₁ ⟶ Z₂` also vanishes on all opens inside `V`. -/
-theorem app_eq_zero_of_epi_comp {C : Type*} [Category* C] [HasZeroMorphisms C]
-    {X : TopCat} {G₁ G₂ Z₁ Z₂ : X.Sheaf C}
-    (π₁ : G₁ ⟶ Z₁) (π₂ : G₂ ⟶ Z₂) (φ : G₁ ⟶ G₂) (ζ : Z₁ ⟶ Z₂)
-    (hcomm : π₁ ≫ ζ = φ ≫ π₂) {V : Opens X}
-    (hπ₁ : Epi (((Opens.grothendieckTopology X).overPullback C V).map π₁))
-    (hφ : ∀ ⦃W : Opens X⦄, W ≤ V → φ.hom.app (op W) = 0) ⦃W : Opens X⦄ (hW : W ≤ V) :
-    ζ.hom.app (op W) = 0 := by
-  let P := (Opens.grothendieckTopology X).overPullback C V
-  have hPφ : P.map φ = 0 := by
-    ext U
-    exact hφ (leOfHom U.unop.hom)
-  have hPζ : P.map ζ = 0 := by
-    rw [← cancel_epi (P.map π₁), ← P.map_comp, hcomm, P.map_comp, hPφ, zero_comp, comp_zero]
-  exact congrArg (fun α : P.obj Z₁ ⟶ P.obj Z₂ ↦ α.hom.app (op (Over.mk (homOfLE hW)))) hPζ
-
-end ZeroMorphisms
 
 end TopCat.Sheaf

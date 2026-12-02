@@ -57,7 +57,7 @@ open scoped Matrix
 open TauCeti TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.Scheme.Modules
 open TauCeti.AlgebraicGeometry.LineBundleClass (intersectionNumber pullback pullbackHom)
 open AlgebraicGeometry.Scheme.IdealSheafData (vanishingIdeal
-  isEffectiveCartier_vanishingIdeal_closure_singleton_of_isRegular)
+  isEffectiveCartier_vanishingIdeal_closure_singleton)
 
 universe u
 
@@ -89,23 +89,26 @@ variable {R : Type u} [CommRing R] [IsLocalRing R] [Ring.DimensionLEOne R]
   {X : Scheme.{u}} (toBase : X ⟶ Spec (.of R)) [IsIntegral X] [IsNoetherian X]
 
 /-- The **weighted intersection matrix** `a'_{ij} = a_{ij} / w_j` of the special fibre of a regular
-model, whose `(i, j)`-entry is `(C_j · C_i)_k / w_j`. When `A` is symmetric, `w_j ∣ a_{ij}` and
-`a'_{ij}` is the degree of `𝒪_X(C_i)|_{C_j}` over the constant field `κ_j = H⁰(C_j, 𝒪_{C_j})`. -/
+model, defined by integer division of the Euler-characteristic degree `a_{ij}` of
+`𝒪_X(C_j)|_{C_i}` over the residue field `k` by the weight `w_j`. For a proper model of dimension
+at most two whose components have finite-dimensional `H⁰` and `H¹` of their structure sheaves,
+`A` is symmetric, `w_j ∣ a_{ij}`, and `a'_{ij}` is the degree of `𝒪_X(C_i)|_{C_j}` over the
+constant field `κ_j = H⁰(C_j, 𝒪_{C_j})`. -/
 def specialFiberWeightedIntersectionMatrix [TauCeti.AlgebraicGeometry.IsRegular X]
-    (hX : ∀ x : X, coheight x ≤ 2) (hη : toBase (genericPoint X) ≠ closedPoint R) :
+    (hη : toBase (genericPoint X) ≠ closedPoint R) :
     Matrix (toBase.finite_setOf_base_eq_closedPoint
         (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset
       (toBase.finite_setOf_base_eq_closedPoint
         (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset ℤ :=
-  Matrix.of fun i j ↦ toBase.specialFiberIntersectionMatrix hX hη i j /
+  Matrix.of fun i j ↦ toBase.specialFiberIntersectionMatrix hη i j /
     (toBase.specialFiberWeight ((mem_toFinset _).mp j.property) : ℤ)
 
 /-- Entrywise formula for `specialFiberWeightedIntersectionMatrix`. -/
 @[simp]
 theorem specialFiberWeightedIntersectionMatrix_apply [TauCeti.AlgebraicGeometry.IsRegular X]
-    (hX : ∀ x : X, coheight x ≤ 2) (hη : toBase (genericPoint X) ≠ closedPoint R) (i j) :
-    toBase.specialFiberWeightedIntersectionMatrix hX hη i j =
-      toBase.specialFiberIntersectionMatrix hX hη i j /
+    (hη : toBase (genericPoint X) ≠ closedPoint R) (i j) :
+    toBase.specialFiberWeightedIntersectionMatrix hη i j =
+      toBase.specialFiberIntersectionMatrix hη i j /
         (toBase.specialFiberWeight ((mem_toFinset _).mp j.property) : ℤ) :=
   (rfl)
 
@@ -385,29 +388,22 @@ section RegularMatrix
 
 variable [TauCeti.AlgebraicGeometry.IsRegular X]
 
-include h₀ h₁ in
-/-- Local wrapper around `specialFiberIntersectionMatrix_isSymm` to avoid repeatedly unfolding
-`SpecialFiberCohomologyFiniteDimensional` in the kernel. -/
-private lemma specialFiberIntersectionMatrix_isSymm_of :
-    (toBase.specialFiberIntersectionMatrix hX hη).IsSymm :=
-  toBase.specialFiberIntersectionMatrix_isSymm hX hη h₀ h₁
-
-include h₀ h₁ in
+include hX h₀ h₁ in
 /-- The weight `w_j` of `C_j` divides every entry `a_{ij}` in column `j` of the intersection
 matrix. -/
 theorem specialFiberWeight_dvd_specialFiberIntersectionMatrix_right (i j) :
     (toBase.specialFiberWeight ((mem_toFinset _).mp j.property) : ℤ) ∣
-      toBase.specialFiberIntersectionMatrix hX hη i j := by
-  rw [(toBase.specialFiberIntersectionMatrix_isSymm_of hX hη h₀ h₁).apply j i]
-  exact toBase.specialFiberWeight_dvd_specialFiberIntersectionMatrix hX hη j i
+      toBase.specialFiberIntersectionMatrix hη i j := by
+  rw [(toBase.specialFiberIntersectionMatrix_isSymm hX hη h₀ h₁).apply j i]
+  exact toBase.specialFiberWeight_dvd_specialFiberIntersectionMatrix hη j i
 
-include h₀ h₁ in
+include hX h₀ h₁ in
 /-- Multiplying column `j` of `specialFiberWeightedIntersectionMatrix` by `w_j` recovers
 `specialFiberIntersectionMatrix`. -/
 theorem specialFiberWeightedIntersectionMatrix_mul_specialFiberWeight (i j) :
-    toBase.specialFiberWeightedIntersectionMatrix hX hη i j *
+    toBase.specialFiberWeightedIntersectionMatrix hη i j *
         (toBase.specialFiberWeight ((mem_toFinset _).mp j.property) : ℤ) =
-      toBase.specialFiberIntersectionMatrix hX hη i j :=
+      toBase.specialFiberIntersectionMatrix hη i j :=
   Int.ediv_mul_cancel
     (toBase.specialFiberWeight_dvd_specialFiberIntersectionMatrix_right hX hη h₀ h₁ i j)
 
@@ -415,12 +411,12 @@ theorem specialFiberWeightedIntersectionMatrix_mul_specialFiberWeight (i j) :
 of `specialFiberWeightedIntersectionMatrix`. -/
 theorem specialFiberMultidegree_inv_mk_toInvertibleSheaf (i) :
     toBase.specialFiberMultidegree hX hη h₀ h₁ (Additive.ofMul (LineBundleClass.mk
-        (isEffectiveCartier_vanishingIdeal_closure_singleton_of_isRegular hX
+        (isEffectiveCartier_vanishingIdeal_closure_singleton
           i.val.property).toInvertibleSheaf)⁻¹) =
-      toBase.specialFiberWeightedIntersectionMatrix hX hη i := funext fun j ↦ by
+      toBase.specialFiberWeightedIntersectionMatrix hη i := funext fun j ↦ by
   rw [specialFiberMultidegree_apply, toMul_ofMul,
-    ← toBase.specialFiberIntersectionMatrix_apply hX hη j i,
-    (toBase.specialFiberIntersectionMatrix_isSymm_of hX hη h₀ h₁).apply i j,
+    ← toBase.specialFiberIntersectionMatrix_apply hη j i,
+    (toBase.specialFiberIntersectionMatrix_isSymm hX hη h₀ h₁).apply i j,
     specialFiberWeightedIntersectionMatrix_apply]
 
 /-- Simp normal form of `specialFiberMultidegree_inv_mk_toInvertibleSheaf` after
@@ -428,9 +424,9 @@ theorem specialFiberMultidegree_inv_mk_toInvertibleSheaf (i) :
 @[simp]
 theorem specialFiberMultidegree_mk_toInvertibleSheaf_dual (i) :
     toBase.specialFiberMultidegree hX hη h₀ h₁ (Additive.ofMul (LineBundleClass.mk
-        (isEffectiveCartier_vanishingIdeal_closure_singleton_of_isRegular hX
+        (isEffectiveCartier_vanishingIdeal_closure_singleton
           i.val.property).toInvertibleSheaf.dual)) =
-      toBase.specialFiberWeightedIntersectionMatrix hX hη i := by
+      toBase.specialFiberWeightedIntersectionMatrix hη i := by
   rw [← LineBundleClass.inv_mk, specialFiberMultidegree_inv_mk_toInvertibleSheaf]
 
 /-- Pointwise multidegree formula for `verticalLineBundleLinear`. -/
@@ -438,11 +434,9 @@ theorem specialFiberMultidegree_mk_toInvertibleSheaf_dual (i) :
 theorem specialFiberMultidegree_verticalLineBundleLinear
     (v : (toBase.finite_setOf_base_eq_closedPoint
         (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset → ℤ) :
-    letI := fun x ↦ TauCeti.AlgebraicGeometry.IsRegular.uniqueFactorizationMonoid_stalk x (hX x)
     toBase.specialFiberMultidegree hX hη h₀ h₁
         (toBase.verticalLineBundleLinear hη v) =
-      v ᵥ* toBase.specialFiberWeightedIntersectionMatrix hX hη := funext fun j ↦ by
-  let := fun x ↦ TauCeti.AlgebraicGeometry.IsRegular.uniqueFactorizationMonoid_stalk x (hX x)
+      v ᵥ* toBase.specialFiberWeightedIntersectionMatrix hη := funext fun j ↦ by
   rw [← ofMul_toMul (toBase.verticalLineBundleLinear hη v),
     toMul_verticalLineBundleLinear_apply, ofMul_prod, map_sum, Finset.sum_apply,
     Matrix.vecMul, dotProduct]
@@ -453,10 +447,9 @@ theorem specialFiberMultidegree_verticalLineBundleLinear
 /-- **Multidegree of a vertical Cartier divisor.** Composing `specialFiberMultidegree` with
 `verticalLineBundleLinear` equals multiplication by `specialFiberWeightedIntersectionMatrix`. -/
 theorem toIntLinearMap_specialFiberMultidegree_comp_verticalLineBundleLinear :
-    letI := fun x ↦ TauCeti.AlgebraicGeometry.IsRegular.uniqueFactorizationMonoid_stalk x (hX x)
     (toBase.specialFiberMultidegree hX hη h₀ h₁).toIntLinearMap ∘ₗ
         toBase.verticalLineBundleLinear hη =
-      (toBase.specialFiberWeightedIntersectionMatrix hX hη).vecMulLinear :=
+      (toBase.specialFiberWeightedIntersectionMatrix hη).vecMulLinear :=
   LinearMap.ext fun v ↦
     toBase.specialFiberMultidegree_verticalLineBundleLinear hX hη h₀ h₁ v
 
@@ -480,8 +473,7 @@ space of `specialFiberWeightedIntersectionMatrix`. -/
 theorem specialFiberMultidegree_mem_range_of_pullback_genericFiberι_eq_one {a : LineBundleClass X}
     (ha : pullback (genericFiberι R K toBase) a = 1) :
     toBase.specialFiberMultidegree hX hη h₀ h₁ (Additive.ofMul a) ∈
-      LinearMap.range (toBase.specialFiberWeightedIntersectionMatrix hX hη).vecMulLinear := by
-  let := fun x ↦ TauCeti.AlgebraicGeometry.IsRegular.uniqueFactorizationMonoid_stalk x (hX x)
+      LinearMap.range (toBase.specialFiberWeightedIntersectionMatrix hη).vecMulLinear := by
   have hmem : Additive.ofMul a ∈ LinearMap.range (toBase.verticalLineBundleLinear hη) := by
     rw [toBase.range_verticalLineBundleLinear_eq_ker_picardPullbackLinearMap_genericFiberι K hη,
       LinearMap.mem_ker]
@@ -489,16 +481,6 @@ theorem specialFiberMultidegree_mem_range_of_pullback_genericFiberι_eq_one {a :
   obtain ⟨v, hv⟩ := hmem
   exact ⟨v, by
     rw [← hv, specialFiberMultidegree_verticalLineBundleLinear, Matrix.vecMulLinear_apply]⟩
-
-omit [IsProper toBase] in
-include hX in
-/-- Surjectivity of the additive generic-fibre pullback homomorphism on `LineBundleClass`. -/
-private lemma toAdditive_pullbackHom_genericFiberι_surjective :
-    Function.Surjective (MonoidHom.toAdditive (pullbackHom (genericFiberι R K toBase))) :=
-  fun b ↦
-    let := fun x ↦ TauCeti.AlgebraicGeometry.IsRegular.uniqueFactorizationMonoid_stalk x (hX x)
-    let ⟨a, ha⟩ := toBase.surjective_picardPullbackLinearMap_genericFiberι K b
-    ⟨a, Additive.toMul.injective (by simpa using congrArg Additive.toMul ha)⟩
 
 /-- The **Picard specialization homomorphism**
 ([Stacks, Tag 0CEI](https://stacks.math.columbia.edu/tag/0CEI); Liu, Section 9.1) from `Pic(X_K)`
@@ -508,9 +490,9 @@ def specialFiberPicardSpecialization :
     Additive (LineBundleClass (genericFiber R K toBase).left) →+
       (((toBase.finite_setOf_base_eq_closedPoint
             (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset → ℤ) ⧸
-        LinearMap.range (toBase.specialFiberWeightedIntersectionMatrix hX hη).vecMulLinear) := by
-  let p := MonoidHom.toAdditive (pullbackHom (genericFiberι R K toBase))
-  let S := LinearMap.range (toBase.specialFiberWeightedIntersectionMatrix hX hη).vecMulLinear
+        LinearMap.range (toBase.specialFiberWeightedIntersectionMatrix hη).vecMulLinear) := by
+  let p := (picardPullbackLinearMap (genericFiberι R K toBase)).toAddMonoidHom
+  let S := LinearMap.range (toBase.specialFiberWeightedIntersectionMatrix hη).vecMulLinear
   let φ : Additive (LineBundleClass X) →+ _ ⧸ S :=
     S.mkQ.toAddMonoidHom.comp (toBase.specialFiberMultidegree hX hη h₀ h₁)
   have hker : p.ker ≤ φ.ker := fun a ha ↦ by
@@ -518,9 +500,9 @@ def specialFiberPicardSpecialization :
       Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, ← ofMul_toMul a]
     refine toBase.specialFiberMultidegree_mem_range_of_pullback_genericFiberι_eq_one
       K hX hη h₀ h₁ ?_
-    simpa only [p, MonoidHom.toAdditive_apply_apply, LineBundleClass.pullbackHom_apply,
-      toMul_ofMul, toMul_zero] using congrArg Additive.toMul (AddMonoidHom.mem_ker.mp ha)
-  exact p.liftOfSurjective (toBase.toAdditive_pullbackHom_genericFiberι_surjective K hX) ⟨φ, hker⟩
+    simpa only [p, LinearMap.toAddMonoidHom_coe, toMul_picardPullbackLinearMap_apply,
+      toMul_zero] using congrArg Additive.toMul (AddMonoidHom.mem_ker.mp ha)
+  exact p.liftOfSurjective (toBase.surjective_picardPullbackLinearMap_genericFiberι K) ⟨φ, hker⟩
 
 /-- `specialFiberPicardSpecialization` sends the restriction of `a : LineBundleClass X` to the
 quotient class of `specialFiberMultidegree a` (not `@[simp]` because `genericFiber` is an
@@ -530,9 +512,9 @@ theorem specialFiberPicardSpecialization_pullback (a : LineBundleClass X) :
     toBase.specialFiberPicardSpecialization K hX hη h₀ h₁
         (Additive.ofMul (pullback (genericFiberι R K toBase) a)) =
       Submodule.Quotient.mk (toBase.specialFiberMultidegree hX hη h₀ h₁ (Additive.ofMul a)) := by
-  let p := MonoidHom.toAdditive (pullbackHom (genericFiberι R K toBase))
+  let p := (picardPullbackLinearMap (genericFiberι R K toBase)).toAddMonoidHom
   have hpa : Additive.ofMul (pullback (genericFiberι R K toBase) a) = p (Additive.ofMul a) :=
-    Additive.toMul.injective (by simp [p])
+    (picardPullbackLinearMap_ofMul _ _).symm
   rw [specialFiberPicardSpecialization, hpa,
     AddMonoidHom.liftOfRightInverse_comp_apply]
   rfl
@@ -548,8 +530,7 @@ theorem mem_ker_specialFiberPicardSpecialization_iff
         pullback (genericFiberι R K toBase) a = b ∧
           toBase.specialFiberMultidegree hX hη h₀ h₁ (Additive.ofMul a) = 0 := by
   refine ⟨fun hb ↦ ?_, fun ⟨a, haK, ha⟩ ↦ ?_⟩
-  · let := fun x ↦ TauCeti.AlgebraicGeometry.IsRegular.uniqueFactorizationMonoid_stalk x (hX x)
-    obtain ⟨a₀, rfl⟩ := toBase.pullback_genericFiberι_surjective_of_isRegular K hX b
+  · obtain ⟨a₀, rfl⟩ := toBase.pullback_genericFiberι_surjective K b
     rw [AddMonoidHom.mem_ker, specialFiberPicardSpecialization_pullback,
       Submodule.Quotient.mk_eq_zero, LinearMap.mem_range] at hb
     obtain ⟨v, hv⟩ := hb
@@ -572,7 +553,7 @@ section Connected
 
 variable [Flat toBase] {π : R}
 
-include h₀ h₁ in
+include hX h₀ h₁ in
 /-- On a regular proper flat model with connected special fibre, an integer vector `v` in the left
 kernel of `specialFiberWeightedIntersectionMatrix` is a rational multiple of the multiplicity
 vector `m`. -/
@@ -581,25 +562,36 @@ private lemma exists_rat_mul_specialFiberMultiplicity_of_vecMul_eq_zero
     (hconn : _root_.IsPreconnected (toBase ⁻¹' {closedPoint R}))
     {v : (toBase.finite_setOf_base_eq_closedPoint
         (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset → ℤ}
-    (hv : v ᵥ* toBase.specialFiberWeightedIntersectionMatrix hX hη = 0) :
+    (hv : v ᵥ* toBase.specialFiberWeightedIntersectionMatrix hη = 0) :
     ∃ c : ℚ, ∀ j, (v j : ℚ) = c * (toBase.specialFiberMultiplicity π j : ℚ) := by
   have hreg : IsSMulRegular R π :=
     IsSMulRegular.of_ne_zero (toBase.ne_zero_of_base_ne_closedPoint hη hπ)
-  have hAv : toBase.specialFiberIntersectionMatrix hX hη *ᵥ v = 0 := funext fun j ↦ by
+  have hAv : toBase.specialFiberIntersectionMatrix hη *ᵥ v = 0 := funext fun j ↦ by
     have hw := congrArg (· * (toBase.specialFiberWeight
       ((mem_toFinset _).mp j.property) : ℤ)) (congrFun hv j)
     rw [Pi.zero_apply, zero_mul, Matrix.vecMul, dotProduct, Finset.sum_mul] at hw
     rw [Matrix.mulVec, dotProduct, Pi.zero_apply, ← hw]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [(toBase.specialFiberIntersectionMatrix_isSymm_of hX hη h₀ h₁).apply i j,
+    rw [(toBase.specialFiberIntersectionMatrix_isSymm hX hη h₀ h₁).apply i j,
       ← toBase.specialFiberWeightedIntersectionMatrix_mul_specialFiberWeight hX hη h₀ h₁ i j,
       mul_comm _ (v i), ← mul_assoc]
-  have hmul : (toBase.specialFiberIntersectionMatrix hX hη).map (Int.cast : ℤ → ℚ) *ᵥ
+  have hmul : (toBase.specialFiberIntersectionMatrix hη).map (Int.cast : ℤ → ℚ) *ᵥ
       (fun j ↦ (v j : ℚ)) = 0 := by
     rw [Matrix.map_intCast_mulVec, hAv]
     exact funext fun _ ↦ Int.cast_zero
-  exact (toBase.dotProduct_mulVec_specialFiberIntersectionMatrix_eq_zero_iff
+  have h := (toBase.dotProduct_mulVec_specialFiberIntersectionMatrix_eq_zero_iff
     hX hη h₀ h₁ hπ hreg hconn (fun j ↦ (v j : ℚ))).mp (by rw [hmul, dotProduct_zero])
+  -- The cross-products agree, so `v` is the multiple of `m` by any ratio `v i₀ / m i₀`.
+  rcases isEmpty_or_nonempty (toBase.finite_setOf_base_eq_closedPoint
+    (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset with hC | ⟨⟨i₀⟩⟩
+  · exact ⟨0, isEmptyElim⟩
+  have hm : (toBase.specialFiberMultiplicity π i₀ : ℚ) ≠ 0 :=
+    Nat.cast_ne_zero.mpr (toBase.specialFiberMultiplicity_pos hη
+      (hπ ▸ Ideal.mem_span_singleton_self π) (toBase.ne_zero_of_base_ne_closedPoint hη hπ) i₀
+      ((Set.Finite.mem_toFinset _).mp i₀.property)).ne'
+  refine ⟨v i₀ / toBase.specialFiberMultiplicity π i₀, fun j ↦ ?_⟩
+  rw [div_mul_eq_mul_div, eq_div_iff hm]
+  linear_combination h j i₀
 
 /-- **Isotropic vertical kernel on a connected special fibre.** On a regular proper flat model with
 connected special fibre `X_s = ∑_i m_i C_i`, any model line-bundle class `a` that is trivial on
@@ -614,7 +606,6 @@ theorem exists_dvd_specialFiberMultiplicity_and_pow_eq_one
       (∀ j : (toBase.finite_setOf_base_eq_closedPoint
           (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset,
         d ∣ toBase.specialFiberMultiplicity π j) ∧ a ^ d = 1 := by
-  let := fun x ↦ TauCeti.AlgebraicGeometry.IsRegular.uniqueFactorizationMonoid_stalk x (hX x)
   have hreg : IsSMulRegular R π :=
     IsSMulRegular.of_ne_zero (toBase.ne_zero_of_base_ne_closedPoint hη hπ)
   have hker : Additive.ofMul a ∈ LinearMap.range (toBase.verticalLineBundleLinear hη) := by

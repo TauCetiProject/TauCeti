@@ -75,6 +75,10 @@ norm to a Euclidean one.
   preconnected subset of the image is preconnected.
 * `TauCeti.exists_isConvexChart_inter_preimage_ball`: a map that is open onto a convex set near a
   point, with preconnected fibres there, has a convexity chart around that point.
+* `Convex.linear_image_ball_inter_mem_nhdsWithin`: a real linear functional maps the trace on a
+  convex set of a ball around one of its points onto a relative neighbourhood of the image point.
+* `TauCeti.IsConvexChart.linearMap_comp`: a convexity chart of a map is one of its composite with
+  any real linear functional.
 * `TauCeti.IsConvexChart.source_inter_preimage`: convexity charts of a map read in a chart give
   convexity charts of the map.
 * `TauCeti.isConvexChart_source_inter_preimage`: a map reading as an open linear map in a chart
@@ -103,6 +107,67 @@ open Filter Function Metric Set Topology
 namespace TauCeti
 
 variable {X E : Type*} [TopologicalSpace X] [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- Going from `p` towards any point `k` for a short time `t ∈ (0, 1]` stays in a given ball around
+`p`. -/
+theorem exists_pos_le_one_add_smul_sub_mem_ball (p k : E) {ε : ℝ} (hε : 0 < ε) :
+    ∃ t : ℝ, 0 < t ∧ t ≤ 1 ∧ p + t • (k - p) ∈ ball p ε := by
+  set t := min 1 (ε / (2 * (‖k - p‖ + 1)))
+  have ht0 : 0 < t := lt_min one_pos (by positivity)
+  refine ⟨t, ht0, min_le_left _ _, ?_⟩
+  rw [mem_ball, dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg ht0.le]
+  calc t * ‖k - p‖ ≤ ε / (2 * (‖k - p‖ + 1)) * (‖k - p‖ + 1) := by
+        gcongr
+        · exact min_le_right _ _
+        · linarith
+    _ = ε / 2 := by field_simp
+    _ < ε := half_lt_self hε
+
+/-- A linear functional `ℓ` maps the trace on a convex set `K` of a ball around `p ∈ K` onto a
+relative neighbourhood of `ℓ p` in `ℓ '' K`: going a short way from `p` towards a point of `K`
+reaches every value between `ℓ p` and a value close to it. -/
+theorem _root_.Convex.linear_image_ball_inter_mem_nhdsWithin {K : Set E} (hK : Convex ℝ K) {p : E}
+    (hp : p ∈ K) {ε : ℝ} (hε : 0 < ε) (ℓ : E →ₗ[ℝ] ℝ) : ℓ '' (ball p ε ∩ K) ∈ 𝓝[ℓ '' K] (ℓ p) := by
+  set S := ℓ '' (ball p ε ∩ K)
+  have hS : S.OrdConnected :=
+    (((convex_ball p ε).inter hK).linear_image ℓ).ordConnected
+  have hpS : ℓ p ∈ S := ⟨p, ⟨mem_ball_self hε, hp⟩, rfl⟩
+  -- Going from `p` towards `k ∈ K` for a short time `t > 0` stays in the ball, and reaches the
+  -- value `ℓ p + t (ℓ k - ℓ p)`, strictly between `ℓ p` and `ℓ k` when they differ.
+  have hstep (k : E) (hk : k ∈ K) : ∃ t : ℝ, 0 < t ∧ t ≤ 1 ∧ ℓ p + t * (ℓ k - ℓ p) ∈ S := by
+    obtain ⟨t, ht0, ht1, ht⟩ := exists_pos_le_one_add_smul_sub_mem_ball p k hε
+    exact ⟨t, ht0, ht1, p + t • (k - p), ⟨ht, hK.add_smul_sub_mem hp hk ⟨ht0.le, ht1⟩⟩,
+      by simp [map_sub]⟩
+  -- Values of `ℓ '' K` above `ℓ p` are reached from some `rUp ∈ S` above `ℓ p`, and values below
+  -- from some `rDown ∈ S` below it; between `rDown` and `rUp` everything lies in `S`.
+  have hup : ∃ r, ℓ p < r ∧ ∀ c ∈ ℓ '' K, ℓ p ≤ c → c < r → c ∈ S := by
+    by_cases h : ∃ k ∈ K, ℓ p < ℓ k
+    · obtain ⟨k, hk, hlt⟩ := h
+      obtain ⟨t, ht0, -, ht⟩ := hstep k hk
+      refine ⟨_, lt_add_of_pos_right _ (mul_pos ht0 (sub_pos.2 hlt)), fun c _ hc hcr ↦ ?_⟩
+      exact hS.out hpS ht ⟨hc, hcr.le⟩
+    · push Not at h
+      refine ⟨ℓ p + 1, lt_add_one _, ?_⟩
+      rintro _ ⟨k, hk, rfl⟩ hc -
+      rwa [le_antisymm (h k hk) hc]
+  have hdown : ∃ r, r < ℓ p ∧ ∀ c ∈ ℓ '' K, c ≤ ℓ p → r < c → c ∈ S := by
+    by_cases h : ∃ k ∈ K, ℓ k < ℓ p
+    · obtain ⟨k, hk, hlt⟩ := h
+      obtain ⟨t, ht0, -, ht⟩ := hstep k hk
+      refine ⟨_, add_lt_of_neg_right _ (mul_neg_of_pos_of_neg ht0 (sub_neg.2 hlt)),
+        fun c _ hc hcr ↦ ?_⟩
+      exact hS.out ht hpS ⟨hcr.le, hc⟩
+    · push Not at h
+      refine ⟨ℓ p - 1, sub_one_lt _, ?_⟩
+      rintro _ ⟨k, hk, rfl⟩ hc -
+      rwa [le_antisymm hc (h k hk)]
+  obtain ⟨rUp, hrUp, hSUp⟩ := hup
+  obtain ⟨rDown, hrDown, hSDown⟩ := hdown
+  refine mem_nhdsWithin.2 ⟨Ioo rDown rUp, isOpen_Ioo, ⟨hrDown, hrUp⟩,
+    fun c ⟨⟨hcDown, hcUp⟩, hcK⟩ ↦ ?_⟩
+  rcases le_total (ℓ p) c with hc | hc
+  · exact hSUp c hcK hc hcUp
+  · exact hSDown c hcK hc hcDown
 
 /-- A *convexity chart* of a map `f : X → E` is an open set `U` on which `f` is a convex map onto
 its image: the image `f '' U` is convex, `f` sends open subsets of `U` onto relatively open
@@ -188,6 +253,28 @@ theorem continuousLinearEquiv_comp {F : Type*} [NormedAddCommGroup F] [NormedSpa
     convert hU.isPreconnected_inter_preimage_singleton (e.symm w) using 2
     ext x
     simp [e.eq_symm_apply]
+
+/-- Composing with a real linear functional `ℓ` preserves convexity charts: a convexity chart of `f`
+is one of `ℓ ∘ f`. The image of `ℓ ∘ f` is an interval, onto which `ℓ ∘ f` is open since `f` is
+open onto the convex set `f '' U`. -/
+theorem linearMap_comp (hU : IsConvexChart f U) (ℓ : E →ₗ[ℝ] ℝ) : IsConvexChart (ℓ ∘ f) U where
+  isOpen := hU.isOpen
+  convex_image := by
+    rw [image_comp]
+    exact hU.convex_image.linear_image ℓ
+  image_mem_nhdsWithin W hW hWo x hx := by
+    obtain ⟨ε, hε, hεW⟩ := Metric.mem_nhdsWithin_iff.1 (hU.image_mem_nhdsWithin W hW hWo x hx)
+    rw [image_comp, image_comp, comp_apply]
+    exact mem_of_superset (hU.convex_image.linear_image_ball_inter_mem_nhdsWithin
+      (mem_image_of_mem f (hW hx)) hε ℓ) (image_mono hεW)
+  isPreconnected_inter_preimage_singleton w := by
+    -- The fibre is the preimage of the convex slice `f '' U ∩ ℓ ⁻¹' {w}` of the image.
+    convert hU.isPreconnected_inter_preimage
+      (hU.convex_image.inter ((convex_singleton w).linear_preimage ℓ)).isPreconnected
+      inter_subset_left using 1
+    ext x
+    simp only [mem_inter_iff, mem_preimage, mem_singleton_iff, comp_apply]
+    exact ⟨fun ⟨hxU, hx⟩ ↦ ⟨hxU, mem_image_of_mem f hxU, hx⟩, fun ⟨hxU, _, hx⟩ ↦ ⟨hxU, hx⟩⟩
 
 end IsConvexChart
 

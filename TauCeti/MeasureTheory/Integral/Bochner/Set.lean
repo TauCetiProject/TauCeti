@@ -7,9 +7,11 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+public import Mathlib.Basic.Real.Sign
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.Analysis.Normed.Group.Real
+import TauCeti.Basic.Real.Sign
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
@@ -25,8 +27,10 @@ many disjoint measurable subsets, that an almost everywhere positive function ha
 integral, bounds for the integral of the reciprocal of a function bounded below by a positive
 constant, the bound `∫_s ψ² ≤ K² |B|` for a function bounded by `K` and supported in a closed
 ball `B`, the bound `∫ ‖f‖ ≤ K |s|` for a function bounded by `K` on a set `s` of finite measure
-and vanishing off it, the integral of `Φ x (f₀ x)` for an almost everywhere zero
-extension `f₀` of `f` from `s` and an integrand `Φ` vanishing at `0`, the identity
+and vanishing off it, integrability and the bound `‖∫ h dμ‖ ≤ C μ(X)` against a finite measure `μ`
+carried by a set on which `h` is continuous (and the set compact) or bounded by `C`, the integral
+of `Φ x (f₀ x)` for an almost everywhere zero extension `f₀` of `f` from `s` and an integrand `Φ`
+vanishing at `0`, the identity
 `∫ 1_s • f = ∫_s f` for a measurable set `s`, the pairing
 `∫ h φ = ∫_B (φ - c) h` of a function `h` of integral zero vanishing off `B`, and that a
 continuous square-integrable function `h` with `∫ conj (h x) * h x = 0` vanishes, against a
@@ -44,6 +48,8 @@ their `L¹` distance.
 * `TauCeti.continuous_integral_of_compact_support`: the parametric integral of a jointly
   continuous integrand which vanishes unless `r ∈ K`, for compact `K`, is continuous.
 * `TauCeti.integrable_indicator_Ico_one`: the indicator function of `[a, b)` is integrable.
+* `MeasureTheory.Measure.integral_sign_sub_sub_sign_sub_div_two`: the integral of the half
+  difference of two shifted signs gives the open interval mass with half weight at each endpoint.
 * `TauCeti.setIntegral_abs_eq_sub`: the integral of `|f|` over `s` is the integral of `f` over the
   part of `s` where `f ≥ 0` minus its integral over the rest of `s`.
 * `TauCeti.setIntegral_pos_of_ae_pos`: an integrable function that is almost everywhere positive
@@ -61,6 +67,10 @@ their `L¹` distance.
   ball `B` and vanishing off it has `∫_s ψ² ≤ K² |B|` over every set `s`.
 * `TauCeti.integral_norm_le_of_forall_compl_eq_zero`: a function bounded by `K` on a set `s` of
   finite measure and vanishing off it has `∫ ‖f‖ ≤ K |s|`.
+* `TauCeti.integrable_of_continuousOn_of_measure_compl_eq_zero`,
+  `TauCeti.norm_integral_le_of_measure_compl_eq_zero`: a function continuous on a compact set `K`
+  is integrable against every finite measure carried by `K`, and a function bounded by `C` on a set
+  `s` integrates against a finite measure `μ` carried by `s` to at most `C μ(X)`.
 * `TauCeti.integral_eq_setIntegral_of_ae_eq_indicator`: if `f₀` is almost everywhere the zero
   extension `1_s f` and `Φ x 0 = 0`, then `∫ Φ x (f₀ x) = ∫_s Φ x (f x)`.
 * `TauCeti.integral_indicator_one_smul`: for measurable `s`, `∫ 1_s • f = ∫_s f`.
@@ -328,6 +338,23 @@ theorem integral_norm_le_of_forall_compl_eq_zero {X E : Type*} [MeasurableSpace 
   exact (Real.le_norm_self _).trans (norm_setIntegral_le_of_norm_le_const hs
     fun x hx => (norm_norm (f x)).trans_le (hfK x hx))
 
+/-- A function continuous on a compact set `K` is integrable against every finite measure carried
+by `K`. -/
+theorem integrable_of_continuousOn_of_measure_compl_eq_zero {X F : Type*} [TopologicalSpace X]
+    [T2Space X] [MeasurableSpace X] [OpensMeasurableSpace X] [NormedAddCommGroup F] {μ : Measure X}
+    [IsFiniteMeasure μ] {K : Set X} (hK : IsCompact K) (hμK : μ Kᶜ = 0) {h : X → F}
+    (hh : ContinuousOn h K) : Integrable h μ := by
+  rw [← Measure.restrict_eq_self_of_ae_mem (mem_ae_iff.2 hμK)]
+  exact hh.integrableOn_compact hK
+
+/-- A function bounded by `C` on a set `s` integrates against a finite measure `μ` carried by `s`
+to at most `C μ(X)`. -/
+theorem norm_integral_le_of_measure_compl_eq_zero {X F : Type*} [MeasurableSpace X]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {μ : Measure X} [IsFiniteMeasure μ] {s : Set X}
+    (hμs : μ sᶜ = 0) {h : X → F} {C : ℝ} (hC : ∀ x ∈ s, ‖h x‖ ≤ C) :
+    ‖∫ x, h x ∂μ‖ ≤ C * μ.real univ :=
+  norm_integral_le_of_norm_le_const <| (show ∀ᵐ x ∂μ, x ∈ s from mem_ae_iff.2 hμs).mono hC
+
 /-- If `f₀` is almost everywhere the zero extension `1_s f` of `f` and `Φ x 0 = 0` for every
 `x`, then the integral of `Φ x (f₀ x)` over the whole space is the integral of `Φ x (f x)`
 over `s`. -/
@@ -417,6 +444,24 @@ theorem Continuous.eq_zero_of_integral_conj_mul_self_eq_zero {X 𝕜 : Type*} [T
   exact hpos.ne' h0
 
 namespace MeasureTheory
+
+/-- If `a < b` and `μ [a, b]` is finite, the integral of half the difference of the shifted
+signs gives the mass of `(a, b)` plus half the mass of each endpoint. -/
+theorem Measure.integral_sign_sub_sub_sign_sub_div_two (μ : Measure ℝ) {a b : ℝ} (hab : a < b)
+    (hμ : μ (Icc a b) ≠ ∞) :
+    (∫ x, (Real.sign (b - x) - Real.sign (a - x)) / 2 ∂μ) =
+      μ.real (Ioo a b) + (μ.real {a} + μ.real {b}) / 2 := by
+  simp_rw [Real.sign_sub_sub_sign_sub_div_two hab]
+  have hi {s : Set ℝ} (hs : MeasurableSet s) (hsub : s ⊆ Icc a b) :
+      Integrable (s.indicator (1 : ℝ → ℝ)) μ :=
+    (integrableOn_const (measure_ne_top_of_subset hsub hμ)).integrable_indicator hs
+  have ha := hi (measurableSet_singleton a) (singleton_subset_iff.mpr ⟨le_rfl, hab.le⟩)
+  have hb := hi (measurableSet_singleton b) (singleton_subset_iff.mpr ⟨hab.le, le_rfl⟩)
+  rw [integral_add (hi measurableSet_Ioo Ioo_subset_Icc_self) ?_, integral_div,
+    integral_add ha hb, integral_indicator_one measurableSet_Ioo,
+    integral_indicator_one (measurableSet_singleton a),
+    integral_indicator_one (measurableSet_singleton b)]
+  exact (ha.add hb).div_const 2
 
 /-- An integral over `T` splits along finitely many pairwise disjoint measurable sets `A i ⊆ T`
 into the integral over the rest `T \ ⋃ i, A i` plus the sum of the integrals over the `A i`. -/

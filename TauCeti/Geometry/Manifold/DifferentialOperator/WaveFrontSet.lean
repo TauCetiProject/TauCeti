@@ -284,7 +284,7 @@ private theorem exists_restrictCLM_chartComponent_localOperatorDualCLM_eq_sum {r
       funext (c.sectionChartCompression_apply he tV hV tW hW χ χ _ v P _)]
     exact tsupport_mul_subset_left
   choose ψ hψ using fun i ↦ TestFunction.exists_coe_eq_of_tsupport_subset
-    (contMDiff_iff_contDiff.1 (D i f).contMDiff) (hD i)
+    (contMDiff_iff_contDiff.1 (D i f).contMDiff).contDiffOn (hD i)
   rw [Distribution.restrictCLM_apply,
     chartComponent_localOperatorDualCLM_apply hloc he hV hW hφχ rfl v b ψ hψ T]
   simp only [_root_.sum_apply, Distribution.restrictCLM_apply]

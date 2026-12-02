@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
 public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Basic
 import TauCeti.Analysis.InnerProductSpace.Trace.Composition
@@ -12,6 +13,7 @@ import TauCeti.Analysis.Sobolev.GraphStep.ScalarProjection
 import TauCeti.Analysis.Sobolev.W1p.Density
 import TauCeti.Analysis.Sobolev.W1p.Symmetry
 import TauCeti.MeasureTheory.Function.Holder
+import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.HilbertSchmidt
 
 /-!
@@ -48,6 +50,9 @@ derivative, so its gradient energy is all divergence.
   `∫ ‖∇u‖_HS² dμ = ½ ∫ ‖∇u - (∇u)†‖_HS² dμ + ∫ (tr ∇u)² dμ`.
 * `TauCeti.IsSolenoidalOn.integral_sq_hilbertSchmidtNorm_eq_sub_adjoint_div_two`: for a solenoidal
   field, `∫ ‖∇u‖_HS² dμ = ½ ∫ ‖∇u - (∇u)†‖_HS² dμ`.
+* `TauCeti.IsSolenoidalOn.lpNorm_two_le_mul_lpNorm_sub_adjoint`: for a solenoidal field, the `L²`
+  norm of `∇u` is at most `√(d / 2)` times that of `∇u - (∇u)†`, in operator norm and dimension
+  `d`.
 -/
 
 public section
@@ -159,5 +164,37 @@ theorem IsSolenoidalOn.integral_sq_hilbertSchmidtNorm_eq_sub_adjoint_div_two
   have h0 : ∫ x, LinearMap.trace ℝ E (U x).toLinearMap ^ 2 ∂μ = 0 :=
     integral_eq_zero_of_ae <| by filter_upwards [htr] with x hx; simp [hx]
   rw [hu.integral_sq_hilbertSchmidtNorm_eq_sub_adjoint_div_two_add_trace_sq hu₂ hU₂, h0, add_zero]
+
+/-- **The vorticity tensor controls the gradient of a solenoidal field in `L²`.** For a solenoidal
+`u ∈ L²(E; E)` with a weak derivative `U ∈ L²` on the whole space of dimension `d`, and an additive
+Haar measure `μ`, `‖U‖_{L²(μ)} ≤ √(d / 2) ‖U - U†‖_{L²(μ)}`, with pointwise operator norms. -/
+theorem IsSolenoidalOn.lpNorm_two_le_mul_lpNorm_sub_adjoint (hdiv : IsSolenoidalOn μ ⊤ u)
+    (hU : HasWeakFDerivOn μ ⊤ u U) (hu₂ : MemLp u 2 μ) (hU₂ : MemLp U 2 μ) :
+    lpNorm U 2 μ ≤ √(Module.finrank ℝ E / 2) * lpNorm (fun x ↦ U x - adjoint (U x)) 2 μ := by
+  have hΩ : MemLp (fun x ↦ U x - adjoint (U x)) 2 μ :=
+    hU₂.sub (adjoint.lipschitzWith.comp_memLp (map_zero _) hU₂)
+  have hopHS (A : E →L[ℝ] E) : ‖A‖ ≤ A.hilbertSchmidtNorm :=
+    A.norm_le_hilbertSchmidtNorm (stdOrthonormalBasis ℝ E).toHilbertBasis
+      (A.hilbertSchmidtEnergy_ne_top _)
+  have hHSop (A : E →L[ℝ] E) : A.hilbertSchmidtNorm ^ 2 ≤ Module.finrank ℝ E * ‖A‖ ^ 2 := by
+    have h := A.hilbertSchmidtNorm_comp_le_left_of_finiteDimensional (ContinuousLinearMap.id ℝ E)
+    rw [A.comp_id, hilbertSchmidtNorm_id] at h
+    refine (pow_le_pow_left₀ A.hilbertSchmidtNorm_nonneg h 2).trans_eq ?_
+    rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg _), mul_comm]
+  refine le_of_sq_le_sq ?_ (mul_nonneg (Real.sqrt_nonneg _) lpNorm_nonneg)
+  rw [mul_pow, Real.sq_sqrt (by positivity), ← Lp.norm_eq_lpNorm_of_ae_eq hU₂.coeFn_toLp,
+    ← Lp.norm_eq_lpNorm_of_ae_eq hΩ.coeFn_toLp, hU₂.norm_toLp_sq, hΩ.norm_toLp_sq]
+  calc ∫ x, ‖U x‖ ^ 2 ∂μ ≤ ∫ x, (U x).hilbertSchmidtNorm ^ 2 ∂μ :=
+        integral_mono hU₂.norm.integrable_sq hU₂.hilbertSchmidtNorm.integrable_sq fun x ↦
+          pow_le_pow_left₀ (norm_nonneg _) (hopHS _) 2
+    _ = (∫ x, (U x - adjoint (U x)).hilbertSchmidtNorm ^ 2 ∂μ) / 2 :=
+        hdiv.integral_sq_hilbertSchmidtNorm_eq_sub_adjoint_div_two hU hu₂ hU₂
+    _ ≤ (∫ x, Module.finrank ℝ E * ‖U x - adjoint (U x)‖ ^ 2 ∂μ) / 2 := by
+        gcongr ?_ / 2
+        exact integral_mono hΩ.hilbertSchmidtNorm.integrable_sq
+          (hΩ.norm.integrable_sq.const_mul _) fun x ↦ hHSop _
+    _ = Module.finrank ℝ E / 2 * ∫ x, ‖U x - adjoint (U x)‖ ^ 2 ∂μ := by
+        rw [integral_const_mul]
+        ring
 
 end TauCeti

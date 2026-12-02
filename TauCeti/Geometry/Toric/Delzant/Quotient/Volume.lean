@@ -286,6 +286,16 @@ end IsDelzant
 
 /-! ### Examples -/
 
+/-- **The Delzant quotient of a standard simplex has dimension `2n`.** The model space of the
+Delzant quotient of the standard simplex in `ℝⁿ`, which is `ℂPⁿ`, has dimension `2n`. It depends
+only on the normals of the simplex, not on its size. -/
+theorem finrank_delzantQuotientModelSpace_simplex (n : ℕ) [NeZero n] :
+    finrank ℝ (ProperSMul.QuotientModelSpace
+      (kernelTorusLieAlgebra ((Int.castAddHom ℝ).compLeft (Fin n)) (simplexNormal (Fin n)))
+      (Fin (Fintype.card (Option (Fin n)) + finrank ℝ (Fin n → ℝ)) → ℝ)) = 2 * n := by
+  rw [(isDelzant_simplex (κ := Fin n) (a := 1) one_pos).finrank_delzantQuotientModelSpace
+    (isIntegralLattice_intCast n), Module.finrank_fin_fun]
+
 /-- **The symplectic volume of `ℂPⁿ`.** The Delzant quotient of the standard simplex of size
 `a > 0` in `ℝⁿ`, which is `ℂPⁿ` (`TauCeti.Toric.DelzantQuotient.simplexHomeomorph`), has symplectic
 volume `(2π)ⁿ aⁿ / n!`. -/
@@ -299,8 +309,7 @@ theorem liouvilleMeasure_univ_delzantQuotientSymplecticForm_simplex (n : ℕ) [N
     haveI : Fact (finrank ℝ (ProperSMul.QuotientModelSpace
         (kernelTorusLieAlgebra ((Int.castAddHom ℝ).compLeft (Fin n)) (simplexNormal (Fin n)))
         (Fin (Fintype.card (Option (Fin n)) + finrank ℝ (Fin n → ℝ)) → ℝ)) = 2 * n) :=
-      ⟨by rw [(isDelzant_simplex ha).finrank_delzantQuotientModelSpace
-        (isIntegralLattice_intCast n), Module.finrank_fin_fun]⟩
+      ⟨finrank_delzantQuotientModelSpace_simplex n⟩
     haveI := (isDelzant_simplex ha).isManifold_delzantQuotient (isIntegralLattice_intCast n)
     haveI := compactSpace_delzantQuotient (isDelzant_simplex (κ := Fin n) ha).isBounded
     ((isDelzant_simplex ha).delzantQuotientSymplecticForm

@@ -34,6 +34,8 @@ absolutely continuous with respect to `|μ|`.
   `|μ| t = 0`.
 * `MeasureTheory.VectorMeasure.apply_eq_of_ae_eq`: `μ s = μ t` when `s` and `t` agree
   `|μ|`-almost everywhere.
+* `MeasureTheory.VectorMeasure.variation_codRestrict`: regarding a vector measure as a measure in
+  a submodule containing its values does not change its variation.
 * `MeasureTheory.VectorMeasure.variation_mapRangeL_le`: `|φ ∘ μ| ≤ ‖φ‖₊ • |μ|`.
 * `MeasureTheory.VectorMeasure.variation_mapRangeL_absolutelyContinuous`: `|φ ∘ μ| ≪ |μ|`.
 
@@ -134,6 +136,26 @@ theorem tendsto_apply_of_variation_absolutelyContinuous {μ : VectorMeasure X F}
     Filter.Tendsto (fun i => μ (s i)) l (nhds 0) :=
   tendsto_zero_iff_eNorm_tendsto_zero.2 <|
     tendsto_eNorm_apply_of_variation_absolutelyContinuous h hs
+
+/-- Regarding a vector measure with values in a submodule as a measure in that submodule does not
+change its variation. -/
+@[simp]
+theorem variation_codRestrict {R : Type*} [Ring R] [Module R F] (μ : VectorMeasure X F)
+    (p : Submodule R F) (h : ∀ s, μ s ∈ p) : (μ.codRestrict p h).variation = μ.variation := by
+  have heq : ∀ s, ‖μ.codRestrict p h s‖ₑ = ‖μ s‖ₑ := fun s => by
+    rw [← ofReal_norm, ← ofReal_norm, ← Submodule.norm_coe, coe_codRestrict_apply]
+  exact le_antisymm
+    (variation_le_of_forall_eNorm_le fun s _ => (heq s).trans_le (eNorm_measure_le_variation μ s))
+    (variation_le_of_forall_eNorm_le fun s _ =>
+      (heq s).symm.trans_le (eNorm_measure_le_variation _ s))
+
+/-- Regarding a vector measure of finite variation as a measure in a submodule containing its
+values gives a vector measure of finite variation. -/
+instance isFiniteMeasure_variation_codRestrict {R : Type*} [Ring R] [Module R F]
+    (μ : VectorMeasure X F) (p : Submodule R F) (h : ∀ s, μ s ∈ p)
+    [IsFiniteMeasure μ.variation] : IsFiniteMeasure (μ.codRestrict p h).variation := by
+  rw [variation_codRestrict]
+  infer_instance
 
 end Normed
 

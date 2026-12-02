@@ -178,12 +178,6 @@ private theorem evalAt_comp_rotationToDiffSphere (m : ℕ∞ω) :
   simp [rotationToDiffSphere, rotationOrbitMap, firstToLastSphere,
     firstToLastIsometry_symm_single_last]
 
-/-- The generator of `πₙ₊₁(Sⁿ⁺¹)` at the north pole, the class of the collapse map of the cube. -/
-private def sphereGenClass :
-    HomotopyGroup (Fin (n + 1)) (sphere (0 : EuclideanSpace ℝ (Fin (n + 2))) 1)
-      (sphereNorthPole (n + 1)) :=
-  ⟦sphereGenLoop (n + 1)⟧
-
 variable {n}
 
 /-- If `πₙ(SO(n + 1))` is a torsion group, then a positive power of the generator of
@@ -194,11 +188,11 @@ private theorem exists_map_rotationOrbitMap_eq_pow [NeZero n]
     (h : IsMulTorsion (HomotopyGroup (Fin n) (specialOrthogonalGroup (Fin (n + 1)) ℝ) 1)) :
     ∃ k, 0 < k ∧ ∃ b : HomotopyGroup (Fin (n + 1)) (specialOrthogonalGroup (Fin (1 + (n + 1))) ℝ) 1,
       HomotopyGroup.map (rotationOrbitMap n) (rotationOrbitMap_one n) b =
-        sphereGenClass n ^ k := by
+        sphereGenLoopClass (n + 1) ^ k := by
   have : Nonempty (Fin n) := ⟨⟨0, Nat.pos_of_ne_zero (NeZero.ne n)⟩⟩
   -- The exact sequence models `πₙ₊₁` on the cube `I^(Option (Fin n))`.
   let e : Option (Fin n) ≃ Fin (n + 1) := (finSuccEquiv n).symm
-  let ι := sphereGenClass n
+  let ι := sphereGenLoopClass (n + 1)
   let a := (HomotopyGroup.congrMulEquiv e).symm
     (HomotopyGroup.map (lastToFirstSphere n) (lastToFirstSphere_sphereNorthPole n) ι)
   obtain ⟨k, hk, b, hb⟩ :=
@@ -222,12 +216,12 @@ the `k`-th power of the generator of `πₙ₊₁(Sⁿ⁺¹)`, then the Hurewicz
 private theorem hurewicz_map_rotationOrbitMap_eq_nsmul {k : ℕ}
     {b : HomotopyGroup (Fin (n + 1)) (specialOrthogonalGroup (Fin (1 + (n + 1))) ℝ) 1}
     (hb : HomotopyGroup.map (rotationOrbitMap n) (rotationOrbitMap_one n) b =
-      sphereGenClass n ^ k) :
+      sphereGenLoopClass (n + 1) ^ k) :
     (HomotopyGroup.hurewicz (ModuleCat.of ℤ (ULift.{0} ℤ)) n
         (HomotopyGroup.map (rotationOrbitMap n) (rotationOrbitMap_one n) b)).hom (ULift.up 1) =
       k • (GenLoop.hurewicz (ModuleCat.of ℤ (ULift.{0} ℤ)) (sphereGenLoop (n + 1))).hom
         (ULift.up 1) := by
-  rw [hb, HomotopyGroup.hurewicz_pow, sphereGenClass, HomotopyGroup.hurewicz_mk,
+  rw [hb, HomotopyGroup.hurewicz_pow, sphereGenLoopClass_def, HomotopyGroup.hurewicz_mk,
     ModuleCat.hom_nsmul, LinearMap.smul_apply]
 
 /-- The Hurewicz class of the generator of `πₙ₊₁(Sⁿ⁺¹)` is nonzero. -/

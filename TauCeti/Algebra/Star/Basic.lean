@@ -56,6 +56,8 @@ equivalence of complex vector spaces is real-linear.
 * `TauCeti.faithfulSMul_mulOpposite_of_isProperStar`: if `c * x = c * y` for all `c`, then
   `x = y`.
 * `TauCeti.faithfulSMul_of_isProperStar`: if `x * c = y * c` for all `c`, then `x = y`.
+* `TauCeti.star_algebraMap`: the involution of a star module over a ring with trivial involution
+  fixes the image of `algebraMap`.
 * `TauCeti.mul_smul_comm_of_starModule`: in a star module with a multiplicative star and a scalar
   tower, scalars commute with left multiplication, so no `SMulCommClass` assumption is needed
   there.
@@ -217,6 +219,13 @@ theorem mul_smul_comm_of_starModule (c : R) (x y : A) : x * (c • y) = c • (x
 end TauCeti
 
 namespace TauCeti
+
+/-- The involution fixes the image of a ring with trivial involution. -/
+@[simp]
+theorem star_algebraMap {F E : Type*} [CommSemiring F] [StarMul F] [TrivialStar F] [Semiring E]
+    [StarMul E] [Algebra F E] [StarModule F E] (r : F) :
+    star (algebraMap F E r) = algebraMap F E r := by
+  rw [Algebra.algebraMap_eq_smul_one, star_smul, star_trivial, star_one]
 
 /-- Admissibility for the scalar equation `a + star a + a * star a * d = 0` is preserved by
 conjugating the parameter. -/

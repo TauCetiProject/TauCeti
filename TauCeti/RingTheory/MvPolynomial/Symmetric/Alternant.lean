@@ -56,6 +56,8 @@ sign appears: that is the dual Pieri rule.
   and `TauCeti.coeff_alternant` with `TauCeti.coeff_alternant_of_injective` its coefficients.
 * `TauCeti.alternant_ne_zero_of_injective`: an alternant of pairwise distinct exponents is
   nonzero.
+* `TauCeti.det_X_pow_ne_zero`: the determinant of powers of variables is nonzero when the
+  exponents are distinct by row and the variables are distinct by column.
 * `TauCeti.isHomogeneous_alternant`: `a_α` is homogeneous of degree `∑ i, α i`.
 * `TauCeti.rename_alternant`: `a_α` is antisymmetric, permuting the variables by `e` multiplying
   it by `sign e`.
@@ -170,6 +172,23 @@ theorem alternant_ne_zero_of_injective [Nontrivial R] {α : σ → ℕ} (hα : F
   intro h
   have := coeff_alternant_of_injective (R := R) hα 1
   simp [h] at this
+
+/-- The determinant of a matrix of powers of variables, with distinct exponents in distinct
+rows and distinct variables in distinct columns, is nonzero: it specializes to an
+alternant. -/
+theorem det_X_pow_ne_zero {ι σ A : Type*} [Fintype ι] [DecidableEq ι] [CommRing A]
+    [Nontrivial A] (v : ι → ι → σ) (hv : ∀ u u' b b', v u b = v u' b' → b = b')
+    (e : ι → ℕ) (he : Function.Injective e) :
+    (Matrix.of fun u b ↦ (X (v u b) : MvPolynomial σ A) ^ e u).det ≠ 0 := by
+  classical
+  let φ : MvPolynomial σ A →ₐ[A] MvPolynomial ι A :=
+    aeval fun s ↦ if h : ∃ b u, v u b = s then X h.choose else 0
+  have hφ (u b : ι) : φ (X (v u b)) = X b := by
+    have h : ∃ b' u', v u' b' = v u b := ⟨b, u, rfl⟩
+    simpa [φ, h] using congrArg (X (R := A)) (hv _ _ _ _ h.choose_spec.choose_spec)
+  refine fun h_zero ↦ alternant_ne_zero_of_injective (R := A) he ?_
+  rw [alternant_def, ← Matrix.det_transpose, ← map_zero φ, ← h_zero, AlgHom.map_det]
+  exact congrArg Matrix.det (Matrix.ext fun b u ↦ by simp [hφ])
 
 /-- An alternant is homogeneous of degree the total of its exponents. -/
 theorem isHomogeneous_alternant (α : σ → ℕ) :

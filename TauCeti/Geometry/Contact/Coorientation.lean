@@ -217,14 +217,17 @@ theorem IsContactDistribution.exists_opens_isContactForm_pos_smul [T2Space M]
   rcases isEmpty_or_nonempty M with hM | hM
   · have : IsManifold I (∞ + 1) (⊤ : TopologicalSpace.Opens M) :=
       IsManifold.of_le (n := ∞) (by simp)
-    obtain ⟨hαc, hαD⟩ := (hD.comp_subtypeVal (by simp) ⊤).isContactForm_and_kerDistribution_eq_iff
-      (α := 0).2 fun y ↦ isEmptyElim (y : M)
+    have hDtop : IsContactDistribution I ∞ (fun y : (⊤ : TopologicalSpace.Opens M) ↦ D y) :=
+      hD.comp_subtypeVal (by simp) ⊤
+    obtain ⟨hαc, hαD⟩ := hDtop.isContactForm_and_kerDistribution_eq_iff (α := 0).2
+      fun y ↦ isEmptyElim (y : M)
     exact ⟨⊤, fun _ ⟨q, _⟩ ↦ isEmptyElim (ι q), 0, hαc, hαD, fun q ↦ isEmptyElim (ι q)⟩
   obtain ⟨W, hιW, α, hα, hpos⟩ := hD.isContMDiffDistribution.exists_opens_smoothForm_pos_smul
     hD.finrank_sub_one_add_one hι hσ hσ₀ hσD
   have : IsManifold I (∞ + 1) W := IsManifold.of_le (n := ∞) (by simp)
-  obtain ⟨hαc, hαD⟩ :=
-    (hD.comp_subtypeVal (by simp) W).isContactForm_and_kerDistribution_eq_iff.2 hα
+  have hDW : IsContactDistribution I ∞ (fun y : W ↦ D y) :=
+    hD.comp_subtypeVal (by simp) W
+  obtain ⟨hαc, hαD⟩ := hDW.isContactForm_and_kerDistribution_eq_iff.2 hα
   exact ⟨W, hιW, α, hαc, hαD, hpos⟩
 
 end TauCeti

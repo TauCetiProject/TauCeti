@@ -22,6 +22,8 @@ This file packages these matrices as the submonoid `Valuation.dominantDiagSubmon
 * `Valuation.mem_dominantDiagSubmonoid_iff`: existential membership characterization.
 * `Valuation.diagGL_mem_dominantDiagSubmonoid_iff`: `diagGL t ∈ v.dominantDiagSubmonoid m` iff
   `i ↦ v (t i)` is monotone.
+* `Valuation.diagGL_ite_inv_mem_dominantDiagSubmonoid`: if `v (ϖ : R) ≤ 1`, then
+  `diagGL (fun i ↦ if a ≤ i then ϖ⁻¹ else 1)` lies in `v.dominantDiagSubmonoid m`.
 -/
 
 public section
@@ -53,5 +55,20 @@ theorem diagGL_mem_dominantDiagSubmonoid_iff {t : m → Rˣ} :
     diagGL t ∈ v.dominantDiagSubmonoid m ↔ Monotone fun i ↦ v (t i : R) := by
   simpa only [dominantDiagSubmonoid, mem_dominantTorus_iff] using
     (Submonoid.mem_map_iff_mem diagGL_injective (S := dominantTorus m v) (x := t))
+
+/-- If `v (ϖ : R) ≤ 1`, then the step diagonal matrix
+`diagGL (fun i ↦ if a ≤ i then ϖ⁻¹ else 1)` lies in `v.dominantDiagSubmonoid m`. -/
+theorem diagGL_ite_inv_mem_dominantDiagSubmonoid {R Γ₀ : Type*} [Ring R]
+    [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation R Γ₀) {m : Type*} [Fintype m]
+    [DecidableEq m] [Preorder m] [DecidableLE m] {ϖ : Rˣ} (hϖ : v (ϖ : R) ≤ 1) (a : m) :
+    diagGL (fun i ↦ if a ≤ i then ϖ⁻¹ else 1) ∈ v.dominantDiagSubmonoid m := by
+  have hne : v (ϖ : R) ≠ 0 :=
+    left_ne_zero_of_mul (by rw [← map_mul, Units.mul_inv, map_one]; exact one_ne_zero)
+  have h1 : 1 ≤ (v (ϖ : R))⁻¹ := (one_le_inv₀ (pos_iff_ne_zero.mpr hne)).mpr hϖ
+  rw [diagGL_mem_dominantDiagSubmonoid_iff]
+  intro i j hij
+  by_cases hi : a ≤ i
+  · simp [hi, hi.trans hij]
+  · by_cases hj : a ≤ j <;> simp [hi, hj, h1]
 
 end Valuation

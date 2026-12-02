@@ -1,0 +1,107 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.CategoryTheory.Abelian.FunctorCategory
+public import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
+public import TauCeti.Algebra.Homology.Ext.Total
+public import TauCeti.CategoryTheory.Preadditive.FunctorCocycle
+
+/-!
+# `Ext¹` extension classes of 1-cocycles of functors
+
+Given a 1-cocycle `D : TauCeti.FunctorCocycle F G` between functors `F, G : C ⥤ 𝒜` into an
+abelian category `𝒜` with `[HasExt (C ⥤ 𝒜)]`, its twisted short exact sequence `D.extension`
+defines classes `D.extClass ∈ Ext¹(F, G)` and `D.totalExtClass ∈ TotalExt F G`. This file
+establishes comparison with arbitrary short exact sequences via objectwise sections, naturality
+under intertwining natural transformations, and compatibility with restriction along `φ : C' ⥤ C`.
+
+## Main definitions and results
+
+* `TauCeti.FunctorCocycle.extClass`, `TauCeti.FunctorCocycle.totalExtClass`: the
+  extension class of a 1-cocycle in `Ext¹(F, G)` and in `TotalExt F G`.
+* `TauCeti.FunctorCocycle.extClass_comp_mk₀`: comparison with an arbitrary short exact
+  sequence `S` via an objectwise section whose failure of naturality is measured by `D`.
+* `TauCeti.FunctorCocycle.extClass_naturality`: naturality of `D.extClass` under natural
+  transformations intertwining two 1-cocycles.
+* `TauCeti.FunctorCocycle.mapExactFunctor_extClass_whiskeringLeft`: compatibility of
+  `D.extClass` with restriction along a functor `φ : C' ⥤ C`.
+
+## Provenance
+
+Adapted and generalized from `grh-lean` (https://github.com/lsernau/grh-lean, Apache 2.0,
+Copyright 2026 Anthropic, PBC), file `src/Lib/PadicComparison/HodgeTate/ExtCocycles.lean`
+(`New.Variety.Cocycle.cohomClass`, `cohomClass_comp_eq_extClass`, `cohomClass_naturality`,
+`map_cohomClass_restrict`).
+-/
+
+public section
+
+open CategoryTheory Limits Abelian
+
+universe w w' v₁ u₁ v₂ u₂ v₃ u₃
+
+namespace TauCeti.FunctorCocycle
+
+variable {C : Type u₁} [Category.{v₁} C] {𝒜 : Type u₂} [Category.{v₂} 𝒜] [Abelian 𝒜]
+  {F G : C ⥤ 𝒜} (D : FunctorCocycle F G) [HasExt.{w} (C ⥤ 𝒜)]
+
+/-- The class in `Ext¹(F, G)` of the extension attached to a 1-cocycle `D`. -/
+noncomputable def extClass : Ext.{w} F G 1 := D.shortExact_extension.extClass
+
+/-- Defining equation of `FunctorCocycle.extClass`. -/
+theorem extClass_def : D.extClass = D.shortExact_extension.extClass := by
+  simp [extClass]
+
+/-- The class in `TotalExt F G` (in degree `1`) of the extension attached to a 1-cocycle `D`. -/
+noncomputable def totalExtClass : TotalExt.{w} F G := DirectSum.of _ 1 D.extClass
+
+/-- Defining equation of `FunctorCocycle.totalExtClass`. -/
+@[simp]
+theorem totalExtClass_def : D.totalExtClass = DirectSum.of _ 1 D.extClass := by
+  simp [totalExtClass]
+
+/-- Comparison of `D.extClass` with the extension class of a short exact sequence `S` via an
+objectwise section `σ c : F.obj c ⟶ S.X₂.obj c` whose failure of naturality is measured by `D`. -/
+theorem extClass_comp_mk₀ {S : ShortComplex (C ⥤ 𝒜)} (hS : S.ShortExact)
+    (α : F ⟶ S.X₃) (β : G ⟶ S.X₁) (σ : ∀ c : C, F.obj c ⟶ S.X₂.obj c)
+    (h_lift : ∀ c : C, σ c ≫ S.g.app c = α.app c)
+    (h_cocycle : ∀ {c d : C} (f : c ⟶ d),
+      σ c ≫ S.X₂.map f = D.component f ≫ β.app d ≫ S.f.app d + F.map f ≫ σ d) :
+    D.extClass.comp (Ext.mk₀ β) (add_zero 1) = (Ext.mk₀ α).comp hS.extClass (zero_add 1) := by
+  let τ : D.extensionFunctor ⟶ S.X₂ := D.extensionDesc (β ≫ S.f) σ h_cocycle
+  have h_left : β ≫ S.f = D.extension.f ≫ τ := (D.extensionInl_comp_extensionDesc _ _ _).symm
+  have h_right : τ ≫ S.g = D.extension.g ≫ α :=
+    D.extensionFunctor_hom_ext
+      (by simp [τ, S.zero])
+      (fun c ↦ by simp [τ, h_lift])
+  rw [extClass_def]
+  exact D.shortExact_extension.extClass_naturality hS ⟨β, τ, α, h_left, h_right⟩
+
+/-- Naturality of `D.extClass` under natural transformations intertwining two 1-cocycles. -/
+theorem extClass_naturality {F' G' : C ⥤ 𝒜} (D' : FunctorCocycle F' G')
+    (α : F ⟶ F') (β : G ⟶ G')
+    (h_comm : ∀ {c d : C} (f : c ⟶ d), α.app c ≫ D'.component f = D.component f ≫ β.app d) :
+    D.extClass.comp (Ext.mk₀ β) (add_zero 1) = (Ext.mk₀ α).comp D'.extClass (zero_add 1) := by
+  rw [D'.extClass_def]
+  refine D.extClass_comp_mk₀ D'.shortExact_extension α β (fun c ↦ α.app c ≫ D'.extensionInr c)
+    (fun c ↦ by simp) fun {c d} f ↦ ?_
+  simp only [Category.assoc, D'.extensionInr_comp_map, Preadditive.comp_add,
+    reassoc_of% (h_comm f), ← α.naturality_assoc]
+
+/-- Restricting `D.extClass` along a functor `φ : C' ⥤ C` gives `(D.whiskerLeft φ).extClass`. -/
+theorem mapExactFunctor_extClass_whiskeringLeft {C' : Type u₃} [Category.{v₃} C']
+    [HasExt.{w'} (C' ⥤ 𝒜)] (φ : C' ⥤ C) :
+    D.extClass.mapExactFunctor ((Functor.whiskeringLeft C' C 𝒜).obj φ) =
+      (D.whiskerLeft φ).extClass := by
+  have h := (D.whiskerLeft φ).extClass_comp_mk₀
+    (D.shortExact_extension.map_of_exact ((Functor.whiskeringLeft C' C 𝒜).obj φ))
+    (𝟙 _) (𝟙 _) (fun c ↦ D.extensionInr (φ.obj c))
+    (fun c ↦ by simp)
+    (fun {c d} f ↦ by simpa using D.extensionInr_comp_map (φ.map f))
+  simpa [extClass_def, Ext.mapExactFunctor_extClass] using h.symm
+
+end TauCeti.FunctorCocycle

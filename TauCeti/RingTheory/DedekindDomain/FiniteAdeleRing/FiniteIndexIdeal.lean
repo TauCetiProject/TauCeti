@@ -30,6 +30,8 @@ ideal zeta sums `ζ_Ô(s) = ∑_I [Ô : I]^(-s)` and `ζ_R(s)` agree.
 
 * `IsDedekindDomain.FiniteAdeleRing.completedIdeal_eq_span_singleton`: `NÔ = tÔ` for a finite
   idele `t` with fractional ideal `N`.
+* `IsDedekindDomain.FiniteAdeleRing.image_coe_completedIdeal`: the image of `NÔ` in `𝔸_f` is the
+  finite adelic ideal of `N`.
 * `IsDedekindDomain.FiniteAdeleRing.exists_eq_completedIdeal_of_cardQuot_ne_zero`: an ideal of
   finite index of `Ô` is a completed ideal.
 * `IsDedekindDomain.FiniteAdeleRing.exists_eq_span_singleton_of_cardQuot_ne_zero`,
@@ -81,6 +83,23 @@ theorem completedIdeal_eq_span_singleton {N : Ideal R} (hN : N ≠ ⊥) {t : �
   · rintro ⟨c, rfl⟩
     rw [MulMemClass.coe_mul, mul_left_comm, Units.inv_mul, mul_one]
     exact c.property
+
+/-- The image in `𝔸_f` of the completion `NÔ` of a nonzero ideal `N` of `R` is the finite adelic
+ideal of `N`, viewed as a fractional ideal. -/
+theorem image_coe_completedIdeal {N : Ideal R} (hN : N ≠ ⊥) :
+    ((↑) : integralAdeles R K → 𝔸ᶠ[R, K]) '' (completedIdeal K N : Set (integralAdeles R K)) =
+      finiteAdelicIdeal (FractionalIdeal.mk0 K ⟨N, mem_nonZeroDivisors_of_ne_zero hN⟩) := by
+  ext x
+  refine ⟨?_, fun hx ↦ ?_⟩
+  · rintro ⟨y, hy, rfl⟩
+    exact coe_mem_finiteAdelicIdeal_of_mem_completedIdeal hN hy
+  · obtain ⟨t, ht⟩ := toFractionalIdeal_surjective (R := R)
+      (FractionalIdeal.mk0 K ⟨N, mem_nonZeroDivisors_of_ne_zero hN⟩)
+    have hxO : x ∈ integralAdeles R K := by
+      simpa [← mul_assoc] using
+        mul_mem (coe_mem_integralAdeles_of_toFractionalIdeal_eq hN ht)
+          ((mem_finiteAdelicIdeal_iff t ht).mp hx)
+    exact ⟨⟨x, hxO⟩, (coe_mem_finiteAdelicIdeal_iff_mem_completedIdeal hN ⟨x, hxO⟩).mp hx, rfl⟩
 
 /-- For infinite `R`, an ideal `I` of finite index of the integral finite adeles `Ô` is the
 completion `NÔ` of the nonzero ideal `N` of `R` that it cuts out. -/

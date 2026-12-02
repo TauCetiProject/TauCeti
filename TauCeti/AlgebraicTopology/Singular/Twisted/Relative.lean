@@ -658,6 +658,29 @@ lemma twistedChainComplexπ_comp_twistedChainComplexConstantIso_hom :
     (P.isColimitCokernelCoforkTwistedChainComplex _)
     (P.isColimitCokernelCoforkSingularChainComplex M) _ WalkingParallelPair.one
 
+/-- The inverse of the comparison of relative twisted chains with ordinary relative singular chains
+sends the class of the summand of a simplex `σ` of the ambient space to the class of the twisted
+summand of `σ`. -/
+-- No `reassoc`: the domain of `singularChainComplexπ` is the ambient chain complex only up to
+-- unfolding `toSSetPair`, so the reassociated lemma would come out unassociated.
+lemma ιChainComplex_singularChainComplexπ_f_twistedChainComplexConstantIso_inv_f (n : ℕ)
+    (σ : (TopCat.toSSet.obj P.fst) _⦋n⦌) :
+    (toSSetPair.obj P).right.ιChainComplex σ ≫ (P.singularChainComplexπ M).f n ≫
+        (P.twistedChainComplexConstantIso M).inv.f n =
+      LocalCoefficientSystem.ιTwistedChainComplex
+          ((LocalCoefficientSystem.constantFunctor P.fst).obj M) n σ ≫
+        (P.twistedChainComplexπ _).f n := by
+  have h := LocalCoefficientSystem.ιTwistedChainComplex
+      ((LocalCoefficientSystem.constantFunctor P.fst).obj M) n σ ≫=
+    congrArg (·.f n) (P.twistedChainComplexπ_comp_twistedChainComplexConstantIso_hom_assoc M
+      (P.twistedChainComplexConstantIso M).inv)
+  simp only [HomologicalComplex.comp_f, Iso.hom_inv_id, Category.comp_id] at h
+  -- `erw`: the absolute comparison lands in the singular chains of `P.fst`, which are the source
+  -- of the quotient map only up to unfolding the singular chain complex functor
+  erw [HomologicalComplex.comp_f, Category.assoc,
+    LocalCoefficientSystem.ιTwistedChainComplex_twistedChainComplexConstantIso_hom_f_assoc] at h
+  exact h.symm
+
 /-- For a constant local coefficient system, relative twisted homology is ordinary relative
 singular homology. -/
 def twistedHomologyConstantIso (k : ℕ) :

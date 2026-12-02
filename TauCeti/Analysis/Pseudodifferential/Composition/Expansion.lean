@@ -48,8 +48,10 @@ the position and the frequency.
   (`TauCeti.Symbol.coefficient_sharpTerm_eq_sum_left` and its companions), and near a point
   only on their values near that point
   (`TauCeti.Symbol.coefficient_sharpTerm_of_eq_smul_of_eventuallyEq`,
-  `TauCeti.Symbol.coefficient_sharpTerm_congr_of_eventually`). The terms of positive index
-  vanish at `(x, ξ)` when `a(x, ·)` is constant near `ξ` or `b(·, ξ)` is constant near `x`
+  `TauCeti.Symbol.coefficient_sharpTerm_congr_of_eventually`), and on the left factor only on
+  its values at that point (`TauCeti.Symbol.coefficient_sharpTerm_congr_left`). The terms of
+  positive index vanish at `(x, ξ)` when `a(x, ·)` is constant near `ξ` or `b(·, ξ)` is constant
+  near `x`
   (`TauCeti.Symbol.coefficient_sharpTerm_eq_zero_of_eventuallyEq`). For a constant symbol
   only the pointwise composition survives (`TauCeti.Symbol.const_sharpTerm_succ`,
   `TauCeti.Symbol.sharpTerm_const_succ`), and on the right this holds for every symbol that does
@@ -277,6 +279,16 @@ theorem coefficient_sharpTerm_congr_of_eventually {μ : ℝ} {b : Symbol n V W m
     (a : Symbol n W U m') (k : ℕ) (ξ : CoordinateSpace n) :
     (a.sharpTerm b' k).coefficient (x, ξ) = (a.sharpTerm b k).coefficient (x, ξ) := by
   simp only [coefficient_sharpTerm, mixedDeriv_congr_of_eventually hb]
+
+/-- At a position `x`, the terms of the composition expansion only depend on the left factor at
+`x`: if `a'(x, ·) = a(x, ·)`, the terms of `a' # b` and `a # b` agree at `x`, since they only
+involve frequency derivatives of the left factor. -/
+theorem coefficient_sharpTerm_congr_left {μ : ℝ} {a : Symbol n W U m'} {a' : Symbol n W U μ}
+    {x : CoordinateSpace n} (ha : ∀ η, a'.coefficient (x, η) = a.coefficient (x, η))
+    (b : Symbol n V W m) (k : ℕ) (ξ : CoordinateSpace n) :
+    (a'.sharpTerm b k).coefficient (x, ξ) = (a.sharpTerm b k).coefficient (x, ξ) := by
+  have h : (fun η ↦ a'.coefficient (x, η)) = fun η ↦ a.coefficient (x, η) := funext ha
+  simp only [coefficient_sharpTerm, mixedDeriv_def, coordinateDeriv_nil, h]
 
 /-- **Locality of the composition expansion.** Let `ψ` be a function of the position, `a'` a
 symbol with `a'(x, ξ) = ψ(x) a(x, ξ)`, and `b'` a symbol which agrees with `b` at all positions

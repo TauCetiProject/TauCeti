@@ -65,7 +65,8 @@ to construct the untilt `𝕎 R⁺ ⧸ (ξ)`.
 * `WittVector.isDistinguished_sum_teichmuller_pow_of_pow_eq_one`: a Teichmüller geometric sum
   for a `p`-th root of one is distinguished.
 * `WittVector.IsPrimitive.map`, `WittVector.IsPrimitive.frobenius`: functoriality and Frobenius;
-  `WittVector.isDistinguished_frobenius_iff`: Frobenius preserves and reflects distinguishedness.
+  `WittVector.isDistinguished_frobenius_iff`, `WittVector.isDistinguished_frobeniusEquiv_pow_iff`:
+  Frobenius and its iterates preserve and reflect distinguishedness.
 * `WittVector.isPrimitive_p_add_teichmuller_mul`,
   `WittVector.isPrimitive_p_add_teichmuller_mul_of_isAdic`,
   `WittVector.isDistinguished_p_add_teichmuller_mul_of_isAdicComplete`: `p + [ϖ] α` is primitive
@@ -227,6 +228,15 @@ theorem isDistinguished_frobenius_iff {ξ : 𝕎 S} :
   rw [isDistinguished_iff, isDistinguished_iff, coeff_frobenius_charP,
     isUnit_pow_iff hp.out.ne_zero]
 
+/-- Over a perfect ring of characteristic `p`, every power of `WittVector.frobeniusEquiv` preserves
+and reflects distinguishedness. -/
+theorem isDistinguished_frobeniusEquiv_pow_iff [PerfectRing S p] (n : ℕ) {ξ : 𝕎 S} :
+    ((frobeniusEquiv p S ^ n) ξ).IsDistinguished ↔ ξ.IsDistinguished := by
+  induction n with
+  | zero => rw [pow_zero, RingAut.one_apply]
+  | succ n ih =>
+    rw [pow_succ', RingAut.mul_apply, frobeniusEquiv_apply, isDistinguished_frobenius_iff, ih]
+
 /-- In characteristic `p`, the Witt vector Frobenius carries primitive elements to primitive
 elements: it raises every Witt coordinate to the `p`-th power. -/
 theorem IsPrimitive.frobenius [TopologicalSpace S] {ξ : 𝕎 S} (h : ξ.IsPrimitive) :
@@ -261,7 +271,8 @@ adically complete with respect to an open ideal). If `ϖ` is topologically nilpo
 Definition 3.15). -/
 theorem isPrimitive_p_add_teichmuller_mul {ϖ : S} (hϖ : IsTopologicallyNilpotent ϖ)
     (α : 𝕎 S) : ((p : 𝕎 S) + teichmuller p ϖ * α).IsPrimitive := by
-  obtain ⟨w, hw⟩ := exists_eq_teichmuller_add_verschiebung (teichmuller p ϖ * α)
+  have hw := eq_teichmuller_add_verschiebung_shift (teichmuller p ϖ * α)
+  generalize (teichmuller p ϖ * α).shift 1 = w at hw
   have hw₀ : w.coeff 0 = (teichmuller p ϖ * α).coeff 1 := by
     rw [hw, teichmuller_add_verschiebung_coeff_succ]
   have h : (p : 𝕎 S) + teichmuller p ϖ * α =

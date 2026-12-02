@@ -170,6 +170,20 @@ theorem arcRelations_le_arcCycles : H.arcRelations ≤ H.arcCycles := by
   · rw [mem_curveCycles_iff] at hc
     simp [hc.1, hc.2]
 
+/-- The boundary of a domain is a cycle. -/
+theorem domainBoundary_mem_arcCycles (D : Region → ℤ) : H.domainBoundary D ∈ H.arcCycles :=
+  H.arcBoundary_domainBoundary D
+
+/-- The `1`-chain running once around every `α`-curve is a cycle. -/
+theorem one_zero_mem_arcCycles : ((1, 0) : (Point → ℤ) × (Point → ℤ)) ∈ H.arcCycles :=
+  H.arcRelations_le_arcCycles <| H.curveCycles_le_arcRelations <|
+    mem_curveCycles_iff_exists.mpr ⟨⟨1, fun _ ↦ rfl⟩, ⟨0, fun _ ↦ rfl⟩⟩
+
+/-- The `1`-chain running once around every `β`-curve is a cycle. -/
+theorem zero_one_mem_arcCycles : ((0, 1) : (Point → ℤ) × (Point → ℤ)) ∈ H.arcCycles :=
+  H.arcRelations_le_arcCycles <| H.curveCycles_le_arcRelations <|
+    mem_curveCycles_iff_exists.mpr ⟨⟨0, fun _ ↦ rfl⟩, ⟨1, fun _ ↦ rfl⟩⟩
+
 end Chains
 
 section CurveHomology
