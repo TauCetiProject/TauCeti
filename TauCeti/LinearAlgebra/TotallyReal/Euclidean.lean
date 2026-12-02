@@ -77,6 +77,11 @@ Lagrangian subspace transverse to `ℝⁿ` arises in this way, as the graph of a
   matrices, on which `Im ⟪·, ·⟫` reads `⟨X u, Y' u'⟩ - ⟨Y u, X' u'⟩`
   (`Matrix.im_inner_complexFrame`). The frame `x ↦ x + i A x` sends exactly the kernel of `A` into
   `ℝⁿ` (`Matrix.comap_complexFrame_one_realSubspace`).
+* `Matrix.realImage_one_add_I_smul_eq_range_complexFrame`: the graph `{x + i A x}` of a real
+  matrix `A` is the range of the frame `x ↦ x + i A x`.
+* `Matrix.realImage_one_add_I_smul_inf_realImage_one_add_I_smul`,
+  `Matrix.finrank_realImage_one_add_I_smul_inf_realImage_one_add_I_smul`: the graphs of `A` and `B`
+  meet in the image of the kernel of `A - B`, of the same dimension.
 
 ## References
 
@@ -752,5 +757,62 @@ theorem comap_complexFrame_one_realSubspace [DecidableEq n] (A : Matrix n n ℝ)
     (realSubspace n).comap (complexFrame 1 A) = LinearMap.ker A.mulVecLin := by
   ext x
   simp [mem_realSubspace, funext_iff]
+
+/-! ### Intersections of graphs -/
+
+variable [DecidableEq n]
+
+/-- The frames `x ↦ x + i A x` and `y ↦ y + i B y` of two graphs agree at `x` and `y` exactly when
+`x = y` and `A x = B y`. -/
+@[simp]
+theorem complexFrame_one_apply_eq_complexFrame_one_apply_iff {A B : Matrix n n ℝ}
+    {x y : n → ℝ} : complexFrame 1 A x = complexFrame 1 B y ↔ x = y ∧ A *ᵥ x = B *ᵥ y := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · have h' (i : n) := congrArg (fun v : EuclideanSpace ℂ n ↦ v i) h
+    simp only [complexFrame_apply, one_mulVec, Complex.mk.injEq] at h'
+    exact ⟨funext fun i ↦ (h' i).1, funext fun i ↦ (h' i).2⟩
+  · rintro ⟨rfl, h⟩
+    exact PiLp.ext fun i ↦ by simp [h]
+
+/-- The frame `x ↦ x + i A x` of the graph of `A` is injective. -/
+theorem complexFrame_one_injective (A : Matrix n n ℝ) : Function.Injective (complexFrame 1 A) :=
+  fun _ _ h ↦ (complexFrame_one_apply_eq_complexFrame_one_apply_iff.1 h).1
+
+/-- The graph `{x + i A x}` of a real matrix `A`, the image of `ℝⁿ` under `1 + i A`, is the range
+of the frame `x ↦ x + i A x`. -/
+theorem realImage_one_add_I_smul_eq_range_complexFrame (A : Matrix n n ℝ) :
+    (1 + Complex.I • A.map ((↑) : ℝ → ℂ)).realImage = LinearMap.range (complexFrame 1 A) := by
+  ext v
+  rw [mem_realImage_iff_exists_mulVec, LinearMap.mem_range]
+  refine exists_congr fun x ↦ ?_
+  suffices h : WithLp.toLp 2 ((1 + Complex.I • A.map ((↑) : ℝ → ℂ)) *ᵥ fun k ↦ (x k : ℂ)) =
+      complexFrame 1 A x by rw [h]
+  refine PiLp.ext fun i ↦ Complex.ext ?_ ?_ <;> simp [add_mulVec, smul_mulVec]
+
+/-- **The intersection of two graphs.** The graphs `{x + i A x}` and `{x + i B x}` of real
+matrices meet in the image of the kernel of `A - B` under the frame `x ↦ x + i A x`. -/
+theorem realImage_one_add_I_smul_inf_realImage_one_add_I_smul (A B : Matrix n n ℝ) :
+    (1 + Complex.I • A.map ((↑) : ℝ → ℂ)).realImage ⊓
+        (1 + Complex.I • B.map ((↑) : ℝ → ℂ)).realImage =
+      (LinearMap.ker (A - B).mulVecLin).map (complexFrame 1 A) := by
+  ext v
+  simp only [realImage_one_add_I_smul_eq_range_complexFrame, Submodule.mem_inf,
+    LinearMap.mem_range, Submodule.mem_map, LinearMap.mem_ker, mulVecLin_apply, sub_mulVec,
+    sub_eq_zero]
+  constructor
+  · rintro ⟨⟨x, rfl⟩, y, hy⟩
+    obtain ⟨rfl, h⟩ := complexFrame_one_apply_eq_complexFrame_one_apply_iff.1 hy
+    exact ⟨y, h.symm, rfl⟩
+  · rintro ⟨x, hx, rfl⟩
+    exact ⟨⟨x, rfl⟩, x, complexFrame_one_apply_eq_complexFrame_one_apply_iff.2 ⟨rfl, hx.symm⟩⟩
+
+/-- The graphs `{x + i A x}` and `{x + i B x}` of real matrices meet in a subspace of the
+dimension of the kernel of `A - B`. -/
+theorem finrank_realImage_one_add_I_smul_inf_realImage_one_add_I_smul (A B : Matrix n n ℝ) :
+    Module.finrank ℝ ((1 + Complex.I • A.map ((↑) : ℝ → ℂ)).realImage ⊓
+        (1 + Complex.I • B.map ((↑) : ℝ → ℂ)).realImage : Submodule ℝ (EuclideanSpace ℂ n)) =
+      Module.finrank ℝ (LinearMap.ker (A - B).mulVecLin) := by
+  rw [realImage_one_add_I_smul_inf_realImage_one_add_I_smul]
+  exact (Submodule.equivMapOfInjective _ (complexFrame_one_injective A) _).finrank_eq.symm
 
 end Matrix
