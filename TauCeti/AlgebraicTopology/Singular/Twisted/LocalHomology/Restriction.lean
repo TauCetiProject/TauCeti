@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Category.Preorder
 public import TauCeti.AlgebraicTopology.Singular.Twisted.ConstantNaturality
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Excision
+public import TauCeti.AlgebraicTopology.Singular.Twisted.LivesOver
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Triple
 
 /-!
@@ -17,9 +18,10 @@ Let `L` be a local coefficient system of modules on a topological space `X`. For
 `X`, the local homology of `X` along `S` with coefficients in `L` is the relative twisted homology
 `Hₖ(X, X ∖ S; L)` (`TauCeti.LocalCoefficientSystem.twistedLocalHomology`). For `S ⊆ T` the
 identity of `X` induces the restriction `Hₖ(X, X ∖ T; L) ⟶ Hₖ(X, X ∖ S; L)`
-(`TauCeti.LocalCoefficientSystem.twistedLocalHomologyRestriction`), the quotient map of the triple
-`(X, X ∖ S, X ∖ T)`. These form a presheaf on the subsets of `X`
-(`TauCeti.LocalCoefficientSystem.twistedLocalHomologyFunctor`).
+(`TauCeti.LocalCoefficientSystem.twistedHomologyComplRestriction`), which is the quotient map of
+the triple `(X, X ∖ S, X ∖ T)`
+(`twistedHomologyComplRestriction_eq_twistedHomologyTotalToOuter`). These form a presheaf on the
+subsets of `X` (`TauCeti.LocalCoefficientSystem.twistedLocalHomologyFunctor`).
 
 The restrictions are compatible with the two comparisons that reduce twisted local homology to
 local homology with constant coefficients:
@@ -27,11 +29,11 @@ local homology with constant coefficients:
 * with the identification `Hₖ(X, X ∖ K; L) ≅ Hₖ(X, X ∖ K; L')` given by an identification of `L`
   and `L'` near the closure of `K` (`TopPair.twistedHomologyComplIsoOfRestrictIso`),
   for all `K` whose closure lies in one open set
-  (`twistedLocalHomologyRestriction_comp_twistedHomologyComplIsoOfRestrictIso_hom`);
+  (`twistedHomologyComplRestriction_comp_twistedHomologyComplIsoOfRestrictIso_hom`);
 * with the identification of twisted homology with constant coefficients and ordinary singular
   homology (`TopPair.twistedHomologyConstantIso`), under which the restriction becomes the map of
   relative singular homology induced by the identity of `X`
-  (`twistedLocalHomologyRestriction_comp_twistedHomologyConstantIso_hom`).
+  (`twistedHomologyComplRestriction_comp_twistedHomologyConstantIso_hom`).
 
 So a statement about restriction maps of local homology which holds for constant coefficients
 transfers to coefficients that are only constant near the sets involved, such as an arbitrary
@@ -61,53 +63,43 @@ system `L`. For `S = {x}` it is the local homology of `X` at `x` with coefficien
 abbrev twistedLocalHomology (S : Set X) (k : ℕ) : ModuleCat.{max v w} R :=
   (TopPair.ofSubset (Sᶜ : Set X)).twistedHomology L k
 
-/-- For `S ⊆ T`, the restriction `Hₖ(X, X ∖ T; L) ⟶ Hₖ(X, X ∖ S; L)` induced by the identity of
-`X`: the quotient map of the triple `(X, X ∖ S, X ∖ T)`. -/
-def twistedLocalHomologyRestriction {S T : Set X} (h : S ⊆ T) (k : ℕ) :
-    L.twistedLocalHomology T k ⟶ L.twistedLocalHomology S k :=
-  (TopTriple.ofSubset (compl_subset_compl.2 h)).twistedHomologyTotalToOuter L k
-
-lemma twistedLocalHomologyRestriction_def {S T : Set X} (h : S ⊆ T) (k : ℕ) :
-    L.twistedLocalHomologyRestriction h k =
-      (TopTriple.ofSubset (compl_subset_compl.2 h)).twistedHomologyTotalToOuter L k :=
-  (rfl)
-
-@[simp]
-lemma twistedLocalHomologyRestriction_refl (S : Set X) (k : ℕ) :
-    L.twistedLocalHomologyRestriction (subset_refl S) k = 𝟙 _ := by
-  let T := TopTriple.ofSubset (compl_subset_compl.2 (subset_refl S))
-  -- The total and outer pairs of `T` are both `(X, X ∖ S)`, and the quotient map between them is
-  -- induced by the identity of the ambient chains.
-  have : T.twistedChainComplexTotalToOuter L = 𝟙 _ :=
-    (@cancel_epi _ _ _ _ _ _
-      (TopPair.epi_twistedChainComplexπ (P := TopTriple.totalPair.obj T) L)).1
-      ((T.twistedChainComplexπ_comp_totalToOuter L).trans (Category.comp_id _).symm)
-  exact (congrArg (HomologicalComplex.homologyMap · k) this).trans
-    (HomologicalComplex.homologyMap_id _ _)
-
-@[reassoc (attr := simp)]
-lemma twistedLocalHomologyRestriction_comp {S T W : Set X} (h₁ : S ⊆ T) (h₂ : T ⊆ W) (k : ℕ) :
-    L.twistedLocalHomologyRestriction h₂ k ≫ L.twistedLocalHomologyRestriction h₁ k =
-      L.twistedLocalHomologyRestriction (h₁.trans h₂) k :=
-  TopTriple.twistedHomologyTotalToOuter_ofSubset_comp _ _ L k
+/-- The restriction `Hₖ(X, X ∖ T; L) ⟶ Hₖ(X, X ∖ S; L)` along `S ⊆ T`
+(`TauCeti.LocalCoefficientSystem.twistedHomologyComplRestriction`) is the quotient map of the
+triple `(X, X ∖ S, X ∖ T)`. -/
+lemma twistedHomologyComplRestriction_eq_twistedHomologyTotalToOuter {S T : Set X} (h : S ⊆ T)
+    (k : ℕ) :
+    L.twistedHomologyComplRestriction h k =
+      (TopTriple.ofSubset (compl_subset_compl.2 h)).twistedHomologyTotalToOuter L k := by
+  rw [twistedHomologyComplRestriction_def]
+  refine (HomologicalComplex.homologyMap_comp _ _ k).symm.trans
+    (congrArg (HomologicalComplex.homologyMap · k) ?_)
+  refine (TopPair.ofSubset Tᶜ).twistedChainComplex_hom_ext L ?_
+  -- Both chain maps are induced by the identity of `C(X; L)`. The pairs of the triple agree with
+  -- `TopPair.ofSubset` only up to unfolding, so the rewrites are `erw`.
+  erw [TopPair.twistedChainComplexπ_comp_twistedChainComplexCoefficientMap_assoc,
+    TopPair.twistedChainComplexπ_comp_twistedChainComplexMap,
+    (TopTriple.ofSubset (compl_subset_compl.2 h)).twistedChainComplexπ_comp_totalToOuter L,
+    twistedChainComplexMap_id, ← twistedChainComplexCoefficientMap_comp_assoc,
+    Iso.inv_hom_id_app, twistedChainComplexCoefficientMap_id, Category.id_comp]
+  rfl
 
 /-- The local homology groups `Hₖ(X, X ∖ S; L)` of the subsets `S` of `X` with coefficients in
 `L`, with the restriction maps, as a presheaf on the subsets of `X`. -/
 @[expose, simps]
 def twistedLocalHomologyFunctor (k : ℕ) : (Set X)ᵒᵖ ⥤ ModuleCat.{max v w} R where
   obj S := L.twistedLocalHomology S.unop k
-  map f := L.twistedLocalHomologyRestriction (leOfHom f.unop) k
-  map_id S := L.twistedLocalHomologyRestriction_refl S.unop k
-  map_comp f g := (L.twistedLocalHomologyRestriction_comp (leOfHom g.unop) (leOfHom f.unop) k).symm
+  map f := L.twistedHomologyComplRestriction (leOfHom f.unop) k
+  map_id S := L.twistedHomologyComplRestriction_refl S.unop k
+  map_comp f g := (L.twistedHomologyComplRestriction_comp (leOfHom g.unop) (leOfHom f.unop) k).symm
 
 /-- **Restriction commutes with excision.** For `S ⊆ T` and a subset `U` of `X`, restricting from
 `T` to `S` after the excision inclusion `(U, U ∖ T) ⟶ (X, X ∖ T)` is the excision inclusion
 `(U, U ∖ S) ⟶ (X, X ∖ S)` after restricting from `U ∩ T` to `U ∩ S` in `U`, with coefficients in
 the restriction of `L` to `U`. -/
-lemma twistedHomologyMap_excisionMap_comp_twistedLocalHomologyRestriction (U : Set X)
+lemma twistedHomologyMap_excisionMap_comp_twistedHomologyComplRestriction (U : Set X)
     {S T : Set X} (h : S ⊆ T) (k : ℕ) :
     TopPair.twistedHomologyMap (TopPair.excisionMap U Tᶜ) L k ≫
-        L.twistedLocalHomologyRestriction h k =
+        L.twistedHomologyComplRestriction h k =
       (TopTriple.ofSubset (X := TopCat.of U)
           (preimage_mono (f := Subtype.val) (compl_subset_compl.2 h))).twistedHomologyTotalToOuter
           ((pullback (R := R) (⟨Subtype.val, continuous_subtypeVal⟩ : C(TopCat.of U, X))).obj L)
@@ -124,6 +116,7 @@ lemma twistedHomologyMap_excisionMap_comp_twistedLocalHomologyRestriction (U : S
   -- with the pairs of the excision maps only up to unfolding, so `erw` is needed.
   erw [TopPair.twistedHomologyCoefficientMap_id, TopPair.twistedHomologyCoefficientMap_id,
     Category.id_comp, Category.id_comp] at this
+  rw [twistedHomologyComplRestriction_eq_twistedHomologyTotalToOuter]
   exact this.symm
 
 variable {L} {L' : LocalCoefficientSystem.{u, v, max v w} R X}
@@ -134,22 +127,22 @@ to `U`. Then the identifications `Hₖ(X, X ∖ T; L) ≅ Hₖ(X, X ∖ T; L')` 
 `Hₖ(X, X ∖ S; L) ≅ Hₖ(X, X ∖ S; L')` given by `e`
 (`TopPair.twistedHomologyComplIsoOfRestrictIso`) commute with the restrictions from `T` to `S`. -/
 @[reassoc]
-lemma twistedLocalHomologyRestriction_comp_twistedHomologyComplIsoOfRestrictIso_hom {U S T : Set X}
+lemma twistedHomologyComplRestriction_comp_twistedHomologyComplIsoOfRestrictIso_hom {U S T : Set X}
     (hU : IsOpen U) (hT : closure T ⊆ U) (h : S ⊆ T)
     (e : (pullback (R := R) (⟨Subtype.val, continuous_subtypeVal⟩ : C(TopCat.of U, X))).obj L ≅
       (pullback (R := R) (⟨Subtype.val, continuous_subtypeVal⟩ : C(TopCat.of U, X))).obj L')
     (k : ℕ) :
-    L.twistedLocalHomologyRestriction h k ≫
+    L.twistedHomologyComplRestriction h k ≫
         (TopPair.twistedHomologyComplIsoOfRestrictIso hU ((closure_mono h).trans hT) e k).hom =
       (TopPair.twistedHomologyComplIsoOfRestrictIso hU hT e k).hom ≫
-        L'.twistedLocalHomologyRestriction h k := by
+        L'.twistedHomologyComplRestriction h k := by
   have := TopPair.isIso_twistedHomologyMap_excisionMap_of_closure_subset L hU hT k
-  have h₁ := twistedHomologyMap_excisionMap_comp_twistedLocalHomologyRestriction L U h k
+  have h₁ := twistedHomologyMap_excisionMap_comp_twistedHomologyComplRestriction L U h k
   have h₂ := TopPair.twistedHomologyMap_excisionMap_comp_twistedHomologyComplIsoOfRestrictIso_hom
     hU ((closure_mono h).trans hT) e k
   have h₃ := TopPair.twistedHomologyMap_excisionMap_comp_twistedHomologyComplIsoOfRestrictIso_hom
     hU hT e k
-  have h₄ := twistedHomologyMap_excisionMap_comp_twistedLocalHomologyRestriction L' U h k
+  have h₄ := twistedHomologyMap_excisionMap_comp_twistedHomologyComplRestriction L' U h k
   have hc := TopTriple.twistedHomologyTotalToOuter_naturality_coefficient
     (TopTriple.ofSubset (X := TopCat.of U)
       (preimage_mono (f := Subtype.val) (compl_subset_compl.2 h)))
@@ -170,7 +163,7 @@ lemma twistedLocalHomologyRestriction_comp_twistedHomologyComplIsoOfRestrictIso_
 variable (N : ModuleCat.{max v w} R)
 
 /-- The chain-level form of
-`twistedLocalHomologyRestriction_comp_twistedHomologyConstantIso_hom`. -/
+`twistedHomologyComplRestriction_comp_twistedHomologyConstantIso_hom`. -/
 private lemma twistedChainComplexTotalToOuter_comp_twistedChainComplexConstantIso_hom {S T : Set X}
     (h : S ⊆ T) :
     (TopTriple.ofSubset (compl_subset_compl.2 h)).twistedChainComplexTotalToOuter
@@ -208,15 +201,16 @@ of twisted homology with constant coefficients `N` and ordinary singular homolog
 (`TopPair.twistedHomologyConstantIso`), the restriction `Hₖ(X, X ∖ T; N) ⟶ Hₖ(X, X ∖ S; N)` is the
 map of relative singular homology induced by the identity of `X`. -/
 @[reassoc]
-lemma twistedLocalHomologyRestriction_comp_twistedHomologyConstantIso_hom {S T : Set X} (h : S ⊆ T)
+lemma twistedHomologyComplRestriction_comp_twistedHomologyConstantIso_hom {S T : Set X} (h : S ⊆ T)
     (k : ℕ) :
-    ((constantFunctor X).obj N).twistedLocalHomologyRestriction h k ≫
+    ((constantFunctor X).obj N).twistedHomologyComplRestriction h k ≫
         ((TopPair.ofSubset (Sᶜ : Set X)).twistedHomologyConstantIso N k).hom =
       ((TopPair.ofSubset (Tᶜ : Set X)).twistedHomologyConstantIso N k).hom ≫
         TopPair.singularHomologyMap (TopPair.ofSubsetMap (𝟙 X) (compl_subset_compl.2 h)) N k := by
   have := congrArg (HomologicalComplex.homologyMap · k)
     (twistedChainComplexTotalToOuter_comp_twistedChainComplexConstantIso_hom N h)
-  rw [TopPair.twistedHomologyConstantIso_hom, TopPair.twistedHomologyConstantIso_hom]
+  rw [twistedHomologyComplRestriction_eq_twistedHomologyTotalToOuter,
+    TopPair.twistedHomologyConstantIso_hom, TopPair.twistedHomologyConstantIso_hom]
   exact (HomologicalComplex.homologyMap_comp _ _ k).symm.trans
     (this.trans (HomologicalComplex.homologyMap_comp _ _ k))
 

@@ -25,10 +25,10 @@ As for constant coefficients (`TauCeti.localHomologySystem`), the transport is d
 compact convex sets of charts. Let `φ : M → E` be an open partial homeomorphism and let
 `K ⊆ φ.target` be compact and convex. For every `x` with `φ x ∈ K`, the restriction
 `Hₖ(M, M ∖ φ.symm '' K; L) ⟶ Hₖ(M, M ∖ {x}; L)` is an isomorphism
-(`TauCeti.LocalCoefficientSystem.isIso_twistedLocalHomologyRestriction_symm_image`). The
+(`TauCeti.LocalCoefficientSystem.isIso_twistedHomologyComplRestriction_symm_image`). The
 transport along a path inside `φ.symm '' K` is the unique map compatible with these restrictions
 at its two endpoints
-(`twistedLocalHomologyRestriction_comp_twistedLocalHomologyTransport`),
+(`twistedHomologyComplRestriction_comp_twistedLocalHomologyTransport`),
 and this property together with compatibility with composition characterizes the transport
 (`TauCeti.LocalCoefficientSystem.eq_twistedLocalHomologyTransport`). In particular it does not
 depend on the chosen charts and sets.
@@ -79,10 +79,10 @@ variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-- **Twisted local homology is constant along a compact convex set in a chart.** If
 `K ⊆ φ.target` is compact and convex and `φ x ∈ K`, then for every local coefficient system `L`
 the restriction `Hₖ(M, M ∖ φ.symm '' K; L) ⟶ Hₖ(M, M ∖ {x}; L)` is an isomorphism. -/
-theorem isIso_twistedLocalHomologyRestriction_symm_image (φ : OpenPartialHomeomorph M E)
+theorem isIso_twistedHomologyComplRestriction_symm_image (φ : OpenPartialHomeomorph M E)
     {K : Set E} (hK : Convex ℝ K) (hKc : IsCompact K) (hKφ : K ⊆ φ.target) {x : M}
     (hx : x ∈ φ.source) (hxK : φ x ∈ K) (k : ℕ) :
-    IsIso (L.twistedLocalHomologyRestriction
+    IsIso (L.twistedHomologyComplRestriction
       (singleton_subset_iff.2 ⟨φ x, hxK, φ.left_inv hx⟩ : {x} ⊆ φ.symm '' K) k) := by
   have hxS : ({x} : Set M) ⊆ φ.symm '' K := singleton_subset_iff.2 ⟨φ x, hxK, φ.left_inv hx⟩
   -- The part `U` of the source of `φ` over a convex thickening `V` of `K` inside the target.
@@ -108,15 +108,15 @@ theorem isIso_twistedLocalHomologyRestriction_symm_image (φ : OpenPartialHomeom
         C(TopCat.of U, TopCat.of M))).obj ((constantFunctor (TopCat.of M)).obj N) :=
     pullbackIsoConstantOfHomotopy H L ≪≫ (pullbackConstantIso _ N).symm
   -- So the restriction for `L` is the restriction of local homology with coefficients in `N`.
-  have hc := twistedLocalHomologyRestriction_comp_twistedHomologyComplIsoOfRestrictIso_hom.{u, u, u}
+  have hc := twistedHomologyComplRestriction_comp_twistedHomologyComplIsoOfRestrictIso_hom.{u, u, u}
     hU hKU hxS e k
-  have hcon := twistedLocalHomologyRestriction_comp_twistedHomologyConstantIso_hom.{u, u, u}
+  have hcon := twistedHomologyComplRestriction_comp_twistedHomologyConstantIso_hom.{u, u, u}
     (X := TopCat.of M) N hxS k
   have hfac := (Category.assoc _ _ _).symm.trans <| (congrArg (· ≫ _) hc).trans <|
     (Category.assoc _ _ _).trans <| congrArg (_ ≫ ·) hcon
   have hsing := isIso_localHomologyRestriction_symm_image N φ (hK.starConvex hxK) hKc hKφ hx hxK k
   rw [localHomologyRestriction_def] at hsing
-  have hcomp : IsIso (L.twistedLocalHomologyRestriction hxS k ≫
+  have hcomp : IsIso (L.twistedHomologyComplRestriction hxS k ≫
       (TopPair.twistedHomologyComplIsoOfRestrictIso hU ((closure_mono hxS).trans hKU) e k).hom ≫
         ((TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))).twistedHomologyConstantIso N k).hom) := by
     rw [hfac]
@@ -129,7 +129,7 @@ theorem isIso_twistedLocalHomologyRestriction_symm_image (φ : OpenPartialHomeom
 theorem isChartConstant_twistedLocalHomologyFunctor (k : ℕ) :
     IsChartConstant E (L.twistedLocalHomologyFunctor k) :=
   fun φ _ hK hKc hKφ _ hx hxK ↦
-    L.isIso_twistedLocalHomologyRestriction_symm_image φ hK hKc hKφ hx hxK k
+    L.isIso_twistedHomologyComplRestriction_symm_image φ hK hKc hKφ hx hxK k
 
 variable [FiniteDimensional ℝ E] [ChartedSpace E M]
 
@@ -139,7 +139,7 @@ variable (E) in
 real normed space `E`: the transport `TauCeti.chartTransportMap` of the presheaf
 `TauCeti.LocalCoefficientSystem.twistedLocalHomologyFunctor`. Along a path inside a compact convex
 set of a chart it is described by
-`twistedLocalHomologyRestriction_comp_twistedLocalHomologyTransport`. -/
+`twistedHomologyComplRestriction_comp_twistedLocalHomologyTransport`. -/
 def twistedLocalHomologyTransport (k : ℕ) {x y : FundamentalGroupoid (TopCat.of M)} (f : x ⟶ y) :
     L.twistedLocalHomology {x.as} k ⟶ L.twistedLocalHomology {y.as} k :=
   chartTransportMap (M := TopCat.of M) E (L.twistedLocalHomologyFunctor k)
@@ -176,23 +176,23 @@ def twistedLocalHomologySystem (k : ℕ) : FundamentalGroupoid (TopCat.of M) ⥤
 and convex, and let `γ` be a path from `x` to `y` inside `φ.symm '' K`. Then the transport along
 `γ` is compatible with the restrictions `Hₖ(M, M ∖ φ.symm '' K; L) ⟶ Hₖ(M, M ∖ {x}; L)` and
 `Hₖ(M, M ∖ φ.symm '' K; L) ⟶ Hₖ(M, M ∖ {y}; L)`. Since the first of these is an isomorphism
-(`TauCeti.LocalCoefficientSystem.isIso_twistedLocalHomologyRestriction_symm_image`), this
+(`TauCeti.LocalCoefficientSystem.isIso_twistedHomologyComplRestriction_symm_image`), this
 determines the transport. -/
 @[reassoc]
-theorem twistedLocalHomologyRestriction_comp_twistedLocalHomologyTransport
+theorem twistedHomologyComplRestriction_comp_twistedLocalHomologyTransport
     (φ : OpenPartialHomeomorph M E) {K : Set E} (hK : Convex ℝ K) (hKc : IsCompact K)
     (hKφ : K ⊆ φ.target) {x y : M} (γ : Path x y) (hγ : ∀ t, γ t ∈ φ.symm '' K) (k : ℕ) :
-    L.twistedLocalHomologyRestriction (singleton_subset_iff.2 (γ.source ▸ hγ 0)) k ≫
+    L.twistedHomologyComplRestriction (singleton_subset_iff.2 (γ.source ▸ hγ 0)) k ≫
         L.twistedLocalHomologyTransport E k
           (Path.Homotopic.Quotient.mk γ :
             FundamentalGroupoid.mk (X := TopCat.of M) x ⟶ FundamentalGroupoid.mk y) =
-      L.twistedLocalHomologyRestriction (singleton_subset_iff.2 (γ.target ▸ hγ 1)) k :=
+      L.twistedHomologyComplRestriction (singleton_subset_iff.2 (γ.target ▸ hγ 1)) k :=
   map_comp_chartTransportMap (M := TopCat.of M)
     (L.isChartConstant_twistedLocalHomologyFunctor k) φ hK hKc hKφ γ hγ
 
 /-- **Uniqueness of the transport.** A family of maps `Hₖ(M, M ∖ {x}; L) ⟶ Hₖ(M, M ∖ {y}; L)`
 indexed by path classes from `x` to `y`, compatible with composition and satisfying the conclusion
-of `twistedLocalHomologyRestriction_comp_twistedLocalHomologyTransport` along paths inside
+of `twistedHomologyComplRestriction_comp_twistedLocalHomologyTransport` along paths inside
 compact convex sets of charts, is the transport
 `TauCeti.LocalCoefficientSystem.twistedLocalHomologyTransport`. -/
 theorem eq_twistedLocalHomologyTransport (k : ℕ)
@@ -202,10 +202,10 @@ theorem eq_twistedLocalHomologyTransport (k : ℕ)
       t (f ≫ g) = t f ≫ t g)
     (hchart : ∀ (φ : OpenPartialHomeomorph M E) {K : Set E}, Convex ℝ K → IsCompact K →
       K ⊆ φ.target → ∀ {x y : M} (γ : Path x y) (hγ : ∀ s, γ s ∈ φ.symm '' K),
-        L.twistedLocalHomologyRestriction (singleton_subset_iff.2 (γ.source ▸ hγ 0)) k ≫
+        L.twistedHomologyComplRestriction (singleton_subset_iff.2 (γ.source ▸ hγ 0)) k ≫
             t (Path.Homotopic.Quotient.mk γ :
               FundamentalGroupoid.mk (X := TopCat.of M) x ⟶ FundamentalGroupoid.mk y) =
-          L.twistedLocalHomologyRestriction (singleton_subset_iff.2 (γ.target ▸ hγ 1)) k)
+          L.twistedHomologyComplRestriction (singleton_subset_iff.2 (γ.target ▸ hγ 1)) k)
     {x y : FundamentalGroupoid (TopCat.of M)} (f : x ⟶ y) :
     t f = L.twistedLocalHomologyTransport E k f :=
   eq_chartTransportMap (M := TopCat.of M) (L.isChartConstant_twistedLocalHomologyFunctor k) t ht
@@ -215,11 +215,11 @@ theorem eq_twistedLocalHomologyTransport (k : ℕ)
 `Hₖ(M, M ∖ M; L) ⟶ Hₖ(M, M ∖ {x}; L)` to the points of `M` are compatible with the transport of
 twisted local homology along every path class, in every degree. -/
 @[reassoc (attr := simp)]
-theorem twistedLocalHomologyRestriction_univ_comp_twistedLocalHomologyTransport (k : ℕ)
+theorem twistedHomologyComplRestriction_univ_comp_twistedLocalHomologyTransport (k : ℕ)
     {x y : FundamentalGroupoid (TopCat.of M)} (f : x ⟶ y) :
-    L.twistedLocalHomologyRestriction (subset_univ {x.as}) k ≫
+    L.twistedHomologyComplRestriction (subset_univ {x.as}) k ≫
         L.twistedLocalHomologyTransport E k f =
-      L.twistedLocalHomologyRestriction (subset_univ {y.as}) k :=
+      L.twistedHomologyComplRestriction (subset_univ {y.as}) k :=
   map_univ_comp_chartTransportMap (M := TopCat.of M)
     (L.isChartConstant_twistedLocalHomologyFunctor k) f
 
@@ -230,13 +230,13 @@ private def twistedLocalHomologyConstantIso (N : ModuleCat.{u} R) (S : Set M) (k
   (TopPair.ofSubset (Sᶜ : Set (TopCat.of M))).twistedHomologyConstantIso N k
 
 omit [T2Space M] in
-private lemma twistedLocalHomologyRestriction_comp_twistedLocalHomologyConstantIso_hom
+private lemma twistedHomologyComplRestriction_comp_twistedLocalHomologyConstantIso_hom
     (N : ModuleCat.{u} R) {S T : Set M} (h : S ⊆ T) (k : ℕ) :
-    ((constantFunctor (TopCat.of M)).obj N).twistedLocalHomologyRestriction h k ≫
+    ((constantFunctor (TopCat.of M)).obj N).twistedHomologyComplRestriction h k ≫
         (twistedLocalHomologyConstantIso N S k).hom =
       (twistedLocalHomologyConstantIso N T k).hom ≫ localHomologyRestriction N h k := by
   rw [localHomologyRestriction_def]
-  exact twistedLocalHomologyRestriction_comp_twistedHomologyConstantIso_hom.{u, u, u}
+  exact twistedHomologyComplRestriction_comp_twistedHomologyConstantIso_hom.{u, u, u}
     (X := TopCat.of M) N h k
 
 /-- **For constant coefficients, the twisted transport is the transport of local homology.** For
@@ -263,13 +263,13 @@ theorem twistedLocalHomologyTransport_comp_twistedHomologyConstantIso_hom (N : M
         (twistedLocalHomologyTransport_comp _ E k f g)).trans (Category.assoc _ _ _)))
     (fun φ K hK hKc hKφ x y γ hγ ↦ by
       rw [(Iso.eq_inv_comp _).2
-          (twistedLocalHomologyRestriction_comp_twistedLocalHomologyConstantIso_hom
+          (twistedHomologyComplRestriction_comp_twistedLocalHomologyConstantIso_hom
             N (singleton_subset_iff.2 (γ.source ▸ hγ 0)) k).symm,
         (Iso.eq_inv_comp _).2
-          (twistedLocalHomologyRestriction_comp_twistedLocalHomologyConstantIso_hom
+          (twistedHomologyComplRestriction_comp_twistedLocalHomologyConstantIso_hom
             N (singleton_subset_iff.2 (γ.target ▸ hγ 1)) k).symm]
       simp only [Category.assoc, Iso.hom_inv_id_assoc,
-        twistedLocalHomologyRestriction_comp_twistedLocalHomologyTransport_assoc _ φ hK hKc hKφ γ
+        twistedHomologyComplRestriction_comp_twistedLocalHomologyTransport_assoc _ φ hK hKc hKφ γ
           hγ])
     f
   rw [← h]
