@@ -57,17 +57,9 @@ between the rings of `S`-integers `S.integer K ≃+* S'.integer K'`. -/
 noncomputable def integerRingEquiv (e : R ≃+* R')
     {S : Set (HeightOneSpectrum R)} {S' : Set (HeightOneSpectrum R')}
     (hS : HeightOneSpectrum.equivOfRingEquiv e '' S = S') :
-    S.integer K ≃+* S'.integer K' where
-  toFun x := ⟨IsFractionRing.ringEquivOfRingEquiv (L := K') e (x : K),
-    (mem_integer_ringEquivOfRingEquiv_iff e hS (x : K)).mpr x.property⟩
-  invFun y := ⟨(IsFractionRing.ringEquivOfRingEquiv (L := K') e).symm (y : K'),
-    (mem_integer_ringEquivOfRingEquiv_iff e hS
-      ((IsFractionRing.ringEquivOfRingEquiv (L := K') e).symm (y : K'))).mp
-      (by rw [RingEquiv.apply_symm_apply]; exact y.property)⟩
-  left_inv x := Subtype.ext (RingEquiv.symm_apply_apply _ (x : K))
-  right_inv y := Subtype.ext (RingEquiv.apply_symm_apply _ (y : K'))
-  map_mul' _ _ := Subtype.ext (map_mul _ _ _)
-  map_add' _ _ := Subtype.ext (map_add _ _ _)
+    S.integer K ≃+* S'.integer K' :=
+  (IsFractionRing.ringEquivOfRingEquiv (L := K') e).restrict (S.integer K) (S'.integer K')
+    fun x ↦ (mem_integer_ringEquivOfRingEquiv_iff e hS x).symm
 
 /-- The underlying element in `K'` of `integerRingEquiv K K' e hS x` is the image of `(x : K)`
 under `IsFractionRing.ringEquivOfRingEquiv e`. -/
