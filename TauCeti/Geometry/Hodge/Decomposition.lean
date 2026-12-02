@@ -379,7 +379,7 @@ noncomputable def pieceSMul (hs : HodgeStructureOn W ω n) (c : ℤ → ℂ) : W
 /-- `pieceSMul c` acts on the Hodge component `H^{p,n-p}` by `c p`. -/
 theorem pieceSMul_apply_of_mem (hs : HodgeStructureOn W ω n) (c : ℤ → ℂ) {p : ℤ} {x : W}
     (hx : x ∈ hs.piece p) : hs.pieceSMul c x = c p • x := by
-  rw [pieceSMul, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [pieceSMul, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     hs.decomposition_apply_of_mem hx, DirectSum.toModule_lof, LinearMap.smul_apply,
     Submodule.subtype_apply]
 

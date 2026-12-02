@@ -96,7 +96,7 @@ theorem exists_character_eq_indClassFun_of_isNilpotent [IsAlgClosed k] [CharZero
   have hZ : Subgroup.upperCentralSeriesStep W.ρ.ker ≠ ⊤ := fun h =>
     hcomm fun g h' => W.ρ.commutatorElement_mem_ker_iff.mp <|
       (Subgroup.mem_upperCentralSeriesStep _ g).mp (h ▸ Subgroup.mem_top g) h'
-  obtain ⟨x, hx, hxZ⟩ := IsConcreteLE.exists_of_lt (lt_upperCentralSeriesStep hZ)
+  obtain ⟨x, hx, hxZ⟩ := exists_mem_notMem_of_lt (lt_upperCentralSeriesStep hZ)
   -- The normal closure `A` of `x` acts through commuting operators.
   let A := Subgroup.normalClosure ({x} : Set G)
   have hA (a b : A) : Commute (W.ρ a) (W.ρ b) :=

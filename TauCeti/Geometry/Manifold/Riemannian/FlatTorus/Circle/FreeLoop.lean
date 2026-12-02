@@ -171,10 +171,10 @@ private theorem lift_apply_partialSum_succ {n : ℕ} (q : Fin (n + 1) → FlatTo
     (h : ∀ i, dist (q i) (q (i - 1)) < r) {Γ : C(ℝ≥0, ℝ)}
     (hΓ : circleMk ∘ Γ = (brokenGeodesicLoop hr n q h).toMoorePath) (i : Fin (n + 1)) {b : ℝ}
     (hb : circleMk b = q (i + 1))
-    (hab : |b - Γ (Fin.partialSum (fun k ↦ nndist (q k) (q (k + 1))) i.castSucc)| < 1 / 2) :
-    Γ (Fin.partialSum (fun k ↦ nndist (q k) (q (k + 1))) i.succ) = b := by
-  set T := Fin.partialSum (fun k ↦ nndist (q k) (q (k + 1))) i.castSucc with hT
-  set d := nndist (q i) (q (i + 1)) with hd
+    (hab : |b - Γ (Fin.partialSum (fun k ↦ nnDist (q k) (q (k + 1))) i.castSucc)| < 1 / 2) :
+    Γ (Fin.partialSum (fun k ↦ nnDist (q k) (q (k + 1))) i.succ) = b := by
+  set T := Fin.partialSum (fun k ↦ nnDist (q k) (q (k + 1))) i.castSucc with hT
+  set d := nnDist (q i) (q (i + 1)) with hd
   set p : {p : FlatTorus 1 × FlatTorus 1 // dist p.1 p.2 < r} :=
     ⟨(q i, q (i + 1)), dist_add_one_lt_of_forall_dist_sub_one_lt h i⟩ with hp
   have hlift (t : ℝ≥0) : circleMk (Γ t) = (brokenGeodesicLoop hr n q h).toMoorePath t :=
@@ -190,7 +190,7 @@ private theorem lift_apply_partialSum_succ {n : ℕ} (q : Fin (n + 1) → FlatTo
     rw [← h0, dist_geodesicSegment_apply hr p (by rw [length_geodesicSegment]; exact ht) zero_le,
       NNReal.coe_zero, sub_zero, NNReal.abs_eq]
   have hdlt : (d : ℝ) < 1 / 2 := by
-    rw [hd, coe_nndist, ← ha, ← hb]
+    rw [hd, coe_nnDist, ← ha, ← hb]
     exact (dist_circleMk_circleMk_le _ _).trans_lt (by rwa [abs_sub_comm])
   -- So the lift stays within `1 / 2` of `Γ T` along the arc: otherwise it would reach distance
   -- exactly `1 / 2`, where the projection is isometric, at a time `s ≤ d < 1 / 2`.
@@ -247,7 +247,7 @@ theorem cyclicDistanceCutWinding_eq_sub_of_circleMk_comp_eq {n : ℕ} {δ : Fin 
   rw [mem_cyclicDistanceCutLifts_iff_zero_and_succ] at hy'
   -- The lift runs through the vertices of `y'`, at the partial sums of the edge lengths.
   have hvert (i : Fin (n + 1)) :
-      Γ (Fin.partialSum (fun k ↦ nndist (q.val k) (q.val (k + 1))) i.castSucc) = y' i := by
+      Γ (Fin.partialSum (fun k ↦ nnDist (q.val k) (q.val (k + 1))) i.castSucc) = y' i := by
     induction i using Fin.induction with
     | zero => rw [Fin.castSucc_zero, Fin.partialSum_zero, hc]
     | succ j ih =>

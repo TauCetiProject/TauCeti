@@ -107,7 +107,8 @@ private theorem exists_linearEquiv_pivot {n : ℕ} {N : Submodule V (Fin (n + 1)
     LinearEquiv.funCongrLeft V V (Equiv.swap j₀ 0)
   refine ⟨T.trans P, ⟨k₀, hk₀, ?_⟩, ?_⟩
   · ext j
-    simp only [LinearEquiv.coe_coe, LinearEquiv.trans_apply, P, LinearEquiv.funCongrLeft_apply,
+    simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, P,
+        LinearEquiv.funCongrLeft_apply,
       funLeft_apply, hT]
     rw [hu (Equiv.swap j₀ 0 j)]
     by_cases hj : j = 0
@@ -116,7 +117,8 @@ private theorem exists_linearEquiv_pivot {n : ℕ} {N : Submodule V (Fin (n + 1)
     · rw [Pi.single_eq_of_ne hj, Pi.single_eq_of_ne (by simpa [Equiv.swap_apply_eq_iff] using hj)]
       ring
   · rintro _ ⟨k, hk, rfl⟩
-    simp only [LinearEquiv.coe_coe, LinearEquiv.trans_apply, P, LinearEquiv.funCongrLeft_apply,
+    simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, P,
+        LinearEquiv.funCongrLeft_apply,
       funLeft_apply, hT]
     exact dvd_add (hdvd k hk _) (dvd_mul_of_dvd_left (hdvd k hk j₀) _)
 

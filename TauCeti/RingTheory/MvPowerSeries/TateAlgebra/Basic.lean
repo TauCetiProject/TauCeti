@@ -707,7 +707,7 @@ noncomputable def IsRestricted.isEmptyEquiv [IsEmpty σ] :
   right_inv := constantCoeff_C
   map_mul' f g := map_mul constantCoeff (f : MvPowerSeries σ R) g
   map_add' f g := map_add constantCoeff (f : MvPowerSeries σ R) g
-  commutes' := constantCoeff_C
+  map_smul' r f := by simp [Algebra.smul_def]
 
 /-- Without variables, the comparison with the coefficient ring is the constant coefficient. -/
 @[simp]
@@ -816,7 +816,7 @@ an `R`-algebra isomorphism from the series restricted at the reindexed polyradii
 series restricted at `c`. -/
 noncomputable def IsRestricted.renameAlgEquiv (e : σ ≃ τ) (c : τ → ℝ) :
     IsRestricted.subring (R := R) (c ∘ e) ≃ₐ[R] IsRestricted.subring (R := R) c :=
-  AlgEquiv.ofRingEquiv (f := (renameEquiv R e).toRingEquiv.restrict _ _ fun _ ↦
+  AlgEquiv.ofCommutes (e := (renameEquiv R e).toRingEquiv.restrict _ _ fun _ ↦
     (isRestricted_renameEquiv_iff e).symm) fun r ↦ Subtype.ext (rename_C _ r)
 
 /-- The renaming isomorphism of restricted series is `MvPowerSeries.renameEquiv` on the

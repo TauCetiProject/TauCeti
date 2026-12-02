@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Abelian.Exact
 public import Mathlib.CategoryTheory.Subobject.Limits
 public import TauCeti.CategoryTheory.Subobject.Limits
 import Mathlib.CategoryTheory.Abelian.Subobject
+import Mathlib.CategoryTheory.Category.GaloisConnection
 import TauCeti.CategoryTheory.Abelian.ImageSubobject
 import TauCeti.CategoryTheory.Subobject.Image
 

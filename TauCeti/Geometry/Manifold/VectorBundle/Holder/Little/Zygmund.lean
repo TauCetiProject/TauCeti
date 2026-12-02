@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.Module.Equiv.Submodule
 public import TauCeti.Geometry.Manifold.VectorBundle.Holder.Little.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.Holder.Zygmund
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.LittleBesov
 import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.BaseSetChart
 import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.LocalRep
 import TauCeti.Geometry.Manifold.VectorBundle.Holder.Little.Characterization
-import TauCeti.Geometry.Manifold.VectorBundle.Holder.Zygmund
 import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalBesov.OfSection
 
 /-!
@@ -41,6 +42,14 @@ Hölder–Zygmund scale of a compact manifold, such as the order shift `c^s → 
 transposes of pseudodifferential operators
 (`TauCeti.SquareChartPartition.MemLittleBesov.sectionPseudodifferentialDualCLM`), into statements
 about the little Hölder spaces of sections.
+
+The Banach space isomorphism `C^{k,α}(V) ≃ B^{k+α}_{∞,∞}`
+(`TauCeti.FiniteBundleAtlas.holderSectionEquivBesovSpace`) therefore maps `h^{k,α}(V)` onto the
+little Hölder–Zygmund space `b^{k+α}_{∞,∞}` of `B`
+(`TauCeti.FiniteBundleAtlas.map_littleHolder_holderSectionEquivBesovSpace`), and restricts to an
+isomorphism of Banach spaces `h^{k,α}(V) ≃ c^{k+α}`
+(`TauCeti.FiniteBundleAtlas.littleHolderEquivLittleBesovSpace`), so that the little Hölder norm and
+the little Hölder–Zygmund norm are equivalent.
 
 ## The argument
 
@@ -182,6 +191,58 @@ theorem memLittleBesov_ofSection_iff_exists_mem_littleHolder (hα0 : 0 < α) (h�
       w).1 h, hws⟩
   · rw [← hws]
     exact (HolderSection.memLittleBesov_ofSection_toSection_iff_mem_littleHolder B φ hα0 hα1 w).2 hw
+
+/-- For `0 < α < 1`, the isomorphism `C^{k,α}(V) ≃ B^{k+α}_{∞,∞}` sends an element of `C^{k,α}(V)`
+into the little Hölder–Zygmund space `b^{k+α}_{∞,∞}` exactly when it lies in the little Hölder
+space `h^{k,α}(V)`. -/
+theorem holderSectionEquivBesovSpace_mem_littleBesovSpace_iff (hα0 : 0 < α) (hα1 : α < 1)
+    (w : HolderSection A k α) :
+    A.holderSectionEquivBesovSpace B φ hα0 hα1 w ∈ B.littleBesovSpace φ (k + α) ∞ ↔
+      w ∈ HolderSection.littleHolder A k α := by
+  rw [SquareChartPartition.mem_littleBesovSpace_iff_memLittleBesov,
+    besovToDistribution_holderSectionEquivBesovSpace_apply,
+    HolderSection.toBundleDistribution_apply]
+  exact HolderSection.memLittleBesov_ofSection_toSection_iff_mem_littleHolder B φ hα0 hα1 w
+
+/-- For `0 < α < 1`, the isomorphism `C^{k,α}(V) ≃ B^{k+α}_{∞,∞}` maps the little Hölder space
+`h^{k,α}(V)` onto the little Hölder–Zygmund space `b^{k+α}_{∞,∞}`. -/
+theorem map_littleHolder_holderSectionEquivBesovSpace (hα0 : 0 < α) (hα1 : α < 1) :
+    (HolderSection.littleHolder A k α).map
+        (A.holderSectionEquivBesovSpace (k := k) B φ hα0 hα1 :
+          HolderSection A k α →ₗ[ℝ] B.besovSpace φ (k + α) ∞ ∞) =
+      B.littleBesovSpace φ (k + α) ∞ := by
+  ext u
+  refine ⟨fun ⟨w, hw, hwu⟩ ↦ hwu ▸
+    (holderSectionEquivBesovSpace_mem_littleBesovSpace_iff B φ hα0 hα1 w).2 hw, fun hu ↦ ?_⟩
+  refine ⟨(A.holderSectionEquivBesovSpace B φ hα0 hα1).symm u, ?_,
+    (A.holderSectionEquivBesovSpace B φ hα0 hα1).apply_symm_apply u⟩
+  rwa [SetLike.mem_coe, ← holderSectionEquivBesovSpace_mem_littleBesovSpace_iff B φ hα0 hα1,
+    ContinuousLinearEquiv.apply_symm_apply]
+
+variable (A) in
+/-- **`h^{k,α}(V) = c^{k+α}` with equivalent norms.** For `0 < α < 1`, the isomorphism
+`C^{k,α}(V) ≃ B^{k+α}_{∞,∞}` of `TauCeti.FiniteBundleAtlas.holderSectionEquivBesovSpace` restricts
+to an isomorphism of Banach spaces between the little Hölder space `h^{k,α}(V)` of the finite
+bundle atlas `A`, the closure of the smooth sections, and the little Hölder–Zygmund space
+`b^{k+α}_{∞,∞}` of a square chart partition `B` of the dual-density bundle. -/
+def littleHolderEquivLittleBesovSpace (hα0 : 0 < α) (hα1 : α < 1) :
+    HolderSection.littleHolder A k α ≃L[ℝ] B.littleBesovSpace φ (k + α) ∞ :=
+  ContinuousLinearEquiv.ofSubmodules (A.holderSectionEquivBesovSpace (k := k) B φ hα0 hα1) _ _
+    (map_littleHolder_holderSectionEquivBesovSpace B φ hα0 hα1)
+
+@[simp]
+theorem coe_littleHolderEquivLittleBesovSpace_apply (hα0 : 0 < α) (hα1 : α < 1)
+    (w : HolderSection.littleHolder A k α) :
+    (A.littleHolderEquivLittleBesovSpace B φ hα0 hα1 w : B.besovSpace φ (k + α) ∞ ∞) =
+      A.holderSectionEquivBesovSpace B φ hα0 hα1 w := by
+  rw [littleHolderEquivLittleBesovSpace, ContinuousLinearEquiv.ofSubmodules_apply]
+
+@[simp]
+theorem coe_littleHolderEquivLittleBesovSpace_symm_apply (hα0 : 0 < α) (hα1 : α < 1)
+    (u : B.littleBesovSpace φ (k + α) ∞) :
+    ((A.littleHolderEquivLittleBesovSpace B φ hα0 hα1).symm u : HolderSection A k α) =
+      (A.holderSectionEquivBesovSpace B φ hα0 hα1).symm u := by
+  rw [littleHolderEquivLittleBesovSpace, ContinuousLinearEquiv.ofSubmodules_symm_apply]
 
 end FiniteBundleAtlas
 
