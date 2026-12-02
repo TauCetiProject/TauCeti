@@ -14,8 +14,9 @@ Mathlib's `convexHull_insert` writes the convex hull of `insert a s` as the conv
 with the convex hull of `s`, provided `s` is nonempty. This file states the membership form with
 no nonemptiness hypothesis: a point of the convex hull of `insert a s` is either `a` itself or
 lies on a segment from `a` to a point of the convex hull of `s` (`TauCeti.mem_convexHull_insert`).
-Consequently, if `s` is convex, `x ∈ t`, and `t` is star-convex about every point of `s`, then
-`convexHull 𝕜 (insert x s) ⊆ t` (`Convex.convexHull_insert_subset_of_forall_starConvex`).
+Consequently, if `x ∈ t` and `t` is star-convex about every point of `s`, then
+`convexHull 𝕜 (insert x s) ⊆ t` (`TauCeti.convexHull_insert_subset_of_forall_starConvex`). No
+convexity of `s` is needed, because the points about which `t` is star-convex form a convex set.
 
 The convex join of a point `x` with any set is star-convex about `x`
 (`TauCeti.starConvex_convexJoin_singleton_left`), and it lies in every set star-convex about `x`
@@ -26,12 +27,26 @@ public section
 
 open Set
 
+section OrderedSemiring
+
+variable {𝕜 E : Type*} [Semiring 𝕜] [PartialOrder 𝕜] [AddCommMonoid E] [Module 𝕜 E]
+  {s t : Set E} {x : E}
+
+/-- The convex join of `{x}` with a subset `t` of a set `s` star-convex about `x`, the union of the
+segments from `x` to the points of `t`, lies in `s`. -/
+theorem StarConvex.convexJoin_singleton_subset (hs : StarConvex 𝕜 x s) (ht : t ⊆ s) :
+    convexJoin 𝕜 {x} t ⊆ s := by
+  rw [convexJoin_singleton_left]
+  exact iUnion₂_subset fun y hy ↦ hs.segment_subset (ht hy)
+
+end OrderedSemiring
+
 namespace TauCeti
 
 section LinearOrderedField
 
 variable {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup E]
-  [Module 𝕜 E] {s : Set E} {a x : E}
+  [Module 𝕜 E] {s t : Set E} {a x : E}
 
 /-- A point of the convex hull of `insert a s` is either `a` or lies on a segment from `a` to a
 point of the convex hull of `s`. Unlike `convexHull_insert`, this needs no nonemptiness of `s`. -/
@@ -45,6 +60,28 @@ theorem mem_convexHull_insert :
   · obtain ⟨y, hy⟩ := hs.convexHull (𝕜 := 𝕜)
     exact ⟨y, hy, left_mem_segment 𝕜 x y⟩
   · exact ⟨y, hy, hxy⟩
+
+/-- If `x ∈ t` and `t` is star-convex about every point of `s`, then the convex hull of
+`insert x s` lies in `t`. -/
+theorem convexHull_insert_subset_of_forall_starConvex (hx : x ∈ t)
+    (h : ∀ y ∈ s, StarConvex 𝕜 y t) : convexHull 𝕜 (insert x s) ⊆ t := by
+  -- The points about which `t` is star-convex form a convex set: if `t` is star-convex about
+  -- `y₁` and `y₂`, it contains the triangle on `y₁`, `y₂` and any `z ∈ t`.
+  have hconv : Convex 𝕜 {y | StarConvex 𝕜 y t} := by
+    intro y₁ h₁ y₂ h₂ a b ha hb hab
+    refine starConvex_iff_segment_subset.2 fun z hz ↦ ?_
+    have hsub : convexHull 𝕜 {y₁, y₂, z} ⊆ t := by
+      rw [← convexJoin_singleton_segment]
+      exact h₁.convexJoin_singleton_subset (h₂.segment_subset hz)
+    have hy : a • y₁ + b • y₂ ∈ convexHull 𝕜 {y₁, y₂, z} :=
+      convex_convexHull 𝕜 _ (subset_convexHull 𝕜 _ (by simp)) (subset_convexHull 𝕜 _ (by simp))
+        ha hb hab
+    exact ((convex_convexHull 𝕜 _).segment_subset hy (subset_convexHull 𝕜 _ (by simp))).trans hsub
+  intro z hz
+  rcases mem_convexHull_insert.1 hz with rfl | ⟨y, hy, hzy⟩
+  · exact hx
+  · have hs : s ⊆ {y | StarConvex 𝕜 y t} := h
+    exact StarConvex.segment_subset (convexHull_min hs hconv hy) hx (segment_symm 𝕜 x y ▸ hzy)
 
 end LinearOrderedField
 
@@ -63,29 +100,3 @@ theorem starConvex_convexJoin_singleton_left (x : E) (t : Set E) :
 end OrderedSemiring
 
 end TauCeti
-
-/-- If `s` is convex, `x ∈ t`, and `t` is star-convex about every point of `s`, then the convex
-hull of `insert x s` lies in `t`. -/
-theorem Convex.convexHull_insert_subset_of_forall_starConvex {𝕜 E : Type*} [Field 𝕜]
-    [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup E] [Module 𝕜 E] {s t : Set E} {x : E}
-    (hs : Convex 𝕜 s) (hx : x ∈ t) (h : ∀ y ∈ s, StarConvex 𝕜 y t) :
-    convexHull 𝕜 (insert x s) ⊆ t := by
-  intro z hz
-  rcases TauCeti.mem_convexHull_insert.1 hz with rfl | ⟨y, hy, hzy⟩
-  · exact hx
-  · rw [hs.convexHull_eq] at hy
-    exact (h y hy).segment_subset hx (segment_symm 𝕜 x y ▸ hzy)
-
-section OrderedSemiring
-
-variable {𝕜 E : Type*} [Semiring 𝕜] [PartialOrder 𝕜] [AddCommMonoid E] [Module 𝕜 E]
-  {s t : Set E} {x : E}
-
-/-- The convex join of `{x}` with a subset `t` of a set `s` star-convex about `x`, the union of the
-segments from `x` to the points of `t`, lies in `s`. -/
-theorem StarConvex.convexJoin_singleton_subset (hs : StarConvex 𝕜 x s) (ht : t ⊆ s) :
-    convexJoin 𝕜 {x} t ⊆ s := by
-  rw [convexJoin_singleton_left]
-  exact iUnion₂_subset fun y hy ↦ hs.segment_subset (ht hy)
-
-end OrderedSemiring
