@@ -207,17 +207,23 @@ theorem norm_iteratedFDeriv_realNormalization_symm_le
     fun i ↦ hD i j hj
 
 /-- **Uniform derivative bounds for one normalized time.** Let the period `p i` be `C^n` and
-`1 ≤ k ≤ n`. At a point `(b, t)` with `|t i| ≤ R`, `ε ≤ p i b` for some `0 < ε ≤ 1`, and
+`k ≤ n`. At a point `(b, t)` with `|t i| ≤ R`, `ε ≤ p i b` for some `0 < ε ≤ 1`, and
 `‖D^j (p i) b‖ ≤ C` for `1 ≤ j ≤ k` with `1 ≤ C`, the `k`-th iterated derivative of the `i`-th
-normalized time `(b, t) ↦ t i / p i b` has norm at most `(k!)^2 C^k (R + 1) / ε^(k+1)`. Only the
-`i`-th time coordinate and the `i`-th period enter. -/
+normalized time `(b, t) ↦ t i / p i b` has norm at most `(k!)^2 C^k (R + 1) / ε^(k+1)`; for
+`k = 0` this bounds the value `|t i| / p i b` by `(R + 1) / ε`. Only the `i`-th time coordinate
+and the `i`-th period enter. -/
 theorem norm_iteratedFDeriv_snd_apply_div_period_le {i : ι}
-    (hp : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) n (p i)) {k : ℕ} (hk : 1 ≤ k) (hkn : k ≤ n)
+    (hp : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) n (p i)) {k : ℕ} (hkn : k ≤ n)
     {z : E × (ι → ℝ)} {R ε C : ℝ} (hz : |z.2 i| ≤ R) (hε : 0 < ε) (hε₁ : ε ≤ 1)
     (hpz : ε ≤ p i z.1) (hC : 1 ≤ C)
     (hD : ∀ j, 1 ≤ j → j ≤ k → ‖iteratedFDeriv ℝ j (fun x ↦ (p i x : ℝ)) z.1‖ ≤ C) :
     ‖iteratedFDeriv ℝ k (fun w : E × (ι → ℝ) ↦ w.2 i / (p i w.1 : ℝ)) z‖ ≤
       (k ! : ℝ) ^ 2 * C ^ k * (R + 1) / ε ^ (k + 1) := by
+  rcases eq_or_ne k 0 with rfl | hk
+  · -- At order zero the bound reads `|t i| / p i b ≤ (R + 1) / ε`.
+    simp only [norm_iteratedFDeriv_zero, Real.norm_eq_abs, abs_div, abs_of_pos (hε.trans_le hpz),
+      Nat.factorial_zero, Nat.cast_one, one_pow, pow_zero, one_mul, zero_add, pow_one]
+    exact div_le_div₀ (by linarith [(abs_nonneg _).trans hz]) (hz.trans (by linarith)) hε hpz
   -- The normalized time is the time coordinate of the real normalization `T` of the family of
   -- circles of `p i`, read through the projection `L (b, t) = (b, t i)`, of norm at most one.
   let L : E × (ι → ℝ) →L[ℝ] E × ℝ := (ContinuousLinearMap.fst ℝ E (ι → ℝ)).prod
@@ -236,7 +242,8 @@ theorem norm_iteratedFDeriv_snd_apply_div_period_le {i : ι}
   have hcomp : (fun w : E × (ι → ℝ) ↦ w.2 i / (p i w.1 : ℝ)) = ContinuousLinearMap.snd ℝ E ℝ ∘
       (⇑(CircleFamily.Pullback.realNormalization (p i) 𝓘(ℝ, E) hp) ∘ L) := by
     rw [hTcoe]
-    rfl
+    funext w
+    simp [L]
   rw [hcomp]
   calc _ ≤ ‖ContinuousLinearMap.snd ℝ E ℝ‖ * ‖iteratedFDeriv ℝ k
         (⇑(CircleFamily.Pullback.realNormalization (p i) 𝓘(ℝ, E) hp) ∘ L) z‖ :=
@@ -249,8 +256,8 @@ theorem norm_iteratedFDeriv_snd_apply_div_period_le {i : ι}
             (mul_le_mul_of_nonneg_left (pow_le_one₀ (norm_nonneg _) hL) (norm_nonneg _))
     _ ≤ _ := by
         rw [one_mul, mul_one]
-        exact CircleFamily.Pullback.norm_iteratedFDeriv_realNormalization_le (p i) hp hk hkn hz hε
-          hε₁ hpz hC hD
+        exact CircleFamily.Pullback.norm_iteratedFDeriv_realNormalization_le (p i) hp
+          (Nat.one_le_iff_ne_zero.2 hk) hkn hz hε hε₁ hpz hC hD
 
 /-- **Uniform derivative bounds for the deck translations.** Two real representatives of a point
 of the family of tori differ by a deck translation `(b, t) ↦ (b, t + (m j * p j b)ⱼ)` with
@@ -276,13 +283,17 @@ theorem norm_iteratedFDeriv_add_intCast_mul_le (hp : ∀ i, ContMDiff 𝓘(ℝ, 
   have hGb : ‖iteratedFDeriv ℝ k G z.1‖ ≤ ‖fun j ↦ (m j : ℝ)‖ * C :=
     norm_iteratedFDeriv_pi_le hmC (fun j ↦ (contDiff_const.mul (hpj j)).contDiffAt)
       fun j ↦ by
-        rw [show (fun x ↦ (m j : ℝ) * p j x) = (m j : ℝ) • fun x ↦ (p j x : ℝ) from rfl,
-          iteratedFDeriv_const_smul_apply (hpj j).contDiffAt, norm_smul]
+        have hsmul : (fun x ↦ (m j : ℝ) * p j x) = (m j : ℝ) • fun x ↦ (p j x : ℝ) := by
+          funext x
+          rw [Pi.smul_apply, smul_eq_mul]
+        rw [hsmul, iteratedFDeriv_const_smul_apply (hpj j).contDiffAt, norm_smul]
         gcongr
         · exact norm_le_pi_norm (fun j ↦ (m j : ℝ)) j
         · exact hD j
   have hfun : (fun w : E × (ι → ℝ) ↦ (w.1, w.2 + fun j ↦ (m j : ℝ) * p j w.1)) =
-      fun w ↦ (w.1, (Prod.snd + G ∘ Prod.fst : E × (ι → ℝ) → ι → ℝ) w) := rfl
+      fun w ↦ (w.1, (Prod.snd + G ∘ Prod.fst : E × (ι → ℝ) → ι → ℝ) w) := by
+    funext w
+    simp [G]
   rw [hfun, iteratedFDeriv_prodMk (f := Prod.fst) contDiff_fst.contDiffAt hshift.contDiffAt le_rfl,
     ContinuousMultilinearMap.opNorm_prod]
   refine max_le ((norm_iteratedFDeriv_fst_le_one hk z).trans (le_add_of_nonneg_right hmC)) ?_

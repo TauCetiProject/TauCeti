@@ -38,7 +38,9 @@ The form is the constant one-form `dt_i`, of norm at most one, minus the product
 normalized time `t i / p i b` with the one-form `Dp_i(b) ∘ pr₁`, and the bound comes from the
 Leibniz rule (`TauCeti.norm_iteratedFDeriv_smul_le_of_uniform_bounds`). The derivatives of the
 normalized time are bounded in
-`TauCeti.TorusFamily.norm_iteratedFDeriv_snd_apply_div_period_le`, and the `m`-th derivative of
+`TauCeti.TorusFamily.norm_iteratedFDeriv_snd_apply_div_period_le`. The one-form `Dp_i(b) ∘ pr₁`
+has derivatives bounded by those of `b ↦ Dp_i(b)`
+(`TauCeti.norm_iteratedFDeriv_ofSubsingleton_comp_fst_le`), and the `m`-th derivative of
 `b ↦ Dp_i(b)` is the `(m + 1)`-st derivative of `p_i`, which is why the hypothesis reaches the
 order `k + 1`.
 
@@ -89,12 +91,10 @@ theorem mpullback_representative_timeForm_apply (i : ι) (z : E × (ι → ℝ))
       (v 0).2 i - z.2 i / (p i z.1 : ℝ) * fderiv ℝ (fun x ↦ (p i x : ℝ)) z.1 (v 0).1 := by
   have hsnd : (fun w : E × (ι → ℝ) ↦ w.2 i) = (fun t : ι → ℝ ↦ t i) ∘ Prod.snd := rfl
   have hfst : (fun w : E × (ι → ℝ) ↦ (p i w.1 : ℝ)) = (fun x ↦ (p i x : ℝ)) ∘ Prod.fst := rfl
-  rw [mpullback_representative_timeForm hp i, Pi.sub_apply, ContinuousAlternatingMap.sub_apply,
-    ContinuousAlternatingMap.smul_apply, mextDeriv_ofFunction, mextDeriv_ofFunction,
-    ContinuousAlternatingMap.ofSubsingleton_apply_apply,
+  simp only [mpullback_representative_timeForm hp i, Pi.sub_apply,
+    ContinuousAlternatingMap.sub_apply, ContinuousAlternatingMap.smul_apply, mextDeriv_ofFunction,
     ContinuousAlternatingMap.ofSubsingleton_apply_apply, hsnd, hfst, mvfderiv_comp_snd_apply,
-    mvfderiv_comp_fst_apply]
-  simp only [mvfderiv_eq_fderiv, (hasFDerivAt_apply i z.2).fderiv, smul_eq_mul]
+    mvfderiv_comp_fst_apply, mvfderiv_eq_fderiv, (hasFDerivAt_apply i z.2).fderiv, smul_eq_mul]
   -- The identifications `NormedSpace.fromTangentSpace` of the tangent spaces of the factors with
   -- their model spaces are identities, but they are composed with the derivatives at tangent
   -- vectors of the product, whose components only have the model types by definition, so
@@ -123,7 +123,7 @@ theorem mpullback_representative_timeForm_eq_ofSubsingleton (i : ι) :
 
 include hp in
 /-- The normalized time `t i / p i b` has all derivatives of order at most `k` bounded by the bound
-`(k!)^2 C^k (R + 1) / ε^(k+1)` of the `k`-th one, including its value, of size at most `R / ε`. -/
+`(k!)^2 C^k (R + 1) / ε^(k+1)` of the `k`-th one, since that bound increases with `k`. -/
 private theorem norm_iteratedFDeriv_snd_apply_div_period_le_of_le (i : ι) {k j : ℕ}
     (hj : j ≤ k) {z : E × (ι → ℝ)} {R ε C : ℝ} (hz : |z.2 i| ≤ R) (hε : 0 < ε) (hε₁ : ε ≤ 1)
     (hpz : ε ≤ p i z.1) (hC : 1 ≤ C)
@@ -139,53 +139,8 @@ private theorem norm_iteratedFDeriv_snd_apply_div_period_le_of_le (i : ι) {k j 
         (by exact_mod_cast Nat.factorial_le hj) 2) (pow_le_pow_right₀ hC hj) (by positivity)
           (by positivity)) (by linarith))
       (by positivity) (pow_le_pow_of_le_one hε.le hε₁ (by omega))
-  refine le_trans ?_ hmono
-  rcases Nat.eq_zero_or_pos j with rfl | hj₁
-  · rw [norm_iteratedFDeriv_zero, Real.norm_eq_abs, abs_div, abs_of_pos (hε.trans_le hpz),
-      Nat.factorial_zero, Nat.cast_one, one_pow, pow_zero, one_mul, one_mul, zero_add, pow_one]
-    exact div_le_div₀ (by linarith) (hz.trans (by linarith)) hε hpz
-  exact norm_iteratedFDeriv_snd_apply_div_period_le p (hp i) hj₁ (by exact_mod_cast le_top) hz hε
-    hε₁ hpz hC fun l hl₁ hl ↦ hD l hl₁ (hl.trans hj)
-
-/-- The one-form `Dp(b) ∘ pr₁` on `E × F` is smooth in `(b, t)` for smooth `p`. -/
-private theorem contDiff_ofSubsingleton_fderiv_comp_fst {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] {P : E → ℝ} (hP : ContDiff ℝ ∞ P) :
-    ContDiff ℝ ∞ (fun w : E × F ↦ ContinuousAlternatingMap.ofSubsingleton ℝ (E × F) ℝ
-      (0 : Fin 1) ((fderiv ℝ P w.1).comp (ContinuousLinearMap.fst ℝ E F))) :=
-  (ContinuousAlternatingMap.ofSubsingletonLIE (𝕜 := ℝ) (E := E × F) (F := ℝ)
-    (0 : Fin 1)).contDiff.comp (((ContinuousLinearMap.compL ℝ (E × F) E ℝ).flip
-      (ContinuousLinearMap.fst ℝ E F)).contDiff.comp ((hP.fderiv_right le_rfl).comp contDiff_fst))
-
-/-- The one-form `Dp(b) ∘ pr₁` on `E × F` has, as a function of `(b, t)`, the `m`-th iterated
-derivative of `Dp` at `b`, of the norm of the `(m + 1)`-st iterated derivative of `p`. -/
-private theorem norm_iteratedFDeriv_ofSubsingleton_fderiv_comp_fst_le {F : Type*}
-    [NormedAddCommGroup F] [NormedSpace ℝ F] {P : E → ℝ} (hP : ContDiff ℝ ∞ P) (m : ℕ)
-    (z : E × F) :
-    ‖iteratedFDeriv ℝ m (fun w : E × F ↦ ContinuousAlternatingMap.ofSubsingleton ℝ (E × F) ℝ
-        (0 : Fin 1) ((fderiv ℝ P w.1).comp (ContinuousLinearMap.fst ℝ E F))) z‖ ≤
-      ‖iteratedFDeriv ℝ (m + 1) P z.1‖ := by
-  -- The one-form is `Φ (DP b)` for the linear map `Φ L = L ∘ pr₁`, of norm at most one.
-  let Φ : (E →L[ℝ] ℝ) →L[ℝ] (E × F) [⋀^Fin 1]→L[ℝ] ℝ :=
-    (ContinuousAlternatingMap.ofSubsingletonLIE (𝕜 := ℝ) (E := E × F) (F := ℝ)
-        (0 : Fin 1)).toContinuousLinearEquiv.toContinuousLinearMap.comp
-      ((ContinuousLinearMap.compL ℝ (E × F) E ℝ).flip (ContinuousLinearMap.fst ℝ E F))
-  have hΦ : ‖Φ‖ ≤ 1 := by
-    refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun L ↦ ?_
-    simp only [Φ, ContinuousLinearMap.coe_comp, Function.comp_apply,
-      ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv,
-      LinearIsometryEquiv.norm_map, ContinuousLinearMap.flip_apply,
-      ContinuousLinearMap.compL_apply, one_mul]
-    exact (L.opNorm_comp_le _).trans
-      (mul_le_of_le_one_right (norm_nonneg _) (ContinuousLinearMap.norm_fst_le ℝ E F))
-  have hF : ContDiff ℝ ∞ (fderiv ℝ P ∘ Prod.fst : E × F → E →L[ℝ] ℝ) :=
-    (hP.fderiv_right le_rfl).comp contDiff_fst
-  calc ‖iteratedFDeriv ℝ m (Φ ∘ (fderiv ℝ P ∘ Prod.fst)) z‖
-      ≤ ‖Φ‖ * ‖iteratedFDeriv ℝ m (fderiv ℝ P ∘ Prod.fst) z‖ :=
-        Φ.norm_iteratedFDeriv_comp_left hF.contDiffAt (by exact_mod_cast le_top)
-    _ ≤ 1 * ‖iteratedFDeriv ℝ (m + 1) P z.1‖ := by
-        rw [Prod.norm_iteratedFDeriv_comp_fst, norm_iteratedFDeriv_fderiv]
-        gcongr
-    _ = _ := one_mul _
+  exact (norm_iteratedFDeriv_snd_apply_div_period_le p (hp i) (by exact_mod_cast le_top) hz hε hε₁
+    hpz hC fun l hl₁ hl ↦ hD l hl₁ (hl.trans hj)).trans hmono
 
 include hp in
 /-- **Uniform derivative bounds for the time forms on the real cover.** Let the periods `p j` of a
@@ -214,7 +169,7 @@ theorem norm_iteratedFDeriv_mpullback_representative_timeForm_le (i : ι) (k : �
   set H : E × (ι → ℝ) → (E × (ι → ℝ)) [⋀^Fin 1]→L[ℝ] ℝ := fun w ↦
     ContinuousAlternatingMap.ofSubsingleton ℝ (E × (ι → ℝ)) ℝ 0
       ((fderiv ℝ P w.1).comp (ContinuousLinearMap.fst ℝ E (ι → ℝ)))
-  have hH : ContDiff ℝ ∞ H := contDiff_ofSubsingleton_fderiv_comp_fst hP
+  have hH : ContDiff ℝ ∞ H := contDiff_ofSubsingleton_comp_fst 0 (hP.fderiv_right (m := ∞) le_rfl)
   set A : (E × (ι → ℝ)) [⋀^Fin 1]→L[ℝ] ℝ := ContinuousAlternatingMap.ofSubsingleton ℝ
     (E × (ι → ℝ)) ℝ 0 ((ContinuousLinearMap.proj i).comp (ContinuousLinearMap.snd ℝ E (ι → ℝ)))
     with hAdef
@@ -238,8 +193,9 @@ theorem norm_iteratedFDeriv_mpullback_representative_timeForm_le (i : ι) (k : �
       (hg.of_le hktop).contDiffOn (hH.of_le hktop).contDiffOn
       (fun j hj ↦ norm_iteratedFDeriv_snd_apply_div_period_le_of_le hp i hj hz hε hε₁ hpz hC
         fun l hl₁ hl ↦ hD l hl₁ (by omega))
-      (fun m hm ↦ (norm_iteratedFDeriv_ofSubsingleton_fderiv_comp_fst_le hP m z).trans
-        (hD (m + 1) (by omega) (by omega))) k le_rfl
+      (fun m hm ↦ ((norm_iteratedFDeriv_ofSubsingleton_comp_fst_le 0
+        ((hP.fderiv_right (m := ∞) le_rfl).contDiffAt.of_le (by exact_mod_cast le_top))).trans_eq
+          (norm_iteratedFDeriv_fderiv (n := m))).trans (hD (m + 1) (by omega) (by omega))) k le_rfl
   calc _ = ‖iteratedFDeriv ℝ k (fun w ↦ A - g w • H w) z‖ :=
         congrArg (fun f : E × (ι → ℝ) → (E × (ι → ℝ)) [⋀^Fin 1]→L[ℝ] ℝ ↦
           ‖iteratedFDeriv ℝ k f z‖) (mpullback_representative_timeForm_eq_ofSubsingleton hp i)
