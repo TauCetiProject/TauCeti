@@ -290,7 +290,10 @@ theorem regularizedHGFunCoeff_one_singleton (b : ℂ) (n : ℕ) :
     (Gamma (b + n))
 
 /-- The series of `𝐅₁₂(b₁, b₂; −z²/4) = ₁F₂(1; b₁, b₂; −z²/4) / (Γ(b₁) Γ(b₂))`:
-`∑ₖ (−1)ᵏ (z/2)^{2k} / (Γ(k + b₁) Γ(k + b₂))`, for all complex `b₁`, `b₂` and `z`. -/
+`∑ₖ (−1)ᵏ (z/2)^{2k} / (Γ(k + b₁) Γ(k + b₂))`, for all complex `b₁`, `b₂` and `z`.
+
+Adapted from `hasSum_regularized1F2_one` in the lean-DLMF project
+(<https://github.com/bjbraams/lean-DLMF>), file `DLMF/Struve/AngerWeber/IntegralAndSeries.lean`. -/
 theorem hasSum_regularizedHGFun_one_pair (b₁ b₂ z : ℂ) :
     HasSum (fun k : ℕ => (-1) ^ k * (z / 2) ^ (2 * k) / (Gamma (k + b₁) * Gamma (k + b₂)))
       (regularizedHGFun {1} {b₁, b₂} (-z ^ 2 / 4)) := by
