@@ -39,6 +39,10 @@ to `0`.
 Over a normed field, square matrices `g` tending to the identity along a filter have inverses with
 bounded entries, and if `g - 1 = O(a)` entrywise, then so is `g⁻¹ - 1 = -g⁻¹ (g - 1)`.
 
+For the `L∞` operator norm itself, the norm of a matrix is unchanged by a norm-preserving
+entrywise map such as the entrywise absolute value, and the norm of a real matrix is the largest
+absolute row sum, the maximum norm of `|A| *ᵥ 1`.
+
 ## Main declarations
 
 * `Matrix.linftyOpTopologicalSpace`: the topology induced by the `L∞` operator norm.
@@ -50,6 +54,10 @@ bounded entries, and if `g - 1 = O(a)` entrywise, then so is `g⁻¹ - 1 = -g⁻
 * `Matrix.properSpace`: properness for the entrywise sup norm, scoped with the norm.
 * `Matrix.norm_mul_apply_le_of_le`: entrywise bounds on a matrix product.
 * `Matrix.norm_mulVec_apply_le`: `‖(A *ᵥ v) i‖ ≤ (∑ j, ‖A i j‖) * ‖v‖` in the maximum norm.
+* `Matrix.linfty_opNorm_map_eq`: the `L∞` operator norm is invariant under norm-preserving
+  entrywise maps.
+* `Matrix.linfty_opNorm_eq_norm_map_abs_mulVec_one`: the `L∞` operator norm of a real matrix is
+  the largest absolute row sum, `‖A‖ = ‖|A| *ᵥ 1‖`.
 * `Matrix.isBoundedUnder_le_mul_tendsto_zero`, `Matrix.tendsto_zero_mul_isBoundedUnder_le`: an
   entrywise bounded family times a family tending to `0`, in either order, tends to `0`.
 * `Matrix.isTopologicallyNilpotent_of_norm_mulVec_le`: a square matrix contracting the maximum
@@ -83,6 +91,36 @@ theorem norm_mulVec_apply_le {R m n : Type*} [NonUnitalSeminormedRing R] [Fintyp
   rw [Finset.sum_mul]
   exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦ (norm_mul_le _ _).trans
     (mul_le_mul_of_nonneg_left (norm_le_pi_norm v j) (norm_nonneg _)))
+
+section LinftyOp
+
+open scoped Matrix.Norms.Operator
+
+/-- The `L∞` operator norm is unchanged by an entrywise map that preserves norms. -/
+theorem linfty_opNNNorm_map_eq {α β m n : Type*} [Fintype m] [Fintype n]
+    [SeminormedAddCommGroup α] [SeminormedAddCommGroup β] (A : Matrix m n α) (f : α → β)
+    (hf : ∀ a, ‖f a‖₊ = ‖a‖₊) : ‖A.map f‖₊ = ‖A‖₊ := by
+  simp only [linfty_opNNNorm_def, map_apply, hf]
+
+/-- The `L∞` operator norm is unchanged by an entrywise map that preserves norms, such as the
+entrywise absolute value of a real matrix. -/
+theorem linfty_opNorm_map_eq {α β m n : Type*} [Fintype m] [Fintype n]
+    [SeminormedAddCommGroup α] [SeminormedAddCommGroup β] (A : Matrix m n α) (f : α → β)
+    (hf : ∀ a, ‖f a‖ = ‖a‖) : ‖A.map f‖ = ‖A‖ :=
+  congr($(linfty_opNNNorm_map_eq A f fun a ↦ Subtype.ext <| hf a))
+
+/-- The `L∞` operator norm of a real matrix is the maximum norm of the vector of absolute row
+sums, `‖A‖ = ‖|A| *ᵥ 1‖`. -/
+theorem linfty_opNorm_eq_norm_map_abs_mulVec_one {m n : Type*} [Fintype m] [Fintype n]
+    (A : Matrix m n ℝ) : ‖A‖ = ‖A.map abs *ᵥ 1‖ := by
+  rw [linfty_opNorm_def, Pi.norm_def]
+  congr 2
+  funext i
+  ext
+  simp [mulVec, dotProduct, Real.norm_eq_abs,
+    abs_of_nonneg (Finset.sum_nonneg fun j _ ↦ abs_nonneg (A i j))]
+
+end LinftyOp
 
 /-- The topology underlying the `L∞` operator norm on finite matrices. -/
 protected noncomputable abbrev linftyOpTopologicalSpace
