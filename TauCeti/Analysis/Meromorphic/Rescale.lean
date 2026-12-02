@@ -9,6 +9,7 @@ import TauCeti.Algebra.Algebra.Equiv
 public import TauCeti.Analysis.Meromorphic.LaurentSeries
 public import TauCeti.Analysis.Meromorphic.Pullback
 public import TauCeti.RingTheory.LaurentSeries.Rescale
+public import TauCeti.Topology.ContinuousOn.PuncturedNhds
 
 /-!
 # Rescaling meromorphic germs at zero
@@ -31,14 +32,12 @@ namespace TauCeti.meromorphicGerms
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 
-private theorem tendsto_mul_left_punctured (q : 𝕜ˣ) :
-    Tendsto (fun z ↦ (q : 𝕜) * z) (𝓝[≠] 0) (𝓝[≠] 0) := by
-  simpa only [Filter.Tendsto, Homeomorph.coe_mulLeft₀, mul_zero] using
-    ((Homeomorph.mulLeft₀ (q : 𝕜) q.ne_zero).map_punctured_nhds_eq 0).le
-
 private def pullbackMul (q : 𝕜ˣ) : meromorphicGerms 𝕜 0 →ₐ[𝕜] meromorphicGerms 𝕜 0 :=
   { pullback (fun z ↦ (q : 𝕜) * z) (by fun_prop) (mul_zero _)
-      (tendsto_mul_left_punctured q) with
+      (by
+        simpa only [mul_zero] using
+          (continuous_const_mul (q : 𝕜)).continuousAt.tendsto_nhdsNE (x := 0)
+            (mul_right_injective₀ q.ne_zero)) with
     commutes' := fun c ↦ by apply pullback_algebraMap }
 
 private def pullbackMulHom : 𝕜ˣ →* (meromorphicGerms 𝕜 0 →ₐ[𝕜] meromorphicGerms 𝕜 0) where
@@ -59,7 +58,10 @@ def rescale : 𝕜ˣ →* (meromorphicGerms 𝕜 0 ≃ₐ[𝕜] meromorphicGerms
 theorem coe_rescale (q : 𝕜ˣ) (φ : meromorphicGerms 𝕜 0) :
     (rescale q φ : Germ (𝓝[≠] (0 : 𝕜)) 𝕜) =
       (φ : Germ (𝓝[≠] (0 : 𝕜)) 𝕜).compTendsto (fun z ↦ (q : 𝕜) * z)
-        (by exact tendsto_mul_left_punctured q) := by
+        (by
+          simpa only [mul_zero] using
+            (continuous_const_mul (q : 𝕜)).continuousAt.tendsto_nhdsNE (x := 0)
+              (mul_right_injective₀ q.ne_zero)) := by
   rw [rescale, AlgEquiv.algHomUnitsEquiv_comp_toHomUnits_apply]
   simp [pullbackMulHom, pullbackMul]
 
