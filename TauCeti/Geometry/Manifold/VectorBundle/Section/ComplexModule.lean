@@ -320,8 +320,7 @@ theorem restrictScalars_mem_differentialOperators_iff {m : ℕ}
       smulCommutator ℂ f D = smulCommutator ℂ (ContMDiffMap.ofReal f.re) D +
         Complex.I • smulCommutator ℂ (ContMDiffMap.ofReal f.im) D := by
     conv_lhs => rw [← ContMDiffMap.ofReal_re_add_I_smul_im f]
-    rw [smulCommutator_add, smulCommutator_smul]
-    rfl
+    rw [smulCommutator_add, smulCommutator_smul, LinearMap.add_apply, LinearMap.smul_apply]
   -- The commutator with a real function `u` is, as a real operator, that of the real operator.
   have hreal (u : C^n⟮I, M; ℝ⟯) (D : Cₛ^n⟮I; F, V⟯ →ₗ[ℂ] Cₛ^n⟮I; F', W⟯) :
       (smulCommutator ℂ (ContMDiffMap.ofReal u) D).restrictScalars ℝ =
@@ -332,8 +331,8 @@ theorem restrictScalars_mem_differentialOperators_iff {m : ℕ}
     refine mem_differentialOperators_zero_iff_smulCommutator.2 fun f ↦ ?_
     have h0 (u : C^n⟮I, M; ℝ⟯) : smulCommutator ℂ (ContMDiffMap.ofReal u) P = 0 :=
       LinearMap.restrictScalars_injective ℝ <| by
-        rw [hreal, smulCommutator_eq_zero_of_mem_differentialOperators_zero hP]
-        rfl
+        rw [hreal, smulCommutator_eq_zero_of_mem_differentialOperators_zero hP,
+          LinearMap.restrictScalars_zero]
     rw [hsplit, h0, h0, smul_zero, add_zero]
   | succ m ih =>
     refine mem_differentialOperators_succ_iff.2 fun f ↦ ?_

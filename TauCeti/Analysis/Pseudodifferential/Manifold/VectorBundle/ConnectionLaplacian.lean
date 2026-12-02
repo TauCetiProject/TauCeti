@@ -43,13 +43,13 @@ let `A` be the realization of `L` in `L²(E, dV)` with domain `H²(M; E)`
   (`isSelfAdjoint_sectionChartSobolevRealization_id_add_complexSmoothRoughLaplacian`,
   `hasCompactResolvent_sectionChartSobolevRealization_id_add_complexSmoothRoughLaplacian`),
   since `L` is a formally self-adjoint elliptic operator of positive order
-  (`CovariantDerivative.integral_inner_id_add_complexSmoothRoughLaplacian`).
+  (`CovariantDerivative.integral_inner_id_add_complexSmoothRoughLaplacian_left_eq_right`).
 * `A` is bounded below by `1`: `‖f‖² ≤ re ⟪A f, f⟫` for `f` in its domain
   (`norm_sq_le_re_inner_sectionChartSobolevRealization_id_add_complexSmoothRoughLaplacian`).
   On a smooth section `u`, `re ⟪A u, u⟫ = ‖u‖² + re ∫ ⟪∇*∇ u, u⟫ dV` and the second term is
   nonnegative (`CovariantDerivative.re_integral_inner_complexSmoothRoughLaplacian_nonneg`); both
   sides are continuous on `H²(M; E)`, in which the smooth sections are dense. In particular `A` is
-  injective (`ker_sectionChartSobolevRealization_id_add_complexSmoothRoughLaplacian`).
+  injective (`ker_sectionChartSobolevRealization_id_add_complexSmoothRoughLaplacian_eq_bot`).
 * So `A` has spectral powers `A^s`, and for every real `s ≥ 0` the domain of `A^s` is the Sobolev
   space `H^{2 s}(M; E)`
   (`domain_posPow_sectionChartSobolevRealization_id_add_complexSmoothRoughLaplacian`),
@@ -192,7 +192,7 @@ theorem isSelfAdjoint_sectionChartSobolevRealization_id_add_complexSmoothRoughLa
     (leviCivitaConnection 𝓘(ℝ, CoordinateSpace n) M) hJ
   exact hLe.isSelfAdjoint_sectionChartSobolevRealization _ he ψ t ρ hρ b hψ hρψ zero_le_two hE
     (cov.id_add_complexSmoothRoughLaplacian_mem_sectionClassicalPseudodifferentialOperators _ hJ)
-    (cov.integral_inner_id_add_complexSmoothRoughLaplacian hJ hE hcov)
+    (cov.integral_inner_id_add_complexSmoothRoughLaplacian_left_eq_right hJ hE hcov)
 
 include hE hcov in
 /-- **The realization of `1 + ∇*∇` has compact resolvent.** -/
@@ -205,7 +205,7 @@ theorem hasCompactResolvent_sectionChartSobolevRealization_id_add_complexSmoothR
     (leviCivitaConnection 𝓘(ℝ, CoordinateSpace n) M) hJ
   exact hLe.hasCompactResolvent_sectionChartSobolevRealization _ he ψ t ρ hρ b hψ hρψ hE
     (cov.id_add_complexSmoothRoughLaplacian_mem_sectionClassicalPseudodifferentialOperators _ hJ)
-    two_pos (cov.integral_inner_id_add_complexSmoothRoughLaplacian hJ hE hcov)
+    two_pos (cov.integral_inner_id_add_complexSmoothRoughLaplacian_left_eq_right hJ hE hcov)
 
 include hE hcov in
 /-- **The realization of `1 + ∇*∇` is bounded below by `1`**: `‖f‖² ≤ re ⟪L f, f⟫` for every `f`
@@ -236,13 +236,14 @@ theorem norm_sq_le_re_inner_sectionChartSobolevRealization_id_add_complexSmoothR
   rw [← ContMDiffSection.inner_toLp] at hu
   rw [sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hL hψ hρψ (by norm_num),
     sectionChartSobolevSpaceZeroEquivLpSection_toSectionChartSobolevSpace,
-    sectionChartSobolevToLpSection_toSectionChartSobolevSpace, LinearMap.add_apply,
-    LinearMap.id_apply, map_add, inner_add_left, map_add, @norm_sq_eq_re_inner ℂ]
+    sectionChartSobolevToLpSection_toSectionChartSobolevSpace]
+  simp only [LinearMap.add_apply, LinearMap.id_apply, map_add, inner_add_left]
+  rw [@norm_sq_eq_re_inner ℂ]
   linarith
 
 include hE hcov in
 /-- **The realization of `1 + ∇*∇` is injective**, being bounded below by `1`. -/
-theorem ker_sectionChartSobolevRealization_id_add_complexSmoothRoughLaplacian :
+theorem ker_sectionChartSobolevRealization_id_add_complexSmoothRoughLaplacian_eq_bot :
     (sectionChartSobolevRealization hasSmoothPositiveDensity_riemannianVolume he ψ t ρ hρ b hψ hρψ
       he ψ t ρ hρ b hψ hρψ (LinearMap.id +
         cov.complexSmoothRoughLaplacian (leviCivitaConnection 𝓘(ℝ, CoordinateSpace n) M) hJ)
@@ -282,8 +283,8 @@ theorem domain_posPow_sectionChartSobolevRealization_id_add_complexSmoothRoughLa
       (cov.norm_sq_le_re_inner_sectionChartSobolevRealization_id_add_complexSmoothRoughLaplacian hJ
         hE hcov he ψ t ρ hρ b hψ hρψ f))
     (cov.id_add_complexSmoothRoughLaplacian_mem_sectionClassicalPseudodifferentialOperators _ hJ)
-    (cov.ker_sectionChartSobolevRealization_id_add_complexSmoothRoughLaplacian hJ hE hcov he ψ t ρ
-      hρ b hψ hρψ) s
+    (cov.ker_sectionChartSobolevRealization_id_add_complexSmoothRoughLaplacian_eq_bot hJ hE hcov he
+      ψ t ρ hρ b hψ hρψ) s
 
 end Realization
 
