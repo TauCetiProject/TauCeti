@@ -97,8 +97,8 @@ theorem lTensor {f : B →ₐ[R] D} (hf : f.FaithfullyFlat) :
     (Algebra.TensorProduct.lTensor (S := S) A f).FaithfullyFlat := by
   algebraize [f.toRingHom, (Algebra.TensorProduct.lTensor (S := A) A f).toRingHom]
   let e : A ⊗[R] D ≃ₐ[A ⊗[R] B] (A ⊗[R] B) ⊗[B] D :=
-    { __ := (Algebra.IsPushout.cancelBaseChangeAlg _ _ _ _ _).symm,
-      commutes' x := congr($(Algebra.IsPushout.cancelBaseChange_symm_comp_lTensor R B D A) x) }
+    .ofCommutes (Algebra.IsPushout.cancelBaseChangeAlg _ _ _ _ _).symm.toRingEquiv fun x ↦
+      congr($(Algebra.IsPushout.cancelBaseChange_symm_comp_lTensor R B D A) x)
   exact Module.FaithfullyFlat.of_linearEquiv _ _ e.toLinearEquiv
 
 end lTensor

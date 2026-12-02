@@ -211,7 +211,7 @@ private theorem norm_discSeries_le (c : AnalyticStage p h E) : ‖discSeries c�
 
 omit [CompleteSpace E] in
 private theorem norm_discSeries_comp_le (c : AnalyticStage p h E) :
-    ‖(discSeries c).comp ((PadicInt.discHomeomorph p h).symm : C(ℤ_[p], ZMod (p ^ h) × ℤ_[p]))‖ ≤
+    ‖(discSeries c).comp (PadicInt.discHomeomorph p h).symm.toContinuousMap‖ ≤
       ‖c‖ :=
   (ContinuousMap.norm_le _ (norm_nonneg c)).mpr fun _ ↦
     ((discSeries c).norm_coe_le_norm _).trans (norm_discSeries_le c)
@@ -223,7 +223,7 @@ function equal to `∑ₙ wⁿ • c(a, n)` on the disc `a + pʰℤ_p`, where `w
 linear over every scalar ring `S` acting on `E` compatibly with `ℤ_p`. -/
 noncomputable def eval : AnalyticStage p h E →L[S] C(ℤ_[p], E) :=
   let L : AnalyticStage p h E →ₗ[S] C(ℤ_[p], E) :=
-    { toFun c := (discSeries c).comp (PadicInt.discHomeomorph p h).symm
+    { toFun c := (discSeries c).comp (PadicInt.discHomeomorph p h).symm.toContinuousMap
       map_add' c d := by
         ext x
         simp only [ContinuousMap.comp_apply, ContinuousMap.add_apply,

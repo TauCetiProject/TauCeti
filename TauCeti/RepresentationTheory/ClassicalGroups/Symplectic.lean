@@ -179,7 +179,7 @@ theorem stdSymplecticBilinForm_comp_stdSymplecticRep (g : Matrix.symplecticGroup
     (stdSymplecticBilinForm k n).comp (g : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) k).mulVecLin
         (g : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) k).mulVecLin =
       stdSymplecticBilinForm k n := by
-  rw [stdSymplecticBilinForm, ← Matrix.toLin'_apply', Matrix.toBilin'_comp]
+  rw [stdSymplecticBilinForm, Matrix.toBilin'_comp]
   rw [(SymplecticGroup.mem_iff' (l := Fin n) (R := k)).mp g.property]
 
 /-- The standard symplectic pairing is invariant under the standard action. -/
@@ -209,7 +209,7 @@ theorem toMatrix'_mem_symplecticGroup_iff
     LinearMap.toMatrix' f ∈ Matrix.symplecticGroup (Fin n) k ↔
       BilinForm.IsIsometry (stdSymplecticBilinForm k n) f := by
   rw [SymplecticGroup.mem_iff', ← Matrix.toBilin'.injective.eq_iff, ← Matrix.toBilin'_comp,
-    Matrix.toLin'_toMatrix', ← stdSymplecticBilinForm, BilinForm.isIsometry_iff_comp]
+    LinearMap.mulVecLin_toMatrix', ← stdSymplecticBilinForm, BilinForm.isIsometry_iff_comp]
 
 attribute [local instance 100] LieRing.ofAssociativeRing in
 /-- A matrix acts by an endomorphism in the symplectic Lie algebra of the standard alternating
@@ -221,7 +221,7 @@ theorem toLin'_mem_skewAdjointLieSubalgebra_stdSymplecticBilinForm_iff
       A ∈ LieAlgebra.Symplectic.sp (Fin n) k := by
   rw [LieAlgebra.Symplectic.sp, mem_skewAdjointMatricesLieSubalgebra,
     mem_skewAdjointMatricesSubmodule, Matrix.IsSkewAdjoint, ← isAdjointPair_toLinearMap₂',
-    map_neg]
+    ← Matrix.toLin'_apply', ← Matrix.toLin'_apply', map_neg]
   -- `skewAdjointLieSubalgebra B` has underlying submodule `B.skewAdjointSubmodule`, and
   -- `stdSymplecticBilinForm k n` is `Matrix.toLinearMap₂' k (Matrix.J (Fin n) k)`.
   exact (stdSymplecticBilinForm k n).mem_skewAdjointSubmodule (Matrix.toLin' A)
@@ -322,7 +322,7 @@ theorem char_stdSymplecticRep (g : Matrix.symplecticGroup (Fin n) k) :
     (stdSymplecticRep k n).character g =
       Matrix.trace (g : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) k) := by
   rw [Representation.character, stdSymplecticRep_apply, ← Matrix.toLin'_apply']
-  exact Matrix.trace_toLin'_eq (g : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) k)
+  exact Matrix.trace_mulVecLin_eq (g : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) k)
 
 /-- The bundled standard symplectic character is the matrix trace. -/
 @[simp]
@@ -363,7 +363,7 @@ theorem exists_map_stdSymplecticRep_eq {U₁ U₂ : Submodule k ((Fin n ⊕ Fin 
       Matrix.symplecticGroup (Fin n) k :=
     (toMatrix'_mem_symplecticGroup_iff k n).mpr (BilinForm.isIsometry_iff.mpr fun x y => by simp)
   refine ⟨⟨_, hA⟩, ?_⟩
-  rw [stdSymplecticRep_apply, ← Matrix.toLin'_apply', Matrix.toLin'_toMatrix', hg]
+  simpa only [stdSymplecticRep_apply, LinearMap.mulVecLin_toMatrix'] using hg
 
 /-- **The invariant bilinear forms of the symplectic group.** Over a field, a bilinear form on
 `k^(2n)` invariant under the standard action of `Sp₂ₙ(k)` is a scalar multiple of the standard
@@ -379,7 +379,7 @@ theorem exists_eq_smul_stdSymplecticBilinForm {B : LinearMap.BilinForm k ((Fin n
     (toMatrix'_mem_symplecticGroup_iff k n).mpr
       ((isAlt_stdSymplecticBilinForm k n).isIsometry_transvection v)
   have h := hB.isIsometry ⟨_, hτ⟩
-  rwa [stdSymplecticRep_apply, ← Matrix.toLin'_apply', Matrix.toLin'_toMatrix'] at h
+  simpa only [stdSymplecticRep_apply, LinearMap.mulVecLin_toMatrix'] using h
 
 /-- **The invariant bilinear forms of the symplectic group**: over a field, the bilinear forms on
 `k^(2n)` invariant under `Sp₂ₙ(k)` are the multiples of the standard symplectic form, so they form

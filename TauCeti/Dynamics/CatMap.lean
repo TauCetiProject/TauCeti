@@ -269,8 +269,7 @@ from the traces of the actions of its iterates on singular homology, is
 `(1 - 3 t + t ^ 2) / (1 - t) ^ 2 = 1 - t - 2 t ^ 2 - 3 t ^ 3 - ⋯`, the dynamical zeta function
 `TauCeti.subst_exp_finsum_sign_det_id_sub_fixedPointDerivative_iterate_catMapUnit_smul`. -/
 theorem lefschetzZeta_smulVecHom_catMap :
-    (catMap.smulVecHom (AddCircle p) :
-        C(Fin 2 → AddCircle p, Fin 2 → AddCircle p)).lefschetzZeta ℚ =
+    (catMap.smulVecHom (AddCircle p)).toContinuousMap.lefschetzZeta ℚ =
       PowerSeries.mk fun n ↦ if n = 0 then 1 else -(n : ℚ) := by
   rw [← subst_exp_two_sub_trace_catMap_pow,
     catMap.lefschetzZeta_smulVecHom ℚ (Fact.out : 0 < p).ne']

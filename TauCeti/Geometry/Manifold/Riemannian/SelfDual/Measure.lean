@@ -64,8 +64,9 @@ theorem integral_inner_self_eq_two_mul_sub (o : Manifold.Orientation I M (Fin (k
   have hconv {φ : SmoothForm I M ℝ k} (hφ : φ ∈ compactlySupportedForms I M k) :=
     integralTopForm_smul_riemannianVolumeForm o
       (φ.isSmoothForm.contMDiff_alternatingFormInner φ.isSmoothForm).continuous
-      (HasCompactSupport.mono' ((mem_compactlySupportedForms I).mp hφ) fun x hx ↦
-        subset_tsupport _ fun h ↦ hx (by simp only [h]; exact LinearMap.map_zero₂ _ _))
+      (by
+        simpa only [formMetric_inner] using (formMetric I M k).hasCompactSupport_inner
+          (η := φ.val) (.inl ((mem_compactlySupportedForms I).mp hφ)))
   have h₁ := integralTopForm_inner_self_smul_riemannianVolumeForm_eq_add o hα
   have h₂ := integralTopForm_wedge_self o hk hα
   rw [hconv (selfDualPart_mem_compactlySupportedForms o hα),

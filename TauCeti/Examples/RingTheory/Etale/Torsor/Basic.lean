@@ -92,7 +92,8 @@ kernel of the restriction map `Gal(L/K) → Gal(M/K)`, which acts `M`-linearly b
 example (K M L : Type*) [Field K] [Field M] [Field L] [Algebra K M] [Algebra K L] [Algebra M L]
     [IsScalarTower K M L] [IsGalois K M] [FiniteDimensional K M] [IsGalois K L]
     [FiniteDimensional K L] :
-    haveI := smulCommClass_ker (π := AlgEquiv.restrictNormalHom (F := K) (K₁ := L) M)
+    haveI := smulCommClass_ker (B := M) (B' := L)
+      (π := AlgEquiv.restrictNormalHom (F := K) (K₁ := L) M)
       fun g m ↦ (AlgEquiv.restrictNormal_commutes g M m).symm
     IsFiniteEtaleTorsor (AlgEquiv.restrictNormalHom (F := K) (K₁ := L) M).ker M L :=
   IsFiniteEtaleTorsor.of_surjective (A := K) (AlgEquiv.restrictNormalHom_surjective L)

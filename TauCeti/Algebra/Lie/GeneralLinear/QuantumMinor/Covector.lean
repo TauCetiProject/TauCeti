@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.GeneralLinear.QuantumMinor.Comatrix
 public import Mathlib.Algebra.Lie.OfAssociative
+import TauCeti.Algebra.Lie.GeneralLinear.QuantumMinor.Border
 
 /-!
 # Covector commutators of quantum minors
@@ -16,6 +17,9 @@ contains `c`. If it occurs once, the commutator deletes that column and contract
 cofactors with the covector on the right. This is the cofactor rule used when a quantum minor
 is bordered by a covector. The normalization is that of L. Alpöge's covector commutator in
 `Formalism/HermitianCurvature/StatementQr.lean`.
+
+Contracting a row of the quantum comatrix with a covector, the covector moves from the left
+to the right of the row at the cost of raising the spectral parameter by one.
 -/
 
 public section
@@ -70,5 +74,18 @@ theorem quantumMinor_lie_covector (E : Matrix ι ι A) (hE : E.HasMatrixUnitLieR
     rw [add_lie (L := A) (M := A), hscalar, hη i k, ite_eq_left rfl, zero_add]
   rw [← hentry]
   simp only [Ring.lie_def, mul_sub, ← mul_assoc, hC.eq]
+
+/-- Move a covector from the left to the right of a row of the quantum comatrix by increasing
+the spectral parameter by one. This is the comatrix form of
+`Matrix.sum_covector_mul_quantumMinor_eq`. -/
+theorem sum_covector_mul_quantumComatrix_eq (E : Matrix (Fin (n + 1)) (Fin (n + 1)) A) (u : K)
+    (d : Fin (n + 1)) (η : Fin (n + 1) → A)
+    (hη : ∀ a b c, ⁅E a b, η c⁆ = if b = c then η a else 0) :
+    ∑ i, η i * E.quantumComatrix (u - 1) d i = ∑ i, E.quantumComatrix u d i * η i := by
+  have h := E.sum_covector_mul_quantumMinor_eq u id (d.removeNth id) η
+    (fun r j s _ ↦ hη r (d.removeNth id j) s)
+  have h' := congrArg ((-1 : ℤ) ^ d.val • ·) h
+  simpa only [quantumComatrix_apply, mul_smul_comm, smul_mul_assoc, Finset.smul_sum,
+    smul_smul, ← pow_add, id_eq] using h'
 
 end Matrix

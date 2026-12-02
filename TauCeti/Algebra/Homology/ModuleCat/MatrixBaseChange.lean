@@ -96,7 +96,7 @@ noncomputable def matrixBaseChange : HomologicalComplex (ModuleCat K) s where
     exact map_zero _
   d_comp_d' i j k _ _ := by
     ext1
-    simp [← Matrix.toLin'_mul, ← Matrix.map_mul, toMatrix_d_mul_toMatrix_d]
+    simp [← Matrix.mulVecLin_mul, ← Matrix.map_mul, toMatrix_d_mul_toMatrix_d]
 
 /-- The module of the coordinate base change in degree `i` is `Kⁿ⁽ⁱ⁾`. -/
 theorem matrixBaseChange_X (i : ι) :
@@ -156,7 +156,8 @@ noncomputable def matrixBaseChangeMap (f : D ⟶ C) :
   f i := ModuleCat.ofHom (Matrix.toLin' ((LinearMap.toMatrix (e i) (c i) (f.f i).hom).map φ))
   comm' i j _ := by
     ext1
-    simp only [matrixBaseChange, ModuleCat.hom_comp, ModuleCat.hom_ofHom, ← Matrix.toLin'_mul,
+    simp only [matrixBaseChange, ModuleCat.hom_comp, ModuleCat.hom_ofHom, Matrix.toLin'_apply',
+      ← Matrix.mulVecLin_mul,
       ← Matrix.map_mul, ← LinearMap.toMatrix_comp]
     rw [← ModuleCat.hom_comp, ← ModuleCat.hom_comp, f.comm]
 

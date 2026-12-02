@@ -167,7 +167,7 @@ theorem isSimpleSphere_nodalCubic : IsSimpleSphere nodalCubic := by
 as its parametrizing polynomials have degree `3`. -/
 theorem sphereIntegral_fubiniStudyForm_nodalCubic :
     let u : C(OnePoint ℂ, ComplexProjectiveSpace 2) :=
-      ((ComplexProjectiveSpace.homeomorphProjectivization 2).symm : C(_, _)).comp
+      (ComplexProjectiveSpace.homeomorphProjectivization 2).symm.toContinuousMap.comp
         ⟨nodalCubic, contMDiff_nodalCubic.continuous⟩
     sphereIntegral (ComplexProjectiveSpace.fubiniStudyForm 2).val (u ∞)
       (HomotopyGroup.map u rfl ⟦riemannSphereSquare⟧) = 3 := by
@@ -278,7 +278,7 @@ theorem not_isSimpleSphere_doubleLine : ¬IsSimpleSphere doubleLine := by
 class has Fubini–Study area `1`, the area of a line. -/
 theorem sphereIntegral_fubiniStudyForm_line :
     let u : C(OnePoint ℂ, ComplexProjectiveSpace 2) :=
-      ((ComplexProjectiveSpace.homeomorphProjectivization 2).symm : C(_, _)).comp
+      (ComplexProjectiveSpace.homeomorphProjectivization 2).symm.toContinuousMap.comp
         ⟨line, contMDiff_line.continuous⟩
     sphereIntegral (ComplexProjectiveSpace.fubiniStudyForm 2).val (u ∞)
       (HomotopyGroup.map u rfl ⟦riemannSphereSquare⟧) = 1 := by
@@ -291,7 +291,7 @@ theorem sphereIntegral_fubiniStudyForm_line :
 its class has Fubini–Study area `2`, twice the area of the line, as it covers the line twice. -/
 theorem sphereIntegral_fubiniStudyForm_doubleLine :
     let u : C(OnePoint ℂ, ComplexProjectiveSpace 2) :=
-      ((ComplexProjectiveSpace.homeomorphProjectivization 2).symm : C(_, _)).comp
+      (ComplexProjectiveSpace.homeomorphProjectivization 2).symm.toContinuousMap.comp
         ⟨doubleLine, contMDiff_doubleLine.continuous⟩
     sphereIntegral (ComplexProjectiveSpace.fubiniStudyForm 2).val (u ∞)
       (HomotopyGroup.map u rfl ⟦riemannSphereSquare⟧) = 2 := by

@@ -98,7 +98,7 @@ theorem finite_fiber_orbitRel_map_of_isFiniteRelIndex {H K : Subgroup G}
     (h : H ≤ K) [H.IsFiniteRelIndex K] (p : orbitRel.Quotient K X) :
     Finite {q : orbitRel.Quotient H X //
       Setoid.map_of_le (TauCeti.MulAction.orbitRel_le_of_subgroup_le (X := X) h) q = p} := by
-  induction p using Quotient.inductionOn' with
+  induction p using Quotient.inductionOn with
   | h x =>
     have : (H.subgroupOf K).FiniteIndex := inferInstance
     have : Finite (K ⧸ H.subgroupOf K) := inferInstance

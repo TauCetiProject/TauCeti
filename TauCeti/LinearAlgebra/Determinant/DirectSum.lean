@@ -278,7 +278,7 @@ theorem detLineCongr_prodAssoc_detLineProdEquiv
       have h₃ : (LinearEquiv.prodAssoc K U V W).toLinearMap ∘ₗ LinearMap.inr K (U × V) W =
           LinearMap.inr K U (V × W) ∘ₗ LinearMap.inr K V W := by ext <;> simp
       simp only [LinearEquiv.coe_detLineCongr, LinearMap.rTensor_tmul, LinearMap.lTensor_tmul,
-        assoc_tmul, LinearEquiv.coe_coe, coe_detLineProdEquiv_tmul_eq_mul, map_mul,
+        assoc_tmul, LinearEquiv.coe_toLinearMap, coe_detLineProdEquiv_tmul_eq_mul, map_mul,
         ← AlgHom.comp_apply, ExteriorAlgebra.map_comp_map, h₁, h₂, h₃, mul_assoc]
 
 /-- Associativity of `TauCeti.detLineProdEquiv` transported along splittings `X ≃ U × V`,
@@ -304,12 +304,12 @@ private theorem detLineCongr_detLineProdEquiv_assoc_of_equiv {X X' Y Z : Type*} 
       detLineProdEquiv K X W (κ₁.symm.detLineCongr.toLinearMap.rTensor _ s) =
         (κ₁.symm.prodCongr (.refl K W)).detLineCongr (detLineProdEquiv K _ W s) := by
     rw [detLineCongr_prodCongr_detLineProdEquiv, LinearEquiv.detLineCongr_refl,
-      ← LinearEquiv.rTensor, ← LinearEquiv.coe_rTensor, LinearEquiv.coe_coe]
+      ← LinearEquiv.rTensor, ← LinearEquiv.coe_rTensor, LinearEquiv.coe_toLinearMap]
   have hX' (s : detLine K U ⊗[K] detLine K (V × W)) :
       detLineProdEquiv K U X' (κ₂.symm.detLineCongr.toLinearMap.lTensor _ s) =
         ((LinearEquiv.refl K U).prodCongr κ₂.symm).detLineCongr (detLineProdEquiv K U _ s) := by
     rw [detLineCongr_prodCongr_detLineProdEquiv, LinearEquiv.detLineCongr_refl,
-      ← LinearEquiv.lTensor, ← LinearEquiv.coe_lTensor, LinearEquiv.coe_coe]
+      ← LinearEquiv.lTensor, ← LinearEquiv.coe_lTensor, LinearEquiv.coe_toLinearMap]
   rw [LinearEquiv.coe_trans, LinearEquiv.coe_trans, LinearMap.rTensor_comp_apply,
     LinearMap.lTensor_comp_apply, hX, hX', ← detLineCongr_prodAssoc_detLineProdEquiv]
   simpa only [LinearEquiv.detLineCongr_trans, LinearEquiv.trans_apply,
@@ -430,7 +430,7 @@ theorem detLineDualProdEquiv_assoc (φ₁ : Dual K (detLine K V₁)) (φ₂ : Du
     | tmul c₁ c₂ =>
       have h := detLineCongr_prodAssoc_detLineProdEquiv ((c₁ ⊗ₜ c₂) ⊗ₜ c₃)
       simp only [LinearMap.rTensor_tmul, LinearMap.lTensor_tmul, assoc_tmul,
-        LinearEquiv.coe_coe] at h
+        LinearEquiv.coe_toLinearMap] at h
       simp [h, mul_assoc]
 
 /-- **Associativity of `TauCeti.detLineTensorDualProdEquiv`.** The two ways of gathering
@@ -464,7 +464,7 @@ theorem congr_detLineCongr_prodAssoc_detLineTensorDualProdEquiv
           | tmul a₃ φ₃ =>
             have h := detLineCongr_prodAssoc_detLineProdEquiv ((a₁ ⊗ₜ a₂) ⊗ₜ a₃)
             simp only [LinearMap.rTensor_tmul, LinearMap.lTensor_tmul, assoc_tmul,
-              LinearEquiv.coe_coe] at h
+              LinearEquiv.coe_toLinearMap] at h
             have hφ : (LinearEquiv.prodAssoc K V₁ V₂ V₃).detLineCongr.symm.dualMap
                 (detLineDualProdEquiv K (V₁ × V₂) V₃
                   (detLineDualProdEquiv K V₁ V₂ (φ₁ ⊗ₜ φ₂) ⊗ₜ φ₃)) =
@@ -472,9 +472,9 @@ theorem congr_detLineCongr_prodAssoc_detLineTensorDualProdEquiv
                   (φ₁ ⊗ₜ detLineDualProdEquiv K V₂ V₃ (φ₂ ⊗ₜ φ₃)) := by
               refine LinearMap.ext fun w ↦ ?_
               rw [LinearEquiv.dualMap_apply, detLineDualProdEquiv_assoc, LinearMap.comp_apply,
-                LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
+                LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
             simp only [LinearMap.rTensor_tmul, LinearMap.lTensor_tmul, assoc_tmul,
-              LinearEquiv.coe_coe, detLineTensorDualProdEquiv_tmul, congr_tmul, h, hφ]
+              LinearEquiv.coe_toLinearMap, detLineTensorDualProdEquiv_tmul, congr_tmul, h, hφ]
 
 /-- **Associativity of `TauCeti.detLineTensorDualProdEquiv` along kernel isomorphisms.** Gather
 three factors in the two orders, transporting the partial products along isomorphisms
@@ -510,7 +510,7 @@ theorem rTensor_detLineCongr_detLineTensorDualProdEquiv_assoc {U₁₂ U₂₃ W
   -- Reassociate the gathering isomorphisms.
   have hA := congr_detLineCongr_prodAssoc_detLineTensorDualProdEquiv ((x₁ ⊗ₜ x₂) ⊗ₜ x₃)
   simp only [LinearMap.rTensor_tmul, LinearMap.lTensor_tmul, assoc_tmul,
-    LinearEquiv.coe_coe] at hA
+    LinearEquiv.coe_toLinearMap] at hA
   rw [← n₁, ← n₂, ← hA]
   generalize detLineTensorDualProdEquiv K (U₁ × U₂) (V₁ × V₂) U₃ V₃ _ = z
   -- The isomorphisms compose to the same isomorphism `(U₁ × U₂) × U₃ ≃ W'`.
@@ -877,7 +877,7 @@ private theorem dualDistribEquiv_symm_dualMap_detLineCokerProdMap_of_forall
   rw [LinearEquiv.symm_apply_eq]
   refine LinearMap.ext fun t ↦ ?_
   rw [hΦ, LinearEquiv.apply_symm_apply]
-  simp only [LinearEquiv.dualMap_apply, LinearMap.comp_apply, LinearEquiv.coe_coe, h]
+  simp only [LinearEquiv.dualMap_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, h]
 
 end
 
@@ -910,15 +910,16 @@ private theorem dualDistribEquiv_symm_dualMap_detLineCokerProdMap
         (TensorProduct.comm K _ _).toLinearMap)
       ((-1 : K) ^ (finrank K (N ⧸ range f) * finrank K (N' ⧸ range g)) •
         (TensorProduct.comm K _ _).toLinearMap) (fun t ↦ ?_) (fun ψ s ↦ ?_) φ,
-    LinearMap.smul_apply, LinearEquiv.coe_coe]
+    LinearMap.smul_apply, LinearEquiv.coe_toLinearMap]
   · have h := detLineCongr_detLineCokerProdMap f g e he ((TensorProduct.comm K _ _).symm t)
     rw [LinearEquiv.apply_symm_apply, TensorProduct.comm_symm] at h
-    rw [LinearEquiv.symm_apply_eq, LinearMap.smul_apply, LinearEquiv.coe_coe, map_smul, map_smul,
+    rw [LinearEquiv.symm_apply_eq, LinearMap.smul_apply, LinearEquiv.coe_toLinearMap, map_smul,
+        map_smul,
       h, smul_smul, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_smul]
   -- `dualDistribEquiv` commutes with exchanging the tensor factors (`dualDistrib_apply_comm`).
-  · simp only [LinearMap.smul_apply, map_smul, LinearEquiv.coe_coe]
+  · simp only [LinearMap.smul_apply, map_smul, LinearEquiv.coe_toLinearMap]
     congr 1
-    simpa only [← toLinearMap_dualDistribEquiv, LinearEquiv.coe_coe] using
+    simpa only [← toLinearMap_dualDistribEquiv, LinearEquiv.coe_toLinearMap] using
       (TensorProduct.dualDistrib_apply_comm ψ s).symm
 
 variable [FiniteDimensional K (N'' ⧸ range k)]
@@ -979,10 +980,11 @@ private theorem assoc_rTensor_dualDistribEquiv_symm_dualMap_detLineCokerProdMap
       | tmul a b =>
         have hx := detLineCongr_detLineCokerProdMap_assoc f g k e he ((a ⊗ₜ b) ⊗ₜ c)
         simp only [LinearMap.rTensor_tmul, LinearMap.lTensor_tmul, assoc_tmul,
-          LinearEquiv.coe_coe] at hx
+          LinearEquiv.coe_toLinearMap] at hx
         -- Both sides evaluate to the product of `d₁ a`, `d₂ b` and `d₃ c`, in different orders.
         simp only [LinearEquiv.trans_symm, LinearEquiv.symm_rTensor, LinearEquiv.symm_symm,
-          LinearEquiv.dualMap_symm, LinearEquiv.coe_coe, LinearEquiv.trans_apply, assoc_symm_tmul,
+          LinearEquiv.dualMap_symm, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
+              assoc_symm_tmul,
           LinearEquiv.rTensor_tmul, LinearEquiv.dualMap_apply, LinearEquiv.symm_apply_apply,
           dualDistribEquiv_tmul_tmul, LinearEquiv.detLineCongr_symm, LinearEquiv.symm_lTensor,
           LinearEquiv.lTensor_tmul, hx]
@@ -1047,7 +1049,8 @@ theorem detLineProdMapEquiv_tmul (u : Fin (finrank K (ker f)) → ker f)
   simp only [detLineProdMapEquiv, LinearEquiv.trans_apply, congr_tmul,
     LinearEquiv.smulOfNeZero_apply, map_smul, detLineKerProdMap_apply f g u w hβ, smul_tmul',
     map_lTensor_eval_tensorTensorTensorComm_tmul, ← toLinearMap_dualDistribEquiv,
-    LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply, LinearEquiv.dualMap_apply, hγ', smul_smul]
+    LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, LinearEquiv.dualMap_apply, hγ',
+        smul_smul]
   rw [mul_comm]
 
 /-- **Exchanging the summands of a direct sum** multiplies `LinearMap.detLineProdMapEquiv` by
@@ -1276,7 +1279,7 @@ private theorem detLineKerProdMap_detLineCongr_prodCongr
       (e₁.ofSubmodules _ _ (f.map_ker_eq_ker_of_comp_eq e₁.surjective e₂.injective hf)).prodCongr
         (e₁'.ofSubmodules _ _ (g.map_ker_eq_ker_of_comp_eq e₁'.surjective e₂'.injective hg)) := by
     ext x <;> simp [he]
-  rw [← TensorProduct.toLinearMap_congr, LinearEquiv.coe_coe,
+  rw [← TensorProduct.toLinearMap_congr, LinearEquiv.coe_toLinearMap,
     ← detLineCongr_prodCongr_detLineProdEquiv, ← hκ]
   simp only [LinearEquiv.detLineCongr_trans, LinearEquiv.trans_apply]
 
@@ -1334,7 +1337,7 @@ private theorem detLineProdMapEquiv_detLineCongrKerCoker
   | tmul β φ =>
     have hC := detLineCongr_detLineCokerProdMap_prodCongr f g e₁ e₂ e₁' e₂' hf hg c hc
     have hD := dualDistribEquiv_symm_dualMap_detLineCokerProdMap_of_forall f g f' g' c _ _
-      (fun t ↦ by rw [LinearEquiv.symm_apply_eq, hC, LinearEquiv.coe_coe,
+      (fun t ↦ by rw [LinearEquiv.symm_apply_eq, hC, LinearEquiv.coe_toLinearMap,
         LinearEquiv.apply_symm_apply])
       (dualDistribEquiv_map_symm_dualMap_apply
         (Submodule.Quotient.equiv _ _ e₂

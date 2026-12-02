@@ -188,7 +188,7 @@ theorem initialJetEquivOfEqEBall_toLinearMap (E : LinearEquation U n) {c a : ℂ
     (hU : (U : Set ℂ) = Metric.eball c r) (ha : a ∈ U) :
     (E.initialJetEquivOfEqEBall hU ha).toLinearMap = E.initialJet ha :=
   LinearMap.ext fun f ↦ by
-    rw [LinearEquiv.coe_coe, E.initialJetEquivOfEqEBall_apply hU ha]
+    rw [LinearEquiv.coe_toLinearMap, E.initialJetEquivOfEqEBall_apply hU ha]
 
 /-- `E.initialJet ha` is a left inverse to `(E.initialJetEquivOfEqEBall hU ha).symm`. -/
 @[simp]
@@ -476,7 +476,7 @@ private theorem hasDerivAt_secondOrder_vec_at {f g w : ℂ → ℂ} {U : Set ℂ
   fin_cases i
   · simpa [secondOrderMatrix_mulVec] using (hw.differentiableAt (hU.mem_nhds hz)).hasDerivAt
   · refine (hwd.differentiableAt (hU.mem_nhds hz)).hasDerivAt.congr_deriv ?_
-    simp only [LinearMap.coe_toContinuousLinearMap', Matrix.toLin'_apply,
+    simp only [LinearMap.coe_toContinuousLinearMap', Matrix.toLin'_apply', Matrix.mulVecLin_apply,
       secondOrderMatrix_mulVec, Pi.add_apply, Fin.mk_one, Fin.isValue, one_ne_zero, ↓reduceIte]
     linear_combination hode
 

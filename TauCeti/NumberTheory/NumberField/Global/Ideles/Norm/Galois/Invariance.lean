@@ -72,12 +72,29 @@ theorem ideleNormMap_smul (σ : L ≃ₐ[K] L) (x : IdeleGroup (𝓞 L) L) :
     simp only [ideleExtension_ideleNormMap, ← idele_smul_def, smul_smul]
     exact Fintype.prod_equiv (Equiv.mulRight ρ) _ _ fun _ ↦ rfl
   -- `σ` fixes `F`, so it is also an `F`-automorphism, acting on ideles in the same way.
-  let σ' : L ≃ₐ[F] L := { σ.toRingEquiv with commutes' := fun r ↦ r.property σ }
+  let σ' : L ≃ₐ[F] L := AlgEquiv.ofCommutes σ.toRingEquiv fun r ↦ r.property σ
   have hσ : σ • x = σ' • x := Units.ext <| by
     -- Both actions are transport of adeles along the same ring automorphism of `L`.
     rw [coe_idele_smul, coe_idele_smul, adeleGaloisAction_apply, adeleGaloisAction_apply]
   rw [← ideleNormMap_comp K F L]
   simp only [ContinuousMonoidHom.coe_comp, Function.comp_apply, hσ, hF]
+
+/-- The quotient of an idele by its Galois translate has relative norm one. -/
+theorem _root_.AlgEquiv.div_smul_mem_normOneIdeles (σ : L ≃ₐ[K] L) (x : IdeleGroup (𝓞 L) L) :
+    x / σ • x ∈ normOneIdeles K L := by
+  simp [map_div]
+
+/-- The homomorphism `x ↦ x / σ(x)` from the ideles to the relative norm-one ideles. -/
+noncomputable def _root_.AlgEquiv.normOneIdeleDivSmul (σ : L ≃ₐ[K] L) :
+    IdeleGroup (𝓞 L) L →* normOneIdeles K L :=
+  (MonoidHom.id (IdeleGroup (𝓞 L) L) /
+    MulDistribMulAction.toMonoidHom (IdeleGroup (𝓞 L) L) σ).codRestrict _
+    σ.div_smul_mem_normOneIdeles
+
+/-- The underlying idele of the image of `x` is `x / σ(x)`. -/
+@[simp]
+theorem _root_.AlgEquiv.coe_normOneIdeleDivSmul_apply (σ : L ≃ₐ[K] L) (x : IdeleGroup (𝓞 L) L) :
+    (σ.normOneIdeleDivSmul x : IdeleGroup (𝓞 L) L) = x / σ • x := (rfl)
 
 /-- **The idele norm is invariant under automorphisms**: for an extension of number fields `L/K`
 and `σ ∈ Aut(L/K)`, the idele norm of `σ • x` is that of `x`. For a CM field and complex

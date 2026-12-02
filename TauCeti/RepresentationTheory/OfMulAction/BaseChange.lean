@@ -48,7 +48,7 @@ theorem invariantsBaseChangeMap_ofMulAction_bijective :
   -- After `e`, the comparison map is the identification of the two orbit-sum bases.
   have h : e.toLinearMap ∘ₗ invariantsBaseChangeMap (ofMulAction k I X) = f.toLinearMap := by
     refine β.ext fun ω ↦ ?_
-    simp only [f, LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe,
+    simp only [f, LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
       Module.Basis.equiv_apply, _root_.Equiv.refl_apply]
     ext x
     simp only [e, β, Module.Basis.baseChange_apply, Equiv.coe_invariantsLinearEquiv_apply,
