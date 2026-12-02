@@ -65,8 +65,10 @@ over `(a, ∞) × [0, 1]` with `a ≥ max T₀ 0` is at most the energy of `u` o
   contractible in `M`) are isolated — in particular when `H_q` is `C²` on a Hausdorff boundaryless
   manifold and each such orbit starts at a nondegenerate fixed point of
   `timeDependentFlowOf X_{H_q} 0 1` — uniform and pointwise convergence of `t ↦ u(φ_q(±s, t))` to
-  a single `1`-periodic orbit `y_q` of `H_q`
-  (`exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of_isolated`,
+  a single `1`-periodic orbit `y_q` of `H_q`, again also for a map defined only on an open set
+  containing the part `±s > a` of the end
+  (`exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of_isOpen`,
+  `exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of_isolated`,
   `exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of_isCompact`,
   `exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer`, and their contractible
   counterparts
@@ -394,6 +396,82 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer
 
 /-! #### Convergence of the ends to isolated and nondegenerate orbits -/
 
+/-- **Convergence of an end of a Floer solution in a manifold to an isolated orbit.** Let `ω` be a
+nondegenerate two-form on a finite-dimensional manifold `M`, `K` equal to `H_q(t) dt` beyond `T₀`
+on an end `q` for a `1`-periodic `C¹` Hamiltonian `H_q`, and `u` a `C¹` map on an open set `U`
+containing the part `±s > a` of the end `q`, with image in a compact set `B ⊆ M`, solving
+`(du - X_K)^{0,1} = 0` on `U` with finite energy over `U`. Let `e : M → F` be `C¹`, injective on
+`B` with injective differential at the points of `B`. Suppose that on `(b, ∞) × [0, 1]` in the
+positive end chart `φ'_q` the derivative of `(e ∘ u) ∘ φ'_q` is bounded and
+`c ‖d e v‖² ≤ ω(v, J (φ'_q z) v)` with `c > 0`, and that each `1`-periodic orbit `y` of `H_q` in `B`
+is isolated at `t = 0` among the `1`-periodic orbits of `H_q` in `B`. Then the end loops
+`t ↦ u(φ_q(±s, t))` converge as `s → ∞` to a single `1`-periodic orbit `y` of `H_q` in `B`,
+uniformly after `e` and pointwise in `M`.
+
+Only the part of `U` along the end matters, so `u` need not be defined on the whole pair of pants:
+this applies to solutions defined off finitely many points, such as the limits of sequences of
+Floer solutions off their bubbling points. -/
+theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of_isOpen
+    (hω : ω.IsNondegenerate) (q : Puncture)
+    (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : Periodic (H q) 1) (hHs : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry (H q)))
+    (he : ContMDiff I 𝓘(ℝ, F) 1 e) {B : Set M} (hB : IsCompact B)
+    (he_inj : InjOn e B) (hde : ∀ p ∈ B, Injective (mvfderiv I e p)) {U : Set (ℝ × ℝ)}
+    (hU : IsOpen U) {u : ℝ × ℝ → M} (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u U)
+    (huB : ∀ z ∈ U, u z ∈ B) (J : ∀ z, AlmostComplexStructure (TangentSpace I (u z)))
+    (hfloer : ∀ z ∈ U,
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
+        (ω.perturbedMFDeriv (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z).toLinearMap)
+    (hE : ∫⁻ z in U, ENNReal.ofReal (ω.floerEnergyDensity
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z) ≠ ⊤)
+    {a : ℝ} (haU : ∀ ζ : ℝ × ℝ, a < ζ.1 → positiveEndChart q ζ ∈ U) {b C : ℝ}
+    (hC : ∀ z ∈ Ioi b ×ˢ Icc 0 1, ‖fderiv ℝ ((e ∘ u) ∘ positiveEndChart q) z‖ ≤ C)
+    {c : ℝ} (hc : 0 < c)
+    (hJc : ∀ z ∈ Ioi b ×ˢ Icc 0 1, ∀ v,
+      c * ‖mvfderiv I e (u (positiveEndChart q z)) v‖ ^ 2 ≤
+        hω.symplecticFormAt (u (positiveEndChart q z)) v (J (positiveEndChart q z) v))
+    (hiso : ∀ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1,
+      (∀ t, y t ∈ B) → ∀ᶠ p in 𝓝 (y 0),
+        ∀ y' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1,
+          (∀ t, y' t ∈ B) → y' 0 = p → y' = y) :
+    ∃ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1, (∀ t, y t ∈ B) ∧
+      TendstoUniformly (fun s t ↦ e (u (endChart q (q.endSign * s, t)))) (e ∘ y) atTop ∧
+      ∀ t, Tendsto (fun s ↦ u (endChart q (q.endSign * s, t))) atTop (𝓝 (y t)) := by
+  set a' := max (max T₀ a) b
+  have haa : a ≤ a' := (le_max_right _ _).trans (le_max_left _ _)
+  have haT : T₀ ≤ a' := (le_max_left _ _).trans (le_max_left _ _)
+  have hab {z : ℝ × ℝ} (hz : z ∈ Ioi a' ×ˢ Icc 0 1) : z ∈ Ioi b ×ˢ Icc 0 1 :=
+    ⟨(le_max_right _ _).trans_lt hz.1, hz.2⟩
+  obtain ⟨hu', hper', huB', hfloer', hE'⟩ :=
+    positiveEndChart_halfCylinder q hKH hH hHs hU hu huB hfloer hE haT
+      fun ζ hζ ↦ haU ζ (haa.trans_lt hζ)
+  -- Time reversal fixes `t = 0`, so isolation at `0` transfers from `H_q` to `H'_q`.
+  have hiso' : ∀ x ∈ periodicSolutions
+      (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1, (∀ t, x t ∈ B) →
+      ∀ᶠ p in 𝓝 (x 0), ∀ x' ∈ periodicSolutions
+        (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1,
+        (∀ t, x' t ∈ B) → x' 0 = p → x' = x := by
+    intro x hx hxB
+    have h0 := hiso (fun t ↦ x (q.endSign * t)) (mem_periodicSolutions_comp_endSign_mul hx)
+      (fun t ↦ hxB _)
+    rw [mul_zero] at h0
+    refine h0.mono fun p hp x' hx' hx'B hx'0 ↦ funext fun t ↦ ?_
+    have heq := congrFun (hp (fun r ↦ x' (q.endSign * r))
+      (mem_periodicSolutions_comp_endSign_mul hx') (fun r ↦ hx'B _)
+      (by simpa only [mul_zero] using hx'0)) (q.endSign * t)
+    simpa only [← mul_assoc, endSign_mul_self, one_mul] using heq
+  obtain ⟨x, hx, hxB, hconv, hpt⟩ :=
+    hω.exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_of_isolated
+      (contMDiff_uncurry_positiveEndHamiltonian hHs)
+      (periodic_positiveEndHamiltonian hH) he hB he_inj hde hu' hper' huB'
+      (fun z ↦ J (positiveEndChart q z)) hc (fun z hz v ↦ hJc z (hab hz) v) hfloer' hE'
+      (fun z hz ↦ hC z (hab hz)) hiso'
+  exact ⟨_, mem_periodicSolutions_and_tendstoUniformly_endChart_of_positiveEndChart
+    (σ := id) hx hxB hconv hpt⟩
+
 /-- **Convergence of an end of a Floer pair of pants in a manifold to an isolated orbit.** Let `ω`
 be a nondegenerate two-form on a finite-dimensional manifold `M`, `K` equal to `H_q(t) dt` beyond
 `T₀` on an end `q` for a `1`-periodic `C¹` Hamiltonian `H_q`, and `u` a `C¹` map on `S` with image
@@ -433,38 +511,10 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of
           (∀ t, y' t ∈ B) → y' 0 = p → y' = y) :
     ∃ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1, (∀ t, y t ∈ B) ∧
       TendstoUniformly (fun s t ↦ e (u (endChart q (q.endSign * s, t)))) (e ∘ y) atTop ∧
-      ∀ t, Tendsto (fun s ↦ u (endChart q (q.endSign * s, t))) atTop (𝓝 (y t)) := by
-  set a := max (max T₀ 0) b
-  have ha₀ : 0 ≤ a := (le_max_right _ _).trans (le_max_left _ _)
-  have haT : T₀ ≤ a := (le_max_left _ _).trans (le_max_left _ _)
-  have hab {z : ℝ × ℝ} (hz : z ∈ Ioi a ×ˢ Icc 0 1) : z ∈ Ioi b ×ˢ Icc 0 1 :=
-    ⟨(le_max_right _ _).trans_lt hz.1, hz.2⟩
-  obtain ⟨hu', hper', huB', hfloer', hE'⟩ :=
-    positiveEndChart_halfCylinder q hKH hH hHs isOpen_thricePuncturedSphereReal hu huB
-      hfloer hE haT fun _ hζ ↦ positiveEndChart_mem_thricePuncturedSphereReal (ha₀.trans_lt hζ)
-  -- Time reversal fixes `t = 0`, so isolation at `0` transfers from `H_q` to `H'_q`.
-  have hiso' : ∀ x ∈ periodicSolutions
-      (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1, (∀ t, x t ∈ B) →
-      ∀ᶠ p in 𝓝 (x 0), ∀ x' ∈ periodicSolutions
-        (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1,
-        (∀ t, x' t ∈ B) → x' 0 = p → x' = x := by
-    intro x hx hxB
-    have h0 := hiso (fun t ↦ x (q.endSign * t)) (mem_periodicSolutions_comp_endSign_mul hx)
-      (fun t ↦ hxB _)
-    rw [mul_zero] at h0
-    refine h0.mono fun p hp x' hx' hx'B hx'0 ↦ funext fun t ↦ ?_
-    have heq := congrFun (hp (fun r ↦ x' (q.endSign * r))
-      (mem_periodicSolutions_comp_endSign_mul hx') (fun r ↦ hx'B _)
-      (by simpa only [mul_zero] using hx'0)) (q.endSign * t)
-    simpa only [← mul_assoc, endSign_mul_self, one_mul] using heq
-  obtain ⟨x, hx, hxB, hconv, hpt⟩ :=
-    hω.exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_of_isolated
-      (contMDiff_uncurry_positiveEndHamiltonian hHs)
-      (periodic_positiveEndHamiltonian hH) he hB he_inj hde hu' hper' huB'
-      (fun z ↦ J (positiveEndChart q z)) hc (fun z hz v ↦ hJc z (hab hz) v) hfloer' hE'
-      (fun z hz ↦ hC z (hab hz)) hiso'
-  exact ⟨_, mem_periodicSolutions_and_tendstoUniformly_endChart_of_positiveEndChart
-    (σ := id) hx hxB hconv hpt⟩
+      ∀ t, Tendsto (fun s ↦ u (endChart q (q.endSign * s, t))) atTop (𝓝 (y t)) :=
+  hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of_isOpen q hKH hH hHs
+    he hB he_inj hde isOpen_thricePuncturedSphereReal hu huB J hfloer hE (a := 0)
+    (fun _ hζ ↦ positiveEndChart_mem_thricePuncturedSphereReal hζ) hC hc hJc hiso
 
 /-- **Convergence of an end of a Floer pair of pants in a manifold to a nondegenerate orbit.** Let
 `ω` be a nondegenerate two-form on a Hausdorff boundaryless manifold `M`, `K` equal to `H_q(t) dt`
