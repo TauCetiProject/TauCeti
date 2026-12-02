@@ -123,27 +123,26 @@ private theorem surjective_lcomp_of_two_le_dominantDimension [Module.IsGenerator
       (LinearMap.range (LinearMap.lcomp (Module.End A M) M ι)))) :
     Function.Surjective (LinearMap.lcomp (Module.End A M) M ι) := by
   set r := LinearMap.lcomp (Module.End A M) M ι
-  let ev (z : K) : (K →ₗ[A] M) →ₗ[Module.End A M] M :=
-    { toFun f := f z, map_add' _ _ := rfl, map_smul' _ _ := rfl }
+  -- Restrictions of maps `Aᵏ → M` vanish in `E = Hom_A(K, M) / C`.
+  have hker (φ : (Fin k → A) →ₗ[A] M) : (LinearMap.range r).mkQ (r φ) = 0 :=
+    (Submodule.Quotient.mk_eq_zero _).2 (LinearMap.mem_range_self r φ)
   -- A `Γ`-linear map from `E = Hom_A(K, M) / C` to `M` is evaluation at an element of `K` killed
   -- by every map `Aᵏ → M`, hence at zero.
   have hM (g : ((K →ₗ[A] M) ⧸ LinearMap.range r) →ₗ[Module.End A M] M) : g = 0 := by
     obtain ⟨z, hz⟩ := Module.IsGenerator.exists_forall_eq_apply (g ∘ₗ (LinearMap.range r).mkQ)
     have hz0 : z = 0 := hι <| by
-      refine (map_zero ι).symm ▸ funext fun j ↦ eq_of_smul_eq_smul (α := M) fun m ↦ ?_
-      have := hz (r ((LinearMap.proj j : (Fin k → A) →ₗ[A] A).smulRight m))
-      rw [LinearMap.comp_apply, Submodule.mkQ_apply,
-        (Submodule.Quotient.mk_eq_zero _).2 (LinearMap.mem_range_self r _), map_zero] at this
-      simpa [r] using this.symm
+      rw [map_zero]
+      funext j
+      refine eq_of_smul_eq_smul (α := M) fun m ↦ ?_
+      -- Evaluate at `z` the restriction of `x ↦ x j • m`.
+      simpa [r, hker] using (hz (r ((LinearMap.proj j : (Fin k → A) →ₗ[A] A).smulRight m))).symm
     refine Submodule.linearMap_qext _ (LinearMap.ext fun f ↦ ?_)
     simpa [hz0] using hz f
   -- Hence `E` has zero dual, through the evaluations `Γ → M`.
   have hdual : Subsingleton (((K →ₗ[A] M) ⧸ LinearMap.range r) →ₗ[Module.End A M]
       Module.End A M) := by
     refine subsingleton_of_forall_eq 0 fun g ↦ LinearMap.ext fun x ↦ LinearMap.ext fun m ↦ ?_
-    let evm : Module.End A M →ₗ[Module.End A M] M :=
-      { toFun γ := γ m, map_add' _ _ := rfl, map_smul' _ _ := rfl }
-    simpa [evm] using LinearMap.congr_fun (hM (evm ∘ₗ g)) x
+    simpa using LinearMap.congr_fun (hM (LinearMap.applyₗ' (Module.End A M) m ∘ₗ g)) x
   -- `Ext¹_Γ(E, C) = 0`, so `0 → C → Hom_A(K, M) → E → 0` splits.
   let S := (LinearMap.range r).quotientShortComplex
   let E := S.X₃
@@ -156,7 +155,7 @@ private theorem surjective_lcomp_of_two_le_dominantDimension [Module.IsGenerator
   -- The splitting `E → Hom_A(K, M)` is zero, since evaluations separate points.
   have hE (y : E) : y = 0 := by
     have hy : (Ext.homEquiv₀ x).hom y = 0 := LinearMap.ext fun z ↦
-      LinearMap.congr_fun (hM (ev z ∘ₗ (Ext.homEquiv₀ x).hom)) y
+      LinearMap.congr_fun (hM (LinearMap.applyₗ' (Module.End A M) z ∘ₗ (Ext.homEquiv₀ x).hom)) y
     have h' := LinearMap.congr_fun (congrArg ModuleCat.Hom.hom ((Ext.mk₀_bijective _ _).1 hx)) y
     simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_id, LinearMap.id_apply,
       hy, map_zero] at h'
