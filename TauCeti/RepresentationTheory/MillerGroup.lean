@@ -301,7 +301,7 @@ theorem hasSum_millerMatrixElement_mul (μ ω : ℂ) (g h : MillerGroup) (l k : 
     exact ((Equiv.prodComm ℕ ℕ).hasSum_iff.mpr hTot).prod_fiberwise fun l ↦
       (hA l).hasSum.mul_right _
   have hs := (hA l).hasSum
-  have hcoeff := FormalMultilinearSeries.eq_of_forall_hasSum_mul_pow hC
+  have hcoeff := eq_of_forall_hasSum_mul_pow hC
     (hasSum_millerAction_monomial μ ω (g * h) k)
   rw [show (∑' j, A l j) = millerMatrixElement μ ω l k (g * h) from congrFun hcoeff l] at hs
   simpa only [A, mul_comm] using hs
