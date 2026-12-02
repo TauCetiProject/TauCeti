@@ -34,7 +34,7 @@ summands, in particular to submodules of Artinian modules.
   over proper direct summands, giving a finite independent set of indecomposables spanning the
   given submodule. `Submodule.exists_finset_isIndecomposableModule_supIndep_sup_eq` applies it to
   submodules of Artinian modules.
-* `Submodule.IsProperDirectSummand.acc_of_isNoetherian`: every submodule of a Noetherian module
+* `Submodule.acc_isProperDirectSummand_of_isNoetherian`: every submodule of a Noetherian module
   is accessible under passage to proper direct summands.
 * `TauCeti.exists_isInternal_isIndecomposableModule_of_acc` packages the decomposition of the
   top submodule as `DirectSum.IsInternal`. Its Artinian and Noetherian applications are
@@ -118,7 +118,7 @@ section Ring
 variable {A : Type u} {M : Type v} [Ring A] [AddCommGroup M] [Module A M]
 
 /-- Every submodule of a Noetherian module is accessible under passage to proper direct summands. -/
-theorem _root_.Submodule.IsProperDirectSummand.acc_of_isNoetherian [IsNoetherian A M]
+theorem _root_.Submodule.acc_isProperDirectSummand_of_isNoetherian [IsNoetherian A M]
     (P : Submodule A M) : Acc Submodule.IsProperDirectSummand P := by
   -- Each proper splitting adds a nonzero summand to the disjoint submodule C.
   have hacc (C : Submodule A M) : ∀ P : Submodule A M, Disjoint P C →
@@ -194,7 +194,7 @@ theorem exists_isInternal_isIndecomposableModule_of_isNoetherian [IsNoetherian A
     ∃ s : Finset (Submodule A M), (∀ N ∈ s, IsIndecomposableModule A N) ∧
       DirectSum.IsInternal fun N : s ↦ (N : Submodule A M) :=
   exists_isInternal_isIndecomposableModule_of_acc
-    (Submodule.IsProperDirectSummand.acc_of_isNoetherian (⊤ : Submodule A M))
+    (Submodule.acc_isProperDirectSummand_of_isNoetherian (⊤ : Submodule A M))
 
 /-- A nonzero Artinian module has an indecomposable direct summand: some indecomposable submodule
 `N` admits a complement. -/

@@ -18,7 +18,7 @@ ring cancel one at a time by Azumaya's argument
 condition makes the splitting of `P` into indecomposable summands terminate.
 
 Cancellation proceeds by induction on proper direct summands, using
-`Submodule.IsProperDirectSummand.acc_of_isNoetherian`. If a summand `Q` with complement `K` is
+`Submodule.acc_isProperDirectSummand_of_isNoetherian`. If a summand `Q` with complement `K` is
 neither zero nor indecomposable, split it as `Q₁ ⊕ Q₂`. The two parts have complements `Q₂ ⊔ K`
 and `Q₁ ⊔ K` respectively, and the induction cancels them in turn.
 
@@ -56,7 +56,7 @@ private theorem nonempty_linearEquiv_of_prod_linearEquiv_of_isCompl [IsNoetheria
     (Q : Submodule A P) : ∀ (K : Submodule A P), IsCompl Q K →
       ∀ (M N : Type (max y x)) [AddCommGroup M] [Module A M] [AddCommGroup N] [Module A N],
         Nonempty ((M × Q) ≃ₗ[A] (N × Q)) → Nonempty (M ≃ₗ[A] N) := by
-  induction Submodule.IsProperDirectSummand.acc_of_isNoetherian Q with
+  induction Q.acc_isProperDirectSummand_of_isNoetherian with
   | intro Q _ ih =>
   intro K hQK M N _ _ _ _ ⟨e⟩
   rcases eq_or_ne Q ⊥ with rfl | hQ
