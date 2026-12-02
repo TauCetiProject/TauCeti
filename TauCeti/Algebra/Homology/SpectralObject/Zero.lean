@@ -18,12 +18,11 @@ it (`CategoryTheory.Abelian.SpectralObject.toZero`,
 (`CategoryTheory.Abelian.SpectralObject.isTerminalZero`). Indexed by `EInt`, it has convergence
 bounds `a, b` in every degree for all `a` and `b`
 (`CategoryTheory.Abelian.SpectralObject.hasConvergenceBounds_zero`). So for a spectral object `X`
-with convergence bounds in degrees `I`, the morphism `X ⟶ 0` induces a morphism of weakly
-converging spectral sequences
-(`CategoryTheory.Abelian.SpectralObject.weaklyConvergingSpectralSequenceToZero`).
+with convergence bounds in degrees `I`, `weaklyConvergingSpectralSequenceMap (toZero X)` is a
+morphism from its weakly converging spectral sequence to that of the zero spectral object.
 -/
 
-@[expose] public section
+public section
 
 open CategoryTheory Limits ZeroObject ComposableArrows
 
@@ -45,13 +44,13 @@ variable {C ι}
 /-- Every `H^n` of the zero spectral object is the constant functor at `0`. -/
 @[simp]
 lemma zero_H (n : ℤ) : (zero C ι).H n = (Functor.const _).obj 0 :=
-  rfl
+  (rfl)
 
 /-- Every connecting morphism of the zero spectral object is zero. -/
 @[simp]
 lemma zero_δ {i j k : ι} (f : i ⟶ j) (g : j ⟶ k) (n₀ n₁ : ℤ) (hn₁ : n₀ + 1 = n₁) :
     (zero C ι).δ f g n₀ n₁ hn₁ = 0 :=
-  rfl
+  (rfl)
 
 /-- Every `H^n` of the zero spectral object vanishes. -/
 lemma isZero_zero_H (n : ℤ) (D : ComposableArrows ι 1) : IsZero (((zero C ι).H n).obj D) :=
@@ -65,7 +64,7 @@ noncomputable def toZero (X : SpectralObject C ι) : X ⟶ zero C ι where
 /-- Every component of the morphism to the zero spectral object is zero. -/
 @[simp]
 lemma toZero_hom (X : SpectralObject C ι) (n : ℤ) : (toZero X).hom n = 0 :=
-  rfl
+  (rfl)
 
 /-- Morphisms to the zero spectral object are equal. -/
 lemma toZero_ext {X : SpectralObject C ι} (φ ψ : X ⟶ zero C ι) : φ = ψ :=
@@ -84,25 +83,5 @@ noncomputable def isTerminalZero : IsTerminal (zero C ι) :=
 lemma hasConvergenceBounds_zero (n a b : ℤ) : (zero C EInt).HasConvergenceBounds n a b :=
   .of_isZero (fun _ _ ↦ isZero_zero_H _ _) (fun _ _ ↦ isZero_zero_H _ _)
     (fun _ _ ↦ isZero_zero_H _ _) (fun _ _ ↦ isZero_zero_H _ _)
-
-/-- **The zero morphism to the zero spectral object is a morphism of converging structures.** For
-a spectral object `X` indexed by `EInt` with convergence bounds in every degree of `I`, the
-morphism `X ⟶ 0` induces a morphism from the weakly converging spectral sequence of `X` to that
-of the zero spectral object. -/
-noncomputable def weaklyConvergingSpectralSequenceToZero {I : Set ℤ} (X : SpectralObject C EInt)
-    (hX : ∀ n ∈ I, ∃ a b, X.HasConvergenceBounds n a b) :
-    X.weaklyConvergingSpectralSequence I hX ⟶
-      (zero C EInt).weaklyConvergingSpectralSequence I
-        (fun n _ ↦ ⟨0, 0, hasConvergenceBounds_zero n 0 0⟩) :=
-  weaklyConvergingSpectralSequenceMap (toZero X) hX _
-
-/-- The morphism of weakly converging spectral sequences induced by `X ⟶ 0` is the one
-`weaklyConvergingSpectralSequenceMap` assigns to `toZero X`. -/
-@[simp]
-lemma weaklyConvergingSpectralSequenceToZero_eq {I : Set ℤ} (X : SpectralObject C EInt)
-    (hX : ∀ n ∈ I, ∃ a b, X.HasConvergenceBounds n a b) :
-    weaklyConvergingSpectralSequenceToZero X hX =
-      weaklyConvergingSpectralSequenceMap (toZero X) hX _ :=
-  rfl
 
 end CategoryTheory.Abelian.SpectralObject
