@@ -10,6 +10,7 @@ import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.IdealLattice
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.PoissonSummation.Pi
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.TraceDual
+import TauCeti.NumberTheory.NumberField.Discriminant.Basic
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Poisson
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CosetExpansion
 import TauCeti.Topology.Algebra.Support
@@ -77,22 +78,6 @@ local notation "𝔇⁻¹" => Units.mk0 (FractionalIdeal.dual ℤ ℚ (1 : Fract
 /-! ### The archimedean transform in Euclidean terms -/
 
 open scoped Classical in
-/-- The image of `μ_∞` on the mixed space is `2 ^ r₂` times its volume. -/
-private theorem map_infiniteAdeleHaar :
-    (infiniteAdeleHaar K).map eMixed =
-      ((2 : ℝ≥0) ^ nrComplexPlaces K) • (volume : Measure (mixedSpace K)) := by
-  have hm : Measurable (eMixed : InfiniteAdeleRing K → mixedSpace K) :=
-    (eMixed).continuous.measurable
-  have hm' : Measurable ((eMixed).symm : mixedSpace K → InfiniteAdeleRing K) :=
-    (eMixed).symm.continuous.measurable
-  have he : (volume.map (eMixed).symm).map eMixed = (volume : Measure (mixedSpace K)) := by
-    rw [Measure.map_map hm hm', show ⇑eMixed ∘ ⇑(eMixed).symm = id from
-      funext (eMixed).apply_symm_apply, Measure.map_id]
-  rw [infiniteAdeleHaar_def, Measure.map_smul, he, ENNReal.smul_def, ENNReal.coe_pow,
-    ENNReal.coe_ofNat]
-  exact hm.aemeasurable
-
-open scoped Classical in
 /-- `mixedPiFourier K ι φ v` is `2 ^ (r₂ |ι|)` times the Euclidean transform of `φ` for the volume
 of `(ℝ^{r₁} × ℂ^{r₂})^ι`, at `-T v` with `T = traceToEuclidean K`. -/
 private theorem mixedPiFourier_eq_mul_integral (φ : 𝓢(ι → mixedSpace K, ℂ))
@@ -121,16 +106,6 @@ private theorem gen_mem (φ : 𝓢(ι → mixedSpace K, ℂ)) (I : ι → (Fract
       ⟨(finiteAdelicIdeal (I i)).toAddSubgroup, isOpen_finiteAdelicIdeal _⟩ (y i))
     fun i ↦ (Units.isCompact_finiteAdelicIdeal (I i)).hasCompactSupport_indicator_sub 1 (y i)
 
-omit [Field K] [NumberField K] in
-/-- A product of indicators is the indicator of the product set. -/
-private theorem prod_indicator_one (s : ι → Set K) (x : ι → K) :
-    ∏ i, (s i).indicator (1 : K → ℂ) (x i) = (univ.pi s).indicator 1 x := by
-  by_cases h : x ∈ univ.pi s
-  · rw [indicator_of_mem h]
-    exact Finset.prod_eq_one fun i _ ↦ indicator_of_mem (h i (mem_univ i)) _
-  · obtain ⟨i, hi⟩ : ∃ i, x i ∉ s i := by simpa [mem_univ_pi] using h
-    rw [indicator_of_notMem h, Finset.prod_eq_zero (Finset.mem_univ i) (indicator_of_notMem hi _)]
-
 omit [Fintype ι] in
 open scoped Classical in
 /-- `coeIdealLatticeEquiv` on the coordinates of a point of `∏ᵢ Iᵢ`. -/
@@ -149,8 +124,8 @@ private theorem gen_algebraMap (φ : 𝓢(ι → mixedSpace K, ℂ))
       φ (fun i ↦ mixedEmbedding K (γ i)) *
         ∏ i, ((I i : FractionalIdeal (𝓞 K)⁰ K) : Set K).indicator 1 (γ i - b i) := by
   simp only [gen, adelePiTensor_apply, AdeleRing.continuousAddEquivMixedSpace_algebraMap_fst,
-    AdeleRing.algebraMap_snd_def, ← map_sub, indicator_finiteAdelicIdeal_algebraMap]
-  rfl
+    AdeleRing.algebraMap_snd_def, ← map_sub, indicator_finiteAdelicIdeal_algebraMap, Pi.one_apply,
+    ← Pi.one_def]
 
 open scoped Classical in
 /-- The `K^ι`-sum of the generator `φ ⊗ ∏ᵢ 1_{bᵢ + Iᵢ Ô}`, `b ∈ K^ι`, is the lattice sum
@@ -169,7 +144,7 @@ private theorem hasSum_gen_algebraMap (φ : 𝓢(ι → mixedSpace K, ℂ))
     funext x
     rw [comp_apply, Equiv.coe_addLeft, gen_algebraMap]
     simp only [Pi.add_apply, add_sub_cancel_left]
-    rw [prod_indicator_one]
+    rw [← indicator_pi_one_apply, Finset.coe_univ]
     by_cases h : x ∈ univ.pi fun i ↦ ((I i : FractionalIdeal (𝓞 K)⁰ K) : Set K) <;> simp [h]
   rw [hfun, ← hasSum_subtype_iff_indicator]
   let e := (Equiv.Set.univPi _).trans (Equiv.piCongrRight fun i ↦ coeIdealLatticeEquiv (I i))
@@ -201,19 +176,20 @@ private theorem adelePiFourier_gen_algebraMap (φ : 𝓢(ι → mixedSpace K, �
   have hF := adelePiFourier_adelePiTensor_prod (K := K) φ
     fun i z ↦ (finiteAdelicIdeal (I i) : Set 𝔸f).indicator 1 (z - algebraMap K 𝔸f (b i))
   beta_reduce at hF
-  rw [gen, hF, adelePiTensor_apply]
+  -- Write each indicator `1_s c` as `c 1_s`, and the indicator of `∏ᵢ Iᵢ^∨` as the product of the
+  -- indicators of the `Iᵢ^∨` (`Set.indicator_pi_one_apply`); both sides are then products.
+  have hconst (s : Set K) (c : ℂ) (z : K) : s.indicator (fun _ ↦ c) z = c * s.indicator 1 z := by
+    rw [← indicator_const_mul]
+    simp only [Pi.one_apply, mul_one]
+  have hpi (t : Set (ι → K)) (f : (ι → K) → ℂ) : t.indicator f γ = f γ * t.indicator 1 γ := by
+    rw [← indicator_mul_right]
+    simp only [Pi.one_apply, mul_one]
+  rw [gen, hF, adelePiTensor_apply, hpi, ← Finset.coe_univ, indicator_pi_one_apply]
   simp only [AdeleRing.continuousAddEquivMixedSpace_algebraMap_fst, AdeleRing.algebraMap_snd_def,
     finiteAdeleFourier_indicator_sub, Circle.smul_def, finiteAdeleAddChar_neg_algebraMap_mul,
-    indicator_finiteAdelicIdeal_algebraMap, smul_eq_mul]
-  by_cases h : γ ∈ univ.pi fun i ↦ (((𝔇⁻¹ * (I i)⁻¹ : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
-      FractionalIdeal (𝓞 K)⁰ K) : Set K)
-  · rw [indicator_of_mem h, Complex.ofReal_sum, Finset.mul_sum, Complex.exp_sum]
-    simp only [indicator_of_mem (h _ (mem_univ _)), Finset.prod_mul_distrib]
-    ring
-  · obtain ⟨i, hi⟩ : ∃ i, γ i ∉ (((𝔇⁻¹ * (I i)⁻¹ : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
-        FractionalIdeal (𝓞 K)⁰ K) : Set K) := by simpa [mem_univ_pi] using h
-    rw [indicator_of_notMem h, Finset.prod_eq_zero (Finset.mem_univ i)
-      (by rw [indicator_of_notMem hi, mul_zero, mul_zero]), mul_zero]
+    indicator_finiteAdelicIdeal_algebraMap, smul_eq_mul, hconst, Complex.ofReal_sum, Finset.mul_sum,
+    Complex.exp_sum, Finset.prod_mul_distrib]
+  ring
 
 open scoped Classical in
 /-- The points of `K^ι` in `∏ᵢ Iᵢ^∨` are, through `γ ↦ -T (σ γ)`, the dual lattice of `∏ᵢ σ(Iᵢ)`. -/
@@ -244,7 +220,8 @@ private theorem prod_mul_covolume_idealLattice (I : ι → (FractionalIdeal (�
   rw [← Finset.card_univ, ← Finset.prod_const, ← Finset.prod_mul_distrib,
     ← Finset.prod_mul_distrib]
   refine Finset.prod_eq_one fun i _ ↦ ?_
-  have hs : (√|(discr K : ℝ)| : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 sqrt_abs_discr_ne_zero
+  have hs : (√|(discr K : ℝ)| : ℂ) ≠ 0 :=
+    Complex.ofReal_ne_zero.2 (sqrt_abs_cast_discr_pos K).ne'
   have hc : (ZLattice.covolume (idealLattice K (I i)) : ℂ) ≠ 0 :=
     Complex.ofReal_ne_zero.2 (ZLattice.covolume_ne_zero _ _)
   have h2 : (2 : ℂ) ^ nrComplexPlaces K ≠ 0 := pow_ne_zero _ two_ne_zero

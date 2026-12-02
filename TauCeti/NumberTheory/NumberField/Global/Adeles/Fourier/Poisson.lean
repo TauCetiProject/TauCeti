@@ -11,6 +11,7 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.ZLattice
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.IdealLattice
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.PoissonSummation
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.TraceDual
+import TauCeti.NumberTheory.NumberField.Discriminant.Basic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
 import TauCeti.Topology.Algebra.Support
 
@@ -82,17 +83,6 @@ local notation "𝔇⁻¹" => Units.mk0 (FractionalIdeal.dual ℤ ℚ (1 : Fract
   (FractionalIdeal.dual_ne_zero ℤ ℚ one_ne_zero)
 
 /-! ### Points of `K` -/
-
-/-- The trace dual of `I` is `𝔇⁻¹ I⁻¹`. -/
-theorem coe_mk0_dual_one_mul_inv (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
-    ((𝔇⁻¹ * I⁻¹ : (FractionalIdeal (𝓞 K)⁰ K)ˣ) : FractionalIdeal (𝓞 K)⁰ K) =
-      FractionalIdeal.dual ℤ ℚ (I : FractionalIdeal (𝓞 K)⁰ K) := by
-  rw [Units.val_mul, Units.val_mk0, Units.val_inv_eq_inv_val,
-    ← FractionalIdeal.dual_eq_mul_inv]
-
-/-- `|d_K|^(1/2) ≠ 0`. -/
-theorem sqrt_abs_discr_ne_zero : √|(discr K : ℝ)| ≠ 0 :=
-  (Real.sqrt_pos.2 (abs_pos.2 (Int.cast_ne_zero.2 (discr_ne_zero K)))).ne'
 
 open scoped Classical in
 /-- At a point of `K`, the indicator of an adelic ideal `I Ô` is the indicator of `I`. -/
@@ -193,7 +183,7 @@ theorem sqrt_abs_discr_mul_inv_covolume_idealLattice (I : (FractionalIdeal (𝓞
   -- With `√|d_K| ≠ 0` stated in `ℂ` and `(2⁻¹) ^ r` written as `(2 ^ r)⁻¹`, `field_simp`
   -- clears every factor and closes the goal.
   have hs : (√|(discr K : ℝ)| : ℂ) ≠ 0 :=
-    Complex.ofReal_ne_zero.2 (sqrt_abs_discr_ne_zero (K := K))
+    Complex.ofReal_ne_zero.2 (sqrt_abs_cast_discr_pos K).ne'
   push_cast
   simp only [inv_pow]
   field_simp
@@ -363,6 +353,6 @@ theorem tsum_algebraMap_eq_tsum_inv_sqrt_abs_discr_mul_adeleFourier {f : 𝔸[K]
     ∑' γ : K, f (algebraMap K 𝔸[K] γ) =
       ∑' γ : K, (√|(discr K : ℝ)| : ℂ)⁻¹ * adeleFourier K f (algebraMap K 𝔸[K] γ) := by
   rw [tsum_mul_left, tsum_adeleFourier_algebraMap hf,
-    inv_mul_cancel_left₀ (Complex.ofReal_ne_zero.2 sqrt_abs_discr_ne_zero)]
+    inv_mul_cancel_left₀ (Complex.ofReal_ne_zero.2 (sqrt_abs_cast_discr_pos K).ne')]
 
 end TauCeti.GlobalNumberFields

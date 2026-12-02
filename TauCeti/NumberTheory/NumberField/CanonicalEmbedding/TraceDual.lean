@@ -52,6 +52,8 @@ the Dedekind zeta function.
 * `TauCeti.NumberField.mixedEmbedding.comap_mixedDual_idealLattice`,
   `TauCeti.NumberField.mixedEmbedding.mixedDual_idealLattice`: the Euclidean dual of `σ(I)` is
   `traceToEuclidean K` applied to `σ(I^∨)`.
+* `TauCeti.NumberField.mixedEmbedding.coe_mk0_dual_one_mul_inv`: the trace dual `I^∨` is
+  `𝔇⁻¹ I⁻¹`, as a unit fractional ideal.
 * `TauCeti.NumberField.mixedEmbedding.idealLatticeEquivMixedDual`: the same identification as a
   bijection `σ(I^∨) ≃ mixedDual K σ(I)`.
 * `TauCeti.NumberField.mixedEmbedding.covolume_idealLattice_dual`:
@@ -260,6 +262,15 @@ theorem mixedDual_idealLattice {I J : (FractionalIdeal (𝓞 K)⁰ K)ˣ}
   exact (Submodule.map_comap_eq_of_surjective
     (f := (traceToEuclidean K).toLinearMap.restrictScalars ℤ) (traceToEuclidean K).surjective
     _).symm
+
+/-- The trace dual of `I` is `𝔇⁻¹ I⁻¹`, for the inverse different
+`𝔇⁻¹ = (1 : FractionalIdeal)^∨`. -/
+theorem coe_mk0_dual_one_mul_inv (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
+    ((Units.mk0 (FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 K)⁰ K))
+        (FractionalIdeal.dual_ne_zero ℤ ℚ one_ne_zero) * I⁻¹ : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
+      FractionalIdeal (𝓞 K)⁰ K) = FractionalIdeal.dual ℤ ℚ (I : FractionalIdeal (𝓞 K)⁰ K) := by
+  rw [Units.val_mul, Units.val_mk0, Units.val_inv_eq_inv_val,
+    ← FractionalIdeal.dual_eq_mul_inv]
 
 open scoped Classical in
 /-- `traceToEuclidean K` maps the lattice `σ(J)` of the trace dual `J = I^∨` bijectively onto the

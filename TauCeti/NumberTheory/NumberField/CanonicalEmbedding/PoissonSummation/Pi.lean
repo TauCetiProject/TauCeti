@@ -130,8 +130,8 @@ private theorem mem_piLattice
     (L : ι → Submodule ℤ (mixedSpace K)) [∀ i, DiscreteTopology (L i)]
     [∀ i, IsZLattice (E := mixedSpace K) ℝ (L i)] {x : EucPi K ι} :
     x ∈ piLattice L ↔ ∀ i, piToMixed K ι x i ∈ L i := by
-  rw [ZLattice.mem_comap, ← mem_span_piBasis]
-  rfl
+  rw [ZLattice.mem_comap, ← mem_span_piBasis, LinearEquiv.coe_coe,
+    ContinuousLinearEquiv.coe_toLinearEquiv]
 
 open scoped Classical in
 /-- **The dual of the product lattice is the product of the duals**. -/
@@ -208,6 +208,11 @@ private theorem map_volume_piToMixed :
   Measure.isAddLeftInvariant_eq_smul _ _
 
 open scoped Classical in
+private theorem measurePreserving_piToMixed :
+    MeasurePreserving (piToMixed K ι) volume ((volume : Measure (EucPi K ι)).map (piToMixed K ι)) :=
+  (piToMixed K ι).continuous.measurable.measurePreserving _
+
+open scoped Classical in
 private theorem piScale_ne_zero : (piScale K ι : ℂ) ≠ 0 :=
   Complex.ofReal_ne_zero.2 (NNReal.coe_ne_zero.2
     (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure _ _).ne')
@@ -218,13 +223,10 @@ private theorem covolume_piLattice
     (L : ι → Submodule ℤ (mixedSpace K)) [∀ i, DiscreteTopology (L i)]
     [∀ i, IsZLattice (E := mixedSpace K) ℝ (L i)] :
     ZLattice.covolume (piLattice L) = piScale K ι * ∏ i, ZLattice.covolume (L i) := by
-  have he : MeasurePreserving (piToMixed K ι) volume
-      ((volume : Measure (EucPi K ι)).map (piToMixed K ι)) :=
-    (piToMixed K ι).continuous.measurable.measurePreserving _
-  rw [ZLattice.covolume_comap _ _ _ he, ZLattice.covolume_eq_measure_fundamentalDomain _ _
-    (ZSpan.isAddFundamentalDomain (piBasis L) _), map_volume_piToMixed,
-    measureReal_nnreal_smul_apply, piBasis, ZSpan.fundamentalDomain_pi_basis, measureReal_def,
-    volume_pi, Measure.pi_pi, ENNReal.toReal_prod]
+  rw [ZLattice.covolume_comap _ _ _ measurePreserving_piToMixed,
+    ZLattice.covolume_eq_measure_fundamentalDomain _ _ (ZSpan.isAddFundamentalDomain (piBasis L) _),
+    map_volume_piToMixed, measureReal_nnreal_smul_apply, piBasis, ZSpan.fundamentalDomain_pi_basis,
+    measureReal_def, volume_pi, Measure.pi_pi, ENNReal.toReal_prod]
   simp_rw [ZLattice.covolume_eq_measure_fundamentalDomain (L _) volume
     (ZLattice.isAddFundamentalDomain (Free.chooseBasis ℤ (L _)) volume), measureReal_def]
 
@@ -234,12 +236,9 @@ of the Euclidean model to `piScale K ι` times the volume of `(mixedSpace K)^ι`
 private theorem fourier_comp_piToMixed (f : 𝓢(ι → mixedSpace K, ℂ)) (m : EucPi K ι) :
     𝓕 (fun x : EucPi K ι ↦ f (piToMixed K ι x)) m = (piScale K ι : ℂ) *
       ∫ u, 𝐞 (-∑ i, mixedInner K (u i) (piToMixed K ι m i)) • f u := by
-  have he : MeasurePreserving (piToMixed K ι) volume
-      ((volume : Measure (EucPi K ι)).map (piToMixed K ι)) :=
-    (piToMixed K ι).continuous.measurable.measurePreserving _
   rw [Real.fourier_eq]
   simp_rw [inner_eq_sum_mixedInner]
-  rw [he.integral_comp (piToMixed K ι).toHomeomorph.measurableEmbedding
+  rw [measurePreserving_piToMixed.integral_comp (piToMixed K ι).toHomeomorph.measurableEmbedding
     (fun u ↦ 𝐞 (-∑ i, mixedInner K (u i) (piToMixed K ι m i)) • f u), map_volume_piToMixed,
     integral_smul_nnreal_measure, NNReal.smul_def, Complex.real_smul]
 
@@ -274,8 +273,7 @@ theorem summable_pi_poisson_left
   refine ((piLatticeEquiv L).summable_iff
     (f := fun ℓ : (i : ι) → L i ↦ f (v + fun i ↦ (ℓ i : mixedSpace K)))).1 (h.congr fun ℓ ↦ ?_)
   simp only [Function.comp_apply, SchwartzMap.compCLMOfContinuousLinearEquiv_apply, map_add,
-    ContinuousLinearEquiv.apply_symm_apply]
-  rfl
+    ContinuousLinearEquiv.apply_symm_apply, coe_piLatticeEquiv]
 
 open scoped Classical in
 /-- The dual side of Poisson summation over `∏ᵢ Lᵢ` converges. -/
@@ -315,8 +313,7 @@ theorem tsum_pi_eq_tsum_pi_mixedDual
   convert h using 1
   · refine tsum_congr fun ℓ ↦ ?_
     simp only [SchwartzMap.compCLMOfContinuousLinearEquiv_apply, Function.comp_apply, map_add,
-      ContinuousLinearEquiv.apply_symm_apply]
-    rfl
+      ContinuousLinearEquiv.apply_symm_apply, coe_piLatticeEquiv]
   · rw [covolume_piLattice, Complex.ofReal_mul, Complex.ofReal_prod, mul_inv,
       mul_comm (piScale K ι : ℂ)⁻¹]
     simp only [mul_assoc, inv_mul_cancel_left₀ piScale_ne_zero]

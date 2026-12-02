@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.AdeleTensor.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.AdeleTensor.Haar
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.AdeleTensor.SchwartzBruhat
+import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Poisson.Pi
 
 /-!
@@ -52,20 +53,14 @@ variable {K : Type*} [Field K] [NumberField K]
   {V : Type*} [AddCommGroup V] [Module K V] [FiniteDimensional K V] {ι : Type*} [Fintype ι]
 
 omit [FiniteDimensional K V] [Fintype ι] in
-/-- The coordinates of `1 ⊗ v` in the basis `b ⊗ 1` of `V_𝔸` are those of `v` in `b`. -/
-private theorem equivFun_baseChange_one_tmul [Finite ι] (b : Basis ι K V) (v : V) :
-    (b.baseChange 𝔸[K]).equivFun (1 ⊗ₜ v) = fun i ↦ algebraMap K 𝔸[K] (b.equivFun v i) := by
-  funext i
-  simp [Algebra.smul_def]
-
-omit [FiniteDimensional K V] [Fintype ι] in
 /-- Reading `f` in the coordinates of `b ⊗ 1`, the points `1 ⊗ v` of `V` become the points of
 `K^ι`. -/
 private theorem comp_equivFun_symm_algebraMap [Finite ι] (b : Basis ι K V) (f : 𝔸[K] ⊗[K] V → ℂ)
     (γ : ι → K) :
     (f ∘ (b.baseChange 𝔸[K]).equivFun.symm) (fun i ↦ algebraMap K 𝔸[K] (γ i)) =
       f (1 ⊗ₜ b.equivFun.symm γ) := by
-  rw [comp_apply, ← b.equivFun.apply_symm_apply γ, ← equivFun_baseChange_one_tmul,
+  rw [comp_apply, ← b.equivFun.apply_symm_apply γ,
+    ← funext (Basis.baseChange_equivFun_one_tmul b (b.equivFun.symm γ)),
     LinearEquiv.symm_apply_apply, LinearEquiv.apply_symm_apply]
 
 /-- **Schwartz–Bruhat functions on `V_𝔸` are absolutely summable over `V`.** -/
@@ -89,8 +84,8 @@ private theorem fourierIntegral_one_tmul [DecidableEq ι] (hB : B.Nondegenerate)
         (B.baseChange 𝔸[K]) f (1 ⊗ₜ b.equivFun.symm γ) =
       adelePiFourier K ι (f ∘ ((B.dualBasis hB b).baseChange 𝔸[K]).equivFun.symm)
         (fun i ↦ algebraMap K 𝔸[K] (γ i)) := by
-  rw [fourierIntegral_baseChange_eq_adelePiFourier hB b, equivFun_baseChange_one_tmul,
-    LinearEquiv.apply_symm_apply]
+  rw [fourierIntegral_baseChange_eq_adelePiFourier hB b,
+    funext (Basis.baseChange_equivFun_one_tmul b (b.equivFun.symm γ)), LinearEquiv.apply_symm_apply]
 
 /-- **The transform of a Schwartz–Bruhat function on `V_𝔸` is absolutely summable over `V`.** -/
 theorem summable_norm_fourierIntegral_one_tmul (hB : B.Nondegenerate) {f : 𝔸[K] ⊗[K] V → ℂ}
