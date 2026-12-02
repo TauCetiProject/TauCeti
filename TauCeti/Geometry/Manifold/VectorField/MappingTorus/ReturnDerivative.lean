@@ -100,6 +100,7 @@ variable [I.Boundaryless]
 
 /-- **The flow of the suspension vector field is the suspension flow**:
 `flowOf T s y = [t + s, x]` for `y = [t, x]`. -/
+@[simp high]
 theorem flowOf_timeVectorField (s : ℝ) (y : SmoothMappingTorus φ) :
     flowOf (timeVectorField φ) s y = flow φ s y := by
   simpa using flowOf_eq_of_isMIntegralCurve (contMDiff_one_timeVectorField φ)

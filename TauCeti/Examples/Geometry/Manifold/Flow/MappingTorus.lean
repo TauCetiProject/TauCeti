@@ -48,20 +48,13 @@ noncomputable def scalarDiffeomorph (a : ℝˣ) : ℝ ≃ₘ⟮𝓘(ℝ), 𝓘(�
 theorem scalarDiffeomorph_apply (a : ℝˣ) (x : ℝ) : scalarDiffeomorph a x = x * a :=
   (rfl)
 
-/-- The `m`-th iterate of multiplication by `a` is multiplication by `a ^ m`. -/
-theorem iterate_scalarDiffeomorph (a : ℝˣ) (m : ℕ) :
-    (⇑(scalarDiffeomorph a))^[m] = fun x ↦ x * (a : ℝ) ^ m := by
-  induction m with
-  | zero => funext x; simp
-  | succ m ih =>
-    funext x
-    rw [iterate_succ_apply', ih, scalarDiffeomorph_apply, pow_succ, mul_assoc]
-
 /-- The differential of the `m`-th iterate of multiplication by `a` is multiplication by
 `a ^ m`. -/
 theorem mfderiv_iterate_scalarDiffeomorph (a : ℝˣ) (m : ℕ) (x : ℝ) (u : TangentSpace 𝓘(ℝ) x) :
     mfderiv 𝓘(ℝ) 𝓘(ℝ) (⇑(scalarDiffeomorph a))^[m] x u = (a : ℝ) ^ m • u := by
-  rw [iterate_scalarDiffeomorph]
+  -- The `m`-th iterate of multiplication by `a` is multiplication by `a ^ m`.
+  change mfderiv 𝓘(ℝ) 𝓘(ℝ) (· * (a : ℝ))^[m] x u = _
+  rw [mul_right_iterate]
   refine (congrArg (fun L ↦ L u)
     (hasDerivAt_mul_const (x := x) ((a : ℝ) ^ m)).hasFDerivAt.hasMFDerivAt.mfderiv).trans ?_
   -- Tangent vectors of the line are real numbers, on which both scalar actions are multiplication.
