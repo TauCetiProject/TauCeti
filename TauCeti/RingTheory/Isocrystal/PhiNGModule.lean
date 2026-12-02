@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.End.SemilinearCentralizer
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.RingTheory.TensorProduct.Free
 import TauCeti.Algebra.Algebra.SMulDistribClass
+import TauCeti.Algebra.Module.LinearMap.CompHom
 public import TauCeti.Algebra.Group.Action.MulDistribMulAction
 
 /-!
@@ -127,12 +128,6 @@ section CommRing
 variable {F : Type*} [CommRing F] [Algebra F L] {σ : L ≃ₐ[F] L}
   [Module F D'] [IsScalarTower F L D']
 
-/-- The Frobenius of a `(φ, N, G)`-module commutes with scalars from `F`, since `σ` fixes them. -/
-theorem frobenius_smul_of_tower (M : PhiNGModule σ c G D') (a : F) (x : D') :
-    M.frobenius (a • x) = a • M.frobenius x := by
-  rw [← algebraMap_smul L a x, M.frobenius.map_smulₛₗ]
-  simp [algebraMap_smul]
-
 section Hom
 
 variable [SMulCommClass G F L] (M : PhiNGModule σ c G D) (M' : PhiNGModule σ c G D')
@@ -151,7 +146,7 @@ def homSubmodule : Submodule F (D →ₗ[L] D') where
   smul_mem' a f hf := by
     have := MulSemiringAction.smulCommClass_of_smulDistribClass F L G D'
     refine ⟨fun x ↦ ?_, fun x ↦ ?_, fun g x ↦ ?_⟩
-    · simp [hf.1 x, M'.frobenius_smul_of_tower]
+    · simp [hf.1 x, M'.frobenius.map_smul_of_tower_of_map_algebraMap (F := F) (by simp)]
     · simp [hf.2.1 x]
     · simp [hf.2.2 g x, smul_comm g a]
 
@@ -188,6 +183,13 @@ theorem linearIndependent_of_homSubmodule
     LinearIndependent L fun i ↦ (f i : D →ₗ[L] D') :=
   linearIndependent_of_intertwining hfix M.frobenius_bijective.surjective (ψ := M'.frobenius)
     (fun i ↦ (f i).property.1) <| hf.map' (M.homSubmodule M').subtype (Submodule.ker_subtype _)
+
+/-- If every element of `L` fixed by `σ` comes from `F`, then
+`dim_F Hom(D, D') ≤ dim_L D · dim_L D'`, as a bound on the rank. -/
+theorem rank_homSubmodule_le [FiniteDimensional L D] [FiniteDimensional L D']
+    (hfix : ∀ x : L, σ x = x → x ∈ (algebraMap F L).range) :
+    Module.rank F (M.homSubmodule M') ≤ (finrank L D * finrank L D' : ℕ) :=
+  rank_le_of_intertwining hfix M.frobenius_bijective.surjective fun _ hf ↦ hf.1
 
 end Hom
 
@@ -236,13 +238,6 @@ theorem injective_liftBaseChange_homSubmodule
   refine LinearMap.injective_of_linearIndependent (Algebra.TensorProduct.basis L b).span_eq ?_
   convert M.linearIndependent_of_homSubmodule M' hfix b.linearIndependent with i
   simp
-
-/-- If every element of `L` fixed by `σ` comes from `F`, then
-`dim_F Hom(D, D') ≤ dim_L D · dim_L D'`, as a bound on the rank. -/
-theorem rank_homSubmodule_le [FiniteDimensional L D] [FiniteDimensional L D']
-    (hfix : ∀ x : L, σ x = x → x ∈ (algebraMap F L).range) :
-    Module.rank F (M.homSubmodule M') ≤ (finrank L D * finrank L D' : ℕ) :=
-  rank_le_of_intertwining hfix M.frobenius_bijective.surjective fun _ hf ↦ hf.1
 
 /-- The morphisms between finite-dimensional `(φ, N, G)`-modules form a finite-dimensional
 `F`-vector space when every element of `L` fixed by `σ` comes from `F`. -/

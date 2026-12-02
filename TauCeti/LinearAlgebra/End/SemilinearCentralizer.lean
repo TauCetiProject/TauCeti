@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Dimension.Finite
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 public import TauCeti.LinearAlgebra.LinearIndependent.Semilinear
+import TauCeti.Algebra.Module.LinearMap.CompHom
 
 /-!
 # The centralizer of a semilinear map
@@ -80,7 +81,7 @@ def semilinearCentralizer (σ : E →+* E) (hσ : ∀ a : F, σ (algebraMap F E 
     simp [hf, hg]
   algebraMap_mem' a v := by
     simp only [Module.algebraMap_end_apply]
-    rw [← algebraMap_smul E a v, φ.map_smulₛₗ, hσ, algebraMap_smul]
+    exact (φ.map_smul_of_tower_of_map_algebraMap hσ a v).symm
 
 variable {F}
 variable {σ : E →+* E} {hσ : ∀ a : F, σ (algebraMap F E a) = algebraMap F E a}
@@ -148,14 +149,6 @@ theorem linearIndependent_of_semilinearCentralizer
     (fun i ↦ mem_semilinearCentralizer_iff.1 (f i).property) <| hf.map'
       (semilinearCentralizer F σ hσ φ).toSubmodule.subtype (Submodule.ker_subtype _)
 
-end Descent
-
-section Dimension
-
-variable {F E V : Type*} [Field F] [Field E] [Algebra F E]
-  [AddCommGroup V] [Module E V] [Module F V] [IsScalarTower F E V]
-  {σ : E →+* E} {hσ : ∀ a : F, σ (algebraMap F E a) = algebraMap F E a} {φ : V →ₛₗ[σ] V}
-
 /-- **Dimension of the semilinear centralizer** (Lawrence–Venkatesh, Lemma 2.1): if every element
 of `E` fixed by `σ` comes from `F` and `φ` is surjective, then `dim_F Z(φ) ≤ (dim_E V)²`, as a
 bound on the rank. -/
@@ -164,6 +157,14 @@ theorem rank_semilinearCentralizer_le [FiniteDimensional E V]
     Module.rank F (semilinearCentralizer F σ hσ φ) ≤ (Module.finrank E V ^ 2 : ℕ) := by
   rw [sq, ← Subalgebra.rank_toSubmodule]
   exact rank_le_of_intertwining hfix hφ fun _ ↦ (mem_semilinearCentralizer_iff (hσ := hσ)).1
+
+end Descent
+
+section Dimension
+
+variable {F E V : Type*} [Field F] [Field E] [Algebra F E]
+  [AddCommGroup V] [Module E V] [Module F V] [IsScalarTower F E V]
+  {σ : E →+* E} {hσ : ∀ a : F, σ (algebraMap F E a) = algebraMap F E a} {φ : V →ₛₗ[σ] V}
 
 /-- The semilinear centralizer is finite-dimensional over `F` when `V` is finite-dimensional over
 `E`, every element of `E` fixed by `σ` comes from `F` and `φ` is surjective. -/

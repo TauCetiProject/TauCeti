@@ -118,12 +118,6 @@ theorem linearIndependent_of_intertwining
   exact LinearIndependent.extend_scalars_of_semilinear_eq hfix P Q hQ
     (fun i ↦ funext fun v ↦ (hf i v).symm) hli
 
-end Descent
-
-section Dimension
-
-variable {F E V W : Type*} [Field F] [Field E] [Algebra F E] [AddCommGroup V] [Module E V]
-  [AddCommGroup W] [Module E W] [Module F W] [IsScalarTower F E W] {σ : E →+* E} {φ : V →ₛₗ[σ] V}
 
 /-- **Dimension of a space of semilinear intertwiners.** If every element of `E` fixed by `σ`
 comes from `F` and `φ` is surjective, an `F`-subspace `S` of `V →ₗ[E] W` whose members intertwine
@@ -139,6 +133,6 @@ theorem rank_le_of_intertwining [FiniteDimensional E V] [FiniteDimensional E W]
     ).fintype_card_le_finrank
   rwa [Fintype.card_coe, Module.finrank_linearMap] at h
 
-end Dimension
+end Descent
 
 end TauCeti
