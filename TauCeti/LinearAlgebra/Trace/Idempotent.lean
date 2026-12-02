@@ -10,11 +10,11 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.RingTheory.LocalRing.Defs
 
-import Mathlib.Algebra.CharP.Algebra
+import Mathlib.LinearAlgebra.Dimension.Localization
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.FreeModule.PID
 import Mathlib.LinearAlgebra.PID
-
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.LocalRing.Module
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
@@ -27,7 +27,9 @@ An endomorphism `f` of a finite free module over a principal ideal domain satisf
 `f * f = a • f` acts on its range as multiplication by `a`, and that range is again finite free, so
 the trace of `f` is `a` times the rank of its range. Over a field with `a ≠ 0` this says that
 `a⁻¹ • f` is a projection with the same range as `f`; when `a = 0`, the map `f` squares to zero,
-hence is nilpotent and traceless.
+hence is nilpotent and traceless. Over an arbitrary domain the range of `f` need not be free, but
+the formula for the trace of `f` survives, because both sides can be computed over the field of
+fractions.
 
 This is the standard device for pinning down the scalar in an *essential idempotence* identity
 `c * c = a • c` in a finite-dimensional algebra: compute the trace of multiplication by `c` in
@@ -45,13 +47,15 @@ kernel, so it is the projection `diag(1, 0)` in a basis adapted to the two.
 
 ## Main statements
 
-* `TauCeti.LinearMap.trace_mul_eq_mul_trace_restrict_range`: if `c * c = a • c` and `f` preserves
-  the range of `c`, then `trace (c * f) = a * trace (f|range c)`. Taking `c` to be the action of a
-  quasi-idempotent of a group algebra computes the character of its image.
+* `TauCeti.LinearMap.trace_mul_eq_mul_trace_restrict_range`: over a principal ideal domain, if
+  `c * c = a • c` and `f` preserves the range of `c`, then `trace (c * f) = a * trace (f|range c)`.
+  Taking `c` to be the action of a quasi-idempotent of a group algebra computes the character of
+  its image.
 * `TauCeti.LinearMap.trace_sub_mul_eq_mul_trace_restrict_ker`: the kernel counterpart,
   `tr ((a - c) f) = a tr (f | ker c)`, valid also when `a = 0`.
-* `TauCeti.LinearMap.trace_eq_mul_finrank_range`: if `f * f = a • f`, then
-  `trace f = a * finrank (range f)`, the case `f = 1` of the previous statement.
+* `TauCeti.LinearMap.trace_eq_mul_finrank_range`: over a domain, if `f * f = a • f`, then
+  `trace f = a * finrank (range f)`. Over a principal ideal domain this is the case `f = 1` of the
+  first statement, and the general case follows over the field of fractions.
 * `LinearMap.trace_eq_finrank_range_of_isIdempotentElem`: over a local ring, the trace of
   an idempotent endomorphism of a finite free module is the rank of its range.
 * `LinearMap.isIdempotentElem_and_trace_eq_one_iff_exists_basis_toMatrix_eq`: an endomorphism of
@@ -67,8 +71,9 @@ kernel, so it is the projection `diag(1, 0)` in a basis adapted to the two.
   `3 rank ker (1 + υ + υ²) = 2 rank M - tr υ - tr υ²`, applying it to `f = 1 + υ + υ²`, whose square
   is `3 f`.
 
-These two dimension formulas need no hypothesis on the characteristic: when `2`, respectively `3`,
-vanishes in `R`, the essentially idempotent `f` is nilpotent and both sides are zero.
+These two dimension formulas hold over any domain `R` and need no hypothesis on the characteristic:
+when `2`, respectively `3`, vanishes in `R`, the essentially idempotent `f` is nilpotent and both
+sides are zero.
 -/
 
 public section
@@ -77,13 +82,16 @@ namespace TauCeti
 
 open Module
 
+section PrincipalIdealDomain
+
 variable {R M : Type*} [CommRing R] [IsDomain R] [IsPrincipalIdealRing R] [AddCommGroup M]
   [Module R M] [Module.Free R M] [Module.Finite R M]
 
 /-- **The trace of a map preserving the range of an essentially idempotent endomorphism.** If the
 square of `c` is `a • c` and `f` preserves the range of `c` (for instance because `f` commutes with
-`c`), then the trace of `c * f` is `a` times the trace of `f` on the range of `c`. The module `M` is
-finite free over a principal ideal domain, so the range of `c` is finite free as well.
+`c`, by `Function.Semiconj.mapsTo_range`), then the trace of `c * f` is `a` times the trace of `f`
+on the range of `c`. The module `M` is finite free over a principal ideal domain, so the range of
+`c` is finite free as well.
 
 Over a field with `a ≠ 0` this says that `a⁻¹ • c` is a projection onto `range c`; for `a = 0` both
 sides vanish, because `f * c` then squares to zero. -/
@@ -117,21 +125,51 @@ theorem LinearMap.trace_sub_mul_eq_mul_trace_restrict_ker {c f : Module.End R M}
   rw [hres, map_smul, smul_eq_mul] at h
   exact h.symm
 
+/-- The principal ideal domain case of `TauCeti.LinearMap.trace_eq_mul_finrank_range`: there the
+range of `f` is free, so the trace of `f` can be computed on it. The general case applies this to
+the base change of `f` to the field of fractions. -/
+private theorem LinearMap.trace_eq_mul_finrank_range_of_isPrincipalIdealRing {f : M →ₗ[R] M}
+    {a : R} (hf : f * f = a • f) :
+    _root_.LinearMap.trace R M f = a * (finrank R (_root_.LinearMap.range f) : R) := by
+  have : Module.Free R (_root_.LinearMap.range f) :=
+    .of_basis (Submodule.basisOfPid (Module.Free.chooseBasis R M) _).2
+  have h := trace_mul_eq_mul_trace_restrict_range hf (f := 1) fun _ hx ↦ hx
+  rwa [mul_one, show (1 : Module.End R M).restrict _ = 1 from rfl,
+    _root_.LinearMap.trace_one] at h
+
+end PrincipalIdealDomain
+
+variable {R M : Type*} [CommRing R] [IsDomain R] [AddCommGroup M] [Module R M] [Module.Free R M]
+  [Module.Finite R M]
+
 /-- **The trace of an essentially idempotent endomorphism.** If the square of `f` is `a • f`,
-then the trace of `f` is `a` times the rank of the range of `f`.
+then the trace of `f` is `a` times the rank of the range of `f`. The module `M` is finite free over
+a domain; the range of `f` need not be free, but it becomes so over the field of fractions, and its
+rank does not change there.
 
 Over a field with `a ≠ 0` this says that `a⁻¹ • f` is a projection onto `range f`; for `a = 0`
 both sides vanish, because `f` then squares to zero. -/
 theorem LinearMap.trace_eq_mul_finrank_range {f : M →ₗ[R] M} {a : R} (hf : f * f = a • f) :
     _root_.LinearMap.trace R M f = a * (finrank R (_root_.LinearMap.range f) : R) := by
-  have : Module.Free R (_root_.LinearMap.range f) :=
-    .of_basis (Submodule.basisOfPid (Module.Free.chooseBasis R M) _).2
-  have h := trace_mul_eq_mul_trace_restrict_range hf (f := 1) fun _ hx ↦ hx
-  have hone : ∀ h : ∀ x ∈ _root_.LinearMap.range f, (1 : Module.End R M) x ∈
-      _root_.LinearMap.range f, (1 : Module.End R M).restrict h = 1 := fun _ =>
-    LinearMap.ext fun x => Subtype.ext <| by
-      rw [LinearMap.coe_restrict_apply, one_apply_eq_self, one_apply_eq_self]
-  rwa [mul_one, hone, _root_.LinearMap.trace_one] at h
+  -- it suffices to prove the identity in a field of fractions `K` of `R`; an abstract one, because
+  -- instance search does not identify the two ring structures of `FractionRing R`
+  suffices h : ∀ (K : Type _) [Field K] [Algebra R K] [IsFractionRing R K],
+      algebraMap R K (_root_.LinearMap.trace R M f) =
+        algebraMap R K (a * (finrank R (_root_.LinearMap.range f) : R)) from
+    IsFractionRing.injective R (FractionRing R) (h (FractionRing R))
+  intro K _ _ _
+  have := IsLocalization.flat K (nonZeroDivisors R)
+  -- the base change `g` of `f` to `K` has `g * g = a • g`
+  have hg : f.baseChange K * f.baseChange K = algebraMap R K a • f.baseChange K := by
+    rw [← _root_.LinearMap.baseChange_mul, hf, _root_.LinearMap.baseChange_smul, algebraMap_smul]
+  -- the range of `g` is the base change of the range of `f`, which has the same rank
+  have hrank : finrank K (_root_.LinearMap.range (f.baseChange K)) =
+      finrank R (_root_.LinearMap.range f) := by
+    rw [_root_.LinearMap.range_baseChange,
+      ← (Submodule.toBaseChange.toLinearEquiv K _).finrank_eq]
+    exact (TensorProduct.isBaseChange R (_root_.LinearMap.range f) K).finrank_eq
+  rw [← _root_.LinearMap.trace_baseChange, trace_eq_mul_finrank_range_of_isPrincipalIdealRing hg,
+    hrank, map_mul, map_natCast]
 
 /-- **The trace of an involution determines its `-1`-eigenspace**: if `σ ^ 2 = 1`, then
 `2 rank ker (1 + σ) = rank M - tr σ` in `R`. -/
@@ -145,9 +183,7 @@ theorem LinearMap.two_mul_finrank_ker_one_add_of_sq_eq_one {σ : End R M} (hσ :
   have htr := trace_eq_mul_finrank_range hsq
   rw [map_add, _root_.LinearMap.trace_one] at htr
   -- rank–nullity for `f`, cast into `R`
-  have hnull := congrArg (Nat.cast : ℕ → R)
-    (_root_.LinearMap.ker (1 + σ)).finrank_quotient_add_finrank
-  rw [(_root_.LinearMap.quotKerEquivRange (1 + σ)).finrank_eq] at hnull
+  have hnull := congrArg (Nat.cast : ℕ → R) (1 + σ).finrank_range_add_finrank_ker
   push_cast at hnull
   linear_combination 2 * hnull + htr
 
@@ -164,9 +200,7 @@ theorem LinearMap.three_mul_finrank_ker_one_add_add_sq_of_pow_three_eq_one {υ :
   have htr := trace_eq_mul_finrank_range hsq
   rw [map_add, map_add, _root_.LinearMap.trace_one] at htr
   -- rank–nullity for `f`, cast into `R`
-  have hnull := congrArg (Nat.cast : ℕ → R)
-    (_root_.LinearMap.ker (1 + υ + υ ^ 2)).finrank_quotient_add_finrank
-  rw [(_root_.LinearMap.quotKerEquivRange (1 + υ + υ ^ 2)).finrank_eq] at hnull
+  have hnull := congrArg (Nat.cast : ℕ → R) (1 + υ + υ ^ 2).finrank_range_add_finrank_ker
   push_cast at hnull
   linear_combination 3 * hnull + htr
 
@@ -260,21 +294,17 @@ theorem IsIdempotentElem.trace_eq_rank {ι A : Type*} [Fintype ι] [CommRing A] 
   exact LinearMap.trace_eq_finrank_range_of_isIdempotentElem h
 
 /-- Over a domain of characteristic zero, an idempotent matrix has trace zero if and only if it
-is zero. Over a field this is the matrix form of `LinearMap.IsIdempotentElem.trace_eq_zero_iff`,
-and a domain embeds into its field of fractions. -/
+is zero: its trace is the rank of its range, by `TauCeti.LinearMap.trace_eq_mul_finrank_range`.
+Compare `LinearMap.IsIdempotentElem.trace_eq_zero_iff`, which asks for the range and the kernel to
+be free. -/
 theorem IsIdempotentElem.trace_eq_zero_iff {ι R : Type*} [Fintype ι] [CommRing R] [IsDomain R]
     [CharZero R] {A : Matrix ι ι R} (hA : IsIdempotentElem A) : A.trace = 0 ↔ A = 0 := by
   classical
-  refine ⟨fun htr ↦ ?_, fun h ↦ h ▸ trace_zero ι R⟩
-  -- over the field of fractions, the image of `A` is an idempotent endomorphism of trace zero
-  let φ := (algebraMap R (FractionRing R)).mapMatrix (m := ι)
-  have hφ : φ A = 0 := by
-    refine toLinAlgEquiv'.injective ?_
-    rw [map_zero]
-    refine LinearMap.IsIdempotentElem.eq_zero_of_trace_eq_zero ((hA.map φ).map toLinAlgEquiv') ?_
-    exact (trace_mulVecLin_eq (φ A)).trans <| by
-      rw [RingHom.mapMatrix_apply, ← AddMonoidHom.map_trace, htr, map_zero]
-  exact map_injective (IsFractionRing.injective R (FractionRing R))
-    (hφ.trans (Matrix.map_zero _ (map_zero _)).symm)
+  refine ⟨fun htr ↦ mulVecLin_injective ?_, fun h ↦ h ▸ trace_zero ι R⟩
+  have h := TauCeti.LinearMap.trace_eq_mul_finrank_range (f := mulVecLin A) (a := 1) <| by
+    rw [one_smul, Module.End.mul_eq_comp, ← mulVecLin_mul, hA.eq]
+  rw [trace_mulVecLin_eq, htr, one_mul, eq_comm, Nat.cast_eq_zero, Submodule.finrank_eq_zero,
+    LinearMap.range_eq_bot] at h
+  rw [h, mulVecLin_zero]
 
 end Matrix

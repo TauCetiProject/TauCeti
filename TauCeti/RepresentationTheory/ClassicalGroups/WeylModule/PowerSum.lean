@@ -127,10 +127,12 @@ theorem char_weylRep_eq_sum (t : YoungTableau μ) (g : GL (Fin n) k) :
         ((μ.card.factorial : k) / finrank ℚ (spechtIdeal t)) •
           permTensorActionAlgHom k n μ.card (youngSymmetrizerOver k t) := by
     rw [← map_mul, youngSymmetrizerOver_sq, map_smul, map_div₀, map_natCast, map_natCast]
-  have htrace := LinearMap.trace_mul_eq_mul_trace_restrict_range hc
-    (f := tensorPowerRep k n μ.card g) fun _ ⟨y, hy⟩ ↦ ⟨tensorPowerRep k n μ.card g y, by
-      rw [← hy, ← mul_apply_eq_comp,
-        (commute_permTensorActionAlgHom_tensorPowerRep k n μ.card _ g).eq, mul_apply_eq_comp]⟩
+  have hg : ∀ x ∈ LinearMap.range (permTensorActionAlgHom k n μ.card (youngSymmetrizerOver k t)),
+      tensorPowerRep k n μ.card g x ∈
+        LinearMap.range (permTensorActionAlgHom k n μ.card (youngSymmetrizerOver k t)) :=
+    Function.Semiconj.mapsTo_range <| LinearMap.congr_fun
+      (commute_permTensorActionAlgHom_tensorPowerRep k n μ.card _ g).eq
+  have htrace := LinearMap.trace_mul_eq_mul_trace_restrict_range hc hg
   rw [LinearMap.trace_restrict_congr (weylModule_toSubmodule k n t).symm _ _
     ((weylModule k n t).apply_mem_toSubmodule g)] at htrace
   -- the trace of `c_t g^{⊗d}` is linear in `c_t`

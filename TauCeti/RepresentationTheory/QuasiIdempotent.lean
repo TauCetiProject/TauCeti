@@ -203,9 +203,8 @@ theorem mul_char_ofModule'_span_singleton (ha : a * a = κ • a) (g : G) :
   -- left multiplication by `g` commutes with right multiplication by `a`, so preserves its range
   have hg : ∀ x ∈ LinearMap.range (LinearMap.mulRight k a),
       LinearMap.mulLeft k (MonoidAlgebra.single g 1) x ∈ LinearMap.range (LinearMap.mulRight k a) :=
-    fun _ ⟨y, hy⟩ ↦ ⟨LinearMap.mulLeft k (MonoidAlgebra.single g 1) y, by
-      rw [← hy, ← mul_apply_eq_comp, (LinearMap.commute_mulLeft_right _ a).symm.eq,
-        mul_apply_eq_comp]⟩
+    Function.Semiconj.mapsTo_range <| LinearMap.congr_fun
+      (LinearMap.commute_mulLeft_right _ a).symm.eq
   rw [← MonoidAlgebra.trace_mulLeft_single_mul_mulRight, (LinearMap.commute_mulLeft_right _ a).eq,
     TauCeti.LinearMap.trace_mul_eq_mul_trace_restrict_range hc hg, character,
     ← LinearMap.trace_conj' _ e]
