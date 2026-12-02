@@ -391,81 +391,14 @@ theorem transportAlong_fromPath_mk {x : X} {γ₀ : Ω X x}
     IsIso.inv_eq_of_hom_inv_id (by
       rw [FundamentalGroupoid.comp_eq, Path.Homotopic.Quotient.mk_symm,
         Path.Homotopic.Quotient.trans_symm]
-      rfl)
+      exact (FundamentalGroupoid.id_eq_path_refl _).symm)
   rw [transportAlong_def, transport_def, HomotopyWith.conjLoopHom_def, IsIso.inv_comp,
     IsIso.inv_inv, hinv, FundamentalGroupoid.map_map, ← Path.Homotopic.Quotient.mk_map]
   -- composites of path classes are the classes of the concatenated paths
-  exact (Category.assoc _ _ _).trans (congrArg (_ ≫ ·)
-    ((Path.Homotopic.Quotient.mk_trans _ _).trans
-      (congrArg (Path.Homotopic.Quotient.trans _) (Path.Homotopic.Quotient.mk_trans _ _))).symm)
+  rw [Path.Homotopic.Quotient.mk_trans, Path.Homotopic.Quotient.mk_trans,
+    ← FundamentalGroupoid.comp_eq, ← FundamentalGroupoid.comp_eq]
+  exact Category.assoc _ _ _
 
-variable {Λ : Type*} [TopologicalSpace Λ] {x : Λ → X} {γ₀ : ∀ μ, Ω X (x μ)}
-
-/-- The tails of the seams of a continuous family of free homotopies of loops, from time `a` to
-the end, form a continuous family of paths. -/
-private theorem continuous_seamTail
-    (F : ∀ μ, HomotopyWith (γ₀ μ : C(I, X)) γ₁ fun g => g 0 = g 1)
-    (hF : Continuous fun q : Λ × I × I ↦ F q.1 q.2) :
-    Continuous ↿fun i : Λ × I ↦
-      ((F i.1).basepointPath.subpath i.2 1).cast rfl (F i.1).basepointPath.target.symm := by
-  refine (hF.comp (continuous_fst.fst.prodMk ((Set.Icc.continuous_convexComb_prod.comp
-    (continuous_fst.snd.prodMk
-      ((continuous_const : Continuous fun _ : (Λ × I) × I ↦ (1 : I)).prodMk continuous_snd))).prodMk
-        (continuous_const : Continuous fun _ : (Λ × I) × I ↦ (0 : I))))).congr fun q ↦ ?_
-  simp [Function.HasUncurry.uncurry, Path.subpath]
-
-/-- The seams of a continuous family of free homotopies of loops form a continuous family of
-paths. -/
-private theorem continuous_basepointPath
-    (F : ∀ μ, HomotopyWith (γ₀ μ : C(I, X)) γ₁ fun g => g 0 = g 1)
-    (hF : Continuous fun q : Λ × I × I ↦ F q.1 q.2) :
-    Continuous ↿fun μ ↦ (F μ).basepointPath :=
-  (hF.comp (continuous_fst.prodMk (continuous_snd.prodMk
-    (continuous_const : Continuous fun _ : Λ × I ↦ (0 : I))))).congr fun q ↦ by
-    simp [Function.HasUncurry.uncurry]
-
-/-- The conjugated paths of loops `F.conjLoopPath` of a continuous family of free homotopies of
-loops form a continuous family of paths in the loop space of the end. -/
-private theorem continuous_conjLoopPath
-    (F : ∀ μ, HomotopyWith (γ₀ μ : C(I, X)) γ₁ fun g => g 0 = g 1)
-    (hF : Continuous fun q : Λ × I × I ↦ F q.1 q.2) :
-    Continuous ↿fun μ ↦ (F μ).conjLoopPath := by
-  have hℓ : Continuous ↿fun i : Λ × I ↦ (F i.1).loopAt i.2 :=
-    (hF.comp (continuous_fst.fst.prodMk (continuous_fst.snd.prodMk continuous_snd))).congr
-      fun q ↦ by simp [Function.HasUncurry.uncurry]
-  have h := Path.trans_continuous_family _ (Path.symm_continuous_family _
-    (continuous_seamTail F hF)) _ (Path.trans_continuous_family _ hℓ _ (continuous_seamTail F hF))
-  exact (Path.continuous_uncurry_iff.1 h).congr fun q ↦
-    (HomotopyWith.conjLoopPath_apply (F q.1) q.2).symm
-
-/-- The contractions of the conjugated constant loops along the seams of a continuous family of
-free homotopies of loops form a continuous family of paths in the loop space of the end. -/
-private theorem continuous_conjLoopContraction
-    (F : ∀ μ, HomotopyWith (γ₀ μ : C(I, X)) γ₁ fun g => g 0 = g 1)
-    (hF : Continuous fun q : Λ × I × I ↦ F q.1 q.2) :
-    Continuous ↿fun μ ↦ (F μ).basepointPath.conjLoopContraction := by
-  have hr : Continuous ↿fun i : Λ × I ↦ Path.refl ((F i.1).basepointPath i.2) :=
-    (continuous_basepointPath F hF).comp continuous_fst
-  have h := Path.trans_continuous_family _ (Path.symm_continuous_family _
-    (continuous_seamTail F hF)) _ (Path.trans_continuous_family _ hr _ (continuous_seamTail F hF))
-  exact (Path.continuous_uncurry_iff.1 h).congr fun q ↦
-    (Path.conjLoopContraction_apply _ q.2).symm
-
-/-- A continuous family of caps `d`, conjugated by the seams of a continuous family of free
-homotopies of loops, is a continuous family of paths in the loop space of the end. -/
-private theorem continuous_map_conjLoop (d : ∀ μ, Path (γ₀ μ) (Path.refl (x μ)))
-    (hd : Continuous fun q : Λ × I × I ↦ d q.1 q.2.1 q.2.2)
-    (F : ∀ μ, HomotopyWith (γ₀ μ : C(I, X)) γ₁ fun g => g 0 = g 1)
-    (hF : Continuous fun q : Λ × I × I ↦ F q.1 q.2) :
-    Continuous ↿fun μ ↦ (d μ).map (F μ).basepointPath.conjLoop.continuous := by
-  have hp : Continuous ↿fun i : Λ × I ↦ (F i.1).basepointPath :=
-    (continuous_basepointPath F hF).comp (continuous_fst.fst.prodMk continuous_snd)
-  have hd' : Continuous ↿fun i : Λ × I ↦ d i.1 i.2 :=
-    hd.comp (continuous_fst.fst.prodMk (continuous_fst.snd.prodMk continuous_snd))
-  have h := Path.trans_continuous_family _ (Path.symm_continuous_family _ hp) _
-    (Path.trans_continuous_family _ hd' _ hp)
-  exact (Path.continuous_uncurry_iff.1 h).congr fun q ↦ by
-    simp [Function.HasUncurry.uncurry, Path.map_coe]
 
 /-- **Transport is constant along a continuous family of free homotopies of loops.** Let `F μ`,
 for `μ ∈ [0, 1]`, be free homotopies of loops from loops `γ₀ μ` at `x μ` to one loop `γ₁`, and
@@ -482,10 +415,12 @@ theorem transportAlong_fromPath_mk_eq_of_continuous {x : I → X} {γ₀ : ∀ �
   rw [transportAlong_fromPath_mk, transportAlong_fromPath_mk]
   congr 1
   -- the paths of loops after the reparametrization have fixed ends and vary continuously
+  have hp := HomotopyWith.basepointPath_continuous_family F hF
   have hQ := Path.trans_continuous_family _
-    (Path.symm_continuous_family _ (continuous_conjLoopPath F hF)) _
-    (Path.trans_continuous_family _ (continuous_map_conjLoop d hd F hF) _
-      (continuous_conjLoopContraction F hF))
+    (Path.symm_continuous_family _ (HomotopyWith.conjLoopPath_continuous_family F hF)) _
+    (Path.trans_continuous_family _ (Path.map_conjLoop_continuous_family _ hp d hd)
+      (fun μ ↦ (F μ).basepointPath.conjLoopContraction)
+      (Path.continuous_uncurry_iff.1 (Path.conjLoopContraction_continuous_family _ hp)))
   exact Quotient.sound (Path.homotopic_of_continuous_square _ hQ (fun _ ↦ rfl) (fun _ ↦ rfl)
     (fun _ ↦ Path.source _) (fun _ ↦ Path.target _))
 

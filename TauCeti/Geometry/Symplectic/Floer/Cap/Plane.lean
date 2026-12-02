@@ -203,14 +203,15 @@ theorem rawCap_const (p : PSSPlane) :
   exact RawCap.transportAlong_refl _
 
 /-- **The end loops of a continuous family of planes shrink to the images of the pole**, locally
-uniformly in the member: for maps `u μ` of the plane, continuous jointly in `μ` and the point, the
-end loops of `u ν` converge to `u μ (0)` as `ν → μ` and the height tends to `-∞`. -/
+uniformly in the member: for maps `u μ` of the plane, continuous jointly in the member and the
+point at `(μ, 0)`, the end loops of `u ν` converge to `u μ (0)` as `ν → μ` and the height tends to
+`-∞`. -/
 theorem tendsto_endLoopMap_atBot_of_continuous (p : PSSPlane) {Λ : Type*} [TopologicalSpace Λ]
-    {u : Λ → ℝ × ℝ → X} (hu : Continuous fun q : Λ × ℝ × ℝ ↦ u q.1 q.2) (μ : Λ)
+    {u : Λ → ℝ × ℝ → X} {μ : Λ} (hu : ContinuousAt (fun q : Λ × ℝ × ℝ ↦ u q.1 q.2) (μ, 0))
     (l : Filter ℝ) :
     Tendsto (fun q : Λ × ℝ × ℝ ↦ p.endLoopMap (u q.1) q.2) (𝓝 μ ×ˢ (atBot ×ˢ l))
       (𝓝 (u μ 0)) :=
-  ((hu.tendsto (μ, 0)).comp (tendsto_fst.prodMk_nhds ((p.tendsto_endPoint_atBot l).comp
+  (hu.tendsto.comp (tendsto_fst.prodMk_nhds ((p.tendsto_endPoint_atBot l).comp
     tendsto_snd))).congr fun q ↦ (p.endLoopMap_apply (u q.1) q.2).symm
 
 /-- **The cap of a plane is constant along a continuous family of planes** with a fixed
@@ -245,7 +246,7 @@ theorem rawCap_eq_of_continuous (p : PSSPlane) {u : unitInterval → ℝ × ℝ 
     ((hu.comp (continuous_fst.prodMk (continuous_const : Continuous fun _ ↦ (0 : ℝ × ℝ)))).congr
       fun q ↦ (Path.refl_apply _ q.2).symm) (γ.continuous.comp continuous_snd)
     (fun μ t ↦ (Path.refl_apply (u μ 0) t).symm ▸
-      p.tendsto_endLoopMap_atBot_of_continuous hu μ _) hγu
+      p.tendsto_endLoopMap_atBot_of_continuous hu.continuousAt _) hγu
   exact RawCap.transportAlong_id_eq_of_continuous (c := fun μ ↦ u μ 0)
     (fun μ ↦ p.endLoopHomotopy (hum μ) (hγm μ)) hF
 
