@@ -63,8 +63,9 @@ reduced symplectic form.
 All declarations are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`.
 
 * `levelSubMulActionChartedSpace`, `isManifold_levelSubMulAction`,
-  `isSmoothEmbedding_coe_levelSubMulAction`, `range_mfderiv_coe_levelSubMulAction`: the regular
-  level `μ⁻¹(c)`, as a `G_c`-space, is an embedded submanifold with tangent spaces `ker dμ`.
+  `isSmoothEmbedding_coe_levelSubMulAction`, `range_mfderiv_coe_levelSubMulAction`,
+  `differential_mfderiv_coe_levelSubMulAction`: the regular level `μ⁻¹(c)`, as a `G_c`-space, is
+  an embedded submanifold with tangent spaces `ker dμ`.
 * `contMDiff_levelSubMulActionSubtype`: its `G_c`-equivariant inclusion into `M` is smooth.
 * `orbitRelQuotientChartedSpace`, `isManifold_orbitRelQuotient`,
   `isSubmersion_quotientMk_levelSubMulAction`: the reduced space `μ⁻¹(c) / G_c` is a smooth
@@ -209,6 +210,15 @@ theorem range_mfderiv_coe_levelSubMulAction (z : h.levelSubMulAction c) :
   rw [← h.coe_comp_levelSubMulActionDiffeomorph hreg hn,
     Diffeomorph.range_mfderiv_comp_diffeomorph _ (by simp)]
   exact h.toIsMomentMap.range_mfderiv_coe_level hreg hn _
+
+/-- **Tangent vectors of a regular level lie in the kernel of `dμ`**: `dμ_z` vanishes on the
+differential of the inclusion of the level, for the level as a `G_c`-space. -/
+theorem differential_mfderiv_coe_levelSubMulAction (z : h.levelSubMulAction c) (u : Fin n → ℝ) :
+    letI := h.levelSubMulActionChartedSpace c hreg hn
+    h.differential z
+      (mfderiv 𝓘(ℝ, Fin n → ℝ) I' (Subtype.val : h.levelSubMulAction c → M) z u) = 0 := by
+  let := h.levelSubMulActionChartedSpace c hreg hn
+  exact LinearMap.mem_ker.1 ((h.range_mfderiv_coe_levelSubMulAction hreg hn z).le ⟨u, rfl⟩)
 
 end Level
 
