@@ -1,0 +1,99 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.LinearAlgebra.Dual.Contragredient.Basic
+
+import TauCeti.Algebra.Module.Equiv.Basic
+
+/-!
+# Contragredients for bilinear pairings
+
+Transport inverse duality across the identification of the second module with the dual of the
+first. Only this identification is required, not perfectness in the other argument. The
+contragredient acts on the second argument and preserves the pairing when the original
+automorphism acts on the first argument.
+-/
+
+public section
+
+namespace LinearMap
+
+variable {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+  [AddCommMonoid N] [Module R N] (p : M →ₗ[R] N →ₗ[R] R)
+  (hp : Function.Bijective p.flip)
+
+/-- The contragredient of `g` for `p` is the action of the inverse dual map on the second
+module, using `p` to identify it with the dual of the first. -/
+noncomputable def pairingContragredient (g : M ≃ₗ[R] M) : N ≃ₗ[R] N :=
+  let e := LinearEquiv.ofBijective p.flip hp
+  (e.trans (LinearEquiv.contragredientHom R M g)).trans e.symm
+
+/-- The flipped pairing intertwines the transported contragredient with the dual action. -/
+theorem flip_pairingContragredient (g : M ≃ₗ[R] M) (y : N) :
+    p.flip (p.pairingContragredient hp g y) = LinearEquiv.contragredientHom R M g (p.flip y) := by
+  simp [pairingContragredient]
+
+/-- Acting by the contragredient on the right is equivalent to acting by the inverse on the left. -/
+@[simp]
+theorem pairingContragredient_apply_right (g : M ≃ₗ[R] M) (x : M) (y : N) :
+    p x (p.pairingContragredient hp g y) = p (g.symm x) y := by
+  simp only [← flip_apply p x, flip_pairingContragredient,
+    LinearEquiv.contragredientHom_apply_apply, flip_apply]
+
+/-- An automorphism and its contragredient acting in the two arguments preserve the pairing. -/
+theorem apply_pairingContragredient (g : M ≃ₗ[R] M) (x : M) (y : N) :
+    p (g x) (p.pairingContragredient hp g y) = p x y := by
+  simp
+
+/-- The pairing preservation equation characterizes the contragredient. -/
+theorem eq_pairingContragredient_iff (g : M ≃ₗ[R] M) (h : N ≃ₗ[R] N) :
+    h = p.pairingContragredient hp g ↔ ∀ x y, p (g x) (h y) = p x y := by
+  refine ⟨fun he x y ↦ he ▸ p.apply_pairingContragredient hp g x y, fun he ↦ ?_⟩
+  apply LinearEquiv.ext
+  intro y
+  apply hp.injective
+  ext x
+  simpa only [LinearEquiv.apply_symm_apply, flip_apply] using
+    (he (g.symm x) y).trans (p.apply_pairingContragredient hp g (g.symm x) y).symm
+
+/-- The contragredient of the identity is the identity. -/
+@[simp]
+theorem pairingContragredient_refl :
+    p.pairingContragredient hp (LinearEquiv.refl R M) = LinearEquiv.refl R N := by
+  symm
+  exact (p.eq_pairingContragredient_iff hp _ _).2 fun _ _ ↦ rfl
+
+/-- The contragredient preserves the order of composition. -/
+@[simp]
+theorem pairingContragredient_trans (g h : M ≃ₗ[R] M) :
+    p.pairingContragredient hp (g.trans h) =
+      (p.pairingContragredient hp g).trans (p.pairingContragredient hp h) := by
+  symm
+  apply (p.eq_pairingContragredient_iff hp _ _).2
+  intro x y
+  simp only [LinearEquiv.trans_apply, apply_pairingContragredient]
+
+/-- The contragredient of the inverse is the inverse contragredient. -/
+@[simp]
+theorem pairingContragredient_symm (g : M ≃ₗ[R] M) :
+    p.pairingContragredient hp g.symm = (p.pairingContragredient hp g).symm := by
+  symm
+  apply (p.eq_pairingContragredient_iff hp _ _).2
+  intro x y
+  simpa only [LinearEquiv.apply_symm_apply] using
+    (p.apply_pairingContragredient hp g (g.symm x) ((p.pairingContragredient hp g).symm y)).symm
+
+/-- The contragredient of multiplication by a unit is multiplication by its inverse. -/
+@[simp]
+theorem pairingContragredient_smulOfUnit (a : Rˣ) :
+    p.pairingContragredient hp (LinearEquiv.smulOfUnit a) = LinearEquiv.smulOfUnit a⁻¹ := by
+  symm
+  apply (p.eq_pairingContragredient_iff hp _ _).2
+  intro x y
+  simp [LinearEquiv.smulOfUnit_apply]
+
+end LinearMap
