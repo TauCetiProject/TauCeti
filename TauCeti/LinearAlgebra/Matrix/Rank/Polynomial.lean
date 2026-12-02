@@ -18,10 +18,10 @@ open. Over an infinite field, every nonempty such locus is dense.
 
 For finitely many polynomial matrix families, all their individually attained rank maxima
 are attained simultaneously on an open dense set. Moreover, one nonzero polynomial has its
-entire nonvanishing locus inside this set: take one maximal minor from each family. Row and
-column types may depend on the family, and empty matrix dimensions and empty families are
-allowed. Applied to minors of powers of parameter-dependent operators, this is the finite
-intersection argument underlying generic graded path ranks.
+entire nonvanishing locus inside this set. Row and column types may depend on the family,
+and empty matrix dimensions and empty families are allowed. Applied to minors of powers of
+parameter-dependent operators, this is the finite intersection argument underlying generic
+graded path ranks.
 
 ## References
 
@@ -90,7 +90,7 @@ theorem dense_polynomialTopology_le_rank_map_eval (P : Matrix m n (MvPolynomial 
   exact (P.isOpen_polynomialTopology_le_rank_map_eval r).dense ⟨x₀, hx₀⟩
 
 omit [Infinite K] in
-/-- A polynomial matrix family has a nonzero minor polynomial whose nonvanishing forces
+/-- A polynomial matrix family has a nonzero polynomial whose nonvanishing forces
 maximal rank. -/
 theorem exists_ne_zero_forall_rank_map_eval_le (P : Matrix m n (MvPolynomial σ K)) :
     ∃ q : MvPolynomial σ K, q ≠ 0 ∧
@@ -128,21 +128,26 @@ theorem exists_ne_zero_forall_forall_rank_map_eval_le
   rw [map_prod, Finset.prod_ne_zero_iff] at hx
   exact hmax i x (hx i (Finset.mem_univ i)) y
 
+omit [Infinite K] in
 /-- The full simultaneous maximal-rank locus of finitely many polynomial matrix families is
-polynomial Zariski open and dense. -/
-theorem isOpen_dense_polynomialTopology_forall_forall_rank_map_eval_le
+polynomial Zariski open over any field. -/
+theorem isOpen_polynomialTopology_forall_forall_rank_map_eval_le
     (P : ∀ i, Matrix (rows i) (cols i) (MvPolynomial σ K)) :
     IsOpen[polynomialTopology σ K]
-        {x | ∀ i y, ((P i).map (eval y)).rank ≤ ((P i).map (eval x)).rank} ∧
-      @Dense (σ → K) (polynomialTopology σ K)
-        {x | ∀ i y, ((P i).map (eval y)).rank ≤ ((P i).map (eval x)).rank} := by
-  let := polynomialTopology σ K
-  have hopen : IsOpen
       {x | ∀ i y, ((P i).map (eval y)).rank ≤ ((P i).map (eval x)).rank} := by
-    rw [Set.ofPred_forall]
-    exact isOpen_iInter_of_finite fun i ↦ (P i).isOpen_polynomialTopology_forall_rank_map_eval_le
+  let := polynomialTopology σ K
+  rw [Set.ofPred_forall]
+  exact isOpen_iInter_of_finite fun i ↦ (P i).isOpen_polynomialTopology_forall_rank_map_eval_le
+
+/-- The full simultaneous maximal-rank locus of finitely many polynomial matrix families over
+an infinite field is dense in the polynomial Zariski topology. -/
+theorem dense_polynomialTopology_forall_forall_rank_map_eval_le
+    (P : ∀ i, Matrix (rows i) (cols i) (MvPolynomial σ K)) :
+    @Dense (σ → K) (polynomialTopology σ K)
+      {x | ∀ i y, ((P i).map (eval y)).rank ≤ ((P i).map (eval x)).rank} := by
+  let := polynomialTopology σ K
   obtain ⟨q, hq, hmax⟩ := exists_ne_zero_forall_forall_rank_map_eval_le P
-  exact ⟨hopen, ((q.dense_polynomialTopology_eval_ne_zero_iff).mpr hq).mono fun x hx ↦ hmax x hx⟩
+  exact ((q.dense_polynomialTopology_eval_ne_zero_iff).mpr hq).mono fun x hx ↦ hmax x hx
 
 /-- Finitely many polynomial matrix families attain all their individual largest ranks at
 one common parameter. -/
@@ -150,7 +155,7 @@ theorem exists_forall_forall_rank_map_eval_le
     (P : ∀ i, Matrix (rows i) (cols i) (MvPolynomial σ K)) :
     ∃ x : σ → K, ∀ i y, ((P i).map (eval y)).rank ≤ ((P i).map (eval x)).rank := by
   let := polynomialTopology σ K
-  exact (isOpen_dense_polynomialTopology_forall_forall_rank_map_eval_le P).2.nonempty
+  exact (dense_polynomialTopology_forall_forall_rank_map_eval_le P).nonempty
 
 end FiniteFamily
 

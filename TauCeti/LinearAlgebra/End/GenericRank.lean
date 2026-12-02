@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Rank.Polynomial
 public import TauCeti.Topology.Algebra.MvPolynomial.Zariski.Module
+import TauCeti.LinearAlgebra.Matrix.Rank.Closed
 
 /-!
 # Generic ranks of restricted powers in linear families
@@ -34,65 +35,74 @@ open Module MvPolynomial TauCeti Topology
 
 namespace LinearMap
 
-variable {K V M ι : Type*} [Field K] [Infinite K]
+variable {K V M ι : Type*} [Field K]
   [AddCommGroup V] [Module K V] [FiniteDimensional K V]
   [AddCommGroup M] [Module K M] [FiniteDimensional K M] [Finite ι]
 
-/-- In a linear family of endomorphisms, finitely many powers restricted to fixed subspaces
-simultaneously attain their individual rank maxima on a polynomial Zariski open dense set. -/
-theorem isOpen_dense_modulePolynomialTopology_forall_finrank_map_pow_le
+omit [Finite ι] in
+private theorem exists_polynomial_rank_locus
     (φ : V →ₗ[K] Module.End K M) (S : ι → Submodule K M) (k : ι → ℕ) :
-    IsOpen[modulePolynomialTopology K V]
-        {x | ∀ i y, finrank K ((S i).map (φ y ^ k i)) ≤
-          finrank K ((S i).map (φ x ^ k i))} ∧
-      @Dense V (modulePolynomialTopology K V)
+    ∃ Q : ∀ i, Matrix (Fin (finrank K M)) (Fin (finrank K (S i)))
+        (MvPolynomial (Fin (finrank K V)) K),
+      (Module.finBasis K V).equivFun ⁻¹'
+          {x | ∀ i y, ((Q i).map (eval y)).rank ≤ ((Q i).map (eval x)).rank} =
         {x | ∀ i y, finrank K ((S i).map (φ y ^ k i)) ≤
           finrank K ((S i).map (φ x ^ k i))} := by
   classical
-  let bV := Module.finBasis K V
   let bM := Module.finBasis K M
   let bS := fun i ↦ Module.finBasis K (S i)
-  let P : Matrix (Fin (finrank K M)) (Fin (finrank K M))
-      (MvPolynomial (Fin (finrank K V)) K) :=
-    Matrix.of fun r c ↦ ∑ j, C (toMatrix bM bM (φ (bV j)) r c) * X j
-  have hP (x : V) : P.map (eval (bV.equivFun x)) = toMatrix bM bM (φ x) := by
-    have hx : toMatrix bM bM (φ x) =
-        ∑ j, bV.equivFun x j • toMatrix bM bM (φ (bV j)) := by
-      conv_lhs => rw [← bV.sum_equivFun x]
-      simp only [map_sum, map_smul]
-    rw [hx]
-    ext r c
-    simp [P, Matrix.sum_apply, mul_comm]
+  obtain ⟨P, hP⟩ := φ.exists_map_eval_eq_toMatrix (Module.finBasis K V) bM bM
   let Q := fun i ↦ P ^ k i * (toMatrix (bS i) bM (S i).subtype).map C
   have hQ (i : ι) (x : V) :
-      ((Q i).map (eval (bV.equivFun x))).rank = finrank K ((S i).map (φ x ^ k i)) := by
+      ((Q i).map (eval ((Module.finBasis K V).equivFun x))).rank =
+        finrank K ((S i).map (φ x ^ k i)) := by
     rw [Matrix.map_mul, Matrix.map_pow, hP]
     have hC : ((toMatrix (bS i) bM (S i).subtype).map C).map
-        (eval (bV.equivFun x)) = toMatrix (bS i) bM (S i).subtype := by
+        (eval ((Module.finBasis K V).equivFun x)) = toMatrix (bS i) bM (S i).subtype := by
       ext r c
       simp
     rw [hC, toMatrix_pow, ← toMatrix_comp, rank_toMatrix, range_comp,
       Submodule.range_subtype]
-  let := modulePolynomialTopology K V
-  let := polynomialTopology (Fin (finrank K V)) K
-  have he : IsHomeomorph bV.equivFun := by
-    have h := bV.equivFun.isHomeomorph_modulePolynomialTopology
-    rw [modulePolynomialTopology_pi] at h
-    exact h
-  obtain ⟨ho, hd⟩ := Matrix.isOpen_dense_polynomialTopology_forall_forall_rank_map_eval_le Q
-  have hset : bV.equivFun ⁻¹'
-      {x | ∀ i y, ((Q i).map (eval y)).rank ≤ ((Q i).map (eval x)).rank} =
+  refine ⟨Q, ?_⟩
+  ext x
+  simp only [Set.mem_preimage, Set.mem_ofPred_eq]
+  constructor
+  · intro hx i y
+    simpa only [hQ] using hx i ((Module.finBasis K V).equivFun y)
+  · intro hx i y
+    obtain ⟨z, rfl⟩ := (Module.finBasis K V).equivFun.surjective y
+    simpa only [hQ] using hx i z
+
+/-- In a linear family of endomorphisms over any field, the simultaneous maximal-rank locus
+of finitely many powers restricted to fixed subspaces is polynomial Zariski open. -/
+theorem isOpen_modulePolynomialTopology_forall_finrank_map_pow_le
+    (φ : V →ₗ[K] Module.End K M) (S : ι → Submodule K M) (k : ι → ℕ) :
+    IsOpen[modulePolynomialTopology K V]
       {x | ∀ i y, finrank K ((S i).map (φ y ^ k i)) ≤
         finrank K ((S i).map (φ x ^ k i))} := by
-    ext x
-    simp only [Set.mem_preimage, Set.mem_ofPred_eq]
-    constructor
-    · intro hx i y
-      simpa only [hQ] using hx i (bV.equivFun y)
-    · intro hx i y
-      obtain ⟨z, rfl⟩ := bV.equivFun.surjective y
-      simpa only [hQ] using hx i z
-  exact ⟨hset ▸ ho.preimage he.continuous, hset ▸ hd.preimage he.isOpenMap⟩
+  let := modulePolynomialTopology K V
+  let := polynomialTopology (Fin (finrank K V)) K
+  obtain ⟨Q, hQ⟩ := exists_polynomial_rank_locus φ S k
+  rw [← hQ]
+  exact (Matrix.isOpen_polynomialTopology_forall_forall_rank_map_eval_le Q).preimage
+    (Module.finBasis K V).isHomeomorph_equivFun_polynomialTopology.continuous
+
+variable [Infinite K]
+
+/-- In a linear family of endomorphisms over an infinite field, finitely many powers restricted
+to fixed subspaces simultaneously attain their individual rank maxima on a polynomial Zariski
+dense set. -/
+theorem dense_modulePolynomialTopology_forall_finrank_map_pow_le
+    (φ : V →ₗ[K] Module.End K M) (S : ι → Submodule K M) (k : ι → ℕ) :
+    @Dense V (modulePolynomialTopology K V)
+      {x | ∀ i y, finrank K ((S i).map (φ y ^ k i)) ≤
+        finrank K ((S i).map (φ x ^ k i))} := by
+  let := modulePolynomialTopology K V
+  let := polynomialTopology (Fin (finrank K V)) K
+  obtain ⟨Q, hQ⟩ := exists_polynomial_rank_locus φ S k
+  rw [← hQ]
+  exact (Matrix.dense_polynomialTopology_forall_forall_rank_map_eval_le Q).preimage
+    (Module.finBasis K V).isHomeomorph_equivFun_polynomialTopology.isOpenMap
 
 /-- There is a single parameter maximizing every member of a finite table of ranks of
 restricted powers of a linear family. -/
@@ -101,6 +111,6 @@ theorem exists_forall_finrank_map_pow_le (φ : V →ₗ[K] Module.End K M)
     ∃ x : V, ∀ i y, finrank K ((S i).map (φ y ^ k i)) ≤
       finrank K ((S i).map (φ x ^ k i)) := by
   let := modulePolynomialTopology K V
-  exact (φ.isOpen_dense_modulePolynomialTopology_forall_finrank_map_pow_le S k).2.nonempty
+  exact (φ.dense_modulePolynomialTopology_forall_finrank_map_pow_le S k).nonempty
 
 end LinearMap
