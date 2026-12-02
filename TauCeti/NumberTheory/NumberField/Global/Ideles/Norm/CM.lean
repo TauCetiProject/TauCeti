@@ -7,14 +7,22 @@ module
 
 public import Mathlib.NumberTheory.NumberField.CMField
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisAction
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.Congruence
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Relative
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Ideles.Hilbert90
+import TauCeti.NumberTheory.NumberField.CMField.IntegralNormOne
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
 import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisDescent
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois
 
 /-!
 # The norm-one ideles of a CM field
+
+The principal ideles in a congruence subgroup whose norm to the maximal real subfield is one
+are the diagonal images of the roots of unity congruent to one. At modulus one this computes
+where a character on the integral norm-one ideles must be trivial to extend to an automorphic
+character. This is the compatibility condition in `New.AutChar.exists_hasWeight_of_prod_eq_one`
+in `Lib/ClassField/HeckeCharacter/Basic.lean` of lsernau/grh-lean (revision `72fead1`).
 
 The kernel of the idele norm to the maximal real subfield consists of the ideles satisfying
 `x * conj(x) = 1`. These are the adelic points of the norm-one torus. Division by the conjugate
@@ -34,16 +42,74 @@ namespace TauCeti.GlobalNumberFields
 
 /-- The ideles of relative norm one over the maximal real subfield. For a CM field this is the
 subgroup of adelic points of its norm-one torus. -/
-noncomputable def cmNormOneIdeles (E : Type) [Field E] [NumberField E] :
+noncomputable def cmNormOneIdeles (E : Type*) [Field E] [NumberField E] :
     Subgroup (IdeleGroup (𝓞 E) E) := (ideleNormMap (maximalRealSubfield E) E).toMonoidHom.ker
 
-variable {E : Type} [Field E] [NumberField E]
-
-/-- An idele belongs to `cmNormOneIdeles` exactly when its relative norm is one. -/
-theorem mem_cmNormOneIdeles_iff_ideleNormMap_eq_one {x : IdeleGroup (𝓞 E) E} :
+/-- An idele belongs to `cmNormOneIdeles` exactly when its norm to the maximal real subfield
+is one. -/
+theorem mem_cmNormOneIdeles_iff_ideleNormMap_eq_one {E : Type*} [Field E] [NumberField E]
+    {x : IdeleGroup (𝓞 E) E} :
     x ∈ cmNormOneIdeles E ↔ ideleNormMap (maximalRealSubfield E) E x = 1 := (Iff.rfl)
 
-variable [IsCMField E]
+section IntegralPrincipal
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
+
+/-- The principal idele of an integral unit of a CM field has norm one to the maximal real
+subfield exactly when the unit is a root of unity. -/
+@[simp↓]
+theorem _root_.Units.ideleNormMap_unitEmbedding_ringOfIntegers_eq_one_iff (u : (𝓞 E)ˣ) :
+    ideleNormMap (maximalRealSubfield E) E
+      (IdeleGroup.unitEmbedding (𝓞 E) E (Units.map (algebraMap (𝓞 E) E) u)) = 1 ↔
+      u ∈ NumberField.Units.torsion E := by
+  let a : Eˣ := Units.map (algebraMap (𝓞 E) E) u
+  let F := maximalRealSubfield E
+  have hinj : Function.Injective (IdeleGroup.unitEmbedding (𝓞 F) F) :=
+    Units.map_injective (AdeleRing.algebraMap_injective (𝓞 F) F)
+  rw [ideleNormMap_unitEmbedding, ← map_one (IdeleGroup.unitEmbedding (𝓞 F) F), hinj.eq_iff]
+  have hnorm : Algebra.normUnits F a = 1 ↔ (a : E) * complexConj E a = 1 := calc
+    Algebra.normUnits F a = 1 ↔ Algebra.norm F (a : E) = 1 := by
+      simp only [Units.ext_iff, Units.val_one, Algebra.coe_normUnits]
+    _ ↔ algebraMap F E (Algebra.norm F (a : E)) = 1 := by
+      rw [← map_one (algebraMap F E), (algebraMap F E).injective.eq_iff]
+    _ ↔ _ := by rw [algebraMap_norm_eq_mul_complexConj]
+  rw [hnorm, NumberField.Units.torsion, CommGroup.mem_torsion]
+  let f := (Units.coeHom E).comp (Units.map (algebraMap (𝓞 E) E).toMonoidHom)
+  have hf : Function.Injective f := NumberField.Units.coe_injective E
+  have hfu : f u = (a : E) := by
+    simp only [f, a, MonoidHom.comp_apply, Units.coeHom_apply, Units.coe_map]
+    rfl
+  rw [← hf.isOfFinOrder_iff, hfu, isOfFinOrder_iff_isIntegral_and_mul_complexConj_eq_one]
+  exact (and_iff_right (RingOfIntegers.isIntegral_coe (u : 𝓞 E))).symm
+
+/-- At any modulus of a CM field, the principal ideles in the congruence subgroup whose norm
+to the maximal real subfield is one are the diagonal image of the congruence roots of unity.
+At modulus one this is the diagonal image of all roots of unity. -/
+theorem ideleCongruenceSubgroup_inf_principal_inf_cmNormOneIdeles (𝔪 : Modulus E) :
+    (ideleCongruenceSubgroup 𝔪 ⊓ IdeleGroup.principalSubgroup (𝓞 E) E) ⊓ cmNormOneIdeles E =
+      (unitsCongruenceTorsion 𝔪).map
+        ((IdeleGroup.unitEmbedding (𝓞 E) E).comp (Units.map (algebraMap (𝓞 E) E))) := by
+  ext x
+  simp only [Subgroup.mem_inf, mem_cmNormOneIdeles_iff_ideleNormMap_eq_one]
+  constructor
+  · rintro ⟨⟨hx, hprincipal⟩, hnorm⟩
+    obtain ⟨a, rfl⟩ := MonoidHom.mem_range.mp hprincipal
+    obtain ⟨u, hu, rfl⟩ := Subgroup.mem_map.mp (unitEmbedding_mem_ideleCongruenceSubgroup_iff.mp hx)
+    exact Subgroup.mem_map.mpr ⟨u, mem_unitsCongruenceTorsion.mpr
+      ⟨hu, u.ideleNormMap_unitEmbedding_ringOfIntegers_eq_one_iff.mp hnorm⟩,
+      MonoidHom.comp_apply _ _ _⟩
+  · intro hx
+    obtain ⟨u, hu, hux⟩ := Subgroup.mem_map.mp hx
+    rw [MonoidHom.comp_apply] at hux
+    subst x
+    obtain ⟨hu, htor⟩ := mem_unitsCongruenceTorsion.mp hu
+    exact ⟨⟨unitEmbedding_mem_ideleCongruenceSubgroup_iff.mpr (Subgroup.mem_map.mpr ⟨u, hu, rfl⟩),
+      MonoidHom.mem_range.mpr ⟨_, rfl⟩⟩,
+      u.ideleNormMap_unitEmbedding_ringOfIntegers_eq_one_iff.mpr htor⟩
+
+end IntegralPrincipal
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E]
 
 /-- The adelic points of the CM norm-one torus are exactly the ideles with `x * conj(x) = 1`. -/
 @[simp]

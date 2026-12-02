@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.NumberField.Units.Basic
 public import TauCeti.RingTheory.DedekindDomain.Ideal.Away
 public import TauCeti.RingTheory.DedekindDomain.Ideal.Congruence
 public import Mathlib.RingTheory.DedekindDomain.SInteger
@@ -49,6 +50,8 @@ away from a finite set of primes.
 * `TauCeti.GlobalNumberFields.congruenceSubgroup`, `TauCeti.GlobalNumberFields.primeToSubgroup`,
   `TauCeti.GlobalNumberFields.unitsCongruenceSubgroup`: the subgroups of `Kˣ` and `(𝓞 K)ˣ` these
   conditions define.
+* `TauCeti.GlobalNumberFields.unitsCongruenceTorsion`: the roots of unity congruent to one
+  modulo a modulus.
 * `TauCeti.GlobalNumberFields.unitsToPrimeToSubgroup`: the inclusion of `(𝓞 K)ˣ` into
   `primeToSubgroup 𝔪`.
 * `TauCeti.GlobalNumberFields.idealsPrimeTo`,
@@ -572,6 +575,22 @@ def unitsCongruenceSubgroup (𝔪 : Modulus K) : Subgroup (𝓞 K)ˣ :=
 @[simp] theorem mem_unitsCongruenceSubgroup {𝔪 : Modulus K} {u : (𝓞 K)ˣ} :
     u ∈ unitsCongruenceSubgroup 𝔪 ↔
       IsCongrOne 𝔪 (Units.map (algebraMap (𝓞 K) K).toMonoidHom u) := Iff.rfl
+
+/-- The roots of unity congruent to one modulo `𝔪`. -/
+def unitsCongruenceTorsion (𝔪 : Modulus K) : Subgroup (𝓞 K)ˣ :=
+  unitsCongruenceSubgroup 𝔪 ⊓ NumberField.Units.torsion K
+
+/-- A unit belongs to `unitsCongruenceTorsion 𝔪` if it is congruent to one modulo `𝔪` and
+is a root of unity. -/
+@[simp]
+theorem mem_unitsCongruenceTorsion {𝔪 : Modulus K} {u : (𝓞 K)ˣ} :
+    u ∈ unitsCongruenceTorsion 𝔪 ↔
+      u ∈ unitsCongruenceSubgroup 𝔪 ∧ u ∈ NumberField.Units.torsion K :=
+  Iff.rfl
+
+/-- `unitsCongruenceTorsion 𝔪` is finite, being a subgroup of the roots of unity. -/
+instance (𝔪 : Modulus K) : Finite (unitsCongruenceTorsion 𝔪) :=
+  Finite.of_injective _ (Subgroup.inclusion_injective inf_le_right)
 
 /-- The image of an integer unit is a unit at every finite place, hence lies in
 `primeToSubgroup 𝔪`. -/
