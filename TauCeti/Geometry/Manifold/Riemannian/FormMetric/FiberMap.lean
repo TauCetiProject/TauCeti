@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.FormMetric
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.LinearAlgebra.BilinearMap.Sum
 import TauCeti.Topology.Algebra.Module.BilinearForm
+import TauCeti.Topology.Compactness.Compact
 
 /-!
 # Operators linear over smooth functions are bounded on compact sets
@@ -144,25 +145,16 @@ theorem exists_alternatingFormInner_fiberMap_le
     ∃ C, 0 ≤ C ∧ ∀ x ∈ K, ∀ a : TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ,
       alternatingFormInner (TangentSpace I x) l (fiberMap x T hT a) (fiberMap x T hT a) ≤
         C * alternatingFormInner (TangentSpace I x) k a a := by
-  refine hK.induction_on (p := fun s ↦ ∃ C, 0 ≤ C ∧ ∀ x ∈ s,
-      ∀ a : TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ,
+  obtain ⟨C, hC⟩ := hK.exists_forall_of_forall_exists_eventually (r := (· ≤ ·))
+    (p := fun C x ↦ ∀ a : TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ,
       alternatingFormInner (TangentSpace I x) l (fiberMap x T hT a) (fiberMap x T hT a) ≤
-        C * alternatingFormInner (TangentSpace I x) k a a) ⟨0, le_rfl, by simp⟩
-    (fun s t hst ⟨C, hC, h⟩ ↦ ⟨C, hC, fun x hx ↦ h x (hst hx)⟩)
-    (fun s t ⟨C, hC, hs⟩ ⟨D, _, ht⟩ ↦ ⟨max C D, le_max_of_le_left hC, fun x hx a ↦ ?_⟩)
-    fun x₀ _ ↦ ?_
-  · have ha := alternatingFormInner_self_nonneg a (V := TangentSpace I x) (k := k)
-    rcases hx with hx | hx
-    · exact (hs x hx a).trans (mul_le_mul_of_nonneg_right (le_max_left C D) ha)
-    · exact (ht x hx a).trans (mul_le_mul_of_nonneg_right (le_max_right C D) ha)
-  · obtain ⟨C, hC⟩ := eventually_alternatingFormInner_fiberMap_le hT x₀
-    refine ⟨{x | ∀ a : TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ,
-      alternatingFormInner (TangentSpace I x) l (fiberMap x T hT a) (fiberMap x T hT a) ≤
-        max C 0 * alternatingFormInner (TangentSpace I x) k a a}, mem_nhdsWithin_of_mem_nhds ?_,
-      max C 0, le_max_right C 0, fun x hx ↦ hx⟩
-    filter_upwards [hC] with x hx a
-    exact (hx a).trans (mul_le_mul_of_nonneg_right (le_max_left C 0)
-      (alternatingFormInner_self_nonneg a))
+        C * alternatingFormInner (TangentSpace I x) k a a)
+    (fun _ _ hCD _ h a ↦ (h a).trans
+      (mul_le_mul_of_nonneg_right hCD (alternatingFormInner_self_nonneg a)))
+    fun x₀ _ ↦ (eventually_alternatingFormInner_fiberMap_le hT x₀).imp fun _ h ↦
+      h.filter_mono nhdsWithin_le_nhds
+  exact ⟨max C 0, le_max_right C 0, fun x hx a ↦ (hC x hx a).trans
+    (mul_le_mul_of_nonneg_right (le_max_left C 0) (alternatingFormInner_self_nonneg a))⟩
 
 /-- **The quadratic form of an operator linear over smooth functions is bounded on compact sets**:
 if an `ℝ`-linear operator `T` on smooth `k`-forms satisfies `T (g α) = g T α` for every smooth
