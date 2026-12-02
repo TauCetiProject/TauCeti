@@ -160,7 +160,7 @@ theorem HasLDP.le_liminf_coe_mul_log_lintegral_exp [OpensMeasurableSpace X]
         (div_le_div_of_nonneg_right (le_of_lt hy) (ε i).coe_nonneg))
     calc (c : EReal) - I x ≤ (c : EReal) + -((⨅ y ∈ U, I y : ℝ≥0∞) : EReal) :=
           -- `x ∈ U` unfolds to `c < f x`.
-          TauCeti.EReal.coe_add_neg_coe_ennreal_biInf_le_iff.1 le_rfl x hcx
+          TauCeti.EReal.add_neg_coe_ennreal_biInf_le_iff.1 le_rfl x hcx
       _ ≤ (c : EReal) + liminf (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (μ i U)) l :=
           add_le_add le_rfl (h.lower_bound U hU)
       _ ≤ L := by
@@ -194,7 +194,7 @@ private theorem HasLDP.limsup_coe_mul_log_lintegral_exp_le_of_le_of_le (h : HasL
       ENNReal.coe_mul_log_ofReal_exp_div_mul hi _ (μ i (F k))), EReal.limsup_coe_add]
     refine (add_le_add le_rfl
       (h.upper_bound _ (hf.isClosed_preimage _))).trans ?_
-    refine TauCeti.EReal.coe_add_neg_coe_ennreal_biInf_le_iff.2 fun x hx => ?_
+    refine TauCeti.EReal.add_neg_coe_ennreal_biInf_le_iff.2 fun x hx => ?_
     rw [EReal.coe_add, sub_eq_add_neg, add_right_comm]
     exact add_le_add ((add_le_add (EReal.coe_le_coe_iff.2 hx) le_rfl).trans
       (le_iSup (fun y => (f y : EReal) - I y) x)) le_rfl
