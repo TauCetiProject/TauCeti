@@ -78,8 +78,8 @@ are the subject of `TauCeti.LowDimTopology.Bordered.TypeDA.Equivalence`.
   bimodules.
 * `TauCeti.TypeDAHom`: a homomorphism of type `DA` bimodules, and `TauCeti.TypeDAHom.id` the
   identity.
-* `TauCeti.TypeDAHom.Homotopy`: a homotopy between homomorphisms, with `refl`, `symm` and
-  `trans`.
+* `TauCeti.TypeDAHom.Homotopy`: a homotopy between homomorphisms, with `refl`, `symm`,
+  `trans` and `cast`.
 * `TauCeti.TypeDAHom.cone`: the mapping cone of a homomorphism.
 * `TauCeti.TypeDAHom.Homotopy.toConeHom`: a homotopy as a homomorphism into a mapping cone.
 * `TauCeti.TypeDAHom.boxMorphism` and `TauCeti.TypeDAHom.Homotopy.boxMorphism`: the morphisms
@@ -675,6 +675,20 @@ theorem trans_coeff [CharP R 2] {f g k : TypeDAHom P P'} (H : f.Homotopy g) (H' 
     (n : ℕ) : (H.trans H').coeff n = H.coeff n + H'.coeff n :=
   (rfl)
 
+/-- A homotopy from `f` to `g` **moved along equalities** `f = f'` and `g = g'` of its endpoints,
+a homotopy from `f'` to `g'` with the same coefficients, as for `ContinuousMap.Homotopy.cast`. -/
+def cast {f g f' g' : TypeDAHom P P'} (H : f.Homotopy g) (hf : f = f') (hg : g = g') :
+    f'.Homotopy g' where
+  coeff := H.coeff
+  idem_mul_coeff := H.idem_mul_coeff
+  coeff_mul_idem := H.coeff_mul_idem
+  morphismDifferential_eq n a := by rw [H.morphismDifferential_eq, hf, hg]
+
+@[simp]
+theorem cast_coeff {f g f' g' : TypeDAHom P P'} (H : f.Homotopy g) (hf : f = f') (hg : g = g') :
+    (H.cast hf hg).coeff = H.coeff :=
+  (rfl)
+
 variable {f g : TypeDAHom P P'} (H : f.Homotopy g)
 
 section Box
@@ -950,6 +964,12 @@ theorem boxTensorMorphism_eq_submatrix :
 theorem boxTensorMorphism_apply (p : {p : Y × X // idemA p.1 = N.idem p.2})
     (q : {q : Y' × X // idemA' q.1 = N.idem q.2}) :
     H.boxTensorMorphism N idemA idemA' p q = H.boxMorphism N p q :=
+  (rfl)
+
+/-- Moving a homotopy along equalities of its endpoints does not change `H ⊠_I N`. -/
+@[simp]
+theorem boxTensorMorphism_cast {f' g' : TypeDAHom P P'} (hf : f = f') (hg : g = g') :
+    (H.cast hf hg).boxTensorMorphism N idemA idemA' = H.boxTensorMorphism N idemA idemA' :=
   (rfl)
 
 /-- **`H ⊠ N` does not lead to generators with mismatched idempotents**, when the coefficients of

@@ -1318,28 +1318,16 @@ theorem Homotopy.morphismDifferential_boxTensorTypeDDMorphism_eq_mul_add_idMorph
   have hdιB' (su : S × U) : ungradedTensorDifferential dB dC (ιB su.1 ⊗ₜ[R] ιC su.2) = 0 :=
     ungradedTensorDifferential_tmul_eq_zero (hdιB su.1) (hι su.2)
   -- `H ⊗ [I_C]`, as a homotopy between `(g ⊗ [I_C]) ∘ (f ⊗ [I_C])` and the identity.
-  let H' : ((g.rTensor ιC hC hι hιι hsum).comp (f.rTensor ιC hC hι hιι hsum)
-      (hdB.tensorProduct hC)).Homotopy (id (P.rTensor ιC hC hι hιι hsum) hιB' hdιB') :=
-    { coeff := (H.rTensor ιC hC hι hιι hsum).coeff
-      idem_mul_coeff := (H.rTensor ιC hC hι hιι hsum).idem_mul_coeff
-      coeff_mul_idem := (H.rTensor ιC hC hι hιι hsum).coeff_mul_idem
-      morphismDifferential_eq := fun n x => by
-        rw [(H.rTensor ιC hC hι hιι hsum).morphismDifferential_eq, rTensor_comp,
-          rTensor_id hιB hdιB hιo] }
-  have hH' : H'.boxTensorMorphism N (fun p => (idemA p.1, p.2)) (fun p => (idemA p.1, p.2)) =
-      (H.rTensor ιC hC hι hιι hsum).boxTensorMorphism N (fun p => (idemA p.1, p.2))
-        (fun p => (idemA p.1, p.2)) := by
-    -- Both are boxes of the same coefficients, those of `H ⊗ [I_C]`.
-    rw [Homotopy.boxTensorMorphism_eq_submatrix, Homotopy.boxTensorMorphism_eq_submatrix,
-      Homotopy.boxMorphism_eq_boxMatrix, Homotopy.boxMorphism_eq_boxMatrix]
-  have key := H'.morphismDifferential_boxTensorMorphism_eq_mul_add_idMorphism N hιB' hdιB'
-    (hdB.tensorProduct hC) (hP.rTensor hιo) (TypeDAHom.isRightIdemCompatibleFamily_rTensor hf hιo)
-    (Homotopy.isRightIdemCompatibleFamily_rTensor (hC := hC) (hι := hι) (hιι := hιι)
-      (hsum := hsum) hH hιo)
+  have key := Homotopy.morphismDifferential_boxTensorMorphism_eq_mul_add_idMorphism N hιB' hdιB'
+    (hdB.tensorProduct hC)
+    ((H.rTensor ιC hC hι hιι hsum).cast (rTensor_comp hdB g f) (rTensor_id hιB hdιB hιo))
+    (hP.rTensor hιo) (TypeDAHom.isRightIdemCompatibleFamily_rTensor hf hιo)
+    (by rw [Homotopy.cast_coeff]; exact Homotopy.isRightIdemCompatibleFamily_rTensor hH hιo)
     (Algebra.TensorProduct.tmul_mul_tmul_eq_zero_of_ne hιA hιo)
     (or_exists_rTensorFamily_eq_zero hNP) (or_exists_rTensorFamily_eq_zero hNf)
-    (or_exists_rTensorFamily_eq_zero hNg) (or_exists_rTensorFamily_eq_zero hNH)
-  rw [hH'] at key
+    (or_exists_rTensorFamily_eq_zero hNg)
+    (by rw [Homotopy.cast_coeff]; exact or_exists_rTensorFamily_eq_zero hNH)
+  rw [Homotopy.boxTensorMorphism_cast] at key
   rw [TypeDAStructure.boxTensorTypeDD_eq_reindex, Homotopy.boxTensorTypeDDMorphism,
     TypeDStructure.morphismDifferential_reindex, key, TypeDStructure.idMorphism_reindex,
     TypeDAHom.boxTensorTypeDDMorphism, TypeDAHom.boxTensorTypeDDMorphism]
