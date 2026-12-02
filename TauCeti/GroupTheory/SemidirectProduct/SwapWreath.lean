@@ -173,6 +173,7 @@ noncomputable def sumKernelModel : Subgroup (SwapWreath G) :=
 variable {G} in
 /-- An element `((a, b), t)` of `W(G)` lies in the sum-kernel model exactly when `[a][b] = 1` in
 `Gᵃᵇ`. -/
+@[simp]
 theorem mem_sumKernelModel_iff {x : SwapWreath G} :
     x ∈ sumKernelModel G ↔
       Group.Abelianization.of x.left.1 * Group.Abelianization.of x.left.2 = 1 := by
@@ -181,7 +182,7 @@ theorem mem_sumKernelModel_iff {x : SwapWreath G} :
 /-- The elements of `C₂`, acting by swapping the factors, lie in the sum-kernel model. -/
 theorem inr_mem_sumKernelModel (t : Multiplicative (ZMod 2)) :
     (inr t : SwapWreath G) ∈ sumKernelModel G := by
-  simp [mem_sumKernelModel_iff]
+  simp
 
 /-- The projection of the sum-kernel model to `C₂` is onto. -/
 theorem rightHom_comp_subtype_sumKernelModel_surjective :
@@ -210,7 +211,7 @@ theorem sumKernelModel_eq_top_iff : sumKernelModel G = ⊤ ↔ Group.IsPerfect G
     obtain ⟨b, rfl⟩ := Group.Abelianization.surjective_of G y
     have hmem (c : G) : Group.Abelianization.of c = 1 := by
       have hc : (inl (c, 1) : SwapWreath G) ∈ sumKernelModel G := h ▸ Subgroup.mem_top _
-      simpa [mem_sumKernelModel_iff] using hc
+      simpa using hc
     rw [hmem a, hmem b]
   · exact mem_sumKernelModel_iff.2 (Subsingleton.elim _ _)
 
@@ -316,7 +317,7 @@ theorem mem_sumKernelMarking_iff_of_commGroup {x : sumKernelModel G} :
 anti-diagonal model. -/
 noncomputable def antidiagonalInclusion : G →* sumKernelModel G :=
   ((inl (φ := swapAction G)).comp ((MonoidHom.id G).prod invMonoidHom)).codRestrict
-    (sumKernelModel G) fun g ↦ by simp [mem_sumKernelModel_iff_of_commGroup]
+    (sumKernelModel G) fun g ↦ by simp
 
 variable {G} in
 /-- The inclusion of the base sends `g` to `((g, g⁻¹), 1)`. -/
@@ -398,7 +399,7 @@ theorem range_graphEmbedding_inversionAction :
   ext x
   refine ⟨?_, fun hx ↦ ⟨⟨x.left.1, x.right⟩, ?_⟩⟩
   · rintro ⟨y, rfl⟩
-    simp [mem_sumKernelModel_iff_of_commGroup]
+    simp
   · have h2 := mem_sumKernelModel_iff_of_commGroup.1 hx
     ext <;> simp [h2]
 
