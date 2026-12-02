@@ -692,7 +692,7 @@ open Metric in
 /-- A bump supported inside an open set gives an ambient Seeley extension of the local half-space
 input on the bump's inner ball. -/
 theorem contDiff_seeleyExtension_contDiffBump_smul_eqOn_upperHalfSpace
-    [FiniteDimensional ℝ E] [CompleteSpace F] {n : ℕ∞}
+    [HasContDiffBump (ℝ × E)] [CompleteSpace F] {n : ℕ∞}
     {f : ℝ × E → F} {a : ℝ × E} {U : Set (ℝ × E)} (χ : ContDiffBump a)
     (hU : IsOpen U) (hχU : tsupport χ ⊆ U)
     (hf : ContDiffOn ℝ n f (upperHalfSpace E ∩ U)) :

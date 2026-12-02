@@ -60,12 +60,13 @@ private theorem tendstoUniformlyOn_iteratedFDerivWithin_smul_zero {l : Filter ι
 variable [CompleteSpace F]
 
 private theorem norm_iteratedFDeriv_seeleyExtension_le_uniform {n : ℕ∞} {g : ℝ × E → F}
-    (hg : ContDiffOn ℝ n g S) {m : ℕ} (hm : (m : ℕ∞) ≤ n) {C : ℝ} (hC : 0 ≤ C)
+    (hg : ContDiffOn ℝ n g S) {m : ℕ} (hm : (m : ℕ∞) ≤ n) {C : ℝ}
     (hu : ∀ x ∈ S, ‖iteratedFDerivWithin ℝ m g S x‖ ≤ C)
     (hcut : ∀ x ∈ S, ‖iteratedFDerivWithin ℝ m (seeleyCutoff g) S x‖ ≤ C)
     (x : ℝ × E) :
     ‖iteratedFDeriv ℝ m (seeleyExtension g) x‖ ≤
       max 1 (∑' k, |seeleyCoeff k| * ((2 : ℝ) ^ k) ^ m) * C := by
+  have hC : 0 ≤ C := (norm_nonneg _).trans (hu 0 (mem_upperHalfSpace.2 le_rfl))
   by_cases hx : 0 ≤ x.1
   · rw [iteratedFDeriv_seeleyExtension_of_nonneg hg hx hm]
     exact (hu x (mem_upperHalfSpace.2 hx)).trans
@@ -123,7 +124,7 @@ theorem tendstoUniformlyOn_iteratedFDeriv_seeleyExtension_smul {l : Filter ι} {
     funext fun y ↦ by
       simp only [θ, g, g₀, seeleyCutoff_apply, Pi.mul_apply, Pi.sub_apply, mul_smul, smul_sub]
   have h := norm_iteratedFDeriv_seeleyExtension_le_uniform (g := g i - g₀)
-    ((hg i).sub hg₀) hm hδ.le (fun y hy ↦ by
+    ((hg i).sub hg₀) hm (fun y hy ↦ by
       rw [← hχd]
       simpa only [dist_zero_left] using (hi y hy).le) (fun y hy ↦ by
       rw [← hcutd]
