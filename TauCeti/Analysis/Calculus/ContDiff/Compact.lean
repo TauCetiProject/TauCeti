@@ -1,17 +1,22 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
+Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen, The Tau Ceti contributors
 -/
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Topology.Compactness.Compact
+import Mathlib.Analysis.Calculus.ContDiff.Comp
+import Mathlib.Analysis.Normed.Group.Bounded
 
 /-!
-# Eventual differentiability on compact sets
+# Differentiability on compact sets
 
-Local eventual `C^n` regularity admits a common eventual threshold on a compact set.
+Local eventual `C^n` regularity admits a common eventual threshold on a compact set
+(`IsCompact.eventually_forall_contDiffAt_of_eventually_contDiffOn`). A map that is `C^n`,
+`1 ≤ n`, at every point of a compact set is bounded on it together with its derivative, by one
+constant (`IsCompact.exists_forall_norm_le_and_norm_fderiv_le`).
 
 ## References
 
@@ -47,3 +52,15 @@ theorem IsCompact.eventually_forall_contDiffAt_of_eventually_contDiffOn
     obtain ⟨V, hV, hxV, hVsmooth⟩ := hlocal x hx
     exact ⟨V, mem_nhdsWithin_of_mem_nhds (hV.mem_nhds hxV),
       hVsmooth.mono fun _ hk _ hy ↦ hk.contDiffAt (hV.mem_nhds hy)⟩
+
+/-- A map that is `C^n`, with `1 ≤ n`, at every point of a compact set `K` and its derivative are
+bounded on `K` by one constant. -/
+theorem IsCompact.exists_forall_norm_le_and_norm_fderiv_le {f : E → F} {K : Set E}
+    (hK : IsCompact K) (hn : 1 ≤ n) (hf : ∀ x ∈ K, ContDiffAt 𝕜 n f x) :
+    ∃ C, ∀ x ∈ K, ‖f x‖ ≤ C ∧ ‖fderiv 𝕜 f x‖ ≤ C := by
+  obtain ⟨C₀, hC₀⟩ := hK.exists_bound_of_continuousOn fun x hx ↦
+    (hf x hx).continuousAt.continuousWithinAt
+  obtain ⟨C₁, hC₁⟩ := hK.exists_bound_of_continuousOn fun x hx ↦
+    ((hf x hx).continuousAt_fderiv (zero_lt_one.trans_le hn).ne').continuousWithinAt
+  exact ⟨max C₀ C₁, fun x hx ↦ ⟨(hC₀ x hx).trans (le_max_left _ _),
+    (hC₁ x hx).trans (le_max_right _ _)⟩⟩

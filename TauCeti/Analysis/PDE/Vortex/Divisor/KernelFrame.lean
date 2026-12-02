@@ -10,6 +10,8 @@ public import TauCeti.Analysis.PDE.Vortex.FramedGauge.RealChart
 public import TauCeti.Analysis.PDE.Vortex.Index
 public import TauCeti.Analysis.PDE.Vortex.Sobolev.Adjoint.Inverse
 import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
+import TauCeti.Analysis.Calculus.ContDiff.Compact
+import TauCeti.Analysis.Calculus.ContDiff.ContinuousLinearMap
 import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
 import TauCeti.MeasureTheory.Function.Lp.CastMeasure
 import TauCeti.MeasureTheory.Measure.Restrict
@@ -63,7 +65,9 @@ its derivative are bounded
 commutator is bounded by a constant times `|∂σ| |γ|`
 (`TauCeti.Vortex.exists_forall_norm_fderiv_normalizedVortexKernelFrame_apply_sub_le`): the
 term that the derivatives of the moving kernel projections contribute to the slow block of the
-normal model along a curve.
+normal model along a curve. Both bounds are instances of general facts about `C¹` operator
+families over compact sets (`IsCompact.exists_forall_norm_le_and_norm_fderiv_le`,
+`IsCompact.exists_forall_norm_fderiv_clm_apply_sub_le`).
 
 ## Main definitions
 
@@ -165,12 +169,19 @@ theorem contDiff_normalizedVortexLp (hm : 0 < m) : ContDiff ℝ ∞ (normalizedV
       Lp.coeFn_add (normalizedVortexLp hm c₀) (T (coords hm c - coords hm c₀)),
       normalizedVortexLp_ae_eq hm c₀, BoundedContinuousFunction.coeFn_toLpTop μ⊤ (𝕜 := ℝ)
         (continuousRepFieldBCF one_lt_two (coords hm c - coords hm c₀))] with z h₁ h₂ h₃ h₄
-    rw [h₁, h₂, Pi.add_apply, h₃, ContinuousLinearMap.comp_apply, h₄,
-      continuousRepFieldBCF_apply, map_sub, normalizedVortex_eq_add hm c,
-      normalizedVortex_eq_add hm c₀]
-    simp
+    rw [h₁, h₂, Pi.add_apply, h₃, ContinuousLinearMap.comp_apply, h₄]
+    simp [normalizedVortex_eq_add hm]
   rw [h]
   exact (contDiff_const.add (T.contDiff.comp ((contDiff_coords hm).sub contDiff_const))).contDiffAt
+
+/-- **The adjoint block at a normalized vortex has a continuous left inverse.** For `m ≥ 1`, at the
+normalized vortex `y_c`, `L_{y_c}* : H¹(ℂ)⁴ → L²(ℂ; ℝ⁴)` is injective with closed range, so it has
+a continuous left inverse. -/
+theorem hasLeftInverse_sobolevGaugeFixedAdjoint_normalizedVortexLp (hm : 0 < m)
+    (c : Fin m → ℂ) : (sobolevGaugeFixedAdjoint (normalizedVortexLp hm c)).HasLeftInverse :=
+  hasLeftInverse_sobolevGaugeFixedAdjoint ((contDiff_normalizedVortex c).of_le (by simp))
+    (equation_normalizedVortex hm c) (tendsto_normSq_normalizedVortex hm c)
+    (normalizedVortexLp_ae_eq hm c)
 
 end LInfty
 
@@ -211,11 +222,9 @@ private theorem velocityLp_ae_eq (hm : 0 < m) (c v : Fin m → ℂ) :
 
 private theorem contDiff_velocityLp (hm : 0 < m) (v : Fin m → ℂ) :
     ContDiff ℝ ∞ fun c ↦ velocityLp hm c v :=
-  ((castLpₗᵢ (𝕜 := ℝ) (E := EuclideanSpace ℝ (Fin 4)) (p := 2)
-    (Measure.restrict_coe_opens_top (volume : Measure ℂ)).symm).toContinuousLinearEquiv :
-      Lp (EuclideanSpace ℝ (Fin 4)) 2 (volume : Measure ℂ) →L[ℝ]
-        Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤).contDiff.comp ((continuousRepFieldLp _).contDiff.comp
-    (((contDiff_coords hm).fderiv_right le_rfl).clm_apply contDiff_const))
+  (castLpₗᵢ (𝕜 := ℝ) (Measure.restrict_coe_opens_top (volume : Measure ℂ)).symm).contDiff.comp
+    ((continuousRepFieldLp _).contDiff.comp
+      (((contDiff_coords hm).fderiv_right le_rfl).clm_apply contDiff_const))
 
 end Velocity
 
@@ -282,29 +291,39 @@ private theorem starProjection_velocityLp (v : Fin m → ℂ) :
         (normalizedVortex_mem_framedFieldSpace hm default c _)
         (mem_deformationCoboundaries.2 ⟨u, hu, hu3, rfl⟩) Y.property
 
+/-- The projection `1 - L* R` onto the kernel at `y_c`, with `R` the orthogonal left inverse of the
+adjoint realization `L*`, sends the velocity `∂_v y_c` to the kernel field `E⁻¹ v`. -/
+private theorem id_sub_comp_orthogonalLeftInverse_velocityLp (v : Fin m → ℂ) :
+    (ContinuousLinearMap.id ℝ (Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤) -
+        sobolevGaugeFixedAdjoint (normalizedVortexLp hm c) ∘L
+          (sobolevGaugeFixedAdjoint (normalizedVortexLp hm c)).orthogonalLeftInverse)
+        (velocityLp hm c v) =
+      sobolevFieldValues
+        ((kerEquiv hm c).symm ((normalizedVortexKernelEquiv hm c).symm v)).val := by
+  rw [id_sub_sobolevGaugeFixedAdjoint_comp_orthogonalLeftInverse
+    ((contDiff_normalizedVortex c).of_le (by simp)) (equation_normalizedVortex hm c)
+    (tendsto_normSq_normalizedVortex hm c) (normalizedVortexLp_ae_eq hm c),
+    starProjection_velocityLp]
+
 end Projection
 
 /-! ### Smoothness of the kernel frame -/
 
 /-- **The kernel fields in divisor coordinates are smooth in the divisor.** For `m ≥ 1` and
 `v ∈ ℂᵐ`, the `L²` class of the element `E_c⁻¹ v` of the kernel of the gauge-fixed operator at the
-normalized vortex `y_c` with divisor coordinates `v` (`TauCeti.Vortex.normalizedVortexKernelEquiv`)
-is a smooth function of the symmetric coordinates `c ∈ ℂᵐ` of the divisor, collisions of zeros
-included. -/
+normalized vortex `y_c` whose divisor coordinates (`TauCeti.Vortex.normalizedVortexKernelEquiv`)
+are `v` is a smooth function of the symmetric coordinates `c ∈ ℂᵐ` of the divisor of `y_c`,
+collisions of zeros included. -/
 theorem contDiff_gaugeFixedKernelToLp_normalizedVortexKernelEquiv_symm (hm : 0 < m)
     (v : Fin m → ℂ) :
     ContDiff ℝ ∞ fun c ↦
       gaugeFixedKernelToLp (normalizedVortex c) ((normalizedVortexKernelEquiv hm c).symm v) := by
   have hL := contDiff_sobolevGaugeFixedAdjoint.comp (contDiff_normalizedVortexLp hm)
-  have hleft (c : Fin m → ℂ) :
-      (sobolevGaugeFixedAdjoint (normalizedVortexLp hm c)).HasLeftInverse :=
-    hasLeftInverse_sobolevGaugeFixedAdjoint ((contDiff_normalizedVortex c).of_le (by simp))
-      (equation_normalizedVortex hm c) (tendsto_normSq_normalizedVortex hm c)
-      (normalizedVortexLp_ae_eq hm c)
   have hP : ContDiff ℝ ∞ fun c ↦ ContinuousLinearMap.id ℝ (Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤) -
       sobolevGaugeFixedAdjoint (normalizedVortexLp hm c) ∘L
         (sobolevGaugeFixedAdjoint (normalizedVortexLp hm c)).orthogonalLeftInverse :=
-    contDiff_const.sub (hL.clm_comp (hL.orthogonalLeftInverse hleft))
+    contDiff_const.sub (hL.clm_comp (hL.orthogonalLeftInverse
+      (hasLeftInverse_sobolevGaugeFixedAdjoint_normalizedVortexLp hm)))
   set e := castLpₗᵢ (𝕜 := ℝ) (E := EuclideanSpace ℝ (Fin 4)) (p := 2)
     (Measure.restrict_coe_opens_top (volume : Measure ℂ))
   have key : (fun c ↦
@@ -314,10 +333,7 @@ theorem contDiff_gaugeFixedKernelToLp_normalizedVortexKernelEquiv_symm (hm : 0 <
           (sobolevGaugeFixedAdjoint (normalizedVortexLp hm c)).orthogonalLeftInverse)
             (velocityLp hm c v)) := by
     funext c
-    rw [id_sub_sobolevGaugeFixedAdjoint_comp_orthogonalLeftInverse
-      ((contDiff_normalizedVortex c).of_le (by simp)) (equation_normalizedVortex hm c)
-      (tendsto_normSq_normalizedVortex hm c) (normalizedVortexLp_ae_eq hm c),
-      starProjection_velocityLp]
+    rw [id_sub_comp_orthogonalLeftInverse_velocityLp]
     refine Lp.ext ?_
     have h := ae_mono (Measure.restrict_coe_opens_top (volume : Measure ℂ)).ge
       (sobolevFieldValues_ae_eq_kerEquiv hm c
@@ -326,9 +342,7 @@ theorem contDiff_gaugeFixedKernelToLp_normalizedVortexKernelEquiv_symm (hm : 0 <
       with z h₁ h₂
     rw [h₁, coeFn_castLpₗᵢ, h₂, LinearEquiv.apply_symm_apply]
   rw [key]
-  exact (e.toContinuousLinearEquiv : Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤ →L[ℝ]
-    Lp (EuclideanSpace ℝ (Fin 4)) 2 (volume : Measure ℂ)).contDiff.comp
-    (hP.clm_apply (contDiff_velocityLp hm v))
+  exact e.contDiff.comp (hP.clm_apply (contDiff_velocityLp hm v))
 
 /-! ### The kernel frame -/
 
@@ -380,13 +394,9 @@ bounding, at every `c ∈ S`, the kernel frame at `y_c` and its derivative in `c
 theorem exists_forall_norm_normalizedVortexKernelFrame_le_and_norm_fderiv_le {S : Set (Fin m → ℂ)}
     (hS : IsCompact S) :
     ∃ C, ∀ c ∈ S, ‖normalizedVortexKernelFrame hm c‖ ≤ C ∧
-      ‖fderiv ℝ (normalizedVortexKernelFrame hm) c‖ ≤ C := by
-  have h := contDiff_normalizedVortexKernelFrame hm
-  obtain ⟨C₀, hC₀⟩ := hS.exists_bound_of_continuousOn h.continuous.continuousOn
-  obtain ⟨C₁, hC₁⟩ := hS.exists_bound_of_continuousOn
-    (h.continuous_fderiv (by simp)).continuousOn
-  exact ⟨max C₀ C₁, fun c hc ↦ ⟨(hC₀ c hc).trans (le_max_left _ _),
-    (hC₁ c hc).trans (le_max_right _ _)⟩⟩
+      ‖fderiv ℝ (normalizedVortexKernelFrame hm) c‖ ≤ C :=
+  hS.exists_forall_norm_le_and_norm_fderiv_le (by simp) fun c _ ↦
+    (contDiff_normalizedVortexKernelFrame hm).contDiffAt
 
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
 
@@ -413,21 +423,9 @@ theorem exists_forall_norm_fderiv_normalizedVortexKernelFrame_apply_sub_le {S : 
       DifferentiableAt ℝ γ x →
       ‖fderiv ℝ (fun y ↦ normalizedVortexKernelFrame hm (σ y) (γ y)) x d -
           normalizedVortexKernelFrame hm (σ x) (fderiv ℝ γ x d)‖ ≤
-        C * ‖fderiv ℝ σ x d‖ * ‖γ x‖ := by
-  obtain ⟨C, hC⟩ := exists_forall_norm_normalizedVortexKernelFrame_le_and_norm_fderiv_le hm hS
-  refine ⟨C, fun σ γ x d hσS hσ hγ ↦ ?_⟩
-  rw [(hσ.hasFDerivAt.normalizedVortexKernelFrame_apply hm hγ.hasFDerivAt).fderiv]
-  simp only [add_apply, ContinuousLinearMap.coe_comp, Function.comp_apply,
-    ContinuousLinearMap.flip_apply, add_sub_cancel_left]
-  calc ‖fderiv ℝ (normalizedVortexKernelFrame hm) (σ x) (fderiv ℝ σ x d) (γ x)‖
-      ≤ ‖fderiv ℝ (normalizedVortexKernelFrame hm) (σ x) (fderiv ℝ σ x d)‖ * ‖γ x‖ :=
-        ContinuousLinearMap.le_opNorm _ _
-    _ ≤ ‖fderiv ℝ (normalizedVortexKernelFrame hm) (σ x)‖ * ‖fderiv ℝ σ x d‖ * ‖γ x‖ := by
-        gcongr
-        exact ContinuousLinearMap.le_opNorm _ _
-    _ ≤ C * ‖fderiv ℝ σ x d‖ * ‖γ x‖ := by
-        gcongr
-        exact (hC _ hσS).2
+        C * ‖fderiv ℝ σ x d‖ * ‖γ x‖ :=
+  hS.exists_forall_norm_fderiv_clm_apply_sub_le (by simp) fun c _ ↦
+    (contDiff_normalizedVortexKernelFrame hm).contDiffAt
 
 end Frame
 

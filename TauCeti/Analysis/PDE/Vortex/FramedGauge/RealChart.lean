@@ -367,20 +367,16 @@ variable {h : 0 ≤ s}
 /-- The section of the field of real coordinates `u ∈ (H^s_ℝ)⁴`, `s > 1`, as a bounded continuous
 function, real-linear and continuous in `u` (`sectionCLM_apply`). -/
 def sectionCLM (hs : 1 < s) : (Fin 4 → realSubmodule ℂ h) →L[ℝ] ℂ →ᵇ ℂ :=
-  let T : realSubmodule ℂ h →L[ℝ] ℂ →ᵇ ℂ :=
-    ((toBCF (finrank_real_complex_lt_two_mul hs)).restrictScalars ℝ).comp
-      (realSubmodule ℂ h).subtypeL
-  (2 : ℂ) • (T.comp (ContinuousLinearMap.proj 2) + (I : ℂ) • T.comp (ContinuousLinearMap.proj 3))
+  -- The section `2 (p + i q)` of a field value, as a real-linear map.
+  let S : EuclideanSpace ℝ (Fin 4) →L[ℝ] ℂ := (2 : ℂ) •
+    ((EuclideanSpace.proj 2).smulRight (1 : ℂ) + (EuclideanSpace.proj 3).smulRight I)
+  (S.compLeftContinuousBounded ℂ).comp (continuousRepFieldBCF hs)
 
 /-- `sectionCLM hs u` is the section of the field of continuous representatives of `u`. -/
 @[simp]
 theorem sectionCLM_apply (hs : 1 < s) (u : Fin 4 → realSubmodule ℂ h) (z : ℂ) :
     sectionCLM hs u z = sectionValue (continuousRepField u) z := by
-  simp only [sectionCLM, smul_add, add_apply, smul_apply, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.proj_apply, Submodule.coe_subtypeL, Submodule.subtype_apply,
-    ContinuousLinearMap.coe_restrictScalars', coe_toBCF, toZeroAtInfty_coe_apply_eq_continuousRep,
-    smul_eq_mul, sectionValue_apply, continuousRepField_apply]
-  ring
+  simp [sectionCLM, sectionValue_apply, mul_add]
 
 /-- The reference section `α_m`, as a bounded continuous function. -/
 def referenceSectionBCF (f : ContDiffBump (0 : ℝ)) (m : ℕ) : ℂ →ᵇ ℂ :=
