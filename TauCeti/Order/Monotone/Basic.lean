@@ -34,6 +34,9 @@ inside one of these intervals lies in no other (`Monotone.mem_Icc_iff_eq_of_mem_
 A decreasing surjection of a closed interval `[a, b]` onto itself exchanges its endpoints
 (`Antitone.coe_apply_eq_left_of_surjective`, `Antitone.coe_apply_eq_right_of_surjective`).
 
+A monotone map sending every point to a nonzero element sends two points with a common lower
+bound to elements that meet (`Monotone.inf_ne_bot_of_exists_le_le`).
+
 A function on a linearly ordered domain that decreases on `s ∩ (-∞, a]` and increases
 on `s ∩ [a, ∞)` attains its global minimum on `s` at `a` (`TauCeti.le_of_antitoneOn_monotoneOn`),
 strictly so away from `a` when both halves are strict (`TauCeti.lt_of_strictAntiOn_strictMonoOn`).
@@ -52,6 +55,8 @@ strictly so away from `a` when both halves are strict (`TauCeti.lt_of_strictAnti
   of a monotone `ℤ`-indexed sequence lies in `[a q, a (q + 1)]` exactly when `q = k`.
 * `Antitone.coe_apply_eq_left_of_surjective`, `Antitone.coe_apply_eq_right_of_surjective`: an
   antitone surjection of `[a, b]` onto itself sends `b` to `a` and `a` to `b`.
+* `Monotone.inf_ne_bot_of_exists_le_le`: a monotone map into nonzero elements sends two points
+  with a common lower bound to elements whose infimum is nonzero.
 * `TauCeti.le_of_antitoneOn_monotoneOn`: if `f` is antitone on `s ∩ Iic a` and monotone on
   `s ∩ Ici a` with `a ∈ s`, then `f a ≤ f x` for all `x ∈ s`.
 * `TauCeti.lt_of_strictAntiOn_strictMonoOn`: if `f` is strictly antitone on `s ∩ Iic a` and
@@ -141,6 +146,14 @@ theorem Antitone.coe_apply_eq_right_of_surjective {α : Type*} [PartialOrder α]
   obtain ⟨z, hz⟩ := hs ⟨b, right_mem_Icc.2 (y.property.1.trans y.property.2)⟩
   have hzy : y ≤ z := Subtype.coe_le_coe.1 (by rw [hy]; exact z.property.1)
   exact le_antisymm (f y).property.2 (by simpa [hz] using Subtype.coe_le_coe.2 (hf hzy))
+
+/-- A monotone map sending every point to a nonzero element sends two points with a common lower
+bound to elements that meet. -/
+theorem Monotone.inf_ne_bot_of_exists_le_le {α β : Type*} [Preorder α] [SemilatticeInf β]
+    [OrderBot β] {f : α → β} (hf : Monotone f) (hf₀ : ∀ a, f a ≠ ⊥) {a b : α}
+    (h : ∃ c, c ≤ a ∧ c ≤ b) : f a ⊓ f b ≠ ⊥ := by
+  obtain ⟨c, hca, hcb⟩ := h
+  exact fun h' ↦ hf₀ c (le_bot_iff.1 (h' ▸ le_inf (hf hca) (hf hcb)))
 
 namespace TauCeti
 
