@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Padics.CompactOpens
+public import Mathlib.NumberTheory.Padics.ProperSpace
 public import TauCeti.RepresentationTheory.Heisenberg.Schroedinger.CompactInduction
 public import TauCeti.Topology.Algebra.Group.Heisenberg.Bilinear
 public import TauCeti.Topology.LocallyConstant.CompactSupport
+public import TauCeti.Topology.MetricSpace.Ultra.CompactOpens
 
 /-!
 # The induced Schrödinger model over `ℚ_p` and the indicator of `ℤ_p`
@@ -33,7 +34,7 @@ public section
 
 noncomputable section
 
-open Multiplicative Metric
+open Multiplicative Metric TopologicalSpace
 
 attribute [local instance] TauCeti.trivialMulDistribMulAction
 
@@ -58,8 +59,9 @@ instance instIsTopologicalGroupH : IsTopologicalGroup (H p) :=
 
 /-- The indicator `1_{ℤ_p}` as an element of the Schwartz–Bruhat space `S(ℚ_p)`. -/
 def indicatorZp (p : ℕ) [Fact p.Prime] : LocallyConstant.compactlySupported ℂ ℚ_[p] ℂ :=
-  ⟨LocallyConstant.compactOpenIndicator (Padic.closedUnitBall p) 1,
-    LocallyConstant.compactOpenIndicator_mem_compactlySupported (Padic.closedUnitBall p) 1⟩
+  ⟨LocallyConstant.compactOpenIndicator (CompactOpens.closedBall (0 : ℚ_[p]) one_ne_zero) 1,
+    LocallyConstant.compactOpenIndicator_mem_compactlySupported
+      (CompactOpens.closedBall (0 : ℚ_[p]) one_ne_zero) 1⟩
 
 variable (ψ : AddChar ℚ_[p] ℂ)
 
