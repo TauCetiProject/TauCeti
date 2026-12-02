@@ -32,7 +32,7 @@ compare them:
   path, and its mass after conditioning on an event of the initial state;
 * `prefixProj α n`, `shift α`, `permReindex π` — the prefix projection, the one-sided left shift,
   and reindexing by a permutation of time; the left shift is the one-step symbolic shift
-  (`SymbolicDynamics.FullShift.shift_one_eq_probabilityShift`);
+  (`fullShift_shift_one_eq_shift`);
 * `prefixSplitEquiv r` — the measurable equivalence splitting a path into its length-`r` prefix
   and its tail from index `r`;
 * `map_finSnoc_map_prefix_eval` — appending the coordinate at time `n` to the first `n`
@@ -240,7 +240,7 @@ theorem shift_apply (x : ℕ → α) (n : ℕ) : shift α x n = x (n + 1) :=
   rfl
 
 /-- The one-step symbolic shift on one-sided sequences is the shift on process paths. -/
-theorem _root_.SymbolicDynamics.FullShift.shift_one_eq_probabilityShift :
+theorem fullShift_shift_one_eq_shift :
     (SymbolicDynamics.FullShift.shift (1 : ℕ) : (ℕ → α) → ℕ → α) = shift α := by
   funext x k
   simp only [SymbolicDynamics.FullShift.shift_apply, shift_apply, Nat.add_comm 1 k]

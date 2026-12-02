@@ -109,7 +109,7 @@ def shiftHistoryEquiv [MeasurableSpace α] :
     funext k
     cases k with
     | ofNat n =>
-      rw [show Int.ofNat n = (n : ℤ) by rfl, shiftHistoryConfig_natCast, shiftHistory_apply,
+      rw [Int.ofNat_eq_natCast, shiftHistoryConfig_natCast, shiftHistory_apply,
         Nat.cast_zero, sub_zero]
     | negSucc n =>
       rw [shiftHistoryConfig_negSucc, shiftHistory_apply]
@@ -160,7 +160,7 @@ theorem semiconj_shiftHistory :
   | zero =>
     rw [naturalExtensionCoordinate_zero_forward, naturalExtensionCoordinate_eq_eval]
     simp only [shift_apply, shiftHistory_apply]
-    congr 1
+    exact congrArg x (by omega)
   | succ n =>
     rw [naturalExtensionCoordinate_succ_forward, naturalExtensionCoordinate_eq_eval,
       shiftHistory_apply, shift_apply]

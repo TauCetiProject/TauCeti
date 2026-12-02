@@ -524,7 +524,7 @@ theorem isFactorMap_invFun_restrict_of_ae_mem [Nonempty s] (hs : MeasurableSet s
   have key (y : X) (hy : y ∈ s) : hf.invFun y = ⟨y, hy⟩ := hf.leftInverse_invFun ⟨y, hy⟩
   filter_upwards [hae] with x hx
   rw [comp_apply, comp_apply, key x hx, key (T x) (hMaps hx)]
-  rfl
+  exact Subtype.ext (hMaps.val_restrict_apply ⟨x, hx⟩).symm
 
 /-- Restriction to an invariant measurable set of full measure preserves the pulled-back
 measure. -/

@@ -63,7 +63,7 @@ instance : IsProbabilityMeasure P.oneSidedLaw := by
 /-- The symbolic shift preserves the one-sided Parry process. -/
 theorem measurePreserving_shift_oneSidedLaw :
     MeasurePreserving (SymbolicDynamics.FullShift.shift (1 : ℕ)) P.oneSidedLaw P.oneSidedLaw := by
-  rw [shift_one_eq_probabilityShift, oneSidedLaw]
+  rw [fullShift_shift_one_eq_shift, oneSidedLaw]
   exact P.invariant_toMeasure_pmf.measurePreserving_shift_markovChainLaw
 
 /-- **Cylinder masses of the one-sided Parry process.** The probability of seeing the word `w`
@@ -165,7 +165,7 @@ theorem measureEntropy_twoSidedLaw :
     (measurePreserving_naturalExtensionForward P.measurePreserving_shift_oneSidedLaw)]
   have h := measureEntropy_naturalExtension P.measurePreserving_shift_oneSidedLaw
   rw [coe_naturalExtensionEquiv] at h
-  rw [h, shift_one_eq_probabilityShift, oneSidedLaw, P.measureEntropy_markovChainLaw]
+  rw [h, fullShift_shift_one_eq_shift, oneSidedLaw, P.measureEntropy_markovChainLaw]
 
 /-- The two-sided Parry process restricts at the nonnegative times to the one-sided process, so
 its cylinder masses there are given by `oneSidedLaw_setOf_forall_eq`. -/
