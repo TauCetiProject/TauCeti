@@ -37,6 +37,8 @@ unitary group. Rescaling by a scalar of modulus one keeps a matrix unitary, so n
   unitary exactly when it preserves the Hermitian norm of every vector `(z, 1)`.
 * `Matrix.mem_unitaryGroup_iff_of_unique`: a `1 × 1` matrix over `ℝ` or `ℂ` is unitary exactly
   when its entry has norm one.
+* `Matrix.star_mul_self_eq_one_of_mem_unitaryGroup`: an eigenvalue `α` of a unitary matrix over
+  `ℝ` or `ℂ` has modulus one, `star α * α = 1`.
 * `Matrix.star_dotProduct_eq_zero_of_mem_unitaryGroup`: eigenvectors of a unitary matrix over
   `ℝ` or `ℂ` for distinct eigenvalues are orthogonal for the Hermitian dot product.
 * `Matrix.UnitaryGroup.transpose_mul_map_star`: the inverse of the transpose of a unitary matrix
@@ -140,21 +142,26 @@ theorem mem_unitaryGroup_iff_of_unique {𝕜 : Type*} [RCLike 𝕜] [Unique n] {
   exact pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero
 
 open scoped ComplexOrder in
+/-- An eigenvalue of a unitary matrix over `ℝ` or `ℂ` has modulus one: if `A x = α x` for a
+nonzero vector `x`, then `star α * α = 1`. -/
+theorem star_mul_self_eq_one_of_mem_unitaryGroup {𝕜 : Type*} [RCLike 𝕜] {A : Matrix n n 𝕜}
+    (hA : A ∈ unitaryGroup n 𝕜) {x : n → 𝕜} {α : 𝕜} (hx : A *ᵥ x = α • x) (hx0 : x ≠ 0) :
+    star α * α = 1 := by
+  have keyx := star_mulVec_dotProduct_mulVec_of_mem_unitaryGroup hA x x
+  rw [hx, star_smul, smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul] at keyx
+  exact mul_right_cancel₀ (dotProduct_star_self_eq_zero.not.mpr hx0)
+    (by rw [one_mul, mul_assoc, keyx])
+
 /-- Eigenvectors of a unitary matrix for distinct eigenvalues are orthogonal for the Hermitian
 dot product. -/
 theorem star_dotProduct_eq_zero_of_mem_unitaryGroup {𝕜 : Type*} [RCLike 𝕜] {A : Matrix n n 𝕜}
     (hA : A ∈ unitaryGroup n 𝕜) {x y : n → 𝕜} {α β : 𝕜} (hx : A *ᵥ x = α • x)
     (hy : A *ᵥ y = β • y) (hαβ : α ≠ β) : star x ⬝ᵥ y = 0 := by
-  have key := star_mulVec_dotProduct_mulVec_of_mem_unitaryGroup hA x y
-  have keyx := star_mulVec_dotProduct_mulVec_of_mem_unitaryGroup hA x x
-  rw [hx, hy, star_smul, smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul] at key
-  rw [hx, star_smul, smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul] at keyx
   by_cases hx0 : x = 0
   · simp [hx0]
-  -- The eigenvalue `α` of the nonzero vector `x` has modulus one.
-  have hαα : star α * α = 1 := by
-    have hne : star x ⬝ᵥ x ≠ 0 := dotProduct_star_self_eq_zero.not.mpr hx0
-    exact mul_right_cancel₀ hne (by rw [one_mul, mul_assoc, keyx])
+  have hαα := star_mul_self_eq_one_of_mem_unitaryGroup hA hx hx0
+  have key := star_mulVec_dotProduct_mulVec_of_mem_unitaryGroup hA x y
+  rw [hx, hy, star_smul, smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul] at key
   by_contra hxy
   have hαβ' : star α * β = 1 := mul_right_cancel₀ hxy (by rw [one_mul, mul_assoc, key])
   apply hαβ

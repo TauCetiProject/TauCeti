@@ -49,6 +49,7 @@ No measurability of `t ↦ A(t)` is assumed: the equation and the integrability 
 
 ## Main declarations
 
+* `TauCeti.two_mul_apply_le_of_garding`: the pointwise energy balance.
 * `TauCeti.HasWeakLineDerivOn.norm_sq_add_two_mul_integral_eq_of_gelfandDual`: the energy
   identity `‖w t‖² + 2 ∫ₛᵗ A(r) u u = ‖w s‖² + 2 ∫ₛᵗ f(u)`, for the equation tested with `u`.
 * `TauCeti.HasWeakLineDerivOn.norm_sq_add_mul_integral_le_of_gelfandDual`: the energy estimate.
@@ -78,7 +79,7 @@ variable {V H : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 /-- The pointwise energy balance: if `B` satisfies Gårding's inequality and `d + B x = g`, then
 `2 d x ≤ α⁻¹ ‖g‖² - α ‖x‖² + 2 β ‖ι x‖²`, by Young's inequality `2 g x ≤ α⁻¹ ‖g‖² + α ‖x‖²`. -/
-private theorem two_mul_apply_le {B : V →L[ℝ] StrongDual ℝ V} {x : V} {d g : StrongDual ℝ V}
+theorem two_mul_apply_le_of_garding {B : V →L[ℝ] StrongDual ℝ V} {x : V} {d g : StrongDual ℝ V}
     (hα : 0 < α) (hB : ∀ v, α * ‖v‖ ^ 2 - β * ‖ι v‖ ^ 2 ≤ B v v) (heq : d + B x = g) :
     2 * d x ≤ α⁻¹ * ‖g‖ ^ 2 - α * ‖x‖ ^ 2 + 2 * β * ‖ι x‖ ^ 2 := by
   have hdx : d x = g x - B x x := by
@@ -192,7 +193,7 @@ theorem HasWeakLineDerivOn.norm_sq_add_mul_integral_le_of_gelfandDual
   have hpt : ∀ᵐ r ∂volume.restrict (Ioo a b),
       2 * u' r (u r) ≤ α⁻¹ * ‖f r‖ ^ 2 - α * ‖u r‖ ^ 2 + 2 * β * ‖w r‖ ^ 2 := by
     filter_upwards [hA, heq, hae] with r hAr heqr haer
-    simpa only [haer] using two_mul_apply_le hα hAr heqr
+    simpa only [haer] using two_mul_apply_le_of_garding hα hAr heqr
   -- Integrating, `χ s = ‖w s‖² + α ∫ₐˢ ‖u‖²` satisfies `χ s ≤ ‖w a‖² + α⁻¹ ∫ₐᵗ ‖f‖² + 2 β ∫ₐˢ χ`
   -- on `[a, t]`.
   set χ : ℝ → ℝ := fun s ↦ ‖w s‖ ^ 2 + α * ∫ r in a..s, ‖u r‖ ^ 2 with hχ_def

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.FlatWeitzenbock
 public import TauCeti.Analysis.PDE.SeibergWitten.NormalModel.Basic
 import TauCeti.Analysis.Calculus.Deriv.Mul
+import TauCeti.Analysis.PDE.SeibergWitten.Rescaling
 
 /-!
 # The exact quadratic expansion of the flat limiting Seiberg–Witten equations
@@ -74,6 +75,8 @@ Taubes's gluing construction.
 * `TauCeti.SeibergWitten.hasDerivAt_flatDirac_add_smul`,
   `TauCeti.SeibergWitten.hasDerivAt_flatCurvature_add_smul`: the deformation rows of the normal
   model are the first variations of the flat limiting equations.
+* `TauCeti.SeibergWitten.flatCurvature_comp_add_smul`: the curvature side of the flat limiting
+  equations under affine dilations.
 * `TauCeti.SeibergWitten.norm_flatDirac_sub_flatDeformationDirac_sub_le`,
   `TauCeti.SeibergWitten.norm_flatCurvature_sub_flatDeformationCurvature_sub_le`: the pointwise
   quadratic estimates on the nonlinear parts of the two rows.
@@ -267,6 +270,21 @@ theorem flatCurvature_eq_iff (ω : ⋀[ℝ]^2 V) :
           o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv b x)) =
         (8⁻¹ : ℝ) • ω - (2⁻¹ : ℝ) • (quadraticTwoForm o ρ hkl (ψ x) : ⋀[ℝ]^2 V) := by
   rw [flatCurvature_def, eq_sub_iff_add_eq]
+
+variable (o ρ) in
+/-- **The curvature side of the flat limiting equations under an affine dilation.** Pulling a pair
+`(b, ψ)` back along `z ↦ x₀ + c • z` multiplies the curvature `F = -db` by `c²` and leaves the
+quadratic term alone: the curvature side `F + ⋆F + q(ψ) / 2` at `y` becomes
+`c² (F + ⋆F) + q(ψ) / 2` evaluated at `x₀ + c • y`. For `c = h` and `r = 1 / (2 h²)` this is the
+curvature side of the large-parameter equation at parameter `r`, multiplied by `h²`. -/
+theorem flatCurvature_comp_add_smul (x₀ : V) (c : ℝ) (b : V → V [⋀^Fin 1]→L[ℝ] ℝ)
+    (ψ : V → positiveHalfSpinors o ρ) (y : V) :
+    flatCurvature o ρ hkl (fun z ↦ c • b (x₀ + c • z)) (fun z ↦ ψ (x₀ + c • z)) y =
+      c ^ 2 • ((alternatingFormEquiv V 2).symm (-extDeriv b (x₀ + c • y)) +
+          o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv b (x₀ + c • y)))) +
+        (2⁻¹ : ℝ) • (quadraticTwoForm o ρ hkl (ψ (x₀ + c • y)) : ⋀[ℝ]^2 V) := by
+  rw [flatCurvature_def, alternatingFormEquiv_symm_neg_extDeriv_comp_add_smul, map_smul,
+    smul_add]
 
 /-- The curvature side of the flat limiting curvature equation is self-dual. -/
 @[simp]
