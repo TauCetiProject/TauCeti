@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.DeterminantS
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.FrameChange
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Index
 public import TauCeti.Geometry.Symplectic.JHolomorphic.SignCharacter.Basic
+public import TauCeti.Geometry.Symplectic.JHolomorphic.TorusWeight
 
 /-!
 # The twisted determinant signs of the normal operator of a torus
@@ -53,7 +54,9 @@ determinant sign is never `-1`
 (`TauCeti.detLineSign_torusCanonicalDetLineOrientation_ne_neg_one`). Hence a torus with
 complex-linear normal operator has twist index `0`
 (`TauCeti.twistIndex_torusTwistSign_eq_zero`), and when its untwisted operator is nondegenerate its
-label is `(+, 0)` (`TauCeti.torusTwistSign_zero_eq_one_iff`), with local series `1 / (1 - t)`.
+label is `(+, 0)` (`TauCeti.torusTwistSign_zero_eq_one_iff`), with local series `1 / (1 - t)`
+(`TauCeti.torusWeightSeries_torusTwistSign_of_complexLinear`) and weight `1` in every multiplicity
+(`TauCeti.torusWeight_torusTwistSign_of_complexLinear`).
 
 ## Main definitions
 
@@ -66,6 +69,9 @@ label is `(+, 0)` (`TauCeti.torusTwistSign_zero_eq_one_iff`), with local series 
   operator has a nonzero twisted solution.
 * `TauCeti.twistIndex_torusTwistSign_eq_zero`: a complex-linear normal operator has twist index
   `0`.
+* `TauCeti.torusWeightSeries_torusTwistSign_of_complexLinear`,
+  `TauCeti.torusWeight_torusTwistSign_of_complexLinear`: a complex-linear normal operator with
+  positive untwisted sign has label `(+, 0)` and weight `1` in every multiplicity.
 
 ## References
 
@@ -212,6 +218,31 @@ theorem torusTwistSign_zero_eq_one_iff (h : ∀ x, μ x = 0) (hp : 1 < p) (hp_to
   have h₁ := torusTwistSign_ne_neg_one A hν hμ h hp hp_top 0
   generalize torusTwistSign A hν hμ hp hp_top 0 = s at h₀ h₁ ⊢
   cases s <;> simp_all
+
+/-- **A complex-linear torus with positive untwisted sign has label `(+, 0)`.** If `μ = 0` and the
+untwisted sign of the normal operator of `ℂ ⧸ Λ` is `1`, the local series read off its twisted
+determinant signs is `f_(+,0) = 1 / (1 - t)`. -/
+theorem torusWeightSeries_torusTwistSign_of_complexLinear [Module.Free ℤ Λ] [Module.Finite ℤ Λ]
+    (hrank : Module.finrank ℤ Λ = 2) (h : ∀ x, μ x = 0) (hp : 1 < p) (hp_top : p ≠ ⊤)
+    (h₀ : torusTwistSign A hν hμ hp hp_top 0 = 1) :
+    torusWeightSeries (decide (torusTwistSign A hν hμ hp hp_top 0 = 1))
+        (twistLabel hrank (torusTwistSign A hν hμ hp hp_top)) =
+      torusWeightSeries true 0 := by
+  have hlabel : twistLabel hrank (torusTwistSign A hν hμ hp hp_top) = 0 :=
+    Fin.ext <| by rw [val_twistLabel, twistIndex_torusTwistSign_eq_zero A hν hμ h hp hp_top,
+      Fin.val_zero]
+  simp [hlabel, h₀]
+
+/-- **A complex-linear torus with positive untwisted sign has weight `1` in every multiplicity.**
+If `μ = 0` and the untwisted sign of the normal operator of `ℂ ⧸ Λ` is `1`, its local weight in
+multiplicity `m` is `1`. -/
+theorem torusWeight_torusTwistSign_of_complexLinear [Module.Free ℤ Λ] [Module.Finite ℤ Λ]
+    (hrank : Module.finrank ℤ Λ = 2) (h : ∀ x, μ x = 0) (hp : 1 < p) (hp_top : p ≠ ⊤)
+    (h₀ : torusTwistSign A hν hμ hp hp_top 0 = 1) (m : ℕ) :
+    torusWeight (decide (torusTwistSign A hν hμ hp hp_top 0 = 1))
+        (twistLabel hrank (torusTwistSign A hν hμ hp hp_top)) m = 1 := by
+  rw [torusWeight_def, torusWeightSeries_torusTwistSign_of_complexLinear A hν hμ hrank h hp
+    hp_top h₀, torusWeightSeries_true_zero, PowerSeries.coeff_mk, Pi.one_apply]
 
 end Sobolev
 

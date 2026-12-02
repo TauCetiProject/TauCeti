@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Flat.Basic
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.TwistSign
 public import TauCeti.Geometry.Symplectic.JHolomorphic.SignCharacter.Cover
-import Mathlib.Algebra.Module.ZLattice.Covolume
+import TauCeti.Algebra.Module.ZLattice.Basic
 
 /-!
 # The label of a torus with a flat normal line of irrational holonomy
@@ -30,11 +30,14 @@ invertible with determinant sign `1`
   (`TauCeti.torusTwistSign_eq_one_of_irrational`);
 * the label is `(+, 0)`, with local series `f_(+,0) = 1 / (1 - t)`
   (`TauCeti.torusWeightSeries_torusTwistSign_of_irrational`), so such a torus contributes the
-  weight `1` with every multiplicity (`TauCeti.torusWeight_torusTwistSign_of_irrational`);
+  weight `1` with every multiplicity (`TauCeti.torusWeight_torusTwistSign_of_irrational`); these
+  are the complex-linear statements `TauCeti.torusWeightSeries_torusTwistSign_of_complexLinear`
+  and `TauCeti.torusWeight_torusTwistSign_of_complexLinear` with positive untwisted sign;
 * the signs that the splitting of a finite cover prescribes (`TauCeti.coverTwistSign`) are the
   determinant signs of the cover itself
-  (`TauCeti.coverTwistSign_torusTwistSign_of_irrational`). For a general torus this
-  identification is the analytic statement left open in
+  (`TauCeti.coverTwistSign_torusTwistSign_of_irrational`). A full sublattice has finite index
+  (`IsZLattice.relIndex_ne_zero_of_le`), so the hypotheses pass to the cover. For a general torus
+  this identification is the analytic statement left open in
   `TauCeti.Geometry.Symplectic.JHolomorphic.SignCharacter.Cover`; here both sides are `+`.
 
 ## Main results
@@ -59,7 +62,7 @@ public section
 
 noncomputable section
 
-open Bundle Complex ComplexConjugate Module PowerSeries
+open Bundle Complex ComplexConjugate Module
 open scoped Manifold ContDiff ENNReal Real
 
 namespace TauCeti
@@ -97,13 +100,9 @@ theorem torusWeightSeries_torusTwistSign_of_irrational [Module.Free ℤ Λ] [Mod
           contMDiff_const hp hp_top 0 = 1))
         (twistLabel h (torusTwistSign A (ν := fun _ ↦ j * c) (μ := fun _ ↦ 0) contMDiff_const
           contMDiff_const hp hp_top)) =
-      torusWeightSeries true 0 := by
-  have hlabel : twistLabel h (torusTwistSign A (ν := fun _ ↦ j * c) (μ := fun _ ↦ 0)
-      contMDiff_const contMDiff_const hp hp_top) = 0 :=
-    Fin.ext <| by
-      rw [val_twistLabel, twistIndex_torusTwistSign_eq_zero A _ _ (fun _ ↦ rfl) hp hp_top,
-        Fin.val_zero]
-  simp [hlabel, torusTwistSign_eq_one_of_irrational A hω₀L hω₀ hidx hj hp hp_top]
+      torusWeightSeries true 0 :=
+  torusWeightSeries_torusTwistSign_of_complexLinear A _ _ h (fun _ ↦ rfl) hp hp_top
+    (torusTwistSign_eq_one_of_irrational A hω₀L hω₀ hidx hj hp hp_top 0)
 
 /-- **A flat torus of irrational holonomy has weight `1` in every multiplicity.** Under the
 hypotheses of `TauCeti.torusTwistSign_eq_one_of_irrational`, the local weight of the torus
@@ -115,9 +114,9 @@ theorem torusWeight_torusTwistSign_of_irrational [Module.Free ℤ Λ] [Module.Fi
         (decide (torusTwistSign A (ν := fun _ ↦ j * c) (μ := fun _ ↦ 0) contMDiff_const
           contMDiff_const hp hp_top 0 = 1))
         (twistLabel h (torusTwistSign A (ν := fun _ ↦ j * c) (μ := fun _ ↦ 0) contMDiff_const
-          contMDiff_const hp hp_top)) m = 1 := by
-  rw [torusWeight_def, torusWeightSeries_torusTwistSign_of_irrational A h hω₀L hω₀ hidx hj hp
-    hp_top, torusWeightSeries_true_zero, coeff_mk, Pi.one_apply]
+          contMDiff_const hp hp_top)) m = 1 :=
+  torusWeight_torusTwistSign_of_complexLinear A _ _ h (fun _ ↦ rfl) hp hp_top
+    (torusTwistSign_eq_one_of_irrational A hω₀L hω₀ hidx hj hp hp_top 0) m
 
 /-- **The cover signs of a flat torus of irrational holonomy are its determinant signs.** Let
 `Λ' ⊆ Λ` be a full lattice, so that `ℂ ⧸ Λ'` is a finite cover of `ℂ ⧸ Λ`, and let the
@@ -137,16 +136,8 @@ theorem coverTwistSign_torusTwistSign_of_irrational {Λ' : AddSubgroup ℂ} [Dis
         (φ.comp (AddSubgroup.addSubgroupOfEquivOfLe hle).toAddMonoidHom) =
       torusTwistSign A' (ν := fun _ ↦ j * c) (μ := fun _ ↦ 0) contMDiff_const contMDiff_const hp
         hp_top φ := by
-  -- A full lattice in a full lattice has finite index: the index is the ratio of covolumes.
   have hidx' : Λ'.relIndex Λ ≠ 0 := by
-    have : DiscreteTopology Λ.toIntSubmodule := inferInstanceAs (DiscreteTopology Λ)
-    have : DiscreteTopology Λ'.toIntSubmodule := inferInstanceAs (DiscreteTopology Λ')
-    have h := ZLattice.covolume_div_covolume_eq_relIndex' _ _
-      (AddSubgroup.toIntSubmodule.monotone hle)
-    simp only [AddSubgroup.toIntSubmodule_toAddSubgroup] at h
-    rw [← Nat.cast_ne_zero (R := ℝ), ← h]
-    exact div_ne_zero (ZLattice.covolume_ne_zero _ MeasureTheory.volume)
-      (ZLattice.covolume_ne_zero _ MeasureTheory.volume)
+    simpa using IsZLattice.relIndex_ne_zero_of_le (AddSubgroup.toIntSubmodule.monotone hle)
   rw [torusTwistSign_eq_one_of_irrational A' hω₀L hω₀
     (AddSubgroup.relIndex_ne_zero_trans hidx' hidx) hj hp hp_top, coverTwistSign_def]
   exact finprod_mem_of_eqOn_one fun χ _ ↦
