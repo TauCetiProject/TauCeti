@@ -47,7 +47,16 @@ This file defines `Complex.angerJ` and `Complex.weberE` and proves:
   `z² 𝐉_ν′′ + z 𝐉_ν′ + (z² − ν²) 𝐉_ν = (z − ν) sin(πν)/π` and
   `z² 𝐄_ν′′ + z 𝐄_ν′ + (z² − ν²) 𝐄_ν = −(z + ν + (z − ν) cos(πν))/π`
   (`Complex.angerJ_ode`, `Complex.weberE_ode`). They follow algebraically from the derivative
-  formulas and the recurrences, as Bessel's equation for `J_ν` follows from DLMF 10.6.1.
+  formulas and the recurrences, as Bessel's equation for `J_ν` follows from DLMF 10.6.1;
+* the symmetries `𝐉_{−ν}(z) = 𝐉_ν(−z)` and `𝐄_{−ν}(z) = −𝐄_ν(−z)` (DLMF 11.10.12;
+  `Complex.angerJ_neg_comm`, `Complex.weberE_neg_comm`), the values at the opposite order
+  `𝐉_{−ν} = cos(πν) 𝐉_ν + sin(πν) 𝐄_ν` and `𝐄_{−ν} = cos(πν) 𝐄_ν − sin(πν) 𝐉_ν`
+  (`Complex.angerJ_neg`, `Complex.weberE_neg`), by the substitution `θ ↦ π − θ`, and their
+  consequences `sin(πν) 𝐉_ν = cos(πν) 𝐄_ν − 𝐄_{−ν}` and `sin(πν) 𝐄_ν = 𝐉_{−ν} − cos(πν) 𝐉_ν`
+  (DLMF 11.10.13–11.10.14; `Complex.sin_pi_mul_mul_angerJ`, `Complex.sin_pi_mul_mul_weberE`).
+
+The symmetries are adapted from `angerJ_neg`, `weberE_neg`, `anger_weber` and `weber_anger` in
+`DLMF/Struve/Basic/AngerWeber.lean` of B. Braams' lean-DLMF (Apache-2.0).
 
 ## References
 
@@ -356,8 +365,8 @@ theorem weberE_zero {ν : ℂ} (hν : ν ≠ 0) : weberE ν 0 = (1 - cos (π * �
   rw [eq_div_iff (mul_ne_zero hπ hν)]
   linear_combination (norm := (field_simp; ring)) π / 2 * h
 
-/-- `𝐉_0(0) = π⁻¹ ∫₀^π dθ = 1`. -/
-@[simp]
+/-- `𝐉_0(0) = π⁻¹ ∫₀^π dθ = 1`. Not a simp lemma: `simp` rewrites `𝐉_0` to `J_0` by
+`Complex.angerJ_zero_left`. -/
 theorem angerJ_zero_zero : angerJ 0 0 = 1 := by
   simp [angerJ_def]
 
@@ -392,6 +401,90 @@ theorem weberE_ode (ν z : ℂ) :
     mul_add (π : ℂ) ν 1, mul_one, cos_sub_pi, cos_add_pi]
   have hπ := ofReal_pi_ne_zero
   field_simp
+  ring
+
+/-! ### Symmetries in the order and the argument -/
+
+/-- Changing the signs of the order and the argument together (DLMF 11.10.12):
+`𝐉_{−ν}(z) = 𝐉_ν(−z)`. -/
+theorem angerJ_neg_comm (ν z : ℂ) : angerJ (-ν) z = angerJ ν (-z) := by
+  simp only [angerJ_def]
+  congr 1
+  refine intervalIntegral.integral_congr fun θ _ => ?_
+  rw [← cos_neg]
+  congr 1
+  ring
+
+/-- Changing the signs of the order and the argument together (DLMF 11.10.12):
+`𝐄_{−ν}(z) = −𝐄_ν(−z)`. -/
+theorem weberE_neg_comm (ν z : ℂ) : weberE (-ν) z = -weberE ν (-z) := by
+  simp only [weberE_def, ← mul_neg, ← intervalIntegral.integral_neg]
+  congr 1
+  refine intervalIntegral.integral_congr fun θ _ => ?_
+  rw [← sin_neg]
+  congr 1
+  ring
+
+/-- The substitution `θ ↦ π − θ` in an integral of `G(−νθ − z sin θ)` over `[0, π]`. -/
+private theorem integral_neg_mul_sub_mul_sin (G : ℂ → ℂ) (ν z : ℂ) :
+    ∫ θ in (0 : ℝ)..π, G (-ν * θ - z * Real.sin θ) =
+      ∫ θ in (0 : ℝ)..π, G ((ν * θ - z * Real.sin θ) - π * ν) := by
+  have h := intervalIntegral.integral_comp_sub_left
+    (fun θ : ℝ => G ((ν * θ - z * Real.sin θ) - π * ν)) π (a := 0) (b := π)
+  rw [sub_self, sub_zero] at h
+  rw [← h]
+  refine intervalIntegral.integral_congr fun θ _ => ?_
+  simp only [Real.sin_pi_sub]
+  congr 1
+  push_cast
+  ring
+
+/-- The Anger function at the opposite order:
+`𝐉_{−ν}(z) = cos(πν) 𝐉_ν(z) + sin(πν) 𝐄_ν(z)`, for every order `ν` and argument `z`. -/
+theorem angerJ_neg (ν z : ℂ) :
+    angerJ (-ν) z = cos (π * ν) * angerJ ν z + sin (π * ν) * weberE ν z := by
+  have h : ∫ θ in (0 : ℝ)..π, cos (-ν * θ - z * Real.sin θ) =
+      cos (π * ν) * (∫ θ in (0 : ℝ)..π, cos (ν * θ - z * Real.sin θ)) +
+        sin (π * ν) * ∫ θ in (0 : ℝ)..π, sin (ν * θ - z * Real.sin θ) := by
+    rw [integral_neg_mul_sub_mul_sin cos, ← intervalIntegral.integral_const_mul,
+      ← intervalIntegral.integral_const_mul, ← intervalIntegral.integral_add
+      ((intervalIntegrable_integrand continuous_cos ν z).const_mul _)
+      ((intervalIntegrable_integrand continuous_sin ν z).const_mul _)]
+    refine intervalIntegral.integral_congr fun θ _ => ?_
+    simp only [cos_sub]
+    ring
+  rw [angerJ_def, angerJ_def, weberE_def, h]
+  ring
+
+/-- The Weber function at the opposite order:
+`𝐄_{−ν}(z) = cos(πν) 𝐄_ν(z) − sin(πν) 𝐉_ν(z)`, for every order `ν` and argument `z`. -/
+theorem weberE_neg (ν z : ℂ) :
+    weberE (-ν) z = cos (π * ν) * weberE ν z - sin (π * ν) * angerJ ν z := by
+  have h : ∫ θ in (0 : ℝ)..π, sin (-ν * θ - z * Real.sin θ) =
+      cos (π * ν) * (∫ θ in (0 : ℝ)..π, sin (ν * θ - z * Real.sin θ)) -
+        sin (π * ν) * ∫ θ in (0 : ℝ)..π, cos (ν * θ - z * Real.sin θ) := by
+    rw [integral_neg_mul_sub_mul_sin sin, ← intervalIntegral.integral_const_mul,
+      ← intervalIntegral.integral_const_mul, ← intervalIntegral.integral_sub
+      ((intervalIntegrable_integrand continuous_sin ν z).const_mul _)
+      ((intervalIntegrable_integrand continuous_cos ν z).const_mul _)]
+    refine intervalIntegral.integral_congr fun θ _ => ?_
+    simp only [sin_sub]
+    ring
+  rw [weberE_def, weberE_def, angerJ_def, h]
+  ring
+
+/-- The Anger function through Weber functions (DLMF 11.10.13):
+`sin(πν) 𝐉_ν(z) = cos(πν) 𝐄_ν(z) − 𝐄_{−ν}(z)`, for every order `ν` and argument `z`. -/
+theorem sin_pi_mul_mul_angerJ (ν z : ℂ) :
+    sin (π * ν) * angerJ ν z = cos (π * ν) * weberE ν z - weberE (-ν) z := by
+  rw [weberE_neg]
+  ring
+
+/-- The Weber function through Anger functions (DLMF 11.10.14):
+`sin(πν) 𝐄_ν(z) = 𝐉_{−ν}(z) − cos(πν) 𝐉_ν(z)`, for every order `ν` and argument `z`. -/
+theorem sin_pi_mul_mul_weberE (ν z : ℂ) :
+    sin (π * ν) * weberE ν z = angerJ (-ν) z - cos (π * ν) * angerJ ν z := by
+  rw [angerJ_neg]
   ring
 
 end Complex
