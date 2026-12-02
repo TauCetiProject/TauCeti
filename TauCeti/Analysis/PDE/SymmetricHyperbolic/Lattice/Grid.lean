@@ -438,6 +438,20 @@ theorem fwdQuotFunPow_add_single (h : ℝ) (α : Fin n → ℕ) (i : Fin n) (w :
     fwdQuotFunPow h (α + Pi.single i 1) w = fwdQuotFun h (Pi.single i 1) (fwdQuotFunPow h α w) := by
   rw [add_comm, fwdQuotFunPow_add, mul_apply_eq_comp, fwdQuotFunPow_single, fwdQuotFunₗ_apply]
 
+/-- The iterated quotient of a constant lattice function is the constant itself in order zero
+and vanishes in every positive order. -/
+theorem fwdQuotFunPow_const (h : ℝ) (α : Fin n → ℕ) (c : M) :
+    fwdQuotFunPow h α (fun _ : Fin n → ℤ ↦ c) =
+      if α = 0 then fun _ ↦ c else (0 : (Fin n → ℤ) → M) := by
+  classical
+  induction α using multiIndex_induction_add_single with
+  | zero => simp
+  | add_single α i ih =>
+    have hne : α + Pi.single i 1 ≠ 0 := fun h0 ↦ by simpa using congr_fun h0 i
+    rw [fwdQuotFunPow_add_single, ih]
+    funext j
+    split_ifs <;> simp_all
+
 end FunPow
 
 /-- The iterated quotient of a finitely supported state agrees with that of its underlying lattice
