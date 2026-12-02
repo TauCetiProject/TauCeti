@@ -13,6 +13,13 @@ public import TauCeti.LinearAlgebra.Matrix.RationalCanonicalFormFinTwo
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 -- `Matrix.trace` occurs in the statements below, and `Matrix.trace_units_conj` in the proofs.
 public import Mathlib.LinearAlgebra.Matrix.Trace
+-- `Matrix.charpoly` and `Module.End.IsSemisimple` occur in the semisimple criterion.
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+public import Mathlib.LinearAlgebra.Semisimple
+-- A semisimple matrix with the characteristic polynomial of a scalar matrix is scalar.
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
+-- In size two, equality of characteristic polynomials gives equal trace and determinant.
+import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo
 -- `ConjClasses` occurs in the statements below.
 public import Mathlib.Algebra.Group.Conj
 -- `TauCeti.GL2NonSplitTorusHom` occurs in the elliptic conjugacy criterion below.
@@ -74,6 +81,8 @@ describing the centralizer of a non-scalar matrix rather than its conjugacy clas
   `TauCeti.isConj_scalar_iff`: two scalar elements are conjugate only when they are equal.
 * `TauCeti.isConj_iff_of_notMem_range_scalar`: **the classification**, two non-scalar elements of
   `GL₂(F)` are conjugate exactly when they have the same trace and the same determinant.
+* `TauCeti.isConj_iff_charpoly_eq_of_isSemisimple_gl2`: semisimple elements of `GL₂(F)` are
+  conjugate exactly when their characteristic polynomials agree.
 * `TauCeti.GL2NonSplitTorus.isConj_gl2NonSplitTorusHom_iff`: the elements of the non-split torus
   conjugate to an elliptic element `u` are exactly `u` and its Frobenius conjugate `u^q`.
 * `TauCeti.card_conjClasses_GL2`: `GL₂(𝔽_q)` has `q² - 1` conjugacy classes, and
@@ -217,6 +226,32 @@ theorem isConj_iff_of_notMem_range_scalar {g h : GL (Fin 2) F}
   have hg' := isConj_companionGL hg
   rw [hcomp] at hg'
   exact hg'.trans (isConj_companionGL hh).symm
+
+/-- Two elements of `GL₂(F)` whose actions on `Fin 2 → F` are semisimple are conjugate over
+`F` if and only if their characteristic polynomials agree. Without semisimplicity, the
+identity and a nontrivial unipotent Jordan block have the same polynomial but are not conjugate. -/
+theorem isConj_iff_charpoly_eq_of_isSemisimple_gl2 {g h : GL (Fin 2) F}
+    (hg : Module.End.IsSemisimple (g : Matrix (Fin 2) (Fin 2) F).mulVecLin)
+    (hh : Module.End.IsSemisimple (h : Matrix (Fin 2) (Fin 2) F).mulVecLin) :
+    IsConj g h ↔ (g : Matrix (Fin 2) (Fin 2) F).charpoly =
+      (h : Matrix (Fin 2) (Fin 2) F).charpoly := by
+  refine ⟨fun hgh ↦ ?_, fun hc ↦ ?_⟩
+  · obtain ⟨c, hc⟩ := isConj_iff.1 hgh
+    rw [← hc, Units.val_mul, Units.val_mul, Matrix.GeneralLinearGroup.coe_inv,
+      Matrix.charpoly_units_conj]
+  · by_cases hgs : (g : Matrix (Fin 2) (Fin 2) F) ∈ Set.range (Matrix.scalar (Fin 2))
+    · obtain ⟨a, ha⟩ := hgs
+      have he : (h : Matrix (Fin 2) (Fin 2) F) = Matrix.scalar (Fin 2) a :=
+        Matrix.eq_scalar_of_charpoly_eq_of_isFinitelySemisimple (ha ▸ hc.symm)
+          hh.isFinitelySemisimple
+      exact (Units.ext (ha.symm.trans he.symm) : g = h) ▸ IsConj.refl g
+    · by_cases hhs : (h : Matrix (Fin 2) (Fin 2) F) ∈ Set.range (Matrix.scalar (Fin 2))
+      · obtain ⟨a, ha⟩ := hhs
+        have he : (g : Matrix (Fin 2) (Fin 2) F) = Matrix.scalar (Fin 2) a :=
+          Matrix.eq_scalar_of_charpoly_eq_of_isFinitelySemisimple (ha ▸ hc) hg.isFinitelySemisimple
+        exact IsConj.symm ((Units.ext (he.trans ha) : g = h) ▸ IsConj.refl g)
+      · exact (isConj_iff_of_notMem_range_scalar hgs hhs).2
+          ((Matrix.charpoly_eq_charpoly_iff_fin_two _ _).1 hc)
 
 namespace GL2NonSplitTorus
 

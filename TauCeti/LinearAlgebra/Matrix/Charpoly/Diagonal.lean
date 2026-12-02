@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.LinearAlgebra.Semisimple
 
 /-!
 # Characteristic roots of diagonal matrices
@@ -22,6 +23,9 @@ A matrix conjugate to a diagonal matrix has the same characteristic polynomial, 
 entries of a diagonalisation are the characteristic roots of the matrix.
 
 ## Main results
+
+* `Matrix.eq_scalar_of_charpoly_eq_of_isSemisimple` — a semisimple matrix with the same
+  characteristic polynomial as a scalar matrix equals that scalar matrix.
 
 * `Matrix.roots_charpoly_diagonal` — the characteristic roots of a diagonal are its entries.
 * `Matrix.charpoly_eq_prod_of_mul_eq_mul_diagonal`, `Matrix.roots_charpoly_of_mul_eq_mul_diagonal`,
@@ -127,5 +131,25 @@ theorem natCard_diagonalCharpolyFiber (d : ι → R) (hd : Function.Injective d)
     Nat.card (diagonalCharpolyFiber d) = (Fintype.card ι).factorial := by
   rw [← Nat.card_congr (permEquivDiagonalCharpolyFiber d hd), Nat.card_eq_fintype_card,
     Fintype.card_perm]
+
+omit [IsDomain R] in
+/-- A matrix whose action on `ι → R` is semisimple and whose characteristic polynomial equals
+that of `Matrix.scalar ι a` is itself `Matrix.scalar ι a`. -/
+theorem eq_scalar_of_charpoly_eq_of_isFinitelySemisimple {A : Matrix ι ι R} {a : R}
+    (h : A.charpoly = (scalar ι a).charpoly) (hs : Module.End.IsFinitelySemisimple A.mulVecLin) :
+    A = scalar ι a := by
+  have hc : (A - scalar ι a).charpoly = X ^ Fintype.card ι := by
+    rw [charpoly_sub_scalar, h, ← charpoly_sub_scalar, sub_self, charpoly_zero]
+  have hn : IsNilpotent (A - scalar ι a) := by
+    refine ⟨Fintype.card ι, ?_⟩
+    simpa only [hc, aeval_X_pow] using aeval_self_charpoly (A - scalar ι a)
+  have he : toLinAlgEquiv' (scalar ι a) = algebraMap R (Module.End R (ι → R)) a :=
+    toLinAlgEquiv'.commutes a
+  have hf : Module.End.IsFinitelySemisimple (toLinAlgEquiv' (A - scalar ι a)) := by
+    rw [map_sub, he, Module.End.isFinitelySemisimple_sub_algebraMap_iff]
+    exact hs
+  have hz : toLinAlgEquiv' (A - scalar ι a) = 0 :=
+    Module.End.eq_zero_of_isNilpotent_of_isFinitelySemisimple (hn.map toLinAlgEquiv') hf
+  exact sub_eq_zero.mp (toLinAlgEquiv'.injective (hz.trans (map_zero toLinAlgEquiv').symm))
 
 end Matrix
