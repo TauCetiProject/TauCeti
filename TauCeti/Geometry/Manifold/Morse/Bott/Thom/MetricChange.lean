@@ -469,25 +469,27 @@ theorem exists_singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs
         (hΘf' j)) R d) := (isIso_comp_left_iff (biproduct.mapIso e).hom _).1 <| by
     simpa only [biproduct.mapIso_hom, biproduct.map_desc, ← he] using hψ
   refine ⟨hψ', ?_⟩
-  -- Compare the inverses summand by summand: on the summand of `j` both are the twisted reading of
-  -- the piece followed by its characteristic map, in degree `(d - |κ j|) + |κ j|`, which is `d`
-  -- only propositionally; `eqToHom_naturality` moves each `eqToHom` past the characteristic map,
-  -- leaving the comparison of one piece.
-  rw [← Iso.eq_inv_comp, ← Iso.comp_inv_eq]
-  refine biproduct.hom_ext' _ _ fun ⟨j, hj⟩ ↦ ?_
-  have hd : d - Fintype.card (κ j) + finrank ℝ (κ j → ℝ) = d := by simp [Nat.sub_add_cancel hj]
-  have hκ (j : ι) :=
-    (Fintype.card_fin (Fintype.card (κ j))).trans (finrank_fintype_fun_eq_card ℝ).symm
-  rw [biproduct.ι_map_assoc,
-    ι_singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_inv hκ K o hρ
+  -- The naturality of the level-wide identification along the identity of the level reduces the
+  -- claim to the comparison `htw` of the readings of each piece.
+  have : IsManifold I (∞ + 2) M := .of_le (n := ∞) (by simp)
+  have (j : ι) : IsManifold (J j) (∞ + 1) (S j) := .of_le (n := ∞) (by simp)
+  have hnat :=
+    singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_hom_naturality_of_inv_comp
+      (fun j ↦ (Fintype.card_fin _).trans (finrank_fintype_fun_eq_card ℝ).symm) K o hρ'
       (fun _ ↦ finrank_fintype_fun_eq_card ℝ) (fun j ↦ (h j).negativeDiscCharacteristicMap hn
-        (g j).toRiemannianMetric (κ j → ℝ) hε (hΘc j) (hΘf₁ j)) d j hj,
-    ι_singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_inv hκ K o hρ'
-      (fun _ ↦ finrank_fintype_fun_eq_card ℝ) (fun j ↦ (h j).negativeDiscCharacteristicMap hn
-        (g' j).toRiemannianMetric (κ j → ℝ) hε (hΘc' j) (hΘf' j)) d j hj,
-    ← eqToHom_naturality (fun m ↦ TopPair.singularHomologyMap _ R m) hd,
-    ← eqToHom_naturality (fun m ↦ TopPair.singularHomologyMap _ R m) hd,
-    reassoc_of% (htw j ε hε (hεδ.trans (hδj j).2) (hΘc j) (hΘf₁ j) (hΘc' j) (hΘf' j) (hρ j)
-      (hρ' j) K (o j) (d - Fintype.card (κ j)))]
+        (g' j).toRiemannianMetric (κ j → ℝ) hε (hΘc' j) (hΘf' j)) hρ
+      (fun j ↦ (h j).negativeDiscCharacteristicMap hn (g j).toRiemannianMetric (κ j → ℝ) hε
+        (hΘc j) (hΘf₁ j))
+      (φ := fun j s ↦ ((h j).negativeNormalSpaceEquiv hn (g j).toRiemannianMetric
+        (g' j).toRiemannianMetric s).toContinuousLinearEquiv)
+      (fun j ↦ (h j).continuous_negativeNormalSpaceEquiv hn (k := ∞) (by simp)
+        (fun s ↦ (hfs (i j s)).of_le (by simp)) (hdim j) (g' j) (g j)
+        ((h j).manifoldMorseIndex_eq_card_of_hasLocalSubbundleFrames hn _ (hV' j)))
+      (𝟙 _) d fun j _ ↦ by
+        rw [Category.comp_id]
+        exact htw j ε hε (hεδ.trans (hδj j).2) (hΘc j) (hΘf₁ j) (hΘc' j) (hΘf' j) (hρ j) (hρ' j)
+          K (o j) _
+  rw [TopPair.singularHomologyMap_id, Category.id_comp] at hnat
+  exact hnat.symm
 
 end TauCeti.SmoothEmbedding
