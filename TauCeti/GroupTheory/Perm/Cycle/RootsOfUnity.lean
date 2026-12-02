@@ -44,11 +44,11 @@ theorem exists_cycleWeight_rootsOfUnity
   let w (x : {x : α // p.SameCycle a x}) := (U : kˣ) ^ j x
   refine ⟨U, w, hUne, ?_⟩
   intro x hx
-  have heq (y : {x : α // p.SameCycle a x}) : p^[j y] a = y.val := by
-    rw [← p.cycleIterateEquiv_apply_val a hd, e.apply_symm_apply]
   have hj : j ⟨p x, hx.apply_right⟩ = (j ⟨x, hx⟩ + 1) % d := by
-    apply (iterate_eq_iterate_iff_of_lt_minimalPeriod (e.symm _).isLt (Nat.mod_lt _ hd)).mp
-    rw [heq, iterate_mod_minimalPeriod_eq, iterate_succ_apply', heq]
+    have h : e.symm ⟨p x, hx.apply_right⟩ = finRotate _ (e.symm ⟨x, hx⟩) := by
+      rw [e.symm_apply_eq]
+      exact Subtype.ext (by rw [p.cycleIterateEquiv_finRotate a hd, e.apply_symm_apply])
+    simp [j, d, h, finRotate_apply, Fin.val_add]
   dsimp only [w]
   rw [hj, hU.eq_orderOf, pow_mod_orderOf, pow_succ']
 

@@ -9,7 +9,6 @@ public import TauCeti.RepresentationTheory.BrauerCharacter.Basic
 import Mathlib.Dynamics.PeriodicPts.Defs
 import Mathlib.GroupTheory.Perm.Cycle.Basic
 import TauCeti.LinearAlgebra.Charpoly.Pi
-import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 
 import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.GroupTheory.Perm.Cycle.Enumeration
@@ -19,21 +18,21 @@ import TauCeti.LinearAlgebra.Pi.CycleCoordinates
 /-!
 # Lifted characteristic roots of a weighted coordinate permutation
 
-For a finite-order operator on a space of functions over a splitting field, its permutation of
-the coordinates gives a product decomposition by cycles. On a nontrivial cycle, a diagonal
-linear equivalence conjugates the operator to a nontrivial root of unity times itself. The lifted
-characteristic-root sum for that cycle consequently vanishes.
+For a finite-order operator on a space of functions over a field containing enough `m`-th roots
+of unity, its permutation of the coordinates gives a product decomposition by cycles. On a
+nontrivial cycle, a diagonal linear equivalence conjugates the operator to a nontrivial root of
+unity times itself. The lifted characteristic-root sum for that cycle consequently vanishes.
 
-This is the eigenvalue calculation in the Brauer character induction formula of
-ModularCharactersAndBlocks §2.1: in the right-coset coordinates of an induced module, an element
-`g` permutes the cosets and acts on each coordinate by an element of the subgroup, and only the
-cosets fixed by `g` contribute to its Brauer character.
+This is the eigenvalue calculation behind the induction formula for Brauer characters: in the
+right-coset coordinates of an induced module, an element `g` permutes the cosets and acts on each
+coordinate by an element of the subgroup, and only the cosets fixed by `g` contribute to its
+Brauer character.
 
 ## Main results
 
-* `TauCeti.liftedRootsSum_eq_sum_fixed_of_weightedPerm`: for `f v x = A x (v (p x))` with
-  `f ^ m = 1`, the sum of the lifted characteristic roots of `f` is the sum, over the fixed points
-  `x` of `p`, of the lifted characteristic-root sums of `A x`.
+* `TauCeti.sum_map_rootsOfUnityLift_roots_charpoly_eq_sum_ite_of_weightedPerm`: for
+  `f v x = A x (v (p x))` with `f ^ m = 1`, the sum of the lifted characteristic roots of `f` is
+  the sum, over the fixed points `x` of `p`, of the lifted characteristic-root sums of `A x`.
 
 ## References
 
@@ -44,46 +43,6 @@ cosets fixed by `g` contribute to its Brauer character.
 public section
 
 namespace TauCeti
-
-private theorem brauerLiftedRootSum_eq_zero_of_conj_smul
-    {k L V : Type*} [Field k] [Field L] [AddCommGroup V] [Module k V]
-    [FiniteDimensional k V] {m : ℕ} [NeZero m] [HasEnoughRootsOfUnity k m]
-    (τ : rootsOfUnity m k ≃* rootsOfUnity m L) (f : Module.End k V) (hpow : f ^ m = 1)
-    (ζ : rootsOfUnity m k) (hζ : ζ ≠ 1) (e : V ≃ₗ[k] V)
-    (he : e.conj f = (((ζ : kˣ) : k) • f)) :
-    (f.charpoly.roots.map (rootsOfUnityLift τ)).sum = 0 := by
-  classical
-  obtain ⟨z, hz⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot k m
-  obtain ⟨b, d, hb, hd⟩ := Module.End.exists_basis_apply_eq_smul_of_pow_eq_one hz hpow
-  let c : k := ((ζ : kˣ) : k)
-  have hc : c ^ m = 1 := by
-    dsimp only [c]
-    rw [← Units.val_pow_eq_pow_val, (mem_rootsOfUnity m _).mp ζ.property, Units.val_one]
-  have hchar : (c • f).charpoly = f.charpoly := by
-    rw [← he, LinearEquiv.charpoly_conj]
-  have hbd (i : Fin (Module.finrank k V)) : (c • f) (b i) = (c * d i) • b i := by
-    rw [LinearMap.smul_apply, hb, smul_smul]
-  have hsum :
-      (f.charpoly.roots.map (rootsOfUnityLift τ)).sum =
-      ∑ i, rootsOfUnityLift τ (d i) := by
-    rw [LinearMap.roots_charpoly_of_apply_eq_smul b hb,
-      Multiset.map_map, Function.comp_def, Finset.sum_map_val]
-  have hsum' :
-      ((c • f).charpoly.roots.map (rootsOfUnityLift τ)).sum =
-      ∑ i, rootsOfUnityLift τ (c * d i) := by
-    rw [LinearMap.roots_charpoly_of_apply_eq_smul b hbd,
-      Multiset.map_map, Function.comp_def, Finset.sum_map_val]
-  simp only [hchar, hsum, rootsOfUnityLift_mul τ hc (hd _), ← Finset.mul_sum] at hsum'
-  have hlift : rootsOfUnityLift τ c ≠ 1 := by
-    dsimp only [c]
-    rw [rootsOfUnityLift_coe]
-    exact fun h ↦ hζ (τ.injective (Subtype.ext (Units.ext (by simpa using h))))
-  -- By `hsum'`, scaling by the lift of `c` fixes the root sum, so `1 - lift c` annihilates it;
-  -- since `hlift` makes that factor nonzero, the root sum vanishes.
-  have hprod : (1 - rootsOfUnityLift τ c) * ∑ i, rootsOfUnityLift τ (d i) = 0 := by
-    rw [sub_mul, one_mul, ← hsum', sub_self]
-  rw [hsum]
-  exact (mul_eq_zero.mp hprod).resolve_left (sub_ne_zero.mpr hlift.symm)
 
 private theorem brauerLiftedRootSum_cycle_eq_zero
     {k L V α : Type*} [Field k] [Field L] [AddCommGroup V] [Module k V]
@@ -102,7 +61,7 @@ private theorem brauerLiftedRootSum_cycle_eq_zero
       Equiv.congr_fun hp a
   obtain ⟨u, w, hu, hw⟩ := p.exists_cycleWeight_rootsOfUnity (k := k) hper ha
   let e := LinearEquiv.piCongrRight (fun x => LinearEquiv.smulOfUnit (M := V) (w x))
-  apply brauerLiftedRootSum_eq_zero_of_conj_smul τ f hpow u hu e.symm
+  apply sum_map_rootsOfUnityLift_roots_charpoly_eq_zero_of_conj_smul τ f hpow u hu e.symm
   apply LinearMap.ext
   intro v
   funext x
@@ -116,7 +75,7 @@ private theorem brauerLiftedRootSum_cycle_eq_zero
   simp [Units.smul_def, smul_smul, mul_left_comm]
 
 open Equiv.Perm (CycleIndex CycleCarrier cycleCoordinates cycleCoordinates_apply
-  cycleCoordinates_symm_apply cycleSigmaEquiv)
+  cycleCoordinates_symm_apply equivSigmaCycleCarrier)
 
 section
 variable {α k L V : Type*} [Field k] [Field L] [AddCommGroup V] [Module k V]
@@ -182,9 +141,8 @@ private theorem rootSum_cycleBlock [DecidableEq α] (p : Equiv.Perm α) (A : α 
 
 /-- If a finite-order endomorphism of a space of functions acts by a coordinate permutation
 with a linear map on each coordinate, the sum of its lifted characteristic roots is the
-sum of the lifted characteristic-root sums at fixed coordinates. Each nontrivial cycle
-contributes zero by conjugating with scalars that advance by a primitive root of unity. -/
-theorem liftedRootsSum_eq_sum_fixed_of_weightedPerm [DecidableEq α]
+sum of the lifted characteristic-root sums at fixed coordinates. -/
+theorem sum_map_rootsOfUnityLift_roots_charpoly_eq_sum_ite_of_weightedPerm [DecidableEq α]
     {m : ℕ} [NeZero m] [HasEnoughRootsOfUnity k m]
     (τ : rootsOfUnity m k ≃* rootsOfUnity m L) (p : Equiv.Perm α) (hp : p ^ m = 1)
     (A : α → Module.End k V)
@@ -206,8 +164,8 @@ theorem liftedRootsSum_eq_sum_fixed_of_weightedPerm [DecidableEq α]
   simp_rw [rootSum_cycleBlock p A τ hp _ (cycleBlock_pow p A f hf hpow _)]
   let term (x : α) := if p x = x then ((A x).charpoly.roots.map (rootsOfUnityLift τ)).sum else 0
   rw [← Fintype.sum_sigma (fun z : Sigma (CycleCarrier p) => term z.snd.val)]
-  exact Fintype.sum_equiv (cycleSigmaEquiv p).symm _ _ fun _ ↦ by
-    simp only [Equiv.Perm.cycleSigmaEquiv_symm_apply, term]
+  exact Fintype.sum_equiv (equivSigmaCycleCarrier p).symm _ _ fun _ ↦ by
+    simp only [Equiv.Perm.equivSigmaCycleCarrier_symm_apply, term]
 
 end
 

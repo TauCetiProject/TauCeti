@@ -12,8 +12,8 @@ public import TauCeti.GroupTheory.Perm.Cycle.Enumeration
 # Function spaces in the coordinates of a permutation's cycles
 
 A permutation `σ` of `α` splits `α` into the disjoint union of its cycles
-(`Equiv.Perm.cycleSigmaEquiv`). Correspondingly, functions `α → V` are linearly equivalent to
-families, indexed by the cycles `q`, of functions on the points of `q`.
+(`Equiv.Perm.equivSigmaCycleCarrier`). Correspondingly, functions `α → V` are linearly equivalent
+to families, indexed by the cycles `q`, of functions on the points of `q`.
 
 ## Main definitions
 
@@ -29,7 +29,7 @@ variable {α : Type*} (σ : Perm α) {k V : Type*} [Semiring k] [AddCommMonoid V
 /-- Reindex a function on a permutation's underlying type by its cycles. -/
 noncomputable def cycleCoordinates :
     (α → V) ≃ₗ[k] ((q : σ.CycleIndex) → σ.CycleCarrier q → V) :=
-  (LinearEquiv.piCongrLeft' k (fun _ : α ↦ V) σ.cycleSigmaEquiv).trans
+  (LinearEquiv.piCongrLeft' k (fun _ : α ↦ V) σ.equivSigmaCycleCarrier).trans
       (LinearEquiv.piCurry k (fun (q : σ.CycleIndex) (_ : σ.CycleCarrier q) ↦ V))
 
 /-- Evaluating in cycle coordinates is evaluation at the underlying point. -/
@@ -43,5 +43,11 @@ theorem cycleCoordinates_symm_apply (w : (q : σ.CycleIndex) → σ.CycleCarrier
     (σ.cycleCoordinates (k := k)).symm w x = w q ⟨x, hq⟩ := by
   simpa using congrArg (fun r : (q : σ.CycleIndex) → σ.CycleCarrier q → V ↦ r q ⟨x, hq⟩)
     ((σ.cycleCoordinates (k := k) (V := V)).apply_symm_apply w)
+
+/-- A function value is read off in the coordinates of the cycle `⟦x⟧` of the point `x`. -/
+@[simp] theorem cycleCoordinates_symm_apply_mk (w : (q : σ.CycleIndex) → σ.CycleCarrier q → V)
+    (x : α) :
+    (σ.cycleCoordinates (k := k)).symm w x = w ⟦x⟧ ⟨x, σ.sameCycle_out_iff.mpr rfl⟩ :=
+  σ.cycleCoordinates_symm_apply w x _ _
 
 end Equiv.Perm
