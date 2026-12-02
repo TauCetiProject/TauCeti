@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Valuation.ValuationRing
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.LinearAlgebra.Matrix.Adjugate
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
+import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.Basic
 import TauCeti.RingTheory.Valuation.FinsetDvd
 
@@ -37,7 +38,7 @@ isomorphism `ι : ℂ ≃ PadicAlgCl ℓ`, with the absolute value of `PadicAlgC
 * `Submodule.colengthDvd_sup_span`: `(N + span S) ⊸_{z ^ #S} (N + z • V)` for a finite set `S`.
 * `Submodule.colengthDvd_iff_exists_matrix`: for a finite family `Φ` spanning `M`, `M ⊸_z N` holds
   exactly when one square matrix with determinant dividing `z` carries `Φ` into `N`.
-* `Submodule.colengthDvd_iff_exists_basis_smul_mem`: for `M` free of finite rank, `M ⊸_z N` holds
+* `Module.Basis.colengthDvd_iff_exists_basis_smul_mem`: for `M` free of finite rank, `M ⊸_z N` holds
   exactly when `M ∩ N` contains a submodule of `M` whose elementary divisors have product
   dividing `z`; `Submodule.colengthDvd_top_span_singleton_iff`: `O ⊸_w (z)` exactly when `z ∣ w`.
 * `Submodule.map_smul_le_integralVectors`: reciprocal valuation bounds put the scaled image
@@ -57,7 +58,7 @@ Adapted from the formal proof of the Riemann hypothesis for Dirichlet L-function
 The scaled-image application follows `New.Data.normalizedPoincare_mem_integralVectors` in
 `grh/src/New/Reduction/ShortAndEnough.lean` of lsernau/grh-lean (commit `72fead1`).
 
-The comparison with elementary divisors (`Submodule.colengthDvd_iff_exists_basis_smul_mem`) is
+The comparison with elementary divisors (`Module.Basis.colengthDvd_iff_exists_basis_smul_mem`) is
 not in grh-lean; it applies the diagonal form of a square matrix over such a ring, as in the
 elementary divisor theorem (N. Bourbaki, *Algebra*, Chapter VII, §4).
 -/
@@ -216,12 +217,9 @@ theorem colengthDvd_iff_exists_matrix [Fintype ι] [DecidableEq ι] {M N : Submo
   -- the coefficient vectors whose combination of `Φ` lies in `N` contain the rows of `A`
   let comb : (ι → O) →ₗ[O] V := Fintype.linearCombination O Φ
   have hle : LinearMap.range Aᵀ.mulVecLin ≤ N.comap comb := by
-    rintro _ ⟨v, rfl⟩
-    have hcomb : comb (v ᵥ* A) = ∑ i, v i • ∑ k, A i k • Φ k := by
-      simp only [comb, Fintype.linearCombination_apply, vecMul, dotProduct, Finset.smul_sum,
-        Finset.sum_smul, smul_smul]
-      exact Finset.sum_comm
-    simpa [hcomb] using sum_mem fun i _ ↦ N.smul_mem (v i) (hA i)
+    rw [range_mulVecLin, col_transpose, span_le]
+    rintro _ ⟨i, rfl⟩
+    simpa [comb, Fintype.linearCombination_apply] using hA i
   refine (ColengthDvd.of_det_dvd (by rwa [det_transpose]) hle).map comb ?_ (map_comap_le _ _)
   rw [map_top, Fintype.range_linearCombination, hΦ]
   exact le_sup_left
@@ -230,19 +228,15 @@ theorem colengthDvd_iff_exists_matrix [Fintype ι] [DecidableEq ι] {M N : Submo
 a basis indexed by `ι`. The colength of `N` in `M` divides `z` exactly when there are a basis `b'`
 of `M` indexed by `ι` and elements `a i` with `∏ i, a i ∣ z` and every `a i • b' i` in `N`: then
 `M ∩ N` contains the submodule of `M` with elementary divisors `a i`, whose product divides `z`. -/
-theorem colengthDvd_iff_exists_basis_smul_mem [Fintype ι] {M N : Submodule O V}
+theorem _root_.Module.Basis.colengthDvd_iff_exists_basis_smul_mem [Fintype ι] {M N : Submodule O V}
     (b : Module.Basis ι O M) :
     M.ColengthDvd N z ↔
       ∃ (b' : Module.Basis ι O M) (a : ι → O), ∏ i, a i ∣ z ∧ ∀ i, a i • (b' i : V) ∈ N := by
   classical
-  have hspan (b' : Module.Basis ι O M) : span O (Set.range fun i ↦ (b' i : V)) = M := by
-    have hrange := Set.range_comp' M.subtype b'
-    simp only [subtype_apply] at hrange
-    rw [hrange, span_image, b'.span_eq, map_subtype_top]
-  refine ⟨fun h ↦ ?_, fun ⟨b', a, hdvd, ha⟩ ↦ (colengthDvd_iff_exists_matrix (hspan b')).2
+  refine ⟨fun h ↦ ?_, fun ⟨b', a, hdvd, ha⟩ ↦ (colengthDvd_iff_exists_matrix b'.span_range_coe).2
     ⟨diagonal a, by rwa [det_diagonal], fun i ↦ by simpa [diagonal_apply, ite_smul] using ha i⟩⟩
   -- write a matrix carrying `b` into `N` in diagonal form `L * A * Q = diagonal d`
-  obtain ⟨A, hdet, hA⟩ := (colengthDvd_iff_exists_matrix (hspan b)).1 h
+  obtain ⟨A, hdet, hA⟩ := (colengthDvd_iff_exists_matrix b.span_range_coe).1 h
   obtain ⟨L, Q, d, hL, hQ, hLAQ⟩ := exists_mul_mul_eq_diagonal_of_preValuationRing A
   have hLA : diagonal d * Q⁻¹ = L * A := by
     rw [← hLAQ, Matrix.mul_assoc, mul_nonsing_inv _ hQ, Matrix.mul_one]
@@ -264,6 +258,7 @@ theorem colengthDvd_iff_exists_basis_smul_mem [Fintype ι] {M N : Submodule O V}
 
 /-- Over a commutative ring with total divisibility, the colength of the ideal `(z)` in `O`
 divides `w` exactly when `z ∣ w`. -/
+@[simp]
 theorem colengthDvd_top_span_singleton_iff {w : O} :
     (⊤ : Submodule O O).ColengthDvd (Ideal.span {z}) w ↔ z ∣ w := by
   refine ⟨fun h ↦ Ideal.mem_span_singleton.1 (by simpa using h.smul_le (smul_mem_pointwise_smul

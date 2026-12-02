@@ -133,10 +133,7 @@ theorem ColengthDvd.length_quotient_le (hMN : ColengthDvd M N z) (hz : z ≠ 0) 
   calc Module.length O (span O (Set.range g))
       ≤ Module.length O (LinearMap.range φ) :=
         Module.length_le_of_injective _ (inclusion_injective hP_le)
-    _ = Module.length O (LinearMap.range ((N.comap M₀.subtype).liftQ φ hφ)) := by
-        rw [range_liftQ]
-    _ ≤ Module.length O (M₀ ⧸ N.comap M₀.subtype) :=
-        Module.length_le_of_surjective _ (LinearMap.surjective_rangeRestrict _)
+    _ ≤ Module.length O (M₀ ⧸ N.comap M₀.subtype) := TauCeti.length_range_le_length_quotient φ hφ
     _ ≤ Module.length O (O ⧸ Ideal.span {z}) :=
         (hMN.mono hM₀ le_rfl).length_quotient_le_of_fg (fg_span (Set.finite_range _)) hz
 
