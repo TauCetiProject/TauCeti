@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Dirichlet.Basic
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Dirichlet.Regularity
-import TauCeti.Analysis.Calculus.IteratedGradient.Trace
 import TauCeti.Analysis.InnerProductSpace.LinearIsometry
+import TauCeti.Analysis.InnerProductSpace.Positive.Definite
 import TauCeti.Analysis.PDE.DirichletProblem
 import TauCeti.Analysis.PDE.Regularity.CurvedBoundary
 import TauCeti.Analysis.PDE.WeakLaplacian
@@ -48,7 +48,8 @@ solution: `u` has weak second derivatives in `Lᵖ(Ω)` and the equation holds a
   closed; it contains the simple functions, which lie in `L^{max p 2}(Ω)`, and these are dense.
 * **The method of continuity.** Along the segment `L_t = (1 - t) Δ + t L`, `t ∈ [0, 1]`, the
   coefficients `(1 - t) I + t A`, `t b` and `t c` satisfy the same hypotheses, so Lemma 9.17
-  bounds each `L_t` below (`TauCeti.min_one_mul_norm_sq_le_inner_one_sub_smul_id_add_smul_apply`,
+  bounds each `L_t` below
+  (`ContinuousLinearMap.min_one_mul_norm_sq_le_inner_one_sub_smul_id_add_smul_apply`,
   `TauCeti.ae_traceCLM_comp_add_inner_add_mul_eq_lineMap_apply`). The method of continuity on
   `W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)`
   (`TauCeti.Wkp.existsUnique_firstOrder_mem_w1p0Submodule_and_eq_of_forall_norm_le_lineMap`)
@@ -152,31 +153,18 @@ private theorem exists_firstOrder_mem_w1p0Submodule_and_trace_iteratedGradient_a
   have hΩΩ' : (Omega : Set (WithLp 2 (ℝ × E))) = g ⁻¹' Ω' := by
     ext x
     simp [Ω']
-  have hg : MeasurePreserving g volume volume := g.measurePreserving
-  have hg' : MeasurePreserving g.symm (volume.restrict (Ω' : Set _))
-      (volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))) :=
-    g.symm.measurePreserving.restrict_preimage Omega.isOpen.measurableSet
   have hΩ'b : Bornology.IsBounded (Ω' : Set (EuclideanSpace ℝ (Fin (finrank ℝ E + 1)))) := by
     obtain ⟨R, hR⟩ := isBounded_iff_forall_norm_le.1 hΩ
     exact isBounded_iff_forall_norm_le.2 ⟨R, fun y hy => by
       simpa using hR (g.symm y) (by simpa [Ω'] using hy)⟩
-  -- The carrier of `Ω'` is `g⁻¹⁻¹(Ω)` by definition, so the charts of `Ω` transport to `Ω'`.
+  -- The carrier of `Ω'` is `g⁻¹⁻¹(Ω)` by definition, so the charts of `Ω` transport to `Ω'`; the
+  -- solutions on `Ω'` transport back to `Ω` along `g`.
+  refine exists_firstOrder_mem_w1p0Submodule_and_trace_iteratedGradient_ae_eq_of_preimage
+    g.measurePreserving hΩΩ' (fun f' => ?_) f
   obtain ⟨w, hw0, hw⟩ :=
     exists_lowerOrder_mem_w1p0Submodule_and_trace_iteratedGradient_ae_eq_of_euclidean hΩ'b
-      (fun y hy => exists_affineIsometryEquiv_of_mem_frontier_preimage (g := g.symm) hbdry hy)
-      (Lp.compMeasurePreserving g.symm hg' f)
-  -- Transport `w` back to `Ω` along `g`.
-  refine ⟨compLinearIsometryEquiv hg hΩΩ' 2 w,
-    firstOrder_compLinearIsometryEquiv_mem_w1p0Submodule hg hΩΩ' (by rwa [firstOrder_one]), ?_⟩
-  have hgr : MeasurePreserving g (volume.restrict (Omega : Set (WithLp 2 (ℝ × E))))
-      (volume.restrict (Ω' : Set (EuclideanSpace ℝ (Fin (finrank ℝ E + 1))))) := by
-    rw [hΩΩ']
-    exact hg.restrict_preimage Ω'.isOpen.measurableSet
-  filter_upwards [iteratedGradient_compLinearIsometryEquiv_ae hg hΩΩ' 1 w,
-    hgr.quasiMeasurePreserving.ae hw,
-    hgr.quasiMeasurePreserving.ae (Lp.coeFn_compMeasurePreserving f hg')] with x h₁ h₂ h₃
-  rw [h₁, LinearIsometryEquiv.trace_iteratedGradientCongr_symm_one, h₂, h₃, Function.comp_apply,
-    LinearIsometryEquiv.symm_apply_apply]
+      (fun y hy => exists_affineIsometryEquiv_of_mem_frontier_preimage (g := g.symm) hbdry hy) f'
+  exact ⟨w, by rwa [firstOrder_one], hw⟩
 
 /-- The Dirichlet problem for the Laplacian in `W^{2,p}`, `2 ≤ p < ∞`: for every `f ∈ Lᵖ(Ω)` the
 solution in `W^{2,2}(Ω) ∩ W^{1,2}_0(Ω)` of `Δu = f` lies in `W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)`, by
@@ -252,7 +240,7 @@ private theorem exists_norm_le_mul_norm_lineMap_apply (hp : 1 < p) (hp_top : p �
     (fun x hx => by
       obtain ⟨lam, hlam, h⟩ := hell x hx
       exact ⟨min 1 lam, lt_min one_pos hlam,
-        min_one_mul_norm_sq_le_inner_one_sub_smul_id_add_smul_apply h ht⟩)
+        ContinuousLinearMap.min_one_mul_norm_sq_le_inner_one_sub_smul_id_add_smul_apply h ht⟩)
     (b := fun x => t • b x) (β := β) (hb.const_smul t)
     (hbβ.mono fun x hx => by
       rw [norm_smul, Real.norm_of_nonneg ht.1]

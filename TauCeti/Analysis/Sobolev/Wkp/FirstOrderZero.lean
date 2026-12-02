@@ -25,7 +25,7 @@ that take place on it. No boundedness or boundary regularity of `Ω` is assumed.
 * `TauCeti.Wkp.firstOrderW1p0Submodule`: the closed subspace `W^{k+1,p}(Ω) ∩ W^{1,p}_0(Ω)` of
   `W^{k+1,p}(Ω)`, a Banach space.
 * `TauCeti.Wkp.exists_pos_mul_norm_le_of_mem_w1p0Submodule_of_isCompactOperator`:
-  **Peetre's argument**: if `W^{2,p}(Ω) → W^{1,p}(Ω)` is compact, an operator
+  **Peetre's argument**: if the value map `W^{2,p}(Ω) → Lᵖ(Ω)` is compact, an operator
   `T : W^{2,p}(Ω) → Y` with `‖u‖ ≤ D (‖T u‖ + ‖u‖_{Lᵖ})` that is injective on
   `W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` is bounded below there.
 * `TauCeti.Wkp.existsUnique_firstOrder_mem_w1p0Submodule_and_eq_of_forall_norm_le_lineMap`:
@@ -75,12 +75,13 @@ theorem isClosed_firstOrderW1p0Submodule (k : ℕ) :
 instance (k : ℕ) : CompleteSpace (firstOrderW1p0Submodule mu U p k) :=
   (isClosed_firstOrderW1p0Submodule mu U p k).completeSpace_coe
 
-/-- **Peetre's argument on `W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)`, from compactness.** If forgetting the
-second weak derivative `W^{2,p}(Ω) → W^{1,p}(Ω)` is compact, an operator `T : W^{2,p}(Ω) → Y` into
-a normed space with `‖u‖ ≤ D (‖T u‖ + ‖u‖_{Lᵖ})` that is injective on functions with zero boundary
-values is bounded below there. -/
+/-- **Peetre's argument on `W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)`, from compactness.** If the value map
+`W^{2,p}(Ω) → Lᵖ(Ω)` is compact, an operator `T : W^{2,p}(Ω) → Y` into a normed space with
+`‖u‖ ≤ D (‖T u‖ + ‖u‖_{Lᵖ})` that is injective on functions with zero boundary values is bounded
+below there. Compactness of `W^{2,p}(Ω) → W^{1,p}(Ω)` implies it
+(`TauCeti.Wkp.isCompactOperator_valueL_of_isCompactOperator_lowerOrderL`). -/
 theorem exists_pos_mul_norm_le_of_mem_w1p0Submodule_of_isCompactOperator
-    (hK : IsCompactOperator (lowerOrderL (mu := mu) (Omega := U) (p := p) 1))
+    (hK : IsCompactOperator (valueL (mu := mu) (Omega := U) (p := p) 2))
     {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℝ Y] (T : Wkp mu U p 2 →L[ℝ] Y) {D : ℝ}
     (hest : ∀ u, firstOrder 1 u ∈ w1p0Submodule mu U p → ‖u‖ ≤ D * (‖T u‖ + ‖value 2 u‖))
     (hinj : ∀ u, firstOrder 1 u ∈ w1p0Submodule mu U p → T u = 0 → u = 0) :
@@ -88,7 +89,7 @@ theorem exists_pos_mul_norm_le_of_mem_w1p0Submodule_of_isCompactOperator
   set M := firstOrderW1p0Submodule mu U p 1
   -- On `M`, `‖u‖ ≤ D' ‖T u‖ + ‖K u‖` with `K = D' • valueL 2` compact, `D' = max D 0`.
   have hK : IsCompactOperator ((max D 0 • valueL 2).comp M.subtypeL) :=
-    ((isCompactOperator_valueL_of_isCompactOperator_lowerOrderL hK).smul (max D 0)).comp_clm _
+    (hK.smul (max D 0)).comp_clm _
   have hbound : ∀ w : M,
       ‖w‖ ≤ max D 0 * ‖T.comp M.subtypeL w‖ + ‖(max D 0 • valueL 2).comp M.subtypeL w‖ :=
     fun w => by

@@ -41,6 +41,9 @@ bounds from derivative bounds, the Sobolev theory) then applies to it.
   (`Set.HasC2HolderBoundary.hasLipschitzGraphBoundary`).
 * `TauCeti.exists_affineIsometryEquiv_of_mem_frontier_preimage`: boundary charts with
   differentiable graphs and locally Lipschitz derivatives transport along linear isometries.
+* `TauCeti.exists_chart_of_ball_inter_eq_of_differentiable`: a graph patch of a differentiable
+  function gives a chart whose graph is differentiable, with derivative read off that of the
+  patch.
 * `Set.HasC11GraphBoundary.exists_chart_of_mem_frontier`: a set with `C^{1,1}` graph boundary
   has, at each frontier point, a chart whose graph is differentiable with Lipschitz derivative.
 -/
@@ -165,6 +168,48 @@ theorem exists_affineIsometryEquiv_of_mem_frontier_preimage {G : Type*} [NormedA
   rw [← hgraph z hz]
   exact iff_of_eq (congrArg (· ∈ Ω) (g.toAffineIsometryEquiv.apply_symm_apply _))
 
+/-- **Differentiable graph patches give charts with differentiable graphs.** Let `F` be a real
+inner product space of dimension `n + 1`, `ν` a unit vector and `γ : F → ℝ` differentiable,
+`G`-Lipschitz and invariant under translation along `ν`, with
+`ball x r ∩ Ω = ball x r ∩ {z | γ z < ⟪z, ν⟫}` at a frontier point `x` of `Ω`, `r > 0`. Then there
+are an affine isometry `e : F ≃ ℝ × ℝⁿ` with `e x = 0` and a linear map `L : ℝⁿ → F` such that on
+the cylinder of half-height and radius `r / 2`, `e` maps `Ω` onto the region above the graph of
+`φ w = γ (x + L w) - ⟪x, ν⟫`. This graph passes through `0`, its derivative at `w` is
+`Dγ (x + L w) ∘ L`, and `w ↦ x + L w` is `1`-Lipschitz, so that the regularity of `Dγ` passes to
+`Dφ`. -/
+theorem exists_chart_of_ball_inter_eq_of_differentiable {n : ℕ} (hF : finrank ℝ F = n + 1)
+    {Ω : Set F} {x ν : F} {γ : F → ℝ} {G : ℝ≥0} {r : ℝ} (hx : x ∈ frontier Ω) (hν : ‖ν‖ = 1)
+    (hγ : Differentiable ℝ γ) (hγL : LipschitzWith G γ) (hγν : ∀ z (t : ℝ), γ (z + t • ν) = γ z)
+    (hr : 0 < r) (hΩ : ball x r ∩ Ω = ball x r ∩ {z | γ z < ⟪z, ν⟫_ℝ}) :
+    ∃ (e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × EuclideanSpace ℝ (Fin n)))
+      (L : EuclideanSpace ℝ (Fin n) →L[ℝ] F), e x = 0 ∧ ⟪x, ν⟫_ℝ = γ x ∧
+        LipschitzWith 1 (fun w => x + L w) ∧
+        (∀ w, HasFDerivAt (fun w => γ (x + L w) - ⟪x, ν⟫_ℝ) ((fderiv ℝ γ (x + L w)).comp L) w) ∧
+        ∀ z ∈ normalCylinder (r / 2) (r / 2),
+          (e.symm z ∈ Ω ↔ γ (x + L z.snd) - ⟪x, ν⟫_ℝ < z.fst) := by
+  have : Fact (finrank ℝ F = n + 1) := ⟨hF⟩
+  have hν0 : ν ≠ 0 := norm_ne_zero_iff.1 (by rw [hν]; exact one_ne_zero)
+  set ψ := (OrthonormalBasis.fromOrthogonalSpanSingleton (𝕜 := ℝ) n hν0).repr
+  obtain ⟨e, hex, hchart⟩ := exists_isLipschitzChart_of_ball_inter_eq ψ hν hγL hγν hr hΩ
+  -- The graph `w ↦ γ (x + L w) - ⟪x, ν⟫` is `γ` composed with the affine isometry
+  -- `w ↦ x + ψ⁻¹ w`, written through `L`.
+  set L : EuclideanSpace ℝ (Fin n) →L[ℝ] F :=
+    ((ℝ ∙ ν)ᗮ.subtypeₗᵢ.comp ψ.symm.toLinearIsometry).toContinuousLinearMap
+  have hL : ∀ w, L w = (ψ.symm w : F) := fun w => by simp [L]
+  -- `x` lies on the graph of `γ`, so the graph passes through `0`.
+  have hx0 : ⟪x, ν⟫_ℝ = γ x := by
+    have hmem : x ∈ ball x r ∩ frontier Ω := ⟨mem_ball_self hr, hx⟩
+    rw [inter_frontier_eq_inter_setOf_inner_eq isOpen_ball hν0 hγL.continuous.continuousOn hγν
+      hΩ] at hmem
+    exact hmem.2
+  refine ⟨e, L, hex, hx0, LipschitzWith.of_dist_le_mul fun w w' => by
+      simp [hL, dist_add_left, ← Subtype.dist_eq],
+    fun w => ((hγ _).hasFDerivAt.comp w ((L.hasFDerivAt).const_add x)).sub_const _,
+    fun z hz => ?_⟩
+  have hz' : e (e.symm z) ∈ normalCylinder (r / 2) (r / 2) := by rwa [e.apply_symm_apply]
+  rw [hchart.mem_iff hz', e.apply_symm_apply]
+  simp only [hL]
+
 end TauCeti
 
 namespace Set
@@ -186,7 +231,6 @@ theorem HasLipschitzGraphBoundary.isLipschitzDomain {n : ℕ} (hF : finrank ℝ 
     obtain ⟨ν, γ, G, r, hν, hγ, hγν, hr, hΩx⟩ := hasLipschitzGraphBoundary_iff.1 h x hx
     exact ⟨ν, γ, G, r, norm_ne_zero_iff.1 (by rw [hν]; exact one_ne_zero), hγ, hγν, hr, hΩx⟩
 
-open Metric in
 /-- **Graph charts of a domain with `C^{1,1}` graph boundary.** Let `F` be a real inner product
 space of dimension `n + 1` and let `Ω ⊆ F` have `C^{1,1}` graph boundary
 (`Set.HasC11GraphBoundary`). For every frontier point `x` there are an affine isometry
@@ -200,44 +244,19 @@ theorem HasC11GraphBoundary.exists_chart_of_mem_frontier {n : ℕ} (hF : finrank
       (γ : EuclideanSpace ℝ (Fin n) → ℝ) (h₀ r₀ : ℝ) (K : ℝ≥0), e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧
         γ 0 = 0 ∧ Differentiable ℝ γ ∧ LipschitzWith K (fderiv ℝ γ) ∧
           ∀ z ∈ TauCeti.normalCylinder h₀ r₀, (e.symm z ∈ Ω ↔ γ z.snd < z.fst) := by
-  have : Fact (finrank ℝ F = n + 1) := ⟨hF⟩
   obtain ⟨ν, γ, G, M, r, hν, hγ, hγν, hG, hM, hr, hpatch⟩ := hasC11GraphBoundary_iff.1 h x hx
-  have hν0 : ν ≠ 0 := norm_ne_zero_iff.1 (by rw [hν]; exact one_ne_zero)
-  have hγL : LipschitzWith G γ := lipschitzWith_of_nnNorm_fderiv_le hγ fun z => hG z
-  set ψ := (OrthonormalBasis.fromOrthogonalSpanSingleton (𝕜 := ℝ) n hν0).repr
-  obtain ⟨e, hex, hchart⟩ := TauCeti.exists_isLipschitzChart_of_ball_inter_eq ψ hν hγL hγν hr
-    hpatch
-  -- The graph `w ↦ γ (x + L w) - ⟪x, ν⟫` is `γ` composed with the affine isometry
-  -- `w ↦ x + ψ⁻¹ w`, written through `L`.
-  set L : EuclideanSpace ℝ (Fin n) →L[ℝ] F :=
-    ((ℝ ∙ ν)ᗮ.subtypeₗᵢ.comp ψ.symm.toLinearIsometry).toContinuousLinearMap
-  have hL : ∀ w, L w = (ψ.symm w : F) := fun w => by simp [L]
-  have hφ : ∀ w, HasFDerivAt (fun w => γ (x + L w) - ⟪x, ν⟫_ℝ)
-      ((fderiv ℝ γ (x + L w)).comp L) w := fun w =>
-    ((hγ _).hasFDerivAt.comp w ((L.hasFDerivAt).const_add x)).sub_const _
-  -- `x` lies on the graph of `γ`, so the graph passes through `0`.
-  have hx0 : ⟪x, ν⟫_ℝ = γ x := by
-    have hmem : x ∈ ball x r ∩ frontier Ω := ⟨mem_ball_self hr, hx⟩
-    rw [TauCeti.inter_frontier_eq_inter_setOf_inner_eq isOpen_ball hν0
-      hγL.continuous.continuousOn hγν hpatch] at hmem
-    exact hmem.2
+  obtain ⟨e, L, hex, hx0, hTL, hφ, hmem⟩ :=
+    TauCeti.exists_chart_of_ball_inter_eq_of_differentiable hF hx hν hγ
+      (lipschitzWith_of_nnNorm_fderiv_le hγ fun z => hG z) hγν hr hpatch
   -- The derivative `w ↦ Dγ (x + L w) ∘ L` is Lipschitz, as `Dγ` is and `w ↦ x + L w` is an
   -- isometry.
-  have hTL : LipschitzWith 1 fun w => x + L w := LipschitzWith.of_dist_le_mul fun w w' => by
-    simp [hL, dist_add_left, ← Subtype.dist_eq]
-  have hcomp : LipschitzWith ‖(ContinuousLinearMap.compL ℝ _ F ℝ).flip L‖₊
-      fun N : F →L[ℝ] ℝ => N.comp L := ((ContinuousLinearMap.compL ℝ _ F ℝ).flip L).lipschitzWith
   have hD : LipschitzWith (‖(ContinuousLinearMap.compL ℝ _ F ℝ).flip L‖₊ * (M * 1))
       (fderiv ℝ fun w => γ (x + L w) - ⟪x, ν⟫_ℝ) := by
     rw [show fderiv ℝ (fun w => γ (x + L w) - ⟪x, ν⟫_ℝ) =
         (fun N : F →L[ℝ] ℝ => N.comp L) ∘ (fderiv ℝ γ ∘ fun w => x + L w) from
       funext fun w => (hφ w).fderiv]
-    exact hcomp.comp (hM.comp hTL)
-  refine ⟨e, fun w => γ (x + L w) - ⟪x, ν⟫_ℝ, r / 2, r / 2, _, hex, half_pos hr, half_pos hr,
-    by simp [hx0], fun w => (hφ w).differentiableAt, hD, fun z hz => ?_⟩
-  have hz' : e (e.symm z) ∈ TauCeti.normalCylinder (r / 2) (r / 2) := by
-    rwa [e.apply_symm_apply]
-  rw [hchart.mem_iff hz', e.apply_symm_apply]
-  simp only [hL]
+    exact ((ContinuousLinearMap.compL ℝ _ F ℝ).flip L).lipschitzWith.comp (hM.comp hTL)
+  exact ⟨e, fun w => γ (x + L w) - ⟪x, ν⟫_ℝ, r / 2, r / 2, _, hex, half_pos hr, half_pos hr,
+    by simp [hx0], fun w => (hφ w).differentiableAt, hD, hmem⟩
 
 end Set

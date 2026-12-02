@@ -35,7 +35,7 @@ compact coordinatewise, since each scalar coordinate is a `W^{1,p}(Ω)` function
   `T : W^{2,p}(Ω) → Y` into a normed space with `‖u‖ ≤ D (‖T u‖ + ‖u‖_{Lᵖ})` that is injective on
   functions with zero boundary values is bounded below there.
   It is `TauCeti.Wkp.exists_pos_mul_norm_le_of_mem_w1p0Submodule_of_isCompactOperator`, the
-  same argument on any open set on which `W^{2,p}(Ω) → W^{1,p}(Ω)` is compact.
+  same argument on any open set on which `W^{2,p}(Ω) → Lᵖ(Ω)` is compact.
 
 ## References
 
@@ -94,7 +94,8 @@ theorem exists_pos_mul_norm_le_of_mem_w1p0Submodule
     (hinj : ∀ u, firstOrder 1 u ∈ w1p0Submodule volume Ω p → T u = 0 → u = 0) :
     ∃ κ : ℝ, 0 < κ ∧ ∀ u, firstOrder 1 u ∈ w1p0Submodule volume Ω p → κ * ‖u‖ ≤ ‖T u‖ :=
   exists_pos_mul_norm_le_of_mem_w1p0Submodule_of_isCompactOperator
-    (isCompactOperator_lowerOrderL_of_isLipschitzDomainWith hΩ hb 1) T hest hinj
+    (isCompactOperator_valueL_of_isCompactOperator_lowerOrderL
+      (isCompactOperator_lowerOrderL_of_isLipschitzDomainWith hΩ hb 1)) T hest hinj
 
 end Wkp
 

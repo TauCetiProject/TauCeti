@@ -442,21 +442,6 @@ theorem eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq {F : Type*} [NormedAddCommG
   · filter_upwards [hT u, h] with x h₁ h₂
     rw [h₁, h₂]
 
-/-- **Ellipticity along the segment from the identity.** If `λ ‖ξ‖² ≤ ⟪a ξ, ξ⟫` for every `ξ`, then
-for `t ∈ [0, 1]` the operator `(1 - t) I + t a` is elliptic with constant `min 1 λ`. -/
-theorem min_one_mul_norm_sq_le_inner_one_sub_smul_id_add_smul_apply {F : Type*}
-    [NormedAddCommGroup F] [InnerProductSpace ℝ F] {a : F →L[ℝ] F} {lam : ℝ}
-    (ha : ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪a ξ, ξ⟫_ℝ) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) (ξ : F) :
-    min 1 lam * ‖ξ‖ ^ 2 ≤ ⟪((1 - t) • ContinuousLinearMap.id ℝ F + t • a) ξ, ξ⟫_ℝ := by
-  have hm₁ : min 1 lam * ‖ξ‖ ^ 2 ≤ ‖ξ‖ ^ 2 :=
-    mul_le_of_le_one_left (sq_nonneg _) (min_le_left _ _)
-  have hm₂ : min 1 lam * ‖ξ‖ ^ 2 ≤ ⟪a ξ, ξ⟫_ℝ :=
-    (mul_le_mul_of_nonneg_right (min_le_right _ _) (sq_nonneg _)).trans (ha ξ)
-  simp only [add_apply, smul_apply,
-    ContinuousLinearMap.id_apply, inner_add_left, real_inner_smul_left, real_inner_self_eq_norm_sq]
-  nlinarith [mul_le_mul_of_nonneg_left hm₁ (sub_nonneg.2 ht.2),
-    mul_le_mul_of_nonneg_left hm₂ ht.1]
-
 /-- **The segment from the Laplacian.** If bounded operators `T₀` and `T₁` on `W^{2,p}(Ω)` agree
 almost everywhere with `u ↦ Δu` and with `u ↦ tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u`, then
 `(1 - t) T₀ + t T₁` agrees almost everywhere with the operator of the same form with coefficients
