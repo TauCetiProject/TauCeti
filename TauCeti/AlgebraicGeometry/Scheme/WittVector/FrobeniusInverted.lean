@@ -19,8 +19,10 @@ the colimit `colim (WO_X →F WO_X →F ⋯)` of the sheaf `WO_X` of Witt vector
 Frobenius, in the category of sheaves of commutative rings on `X`
 (`AlgebraicGeometry.Scheme.frobeniusInvertedWittVectorSheaf`, the instance
 `TopCat.Sheaf.iterateColimit` of the general construction, whose colimit property is
-`TopCat.Sheaf.isColimitIterateColimitCocone`). Its cohomology is the Frobenius-inverted Witt vector
-cohomology of Bhatt and Scholze, which satisfies descent for the h-topology.
+`TopCat.Sheaf.isColimitIterateColimitCocone`). For quasi-compact quasi-separated `X`, its
+cohomology is expected to be the Frobenius-inverted Witt vector cohomology of Bhatt and Scholze
+(BS17, Proposition 11.41), through the comparison `RΓ(X, W(𝒪_X)[1/F]) ≅ colim RΓ(X, WO_X)`; that
+comparison is not formalized here.
 
 Over an affine open `U` its sections are the ring `W(Γ(X, U))[1/F]` of Frobenius-inverted Witt
 vectors (`AlgebraicGeometry.Scheme.frobeniusInvertedWittVectorSheafAffineIso`), and the map
