@@ -199,11 +199,6 @@ private theorem conleyZehnderIndex_sub_conleyZehnderIndex_eq_neg_finsum
       rw [hΨ₀f, hΨ₁f]]
     simp
 
-/-- The inclusion `H¹ → H⁰`, read as a real operator, is compact (Rellich's theorem). -/
-private theorem isCompactOperator_inclusion_restrictScalars :
-    IsCompactOperator ((CircleSobolev.inclusion (E := F) zero_le_one).restrictScalars ℝ) :=
-  CircleSobolev.isCompactOperator_inclusion (E := F) zero_lt_one
-
 /-- **The spectral flow of the weighted asymptotic operators is the Conley–Zehnder difference.**
 Let `S` be a loop of period one of infinitesimally symplectic maps for `ω₀ = Im ⟪·, ·⟫`, with
 asymptotic operator `A = J₀ (d/dt - S_t)`, and let `δ₀ ≤ δ₁` be weights at which the shifts
@@ -228,7 +223,8 @@ theorem domainSpectralFlow_I_smul_loopOperator_sub_smul_eq_conleyZehnderIndex_su
       (imInnerSymplecticForm F).conleyZehnderIndex Ψ₁ hΨ₁ -
         (imInnerSymplecticForm F).conleyZehnderIndex Ψ₀ hΨ₀ := by
   rw [conleyZehnderIndex_sub_conleyZehnderIndex_eq_neg_finsum hS hδ h₀ h₁ Ψ₀ Ψ₁ hΨ₀ hΨ₁ hΨ₀f hΨ₁f,
-    domainSpectralFlow_sub_smul_eq_neg_finsum isCompactOperator_inclusion_restrictScalars
+    domainSpectralFlow_sub_smul_eq_neg_finsum
+      (CircleSobolev.isCompactOperator_inclusion (E := F) zero_lt_one)
       (CircleSobolev.real_inner_I_smul_loopOperator_comm 1 S hS) hδ h₀ h₁, Int.cast_neg]
 
 /-- **The index of the weighted trivial cylinder is the Conley–Zehnder difference of its ends.**
@@ -261,7 +257,7 @@ theorem index_familyDomainTrajectoryOperator_sub_smul_eq_conleyZehnderIndex_sub
       (imInnerSymplecticForm F).conleyZehnderIndex Ψtop hΨtop -
         (imInnerSymplecticForm F).conleyZehnderIndex Ψbot hΨbot := by
   rw [WeakDerivStep.index_familyDomainTrajectoryOperator_sub_smul_eq_finsum_sub_finsum
-    isCompactOperator_inclusion_restrictScalars
+    (CircleSobolev.isCompactOperator_inclusion (E := F) zero_lt_one)
     (CircleSobolev.real_inner_I_smul_loopOperator_comm 1 S hS) hlam hbot htop hbot' htop' AL hAL]
   -- Only the interval between the two limits, in their order, carries eigenvalues.
   rcases le_total cbot ctop with h | h
