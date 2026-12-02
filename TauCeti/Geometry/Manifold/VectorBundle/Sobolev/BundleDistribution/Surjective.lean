@@ -30,8 +30,8 @@ to primal sections. The Haar scalar factor accounts for the measure of the chart
 
 * `TauCeti.SobolevSection.toBundleDistribution_apply_of_mem_aeZeroOff`: chart evaluation
   of a Sobolev section whose support lies inside one chart.
-* `TauCeti.SobolevSection.memSobolev_zero_iff_exists_toBundleDistribution_eq_of_hasExtensionByZero`:
-  the order-zero comparison for an atlas with extension by zero.
+* `TauCeti.SobolevSection.exists_toBundleDistribution_eq_of_memSobolev_zero`: every distributional
+  `H⁰` section comes from a chartwise `L²` section.
 * `TauCeti.SobolevSection.memSobolev_zero_iff_exists_toBundleDistribution_eq`: the order-zero
   comparison for smooth bundles.
 -/
@@ -176,15 +176,14 @@ private theorem toBundleDistribution_extendByZero_chartComponents
 
 end Reconstruction
 
-/-- Every distributional `H⁰` section comes from a chartwise `L²` section, provided the atlas has
-extension by zero at order zero. -/
-theorem exists_toBundleDistribution_eq_of_memSobolev_zero_of_hasExtensionByZero
-    (hext : HasExtensionByZero A volume 2 0) {κ : Type*} [Fintype κ]
+/-- Every distributional `H⁰` section comes from a chartwise `L²` section. -/
+theorem exists_toBundleDistribution_eq_of_memSobolev_zero {κ : Type*} [Fintype κ]
     (P : SquareChartPartition κ 𝓘(ℝ, E) (F →L[ℝ] ℝ)
       (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x))
     {T : BundleDistribution 𝓘(ℝ, E) M F V} (hT : P.MemSobolev 0 T) :
     ∃ w : SobolevSection A volume 2 0, toBundleDistribution A volume 2 0 w = T := by
   have := A.compactSpace
+  have hext : HasExtensionByZero A volume 2 0 := hasExtensionByZero
   obtain ⟨ρ, hρ⟩ := SmoothPartitionOfUnity.exists_isSubordinate 𝓘(ℝ, E) isClosed_univ A.dom
     A.isOpen_dom fun x _ ↦ A.iUnion_dom.symm ▸ mem_univ x
   let B := A.dualDensitySquareChartPartition ρ hρ
@@ -206,20 +205,6 @@ theorem exists_toBundleDistribution_eq_of_memSobolev_zero_of_hasExtensionByZero
   exact Finset.sum_congr rfl fun j _ ↦ congrArg Complex.re
     (congrArg (fun S : 𝓢'(E, ℂ) ↦ S (B.testLocalization i j φ)) (hg i j).symm)
 
-
-/-- A distributional section is of order zero exactly when it comes from a chartwise `L²` section
-in an atlas admitting order-zero extension by zero. -/
-theorem memSobolev_zero_iff_exists_toBundleDistribution_eq_of_hasExtensionByZero
-    (hext : HasExtensionByZero A volume 2 0) {κ : Type*} [Fintype κ]
-    (B : SquareChartPartition κ 𝓘(ℝ, E) (F →L[ℝ] ℝ)
-      (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x))
-    (T : BundleDistribution 𝓘(ℝ, E) M F V) :
-    B.MemSobolev 0 T ↔
-      ∃ w : SobolevSection A volume 2 0, toBundleDistribution A volume 2 0 w = T := by
-  refine ⟨exists_toBundleDistribution_eq_of_memSobolev_zero_of_hasExtensionByZero A hext B, ?_⟩
-  rintro ⟨w, rfl⟩
-  simpa using memSobolev_toBundleDistribution B w
-
 /-- **Order-zero carrier comparison.** A distributional section is `H⁰` exactly when it is the
 distribution of a chartwise `L²` section. -/
 theorem memSobolev_zero_iff_exists_toBundleDistribution_eq {κ : Type*} [Fintype κ]
@@ -227,7 +212,9 @@ theorem memSobolev_zero_iff_exists_toBundleDistribution_eq {κ : Type*} [Fintype
       (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x))
     (T : BundleDistribution 𝓘(ℝ, E) M F V) :
     B.MemSobolev 0 T ↔
-      ∃ w : SobolevSection A volume 2 0, toBundleDistribution A volume 2 0 w = T :=
-  memSobolev_zero_iff_exists_toBundleDistribution_eq_of_hasExtensionByZero A hasExtensionByZero B T
+      ∃ w : SobolevSection A volume 2 0, toBundleDistribution A volume 2 0 w = T := by
+  refine ⟨exists_toBundleDistribution_eq_of_memSobolev_zero A B, ?_⟩
+  rintro ⟨w, rfl⟩
+  simpa using memSobolev_toBundleDistribution B w
 
 end TauCeti.SobolevSection

@@ -33,7 +33,7 @@ product space `E`, let `V → M` be a smooth real vector bundle with finite-dime
 sections (`TauCeti.SobolevSection.denseRange_ofContMDiffSection`). The exponent must be finite:
 smooth functions are not dense in `W^{1,∞}`, as `|x|` on an interval shows.
 
-Both arguments localize with a smooth partition of unity `χ` subordinate to the chart domains of
+The argument localizes with a smooth partition of unity `χ` subordinate to the chart domains of
 `A`: every `w` is the finite sum of the products `χ i • w`
 (`TauCeti.SobolevSection.sum_contMDiffSMulL_eq_self_of_sum_eq_one`), and it suffices to approximate
 an element supported in the domain of one chart `i`. Its chart-`i` components are approximated by
@@ -42,24 +42,21 @@ supported in the chart domain, are the chart readings of `C^∞` sections
 (`TauCeti.FiniteBundleAtlas.contMDiff_smul_chartSection`). What remains is to control the error in
 all charts at once by its chart-`i` components.
 
-The unconditional argument does this with the estimate
-`TauCeti.SobolevSection.exists_norm_contMDiffSMulL_le`: for a smooth `χ` whose support has closure
-in the domain of chart `i`, the norm of `χ • w` in `W^{k,p}(V)` is at most a constant times the norm
-of the chart-`i` components of `w`. In chart `j`, the image of chart `j` is covered by a piece on
-which the chart-`j` data of `χ • w` are transferred from chart `i` by the continuous map
-`TauCeti.FiniteBundleAtlas.transferL`, and an open set on which they vanish
-(`TauCeti.FiniteBundleAtlas.exists_transfer_piece`); the norm on chart `j` is bounded by the norms
-on the two pieces (`TauCeti.Wkp.norm_le_norm_restrictL_add_norm_restrictL`).
+This is the estimate `TauCeti.SobolevSection.exists_norm_contMDiffSMulL_le`: for a smooth `χ`
+whose support has closure in the domain of chart `i`, the norm of `χ • w` in `W^{k,p}(V)` is at
+most a constant times the norm of the chart-`i` components of `w`. In chart `j`, the image of
+chart `j` is covered by a piece on which the chart-`j` data of `χ • w` are transferred from chart
+`i` by the continuous map `TauCeti.FiniteBundleAtlas.transferL`, and an open set on which they
+vanish (`TauCeti.FiniteBundleAtlas.exists_transfer_piece`); the norm on chart `j` is bounded by the
+norms on the two pieces (`TauCeti.Wkp.norm_le_norm_restrictL_add_norm_restrictL`).
 
-Alternatively, an element `u` vanishing off a closed subset `L` of the domain of chart `i` is the
-extension by zero `TauCeti.SobolevSection.extendByZeroL` of its chart-`i` components, whenever
-`W^{k,p}(V)` admits extension by zero from a single chart
-(`TauCeti.SobolevSection.HasExtensionByZero`), and extension by zero is continuous. For smooth
-bundles over the compact Hausdorff manifold `M`, with an additive Haar measure `μ`, it holds in
-every dimension, at every order `k` and for every `1 ≤ p ≤ ∞`
-(`TauCeti.SobolevSection.hasExtensionByZero`), because a section vanishing off a closed subset of
-the domain of one chart, whose reading in that chart has Sobolev components, defines an element of
-`W^{k,p}(V)` (`TauCeti.SobolevSection.exists_ae_eq_coord_of_forall_notMem_eq_zero`).
+The file also proves that `W^{k,p}(V)` admits extension by zero from a single chart
+(`TauCeti.SobolevSection.HasExtensionByZero`). For smooth bundles over the compact Hausdorff
+manifold `M`, with an additive Haar measure `μ`, it holds in every dimension, at every order `k`
+and for every `1 ≤ p ≤ ∞` (`TauCeti.SobolevSection.hasExtensionByZero`), because a section
+vanishing off a closed subset of the domain of one chart, whose reading in that chart has Sobolev
+components, defines an element of `W^{k,p}(V)`
+(`TauCeti.SobolevSection.exists_ae_eq_coord_of_forall_notMem_eq_zero`).
 Over surfaces (`E = ℂ`, with Lebesgue measure) extension by zero also holds for `Cⁿ` bundles at
 every order `k ≤ n` (`TauCeti.SobolevSection.hasExtensionByZero_of_le`), by the invariance of the
 local Sobolev classes under changes of chart and trivialization
@@ -70,9 +67,6 @@ local Sobolev classes under changes of chart and trivialization
 * `TauCeti.SobolevSection.mem_range_ofContMDiffSection_comp_ofLE_iff`: the elements of
   `W^{k,p}(V)` given by `C^∞` sections are those whose chart data are the coordinates of a `C^∞`
   section.
-* `TauCeti.SobolevSection.denseRange_ofContMDiffSection_comp_ofLE_of_hasExtensionByZero`,
-  `TauCeti.SobolevSection.denseRange_ofContMDiffSection_of_hasExtensionByZero`: under extension by
-  zero, `C^∞` sections, and hence `Cᵏ` sections, are dense in `W^{k,p}(V)` for `1 ≤ p < ∞`.
 * `TauCeti.SobolevSection.exists_norm_contMDiffSMulL_le`: sections cut off inside one chart are
   controlled in `W^{k,p}(V)` by their components in that chart.
 * `TauCeti.SobolevSection.dense_ofContMDiffSection_contMDiff`,
@@ -134,120 +128,6 @@ theorem mem_range_ofContMDiffSection_comp_ofLE_iff {w : SobolevSection A μ p k}
   refine ⟨?_, fun ⟨s, hs⟩ ↦ ⟨s, eq_of_ae_eq_coord (h s) hs⟩⟩
   rintro ⟨s, rfl⟩
   exact ⟨s, h s⟩
-
-/-- **A `C^∞` section built in one chart.** Let `ψ` be smooth with `tsupport ψ` inside the domain
-of chart `i`, and let `v j` be chart-`i` Sobolev functions represented by functions `f j` smooth on
-the chart image. Then `ψ` times the section with chart-`i` coordinates `∑ j, f j • finBasis ℝ F j`
-is a `C^∞` section; its element of `W^{k,p}(V)` vanishes off `tsupport ψ`, and its chart-`i`
-components are the products of the `v j` with `ψ` read in chart `i`. -/
-private theorem exists_mem_range_value_ae {i : Fin A.n} {ψ : M → ℝ}
-    (hψ : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞ ψ) (hψi : tsupport ψ ⊆ A.dom i)
-    {v : Fin (finrank ℝ F) → Wkp μ (A.image i) p k} {f : Fin (finrank ℝ F) → E → ℝ}
-    (hf : ∀ j, ContDiffOn ℝ ∞ (f j) (A.image i))
-    (hvf : ∀ j, (Wkp.value k (v j) : E → ℝ) =ᵐ[μ.restrict (A.image i)] f j) :
-    ∃ a ∈ LinearMap.range ((ofContMDiffSection A μ p k).comp
-      (ContMDiffSection.ofLE (I := 𝓘(ℝ, E)) (F := F) (V := V) ENat.LEInfty.out)),
-      a ∈ aeZeroOff A μ p k (tsupport ψ) ∧ ∀ j,
-        (Wkp.value k ((a : A.sectionChartData.SobolevData μ p k) i j) : E → ℝ)
-          =ᵐ[μ.restrict (A.image i)] fun y ↦ ψ ((A.chart i).symm y) * Wkp.value k (v j) y := by
-  obtain ⟨G, hG⟩ : ∃ G : E → F, ∀ y, G y = ∑ j, f j y • finBasis ℝ F j := ⟨_, fun _ ↦ rfl⟩
-  have hGs : ContDiffOn ℝ ∞ G (A.image i) := by
-    rw [funext hG]
-    exact ContDiffOn.sum fun j _ ↦ (hf j).smul contDiffOn_const
-  obtain ⟨s, hs⟩ : ∃ s : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯, ⇑s = fun x ↦ ψ x • A.chartSection i G x :=
-    ⟨⟨_, contMDiff_smul_chartSection hψ (A.image i).isOpen
-      (hψi.trans (A.dom_subset_dom_inter_preimage_image i)) hGs⟩, rfl⟩
-  have has (i' : Fin A.n) := chartValueL_ofContMDiffSection_ae A μ p k
-    (ContMDiffSection.ofLE ENat.LEInfty.out s) i'
-  simp only [ContMDiffSection.coe_ofLE, hs] at has
-  refine ⟨_, ⟨s, rfl⟩, mem_aeZeroOff_of_ae_eq_coord has fun x hx ↦ by
-    rw [image_eq_zero_of_notMem_tsupport hx, zero_smul], fun j ↦ ?_⟩
-  filter_upwards [value_ae_eq_repr_coord (has i) j, hvf j,
-    ae_restrict_mem (A.image i).isOpen.measurableSet] with y h1 h2 hy
-  rw [LinearMap.comp_apply, h1, A.coord_fun_smul i ψ _ hy, coord_chartSection G hy, hG, map_smul,
-    Finsupp.smul_apply, (finBasis ℝ F).repr_sum_self, smul_eq_mul, h2]
-
-/-- **The localized density step.** An element vanishing off a closed subset `L` of the domain of
-chart `i` is a limit of elements given by `C^∞` sections. Take a smooth cutoff `ψ` equal to one on
-`L` with support in the chart domain, approximate the chart-`i` components by functions smooth on
-the chart image (Meyers–Serrin), and multiply them by `ψ`: these are the chart readings of smooth
-sections vanishing off `tsupport ψ`, and extension by zero is continuous. -/
-private theorem mem_closure_range_of_mem_aeZeroOff [T2Space M] (hp : p ≠ ⊤)
-    (h : HasExtensionByZero A μ p k) {i : Fin A.n} {L : Set M} (hL : IsClosed L)
-    (hLi : L ⊆ A.dom i) {u : SobolevSection A μ p k} (hu : u ∈ aeZeroOff A μ p k L) :
-    u ∈ Submodule.topologicalClosure (LinearMap.range ((ofContMDiffSection A μ p k).comp
-      (ContMDiffSection.ofLE (I := 𝓘(ℝ, E)) (F := F) (V := V) ENat.LEInfty.out))) := by
-  have := A.compactSpace
-  -- A smooth cutoff `ψ`, equal to one on `L`, with support in the domain of chart `i`.
-  obtain ⟨O, hO, hLO, hOi⟩ := normal_exists_closure_subset hL (A.isOpen_dom i) hLi
-  obtain ⟨ψ, hψ, -, hψO, hψL⟩ :=
-    exists_contMDiff_support_eq_eq_one_iff 𝓘(ℝ, E) (n := ⊤) hO hL hLO
-  have hψi : tsupport ψ ⊆ A.dom i := by rw [tsupport, hψO]; exact hOi
-  have hLψ : L ⊆ tsupport ψ := fun x hx ↦ subset_tsupport ψ (by
-    rw [Function.mem_support, (hψL x).1 hx]; exact one_ne_zero)
-  have hu' := aeZeroOff_mono hLψ hu
-  -- Multiplication by `ψ`, read in chart `i`, on the chart-`i` Sobolev functions.
-  let T : Wkp μ (A.image i) p k →L[ℝ] Wkp μ (A.image i) p k :=
-    Wkp.contDiffOnSMulL (A.chart i).open_target.uniqueDiffOn (A.isCompact_closure_image i)
-      (A.closure_image_subset_target i) k (A.contDiffOn_comp_chart_symm hψ i)
-  have hT (v : Wkp μ (A.image i) p k) : (Wkp.value k (T v) : E → ℝ)
-      =ᵐ[μ.restrict (A.image i)] fun y ↦ ψ ((A.chart i).symm y) * Wkp.value k v y :=
-    Wkp.value_contDiffOnSMulL_ae _ _ _ k _ v
-  -- `T` fixes the chart-`i` components of `u`, since `ψ = 1` on `L`.
-  set ui : Fin (finrank ℝ F) → Wkp μ (A.image i) p k :=
-    ((u : SobolevSection A μ p k) : A.sectionChartData.SobolevData μ p k) i
-  have hTu (j : Fin (finrank ℝ F)) : T (ui j) = ui j := Wkp.ext k <| Lp.ext <| by
-    filter_upwards [hT (ui j), mem_chartAeZeroOff.1 (mem_chartAeZeroOff_of_mem_aeZeroOff hu i) j]
-      with y h1 h2
-    rw [h1]
-    by_cases hy : (A.chart i).symm y ∈ L
-    · rw [(hψL _).1 hy, one_mul]
-    · rw [h2 hy, mul_zero]
-  -- Meyers–Serrin approximations of the chart-`i` components, multiplied by `ψ`.
-  choose v f hf hvf hlim using fun j ↦ Wkp.exists_contDiffOn_approximation hp k (ui j)
-  choose a ha haψ hav using fun m ↦
-    exists_mem_range_value_ae hψ hψi (v := fun j ↦ v j m) (fun j ↦ hf j m) fun j ↦ hvf j m
-  -- Convergence of the chart-`i` components, then of the extensions by zero.
-  have hconv : Tendsto (fun m ↦ chartRestrictL A μ p k i (tsupport ψ) ⟨a m, haψ m⟩) atTop
-      (𝓝 (chartRestrictL A μ p k i (tsupport ψ) ⟨u, hu'⟩)) := by
-    refine tendsto_subtype_rng.2 (tendsto_pi_nhds.2 fun j ↦ ?_)
-    have hcomp (m : ℕ) : ((a m : SobolevSection A μ p k) :
-        A.sectionChartData.SobolevData μ p k) i j = T (v j m) :=
-      Wkp.ext k (Lp.ext ((hav m j).trans (hT (v j m)).symm))
-    simp only [coe_chartRestrictL_apply, hcomp]
-    have hT' := (T.continuous.tendsto _).comp (hlim j)
-    rw [hTu j] at hT'
-    exact hT'
-  have hE := tendsto_subtype_rng.1 (tendsto_of_tendsto_chartRestrictL h (isClosed_tsupport ψ) hψi
-    hconv)
-  exact (Submodule.isClosed_topologicalClosure _).mem_of_tendsto hE
-    (Eventually.of_forall fun m ↦ Submodule.le_topologicalClosure _ (ha m))
-
-/-- **Density of `C^∞` sections, assuming extension by zero.** For `1 ≤ p < ∞`, the elements of
-`W^{k,p}(V)` given by `C^∞` sections are dense, provided `W^{k,p}(V)` admits extension by zero
-from a single chart (`TauCeti.SobolevSection.HasExtensionByZero`). -/
-theorem denseRange_ofContMDiffSection_comp_ofLE_of_hasExtensionByZero [T2Space M] (hp : p ≠ ⊤)
-    (h : HasExtensionByZero A μ p k) :
-    DenseRange ((ofContMDiffSection A μ p k).comp
-      (ContMDiffSection.ofLE (I := 𝓘(ℝ, E)) (F := F) (V := V) ENat.LEInfty.out)) := by
-  have := A.compactSpace
-  obtain ⟨χ, hχ⟩ := SmoothPartitionOfUnity.exists_isSubordinate 𝓘(ℝ, E) isClosed_univ A.dom
-    A.isOpen_dom (by rw [A.iUnion_dom])
-  intro w
-  rw [← LinearMap.coe_range, ← Submodule.topologicalClosure_coe, SetLike.mem_coe,
-    ← sum_contMDiffSMulL_eq_self_of_sum_eq_one (fun i ↦ (χ i).contMDiff)
-      (fun x ↦ by simpa [finsum_eq_sum_of_fintype] using χ.sum_eq_one (mem_univ x)) w]
-  exact Submodule.sum_mem _ fun i _ ↦ mem_closure_range_of_mem_aeZeroOff hp h
-    (isClosed_tsupport _) (hχ i) (contMDiffSMulL_mem_aeZeroOff _ w)
-
-/-- **Density of `Cᵏ` sections, assuming extension by zero.** For `1 ≤ p < ∞`, the elements of
-`W^{k,p}(V)` given by `Cᵏ` sections are dense, provided `W^{k,p}(V)` admits extension by zero from
-a single chart. -/
-theorem denseRange_ofContMDiffSection_of_hasExtensionByZero [T2Space M] (hp : p ≠ ⊤)
-    (h : HasExtensionByZero A μ p k) : DenseRange (ofContMDiffSection A μ p k) :=
-  (denseRange_ofContMDiffSection_comp_ofLE_of_hasExtensionByZero hp h).mono <| by
-    rintro _ ⟨s, rfl⟩
-    exact ⟨_, rfl⟩
 
 end General
 
