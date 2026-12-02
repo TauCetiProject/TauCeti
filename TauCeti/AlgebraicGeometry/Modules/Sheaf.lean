@@ -69,7 +69,8 @@ namespace Scheme.Modules
 
 variable (X : Scheme.{u})
 
-/-- Filtered colimits indexed by small categories are exact in the scheme's module category. -/
+/-- Filtered colimits indexed by categories in `Type` (such as `ℕ`) are exact in the scheme's
+module category. This is the universe-zero case of the universe-`u` AB5 property. -/
 instance instAB5OfSizeSmall : AB5OfSize.{0, 0} X.Modules :=
   AB5OfSize_of_univLE.{0, 0, u, u} _
 

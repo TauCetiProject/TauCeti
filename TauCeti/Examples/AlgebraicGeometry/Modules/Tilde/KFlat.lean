@@ -65,10 +65,11 @@ example (I : ℤ → Type u) : IsKFlat (((tilde.functor R).mapHomologicalComplex
 end FreeResolution
 
 -- A copy of `ℤ` in every degree becomes a copy of the structure sheaf in every degree.
--- Supplying Mathlib's instance explicitly avoids inference through the concrete bundled ring.
+-- Infer additivity over an abstract ring before specializing to the concrete bundled ring.
 example :
     let R : CommRingCat.{0} := .of ℤ
-    letI := AlgebraicGeometry.instAdditiveModuleCatCarrierModulesSpecFunctor (R := R)
+    letI : (tilde.functor R).Additive :=
+      (fun S : CommRingCat.{0} ↦ (inferInstance : (tilde.functor S).Additive)) R
     IsKFlat (((tilde.functor R).mapHomologicalComplex (.up ℤ)).obj
       (graded (.up ℤ) fun _ ↦ ModuleCat.of R R)) := by
   -- the same holds over every ring, where instances are found without help

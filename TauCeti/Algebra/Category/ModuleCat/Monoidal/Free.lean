@@ -58,6 +58,7 @@ instance preservesFiniteLimits_tensorLeft_forget_comp_free_obj (X : ModuleCat.{u
       ((CategoryTheory.forget (ModuleCat.{u} R) ⋙ ModuleCat.free R).obj X)) := by
   dsimp only [Functor.comp_obj]
   apply (Module.Flat.iff_preservesFiniteLimits_tensorLeft _).mp
+  -- The carrier of `(ModuleCat.free R).obj X` is `X →₀ R` by definition.
   exact inferInstanceAs (Module.Flat R (X →₀ R))
 
 end ModuleCat
