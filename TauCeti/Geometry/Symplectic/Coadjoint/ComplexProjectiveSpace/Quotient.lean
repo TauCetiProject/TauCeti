@@ -12,9 +12,10 @@ public import TauCeti.Geometry.Symplectic.Coadjoint.Orbit
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Geometry.Lie.RightInvariantVectorField
 import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Hopf
+import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Unitary
 import TauCeti.Geometry.Manifold.Instances.Unitary.Sphere.Action
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
-import TauCeti.Geometry.Symplectic.Lagrangian.SymplecticTangent
+import TauCeti.Geometry.Symplectic.Coadjoint.Homogeneous
 
 /-!
 # Complex projective space as the homogeneous coadjoint orbit of `U(n + 1)`
@@ -34,8 +35,8 @@ covector `ν = μ(x₀) ∘ e`. Its coadjoint orbit carries two symplectic struc
 This file identifies them. The action and its generators are the following.
 
 * **The orbit maps.** For every line `x`, the map `A ↦ A • x` is smooth
-  (`TauCeti.ComplexProjectiveSpace.contMDiff_unitaryGroup_smul`): over a unit vector `y` it is the
-  Hopf projection of `A ↦ A y`, the restriction of a linear map of matrices.
+  (`TauCeti.ComplexProjectiveSpace.contMDiff_unitaryGroup_smul`, in
+  `TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Unitary`).
 * **The generators.** The fundamental vector field of `ξ`, the derivative at the identity of the
   orbit maps, is the vector field `[y] ↦ dmk(X y)` of `X = e ξ`, which is the Hamiltonian vector
   field of the component `⟨μ, X⟩` for `σ`
@@ -51,8 +52,9 @@ the generators of `𝔲(n + 1)` it is the KKS form of the point `μ(A • x₀)`
 (`TauCeti.ComplexProjectiveSpace.eval₂_unitaryAction_eq_kksForm`). Hence the bijection pulls `σ`
 back to `ω_ν`. Its differential is injective because both forms are nondegenerate, and onto because
 the generators span every tangent space of `CPⁿ`
-(`TauCeti.ComplexProjectiveSpace.orbitTangent_unitaryAction`). So it is a diffeomorphism
-(`TauCeti.ComplexProjectiveSpace.coadjointOrbitDiffeomorph`) and a symplectomorphism
+(`TauCeti.ComplexProjectiveSpace.orbitTangent_unitaryAction`), so the two manifolds have the same
+dimension. So it is a diffeomorphism (`TauCeti.ComplexProjectiveSpace.coadjointOrbitDiffeomorph`)
+and a symplectomorphism
 `(U(n + 1) ⧸ U(n + 1)_ν, ω_ν) ≃ (CPⁿ, -2π ω_FS)`
 (`ComplexProjectiveSpace.mpullback_coadjointOrbitDiffeomorph_neg_two_pi_smul_fubiniStudyForm`, in
 the namespace `TauCeti`). It is equivariant and carries the orbit map `[A] ↦ Ad*_A ν` to the
@@ -60,10 +62,15 @@ moment map `μ`. At the base point `x₀ = [e₀]`, where `μ(x₀) = ⟨diag(1,
 (`TauCeti.ComplexProjectiveSpace.unitaryMomentMap_basePoint`), this is the coadjoint orbit of the
 rank-one projector `diag(1, 0, …, 0)`.
 
+The construction follows the identification of the coadjoint orbits of `SO(3)` with spheres,
+`TauCeti.coadjointOrbitSphereDiffeomorph` in
+`TauCeti.Geometry.Symplectic.Coadjoint.Sphere.Quotient`. Both are instances of the general
+construction `Module.Dual.coadjointOrbitDiffeomorph`
+(`TauCeti.Geometry.Symplectic.Coadjoint.Homogeneous`), which takes the stabilizer, transitivity,
+form and dimension inputs above.
+
 ## Main results
 
-* `TauCeti.ComplexProjectiveSpace.contMDiff_unitaryGroup_smul`: the orbit maps of `U(n + 1)` on
-  `CPⁿ` are smooth.
 * `TauCeti.ComplexProjectiveSpace.fundamentalVectorField_eq_unitaryAction`: the generators of the
   action of the Lie group `U(n + 1)` are the vector fields of the infinitesimal unitary action.
 * `TauCeti.ComplexProjectiveSpace.stabilizer_coadjointRepresentation_unitaryMomentMap_comp`: the
@@ -115,16 +122,7 @@ local notation "Stab" => Representation.stabilizer (coadjointRepresentation ℝ 
 local notation "𝓘O" x₀ =>
   𝓘(ℝ, Subgroup.QuotientModelSpace 𝓘𝕌 (Stab (unitaryMomentMap n x₀ ∘ₗ 𝔢)))
 
-/-! ### The orbit maps and the generators of the action -/
-
-/-- **The orbit maps of `U(n + 1)` on `CPⁿ` are smooth**: for every line `x`, the map `A ↦ A • x`
-from the Lie group `U(n + 1)` to `CPⁿ` is smooth. -/
-theorem contMDiff_unitaryGroup_smul (x : ComplexProjectiveSpace n) :
-    ContMDiff 𝓘𝕌 𝓘(ℝ, Fin n → ℂ) ∞ fun A : 𝕌 ↦ A • x := by
-  induction x using ComplexProjectiveSpace.inductionOn with
-  | h y =>
-    exact ((contMDiff_mk ∞).comp
-      (UnitaryGroup.contMDiff_toLinearIsometryEquiv_smul_unitSphere y)).congr fun A ↦ smul_mk A y
+/-! ### The generators of the action -/
 
 /-- **The generators of the action of `U(n + 1)` on `CPⁿ`.** The fundamental vector field of `ξ`
 in the Lie algebra of the Lie group `U(n + 1)`, the derivative at the identity of the orbit maps
@@ -163,17 +161,14 @@ theorem fundamentalVectorField_eq_unitaryAction (ξ : GroupLieAlgebra 𝓘𝕌 �
       rw [← mvfderiv_comp_apply_of_eq 1
         ((contMDiff_coe_sphere (m := 1) y).mdifferentiableAt one_ne_zero)
         ((hσ 1).mdifferentiableAt (by simp)) hσ1, hcoe, ContinuousLinearMap.mvfderiv_comp_apply _
-        (Unitary.contMDiff_val.mdifferentiableAt (by simp)), hξ,
-        ContinuousLinearMap.coe_restrictScalars', applyEuclideanCLM_apply, toEuclideanCLM_apply,
-        toLpLin_apply]
-    have hmk : MDifferentiableAt (𝓡 (2 * n + 1)) 𝓘(ℝ, Fin n → ℂ) (mk n) y :=
-      (contMDiff_mk ∞ y).mdifferentiableAt (by simp)
+        (Unitary.contMDiff_val.mdifferentiableAt (by simp)), hξ]
+      simp only [ContinuousLinearMap.coe_restrictScalars', applyEuclideanCLM_apply,
+        toEuclideanCLM_apply, toLpLin_apply]
     -- The orbit map of `[y]` is the Hopf projection of the orbit map of `y`.
-    have hd := ((MDifferentiableAt.comp_of_eq 1 hmk ((hσ 1).mdifferentiableAt (by simp))
-      hσ1).hasMFDerivAt).congr_of_eventuallyEq_abuse (Filter.EventuallyEq.of_eq hcomp)
     rw [fundamentalVectorField_apply]
-    exact ((DFunLike.congr_fun hd.mfderiv ξ).trans (mfderiv_comp_apply_of_eq 1 hmk
-      ((hσ 1).mdifferentiableAt (by simp)) hσ1 ξ)).trans (unitaryAction_apply_mk _ y hu).symm
+    exact ((DFunLike.congr_fun (mfderiv_congr (I := 𝓘𝕌) (I' := 𝓘(ℝ, Fin n → ℂ)) hcomp) ξ).trans
+      (mfderiv_comp_apply_of_eq 1 ((contMDiff_mk ∞ y).mdifferentiableAt (by simp))
+        ((hσ 1).mdifferentiableAt (by simp)) hσ1 ξ)).trans (unitaryAction_apply_mk _ y hu).symm
 
 /-- The orbit map of `x` carries the generator of left multiplication by `ξ` at `A` to the
 generator of `e ξ` at `A • x`. -/
@@ -185,12 +180,11 @@ private theorem mfderiv_smul_fundamentalVectorField (x : ComplexProjectiveSpace 
     (contMDiff_mul_right (I := 𝓘𝕌) (n := ∞)).mdifferentiable (by simp)
   have hcomp : (fun B : 𝕌 ↦ B • x) ∘ (fun B : 𝕌 ↦ B • A) = fun B : 𝕌 ↦ B • (A • x) :=
     funext fun B ↦ by rw [Function.comp_apply, smul_eq_mul, mul_smul]
-  have hd := (((contMDiff_unitaryGroup_smul (A • x)) 1).mdifferentiableAt (by simp)
-    ).hasMFDerivAt.congr_of_eventuallyEq_abuse (Filter.EventuallyEq.of_eq hcomp)
   rw [← fundamentalVectorField_eq_unitaryAction, fundamentalVectorField_apply,
     fundamentalVectorField_apply]
   exact (mfderiv_comp_apply_of_eq 1 ((contMDiff_unitaryGroup_smul x A).mdifferentiableAt
-    (by simp)) (hmul 1) (one_smul 𝕌 A) ξ).symm.trans (DFunLike.congr_fun hd.mfderiv ξ)
+    (by simp)) (hmul 1) (one_smul 𝕌 A) ξ).symm.trans
+    (DFunLike.congr_fun (mfderiv_congr (I := 𝓘𝕌) (I' := 𝓘(ℝ, Fin n → ℂ)) hcomp) ξ)
 
 /-! ### The coadjoint stabilizers -/
 
@@ -233,95 +227,29 @@ private theorem mpullback_smul_neg_two_pi_smul_fubiniStudyForm (x₀ : ComplexPr
   rw [SmoothForm.eval₂_mpullback, hK, ← fundamentalVectorField_eq_mulRightInvariantVectorField ξ,
     ← fundamentalVectorField_eq_mulRightInvariantVectorField η,
     mfderiv_smul_fundamentalVectorField, mfderiv_smul_fundamentalVectorField,
-    eval₂_unitaryAction_eq_kksForm, Dual.kksForm_mk,
-    coadjointRepresentation_comp_unitaryLieAlgebraEquiv, LinearMap.comp_apply,
-    unitaryMomentMap_smul, LinearEquiv.coe_coe, LieEquiv.coe_toLinearEquiv, LieEquiv.map_lie]
+    eval₂_unitaryAction_eq_kksForm, Dual.kksForm_mk]
+  simp [coadjointRepresentation_comp_unitaryLieAlgebraEquiv, unitaryMomentMap_smul,
+    LieEquiv.map_lie]
 
-/-! ### The orbit map of the coadjoint orbit -/
-
-/-- The coadjoint orbits of `U(n + 1)` are `C¹` manifolds, the regularity at which forms are
-pulled back. Instance search does not find this within its budget from the smooth structure. -/
-private instance instIsManifoldOneQuotientStabilizer
-    (ν : Dual ℝ (GroupLieAlgebra 𝓘𝕌 𝕌)) :
-    IsManifold 𝓘(ℝ, Subgroup.QuotientModelSpace 𝓘𝕌 (Stab ν)) 1 (𝕌 ⧸ Stab ν) :=
-  IsManifold.of_le (n := ∞) (by simp)
+/-! ### The diffeomorphism -/
 
 variable (x₀ : ComplexProjectiveSpace n)
 
-/-- **The coadjoint orbit of `μ(x₀) ∘ e` as complex projective space**, as a map: the coset of `A`
-goes to the line `A • x₀`. It is well defined because the coadjoint stabilizer fixes `x₀`. -/
-private def coadjointOrbitMap : 𝕌 ⧸ Stab (unitaryMomentMap n x₀ ∘ₗ 𝔢) → ComplexProjectiveSpace n :=
-  Quotient.lift (s := QuotientGroup.leftRel _) (fun A : 𝕌 ↦ A • x₀) fun A B hAB ↦ by
-    have hfix : (A⁻¹ * B) • x₀ = x₀ := by
-      have h := QuotientGroup.leftRel_apply.1 hAB
-      rwa [stabilizer_coadjointRepresentation_unitaryMomentMap_comp,
-        MulAction.mem_stabilizer_iff] at h
-    rw [← mul_inv_cancel_left A B, mul_smul, hfix]
-
-private theorem coadjointOrbitMap_mk (A : 𝕌) : coadjointOrbitMap x₀ A = A • x₀ :=
-  (rfl)
-
-private theorem coadjointOrbitMap_comp_mk :
-    coadjointOrbitMap x₀ ∘ QuotientGroup.mk = fun A : 𝕌 ↦ A • x₀ :=
-  (rfl)
-
-private theorem contMDiff_coadjointOrbitMap :
-    ContMDiff (𝓘O x₀) 𝓘(ℝ, Fin n → ℂ) ∞ (coadjointOrbitMap x₀) :=
-  ((Dual.isSubmersion_quotientMk_stabilizer_coadjointRepresentation _).contMDiff_comp_iff
-    QuotientGroup.mk_surjective le_rfl).1 (contMDiff_unitaryGroup_smul x₀)
-
-private theorem mpullback_coadjointOrbitMap :
-    SmoothForm.mpullback (coadjointOrbitMap x₀) (contMDiff_coadjointOrbitMap x₀)
-        ((-(2 * Real.pi)) • fubiniStudyForm n) =
-      Dual.coadjointOrbitForm (unitaryMomentMap n x₀ ∘ₗ 𝔢) := by
-  have hπ := (Dual.isSubmersion_quotientMk_stabilizer_coadjointRepresentation
-    (unitaryMomentMap n x₀ ∘ₗ 𝔢)).contMDiff
-  rw [Dual.eq_coadjointOrbitForm_iff _ hπ, SmoothForm.mpullback_mpullback,
-    SmoothForm.mpullback_congr _ (contMDiff_unitaryGroup_smul x₀) (coadjointOrbitMap_comp_mk x₀),
-    mpullback_smul_neg_two_pi_smul_fubiniStudyForm]
-
-private theorem bijective_coadjointOrbitMap : Bijective (coadjointOrbitMap x₀) := by
-  refine ⟨fun y z hyz ↦ ?_, fun x ↦ ?_⟩
-  · -- If `A x₀ = B x₀`, then `A⁻¹ B` fixes `x₀`, hence `μ(x₀) ∘ e`.
-    induction y using QuotientGroup.induction_on with | H A =>
-    induction z using QuotientGroup.induction_on with | H B =>
-    rw [coadjointOrbitMap_mk, coadjointOrbitMap_mk] at hyz
-    refine QuotientGroup.eq.2 ?_
-    rw [stabilizer_coadjointRepresentation_unitaryMomentMap_comp, MulAction.mem_stabilizer_iff,
-      mul_smul, ← hyz, ← mul_smul, inv_mul_cancel, one_smul]
-  · -- `U(n + 1)` acts transitively on `CPⁿ`.
-    obtain ⟨A, rfl⟩ := MulAction.exists_smul_eq 𝕌 x₀ x
-    exact ⟨A, coadjointOrbitMap_mk x₀ A⟩
-
-private theorem isLocalDiffeomorph_coadjointOrbitMap :
-    IsLocalDiffeomorph (𝓘O x₀) 𝓘(ℝ, Fin n → ℂ) ∞ (coadjointOrbitMap x₀) := fun y ↦ by
-  have hπ := Dual.isSubmersion_quotientMk_stabilizer_coadjointRepresentation
-    (unitaryMomentMap n x₀ ∘ₗ 𝔢)
-  -- The differential is injective because the map pulls the nondegenerate form `-2π ω_FS` back to
-  -- the nondegenerate KKS form.
-  have hinj : Injective (mfderiv (𝓘O x₀) 𝓘(ℝ, Fin n → ℂ) (coadjointOrbitMap x₀) y) :=
-    ((isSymplectic_neg_two_pi_smul_fubiniStudyForm.isNondegenerate.isNondegenerate_mpullback_iff
-      (contMDiff_coadjointOrbitMap x₀)).1 (mpullback_coadjointOrbitMap x₀ ▸
-        (Dual.isSymplectic_coadjointOrbitForm _).isNondegenerate)).2 y
-  -- The differential is onto because the generators of `𝔲(n + 1)` span every tangent space of
-  -- `CPⁿ`, and they are images of generators of left multiplication on `U(n + 1)`.
-  have hsurj : Surjective (mfderiv (𝓘O x₀) 𝓘(ℝ, Fin n → ℂ) (coadjointOrbitMap x₀) y) := by
-    induction y using QuotientGroup.induction_on with | H A =>
-    intro v
-    obtain ⟨X, hX⟩ := ((unitaryAction n).mem_orbitTangent_iff (x := A • x₀) (v := v)).1
-      (by rw [orbitTangent_unitaryAction]; exact Submodule.mem_top)
-    obtain ⟨ξ, rfl⟩ := (unitaryLieAlgebraEquiv (Fin (n + 1))).surjective X
-    refine ⟨mfderiv 𝓘𝕌 _ QuotientGroup.mk A (fundamentalVectorField 𝓘𝕌 ξ A), ?_⟩
-    rw [← mfderiv_comp_apply_of_eq A ((contMDiff_coadjointOrbitMap x₀ _).mdifferentiableAt
-      (by simp)) ((hπ.contMDiff A).mdifferentiableAt (by simp)) rfl, coadjointOrbitMap_comp_mk,
-      mfderiv_smul_fundamentalVectorField]
-    exact hX
-  refine isLocalDiffeomorphAt_of_injective_mfderiv (s := Set.univ)
-    (contMDiff_coadjointOrbitMap x₀).contMDiffOn isOpen_univ (Set.mem_univ y)
-    BoundarylessManifold.isInteriorPoint (by simp) hinj ?_
-  exact (LinearEquiv.ofBijective _ ⟨hinj, hsurj⟩).finrank_eq
-
-/-! ### The diffeomorphism -/
+/-- The coadjoint orbit of `μ(x₀) ∘ e` has the dimension of `CPⁿ`: the generators of `𝔲(n + 1)`
+span the tangent space at `x₀`, and they are the images of generators of left multiplication. -/
+private theorem finrank_quotientModelSpace_stabilizer_unitaryMomentMap_comp :
+    finrank ℝ (Subgroup.QuotientModelSpace 𝓘𝕌 (Stab (unitaryMomentMap n x₀ ∘ₗ 𝔢))) =
+      finrank ℝ (Fin n → ℂ) :=
+  Dual.finrank_quotientModelSpace_eq_of_surjective_mfderiv (contMDiff_unitaryGroup_smul x₀)
+    (stabilizer_coadjointRepresentation_unitaryMomentMap_comp x₀)
+    isSymplectic_neg_two_pi_smul_fubiniStudyForm.isNondegenerate
+    (mpullback_smul_neg_two_pi_smul_fubiniStudyForm x₀) (g := 1) fun v ↦ by
+      obtain ⟨X, hX⟩ := ((unitaryAction n).mem_orbitTangent_iff (x := x₀) (v := v)).1
+        (by rw [orbitTangent_unitaryAction]; exact Submodule.mem_top)
+      obtain ⟨ξ, rfl⟩ := (unitaryLieAlgebraEquiv (Fin (n + 1))).surjective X
+      refine ⟨fundamentalVectorField 𝓘𝕌 ξ 1, ?_⟩
+      rw [mfderiv_smul_fundamentalVectorField, one_smul]
+      exact hX
 
 /-- **Complex projective space is the coadjoint orbit of `U(n + 1)` through `⟨Π_x₀, ·⟩`.** For a
 line `x₀`, the map `[A] ↦ A • x₀` is a diffeomorphism from the homogeneous coadjoint orbit
@@ -329,35 +257,33 @@ line `x₀`, the map `[A] ↦ A • x₀` is a diffeomorphism from the homogeneo
 Kirillov–Kostant–Souriau form of `ν`
 (`ComplexProjectiveSpace.mpullback_coadjointOrbitDiffeomorph_neg_two_pi_smul_fubiniStudyForm`), and
 the orbit map `[A] ↦ Ad*_A ν` becomes the moment map
-(`TauCeti.ComplexProjectiveSpace.unitaryMomentMap_coadjointOrbitDiffeomorph_comp`). -/
+(`TauCeti.ComplexProjectiveSpace.unitaryMomentMap_coadjointOrbitDiffeomorph_comp`). It is the
+instance `Module.Dual.coadjointOrbitDiffeomorph` of the general construction. -/
 def coadjointOrbitDiffeomorph :
     Diffeomorph (𝓘O x₀) 𝓘(ℝ, Fin n → ℂ) (𝕌 ⧸ Stab (unitaryMomentMap n x₀ ∘ₗ 𝔢))
       (ComplexProjectiveSpace n) ∞ :=
-  (isLocalDiffeomorph_coadjointOrbitMap x₀).diffeomorphOfBijective
-    (bijective_coadjointOrbitMap x₀)
-
-private theorem coe_coadjointOrbitDiffeomorph :
-    ⇑(coadjointOrbitDiffeomorph x₀) = coadjointOrbitMap x₀ :=
-  IsLocalDiffeomorph.coe_diffeomorphOfBijective _ _
+  Dual.coadjointOrbitDiffeomorph (contMDiff_unitaryGroup_smul x₀)
+    (stabilizer_coadjointRepresentation_unitaryMomentMap_comp x₀)
+    isSymplectic_neg_two_pi_smul_fubiniStudyForm.isNondegenerate
+    (mpullback_smul_neg_two_pi_smul_fubiniStudyForm x₀) (MulAction.surjective_smul 𝕌 x₀)
+    (finrank_quotientModelSpace_stabilizer_unitaryMomentMap_comp x₀)
 
 /-- The diffeomorphism sends the coset of `A` to the line `A • x₀`. -/
 @[simp]
-theorem coadjointOrbitDiffeomorph_mk (A : 𝕌) : coadjointOrbitDiffeomorph x₀ A = A • x₀ := by
-  rw [coe_coadjointOrbitDiffeomorph, coadjointOrbitMap_mk]
+theorem coadjointOrbitDiffeomorph_mk (A : 𝕌) : coadjointOrbitDiffeomorph x₀ A = A • x₀ :=
+  Dual.coadjointOrbitDiffeomorph_mk _ _ _ _ _ _ A
 
 /-- The inverse of the diffeomorphism sends the line `A • x₀` to the coset of `A`. -/
 @[simp]
 theorem coadjointOrbitDiffeomorph_symm_smul (A : 𝕌) :
-    (coadjointOrbitDiffeomorph x₀).symm (A • x₀) = A := by
-  rw [← coadjointOrbitDiffeomorph_mk x₀ A, Diffeomorph.symm_apply_apply]
+    (coadjointOrbitDiffeomorph x₀).symm (A • x₀) = A :=
+  Dual.coadjointOrbitDiffeomorph_symm_smul _ _ _ _ _ _ A
 
-/-- The diffeomorphism is equivariant: it sends `B • y` to `B • Φ y`. -/
+/-- The diffeomorphism is equivariant: it sends `B • y` to `B • coadjointOrbitDiffeomorph x₀ y`. -/
 @[simp]
 theorem coadjointOrbitDiffeomorph_smul (B : 𝕌) (y : 𝕌 ⧸ Stab (unitaryMomentMap n x₀ ∘ₗ 𝔢)) :
-    coadjointOrbitDiffeomorph x₀ (B • y) = B • coadjointOrbitDiffeomorph x₀ y := by
-  induction y using QuotientGroup.induction_on with | H A =>
-  rw [MulAction.Quotient.smul_coe, smul_eq_mul, coadjointOrbitDiffeomorph_mk,
-    coadjointOrbitDiffeomorph_mk, mul_smul]
+    coadjointOrbitDiffeomorph x₀ (B • y) = B • coadjointOrbitDiffeomorph x₀ y :=
+  Dual.coadjointOrbitDiffeomorph_smul _ _ _ _ _ _ B y
 
 /-- **The diffeomorphism intertwines the orbit map with the moment map.** The point `y` of the
 coadjoint orbit is the covector `μ(x) ∘ e` of its image `x` in `CPⁿ`: the orbit map
@@ -376,8 +302,7 @@ diffeomorphism `[A] ↦ A • x₀` pulls `-2π ω_FS` back to the Kirillov–Ko
 theorem mpullback_coadjointOrbitDiffeomorph_neg_two_pi_smul_fubiniStudyForm :
     SmoothForm.mpullback (coadjointOrbitDiffeomorph x₀) (coadjointOrbitDiffeomorph x₀).contMDiff
         ((-(2 * Real.pi)) • fubiniStudyForm n) =
-      Dual.coadjointOrbitForm (unitaryMomentMap n x₀ ∘ₗ 𝔢) := by
-  rw [SmoothForm.mpullback_congr _ (contMDiff_coadjointOrbitMap x₀)
-    (coe_coadjointOrbitDiffeomorph x₀), mpullback_coadjointOrbitMap]
+      Dual.coadjointOrbitForm (unitaryMomentMap n x₀ ∘ₗ 𝔢) :=
+  Dual.mpullback_coadjointOrbitDiffeomorph _ _ _ _ _ _
 
 end TauCeti.ComplexProjectiveSpace
