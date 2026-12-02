@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Asymptotics.Lemmas
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
+public import Mathlib.Topology.MetricSpace.Holder
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.ContDiff.Comp
@@ -47,17 +48,19 @@ All of these assume regularity only at the points `(p, x p)`, `p ∈ K`. Since `
 a point holds near it, it then holds on a neighbourhood of uniform radius about the compact graph,
 which is where the mean value inequality is applied.
 
+If `g` has derivative `g'` within `s` and `g'` is `α`-Hölder with constant `H` on `s`, then along
+a segment from `x` to `x + w` in `s` the first-order remainder is at most `H ‖w‖^(1 + α)`
+(`HolderOnWith.norm_image_sub_sub_le_of_hasFDerivWithinAt`).
 For a map `g` whose derivative is `L`-Lipschitz on the whole space the remainders are bounded
 globally, with explicit constants: `‖g (a + b) - g a - Dg(a) b‖ ≤ L ‖b‖²`
-(`LipschitzWith.norm_add_sub_sub_fderiv_le`), the increment `p ↦ g (p + b) - g p` is
-`L ‖b‖`-Lipschitz (`LipschitzWith.norm_add_sub_sub_add_sub_le`), and `q ↦ g (a + q) - Dg(a) q` is
-`L r`-Lipschitz on the ball of radius `r` (`LipschitzWith.norm_add_sub_add_sub_fderiv_le`). A `C²`
-map with bounded second derivative has a Lipschitz derivative
-(`ContDiff.exists_lipschitzWith_fderiv`). If `g`
-is `C²` with `L`-Lipschitz second derivative, the remainder `p ↦ g (p + b) - g p - Dg(p) b` is
-`L ‖b‖²`-Lipschitz, because the second derivative is symmetric
-(`LipschitzWith.norm_add_sub_sub_fderiv_sub_add_sub_sub_fderiv_le`). These are the estimates that
-make superposition operators differentiable on Hölder spaces.
+(`LipschitzWith.norm_add_sub_sub_fderiv_le`, the case `α = 1`, `s = univ`), the increment
+`p ↦ g (p + b) - g p` is `L ‖b‖`-Lipschitz (`LipschitzWith.norm_add_sub_sub_add_sub_le`), and
+`q ↦ g (a + q) - Dg(a) q` is `L r`-Lipschitz on the ball of radius `r`
+(`LipschitzWith.norm_add_sub_add_sub_fderiv_le`). A `C²` map with bounded second derivative has a
+Lipschitz derivative (`ContDiff.exists_lipschitzWith_fderiv`). If `g` is `C²` with `L`-Lipschitz
+second derivative, the remainder `p ↦ g (p + b) - g p - Dg(p) b` is `L ‖b‖²`-Lipschitz, because the
+second derivative is symmetric (`LipschitzWith.norm_add_sub_sub_fderiv_sub_add_sub_sub_fderiv_le`).
+These are the estimates that make superposition operators differentiable on Hölder spaces.
 -/
 
 public section
@@ -276,23 +279,42 @@ end CompactFamily
 
 section LipschitzDerivative
 
-/-! ### Taylor remainders of maps with Lipschitz derivatives -/
+/-! ### Taylor remainders of maps with Hölder or Lipschitz derivatives -/
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {g : E → F} {L : ℝ≥0}
+
+/-- **First-order Taylor bound for a Hölder derivative.** If `g` has derivative `g'` within `s`
+and `g'` is `α`-Hölder with constant `H` on `s`, then for a segment from `x` to `x + w` contained
+in `s`, the error of the linear approximation is at most `H ‖w‖^(1 + α)`. -/
+theorem HolderOnWith.norm_image_sub_sub_le_of_hasFDerivWithinAt {s : Set E}
+    {g' : E → E →L[ℝ] F} {H α : ℝ≥0} (hH : HolderOnWith H α g' s)
+    (hg : ∀ y ∈ s, HasFDerivWithinAt g (g' y) s y) {x w : E}
+    (hxw : segment ℝ x (x + w) ⊆ s) :
+    ‖g (x + w) - g x - g' x w‖ ≤ H * ‖w‖ ^ (1 + (α : ℝ)) := by
+  have hx : x ∈ segment ℝ x (x + w) := left_mem_segment ℝ x (x + w)
+  -- On the segment, `g'` stays within `H ‖w‖^α` of `g' x`, so the mean value inequality for a
+  -- derivative minus a fixed linear map bounds the linear remainder from `x` to `x + w`.
+  have hbound : ∀ y ∈ segment ℝ x (x + w), ‖g' y - g' x‖ ≤ H * ‖w‖ ^ (α : ℝ) := by
+    intro y hy
+    have hyx : dist y x ≤ ‖w‖ := by
+      simpa [dist_comm] using segment_subset_closedBall_left x (x + w) hy
+    rw [← dist_eq_norm]
+    exact (hH.dist_le (hxw hy) (hxw hx)).trans (by gcongr)
+  have hmvt := (convex_segment x (x + w)).norm_image_sub_le_of_norm_hasFDerivWithin_le'
+    (fun y hy => (hg y (hxw hy)).mono hxw) hbound hx (right_mem_segment ℝ x (x + w))
+  rw [Real.rpow_add' (norm_nonneg w) (by positivity), Real.rpow_one, mul_comm (‖w‖)]
+  simpa only [add_sub_cancel_left, mul_assoc] using hmvt
 
 /-- The first-order Taylor remainder of a map whose derivative is `L`-Lipschitz is at most
 `L ‖b‖²`. -/
 theorem LipschitzWith.norm_add_sub_sub_fderiv_le (hL : LipschitzWith L (fderiv ℝ g))
     (hg : Differentiable ℝ g) (a b : E) :
     ‖g (a + b) - g a - fderiv ℝ g a b‖ ≤ L * ‖b‖ * ‖b‖ := by
-  have h := (convex_closedBall a ‖b‖).norm_image_sub_le_of_norm_fderiv_le' (C := L * ‖b‖)
-    (φ := fderiv ℝ g a) (x := a) (y := a + b) (fun z _ ↦ hg z) (fun z hz ↦ ?_)
-    (mem_closedBall_self (norm_nonneg b)) (by simp [mem_closedBall, dist_eq_norm])
-  · simpa using h
-  · calc ‖fderiv ℝ g z - fderiv ℝ g a‖ ≤ L * ‖z - a‖ := by
-          simpa [dist_eq_norm] using hL.dist_le_mul z a
-      _ ≤ L * ‖b‖ := by gcongr; simpa [mem_closedBall, dist_eq_norm] using hz
+  have h := (hL.holderWith.holderOnWith univ).norm_image_sub_sub_le_of_hasFDerivWithinAt
+    (fun y _ ↦ (hg y).hasFDerivAt.hasFDerivWithinAt) (subset_univ (segment ℝ a (a + b)))
+  rw [NNReal.coe_one, one_add_one_eq_two, Real.rpow_two, sq, ← mul_assoc] at h
+  exact h
 
 /-- The increment `p ↦ g (p + b) - g p` of a map whose derivative is `L`-Lipschitz is
 `L ‖b‖`-Lipschitz. -/
