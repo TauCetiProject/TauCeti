@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Homology.QuasiIso
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.Algebra.Homology.GradedCochainComplex
+import TauCeti.Algebra.Module.GradedModule.Internal
 
 /-!
 # Quasi-isomorphisms of complexes of modules, on elements
@@ -28,7 +29,9 @@ conditions in all degrees combine into one statement about homogeneous elements
 (`TauCeti.quasiIso_gradedCochainComplexHom_iff`): every relative cycle `(x, y)`, with `dM x = 0`
 and `f x = dN y`, is a relative boundary `(dM u, f u + dN v)`. This is the acyclicity of the
 mapping cone of `f`, written without constructing the cone, and it is the form in which a
-quasi-isomorphism can be propagated along a filtration one generator degree at a time.
+quasi-isomorphism can be propagated along a filtration one generator degree at a time. When the
+gradings come with decompositions, the same condition may be asked of all elements rather than
+homogeneous ones (`TauCeti.quasiIso_gradedCochainComplexHom_iff_forall_exists`).
 
 ## Main results
 
@@ -42,6 +45,8 @@ quasi-isomorphism can be propagated along a filtration one generator degree at a
   quasi-isomorphism.
 * `TauCeti.quasiIso_gradedCochainComplexHom_iff`: quasi-isomorphisms of graded cochain complexes
   are the maps whose relative cycles are relative boundaries.
+* `TauCeti.quasiIso_gradedCochainComplexHom_iff_forall_exists`: the same on all elements, for
+  gradings with decompositions.
 -/
 
 public section
@@ -296,5 +301,40 @@ theorem quasiIso_gradedCochainComplexHom_iff (f : M →ₗ[R] N)
         ∃ u ∈ ℳ n, ∃ v ∈ 𝒩 (n - 1), dM u = x ∧ f u + dN v = y := by
   exact ⟨exists_relative_boundary_of_quasiIso_gradedCochainComplexHom f hf hcomm,
     quasiIso_gradedCochainComplexHom_of_exists_relative_boundary f hf hcomm⟩
+
+/-- **Quasi-isomorphisms of graded cochain complexes, on elements.** For gradings with
+decompositions, the cochain map induced by a degree-preserving map `f` commuting with the
+differentials is a quasi-isomorphism exactly when every relative cycle `(x, y)`, homogeneous or
+not, with `dM x = 0` and `f x = dN y`, is a relative boundary `(dM u, f u + dN v)`. A relative
+cycle splits into homogeneous ones, and the homogeneous components of a relative boundary in the
+right degrees are again one. -/
+theorem quasiIso_gradedCochainComplexHom_iff_forall_exists [DirectSum.Decomposition ℳ]
+    [DirectSum.Decomposition 𝒩] (f : M →ₗ[R] N) (hf : LinearMap.IsHomogeneous f ℳ 𝒩 0)
+    (hcomm : ∀ p (x : ℳ p), dN (f x) = f (dM x)) :
+    QuasiIso (gradedCochainComplexHom (hdeg := hdeg) (hsq := hsq) (hdegN := hdegN)
+        (hsqN := hsqN) f hf hcomm) ↔
+      ∀ x y, dM x = 0 → f x = dN y → ∃ u v, dM u = x ∧ f u + dN v = y := by
+  refine (quasiIso_gradedCochainComplexHom_iff f hf hcomm).trans
+    ⟨fun h x y hx hy ↦ ?_, fun h n x y hx hy hdx hxy ↦ ?_⟩
+  · -- A relative cycle splits into homogeneous relative cycles, which are relative boundaries.
+    obtain ⟨u, v, -, hu, huv⟩ := exists_relative_boundary_of_forall_homogeneous
+      (A := ⊥) (S := ⊥) (T := ⊤) hdeg hdegN hf
+      (fun _ _ hx ↦ by simp [(Submodule.mem_bot R).1 hx])
+      (fun _ _ hx ↦ by simp [(Submodule.mem_bot R).1 hx])
+      (fun _ _ _ ↦ Submodule.mem_top)
+      (fun i x hx y hy hdx _ hxy ↦ by
+        obtain ⟨u, -, v, -, hu, huv⟩ := h (i - 1) x y (by rwa [sub_add_cancel]) hy
+          ((Submodule.mem_bot R).1 hdx) (sub_eq_zero.1 ((Submodule.mem_bot R).1 hxy))
+        exact ⟨u, v, Submodule.mem_top, by simp [hu], by simp [huv]⟩)
+      (x := x) (y := y) ((Submodule.mem_bot R).2 hx) Submodule.mem_top (by simp [hy])
+    exact ⟨u, v, by simpa [sub_eq_zero] using hu, by simpa [sub_eq_zero] using huv⟩
+  · -- The homogeneous components of a relative boundary in the right degrees still work.
+    obtain ⟨u, v, hu, huv⟩ := h x y hdx hxy
+    refine ⟨_, SetLike.coe_mem (DirectSum.decompose ℳ u n), _,
+      SetLike.coe_mem (DirectSum.decompose 𝒩 v (n - 1)), ?_, ?_⟩
+    · rw [hdeg.map_decompose, hu, DirectSum.decompose_of_mem_same _ hx]
+    · rw [hf.map_decompose, hdegN.map_decompose, add_zero, sub_add_cancel, ← Submodule.coe_add,
+        ← DirectSum.add_apply, ← DirectSum.decompose_add, huv,
+        DirectSum.decompose_of_mem_same _ hy]
 
 end TauCeti

@@ -113,42 +113,10 @@ theorem quasiIso_fibrationComparisonCochainMap_iff (M : BrownModel B b H R P ind
         ∃ u' w', M.cocycle.coefficientDifferential
             (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R) u' = u ∧
           M.fibrationComparison p u' +
-            cubicalChainModuleDifferential (MooreReplacement p) H R w' = w := by
-  have hD := M.cocycle.isHomogeneous_coefficientDifferential
-    (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R)
-  have hd := cubicalChainModuleDifferential_isHomogeneous (MooreReplacement p) H R
-  have hΨ := M.isHomogeneous_fibrationComparison (H := H) p
+            cubicalChainModuleDifferential (MooreReplacement p) H R w' = w :=
   -- The coefficient complex is a graded cochain complex only up to unfolding, which `rw` does
   -- not see through; the term-mode `Iff.trans` elaborates up to definitional unfolding.
-  refine ((quasiIso_iff_comp_right _ _).trans (quasiIso_gradedCochainComplexHom_iff _ _ _)).trans
-    ⟨?_, ?_⟩
-  · -- A relative cycle splits into homogeneous relative cycles, which are relative boundaries.
-    intro h u w hu hw
-    obtain ⟨u', w', -, hu', huw'⟩ := exists_relative_boundary_of_forall_homogeneous
-      (A := ⊥) (S := ⊥) (T := ⊤) hD hd hΨ
-      (fun _ _ hx ↦ by simp [(Submodule.mem_bot R).1 hx])
-      (fun _ _ hx ↦ by simp [(Submodule.mem_bot R).1 hx])
-      (fun _ _ _ ↦ Submodule.mem_top)
-      (fun i x hx y hy hdx _ hxy ↦ by
-        obtain ⟨u, -, v, -, hu, huv⟩ := h (i - 1) x y (by rwa [sub_add_cancel]) hy
-          ((Submodule.mem_bot R).1 hdx) (sub_eq_zero.1 ((Submodule.mem_bot R).1 hxy))
-        exact ⟨u, v, Submodule.mem_top, by simp [hu], by simp [huv]⟩)
-      (x := u) (y := w) ((Submodule.mem_bot R).2 hu) Submodule.mem_top (by simp [hw])
-    exact ⟨u', w', by simpa [sub_eq_zero] using hu', by simpa [sub_eq_zero] using huw'⟩
-  · -- The homogeneous components of a relative boundary in the right degrees still work.
-    intro h n x y hx hy hdx hxy
-    obtain ⟨u, v, hu, huv⟩ := h x y hdx hxy
-    refine ⟨_, SetLike.coe_mem (DirectSum.decompose (rowFiniteTotalGrading
-        (cubicalChainModuleGrading (Fiber p b) (MooreLoopSpace B b) R) ind) u n), _,
-      SetLike.coe_mem (DirectSum.decompose (cubicalChainModuleGrading (MooreReplacement p) H R) v
-        (n - 1)), ?_, ?_⟩
-    · rw [hD.map_decompose, hu, DirectSum.decompose_of_mem_same _ hx]
-    · have hdec := congrArg (fun z ↦ (DirectSum.decompose
-        (cubicalChainModuleGrading (MooreReplacement p) H R) z n :
-          cubicalChainModule (MooreReplacement p) H R)) huv
-      simp only [DirectSum.decompose_add, DirectSum.add_apply, Submodule.coe_add,
-        DirectSum.decompose_of_mem_same _ hy] at hdec
-      rw [hΨ.map_decompose, add_zero, ← hdec, decompose_cubicalChainModuleDifferential]
+  (quasiIso_iff_comp_right _ _).trans (quasiIso_gradedCochainComplexHom_iff_forall_exists _ _ _)
 
 /-- The fibration comparison followed by the push-forward along the projection `E' → E` raises no
 degree. -/
@@ -361,7 +329,7 @@ def liftingHomologyIso {p : C(E, B)} {Φ : MooreLiftingFunction p} (hΦ : Φ.IsT
 /-- The isomorphism `TauCeti.BrownModel.liftingHomologyIso` for a transitive lifting function `Φ`
 is compatible with `TauCeti.BrownModel.fibrationHomologyIso` along the map in homology induced by
 transport `C_*(F'_b) → C_*(F)_Φ`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem homologyMap_coefficientCochainComplexMap_liftingHomologyIso_hom {p : C(E, B)}
     {Φ : MooreLiftingFunction p} (hΦ : Φ.IsTransitive) (hpC : range (endpoint p) ⊆ C) (n : ℕ) :
     letI := hΦ.mulAction b
