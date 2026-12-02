@@ -27,7 +27,9 @@ phase-space translations of a symplectic vector space, whose moment maps are not
 More generally, a linear subspace `W ≤ V` acts on `V` by translations, as the Lie group
 `Multiplicative W`. This action is smooth (`Submodule.contMDiffVAdd`), and its fundamental
 vector field of `ξ` is the constant vector field `ξ`, read in `V`
-(`TauCeti.fundamentalVectorField_multiplicative_submodule`). These are the symmetries of
+(`TauCeti.fundamentalVectorField_multiplicative_submodule`), so for a finite-dimensional real
+space these fields are the infinitesimal translations along `W`
+(`TauCeti.InfinitesimalAction.fundamental_multiplicative_submodule`). These are the symmetries of
 cotangent reduction by translations along a subspace.
 
 ## Main results
@@ -38,6 +40,8 @@ cotangent reduction by translations along a subspace.
   translation action form the infinitesimal translation action.
 * `TauCeti.fundamentalVectorField_multiplicative_submodule`: the fundamental vector fields of
   translations along a subspace are constant.
+* `TauCeti.InfinitesimalAction.fundamental_multiplicative_submodule`: the fundamental vector
+  fields of the translation action along a subspace form the infinitesimal translation action.
 -/
 
 public section
@@ -92,6 +96,21 @@ theorem fundamentalVectorField_multiplicative_submodule
       fderiv 𝕜 (fun w : W ↦ W.subtypeL w + x) 0 := mfderiv_eq_fderiv
   rw [h, fderiv_add_const, W.subtypeL.fderiv]
   -- Both sides are `ξ`, read in the model space `V`.
+  rfl
+
+/-- **The infinitesimal action of translations along a subspace.** For a linear subspace `W` of a
+finite-dimensional real normed space `V`, the fundamental vector fields of the action of
+`Multiplicative W` on `V` by translations are the infinitesimal translations `x ↦ ξ` of its abelian
+Lie algebra, read in `W ≤ V`. -/
+theorem InfinitesimalAction.fundamental_multiplicative_submodule {V : Type*}
+    [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V] (W : Submodule ℝ V) :
+    InfinitesimalAction.fundamental 𝓘(ℝ, W) (Multiplicative W) 𝓘(ℝ, V) V =
+      InfinitesimalAction.translation
+        (W.subtype ∘ₗ (tangentSpaceCastModel 𝓘(ℝ, W) (1 : Multiplicative W)).toLinearMap) := by
+  ext ξ x
+  rw [InfinitesimalAction.fundamental_apply, fundamentalVectorField_multiplicative_submodule,
+    InfinitesimalAction.translation_apply]
+  -- Both sides are `ξ`, read in `W ≤ V`.
   rfl
 
 end TauCeti
