@@ -32,7 +32,8 @@ correspondence (`IsProGalois.intermediateFieldEquivClosedSubgroup`,
 `IsProGalois.fixedPoints_fixingSubgroup`, `IsProGalois.fixingSubgroup_fixedPoints`,
 `IsProGalois.finrank_fixedPoints`) and giving unique closed/open embedding restriction maps
 between profinite Galois groups (`IsProGalois.restrictHom`,
-`IsProGalois.isClosedEmbedding_of_smul_eq_smul`, `IsProGalois.isOpenEmbedding_of_smul_eq_smul`).
+`TauCeti.isClosedEmbedding_of_smul_eq_smul_of_isOpen_stabilizer`,
+`IsProGalois.isOpenEmbedding_of_smul_eq_smul`).
 
 ## Main definitions and results
 
@@ -48,8 +49,7 @@ between profinite Galois groups (`IsProGalois.restrictHom`,
   `TauCeti.IsProGalois.exists_continuousMonoidHom_restrict`, `TauCeti.IsProGalois.restrictHom`,
   `TauCeti.IsProGalois.apply_restrictHom_smul`, `TauCeti.IsProGalois.eq_restrictHom`: the unique
   equivariant restriction map along a field embedding.
-* `TauCeti.IsProGalois.isClosedEmbedding_of_smul_eq_smul`,
-  `TauCeti.IsProGalois.range_eq_fixingSubgroup_of_smul_eq_smul`,
+* `TauCeti.IsProGalois.range_eq_fixingSubgroup_of_smul_eq_smul`,
   `TauCeti.IsProGalois.index_range_eq_finrank_of_smul_eq_smul`,
   `TauCeti.IsProGalois.isOpenEmbedding_of_smul_eq_smul`: restriction to a smaller base field is a
   closed embedding onto the fixing subgroup of index `[L : K]`, and an open embedding when `L / K`
@@ -65,7 +65,7 @@ between profinite Galois groups (`IsProGalois.restrictHom`,
 
 Adapted from `New.IsProGalois` in `src/Lib/ClassField/Places/GaloisDefs.lean` and
 `New.toAlgAut_surjective`, `New.exists_apply_smul_eq_of_comp_algebraMap_eq`,
-`New.exists_galois_restrict`, `New.isClosedEmbedding_of_smul_eq_smul`,
+`New.exists_galois_restrict`,
 `New.range_eq_fixingSubgroup_of_smul_eq_smul`, `New.index_range_eq_finrank_of_smul_eq_smul`,
 `New.isOpenEmbedding_galois_restrict`, `New.fixedFieldOf_fixingSubgroup`,
 `New.fixingSubgroup_fixedFieldOf`, `New.finrank_fixedFieldOf`, and
@@ -278,19 +278,6 @@ variable {Γ Γ' : Type*} (K : Type*) {Ω : Type*} [Group Γ] [TopologicalSpace 
   [TopologicalSpace Γ'] [Field K] [Field Ω] [Algebra K Ω] [MulSemiringAction Γ Ω]
   [G : IsProGalois Γ K Ω]
 
-include G in
-/-- A homomorphism `φ : Γ' →* Γ` from a compact group acting faithfully on `Ω` with open point
-stabilizers into a profinite Galois group of `Ω / K`, compatible with both actions, is a closed
-embedding. -/
-theorem isClosedEmbedding_of_smul_eq_smul [SeparatelyContinuousMul Γ'] [CompactSpace Γ']
-    [MulAction Γ' Ω] [FaithfulSMul Γ' Ω] (h_open' : ∀ x : Ω, IsOpen (stabilizer Γ' x : Set Γ'))
-    (φ : Γ' →* Γ) (hφ : ∀ (g : Γ') (x : Ω), φ g • x = g • x) : IsClosedEmbedding φ := by
-  have := G.faithful
-  have h_inj : Injective φ := fun _ _ h_eq ↦
-    FaithfulSMul.eq_of_smul_eq_smul fun x ↦ by rw [← hφ, h_eq, hφ]
-  exact (continuous_of_smul_eq_smul_of_isOpen_stabilizer G.isOpen_stabilizer injective_id h_open'
-    hφ).isClosedEmbedding h_inj
-
 variable (L : Type*) [Field L] [Algebra L Ω] [MulSemiringAction Γ' Ω] [J : IsProGalois Γ' L Ω]
 
 include G J in
@@ -299,7 +286,9 @@ embedding. -/
 theorem isOpenEmbedding_of_smul_eq_smul [Algebra K L] [IsScalarTower K L Ω] [Module.Finite K L]
     (φ : Γ' →* Γ) (hφ : ∀ (g : Γ') (x : Ω), φ g • x = g • x) : IsOpenEmbedding φ := by
   have := J.faithful
-  have h_closedEmb := isClosedEmbedding_of_smul_eq_smul K J.isOpen_stabilizer φ hφ
+  have := G.faithful
+  have h_closedEmb := isClosedEmbedding_of_smul_eq_smul_of_isOpen_stabilizer G.isOpen_stabilizer
+    J.isOpen_stabilizer φ hφ
   have : φ.range.FiniteIndex :=
     ⟨(index_range_eq_finrank_of_smul_eq_smul (K := K) (L := L) φ hφ).trans_ne finrank_pos.ne'⟩
   exact ⟨h_closedEmb.isEmbedding,
