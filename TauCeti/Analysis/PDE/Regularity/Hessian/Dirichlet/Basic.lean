@@ -416,29 +416,6 @@ theorem exists_continuousLinearMap_traceCLM_comp_add_inner_add_mul_of_continuous
       Omega.isOpen.measurableSet
   exact exists_continuousLinearMap_traceCLM_comp_add_inner_add_mul hA hAΛ hb hbβ hc hcγ
 
-/-- If a bounded operator `T : W^{2,p}(Ω) → Lᵖ(Ω)` agrees almost everywhere with
-`u ↦ tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u`, then the equation `L u = f` almost everywhere is the equation
-`T u = f` in `Lᵖ(Ω)`. -/
-theorem eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq
-    {Omega : Opens (WithLp 2 (ℝ × E))}
-    {A : WithLp 2 (ℝ × E) → WithLp 2 (ℝ × E) →L[ℝ] WithLp 2 (ℝ × E)}
-    {b : WithLp 2 (ℝ × E) → WithLp 2 (ℝ × E)} {c : WithLp 2 (ℝ × E) → ℝ}
-    {T : Wkp (volume : Measure (WithLp 2 (ℝ × E))) Omega p 2 →L[ℝ]
-      Lp ℝ p ((volume : Measure (WithLp 2 (ℝ × E))).restrict Omega)}
-    (hT : ∀ u, ∀ᵐ x ∂volume.restrict (Omega : Set (WithLp 2 (ℝ × E))),
-      T u x = traceCLM ℝ (WithLp 2 (ℝ × E)) (A x ∘L iteratedGradient 1 u x) +
-        ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c x * value 2 u x)
-    (u : Wkp (volume : Measure (WithLp 2 (ℝ × E))) Omega p 2)
-    (f : Lp ℝ p ((volume : Measure (WithLp 2 (ℝ × E))).restrict Omega)) :
-    T u = f ↔ ∀ᵐ x ∂volume.restrict (Omega : Set (WithLp 2 (ℝ × E))),
-      traceCLM ℝ (WithLp 2 (ℝ × E)) (A x ∘L iteratedGradient 1 u x) +
-        ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c x * value 2 u x = f x := by
-  refine ⟨fun h => ?_, fun h => Lp.ext ?_⟩
-  · filter_upwards [hT u] with x hx
-    rw [← hx, h]
-  · filter_upwards [hT u, h] with x h₁ h₂
-    rw [h₁, h₂]
-
 /-- **The a priori estimate for the Dirichlet problem** (Gilbarg–Trudinger, Lemma 9.17). Let
 `Ω ⊆ ℝ × E` be a bounded open set with `C^{1,1}` boundary: near each boundary point, in rigid
 coordinates, `Ω` lies above the graph of a differentiable function with locally Lipschitz
@@ -575,11 +552,7 @@ private theorem exists_norm_le_mul_norm_hessianTraceL (hp : 1 < p) (hp_top : p �
     exact isClosed_iInter fun ξ => isClosed_le continuous_const
       ((continuous_id.clm_apply continuous_const).inner continuous_const)
   -- The Banach space `M = W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` and the family `A ↦ tr (A ∘ D²·)` on it.
-  set M : Submodule ℝ (Wkp (volume : Measure (WithLp 2 (ℝ × E))) Omega p 2) :=
-    (w1p0Submodule volume Omega p).toSubmodule.comap (firstOrderL 1).toLinearMap
-  have hM : ∀ u, u ∈ M ↔ firstOrder 1 u ∈ w1p0Submodule volume Omega p := fun u => by
-    rw [Submodule.mem_comap, ContinuousLinearMap.coe_coe, firstOrderL_apply,
-      ClosedSubmodule.mem_toSubmodule_iff]
+  set M := dirichletSubmodule (volume : Measure (WithLp 2 (ℝ × E))) Omega p 1
   have hLc : Continuous fun A : WithLp 2 (ℝ × E) →L[ℝ] WithLp 2 (ℝ × E) =>
       (hessianTraceL (p := p) Omega A).comp M.subtypeL :=
     (continuous_hessianTraceL Omega).clm_comp continuous_const
@@ -592,13 +565,13 @@ private theorem exists_norm_le_mul_norm_hessianTraceL (hp : 1 < p) (hp_top : p �
       (ae_of_all _ fun _ => by simp) (c := 0) (γ := 0) aestronglyMeasurable_const
       (ae_of_all _ fun _ => by simp) (ae_of_all _ fun _ => le_rfl)
     refine ⟨C, fun u => ?_⟩
-    simpa using hC u _ ((hM u).1 u.property)
+    simpa using hC u _ (mem_dirichletSubmodule.1 u.property)
       ((coeFn_hessianTraceL Omega A (u : Wkp (volume : Measure (WithLp 2 (ℝ × E))) Omega p 2)).mono
         fun x hx => by simp only [Pi.zero_apply, inner_zero_left, zero_mul, add_zero, hx])
   exact ⟨C, fun A hA hAΛ u hu => by
     -- `mem_closedBall_zero_iff` does not unify with the operator norm here; `dist` does.
     have hAK : A ∈ K := ⟨hA, mem_closedBall.2 ((dist_zero_right A).le.trans hAΛ)⟩
-    simpa using hC A hAK ⟨u, (hM u).2 hu⟩⟩
+    simpa using hC A hAK ⟨u, mem_dirichletSubmodule.2 hu⟩⟩
 
 /-- **The a priori estimate, uniformly in the coefficients** (Gilbarg–Trudinger, Lemma 9.17, for
 constant coefficients). Let `Ω ⊆ ℝ × E` be a bounded open set with `C^{1,1}` boundary, as in

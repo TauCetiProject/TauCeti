@@ -12,6 +12,7 @@ import TauCeti.Analysis.Normed.Operator.MethodOfContinuity
 import TauCeti.Analysis.PDE.DirichletProblem
 import TauCeti.Analysis.PDE.Regularity.CurvedBoundary
 import TauCeti.Analysis.PDE.WeakLaplacian
+import TauCeti.Analysis.Sobolev.LipschitzDomain.GraphPatch
 import TauCeti.Analysis.Sobolev.Wkp.Laplacian
 import TauCeti.Analysis.Sobolev.Wkp.LinearIsometry
 
@@ -74,32 +75,6 @@ open Wkp
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {p : ℝ≥0∞} [Fact (1 ≤ p)]
   {Omega : Opens (WithLp 2 (ℝ × E))}
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The `C^{1,1}` boundary charts of `Ω ⊆ ℝ × E`, composed with a linear isometry `g`, are
-`C^{1,1}` boundary charts of the isometric copy `g Ω = g⁻¹⁻¹(Ω)`. -/
-private theorem exists_affineIsometryEquiv_of_mem_frontier_preimage {F : Type*}
-    [NormedAddCommGroup F] [InnerProductSpace ℝ F] (g : WithLp 2 (ℝ × E) ≃ₗᵢ[ℝ] F)
-    (hbdry : ∀ x ∈ frontier (Omega : Set (WithLp 2 (ℝ × E))),
-      ∃ (e : WithLp 2 (ℝ × E) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (φ : E → ℝ) (h₀ r₀ : ℝ),
-        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ φ 0 = 0 ∧ Differentiable ℝ φ ∧
-          LocallyLipschitz (fderiv ℝ φ) ∧
-          ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Omega ↔ φ z.snd < z.fst))
-    {y : F} (hy : y ∈ frontier (g.symm ⁻¹' (Omega : Set (WithLp 2 (ℝ × E))))) :
-    ∃ (e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (γ : E → ℝ) (h₀ r₀ : ℝ),
-      e y = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ γ 0 = 0 ∧ Differentiable ℝ γ ∧
-        LocallyLipschitz (fderiv ℝ γ) ∧
-        ∀ z ∈ normalCylinder h₀ r₀, (g.symm (e.symm z) ∈ Omega ↔ γ z.snd < z.fst) := by
-  have hy' : g.symm y ∈ frontier (Omega : Set (WithLp 2 (ℝ × E))) := by
-    have h := g.symm.toHomeomorph.preimage_frontier (Omega : Set (WithLp 2 (ℝ × E)))
-    rw [LinearIsometryEquiv.coe_toHomeomorph] at h
-    rw [← mem_preimage, h]
-    exact hy
-  obtain ⟨e, γ, h₀, r₀, hey, hh₀, hr₀, hγ0, hγ, hDγ, hgraph⟩ := hbdry _ hy'
-  refine ⟨g.symm.toAffineIsometryEquiv.trans e, γ, h₀, r₀, hey, hh₀, hr₀, hγ0, hγ, hDγ,
-    fun z hz => ?_⟩
-  rw [← hgraph z hz]
-  exact iff_of_eq (congrArg (· ∈ Omega) (g.symm.toAffineIsometryEquiv.apply_symm_apply _))
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- On a bounded open set `Ω' ⊆ ℝⁿ⁺¹` with `C^{1,1}` boundary, the Dirichlet problem `Δu = f`,
@@ -169,10 +144,8 @@ private theorem exists_firstOrder_mem_w1p0Submodule_and_trace_iteratedGradient_a
       ∀ᵐ x ∂volume.restrict (Omega : Set (WithLp 2 (ℝ × E))),
         LinearMap.trace ℝ (WithLp 2 (ℝ × E)) (iteratedGradient 1 u x) = f x := by
   -- A linear isometry `g` onto a Euclidean space, and the copy `Ω' = g Ω`.
-  have hdim : finrank ℝ (WithLp 2 (ℝ × E)) = finrank ℝ E + 1 := by
-    rw [(WithLp.linearEquiv 2 ℝ (ℝ × E)).finrank_eq, finrank_prod, finrank_self, add_comm]
   set g : WithLp 2 (ℝ × E) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (finrank ℝ E + 1)) :=
-    ((stdOrthonormalBasis ℝ (WithLp 2 (ℝ × E))).reindex (finCongr hdim)).repr
+    (euclideanSpaceIsometryWithLpProd rfl).symm
   set Ω' : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E + 1))) :=
     ⟨g.symm ⁻¹' Omega, Omega.isOpen.preimage g.symm.continuous⟩
   have hΩΩ' : (Omega : Set (WithLp 2 (ℝ × E))) = g ⁻¹' Ω' := by
@@ -182,10 +155,8 @@ private theorem exists_firstOrder_mem_w1p0Submodule_and_trace_iteratedGradient_a
   have hg' : MeasurePreserving g.symm (volume.restrict (Ω' : Set _))
       (volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))) :=
     g.symm.measurePreserving.restrict_preimage Omega.isOpen.measurableSet
-  have hΩ'b : Bornology.IsBounded (Ω' : Set (EuclideanSpace ℝ (Fin (finrank ℝ E + 1)))) := by
-    obtain ⟨R, hR⟩ := isBounded_iff_forall_norm_le.1 hΩ
-    exact isBounded_iff_forall_norm_le.2 ⟨R, fun y hy => by
-      simpa using hR (g.symm y) (by simpa [Ω'] using hy)⟩
+  have hΩ'b : Bornology.IsBounded (Ω' : Set (EuclideanSpace ℝ (Fin (finrank ℝ E + 1)))) :=
+    g.symm.antilipschitzWith.isBounded_preimage hΩ
   -- The carrier of `Ω'` is `g⁻¹⁻¹(Ω)` by definition, so the charts of `Ω` transport to `Ω'`.
   obtain ⟨w, hw0, hw⟩ :=
     exists_lowerOrder_mem_w1p0Submodule_and_trace_iteratedGradient_ae_eq_of_euclidean hΩ'b
@@ -401,37 +372,24 @@ theorem existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_inner_ad
   have hT₀' : ∀ u, ∀ᵐ x ∂volume.restrict (Omega : Set (WithLp 2 (ℝ × E))),
       T₀ u x = LinearMap.trace ℝ (WithLp 2 (ℝ × E)) (iteratedGradient 1 u x) :=
     fun u => (hT₀ u).mono fun x hx => by simpa using hx
-  -- The Banach space `M = W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` and the segment `t ↦ (1 - t) T₀ + t T₁` on it.
-  set M : Submodule ℝ (Wkp (volume : Measure (WithLp 2 (ℝ × E))) Omega p 2) :=
-    (w1p0Submodule volume Omega p).toSubmodule.comap (firstOrderL 1).toLinearMap
-  have hM : ∀ u, u ∈ M ↔ firstOrder 1 u ∈ w1p0Submodule volume Omega p := fun u => by
-    rw [Submodule.mem_comap, ContinuousLinearMap.coe_coe, firstOrderL_apply,
-      ClosedSubmodule.mem_toSubmodule_iff]
-  have : CompleteSpace M :=
-    ((w1p0Submodule volume Omega p).isClosed.preimage (firstOrderL 1).continuous).completeSpace_coe
-  set T : ℝ → M →L[ℝ] Lp ℝ p ((volume : Measure (WithLp 2 (ℝ × E))).restrict Omega) :=
-    fun t => (AffineMap.lineMap T₀ T₁ t).comp M.subtypeL
-  have hTc : Continuous T := AffineMap.lineMap_continuous.clm_comp continuous_const
-  obtain ⟨C, hC⟩ := isCompact_Icc.exists_forall_norm_le_mul_norm_apply hTc.continuousOn
+  -- The estimate along the segment `t ↦ (1 - t) T₀ + t T₁` on `W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)`.
+  set M := dirichletSubmodule (volume : Measure (WithLp 2 (ℝ × E))) Omega p 1
+  have hC : ∀ t ∈ Icc (0 : ℝ) 1, ∃ C : ℝ, ∀ u ∈ M, ‖u‖ ≤ C * ‖AffineMap.lineMap T₀ T₁ t u‖ :=
     fun t ht => by
       obtain ⟨C, hC⟩ := exists_norm_le_mul_norm_lineMap_apply hp hp_top hΩ hbdry hcont hell
         hb hbβ hc hcγ hc0 hT₀' hT₁ ht
-      exact ⟨C, fun u => hC u ((hM u).1 u.property)⟩
-  -- The Laplacian is onto, and by the method of continuity so is `L`.
-  have hsurj₀ : Function.Surjective (T 0) := by
-    simpa [T] using surjective_comp_subtypeL_of_forall_norm_le hp_top hΩ hbdry hT₀' hM
-      (by simpa [T] using hC 0 (left_mem_Icc.2 zero_le_one))
-  obtain ⟨u, hu⟩ := (isPreconnected_Icc.surjective_iff_of_forall_norm_le hTc.continuousOn hC
-    (left_mem_Icc.2 zero_le_one) (right_mem_Icc.2 zero_le_one)).1 hsurj₀ f
-  have hTu : T₁ u = f := by simpa [T] using hu
-  refine ⟨u, ⟨(hM u).1 u.property, ?_⟩, fun v ⟨hv0, hv⟩ => ?_⟩
-  · exact (eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq hT₁ u f).1 hTu
-  -- Uniqueness: `v - u ∈ M` and `T₁ (v - u) = 0`.
-  have hTv : T₁ v = f := (eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq hT₁ v f).2 hv
-  have h := hC 1 (right_mem_Icc.2 zero_le_one) ⟨v - u, M.sub_mem ((hM v).2 hv0) u.property⟩
-  simp only [T, AffineMap.lineMap_apply_one, ContinuousLinearMap.comp_apply,
-    Submodule.subtypeL_apply, map_sub, hTv, hTu, sub_self, norm_zero, mul_zero] at h
-  exact sub_eq_zero.1 (Subtype.ext_iff.1 (norm_le_zero_iff.1 h))
+      exact ⟨C, fun u hu => hC u (mem_dirichletSubmodule.1 hu)⟩
+  -- The Laplacian is onto, and by the method of continuity `L` is bijective.
+  have hsurj₀ : ∀ g, ∃ u ∈ M, T₀ u = g := fun g => by
+    obtain ⟨C, hC₀⟩ := hC 0 (left_mem_Icc.2 zero_le_one)
+    obtain ⟨u, hu⟩ := surjective_comp_subtypeL_of_forall_norm_le hp_top hΩ hbdry hT₀'
+      (fun _ => mem_dirichletSubmodule) (fun u => by simpa using hC₀ u u.property) g
+    exact ⟨u, u.property, hu⟩
+  obtain ⟨u, ⟨hu0, hu⟩, huniq⟩ :=
+    ContinuousLinearMap.existsUnique_mem_apply_eq_of_forall_norm_le_lineMap M hC hsurj₀ f
+  refine ⟨u, ⟨mem_dirichletSubmodule.1 hu0,
+    (eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq hT₁ u f).1 hu⟩, fun v ⟨hv0, hv⟩ => huniq v
+    ⟨mem_dirichletSubmodule.2 hv0, (eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq hT₁ v f).2 hv⟩⟩
 
 end TauCeti
 

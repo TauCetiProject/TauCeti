@@ -47,6 +47,8 @@ Sobolev functions and density results comparing different domains are not proved
   and its complete normed-space type.
 * `TauCeti.Wkp0.ofTestFunctionₗ` and `TauCeti.Wkp0.lowerOrderL`: the dense test-function
   inclusion and the lower-order projection with zero-boundary codomains.
+* `TauCeti.Wkp.dirichletSubmodule`: the closed subspace `W^{k+1,p}(Ω) ∩ W^{1,p}_0(Ω)` of functions
+  with zero boundary values, the domain of the Dirichlet problem in `W^{2,p}`.
 * `TauCeti.wkp0Submodule_subset_of_isClosed`: the closure induction principle used to extend a
   closed property from test functions to `W^{k,p}_0(Ω)`.
 
@@ -432,6 +434,32 @@ theorem Wkp.firstOrder_mem_w1p0Submodule_of_value_ae_eq {k : ℕ} {u : Wkp mu Om
     rw [Wkp.value_firstOrder]
     exact h.symm
   exact hu ▸ hv
+
+/-- The closed subspace `W^{k+1,p}(Ω) ∩ W^{1,p}_0(Ω)` of `W^{k+1,p}(Ω)`: the functions whose
+first-order part has zero boundary values, the homogeneous Dirichlet condition. For `k = 1` it is
+the space `W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` of strong solutions of the Dirichlet problem for
+second-order equations. It is larger than `W^{k+1,p}_0(Ω)` (`TauCeti.wkp0Submodule`), which also
+asks the derivatives to vanish on the boundary. -/
+def Wkp.dirichletSubmodule (mu : Measure E) [mu.IsAddHaarMeasure] (Omega : Opens E)
+    (p : ENNReal) [Fact (1 ≤ p)] (k : ℕ) : Submodule ℝ (Wkp mu Omega p (k + 1)) :=
+  (w1p0Submodule mu Omega p).toSubmodule.comap (Wkp.firstOrderL k).toLinearMap
+
+/-- A function lies in `W^{k+1,p}(Ω) ∩ W^{1,p}_0(Ω)` exactly when its first-order part lies in
+`W^{1,p}_0(Ω)`. -/
+-- The dependent successor index prevents this rule from matching in `simp`.
+theorem Wkp.mem_dirichletSubmodule {k : ℕ} {u : Wkp mu Omega p (k + 1)} :
+    u ∈ Wkp.dirichletSubmodule mu Omega p k ↔ Wkp.firstOrder k u ∈ w1p0Submodule mu Omega p := by
+  rw [Wkp.dirichletSubmodule, Submodule.mem_comap, ContinuousLinearMap.coe_coe,
+    Wkp.firstOrderL_apply, ClosedSubmodule.mem_toSubmodule_iff]
+
+/-- `W^{k+1,p}(Ω) ∩ W^{1,p}_0(Ω)` is closed in `W^{k+1,p}(Ω)`. -/
+theorem Wkp.isClosed_dirichletSubmodule (k : ℕ) :
+    IsClosed (Wkp.dirichletSubmodule mu Omega p k : Set (Wkp mu Omega p (k + 1))) :=
+  (w1p0Submodule mu Omega p).isClosed.preimage (Wkp.firstOrderL k).continuous
+
+/-- `W^{k+1,p}(Ω) ∩ W^{1,p}_0(Ω)` is complete. -/
+instance (k : ℕ) : CompleteSpace (Wkp.dirichletSubmodule mu Omega p k) :=
+  (Wkp.isClosed_dirichletSubmodule k).completeSpace_coe
 
 /-- The Sobolev space `W^{k,p}_0(Ω)`, the closure of `C_c^∞(Ω)` in `W^{k,p}(Ω)`. -/
 noncomputable abbrev Wkp0 (mu : Measure E) [mu.IsAddHaarMeasure] (Omega : Opens E)
