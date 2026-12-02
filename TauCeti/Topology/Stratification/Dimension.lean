@@ -86,8 +86,7 @@ variable {Y B Y₁ B₁ Y₂ B₂ : Set X} {n n₁ n₂ : ℤ}
 
 /-- **Interior charts at interior points.** A point `x ∈ Y \ B` of a manifold with boundary
 `(Y, B)` of dimension `n` lies in the source of a chart of `Y` with values in `ℝⁿ` whose source
-misses `B`. If the chart at `x` is a boundary chart, its restriction to the open half `0 < x₀` of
-the half-space is one. -/
+misses `B`. -/
 theorem exists_openPartialHomeomorph_of_notMem (h : IsManifoldBoundaryPair Y B n) {x : X}
     (hx : x ∈ Y) (hxB : x ∉ B) :
     ∃ m : ℕ, (m : ℤ) = n ∧ ∃ e : OpenPartialHomeomorph Y (EuclideanSpace ℝ (Fin m)),
@@ -255,9 +254,7 @@ private theorem diff_subset_of_lt {s : S} (hst : s < t) :
   fun _ hy ↦ ⟨hy.1.1, lt_of_le_of_lt hy.1.2 hst⟩
 
 /-- **The dimension increases strictly along the strata above a point.** In a cell-like
-stratification on `U`, if `x ∈ U` and `σ x < t` then `dim (σ x) < dim t`: the interior of the
-closed stratum of `x` is a manifold of dimension `dim (σ x)` inside the boundary of the closed
-stratum of `t`, of dimension `dim t - 1`. -/
+stratification on `U`, if `x ∈ U` and `σ x < t` then `dim (σ x) < dim t`. -/
 theorem dim_lt_of_lt (h : IsCellLikeOn σ U dim) (hx : x ∈ U) (ht : σ x < t) :
     dim (σ x) < dim t :=
   (isCellLikeOn_iff.1 h (σ x)).lt_of_diff_subset (isCellLikeOn_iff.1 h t) (diff_subset_of_lt ht)
