@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.LocalizedModule.IsLocalization
 public import TauCeti.Algebra.Module.LocalizedModule.Sequential
-public import TauCeti.RingTheory.Polynomial.Cyclotomic.LocalizationDenominators
+public import TauCeti.RingTheory.Polynomial.Cyclotomic.Localization.Denominators
 
 /-!
 # The localization inverting all `X ^ m - 1`

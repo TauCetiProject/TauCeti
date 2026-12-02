@@ -77,11 +77,8 @@ theorem localizationSequentialCocone_ι_app_zero :
     (f.localizationSequentialCocone a).ι.app 0 = ModuleCat.ofHom f := by
   apply ConcreteCategory.hom_ext
   intro x
-  calc
-    (show N from (f.localizationSequentialCocone a).ι.app 0 x) =
-        mk' f x (∏ k ∈ Finset.range 0, a k) := localizationSequentialCocone_ι_app f a 0 x
-    _ = f x := by rw [prod_range_zero, mk'_one]
-    _ = ModuleCat.ofHom f x := (ModuleCat.ofHom_apply f x).symm
+  simpa only [localizationSequentialCocone_ι_app, prod_range_zero, mk'_one] using
+    (ModuleCat.ofHom_apply f x).symm
 
 /-- The localization cocone is colimiting when every denominator divides a finite product of
 terms starting at each index. Divisibility is in the coefficient ring. -/
