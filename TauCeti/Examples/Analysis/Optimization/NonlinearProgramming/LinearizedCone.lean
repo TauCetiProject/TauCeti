@@ -25,8 +25,10 @@ Two feasible sets on which the tangent cone is strictly smaller than the lineari
   line `{d | d.2 = 0}`, while the tangent cone is the half-line `{d | 0 ≤ d.1 ∧ d.2 = 0}`.
 
 In both cases the inclusion `posTangentConeAt (feasibleSet g h) x ⊆ linearizedCone g h x` also
-supplies the upper bound on the tangent cone, applied to auxiliary constraints describing a
-larger feasible set.
+supplies the upper bound on the tangent cone. For `{x ^ 2 ≤ 0}` it is applied to the equality
+constraint `x = 0`, which cuts out the same set. For the cusp it is applied to the original
+constraints, giving `d.2 = 0`, and to the single constraint `-x.1 ≤ 0`, which cuts out a larger
+set, giving `0 ≤ d.1`.
 -/
 
 open Set Filter Topology TauCeti.NonlinearProgramming
