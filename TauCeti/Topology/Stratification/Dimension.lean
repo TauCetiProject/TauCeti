@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.Stratification.CellLike
 import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain
+import TauCeti.Geometry.Manifold.Boundary.Model
 import TauCeti.Geometry.Manifold.IsManifold.Interior.Chart
 
 /-!
@@ -27,16 +28,17 @@ boundary `(Y₁, B₁)` of dimension `n₁` lies in the boundary `B₂` and `x �
 * **Dimension.** Then `n₁ < n₂`
   (`TauCeti.IsManifoldBoundaryPair.lt_of_diff_subset`): near `x` the boundary `B₂` is read by a
   boundary chart of `(Y₂, B₂)` as an open subset of the hyperplane `ℝ^(n₂ - 1)`
-  (`TauCeti.IsManifoldBoundaryPair.exists_isOpen_continuousOn_injOn_of_mem`), while `x` has a
-  neighbourhood in `Y₁ \ B₁` which is a copy of an open subset of `ℝ^n₁`
+  (`TauCeti.IsManifoldBoundaryPair.exists_isOpen_continuousOn_injOn_of_mem`), while a continuous
+  injection from a nonempty open subset of `ℝ^n₁` into `Y₁ \ B₁` passes through `x`
   (`TauCeti.IsManifoldBoundaryPair.exists_isOpen_continuousOn_injOn_mapsTo`), read through a chart
   whose source misses `B₁`
   (`TauCeti.IsManifoldBoundaryPair.exists_openPartialHomeomorph_of_notMem`; a boundary chart at `x`
   restricts to one on the open half `0 < x₀`), and a continuous
   injection of a nonempty open subset of `ℝ^n₁` into `ℝ^(n₂ - 1)` forces `n₁ ≤ n₂ - 1`
   (`IsOpen.finrank_le_of_continuousOn_of_injOn`).
-* **Codimension one.** If moreover `n₁ + 1 = n₂`, the copy of the open subset of `ℝ^n₁` in the
-  hyperplane is open, by invariance of domain, so near `x` every point of `B₂` lies in `Y₁ \ B₁`
+* **Codimension one.** If moreover `n₁ + 1 = n₂`, the image in the hyperplane of the open subset
+  of `ℝ^n₁` under this continuous injection is open, by invariance of domain, so near `x` every
+  point of `B₂` lies in `Y₁ \ B₁`
   (`TauCeti.IsManifoldBoundaryPair.exists_isOpen_inter_subset_diff`).
 
 For a cell-like stratification, on a part `U` of `X` (`TauCeti.IsCellLikeOn`), the interior of the
@@ -74,30 +76,6 @@ public section
 open Set Module
 open scoped Manifold
 
-/-- **Invariance of dimension for continuous injections.** If a map between finite-dimensional
-real normed spaces `E` and `F` is continuous and injective on a nonempty open subset of `E`, then
-`finrank ℝ E ≤ finrank ℝ F`. -/
-theorem IsOpen.finrank_le_of_continuousOn_of_injOn {E F : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
-    [FiniteDimensional ℝ F] {U : Set E} (hU : IsOpen U) (hne : U.Nonempty) {f : E → F}
-    (hf : ContinuousOn f U) (hinj : InjOn f U) : finrank ℝ E ≤ finrank ℝ F := by
-  by_contra! h
-  -- Include `F` in `E` as a proper subspace `ι(F)`. By invariance of domain the image of `U` in
-  -- `ι(F)` is open in `E`, so `ι(F)` has an interior point and is all of `E`.
-  obtain ⟨ι, hι⟩ := finrank_le_iff_exists_linearMap.1 h.le
-  have hopen : IsOpen ((ι ∘ f) '' U) :=
-    hU.image_of_continuousOn_of_injOn (E := E) (F := E) (M := E) (N := E)
-      (ι.continuous_of_finiteDimensional.comp_continuousOn hf) (hι.comp_injOn hinj) rfl
-  obtain ⟨x, hx⟩ := hne
-  have hsub : (ι ∘ f) '' U ⊆ LinearMap.range ι := by
-    rintro _ ⟨y, -, rfl⟩
-    exact LinearMap.mem_range_self ι (f y)
-  have htop : LinearMap.range ι = ⊤ := Submodule.eq_top_of_nonempty_interior' _
-    ⟨_, interior_mono hsub (hopen.interior_eq.symm ▸ mem_image_of_mem _ hx)⟩
-  have hrank := LinearMap.finrank_range_of_inj hι
-  rw [htop, finrank_top] at hrank
-  exact h.ne hrank.symm
-
 namespace TauCeti
 
 variable {X : Type*} [TopologicalSpace X]
@@ -126,10 +104,10 @@ theorem exists_openPartialHomeomorph_of_notMem (h : IsManifoldBoundaryPair Y B n
   · obtain ⟨hz, h0⟩ := (hsrc z).1 hz
     exact h0.ne' ((heB z hz).1 hzB)
 
-/-- **Euclidean neighbourhoods of interior points.** Let `(Y, B)` be a manifold with boundary of
-dimension `n` and `x ∈ Y \ B`. Inside every open neighbourhood `O` of `x` lies a copy through `x`
-of an open subset `V` of `ℝⁿ` avoiding `B`: a map `φ`, continuous and injective on `V`, sending `V`
-into `(Y ∩ O) \ B` and a point of `V` to `x`. -/
+/-- **Continuous injections from open subsets of `ℝⁿ` through interior points.** Let `(Y, B)` be a
+manifold with boundary of dimension `n` and `x ∈ Y \ B`. Inside every open neighbourhood `O` of `x`
+lies the image of an open subset `V` of `ℝⁿ` under a continuous injection avoiding `B`: a map `φ`,
+continuous and injective on `V`, sending `V` into `(Y ∩ O) \ B` and a point of `V` to `x`. -/
 theorem exists_isOpen_continuousOn_injOn_mapsTo (h : IsManifoldBoundaryPair Y B n) {x : X}
     (hx : x ∈ Y) (hxB : x ∉ B) {O : Set X} (hO : IsOpen O) (hxO : x ∈ O) :
     ∃ m : ℕ, (m : ℤ) = n ∧ ∃ V : Set (EuclideanSpace ℝ (Fin m)), IsOpen V ∧
@@ -177,12 +155,10 @@ theorem exists_isOpen_continuousOn_injOn_of_mem (h : IsManifoldBoundaryPair Y B 
     rw [hlift y hy.2, ← hOe]
     exact hy.1
   -- The coordinates along the hyperplane `x₀ = 0` of the half-space.
-  let bdry : EuclideanHalfSpace (m + 1) → EuclideanSpace ℝ (Fin m) :=
-    fun p ↦ WithLp.toLp 2 fun i ↦ p.val i.succ
-  have hbdry : Continuous bdry := (PiLp.continuous_toLp 2 _).comp
-    (continuous_pi fun i ↦ (PiLp.continuous_apply 2 _ i.succ).comp continuous_subtypeVal)
-  refine ⟨m, hm, O, hO, by simpa [← hOe] using hxe, fun y ↦ bdry (e (lift y)),
-    hbdry.comp_continuousOn (e.continuousOn.comp (hliftc.mono inter_subset_right) hsrc), ?_⟩
+  refine ⟨m, hm, O, hO, by simpa [← hOe] using hxe,
+    fun y ↦ EuclideanHalfSpace.boundaryProj m (e (lift y)),
+    EuclideanHalfSpace.continuous_boundaryProj.comp_continuousOn
+      (e.continuousOn.comp (hliftc.mono inter_subset_right) hsrc), ?_⟩
   intro y hy z hz hyz
   have hy0 := (heB _ (hsrc y ⟨hy.1, h.subset hy.2⟩)).1
     (by rw [hlift y (h.subset hy.2)]; exact hy.2)
@@ -190,14 +166,33 @@ theorem exists_isOpen_continuousOn_injOn_of_mem (h : IsManifoldBoundaryPair Y B 
     (by rw [hlift z (h.subset hz.2)]; exact hz.2)
   -- Two points of the hyperplane with the same coordinates along it are equal.
   have heq : e (lift y) = e (lift z) := by
-    apply Subtype.ext
-    ext i
-    refine Fin.cases ?_ (fun j ↦ ?_) i
-    · rw [hy0, hz0]
-    · simpa [bdry] using congrArg (· j) hyz
+    rw [← EuclideanHalfSpace.boundaryParam_boundaryProj hy0,
+      ← EuclideanHalfSpace.boundaryParam_boundaryProj hz0]
+    simpa using congrArg (EuclideanHalfSpace.boundaryParam m) hyz
   have := e.injOn (hsrc y ⟨hy.1, h.subset hy.2⟩) (hsrc z ⟨hz.1, h.subset hz.2⟩) heq
   rw [hlift y (h.subset hy.2), hlift z (h.subset hz.2)] at this
   exact congrArg Subtype.val this
+
+/-- Let `(Y₁, B₁)` and `(Y₂, B₂)` be manifolds with boundary of dimensions `n₁` and `n₂` whose
+interior `Y₁ \ B₁` lies in the boundary `B₂`, and let `x ∈ Y₁ \ B₁`. Near `x` the boundary
+coordinates `G` of `(Y₂, B₂)` along the hyperplane `ℝ^(n₂ - 1)` read a continuous injection `φ` from
+an open subset `V` of `ℝ^n₁` into `Y₁ \ B₁` through `x` as a continuous injection `G ∘ φ`. -/
+private theorem exists_continuousOn_injOn_comp (h₁ : IsManifoldBoundaryPair Y₁ B₁ n₁)
+    (h₂ : IsManifoldBoundaryPair Y₂ B₂ n₂) (hsub : Y₁ \ B₁ ⊆ B₂) {x : X} (hx : x ∈ Y₁)
+    (hxB : x ∉ B₁) :
+    ∃ m₁ m₂ : ℕ, (m₁ : ℤ) = n₁ ∧ (m₂ + 1 : ℤ) = n₂ ∧ ∃ O : Set X, IsOpen O ∧
+      ∃ G : X → EuclideanSpace ℝ (Fin m₂), ContinuousOn G (O ∩ Y₂) ∧ InjOn G (O ∩ B₂) ∧
+      ∃ V : Set (EuclideanSpace ℝ (Fin m₁)), IsOpen V ∧ ∃ φ : EuclideanSpace ℝ (Fin m₁) → X,
+        MapsTo φ V (Y₁ \ B₁) ∧ MapsTo φ V (O ∩ B₂) ∧ x ∈ φ '' V ∧
+        ContinuousOn (G ∘ φ) V ∧ InjOn (G ∘ φ) V := by
+  obtain ⟨m₂, hm₂, O, hO, hxO, G, hGc, hGinj⟩ :=
+    h₂.exists_isOpen_continuousOn_injOn_of_mem (hsub ⟨hx, hxB⟩)
+  obtain ⟨m₁, hm₁, V, hV, φ, hφc, hφinj, hφV, hxV⟩ :=
+    h₁.exists_isOpen_continuousOn_injOn_mapsTo hx hxB hO hxO
+  have hmaps : MapsTo φ V (O ∩ B₂) := fun v hv ↦ ⟨(hφV hv).1.2, hsub ⟨(hφV hv).1.1, (hφV hv).2⟩⟩
+  exact ⟨m₁, m₂, hm₁, hm₂, O, hO, G, hGc, hGinj, V, hV, φ,
+    fun v hv ↦ ⟨(hφV hv).1.1, (hφV hv).2⟩, hmaps, hxV,
+    hGc.comp hφc fun v hv ↦ ⟨(hmaps hv).1, h₂.subset (hmaps hv).2⟩, hGinj.comp hφinj hmaps⟩
 
 /-- **A manifold inside a boundary has smaller dimension.** Let `(Y₁, B₁)` and `(Y₂, B₂)` be
 manifolds with boundary of dimensions `n₁` and `n₂` whose interior `Y₁ \ B₁` lies in the boundary
@@ -205,14 +200,10 @@ manifolds with boundary of dimensions `n₁` and `n₂` whose interior `Y₁ \ B
 theorem lt_of_diff_subset (h₁ : IsManifoldBoundaryPair Y₁ B₁ n₁)
     (h₂ : IsManifoldBoundaryPair Y₂ B₂ n₂) (hsub : Y₁ \ B₁ ⊆ B₂) {x : X} (hx : x ∈ Y₁)
     (hxB : x ∉ B₁) : n₁ < n₂ := by
-  obtain ⟨m₂, hm₂, O, hO, hxO, G, hGc, hGinj⟩ :=
-    h₂.exists_isOpen_continuousOn_injOn_of_mem (hsub ⟨hx, hxB⟩)
-  obtain ⟨m₁, hm₁, V, hV, φ, hφc, hφinj, hφV, v₀, hv₀, -⟩ :=
-    h₁.exists_isOpen_continuousOn_injOn_mapsTo hx hxB hO hxO
-  -- The boundary coordinates of the copy of `V` give a continuous injection `V → ℝ^m₂`.
-  have hmaps : MapsTo φ V (O ∩ B₂) := fun v hv ↦ ⟨(hφV hv).1.2, hsub ⟨(hφV hv).1.1, (hφV hv).2⟩⟩
-  have hle := hV.finrank_le_of_continuousOn_of_injOn ⟨v₀, hv₀⟩
-    (hGc.comp hφc fun v hv ↦ ⟨(hmaps hv).1, h₂.subset (hmaps hv).2⟩) (hGinj.comp hφinj hmaps)
+  obtain ⟨m₁, m₂, hm₁, hm₂, -, -, G, -, -, V, hV, φ, -, -, ⟨v₀, hv₀, -⟩, hc, hinj⟩ :=
+    exists_continuousOn_injOn_comp h₁ h₂ hsub hx hxB
+  -- A continuous injection `V → ℝ^m₂` forces `m₁ ≤ m₂`.
+  have hle := hV.finrank_le_of_continuousOn_of_injOn ⟨v₀, hv₀⟩ hc hinj
   simp only [finrank_euclideanSpace_fin] at hle
   omega
 
@@ -223,28 +214,26 @@ lies in the boundary `B₂`, and let `x ∈ Y₁ \ B₁`. Then near `x` every po
 theorem exists_isOpen_inter_subset_diff (h₁ : IsManifoldBoundaryPair Y₁ B₁ n₁)
     (h₂ : IsManifoldBoundaryPair Y₂ B₂ n₂) (hsub : Y₁ \ B₁ ⊆ B₂) {x : X} (hx : x ∈ Y₁)
     (hxB : x ∉ B₁) (hn : n₁ + 1 = n₂) : ∃ O : Set X, IsOpen O ∧ x ∈ O ∧ O ∩ B₂ ⊆ Y₁ \ B₁ := by
-  obtain ⟨m₂, hm₂, O, hO, hxO, G, hGc, hGinj⟩ :=
-    h₂.exists_isOpen_continuousOn_injOn_of_mem (hsub ⟨hx, hxB⟩)
-  obtain ⟨m₁, hm₁, V, hV, φ, hφc, hφinj, hφV, v₀, hv₀, rfl⟩ :=
-    h₁.exists_isOpen_continuousOn_injOn_mapsTo hx hxB hO hxO
+  obtain ⟨m₁, m₂, rfl, hm₂, O, hO, G, hGc, hGinj, V, hV, φ, hφV, hmaps, ⟨v₀, hv₀, rfl⟩, hc,
+    hinj⟩ := exists_continuousOn_injOn_comp h₁ h₂ hsub hx hxB
   obtain rfl : m₁ = m₂ := by omega
-  have hmaps : MapsTo φ V (O ∩ B₂) := fun v hv ↦ ⟨(hφV hv).1.2, hsub ⟨(hφV hv).1.1, (hφV hv).2⟩⟩
-  -- By invariance of domain the boundary coordinates of the copy of `V` form an open set `W`.
+  -- By invariance of domain the boundary coordinates of the image of `V` form an open set `W`.
   have hW : IsOpen ((G ∘ φ) '' V) := hV.image_of_continuousOn_of_injOn
-    (E := EuclideanSpace ℝ (Fin m₁)) (F := EuclideanSpace ℝ (Fin m₁))
-    (hGc.comp hφc fun v hv ↦ ⟨(hmaps hv).1, h₂.subset (hmaps hv).2⟩) (hGinj.comp hφinj hmaps) rfl
+    (E := EuclideanSpace ℝ (Fin m₁)) (F := EuclideanSpace ℝ (Fin m₁)) hc hinj rfl
   -- The points of `O ∩ Y₂` with boundary coordinates in `W` are cut out by an open set `P`.
   obtain ⟨P, hP, hPeq⟩ := continuousOn_iff'.1 hGc _ hW
   have hmem {y : X} (hyO : y ∈ O) (hyY : y ∈ Y₂) : y ∈ P ↔ G y ∈ (G ∘ φ) '' V := by
     have := congrArg (y ∈ ·) hPeq
     simp only [mem_inter_iff, mem_preimage, hyO, hyY, and_true, eq_iff_iff] at this
     exact this.symm
-  refine ⟨O ∩ P, hO.inter hP, ⟨hxO, (hmem hxO (h₂.subset (hmaps hv₀).2)).2 ⟨v₀, hv₀, rfl⟩⟩, ?_⟩
-  -- A point of `B₂` there has the boundary coordinates of a point of the copy, so it is one.
+  refine ⟨O ∩ P, hO.inter hP, ⟨(hmaps hv₀).1,
+    (hmem (hmaps hv₀).1 (h₂.subset (hmaps hv₀).2)).2 ⟨v₀, hv₀, rfl⟩⟩, ?_⟩
+  -- A point of `B₂` there has the boundary coordinates of a point of the image of `V`, so it is
+  -- that point.
   rintro y ⟨⟨hyO, hyP⟩, hyB⟩
   obtain ⟨v, hv, hvy⟩ := (hmem hyO (h₂.subset hyB)).1 hyP
   rw [← hGinj (hmaps hv) ⟨hyO, hyB⟩ hvy]
-  exact ⟨(hφV hv).1.1, (hφV hv).2⟩
+  exact hφV hv
 
 end IsManifoldBoundaryPair
 
