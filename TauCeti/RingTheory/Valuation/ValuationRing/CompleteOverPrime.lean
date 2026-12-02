@@ -96,33 +96,36 @@ theorem isLocalHom_algebraMap_germ {α U : Type*} [CommSemiring U] {l : Filter �
     obtain ⟨i, hi1, hi2⟩ := (h1.and h2).exists
     exact ⟨⟨z, w i, hi1, hi2⟩, rfl⟩⟩
 
-/-- For any commutative ring `U`, `u : U`, and filter `l ≤ atTop` on `ℕ`, the germ ring `l.Germ U`
-is `(u)`-adically precomplete. -/
+/-- For any commutative ring `U`, filter `l ≤ atTop` on `ℕ`, and germ `t : l.Germ U`, the germ
+ring `l.Germ U` is `(t)`-adically precomplete. -/
 theorem isPrecomplete_germ_of_le_atTop {U : Type*} [CommRing U] {l : Filter ℕ} (hl : l ≤ atTop)
-    (u : U) : IsPrecomplete (span {(u : l.Germ U)}) (l.Germ U) := ⟨fun f hf ↦ by
-  classical
-  let G := l.Germ U
-  have hu_eq : (u : G) = ((fun _ : ℕ ↦ u) : G) := rfl
-  have hstep (n : ℕ) : ∃ c : G, (u : G) ^ n * c = f (n + 1) - f n :=
-    ((Ideal.mem_span_singleton_pow_smul_top_iff (u : G) (f (n + 1) - f n) n).mp
-      (SModEq.sub_mem.mp (hf (Nat.le_succ n)).symm)).imp fun _ ↦ Eq.symm
-  choose c hc using hstep
-  choose c₀ hc₀ using fun j ↦ (Germ.inductionOn (c j) fun g ↦ ⟨g, rfl⟩ : ∃ g : ℕ → U, (g : G) = c j)
-  let x : ℕ → ℕ → U := fun j k ↦ (List.Ico j k).foldr (fun i z ↦ c₀ i k + u * z) 0
-  have hx (j : ℕ) : (x j : G) - (u : G) * (x (j + 1) : G) = c j := by
-    rw [← hc₀ j, hu_eq, ← Germ.coe_mul, ← Germ.coe_sub]
-    exact Germ.coe_eq.mpr (hl <|
-      (eventually_gt_atTop j).mono fun k hk ↦ by simp [x, List.Ico.eq_cons hk])
-  refine ⟨f 0 + (x 0 : G), fun n ↦ ?_⟩
-  have htel : ∑ j ∈ Finset.range n, (u : G) ^ j * c j = (x 0 : G) - (u : G) ^ n * (x n : G) := by
-    have hterm (j : ℕ) :
-        (u : G) ^ j * c j = (u : G) ^ j * (x j : G) - (u : G) ^ (j + 1) * (x (j + 1) : G) := by
-      rw [← hx j, mul_sub, pow_succ, mul_assoc]
-    simpa only [hterm, pow_zero, one_mul] using
-      Finset.sum_range_sub' (fun j ↦ (u : G) ^ j * (x j : G)) n
-  rw [SModEq.sub_mem, Ideal.mem_span_singleton_pow_smul_top_iff]
-  exact ⟨-(x n : G), by rw [mul_neg, sub_add_eq_sub_sub, ← Finset.sum_range_sub f n,
-    ← Finset.sum_congr rfl fun j _ ↦ hc j, htel, sub_sub_cancel_left]⟩⟩
+    (t : l.Germ U) : IsPrecomplete (span {t}) (l.Germ U) :=
+  Germ.inductionOn t fun t₀ ↦ ⟨fun f hf ↦ by
+    classical
+    let G := l.Germ U
+    have hstep (n : ℕ) : ∃ c : G, (t₀ : G) ^ n * c = f (n + 1) - f n :=
+      ((Ideal.mem_span_singleton_pow_smul_top_iff (t₀ : G) (f (n + 1) - f n) n).mp
+        (SModEq.sub_mem.mp (hf (Nat.le_succ n)).symm)).imp fun _ ↦ Eq.symm
+    choose c hc using hstep
+    choose c₀ hc₀ using fun j ↦
+      (Germ.inductionOn (c j) fun g ↦ ⟨g, rfl⟩ : ∃ g : ℕ → U, (g : G) = c j)
+    let x : ℕ → ℕ → U := fun j k ↦ (List.Ico j k).foldr (fun i z ↦ c₀ i k + t₀ k * z) 0
+    have hx (j : ℕ) : (x j : G) - (t₀ : G) * (x (j + 1) : G) = c j := by
+      rw [← hc₀ j, ← Germ.coe_mul, ← Germ.coe_sub]
+      exact Germ.coe_eq.mpr (hl <|
+        (eventually_gt_atTop j).mono fun k hk ↦ by simp [x, List.Ico.eq_cons hk])
+    refine ⟨f 0 + (x 0 : G), fun n ↦ ?_⟩
+    have htel :
+        ∑ j ∈ Finset.range n, (t₀ : G) ^ j * c j = (x 0 : G) - (t₀ : G) ^ n * (x n : G) := by
+      have hterm (j : ℕ) :
+          (t₀ : G) ^ j * c j =
+            (t₀ : G) ^ j * (x j : G) - (t₀ : G) ^ (j + 1) * (x (j + 1) : G) := by
+        rw [← hx j, mul_sub, pow_succ, mul_assoc]
+      simpa only [hterm, pow_zero, one_mul] using
+        Finset.sum_range_sub' (fun j ↦ (t₀ : G) ^ j * (x j : G)) n
+    rw [SModEq.sub_mem, Ideal.mem_span_singleton_pow_smul_top_iff]
+    exact ⟨-(x n : G), by rw [mul_neg, sub_add_eq_sub_sub, ← Finset.sum_range_sub f n,
+      ← Finset.sum_congr rfl fun j _ ↦ hc j, htel, sub_sub_cancel_left]⟩⟩
 
 /-- If `I ≤ Ring.jacobson R`, then the canonical map `R →+* AdicCompletion I R` is a local
 homomorphism. -/
@@ -178,7 +181,7 @@ theorem exists_isAdicComplete_valuationRing_of_not_isNilpotent {B : Type u} [Com
   let W : Type u := AdicCompletion (span {t}) G
   let π : G →+* W := algebraMap G W
   have hπ : Function.Surjective π := AdicCompletion.of_surjective_iff.mpr <|
-    ht ▸ isPrecomplete_germ_of_le_atTop Nat.hyperfilter_le_atTop _
+    isPrecomplete_germ_of_le_atTop Nat.hyperfilter_le_atTop t
   have : Nontrivial G := nontrivial_of_ne t 1 fun h ↦ ht_nu (h ▸ isUnit_one)
   have : IsLocalHom π := isLocalHom_algebraMap_adicCompletion <| (span_singleton_le_iff_mem _).mpr
     ((IsLocalRing.ringJacobson_eq_maximalIdeal G).symm ▸ (IsLocalRing.mem_maximalIdeal _).mpr ht_nu)
@@ -226,30 +229,5 @@ theorem exists_isAdicComplete_of_preValuationRing {U : Type u} [CommRing U] [Pre
       (IsLocalRing.maximalIdeal.isMaximal U).ne_top hu_reg ((IsLocalRing.mem_maximalIdeal _).mpr hu)
   exact ⟨W, h1, h2, h3, h4, φ, hcomp, hne,
     ⟨fun z hz ↦ by_contra fun hzu ↦ hnu z ((IsLocalRing.mem_maximalIdeal _).mpr hzu) hz⟩⟩
-
-/-- Any `PreValuationRing` `U` with a regular element `u` admits a local ring homomorphism
-`ι : U →+* G` into an `(ι u)`-adically precomplete, absolutely integrally closed
-`PreValuationRing` `G` in the same universe such that `ι u` is regular. -/
-theorem exists_isPrecomplete_of_preValuationRing {U : Type u} [CommRing U] [PreValuationRing U]
-    {u : U} (hu_reg : IsRegular u) :
-    ∃ (G : Type u) (_ : CommRing G) (_ : PreValuationRing G) (_ : IsAbsolutelyIntegrallyClosed G)
-      (ι : U →+* G), IsPrecomplete (span {ι u}) G ∧ IsRegular (ι u) ∧ IsLocalHom ι := by
-  by_cases hu : IsUnit u
-  · by_cases hnt : Nontrivial U
-    · let f : U →+* AlgebraicClosure (IsLocalRing.ResidueField U) :=
-        (algebraMap (IsLocalRing.ResidueField U) _).comp (IsLocalRing.residue U)
-      obtain ⟨V, hV, hV_loc⟩ := IsLocalRing.exists_factor_valuationRing f
-      let ι : U →+* V := f.codRestrict V.toSubring hV
-      have hιu : IsUnit (ι u) := hu.map ι
-      have htop : span {ι u} = ⊤ := Ideal.span_singleton_eq_top.mpr hιu
-      exact ⟨V, inferInstance, inferInstance, inferInstance, ι,
-        htop ▸ IsPrecomplete.top V, hιu.isRegular, hV_loc⟩
-    · have : Subsingleton U := not_nontrivial_iff_subsingleton.mp hnt
-      exact ⟨U, inferInstance, inferInstance, .of_subsingleton, RingHom.id U, inferInstance,
-        hu_reg, inferInstance⟩
-  · obtain ⟨W, _, _, _, _, φ, hcomp, hne, hloc⟩ :=
-      exists_isAdicComplete_of_preValuationRing hu_reg hu
-    exact ⟨W, inferInstance, inferInstance, inferInstance, φ,
-      hcomp.toIsPrecomplete, isRegular_iff_ne_zero.mpr hne, hloc⟩
 
 end TauCeti
