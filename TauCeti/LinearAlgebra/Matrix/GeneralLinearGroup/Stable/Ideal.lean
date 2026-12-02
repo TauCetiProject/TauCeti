@@ -170,6 +170,13 @@ normal closure in `E_∞(R)`. -/
 def relativeElementarySubgroup (I : TwoSidedIdeal R) : Subgroup (StableGeneralLinearGroup R) :=
   Subgroup.normalClosure {g | ∃ p, ∃ a ∈ I, stableTransvection p a = g}
 
+/-- The relative elementary subgroup is the normal closure of the elementary matrices with
+parameters in `I`. -/
+theorem relativeElementarySubgroup_def :
+    relativeElementarySubgroup I =
+      Subgroup.normalClosure {g | ∃ p, ∃ a ∈ I, stableTransvection p a = g} :=
+  (rfl)
+
 instance (I : TwoSidedIdeal R) : (relativeElementarySubgroup I).Normal :=
   Subgroup.normalClosure_normal
 
@@ -430,6 +437,7 @@ theorem exists_mk_of (x : idealAlgebraicK1 I) :
   exact ⟨n, u, hg, rfl⟩
 
 /-- Two homomorphisms out of `K₁(R, I)` agree when they agree on the classes of `GL_∞(R, I)`. -/
+@[ext 1200]
 theorem hom_ext {G : Type*} [Monoid G] {φ ψ : idealAlgebraicK1 I →* G}
     (h : φ.comp (mk I) = ψ.comp (mk I)) : φ = ψ :=
   QuotientGroup.monoidHom_ext _ h
