@@ -55,8 +55,9 @@ The atlas may be the atlas of the charted space `M` itself
 (`TauCeti.mem_classicalPseudodifferentialOperators_iff_chartedSpaceAtlas`). The off-diagonal
 condition holds in particular when each `f P g` is an integral operator with a smooth compactly
 supported kernel, for a measure with smooth densities in charts
-(`TauCeti.mem_classicalPseudodifferentialOperators_of_atlas_of_apply_eq_integral`): this is
-Melrose's description of the class by a kernel that is smooth off the diagonal.
+(`TauCeti.mem_classicalPseudodifferentialOperators_of_atlas_of_apply_eq_integral`): this is the
+sufficiency half of Melrose's description of the class by a kernel that is smooth off the
+diagonal. The converse, that an operator of order `-∞` has a smooth kernel, is not proved here.
 
 ## Main results
 
@@ -68,8 +69,8 @@ Melrose's description of the class by a kernel that is smooth off the diagonal.
   characterization of the class.
 * `TauCeti.mem_classicalPseudodifferentialOperators_iff_chartedSpaceAtlas`: the same with the atlas
   of `M`.
-* `TauCeti.mem_classicalPseudodifferentialOperators_of_atlas_of_apply_eq_integral`: the version
-  with smooth kernels off the diagonal.
+* `TauCeti.mem_classicalPseudodifferentialOperators_of_atlas_of_apply_eq_integral`: a sufficient
+  criterion with smooth kernels off the diagonal.
 
 ## References
 

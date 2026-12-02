@@ -836,9 +836,10 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 /-- **Subordinate cutoffs in prescribed charts summing to one on a compact set.** Let `K` be a
 compact set of a Hausdorff manifold modelled on a finite-dimensional space, `U x` a neighbourhood
-of each `x ∈ K`, and `eₓ` a chart of the maximal atlas whose source contains `x`, for each `x ∈ K`.
-There are finitely many points `cᵢ ∈ K` and cutoffs `ρᵢ` with compact supports in the targets of
-the charts `e_{cᵢ}` such that the functions `ρᵢ ∘ e_{cᵢ}`, extended by `0` off the chart sources
+of each `x ∈ K`, and `e` an assignment of a chart `eₓ` of the maximal atlas to every point `x` of
+the manifold, with `x` in the source of `eₓ` for each `x ∈ K`. There are finitely many points
+`cᵢ ∈ K` and cutoffs `ρᵢ` with compact supports in the targets of the charts `e_{cᵢ}` such that the
+functions `ρᵢ ∘ e_{cᵢ}`, extended by `0` off the chart sources
 (`OpenPartialHomeomorph.cutoffPullback`), add up to `1` on `K`, and the support
 `e_{cᵢ}⁻¹(supp ρᵢ)` of the `i`-th one lies in `U cᵢ`. Unlike
 `IsCompact.exists_sum_cutoffPullback_eq_one_of_mem_nhds`, the charts are given, for instance the
