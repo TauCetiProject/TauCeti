@@ -32,6 +32,9 @@ that use the topology or the order of `ℝ` and `ℂ`.
   the same values on the diagonal and so the same isometries.
 * Over `ℝ` or `ℂ`, the form `⟨z, z⟩` of `J = indefiniteDiagonal p q 𝕜` is the real number
   `Σ_{i ∈ p} ‖zᵢ‖² - Σ_{j ∈ q} ‖zⱼ‖²`.
+* A nonpositive vector with zero negative coordinates is zero. A nonpositive vector orthogonal
+  for `J` to a nonpositive column space spanned by at least `Fintype.card q` independent columns
+  belongs to that space.
 * For invertible `A` over a Hausdorff commutative topological ring with continuous star,
   `unitaryGroupOf A` is a closed subset of the matrices with the subspace topology
   (`Matrix.unitaryGroupOf.isClosedEmbedding_val`, in
@@ -52,6 +55,10 @@ that use the topology or the order of `ℝ` and `ℂ`.
   `unitaryGroupOf A`, for Hermitian `A`, as the preservation of the values `⟨z, z⟩`.
 * `LieAlgebra.Orthogonal.star_dotProduct_indefiniteDiagonal_mulVec_self`: the values of the
   indefinite Hermitian form.
+* `LieAlgebra.Orthogonal.eq_zero_of_re_indefiniteDiagonal_nonpos_of_forall_inr_eq_zero`:
+  a nonpositive vector with zero negative coordinates vanishes.
+* `Matrix.mem_range_mulVecLin_of_nonpos_of_conjTranspose_mulVec_eq_zero`: a nonpositive vector
+  orthogonal to a nonpositive column space of dimension at least `Fintype.card q` belongs to it.
 * `Matrix.norm_val_inv_of_mem_unitaryGroupOf`: for unitary `A`, `‖g⁻¹‖ = ‖g‖` in the operator
   norm.
 * `Matrix.one_le_norm_val_of_mem_unitaryGroupOf`: for unitary `A`, `1 ≤ ‖g‖` in the operator norm.

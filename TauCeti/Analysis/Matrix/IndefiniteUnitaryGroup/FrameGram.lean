@@ -35,10 +35,11 @@ least `2n + 2 - q ≥ n + 1`, so by the count of the indices of inertia of the G
 (`Matrix.IsHermitian.neg_one_pow_finrank_mul_re_det_nonneg`) the sign of the Gram determinant is
 `(-1) ^ (n + 1)` unless it vanishes.
 
-A nonpositive vector orthogonal to a nonpositive subspace of dimension `q` belongs to that
-subspace. Thus the combined Gram matrix of two such frames is singular exactly when their
-spans meet nontrivially. For Bessel frames this characterizes the vanishing of the frame
-discriminant, separating the intersecting-frame terms from the open-cell ones.
+A nonpositive vector orthogonal to a nonpositive subspace of dimension at least `Fintype.card q`
+belongs to that subspace (`Matrix.mem_range_mulVecLin_of_nonpos_of_conjTranspose_mulVec_eq_zero`).
+Thus the combined Gram matrix of two such frames is singular exactly when their spans meet
+nontrivially. For Bessel frames this characterizes the vanishing of the frame discriminant,
+separating the intersecting-frame terms from the open-cell ones.
 
 ## Main results
 
@@ -70,8 +71,8 @@ namespace Matrix
 variable {p q 𝕜 : Type*} [Fintype p] [Fintype q] [DecidableEq p] [DecidableEq q] [RCLike 𝕜]
   {n : ℕ} {F F' : Matrix (p ⊕ q) (Fin (n + 1)) 𝕜} {T T' : ℝ}
 
-/-- A frame whose Gram matrix has just one nonpositive diagonal entry spans a nonpositive
-subspace. -/
+/-- A frame whose Gram matrix is zero except possibly for its nonpositive last diagonal entry
+`-T` spans a nonpositive subspace. -/
 theorem re_star_dotProduct_mulVec_nonpos_of_frame (hT : 0 ≤ T)
     (hF : Fᴴ * indefiniteDiagonal p q 𝕜 * F = single (last n) (last n) (-(T : 𝕜)))
     (c : Fin (n + 1) → 𝕜) :
