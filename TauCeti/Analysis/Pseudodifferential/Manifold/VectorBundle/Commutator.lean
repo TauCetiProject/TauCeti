@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.Commutator
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Composition
 import TauCeti.Analysis.Pseudodifferential.Composition.Compression
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Basic
-import TauCeti.Analysis.Pseudodifferential.OutputSupport.Basic
+import TauCeti.Analysis.Pseudodifferential.OutputSupport.Classical
 
 /-!
 # Commutators of pseudodifferential operators between bundles
@@ -86,10 +86,11 @@ reads `⁅P, Q⁆` in the chart as `φ Op(a # b - b # a) φ` up to an operator o
 cutoff `φ` equal to `1` near `e x`
 (`TauCeti.quantizeSchwartzValue_sharp_eq_apply_chartCutoffSection_comp_smul_comp` and
 pseudolocality), and applies the Euclidean commutator formula
-`TauCeti.ClassicalSymbol.exists_inclusion_eq_sharpCommutator` to `a` and `b`. The individual
-terms, the Poisson bracket and the subprincipal commutators, depend on the chart and the frame;
-their sum, the frame reading of the symbol of `⁅P, Q⁆`, does not. For scalar operators the sum is
-the Poisson bracket alone (`TauCeti.chartClassicalPrincipalSymbol_lie`).
+`TauCeti.ClassicalSymbol.exists_inclusion_eq_sharpCommutator` to `a` and `b`. The sum is the
+intrinsic symbol `σ_{m'+m-1}(⁅P, Q⁆)` at the covector `⟪η, ·⟫ ∘ de_x`, read in the frame `t`, so a
+change of frame conjugates it; the theorem says nothing about the individual terms separately.
+For scalar operators the sum is the Poisson bracket alone
+(`TauCeti.chartClassicalPrincipalSymbol_lie`).
 
 The condition cannot be dropped. Over a manifold of positive dimension, a smooth bundle map
 `Γ(E) → Γ(F)`, an operator linear over the smooth functions, has order `-1` only when it is zero
@@ -417,10 +418,8 @@ private theorem principal_comp_eq_of_quantizeSchwartzValue_eq {m : ℝ}
             χ y • t.continuousLinearMapAt ℂ (e.symm y)
               (R (t.chartCutoffSection he hE χ₂ u) (e.symm y))) :
         c.principal.coefficient (y, η) = 0 := by
-      obtain ⟨C, hC⟩ := c.toSymbol.exists_norm_coefficient_le {y} isCompact_singleton
-      refine c.coefficient_principal_eq_zero_of_forall (fun ζ ↦ ?_) η
-      refine eq_zero_of_forall_quantizeSchwartzValue_eq_zero
-        (c.toSymbol.continuous_coefficient_slice y) (hC y rfl) (fun u _ ↦ ?_) ζ
+      refine c.coefficient_principal_eq_zero_of_forall_quantizeSchwartzValue_eq_zero
+        (fun u _ ↦ ?_) η
       rw [hc, image_eq_zero_of_notMem_tsupport (fun h ↦ hy (χ.tsupport_subset h)), zero_smul]
     rw [hzero a ha, hzero b hb]
 
