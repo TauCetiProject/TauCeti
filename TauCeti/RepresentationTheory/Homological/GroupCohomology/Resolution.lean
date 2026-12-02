@@ -73,8 +73,8 @@ theorem groupCohomologyIso_inv_eq_homologyMap (P : ProjectiveResolution (Rep.tri
       ((HomologicalComplex.unopFunctor _ _).map
         ((((linearYoneda k (Rep k G)).obj A).rightOp.mapHomologicalComplex _).map φ).op ≫
         (groupCohomology.inhomogeneousCochainsIso A).inv) n := by
-  have hext := ProjectiveResolution.isoExt_hom_comp_homologyMap (R := k)
-    (Rep.barResolution k G) P φ comm n A
+  have hext := ProjectiveResolution.extIsoHomologyLinearYonedaObj_hom_comp_homologyMap (k := k)
+    (Rep.barResolution k G) P φ comm n (Y := A)
   have hinhom : (isoOfQuasiIsoAt
       (HomotopyEquiv.ofIso (groupCohomology.inhomogeneousCochainsIso A)).hom n).inv =
       HomologicalComplex.homologyMap (groupCohomology.inhomogeneousCochainsIso A).inv n :=
@@ -83,16 +83,17 @@ theorem groupCohomologyIso_inv_eq_homologyMap (P : ProjectiveResolution (Rep.tri
         (groupCohomology.inhomogeneousCochainsIso A).hom_inv_id).trans
         (HomologicalComplex.homologyMap_id _ n)))
   -- `groupCohomologyIso` is `groupCohomologyIsoExt` followed by the `Ext` computation from `P`,
-  -- and `groupCohomologyIsoExt` is the `Ext` computation from the bar resolution followed by the
-  -- inhomogeneous cochain isomorphism. The unfolding is taken from the `Iso.trans` lemmas, not
-  -- restated and proved by `rfl`: restated, its `Ext` objects carry fresh instance terms and the
-  -- kernel unfolds `Ext` to match.
+  -- and the inverse of `groupCohomologyIsoExt` is the `Ext` computation from the bar resolution
+  -- followed by the inverse of the inhomogeneous cochain isomorphism.
   have h₁ : (groupCohomologyIso A n P).inv = _ := Iso.trans_inv _ _
-  have h₂ : (groupCohomologyIsoExt A n).inv = _ := Iso.trans_inv _ _
-  rw [h₁, h₂, Iso.symm_inv, hinhom]
-  exact ((Category.assoc _ _ _).symm.trans
-    (congrArg (· ≫ _) ((Iso.inv_comp_eq _).2 hext.symm))).trans
-      (HomologicalComplex.homologyMap_comp _ _ n).symm
+  have h₂ : (groupCohomologyIsoExt A n).inv =
+      ((Rep.barResolution k G).extIsoHomologyLinearYonedaObj (R := k) A n).hom ≫
+        (isoOfQuasiIsoAt
+          (HomotopyEquiv.ofIso (groupCohomology.inhomogeneousCochainsIso A)).hom n).inv :=
+    (rfl)
+  rw [h₁, h₂, hinhom, ← hext]
+  exact (congrArg (_ ≫ ·) (Category.assoc _ _ _)).trans ((Iso.inv_hom_id_assoc _ _).trans
+    (HomologicalComplex.homologyMap_comp _ _ n).symm)
 
 variable {A} in
 /-- The identification of the inhomogeneous cochains with `Hom(bar, -)` is natural in the

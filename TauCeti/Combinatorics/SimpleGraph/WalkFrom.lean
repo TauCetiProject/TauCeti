@@ -28,8 +28,9 @@ decidable subset of a finite function type.
 * `SimpleGraph.IsWalkFrom.take`: any prefix of a walk from `v₀` is a walk from `v₀`.
 * `SimpleGraph.IsWalkFrom.update`: moving an interior vertex of a walk whose neighbouring positions
   carry the same vertex to another neighbour of that vertex gives a walk.
-* `SimpleGraph.IsWalkFrom.le_add_of_adj_le_succ`: if each step increases a `ℕ`-valued function by
-  at most `1`, then `i` steps increase it by at most `i`.
+* `SimpleGraph.IsWalkFrom.le_add_nsmul_of_adj_le_add`: if each step increases a function with
+  values in an ordered additive commutative monoid by at most `d`, then `i` steps increase it by at
+  most `i • d`.
 * `SimpleGraph.card_isWalkFrom_eq_adjMatrix_pow_apply`: the walks from `v₀` to `v` with `n` steps
   are counted by the entry of the `n`-th power of the adjacency matrix.
 -/
@@ -124,18 +125,18 @@ theorem IsWalkFrom.update {m : ℕ} {s : Fin (m + 1) → V} (hs : IsWalkFrom G v
   · rw [update_of_ne h₁, update_of_ne h₂]
     exact hs.2 i
 
-/-- If every step in `G` increases a `ℕ`-valued function `f` by at most `1`, then after `i` steps
-a walk from `v₀` reaches at most `f v₀ + i`. -/
-theorem IsWalkFrom.le_add_of_adj_le_succ {m : ℕ} {s : Fin (m + 1) → V} (hs : IsWalkFrom G v₀ s)
-    (f : V → ℕ) (hf : ∀ ⦃u v⦄, G.Adj u v → f v ≤ f u + 1) (i : Fin (m + 1)) :
-    f (s i) ≤ f v₀ + i.val := by
+/-- If every step in `G` increases a function `f` with values in an ordered additive commutative
+monoid by at most `d`, then after `i` steps a walk from `v₀` reaches at most `f v₀ + i • d`. -/
+theorem IsWalkFrom.le_add_nsmul_of_adj_le_add {A : Type*} [AddCommMonoid A] [Preorder A]
+    [IsOrderedAddMonoid A] {m : ℕ} {s : Fin (m + 1) → V} (hs : IsWalkFrom G v₀ s) (f : V → A)
+    (d : A) (hf : ∀ ⦃u v⦄, G.Adj u v → f v ≤ f u + d) (i : Fin (m + 1)) :
+    f (s i) ≤ f v₀ + i.val • d := by
   induction i using Fin.induction with
   | zero => simp [hs.1]
   | succ j ih =>
-    have hstep := hf (hs.2 j)
-    simp only [Fin.val_castSucc] at ih
-    simp only [Fin.val_succ]
-    omega
+    calc f (s j.succ) ≤ f (s j.castSucc) + d := hf (hs.2 j)
+      _ ≤ f v₀ + j.castSucc.val • d + d := by gcongr
+      _ = f v₀ + j.succ.val • d := by rw [Fin.val_castSucc, Fin.val_succ, succ_nsmul, add_assoc]
 
 /-- **Counting walks by powers of the adjacency matrix.** The number of walks in `G` from `v₀`
 with `n` steps that end at `v` is the entry at `v₀` and `v` of the `n`-th power of the adjacency

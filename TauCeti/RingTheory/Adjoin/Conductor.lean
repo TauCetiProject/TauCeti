@@ -101,9 +101,10 @@ theorem Ideal.isLocalization_adjoin_of_not_conductor_le {x : C} (Q : Ideal C) [Q
     IsLocalization (Q.comap (algebraMap (Algebra.adjoin A {x}) C)).primeCompl T := by
   let q := Q.under (Algebra.adjoin A {x})
   let e : Localization.AtPrime q ≃ₐ[Algebra.adjoin A {x}] T :=
-    { (RingEquiv.ofBijective _ (Localization.localRingHom_bijective_of_not_conductor_le hx rfl
-        q)).trans (IsLocalization.algEquiv Q.primeCompl (Localization.AtPrime Q) T).toRingEquiv with
-      commutes' := fun d ↦ by
+    .ofCommutes ((RingEquiv.ofBijective _
+        (Localization.localRingHom_bijective_of_not_conductor_le hx rfl q)).trans
+        (IsLocalization.algEquiv Q.primeCompl (Localization.AtPrime Q) T).toRingEquiv)
+      fun d ↦ by
         simpa [Localization.localRingHom_to_map] using
-          (IsScalarTower.algebraMap_apply (Algebra.adjoin A {x}) C T d).symm }
+          (IsScalarTower.algebraMap_apply (Algebra.adjoin A {x}) C T d).symm
   exact IsLocalization.isLocalization_of_algEquiv q.primeCompl e

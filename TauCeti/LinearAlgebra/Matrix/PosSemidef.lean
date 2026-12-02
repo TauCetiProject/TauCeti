@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import TauCeti.LinearAlgebra.Matrix.Block
+import Mathlib.Tactic.Linarith
 
 /-!
 # Positive-semidefinite matrix algebra
@@ -27,11 +28,16 @@ but do not depend on Tau Ceti's positive-definite-function theory.
 The positive-weights inequality bounds the dot-product square of the weighted vector sum
 by the sum of the weighted quadratic forms. Its real case is used in Friedrichs’
 stability theorem (P. D. Lax,
-*Hyperbolic Partial Differential Equations*, 2006, Theorem 8.1, p. 85).
+*Hyperbolic Partial Differential Equations*, 2006, Theorem 8.1, p. 85), with the weights
+`(2n)⁻¹ ± (μ/2) A`, which are positive semidefinite for symmetric `A` with
+`n μ |⟪A ξ, ξ⟫| ≤ |ξ|²`.
 
 ## Main declarations
 
 * `TauCeti.star_sum_mulVec_dotProduct_self_le`: the positive-weights inequality.
+* `Matrix.IsSymm.posSemidef_smul_one_add` and `Matrix.IsSymm.posSemidef_smul_one_sub`:
+  `c ± A` is positive semidefinite when the quadratic form of the real symmetric matrix `A` is
+  bounded by `c |ξ|²` from the appropriate side.
 * `Matrix.posSemidef_vecMulVec_self`: the outer product `vecMulVec a a` over a ring with trivial
   star.
 * `TauCeti.posSemidef_const_one` and `TauCeti.posSemidef_const_of_nonneg`: constant matrices.
@@ -44,6 +50,8 @@ stability theorem (P. D. Lax,
   `[-1, 1]`.
 * `Matrix.PosSemidef.toBlocks₁₁`, `Matrix.PosSemidef.toBlocks₂₂` and
   `Matrix.PosSemidef.overlapping_blocks`: positivity of principal blocks.
+* `Matrix.PosSemidef.fromBlocks_zero_zero`: positivity of the block-diagonal matrix
+  `fromBlocks A 0 0 D`.
 * `Matrix.PosSemidef.toBlocks₁₂_mulVec_eq_zero` and
   `Matrix.PosSemidef.toBlocks₂₁_mulVec_eq_zero`: block null-vector constraints.
 * `Matrix.PosSemidef.toBlocks₁₂_eq_zero_of_toBlocks₂₂_eq_zero` and
@@ -268,6 +276,21 @@ theorem overlapping_blocks
     ext i j
     cases i <;> cases j <;> simp [submatrix_apply, conjTranspose_apply]
 
+/-- The block-diagonal matrix `fromBlocks A 0 0 D` of two positive-semidefinite matrices is
+positive semidefinite. -/
+theorem fromBlocks_zero_zero [Finite m] [Finite n] [AddLeftMono R] {A : Matrix m m R}
+    {D : Matrix n n R} (hA : A.PosSemidef) (hD : D.PosSemidef) :
+    (fromBlocks A 0 0 D).PosSemidef := by
+  have := Fintype.ofFinite m
+  have := Fintype.ofFinite n
+  refine of_dotProduct_mulVec_nonneg
+    (hA.isHermitian.fromBlocks (by simp) hD.isHermitian) fun x ↦ ?_
+  rw [← Sum.elim_comp_inl_inr x, fromBlocks_mulVec, Function.star_sumElim,
+    sumElim_dotProduct_sumElim]
+  simpa only [zero_mulVec, add_zero, zero_add, Sum.elim_comp_inl, Sum.elim_comp_inr] using
+    add_nonneg (hA.dotProduct_mulVec_nonneg (x ∘ Sum.inl))
+      (hD.dotProduct_mulVec_nonneg (x ∘ Sum.inr))
+
 end PrincipalBlocks
 
 variable {α 𝕜 : Type*} [RCLike 𝕜]
@@ -391,3 +414,27 @@ theorem star_sum_mulVec_dotProduct_self_le {I d R : Type*} [Fintype d] [Decidabl
   exact sub_nonneg.mp hnonneg
 
 end TauCeti
+
+namespace Matrix.IsSymm
+
+/-- If the quadratic form of a real symmetric matrix `A` is bounded below by `-c |ξ|²`, then
+`c + A` is positive semidefinite. -/
+theorem posSemidef_smul_one_add {d : Type*} [Fintype d] [DecidableEq d] {A : Matrix d d ℝ}
+    (hA : A.IsSymm) {c : ℝ} (h : ∀ ξ : d → ℝ, -(ξ ⬝ᵥ (A *ᵥ ξ)) ≤ c * (ξ ⬝ᵥ ξ)) :
+    (c • (1 : Matrix d d ℝ) + A).PosSemidef := by
+  refine Matrix.PosSemidef.of_dotProduct_mulVec_nonneg
+    (isHermitian_iff_isSymm.mpr ((isSymm_one.smul _).add hA)) fun ξ ↦ ?_
+  simp only [star_trivial, add_mulVec, smul_mulVec, one_mulVec, dotProduct_add, dotProduct_smul,
+    smul_eq_mul]
+  linarith [h ξ]
+
+/-- If the quadratic form of a real symmetric matrix `A` is bounded above by `c |ξ|²`, then
+`c - A` is positive semidefinite. -/
+theorem posSemidef_smul_one_sub {d : Type*} [Fintype d] [DecidableEq d] {A : Matrix d d ℝ}
+    (hA : A.IsSymm) {c : ℝ} (h : ∀ ξ : d → ℝ, ξ ⬝ᵥ (A *ᵥ ξ) ≤ c * (ξ ⬝ᵥ ξ)) :
+    (c • (1 : Matrix d d ℝ) - A).PosSemidef := by
+  simpa only [← sub_eq_add_neg] using
+    hA.neg.posSemidef_smul_one_add fun ξ ↦ by
+      simpa only [neg_mulVec, dotProduct_neg, neg_neg] using h ξ
+
+end Matrix.IsSymm

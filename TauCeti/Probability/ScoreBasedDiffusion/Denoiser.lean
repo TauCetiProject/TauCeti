@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Positive
 public import TauCeti.Probability.DenoisingDiffusion.SmoothedDensity
 
 import TauCeti.Analysis.InnerProductSpace.Positive.Integral
+import TauCeti.Analysis.InnerProductSpace.RankOne
 
 /-!
 # The denoiser and the pointwise Tweedie formulas
@@ -103,6 +104,17 @@ theorem posteriorCov_def (μ₀ : Measure (EuclideanSpace ℝ ι)) (c s : ℝ) (
         rankOne ℝ (x - denoiser μ₀ c s y) (x - denoiser μ₀ c s y) ∂μ₀ :=
   (rfl)
 
+/-- The denoiser is measurable, for every signal and noise level. -/
+@[fun_prop]
+theorem measurable_denoiser (μ₀ : Measure (EuclideanSpace ℝ ι)) [SFinite μ₀] (c s : ℝ) :
+    Measurable (denoiser μ₀ c s) := by
+  rw [funext (denoiser_def μ₀ c s)]
+  have h : Measurable fun q : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι ↦
+      multivariateGaussianPDFReal 0 (s ^ 2 • 1) (q.1 - c • q.2) • q.2 := by
+    fun_prop
+  exact (measurable_smoothedDensity μ₀ c s).inv.smul
+    (h.stronglyMeasurable.integral_prod_right' (ν := μ₀)).measurable
+
 /-! ### Moments of the noise -/
 
 section Moments
@@ -145,7 +157,7 @@ private theorem integrable_pdf_sub_smul_rankOne [IsFiniteMeasure μ₀] (hs : s 
     Integrable (fun x ↦ multivariateGaussianPDFReal 0 (s ^ 2 • 1) (y - c • x) •
       rankOne ℝ (y - c • x) (y - c • x)) μ₀ :=
   integrable_multivariateGaussianPDFReal_sub_smul_smul hs (g := fun z ↦ rankOne ℝ z z)
-    (by simp only [rankOne_def]; fun_prop) (K := 1) 2 (fun z ↦ by
+    (by fun_prop) (K := 1) 2 (fun z ↦ by
       rw [norm_rankOne, one_mul]
       nlinarith [norm_nonneg z]) y
 

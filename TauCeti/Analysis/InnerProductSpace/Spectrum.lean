@@ -16,6 +16,7 @@ public import TauCeti.LinearAlgebra.Eigenspace.Anticommute
 import Mathlib.LinearAlgebra.Eigenspace.ContinuousLinearMap
 import TauCeti.Analysis.InnerProductSpace.CourantFischer
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
+import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
 
 /-!
 # Spectral decompositions of self-adjoint operators
@@ -373,16 +374,8 @@ theorem disjoint_eigenvectorSpan (hT : T.IsSymmetric) (hn : Module.finrank 𝕜 
 @[simp]
 theorem finrank_eigenvectorSpan (hT : T.IsSymmetric) (hn : Module.finrank 𝕜 E = n)
     (s : Set (Fin n)) :
-    Module.finrank 𝕜 (hT.eigenvectorSpan hn s) = s.ncard := by
-  classical
-  rw [eigenvectorSpan, ← OrthonormalBasis.coe_toBasis, finrank_span_set_eq_card
-    ((hT.eigenvectorBasis hn).toBasis.linearIndependent.linearIndepOn _ |>.id_image)]
-  calc
-    ((hT.eigenvectorBasis hn).toBasis '' s).toFinset.card =
-        ((hT.eigenvectorBasis hn).toBasis '' s).ncard :=
-      (Set.ncard_eq_toFinset_card' _).symm
-    _ = s.ncard :=
-      Set.ncard_image_of_injective s (hT.eigenvectorBasis hn).toBasis.injective
+    Module.finrank 𝕜 (hT.eigenvectorSpan hn s) = s.ncard :=
+  (hT.eigenvectorBasis hn).orthonormal.linearIndependent.finrank_span_image s
 
 /-- A symmetric operator preserves each of its eigenvector spans. -/
 theorem map_eigenvectorSpan_le (hT : T.IsSymmetric) (hn : Module.finrank 𝕜 E = n)

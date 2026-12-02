@@ -478,13 +478,15 @@ negative Fourier coefficients, the continuous function on `AddCircle T` attached
 restriction of the disc function to the unit circle. -/
 theorem toContinuousMap_apply_eq_diskFunction (T : ℝ) [Fact (0 < T)] (hs : 1 / 2 < s)
     {a : CircleSobolev s E} (ha : a ∈ supported s E (Set.Ici 0)) (x : AddCircle T) :
-    toContinuousMap T hs a x = diskFunction a (fourier 1 x) := by
-  have hsupp : Function.support (fun n : ℤ ↦ fourier n x • a.coeff n) ⊆ Set.range Nat.cast :=
+    toContinuousMap T hs a x = diskFunction a (AddCircle.fourier 1 x) := by
+  have hsupp :
+      Function.support (fun n : ℤ ↦ AddCircle.fourier n x • a.coeff n) ⊆ Set.range Nat.cast :=
     fun n hn ↦ ⟨n.toNat, Int.toNat_of_nonneg <| mem_supported.1 ha <|
       Function.support_smul_subset_right _ _ hn⟩
   rw [toContinuousMap_apply, diskFunction, ← Nat.cast_injective.tsum_eq hsupp]
   refine tsum_congr fun n ↦ ?_
-  rw [fourier_one, fourier_apply, natCast_zsmul, AddCircle.toCircle_nsmul, Circle.coe_pow]
+  rw [AddCircle.fourier_one, AddCircle.fourier_apply, natCast_zsmul, AddCircle.toCircle_nsmul,
+      Circle.coe_pow]
 
 end CircleSobolev
 

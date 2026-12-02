@@ -15,6 +15,7 @@ import Mathlib.Algebra.Module.Submodule.Union
 import Mathlib.Algebra.Pointwise.Stabilizer
 import Mathlib.Data.Set.Pointwise.Support
 import Mathlib.LinearAlgebra.FixedSubmodule
+import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 import Mathlib.RepresentationTheory.Rep.Basic
 import TauCeti.RepresentationTheory.Quotient
 
@@ -88,6 +89,10 @@ equals `ρ.stabilizer v` for a single general-position vector `v ∈ U`, via sub
 * `Representation.mem_invariants_comp_subtype_iff`,
   `Representation.invariants_comp_subtype_antitone`, `Representation.map_invariants_comp_subtype`:
   invariants of subgroups, their monotonicity, and their transport under conjugation.
+* `Representation.invariantsConjLinearEquiv` restricts the action of `g` to an equivalence
+  from the `U`-invariants to the `gUg⁻¹`-invariants. The forward and inverse actions on
+  vectors are `ρ g` and `ρ g⁻¹`, as given by `Representation.invariantsConjLinearEquiv_apply`
+  and `Representation.invariantsConjLinearEquiv_symm_apply`.
 * `Representation.le_stabilizer_ofMulAction`
 * `Representation.le_stabilizer_dual`
 * `Representation.orbitMap_smul`, `Representation.orbitMap_injective`,
@@ -330,7 +335,7 @@ variable {A G V : Type*} [CommRing A] [Group G] [AddCommGroup V] [Module A V]
 its stabilizer. -/
 theorem mem_invariants_comp_subtype_iff {H : Subgroup G} {v : V} :
     v ∈ invariants (ρ.comp H.subtype) ↔ H ≤ ρ.stabilizer v := by
-  simp [mem_invariants, IsConcreteLE.le_iff]
+  simp [mem_invariants, IsMemLE.le_iff_mem_imp_mem]
 
 /-- A vector has stabilizer `⊤` exactly when it is invariant. -/
 theorem stabilizer_eq_top_iff_mem_invariants {v : V} :
@@ -360,6 +365,30 @@ theorem map_invariants_comp_subtype (g : G) (H : Subgroup G) :
     intro h hh
     exact Subgroup.mem_map.2 ⟨g * h * g⁻¹, hw (Subgroup.mem_map.2 ⟨h, hh, rfl⟩), by
       simp [mul_assoc]⟩
+
+/-- The action of `g` on a representation `ρ` identifies the `U`-invariants with the
+`gUg⁻¹`-invariants, with inverse induced by the action of `g⁻¹`. -/
+noncomputable def invariantsConjLinearEquiv (ρ : Representation A G V) (U : Subgroup G)
+    (g : G) :
+    invariants (ρ.comp U.subtype) ≃ₗ[A] invariants (ρ.comp (U.map (MulAut.conj g)).subtype) :=
+  (LinearMap.GeneralLinearGroup.toLinearEquiv (ρ.asGroupHom g)).ofSubmodules _ _
+    (ρ.map_invariants_comp_subtype g U)
+
+/-- On underlying vectors, `invariantsConjLinearEquiv` acts by `ρ g`. -/
+@[simp]
+theorem invariantsConjLinearEquiv_apply (ρ : Representation A G V) {U : Subgroup G}
+    (g : G) (x : invariants (ρ.comp U.subtype)) :
+    (ρ.invariantsConjLinearEquiv U g x : V) = ρ g x := by
+  exact LinearEquiv.ofSubmodules_apply _ (ρ.map_invariants_comp_subtype g U) x
+
+/-- On underlying vectors, the inverse of `invariantsConjLinearEquiv` acts by `ρ g⁻¹`. -/
+@[simp]
+theorem invariantsConjLinearEquiv_symm_apply (ρ : Representation A G V) {U : Subgroup G}
+    (g : G) (y : invariants (ρ.comp (U.map (MulAut.conj g)).subtype)) :
+    ((ρ.invariantsConjLinearEquiv U g).symm y : V) = ρ g⁻¹ y := by
+  symm
+  apply ρ.inv_apply_eq_iff.mpr
+  rw [← invariantsConjLinearEquiv_apply, LinearEquiv.apply_symm_apply]
 
 end CommRing
 

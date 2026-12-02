@@ -6,6 +6,7 @@ Authors: Claude
 module
 
 public import TauCeti.Algebra.PositiveDegrees.Map
+import Mathlib.Data.Nat.Cast.NeZero
 
 /-!
 # Positive multiples of a positive degree

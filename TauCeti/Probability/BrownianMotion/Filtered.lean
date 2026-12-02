@@ -214,7 +214,7 @@ theorem hasLaw_sub_of_le (hB : IsPreBrownianReal B P) {s t : ℝ≥0} (hst : s �
     HasLaw (B t - B s) (gaussianReal 0 (t - s)) P := by
   convert hB.hasLaw_sub t s using 2
   ext
-  simp [Real.nndist_eq, hst]
+  simp [Real.nnDist_eq, hst]
 
 /-- Every natural power of a pre-Brownian increment is integrable, in either time order. -/
 theorem integrable_pow_sub (hB : IsPreBrownianReal B P) (s t : ℝ≥0) (n : ℕ) :
