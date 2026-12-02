@@ -39,7 +39,7 @@ open scoped Pointwise
 variable (p : ℕ) (L : Type*) [CommMonoid L]
 
 /-- The quotient comparisons commute with the transition maps in the two towers. -/
-theorem padicCompletionPowerClassEquiv_transition (m : ℕ)
+theorem quotIdealPowSMulTopPowerClassEquiv_transitionMap (m : ℕ)
     (x : Additive Lˣ ⧸
       (Ideal.span {(p : ℤ)}) ^ (m + 1) • (⊤ : Submodule ℤ (Additive Lˣ))) :
     (quotIdealPowSMulTopPowerClassEquiv (G := Lˣ) p m
@@ -58,7 +58,7 @@ private def adicToUnits :
     (quotIdealPowSMulTopPowerClassEquiv (G := Lˣ) p m (x.val m)).toMul, by
     rw [mem_padicCompletionUnits_iff]
     intro m
-    rw [← padicCompletionPowerClassEquiv_transition, x.property m.le_succ]⟩
+    rw [← quotIdealPowSMulTopPowerClassEquiv_transitionMap, x.property m.le_succ]⟩
   map_add' x y := by
     apply Additive.toMul.injective
     ext m
@@ -84,7 +84,7 @@ private theorem adicToUnits_bijective : Function.Bijective (adicToUnits p L) := 
           (y (m + 1)) = y m := by
       apply (quotIdealPowSMulTopPowerClassEquiv (G := Lˣ) p m).injective
       apply Additive.toMul.injective
-      rw [padicCompletionPowerClassEquiv_transition]
+      rw [quotIdealPowSMulTopPowerClassEquiv_transitionMap]
       simpa only [y, LinearEquiv.apply_symm_apply, toMul_ofMul] using
         (mem_padicCompletionUnits_iff p L _).mp x.toMul.property m
     refine ⟨⟨y, fun {m n} hmn ↦ ?_⟩, ?_⟩
