@@ -211,6 +211,14 @@ lemma curry_braiding_comp_app_ihomObj₀Equiv_symm {Y : SSet.{u}} (f : X ⟶ Y) 
   rw [ihomObj₀Equiv_symm_eq_unitHomEquiv, ihomObj₀Equiv_symm_eq_unitHomEquiv, ← unitHomEquiv_comp,
     curry'_comp_curry_braiding_comp]
 
+/-- Internal precomposition evaluated at any vertex is precomposition by its corresponding
+map of simplicial sets. -/
+lemma curry_braiding_comp_app {Y : SSet.{u}} (v : ((ihom X).obj Y) _⦋0⦌) :
+    (curry ((β_ _ _).hom ≫ MonoidalClosed.comp X Y Z)).app _ v =
+      (ihomObj₀Equiv _ _).symm ((pre (ihomObj₀Equiv X Y v)).app Z) := by
+  rw [← (ihomObj₀Equiv X Y).symm_apply_apply v,
+    curry_braiding_comp_app_ihomObj₀Equiv_symm, Equiv.apply_symm_apply]
+
 /-- Restricting the homotopy defined by a `1`-simplex `s` of `Fun(X, Z)` to an end of the cylinder
 gives the map corresponding to the matching face of `s`. -/
 lemma whiskerLeft_δ_uncurry_yonedaEquiv_symm (s : ((ihom X).obj Z) _⦋1⦌) (i : Fin 2) :

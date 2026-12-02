@@ -10,9 +10,11 @@ public import TauCeti.AlgebraicTopology.Quasicategory.Localization
 /-!
 # Uniqueness of localizations
 
-The functor-space universal property of a localization gives factorization of functors
-inverting the marked edges, and detects equivalences between such factorizations. Consequently
-two localizations with quasicategory targets are related by a categorical equivalence,
+The functor-space universal property of a localization gives factorization of maps into a
+quasicategory that invert the marked edges, without requiring its localization target to be a
+quasicategory, and detects equivalences between such factorizations. Consequently two
+localizations of the same simplicial set at the same marking, with quasicategory targets, are
+related by a categorical equivalence,
 compatible with their maps from the original simplicial set up to an equivalence edge.
 The source simplicial set need not be a quasicategory. For maps between quasicategories,
 localizing at the empty marking is equivalent to being a categorical equivalence.
@@ -33,7 +35,8 @@ namespace SSet.IsLocalization
 
 variable {C D E : SSet.{u}} {W : Set (C _⦋1⦌)} {f : C ⟶ D}
 
-/-- Two functors out of a localization are equivalent exactly when their restrictions are. -/
+/-- Two maps `g, h : D ⟶ E` from a localization into a quasicategory `E` are equivalent exactly
+when their restrictions along the localization map are. -/
 lemma nonempty_iso_comp_iff (hf : IsLocalization f W) [Quasicategory E] (g h : D ⟶ E) :
     Nonempty (HomotopyCategory.mk ((ihomObj₀Equiv _ _).symm (f ≫ g)) ≅
       HomotopyCategory.mk ((ihomObj₀Equiv _ _).symm (f ≫ h))) ↔
@@ -50,58 +53,35 @@ lemma nonempty_iso_comp_iff (hf : IsLocalization f W) [Quasicategory E] (g h : D
   exact ⟨fun ⟨e⟩ ↦ ⟨hF.preimageIso (eqToIso hg ≪≫ e ≪≫ (eqToIso hh).symm)⟩,
     fun ⟨e⟩ ↦ ⟨(eqToIso hg).symm ≪≫ F.mapIso e ≪≫ eqToIso hh⟩⟩
 
-/-- Every functor inverting the marked edges factors through a localization, up to an
-equivalence edge in the functor quasicategory. -/
-theorem exists_comp_isEquivalence (hf : IsLocalization f W) [Quasicategory E]
-    (g : C ⟶ E) (hg : ∀ w ∈ W, ((Edge.mk' w).map g).IsEquivalence) :
-    ∃ (h : D ⟶ E) (e : Edge ((ihomObj₀Equiv _ _).symm (f ≫ h))
-      ((ihomObj₀Equiv _ _).symm g)), e.IsEquivalence := by
-  let v : (functorsInverting W E : SSet) _⦋0⦌ :=
-    ⟨(ihomObj₀Equiv _ _).symm g, (ihomObj₀Equiv_symm_mem_functorsInverting_iff W g).2 hg⟩
-  obtain ⟨x, e, he⟩ := (hf.isCategoricalEquivalence E).exists_isEquivalence v
-  obtain ⟨h, rfl⟩ := (ihomObj₀Equiv _ _).symm.surjective x
-  have hsrc : (functorsInverting W E).ι.app _
-      ((functorsInverting.precomp f hf.isIso_homotopyCategoryHomMk_map E).app _
-        ((ihomObj₀Equiv _ _).symm h)) = (ihomObj₀Equiv _ _).symm (f ≫ h) := by
-    rw [← ConcreteCategory.comp_apply, ← NatTrans.comp_app, functorsInverting.precomp_ι,
-      pre_app_app_ihomObj₀Equiv_symm]
-  exact ⟨h, (e.map (functorsInverting W E).ι).ofEq hsrc rfl,
-    (Edge.isEquivalence_ofEq_iff _ _).2 (he.map _)⟩
-
-/-- Any two localizations into quasicategories are related by a categorical equivalence
-compatible, up to an equivalence edge, with the maps from the original simplicial set. -/
-theorem exists_isCategoricalEquivalence [Quasicategory D] [Quasicategory E]
-    (hf : IsLocalization f W) {f' : C ⟶ E} (hf' : IsLocalization f' W) :
-    ∃ g : D ⟶ E,
-      QCat.IsCategoricalEquivalence (X := ⟨D, inferInstance⟩) (Y := ⟨E, inferInstance⟩)
-        (ObjectProperty.homMk g) ∧
-      ∃ e : Edge ((ihomObj₀Equiv _ _).symm (f ≫ g)) ((ihomObj₀Equiv _ _).symm f'),
-        e.IsEquivalence := by
-  obtain ⟨g, α, hα⟩ := hf.exists_comp_isEquivalence f' hf'.isEquivalence_map
-  obtain ⟨h, β, hβ⟩ := hf'.exists_comp_isEquivalence f hf.isEquivalence_map
-  have hcomp {A B : SSet.{u}} [Quasicategory B] {a b : C ⟶ A}
-      (e : Edge ((ihomObj₀Equiv _ _).symm a) ((ihomObj₀Equiv _ _).symm b))
-      (he : e.IsEquivalence) (k : A ⟶ B) :
-      Nonempty (HomotopyCategory.mk ((ihomObj₀Equiv _ _).symm (a ≫ k)) ≅
-        HomotopyCategory.mk ((ihomObj₀Equiv _ _).symm (b ≫ k))) := by
-    have hi := he.map ((ihom C).map k)
-    have hv (a : C ⟶ A) : ((ihom C).map k).app _ ((ihomObj₀Equiv _ _).symm a) =
-        (ihomObj₀Equiv _ _).symm (a ≫ k) :=
-      (Equiv.eq_symm_apply _).2 (by simp)
-    simpa only [hv] using
-      (HomotopyCategory.nonempty_iso_mk_iff.2 ⟨e.map ((ihom C).map k), hi⟩)
-  have hgh : Nonempty (HomotopyCategory.mk ((ihomObj₀Equiv _ _).symm (g ≫ h)) ≅
-      HomotopyCategory.mk ((ihomObj₀Equiv _ _).symm (𝟙 D))) := by
-    apply (hf.nonempty_iso_comp_iff _ _).1
-    obtain ⟨i⟩ := hcomp α hα h
+/-- A comparison map between localizations of the same simplicial set at the same marking,
+with quasicategory targets, is a categorical equivalence if it commutes up to an equivalence
+edge with the localization maps. -/
+theorem isCategoricalEquivalence_of_isEquivalence [Quasicategory D] [Quasicategory E]
+    (hf : IsLocalization f W) {f' : C ⟶ E} (hf' : IsLocalization f' W) (g : D ⟶ E)
+    (α : Edge ((ihomObj₀Equiv _ _).symm (f ≫ g)) ((ihomObj₀Equiv _ _).symm f'))
+    (hα : α.IsEquivalence) :
+    QCat.IsCategoricalEquivalence (X := ⟨D, inferInstance⟩) (Y := ⟨E, inferInstance⟩)
+      (ObjectProperty.homMk g) := by
+  obtain ⟨h, β, hβ⟩ := hf'.exists_factorization_up_to_equivalence f hf.isEquivalence_map
+  have hinverse {A B : SSet.{u}} [Quasicategory A] [Quasicategory B]
+      {a : C ⟶ A} {b : C ⟶ B} (ha : IsLocalization a W) {g : A ⟶ B} {h : B ⟶ A}
+      (α : Edge ((ihomObj₀Equiv _ _).symm (a ≫ g)) ((ihomObj₀Equiv _ _).symm b))
+      (hα : α.IsEquivalence)
+      (β : Edge ((ihomObj₀Equiv _ _).symm (b ≫ h)) ((ihomObj₀Equiv _ _).symm a))
+      (hβ : β.IsEquivalence) :
+      Nonempty (HomotopyCategory.mk ((ihomObj₀Equiv _ _).symm (g ≫ h)) ≅
+        HomotopyCategory.mk ((ihomObj₀Equiv _ _).symm (𝟙 A))) := by
+    apply (ha.nonempty_iso_comp_iff _ _).1
+    obtain ⟨i⟩ := HomotopyCategory.nonempty_iso_mk_iff.2
+      ⟨α.map ((ihom C).map h), hα.map _⟩
     obtain ⟨j⟩ := HomotopyCategory.nonempty_iso_mk_iff.2 ⟨β, hβ⟩
+    have hv (k : C ⟶ B) : ((ihom C).map h).app _ ((ihomObj₀Equiv _ _).symm k) =
+        (ihomObj₀Equiv _ _).symm (k ≫ h) :=
+      (Equiv.eq_symm_apply _).2 (by simp)
+    simp only [hv] at i
     simpa only [Category.assoc, Category.comp_id] using Nonempty.intro (i ≪≫ j)
-  have hhg : Nonempty (HomotopyCategory.mk ((ihomObj₀Equiv _ _).symm (h ≫ g)) ≅
-      HomotopyCategory.mk ((ihomObj₀Equiv _ _).symm (𝟙 E))) := by
-    apply (hf'.nonempty_iso_comp_iff _ _).1
-    obtain ⟨i⟩ := hcomp β hβ g
-    obtain ⟨j⟩ := HomotopyCategory.nonempty_iso_mk_iff.2 ⟨α, hα⟩
-    simpa only [Category.assoc, Category.comp_id] using Nonempty.intro (i ≪≫ j)
+  have hgh := hinverse hf α hα β hβ
+  have hhg := hinverse hf' β hβ α hα
   let X : QCat := ⟨D, inferInstance⟩
   let Y : QCat := ⟨E, inferInstance⟩
   let g' : X ⟶ Y := ObjectProperty.homMk g
@@ -110,8 +90,21 @@ theorem exists_isCategoricalEquivalence [Quasicategory D] [Quasicategory E]
   obtain ⟨ε, hε⟩ := HomotopyCategory.nonempty_iso_mk_iff.1 hhg
   have η' := QCat.nonempty_iso_of_isEquivalence (f := g' ≫ h') (g := 𝟙 X) (α := η) hη
   have ε' := QCat.nonempty_iso_of_isEquivalence (f := h' ≫ g') (g := 𝟙 Y) (α := ε) hε
-  exact ⟨g, (QCat.isCategoricalEquivalence_iff_exists_equivalence _).2
-    ⟨.mkOfAdjointifyCounit η'.some.symm ε'.some, rfl⟩, α, hα⟩
+  exact (QCat.isCategoricalEquivalence_iff_exists_equivalence _).2
+    ⟨.mkOfAdjointifyCounit η'.some.symm ε'.some, rfl⟩
+
+/-- Any two localizations of the same simplicial set at the same marking, with quasicategory
+targets, are related by a categorical equivalence compatible with the localization maps up to
+an equivalence edge. -/
+theorem exists_isCategoricalEquivalence [Quasicategory D] [Quasicategory E]
+    (hf : IsLocalization f W) {f' : C ⟶ E} (hf' : IsLocalization f' W) :
+    ∃ g : D ⟶ E,
+      QCat.IsCategoricalEquivalence (X := ⟨D, inferInstance⟩) (Y := ⟨E, inferInstance⟩)
+        (ObjectProperty.homMk g) ∧
+      ∃ e : Edge ((ihomObj₀Equiv _ _).symm (f ≫ g)) ((ihomObj₀Equiv _ _).symm f'),
+        e.IsEquivalence := by
+  obtain ⟨g, α, hα⟩ := hf.exists_factorization_up_to_equivalence f' hf'.isEquivalence_map
+  exact ⟨g, hf.isCategoricalEquivalence_of_isEquivalence hf' g α hα, α, hα⟩
 
 end SSet.IsLocalization
 
