@@ -277,7 +277,7 @@ private theorem integral_nonaxialCount_eq_sum (hq : IsReducedForm q) (ha : 0 < q
   rw [intervalIntegral.integral_congr hN, intervalIntegral.integral_finsetSum]
   · refine Finset.sum_congr rfl fun v hv ↦ ?_
     simp only [P, Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at hv
-    have hc0 : (0 : ℝ) ≤ q.c := by exact_mod_cast ha.le.trans hq.2.1
+    have hc0 : (0 : ℝ) ≤ q.c := by exact_mod_cast hq.c_nonneg
     have hv0 := hc0.trans (c_le_eval_of_one_le hq hv.1)
     rw [intervalIntegral.integral_indicator_Ici_eq_integral_max (hv0.trans hv.2) hv.2
       (.inr Real.volume_singleton), max_eq_right hv0]
@@ -326,8 +326,9 @@ private theorem sum_sub_eval_add_le (hqa : 0 < q.a) {d : ℕ} (hd : 0 < d)
       have : (1 : ℝ) ≤ |(v.1 : ℝ) - w.1| := by exact_mod_cast Int.one_le_abs (sub_ne_zero.2 h1)
       simpa only [hx_def, h2, add_sub_add_right_eq_sub] using this
   have hak : √(a * κ) = √d / 2 := by
-    rw [show a * κ = d / 4 by rw [hκ_def]; field_simp, Real.sqrt_div' _ (by norm_num),
-      show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
+    rw [Real.sqrt_eq_iff_mul_self_eq_of_pos (by positivity), hκ_def]
+    field_simp
+    linear_combination 4 * Real.sq_sqrt d.cast_nonneg
   rw [Finset.sum_congr rfl fun v _ ↦ hcell v]
   refine hle.trans_eq ?_
   rw [hak]
@@ -349,7 +350,7 @@ theorem integral_nonaxialCount_le (hq : IsReducedForm q) {d : ℕ} (hd : 0 < d)
     rw [hdiscr]
     lia
   have ha : 0 < q.a :=
-    pos_of_nonneg_of_discrim_lt_zero ((abs_nonneg q.b).trans hq.1) (by rwa [← discrim_def])
+    pos_of_nonneg_of_discrim_lt_zero hq.a_nonneg (by rwa [← discrim_def])
   have hcs := hq.sqrt_div_two_le_c hdiscr
   have hsd : 0 < √(d : ℝ) := Real.sqrt_pos.2 (by exact_mod_cast hd)
   rcases lt_or_ge A (√d / 2) with hAs | hAs

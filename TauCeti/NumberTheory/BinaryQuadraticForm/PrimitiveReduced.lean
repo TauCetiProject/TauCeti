@@ -103,21 +103,19 @@ theorem IsReducedForm.neg_discrim_lt_four_mul_c_sq {f : BinaryQuadraticForm ℤ}
     (hf : IsReducedForm f) (hp : f.IsPrimitive) (hD : f.discrim ≠ -4) :
     -f.discrim < 4 * f.c ^ 2 := by
   refine hf.neg_discrim_le_four_mul_c_sq.lt_of_ne fun h ↦ hD ?_
+  have ha := hf.a_nonneg
   obtain ⟨hba, hac, -⟩ := hf
   rw [BinaryQuadraticForm.discrim_def, discrim] at h ⊢
-  have ha := (abs_nonneg f.b).trans hba
   -- `4 c (c - a) + b² = 0` with both terms nonnegative, so `b = 0` and `c (c - a) = 0`
   have hb : f.b = 0 := by nlinarith [sq_nonneg f.b]
   have hc : f.c * (f.c - f.a) = 0 := by
     rw [hb] at h
     linarith
-  rw [BinaryQuadraticForm.isPrimitive_iff, BinaryQuadraticForm.content_def, hb] at hp
+  rw [BinaryQuadraticForm.isPrimitive_iff, BinaryQuadraticForm.content_def] at hp
   rcases mul_eq_zero.1 hc with hc | hc
-  · rw [hc, show f.a = 0 by lia] at hp
-    simp at hp
-  · rw [show f.c = f.a by lia, Int.gcd_zero_left] at hp
-    rw [Int.gcd_def, Int.natAbs_natCast, Nat.gcd_self] at hp
-    rw [hb, show f.c = f.a by lia, show f.a = 1 by omega]
+  · simp [hb, hc, show f.a = 0 by lia] at hp
+  · simp [hb, show f.c = f.a by lia, abs_of_nonneg ha] at hp
+    rw [hb, show f.c = f.a by lia, show f.a = 1 by lia]
     norm_num
 
 namespace BinaryQuadraticForm

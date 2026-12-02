@@ -91,8 +91,9 @@ theorem integral_mul_sqrt_sub_mul_sq {a κ A : ℝ} (ha : 0 < a) (hκ : 0 < κ) 
     smul_eq_mul, eq_inv_mul_iff_mul_eq₀ hY0.ne'] at hscale
   rw [← hscale]
   have hsq : √(A / a) * Y = A / √(a * κ) := by
-    rw [hY, ← Real.sqrt_mul (div_nonneg hA.le ha.le), div_mul_div_comm,
-      Real.sqrt_div' _ (by positivity), ← sq, Real.sqrt_sq hA.le]
+    rw [eq_div_iff (by positivity), hY, ← Real.sqrt_mul (by positivity),
+      ← Real.sqrt_mul (by positivity), Real.sqrt_eq_iff_mul_self_eq_of_pos hA]
+    field_simp
   rw [show Y * (4 / 3 * A * √(A / a) * (3 * π / 16)) = π * A / 4 * (√(A / a) * Y) by ring, hsq]
   field_simp
 
