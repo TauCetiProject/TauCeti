@@ -25,7 +25,8 @@ homomorphism of possibly noncommutative rings lie in the image of its powers, an
 bijective ring homomorphism preserves and reflects primality. An endomorphism congruent to a power
 map modulo a radical ideal, such as a Frobenius lift, pulls that ideal back to itself, and a ring
 automorphism that does not fix an ideal moves some element modulo it. Extension
-preserves coprimality to an ideal whose contraction is coprime to the original ideal. Any element
+preserves coprimality to an ideal whose contraction is coprime to the original ideal, and the
+images of a family generating the unit ideal generate the unit ideal. Any element
 belongs to the extended ideal `I.map f` if and only if it is a finite `S`-linear combination of
 images of elements of `I`, and for a principal ideal `(Ideal.span {x}).map f` if and only if it is
 a left `S`-multiple of `f x`.
@@ -44,8 +45,7 @@ finite product is the product of its component extensions.
 
 If the images of any two elements of `I` are comparable for divisibility, as when the source or
 target is a valuation ring, the extension of `I` consists of the multiples of images of elements
-of `I`. The greatest ideal whose contraction is contained in a prime `p` is prime. Applying a
-ring homomorphism preserves the condition that a family of elements generates the unit ideal.
+of `I`. The greatest ideal whose contraction is contained in a prime `p` is prime.
 -/
 
 public section
@@ -106,6 +106,13 @@ theorem map_sup_eq_top_of_coprime_comap {R S F : Type*} [Semiring R] [Semiring S
     (h : I ⊔ J.comap f = ⊤) : I.map f ⊔ J = ⊤ := by
   rw [eq_top_iff, ← map_top f, ← h, map_sup]
   exact sup_le_sup_left map_comap_le _
+
+/-- The images under a ring homomorphism of a family generating the unit ideal generate the unit
+ideal. -/
+theorem span_range_comp_eq_top {R S F ι : Type*} [Semiring R] [Semiring S] [FunLike F R S]
+    [RingHomClass F R S] (f : F) {g : ι → R} (hg : Ideal.span (Set.range g) = ⊤) :
+    Ideal.span (Set.range fun i ↦ f (g i)) = ⊤ := by
+  rw [Set.range_comp' f g, ← Ideal.map_span, hg, Ideal.map_top]
 
 /-- An element belongs to `I.map f` if and only if it is a finite `S`-linear combination of images
 of elements of `I`. -/
@@ -285,13 +292,6 @@ theorem isPrime_of_isGreatest_comap_le {V W : Type*} [CommSemiring V] [CommSemir
   isPrime_of_maximally_disjoint q (p.primeCompl.map f)
     (disjoint_map_primeCompl_iff_comap_le.mpr hq.1)
     fun _ hJ hdisj ↦ hJ.not_ge (hq.2 (disjoint_map_primeCompl_iff_comap_le.mp hdisj))
-
-/-- Applying a ring homomorphism preserves the condition that a family of elements generates the
-unit ideal. -/
-theorem span_range_comp_eq_top {R S ι : Type*} [Semiring R] [Semiring S]
-    (f : R →+* S) {v : ι → R} (hv : span (Set.range v) = ⊤) :
-    span (Set.range (f ∘ v)) = ⊤ := by
-  rw [Set.range_comp, ← map_span, hv, map_top]
 
 end Ideal
 

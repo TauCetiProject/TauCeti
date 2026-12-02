@@ -12,7 +12,7 @@ public import Mathlib.Data.SubtypeNeLift
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.LocalRing.Basic
 public import TauCeti.RingTheory.Ideal.Maps
-public import TauCeti.RingTheory.Ideal.Span
+public import TauCeti.RingTheory.Ideal.Span.Basic
 import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 import TauCeti.Data.SubtypeNeLift
 import TauCeti.LinearAlgebra.Unimodular
