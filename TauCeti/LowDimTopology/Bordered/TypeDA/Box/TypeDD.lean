@@ -76,9 +76,12 @@ the box tensor product of `N`, as a type `D` structure over `A ⊗ C`, with the 
   `H ⊠ N` of `P ⊠ N` (`TauCeti.TypeDAHom.boxTensorTypeDDMorphism`) are `(f ⊗ [I_C]) ⊠_I N` and
   `(H ⊗ [I_C]) ⊠_I N` relabelled, and the homotopy invariance of `Q ⊠_I N` in the type `DA`
   bimodule `Q` (`TauCeti.LowDimTopology.Bordered.TypeDA.Equivalence`) gives
-  `∂(H ⊠ N) = (f ⊠ N) * (g ⊠ N) + id` for a homotopy `H` between `g ∘ f` and the identity. So a
-  homotopy equivalence of type `DA` bimodules, compatible with right idempotents, induces a
-  homotopy equivalence of their box tensor products with `N`.
+  `∂(H ⊠ N) = (f ⊠ N) * (g ⊠ N) + id` for a homotopy `H` between `g ∘ f` and the identity, when
+  `N` is bounded or the operations of `P` and the coefficients of `f`, `g` and `H` vanish from
+  some arity on. So, with the idempotents of `A` and of `C` orthogonal, a homotopy equivalence of
+  type `DA` bimodules compatible with right idempotents induces a homotopy equivalence of their
+  box tensor products with `N`, when `N` is bounded or the operations of both bimodules and the
+  coefficients of both maps and both homotopies vanish from some arity on.
 
 ## Main definitions
 
