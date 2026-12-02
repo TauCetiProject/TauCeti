@@ -21,8 +21,8 @@ import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
 # Reflections in inner product spaces
 
 For a submodule `K` admitting an orthogonal projection, `Submodule.coe_reflection` expresses the
-reflection across `K`, as a bounded operator, as `2 P_K - 1`, and a linear isometry mapping `K`
-onto `K'` intertwines the reflections across `K` and `K'` (`Submodule.reflection_apply_of_map_eq`).
+reflection across `K`, as a bounded operator, as `2 P_K - 1`, and a linear isometry fixing `K`
+pointwise commutes with that reflection (`Submodule.reflection_apply_of_eqOn`).
 Reflecting either of two points gives the same distance (`Submodule.norm_sub_reflection`).
 Equal-norm vectors with the same inner product against a fixed vector are related by a linear
 isometry fixing that vector (`TauCeti.exists_linearIsometryEquiv_apply_eq_self_and_apply_eq`).
@@ -104,23 +104,13 @@ theorem coe_reflection (K : Submodule 𝕜 E) [K.HasOrthogonalProjection] :
   ext x
   simp [reflection_apply]
 
-/-- A linear isometry equivalence mapping `K` onto `K'` intertwines the reflections across `K` and
-`K'`. -/
-theorem reflection_apply_of_map_eq {F : Type*} [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
-    (K : Submodule 𝕜 E) {K' : Submodule 𝕜 F} [K.HasOrthogonalProjection]
-    [K'.HasOrthogonalProjection] {e : E ≃ₗᵢ[𝕜] F}
-    (he : K.map (e.toLinearEquiv : E →ₗ[𝕜] F) = K') (x : E) :
-    K'.reflection (e x) = e (K.reflection x) := by
-  have h := reflection_map_apply e K (e x)
-  simp only [he, LinearIsometryEquiv.symm_apply_apply] at h
-  exact h
-
 /-- A linear isometry equivalence fixing `K` pointwise commutes with reflection across `K`. -/
 theorem reflection_apply_of_eqOn (K : Submodule 𝕜 E) [K.HasOrthogonalProjection]
     {e : E ≃ₗᵢ[𝕜] E} (he : Set.EqOn e id K) (x : E) :
     K.reflection (e x) = e (K.reflection x) := by
-  refine reflection_apply_of_map_eq K (SetLike.coe_injective ?_) x
-  simpa using he.image_eq_self
+  have hK : K.map (e.toLinearEquiv : E →ₗ[𝕜] E) = K :=
+    SetLike.coe_injective (by simpa using he.image_eq_self)
+  simpa [hK] using reflection_map_apply e K (e x)
 
 /-- A linear isometry equivalence fixing `K` pointwise commutes with reflection across `Kᗮ`. -/
 theorem reflection_orthogonal_apply_of_eqOn (K : Submodule 𝕜 E) [K.HasOrthogonalProjection]
@@ -166,14 +156,12 @@ exactly when that real part is negative. -/
 theorem norm_reflection_sub_sq (K : Submodule 𝕜 E) [K.HasOrthogonalProjection] (x y : E) :
     ‖K.reflection x - y‖ ^ 2 =
       ‖x - y‖ ^ 2 + 4 * RCLike.re (inner 𝕜 (Kᗮ.starProjection x) y) := by
-  have hx : K.reflection x - y = (x - y) - (2 : 𝕜) • Kᗮ.starProjection x := by
+  have hx : K.reflection x = x - (Kᗮ.starProjection x + Kᗮ.starProjection x) := by
     rw [reflection_apply, starProjection_orthogonal_val]
     module
-  have hpx : RCLike.re (inner 𝕜 x (Kᗮ.starProjection x)) = ‖Kᗮ.starProjection x‖ ^ 2 := by
-    rw [inner_re_symm]
-    simpa using Kᗮ.re_inner_starProjection_eq_normSq x
-  rw [hx, @norm_sub_sq 𝕜, inner_smul_right, norm_smul, inner_sub_left, RCLike.ofNat_mul_re,
-    map_sub, hpx, inner_re_symm y, RCLike.norm_ofNat]
+  -- The reflection preserves the norm of `x`, so only the cross term `re ⟪·, y⟫` changes.
+  rw [norm_sub_sq (𝕜 := 𝕜), norm_sub_sq (𝕜 := 𝕜), K.reflection.norm_map, hx]
+  simp only [inner_sub_left, inner_add_left, map_sub, map_add]
   ring
 
 end Submodule
