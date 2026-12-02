@@ -72,7 +72,8 @@ theorem mul_card_filter_eval_pow_eq_one_le_add_sqrt {F : Type*} [Field F] [Finty
       _ ≤ e * ((Nat.card F - 1) / e) := Nat.mul_le_mul_right _ (Nat.sub_le ..)
       _ ≤ Nat.card F - 1 := Nat.mul_div_le ..
       _ ≤ Nat.card F := Nat.sub_le ..
-  apply Nat.mul_le_add_sqrt_of_stepanov he0 (Nat.mul_le_mul_right f.natDegree hcm) hq
+  apply TauCeti.Stepanov.mul_le_add_sqrt_of_forall_mul_le he0
+    (Nat.mul_le_mul_right f.natDegree hcm) hq
   intro D J M hM hD hcount
   simpa only [Nat.add_left_comm D, Nat.add_assoc] using
     mul_card_filter_eval_pow_eq_one_le he f hf hM hD hcount

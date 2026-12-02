@@ -34,6 +34,7 @@ private theorem card_filter_units_pow_eq_one {c : ℕ} (hc : c ∣ Nat.card F - 
   classical
   simp only [← Units.val_pow_eq_pow_val, Units.val_eq_one, ← Fintype.card_subtype,
     ← Nat.card_eq_fintype_card]
+  -- The kernel of the power homomorphism is the subtype of units with that power equal to one.
   change Nat.card (powMonoidHom c : Fˣ →* Fˣ).ker = c
   rw [IsCyclic.card_powMonoidHom_ker, Nat.card_units, Nat.gcd_eq_right hc]
 
@@ -50,7 +51,9 @@ theorem sum_card_filter_unit_mul_pow_eq_one (f : α → F) {c : ℕ} (hc : c ∣
     · rw [ite_eq_left h]
       calc
         _ = ∑ t : Fˣ, if (t : F) ^ c = 1 then 1 else 0 :=
-          Fintype.sum_equiv (Equiv.mulRight (Units.mk0 (f x) h)) _ _ fun _ ↦ rfl
+          Fintype.sum_equiv (Equiv.mulRight (Units.mk0 (f x) h)) _ _ fun t ↦ by
+            simp only [Equiv.coe_mulRight, Units.val_mul, Units.val_mk0]
+            rfl
         _ = c := by rw [sum_boole, Nat.cast_id, card_filter_units_pow_eq_one hc]
   calc
     _ = ∑ x : α, ∑ t : Fˣ, if ((t : F) * f x) ^ c = 1 then 1 else 0 := by
@@ -98,15 +101,17 @@ theorem card_pow_eq_bounds_of_twist_bounds [Finite F] {d m B : ℕ} (hd : d ≠ 
     have hsplit : (e - 1) * c + c = e * c := by
       rw [← Nat.succ_mul, show (e - 1).succ = e by omega]
     omega
+  have hK (t : Fˣ) : K t ↔ (t : F) ^ c = 1 := Iff.rfl
+  have hS_sum : ∑ t : Fˣ, S t = c * #{x | f x ≠ 0} := sum_card_filter_unit_mul_pow_eq_one f hcd
   have hsum : ∑ t : Fˣ, e * S t ≤ ∑ t : Fˣ, if K t then e * S 1 else Nat.card α + B := by
     apply sum_le_sum
     intro t _
     by_cases h : K t
-    · have hS : S t = S 1 := by simp [S, mul_pow, show (t : F) ^ c = 1 from h]
+    · have hS : S t = S 1 := by simp [S, mul_pow, (hK t).mp h]
       simp [h, hS]
     · rw [ite_eq_right h]
       exact ht t
-  rw [← mul_sum, show ∑ t : Fˣ, S t = _ from sum_card_filter_unit_mul_pow_eq_one f hcd,
+  rw [← mul_sum, hS_sum,
     sum_ite, sum_const, sum_const, nsmul_eq_mul, nsmul_eq_mul, Nat.cast_id, Nat.cast_id,
     hk, hkn] at hsum
   have hbound : e * #{x | f x ≠ 0} ≤ e * S 1 + (e - 1) * (Nat.card α + B) := by

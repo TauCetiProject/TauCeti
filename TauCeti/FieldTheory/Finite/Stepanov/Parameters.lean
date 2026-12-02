@@ -12,16 +12,15 @@ import Mathlib.Tactic
 /-!
 # Optimizing the parameters of Stepanov interpolation
 
-Kummer and Artin–Schreier point counts use the same number of interpolation conditions
-and unknowns. Choosing the multiplicity proportional to the square root of the field order
-turns either parameterized zero count into a uniform estimate.
+Choosing the interpolation multiplicity proportional to the square root of the field order
+turns the parameterized zero-count inequality for Kummer curves into a uniform estimate.
 -/
 
 public section
 
 open Finset
 
-namespace Nat
+namespace TauCeti.Stepanov
 
 /-- With `M = e*k` vanishing conditions and `J = k+1` outer coefficients, a quadratic
 bound on the inner coefficient degrees leaves a nonzero interpolation kernel. -/
@@ -38,23 +37,33 @@ private theorem stepanov_interpolation_count {e k m : ℕ} (he : 0 < e) :
       exact (mem_range.mp hℓ).le
     _ < _ := by
       simp only [sum_const, card_range, Nat.nsmul_eq_mul]
-      ring_nf
-      omega
+      have hgap : 0 < e * ((2 * k + 1) * e * m + (k + 1) * (k + 3)) := by positivity
+      nlinarith only [hgap]
 
 /-- The interpolation degree budget fits whenever `4(e+1)(m+2)k` is at most the square
 root of the field order. -/
 private theorem stepanov_degree_budget {e k m q : ℕ} (hk : 0 < k)
     (hq : (4 * (e + 1) * (m + 2) * k) ^ 2 ≤ q) :
     e * ((e * m + 2) * (k + 1) ^ 2) + (e - 1) * m < q := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk.ne'
+  let A := (e + 1) * (m + 2)
+  have hA : 0 < A := by dsimp [A]; positivity
+  have heA : e ≤ A := by dsimp [A]; nlinarith [Nat.zero_le (e * m)]
+  have hmA : m ≤ A := by dsimp [A]; nlinarith [Nat.zero_le (e * m)]
+  have hemA : e * m + 2 ≤ A := by dsimp [A]; nlinarith
   apply lt_of_lt_of_le _ hq
   calc
-    _ ≤ e * ((e * m + 2) * (k.succ + 1) ^ 2) + e * m := by gcongr; omega
-    _ < _ := by simp only [Nat.succ_eq_add_one]; ring_nf; omega
+    _ = (e * (e * m + 2)) * (k + 1) ^ 2 + (e - 1) * m := by ring
+    _ ≤ (A * A) * (2 * k) ^ 2 + (A * A) * k ^ 2 := by
+      apply Nat.add_le_add
+      · exact Nat.mul_le_mul (Nat.mul_le_mul heA hemA) (Nat.pow_le_pow_left (by omega) 2)
+      · exact (Nat.mul_le_mul ((Nat.sub_le _ _).trans heA) hmA).trans
+          (Nat.le_mul_of_pos_right _ (by positivity))
+    _ < (4 * A * k) ^ 2 := by nlinarith only [pow_pos (Nat.mul_pos hA hk) 2]
+    _ = _ := by dsimp [A]; ring
 
 /-- Optimize a Stepanov zero-count inequality. Here `U` bounds the degree cost of the
 powers of the polynomial and `S` counts the points at which it takes the desired values. -/
-theorem mul_le_add_sqrt_of_stepanov {q e m S U : ℕ} (he0 : 0 < e) (hU : U ≤ q * m)
+theorem mul_le_add_sqrt_of_forall_mul_le {q e m S U : ℕ} (he0 : 0 < e) (hU : U ≤ q * m)
     (hq : (4 * (e + 1) * (m + 2)) ^ 2 ≤ q)
     (hparam : ∀ D J M : ℕ, M ≤ q → e * D + (e - 1) * m < q →
       ∑ ℓ ∈ range M, (ℓ * m + D + J) < e * J * (D + 1) →
@@ -67,7 +76,11 @@ theorem mul_le_add_sqrt_of_stepanov {q e m S U : ℕ} (he0 : 0 < e) (hU : U ≤ 
   have hLq : L ≤ q.sqrt := Nat.le_sqrt.mpr (by simpa only [← sq] using hq)
   have hk : 0 < k := Nat.div_pos hLq hL
   have hLk : L * k ≤ q.sqrt := Nat.mul_div_le _ _
-  have heL : e ≤ L := by dsimp [L]; ring_nf; omega
+  have heL : e ≤ L := calc
+    e ≤ e + 1 := Nat.le_succ e
+    _ ≤ 4 * (e + 1) * (m + 2) := by
+      simpa only [one_mul, mul_one] using
+        (show 1 * (e + 1) * 1 ≤ 4 * (e + 1) * (m + 2) by gcongr <;> omega)
   have hM : e * k ≤ q := ((Nat.mul_le_mul_right k heL).trans hLk).trans (Nat.sqrt_le_self _)
   have hD : e * D + (e - 1) * m < q := stepanov_degree_budget hk
     ((Nat.pow_le_pow_left hLk 2).trans (Nat.sqrt_le' _))
@@ -98,4 +111,4 @@ theorem mul_le_add_sqrt_of_stepanov {q e m S U : ℕ} (he0 : 0 < e) (hU : U ≤ 
     _ ≤ (m + 1) * ((2 * L * k) * (q.sqrt + 1)) + k * q := by gcongr
     _ = _ := by dsimp [L]; ring
 
-end Nat
+end TauCeti.Stepanov

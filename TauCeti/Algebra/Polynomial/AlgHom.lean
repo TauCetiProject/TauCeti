@@ -25,6 +25,19 @@ open Polynomial
 
 namespace AlgHom
 
+/-- If a polynomial is not a scalar times an `n`-th power after extending its coefficients
+to `Ω`, it has no such decomposition in any algebra mapping to `Ω` over its base. -/
+theorem map_ne_C_mul_pow_of_map_ne {F E Ω : Type*}
+    [CommSemiring F] [Semiring E] [Semiring Ω]
+    [Algebra F E] [Algebra F Ω] (ι : E →ₐ[F] Ω) {f : F[X]} {n : ℕ}
+    (hf : ∀ (b : Ω) (h : Ω[X]), f.map (algebraMap F Ω) ≠ C b * h ^ n)
+    (b : E) (h : E[X]) : f.map (algebraMap F E) ≠ C b * h ^ n := by
+  intro he
+  apply hf (ι.toRingHom b) (h.map ι.toRingHom)
+  have hmap := congrArg (Polynomial.map ι.toRingHom) he
+  have hι : ι.toRingHom.comp (algebraMap F E) = algebraMap F Ω := RingHom.ext ι.commutes
+  simpa only [map_map, hι, Polynomial.map_mul, map_C, Polynomial.map_pow] using hmap
+
 variable {R A B : Type*} [CommSemiring R] [Semiring A] [Semiring B] [Algebra R[X] A]
   [Algebra R[X] B] [Algebra R A] [Algebra R B] [IsScalarTower R R[X] A] [IsScalarTower R R[X] B]
 

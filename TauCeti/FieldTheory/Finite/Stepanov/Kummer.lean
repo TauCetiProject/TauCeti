@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import Mathlib.Analysis.Real.Sqrt
 
+import TauCeti.Algebra.Polynomial.AlgHom
 import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.Algebra.GroupWithZero.Units.PowerTwist
 import TauCeti.FieldTheory.Finite.Stepanov.PointCount
@@ -38,18 +39,6 @@ open Finset Polynomial
 open scoped Polynomial
 
 namespace Polynomial
-
-/-- A scalar-power decomposition after extension would give one in the algebraic closure
-by applying a field embedding to its coefficients. -/
-private theorem map_ne_C_mul_pow_of_map_ne {F E Ω : Type*} [Field F] [Field E] [Field Ω]
-    [Algebra F E] [Algebra F Ω] (ι : E →ₐ[F] Ω) {f : F[X]} {n : ℕ}
-    (hf : ∀ (b : Ω) (h : Ω[X]), f.map (algebraMap F Ω) ≠ C b * h ^ n)
-    (b : E) (h : E[X]) : f.map (algebraMap F E) ≠ C b * h ^ n := by
-  intro he
-  apply hf (ι.toRingHom b) (h.map ι.toRingHom)
-  have hmap := congrArg (Polynomial.map ι.toRingHom) he
-  have hι : ι.toRingHom.comp (algebraMap F E) = algebraMap F Ω := RingHom.ext ι.commutes
-  simpa only [map_map, hι, Polynomial.map_mul, map_C, Polynomial.map_pow] using hmap
 
 /-- The same estimate holds in every power coset, by applying the interpolation bound to
 each scalar multiple of the polynomial. -/
@@ -91,19 +80,6 @@ private theorem kummer_error_le_sqrt {q e d m : ℕ} (hq : 1 ≤ q) (he : e ≤ 
       exact le_mul_of_one_le_right (Nat.cast_nonneg _) hone
     _ = _ := by ring
 
-/-- For the zero polynomial, the single point over each abscissa has ordinate zero. -/
-private theorem natCard_kummer_zero {F : Type*} [Field F] {d : ℕ} (hd : d ≠ 0) :
-    Nat.card {p : F × F // p.2 ^ d = 0} = Nat.card F := by
-  let e : {p : F × F // p.2 ^ d = 0} ≃ F :=
-    { toFun := fun p ↦ p.val.1
-      invFun := fun x ↦ ⟨(x, 0), zero_pow hd⟩
-      left_inv := fun ⟨⟨x, y⟩, hy⟩ ↦ by
-        have : y = 0 := eq_zero_of_pow_eq_zero hy
-        subst y
-        rfl
-      right_inv := fun _ ↦ rfl }
-  exact Nat.card_congr e
-
 /-- Stepanov's square-root bound for the number of affine points on `y^d = f(x)`
 over a single finite field. -/
 private theorem abs_card_pow_eq_eval_sub_card_le_of_large {E : Type*} [Field E] [Finite E]
@@ -117,7 +93,14 @@ private theorem abs_card_pow_eq_eval_sub_card_le_of_large {E : Type*} [Field E] 
   let := Fintype.ofFinite E
   by_cases hzero : f = 0
   · subst f
-    simp only [eval_zero, natCard_kummer_zero hd, sub_self, abs_zero]
+    have hq : 0 < Nat.card E - 1 := Nat.sub_pos_of_lt Finite.one_lt_card
+    have hc := (Nat.div_pos (Nat.gcd_le_left d hq) (Nat.gcd_pos_of_pos_left d hq)).ne'
+    have hcount : Nat.card {p : E × E // p.2 ^ d = (0 : E)} = Nat.card E := by
+      rw [Nat.card_eq_fintype_card, Fintype.card_subtype,
+        TauCeti.card_filter_pow_eq_eq_card_filter_zero_add_mul hd (fun _ : E ↦ (0 : E))]
+      rw [zero_pow hc]
+      simp [Nat.card_eq_fintype_card]
+    simp only [eval_zero, hcount, sub_self, abs_zero]
     positivity
   let q := Nat.card E
   let e := (q - 1).gcd d
@@ -134,13 +117,15 @@ private theorem abs_card_pow_eq_eval_sub_card_le_of_large {E : Type*} [Field E] 
     (Nat.le_of_dvd (Nat.pos_of_ne_zero hd) hed)
   refine le_trans ?_ herr
   rw [abs_le]
+  -- Fold the point count and field order back into the notation of the two twist bounds.
   change -((e * (m + B) : ℕ) : ℝ) ≤ (N : ℝ) - q ∧ (N : ℝ) - q ≤ (e * (m + B) : ℕ)
   have hu : (N : ℝ) ≤ q + (e * (m + B) : ℕ) := by exact_mod_cast h₁
   have hl : (q : ℝ) ≤ N + (e * (m + B) : ℕ) := by exact_mod_cast h₂
   constructor <;> linarith
 
-/-- An explicit bound for the deviation in the number of points on a Kummer curve over
-a finite field. For small fields, a direct bound on the size of each fiber suffices. -/
+/-- Over a field of order `Q`, let `f` have degree at most `m` and admit no decomposition
+`C b * h ^ ℓ` for any divisor `ℓ > 1` of `gcd(Q - 1, d)`. The affine point count of
+`y^d = f(x)` differs from `Q` by at most `d (m + 16(d+1)(m+2)(m+1)) √Q`. -/
 theorem abs_card_pow_eq_eval_sub_card_le {E : Type*} [Field E] [Finite E]
     {d m : ℕ} (hd : d ≠ 0) (f : E[X]) (hm : f.natDegree ≤ m)
     (hf : ∀ (b : E) (h : E[X]) (ℓ : ℕ), 1 < ℓ → ℓ ∣ (Nat.card E - 1).gcd d →
@@ -168,8 +153,11 @@ theorem abs_card_pow_eq_eval_sub_card_le {E : Type*} [Field E] [Finite E]
     apply Real.sqrt_le_iff.mpr
     exact ⟨by positivity, by exact_mod_cast (Nat.le_of_lt (Nat.lt_of_not_ge hq))⟩
   have hconst : 4 * (d + 1) * (m + 2) ≤ m + 16 * (d + 1) * (m + 2) * (m + 1) := by
-    ring_nf
-    omega
+    calc
+      _ ≤ 16 * (d + 1) * (m + 2) * (m + 1) := by
+        simpa only [mul_one] using
+          (show 4 * (d + 1) * (m + 2) * 1 ≤ 16 * (d + 1) * (m + 2) * (m + 1) by gcongr <;> omega)
+      _ ≤ _ := Nat.le_add_left ..
   calc
     |(N : ℝ) - q| ≤ (d : ℝ) * q := abs_le.mpr ⟨by linarith [Nat.cast_nonneg (α := ℝ) N],
       by linarith⟩
@@ -179,6 +167,10 @@ theorem abs_card_pow_eq_eval_sub_card_le {E : Type*} [Field E] [Finite E]
       gcongr
       exact hs.trans (by exact_mod_cast hconst)
     _ = _ := by push_cast; ring
+
+end Polynomial
+
+namespace TauCeti
 
 universe u v
 
@@ -210,8 +202,8 @@ theorem stepanov_kummer {d : ℕ} (hd : d ≠ 0) (m : ℕ) :
       obtain ⟨k, hk⟩ := hdvd.trans (Nat.gcd_dvd_left ..)
       have he : (ℓ : E) = 0 := by simpa using congrArg (algebraMap F E) hzero
       simp [hk, he] at hq
-    exact map_ne_C_mul_pow_of_map_ne ι
+    exact ι.map_ne_C_mul_pow_of_map_ne
       (fun c g ↦ hf c g ℓ hℓ (hdvd.trans (Nat.gcd_dvd_right ..)) hchar) b h
   simpa only [eval_map_algebraMap] using abs_card_pow_eq_eval_sub_card_le hd _ hdeg hpow
 
-end Polynomial
+end TauCeti
