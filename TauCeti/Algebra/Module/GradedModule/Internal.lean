@@ -597,17 +597,20 @@ theorem _root_.LinearMap.IsHomogeneous.mem_of_injective
     hinj (by rw [hf.map_decompose, DirectSum.decompose_of_mem_same 𝓝 hx])
   exact hxp ▸ SetLike.coe_mem _
 
-variable {G : InternalGrading R M ι} {H : InternalGrading R N ι}
-
 /-- A homogeneous linear map of degree `r` carries the degree-`p` piece onto the elements of its
-image of degree `p + r`. -/
+image of degree `p + r`. The gradings are any families of submodules with
+`DirectSum.Decomposition` instances, such as the pieces of internal gradings. -/
 theorem _root_.LinearMap.IsHomogeneous.map_piece_eq_inf_range {g : M →ₗ[R] N}
-    (hg : LinearMap.IsHomogeneous g G.piece H.piece r) (p : ι) :
-    (G.piece p).map g = H.piece (p + r) ⊓ _root_.LinearMap.range g := by
+    {ℳ : ι → Submodule R M} [DirectSum.Decomposition ℳ]
+    {𝓝 : ι → Submodule R N} [DirectSum.Decomposition 𝓝]
+    (hg : LinearMap.IsHomogeneous g ℳ 𝓝 r) (p : ι) :
+    (ℳ p).map g = 𝓝 (p + r) ⊓ _root_.LinearMap.range g := by
   refine le_antisymm (fun _ ⟨x, hx, hgx⟩ ↦ ⟨hgx ▸ hg.map_mem hx, x, hgx⟩) ?_
   rintro y ⟨hy, x, rfl⟩
-  exact ⟨DirectSum.decompose G.piece x p, SetLike.coe_mem _, by
-    rw [hg.map_decompose, DirectSum.decompose_of_mem_same H.piece hy]⟩
+  exact ⟨DirectSum.decompose ℳ x p, SetLike.coe_mem _, by
+    rw [hg.map_decompose, DirectSum.decompose_of_mem_same 𝓝 hy]⟩
+
+variable {G : InternalGrading R M ι} {H : InternalGrading R N ι}
 
 /-- The kernel of a homogeneous linear map is a homogeneous submodule. -/
 theorem _root_.LinearMap.IsHomogeneous.isHomogeneous_ker
