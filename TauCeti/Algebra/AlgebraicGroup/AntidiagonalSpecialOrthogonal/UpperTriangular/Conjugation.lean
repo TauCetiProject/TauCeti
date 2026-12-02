@@ -130,8 +130,8 @@ section Triangularization
 variable {Q : Type v} [CommRing Q] [HopfAlgebra k Q]
 
 /-- **Correcting the determinant.** Let `2` be invertible in `k`. If conjugation by a rational
-point `P₀` of `O_l^J` takes a `Q`-valued matrix `x` into the upper triangular subgroup of
-`SO_l^J`, so does conjugation by some rational point of `SO_l^J`. -/
+point `P₀` of `O_l^J` takes a matrix `x` with entries in a `k`-algebra `A` into the upper
+triangular subgroup of `SO_l^J`, so does conjugation by some rational point of `SO_l^J`. -/
 theorem exists_map_inv_mul_mul_map_mem_pointsSubgroup_of_mem_constantForm [Invertible (2 : k)]
     {A : Type*} [CommRing A] [Algebra k A] {P₀ : GL (Fin l) k}
     (hP₀ : P₀ ∈ ConstantForm.pointsSubgroup (formMatrix k l)) {x : GL (Fin l) A}
@@ -216,11 +216,7 @@ private theorem exists_basis_castLE_eq [IsAlgClosed k] [Invertible (2 : k)]
     Matrix.isSymm_toBilin'_iff_isSymm.mpr (transpose_formMatrix k l)
   let _ : ConnectedSpace (PrimeSpectrum Q) :=
     (geometricallyConnectedCommHopfAlgProperty_iff_connectedSpace k _).mp hconn
-  let _ : Group.IsSolvable (WithConv (Q →ₐ[k] AlgebraicClosure k)) :=
-    (geometricallySolvablePointsCommHopfAlgProperty_iff k _).mp hsolv
-  let _ : Group.IsSolvable (WithConv (Q →ₐ[k] k)) :=
-    Group.isSolvable_of_isSolvable_injective
-      (AlgHom.mapValue_injective (Algebra.ofId k (AlgebraicClosure k)).injective)
+  let _ : Group.IsSolvable (WithConv (Q →ₐ[k] k)) := hsolv.isSolvable
   obtain ⟨N, hN, hdim⟩ :=
     hsymm.isRefl.exists_maximal_isotropic_subcomodule_of_isSolvable
       nondegenerate_toBilin'_formMatrix (isInvariantForm_toBilin'_formMatrix π hπ)
