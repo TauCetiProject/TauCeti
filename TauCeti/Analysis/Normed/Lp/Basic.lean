@@ -49,8 +49,9 @@ with the strong rank condition, for instance a field, `lp` over an infinite inde
 not a finite module (`lp.not_finite`). Finite sums of single-coordinate vectors over a finset `s`
 along a map `g` evaluate to the corresponding entry at `g j` (`j ∈ s`) when `g` is injective on `s`
 (`lp.sum_single_apply_of_injOn_of_mem`) and vanish at coordinates not equal to any `g i` (`i ∈ s`)
-(`lp.sum_single_apply_eq_zero_of_forall_ne`). For distinct indices `i ≠ j`, the norm of a difference
-of two single-coordinate vectors equals `(‖x‖ ^ p + ‖y‖ ^ p) ^ (1 / p)` for `0 < p < ∞`
+(`lp.sum_single_apply_eq_zero_of_forall_ne`), so their support is contained in `g '' s`
+(`lp.support_sum_single_subset`). For distinct indices `i ≠ j`, the norm of a difference of two
+single-coordinate vectors equals `(‖x‖ ^ p + ‖y‖ ^ p) ^ (1 / p)` for `0 < p < ∞`
 (`lp.norm_single_sub_single_of_ne`), and the distance between them equals
 `(‖x‖ ^ p + ‖y‖ ^ p) ^ (1 / p)` for `1 ≤ p < ∞` (`lp.dist_single_single_of_ne`), so distinct unit
 coordinate vectors in `ℓ²` sit at pairwise distance `√2` (`lp.dist_single_one_eq_sqrt_two`).
@@ -318,6 +319,18 @@ theorem sum_single_apply_eq_zero_of_forall_ne {κ : Type*} {s : Finset κ} {g : 
     (∑ i ∈ s, lp.single p (g i) (v i)) k = 0 := by
   rw [lp.coeFn_sum, Finset.sum_apply]
   exact Finset.sum_eq_zero fun i hi ↦ lp.single_apply_ne p (g i) (v i) (hk i hi)
+
+/-- The support of a finite sum of single-coordinate vectors is contained in the image of its
+indexing finset. -/
+theorem support_sum_single_subset {κ : Type*} {s : Finset κ} {g : κ → ι}
+    {v : ∀ i, E (g i)} :
+    {k | (∑ i ∈ s, lp.single p (g i) (v i)) k ≠ 0} ⊆ Set.image g (s : Set κ) := by
+  intro k hk
+  by_contra h
+  apply hk
+  apply sum_single_apply_eq_zero_of_forall_ne
+  intro i hi hki
+  exact h ⟨i, hi, hki.symm⟩
 
 /-- For `0 < p < ∞` and distinct indices `i ≠ j`, the `ℓᵖ` norm of the difference of two
 single-coordinate vectors is `(‖x‖ ^ p + ‖y‖ ^ p) ^ (1 / p)`. -/

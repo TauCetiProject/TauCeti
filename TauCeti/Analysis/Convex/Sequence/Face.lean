@@ -38,6 +38,10 @@ geometric interface later used to identify extremal coefficients and count slope
 A sequence lying above a line of slope `τ` meets every line of smaller slope only finitely often,
 which bounds the supporting faces of smaller slope.
 
+When a supporting line meets the sequence at index `m`, the finite heights through `m`
+compute the supporting value at all slopes at most that of the line
+(`TauCeti.IsSupportingLine.exists_finset_supportingValue_eq_inf'_of_mem_supportingFace`).
+
 A supporting line of a point set also supports its lower convex envelope, and every contact
 point with the points is a contact point with the envelope. The envelope touches the line no
 earlier than the points do, so both have the same least contact index. Their greatest contact
@@ -142,6 +146,38 @@ theorem supportingValue_eq_coe_of_mem_supportingFace {h : ℕ → WithTop ℝ} {
     (hc : IsSupportingLine h σ c) {n : ℕ} (hn : n ∈ supportingFace h σ c) :
     supportingValue h σ = (c : EReal) :=
   le_antisymm (supportingValue_le_coe_of_mem_supportingFace hn) (isSupportingLine_iff.mp hc)
+
+/-- If a supporting line of slope `τ` meets the height sequence at `m`, the finite heights
+at indices at most `m` compute the supporting value at every slope `σ ≤ τ`. -/
+theorem IsSupportingLine.exists_finset_supportingValue_eq_inf'_of_mem_supportingFace
+    {a : ℕ → WithTop ℝ} {τ c : ℝ} (hc : IsSupportingLine a τ c) {m : ℕ}
+    (hm : m ∈ supportingFace a τ c) :
+    ∃ (I : Finset ℕ) (hI : I.Nonempty),
+      (∀ n, n ∈ I ↔ n ≤ m ∧ a n ≠ ⊤) ∧
+      ∀ σ ≤ τ, supportingValue a σ =
+        ((I.inf' hI (fun n => (a n).untop₀ - σ * n) : ℝ) : EReal) := by
+  classical
+  let I := (Finset.range (m + 1)).filter (fun n => a n ≠ ⊤)
+  have hmem (n : ℕ) : n ∈ I ↔ n ≤ m ∧ a n ≠ ⊤ := by simp [I]
+  have hmEq : a m = ((c + τ * m : ℝ) : WithTop ℝ) := mem_supportingFace.mp hm
+  have hmI : m ∈ I := (hmem m).mpr ⟨le_rfl, hmEq ▸ WithTop.coe_ne_top⟩
+  refine ⟨I, ⟨m, hmI⟩, hmem, fun σ hστ => ?_⟩
+  let tilt (n : ℕ) : ℝ := (a n).untop₀ - σ * n
+  obtain ⟨j, hj, hjEq⟩ := I.exists_mem_eq_inf' ⟨m, hmI⟩ tilt
+  rw [hjEq]
+  refine supportingValue_eq_coe_of_mem_supportingFace (n := j) (isSupportingLine_iff.mpr ?_) ?_
+  · refine coe_le_supportingValue_iff_untop₀.mpr fun n hn => le_sub_iff_add_le.mp ?_
+    have hle (k : ℕ) (hk : k ∈ I) : tilt j ≤ tilt k := hjEq ▸ I.inf'_le tilt hk
+    by_cases hnm : n ≤ m
+    · exact hle n ((hmem n).mpr ⟨hnm, hn⟩)
+    · have hbound := WithTop.untop₀_le_untop₀ hn (isSupportingLine_iff_forall.mp hc n)
+      have hmul : 0 ≤ (τ - σ) * (n - (m : ℝ)) :=
+        mul_nonneg (sub_nonneg.mpr hστ) (sub_nonneg.mpr (by exact_mod_cast (le_of_not_ge hnm)))
+      refine (hle m hmI).trans ?_
+      simp only [tilt, hmEq, WithTop.untop₀_coe] at hbound ⊢
+      nlinarith only [hbound, hmul]
+  · simpa only [mem_supportingFace, tilt, sub_add_cancel] using
+      (WithTop.coe_untop₀_of_ne_top ((hmem j).mp hj).2).symm
 
 /-- A height sequence with a finite nonempty domain touches a supporting line of every slope,
 and has a least contact index with it. The sequence need not be convex, so the contact set

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.NormalModel.MovingVortex
+public import TauCeti.Analysis.PDE.SeibergWitten.RescaledNorm
 public import TauCeti.Analysis.PDE.SeibergWitten.Rescaling
 
 /-!
@@ -31,7 +32,10 @@ pair at scale `h` (`TauCeti.SeibergWitten.scaledFamilyConnection`,
 `h⁻¹ (Φ₀ e² + Φ₁ e³)` and the spinor `α_Φ u₀`, both evaluated at `(w(y), z(y) / h)`, where
 `w = baseCoord e` and `z = normalCoord e` are the frame coordinates. So the normal profile over the
 base point `w(y)` is the plane field `Φ (w(y), ·)` dilated to size `h`, and its connection
-components carry the factor `h⁻¹` of a one-form under this dilation. Blowing this pair up by `h`
+components carry the factor `h⁻¹` of a one-form under this dilation: pointwise, the connection has
+norm `|h|⁻¹ √(Φ₀² + Φ₁²)` and the spinor `|α_Φ| |u₀|`
+(`TauCeti.SeibergWitten.norm_scaledFamilyConnection`,
+`TauCeti.SeibergWitten.norm_scaledFamilySpinor`). Blowing this pair up by `h`
 about `0` gives the pullback of the family `(w, z) ↦ Φ (h w, z)` to the unit scale, whose base
 coupling is `h` times that of `Φ`. Let `P = pairedBaseCoupling (D_w Φ) = ∂_s Φ + J ∂_t Φ` at
 `(w(y), z(y) / h)`, and let `x = Φ (w(y), ·)` be the slice of the family over the base point of `y`.
@@ -66,6 +70,19 @@ normal plane over `w` only if `σ` satisfies the Cauchy–Riemann equation `∂_
 (`TauCeti.SeibergWitten.fderiv_one_add_I_smul_fderiv_I_eq_zero_of_scaledFamily_normalizedVortex`):
 Taubes's leading slow equation `∂bar σ = 0` is the same at every scale.
 
+**Rescaled norms.** The pair at scale `h` is the normal model of `Φ`
+(`TauCeti.SeibergWitten.familyNormalModelConnection`,
+`TauCeti.SeibergWitten.familyNormalModelSpinor`) read through the normal dilation by `h⁻¹` along
+the normal plane `span {e₂, e₃}`, which sends `y` to the point with frame coordinates
+`(w(y), z(y) / h)`, with the factor `h⁻¹` on the connection
+(`TauCeti.SeibergWitten.scaledFamilyConnection_eq_smul_comp_normalDilation`,
+`TauCeti.SeibergWitten.scaledFamilySpinor_eq_comp_normalDilation`). Hence, for `0 < h ≤ 1`, its
+rescaled norm `E_(r,s)` (`TauCeti.SeibergWitten.rescaledFieldNormSq`) is at most `h²`, the area
+factor of the normal plane, times the unit-scale norm of the normal model, and at least `h²` times
+the rescaled norm of the normal model
+(`TauCeti.SeibergWitten.rescaledFieldNormSq_scaledFamily_le`,
+`TauCeti.SeibergWitten.sq_mul_rescaledFieldNormSq_le_rescaledFieldNormSq_scaledFamily`).
+
 ## Main definitions
 
 * `TauCeti.SeibergWitten.scaledFamilyConnection`, `TauCeti.SeibergWitten.scaledFamilySpinor`: the
@@ -88,6 +105,9 @@ Taubes's leading slow equation `∂bar σ = 0` is the same at every scale.
 * `TauCeti.SeibergWitten.fderiv_one_add_I_smul_fderiv_I_eq_zero_of_scaledFamily_normalizedVortex`:
   moving normalized vortices at scale `h` solving the equations over a normal plane have
   `∂bar σ = 0` there.
+* `TauCeti.SeibergWitten.rescaledFieldNormSq_scaledFamily_le`,
+  `TauCeti.SeibergWitten.sq_mul_rescaledFieldNormSq_le_rescaledFieldNormSq_scaledFamily`: the
+  rescaled norm of a moving family at scale `h` against the norms of its normal model.
 
 ## References
 
@@ -151,6 +171,40 @@ theorem scaledFamilyConnection_apply (h : ℝ) (Φ : ℂ × ℂ → EuclideanSpa
       familyNormalModelConnection_apply, map_smul, smul_smul, mul_inv_cancel₀ hh, one_smul,
       Pi.zero_apply, PiLp.zero_apply, zero_mul, sub_zero, zero_add, smul_eq_mul]
 
+/-- The covector `v ↦ c (a ⟪e₂, v⟫ + b ⟪e₃, v⟫)` has norm `|c| √(a² + b²)`. -/
+private theorem norm_ofSubsingletonLIE_innerSL (c a b : ℝ) :
+    ‖ContinuousAlternatingMap.ofSubsingletonLIE (𝕜 := ℝ) (E := V) (F := ℝ) (0 : Fin 1)
+        (innerSL ℝ (c • (a • e 2 + b • e 3)))‖ = |c| * √(a ^ 2 + b ^ 2) := by
+  have h₂₃ : ⟪e 2, e 3⟫ = 0 := e.orthonormal.inner_eq_zero (by decide)
+  have hsq : ‖a • e 2 + b • e 3‖ ^ 2 = a ^ 2 + b ^ 2 := by
+    rw [norm_add_sq_real, norm_smul, norm_smul, e.orthonormal.norm_eq_one,
+      e.orthonormal.norm_eq_one, real_inner_smul_left, real_inner_smul_right, h₂₃]
+    simp
+  rw [LinearIsometryEquiv.norm_map, innerSL_apply_norm, norm_smul, Real.norm_eq_abs, ← hsq,
+    Real.sqrt_sq (norm_nonneg _)]
+
+/-- The connection of a moving family at scale `h` at `y` is the covector of
+`h⁻¹ (Φ₀ e₂ + Φ₁ e₃)`, evaluated at `(w(y), z(y) / h)`. -/
+theorem scaledFamilyConnection_eq_ofSubsingletonLIE (y : V) :
+    scaledFamilyConnection e h Φ y = ContinuousAlternatingMap.ofSubsingletonLIE (0 : Fin 1)
+      (innerSL ℝ (h⁻¹ • (Φ (baseCoord e y, h⁻¹ • normalCoord e y) 0 • e 2 +
+        Φ (baseCoord e y, h⁻¹ • normalCoord e y) 1 • e 3))) := by
+  refine ContinuousAlternatingMap.ext fun v ↦ ?_
+  rw [show v = fun _ ↦ v 0 from funext fun i ↦ by rw [Subsingleton.elim i 0]]
+  simp only [scaledFamilyConnection_apply, ContinuousAlternatingMap.ofSubsingletonLIE_apply,
+    ContinuousAlternatingMap.ofSubsingleton_apply_apply, coe_innerSL_apply, smul_add,
+    inner_add_left, real_inner_smul_left]
+  ring
+
+/-- **The norm of the connection of a moving family at scale `h`**: at `y` it is
+`|h|⁻¹ √(Φ₀² + Φ₁²)`, evaluated at `(w(y), z(y) / h)`. The factor `|h|⁻¹` is that of a one-form
+under the dilation of the normal plane by `h⁻¹`. -/
+theorem norm_scaledFamilyConnection (y : V) :
+    ‖scaledFamilyConnection e h Φ y‖ =
+      |h|⁻¹ * √(Φ (baseCoord e y, h⁻¹ • normalCoord e y) 0 ^ 2 +
+        Φ (baseCoord e y, h⁻¹ • normalCoord e y) 1 ^ 2) := by
+  rw [scaledFamilyConnection_eq_ofSubsingletonLIE, norm_ofSubsingletonLIE_innerSL, abs_inv]
+
 /-- **Blowing up the connection of a moving family at scale `h`.** Pulling the connection at scale
 `h` back along `z ↦ h • z` gives the connection of the family `(w, z) ↦ Φ (h w, z)` at the unit
 scale. -/
@@ -210,6 +264,13 @@ theorem scaledFamilySpinor_apply (hh : h ≠ 0) (u₀ : positiveHalfSpinors o ρ
   simp only [scaledFamilySpinor_def, familyNormalModelSpinor_apply, map_smul, smul_inv_smul₀ hh,
     Pi.zero_apply]
   rw [← Pi.zero_def, Vortex.sectionValue_zero, zero_smul, add_zero]
+
+/-- **The norm of the spinor of a moving family at scale `h ≠ 0`**: at `y` it is `|α_Φ| |u₀|`,
+with the section `α_Φ` of the slice of `Φ` over `w(y)` evaluated at `z(y) / h`. -/
+theorem norm_scaledFamilySpinor (hh : h ≠ 0) (u₀ : positiveHalfSpinors o ρ) (y : V) :
+    ‖scaledFamilySpinor e u₀ h Φ y‖ =
+      ‖Vortex.sectionValue (fun z ↦ Φ (baseCoord e y, z)) (h⁻¹ • normalCoord e y)‖ * ‖u₀‖ := by
+  rw [scaledFamilySpinor_apply hh, norm_smul]
 
 /-- **Blowing up the spinor of a moving family at scale `h`.** Pulling the spinor at scale `h`
 back along `z ↦ h • z` gives the spinor of the family `(w, z) ↦ Φ (h w, z)` at the unit scale. -/
@@ -440,5 +501,71 @@ theorem fderiv_one_add_I_smul_fderiv_I_eq_zero_of_scaledFamily_normalizedVortex 
   simp [hP]
 
 end ScaledFamily
+
+/-! ### Moving families in the rescaled normal coordinate and their rescaled norms -/
+
+section RescaledNorm
+
+variable {h : ℝ}
+
+/-- **The connection of a moving family at scale `h` in the rescaled normal coordinate.** It is
+`h⁻¹` times the connection of the normal model of the family, read through the normal dilation by
+`h⁻¹` along the normal plane `span {e₂, e₃}`, which sends `y` to the point with frame coordinates
+`(w(y), z(y) / h)`. -/
+theorem scaledFamilyConnection_eq_smul_comp_normalDilation [FiniteDimensional ℝ V] (h : ℝ)
+    (Φ : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)) (y : V) :
+    scaledFamilyConnection e h Φ y = h⁻¹ • familyNormalModelConnection e Φ 0
+      ((Submodule.span ℝ {e 2, e 3}).normalDilation h⁻¹ y) := by
+  refine ContinuousAlternatingMap.ext fun v ↦ ?_
+  rw [show v = fun _ ↦ v 0 from funext fun i ↦ congrArg v (Subsingleton.elim i 0)]
+  simp only [scaledFamilyConnection_apply, ContinuousAlternatingMap.smul_apply,
+    familyNormalModelConnection_apply, baseCoord_normalDilation, normalCoord_normalDilation,
+    Pi.zero_apply, PiLp.zero_apply, zero_mul, sub_zero, zero_add, smul_eq_mul]
+
+variable [Fact (finrank ℝ V = 4)]
+
+/-- **The spinor of a moving family at scale `h` in the rescaled normal coordinate.** For `h ≠ 0`
+it is the spinor of the normal model of the family, read through the normal dilation by `h⁻¹`
+along the normal plane `span {e₂, e₃}`. -/
+theorem scaledFamilySpinor_eq_comp_normalDilation (hh : h ≠ 0) (u₀ : positiveHalfSpinors o ρ)
+    (Φ : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)) (y : V) :
+    scaledFamilySpinor e u₀ h Φ y = familyNormalModelSpinor e u₀ Φ 0
+      ((Submodule.span ℝ {e 2, e 3}).normalDilation h⁻¹ y) := by
+  simp only [scaledFamilySpinor_apply hh, familyNormalModelSpinor_apply, baseCoord_normalDilation,
+    normalCoord_normalDilation, Pi.zero_apply]
+  rw [← Pi.zero_def, Vortex.sectionValue_zero, zero_smul, add_zero]
+
+variable [MeasurableSpace V] [BorelSpace V]
+
+/-- **The rescaled norm of a moving family at scale `h`.** For `0 < h ≤ 1`, the pair of a moving
+family `Φ` at scale `h`, which varies on the scale `h` in the normal plane and on the unit scale
+along the base, has rescaled norm at most `h²`, the area factor of the normal plane, times the
+unit-scale norm `∑_{j ≤ s} (‖Dʲ b‖₂² + ‖Dʲ ζ‖₂² / 4)` of the normal model `(b, ζ)` of `Φ`:
+`‖(b_h, ζ_h)‖_(E_(r,s))² ≤ h² ‖(b, ζ)‖²`. -/
+theorem rescaledFieldNormSq_scaledFamily_le (s : ℕ) (hh : 0 < h) (hh₁ : h ≤ 1)
+    (u₀ : positiveHalfSpinors o ρ) (Φ : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)) :
+    rescaledFieldNormSq s h (scaledFamilyConnection e h Φ) (scaledFamilySpinor e u₀ h Φ) ≤
+      h ^ 2 * rescaledFieldNormSq s 1 (familyNormalModelConnection e Φ 0)
+        (familyNormalModelSpinor e u₀ Φ 0) := by
+  have := rescaledFieldNormSq_comp_normalDilation_inv_le (Submodule.span ℝ {e 2, e 3}) s hh hh₁
+    (familyNormalModelConnection e Φ 0) (familyNormalModelSpinor e u₀ Φ 0)
+  rwa [finrank_span_normal, ← funext (scaledFamilyConnection_eq_smul_comp_normalDilation h Φ),
+    Function.comp_def, ← funext (scaledFamilySpinor_eq_comp_normalDilation hh.ne' u₀ Φ)] at this
+
+/-- **The rescaled norm of a moving family at scale `h`, from below.** For `0 < h ≤ 1`, the
+normal model `(b, ζ)` of `Φ`, measured at the scale `h`, controls the pair of `Φ` at scale `h`
+from below: `h² ‖(b, ζ)‖_(E_(r,s))² ≤ ‖(b_h, ζ_h)‖_(E_(r,s))²`. -/
+theorem sq_mul_rescaledFieldNormSq_le_rescaledFieldNormSq_scaledFamily (s : ℕ) (hh : 0 < h)
+    (hh₁ : h ≤ 1) (u₀ : positiveHalfSpinors o ρ) (Φ : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)) :
+    h ^ 2 * rescaledFieldNormSq s h (familyNormalModelConnection e Φ 0)
+        (familyNormalModelSpinor e u₀ Φ 0) ≤
+      rescaledFieldNormSq s h (scaledFamilyConnection e h Φ) (scaledFamilySpinor e u₀ h Φ) := by
+  have := pow_mul_rescaledFieldNormSq_le_rescaledFieldNormSq_comp_normalDilation_inv
+    (Submodule.span ℝ {e 2, e 3}) s hh hh₁ (familyNormalModelConnection e Φ 0)
+    (familyNormalModelSpinor e u₀ Φ 0)
+  rwa [finrank_span_normal, ← funext (scaledFamilyConnection_eq_smul_comp_normalDilation h Φ),
+    Function.comp_def, ← funext (scaledFamilySpinor_eq_comp_normalDilation hh.ne' u₀ Φ)] at this
+
+end RescaledNorm
 
 end TauCeti.SeibergWitten

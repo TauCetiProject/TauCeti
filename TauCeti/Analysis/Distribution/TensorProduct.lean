@@ -174,7 +174,7 @@ private theorem exists_hasFDerivAt_pairingFun (T : 𝓓'(O, F))
   -- The second projection `K` of the support of `φ`, on which `T` has finite order `N`.
   let K : Compacts D := ⟨Prod.snd '' tsupport φ, φ.hasCompactSupport.image continuous_snd⟩
   have hKO : (K : Set D) ⊆ O := image_subset_iff.2 fun p hp ↦ hO (φ.tsupport_subset hp)
-  obtain ⟨N, C, hC, hT⟩ := T.exists_norm_apply_le hKO
+  obtain ⟨N, C, -, -, hT⟩ := T.exists_norm_apply_le hKO
   -- The Taylor remainder of the slices, as test functions on `O` supported in `K`.
   let R (h : E) : 𝓓(O, ℝ) :=
     sliceRight hO φ (x + h) - sliceRight hO φ x - sliceRight hO (∂_{((h, 0) : E × D)} φ) x
@@ -183,7 +183,7 @@ private theorem exists_hasFDerivAt_pairingFun (T : 𝓓'(O, F))
     ext y
     simp only [R, sub_apply, sliceRight_apply, TestFunction.lineDerivOp_apply_eq_fderiv]
   rw [hasFDerivAt_iff_isLittleO_nhds_zero]
-  refine (isLittleO_apply_of_norm_iteratedFDeriv_le hC hT
+  refine (isLittleO_apply_of_norm_iteratedFDeriv_le hT
     (.of_forall fun h ↦ tsupport_sliceRight_taylor_subset hO φ x h) fun i _ ε hε ↦ ?_).congr_left
     fun h ↦ by simp [pairingFun, L]
   obtain ⟨r, hr, hrem⟩ := φ.hasCompactSupport.exists_norm_iteratedFDeriv_prod_right_sub_sub_le
@@ -233,7 +233,7 @@ private theorem exists_norm_iteratedFDeriv_pairingFun_le (T : 𝓓'(O, F))
   have hK₂ : (K₂ : Set D) ⊆ O := by
     rintro _ ⟨p, hp, rfl⟩
     exact hO (hK hp)
-  obtain ⟨N, C, hC, hT⟩ := T.exists_norm_apply_le hK₂
+  obtain ⟨N, C, -, hC, hT⟩ := T.exists_norm_apply_le hK₂
   refine ⟨N, C, hC, fun i ↦ ?_⟩
   induction i with
   | zero =>

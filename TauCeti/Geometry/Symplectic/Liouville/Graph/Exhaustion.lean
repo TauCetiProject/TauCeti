@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 public import TauCeti.Geometry.Manifold.Exhaustion
 public import TauCeti.Geometry.Symplectic.Liouville.ClosedCharacteristic
+public import TauCeti.Geometry.Symplectic.Liouville.Graph.ContactForm
 public import TauCeti.Geometry.Symplectic.Liouville.Graph.Region
 import TauCeti.Geometry.Manifold.ContMDiff.Log
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
@@ -50,6 +51,17 @@ function `F_α` of the graph construction in the proof of Corollary E of Barraud
 and Oancea, in logarithmic form, for a hypersurface of restricted contact type in an arbitrary
 ambient manifold.
 
+Every contact form `β` defining the contact structure of `∂W` is reached this way: up to a nonzero
+constant on each component of `S` it is `f ι^* α` for a smooth `f > 1`
+(`TauCeti.IsLiouvilleDomain.exists_one_lt_forall_exists_isMIntegralCurve_reebVectorField`). So
+there is a smooth function with compact sublevel sets, negative on `W` and with regular value `0`,
+whose almost existence at `0` gives a closed Reeb orbit of `β` contractible in `M`
+(`exists_smooth_exhaustion_exists_isMIntegralCurve_reebVectorField` in
+`TauCeti.IsLiouvilleDomain`).
+This is how Corollary E follows from an almost existence theorem for the regular levels of proper
+functions negative on a given set, such as Theorems A and C of Barraud, Damian, Humilière and
+Oancea in a cotangent bundle: the set lies in `W`, hence in `{G < 0}`.
+
 The function `G` is the smooth lower truncation of `L` at a level below its values on `W`, capped
 smoothly at the value `2` far out along the flow-out, extended by its constant values to the points
 of `W` and of `M` that the flow-out misses, and finally raised by a nonnegative smooth proper
@@ -63,9 +75,17 @@ is the cap `2`, since the points of the flow-out below the cap lie in the image 
 * `TauCeti.IsLiouvilleDomain.exists_smooth_exhaustion_liouvilleGraph`: a smooth function with
   compact sublevel sets, level `0` the Liouville graph and sublevel set `{G < 0}` the region bounded
   by the graph, which is `t - log f(s)` near the graph.
-* `TauCeti.IsLiouvilleDomain.exists_smooth_exhaustion_liouvilleGraph_reebVectorField`: such a
-  function, with `0` a regular value, for which almost existence gives a contractible closed Reeb
-  orbit of `f ι^* α`.
+
+In the namespace `TauCeti.IsLiouvilleDomain`:
+
+* `exists_smooth_exhaustion_liouvilleGraph_hasContractibleClosedCharacteristic`,
+  `exists_smooth_exhaustion_liouvilleGraph_reebVectorField`: such a function, with `0` a regular
+  value, for which almost existence gives a contractible closed characteristic on the graph, and a
+  contractible closed Reeb orbit of `f ι^* α`.
+* `exists_smooth_exhaustion_exists_isMIntegralCurve_reebVectorField`: for every contact form
+  `β` defining the contact structure of `∂W`, a smooth function with compact sublevel sets,
+  negative on `W`, whose almost existence at the regular value `0` gives a contractible closed Reeb
+  orbit of `β`.
 
 ## References
 
@@ -461,6 +481,39 @@ theorem exists_smooth_exhaustion_liouvilleGraph [SigmaCompactSpace M] :
     exact ⟨t, s, rfl, hGt ▸ hx⟩
 
 include h hZ hc hι hιs hinj hιW hdim hf hf₁ in
+/-- **Almost existence on a Liouville graph in an ambient manifold gives a closed characteristic on
+the graph.** Let `W` be a Liouville domain in a σ-compact manifold `M` with primitive `α` and
+complete Liouville field `Z`, let `ι : S → M` be a smooth injective immersion of a compact
+boundaryless manifold of one dimension less onto the frontier of `W`, and let `f > 1` be smooth on
+`S`. Then there is a smooth function `G` on `M` with compact sublevel sets and regular value `0`,
+whose level `0` is the Liouville graph of `f` and whose sublevel set `{G < 0}` is the region bounded
+by the graph, such that if the level `0` has the contractible almost existence property in `M`,
+then it carries a closed characteristic contractible in `M`. -/
+theorem exists_smooth_exhaustion_liouvilleGraph_hasContractibleClosedCharacteristic
+    [SigmaCompactSpace M] :
+    ∃ G : M → ℝ, ContMDiff I 𝓘(ℝ) (⊤ : ℕ∞) G ∧ (∀ c, IsCompact {x | G x ≤ c}) ∧
+      IsRegularValue I 𝓘(ℝ) G 0 ∧ {x | G x = 0} = range (liouvilleGraph Z ι f) ∧
+      {x | G x < 0} = liouvilleGraphRegion Z W ι f ∧
+      (ω.HasContractibleAlmostExistence univ G 0 →
+        ω.HasContractibleClosedCharacteristic univ G 0) := by
+  obtain ⟨G, hG, hGc, h0, hneg, ε, hε, hGt, hGx⟩ :=
+    h.exists_smooth_exhaustion_liouvilleGraph hZ hc hι hιs hinj hιW hdim hf hf₁
+  have hZ1 : ContMDiff I I.tangent 1 (T% Z) := (h.contMDiff_of_interior_eq hZ).of_le (by simp)
+  have hGd (x : M) (_ : G x ∈ Ioo (0 - ε) (0 + ε)) : MDifferentiableAt I 𝓘(ℝ) G x :=
+    (hG x).mdifferentiableAt (by simp)
+  -- The Liouville flow translates `G` on the band `|G| < ε`.
+  have htr (x : M) (t : ℝ) (hx : G x ∈ Ioo (0 - ε) (0 + ε))
+      (hxt : G x + t ∈ Ioo (0 - ε) (0 + ε)) : G (flowOf Z t x) = G x + t := by
+    obtain ⟨t₀, s, rfl, hts⟩ := hGx x (abs_lt.2 ⟨by linarith [hx.1], by linarith [hx.2]⟩)
+    rw [hGt t₀ s hts] at hxt ⊢
+    rw [(flowOf_add hZ1 (hc.mem_flowDomain t₀ (ι s)) (hc.mem_flowDomain t _)).2,
+      hGt _ s (abs_lt.2 ⟨by linarith [hxt.1], by linarith [hxt.2]⟩)]
+    ring
+  exact ⟨G, hG, hGc, isRegularValue_of_apply_flowOf_eq_add hZ1 hGd htr ⟨by linarith, by linarith⟩,
+    h0, hneg, (h.isLiouvilleVectorField hZ).hasContractibleClosedCharacteristic_univ
+      h.isNondegenerate hc hZ1 hε hGd htr⟩
+
+include h hZ hc hι hιs hinj hιW hdim hf hf₁ in
 /-- **Almost existence on a Liouville graph in an ambient manifold gives a contractible closed Reeb
 orbit**, the step from almost existence to closed Reeb orbits in Corollary E of
 Barraud–Damian–Humilière–Oancea, without a completion. Let `W` be a Liouville domain in a
@@ -483,27 +536,48 @@ theorem exists_smooth_exhaustion_liouvilleGraph_reebVectorField [SigmaCompactSpa
           (∃ τ, τ ≠ 0 ∧ Periodic γ τ) ∧
           ∃ (T : ℝ) (ψ : ℝ ≃ₜ ℝ), 0 < T ∧
             ∃ g : C(AddCircle T, M), g.Nullhomotopic ∧ ∀ t : ℝ, g t = ι (γ (ψ t))) := by
-  obtain ⟨G, hG, hGc, h0, hneg, ε, hε, hGt, hGx⟩ :=
-    h.exists_smooth_exhaustion_liouvilleGraph hZ hc hι hιs hinj hιW hdim hf hf₁
-  have hZ1 : ContMDiff I I.tangent 1 (T% Z) := (h.contMDiff_of_interior_eq hZ).of_le (by simp)
-  have hGd (x : M) (_ : G x ∈ Ioo (0 - ε) (0 + ε)) : MDifferentiableAt I 𝓘(ℝ) G x :=
-    (hG x).mdifferentiableAt (by simp)
-  -- The Liouville flow translates `G` on the band `|G| < ε`.
-  have htr (x : M) (t : ℝ) (hx : G x ∈ Ioo (0 - ε) (0 + ε))
-      (hxt : G x + t ∈ Ioo (0 - ε) (0 + ε)) : G (flowOf Z t x) = G x + t := by
-    obtain ⟨t₀, s, rfl, hts⟩ := hGx x (abs_lt.2 ⟨by linarith [hx.1], by linarith [hx.2]⟩)
-    rw [hGt t₀ s hts] at hxt ⊢
-    rw [(flowOf_add hZ1 (hc.mem_flowDomain t₀ (ι s)) (hc.mem_flowDomain t _)).2,
-      hGt _ s (abs_lt.2 ⟨by linarith [hxt.1], by linarith [hxt.2]⟩)]
-    ring
-  have hreg : IsRegularValue I 𝓘(ℝ) G 0 :=
-    isRegularValue_of_apply_flowOf_eq_add hZ1 hGd htr ⟨by linarith, by linarith⟩
-  refine ⟨G, hG, hGc, hreg, h0, hneg, fun hae ↦ ?_⟩
-  exact h.exists_isMIntegralCurve_reebVectorField_of_hasContractibleClosedCharacteristic hZ hc hι
-    hinj hιs (hιW ▸ mem_range_self ·) hf (fun s ↦ zero_lt_one.trans (hf₁ s)) hdim
-    (hG.of_le (by simp)) hreg h0
-    ((h.isLiouvilleVectorField hZ).hasContractibleClosedCharacteristic_univ h.isNondegenerate hc
-      hZ1 hε hGd htr hae)
+  obtain ⟨G, hG, hGc, hreg, h0, hneg, hcc⟩ :=
+    h.exists_smooth_exhaustion_liouvilleGraph_hasContractibleClosedCharacteristic hZ hc hι hιs hinj
+      hιW hdim hf hf₁
+  exact ⟨G, hG, hGc, hreg, h0, hneg, fun hae ↦
+    h.exists_isMIntegralCurve_reebVectorField_of_hasContractibleClosedCharacteristic hZ hc hι
+      hinj hιs (hιW ▸ mem_range_self ·) hf (fun s ↦ zero_lt_one.trans (hf₁ s)) hdim
+      (hG.of_le (by simp)) hreg h0 (hcc hae)⟩
+
+include h hZ hc hι hιs hinj hιW hdim in
+/-- **Corollary E of Barraud–Damian–Humilière–Oancea, reduced to almost existence.** Let `W` be a
+Liouville domain in a σ-compact manifold `M` with primitive `α` and complete Liouville field `Z`,
+let `ι : S → M` be a smooth injective immersion of a compact boundaryless manifold of one dimension
+less onto the frontier of `W`, and let `β` be a contact form on `S` with the contact distribution
+of `ι^* α`, with either coorientation. Then there is a smooth function `G` on `M` with compact
+sublevel sets and regular value `0` such that `W ⊆ {G < 0}`, and such that if the level `0` has the
+contractible almost existence property in `M`, then `β` has a closed Reeb orbit `γ` whose loop
+`ι ∘ γ` on the boundary of `W`, run at another speed, is contractible in `M`.
+
+So an almost existence theorem for the regular levels of the functions with compact sublevel sets
+that are negative on a set `K ⊆ W`, such as Theorems A and C of Barraud–Damian–Humilière–Oancea in
+a cotangent bundle, with `K` the image of a closed manifold, gives a contractible closed Reeb orbit
+of every contact form defining the contact structure of the boundary of `W`. The function `G` is
+only guaranteed to satisfy `W ⊆ {G < 0}`; its level `0` is not described here. -/
+theorem exists_smooth_exhaustion_exists_isMIntegralCurve_reebVectorField
+    [SigmaCompactSpace M] [FiniteDimensional ℝ E'] {β : SmoothForm J S ℝ 1}
+    (hβ : β.IsContactForm)
+    (hker : β.kerDistribution = (SmoothForm.mpullback ι hι α).kerDistribution) :
+    ∃ G : M → ℝ, ContMDiff I 𝓘(ℝ) (⊤ : ℕ∞) G ∧ (∀ c, IsCompact {x | G x ≤ c}) ∧
+      IsRegularValue I 𝓘(ℝ) G 0 ∧ W ⊆ {x | G x < 0} ∧
+      (ω.HasContractibleAlmostExistence univ G 0 →
+        ∃ γ : ℝ → S, IsMIntegralCurve γ β.reebVectorField ∧ (∃ τ, τ ≠ 0 ∧ Periodic γ τ) ∧
+          ∃ (T : ℝ) (ψ : ℝ ≃ₜ ℝ), 0 < T ∧
+            ∃ g : C(AddCircle T, M), g.Nullhomotopic ∧ ∀ t : ℝ, g t = ι (γ (ψ t))) := by
+  -- The graph of a suitable `f > 1` turns closed characteristics into closed Reeb orbits of `β`.
+  obtain ⟨f, hf, hf₁, hE⟩ := h.exists_one_lt_forall_exists_isMIntegralCurve_reebVectorField hZ hc
+    hι hinj hιs (hιW ▸ mem_range_self ·) hdim hβ hker
+  -- Its exhaustion function turns almost existence into a closed characteristic on the graph.
+  obtain ⟨G, hG, hGc, hreg, h0, hneg, hcc⟩ :=
+    h.exists_smooth_exhaustion_liouvilleGraph_hasContractibleClosedCharacteristic hZ hc hι hιs hinj
+      hιW hdim hf hf₁
+  exact ⟨G, hG, hGc, hreg, hneg ▸ subset_liouvilleGraphRegion,
+    fun hae ↦ hE (hG.of_le (by simp)) hreg h0 (hcc hae)⟩
 
 end IsLiouvilleDomain
 

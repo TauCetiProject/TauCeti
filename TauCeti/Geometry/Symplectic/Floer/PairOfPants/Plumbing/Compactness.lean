@@ -194,11 +194,11 @@ private theorem TauCeti.ThricePuncturedSphere.exhaustion_interior_truncation
     fun _ ↦ (preimage_mono interior_subset).trans
       (Floer.preimage_truncation_subset_thricePuncturedSphereReal _),
     fun C hC hCS ↦ ?_, fun _ ↦ by linarith⟩
-  obtain ⟨R, hR⟩ := exists_subset_interior_truncation
-    (hC.image Complex.equivRealProdCLM.symm.continuous) (image_subset_iff.2 hCS)
-  filter_upwards [hL.eventually_ge_atTop (2 * R + 2)] with k hk
-  exact (image_subset_iff.1 hR).trans
-    (preimage_mono (interior_mono (truncation_mono (by linarith))))
+  have hT : Tendsto (fun k ↦ (L k - 2) / 2) atTop atTop :=
+    (tendsto_atTop_add_const_right _ (-2) hL).atTop_div_const two_pos
+  exact (eventually_subset_interior_truncation hT
+    (hC.image Complex.equivRealProdCLM.symm.continuous) (image_subset_iff.2 hCS)).mono
+    fun _ ↦ image_subset_iff.1
 
 namespace TauCeti.SymplecticForm
 

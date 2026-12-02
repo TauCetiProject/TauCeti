@@ -67,6 +67,8 @@ integrated norms are summable is integrable.
   shells `{0 < w < η k}` tend to `0` as `η k` tends to `0`.
 * `TauCeti.integrable_of_hasSum_of_summable_integral_norm`: an a.e. pointwise sum of integrable
   functions whose integrated norms are summable is integrable.
+* `TauCeti.hasSum_integral_of_dominated_partialSums`: dominated convergence for countable
+  `HasSum` series of Bochner integrals under a uniform integrable bound on finite partial sums.
 * `TendstoUniformlyOn.tendsto_intervalIntegral_comp`: if `F i → f` uniformly on `[[a, b]]`, then
   `∫ g(t, F i t) dt → ∫ g(t, f t) dt` over `a..b` for every jointly continuous `g`.
 -/
@@ -118,6 +120,25 @@ theorem integrable_of_hasSum_of_summable_integral_norm {E : Type*} [NormedAddCom
     _ = ENNReal.ofReal (∑' n, ∫ x, ‖G n x‖ ∂μ) :=
       (ENNReal.ofReal_tsum_of_nonneg (fun n ↦ integral_nonneg fun _ ↦ norm_nonneg _) hsum).symm
     _ < ⊤ := ENNReal.ofReal_lt_top
+
+/-- **Dominated convergence for countable `HasSum` series of Bochner integrals.** If `ι` is
+countable, each `F a` is a.e. strongly measurable, the finite partial sums `∑ a ∈ s, F a x` are
+uniformly dominated a.e. by an integrable function `g : α → ℝ`, and `HasSum (F · x) (f x)` holds
+for a.e. `x`, then `HasSum (fun a ↦ ∫ x, F a x ∂μ) (∫ x, f x ∂μ)`. -/
+theorem hasSum_integral_of_dominated_partialSums {ι E : Type*} [Countable ι]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {F : ι → α → E} {f : α → E}
+    (hmeas : ∀ a : ι, AEStronglyMeasurable (F a) μ)
+    {g : α → ℝ} (hg : Integrable g μ)
+    (hbound : ∀ s : Finset ι, ∀ᵐ x ∂μ, ‖∑ a ∈ s, F a x‖ ≤ g x)
+    (hlim : ∀ᵐ x ∂μ, HasSum (F · x) (f x)) :
+    HasSum (fun a : ι ↦ ∫ x, F a x ∂μ) (∫ x, f x ∂μ) := by
+  have hint (a : ι) : Integrable (F a) μ :=
+    hg.mono' (hmeas a) (by simpa using hbound {a})
+  have htend : Tendsto (fun s : Finset ι ↦ ∫ x, ∑ a ∈ s, F a x ∂μ) atTop (𝓝 (∫ x, f x ∂μ)) :=
+    tendsto_integral_filter_of_dominated_convergence g
+      (.of_forall fun s ↦ Finset.aestronglyMeasurable_fun_sum s fun a _ ↦ hmeas a)
+      (.of_forall hbound) hg hlim
+  exact htend.congr fun s ↦ integral_finsetSum s fun a _ ↦ hint a
 
 /-- **Dominated convergence away from one point.** Suppose `K i` is eventually a.e.-strongly
 measurable, and `K i` is eventually dominated by `K₀` and converges to it away from a point
