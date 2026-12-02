@@ -160,28 +160,18 @@ variable (χ : uncurry.obj (MonoidalCategory.curriedTensor (CochainComplex C ℤ
     uncurry.obj (MonoidalCategory.curriedTensor (CochainComplex D ℤ)))
   [IsIso (F.mapDerivedTensorComparison (cochainComparison F χ))]
 
-private instance isIso_uncurriedComparison :
-    IsIso (whiskeringLeft₂HomEquiv (F.mapDerivedTensorComparison (cochainComparison F χ)) ≫
-      (uncurryObjCompIso (TauCeti.derivedTensor C) F.mapDerivedCategory).hom) := by
-  have (X : DerivedCategory C × DerivedCategory C) : IsIso ((whiskeringLeft₂HomEquiv
-      (F.mapDerivedTensorComparison (cochainComparison F χ)) ≫
-        (uncurryObjCompIso (TauCeti.derivedTensor C) F.mapDerivedCategory).hom).app X) := by
-    simp only [NatTrans.comp_app, whiskeringLeft₂HomEquiv_apply_app]
-    infer_instance
-  exact NatIso.isIso_of_isIso_app _
-
 /-- An exact functor commutes with unbounded derived tensor products, naturally in both derived
 inputs, when the canonical comparison of a cochain tensor isomorphism is invertible. The forward
 map is the inverse of that canonical comparison on the product of the derived categories. -/
 def mapDerivedTensorIso : source F ≅ target F :=
-  (asIso (whiskeringLeft₂HomEquiv (F.mapDerivedTensorComparison (cochainComparison F χ)) ≫
-    (uncurryObjCompIso (TauCeti.derivedTensor C) F.mapDerivedCategory).hom)).symm
+  (uncurryObjCompIso (TauCeti.derivedTensor C) F.mapDerivedCategory).symm ≪≫
+    (uncurry.mapIso (asIso (F.mapDerivedTensorComparison (cochainComparison F χ)))).symm
 
 /-- The inverse of `mapDerivedTensorIso` is the canonical comparison, transported to the product of
 the derived categories. -/
 lemma mapDerivedTensorIso_inv :
     (F.mapDerivedTensorIso χ).inv =
-      whiskeringLeft₂HomEquiv (F.mapDerivedTensorComparison (cochainComparison F χ)) ≫
+      uncurry.map (F.mapDerivedTensorComparison (cochainComparison F χ)) ≫
         (uncurryObjCompIso (TauCeti.derivedTensor C) F.mapDerivedCategory).hom := (rfl)
 
 /-- The components of the inverse of `mapDerivedTensorIso` are those of the canonical
@@ -204,7 +194,7 @@ lemma mapDerivedTensorIso_app_of_isKFlat (K L : CochainComplex C ℤ) [K.IsKFlat
 
 /-- On cochain representatives the comparison is computed by any replacement of the first input
 which is K-flat before and after applying the functor, using the K-flat tensor comparison there
-and transporting along the augmentation. -/
+and transporting along the quasi-isomorphism `f`. -/
 lemma mapDerivedTensorIso_app_Q {P K : CochainComplex C ℤ} (f : P ⟶ K) [QuasiIso f] [P.IsKFlat]
     [CochainComplex.IsKFlat ((F.mapHomologicalComplex (.up ℤ)).obj P)] (L : CochainComplex C ℤ) :
     let a : (DerivedCategory.Q.obj P, DerivedCategory.Q.obj L) ≅
