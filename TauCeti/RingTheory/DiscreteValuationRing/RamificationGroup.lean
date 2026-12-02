@@ -28,7 +28,7 @@ At depth zero, composing with `U_0 / U_1 ≃* kˣ` recovers `TauCeti.IsLocalRing
 uniformizer coordinate `Additive (U_{n+1} / U_{n+2}) ≃+ k` recovers
 `TauCeti.IsLocalRing.ramificationGroupGradedToResidueField`.
 
-When `B` is a local algebra over a local ring `A` fixed by `G` with separable residue extension
+When `B` is a local algebra over a local ring `A` fixed by `G_0` with separable residue extension
 `ResidueField B / ResidueField A`,
 `TauCeti.IsLocalRing.mem_ramificationGroup_natCast_iff_smul_sub_mem` implies that the kernel of
 `G_i →* U_i / U_{i+1}` is `G_{i+1}` and every `θ_i` is injective.
@@ -300,7 +300,7 @@ section Separable
 variable {G : Type*} [Group G] (A : Type*) [CommRing A] [IsLocalRing A]
 variable {B : Type*} [CommRing B] [IsDomain B] [_root_.IsDiscreteValuationRing B]
 variable [Algebra A B] [IsLocalHom (algebraMap A B)]
-variable [MulSemiringAction G B] [SMulCommClass G A B]
+variable [MulSemiringAction G B] [SMulCommClass (ramificationGroup G B 0) A B]
 
 include A in
 /-- For a separable residue extension, **the kernel of the `i`-th quotient homomorphism is

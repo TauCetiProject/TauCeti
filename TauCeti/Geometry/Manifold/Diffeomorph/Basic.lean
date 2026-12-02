@@ -15,12 +15,13 @@ import all Mathlib.Geometry.Manifold.LocalDiffeomorph
 # Differentials of diffeomorphisms
 
 The differentials of a diffeomorphism and its inverse undo each other, so the differential is
-nonzero wherever the tangent space is nontrivial, pulls back only the zero covector to zero
-(`Diffeomorph.comp_mfderiv_eq_zero_iff`), and undoes the pullback of vector fields along the
+nonzero exactly where the tangent space is nontrivial, pulls back only the zero covector to zero
+(`Diffeomorph.comp_mfderiv_eq_zero_iff`), pulls back covectors bijectively
+(`Diffeomorph.comp_mfderiv_bijective`), and undoes the pullback of vector fields along the
 diffeomorphism.
 Differentiability at a point is also preserved by precomposition and postcomposition with a
 diffeomorphism, so the chain rule for such compositions holds without differentiability
-assumptions, including for maps conjugated by a diffeomorphism near a point, injectivity of the
+assumptions, including for maps intertwined by diffeomorphisms near a point, injectivity of the
 differential is preserved by precomposition and postcomposition, and the tangent images of a map,
 the ranges of its differentials, are unchanged by precomposition with a diffeomorphism and are
 mapped by the differential under postcomposition.
@@ -122,14 +123,18 @@ theorem mfderiv_symm_apply_mfderiv_apply (h : M ≃ₘ^n⟮I, J⟯ N) (hn : n �
   rw [h.symm_symm, h.symm_apply_apply] at hh
   exact hh
 
-/-- The differential of a diffeomorphism at a point with a nontrivial tangent space is nonzero. -/
-theorem mfderiv_ne_zero (h : M ≃ₘ^n⟮I, J⟯ N) (hn : n ≠ 0) {x : M}
-    [Nontrivial (TangentSpace J (h x))] : mfderiv I J h x ≠ 0 := by
-  intro h0
-  obtain ⟨v, hv⟩ := exists_ne (0 : TangentSpace J (h x))
-  have hv' := h.mfderiv_apply_mfderiv_symm_apply hn x v
-  rw [h0] at hv'
-  exact hv (hv'.symm.trans (zero_apply _))
+/-- The differential of a diffeomorphism at `x` is nonzero exactly when the tangent space at `h x`
+is nontrivial. -/
+theorem mfderiv_ne_zero_iff (h : M ≃ₘ^n⟮I, J⟯ N) (hn : n ≠ 0) {x : M} :
+    mfderiv I J h x ≠ 0 ↔ Nontrivial (TangentSpace J (h x)) := by
+  refine ⟨fun h0 ↦ ?_, fun _ h0 ↦ ?_⟩
+  · by_contra hs
+    rw [not_nontrivial_iff_subsingleton] at hs
+    exact h0 (ContinuousLinearMap.ext fun _ ↦ Subsingleton.elim _ _)
+  · obtain ⟨v, hv⟩ := exists_ne (0 : TangentSpace J (h x))
+    have hv' := h.mfderiv_apply_mfderiv_symm_apply hn x v
+    rw [h0] at hv'
+    exact hv (hv'.symm.trans (zero_apply _))
 
 /-- Pulling a covector back along the differential of a diffeomorphism gives zero only for the
 zero covector. -/
@@ -144,6 +149,14 @@ theorem comp_mfderiv_eq_zero_iff {G : Type*} [TopologicalSpace G] [AddCommMonoid
   -- read through `ContinuousLinearMap.comp_apply` by unfolding rather than by rewriting.
   have h' := DFunLike.congr_fun hξ (mfderiv J I h.symm (h x) v)
   exact (congrArg ξ (h.mfderiv_apply_mfderiv_symm_apply hn x v)).symm.trans h'
+
+/-- Pulling covectors back along the differential of a diffeomorphism is a bijection from the
+covectors at `h x` to the covectors at `x`. -/
+theorem comp_mfderiv_bijective {G : Type*} [TopologicalSpace G] [AddCommMonoid G]
+    [Module 𝕜 G] (h : M ≃ₘ^n⟮I, J⟯ N) (hn : n ≠ 0) (x : M) :
+    Function.Bijective fun ξ : TangentSpace J (h x) →L[𝕜] G ↦ ξ.comp (mfderiv I J h x) :=
+  ((h.mfderivToContinuousLinearEquiv hn x).symm.arrowCongrEquiv
+    (ContinuousLinearEquiv.refl 𝕜 G)).bijective
 
 /-- The differential of a diffeomorphism maps the pullback of a vector field at `x` to the value
 of the field at `h x`. -/
@@ -188,7 +201,7 @@ theorem tangentMap_symm_mk (h : M ≃ₘ^n⟮I, J⟯ N) (hn : n ≠ 0)
     ((h.isInvertible_mfderiv hn).self_apply_inverse w).symm
 
 /-- Postcomposition with a diffeomorphism preserves differentiability at a point. -/
-theorem mdifferentiableAt_comp_iff (h : M ≃ₘ^n⟮I, J⟯ N) (hn : n ≠ 0)
+theorem mdifferentiableAt_diffeomorph_comp_iff (h : M ≃ₘ^n⟮I, J⟯ N) (hn : n ≠ 0)
     {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
     {H'' : Type*} [TopologicalSpace H''] {K : ModelWithCorners 𝕜 E' H''}
     {P : Type*} [TopologicalSpace P] [ChartedSpace H'' P]
@@ -234,6 +247,9 @@ section TangentImage
 variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
   {H'' : Type*} [TopologicalSpace H''] {K : ModelWithCorners 𝕜 E' H''}
   {P : Type*} [TopologicalSpace P] [ChartedSpace H'' P]
+  {F' : Type*} [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
+  {G' : Type*} [TopologicalSpace G'] {L : ModelWithCorners 𝕜 F' G'}
+  {Q : Type*} [TopologicalSpace Q] [ChartedSpace G' Q]
 
 /-- **Chain rule for postcomposition with a diffeomorphism.** The differential of `h ∘ f` at `x`
 is `dh ∘ df`. No differentiability of `f` is assumed: when `f` is not differentiable at `x`,
@@ -242,7 +258,8 @@ theorem mfderiv_diffeomorph_comp (h : M ≃ₘ^n⟮I, J⟯ N) (hn : n ≠ 0) (f 
     mfderiv K J (h ∘ f) x = (mfderiv I J h (f x)).comp (mfderiv K I f x) := by
   by_cases hf : MDifferentiableAt K I f x
   · exact mfderiv_comp x (h.mdifferentiable hn (f x)) hf
-  · have hhf : ¬MDifferentiableAt K J (h ∘ f) x := (h.mdifferentiableAt_comp_iff hn).not.mpr hf
+  · have hhf : ¬MDifferentiableAt K J (h ∘ f) x :=
+      (h.mdifferentiableAt_diffeomorph_comp_iff hn).not.mpr hf
     rw [mfderiv_zero_of_not_mdifferentiableAt hf, mfderiv_zero_of_not_mdifferentiableAt hhf,
       ContinuousLinearMap.comp_zero]
 
@@ -273,14 +290,16 @@ theorem mfderivToContinuousLinearEquiv_apply (h : M ≃ₘ^n⟮I, J⟯ N) (hn : 
     (v : TangentSpace I x) : h.mfderivToContinuousLinearEquiv hn x v = mfderiv I J h x v := by
   rw [← ContinuousLinearEquiv.coe_coe, h.mfderivToContinuousLinearEquiv_coe hn]
 
-/-- **Chain rule for conjugation by a diffeomorphism.** If `h ∘ f` and `g ∘ h` agree near `x`,
-then `dg_(h x) ∘ dh_x = dh_(f x) ∘ df_x`. No differentiability of `f` or `g` is assumed. -/
-theorem mfderiv_apply_mfderiv_of_comp_eventuallyEq (h : M ≃ₘ^n⟮I, J⟯ N) (hn : n ≠ 0)
-    {f : M → M} {g : N → N} {x : M} (hfg : h ∘ f =ᶠ[𝓝 x] g ∘ h) (v : TangentSpace I x) :
-    mfderiv J J g (h x) (mfderiv I J h x v) = mfderiv I J h (f x) (mfderiv I I f x v) := by
-  have h₁ := h.mfderiv_diffeomorph_comp (K := I) hn f x
-  have h₂ := h.mfderiv_comp_diffeomorph (K := J) hn g x
-  have h₃ := congrArg (· v) (hfg.mfderiv_eq (I := I) (I' := J))
+/-- **Chain rule for a square of diffeomorphisms.** If `h' ∘ f` and `g ∘ h` agree near `x`, for
+diffeomorphisms `h` and `h'`, then `dg_(h x) ∘ dh_x = dh'_(f x) ∘ df_x`. This covers conjugation by
+a diffeomorphism, `h' = h`. No differentiability of `f` or `g` is assumed. -/
+theorem mfderiv_apply_mfderiv_of_comp_eventuallyEq (h : M ≃ₘ^n⟮I, J⟯ N)
+    {h' : P ≃ₘ^n⟮K, L⟯ Q} (hn : n ≠ 0) {f : M → P} {g : N → Q} {x : M}
+    (hfg : h' ∘ f =ᶠ[𝓝 x] g ∘ h) (v : TangentSpace I x) :
+    mfderiv J L g (h x) (mfderiv I J h x v) = mfderiv K L h' (f x) (mfderiv I K f x v) := by
+  have h₁ := h'.mfderiv_diffeomorph_comp (K := I) hn f x
+  have h₂ := h.mfderiv_comp_diffeomorph (K := L) hn g x
+  have h₃ := congrArg (· v) (hfg.mfderiv_eq (I := I) (I' := L))
   simp only [h₁, h₂, ContinuousLinearMap.comp_apply] at h₃
   exact h₃.symm
 

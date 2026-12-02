@@ -129,6 +129,14 @@ theorem d_elementary (c : B) (v : Fin n → B) :
       ιMulti B (n + 1) (Fin.cons (D A B c) fun i => D A B (v i)) := by
   rw [d, liftSymbols_elementary, freeDifferential_sym]
 
+/-- `d (c • dv₀ ∧ ⋯ ∧ dvₙ₋₁)` is the wedge of the differentials of the entries of
+`Fin.cons c v`; this is `d_elementary` with `D` taken entrywise. -/
+theorem d_elementary_cons (c : B) (v : Fin n → B) :
+    d A B n (elementary A c v) =
+      ιMulti B (n + 1) fun i => D A B ((Fin.cons c v : Fin (n + 1) → B) i) := by
+  rw [d_elementary]
+  exact congrArg (ιMulti B (n + 1)) (Fin.comp_cons (D A B) c v).symm
+
 /-- `d` composed with the evaluation of symbols is the free differential. -/
 theorem d_comp_symbolMap : d A B n ∘ₗ symbolMap A B n = freeDifferential A B n :=
   symbols_hom_ext fun c v => by simp

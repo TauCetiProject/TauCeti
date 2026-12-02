@@ -295,11 +295,12 @@ theorem IsPeripheralAut.exponent_unique {hF : IsProP p F} {e : F ≃ₜ* freePro
     exact h₁.trans h₂.symm
   -- read off exponent sums, which live in the abelian group `ℤ_p ^ r`
   let f : F →ₜ* Multiplicative (Fin r → ℤ_[p]) :=
-    (freeProP.exponentSum p (Fin r)).comp (e : F →ₜ* freeProP p (Fin r))
+    (freeProP.exponentSum p (Fin r)).comp e.toContinuousMonoidHom
   have hf : ∀ l : ℤ_[p], f (hF.padicPow (basis e i₀) l) = ofAdd (Pi.single i₀ l) := by
     intro l
     rw [hF.map_padicPow_pi f]
-    simp only [f, ContinuousMonoidHom.comp_toFun, ContinuousMonoidHom.coe_coe, map_basis,
+    simp only [f, ContinuousMonoidHom.comp_toFun, ContinuousMulEquiv.coe_toContinuousMonoidHom,
+      map_basis,
       freeProP.exponentSum_of, toAdd_ofAdd, ← Pi.single_smul, smul_eq_mul, mul_one]
   have h := congr_fun (ofAdd.injective ((hf u).symm.trans
     ((isConj_iff_eq.mp (f.toMonoidHom.map_isConj hc)).trans (hf v)))) i₀

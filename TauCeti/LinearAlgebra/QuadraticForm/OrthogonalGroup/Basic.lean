@@ -806,7 +806,7 @@ theorem coe_orthogonalToGeneralLinear
       LinearMap.toMatrix' (g : (n → R) ≃ₗ[R] (n → R)).toLinearMap := by
   ext i j
   simp only [orthogonalToGeneralLinear_apply, LinearMap.toMatrix'_apply,
-    LinearEquiv.coe_coe]
+    LinearEquiv.coe_toLinearMap]
 
 /-- The coordinate inclusion of an orthogonal group is injective. -/
 theorem orthogonalToGeneralLinear_injective
@@ -848,7 +848,7 @@ theorem coe_specialOrthogonalToGeneralLinear
       LinearMap.toMatrix' (g : (n → R) ≃ₗ[R] (n → R)).toLinearMap := by
   ext i j
   simp only [specialOrthogonalToGeneralLinear_apply, LinearMap.toMatrix'_apply,
-    LinearEquiv.coe_coe]
+    LinearEquiv.coe_toLinearMap]
 
 /-- A special orthogonal transformation acts on coordinate vectors through its general-linear
 matrix. -/
@@ -857,7 +857,7 @@ theorem specialOrthogonalToGeneralLinear_mulVec
     (g : specialOrthogonalGroup Q) (v : n → R) :
     (((specialOrthogonalToGeneralLinear Q g : Matrix.GeneralLinearGroup n R) :
       Matrix n n R) *ᵥ v) = ((g : (n → R) ≃ₗ[R] (n → R)) v) := by
-  rw [coe_specialOrthogonalToGeneralLinear, LinearMap.toMatrix'_mulVec, LinearEquiv.coe_coe]
+  rw [coe_specialOrthogonalToGeneralLinear, LinearMap.toMatrix'_mulVec, LinearEquiv.coe_toLinearMap]
 
 /-- The coordinate inclusion of a special orthogonal group is injective. -/
 theorem specialOrthogonalToGeneralLinear_injective
