@@ -9,8 +9,8 @@ public import TauCeti.AlgebraicTopology.LocalCoefficient.Contractible
 public import TauCeti.AlgebraicTopology.Singular.Fibration.Disk
 public import TauCeti.AlgebraicTopology.Singular.Fibration.FiberComponents
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Coefficients
-public import TauCeti.Analysis.Normed.Module.Ball.Homeomorph
 public import TauCeti.Topology.Homotopy.Affine
+public import TauCeti.Topology.Homotopy.SerreFibration.Section
 
 /-!
 # The fibre-class map of a Serre fibration over a disk
@@ -58,8 +58,6 @@ rests.
 
 ## Main results
 
-* `TauCeti.TopCat.exists_section_of_mem_serreFibrations_closedBall`: sections through every
-  component of the central fibre.
 * `TauCeti.TopCat.singularHomologyMap_comp_serreDiskFiberClassMap`: the fibre-class map on the
   classes carried by a section.
 * `TauCeti.TopCat.isIso_serreDiskFiberClassMap`: the fibre-class map over a disk is an
@@ -88,31 +86,6 @@ namespace TauCeti.TopCat
 
 variable {V : Type u} [NormedAddCommGroup V] {E : _root_.TopCat.{u}}
   {p : E ⟶ _root_.TopCat.of (closedBall (0 : V) 1)}
-
-section Existence
-
-variable [NormedSpace ℝ V]
-
-variable [FiniteDimensional ℝ V]
-
-/-- **Sections of a Serre fibration over a disk.** A Serre fibration `p : E ⟶ Dʳ` over the closed
-unit ball of a finite-dimensional real normed space has, through the path component of every point
-`y` of the fibre over the centre, a section `s`: `s 0` is joined to `y` inside that fibre. It is
-the end of a lift of the straight-line contraction of the disk starting at the constant map at
-`y`. -/
-theorem exists_section_of_mem_serreFibrations_closedBall (hp : serreFibrations p)
-    (y : p.fiber ⟨0, mem_closedBall_self zero_le_one⟩) :
-    ∃ (s : _root_.TopCat.of (closedBall (0 : V) 1) ⟶ E) (hs : s ≫ p = 𝟙 _),
-      Joined y ⟨s ⟨0, mem_closedBall_self zero_le_one⟩, ConcreteCategory.congr_hom hs _⟩ := by
-  obtain ⟨φ⟩ := nonempty_homeomorph_cube_closedBall V
-  have hlift : HasHomotopyLiftingProperty p (closedBall (0 : V) 1) :=
-    φ.hasHomotopyLiftingProperty_iff.1 (mem_serreFibrations_iff_cube.1 hp _)
-  obtain ⟨s, hs, hjoin⟩ := hlift.exists_section
-    (.affineOfConvex (convex_closedBall 0 1) (.const _ _) (.id _))
-    (fun t ↦ ContinuousMap.Homotopy.affineOfConvex_eq_of_eq _ t rfl) y.prop
-  exact ⟨_root_.TopCat.ofHom s, ConcreteCategory.hom_ext _ _ (congrFun hs), hjoin.joined_subtype⟩
-
-end Existence
 
 variable (hp : serreFibrations p) {R : Type*} [Ring R] (M : ModuleCat.{u} R)
 
@@ -227,8 +200,12 @@ private lemma singularHomology₀Section_comp_singularHomologyPreimageSphereIso_
       (congrArg Subtype.val (ConcreteCategory.congr_hom hs x.val)).trans x.prop⟩, by fun_prop⟩
   have hnat := singularHomologyPreimageSphereIso_hom_naturality M (serreFibrations.id_mem _) hp hs
     g (fun _ ↦ rfl) 0 (finrank ℝ V) (zero_add _)
-  have hy' : Joined y (g ⟨_, rfl⟩) := hy
-  rw [singularHomology₀Section_eq_of_joined M hy', ← singularHomology₀Section_naturality_assoc]
+  -- `g` sends the centre to the point `s 0` of the fibre over the centre.
+  have hg : g ⟨_, rfl⟩ =
+      ⟨s ⟨0, mem_closedBall_self zero_le_one⟩,
+        congrArg Subtype.val (ConcreteCategory.congr_hom hs _)⟩ := Subtype.ext rfl
+  rw [← hg] at hy
+  rw [singularHomology₀Section_eq_of_joined M hy, ← singularHomology₀Section_naturality_assoc]
   refine congrArg (_ ≫ ·) ?_
   rw [Iso.comp_inv_eq, Category.assoc, hnat, Iso.inv_hom_id_assoc]
 
@@ -321,10 +298,8 @@ theorem isIso_serreDiskFiberClassMap :
     rw [singularHomologyPreimageSphereIso_inv_comp_serreDiskFiberClassMap hs H]
     -- Both sides are the class of `s 0` in the fibre over the centre, carried to the point class
     -- with coefficients in that fibre's zeroth homology.
-    exact (singularHomology₀Section_coefficient_naturality _ c₀).trans
-      ((Category.assoc _ _ _).trans ((congrArg (· ≫ _)
-        (singularHomology₀Section_eq_of_joined M hy).symm).trans
-          (singularHomology₀Section_naturality_assoc M e.hom y _).symm))
+    rw [singularHomology₀Section_coefficient_naturality, Category.assoc,
+      ← singularHomology₀Section_eq_of_joined M hy, singularHomology₀Section_naturality_assoc]
   rw [← isIso_comp_right_iff _ (κ.hom ≫ (Θ L₀).hom), ← isIso_comp_left_iff Ψ.inv, hT]
   infer_instance
 
