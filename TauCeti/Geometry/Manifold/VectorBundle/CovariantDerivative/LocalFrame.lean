@@ -508,20 +508,6 @@ theorem bundleChristoffelMap_apply (hcov : IsCovariantDerivativeOn F cov e.baseS
     (R := 𝕜) (eT.continuousLinearMap (RingHom.id 𝕜) e) hxe]
   simp only [Bundle.Trivialization.continuousLinearMap_apply, ContinuousLinearMap.comp_apply]
 
-/-- Reading the bundle Christoffel map back in the fibre gives the frame sum of covariant
-derivatives along the tangent vector with coordinates `u` in `eT`, weighted by the coordinates of
-the fibre vector. -/
-theorem symmL_bundleChristoffelMap_eq_sum (hcov : IsCovariantDerivativeOn F cov e.baseSet)
-    (hx : x ∈ e.baseSet) (v : F) (u : E) :
-    e.symmL 𝕜 x (bundleChristoffelMap b eT hcov x v u) =
-      ∑ i, b.coord i v • cov (e.localFrame b i) x (eT.symmL 𝕜 x u) := by
-  rw [bundleChristoffelMap_apply, e.symmL_continuousLinearMapAt hx,
-    christoffelForm_apply b hcov hx, sum_apply]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [smul_apply, e.localFrameCoeff_eq_coeff (s := fun y ↦ e.symmL 𝕜 y v) hx]
-  dsimp only
-  rw [e.symmL_apply hx, e.apply_mk_symm hx, Module.Basis.coord_apply]
-
 /-- A covariant derivative on `V` differentiates the section with constant coordinates `v` in `e`,
 along the tangent vector with coordinates `u` in `eT`, by `bundleChristoffelMap`. -/
 theorem covariantDerivative_symm_apply_symm_bundle
@@ -723,8 +709,14 @@ derivatives, weighted by the coordinates of its first argument. -/
 theorem symmL_christoffelMap_eq_sum [Fintype ι]
     (hcov : IsCovariantDerivativeOn E cov e.baseSet) (hx : x ∈ e.baseSet) (v w : E) :
     e.symmL 𝕜 x (christoffelMap b hcov x v w) =
-      ∑ i, b.coord i v • cov (e.localFrame b i) x (e.symmL 𝕜 x w) :=
-  symmL_bundleChristoffelMap_eq_sum b e hcov hx v w
+      ∑ i, b.coord i v • cov (e.localFrame b i) x (e.symmL 𝕜 x w) := by
+  rw [christoffelMap_apply, e.symmL_continuousLinearMapAt hx,
+    christoffelForm_apply b hcov hx, sum_apply]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [smul_apply, e.localFrameCoeff_eq_coeff (s := fun y ↦ e.symmL 𝕜 y v) hx]
+  dsimp only
+  rw [e.symmL_apply hx, e.apply_mk_symm hx]
+  rw [Module.Basis.coord_apply]
 
 /-- A covariant derivative on the tangent bundle differentiates the vector field with constant
 coordinates `v` in the trivialization `e`, in the direction with coordinates `u`, by the Christoffel

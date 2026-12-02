@@ -8,22 +8,25 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LocalFrame
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!
 # Regularity of covariant differentiation along maps
 
-A fixed target trivialization computes the covariant derivative of a section of a vector bundle
-along a map: in the trivialization `e` of the bundle and the tangent trivialization at a point
-`a` of the target, the coordinate reading of the derivative is `dg + Γ(g, dφ)`, where `g` is the
-coordinate reading of the section, `φ` the chart reading of the map and `Γ` the Christoffel map
-of the connection in these trivializations
-(`CovariantDerivative.alongMap_apply_of_mem_baseSet_bundle`). Hence differentiating a `C^(n+1)`
-section along a `C^n` vector field gives a `C^n` section along the map
-(`CovariantDerivative.contMDiffAt_alongMap_apply`); for tangent fields along a map the
-coordinate formula reads `CovariantDerivative.alongMap_apply_of_mem_baseSet`. This gives
-regularity up to the boundary of the source, since the frame expansion uses the full manifold
-derivative and does not require a curve through the source point.
+For a section `V = ∑ cᵢ (eᵢ ∘ g)` of a bundle `B` along a map `g`, written in a local frame
+`(eᵢ)` of `B`, covariant differentiation along `g` is
+
+`∇_v V = ∑ (dcᵢ(v) eᵢ(g x) + cᵢ(x) ∇_{dg(v)} eᵢ)`
+
+(`CovariantDerivative.alongMap_eq_sum_localFrame`). Hence differentiating along a `C^(n + 1)` map
+a section which is `C^(n + 1)`, in the direction of a `C^n` vector field, gives a `C^n` section
+(`CovariantDerivative.contMDiffAt_alongMap_apply_of_contMDiffAt`).
+
+For tangent fields, a fixed target trivialization computes the covariant derivative along a map.
+It gives regularity up to the boundary of the source, since the frame expansion uses the full
+manifold derivative and does not require a curve through the source point.
 
 ## References
 
@@ -39,6 +42,124 @@ namespace CovariantDerivative
 
 open TauCeti.Manifold
 
+section Frame
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+  {E H M : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+  [TopologicalSpace M] [ChartedSpace H M]
+  {F₀ : Type*} [NormedAddCommGroup F₀] [NormedSpace 𝕜 F₀] [FiniteDimensional 𝕜 F₀]
+  {B : M → Type*} [TopologicalSpace (TotalSpace F₀ B)]
+  [∀ x, AddCommGroup (B x)] [∀ x, Module 𝕜 (B x)] [∀ x, TopologicalSpace (B x)]
+  [∀ x, IsTopologicalAddGroup (B x)] [∀ x, ContinuousSMul 𝕜 (B x)]
+  [FiberBundle F₀ B] [VectorBundle 𝕜 F₀ B] [ContMDiffVectorBundle 1 F₀ B I]
+  {F G N : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] [TopologicalSpace G]
+  {J : ModelWithCorners 𝕜 F G} [TopologicalSpace N] [ChartedSpace G N]
+  (cov : CovariantDerivative I F₀ B)
+
+/-- **Covariant differentiation along a map in a local frame.** If `g x` lies in the base set of
+a trivialization of `B` with local frame `(eᵢ)`, and `V = ∑ cᵢ (eᵢ ∘ g)` is a section along `g`
+differentiable at `x`, then `∇_v V = ∑ (dcᵢ(v) eᵢ(g x) + cᵢ(x) ∇_{dg(v)} eᵢ)`. -/
+theorem alongMap_eq_sum_localFrame {g : N → M} {V : ∀ y, B (g y)} {ι : Type*} [Fintype ι]
+    (b : Module.Basis ι 𝕜 F₀) {a : M} {x : N} (hg : MDifferentiableAt J I g x)
+    (hV : MDifferentiableAt J (I.prod 𝓘(𝕜, F₀)) (fun y ↦ TotalSpace.mk' F₀ (g y) (V y)) x)
+    (ha : g x ∈ (trivializationAt F₀ B a).baseSet) (v : TangentSpace J x) :
+    cov.alongMap J g V x v = ∑ i,
+      (mvfderiv J (fun y ↦ b.repr (sectionCoord 𝕜 (F := F₀) g V a y) i) x v •
+          (trivializationAt F₀ B a).localFrame b i (g x) +
+        b.repr (sectionCoord 𝕜 (F := F₀) g V a x) i •
+          cov ((trivializationAt F₀ B a).localFrame b i) (g x) (mfderiv J I g x v)) := by
+  let e := trivializationAt F₀ B a
+  let c i := fun y ↦ b.repr (sectionCoord 𝕜 (F := F₀) g V a y) i
+  have hc (i) : MDifferentiableAt J 𝓘(𝕜, 𝕜) (c i) x :=
+    mdifferentiableAt_repr_sectionCoord g V b (mdifferentiableAt_sectionCoord g V hV ha) i
+  have he (i) : MDifferentiableAt I (I.prod 𝓘(𝕜, F₀)) (T% (e.localFrame b i)) (g x) :=
+    ((e.contMDiffOn_localFrame_baseSet 1 b i).mdifferentiableOn one_ne_zero).mdifferentiableAt
+      (e.open_baseSet.mem_nhds ha)
+  have hcoord (i) := mdifferentiableAt_sectionCoord g (fun y ↦ e.localFrame b i (g y))
+    ((he i).comp x hg) (mem_baseSet_trivializationAt F₀ B (g x))
+  rw [cov.alongMap_congr g V
+      (eventually_eq_sum_repr_sectionCoord_smul_localFrame g V b hg.continuousAt ha),
+    cov.alongMap_fun_sum, sum_apply]
+  · refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [cov.alongMap_fun_smul g _ (c i) (hc i) (hcoord i), cov.alongMap_pullback g hg (he i)]
+    simp only [add_apply, smul_apply, ContinuousLinearMap.smulRight_apply,
+      ContinuousLinearMap.comp_apply, add_comm, c, e]
+  · intro i _
+    simpa only [sectionCoord_fun_smul] using (hc i).smul (hcoord i)
+
+end Frame
+
+section Bundle
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
+  {F₀ : Type*} [NormedAddCommGroup F₀] [NormedSpace ℝ F₀] [FiniteDimensional ℝ F₀]
+  {B : M → Type*} [TopologicalSpace (TotalSpace F₀ B)]
+  [∀ x, AddCommGroup (B x)] [∀ x, Module ℝ (B x)] [∀ x, TopologicalSpace (B x)]
+  [∀ x, IsTopologicalAddGroup (B x)] [∀ x, ContinuousSMul ℝ (B x)]
+  [FiberBundle F₀ B] [VectorBundle ℝ F₀ B]
+  {F G N : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace G]
+  {J : ModelWithCorners ℝ F G} [TopologicalSpace N] [ChartedSpace G N] [IsManifold J 1 N]
+  (cov : CovariantDerivative I F₀ B) {n : ℕ∞ω} [ENat.LEInfty n]
+  [ContMDiffVectorBundle 1 F₀ B I] [ContMDiffVectorBundle (n + 1) F₀ B I]
+  [ContMDiffCovariantDerivative cov n]
+
+/-- **Regularity of covariant differentiation along a map.** For a `C^n` connection on a
+`C^(n + 1)` bundle `B`, a map `g` and a section `V` of `B` along `g` which are `C^(n + 1)` at `x`,
+and a vector field `X` on the source which is `C^n` at `x`, the section `y ↦ ∇_{X y} V` along `g`
+is `C^n` at `x`. This also holds at boundary and corner points of the source. -/
+theorem contMDiffAt_alongMap_apply_of_contMDiffAt {g : N → M} {V : ∀ y, B (g y)} {x : N}
+    (hg : ContMDiffAt J I (n + 1) g x)
+    (hV : ContMDiffAt J (I.prod 𝓘(ℝ, F₀)) (n + 1) (fun y ↦ TotalSpace.mk' F₀ (g y) (V y)) x)
+    {X : Π y : N, TangentSpace J y} (hX : CMDiffAt n (T% X) x) :
+    ContMDiffAt J (I.prod 𝓘(ℝ, F₀)) n
+      (fun y ↦ TotalSpace.mk' F₀ (g y) (cov.alongMap J g V y (X y))) x := by
+  have : ContMDiffVectorBundle n F₀ B I := .of_le (n := n + 1) le_self_add
+  have hgn : ContMDiffAt J I n g x := hg.of_le le_self_add
+  let e := trivializationAt F₀ B (g x)
+  let b := Module.finBasis ℝ F₀
+  have ha : g x ∈ e.baseSet := mem_baseSet_trivializationAt F₀ B (g x)
+  -- The coefficients `cᵢ` of `V` in the local frame `(eᵢ)` of `e`.
+  let c i := fun y ↦ b.repr (sectionCoord ℝ (F := F₀) g V (g x) y) i
+  have hc (i) : ContMDiffAt J 𝓘(ℝ, ℝ) (n + 1) (c i) x :=
+    (b.coord i).toContinuousLinearMap.contMDiff.contMDiffAt.comp x
+      (contMDiffAt_sectionCoord g V hV ha)
+  -- The covariant derivative of `eᵢ` along `dg(X)`, a section along `g`.
+  have hcov (i) : ContMDiffAt J (I.prod 𝓘(ℝ, F₀)) n (fun y ↦ TotalSpace.mk' F₀ (g y)
+      (cov (e.localFrame b i) (g y) (mfderiv J I g y (X y)))) x := by
+    have : ContMDiffCovariantDerivativeOn F₀ n cov.toFun e.baseSet :=
+      cov.contMDiffCovariantDerivativeOn_of_isOpen (n := n) e.open_baseSet
+    have hϕ := ((ContMDiffCovariantDerivativeOn.contMDiff (cov := cov.toFun)
+      (e.contMDiffOn_localFrame_baseSet (n + 1) b i)).contMDiffAt
+        (e.open_baseSet.mem_nhds ha)).comp x hgn
+    exact hϕ.clm_bundle_apply ((hg.contMDiffAt_tangentMap (m := n) le_rfl).comp x hX)
+  -- Near `x`, the coordinates of `∇_X V` in `e` are those of `∑ (dcᵢ(X) eᵢ + cᵢ ∇_{dg(X)} eᵢ)`.
+  have heq : sectionCoord ℝ (F := F₀) g (fun y ↦ cov.alongMap J g V y (X y)) (g x) =ᶠ[𝓝 x]
+      fun y ↦ ∑ i, (mvfderiv J (c i) y (X y) • b i + c i y • sectionCoord ℝ (F := F₀) g
+        (fun y ↦ cov (e.localFrame b i) (g y) (mfderiv J I g y (X y))) (g x) y) := by
+    filter_upwards [hg.continuousAt.preimage_mem_nhds (e.open_baseSet.mem_nhds ha),
+      (contMDiffAt_iff_contMDiffAt_nhds (n := 1) (by simp)).1 (hV.of_le le_add_self),
+      (contMDiffAt_iff_contMDiffAt_nhds (n := 1) (by simp)).1 (hg.of_le le_add_self)]
+      with y hy hVy hgy
+    rw [sectionCoord_apply, cov.alongMap_eq_sum_localFrame b (hgy.mdifferentiableAt one_ne_zero)
+      (hVy.mdifferentiableAt one_ne_zero) hy, map_sum]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [map_add, map_smul, map_smul, sectionCoord_apply, e.localFrame_apply_of_mem_baseSet b hy,
+      basisAt_apply b hy, e.continuousLinearMapAt_symmL hy]
+    simp only [c, e, sectionCoord_apply]
+  rw [← contMDiffWithinAt_univ]
+  refine (contMDiffWithinAt_sectionCoord_iff g _ hgn.contMDiffWithinAt ha).1 ?_
+  rw [contMDiffWithinAt_univ]
+  refine ContMDiffAt.congr_of_eventuallyEq ?_ heq
+  refine contMDiffAt_finsetSum fun i _ ↦ ?_
+  exact ((((hc i).contMDiffAt_mvfderiv_apply (p := (X x : TangentBundle J N)) le_rfl).comp x
+    hX).smul contMDiffAt_const).add
+      (((hc i).of_le le_self_add).smul (contMDiffAt_sectionCoord g _ (hcov i) ha))
+
+end Bundle
+
 variable
   {E H M F G N : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
@@ -46,156 +167,6 @@ variable
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [TopologicalSpace G]
   {J : ModelWithCorners ℝ F G} [TopologicalSpace N] [ChartedSpace G N]
   {f : M → N} {V : Π y : M, TangentSpace J (f y)} {x : M} {a : N}
-
-section Bundle
-
-variable {F₀ : Type*} [NormedAddCommGroup F₀] [NormedSpace ℝ F₀] [FiniteDimensional ℝ F₀]
-  {B : N → Type*} [TopologicalSpace (TotalSpace F₀ B)]
-  [∀ y, AddCommGroup (B y)] [∀ y, Module ℝ (B y)] [∀ y, TopologicalSpace (B y)]
-  [∀ y, IsTopologicalAddGroup (B y)] [∀ y, ContinuousSMul ℝ (B y)]
-  [FiberBundle F₀ B] [VectorBundle ℝ F₀ B]
-  {W : Π y : M, B (f y)}
-
-section Coordinates
-
-variable [IsManifold J 2 N] [ContMDiffVectorBundle 1 F₀ B J] (cov : CovariantDerivative J F₀ B)
-
-omit [FiniteDimensional ℝ F] in
-/-- In a fixed bundle trivialization `e` and the tangent trivialization at `a`, the covariant
-derivative of a section `W` along a map `f` is the derivative of the coordinate reading `g` of `W`
-plus the bundle Christoffel map applied to `g` and to the derivative of the chart reading of `f`. -/
-theorem alongMap_apply_of_mem_baseSet_bundle
-    (hW : MDifferentiableAt I (J.prod 𝓘(ℝ, F₀)) (fun y ↦ TotalSpace.mk' F₀ (f y) (W y)) x)
-    (ha : f x ∈ (trivializationAt F₀ B a).baseSet)
-    (haT : f x ∈ (trivializationAt F (TangentSpace J) a).baseSet) (v : TangentSpace I x) :
-    let e := trivializationAt F₀ B a
-    let g := sectionCoord ℝ (F := F₀) f W a
-    cov.alongMap I f W x v = e.symmL ℝ (f x) (mvfderiv I g x v +
-      bundleChristoffelMap (Module.finBasis ℝ F₀) (trivializationAt F (TangentSpace J) a)
-        (cov.isCovariantDerivativeOn (s := e.baseSet)) (f x) (g x)
-          (mvfderiv I (extChartAt J a ∘ f) x v)) := by
-  classical
-  dsimp only
-  have hp := Bundle.contMDiffAt_proj (IB := J) (F := F₀) (n := 1) B
-    (p := TotalSpace.mk' F₀ (f x) (W x))
-  have hf := (hp.mdifferentiableAt one_ne_zero).comp x hW
-  let e := trivializationAt F₀ B a
-  let eT := trivializationAt F (TangentSpace J) a
-  let b := Module.finBasis ℝ F₀
-  let g := sectionCoord ℝ (F := F₀) f W a
-  let X := e.localFrame b
-  let c i := (b.coord i).toContinuousLinearMap ∘ g
-  let w := mfderiv I J f x v
-  let u := eT.continuousLinearMapAt ℝ (f x) w
-  have hg : MDifferentiableAt I 𝓘(ℝ, F₀) g x :=
-    mdifferentiableAt_sectionCoord f W hW ha
-  have hX (i) : MDifferentiableAt J (J.prod 𝓘(ℝ, F₀)) (T% (X i)) (f x) :=
-    ((e.contMDiffOn_localFrame_baseSet 1 b i).mdifferentiableOn one_ne_zero).mdifferentiableAt
-      (e.open_baseSet.mem_nhds ha)
-  have hc (i) : MDifferentiableAt I 𝓘(ℝ, ℝ) (c i) x :=
-    mdifferentiableAt_repr_sectionCoord f W b hg i
-  have hWeq : ∀ᶠ y in 𝓝 x, W y = ∑ i, c i y • X i (f y) :=
-    eventually_eq_sum_repr_sectionCoord_smul_localFrame f W b hf.continuousAt ha
-  have hread : mvfderiv I (extChartAt J a ∘ f) x v = u := by
-    rw [mvfderiv_comp_apply x (mdifferentiableAt_extChartAt haT) hf]
-    exact congrArg (fun L : TangentSpace J (f x) →L[ℝ] F ↦ L w)
-      (TangentBundle.continuousLinearMapAt_trivializationAt (I := J) haT).symm
-  have hsum : ∑ i, mvfderiv I (c i) x v • X i (f x) = e.symmL ℝ (f x) (mvfderiv I g x v) := by
-    conv_rhs => rw [← b.sum_repr (mvfderiv I g x v), map_sum]
-    exact Finset.sum_congr rfl fun i _ ↦ by
-      dsimp only [c, X]
-      rw [(b.coord i).toContinuousLinearMap.mvfderiv_comp_apply hg v, map_smul,
-        symmL_basis_eq_localFrame b ha]
-      simp only [LinearMap.coe_toContinuousLinearMap', Module.Basis.coord_apply, e]
-  have hΓ : e.symmL ℝ (f x) (bundleChristoffelMap b eT
-      (cov.isCovariantDerivativeOn (s := e.baseSet)) (f x) (g x) u) =
-        ∑ i, c i x • cov (X i) (f x) w := by
-    rw [symmL_bundleChristoffelMap_eq_sum b eT _ ha, eT.symmL_continuousLinearMapAt haT w]
-    simp only [c, X, Function.comp_apply, LinearMap.coe_toContinuousLinearMap', e]
-  have hcoord (i) := mdifferentiableAt_sectionCoord f (fun y ↦ X i (f y)) ((hX i).comp x hf)
-    (mem_baseSet_trivializationAt F₀ B (f x))
-  rw [cov.alongMap_congr f W hWeq, cov.alongMap_fun_sum, sum_apply,
-    hread, map_add, ← hsum, hΓ, ← Finset.sum_add_distrib]
-  · refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [cov.alongMap_fun_smul f _ (c i) (hc i) (hcoord i), cov.alongMap_pullback f hf (hX i)]
-    simp only [add_apply, smul_apply, ContinuousLinearMap.smulRight_apply,
-      ContinuousLinearMap.comp_apply, add_comm, w]
-  · intro i _
-    simpa only [sectionCoord_fun_smul] using (hc i).smul (hcoord i)
-
-omit [FiniteDimensional ℝ F] in
-/-- Near `x`, the covariant derivative along `f` of a `C¹` section `W` in the direction of a
-vector field `Y`, read in the trivializations of the bundle and of the tangent bundle at `f x`, is
-`dg(Y) + Γ(g, dφ(Y))`. Here `g` and `φ` are the readings of `W` and of `f`, and `Γ` is the bundle
-Christoffel map in these trivializations. -/
-theorem sectionCoord_alongMap_eventuallyEq_bundle [IsManifold I 1 M]
-    (hW : ContMDiffAt I (J.prod 𝓘(ℝ, F₀)) 1 (fun y ↦ TotalSpace.mk' F₀ (f y) (W y)) x)
-    (Y : Π y : M, TangentSpace I y) :
-    letI e := trivializationAt F₀ B (f x)
-    letI Γ := bundleChristoffelMap (Module.finBasis ℝ F₀)
-      (trivializationAt F (TangentSpace J) (f x)) (cov.isCovariantDerivativeOn (s := e.baseSet))
-    letI g := sectionCoord ℝ (F := F₀) f W (f x)
-    sectionCoord ℝ (F := F₀) f (fun y ↦ cov.alongMap I f W y (Y y)) (f x) =ᶠ[𝓝 x]
-      fun y ↦ mvfderiv I g y (Y y) +
-        Γ (f y) (g y) (mvfderiv I (extChartAt J (f x) ∘ f) y (Y y)) := by
-  let e := trivializationAt F₀ B (f x)
-  let eT := trivializationAt F (TangentSpace J) (f x)
-  have he : f x ∈ e.baseSet := mem_baseSet_trivializationAt F₀ B (f x)
-  have heT : f x ∈ eT.baseSet := mem_baseSet_trivializationAt F (TangentSpace J) (f x)
-  have hf : ContinuousAt f x :=
-    ((Bundle.contMDiffAt_proj (IB := J) (F := F₀) B).comp x hW).continuousAt
-  have hW₁ := (contMDiffAt_iff_contMDiffAt_nhds (n := 1) (by simp)).1 hW
-  filter_upwards [hf.preimage_mem_nhds (e.open_baseSet.mem_nhds he),
-    hf.preimage_mem_nhds (eT.open_baseSet.mem_nhds heT), hW₁] with y hy hyT hWy
-  rw [sectionCoord_apply,
-    cov.alongMap_apply_of_mem_baseSet_bundle (hWy.mdifferentiableAt one_ne_zero) hy hyT,
-    e.continuousLinearMapAt_symmL hy]
-
-end Coordinates
-
-variable [IsManifold I 1 M] [IsManifold J ∞ N] [T2Space N] [ContMDiffVectorBundle ∞ F₀ B J]
-  (cov : CovariantDerivative J F₀ B)
-  {n : ℕ∞ω} [ENat.LEInfty n] [ContMDiffCovariantDerivative cov n]
-
-/-- Differentiating a section along a map loses one derivative of the map and the section. This
-also holds at boundary and corner points of the source. -/
-theorem contMDiffAt_alongMap_apply
-    (hW : ContMDiffAt I (J.prod 𝓘(ℝ, F₀)) (n + 1) (fun y ↦ TotalSpace.mk' F₀ (f y) (W y)) x)
-    {X : Π y : M, TangentSpace I y} (hX : CMDiffAt n (T% X) x) :
-    ContMDiffAt I (J.prod 𝓘(ℝ, F₀)) n
-      (fun y ↦ TotalSpace.mk' F₀ (f y) (cov.alongMap I f W y (X y))) x := by
-  let e := trivializationAt F₀ B (f x)
-  let eT := trivializationAt F (TangentSpace J) (f x)
-  have he : f x ∈ e.baseSet := mem_baseSet_trivializationAt F₀ B (f x)
-  have heT : f x ∈ eT.baseSet := mem_baseSet_trivializationAt F (TangentSpace J) (f x)
-  have hn : n + 1 ≤ ∞ := by
-    rw [show (∞ : ℕ∞ω) = ∞ + 1 by simp]
-    gcongr
-    exact ENat.LEInfty.out
-  have : IsManifold J (n + 1) N := .of_le hn
-  have : ContMDiffVectorBundle (n + 1) F₀ B J := .of_le hn
-  have : ContMDiffVectorBundle n F₀ B J := .of_le (le_self_add.trans hn)
-  have : ContMDiffVectorBundle n F (TangentSpace J : N → Type _) J :=
-    TangentBundle.contMDiffVectorBundle
-  have hf : ContMDiffAt I J (n + 1) f x :=
-    (Bundle.contMDiffAt_proj (IB := J) (F := F₀) B).comp x hW
-  have := cov.contMDiffCovariantDerivativeOn_of_isOpen (n := n) e.open_baseSet
-  have hΓ := (TauCeti.Manifold.contMDiffOn_bundleChristoffelMap (n := n) (Module.finBasis ℝ F₀) eT
-    (cov.isCovariantDerivativeOn (s := e.baseSet))).contMDiffAt
-      ((e.open_baseSet.inter eT.open_baseSet).mem_nhds ⟨he, heT⟩)
-  have hfn := hf.of_le (show n ≤ n + 1 from le_self_add)
-  have hg := contMDiffAt_sectionCoord f W hW he
-  have hφ : ContMDiffAt I 𝓘(ℝ, F) (n + 1) (extChartAt J (f x) ∘ f) x :=
-    contMDiffAt_extChartAt.comp x hf
-  have hdg := (hg.contMDiffAt_mvfderiv_apply (p := (X x : TangentBundle I M)) le_rfl).comp x hX
-  have hdφ := (hφ.contMDiffAt_mvfderiv_apply (p := (X x : TangentBundle I M)) le_rfl).comp x hX
-  refine ContMDiffWithinAt.contMDiffAt (s := Set.univ) ?_ Filter.univ_mem
-  apply (contMDiffWithinAt_sectionCoord_iff f _ hfn.contMDiffWithinAt he).1
-  refine (hdg.add (((hΓ.comp x hfn).clm_apply (hg.of_le le_self_add)).clm_apply hdφ))
-    |>.congr_of_eventuallyEq ?_ |>.contMDiffWithinAt
-  exact cov.sectionCoord_alongMap_eventuallyEq_bundle (hW.of_le le_add_self) X
-
-end Bundle
 
 section Coordinates
 
@@ -213,9 +184,41 @@ theorem alongMap_apply_of_mem_baseSet
       christoffelMap (e := e) (Module.finBasis ℝ F)
         (cov.isCovariantDerivativeOn (s := e.baseSet)) (f x) (g x)
           (mvfderiv I (extChartAt J a ∘ f) x v)) := by
+  classical
   dsimp only
-  rw [christoffelMap_eq_bundleChristoffelMap]
-  exact cov.alongMap_apply_of_mem_baseSet_bundle hV ha ha v
+  have hp := Bundle.contMDiffAt_proj (IB := J) (F := F) (n := 1) (TangentSpace J)
+    (p := TotalSpace.mk' F (f x) (V x))
+  have hf := (hp.mdifferentiableAt one_ne_zero).comp x hV
+  let e := trivializationAt F (TangentSpace J) a
+  let b := Module.finBasis ℝ F
+  let g := sectionCoord ℝ (F := F) f V a
+  let X := e.localFrame b
+  let c i := (b.coord i).toContinuousLinearMap ∘ g
+  let w := mfderiv I J f x v
+  let u := e.continuousLinearMapAt ℝ (f x) w
+  have hg : MDifferentiableAt I 𝓘(ℝ, F) g x :=
+    mdifferentiableAt_sectionCoord f V hV ha
+  have hread : mvfderiv I (extChartAt J a ∘ f) x v = u := by
+    rw [mvfderiv_comp_apply x (mdifferentiableAt_extChartAt ha) hf]
+    exact congrArg (fun L : TangentSpace J (f x) →L[ℝ] F ↦ L w)
+      (TangentBundle.continuousLinearMapAt_trivializationAt (I := J) ha).symm
+  have hsum : ∑ i, mvfderiv I (c i) x v • X i (f x) =
+      e.symmL ℝ (f x) (mvfderiv I g x v) := by
+    conv_rhs => rw [← b.sum_repr (mvfderiv I g x v), map_sum]
+    exact Finset.sum_congr rfl fun i _ ↦ by
+      dsimp only [c, X]
+      rw [(b.coord i).toContinuousLinearMap.mvfderiv_comp_apply hg v, map_smul,
+        symmL_basis_eq_localFrame b ha]
+      simp only [LinearMap.coe_toContinuousLinearMap', Module.Basis.coord_apply, e]
+  let hcov := cov.isCovariantDerivativeOn (s := e.baseSet)
+  have hΓ : e.symmL ℝ (f x) (christoffelMap b hcov (f x) (g x) u) =
+      ∑ i, c i x • cov (X i) (f x) w := by
+    rw [symmL_christoffelMap_eq_sum b hcov ha, e.symmL_continuousLinearMapAt ha w]
+    simp only [c, X, Function.comp_apply, LinearMap.coe_toContinuousLinearMap']
+  rw [cov.alongMap_eq_sum_localFrame (g := f) b hf hV ha v, hread, map_add, ← hsum, hΓ,
+    ← Finset.sum_add_distrib]
+  simp only [c, X, w, e, g, Function.comp_def, LinearMap.coe_toContinuousLinearMap',
+    Module.Basis.coord_apply]
 
 /-- Near `x`, the covariant derivative along `f` of a `C¹` tangent field `V` in the direction of a
 vector field `Y`, read in the chart of `N` at `f x`, is `dw(Y) + Γ(w, dφ(Y))`. Here `w` and `φ` are
@@ -230,14 +233,38 @@ theorem sectionCoord_alongMap_eventuallyEq [IsManifold I 1 M]
     sectionCoord ℝ (F := F) f (fun y ↦ cov.alongMap I f V y (Y y)) (f x) =ᶠ[𝓝 x]
       fun y ↦ mvfderiv I w y (Y y) +
         Γ (f y) (w y) (mvfderiv I (extChartAt J (f x) ∘ f) y (Y y)) := by
-  rw [christoffelMap_eq_bundleChristoffelMap]
-  exact cov.sectionCoord_alongMap_eventuallyEq_bundle hV Y
+  let e := trivializationAt F (TangentSpace J) (f x)
+  have he : f x ∈ e.baseSet := mem_baseSet_trivializationAt F (TangentSpace J) (f x)
+  have hf : ContinuousAt f x :=
+    ((Bundle.contMDiffAt_proj (IB := J) (F := F) (TangentSpace J)).comp x hV).continuousAt
+  have hV₁ := (contMDiffAt_iff_contMDiffAt_nhds (n := 1) (by simp)).1 hV
+  filter_upwards [hf.preimage_mem_nhds (e.open_baseSet.mem_nhds he), hV₁] with y hy hVy
+  rw [sectionCoord_apply,
+    cov.alongMap_apply_of_mem_baseSet (hVy.mdifferentiableAt one_ne_zero) hy,
+    e.continuousLinearMapAt_symmL hy]
 
 end Coordinates
 
 variable [IsManifold I 1 M] [IsManifold J ∞ N] [T2Space N]
   (cov : CovariantDerivative J F (TangentSpace J : N → Type _))
   {n : ℕ∞ω} [ENat.LEInfty n] [ContMDiffCovariantDerivative cov n]
+
+/-- Differentiating a tangent field along a map loses one derivative of the map and field.
+This also holds at boundary and corner points of the source. This is the tangent-bundle case of
+`CovariantDerivative.contMDiffAt_alongMap_apply_of_contMDiffAt`. -/
+theorem contMDiffAt_alongMap_apply
+    (hV : ContMDiffAt I J.tangent (n + 1) (fun y ↦ TotalSpace.mk' F (f y) (V y)) x)
+    {X : Π y : M, TangentSpace I y} (hX : CMDiffAt n (T% X) x) :
+    ContMDiffAt I J.tangent n
+      (fun y ↦ TotalSpace.mk' F (f y) (cov.alongMap I f V y (X y))) x := by
+  have : IsManifold J (n + 1 + 1) N := .of_le (n := ∞) (by
+    rw [show (∞ : ℕ∞ω) = ∞ + 1 + 1 by simp]
+    gcongr
+    exact ENat.LEInfty.out)
+  have : ContMDiffVectorBundle (n + 1) F (TangentSpace J : N → Type _) J :=
+    TangentBundle.contMDiffVectorBundle
+  exact cov.contMDiffAt_alongMap_apply_of_contMDiffAt
+    ((Bundle.contMDiffAt_proj (IB := J) (F := F) (TangentSpace J)).comp x hV) hV hX
 
 /-- Differentiating a tangent field `V` along `f` which is `C²` at `x` (as a map into the tangent
 bundle), in the direction of a vector field differentiable at `x`, gives a field along `f`

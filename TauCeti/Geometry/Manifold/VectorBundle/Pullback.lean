@@ -20,10 +20,9 @@ public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 /-!
 # Regularity and functoriality of pullback bundles
 
-A map into the total space of a pullback bundle is smooth, or differentiable, exactly when its
-projection to the new base and its lift to the original total space are
-(`Bundle.Pullback.contMDiffAt_iff`, `Bundle.Pullback.mdifferentiableAt_iff`). This is the smooth
-analogue of the initial-topology description of a pullback bundle.
+A map into the total space of a pullback bundle is smooth exactly when its projection to the new
+base and its lift to the original total space are smooth. This is the smooth analogue of the
+initial-topology description of a pullback bundle.
 
 The criterion lets a map into a pullback bundle be checked without unfolding the pulled-back
 trivializations. It is particularly useful for tangent maps whose base points agree through a
@@ -144,17 +143,6 @@ theorem contMDiff_iff (f : K) (hf : ContMDiff I' I n f)
   simp only [ContMDiff, ← forall_and]
   exact forall_congr' fun x => contMDiffAt_iff f hf.contMDiffAt
 
-/-- A map into a pullback bundle is differentiable at a point exactly when its base projection
-and its lift to the original total space are differentiable there. -/
-theorem mdifferentiableAt_iff (f : K) {q : X → TotalSpace F ((f : B' → B) *ᵖ E)} {x : X}
-    (hf : MDifferentiableAt I' I f (q x).proj) :
-    MDifferentiableAt IX (I'.prod 𝓘(𝕜, F)) q x ↔
-      MDifferentiableAt IX I' (fun y => (q y).proj) x ∧
-        MDifferentiableAt IX (I.prod 𝓘(𝕜, F)) (fun y => Pullback.lift f (q y)) x := by
-  simp only [mdifferentiableAt_totalSpace, trivializationAt,
-    FiberBundle.pullback_trivializationAt', Trivialization.pullback_apply, Pullback.lift_proj]
-  exact ⟨fun ⟨hq, hcoord⟩ => ⟨hq, hf.comp x hq, hcoord⟩, fun ⟨hq, _, hcoord⟩ => ⟨hq, hcoord⟩⟩
-
 /-- The canonical map `Pullback.lift f` from the total space of a pullback bundle to the original
 total space is `C^n` at every point over which `f` is `C^n`. -/
 theorem contMDiffAt_lift (f : K) {p : TotalSpace F ((f : B' → B) *ᵖ E)}
@@ -166,8 +154,14 @@ theorem contMDiffAt_lift (f : K) {p : TotalSpace F ((f : B' → B) *ᵖ E)}
 total space is differentiable at every point over which `f` is differentiable. -/
 theorem mdifferentiableAt_lift (f : K) {p : TotalSpace F ((f : B' → B) *ᵖ E)}
     (hf : MDifferentiableAt I' I f p.proj) :
-    MDifferentiableAt (I'.prod 𝓘(𝕜, F)) (I.prod 𝓘(𝕜, F)) (Pullback.lift f) p :=
-  ((mdifferentiableAt_iff f hf).1 mdifferentiableAt_id).2
+    MDifferentiableAt (I'.prod 𝓘(𝕜, F)) (I.prod 𝓘(𝕜, F)) (Pullback.lift f) p := by
+  have h := (mdifferentiableAt_totalSpace I' (IM := I'.prod 𝓘(𝕜, F))
+    (id : TotalSpace F ((f : B' → B) *ᵖ E) → _)).1 (mdifferentiableAt_id (x := p))
+  simp only [trivializationAt, FiberBundle.pullback_trivializationAt',
+    Trivialization.pullback_apply] at h
+  rw [mdifferentiableAt_totalSpace I]
+  simp only [Pullback.lift_proj]
+  exact ⟨hf.comp p h.1, h.2⟩
 
 /-- The canonical map `Pullback.lift f` from the total space of a pullback bundle to the original
 total space is `C^n` when `f` is. -/

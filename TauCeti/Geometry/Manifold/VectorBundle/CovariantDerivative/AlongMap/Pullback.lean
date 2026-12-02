@@ -25,11 +25,12 @@ The differentiability hypotheses of a covariant derivative concern the total-spa
 pullback of the preferred trivialization of `B` at `f x`, its coordinate reading agrees near `x`
 with the coordinate reading `sectionCoord` used by `alongMap`
 (`TauCeti.Manifold.mdifferentiableAt_sectionCoord_of_mdifferentiableAt_pullback`). Hence the
-additivity and Leibniz laws of `alongMap` give those of the pullback. Over the reals, the pullback
-of a smooth connection along a smooth map is smooth
+additivity and Leibniz laws of `alongMap` give those of the pullback.
+
+The pullback of a smooth connection along a smooth map is smooth
 (`CovariantDerivative.contMDiffCovariantDerivative_pullback`), since covariant differentiation
-along a map loses one derivative of the section and of the map
-(`CovariantDerivative.contMDiffAt_alongMap_apply`).
+along a smooth map of smooth sections along smooth vector fields is smooth
+(`CovariantDerivative.contMDiffAt_alongMap_apply_of_contMDiffAt`).
 
 ## Main declarations
 
@@ -92,10 +93,13 @@ theorem pullback_apply_comp {X : ∀ y, B y} {x : N} (hf : MDifferentiableAt J I
     cov.pullback (J := J) f (fun y ↦ X (f y)) x = (cov X (f x)).comp (mfderiv J I f x) :=
   cov.alongMap_pullback f hf hX
 
-/-! ### Smoothness -/
+end CovariantDerivative
 
-section Smooth
+/-! ### Smoothness of the pullback connection -/
 
+namespace CovariantDerivative
+
+open Filter TauCeti.Manifold
 open scoped ContDiff
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -106,29 +110,25 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [∀ x, AddCommGroup (B x)] [∀ x, Module ℝ (B x)] [∀ x, TopologicalSpace (B x)]
   [∀ x, IsTopologicalAddGroup (B x)] [∀ x, ContinuousSMul ℝ (B x)]
   [FiberBundle F₀ B] [VectorBundle ℝ F₀ B] [ContMDiffVectorBundle ∞ F₀ B I]
-  {F G N : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-  [TopologicalSpace G] {J : ModelWithCorners ℝ F G}
-  [TopologicalSpace N] [ChartedSpace G N] [IsManifold J ∞ N] [T2Space N]
+  {F G N : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace G]
+  {J : ModelWithCorners ℝ F G} [TopologicalSpace N] [ChartedSpace G N] [IsManifold J ∞ N]
+  (cov : CovariantDerivative I F₀ B) [ContMDiffCovariantDerivative cov ∞]
 
-/-- **The pullback of a smooth connection along a smooth map is smooth**: it sends smooth sections
-of `f *ᵖ B` to smooth sections of `Hom(TN, f *ᵖ B)`. -/
-theorem contMDiffCovariantDerivative_pullback (cov : CovariantDerivative I F₀ B)
-    [ContMDiffCovariantDerivative cov ∞] {f : C(N, M)} (hf : ContMDiff J I ∞ f) :
+/-- **The pullback of a smooth connection along a smooth map is smooth.** -/
+theorem contMDiffCovariantDerivative_pullback [FiniteDimensional ℝ F] [T2Space N]
+    {f : C(N, M)} (hf : ContMDiff J I ∞ f) :
     ContMDiffCovariantDerivative (cov.pullback (J := J) f) ∞ := by
-  have := Bundle.Pullback.contMDiffVectorBundle (F := F₀) (E := B) (IB' := J) hf
+  have : ContMDiffVectorBundle ∞ F₀ ((f : N → M) *ᵖ B) J :=
+    Bundle.Pullback.contMDiffVectorBundle hf
   refine ⟨⟨fun {σ} hσ ↦ ?_⟩⟩
   rw [contMDiffOn_univ] at hσ ⊢
-  refine (TauCeti.Manifold.contMDiff_hom_iff _).2 fun X hX x ↦ ?_
-  -- Read the sections of `f *ᵖ B` as sections of `B` along `f`. The two `simpa` steps below only
-  -- rewrite the smoothness index `∞ + 1` as `∞`.
-  have hσ' : ContMDiffAt J (I.prod 𝓘(ℝ, F₀)) ∞
-      (fun y ↦ TotalSpace.mk' F₀ (E := B) (f y) (σ y)) x :=
-    ((Bundle.Pullback.contMDiffAt_iff f (hf x)).1
-      (by simpa only [ENat.coe_top_add_one] using hσ x)).2
-  refine (Bundle.Pullback.contMDiffAt_iff f (hf x)).2 ⟨contMDiffAt_id, ?_⟩
-  exact cov.contMDiffAt_alongMap_apply (n := ∞) (by simpa only [ENat.coe_top_add_one] using hσ')
-    (hX x)
-
-end Smooth
+  -- Test against smooth vector fields `X`, and read sections of `f *ᵖ B` as sections along `f`.
+  refine (contMDiff_hom_iff _).2 fun X hX x ↦ ?_
+  rw [Bundle.Pullback.contMDiffAt_iff f (hf x)]
+  refine ⟨contMDiffAt_id, ?_⟩
+  have : ContMDiffVectorBundle (∞ + 1) F₀ B I := by
+    simpa using (inferInstance : ContMDiffVectorBundle ∞ F₀ B I)
+  exact cov.contMDiffAt_alongMap_apply_of_contMDiffAt (n := ∞) ((hf x).of_le (by simp))
+    (((Bundle.Pullback.contMDiffAt_iff f (hf x)).1 (hσ x)).2.of_le (by simp)) (hX x)
 
 end CovariantDerivative
