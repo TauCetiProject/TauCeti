@@ -132,7 +132,7 @@ theorem scalarSumHeight_mul_le (x y : ι → F)
     (Finset.sum_le_sum fun i _ ↦ logHeight₁_mul_le _ _) (Nat.cast_nonneg _)
 
 /-- The absolute affine height of any tuple is at most its scalar-sum height. -/
-theorem absoluteLogHeightAff_le_scalarSumHeight {n : ℕ} (x : Fin n → F) :
+theorem absoluteLogHeightAff_le_scalarSumHeight (x : ι → F) :
     absoluteLogHeightAff x ≤ scalarSumHeight x := by
   by_cases hx : ∀ i, IsAlgebraic ℚ (x i)
   · obtain ⟨K, f, y, rfl⟩ := exists_numberField_comp hx
@@ -141,7 +141,7 @@ theorem absoluteLogHeightAff_le_scalarSumHeight {n : ℕ} (x : Fin n → F) :
     exact div_le_div_of_nonneg_right (logHeightAff_le_sum_logHeight₁ y) (Nat.cast_nonneg _)
   · obtain ⟨i, hi⟩ := not_forall.mp hx
     have h := absoluteProjectiveTupleHeight_of_not_isIntegral
-      (x := fun o : Option (Fin n) ↦ o.elim 1 x) (i := some i) (fun h ↦ hi h.isAlgebraic)
+      (x := fun o : Option ι ↦ o.elim 1 x) (i := some i) (fun h ↦ hi h.isAlgebraic)
     rw [absoluteLogHeightAff_def, h, Real.log_one]
     exact scalarSumHeight_nonneg x
 

@@ -71,6 +71,8 @@ absolute values sum to twice the absolute scalar height.
 
 * `TauCeti.GlobalNumberFields.absoluteLogHeightAff_eq_finsum_max_log_normAbs`: the absolute
   affine logarithmic height is the sum of the nonnegative local maxima.
+* `TauCeti.GlobalNumberFields.finsum_max_log_normAbs_div_absoluteLogHeightAff_eq_one`: for
+  positive height, the nonnegative local maxima of the height-normalized logarithms sum to one.
 
 ## References
 
@@ -240,6 +242,18 @@ theorem absoluteLogHeightAff_eq_finsum_max_log_normAbs {ι : Type*} [Finite ι] 
   exact (Finite.map_iSup_of_monotoneOn (g := max (0 : ℝ))
     (f := fun i : ι ↦ Real.log (normalizedAbsValue v (x i)))
     ((monotone_const.max monotone_id).monotoneOn (s := Set.univ)) (fun _ ↦ Set.mem_univ _)).symm
+
+/-- For a finite tuple of positive absolute affine logarithmic height `h`, the maxima of zero
+and the local logarithms `log (normAbs v (x i)) / h` sum to one over the places. -/
+theorem finsum_max_log_normAbs_div_absoluteLogHeightAff_eq_one {ι : Type*} [Finite ι]
+    (x : ι → K) (hx : 0 < absoluteLogHeightAff x) :
+    ∑ᶠ v : Place K, max 0 (⨆ i, log (normAbs v (x i)) / absoluteLogHeightAff x) = 1 := by
+  have hd := inv_nonneg.2 hx.le
+  have hmax (a : ℝ) : max 0 ((absoluteLogHeightAff x)⁻¹ * a) =
+      (absoluteLogHeightAff x)⁻¹ * max 0 a := by
+    rw [mul_max_of_nonneg _ _ hd, mul_zero]
+  simp_rw [div_eq_inv_mul, ← Real.mul_iSup_of_nonneg hd, hmax, ← mul_finsum,
+    ← absoluteLogHeightAff_eq_finsum_max_log_normAbs, inv_mul_cancel₀ hx.ne']
 
 section Finset
 

@@ -242,18 +242,6 @@ private theorem norm_localLogMap
     scalarSumHeight_def, Finset.mul_sum]
   simp_rw [two_mul_absLogHeight₁_eq_finsum_abs_log_normAbs]
 
-/-- For a positive-height direction, the positive parts of the local coordinate maxima
-sum to one. -/
-private theorem finsum_max_log_normAbs_div_eq_one {ι : Type*} [Finite ι] (x : ι → K)
-    (hx : 0 < absoluteLogHeightAff x) :
-    ∑ᶠ v : Place K, max 0 (⨆ i, Real.log (normAbs v (x i)) / absoluteLogHeightAff x) = 1 := by
-  have hd := inv_nonneg.2 hx.le
-  have hmax (a : ℝ) : max 0 ((absoluteLogHeightAff x)⁻¹ * a) =
-      (absoluteLogHeightAff x)⁻¹ * max 0 a := by
-    rw [mul_max_of_nonneg _ _ hd, mul_zero]
-  simp_rw [div_eq_inv_mul, ← Real.mul_iSup_of_nonneg hd, hmax, ← mul_finsum,
-    ← absoluteLogHeightAff_eq_finsum_max_log_normAbs, inv_mul_cancel₀ hx.ne']
-
 open Classical in
 /-- The ℓ¹ norm of a height-normalized logarithmic direction is at most twice the
 number of coordinates. -/
@@ -354,7 +342,8 @@ theorem exists_finset_cover_log_normAbs_div_absoluteLogHeightAff
   refine ⟨B.image pattern, (Nat.cast_le.2 Finset.card_image_le).trans hcard, ?_, ?_⟩
   · intro m hm
     obtain ⟨x, hx, rfl⟩ := Finset.mem_image.1 hm
-    refine ⟨hzero x, fun i ↦ ?_, ?_, finsum_max_log_normAbs_div_eq_one _ (hpos x hx)⟩
+    refine ⟨hzero x, fun i ↦ ?_, ?_,
+      finsum_max_log_normAbs_div_absoluteLogHeightAff_eq_one _ (hpos x hx)⟩
     · simp_rw [pattern, div_eq_mul_inv, ← finsum_mul, finsum_log_normAbs, zero_mul]
     · have hn := norm_inv_height_smul_localLogMap_le S x (hpos x hx)
       rw [norm_eq_sum_abs_of_eq S _ (pattern x) (hzero x)] at hn
