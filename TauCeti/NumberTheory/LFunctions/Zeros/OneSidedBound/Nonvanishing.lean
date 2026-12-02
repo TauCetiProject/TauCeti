@@ -15,7 +15,7 @@ import TauCeti.NumberTheory.LSeries.Quadratic.ZeroFreePrime
 
 The quadratic-twist density estimate allows the twisting prime in Landau's criterion to be
 chosen after the threshold and height are fixed. On the parametrized classes of moduli
-`18480 * N`, the resulting criterion gives zero-freeness right of the critical line at all
+`1680 * N`, the resulting criterion gives zero-freeness right of the critical line at all
 levels, provided the signed remainders have the asserted one-sided power decay.
 
 The criterion and modulus reduction follow `New.LFunction_ne_zero_of_primeRemainder_le` and
@@ -59,6 +59,7 @@ theorem forall_zeroFreeRightOf_LFunction_of_primeRemainder_le
   refine ⟨?_, Nat.Coprime.symm ?_⟩
   · simpa only [Parameters.ofModEq_d] using (Parameters.ofModEq hq hd hdmod).d_mod_eight
   · rw [Nat.coprime_iff_gcd_eq_one, hdmod.gcd_eq]
-    exact (coprime_div_two_sub_one_of_dvd (NeZero.ne q) hq).gcd_eq_one
+    exact (Nat.coprime_div_two_sub_one_of_four_dvd (NeZero.ne q)
+      ((by norm_num : 4 ∣ 1680).trans hq)).gcd_eq_one
 
 end TauCeti.OneSidedBound
