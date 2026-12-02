@@ -75,8 +75,9 @@ theorem spanFinset_univ_map_smul {ι : Type*} [Fintype ι] [DecidableEq ι] (g :
       spanFinset A Finset.univ v := by
   have key (h : GL ι A) (w : ι → K) :
       spanFinset A Finset.univ (GeneralLinearGroup.map (algebraMap A K) h • w) ≤
-        spanFinset A Finset.univ w :=
-    spanFinset_univ_mulVec_le (h : Matrix ι ι A) w
+        spanFinset A Finset.univ w := by
+    rw [Units.smul_def, smul_eq_mulVec, GeneralLinearGroup.val_map_apply]
+    exact spanFinset_univ_mulVec_le _ w
   refine (key g v).antisymm ?_
   calc spanFinset A Finset.univ v
       = spanFinset A Finset.univ (GeneralLinearGroup.map (algebraMap A K) g⁻¹ •
@@ -92,11 +93,12 @@ theorem exists_mem_inv_mul_add_mul_eq_one [IsDedekindDomain A] {v : Fin 2 → K}
   have h1 : (1 : K) ∈ (spanFinset A Finset.univ v)⁻¹ * spanFinset A Finset.univ v := by
     rw [inv_mul_cancel₀ (spanFinset_univ_ne_zero hv)]
     exact one_mem_one _
-  have hrange : Set.range v = {v 0, v 1} := by
+  have hspan : (spanFinset A Finset.univ v : Submodule A K) = .span A {v 0} ⊔ .span A {v 1} := by
+    rw [coeToSubmodule_spanFinset, ← Submodule.span_insert]
+    congr 1
     ext
     simp [Fin.exists_fin_two, eq_comm]
-  rw [← mem_coeToSubmodule, coeToSubmodule_mul, coeToSubmodule_spanFinset, Finset.coe_univ,
-    Set.image_univ, hrange, Submodule.span_insert, Submodule.mul_sup, Submodule.mem_sup] at h1
+  rw [← mem_coeToSubmodule, coeToSubmodule_mul, hspan, Submodule.mul_sup, Submodule.mem_sup] at h1
   obtain ⟨_, h0, _, h1, hsum⟩ := h1
   obtain ⟨a₀, ha₀, rfl⟩ := Submodule.mem_mul_span_singleton.1 h0
   obtain ⟨a₁, ha₁, rfl⟩ := Submodule.mem_mul_span_singleton.1 h1

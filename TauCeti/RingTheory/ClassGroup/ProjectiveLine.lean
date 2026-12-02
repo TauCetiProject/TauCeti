@@ -189,9 +189,8 @@ theorem idealClass_surjective :
   rw [idealClass_mk, ← ClassGroup.mk_mk0 K]
   congr 1
   ext1
-  rw [Units.val_mk0, FractionalIdeal.coe_mk0, ← coeToSubmodule_inj, coeToSubmodule_spanFinset,
-    coeToSubmodule_coeIdeal, IsLocalization.coeSubmodule_span]
-  simp [Set.image_insert_eq, Matrix.range_cons, Set.pair_comm]
+  simp [← coeToSubmodule_inj, coeToSubmodule_spanFinset, IsLocalization.coeSubmodule_span,
+    Set.image_insert_eq, Matrix.range_cons, Set.pair_comm]
 
 /-- Two points of the projective line `ℙ¹(K)` have the same ideal class if and only if some
 element of `SL₂(A)` carries one to the other. -/
@@ -208,9 +207,8 @@ theorem idealClass_eq_idealClass_iff {c d : ℙ K (Fin 2 → K)} :
     rw [map_mul, map_inv, hcd, mul_inv_cancel]
   have hxv : (x : K) • v ≠ 0 := smul_ne_zero x.ne_zero hv
   have hspan : spanFinset A Finset.univ ((x : K) • v) = spanFinset A Finset.univ w := by
-    rw [spanFinset_smul, ← coe_toPrincipalIdeal, hx, Units.val_mul, Units.val_inv_eq_inv_val,
-      Units.val_mk0, Units.val_mk0, mul_assoc, inv_mul_cancel₀ (spanFinset_univ_ne_zero hv),
-      mul_one]
+    rw [spanFinset_smul, ← coe_toPrincipalIdeal, hx]
+    simp [spanFinset_univ_ne_zero hv]
   obtain ⟨g, hg⟩ := exists_map_toGL_smul_eq_of_spanFinset_eq hxv hspan
   refine ⟨g, ?_⟩
   rw [smul_mk, mk_eq_mk_iff]
