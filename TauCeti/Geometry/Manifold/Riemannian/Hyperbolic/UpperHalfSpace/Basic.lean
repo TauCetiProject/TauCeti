@@ -11,6 +11,7 @@ public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
+public import TauCeti.Geometry.Manifold.MFDeriv.Opens
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Action
 public import TauCeti.Geometry.Manifold.Riemannian.Restriction.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Conformal
@@ -271,16 +272,19 @@ theorem mfderiv_coe (x : UpperHalfSpace E) :
     (U := upperHalfSpaceOpens E) x v
 
 /-- The manifold derivative of a function `h ∘ coe` in the direction of the tangent vector with
-model reading `a` is the Fréchet derivative of `h` at `coe x` applied to `a`. -/
+model reading `a` is the Fréchet derivative of `h` at `coe x` applied to `a`. No differentiability
+is assumed: where `h` is not differentiable, both sides vanish. -/
 theorem mvfderiv_comp_coe_apply {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    {h : WithLp 2 (E × ℝ) → F} {x : UpperHalfSpace E} (hh : DifferentiableAt ℝ h (coe x))
-    (a : WithLp 2 (E × ℝ)) :
+    (h : WithLp 2 (E × ℝ) → F) (x : UpperHalfSpace E) (a : WithLp 2 (E × ℝ)) :
     mvfderiv 𝓘(ℝ, WithLp 2 (E × ℝ)) (h ∘ coe) x
         ((tangentSpaceCastModel 𝓘(ℝ, WithLp 2 (E × ℝ)) x).symm a) =
       fderiv ℝ h (coe x) a := by
-  rw [mvfderiv_comp_apply x hh.mdifferentiableAt (contMDiff_coe.mdifferentiable (by simp) x),
-    mfderiv_coe, mvfderiv_eq_fderiv]
-  simp
+  -- `UpperHalfSpace E` is the open subset `upperHalfSpaceOpens E` and `coe` is `Subtype.val`.
+  have key : mvfderiv 𝓘(ℝ, WithLp 2 (E × ℝ)) (h ∘ coe) x =
+      mvfderiv 𝓘(ℝ, WithLp 2 (E × ℝ)) h (coe x) :=
+    TauCeti.Manifold.mvfderiv_comp_subtype_val (U := upperHalfSpaceOpens E) h x
+  rw [key]
+  exact mvfderiv_eq_fderiv_apply h (coe x) _
 
 /-- The differential of the height function is the last coordinate of a tangent vector. -/
 theorem mvfderiv_height_apply (x : UpperHalfSpace E)
@@ -290,7 +294,7 @@ theorem mvfderiv_height_apply (x : UpperHalfSpace E)
   -- By definition `height x = (coe x).snd`, which is `WithLp.sndL 2 ℝ E ℝ (coe x)`.
   rw [show height = WithLp.sndL 2 ℝ E ℝ ∘ coe from rfl,
     ← (tangentSpaceCastModel 𝓘(ℝ, WithLp 2 (E × ℝ)) x).symm_apply_apply v,
-    mvfderiv_comp_coe_apply (WithLp.sndL 2 ℝ E ℝ).differentiableAt,
+    mvfderiv_comp_coe_apply,
     ContinuousLinearMap.fderiv, ContinuousLinearEquiv.apply_symm_apply, WithLp.sndL_apply]
 
 /-- The derivative of the reciprocal height `p ↦ p.snd⁻¹` on `E × ℝ`, away from `p.snd = 0`. -/

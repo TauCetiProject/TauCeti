@@ -51,7 +51,7 @@ private theorem mvfderiv_inv_height (x : UpperHalfSpace E) (u : P) :
       (fun p : P => p.snd⁻¹) ∘ coe := by
     funext y
     simp
-  rw [heq, constantField_apply, mvfderiv_comp_coe_apply hs.differentiableAt, hs.fderiv]
+  rw [heq, constantField_apply, mvfderiv_comp_coe_apply, hs.fderiv]
   simp [inv_pow]
 
 private def connectionNumerator (u v : P) : P :=

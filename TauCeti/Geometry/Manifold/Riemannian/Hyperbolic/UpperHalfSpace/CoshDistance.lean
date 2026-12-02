@@ -192,16 +192,15 @@ theorem mvfderiv_coshDistBase_apply (x : UpperHalfSpace E) (v : TangentSpace J x
         coshDistBase x * (tangentSpaceCastModel J x v).snd) / height x := by
   have hx := snd_coe_ne_zero x
   conv_lhs => rw [← (tangentSpaceCastModel J x).symm_apply_apply v, coshDistBase_eq_model_comp]
-  rw [mvfderiv_comp_coe_apply (hasFDerivAt_model hx).differentiableAt,
-    (hasFDerivAt_model hx).fderiv, modelDeriv_apply, snd_coe, coshDistBase_eq_model]
+  rw [mvfderiv_comp_coe_apply, (hasFDerivAt_model hx).fderiv,
+    modelDeriv_apply, snd_coe, coshDistBase_eq_model]
 
 /-- The differential of `u` on the tangent vector with model reading `c` is the derivative of the
 model function. -/
 private theorem mvfderiv_coshDistBase_symm_apply (x : UpperHalfSpace E) (c : P) :
     mvfderiv J coshDistBase x ((tangentSpaceCastModel J x).symm c) = modelDeriv (coe x) c := by
   have hx := snd_coe_ne_zero x
-  rw [coshDistBase_eq_model_comp, mvfderiv_comp_coe_apply (hasFDerivAt_model hx).differentiableAt,
-    (hasFDerivAt_model hx).fderiv]
+  rw [coshDistBase_eq_model_comp, mvfderiv_comp_coe_apply, (hasFDerivAt_model hx).fderiv]
 
 /-- `u` is analytic on the upper half-space. -/
 theorem contMDiff_coshDistBase : ContMDiff J 𝓘(ℝ) ω (coshDistBase : UpperHalfSpace E → ℝ) := by
@@ -292,8 +291,7 @@ theorem hessian_coshDistBase (x : UpperHalfSpace E) (v w : TangentSpace J x) :
       (fun q : P ↦ modelDeriv q b) ∘ coe := by
     funext y
     rw [constantField_apply, mvfderiv_coshDistBase_symm_apply, Function.comp_apply]
-  rw [hfun, constantField_apply, mvfderiv_comp_coe_apply
-    (hasFDerivAt_modelDeriv_apply hx b).differentiableAt,
+  rw [hfun, constantField_apply, mvfderiv_comp_coe_apply,
     (hasFDerivAt_modelDeriv_apply hx b).fderiv]
   -- The second term: `du(∇_a b)` with the Levi-Civita connection of constant fields.
   have hcov : leviCivitaConnection J (UpperHalfSpace E) (constantField b) x

@@ -110,7 +110,7 @@ private theorem mvfderiv_inner_constantField (u v w : P) (x : UpperHalfSpace E) 
     ((hasDerivAt_id (height x)).pow 2) (pow_ne_zero 2 (height_pos x).ne')
   have h := hs.comp_hasFDerivAt (coe x) hd
   simp only [Function.comp_def, Pi.pow_apply, id_eq] at h
-  rw [constantField_apply, mvfderiv_comp_coe_apply h.differentiableAt, h.fderiv]
+  rw [constantField_apply, mvfderiv_comp_coe_apply, h.fderiv]
   simp
   field_simp [(height_pos x).ne']
 
