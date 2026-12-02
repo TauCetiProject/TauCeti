@@ -71,6 +71,8 @@ projection `q` and its universal property among presheafed spaces do not need it
 * `TauCeti.FarguesFontaine.isSheafy_spaXPreAdicSpace`: the pre-adic space `𝒳` is sheafy.
 * `TauCeti.FarguesFontaine.isOpenImmersion_ofRestrict_comp_quotientPreAdicHom`: the window charts
   `V → 𝒳` are open immersions of pre-adic spaces.
+* `TauCeti.FarguesFontaine.exists_isOpenImmersion_ofRestrict_comp_quotientPreAdicHom`:
+  these open charts cover `𝒳`.
 * `TauCeti.FarguesFontaine.spaYFrobenius_comp_ofRestrict`: Frobenius on `𝒴` is the restriction of
   Frobenius on `Spa(𝕎 R, 𝕎 R)`.
 * `TauCeti.FarguesFontaine.isColimitQuotientPresheafedCofork` and
@@ -588,6 +590,25 @@ theorem isOpenImmersion_ofRestrict_comp_quotientPreAdicHom (h : (spaYPresheaf P 
       ((spaYPreAdicSpace P hI).ofRestrict V.isOpenEmbedding ≫ quotientPreAdicHom P hI h) := by
   rw [PreAdicSpace.IsOpenImmersion, PreAdicSpace.comp_toHom, quotientPreAdicHom_toHom]
   exact isOpenImmersion_ofRestrict_comp_quotientPresheafedHom h hV
+
+/-- When `𝒪_𝒴` is a sheaf, every point of `𝒳` lies in an open chart coming from an open
+subspace of `𝒴`. -/
+theorem exists_isOpenImmersion_ofRestrict_comp_quotientPreAdicHom
+    (h : (spaYPresheaf P ϖ).IsSheaf) (x : spaXPreAdicSpace P hI h) :
+    ∃ (V : Opens (spaY p ϖ)) (y : V),
+      PreAdicSpace.IsOpenImmersion
+        ((spaYPreAdicSpace P hI).ofRestrict V.isOpenEmbedding ≫ quotientPreAdicHom P hI h) ∧
+      ((spaYPreAdicSpace P hI).ofRestrict V.isOpenEmbedding ≫ quotientPreAdicHom P hI h).base y =
+        x := by
+  obtain ⟨y, rfl⟩ := (isOpenQuotientMap_quotientMap hI).surjective x
+  obtain ⟨V, hV, hy⟩ := exists_wandering_open_mem hI y
+  have hq : (quotientPreAdicHom P hI h).base y = quotientMap hI y :=
+    congrArg (fun g ↦ PresheafedSpace.Hom.base g y) (quotientPreAdicHom_toHom h)
+  let i := (spaYPreAdicSpace P hI).ofRestrict V.isOpenEmbedding
+  let f := i ≫ quotientPreAdicHom P hI h
+  have hbase : f.base ⟨y, hy⟩ = quotientMap hI y :=
+    (PreAdicSpace.comp_base_apply i (quotientPreAdicHom P hI h) ⟨y, hy⟩).trans hq
+  exact ⟨V, ⟨y, hy⟩, isOpenImmersion_ofRestrict_comp_quotientPreAdicHom h hV, hbase⟩
 
 /-! ### The universal property of `𝒳` in `𝒱^pre` -/
 

@@ -189,23 +189,17 @@ subspace of `𝒳`, since the chart on a wandering open is an open immersion. -/
 theorem isLocallyAffinoid_spaXPreAdicSpace (h : (spaYPresheaf P ϖ).IsSheaf) :
     PreAdicSpace.isLocallyAffinoid (spaXPreAdicSpace P hI h) := by
   intro x
-  obtain ⟨y, rfl⟩ := (isOpenQuotientMap_quotientMap hI).surjective x
-  obtain ⟨V, hV, hy⟩ := exists_wandering_open_mem hI y
+  obtain ⟨V, y, hf, hfx⟩ := exists_isOpenImmersion_ofRestrict_comp_quotientPreAdicHom h x
   let f := (spaYPreAdicSpace P hI).ofRestrict V.isOpenEmbedding ≫ quotientPreAdicHom P hI h
-  -- on points the projection is `quotientMap`: the base of `quotientPresheafedHom` is the
-  -- abbreviation `quotientTopHom`, the bundled `quotientMap`
-  have hq : (quotientPreAdicHom P hI h).toHom.base y = quotientMap hI y := by
-    rw [quotientPreAdicHom_toHom]
-    rfl
-  have : PreAdicSpace.IsOpenImmersion f := isOpenImmersion_ofRestrict_comp_quotientPreAdicHom h hV
+  have : PreAdicSpace.IsOpenImmersion f := hf
   -- an open affinoid neighbourhood of `y` in `V`, read in the restriction of `𝒳` along the chart
   obtain ⟨W, hW, hyW⟩ := ObjectProperty.prop_of_iso PreAdicSpace.isLocallyAffinoid
     (PreAdicSpace.IsOpenImmersion.isoRestrict f)
     (PreAdicSpace.isLocallyAffinoid_restrict V.isOpenEmbedding
-      (isLocallyAffinoid_spaYPreAdicSpace P hI)) ⟨y, hy⟩
+      (isLocallyAffinoid_spaYPreAdicSpace P hI)) y
   exact ⟨_, (PreAdicSpace.mem_propOpens_restrict_iff _ f.isOpenEmbedding PreAdicSpace.isAffinoid
     W).mp hW,
-    ⟨y, hy⟩, hyW, hq⟩
+    y, hyW, hfx⟩
 
 /-- **`𝒳 = 𝒴 / φ^ℤ` is an adic space** when `𝒪_𝒴` is a sheaf: it is sheafy
 (`isSheafy_spaXPreAdicSpace`) and locally affinoid (`isLocallyAffinoid_spaXPreAdicSpace`). -/

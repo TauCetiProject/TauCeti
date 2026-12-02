@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.Adic
 public import TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.GaussPoint
+public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.LocallyTate
 
 /-!
-# Analytic points of `Spa(A_inf, A_inf)` outside `𝒴`
+# Analyticity of the Fargues–Fontaine adic spaces
 
 Let `O` be the ring of integers of a valuation `v : Valuation K ℝ≥0` on a field `K`, perfect of
 characteristic `p`, let `ϖ ∈ O` be nonzero with `v(ϖ) < 1`, and give `𝕎 O` the `(p, [ϖ])`-adic
@@ -28,7 +30,11 @@ analytic point outside `𝒴` on either side.
   `x ↦ ρ ^ (ord_p x)` of `𝕎 k` is the Gauss valuation `λ_ρ` for the trivial valuation of `k`
   (`Valuation.integers_self_iff`).
 
-In the usual picture of `Spa(A_inf, A_inf)` these are the points written `x_L` and `x_crys`.
+In the usual picture of `Spa(A_inf, A_inf)`, these are the points written `x_L` and `x_crys`.
+
+When `𝒪_𝒴` is a sheaf, the pointwise criterion for `AdicSpace.IsAnalytic` makes `𝒴` analytic.
+The quotient `𝒳 = 𝒴 / φ^ℤ` is analytic because the quotient map restricts to open immersions on
+wandering opens.
 
 ## Main results
 
@@ -38,6 +44,8 @@ In the usual picture of `Spa(A_inf, A_inf)` these are the points written `x_L` a
   of `Spa(𝕎 O, 𝕎 O)` kills `[ϖ]` but not `p`.
 * `TauCeti.FarguesFontaine.spaY_ssubset_spaAnalytic` : `𝒴` is strictly contained in the analytic
   locus.
+* `TauCeti.FarguesFontaine.isAnalytic_spaYAdicSpace` and
+  `TauCeti.FarguesFontaine.isAnalytic_spaXAdicSpace`: the adic spaces `𝒴` and `𝒳` are analytic.
 
 ## References
 
@@ -126,5 +134,44 @@ theorem spaY_ssubset_spaAnalytic
     spaY p ϖ ⊂ spaAnalytic (⊤ : Subring (WittVector p O)) :=
   (Set.ssubset_iff_of_subset (spaY_subset_spaAnalytic hI)).mpr
     ⟨_, gaussPoint_zero_mem_spaAnalytic hI hv hϖ₀ hϖ, gaussPoint_zero_notMem_spaY hv⟩
+
+section Adic
+
+open _root_.CategoryTheory
+open TauCeti.Huber
+
+variable {R : Type*} [CommRing R] [TopologicalSpace (WittVector p R)]
+  [IsTopologicalRing (WittVector p R)] {π : R}
+  {P : PairOfDefinition (WittVector p R)}
+  (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p π}))
+
+/-- The adic space `𝒴` is analytic whenever `𝒪_𝒴` is a sheaf. -/
+theorem isAnalytic_spaYAdicSpace (h : (spaYPresheaf P π).IsSheaf) :
+    (spaYAdicSpace P hI h).IsAnalytic := by
+  rw [AdicSpace.isAnalytic_iff_analyticPoints_eq_univ, spaYAdicSpace_obj, Set.eq_univ_iff_forall]
+  intro y
+  have hy : spaYInclusion p π y ∈ (spaPreAdicSpace P hI).analyticPoints := by
+    rw [analyticPoints_presentationLimitPreAdicSpace]
+    exact Set.mem_preimage.mpr ((spaYInclusion_apply_val π y).symm ▸
+      spaY_subset_spaAnalytic hI y.property)
+  exact PreAdicSpace.preimage_analyticPoints_subset
+    ((spaPreAdicSpace P hI).ofRestrict (isOpenEmbedding_spaYInclusion p π)) hy
+
+/-- The quotient `𝒳` is analytic when `𝒪_𝒴` is a sheaf and `R` is perfect of characteristic `p`. -/
+theorem isAnalytic_spaXAdicSpace [CharP R p] [PerfectRing R p] (h : (spaYPresheaf P π).IsSheaf) :
+    (spaXAdicSpace P hI h).IsAnalytic := by
+  rw [AdicSpace.isAnalytic_iff_analyticPoints_eq_univ, spaXAdicSpace_obj, Set.eq_univ_iff_forall]
+  intro x
+  obtain ⟨V, y, hf, hfx⟩ := exists_isOpenImmersion_ofRestrict_comp_quotientPreAdicHom h x
+  let i := (spaYPreAdicSpace P hI).ofRestrict V.isOpenEmbedding
+  let f := i ≫ quotientPreAdicHom P hI h
+  have : PreAdicSpace.IsOpenImmersion f := hf
+  have hy : y.val ∈ (spaYPreAdicSpace P hI).analyticPoints :=
+    (isAnalytic_spaYAdicSpace hI h).mem_analyticPoints y.val
+  have hyV : y ∈ ((spaYPreAdicSpace P hI).restrict V.isOpenEmbedding).analyticPoints :=
+    PreAdicSpace.preimage_analyticPoints_subset i hy
+  exact hfx ▸ PreAdicSpace.mapsTo_analyticPoints_of_isOpenImmersion f hyV
+
+end Adic
 
 end TauCeti.FarguesFontaine
