@@ -111,7 +111,8 @@ theorem ker_differential_inf_orbitTangent_sup_invariants_eq :
           ((InfinitesimalAction.fundamental I G I' M).eval x) ⊔
         LinearMap.ker (h.differential x) ⊓
           (tangentRepresentation hd).toRepresentation.invariants := by
-  obtain ⟨_, hπ, hW⟩ := tangentRepresentation_props (I := I) hσ hσG hx hd
+  -- `_inst` is the semisimplicity instance needed by the `SymplecticForm` lemmas below.
+  obtain ⟨_inst, hπ, hW⟩ := tangentRepresentation_props (I := I) hσ hσG hx hd
   rw [← h.orbitTangent_inf_ker_differential hc, ← h.symplecticFormAt_orthogonal_orbitTangent hσ]
   exact SymplecticForm.orthogonal_inf_sup_invariants_eq hπ hW
 
@@ -127,7 +128,8 @@ theorem ker_differential_inf_orbitTangent_sup_invariants_inf_orthogonal :
           (tangentRepresentation hd).toRepresentation.invariants)) =
       (lieAnnihilator ℝ (GroupLieAlgebra I G) (μ x)).toSubmodule.map
         ((InfinitesimalAction.fundamental I G I' M).eval x) := by
-  obtain ⟨_, hπ, hW⟩ := tangentRepresentation_props (I := I) hσ hσG hx hd
+  -- `_inst` is the semisimplicity instance needed by the `SymplecticForm` lemmas below.
+  obtain ⟨_inst, hπ, hW⟩ := tangentRepresentation_props (I := I) hσ hσG hx hd
   rw [← h.orbitTangent_inf_ker_differential hc, ← h.symplecticFormAt_orthogonal_orbitTangent hσ]
   exact SymplecticForm.orthogonal_inf_sup_invariants_inf_orthogonal hπ hW
 
@@ -141,7 +143,8 @@ theorem ker_differential_inf_invariants_inf_orthogonal :
       (lieAnnihilator ℝ (GroupLieAlgebra I G) (μ x)).toSubmodule.map
           ((InfinitesimalAction.fundamental I G I' M).eval x) ⊓
         (tangentRepresentation hd).toRepresentation.invariants := by
-  obtain ⟨_, hπ, hW⟩ := tangentRepresentation_props (I := I) hσ hσG hx hd
+  -- `_inst` is the semisimplicity instance needed by the `SymplecticForm` lemmas below.
+  obtain ⟨_inst, hπ, hW⟩ := tangentRepresentation_props (I := I) hσ hσG hx hd
   rw [← h.orbitTangent_inf_ker_differential hc, ← h.symplecticFormAt_orthogonal_orbitTangent hσ]
   exact SymplecticForm.orthogonal_inf_invariants_inf_orthogonal hπ hW
 
@@ -158,7 +161,8 @@ theorem finrank_reducedSpace_ker_differential_inf_orbitTangent_sup_invariants :
           (hσ.symplecticSliceRepresentation hσG) :
             Representation ℝ (stabilizer G x)
               (hσ.SymplecticSlice (InfinitesimalAction.fundamental I G I' M) x))) := by
-  obtain ⟨_, hπ, hW⟩ := tangentRepresentation_props (I := I) hσ hσG hx hd
+  -- `_inst` is the semisimplicity instance needed by the `SymplecticForm` lemmas below.
+  obtain ⟨_inst, hπ, hW⟩ := tangentRepresentation_props (I := I) hσ hσG hx hd
   rw [← h.symplecticFormAt_orthogonal_orbitTangent hσ]
   refine SymplecticForm.finrank_reducedSpace_orthogonal_inf_sup_invariants
     (π := (tangentRepresentation hd).toRepresentation) hπ hW fun g u u' hu ↦ ?_

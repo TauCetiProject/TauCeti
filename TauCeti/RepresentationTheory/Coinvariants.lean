@@ -231,6 +231,11 @@ theorem toSubmodule_coinvariantsKerSubrepresentation :
     ρ.coinvariantsKerSubrepresentation.toSubmodule = Coinvariants.ker ρ :=
   (rfl)
 
+@[simp]
+theorem mem_coinvariantsKerSubrepresentation {v : V} :
+    v ∈ ρ.coinvariantsKerSubrepresentation ↔ v ∈ Coinvariants.ker ρ :=
+  Iff.rfl
+
 end Functoriality
 
 /-! ### Orbit sums are invariant -/

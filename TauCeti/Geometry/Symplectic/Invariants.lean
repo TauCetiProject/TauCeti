@@ -229,13 +229,14 @@ theorem inf_invariants_sup_inf_orthogonal_invariants_eq (hρ : ∀ g u v, ω (ρ
   -- The coinvariant kernel of the restriction lies in that of `ρ`.
   have hker : ∀ b ∈ Representation.Coinvariants.ker SW.toRepresentation,
       (b : V) ∈ Representation.Coinvariants.ker ρ := fun b hb ↦
-    Representation.coinvariantsKer_map_le SW.toRepresentation id W.subtype (fun _ _ ↦ rfl)
-      (Submodule.mem_map_of_mem hb)
+    Representation.coinvariantsKer_map_le SW.toRepresentation id W.subtype
+      (fun g w ↦ SW.coe_toRepresentation_apply g w) (Submodule.mem_map_of_mem hb)
   obtain ⟨a, ha, b, hb, hab⟩ := Submodule.mem_sup.1 hw'
   refine Submodule.mem_sup.2 ⟨a, ⟨a.property, fun g ↦ ?_⟩, b,
     ⟨b.property, coinvariantsKer_le_orthogonal_invariants hρ (hker b hb)⟩,
     congrArg Subtype.val hab⟩
-  exact congrArg Subtype.val ((Representation.mem_invariants _ a).1 ha g)
+  exact (SW.coe_toRepresentation_apply g a).symm.trans
+    (congrArg Subtype.val ((Representation.mem_invariants _ a).1 ha g))
 
 /-- **The fixed vectors of a semisimple symplectic representation form a symplectic subspace.**
 For a semisimple representation `ρ` of a group `G` preserving `ω`, the subspace `V^G` of fixed
