@@ -5,25 +5,27 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Finsupp.Basic
 public import Mathlib.Data.Set.Card
-import Mathlib.Data.Finsupp.SMul
+public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 
 /-!
 # Double counting of weighted sample totals
 
 A value `a` in a semiring `R` is a **weighted sample total** (`TauCeti.IsWeightedSampleTotal`)
 for `F : P → R` and a kernel `K : P → P → R` with weight `c : R` if there is `w : P →₀ R` such
-that `a = w.sum (fun x r ↦ r * F x)` and `w.sum (fun x r ↦ r * K x y) = c` for every `y : P`
-satisfying `∀ x, K x y ≠ 0 → F x ≠ 0`.
+that `a = Finsupp.linearCombination R F w` and `Finsupp.linearCombination R (K · y) w = c` for
+every `y : P` satisfying `∀ x, K x y ≠ 0 → F x ≠ 0`.
 
 Over a commutative semiring `R`, if `(K, F, c, a)` on `P` and `(K', F', d, b)` on `Q` are related
-by `m : P → Q` preserving nonzero values along `K'` and matching kernel values on the support of
-`F`, then double counting yields `b * c = d * a`.
+by `m : P → Q` such that `F' y = F x` whenever `F x ≠ 0` and `K' y (m x) ≠ 0`, and every `y` with
+`F' y ≠ 0` has some `z : P` with `K x z = K' y (m x)` for `F x ≠ 0` and `K x z = 0` for
+`F x = 0`, then double counting yields `b * c = d * a`.
 
 ## Main definitions and results
 
-* `TauCeti.IsWeightedSampleTotal`: weighted sample total of `F` with kernel `K` and weight `c`.
+* `TauCeti.IsWeightedSampleTotal`, `TauCeti.isWeightedSampleTotal_iff`,
+  `TauCeti.IsWeightedSampleTotal.intro`: weighted sample total of `F` with kernel `K` and weight
+  `c`, its unfolding equivalence, and constructor.
 * `TauCeti.IsWeightedSampleTotal.zero`, `add`, `mul_left`: closure properties.
 * `TauCeti.IsWeightedSampleTotal.mul_eq_mul`: double counting identity `b * c = d * a`.
 * `TauCeti.IsWeightedSampleTotal.mul_eq_mul_of_bijOn`: `Set.ncard` / `Set.BijOn` specialization.
@@ -46,12 +48,28 @@ section Semiring
 variable {P R : Type*} [Semiring R]
 
 /-- A value `a : R` is a weighted sample total for `F : P → R` and a kernel `K : P → P → R` with
-weight `c : R` if some `w : P →₀ R` satisfies `a = w.sum (fun x r ↦ r * F x)` and
-`w.sum (fun x r ↦ r * K x y) = c` for every `y : P` with `∀ x, K x y ≠ 0 → F x ≠ 0`. -/
+weight `c : R` if some `w : P →₀ R` satisfies `a = Finsupp.linearCombination R F w` and
+`Finsupp.linearCombination R (K · y) w = c` for every `y : P` with
+`∀ x, K x y ≠ 0 → F x ≠ 0`. -/
 def IsWeightedSampleTotal (K : P → P → R) (F : P → R) (c a : R) : Prop :=
   ∃ w : P →₀ R,
-    a = w.sum (fun x r ↦ r * F x) ∧
-    ∀ y : P, (∀ x : P, K x y ≠ 0 → F x ≠ 0) → w.sum (fun x r ↦ r * K x y) = c
+    a = Finsupp.linearCombination R F w ∧
+    ∀ y : P, (∀ x : P, K x y ≠ 0 → F x ≠ 0) → Finsupp.linearCombination R (K · y) w = c
+
+/-- Unfolding characterization of `IsWeightedSampleTotal`. -/
+theorem isWeightedSampleTotal_iff {K : P → P → R} {F : P → R} {c a : R} :
+    IsWeightedSampleTotal K F c a ↔
+      ∃ w : P →₀ R,
+        a = Finsupp.linearCombination R F w ∧
+        ∀ y : P, (∀ x : P, K x y ≠ 0 → F x ≠ 0) → Finsupp.linearCombination R (K · y) w = c :=
+  Iff.rfl
+
+/-- Constructor for `IsWeightedSampleTotal` from a witnessing weight function `w : P →₀ R`. -/
+theorem IsWeightedSampleTotal.intro {K : P → P → R} {F : P → R} {c a : R} (w : P →₀ R)
+    (ha : a = Finsupp.linearCombination R F w)
+    (hc : ∀ y : P, (∀ x : P, K x y ≠ 0 → F x ≠ 0) → Finsupp.linearCombination R (K · y) w = c) :
+    IsWeightedSampleTotal K F c a :=
+  ⟨w, ha, hc⟩
 
 /-- Zero is a weighted sample total with weight `0`, witnessed by the zero weight function. -/
 @[simp]
@@ -65,20 +83,14 @@ theorem IsWeightedSampleTotal.add {K : P → P → R} {F : P → R} {c₁ c₂ a
     IsWeightedSampleTotal K F (c₁ + c₂) (a₁ + a₂) := by
   obtain ⟨w₁, rfl, hw₁⟩ := h₁
   obtain ⟨w₂, rfl, hw₂⟩ := h₂
-  refine ⟨w₁ + w₂, (Finsupp.sum_add_index' (fun _ ↦ zero_mul _) (fun _ _ _ ↦ add_mul _ _ _)).symm,
-    fun y hy ↦ ?_⟩
-  rw [Finsupp.sum_add_index' (fun _ ↦ zero_mul _) (fun _ _ _ ↦ add_mul _ _ _), hw₁ y hy, hw₂ y hy]
+  exact ⟨w₁ + w₂, by simp [map_add], fun y hy ↦ by simp [map_add, hw₁ y hy, hw₂ y hy]⟩
 
 /-- Left multiplication by `r : R` scales both the weight and the total. -/
 theorem IsWeightedSampleTotal.mul_left {K : P → P → R} {F : P → R} {c a : R}
     (h : IsWeightedSampleTotal K F c a) (r : R) :
     IsWeightedSampleTotal K F (r * c) (r * a) := by
   obtain ⟨w, rfl, hw⟩ := h
-  refine ⟨r • w, ?_, fun y hy ↦ ?_⟩
-  · rw [Finsupp.sum_smul_index' (fun _ ↦ zero_mul _)]
-    simp only [Finsupp.sum, smul_eq_mul, mul_assoc, Finset.mul_sum]
-  · rw [Finsupp.sum_smul_index' (fun _ ↦ zero_mul _), ← hw y hy]
-    simp only [Finsupp.sum, smul_eq_mul, mul_assoc, Finset.mul_sum]
+  exact ⟨r • w, by simp [map_smul], fun y hy ↦ by simp [map_smul, hw y hy]⟩
 
 end Semiring
 
@@ -103,7 +115,7 @@ theorem IsWeightedSampleTotal.mul_eq_mul
   classical
   obtain ⟨w, rfl, hw⟩ := h_tot
   obtain ⟨u, rfl, hu⟩ := h_tot'
-  simp only [Finsupp.sum] at hw hu ⊢
+  simp only [Finsupp.linearCombination_apply, Finsupp.sum, smul_eq_mul] at hw hu ⊢
   have sum_from (y : Q) :
       F' y * c = F' y * ∑ x ∈ w.support, w x * if F x = 0 then 0 else K' y (m x) := by
     by_cases hy : F' y = 0
