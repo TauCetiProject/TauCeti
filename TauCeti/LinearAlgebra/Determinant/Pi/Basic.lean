@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Determinant.Line
 import Mathlib.LinearAlgebra.PiTensorProduct.Basis
 import Mathlib.RingTheory.SimpleModule.Rank
 import TauCeti.LinearAlgebra.ExteriorPower.Pi
+import TauCeti.LinearAlgebra.Pi
 import TauCeti.RingTheory.GradedAlgebra.Supercommutativity.Permutation
 
 /-!
@@ -203,11 +204,8 @@ theorem detLinePiOrderedEquiv_congr {U' : ι → Type*} [∀ i, AddCommGroup (U'
     refine congrArg List.prod (List.ofFn_inj.2 (funext fun k ↦ ?_))
     -- The product isomorphism restricts to `f i` on the `i`th factor.
     have hf : (LinearEquiv.piCongrRight f).toLinearMap ∘ₗ LinearMap.single K U (e k) =
-        LinearMap.single K U' (e k) ∘ₗ (f (e k)).toLinearMap := by
-      ext x j
-      by_cases h : j = e k
-      · subst h; simp
-      · simp [h]
+        LinearMap.single K U' (e k) ∘ₗ (f (e k)).toLinearMap :=
+      LinearMap.ext fun x ↦ LinearEquiv.piCongrRight_single f (e k) x
     simp only [Function.comp_apply, LinearEquiv.coe_detLineCongr, ← AlgHom.comp_apply,
       ExteriorAlgebra.map_comp_map, hf]
   | add t s ht hs => simp only [map_add, ht, hs]
