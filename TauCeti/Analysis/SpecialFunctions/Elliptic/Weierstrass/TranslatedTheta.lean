@@ -1,0 +1,205 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Meromorphic.Order
+public import TauCeti.Analysis.Complex.AppellHumbert.Translation
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.ReducedSigma
+
+/-!
+# The translated theta function of a plane lattice
+
+Translate reduced sigma by a point `t` outside the lattice and normalize its value at zero.
+Its zeros are simple and lie on the coset `-t + Λ`. At a nonzero half-period this theta
+function is even. For a dilation preserving the lattice and the marked class, the quotient
+of the dilated theta function by its `q`-th power has a pole of order exactly `q - 1` on
+that coset when `q ≥ 2`. The loss of one pole order comes from a numerator zero, and is
+needed when bounding the degree of a polynomial in the shifted Weierstrass `℘` function.
+
+The normalization and the pole count are those used in `New.CMLattice.theta` and
+`New.CMLattice.exists_rescale_theta_eq_pow_mul_aeval` in [grh-lean][short-proof].
+
+[short-proof]: https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src
+-/
+
+public noncomputable section
+
+open Complex TauCeti
+
+namespace PeriodPair
+
+variable (L : PeriodPair) {t : ℂ}
+
+/-- The twisted translate of reduced sigma by `t`, divided by its value at zero. It is
+normalized to one at zero when `t` is not a period, and identically zero otherwise. -/
+def translatedTheta (t z : ℂ) : ℂ :=
+  (ZLattice.sigmaSignData L.lattice).twistedTranslate t L.reducedSigma z /
+    (ZLattice.sigmaSignData L.lattice).twistedTranslate t L.reducedSigma 0
+
+/-- The translated theta function is the shifted reduced sigma times a linear exponential,
+divided by the value of reduced sigma at the translation point. -/
+theorem translatedTheta_def (t z : ℂ) :
+    L.translatedTheta t z = exp (-((ZLattice.sigmaSignData L.lattice).form t z)) *
+      (L.reducedSigma (z + t) / L.reducedSigma t) := by
+  simp only [translatedTheta, AppellHumbertData.twistedTranslate_apply, map_zero, zero_add,
+    neg_add, exp_add]
+  rw [mul_assoc, mul_div_assoc, mul_div_mul_left _ _ (exp_ne_zero _)]
+
+/-- A translation by a period gives the zero function with the totalized normalization. -/
+@[simp] theorem translatedTheta_eq_zero_of_mem (ht : t ∈ L.lattice) (z : ℂ) :
+    L.translatedTheta t z = 0 := by
+  simp [L.translatedTheta_def, L.reducedSigma_eq_zero_iff.mpr ht]
+
+/-- Outside the lattice, normalization makes the value at zero one. -/
+@[simp] theorem translatedTheta_zero (ht : t ∉ L.lattice) : L.translatedTheta t 0 = 1 := by
+  simp [L.translatedTheta_def, mt L.reducedSigma_eq_zero_iff.mp ht]
+
+/-- For a nonperiod translate, the zero set is the shifted lattice. -/
+@[simp] theorem translatedTheta_eq_zero_iff (ht : t ∉ L.lattice) {z : ℂ} :
+    L.translatedTheta t z = 0 ↔ z + t ∈ L.lattice := by
+  simp [L.translatedTheta_def, exp_ne_zero, mt L.reducedSigma_eq_zero_iff.mp ht,
+    L.reducedSigma_eq_zero_iff]
+
+/-- Translation twists the sigma semicharacter by the character defined by `t`. -/
+theorem translatedTheta_mem_thetaSpace (t : ℂ) :
+    let D := ZLattice.sigmaSignData L.lattice
+    L.translatedTheta t ∈ (D + AppellHumbertData.ofAddChar (D.riemannChar t)).thetaSpace := by
+  let D := ZLattice.sigmaSignData L.lattice
+  have h := AppellHumbertData.twistedTranslate_mem_thetaSpace
+    L.reducedSigma_mem_thetaSpace_sigmaSignData t
+  have heq : L.translatedTheta t = (D.twistedTranslate t L.reducedSigma 0)⁻¹ •
+      D.twistedTranslate t L.reducedSigma := by
+    ext z
+    simp only [translatedTheta, Pi.smul_apply, smul_eq_mul, div_eq_inv_mul, D]
+  rw [heq]
+  exact Submodule.smul_mem _ _ h
+
+/-- The translated theta function is entire (also in the totalized case). -/
+@[fun_prop] theorem differentiable_translatedTheta (t : ℂ) :
+    Differentiable ℂ (L.translatedTheta t) :=
+  AppellHumbertData.differentiable_of_mem_thetaSpace (L.translatedTheta_mem_thetaSpace t)
+
+/-- Translation by a half-period gives an even theta function. -/
+theorem translatedTheta_even (h2t : 2 * t ∈ L.lattice) : (L.translatedTheta t).Even := by
+  by_cases ht : t ∈ L.lattice
+  · intro z
+    simp [L.translatedTheta_eq_zero_of_mem ht]
+  let D := ZLattice.sigmaSignData L.lattice
+  let l : L.lattice := ⟨2 * t, h2t⟩
+  have hl : -t + (l : ℂ) = t := by simp [l, two_mul]
+  have hsign : D.semichar l = -1 := by
+    rw [ZLattice.semichar_sigmaSignData]
+    exact ZLattice.sigmaSign_of_div_two_notMem (by simpa [l] using ht)
+  have hE : D.riemannForm (-t) l = 0 := by
+    simp [l, two_mul, D.riemannForm_self]
+  have h := AppellHumbertData.twistedTranslate_add_eq_smul_of_mem_thetaSpace
+    L.reducedSigma_mem_thetaSpace_sigmaSignData (-t) l
+  rw [hl, hE, hsign] at h
+  intro z
+  have hz := congrFun h z
+  simp only [translatedTheta, hz, Complex.ofReal_zero, mul_zero, exp_zero, Circle.coe_neg,
+    Circle.coe_one, one_mul, Pi.smul_apply, smul_eq_mul, neg_one_mul]
+  congr 1
+  simp only [AppellHumbertData.twistedTranslate_apply, map_neg, _root_.neg_apply, neg_neg]
+  have harg : -z + t = -(z + -t) := by abel
+  rw [harg, L.reducedSigma_neg, mul_neg]
+
+/-- Every dilation quotient of translated theta is meromorphic. -/
+theorem meromorphic_translatedTheta_comp_mul_div_pow (t a : ℂ) (q : ℕ) :
+    Meromorphic (fun w ↦ L.translatedTheta t (a * w) / L.translatedTheta t w ^ q) := by
+  have hθ := L.differentiable_translatedTheta t
+  have hd : Differentiable ℂ (fun w : ℂ ↦ a * w) := by fun_prop
+  intro z
+  exact ((hθ.comp hd).analyticAt z).meromorphicAt.div ((hθ.pow q).analyticAt z).meromorphicAt
+
+/-- The dilation quotient is holomorphic off the shifted lattice. -/
+theorem analyticAt_translatedTheta_comp_mul_div_pow (a : ℂ) (q : ℕ)
+    {z : ℂ} (hz : z + t ∉ L.lattice) :
+    AnalyticAt ℂ (fun w ↦ L.translatedTheta t (a * w) / L.translatedTheta t w ^ q) z := by
+  by_cases ht : t ∈ L.lattice
+  · simp [L.translatedTheta_eq_zero_of_mem ht, analyticAt_const]
+  have hθ := L.differentiable_translatedTheta t
+  have hd : Differentiable ℂ (fun w : ℂ ↦ a * w) := by fun_prop
+  exact ((hθ.comp hd).analyticAt z).div ((hθ.analyticAt z).pow q)
+    (pow_ne_zero _ (mt (L.translatedTheta_eq_zero_iff ht).mp hz))
+
+open scoped Classical in
+/-- The analytic order at every point: one on the shifted lattice and zero off it. -/
+theorem analyticOrderAt_translatedTheta (ht : t ∉ L.lattice) (z : ℂ) :
+    analyticOrderAt (L.translatedTheta t) z = if z + t ∈ L.lattice then 1 else 0 := by
+  classical
+  by_cases hz : z + t ∈ L.lattice
+  · rw [ite_eq_left hz]
+    have heq : L.translatedTheta t =
+        (fun w ↦ exp (-((ZLattice.sigmaSignData L.lattice).form t w))) *
+          (fun w ↦ L.reducedSigma (w + t)) * (fun _ ↦ (L.reducedSigma t)⁻¹) := by
+      ext w
+      simp only [L.translatedTheta_def, Pi.mul_apply, div_eq_mul_inv, mul_assoc]
+    rw [heq]
+    have he : AnalyticAt ℂ (fun w ↦ exp (-((ZLattice.sigmaSignData L.lattice).form t w))) z :=
+      (((ZLattice.sigmaSignData L.lattice).form t).analyticAt z).neg.cexp
+    have hσ := L.differentiable_reducedSigma.analyticAt (z + t)
+    have hg : AnalyticAt ℂ (fun w : ℂ ↦ w + t) z := by fun_prop
+    have hs : AnalyticAt ℂ (fun w ↦ L.reducedSigma (w + t)) z :=
+      hσ.comp (g := L.reducedSigma) (f := fun w : ℂ ↦ w + t) hg
+    have horder := analyticOrderAt_comp_of_deriv_ne_zero (f := L.reducedSigma) hg
+      (by simp : deriv (fun w : ℂ ↦ w + t) z ≠ 0)
+    have horder' : analyticOrderAt (fun w ↦ L.reducedSigma (w + t)) z = 1 :=
+      horder.trans (L.analyticOrderAt_reducedSigma_coe ⟨z + t, hz⟩)
+    have hc : (L.reducedSigma t)⁻¹ ≠ 0 := inv_ne_zero (mt L.reducedSigma_eq_zero_iff.mp ht)
+    rw [analyticOrderAt_mul (he.mul hs) analyticAt_const, analyticOrderAt_mul he hs,
+      he.analyticOrderAt_eq_zero.mpr (exp_ne_zero _),
+      analyticAt_const.analyticOrderAt_eq_zero.mpr hc, zero_add, add_zero, horder']
+  · rw [ite_eq_right hz]
+    exact ((L.differentiable_translatedTheta t).analyticAt z).analyticOrderAt_eq_zero.mpr
+      (mt (L.translatedTheta_eq_zero_iff ht).mp hz)
+
+open scoped Classical in
+/-- The meromorphic order of the dilation quotient is the order of its numerator minus
+`q` times the order of the original translated theta function. The formula includes all
+points at which only the numerator vanishes. -/
+theorem meromorphicOrderAt_translatedTheta_comp_mul_div_pow (ht : t ∉ L.lattice)
+    (a : ℂ) (q : ℕ) (z : ℂ) :
+    meromorphicOrderAt (fun w ↦ L.translatedTheta t (a * w) / L.translatedTheta t w ^ q) z =
+      (if a * z + t ∈ L.lattice then 1 else 0) -
+        if z + t ∈ L.lattice then (q : WithTop ℤ) else 0 := by
+  have hθ := (L.differentiable_translatedTheta t).analyticAt
+  have hm : AnalyticAt ℂ (fun w : ℂ ↦ a * w) z := by fun_prop
+  have hcomp := (hθ (a * z)).comp hm
+  have hdiv : meromorphicOrderAt
+      (fun w ↦ L.translatedTheta t (a * w) / L.translatedTheta t w ^ q) z =
+        meromorphicOrderAt (L.translatedTheta t ∘ fun w : ℂ ↦ a * w) z -
+          meromorphicOrderAt (L.translatedTheta t ^ q) z :=
+    fun_meromorphicOrderAt_div hcomp.meromorphicAt ((hθ z).pow q).meromorphicAt
+  have horder : analyticOrderAt (L.translatedTheta t ∘ fun w : ℂ ↦ a * w) z =
+      analyticOrderAt (L.translatedTheta t) (a * z) := by
+    obtain rfl | ha := eq_or_ne a 0
+    · have h₀ : analyticOrderAt (L.translatedTheta t) 0 = 0 :=
+        (hθ 0).analyticOrderAt_eq_zero.mpr (by simp [ht])
+      simp only [Function.comp_def, zero_mul, L.translatedTheta_zero ht, h₀]
+      exact analyticAt_const.analyticOrderAt_eq_zero.mpr one_ne_zero
+    · exact analyticOrderAt_comp_of_deriv_ne_zero hm (by simpa using ha)
+  rw [hdiv, meromorphicOrderAt_pow (hθ z).meromorphicAt, hcomp.meromorphicOrderAt_eq,
+    (hθ z).meromorphicOrderAt_eq, horder, L.analyticOrderAt_translatedTheta ht,
+    L.analyticOrderAt_translatedTheta ht]
+  split_ifs <;> simp
+
+/-- When the dilation preserves the lattice and fixes the marked class, its quotient has
+meromorphic order `1 - q` all along the shifted lattice. For `q ≥ 2` the poles have
+order `q - 1`. -/
+theorem meromorphicOrderAt_translatedTheta_comp_mul_div_pow_of_add_mem (ht : t ∉ L.lattice)
+    {a : ℂ} (hΛ : ∀ l ∈ L.lattice, a * l ∈ L.lattice) (hat : a * t - t ∈ L.lattice)
+    (q : ℕ) {z : ℂ} (hz : z + t ∈ L.lattice) :
+    meromorphicOrderAt (fun w ↦ L.translatedTheta t (a * w) / L.translatedTheta t w ^ q) z =
+      (1 : WithTop ℤ) - q := by
+  classical
+  have h := sub_mem (hΛ _ hz) hat
+  have haz : a * z + t ∈ L.lattice := by
+    convert h using 1
+    ring
+  simp [L.meromorphicOrderAt_translatedTheta_comp_mul_div_pow ht a, haz, hz]
+
+end PeriodPair
