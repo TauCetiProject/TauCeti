@@ -19,7 +19,8 @@ the pointwise `ℓ²` norm is at most the `ℓ²` norm of the `Lᵖ` seminorms:
 
 (`MeasureTheory.eLpNorm_tsum_sq_rpow_le`). This is Minkowski's inequality for series
 (`MeasureTheory.eLpNorm_tsum_le`) in `L^{p/2}`, applied to the squares `fᵢ²`, since
-`‖g^{1/2}‖_p = ‖g‖_{p/2}^{1/2}` and `‖fᵢ²‖_{p/2} = ‖fᵢ‖_p²`. The restriction `2 ≤ p` is what
+`‖g^{1/2}‖_p = ‖g‖_{p/2}^{1/2}` (`MeasureTheory.eLpNorm_rpow_inv_two`) and
+`‖fᵢ²‖_{p/2} = ‖fᵢ‖_p²` (`MeasureTheory.eLpNorm_sq_div_two`). The restriction `2 ≤ p` is what
 makes `p/2 ≥ 1`, so that the triangle inequality holds in `L^{p/2}`. At `p = 2` the inequality is
 an equality (`MeasureTheory.eLpNorm_two_tsum_sq_rpow`): then `p/2 = 1`, and in `L¹` Tonelli's
 theorem exchanges the sum with the integral, so `‖(∑ᵢ fᵢ²)^{1/2}‖₂² = ∑ᵢ ‖fᵢ‖₂²`.
@@ -51,14 +52,14 @@ namespace MeasureTheory
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
 
 /-- The `Lᵖ` seminorm of a square root is the square root of the `L^{p/2}` seminorm. -/
-private theorem eLpNorm_rpow_inv_two {g : α → ℝ≥0∞} (hg : AEMeasurable g μ) (p : ℝ≥0∞) :
+theorem eLpNorm_rpow_inv_two {g : α → ℝ≥0∞} (hg : AEMeasurable g μ) (p : ℝ≥0∞) :
     eLpNorm (fun x ↦ g x ^ (2⁻¹ : ℝ)) p μ = eLpNorm g (p / 2) μ ^ (2⁻¹ : ℝ) := by
   have h := eLpNorm_eNorm_rpow g (p := p) hg.aestronglyMeasurable (by norm_num : (0 : ℝ) < 2⁻¹)
   simp only [eNorm_eq_self] at h
   rw [h, ENNReal.ofReal_inv_of_pos two_pos, ENNReal.ofReal_ofNat, ← div_eq_mul_inv]
 
 /-- The `L^{p/2}` seminorm of a square is the square of the `Lᵖ` seminorm. -/
-private theorem eLpNorm_sq_div_two {g : α → ℝ≥0∞} (hg : AEMeasurable g μ) (p : ℝ≥0∞) :
+theorem eLpNorm_sq_div_two {g : α → ℝ≥0∞} (hg : AEMeasurable g μ) (p : ℝ≥0∞) :
     eLpNorm (fun x ↦ g x ^ 2) (p / 2) μ = eLpNorm g p μ ^ 2 := by
   have h := eLpNorm_eNorm_rpow g (p := p / 2) hg.aestronglyMeasurable two_pos
   simp only [eNorm_eq_self, ENNReal.rpow_two] at h
