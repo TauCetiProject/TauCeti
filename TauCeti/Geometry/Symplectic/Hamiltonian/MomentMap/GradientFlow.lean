@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.ExponentialConvergence
+public import TauCeti.Geometry.Manifold.Morse.Stable.Lojasiewicz
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Lojasiewicz
--- Private: a `C¹` metric is continuous, and `‖T ∘ μ‖²` is smooth, which are used only inside
--- proofs.
+-- Public: the smoothness of `‖T ∘ μ‖²` makes its critical points rest points of the gradient flow,
+-- which the statement of the deformation retraction uses.
+public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.NormSq
+-- Private: a `C¹` metric is continuous, which is used only inside proofs.
 import TauCeti.Geometry.Manifold.Riemannian.Basic
-import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.NormSq
 import TauCeti.Topology.Algebra.Order.Field
 
 /-!
@@ -20,7 +22,9 @@ Let a compact commutative Lie group `G`, such as a torus, act smoothly on a fini
 symplectic manifold `(M, σ)` without boundary, preserving `σ`, with moment map `μ : M → 𝔤*`, and
 let `T : 𝔤* → V` be a linear map into a real inner product space, for instance an isometry for an
 inner product on `𝔤*`. Equip `M` with a Riemannian metric, and let `f = ‖T ∘ μ‖²`. This file
-proves that the negative gradient flow of `f` converges, with a bound on the length of its tails.
+proves that the negative gradient flow of `f` converges, with a bound on the length of its tails,
+and that the stable stratum of each compact set of critical points on one level of `f` strong
+deformation retracts onto it.
 
 Near every point `x₀`, the function `f` satisfies Łojasiewicz's gradient inequality with exponent
 `3 / 4` in the preferred chart at `x₀`
@@ -65,6 +69,23 @@ This is Łojasiewicz's bound `(f (γ t) - b) ^ (1 - θ) / (c (1 - θ))` for `θ 
 (`TauCeti.eventually_pathELength_maximalIntegralCurve_neg_mgradient_le_rpow`), with the constant
 of the inequality near the compact level set `f⁻¹(b)`.
 
+At a critical point `q` near `x₀` the inequality reads `c |f q - f x₀| ^ (3 / 4) ≤ 0`, so `f` is
+locally constant on its critical set, hence constant on every connected component of it
+(`norm_apply_sq_eq_of_isPreconnected`). Let `C` be a compact set of critical points on which
+`f = b`, such as one of these components, and let `φ` be a flow of `-grad f`, for instance
+`TauCeti.globalFlow` on a compact manifold. The **stable stratum** of `C` is its stable set
+`⋃ p ∈ C, φ.stableSet p`, the points whose trajectories converge into `C`. By the results of
+`TauCeti.Geometry.Manifold.Morse.Stable.Lojasiewicz` for Łojasiewicz critical sets, which need
+neither compactness of `M` nor a manifold structure on `C`:
+
+* trajectories that start close enough to `C`, with `f ≥ b` along them, stay in any given
+  neighbourhood of `C` (`eventually_nhdsSet_forall_apply_mem`);
+* on the stable stratum the trajectories converge locally uniformly in the starting point
+  (`eventually_riemannianEDist_limUnder_apply_lt`), so the limit map is continuous there
+  (`continuousOn_limUnder`);
+* the stable stratum strong deformation retracts onto `C`
+  (`exists_strong_deformation_retraction`).
+
 ## Main results
 
 All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
@@ -78,12 +99,19 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
 * `exists_forall_eventually_pathELength_le_and_riemannianEDist_le`: on a compact manifold, the
   tail lengths of the trajectories converging into one level set are bounded by
   `4 (f (γ t) - b) ^ (1 / 4) / c`, with one constant `c` for the whole level set.
+* `norm_apply_sq_eq_of_isPreconnected`: `‖T ∘ μ‖²` is constant on each connected component of its
+  critical set.
+* `eventually_nhdsSet_forall_apply_mem`: trapping neighbourhoods of a compact critical set.
+* `eventually_riemannianEDist_limUnder_apply_lt`, `continuousOn_limUnder`: locally uniform
+  convergence on a stable stratum, and continuity of the limit map there.
+* `exists_strong_deformation_retraction`: a stable stratum strong deformation retracts onto its
+  critical set.
 
 ## References
 
 * E. Lerman, *Gradient flow of the norm squared of a moment map*, Enseign. Math. (2) 51 (2005),
   117–127, arXiv:math/0410568 (convergence of the gradient flow through Łojasiewicz's
-  inequality).
+  inequality, and the retraction of the stable strata, Theorem 1.1).
 * S. Łojasiewicz, *Une propriété topologique des sous-ensembles analytiques réels*, Les Équations
   aux Dérivées Partielles, CNRS, Paris, 1963, 87–89.
 -/
@@ -91,7 +119,7 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
 public section
 
 open Bundle Filter Function Set Topology TauCeti.Manifold
-open scoped Manifold ContDiff
+open scoped ENNReal Manifold ContDiff
 
 namespace TauCeti.SmoothTwoForm.IsMomentMap
 
@@ -145,6 +173,17 @@ theorem exists_mul_abs_sub_rpow_le_norm_mgradient_nhdsSet {K : Set M} (hK : IsCo
   -- Compactness of `K` patches the constants at its points into one constant.
   refine hK.exists_pos_eventually_nhdsSet_mul_le (fun _ ↦ by positivity) fun x hx ↦ ?_
   exact hb x hx ▸ h.exists_mul_abs_sub_rpow_le_norm_mgradient hσ hG T x
+
+/-- **The norm square of a torus moment map is constant on its critical components.** In the
+setting of `exists_mul_abs_sub_rpow_le_norm_mgradient`, the function `f = ‖T ∘ μ‖²` takes the same
+value at all points of a preconnected set of its critical points, such as a connected component of
+its critical set. -/
+theorem norm_apply_sq_eq_of_isPreconnected {K : Set M} (hK : IsPreconnected K)
+    (hKc : K ⊆ criticalPoints I' (fun y ↦ ‖T (μ y)‖ ^ 2)) {x y : M} (hx : x ∈ K) (hy : y ∈ K) :
+    ‖T (μ x)‖ ^ 2 = ‖T (μ y)‖ ^ 2 :=
+  hK.constant_of_subset_criticalPoints hKc (fun p _ ↦
+    let ⟨c, hc, hp⟩ := h.exists_mul_abs_sub_rpow_le_norm_mgradient hσ hG T p
+    ⟨c, hc, 3 / 4, hp⟩) hx hy
 
 end Lojasiewicz
 
@@ -218,5 +257,86 @@ theorem exists_forall_eventually_pathELength_le_and_riemannianEDist_le (b : ℝ)
   exact ⟨hlen, hdist⟩
 
 end Flow
+
+/-! ### Stable strata -/
+
+section StableStratum
+
+variable [IsContMDiffRiemannianBundle I' 1 E' (fun x : M ↦ TangentSpace I' x)] {φ : Flow ℝ M}
+  (hφ : ∀ x, IsMIntegralCurve (fun t ↦ φ t x) (-mgradient I' fun y ↦ ‖T (μ y)‖ ^ 2))
+  {C : Set M} {b : ℝ} (hC : IsCompact C) (hCb : ∀ p ∈ C, ‖T (μ p)‖ ^ 2 = b)
+include hφ hC hCb
+
+omit hφ in
+/-- Łojasiewicz's inequality for `‖T ∘ μ‖²` near `C`, where the function is at least `b`, in the
+form taken by the results on stable sets of negative gradient flows. -/
+private theorem exists_lojasiewicz_nhdsSet :
+    ∃ c > 0, ∀ᶠ y in 𝓝ˢ C, b ≤ ‖T (μ y)‖ ^ 2 →
+      c * (‖T (μ y)‖ ^ 2 - b) ^ (3 / 4 : ℝ) ≤ ‖mgradient I' (fun y ↦ ‖T (μ y)‖ ^ 2) y‖ := by
+  have : IsContinuousRiemannianBundle E' (fun x : M ↦ TangentSpace I' x) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I') (n := 1)
+  obtain ⟨c, hc, hL⟩ := h.exists_mul_abs_sub_rpow_le_norm_mgradient_nhdsSet hσ hG T hC hCb
+  exact ⟨c, hc, hL.mono fun y hy hby ↦ by rwa [abs_of_nonneg (sub_nonneg.2 hby)] at hy⟩
+
+/-- **Trapping near a critical set of the norm square of a torus moment map.** Let a compact
+commutative Lie group act smoothly on a symplectic manifold without boundary, preserving the
+symplectic form, with moment map `μ`, let `T : 𝔤* → V` be a linear map into a real inner product
+space, equip the manifold with a `C¹` Riemannian metric, and let `φ` be a flow of `-grad f` for
+`f = ‖T ∘ μ‖²`. Let `C` be a compact set on which `f = b`. Then for every neighbourhood `W` of `C`,
+every forward orbit of `φ` starting close enough to `C` along which `f` stays at least `b` remains
+in `W`. -/
+theorem eventually_nhdsSet_forall_apply_mem {W : Set M} (hW : W ∈ 𝓝ˢ C) :
+    ∀ᶠ y in 𝓝ˢ C, (∀ t, 0 ≤ t → b ≤ ‖T (μ (φ t y))‖ ^ 2) → ∀ t, 0 ≤ t → φ t y ∈ W := by
+  obtain ⟨c, hc, hL⟩ := h.exists_lojasiewicz_nhdsSet hσ hG T hC hCb
+  exact eventually_nhdsSet_forall_apply_mem_of_lojasiewicz
+    ((h.contMDiff_norm_apply_sq T).of_le (by simp)) hφ hC hCb hc (by norm_num) hL hW
+
+variable [Nonempty M]
+
+/-- **The negative gradient flow of the norm square of a torus moment map converges locally
+uniformly on a stable stratum.** In the setting of `eventually_nhdsSet_forall_apply_mem`, on the
+stable set `⋃ p ∈ C, φ.stableSet p` of `C` the orbits of `φ` converge to their limits locally
+uniformly in the starting point, for the Riemannian distance. -/
+theorem eventually_riemannianEDist_limUnder_apply_lt {x : M}
+    (hx : x ∈ ⋃ p ∈ C, φ.stableSet p) {ε : ℝ≥0∞} (hε : 0 < ε) :
+    ∀ᶠ q in atTop ×ˢ 𝓝[⋃ p ∈ C, φ.stableSet p] x,
+      Manifold.riemannianEDist I' (limUnder atTop fun t ↦ φ t q.2) (φ q.1 q.2) < ε := by
+  obtain ⟨c, hc, hL⟩ := h.exists_lojasiewicz_nhdsSet hσ hG T hC hCb
+  exact eventually_riemannianEDist_limUnder_apply_lt_of_lojasiewicz
+    ((h.contMDiff_norm_apply_sq T).of_le (by simp)) hφ hC hCb hc (by norm_num) hL hx hε
+
+/-- **The limit map of the negative gradient flow of the norm square of a torus moment map is
+continuous on a stable stratum.** In the setting of `eventually_nhdsSet_forall_apply_mem`, the map
+sending a point of the stable set `⋃ p ∈ C, φ.stableSet p` of `C` to the limit of its orbit is
+continuous on that stable set. -/
+theorem continuousOn_limUnder :
+    ContinuousOn (fun x ↦ limUnder atTop fun t ↦ φ t x) (⋃ p ∈ C, φ.stableSet p) := by
+  obtain ⟨c, hc, hL⟩ := h.exists_lojasiewicz_nhdsSet hσ hG T hC hCb
+  exact continuousOn_limUnder_of_lojasiewicz ((h.contMDiff_norm_apply_sq T).of_le (by simp)) hφ
+    hC hCb hc (by norm_num) hL
+
+omit [Nonempty M]
+
+/-- **A stable stratum of the norm square of a torus moment map deformation retracts onto its
+critical set.** In the setting of `eventually_nhdsSet_forall_apply_mem`, let `C` be a compact set
+of critical points of `f = ‖T ∘ μ‖²` on which `f = b`, such as a connected component of the
+critical set (`norm_apply_sq_eq_of_isPreconnected`). Then the stable set
+`⋃ p ∈ C, φ.stableSet p` of `C`, the points whose orbits under the negative gradient flow converge
+into `C`, strong deformation retracts onto `C`. -/
+theorem exists_strong_deformation_retraction
+    (hCcrit : C ⊆ criticalPoints I' fun y ↦ ‖T (μ y)‖ ^ 2) :
+    ∃ r : C(↥(⋃ p ∈ C, φ.stableSet p), C),
+      (∀ p, r (ContinuousMap.inclusion (Flow.subset_biUnion_stableSet fun _ hp ↦
+        apply_eq_self_of_mem_criticalPoints ((h.contMDiff_norm_apply_sq T).of_le (by simp)) hφ
+          (hCcrit hp)) p) = p) ∧
+      (ContinuousMap.id _).HomotopicRel
+        ((ContinuousMap.inclusion (Flow.subset_biUnion_stableSet fun _ hp ↦
+          apply_eq_self_of_mem_criticalPoints ((h.contMDiff_norm_apply_sq T).of_le (by simp)) hφ
+            (hCcrit hp))).comp r) {x | (x : M) ∈ C} := by
+  obtain ⟨c, hc, hL⟩ := h.exists_lojasiewicz_nhdsSet hσ hG T hC hCb
+  exact exists_strong_deformation_retraction_of_lojasiewicz
+    ((h.contMDiff_norm_apply_sq T).of_le (by simp)) hφ hC hCb hc (by norm_num) hL hCcrit
+
+end StableStratum
 
 end TauCeti.SmoothTwoForm.IsMomentMap

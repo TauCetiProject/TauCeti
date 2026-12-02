@@ -45,6 +45,8 @@ with speed at most `g`.
 * `TauCeti.integral_le_rpow_sub_rpow_of_lojasiewicz`: the scalar finite-length bound.
 * `TauCeti.norm_sub_le_rpow_sub_rpow_of_lojasiewicz`: the scalar displacement bound for a curve
   whose speed is at most `g`.
+* `TauCeti.tendsto_rpow_one_sub_div_nhdsGE_zero`: these bounds, `e ^ (1 - θ) / (c (1 - θ))` for an
+  excess `e`, tend to `0` with `e`.
 * `TauCeti.sqrt_mul_rpow_le_of_mul_le_sq`: the squared Łojasiewicz inequality `lam e ≤ g²`
   gives the exponent `1 / 2` form `√lam e ^ (1 / 2) ≤ g` taken by these bounds.
 * `TauCeti.rpow_mul_rpow_le_of_mul_pow_le`: more generally, `lam e ^ k ≤ g ^ n` gives the
@@ -190,6 +192,14 @@ theorem norm_sub_le_rpow_sub_rpow_of_lojasiewicz {F : Type*} [NormedAddCommGroup
   refine key.trans (le_of_eq ?_)
   simp only [hΦ]
   ring
+
+/-- **Łojasiewicz's bound vanishes with the excess.** For `θ < 1`, the bound
+`e ^ (1 - θ) / (c (1 - θ))` of `integral_le_rpow_sub_rpow_of_lojasiewicz` and
+`norm_sub_le_rpow_sub_rpow_of_lojasiewicz`, for an excess `e`, tends to `0` as `e → 0⁺`. -/
+theorem tendsto_rpow_one_sub_div_nhdsGE_zero (hθ : θ < 1) :
+    Tendsto (fun e : ℝ ↦ e ^ (1 - θ) / (c * (1 - θ))) (𝓝[≥] 0) (𝓝 0) := by
+  simpa using ((tendsto_id.rpow_const_nhds_zero (sub_pos.2 hθ)).div_const (c * (1 - θ))).mono_left
+    nhdsWithin_le_nhds
 
 /-- The squared form `lam * e ≤ g ^ 2` of the Łojasiewicz inequality with exponent `1 / 2` gives
 the form `√lam * e ^ (1 / 2) ≤ g` taken by `integral_le_rpow_sub_rpow_of_lojasiewicz`. -/
