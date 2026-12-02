@@ -127,6 +127,12 @@ theorem isHodgeTateFrame_iff (e : Basis ι R T) (P : Matrix ι ι ℂ_[p]) (k : 
           twist (-k i) (j g).toRingEquiv • P.col i :=
   (Iff.rfl)
 
+private theorem map_mul_map_nonsing_inv {S₁ S₂ : Type*} [CommRing S₁] [CommRing S₂]
+    (φ : S₁ →+* S₂) {P : Matrix ι ι S₁} (hP : IsUnit P) :
+    P.map φ * P⁻¹.map φ = 1 := by
+  rw [← Matrix.map_mul, Matrix.mul_nonsing_inv P ((Matrix.isUnit_iff_isUnit_det P).mp hP),
+    Matrix.map_one φ (map_zero φ) (map_one φ)]
+
 /-- If `e` is a finite `R`-basis of `T`, every scalar `γ r` is eventually fixed by `j g` near `1`,
 and `P` is a column Hodge–Tate frame of weights `k` for `ρ` in `e` (`IsHodgeTateFrame`),
 then the rows of `P⁻¹` define a `ℂ_[p]`-basis `b` of `T →ₛₗ[γ] ℂ_[p]` with
@@ -138,7 +144,6 @@ theorem exists_basis_hodgeTateMaps_of_cols {e : Basis ι R T}
       (∀ i : ι, b i ∈ hodgeTateMaps j ρ γ (k i)) ∧ ∀ i l : ι, b i (e l) = P⁻¹ i l := by
   obtain ⟨hP, h_cols⟩ := (isHodgeTateFrame_iff e P k).mp hP
   have hdet : IsUnit P.det := (Matrix.isUnit_iff_isUnit_det P).mp hP
-  have hPQ : P * P⁻¹ = 1 := Matrix.mul_nonsing_inv P hdet
   have hQ : IsUnit P⁻¹ := Matrix.isUnit_nonsing_inv_iff.mpr hP
   refine exists_basis_hodgeTateMaps_of_rows e hγ hQ ?_
   filter_upwards [h_cols] with g hg i l
@@ -154,11 +159,9 @@ theorem exists_basis_hodgeTateMaps_of_cols {e : Basis ι R T}
       rw [← hcol, ← Matrix.col_mul_eq_mulVec_col, Matrix.col_apply]
     rw [hmulVec, hg r, Pi.smul_apply, Matrix.col_apply, smul_eq_mul,
       Matrix.mul_diagonal, mul_comm (P m r)]
-  have hPQj : P.map φ * P⁻¹.map φ = 1 := by
-    rw [← Matrix.map_mul, hPQ, Matrix.map_one φ (map_zero φ) (map_one φ)]
   have hQA : P⁻¹ * A = D * P⁻¹.map φ := by
     calc P⁻¹ * A
-        = P⁻¹ * A * (P.map φ * P⁻¹.map φ) := by rw [hPQj, Matrix.mul_one]
+        = P⁻¹ * A * (P.map φ * P⁻¹.map φ) := by rw [map_mul_map_nonsing_inv φ hP, Matrix.mul_one]
       _ = (P⁻¹ * (A * P.map φ)) * P⁻¹.map φ := by simp only [Matrix.mul_assoc]
       _ = D * P⁻¹.map φ := by rw [hAP, Matrix.nonsing_inv_mul_cancel_left _ _ hdet]
   simpa only [A, D, φ, Matrix.diagonal_mul, Matrix.map_apply,
@@ -222,14 +225,13 @@ theorem exists_basis_hodgeTateMaps_of_pairing {e : Basis ι R T}
       have htr : (M.map γ * P)ᵀ = Pᵀ * ((σ g).toMatrix w w).map γ := by
         rw [Matrix.transpose_mul, ← Matrix.transpose_map, Matrix.transpose_transpose]
       rw [← Matrix.col_mul_eq_mulVec_col, ← htr, Matrix.col_apply, Matrix.transpose_apply]
-    have htw1 : twist (k i) (j g).toRingEquiv * twist (-k i) (j g).toRingEquiv = 1 := by
-      rw [← twist_add, add_neg_cancel, twist_zero]
     have htw2 : twist (k i) (j g).toRingEquiv * twist c (j g).toRingEquiv =
         twist (-(-c - k i)) (j g).toRingEquiv := by
       rw [← twist_add]; congr 1; ring
     rw [hentry, Matrix.transpose_apply]
     linear_combination twist (k i) (j g).toRingEquiv * hpaired -
-      (M.map γ *ᵥ P.col i) l * htw1 + j g • P l i * htw2
+      (M.map γ *ᵥ P.col i) l * twist_mul_twist_neg (k i) (j g).toRingEquiv +
+      j g • P l i * htw2
   obtain ⟨d, hd, hval⟩ := exists_basis_hodgeTateMaps_of_rows w hγ
     (P.isUnit_transpose.mpr hP) hrows
   exact ⟨d, hd, fun i l ↦ by simpa [w] using hval i l⟩
@@ -272,9 +274,7 @@ private noncomputable def twistSpaceEquivNeg
     filter_upwards [hc] with g hg
     have h1 : j g • c⁻¹ = (j g • c)⁻¹ :=
       map_inv₀ (MulSemiringAction.toRingHom _ ℂ_[p] (j g)) c
-    have htw : (twist n (j g).toRingEquiv)⁻¹ = twist (-n) (j g).toRingEquiv :=
-      inv_eq_of_mul_eq_one_right (by rw [← twist_add, add_neg_cancel, twist_zero])
-    rw [h1, hg, mul_inv, htw]
+    rw [h1, hg, mul_inv, ← twist_neg]
   by_cases hne : ∃ c₀ : ℂ_[p], c₀ ≠ 0 ∧ c₀ ∈ twistSpace j m
   · let c₀ : ℂ_[p] := hne.choose
     have hc₀ : c₀ ≠ 0 := hne.choose_spec.1
@@ -286,17 +286,15 @@ private noncomputable def twistSpaceEquivNeg
       { toFun := fun x ↦ ⟨x.val * (c₀⁻¹ * c₀⁻¹), by
           filter_upwards [x.property, hinv] with g hx hi
           simp only [smul_mul', hx, hi]
-          have htw : twist m (j g).toRingEquiv * twist (-m) (j g).toRingEquiv = 1 := by
-            rw [← twist_add, add_neg_cancel, twist_zero]
-          linear_combination (x.val * twist (-m) (j g).toRingEquiv * (c₀⁻¹ * c₀⁻¹)) * htw⟩
+          linear_combination (x.val * twist (-m) (j g).toRingEquiv * (c₀⁻¹ * c₀⁻¹)) *
+            twist_mul_twist_neg m (j g).toRingEquiv⟩
         map_add' := fun x y ↦ Subtype.ext (add_mul x.val y.val _)
         map_smul' := fun a x ↦ Subtype.ext (by simp [Algebra.smul_def, mul_assoc]) }
       { toFun := fun y ↦ ⟨y.val * (c₀ * c₀), by
           filter_upwards [y.property, hmem] with g hy hm
           simp only [smul_mul', hy, hm]
-          have htw : twist (-m) (j g).toRingEquiv * twist m (j g).toRingEquiv = 1 := by
-            rw [← twist_add, neg_add_cancel, twist_zero]
-          linear_combination (y.val * twist m (j g).toRingEquiv * (c₀ * c₀)) * htw⟩
+          linear_combination (y.val * twist m (j g).toRingEquiv * (c₀ * c₀)) *
+            twist_neg_mul_twist m (j g).toRingEquiv⟩
         map_add' := fun x y ↦ Subtype.ext (add_mul x.val y.val _)
         map_smul' := fun a x ↦ Subtype.ext (by simp [Algebra.smul_def, mul_assoc]) }
       (by ext y; simp [mul_assoc, hc₀]) (by ext x; simp [mul_assoc, hc₀])
@@ -319,7 +317,6 @@ private theorem mem_hodgeTateMaps_iff_repr {e : Basis ι R T}
       b i (ρ g (e l)) = twist (-k i) (j g).toRingEquiv * j g • Q i l :=
     Filter.eventually_all.mpr fun i ↦ Filter.eventually_all.mpr fun l ↦ by
       filter_upwards [(mem_hodgeTateMaps.mp (hb i)) (e l)] with g hg; simpa only [hval] using hg
-  have hQinv : Q * Q⁻¹ = 1 := Matrix.mul_nonsing_inv Q ((Matrix.isUnit_iff_isUnit_det Q).mp hQ)
   constructor
   · intro hf i
     have hf_all := Filter.eventually_all.mpr fun l ↦ (mem_hodgeTateMaps.mp hf) (e l)
@@ -337,18 +334,15 @@ private theorem mem_hodgeTateMaps_iff_repr {e : Basis ι R T}
       simp only [Matrix.vecMul, dotProduct, Matrix.map_apply, Pi.zero_apply, α, φ,
         MulSemiringAction.toRingHom_apply, sub_mul, Finset.sum_sub_distrib, mul_assoc]
       exact sub_eq_zero.mpr hfl
-    have hQφ : Q.map φ * Q⁻¹.map φ = 1 := by
-      rw [← Matrix.map_mul, hQinv, Matrix.map_one φ (map_zero φ) (map_one φ)]
     have heq : b.repr f i * twist (-k i) (j g).toRingEquiv =
         twist (-v) (j g).toRingEquiv * j g • b.repr f i :=
-      sub_eq_zero.mp (by simpa only [Matrix.vecMul_vecMul, hQφ, Matrix.vecMul_one,
-        Matrix.zero_vecMul, Pi.zero_apply] using congrFun (congrArg (· ᵥ* Q⁻¹.map φ) hα) i)
-    have htw1 : twist v (j g).toRingEquiv * twist (-v) (j g).toRingEquiv = 1 := by
-      rw [← twist_add, add_neg_cancel, twist_zero]
+      sub_eq_zero.mp <| by
+        simpa only [Matrix.vecMul_vecMul, map_mul_map_nonsing_inv φ hQ, Matrix.vecMul_one,
+          Matrix.zero_vecMul, Pi.zero_apply] using congrFun (congrArg (· ᵥ* Q⁻¹.map φ) hα) i
     have htw2 : twist v (j g).toRingEquiv * twist (-k i) (j g).toRingEquiv =
         twist (v - k i) (j g).toRingEquiv := by rw [← twist_add, ← sub_eq_add_neg]
-    linear_combination -(j g • b.repr f i) * htw1 - twist v (j g).toRingEquiv * heq +
-      b.repr f i * htw2
+    linear_combination -(j g • b.repr f i) * twist_mul_twist_neg v (j g).toRingEquiv -
+      twist v (j g).toRingEquiv * heq + b.repr f i * htw2
   · intro hc
     refine mem_hodgeTateMaps_of_span e.span_eq hγ fun x ⟨l, hl⟩ ↦ hl ▸ ?_
     filter_upwards [hb_all, Filter.eventually_all.mpr hc] with g hbg hcg

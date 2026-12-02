@@ -386,6 +386,23 @@ theorem twist_one (i : ℤ) : twist i (1 : PadicAlgCl p ≃+* PadicAlgCl p) = 1 
 theorem twist_inv (i : ℤ) (σ : PadicAlgCl p ≃+* PadicAlgCl p) : twist i σ⁻¹ = twist (-i) σ := by
   simp only [twist, map_inv, inv_zpow', zpow_neg]
 
+/-- Twisting by `i` and by `-i` are multiplicative inverses. -/
+@[simp]
+theorem twist_mul_twist_neg (i : ℤ) (σ : PadicAlgCl p ≃+* PadicAlgCl p) :
+    twist i σ * twist (-i) σ = 1 := by
+  rw [← twist_add, add_neg_cancel, twist_zero]
+
+/-- Twisting by `-i` and by `i` are multiplicative inverses. -/
+@[simp]
+theorem twist_neg_mul_twist (i : ℤ) (σ : PadicAlgCl p ≃+* PadicAlgCl p) :
+    twist (-i) σ * twist i σ = 1 := by
+  rw [← twist_add, neg_add_cancel, twist_zero]
+
+/-- Twisting by `-i` is the multiplicative inverse of twisting by `i`. -/
+theorem twist_neg (i : ℤ) (σ : PadicAlgCl p ≃+* PadicAlgCl p) :
+    twist (-i) σ = (twist i σ)⁻¹ :=
+  (inv_eq_of_mul_eq_one_right (twist_mul_twist_neg i σ)).symm
+
 /-- `χ(σ) ^ u y = χ(σ) ^ v x` exactly when `χ(σ) ^ (u - v) y = x`. -/
 private theorem twist_mul_eq_twist_mul_iff (u v : ℤ) (σ : PadicAlgCl p ≃+* PadicAlgCl p)
     (x y : ℂ_[p]) : twist u σ * y = twist v σ * x ↔ twist (u - v) σ * y = x := by
