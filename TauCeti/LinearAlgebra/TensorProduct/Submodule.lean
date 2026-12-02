@@ -11,8 +11,6 @@ public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.LinearAlgebra.TensorProduct.Finiteness
 public import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 
-import TauCeti.LinearAlgebra.TensorProduct.Finiteness
-
 /-!
 # Scalar extension of images and powers of submodules
 
@@ -34,9 +32,7 @@ an ideal `I` and a submodule `J`, the image of `M ⊗[R] (I • J)` in `M ⊗[R]
 (`LinearMap.range_rTensor_inclusion_smul`).
 
 The product of tensor products of submodules is the tensor product of their products
-(`Submodule.map₂_mk_mul_map₂_mk`). A scalar extension is finitely generated exactly when some
-finitely generated submodule of the original module already spans it
-(`Submodule.exists_fg_baseChange_eq_top_iff`). Linear maps `f : A →ₗ[R] B` of scalar factors and
+(`Submodule.map₂_mk_mul_map₂_mk`). Linear maps `f : A →ₗ[R] B` of scalar factors and
 `g : M →ₗ[R] N` carry `p.baseChange A` into `(p.map g).baseChange B` under `f ⊗ g`
 (`Submodule.map_mem_baseChange`), and for an algebra map
 `f : A →ₐ[R] B` the `B`-span of the image of `span A s` under `f ⊗ id` equals the `B`-span of the
@@ -162,25 +158,6 @@ theorem span_rTensor_image_span (f : A →ₐ[R] B) (s : Set (A ⊗[R] M)) :
 
 end ScalarMap
 
-section Finiteness
-
-variable {R A M : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
-  [AddCommMonoid M] [Module R M]
-
-/-- A scalar extension is finitely generated if and only if a finitely generated submodule of the
-original module already spans it. No flatness or faithfulness of the scalar extension is
-required. -/
-theorem exists_fg_baseChange_eq_top_iff :
-    (∃ P : Submodule R M, P.FG ∧ P.baseChange A = ⊤) ↔ Module.Finite A (A ⊗[R] M) := by
-  refine ⟨fun ⟨P, ⟨s, hs⟩, hP⟩ ↦ ⟨?_⟩, fun _ ↦ ?_⟩
-  · rw [← hP, ← hs, baseChange_span]
-    exact fg_span (s.finite_toSet.image _)
-  · obtain ⟨P, hP, hs⟩ := (LinearMap.id : A ⊗[R] M →ₗ[A] _)
-      |>.exists_fg_surjective_comp_baseChange_subtype Function.surjective_id
-    exact ⟨P, hP, LinearMap.range_eq_top.mpr hs⟩
-
-end Finiteness
-
 section Inclusion
 
 variable {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
@@ -201,6 +178,7 @@ theorem exists_eq_rTensor_inclusion_add (p q : Submodule R N) (t : ↥(p ⊔ q) 
     exact ⟨a₁ + a₂, b₁ + b₂, by rw [map_add, map_add, add_add_add_comm]⟩
 
 /-- The image of `M ⊗[R] (I • J)` in `M ⊗[R] J` is `I • (M ⊗[R] J)`. -/
+@[simp]
 theorem _root_.LinearMap.range_lTensor_inclusion_smul (I : Ideal R) (J : Submodule R N) :
     LinearMap.range ((inclusion (smul_le_right : I • J ≤ J)).lTensor M) =
       (I • ⊤ : Submodule R (M ⊗[R] J)) := by
@@ -229,13 +207,13 @@ theorem _root_.LinearMap.range_lTensor_inclusion_smul (I : Ideal R) (J : Submodu
       exact congrArg (m ⊗ₜ[R] ·) (by ext; simp)
 
 /-- The image of `(I • J) ⊗[R] M` in `J ⊗[R] M` is `I • (J ⊗[R] M)`. -/
+@[simp]
 theorem _root_.LinearMap.range_rTensor_inclusion_smul (I : Ideal R) (J : Submodule R N) :
     LinearMap.range ((inclusion (smul_le_right : I • J ≤ J)).rTensor M) =
       (I • ⊤ : Submodule R (J ⊗[R] M)) := by
   -- Transport the left-hand statement along the symmetry of the tensor product.
-  rw [← LinearMap.comm_comp_lTensor_comp_comm_eq, LinearMap.range_comp, LinearMap.range_comp,
-    LinearEquiv.range, map_top, LinearMap.range_lTensor_inclusion_smul, map_smul'', map_top,
-    LinearEquiv.range]
+  rw [← LinearMap.comm_comp_lTensor_comp_comm_eq]
+  simp [LinearMap.range_comp]
 
 /-- Linear equivalences `p ≃ p'` and `q ≃ q'` of submodules that preserve the underlying vectors,
 such as the transports `LinearEquiv.ofEq` along equalities of submodules, do not change the
