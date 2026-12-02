@@ -62,30 +62,18 @@ theorem _root_.Units.ideleNormMap_unitEmbedding_ringOfIntegers_eq_one_iff (u : (
     ideleNormMap (maximalRealSubfield E) E
       (IdeleGroup.unitEmbedding (𝓞 E) E (Units.map (algebraMap (𝓞 E) E) u)) = 1 ↔
       u ∈ NumberField.Units.torsion E := by
-  let a : Eˣ := Units.map (algebraMap (𝓞 E) E) u
   let F := maximalRealSubfield E
   have hinj : Function.Injective (IdeleGroup.unitEmbedding (𝓞 F) F) :=
     Units.map_injective (AdeleRing.algebraMap_injective (𝓞 F) F)
-  rw [ideleNormMap_unitEmbedding, ← map_one (IdeleGroup.unitEmbedding (𝓞 F) F), hinj.eq_iff]
-  have hnorm : Algebra.normUnits F a = 1 ↔ (a : E) * complexConj E a = 1 := calc
-    Algebra.normUnits F a = 1 ↔ Algebra.norm F (a : E) = 1 := by
-      simp only [Units.ext_iff, Units.val_one, Algebra.coe_normUnits]
-    _ ↔ algebraMap F E (Algebra.norm F (a : E)) = 1 := by
-      rw [← map_one (algebraMap F E), (algebraMap F E).injective.eq_iff]
-    _ ↔ _ := by rw [algebraMap_norm_eq_mul_complexConj]
-  rw [hnorm, NumberField.Units.torsion, CommGroup.mem_torsion]
-  let f := (Units.coeHom E).comp (Units.map (algebraMap (𝓞 E) E).toMonoidHom)
-  have hf : Function.Injective f := NumberField.Units.coe_injective E
-  have hfu : f u = (a : E) := by
-    simp only [f, a, MonoidHom.comp_apply, Units.coeHom_apply, Units.coe_map]
-    rfl
-  rw [← hf.isOfFinOrder_iff, hfu, isOfFinOrder_iff_isIntegral_and_mul_complexConj_eq_one]
-  exact (and_iff_right (RingOfIntegers.isIntegral_coe (u : 𝓞 E))).symm
+  rw [ideleNormMap_unitEmbedding, map_eq_one_iff _ hinj]
+  simpa only [Units.ext_iff, Units.val_one, Algebra.coe_normUnits, Units.coe_map,
+    MonoidHom.coe_ofClass, NumberField.Units.coe_coe] using
+    u.mem_torsion_iff_norm_maximalRealSubfield_eq_one.symm
 
 /-- At any modulus of a CM field, the principal ideles in the congruence subgroup whose norm
 to the maximal real subfield is one are the diagonal image of the congruence roots of unity.
 At modulus one this is the diagonal image of all roots of unity. -/
-theorem ideleCongruenceSubgroup_inf_principal_inf_cmNormOneIdeles (𝔪 : Modulus E) :
+theorem ideleCongruenceSubgroup_inf_principalSubgroup_inf_cmNormOneIdeles (𝔪 : Modulus E) :
     (ideleCongruenceSubgroup 𝔪 ⊓ IdeleGroup.principalSubgroup (𝓞 E) E) ⊓ cmNormOneIdeles E =
       (unitsCongruenceTorsion 𝔪).map
         ((IdeleGroup.unitEmbedding (𝓞 E) E).comp (Units.map (algebraMap (𝓞 E) E))) := by
