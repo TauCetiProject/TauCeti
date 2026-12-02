@@ -227,6 +227,12 @@ def cochainAugmentation (X Y : C) :
     ModuleCat.of k (X ⟶ Y) ⟶ (((G.cochainComplex k).obj (op X)).obj Y).X 0 :=
   (((G.cochainCosimplicialAugmented k).obj (op X)).obj Y).hom.app ⦋0⦌
 
+/-- The degree-zero augmentation is the degree-zero component of the augmentation of the
+augmented cochains. -/
+lemma cochainAugmentation_def (X Y : C) :
+    G.cochainAugmentation k X Y =
+      (((G.cochainCosimplicialAugmented k).obj (op X)).obj Y).hom.app ⦋0⦌ := (rfl)
+
 /-- The degree-zero augmentation, as an arrow, is the degree-zero cosimplicial component. -/
 lemma cochainAugmentation_arrow_mk (X Y : C) :
     Arrow.mk (G.cochainAugmentation k X Y) =
