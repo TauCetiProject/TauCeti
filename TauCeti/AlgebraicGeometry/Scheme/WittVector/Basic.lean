@@ -129,6 +129,14 @@ theorem wittVectorAddCommGrpSheaf_obj_obj (U : X.Opens) :
     (X.wittVectorAddCommGrpSheaf p).obj.obj (op U) = AddCommGrpCat.of (WittVector p Γ(X, U)) :=
   (rfl)
 
+/-- The restriction maps of `WO_X`, as a sheaf of abelian groups, are the Witt vectors of the
+restriction maps of `O_X`, as additive maps. -/
+@[simp]
+theorem wittVectorAddCommGrpSheaf_obj_map {U V : X.Opens} (i : U ⟶ V) :
+    (X.wittVectorAddCommGrpSheaf p).obj.map i.op =
+      AddCommGrpCat.ofHom (WittVector.map (X.presheaf.map i.op).hom).toAddMonoidHom :=
+  (rfl)
+
 -- The body is exposed so that the sections of `X.truncatedWittVectorAddCommGrpSheaf p n` are seen
 -- to be Witt vectors of length `n`.
 /-- The sheaf `WₙO_X` as a sheaf of abelian groups, forgetting multiplication. -/
@@ -143,6 +151,14 @@ noncomputable def truncatedWittVectorAddCommGrpSheaf (n : ℕ) : TopCat.Sheaf Ad
 theorem truncatedWittVectorAddCommGrpSheaf_obj_obj (n : ℕ) (U : X.Opens) :
     (X.truncatedWittVectorAddCommGrpSheaf p n).obj.obj (op U) =
       AddCommGrpCat.of (TruncatedWittVector p n Γ(X, U)) :=
+  (rfl)
+
+/-- The restriction maps of `WₙO_X`, as a sheaf of abelian groups, are the Witt vectors of length
+`n` of the restriction maps of `O_X`, as additive maps. -/
+@[simp]
+theorem truncatedWittVectorAddCommGrpSheaf_obj_map (n : ℕ) {U V : X.Opens} (i : U ⟶ V) :
+    (X.truncatedWittVectorAddCommGrpSheaf p n).obj.map i.op =
+      AddCommGrpCat.ofHom (TruncatedWittVector.map n (X.presheaf.map i.op).hom).toAddMonoidHom :=
   (rfl)
 
 /-- The Witt vector Frobenius `F : WO_X → WO_X`, an endomorphism of sheaves of rings. -/

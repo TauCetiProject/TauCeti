@@ -240,32 +240,19 @@ theorem mem_range_truncatedWittIdealSheafι_app_iff_forall_coeff_mem (n : ℕ) (
 variable {p}
 
 /-- For the zero ideal sheaf, `V(0) = X` and restricting Witt vectors to `V(0)` is injective. -/
-instance : Mono ((⊥ : X.IdealSheafData).wittVectorSheafRestrict p) := by
-  have (U : X.Opensᵒᵖ) : Mono (((⊥ : X.IdealSheafData).wittVectorSheafRestrict p).hom.app U) := by
-    obtain ⟨U⟩ := U
-    rw [AddCommGrpCat.mono_iff_injective]
-    intro x y hxy
-    refine WittVector.map_injective _
-      (ConcreteCategory.bijective_of_isIso ((⊥ : X.IdealSheafData).subschemeι.app U)).injective ?_
-    exact ((wittVectorSheafRestrict_hom_app_apply p ⊥ U x).symm.trans hxy).trans
+instance : Mono ((⊥ : X.IdealSheafData).wittVectorSheafRestrict p) :=
+  Sheaf.mono_of_injective _ fun ⟨U⟩ x y hxy ↦ WittVector.map_injective _
+    (ConcreteCategory.bijective_of_isIso ((⊥ : X.IdealSheafData).subschemeι.app U)).injective <|
+    ((wittVectorSheafRestrict_hom_app_apply p ⊥ U x).symm.trans hxy).trans
       (wittVectorSheafRestrict_hom_app_apply p ⊥ U y)
-  exact (sheafToPresheaf _ _).mono_of_mono_map
-    (NatTrans.mono_of_mono_app ((⊥ : X.IdealSheafData).wittVectorSheafRestrict p).hom)
 
 /-- For the zero ideal sheaf, `V(0) = X` and restricting Witt vectors of length `n` to `V(0)` is
 injective. -/
-instance (n : ℕ) : Mono ((⊥ : X.IdealSheafData).truncatedWittVectorSheafRestrict p n) := by
-  have (U : X.Opensᵒᵖ) :
-      Mono (((⊥ : X.IdealSheafData).truncatedWittVectorSheafRestrict p n).hom.app U) := by
-    obtain ⟨U⟩ := U
-    rw [AddCommGrpCat.mono_iff_injective]
-    intro x y hxy
-    refine TruncatedWittVector.map_injective (p := p) n _
-      (ConcreteCategory.bijective_of_isIso ((⊥ : X.IdealSheafData).subschemeι.app U)).injective ?_
-    exact ((truncatedWittVectorSheafRestrict_hom_app_apply p ⊥ n U x).symm.trans hxy).trans
+instance (n : ℕ) : Mono ((⊥ : X.IdealSheafData).truncatedWittVectorSheafRestrict p n) :=
+  Sheaf.mono_of_injective _ fun ⟨U⟩ x y hxy ↦ TruncatedWittVector.map_injective (p := p) n _
+    (ConcreteCategory.bijective_of_isIso ((⊥ : X.IdealSheafData).subschemeι.app U)).injective <|
+    ((truncatedWittVectorSheafRestrict_hom_app_apply p ⊥ n U x).symm.trans hxy).trans
       (truncatedWittVectorSheafRestrict_hom_app_apply p ⊥ n U y)
-  exact (sheafToPresheaf _ _).mono_of_mono_map
-    (NatTrans.mono_of_mono_app ((⊥ : X.IdealSheafData).truncatedWittVectorSheafRestrict p n).hom)
 
 /-- The Witt ideal sheaf of the zero ideal sheaf vanishes: `W(0) = 0`. -/
 theorem isZero_wittIdealSheaf_bot : IsZero ((⊥ : X.IdealSheafData).wittIdealSheaf p) :=

@@ -19,8 +19,10 @@ A sequence `F₁ ⟶ F₂ ⟶ F₃` of sheaves of abelian groups on a topologica
 the sequences of sections `F₁(V) ⟶ F₂(V) ⟶ F₃(V)` are exact for the members `V` of a basis of the
 topology (`TopCat.Sheaf.exact_of_isBasis`). Exactness of sheaves is exactness on stalks
 (`TopCat.Sheaf.exact_iff_stalkFunctor_map_exact`), and every stalk is a filtered colimit of
-sections over basic open neighbourhoods. The converse fails: exactness of sheaves only says that
-a section of `F₂` killed by `F₂ ⟶ F₃` comes from `F₁` locally.
+sections over basic open neighbourhoods. The converse fails in general: exactness of sheaves only
+says that a section of `F₂` killed by `F₂ ⟶ F₃` comes from `F₁` locally. It does hold when
+`F₁ ⟶ F₂` is a monomorphism: then the sections of `F₁` over every open are exactly the sections of
+`F₂` killed by `F₂ ⟶ F₃` (`TopCat.Sheaf.range_app_eq_ker_app`).
 
 This is how a sheaf defined as the homology of a complex of sheaves is shown to vanish, for
 instance a higher direct image computed from an injective resolution: it suffices that the
@@ -31,6 +33,8 @@ of the target over an open `Y` lifts near every point, on a member of any set of
 contains a basis of the topology of `Y` (`TopCat.Sheaf.exists_mem_lift_of_epi`). This holds for
 sheaves valued in any concrete category satisfying the hypotheses of Mathlib's
 `CategoryTheory.Sheaf.isLocallySurjective_iff_epi'`, such as sets, abelian groups or modules.
+Conversely, a map of such sheaves which is surjective on the sections over the members of a basis
+is an epimorphism (`TopCat.Sheaf.epi_of_isBasis`).
 
 ## References
 
@@ -89,6 +93,7 @@ theorem range_app_eq_ker_app (hS : S.Exact) [Mono S.f] (U : Opens X) :
   rintro ⟨t, rfl⟩
   rw [AddMonoidHom.mem_ker, ← ConcreteCategory.comp_apply, ← NatTrans.comp_app,
     ← ObjectProperty.FullSubcategory.comp_hom, S.zero]
+  -- the zero morphism of sheaves has the zero map of abelian groups as its components
   rfl
 
 end Abelian
