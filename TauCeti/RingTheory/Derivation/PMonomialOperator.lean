@@ -26,10 +26,12 @@ out the coefficients of the `p`-monomials `x^β = ∏ⱼ xⱼ ^ βⱼ`: `φ_γ (
 the map `(r_α)_α ↦ ∑_α r_α ^ p x^α` is injective when `R` is reduced.
 
 Such coordinates and derivations arise from a surjection of the Kähler differentials of a local
-algebra onto a free module (`KaehlerDifferential.exists_coordinates_of_kaehler_surjection`). For a
-normal local ring of a variety over a perfect field, the operators show that the `p`-monomials in
-the coordinates are a basis of `R` over `R^p`, so that the Frobenius of `R` is flat and `R` is
-regular by Kunz's theorem; this is the argument of Duarte and Núñez-Betancourt.
+algebra onto a free module (`KaehlerDifferential.exists_coordinates_of_kaehler_surjection`). The
+operators give the independence of the `p`-monomials in the coordinates over `R^p`. For a normal
+local ring `R` of a variety over a perfect field whose differentials surject onto a free module of
+rank `dim R`, further arguments use them to show that these `p`-monomials form a basis of `R` over
+`R^p`, so that the Frobenius of `R` is flat and `R` is regular by Kunz's theorem; this is the
+argument of Duarte and Núñez-Betancourt. Only the independence is proved in this file.
 
 The construction follows their proof. For `α ∈ {0, …, p - 1}^d`, the composite
 `∂^α = ∂₁ ^ α₁ ∘ ⋯ ∘ ∂_d ^ α_d`, taken in a fixed order of the indices, sends `x^β` to
