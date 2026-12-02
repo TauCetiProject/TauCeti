@@ -30,7 +30,8 @@ This file defines
   phase cylinder `A = AddCircle ℓ × (0, π)`, and `TauCeti.phaseReversal`, the time reversal
   `I(s, δ) = (s, π − δ)`.
 
-Off the strip `0 < δ < π` the values of the lift and of the map carry no meaning. On the strip:
+Off the strip `0 < δ < π` the values of the lift and of the map carry no meaning, except that the
+lift is the identity on the line `δ = 0` (`TauCeti.ConvexTable.billiardLift_zero`). On the strip:
 
 * `TauCeti.ConvexTable.billiardLift_fst`: `s₁` is the exit parameter
   `TauCeti.ConvexTable.exitParam` of the chord, so `s < s₁ < s + ℓ`; the parameters of the
@@ -147,6 +148,33 @@ theorem billiardMap_def (x : AddCircle ℓ × ℝ) :
       (((T.billiardLift ((AddCircle.equivIco ℓ 0 x.1 : ℝ), x.2)).1 : AddCircle ℓ),
         (T.billiardLift ((AddCircle.equivIco ℓ 0 x.1 : ℝ), x.2)).2) :=
   (rfl)
+
+/-- The first coordinate of the billiard lift is the infimum of the `t ∈ (s, s + ℓ)` with `γ(t)`
+on or to the left of the oriented line through `γ(s)` in the direction `e = exp(iδ) τ(s)`. -/
+theorem billiardLift_fst_eq_sInf (s δ : ℝ) :
+    (T.billiardLift (s, δ)).1 =
+      sInf {t | t ∈ Ioo s (s + ℓ) ∧ 0 ≤ (conj (exp (δ * I) * deriv T s) * (T t - T s)).im} :=
+  (rfl)
+
+/-- The second coordinate of the billiard lift is `arccos ⟨e, τ(s₁)⟩`, with `e = exp(iδ) τ(s)` and
+`s₁` the first coordinate. -/
+theorem billiardLift_snd_eq_arccos (s δ : ℝ) :
+    (T.billiardLift (s, δ)).2 =
+      Real.arccos (conj (exp (δ * I) * deriv T s) * deriv T (T.billiardLift (s, δ)).1).re :=
+  (rfl)
+
+/-- **The billiard lift on the line `δ = 0`** is the identity: every point of the curve lies to
+the left of the tangent line, so `s₁ = s`, and `δ₁ = arccos 1 = 0`. -/
+@[simp]
+theorem billiardLift_zero (s : ℝ) : T.billiardLift (s, 0) = (s, 0) := by
+  have h₁ : (T.billiardLift (s, 0)).1 = s := by
+    rw [billiardLift_fst_eq_sInf]
+    refine (congrArg sInf (Set.ext fun t => and_iff_left_of_imp fun ht => ?_)).trans
+      (csInf_Ioo (lt_add_of_pos_right s Fact.out))
+    simpa using (T.im_conj_deriv_mul_sub_pos_of_mem_Ioo ht).le
+  refine Prod.ext h₁ ?_
+  rw [billiardLift_snd_eq_arccos, h₁]
+  simp [← normSq_eq_conj_mul_self, normSq_eq_norm_sq]
 
 /-! ### The exit parameter as an infimum -/
 
