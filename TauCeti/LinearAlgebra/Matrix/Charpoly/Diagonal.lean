@@ -144,10 +144,15 @@ theorem eq_scalar_of_charpoly_eq_of_isFinitelySemisimple {A : Matrix ι ι R} {a
     refine ⟨Fintype.card ι, ?_⟩
     simpa only [hc, aeval_X_pow] using aeval_self_charpoly (A - scalar ι a)
   have he : toLinAlgEquiv' (scalar ι a) = algebraMap R (Module.End R (ι → R)) a := by
-    change toLinAlgEquiv' (algebraMap R (Matrix ι ι R) a) = _
-    exact (toLinAlgEquiv' : Matrix ι ι R ≃ₐ[R] Module.End R (ι → R)).commutes a
+    simpa only [algebraMap_eq_diagonal, Pi.algebraMap_def, Algebra.algebraMap_self_apply,
+      scalar_apply] using
+      (toLinAlgEquiv' : Matrix ι ι R ≃ₐ[R] Module.End R (ι → R)).commutes a
+  have hlin : toLinAlgEquiv' A = A.mulVecLin := by
+    apply LinearMap.ext
+    intro v
+    rw [toLinAlgEquiv'_apply, mulVecLin_apply]
   have hf : Module.End.IsFinitelySemisimple (toLinAlgEquiv' (A - scalar ι a)) := by
-    rw [map_sub, he, Module.End.isFinitelySemisimple_sub_algebraMap_iff]
+    rw [map_sub, he, Module.End.isFinitelySemisimple_sub_algebraMap_iff, hlin]
     exact hs
   have hz : toLinAlgEquiv' (A - scalar ι a) = 0 :=
     Module.End.eq_zero_of_isNilpotent_of_isFinitelySemisimple (hn.map toLinAlgEquiv') hf
