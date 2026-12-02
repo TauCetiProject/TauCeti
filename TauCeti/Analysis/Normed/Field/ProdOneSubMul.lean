@@ -89,10 +89,11 @@ theorem norm_inv_prod_one_sub_mul_sub_one_le {ι K : Type*} [NormedField K]
   have hdiff (i : ι) (hi : i ∈ s) : ‖f i - 1‖ ≤ B * ‖z‖ := by
     have hne : 1 - α i * z ≠ 0 :=
       Finset.prod_ne_zero_iff.mp (prod_one_sub_mul_ne_zero α s hα (hz.trans_lt hθ)) i hi
-    have hfactor : ‖f i - 1‖ = ‖α i * z‖ * ‖f i‖ := by
-      simpa only [dist_eq_norm, inv_one, norm_one, sub_sub_cancel_left, norm_neg, mul_one,
-        div_eq_mul_inv, ← norm_inv] using dist_inv_inv₀ hne one_ne_zero
-    rw [hfactor, mul_comm B]
+    have hcancel : (1 - α i * z) * f i = 1 := mul_inv_cancel₀ hne
+    have hfactor : f i - 1 = α i * z * f i := calc
+      f i - 1 = f i - (1 - α i * z) * f i := by rw [hcancel]
+      _ = α i * z * f i := by ring
+    rw [hfactor, norm_mul, mul_comm B]
     exact mul_le_mul (hsmall i hi) (hf i hi) (norm_nonneg _) (norm_nonneg z)
   calc
     ‖∏ i ∈ s, f i - 1‖ ≤ B ^ (s.card - 1) * ∑ i ∈ s, ‖f i - 1‖ := by
