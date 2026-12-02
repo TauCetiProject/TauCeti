@@ -148,11 +148,13 @@ theorem eventually_norm_sub_le_annulus (hω : ∀ x y, ω x (J₀ y) = inner ℝ
   have hscaledG := TauCeti.eventually_norm_sub_mul_le_of_le_add_mul (F := fun w ↦ fderiv ℝ G w)
     (a := μ + (1 + B) * Mx) (b := 1 + B) (by positivity) hscaled fun w hw ↦ by
       have hdG := norm_fderiv_toLp_prodMk_le (p := 2) (hsmul w).differentiableAt (hdv hw)
-      rw [(hsmul w).fderiv, norm_smul, Real.norm_of_nonneg hμ.le] at hdG
-      have hid := ContinuousLinearMap.norm_id_le (𝕜 := ℝ) (E := ℂ)
+      rw [(hsmul w).fderiv, norm_smul, Real.norm_of_nonneg hμ.le, ContinuousLinearMap.norm_id,
+        mul_one] at hdG
       have hdv' := (fderiv ℝ v w).norm_le_of_apply_I_sub_eq
         (by simpa using (hv w hw).2) (hB _ (hvK w hw)) (hMx _ (hvK w hw))
-      nlinarith
+      calc ‖fderiv ℝ G w‖ ≤ μ + ‖fderiv ℝ v w‖ := hdG
+        _ ≤ μ + (1 + B) * (‖fderiv ℝ v w 1‖ + Mx) := by gcongr
+        _ = μ + (1 + B) * Mx + (1 + B) * ‖fderiv ℝ v w 1‖ := by ring
   have hgG : IntegrableOn (fun w ↦ μ ^ 2 + g w) (ball w₀ R) :=
     (integrableOn_const measure_ball_lt_top.ne).add hg
   filter_upwards [SymplecticForm.eventually_norm_sub_le_annulus

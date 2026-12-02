@@ -222,6 +222,7 @@ private theorem exists_chartStructure_tames [I.Boundaryless]
     ⟨(Floer.almostComplexInChartAt I q J (z₀, φ q)).toLinearMap, LinearMap.ext fun v ↦ by
         simpa only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe, LinearMap.neg_apply,
           LinearMap.id_apply] using Floer.almostComplexInChartAt_apply_apply hqt z₀ v⟩
+  have hA (v : E) : A v = Floer.almostComplexInChartAt I q J (z₀, φ q) v := rfl
   obtain ⟨Jc, hJco, L, hL⟩ := A.exists_continuousLinearEquiv_euclideanSpace_conj
   set p₀ := (equivRealProdCLM.symm z₀, L (φ q))
   set S := chartCoord L ⁻¹' (U ×ˢ φ.target)
@@ -232,9 +233,8 @@ private theorem exists_chartStructure_tames [I.Boundaryless]
     simpa only [S, mem_preimage, hc₀] using ⟨hz₀, hqt⟩
   have hcenter (v) : chartStructure J q L p₀ v = Jc v := by
     have h := hL (L.symm v)
-    rw [L.apply_symm_apply] at h
-    rw [chartStructure_apply, hc₀]
-    exact h
+    rw [L.apply_symm_apply, hA] at h
+    rw [chartStructure_apply, hc₀, h]
   obtain ⟨r, hr, hrS, htame⟩ :=
     AlmostComplexStructure.exists_pos_forall_tames_of_continuousAt hJco (hS.mem_nhds hp₀)
     ((contDiffOn_chartStructure hJ).continuousOn.continuousAt (hS.mem_nhds hp₀)) hcenter
