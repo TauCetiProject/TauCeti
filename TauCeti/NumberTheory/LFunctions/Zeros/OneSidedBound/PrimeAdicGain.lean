@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Height.FamilyOverPairs.Basic
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.GainFactor
+import TauCeti.NumberTheory.Padics.Basic
 
 /-!
 # Integrality after prime-gain normalization
@@ -42,6 +43,21 @@ theorem norm_ratCast_inverseGainFactor (p : ℕ) [hp : Fact p.Prime] (S : Finset
 end PadicAlgCl
 
 namespace TauCeti.PrimePadicIso
+
+/-- Multiplication by `p ^ n` absorbs an excess `C ≤ n` in the exponent of a prime-adic
+norm bound. -/
+theorem norm_iso_natCast_pow_mul_le (ι : PrimePadicIso) {z : ℂ} {B C : ℝ} {n : ℕ}
+    (hn : C ≤ n) (hz : ‖ι.iso z‖ ≤ (ι.prime : ℝ) ^ (B + C)) :
+    ‖ι.iso ((ι.prime : ℂ) ^ n * z)‖ ≤ (ι.prime : ℝ) ^ B := by
+  have hp : (1 : ℝ) < ι.prime := by exact_mod_cast ι.fact_prime.out.one_lt
+  calc
+    _ = ‖ι.iso z‖ / (ι.prime : ℝ) ^ n := by
+      simp only [map_mul, map_pow, map_natCast, norm_mul, norm_pow, TauCeti.norm_natCast_p,
+        inv_pow, div_eq_inv_mul]
+    _ ≤ (ι.prime : ℝ) ^ B := by
+      apply (div_le_iff₀ (pow_pos (zero_lt_one.trans hp) _)).mpr
+      rw [← Real.rpow_natCast, ← Real.rpow_add (zero_lt_one.trans hp)]
+      exact hz.trans (Real.rpow_le_rpow_of_exponent_le hp.le (add_le_add_right hn B))
 
 /-- A scaled coefficient is locally integral exactly when its norm lies within the budget
 prescribed by the rounded gain at the given prime. At a prime outside the product, the

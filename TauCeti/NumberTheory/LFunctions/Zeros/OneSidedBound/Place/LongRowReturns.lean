@@ -13,7 +13,7 @@ import Mathlib.Algebra.Order.Floor.Ring
 import TauCeti.Analysis.SpecificLimits.OddGeometric
 import TauCeti.NumberTheory.LegendreSymbol.NegOne
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cardinality
-import TauCeti.NumberTheory.Padics.Basic
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.PrimeAdicGain
 
 /-!
 # Prime-power returns to the long rows
@@ -25,8 +25,10 @@ signed base residue. Summing that geometric progression gives the collision cost
 hence the power of the rational prime that clears the cost through a chain of lifts.
 
 The collision weights and the clearing scale come from `New.Data.collisionSum` and
-`New.Data.collisionExponent` in `New/UpperBound/Size/ShortColumns.lean` of
-[lsernau/grh-lean][short-proof].
+`New.Data.collisionExponent` in `src/New/UpperBound/Size/ShortColumns.lean` of
+[lsernau/grh-lean][short-proof]. The coefficient scaling follows
+`New.Data.IsWeakChainDatum.gaugeLe_pow_collisionExponent_smul` in
+`src/New/UpperBound/Divisibility/LocalDivisibility.lean` at the same revision.
 
 [short-proof]: https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh
 -/
@@ -48,6 +50,13 @@ theorem mem_longRowReturnExponents_iff (P : Parameters) {p e : ℕ} :
     e ∈ P.longRowReturnExponents p ↔
       e ∈ positivePartnerExponents P.d p ∧ (p : ZMod P.q₀) ^ e = -1 := (Iff.rfl)
 
+/-- A ramified or inert prime is a unit modulo the base modulus, since every prime
+factor of the modulus has Legendre symbol `1`. -/
+theorem isUnit_natCast_q₀_of_legendreSym_ne_one (P : Parameters) {p : ℕ} (hp : p.Prime)
+    (h : legendreSym P.d p ≠ 1) : IsUnit (p : ZMod P.q₀) := by
+  exact ZMod.isUnit_prime_of_not_dvd hp fun hd ↦
+    h (P.legendreSym_eq_one_of_dvd_q₁ (hd.trans (P.q₀_dvd_q₁ 0)))
+
 /-- At each long row, the tower partner at an allowed prime-power exponent is another
 long row exactly at the return exponents. -/
 theorem mem_longRowReturnExponents_iff_partner (P : Parameters) {p e s : ℕ}
@@ -55,20 +64,20 @@ theorem mem_longRowReturnExponents_iff_partner (P : Parameters) {p e s : ℕ}
     {τ : (ZMod (P.q₁ s))ˣ} (hτ : ZMod.unitsMap (P.q₀_dvd_q₁ s) τ = 1) :
     e ∈ P.longRowReturnExponents p ↔
       ZMod.unitsMap (P.q₀_dvd_q₁ s) (P.placeOfInt s (-(p : ℤ) ^ e) * τ) = 1 := by
-  have hunit : IsUnit (p : ZMod P.q₀) := by
-    rw [ZMod.isUnit_iff_coprime]
+  have h : legendreSym P.d p ≠ 1 := by
     rcases mem_partnerExponents_iff.mp (mem_positivePartnerExponents_iff.mp he).1 with rfl | ⟨h, _⟩
-    · exact (P.coprime_q₁_d s).symm.coprime_dvd_right (P.q₀_dvd_q₁ s)
-    · exact hp.coprime_iff_not_dvd.mpr fun hd ↦
-        (by decide : (-1 : ℤ) ≠ 1) (h.symm.trans
-          (P.legendreSym_eq_one_of_dvd_q₁ (hd.trans (P.q₀_dvd_q₁ s))))
+    · simp [legendreSym]
+    · rw [h]
+      decide
   have hu : IsUnit ((-(p : ℤ) ^ e : ℤ) : ZMod P.q₀) := by
     push_cast
-    exact (hunit.pow e).neg
-  rw [map_mul, hτ, mul_one, mem_longRowReturnExponents_iff, and_iff_right he, ← Units.val_inj,
-    P.val_unitsMap_placeOfInt_of_isUnit (P.q₀_dvd_q₁ s) hu, Units.val_one]
-  push_cast
-  exact neg_eq_iff_eq_neg.symm
+    exact ((P.isUnit_natCast_q₀_of_legendreSym_ne_one hp h).pow e).neg
+  have hval : (ZMod.unitsMap (P.q₀_dvd_q₁ s) (P.placeOfInt s (-(p : ℤ) ^ e)) : ZMod P.q₀) =
+      -(p : ZMod P.q₀) ^ e := by
+    simpa only [Int.cast_neg, Int.cast_pow, Int.cast_natCast] using
+      P.val_unitsMap_placeOfInt_of_isUnit (P.q₀_dvd_q₁ s) hu
+  simp only [map_mul, hτ, mul_one, mem_longRowReturnExponents_iff, and_iff_right he]
+  simp only [← Units.val_inj, hval, Units.val_one, neg_eq_iff_eq_neg]
 
 /-- The ramified prime and split primes have no positive long-row returns. -/
 theorem longRowReturnExponents_eq_empty_of_legendreSym_ne_neg_one (P : Parameters) {p : ℕ}
@@ -172,6 +181,11 @@ theorem collisionClearingExponent_def {P : Parameters} {vacuumBound : ℝ≥0}
     D.collisionClearingExponent p =
       ⌈2 * (2 : ℝ) ^ D.e * Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ * ((x : ℝ) * D.b) / p⌉₊ := (rfl)
 
+private theorem div_sq_sub_one_le_two_div {p q : ℝ} (hp : 0 < p) (hpq : p ≤ q)
+    (hq : 2 ≤ q ^ 2) : q / (q ^ 2 - 1) ≤ 2 / p := by
+  apply (div_le_div_iff₀ (by linarith) hp).mpr
+  nlinarith only [mul_le_mul_of_nonneg_right hpq (hp.le.trans hpq), hq]
+
 /-- The collision clearing exponent `⌈2mfa/p⌉₊` pays for all long-row returns along the
 chain, including at the exceptional primes. Here `m = 2 ^ D.e`, `a = x * D.b`, and `f`
 is the number of places of the host. -/
@@ -188,44 +202,31 @@ theorem mul_longRowCollisionCost_le_collisionClearingExponent {P : Parameters} {
       have hp : (2 : ℝ) ≤ p := by exact_mod_cast two_le_of_legendreSym_eq_neg_one h
       have hpq : (p : ℝ) ≤ q := le_self_pow₀ (by linarith) ho.pos.ne'
       have hq : 2 ≤ q := hp.trans hpq
-      have hq' : q / (q ^ 2 - 1) ≤ 2 / (p : ℝ) := by
-        apply (div_le_div_iff₀ (by nlinarith only [hq, sq_nonneg (q - 2)]) (by linarith)).mpr
-        nlinarith [mul_le_mul_of_nonneg_right hpq (by positivity : 0 ≤ q), sq_nonneg (q - 2)]
-      have hcard : towerDeg (22 * D.e) ≤ Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ := by
-        rw [← P.card_unitsMap_q₁_fiber (22 * D.e) 1]
-        exact Fintype.card_le_of_injective Subtype.val Subtype.val_injective
+      have hq_sq : 2 ≤ q ^ 2 := by nlinarith only [hq, sq_nonneg (q - 2)]
+      have hq' := div_sq_sub_one_le_two_div (by linarith only [hp]) hpq hq_sq
+      have hcard : towerDeg (22 * D.e) ≤ Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ :=
+        (P.card_unitsMap_q₁_fiber (22 * D.e) 1).symm.le.trans (Fintype.card_subtype_le _)
       calc
         _ = (2 : ℝ) ^ D.e * towerDeg (22 * D.e) * ((x : ℝ) * D.b) * (q / (q ^ 2 - 1)) := by
           dsimp only [q]
           ring
         _ ≤ (2 : ℝ) ^ D.e * Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ * ((x : ℝ) * D.b) * (2 / p) := by
           gcongr
-          exact div_nonneg (by linarith only [hq]) (by nlinarith only [hq, sq_nonneg (q - 2)])
+          exact div_nonneg (by linarith only [hq]) (by linarith only [hq_sq])
         _ = _ := by ring
     · simp only [mul_zero]
       positivity
   · rw [P.longRowCollisionCost_eq_zero_of_legendreSym_ne_neg_one h, mul_zero]
     positivity
 
-/-- Multiplying an input to a complex linear coefficient map by the prescribed rational
-prime power removes the long-row collision loss from its prime-adic norm bound. -/
-theorem norm_iso_apply_smul_le_of_longRowCollisionCost {P : Parameters} {vacuumBound : ℝ≥0}
-    {x : ℕ} (D : AdmissibleData P vacuumBound x) (ι : PrimePadicIso)
-    {V : Type*} [AddCommMonoid V] [Module ℂ V] (L : V →ₗ[ℂ] ℂ) {v : V} {B : ℝ}
-    (hv : ‖ι.iso (L v)‖ ≤ (ι.prime : ℝ) ^
+/-- Multiplying a complex coefficient by the prescribed rational prime power removes the
+long-row collision loss from its prime-adic norm bound. For a linear output coefficient,
+`map_smul` moves the input scaling to this multiplication. -/
+theorem norm_iso_pow_mul_le_of_longRowCollisionCost {P : Parameters} {vacuumBound : ℝ≥0}
+    {x : ℕ} (D : AdmissibleData P vacuumBound x) (ι : PrimePadicIso) {z : ℂ} {B : ℝ}
+    (hz : ‖ι.iso z‖ ≤ (ι.prime : ℝ) ^
       (B + (2 : ℝ) ^ D.e * P.longRowCollisionCost (22 * D.e) ι.prime ((x : ℝ) * D.b))) :
-    ‖ι.iso (L ((ι.prime : ℂ) ^ D.collisionClearingExponent ι.prime • v))‖ ≤ (ι.prime : ℝ) ^ B := by
-  have hp : (1 : ℝ) < ι.prime := by exact_mod_cast ι.fact_prime.out.one_lt
-  have hnorm : ‖ι.iso (ι.prime : ℂ)‖ = (ι.prime : ℝ)⁻¹ := by
-    rw [map_natCast, TauCeti.norm_natCast_p (p := ι.prime)]
-  rw [map_smul, smul_eq_mul, map_mul, norm_mul, map_pow, norm_pow, hnorm,
-    ← Real.rpow_natCast, ← Real.rpow_neg_eq_inv_rpow]
-  calc
-    _ ≤ (ι.prime : ℝ) ^ (-(D.collisionClearingExponent ι.prime : ℝ)) * _ :=
-      mul_le_mul_of_nonneg_left hv (by positivity)
-    _ ≤ _ := by
-      rw [← Real.rpow_add (zero_lt_one.trans hp)]
-      exact Real.rpow_le_rpow_of_exponent_le hp.le (by
-        linarith only [D.mul_longRowCollisionCost_le_collisionClearingExponent ι.prime])
+    ‖ι.iso ((ι.prime : ℂ) ^ D.collisionClearingExponent ι.prime * z)‖ ≤ (ι.prime : ℝ) ^ B :=
+  ι.norm_iso_natCast_pow_mul_le (D.mul_longRowCollisionCost_le_collisionClearingExponent ι.prime) hz
 
 end TauCeti.OneSidedBound.AdmissibleData
