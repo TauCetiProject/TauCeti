@@ -82,7 +82,10 @@ the output datum translated by `c`. For `0 ≤ c ≤ 1`:
   map is at most `B_0 + (B_0 + B_1 + B_∞)`, uniformly in `c` and in the neck length
   (`TauCeti.SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_cappedExchangePerturbation_le`);
   the symplectic vector space case is
-  `TauCeti.SymplecticForm.lintegral_enorm_hamiltonianCurvature_cappedExchangePerturbation_le`;
+  `TauCeti.SymplecticForm.lintegral_enorm_hamiltonianCurvature_cappedExchangePerturbation_le`.
+  Hence the integral of its curvature over any set has absolute value at most
+  `B_0 + (B_0 + B_1 + B_∞)`
+  (`TauCeti.SmoothTwoForm.abs_setIntegral_hamiltonianCurvature_cappedExchangePerturbation_le`);
 * for a manifold target with a two-form `ω` and `R ≥ max (L - 1) 2`, its curvature vanishes on
   `ℂ ∖ {1}` outside the truncation `TauCeti.ThricePuncturedSphere.exchangeTruncation c R`
   (`TauCeti.SmoothTwoForm.hamiltonianCurvature_cappedExchangePerturbation_eq_zero`); the
@@ -725,6 +728,27 @@ theorem lintegral_enorm_hamiltonianCurvature_cappedExchangePerturbation_le (ω :
         simpa only [update_inf_zero, update_of_ne (show zero ≠ inf by decide)] using hBin
     _ = ENNReal.ofReal (B zero) + ∑ q, ENNReal.ofReal (B q) := by
         simp [Puncture.sum_univ, add_assoc]
+
+/-- **The integrated curvature of the input-exchange family capped at `0` is bounded uniformly.**
+For bounded period-one `C¹` Hamiltonians, `|H_q| ≤ B_q`, `L > 4` and `0 ≤ c ≤ 1`, the integral over
+any set of the curvature of the member `c` along any map is at most `B_0 + (B_0 + B_1 + B_∞)` in
+absolute value. -/
+theorem abs_setIntegral_hamiltonianCurvature_cappedExchangePerturbation_le
+    (ω : SmoothTwoForm I M) (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q))) {B : Puncture → ℝ}
+    (hB : ∀ q t x, |H q t x| ≤ B q) (hL : 4 < L) {c : ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
+    (u : ℝ × ℝ → M) (s : Set (ℝ × ℝ)) :
+    |∫ z in s, ω.hamiltonianCurvature
+        (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x
+          Complex.I) z (u z)| ≤
+      B zero + ∑ q, B q := by
+  have hB₀ (q : Puncture) : 0 ≤ B q := (abs_nonneg _).trans (hB q 0 (u 0))
+  rw [← ENNReal.ofReal_le_ofReal_iff (add_nonneg (hB₀ zero) (Finset.sum_nonneg fun q _ ↦ hB₀ q)),
+    ← Real.eNorm_eq_ofReal_abs, ENNReal.ofReal_add (hB₀ zero) (Finset.sum_nonneg fun q _ ↦ hB₀ q),
+    ENNReal.ofReal_sum_of_nonneg fun q _ ↦ hB₀ q]
+  exact (eNorm_integral_le_lintegral_eNorm _).trans ((setLIntegral_le_lintegral _ _).trans
+    (ω.lintegral_enorm_hamiltonianCurvature_cappedExchangePerturbation_le hH hHs hL hB hc₀ hc₁ u))
 
 /-- **The curvature of the capped family vanishes outside the truncation.** For period-one `C¹`
 Hamiltonians `H_q` on a manifold `M` with a two-form `ω`, `L > 2`, `0 ≤ c ≤ 1` and

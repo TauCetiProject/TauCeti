@@ -267,28 +267,6 @@ theorem IsNondegenerate.integrable_hamiltonianCurvature_cappedExchangePerturbati
   exact ω.hamiltonianCurvature_cappedExchangePerturbation_eq_zero hH hHs (by linarith) hc₀ hc₁
     (le_max_left _ _) (le_max_right _ _) (mem_thricePuncturedSphereReal_iff.1 hz).2 hzD (u z)
 
-omit [FiniteDimensional ℝ E] in
-/-- **The integrated curvature of the input-exchange family capped at `0` is bounded uniformly.**
-For bounded period-one `C¹` Hamiltonians, `|H_q| ≤ B_q`, `L > 4` and `0 ≤ c ≤ 1`, the integral over
-any set of the curvature of the member `c` along any map is at most `B_0 + (B_0 + B_1 + B_∞)` in
-absolute value. -/
-theorem abs_setIntegral_hamiltonianCurvature_cappedExchangePerturbation_le
-    (ω : SmoothTwoForm I M) (hH : ∀ q, Periodic (H q) 1)
-    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q))) {B : Puncture → ℝ}
-    (hB : ∀ q t x, |H q t x| ≤ B q) (hL : 4 < L) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) (u : ℝ × ℝ → M)
-    (s : Set (ℝ × ℝ)) :
-    |∫ z in s, ω.hamiltonianCurvature
-        (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x
-          Complex.I) z (u z)| ≤
-      B zero + ∑ q, B q := by
-  have hB₀ (q : Puncture) : 0 ≤ B q := (abs_nonneg _).trans (hB q 0 (u 0))
-  rw [← ENNReal.ofReal_le_ofReal_iff (add_nonneg (hB₀ zero) (Finset.sum_nonneg fun q _ ↦ hB₀ q)),
-    ← Real.eNorm_eq_ofReal_abs, ENNReal.ofReal_add (hB₀ zero) (Finset.sum_nonneg fun q _ ↦ hB₀ q),
-    ENNReal.ofReal_sum_of_nonneg fun q _ ↦ hB₀ q]
-  exact (eNorm_integral_le_lintegral_eNorm _).trans ((setLIntegral_le_lintegral _ _).trans
-    (ω.lintegral_enorm_hamiltonianCurvature_cappedExchangePerturbation_le hH hHs hL hB hc₀ hc₁ u))
-
 /-- The energy identity of the capping datum at `0`, the start of the family, for a map `v` whose
 Hamiltonian terms along the circles of the input end at `1` and of the output end at `∞` converge
 to `h_1` and `h_∞`, and whose energy density is integrable or nonnegative on `S`. The energy
