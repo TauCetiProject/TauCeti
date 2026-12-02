@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Transversality.Parametric
 public import TauCeti.Geometry.Symplectic.Floer.Transversality.Surjective
-import Mathlib.Analysis.Normed.Group.Bounded
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation.CompactSupport
 import TauCeti.Topology.UniformSpace.Equicontinuity.Prod
 
@@ -26,11 +25,14 @@ variations `TauCeti.SymplecticForm.hamiltonianVariations`.
 
 * **The zeroth-order term of a variation.** Where `K_s(z)` and `δK(z)` are differentiable, the
   zeroth-order term of `(J, K_s + δK, K_t)` is that of `(J, K_s, K_t)` minus the Hamiltonian
-  vector field of `δK(z)` (`TauCeti.SymplecticForm.floerZerothOrder_add_apply`).
+  vector field of `δK(z)` (`TauCeti.SymplecticForm.floerZerothOrder_add_apply`, in
+  `TauCeti.Geometry.Symplectic.Floer.Linearization.Basic`).
 * **Compactly supported variations.** For a jointly `C²` family `δK` of compact support, the target
   derivatives `dX_{δK(z)}(y)` of the Hamiltonian vector fields are continuous with compact support
-  in `(z, y)`, so they are bounded, and uniformly equicontinuous in `y` over all `z`
-  (`TauCeti.SymplecticForm.uniformEquicontinuous_fderiv_hamiltonianVectorField`, in
+  in `(z, y)`, so they are bounded
+  (`TauCeti.SymplecticForm.exists_bound_fderiv_hamiltonianVectorField`), and uniformly
+  equicontinuous in `y` over all `z`
+  (`TauCeti.SymplecticForm.uniformEquicontinuous_fderiv_hamiltonianVectorField`, both in
   `TauCeti.Geometry.Symplectic.Hamiltonian.Variation.CompactSupport`). So
   `G_i' = G' - dX_{δK_i}` inherits from the derivative `G'` of the zeroth-order term of
   `(J, K_s, K_t)` all the properties local parametric transversality asks of it.
@@ -76,24 +78,6 @@ open scoped ENNReal NNReal
 namespace TauCeti.SymplecticForm
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-
-section ZerothOrder
-
-/-- **The zeroth-order term of a varied Hamiltonian.** Where `K_s(z)` and `δK(z)` are
-differentiable, the zeroth-order term `-X_{K_s} - J X_{K_t}` of the Floer operator of
-`(J, K_s + δK, K_t)` is that of `(J, K_s, K_t)` minus the Hamiltonian vector field of `δK(z)`. -/
-theorem floerZerothOrder_add_apply (ω : SymplecticForm V) (J : ℝ × ℝ → V → V →L[ℝ] V)
-    {Ks : ℝ × ℝ → V → ℝ} (Kt : ℝ × ℝ → V → ℝ) {δK : ℝ × ℝ → V → ℝ} {z : ℝ × ℝ} {y : V}
-    (hKs : DifferentiableAt ℝ (Ks z) y) (hδK : DifferentiableAt ℝ (δK z) y) :
-    ω.floerZerothOrder J (fun z y ↦ Ks z y + δK z y) Kt z y =
-      ω.floerZerothOrder J Ks Kt z y - ω.hamiltonianVectorField (δK z) y := by
-  have h : ω.hamiltonianVectorField (fun y ↦ Ks z y + δK z y) y =
-      ω.hamiltonianVectorField (Ks z) y + ω.hamiltonianVectorField (δK z) y :=
-    ω.hamiltonianVectorField_add hKs hδK
-  simp only [floerZerothOrder_def, h]
-  abel
-
-end ZerothOrder
 
 /-! ### Local parametric transversality on the cylinder -/
 
@@ -142,13 +126,9 @@ theorem exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_floerSection_of_
         ω.perturbedFloerSection (continuousValue p) J Ks Kt δK w d (x, c) = 0 → c ∉ N →
           Surjective (fderiv ℝ (ω.floerSection (continuousValue p) J
             (fun z y ↦ Ks z y + ∑ i, c i * δK i z y) Kt w) x) := by
-  -- The vector fields `X_{δKᵢ(z)}` are `C¹` in `(z, y)`, so differentiable in `y`.
+  -- The vector fields `X_{δKᵢ(z)}` are `C¹` in `(z, y)`.
   have hX (i : ι) : ContDiff ℝ 1 fun v : (ℝ × ℝ) × V ↦ ω.hamiltonianVectorField (δK i v.1) v.2 :=
     ω.contDiff_hamiltonianVectorField_uncurry (n := 1) (by norm_num [hδK i])
-  have hXd (i : ι) (z : ℝ × ℝ) (y : V) :
-      HasFDerivAt (ω.hamiltonianVectorField (δK i z))
-        (fderiv ℝ (ω.hamiltonianVectorField (δK i z)) y) y :=
-    (((hX i).comp (contDiff_const.prodMk contDiff_id)).differentiable one_ne_zero y).hasFDerivAt
   have hδKd (i : ι) (z : ℝ × ℝ) : Differentiable ℝ (δK i z) :=
     ((hδK i).comp (contDiff_const.prodMk contDiff_id)).differentiable two_ne_zero
   -- The zeroth-order term of a variation is that of `(J, K_s, K_t)` minus `X_{δKᵢ}`.
@@ -156,13 +136,7 @@ theorem exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_floerSection_of_
       fun z y ↦ ω.floerZerothOrder J Ks Kt z y - ω.hamiltonianVectorField (δK i z) y :=
     funext₂ fun z y ↦ ω.floerZerothOrder_add_apply J Kt (hKs z y) (hδKd i z y)
   -- The derivatives `dX_{δKᵢ}` are bounded, since they are continuous with compact support.
-  have hbound (i : ι) : ∃ M : ℝ≥0, ∀ z y,
-      ‖fderiv ℝ (ω.hamiltonianVectorField (δK i z)) y‖ ≤ M := by
-    obtain ⟨M, hM⟩ := Continuous.bounded_above_of_compact_support
-      (ω.continuous_fderiv_hamiltonianVectorField_uncurry (hδK i))
-      (ω.hasCompactSupport_fderiv_hamiltonianVectorField_uncurry (hδKc i))
-    exact ⟨M.toNNReal, fun z y ↦ (hM (z, y)).trans (Real.le_coe_toNNReal M)⟩
-  choose M hM using hbound
+  choose M hM using fun i ↦ ω.exists_bound_fderiv_hamiltonianVectorField (hδK i) (hδKc i)
   refine exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_floerSection hp hpt
     (Gs' := fun i z y ↦ G' z y - fderiv ℝ (ω.hamiltonianVectorField (δK i z)) y)
     (Ls := fun i ↦ L + M i) hJc hGc (fun i ↦ ?_) hJ'c hG'c
@@ -173,7 +147,8 @@ theorem exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_floerSection_of_
   · rw [hGeq i]
     exact hGc.sub (hX i).continuous
   · rw [hGeq i]
-    exact (hG z y).sub (hXd i z y)
+    exact (hG z y).sub
+      (ω.differentiable_hamiltonianVectorField_of_contDiff_uncurry (hδK i) z y).hasFDerivAt
   · exact (norm_sub_le _ _).trans (add_le_add (hG'K z y) (hM i z y))
 
 /-- **Local parametric transversality with Hamiltonian variations.** Let `2 < p < ∞`, let `V` be

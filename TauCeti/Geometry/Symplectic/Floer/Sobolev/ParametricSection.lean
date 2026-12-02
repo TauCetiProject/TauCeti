@@ -540,14 +540,11 @@ private theorem continuous_and_exists_hasFDerivAt_hamiltonianVectorField {δK : 
         (∀ z y, ‖X' z y‖ ≤ L) ∧ UniformEquicontinuous X' := by
   have hΦ : ContDiff ℝ 1 fun q : (ℝ × ℝ) × V ↦ ω.hamiltonianVectorField (δK q.1) q.2 :=
     ω.contDiff_hamiltonianVectorField_uncurry (n := 1) (by norm_num [hδK])
-  obtain ⟨C, hC⟩ := Continuous.bounded_above_of_compact_support
-    (ω.continuous_fderiv_hamiltonianVectorField_uncurry hδK)
-    (ω.hasCompactSupport_fderiv_hamiltonianVectorField_uncurry hc)
-  refine ⟨hΦ.continuous, fun z y ↦ fderiv ℝ (ω.hamiltonianVectorField (δK z)) y, C.toNNReal,
-    ω.continuous_fderiv_hamiltonianVectorField_uncurry hδK, fun z y ↦ ?_,
-    fun z y ↦ (hC (z, y)).trans (Real.le_coe_toNNReal C),
+  obtain ⟨C, hC⟩ := ω.exists_bound_fderiv_hamiltonianVectorField hδK hc
+  exact ⟨hΦ.continuous, fun z y ↦ fderiv ℝ (ω.hamiltonianVectorField (δK z)) y, C,
+    ω.continuous_fderiv_hamiltonianVectorField_uncurry hδK,
+    fun z y ↦ (ω.differentiable_hamiltonianVectorField_of_contDiff_uncurry hδK z y).hasFDerivAt, hC,
     ω.uniformEquicontinuous_fderiv_hamiltonianVectorField hδK hc⟩
-  exact ((hΦ.comp (contDiff_const.prodMk contDiff_id)).differentiable one_ne_zero y).hasFDerivAt
 
 /-- **The variation term of a compactly supported variation is `C¹`.** Let `e` give continuous
 representatives of the values of the elements of `X`, let `δK` be jointly `C²` with compact

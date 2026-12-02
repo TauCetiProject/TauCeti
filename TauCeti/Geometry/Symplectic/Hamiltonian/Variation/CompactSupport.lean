@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Support
 public import Mathlib.Topology.UniformSpace.Equicontinuity
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
+import Mathlib.Analysis.Normed.Group.Bounded
 import Mathlib.Topology.UniformSpace.HeineCantor
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Topology.UniformSpace.Equicontinuity.Prod
@@ -21,10 +22,13 @@ Hamiltonian term of Floer data. Then the Hamiltonian vector fields `X_{K(a)}(y)`
 derivatives `dX_{K(a)}(y)` have compact support in `(a, y)`
 (`TauCeti.SymplecticForm.hasCompactSupport_hamiltonianVectorField_uncurry`,
 `TauCeti.SymplecticForm.hasCompactSupport_fderiv_hamiltonianVectorField_uncurry`). For a jointly
-`C²` family the target derivatives are continuous in `(a, y)`
+`C²` family the vector fields `X_{K(a)}` are differentiable
+(`TauCeti.SymplecticForm.differentiable_hamiltonianVectorField_of_contDiff_uncurry`) and their
+target derivatives are continuous in `(a, y)`
 (`TauCeti.SymplecticForm.continuous_fderiv_hamiltonianVectorField_uncurry`). With compact support
-they are then uniformly continuous in `(a, y)`, so the maps `y ↦ dX_{K(a)}(y)` are uniformly
-equicontinuous over all parameters `a`
+they are then bounded uniformly in `(a, y)`
+(`TauCeti.SymplecticForm.exists_bound_fderiv_hamiltonianVectorField`) and uniformly continuous in
+`(a, y)`, so the maps `y ↦ dX_{K(a)}(y)` are uniformly equicontinuous over all parameters `a`
 (`TauCeti.SymplecticForm.uniformEquicontinuous_fderiv_hamiltonianVectorField`). These are the
 uniform controls on the coefficients of a quasilinear Floer section that a compactly supported
 variation of the Hamiltonian term preserves.
@@ -33,6 +37,7 @@ variation of the Hamiltonian term preserves.
 public section
 
 open Function
+open scoped NNReal
 
 namespace TauCeti.SymplecticForm
 
@@ -58,6 +63,14 @@ theorem hasCompactSupport_fderiv_hamiltonianVectorField_uncurry {P : Type*} [Top
     (isClosed_tsupport _)
     (tsupport_fderiv_slice_right_subset (𝕜 := ℝ) fun a ↦ ω.hamiltonianVectorField (K a))
 
+/-- The Hamiltonian vector fields `X_{K(a)}` of a jointly `C²` family `K` of Hamiltonians are
+differentiable. -/
+theorem differentiable_hamiltonianVectorField_of_contDiff_uncurry {P : Type*}
+    [NormedAddCommGroup P] [NormedSpace ℝ P] (ω : SymplecticForm V) {K : P → V → ℝ}
+    (hK : ContDiff ℝ 2 (uncurry K)) (a : P) : Differentiable ℝ (ω.hamiltonianVectorField (K a)) :=
+  ((ω.contDiff_hamiltonianVectorField_uncurry (n := 1) (by norm_num [hK])).comp
+    (contDiff_const.prodMk contDiff_id)).differentiable one_ne_zero
+
 /-- The target derivatives `dX_{K(a)}(y)` of the Hamiltonian vector fields of a jointly `C²`
 family `K` of Hamiltonians are continuous in `(a, y)`. -/
 theorem continuous_fderiv_hamiltonianVectorField_uncurry {P : Type*} [NormedAddCommGroup P]
@@ -65,6 +78,18 @@ theorem continuous_fderiv_hamiltonianVectorField_uncurry {P : Type*} [NormedAddC
     Continuous fun w : P × V ↦ fderiv ℝ (ω.hamiltonianVectorField (K w.1)) w.2 :=
   continuous_fderiv_slice_right (f := fun a ↦ ω.hamiltonianVectorField (K a))
     (ω.contDiff_hamiltonianVectorField_uncurry (n := 1) (by norm_num [hK]))
+
+/-- **A uniform bound for compactly supported families.** For a jointly `C²` family `K` of
+Hamiltonians with compact support in `(a, y)`, the target derivatives `dX_{K(a)}(y)` of the
+Hamiltonian vector fields are bounded uniformly in `(a, y)`. -/
+theorem exists_bound_fderiv_hamiltonianVectorField {P : Type*} [NormedAddCommGroup P]
+    [NormedSpace ℝ P] (ω : SymplecticForm V) {K : P → V → ℝ} (hK : ContDiff ℝ 2 (uncurry K))
+    (hKc : HasCompactSupport (uncurry K)) :
+    ∃ M : ℝ≥0, ∀ a y, ‖fderiv ℝ (ω.hamiltonianVectorField (K a)) y‖ ≤ M := by
+  obtain ⟨M, hM⟩ := Continuous.bounded_above_of_compact_support
+    (ω.continuous_fderiv_hamiltonianVectorField_uncurry hK)
+    (ω.hasCompactSupport_fderiv_hamiltonianVectorField_uncurry hKc)
+  exact ⟨M.toNNReal, fun a y ↦ (hM (a, y)).trans (Real.le_coe_toNNReal M)⟩
 
 /-- **Uniform equicontinuity of compactly supported families.** For a jointly `C²` family `K` of
 Hamiltonians with compact support in `(a, y)`, the target derivatives `y ↦ dX_{K(a)}(y)` of the
