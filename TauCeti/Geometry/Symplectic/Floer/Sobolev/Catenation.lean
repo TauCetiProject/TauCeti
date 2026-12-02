@@ -381,7 +381,8 @@ private theorem index_floerSobolevOperator_loopInterpolation_eq_add
     hH₀per hXp hHp hHpper hy hyper hnd₀ hxp hxpper hndp
   rw [floerSobolevOperator_def] at hD₁ hD₂
   obtain ⟨R₀, hR₀⟩ :=
-    StripSobolev.exists_forall_ge_isFredholm_and_index_jetOperator_gluedCoeff_eq hM₁L hM₂L
+    StripSobolev.exists_forall_ge_isFredholm_and_index_jetOperator_gluedCoeff_eq
+      ENNReal.ofNat_ne_top hM₁L hM₂L
       (tendstoUniformlyOn_curry_floerJetCoeff_loopInterpolation_atTop ω J₀ Hm H₀ xm y)
       (tendstoUniformlyOn_curry_floerJetCoeff_loopInterpolation_atBot ω J₀ H₀ Hp y xp) hD₁ hD₂
   set R := max R₀ 1
