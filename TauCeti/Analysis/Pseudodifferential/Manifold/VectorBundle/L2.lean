@@ -69,11 +69,14 @@ value is then the extension of `P` applied to `f`. On smooth sections it is `P`
   domain of its realization `A` and `s ≥ 0`, `A y ∈ H^s(M; F)` exactly when `y ∈ H^{s + m}(M; E)`
   (`TauCeti.IsSectionClassicalElliptic.sectionChartSobolevRealization_apply_mem_range_iff`); in
   particular the kernel of `A` lies in every `H^s(M; E)`.
-* **Compositions.** The realization of the identity is the identity of `L²(E, μ)`
-  (`TauCeti.sectionChartSobolevRealization_one`), and for `Q : Γ(F) → Γ(G)` of order `m' ≥ 0` the
-  realization of `Q ∘ P` is the composite of the realizations on its domain `H^{m' + m}(M; E)`
-  (`TauCeti.sectionChartSobolevRealization_comp_apply`). If `P` is elliptic, this domain is exactly
-  the set of `f ∈ H^m(M; E)` with `P f ∈ H^{m'}(M; F)`
+* **Sums and compositions.** The realization of the identity is the identity of `L²(E, μ)`
+  (`TauCeti.sectionChartSobolevRealization_one`); with domain `H^r(M; E)` it still maps `f` to `f`
+  (`TauCeti.sectionChartSobolevRealization_id_apply`). The realization of a sum `P + R` is the sum
+  of the realizations on their common domain (`TauCeti.sectionChartSobolevRealization_add_apply`,
+  `TauCeti.sectionChartSobolevRealization_id_add_apply`). For `Q : Γ(F) → Γ(G)` of order
+  `m' ≥ 0`, the realization of `Q ∘ P` is the composite of the realizations on its domain
+  `H^{m' + m}(M; E)` (`TauCeti.sectionChartSobolevRealization_comp_apply`). If `P` is elliptic,
+  this domain is exactly the set of `f ∈ H^m(M; E)` with `P f ∈ H^{m'}(M; F)`
   (`TauCeti.IsSectionClassicalElliptic.mem_domain_sectionChartSobolevRealization_comp_iff`).
 * **Compact resolvent.** For `m > 0` the domain `H^m(M; E)` embeds compactly in `L²(E, μ)`
   (`TauCeti.isCompactOperator_sectionChartSobolevToLpSection`), so the realization of
@@ -112,9 +115,11 @@ the Laplacians of elliptic complexes, are developed.
   regularity in `L²`; with
   `ker_sectionChartSobolevRealization_subset_range_sectionChartSobolevToLpSection` in the same
   namespace, the regularity of the kernel.
-* `TauCeti.sectionChartSobolevRealization_one`, `TauCeti.sectionChartSobolevRealization_comp_apply`,
+* `TauCeti.sectionChartSobolevRealization_one`, `TauCeti.sectionChartSobolevRealization_id_apply`,
+  `TauCeti.sectionChartSobolevRealization_add_apply`,
+  `TauCeti.sectionChartSobolevRealization_comp_apply`,
   `TauCeti.IsSectionClassicalElliptic.mem_domain_sectionChartSobolevRealization_comp_iff`: the
-  realizations of the identity and of compositions.
+  realizations of the identity, of sums and of compositions.
 * `TauCeti.IsSectionClassicalElliptic.adjoint_sectionChartSobolevRealization`: the adjoint of the
   realization is the realization of the elliptic formal adjoint.
 * `TauCeti.IsSectionClassicalElliptic.isSelfAdjoint_sectionChartSobolevRealization`: a formally
@@ -452,7 +457,7 @@ theorem sectionChartSobolevRealization_one :
   set J₀ := sectionChartSobolevSpaceZeroEquivLpSection μ he ψ t ρ hρ b hμ hψ hρψ
   have hext : sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b 1 0 0 = 1 := by
     rw [Module.End.one_eq_id]
-    exact LinearMap.rangeClosureExtension_id_self
+    exact sectionChartSobolevExtension_id_self
   have hJ₀ (f : LpSection ℂ V E 2 μ) :
       sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ le_rfl (J₀.symm f) = f := by
     simp [J₀]
@@ -462,6 +467,80 @@ theorem sectionChartSobolevRealization_one :
   · rw [sectionChartSobolevRealization_apply hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ 1 le_rfl
       (y := ⟨f, hf⟩) (hJ₀ f), hext]
     simp [J₀]
+
+/-- **The realization of the identity on `H^r`.** With domain `H^r(M; E)`, `r ≥ 0`, the realization
+in `L²(E, μ)` of the identity operator of `Γ(E)` maps every `f` in its domain to `f`. -/
+@[simp]
+theorem sectionChartSobolevRealization_id_apply {r : ℝ} (hr : 0 ≤ r)
+    (f : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ LinearMap.id
+      hr).domain) :
+    sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ LinearMap.id hr f =
+      f := by
+  obtain ⟨x, hx⟩ := (mem_domain_sectionChartSobolevRealization_iff hμ he ψ t ρ hρ b hψ hρψ he ψ t
+    ρ hρ b hψ hρψ _ hr).1 f.property
+  rw [sectionChartSobolevRealization_apply hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ _ hr
+      (y := f) hx,
+    sectionChartSobolevExtension_id_eq_sectionChartSobolevInclusion hψ hρψ hr,
+    ← sectionChartSobolevToLpSection_apply, hx]
+
+/-- **The realization of a sum.** Let `P, R : Γ(E) → Γ(F)` be classical pseudodifferential
+operators of orders `m, m' ≤ r`, where `r ≥ 0`. The realizations in `L²` of `P + R`, `P` and `R`
+all have domain `H^r(M; E)`, and `(P + R) f = P f + R f` on it. -/
+theorem sectionChartSobolevRealization_add_apply
+    {R : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    {m' r : ℝ} (hr : 0 ≤ r) (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hR : R ∈ sectionClassicalPseudodifferentialOperators m') (hmr : m ≤ r) (hm'r : m' ≤ r)
+    (f : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ (P + R)
+      hr).domain) :
+    ∃ (hfP : (f : LpSection ℂ V E 2 μ) ∈ (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ
+        he' φ t' χ hχ b' hφ hχφ P hr).domain)
+      (hfR : (f : LpSection ℂ V E 2 μ) ∈ (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ
+        he' φ t' χ hχ b' hφ hχφ R hr).domain),
+      sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ (P + R) hr f =
+        sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P hr
+            ⟨f, hfP⟩ +
+          sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ R hr
+            ⟨f, hfR⟩ := by
+  obtain ⟨x, hx⟩ := (mem_domain_sectionChartSobolevRealization_iff hμ he ψ t ρ hρ b hψ hρψ he' φ t'
+    χ hχ b' hφ hχφ _ hr).1 f.property
+  have hfP : (f : LpSection ℂ V E 2 μ) ∈ (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ
+      he' φ t' χ hχ b' hφ hχφ P hr).domain := by
+    rw [← hx]
+    exact sectionChartSobolevToLpSection_mem_domain_sectionChartSobolevRealization hμ he ψ t ρ hρ b
+      hψ hρψ he' φ t' χ hχ b' hφ hχφ P hr x
+  have hfR : (f : LpSection ℂ V E 2 μ) ∈ (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ
+      he' φ t' χ hχ b' hφ hχφ R hr).domain := by
+    rw [← hx]
+    exact sectionChartSobolevToLpSection_mem_domain_sectionChartSobolevRealization hμ he ψ t ρ hρ b
+      hψ hρψ he' φ t' χ hχ b' hφ hχφ R hr x
+  refine ⟨hfP, hfR, ?_⟩
+  rw [sectionChartSobolevRealization_apply hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ _ hr
+      (y := f) hx,
+    sectionChartSobolevRealization_apply hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P hr
+      (y := ⟨f, hfP⟩) hx,
+    sectionChartSobolevRealization_apply hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ R hr
+      (y := ⟨f, hfR⟩) hx,
+    sectionChartSobolevExtension_add_of_mem hP hR hψ hρψ (by linarith) (by linarith),
+    add_apply, map_add]
+
+/-- **The realization of `1 + S`.** For a classical pseudodifferential operator `S : Γ(E) → Γ(E)`
+of order `r ≥ 0`, the realizations in `L²(E, μ)` of `1 + S` and of `S`, both with domain
+`H^r(M; E)`, satisfy `(1 + S) f = f + S f`. -/
+theorem sectionChartSobolevRealization_id_add_apply
+    {S : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} {r : ℝ}
+    (hr : 0 ≤ r) (hS : S ∈ sectionClassicalPseudodifferentialOperators r)
+    (f : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
+      (LinearMap.id + S) hr).domain) :
+    ∃ hf : (f : LpSection ℂ V E 2 μ) ∈ (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ
+        he ψ t ρ hρ b hψ hρψ S hr).domain,
+      sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
+          (LinearMap.id + S) hr f =
+        f + sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ S hr
+          ⟨f, hf⟩ := by
+  obtain ⟨hfid, hf, h⟩ := sectionChartSobolevRealization_add_apply hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ
+    hρ b hψ hρψ hr id_mem_sectionClassicalPseudodifferentialOperators hS hr le_rfl f
+  refine ⟨hf, ?_⟩
+  rw [h, sectionChartSobolevRealization_id_apply hμ he ψ t ρ hρ b hψ hρψ hr ⟨f, hfid⟩]
 
 section Comp
 
