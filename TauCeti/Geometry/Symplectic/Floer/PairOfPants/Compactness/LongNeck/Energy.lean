@@ -212,30 +212,6 @@ theorem setIntegral_floerEnergyDensity_add_sum_setIntegral_comp_endShift_le
     (fun z ↦ h₀.tames_almostComplexStructureAt_cappedComparisonAlmostComplex J hJ _ _ _)
     hfl hint hcurv harea _)
 
-/-- The energy densities of maps converging in `C¹` on an open set `S ⊆ U` converge locally
-uniformly there, for a perturbation whose components `z ↦ K_z(w)` are `C³` jointly on `U × M`:
-`TauCeti.SmoothTwoForm.tendstoLocallyUniformlyOn_floerEnergyDensity_of_mapsTo` in the closed
-manifold `M`, with the Hamiltonian vector fields continuous in every chart. -/
-private theorem tendstoLocallyUniformlyOn_floerEnergyDensity_of_contMDiffAt
-    (hω : ω.IsNondegenerate) {U : Set (ℝ × ℝ)} {K : ℝ × ℝ → M → ℂ → ℝ}
-    (hK : ∀ w, ∀ z ∈ U, ∀ x,
-      ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 3 (uncurry fun z x ↦ K z x w) (z, x))
-    (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : Injective e) {S : Set (ℝ × ℝ)}
-    (hS : IsOpen S) (hSU : S ⊆ U) {u : ℕ → ℝ × ℝ → M} {v : ℝ × ℝ → M}
-    (hu : ∀ n, MDifferentiableOn 𝓘(ℝ, ℝ × ℝ) I (u n) S) (hv : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v S)
-    (hconv : TendstoLocallyUniformlyOn (fun n ↦ e ∘ u n) (e ∘ v) atTop S)
-    (hdconv : ∀ α, TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (extChartAt I α ∘ u n))
-      (fderiv ℝ (extChartAt I α ∘ v)) atTop (S ∩ v ⁻¹' (extChartAt I α).source)) :
-    TendstoLocallyUniformlyOn
-      (fun n ↦ ω.floerEnergyDensity (fun z x ↦ K z x 1) (fun z x ↦ K z x Complex.I) (u n))
-      (ω.floerEnergyDensity (fun z x ↦ K z x 1) (fun z x ↦ K z x Complex.I) v) atTop S := by
-  have hX (w : ℂ) (α : M) := hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2)
-    (fun z hz x ↦ (hK w z hz x).of_le (by norm_num)) α
-  exact tendstoLocallyUniformlyOn_floerEnergyDensity_of_mapsTo isCompact_univ
-    (fun α _ ↦ (hX 1 α).continuousOn) (fun α _ ↦ (hX Complex.I α).continuousOn)
-    (fun x _ ↦ (he x).continuousAt.continuousWithinAt) he_inj.injOn hS hSU hu
-    (fun _ ↦ mapsTo_univ _ _) hv (mapsTo_univ _ _) hconv fun α _ ↦ hdconv α
-
 /-- **No energy is created at the long-neck end of the capped comparison family.** Under the
 hypotheses of
 `exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_subseq_off_finset_cappedComparison_longNeck`,
@@ -448,12 +424,12 @@ theorem
           hΩ'q ((hu _).of_le (by norm_num)) (hfl _) (hint _) (hcurv _) (harea _))
       (by
         rintro (_ | q)
-        · exact tendstoLocallyUniformlyOn_floerEnergyDensity_of_contMDiffAt hω
+        · exact hω.tendstoLocallyUniformlyOn_floerEnergyDensity_of_contMDiffAt
             (fun w z hz x ↦ contMDiffAt_uncurry_pairOfPantsPerturbation hH hHs hz x w) he he_inj
             (hΩ.sdiff Z.finite_toSet.isClosed) (sdiff_subset.trans (hΩT.trans (hD₀T.trans
               (preimage_truncation_subset_thricePuncturedSphereReal T))))
             (fun n ↦ ((hu (Φ n)).mdifferentiable (by simp)).mdifferentiableOn) hvC hv hvd
-        · exact tendstoLocallyUniformlyOn_floerEnergyDensity_of_contMDiffAt hω (U := univ)
+        · exact hω.tendstoLocallyUniformlyOn_floerEnergyDensity_of_contMDiffAt (U := univ)
             (fun w _ _ _ ↦ (contMDiff_cappedPerturbation_apply hH hHs 1 0 w).contMDiffAt) he
             he_inj ((hΩ' q).sdiff (Z' q).finite_toSet.isClosed) (subset_univ _)
             (fun n ↦ (((hu (Φ n)).comp (q.contDiff_realChart_endShift
