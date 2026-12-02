@@ -78,6 +78,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `mem_ker_trajectoryComparison_iff`: the kernel of the comparison map is the tangent space of the
   level slice.
+* `finrank_ker_add_one_add_of_surjective`: a surjection `Vp → ℝ × Vq` has a kernel of dimension
+  `ind p - 1 - ind q`.
 * `finrank_ker_trajectoryComparison_add`, `finrank_ker_trajectoryComparison`: where it is onto,
   its kernel has dimension `ind p - ind q - 1`.
 * `shortExact_trajectorySpaceOrientation`, `trajectorySpaceOrientation_eq_iff`: the orientation is
@@ -152,6 +154,20 @@ theorem mem_ker_trajectoryComparison_iff (hMS : hX.IsMorseSmale) (hf : IsMorse �
 
 end Comparison
 
+omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
+/-- **The dimension of the kernel of a surjection onto `ℝ × Vq`.** A linear map from the unstable
+directions `Vp` of a Morse chart at `p` onto `ℝ` times those `Vq` of a Morse chart at `q` has a
+kernel of dimension `ind p - 1 - ind q`. -/
+theorem finrank_ker_add_one_add_of_surjective
+    {G : ({i // φp.weight i < 0} → ℝ) →L[ℝ] ℝ × ({i // φq.weight i < 0} → ℝ)}
+    (hG : Surjective G) :
+    Module.finrank ℝ (LinearMap.ker G.toLinearMap) + (1 + manifoldMorseIndex 𝓘(ℝ, E) f q) =
+      manifoldMorseIndex 𝓘(ℝ, E) f p := by
+  have h := LinearMap.finrank_range_add_finrank_ker G.toLinearMap
+  rw [LinearMap.range_eq_top.2 hG, finrank_top, φq.finrank_prod_negativeWeight_fun,
+    φp.finrank_negativeWeight_fun] at h
+  omega
+
 /-- **The dimension of the kernel of the comparison map.** Where the comparison map is onto, as at
 every point of a trajectory between distinct critical points under the Morse–Smale condition
 (`TauCeti.IsAdaptedPseudoGradient.surjective_trajectoryComparison`), its kernel, the tangent space
@@ -159,11 +175,8 @@ of the space of trajectories, has dimension `ind p - 1 - ind q`. -/
 theorem finrank_ker_trajectoryComparison_add {y : M}
     (hC : Surjective (hX.trajectoryComparison φp φq y)) :
     Module.finrank ℝ (LinearMap.ker (hX.trajectoryComparison φp φq y).toLinearMap) +
-      (1 + manifoldMorseIndex 𝓘(ℝ, E) f q) = manifoldMorseIndex 𝓘(ℝ, E) f p := by
-  have h := LinearMap.finrank_range_add_finrank_ker (hX.trajectoryComparison φp φq y).toLinearMap
-  rw [LinearMap.range_eq_top.2 hC, finrank_top, φq.finrank_prod_negativeWeight_fun,
-    φp.finrank_negativeWeight_fun] at h
-  omega
+      (1 + manifoldMorseIndex 𝓘(ℝ, E) f q) = manifoldMorseIndex 𝓘(ℝ, E) f p :=
+  finrank_ker_add_one_add_of_surjective hC
 
 /-- **The dimension of the space of trajectories.** Where the comparison map is onto, its kernel
 has dimension `k` when `ind p = k + (1 + ind q)`. This is the dimension at which

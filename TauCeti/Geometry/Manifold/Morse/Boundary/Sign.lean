@@ -427,18 +427,18 @@ theorem surjective_trajectoryComparison (hMS : hX.IsMorseSmale) (hf : IsMorse �
     Submodule.subset_span (hX.mem_mtangentConeAt_of_isInvariant
       (Flow.isInvariant_unstableSet hX.flow p) hy.1)
   obtain ⟨v₀, hv₀⟩ := (Set.ext_iff.1 (hX.range_unstableFrame hφp hf hy.1) (X y)).2 hXu
-  have hN₀ : hX.stableNormal φq y (hX.unstableFrame φp y v₀) = 0 := by
-    rw [hv₀]
-    exact (stableNormal_eq_zero_iff hφq hy.2 _).2 (Submodule.subset_span
+  have hN₀ : hX.stableNormal φq y (X y) = 0 :=
+    (stableNormal_eq_zero_iff hφq hy.2 _).2 (Submodule.subset_span
       (hX.mem_mtangentConeAt_of_isInvariant (Flow.isInvariant_stableSet hX.flow q) hy.2))
   have hd₀ : mvfderiv 𝓘(ℝ, E) f y (X y) ≠ 0 := (hX.mvfderiv_apply_lt_zero y
     (hX.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet hpq hy)).ne
   -- Correct the derivative of `f` along the velocity.
   set c := (t - mvfderiv 𝓘(ℝ, E) f y (hX.unstableFrame φp y v)) / mvfderiv 𝓘(ℝ, E) f y (X y)
   refine ⟨v + c • v₀, ?_⟩
-  rw [trajectoryComparison_apply, map_add, map_smul, map_add, map_smul, map_add, map_smul, hN,
-    hN₀, smul_zero, add_zero, hv₀, smul_eq_mul, Prod.mk.injEq]
-  exact ⟨by rw [div_mul_cancel₀ _ hd₀]; ring, rfl⟩
+  simp only [trajectoryComparison_apply, map_add, map_smul, hN, hv₀, hN₀, Prod.smul_mk,
+    Prod.mk_add_mk, smul_zero, add_zero, smul_eq_mul, Prod.mk.injEq, and_true]
+  rw [div_mul_cancel₀ _ hd₀]
+  ring
 
 /-- **The comparison map is an isomorphism along a trajectory.** Let `X` be a Morse–Smale
 pseudo-gradient adapted to a Morse function, and `p`, `q` critical points with

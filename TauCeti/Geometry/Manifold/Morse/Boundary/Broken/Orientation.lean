@@ -138,11 +138,7 @@ theorem finrank_ker_prodMap_comp_trajectoryComparison
     finrank ℝ (LinearMap.ker (((ContinuousLinearMap.id ℝ ℝ).prodMap
       ((hX.stableNormal φq z₀).comp (hX.unstableFrame φr z₀))).comp
         (hX.trajectoryComparison φp φr y₀)).toLinearMap) = 1 := by
-  have hrk := LinearMap.finrank_range_add_finrank_ker (((ContinuousLinearMap.id ℝ ℝ).prodMap
-    ((hX.stableNormal φq z₀).comp (hX.unstableFrame φr z₀))).comp
-      (hX.trajectoryComparison φp φr y₀)).toLinearMap
-  rw [LinearMap.range_eq_top.2 hG, finrank_top, φq.finrank_prod_negativeWeight_fun,
-    φp.finrank_negativeWeight_fun] at hrk
+  have := finrank_ker_add_one_add_of_surjective hG
   omega
 
 /-- **The orientation at a broken trajectory.** Let `X` be Morse–Smale and `p`, `r`, `q` critical
