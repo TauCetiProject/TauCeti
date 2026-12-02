@@ -8,6 +8,8 @@ module
 public import Mathlib.RingTheory.Conductor
 public import Mathlib.RingTheory.DedekindDomain.Different
 public import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
+import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
+import Mathlib.FieldTheory.Separable
 
 /-!
 # The different of a monogenic extension
@@ -30,17 +32,38 @@ Mathlib supplies the general identity
 
 which holds for any `x` generating `L` over `K`, monogenic or not. The order conductor measures
 exactly the failure of `A[x]` to be all of `B`, so the monogenic hypothesis is precisely the
-statement that it is the unit ideal (`conductor_eq_top_of_adjoin_eq_top`). This file records the
-resulting closed form; it reproves neither half.
+statement that it is the unit ideal (`conductor_eq_top_of_adjoin_eq_top`,
+`conductor_eq_top_iff_adjoin_eq_top`). Conversely, because `differentIdeal A B ≠ ⊥` in a finite
+separable extension, whenever an ideal `(f'(x))` for some `f ∈ A[X]` with `f(x) = 0` divides
+`differentIdeal A B`, the chain
+`differentIdeal A B ∣ conductor A x * differentIdeal A B = (p'(x)) ∣ (f'(x)) ∣ differentIdeal A B`
+forces `conductor A x = ⊤` (hence `B = A[x]`) and `differentIdeal A B = (f'(x))`.
 
-Only the *ring* generation hypothesis `Algebra.adjoin A {x} = ⊤` is needed. Mathlib's identity
-also asks that `x` generate `L` over `K`, but in this setting that follows: `L` is the fraction
-field of `B = A[x]`, so every element of `L` is a ratio of two polynomials in `x`
-(`TauCeti.IntermediateField.adjoin_eq_top_of_algebra_adjoin_eq_top`).
+Only the *ring* generation hypothesis `Algebra.adjoin A {x} = ⊤` is needed for the forward
+direction. Mathlib's identity also asks that `x` generate `L` over `K`, but in this setting that
+follows: `L` is the fraction field of `B = A[x]`, so every element of `L` is a ratio of two
+polynomials in `x` (`TauCeti.IntermediateField.adjoin_eq_top_of_algebra_adjoin_eq_top`).
 
 ## Main results
 
-* `TauCeti.differentIdeal_eq_span_aeval_derivative_minpoly`: the closed form.
+* `TauCeti.differentIdeal_eq_span_aeval_derivative_minpoly`: if `B = A[x]`, then
+  `differentIdeal A B = Ideal.span {aeval x (derivative (minpoly A x))}`.
+* `TauCeti.differentIdeal_eq_span_and_adjoin_eq_top_of_dvd`: if `x` generates `L / K`, `f ∈ A[X]`
+  has root `x`, and `Ideal.span {aeval x f.derivative} ∣ differentIdeal A B`, then
+  `differentIdeal A B = Ideal.span {aeval x f.derivative}` and `Algebra.adjoin A {x} = ⊤`.
+* `TauCeti.span_aeval_derivative_minpoly_dvd_differentIdeal_iff`: for a primitive element `x : B`,
+  `Ideal.span {aeval x (derivative (minpoly A x))} ∣ differentIdeal A B ↔ Algebra.adjoin A {x} = ⊤`.
+* `TauCeti.differentIdeal_eq_span_aeval_derivative_minpoly_iff`: for a primitive element `x : B`,
+  `differentIdeal A B = Ideal.span {aeval x (derivative (minpoly A x))} ↔ Algebra.adjoin A {x} = ⊤`.
+
+## Provenance
+
+`TauCeti.differentIdeal_eq_span_and_adjoin_eq_top_of_dvd` is adapted from
+`New.differentIdeal_eq_span_of_dvd` in
+`grh/src/Lib/General/NumberTheory/EmbeddingsAndDifferent.lean` of `lsernau/grh-lean`
+(https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+Apache 2.0, Copyright 2026 Anthropic, PBC), generalized from number fields (`CharZero A`,
+`B = 𝓞 L`) to arbitrary finite separable extensions of integrally closed domains.
 
 ## References
 
@@ -76,6 +99,65 @@ theorem differentIdeal_eq_span_aeval_derivative_minpoly (x : B)
     exact TauCeti.IntermediateField.adjoin_eq_top_of_algebra_adjoin_eq_top hx
   rw [← conductor_mul_differentIdeal A K L x hK, conductor_eq_top_of_adjoin_eq_top hx,
     Ideal.top_mul]
+
+include K L in
+/-- **Divisibility criterion for monogenicity and the different.** Let `x : B` generate `L` over
+`K`, and let `f ∈ A[X]` satisfy `aeval x f = 0`. If `(f'(x))` divides `differentIdeal A B`, then
+`differentIdeal A B = (f'(x))` and `B = A[x]`. -/
+theorem differentIdeal_eq_span_and_adjoin_eq_top_of_dvd {x : B}
+    (hx : Algebra.adjoin K {algebraMap B L x} = ⊤) {f : A[X]} (hf : aeval x f = 0)
+    (hdvd : Ideal.span {aeval x f.derivative} ∣ differentIdeal A B) :
+    differentIdeal A B = Ideal.span {aeval x f.derivative} ∧ Algebra.adjoin A {x} = ⊤ := by
+  have hx_int : IsIntegral A x := IsIntegralClosure.isIntegral A L x
+  have hne : differentIdeal A B ≠ ⊥ := by
+    intro hbot
+    have hzero : aeval x (minpoly A x).derivative = 0 :=
+      Ideal.span_singleton_eq_bot.mp <| by
+        rw [← conductor_mul_differentIdeal A K L x hx, hbot, Ideal.mul_bot]
+    have hsep : (minpoly K (algebraMap B L x)).Separable :=
+      Algebra.IsSeparable.isSeparable K (algebraMap B L x)
+    have hmap : (minpoly A x).map (algebraMap A K) = minpoly K (algebraMap B L x) :=
+      (minpoly.isIntegrallyClosed_eq_field_fractions K L hx_int).symm
+    have hne0 : aeval (algebraMap B L x) (minpoly K (algebraMap B L x)).derivative ≠ 0 :=
+      hsep.aeval_derivative_ne_zero (minpoly.aeval K _)
+    apply hne0
+    rw [← hmap, derivative_map, aeval_map_algebraMap, aeval_algebraMap_apply, hzero]
+    exact map_zero _
+  obtain ⟨g, rfl⟩ : minpoly A x ∣ f := minpoly.isIntegrallyClosed_dvd hx_int hf
+  have hderiv : aeval x (minpoly A x * g).derivative =
+      aeval x (minpoly A x).derivative * aeval x g := by
+    rw [derivative_mul, map_add, map_mul, map_mul]
+    rw [minpoly.aeval, zero_mul, add_zero]
+  have hmul : conductor A x * differentIdeal A B ∣
+      Ideal.span {aeval x (minpoly A x * g).derivative} := by
+    rw [conductor_mul_differentIdeal A K L x hx, hderiv, ← Ideal.span_singleton_mul_span_singleton]
+    exact dvd_mul_right _ _
+  have hcond : conductor A x * differentIdeal A B = differentIdeal A B :=
+    (hmul.trans hdvd).antisymm (dvd_mul_left _ _)
+  have htop : conductor A x = ⊤ := by simpa [hne] using hcond
+  rw [hcond] at hmul
+  exact ⟨hmul.antisymm hdvd, conductor_eq_top_iff_adjoin_eq_top.mp htop⟩
+
+include K L in
+/-- For a primitive element `x : B` of `L / K`, `(p'(x))` divides `differentIdeal A B` if and only
+if `B = A[x]`, where `p = minpoly A x`. -/
+theorem span_aeval_derivative_minpoly_dvd_differentIdeal_iff {x : B}
+    (hx : Algebra.adjoin K {algebraMap B L x} = ⊤) :
+    Ideal.span {aeval x (derivative (minpoly A x))} ∣ differentIdeal A B ↔
+      Algebra.adjoin A {x} = ⊤ :=
+  ⟨fun h ↦ (differentIdeal_eq_span_and_adjoin_eq_top_of_dvd A K L B hx (minpoly.aeval A x) h).2,
+    fun h ↦ (differentIdeal_eq_span_aeval_derivative_minpoly A K L B x h).symm ▸ dvd_rfl⟩
+
+include K L in
+/-- **Characterization of monogenicity by the different.** For a primitive element `x : B` of
+`L / K`, `differentIdeal A B = Ideal.span {aeval x (derivative (minpoly A x))}` if and only if
+`B = A[x]`. -/
+theorem differentIdeal_eq_span_aeval_derivative_minpoly_iff {x : B}
+    (hx : Algebra.adjoin K {algebraMap B L x} = ⊤) :
+    differentIdeal A B = Ideal.span {aeval x (derivative (minpoly A x))} ↔
+      Algebra.adjoin A {x} = ⊤ :=
+  ⟨fun h ↦ (span_aeval_derivative_minpoly_dvd_differentIdeal_iff A K L B hx).mp (h ▸ dvd_rfl),
+    differentIdeal_eq_span_aeval_derivative_minpoly A K L B x⟩
 
 end TauCeti
 
