@@ -31,7 +31,9 @@ embeddings (`TauCeti.HasHomotopyLiftingProperty.of_isOpenEmbedding`), and a map 
 (`TauCeti.HasHomotopyLiftingProperty.exists_path_lift`), from fibre to fibre
 (`TauCeti.HasHomotopyLiftingProperty.exists_path_lift_fiber`), so that a point of the total space
 over the path component of `b` is joined to the fibre over `b`
-(`TauCeti.HasHomotopyLiftingProperty.exists_joined_of_joined`). By uniqueness of lifts, a covering
+(`TauCeti.HasHomotopyLiftingProperty.exists_joined_of_joined`). Over a base contracted onto a
+point, it has a section through the path component of every point of the fibre over that point
+(`TauCeti.HasHomotopyLiftingProperty.exists_section`). By uniqueness of lifts, a covering
 map also lifts a free homotopy of loops to a free homotopy of loops starting at any loop lifting the
 first loop (`IsCoveringMap.exists_lift_freeHomotopy`).
 
@@ -97,6 +99,21 @@ path-connected space, every point of the total space is joined to a point of the
 theorem HasHomotopyLiftingProperty.exists_joined [Nonempty A] [PathConnectedSpace B]
     (h : HasHomotopyLiftingProperty p A) (b : B) (y : E) : ∃ x : p ⁻¹' {b}, Joined (x : E) y :=
   h.exists_joined_of_joined (PathConnectedSpace.joined _ _)
+
+/-- **Sections over a base contracted onto a point.** Let `p : E → B` have the homotopy lifting
+property with respect to `B` itself, and let `H` be a homotopy from the constant map at `b` to the
+identity of `B` that keeps `b` fixed. Then every point `e` over `b` is joined, inside the fibre over
+`b`, to the value at `b` of a continuous section `s` of `p`: lift `H` starting at the constant map
+at `e`, and take its end. -/
+theorem HasHomotopyLiftingProperty.exists_section (h : HasHomotopyLiftingProperty p B) {b : B}
+    (H : (ContinuousMap.const B b).Homotopy (ContinuousMap.id B)) (hb : ∀ t, H (t, b) = b)
+    {e : E} (he : p e = b) :
+    ∃ s : C(B, E), p ∘ s = id ∧ JoinedIn (p ⁻¹' {b}) e (s b) := by
+  obtain ⟨G, hG, hG₀⟩ := h (.const B e) H.toContinuousMap fun a ↦ (H.apply_zero a).trans he.symm
+  have hpG (t : I) (x : B) : p (G (t, x)) = H (t, x) := congrFun hG (t, x)
+  refine ⟨⟨fun x ↦ G (1, x), by fun_prop⟩, funext fun x ↦ (hpG 1 x).trans (H.apply_one x),
+    ⟨⟨fun t ↦ G (t, b), by fun_prop⟩, hG₀ b, rfl⟩, fun t ↦ ?_⟩
+  exact (hpG t b).trans (hb t)
 
 /-- A map with the homotopy lifting property with respect to a nonempty space, from a nonempty
 space onto a path-connected space, is surjective. -/
