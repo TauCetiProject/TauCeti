@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Complex.Exponential
 public import TauCeti.Analysis.Analytic.MultiIndex.TaylorCoeff
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import TauCeti.Analysis.Normed.Ring.InfiniteSum
+import TauCeti.Analysis.SpecialFunctions.Exponential.MulPow
 
 /-!
 # Taylor coefficients of exponential monomials
@@ -31,12 +32,12 @@ interpolation points are integer combinations of these, and their arithmetic is 
 this formula.
 
 The terms with `j > τ v` vanish, since then `(τ v).choose j = 0`; the truncated subtraction
-`τ v - j` therefore never matters.
+`τ v - j` therefore never matters. The one-variable expansion of
+`(a + t) ^ τ * exp (w * t)` in powers of `t` is `TauCeti.hasSum_add_pow_mul_exp`, over any complete
+normed field.
 
 ## Main results
 
-* `TauCeti.hasSum_add_pow_mul_cexp` and `TauCeti.summable_norm_add_pow_mul_cexp`: the
-  everywhere absolutely convergent expansion of `(a + t) ^ τ * exp (w * t)` in powers of `t`.
 * `TauCeti.mvTaylorCoeff_prod_pow_mul_cexp`: the Taylor coefficients of an exponential monomial.
 * `TauCeti.summable_norm_mvTaylorCoeff_prod_pow_mul_cexp` and
   `TauCeti.hasSum_mvTaylorCoeff_prod_pow_mul_cexp`: its expansion about any point converges
@@ -65,59 +66,6 @@ open scoped NNReal
 
 namespace TauCeti
 
-/-! ### One variable -/
-
-section OneVariable
-
-/-- The `k`-th term of the Cauchy product of the binomial expansion of `(a + t) ^ τ` and the
-exponential series of `exp (w * t)` is the `k`-th term of the expansion of their product. -/
-private theorem sum_range_choose_mul_pow_mul_div_factorial (τ : ℕ) (a w t : ℂ) (k : ℕ) :
-    ∑ j ∈ range (k + 1), ((τ.choose j : ℂ) * a ^ (τ - j) * t ^ j) *
-        ((w * t) ^ (k - j) / (k - j)!) =
-      (∑ j ∈ range (k + 1), (τ.choose j : ℂ) * a ^ (τ - j) * (w ^ (k - j) / (k - j)!)) *
-        t ^ k := by
-  rw [sum_mul]
-  refine sum_congr rfl fun j hj ↦ ?_
-  rw [← pow_mul_pow_sub t (Nat.lt_succ_iff.1 (mem_range.1 hj)), mul_pow]
-  ring
-
-/-- The binomial expansion of `(a + t) ^ τ` as an absolutely summable series in `j`. -/
-private theorem hasSum_choose_mul_pow (τ : ℕ) (a t : ℂ) :
-    HasSum (fun j ↦ (τ.choose j : ℂ) * a ^ (τ - j) * t ^ j) ((a + t) ^ τ) ∧
-      Summable fun j ↦ ‖(τ.choose j : ℂ) * a ^ (τ - j) * t ^ j‖ := by
-  have h0 : ∀ j ∉ range (τ + 1), (τ.choose j : ℂ) * a ^ (τ - j) * t ^ j = 0 := fun j hj ↦ by
-    rw [choose_eq_zero_of_lt (by simpa using hj)]
-    simp
-  have hsum : ∑ j ∈ range (τ + 1), (τ.choose j : ℂ) * a ^ (τ - j) * t ^ j = (a + t) ^ τ := by
-    rw [add_comm a t, add_pow]
-    exact sum_congr rfl fun j _ ↦ by ring
-  exact ⟨hsum ▸ hasSum_sum_of_ne_finset_zero h0,
-    summable_of_ne_finset_zero (s := range (τ + 1)) fun j hj ↦ by simp [h0 j hj]⟩
-
-/-- **Expansion of a polynomial times an exponential in one variable**: for all `a w t : ℂ`,
-`(a + t) ^ τ * exp (w * t)` is the sum over `k` of
-`(∑ j ≤ k, (τ choose j) * a ^ (τ - j) * w ^ (k - j) / (k - j)!) * t ^ k`. -/
-theorem hasSum_add_pow_mul_cexp (τ : ℕ) (a w t : ℂ) :
-    HasSum (fun k ↦ (∑ j ∈ range (k + 1),
-        (τ.choose j : ℂ) * a ^ (τ - j) * (w ^ (k - j) / (k - j)!)) * t ^ k)
-      ((a + t) ^ τ * Complex.exp (w * t)) := by
-  obtain ⟨hf, hfn⟩ := hasSum_choose_mul_pow τ a t
-  have hg := NormedSpace.expSeries_div_hasSum_exp (w * t)
-  rw [← Complex.exp_eq_exp_ℂ] at hg
-  simpa only [sum_range_choose_mul_pow_mul_div_factorial, hf.tsum_eq, hg.tsum_eq] using
-    hasSum_sum_range_mul_of_summable_norm hfn (NormedSpace.norm_expSeries_div_summable (w * t))
-
-/-- The expansion of `(a + t) ^ τ * exp (w * t)` in powers of `t` converges absolutely for every
-`t : ℂ`. -/
-theorem summable_norm_add_pow_mul_cexp (τ : ℕ) (a w t : ℂ) :
-    Summable fun k ↦ ‖(∑ j ∈ range (k + 1),
-        (τ.choose j : ℂ) * a ^ (τ - j) * (w ^ (k - j) / (k - j)!)) * t ^ k‖ := by
-  simpa only [sum_range_choose_mul_pow_mul_div_factorial] using
-    summable_norm_sum_mul_range_of_summable_norm (hasSum_choose_mul_pow τ a t).2
-      (NormedSpace.norm_expSeries_div_summable (w * t))
-
-end OneVariable
-
 /-! ### Exponential monomials -/
 
 section Monomial
@@ -141,8 +89,10 @@ private theorem hasSum_prod_pow_mul_cexp (τ : ι → ℕ) (w ξ y : ι → ℂ)
           ((τ v).choose j : ℂ) * ξ v ^ (τ v - j) * (w v ^ (σ v - j) / (σ v - j)!)))
       ((∏ v, (ξ + y) v ^ τ v) * Complex.exp (∑ v, w v * (ξ + y) v)) := by
   rw [prod_pow_mul_cexp_add]
-  refine ((hasSum_prod_of_summable_norm (fun v ↦ hasSum_add_pow_mul_cexp (τ v) (ξ v) (w v) (y v))
-    fun v ↦ summable_norm_add_pow_mul_cexp (τ v) (ξ v) (w v) (y v)).mul_left _).congr_fun
+  refine ((hasSum_prod_of_summable_norm (fun v ↦ by
+      rw [Complex.exp_eq_exp_ℂ]
+      exact hasSum_add_pow_mul_exp (τ v) (ξ v) (w v) (y v))
+    fun v ↦ summable_norm_add_pow_mul_exp (τ v) (ξ v) (w v) (y v)).mul_left _).congr_fun
     fun σ ↦ ?_
   simp only [smul_eq_mul, prod_mul_distrib]
   ring
@@ -155,7 +105,7 @@ private theorem summable_norm_prod_pow_mul_cexp (τ : ι → ℕ) (w ξ : ι →
           ((τ v).choose j : ℂ) * ξ v ^ (τ v - j) * (w v ^ (σ v - j) / (σ v - j)!)‖ *
         (ρ : ℝ) ^ (∑ v, σ v) := by
   refine ((summable_norm_prod_of_summable_norm fun v ↦
-    summable_norm_add_pow_mul_cexp (τ v) (ξ v) (w v) (ρ : ℂ)).mul_left
+    summable_norm_add_pow_mul_exp (τ v) (ξ v) (w v) (ρ : ℂ)).mul_left
       ‖Complex.exp (∑ v, w v * ξ v)‖).congr fun σ ↦ ?_
   simp only [norm_mul, norm_prod, norm_pow, Complex.norm_real, NNReal.norm_eq, prod_mul_distrib,
     prod_pow_eq_pow_sum]

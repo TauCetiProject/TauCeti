@@ -170,7 +170,7 @@ theorem millerAction_mul (μ ω : ℂ) (g h : MillerGroup) (f : ℂ → ℂ) :
 theorem hasSum_millerAction_monomial (μ ω : ℂ) (g : MillerGroup) (k : ℕ) (z : ℂ) :
     HasSum (fun l ↦ millerMatrixElement μ ω l k g * z ^ l)
       (millerAction μ ω g (fun z ↦ z ^ k) z) := by
-  have h := (hasSum_exp_mul_mul_add_pow k g.c (μ * g.b) z).mul_left
+  have h := (hasSum_add_pow_mul_exp_min k g.c (μ * g.b) z).mul_left
     (exp (μ * g.a + (k - ω) * g.τ))
   rw [← Complex.exp_eq_exp_ℂ] at h
   have he : exp (μ * (g.b * z + g.a) - ω * g.τ) * (exp g.τ * z + exp g.τ * g.c) ^ k =
@@ -181,9 +181,10 @@ theorem hasSum_millerAction_monomial (μ ω : ℂ) (g : MillerGroup) (k : ℕ) (
     ring
   rw [millerAction_def, he]
   convert h using 1
-  funext l
-  rw [millerMatrixElement_def]
-  ring
+  · funext l
+    simp only [millerMatrixElement_def, mul_div_assoc]
+    ring
+  · ring
 
 /-- **Laguerre form** (Miller (4.26)): for `c ≠ 0`,
 `B_{lk}(g) = e^{μa + (k-ω)τ} c^{k-l} L_l^{(k-l)}(-μbc)`. -/
@@ -217,9 +218,12 @@ private noncomputable def millerCoefficientMajorant (j l : ℕ) (c b : ℝ) : �
 private theorem hasSum_millerCoefficientMajorant (j : ℕ) (c b R : ℝ) :
     HasSum (fun l ↦ millerCoefficientMajorant j l c b * R ^ l)
       (Real.exp (b * R) * (R + c) ^ j) := by
-  have h := hasSum_exp_mul_mul_add_pow j c b R
+  have h := hasSum_add_pow_mul_exp_min j c b R
   rw [← Real.exp_eq_exp_ℝ] at h
-  simpa only [millerCoefficientMajorant] using h
+  convert h using 1
+  · funext l
+    simp only [millerCoefficientMajorant, mul_div_assoc]
+  · ring
 
 /-- The exponential and finite polynomial factors give a bound on each matrix element. -/
 private theorem norm_millerMatrixElement_le_majorant (μ ω : ℂ) (g : MillerGroup) (l j : ℕ) :

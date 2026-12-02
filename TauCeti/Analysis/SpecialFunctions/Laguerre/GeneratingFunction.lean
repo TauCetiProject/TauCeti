@@ -20,7 +20,7 @@ For natural numbers `k` and `l`, the Laguerre polynomial `L_l^{(k-l)}` has the b
 (`Polynomial.eval_laguerre_natCast_sub`), which makes sense also for `l > k`, where the parameter
 `k - l` is a negative integer. The product of `e^{uz}` with `(z + c)^k` has the Cauchy-product
 coefficients `∑_{s ≤ min(k, l)} C(k, s) c^{k-s} u^{l-s} / (l - s)!`
-(`TauCeti.hasSum_exp_mul_mul_add_pow`), and at `c = 1`, `u = -x` this gives the generating
+(`TauCeti.hasSum_add_pow_mul_exp_min`), and at `c = 1`, `u = -x` this gives the generating
 function `e^{-xz} (1 + z)^m = ∑ₙ L_n^{(m-n)}(x) zⁿ` (Miller, *Lie Theory and Special
 Functions*, §4-2 (4.27), p. 87; Wawrzyńczyk (12.2.1), p. 429).
 
@@ -43,9 +43,9 @@ all complex `x` and `z` (Miller (4.27); Wawrzyńczyk (12.2.1)). -/
 theorem hasSum_laguerre_generating (m : ℕ) (x z : ℂ) :
     HasSum (fun n : ℕ ↦ (laguerre ((m : ℂ) - n) n).eval x * z ^ n)
       (Complex.exp (-x * z) * (1 + z) ^ m) := by
-  have h := TauCeti.hasSum_exp_mul_mul_add_pow m 1 (-x) z
-  rw [← Complex.exp_eq_exp_ℂ, add_comm z 1] at h
+  have h := TauCeti.hasSum_add_pow_mul_exp_min m 1 (-x) z
+  rw [← Complex.exp_eq_exp_ℂ, mul_comm ((1 + z) ^ m)] at h
   refine h.congr_fun fun n ↦ ?_
-  simp [eval_laguerre_natCast_sub]
+  simp [eval_laguerre_natCast_sub, mul_div_assoc]
 
 end Polynomial
