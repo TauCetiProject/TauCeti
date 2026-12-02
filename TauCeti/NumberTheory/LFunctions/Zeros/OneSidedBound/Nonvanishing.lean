@@ -44,9 +44,9 @@ theorem LFunction_ne_zero_of_eventually_primeRemainder_le {q : ℕ} [NeZero q] {
   intro d hd hda
   exact ⟨ha₈ hd hda, ((ZMod.isUnit_iff_coprime d q).mp (hda ▸ ha)).symm⟩
 
-/-- At a positive multiple `q` of `18480`, zero-freeness right of the critical line needs
-one-sided remainder bounds only for the parameters of modulus `q`. The twisting prime is
-chosen from the class `q / 2 - 1` for the height of the point being tested. -/
+/-- At a positive multiple `q` of `18480`, one-sided remainder bounds for the parameters of
+modulus `q` imply zero-freeness right of the critical line for every Dirichlet character
+of modulus `q`. -/
 theorem forall_zeroFreeRightOf_LFunction_of_primeRemainder_le_at_level {q : ℕ} [NeZero q]
     (hq : 18480 ∣ q)
     (hR : ∀ (P : Parameters), P.q₀ = q → ∀ ε : ℝ, 0 < ε →
