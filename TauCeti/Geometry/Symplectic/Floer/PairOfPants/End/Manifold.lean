@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.Floer.Chart
 public import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pullback
 import Mathlib.Analysis.Convex.PathConnected
@@ -51,6 +52,10 @@ over `(a, ∞) × [0, 1]` with `a ≥ max T₀ 0` is at most the energy of `u` o
 reading fixes `t = 0`, `1`-periodic orbits of `H_q` isolated at `t = 0` give `1`-periodic orbits
 of `H'_q` isolated at `t = 0`
 (`TauCeti.SmoothTwoForm.forall_mem_periodicSolutions_positiveEndHamiltonian_eventually_eq`).
+Read in the charts of `M`, the data `H'_q` and `J_q(±t)` of the positive end chart are as smooth as
+those of the end (`TauCeti.Floer.contDiffOn_almostComplexInChartAt_endSign_mul`, and in the
+namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
+`contDiffOn_hamiltonianVectorFieldInChartAt_positiveEndHamiltonian`).
 
 **Orbits and convergence at the ends.** Applying the manifold half-cylinder theorems of
 `TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Manifold` to `u ∘ φ'_q` gives, at a fixed end `q`:
@@ -291,7 +296,34 @@ private theorem mem_periodicSolutions_and_tendstoUniformly_endChart_of_positiveE
 variable [FiniteDimensional ℝ E] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   [FiniteDimensional ℝ F] {e : M → F}
 
+/-- Reading a family of structures `J(t)` with the time `±t` of the end `q`, as in the positive end
+chart, keeps it `Cⁿ` in the charts of `M`. -/
+theorem _root_.TauCeti.Floer.contDiffOn_almostComplexInChartAt_endSign_mul {n : WithTop ℕ∞}
+    {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} (q : Puncture) {α : M}
+    (hJ : ContDiffOn ℝ n (almostComplexInChartAt I α fun z : ℝ × ℝ ↦ J z.2)
+      (univ ×ˢ (extChartAt I α).target)) :
+    ContDiffOn ℝ n (almostComplexInChartAt I α fun z : ℝ × ℝ ↦ J (q.endSign * z.2))
+      (univ ×ˢ (extChartAt I α).target) :=
+  (hJ.comp (((contDiff_fst.comp contDiff_fst).prodMk
+    (contDiff_const.mul (contDiff_snd.comp contDiff_fst))).prodMk contDiff_snd).contDiffOn
+    (s := univ ×ˢ (extChartAt I α).target) fun _ hp ↦ ⟨mem_univ _, hp.2⟩).congr fun p _ ↦
+      almostComplexInChartAt_comp (J := fun z : ℝ × ℝ ↦ J z.2)
+        (fun z : ℝ × ℝ ↦ (z.1, q.endSign * z.2)) p
+
 namespace IsNondegenerate
+
+/-- The Hamiltonian vector field of the positive end Hamiltonian `H'_q(t)` of a `C^(n+1)` end
+Hamiltonian `H_q`, read in the chart at `α`, is `Cⁿ`. -/
+theorem contDiffOn_hamiltonianVectorFieldInChartAt_positiveEndHamiltonian
+    (hω : ω.IsNondegenerate) {q : Puncture} {n : ℕ∞}
+    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (n + 1) (uncurry (H q))) (s : Set (ℝ × ℝ))
+    (α : M) :
+    ContDiffOn ℝ n
+      (ω.hamiltonianVectorFieldInChartAt α fun z : ℝ × ℝ ↦ positiveEndHamiltonian H q z.2)
+      (s ×ˢ (extChartAt I α).target) :=
+  hω.contDiffOn_hamiltonianVectorFieldInChartAt (fun _ _ _ ↦
+    ((contMDiff_uncurry_positiveEndHamiltonian hHs).comp
+      ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)).contMDiffAt) α
 
 /-! #### Breaking off periodic orbits along sequences -/
 

@@ -41,11 +41,12 @@ If moreover the end Hamiltonian is `C⁴` with nondegenerate `1`-periodic orbits
 structures are `C³` in the charts of `M`, the end loops of `v` converge to a single orbit along the
 whole end, with no bound on the derivative of `v` assumed. Read through `A` and the positive end
 chart, `v` is a `C¹` finite-energy Floer half-cylinder with cylindrical data; elliptic regularity
-(`TauCeti.SmoothTwoForm.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv`) makes it `C³`, so
-finite energy bounds its derivative (`exists_forall_norm_fderiv_comp_le_of_floer`), and a
-half-cylinder of bounded derivative converges to an isolated orbit
-(`exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_of_isolated`). This applies to the
-limits of compactness arguments, which are only known to be `C¹` off their bubbling points.
+(`TauCeti.SmoothTwoForm.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv`) makes it `C³`, and a
+`C³` finite-energy half-cylinder with cylindrical data converges to an isolated orbit
+(`exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_of_cylindrical_of_isolated`); the
+orbits of the positive end Hamiltonian are isolated because those of the end Hamiltonian are
+nondegenerate. This applies to the limits of compactness arguments, which are only known to be `C¹`
+off their bubbling points.
 
 The Floer cylinders that break off along the ends between a sequence of solutions and its limit
 are not treated here.
@@ -58,13 +59,14 @@ In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
   solution defined along the end of a puncture `q` read through an affine map `A(w) = c + a w`,
   `a ≠ 0`, in a closed manifold breaks off a `1`-periodic orbit there. Both theorems below are
   instances of it, and so is the output end recentred at `c` (`a = 1`, `q = ∞`).
-* `exists_mem_periodicSolutions_tendstoUniformly_realChart_add_mul_endChart_atTop`: under `C⁴`
-  and `C³` regularity of the end data and nondegeneracy of the orbits, the end loops of such a
-  solution converge along the whole end to a single `1`-periodic orbit.
 * `exists_mem_periodicSolutions_tendstoUniformly_realChart_add_mul_cylindricalEndLift_of_floer` and
   `exists_mem_periodicSolutions_tendstoUniformly_endChart_inf_of_floer`: a finite-energy solution
   defined along an input end, respectively the output end, of a sphere with moving input ends in a
   closed manifold breaks off a `1`-periodic orbit there.
+* `exists_mem_periodicSolutions_tendstoUniformly_realChart_add_mul_endChart_atTop`: under `C⁴`
+  and `C³` regularity of the end data and nondegeneracy of the orbits, the end loops of a solution
+  along an end read through an affine map converge along the whole end to a single `1`-periodic
+  orbit.
 
 ## References
 
@@ -405,15 +407,10 @@ private theorem halfCylinder_realChart_add_mul_positiveEndChart [I.Boundaryless]
     rwa [hJz] at h
   -- Its data `H'_q(t) dt` and `J_q(t)` are `C³` in the charts, so by elliptic regularity it is
   -- `C³`.
-  have hX (α : M) : ContDiffOn ℝ 3
-      (ω.hamiltonianVectorFieldInChartAt α fun z : ℝ × ℝ ↦ positiveEndHamiltonian H q z.2)
-      ((Ioi T ×ˢ univ) ×ˢ (extChartAt I α).target) :=
-    hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 3) (fun _ _ _ ↦
-      ((contMDiff_uncurry_positiveEndHamiltonian hHs).comp
-        ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)).contMDiffAt) α
   refine ⟨hκ, ω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv (isOpen_Ioi.prod isOpen_univ)
       (fun α ↦ (hJqs α).mono (prod_mono (subset_univ _) subset_rfl))
-      (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_zero ω α) hX
+      (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_zero ω α)
+      (hω.contDiffOn_hamiltonianVectorFieldInChartAt_positiveEndHamiltonian (n := 3) hHs _)
       (hcomp.comp (contDiff_positiveEndChart q 1).contMDiff.contMDiffOn hmem) hufl,
     fun _ _ t ↦ by simp only [comp_apply, positiveEndChart_add_one], hufl, ?_⟩
   exact ne_top_of_le_ne_top hEU (setLIntegral_floerEnergyDensity_comp_positiveEndChart_le_of_isOpen
@@ -463,39 +460,23 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_realChart_add_mul_endChart
         (endChart q (q.endSign * s, t))))) (e ∘ y) atTop ∧
       ∀ t, Tendsto (fun s ↦ v (realChart (fun w ↦ c + a * w)
         (endChart q (q.endSign * s, t)))) atTop (𝓝 (y t)) := by
-  set u := (v ∘ realChart fun w ↦ c + a * w) ∘ positiveEndChart q
   obtain ⟨⟨κ, hκ, hJκ⟩, hu, hper, hufl, huE⟩ := halfCylinder_realChart_add_mul_positiveEndChart
     hω ha hKH hH hHs hU hUq hv hJq hJqs hJc hfl hE
-  -- The `C³` half-cylinder `u` has bounded derivative beyond `T + 1`.
-  have hX (α : M) : ContDiffOn ℝ 2
-      (ω.hamiltonianVectorFieldInChartAt α fun z : ℝ × ℝ ↦ positiveEndHamiltonian H q z.2)
-      (univ ×ˢ (extChartAt I α).target) :=
-    hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) (fun _ _ _ ↦
-      ((contMDiff_uncurry_positiveEndHamiltonian (hHs.of_le (by norm_num))).comp
-        ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)).contMDiffAt) α
-  obtain ⟨C, hC⟩ := hω.exists_forall_norm_fderiv_comp_le_of_floer
-    (contMDiff_uncurry_positiveEndHamiltonian (hHs.of_le (by norm_num)))
-    (periodic_positiveEndHamiltonian hH) (fun α ↦ (hJqs α).of_le (by norm_num)) hX he he_inj hde
-    hκ hJκ hu hper hufl huE (lt_add_one T)
-  -- The orbits of `H_q` are isolated, hence so are those of `H'_q`, and `u` converges to one.
+  -- The orbits of `H_q` are nondegenerate, hence isolated, hence so are those of `H'_q`, and the
+  -- `C³` finite-energy half-cylinder converges to one of them.
   have : T2Space M := .of_injective_continuous he_inj he.continuous
   have hiso := forall_mem_periodicSolutions_positiveEndHamiltonian_eventually_eq
     (hω.forall_mem_periodicSolutions_hamiltonianVectorField_eventually_eq
       (hHs.of_le (by norm_num)) (K := univ) fun y hy _ ↦ hnd y hy)
-  have hsub : Ioi (T + 1) ⊆ Ioi T := Ioi_subset_Ioi (lt_add_one T).le
-  obtain ⟨x, hx, -, hconv, hpt⟩ :=
-    hω.exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_of_isolated
+  obtain ⟨x, hx, hconv, hpt⟩ :=
+    hω.exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_of_cylindrical_of_isolated
       (contMDiff_uncurry_positiveEndHamiltonian (hHs.of_le (by norm_num)))
-      (periodic_positiveEndHamiltonian hH) he isCompact_univ he_inj.injOn (fun p _ ↦ hde p)
-      ((hu.of_le (by norm_num)).mono (prod_mono hsub subset_rfl)) (fun s hs ↦ hper s (hsub hs))
-      (fun _ _ _ ↦ mem_univ _) (fun z ↦ Jq z.2 (u z)) hκ (fun z _ w ↦ hJκ z.2 (u z) w)
-      (fun z hz ↦ by
-        have h := (ω.isComplexLinearMap_perturbedMFDeriv_iff (fun _ _ ↦ 0)
-          (fun w ↦ positiveEndHamiltonian H q w.2) u z (Jq z.2 (u z))).1
-            (hufl z ⟨hsub hz.1, mem_univ _⟩)
-        simpa only [hamiltonianVectorField_const, Pi.zero_apply, sub_zero] using h)
-      ((lintegral_mono_set (prod_mono hsub subset_rfl)).trans_lt huE.lt_top).ne
-      (fun z hz ↦ hC z (mem_Ioi.1 hz.1).le) hiso
+      (periodic_positiveEndHamiltonian hH) (fun α ↦ (hJqs α).of_le (by norm_num))
+      (hω.contDiffOn_hamiltonianVectorFieldInChartAt_positiveEndHamiltonian (n := 2)
+        (hHs.of_le (by norm_num)) univ) he he_inj hde hκ hJκ
+      (fun x hx ↦ (hiso x hx fun _ ↦ mem_univ _).mono fun _ hp x' hx' ↦
+        hp x' hx' fun _ ↦ mem_univ _)
+      hu hper hufl huE
   -- Read with the time `±t` of the end, the orbit of `H'_q` is an orbit of `H_q`.
   refine ⟨_, mem_periodicSolutions_comp_endSign_mul hx, ?_, fun t ↦ ?_⟩
   · rw [funext fun s ↦ comp_endChart_eq_comp_positiveEndChart
