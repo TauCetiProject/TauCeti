@@ -155,9 +155,20 @@ theorem baseRowWeylCorrection_eq {h m e i : ℕ} (hm : Even m) (he : e ≤ 1)
       simp only [s, baseRowSign_def, baseRow_signed_prefix_difference_eq hm he]
       split <;> ring
 
+/-- The doubled lowest `K`-type vanishes at every coordinate of the positive stem when
+`k` and `m` are even, for both the ordinary row and the enlarged row. -/
+@[simp] theorem baseRowDoubledLowestKType_of_lt_sub_one {k κ g m e i : ℕ}
+    (hk₂ : Even k) (hm : Even m) (he : e ≤ 1) (hi : i < k - 1) :
+    baseRowDoubledLowestKType k κ g m e i = 0 := by
+  have hc := baseRowWeylCorrection_eq hm he (i := i) (h := k - 1) (by omega)
+  rw [baseRowDoubledLowestKType_def, hc, ite_eq_left hi,
+    targetParameter_of_succ_lt _ _ (by omega)]
+  rw [Nat.even_iff] at hk₂
+  omega
+
 /-- The doubled lowest `K`-type on the tail is an arithmetic progression with an alternating
 Weyl correction of magnitude `k - e`. The tail index `a` is counted from zero. -/
-theorem baseRowDoubledLowestKType_tail {k κ g m e : ℕ} (hk : 0 < k) (hm : Even m)
+theorem baseRowDoubledLowestKType_sub_one_add {k κ g m e : ℕ} (hk : 0 < k) (hm : Even m)
     (he : e ≤ 1) (a : Fin (m + e)) :
     baseRowDoubledLowestKType k κ g m e (k - 1 + a) =
       -2 * (κ : ℤ) - 4 * ((a : ℕ) + 1 : ℤ) * g + e + (-1 : ℤ) ^ a.val * ((k : ℤ) - e) := by
@@ -190,21 +201,16 @@ theorem baseRowDoubledLowestKType_eq_zero_and_strictAnti_and_mem_Icc
     · simp only [neg_one_mul]
       exact ⟨by omega, by omega⟩
   have hg' : (k : ℤ) < 2 * g := by exact_mod_cast hg
-  refine ⟨?_, ?_, ?_⟩
-  · intro i hi
-    have hc := baseRowWeylCorrection_eq hm he (i := i) (h := k - 1) (by omega)
-    rw [baseRowDoubledLowestKType_def, hc, ite_eq_left hi,
-      targetParameter_of_succ_lt _ _ (by omega)]
-    rw [Nat.even_iff] at hk₂
-    omega
+  refine ⟨fun _ hi ↦ baseRowDoubledLowestKType_of_lt_sub_one hk₂ hm he hi, ?_, ?_⟩
   · intro a b hab
     dsimp only
-    rw [baseRowDoubledLowestKType_tail hk hm he a, baseRowDoubledLowestKType_tail hk hm he b]
+    rw [baseRowDoubledLowestKType_sub_one_add hk hm he a,
+      baseRowDoubledLowestKType_sub_one_add hk hm he b]
     have hstep : (1 : ℤ) ≤ (b : ℕ) - (a : ℕ) := by have := Fin.lt_def.mp hab; omega
     have hmulg := mul_le_mul_of_nonneg_right hstep (Nat.cast_nonneg (α := ℤ) g)
     nlinarith only [hmulg, (hcorr a).1, (hcorr b).2, hg']
   · intro a
-    rw [baseRowDoubledLowestKType_tail hk hm he]
+    rw [baseRowDoubledLowestKType_sub_one_add hk hm he]
     have ha : ((a : ℕ) + 1 : ℤ) ≤ (m : ℤ) + e := by have := a.isLt; omega
     have hmul := mul_le_mul_of_nonneg_right ha (Nat.cast_nonneg (α := ℤ) g)
     have hlow := mul_le_mul_of_nonneg_right (by omega : (1 : ℤ) ≤ (a : ℕ) + 1)
