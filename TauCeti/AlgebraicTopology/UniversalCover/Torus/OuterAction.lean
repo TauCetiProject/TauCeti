@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.FundamentalGroup.TopologicalMonoid
 public import TauCeti.AlgebraicTopology.UniversalCover.Circle.OuterAction
+public import TauCeti.AlgebraicTopology.UniversalCover.Torus.FundamentalGroup
 public import TauCeti.NumberTheory.Modular.Relations
 public import TauCeti.Topology.Circle.MatrixAction
 
@@ -14,8 +15,8 @@ public import TauCeti.Topology.Circle.MatrixAction
 # Linear homeomorphisms of the torus acting on its fundamental group
 
 Identify `π₁(S¹ × S¹, (1, 1))` with `ℤ × ℤ` by the degrees of the two coordinate loops
-(`TauCeti.torusFundamentalGroupMulEquiv`, through `FundamentalGroup.prodMulEquiv` and the degree
-isomorphism `Circle.fundamentalGroupMulEquiv`). The homeomorphism
+(`TauCeti.torusFundamentalGroupMulEquiv`, from
+`TauCeti.AlgebraicTopology.UniversalCover.Torus.FundamentalGroup`). The homeomorphism
 `Matrix.GeneralLinearGroup.torusHomeomorph A`, `(a, b) ↦ (a ^ A₀₀ b ^ A₀₁, a ^ A₁₀ b ^ A₁₁)`, of an
 invertible integral matrix `A` then acts on `π₁` by `A` on column vectors, for any path from the
 base point to its image (`TauCeti.torusFundamentalGroupMulEquiv_homeomorphMulAutOfPath`): the
@@ -34,7 +35,6 @@ its transpose, the shear `(u, v) ↦ (u + v, v)` of matrix `T = [[1, 1], [0, 1]]
 
 ## Main results
 
-* `TauCeti.torusFundamentalGroupMulEquiv`: `π₁(S¹ × S¹, (1, 1)) ≃* ℤ × ℤ`.
 * `TauCeti.torusFundamentalGroupMulEquiv_homeomorphMulAutOfPath`: `A` acts on `π₁` by `A`.
 * `TauCeti.homeomorphOuterAction_torusHomeomorph_injective`: `A ↦ Ψ(A)` is injective on `GL₂(ℤ)`.
 * `TauCeti.torusFundamentalGroupMulEquiv_homeomorphMulAutOfPath_shear` and
@@ -50,23 +50,6 @@ noncomputable section
 open TauCeti FundamentalGroup Multiplicative Matrix.SpecialLinearGroup
 
 namespace TauCeti
-
-/-- **The fundamental group of the torus** `π₁(S¹ × S¹, (1, 1)) ≃* ℤ × ℤ` (written
-multiplicatively): a loop goes to the degrees of its two coordinate loops. -/
-def torusFundamentalGroupMulEquiv :
-    FundamentalGroup (Circle × Circle) (1, 1) ≃* Multiplicative ℤ × Multiplicative ℤ :=
-  (prodMulEquiv (1 : Circle) (1 : Circle)).trans
-    ((Circle.fundamentalGroupMulEquiv 1).prodCongr (Circle.fundamentalGroupMulEquiv 1))
-
-/-- The class of a loop goes to the degrees of its coordinate loops. -/
-theorem torusFundamentalGroupMulEquiv_fromPath (γ : Path ((1 : Circle), (1 : Circle)) (1, 1)) :
-    torusFundamentalGroupMulEquiv (fromPath (Path.Homotopic.Quotient.mk γ)) =
-      (ofAdd (Circle.degree (γ.map continuous_fst)),
-        ofAdd (Circle.degree (γ.map continuous_snd))) := by
-  rw [torusFundamentalGroupMulEquiv, MulEquiv.trans_apply, prodMulEquiv_apply,
-    TauCeti.FundamentalGroup.map_fromPath, TauCeti.FundamentalGroup.map_fromPath]
-  exact Prod.ext (Circle.fundamentalGroupMulEquiv_fromPath _)
-    (Circle.fundamentalGroupMulEquiv_fromPath _)
 
 /-- **A linear homeomorphism of the torus acts on `π₁` by its matrix.** For `A ∈ GL₂(ℤ)` and any
 path `δ` from `(1, 1)` to its image, the automorphism of `π₁(S¹ × S¹, (1, 1)) ≅ ℤ × ℤ` induced by

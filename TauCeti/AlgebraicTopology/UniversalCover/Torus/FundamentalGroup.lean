@@ -18,6 +18,8 @@ Combining the product formula for fundamental groups
 gives the fundamental group of a torus. For a finite product of circles this is the free
 abelian group `(Multiplicative ℤ)ᵏ`; in particular the standard two-torus
 `AddCircle p × AddCircle q` has fundamental group `Multiplicative ℤ × Multiplicative ℤ`.
+For the torus `S¹ × S¹` of unit complex numbers, based at `(1, 1)`, the same identification is
+given by the degrees of the two coordinate loops (`TauCeti.torusFundamentalGroupMulEquiv`).
 
 ## Main declarations
 
@@ -29,6 +31,9 @@ abelian group `(Multiplicative ℤ)ᵏ`; in particular the standard two-torus
   `AddCircle.piFundamentalGroupMulEquivZero`: the basepoint-`0` specialisations.
 * `AddCircle.piFundamentalGroupMulEquivZero_torusLoop`: the straight loop `TauCeti.torusLoop p n`
   winding `n i` times around the `i`-th circle is sent to `n`.
+* `TauCeti.torusFundamentalGroupMulEquiv`: `π₁(S¹ × S¹, (1, 1)) ≃* ℤ × ℤ`, and
+  `TauCeti.torusFundamentalGroupMulEquiv_fromPath`: a loop goes to the degrees of its
+  coordinate loops.
 -/
 
 public section
@@ -188,5 +193,28 @@ theorem piFundamentalGroupMulEquivZero_torusLoop {ι : Type*} {p : ι → ℝ} (
     (Path.ext (funext fun t => (TauCeti.torusLoop_apply p n t i).symm))
 
 end AddCircle
+
+open FundamentalGroup Multiplicative
+
+namespace TauCeti
+
+/-- **The fundamental group of the torus** `π₁(S¹ × S¹, (1, 1)) ≃* ℤ × ℤ` (written
+multiplicatively): a loop goes to the degrees of its two coordinate loops. -/
+def torusFundamentalGroupMulEquiv :
+    FundamentalGroup (Circle × Circle) (1, 1) ≃* Multiplicative ℤ × Multiplicative ℤ :=
+  (prodMulEquiv (1 : Circle) (1 : Circle)).trans
+    ((Circle.fundamentalGroupMulEquiv 1).prodCongr (Circle.fundamentalGroupMulEquiv 1))
+
+/-- The class of a loop goes to the degrees of its coordinate loops. -/
+theorem torusFundamentalGroupMulEquiv_fromPath (γ : Path ((1 : Circle), (1 : Circle)) (1, 1)) :
+    torusFundamentalGroupMulEquiv (fromPath (Path.Homotopic.Quotient.mk γ)) =
+      (ofAdd (Circle.degree (γ.map continuous_fst)),
+        ofAdd (Circle.degree (γ.map continuous_snd))) := by
+  rw [torusFundamentalGroupMulEquiv, MulEquiv.trans_apply, prodMulEquiv_apply,
+    TauCeti.FundamentalGroup.map_fromPath, TauCeti.FundamentalGroup.map_fromPath]
+  exact Prod.ext (Circle.fundamentalGroupMulEquiv_fromPath _)
+    (Circle.fundamentalGroupMulEquiv_fromPath _)
+
+end TauCeti
 
 end
