@@ -103,16 +103,23 @@ variable {R : Type u} [CommSemiring R]
 variable {M : Type v} {N : Type w}
 variable [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
 
-/-- The bidegree-`(p, q)` submodule in a tensor product of internally graded modules. -/
-private def tensorProductBidegreePiece {ι : Type*} [DecidableEq ι]
-    (G : InternalGrading R M ι) (H : InternalGrading R N ι)
-    (d : ι × ι) : Submodule R (M ⊗[R] N) :=
-  Submodule.map₂ (TensorProduct.mk R M N) (G.piece d.1) (H.piece d.2)
+/-- The `(p, q)` bidegree submodule in a tensor product of two indexed submodule families. -/
+def tensorProductBidegreePiece {ι κ : Type*}
+    (ℳ : ι → Submodule R M) (𝒩 : κ → Submodule R N)
+    (d : ι × κ) : Submodule R (M ⊗[R] N) :=
+  Submodule.map₂ (TensorProduct.mk R M N) (ℳ d.1) (𝒩 d.2)
+
+/-- The defining formula for `tensorProductBidegreePiece`. -/
+theorem tensorProductBidegreePiece_apply {ι κ : Type*}
+    (ℳ : ι → Submodule R M) (𝒩 : κ → Submodule R N) (d : ι × κ) :
+    tensorProductBidegreePiece ℳ 𝒩 d =
+      Submodule.map₂ (TensorProduct.mk R M N) (ℳ d.1) (𝒩 d.2) :=
+  (rfl)
 
 private def tensorProductPiece {ι : Type*} [DecidableEq ι] [Add ι]
     (G : InternalGrading R M ι) (H : InternalGrading R N ι) (n : ι) :
     Submodule R (M ⊗[R] N) :=
-  ⨆ d : ι × ι, ⨆ _ : d.1 + d.2 = n, tensorProductBidegreePiece G H d
+  ⨆ d : ι × ι, ⨆ _ : d.1 + d.2 = n, tensorProductBidegreePiece G.piece H.piece d
 
 private theorem tensorProductPiece_eq_iSup {ι : Type*} [DecidableEq ι] [AddCommGroup ι]
     (G : InternalGrading R M ι) (H : InternalGrading R N ι) (n : ι) :
@@ -122,7 +129,7 @@ private theorem tensorProductPiece_eq_iSup {ι : Type*} [DecidableEq ι] [AddCom
   · refine iSup_le fun d ↦ iSup_le fun hd ↦ ?_
     refine le_iSup_of_le d.1 ?_
     have hdeg : d.2 = n - d.1 := by rw [← hd, add_sub_cancel_left]
-    simpa only [tensorProductBidegreePiece, hdeg] using
+    simpa only [tensorProductBidegreePiece_apply, hdeg] using
       (le_rfl : Submodule.map₂ (TensorProduct.mk R M N) (G.piece d.1)
         (H.piece (n - d.1)) ≤ _)
   · refine iSup_le fun p ↦ ?_
@@ -156,7 +163,7 @@ theorem tmul_mem_tensorProduct {ι : Type*} [DecidableEq ι] [Add ι]
     {p q : ι} {x : M} {y : N} (hx : x ∈ G.piece p) (hy : y ∈ H.piece q) :
     x ⊗ₜ[R] y ∈ (G.tensorProduct H).piece (p + q) :=
   Submodule.mem_iSup_of_mem (p, q) <| Submodule.mem_iSup_of_mem rfl <| by
-    simpa only [tensorProductBidegreePiece, TensorProduct.mk_apply] using
+    simpa only [tensorProductBidegreePiece_apply, TensorProduct.mk_apply] using
       Submodule.apply_mem_map₂ (TensorProduct.mk R M N) hx hy
 
 /-- For gradings given by decompositions `ℳ` and `𝒩`, a pure tensor of elements of `ℳ p` and
