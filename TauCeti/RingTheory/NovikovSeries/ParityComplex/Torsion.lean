@@ -26,8 +26,9 @@ reduced and Noetherian, the **torsion of the parity complex**
 `Q`, modulo signs and deck monomials (`TauCeti.NovikovSeries.TorsionClass`). It lives in the whole
 of `Q`, not in its units: a field component of `Q` on which the parity complex is not acyclic
 contributes the component `0`. It is the torsion class of the parity matrix as a graded matrix
-(`TauCeti.gradedMatrixTorsionClass`), so it does not depend on the order of the generators
-(`TauCeti.NovikovSeries.parityComplexTorsion_eq_mk`).
+(`TauCeti.gradedMatrixTorsionClass`,
+`TauCeti.NovikovSeries.parityComplexTorsion_eq_gradedMatrixTorsionClass`), so it does not depend on
+the order of the generators (`TauCeti.NovikovSeries.parityComplexTorsion_eq_mk`).
 
 The torsion does not depend on the order of the generators, the reference lifts, the orientations
 or the sign of `g`, and changes under index shifts only through their parity; the change
@@ -114,6 +115,15 @@ def parityComplexTorsion : TorsionClass R (N.comp ψ.ker.subtype) Q :=
 
 variable {ψ g deg D hg hψ hD hDD Q}
 
+/-- The torsion of the parity complex is the torsion class of the parity matrix of `D` as a graded
+matrix (`TauCeti.gradedMatrixTorsionClass`), graded by the parities of the degrees. -/
+theorem parityComplexTorsion_eq_gradedMatrixTorsionClass :
+    parityComplexTorsion ψ g deg D hg hψ hD hDD Q =
+      gradedMatrixTorsionClass (fun i ↦ (deg i : ZMod 2)) (parityMatrix ψ g deg D)
+        (intCast_deg_eq_add_one_of_parityMatrix_ne_zero hψ hD)
+        (parityMatrix_mul_self_eq_zero hg hD hDD) (algebraMap _ Q) _ :=
+  (rfl)
+
 /-- **The torsion in any order of the generators.** The torsion of the parity complex is the class
 of its componentwise torsion in the bases of generators of each parity, ordered by any bijections
 `σ a` with `Fin (n a)`. -/
@@ -176,7 +186,7 @@ theorem parityComplexTorsion_orientationChange (ε : ι → ℤˣ) :
     parityComplexTorsion ψ g deg (D.orientationChange ε) hg hψ
         (orientationChange_mem_gradeBy ψ hD ε) (orientationChange_mul_self_eq_zero hDD ε) Q =
       parityComplexTorsion ψ g deg D hg hψ hD hDD Q := by
-  simp only [parityComplexTorsion, parityMatrix_orientationChange]
+  simp only [parityComplexTorsion_eq_gradedMatrixTorsionClass, parityMatrix_orientationChange]
   exact gradedMatrixTorsionClass_orientationChange ε
 
 /-- **The sign of the generator of the index.** Replacing `g` by `-g` does not change the torsion
@@ -202,7 +212,8 @@ theorem parityComplexTorsion_add_of_odd {k : ℤ} (hk : Odd k) :
     parityComplexTorsion ψ g (fun i ↦ deg i + k) D hg hψ (mem_gradeBy_add_deg hD k) hDD Q =
       TauCeti.TorsionClass.componentwiseInv _ (parityComplexTorsion ψ g deg D hg hψ hD hDD Q) := by
   have hk' : ((k : ℤ) : ZMod 2) = 1 := (ZMod.intCast_eq_one_iff_odd).2 hk
-  rw [parityComplexTorsion, parityComplexTorsion, ← gradedMatrixTorsionClass_add_one
+  rw [parityComplexTorsion_eq_gradedMatrixTorsionClass,
+    parityComplexTorsion_eq_gradedMatrixTorsionClass, ← gradedMatrixTorsionClass_add_one
     (hD' := fun i l h ↦ by rw [intCast_deg_eq_add_one_of_parityMatrix_ne_zero hψ hD i l h])]
   exact gradedMatrixTorsionClass_eq_of_apply_eq_mul_mul (fun i ↦ by rw [Int.cast_add, hk'])
     1 (fun i l ↦ by rw [parityMatrix_add_deg]; simp) fun i ↦ by simp
