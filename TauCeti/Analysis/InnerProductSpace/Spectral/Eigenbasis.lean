@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
 
 /-!
 # Orthonormal eigenbases through a prescribed eigenvector
@@ -41,18 +42,12 @@ theorem exists_apply_eq_of_apply_eq_smul (b : OrthonormalBasis ι ℝ F) {T : F 
     (hTu : T u = c • u) :
     ∃ (b' : OrthonormalBasis ι ℝ F) (i₀ : ι),
       b' i₀ = u ∧ μ i₀ = c ∧ ∀ i, T (b' i) = μ i • b' i := by
-  -- `T` is symmetric, being diagonal with real entries in an orthonormal basis.
-  have hT : T.IsSymmetric := fun x y => by
-    conv_lhs => rw [← b.sum_repr' x]
-    conv_rhs => rw [← b.sum_repr' y]
-    simp only [map_sum, map_smul, hb, sum_inner, inner_sum, real_inner_smul_left,
-      real_inner_smul_right]
-    exact Finset.sum_congr rfl fun i _ => by rw [real_inner_comm x (b i)]; ring
-  -- The eigenvalue of a basis vector is `c` as soon as it is not orthogonal to `u`.
+  -- The eigenvalue of a basis vector is `c` as soon as it is not orthogonal to `u`: the
+  -- coordinates of `T u = c • u` are those of `u` scaled by the eigenvalues.
   have hμ : ∀ i, ⟪b i, u⟫_ℝ ≠ 0 → μ i = c := fun i hi => by
-    have h := hT (b i) u
-    rw [hb, hTu, real_inner_smul_left, real_inner_smul_right] at h
-    exact mul_right_cancel₀ hi h
+    have h := b.repr_apply_of_eigenbasis T hb u i
+    rw [hTu, map_smul, PiLp.smul_apply, smul_eq_mul, b.repr_apply_apply] at h
+    exact (mul_right_cancel₀ hi h).symm
   obtain ⟨i₀, hi₀⟩ : ∃ i₀, ⟪b i₀, u⟫_ℝ ≠ 0 := by
     by_contra! h
     have hu0 : u = 0 := by
@@ -64,9 +59,9 @@ theorem exists_apply_eq_of_apply_eq_smul (b : OrthonormalBasis ι ℝ F) {T : F 
   have hTv : T v = c • v := by
     rw [hv, map_sub, hb, hTu, hμ i₀ hi₀, smul_sub]
   have hvb : ∀ i, ⟪v, b i⟫_ℝ * c = ⟪v, b i⟫_ℝ * μ i := fun i => by
-    have h := hT v (b i)
-    rw [hTv, hb, real_inner_smul_left, real_inner_smul_right] at h
-    linarith
+    have h := b.repr_apply_of_eigenbasis T hb v i
+    rw [hTv, map_smul, PiLp.smul_apply, smul_eq_mul, b.repr_apply_apply, real_inner_comm] at h
+    linear_combination h
   refine ⟨b.map (ℝ ∙ v)ᗮ.reflection, i₀, ?_, hμ i₀ hi₀, fun i => ?_⟩
   · rw [OrthonormalBasis.map_apply, hv]
     exact Submodule.reflection_sub (by rw [b.norm_eq_one, hu])

@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Probability.Kernel.Matrix.Transition
 public import Mathlib.Analysis.Real.Sqrt
-import Mathlib.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.InnerProductSpace.Spectral.Eigenbasis
+import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Matrix.Stochastic
 import TauCeti.LinearAlgebra.Matrix.MulVec
 
@@ -121,7 +121,7 @@ private theorem exists_eigenvectors_symmetrizedTransitionMatrix [DecidableEq S]
   have hA : A.IsHermitian := Matrix.isHermitian_iff_isSymm.2 hrev.isSymm_symmetrizedTransitionMatrix
   have hb (i : S) : Matrix.toEuclideanLin A (hA.eigenvectorBasis i) =
       hA.eigenvalues i • hA.eigenvectorBasis i := by
-    rw [Matrix.toLpLin_apply, hA.mulVec_eigenvectorBasis, WithLp.toLp_smul, WithLp.toLp_ofLp]
+    simpa only [RCLike.ofReal_real_eq_id, id_eq] using hA.toEuclideanLin_eigenvectorBasis i
   -- The unit vector `√π` is an eigenvector of `A` for `1`, since the rows of `P` sum to `1`.
   have hu : ‖WithLp.toLp 2 fun x => √(π.real {x})‖ = 1 := by
     rw [EuclideanSpace.norm_eq, Real.sqrt_eq_one]
