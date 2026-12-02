@@ -12,7 +12,7 @@ import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Comp
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Trivial.Topology
 
 /-!
-# Smooth maps on a compact manifold as bundle tests
+# Smooth maps as bundle tests of the trivial bundle
 
 The bundle tests `TauCeti.BundleTest I F (Bundle.Trivial M F)` of the trivial bundle with fibre `F`
 are the compactly supported smooth maps `M → F`. On a compact manifold every smooth map has compact
@@ -25,15 +25,22 @@ For a locally compact model space, the identification is continuous in both dire
 weak Whitney topology on smooth maps (`TauCeti.BundleTest.continuous_contMDiffMapEquiv`,
 `TauCeti.BundleTest.continuous_contMDiffMapEquiv_symm`): both are checked on the fixed-support
 stages of the test topology, whose frame topology maps continuously to the weak Whitney topology
-of smooth maps and back. So for a boundaryless model, bundle tests are in particular continuous
-maps, continuously for the sup norm on `C(M, F)` (`TauCeti.BundleTest.toContinuousMapCLM`).
+of smooth maps and back. So on a compact manifold with a boundaryless model, reading bundle tests
+as continuous maps is continuous for the sup norm on `C(M, F)`
+(`TauCeti.BundleTest.toContinuousMapCLM`).
 Composed with `ContinuousLinearMap.continuousMapIntegralCLM`, the sup-norm reading makes the
 pairings `s ↦ ∫ x, B (s x) (g x) ∂μ` of tests with integrable weights continuous.
 Postcomposition with a continuous linear map of the fibres acts continuously on bundle tests
 (`TauCeti.BundleTest.postcompCLM`), for instance the inclusion of real tests into complex ones.
 
+On any manifold, bundle tests of the trivial bundle are continuous maps
+(`TauCeti.BundleTest.continuous`), and every smooth compactly supported map is one
+(`TauCeti.BundleTest.ofHasCompactSupport`).
+
 ## Main declarations
 
+* `TauCeti.BundleTest.ofHasCompactSupport`: a smooth compactly supported map `M → F` as a bundle
+  test of the trivial bundle, keeping the values.
 * `TauCeti.BundleTest.contMDiffMapEquiv`: on a compact manifold, the real-linear identification of
   the bundle tests of the trivial bundle with fibre `F` with the smooth maps `M → F`, which keeps
   the values (`TauCeti.BundleTest.contMDiffMapEquiv_apply`,
@@ -84,6 +91,36 @@ theorem contMDiffMapEquiv_apply (s : BundleTest I F (Bundle.Trivial M F)) (x : M
 theorem contMDiffMapEquiv_symm_apply (f : C^∞⟮I, M; 𝓘(ℝ, F), F⟯) (x : M) :
     (contMDiffMapEquiv I M F).symm f x = f x :=
   trivialEquiv_symm_apply f x
+
+section HasCompactSupport
+
+omit [CompactSpace M] in
+/-- On any manifold, a bundle test of the trivial bundle with fibre `F` is continuous as a map
+`M → F`. -/
+@[fun_prop]
+protected theorem continuous (s : BundleTest I F (Bundle.Trivial M F)) : Continuous fun x ↦ s x :=
+  (trivialEquiv ((ofCompactlySupported I F _).symm s).val).contMDiff.continuous.congr
+    fun x ↦ by simp
+
+omit [CompactSpace M] in
+variable (I) in
+/-- On any manifold, a smooth compactly supported map `f : M → F` as a bundle test of the trivial
+bundle with fibre `F`, keeping the values (`TauCeti.BundleTest.ofHasCompactSupport_apply`). -/
+def ofHasCompactSupport (f : C^∞⟮I, M; 𝓘(ℝ, F), F⟯) (hf : HasCompactSupport f) :
+    BundleTest I F (Bundle.Trivial M F) :=
+  ofCompactlySupported I F _
+    ⟨trivialEquiv.symm f, mem_compactlySupported.2 <|
+      hf.of_isClosed_subset (ContMDiffSection.isClosed_tsupport _) <| by
+        rw [tsupport_def]
+        exact closure_mono fun x hx ↦ by simpa using hx⟩
+
+omit [CompactSpace M] in
+@[simp]
+theorem ofHasCompactSupport_apply (f : C^∞⟮I, M; 𝓘(ℝ, F), F⟯) (hf : HasCompactSupport f)
+    (x : M) : ofHasCompactSupport I f hf x = f x := by
+  simp [ofHasCompactSupport]
+
+end HasCompactSupport
 
 section Topology
 
