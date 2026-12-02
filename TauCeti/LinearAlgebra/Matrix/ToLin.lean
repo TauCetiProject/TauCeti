@@ -81,6 +81,8 @@ computation every matrix model of a Lie algebra performs on its root vectors.
   is the corresponding scalar matrix.
 * `Module.Basis.equivFun_list_prod_smul`: the coordinates of a product of linear automorphisms
   applied to a vector are the product of their matrices applied to its coordinates.
+* `Matrix.ext_of_mulVec_basis` and `Matrix.ext_iff_mulVec_basis`: two matrices whose `mulVec`
+  actions agree on a basis of `n → A` are equal.
 
 The first is used to turn the Azumaya isomorphism of a finite-dimensional central simple algebra
 into a matrix algebra in `TauCeti/Algebra/CentralSimple/Opposite.lean`.
@@ -387,6 +389,24 @@ theorem toLin_apply_fin_two {R V M : Type*} [CommSemiring R] [AddCommMonoid V] [
       (A 0 0 * x + A 0 1 * y) • b 0 + (A 1 0 * x + A 1 1 * y) • b 1 := by
   simp only [map_add, map_smul, toLin_self, Fin.sum_univ_two]
   match_scalars <;> ring
+
+/-- Two matrices over `A` whose `mulVec` actions agree on every vector of an `S`-basis of `n → A`
+are equal. -/
+theorem ext_of_mulVec_basis {S A m n κ : Type*} [Semiring S] [NonAssocSemiring A]
+    [Module S A] [SMulCommClass S A A] [Fintype n] (b : Module.Basis κ S (n → A))
+    {A₁ A₂ : Matrix m n A} (h : ∀ j, A₁ *ᵥ b j = A₂ *ᵥ b j) : A₁ = A₂ :=
+  ext_iff_mulVec.mpr <| LinearMap.congr_fun <| b.ext
+    (f₁ := ({ toFun := A₁.mulVec, map_add' := mulVec_add A₁, map_smul' := mulVec_smul A₁ } :
+      (n → A) →ₗ[S] m → A))
+    (f₂ := ({ toFun := A₂.mulVec, map_add' := mulVec_add A₂, map_smul' := mulVec_smul A₂ } :
+      (n → A) →ₗ[S] m → A)) h
+
+/-- Two matrices over `A` are equal if and only if their `mulVec` actions agree on every vector of
+an `S`-basis of `n → A`. -/
+theorem ext_iff_mulVec_basis {S A m n κ : Type*} [Semiring S] [NonAssocSemiring A]
+    [Module S A] [SMulCommClass S A A] [Fintype n] (b : Module.Basis κ S (n → A))
+    {A₁ A₂ : Matrix m n A} : A₁ = A₂ ↔ ∀ j, A₁ *ᵥ b j = A₂ *ᵥ b j :=
+  ⟨fun h _ ↦ h ▸ rfl, ext_of_mulVec_basis b⟩
 
 section Bilinear
 
