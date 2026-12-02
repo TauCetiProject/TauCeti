@@ -36,7 +36,8 @@ multiplicative.
 
 * `SimpleGraph.strongProd G H`, written `G ⊠ H` (scoped in `SimpleGraph`): the strong product.
 * `SimpleGraph.strongPow G k`: the `k`-th strong power, on `Fin k → V`.
-* `SimpleGraph.Iso.strongProd`: isomorphisms of the factors give an isomorphism of strong products.
+* `SimpleGraph.Iso.strongProdCongr`: isomorphisms of the factors give an isomorphism of strong
+  products.
 * `SimpleGraph.strongPowAddIso`, `SimpleGraph.strongPowOneIso`, `SimpleGraph.strongPowSuccIso`:
   `strongPow G (a + b) ≃g strongPow G a ⊠ strongPow G b`, `strongPow G 1 ≃g G` and
   `strongPow G (k + 1) ≃g strongPow G k ⊠ G` (splitting off the last letter).
@@ -137,20 +138,20 @@ theorem bot_strongProd_bot : (⊥ : SimpleGraph V) ⊠ (⊥ : SimpleGraph W) = �
   exact fun hxy h₁ h₂ => hxy (Prod.ext h₁ h₂)
 
 /-- Isomorphisms of the factors give an isomorphism of the strong products. -/
-def Iso.strongProd (e : G ≃g G') (f : H ≃g H') : G ⊠ H ≃g G' ⊠ H' where
+def Iso.strongProdCongr (e : G ≃g G') (f : H ≃g H') : G ⊠ H ≃g G' ⊠ H' where
   toEquiv := e.toEquiv.prodCongr f.toEquiv
   map_rel_iff' {x y} := by
     simp only [Equiv.prodCongr_apply, Prod.map, strongProd_adj, ne_eq, RelIso.coe_fn_toEquiv,
       Iso.map_adj_iff, Prod.ext_iff, EmbeddingLike.apply_eq_iff_eq]
 
 @[simp]
-theorem Iso.strongProd_apply (e : G ≃g G') (f : H ≃g H') (x : V × W) :
-    e.strongProd f x = (e x.1, f x.2) :=
+theorem Iso.strongProdCongr_apply (e : G ≃g G') (f : H ≃g H') (x : V × W) :
+    e.strongProdCongr f x = (e x.1, f x.2) :=
   (rfl)
 
 @[simp]
-theorem Iso.strongProd_symm_apply (e : G ≃g G') (f : H ≃g H') (x : V' × W') :
-    (e.strongProd f).symm x = (e.symm x.1, f.symm x.2) :=
+theorem Iso.strongProdCongr_symm_apply (e : G ≃g G') (f : H ≃g H') (x : V' × W') :
+    (e.strongProdCongr f).symm x = (e.symm x.1, f.symm x.2) :=
   (rfl)
 
 /-! ### Neighbourhoods and degrees -/
@@ -303,15 +304,15 @@ variable (G) in
 /-- The strong power `strongPow G (k + 1)` is the strong product of `strongPow G k` and `G`, by
 splitting off the last letter of a word. -/
 def strongPowSuccIso (k : ℕ) : G.strongPow (k + 1) ≃g G.strongPow k ⊠ G :=
-  (G.strongPowAddIso k 1).trans (Iso.strongProd .refl G.strongPowOneIso)
+  (G.strongPowAddIso k 1).trans (Iso.strongProdCongr .refl G.strongPowOneIso)
 
 @[simp]
 theorem strongPowSuccIso_apply (k : ℕ) (x : Fin (k + 1) → V) :
     G.strongPowSuccIso k x = (Fin.init x, x (Fin.last k)) := by
   ext i
   · simp [strongPowSuccIso, Fin.init, Fin.castSucc]
-  · simp only [strongPowSuccIso, RelIso.trans_apply, strongPowAddIso_apply, Iso.strongProd_apply,
-      strongPowOneIso_apply]
+  · simp only [strongPowSuccIso, RelIso.trans_apply, strongPowAddIso_apply,
+      Iso.strongProdCongr_apply, strongPowOneIso_apply]
     exact congrArg x (Fin.ext (by simp))
 
 @[simp]
