@@ -22,9 +22,9 @@ Zariski site `X.AffineZariskiSite`, whose covers are, up to refinement, finite c
 open by basic opens. Over such covers the presheaf `U ↦ colim (F(U) →φ F(U) →φ ⋯)` satisfies the
 sheaf condition (`TopCat.Presheaf.iterateColimit_eq_of_locally_eq` and
 `TopCat.Presheaf.exists_iterateColimit_gluing`), so its restriction to the affine opens is a sheaf
-on the site (`TopCat.Sheaf.isSheaf_iterateColimit`), which extends uniquely to a sheaf on `X` by
-the comparison lemma `AlgebraicGeometry.Scheme.AffineZariskiSite.sheafEquiv`. On the site this
-sheaf is the colimit of the restricted sequence, so on `X` it is the colimit of
+on the site (`TopCat.Sheaf.isSheaf_affineZariskiSite_iterateColimit`), which extends uniquely to a
+sheaf on `X` by the comparison lemma `AlgebraicGeometry.Scheme.AffineZariskiSite.sheafEquiv`. On
+the site this sheaf is the colimit of the restricted sequence, so on `X` it is the colimit of
 `F →φ F →φ ⋯` (`TopCat.Sheaf.isColimitIterateColimitCocone`). The map from `F` is an isomorphism
 when `φ` is (`TopCat.Sheaf.isIso_toIterateColimit_zero`).
 
@@ -41,8 +41,8 @@ For the Witt vector Frobenius of the sheaf `WO_X` of Witt vectors of a scheme of
 
 ## Main results
 
-* `TopCat.Sheaf.isSheaf_iterateColimit`: on the small affine Zariski site, the presheaf of
-  sectionwise iterate colimits is a sheaf.
+* `TopCat.Sheaf.isSheaf_affineZariskiSite_iterateColimit`: on the small affine Zariski site, the
+  presheaf of sectionwise iterate colimits is a sheaf.
 * `TopCat.Sheaf.isColimitIterateColimitCocone`: `F.iterateColimit φ` is the colimit of
   `F →φ F →φ ⋯` in the category of sheaves.
 * `TopCat.Sheaf.toIterateColimit_app_iterateColimitAffineIso`: over an affine open, the map from
@@ -128,7 +128,7 @@ the presheaf `U ↦ colim (F(U) →φ F(U) →φ ⋯)` of sectionwise iterate co
 of an affine open `U` is refined by finitely many basic opens `D(f)`, whose pairwise intersections
 `D(f g)` are again basic opens, and over finite covers the iterate colimit presheaf of a sheaf
 satisfies the sheaf condition. -/
-theorem isSheaf_iterateColimit :
+theorem isSheaf_affineZariskiSite_iterateColimit :
     CategoryTheory.Presheaf.IsSheaf (grothendieckTopology X)
       ((toOpensFunctor X).op ⋙ Functor.iterateColimit F.obj φ.hom) := by
   rw [CategoryTheory.Presheaf.isSheaf_iff_isSheaf_forget (s := CategoryTheory.forget CommRingCat),
@@ -172,7 +172,7 @@ private abbrev siteEndo : siteFunctor F ⟶ siteFunctor F :=
 
 /-- The sheaf on the small affine Zariski site of sectionwise iterate colimits. -/
 private def iterateColimitSite : CategoryTheory.Sheaf (grothendieckTopology X) CommRingCat.{u} :=
-  ⟨(siteFunctor F).iterateColimit (siteEndo F φ), F.isSheaf_iterateColimit φ⟩
+  ⟨(siteFunctor F).iterateColimit (siteEndo F φ), F.isSheaf_affineZariskiSite_iterateColimit φ⟩
 
 /-- On the small affine Zariski site, the map from the `n`-th stage to the sheaf of sectionwise
 iterate colimits. -/
@@ -183,7 +183,7 @@ private def siteMap (n : ℕ) :
 private theorem inverse_map_comp_siteMap_succ (n : ℕ) :
     (sheafEquiv (X := X)).inverse.map φ ≫ siteMap F φ (n + 1) = siteMap F φ n := by
   ext1
-  exact Functor.map_comp_toIterateColimit_succ _ _ n
+  exact Functor.comp_toIterateColimit_succ _ _ n
 
 /-- On the small affine Zariski site, the cocone over `F →φ F →φ ⋯` formed by the sheaf of
 sectionwise iterate colimits. -/
@@ -243,7 +243,9 @@ private theorem inverse_map_toIterateColimit (n : ℕ) :
 /-- **The stage maps over affine opens.** Over an affine open `U`, the map from the `n`-th stage
 to `F.iterateColimit φ`, followed by the identification of its sections with the iterate colimit
 of `F(U)`, sends `x` to the class `mk n x` of `x` in the `n`-th stage. -/
-@[reassoc]
+-- Only the unassociated form is `@[simp]`: in the `_assoc` form the domain of the trailing
+-- morphism is not in simp normal form (`Functor.op_obj`), so the `simpNF` linter rejects it.
+@[simp, reassoc]
 theorem toIterateColimit_app_iterateColimitAffineIso (n : ℕ) (U : X.AffineZariskiSite) :
     (F.toIterateColimit φ n).hom.app (op U.toOpens) ≫ (F.iterateColimitAffineIso φ).hom.app (op U) =
       (Functor.toIterateColimit F.obj φ.hom n).app (op U.toOpens) := by
@@ -256,14 +258,15 @@ theorem toIterateColimit_app_iterateColimitAffineIso (n : ℕ) (U : X.AffineZari
 /-- The stage maps are compatible with `φ`: `φ` followed by the `(n + 1)`-st stage map is the
 `n`-th stage map. -/
 @[reassoc (attr := simp)]
-theorem map_comp_toIterateColimit_succ (n : ℕ) :
+theorem comp_toIterateColimit_succ (n : ℕ) :
     φ ≫ F.toIterateColimit φ (n + 1) = F.toIterateColimit φ n := by
   have h := (sheafEquiv (X := X)).counitInv.naturality φ
   dsimp only [Functor.id_map, Functor.comp_map] at h
   unfold toIterateColimit iterateColimit
   rw [← Category.assoc, h, Category.assoc, ← Functor.map_comp, inverse_map_comp_siteMap_succ]
 
--- The body is exposed: the `@[simps]` lemmas are proved by `rfl`, which needs it.
+-- The body is exposed: even to state that `ι.app n` is the stage map `F.toIterateColimit φ n`,
+-- the vertex must unfold to `F.iterateColimit φ`, and the `@[simps]` lemmas are proved by `rfl`.
 /-- The cocone over `F →φ F →φ ⋯` with vertex `F.iterateColimit φ`, formed by the maps from the
 stages. -/
 @[expose, simps]
@@ -296,6 +299,10 @@ def isColimitIterateColimitCocone : IsColimit (F.iterateColimitCocone φ) :=
 theorem isIso_toIterateColimit_zero [IsIso φ] : IsIso (F.toIterateColimit φ 0) := by
   have (U : X.AffineZariskiSite) : IsIso ((siteMap F φ 0).hom.app (op U)) := by
     have : IsIso φ.hom := (sheafToPresheaf _ _).map_isIso φ
+    -- After `mk_zero` the two sides differ only in `(siteEndo F φ).app (op U)` against
+    -- `φ.hom.app (op U.toOpens)`: these agree by `Functor.whiskerLeft_app`, but the point `x`
+    -- lies in the sections of `sheafEquiv.inverse.obj F`, which are only definitionally those of
+    -- `siteFunctor F`, so `rw` cannot rewrite this occurrence and the last step is `rfl`.
     have hfun : ⇑((siteMap F φ 0).hom.app (op U)) =
         RingHom.IterateColimit.of (φ.hom.app (op U.toOpens)).hom := funext fun x ↦
       (Functor.toIterateColimit_app _ _ 0 _ x).trans

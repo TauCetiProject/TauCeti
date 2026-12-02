@@ -24,9 +24,12 @@ cohomology of Bhatt and Scholze, which satisfies descent for the h-topology.
 
 Over an affine open `U` its sections are the ring `W(Γ(X, U))[1/F]` of Frobenius-inverted Witt
 vectors (`AlgebraicGeometry.Scheme.frobeniusInvertedWittVectorSheafAffineIso`), and the map
-`WO_X ⟶ W(𝒪_X)[1/F]` is the canonical map `W(Γ(X, U)) → W(Γ(X, U))[1/F]`. The ring-level
-results on `TauCeti.WittVector.FrobeniusInverted`, such as its insensitivity to nilpotents and to
-maps invertible up to a power of Frobenius, therefore describe the sheaf over affine opens.
+`WO_X ⟶ W(𝒪_X)[1/F]` is the canonical map `W(Γ(X, U)) → W(Γ(X, U))[1/F]`. Restriction between
+affine opens is the induced map `W(f)[1/F]` of Frobenius-inverted Witt vectors
+(`AlgebraicGeometry.Scheme.frobeniusInvertedWittVectorSheafAffineIso_hom_naturality`). When `p`
+vanishes on `X`, the nonzero rings of sections have characteristic `p`, and the ring-level results
+on `TauCeti.WittVector.FrobeniusInverted`, such as its insensitivity to nilpotents and to maps
+invertible up to a power of Frobenius, apply to them.
 
 On a perfect scheme the Witt vector Frobenius of `WO_X` is an automorphism
 (`AlgebraicGeometry.Scheme.isIso_wittVectorSheafFrobenius`), so inverting it changes nothing:
@@ -42,8 +45,10 @@ On a perfect scheme the Witt vector Frobenius of `WO_X` is an automorphism
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.frobeniusInvertedWittVectorSheafAffineIso_hom_toFrobeniusInverted`:
-  over an affine open, `WO_X ⟶ W(𝒪_X)[1/F]` is the canonical map `W(A) → W(A)[1/F]`.
+* `frobeniusInvertedWittVectorSheafAffineIso_hom_toFrobeniusInvertedWittVectorSheaf_app`: over an
+  affine open, `WO_X ⟶ W(𝒪_X)[1/F]` is the canonical map `W(A) → W(A)[1/F]`.
+* `AlgebraicGeometry.Scheme.frobeniusInvertedWittVectorSheafAffineIso_hom_naturality`: between
+  affine opens, the restriction maps of `W(𝒪_X)[1/F]` are the maps `W(f)[1/F]`.
 * `AlgebraicGeometry.Scheme.isIso_toFrobeniusInvertedWittVectorSheaf`: for a perfect scheme,
   `WO_X ⟶ W(𝒪_X)[1/F]` is an isomorphism.
 
@@ -83,6 +88,9 @@ private theorem eqToHom_mk {A : CommRingCat.{u}} {f g : A ⟶ A} (h : f = g) (n 
   subst h
   rfl
 
+-- The `eqToIso` identifies the iterate colimit along `(wittVectorFrobenius p).app Γ(X, U)` with
+-- `FrobeniusInverted p Γ(X, U)`, the iterate colimit along `WittVector.frobenius`; the two
+-- endomorphisms agree by `CommRingCat.wittVectorFrobenius_app` and `CommRingCat.hom_ofHom`.
 /-- **Sections over affine opens.** Over an affine open `U`, the sections of `W(𝒪_X)[1/F]` are
 the Frobenius-inverted Witt vectors `W(Γ(X, U))[1/F]`. -/
 def frobeniusInvertedWittVectorSheafAffineIso (U : X.AffineZariskiSite) :
@@ -95,7 +103,7 @@ def frobeniusInvertedWittVectorSheafAffineIso (U : X.AffineZariskiSite) :
 /-- Over an affine open `U`, the map `WO_X ⟶ W(𝒪_X)[1/F]` is the canonical map
 `W(Γ(X, U)) → W(Γ(X, U))[1/F]`. -/
 @[simp]
-theorem frobeniusInvertedWittVectorSheafAffineIso_hom_toFrobeniusInverted
+theorem frobeniusInvertedWittVectorSheafAffineIso_hom_toFrobeniusInvertedWittVectorSheaf_app
     (U : X.AffineZariskiSite) (x : WittVector p Γ(X, U.toOpens)) :
     (X.frobeniusInvertedWittVectorSheafAffineIso p U).hom
       ((X.toFrobeniusInvertedWittVectorSheaf p).hom.app (op U.toOpens) x) =
@@ -109,7 +117,45 @@ theorem frobeniusInvertedWittVectorSheafAffineIso_hom_toFrobeniusInverted
       (Functor.toIterateColimit_app (X.wittVectorSheaf p).obj (X.wittVectorSheafFrobenius p).hom 0
         (op U.toOpens) x)
   have h2 := eqToHom_mk (X.wittVectorSheafFrobenius_hom_app p U.toOpens) 0 x
+  -- After `mk_zero` the two sides are `of` along `((wittVectorFrobenius p).app _).hom` and along
+  -- `WittVector.frobenius`, equal by `CommRingCat.wittVectorFrobenius_app` and
+  -- `CommRingCat.hom_ofHom`; `rw` cannot rewrite the first, since `x` has the type of the sections
+  -- of `WO_X`, only definitionally `W(Γ(X, U))`, so the last step is `rfl`.
   exact (congrArg _ h1).trans (h2.trans (by rw [RingHom.IterateColimit.mk_zero]; rfl))
+
+/-- **Restriction between affine opens.** For affine opens `V ≤ U`, the restriction map of
+`W(𝒪_X)[1/F]` from `U` to `V` is the map `W(f)[1/F] : W(Γ(X, U))[1/F] → W(Γ(X, V))[1/F]` induced
+by the restriction map `f : Γ(X, U) → Γ(X, V)` of `𝒪_X`. -/
+@[reassoc]
+theorem frobeniusInvertedWittVectorSheafAffineIso_hom_naturality {U V : X.AffineZariskiSite}
+    (i : V ⟶ U) :
+    (X.frobeniusInvertedWittVectorSheaf p).obj.map ((toOpensFunctor X).map i).op ≫
+        (X.frobeniusInvertedWittVectorSheafAffineIso p V).hom =
+      (X.frobeniusInvertedWittVectorSheafAffineIso p U).hom ≫
+        CommRingCat.ofHom (TauCeti.WittVector.FrobeniusInverted.map
+          (X.presheaf.map ((toOpensFunctor X).map i).op).hom) := by
+  have e (W : X.AffineZariskiSite) :=
+    congrArg (fun f ↦ CommRingCat.of (CommRingCat.Hom.hom f).IterateColimit)
+      (X.wittVectorSheafFrobenius_hom_app p W.toOpens)
+  let A (W : X.AffineZariskiSite) :=
+    ((X.wittVectorSheaf p).iterateColimitAffineIso (X.wittVectorSheafFrobenius p)).hom.app (op W)
+  let res := ((toOpensFunctor X).map i).op
+  ext z
+  have h1 : A V ((X.frobeniusInvertedWittVectorSheaf p).obj.map res z) =
+      (Functor.iterateColimit (X.wittVectorSheaf p).obj (X.wittVectorSheafFrobenius p).hom).map res
+        (A U z) :=
+    ConcreteCategory.congr_hom
+      (((X.wittVectorSheaf p).iterateColimitAffineIso (X.wittVectorSheafFrobenius p)).hom.naturality
+        i.op) z
+  change eqToHom (e V) (A V ((X.frobeniusInvertedWittVectorSheaf p).obj.map res z)) =
+    TauCeti.WittVector.FrobeniusInverted.map (X.presheaf.map res).hom (eqToHom (e U) (A U z))
+  obtain ⟨n, x, hx⟩ := RingHom.IterateColimit.exists_eq_mk (A U z)
+  rw [h1, hx]
+  refine (congrArg (fun y ↦ eqToHom (e V) y) (Functor.iterateColimit_map_mk _ _ res n x)).trans
+    ((eqToHom_mk (X.wittVectorSheafFrobenius_hom_app p V.toOpens) n _).trans
+      (Eq.trans ?_ (congrArg (TauCeti.WittVector.FrobeniusInverted.map (X.presheaf.map res).hom)
+        (eqToHom_mk (X.wittVectorSheafFrobenius_hom_app p U.toOpens) n x)).symm))
+  exact (TauCeti.WittVector.FrobeniusInverted.map_mk _ n x).symm
 
 /-- On a perfect scheme, the Witt vector Frobenius `F : WO_X → WO_X` is an automorphism. -/
 instance isIso_wittVectorSheafFrobenius [h : X.IsPerfect p] :

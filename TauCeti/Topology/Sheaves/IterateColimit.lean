@@ -57,6 +57,17 @@ private theorem map_iterate {U V : (Opens X)ᵒᵖ} (i : U ⟶ V) (k : ℕ) (x :
     F.map i ((φ.app U).hom^[k] x) = (φ.app V).hom^[k] (F.map i x) :=
   ((Functor.semiconj_map_app F φ i).iterate_right k) x
 
+omit hF in
+/-- Restrictions that agree after `k` applications of `φ` agree after any `N ≥ k` applications of
+`φ` before restricting. -/
+private theorem map_iterate_eq_of_le {U U' V : (Opens X)ᵒᵖ} (i : U ⟶ V) (j : U' ⟶ V)
+    {x : ToType (F.obj U)} {y : ToType (F.obj U')} {k N : ℕ} (hkN : k ≤ N)
+    (h : (φ.app V).hom^[k] (F.map i x) = (φ.app V).hom^[k] (F.map j y)) :
+    F.map i ((φ.app U).hom^[N] x) = F.map j ((φ.app U').hom^[N] y) := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hkN
+  rw [map_iterate, map_iterate, Nat.add_comm, Function.iterate_add_apply,
+    Function.iterate_add_apply, h]
+
 /-- **Separation over finite covers.** Two sections of the iterate colimit presheaf of a sheaf
 `F` that agree on every member of a finite cover agree. -/
 theorem iterateColimit_eq_of_locally_eq {ι : Type*} [Finite ι] {U : ι → Opens X} {V : Opens X}
@@ -74,11 +85,8 @@ theorem iterateColimit_eq_of_locally_eq {ι : Type*} [Finite ι] {U : ι → Ope
     exact mk_eq_mk_iff.1 this
   choose k hk using hk
   refine mk_eq_mk_iff.2 ⟨Finset.univ.sup k,
-    TopCat.Sheaf.eq_of_locally_eq' ⟨F, hF⟩ U V iUV hcover _ _ fun i ↦ ?_⟩
-  obtain ⟨m, hm⟩ : ∃ m, Finset.univ.sup k = k i + m :=
-    Nat.exists_eq_add_of_le (Finset.le_sup (f := k) (Finset.mem_univ i))
-  rw [map_iterate, map_iterate, hm, Nat.add_comm, Function.iterate_add_apply,
-    Function.iterate_add_apply, hk i]
+    TopCat.Sheaf.eq_of_locally_eq' ⟨F, hF⟩ U V iUV hcover _ _ fun i ↦
+      map_iterate_eq_of_le _ _ (Finset.le_sup (f := k) (Finset.mem_univ i)) (hk i)⟩
 
 /-- **Gluing over finite covers.** Sections of the iterate colimit presheaf of a sheaf `F` on the
 members of a finite cover of `V` that agree on pairwise intersections glue to a section over
@@ -109,12 +117,8 @@ theorem exists_iterateColimit_gluing {ι : Type*} [Finite ι] {U : ι → Opens 
   choose k hk using hk
   -- After `K` applications of `φ` the representatives agree on overlaps, so they glue in `F`.
   obtain ⟨g, hg, -⟩ := TopCat.Sheaf.existsUnique_gluing' ⟨F, hF⟩ U V iUV hcover
-    (fun i ↦ (φ.app _).hom^[Finset.univ.sup k] (y i)) fun i j ↦ by
-      obtain ⟨m, hm⟩ : ∃ m, Finset.univ.sup k = k (i, j) + m :=
-        Nat.exists_eq_add_of_le (Finset.le_sup (f := k) (Finset.mem_univ (i, j)))
-      dsimp only
-      rw [map_iterate, map_iterate, hm, Nat.add_comm, Function.iterate_add_apply,
-        Function.iterate_add_apply, hk (i, j)]
+    (fun i ↦ (φ.app _).hom^[Finset.univ.sup k] (y i)) fun i j ↦
+      map_iterate_eq_of_le _ _ (Finset.le_sup (f := k) (Finset.mem_univ (i, j))) (hk (i, j))
   refine ⟨RingHom.IterateColimit.mk _ (Finset.univ.sup n + Finset.univ.sup k) g, fun i ↦ ?_⟩
   rw [Functor.iterateColimit_map_mk, hg i, mk_add_iterate, hy i]
 

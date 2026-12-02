@@ -50,10 +50,8 @@ variable {C : Type v} [Category.{w} C] (P : C ⥤ CommRingCat.{u}) (φ : P ⟶ P
 
 /-- The maps of `P` intertwine the components of `φ`. -/
 theorem semiconj_map_app {U V : C} (i : U ⟶ V) :
-    Function.Semiconj (P.map i).hom (φ.app U).hom (φ.app V).hom := fun x ↦ by
-  have := ConcreteCategory.congr_hom (φ.naturality i) x
-  rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply] at this
-  exact this.symm
+    Function.Semiconj (P.map i).hom (φ.app U).hom (φ.app V).hom := fun x ↦
+  (NatTrans.naturality_apply φ i x).symm
 
 -- This is reducible so that the values of `P.iterateColimit φ` are seen to be iterate colimits,
 -- also when elaborating maps out of them.
@@ -97,7 +95,7 @@ theorem toIterateColimit_app (n : ℕ) (U : C) (x : ToType (P.obj U)) :
 /-- The stage maps are compatible with `φ`: `φ` followed by the `(n + 1)`-st stage map is the
 `n`-th stage map. -/
 @[reassoc (attr := simp)]
-theorem map_comp_toIterateColimit_succ (n : ℕ) :
+theorem comp_toIterateColimit_succ (n : ℕ) :
     φ ≫ P.toIterateColimit φ (n + 1) = P.toIterateColimit φ n := by
   ext U x
   exact RingHom.IterateColimit.mk_succ_apply n x
@@ -114,12 +112,10 @@ def iterateColimitDesc {Q : C ⥤ CommRingCat.{u}} (g : ℕ → (P ⟶ Q))
   naturality U V i := by
     ext1
     refine RingHom.IterateColimit.hom_ext fun n ↦ RingHom.ext fun x ↦ ?_
-    have := ConcreteCategory.congr_hom ((g n).naturality i) x
-    rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply] at this
     simp only [CommRingCat.hom_comp, CommRingCat.hom_ofHom, RingHom.comp_apply,
       RingHom.IterateColimit.lift_mk]
     rw [RingHom.IterateColimit.map_mk, RingHom.IterateColimit.lift_mk]
-    exact this
+    exact NatTrans.naturality_apply (g n) i x
 
 @[reassoc (attr := simp)]
 theorem toIterateColimit_comp_iterateColimitDesc {Q : C ⥤ CommRingCat.{u}} (g : ℕ → (P ⟶ Q))
@@ -137,7 +133,8 @@ theorem iterateColimit_hom_ext {Q : C ⥤ CommRingCat.{u}} {a b : P.iterateColim
 
 variable (P φ)
 
--- The body is exposed: the `@[simps]` lemmas are proved by `rfl`, which needs it.
+-- The body is exposed: even to state that `ι.app n` is the stage map `P.toIterateColimit φ n`,
+-- the vertex must unfold to `P.iterateColimit φ`, and the `@[simps]` lemmas are proved by `rfl`.
 /-- The cocone over `P →φ P →φ ⋯` with vertex `P.iterateColimit φ`, formed by the stage maps. -/
 @[expose, simps]
 def iterateColimitCocone : Cocone (Functor.ofSequence fun _ : ℕ ↦ φ) where
