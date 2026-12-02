@@ -19,7 +19,8 @@ Let `E` be a real inner product space of dimension `n + 1` with its flat metric,
 `R > 0`. The closed ball `D(c, R) = {x | ‖x - c‖² ≤ R²}` is the regular sublevel of
 `x ↦ ‖x - c‖²` at its regular value `R²` (`TauCeti.isRegularValue_norm_sub_sq`), with its
 half-space atlas `TauCeti.closedBallSublevelChartedSpace` and the metric
-`TauCeti.closedBallSublevelRiemannianBundle` pulled back along the inclusion `j : D(c, R) → E`.
+`TauCeti.closedBallSublevelRiemannianBundle` pulled back along the inclusion `j : D(c, R) → E`,
+which is smooth (`TauCeti.contMDiff_subtypeVal_closedBallSublevel`).
 The function `x ↦ ‖x - c‖²` has derivative `v ↦ 2 ⟪x - c, v⟫`
 (`TauCeti.hasFDerivAt_norm_sq_sub`), gradient `2 (x - c)`
 (`TauCeti.Manifold.fromTangentSpace_mgradient_norm_sub_sq_model_space`) and Hessian `2 g`
@@ -72,6 +73,15 @@ theorem isManifold_closedBallSublevel :
     IsManifold (𝓡∂ (n + 1)) ∞ {x : E | ‖x - c‖ ^ (2 : ℕ) ≤ R ^ (2 : ℕ)} :=
   isManifold_scalarRegularSublevel (isRegularValue_norm_sub_sq c (pow_ne_zero 2 hR.ne')) hn
     ENat.LEInfty.out (contMDiff_norm_sub_sq c)
+
+/-- The inclusion of the closed ball `D(c, R)` into `E` is smooth. -/
+theorem contMDiff_subtypeVal_closedBallSublevel :
+    letI := closedBallSublevelChartedSpace c hR hn
+    ContMDiff (𝓡∂ (n + 1)) 𝓘(ℝ, E) ∞
+      (Subtype.val : {x : E | ‖x - c‖ ^ (2 : ℕ) ≤ R ^ (2 : ℕ)} → E) :=
+  contMDiff_subtypeVal_scalarRegularSublevel
+    (isRegularValue_norm_sub_sq c (pow_ne_zero 2 hR.ne')) hn ENat.LEInfty.out
+    (contMDiff_norm_sub_sq c)
 
 /-- The flat metric of `E` pulled back to the closed ball `D(c, R)` along its inclusion:
 `TauCeti.scalarRegularSublevelMetric` for the squared distance to `c` at `R²`. -/
