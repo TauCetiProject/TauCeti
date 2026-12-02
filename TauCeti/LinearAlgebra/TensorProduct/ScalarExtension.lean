@@ -52,6 +52,10 @@ this compares base change to the fibre ring `B ⊗[R] κ(p)` with base change to
   whose image in `Q` is a unit has an `R`-linear right inverse.
 * `TensorProduct.AlgebraTensorModule.cancelBaseChangeTensor`: tensoring with two
   scalar-extended modules cancels both copies of the extended coefficient ring.
+* `TensorProduct.AlgebraTensorModule.tensorTensorTensorComm_tmul_eq_distribBaseChange`: shuffling
+  two coefficients into a tensor distributes the scalar extension by their product.
+* `TensorProduct.AlgebraTensorModule.comm_distribBaseChange`: distributing a scalar extension over
+  a tensor product commutes with swapping the factors.
 * `TensorProduct.congrIntModule`: `A`-linear equivalence between tensor products `A ⊗[ℤ] M`
   built from any two `ℤ`-module structures on a commutative ring `A`.
 * `LinearEquiv.baseChangeₛₗ`: a `σ`-semilinear equivalence `M ≃ M'` and a ring isomorphism
@@ -184,6 +188,32 @@ theorem cancelBaseChangeTensor_tmul_distribBaseChange (n : N) (b : B) (z : P ⊗
   simp [cancelBaseChangeTensor]
 
 end CancelBaseChangeTensor
+
+section DistribBaseChange
+
+variable {Q : Type*} [AddCommMonoid Q] [Module R Q]
+
+/-- Shuffling two coefficients into the factors of a tensor agrees with distributing scalar
+extension by the product of the coefficients. -/
+theorem tensorTensorTensorComm_tmul_eq_distribBaseChange (b c : B) (z : P ⊗[R] Q) :
+    tensorTensorTensorComm R B R B B B P Q ((b ⊗ₜ[B] c) ⊗ₜ[R] z) =
+      distribBaseChange R B P Q ((b * c) ⊗ₜ[R] z) := by
+  induction z using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [tmul_add, map_add, hx, hy]
+  | tmul p q =>
+    rw [tensorTensorTensorComm_tmul, ← LinearEquiv.symm_apply_eq, distribBaseChange_symm_tmul]
+
+/-- Distributing scalar extension over a tensor product commutes with swapping the factors. -/
+theorem comm_distribBaseChange (b : B) (z : P ⊗[R] Q) :
+    TensorProduct.comm B (B ⊗[R] P) (B ⊗[R] Q) (distribBaseChange R B P Q (b ⊗ₜ[R] z)) =
+      distribBaseChange R B Q P (b ⊗ₜ[R] TensorProduct.comm R P Q z) := by
+  induction z using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [tmul_add, map_add, hx, hy]
+  | tmul p q =>
+    rw [distribBaseChange_tmul, comm_tmul, comm_tmul, ← LinearEquiv.symm_apply_eq,
+      distribBaseChange_symm_tmul, one_mul]
+
+end DistribBaseChange
 
 /-- Tensor cancellation commutes with tensoring the underlying linear map on the right. -/
 theorem cancelBaseChange_rTensor (f : N →ₗ[B] N') (z : N ⊗[B] (B ⊗[R] P)) :
