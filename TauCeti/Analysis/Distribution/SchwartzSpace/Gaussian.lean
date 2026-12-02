@@ -192,17 +192,24 @@ theorem norm_fourier_gaussian_apply_sq [FiniteDimensional ℝ V] [MeasurableSpac
     ‖𝓕 (gaussian hb : 𝓢(V, ℂ)) ξ‖ ^ 2 =
       (Real.pi / ‖b‖) ^ Module.finrank ℝ V *
         Real.exp (-(2 * Real.pi ^ 2 * b.re / ‖b‖ ^ 2) * ‖ξ‖ ^ 2) := by
-  have hcast : (Module.finrank ℝ V / 2 : ℂ) = ((Module.finrank ℝ V / 2 : ℝ) : ℂ) := by
+  have hprefactor : ‖((Real.pi : ℂ) / b) ^ (Module.finrank ℝ V / 2 : ℂ)‖ ^ 2 =
+      (Real.pi / ‖b‖) ^ Module.finrank ℝ V := by
+    have hexp : (Module.finrank ℝ V / 2 : ℂ) = ((Module.finrank ℝ V / 2 : ℝ) : ℂ) := by
+      push_cast
+      ring
+    rw [hexp, norm_cpow_real, norm_div, Complex.norm_real, Real.norm_of_nonneg Real.pi_pos.le,
+      ← Real.rpow_natCast, ← Real.rpow_mul (by positivity)]
+    norm_num
+  have hexponent : ‖cexp (-Real.pi ^ 2 * ‖ξ‖ ^ 2 / b)‖ ^ 2 =
+      Real.exp (-(2 * Real.pi ^ 2 * b.re / ‖b‖ ^ 2) * ‖ξ‖ ^ 2) := by
+    rw [Complex.norm_exp, ← Real.exp_natCast_mul]
+    congr 1
+    simp only [← Complex.ofReal_pow, ← Complex.ofReal_neg, ← Complex.ofReal_mul, Complex.div_re,
+      Complex.ofReal_re, Complex.ofReal_im, Complex.normSq_eq_norm_sq]
     push_cast
-    rfl
-  rw [fourier_coe, coe_gaussian, fourier_gaussian_innerProductSpace hb, norm_mul, mul_pow, hcast,
-    norm_cpow_real, Complex.norm_exp, ← Real.rpow_natCast (_ ^ _),
-    ← Real.rpow_mul (norm_nonneg _), ← Real.exp_natCast_mul]
-  simp only [← Complex.ofReal_pow, ← Complex.ofReal_mul, ← Complex.ofReal_neg, Complex.div_re,
-    Complex.ofReal_re, Complex.ofReal_im, Complex.normSq_eq_norm_sq, norm_div, Complex.norm_real,
-    Real.norm_of_nonneg Real.pi_pos.le]
-  ring_nf
-  rw [Real.rpow_natCast, mul_pow]
+    ring
+  rw [fourier_coe, coe_gaussian, fourier_gaussian_innerProductSpace hb, norm_mul, mul_pow,
+    hprefactor, hexponent]
 
 open MeasureTheory Filter in
 open scoped ENNReal in
