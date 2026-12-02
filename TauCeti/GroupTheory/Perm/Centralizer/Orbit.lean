@@ -16,7 +16,8 @@ import TauCeti.GroupTheory.GroupAction.Transitive
 # The orbits of the centralizer of a group action
 
 Let a group `G` act on `Ω`. The centralizer in `Equiv.Perm Ω` of the image
-`Set.range (MulAction.toPermHom G Ω)` of `G` consists of the equivariant permutations of `Ω`. Its
+`Set.range (MulAction.toPermHom G Ω)` of `G` consists of the equivariant permutations of `Ω`
+(`MulAction.mem_centralizer_range_toPermHom_iff`). Its
 orbit through a point `a` is the set of points with the same stabilizer in `G` as `a`. So this
 centralizer is transitive when `G` acts freely, and for a faithful action only then.
 
@@ -26,10 +27,6 @@ centralizer of `H`.
 
 ## Main results
 
-* `TauCeti.MulAction.mem_centralizer_range_toPermHom_iff`: a permutation centralizes the image of
-  an action exactly when it is equivariant.
-* `TauCeti.MulAction.range_toPermHom_le_centralizer_range_toPermHom_iff`: the image of a second
-  group lies in the centralizer exactly when the two actions commute.
 * `TauCeti.MulAction.orbit_centralizer_range_toPermHom_eq_setOf_stabilizer_eq`: the orbit of `a`
   under the centralizer of the image of an action is the set of points with the same stabilizer
   as `a`.
@@ -51,35 +48,6 @@ namespace TauCeti.MulAction
 open _root_.MulAction
 
 variable {G Ω : Type*} [Group G] [MulAction G Ω]
-
-/-- A permutation centralizes the image of a group action exactly when it is equivariant. -/
-@[simp]
-theorem mem_centralizer_range_toPermHom_iff {σ : Equiv.Perm Ω} :
-    σ ∈ Subgroup.centralizer (Set.range (toPermHom G Ω)) ↔
-      ∀ (g : G) (x : Ω), σ (g • x) = g • σ x := by
-  rw [Subgroup.mem_centralizer_iff, Set.forall_mem_range]
-  exact forall_congr' fun g ↦ by simp [Equiv.ext_iff, eq_comm]
-
-/-- The actions of a group and of the centralizer of its image in the permutations commute. -/
-instance smulCommClass_centralizer_range_toPermHom_right :
-    SMulCommClass G (Subgroup.centralizer (Set.range (toPermHom G Ω))) Ω where
-  smul_comm g c a := (mem_centralizer_range_toPermHom_iff.mp c.property g a).symm
-
-/-- The actions of the centralizer of the image of a group in the permutations and of the group
-commute. -/
-instance smulCommClass_centralizer_range_toPermHom_left :
-    SMulCommClass (Subgroup.centralizer (Set.range (toPermHom G Ω))) G Ω :=
-  .symm G (Subgroup.centralizer (Set.range (toPermHom G Ω))) Ω
-
-/-- The image of a group `N` in the permutations centralizes the image of `G` exactly when the
-actions of `G` and `N` commute. -/
-theorem range_toPermHom_le_centralizer_range_toPermHom_iff {N : Type*} [Group N] [MulAction N Ω] :
-    (toPermHom N Ω).range ≤ Subgroup.centralizer (Set.range (toPermHom G Ω)) ↔
-      SMulCommClass G N Ω := by
-  refine ⟨fun h ↦ ⟨fun g n x ↦ ?_⟩, fun _ ↦ ?_⟩
-  · exact (mem_centralizer_range_toPermHom_iff.mp (h ⟨n, rfl⟩) g x).symm
-  · rintro _ ⟨n, rfl⟩
-    exact mem_centralizer_range_toPermHom_iff.mpr fun g x ↦ (smul_comm g n x).symm
 
 variable (G) in
 /-- The orbit of a point under the centralizer of the image of a group action consists of the

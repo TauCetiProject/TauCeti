@@ -17,8 +17,11 @@ import TauCeti.GroupTheory.Perm.Centralizer.Transitive
 Let a group `G` act faithfully and quasi-primitively on `Ω`; this includes every faithful primitive
 action. A nontrivial normal subgroup of `G` is then transitive
 (`MulAction.IsQuasiPreprimitive.isPretransitive_of_normal_of_ne_bot`) and its centralizer in `G`
-acts freely (`Subgroup.isCancelSMul_centralizer_of_normal_of_ne_bot`). This file derives the
-description of the minimal normal subgroups and of the socle of `G`.
+acts freely (`Subgroup.isCancelSMul_centralizer_of_normal_of_ne_bot`). This file describes the
+minimal normal subgroups of `G`: there are at most two, and at most one if one of them is
+commutative. Consequently the socle of `G` is trivial, or a minimal normal subgroup, or the join
+of two minimal normal subgroups. The first case does not occur for a finite nontrivial `G`
+(`Subgroup.socle_eq_bot_iff`), and the second is `Subgroup.IsMinimalNormal.socle_eq_of_forall_eq`.
 
 * A nontrivial normal subgroup that acts freely is a minimal normal subgroup; this needs only a
   quasi-primitive action on a nonempty type.
@@ -29,8 +32,9 @@ description of the minimal normal subgroups and of the socle of `G`.
 * If `K` and `L` are distinct minimal normal subgroups, they centralize each other
   (`Subgroup.IsMinimalNormal.le_centralizer_of_ne`). Hence each of `K` and `L` is the centralizer
   of the other (`Subgroup.eq_centralizer_of_normal_of_le_centralizer`), both are regular, and there
-  is no third minimal normal subgroup. Neither is commutative, since a commutative one would be
-  the only minimal normal subgroup. The centralizer of the image of `K` in `Equiv.Perm Ω` is the
+  is no third minimal normal subgroup, so the socle of `G` is `K ⊔ L`. Neither is commutative,
+  since a commutative one would be the only minimal normal subgroup. The centralizer of the image
+  of `K` in `Equiv.Perm Ω` is the
   image of `L`, and a base point `a` gives an isomorphism from `K` onto `L` sending `k` to the
   element `l` with `l • a = k⁻¹ • a`.
 
@@ -54,6 +58,8 @@ No finiteness is assumed.
 * `Subgroup.IsMinimalNormal.eq_centralizer_of_ne`, `Subgroup.IsMinimalNormal.isCancelSMul_of_ne`,
   `Subgroup.IsMinimalNormal.eq_or_eq_of_ne`: of two distinct minimal normal subgroups, each is the
   centralizer of the other, both are regular, and there is no third.
+* `Subgroup.IsMinimalNormal.socle_eq_sup_of_ne`: the socle is the join of two distinct minimal
+  normal subgroups.
 * `Subgroup.IsMinimalNormal.centralizer_range_toPermHom_eq_of_ne`: the centralizer in
   `Equiv.Perm Ω` of the image of one of two distinct minimal normal subgroups is the image of the
   other.
@@ -163,6 +169,13 @@ theorem eq_or_eq_of_ne [FaithfulSMul G Ω] [IsQuasiPreprimitive G Ω]
     {M : Subgroup G} (hM : M.IsMinimalNormal) : M = K ∨ M = L :=
   or_iff_not_imp_left.mpr fun hMK ↦
     (hK.eq_centralizer_of_ne Ω hM (Ne.symm hMK)).trans (hK.eq_centralizer_of_ne Ω hL hKL).symm
+
+variable (Ω) in
+/-- In a group acting faithfully and quasi-primitively on `Ω`, the socle is the join of two
+distinct minimal normal subgroups, when they exist. -/
+theorem socle_eq_sup_of_ne [FaithfulSMul G Ω] [IsQuasiPreprimitive G Ω]
+    (hK : K.IsMinimalNormal) (hL : L.IsMinimalNormal) (hKL : K ≠ L) : socle G = K ⊔ L :=
+  hK.socle_eq_sup_of_forall_eq_or_eq hL fun _ hM ↦ hK.eq_or_eq_of_ne Ω hL hKL hM
 
 /-- In a group acting faithfully and quasi-primitively on `Ω`, let `K` and `L` be distinct minimal
 normal subgroups. The centralizer in `Equiv.Perm Ω` of the image of `K` is the image of `L`. -/
