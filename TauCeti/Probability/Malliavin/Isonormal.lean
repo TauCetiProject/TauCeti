@@ -16,6 +16,7 @@ import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Analysis.InnerProductSpace.Isometry
+import TauCeti.Probability.Distributions.Gaussian.Multivariate
 
 /-!
 # Isonormal Gaussian processes
@@ -182,23 +183,21 @@ end IsIsonormal
 coordinates `x ↦ ⟪h, x⟫` form an isonormal Gaussian process. -/
 theorem isIsonormal_inner_stdGaussian {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] :
-    IsIsonormal (fun h x : E ↦ ⟪h, x⟫) (stdGaussian E) where
-  measurable h := (continuous_const.inner continuous_id).measurable
-  isGaussianProcess := ⟨fun I ↦ by
-    -- The restriction of the coordinates to `I` is the continuous linear map
+    IsIsonormal (fun h x : E ↦ ⟪h, x⟫) (stdGaussian E) := by
+  have hmean (h : E) : ∫ x, ⟪h, x⟫ ∂stdGaussian E = 0 := by
+    simpa [innerSL_apply_apply] using integral_strongDual_stdGaussian (innerSL ℝ h)
+  refine ⟨fun h ↦ (continuous_const.inner continuous_id).measurable, ⟨fun I ↦ ?_⟩, hmean,
+    fun h g ↦ ?_⟩
+  · -- The restriction of the coordinates to `I` is the continuous linear map
     -- `ContinuousLinearMap.pi fun i ↦ innerSL ℝ i` applied to the identity.
     have hI : (fun x : E ↦ I.restrict fun h ↦ ⟪h, x⟫) =
         ⇑(ContinuousLinearMap.pi fun i : I ↦ innerSL ℝ (i : E)) := by
       ext x i
       simp [ContinuousLinearMap.pi_apply, innerSL_apply_apply]
     rw [hI]
-    exact IsGaussian.hasGaussianLaw_id.map _⟩
-  integral_eq_zero h := by
-    simpa [innerSL_apply_apply] using integral_strongDual_stdGaussian (innerSL ℝ h)
-  integral_mul h g := by
-    have h2 : MemLp id 2 (stdGaussian E) := IsGaussian.memLp_two_id
-    have := covarianceBilin_apply h2 h g
-    rw [covarianceBilin_stdGaussian, innerSL_apply_apply] at this
-    simpa [integral_id_stdGaussian] using this.symm
+    exact IsGaussian.hasGaussianLaw_id.map _
+  · -- The coordinates are centred, so their covariance is the integral of their product.
+    rw [← Probability.covariance_inner_stdGaussian h g, covariance, hmean, hmean]
+    simp only [sub_zero]
 
 end TauCeti
