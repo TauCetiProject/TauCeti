@@ -10,7 +10,7 @@ public import Mathlib.Algebra.MonoidAlgebra.Module
 public import Mathlib.RepresentationTheory.Basic
 
 /-!
-# Pulling coefficients of a monoid algebra back along an injective map
+# Pulling coefficients of a monoid algebra back along a map
 
 For an injective map `f : M → N`, Mathlib's `MonoidAlgebra.comapDomain f hf : R[N] → R[M]` keeps
 the coefficients of an element of `R[N]` at the points of the range of `f` and drops the others.

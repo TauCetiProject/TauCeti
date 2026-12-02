@@ -155,9 +155,9 @@ theorem homEquiv_comp_normMap (i : L →ₐ[ℚ] L') {T : TorusCommHopfAlgCat �
   rfl
 
 /-- **The norm map sends the universal cocharacter to the universal cocharacter.** For a morphism
-`f : S^L → T`, the cocharacter of `T` obtained from `f ∘ N` and the universal cocharacter of
-`S^{L'}` at `ι` is the cocharacter obtained from `f` and the universal cocharacter of `S^L` at
-`ι ∘ i`. -/
+`f : S^L → T`, the cocharacter of `T` obtained from `f` composed with the norm map
+`normMap L L' i` and the universal cocharacter of `S^{L'}` at `ι` is the cocharacter obtained
+from `f` and the universal cocharacter of `S^L` at `ι ∘ i`. -/
 theorem universalCocharacter_comp_homEquiv_comp_normMap (i : L →ₐ[ℚ] L')
     (ι : L' →ₐ[ℚ] AlgebraicClosure ℚ) {T : TorusCommHopfAlgCat ℚ} (f : T ⟶ torus L) :
     universalCocharacter L' ι ∘ₗ (homEquiv L' T (f ≫ normMap L L' i)).toLinearMap =
@@ -166,7 +166,8 @@ theorem universalCocharacter_comp_homEquiv_comp_normMap (i : L →ₐ[ℚ] L')
     ← LinearMap.comp_assoc, universalCocharacter_comp_characterMap]
 
 /-- **The norm map preserves weights**: for a morphism `f : S^L → T`, the weight of `S^{L'}`
-composed with the equivariant map of `f ∘ N` is the weight of `S^L` composed with that of `f`. -/
+composed with the equivariant map of `f` composed with the norm map `normMap L L' i` is the
+weight of `S^L` composed with that of `f`. -/
 theorem weight_comp_homEquiv_comp_normMap (i : L →ₐ[ℚ] L') {T : TorusCommHopfAlgCat ℚ}
     (f : T ⟶ torus L) :
     weight L' ∘ₗ (homEquiv L' T (f ≫ normMap L L' i)).toLinearMap =
