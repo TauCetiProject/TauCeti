@@ -436,23 +436,14 @@ theorem mgf_sum_le_exp_sum (h_indep : iIndepFun X μ) {s : Finset ι}
   rw [h_indep.mgf_sum_of_aemeasurable h_meas, Real.exp_sum]
   exact Finset.prod_le_prod₀ (fun _ _ ↦ mgf_nonneg) hb
 
-omit [IsProbabilityMeasure μ] in
 /-- A finite shifted sum of independent variables with integrable exponentials has an integrable
 exponential. -/
 theorem integrable_exp_mul_sum_sub_const (h_indep : iIndepFun X μ) {s : Finset ι} {c : ι → ℝ}
     (h_int : ∀ i ∈ s, Integrable (fun ω => Real.exp (t * X i ω)) μ) :
-    Integrable (fun ω => Real.exp (t * (∑ i ∈ s, (X i ω - c i)))) μ := by
-  have : IsProbabilityMeasure μ := h_indep.isProbabilityMeasure
-  rcases eq_or_ne t 0 with rfl | ht
-  · simp
-  have h_meas : ∀ i ∈ s, AEMeasurable (X i) μ := fun i hi ↦
-    Real.aemeasurable_of_aemeasurable_exp_mul ht (h_int i hi).aemeasurable
-  exact (h_indep.comp (fun i y ↦ y - c i)
-    fun _ ↦ measurable_id.sub_const _).integrable_exp_mul_sum_of_aemeasurable
-    (fun i hi ↦ (h_meas i hi).sub_const _) fun i hi ↦
-      integrable_exp_mul_sub_const_iff.2 (h_int i hi)
+    Integrable (fun ω => Real.exp (t * (∑ i ∈ s, (X i ω - c i)))) μ :=
+  (h_indep.comp (fun i y ↦ y - c i) fun _ ↦ measurable_id.sub_const _).integrable_exp_mul_fun_sum
+    fun i hi ↦ integrable_exp_mul_sub_const_iff.2 (h_int i hi)
 
-omit [IsProbabilityMeasure μ] in
 /-- Exponential MGF bound for a finite shifted sum of independent random variables from
 coordinatewise exponential MGF bounds on `Xᵢ - cᵢ`. -/
 theorem mgf_sum_sub_const_le_exp_sum (h_indep : iIndepFun X μ) {s : Finset ι}
