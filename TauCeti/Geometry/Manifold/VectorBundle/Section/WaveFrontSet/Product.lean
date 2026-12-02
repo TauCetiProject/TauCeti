@@ -12,7 +12,7 @@ import TauCeti.Analysis.Distribution.OfFun
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.OfSection
 import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Pullback
-import TauCeti.MeasureTheory.Measure.Haar.OfBasis
+import TauCeti.MeasureTheory.Measure.Haar.Unique
 
 /-!
 # Products of scalar distributions on a manifold
@@ -362,7 +362,7 @@ theorem ofSection_product (f : C^∞⟮I, M; ℝ⟯)
   refine ((eq_product_iff h).2 fun α ↦ ?_).symm
   set c := scalarDensityChart I α
   set k : ℝ := ((Measure.addHaarScalarFactor (Module.finBasis ℝ E).addHaar volume : NNReal) : ℝ)
-  have hk : k ≠ 0 := (Module.finBasis ℝ E).coe_addHaarScalarFactor_addHaar_ne_zero volume
+  have hk : k ≠ 0 := Measure.coe_addHaarScalarFactor_ne_zero (Module.finBasis ℝ E).addHaar volume
   have hg : ContDiffOn ℝ ∞ (f ∘ c.symm) c.target :=
     contMDiffOn_iff_contDiffOn.1 (f.contMDiff.comp_contMDiffOn (contMDiffOn_baseSetChart_symm _ α))
   -- The reading of `f` at `α` is `k` times the regular distribution of `f ∘ c⁻¹` for the volume.
@@ -380,9 +380,8 @@ theorem ofSection_product (f : C^∞⟮I, M; ℝ⟯)
     rw [← Distribution.product_smul_left hRT]
     -- The two products differ only in their first factors, equal by `hR`, and in proofs.
     simp only [hR]
-  rw [chartReading_smulLeftDualCLM, hprod, ofFun_product hg]
-  -- The complex multiple `(k : ℂ) •` is the real multiple `k •`, which `k⁻¹ •` cancels.
-  exact (inv_smul_smul₀ hk _).symm
+  rw [chartReading_smulLeftDualCLM, hprod, ofFun_product hg, Complex.coe_smul (E := 𝓓'(_, ℂ)),
+    inv_smul_smul₀ hk]
 
 /-- **The product with a smooth function, on the right.** The product of a scalar distribution `T`
 with a smooth function `f`, viewed as a scalar distribution, is the multiple `f T` of `T`. -/
@@ -419,7 +418,7 @@ theorem waveFrontSet_product_subset :
   have hk : (Measure.addHaarScalarFactor (Module.finBasis ℝ E).addHaar volume : ℝ)⁻¹ • (1 : ℂ) ≠
       0 :=
     smul_ne_zero (inv_ne_zero
-      ((Module.finBasis ℝ E).coe_addHaarScalarFactor_addHaar_ne_zero volume)) one_ne_zero
+      (Measure.coe_addHaarScalarFactor_ne_zero (Module.finBasis ℝ E).addHaar volume)) one_ne_zero
   have hmem : (c x, (toDual ℝ E).symm (ζ ∘L mfderiv 𝓘(ℝ, E) I c.symm (c x))) ∈
       ((S.product T h).chartReading x).waveFrontSet :=
     Distribution.mem_waveFrontSet_iff.2 ⟨c.map_source hx,

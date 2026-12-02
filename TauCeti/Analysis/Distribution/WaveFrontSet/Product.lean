@@ -1213,9 +1213,9 @@ theorem ofFun_product {g : E → ℝ} (hg : ContDiffOn ℝ ∞ g Ω)
   rw [product_apply_of_apply_eq_integral_left h Ω.isOpen hgc
       (fun χ _ ↦ ofFun_apply (hgc.continuousOn.locallyIntegrableOn Ω.isOpen.measurableSet))
       ψ.tsupport_subset (χ := postcompCLM (𝕜 := ℝ) ofRealCLM
-        (TestFunction.smulLeftCLMOfContDiffOn hg ψ)) fun x ↦ ?_,
+        (TestFunction.smulLeftCLMOfContDiffOn hg ψ))
+        fun x ↦ by simp [TestFunction.smulLeftCLMOfContDiffOn_apply, mul_comm],
     complexPairing_postcompCLM_ofRealCLM, smulLeftCLMOfContDiffOn_apply]
-  simp [TestFunction.smulLeftCLMOfContDiffOn_apply, mul_comm]
 
 /-- **The product with a smooth function, on the right, in closed form.** The product of a
 distribution `T` with the function `g`, real and smooth on `Ω`, is the multiple `g T` of `T`. -/

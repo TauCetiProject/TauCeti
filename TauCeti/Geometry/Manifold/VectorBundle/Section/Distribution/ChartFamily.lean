@@ -517,6 +517,7 @@ theorem chartReading_ofSection [MeasurableSpace E] [BorelSpace E] [SigmaCompactS
 /-- **Readings of smooth multiples.** The reading of the product `f T` of a scalar distribution `T`
 with a smooth function `f` in the preferred chart `c_α` at `α` is the product of the reading of
 `T` with `f` read in the chart, `f ∘ c_α⁻¹`, which is smooth on the chart target. -/
+@[simp]
 theorem chartReading_smulLeftDualCLM (f : C^∞⟮I, M; ℝ⟯) (T : BundleDistribution I M ℝ (Trivial M ℝ))
     (α : M) :
     chartReading (BundleTest.smulLeftDualCLM f T) α =
