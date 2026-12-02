@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 public import TauCeti.Geometry.Manifold.Algebra.TypeTags
 public import TauCeti.Geometry.Manifold.Instances.AddCircle.Circle
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
+import TauCeti.Algebra.Lie.Submodule.Finrank
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 
 /-!
@@ -287,12 +288,6 @@ theorem finrank_range_mfderiv_smul_const_of_mem_poles {x : sphere (0 : ℝ³) 1}
   rw [hconst, mfderiv_const]
   exact Submodule.finrank_eq_zero.2 (LinearMap.range_eq_bot.2 rfl)
 
-/-- A Lie subalgebra of the Lie algebra of the circle has the dimension of its underlying
-subspace; the two carry the same module structure. -/
-private theorem finrank_lieSubalgebra (K : LieSubalgebra ℝ (GroupLieAlgebra 𝓘(ℝ) 𝕋)) :
-    finrank ℝ K = finrank ℝ K.toSubmodule :=
-  (rfl)
-
 /-- The ranks of the orbit map and the isotropy algebra add up to the dimension `1` of the
 circle. -/
 private theorem finrank_range_mfderiv_add_finrank_isotropy (x : sphere (0 : ℝ³) 1) (g : 𝕋) :
@@ -312,7 +307,7 @@ theorem finrank_range_mfderiv_smul_const_of_notMem_poles {x : sphere (0 : ℝ³)
     (hx : x ∉ poles) (g : 𝕋) :
     finrank ℝ (LinearMap.range (mfderiv 𝓘(ℝ) (𝓡 2) (fun h : 𝕋 ↦ h • x) g).toLinearMap) = 1 := by
   have h := finrank_range_mfderiv_add_finrank_isotropy x g
-  rwa [isotropy_eq_bot_of_notMem_poles hx, finrank_lieSubalgebra,
+  rwa [isotropy_eq_bot_of_notMem_poles hx, ← LieSubalgebra.finrank_toSubmodule,
     LieSubalgebra.bot_toSubmodule, finrank_bot, add_zero] at h
 
 /-- The isotropy algebra of a pole is the whole Lie algebra `ℝ` of the circle. -/
@@ -320,7 +315,7 @@ theorem isotropy_eq_top_of_mem_poles {x : sphere (0 : ℝ³) 1} (hx : x ∈ pole
     (InfinitesimalAction.fundamental 𝓘(ℝ) 𝕋 (𝓡 2) (sphere (0 : ℝ³) 1)).isotropy x = ⊤ := by
   have h := finrank_range_mfderiv_add_finrank_isotropy x 1
   rw [finrank_range_mfderiv_smul_const_of_mem_poles hx, zero_add,
-    finrank_lieSubalgebra] at h
+    ← LieSubalgebra.finrank_toSubmodule] at h
   rw [← LieSubalgebra.toSubmodule_eq_top]
   exact Submodule.eq_top_of_finrank_eq (h.trans finrank_groupLieAlgebra.symm)
 
@@ -330,7 +325,7 @@ theorem isotropy_eq_top_iff {x : sphere (0 : ℝ³) 1} :
       x ∈ poles := by
   refine ⟨fun h ↦ by_contra fun hx ↦ ?_, isotropy_eq_top_of_mem_poles⟩
   have h₁ := finrank_range_mfderiv_add_finrank_isotropy x 1
-  rw [finrank_range_mfderiv_smul_const_of_notMem_poles hx, h, finrank_lieSubalgebra,
+  rw [finrank_range_mfderiv_smul_const_of_notMem_poles hx, h, ← LieSubalgebra.finrank_toSubmodule,
     LieSubalgebra.top_toSubmodule, finrank_top, finrank_groupLieAlgebra] at h₁
   exact absurd h₁ (by norm_num)
 
@@ -340,7 +335,7 @@ theorem isotropy_eq_bot_iff {x : sphere (0 : ℝ³) 1} :
       x ∉ poles := by
   refine ⟨fun h hx ↦ ?_, isotropy_eq_bot_of_notMem_poles⟩
   have h₁ := finrank_range_mfderiv_add_finrank_isotropy x 1
-  rw [finrank_range_mfderiv_smul_const_of_mem_poles hx, h, finrank_lieSubalgebra,
+  rw [finrank_range_mfderiv_smul_const_of_mem_poles hx, h, ← LieSubalgebra.finrank_toSubmodule,
     LieSubalgebra.bot_toSubmodule, finrank_bot] at h₁
   exact absurd h₁ (by norm_num)
 
@@ -350,7 +345,7 @@ theorem finrank_lieSubalgebraOfSubgroup_stabilizer_of_mem_poles {x : sphere (0 :
     finrank ℝ (Lie.lieSubalgebraOfSubgroup (I := 𝓘(ℝ)) (MulAction.stabilizer 𝕋 x)) = 1 := by
   rw [Lie.finrank_lieSubalgebraOfSubgroup_stabilizer (I' := 𝓡 2)
     BoundarylessManifold.isInteriorPoint, isotropy_eq_top_of_mem_poles hx,
-    finrank_lieSubalgebra, LieSubalgebra.top_toSubmodule, finrank_top,
+    ← LieSubalgebra.finrank_toSubmodule, LieSubalgebra.top_toSubmodule, finrank_top,
     finrank_groupLieAlgebra]
 
 /-- **The Lie algebra of the stabilizer of a point other than the poles is zero.** -/
@@ -359,7 +354,7 @@ theorem finrank_lieSubalgebraOfSubgroup_stabilizer_of_notMem_poles {x : sphere (
     finrank ℝ (Lie.lieSubalgebraOfSubgroup (I := 𝓘(ℝ)) (MulAction.stabilizer 𝕋 x)) = 0 := by
   rw [Lie.finrank_lieSubalgebraOfSubgroup_stabilizer (I' := 𝓡 2)
     BoundarylessManifold.isInteriorPoint, isotropy_eq_bot_of_notMem_poles hx,
-    finrank_lieSubalgebra, LieSubalgebra.bot_toSubmodule, finrank_bot]
+    ← LieSubalgebra.finrank_toSubmodule, LieSubalgebra.bot_toSubmodule, finrank_bot]
 
 /-- **The global isotropy algebra vanishes.** The Lie algebra elements `ξ` with `ξ_M = 0` on all
 of the sphere, the Lie algebra of the kernel of the action, form the zero subalgebra. -/
