@@ -34,10 +34,11 @@ degree has the parity of the number of points
 (`TauCeti.IsFramedTube.degree_pontryaginThomSphereMap_modEq_card`): the mod-2 degree of the
 collapse counts the framed points without orientations.
 
-For instance, for two points of the circle with framings of the same orientation the collapse has
-degree twice the sign of either framing relative to the chart `ℝ → S¹` of the complement of the
-basepoint (`TauCeti.Examples.PontryaginThomCircle.degree_twoPointTube`), and with opposite
-orientations it has degree `0` (`TauCeti.Examples.PontryaginThomCircle.degree_twoPointTube'`).
+For instance, for two antipodal points `e₀` and `-e₀` of the circle with framings of the same
+orientation the collapse has degree twice the sign of the framing at `e₀` relative to the chart
+`ℝ → S¹` of the complement of the basepoint
+(`TauCeti.Examples.PontryaginThomCircle.degree_twoPointTube`), and with opposite orientations it
+has degree `0` (`TauCeti.Examples.PontryaginThomCircle.degree_twoPointTube'`).
 
 ## Main results
 
