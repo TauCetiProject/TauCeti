@@ -61,11 +61,13 @@ instance of_isIntegral_of_isTorsionFree [IsDomain R] [IsIntegrallyClosed R]
         obtain ⟨s, hs, hrs⟩ := Ideal.exists_mul_mem_of_mem_minimalPrimes hP hr
         exact hs <| (smul_eq_zero_iff_right hr0).mp (by simpa [Algebra.smul_def] using hrs)
     -- Going down holds for the integral extension domain `S ⧸ P`; pull the prime back to `S`.
-    let Q' := Q.map (algebraMap S (S ⧸ P))
-    have hQ' : Q'.under S = Q := Ideal.comap_map_mk hPQ
+    let Q' := Q.map (Ideal.Quotient.mk P)
     have : Q'.IsPrime := Ideal.isPrime_map_quotientMk_of_isPrime hPQ
+    have hQ' : Q'.under S = Q := by
+      rw [Ideal.under_def, Ideal.Quotient.algebraMap_eq]
+      exact Ideal.comap_map_mk hPQ
     have : Q'.LiesOver Q := ⟨hQ'.symm⟩
     obtain ⟨P', hP'Q', _, _⟩ := Ideal.exists_ideal_le_liesOver_of_le (q := Q.under R) Q' hlt.le
-    exact ⟨P'.under S, hQ' ▸ Ideal.comap_mono hP'Q', inferInstance, inferInstance⟩
+    exact ⟨P'.under S, (Ideal.comap_mono hP'Q').trans_eq hQ', inferInstance, inferInstance⟩
 
 end Algebra.HasGoingDown
