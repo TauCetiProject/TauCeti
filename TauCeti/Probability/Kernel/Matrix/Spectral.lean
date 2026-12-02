@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.InnerProductSpace.Spectral.Eigenbasis
 import TauCeti.Analysis.Matrix.Stochastic
+import TauCeti.LinearAlgebra.Matrix.MulVec
 
 /-!
 # The spectral decomposition of a reversible transition matrix
@@ -18,8 +19,8 @@ Let `κ` be a Markov kernel on a finite state space, reversible with respect to 
 measure `π`, with real transition matrix `P x y = κ x {y}`. Detailed balance
 `π {x} · P x y = π {y} · P y x` makes `P` self-adjoint for the weighted inner product
 `⟨f, g⟩_π = Σ_x f x · g x · π {x}` (`Kernel.IsReversible.sum_transitionMatrix_mulVec_mul`).
-Equivalently, the conjugate matrix `A x y = √(π {x}) · P x y / √(π {y})`
-(`Kernel.symmetrizedTransitionMatrix`) is symmetric
+Reversibility also makes the conjugate matrix `A x y = √(π {x}) · P x y / √(π {y})`
+(`Kernel.symmetrizedTransitionMatrix`) symmetric
 (`Kernel.IsReversible.isSymm_symmetrizedTransitionMatrix`); this holds also where `π` has zeros,
 since then both entries are `0`.
 
@@ -31,8 +32,8 @@ by the states, orthonormal for `⟨·, ·⟩_π`, with eigenvalues `l j ∈ [-1,
 
 for all times `t`. One of the eigenfunctions is the constant function `1`, with eigenvalue `1`.
 This expansion is the source of the spectral bounds on the distance to stationarity and the
-mixing time of reversible chains: the terms other than the constant one decay like the powers of
-the eigenvalues other than `1`.
+mixing time of reversible chains: the term of index `j` is governed by `(l j)^t`, so it decays
+when `|l j| < 1`.
 
 ## References
 
@@ -189,11 +190,7 @@ theorem exists_orthonormal_eigenbasis [DecidableEq S] (κ : Kernel S S) [IsMarko
       split_ifs with h
       · rw [h, haa, one_div]
       · exact zero_div _
-    have hpow (j : S) : (κ.transitionMatrix ^ t) *ᵥ f j = l j ^ t • f j := by
-      induction t with
-      | zero => simp
-      | succ t ih => rw [pow_succ, ← Matrix.mulVec_mulVec, heig, Matrix.mulVec_smul, ih,
-          smul_smul, pow_succ, mul_comm]
+    have hpow (j : S) := Matrix.pow_mulVec_eq_pow_smul (heig j) t
     calc ((κ ^ t) x).real {y} = (κ.transitionMatrix ^ t) x y := by
           rw [← transitionMatrix_pow, transitionMatrix_apply]
       _ = π.real {y} * ∑ z, (κ.transitionMatrix ^ t) x z * ∑ j, f j z * f j y := by
