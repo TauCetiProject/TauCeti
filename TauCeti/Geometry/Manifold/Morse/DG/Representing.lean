@@ -401,18 +401,6 @@ theorem exists_isFundamentalClassRel_and_isRepresenting_chainSystemPullback
         (ι := hX.morseBrokenTrajectorySpaceComp (ne_apply_of_comp rfl hc))
         (fun x y ↦ hX.morseBrokenTrajectorySpaceBoundary c x y)
         (hX.chainSystemPullback hX' hσX hc S') μ := by
-  -- The homeomorphisms of trajectory spaces keep the boundaries.
-  have hbd (x y : criticalPoints 𝓘(ℝ, E) (f' ∘ σ)) (w) :
-      w ∈ hX'.morseBrokenTrajectorySpaceBoundary c (criticalPointsEquivOfComp rfl x)
-          (criticalPointsEquivOfComp rfl y) ↔
-        (hX.morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph hX' hσX c x y).symm w ∈
-          hX.morseBrokenTrajectorySpaceBoundary c x y := by
-    conv_lhs => rw [← Homeomorph.apply_symm_apply
-      (hX.morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph hX' hσX c x y) w,
-      morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph_apply]
-    exact
-      morseBrokenTrajectorySpaceHomeomorphOfDiffeomorph_mem_morseBrokenTrajectorySpaceBoundary_iff
-        hX hX' hσX _
   have key : ∀ x y : criticalPoints 𝓘(ℝ, E) (f' ∘ σ),
       ∃ ν : ((TopPair.ofSubset (X := TopCat.of (hX.morseBrokenTrajectorySpace c x y))
           (hX.morseBrokenTrajectorySpaceBoundary c x y)).cubicalChainComplex k).homology
@@ -433,7 +421,9 @@ theorem exists_isFundamentalClassRel_and_isRepresenting_chainSystemPullback
       have hmaps : Set.MapsTo (TopCat.ofHom (g.symm : C(_, _)))
           (hX'.morseBrokenTrajectorySpaceBoundary c (criticalPointsEquivOfComp rfl x)
             (criticalPointsEquivOfComp rfl y)) (hX.morseBrokenTrajectorySpaceBoundary c x y) :=
-        fun w ↦ (hbd x y w).1
+        fun w ↦
+          (morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph_symm_mem_boundary_iff
+            hX hX' hσX w).2
       have hrep := (TwistingChainSystem.isRepresenting_iff _ _).1 hS' _ _ (by exact_mod_cast hyx')
       have hgen := (isFundamentalClassRel_iff hX' c k _).1 (hμ' _ _ hyx')
       simp only [isFundamentalClassRel_iff, chainSystemPullback_chain]
@@ -446,7 +436,10 @@ theorem exists_isFundamentalClassRel_and_isRepresenting_chainSystemPullback
       simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at hnat
       rw [hnat]
       simpa only [TopPair.ofSubsetIso_hom] using
-        span_singularHomologyMap_ofSubsetIso_hom_eq_top g.symm (hbd x y) hgen r hr
+        span_singularHomologyMap_ofSubsetIso_hom_eq_top g.symm
+          (fun w ↦
+            (morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph_symm_mem_boundary_iff
+              hX hX' hσX w).symm) hgen r hr
     · exact ⟨0, fun h ↦ absurd h hyx⟩
   choose μ hμ using key
   exact ⟨μ, fun x y hyx ↦ (hμ x y hyx).1, (TwistingChainSystem.isRepresenting_iff _ _).2
