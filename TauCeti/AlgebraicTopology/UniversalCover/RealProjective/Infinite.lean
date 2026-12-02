@@ -40,6 +40,9 @@ CW complex `⋃ₙ ℝPⁿ`; both are `K(ℤ/2, 1)` spaces.
 
 * `TauCeti.InfiniteRealProjectiveSpace`: the antipodal quotient of the unit sphere of `ℓ²(ℕ, ℝ)`.
 * `TauCeti.InfiniteRealProjectiveSpace.mk`: the quotient map from the sphere.
+* `TauCeti.InfiniteRealProjectiveSpace.lift`: an antipodal-invariant function on the sphere,
+  descended to `ℝP^∞`; `TauCeti.InfiniteRealProjectiveSpace.inductionOn` is the matching induction
+  principle.
 
 ## Main results
 
@@ -89,6 +92,14 @@ def mk : sphere (0 : ℓ^2(ℕ, ℝ)) 1 → InfiniteRealProjectiveSpace :=
 theorem mk_surjective : Function.Surjective mk :=
   Quotient.mk_surjective
 
+/-- To prove a property of every point of `ℝP^∞`, it suffices to prove it on the image of every
+unit vector. -/
+@[elab_as_elim]
+protected theorem inductionOn {motive : InfiniteRealProjectiveSpace → Prop}
+    (x : InfiniteRealProjectiveSpace) (h : ∀ y : sphere (0 : ℓ^2(ℕ, ℝ)) 1, motive (mk y)) :
+    motive x :=
+  Quotient.inductionOn' x h
+
 /-- The unit sphere of `ℓ²(ℕ, ℝ)` modulo the antipodal action is a quotient covering map. Its
 fibres are the two-element orbits `{x, -x}`. -/
 theorem isQuotientCoveringMap_mk : IsQuotientCoveringMap mk ℤˣ :=
@@ -98,6 +109,26 @@ theorem isQuotientCoveringMap_mk : IsQuotientCoveringMap mk ℤˣ :=
 @[simp]
 theorem mk_eq_mk_iff (x y : sphere (0 : ℓ^2(ℕ, ℝ)) 1) : mk x = mk y ↔ x = y ∨ x = -y := by
   rw [isQuotientCoveringMap_mk.apply_eq_iff_mem_orbit, Sphere.mem_orbit_intUnits_iff]
+
+/-- Antipodal unit vectors define the same point of `ℝP^∞`. -/
+@[simp]
+theorem mk_neg (x : sphere (0 : ℓ^2(ℕ, ℝ)) 1) : mk (-x) = mk x :=
+  (mk_eq_mk_iff _ _).2 (Or.inr rfl)
+
+/-- An antipodal-invariant function on the unit sphere of `ℓ²(ℕ, ℝ)` descends to `ℝP^∞`. -/
+protected def lift {α : Sort*} (f : sphere (0 : ℓ^2(ℕ, ℝ)) 1 → α) (h : ∀ x, f (-x) = f x) :
+    InfiniteRealProjectiveSpace → α :=
+  Quotient.lift f fun x y hxy ↦ by
+    obtain rfl | rfl := (mk_eq_mk_iff x y).1 (Quotient.sound hxy)
+    · rfl
+    · exact h y
+
+/-- Lifting an antipodal-invariant function and applying it to a representative recovers the
+original function. -/
+@[simp]
+protected theorem lift_mk {α : Sort*} (f : sphere (0 : ℓ^2(ℕ, ℝ)) 1 → α) (h : ∀ x, f (-x) = f x)
+    (x : sphere (0 : ℓ^2(ℕ, ℝ)) 1) : InfiniteRealProjectiveSpace.lift f h (mk x) = f x :=
+  (rfl)
 
 /-- The quotient map from the sphere to `ℝP^∞` is continuous. -/
 theorem continuous_mk : Continuous mk :=

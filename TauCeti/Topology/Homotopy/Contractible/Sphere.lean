@@ -57,6 +57,13 @@ namespace TauCeti
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
+/-- A vanishing combination `(1 - t) • a + t • b` with `t ≠ 0` expresses `b` as a multiple of
+`a`. -/
+private theorem eq_neg_div_smul_of_add_eq_zero {t : ℝ} (ht : t ≠ 0) {a b : V}
+    (h : (1 - t) • a + t • b = 0) : b = -((1 - t) / t) • a := by
+  rw [← inv_smul_smul₀ ht b, eq_neg_of_add_eq_zero_right h]
+  module
+
 /-- **A criterion for a contractible unit sphere.** If a continuous linear map `S` of a real normed
 space `V` has no eigenvalue in `(-∞, 0]`, and some vector `e` is not in the range of `S`, then the
 unit sphere of `V` is contractible. -/
@@ -73,16 +80,13 @@ theorem contractibleSpace_sphere_of_continuousLinearMap (S : V →L[ℝ] V)
     · exact hx0 x (by simpa [← ht] using h)
     have hc : -((1 - (t : ℝ)) / t) ≤ 0 :=
       neg_nonpos.2 (div_nonneg (sub_nonneg.2 (unitInterval.le_one t)) ht.le)
-    refine hx0 x (hS _ hc x ((smul_right_inj ht.ne').1 ?_))
-    rw [neg_smul, smul_neg, smul_smul, mul_div_cancel₀ _ ht.ne']
-    exact eq_neg_of_add_eq_zero_right h
+    exact hx0 x (hS _ hc x (eq_neg_div_smul_of_add_eq_zero ht.ne' h))
   have h₂ : ∀ q : I × sphere (0 : V) 1, (1 - (q.1 : ℝ)) • S q.2 + (q.1 : ℝ) • e ≠ 0 := by
     rintro ⟨t, x⟩ h
     rcases eq_or_lt_of_le (unitInterval.nonneg t) with ht | ht
     · exact hSx x (by simpa [← ht] using h)
-    refine he (-((1 - (t : ℝ)) / t) • (x : V)) ((smul_right_inj ht.ne').1 ?_)
-    rw [map_smul, neg_smul, smul_neg, smul_smul, mul_div_cancel₀ _ ht.ne']
-    exact (eq_neg_of_add_eq_zero_right h).symm
+    exact he (-((1 - (t : ℝ)) / t) • (x : V))
+      (by rw [map_smul, eq_neg_div_smul_of_add_eq_zero ht.ne' h])
   have he0 : e ≠ 0 := fun h ↦ he 0 (by rw [map_zero, h])
   let e₁ : sphere (0 : V) 1 := ⟨normalize e, mem_sphere_zero_iff_norm.2 (norm_normalize he0)⟩
   let g := normalizeToSphere (fun x : sphere (0 : V) 1 ↦ S x) (by fun_prop) hSx

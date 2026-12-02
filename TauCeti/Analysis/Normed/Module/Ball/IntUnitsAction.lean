@@ -138,7 +138,7 @@ theorem isQuotientCoveringMap_quotientMk {r : ℝ} [NeZero r] :
     simp only [mem_ball, neg_one_smul, Subtype.dist_eq, coe_neg_sphere] at hgy
     rw [mem_ball, Subtype.dist_eq] at hy
     have h2 : ‖(y : E) - -(y : E)‖ = 2 * r := by
-      rw [sub_neg_eq_add, ← two_smul ℝ, norm_smul, Real.norm_two, norm_eq_of_mem_sphere]
+      simp [← two_smul ℝ (y : E), norm_smul]
     have := (dist_triangle (y : E) x (-(y : E))).trans_lt
       (add_lt_add hy (by rwa [dist_comm] at hgy))
     rw [dist_eq_norm, h2] at this
