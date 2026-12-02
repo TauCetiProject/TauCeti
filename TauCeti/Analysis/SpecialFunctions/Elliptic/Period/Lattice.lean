@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Module.ZLattice.Complex
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Topology
 import Mathlib.AlgebraicGeometry.EllipticCurve.IsomOfJ
 import Mathlib.Analysis.Complex.Polynomial.Basic
@@ -188,24 +187,17 @@ theorem j_eq_of_periodLattice_eq {L : PeriodPair} (h : E.periodLattice = L.latti
 spanning it. -/
 theorem covolume_periodLattice_eq_abs_im {L : PeriodPair} (h : E.periodLattice = L.lattice) :
     ZLattice.covolume E.periodLattice = |(conj L.ω₁ * L.ω₂).im| := by
-  rw [ZLattice.covolume_eq_abs_im _ (L.latticeBasis.map (LinearEquiv.ofEq _ _ h.symm))]
-  simp
+  convert L.covolume_lattice using 2
 
 /-- **Scaling law of the covolume**: a change of variables with scaling factor `u` multiplies the
 covolume of the period lattice by `‖u‖²`. -/
 theorem covolume_variableChange_periodLattice (C : VariableChange ℂ) :
     ZLattice.covolume (C • E).periodLattice =
       ‖(C.u : ℂ)‖ ^ 2 * ZLattice.covolume E.periodLattice := by
-  obtain ⟨L, hL⟩ := E.exists_periodPair_lattice_eq_periodLattice
-  have hC : (C • E).periodLattice = (C.u • L).lattice := by
-    rw [variableChange_periodLattice, ← hL, PeriodPair.lattice_smul]
-  have hu : conj ((C.u : ℂ) * L.ω₁) * (C.u * L.ω₂) =
-      ((‖(C.u : ℂ)‖ ^ 2 : ℝ) : ℂ) * (conj L.ω₁ * L.ω₂) := by
-    rw [map_mul, Complex.ofReal_pow, ← Complex.conj_mul']
-    ring
-  rw [covolume_periodLattice_eq_abs_im hC, covolume_periodLattice_eq_abs_im hL.symm,
-    PeriodPair.smul_ω₁, PeriodPair.smul_ω₂, hu, Complex.im_ofReal_mul, abs_mul,
-    abs_of_nonneg (by positivity)]
+  have : NeZero (C.u : ℂ) := ⟨C.u.ne_zero⟩
+  convert ZLattice.covolume_complex_smul (L := E.periodLattice) (C.u : ℂ) using 2
+  rw [variableChange_periodLattice, Submodule.pointwise_smul_def]
+  rfl
 
 /-- **Uniformization of a complex elliptic curve by its period lattice**: the points of an elliptic
 curve `E` over `ℂ` are isomorphic as a topological group to `ℂ / E.periodLattice`. -/

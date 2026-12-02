@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Elliptic.Weierstrass
 public import Mathlib.Data.ZMod.Basic
+public import TauCeti.Algebra.Module.ZLattice.Complex
 public import TauCeti.Topology.Algebra.Module.Submodule
 import Mathlib.Tactic.FinCases
 import Mathlib.Topology.Algebra.Module.Cardinality
@@ -30,7 +31,8 @@ a period pair `L`:
 
 The lattice is stable under integer multiples (`PeriodPair.intCast_mul_mem_lattice`), and the
 coordinates of `m ω₁ + n ω₂` in `PeriodPair.latticeBasis` are `m` and `n`
-(`PeriodPair.latticeBasis_repr_eq`).
+(`PeriodPair.latticeBasis_repr_eq`), and its covolume is `|Im (conj ω₁ * ω₂)|`
+(`PeriodPair.covolume_lattice`).
 
 At positive level `N`, the division point `(m ω₁ + n ω₂) / N` lies in the lattice exactly when
 `m` and `n` vanish modulo `N` (`PeriodPair.div_mem_lattice_iff_intCast_eq_zero`); for a residue
@@ -40,6 +42,13 @@ a period exactly when `m` and `n` are even (`PeriodPair.div_two_mem_lattice_iff`
 this also shows that `ℂ / Λ` has exactly three points of order two: given three distinct ones `t`,
 `t'`, `t - t'`, every half-period is congruent to `0`, `t`, `t'` or `t - t'`
 (`PeriodPair.mem_lattice_or_sub_mem_lattice_of_two_mul_mem`).
+
+The complex conjugate of a period pair `(ω₁, ω₂)` is the period pair `(conj ω₁, conj ω₂)`
+(`PeriodPair.instInvolutiveStar`), whose lattice is the complex conjugate `conj Λ` of the
+lattice `Λ` (`PeriodPair.mem_lattice_star_iff`) and has the same covolume
+(`PeriodPair.covolume_lattice_star`). Reindexing the absolutely convergent lattice sums along
+`l ↦ conj l` gives `G_k(conj Λ) = conj G_k(Λ)` (`PeriodPair.G_star`), so
+`g₂(conj Λ) = conj g₂(Λ)` and `g₃(conj Λ) = conj g₃(Λ)`.
 
 ## Provenance
 
@@ -52,7 +61,7 @@ translate of the lattice; here they are continuous and agree off the lattice its
 public section
 
 open Filter
-open scoped Topology
+open scoped ComplexConjugate Topology
 
 namespace Submodule
 
@@ -133,6 +142,11 @@ lemma latticeBasis_repr_eq {L : PeriodPair} {m n : ℤ} {x : L.lattice}
   subst this
   simp
 
+/-- The covolume of the lattice of a period pair is `|Im (conj ω₁ * ω₂)|`, the area of the
+parallelogram spanned by `ω₁` and `ω₂`. -/
+lemma covolume_lattice : ZLattice.covolume L.lattice = |(conj L.ω₁ * L.ω₂).im| := by
+  simpa using ZLattice.covolume_eq_abs_im L.lattice L.latticeBasis
+
 /-- If both integer coordinates vanish modulo `N`, their division point lies in the period
 lattice. At `N = 0` the quotient is zero by Lean's division-by-zero convention. -/
 theorem div_mem_lattice_of_intCast_eq_zero {N : ℕ} {m n : ℤ}
@@ -208,5 +222,55 @@ theorem mem_lattice_or_sub_mem_lattice_of_two_mul_mem {x t t' : ℂ} (hx : 2 * x
   revert A B C E F G
   simp only [imp_iff_not_or]
   decide
+
+/-! ### Complex conjugation -/
+
+/-- The **complex conjugate** `(conj ω₁, conj ω₂)` of a period pair. Its lattice is the complex
+conjugate of the lattice (`PeriodPair.mem_lattice_star_iff`). -/
+instance instInvolutiveStar : InvolutiveStar PeriodPair where
+  star L :=
+    { ω₁ := conj L.ω₁
+      ω₂ := conj L.ω₂
+      indep := LinearIndependent.pair_iff.mpr fun s t h ↦
+        LinearIndependent.pair_iff.mp L.indep s t (by simpa using congrArg conj h) }
+  star_involutive L := by
+    beta_reduce
+    congr 1 <;> simp
+
+@[simp] lemma star_ω₁ : (star L).ω₁ = conj L.ω₁ := (rfl)
+
+@[simp] lemma star_ω₂ : (star L).ω₂ = conj L.ω₂ := (rfl)
+
+variable {L} in
+/-- The lattice of the conjugate period pair is the complex conjugate of the lattice. -/
+@[simp] lemma mem_lattice_star_iff {z : ℂ} : z ∈ (star L).lattice ↔ conj z ∈ L.lattice := by
+  simp only [mem_lattice, star_ω₁, star_ω₂]
+  refine exists₂_congr fun m n ↦ ⟨fun h ↦ by simp [← h], fun h ↦ ?_⟩
+  rw [← Complex.conj_conj z, ← h]
+  simp
+
+/-- The lattice of the conjugate period pair has the same covolume: a conjugate basis spans the
+same area with the opposite orientation. -/
+@[simp] lemma covolume_lattice_star :
+    ZLattice.covolume (star L).lattice = ZLattice.covolume L.lattice := by
+  rw [covolume_lattice, covolume_lattice, ← abs_neg, ← Complex.conj_im, map_mul]
+  simp
+
+/-- The lattice sums of the conjugate lattice are the conjugates of the lattice sums:
+`G_k(conj Λ) = conj G_k(Λ)`. -/
+@[simp] lemma G_star (n : ℕ) : (star L).G n = conj (L.G n) := by
+  -- Reindex the sum over `conj Λ` by `l ↦ conj l` from `Λ`.
+  let e : L.lattice ≃ (star L).lattice :=
+    Complex.conjAe.toEquiv.subtypeEquiv fun z ↦ by simp [mem_lattice_star_iff]
+  rw [G, G, ← e.tsum_eq, Complex.conj_tsum]
+  simp [e]
+
+/-- The invariant `g₂` of the conjugate lattice is the conjugate of `g₂`. -/
+@[simp] lemma g₂_star : (star L).g₂ = conj L.g₂ := by
+  simp [g₂, G_star, map_ofNat]
+
+/-- The invariant `g₃` of the conjugate lattice is the conjugate of `g₃`. -/
+@[simp] lemma g₃_star : (star L).g₃ = conj L.g₃ := by
+  simp [g₃, G_star, map_ofNat]
 
 end PeriodPair
