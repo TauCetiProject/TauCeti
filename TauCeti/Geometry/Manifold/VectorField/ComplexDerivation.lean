@@ -9,7 +9,9 @@ public import Mathlib.Algebra.Lie.BaseChange
 public import Mathlib.LinearAlgebra.TensorProduct.Lift
 public import TauCeti.Geometry.Manifold.Algebra.ComplexSmoothFunctions
 public import TauCeti.Geometry.Manifold.VectorField.Derivation
+public import TauCeti.Geometry.Manifold.VectorField.Constant
 public import TauCeti.LinearAlgebra.Complex.Conjugation
+import Mathlib.Analysis.Complex.RealDeriv
 
 /-!
 # Complex derivations of complex-valued smooth functions
@@ -51,6 +53,8 @@ element `1 ⊗ X + i ⊗ Y` acts by `δ (u + i v) = X u - Y v + i (Y u + X v)`.
   dictionary.
 * `TauCeti.complexDerivationEquivComplexifiedVectorField_lie_eq_iff`: the commutator of complex
   derivations corresponds to the complex-bilinear extension of the Lie bracket of vector fields.
+* `TauCeti.complexify_vectorFieldDerivation_constVectorFieldSection_one_apply`: on the real line,
+  differentiation of complex-valued functions along the unit field `∂ₓ` is `deriv`.
 
 ## References
 
@@ -183,6 +187,12 @@ theorem complexify_apply (D : Derivation ℝ C^n⟮I, M; ℝ⟯ C^n⟮I, M; ℝ�
     (f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) :
     complexify D f = ContMDiffMap.ofReal (D f.re) + Complex.I • ContMDiffMap.ofReal (D f.im) :=
   ContMDiffMap.complexifyLinearMap_apply D.toLinearMap f
+
+/-- As a function, the complexification of `D` is the complexification
+`ContMDiffMap.complexifyLinearMap` of the underlying real-linear map of `D`. -/
+theorem coe_complexify (D : Derivation ℝ C^n⟮I, M; ℝ⟯ C^n⟮I, M; ℝ⟯) :
+    ⇑(complexify D) = ContMDiffMap.complexifyLinearMap D.toLinearMap :=
+  funext fun f ↦ (complexify_apply D f).trans (ContMDiffMap.complexifyLinearMap_apply _ f).symm
 
 /-- The complexification of `D` extends `D` from real to complex functions. -/
 theorem complexify_apply_ofReal (D : Derivation ℝ C^n⟮I, M; ℝ⟯ C^n⟮I, M; ℝ⟯)
@@ -428,5 +438,26 @@ theorem complexDerivationEquivComplexifiedVectorField_lie_eq_iff
     eq_comm]
 
 end ComplexifiedVectorField
+
+/-! ### The real line -/
+
+section Line
+
+/-- On the real line, the derivative of a complex-valued smooth function along the constant vector
+field `∂ₓ` is its derivative. -/
+theorem complexify_vectorFieldDerivation_constVectorFieldSection_one_apply
+    (u : C^∞⟮𝓘(ℝ, ℝ), ℝ; 𝓘(ℝ, ℂ), ℂ⟯) (x : ℝ) :
+    Derivation.complexify (vectorFieldDerivation (constVectorFieldSection ∞ (1 : ℝ))) u x =
+      deriv u x := by
+  have hre := (u.re.contMDiff.contDiff.differentiable (by simp) x).hasDerivAt
+  have him := (u.im.contMDiff.contDiff.differentiable (by simp) x).hasDerivAt
+  have hu : HasDerivAt u (deriv u.re x + Complex.I * deriv u.im x) x := by
+    convert hre.ofReal_comp.add (him.ofReal_comp.const_mul Complex.I) using 1
+    ext y
+    apply Complex.ext <;> simp
+  rw [hu.deriv]
+  simp
+
+end Line
 
 end TauCeti

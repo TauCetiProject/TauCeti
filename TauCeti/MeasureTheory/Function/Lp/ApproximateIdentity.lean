@@ -152,7 +152,7 @@ theorem normedBumpLp_eq_convolutionLp (hp : p ≠ ∞) (phi : ContDiffBump (0 : 
 
 /-- The `Lᵖ` approximate identity is represented almost everywhere by the usual pointwise
 convolution of any `MemLp` representative. -/
-theorem normedBumpLp_ae_eq_convolution [CompleteSpace F] (hp : p ≠ ∞)
+theorem normedBumpLp_ae_eq_convolution (hp : p ≠ ∞)
     (phi : ContDiffBump (0 : E)) {f : E → F} (hf : MemLp f p mu) :
     normedBumpLp hp phi mu (hf.toLp f) =ᵐ[mu] phi.normed mu ⋆[lsmul ℝ ℝ, mu] f := by
   rw [normedBumpLp_eq_convolutionLp]
@@ -175,7 +175,7 @@ theorem norm_normedBumpLp_le_one (hp : p ≠ ∞) (phi : ContDiffBump (0 : E)) :
 
 /-- Convolution with a normalized smooth bump does not increase the `Lᵖ` seminorm,
 for `1 ≤ p < ∞`. -/
-theorem eLpNorm_normed_convolution_le [CompleteSpace F] (hp : p ≠ ∞)
+theorem eLpNorm_normed_convolution_le (hp : p ≠ ∞)
     (phi : ContDiffBump (0 : E)) {f : E → F} (hf : MemLp f p mu) :
     eLpNorm (phi.normed mu ⋆[lsmul ℝ ℝ, mu] f) p mu ≤ eLpNorm f p mu := by
   have h := (normedBumpLp (F := F) hp phi mu).le_of_opNorm_le
