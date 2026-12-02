@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Curve.GeodesicCurvature
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Euclidean
 public import Mathlib.MeasureTheory.Integral.CircleIntegral
+import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
 
 /-!
 # The geodesic curvature of plane curves
@@ -67,9 +68,7 @@ theorem geodesicCurvature_circleMap (c : ℂ) (R θ : ℝ) :
   -- the speed is `|R|` and the acceleration is `-circleMap 0 R θ = -(R • circleMap 0 1 θ)`
   have hv : ‖deriv (circleMap c R) θ‖ = |R| := by simp
   have ha : deriv (deriv (circleMap c R)) θ = -(R • circleMap 0 1 θ) := by
-    simp only [funext (deriv_circleMap c R)]
-    rw [((hasDerivAt_circleMap 0 R θ).mul_const I).deriv, mul_assoc, I_mul_I, mul_neg_one]
-    simp [circleMap_zero, real_smul]
+    simp [deriv_deriv_circleMap, circleMap_zero, real_smul]
   rw [geodesicCurvature_model_space (contDiff_circleMap c R).contDiffAt, hv, ha, inner_neg_neg,
     real_inner_smul_left, real_inner_self_eq_norm_sq]
   simp only [norm_circleMap_zero, abs_one, one_pow, mul_one, sq_abs]
