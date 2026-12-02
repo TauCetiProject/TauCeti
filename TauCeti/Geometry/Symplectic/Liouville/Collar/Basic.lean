@@ -79,6 +79,8 @@ meets every line `ℝ × {s}` (`PartialDiffeomorph.isContactForm_of_mpullback_eq
 * `TauCeti.exists_continuous_pos_injOn_flowOf_comp`: the collar of variable width of an embedded
   hypersurface.
 * `TauCeti.exists_pos_injOn_flowOf_comp`: the collar of uniform width of a compact hypersurface.
+* `TauCeti.exists_partialDiffeomorph_flowOf_comp_of_injOn`: on an open set of its domain where it
+  is injective and a local diffeomorphism, the collar map is a partial diffeomorphism.
 * `TauCeti.exists_continuous_pos_partialDiffeomorph_flowOf_comp`,
   `TauCeti.exists_pos_partialDiffeomorph_flowOf_comp`: the collar map as a diffeomorphism onto an
   open neighbourhood of the hypersurface, pulling `α` back to `eᵗ ι^* α`.
@@ -300,10 +302,11 @@ theorem isLocalDiffeomorphAt_flowOf_comp_of_isTransverseAlong [FiniteDimensional
 
 /-! ### The Liouville collar as a diffeomorphism onto a neighbourhood -/
 
-/-- On an open set of its domain where it is injective and a local diffeomorphism, the local
-Liouville flow map is a partial diffeomorphism with that source, and it pulls `α` and `dα` back to
+/-- **The local Liouville flow map as a partial diffeomorphism.** On an open set `U` of its domain
+where it is injective and a local diffeomorphism, the local Liouville flow map
+`(t, s) ↦ φₜ(ι s)` is a partial diffeomorphism with source `U`, and it pulls `α` and `dα` back to
 the symplectization form `eᵗ ι^* α` and its exterior derivative there. -/
-private theorem exists_partialDiffeomorph_of_injOn [Nonempty S]
+theorem exists_partialDiffeomorph_flowOf_comp_of_injOn [Nonempty S]
     (hZα : (mextDeriv α.val).interior Z = α.val)
     {U : Set (ℝ × S)} (hU : IsOpen U) (hUD : U ⊆ {p : ℝ × S | (p.1, ι p.2) ∈ flowDomain Z})
     (hinj : InjOn (fun q : ℝ × S ↦ flowOf Z q.1 (ι q.2)) U)
@@ -344,7 +347,7 @@ theorem exists_continuous_pos_partialDiffeomorph_flowOf_comp [Nonempty S] [Finit
       ∀ p ∈ Φ.source, mpullback (𝓘(ℝ).prod J) I Φ (mextDeriv α.val) p =
         mextDeriv (SmoothForm.mpullback ι hι α).symplectization.val p := by
   obtain ⟨ε, hε, hD, hinj, hloc⟩ := exists_continuous_pos_injOn_flowOf_comp hZ hι hdim hZα hα hιe
-  exact ⟨ε, hε, exists_partialDiffeomorph_of_injOn hZ hι hZα
+  exact ⟨ε, hε, exists_partialDiffeomorph_flowOf_comp_of_injOn hZ hι hZα
     (isOpen_lt (continuous_abs.comp continuous_fst) (ε.continuous.comp continuous_snd)) hD hinj
     hloc⟩
 
@@ -367,8 +370,8 @@ theorem exists_pos_partialDiffeomorph_flowOf_comp [Nonempty S] [FiniteDimensiona
       ∀ p ∈ Φ.source, mpullback (𝓘(ℝ).prod J) I Φ (mextDeriv α.val) p =
         mextDeriv (SmoothForm.mpullback ι hι α).symplectization.val p := by
   obtain ⟨ε, hε, hD, hinj, hloc⟩ := exists_pos_injOn_flowOf_comp hZ hι hdim hZα hα hιi
-  exact ⟨ε, hε, exists_partialDiffeomorph_of_injOn hZ hι hZα (isOpen_Ioo.prod isOpen_univ) hD
-    hinj hloc⟩
+  exact ⟨ε, hε, exists_partialDiffeomorph_flowOf_comp_of_injOn hZ hι hZα
+    (isOpen_Ioo.prod isOpen_univ) hD hinj hloc⟩
 
 end FlowMap
 

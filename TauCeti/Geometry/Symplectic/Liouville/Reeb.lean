@@ -11,6 +11,7 @@ import TauCeti.Geometry.Contact.Flat
 import TauCeti.Geometry.Manifold.Flow.Complete
 import TauCeti.Geometry.Manifold.RegularValue
 import TauCeti.Geometry.Symplectic.Hamiltonian.Reeb.Liouville
+import TauCeti.Geometry.Symplectic.Liouville.Flow.Out
 import TauCeti.Geometry.Symplectic.Liouville.Scaling
 
 /-!
@@ -31,7 +32,7 @@ frontier of `W`, from a manifold of one dimension less, typically the inclusion 
 `ψ_t ∘ ι` lands on the level `{r = e^t}`, its differential is onto the kernel of `dr`
 (`TauCeti.IsLiouvilleCompletion.range_mfderiv_flowOf_comp`), and it pulls `α` back to `e^t ι^* α`.
 So the Liouville field, along which `dr(Z) = r` does not vanish, is transverse to it, and the
-restriction `ι^* α` is a contact form (`TauCeti.IsLiouvilleCompletion.isContactForm_mpullback`):
+restriction `ι^* α` is a contact form (`TauCeti.IsLiouvilleDomain.isContactForm_mpullback`):
 the boundary of a Liouville domain is a contact manifold. Since `α(X_r) = -r` on the
 cylindrical end, the Reeb field `R` of `ι^* α` is carried to minus the radial field,
 
@@ -54,8 +55,6 @@ Hamiltonian linear at infinity is not the period of a closed Reeb orbit of `∂W
 
 * `TauCeti.IsLiouvilleCompletion.range_mfderiv_flowOf_comp`: the flow-out `ψ_t ∘ ι` of the
   boundary is tangent to the kernel of `dr`.
-* `TauCeti.IsLiouvilleCompletion.isContactForm_mpullback`: the primitive restricts to a contact
-  form on the boundary.
 * `TauCeti.IsLiouvilleCompletion.mfderiv_flowOf_comp_reebVectorField`: the Liouville flow carries
   the Reeb field of the boundary to `-X_r`.
 * `TauCeti.IsLiouvilleCompletion.isMIntegralCurve_flowOf_comp_reebVectorField`: it carries
@@ -165,25 +164,6 @@ theorem range_mfderiv_flowOf_comp (h : IsLiouvilleCompletion ω α W)
     (Filter.Eventually.of_forall fun s' ↦ h.liouvilleRadialCoordinate_flowOf hZ (hιW s') ht.le)
     (h.injective_mfderiv_flowOf_comp hZ hι hιs t s) (by rwa [Module.finrank_self])
 
-/-- **The boundary of a Liouville domain is a contact manifold.** Let `ι : S → M` be a smooth map
-with injective differentials into the frontier of the Liouville domain `W`, from a manifold of one
-dimension less. Then the restriction `ι^* α` of the primitive is a contact form on `S`. -/
-theorem isContactForm_mpullback (h : IsLiouvilleCompletion ω α W)
-    (hZ : RoughForm.interior Z ω.val = α.val) (hι : ContMDiff J I (⊤ : ℕ∞) ι)
-    (hιW : ∀ s, ι s ∈ frontier W)
-    (hιs : ∀ s, Function.Injective (mfderiv J I ι s)) (hdim : finrank ℝ E' + 1 = finrank ℝ E) :
-    (SmoothForm.mpullback ι hι α).IsContactForm := by
-  -- Push the boundary off to the level `e` of `r`, where the Liouville field is transverse.
-  rw [← SmoothForm.isContactForm_smul_iff (Real.exp_pos 1).ne', ← h.mpullback_flowOf_comp hZ hι 1]
-  refine h.isNondegenerate.isContactForm_mpullback_of_interior_eq _
-    (h.injective_mfderiv_flowOf_comp hZ hι hιs 1) hdim (fun s ↦ by rw [h.mextDeriv_eq])
-    (z := fun s ↦ Z (flowOf Z 1 (ι s))) (fun s ↦ ?_) fun s v ↦ ?_
-  · rw [h.range_mfderiv_flowOf_comp hZ hι hιW hιs hdim one_pos s, LinearMap.mem_ker,
-      ContinuousLinearMap.coe_coe,
-      h.mvfderiv_liouvilleRadialCoordinate_apply hZ (h.flowOf_comp_notMem hZ hιW one_pos s)]
-    linarith [one_le_liouvilleRadialCoordinate Z W (flowOf Z 1 (ι s))]
-  · simpa only [RoughForm.interior_apply, comp_apply] using congrArg (fun a ↦ a _ ![v]) hZ
-
 /-- **The Liouville flow carries the Reeb field of the boundary to minus the radial field.** Let
 `ι : S → M` be a smooth map with injective differentials into the frontier of the Liouville
 domain, from a manifold of one dimension less. For `t > 0`, the differential of `ψ_t ∘ ι` sends
@@ -195,7 +175,7 @@ theorem mfderiv_flowOf_comp_reebVectorField (h : IsLiouvilleCompletion ω α W)
     (ht : 0 < t) (s : S) :
     mfderiv J I (flowOf Z t ∘ ι) s ((SmoothForm.mpullback ι hι α).reebVectorField s) =
       -ω.hamiltonianVectorField (liouvilleRadialCoordinate Z W) (flowOf Z t (ι s)) := by
-  have hα₀ := h.isContactForm_mpullback hZ hι hιW hιs hdim
+  have hα₀ := h.toIsLiouvilleDomain.isContactForm_mpullback hι hιW hιs hdim
   have het : Real.exp t ≠ 0 := (Real.exp_pos t).ne'
   -- The restriction of `α` to the level `e^t` is `e^t ι^* α`, with Reeb field `(e^t)⁻¹ R`.
   have hpull := h.mpullback_flowOf_comp hZ hι t
@@ -264,7 +244,8 @@ theorem exists_periodic_hamiltonianVectorField_iff_reebVectorField [FiniteDimens
       rw [hs₀, hδc, h.flowOf_flowOf hZ, add_neg_cancel, flowOf_zero Z]
     -- The Reeb field of the compact boundary is complete; follow its orbit through `s₀`.
     have hR : ContMDiff J J.tangent 1 (T% (SmoothForm.mpullback ι hι α).reebVectorField) :=
-      (h.isContactForm_mpullback hZ hι hιW hιs hdim).contMDiff_reebVectorField.of_le (by simp)
+      (h.toIsLiouvilleDomain.isContactForm_mpullback hι hιW hιs
+        hdim).contMDiff_reebVectorField.of_le (by simp)
     set γ := fun τ ↦ globalFlow _ hR (isCompleteVectorField_of_compactSpace hR) τ s₀
     have hγ : IsMIntegralCurve γ (SmoothForm.mpullback ι hι α).reebVectorField :=
       isMIntegralCurve_globalFlow _ _ s₀

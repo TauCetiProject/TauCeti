@@ -19,7 +19,8 @@ dimension less, injective with image the frontier of `W`; for instance the inclu
 level of a defining function.
 
 The Liouville field crosses the boundary outwards, so it is transverse along `ι`
-(`TauCeti.IsLiouvilleDomain.isTransverseAlong`), and by the flow-out theorem
+(`TauCeti.IsLiouvilleDomain.isTransverseAlong`), so the primitive restricts to a contact form
+`ι^* α` on `S` (`TauCeti.IsLiouvilleDomain.isContactForm_mpullback`), and by the flow-out theorem
 (`TauCeti.isLocalDiffeomorph_globalFlow_comp`) the map `Φ (t, s) = ψₜ (ι s)` is a local
 diffeomorphism `ℝ × S → M` (`TauCeti.IsLiouvilleDomain.isLocalDiffeomorph_flowOf_comp`). Distinct
 Liouville trajectories through the boundary are disjoint, so `Φ` is injective
@@ -40,6 +41,8 @@ boundary point it flows out of.
 
 * `TauCeti.IsLiouvilleDomain.isTransverseAlong`: the Liouville field is transverse along every
   differentiable map into the boundary.
+* `TauCeti.IsLiouvilleDomain.isContactForm_mpullback`: the primitive restricts to a contact form
+  on every immersed boundary of one dimension less.
 * `TauCeti.IsLiouvilleDomain.isLocalDiffeomorph_flowOf_comp`: the Liouville flow-out of an
   immersed boundary is a local diffeomorphism.
 * `TauCeti.IsLiouvilleDomain.isOpenEmbedding_flowOf_comp`: the flow-out of an injectively
@@ -143,6 +146,23 @@ theorem isTransverseAlong (h : IsLiouvilleDomain ω α W) (hZ : RoughForm.interi
     -- The zero map applied to `w`, read in the tangent space of `ℝ` at `c`.
     rfl
   exact (hfc _ (hιW s)).2.ne' h0
+
+omit [FiniteDimensional ℝ E] [T2Space M] in
+/-- **The boundary of a Liouville domain is a contact manifold.** Let `ι : S → M` be a smooth map
+with injective differentials into the boundary of the Liouville domain `W`, from a manifold of one
+dimension less. Then the restriction `ι^* α` of the primitive is a contact form on `S`. The
+Liouville field need not be complete. -/
+theorem isContactForm_mpullback [IsManifold J 2 S] (h : IsLiouvilleDomain ω α W)
+    (hι : ContMDiff J I (⊤ : ℕ∞) ι) (hιW : ∀ s, ι s ∈ frontier W)
+    (hιs : ∀ s, Injective (mfderiv J I ι s)) (hdim : finrank ℝ E' + 1 = finrank ℝ E) :
+    (SmoothForm.mpullback ι hι α).IsContactForm := by
+  obtain ⟨Z, -, hZ, -⟩ := h.exists_liouville_outward
+  -- The Liouville field is transverse to the boundary and contracts `ω` to `α`.
+  refine h.isNondegenerate.isContactForm_mpullback_of_interior_eq hι hιs hdim
+    (fun s ↦ by rw [h.mextDeriv_eq])
+    (isTransverseAlong_iff.1 (h.isTransverseAlong hZ (hι.mdifferentiable (by simp)) hιW))
+    fun s v ↦ ?_
+  simpa only [RoughForm.interior_apply] using congrArg (fun a ↦ a (ι s) ![v]) hZ
 
 variable [IsManifold J (⊤ : ℕ∞) S] [BoundarylessManifold J S]
 
