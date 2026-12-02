@@ -12,15 +12,23 @@ import TauCeti.Topology.Algebra.InfiniteSum.Basic
 /-!
 # Fiberwise Bochner integration of infinite sums
 
-Given an index type `ι`, a classifying map `χ : ι → α`, and a family of functions `K : ι → X → E`,
-this file packages the analytic decomposition of a Bochner integral `∫ x, ∑' i, K i x ∂μ` into a
-convergent series of fiber integrals `∫ x, ∑' i : χ ⁻¹' {a}, K i x ∂μ` over `a : α` (for instance,
-grouping rational elements `γ` of an algebraic group by their characteristic polynomial).
+Given a countable index type `α` and a family of functions `F : α → X → E` into a real normed
+space `E` whose finite partial sums `∑ a ∈ s, F a x` are uniformly dominated a.e. by an integrable
+function `g : X → ℝ` and converge a.e. to `f x`,
+`MeasureTheory.hasSum_integral_of_dominated_partialSums` shows that
+`HasSum (fun a ↦ ∫ x, F a x ∂μ) (∫ x, f x ∂μ)` (requiring no `[CompleteSpace E]`).
+
+Applying this to the fiber sums `a ↦ ∑' i : χ ⁻¹' {a}, K i x` of an a.e. summable family
+`K : ι → X → E` along a classifying map `χ : ι → α` yields the fiberwise decomposition of a Bochner
+integral `∫ x, ∑' i, K i x ∂μ` into `∫ x, ∑' i : χ ⁻¹' {a}, K i x ∂μ` (for instance, grouping
+rational elements `γ` of an algebraic group by their characteristic polynomial).
 
 ## Main results
 
 * `MeasureTheory.integral_tsum_preimage_coe_finset`: decomposition of the Bochner integral over a
   finite union of fibers `χ ⁻¹' F` (`F : Finset α`) into the finite sum of fiber integrals.
+* `MeasureTheory.hasSum_integral_of_dominated_partialSums`: dominated convergence for countable
+  `HasSum` series of Bochner integrals under a uniform integrable bound on finite partial sums.
 * `MeasureTheory.hasSum_integral_tsum_fiberwise`: on an arbitrary measure space `(X, μ)` with a
   countable target `α` and a real Banach space `E`, if `i ↦ K i x` is a.e. summable, each fiber
   sum is a.e. strongly measurable, and the finite partial sums over `F : Finset α` are uniformly
@@ -35,7 +43,7 @@ Adapted from `New.Space.geometricSide_coe_finset` and `New.Space.hasSum_geometri
 `72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC), generalized
 from adelic unitary groups and characteristic polynomials to an arbitrary classifying map
 `χ : ι → α`, arbitrary measure space `(X, μ)` with integrable dominating bound, and arbitrary real
-Banach space `E`.
+normed / Banach space `E`.
 -/
 
 public section
@@ -59,7 +67,25 @@ theorem integral_tsum_preimage_coe_finset {χ : ι → α} {K : ι → X → E} 
   rw [← integral_finsetSum F hint]
   refine integral_congr_ae ?_
   filter_upwards [hs] with x hx
-  exact TauCeti.tsum_preimage_coe_finset (f := fun i ↦ K i x) F hx
+  exact F.tsum_preimage (f := fun i ↦ K i x) hx
+
+/-- **Dominated convergence for countable `HasSum` series of Bochner integrals.** If `α` is
+countable, each `F a` is a.e. strongly measurable, the finite partial sums `∑ a ∈ s, F a x` are
+uniformly dominated a.e. by an integrable function `g : X → ℝ`, and `HasSum (F · x) (f x)` holds
+for a.e. `x`, then `HasSum (fun a ↦ ∫ x, F a x ∂μ) (∫ x, f x ∂μ)`. -/
+theorem hasSum_integral_of_dominated_partialSums [Countable α] {F : α → X → E} {f : X → E}
+    (hmeas : ∀ a : α, AEStronglyMeasurable (F a) μ)
+    {g : X → ℝ} (hg : Integrable g μ)
+    (hbound : ∀ s : Finset α, ∀ᵐ x ∂μ, ‖∑ a ∈ s, F a x‖ ≤ g x)
+    (hlim : ∀ᵐ x ∂μ, HasSum (F · x) (f x)) :
+    HasSum (fun a : α ↦ ∫ x, F a x ∂μ) (∫ x, f x ∂μ) := by
+  have hint (a : α) : Integrable (F a) μ :=
+    hg.mono' (hmeas a) (by simpa using hbound {a})
+  have htend : Tendsto (fun s : Finset α ↦ ∫ x, ∑ a ∈ s, F a x ∂μ) atTop (𝓝 (∫ x, f x ∂μ)) :=
+    tendsto_integral_filter_of_dominated_convergence g
+      (.of_forall fun s ↦ Finset.aestronglyMeasurable_fun_sum s fun a _ ↦ hmeas a)
+      (.of_forall hbound) hg hlim
+  exact htend.congr fun s ↦ integral_finsetSum s fun a _ ↦ hint a
 
 /-- **Fiberwise decomposition of a Bochner integral of an infinite sum.** On a measure space
 `(X, μ)` with a countable target `α` and a real Banach space `E`, if `i ↦ K i x` is a.e. summable,
@@ -72,16 +98,10 @@ theorem hasSum_integral_tsum_fiberwise [CompleteSpace E] [Countable α] {χ : ι
     (hmeas : ∀ a : α, AEStronglyMeasurable (fun x ↦ ∑' i : χ ⁻¹' {a}, K i x) μ)
     {g : X → ℝ} (hg : Integrable g μ)
     (hbound : ∀ F : Finset α, ∀ᵐ x ∂μ, ‖∑ a ∈ F, ∑' i : χ ⁻¹' {a}, K i x‖ ≤ g x) :
-    HasSum (fun a : α ↦ ∫ x, ∑' i : χ ⁻¹' {a}, K i x ∂μ) (∫ x, ∑' i, K i x ∂μ) := by
-  have hsing_int (a : α) : Integrable (fun x ↦ ∑' i : χ ⁻¹' {a}, K i x) μ :=
-    hg.mono' (hmeas a) (by simpa using hbound {a})
-  have hlim : Tendsto (fun F : Finset α ↦ ∫ x, ∑ a ∈ F, ∑' i : χ ⁻¹' {a}, K i x ∂μ) atTop
-      (𝓝 (∫ x, ∑' i, K i x ∂μ)) :=
-    tendsto_integral_filter_of_dominated_convergence g
-      (.of_forall fun F ↦ Finset.aestronglyMeasurable_fun_sum F fun a _ ↦ hmeas a)
-      (.of_forall hbound) hg
-      (by filter_upwards [hs] with x hx; exact hx.hasSum.tsum_fiberwise χ)
-  exact hlim.congr fun F ↦ integral_finsetSum F fun a _ ↦ hsing_int a
+    HasSum (fun a : α ↦ ∫ x, ∑' i : χ ⁻¹' {a}, K i x ∂μ) (∫ x, ∑' i, K i x ∂μ) :=
+  hasSum_integral_of_dominated_partialSums hmeas hg hbound <| by
+    filter_upwards [hs] with x hx
+    exact hx.hasSum.tsum_fiberwise χ
 
 end Bochner
 

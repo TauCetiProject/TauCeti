@@ -33,9 +33,8 @@ the defining predicates.
   the factors (summands).
 * `hasProd_union_leftCoset`, `hasSum_union_leftAddCoset`: a product (sum) over the union of a
   subgroup `s` and a left coset `g • s` (`g +ᵥ s`) with `g ∉ s`, computed coset by coset.
-* `TauCeti.tprod_preimage_coe_finset`, `TauCeti.tsum_preimage_coe_finset`: decomposition of an
-  infinite product (sum) over `χ ⁻¹' F` for `F : Finset α` into the finite product (sum) over
-  fibers `a ∈ F`.
+* `Finset.tprod_preimage`, `Finset.tsum_preimage`: decomposition of an infinite product (sum) over
+  `χ ⁻¹' F` for `F : Finset α` into the finite product (sum) over fibers `a ∈ F`.
 -/
 
 public section
@@ -80,13 +79,17 @@ theorem hasProd_union_leftCoset {α G : Type*} [CommMonoid α] [TopologicalSpace
   -- the inverse of `Subgroup.leftCosetEquivSubgroup g` is by definition `x ↦ g * x`
   exact ha.mul_disjoint hdisj ((Subgroup.leftCosetEquivSubgroup g).symm.hasProd_iff.mp hb)
 
+end TauCeti
+
+namespace Finset
+
 /-- For a finite subset `F : Finset α`, when each fiber `i : χ ⁻¹' {a} ↦ f i` is multipliable for
 `a ∈ F`, the infinite product over `χ ⁻¹' F` decomposes as the finite product over `a ∈ F` of the
 fiber products. -/
 @[to_additive /-- For a finite subset `F : Finset α`, when each fiber `i : χ ⁻¹' {a} ↦ f i` is
 summable for `a ∈ F`, the infinite sum over `χ ⁻¹' F` decomposes as the finite sum over `a ∈ F` of
 the fiber sums. -/]
-theorem tprod_preimage_coe_finset {ι α E : Type*} [CommMonoid E] [TopologicalSpace E]
+theorem tprod_preimage {ι α E : Type*} [CommMonoid E] [TopologicalSpace E]
     [ContinuousMul E] [T2Space E] {χ : ι → α} {f : ι → E} (F : Finset α)
     (hm : ∀ a ∈ F, Multipliable fun i : χ ⁻¹' {a} ↦ f i) :
     ∏' i : χ ⁻¹' (F : Set α), f i = ∏ a ∈ F, ∏' i : χ ⁻¹' {a}, f i := by
@@ -94,7 +97,7 @@ theorem tprod_preimage_coe_finset {ι α E : Type*} [CommMonoid E] [TopologicalS
   exact Multipliable.tprod_finset_bUnion_disjoint
     (fun _ _ _ _ h ↦ Disjoint.preimage χ (Set.disjoint_singleton.mpr h)) hm
 
-end TauCeti
+end Finset
 
 namespace Pairwise
 
