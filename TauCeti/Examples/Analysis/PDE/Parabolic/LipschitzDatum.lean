@@ -17,9 +17,10 @@ Let `u(t, ·) = S(t) g` be the heat flow of the bounded, `1`-Lipschitz, uniforml
 `g(x) = min ‖x‖ 1` on a finite-dimensional real inner product space `E`, written as the Cauchy
 heat potential `TauCeti.heatCauchyPotential g`. The parabolic Schauder estimate at positive times
 for bounded uniformly continuous data controls the norm of `u` in `C_b^{2+α,1+α/2}` on the slab
-`[δ, T] × E` after multiplication by the weight `δ^(1 + α/2)`. This file computes the orders of
-the second-order part of that norm for this datum, and checks that the weighted quantities are
-bounded.
+`[δ, T] × E` after multiplication by the weight `δ^(1 + α/2)`. For this datum, this file bounds
+the second-order part of that norm, checks that the weighted quantities are bounded, and shows that
+the order of `‖D²u(t, ·)‖_∞` is sharp. For the parabolic seminorm of `D²u` it proves only an upper
+bound on the order.
 
 * **The size of `D²u`.** `‖D²u(t, ·)‖_∞ ≤ C t^(-1/2)` for `t > 0`
   (`exists_norm_iteratedFDeriv_two_heatCauchyPotential_le`).
