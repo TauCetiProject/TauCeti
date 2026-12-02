@@ -17,7 +17,7 @@ For a presheaf `F : (CommAlgCat R)ᵒᵖᵒᵖ ⥤ Type u` on the algebraic affi
 `R`-algebra `A` and a point `x : F(A)`, the tangent space of `F` at `x` is the fibre over `x` of
 the map `F(A[ε]) → F(A)` induced by the projection `π_A : A[ε] → A`, `ε ↦ 0`. Here `A[ε]` is
 Mathlib's `DualNumber A` and `π_A` is `TrivSqZeroExt.fstHom`, packaged in `CommAlgCat R` as
-`TauCeti.CommAlgCat.sqZeroExtFst A A`.
+`CommAlgCat.sqZeroExtFst A A`.
 
 ## Main declarations
 
@@ -45,7 +45,7 @@ and it is compared with this one on representable functors.
 
 public section
 
-open CategoryTheory Opposite TrivSqZeroExt TauCeti.CommAlgCat
+open CategoryTheory Opposite TrivSqZeroExt CommAlgCat
 
 namespace TauCeti.FunctorOfPoints
 
@@ -53,9 +53,11 @@ universe u
 
 variable {R : Type u} [CommRing R]
 
+-- `@[expose]` is required by the compiler: without it, `mk`, `val` and `tangentMap` fail with
+-- a mismatch between the locally inferred compilation type and the exported one.
 /-- The tangent space of a presheaf `F` on the algebraic affine site at a point `x : F(A)`:
 the elements of `F(A[ε])` lying over `x` along `π_A : A[ε] → A`, which is
-`TauCeti.CommAlgCat.sqZeroExtFst A A`, that is, `TrivSqZeroExt.fstHom` on `DualNumber A`. -/
+`CommAlgCat.sqZeroExtFst A A`, that is, `TrivSqZeroExt.fstHom` on `DualNumber A`. -/
 @[expose] def tangentSpace (F : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u) {A : CommAlgCat.{u} R}
     (x : F.obj (op (op A))) : Type u :=
   {v : F.obj (op (op (CommAlgCat.of R (DualNumber A)))) // F.map (sqZeroExtFst A A).op.op v = x}

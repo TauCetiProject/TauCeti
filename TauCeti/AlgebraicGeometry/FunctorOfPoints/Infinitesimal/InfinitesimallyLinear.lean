@@ -56,36 +56,7 @@ every locally representable functor is infinitesimally linear is not proved here
 
 public section
 
-open CategoryTheory Limits Opposite TrivSqZeroExt TauCeti.CommAlgCat
-
-namespace CategoryTheory.Functor
-
-open TauCeti.CommAlgCat
-
-universe u
-
-variable {R : Type u} [CommRing R] (F : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u)
-
-/-- Restricting along `f` and then `g` is restricting along `f ≫ g`. -/
-lemma map_op_op_comp_apply {X Y Z : CommAlgCat.{u} R} (f : X ⟶ Y) (g : Y ⟶ Z)
-    (u : F.obj (op (op X))) : F.map g.op.op (F.map f.op.op u) = F.map (f ≫ g).op.op u := by
-  rw [op_comp, op_comp, Functor.map_comp_apply]
-
-/-- Restricting along the morphisms induced by `f` and then `g` is restricting along the
-morphism induced by `g ∘ₗ f`. -/
-lemma map_sqZeroExtMap_apply {A : CommAlgCat.{u} R} {M N P : Type u}
-    [AddCommGroup M] [Module A M] [Module Aᵐᵒᵖ M] [IsCentralScalar A M] [Module R M]
-    [IsScalarTower R A M] [IsScalarTower R Aᵐᵒᵖ M]
-    [AddCommGroup N] [Module A N] [Module Aᵐᵒᵖ N] [IsCentralScalar A N] [Module R N]
-    [IsScalarTower R A N] [IsScalarTower R Aᵐᵒᵖ N]
-    [AddCommGroup P] [Module A P] [Module Aᵐᵒᵖ P] [IsCentralScalar A P] [Module R P]
-    [IsScalarTower R A P] [IsScalarTower R Aᵐᵒᵖ P]
-    (f : M →ₗ[A] N) (g : N →ₗ[A] P) (u : F.obj (op (op (sqZeroExt A M)))) :
-    F.map (sqZeroExtMap g).op.op (F.map (sqZeroExtMap f).op.op u) =
-      F.map (sqZeroExtMap (g ∘ₗ f)).op.op u := by
-  rw [Functor.map_op_op_comp_apply, sqZeroExtMap_comp]
-
-end CategoryTheory.Functor
+open CategoryTheory Limits Opposite TrivSqZeroExt CommAlgCat
 
 namespace TauCeti.FunctorOfPoints
 
@@ -106,6 +77,30 @@ class IsInfinitesimallyLinear (F : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u) : 
       (F.map (sqZeroExtMap (LinearMap.snd A M N)).op.op)
       (F.map (sqZeroExtFst A M).op.op) (F.map (sqZeroExtFst A N).op.op)
 
+section map
+
+variable (F : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u)
+
+/-- Restricting along `f` and then `g` is restricting along `f ≫ g`. -/
+lemma map_op_op_comp_apply {X Y Z : CommAlgCat.{u} R} (f : X ⟶ Y) (g : Y ⟶ Z)
+    (u : F.obj (op (op X))) : F.map g.op.op (F.map f.op.op u) = F.map (f ≫ g).op.op u := by
+  rw [op_comp, op_comp, Functor.map_comp_apply]
+
+/-- Restricting along the morphisms induced by `f` and then `g` is restricting along the
+morphism induced by `g ∘ₗ f`. -/
+lemma map_sqZeroExtMap_apply {A : CommAlgCat.{u} R} {M N P : Type u}
+    [AddCommGroup M] [Module A M] [Module Aᵐᵒᵖ M] [IsCentralScalar A M] [Module R M]
+    [IsScalarTower R A M] [IsScalarTower R Aᵐᵒᵖ M]
+    [AddCommGroup N] [Module A N] [Module Aᵐᵒᵖ N] [IsCentralScalar A N] [Module R N]
+    [IsScalarTower R A N] [IsScalarTower R Aᵐᵒᵖ N]
+    [AddCommGroup P] [Module A P] [Module Aᵐᵒᵖ P] [IsCentralScalar A P] [Module R P]
+    [IsScalarTower R A P] [IsScalarTower R Aᵐᵒᵖ P]
+    (f : M →ₗ[A] N) (g : N →ₗ[A] P) (u : F.obj (op (op (sqZeroExt A M)))) :
+    F.map (sqZeroExtMap g).op.op (F.map (sqZeroExtMap f).op.op u) =
+      F.map (sqZeroExtMap (g ∘ₗ f)).op.op u := by
+  rw [map_op_op_comp_apply, sqZeroExtMap_comp]
+
+end map
 
 namespace IsInfinitesimallyLinear
 
@@ -143,7 +138,7 @@ variable {F : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u} {A : CommAlgCat.{u} R} 
 /-- The image of a tangent vector along `A[ε] → A[ε]` induced by an `A`-linear map `A → A`. -/
 def mapLinear (f : A →ₗ[A] A) (v : tangentSpace F x) : tangentSpace F x :=
   .mk (F.map (sqZeroExtMap f).op.op v.val) (by
-    rw [Functor.map_op_op_comp_apply, sqZeroExtMap_fst]
+    rw [map_op_op_comp_apply, sqZeroExtMap_fst]
     exact v.map_val)
 
 /-- The underlying point of `mapLinear f v`. -/
@@ -155,7 +150,7 @@ lemma mapLinear_val (f : A →ₗ[A] A) (v : tangentSpace F x) :
 /-- The zero tangent vector: the image of `x` along `A → A[ε]`. -/
 instance : Zero (tangentSpace F x) where
   zero := .mk (F.map (sqZeroExtInl A A).op.op x) (by
-    rw [Functor.map_op_op_comp_apply, sqZeroExtInl_fst, op_id, op_id, F.map_id]
+    rw [map_op_op_comp_apply, sqZeroExtInl_fst, op_id, op_id, F.map_id]
     rfl)
 
 /-- The underlying point of the zero tangent vector. -/
@@ -177,7 +172,7 @@ lemma smul_val (a : A) (v : tangentSpace F x) :
 vector. -/
 lemma map_sqZeroExtMap_zero_val (v : tangentSpace F x) :
     F.map (sqZeroExtMap (0 : A →ₗ[A] A)).op.op v.val = (0 : tangentSpace F x).val := by
-  rw [sqZeroExtMap_zero, ← Functor.map_op_op_comp_apply, v.map_val, zero_val]
+  rw [sqZeroExtMap_zero, ← map_op_op_comp_apply, v.map_val, zero_val]
 
 /-- Restricting a tangent vector along the morphism induced by the identity does nothing. -/
 lemma map_sqZeroExtMap_id_val (v : tangentSpace F x) :
@@ -204,7 +199,7 @@ lemma mapLinear_id (v : tangentSpace F x) : mapLinear LinearMap.id v = v := by
 lemma mapLinear_mapLinear (f g : A →ₗ[A] A) (v : tangentSpace F x) :
     mapLinear g (mapLinear f v) = mapLinear (g ∘ₗ f) v := by
   ext
-  rw [mapLinear_val, mapLinear_val, mapLinear_val, Functor.map_sqZeroExtMap_apply]
+  rw [mapLinear_val, mapLinear_val, mapLinear_val, map_sqZeroExtMap_apply]
 
 variable [IsInfinitesimallyLinear F]
 
@@ -237,8 +232,8 @@ lemma pair_unique {v w : tangentSpace F x} {u : F.obj (op (op (sqZeroExt A (A ×
 noncomputable instance : Add (tangentSpace F x) where
   add v w := .mk
     (F.map (sqZeroExtMap (LinearMap.coprod LinearMap.id LinearMap.id)).op.op (pair v w)) (by
-    rw [Functor.map_op_op_comp_apply, sqZeroExtMap_fst, ← sqZeroExtMap_fst (LinearMap.fst A A A),
-      ← Functor.map_op_op_comp_apply, pair_fst]
+    rw [map_op_op_comp_apply, sqZeroExtMap_fst, ← sqZeroExtMap_fst (LinearMap.fst A A A),
+      ← map_op_op_comp_apply, pair_fst]
     exact v.map_val)
 
 /-- The underlying point of `v + w`. -/
@@ -264,9 +259,9 @@ lemma add_val_of_prod {M : Type u}
     (hf : F.map (sqZeroExtMap f).op.op u = v.val) (hg : F.map (sqZeroExtMap g).op.op u = w.val) :
     (v + w).val =
       F.map (sqZeroExtMap (LinearMap.coprod LinearMap.id LinearMap.id ∘ₗ f.prod g)).op.op u := by
-  rw [← Functor.map_sqZeroExtMap_apply]
-  exact add_val_of_fst_snd _ (by rw [Functor.map_sqZeroExtMap_apply, LinearMap.fst_prod, hf])
-    (by rw [Functor.map_sqZeroExtMap_apply, LinearMap.snd_prod, hg])
+  rw [← map_sqZeroExtMap_apply]
+  exact add_val_of_fst_snd _ (by rw [map_sqZeroExtMap_apply, LinearMap.fst_prod, hf])
+    (by rw [map_sqZeroExtMap_apply, LinearMap.snd_prod, hg])
 
 /-- The tangent space of an infinitesimally linear presheaf is an additive commutative monoid. -/
 noncomputable instance : AddCommMonoid (tangentSpace F x) where
@@ -277,19 +272,19 @@ noncomputable instance : AddCommMonoid (tangentSpace F x) where
     ext
     obtain ⟨U, hU₁, hU₂⟩ := IsInfinitesimallyLinear.exists_fst_snd (M := A × A) (N := A)
       (pair u v) w.val (by
-        rw [← sqZeroExtMap_fst (LinearMap.fst A A A), ← Functor.map_op_op_comp_apply, pair_fst,
+        rw [← sqZeroExtMap_fst (LinearMap.fst A A A), ← map_op_op_comp_apply, pair_fst,
           u.map_val, w.map_val])
     -- the coordinates `a`, `b`, `c` of `A² × A`
     let a := LinearMap.fst A A A ∘ₗ LinearMap.fst A (A × A) A
     let b := LinearMap.snd A A A ∘ₗ LinearMap.fst A (A × A) A
     let c := LinearMap.snd A (A × A) A
     have ha : F.map (sqZeroExtMap a).op.op U = u.val := by
-      rw [← Functor.map_sqZeroExtMap_apply, hU₁, pair_fst]
+      rw [← map_sqZeroExtMap_apply, hU₁, pair_fst]
     have hb : F.map (sqZeroExtMap b).op.op U = v.val := by
-      rw [← Functor.map_sqZeroExtMap_apply, hU₁, pair_snd]
+      rw [← map_sqZeroExtMap_apply, hU₁, pair_snd]
     have hab : F.map (sqZeroExtMap (LinearMap.coprod LinearMap.id LinearMap.id ∘ₗ
         LinearMap.fst A (A × A) A)).op.op U = (u + v).val := by
-      rw [← Functor.map_sqZeroExtMap_apply, hU₁, add_val]
+      rw [← map_sqZeroExtMap_apply, hU₁, add_val]
     have hbc := add_val_of_prod b c U hb hU₂
     rw [add_val_of_prod _ c U hab hU₂, add_val_of_prod a _ U ha hbc.symm]
     congr 4
@@ -330,14 +325,14 @@ noncomputable instance instModule : Module A (tangentSpace F x) where
     simp
   smul_zero a := by
     ext
-    rw [smul_val, zero_val, Functor.map_op_op_comp_apply, sqZeroExtInl_map]
+    rw [smul_val, zero_val, map_op_op_comp_apply, sqZeroExtInl_map]
   smul_add a v w := by
     ext
-    rw [smul_val, add_val, Functor.map_sqZeroExtMap_apply,
+    rw [smul_val, add_val, map_sqZeroExtMap_apply,
       add_val_of_prod ((a • LinearMap.id) ∘ₗ LinearMap.fst A A A)
         ((a • LinearMap.id) ∘ₗ LinearMap.snd A A A) (pair v w)
-        (by rw [← Functor.map_sqZeroExtMap_apply, pair_fst, smul_val])
-        (by rw [← Functor.map_sqZeroExtMap_apply, pair_snd, smul_val])]
+        (by rw [← map_sqZeroExtMap_apply, pair_fst, smul_val])
+        (by rw [← map_sqZeroExtMap_apply, pair_snd, smul_val])]
     congr 4
     ext <;> simp
   add_smul a b v := by
@@ -372,6 +367,14 @@ lemma tangentMap_add (α : F ⟶ G) (x : F.obj (op (op A))) (v w : tangentSpace 
     tangentSpace.add_val_of_fst_snd (α.app _ (tangentSpace.pair v w))
       (by rw [← NatTrans.naturality_apply, tangentSpace.pair_fst, tangentMap_val])
       (by rw [← NatTrans.naturality_apply, tangentSpace.pair_snd, tangentMap_val])]
+
+omit [IsInfinitesimallyLinear F] [IsInfinitesimallyLinear G] in
+/-- The differential of a natural transformation sends the zero tangent vector to zero. -/
+@[simp]
+lemma tangentMap_zero (α : F ⟶ G) (x : F.obj (op (op A))) :
+    tangentMap α x (0 : tangentSpace F x) = 0 := by
+  ext
+  rw [tangentMap_val, tangentSpace.zero_val, tangentSpace.zero_val, NatTrans.naturality_apply]
 
 omit [IsInfinitesimallyLinear F] [IsInfinitesimallyLinear G] in
 /-- The differential of a natural transformation commutes with the scalar action. -/

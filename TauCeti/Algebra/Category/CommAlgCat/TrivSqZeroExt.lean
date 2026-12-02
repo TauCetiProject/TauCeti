@@ -19,10 +19,10 @@ projection `A ⊕ M → A`, the inclusion `A → A ⊕ M` and the morphism `A �
 
 ## Main declarations
 
-* `TauCeti.CommAlgCat.sqZeroExt A M`: the object `A ⊕ M`.
-* `TauCeti.CommAlgCat.sqZeroExtFst`, `TauCeti.CommAlgCat.sqZeroExtInl`: the projection and the
+* `CommAlgCat.sqZeroExt A M`: the object `A ⊕ M`.
+* `CommAlgCat.sqZeroExtFst`, `CommAlgCat.sqZeroExtInl`: the projection and the
   inclusion.
-* `TauCeti.CommAlgCat.sqZeroExtMap`: functoriality in `M`, with `sqZeroExtMap_id` and
+* `CommAlgCat.sqZeroExtMap`: functoriality in `M`, with `sqZeroExtMap_id` and
   `sqZeroExtMap_comp`.
 -/
 
@@ -30,7 +30,7 @@ public section
 
 open CategoryTheory TrivSqZeroExt
 
-namespace TauCeti.CommAlgCat
+namespace CommAlgCat
 
 universe u
 
@@ -98,4 +98,4 @@ lemma sqZeroExtMap_zero :
   refine CommAlgCat.hom_ext (AlgHom.ext fun z ↦ TrivSqZeroExt.ext ?_ ?_) <;> simp
 
 
-end TauCeti.CommAlgCat
+end CommAlgCat
