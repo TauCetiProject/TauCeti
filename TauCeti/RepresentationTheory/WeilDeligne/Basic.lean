@@ -189,13 +189,15 @@ theorem map_N_apply (f : Hom D D') (v : V) : f (D.N v) = D'.N (f v) :=
 
 variable (D) in
 /-- The identity morphism of a parameter. -/
--- `@[expose]`: the laws of `TauCeti.WeilDeligneCat` unfold `id` and `comp` definitionally.
+-- `@[expose]`: lemmas about `TauCeti.WeilDeligneCat` compute `id` and `comp` definitionally, since
+-- their simp lemmas do not fire on bundled carriers that are not reducibly the unbundled spaces.
 @[expose] def id : Hom D D where
   toIntertwiningMap := .id D.r
   comp_N := rfl
 
 /-- The composition of morphisms of parameters. -/
--- `@[expose]`: the laws of `TauCeti.WeilDeligneCat` unfold `id` and `comp` definitionally.
+-- `@[expose]`: lemmas about `TauCeti.WeilDeligneCat` compute `id` and `comp` definitionally, since
+-- their simp lemmas do not fire on bundled carriers that are not reducibly the unbundled spaces.
 @[expose] def comp (f : Hom D' D'') (g : Hom D D') : Hom D D'' where
   toIntertwiningMap := f.toIntertwiningMap.comp g.toIntertwiningMap
   comp_N := by

@@ -84,6 +84,9 @@ instance : Category (WeilDeligneCat.{u} E W deg q) where
   Hom X Y := Hom X Y
   id X := ⟨.id X.param⟩
   comp f g := ⟨g.hom'.comp f.hom'⟩
+  id_comp f := Hom.ext (WeilDeligneParameter.Hom.comp_id f.hom')
+  comp_id f := Hom.ext (WeilDeligneParameter.Hom.id_comp f.hom')
+  assoc f g h := Hom.ext (WeilDeligneParameter.Hom.comp_assoc h.hom' g.hom' f.hom').symm
 
 instance : ConcreteCategory (WeilDeligneCat.{u} E W deg q)
     (fun X Y ↦ WeilDeligneParameter.Hom X.param Y.param) where
@@ -148,8 +151,8 @@ def isoMk (e : X ≃ₗ[E] Y) (hr : ∀ w x, e (X.param.r w x) = Y.param.r w (e 
     { toLinearMap := e.symm.toLinearMap
       isIntertwining' w := LinearMap.ext fun y ↦ e.injective (by simp [hr])
       comp_N := LinearMap.ext fun y ↦ e.injective (by simp [hN]) }
-  hom_inv_id := hom_ext_apply fun x ↦ e.symm_apply_apply x
-  inv_hom_id := hom_ext_apply fun y ↦ e.apply_symm_apply y
+  hom_inv_id := hom_ext_apply fun x ↦ by simp
+  inv_hom_id := hom_ext_apply fun y ↦ by simp
 
 @[simp]
 theorem isoMk_hom_hom_apply (e : X ≃ₗ[E] Y) (hr : ∀ w x, e (X.param.r w x) = Y.param.r w (e x))
@@ -220,16 +223,8 @@ def WeilDeligneParameter.Iso.toWeilDeligneCatIso (f : WeilDeligneParameter.Iso D
     WeilDeligneCat.of D ≅ WeilDeligneCat.of D' where
   hom := WeilDeligneCat.ofHom f.toHom
   inv := WeilDeligneCat.ofHom f.symm.toHom
-  hom_inv_id := by
-    ext1
-    rw [WeilDeligneCat.hom_comp, WeilDeligneCat.hom_ofHom, WeilDeligneCat.hom_ofHom,
-      ← WeilDeligneParameter.Iso.toHom_trans, WeilDeligneParameter.Iso.self_trans_symm,
-      WeilDeligneParameter.Iso.toHom_refl, WeilDeligneCat.hom_id]
-  inv_hom_id := by
-    ext1
-    rw [WeilDeligneCat.hom_comp, WeilDeligneCat.hom_ofHom, WeilDeligneCat.hom_ofHom,
-      ← WeilDeligneParameter.Iso.toHom_trans, WeilDeligneParameter.Iso.symm_trans_self,
-      WeilDeligneParameter.Iso.toHom_refl, WeilDeligneCat.hom_id]
+  hom_inv_id := WeilDeligneCat.hom_ext_apply fun x ↦ by simp
+  inv_hom_id := WeilDeligneCat.hom_ext_apply fun y ↦ by simp
 
 @[simp]
 theorem WeilDeligneParameter.Iso.toWeilDeligneCatIso_hom_hom (f : WeilDeligneParameter.Iso D D') :

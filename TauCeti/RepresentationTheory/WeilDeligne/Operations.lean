@@ -340,21 +340,23 @@ theorem twist_twist (ψ : W →* Eˣ) (hψ : IsOpen (ψ.ker : Set W)) :
       D.twist (ψ * χ) (Subgroup.isOpen_mono (ψ.ker_inf_ker_le_ker_mul χ) (hψ.inter hχ)) := by
   ext w v <;> simp [Representation.charTwist_charTwist]
 
-/-- Twisting by `χ` and then by `χ⁻¹` recovers the parameter. -/
-theorem twist_twist_inv (hχ' : IsOpen ((χ⁻¹).ker : Set W)) : (D.twist χ hχ).twist χ⁻¹ hχ' = D := by
-  rw [twist_twist]
-  generalize_proofs h
-  revert h
-  rw [show χ⁻¹ * χ = 1 from inv_mul_cancel χ]
-  exact D.twist_one
+/-- The twist depends only on the character, not on the proof that its kernel is open. -/
+theorem twist_congr {ψ : W →* Eˣ} (h : χ = ψ) (hψ : IsOpen (ψ.ker : Set W)) :
+    D.twist χ hχ = D.twist ψ hψ := by
+  subst h
+  rfl
 
-/-- Twisting by `χ⁻¹` and then by `χ` recovers the parameter. -/
+/-- Twisting by `χ` and then by `χ⁻¹` recovers the parameter. Its priority is high so that simp
+uses it before `twist_twist`, after which `twist_one` cannot fire on `χ⁻¹ * χ`. -/
+@[simp high]
+theorem twist_twist_inv (hχ' : IsOpen ((χ⁻¹).ker : Set W)) : (D.twist χ hχ).twist χ⁻¹ hχ' = D := by
+  rw [twist_twist, twist_congr (h := inv_mul_cancel χ) (hψ := by simp), twist_one]
+
+/-- Twisting by `χ⁻¹` and then by `χ` recovers the parameter (high priority, as for
+`twist_twist_inv`). -/
+@[simp high]
 theorem twist_inv_twist (hχ' : IsOpen ((χ⁻¹).ker : Set W)) : (D.twist χ⁻¹ hχ').twist χ hχ = D := by
-  rw [twist_twist]
-  generalize_proofs h
-  revert h
-  rw [show χ * χ⁻¹ = 1 from mul_inv_cancel χ]
-  exact D.twist_one
+  rw [twist_twist, twist_congr (h := mul_inv_cancel χ) (hψ := by simp), twist_one]
 
 /-- The twist commutes with transport. -/
 theorem twist_transport (e : V ≃ₗ[E] V₁) :

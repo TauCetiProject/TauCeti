@@ -93,6 +93,65 @@ def isBilimitProdBicone : (prodBicone X Y).IsBilimit :=
 instance : HasBinaryBiproducts (WeilDeligneCat.{u} E W deg q) where
   has_binary_biproduct X Y := .mk ⟨prodBicone X Y, isBilimitProdBicone X Y⟩
 
+variable {X Y}
+
+/-- The morphism into the direct sum given by a pair of morphisms acts componentwise. -/
+@[simp]
+theorem isBilimitProdBicone_lift_hom_apply {Z : WeilDeligneCat.{u} E W deg q} (f : Z ⟶ X)
+    (g : Z ⟶ Y) (z : Z) :
+    Hom.hom (X := Z) (Y := (prodBicone X Y).pt)
+      ((isBilimitProdBicone X Y).isLimit.lift (BinaryFan.mk f g)) z = (f.hom z, g.hom z) := by
+  have h₁ := congrArg (fun h : Z ⟶ X ↦ h.hom z)
+    ((isBilimitProdBicone X Y).isLimit.fac (BinaryFan.mk f g) ⟨.left⟩)
+  have h₂ := congrArg (fun h : Z ⟶ Y ↦ h.hom z)
+    ((isBilimitProdBicone X Y).isLimit.fac (BinaryFan.mk f g) ⟨.right⟩)
+  exact Prod.ext ((WeilDeligneParameter.Hom.fst_apply X.param Y.param _).symm.trans h₁)
+    ((WeilDeligneParameter.Hom.snd_apply X.param Y.param _).symm.trans h₂)
+
+/-- The morphism out of the direct sum given by a pair of morphisms adds the images of the two
+components. -/
+@[simp]
+theorem isBilimitProdBicone_desc_hom_apply {Z : WeilDeligneCat.{u} E W deg q} (f : X ⟶ Z)
+    (g : Y ⟶ Z) (x : X × Y) :
+    Hom.hom (X := (prodBicone X Y).pt) (Y := Z)
+      ((isBilimitProdBicone X Y).isColimit.desc (BinaryCofan.mk f g)) x =
+        f.hom x.1 + g.hom x.2 := by
+  let d := (isBilimitProdBicone X Y).isColimit.desc (BinaryCofan.mk f g)
+  have h₁ := congrArg (fun h : X ⟶ Z ↦ h.hom x.1)
+    ((isBilimitProdBicone X Y).isColimit.fac (BinaryCofan.mk f g) ⟨.left⟩)
+  have h₂ := congrArg (fun h : Y ⟶ Z ↦ h.hom x.2)
+    ((isBilimitProdBicone X Y).isColimit.fac (BinaryCofan.mk f g) ⟨.right⟩)
+  have hx : x = WeilDeligneParameter.Hom.inl X.param Y.param x.1 +
+      WeilDeligneParameter.Hom.inr X.param Y.param x.2 := by
+    simp
+  calc d.hom x = d.hom (WeilDeligneParameter.Hom.inl X.param Y.param x.1 +
+        WeilDeligneParameter.Hom.inr X.param Y.param x.2) := congrArg d.hom hx
+    _ = d.hom (WeilDeligneParameter.Hom.inl X.param Y.param x.1) +
+        d.hom (WeilDeligneParameter.Hom.inr X.param Y.param x.2) := map_add d.hom _ _
+    _ = f.hom x.1 + g.hom x.2 := congrArg₂ (· + ·) h₁ h₂
+
+variable (X Y)
+
+/-- The chosen biproduct is isomorphic to the direct sum of parameters. -/
+def biprodIsoProd : X ⊞ Y ≅ of (X.param.prod Y.param) :=
+  (biprod.uniqueUpToIso X Y (isBilimitProdBicone X Y)).symm
+
+@[reassoc (attr := simp)]
+theorem biprodIsoProd_inv_fst : (biprodIsoProd X Y).inv ≫ biprod.fst = (prodBicone X Y).fst :=
+  biprod.lift_fst _ _
+
+@[reassoc (attr := simp)]
+theorem biprodIsoProd_inv_snd : (biprodIsoProd X Y).inv ≫ biprod.snd = (prodBicone X Y).snd :=
+  biprod.lift_snd _ _
+
+@[reassoc (attr := simp)]
+theorem inl_biprodIsoProd_hom : biprod.inl ≫ (biprodIsoProd X Y).hom = (prodBicone X Y).inl :=
+  biprod.inl_desc _ _
+
+@[reassoc (attr := simp)]
+theorem inr_biprodIsoProd_hom : biprod.inr ≫ (biprodIsoProd X Y).hom = (prodBicone X Y).inr :=
+  biprod.inr_desc _ _
+
 end Prod
 
 /-! ### Twists -/
@@ -109,7 +168,7 @@ def twist : WeilDeligneCat.{u} E W deg q ⥤ WeilDeligneCat.{u} E W deg q where
     { toLinearMap := f.hom.toLinearMap
       isIntertwining' w := LinearMap.ext fun v ↦ by
         simp [WeilDeligneParameter.Hom.map_r_apply]
-      comp_N := by simpa using f.hom.comp_N }
+      comp_N := by simpa only [WeilDeligneParameter.twist_N] using f.hom.comp_N }
 
 @[simp]
 theorem twist_obj_param (X : WeilDeligneCat.{u} E W deg q) :
