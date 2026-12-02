@@ -156,8 +156,9 @@ the regular `Γ`-module. -/
 theorem two_le_dominantDimension_end_of_projective_of_injective {A : Type u} [Ring A]
     (M : Type v) [AddCommGroup M] [Module A M] [Module.FinitePresentation A M]
     [Module.Projective (Module.End A M) M] [Module.Injective (Module.End A M) M] :
-    2 ≤ dominantDimension (Module.End A M) :=
-  two_le_dominantDimension_linearMap_of_projective_of_injective M
+    2 ≤ dominantDimension (Module.End A M) := by
+  rw [dominantDimension_eq_dominantDimension_of]
+  exact two_le_dominantDimension_linearMap_of_projective_of_injective M
 
 /-- **A left self-injective ring has dominant dimension `⊤`**, through the coresolution
 `0 → Γ → Γ → 0 → 0 → ⋯`. -/
