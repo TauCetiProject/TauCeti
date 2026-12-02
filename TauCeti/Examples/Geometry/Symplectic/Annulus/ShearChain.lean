@@ -86,6 +86,10 @@ open scoped Manifold
 
 namespace TauCeti.Examples.Annulus
 
+private theorem zero_sub_one_zmod_two : (0 : ZMod 2) - 1 = 1 := by decide
+
+private theorem one_add_one_zmod_two : (1 : ZMod 2) + 1 = 0 := by decide
+
 /-! ### The chain of two shears -/
 
 /-- The two factors of the chain: `shearChain 0` is the negative twist
@@ -204,31 +208,33 @@ theorem isStripGenerating_shearChainGenerator (k : ZMod 2) :
 `-(4/3)(X - x) - 1/6`. -/
 theorem stripGeneratingSource_shearChainGenerator_zero (x X : ℝ) :
     stripGeneratingSource (shearChainGenerator 0) (x, X) = (x, -(4 / 3) * (X - x) - 1 / 6) := by
-  have h := hasFDerivAt_shearChainGenerator 0 x (-(4 / 3) * (X - x) - 1 / 6)
-  rw [show (shearChain 0 (x, -(4 / 3) * (X - x) - 1 / 6)).1 = X by simp; ring] at h
-  exact stripGeneratingSource_eq_of_hasFDerivAt h
+  simp only [shearChainGenerator_eq, ↓reduceIte]
+  rw [stripGeneratingSource_affineShear_generatingFunction (by norm_num)]
+  congr 1
+  ring
 
 /-- The target point of the negative twist over the positions `(x, X)`: its momentum is
 `-(4/3)(X - x) - 1/6`, the momentum of the source point, since the twist preserves `y`. -/
 theorem stripGeneratingTarget_shearChainGenerator_zero (x X : ℝ) :
     stripGeneratingTarget (shearChainGenerator 0) (x, X) = (X, -(4 / 3) * (X - x) - 1 / 6) := by
-  have h := hasFDerivAt_shearChainGenerator 0 x (-(4 / 3) * (X - x) - 1 / 6)
-  rw [show (shearChain 0 (x, -(4 / 3) * (X - x) - 1 / 6)).1 = X by simp; ring] at h
-  exact stripGeneratingTarget_eq_of_hasFDerivAt h
+  simp only [shearChainGenerator_eq, ↓reduceIte]
+  rw [stripGeneratingTarget_affineShear_generatingFunction (by norm_num)]
+  congr 1
+  ring
 
 /-- The source point of the positive shear over the positions `(x, X)`: its momentum is `X - x`. -/
 theorem stripGeneratingSource_shearChainGenerator_one (x X : ℝ) :
     stripGeneratingSource (shearChainGenerator 1) (x, X) = (x, X - x) := by
-  have h := hasFDerivAt_shearChainGenerator 1 x (X - x)
-  rw [show (shearChain 1 (x, X - x)).1 = X by simp] at h
-  exact stripGeneratingSource_eq_of_hasFDerivAt h
+  simp only [shearChainGenerator_eq, one_ne_zero, ↓reduceIte]
+  rw [stripGeneratingSource_affineShear_generatingFunction one_ne_zero]
+  simp
 
 /-- The target point of the positive shear over the positions `(x, X)`: its momentum is `X - x`. -/
 theorem stripGeneratingTarget_shearChainGenerator_one (x X : ℝ) :
     stripGeneratingTarget (shearChainGenerator 1) (x, X) = (X, X - x) := by
-  have h := hasFDerivAt_shearChainGenerator 1 x (X - x)
-  rw [show (shearChain 1 (x, X - x)).1 = X by simp] at h
-  exact stripGeneratingTarget_eq_of_hasFDerivAt h
+  simp only [shearChainGenerator_eq, one_ne_zero, ↓reduceIte]
+  rw [stripGeneratingTarget_affineShear_generatingFunction one_ne_zero]
+  simp
 
 /-- **The admissible band.** The momentum `y₀ = -(4/3)(X - x) - 1/6` of the negative twist lies in
 `[0, 1]` exactly when `-7/8 ≤ X - x ≤ -1/8`. -/
@@ -244,15 +250,14 @@ theorem stripGeneratingSource_shearChainGenerator_zero_snd_mem_Icc_iff (x X : �
 theorem stripGeneratingSource_neg_shearChainGenerator_zero (x X : ℝ) :
     stripGeneratingSource (fun z ↦ -shearChainGenerator 0 z) (x, X) =
       (x, (4 / 3) * (X - x) + 1 / 6) := by
-  have h := (hasFDerivAt_shearChainGenerator 0 x (-(4 / 3) * (X - x) - 1 / 6)).neg
-  rw [show (shearChain 0 (x, -(4 / 3) * (X - x) - 1 / 6)).1 = X by simp; ring,
-    show -((shearChain 0 (x, -(4 / 3) * (X - x) - 1 / 6)).2 • snd ℝ ℝ ℝ -
-        (-(4 / 3) * (X - x) - 1 / 6) • fst ℝ ℝ ℝ) =
-      (-(-(4 / 3) * (X - x) - 1 / 6)) • snd ℝ ℝ ℝ -
-        ((4 / 3) * (X - x) + 1 / 6) • fst ℝ ℝ ℝ by
-      simp only [shearChain_zero]
-      module] at h
-  exact stripGeneratingSource_eq_of_hasFDerivAt h
+  -- `-S₀` is the generator `(X - x - a)² / (2c)` of the affine shear with `(a, c) = (-1/8, 3/4)`.
+  rw [show (fun z ↦ -shearChainGenerator 0 z) =
+      fun z : ℝ × ℝ ↦ (z.2 - z.1 - -1 / 8) ^ 2 / (2 * (3 / 4)) by
+    funext z
+    simp only [shearChainGenerator_zero]
+    ring, stripGeneratingSource_affineShear_generatingFunction (by norm_num)]
+  congr 1
+  ring
 
 /-- **The opposite sign misses the band.** With the opposite sign of the generator, a pair of
 positions in the admissible band `-7/8 ≤ X - x ≤ -1/8` has its momentum in `[0, 1]` only at the
@@ -268,38 +273,52 @@ theorem stripGeneratingSource_neg_shearChainGenerator_zero_snd_mem_Icc_iff {x X 
   · intro h'
     constructor <;> linarith
 
+/-- **The components of the negative gradient.** At the vertex `i`, the momentum `y_i` of the
+source point of the `i`-th factor minus the momentum `Y_(i-1)` of the target point of the
+`(i-1)`-th factor is `∓(d + 1/2)/3`, with `d = q₁ - q₀`, the sign `-` at `i = 0` and `+` at
+`i = 1`. -/
+theorem stripGeneratingSource_snd_sub_stripGeneratingTarget_snd_shearChainGenerator
+    (q : ZMod 2 → ℝ) (i : ZMod 2) :
+    (stripGeneratingSource (shearChainGenerator i) (q i, q (i + 1))).2 -
+        (stripGeneratingTarget (shearChainGenerator (i - 1)) (q (i - 1), q i)).2 =
+      (if i = 0 then -1 else 1) * ((q 1 - q 0 + 1 / 2) / 3) := by
+  rcases i.eq_zero_or_eq_one with rfl | rfl
+  · rw [zero_sub_one_zmod_two, zero_add, stripGeneratingSource_shearChainGenerator_zero,
+      stripGeneratingTarget_shearChainGenerator_one]
+    simp only [ite_true]
+    ring
+  · rw [one_add_one_zmod_two, sub_self, stripGeneratingSource_shearChainGenerator_one,
+      stripGeneratingTarget_shearChainGenerator_zero]
+    simp only [one_ne_zero, ite_false]
+    ring
+
 /-! ### The cyclic action and its critical points -/
 
 /-- **The cyclic action of the chain.** With `d = q₁ - q₀`, the cyclic action
 `W(q) = S₀(q₀, q₁) + S₁(q₁, q₀)` is `1/32 - (d + 1/2)² / 6`. -/
 theorem cyclicAction_shearChainGenerator (q : ZMod 2 → ℝ) :
     cyclicAction shearChainGenerator q = 1 / 32 - (q 1 - q 0 + 1 / 2) ^ 2 / 6 := by
-  have h : (1 : ZMod 2) + 1 = 0 := by decide
-  simp only [cyclicAction_apply, ZMod.sum_univ_two, zero_add, h, shearChainGenerator_zero,
-    shearChainGenerator_one]
+  simp only [cyclicAction_apply, ZMod.sum_univ_two, zero_add, one_add_one_zmod_two,
+    shearChainGenerator_zero, shearChainGenerator_one]
   ring
 
 /-- **The critical points of the cyclic action** are the configurations with `q₁ - q₀ = -1/2`. -/
 theorem fderiv_cyclicAction_shearChainGenerator_eq_zero_iff (q : ZMod 2 → ℝ) :
     fderiv ℝ (cyclicAction shearChainGenerator) q = 0 ↔ q 1 - q 0 = -1 / 2 := by
-  have h₀ : (0 : ZMod 2) - 1 = 1 := by decide
-  have h₁ : (1 : ZMod 2) + 1 = 0 := by decide
   rw [fderiv_cyclicAction_eq_zero_iff fun i ↦
     (isStripGenerating_shearChainGenerator i).differentiableAt (mem_univ _)]
+  -- Source and target points over a vertex lie over the same position, so only momenta matter.
+  simp only [Prod.ext_iff, stripGeneratingTarget_fst, stripGeneratingSource_fst, true_and,
+    eq_comm (a := (stripGeneratingTarget _ _).2),
+    ← sub_eq_zero (a := (stripGeneratingSource _ _).2),
+    stripGeneratingSource_snd_sub_stripGeneratingTarget_snd_shearChainGenerator]
   constructor
   · intro h
     have := h 0
-    rw [h₀, zero_add, stripGeneratingTarget_shearChainGenerator_one,
-      stripGeneratingSource_shearChainGenerator_zero, Prod.ext_iff] at this
-    linarith [this.2]
+    simp only [ite_true, neg_one_mul, neg_eq_zero] at this
+    linarith
   · intro h i
-    rcases i.eq_zero_or_eq_one with rfl | rfl
-    · rw [h₀, zero_add, stripGeneratingTarget_shearChainGenerator_one,
-        stripGeneratingSource_shearChainGenerator_zero, Prod.ext_iff]
-      exact ⟨rfl, by simp only; linarith⟩
-    · rw [sub_self, h₁, stripGeneratingTarget_shearChainGenerator_zero,
-        stripGeneratingSource_shearChainGenerator_one, Prod.ext_iff]
-      exact ⟨rfl, by simp only; linarith⟩
+    rw [show q 1 - q 0 + 1 / 2 = 0 by linarith, zero_div, mul_zero]
 
 /-- **The chain dictionary for the chain of two shears.** Taking positions is a bijection from the
 periodic chains `z₀ ↦ z₁ ↦ z₀` of the two shears onto the critical configurations
@@ -313,7 +332,6 @@ theorem exists_equiv_periodic_shearChain :
         ∀ q i, (e.symm q : ZMod 2 → ℝ × ℝ) i = (q.val i, 1 / 2) := by
   obtain ⟨e, he, he'⟩ := exists_equiv_periodic_of_isStripGenerating (D := fun _ ↦ univ)
     (W := fun _ ↦ univ) isStripGenerating_shearChainGenerator
-  have h₁ : (1 : ZMod 2) + 1 = 0 := by decide
   refine ⟨((Equiv.subtypeEquivRight fun z ↦ by simp).trans e).trans
     (Equiv.subtypeEquivRight fun q ↦ by
       simp [fderiv_cyclicAction_shearChainGenerator_eq_zero_iff]), fun z i ↦ he _ i,
@@ -325,7 +343,7 @@ theorem exists_equiv_periodic_shearChain :
   rcases i.eq_zero_or_eq_one with rfl | rfl
   · rw [zero_add, stripGeneratingSource_shearChainGenerator_zero, Prod.ext_iff]
     exact ⟨rfl, by simp only; linarith⟩
-  · rw [h₁, stripGeneratingSource_shearChainGenerator_one, Prod.ext_iff]
+  · rw [one_add_one_zmod_two, stripGeneratingSource_shearChainGenerator_one, Prod.ext_iff]
     exact ⟨rfl, by simp only; linarith⟩
 
 /-- **Only the diagonal quotient carries the action.** Translating the position `q₁` alone by `1`
@@ -358,20 +376,11 @@ theorem mgradient_quotientCyclicAction_shearChainGenerator (q : ZMod 2 → ℝ) 
     mgradient 𝓘(ℝ, ZMod 2 → ℝ) (quotientCyclicAction periodic_shearChainGenerator)
         (q : (ZMod 2 → ℝ) ⧸ AddSubgroup.zmultiples (1 : ZMod 2 → ℝ)) =
       fun i ↦ (if i = 0 then 1 else -1) * ((q 1 - q 0 + 1 / 2) / 3) := by
-  have h₀ : (0 : ZMod 2) - 1 = 1 := by decide
-  have h₁ : (1 : ZMod 2) + 1 = 0 := by decide
   rw [mgradient_quotientCyclicAction periodic_shearChainGenerator fun i ↦
     (isStripGenerating_shearChainGenerator i).differentiableAt (mem_univ _)]
   funext i
-  rcases i.eq_zero_or_eq_one with rfl | rfl
-  · rw [h₀, zero_add, stripGeneratingTarget_shearChainGenerator_one,
-      stripGeneratingSource_shearChainGenerator_zero]
-    simp only [ite_true]
-    ring
-  · rw [sub_self, h₁, stripGeneratingTarget_shearChainGenerator_zero,
-      stripGeneratingSource_shearChainGenerator_one]
-    simp only [one_ne_zero, ite_false]
-    ring
+  rw [← neg_sub, stripGeneratingSource_snd_sub_stripGeneratingTarget_snd_shearChainGenerator]
+  split_ifs <;> ring
 
 /-- The zeros of the gradient of the descended action are the classes of the critical
 configurations `q₁ - q₀ = -1/2`, a circle in the diagonal quotient. -/
@@ -380,34 +389,24 @@ theorem mgradient_quotientCyclicAction_shearChainGenerator_eq_zero_iff (q : ZMod
     mgradient 𝓘(ℝ, ZMod 2 → ℝ) (quotientCyclicAction periodic_shearChainGenerator)
         (q : (ZMod 2 → ℝ) ⧸ AddSubgroup.zmultiples (1 : ZMod 2 → ℝ)) = 0 ↔
       q 1 - q 0 = -1 / 2 := by
-  rw [mgradient_quotientCyclicAction_shearChainGenerator]
-  constructor
-  · intro h
-    -- The zero tangent vector is the zero function of `ZMod 2 → ℝ`.
-    have h₀ : (if (0 : ZMod 2) = 0 then (1 : ℝ) else -1) * ((q 1 - q 0 + 1 / 2) / 3) = 0 :=
-      congrFun h 0
-    simp only [ite_true, one_mul] at h₀
-    linarith
-  · intro h
-    funext i
-    rw [show q 1 - q 0 + 1 / 2 = 0 by linarith, zero_div, mul_zero]
-    rfl
+  have hd i :=
+    (isStripGenerating_shearChainGenerator i).differentiableAt (mem_univ (q i, q (i + 1)))
+  rw [mgradient_quotientCyclicAction_eq_zero_iff periodic_shearChainGenerator hd,
+    ← fderiv_cyclicAction_eq_zero_iff hd, fderiv_cyclicAction_shearChainGenerator_eq_zero_iff]
 
 variable {γ : ℝ → ZMod 2 → ℝ} {t : ℝ}
 
 /-- **The flow on the momenta.** Along a solution of the negative gradient equation
 `dq_i/dt = y_i - Y_(i-1)`, the difference `d = q₁ - q₀` satisfies `d' = (2/3)(d + 1/2)`. -/
-theorem hasDerivAt_sub_of_hasDerivAt_negGradient
+theorem hasDerivAt_sub_of_hasDerivAt_shearChainGenerator
     (hγ : HasDerivAt γ (fun i ↦ (stripGeneratingSource (shearChainGenerator i)
       (γ t i, γ t (i + 1))).2 -
         (stripGeneratingTarget (shearChainGenerator (i - 1)) (γ t (i - 1), γ t i)).2) t) :
     HasDerivAt (fun t ↦ γ t 1 - γ t 0) (2 / 3 * (γ t 1 - γ t 0 + 1 / 2)) t := by
-  have h₀ : (0 : ZMod 2) - 1 = 1 := by decide
-  have h₁ : (1 : ZMod 2) + 1 = 0 := by decide
   have h := (hasDerivAt_pi.1 hγ 1).sub (hasDerivAt_pi.1 hγ 0)
-  rw [h₁, sub_self, h₀, zero_add, stripGeneratingSource_shearChainGenerator_one,
-    stripGeneratingTarget_shearChainGenerator_zero, stripGeneratingSource_shearChainGenerator_zero,
-    stripGeneratingTarget_shearChainGenerator_one] at h
+  rw [stripGeneratingSource_snd_sub_stripGeneratingTarget_snd_shearChainGenerator,
+    stripGeneratingSource_snd_sub_stripGeneratingTarget_snd_shearChainGenerator] at h
+  simp only [one_ne_zero, ite_false, ite_true] at h
   convert h using 1
   ring
 
@@ -421,7 +420,7 @@ theorem hasDerivAt_stripGeneratingSource_shearChainGenerator_zero_snd
     HasDerivAt (fun t ↦ (stripGeneratingSource (shearChainGenerator 0) (γ t 0, γ t 1)).2)
       (-(8 / 9) * (γ t 1 - γ t 0 + 1 / 2)) t := by
   simp only [stripGeneratingSource_shearChainGenerator_zero]
-  convert ((hasDerivAt_sub_of_hasDerivAt_negGradient hγ).const_mul (-(4 / 3))).sub_const
+  convert ((hasDerivAt_sub_of_hasDerivAt_shearChainGenerator hγ).const_mul (-(4 / 3))).sub_const
     (1 / 6) using 1
   ring
 
@@ -460,16 +459,24 @@ theorem hasDerivAt_stripGeneratingSource_shearChainGenerator_zero_snd_of_eq_one
 def shearChainGradientCurve (q : ZMod 2 → ℝ) (t : ℝ) : ZMod 2 → ℝ :=
   fun i ↦ q i + (if i = 0 then -1 else 1) * ((q 1 - q 0 + 1 / 2) * (Real.exp (2 * t / 3) - 1) / 2)
 
+/-- The coordinates of the trajectory: `q₀` moves by `-c (e^(2t/3) - 1) / 2` and `q₁` by
+`c (e^(2t/3) - 1) / 2`, where `c = q₁ - q₀ + 1/2`. -/
+@[simp]
+theorem shearChainGradientCurve_apply (q : ZMod 2 → ℝ) (t : ℝ) (i : ZMod 2) :
+    shearChainGradientCurve q t i =
+      q i + (if i = 0 then -1 else 1) * ((q 1 - q 0 + 1 / 2) * (Real.exp (2 * t / 3) - 1) / 2) := by
+  rw [shearChainGradientCurve]
+
 @[simp]
 theorem shearChainGradientCurve_zero (q : ZMod 2 → ℝ) : shearChainGradientCurve q 0 = q := by
   funext i
-  simp [shearChainGradientCurve]
+  simp
 
 /-- Along the trajectory, `d + 1/2` grows exponentially: `d(t) + 1/2 = (d(0) + 1/2) e^(2t/3)`. -/
 theorem shearChainGradientCurve_sub_add (q : ZMod 2 → ℝ) (t : ℝ) :
     shearChainGradientCurve q t 1 - shearChainGradientCurve q t 0 + 1 / 2 =
       (q 1 - q 0 + 1 / 2) * Real.exp (2 * t / 3) := by
-  simp only [shearChainGradientCurve, ite_true, one_ne_zero, ite_false]
+  simp only [shearChainGradientCurve_apply, ite_true, one_ne_zero, ite_false]
   ring
 
 /-- The trajectory solves the negative gradient equation `dq_i/dt = y_i - Y_(i-1)` on the
@@ -480,25 +487,16 @@ theorem hasDerivAt_shearChainGradientCurve (q : ZMod 2 → ℝ) (t : ℝ) :
         (shearChainGradientCurve q t i, shearChainGradientCurve q t (i + 1))).2 -
           (stripGeneratingTarget (shearChainGenerator (i - 1))
             (shearChainGradientCurve q t (i - 1), shearChainGradientCurve q t i)).2) t := by
-  have h₀ : (0 : ZMod 2) - 1 = 1 := by decide
-  have h₁ : (1 : ZMod 2) + 1 = 0 := by decide
   have he : HasDerivAt (fun t ↦ Real.exp (2 * t / 3)) (Real.exp (2 * t / 3) * (2 / 3)) t := by
     simpa using (((hasDerivAt_id t).const_mul 2).div_const 3).exp
   refine hasDerivAt_pi.2 fun i ↦ ?_
   have hi : HasDerivAt (fun t ↦ shearChainGradientCurve q t i) _ t :=
     (((he.sub_const 1).const_mul (q 1 - q 0 + 1 / 2)).div_const 2).const_mul
       (if i = 0 then (-1 : ℝ) else 1) |>.const_add (q i)
-  have hd := shearChainGradientCurve_sub_add q t
   convert hi using 1
-  rcases i.eq_zero_or_eq_one with rfl | rfl
-  · rw [h₀, zero_add, stripGeneratingSource_shearChainGenerator_zero,
-      stripGeneratingTarget_shearChainGenerator_one]
-    simp only [ite_true]
-    linear_combination (-1 / 3 : ℝ) * hd
-  · rw [h₁, sub_self, stripGeneratingSource_shearChainGenerator_one,
-      stripGeneratingTarget_shearChainGenerator_zero]
-    simp only [one_ne_zero, ite_false]
-    linear_combination (1 / 3 : ℝ) * hd
+  rw [stripGeneratingSource_snd_sub_stripGeneratingTarget_snd_shearChainGenerator,
+    shearChainGradientCurve_sub_add]
+  ring
 
 /-- **The negative gradient flow of the descended action.** The class of the trajectory
 `TauCeti.Examples.Annulus.shearChainGradientCurve q` in the diagonal quotient is an integral curve
