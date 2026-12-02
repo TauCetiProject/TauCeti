@@ -56,7 +56,9 @@ multiplied by its volume of `U₀`.
 * `TauCeti.HaarMeasureWithValues.normalized_apply_toCompactOpens`: the normalised volume of a
   compact open subgroup `U` is `[U : U ∩ U₀] * [U₀ : U ∩ U₀]⁻¹`, and
   `TauCeti.HaarMeasureWithValues.isUnit_normalized_apply_toCompactOpens_iff` says that it is a unit
-  exactly when `U` has invertible pro-order.
+  exactly when `U` has invertible pro-order. Hence if some Haar measure gives `U₀` a unit volume,
+  it gives every compact open subgroup of invertible pro-order a unit volume
+  (`TauCeti.HaarMeasureWithValues.isUnit_apply_toCompactOpens_of_hasUnitProOrder`).
 * `TauCeti.HaarMeasureWithValues.map_normalized`: the normalised measure is compatible with change
   of coefficients along a ring homomorphism.
 
@@ -450,6 +452,15 @@ theorem isUnit_normalized_apply_toCompactOpens_iff (U : OpenSubgroup G)
   have hunit₀ : IsUnit ((U : Subgroup G).relIndex U₀ : A) := h.isUnit_relIndex_openSubgroup hU₀ U
   rw [normalized_apply_toCompactOpens]
   exact (hUA.isUnit_relIndex_openSubgroup hU U₀).mul hunit₀.ringInverse
+
+/-- If an `A`-valued Haar measure gives the compact open subgroup `U₀` a unit volume, then every
+compact open subgroup of invertible pro-order in `A` has unit volume. -/
+theorem isUnit_apply_toCompactOpens_of_hasUnitProOrder (μ : HaarMeasureWithValues A G)
+    (h₀ : IsUnit (μ (U₀.toCompactOpens hU₀))) {U : OpenSubgroup G} (hU : IsCompact (U : Set G))
+    (hUA : HasUnitProOrder A U) : IsUnit (μ (U.toCompactOpens hU)) := by
+  have hU₀A := μ.hasUnitProOrder_of_isUnit U₀ hU₀ h₀
+  rw [μ.apply_eq_normalized_mul hU₀ hU₀A]
+  exact ((isUnit_normalized_apply_toCompactOpens_iff hU₀ hU₀A U hU).2 hUA).mul h₀
 
 /-- **Change of coefficients.** The image of the normalised `A`-valued Haar measure under a ring
 homomorphism `f : A →+* B` is the normalised `B`-valued Haar measure. -/
