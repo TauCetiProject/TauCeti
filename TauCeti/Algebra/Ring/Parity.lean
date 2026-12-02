@@ -10,13 +10,13 @@ public import Mathlib.Algebra.Ring.Parity
 /-!
 # Parity of exponents of `-1`, of negated elements, and of nonzero elements
 
-This file records the identity `1 - (-x)^{2n+1} = 1 + x^{2n+1}` in a ring, which turns a product
+This file records the identity `a - (-x)^{2n+1} = a + x^{2n+1}` in a ring, which turns a product
 of factors `1 - (-q)^{2n+1}` into a product of factors `1 + q^{2n+1}`, and sign cancellations for
 powers of `-1` in a monoid with a distributive negation: an even summand of the exponent can be
 dropped, two equal powers of `-1` cancel (also against a further factor),
 `(-1)^{m + i} (-1)^m = (-1)^i`, and `(-1)^{m + h} = (-1)^{h - m}` for `m ≤ h`. It also records
-that a power of `-1` moves to the front of a product, and that multiplying a sign `±1` by a power
-of `-1` gives a sign.
+that a power of `-1` moves to the front of a product, and that multiplying by a power of `-1`
+gives a sign `±1` exactly when the other factor is a sign.
 
 Finally, it records that a nonzero even element keeps `2` nonzero: `Even.two_ne_zero_of_ne_zero`.
 Combined with `Even.intCast`, a hypothesis `(n : R) ≠ 0` on an even integer `n` yields
@@ -27,9 +27,9 @@ public section
 
 namespace TauCeti
 
-/-- `1 - (-x)^{2n+1} = 1 + x^{2n+1}`. -/
-theorem one_sub_neg_pow_odd {R : Type*} [Ring R] (x : R) (n : ℕ) :
-    1 - (-x) ^ (2 * n + 1) = 1 + x ^ (2 * n + 1) := by
+/-- `a - (-x)^{2n+1} = a + x^{2n+1}`. -/
+theorem sub_neg_pow_odd {R : Type*} [Ring R] (a x : R) (n : ℕ) :
+    a - (-x) ^ (2 * n + 1) = a + x ^ (2 * n + 1) := by
   rw [Odd.neg_pow (by simp), sub_neg_eq_add]
 
 section NegOnePow
@@ -66,10 +66,10 @@ theorem neg_one_pow_add_eq_sub {m h : ℕ} (hm : m ≤ h) : (-1 : α) ^ (m + h) 
 theorem mul_neg_one_pow_mul (z : α) (n : ℕ) (w : α) : z * ((-1) ^ n * w) = (-1) ^ n * (z * w) :=
   ((Commute.neg_one_right z).pow_right n).left_comm w
 
-/-- Multiplying a sign `μ = ±1` by a power of `-1` gives a sign. -/
-theorem neg_one_pow_mul_eq_or {μ : α} (hμ : μ = 1 ∨ μ = -1) (n : ℕ) :
-    (-1 : α) ^ n * μ = 1 ∨ (-1 : α) ^ n * μ = -1 := by
-  rcases neg_one_pow_eq_or α n with h | h <;> rcases hμ with rfl | rfl <;> simp [h]
+/-- Multiplying by a power of `-1` preserves signs: `(-1)^n * μ = ±1` if and only if `μ = ±1`. -/
+theorem neg_one_pow_mul_eq_or_iff {μ : α} (n : ℕ) :
+    (-1 : α) ^ n * μ = 1 ∨ (-1 : α) ^ n * μ = -1 ↔ μ = 1 ∨ μ = -1 := by
+  rcases neg_one_pow_eq_or α n with h | h <;> simp [h, neg_eq_iff_eq_neg, or_comm]
 
 end NegOnePow
 

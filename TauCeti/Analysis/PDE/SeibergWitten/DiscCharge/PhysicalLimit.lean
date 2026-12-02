@@ -162,7 +162,7 @@ theorem exists_strictMono_isZeroChargeLimit_and_tendsto_integral_defectMeasure
     (hψ.continuous.smul (hΘc _)).integrable_of_hasCompactSupport hψc.smul_right
   have :=
     (ContinuousLinearMap.integral_comp_comm (ContinuousAlternatingMap.apply ℝ E ℝ m) hint).symm
-  simp only [ContinuousAlternatingMap.apply_apply, ContinuousAlternatingMap.smul_apply,
+  simp only [ContinuousAlternatingMap.apply_apply, _root_.smul_apply,
     smul_eq_mul] at this
   exact this
 

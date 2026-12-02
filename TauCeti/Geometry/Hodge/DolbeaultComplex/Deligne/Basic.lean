@@ -302,7 +302,7 @@ noncomputable def deligneMap (f : Hom X Y) (p : ℤ) : X.deligneComplex p ⟶ Y.
     fun a ↦ by
       ext x
       simp only [deligneComplex, CochainComplex.of_d, ModuleCat.hom_comp, ModuleCat.hom_ofHom]
-      exact Subtype.ext (f.map_deligneDiff p a x.val).symm
+      exact Subtype.ext (f.map_deligneDiff p a x.val)
 
 /-- In each degree, the map of Deligne complexes induced by a morphism is the morphism. -/
 @[simp]

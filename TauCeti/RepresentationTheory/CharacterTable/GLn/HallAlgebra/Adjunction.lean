@@ -372,7 +372,7 @@ theorem mulAdjoint_rankPart_left (d m : ℕ) (f F : HallAlgebra k) :
 /-- In rank `0` the inner product is the product of the values at the class of size `0`. -/
 theorem rankInner_zero (F H : HallAlgebra k) {o : SimilarityClass k} (ho : o.dim = 0) :
     rankInner 0 F H = conj (F o) * H o := by
-  have h_class (g : GL (Fin 0) k) : ofEnd (Matrix.toLin' (g : Matrix (Fin 0) (Fin 0) k)) = o :=
+  have h_class (g : GL (Fin 0) k) : ofEnd (g : Matrix (Fin 0) (Fin 0) k).mulVecLin = o :=
     eq_of_dim_eq_zero (by simp) ho
   simp [rankInner, h_class]
 

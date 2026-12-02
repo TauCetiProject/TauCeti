@@ -24,7 +24,9 @@ every nonzero vector has a nonzero inner product with at least one basis element
 (`HilbertBasis.exists_inner_ne_zero`).
 
 It also expands the value of a continuous semilinear map in a Hilbert basis: the series
-`∑ᵢ σ ⟪bᵢ, x⟫ • T bᵢ` converges to `T x` (`HilbertBasis.hasSum_inner_smul_apply`). A continuous
+`∑ᵢ σ ⟪bᵢ, x⟫ • T bᵢ` converges to `T x` (`HilbertBasis.hasSum_inner_smul_apply`); in particular
+the matrix coefficient `⟪y, K x⟫` of a bounded operator `K` is `∑ᵢ ⟪bᵢ, x⟫ * ⟪y, K bᵢ⟫`
+(`HilbertBasis.hasSum_inner_mul_inner_apply`). A continuous
 semilinear map, with a surjective scalar homomorphism `σ`, into a module with a T1 topology that
 vanishes on all but finitely many vectors of a Hilbert basis has its range spanned, over the target
 scalars, by the images of the remaining ones (`HilbertBasis.range_eq_span_image_of_apply_eq_zero`),
@@ -146,6 +148,13 @@ theorem hasSum_inner_smul_apply {𝕜' F : Type*} [Semiring 𝕜'] {σ : 𝕜 �
     [Module 𝕜' F] [TopologicalSpace F] (b : HilbertBasis ι 𝕜 E) (T : E →SL[σ] F) (x : E) :
     HasSum (fun i ↦ σ ⟪b i, x⟫_𝕜 • T (b i)) (T x) := by
   simpa only [map_smulₛₗ, b.repr_apply_apply] using T.hasSum (b.hasSum_repr x)
+
+/-- **Matrix coefficients in a Hilbert basis.** For a bounded operator `K`, the coefficient
+`⟪y, K x⟫` is the sum `∑ⱼ ⟪bⱼ, x⟫ * ⟪y, K bⱼ⟫` over the coordinates of `x`. -/
+theorem hasSum_inner_mul_inner_apply {F : Type*} [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
+    (b : HilbertBasis ι 𝕜 E) (K : E →L[𝕜] F) (y : F) (x : E) :
+    HasSum (fun j ↦ ⟪b j, x⟫_𝕜 * ⟪y, K (b j)⟫_𝕜) ⟪y, K x⟫_𝕜 := by
+  simpa using b.hasSum_inner_smul_apply ((innerSL 𝕜 y).comp K) x
 
 /-- The range of a continuous semilinear map, with a surjective scalar homomorphism `σ : 𝕜 →+* 𝕜'`,
 into a module with a T1 topology that vanishes on every vector of a Hilbert basis outside a finite
