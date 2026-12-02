@@ -358,6 +358,12 @@ constant `K`, the exponent with `2 ^ (ρ⁻¹ - 1) = K`
 def aokiRolewiczExponent : ℝ :=
   (1 + Real.logb 2 N.K)⁻¹
 
+theorem aokiRolewiczExponent_def : N.aokiRolewiczExponent = (1 + Real.logb 2 N.K)⁻¹ :=
+  (rfl)
+
+theorem inv_aokiRolewiczExponent : N.aokiRolewiczExponent⁻¹ = 1 + Real.logb 2 N.K := by
+  rw [aokiRolewiczExponent_def, inv_inv]
+
 private theorem logb_K_nonneg : 0 ≤ Real.logb 2 N.K :=
   Real.logb_nonneg one_lt_two (by exact_mod_cast N.one_le_K)
 
@@ -369,7 +375,7 @@ theorem aokiRolewiczExponent_le_one : N.aokiRolewiczExponent ≤ 1 :=
 
 theorem two_rpow_inv_aokiRolewiczExponent_sub_one :
     (2 : ℝ≥0∞) ^ (N.aokiRolewiczExponent⁻¹ - 1) = N.K := by
-  rw [aokiRolewiczExponent, inv_inv, add_sub_cancel_left, ← ENNReal.ofReal_ofNat 2,
+  rw [inv_aokiRolewiczExponent, add_sub_cancel_left, ← ENNReal.ofReal_ofNat 2,
     ENNReal.ofReal_rpow_of_pos two_pos, Real.rpow_logb two_pos (by norm_num)
       (by exact_mod_cast N.K_pos), ENNReal.ofReal_coe_nnreal]
 

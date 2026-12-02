@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.MeanInequalitiesPow
 public import Mathlib.Analysis.Normed.MulAction
 public import Mathlib.Algebra.Module.Submodule.Defs
+import TauCeti.Analysis.MeanInequalities.Pow
 
 /-!
 # Quasi-norms with values in `ℝ≥0∞`
@@ -207,23 +208,6 @@ theorem IsRhoNorm.rpow_add_le {N : QuasiENorm 𝕜 X} {ρ : ℝ} (h : N.IsRhoNor
 
 end Basic
 
-/-- The `ρ`-triangle inequality `c ^ ρ ≤ a ^ ρ + b ^ ρ`, `0 < ρ ≤ 1`, gives
-`c ≤ 2 ^ (ρ⁻¹ - 1) (a + b)`. -/
-private theorem le_two_rpow_mul_add_of_rpow_le {a b c : ℝ≥0∞} {ρ : ℝ} (hρ₀ : 0 < ρ)
-    (hρ₁ : ρ ≤ 1) (h : c ^ ρ ≤ a ^ ρ + b ^ ρ) : c ≤ 2 ^ (ρ⁻¹ - 1) * (a + b) := by
-  calc c = (c ^ ρ) ^ ρ⁻¹ := (ENNReal.rpow_rpow_inv hρ₀.ne' c).symm
-    _ ≤ (a ^ ρ + b ^ ρ) ^ ρ⁻¹ := ENNReal.rpow_le_rpow h (inv_nonneg.2 hρ₀.le)
-    _ ≤ 2 ^ (ρ⁻¹ - 1) * ((a ^ ρ) ^ ρ⁻¹ + (b ^ ρ) ^ ρ⁻¹) :=
-      ENNReal.rpow_add_le_mul_rpow_add_rpow _ _ (one_le_inv₀ hρ₀ |>.2 hρ₁)
-    _ = 2 ^ (ρ⁻¹ - 1) * (a + b) := by
-      rw [ENNReal.rpow_rpow_inv hρ₀.ne', ENNReal.rpow_rpow_inv hρ₀.ne']
-
-private theorem one_le_two_rpow_inv_sub_one {ρ : ℝ} (hρ₀ : 0 < ρ) (hρ₁ : ρ ≤ 1) :
-    (1 : ℝ≥0∞) ≤ 2 ^ (ρ⁻¹ - 1) := by
-  rcases (sub_nonneg.2 (one_le_inv₀ hρ₀ |>.2 hρ₁)).eq_or_lt with h | h
-  · rw [← h, ENNReal.rpow_zero]
-  · exact ENNReal.one_le_rpow one_le_two h
-
 section RhoNorm
 
 variable {𝕜 X : Type*} [NormedField 𝕜] [AddCommGroup X] [Module 𝕜 X] {N : QuasiENorm 𝕜 X}
@@ -233,12 +217,12 @@ variable {𝕜 X : Type*} [NormedField 𝕜] [AddCommGroup X] [Module 𝕜 X] {N
 `2 ^ (ρ⁻¹ - 1)`. -/
 theorem IsRhoNorm.add_le (h : N.IsRhoNorm ρ) (hρ₀ : 0 < ρ) (hρ₁ : ρ ≤ 1) (x y : X) :
     N (x + y) ≤ 2 ^ (ρ⁻¹ - 1) * (N x + N y) :=
-  le_two_rpow_mul_add_of_rpow_le hρ₀ hρ₁ (h x y)
+  ENNReal.le_two_rpow_mul_add_of_rpow_le hρ₀ hρ₁ (h x y)
 
 /-- The quasi-triangle constant of a `ρ`-norm, `0 < ρ ≤ 1`, is at most `2 ^ (ρ⁻¹ - 1)`. -/
 theorem IsRhoNorm.K_le (h : N.IsRhoNorm ρ) (hρ₀ : 0 < ρ) (hρ₁ : ρ ≤ 1) :
     (N.K : ℝ≥0∞) ≤ 2 ^ (ρ⁻¹ - 1) :=
-  N.K_le (one_le_two_rpow_inv_sub_one hρ₀ hρ₁) (h.add_le hρ₀ hρ₁)
+  N.K_le (ENNReal.one_le_two_rpow_inv_sub_one hρ₀ hρ₁) (h.add_le hρ₀ hρ₁)
 
 /-- The `ρ`-triangle inequality for finite sums. -/
 theorem IsRhoNorm.rpow_sum_le (h : N.IsRhoNorm ρ) (hρ₀ : 0 < ρ) {ι : Type*} (s : Finset ι)
@@ -255,7 +239,7 @@ def ofRpowAddLe (f : X → ℝ≥0∞) (hρ₀ : 0 < ρ) (hρ₁ : ρ ≤ 1)
   map_smul' := map_smul
   exists_add_le' := ⟨(2 : ℝ≥0) ^ (ρ⁻¹ - 1), fun x y => by
     rw [ENNReal.coe_rpow_of_ne_zero two_ne_zero, ENNReal.coe_ofNat]
-    exact le_two_rpow_mul_add_of_rpow_le hρ₀ hρ₁ (rpow_add_le x y)⟩
+    exact ENNReal.le_two_rpow_mul_add_of_rpow_le hρ₀ hρ₁ (rpow_add_le x y)⟩
 
 @[simp]
 theorem coe_ofRpowAddLe (f : X → ℝ≥0∞) (hρ₀ : 0 < ρ) (hρ₁ : ρ ≤ 1) (map_smul rpow_add_le) :

@@ -28,20 +28,6 @@ noncomputable section
 open MeasureTheory
 open scoped ENNReal NNReal
 
-namespace ENNReal
-
-/-- The constant `LpAddConst p` of the quasi-triangle inequality in `Lᵖ` is at least `1`. -/
-theorem one_le_LpAddConst (p : ℝ≥0∞) : 1 ≤ LpAddConst p := by
-  rw [LpAddConst]
-  split_ifs with h
-  · have h₁ : 1 < 1 / p.toReal := by
-      rw [one_div, ← ENNReal.toReal_inv, ← ENNReal.toReal_one]
-      exact ENNReal.toReal_strict_mono (by simpa using h.1.ne') (ENNReal.one_lt_inv.2 h.2)
-    exact ENNReal.one_le_rpow one_le_two (sub_pos.2 h₁)
-  · exact le_rfl
-
-end ENNReal
-
 namespace TauCeti
 
 variable {α : Type*} (𝕜 : Type*) [MeasurableSpace α] [NormedField 𝕜] (E : Type*)
