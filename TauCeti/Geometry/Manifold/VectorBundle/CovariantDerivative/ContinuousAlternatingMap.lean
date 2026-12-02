@@ -152,14 +152,13 @@ private def alternatingValue (A : Π x : M, V x [⋀^ι]→L[𝕜] W x) (x : M) 
         continuousMultilinearMap_apply_eq_zero_of_eq covV covW hA v _ huij hij
   else 0
 
-private theorem toContinuousMultilinearMap_alternatingValue_apply
+private theorem alternatingValue_apply_apply
     {A : Π x : M, V x [⋀^ι]→L[𝕜] W x} {x : M}
     (hA : MDifferentiableAt I (I.prod 𝓘(𝕜, F [⋀^ι]→L[𝕜] G))
       (fun y ↦ TotalSpace.mk' (F [⋀^ι]→L[𝕜] G) (E := fun z ↦ V z [⋀^ι]→L[𝕜] W z) y (A y)) x)
-    (v : TangentSpace I x) :
-    (alternatingValue covV covW A x v).toContinuousMultilinearMap =
-      covV.continuousMultilinearMap ι covW (fun y ↦ (A y).toContinuousMultilinearMap) x v := by
-  ext u
+    (v : TangentSpace I x) (u : ι → V x) :
+    alternatingValue covV covW A x v u =
+      covV.continuousMultilinearMap ι covW (fun y ↦ (A y).toContinuousMultilinearMap) x v u := by
   simp [alternatingValue, hA, ContinuousAlternatingMap.liftCLM_apply]
 
 variable (ι) in
@@ -178,12 +177,8 @@ def continuousAlternatingMap :
         hA.toContinuousMultilinearMap_bundle hB.toContinuousMultilinearMap_bundle
       ext v u
       simp only [add_apply, ContinuousAlternatingMap.add_apply]
-      rw [← ContinuousAlternatingMap.coe_toContinuousMultilinearMap,
-        toContinuousMultilinearMap_alternatingValue_apply covV covW hAB,
-        ← ContinuousAlternatingMap.coe_toContinuousMultilinearMap,
-        toContinuousMultilinearMap_alternatingValue_apply covV covW hA,
-        ← ContinuousAlternatingMap.coe_toContinuousMultilinearMap,
-        toContinuousMultilinearMap_alternatingValue_apply covV covW hB]
+      rw [alternatingValue_apply_apply covV covW hAB, alternatingValue_apply_apply covV covW hA,
+        alternatingValue_apply_apply covV covW hB]
       exact congr($h v u)
     leibniz := by
       intro A f x hA hf _
@@ -194,11 +189,7 @@ def continuousAlternatingMap :
       simp only [add_apply, smul_apply,
         ContinuousLinearMap.smulRight_apply, ContinuousAlternatingMap.add_apply,
         ContinuousAlternatingMap.smul_apply]
-      rw [← ContinuousAlternatingMap.coe_toContinuousMultilinearMap,
-        toContinuousMultilinearMap_alternatingValue_apply covV covW hfA,
-        ← ContinuousAlternatingMap.coe_toContinuousMultilinearMap
-          (alternatingValue covV covW A x v),
-        toContinuousMultilinearMap_alternatingValue_apply covV covW hA]
+      rw [alternatingValue_apply_apply covV covW hfA, alternatingValue_apply_apply covV covW hA]
       exact congr($h v u) }
 
 /-- **Comparison with the connection on multilinear maps.** For a differentiable section `A` of the
@@ -210,8 +201,20 @@ theorem toContinuousMultilinearMap_continuousAlternatingMap_apply
       (fun y ↦ TotalSpace.mk' (F [⋀^ι]→L[𝕜] G) (E := fun z ↦ V z [⋀^ι]→L[𝕜] W z) y (A y)) x)
     (v : TangentSpace I x) :
     (covV.continuousAlternatingMap ι covW A x v).toContinuousMultilinearMap =
-      covV.continuousMultilinearMap ι covW (fun y ↦ (A y).toContinuousMultilinearMap) x v :=
-  toContinuousMultilinearMap_alternatingValue_apply covV covW hA v
+      covV.continuousMultilinearMap ι covW (fun y ↦ (A y).toContinuousMultilinearMap) x v := by
+  ext u
+  exact alternatingValue_apply_apply covV covW hA v u
+
+/-- The induced connection agrees, on the values of a differentiable section, with the connection
+on multilinear maps. -/
+private theorem continuousAlternatingMap_apply_apply_eq
+    {A : Π x : M, V x [⋀^ι]→L[𝕜] W x} {x : M}
+    (hA : MDifferentiableAt I (I.prod 𝓘(𝕜, F [⋀^ι]→L[𝕜] G))
+      (fun y ↦ TotalSpace.mk' (F [⋀^ι]→L[𝕜] G) (E := fun z ↦ V z [⋀^ι]→L[𝕜] W z) y (A y)) x)
+    (v : TangentSpace I x) (u : ι → V x) :
+    covV.continuousAlternatingMap ι covW A x v u =
+      covV.continuousMultilinearMap ι covW (fun y ↦ (A y).toContinuousMultilinearMap) x v u :=
+  alternatingValue_apply_apply covV covW hA v u
 
 /-- **The evaluation rule of the induced connection.** For a differentiable section `A` of the
 bundle of continuous alternating maps and differentiable sections `sᵢ` of `V`,
@@ -225,8 +228,7 @@ theorem continuousAlternatingMap_apply [DecidableEq ι]
     covV.continuousAlternatingMap ι covW A x v (fun i ↦ s i x) =
       covW (fun y ↦ A y (fun i ↦ s i y)) x v -
         ∑ i, A x (update (fun j ↦ s j x) i (covV (s i) x v)) := by
-  rw [← ContinuousAlternatingMap.coe_toContinuousMultilinearMap,
-    toContinuousMultilinearMap_continuousAlternatingMap_apply covV covW hA]
+  rw [continuousAlternatingMap_apply_apply_eq covV covW hA]
   exact continuousMultilinearMap_apply covV covW hA.toContinuousMultilinearMap_bundle hs v
 
 /-- **Leibniz rule for an alternating map applied to sections.** For a differentiable section `A`
@@ -298,10 +300,8 @@ theorem continuousAlternatingMap_apply_sub_continuousAlternatingMap_apply [Decid
         covV'.continuousAlternatingMap ι covW' A x v u =
       covW.difference covW' x (A x u) v -
         ∑ i, A x (update u i (covV.difference covV' x (u i) v)) := by
-  rw [← ContinuousAlternatingMap.coe_toContinuousMultilinearMap,
-    toContinuousMultilinearMap_continuousAlternatingMap_apply covV covW hA,
-    ← ContinuousAlternatingMap.coe_toContinuousMultilinearMap,
-    toContinuousMultilinearMap_continuousAlternatingMap_apply covV' covW' hA]
+  rw [continuousAlternatingMap_apply_apply_eq covV covW hA,
+    continuousAlternatingMap_apply_apply_eq covV' covW' hA]
   exact continuousMultilinearMap_apply_sub_continuousMultilinearMap_apply covV covW covV' covW'
     hA.toContinuousMultilinearMap_bundle v u
 
@@ -350,7 +350,7 @@ theorem contMDiff_continuousAlternatingMap
         (E := fun z ↦ ContinuousMultilinearMap ℝ (fun _ : ι ↦ V z) (W z)) y
         (A y).toContinuousMultilinearMap) := fun y ↦ (hA y).toContinuousMultilinearMap_bundle
   have hM := (contMDiff_continuousMultilinearMap covV covW hA').clm_bundle_apply hX
-  refine (contMDiffAt_toContinuousMultilinearMap_bundle_iff
+  refine (TauCeti.contMDiffAt_toContinuousMultilinearMap_bundle_iff
     (by exact_mod_cast (Fintype.card ι).factorial_ne_zero)).1 ((hM x).congr_of_eventuallyEq
     (Filter.Eventually.of_forall fun y ↦ ?_))
   exact congrArg (TotalSpace.mk' _ y) (toContinuousMultilinearMap_continuousAlternatingMap_apply

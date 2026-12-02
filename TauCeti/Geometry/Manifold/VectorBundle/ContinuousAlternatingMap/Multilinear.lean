@@ -25,7 +25,9 @@ differentiable or `C^n` multilinear section (`MDifferentiableAt.toContinuousMult
 multilinear map (`ContinuousMultilinearMap.alternatizationL`) multiplies an alternating map by
 `(card ι)!`, so when `(card ι)!` is invertible in `𝕜`, as in characteristic zero, the coordinates of
 the alternating section are recovered linearly from those of the multilinear one, and the two are
-`C^n` at the same points (`contMDiffAt_toContinuousMultilinearMap_bundle_iff`).
+differentiable and `C^n` at the same points
+(`TauCeti.mdifferentiableAt_toContinuousMultilinearMap_bundle_iff`,
+`TauCeti.contMDiffAt_toContinuousMultilinearMap_bundle_iff`).
 
 This lets constructions on the bundle of continuous multilinear maps, such as the connection it
 inherits from connections on `V` and `W`, be restricted to alternating maps.
@@ -53,11 +55,11 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {ι : Type*}
 
 /-- Reading an alternating map in coordinates commutes with forgetting that it is alternating. -/
-theorem ContinuousMultilinearMap.inCoordinates_toContinuousMultilinearMap (x₀ x y₀ y : M)
+@[simp] theorem ContinuousMultilinearMap.inCoordinates_toContinuousMultilinearMap (x₀ x y₀ y : M)
     (ϕ : V x [⋀^ι]→L[𝕜] W y) :
     ContinuousMultilinearMap.inCoordinates F G x₀ x y₀ y ϕ.toContinuousMultilinearMap =
       (ContinuousAlternatingMap.inCoordinates F G x₀ x y₀ y ϕ).toContinuousMultilinearMap :=
-  rfl
+  (rfl)
 
 variable [Fintype ι] [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul 𝕜 (W x)]
   {n : WithTop ℕ∞} {A : Π x : M, V x [⋀^ι]→L[𝕜] W x} {x : M}
@@ -94,6 +96,43 @@ theorem ContMDiffAt.toContinuousMultilinearMap_bundle
   exact (ContinuousAlternatingMap.toContinuousMultilinearMapCLM 𝕜).contMDiff.contMDiffAt.comp x
     hA.2
 
+namespace TauCeti
+
+/-- The alternatization of an alternating map, as a multilinear map, is `(card ι)!` times it. -/
+private theorem alternatizationL_toContinuousMultilinearMap [DecidableEq ι]
+    (ϕ : F [⋀^ι]→L[𝕜] G) :
+    ContinuousMultilinearMap.alternatizationL ϕ.toContinuousMultilinearMap =
+      (Fintype.card ι).factorial • ϕ := by
+  ext v
+  rw [ContinuousMultilinearMap.alternatizationL_apply,
+    ← ContinuousMultilinearMap.alternatization_apply_apply,
+    ContinuousAlternatingMap.alternatization_toContinuousMultilinearMap]
+
+/-- When `(card ι)!` is invertible in `𝕜`, a section of the bundle of continuous alternating maps
+is differentiable at a point exactly when it is differentiable there as a section of the bundle of
+continuous multilinear maps. The coordinates of the section are recovered from their multilinear
+image by the alternatization, which multiplies alternating maps by `(card ι)!`. -/
+theorem mdifferentiableAt_toContinuousMultilinearMap_bundle_iff
+    (hι : ((Fintype.card ι).factorial : 𝕜) ≠ 0) :
+    MDifferentiableAt I (I.prod 𝓘(𝕜, ContinuousMultilinearMap 𝕜 (fun _ : ι ↦ F) G))
+        (fun y ↦ TotalSpace.mk' (ContinuousMultilinearMap 𝕜 (fun _ : ι ↦ F) G)
+          (E := fun z ↦ ContinuousMultilinearMap 𝕜 (fun _ : ι ↦ V z) (W z)) y
+          (A y).toContinuousMultilinearMap) x ↔
+      MDifferentiableAt I (I.prod 𝓘(𝕜, F [⋀^ι]→L[𝕜] G))
+        (fun y ↦ TotalSpace.mk' (F [⋀^ι]→L[𝕜] G) (E := fun z ↦ V z [⋀^ι]→L[𝕜] W z) y (A y)) x := by
+  classical
+  refine ⟨fun h ↦ ?_, MDifferentiableAt.toContinuousMultilinearMap_bundle⟩
+  rw [TauCeti.mdifferentiableAt_continuousMultilinearMap_bundle] at h
+  rw [mdifferentiableAt_continuousAlternatingMap_bundle]
+  refine ⟨h.1, ?_⟩
+  simp only [ContinuousMultilinearMap.inCoordinates_toContinuousMultilinearMap] at h
+  refine ((((Fintype.card ι).factorial : 𝕜)⁻¹ •
+    ContinuousMultilinearMap.alternatizationL (𝕜 := 𝕜) (E := F) (F := G) (ι := ι)).contMDiff
+      |>.mdifferentiable one_ne_zero _ |>.comp x h.2).congr_of_eventuallyEq
+        (Filter.Eventually.of_forall fun y ↦ ?_)
+  simp only [comp_apply, FunLike.coe_smul, Pi.smul_apply]
+  rw [alternatizationL_toContinuousMultilinearMap, ← Nat.cast_smul_eq_nsmul 𝕜, inv_smul_smul₀ hι]
+
 /-- When `(card ι)!` is invertible in `𝕜`, a section of the bundle of continuous alternating maps
 is `C^n` at a point exactly when it is `C^n` there as a section of the bundle of continuous
 multilinear maps. The coordinates of the section are recovered from their multilinear image by the
@@ -116,6 +155,6 @@ theorem contMDiffAt_toContinuousMultilinearMap_bundle_iff
     ContinuousMultilinearMap.alternatizationL (𝕜 := 𝕜) (E := F) (F := G) (ι := ι)).contMDiff
       |>.contMDiffAt.comp x h.2).congr_of_eventuallyEq (Filter.Eventually.of_forall fun y ↦ ?_)
   simp only [comp_apply, FunLike.coe_smul, Pi.smul_apply]
-  rw [show ContinuousMultilinearMap.alternatizationL _ = _ from
-    ContinuousAlternatingMap.alternatization_toContinuousMultilinearMap _,
-    ← Nat.cast_smul_eq_nsmul 𝕜, inv_smul_smul₀ hι]
+  rw [alternatizationL_toContinuousMultilinearMap, ← Nat.cast_smul_eq_nsmul 𝕜, inv_smul_smul₀ hι]
+
+end TauCeti
