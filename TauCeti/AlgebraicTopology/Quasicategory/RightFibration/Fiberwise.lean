@@ -36,19 +36,6 @@ open modelCategoryQuillen
 
 variable {X Y S : SSet.{u}}
 
-private theorem forall_rlp_monomorphisms_iff_forall_isWeakHomotopyEquivalence_fiber_map
-    (f : X ⟶ Y) (p : Y ⟶ S) {q : X ⟶ S} (hq : f ≫ p = q)
-    (hp : ∀ s : S _⦋0⦌, KanComplex (fiber p s : SSet.{u}))
-    (hf : ∀ s : S _⦋0⦌, KanComplex (fiber p s : SSet.{u}) →
-      Fibration (fiber.map f hq s)) :
-    (∀ s : S _⦋0⦌, (monomorphisms SSet.{u}).rlp (fiber.map f hq s)) ↔
-      ∀ s : S _⦋0⦌, IsWeakHomotopyEquivalence (fiber.map f hq s) := by
-  apply forall_congr'
-  intro s
-  have := hp s
-  have := hf s (hp s)
-  exact rlp_monomorphisms_iff_isWeakHomotopyEquivalence _
-
 namespace RightFibration
 
 /-- A right fibration over `S` is a trivial fibration exactly when the induced map
@@ -70,12 +57,11 @@ theorem rlp_monomorphisms_iff_forall_isWeakHomotopyEquivalence_fiber_map
     (monomorphisms SSet.{u}).rlp f ↔
       ∀ s : S _⦋0⦌, IsWeakHomotopyEquivalence (fiber.map f hq s) := by
   rw [rlp_monomorphisms_iff_forall_rlp_monomorphisms_fiber_map f p hq]
-  apply forall_rlp_monomorphisms_iff_forall_isWeakHomotopyEquivalence_fiber_map f p hq hp
-  intro s hs
-  have := hs
-  have : RightFibration (fiber.map f hq s) :=
-    .of_isPullback (fiber.isPullback_map f hq s)
-  exact RightFibration.fibration_of_kanComplex (fiber.map f hq s)
+  refine forall_congr' fun s ↦ ?_
+  have := hp s
+  have : RightFibration (fiber.map f hq s) := .of_isPullback (fiber.isPullback_map f hq s)
+  have := RightFibration.fibration_of_kanComplex (fiber.map f hq s)
+  exact rlp_monomorphisms_iff_isWeakHomotopyEquivalence _
 
 end RightFibration
 
@@ -99,12 +85,11 @@ theorem rlp_monomorphisms_iff_forall_isWeakHomotopyEquivalence_fiber_map
     (monomorphisms SSet.{u}).rlp f ↔
       ∀ s : S _⦋0⦌, IsWeakHomotopyEquivalence (fiber.map f hq s) := by
   rw [rlp_monomorphisms_iff_forall_rlp_monomorphisms_fiber_map f p hq]
-  apply forall_rlp_monomorphisms_iff_forall_isWeakHomotopyEquivalence_fiber_map f p hq hp
-  intro s hs
-  have := hs
-  have : LeftFibration (fiber.map f hq s) :=
-    .of_isPullback (fiber.isPullback_map f hq s)
-  exact LeftFibration.fibration_of_kanComplex (fiber.map f hq s)
+  refine forall_congr' fun s ↦ ?_
+  have := hp s
+  have : LeftFibration (fiber.map f hq s) := .of_isPullback (fiber.isPullback_map f hq s)
+  have := LeftFibration.fibration_of_kanComplex (fiber.map f hq s)
+  exact rlp_monomorphisms_iff_isWeakHomotopyEquivalence _
 
 end LeftFibration
 

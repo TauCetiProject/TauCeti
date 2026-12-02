@@ -39,11 +39,22 @@ map `b`, let `y` be the image under `b` of the initial vertex, and compose the c
 * Lift the homotopy over all of `Δ[n]`, extending these two lifts
   (`SSet.exists_lift_cylinder_ι₀_of_mono`). Its end over `1` solves the lifting problem.
 
+Triviality can also be tested over a further base. Given `f : X ⟶ Y` and `p : Y ⟶ S`, suppose that
+`f` is a trivial fibration as soon as its fibres are weakly contractible. Then `f` is a trivial
+fibration exactly when the maps it induces from the fibres of `f ≫ p` to those of `p`, over the
+vertices of `S`, are trivial fibrations. This holds because each fibre of `f` is also a fibre of
+one of these induced maps.
+
 ## Main results
 
 * `SSet.rlp_monomorphisms_iff_kanComplex_and_isWeaklyContractible_of_isTerminal`: a map to a
   terminal simplicial set is a trivial fibration exactly when its source is a weakly
   contractible Kan complex.
+* `SSet.fiber.isWeaklyContractible_of_rlp_monomorphisms_map`: if the map induced by `f` on the
+  fibres over `p y` is a trivial fibration, then the fibre of `f` over `y` is weakly contractible.
+* `SSet.rlp_monomorphisms_iff_forall_rlp_monomorphisms_fiber_map_of_isWeaklyContractible_fiber_imp`:
+  if weakly contractible fibres imply that `f` is a trivial fibration, then `f` is a trivial
+  fibration exactly when its induced maps on the fibres over all vertices of `S` are.
 * `SSet.rlp_monomorphisms_of_isWeaklyContractible_fiber`: a Kan fibration whose fibres are weakly
   contractible is a trivial fibration.
 * `SSet.rlp_monomorphisms_iff_fibration_and_isWeaklyContractible_fiber`: the resulting
@@ -102,8 +113,9 @@ theorem fiber.isWeaklyContractible_of_rlp_monomorphisms_map {S : SSet.{u}} (f : 
   exact (monomorphisms SSet.{u}).rlp.of_isPullback (fiber.isPullback_map_const f p hq y) h
 
 /-- If weakly contractible fibres imply that `f` is a trivial fibration, then `f` is a
-trivial fibration exactly when its induced maps on the fibres over any further base are trivial
-fibrations. The further map `p` need not be a fibration. -/
+trivial fibration exactly when, for a given map `p : Y ⟶ S`, the induced maps `fiber.map f hq s`
+on the fibres over all vertices `s` of `S` are trivial fibrations. The map `p` need not be a
+fibration. -/
 theorem
     rlp_monomorphisms_iff_forall_rlp_monomorphisms_fiber_map_of_isWeaklyContractible_fiber_imp
     {S : SSet.{u}} (f : X ⟶ Y) (p : Y ⟶ S) {q : X ⟶ S} (hq : f ≫ p = q)
