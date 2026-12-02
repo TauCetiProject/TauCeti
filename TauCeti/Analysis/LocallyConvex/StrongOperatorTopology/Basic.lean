@@ -71,50 +71,45 @@ def ContinuousLinearMap.toPointwiseConvergenceCLMOfFiniteDimensional [FiniteDime
         (E →Lₚₜ[𝕜] F) →L[𝕜] F).continuous.tendsto T
     ContinuousLinearMap.tendsto_pointwise_iff_tendsto_of_finiteDimensional.mp hx
 
-/-- The finite-dimensional equivalence sends a norm-topologized map to its pointwise copy. -/
+/-- Evaluation of the finite-dimensional equivalence is pointwise evaluation. -/
 @[simp]
-theorem ContinuousLinearMap.toPointwiseConvergenceCLMOfFiniteDimensional_apply
-    [FiniteDimensional 𝕜 E] (T : E →L[𝕜] F) :
-    toPointwiseConvergenceCLMOfFiniteDimensional T =
-      toPointwiseConvergenceCLM 𝕜 (RingHom.id 𝕜) E F T := by
+theorem ContinuousLinearMap.toPointwiseConvergenceCLMOfFiniteDimensional_apply_apply
+    [FiniteDimensional 𝕜 E] (T : E →L[𝕜] F) (x : E) :
+    toPointwiseConvergenceCLMOfFiniteDimensional T x = T x := by
   rfl
 
-/-- The inverse finite-dimensional equivalence recovers the operator-norm copy. -/
+/-- Evaluation of the inverse finite-dimensional equivalence is pointwise evaluation. -/
 @[simp]
-theorem ContinuousLinearMap.toPointwiseConvergenceCLMOfFiniteDimensional_symm_apply
-    [FiniteDimensional 𝕜 E] (T : E →Lₚₜ[𝕜] F) :
-    toPointwiseConvergenceCLMOfFiniteDimensional.symm T = (T : E →L[𝕜] F) := by
+theorem ContinuousLinearMap.toPointwiseConvergenceCLMOfFiniteDimensional_symm_apply_apply
+    [FiniteDimensional 𝕜 E] (T : E →Lₚₜ[𝕜] F) (x : E) :
+    toPointwiseConvergenceCLMOfFiniteDimensional.symm T x = T x := by
   rfl
 
 /-- Composition is jointly continuous for the strong operator topologies when the
 intermediate space is finite-dimensional. -/
 theorem PointwiseConvergenceCLM.continuous_comp_of_finiteDimensional [FiniteDimensional 𝕜 F] :
     Continuous (fun p : (F →Lₚₜ[𝕜] G) × (E →Lₚₜ[𝕜] F) ↦
-      ContinuousLinearMap.toPointwiseConvergenceCLM 𝕜 (RingHom.id 𝕜) E G
-        ((p.1 : F →L[𝕜] G).comp (p.2 : E →L[𝕜] F))) := by
+      PointwiseConvergenceCLM.postcomp E
+        (ContinuousLinearMap.toPointwiseConvergenceCLMOfFiniteDimensional.symm p.1) p.2) := by
   apply PointwiseConvergenceCLM.continuous_of_continuous_eval
   intro x
-  let e : (F →L[𝕜] G) ≃L[𝕜] (F →Lₚₜ[𝕜] G) :=
-    ContinuousLinearMap.toPointwiseConvergenceCLMOfFiniteDimensional
-  have hS : Continuous fun p : (F →Lₚₜ[𝕜] G) × (E →Lₚₜ[𝕜] F) ↦ e.symm p.1 :=
-    e.symm.continuous.comp continuous_fst
+  have hS : Continuous fun p : (F →Lₚₜ[𝕜] G) × (E →Lₚₜ[𝕜] F) ↦
+      ContinuousLinearMap.toPointwiseConvergenceCLMOfFiniteDimensional.symm p.1 :=
+    ContinuousLinearMap.toPointwiseConvergenceCLMOfFiniteDimensional.symm.continuous.comp
+      continuous_fst
   have hT : Continuous fun p : (F →Lₚₜ[𝕜] G) × (E →Lₚₜ[𝕜] F) ↦ p.2 x :=
     (PointwiseConvergenceCLM.evalCLM (RingHom.id 𝕜) F x).continuous.comp continuous_snd
   refine (hS.clm_apply hT).congr fun p ↦ ?_
-  rw [ContinuousLinearMap.toPointwiseConvergenceCLM_apply_apply]
-  exact (ContinuousLinearMap.comp_apply (e.symm p.1) (p.2 : E →L[𝕜] F) x).symm
+  simp only [PointwiseConvergenceCLM.postcomp_apply_apply,
+    ContinuousLinearMap.toPointwiseConvergenceCLMOfFiniteDimensional_symm_apply_apply]
 
-/-- Operator multiplication `(S, T) ↦ S * T` is jointly continuous for the strong operator
-topology when the underlying space is finite-dimensional. -/
+/-- Operator multiplication, expressed by `PointwiseConvergenceCLM.postcomp` for endomorphisms,
+is jointly continuous for the strong operator topology in finite dimension. -/
 theorem PointwiseConvergenceCLM.continuous_mul_of_finiteDimensional [FiniteDimensional 𝕜 E] :
     Continuous (fun p : (E →Lₚₜ[𝕜] E) × (E →Lₚₜ[𝕜] E) ↦
-      ContinuousLinearMap.toPointwiseConvergenceCLMOfFiniteDimensional
-        (ContinuousLinearMap.toPointwiseConvergenceCLMOfFiniteDimensional.symm p.1 *
-          ContinuousLinearMap.toPointwiseConvergenceCLMOfFiniteDimensional.symm p.2)) := by
-  simp only [ContinuousLinearMap.mul_def]
-  simpa only [ContinuousLinearMap.toPointwiseConvergenceCLMOfFiniteDimensional_apply,
-    ContinuousLinearMap.toPointwiseConvergenceCLMOfFiniteDimensional_symm_apply] using
-    (continuous_comp_of_finiteDimensional (𝕜 := 𝕜) (E := E) (F := E) (G := E))
+      PointwiseConvergenceCLM.postcomp E
+        (ContinuousLinearMap.toPointwiseConvergenceCLMOfFiniteDimensional.symm p.1) p.2) :=
+  continuous_comp_of_finiteDimensional (𝕜 := 𝕜) (E := E) (F := E) (G := E)
 
 end FiniteDimensional
 
