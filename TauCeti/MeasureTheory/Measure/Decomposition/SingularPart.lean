@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 /-!
 # Densities that the singular part does not see
 
-Let `g` be a density with `μ.withDensity g ≪ ν`: every `ν`-null set carries no `g μ`-mass. The
+Let `g` be a density with `μ.withDensity g ≪ ν`: every `ν`-null set is `g μ`-null. The
 singular part `μ.singularPart ν` lives on a `ν`-null set, so it carries no `g`-mass either
 (`MeasureTheory.Measure.withDensity_singularPart_eq_zero`). For an almost everywhere measurable
 `g` this characterizes the condition: `μ.withDensity g ≪ ν` exactly when `g` vanishes almost
@@ -20,11 +20,11 @@ condition passes from `g` to any density vanishing wherever `g` does. In the Leb
 `ν.withDensity (μ.rnDeriv ν) + μ.singularPart ν = μ`, only the absolutely continuous part then
 contributes to integrals of `g`, and
 `∫⁻ x, μ.rnDeriv ν x * g x ∂ν = ∫⁻ x, g x ∂μ`
-(`MeasureTheory.Measure.lintegral_rnDeriv_mul_of_withDensity_absolutelyContinuous`). This
+(`MeasureTheory.lintegral_rnDeriv_mul_of_withDensity_absolutelyContinuous`). This
 generalises `MeasureTheory.lintegral_rnDeriv_mul`, which asks `μ ≪ ν`, to the weaker condition
-that `ν` charges every set on which `g μ` lives. For a function `f` with values in a normed space,
+that every `ν`-null set is `g μ`-null. For a function `f` with values in a normed space,
 the condition on `‖f‖ₑ` makes the Bochner integral of `f` against the singular part vanish
-(`MeasureTheory.Measure.integral_singularPart_eq_zero`).
+(`MeasureTheory.integral_singularPart_eq_zero`).
 
 This is the form of the support condition of importance sampling: a proposal `ν` may miss part of
 the target `μ`, as long as the integrand vanishes there.
@@ -34,9 +34,11 @@ public section
 
 open scoped ENNReal
 
-namespace MeasureTheory.Measure
+namespace MeasureTheory
 
 variable {α : Type*} [MeasurableSpace α] {μ ν : Measure α} {g : α → ℝ≥0∞}
+
+namespace Measure
 
 /-- If `μ.withDensity g ≪ ν`, the singular part of `μ` with respect to `ν` carries no `g`-mass. -/
 theorem withDensity_singularPart_eq_zero (h : μ.withDensity g ≪ ν) :
@@ -75,7 +77,11 @@ theorem withDensity_absolutelyContinuous_iff_ae_singularPart_eq_zero
   rw [hμ]
   exact (withDensity_absolutelyContinuous _ _).trans (withDensity_absolutelyContinuous _ _)
 
-/-- If `ν` charges every set on which `g μ` lives, then integrating `g` against `μ` is integrating
+end Measure
+
+open Measure
+
+/-- If every `ν`-null set is `g μ`-null, then integrating `g` against `μ` is integrating
 `μ.rnDeriv ν * g` against `ν`. For `μ ≪ ν` this is `MeasureTheory.lintegral_rnDeriv_mul`. -/
 theorem lintegral_rnDeriv_mul_of_withDensity_absolutelyContinuous [μ.HaveLebesgueDecomposition ν]
     (hg : AEMeasurable g μ) (h : μ.withDensity g ≪ ν) :
@@ -84,9 +90,9 @@ theorem lintegral_rnDeriv_mul_of_withDensity_absolutelyContinuous [μ.HaveLebesg
   rw [lintegral_add_measure, lintegral_singularPart_eq_zero h, add_zero,
     lintegral_withDensity_eq_lintegral_mul₀' (μ := ν) (measurable_rnDeriv μ ν).aemeasurable
       (hg.mono_measure (withDensity_rnDeriv_le μ ν))]
-  rfl
+  simp only [Pi.mul_apply]
 
-/-- If `ν` charges every set on which `‖f‖ μ` lives, the integral of `f` against the singular part
+/-- If every `ν`-null set is `‖f‖ μ`-null, the integral of `f` against the singular part
 of `μ` with respect to `ν` vanishes. -/
 theorem integral_singularPart_eq_zero {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {f : α → E} (h : μ.withDensity (‖f ·‖ₑ) ≪ ν) : ∫ x, f x ∂μ.singularPart ν = 0 := by
@@ -97,4 +103,4 @@ theorem integral_singularPart_eq_zero {E : Type*} [NormedAddCommGroup E] [Normed
     simpa using hx
   · exact integral_non_aestronglyMeasurable hf
 
-end MeasureTheory.Measure
+end MeasureTheory
