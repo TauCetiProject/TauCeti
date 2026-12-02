@@ -35,12 +35,15 @@ open integralAdelicUnitaryGroup
 proper coordinate unipotent radical at the selected factor `j`, counted with the multiplicities
 of `radicalHom`. Then the test function of `a` at the simultaneous reduction kernel is cuspidal
 at `w j`, as is the test function after left multiplication by any group-algebra element `b`.
+The compact open subgroup `U` has underlying subgroup `residueLevel E ι w ⊥`.
 Only the chosen place and its conjugate need be separated from the other selected places. -/
 theorem isCuspidalAt_convIndicator_residuePi
     {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι] [DecidableEq ι]
     {σ : Type*} [DecidableEq σ] {w : σ → HeightOneSpectrum (𝓞 E)} (j : σ)
-    (hfin : (Set.range w).Finite)
     (hw : ∀ i, i ≠ j → w i ≠ w j) (hconj : ∀ i, (w j).conjPlace ≠ w i)
+    {U : OpenSubgroup (finiteAdelicUnitaryGroup E ι)}
+    (hU : IsCompact (U : Set (finiteAdelicUnitaryGroup E ι)))
+    (hUeq : (U : Subgroup _) = residueLevel E ι w ⊥)
     {R : Type*} [Semiring R] (a : R[integralAdelicUnitaryGroup E ι])
     (hcancel : ∀ (T : Set ι), T.Nonempty → T ≠ Set.univ →
       ∀ (q : ∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E)))
@@ -49,11 +52,8 @@ theorem isCuspidalAt_convIndicator_residuePi
           (q * Pi.mulSingle j ((isIdempotentElem_diagonal_indicator_one T).radicalHom
             (ofAdd Z) * t)) = 0)
     (b : R[finiteAdelicUnitaryGroup E ι]) :
-    let hU := isUnitaryLevel_residueLevel (E := E) (ι := ι) (H := ⊥) hfin
-    let U : OpenSubgroup (finiteAdelicUnitaryGroup E ι) := ⟨residueLevel E ι w ⊥, hU.isOpen⟩
-    IsCuspidalAt (hconj j) ⇑(convIndicator R U hU.isCompact
+    IsCuspidalAt (hconj j) ⇑(convIndicator R U hU
       (b * mapDomain (integralAdelicUnitaryGroup E ι).subtype a)).val := by
-  intro hU U
   refine IsCuspidalAt.convIndicator_mul (a := mapDomain (integralAdelicUnitaryGroup E ι).subtype a)
     ?_ b
   refine isCuspidalAt_iff.mpr fun T hT hT' t ℓ hℓ g ↦ ?_
@@ -66,25 +66,33 @@ theorem isCuspidalAt_convIndicator_residuePi
   simp only [he]
   by_cases hg : g ∈ K
   · have hker : (U : Subgroup _) = (residuePi E ι w).ker.map K.subtype :=
-      residueLevel_bot_eq_map_ker
+      hUeq.trans residueLevel_bot_eq_map_ker
     let g₀ : K := ⟨g, hg⟩
     refine (finsum_congr fun Z ↦ ?_).trans (hcancel T hT hT' (residuePi E ι w g₀) t)
-    have he' : g * (k (ℓ Z) : finiteAdelicUnitaryGroup E ι) = ↑(g₀ * k (ℓ Z)) := (rfl)
+    have he' : g * (k (ℓ Z) : finiteAdelicUnitaryGroup E ι) = ↑(g₀ * k (ℓ Z)) :=
+      (Subgroup.coe_mul K g₀ (k (ℓ Z))).symm
     rw [he', convIndicator_mapDomain_subtype_apply _ hker, map_mul,
       residuePi_ofSplitPlace j hw hconj, hℓ]
-  · refine (finsum_congr fun Z ↦ convIndicator_mapDomain_subtype_apply_of_notMem
-      hU.le_integralAdelicUnitaryGroup a ?_).trans finsum_zero
+  · have hUK : (U : Subgroup _) ≤ K := by
+      rw [hUeq]
+      exact residueLevel_le_integralAdelicUnitaryGroup E ι w ⊥
+    refine (finsum_congr fun Z ↦ convIndicator_mapDomain_subtype_apply_of_notMem
+      hUK a ?_).trans finsum_zero
     intro h
     apply hg
     simpa using K.mul_mem h (K.inv_mem (k (ℓ Z)).property)
 
 /-- For a reduction whose coefficients factor over a finite tuple of places, cancellation of
 the factor at `j` alone implies cuspidality of the inflated test function (also after any left
-multiplication). The coefficient functions at the other places need not satisfy any condition. -/
+multiplication). As in `isCuspidalAt_convIndicator_residuePi`, `U` is the compact open subgroup
+with underlying subgroup `residueLevel E ι w ⊥`. No cancellation is needed at the other places. -/
 theorem isCuspidalAt_convIndicator_residuePi_of_coeff_eq_prod
     {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι] [DecidableEq ι]
     {σ : Type*} [Fintype σ] {w : σ → HeightOneSpectrum (𝓞 E)} (j : σ)
     (hw : ∀ i, i ≠ j → w i ≠ w j) (hconj : ∀ i, (w j).conjPlace ≠ w i)
+    {U : OpenSubgroup (finiteAdelicUnitaryGroup E ι)}
+    (hU : IsCompact (U : Set (finiteAdelicUnitaryGroup E ι)))
+    (hUeq : (U : Subgroup _) = residueLevel E ι w ⊥)
     {R : Type*} [CommSemiring R] (a : R[integralAdelicUnitaryGroup E ι])
     (c : ∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E)) → R)
     (hcoeff : ∀ q, (mapDomain (residuePi E ι w) a).coeff q = ∏ i, c i (q i))
@@ -92,12 +100,10 @@ theorem isCuspidalAt_convIndicator_residuePi_of_coeff_eq_prod
       ∀ (q t : GL ι (ResidueField ((w j).adicCompletionIntegers E))),
         ∑ᶠ Z, c j (q * (isIdempotentElem_diagonal_indicator_one T).radicalHom (ofAdd Z) * t) = 0)
     (b : R[finiteAdelicUnitaryGroup E ι]) :
-    let hU := isUnitaryLevel_residueLevel (E := E) (ι := ι) (H := ⊥) (Set.finite_range w)
-    let U : OpenSubgroup (finiteAdelicUnitaryGroup E ι) := ⟨residueLevel E ι w ⊥, hU.isOpen⟩
-    IsCuspidalAt (hconj j) ⇑(convIndicator R U hU.isCompact
+    IsCuspidalAt (hconj j) ⇑(convIndicator R U hU
       (b * mapDomain (integralAdelicUnitaryGroup E ι).subtype a)).val := by
   classical
-  refine isCuspidalAt_convIndicator_residuePi j (Set.finite_range w) hw hconj a ?_ b
+  refine isCuspidalAt_convIndicator_residuePi j hw hconj hU hUeq a ?_ b
   intro T hT hT' q t
   let r (Z : Matrix ι ι (ResidueField ((w j).adicCompletionIntegers E))) :=
     (isIdempotentElem_diagonal_indicator_one T).radicalHom (ofAdd Z)

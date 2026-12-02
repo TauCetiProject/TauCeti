@@ -236,9 +236,8 @@ theorem convIndicator_mapDomain_subtype_apply {Q : Type*} [Group Q]
       Finsupp.single_apply]
     apply if_congr ?_ rfl rfl
     have he : (K.subtype y)⁻¹ * (x : G) = K.subtype (y⁻¹ * x) := by simp
-    rw [he]
-    suffices K.subtype (y⁻¹ * x) ∈ (U : Subgroup G) ↔ r y = r x from this
-    rw [hUker, ← Subgroup.mem_comap, Subgroup.comap_map_eq_self_of_injective K.subtype_injective]
+    rw [he, ← OpenSubgroup.mem_toSubgroup, hUker, ← Subgroup.mem_comap,
+      Subgroup.comap_map_eq_self_of_injective K.subtype_injective]
     simp [inv_mul_eq_one]
 
 /-- Convolution with the indicator of `U ≤ K` extends a group-algebra element supported on `K`
