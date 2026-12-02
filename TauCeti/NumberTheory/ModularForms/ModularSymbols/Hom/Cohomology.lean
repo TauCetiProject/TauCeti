@@ -213,9 +213,8 @@ theorem cuspStabilizer_smul_eq_map_conj (γ : Γ) (c : OnePoint ℚ) :
     cuspStabilizer Γ (mapGL ℚ (γ : SL(2, ℤ)) • c) =
       (cuspStabilizer Γ c).map (MulAut.conj γ).toMonoidHom := by
   ext η
-  rw [Subgroup.mem_map_equiv, MulAut.conj_symm_apply, mem_cuspStabilizer_iff,
-    mem_cuspStabilizer_iff, Subgroup.coe_mul, Subgroup.coe_mul, Subgroup.coe_inv, map_mul, map_mul,
-    map_inv, mul_smul, mul_smul, inv_smul_eq_iff]
+  rw [Subgroup.mem_map_equiv]
+  simp [mul_smul, inv_smul_eq_iff]
 
 variable {ρ : Representation R Γ V}
 

@@ -199,8 +199,7 @@ theorem resNatTrans_app_H1π_eq_zero_iff {S : Subgroup G} (A : Rep k G) (f : coc
     exact hv g g.property
 
 /-- A class in `H¹(G, A)` restricts to zero on the conjugate `g S g⁻¹` of a subgroup `S` iff it
-restricts to zero on `S`: if a cocycle `f` is the coboundary of `v` on `S`, then it is the
-coboundary of `ρ g v - f g` on `g S g⁻¹`. -/
+restricts to zero on `S`. -/
 theorem resNatTrans_app_map_conj_eq_zero_iff {S : Subgroup G} (A : Rep k G) (g : G) (x : H1 A) :
     (resNatTrans k (S.map (MulAut.conj g).toMonoidHom).subtype 1).app A x = 0 ↔
       (resNatTrans k S.subtype 1).app A x = 0 := by

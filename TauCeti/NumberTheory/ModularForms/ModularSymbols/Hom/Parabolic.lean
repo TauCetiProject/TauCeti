@@ -143,7 +143,7 @@ noncomputable def toParabolicH1 : symb ρ →ₗ[R] parabolicH1 ρ :=
 
 @[simp]
 theorem coe_toParabolicH1_apply (φ : symb ρ) : (toParabolicH1 ρ φ : H1 (Rep.of ρ)) = toH1 ρ φ :=
-  (rfl)
+  LinearMap.codRestrict_apply _ _ _
 
 /-- Every parabolic class is the class `δ(φ)` of a modular symbol `φ`. -/
 theorem toParabolicH1_surjective : Function.Surjective (toParabolicH1 ρ) := by
@@ -166,14 +166,14 @@ noncomputable def symbQuotEisEquiv :
 
 @[simp]
 theorem symbQuotEisEquiv_mk (φ : symb ρ) :
-    symbQuotEisEquiv ρ (Submodule.Quotient.mk φ) = toParabolicH1 ρ φ :=
-  (rfl)
+    symbQuotEisEquiv ρ (Submodule.Quotient.mk φ) = toParabolicH1 ρ φ := by
+  rw [symbQuotEisEquiv, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
+    LinearMap.quotKerEquivOfSurjective_apply_mk]
 
 end SymbQuotEis
 
 /-- **Parabolic cohomology of the full modular group with trivial coefficients vanishes**:
-`H¹_par(SL(2, ℤ), V) = 0` for the trivial action, since every parabolic class is `δ` of a modular
-symbol and `Symb_{SL(2, ℤ)}(V) = 0`. -/
+`H¹_par(SL(2, ℤ), V) = 0` for the trivial action. -/
 theorem parabolicH1_eq_bot_of_isTrivial (ρ : Representation R (⊤ : Subgroup SL(2, ℤ)) V)
     [ρ.IsTrivial] : parabolicH1 ρ = ⊥ := by
   rw [← range_toH1, LinearMap.range_eq_bot]
