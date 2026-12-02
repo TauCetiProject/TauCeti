@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.KnotTheory.Foam.CircleAlgebra.Schur
+public import TauCeti.KnotTheory.Foam.CircleAlgebra.DifferenceSchur
 public import Mathlib.RingTheory.TensorProduct.MvPolynomial
 public import Mathlib.RingTheory.TensorProduct.Quotient
 
@@ -20,7 +21,8 @@ one through `N` of this equation. For any coefficient algebra `S` over
 No flatness assumption is needed: this is base change of a presented algebra, rather than
 of a pairing radical.
 
-The comparison retains the Chern generators and the integral Schur representatives.
+The comparison retains the Chern generators and the integral Schur representatives, and
+the complementary-Chern determinant of each difference-alphabet Schur decoration.
 It applies in particular when all positive equivariant parameters vanish, as well as
 to specialization in positive characteristic or to nonhomogeneous parameter values.
 No assertion about grading is made for arbitrary specializations.
@@ -363,6 +365,27 @@ coefficient action. No basis assertion is needed for this comparison. -/
   rw [schur_eq_mk, baseChangeEquiv_tmul_mk, one_smul, MvPolynomial.map_map,
     RingHom.map_circleSchurPolynomial]
   rfl
+
+/-- Coefficient change preserves the explicit complementary-Chern determinant of a
+difference-alphabet Schur decoration, without any flatness or characteristic assumption. -/
+theorem _root_.RingHom.specializeCircleAlgebra_differenceSchur
+    (f : MvPolynomial (Fin N) R →+* S) (ha : a ≤ N) (μ : Set.Iic (YoungDiagram.rect a (N - a))) :
+    f.specializeCircleAlgebra (differenceSchur R N a μ) =
+      Matrix.det (Matrix.of fun i j : Fin a ↦
+        (-1 : Specialization a (fun i ↦ f (X i))) ^
+            ((μ.val.rowLen i : ℤ) - (i : ℤ) + (j : ℤ)).toNat *
+          elementaryCoefficient (Specialization.b a (fun i ↦ f (X i)))
+            ((μ.val.rowLen i : ℤ) - (i : ℤ) + (j : ℤ))) := by
+  rw [differenceSchur_eq_det_b R N a ha]
+  let φ : CircleAlgebra R N a →+* Specialization a (fun i ↦ f (X i)) :=
+    f.specializeCircleAlgebra
+  have hmap := φ.map_det (Matrix.of fun i j : Fin a ↦ (-1 : CircleAlgebra R N a) ^
+    ((μ.val.rowLen i : ℤ) - (i : ℤ) + (j : ℤ)).toNat *
+    elementaryCoefficient b ((μ.val.rowLen i : ℤ) - (i : ℤ) + (j : ℤ)))
+  convert hmap using 1
+  congr 1
+  ext i j
+  simp [φ]
 
 end TauCeti.CircleAlgebra
 

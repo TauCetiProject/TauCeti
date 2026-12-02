@@ -219,14 +219,19 @@ def chernDifferenceCoeff {R : Type*} [CommRing R] {a n : ℕ}
     chernDifferenceCoeff c e r = 0 := by
   simp [chernDifferenceCoeff, not_le.mpr hr]
 
+/-- Nonnegative complete indices are coefficients of the difference series. -/
+theorem chernDifferenceCoeff_of_nonneg {R : Type*} [CommRing R] {a n : ℕ}
+    (c : Fin a → R) (e : Fin n → R) {r : ℤ} (hr : 0 ≤ r) :
+    chernDifferenceCoeff c e r = PowerSeries.coeff r.toNat (chernDifferenceSeries c e) := by
+  simp [chernDifferenceCoeff, hr]
+
 /-- The constant complete coefficient of a difference alphabet is one. -/
 @[simp] theorem chernDifferenceCoeff_zero {R : Type*} [CommRing R] {a n : ℕ}
     (c : Fin a → R) (e : Fin n → R) : chernDifferenceCoeff c e 0 = 1 := by
-  simp only [chernDifferenceCoeff, le_refl, ↓reduceIte, Int.toNat_zero,
-    PowerSeries.coeff_zero_eq_constantCoeff_apply, chernDifferenceSeries, map_mul,
-    PowerSeries.constantCoeff_invOfUnit, inv_one, Units.val_one, mul_one]
-  rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_rescale]
-  simp only [pow_zero, one_mul, Polynomial.coeff_coe, chernPolynomial_coeff_zero]
+  have h := congrArg PowerSeries.constantCoeff (chernDifferenceSeries_mul c e)
+  simp only [map_mul, ← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_rescale,
+    pow_zero, Polynomial.coeff_coe, chernPolynomial_coeff_zero, mul_one] at h
+  rw [chernDifferenceCoeff_of_nonneg c e le_rfl, Int.toNat_zero, h]
 
 /-- A Chern factorization computes every difference coefficient from the complementary
 family, including zero and out-of-range indices. -/
@@ -235,7 +240,7 @@ theorem chernDifferenceCoeff_eq_of_mul {R : Type*} [CommRing R] {a b n : ℕ}
     (h : chernPolynomial c * chernPolynomial d = chernPolynomial e) (r : ℤ) :
     chernDifferenceCoeff c e r = (-1 : R) ^ r.toNat * elementaryCoefficient d r := by
   by_cases hr : 0 ≤ r
-  · simp only [chernDifferenceCoeff, hr, ↓reduceIte,
+  · simp only [chernDifferenceCoeff_of_nonneg c e hr,
       chernDifferenceSeries_eq_of_mul c d e h, PowerSeries.coeff_rescale,
       Polynomial.coeff_coe, elementaryCoefficient_of_nonneg d hr]
   · rw [chernDifferenceCoeff, ite_eq_right hr, elementaryCoefficient_of_neg d (by omega : r < 0),
