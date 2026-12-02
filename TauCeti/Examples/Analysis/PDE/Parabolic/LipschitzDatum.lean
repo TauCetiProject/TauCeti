@@ -118,12 +118,12 @@ theorem exists_norm_iteratedFDeriv_two_heatCauchyPotential_sub_le {α : ℝ} (h�
     push_cast
     ring
 
-/-- **The weighted quantities are bounded.** For `0 ≤ α ≤ 1` and `T > 0` there is `C` such that
+/-- **The weighted quantities are bounded.** For `0 ≤ α ≤ 1` and every `T` there is `C` such that
 for every `0 < δ ≤ T`, all times `t, s ≥ δ` and all points `x, y`, the second derivative of the
 heat flow of `min ‖x‖ 1` satisfies `δ^(1 + α/2) ‖D²u(t, x)‖ ≤ C` and
 `δ^(1 + α/2) ‖D²u(t, x) - D²u(s, y)‖ ≤ C (‖x - y‖ + √|t - s|)^α`. -/
 theorem exists_rpow_mul_norm_iteratedFDeriv_two_heatCauchyPotential_le {α : ℝ} (hα₀ : 0 ≤ α)
-    (hα₁ : α ≤ 1) {T : ℝ} (hT : 0 < T) :
+    (hα₁ : α ≤ 1) {T : ℝ} :
     ∃ C, ∀ {δ t s : ℝ}, 0 < δ → δ ≤ T → δ ≤ t → δ ≤ s → ∀ x y : E,
       δ ^ (1 + α / 2) *
           ‖iteratedFDeriv ℝ 2 (heatCauchyPotential (fun y : E ↦ min ‖y‖ 1) t) x‖ ≤ C ∧
@@ -134,7 +134,9 @@ theorem exists_rpow_mul_norm_iteratedFDeriv_two_heatCauchyPotential_le {α : ℝ
   obtain ⟨C₁, hC₁, hsup⟩ := exists_norm_iteratedFDeriv_two_heatCauchyPotential_le (E := E)
   obtain ⟨C₂, hC₂, hsem⟩ := exists_norm_iteratedFDeriv_two_heatCauchyPotential_sub_le (E := E)
     hα₀ hα₁
-  refine ⟨C₁ * T ^ ((1 + α) / 2) + C₂ * T ^ (1 / 2 : ℝ), fun {δ t s} hδ hδT ht hs x y => ⟨?_, ?_⟩⟩
+  refine ⟨C₁ * T ^ ((1 + α) / 2) + C₂ * T ^ (1 / 2 : ℝ), fun {δ t s} hδ hδT ht hs x y => ?_⟩
+  have hT : 0 < T := hδ.trans_le hδT
+  refine ⟨?_, ?_⟩
   · have hδt : t ^ (-(1 / 2 : ℝ)) ≤ δ ^ (-(1 / 2 : ℝ)) :=
       rpow_le_rpow_of_nonpos hδ ht (by norm_num)
     have hw : δ ^ (1 + α / 2) * δ ^ (-(1 / 2 : ℝ)) = δ ^ ((1 + α) / 2) := by
@@ -277,9 +279,13 @@ theorem exists_mul_rpow_le_norm_iteratedFDeriv_two_heatCauchyPotential [Nontrivi
       n * ‖iteratedFDeriv ℝ 2 (heatKernel s ⋆ fun y : E ↦ min ‖y‖ 1) 0‖ := by
     simpa only [norm_eq_abs] using
       norm_laplacian_le_norm_iteratedFDeriv_two (heatKernel s ⋆ fun y : E ↦ min ‖y‖ 1) 0
-  rw [heatCauchyPotential_eq_convolution_fun _ (hδ.trans hs.1), rpow_neg hδ.le, ← sqrt_eq_rpow,
-    div_mul_eq_div_div, div_mul_eq_mul_div, div_le_iff₀ hn, mul_comm _ n]
-  exact (hslope ▸ hΔ).trans ((le_abs_self _).trans hnorm)
+  have hrpow : δ ^ (-(1 / 2 : ℝ)) = (√δ)⁻¹ := by rw [rpow_neg hδ.le, sqrt_eq_rpow]
+  rw [heatCauchyPotential_eq_convolution_fun _ (hδ.trans hs.1)]
+  calc 2 * m₁ / ((lam ^ 2 - 1) * n) * δ ^ (-(1 / 2 : ℝ))
+      = 2 * m₁ / (lam ^ 2 - 1) * (√δ)⁻¹ / n := by rw [hrpow]; field_simp
+    _ ≤ ‖iteratedFDeriv ℝ 2 (heatKernel s ⋆ fun y : E ↦ min ‖y‖ 1) 0‖ := by
+        rw [div_le_iff₀' hn]
+        exact (hslope ▸ hΔ).trans ((le_abs_self _).trans hnorm)
 
 /-- **The exponent `-1/2` cannot be improved.** In dimension at least one, for `γ < 1/2` no bound
 `‖D²u(t, 0)‖ ≤ C t^(-γ)` holds for all `0 < t ≤ 1`, where `u` is the heat flow of `min ‖x‖ 1`. -/
@@ -324,15 +330,13 @@ theorem not_exists_norm_iteratedFDeriv_two_heatCauchyPotential_le_rpow [Nontrivi
       _ ≤ C * (max 1 (L ^ (-γ)) * δ ^ (-γ)) := by gcongr
       _ = C' * δ ^ (-γ) := by ring
   -- Multiplying by `δ^(1/2)` gives `c ≤ C' δ^(1/2 - γ) < c`.
-  have hsplit : δ ^ (1 / 2 - γ) = δ ^ (1 / 2 : ℝ) * δ ^ (-γ) := by
-    rw [← rpow_add hδ.1]
-    ring_nf
-  have hcancel : δ ^ (1 / 2 : ℝ) * δ ^ (-(1 / 2 : ℝ)) = 1 := by
-    rw [← rpow_add hδ.1]
-    norm_num
-  have := mul_le_mul_of_nonneg_left hbound (rpow_nonneg hδ.1.le (1 / 2 : ℝ))
-  rw [show δ ^ (1 / 2 : ℝ) * (c * δ ^ (-(1 / 2 : ℝ))) = c by rw [mul_left_comm, hcancel, mul_one],
-    show δ ^ (1 / 2 : ℝ) * (C' * δ ^ (-γ)) = C' * δ ^ (1 / 2 - γ) by rw [hsplit]; ring] at this
+  have hmul (p : ℝ) : δ ^ (1 / 2 : ℝ) * δ ^ (-p) = δ ^ (1 / 2 - p) := by
+    rw [← rpow_add hδ.1, sub_eq_add_neg]
+  have hc : c ≤ C' * δ ^ (1 / 2 - γ) :=
+    calc c = δ ^ (1 / 2 : ℝ) * (c * δ ^ (-(1 / 2 : ℝ))) := by
+          rw [mul_left_comm, hmul, sub_self, rpow_zero, mul_one]
+      _ ≤ δ ^ (1 / 2 : ℝ) * (C' * δ ^ (-γ)) := by gcongr; exact rpow_nonneg hδ.1.le _
+      _ = C' * δ ^ (1 / 2 - γ) := by rw [mul_left_comm, hmul]
   linarith
 
 end TauCeti.Examples.ParabolicLipschitzDatum

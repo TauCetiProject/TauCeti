@@ -31,12 +31,14 @@ parabolic Schauder estimates at positive times allow for merely bounded data
 ## The argument
 
 The bound on `D^m u` at order `m + 1` and the mean value inequality make `D^m u(t, ·)` Lipschitz
-with constant of order `t^((β - m - 1)/2)`. The kernel bounds on time differences
-(`TauCeti.exists_integral_norm_iteratedFDeriv_heatKernel_sub_mul_rpow_le`) make `D^m u(·, x)`
-Lipschitz on `[a, 2a]` with constant of order `a^((β - m)/2 - 1)`, and beyond `2a` the bound on
-`D^m u` itself is smaller. Interpolating each Lipschitz bound with the bound on the size of
-`D^m u` (`Real.le_rpow_mul_rpow_of_le_of_le`) gives the Hölder bound, in space with the exponent
-`α` and in time with the exponent `α / 2`.
+with constant of order `t^((β - m - 1)/2)`
+(`TauCeti.exists_norm_iteratedFDeriv_heatKernel_convolution_sub_le_mul_norm`). The kernel bounds
+on time differences make `D^m u(·, x)` Lipschitz on `[a, 2a]` with constant of order
+`a^((β - m)/2 - 1)`
+(`TauCeti.exists_norm_iteratedFDeriv_heatKernel_convolution_sub_le_of_holderWith`), and beyond
+`2a` the bound on `D^m u` itself is smaller. Interpolating each Lipschitz bound with the bound on
+the size of `D^m u` (`Real.le_mul_rpow_mul_rpow_of_le_of_le`) gives the Hölder bound, in space
+with the exponent `α` and in time with the exponent `α / 2`.
 
 ## References
 
@@ -56,25 +58,25 @@ open scoped Convolution NNReal
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-/-- The spatial derivative `D^m (K_t ⋆ g)` is Lipschitz in space with constant
-`C H t^((β - m - 1)/2)`. -/
-private theorem exists_norm_iteratedFDeriv_heatKernel_convolution_sub_le_mul_norm {m : ℕ}
-    (β : ℝ≥0) :
+/-- For `β ≤ m`, the increments of `D^m (K_t ⋆ g)` between times `t ≥ s` and arbitrary points are
+at most `C H s^((β - m)/2)`, by the bound on each term. -/
+private theorem exists_norm_iteratedFDeriv_heatKernel_convolution_sub_le {m : ℕ} (hm : m ≠ 0)
+    {β : ℝ≥0} (hβ : (β : ℝ) ≤ m) :
     ∃ C ≥ 0, ∀ {g : E → F} {M : ℝ} {H : ℝ≥0}, (∀ᵐ y, ‖g y‖ ≤ M) → HolderWith H β g →
-      ∀ {t : ℝ}, 0 < t → ∀ x y,
-        ‖iteratedFDeriv ℝ m (heatKernel t ⋆ g) x - iteratedFDeriv ℝ m (heatKernel t ⋆ g) y‖ ≤
-          C * H * t ^ (((β : ℝ) - m - 1) / 2) * ‖x - y‖ := by
-  obtain ⟨C, hC₀, hC⟩ :=
-    exists_norm_iteratedFDeriv_heatKernel_convolution_le_of_holderWith (E := E) (F := F)
-      (m := m + 1) m.succ_ne_zero β
-  refine ⟨C, hC₀, fun {g M H} hM hH t ht x y => ?_⟩
-  have hdiff : Differentiable ℝ (iteratedFDeriv ℝ m (heatKernel t ⋆ g)) :=
-    (contDiff_heatKernel_convolution ht hM).differentiable_iteratedFDeriv
-      (by exact_mod_cast ENat.natCast_lt_top m)
-  refine convex_univ.norm_image_sub_le_of_norm_fderiv_le (fun z _ => hdiff z) (fun z _ => ?_)
-    (Set.mem_univ y) (Set.mem_univ x)
-  rw [norm_fderiv_iteratedFDeriv]
-  simpa [sub_sub] using hC hM hH ht z
+      ∀ {s t : ℝ}, 0 < s → s ≤ t → ∀ x y,
+        ‖iteratedFDeriv ℝ m (heatKernel t ⋆ g) x - iteratedFDeriv ℝ m (heatKernel s ⋆ g) y‖ ≤
+          C * H * s ^ (((β : ℝ) - m) / 2) := by
+  obtain ⟨C₀, hC₀, hsup⟩ :=
+    exists_norm_iteratedFDeriv_heatKernel_convolution_le_of_holderWith (E := E) (F := F) hm β
+  refine ⟨2 * C₀, by positivity, fun {g M H} hM hH s t hs hst x y => ?_⟩
+  have hts : C₀ * H * t ^ (((β : ℝ) - m) / 2) ≤ C₀ * H * s ^ (((β : ℝ) - m) / 2) := by
+    gcongr ?_ * ?_
+    exact rpow_le_rpow_of_nonpos hs hst (by linarith)
+  calc _ ≤ ‖iteratedFDeriv ℝ m (heatKernel t ⋆ g) x‖ +
+          ‖iteratedFDeriv ℝ m (heatKernel s ⋆ g) y‖ := norm_sub_le _ _
+    _ ≤ C₀ * H * t ^ (((β : ℝ) - m) / 2) + C₀ * H * s ^ (((β : ℝ) - m) / 2) :=
+        add_le_add (hsup hM hH (hs.trans_le hst) x) (hsup hM hH hs y)
+    _ ≤ 2 * C₀ * H * s ^ (((β : ℝ) - m) / 2) := by linarith
 
 /-- The spatial derivative `D^m (K_t ⋆ g)` of order `m ≥ 1` is Lipschitz in time on `[a, ∞)`
 with constant `C H a^((β - m)/2 - 1)`, for `β ≤ m`. -/
@@ -84,55 +86,27 @@ private theorem exists_norm_iteratedFDeriv_heatKernel_convolution_sub_le_mul_sub
       ∀ {a b : ℝ}, 0 < a → a ≤ b → ∀ x,
         ‖iteratedFDeriv ℝ m (heatKernel b ⋆ g) x - iteratedFDeriv ℝ m (heatKernel a ⋆ g) x‖ ≤
           C * H * a ^ (((β : ℝ) - m) / 2 - 1) * (b - a) := by
-  obtain ⟨C₀, hC₀, hsup⟩ :=
-    exists_norm_iteratedFDeriv_heatKernel_convolution_le_of_holderWith (E := E) (F := F) hm β
-  obtain ⟨C₂, -, hdiff⟩ :=
-    exists_integral_norm_iteratedFDeriv_heatKernel_sub_mul_rpow_le (E := E) m β.coe_nonneg
-  refine ⟨max C₂ (2 * C₀), le_max_of_le_right (by positivity),
-    fun {g M H} hM hH a b ha hab x => ?_⟩
-  have hb : 0 < b := ha.trans_le hab
+  obtain ⟨C₀, hC₀, hsize⟩ :=
+    exists_norm_iteratedFDeriv_heatKernel_convolution_sub_le (E := E) (F := F) hm hβ
+  obtain ⟨C₂, hC₂, hnear⟩ :=
+    exists_norm_iteratedFDeriv_heatKernel_convolution_sub_le_of_holderWith (E := E) (F := F) hm β
+  refine ⟨max C₂ C₀, le_max_of_le_right hC₀, fun {g M H} hM hH a b ha hab x => ?_⟩
   set e : ℝ := ((β : ℝ) - m) / 2
-  have he : e ≤ 0 := by simp only [e]; linarith
   have hexp : ((β : ℝ) - m - 2) / 2 = e - 1 := by simp only [e]; ring
-  have hw : 0 ≤ H * a ^ (e - 1) * (b - a) := by
-    have := sub_nonneg.2 hab
-    positivity
   rcases le_or_gt b (2 * a) with hb2 | hb2
   · -- Within a factor two, by the kernel bound on time differences.
-    calc _ ≤ H * ∫ z, ‖iteratedFDeriv ℝ m (heatKernel b : E → ℝ) z -
-            iteratedFDeriv ℝ m (heatKernel a) z‖ * ‖z‖ ^ (β : ℝ) :=
-          norm_iteratedFDeriv_heatKernel_convolution_sub_le_of_holderWith ha hb hM hH hm x
-      _ ≤ H * (C₂ * (b - a) * a ^ (e - 1)) := by
-          rw [← hexp]
-          exact mul_le_mul_of_nonneg_left (hdiff a b ha hab hb2) H.coe_nonneg
-      _ ≤ max C₂ (2 * C₀) * H * a ^ (e - 1) * (b - a) := by
-          nlinarith [le_max_left C₂ (2 * C₀)]
+    calc _ ≤ C₂ * H * (b - a) * a ^ (e - 1) := hexp ▸ hnear hM hH ha hab hb2 x
+      _ ≤ max C₂ C₀ * H * a ^ (e - 1) * (b - a) := by
+          rw [mul_right_comm _ (b - a)]
+          gcongr
+          exact le_max_left _ _
   · -- Beyond a factor two, by the bound on each term, since `a ≤ b - a`.
-    have hae : a ^ e = a ^ (e - 1) * a := by
-      rw [rpow_sub_one ha.ne', div_mul_cancel₀ _ ha.ne']
-    have hbe : C₀ * H * b ^ e ≤ C₀ * H * a ^ e :=
-      mul_le_mul_of_nonneg_left (rpow_le_rpow_of_nonpos ha hab he) (by positivity)
-    have hstep : 2 * C₀ * H * (a ^ (e - 1) * a) ≤ 2 * C₀ * H * (a ^ (e - 1) * (b - a)) := by
-      gcongr
-      linarith
-    calc _ ≤ ‖iteratedFDeriv ℝ m (heatKernel b ⋆ g) x‖ +
-            ‖iteratedFDeriv ℝ m (heatKernel a ⋆ g) x‖ := norm_sub_le _ _
-      _ ≤ C₀ * H * b ^ e + C₀ * H * a ^ e := add_le_add (hsup hM hH hb x) (hsup hM hH ha x)
-      _ ≤ 2 * C₀ * H * (a ^ (e - 1) * (b - a)) := by rw [hae] at hbe ⊢; linarith
-      _ ≤ max C₂ (2 * C₀) * H * a ^ (e - 1) * (b - a) := by
-          nlinarith [le_max_right C₂ (2 * C₀)]
-
-/-- **Interpolating a size bound with a Lipschitz-type bound.** If `0 ≤ P ≤ K a^e` and
-`P ≤ K a^(e - c) r`, then `P ≤ K a^(e - c θ) r^θ` for `0 ≤ θ ≤ 1`. -/
-private theorem le_mul_rpow_mul_rpow_of_le_of_le {P K a e c r θ : ℝ} (hP : 0 ≤ P) (hK : 0 ≤ K)
-    (ha : 0 < a) (hr : 0 ≤ r) (hθ₀ : 0 ≤ θ) (hθ₁ : θ ≤ 1) (h₁ : P ≤ K * a ^ e)
-    (h₂ : P ≤ K * a ^ (e - c) * r) : P ≤ K * a ^ (e - c * θ) * r ^ θ := by
-  refine (le_rpow_mul_rpow_of_le_of_le hP h₁ h₂ (sub_nonneg.2 hθ₁) (by linarith)).trans_eq ?_
-  rw [sub_sub_cancel, mul_assoc K, mul_rpow_mul_mul_rpow_of_add_eq_one hK (sub_add_cancel 1 θ),
-    mul_rpow (rpow_nonneg ha.le _) hr, ← rpow_mul ha.le, ← rpow_mul ha.le, ← mul_assoc,
-    ← mul_assoc, mul_assoc K (a ^ _), ← rpow_add ha]
-  congr 3
-  ring
+    calc _ ≤ C₀ * H * a ^ e := hsize hM hH ha hab x x
+      _ = C₀ * H * a ^ (e - 1) * a := by rw [rpow_sub_one ha.ne']; field_simp
+      _ ≤ max C₂ C₀ * H * a ^ (e - 1) * (b - a) := by
+          gcongr
+          · exact le_max_right _ _
+          · linarith
 
 /-- The spatial increments of `D^m (K_t ⋆ g)` at a time `t ≥ δ` are at most
 `C H δ^((β - m - α)/2) ‖x - y‖^α`. -/
@@ -142,22 +116,20 @@ private theorem exists_norm_iteratedFDeriv_heatKernel_convolution_sub_le_mul_rpo
       ∀ {δ t : ℝ}, 0 < δ → δ ≤ t → ∀ x y,
         ‖iteratedFDeriv ℝ m (heatKernel t ⋆ g) x - iteratedFDeriv ℝ m (heatKernel t ⋆ g) y‖ ≤
           C * H * δ ^ (((β : ℝ) - m - α) / 2) * ‖x - y‖ ^ α := by
-  obtain ⟨C₀, hC₀, hsup⟩ :=
-    exists_norm_iteratedFDeriv_heatKernel_convolution_le_of_holderWith (E := E) (F := F) hm β
+  obtain ⟨C₀, hC₀, hsize⟩ :=
+    exists_norm_iteratedFDeriv_heatKernel_convolution_sub_le (E := E) (F := F) hm hβ
   obtain ⟨C₁, -, hspace⟩ :=
     exists_norm_iteratedFDeriv_heatKernel_convolution_sub_le_mul_norm (E := E) (F := F) (m := m) β
-  set K : ℝ := max (2 * C₀) C₁
-  have hK : 0 ≤ K := le_max_of_le_left (by positivity)
+  set K : ℝ := max C₀ C₁
+  have hK : 0 ≤ K := le_max_of_le_left hC₀
   refine ⟨K, hK, fun {g M H} hM hH δ t hδ ht x y => ?_⟩
-  set D := iteratedFDeriv ℝ m (heatKernel t ⋆ g)
   set e : ℝ := ((β : ℝ) - m) / 2
   have ht₀ := hδ.trans_le ht
-  have h₁ : ‖D x - D y‖ ≤ K * H * t ^ e := by
-    calc ‖D x - D y‖ ≤ ‖D x‖ + ‖D y‖ := norm_sub_le _ _
-      _ ≤ C₀ * H * t ^ e + C₀ * H * t ^ e := add_le_add (hsup hM hH ht₀ x) (hsup hM hH ht₀ y)
-      _ = 2 * C₀ * H * t ^ e := by ring
-      _ ≤ K * H * t ^ e := by gcongr; exact le_max_left _ _
-  have h₂ : ‖D x - D y‖ ≤ K * H * t ^ (e - 1 / 2) * ‖x - y‖ := by
+  have h₁ : ‖iteratedFDeriv ℝ m (heatKernel t ⋆ g) x - iteratedFDeriv ℝ m (heatKernel t ⋆ g) y‖ ≤
+      K * H * t ^ e :=
+    (hsize hM hH ht₀ le_rfl x y).trans (by gcongr; exact le_max_left _ _)
+  have h₂ : ‖iteratedFDeriv ℝ m (heatKernel t ⋆ g) x - iteratedFDeriv ℝ m (heatKernel t ⋆ g) y‖ ≤
+      K * H * t ^ (e - 1 / 2) * ‖x - y‖ := by
     refine (hspace hM hH ht₀ x y).trans ?_
     rw [show ((β : ℝ) - m - 1) / 2 = e - 1 / 2 by simp only [e]; ring]
     gcongr
@@ -176,36 +148,27 @@ private theorem exists_norm_iteratedFDeriv_heatKernel_convolution_sub_le_mul_rpo
       ∀ {δ s t : ℝ}, 0 < δ → δ ≤ s → s ≤ t → ∀ x,
         ‖iteratedFDeriv ℝ m (heatKernel t ⋆ g) x - iteratedFDeriv ℝ m (heatKernel s ⋆ g) x‖ ≤
           C * H * δ ^ (((β : ℝ) - m - α) / 2) * (t - s) ^ (α / 2) := by
-  obtain ⟨C₀, hC₀, hsup⟩ :=
-    exists_norm_iteratedFDeriv_heatKernel_convolution_le_of_holderWith (E := E) (F := F) hm β
+  obtain ⟨C₀, hC₀, hsize⟩ :=
+    exists_norm_iteratedFDeriv_heatKernel_convolution_sub_le (E := E) (F := F) hm hβ
   obtain ⟨C₂, -, htime⟩ :=
     exists_norm_iteratedFDeriv_heatKernel_convolution_sub_le_mul_sub (E := E) (F := F) hm hβ
-  set K : ℝ := max (2 * C₀) C₂
-  have hK : 0 ≤ K := le_max_of_le_left (by positivity)
+  set K : ℝ := max C₀ C₂
+  have hK : 0 ≤ K := le_max_of_le_left hC₀
   refine ⟨K, hK, fun {g M H} hM hH δ s t hδ hs hst x => ?_⟩
-  set D : ℝ → _ := fun τ => iteratedFDeriv ℝ m (heatKernel τ ⋆ g) x
   set e : ℝ := ((β : ℝ) - m) / 2
-  have he : e ≤ 0 := by simp only [e]; linarith
   have hs₀ := hδ.trans_le hs
-  have ht₀ := hs₀.trans_le hst
-  have h₁ : ‖D t - D s‖ ≤ K * H * s ^ e := by
-    have hte : C₀ * H * t ^ e ≤ C₀ * H * s ^ e :=
-      mul_le_mul_of_nonneg_left (rpow_le_rpow_of_nonpos hs₀ hst he) (by positivity)
-    calc ‖D t - D s‖ ≤ ‖D t‖ + ‖D s‖ := norm_sub_le _ _
-      _ ≤ C₀ * H * t ^ e + C₀ * H * s ^ e := add_le_add (hsup hM hH ht₀ x) (hsup hM hH hs₀ x)
-      _ ≤ 2 * C₀ * H * s ^ e := by linarith
-      _ ≤ K * H * s ^ e := by gcongr; exact le_max_left _ _
-  have h₂ : ‖D t - D s‖ ≤ K * H * s ^ (e - 1) * (t - s) := by
-    refine (htime hM hH hs₀ hst x).trans ?_
-    have := sub_nonneg.2 hst
-    gcongr
-    exact le_max_right _ _
+  have hts := sub_nonneg.2 hst
+  have h₁ : ‖iteratedFDeriv ℝ m (heatKernel t ⋆ g) x - iteratedFDeriv ℝ m (heatKernel s ⋆ g) x‖ ≤
+      K * H * s ^ e :=
+    (hsize hM hH hs₀ hst x x).trans (by gcongr; exact le_max_left _ _)
+  have h₂ : ‖iteratedFDeriv ℝ m (heatKernel t ⋆ g) x - iteratedFDeriv ℝ m (heatKernel s ⋆ g) x‖ ≤
+      K * H * s ^ (e - 1) * (t - s) :=
+    (htime hM hH hs₀ hst x).trans (by gcongr; exact le_max_right _ _)
   have h := le_mul_rpow_mul_rpow_of_le_of_le (θ := α / 2) (norm_nonneg _)
-    (mul_nonneg hK H.coe_nonneg) hs₀ (sub_nonneg.2 hst) (by linarith) (by linarith) h₁ h₂
+    (mul_nonneg hK H.coe_nonneg) hs₀ hts (by linarith) (by linarith) h₁ h₂
   rw [show e - 1 * (α / 2) = ((β : ℝ) - m - α) / 2 by simp only [e]; ring] at h
   exact h.trans (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
-    (rpow_le_rpow_of_nonpos hδ hs (by linarith)) (mul_nonneg hK H.coe_nonneg))
-    (rpow_nonneg (sub_nonneg.2 hst) _))
+    (rpow_le_rpow_of_nonpos hδ hs (by linarith)) (mul_nonneg hK H.coe_nonneg)) (by positivity))
 
 /-- **Parabolic Hölder bound at positive times for the heat flow of Hölder data.** For every
 order `m ≥ 1`, every exponent `β ≤ m` and every `0 ≤ α ≤ 1` there is a constant `C`, depending
