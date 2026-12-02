@@ -111,6 +111,12 @@ def baseMap (f : ∀ I : Finset A, T I → M) (y : X) : M :=
   f ∅ (𝒜.baseHomeomorph.symm y)
 
 omit [TopologicalSpace M] in
+/-- The base map at a point `y` of the base is `f_∅` at the corresponding point of `X_∅`. -/
+theorem baseMap_apply (f : ∀ I : Finset A, T I → M) (y : X) :
+    𝒜.baseMap f y = f ∅ (𝒜.baseHomeomorph.symm y) :=
+  (rfl)
+
+omit [TopologicalSpace M] in
 @[simp]
 theorem baseMap_baseHomeomorph (f : ∀ I : Finset A, T I → M) (x : T ∅) :
     𝒜.baseMap f (𝒜.baseHomeomorph x) = f ∅ x := by
@@ -162,6 +168,20 @@ def HasJointCharts : Prop :=
             ∀ y ∈ e.source, (y ∈ C J ↔ (e y).1 = 0) ∧
               (e y).2.2 = kuranishiSdiff 𝒜.kuranishi I J y
 
+/-- Unfolding `TauCeti.ImplicitAtlas.Core.HasJointCharts`, so that joint charts can be built and
+used outside this file. -/
+theorem hasJointCharts_iff : 𝒜.HasJointCharts hC hY hR V d ↔
+    ∀ ⦃I J : Finset A⦄ (h : I ⊆ J)
+      (x : kuranishiZeroSet ((𝒜.restrictThickening hC Y hY).restrictRegLocus hR).kuranishi I J),
+      ((𝒜.restrictThickening hC Y hY).restrictRegLocus hR).footprintMap h x ∈ R I →
+        ∃ n : ℕ, (n : ℤ) = d + ∑ α ∈ I, (Module.finrank ℝ (E α) : ℤ) ∧
+          ∃ e : OpenPartialHomeomorph (T J)
+              (V × EuclideanSpace ℝ (Fin n) × ((α : ↥(J \ I)) → E α)),
+            x.val.val ∈ e.source ∧
+              ∀ y ∈ e.source, (y ∈ C J ↔ (e y).1 = 0) ∧
+                (e y).2.2 = kuranishiSdiff 𝒜.kuranishi I J y :=
+  Iff.rfl
+
 variable {𝒜 hC hY hR V d}
 
 /-- **The transverse cut of an implicit atlas** along a subthickening `C_I ⊆ X_I` with regular
@@ -178,14 +198,10 @@ noncomputable def transverseCut (hJ : 𝒜.HasJointCharts hC hY hR V d) :
     have : Nonempty (C J) := ⟨x.val⟩
     -- Impose the normal coordinate `0`: on the source of `e`, `C_J` is read as `{0} × ℝⁿ × E`.
     let e' := e.subtypeFst (t := {(0 : V)}) fun y hy ↦ (he y hy).1.trans mem_singleton_iff.symm
-    refine ⟨n, hn, e'.transHomeomorph (Homeomorph.uniqueProd _ _), ?_, fun y hy ↦ ?_⟩
-    · rw [OpenPartialHomeomorph.transHomeomorph_source, OpenPartialHomeomorph.subtypeFst_source]
-      exact hxe
-    rw [OpenPartialHomeomorph.transHomeomorph_source, OpenPartialHomeomorph.subtypeFst_source]
-      at hy
-    rw [OpenPartialHomeomorph.transHomeomorph_apply, Function.comp_apply,
-      Homeomorph.coe_uniqueProd, OpenPartialHomeomorph.snd_subtypeFst_apply, (he y.val hy).2,
-      kuranishi_restrictRegLocus, kuranishiSdiff_restrictThickening]
+    refine ⟨n, hn, e'.transHomeomorph (Homeomorph.uniqueProd _ _), by simpa [e'] using hxe,
+      fun y hy ↦ ?_⟩
+    simp [e'] at hy
+    simp [e', (he y.val hy).2]
 
 /-- The data of the transverse cut other than its product charts are the restriction of those of
 `𝒜` to the subthickening, with the regular loci `R_I`. -/
@@ -366,22 +382,16 @@ theorem hasJointCharts_fiberThickening_of_subsingleton [Subsingleton M]
       ((Core.mem_kuranishiZeroSet_restrictRegLocus hW).1 x.property)
   have hreg : (𝒜₁.toCore.prod 𝒜₂.toCore).footprintMap h ⟨x.val.val, hz⟩ ∈
       (𝒜₁.toCore.prod 𝒜₂.toCore).regLocus I := by
-    have hx' := hW.subset_regLocus I hx
-    rwa [Core.regLocus_restrictThickening, mem_preimage, Core.footprintMap_restrictRegLocus,
-      Core.coe_footprintMap_restrictThickening] at hx'
+    simpa using hW.subset_regLocus I hx
   have key := (𝒜₁.prod 𝒜₂).exists_openPartialHomeomorph
   rw [toCore_prod] at key
   obtain ⟨n, hn, e, hxe, he⟩ := key h ⟨x.val.val, hz⟩ hreg
   -- Prepend the single point of `ℝ⁰` as the normal coordinate.
   let F := (Homeomorph.uniqueProd (EuclideanSpace ℝ (Fin 0))
     (EuclideanSpace ℝ (Fin n) × ((α : ↥(J \ I)) → Sum.elim E₁ E₂ α))).symm
-  have hF (z) : (F z).2 = z := by
-    have hz := (Homeomorph.uniqueProd (EuclideanSpace ℝ (Fin 0)) _).apply_symm_apply z
-    rwa [Homeomorph.coe_uniqueProd] at hz
   refine ⟨n, by rw [hn]; push_cast; ring, e.transHomeomorph F, hxe, fun y hy ↦ ⟨?_, ?_⟩⟩
   · exact iff_of_true (Subsingleton.elim _ _) (Subsingleton.elim _ _)
-  · rw [OpenPartialHomeomorph.transHomeomorph_apply, Function.comp_apply, hF]
-    exact he y hy
+  · simpa [F, Homeomorph.prodUnique] using he y hy
 
 end FiberProduct
 
