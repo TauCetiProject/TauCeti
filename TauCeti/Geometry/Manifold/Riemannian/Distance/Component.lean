@@ -7,33 +7,27 @@ module
 
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Distance
-import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
 
 /-!
 # Riemannian distances within connected components
 
 On a manifold with a continuous Riemannian metric, the Riemannian distance between two points is
 finite exactly when they lie in the same connected component
-(`TauCeti.Manifold.riemannianEDist_lt_top_iff_mem_connectedComponent`). This file proves two
-quantitative statements about distances inside one component.
+(`TauCeti.Manifold.riemannianEDist_lt_top_iff_mem_connectedComponent`). This file proves a
+quantitative bound on distances inside one component.
 
-* **Bounded diameters.** On a compact manifold the connected components have uniformly bounded
-  Riemannian diameter: there is a constant `D` with `d(x, y) ≤ D` whenever `y` lies in the
-  connected component of `x`
-  (`TauCeti.Manifold.exists_riemannianEDist_le_of_mem_connectedComponent`). Finitely many unit
-  Riemannian balls cover the manifold, and the triangle inequality bounds `d(x, y)` by `2` plus the
-  largest finite distance between their centres. Different components remain at infinite
-  distance, so the bound is only asserted inside a component.
-* **Oscillation inside a component.** A `C¹` map `f` into a real normed space whose differential
-  stretches tangent vectors by at most `C` satisfies `‖f x - f y‖ ≤ C d(x, y)` whenever `d(x, y)`
-  is finite, that is, whenever `y` lies in the connected component of `x`
-  (`TauCeti.Manifold.norm_sub_le_mul_toReal_riemannianEDist`). For `C ≠ 0` this is
-  `TauCeti.Manifold.edist_le_mul_riemannianEDist` read in real numbers. Its limit as the constant
-  decreases to `C` also covers `C = 0`, where across different components the extended form of
-  the bound fails, since `0 * ∞ = 0`.
+On a compact manifold the connected components have uniformly bounded Riemannian diameter: there
+is a constant `D` with `d(x, y) ≤ D` whenever `y` lies in the connected component of `x`
+(`TauCeti.Manifold.exists_riemannianEDist_le_of_mem_connectedComponent`). Finitely many unit
+Riemannian balls cover the manifold, and the triangle inequality bounds `d(x, y)` by `2` plus the
+largest finite distance between their centres. Different components remain at infinite distance,
+so the bound is only asserted inside a component.
 
-Together they bound the oscillation of `f` on every component by `C D`. For instance, they bound
-the primitives of a one-form whose pointwise norm is at most `C` on a compact manifold.
+A `C¹` map `f` into a real normed space whose differential stretches tangent vectors by at most `C`
+satisfies `‖f x - f y‖ ≤ C d(x, y)` whenever `d(x, y)` is finite
+(`TauCeti.Manifold.norm_sub_le_mul_toReal_riemannianEDist`), so together with that estimate the
+bound controls the oscillation of `f` on every component by `C D`. For instance, this bounds the
+primitives of a one-form whose pointwise norm is at most `C` on a compact manifold.
 
 ## References
 
@@ -90,36 +84,5 @@ theorem exists_riemannianEDist_le_of_mem_connectedComponent [IsManifold I 1 M]
     _ = ((2 + S : ℝ≥0) : ℝ≥0∞) := by
         push_cast
         ring
-
-/-- **A map with bounded differential is Lipschitz for finite Riemannian distances.** If a `C¹` map
-`f` to a real normed space stretches every tangent vector by a factor at most `C`, then
-`‖f x - f y‖ ≤ C d(x, y)` whenever the Riemannian distance `d(x, y)` is finite, that is, whenever
-`y` lies in the connected component of `x`. Unlike `TauCeti.Manifold.edist_le_mul_riemannianEDist`,
-the constant `C` may vanish, since the distance is finite. -/
-theorem norm_sub_le_mul_toReal_riemannianEDist {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] {f : M → F} (hf : ContMDiff I 𝓘(ℝ, F) 1 f) {C : ℝ≥0}
-    (hC : ∀ x (v : TangentSpace I x), ‖mvfderiv I f x v‖ ≤ C * ‖v‖) {x y : M}
-    (hxy : riemannianEDist I x y ≠ ⊤) :
-    ‖f x - f y‖ ≤ C * (riemannianEDist I x y).toReal := by
-  set d := (riemannianEDist I x y).toReal
-  -- For every nonzero bound `K ≥ C`, this is `edist_le_mul_riemannianEDist` in real numbers.
-  have key : ∀ K : ℝ≥0, C ≤ K → K ≠ 0 → ‖f x - f y‖ ≤ K * d := fun K hCK hK0 ↦ by
-    have hKe : ∀ z (v : TangentSpace I z), ‖mvfderiv I f z v‖ₑ ≤ K * ‖v‖ₑ := fun z v ↦ by
-      rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_coe_nnreal,
-        ← ENNReal.ofReal_mul K.coe_nonneg]
-      exact ENNReal.ofReal_le_ofReal ((hC z v).trans (by gcongr))
-    rw [← dist_eq_norm, dist_edist, ← ENNReal.coe_toReal, ← ENNReal.toReal_mul]
-    exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top hxy)
-      (edist_le_mul_riemannianEDist hf hK0 hKe x y)
-  -- Letting `K` decrease to `C` gives the bound with `C`, also when `C = 0`.
-  refine le_of_forall_pos_lt_add fun δ hδ ↦ ?_
-  have hε : 0 < δ / (d + 1) := by positivity
-  have h := key (C + (δ / (d + 1)).toNNReal) le_self_add
-    ((Real.toNNReal_pos.2 hε).trans_le le_add_self).ne'
-  rw [NNReal.coe_add, Real.coe_toNNReal _ hε.le, add_mul] at h
-  have hδd : δ / (d + 1) * d < δ := by
-    rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
-    nlinarith
-  linarith
 
 end TauCeti.Manifold

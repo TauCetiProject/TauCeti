@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.DeRham.MeanZeroPrimitive
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Riemannian.Distance.Component
+import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
