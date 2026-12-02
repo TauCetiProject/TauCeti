@@ -36,6 +36,8 @@ of an ideal on a module, complementing `Mathlib/RingTheory/Ideal/Operations.lean
   whole of the target of any surjective linear map out of it, for instance of every factor of a
   product.
 * `Ideal.smul_top_eq_comap_mul`: the action on an ideal identifies its product submodule.
+* `Ideal.smul_top_pow_eq_comap` and `Ideal.mem_smul_top_pow_iff`: the action of `I` on `I ^ n`
+  identifies `I ^ (n + 1)`.
 * `Ideal.image_fintypeLinearCombination_pi`: linear combinations with coefficients in an ideal
   give precisely the ideal multiple of the span.
 * `Ideal.pow_card_mul_prod_induction`: a property of pairs of an ideal and an element, stable
@@ -212,6 +214,20 @@ theorem smul_top_eq_comap_mul (I J : Ideal R) :
   ext x
   simp only [Submodule.mem_smul_top_iff, Submodule.mem_comap, Submodule.coe_subtype,
     Ideal.smul_eq_mul, mul_comm J I]
+
+/-- The `(n + 1)`-st power of `I`, viewed as a submodule of `I ^ n`, is the action of `I` on
+`I ^ n`. -/
+theorem smul_top_pow_eq_comap (I : Ideal R) (n : ℕ) :
+    (I • ⊤ : Submodule R (I ^ n : Ideal R)) =
+      Submodule.comap (I ^ n).subtype (I ^ (n + 1)) := by
+  rw [Ideal.smul_top_eq_comap_mul, ← pow_succ]
+
+/-- An element of `I ^ n` lies in `I • ⊤` precisely when its underlying element lies in
+`I ^ (n + 1)`. -/
+@[simp]
+theorem mem_smul_top_pow_iff {I : Ideal R} {n : ℕ} {z : (I ^ n : Ideal R)} :
+    z ∈ (I • ⊤ : Submodule R (I ^ n : Ideal R)) ↔ (z : R) ∈ I ^ (n + 1) := by
+  rw [smul_top_pow_eq_comap, Submodule.mem_comap, Submodule.coe_subtype]
 
 /-- If `I * I = I`, then `I • ⊤ = ⊤` for the module `⊤ : Submodule R I`: every element of `I` is a
 sum of products of two elements of `I`, so `I` expands itself. -/
