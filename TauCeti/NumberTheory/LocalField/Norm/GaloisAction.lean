@@ -5,23 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RepresentationTheory.Continuous.Basic
 public import TauCeti.NumberTheory.LocalField.Norm.Limit
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.GaloisAction
-import TauCeti.NumberTheory.LocalField.AlgebraicExtension.Basic
-import TauCeti.NumberTheory.Padics.Module
 
 /-!
 # The Galois action on norm-compatible principal units
 
-Let `L/F` be an extension of nonarchimedean local fields of residue characteristic `p`. Every
-automorphism `σ` of `L` over `F` preserves the valuation, hence the group `U¹(L)` of principal
-units, and its restriction is continuous. Written additively it is therefore a continuous
-`ℤ_[p]`-linear map, and these maps form a continuous representation
-`TauCeti.principalUnitGaloisRep F L p` of `L ≃ₐ[F] L` on `U¹(L)`.
-
-The field norm `N_{M/L}` intertwines these actions: if `τ` is an automorphism of `M` over `F`
-restricting to `σ` on `L`, then `N_{M/L}(τ y) = σ (N_{M/L} y)`
+Let `L/F` be an extension of nonarchimedean local fields of residue characteristic `p`, and let
+`TauCeti.principalUnitGaloisRep F L p` be the continuous `ℤ_[p]`-representation of `L ≃ₐ[F] L` on
+the principal units `U¹(L)` from `UnitFiltration.GaloisAction`. The field norm `N_{M/L}`
+intertwines these actions: if `τ` is an automorphism of `M` over `F` restricting to `σ` on `L`,
+then `N_{M/L}(τ y) = σ (N_{M/L} y)`
 (`TauCeti.principalUnitNormLinear_principalUnitGaloisRep_apply`). Consequently, for a tower
 `K 0 → K 1 → ⋯` of local fields over `F` and a compatible family of homomorphisms
 `ρ n : G →* (K n ≃ₐ[F] K n)`, for instance the restrictions of the Galois group of the union of
@@ -29,14 +23,12 @@ the tower, the group `G` acts coordinatewise on the module of norm-compatible pr
 families (`TauCeti.PrincipalUnitNormLimit.galoisRep`). Each element acts by a continuous
 `ℤ_[p]`-linear map, and when every `ρ n` is locally constant (each finite level factors through
 an open subgroup) the action map `G × lim U¹(K n) → lim U¹(K n)` is jointly continuous
-(`TauCeti.PrincipalUnitNormLimit.continuous_galoisRep`). This is the Galois action that
+(`TauCeti.PrincipalUnitNormLimit.continuous_uncurry_galoisRep`). This is the Galois action that
 Iwasawa theory extends to the completed group algebra of `G` and decomposes along the characters
 of the tame part of `G`.
 
 ## Main definitions
 
-* `TauCeti.principalUnitGaloisRep F L p`: the continuous `ℤ_[p]`-representation of
-  `L ≃ₐ[F] L` on the additive group of principal units of `L`.
 * `TauCeti.PrincipalUnitNormLimit.galoisRep K p ρ hρ`: the induced continuous representation of
   `G` on the norm-compatible principal-unit families of the tower `K`.
 
@@ -45,7 +37,7 @@ of the tame part of `G`.
 * `TauCeti.principalUnitNormLinear_principalUnitGaloisRep_apply`: the norm is equivariant for
   compatible automorphisms.
 * `TauCeti.PrincipalUnitNormLimit.val_galoisRep_apply`: the action is computed coordinatewise.
-* `TauCeti.PrincipalUnitNormLimit.continuous_galoisRep`: joint continuity of the action.
+* `TauCeti.PrincipalUnitNormLimit.continuous_uncurry_galoisRep`: joint continuity of the action.
 
 ## References
 
@@ -64,62 +56,10 @@ namespace TauCeti
 
 section Field
 
-variable (F L : Type*) [Field F] [ValuativeRel F] [TopologicalSpace F]
+variable {F L : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F]
   [IsNonarchimedeanLocalField F] [Field L] [ValuativeRel L] [TopologicalSpace L]
   [IsNonarchimedeanLocalField L] [Algebra F L] [ValuativeExtension F L]
-
-variable {F L} in
-/-- An automorphism of `L` over `F` restricted to the principal units, as a continuous monoid
-endomorphism. -/
-private def principalUnitAut (σ : L ≃ₐ[F] L) : unitFiltration L 1 →ₜ* unitFiltration L 1 :=
-  have := finite_of_valuativeExtension F L
-  { toMonoidHom := ((Units.map (σ : L →* L)).comp (unitFiltration L 1).subtype).codRestrict
-      (unitFiltration L 1) fun x ↦ (AlgEquiv.unitsMap_mem_unitFiltration_iff σ).2 x.property
-    continuous_toFun := ((Continuous.units_map _ σ.continuous_of_valuativeExtension).comp
-      continuous_subtypeVal).subtype_mk _ }
-
-variable {F L} in
-private theorem coe_principalUnitAut_apply (σ : L ≃ₐ[F] L) (x : unitFiltration L 1) :
-    (principalUnitAut σ x : Lˣ) = Units.map (σ : L →* L) x :=
-  (rfl)
-
-variable (p : ℕ) [Fact p.Prime] [CharP 𝓀[L] p]
-
-/-- The Galois action on principal units. An automorphism `σ` of `L` over `F` acts on the
-additive group of principal units of `L` by the continuous `ℤ_[p]`-linear map `x ↦ σ x`. -/
-def principalUnitGaloisRep :
-    ContRepresentation ℤ_[p] (L ≃ₐ[F] L) (Additive (unitFiltration L 1)) :=
-  .ofMonoidHom
-    { toFun σ := (principalUnitAut σ).toMonoidHom.toAdditive.toPadicIntLinearMap p
-        (principalUnitAut σ).continuous
-      map_one' := ContinuousLinearMap.ext fun x ↦ Additive.toMul.injective <| Subtype.ext <|
-        Units.ext <| by simp [coe_principalUnitAut_apply]
-      map_mul' σ τ := ContinuousLinearMap.ext fun x ↦ Additive.toMul.injective <| Subtype.ext <|
-        Units.ext <| by simp [coe_principalUnitAut_apply] }
-
-variable {F L p}
-
-/-- In multiplicative notation, the Galois action on a principal unit is `Units.map σ`. -/
-@[simp]
-theorem coe_toMul_principalUnitGaloisRep_apply (σ : L ≃ₐ[F] L)
-    (x : Additive (unitFiltration L 1)) :
-    ((principalUnitGaloisRep F L p σ x).toMul : Lˣ) = Units.map (σ : L →* L) x.toMul := by
-  simp [principalUnitGaloisRep, ← ContRepresentation.toMonoidHom_apply,
-    coe_principalUnitAut_apply]
-
-/-- The value in `L` of the Galois action on a principal unit is obtained by applying the
-automorphism. -/
-theorem val_coe_toMul_principalUnitGaloisRep_apply (σ : L ≃ₐ[F] L)
-    (x : Additive (unitFiltration L 1)) :
-    (((principalUnitGaloisRep F L p σ x).toMul : Lˣ) : L) = σ ((x.toMul : Lˣ) : L) := by
-  simp
-
-/-- The Galois action on principal units is the restriction of the action of `L ≃ₐ[F] L` on the
-unit filtration, written additively. -/
-theorem toMul_principalUnitGaloisRep_apply [Module.Finite F L] (σ : L ≃ₐ[F] L)
-    (x : Additive (unitFiltration L 1)) :
-    (principalUnitGaloisRep F L p σ x).toMul = σ • x.toMul :=
-  Subtype.ext (by simp [AlgEquiv.smul_units_def])
+  {p : ℕ} [Fact p.Prime] [CharP 𝓀[L] p]
 
 section Norm
 
@@ -211,7 +151,7 @@ theorem proj_comp_galoisRep (g : G) (n : ℕ) :
 /-- **The Galois action is jointly continuous.** If each `ρ n` is locally constant, as is the
 restriction of a profinite Galois group to a finite level, then the action map
 `G × lim U¹(K n) → lim U¹(K n)` is continuous. -/
-theorem continuous_galoisRep [TopologicalSpace G] (hc : ∀ n, IsLocallyConstant (ρ n)) :
+theorem continuous_uncurry_galoisRep [TopologicalSpace G] (hc : ∀ n, IsLocallyConstant (ρ n)) :
     Continuous fun x : G × principalUnitNormLimit K p ↦ galoisRep K p ρ hρ x.1 x.2 := by
   rw [continuous_iff]
   intro n
