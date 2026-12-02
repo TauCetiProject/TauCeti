@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Distribution.TemperedDistribution.ChangeOfVariabl
 public import TauCeti.Analysis.Distribution.TemperedDistribution.LinearEquiv
 public import TauCeti.Analysis.Sobolev.BesselPotential.Basic
 public import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
+public import TauCeti.Analysis.Sobolev.BesselPotential.Operator
 public import TauCeti.Analysis.Sobolev.BesselPotential.Schwartz
 public import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
@@ -91,7 +92,9 @@ automorphisms of `E`.
   laws `BesselPotentialSpace.compContinuousLinearEquiv_refl` and
   `BesselPotentialSpace.compContinuousLinearEquiv_trans`; for `s ≥ 0` its `Lᵖ` function is
   composition with the automorphism
-  (`BesselPotentialSpace.coeFn_inclusionLp_compContinuousLinearEquiv`).
+  (`BesselPotentialSpace.coeFn_inclusionLp_compContinuousLinearEquiv`), and it satisfies the
+  chain rule `∂_v (u ∘ e) = (∂_{e v} u) ∘ e`
+  (`BesselPotentialSpace.lineDerivCLM_compContinuousLinearEquiv`).
 
 ## References
 
@@ -446,5 +449,14 @@ theorem coeFn_inclusionLp_compContinuousLinearEquiv (hs : 0 ≤ s) (e : E ≃L[�
       (inclusionLp hs u)
   rwa [(inclusionLp_eq_iff hs).2 (by rw [← hv, toDistr_compContinuousLinearEquiv,
     toTemperedDistribution_inclusionLp])]
+
+/-- **Derivatives of a pullback.** The derivative in the direction `v` of the pullback of
+`u ∈ H^{s+1,p}` along `e` is the pullback of the derivative of `u` in the direction `e v`:
+`∂_v (u ∘ e) = (∂_{e v} u) ∘ e`. -/
+theorem lineDerivCLM_compContinuousLinearEquiv (e : E ≃L[ℝ] E) (v : E)
+    (u : H^{s + 1, p}(E, F)) :
+    lineDerivCLM hp hp_top v (compContinuousLinearEquiv F hp hp_top (s + 1) e u) =
+      compContinuousLinearEquiv F hp hp_top s e (lineDerivCLM hp hp_top (e v) u) :=
+  ext (by simp [TemperedDistribution.lineDerivOp_compCLMOfContinuousLinearEquiv])
 
 end BesselPotentialSpace

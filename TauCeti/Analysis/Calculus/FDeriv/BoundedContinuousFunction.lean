@@ -60,6 +60,9 @@ operator into `C^n` dependence of its fixed points on parameters.
   `C^n` at `f₀`.
   `BoundedContinuousFunction.contDiffAt_comp_of_uniformContDiffOn` is the case of
   `BoundedContinuousFunction.comp`.
+* `BoundedContinuousFunction.contDiffAt_prod_comp_of_uniformContDiffOn`: for a family `H c` of
+  maps with a common Lipschitz constant, uniformly `C^n` in `(c, x)`, the parametric superposition
+  `(c, f) ↦ H c ∘ f` is jointly `C^n`.
 * `BoundedContinuousFunction.exists_contDiffAt_forall_apply_eq`: for `G` of class `C^n`, a
   superposition operator near a function whose values stay inside a compact set is `C^n` there.
 * `BoundedContinuousFunction.exists_contDiff_apply_eq`: for `G` smooth on a product of proper
@@ -296,6 +299,53 @@ theorem contDiff_comp (hG : LipschitzWith C G) (hGs : ∀ x, HasFDerivAt G (G' x
     contDiffAt_comp hG (fun x _ ↦ hGs x) (hG' (‖f₀‖ + 1)) one_pos fun t ↦
       ball_subset_ball' <| by rw [dist_zero_right]; linarith [norm_coe_le_norm f₀ t]
 
+/-- **Superposition by a parametrized family is jointly `C^n`.** Let `H c` be a Lipschitz map
+for every parameter `c`, with a common constant, and suppose that `(c, x) ↦ H c x` is uniformly
+`C^n` on a set `u` (`TauCeti.UniformContDiffOn`). If the points `(c₀, f₀ t)` stay a distance
+`δ > 0` inside `u`, then `(c, f) ↦ H c ∘ f` is `C^n` at `(c₀, f₀)` for the sup norm. -/
+theorem contDiffAt_prod_comp_of_uniformContDiffOn {Λ : Type*} [NormedAddCommGroup Λ]
+    [NormedSpace 𝕜 Λ] {H : Λ → X → Y} (hH : ∀ c, LipschitzWith C (H c)) {n : ℕ}
+    {u : Set (Λ × X)} (hHn : TauCeti.UniformContDiffOn 𝕜 n (fun p : Λ × X ↦ H p.1 p.2) u)
+    {c₀ : Λ} (hδ : 0 < δ) (hf₀ : ∀ t, ball (c₀, f₀ t) δ ⊆ u) :
+    ContDiffAt 𝕜 n (fun p : Λ × (α →ᵇ X) ↦ p.2.comp (H p.1) (hH p.1)) (c₀, f₀) := by
+  set Hp : Λ × X → Y := fun p ↦ H p.1 p.2
+  -- Near `t ↦ (c₀, f₀ t)` the values of `Hp` stay within `1` of their values along it.
+  obtain ⟨η, hη, hηH⟩ := Metric.uniformContinuousOn_iff.1 hHn.uniformContinuousOn 1 one_pos
+  set ρ := min δ η
+  have hρ : 0 < ρ := lt_min hδ hη
+  set L : Λ × (α →ᵇ X) →L[𝕜] α →ᵇ (Λ × X) := constProdCLM 𝕜
+  have hball (t : α) : ball (L (c₀, f₀) t) ρ ⊆ u := by
+    simpa only [L, constProdCLM_apply] using (ball_subset_ball (min_le_left _ _)).trans (hf₀ t)
+  -- On the tube of radius `ρ` about the points `(c₀, f₀ t)`, `Hp` is bounded, by uniform
+  -- continuity and the Lipschitz bound of `H c₀` along `f₀`.
+  set s' : Set (Λ × X) := ⋃ t, ball (L (c₀, f₀) t) ρ
+  have hs'u : s' ⊆ u := iUnion_subset hball
+  have hbound (x : Λ × X) (hx : x ∈ s') : ‖Hp x‖ ≤ ‖H c₀ 0‖ + C * ‖f₀‖ + 1 := by
+    obtain ⟨t, hxt⟩ := mem_iUnion.1 hx
+    have h₀u : L (c₀, f₀) t ∈ u := hball t (mem_ball_self hρ)
+    have h1 : dist (Hp x) (Hp (L (c₀, f₀) t)) < 1 :=
+      hηH _ (hball t hxt) _ h₀u ((mem_ball.1 hxt).trans_le (min_le_right _ _))
+    have h2 : ‖H c₀ (f₀ t)‖ ≤ ‖H c₀ 0‖ + C * ‖f₀‖ := by
+      have := (hH c₀).dist_le_mul (f₀ t) 0
+      rw [dist_zero_right, dist_eq_norm] at this
+      have hf : ‖f₀ t‖ ≤ ‖f₀‖ := norm_coe_le_norm f₀ t
+      calc ‖H c₀ (f₀ t)‖ ≤ ‖H c₀ 0‖ + ‖H c₀ (f₀ t) - H c₀ 0‖ := norm_le_insert' _ _
+        _ ≤ ‖H c₀ 0‖ + C * ‖f₀‖ := by gcongr; exact this.trans (by gcongr)
+    rw [dist_eq_norm] at h1
+    have h3 := norm_le_insert' (Hp x) (Hp (L (c₀, f₀) t))
+    simp only [Hp, L, constProdCLM_apply] at h1 h3 ⊢
+    linarith
+  -- The superposition by `Hp` along functions with values in the tube, which agrees with
+  -- `F ↦ Hp ∘ F` on the ball of radius `ρ`.
+  set Θ : (α →ᵇ Λ × X) → α →ᵇ Y := derivFamily (hHn.continuousOn.mono hs'u) hbound
+  have hΘ : ∀ F ∈ ball (L (c₀, f₀)) ρ, ∀ t, Θ F t = Hp (F t) := fun F hF ↦
+    derivFamily_apply _ _ fun t ↦ mem_iUnion.2 ⟨t, (dist_coe_le_dist t).trans_lt (mem_ball.1 hF)⟩
+  have hΘc : ContDiffAt 𝕜 n Θ (L (c₀, f₀)) := contDiffAt_of_forall_apply_eq hHn hρ hball hΘ
+  refine (hΘc.comp (c₀, f₀) L.contDiff.contDiffAt).congr_of_eventuallyEq ?_
+  filter_upwards [L.continuous.continuousAt.preimage_mem_nhds (ball_mem_nhds _ hρ)] with p hp
+  ext t
+  rw [Function.comp_apply, hΘ _ hp t, comp_apply, constProdCLM_apply]
+
 end Local
 
 end BoundedContinuousFunction
@@ -360,11 +410,7 @@ theorem exists_contDiff_apply_eq {G : X × Y → Z} (hG : ContDiff 𝕜 ∞ G) {
   obtain ⟨Θ, hΘc, hΘ⟩ := exists_contDiffAt_forall_apply_eq (hG.of_le (by exact_mod_cast le_top))
     ((isCompact_closedBall _ _).prod (isCompact_closedBall _ _)) (by norm_num) hf₀
   -- The affine family `c ↦ (t ↦ (c, ρ t))`.
-  set L : X →L[𝕜] α →ᵇ X × Y := LinearMap.mkContinuous
-    { toFun := fun c ↦ BoundedContinuousFunction.const α ((c, 0) : X × Y)
-      map_add' := fun _ _ ↦ by ext <;> simp
-      map_smul' := fun _ _ ↦ by ext <;> simp } 1 fun c ↦
-        (norm_const_le _).trans (by simp [Prod.norm_def])
+  set L : X →L[𝕜] α →ᵇ X × Y := constCLM α 𝕜 ∘L .inl 𝕜 X Y
   set ι : X → α →ᵇ X × Y := fun c ↦ f₀ + L (c - c₀)
   have hι : ContDiff 𝕜 ∞ ι := contDiff_const.add (L.contDiff.comp (contDiff_id.sub contDiff_const))
   have hι₀ : ι c₀ = f₀ := by simp [ι]
@@ -374,9 +420,8 @@ theorem exists_contDiff_apply_eq {G : X × Y → Z} (hG : ContDiff 𝕜 ∞ G) {
   have hιc : ι c ∈ ball f₀ (1 / 2) := by
     rw [mem_ball, dist_eq_norm]
     simp only [ι, add_sub_cancel_left]
-    calc ‖L (c - c₀)‖ ≤ 1 * ‖c - c₀‖ := L.le_of_opNorm_le (LinearMap.mkContinuous_norm_le _
-          zero_le_one _) _
-      _ < 1 / 2 := by rw [one_mul, ← dist_eq_norm]; exact mem_ball.1 hc
+    calc ‖L (c - c₀)‖ ≤ ‖c - c₀‖ := (norm_le (norm_nonneg _)).2 fun t ↦ by simp [L]
+      _ < 1 / 2 := by rw [← dist_eq_norm]; exact mem_ball.1 hc
   ext t
   rw [Function.comp_apply, hΘ _ hιc t]
   simp [ι, L, f₀]
