@@ -103,16 +103,8 @@ theorem diracScatteringRhoLimit_eq_diracScatteringRho_of_ae_eq_zero
     filter_upwards [h0] with u hu
     simp [hf, hu]
   have hIoi : IntegrableOn f (Ioi t) := (integrable_zero _ _ _).congr hzero.symm
-  have hcont : ContinuousOn (fun u : ℝ ↦ exp (2 * I * (u * z)) / diracScatteringA q u z ^ 2)
-      (uIcc 0 t) := by
-    rw [uIcc_of_le ht]
-    refine (Continuous.continuousOn (by fun_prop)).div
-      ((continuousOn_time_diracScatteringA hq ht z).pow 2) fun u hu ↦ pow_ne_zero _
-        (diracScatteringA_ne_zero_of_im_nonneg (hq.mono_set (Icc_subset_Icc_right hu.2)) hu.1 hz)
-  have hIoc : IntervalIntegrable f volume 0 t := by
-    have h := ((intervalIntegrable_iff_integrableOn_Icc_of_le ht).2 hq).mul_continuousOn hcont
-    refine h.congr fun u _ ↦ ?_
-    simp only [hf, mul_div_assoc]
+  have hIoc : IntervalIntegrable f volume 0 t :=
+    intervalIntegrable_mul_cexp_div_diracScatteringA_sq hq ht hz
   rw [diracScatteringRhoLimit_def, ← intervalIntegral.integral_interval_add_Ioi' hIoc hIoi,
     integral_eq_zero_of_ae hzero, add_zero, diracScatteringRho_eq_integral hq ht hz]
 

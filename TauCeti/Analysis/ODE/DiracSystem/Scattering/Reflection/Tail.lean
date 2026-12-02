@@ -31,6 +31,21 @@ open scoped Interval
 
 namespace TauCeti
 
+/-- In the closed upper half-plane, the phased potential divided by `a(s,z)^2` is interval
+integrable on `[0, T]` for a potential integrable there. -/
+theorem intervalIntegrable_mul_cexp_div_diracScatteringA_sq {q : ℝ → ℂ} {T : ℝ} {z : ℂ}
+    (hq : IntegrableOn q (Icc 0 T)) (hT : 0 ≤ T) (hz : 0 ≤ z.im) :
+    IntervalIntegrable (fun s ↦ q s * exp (2 * I * (s * z)) / diracScatteringA q s z ^ 2)
+      volume 0 T := by
+  have hw : ContinuousOn (fun s : ℝ ↦ exp (2 * I * (s * z)) / diracScatteringA q s z ^ 2)
+      (uIcc 0 T) := by
+    rw [uIcc_of_le hT]
+    exact (Continuous.continuousOn (by fun_prop)).div
+      ((continuousOn_time_diracScatteringA hq hT z).pow 2) fun s hs ↦ pow_ne_zero _
+        (diracScatteringA_ne_zero_of_im_nonneg (hq.mono_set (Icc_subset_Icc_right hs.2)) hs.1 hz)
+  simpa only [mul_div_assoc] using
+    ((intervalIntegrable_iff_integrableOn_Icc_of_le hT).2 hq).mul_continuousOn hw
+
 /-- The difference between truncations of the integral of `q(s) exp(2 i s z) / a(s,z)^2`
 is bounded by the omitted `L²` norm of the potential times `exp(-2 Im z t) / (2 √(Im z))`. -/
 theorem norm_integral_sub_integral_div_diracScatteringA_sq_le {q : ℝ → ℂ} {t T : ℝ} {z : ℂ}
@@ -42,19 +57,8 @@ theorem norm_integral_sub_integral_div_diracScatteringA_sq_le {q : ℝ → ℂ} 
   have hT := ht.trans htT
   have hqT : IntegrableOn q (Icc 0 T) :=
     hq.integrableOn_Icc_of_Ici one_le_two
-  have hqint : IntervalIntegrable q volume 0 T :=
-    (intervalIntegrable_iff_integrableOn_Icc_of_le hT).mpr hqT
-  have hphase : Continuous fun s : ℝ ↦ exp (2 * I * (s * z)) := by fun_prop
-  have hac := continuousOn_time_diracScatteringA hqT hT z
-  have hadeq (s : ℝ) (hs : s ∈ Icc 0 T) : diracScatteringA q s z ^ 2 ≠ 0 :=
-    pow_ne_zero _ (diracScatteringA_ne_zero_of_im_nonneg
-      (hqT.mono_set (Icc_subset_Icc_right hs.2)) hs.1 hz.le)
-  have hw : ContinuousOn (fun s : ℝ ↦ exp (2 * I * (s * z)) / diracScatteringA q s z ^ 2)
-      (uIcc 0 T) := by
-    rw [uIcc_of_le hT]
-    exact hphase.continuousOn.div (hac.pow 2) hadeq
-  have hgi : IntervalIntegrable g volume 0 T := by
-    simpa only [g, mul_div_assoc] using hqint.mul_continuousOn hw
+  have hgi : IntervalIntegrable g volume 0 T :=
+    intervalIntegrable_mul_cexp_div_diracScatteringA_sq hqT hT hz.le
   have hgt : IntervalIntegrable g volume 0 t := hgi.mono_set (uIcc_subset_uIcc
     left_mem_uIcc (uIcc_of_le hT ▸ ⟨ht, htT⟩))
   have heq : (∫ s in (0 : ℝ)..T, g s) - (∫ s in (0 : ℝ)..t, g s) = ∫ s in t..T, g s :=
