@@ -208,14 +208,6 @@ end AnyMetric
 
 section Round
 
-/-- The round metric is in particular `C¹`. -/
-private theorem isContMDiffRiemannianBundle_one_sphere :
-    IsContMDiffRiemannianBundle (𝓡 n) 1 (EuclideanSpace ℝ (Fin n))
-      (fun y : sphere (0 : E) 1 ↦ TangentSpace (𝓡 n) y) :=
-  IsContMDiffRiemannianBundle.of_le le_top
-
-attribute [local instance] isContMDiffRiemannianBundle_one_sphere
-
 /-- For the round metric, the gradient of the height function has squared length `1 - h²`. -/
 theorem norm_mgradient_sphereHeight_sq (v y : sphere (0 : E) 1) :
     ‖mgradient (𝓡 n) (sphereHeight v) y‖ ^ 2 = 1 - sphereHeight v y ^ 2 := by
