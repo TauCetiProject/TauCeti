@@ -10,6 +10,7 @@ public import TauCeti.CategoryTheory.Abelian.LeftDerived
 public import TauCeti.RepresentationTheory.Homological.Augmentation.Basic
 import TauCeti.Algebra.MonoidAlgebra.Eigenvector
 import TauCeti.Algebra.MonoidAlgebra.Exactness
+import TauCeti.RepresentationTheory.Homological.GroupHomology.FiniteCyclic
 import TauCeti.RepresentationTheory.OfMulAction
 
 /-!
@@ -68,6 +69,8 @@ by `-1`, the differential is `-2`, so `H₀ = ℤ / 2` and `H₁ = 0`.
 * `Rep.InfiniteCyclicGroup.injective_applyAsHom_sub`: `ρ(g) - 𝟙` is injective on `k[G]`.
 * `Rep.InfiniteCyclicGroup.shortExact_shortComplex`: the short complex is short exact.
 * `Rep.InfiniteCyclicGroup.isZero_groupHomology_add_two`: `Hₙ(G, A) = 0` for `n ≥ 2`.
+* `groupHomology.subsingleton_trivial_int_of_isCyclic_of_even`: combined with the finite cyclic
+  case, `Hᵢ(G, ℤ) = 0` for every cyclic group `G` and positive even `i`.
 
 ## References
 
@@ -200,3 +203,22 @@ def groupHomologyIso₁ (hg : ∀ x, x ∈ Subgroup.zpowers g) (hg' : ¬IsOfFinO
     ModuleCat.kernelIsoKer _
 
 end Rep.InfiniteCyclicGroup
+
+/-- **The even-degree integral homology of a cyclic group vanishes**: for a cyclic group `G`, finite
+or infinite, `Hᵢ(G, ℤ) = 0` for every positive even `i`. In degree two this says that the Schur
+multiplier of a cyclic group is trivial. -/
+theorem groupHomology.subsingleton_trivial_int_of_isCyclic_of_even {G : Type} [Group G]
+    [IsCyclic G] (i : ℕ) [NeZero i] (hi : Even i) :
+    Subsingleton (groupHomology (Rep.trivial ℤ G ℤ) i) := by
+  cases finite_or_infinite G
+  · exact Rep.FiniteCyclicGroup.subsingleton_groupHomology_trivial_int_of_even i hi
+  · let : CommGroup G := IsCyclic.commGroup
+    obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := G)
+    have hg' : ¬IsOfFinOrder g :=
+      orderOf_eq_zero_iff.1 (Infinite.orderOf_eq_zero_of_forall_mem_zpowers hg)
+    obtain ⟨n, rfl⟩ : ∃ n, i = n + 2 := ⟨i - 2, by
+      have := NeZero.ne i
+      obtain ⟨m, rfl⟩ := hi
+      omega⟩
+    exact ModuleCat.subsingleton_of_isZero
+      (Rep.InfiniteCyclicGroup.isZero_groupHomology_add_two _ hg hg' n)
