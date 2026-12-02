@@ -57,6 +57,9 @@ bases of determinantal and flag-minor algebras. For finite index types such as `
 * `Matrix.aeval_det_submatrix_mvPolynomialX` and `Matrix.aeval_det_submatrix_pow_mvPolynomialX`:
   the minors of a matrix `Z`, and of `Z ^ j`, are evaluations of minors of the generic matrix.
 * `Matrix.det_mvPolynomialX_mem_nonZeroDivisors`: the generic determinant is regular.
+* `Matrix.det_submatrix_mvPolynomialX_eq_sum_monomial`: the monomial expansion of a generic minor.
+  For the full determinant, each support exponent comes from a column permutation, so the support
+  has at most factorial size.
 * `Matrix.degree_rename_toLex_det_submatrix_mvPolynomialX`,
   `Matrix.monic_rename_toLex_det_submatrix_mvPolynomialX` and
   `Matrix.leadingTerm_rename_toLex_det_submatrix_mvPolynomialX`: for the row-major
@@ -183,6 +186,46 @@ theorem aeval_det_submatrix_pow_mvPolynomialX [Fintype n] [DecidableEq n] (Z : M
 
 end Minors
 
+section Leibniz
+
+variable {R m n ι : Type*} [CommRing R] [DecidableEq ι] [Fintype ι]
+
+/-- The determinant of a square submatrix of the generic matrix is a sum of signed monomials.
+For each column permutation, the exponent vector counts the selected variables, including
+multiplicities when the row or column selection repeats an index. -/
+theorem det_submatrix_mvPolynomialX_eq_sum_monomial (r : ι → m) (c : ι → n) :
+    ((mvPolynomialX m n R).submatrix r c).det =
+      ∑ σ : Equiv.Perm ι, ((Equiv.Perm.sign σ : ℤ) •
+        monomial (∑ i, Finsupp.single (r i, c (σ i)) 1) (1 : R)) := by
+  rw [← det_transpose, det_apply]
+  simp only [transpose_apply, submatrix_apply, mvPolynomialX_apply, Units.smul_def,
+    monomial_sum_one, X]
+
+/-- Every exponent in the support of the generic determinant is supplied by a permutation
+of the columns. -/
+theorem exists_perm_of_mem_support_det_mvPolynomialX {a : (ι × ι) →₀ ℕ}
+    (ha : a ∈ (mvPolynomialX ι ι R).det.support) :
+    ∃ σ : Equiv.Perm ι, a = ∑ i, Finsupp.single (i, σ i) 1 := by
+  classical
+  rw [← submatrix_id_id (mvPolynomialX ι ι R), det_submatrix_mvPolynomialX_eq_sum_monomial] at ha
+  obtain ⟨σ, _, hσ⟩ := mem_biUnion.mp (support_sum ha)
+  exact ⟨σ, mem_singleton.mp (support_monomial_subset (support_smul hσ))⟩
+
+/-- The generic determinant has at most one support monomial per column permutation. -/
+theorem card_support_det_mvPolynomialX_le :
+    (mvPolynomialX ι ι R).det.support.card ≤ (Fintype.card ι).factorial := by
+  classical
+  calc
+    _ ≤ (univ.image (fun σ : Equiv.Perm ι ↦ ∑ i, Finsupp.single (i, σ i) 1)).card := by
+      apply card_le_card
+      intro a ha
+      obtain ⟨σ, rfl⟩ := exists_perm_of_mem_support_det_mvPolynomialX ha
+      exact mem_image_of_mem _ (mem_univ σ)
+    _ ≤ (univ : Finset (Equiv.Perm ι)).card := card_image_le
+    _ = _ := by simp [Fintype.card_perm]
+
+end Leibniz
+
 section LeadingTerm
 
 open MonomialOrder
@@ -195,10 +238,9 @@ private theorem rename_toLex_det_submatrix_mvPolynomialX (r : ι → m) (c : ι 
     rename toLex ((mvPolynomialX m n R).submatrix r c).det =
       ∑ σ : Equiv.Perm ι, ((Equiv.Perm.sign σ : ℤ) •
         monomial (∑ i, Finsupp.single (toLex (r i, c (σ i))) 1) (1 : R)) := by
-  rw [← det_transpose, det_apply, map_sum]
+  rw [det_submatrix_mvPolynomialX_eq_sum_monomial, map_sum]
   refine Finset.sum_congr rfl fun σ _ ↦ ?_
-  rw [Units.smul_def, map_zsmul, map_prod, monomial_sum_one]
-  simp [X, rename_monomial]
+  simp [rename_monomial, Finsupp.mapDomain_finsetSum]
 
 variable [LinearOrder m] [LinearOrder n]
 
