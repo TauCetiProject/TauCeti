@@ -53,8 +53,6 @@ is a quasi-isomorphism
 
 ## Main results
 
-* `TauCeti.isHomotopyEquivTmul_pathChainPoint`: tensoring with the point chain of a Moore path is a
-  homotopy equivalence.
 * `TauCeti.markedPathEvaluation_markedLeft`, `TauCeti.markedPathEvaluation_markedRight`: the
   evaluation of the marked spaces is equivariant along the composition maps.
 * `TauCeti.TwistingChainSystem.MarkedHomotopy.quasiIso_continuationHom_moorePathHomotopyCocycle`:
@@ -76,24 +74,6 @@ open scoped NNReal
 open MulOpposite
 
 namespace TauCeti
-
-/-! ### Tensoring with the point chain of a path -/
-
-/-- **Tensoring with the point chain of a Moore path is a homotopy equivalence**: for a Moore path
-`δ` from `a` to `b` and a DG local system `𝓕` at `a`, the map `𝓕 → 𝓕 ⊗ C_*(P_{a→b} B)`,
-`m ↦ m ⊗ [δ]`, has the homotopy inverse `m ⊗ c ↦ m · ρ(c)`, where `ρ` appends the reversal of `δ`
-(`TauCeti.tensorPathChainPoint_tensorPathChainAct`,
-`TauCeti.exists_tensorPathChainAct_tensorPathChainPoint`). -/
-theorem isHomotopyEquivTmul_pathChainPoint {B : Type*} [TopologicalSpace B] {R : Type*}
-    [CommRing R] {a b : B} (𝓕 : DGRightModuleCat (loopChain_isDGAlgebra B a R))
-    (δ : MoorePathBetween B a b) :
-    IsHomotopyEquivTmul 𝓕 (pathChainBimodule B a b R) (pathChainPoint R δ) := by
-  obtain ⟨K, hK⟩ := exists_tensorPathChainAct_tensorPathChainPoint 𝓕 δ
-  refine isHomotopyEquivTmul_iff.2 ⟨tensorPathChainAct 𝓕 δ,
-    fun _ _ ht ↦ tensorPathChainAct_mem δ ht, differential_tensorPathChainAct δ,
-    ⟨K, fun m ↦ ?_⟩, tensorPathChainHomotopy 𝓕 δ, fun t ↦ ?_⟩
-  · rw [← hK, tensorPathChainPoint_apply]
-  · rw [← tensorPathChainPoint_tensorPathChainAct, tensorPathChainPoint_apply]
 
 /-! ### The evaluation of the marked spaces into Moore paths -/
 
@@ -222,12 +202,12 @@ def moorePathHomotopyCocycle (T : S.MarkedHomotopy (length_eq_add_of_eq_trans he
       exact (op_cubicalChainSumMap_smul_cubicalChainModuleLof_point _
         (q := (markedPathEvaluation he₀ he₁ hθ₀ hθ₁ H x y).comp (markStart e x y))
         (fun u ↦ markedPathEvaluation_markStart he₀ he₁ hθ₀ hθ₁ H x y u) (S.chain x y)).symm
-    -- The differential of the path chain bimodule is, by definition, the boundary of the cubical
-    -- chain module, which commutes with the identification with the direct sum of chains.
-    change cubicalChainModuleDifferential _ _ R (D x y + _) = _
-    rw [map_add, hd, zero_add, ← cubicalChainModuleEquiv_symm_differential,
-      cubicalChainDifferential_cubicalChainSumMap, T.homotopy, map_add, map_sub, map_add,
-      map_sub, hEnd, hStart, cubicalChainModuleEquiv_symm_cubicalChainSumMap_continuationChainSum
+    -- The differential of the path chain bimodule is the boundary of the cubical chain module,
+    -- which commutes with the identification with the direct sum of chains.
+    rw [pathChainBimodule_differential, map_add, hd, zero_add,
+      ← cubicalChainModuleEquiv_symm_differential, cubicalChainDifferential_cubicalChainSumMap,
+      T.homotopy, map_add, map_sub, map_add, map_sub, hEnd, hStart,
+      cubicalChainModuleEquiv_symm_cubicalChainSumMap_continuationChainSum
         (markedPathEvaluation_markedLeft he₀ he₁ he hθ₀ hθ₁ H x · y)
         (markedPathEvaluation_markedRight he₀ he₁ he hθ₀ hθ₁ H x · y)]
     simp only [mooreTwistingCocycle_m, smul_add, Finset.sum_add_distrib, hl, hr]

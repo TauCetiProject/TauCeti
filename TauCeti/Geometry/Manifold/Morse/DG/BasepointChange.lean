@@ -142,19 +142,6 @@ theorem barraudCorneaBasepointCocycle_ν
         T).ν x y :=
   (rfl)
 
-/-- The diagonal entry of the continuation cocycle of a homotopy of collapse maps onto different
-points at a critical point `x` is the point chain of the track path `t ↦ H (t, x)` from `y₀` to
-`y₁`: there are no trajectories from `x` to itself. -/
-theorem barraudCorneaBasepointCocycle_ν_self
-    (T : S.MarkedHomotopy
-      (hX.length_morseLevelPath_comp_inclusion_morseBrokenTrajectorySpaceComp hf hdense hc))
-    (x : criticalPoints 𝓘(ℝ, E) f) :
-    (hX.barraudCorneaBasepointCocycle hf hdense hθ₀ hθ₁ hc H T).ν x x =
-      pathChainPoint R (H.mooreTrackPath (hθ₀ x) (hθ₁ x)) := by
-  rw [barraudCorneaBasepointCocycle_ν]
-  exact TwistingChainSystem.MarkedHomotopy.moorePathHomotopyCocycle_ν_self _ _ _ hθ₀ hθ₁ H T
-    (Set.isEmpty_coe_sort.2 (hX.morseBrokenTrajectorySpace_self (c := c) x))
-
 end Cocycle
 
 /-! ### Changing the basepoint -/
@@ -197,17 +184,17 @@ theorem quasiIso_dgMorseComplexBasepointHom (hMS : hX.IsMorseSmale)
     (T : S.MarkedHomotopy
       (hX.length_morseLevelPath_comp_inclusion_morseBrokenTrajectorySpaceComp hf hdense hc))
     (𝓕 : DGLocalSystem.{max u v} Y y₀ R) :
-    QuasiIso (hX.dgMorseComplexBasepointHom hf hdense hθ₀ hθ₁ hc H T 𝓕) := by
-  refine BimoduleContinuationCocycle.quasiIso_continuationHom_of_nonpos _ _
-    (fun _ hn ↦ cubicalChainModuleGrading_eq_bot hn) (fun x y hxy hne ↦ ?_) fun x ↦ ?_
-  · have hM : IsEmpty (hX.morseBrokenTrajectorySpace c x y) := by
-      rw [hMS.morseBrokenTrajectorySpace_eq_empty_of_le hf (by exact_mod_cast hxy.le)]
-      infer_instance
-    rw [barraudCorneaBasepointCocycle_ν]
-    exact TwistingChainSystem.MarkedHomotopy.moorePathHomotopyCocycle_ν_eq_zero_of_ne _ _ _ hθ₀
-      hθ₁ H T hM hne
-  · rw [barraudCorneaBasepointCocycle_ν_self]
-    exact isHomotopyEquivTmul_pathChainPoint 𝓕 _
+    QuasiIso (hX.dgMorseComplexBasepointHom hf hdense hθ₀ hθ₁ hc H T 𝓕) :=
+  have hM {x y : criticalPoints 𝓘(ℝ, E) f} (hxy : manifoldMorseIndex 𝓘(ℝ, E) f x =
+      manifoldMorseIndex 𝓘(ℝ, E) f y) : IsEmpty (hX.morseBrokenTrajectorySpace c x y) := by
+    rw [hMS.morseBrokenTrajectorySpace_eq_empty_of_le hf hxy.le]
+    infer_instance
+  (BimoduleContinuationCocycle.quasiIso_continuationHom_iff_of_eq 𝓕
+    (hX.barraudCorneaCocycle_eq_mooreTwistingCocycle hf hdense hθ₀ hc S)
+    (hX.barraudCorneaCocycle_eq_mooreTwistingCocycle hf hdense hθ₁ hc S) _ _
+    (hX.barraudCorneaBasepointCocycle_ν hf hdense hθ₀ hθ₁ hc H T)).mpr
+    (TwistingChainSystem.MarkedHomotopy.quasiIso_continuationHom_moorePathHomotopyCocycle _ _ _
+      hθ₀ hθ₁ H (fun _ _ hxy ↦ hM (by exact_mod_cast hxy)) T 𝓕)
 
 /-- **The isomorphism of DG Morse homology given by a homotopy of collapse maps onto different
 points**, under the Morse–Smale condition: the map induced in each degree by the quasi-isomorphism

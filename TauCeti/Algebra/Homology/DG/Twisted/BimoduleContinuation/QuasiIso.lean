@@ -45,8 +45,6 @@ twisted cohomology.
 
 ## Main definitions
 
-* `TauCeti.IsHomotopyEquivTmul M N n`: tensoring with `n : N` is a homotopy equivalence
-  `ℳ → ℳ ⊗_𝒜 N` of complexes over the ground ring.
 * `TauCeti.BimoduleContinuationCocycle.restrictSubcomplex`,
   `TauCeti.BimoduleContinuationCocycle.restrictQuotient`: the restrictions of a continuation
   cocycle through `N` to subcomplexes and quotient complexes.
@@ -60,6 +58,9 @@ twisted cohomology.
   along which tensoring is a homotopy equivalence, induces quasi-isomorphisms of twisted complexes.
 * `TauCeti.BimoduleContinuationCocycle.quasiIso_continuationHom_of_nonpos`: over a nonpositively
   graded bimodule, it suffices that the cocycle vanishes between distinct generators of equal index.
+* `TauCeti.BimoduleContinuationCocycle.quasiIso_continuationHom_iff_of_eq`: being a
+  quasi-isomorphism transfers between continuation maps of cocycles with equal entries and equal
+  twisting cocycles.
 
 ## References
 
@@ -82,31 +83,6 @@ variable {R : Type uR} {A : Type uA} {B : Type uB}
   {𝒜 : ℤ → Submodule R A} {ℬ : ℤ → Submodule R B} [GradedAlgebra 𝒜] [GradedAlgebra ℬ]
   {dA : A →ₗ[R] A} {dB : B →ₗ[R] B} {hA : IsDGAlgebra 𝒜 dA} {hB : IsDGAlgebra ℬ dB}
   {N : DGBimoduleCat.{uR, uA, uB, uN} hA hB}
-
-/-- **Tensoring with `n` is a homotopy equivalence** `ℳ → ℳ ⊗_𝒜 N`, `m ↦ m ⊗ n`, of complexes over
-the ground ring: there is a degree-preserving map `r` back, commuting with the differentials, such
-that both composites differ from the identities by `d K + K d`. The homotopies need not be
-homogeneous. -/
-def IsHomotopyEquivTmul (M : DGRightModuleCat.{uR, uA, uM} hA)
-    (N : DGBimoduleCat.{uR, uA, uB, uN} hA hB) (n : N) : Prop :=
-  ∃ r : tensorBimoduleObj M N →ₗ[R] M,
-    (∀ k t, t ∈ (tensorBimoduleObj M N).grading k → r t ∈ M.grading k) ∧
-    (∀ t, M.differential (r t) = r ((tensorBimoduleObj M N).differential t)) ∧
-    (∃ K : M →ₗ[R] M, ∀ m, r (tmul R A m n) = m + M.differential (K m) + K (M.differential m)) ∧
-    ∃ K' : tensorBimoduleObj M N →ₗ[R] tensorBimoduleObj M N, ∀ t,
-      tmul R A (r t) n = t + (tensorBimoduleObj M N).differential (K' t) +
-        K' ((tensorBimoduleObj M N).differential t)
-
-/-- Unfold `TauCeti.IsHomotopyEquivTmul`. -/
-theorem isHomotopyEquivTmul_iff {M : DGRightModuleCat.{uR, uA, uM} hA} {n : N} :
-    IsHomotopyEquivTmul M N n ↔ ∃ r : tensorBimoduleObj M N →ₗ[R] M,
-      (∀ k t, t ∈ (tensorBimoduleObj M N).grading k → r t ∈ M.grading k) ∧
-      (∀ t, M.differential (r t) = r ((tensorBimoduleObj M N).differential t)) ∧
-      (∃ K : M →ₗ[R] M, ∀ m, r (tmul R A m n) = m + M.differential (K m) + K (M.differential m)) ∧
-      ∃ K' : tensorBimoduleObj M N →ₗ[R] tensorBimoduleObj M N, ∀ t,
-        tmul R A (r t) n = t + (tensorBimoduleObj M N).differential (K' t) +
-          K' ((tensorBimoduleObj M N).differential t) :=
-  Iff.rfl
 
 namespace BimoduleContinuationCocycle
 
@@ -271,22 +247,6 @@ variable {P : Type uP} [Fintype P] [Subsingleton P] {ind : P → ℤ}
   {mP : TwistingCocycle 𝒜 dA P ind} {mQ : TwistingCocycle ℬ dB P ind}
   (M : DGRightModuleCat.{uR, uA, max uM uN} hA)
 
-omit [GradedAlgebra 𝒜] in
-/-- On at most one generator a twisting cocycle vanishes, by one-sidedness. -/
-private theorem m_eq_zero_of_subsingleton (m : TwistingCocycle 𝒜 dA P ind) (x y : P) :
-    m.m x y = 0 :=
-  m.one_sided x y (congrArg ind (Subsingleton.elim x y)).le
-
-omit [GradedAlgebra 𝒜] in
-/-- On at most one generator the twisted differential is the differential of the coefficients,
-applied pointwise. -/
-private theorem twistedDifferential_of_subsingleton {L : Type*} [AddCommGroup L] [Module R L]
-    [Module Aᵐᵒᵖ L] [SMulCommClass R Aᵐᵒᵖ L] {ℒ : ℤ → Submodule R L} [DirectSum.Decomposition ℒ]
-    (m : TwistingCocycle 𝒜 dA P ind) (dL : L →ₗ[R] L) (g : P → L) :
-    twistedDifferential m.m ℒ dL g = fun p ↦ dL (g p) := by
-  funext p
-  simp [twistedDifferential_apply, m_eq_zero_of_subsingleton]
-
 /-- On one generator, `Ψ (α ⊗ x) = (α ⊗ ν x x) ⊗ x`. -/
 private theorem bimoduleContinuationMap_apply_of_subsingleton
     (ν : BimoduleContinuationCocycle mP mQ N) (f : P → M) (p : P) :
@@ -312,7 +272,7 @@ private theorem exists_d_eq_sub_continuationHom_f_of_subsingleton
     (tensorBimoduleObj M N).isDGRightModule n y : P → tensorBimoduleObj M N)
   have hdg : ∀ p, (tensorBimoduleObj M N).differential (g p) = 0 := fun p ↦ by
     have := (twistedCochainComplex_d_eq_zero_iff _ _ _ rfl y).1 hy
-    rw [twistedDifferential_of_subsingleton] at this
+    rw [TwistingCocycle.twistedDifferential_of_subsingleton] at this
     exact congrFun this p
   refine ⟨(twistedCochainComplexXEquiv mP.mem_graded mP.twisting M.isDGRightModule n).symm
     ⟨fun p ↦ r p (g p), (mem_twistedTotalGrading_iff).2 fun p ↦
@@ -320,13 +280,13 @@ private theorem exists_d_eq_sub_continuationHom_f_of_subsingleton
         (twistedCochainComplexXEquiv mQ.mem_graded mQ.twisting
           (tensorBimoduleObj M N).isDGRightModule n y).property p)⟩, ?_, ?_⟩
   · rw [twistedCochainComplex_d_eq_zero_iff _ _ _ rfl, LinearEquiv.apply_symm_apply,
-      twistedDifferential_of_subsingleton]
+      TwistingCocycle.twistedDifferential_of_subsingleton]
     funext p
     simp [hdr, hdg]
   · refine LinearMap.mem_range.1 (mem_range_twistedCochainComplex_d_of_twistedDifferential_eq
       _ _ _ (sub_add_cancel n 1) _ (v := fun p ↦ -K' p (g p)) ?_)
-    rw [twistedDifferential_of_subsingleton, map_sub, Submodule.coe_sub, continuationHom_f_apply,
-      LinearEquiv.apply_symm_apply]
+    rw [TwistingCocycle.twistedDifferential_of_subsingleton, map_sub, Submodule.coe_sub,
+      continuationHom_f_apply, LinearEquiv.apply_symm_apply]
     funext p
     rw [Pi.sub_apply, bimoduleContinuationMap_apply_of_subsingleton, hK', hdg, map_zero, add_zero,
       map_neg]
@@ -351,7 +311,7 @@ private theorem exists_d_eq_of_continuationHom_f_eq_d_of_subsingleton
     (tensorBimoduleObj M N).isDGRightModule (n - 1) b : P → tensorBimoduleObj M N)
   have hdf : ∀ p, M.differential (f p) = 0 := fun p ↦ by
     have := (twistedCochainComplex_d_eq_zero_iff _ _ _ rfl x).1 hx
-    rw [twistedDifferential_of_subsingleton] at this
+    rw [TwistingCocycle.twistedDifferential_of_subsingleton] at this
     exact congrFun this p
   have hdg : ∀ p, (tensorBimoduleObj M N).differential (g p) = tmul R A (f p) (ν.ν p p) :=
     fun p ↦ by
@@ -359,11 +319,11 @@ private theorem exists_d_eq_of_continuationHom_f_eq_d_of_subsingleton
         (tensorBimoduleObj M N).isDGRightModule n z : P → tensorBimoduleObj M N) p) hb
       simp only at this
       rwa [twistedCochainComplexXEquiv_d_of_add_one_eq _ _ _ (sub_add_cancel n 1),
-        twistedDifferential_of_subsingleton, continuationHom_f_apply,
+        TwistingCocycle.twistedDifferential_of_subsingleton, continuationHom_f_apply,
         bimoduleContinuationMap_apply_of_subsingleton] at this
   refine LinearMap.mem_range.1 (mem_range_twistedCochainComplex_d_of_twistedDifferential_eq
     _ _ _ (sub_add_cancel n 1) _ (v := fun p ↦ r p (g p) - K p (f p)) ?_)
-  rw [twistedDifferential_of_subsingleton]
+  rw [TwistingCocycle.twistedDifferential_of_subsingleton]
   funext p
   rw [map_sub, hdr, hdg, hK, hdf, map_zero, add_zero, add_sub_cancel_right]
 
@@ -456,6 +416,16 @@ theorem quasiIso_continuationHom_of_nonpos (ν : BimoduleContinuationCocycle mP 
     (hdiag : ∀ x, IsHomotopyEquivTmul M N (ν.ν x x)) : QuasiIso (ν.continuationHom M) :=
   ν.quasiIso_continuationHom M (fun x y hxy hne ↦ hxy.lt_or_eq.elim
     (fun hlt ↦ ν.ν_eq_zero_of_lt_of_nonpos hN hlt) (fun heq ↦ hν x y heq hne)) hdiag
+
+/-- Being a quasi-isomorphism transfers between the continuation maps of continuation cocycles
+through `N` with equal entries, between equal twisting cocycles. -/
+theorem quasiIso_continuationHom_iff_of_eq {Q : Type uP} [Fintype Q] {indQ : Q → ℤ}
+    {mQ mQ' : TwistingCocycle ℬ dB Q indQ} {mP' : TwistingCocycle 𝒜 dA P ind} (hP : mP = mP')
+    (hQ : mQ = mQ') (ν : BimoduleContinuationCocycle mP mQ N)
+    (ν' : BimoduleContinuationCocycle mP' mQ' N) (hν : ∀ x y, ν.ν x y = ν'.ν x y) :
+    QuasiIso (ν.continuationHom M) ↔ QuasiIso (ν'.continuationHom M) := by
+  subst hP hQ
+  rw [BimoduleContinuationCocycle.ext hν]
 
 end BimoduleContinuationCocycle
 

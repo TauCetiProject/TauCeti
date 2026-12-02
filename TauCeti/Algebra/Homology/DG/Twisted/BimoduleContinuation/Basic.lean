@@ -73,29 +73,6 @@ variable {R : Type uR} {A : Type uA} {B : Type uB}
   {dA : A →ₗ[R] A} {dB : B →ₗ[R] B} {hA : IsDGAlgebra 𝒜 dA} {hB : IsDGAlgebra ℬ dB}
   {P : Type uP} {Q : Type uP} {ind : P → ℤ} {indQ : Q → ℤ} [Fintype P]
 
-/-! ### The right action on the tensor product -/
-
-section Instances
-
-variable (M : DGRightModuleCat.{uR, uA, uM} hA) (N : DGBimoduleCat.{uR, uA, uB, uN} hA hB)
-
-/-- The right action of `ℬ` on `ℳ ⊗_𝒜 N`, which instance search does not see through the carrier of
-the bundled tensor product. -/
-noncomputable instance : Module Bᵐᵒᵖ (tensorBimoduleObj M N) := (tensorBimoduleObj M N).moduleOp
-
-/-- The ground ring acts compatibly with the right action of `ℬ` on `ℳ ⊗_𝒜 N`. -/
-instance : IsScalarTower R Bᵐᵒᵖ (tensorBimoduleObj M N) := (tensorBimoduleObj M N).scalarTower
-
-/-- The right action of `ℬ` on `ℳ ⊗_𝒜 N` commutes with the ground ring. -/
-instance : SMulCommClass R Bᵐᵒᵖ (tensorBimoduleObj M N) := IsScalarTower.to_smulCommClass
-
-/-- The right action of `ℬ` on `ℳ ⊗_𝒜 N` is graded. -/
-instance : SetLike.GradedSMul (InternalGrading.ofDecomposition ℬ).opposite.piece
-    (tensorBimoduleObj M N).grading :=
-  (tensorBimoduleObj M N).gradedSMul
-
-end Instances
-
 /-! ### The map of a matrix with entries in a bimodule -/
 
 section Map
