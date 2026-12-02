@@ -25,8 +25,9 @@ coordinates has norm at most `√2 * ‖v‖` (`PiLp.norm_sub_le_sqrt_two_mul_no
 `v ↦ v i - v j` is `√2`-Lipschitz (`PiLp.lipschitzWith_apply_sub_apply`). A vector with a
 coordinate of positive norm has positive `Lᵖ` norm for every `p`
 (`PiLp.norm_pos_of_norm_apply_pos`), and for
-`0 < q < ∞` rescaling a nonnegative family `c` to `(‖c‖_q (c i / ‖c‖_q) ^ (q / p))_i` moves it
-from `ℓ^q` to `ℓ^p` without changing its norm (`PiLp.norm_toLp_mul_div_rpow`).
+`0 < q < ∞` and `p ≠ 0`, rescaling a nonnegative family `c` to
+`(‖c‖_q (c i / ‖c‖_q) ^ (q / p))_i` moves it from `ℓ^q` to `ℓ^p` without changing its norm
+(`PiLp.norm_toLp_mul_div_rpow`).
 
 For `p ≥ 1`, the `Lᵖ` distance dominates the sup distance. In the other direction, the `L²`
 distance is at most the square root of the number of coordinates times the sup distance.
