@@ -176,13 +176,12 @@ theorem toAddSubgroup_kostantForm_eq_closure_rankOneKostantMonomial {r : ℕ}
   · apply (AddSubgroup.closure_le _).mpr
     rintro _ ⟨a, t, ht, c, rfl⟩
     rw [← Subring.mem_toAddSubgroup, hC] at ht
-    induction ht using AddSubgroup.closure_induction with
-    | mem t ht =>
-        obtain ⟨b, rfl⟩ := ht
-        exact AddSubgroup.subset_closure ⟨a, b, c, rfl⟩
-    | zero => simp
-    | add x y _ _ hx hy => simpa only [mul_add, add_mul, SetLike.mem_coe] using add_mem hx hy
-    | neg x _ hx => simpa only [mul_neg, neg_mul, SetLike.mem_coe] using neg_mem hx
+    refine ((AddSubgroup.closure_le
+      ((AddSubgroup.closure _).comap
+        ((AddMonoidHom.mulRight (dividedPower c (ι e))).comp
+          (AddMonoidHom.mulLeft (dividedPower a (ι f)))))).2 ?_) ht
+    rintro _ ⟨b, rfl⟩
+    exact AddSubgroup.subset_closure ⟨a, b, c, rfl⟩
   · apply (AddSubgroup.closure_le _).mpr
     rintro _ ⟨a, b, c, rfl⟩
     apply collected_mem

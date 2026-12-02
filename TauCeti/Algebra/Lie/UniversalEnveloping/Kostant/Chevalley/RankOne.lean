@@ -35,20 +35,14 @@ open scoped TensorProduct
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [Finite ι]
 variable {P : RootPairing ι ℤ X Y} (c : P.ChevalleyConstants) {r : ℕ}
 
-private noncomputable def rankOneIndices (s : Fin 2 ≃ ι) : Fin (r + 2) ≃ (Fin r ⊕ ι) where
-  toFun k := Fin.cases (.inr (s 0))
-    (Fin.lastCases (.inr (s 1)) fun j => .inl j) k
-  invFun k := k.elim (fun j => j.castSucc.succ)
-    (fun i => if s.symm i = 0 then 0 else Fin.last (r + 1))
-  left_inv k := by
-    refine Fin.cases ?_ (fun j => ?_) k
-    · simp
-    · refine Fin.lastCases ?_ (fun j => ?_) j <;> simp [← Fin.succ_last]
-  right_inv k := by
-    rcases k with j | i
-    · simp
-    · obtain ⟨j, rfl⟩ := s.surjective i
-      fin_cases j <;> simp [← Fin.succ_last]
+private noncomputable def rankOneIndices (s : Fin 2 ≃ ι) : Fin (r + 2) ≃ (Fin r ⊕ ι) :=
+  (finCongr (by omega : r + 2 = 1 + (r + 1))).trans <|
+    finSumFinEquiv.symm.trans <|
+      ((Equiv.refl (Fin 1)).sumCongr (finSumFinEquiv.symm : Fin (r + 1) ≃ _)).trans <|
+        (Equiv.sumAssoc (Fin 1) (Fin r) (Fin 1)).symm.trans <|
+          ((Equiv.sumComm (Fin 1) (Fin r)).sumCongr (Equiv.refl (Fin 1))).trans <|
+            (Equiv.sumAssoc (Fin r) (Fin 1) (Fin 1)).trans <|
+              (Equiv.refl (Fin r)).sumCongr (finSumFinEquiv.trans s)
 
 /-- The scalar-extended Chevalley basis in lowering, full cocharacter basis, raising order.
 The root enumeration labels the lowering root by `0` and the raising root by `1`. -/
@@ -59,17 +53,20 @@ private noncomputable def rankOneLieBasis (bY : Basis (Fin r) ℤ Y) (s : Fin 2 
 @[simp]
 private theorem rankOneLieBasis_zero (bY : Basis (Fin r) ℤ Y) (s : Fin 2 ≃ ι) :
     rankOneLieBasis c bY s 0 = 1 ⊗ₜ[ℤ] root c (s 0) := by
-  simp [rankOneLieBasis, rankOneIndices]
+  simp [rankOneLieBasis, rankOneIndices, finSumFinEquiv, Equiv.sumAssoc, Fin.addCases,
+    Fin.castLT, Fin.subNat, Fin.castAdd]
 
 @[simp]
 private theorem rankOneLieBasis_middle (bY : Basis (Fin r) ℤ Y) (s : Fin 2 ≃ ι) (j : Fin r) :
     rankOneLieBasis c bY s j.castSucc.succ = 1 ⊗ₜ[ℤ] cartan c (bY j) := by
-  simp [rankOneLieBasis, rankOneIndices]
+  simp [rankOneLieBasis, rankOneIndices, finSumFinEquiv, Equiv.sumAssoc, Fin.addCases,
+    Fin.castLT, Fin.subNat, Fin.castAdd]
 
 @[simp]
 private theorem rankOneLieBasis_last (bY : Basis (Fin r) ℤ Y) (s : Fin 2 ≃ ι) :
     rankOneLieBasis c bY s (Fin.last (r + 1)) = 1 ⊗ₜ[ℤ] root c (s 1) := by
-  simp [rankOneLieBasis, rankOneIndices, ← Fin.succ_last]
+  simp [rankOneLieBasis, rankOneIndices, finSumFinEquiv, Equiv.sumAssoc, Fin.addCases,
+    Fin.castLT, Fin.subNat, Fin.castAdd, ← Fin.succ_last]
 
 open TauCeti.UniversalEnvelopingAlgebra
 
@@ -151,29 +148,24 @@ theorem mem_kostantForm_iff_existsUnique_rankOneKostantMonomial
         a.sum (fun p z => z • rankOneKostantMonomial
           (fun j => (1 : ℚ) ⊗ₜ[ℤ] cartan c (bY j))
           (1 ⊗ₜ[ℤ] root c (s 1)) (1 ⊗ₜ[ℤ] root c (s 0)) p.1.1 p.1.2 p.2) = x := by
-  have h :=
-    (rankOneLieBasis c bY s).toAddSubgroup_kostantForm_eq_closure_range_rankOneKostantRationalBasis
-    ((1 : ℚ) ⊗ₜ[ℤ] cartan c (P.coroot (s 1)))
-    (fun j => P.toLinearMap (P.root (s 1)) (bY j))
-    (by simpa only [rankOneLieBasis_middle] using
-      fun i j => tmul_cartan_lie_tmul_cartan c (bY i) (bY j))
-    (by simpa only [rankOneLieBasis_middle] using
-      tmul_cartan_mem_span_tmul_cartan_basis c bY (P.coroot (s 1)))
-    (by simpa only [rankOneLieBasis_last, rankOneLieBasis_zero, hs] using
-      tmul_root_lie_tmul_root_reflectionPerm c (s 1))
-    (by simpa only [rankOneLieBasis_last] using tmul_cartan_coroot_lie_tmul_root c (s 1))
-    (by simpa only [rankOneLieBasis_zero, hs] using
-      tmul_cartan_coroot_lie_tmul_root_reflectionPerm c (s 1))
-    (by intro j; simp [LieAlgebra.ExtendScalars.bracket_tmul, TensorProduct.tmul_smul])
-    (by intro j; simp [hs, LieAlgebra.ExtendScalars.bracket_tmul, TensorProduct.tmul_neg,
-      TensorProduct.tmul_smul])
-  simp only [rankOneLieBasis_last, rankOneLieBasis_zero, rankOneLieBasis_middle,
-    rankOneForm_eq c bY s] at h
-  rw [← Subring.mem_toAddSubgroup, h,
-    ← Submodule.span_int_eq_addSubgroupClosure, Submodule.mem_toAddSubgroup]
-  simpa only [rankOneLieBasis_rankOneKostantRationalBasis_apply] using
-      LinearIndependent.mem_span_range_iff_existsUnique
-        ((rankOneLieBasis c bY s).rankOneKostantRationalBasis.linearIndependent.restrict_scalars'
-          ℤ) x
+  let b := rankOneKostantBasis c bY s hs
+  have hcoe (a : ((ℕ × (Fin r → ℕ)) × ℕ) →₀ ℤ) :
+      (Finsupp.linearCombination ℤ b a :
+        _root_.UniversalEnvelopingAlgebra ℚ (ℚ ⊗[ℤ] ChevalleyLieAlgebra c)) =
+        a.sum (fun p z => z • rankOneKostantMonomial
+          (fun j => (1 : ℚ) ⊗ₜ[ℤ] cartan c (bY j))
+          (1 ⊗ₜ[ℤ] root c (s 1)) (1 ⊗ₜ[ℤ] root c (s 0)) p.1.1 p.1.2 p.2) := by
+    simp [Finsupp.linearCombination_apply, Finsupp.sum, b]
+  constructor
+  · intro hx
+    refine ⟨b.repr ⟨x, hx⟩, ?_, ?_⟩
+    · simpa only [hcoe] using congrArg Subtype.val (b.linearCombination_repr ⟨x, hx⟩)
+    · intro a ha
+      apply b.repr.symm.injective
+      apply Subtype.ext
+      simpa only [b.repr_symm_apply, hcoe, b.linearCombination_repr] using ha
+  · rintro ⟨a, ha, _⟩
+    rw [← ha, ← hcoe]
+    exact (Finsupp.linearCombination ℤ b a).property
 
 end RootPairing.ChevalleyLieAlgebra

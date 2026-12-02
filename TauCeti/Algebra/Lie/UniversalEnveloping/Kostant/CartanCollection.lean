@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Form
+public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Antipode
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Commutation
 public import TauCeti.Algebra.Ring.Subgroup
 public import Mathlib.Algebra.Ring.Subring.MulOpposite
@@ -89,29 +89,27 @@ theorem exists_mem_closure_kostantCartanGenerators_dividedPower_mul_eq
     ∃ t' ∈ Subring.closure (kostantCartanGenerators h), Associative.dividedPower n
       (_root_.UniversalEnvelopingAlgebra.ι ℚ x) * t = t' * Associative.dividedPower n
         (_root_.UniversalEnvelopingAlgebra.ι ℚ x) := by
-  induction ht using Subring.closure_induction with
-  | mem t ht =>
-      obtain ⟨j, m, rfl⟩ := mem_kostantCartanGenerators_iff.mp ht
-      refine ⟨Ring.choose (_root_.UniversalEnvelopingAlgebra.ι ℚ (h j) - ((n * w j : ℤ) : U)) m, ?_,
-        dividedPower_ι_mul_ringChoose_ι (hw j) m n⟩
-      simpa only [sub_eq_add_neg, ← Int.cast_neg] using
-        Ring.choose_add_intCast_mem (fun k _ =>
-          Subring.subset_closure (ringChoose_mem_kostantCartanGenerators h j k))
-          (-(n * w j))
-  | zero => exact ⟨0, zero_mem _, by simp⟩
-  | one => exact ⟨1, one_mem _, by simp⟩
-  | add a b _ _ ha hb =>
-      obtain ⟨a', ha', hea⟩ := ha
-      obtain ⟨b', hb', heb⟩ := hb
-      exact ⟨a' + b', add_mem ha' hb', by simp only [mul_add, add_mul, hea, heb]⟩
-  | neg a _ ha =>
-      obtain ⟨a', ha', hea⟩ := ha
-      exact ⟨-a', neg_mem ha', by simp only [mul_neg, neg_mul, hea]⟩
-  | mul a b _ _ ha hb =>
-      obtain ⟨a', ha', hea⟩ := ha
-      obtain ⟨b', hb', heb⟩ := hb
-      exact ⟨a' * b', mul_mem ha' hb', by
-        rw [← mul_assoc, hea, mul_assoc, heb, ← mul_assoc]⟩
+  have hform : kostantForm (fun i : Empty => i.elim) h =
+      Subring.closure (kostantCartanGenerators h) := by
+    have hroot : kostantRootGenerators (fun i : Empty => (i.elim : L)) = ∅ := by
+      ext u
+      simp
+    rw [kostantForm_def, hroot, Set.empty_union]
+  have hstable {a : U} (ha : a ∈ Subring.closure (kostantCartanGenerators h)) :
+      _root_.UniversalEnvelopingAlgebra.antipode ℚ a ∈
+        Subring.closure (kostantCartanGenerators h) := by
+    rw [← hform] at ha ⊢
+    exact antipode_mem_kostantForm _ h ha
+  obtain ⟨t', ht', heq⟩ :=
+    exists_mem_closure_kostantCartanGenerators_mul_dividedPower_eq
+      (fun _ : Unit => -x) h (fun j _ => w j)
+      (fun j _ => by simp [hw j]) () n (hstable ht)
+  refine ⟨_root_.UniversalEnvelopingAlgebra.antipode ℚ t', hstable ht', ?_⟩
+  simpa only [_root_.UniversalEnvelopingAlgebra.antipode_mul_antidistrib,
+    _root_.UniversalEnvelopingAlgebra.antipode_dividedPower,
+    _root_.UniversalEnvelopingAlgebra.antipode_ι, map_neg, neg_neg,
+    _root_.UniversalEnvelopingAlgebra.antipode_antipode] using
+    congrArg (_root_.UniversalEnvelopingAlgebra.antipode ℚ) heq
 
 /-- **Integral root–Cartan collection.** If every root vector has integral weight under every
 Cartan vector, the Kostant form is exactly the integer span of products from its root and Cartan
