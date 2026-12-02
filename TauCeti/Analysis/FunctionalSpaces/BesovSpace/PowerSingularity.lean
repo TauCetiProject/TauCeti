@@ -127,11 +127,13 @@ private theorem exists_integrable_and_integral_norm_sub_rpow_mul_norm_fourierInv
   have hgc : 0 ≤ ∫ y, g y := integral_nonneg fun y ↦ by positivity
   have hpow : c ^ a = 2 ^ (a * j) := by
     rw [mul_comm, Real.rpow_mul zero_le_two, Real.rpow_natCast]
+  -- The Jacobian `|c ^ n|⁻¹` of `t ↦ c t` cancels the factor `c ^ n` of the dilated kernel.
+  have hint : ∫ t, c ^ a * c ^ finrank ℝ E * g (c • t) = c ^ a * ∫ y, g y := by
+    rw [integral_const_mul, Measure.integral_comp_smul]
+    simp only [smul_eq_mul, abs_inv, abs_pow, abs_of_pos hc]
+    field_simp
   refine ⟨heq ▸ (hg.comp_smul hc.ne').const_mul _, ?_⟩
-  rw [heq, integral_const_mul, Measure.integral_comp_smul]
-  simp only [smul_eq_mul, abs_inv, abs_pow, abs_of_pos hc]
-  field_simp
-  rw [hpow]
+  rw [heq, hint, hpow]
   calc (2 : ℝ) ^ (a * j) * ∫ y, g y ≤ 2 ^ (a * j) * max M₀ M₁ := by
         gcongr; exact hgM.trans (le_max_right _ _)
     _ ≤ 2 ^ (a * (j + 1 : ℕ)) * max M₀ M₁ := by
