@@ -14,7 +14,8 @@ public import TauCeti.RingTheory.MvPowerSeries.Rename
 formal group law over a commutative ring. The axioms use `MvPowerSeries.subst`
 for composition and `MvPowerSeries.rename` to place the inner laws in the
 appropriate variable blocks for associativity. Use `FormalLieGroup.hasSubst_law` and
-`FormalLieGroup.law_assoc'` to compose laws, and `FormalLieGroup.coeff_single_inl_law` and
+`FormalLieGroup.law_assoc'` to compose laws, `FormalLieGroup.law_medial` to interchange
+two pairs of inputs, and `FormalLieGroup.coeff_single_inl_law` and
 `FormalLieGroup.coeff_single_inr_law` to read off the linear part `X + Y`.
 
 The substituted laws extend the one-dimensional API in Mathlib:
@@ -166,6 +167,32 @@ theorem law_assoc' {f g h : Fin F.dimension → MvPowerSeries σ R}
   have hassoc : (F.law i).subst left = (F.law i).subst right := F.law_assoc i
   simpa only [subst_comp_subst_apply hl ha, subst_comp_subst_apply hr ha, hleft, hright]
     using congrArg (subst a) hassoc
+
+/-- The interchange identity for `F.law` on four inputs satisfying `HasSubst`. -/
+theorem law_medial {f g h k : Fin F.dimension → MvPowerSeries σ R}
+    (hf : HasSubst f) (hg : HasSubst g) (hh : HasSubst h) (hk : HasSubst k)
+    (i : Fin F.dimension) :
+    (F.law i).subst (Sum.elim (fun j ↦ (F.law j).subst (Sum.elim f g))
+      (fun j ↦ (F.law j).subst (Sum.elim h k))) =
+    (F.law i).subst (Sum.elim (fun j ↦ (F.law j).subst (Sum.elim f h))
+      (fun j ↦ (F.law j).subst (Sum.elim g k))) := by
+  let op (a b : Fin F.dimension → MvPowerSeries σ R) j :=
+    (F.law j).subst (Sum.elim a b)
+  have hs {a b : Fin F.dimension → MvPowerSeries σ R} (ha : HasSubst a) (hb : HasSubst b) :
+      HasSubst (op a b) := by
+    simpa only [op, substAlgHom_apply] using F.hasSubst_law.comp (ha.sumElim hb)
+  have hassoc {a b c : Fin F.dimension → MvPowerSeries σ R}
+      (ha : HasSubst a) (hb : HasSubst b) (hc : HasSubst c) :
+      op (op a b) c = op a (op b c) :=
+    funext (F.law_assoc' ha hb hc)
+  have hcomm : op g h = op h g := funext (F.law_comm' hh hg)
+  calc
+    op (op f g) (op h k) i = op f (op g (op h k)) i :=
+      F.law_assoc' hf hg (hs hh hk) i
+    _ = op f (op (op g h) k) i := by rw [← hassoc hg hh hk]
+    _ = op f (op (op h g) k) i := by rw [hcomm]
+    _ = op f (op h (op g k)) i := by rw [hassoc hh hg hk]
+    _ = op (op f h) (op g k) i := (F.law_assoc' hf hh (hs hg hk) i).symm
 
 end FormalLieGroup
 
