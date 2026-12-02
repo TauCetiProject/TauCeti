@@ -61,10 +61,14 @@ bundle tests is supported in `supp s × supp t`
 `TauCeti.BundleTest.isCompact_dsupport_of_forall_eq_externalTensor_left` and their second-variable
 forms). So an operator between bundle tests and bundle distributions whose kernel has proper
 support takes compactly supported values, and so does its transpose. When `M = N` and `K` is
-supported on the diagonal, as the kernel of a differential operator is, the support of
-`s ↦ K (s ⊠ t)` lies in the support of `t`
-(`TauCeti.BundleTest.dsupport_subset_tsupport_of_dsupport_subset_diagonal_left`): such an operator
-does not enlarge supports.
+supported on the diagonal, as the kernel of a differential operator is, the support of `K ∘ τ` lies
+in `C` for every `τ` as above
+(`TauCeti.BundleTest.dsupport_subset_of_tsupport_subset_of_dsupport_subset_diagonal_left`). So the
+support of `φ ↦ K (φ ⊗ ψ)` lies in the support of `ψ`, and that of `s ↦ K (s ⊠ t)` in the support
+of `t`: such an operator does not enlarge supports. The corresponding lemmas are
+`TauCeti.BundleTest.dsupport_subset_tsupport_of_dsupport_subset_diagonal_of_forall_eq_tensor_left`
+and
+`BundleTest.dsupport_subset_tsupport_of_dsupport_subset_diagonal_of_forall_eq_externalTensor_left`.
 
 These are the manifold forms of the Euclidean statements for the kernel operators
 `Distribution.kernelOperator`: `Distribution.kernelOperator_transportCLM_prodComm` (the transposed
@@ -90,9 +94,12 @@ kernel) and `Distribution.dsupport_kernelOperator_subset` (the support of an out
   `TauCeti.BundleTest.isCompact_dsupport_of_forall_eq_externalTensor_left`,
   `TauCeti.BundleTest.isCompact_dsupport_of_forall_eq_externalTensor_right`: the support bounds and
   the proper-support criterion for kernels with coefficients in vector bundles.
-* `TauCeti.BundleTest.dsupport_subset_tsupport_of_dsupport_subset_diagonal_left`,
-  `TauCeti.BundleTest.dsupport_subset_tsupport_of_dsupport_subset_diagonal_right`: kernels supported
-  on the diagonal do not enlarge supports.
+* `TauCeti.BundleTest.dsupport_subset_of_tsupport_subset_of_dsupport_subset_diagonal_left`,
+  `TauCeti.BundleTest.dsupport_subset_of_tsupport_subset_of_dsupport_subset_diagonal_right`, and
+  their forms for scalar and bundle kernels
+  `BundleTest.dsupport_subset_tsupport_of_dsupport_subset_diagonal_of_forall_eq_tensor_left`,
+  `BundleTest.dsupport_subset_tsupport_of_dsupport_subset_diagonal_of_forall_eq_externalTensor_left`
+  and their second-variable forms: kernels supported on the diagonal do not enlarge supports.
 
 ## References
 
@@ -328,6 +335,75 @@ theorem isCompact_dsupport_of_forall_eq_externalTensor_right
 
 end ExternalTensor
 
+section DiagonalOfTsupport
+
+variable [T2Space M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
+  [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] [VectorBundle ℝ F V]
+  {FZ : Type*} [NormedAddCommGroup FZ] [NormedSpace ℝ FZ]
+  {Z : M × M → Type*} [∀ z, AddCommGroup (Z z)] [∀ z, Module ℝ (Z z)] [∀ z, TopologicalSpace (Z z)]
+  [TopologicalSpace (TotalSpace FZ Z)] [FiberBundle FZ Z] [VectorBundle ℝ FZ Z]
+  [ContMDiffVectorBundle ∞ FZ Z (I.prod I)]
+  {G : Type*} [AddCommMonoid G] {𝓕 : Type*} [FunLike 𝓕 (BundleTest (I.prod I) FZ Z) G]
+  [AddMonoidHomClass 𝓕 (BundleTest (I.prod I) FZ Z) G] {K : 𝓕}
+
+/-- **Kernels supported on the diagonal do not enlarge supports, for tests of a product shape.**
+Let `K` be a map on the bundle tests of `Z` over `M × M` vanishing outside its support and
+supported on the diagonal, `C ⊆ M` compact, and `τ` a map from the bundle tests of `V` over `M` to
+those of `Z` such that `τ s` is supported in `supp s × C` for every `s`. Then the support of
+`T = K ∘ τ` lies in `C`. -/
+theorem dsupport_subset_of_tsupport_subset_of_dsupport_subset_diagonal_left
+    (hK : dsupport K ⊆ diagonal M) {C : Set M} (hC : IsCompact C)
+    {τ : BundleTest I F V → BundleTest (I.prod I) FZ Z} {T : BundleTest I F V → G}
+    (hτ : ∀ s, closure {z | τ s z ≠ 0} ⊆ closure {x | s x ≠ 0} ×ˢ C) (hT : ∀ s, T s = K (τ s)) :
+    dsupport T ⊆ C := by
+  refine (dsupport_subset_image_fst_of_tsupport_subset hC hτ hT).trans ?_
+  rintro _ ⟨z, ⟨hzK, -, hz⟩, rfl⟩
+  rwa [mem_diagonal_iff.1 (hK hzK)]
+
+/-- **Kernels supported on the diagonal do not enlarge supports, for tests of a product shape,
+second variable.** Let `K` be a map on the bundle tests of `Z` over `M × M` vanishing outside its
+support and supported on the diagonal, `C ⊆ M` compact, and `τ` a map from the bundle tests of `V`
+over `M` to those of `Z` such that `τ t` is supported in `C × supp t` for every `t`. Then the
+support of `T = K ∘ τ` lies in `C`. -/
+theorem dsupport_subset_of_tsupport_subset_of_dsupport_subset_diagonal_right
+    (hK : dsupport K ⊆ diagonal M) {C : Set M} (hC : IsCompact C)
+    {τ : BundleTest I F V → BundleTest (I.prod I) FZ Z} {T : BundleTest I F V → G}
+    (hτ : ∀ t, closure {z | τ t z ≠ 0} ⊆ C ×ˢ closure {x | t x ≠ 0}) (hT : ∀ t, T t = K (τ t)) :
+    dsupport T ⊆ C := by
+  refine (dsupport_subset_image_snd_of_tsupport_subset hC hτ hT).trans ?_
+  rintro _ ⟨z, ⟨hzK, hz, -⟩, rfl⟩
+  rwa [← mem_diagonal_iff.1 (hK hzK)]
+
+end DiagonalOfTsupport
+
+/-- **Kernels supported on the diagonal do not enlarge supports.** If a map `K` on the scalar tests
+on `M × M` is supported on the diagonal, then for every scalar test `ψ` on `M` the map
+`φ ↦ K (φ ⊗ ψ)` is supported in the support of `ψ`. -/
+theorem dsupport_subset_tsupport_of_dsupport_subset_diagonal_of_forall_eq_tensor_left [T2Space M]
+    {G : Type*} [AddCommMonoid G] {𝓕 : Type*}
+    [FunLike 𝓕 (BundleTest (I.prod I) ℝ (Bundle.Trivial (M × M) ℝ)) G]
+    [AddMonoidHomClass 𝓕 (BundleTest (I.prod I) ℝ (Bundle.Trivial (M × M) ℝ)) G] {K : 𝓕}
+    (hK : dsupport K ⊆ diagonal M) {ψ : BundleTest I ℝ (Bundle.Trivial M ℝ)}
+    {T : BundleTest I ℝ (Bundle.Trivial M ℝ) → G} (hT : ∀ φ, T φ = K (φ.tensor ψ)) :
+    dsupport T ⊆ closure {x | ψ x ≠ 0} :=
+  dsupport_subset_of_tsupport_subset_of_dsupport_subset_diagonal_left hK ψ.isCompact_tsupport
+    (fun φ ↦ tsupport_tensor_subset φ ψ) hT
+
+/-- **Kernels supported on the diagonal do not enlarge supports, second variable.** If a map `K`
+on the scalar tests on `M × M` is supported on the diagonal, then for every scalar test `φ` on `M`
+the map `ψ ↦ K (φ ⊗ ψ)` is supported in the support of `φ`. -/
+theorem dsupport_subset_tsupport_of_dsupport_subset_diagonal_of_forall_eq_tensor_right [T2Space M]
+    {G : Type*} [AddCommMonoid G] {𝓕 : Type*}
+    [FunLike 𝓕 (BundleTest (I.prod I) ℝ (Bundle.Trivial (M × M) ℝ)) G]
+    [AddMonoidHomClass 𝓕 (BundleTest (I.prod I) ℝ (Bundle.Trivial (M × M) ℝ)) G] {K : 𝓕}
+    (hK : dsupport K ⊆ diagonal M) {φ : BundleTest I ℝ (Bundle.Trivial M ℝ)}
+    {T : BundleTest I ℝ (Bundle.Trivial M ℝ) → G} (hT : ∀ ψ, T ψ = K (φ.tensor ψ)) :
+    dsupport T ⊆ closure {x | φ x ≠ 0} :=
+  dsupport_subset_of_tsupport_subset_of_dsupport_subset_diagonal_right hK φ.isCompact_tsupport
+    (fun ψ ↦ tsupport_tensor_subset φ ψ) hT
+
 section Diagonal
 
 variable [T2Space M]
@@ -346,27 +422,25 @@ variable [T2Space M]
   [AddMonoidHomClass 𝓕 (BundleTest (I.prod I) (ProjectiveTensor ℝ F F') (ExternalTensor ℝ V W)) G]
   {K : 𝓕}
 
-/-- **Kernels supported on the diagonal do not enlarge supports.** If a map `K` on the bundle tests
-of `V ⊠ W` over `M × M` is supported on the diagonal, as the kernel of a differential operator is,
-then for every bundle test `t` of `W` the map `s ↦ K (s ⊠ t)` on the bundle tests of `V` is
-supported in the support of `t`. -/
-theorem dsupport_subset_tsupport_of_dsupport_subset_diagonal_left (hK : dsupport K ⊆ diagonal M)
-    {t : BundleTest I F' W} {T : BundleTest I F V → G} (hT : ∀ s, T s = K (s.externalTensor t)) :
-    dsupport T ⊆ closure {x | t x ≠ 0} := by
-  refine (dsupport_subset_image_fst_of_forall_eq_externalTensor hT).trans ?_
-  rintro _ ⟨z, ⟨hzK, -, hz⟩, rfl⟩
-  rwa [mem_diagonal_iff.1 (hK hzK)]
+/-- **Kernels supported on the diagonal do not enlarge supports, with coefficients in vector
+bundles.** If a map `K` on the bundle tests of `V ⊠ W` over `M × M` is supported on the diagonal,
+as the kernel of a differential operator is, then for every bundle test `t` of `W` the map
+`s ↦ K (s ⊠ t)` on the bundle tests of `V` is supported in the support of `t`. -/
+theorem dsupport_subset_tsupport_of_dsupport_subset_diagonal_of_forall_eq_externalTensor_left
+    (hK : dsupport K ⊆ diagonal M) {t : BundleTest I F' W} {T : BundleTest I F V → G}
+    (hT : ∀ s, T s = K (s.externalTensor t)) : dsupport T ⊆ closure {x | t x ≠ 0} :=
+  dsupport_subset_of_tsupport_subset_of_dsupport_subset_diagonal_left hK t.isCompact_tsupport
+    (fun s ↦ tsupport_externalTensor_subset s t) hT
 
-/-- **Kernels supported on the diagonal do not enlarge supports, second variable.** If a map `K` on
-the bundle tests of `V ⊠ W` over `M × M` is supported on the diagonal, then for every bundle test
-`s` of `V` the map `t ↦ K (s ⊠ t)` on the bundle tests of `W` is supported in the support of
-`s`. -/
-theorem dsupport_subset_tsupport_of_dsupport_subset_diagonal_right (hK : dsupport K ⊆ diagonal M)
-    {s : BundleTest I F V} {T : BundleTest I F' W → G} (hT : ∀ t, T t = K (s.externalTensor t)) :
-    dsupport T ⊆ closure {x | s x ≠ 0} := by
-  refine (dsupport_subset_image_snd_of_forall_eq_externalTensor hT).trans ?_
-  rintro _ ⟨z, ⟨hzK, hz, -⟩, rfl⟩
-  rwa [← mem_diagonal_iff.1 (hK hzK)]
+/-- **Kernels supported on the diagonal do not enlarge supports, with coefficients in vector
+bundles, second variable.** If a map `K` on the bundle tests of `V ⊠ W` over `M × M` is supported
+on the diagonal, then for every bundle test `s` of `V` the map `t ↦ K (s ⊠ t)` on the bundle tests
+of `W` is supported in the support of `s`. -/
+theorem dsupport_subset_tsupport_of_dsupport_subset_diagonal_of_forall_eq_externalTensor_right
+    (hK : dsupport K ⊆ diagonal M) {s : BundleTest I F V} {T : BundleTest I F' W → G}
+    (hT : ∀ t, T t = K (s.externalTensor t)) : dsupport T ⊆ closure {x | s x ≠ 0} :=
+  dsupport_subset_of_tsupport_subset_of_dsupport_subset_diagonal_right hK s.isCompact_tsupport
+    (fun t ↦ tsupport_externalTensor_subset s t) hT
 
 end Diagonal
 
