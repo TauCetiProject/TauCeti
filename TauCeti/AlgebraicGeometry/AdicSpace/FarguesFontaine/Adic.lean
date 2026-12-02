@@ -145,14 +145,16 @@ variable {P} in
 /-- The adic space `𝒴` is analytic whenever `𝒪_𝒴` is a sheaf. -/
 theorem isAnalytic_spaYAdicSpace (h : (spaYPresheaf P ϖ).IsSheaf) :
     (spaYAdicSpace P hI h).IsAnalytic := by
-  rw [AdicSpace.isAnalytic_iff_analyticPoints_eq_univ, spaYAdicSpace_obj, Set.eq_univ_iff_forall]
-  intro y
-  have hy : spaYInclusion p ϖ y ∈ (spaPreAdicSpace P hI).analyticPoints := by
-    rw [analyticPoints_presentationLimitPreAdicSpace]
-    exact Set.mem_preimage.mpr ((spaYInclusion_apply_val ϖ y).symm ▸
-      spaY_subset_spaAnalytic hI y.property)
-  exact PreAdicSpace.preimage_analyticPoints_subset
-    ((spaPreAdicSpace P hI).ofRestrict (isOpenEmbedding_spaYInclusion p ϖ)) hy
+  rw [AdicSpace.isAnalytic_iff_analyticPoints_eq_univ, spaYAdicSpace_obj, spaYPreAdicSpace]
+  calc
+    _ = _ := PreAdicSpace.analyticPoints_restrict (isOpenEmbedding_spaYInclusion p ϖ)
+    _ = Set.univ := by
+      refine Set.eq_univ_iff_forall.mpr fun (y : spaY p ϖ) ↦ Set.mem_preimage.mpr ?_
+      rw [analyticPoints_presentationLimitPreAdicSpace]
+      have hy : (spaYInclusion p ϖ y).val ∈ spaAnalytic ⊤ := by
+        rw [spaYInclusion_apply_val]
+        exact spaY_subset_spaAnalytic hI y.property
+      exact Set.mem_preimage.mpr hy
 
 /-! ### Sheafiness of `𝒪_𝒴` -/
 
