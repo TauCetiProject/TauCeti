@@ -257,12 +257,6 @@ theorem arccos_neg_one_half : arccos (-(1 / 2)) = 2 * π / 3 := by
 /-- `cot (arccos x) = x / √(1 - x ^ 2)`, the counterpart of Mathlib's `Real.tan_arccos`. No
 hypothesis on `x` is needed: for `|x| > 1` both sides are `0`. -/
 theorem cot_arccos (x : ℝ) : cot (arccos x) = x / √(1 - x ^ 2) := by
-  rw [cot_eq_cos_div_sin, sin_arccos]
-  by_cases hx : -1 ≤ x ∧ x ≤ 1
-  · rw [cos_arccos hx.1 hx.2]
-  · have h : √(1 - x ^ 2) = 0 := by
-      refine Real.sqrt_eq_zero'.2 ?_
-      rcases not_and_or.1 hx with hx | hx <;> nlinarith
-    rw [h, div_zero, div_zero]
+  rw [← inv_inv (cot _), cot_inv_eq_tan, tan_arccos, inv_div]
 
 end Real

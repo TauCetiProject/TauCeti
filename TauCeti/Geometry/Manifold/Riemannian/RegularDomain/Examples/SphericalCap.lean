@@ -325,6 +325,11 @@ theorem setOf_inner_two_smul_ge_eq_sphericalCap (e : sphere (0 : E) 1) :
     Real.cos_arccos (by norm_num : (-1 : ℝ) ≤ 1 / 4) (by norm_num : (1 / 4 : ℝ) ≤ 1)]
   constructor <;> intro h <;> linarith
 
+/-- `√(1 - (1/4)²) = √15/4`, the value of `sin (arccos (1/4))` (`Real.sin_arccos`). -/
+private theorem sqrt_one_sub_one_div_four_sq : √(1 - (1 / 4 : ℝ) ^ 2) = √15 / 4 := by
+  rw [show (1 : ℝ) - (1 / 4) ^ 2 = 15 / 4 ^ 2 by norm_num, Real.sqrt_div (by norm_num),
+    Real.sqrt_sq (by norm_num)]
+
 /-- **Check: a non-unit centre, curvature.** The cap `{⟪x, p⟫ ≥ 1/4}` of geodesic radius
 `arccos (1/4)` about `p` (between `0` and `π` by `Real.arccos_pos` and `Real.arccos_lt_pi`) has
 `II = h/√15`. For `p = e` this is the cap `{⟪x, 2e⟫ ≥ 1/2}` of
@@ -339,11 +344,8 @@ theorem boundarySecondFundamentalForm_sphericalCap_arccos_one_div_four
     haveI := isContMDiffRiemannianBundle_sphericalCap (n := n) p hR₀ hRπ
     boundarySecondFundamentalForm q = (√15)⁻¹ • boundaryInducedForm q := by
   -- `cot (arccos (1/4)) = 1/√15`, since `√(1 - (1/4)²) = √15/4` (`Real.cot_arccos`).
-  have hs : √(1 - (1 / 4 : ℝ) ^ 2) = √15 / 4 := by
-    rw [show (1 : ℝ) - (1 / 4) ^ 2 = 15 / 4 ^ 2 by norm_num, Real.sqrt_div (by norm_num),
-      Real.sqrt_sq (by norm_num)]
   have hcot : Real.cot R = (√15)⁻¹ := by
-    rw [hR, Real.cot_arccos, hs]
+    rw [hR, Real.cot_arccos, sqrt_one_sub_one_div_four_sq]
     field_simp
   rw [boundarySecondFundamentalForm_sphericalCap p hR₀ hRπ q, hcot]
 
@@ -363,9 +365,6 @@ theorem norm_mgradient_inner_two_smul_sub_of_eq (e : sphere (0 : E) 1) {x : sphe
     ‖Manifold.mgradient (𝓡 (n + 1))
         (fun y : sphere (0 : E) 1 ↦ ⟪(y : E), (2 : ℝ) • (e : E)⟫ - 1 / 2) x‖ = √15 / 2 ∧
       2 * Real.sin (Real.arccos (1 / 4)) = √15 / 2 ∧ Real.sin (Real.pi / 3) = √3 / 2 := by
-  have hs : √(1 - (1 / 4 : ℝ) ^ 2) = √15 / 4 := by
-    rw [show (1 : ℝ) - (1 / 4) ^ 2 = 15 / 4 ^ 2 by norm_num, Real.sqrt_div (by norm_num),
-      Real.sqrt_sq (by norm_num)]
   refine ⟨?_, ?_, Real.sin_pi_div_three⟩
   · have hh : sphereHeight e x = 1 / 4 := by
       rw [sphereHeight_apply]
@@ -374,7 +373,7 @@ theorem norm_mgradient_inner_two_smul_sub_of_eq (e : sphere (0 : E) 1) {x : sphe
     have hn := norm_mgradient_sphereHeight_sq (n := n + 1) e x
     rw [hh] at hn
     have hg : ‖Manifold.mgradient (𝓡 (n + 1)) (sphereHeight e) x‖ = √15 / 4 := by
-      rw [← hs, ← hn, Real.sqrt_sq (norm_nonneg _)]
+      rw [← sqrt_one_sub_one_div_four_sq, ← hn, Real.sqrt_sq (norm_nonneg _)]
     have hf : (fun y : sphere (0 : E) 1 ↦ ⟪(y : E), (2 : ℝ) • (e : E)⟫ - 1 / 2) =
         fun y ↦ ((2 : ℝ) • sphereHeight e) y + (-1 / 2) := by
       funext y
@@ -382,7 +381,7 @@ theorem norm_mgradient_inner_two_smul_sub_of_eq (e : sphere (0 : E) 1) {x : sphe
     rw [hf, Manifold.mgradient_add_const, Manifold.mgradient_smul, Pi.smul_apply, norm_smul, hg,
       Real.norm_two]
     ring
-  · rw [Real.sin_arccos, hs]
+  · rw [Real.sin_arccos, sqrt_one_sub_one_div_four_sq]
     ring
 
 include hR₀ hRπ in
@@ -404,13 +403,11 @@ theorem boundarySecondFundamentalForm_sphericalCap_one (hR : R = 1)
       (by linarith [Real.two_le_pi]) (by linarith [Real.pi_lt_four])
   have hsin : 0 < Real.sin 1 :=
     Real.sin_pos_of_pos_of_lt_pi one_pos (by linarith [Real.pi_gt_three])
-  have hcos0 : 0 < Real.cos 1 :=
-    Real.cos_pos_of_mem_Ioo ⟨by linarith [Real.pi_pos], by linarith [Real.pi_gt_three]⟩
   refine ⟨?_, ?_, ?_⟩
   · subst hR
     exact boundarySecondFundamentalForm_sphericalCap p hR₀ hRπ q
-  · rw [Real.cot_eq_cos_div_sin]
-    positivity
+  · exact (Real.cot_pos_iff_of_mem_Ioo ⟨one_pos, by linarith [Real.pi_gt_three]⟩).2
+      (by linarith [Real.pi_gt_three])
   · rw [Real.cot_eq_cos_div_sin, div_lt_one hsin]
     exact hcos
 
