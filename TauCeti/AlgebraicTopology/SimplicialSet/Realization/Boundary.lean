@@ -60,24 +60,8 @@ instance isEmpty_toTop_boundary_zero : IsEmpty |(∂Δ[0] : SSet.{u})| :=
 `|boundary.ι j| : |Δ[n]| ⟶ |∂Δ[n + 1]|`. -/
 lemma exists_toTop_map_stdSimplex_boundary_ι_eq {n : ℕ} (x : |(∂Δ[n + 1] : SSet.{u})|) :
     ∃ (j : Fin (n + 2)) (z : |(Δ[n] : SSet.{u})|),
-      toTop.map (boundary.ι j) z = x := by
-  let c := (boundary.multicoequalizerDiagram.{u} (n + 1)).multicofork.toLinearOrder.map
-    Subcomplex.toSSetFunctor
-  have hc := isColimitOfPreserves (toTop ⋙ forget TopCat) (boundary.isColimit.{u} (n + 1))
-  obtain ⟨s, y, hy⟩ := Types.jointly_surjective_of_isColimit hc x
-  have hright (j : Fin (n + 2)) (y' : |(stdSimplex.face.{u} {j}ᶜ : SSet.{u})|)
-      (hy' : toTop.map (boundary.faceι j) y' = x) :
-      ∃ (j : Fin (n + 2)) (z : |(Δ[n] : SSet.{u})|), toTop.map (boundary.ι j) z = x := by
-    refine ⟨j, toTop.map (stdSimplex.faceSingletonComplIso j).inv y', ?_⟩
-    rw [← ConcreteCategory.comp_apply, ← Functor.map_comp,
-      boundary.faceSingletonComplIso_inv_ι]
-    exact hy'
-  cases s with
-  | right j => exact hright j y hy
-  | left a =>
-    have hw := ((toTop ⋙ forget TopCat).mapCocone c).w (WalkingMultispan.Hom.fst a)
-    have hval := congrArg (fun g ↦ g y) hw
-    exact hright a.val.1 _ (hval.trans hy)
+      toTop.map (boundary.ι j) z = x :=
+  exists_map_stdSimplex_boundary_ι_eq (toTop ⋙ forget TopCat) x
 
 /-- The geometric realization of `∂Δ[n]` is compact. -/
 instance compactSpace_toTop_boundary (n : ℕ) : CompactSpace |(∂Δ[n] : SSet.{u})| := by

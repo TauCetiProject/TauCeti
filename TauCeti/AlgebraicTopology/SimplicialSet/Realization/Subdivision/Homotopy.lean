@@ -78,10 +78,8 @@ theorem lastVertexRealization_sdVertex {n : ℕ}
     (s : NonemptyFiniteChains (ULift.{u} (Fin (n + 1)))) :
     lastVertexRealization n (toTopPoint (sdVertex n s)) =
       StdSimplex.single (SimplexCategory.lastVertexOrderHom ⦋n⦌ s).down := by
-  rw [toTopPoint_eq_toTopObjMk _ (StdSimplex.single 0), s.sdVertex_def]
-  -- The constant nerve chain has the concrete face type after unfolding `toPartOrd`.
-  erw [lastVertexRealization_toTopObjMk, StdSimplex.map_single]
-  rfl
+  rw [toTopPoint_sdVertex, lastVertexRealization_toTopObjMk, StdSimplex.map_single]
+  simp only [ComposableArrows.mk₀_obj]
 
 /-- Straight-line homotopy from barycentric realization to last-vertex realization.
 Its compatibility with faces allows the homotopy to be used with prescribed
@@ -148,23 +146,8 @@ namespace SSet
 lemma exists_toTop_map_sd_boundary_ι_eq {n : ℕ}
     (x : toTop.obj (sd.obj (∂Δ[n + 1] : SSet.{u}))) :
     ∃ (j : Fin (n + 2)) (z : toTop.obj (sd.obj (Δ[n] : SSet.{u}))),
-      toTop.map (sd.map (boundary.ι j)) z = x := by
-  let F := sd ⋙ toTop ⋙ forget TopCat
-  let c := (boundary.multicoequalizerDiagram.{u} (n + 1)).multicofork.toLinearOrder.map
-    Subcomplex.toSSetFunctor
-  have hc := Multicofork.isColimitMapOfPreserves c F (boundary.isColimit.{u} (n + 1))
-  have h := (Types.isColimit_iff_coconeTypesIsColimit _).mp ⟨hc⟩
-  have hs := (Functor.CoconeTypes.isMulticoequalizer_iff
-    (d := (((boundary.multicoequalizerDiagram.{u} (n + 1)).multispanIndex.toLinearOrder.map
-      Subcomplex.toSSetFunctor).map F)) _).mp h
-  obtain ⟨j, y, hy⟩ := hs.2 x
-  dsimp only [MultispanShape.ofLinearOrder] at j
-  -- Normalize the right-hand object of the mapped multispan to its concrete face.
-  change toTop.obj (sd.obj (stdSimplex.face.{u} {j}ᶜ : SSet.{u})) at y
-  refine ⟨j, toTop.map (sd.map (stdSimplex.faceSingletonComplIso j).inv) y, ?_⟩
-  rw [← ConcreteCategory.comp_apply, ← Functor.map_comp, ← Functor.map_comp,
-    boundary.faceSingletonComplIso_inv_ι]
-  exact hy
+      toTop.map (sd.map (boundary.ι j)) z = x :=
+  exists_map_stdSimplex_boundary_ι_eq (sd ⋙ toTop ⋙ forget TopCat) x
 
 end SSet
 
