@@ -74,6 +74,8 @@ interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z
   `|p'(x i) q(x i)|`.
 * `Lagrange.map_nodal` and `Lagrange.map_basis`: mapping coefficients along a ring homomorphism
   maps the nodes.
+* `Lagrange.eval_map_nodal` and `Lagrange.eval_map_basis`: with the nodes mapped, the value at
+  the image of a point is the image of the value.
 * `Lagrange.X_sub_C_mul_interpolate_inv_sub`: for `v` injective on `s` and `z` not a node,
   `(X - C z) * interpolate s v (fun i ↦ (v i - z)⁻¹) = 1 - C (p(z))⁻¹ * p`.
 * `Lagrange.eval_nodal_range_pow_at_zero` and `Lagrange.eval_derivative_nodal_range_pow_at_one`:
@@ -357,20 +359,35 @@ end PowNodes
 section Map
 
 /-- Mapping a nodal polynomial along a ring homomorphism maps its nodes. -/
+@[simp]
 theorem map_nodal {ι R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) (s : Finset ι)
     (v : ι → R) : (nodal s v).map f = nodal s fun i ↦ f (v i) := by
   simp [nodal_eq, Polynomial.map_prod]
 
+/-- Evaluating a nodal polynomial with nodes mapped along a ring homomorphism at the image of a
+point gives the image of its value there. -/
+theorem eval_map_nodal {ι R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) (s : Finset ι)
+    (v : ι → R) (x : R) : (nodal s fun i ↦ f (v i)).eval (f x) = f ((nodal s v).eval x) := by
+  rw [← map_nodal, eval_map_apply]
+
 variable {F K : Type*} [Field F] [Field K] (f : F →+* K)
 
 /-- Mapping a Lagrange basis divisor along a ring homomorphism of fields maps its two points. -/
+@[simp]
 theorem map_basisDivisor (x y : F) : (basisDivisor x y).map f = basisDivisor (f x) (f y) := by
   simp [basisDivisor]
 
 /-- Mapping a Lagrange basis polynomial along a ring homomorphism of fields maps its nodes. -/
+@[simp]
 theorem map_basis {ι : Type*} [DecidableEq ι] (s : Finset ι) (v : ι → F) (i : ι) :
     (Lagrange.basis s v i).map f = Lagrange.basis s (fun i ↦ f (v i)) i := by
   simp [Lagrange.basis, Polynomial.map_prod, map_basisDivisor]
+
+/-- Evaluating a Lagrange basis polynomial with nodes mapped along a ring homomorphism of fields at
+the image of a point gives the image of its value there. -/
+theorem eval_map_basis {ι : Type*} [DecidableEq ι] (s : Finset ι) (v : ι → F) (i : ι) (x : F) :
+    (Lagrange.basis s (fun i ↦ f (v i)) i).eval (f x) = f ((Lagrange.basis s v i).eval x) := by
+  rw [← map_basis, eval_map_apply]
 
 end Map
 

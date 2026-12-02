@@ -14,8 +14,8 @@ import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 The point `sinh y * i` of the imaginary axis is `cos (π / 2 - y i)`, so
 `T n (sinh y * i) = cos (n (π / 2 - y i))`, and the modulus of a complex cosine is at least the
 absolute value of the hyperbolic sine of its imaginary part. Hence
-`|sinh (n y)| ≤ |T n (sinh y * i)|`: off the real axis the Chebyshev polynomials grow
-exponentially in `n`. This lower bound controls the node polynomial of the Chebyshev points at a
+`|sinh (n y)| ≤ |T n (sinh y * i)|`: on the imaginary axis the Chebyshev polynomials grow
+exponentially in `|n|`. This lower bound controls the node polynomial of the Chebyshev points at a
 point `i b`, and so the error of interpolating a function with poles at `± i b` at those points.
 
 ## Main declarations

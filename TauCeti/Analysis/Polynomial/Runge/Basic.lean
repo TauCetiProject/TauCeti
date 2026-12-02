@@ -77,9 +77,8 @@ theorem eval_interpolate_rungeFunction (x : ℝ) :
       ((Lagrange.interpolate s (fun i ↦ (v i : ℂ)) fun i ↦ ((v i : ℂ) - I / 5)⁻¹).eval
         (x : ℂ)).im / 5 := by
   have hb (i : ι) : (Lagrange.basis s (fun i ↦ (v i : ℂ)) i).eval (x : ℂ) =
-      (((Lagrange.basis s v i).eval x : ℝ) : ℂ) := by
-    simp only [← ofRealHom_eq_coe]
-    rw [← Lagrange.map_basis, eval_map, eval₂_at_apply]
+      (((Lagrange.basis s v i).eval x : ℝ) : ℂ) :=
+    Lagrange.eval_map_basis ofRealHom s v i x
   simp only [Lagrange.interpolate_apply, eval_finsetSum, eval_mul, eval_C, hb, im_sum,
     Finset.sum_div, mul_im, ofReal_re, ofReal_im, mul_zero, zero_add, rungeFunction_eq_im_inv]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -97,16 +96,17 @@ theorem rungeFunction_sub_eval_interpolate (hv : Set.InjOn v s) (x : ℝ) :
     simpa using congrArg im h
   have hxz : (x : ℂ) - I / 5 ≠ 0 := fun h ↦ by
     simpa using congrArg im h
-  have hω : (Lagrange.nodal s fun i ↦ (v i : ℂ)).eval (x : ℂ) = (Lagrange.nodal s v).eval x := by
-    simp only [← ofRealHom_eq_coe]
-    rw [← Lagrange.map_nodal, eval_map, eval₂_at_apply]
+  have hω : (Lagrange.nodal s fun i ↦ (v i : ℂ)).eval (x : ℂ) = (Lagrange.nodal s v).eval x :=
+    Lagrange.eval_map_nodal ofRealHom s v x
   have hp := congrArg (eval (x : ℂ)) (Lagrange.X_sub_C_mul_interpolate_inv_sub hvC hz)
   simp only [eval_mul, eval_sub, eval_X, eval_C, eval_one, hω] at hp
   have hpC : (Lagrange.interpolate s (fun i ↦ (v i : ℂ)) fun i ↦ ((v i : ℂ) - I / 5)⁻¹).eval
       (x : ℂ) = ((x : ℂ) - I / 5)⁻¹ - (Lagrange.nodal s v).eval x *
         ((Lagrange.nodal s fun i ↦ (v i : ℂ)).eval (I / 5) * (x - I / 5))⁻¹ := by
-    rw [← mul_right_inj' hxz, hp, mul_sub, mul_inv_cancel₀ hxz, mul_inv, mul_left_comm,
-      mul_comm _ (_ - _)⁻¹, mul_inv_cancel_left₀ hxz, mul_comm]
+    refine mul_left_cancel₀ hxz ?_
+    rw [hp]
+    generalize (x : ℂ) - I / 5 = a at hxz ⊢
+    field_simp
   rw [eval_interpolate_rungeFunction, rungeFunction_eq_im_inv, hpC, sub_im, im_ofReal_mul]
   ring
 
