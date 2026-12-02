@@ -72,6 +72,11 @@ annulus `r₁ ≤ |z - z₀| ≤ r₂`, and `κ = 2c / (1 + M)²`.
   diameter at most `6 (π + 1) η + 2 (1 + M) (2π + (1 + M)² / c) √(32 E / π)`
   (`TauCeti.SymplecticForm.exists_pos_forall_norm_sub_le_annulus_of_norm_sub_mul_norm_fderiv_le`).
   This keeps a finite-energy curve on a punctured disc in a single chart of a manifold.
+* **Small annuli about a puncture.** For a solution on a punctured disc whose `‖∂ₛu‖²` is
+  dominated by an integrable function and whose scaled derivative `|w - w₀| ‖du(w)‖` tends to `0`
+  at the puncture `w₀`, both terms of that bound are small on small annuli, so every small enough
+  annulus about `w₀` has image of diameter at most any given `ε > 0`
+  (`TauCeti.SymplecticForm.eventually_norm_sub_le_annulus`).
 * **Collar control of a neck.** Boundary control together with the bound on boundary densities
   gives a threshold `δ > 0`, depending only on `J` and `K`, such that if the collars
   `a / 2 ≤ |z - z₀| ≤ 3a / 2` and `b / 2 ≤ |z - z₀| ≤ 3b / 2` of the two boundary circles have
@@ -764,6 +769,78 @@ theorem exists_pos_forall_norm_sub_le_annulus_of_norm_sub_mul_norm_fderiv_le
         rw [norm_sub_rev (u p₂)]
         gcongr
     _ = 6 * (π + 1) * η + 2 * D := by ring
+
+/-- **Constants for the neck bound.** For `r > 0`, `B ≥ 0`, `c > 0` and `δ > 0` there are
+`η > 0` and `0 < ε ≤ δ` such that the bound of the neck estimate, with tameness constant `c`,
+bound `B` on the structure, bound `η` on the scaled derivative and energy below `ε`, is at most
+`r / 4`. -/
+private theorem exists_pos_neck_bound_le {r B δ : ℝ} (hr : 0 < r) (hB : 0 ≤ B) (hc : 0 < c)
+    (hδ : 0 < δ) :
+    ∃ η > 0, ∃ ε > 0, ε ≤ δ ∧ ∀ E' < ε, 6 * (π + 1) * η +
+      2 * ((1 + B) * (2 * π + (1 + B) ^ 2 / c) * √(32 * E' / π)) ≤ r / 4 := by
+  set C₁ : ℝ := (1 + B) * (2 * π + (1 + B) ^ 2 / c)
+  have hC₁ : 0 < C₁ := by positivity
+  refine ⟨r / (48 * (π + 1)), by positivity, min δ (π / 32 * (r / (16 * C₁)) ^ 2),
+    lt_min hδ (by positivity), min_le_left _ _, fun E' hE' ↦ ?_⟩
+  have h1 : 6 * (π + 1) * (r / (48 * (π + 1))) = r / 8 := by
+    field_simp
+    ring
+  have h3 : 32 * E' / π ≤ (r / (16 * C₁)) ^ 2 := by
+    rw [div_le_iff₀ Real.pi_pos]
+    nlinarith [min_le_right δ (π / 32 * (r / (16 * C₁)) ^ 2)]
+  have h2 : C₁ * √(32 * E' / π) ≤ r / 16 := by
+    calc C₁ * √(32 * E' / π) ≤ C₁ * (r / (16 * C₁)) := by
+          gcongr
+          exact (Real.sqrt_le_sqrt h3).trans_eq (Real.sqrt_sq (by positivity))
+      _ = r / 16 := by field_simp
+  linarith
+
+/-- **Small annuli have small image.** Let `J` be `C²` on an open set `U` containing a compact set
+`K`, with `J(x)² = -1` and tameness constant `c > 0` for `ω` on `K`. Let `v` solve
+`∂ₜv = J(v) ∂ₛv`, be `C³` and take values in `K` at the points of a set `P` in the punctured disc
+`B_R(w₀) \ {w₀}`, with `‖∂ₛv‖² ≤ g` there for `g` integrable on the disc and nonnegative on the
+punctured disc. If the scaled derivative `‖w - w₀‖ ‖dv(w)‖` tends to `0` at `w₀` along `P`, then
+for every `ε > 0` every small enough annulus about `w₀` contained in `P` has image under `v` of
+diameter at most `ε`. -/
+theorem eventually_norm_sub_le_annulus (hω : ∀ x y, ω x (J₀ y) = ⟪x, y⟫) {U K : Set V}
+    (hU : IsOpen U) (hJ : ContDiffOn ℝ 2 J U) (hK : IsCompact K) (hKU : K ⊆ U)
+    (hJsq : ∀ y ∈ K, ∀ x, J y (J y x) = -x) (hc : 0 < c)
+    (htame : ∀ y ∈ K, ∀ x, c * ‖x‖ ^ 2 ≤ ω x (J y x)) {v : ℂ → V} {g : ℂ → ℝ} {w₀ : ℂ} {R : ℝ}
+    {P : Set ℂ} (hR : 0 < R) (hg : IntegrableOn g (ball w₀ R))
+    (hg0 : ∀ w ∈ ball w₀ R \ {w₀}, 0 ≤ g w)
+    (hv : ∀ w ∈ (ball w₀ R \ {w₀}) ∩ P,
+      ContDiffAt ℝ 3 v w ∧ fderiv ℝ v w Complex.I = J (v w) (fderiv ℝ v w 1))
+    (hvK : ∀ w ∈ (ball w₀ R \ {w₀}) ∩ P, v w ∈ K)
+    (hbound : ∀ w ∈ (ball w₀ R \ {w₀}) ∩ P, ‖fderiv ℝ v w 1‖ ^ 2 ≤ g w)
+    (hscaled : ∀ η > 0, ∀ᶠ w in 𝓝[≠] w₀, w ∈ (ball w₀ R \ {w₀}) ∩ P →
+      ‖w - w₀‖ * ‖fderiv ℝ v w‖ ≤ η)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ b in 𝓝[>] 0, ∀ a ρ, 0 < a → ρ < b → {z : ℂ | a ≤ ‖z - w₀‖ ∧ ‖z - w₀‖ ≤ ρ} ⊆ P →
+      ∀ z ∈ {z : ℂ | a ≤ ‖z - w₀‖ ∧ ‖z - w₀‖ ≤ ρ}, ∀ z' ∈ {z : ℂ | a ≤ ‖z - w₀‖ ∧ ‖z - w₀‖ ≤ ρ},
+        ‖v z - v z'‖ ≤ ε := by
+  obtain ⟨B₀, hB₀⟩ := hK.exists_bound_of_continuousOn (hJ.continuousOn.mono hKU)
+  set B := max B₀ 0
+  have hJB : ∀ y ∈ K, ‖J y‖ ≤ B := fun y hy ↦ (hB₀ y hy).trans (le_max_left _ _)
+  obtain ⟨δ, hδ, hneck⟩ :=
+    exists_pos_forall_norm_sub_le_annulus_of_norm_sub_mul_norm_fderiv_le hω hU hJ hK hKU hJsq
+  obtain ⟨η₀, hη₀, εE, hεE, hεEδ, hdiam⟩ :=
+    exists_pos_neck_bound_le (r := 4 * ε) (by positivity) (le_max_right B₀ 0) hc hδ
+  obtain ⟨b₂, hb₂, hb₂s⟩ := Metric.mem_nhdsWithin_iff.1 (hscaled η₀ hη₀)
+  filter_upwards [eventually_setIntegral_setOf_le_norm_sub_le_lt
+    (f := fun w ↦ ‖fderiv ℝ v w 1‖ ^ 2) hR hg hg0 (fun _ _ ↦ sq_nonneg _) hbound hεE,
+    Ioo_mem_nhdsGT (lt_min hR hb₂)] with b hE hb a ρ ha hρ hP z hz z' hz'
+  have hA {y : ℂ} (hy : y ∈ {z : ℂ | a ≤ ‖z - w₀‖ ∧ ‖z - w₀‖ ≤ ρ}) :
+      y ∈ (ball w₀ R \ {w₀}) ∩ P :=
+    ⟨setOf_le_norm_sub_le_subset_ball_sdiff_singleton ha
+      (hρ.trans (hb.2.trans_le (min_le_left _ _))) hy, hP hy⟩
+  have hE' := hE a ρ ha hρ fun y hy ↦ hA hy
+  have hd := hneck (u := v) (z₀ := w₀) (a := a) (b := ρ) (c := c) (M := B) (η := η₀) ha hc
+    (fun y hy ↦ (hv y (hA hy)).1) (fun y hy ↦ (hv y (hA hy)).2)
+    (fun y hy ↦ htame _ (hvK y (hA hy))) (fun y hy ↦ hJB _ (hvK y (hA hy)))
+    (fun y hy ↦ hvK y (hA hy)) (hE'.trans_le hεEδ)
+    (fun y hy ↦ hb₂s ⟨mem_ball_iff_norm.2 (hy.2.trans_lt
+      (hρ.trans (hb.2.trans_le (min_le_right _ _)))), (hA hy).1.2⟩ (hA hy)) z hz z' hz'
+  exact (hd.trans (hdiam _ hE')).trans_eq (by ring)
 
 /-- **The energy of a neck is controlled by the energy of its two collars.** Let `J` be `C²` on an
 open set `W` containing a compact set `K`, with `J(x)² = -1` on `K`. There is `δ > 0`, depending

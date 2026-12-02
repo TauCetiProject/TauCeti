@@ -91,6 +91,10 @@ For `f y = y` on the real line, a bound on `y ‖g y‖` for large `y` also boun
 `g` is complex-valued. These are the decay estimates read off along the imaginary axis from
 resolvent-type functions, which are `O(1 / y)` there.
 
+If `‖x - x₀‖ ‖f x‖` is eventually small near `x₀` along a set `T`, and `‖F x‖ ≤ a + b ‖f x‖` on
+`T`, then so is `‖x - x₀‖ ‖F x‖` (`TauCeti.eventually_norm_sub_mul_le_of_le_add_mul`). This
+transfers the decay of a scaled derivative at a puncture to any quantity it dominates affinely.
+
 ## Main results
 
 * `Asymptotics.isLittleO_sub_mul_iff_tendsto_div`: `f - a g = o(g)` if and only if
@@ -149,6 +153,8 @@ resolvent-type functions, which are `O(1 / y)` there.
   which `f → ∞` implies `g → 0`.
 * `TauCeti.eventually_mul_abs_im_le_of_mul_norm_le`: an eventual bound on `y ‖f y‖` bounds
   `y |Im f y|`.
+* `TauCeti.eventually_norm_sub_mul_le_of_le_add_mul`: decay of `‖x - x₀‖ ‖f x‖` passes to
+  `‖x - x₀‖ ‖F x‖` when `‖F‖ ≤ a + b ‖f‖`.
 
 ## Related results
 
@@ -556,5 +562,29 @@ theorem eventually_mul_abs_im_le_of_mul_norm_le {f : ℝ → ℂ} {C : ℝ}
     (h : ∀ᶠ y : ℝ in atTop, y * ‖f y‖ ≤ C) : ∀ᶠ y : ℝ in atTop, y * |(f y).im| ≤ C := by
   filter_upwards [h, eventually_gt_atTop 0] with y hy hy0
   exact (mul_le_mul_of_nonneg_left (Complex.abs_im_le_norm _) hy0.le).trans hy
+
+/-- **Decay of a scaled quantity dominated by another.** If `‖x - x₀‖ ‖f x‖` is eventually at most
+any `η > 0` near `x₀` along a set `T`, and `‖F x‖ ≤ a + b ‖f x‖` on `T` with `b ≥ 0`, then the
+same holds for `‖x - x₀‖ ‖F x‖`. -/
+theorem eventually_norm_sub_mul_le_of_le_add_mul {E X Y : Type*} [SeminormedAddCommGroup E]
+    [SeminormedAddCommGroup X] [SeminormedAddCommGroup Y] {f : E → X} {F : E → Y} {x₀ : E}
+    {T : Set E} {a b : ℝ} (hb : 0 ≤ b)
+    (hf : ∀ η > 0, ∀ᶠ x in 𝓝[≠] x₀, x ∈ T → ‖x - x₀‖ * ‖f x‖ ≤ η)
+    (hF : ∀ x ∈ T, ‖F x‖ ≤ a + b * ‖f x‖) :
+    ∀ η > 0, ∀ᶠ x in 𝓝[≠] x₀, x ∈ T → ‖x - x₀‖ * ‖F x‖ ≤ η := by
+  intro η hη
+  have hnear : ∀ᶠ x in 𝓝[≠] x₀, ‖x - x₀‖ * |a| ≤ η / 2 := by
+    have h : Tendsto (fun x : E ↦ ‖x - x₀‖ * |a|) (𝓝 x₀) (𝓝 (‖x₀ - x₀‖ * |a|)) :=
+      ((continuous_id.sub continuous_const).norm.mul_const _).tendsto x₀
+    rw [sub_self, norm_zero, zero_mul] at h
+    exact (h.mono_left nhdsWithin_le_nhds).eventually (ge_mem_nhds (by positivity))
+  filter_upwards [hnear, hf (η / (2 * (1 + b))) (by positivity)] with x hx₁ hx₂ hx
+  have h₂ := hx₂ hx
+  calc ‖x - x₀‖ * ‖F x‖ ≤ ‖x - x₀‖ * (|a| + b * ‖f x‖) :=
+        mul_le_mul_of_nonneg_left ((hF x hx).trans (by gcongr; exact le_abs_self a))
+          (norm_nonneg _)
+    _ = ‖x - x₀‖ * |a| + b * (‖x - x₀‖ * ‖f x‖) := by ring
+    _ ≤ η / 2 + (1 + b) * (η / (2 * (1 + b))) := by gcongr; linarith
+    _ = η := by field_simp; ring
 
 end TauCeti

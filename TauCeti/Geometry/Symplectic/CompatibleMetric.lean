@@ -55,6 +55,9 @@ against exactly this metric.
   orthogonal almost complex structure `J` on a real inner product space, compatible with `J`
   (`TauCeti.AlmostComplexStructure.symplecticForm_compatible`) with the inner product as its
   metric (`TauCeti.AlmostComplexStructure.symplecticForm_associatedBilinForm_apply`).
+* `TauCeti.AlmostComplexStructure.exists_pos_forall_tames_of_continuousAt`: a family of
+  endomorphisms continuous at a point where it equals `J` is tamed by `⟪J ·, ·⟫` with constant
+  `1 / 2` on a closed ball about that point.
 
 The conventions follow McDuff--Salamon, *J-holomorphic Curves and Symplectic Topology*,
 Section 2.1: a compatible pair `(ω, J)` determines a metric `g(v, w) = ω(v, J w)`.
@@ -344,6 +347,38 @@ theorem symplecticForm_compatible {J : AlmostComplexStructure V}
   · simp only [symplecticForm_apply, hJ]
   · rw [symplecticForm_apply, hJ]
     exact real_inner_self_pos.2 hv
+
+open Metric Topology in
+/-- **A structure near an orthogonal one is tamed by its form.** Let `f` be continuous at `p₀`,
+with value there an orthogonal almost complex structure `J`, and let `S` be a neighbourhood of
+`p₀`. Then on a closed ball about `p₀` inside `S`, `f` is tamed with constant `1 / 2` by the
+form `⟪J ·, ·⟫`. -/
+theorem exists_pos_forall_tames_of_continuousAt {X : Type*} [PseudoMetricSpace X]
+    {J : AlmostComplexStructure V} (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫) {f : X → V →L[ℝ] V}
+    {p₀ : X} {S : Set X} (hS : S ∈ 𝓝 p₀) (hf : ContinuousAt f p₀) (hp₀ : ∀ v, f p₀ v = J v) :
+    ∃ r : ℝ, 0 < r ∧ closedBall p₀ r ⊆ S ∧
+      ∀ p ∈ closedBall p₀ r, ∀ v, 1 / 2 * ‖v‖ ^ 2 ≤ J.symplecticForm hJ v (f p v) := by
+  have hev : ∀ᶠ p in 𝓝 p₀, p ∈ S ∧ dist (f p) (f p₀) < 1 / 2 :=
+    Filter.Eventually.and hS (Metric.tendsto_nhds.1 hf (1 / 2) one_half_pos)
+  obtain ⟨r, hr, hsub⟩ := Metric.nhds_basis_closedBall.mem_iff.1 hev
+  refine ⟨r, hr, fun p hp ↦ (hsub hp).1, fun p hp v ↦ ?_⟩
+  -- `⟪J v, f p v⟫ = ‖v‖² + ⟪J v, (f p - f p₀) v⟫`, and the error term is at most `‖v‖² / 2`.
+  have h := (hsub hp).2
+  rw [dist_eq_norm] at h
+  have hJv : ‖J v‖ = ‖v‖ := by
+    rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), ← real_inner_self_eq_norm_sq,
+      ← real_inner_self_eq_norm_sq, hJ]
+  have herr : |⟪J v, (f p - f p₀) v⟫| ≤ ‖v‖ * (1 / 2 * ‖v‖) := by
+    refine (abs_real_inner_le_norm _ _).trans ?_
+    rw [hJv]
+    gcongr
+    exact ((f p - f p₀).le_opNorm v).trans (mul_le_mul_of_nonneg_right h.le (norm_nonneg _))
+  have hsplit : J.symplecticForm hJ v (f p v) = ‖v‖ ^ 2 + ⟪J v, (f p - f p₀) v⟫ := by
+    rw [symplecticForm_apply, sub_apply, hp₀, inner_sub_right, hJ,
+      real_inner_self_eq_norm_sq]
+    ring
+  rw [hsplit]
+  nlinarith [neg_abs_le ⟪J v, (f p - f p₀) v⟫]
 
 end AlmostComplexStructure
 

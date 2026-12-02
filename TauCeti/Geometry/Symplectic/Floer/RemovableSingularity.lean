@@ -9,11 +9,14 @@ public import TauCeti.Geometry.Symplectic.Floer.Energy
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Energy.HigherIntegrability
 public import TauCeti.Geometry.Symplectic.JHolomorphic.WeakDerivative
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
+import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.Calculus.FDeriv.Puncture
 import TauCeti.Analysis.Calculus.FDeriv.WithLp
+import TauCeti.Analysis.RCLike.OperatorNorm
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
 import TauCeti.Geometry.Symplectic.Floer.Compactness.Basic
 import TauCeti.Geometry.Symplectic.Floer.Graph.Basic
+import TauCeti.Geometry.Symplectic.JHolomorphic.Energy.Neck
 import TauCeti.Geometry.Symplectic.JHolomorphic.Line
 import TauCeti.Geometry.Symplectic.JHolomorphic.RemovableSingularity
 import TauCeti.MeasureTheory.Integral.EnergyConcentration
@@ -41,7 +44,8 @@ Gromov's structure `graphStructure J' X'` for the rescaled data `J'(ζ, x) = J(�
 The split form `σ ⊕ ω` of the standard area form `σ` on `ℂ` and `ω`
 tames Gromov's structure as soon as the Hamiltonian term is small compared with the taming
 constant of `J` (`TauCeti.Floer.mul_norm_sq_le_prodL2_graphStructure`), which a large `μ`
-achieves. The graph has finite energy
+achieves; one scale serves a whole compact set of data
+(`TauCeti.Floer.exists_graphStructure_of_isCompact`). The graph has finite energy
 `∫ (μ² + ‖∂ₛu‖²)` on the disc, so the removal theorems for pseudoholomorphic curves apply to it,
 and the second coordinate of its extension extends `u`. The bounds on `J` and `X` come from a
 compact set, so the graph is used on the smaller disc `B(z₀, R / 2)` when the data are only given
@@ -50,6 +54,9 @@ on the open disc `B(z₀, R)`; off `z₀` the solution is smooth, which extends 
 
 ## Main results
 
+* `TauCeti.Floer.eventually_norm_sub_le_annulus`: for a solution on a punctured disc whose
+  `‖∂ₛv‖²` is dominated by an integrable function and whose scaled derivative `‖w - w₀‖ ‖∂ₛv‖`
+  tends to `0` at the puncture, small annuli about the puncture have small image.
 * `TauCeti.Floer.exists_continuousOn_update_of_finite_energy`: the coordinate form, for a
   solution of `∂ₜu - X(z, u) i = J(z, u)(∂ₛu - X(z, u) 1)` on a punctured disc in `ℂ`.
 * `TauCeti.Floer.exists_hasWeakFDerivOn_update_of_finite_energy`: the classical differential of
@@ -88,51 +95,79 @@ section Euclidean
 variable [FiniteDimensional ℝ V] {J : ℂ × V → V →L[ℝ] V} {X : ℂ × V → ℂ →L[ℝ] V}
   {W : Set (ℂ × V)} {K : Set V} {u : ℂ → V} {z₀ : ℂ} {R c : ℝ}
 
-omit [FiniteDimensional ℝ V] in
-/-- **Choosing the scale of the graph.** Given a taming constant `c > 0` and bounds `B` for `J`
-and `M` for `X`, there is a scale `μ > 0` such that at every point `(z, x)` where these hold, the
-split form `σ ⊕ ω` tames Gromov's structure of the rescaled data `J(μ⁻¹ ζ, x)`, `μ⁻¹ X(μ⁻¹ ζ, x)`
-at `(μ z, x)`, with constant `min 1 c / 4`. -/
-private theorem exists_pos_forall_mul_norm_sq_le_prodL2 (hg : ∀ v w, ω v (J₀ w) = inner ℝ v w)
-    (hc : 0 < c) (B M : ℝ) :
-    ∃ μ : ℝ, 0 < μ ∧ ∀ ⦃z : ℂ⦄ ⦃x : V⦄, (∀ v, c * ‖v‖ ^ 2 ≤ ω v (J (z, x) v)) →
-      ‖J (z, x)‖ ≤ B →
-      ‖X (z, x)‖ ≤ M → ∀ ζ, min 1 c / 4 * ‖ζ‖ ^ 2 ≤ stdComplexSymplecticForm.prodL2 ω ζ
-        (graphStructure (fun q ↦ J (μ⁻¹ • q.1, q.2)) (fun q ↦ μ⁻¹ • X (μ⁻¹ • q.1, q.2))
-          (WithLp.toLp 2 (μ • z, x)) ζ) := by
-  have hlim : Tendsto (fun μ : ℝ ↦ μ⁻¹ * |M|) atTop (𝓝 0) := by
-    simpa using tendsto_inv_atTop_zero.mul_const |M|
-  have hlim2 : Tendsto (fun μ : ℝ ↦ 2 * (μ⁻¹ * |M| * (B + 1)) ^ 2) atTop (𝓝 0) := by
-    simpa using ((hlim.mul_const (B + 1)).pow 2).const_mul 2
-  obtain ⟨μ, hμ, hμ1, hμ2⟩ : ∃ μ : ℝ, 0 < μ ∧ μ⁻¹ * |M| ≤ 1 / 2 ∧
-      2 * (μ⁻¹ * |M| * (B + 1)) ^ 2 ≤ c :=
-    (((eventually_gt_atTop 0).and (hlim.eventually (ge_mem_nhds (by norm_num)))).and
-      (hlim2.eventually (ge_mem_nhds hc))).exists.imp fun _ h ↦ ⟨h.1.1, h.1.2, h.2⟩
-  refine ⟨μ, hμ, fun z x htame hJ hX ζ ↦ ?_⟩
-  have hp : (μ⁻¹ • (WithLp.toLp 2 (μ • z, x)).ofLp.1, (WithLp.toLp 2 (μ • z, x)).ofLp.2) =
-      (z, x) := by simp only [inv_smul_smul₀ hμ.ne']
-  refine mul_norm_sq_le_prodL2_graphStructure hg hc (by positivity) hμ1 hμ2
-    (fun v ↦ by simpa only [hp] using htame v) (by simpa only [hp] using hJ) ?_ ζ
-  simp only [hp]
-  rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hμ.le)]
-  exact mul_le_mul_of_nonneg_left (hX.trans (le_abs_self M)) (inv_nonneg.2 hμ.le)
+/-- **Small annuli have small image, for the inhomogeneous equation.** Let `J(w, y)` and the
+one-form `X(w, y)` be `C²` on an open set `S` of `ℂ × V` containing a compact set `K`, with
+`J² = -1` and tameness constant `c > 0` for `ω` on `K`, where the inner product of `V` is the
+metric `ω(·, J₀ ·)`. Let `v` solve `∂ₜv - X(w, v) i = J(w, v) (∂ₛv - X(w, v) 1)`, be `C³` and have
+`(w, v w) ∈ K` at the points `w` of a set `P` in the punctured disc `B_R(w₀) \ {w₀}`, with
+`‖∂ₛv‖² ≤ g` there for `g` integrable on the disc and nonnegative on the punctured disc. If
+`‖w - w₀‖ ‖∂ₛv(w)‖` tends to `0` at `w₀` along `P`, then for every `ε > 0` every small enough
+annulus about `w₀` contained in `P` has image under `v` of diameter at most `ε`.
 
-omit [FiniteDimensional ℝ V] in
-/-- The graph `w ↦ (μ w, u w)` has energy density `‖∂ₛ(μ w, u w)‖² = μ² + ‖∂ₛu‖²`, so it has finite
-energy on a disc wherever `u` does. -/
-private theorem integrableOn_norm_fderiv_toLp_smul_prodMk_sq (μ : ℝ)
-    (hdiff : ∀ z ∈ ball z₀ R \ {z₀}, DifferentiableAt ℝ u z)
-    (henergy : IntegrableOn (fun z ↦ ‖fderiv ℝ u z 1‖ ^ 2) (ball z₀ R)) :
-    IntegrableOn (fun z ↦ ‖fderiv ℝ (fun w ↦ WithLp.toLp 2 (μ • w, u w)) z 1‖ ^ 2)
-      (ball z₀ R) := by
-  have hint : IntegrableOn (fun z ↦ μ ^ 2 + ‖fderiv ℝ u z 1‖ ^ 2) (ball z₀ R \ {z₀}) :=
-    ((integrableOn_const measure_ball_lt_top.ne).add henergy).mono_set sdiff_subset
-  refine (hint.congr_fun (fun z hz ↦ ?_) (measurableSet_ball.diff
-    (measurableSet_singleton _))).congr_set_ae (sdiff_null_ae_eq_self (measure_singleton _)).symm
-  have hfd : HasFDerivAt (fun w : ℂ ↦ μ • w) (μ • ContinuousLinearMap.id ℝ ℂ) z :=
-    (hasFDerivAt_id z).const_smul μ
-  rw [norm_fderiv_toLp_prodMk_apply_sq hfd.differentiableAt (hdiff z hz), hfd.fderiv]
-  simp
+The rescaled graph `w ↦ (μ w, v w)` is pseudoholomorphic for Gromov's structure, tamed by the
+split form `σ ⊕ ω` for a large scale `μ`, so the estimate for pseudoholomorphic maps
+(`TauCeti.SymplecticForm.eventually_norm_sub_le_annulus`) applies to it. -/
+theorem eventually_norm_sub_le_annulus (hω : ∀ x y, ω x (J₀ y) = inner ℝ x y)
+    {S K : Set (ℂ × V)} (hS : IsOpen S) (hJ : ContDiffOn ℝ 2 J S) (hX : ContDiffOn ℝ 2 X S)
+    (hK : IsCompact K) (hKS : K ⊆ S) (hJsq : ∀ p ∈ K, ∀ x, J p (J p x) = -x) (hc : 0 < c)
+    (htame : ∀ p ∈ K, ∀ x, c * ‖x‖ ^ 2 ≤ ω x (J p x)) {v : ℂ → V} {g : ℂ → ℝ} {w₀ : ℂ}
+    {P : Set ℂ} (hR : 0 < R) (hg : IntegrableOn g (ball w₀ R))
+    (hg0 : ∀ w ∈ ball w₀ R \ {w₀}, 0 ≤ g w)
+    (hv : ∀ w ∈ (ball w₀ R \ {w₀}) ∩ P, ContDiffAt ℝ 3 v w ∧
+      fderiv ℝ v w Complex.I - X (w, v w) Complex.I =
+        J (w, v w) (fderiv ℝ v w 1 - X (w, v w) 1))
+    (hvK : ∀ w ∈ (ball w₀ R \ {w₀}) ∩ P, (w, v w) ∈ K)
+    (hbound : ∀ w ∈ (ball w₀ R \ {w₀}) ∩ P, ‖fderiv ℝ v w 1‖ ^ 2 ≤ g w)
+    (hscaled : ∀ η > 0, ∀ᶠ w in 𝓝[≠] w₀, w ∈ (ball w₀ R \ {w₀}) ∩ P →
+      ‖w - w₀‖ * ‖fderiv ℝ v w 1‖ ≤ η)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ b in 𝓝[>] 0, ∀ a ρ, 0 < a → ρ < b → {z : ℂ | a ≤ ‖z - w₀‖ ∧ ‖z - w₀‖ ≤ ρ} ⊆ P →
+      ∀ z ∈ {z : ℂ | a ≤ ‖z - w₀‖ ∧ ‖z - w₀‖ ≤ ρ}, ∀ z' ∈ {z : ℂ | a ≤ ‖z - w₀‖ ∧ ‖z - w₀‖ ≤ ρ},
+        ‖v z - v z'‖ ≤ ε := by
+  /- Bounds for `J` and `X` on `K`, and Gromov's structure `J'` of the data rescaled by `μ` on the
+  image `K'` of `K` under `(w, y) ↦ (μ w, y)`. -/
+  obtain ⟨B₀, hB₀⟩ := hK.exists_bound_of_continuousOn (hJ.continuousOn.mono hKS)
+  obtain ⟨M₀, hM₀⟩ := hK.exists_bound_of_continuousOn (hX.continuousOn.mono hKS)
+  set B := max B₀ 0
+  set Mx := max M₀ 0
+  have hB : ∀ p ∈ K, ‖J p‖ ≤ B := fun p hp ↦ (hB₀ p hp).trans (le_max_left _ _)
+  have hMx : ∀ p ∈ K, ‖X p‖ ≤ Mx := fun p hp ↦ (hM₀ p hp).trans (le_max_left _ _)
+  obtain ⟨μ, J', S', K', hμ, hS', hJ', hK', hK'S', hJ'sq, rfl, htameμ, hG⟩ :=
+    exists_graphStructure_of_isCompact hω hc hS hJ hX hK hKS hJsq
+  have htame' : ∀ p ∈ (fun p : ℂ × V ↦ WithLp.toLp 2 (μ • p.1, p.2)) '' K, ∀ ζ,
+      min 1 c / 4 * ‖ζ‖ ^ 2 ≤ stdComplexSymplecticForm.prodL2 ω ζ (J' p ζ) := by
+    rintro _ ⟨q, hq, rfl⟩
+    exact htameμ q hq (htame q hq)
+  -- **The graph** `G(w) = (μ w, v w)` is `C³` and pseudoholomorphic where `v` is.
+  set G : ℂ → WithLp 2 (ℂ × V) := fun w ↦ WithLp.toLp 2 (μ • w, v w)
+  have hsmul (w : ℂ) : HasFDerivAt (fun w : ℂ ↦ μ • w) (μ • ContinuousLinearMap.id ℝ ℂ) w :=
+    (hasFDerivAt_id w).const_smul μ
+  have hdv {w : ℂ} (hw : w ∈ (ball w₀ R \ {w₀}) ∩ P) : DifferentiableAt ℝ v w :=
+    (hv w hw).1.differentiableAt (by norm_num)
+  -- The scaled derivative of the graph decays: `‖dG‖ ≤ μ + ‖dv‖ ≤ μ + (1 + B) (‖∂ₛv‖ + Mx)`.
+  have hscaledG := TauCeti.eventually_norm_sub_mul_le_of_le_add_mul (F := fun w ↦ fderiv ℝ G w)
+    (a := μ + (1 + B) * Mx) (b := 1 + B) (by positivity) hscaled fun w hw ↦ by
+      have hdG := norm_fderiv_toLp_prodMk_le (p := 2) (hsmul w).differentiableAt (hdv hw)
+      rw [(hsmul w).fderiv, norm_smul, Real.norm_of_nonneg hμ.le] at hdG
+      have hid := ContinuousLinearMap.norm_id_le (𝕜 := ℝ) (E := ℂ)
+      have hdv' := (fderiv ℝ v w).norm_le_of_apply_I_sub_eq
+        (by simpa using (hv w hw).2) (hB _ (hvK w hw)) (hMx _ (hvK w hw))
+      nlinarith
+  have hgG : IntegrableOn (fun w ↦ μ ^ 2 + g w) (ball w₀ R) :=
+    (integrableOn_const measure_ball_lt_top.ne).add hg
+  filter_upwards [SymplecticForm.eventually_norm_sub_le_annulus
+    (SymplecticForm.prodL2_apply_prodL2_eq_inner
+      stdComplexSymplecticForm_apply_ofComplexModule_eq_inner hω) hS' hJ' hK' hK'S' hJ'sq
+    (by positivity) htame' (v := G) hR hgG
+    (fun w hw ↦ add_nonneg (sq_nonneg μ) (hg0 w hw))
+    (fun w hw ↦ ⟨WithLp.contDiff_toLp.contDiffAt.comp w
+      ((contDiffAt_id.const_smul μ).prodMk (hv w hw).1), (hG (hdv hw)).2 (hv w hw).2⟩)
+    (fun w hw ↦ ⟨(w, v w), hvK w hw, rfl⟩)
+    (fun w hw ↦ (hG (hdv hw)).1.trans_le (add_le_add le_rfl (hbound w hw))) hscaledG hε]
+    with b hb a ρ ha hρ hP z hz z' hz'
+  -- `v` is the second component of `G`.
+  have h := (WithLp.norm_snd_le (x := G z - G z')).trans (hb a ρ ha hρ hP z hz z' hz')
+  simpa [G] using h
 
 omit [FiniteDimensional ℝ V] in
 /-- **The rescaled graph of a Floer solution is a pseudoholomorphic curve.** Under the
@@ -160,46 +195,32 @@ private theorem exists_graph (hg : ∀ v w, ω v (J₀ w) = inner ℝ v w) (hc :
         c' * ‖ζ‖ ^ 2 ≤ stdComplexSymplecticForm.prodL2 ω ζ (J' (G z) ζ)) ∧
       IntegrableOn (fun z ↦ ‖fderiv ℝ G z 1‖ ^ 2) (ball z₀ (R / 2)) ∧
       (∀ z, (G z).snd = u z) ∧ ∀ p ∈ K', p.snd ∈ K := by
-  -- Restrict to `B(z₀, R / 2)`, whose closure lies in `B(z₀, R)`, and choose the scale `μ` at
-  -- which `σ ⊕ ω` tames Gromov's structure of the rescaled data along the graph.
+  -- Restrict to `B(z₀, R / 2)`, whose closure lies in `B(z₀, R)`, and build the graph over the
+  -- compact set `closedBall z₀ (R / 2) ×ˢ K`.
   have hr : closedBall z₀ (R / 2) ⊆ ball z₀ R := closedBall_subset_ball (half_lt_self hR)
   have hs : ball z₀ (R / 2) \ {z₀} ⊆ ball z₀ R \ {z₀} :=
     sdiff_subset_sdiff_left (ball_subset_ball (half_le_self hR.le))
   have hrK : closedBall z₀ (R / 2) ×ˢ K ⊆ ball z₀ R ×ˢ K := prod_mono hr subset_rfl
   have hBK : IsCompact (closedBall z₀ (R / 2) ×ˢ K) := (isCompact_closedBall z₀ _).prod hK
-  obtain ⟨B, hBd⟩ := hBK.exists_bound_of_continuousOn (hJ.continuousOn.mono (hrK.trans hKW))
-  obtain ⟨M, hMd⟩ := hBK.exists_bound_of_continuousOn (hX.continuousOn.mono (hrK.trans hKW))
-  obtain ⟨μ, hμ, htameμ⟩ := exists_pos_forall_mul_norm_sq_le_prodL2 (J := J) (X := X) hg hc B M
-  set g : ℂ × V → ℂ × V := fun q ↦ (μ⁻¹ • q.1, q.2)
-  set e : ℂ × V → WithLp 2 (ℂ × V) := fun q ↦ WithLp.toLp 2 (μ • q.1, q.2)
-  have hgc : ContDiff ℝ ⊤ g := (contDiff_fst.const_smul _).prodMk contDiff_snd
-  have hge (q : ℂ × V) : g (e q).ofLp = q := by simp only [g, e, inv_smul_smul₀ hμ.ne']
-  have hge' (q : ℂ × V) : (μ⁻¹ • (e q).ofLp.1, (e q).ofLp.2) = q := hge q
+  obtain ⟨μ, J', W', K', -, hW', hJ', hK', hK'W, hJsq', rfl, htame', hG⟩ :=
+    exists_graphStructure_of_isCompact hg hc hW hJ hX hBK (hrK.trans hKW)
+      (fun p hp ↦ hJsq p (hrK hp))
   have hdiff : ∀ z ∈ ball z₀ (R / 2) \ {z₀}, DifferentiableAt ℝ u z := fun z hz ↦
     (hu.differentiableOn (by norm_num)).differentiableAt
       ((isOpen_ball.sdiff isClosed_singleton).mem_nhds (hs hz))
   have hmem : ∀ z ∈ ball z₀ (R / 2) \ {z₀}, (z, u z) ∈ closedBall z₀ (R / 2) ×ˢ K :=
     fun z hz ↦ ⟨ball_subset_closedBall hz.1, huK (hs hz)⟩
-  refine ⟨min 1 c / 4,
-    graphStructure (fun q ↦ J (μ⁻¹ • q.1, q.2)) (fun q ↦ μ⁻¹ • X (μ⁻¹ • q.1, q.2)),
-    WithLp.ofLp ⁻¹' (g ⁻¹' W), e '' (closedBall z₀ (R / 2) ×ˢ K),
-    fun w ↦ WithLp.toLp 2 (μ • w, u w), by positivity,
-    (hW.preimage hgc.continuous).preimage (WithLp.prod_continuous_ofLp 2 ℂ V),
-    contDiffOn_graphStructure (hJ.comp (hgc.of_le le_top).contDiffOn (mapsTo_preimage _ _))
-      ((hX.comp (hgc.of_le le_top).contDiffOn (mapsTo_preimage _ _)).const_smul _),
-    hBK.image ((WithLp.prod_continuous_toLp 2 ℂ V).comp
-      ((continuous_fst.const_smul μ).prodMk continuous_snd)),
-    by rintro _ ⟨q, hq, rfl⟩; simpa only [mem_preimage, hge] using hKW (hrK hq),
-    by rintro _ ⟨q, hq, rfl⟩ ζ; exact graphStructure_graphStructure (fun v ↦ by
-      simpa only [hge'] using hJsq q (hrK hq) v) ζ,
-    WithLp.contDiff_toLp.comp_contDiffOn
+  -- The graph has energy density `μ² + ‖∂ₛu‖²`, so it has finite energy on the disc.
+  have hint : IntegrableOn (fun z ↦ μ ^ 2 + ‖fderiv ℝ u z 1‖ ^ 2) (ball z₀ (R / 2) \ {z₀}) :=
+    ((integrableOn_const measure_ball_lt_top.ne).add
+      (henergy.mono_set (ball_subset_ball (half_le_self hR.le)))).mono_set sdiff_subset
+  refine ⟨min 1 c / 4, J', W', _, fun w ↦ WithLp.toLp 2 (μ • w, u w), by positivity, hW', hJ',
+    hK', hK'W, hJsq', WithLp.contDiff_toLp.comp_contDiffOn
       ((contDiff_id.const_smul μ).contDiffOn.prodMk (hu.mono hs)),
-    fun z hz ↦ (fderiv_toLp_smul_prodMk_I_eq_graphStructure_iff hμ.ne' (hdiff z hz)).2
-      (hF z (hs hz)),
-    fun z hz ↦ ⟨(z, u z), hmem z hz, rfl⟩,
-    fun z hz ↦ htameμ (htame z (hs hz)) (hBd _ (hmem z hz)) (hMd _ (hmem z hz)),
-    integrableOn_norm_fderiv_toLp_smul_prodMk_sq μ hdiff
-      (henergy.mono_set (ball_subset_ball (half_le_self hR.le))),
+    fun z hz ↦ (hG (hdiff z hz)).2 (hF z (hs hz)), fun z hz ↦ ⟨(z, u z), hmem z hz, rfl⟩,
+    fun z hz ↦ htame' _ (hmem z hz) (htame z (hs hz)),
+    (hint.congr_fun (fun z hz ↦ (hG (hdiff z hz)).1.symm) (measurableSet_ball.diff
+      (measurableSet_singleton _))).congr_set_ae (sdiff_null_ae_eq_self (measure_singleton _)).symm,
     fun _ ↦ rfl, ?_⟩
   rintro _ ⟨q, hq, rfl⟩
   exact hq.2

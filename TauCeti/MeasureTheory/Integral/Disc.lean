@@ -12,6 +12,7 @@ import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
 import TauCeti.Topology.MetricSpace.Annulus
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.MeasureTheory.Measure.InterBall
 
 /-!
 # Radial differentiation of disc integrals
@@ -32,6 +33,11 @@ The annular polar formulas are `TauCeti.integral_annulus_eq_integral_circleMap` 
 theorem of calculus (`ContinuousOn.hasDerivAt_of_eq_add_integral`) on a compact annulus or
 half-annulus around the radius, where the arc density integrals depend continuously on the radius
 (`ContinuousOn.smul_integral_comp_circleMap_of_isCompact`). The target may be any real Banach space.
+
+For a nonnegative density dominated by a function integrable on a disc about `w₀`, the integrals
+over all annuli about `w₀` of small enough outer radius are uniformly small
+(`TauCeti.eventually_setIntegral_setOf_le_norm_sub_le_lt`). This is the small-energy input on
+the annuli around a puncture.
 
 ## References
 
@@ -170,3 +176,45 @@ theorem hasDerivAt_integral_inter_ball {f : ℂ → F} {z₀ : ℂ} {R r : ℝ}
   abel
 
 end MeasureTheory.IntegrableOn
+
+namespace TauCeti
+
+/-- **Small energy on small annuli.** Let `0 ≤ f ≤ g` on a set `T`, with `g` integrable on the disc
+`B_R(w₀)` and nonnegative on the punctured disc. For every `ε > 0`, the integral of `f` over every
+annulus about `w₀` contained in `T`, of outer radius small enough, is less than `ε`. -/
+theorem eventually_setIntegral_setOf_le_norm_sub_le_lt {f g : ℂ → ℝ} {w₀ : ℂ} {R : ℝ}
+    {T : Set ℂ} (hR : 0 < R) (hg : IntegrableOn g (ball w₀ R))
+    (hg0 : ∀ w ∈ ball w₀ R \ {w₀}, 0 ≤ g w) (hf0 : ∀ w ∈ T, 0 ≤ f w) (hfg : ∀ w ∈ T, f w ≤ g w)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ b in 𝓝[>] 0, ∀ a ρ, 0 < a → ρ < b → {z : ℂ | a ≤ ‖z - w₀‖ ∧ ‖z - w₀‖ ≤ ρ} ⊆ T →
+      ∫ z in {z : ℂ | a ≤ ‖z - w₀‖ ∧ ‖z - w₀‖ ≤ ρ}, f z < ε := by
+  -- The integral of `g` over small discs about `w₀` is small.
+  obtain ⟨b₀, hb₀, hb₀s⟩ := Metric.eventually_nhds_iff.1
+    ((hg.tendsto_setIntegral_ball_nhds_zero w₀).eventually (gt_mem_nhds hε))
+  filter_upwards [Ioo_mem_nhdsGT (lt_min hR hb₀)] with b hb a ρ ha hρ hT
+  have hbR : b ≤ R := hb.2.le.trans (min_le_left _ _)
+  have hAsub : {z : ℂ | a ≤ ‖z - w₀‖ ∧ ‖z - w₀‖ ≤ ρ} ⊆ ball w₀ b \ {w₀} :=
+    setOf_le_norm_sub_le_subset_ball_sdiff_singleton ha hρ
+  have hAm : MeasurableSet {z : ℂ | a ≤ ‖z - w₀‖ ∧ ‖z - w₀‖ ≤ ρ} :=
+    (isCompact_setOf_le_norm_sub_le w₀ a ρ).isClosed.measurableSet
+  have hgb : IntegrableOn g (ball w₀ b) := hg.mono_set (ball_subset_ball hbR)
+  have hg0b : ∀ᵐ w ∂volume.restrict (ball w₀ b), 0 ≤ g w := by
+    have hne : ∀ᵐ w ∂(volume : Measure ℂ), w ∈ ({w₀} : Set ℂ)ᶜ :=
+      compl_mem_ae_iff.2 (measure_singleton w₀)
+    filter_upwards [ae_restrict_mem measurableSet_ball, ae_restrict_of_ae hne] with w hw hw'
+    exact hg0 w ⟨ball_subset_ball hbR hw, hw'⟩
+  have hgsmall : ∫ w in ball w₀ b, g w < ε := by
+    have hbb₀ : b < b₀ := hb.2.trans_le (min_le_right _ _)
+    have h := hb₀s (by rwa [Real.dist_eq, sub_zero, abs_of_pos hb.1] : dist b 0 < b₀)
+    rwa [Measure.restrict_restrict measurableSet_ball, inter_eq_left.2 (ball_subset_ball hbR)] at h
+  calc ∫ z in {z : ℂ | a ≤ ‖z - w₀‖ ∧ ‖z - w₀‖ ≤ ρ}, f z
+      ≤ ∫ z in {z : ℂ | a ≤ ‖z - w₀‖ ∧ ‖z - w₀‖ ≤ ρ}, g z :=
+        integral_mono_of_nonneg
+          ((ae_restrict_iff' hAm).2 (Eventually.of_forall fun z hz ↦ hf0 z (hT hz)))
+          (hgb.mono_set (hAsub.trans sdiff_subset))
+          ((ae_restrict_iff' hAm).2 (Eventually.of_forall fun z hz ↦ hfg z (hT hz)))
+    _ ≤ ∫ w in ball w₀ b, g w :=
+        setIntegral_mono_set hgb hg0b (hAsub.trans sdiff_subset).eventuallySubset
+    _ < ε := hgsmall
+
+end TauCeti

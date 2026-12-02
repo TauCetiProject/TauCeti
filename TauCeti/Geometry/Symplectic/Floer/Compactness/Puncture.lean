@@ -112,9 +112,11 @@ So the images of the circles about the puncture, and of the large circles about 
 derivative `o(1)` in the angle through `e`. In a vector space the corresponding statement is
 `TauCeti.tendsto_norm_sub_mul_norm_fderiv_nhdsNE`; there the isoperimetric inequality then gives
 the decay of the energy and the continuous extension across the puncture. In a closed manifold the
-continuous extension across a puncture is proved from these estimates in
+continuous extension across a puncture, of a Floer solution and in particular of a
+pseudoholomorphic map, is proved from the decay of Floer solutions in
 `TauCeti.Geometry.Symplectic.Floer.Compactness.RemovableSingularity`
-(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_continuousOn_update_of_finite_energy`); the removal
+(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_continuousOn_update_of_floer`,
+`TauCeti.SmoothTwoForm.IsNondegenerate.exists_continuousOn_update_of_finite_energy`); the removal
 of the singularity at infinity of a bubble is not proved here.
 
 ## References

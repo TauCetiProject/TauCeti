@@ -46,9 +46,9 @@ derivative of the graph parametrization `x ↦ (x, φ x)` of `φ : V → W` is t
 * `TauCeti.fderiv_toLp_prodMk_apply`: the derivative of `w ↦ (f w, g w)` is `v ↦ (df v, dg v)`.
 * `TauCeti.norm_fderiv_le_norm_fderiv_toLp_prodMk_left`,
   `TauCeti.norm_fderiv_le_norm_fderiv_toLp_prodMk_right`,
-  `TauCeti.norm_fderiv_toLp_prodMk_apply_sq`: the derivative of `w ↦ (f w, g w)` dominates
-  those of `f` and `g`, and in the Euclidean product its value on `v` has squared length
-  `‖df v‖² + ‖dg v‖²`.
+  `TauCeti.norm_fderiv_toLp_prodMk_apply_sq`, `TauCeti.norm_fderiv_toLp_prodMk_le`: the
+  derivative of `w ↦ (f w, g w)` dominates those of `f` and `g` and is at most their sum, and in
+  the Euclidean product its value on `v` has squared length `‖df v‖² + ‖dg v‖²`.
 * `TauCeti.fderiv_toLp_const_prodMk_apply`: with a constant first coordinate the derivative is
   `v ↦ (0, dg v)` at every point.
 * `TauCeti.hasFDerivAt_mul_fst_snd`, `TauCeti.contDiff_mul_fst_snd`: a product
@@ -150,6 +150,21 @@ theorem norm_fderiv_le_norm_fderiv_toLp_prodMk_right {f : G → F} {g : G → E}
   have h := (WithLp.norm_snd_le (x := fderiv 𝕜 (fun w ↦ WithLp.toLp p (f w, g w)) y v)).trans
     (ContinuousLinearMap.le_opNorm _ v)
   rwa [fderiv_toLp_prodMk_apply hf hg, WithLp.toLp_snd] at h
+
+/-- The derivative of a map `w ↦ (f w, g w)` into the `L^p` product is at most the sum of the
+derivatives of `f` and `g`. -/
+theorem norm_fderiv_toLp_prodMk_le {f : G → F} {g : G → E} {y : G}
+    (hf : DifferentiableAt 𝕜 f y) (hg : DifferentiableAt 𝕜 g y) :
+    ‖fderiv 𝕜 (fun w ↦ WithLp.toLp p (f w, g w)) y‖ ≤ ‖fderiv 𝕜 f y‖ + ‖fderiv 𝕜 g y‖ := by
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
+  have hsplit : WithLp.toLp p (fderiv 𝕜 f y v, fderiv 𝕜 g y v) =
+      WithLp.toLp p (fderiv 𝕜 f y v, 0) + WithLp.toLp p (0, fderiv 𝕜 g y v) := by
+    rw [← WithLp.toLp_add]
+    simp
+  rw [fderiv_toLp_prodMk_apply hf hg, hsplit, add_mul]
+  refine (norm_add_le _ _).trans ?_
+  rw [WithLp.norm_toLp_fst, WithLp.norm_toLp_snd]
+  exact add_le_add ((fderiv 𝕜 f y).le_opNorm v) ((fderiv 𝕜 g y).le_opNorm v)
 
 /-- In the Euclidean product, the derivative of a map `w ↦ (f w, g w)` in the direction `v` has
 squared length `‖df v‖² + ‖dg v‖²`. -/

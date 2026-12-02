@@ -68,7 +68,13 @@ rescaled data `J(μ⁻¹ ζ, x)` and `μ⁻¹ X(μ⁻¹ ζ, x)`
 (`TauCeti.Floer.fderiv_toLp_smul_prodMk_I_eq_graphStructure_iff`). When the inner product of `V`
 is the metric `ω(·, J₀ ·)`, the split form `σ ⊕ ω` of the standard area form `σ` on `ℂ` and `ω`
 tames `J'` wherever `ω` tames `J` and `X` is small compared with the taming constant
-(`TauCeti.Floer.mul_norm_sq_le_prodL2_graphStructure`); rescaling makes `X` small.
+(`TauCeti.Floer.mul_norm_sq_le_prodL2_graphStructure`); rescaling makes `X` small, and one
+scale serves every point where `J` is tamed with a given constant and `J` and `X` obey given
+bounds (`TauCeti.Floer.exists_pos_forall_mul_norm_sq_le_prodL2`). For `J` and `X` that are `C²`
+near a compact set `K` of `ℂ × V`, with `J² = -1` on `K`, this gives Gromov's structure `J'` of
+the rescaled data on the image of `K` under `(w, x) ↦ (μ w, x)`, tamed by `σ ⊕ ω` with constant
+`min 1 c / 4`, for which rescaled graphs `w ↦ (μ w, v w)` of solutions are pseudoholomorphic with
+`‖∂ₛ(μ w, v w)‖² = μ² + ‖∂ₛv‖²` (`TauCeti.Floer.exists_graphStructure_of_isCompact`).
 
 For a constant `c`, consider the two-form `Ω_c = pr₂^* ω + dK + c ds ∧ dt` on `(ℝ × ℝ) × V`, where
 `K` is read as the one-form `K_s ds + K_t dt` on the product
@@ -570,5 +576,88 @@ theorem mul_norm_sq_le_prodL2_graphStructure (hg : ∀ v w, ω v (J₀ w) = inne
     nlinarith [sq_nonneg (‖a‖ - η * ‖ζ.fst‖)]
   rw [hζ]
   nlinarith [norm_nonneg ζ.fst, norm_nonneg a]
+
+open Filter Topology in
+/-- **Choosing the scale of the graph.** Given a taming constant `c > 0` and bounds `B` for `J`
+and `M` for `X`, there is a scale `μ > 0` such that at every point `(z, x)` where these hold, the
+split form `σ ⊕ ω` tames Gromov's structure of the rescaled data `J(μ⁻¹ ζ, x)`, `μ⁻¹ X(μ⁻¹ ζ, x)`
+at `(μ z, x)`, with constant `min 1 c / 4`. -/
+theorem exists_pos_forall_mul_norm_sq_le_prodL2 (hg : ∀ v w, ω v (J₀ w) = inner ℝ v w)
+    {J : ℂ × V → V →L[ℝ] V} {X : ℂ × V → ℂ →L[ℝ] V} {c : ℝ} (hc : 0 < c) (B M : ℝ) :
+    ∃ μ : ℝ, 0 < μ ∧ ∀ ⦃z : ℂ⦄ ⦃x : V⦄, (∀ v, c * ‖v‖ ^ 2 ≤ ω v (J (z, x) v)) →
+      ‖J (z, x)‖ ≤ B →
+      ‖X (z, x)‖ ≤ M → ∀ ζ, min 1 c / 4 * ‖ζ‖ ^ 2 ≤ stdComplexSymplecticForm.prodL2 ω ζ
+        (graphStructure (fun q ↦ J (μ⁻¹ • q.1, q.2)) (fun q ↦ μ⁻¹ • X (μ⁻¹ • q.1, q.2))
+          (WithLp.toLp 2 (μ • z, x)) ζ) := by
+  have hlim : Tendsto (fun μ : ℝ ↦ μ⁻¹ * |M|) atTop (𝓝 0) := by
+    simpa using tendsto_inv_atTop_zero.mul_const |M|
+  have hlim2 : Tendsto (fun μ : ℝ ↦ 2 * (μ⁻¹ * |M| * (B + 1)) ^ 2) atTop (𝓝 0) := by
+    simpa using ((hlim.mul_const (B + 1)).pow 2).const_mul 2
+  obtain ⟨μ, hμ, hμ1, hμ2⟩ : ∃ μ : ℝ, 0 < μ ∧ μ⁻¹ * |M| ≤ 1 / 2 ∧
+      2 * (μ⁻¹ * |M| * (B + 1)) ^ 2 ≤ c :=
+    (((eventually_gt_atTop 0).and (hlim.eventually (ge_mem_nhds (by norm_num)))).and
+      (hlim2.eventually (ge_mem_nhds hc))).exists.imp fun _ h ↦ ⟨h.1.1, h.1.2, h.2⟩
+  refine ⟨μ, hμ, fun z x htame hJ hX ζ ↦ ?_⟩
+  have hp : (μ⁻¹ • (WithLp.toLp 2 (μ • z, x)).ofLp.1, (WithLp.toLp 2 (μ • z, x)).ofLp.2) =
+      (z, x) := by simp only [inv_smul_smul₀ hμ.ne']
+  refine mul_norm_sq_le_prodL2_graphStructure hg hc (by positivity) hμ1 hμ2
+    (fun v ↦ by simpa only [hp] using htame v) (by simpa only [hp] using hJ) ?_ ζ
+  simp only [hp]
+  rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hμ.le)]
+  exact mul_le_mul_of_nonneg_left (hX.trans (le_abs_self M)) (inv_nonneg.2 hμ.le)
+
+open Set in
+/-- **Gromov's graph construction over a compact set.** Let `J(w, x)` and the one-form `X(w, x)`
+be `C²` on an open set `S` of `ℂ × V` containing a compact set `K`, with `J² = -1` on `K`. Then
+there are a scale `μ > 0`, the image `K'` of `K` under
+`(w, x) ↦ (μ w, x)` in `WithLp 2 (ℂ × V)`, and a structure `J'` (Gromov's structure of the
+rescaled data), `C²` on an open set `S' ⊇ K'` with `J'² = -1` on `K'`, such that
+* at the image of every point of `K` where `ω` tames `J` with constant `c`, the split form
+  `σ ⊕ ω` tames `J'` with constant `min 1 c / 4`, and
+* the rescaled graph `G(w) = (μ w, v w)` of a map `v` differentiable at `w` has
+  `‖∂ₛG‖² = μ² + ‖∂ₛv‖²` there, and is pseudoholomorphic for `J'` at `w` when `v` solves
+  `∂ₜv - X(w, v) i = J(w, v) (∂ₛv - X(w, v) 1)` there. -/
+theorem exists_graphStructure_of_isCompact (hg : ∀ v w, ω v (J₀ w) = inner ℝ v w)
+    {J : ℂ × V → V →L[ℝ] V} {X : ℂ × V → ℂ →L[ℝ] V} {c : ℝ} (hc : 0 < c)
+    {S K : Set (ℂ × V)} (hS : IsOpen S) (hJ : ContDiffOn ℝ 2 J S) (hX : ContDiffOn ℝ 2 X S)
+    (hK : IsCompact K) (hKS : K ⊆ S) (hJsq : ∀ p ∈ K, ∀ v, J p (J p v) = -v) :
+    ∃ (μ : ℝ) (J' : WithLp 2 (ℂ × V) → WithLp 2 (ℂ × V) →L[ℝ] WithLp 2 (ℂ × V))
+      (S' K' : Set (WithLp 2 (ℂ × V))), 0 < μ ∧ IsOpen S' ∧ ContDiffOn ℝ 2 J' S' ∧
+      IsCompact K' ∧ K' ⊆ S' ∧ (∀ p ∈ K', ∀ ζ, J' p (J' p ζ) = -ζ) ∧
+      K' = (fun p : ℂ × V ↦ WithLp.toLp 2 (μ • p.1, p.2)) '' K ∧
+      (∀ p ∈ K, (∀ v, c * ‖v‖ ^ 2 ≤ ω v (J p v)) → ∀ ζ, min 1 c / 4 * ‖ζ‖ ^ 2 ≤
+        stdComplexSymplecticForm.prodL2 ω ζ (J' (WithLp.toLp 2 (μ • p.1, p.2)) ζ)) ∧
+      ∀ ⦃v : ℂ → V⦄ ⦃w : ℂ⦄, DifferentiableAt ℝ v w →
+        ‖fderiv ℝ (fun w ↦ WithLp.toLp 2 (μ • w, v w)) w 1‖ ^ 2 = μ ^ 2 + ‖fderiv ℝ v w 1‖ ^ 2 ∧
+        (fderiv ℝ v w I - X (w, v w) I = J (w, v w) (fderiv ℝ v w 1 - X (w, v w) 1) →
+          fderiv ℝ (fun w ↦ WithLp.toLp 2 (μ • w, v w)) w I =
+            J' (WithLp.toLp 2 (μ • w, v w))
+              (fderiv ℝ (fun w ↦ WithLp.toLp 2 (μ • w, v w)) w 1)) := by
+  -- `J` and `X` are continuous on the compact set `K`, hence bounded there.
+  obtain ⟨B, hJB⟩ := hK.exists_bound_of_continuousOn (hJ.continuousOn.mono hKS)
+  obtain ⟨M, hXM⟩ := hK.exists_bound_of_continuousOn (hX.continuousOn.mono hKS)
+  obtain ⟨μ, hμ, htameμ⟩ := exists_pos_forall_mul_norm_sq_le_prodL2 (J := J) (X := X) hg hc B M
+  set g : ℂ × V → ℂ × V := fun q ↦ (μ⁻¹ • q.1, q.2)
+  set e : ℂ × V → WithLp 2 (ℂ × V) := fun q ↦ WithLp.toLp 2 (μ • q.1, q.2)
+  have hgc : ContDiff ℝ ⊤ g := (contDiff_fst.const_smul _).prodMk contDiff_snd
+  have hge (q : ℂ × V) : g (e q).ofLp = q := by simp only [g, e, inv_smul_smul₀ hμ.ne']
+  have hge' (q : ℂ × V) : (μ⁻¹ • (e q).ofLp.1, (e q).ofLp.2) = q := hge q
+  refine ⟨μ, graphStructure (fun q ↦ J (μ⁻¹ • q.1, q.2)) (fun q ↦ μ⁻¹ • X (μ⁻¹ • q.1, q.2)),
+    WithLp.ofLp ⁻¹' (g ⁻¹' S), e '' K, hμ,
+    (hS.preimage hgc.continuous).preimage (WithLp.prod_continuous_ofLp 2 ℂ V),
+    contDiffOn_graphStructure (hJ.comp (hgc.of_le le_top).contDiffOn (mapsTo_preimage _ _))
+      ((hX.comp (hgc.of_le le_top).contDiffOn (mapsTo_preimage _ _)).const_smul _),
+    hK.image ((WithLp.prod_continuous_toLp 2 ℂ V).comp
+      ((continuous_fst.const_smul μ).prodMk continuous_snd)),
+    by rintro _ ⟨q, hq, rfl⟩; simpa only [mem_preimage, hge] using hKS hq,
+    by rintro _ ⟨q, hq, rfl⟩ ζ; exact graphStructure_graphStructure (fun v ↦ by
+      simpa only [hge'] using hJsq q hq v) ζ,
+    rfl, fun p hp htame ↦ htameμ htame (hJB p hp) (hXM p hp), fun v w hv ↦ ⟨?_, fun hF ↦
+      (fderiv_toLp_smul_prodMk_I_eq_graphStructure_iff hμ.ne' hv).2 hF⟩⟩
+  have hfd : HasFDerivAt (fun w : ℂ ↦ μ • w) (μ • ContinuousLinearMap.id ℝ ℂ) w :=
+    (hasFDerivAt_id w).const_smul μ
+  rw [norm_fderiv_toLp_prodMk_apply_sq hfd.differentiableAt hv, hfd.fderiv]
+  simp
+
 
 end TauCeti.Floer

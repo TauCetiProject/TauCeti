@@ -28,7 +28,10 @@ connected (`TauCeti.isConnected_setOf_equivRealProdCLM_symm_ne`). The Euclidean 
 `‖z‖ ≤ r` (`TauCeti.setOf_norm_equivRealProdCLM_symm_le_subset_closedBall`), and distances to a
 point compare in the same way (`TauCeti.norm_equivRealProdCLM_sub_le`,
 `TauCeti.norm_sub_equivRealProdCLM_symm_le_two_mul`). Punctured neighbourhoods correspond
-(`TauCeti.map_equivRealProdCLM_nhdsNE`).
+(`TauCeti.map_equivRealProdCLM_nhdsNE`). Decay can be read off from a weight on the real
+coordinates: if `‖f w‖² ≤ A ρ(z) + B` near `w₀`, where `z` is the point of `ℝ × ℝ` with complex
+coordinate `w`, and `‖z - z₀‖² ρ(z) → 0`, then `‖w - w₀‖ ‖f w‖` is eventually small
+(`TauCeti.eventually_norm_sub_mul_le_of_sq_le_mul_add`).
 -/
 
 public section
@@ -128,5 +131,41 @@ theorem map_equivRealProdCLM_nhdsNE (p : ℝ × ℝ) :
     map Complex.equivRealProdCLM (𝓝[≠] (Complex.equivRealProdCLM.symm p)) = 𝓝[≠] p := by
   simpa using
     Complex.equivRealProdCLM.toHomeomorph.map_punctured_nhds_eq (Complex.equivRealProdCLM.symm p)
+
+/-- **Decay from a weight.** Let `f : ℂ → W` satisfy `‖f w‖² ≤ A ρ(z) + B` on a set `T`, where `z`
+is the point of `ℝ × ℝ` with complex coordinate `w` and `ρ(z) ≥ 0`. If `‖z - z₀‖² ρ(z) → 0` as
+`z → z₀`, then near the point `w₀` with real coordinates `z₀`, `‖w - w₀‖ ‖f w‖ ≤ η` on `T`. -/
+theorem eventually_norm_sub_mul_le_of_sq_le_mul_add {W : Type*} [SeminormedAddCommGroup W]
+    {f : ℂ → W} {ρ : ℝ × ℝ → ℝ} {z₀ : ℝ × ℝ} {T : Set ℂ} {A B η : ℝ} (hA : 0 ≤ A) (hη : 0 < η)
+    (hdecay : Tendsto (fun z ↦ ‖z - z₀‖ ^ 2 * ρ z) (𝓝[≠] z₀) (𝓝 0))
+    (hρ : ∀ w ∈ T, 0 ≤ ρ (Complex.equivRealProdCLM w))
+    (hbound : ∀ w ∈ T, ‖f w‖ ^ 2 ≤ A * ρ (Complex.equivRealProdCLM w) + B) :
+    ∀ᶠ w in 𝓝[≠] Complex.equivRealProdCLM.symm z₀, w ∈ T →
+      ‖w - Complex.equivRealProdCLM.symm z₀‖ * ‖f w‖ ≤ η := by
+  rw [← map_equivRealProdCLM_nhdsNE] at hdecay
+  set w₀ := Complex.equivRealProdCLM.symm z₀
+  have hsq : Tendsto (fun w ↦ ‖w - w₀‖ ^ 2) (𝓝[≠] w₀) (𝓝 0) := by
+    have h : Continuous fun w : ℂ ↦ ‖w - w₀‖ ^ 2 := by fun_prop
+    simpa using (h.tendsto w₀).mono_left nhdsWithin_le_nhds
+  have hlim : Tendsto (fun w ↦ A * (4 * (‖Complex.equivRealProdCLM w - z₀‖ ^ 2 *
+      ρ (Complex.equivRealProdCLM w))) + B * ‖w - w₀‖ ^ 2) (𝓝[≠] w₀) (𝓝 0) := by
+    simpa using (((tendsto_map'_iff.1 hdecay).const_mul 4).const_mul A).add (hsq.const_mul B)
+  filter_upwards [hlim.eventually (gt_mem_nhds (by positivity : 0 < η ^ 2))] with w hgw hw
+  -- `‖w - w₀‖ ≤ 2 ‖z - z₀‖`, so `(‖w - w₀‖ ‖f w‖)² < η²`.
+  have h4 : ‖w - w₀‖ ^ 2 ≤ 4 * ‖Complex.equivRealProdCLM w - z₀‖ ^ 2 := by
+    have h : ‖w - w₀‖ ≤ 2 * ‖Complex.equivRealProdCLM w - z₀‖ :=
+      norm_sub_equivRealProdCLM_symm_le_two_mul w z₀
+    nlinarith [norm_nonneg (w - w₀), norm_nonneg (Complex.equivRealProdCLM w - z₀)]
+  have hsq' : (‖w - w₀‖ * ‖f w‖) ^ 2 < η ^ 2 := by
+    calc (‖w - w₀‖ * ‖f w‖) ^ 2 = ‖w - w₀‖ ^ 2 * ‖f w‖ ^ 2 := by ring
+      _ ≤ ‖w - w₀‖ ^ 2 * (A * ρ (Complex.equivRealProdCLM w) + B) := by
+          gcongr; exact hbound w hw
+      _ = A * (‖w - w₀‖ ^ 2 * ρ (Complex.equivRealProdCLM w)) + B * ‖w - w₀‖ ^ 2 := by ring
+      _ ≤ A * (4 * (‖Complex.equivRealProdCLM w - z₀‖ ^ 2 * ρ (Complex.equivRealProdCLM w))) +
+          B * ‖w - w₀‖ ^ 2 := by
+          have := mul_le_mul_of_nonneg_right h4 (hρ w hw)
+          exact add_le_add_left (mul_le_mul_of_nonneg_left (by linarith) hA) _
+      _ < η ^ 2 := hgw
+  exact (lt_of_pow_lt_pow_left₀ 2 hη.le hsq').le
 
 end TauCeti
