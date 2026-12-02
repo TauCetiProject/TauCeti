@@ -36,8 +36,9 @@ with coefficients in its DG local system only sees the classical counts of traje
   `R ⊗ ⟨Crit f⟩` of the augmented cocycle is its twisted complex with coefficients in `R`, whose
   differential has these entries. So for a Morse–Smale pseudo-gradient and such a chain system, the
   matrix entries of its differential between critical points of consecutive index are the counts
-  of trajectories, and over `ZMod 2` the coefficients of the mod-two Morse boundary of `f`. No
-  comparison of this complex with `IsMorseSmale.morseComplex` is made here.
+  of trajectories, and over `ZMod 2` the coefficients of the mod-two Morse boundary of `f`. The
+  comparison of this complex with `IsMorseSmale.morseComplex` is in
+  `TauCeti.Geometry.Manifold.Morse.DG.MorseComplex`.
 * **The Künneth formula.** With coefficients acted on trivially the twisted complex is the tensor
   product of the coefficients with that free complex
   (`TauCeti.TwistingCocycle.twistedCochainComplexTensorIso`). So over a field `k` the cohomology of
@@ -61,9 +62,11 @@ their own chains: DG Morse homology then only sees the homology of the fibre and
 complex `k ⊗ ⟨Crit f⟩` of the augmented cocycle. For a Morse–Smale pseudo-gradient over `ZMod 2`
 and a chain system giving every trajectory the coefficient `1`, the matrix entries of its
 differential between critical points of consecutive index are the coefficients of the mod-two
-Morse boundary of `f` (`IsMorseSmale.map_barraudCorneaCocycle_m_eq_morseBoundaryCoeff`). Neither
-the comparison of this complex with `IsMorseSmale.morseComplex` nor the identification of its
-homology with the singular homology of `M`, which would give `H_*(M) ⊗ H_*(F)`, is made here.
+Morse boundary of `f` (`IsMorseSmale.map_barraudCorneaCocycle_m_eq_morseBoundaryCoeff`), and the
+augmented complex is then the mod-two Morse complex
+(`IsMorseSmale.augmentedCochainComplexIsoMorseComplex`, in
+`TauCeti.Geometry.Manifold.Morse.DG.MorseComplex`). The identification of its homology with the
+singular homology of `M`, which would give `H_*(M) ⊗ H_*(F)`, is not made here.
 
 ## Main definitions
 

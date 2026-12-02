@@ -11,7 +11,7 @@ public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.Algebra.Homology.DG.Module.Right.Cohomology
 public import TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence.Splitting
 public import Mathlib.Algebra.Homology.Embedding.ExtendHomology
-public import Mathlib.Algebra.Homology.Embedding.HomEquiv
+public import TauCeti.Algebra.Homology.Embedding.HomEquiv
 
 /-!
 # The cohomology of the DG module of cubical chains is cubical homology
@@ -166,19 +166,14 @@ private def restrictionIso :
     exact (cubicalChainModuleDifferential_lof_succ n c).trans (congrArg _
       (normalizedCubicalChainComplex_obj_d_apply (TopCat.of Y) n c).symm)
 
-/-- The degrees `-n` contain the degrees below them, so the inverse of `restrictionIso` lifts to the
-extension along `n ↦ -n`. -/
-private theorem hasLift_restrictionIso_inv :
-    ComplexShape.embeddingDownNat.HasLift (restrictionIso Y G R).inv :=
-  fun _ hj ↦ hj.false_of_isTruncLE.elim
-
 /-- The comparison of the complex `TauCeti.shiftedModuleComplex` of the DG module of cubical
 chains with the extension of the normalized cubical chain complex along `n ↦ -n`. -/
 private def toExtend :
     shiftedModuleComplex.{_, _, _, 0} (cubicalChainModule_isDGRightModule Y G R) 0 ⟶
       ((normalizedCubicalChainComplex R).obj (TopCat.of Y)).extend
         ComplexShape.embeddingDownNat :=
-  ComplexShape.embeddingDownNat.liftExtend _ (hasLift_restrictionIso_inv Y G R)
+  ComplexShape.embeddingDownNat.liftExtend (restrictionIso Y G R).inv
+    (ComplexShape.Embedding.hasLift_of_isTruncLE _ _)
 
 /-- The comparison `toExtend` is an isomorphism: in the degrees `-n` it is the inverse of
 `shiftedXEquiv`, and in positive degrees both terms vanish. -/
