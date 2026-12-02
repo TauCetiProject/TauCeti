@@ -227,12 +227,11 @@ variable {C : Type*} [Category* C] [Abelian C]
   [K.HasTotal (ComplexShape.up ℤ)] [L.HasTotal (ComplexShape.up ℤ)]
 
 /-- A morphism of double cochain complexes with finite antidiagonals that is a
-quasi-isomorphism on every row, in the form of its images under the evaluations at each row index,
-gives a quasi-isomorphism on their total complexes. -/
+quasi-isomorphism on every row gives a quasi-isomorphism on their total complexes. -/
 private theorem quasiIso_total_map_of_rows_of_finite_antidiagonals (φ : K ⟶ L)
     (hK : ∀ n : ℤ, {p : ℤ | ¬ IsZero ((K.X p).X (n - p))}.Finite)
     (hL : ∀ n : ℤ, {p : ℤ | ¬ IsZero ((L.X p).X (n - p))}.Finite)
-    (hrows : ∀ q, QuasiIso (((eval C _ q).mapHomologicalComplex _).map φ)) :
+    (hrows : ∀ q, QuasiIso (((flipFunctor C _ _).map φ).f q)) :
     QuasiIso (total.map φ (ComplexShape.up ℤ)) := by
   have hfin := finiteAntidiagonals_mappingCone φ hK hL
   have := hasTotal_of_finite_antidiagonals (mappingCone φ) hfin
@@ -240,7 +239,8 @@ private theorem quasiIso_total_map_of_rows_of_finite_antidiagonals (φ : K ⟶ L
   have hc : (HomologicalComplex₂.total (mappingCone φ) (ComplexShape.up ℤ)).Acyclic := by
     apply acyclic_total_of_finite_antidiagonals _ hfin (Or.inr _)
     intro q
-    have h := (CochainComplex.quasiIso_iff_acyclic_mappingCone _).1 (hrows q)
+    have h := (CochainComplex.quasiIso_iff_acyclic_mappingCone _).1
+      ((quasiIso_flipFunctor_map_f_iff φ q).1 (hrows q))
     exact fun p ↦ (h p).of_iso (mappingCone.mapHomologicalComplexIso φ (eval C _ q)).symm
   exact fun n ↦ (hc n).of_iso (totalMappingConeIso φ).symm
 
@@ -255,13 +255,11 @@ theorem quasiIso_total_map_of_finite_antidiagonals (φ : K ⟶ L)
     (hφ : (∀ p, QuasiIso (φ.f p)) ∨
       ∀ q, QuasiIso (((flipFunctor C _ _).map φ).f q)) :
     QuasiIso (total.map φ (ComplexShape.up ℤ)) := by
-  -- The row `q` of a morphism `ψ` of double complexes, `((flipFunctor C _ _).map ψ).f q`, is by
-  -- definition its image under the evaluation at `q` of the columns; for `ψ` the flip of `φ`, it
-  -- is the column `φ.f q`.
   rcases hφ with hφ | hφ
   · -- The columns of `K` are the rows of its flip, whose antidiagonals are those of `K` reversed.
     have := quasiIso_total_map_of_rows_of_finite_antidiagonals ((flipFunctor C _ _).map φ)
-      (finite_antidiagonals_flip hK) (finite_antidiagonals_flip hL) hφ
+      (finite_antidiagonals_flip hK) (finite_antidiagonals_flip hL)
+      fun p ↦ (quasiIso_flipFunctor_map_flipFunctor_map_f_iff φ p).2 (hφ p)
     exact (quasiIso_total_map_flip_iff φ _).1 this
   · exact quasiIso_total_map_of_rows_of_finite_antidiagonals φ hK hL hφ
 
