@@ -60,13 +60,16 @@ the negative normal bundles:
 The identifications `φ j`, as continuous linear equivalences of the fibres, are
 `negativeNormalSpaceEquivOfDiffeomorph`.
 
-For a Morse–Bott function these hypotheses hold at every critical level. If the family `i'`
-exhibits `f` as a Morse–Bott function, the family `i = σ⁻¹ ∘ i'` exhibits `f ∘ σ` as one
-(`TauCeti.IsMorseBottFamily.comp_diffeomorph`). Take any normal forms `Θ j` of `f` along the pieces
-on a level `c` inside a compact band whose only critical value is `c`. For all small `ε > 0` the
-negative disc bundles lie in their sources, and their characteristic maps decompose the homology
-across the level (`exists_isIso_biproductDesc_singularHomologyMap_negativeDiscCharacteristicMap`).
-So the first-page square holds for the pieces on that level and all small `ε`
+For a Morse–Bott function the remaining hypotheses follow from normal forms and frames of `f`
+alone. If the family `i'` exhibits `f` as a Morse–Bott function, the family `i = σ⁻¹ ∘ i'`
+exhibits `f ∘ σ` as one (`TauCeti.IsMorseBottFamily.comp_diffeomorph`). Let `c` be the only
+critical value of a compact band, and suppose given normal forms `Θ j` of `f` along the pieces on
+the level `c` and local frames, indexed by `κ j`, of the negative normal spaces of the pieces for
+`f`. Then the negative normal spaces of the pieces of `f ∘ σ` have frames indexed by the same
+`κ j`. For all small `ε > 0` the negative disc bundles lie in the sources of the `Θ j`, and their
+characteristic maps decompose the homology across the level
+(`exists_isIso_biproductDesc_singularHomologyMap_negativeDiscCharacteristicMap`). So the
+first-page square holds for the pieces on that level and all small `ε`
 (`TauCeti.IsMorseBottFamily.exists_filteredSpaceSpectralSequenceSublevelCompIso_hom_naturality`).
 
 Over `ℤ` the twisted groups can have torsion, such as `H₀(S¹; o(ν⁻)) ≅ ℤ/2` for a Möbius negative
