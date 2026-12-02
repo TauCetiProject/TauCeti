@@ -264,23 +264,15 @@ theorem detLineCoprodTensorEquiv_detLineCongr (e : (E × Λ) ≃ₗ[𝕜] E' × 
     (t : ((D₁.coprod D₂ : E × Λ →L[𝕜] F) : E × Λ →ₗ[𝕜] F).detLine) :
     detLineCoprodTensorEquiv D₁' D₂' (LinearMap.detLineCongr _ e eF hD t) =
       TensorProduct.congr
-        ((D₁ : E →ₗ[𝕜] F).detLineCongr eE eF (LinearMap.ext fun x ↦ by
-          simpa [heE] using LinearMap.congr_fun hD (x, 0)))
+        ((D₁ : E →ₗ[𝕜] F).detLineCongr eE eF (comp_eq_of_coprod_comp_eq hD heE))
         eΛ.detLineCongr (detLineCoprodTensorEquiv D₁ D₂ t) := by
-  have hD' (p : E × Λ) : D₁'.coprod D₂' (e p) = eF (D₁.coprod D₂ p) := LinearMap.congr_fun hD p
   rw [LinearMap.detLineCongr_eq_congr, LinearMap.detLineCongr_eq_congr]
   refine detLineCoprodTensorEquiv_congr eΛ _ _ _ _ (fun x ↦ Subtype.ext ?_) (fun p ↦ ?_)
     (fun l ↦ ?_) (fun z ↦ ?_) t
   · simp [kerCoprodHom_apply, heE]
   · simp [parameterProj_apply, heΛ]
-  · -- `e (0, l) = (y, eΛ l)`, so `D₂' (eΛ l) = eF (D₂ l) - D₁' y` modulo the range of `D₁'`.
-    have := hD' (0, l)
-    rw [← Prod.mk.eta (p := e (0, l)), heΛ] at this
-    simp only [coprod_apply, map_zero, zero_add] at this
-    rw [parameterToCoker_apply, parameterToCoker_apply, Submodule.mkQ_apply, Submodule.mkQ_apply,
-      Submodule.Quotient.equiv_apply, Submodule.mapQ_apply, Submodule.Quotient.eq,
-      LinearEquiv.coe_coe, ← this]
-    exact LinearMap.mem_range.2 ⟨-(e (0, l)).1, by simp⟩
+  · rw [parameterToCoker_apply, parameterToCoker_apply]
+    exact (quotientEquiv_mkQ_of_coprod_comp_eq hD heΛ _ l).symm
   · induction z using Submodule.Quotient.induction_on with
     | H y => simp
 
@@ -370,8 +362,7 @@ theorem detLineCoprodPiTensorEquiv_detLineCongr {E' F' : Type*} [AddCommGroup E'
       E × ((i : κ) → U i) →ₗ[𝕜] F).detLine) :
     detLineCoprodPiTensorEquiv D₁' D₃' f (LinearMap.detLineCongr _ e eF hD t) =
       TensorProduct.congr
-        ((D₁ : E →ₗ[𝕜] F).detLineCongr eE eF (LinearMap.ext fun x ↦ by
-          simpa [heE] using LinearMap.congr_fun hD (x, 0)))
+        ((D₁ : E →ₗ[𝕜] F).detLineCongr eE eF (comp_eq_of_coprod_comp_eq hD heE))
         (PiTensorProduct.congr fun i ↦ (g i).detLineCongr)
         (detLineCoprodPiTensorEquiv D₁ D₃ f t) := by
   rw [detLineCoprodPiTensorEquiv, LinearEquiv.trans_apply,

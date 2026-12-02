@@ -200,10 +200,7 @@ theorem detLineCongr_piCongrRight_detLinePiOrderedEquiv {V : ι → Type*}
   have hsingle (i : ι) : LinearMap.single K V i ∘ₗ (g i).toLinearMap =
       (LinearEquiv.piCongrRight g).toLinearMap ∘ₗ LinearMap.single K U i := by
     ext x j
-    by_cases h : j = i
-    · subst h
-      simp
-    · simp [h]
+    exact (Pi.apply_single (fun i ↦ g i) (fun _ ↦ map_zero _) i x j).symm
   induction t using PiTensorProduct.induction_on with
   | smul_tprod r x =>
     rw [map_smul, map_smul, map_smul, map_smul, PiTensorProduct.congr_tprod]
