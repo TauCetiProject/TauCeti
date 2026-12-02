@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.HopfAlgebra.Convolution
 public import TauCeti.Algebra.Coalgebra.Convolution
+import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
 
 /-!
 # Antipode identities for Hopf algebras
@@ -53,8 +54,8 @@ comultiplication as a left inverse of comultiplication. Mathlib's
 finishes the proof.
 
 In the commutative case, the involutivity proof uses `inv_inv` in Mathlib's convolution group on
-algebra maps; the private lemma `ofConv_inv` isolates the single definitional unfolding of
-`AlgHom.convInv` needed to read that group identity as the pointwise equation `S (S x) = x`. In the
+algebra maps; `WithConv.ofConv_inv_eq_comp_antipodeAlgHom` reads that group identity as the
+pointwise equation `S (S x) = x`. In the
 cocommutative case (`antipode_antipode_of_isCocomm`), `S ∘ₗ S` is shown to be a right convolution
 inverse of `S` in `WithConv (C →ₗ[R] C)` and compared with the left convolution inverse `id` via
 `left_inv_eq_right_inv`.
@@ -108,18 +109,14 @@ section Commutative
 
 variable {A : Type v} [CommSemiring A] [_root_.HopfAlgebra R A]
 
-/-- By the definition of `AlgHom.convInv`, convolution inversion composes an algebra map with
-the antipode. This isolates the definitional unfolding used in `antipode_antipode`. -/
-private lemma ofConv_inv (f : WithConv (A →ₐ[R] A)) :
-    (f⁻¹).ofConv = f.ofConv.comp (_root_.HopfAlgebra.antipodeAlgHom R A) :=
-  rfl
 
 /-- In a commutative Hopf algebra, applying the antipode twice is the identity. -/
 @[simp]
 theorem antipode_antipode (x : A) :
     HopfAlgebraStruct.antipode R (HopfAlgebraStruct.antipode R x) = x := by
   have h := congrArg WithConv.ofConv (inv_inv (WithConv.toConv (AlgHom.id R A)))
-  rw [ofConv_inv, ofConv_inv] at h
+  rw [WithConv.ofConv_inv_eq_comp_antipodeAlgHom,
+    WithConv.ofConv_inv_eq_comp_antipodeAlgHom] at h
   simpa only [AlgHom.comp_apply, WithConv.ofConv_toConv, AlgHom.id_apply,
     _root_.HopfAlgebra.antipodeAlgHom_apply] using
     DFunLike.congr_fun h x

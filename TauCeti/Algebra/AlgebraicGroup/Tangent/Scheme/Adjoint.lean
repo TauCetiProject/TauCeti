@@ -15,9 +15,8 @@ import TauCeti.Algebra.AlgebraicGroup.Tangent.Equivariance
 
 The polynomial adjoint coaction represents an action on the spectrum of polynomial functions.
 The reflexive comparison with the tangent scheme transports this to the tangent scheme over
-the ground field as `lieAlgebraAdjointAction`. The polynomial presentation also defines
-`BialgHom.lieAlgebraOverMap`; scalar-extended equivariance of the cotangent dual map gives
-`lieAlgebraAdjointAction_naturality`.
+the ground field as `lieAlgebraAdjointAction`. Scalar-extended equivariance of the cotangent
+dual map gives `lieAlgebraAdjointAction_naturality` for `BialgHom.lieAlgebraOverMap`.
 -/
 
 public section
@@ -87,10 +86,24 @@ private def adjointPolynomialSmul (A : Type u) [CommRing A] [HopfAlgebra k A]
 
 local notation "a(" A ")" => adjointPolynomialSmul (k := k) A
 
-private theorem adjointPolynomial_smul_natural_on_points (φ : H →ₐc[k] K)
+private def adjointPolynomialEval {A T : Type u} [CommRing A] [HopfAlgebra k A]
+    [Module.Finite k (Bialgebra.CotangentSpace k A)] [CommRing T] [Algebra k T]
+    (p : A →ₐ[k] T) (q : P(A) →ₐ[k] T) : P(A) →ₐ[k] T :=
+  (Algebra.TensorProduct.lift q (p.comp (HopfAlgebra.antipodeAlgHom k A))
+    (fun _ _ ↦ Commute.all _ _)).comp (ComoduleAlgebra.coactAlgHom k A P(A))
+
+@[simp]
+private theorem adjointPolynomialEval_apply {A T : Type u} [CommRing A] [HopfAlgebra k A]
+    [Module.Finite k (Bialgebra.CotangentSpace k A)] [CommRing T] [Algebra k T]
+    (p : A →ₐ[k] T) (q : P(A) →ₐ[k] T) (v : P(A)) :
+    adjointPolynomialEval p q v =
+      Algebra.TensorProduct.lift q (p.comp (HopfAlgebra.antipodeAlgHom k A))
+        (fun _ _ ↦ Commute.all _ _) (ComoduleAlgebra.coactAlgHom k A P(A) v) := rfl
+
+private theorem adjointPolynomialEval_comp (φ : H →ₐc[k] K)
     {T : Type u} [CommRing T] [Algebra k T] (g : K →ₐ[k] T) (x : P(K) →ₐ[k] T) :
-    lift (S(g)) (S(x)) ≫ a(K) ≫ S(D(φ)) =
-      lift (S(g.comp φ.toAlgHom)) (S(x.comp D(φ))) ≫ a(H) := by
+    (adjointPolynomialEval g x).comp D(φ) =
+      adjointPolynomialEval (g.comp φ.toAlgHom) (x.comp D(φ)) := by
   let y : Module.Dual k L(K) →ₗ[k] T := x.toLinearMap.comp (SymmetricAlgebra.ι k _)
   let d := dualCotangentMap φ
   let y₂ : Module.Dual k L(H) →ₗ[k] T := y.comp d.dualMap
@@ -98,39 +111,28 @@ private theorem adjointPolynomial_smul_natural_on_points (φ : H →ₐc[k] K)
     SymmetricAlgebra.algHom_ext (SymmetricAlgebra.lift_comp_ι y)
   have hx₂ : SymmetricAlgebra.lift y₂ = x.comp D(φ) := by
     rw [← hx, SymmetricAlgebra.lift_comp_map]
-  obtain ⟨z, hz⟩ := Module.Dual.exists_baseChangeEvaluation y
+  -- Represent the polynomial point by a vector after extending scalars to `T`.
+  let e := LinearMap.tensorComponentEquiv (R := k) (M := T) (N := L(K))
+  let z := e.symm y
+  have hz (ψ : Module.Dual k L(K)) :
+      y ψ = Module.Dual.baseChangeEvaluation (1 ⊗ₜ[k] ψ) z := by
+    simpa only [e, LinearMap.tensorComponentEquiv_apply,
+      Module.Dual.tensorComponent_eq_baseChangeEvaluation] using
+      congrArg (fun f : Module.Dual k L(K) →ₗ[k] T ↦ f ψ) (e.apply_symm_apply y).symm
   have hz₂ (ψ : Module.Dual k L(H)) :
       y₂ ψ = Module.Dual.baseChangeEvaluation (1 ⊗ₜ[k] ψ) (d.lTensor T z) :=
     (hz (d.dualMap ψ)).trans
       (Module.Dual.baseChangeEvaluation_one_tmul_baseChange d ψ z).symm
-  let E {A : Type u} [CommRing A] [HopfAlgebra k A]
-      [Module.Finite k (Bialgebra.CotangentSpace k A)]
-      (p : A →ₐ[k] T) (q : P(A) →ₐ[k] T) : P(A) →ₐ[k] T :=
-    (Algebra.TensorProduct.lift q (p.comp (HopfAlgebra.antipodeAlgHom k A))
-      (fun _ _ ↦ Commute.all _ _)).comp (ComoduleAlgebra.coactAlgHom k A P(A))
-  have hK : lift (S(g)) (S(x)) ≫ a(K) = S(E g x) :=
-    ComoduleAlgebra.specModObj_smul_map k K P(K) T g x
-  have hH : lift (S(g.comp φ.toAlgHom)) (S(x.comp D(φ))) ≫ a(H) =
-      S(E (g.comp φ.toAlgHom) (x.comp D(φ))) :=
-    ComoduleAlgebra.specModObj_smul_map k H P(H) T _ _
-  suffices he : (E g x).comp D(φ) = E (g.comp φ.toAlgHom) (x.comp D(φ)) by
-    -- Evaluate the actions, then compose the underlying algebra maps contravariantly.
-    rw [← Category.assoc, hK, hH, ← CategoryTheory.Functor.map_comp, ← op_comp,
-      ← CommAlgCat.ofHom_comp]
-    rw [he]
   apply SymmetricAlgebra.algHom_ext
   ext ψ
-  suffices h :
-      E g x (SymmetricAlgebra.ι k _ (d.dualMap ψ)) =
-        E (g.comp φ.toAlgHom) (x.comp D(φ)) (SymmetricAlgebra.ι k _ ψ) by
-    exact (congrArg (E g x) (SymmetricAlgebra.map_apply_ι k d.dualMap ψ)).trans h
-  rw [← hx₂, ← hx]
-  simp only [E, AlgHom.comp_apply, ComoduleAlgebra.coactAlgHom_apply]
-  have hinv {A : Type u} [CommRing A] [HopfAlgebra k A] (p : A →ₐ[k] T) :
-      ((WithConv.toConv p)⁻¹).ofConv = p.comp (HopfAlgebra.antipodeAlgHom k A) := by
-    ext a
-    exact WithConv.algHom_inv_apply (WithConv.toConv p) a
-  rw [← hinv g, ← hinv (g.comp φ.toAlgHom)]
+  -- State the generator equality using algebra-map applications rather than linear coercions.
+  change adjointPolynomialEval g x (D(φ) (SymmetricAlgebra.ι k _ ψ)) =
+    adjointPolynomialEval (g.comp φ.toAlgHom) (x.comp D(φ)) (SymmetricAlgebra.ι k _ ψ)
+  rw [SymmetricAlgebra.map_apply_ι, ← hx₂, ← hx]
+  simp only [adjointPolynomialEval_apply, ComoduleAlgebra.coactAlgHom_apply]
+  rw [← WithConv.ofConv_inv_eq_comp_antipodeAlgHom (WithConv.toConv g),
+    ← WithConv.ofConv_inv_eq_comp_antipodeAlgHom (WithConv.toConv (g.comp φ.toAlgHom))]
+  -- Compare the two coactions on generators using scalar-extended equivariance.
   rw [polynomialCoact_eval_ι k K (WithConv.toConv g) y z hz,
     polynomialCoact_eval_ι k H (WithConv.toConv (g.comp φ.toAlgHom)) y₂ _ hz₂]
   refine (Module.Dual.baseChangeEvaluation_one_tmul_baseChange d ψ _).symm.trans ?_
@@ -138,6 +140,19 @@ private theorem adjointPolynomial_smul_natural_on_points (φ : H →ₐc[k] K)
   have heq := φ.lTensor_dualCotangentMap_adjointAction (CommAlgCat.of k T) (WithConv.toConv g) z
   rw [BialgHom.mapDomain_apply, WithConv.ofConv_toConv] at heq
   exact congrArg (Module.Dual.baseChangeEvaluation (1 ⊗ₜ[k] ψ)) heq
+
+private theorem adjointPolynomial_smul_natural_on_points (φ : H →ₐc[k] K)
+    {T : Type u} [CommRing T] [Algebra k T] (g : K →ₐ[k] T) (x : P(K) →ₐ[k] T) :
+    lift (S(g)) (S(x)) ≫ a(K) ≫ S(D(φ)) =
+      lift (S(g.comp φ.toAlgHom)) (S(x.comp D(φ))) ≫ a(H) := by
+  have hK : lift (S(g)) (S(x)) ≫ a(K) = S(adjointPolynomialEval g x) :=
+    ComoduleAlgebra.specModObj_smul_map k K P(K) T g x
+  have hH : lift (S(g.comp φ.toAlgHom)) (S(x.comp D(φ))) ≫ a(H) =
+      S(adjointPolynomialEval (g.comp φ.toAlgHom) (x.comp D(φ))) :=
+    ComoduleAlgebra.specModObj_smul_map k H P(H) T _ _
+  -- Pass to the opposite algebra maps, where the composition formula applies.
+  rw [← Category.assoc, hK, hH, ← CategoryTheory.Functor.map_comp, ← op_comp,
+    ← CommAlgCat.ofHom_comp, adjointPolynomialEval_comp φ]
 
 private theorem adjointPolynomial_smul_natural (φ : H →ₐc[k] K) :
     a(K) ≫ S(D(φ)) = (S(φ.toAlgHom) ⊗ₘ S(D(φ))) ≫ a(H) := by
@@ -158,15 +173,6 @@ private theorem adjointPolynomial_smul_natural (φ : H →ₐc[k] K) :
   rw [lift_map_assoc]
   simpa only [CommAlgCat.ofHom_comp, op_comp, CategoryTheory.Functor.map_comp] using h
 
-namespace BialgHom
-
-/-- The differential over the field `k` of `Spec K ⟶ Spec H` on tangent schemes, induced by
-`Derivation.dualCotangentMap` in the polynomial presentation. The cotangent spaces at the identities
-of both groups are assumed finite-dimensional. -/
-def lieAlgebraOverMap (φ : H →ₐc[k] K) : lieAlgebraOver k K ⟶ lieAlgebraOver k H :=
-  (lieAlgebraOverIso k K).inv ≫ S(D(φ)) ≫ (lieAlgebraOverIso k H).hom
-
-end BialgHom
 
 /-- Over the field `k`, the differential `φ.lieAlgebraOverMap` intertwines the adjoint actions
 for the affine group scheme homomorphism `Spec K ⟶ Spec H` dual to `φ`. The cotangent spaces at
@@ -186,7 +192,8 @@ theorem TauCeti.lieAlgebraAdjointAction_naturality (φ : H →ₐc[k] K) :
   refine (congrArg (fun m : (F).obj (op (CommAlgCat.of k K)) ⊗ lieAlgebraOver k K ⟶
       lieAlgebraOver k K ↦ m ≫ φ.lieAlgebraOverMap) hK).trans ?_
   refine Eq.trans ?_ (congrArg (fun m ↦ (S(φ.toAlgHom) ⊗ₘ φ.lieAlgebraOverMap) ≫ m) hH).symm
-  rw [BialgHom.lieAlgebraOverMap]
+  rw [Category.assoc, Category.assoc, φ.lieAlgebraOverMap_polynomial,
+    (Iso.eq_inv_comp (lieAlgebraOverIso k K)).2 φ.lieAlgebraOverMap_polynomial]
   simpa only [Category.assoc, tensorHom_comp_tensorHom_assoc, Iso.hom_inv_id_assoc,
     Iso.hom_inv_id, Category.comp_id, Category.id_comp] using h
 

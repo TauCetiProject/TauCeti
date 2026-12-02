@@ -31,6 +31,7 @@ double dual identifies it with the spectrum of polynomial functions on the dual.
   functions on the dual cotangent space.
 * `TauCeti.lieAlgebraOver` and `TauCeti.lieAlgebraOverIso`: the corresponding object and
   polynomial presentation in the category of schemes over the base ring.
+* `BialgHom.lieAlgebraOverMap`: the differential in these polynomial coordinates.
 * `Bialgebra.cotangentLinearEquivZariski`: the augmentation cotangent space is the Zariski
   cotangent space at the augmentation point.
 * `Bialgebra.finrank_cotangentSpace_eq_finrank_zariskiCotangentSpace`: equality of their
@@ -108,6 +109,38 @@ theorem lieAlgebraOverIso_inv_left : (lieAlgebraOverIso k H).inv.left =
 end Over
 
 end TauCeti
+
+namespace BialgHom
+
+open TauCeti
+
+universe u
+
+variable {k H K : Type u} [CommRing k] [CommRing H] [CommRing K]
+  [Bialgebra k H] [Bialgebra k K]
+  [Module.IsReflexive k (Bialgebra.CotangentSpace k H)]
+  [Module.IsReflexive k (Bialgebra.CotangentSpace k K)]
+
+local notation "D(" φ ")" =>
+  SymmetricAlgebra.map k (LinearMap.dualMap (Derivation.dualCotangentMap φ))
+local notation "S(" f ")" =>
+  CategoryTheory.Functor.map (algSpec (CommRingCat.of k)) (Quiver.Hom.op (CommAlgCat.ofHom f))
+
+/-- The differential of `Spec K ⟶ Spec H` over `k` for a bialgebra map `φ`.
+For reflexive cotangent spaces it is induced by `Derivation.dualCotangentMap` in the
+polynomial presentation. -/
+def lieAlgebraOverMap (φ : H →ₐc[k] K) : lieAlgebraOver k K ⟶ lieAlgebraOver k H :=
+  (lieAlgebraOverIso k K).inv ≫ S(D(φ)) ≫ (lieAlgebraOverIso k H).hom
+
+/-- In polynomial coordinates, the differential is the spectrum map of the symmetric
+algebra map induced by the dual of `Derivation.dualCotangentMap`. -/
+@[reassoc (attr := simp)]
+theorem lieAlgebraOverMap_polynomial (φ : H →ₐc[k] K) :
+    (lieAlgebraOverIso k K).hom ≫ φ.lieAlgebraOverMap =
+      S(D(φ)) ≫ (lieAlgebraOverIso k H).hom := by
+  rw [lieAlgebraOverMap, Iso.hom_inv_id_assoc]
+
+end BialgHom
 
 namespace TauCeti.Bialgebra
 

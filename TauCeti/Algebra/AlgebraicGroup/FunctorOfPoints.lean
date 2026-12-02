@@ -122,6 +122,14 @@ lemma _root_.WithConv.algHom_inv_apply (f : WithConv (H →ₐ[R] A)) (h : H) :
   -- `(toConv g) h` evaluates as `g h`.
   rw [WithConv.algHom_inv_def, AlgHom.antipodeComp_apply]
 
+/-- For a commutative source, convolution inversion of an algebra map is composition
+with the antipode algebra homomorphism. -/
+lemma _root_.WithConv.ofConv_inv_eq_comp_antipodeAlgHom {C : Type*} [CommSemiring C]
+    [HopfAlgebra R C] (f : WithConv (C →ₐ[R] A)) :
+    (f⁻¹).ofConv = f.ofConv.comp (HopfAlgebra.antipodeAlgHom R C) := by
+  ext c
+  exact WithConv.algHom_inv_apply f c
+
 /-- For a Hopf algebra `H` over `R` and a commutative `R`-algebra `A`, the convolution
 monoid of `R`-algebra homomorphisms `H →ₐ[R] A` is a group, with inverse `f ↦ f ∘ S`. When
 `H` is moreover commutative, `Spec H` is an affine group scheme and this is the group
