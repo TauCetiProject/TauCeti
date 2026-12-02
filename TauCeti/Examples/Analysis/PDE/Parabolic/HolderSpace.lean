@@ -55,13 +55,14 @@ which of their features are load-bearing.
   trace `e^{-T ‖ξ‖²} cos ⟪ξ, ·⟫`; under the time reversal `R (x, s) = (x, T - s)` the terminal trace
   of `u ∘ R` is the initial trace `cos ⟪ξ, ·⟫` of `u` (`exists_spatialTrace_eq_cos_inner`). For
   `ξ = e₁` in `ℝⁿ` this is `u = e^{-t} cos x₁`.
-* **The interpolation inequality is sharp.** The spatial interpolation inequality
+* **A lower bound on the interpolation constants.** The spatial interpolation inequality
   `‖D_x u‖_∞ ≤ A ε⁻¹ ‖u‖_∞ + B ε ‖D_x² u‖_∞`, `ε > 0`, holds with `A = 2` and `B = 1`
   (`TauCeti.ParabolicC2HolderSpace.norm_spatialFDerivL_le`). Testing it on `u = cos` shows that
   any constants for which it holds on the line satisfy `1 ≤ 4 A B`
   (`one_le_four_mul_mul_of_forall_abs_deriv_le`); with `A = B = C` this is `1 / 2 ≤ C`
-  (`one_half_le_of_forall_abs_deriv_le`). For `cos (ω x)` the three supremum norms are `1`, `ω` and
-  `ω²`, and at `ε = 1 / ω` the two sides of the inequality with `A = B = 1 / 2` agree.
+  (`one_half_le_of_forall_abs_deriv_le`). For the test function `cos (ω x)` the three supremum
+  norms are `1`, `ω` and `ω²`, and at `ε = 1 / ω` the two sides of the inequality with
+  `A = B = 1 / 2` agree.
 
 ## References
 
@@ -77,7 +78,7 @@ noncomputable section
 namespace TauCeti.Examples.ParabolicHolderSpace
 
 open Set Metric Real ParabolicSpaceTime
-open scoped NNReal ENNReal RealInnerProductSpace BoundedContinuousFunction
+open scoped NNReal ENNReal RealInnerProductSpace
 
 /-! ### The parabolic distance -/
 
@@ -103,8 +104,8 @@ theorem not_isometry_coordsHomeomorph [Nonempty E] :
     ¬ Isometry (coordsHomeomorph : ParabolicSpaceTime E ≃ₜ E × ℝ) := by
   intro h
   obtain ⟨x⟩ := ‹Nonempty E›
-  have := h.dist_eq (ofCoords x 0) (ofCoords x 4)
-  rw [show (4 : ℝ) = 0 + 4 by norm_num, dist_ofCoords_add_four] at this
+  have := h.dist_eq (ofCoords x 0) (ofCoords x (0 + 4))
+  rw [dist_ofCoords_add_four] at this
   simp [coordsHomeomorph_apply, Prod.dist_eq] at this
 
 /-- **Snowflake exponents above `1` give no metric.** For `β > 1` the function `|t - s| ^ β`
@@ -163,11 +164,11 @@ private theorem timeEHolderNorm_time_le (hα : α ≤ 2) :
   have hts : |(t : ℝ) - s| ≤ b - a := by
     rw [abs_sub_le_iff]
     constructor <;> linarith [t.property.1, t.property.2, s.property.1, s.property.2]
-  rw [time_slabMk, time_slabMk, edist_dist, Subtype.edist_eq, edist_dist,
-    ENNReal.ofReal_rpow_of_nonneg dist_nonneg (by positivity), ← ENNReal.ofReal_mul
-      (by positivity)]
+  simp only [time_slabMk, edist_dist, Real.dist_eq, Subtype.dist_eq, NNReal.coe_div,
+    NNReal.coe_ofNat, abs_nonneg, NNReal.zero_le_coe, Nat.ofNat_nonneg, div_nonneg,
+    ENNReal.ofReal_rpow_of_nonneg]
+  rw [← ENNReal.ofReal_mul (by positivity)]
   refine ENNReal.ofReal_le_ofReal ?_
-  rw [Real.dist_eq, NNReal.coe_div, NNReal.coe_ofNat]
   calc |(t : ℝ) - s| = |(t : ℝ) - s| ^ (1 - (α : ℝ) / 2) * |(t : ℝ) - s| ^ ((α : ℝ) / 2) := by
         rw [← Real.rpow_add_of_nonneg (abs_nonneg _) (by linarith) (by positivity),
           sub_add_cancel, Real.rpow_one]
@@ -192,10 +193,9 @@ theorem eHolderNorm_time [Nonempty E] (hab : a < b) (hα : α ≤ 2) :
     have hba : 0 < b - a := sub_pos.2 hab
     have h := edist_le_eHolderNorm_mul α u (slabMk x ⟨a, left_mem_Icc.2 hab.le⟩)
       (slabMk x ⟨b, right_mem_Icc.2 hab.le⟩)
-    rw [edist_slabMk_same_space_rpow, Subtype.edist_eq, edist_dist, edist_dist,
-      ENNReal.ofReal_rpow_of_nonneg dist_nonneg (by positivity)] at h
-    simp only [u, time_slabMk, Real.dist_eq, abs_sub_comm a b, abs_of_pos hba, NNReal.coe_div,
-      NNReal.coe_ofNat] at h
+    rw [edist_slabMk_same_space_rpow] at h
+    simp only [u, time_slabMk, edist_dist, Real.dist_eq, abs_sub_comm a b, abs_of_pos hba,
+      Subtype.dist_eq, NNReal.coe_div, NNReal.coe_ofNat, ENNReal.ofReal_rpow_of_pos hba] at h
     have hX : ENNReal.ofReal ((b - a) ^ ((α : ℝ) / 2)) ≠ 0 :=
       ENNReal.ofReal_ne_zero_iff.2 (by positivity)
     refine (ENNReal.mul_le_mul_iff_left hX ENNReal.ofReal_ne_top).1 ?_
@@ -245,17 +245,12 @@ theorem exists_holderSpace_eq_sin (hα : α ≤ 1) {ℓ : StrongDual ℝ E} (h�
     have h := hsin.comp (holderWith_one.2 hℓ')
     rw [NNReal.one_rpow, mul_one, mul_one] at h
     exact h
-  let g : slab (E := E) a b →ᵇ ℝ :=
-    BoundedContinuousFunction.mkOfBound ⟨v, continuous_sin.comp hℓ'.continuous⟩ 2 fun p q ↦ by
-      simp only [ContinuousMap.coe_mk, v, Real.dist_eq]
-      linarith [abs_sub (sin (ℓ (p : ParabolicSpaceTime E).space))
-        (sin (ℓ (q : ParabolicSpaceTime E).space)),
-        abs_sin_le_one (ℓ (p : ParabolicSpaceTime E).space),
-        abs_sin_le_one (ℓ (q : ParabolicSpaceTime E).space)]
-  have hg : MemHolder α (g : slab (E := E) a b → ℝ) := ⟨_, hv⟩
-  have hcoe : ⇑(HolderSpace.ofBoundedContinuousFunction g hg) = v :=
-    funext fun p ↦ HolderSpace.ofBoundedContinuousFunction_apply g hg p
-  refine ⟨HolderSpace.ofBoundedContinuousFunction g hg, fun p ↦ congrFun hcoe p, ?_, ?_⟩
+  -- Precompose `sin ∈ C_b^{0,α}(ℝ)` with the `1`-Lipschitz map `p ↦ ℓ(x)`.
+  obtain ⟨s, hs⟩ := CkHolderSpace.exists_coe_eq_sin (k := 0) hα
+  have hcoe : ⇑(HolderSpace.compLipschitzL _ hℓ' (CkHolderSpace.equivHolderSpace s)) = v :=
+    funext fun p ↦ by simp [v, hs]
+  refine ⟨HolderSpace.compLipschitzL _ hℓ' (CkHolderSpace.equivHolderSpace s),
+    fun p ↦ congrFun hcoe p, ?_, ?_⟩
   · rw [hcoe]
     exact hv.eHolderNorm_le
   · rw [hcoe]
@@ -333,7 +328,7 @@ theorem exists_spatialTrace_eq_cos_inner (hα : α ≤ 1) {T : ℝ} (hT : 0 < T)
 
 end PlaneWave
 
-/-! ### Sharpness of the interpolation inequality -/
+/-! ### A lower bound on the interpolation constants -/
 
 section Interpolation
 
@@ -362,7 +357,7 @@ private theorem one_le_div_add_mul_of_forall_abs_deriv_le {A B : ℝ}
     (π / 2)
   simpa [Real.deriv_cos'] using h₁
 
-/-- **The interpolation inequality is sharp up to constants.** If the interpolation inequality
+/-- **The interpolation constants satisfy `1 ≤ 4 A B`.** If the interpolation inequality
 `‖u'‖_∞ ≤ A ε⁻¹ ‖u‖_∞ + B ε ‖u''‖_∞` holds for every `C²` function `u` on the line and every
 `ε > 0`, then `1 ≤ 4 A B`. The test function is `u = cos`; for `cos (ω x)` the supremum norms are
 `1`, `ω` and `ω²`, and the inequality reads `ω ≤ A / ε + B ε ω²`. The parabolic interpolation
