@@ -84,6 +84,7 @@ theorem nodes_append (p : GridPath a₀ b₀ a b) (q : GridPath a b a' b') :
 
 /-- Every node of a path from `(a₀, b₀)` to `(a, b)` lies in the rectangle between these two
 nodes. -/
+@[grind →]
 theorem bounds_of_mem_nodes {p : GridPath a₀ b₀ a b} {n : ℕ × ℕ} (hn : n ∈ p.nodes) :
     a₀ ≤ n.1 ∧ n.1 ≤ a ∧ b ≤ n.2 ∧ n.2 ≤ b₀ := by
   induction p with

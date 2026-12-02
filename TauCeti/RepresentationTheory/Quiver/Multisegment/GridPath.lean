@@ -37,9 +37,17 @@ paths and chains: a path may pass through zero-weight pairs in many ways.
 * `TauCeti.Multisegment.InWindow`: every occurrence of `m` lies in `[1, r]`.
 * `TauCeti.Multisegment.intervalWeight`: the multiplicity of `[i, j]` in `m`, and zero for `j < i`.
 * `TauCeti.Multisegment.gridPathWeight`: the weight of a grid path at the cut `a` in `[1, r]`.
+* `TauCeti.Multisegment.gridNode`: the node of the grid corresponding to an interval.
+* `TauCeti.Multisegment.gridPathIntervals`: the intervals of the cut whose nodes a path visits.
 
 ## Main results
 
+* `TauCeti.Multisegment.isInclusionChain_gridPathIntervals`: the intervals of the cut visited by a
+  path form an inclusion chain.
+* `TauCeti.Multisegment.exists_mem_gridPathIntervals_of_intervalWeight_ne_zero`: every node of
+  nonzero weight on a path is the node of a visited interval of the cut.
+* `TauCeti.Multisegment.gridPathWeight_eq_sum_gridPathIntervals`: the weight of a path is the sum
+  of the multiplicities of the intervals of the cut it visits.
 * `TauCeti.Multisegment.gridPathWeight_le_chainWeight`: every grid path weighs at most the weighted
   inclusion-chain maximum.
 * `TauCeti.Multisegment.exists_gridPathWeight_eq_chainWeight`: in the window `[1, r]`, some grid
@@ -119,8 +127,10 @@ theorem gridPathWeight_def (m : Multisegment) (r a : ℕ) (p : GridPath 0 (r - a
       ∑ n ∈ p.nodes, intervalWeight m ((a : ℤ) + 1 - n.1) ((r : ℤ) - n.2) :=
   (rfl)
 
-/-- The node of the grid at the cut `a` in the window `[1, r]` corresponding to an interval. -/
-private def node (r a : ℕ) (s : IntInterval) : ℕ × ℕ :=
+/-- The node of the grid at the cut `a` in the window `[1, r]` corresponding to an interval: the
+inverse of the dictionary `(x, y) ↦ (a + 1 - x, r - y)` on intervals starting at most at `a + 1`
+and ending at most at `r`. -/
+def gridNode (r a : ℕ) (s : IntInterval) : ℕ × ℕ :=
   (((a : ℤ) + 1 - s.fst).toNat, ((r : ℤ) - s.snd).toNat)
 
 /-- An interval starting at most at `a + 1` and ending at least at `a` meets the cut at `a`. -/
@@ -131,55 +141,57 @@ private theorem mem_or_add_one_mem {s : IntInterval} {a : ℤ} (h₁ : s.fst ≤
   omega
 
 /-- Reading back the endpoints of the node of an interval recovers its multiplicity. -/
-private theorem intervalWeight_node (m : Multisegment) {r a : ℕ} {s : IntInterval}
+theorem intervalWeight_gridNode (m : Multisegment) {r a : ℕ} {s : IntInterval}
     (h₁ : s.fst ≤ (a : ℤ) + 1) (h₂ : s.snd ≤ r) :
-    intervalWeight m ((a : ℤ) + 1 - (node r a s).1) ((r : ℤ) - (node r a s).2) = m.count s := by
-  have e₁ : (a : ℤ) + 1 - (node r a s).1 = s.fst := by simp only [node]; omega
-  have e₂ : (r : ℤ) - (node r a s).2 = s.snd := by simp only [node]; omega
+    intervalWeight m ((a : ℤ) + 1 - (gridNode r a s).1) ((r : ℤ) - (gridNode r a s).2) =
+      m.count s := by
+  have e₁ : (a : ℤ) + 1 - (gridNode r a s).1 = s.fst := by simp only [gridNode]; omega
+  have e₂ : (r : ℤ) - (gridNode r a s).2 = s.snd := by simp only [gridNode]; omega
   rw [e₁, e₂, intervalWeight_fst_snd]
 
 /-- Intervals starting at most at `a + 1` and ending at most at `r` are determined by their
 nodes. -/
-private theorem eq_of_node_eq {r a : ℕ} {s t : IntInterval} (hs₁ : s.fst ≤ (a : ℤ) + 1)
+theorem eq_of_gridNode_eq {r a : ℕ} {s t : IntInterval} (hs₁ : s.fst ≤ (a : ℤ) + 1)
     (hs₂ : s.snd ≤ r) (ht₁ : t.fst ≤ (a : ℤ) + 1) (ht₂ : t.snd ≤ r)
-    (h : node r a s = node r a t) : s = t := by
-  simp only [node, Prod.ext_iff] at h
+    (h : gridNode r a s = gridNode r a t) : s = t := by
+  simp only [gridNode, Prod.ext_iff] at h
   exact NonemptyInterval.ext (Prod.ext (by omega) (by omega))
 
 /-- Inclusion of intervals gives the path order on their nodes. -/
-private theorem node_le_node {r a : ℕ} {s t : IntInterval} (h : s ≤ t) :
-    (node r a s).1 ≤ (node r a t).1 ∧ (node r a t).2 ≤ (node r a s).2 := by
+private theorem gridNode_le_gridNode {r a : ℕ} {s t : IntInterval} (h : s ≤ t) :
+    (gridNode r a s).1 ≤ (gridNode r a t).1 ∧ (gridNode r a t).2 ≤ (gridNode r a s).2 := by
   rw [NonemptyInterval.le_def] at h
-  simp only [node]
+  simp only [gridNode]
   omega
 
 /-- The intervals of the cut at `a`, ending at most at `r`, whose nodes a grid path visits. -/
-private def visitedCut (m : Multisegment) (r a : ℕ) (p : GridPath 0 (r - a) a 0) :
+def gridPathIntervals (m : Multisegment) (r a : ℕ) (p : GridPath 0 (r - a) a 0) :
     Finset IntInterval :=
-  (cutPart m a).toFinset.filter fun s ↦ s.snd ≤ r ∧ node r a s ∈ p.nodes
+  (cutPart m a).toFinset.filter fun s ↦ s.snd ≤ r ∧ gridNode r a s ∈ p.nodes
 
 /-- An interval of the cut visited by a path starts at most at `a + 1`, ends between `a` and `r`,
 and its node lies on the path. -/
-private theorem bounds_of_mem_visitedCut {m : Multisegment} {r a : ℕ}
-    {p : GridPath 0 (r - a) a 0} {s : IntInterval} (hs : s ∈ visitedCut m r a p) :
-    s.fst ≤ (a : ℤ) + 1 ∧ (a : ℤ) ≤ s.snd ∧ s.snd ≤ r ∧ node r a s ∈ p.nodes := by
+theorem bounds_of_mem_gridPathIntervals {m : Multisegment} {r a : ℕ}
+    {p : GridPath 0 (r - a) a 0} {s : IntInterval} (hs : s ∈ gridPathIntervals m r a p) :
+    s.fst ≤ (a : ℤ) + 1 ∧ (a : ℤ) ≤ s.snd ∧ s.snd ≤ r ∧ gridNode r a s ∈ p.nodes := by
   obtain ⟨hs, hr, hn⟩ := Finset.mem_filter.1 hs
   have hcut := (mem_cutPart_iff.1 (Multiset.mem_toFinset.1 hs)).2
   simp only [NonemptyInterval.mem_def] at hcut
   exact ⟨by omega, by omega, hr, hn⟩
 
 /-- The nodes of a path are comparable, so the intervals it visits form an inclusion chain. -/
-private theorem isInclusionChain_visitedCut (m : Multisegment) {r a : ℕ}
-    (p : GridPath 0 (r - a) a 0) : IsInclusionChain (visitedCut m r a p) := by
+theorem isInclusionChain_gridPathIntervals (m : Multisegment) {r a : ℕ}
+    (p : GridPath 0 (r - a) a 0) : IsInclusionChain (gridPathIntervals m r a p) := by
   intro s hs t ht hne
-  have h₁ := bounds_of_mem_visitedCut hs
-  have h₂ := bounds_of_mem_visitedCut ht
-  have hne' : node r a s ≠ node r a t := fun h ↦ hne (eq_of_node_eq h₁.1 h₁.2.2.1 h₂.1 h₂.2.2.1 h)
+  have h₁ := bounds_of_mem_gridPathIntervals hs
+  have h₂ := bounds_of_mem_gridPathIntervals ht
+  have hne' : gridNode r a s ≠ gridNode r a t := fun h ↦
+    hne (eq_of_gridNode_eq h₁.1 h₁.2.2.1 h₂.1 h₂.2.2.1 h)
   rcases p.isChain_nodes h₁.2.2.2 h₂.2.2.2 hne' with h | h <;>
     [left; right] <;>
     · beta_reduce
       rw [NonemptyInterval.le_def]
-      simp only [node] at h
+      simp only [gridNode] at h
       omega
 
 /-- A node of a path at the cut `a ≤ r` with nonzero weight is the node of an interval meeting
@@ -196,31 +208,42 @@ private theorem le_and_mem_or_add_one_mem {m : Multisegment} {r a : ℕ} (har : 
     exact hw (intervalWeight_of_lt m (not_le.1 h))
   exact ⟨hle, mem_or_add_one_mem (by simp) (by simp; omega)⟩
 
+/-- A node of a path at the cut `a ≤ r` with nonzero weight is the node of an interval of the cut
+visited by the path. -/
+theorem exists_mem_gridPathIntervals_of_intervalWeight_ne_zero {m : Multisegment} {r a : ℕ}
+    (har : a ≤ r) {p : GridPath 0 (r - a) a 0} {n : ℕ × ℕ} (hn : n ∈ p.nodes)
+    (hw : intervalWeight m ((a : ℤ) + 1 - n.1) ((r : ℤ) - n.2) ≠ 0) :
+    ∃ s ∈ gridPathIntervals m r a p, gridNode r a s = n := by
+  obtain ⟨hle, hcut⟩ := le_and_mem_or_add_one_mem har hn hw
+  rw [intervalWeight_of_le m hle] at hw
+  have hnode : gridNode r a ⟨((a : ℤ) + 1 - n.1, (r : ℤ) - n.2), hle⟩ = n := by
+    ext <;> simp only [gridNode] <;> omega
+  exact ⟨_, Finset.mem_filter.2 ⟨Multiset.mem_toFinset.2 (mem_cutPart_iff.2
+    ⟨Multiset.count_ne_zero.1 hw, hcut⟩), by simp, by rwa [hnode]⟩, hnode⟩
+
 /-- The weight of a path at the cut `a ≤ r` is the weight of the intervals of the cut it visits:
 the visited endpoint pairs of nonzero weight are exactly these intervals of nonzero
 multiplicity. -/
-private theorem gridPathWeight_eq_sum_visitedCut (m : Multisegment) {r a : ℕ} (har : a ≤ r)
+theorem gridPathWeight_eq_sum_gridPathIntervals (m : Multisegment) {r a : ℕ} (har : a ≤ r)
     (p : GridPath 0 (r - a) a 0) :
-    gridPathWeight m r a p = ∑ s ∈ visitedCut m r a p, (cutPart m a).count s := by
+    gridPathWeight m r a p = ∑ s ∈ gridPathIntervals m r a p, (cutPart m a).count s := by
   refine Finset.sum_bij_ne_zero
     (fun n hn hw ↦ ⟨((a : ℤ) + 1 - n.1, (r : ℤ) - n.2), (le_and_mem_or_add_one_mem har hn hw).1⟩)
     ?_ ?_ ?_ ?_
   · intro n hn hw
-    obtain ⟨hle, hcut⟩ := le_and_mem_or_add_one_mem har hn hw
-    rw [intervalWeight_of_le m hle] at hw
-    refine Finset.mem_filter.2 ⟨Multiset.mem_toFinset.2 (mem_cutPart_iff.2
-      ⟨Multiset.count_ne_zero.1 hw, hcut⟩), by simp, ?_⟩
-    convert hn using 1
-    ext <;> simp only [node] <;> omega
+    obtain ⟨s, hs, rfl⟩ := exists_mem_gridPathIntervals_of_intervalWeight_ne_zero har hn hw
+    have h := bounds_of_mem_gridPathIntervals hs
+    convert hs using 1
+    ext <;> simp only [gridNode] <;> omega
   · intro n₁ _ _ n₂ _ _ h
     simp only [NonemptyInterval.mk.injEq, Prod.mk.injEq] at h
     ext <;> omega
   · intro s hs hw
-    have h := bounds_of_mem_visitedCut hs
-    refine ⟨node r a s, h.2.2.2, ?_, ?_⟩
+    have h := bounds_of_mem_gridPathIntervals hs
+    refine ⟨gridNode r a s, h.2.2.2, ?_, ?_⟩
     · rwa [count_cutPart_of_mem (mem_or_add_one_mem h.1 h.2.1),
-        ← intervalWeight_node m h.1 h.2.2.1] at hw
-    · ext <;> simp only [node] <;> omega
+        ← intervalWeight_gridNode m h.1 h.2.2.1] at hw
+    · ext <;> simp only [gridNode] <;> omega
   · intro n hn hw
     obtain ⟨hle, hcut⟩ := le_and_mem_or_add_one_mem har hn hw
     rw [intervalWeight_of_le m hle, count_cutPart_of_mem hcut]
@@ -230,8 +253,8 @@ private theorem gridPathWeight_eq_sum_visitedCut (m : Multisegment) {r a : ℕ} 
 to `(1, r)` exist only when `a ≤ r`. -/
 theorem gridPathWeight_le_chainWeight (m : Multisegment) {r a : ℕ} (har : a ≤ r)
     (p : GridPath 0 (r - a) a 0) : gridPathWeight m r a p ≤ chainWeight m a := by
-  rw [gridPathWeight_eq_sum_visitedCut m har p]
-  exact sum_count_le_chainWeight (isInclusionChain_visitedCut m p)
+  rw [gridPathWeight_eq_sum_gridPathIntervals m har p]
+  exact sum_count_le_chainWeight (isInclusionChain_gridPathIntervals m p)
 
 /-- In the window `[1, r]`, some grid path at the cut `a ≤ r` attains the weighted inclusion-chain
 maximum `chainWeight m a`. -/
@@ -247,29 +270,29 @@ theorem exists_gridPathWeight_eq_chainWeight {m : Multisegment} {r a : ℕ} (har
     have hw := hm s hsm
     simp only [NonemptyInterval.mem_def] at hcut
     exact ⟨hw.1, by omega, by omega, hw.2⟩
-  have hnode_inj : Set.InjOn (node r a) A := fun s hs t ht ↦
-    eq_of_node_eq (hA s hs).2.1 (hA s hs).2.2.2 (hA t ht).2.1 (hA t ht).2.2.2
-  obtain ⟨p, hp⟩ : ∃ p : GridPath 0 (r - a) a 0, A.image (node r a) ⊆ p.nodes :=
+  have hnode_inj : Set.InjOn (gridNode r a) A := fun s hs t ht ↦
+    eq_of_gridNode_eq (hA s hs).2.1 (hA s hs).2.2.2 (hA t ht).2.1 (hA t ht).2.2.2
+  obtain ⟨p, hp⟩ : ∃ p : GridPath 0 (r - a) a 0, A.image (gridNode r a) ⊆ p.nodes :=
     GridPath.exists_subset_nodes
     (by
       rw [Finset.coe_image]
-      exact hchain.image_of_map_rel _ _ _ fun s t h ↦ node_le_node h)
+      exact hchain.image_of_map_rel _ _ _ fun s t h ↦ gridNode_le_gridNode h)
     (by
       simp only [Finset.mem_image]
       rintro _ ⟨s, hs, rfl⟩
       have h := hA s hs
-      simp only [node]
+      simp only [gridNode]
       omega)
     (Nat.zero_le a) (Nat.zero_le _)
   refine ⟨p, le_antisymm (gridPathWeight_le_chainWeight m har p) ?_⟩
   rw [← hweight, gridPathWeight_def]
   calc ∑ s ∈ A, (cutPart m a).count s
-      = ∑ n ∈ A.image (node r a), intervalWeight m ((a : ℤ) + 1 - n.1) ((r : ℤ) - n.2) := by
+      = ∑ n ∈ A.image (gridNode r a), intervalWeight m ((a : ℤ) + 1 - n.1) ((r : ℤ) - n.2) := by
         rw [Finset.sum_image hnode_inj]
         refine Finset.sum_congr rfl fun s hs ↦ ?_
         have h := hA s hs
         rw [count_cutPart_of_mem (mem_or_add_one_mem h.2.1 h.2.2.1),
-          intervalWeight_node m h.2.1 h.2.2.2]
+          intervalWeight_gridNode m h.2.1 h.2.2.2]
     _ ≤ ∑ n ∈ p.nodes, intervalWeight m ((a : ℤ) + 1 - n.1) ((r : ℤ) - n.2) :=
         Finset.sum_le_sum_of_subset hp
 
