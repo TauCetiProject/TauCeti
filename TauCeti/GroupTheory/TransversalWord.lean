@@ -50,7 +50,7 @@ Continuity of `γ ↦ ℓᵗ_u(γ)` for
 an open subgroup of a topological group is `TauCeti.continuous_lWord`, in
 `TauCeti/Topology/Algebra/Group/TransversalWord.lean`; nothing in this file needs a topology.
 
-In the word calculus, the transversal is a variable. Only `lWord_mem`,
+In the word calculus, the transversal is a variable. Only `lWord_mem`, `TauCeti.lWordSamples`,
 `TauCeti.mk_lWord_mul_mk_lWord`, `transversalDiff_mem` and the tower identities
 `TauCeti.quotientEquivProdOfLE'_inv_smul_symm` and `TauCeti.lWord_compositeTransversal` ask that
 `t` actually represent each coset.
@@ -195,6 +195,20 @@ theorem mk_lWord_mul_mk_lWord (u : G ⧸ U) (γ η : G) :
   Subtype.ext (lWord_mul_lWord U t u γ η)
 
 end IsTransversal
+
+/-- The finite set of transversal words `lWord U t (g • u) g` in `U` as `g` ranges over a finite
+set `F` and `u` ranges over `G ⧸ U`. -/
+def lWordSamples {U : Subgroup G} {t : G ⧸ U → G} [DecidableEq U] [Fintype (G ⧸ U)]
+    (ht : ∀ u : G ⧸ U, (QuotientGroup.mk (t u) : G ⧸ U) = u) (F : Finset G) : Finset U :=
+  Finset.image₂ (fun g u ↦ ⟨lWord U t (g • u) g, lWord_mem U t ht (g • u) g⟩) F Finset.univ
+
+/-- Membership in `TauCeti.lWordSamples ht F`. -/
+@[simp]
+theorem mem_lWordSamples_iff {U : Subgroup G} {t : G ⧸ U → G} [DecidableEq U] [Fintype (G ⧸ U)]
+    (ht : ∀ u : G ⧸ U, (QuotientGroup.mk (t u) : G ⧸ U) = u) {F : Finset G} {k : U} :
+    k ∈ lWordSamples ht F ↔
+      ∃ g ∈ F, ∃ u : G ⧸ U, ⟨lWord U t (g • u) g, lWord_mem U t ht (g • u) g⟩ = k := by
+  simp [lWordSamples, Finset.mem_image₂]
 
 /-- The **difference of two transversals**, `d^{t,t'}_u = (t u)⁻¹ * t' u`. It lies in `U` when both
 are transversals, and it intertwines the two transversal words in the twisted form

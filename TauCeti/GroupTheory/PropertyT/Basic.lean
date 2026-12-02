@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Continuous.AlmostInvariant
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
+import TauCeti.RepresentationTheory.Continuous.Basic
 
 /-!
 # Relative property (T) for discrete groups
@@ -52,7 +53,7 @@ theorem RelativePropertyT.mono {Λ K : Subgroup G} (hΛ : Λ.RelativePropertyT.{
     (hK : K ≤ Λ) : K.RelativePropertyT.{u} := by
   intro H _ _ _ ρ hunit hρ
   obtain ⟨v, hv, hfixed⟩ := hΛ H ρ hunit hρ
-  exact ⟨v, hv, fun g ↦ hfixed ⟨g, hK g.property⟩⟩
+  exact ⟨v, hv, ρ.invariants_restrict_antitone hK hfixed⟩
 
 /-- Relative property (T) passes to images under group homomorphisms. In particular, it passes
 to the image subgroup in every quotient of the ambient group. -/
@@ -60,10 +61,18 @@ theorem RelativePropertyT.map {K : Type w} [Group K] {Λ : Subgroup G}
     (hΛ : Λ.RelativePropertyT.{u}) (f : G →* K) : (Λ.map f).RelativePropertyT.{u} := by
   intro H _ _ _ ρ hunit hρ
   obtain ⟨v, hv, hfixed⟩ := hΛ H (ρ.restrict f) (hunit.restrict f) (hρ.restrict f)
-  refine ⟨v, hv, ?_⟩
-  intro g
-  obtain ⟨x, hx, hfx⟩ := g.property
-  simpa [hfx] using hfixed ⟨x, hx⟩
+  rw [ContRepresentation.invariants_restrict_restrict_subtype] at hfixed
+  exact ⟨v, hv, hfixed⟩
+
+/-- Relative property (T) is preserved and reflected by group isomorphisms. -/
+theorem relativePropertyT_map_mulEquiv_iff {K : Type w} [Group K] {Λ : Subgroup G}
+    (e : G ≃* K) :
+    (Λ.map e.toMonoidHom).RelativePropertyT.{u} ↔ Λ.RelativePropertyT.{u} := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.map e.toMonoidHom⟩
+  have h' := h.map e.symm.toMonoidHom
+  have hΛ : (Λ.map e.toMonoidHom).map e.symm.toMonoidHom = Λ :=
+    (Subgroup.map_symm_eq_iff_map_eq (e := e) Λ).mpr rfl
+  rwa [hΛ] at h'
 
 /-- Every finite subgroup has relative property (T), regardless of the ambient group. -/
 theorem relativePropertyT_of_finite (Λ : Subgroup G) [Finite Λ] :

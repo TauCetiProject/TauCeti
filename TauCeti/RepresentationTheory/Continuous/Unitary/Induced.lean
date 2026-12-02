@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.GroupTheory.Coset.Basic
 public import TauCeti.RepresentationTheory.Continuous.AlmostInvariant
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
+import TauCeti.GroupTheory.TransversalWord
 
 /-!
 # Representations induced from subgroups of finite index
@@ -138,7 +139,7 @@ theorem hasAlmostInvariantVectors_induced (h : π.HasAlmostInvariantVectors) :
   refine (hasAlmostInvariantVectors_def _).mpr fun F ε hε ↦ ?_
   -- Choose `ξ` almost invariant under the finitely many cocycle values of elements of `F`.
   obtain ⟨ξ, hξ1, hξ⟩ := (hasAlmostInvariantVectors_def π).mp h
-    ((F ×ˢ Finset.univ).image fun p ↦ outCocycle p.1 p.2) ε hε
+    (TauCeti.lWordSamples (fun x : G ⧸ K ↦ QuotientGroup.out_eq' x) F) ε hε
   have hn : (0 : ℝ) < Fintype.card (G ⧸ K) := Nat.cast_pos.mpr Fintype.card_pos
   set c : ℝ := (Real.sqrt (Fintype.card (G ⧸ K)))⁻¹
   have hc : c ^ 2 * Fintype.card (G ⧸ K) = 1 := by
@@ -159,7 +160,8 @@ theorem hasAlmostInvariantVectors_induced (h : π.HasAlmostInvariantVectors) :
             refine Finset.sum_lt_sum_of_nonempty Finset.univ_nonempty fun y _ ↦ ?_
             refine mul_lt_mul_of_pos_left ?_ (by positivity)
             refine pow_lt_pow_left₀ (hξ _ ?_) (norm_nonneg _) two_ne_zero
-            exact Finset.mem_image.mpr ⟨(g, g⁻¹ • y), by simp [hg], rfl⟩
+            exact (TauCeti.mem_lWordSamples_iff _).mpr
+              ⟨g, hg, g⁻¹ • y, Subtype.ext <| by simp [coe_outCocycle, TauCeti.lWord_def]⟩
         _ = ε ^ 2 := by
             simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
             linear_combination ε ^ 2 * hc
