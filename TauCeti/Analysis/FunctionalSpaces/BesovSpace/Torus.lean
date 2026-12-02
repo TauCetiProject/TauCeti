@@ -577,13 +577,13 @@ theorem memBesov_of_finite_support {c : (d → ℤ) → ℂ} (hc : (Function.sup
 `q ≤ q'`. -/
 theorem MemBesov.mono {c : (d → ℤ) → ℂ} {s' : ℝ} {q' : ℝ≥0∞} (hc : MemBesov φ s p q c)
     (hs : s' ≤ s) (hq : q ≤ q') : MemBesov φ s' p q' c :=
-  Memℓp.two_rpow_mul_mono hc (fun _ ↦ norm_nonneg _) hs hq
+  Memℓp.two_rpow_mul_mono hc hs hq
 
 /-- **Strict monotonicity of the Besov scale.** `B^s_{p,q}(𝕋ᵈ) ⊆ B^{s'}_{p,q'}(𝕋ᵈ)` for `s' < s`,
 every `q` and every `q' ≠ 0`: the weighted blocks for `s'` decay geometrically. -/
 theorem MemBesov.of_lt {c : (d → ℤ) → ℂ} {s' : ℝ} {q' : ℝ≥0∞} (hc : MemBesov φ s p q c)
     (hs : s' < s) (hq' : q' ≠ 0) : MemBesov φ s' p q' c :=
-  Memℓp.two_rpow_mul_of_lt hc (fun _ ↦ norm_nonneg _) hs hq'
+  Memℓp.two_rpow_mul_of_lt hc hs hq'
 
 /-- **The weighted blocks of another bump function.** There are `K ≥ 0` and `L`, depending only
 on `φ`, `φ'` and `s`, with

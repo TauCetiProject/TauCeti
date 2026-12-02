@@ -58,7 +58,9 @@ stated, and `N`, `N'` are the neck data of the two compositions
   point, away from the three moving input punctures
   (`TauCeti.Floer.contMDiffAt_associativityPerturbation`, with
   `TauCeti.Floer.contMDiffAt_uncurry_associativityPerturbation_apply` for its components jointly
-  in `τ`, the domain point in real coordinates and the target point, and
+  in `τ`, the domain point in real coordinates and the target point,
+  `TauCeti.Floer.differentiableAt_associativityPerturbation_domain` for their differentiability in
+  the domain point, and
   `TauCeti.Floer.contDiffAt_uncurry_associativityPerturbation` for its components on a normed
   space target, in real coordinates on the domain, with
   `TauCeti.Floer.contDiffAt_uncurry_associativityPerturbation_comp` jointly in a smooth family of
@@ -591,6 +593,25 @@ theorem contMDiffAt_uncurry_associativityPerturbation_apply {n : ℕ∞}
         (contDiff_snd.contMDiff.contMDiffAt.comp _ contMDiffAt_fst)).prodMk contMDiffAt_snd)
   exact ((contMDiffAt_associativityPerturbation hH hHs hHout hHouts hG hGs hG' hG's hL hq x).comp
     (q, x) hφ).clm_apply contMDiffAt_const
+
+/-- For `L > 4`, off the input punctures of the configuration at `τ`, a component of the
+associativity family, read in the real coordinates of the domain, is differentiable in the domain
+point. -/
+theorem differentiableAt_associativityPerturbation_domain (hH : ∀ i, Periodic (H i) 1)
+    (hHs : ∀ i, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H i))) (hHout : Periodic Hout 1)
+    (hHouts : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry Hout)) (hG : Periodic G 1)
+    (hGs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry G)) (hG' : Periodic G' 1)
+    (hG's : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry G')) (hL : 4 < L) {z : ℝ × ℝ}
+    (hz : ∀ i, Complex.equivRealProdCLM.symm z ≠
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i) (x : M) (v : ℂ) :
+    DifferentiableAt ℝ (fun z' ↦ associativityPerturbation H Hout G G' L τ
+      (Complex.equivRealProdCLM.symm z') x v) z := by
+  have h := contMDiffAt_uncurry_associativityPerturbation_apply (n := 1) hH hHs hHout hHouts hG
+    hGs hG' hG's hL v (q := (τ, z)) hz x
+  have hg : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) (𝓘(ℝ, ℝ × (ℝ × ℝ)).prod I) 1
+      (fun z' : ℝ × ℝ ↦ ((τ, z'), x)) z :=
+    (contMDiffAt_const.prodMk_space contMDiffAt_id).prodMk contMDiffAt_const
+  exact ((h.comp z hg).mdifferentiableAt one_ne_zero).differentiableAt
 
 end Manifold
 

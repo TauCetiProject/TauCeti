@@ -22,7 +22,8 @@ enough projectives. An equivalence between categories of finitely generated modu
 regular module to a projective module. Over a left noetherian ring, the projective dimension of a
 finitely generated module in `FGModuleCat R` is at most its projective dimension among all modules.
 Over a division ring, every finite-dimensional module is free and hence projective; consequently,
-every short exact sequence of finite-dimensional modules splits.
+every short exact sequence of finite-dimensional modules splits, and the canonical exact structure
+is the split one.
 
 ## Main results
 
@@ -47,6 +48,8 @@ every short exact sequence of finite-dimensional modules splits.
   at most `n` in `FGModuleCat R`.
 * `FGModuleCat.nonempty_splitting_of_shortExact`: every short exact sequence of finite-dimensional
   modules over a division ring splits.
+* `FGModuleCat.abelian_eq_split`: consequently, the canonical exact structure on
+  finite-dimensional modules over a division ring is the split one.
 -/
 
 public section
@@ -190,5 +193,12 @@ theorem nonempty_splitting_of_shortExact
     (ExactStructure.abelian_isProjective_iff S.X₃).mpr (FGModuleCat.projective k S.X₃)
   exact ⟨(ExactStructure.abelian (FGModuleCat.{v} k)).splittingOfProjective
     ((ExactStructure.abelian_conflation S).mpr hS) h₃⟩
+
+/-- **On finite-dimensional vector spaces over a division ring, the canonical exact structure is
+the split one**: both have the same conflations, since every short exact sequence splits. -/
+theorem abelian_eq_split :
+    ExactStructure.abelian (FGModuleCat.{v} k) = ExactStructure.split (FGModuleCat.{v} k) :=
+  (ExactStructure.eq_split_iff _).mpr fun hS ↦
+    nonempty_splitting_of_shortExact k ((ExactStructure.abelian_conflation _).mp hS)
 
 end FGModuleCat

@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Complex.Basic
+import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 public import TauCeti.Geometry.Symplectic.Complex.Module.Basic
 public import TauCeti.Geometry.Symplectic.SymplecticTransport
 public import TauCeti.Geometry.Symplectic.Lagrangian.Basic
@@ -67,6 +68,9 @@ conjugating the coordinates exchanges them.
 * `TauCeti.exists_frame_of_tame_of_finrank_eq_two`: a complex structure on a real plane, tamed by
   an antisymmetric form, is identified with the complex line by a complex-linear isomorphism
   pulling the form back to `⟪i x, y⟫_ℝ`.
+* `LinearMap.BilinForm.IsAlt.injective_of_apply_one_I_ne_zero`: a real-linear map from `ℂ` on
+  whose frame `(1, I)` an alternating form does not vanish is injective, so a map on whose tangent
+  frames a symplectic form is positive is an immersion.
 
 The conventions follow McDuff--Salamon, *J-holomorphic Curves and Symplectic Topology*,
 Section 2.1: the standard complex line is `ℝ²` with `J(x, y) = (-y, x)` and
@@ -343,3 +347,22 @@ theorem exists_frame_of_tame_of_finrank_eq_two {V : Type*} [NormedAddCommGroup V
     ring
 
 end TauCeti
+
+namespace LinearMap.BilinForm
+
+/-- **Nonvanishing on a frame forces injectivity.** If an alternating form `B` does not vanish on
+the images `L 1` and `L I` of the frame `(1, I)` under a real-linear map `L : ℂ → V`, then `L` is
+injective: these images are linearly independent, since `B` is alternating, and `(1, I)` spans
+`ℂ`. -/
+theorem IsAlt.injective_of_apply_one_I_ne_zero {V : Type*} [AddCommGroup V] [Module ℝ V]
+    {B : LinearMap.BilinForm ℝ V} (hB : B.IsAlt) {L : ℂ →ₗ[ℝ] V}
+    (h : B (L 1) (L Complex.I) ≠ 0) : Function.Injective L := by
+  refine LinearMap.injective_of_linearIndependent (v := ![1, Complex.I]) ?_ ?_
+  · rw [← Complex.coe_basisOneI]
+    exact Complex.basisOneI.span_eq
+  · convert hB.linearIndependent_pair_of_mem_nonZeroDivisors
+      (mem_nonZeroDivisors_of_ne_zero h) using 1
+    ext i
+    fin_cases i <;> rfl
+
+end LinearMap.BilinForm

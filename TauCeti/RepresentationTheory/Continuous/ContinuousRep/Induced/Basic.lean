@@ -55,6 +55,9 @@ coset of `H`.
   Mathlib's `ContRepresentation.coind`.
 * `TauCeti.ContinuousRep.isModuleTopology_indV`: for a finite right transversal, the topology of
   the induced module is the module topology.
+* `TauCeti.ContinuousRep.moduleFinite_indV`,
+  `TauCeti.ContinuousRep.isModuleTopology_indV_of_finiteIndex`: for `H` of finite index, the
+  induced module of a finite module is finite, and carries the module topology when `U` does.
 * `TauCeti.ContinuousRep.finrank_indV`: the induced module has rank `[Γ : H] · rank U`.
 * `TauCeti.ContinuousRep.ind_apply_indSingle`: `h • e_u = e_{σ h u}` for `h ∈ H`.
 * `TauCeti.ContinuousRep.Hom.ind_indSingle`: naturality of `e_u`, `f.ind e_u = e_{f u}`.
@@ -448,6 +451,29 @@ theorem finrank_indV [StrongRankCondition A] [Module.Free A U] [Module.Finite A 
   simp [Module.finrank_pi_fintype, Nat.card_eq_fintype_card]
 
 end Transversal
+
+section FiniteIndex
+
+variable [H.FiniteIndex] (σ : ContinuousRep H A U) (hH : IsOpen (H : Set Γ))
+
+include hH in
+/-- **The induced module is finite.** For an open subgroup of finite index, the induced module of
+a finite module is finite. -/
+theorem moduleFinite_indV [Module.Finite A U] : Module.Finite A (indV H σ) :=
+  haveI hT := (default : H.RightTransversal).property
+  haveI := hT.finite_right_iff.2 ‹H.FiniteIndex›
+  .equiv (indVEquivPi σ hH hT).symm.toLinearEquiv
+
+include hH in
+/-- For an open subgroup of finite index, if `U` carries the module topology then so does the
+induced module. -/
+theorem isModuleTopology_indV_of_finiteIndex [IsModuleTopology A U] :
+    IsModuleTopology A (indV H σ) :=
+  haveI hT := (default : H.RightTransversal).property
+  haveI := hT.finite_right_iff.2 ‹H.FiniteIndex›
+  isModuleTopology_indV σ hH hT
+
+end FiniteIndex
 
 end Ring
 

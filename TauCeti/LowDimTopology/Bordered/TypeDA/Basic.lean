@@ -78,14 +78,23 @@ unit), which enters only with the morphisms it induces.
   idempotents (`TauCeti.IsRightIdemCompatibleFamily`,
   `TauCeti.boxMatrix_eq_zero_of_isRightIdemCompatibleFamily`), such as the coefficients of a
   homomorphism of type `DA` bimodules.
+* **Balancing over the idempotents.** A bimodule is balanced over the idempotents
+  (`TauCeti.TypeDAStructure.IsIdemBalanced`) when its operations see the first input through
+  `ιA (idemA y) * a₁` and let an idempotent pass from one input to the next, as maps out of
+  `P ⊗_I A ⊗_I ⋯ ⊗_I A` do. For such a bimodule, compatible with the right idempotents, the
+  coefficient on `a₁, …, aₙ` is the sum over the paths `idemA y = w₀, …, wₙ = idemA y'` of
+  idempotents of the coefficients on `ιA wᵢ₋₁ * aᵢ * ιA wᵢ`
+  (`TauCeti.TypeDAStructure.IsIdemBalanced.sum_coeff_idem_mul_mul_idem`); this is how the identity
+  bimodule acts as a right unit, in `TauCeti.LowDimTopology.Bordered.TypeDA.Box.Tensor`.
 * **The identity bimodule.** When the idempotents `ι s` of `A` are cycles summing to `1`, the
   identity bimodule `[I]` (`TauCeti.TypeDAStructure.identity`) has one generator at each
   idempotent and the single operation `δ¹₂(s, a) = ∑ t, ι s * a * ι t ⊗ t`. If the idempotents are
   moreover orthogonal, the coefficients of `[I] ⊠ N` restricted to the generators `(idem x, x)` are
   those of `N`, and the other generators carry zero coefficients
   (`TauCeti.TypeDAStructure.boxCoeff_identity`). The identity bimodule is compatible with the
-  right idempotents `s ↦ s` (`TauCeti.TypeDAStructure.isRightIdemCompatible_identity`), strictly
-  unital (`TauCeti.TypeDAStructure.isStrictlyUnital_identity`), and
+  right idempotents `s ↦ s` (`TauCeti.TypeDAStructure.isRightIdemCompatible_identity`), balanced
+  over them (`TauCeti.TypeDAStructure.isIdemBalanced_identity`), strictly unital
+  (`TauCeti.TypeDAStructure.isStrictlyUnital_identity`), and
   `[I] ⊠_I N` is `N`: its generators are the pairs `(idem x, x)`, with the idempotents and the
   coefficients of `N` (`TauCeti.TypeDAStructure.boxTensorTypeD_identity_idem`,
   `TauCeti.TypeDAStructure.boxTensorTypeD_identity_coeff`).
@@ -115,6 +124,8 @@ and the associativity `(M ⊠ P) ⊠ N = M ⊠ (P ⊠ N)` for such a module is
   idempotents of `A` attached to its source and target generators.
 * `TauCeti.TypeDAStructure.IsStrictlyUnital`: the operations of `P` with an idempotent input of `A`
   are those of a unit.
+* `TauCeti.TypeDAStructure.IsIdemBalanced`: the operations of `P` are balanced over idempotents of
+  `A` at the first input and between consecutive inputs.
 * `TauCeti.TypeDAStructure.boxTensorTypeD`: the box tensor product `P ⊠_I N` over the idempotents.
 * `TauCeti.TypeDAStructure.identity`: the identity bimodule `[I]`.
 * `TauCeti.TypeDAStructure.restrict`: the restriction of a bimodule to generators closed under its
@@ -141,6 +152,10 @@ and the associativity `(M ⊠ P) ⊠ N = M ⊠ (P ⊠ N)` for such a module is
   to one without.
 * `TauCeti.TypeDAStructure.boxCoeff_identity`: the coefficients of `[I] ⊠ N` are those of `N` on
   the generators `(idem x, x)` and zero on the others.
+* `TauCeti.TypeDAStructure.IsIdemBalanced.sum_coeff_idem_mul_mul_idem`: a balanced bimodule reads
+  its inputs between the idempotents of the paths from `idemA y` to `idemA y'`.
+* `TauCeti.TypeDAStructure.isIdemBalanced_identity`: the identity bimodule is balanced over the
+  idempotents.
 * `TauCeti.TypeDAStructure.isStrictlyUnital_identity`: the identity bimodule is strictly unital.
 * `TauCeti.TypeDAStructure.boxTensorTypeD_identity_coeff` and
   `TauCeti.TypeDAStructure.boxTensorTypeD_identity_idem`: `[I] ⊠_I N` is `N`.
@@ -957,7 +972,132 @@ structure IsStrictlyUnital [DecidableEq Y] [DecidableEq T] (idemA : Y → T) : P
   coeff_eq_zero {n : ℕ} (hn : 2 ≤ n) (a : Fin n → A) (i : Fin n) (s : T) (hi : a i = ιA s) :
     P.coeff n a = 0
 
+/-- A type `DA` bimodule `^B P_A` whose generator `y` lies on the right in the summand of the
+idempotent `ιA (idemA y)` of `A` is **balanced over the idempotents** when, at the first input
+and between consecutive inputs, its operations satisfy the relations of maps out of the tensor
+products `P ⊗_I A ⊗_I ⋯ ⊗_I A` over the idempotents. At the first input,
+`δ¹_{n+1}(y, a₁, …, aₙ) = δ¹_{n+1}(y, ιA (idemA y) a₁, …, aₙ)`, since `y = y ιA (idemA y)`, and
+an idempotent passes from one input to the next:
+`δ¹_{n+1}(y, …, aᵢ ιA s, aᵢ₊₁, …) = δ¹_{n+1}(y, …, aᵢ, ιA s aᵢ₊₁, …)`.
+Compatibility with right idempotents (`TauCeti.TypeDAStructure.IsRightIdemCompatible`) is the
+corresponding condition at the last input. Together they make the identity bimodule a right unit
+for the box tensor product over the idempotents
+(`TauCeti.TypeDAStructure.boxTensorTypeDA_identity_right_coeff`). -/
+structure IsIdemBalanced (idemA : Y → T) : Prop where
+  /-- The coefficient from `y` only sees the summand `ιA (idemA y) * a₀` of the first input. -/
+  coeff_update_zero_idem_mul (n : ℕ) (a : Fin (n + 1) → A) (y y' : Y) :
+    P.coeff (n + 1) (Function.update a 0 (ιA (idemA y) * a 0)) y y' = P.coeff (n + 1) a y y'
+  /-- An idempotent passes from the right of one input to the left of the next. -/
+  coeff_update_mul_idem (n : ℕ) (a : Fin (n + 1) → A) (i : Fin n) (s : T) :
+    P.coeff (n + 1) (Function.update a i.castSucc (a i.castSucc * ιA s)) =
+      P.coeff (n + 1) (Function.update a i.succ (ιA s * a i.succ))
+
 variable {ιA} {X : Type*} [Fintype X] [DecidableEq X] (N : TypeDStructure dA ιA X) {idemA : Y → T}
+
+/-- For a balanced bimodule compatible with the right idempotents, over orthogonal idempotents,
+the coefficient on the inputs `ιA uᵢ * aᵢ * ιA vᵢ` vanishes unless `u₁ = idemA y`,
+`vₙ = idemA y'` and `vᵢ = uᵢ₊₁` in between. -/
+private theorem coeff_idem_mul_mul_idem_eq_zero (hb : P.IsIdemBalanced ιA idemA)
+    (hP : P.IsRightIdemCompatible ιA idemA) (hιι : ∀ s, ιA s * ιA s = ιA s)
+    (hιo : ∀ s t, s ≠ t → ιA s * ιA t = 0) {m : ℕ} (a : Fin (m + 1) → A)
+    (r : Fin (m + 1) → T × T) {y y' : Y} (hr : ¬((r 0).1 = idemA y ∧
+      (r (Fin.last m)).2 = idemA y' ∧ ∀ t : Fin m, (r t.castSucc).2 = (r t.succ).1)) :
+    P.coeff (m + 1) (fun t => ιA (r t).1 * a t * ιA (r t).2) y y' = 0 := by
+  by_cases h₀ : (r 0).1 = idemA y
+  · by_cases h₁ : (r (Fin.last m)).2 = idemA y'
+    · -- An inner step changes the idempotent: pass `ιA (r t).2` on to the next input.
+      obtain ⟨t, ht⟩ : ∃ t : Fin m, (r t.castSucc).2 ≠ (r t.succ).1 := by
+        by_contra! h
+        exact hr ⟨h₀, h₁, h⟩
+      have he : Function.update (fun t => ιA (r t).1 * a t * ιA (r t).2) t.castSucc
+          (ιA (r t.castSucc).1 * a t.castSucc * ιA (r t.castSucc).2 * ιA (r t.castSucc).2) =
+          fun t => ιA (r t).1 * a t * ιA (r t).2 := by
+        rw [mul_assoc _ (ιA _), hιι]
+        exact Function.update_eq_self _ _
+      rw [← he, hb.coeff_update_mul_idem, MultilinearMap.map_coord_zero _ t.succ (by
+        simp only [Function.update_self, ← mul_assoc, hιo _ _ ht, zero_mul]), Matrix.zero_apply]
+    · -- The last input meets the right idempotent of `y'`.
+      rw [← hP.coeff_update_last_mul, MultilinearMap.map_coord_zero _ (Fin.last m) (by
+        simp only [Function.update_self, mul_assoc, hιo _ _ h₁, mul_zero]), Matrix.zero_apply]
+  · -- The first input meets the right idempotent of `y`.
+    rw [← hb.coeff_update_zero_idem_mul, MultilinearMap.map_coord_zero _ 0 (by
+      simp only [Function.update_self, ← mul_assoc, hιo _ _ (Ne.symm h₀), zero_mul]),
+      Matrix.zero_apply]
+
+/-- In length zero, the sum over the constant paths of idempotents from `idemA y` to `idemA y'`
+is the coefficient of `δ¹₁` when the right idempotents of `y` and `y'` agree, and both vanish
+otherwise. -/
+private theorem sum_coeff_zero_idem_mul_mul_idem [Fintype T] [DecidableEq T]
+    (hP : P.IsRightIdemCompatible ιA idemA) (a : Fin 0 → A) (y y' : Y) :
+    ∑ w : Fin 1 → T, (if w 0 = idemA y ∧ w (Fin.last 0) = idemA y' then
+      P.coeff 0 (fun t => ιA (w t.castSucc) * a t * ιA (w t.succ)) y y' else 0) =
+      P.coeff 0 a y y' := by
+  have hw (w : Fin 1 → T) : (fun t : Fin 0 => ιA (w t.castSucc) * a t * ιA (w t.succ)) = a :=
+    Subsingleton.elim _ _
+  simp only [hw, Fin.last_zero]
+  by_cases h : idemA y = idemA y'
+  · rw [Fintype.sum_eq_single (fun _ => idemA y) fun w hw' => ite_eq_right fun hw'' =>
+      hw' (funext fun t => by rw [Fin.fin_one_eq_zero t]; exact hw''.1), ite_eq_left ⟨rfl, h⟩]
+  · rw [hP.coeff_zero_eq_zero a h]
+    exact Finset.sum_eq_zero fun w _ =>
+      ite_eq_right fun hw' => (h (hw'.1.symm.trans hw'.2)).elim
+
+variable {P} in
+/-- **A balanced bimodule reads its inputs between the idempotents of a path.** For a type `DA`
+bimodule balanced over and compatible with the right idempotents `idemA`, over orthogonal
+idempotents `ιA s` of `A` summing to `1`, the coefficient of `δ¹_{n+1}(y, a₁, …, aₙ)` from `y` to
+`y'` is the sum, over the paths `idemA y = w₀, w₁, …, wₙ = idemA y'` of idempotents, of the
+coefficients on the inputs `ιA wᵢ₋₁ * aᵢ * ιA wᵢ`. In length zero the only path is constant, and
+`δ¹₁` vanishes between generators with different right idempotents. -/
+theorem IsIdemBalanced.sum_coeff_idem_mul_mul_idem [Fintype T] [DecidableEq T]
+    (hb : P.IsIdemBalanced ιA idemA) (hP : P.IsRightIdemCompatible ιA idemA)
+    (hιι : ∀ s, ιA s * ιA s = ιA s) (hsum : ∑ s, ιA s = 1)
+    (hιo : ∀ s t, s ≠ t → ιA s * ιA t = 0) (n : ℕ) (a : Fin n → A) (y y' : Y) :
+    ∑ w : Fin (n + 1) → T, (if w 0 = idemA y ∧ w (Fin.last n) = idemA y' then
+      P.coeff n (fun t => ιA (w t.castSucc) * a t * ιA (w t.succ)) y y' else 0) =
+      P.coeff n a y y' := by
+  cases n with
+  | zero => exact P.sum_coeff_zero_idem_mul_mul_idem hP a y y'
+  | succ m =>
+    -- Expand every input along `1 = ∑ s, ιA s`, on the left and on the right.
+    have hexp : P.coeff (m + 1) a y y' = ∑ r : Fin (m + 1) → T × T,
+        P.coeff (m + 1) (fun t => ιA (r t).1 * a t * ιA (r t).2) y y' := by
+      have hco : CompleteOrthogonalIdempotents ιA := ⟨⟨hιι, fun s t h => hιo s t h⟩, hsum⟩
+      have ha : a = fun t => ∑ u : T × T, ιA u.1 * a t * ιA u.2 := funext fun t => by
+        rw [Fintype.sum_prod_type, hco.sum_sum_mul_mul]
+      have hsum' : P.coeff (m + 1) a = ∑ r : Fin (m + 1) → T × T,
+          P.coeff (m + 1) (fun t => ιA (r t).1 * a t * ιA (r t).2) := by
+        conv_lhs => rw [ha]
+        exact MultilinearMap.map_sum _ _
+      rw [hsum', Matrix.sum_apply]
+    -- Only the expansions along a path of idempotents from `idemA y` to `idemA y'` survive.
+    have hzero (r : Fin (m + 1) → T × T) (hr : ¬((r 0).1 = idemA y ∧
+        (r (Fin.last m)).2 = idemA y' ∧ ∀ t : Fin m, (r t.castSucc).2 = (r t.succ).1)) :
+        P.coeff (m + 1) (fun t => ιA (r t).1 * a t * ιA (r t).2) y y' = 0 :=
+      P.coeff_idem_mul_mul_idem_eq_zero hb hP hιι hιo a r hr
+    rw [hexp, ← Finset.sum_filter, ← Finset.sum_filter_of_ne fun r _ hr =>
+      not_not.mp fun h => hr (hzero r h)]
+    refine Finset.sum_nbij' (fun w t => (w t.castSucc, w t.succ))
+      (fun r => Fin.cons (idemA y) fun t => (r t).2) ?_ ?_ ?_ ?_ fun _ _ => rfl
+    · intro w hw
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hw ⊢
+      exact ⟨hw.1, by rw [Fin.succ_last, hw.2], fun t => by rw [Fin.succ_castSucc]⟩
+    · intro r hr
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hr ⊢
+      exact ⟨Fin.cons_zero _ _, by rw [← Fin.succ_last, Fin.cons_succ, hr.2.1]⟩
+    · intro w hw
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hw
+      funext t
+      cases t using Fin.cases with
+      | zero => exact hw.1.symm
+      | succ t => rfl
+    · intro r hr
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hr
+      funext t
+      refine Prod.ext ?_ (by simp only [Fin.cons_succ])
+      cases t using Fin.cases with
+      | zero => exact hr.1.symm
+      | succ t => rw [← Fin.succ_castSucc, Fin.cons_succ, hr.2.2 t]
 
 /-- **The generators of `P ⊠ N` over the idempotents are closed under `δ¹`.** If `P` is compatible
 with right idempotents `idemA` and the idempotents of `A` are orthogonal, the coefficient of
@@ -1204,6 +1344,22 @@ theorem isRightIdemCompatible_identity (hd : IsUngradedDGAlgebra d) (hι : ∀ s
     | 0 => simp [identity_coeff_one_apply, mul_assoc, hιι]
     | n + 1 =>
       simp [identity_coeff_eq_zero hd hι hιι hsum (show n + 1 + 1 ≠ 1 by omega)]
+
+/-- The identity bimodule is balanced over the idempotents, the generator `s` lying on the right
+in the summand of `ι s`: its only operation `δ¹₂(s, a) = ∑ t, ι s * a * ι t ⊗ t` sees `a` through
+`ι s * a`, and it has no operations with two or more inputs between which an idempotent could
+pass. -/
+theorem isIdemBalanced_identity (hd : IsUngradedDGAlgebra d) (hι : ∀ s, d (ι s) = 0)
+    (hιι : ∀ s, ι s * ι s = ι s) (hsum : ∑ s, ι s = 1) :
+    (identity ι hd hι hιι hsum).IsIdemBalanced ι id where
+  coeff_update_zero_idem_mul n a s t := by
+    match n with
+    | 0 => simp [identity_coeff_one_apply, ← mul_assoc, hιι]
+    | n + 1 =>
+      simp [identity_coeff_eq_zero hd hι hιι hsum (show n + 1 + 1 ≠ 1 by omega)]
+  coeff_update_mul_idem n _ i _ := by
+    rw [identity_coeff_eq_zero hd hι hιι hsum (show n + 1 ≠ 1 by have := i.pos; omega),
+      zero_apply, zero_apply]
 
 variable [DecidableEq S] {X : Type*} [Fintype X] [DecidableEq X]
 
