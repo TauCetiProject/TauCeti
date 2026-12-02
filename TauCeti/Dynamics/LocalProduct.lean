@@ -255,7 +255,7 @@ protected theorem symm (hf : f.HasHyperbolicLocalProductStructure) :
     obtain ⟨e, he, h⟩ := hf.inter_nonempty δ hδ
     refine ⟨e, he, fun x z hxz ↦ ?_⟩
     obtain ⟨w, hw⟩ := h (by rwa [dist_comm] : dist z x < e)
-    exact ⟨w, by simpa [inter_comm] using hw⟩
+    exact ⟨w, by simpa using hw.2, by simpa using hw.1⟩
   contraction := by
     obtain ⟨δ, hδ, ρ, hρ, c, hc, hs, hu⟩ := hf.contraction
     exact ⟨δ, hδ, ρ, hρ, c, hc, hu, by simpa using hs⟩
@@ -334,13 +334,12 @@ theorem of_conjugacy (hf : f.HasHyperbolicLocalProductStructure) {g : Y ≃ₜ Y
         hfg'.mapsTo_localStableSet hLh (h.symm z) _ hwu
   · obtain ⟨δ, hδ, ρ, ⟨hρ₀, hρ₁⟩, c, hc, hs, hun⟩ := hf.contraction
     have hc₀ : 0 ≤ c := by linarith
-    have hc' : L * c * L' ≤ max 1 (L * c * L') := le_max_right _ _
     refine ⟨δ / L', div_pos hδ hL', ρ, ⟨hρ₀, hρ₁⟩, max 1 (L * c * L'), le_max_left _ _,
       fun x y hy n ↦ ?_, fun x y hy n ↦ ?_⟩
     · exact (contraction_of_semiconj hfg hgf hinv hLh hLh' hL' hρ₀.le hc₀ hs hy n).trans
-        (by gcongr)
+        (by gcongr; exact le_max_right _ _)
     · exact (contraction_of_semiconj hfg' hgf' hinv hLh hLh' hL' hρ₀.le hc₀ hun hy n).trans
-        (by gcongr)
+        (by gcongr; exact le_max_right _ _)
 
 end HasHyperbolicLocalProductStructure
 
