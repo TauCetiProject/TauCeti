@@ -86,12 +86,9 @@ theorem le_hammingNorm_of_isPrimitiveRoot {K : Type*} [Field K] [DecidableEq K] 
     rw [map_zero, hammingNorm_zero, eq_comm, hammingNorm_eq_zero] at hxc
     exact hc hxc
   -- Such a word vanishes at fewer than `n - (δ - 1)` coordinates.
-  have hz := card_filter_grsEval_eq_zero_lt (s := Finset.univ) ha.injOn
-    (fun i _ ↦ Lagrange.nodalWeight_ne_zero ha.injOn (Finset.mem_univ i)) hr hr0
-  generalize grsEval _ _ r = y at hz hxc
-  have hsum := Finset.card_filter_add_card_filter_not (s := Finset.univ) fun i ↦ y i = 0
-  simp only [Finset.card_univ, Fintype.card_fin, ← ne_eq] at hsum
-  rw [← hxc, hammingNorm]
+  have hz := card_sub_hammingNorm_grsEval_lt ha
+    (fun i ↦ Lagrange.nodalWeight_ne_zero ha.injOn (Finset.mem_univ i)) hr hr0
+  rw [Fintype.card_fin, hxc] at hz
   omega
 
 end TauCeti

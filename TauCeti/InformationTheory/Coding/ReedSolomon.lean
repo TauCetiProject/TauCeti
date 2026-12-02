@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Polynomial.Basic
 public import TauCeti.InformationTheory.Coding.Basic
 public import TauCeti.InformationTheory.Coding.EuclideanDual
 public import TauCeti.InformationTheory.Coding.MinimumDistance.Basic
+import TauCeti.InformationTheory.Hamming
 import TauCeti.RingTheory.Polynomial.DegreeLT
 
 /-!
@@ -48,6 +49,8 @@ is the generalized Reed–Solomon code on the same points with parameter `n - k`
 * `TauCeti.finrank_grsCode_of_injOn`: the code has dimension `k` when a set of at least `k`
   coordinates has distinct points and nonzero multipliers.
 * `TauCeti.finrank_grsCode`: for `k ≤ n` the code has dimension `k`.
+* `TauCeti.card_sub_hammingNorm_grsEval_lt`: the word of a nonzero polynomial of degree less than
+  `k` has fewer than `k` zero coordinates, so for `k ≤ n` weight greater than `n - k`.
 * `TauCeti.le_hammingMinDist_grsCode`: for `1 ≤ k ≤ n` the minimum distance is at least
   `n - k + 1`.
 * `TauCeti.grsCode_eq_top`: over a field, for `n ≤ k` the code is the whole space.
@@ -162,6 +165,18 @@ theorem finrank_grsCode (ha : Function.Injective a) (hv : ∀ i, v i ≠ 0) {k :
     (hk : k ≤ Fintype.card ι) : Module.finrank F (grsCode a v k) = k :=
   finrank_grsCode_of_injOn (s := Finset.univ) ha.injOn (fun i _ ↦ hv i) hk
 
+/-- The word of a nonzero polynomial of degree less than `k` has fewer than `k` zero coordinates,
+that is `n - wt < k` where `wt` is its weight, when the points are distinct and the multipliers
+nonzero. So for `k ≤ n` its weight is greater than `n - k`. -/
+theorem card_sub_hammingNorm_grsEval_lt [DecidableEq F] (ha : Function.Injective a)
+    (hv : ∀ i, v i ≠ 0) {k : ℕ} {p : F[X]} (hp : p ∈ degreeLT F k) (hp0 : p ≠ 0) :
+    Fintype.card ι - hammingNorm (grsEval a v p) < k := by
+  -- The word vanishes at fewer than `k` coordinates.
+  have hz := card_filter_grsEval_eq_zero_lt (s := Finset.univ) ha.injOn (fun i _ ↦ hv i) hp hp0
+  have h := card_filter_eq_add_hammingDist (grsEval a v p) 0
+  simp only [Pi.zero_apply, hammingDist_zero_right] at h
+  omega
+
 /-- For `1 ≤ k ≤ n` every nonzero word of the generalized Reed–Solomon code has weight at least
 `n - k + 1`, so its minimum distance is at least `n - k + 1`, when the points are distinct and the
 multipliers nonzero. -/
@@ -177,13 +192,7 @@ theorem le_hammingMinDist_grsCode [DecidableEq F] (ha : Function.Injective a)
   rw [← Submodule.coe_toAddSubgroup]
   refine (Set.le_hammingMinDist_iff_hammingNorm hne).2 fun x hx hx0 ↦ ?_
   obtain ⟨p, hp, rfl⟩ := mem_grsCode_iff.1 (Submodule.mem_toAddSubgroup _ |>.1 hx)
-  -- The word vanishes at fewer than `k` coordinates.
-  have hz := card_filter_grsEval_eq_zero_lt (s := Finset.univ) ha.injOn (fun i _ ↦ hv i) hp
-    fun h ↦ hx0 (by rw [h, map_zero])
-  have hsum : Finset.card {i | grsEval a v p i = 0} + Finset.card {i | grsEval a v p i ≠ 0} =
-      Fintype.card ι :=
-    Finset.card_filter_add_card_filter_not (s := Finset.univ) _
-  rw [hammingNorm]
+  have := card_sub_hammingNorm_grsEval_lt ha hv hp fun h ↦ hx0 (by rw [h, map_zero])
   omega
 
 end IsDomain
