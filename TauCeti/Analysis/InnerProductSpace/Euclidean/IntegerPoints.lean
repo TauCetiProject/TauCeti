@@ -40,6 +40,8 @@ coefficients.
 ## Main results
 
 * `TauCeti.latticePoint_single`: the lattice point of `m eᵢ` is `m eᵢ`.
+* `TauCeti.injective_of_norm_latticePoint_eq_two_pow`: integer points whose lattice points have
+  the norms `2^j` are distinct.
 * `TauCeti.norm_le_norm_latticePoint` and `TauCeti.norm_latticePoint_le`: the supremum norm of
   `j : ι → ℤ` is at most the Euclidean norm of its lattice point, which is at most `card ι` times
   the supremum norm.
@@ -88,6 +90,12 @@ theorem latticePoint_single {ι : Type*} [DecidableEq ι] (i : ι) (m : ℤ) :
   · subst h
     simp
   · simp [h]
+
+/-- Integer points `ν j` whose lattice points have norms `‖latticePoint (ν j)‖ = 2^j` are distinct,
+since their norms are. -/
+theorem injective_of_norm_latticePoint_eq_two_pow {ι : Type*} [Fintype ι] {ν : ℕ → ι → ℤ}
+    (hν : ∀ j, ‖latticePoint (ν j)‖ = 2 ^ j) : Function.Injective ν := fun j k h ↦
+  Nat.pow_right_injective le_rfl (by exact_mod_cast (hν j).symm.trans (h ▸ hν k))
 
 /-- The lattice point with coordinates `j` is the integer combination `∑ i, j i • eᵢ` of the
 standard basis vectors. -/

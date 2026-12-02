@@ -120,11 +120,6 @@ theorem memBesov_iff_memℓp_of_support_subset_range (hIn : 1 ≤ φ.rIn) (hOut 
     MemBesov φ s p q c ↔ Memℓp (fun j : ℕ ↦ (2 : ℝ) ^ (s * j) * ‖c (ν j)‖) q := by
   simp only [memBesov_def, norm_littlewoodPaleyBlockLp_eq_norm_apply hIn hOut hν hc]
 
-/-- Frequencies `ν j` with `‖ν j‖ = 2^j` are distinct, since their norms are. -/
-theorem injective_of_norm_latticePoint_eq_two_pow
-    (hν : ∀ j, ‖latticePoint (ν j)‖ = 2 ^ j) : Function.Injective ν := fun j k h ↦
-  Nat.pow_right_injective le_rfl (by exact_mod_cast (hν j).symm.trans (h ▸ hν k))
-
 /-- The lacunary series `∑ⱼ aⱼ e_{ν j}`, with coefficients `Function.extend ν a 0`, lies in
 `B^s_{p,q}(𝕋ᵈ)` exactly when `(2^{js} ‖aⱼ‖)ⱼ` is an `ℓ^q` sequence. -/
 theorem memBesov_extend_iff (hIn : 1 ≤ φ.rIn) (hOut : φ.rOut ≤ 2)

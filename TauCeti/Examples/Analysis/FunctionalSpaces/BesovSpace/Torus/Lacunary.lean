@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Torus.Lacunary
 import TauCeti.Analysis.InnerProductSpace.Euclidean.IntegerPoints
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Checks for the periodic little Besov spaces
@@ -309,12 +310,6 @@ theorem decaySeries_mem_littleBesov :
   filter_upwards [eventually_ne_atTop 0] with j hj
   rw [rpow_mul_norm_littlewoodPaleyBlockLp_decaySeries i hj, Function.comp_apply]
 
-/-- The `r`-th power of `2^{-j}` is `(2^{-r})^j`. -/
-private theorem inv_two_pow_rpow (r : ℝ) (j : ℕ) :
-    ((2 : ℝ) ^ j)⁻¹ ^ r = ((2 : ℝ) ^ (-r)) ^ j := by
-  rw [Real.inv_rpow (by positivity), Real.rpow_neg zero_le_two, inv_pow,
-    Real.rpow_pow_comm zero_le_two]
-
 /-- **Check.** For `1 ≤ q < ∞`, the partial sum of the decaying series through `N` has
 `B^1_{p,q}` error `2^{-N-1} / (1 - 2^{-q})^{1/q}`, the `ℓ^q` norm of the weighted tail. -/
 theorem norm_decaySeries_sub_partialSum_decayCoeff_of_ne_top [Fact (1 ≤ q)] (hq : q ≠ ∞)
@@ -330,7 +325,7 @@ theorem norm_decaySeries_sub_partialSum_decayCoeff_of_ne_top [Fact (1 ≤ q)] (h
       if j ≤ N then 0 else ((2 : ℝ) ^ (-r)) ^ j := by
     split_ifs
     · exact Real.zero_rpow hr.ne'
-    · exact inv_two_pow_rpow r j
+    · exact Real.inv_pow_rpow zero_le_two j r
   have hsum : HasSum (fun j : ℕ ↦ if j ≤ N then 0 else ((2 : ℝ) ^ (-r)) ^ j)
       (((2 : ℝ) ^ (-r)) ^ (N + 1) * (1 - 2 ^ (-r))⁻¹) := by
     rw [← hasSum_nat_add_iff' (N + 1),
@@ -343,7 +338,7 @@ theorem norm_decaySeries_sub_partialSum_decayCoeff_of_ne_top [Fact (1 ≤ q)] (h
   rw [Real.mul_rpow (by positivity) (inv_nonneg.2 (sub_nonneg.2 hx1.le)),
     Real.inv_rpow (sub_nonneg.2 hx1.le), ← div_eq_mul_inv]
   congr 1
-  rw [← inv_two_pow_rpow, ← Real.rpow_mul (by positivity), mul_one_div_cancel hr.ne',
+  rw [← Real.inv_pow_rpow zero_le_two, ← Real.rpow_mul (by positivity), mul_one_div_cancel hr.ne',
     Real.rpow_one]
 
 /-- **Check.** At `q = 2` and `N = 0` the `B^1_{p,2}` error of the first partial sum of the
