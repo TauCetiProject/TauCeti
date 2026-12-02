@@ -10,6 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.Positive
 public import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
 public import Mathlib.Topology.Algebra.Module.Spaces.PointwiseConvergenceCLM
 public import TauCeti.Analysis.Normed.Operator.Basic
+import TauCeti.Analysis.Normed.Operator.FiniteDimensional
 
 /-!
 # Bounded composition in the strong operator topology
@@ -30,6 +31,12 @@ linear maps unchanged.
 For normal operators with a normal strong limit, the adjoints also converge strongly
 (`ContinuousLinearMap.tendsto_adjoint_apply_of_isStarNormal`).
 
+For a finite-dimensional domain, the pointwise convergence criterion
+`ContinuousLinearMap.tendsto_pointwise_iff_tendsto_of_finiteDimensional` identifies the strong
+and norm neighborhood filters (`PointwiseConvergenceCLM.nhds_eq_nhds_norm_of_finiteDimensional`).
+In particular, `PointwiseConvergenceCLM.continuous_mul_of_finiteDimensional` gives joint continuity
+of multiplication in the strong operator topology.
+
 ## References
 
 * Kadison–Ringrose, *Fundamentals of the Theory of Operator Algebras I*, §2.4.
@@ -39,6 +46,45 @@ public section
 
 open Filter Topology
 open scoped InnerProduct InnerProductSpace
+
+section FiniteDimensional
+
+variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E]
+
+variable {F : Type*} [SeminormedAddCommGroup F] [NormedSpace 𝕜 F] in
+/-- On a finite-dimensional domain, transporting the neighborhood filter of
+`T : E →Lₚₜ[𝕜] F` to the operator-norm copy gives the norm neighborhood filter. -/
+theorem PointwiseConvergenceCLM.nhds_eq_nhds_norm_of_finiteDimensional (T : E →Lₚₜ[𝕜] F) :
+    map (UniformConvergenceCLM.ofFun (RingHom.id 𝕜) F _).symm (𝓝 T) =
+      𝓝 ((UniformConvergenceCLM.ofFun (RingHom.id 𝕜) F _).symm T) := by
+  let e : (E →L[𝕜] F) ≃ (E →Lₚₜ[𝕜] F) :=
+    UniformConvergenceCLM.ofFun (RingHom.id 𝕜) F _
+  have hT : Tendsto (id : (E →Lₚₜ[𝕜] F) → (E →Lₚₜ[𝕜] F)) (𝓝 T) (𝓝 T) := tendsto_id
+  have hnorm : Tendsto e.symm (𝓝 T) (𝓝 (e.symm T)) :=
+    ContinuousLinearMap.tendsto_pointwise_iff_tendsto_of_finiteDimensional.mp
+      (tendsto_iff_forall_tendsto.mp hT)
+  have he : Continuous e :=
+    (ContinuousLinearMap.toPointwiseConvergenceCLM 𝕜 (RingHom.id 𝕜) E F).continuous
+  have hpointwise : Tendsto e (𝓝 (e.symm T)) (𝓝 T) := by
+    simpa only [e.apply_symm_apply] using he.tendsto (e.symm T)
+  exact map_eq_of_inverse e e.symm_comp_self hnorm hpointwise
+
+/-- Operator multiplication `(S, T) ↦ S * T` is jointly continuous for the strong operator
+topology when the underlying space is finite-dimensional. -/
+theorem PointwiseConvergenceCLM.continuous_mul_of_finiteDimensional :
+    Continuous (fun p : (E →Lₚₜ[𝕜] E) × (E →Lₚₜ[𝕜] E) ↦
+      ContinuousLinearMap.toPointwiseConvergenceCLM 𝕜 (RingHom.id 𝕜) E E
+        ((UniformConvergenceCLM.ofFun (RingHom.id 𝕜) E _).symm p.1 *
+          (UniformConvergenceCLM.ofFun (RingHom.id 𝕜) E _).symm p.2)) := by
+  let e : (E →L[𝕜] E) ≃ (E →Lₚₜ[𝕜] E) :=
+    UniformConvergenceCLM.ofFun (RingHom.id 𝕜) E _
+  have hnorm : Continuous e.symm := continuous_iff_continuousAt.mpr fun T ↦
+    (PointwiseConvergenceCLM.nhds_eq_nhds_norm_of_finiteDimensional T).le
+  exact (ContinuousLinearMap.toPointwiseConvergenceCLM 𝕜 (RingHom.id 𝕜) E E).continuous.comp
+    ((hnorm.comp continuous_fst).mul (hnorm.comp continuous_snd))
+
+end FiniteDimensional
 
 namespace ContinuousLinearMap
 
