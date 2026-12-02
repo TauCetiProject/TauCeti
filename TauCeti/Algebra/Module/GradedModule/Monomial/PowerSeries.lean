@@ -280,24 +280,23 @@ theorem completedMonomialComponent_add_apply_eq_apply_completedMonomialComponent
     intro x jk hjk hj
     rw [Finset.mem_antidiagonal] at hjk
     rw [← hjk, add_comm, hcoef x y jk.2 jk.1 hj, add_left_inj]
+  -- Hence each term of the right side is the matching term of the left side when `U ^ n y` has
+  -- degree `a + d`, and vanishes otherwise.
+  have hterm' : ∀ x, ∀ jk ∈ Finset.antidiagonal n,
+      coeff jk.1 (coef x y : R⟦X⟧) * coeff jk.2 (completedMonomialComponent R deg a c x) =
+        if deg y n = a + d then coeff jk.1 (coef x y : R⟦X⟧) * coeff jk.2 (c x) else 0 := by
+    intro x jk hjk
+    rw [Polynomial.coeff_coe, coeff_completedMonomialComponent_apply]
+    by_cases hj : (coef x y).coeff jk.1 = 0
+    · simp [hj]
+    · simp only [hterm x jk hjk hj]
+      split_ifs <;> simp
   -- Both sides are finite sums over the generators `x` with `coef x y ≠ 0`.
   rw [coeff_completedMonomialComponent_apply, apply_eq_sum_toFinset f coef hfin hf c,
     apply_eq_sum_toFinset f coef hfin hf (completedMonomialComponent R deg a c), map_sum, map_sum]
-  split_ifs with h
-  · refine Finset.sum_congr rfl fun x _ => ?_
-    rw [coeff_mul, coeff_mul]
-    refine Finset.sum_congr rfl fun jk hjk => ?_
-    rw [Polynomial.coeff_coe, coeff_completedMonomialComponent_apply]
-    by_cases hj : (coef x y).coeff jk.1 = 0
-    · simp [hj]
-    · simp [(hterm x jk hjk hj).1 h]
-  · refine (Finset.sum_eq_zero fun x _ => ?_).symm
-    rw [coeff_mul]
-    refine Finset.sum_eq_zero fun jk hjk => ?_
-    rw [Polynomial.coeff_coe, coeff_completedMonomialComponent_apply]
-    by_cases hj : (coef x y).coeff jk.1 = 0
-    · simp [hj]
-    · simp [mt (hterm x jk hjk hj).2 h]
+  simp_rw [coeff_mul]
+  rw [Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl (hterm' x)]
+  split_ifs <;> simp
 
 omit [DecidableEq ι] in
 /-- **A map given by locally finite coefficients is homogeneous of degree `d`** when every term
