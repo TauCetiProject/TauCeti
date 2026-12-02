@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.Almost.BasicSetup
 public import TauCeti.RingTheory.Valuation.IdempotentMaximalIdeal
 
-import TauCeti.RingTheory.Flat.NonZeroDivisors
+import TauCeti.RingTheory.Flat.TorsionFree
 
 /-!
 # The basic setup of a valuation ring

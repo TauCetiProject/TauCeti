@@ -16,7 +16,7 @@ import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.LinearAlgebra.Dimension.Torsion.Finite
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.LinearAlgebra.Submodule.Fin
-import TauCeti.RingTheory.Flat.NonZeroDivisors
+import TauCeti.RingTheory.Flat.TorsionFree
 
 /-!
 # Finitely presented modules over a valuation ring

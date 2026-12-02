@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Defs
 public import Mathlib.RingTheory.Valuation.ValuationRing
 
-import TauCeti.RingTheory.Flat.NonZeroDivisors
+import TauCeti.RingTheory.Flat.TorsionFree
 import TauCeti.RingTheory.Ideal.TensorProduct
 import TauCeti.RingTheory.Valuation.IdempotentMaximalIdeal
 
