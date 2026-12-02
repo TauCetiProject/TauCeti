@@ -24,45 +24,40 @@ open MeasureTheory
 
 namespace Finset
 
-open scoped Classical in
 /-- The integrated short-sum energy for primitive Dirichlet characters, with each modulus
 weighted by `q / φ(q)`. If the reduced fractions of the selected moduli are `δ`-separated on
 the circle, the sieve constant uses the logarithmic window length
 `⌈N (1 - exp (-4πr))⌉` and the separation term `2/δ`. -/
 theorem integral_sum_norm_sq_primitive_multiplicative_short_sums_le
     {ι : Type*} (P : Finset ι) (q : ι → ℕ) [∀ i, NeZero (q i)]
+    [∀ i, DecidablePred fun χ : DirichletCharacter ℂ (q i) ↦ χ.IsPrimitive]
     (S : Finset ℕ) {N : ℕ} (hS : ∀ n ∈ S, 0 < n ∧ n ≤ N) (a : ℕ → ℂ)
-    {r δ : ℝ} (hr : 0 ≤ r) (hδ : 0 < δ) :
-    let x (u : Σ i, (ZMod (q i))ˣ) : ℝ := ((u.2 : ZMod (q u.1)).val : ℝ) / q u.1
-    let U := P.sigma fun i ↦ (univ : Finset (ZMod (q i))ˣ)
-    (∀ i ∈ U, ∀ j ∈ U, i ≠ j → δ ≤ ‖((x i - x j : ℝ) : UnitAddCircle)‖) →
+    {r δ : ℝ} (hr : 0 ≤ r) (hδ : 0 < δ)
+    (hsep : ∀ u ∈ P.sigma (fun i ↦ (univ : Finset (ZMod (q i))ˣ)),
+      ∀ v ∈ P.sigma (fun i ↦ (univ : Finset (ZMod (q i))ˣ)), u ≠ v →
+        δ ≤ ‖((((u.2 : ZMod (q u.1)).val : ℝ) / q u.1 -
+          ((v.2 : ZMod (q v.1)).val : ℝ) / q v.1 : ℝ) : UnitAddCircle)‖) :
     (∫ y : ℝ, ∑ i ∈ P, (q i : ℝ) / (q i).totient *
       ∑ χ ∈ (univ : Finset (DirichletCharacter ℂ (q i))).filter (·.IsPrimitive),
         ‖∑ n ∈ S.filter (fun n : ℕ ↦ Real.log n / (2 * Real.pi) ∈ Set.Ico (y - r) (y + r)),
           a n * χ (n : ZMod (q i))‖ ^ 2) ≤
       (2 * r * ((⌈N * (1 - Real.exp (- (4 * Real.pi * r)))⌉₊ : ℝ) + 2 / δ)) *
         ∑ n ∈ S, ‖a n‖ ^ 2 := by
-  intro x U hsep
-  let f (n : ℕ) := Real.log n / (2 * Real.pi)
-  let A (y : ℝ) := S.filter fun n ↦ f n ∈ Set.Ico (y - r) (y + r)
-  have hL : Integrable fun y : ℝ ↦ ∑ i ∈ P, (q i : ℝ) / (q i).totient *
-      ∑ χ ∈ (univ : Finset (DirichletCharacter ℂ (q i))).filter (·.IsPrimitive),
-        ‖∑ n ∈ A y, a n * χ (n : ZMod (q i))‖ ^ 2 :=
-    integrable_finsetSum P fun i _ ↦ Integrable.const_mul
-      (integrable_finsetSum _ fun χ _ ↦
-        (S.memLp_sum_filter_mem_Ico (fun n ↦ a n * χ (n : ZMod (q i))) f r 2).integrable_norm_pow
-          (by decide : 2 ≠ 0)) _
-  have hR : Integrable fun y : ℝ ↦ ∑ u ∈ U, ‖∑ n ∈ A y,
-      a n * (Real.fourierChar ((n : ℝ) * x u) : ℂ)‖ ^ 2 :=
-    integrable_finsetSum U fun u _ ↦ by
-      let b (n : ℕ) := a n * (Real.fourierChar ((n : ℝ) * x u) : ℂ)
-      exact (S.memLp_sum_filter_mem_Ico b f r 2).integrable_norm_pow (by decide : 2 ≠ 0)
-  have hs := U.integral_sum_norm_sq_multiplicative_short_sums_le S hS a x hr hδ hsep
-  refine le_trans (integral_mono hL hR fun y ↦ ?_) hs
-  simp only [U, sum_sigma]
-  refine sum_le_sum fun i _ ↦ ?_
-  simpa only [Int.cast_natCast] using
-    (DirichletCharacter.div_totient_mul_sum_isPrimitive_norm_sum_sq_le (q := q i)
-      (A y) a (fun n ↦ (n : ℤ)))
+  let x (u : Σ i, (ZMod (q i))ˣ) : ℝ := ((u.2 : ZMod (q u.1)).val : ℝ) / q u.1
+  let U := P.sigma fun i ↦ (univ : Finset (ZMod (q i))ˣ)
+  let T := P.sigma fun i ↦ (univ : Finset (DirichletCharacter ℂ (q i))).filter (·.IsPrimitive)
+  have h (y : ℝ) := U.sum_norm_sq_multiplicative_short_sums_le S hS a x y r hδ hsep
+  simpa only [T, sum_sigma, ← mul_sum] using
+    T.integral_sum_mul_norm_sum_filter_mem_Ico_sq_le S
+      (fun u ↦ (q u.1 : ℝ) / (q u.1).totient)
+      (fun u n ↦ a n * u.2 (n : ZMod (q u.1))) (fun n ↦ ‖a n‖ ^ 2)
+      (fun n : ℕ ↦ Real.log n / (2 * Real.pi)) hr fun y ↦ by
+        refine le_trans ?_ (h y)
+        simp only [T, U, sum_sigma, ← mul_sum]
+        refine sum_le_sum fun i _ ↦ ?_
+        simpa only [x, Int.cast_natCast] using
+          DirichletCharacter.div_totient_mul_sum_isPrimitive_norm_sum_sq_le (q := q i)
+            (S.filter fun n : ℕ ↦ Real.log n / (2 * Real.pi) ∈ Set.Ico (y - r) (y + r))
+            a (fun n ↦ (n : ℤ))
 
 end Finset

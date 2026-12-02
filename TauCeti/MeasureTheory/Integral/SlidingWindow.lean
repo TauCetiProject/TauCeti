@@ -24,6 +24,17 @@ open scoped ENNReal
 
 namespace Finset
 
+/-- A short sum over frequencies in `[x - r, x + r)` is the sum of the coefficient
+indicators of the corresponding centre intervals `(f n - r, f n + r]`, evaluated at `x`. -/
+theorem sum_filter_mem_Ico_eq_sum_indicator {ι E : Type*} [AddCommMonoid E]
+    (S : Finset ι) (a : ι → E) (f : ι → ℝ) (r x : ℝ) :
+    (∑ n ∈ S with f n ∈ Set.Ico (x - r) (x + r), a n) =
+      ∑ n ∈ S, (Set.Ioc (f n - r) (f n + r)).indicator (fun _ ↦ a n) x := by
+  rw [sum_indicator_eq_sum_filter]
+  congr 1
+  exact filter_congr fun n _ ↦ by
+    simp only [Set.mem_Ioc, Set.mem_Ico, sub_le_iff_le_add, sub_lt_iff_lt_add, and_comm]
+
 /-- A finite sum in sliding frequency windows belongs to every Lebesgue space as a
 function of the centre. The coefficients and frequencies need not be distinct. -/
 theorem memLp_sum_filter_mem_Ico {ι E : Type*} [NormedAddCommGroup E]
@@ -32,11 +43,8 @@ theorem memLp_sum_filter_mem_Ico {ι E : Type*} [NormedAddCommGroup E]
   classical
   have h (n : ι) : MemLp ((Set.Ioc (f n - r) (f n + r)).indicator (fun _ ↦ a n)) p volume :=
     memLp_indicator_const _ measurableSet_Ioc.nullMeasurableSet _ (Or.inr measure_Ioc_lt_top.ne)
-  refine (memLp_finsetSum S fun n _ ↦ h n).ae_eq (ae_of_all _ fun x ↦ ?_)
-  simp only [sum_filter]
-  refine sum_congr rfl fun n _ ↦ ?_
-  simp only [Set.indicator_apply, Set.mem_Ioc, Set.mem_Ico, sub_le_iff_le_add, sub_lt_iff_lt_add,
-    and_comm]
+  exact (memLp_finsetSum S fun n _ ↦ h n).ae_eq
+    (ae_of_all _ fun x ↦ (sum_filter_mem_Ico_eq_sum_indicator S a f r x).symm)
 
 /-- Integrating the short sums of a sequence against Lebesgue measure on the centres
 counts every coefficient with weight `2r`. -/
@@ -48,12 +56,8 @@ theorem integral_sum_filter_mem_Ico {ι E : Type*} [NormedAddCommGroup E] [Norme
   have hg (n : ι) : Integrable (g n) :=
     (integrableOn_const measure_Ioc_lt_top.ne eNorm_ne_top).integrable_indicator measurableSet_Ioc
   calc
-    _ = ∫ x : ℝ, ∑ n ∈ S, g n x := by
-      refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-      simp only [sum_filter]
-      refine sum_congr rfl fun n _ ↦ ?_
-      simp only [g, Set.indicator_apply, Set.mem_Ioc, Set.mem_Ico, sub_le_iff_le_add,
-        sub_lt_iff_lt_add, and_comm]
+    _ = ∫ x : ℝ, ∑ n ∈ S, g n x :=
+      integral_congr_ae (ae_of_all _ (sum_filter_mem_Ico_eq_sum_indicator S a f r))
     _ = ∑ n ∈ S, ∫ x : ℝ, g n x := integral_finsetSum S fun n _ ↦ hg n
     _ = _ := by
       rw [smul_sum]
@@ -76,7 +80,7 @@ theorem integral_sum_mul_norm_sum_filter_mem_Ico_sq_le {ι κ E : Type*} [Normed
   classical
   have hl (i : ι) : Integrable fun x : ℝ ↦
       w i * ‖∑ n ∈ S with f n ∈ Set.Ico (x - r) (x + r), b i n‖ ^ 2 :=
-    ((S.memLp_sum_filter_mem_Ico (b i) f r 2).integrable_norm_pow (by decide : 2 ≠ 0)).const_mul _
+    ((S.memLp_sum_filter_mem_Ico (b i) f r 2).integrable_norm_pow two_ne_zero).const_mul _
   have ha := memLp_one_iff_integrable.mp (S.memLp_sum_filter_mem_Ico a f r 1)
   calc
     _ ≤ ∫ x : ℝ, C * ∑ n ∈ S with f n ∈ Set.Ico (x - r) (x + r), a n :=
