@@ -56,6 +56,8 @@ All declarations below are in the `TauCeti.GeneralLinear` namespace.
 * `parabolicType_conjugate`, `parabolicType_eq_iff` and
   `exists_conjugate_eq_iff_parabolicType_eq`: the type is a complete conjugacy invariant of
   parabolic subgroups.
+* `parabolicConjugacyClassEquiv`: the bijection `J ↦ P_J` from the subsets of `Fin n` to the
+  conjugacy classes of parabolic subgroups, with inverse the type.
 
 ## References
 
@@ -261,6 +263,56 @@ theorem exists_conjugate_eq_iff_parabolicType_eq
   obtain ⟨g', hg'⟩ := exists_conjugate_standardWeight_parabolicType_eq hI'
   refine ⟨g' * g⁻¹, ?_⟩
   rw [← hg, ← hg', hII', ← HopfIdeal.conjugate_mul, mul_assoc, inv_mul_cancel, mul_one]
+
+variable (k n) in
+/-- **Conjugacy classes of parabolic subgroups of `GLₙ₊₁` are labelled by subsets of
+`Fin n`.** Over an algebraically closed field, `J ↦ P_J` is a bijection from the subsets of the
+adjacent coordinate pairs to the orbits, under conjugation by rational points, of the parabolic
+subgroup schemes of `GLₙ₊₁`. The inverse sends a conjugacy class to its type. -/
+noncomputable def parabolicConjugacyClassEquiv :
+    Finset (Fin n) ≃
+      {O : MulAction.orbitRel.Quotient (WithConv (coordinateHopfAlgebra k (n + 1) →ₐ[k] k))
+          (HopfIdeal k (coordinateHopfAlgebra k (n + 1))) //
+        ∀ I ∈ O.orbit, HopfIdeal.IsParabolicOverAlgClosed k
+          (FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k (n + 1))) I} where
+  toFun J := ⟨Quotient.mk'' (weightParabolicDefiningHopfIdeal k (standardWeight J)), by
+    rintro _ ⟨g, rfl⟩
+    exact (isParabolicOverAlgClosed_weightParabolicDefiningHopfIdeal k _).conjugate g⟩
+  invFun O := Quotient.liftOn' O.val parabolicType fun _ _ ⟨g, hg⟩ ↦
+    hg ▸ parabolicType_conjugate _ g
+  left_inv := parabolicType_standardWeight
+  right_inv := by
+    rintro ⟨O, hO⟩
+    induction O using Quotient.inductionOn' with | h I => ?_
+    obtain ⟨g, hg⟩ := exists_conjugate_standardWeight_parabolicType_eq
+      (hO I (MulAction.orbitRel.Quotient.mem_orbit.mpr rfl))
+    have hP := HopfIdeal.conjugate_inv_conjugate
+      (weightParabolicDefiningHopfIdeal k (standardWeight (parabolicType I))) g
+    rw [hg] at hP
+    exact Subtype.ext (Quotient.sound' ⟨g⁻¹, hP⟩)
+
+/-- The conjugacy class labelled by `J` is the class of the standard block parabolic `P_J`. -/
+@[simp]
+theorem coe_parabolicConjugacyClassEquiv_apply (J : Finset (Fin n)) :
+    (parabolicConjugacyClassEquiv k n J :
+        MulAction.orbitRel.Quotient (WithConv (coordinateHopfAlgebra k (n + 1) →ₐ[k] k))
+          (HopfIdeal k (coordinateHopfAlgebra k (n + 1)))) =
+      Quotient.mk'' (weightParabolicDefiningHopfIdeal k (standardWeight J)) := by
+  unfold parabolicConjugacyClassEquiv
+  rfl
+
+/-- The label of the conjugacy class of a parabolic subgroup is its type. -/
+@[simp]
+theorem parabolicConjugacyClassEquiv_symm_apply_mk
+    (I : HopfIdeal k (coordinateHopfAlgebra k (n + 1)))
+    (hI : ∀ I' ∈ MulAction.orbitRel.Quotient.orbit (Quotient.mk'' I : MulAction.orbitRel.Quotient
+        (WithConv (coordinateHopfAlgebra k (n + 1) →ₐ[k] k))
+        (HopfIdeal k (coordinateHopfAlgebra k (n + 1)))),
+      HopfIdeal.IsParabolicOverAlgClosed k
+        (FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k (n + 1))) I') :
+    (parabolicConjugacyClassEquiv k n).symm ⟨Quotient.mk'' I, hI⟩ = parabolicType I := by
+  unfold parabolicConjugacyClassEquiv
+  rfl
 
 end ParabolicType
 
