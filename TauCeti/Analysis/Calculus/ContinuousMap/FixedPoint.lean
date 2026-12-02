@@ -14,8 +14,9 @@ import Mathlib.Topology.MetricSpace.Contracting
 /-!
 # Fixed points of maps of Volterra type on continuous paths
 
-Let `X` be a complete metric space. A map `Φ` of `C([a, b], X)` into itself is of Volterra type if
-the value of `Φ y` at time `t` depends on `y` only through its past, in the quantitative sense that
+Let `X` be a nonempty complete metric space. A map `Φ` of `C([a, b], X)` into itself is of Volterra
+type if the value of `Φ y` at time `t` depends on `y` only through its past, in the quantitative
+sense that
 
 `dist (Φ y t) (Φ z t) ^ m ≤ K ∫ₐᵗ dist (y s) (z s) ^ m ds`
 
@@ -27,8 +28,15 @@ The exponent `m = 1` is the case of an integral equation with a Lipschitz nonlin
 `m = 2` occurs for parabolic equations, in which the energy estimate bounds the square of the
 solution by the time integral of the square of the forcing.
 
+The proof adapts the Picard–Lindelöf argument of Mathlib,
+`ODE.FunSpace.dist_iterate_next_apply_le` and `ODE.FunSpace.exists_contractingWith_iterate_next` in
+`Mathlib/Analysis/ODE/PicardLindelof.lean`, from the Picard iteration of an ODE to an arbitrary map
+of Volterra type.
+
 ## Main declarations
 
+* `ContinuousMap.dist_iterate_apply_pow_le_of_dist_pow_le_integral`: the `n`-th iterate of a map of
+  Volterra type moves two paths by at most `(K (t - a)) ^ n / n!` times their distance.
 * `ContinuousMap.existsUnique_isFixedPt_of_dist_pow_le_integral`: a map of Volterra type has exactly
   one fixed point.
 -/
@@ -40,12 +48,13 @@ open scoped Nat NNReal
 
 namespace ContinuousMap
 
-variable {X : Type*} [MetricSpace X] {a b K : ℝ} {m : ℕ} {hab : a ≤ b}
+variable {X : Type*} [MetricSpace X] {a b K : ℝ} {m : ℕ} (hab : a ≤ b)
   {Φ : C(Icc a b, X) → C(Icc a b, X)}
 
 /-- The `n`-th iterate of a map of Volterra type moves two paths at time `t`, in the `m`-th power of
-the distance, by at most `(K (t - a)) ^ n / n!` times the `m`-th power of their distance. -/
-private theorem dist_iterate_apply_pow_le (hK : 0 ≤ K)
+the distance, by at most `(K (t - a)) ^ n / n!` times the `m`-th power of their distance. This is
+the bound behind `ContinuousMap.existsUnique_isFixedPt_of_dist_pow_le_integral`. -/
+theorem dist_iterate_apply_pow_le_of_dist_pow_le_integral (hK : 0 ≤ K)
     (hΦ : ∀ (y z : C(Icc a b, X)) (t : Icc a b), dist (Φ y t) (Φ z t) ^ m ≤
       K * ∫ s in a..t, dist (IccExtend hab y s) (IccExtend hab z s) ^ m)
     (n : ℕ) (y z : C(Icc a b, X)) (t : Icc a b) :
@@ -99,7 +108,7 @@ theorem existsUnique_isFixedPt_of_dist_pow_le_integral [CompleteSpace X] [Nonemp
     intro t
     refine le_of_pow_le_pow_left₀ hm (by positivity) ?_
     rw [mul_pow]
-    refine (dist_iterate_apply_pow_le hL hΦ' n y z t).trans ?_
+    refine (dist_iterate_apply_pow_le_of_dist_pow_le_integral hab hL hΦ' n y z t).trans ?_
     refine mul_le_mul_of_nonneg_right (le_trans ?_ (hn.le.trans_eq (by norm_num))) (by positivity)
     have ht : (t : ℝ) ≤ b := t.property.2
     have ht' : 0 ≤ (t : ℝ) - a := sub_nonneg.2 t.property.1
