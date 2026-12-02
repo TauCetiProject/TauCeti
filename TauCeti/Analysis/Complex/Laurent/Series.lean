@@ -103,6 +103,15 @@ theorem hasLaurentSeriesOnAnnulus_iff {f : ℂ → E} {a : ℤ → E} {c : ℂ} 
   ⟨fun h => ⟨h.r_nonneg, h.r_lt, fun _ hw => h.hasSum hw⟩,
     fun ⟨hr, hlt, hs⟩ => ⟨hr, hlt, fun hw => hs hw⟩⟩
 
+/-- A Laurent series centred at `c` that converges to `f w` at every `w ≠ c` is a Laurent series
+of `f` on the whole punctured plane `ℂ \ {c}`. -/
+theorem hasLaurentSeriesOnAnnulus_of_hasSum {f : ℂ → E} {a : ℤ → E} {c : ℂ}
+    (h : ∀ w ≠ c, HasSum (fun n : ℤ => (w - c) ^ n • a n) (f w)) :
+    HasLaurentSeriesOnAnnulus f a c 0 ⊤ where
+  r_nonneg := le_rfl
+  r_lt := by simp
+  hasSum {w} hw := h w (by simpa using hw.2)
+
 /-- A formal power series expansion on `Metric.eball c R` restricts to a Laurent series expansion on
 the punctured disk `Metric.eball c R \ Metric.closedBall c 0` whose negative-degree coefficients
 vanish and whose nonnegative-degree coefficients are `p.coeff n`. -/
