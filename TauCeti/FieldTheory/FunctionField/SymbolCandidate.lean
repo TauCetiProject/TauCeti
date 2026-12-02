@@ -40,7 +40,8 @@ every place.
   `TauCeti.SymbolCandidate.tame_sum`: the tame value is a homomorphism of the candidate.
 * `TauCeti.SymbolCandidate.tame_of_forall_ord_eq_zero`: the tame value is one at a place where
   every function in the candidate has order zero.
-* `TauCeti.SymbolCandidate.toK2_single_of_add_eq_one`: Steinberg candidates have zero class.
+* `TauCeti.SymbolCandidate.toK2_single_of_add_eq_one`,
+  `TauCeti.SymbolCandidate.toK2_single_one_sub`: Steinberg candidates have zero class.
 * `TauCeti.SymbolCandidate.toK2_surjective`: every element of `K₂ᴹ(K)` is the class of a candidate.
 * `TauCeti.SymbolCandidate.map_milnorResidue_toK2`: the residue of the class of `α` at `P` is the
   tame value of `α` at `P`.
@@ -154,6 +155,12 @@ theorem toK2_single_of_add_eq_one {r s : Kˣ} (h : (r : K) + s = 1) (n : ℤ) :
     toK2 (Finsupp.single (r, s) n) = 0 := by
   ext
   simp [ofUnit_mul_ofUnit_of_add_eq_one h]
+
+/-- **The Steinberg relation** for `f ≠ 0, 1`: a candidate supported on the pair `(f, 1 - f)` has
+class zero in `K₂ᴹ(K)`. -/
+theorem toK2_single_one_sub {f : Kˣ} (hf : (f : K) ≠ 1) (n : ℤ) :
+    toK2 (Finsupp.single (f, Units.mk0 (1 - f) (sub_ne_zero.2 hf.symm)) n) = 0 :=
+  toK2_single_of_add_eq_one (by simp) n
 
 /-- **Every element of `K₂ᴹ(K)` is the class of a symbol candidate.** -/
 theorem toK2_surjective : Function.Surjective (toK2 (K := K)) := by

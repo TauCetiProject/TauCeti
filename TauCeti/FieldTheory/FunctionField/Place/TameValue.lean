@@ -41,7 +41,8 @@ Weibel's *K-book*, Lemma III.6.3, is its inverse.
   `u`, `w` of order zero; in particular it does not depend on `t`.
 * `TauCeti.Place.tameValue_mul_left`, `TauCeti.Place.tameValue_mul_right`,
   `TauCeti.Place.tameValue_swap`: bimultiplicativity and antisymmetry.
-* `TauCeti.Place.tameValue_of_add_eq_one`: the Steinberg relation.
+* `TauCeti.Place.tameValue_of_add_eq_one`, `TauCeti.Place.tameValue_one_sub`: the Steinberg
+  relation.
 * `TauCeti.Place.tameValue_of_ord_eq_zero`: two units at `P` have tame value one.
 * `TauCeti.Place.tameValue_self`: `tameValue P f f = (-1) ^ ord_P f`.
 
@@ -198,6 +199,11 @@ theorem tameValue_zpow_mul_zpow_mul {t : Kˣ} (ht : P.ord (t : K) = 1) (a b : �
 /-- **The Steinberg relation**: `tameValue P r s = 1` whenever `r + s = 1`. -/
 theorem tameValue_of_add_eq_one {r s : Kˣ} (h : (r : K) + s = 1) : P.tameValue r s = 1 := by
   rw [tameValue_def, Valuation.tameSymbol_of_add_eq_one P.valuation h, map_one]
+
+/-- **The Steinberg relation** in the form `tameValue P f (1 - f) = 1` for `f ≠ 0, 1`. -/
+theorem tameValue_one_sub {f : Kˣ} (hf : (f : K) ≠ 1) :
+    P.tameValue f (Units.mk0 (1 - f) (sub_ne_zero.2 hf.symm)) = 1 :=
+  P.tameValue_of_add_eq_one (by simp)
 
 /-- The tame value of `f` and `-f` is one. -/
 theorem tameValue_self_neg (f : Kˣ) : P.tameValue f (-f) = 1 := by
