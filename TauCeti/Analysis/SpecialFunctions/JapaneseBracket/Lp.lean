@@ -24,7 +24,8 @@ power `(1 + ‖x‖ ^ 2) ^ (-s / 2)` of the Japanese bracket is square integrabl
 Haar measure (`TauCeti.memLp_rpow_neg_one_add_norm_sq`), since its square is the integrable
 function `(1 + ‖x‖ ^ 2) ^ (-2s / 2)` (`integrable_rpow_neg_one_add_norm_sq`). More generally, on a
 nontrivial space and for `0 < p < ∞`, the power lies in `Lᵖ` exactly when `d < p s`
-(`TauCeti.memLp_rpow_neg_one_add_norm_sq_iff`). A
+(`TauCeti.memLp_rpow_neg_one_add_norm_sq_iff`), and so does every function dominated by a
+multiple of it (`TauCeti.memLp_of_norm_le_mul_rpow_neg_one_add_norm_sq`). A
 function of polynomial growth `C (1 + ‖x‖) ^ k` becomes square integrable after multiplication by
 `(1 + ‖x‖ ^ 2) ^ (s / 2)` once `d < -2 (s + k)`
 (`TauCeti.memLp_two_one_add_norm_sq_rpow_smul_of_norm_le`), and rescaled weights
@@ -95,6 +96,18 @@ theorem memLp_rpow_neg_one_add_norm_sq_iff [NormedSpace ℝ V] [FiniteDimensiona
   dsimp only
   rw [Real.norm_of_nonneg (by positivity), ← Real.rpow_mul (by positivity)]
   ring_nf
+
+omit [NormedSpace ℝ F] in
+/-- A function dominated by a multiple of `(1 + ‖x‖ ^ 2) ^ (-s / 2)` lies in `Lᵖ` for every
+additive Haar measure when `0 < p < ∞` and `d < p s`, where `d` is the dimension of `V`. -/
+theorem memLp_of_norm_le_mul_rpow_neg_one_add_norm_sq [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+    [BorelSpace V] [Nontrivial V] {μ : Measure V} [μ.IsAddHaarMeasure] {s : ℝ} {p : ℝ≥0∞}
+    (hp0 : p ≠ 0) (hp : p ≠ ∞) (hps : (finrank ℝ V : ℝ) < p.toReal * s) {G : V → F}
+    (hG : AEStronglyMeasurable G μ) {C : ℝ} (hle : ∀ x, ‖G x‖ ≤ C * (1 + ‖x‖ ^ 2) ^ (-s / 2)) :
+    MemLp G p μ :=
+  ((memLp_rpow_neg_one_add_norm_sq_iff μ s hp0 hp).2 hps).of_le_mul hG
+    (Filter.Eventually.of_forall fun x ↦
+      (hle x).trans_eq (by rw [Real.norm_of_nonneg (by positivity)]))
 
 /-- **A negative Japanese bracket weight makes polynomial growth square integrable.** If
 `‖f x‖ ≤ C (1 + ‖x‖) ^ k` almost everywhere, then `x ↦ (1 + ‖x‖ ^ 2) ^ (s / 2) • f x` is square

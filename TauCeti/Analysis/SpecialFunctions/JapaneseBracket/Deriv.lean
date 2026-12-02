@@ -42,6 +42,10 @@ factor, so `(1 + ‖c x‖ ^ 2) ^ r` satisfies the same bounds.
   bracket power `(1 + ‖x‖ ^ 2) ^ r` and its complex version are smooth.
 * `TauCeti.iteratedFDeriv_two_one_add_norm_sq_rpow_apply`: the second derivative of
   `(1 + ‖x‖ ^ 2) ^ r`, explicitly.
+* `TauCeti.norm_sq_add_sq_rpow_eq_rpow_mul_one_add_norm_smul_sq_rpow`,
+  `TauCeti.iteratedFDeriv_norm_sq_add_sq_rpow_half`: for `ε > 0`, the power
+  `(‖x‖ ^ 2 + ε ^ 2) ^ (r / 2)` is `ε ^ r` times a dilate of the bracket power, and its `k`-th
+  derivative is `ε ^ (r - k)` times the corresponding dilate.
 * `TauCeti.exists_norm_iteratedFDeriv_ofReal_one_add_norm_sq_rpow_half_le`: the bounds for the
   complex Bessel weight `(1 + ‖x‖ ^ 2) ^ (s / 2)`, in the form of symbol estimates of order `s`.
 * `TauCeti.exists_norm_pow_mul_norm_iteratedFDeriv_ofReal_one_add_norm_sq_rpow_half_le`: for
@@ -304,6 +308,16 @@ theorem exists_norm_iteratedFDeriv_pow_le_one_add_norm_sq_rpow {ι 𝔸 : Type*}
     push_cast
     ring
 
+/-- Rescaling the shifted power: for `ε > 0`,
+`(‖x‖ ^ 2 + ε ^ 2) ^ s = ε ^ (2 s) (1 + ‖ε⁻¹ x‖ ^ 2) ^ s`. -/
+theorem norm_sq_add_sq_rpow_eq_rpow_mul_one_add_norm_smul_sq_rpow {ε : ℝ} (hε : 0 < ε) (x : E)
+    (s : ℝ) : (‖x‖ ^ 2 + ε ^ 2) ^ s = ε ^ (2 * s) * (1 + ‖ε⁻¹ • x‖ ^ 2) ^ s := by
+  have h : ‖x‖ ^ 2 + ε ^ 2 = ε ^ 2 * (1 + ‖ε⁻¹ • x‖ ^ 2) := by
+    rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hε.le)]
+    field_simp
+    ring
+  rw [h, Real.mul_rpow (by positivity) (by positivity), Real.rpow_mul hε.le, Real.rpow_two]
+
 end NormedSpace
 
 variable [InnerProductSpace ℝ E]
@@ -349,6 +363,27 @@ theorem iteratedFDeriv_two_one_add_norm_sq_rpow_apply (r : ℝ) (x : E) (m : Fin
     smul_eq_mul]
   rw [innerSL_apply_apply]
   ring
+
+/-- The derivatives of `(‖x‖ ^ 2 + ε ^ 2) ^ (r / 2)` are dilates of those of the bracket power
+`(1 + ‖x‖ ^ 2) ^ (r / 2)`: for `ε > 0`,
+`D^k (‖·‖ ^ 2 + ε ^ 2) ^ (r / 2) (x) = ε ^ (r - k) D^k (1 + ‖·‖ ^ 2) ^ (r / 2) (ε⁻¹ x)`, since
+`(‖x‖ ^ 2 + ε ^ 2) ^ (r / 2) = ε ^ r (1 + ‖ε⁻¹ x‖ ^ 2) ^ (r / 2)`. -/
+theorem iteratedFDeriv_norm_sq_add_sq_rpow_half {ε : ℝ} (hε : 0 < ε) (r : ℝ) (k : ℕ) :
+    iteratedFDeriv ℝ k (fun y : E ↦ (‖y‖ ^ 2 + ε ^ 2) ^ (r / 2)) =
+      ε ^ (r - k) • fun x ↦ iteratedFDeriv ℝ k (fun y : E ↦ (1 + ‖y‖ ^ 2) ^ (r / 2)) (ε⁻¹ • x) := by
+  set u : E → ℝ := fun y ↦ (1 + ‖y‖ ^ 2) ^ (r / 2)
+  have hu : ContDiff ℝ k u := contDiff_one_add_norm_sq_rpow _
+  have hfun : (fun y : E ↦ (‖y‖ ^ 2 + ε ^ 2) ^ (r / 2)) = fun y ↦ ε ^ r • u (ε⁻¹ • y) := by
+    funext y
+    rw [norm_sq_add_sq_rpow_eq_rpow_mul_one_add_norm_smul_sq_rpow hε, smul_eq_mul,
+      mul_div_cancel₀ _ two_ne_zero]
+  funext x
+  have hc : ContDiffAt ℝ k (fun y ↦ u (ε⁻¹ • y)) x :=
+    (hu.comp (contDiff_const_smul ε⁻¹)).contDiffAt
+  rw [hfun, iteratedFDeriv_const_smul_apply' hc, iteratedFDeriv_comp_const_smul ε⁻¹ hu,
+    Pi.smul_apply, smul_smul]
+  congr 1
+  rw [inv_pow, Real.rpow_sub hε, Real.rpow_natCast, div_eq_mul_inv]
 
 /-- The derivative of the power `(‖c ξ‖ ^ 2) ^ μ` of the rescaled norm, away from `c ξ = 0`, is
 `μ (‖c ξ‖ ^ 2) ^ (μ - 1)` times `2 c² ⟪ξ, ·⟫`. -/
