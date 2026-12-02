@@ -401,6 +401,18 @@ theorem twistedDifferential_eq_sum {β : A} {K : ℕ}
   rw [Function.mem_support] at hn
   simpa using not_le.mp (mt (h n) hn)
 
+/-- **Transporting twisted differentials along a linear equivalence.** If a linear equivalence
+`e : M ≃ₗ[R] M'` carries each operation `m_{n+1}(·, β, …, β)` of `Mm` to the operation
+`m_{n+1}(·, β', …, β')` of a module `Mm'`, possibly over another algebra, then it carries the
+twisted differential `∂^β` to `∂^{β'}`. The sums correspond term by term, finite or not. -/
+theorem twistedDifferential_eq_arrowCongr {A' M' : Type*} [Ring A'] [Algebra R A']
+    [AddCommGroup M'] [Module R M'] {d' : A' →ₗ[R] A'} (Mm' : UngradedAInfinityRightModule d' M')
+    (e : M ≃ₗ[R] M') {β : A} {β' : A'}
+    (h : ∀ n, (Mm'.act n fun _ => β') = LinearEquiv.arrowCongr e e (Mm.act n fun _ => β)) :
+    Mm'.twistedDifferential β' = LinearEquiv.arrowCongr e e (Mm.twistedDifferential β) := by
+  simp only [twistedDifferential_def, h]
+  exact ((LinearEquiv.arrowCongr e e).toAddEquiv.map_finsum _).symm
+
 /-- The `A∞` relations of length at most `N` along a constant tuple `β`, over a ring of
 characteristic two, summed: the differential terms of length `n` and the product terms of length
 `n + 1` combine into insertions of the curvature `d β + β * β`, and the composite terms add up to
@@ -1078,12 +1090,8 @@ theorem twistedDifferential_prod_apply (Γ : Matrix (Y × X) (Y × X) A) (φ : Y
     refine LinearMap.ext fun ψ => funext fun x => funext fun y => ?_
     rw [LinearEquiv.arrowCongr_apply, he, matrix_act, matrix_act]
     simp only [matrixAct_prod_apply, he']
-  have key : ((Mm.matrix Y).matrix X).twistedDifferential
-      (Matrix.of fun x x' => Γ.submatrix (·, x) (·, x')) =
-      LinearEquiv.arrowCongr e e ((Mm.matrix (Y × X)).twistedDifferential Γ) := by
-    simp only [twistedDifferential_def, hact]
-    exact ((LinearEquiv.arrowCongr e e).toAddEquiv.map_finsum _).symm
-  rw [key, LinearEquiv.arrowCongr_apply, ← he, LinearEquiv.symm_apply_apply, he]
+  rw [(Mm.matrix (Y × X)).twistedDifferential_eq_arrowCongr _ e hact,
+    LinearEquiv.arrowCongr_apply, ← he, LinearEquiv.symm_apply_apply, he]
 
 /-- **Twisted differentials of matrix modules along a bijection of the indices.** Relabelling the
 indices of the matrix module by a bijection `e : X ≃ X'` carries the differential twisted by `Γ`
@@ -1105,12 +1113,8 @@ theorem twistedDifferential_reindex_apply {X' : Type*} [Fintype X'] [DecidableEq
         simp) (fun _ a _ ha => absurd (e.surjective a) ha)]
     simp only [f, LinearEquiv.funCongrLeft_symm, Equiv.symm_symm, LinearEquiv.funCongrLeft_apply]
     congr 1
-  have key : (Mm.matrix X').twistedDifferential (Matrix.reindex e e Γ) =
-      LinearEquiv.arrowCongr f f ((Mm.matrix X).twistedDifferential Γ) := by
-    simp only [twistedDifferential_def, hact]
-    exact ((LinearEquiv.arrowCongr f f).toAddEquiv.map_finsum _).symm
-  rw [key, LinearEquiv.arrowCongr_apply, ← hf, LinearEquiv.symm_apply_apply, hf,
-    Function.comp_apply, e.symm_apply_apply]
+  rw [(Mm.matrix X).twistedDifferential_eq_arrowCongr _ f hact, LinearEquiv.arrowCongr_apply,
+    ← hf, LinearEquiv.symm_apply_apply, hf, Function.comp_apply, e.symm_apply_apply]
 
 end Block
 

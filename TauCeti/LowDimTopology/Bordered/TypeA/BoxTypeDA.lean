@@ -974,8 +974,8 @@ theorem typeABoxAct_comp_apply {M' : Type*} [AddCommGroup M'] [Module R M']
 
 /-- **The operations of `M ⊠ P` vanish from some arity on when those of `M` and `P` do.** If the
 operations of `M` vanish from arity `K` on and those of `P` from arity `L` on, those of `M ⊠ P`
-vanish beyond arity `K * L`: a cut of `a₁, …, aₙ` into fewer than `K` blocks has a block of length
-at least `L` once `n > K * L`. -/
+vanish beyond arity `K * L`: a cut of `a₁, …, aₙ` into fewer than `K` blocks has a decreasing step
+or a block of length at least `L` once `n > K * L`. -/
 theorem typeABoxAct_eq_zero_of_mul_lt {K L : ℕ} (hK : ∀ k, K ≤ k → Mm.act k = 0)
     (hL : ∀ l, L ≤ l → P.coeff l = 0) {n : ℕ} (hn : K * L < n) : P.typeABoxAct Mm n = 0 := by
   refine MultilinearMap.ext fun a => LinearMap.ext fun ψ => ?_

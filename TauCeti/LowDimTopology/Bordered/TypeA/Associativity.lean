@@ -52,7 +52,7 @@ Nothing in this argument uses the structure equation of `N`: it is an identity o
 differentials of matrix modules, valid for any matrix `Γ` over `A` in place of the coefficient
 matrix of `N` once the evaluations `TauCeti.TypeDAStructure.pathCoeff` of the operations of `P`
 along the paths of `Γ` vanish from some length on
-(`TauCeti.TypeDAStructure.matrix_twistedDifferential_typeABoxModule_apply`). The block matrix of a
+(`TauCeti.TypeDAStructure.twistedDifferential_matrix_typeABoxModule_apply`). The block matrix of a
 type `DA` bimodule, which fails the structure equation, is such a matrix; this is how the
 associativity of box tensor products of type `DA` bimodules reduces to this file.
 
@@ -63,7 +63,9 @@ associativity of box tensor products of type `DA` bimodules reduces to this file
 
 ## Main results
 
-* `TauCeti.TypeDAStructure.matrix_twistedDifferential_typeABoxModule_apply`: associativity for the
+* `TauCeti.TypeDAStructure.boxCoeff_eq_sum_pathCoeff`: the coefficient matrix of `P ⊠ N` as a sum
+  of these evaluations.
+* `TauCeti.TypeDAStructure.twistedDifferential_matrix_typeABoxModule_apply`: associativity for the
   matrix module of `M ⊠ P` twisted by any matrix over `A`.
 * `TauCeti.TypeDAStructure.typeABoxDifferential_typeABoxModule_apply`: associativity on row
   vectors, for the coefficient matrix of `P ⊠ N`.
@@ -151,6 +153,16 @@ operation `δ¹_{len+1}` of `P` does. -/
 theorem pathCoeff_eq_zero {len : ℕ} (h : P.coeff len = 0) : P.pathCoeff Γ len = 0 := by
   ext x x' : 2
   simp [pathCoeff_apply, h]
+
+/-- The coefficient matrix of `P ⊠ N` is the sum over `len < J` of the evaluations of the operations
+of `P` along the paths of length `len` of the coefficient matrix of `N`, when these vanish from
+length `J` on. -/
+theorem boxCoeff_eq_sum_pathCoeff (N : TypeDStructure dA ιA X) {J : ℕ}
+    (hJ : ∀ len, J ≤ len → P.pathCoeff N.coeff len = 0) (p q : Y × X) :
+    P.boxCoeff N p q = ∑ len ∈ range J, P.pathCoeff N.coeff len p.2 q.2 p.1 q.1 := by
+  rw [P.boxCoeff_eq_sum N (K := J) fun len hlen x x' => by
+    rw [← pathCoeff_coeff_apply, hJ len hlen, Matrix.zero_apply]]
+  simp only [pathCoeff_coeff_apply]
 
 /-- Splitting a path at `L`: the sum over paths of length `L + a` is the sum over pairs of a
 path `x'` of length `L` and a path `r` of length `a` with `r 0 = x' L`. -/
@@ -424,7 +436,7 @@ differential of the matrix module of `M ⊠ P` twisted by `Γ` is the differenti
 of `M` over `Y × X` twisted by the matrix whose entry from `(y, x)` to `(y', x')` is the sum over
 `len < J` of the entry from `y` to `y'` of `pathCoeff Γ len x x'`. No structure equation is
 asked of `Γ`. -/
-theorem matrix_twistedDifferential_typeABoxModule_apply (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
+theorem twistedDifferential_matrix_typeABoxModule_apply (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
     {J : ℕ} (hJ : ∀ len, J ≤ len → P.pathCoeff Γ len = 0) (φ : X → Y → M) (z : X) (y' : Y) :
     ((P.typeABoxModule Mm hM).matrix X).twistedDifferential Γ φ z y' =
       (Mm.matrix (Y × X)).twistedDifferential
@@ -484,11 +496,9 @@ theorem typeABoxDifferential_typeABoxModule_apply (hM : ∃ K, ∀ k, K ≤ k �
   have hC : (Matrix.of fun (p q : Y × X) =>
       ∑ len ∈ range J, P.pathCoeff N.coeff len p.2 q.2 p.1 q.1) = P.boxCoeff N := by
     ext p q
-    rw [Matrix.of_apply, P.boxCoeff_eq_sum N (K := J) fun len hlen x x' => by
-      rw [← pathCoeff_coeff_apply, hJ len hlen, Matrix.zero_apply]]
-    simp only [pathCoeff_coeff_apply]
+    rw [Matrix.of_apply, P.boxCoeff_eq_sum_pathCoeff N hJ]
   rw [TypeDStructure.typeABoxDifferential_def,
-    P.matrix_twistedDifferential_typeABoxModule_apply N.coeff Mm hM hJ, hC]
+    P.twistedDifferential_matrix_typeABoxModule_apply N.coeff Mm hM hJ, hC]
 
 /-- **Associativity of the box tensor product**, `(M ⊠ P) ⊠ N = M ⊠ (P ⊠ N)`, for an `A∞` module
 `M` whose operations vanish from some arity on: the box tensor differential of the type `A` module

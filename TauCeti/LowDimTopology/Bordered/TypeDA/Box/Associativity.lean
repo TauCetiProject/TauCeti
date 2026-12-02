@@ -10,14 +10,14 @@ public import TauCeti.LowDimTopology.Bordered.TypeDA.Box.TypeDA
 /-!
 # Associativity of the box tensor product of type `DA` bimodules
 
-Gluing four bordered pieces in a row along three surfaces can be done in any order, and the
-bordered invariants reflect this as the associativity `(P ⊠ Q) ⊠ U = P ⊠ (Q ⊠ U)` of the box tensor
-product of type `DA` bimodules `P = ^B P_A`, `Q = ^A Q_C` and `U = ^C U_D`
-(`TauCeti.TypeDAStructure.boxTypeDA`). This file proves it, together with the associativity
-`(M ⊠ Q) ⊠ U = M ⊠ (Q ⊠ U)` for an `A∞` module `M` over `A` from which it follows, over a ring of
-characteristic two. As for the existing box tensor products, the operations of `M`, `P` and `Q`
-vanish from some arity on, which makes every box tensor product involved a finite sum; nothing is
-asked of `U`.
+Gluing three bordered pieces, each with two boundary components, in a row along two surfaces can
+be done in either order, and the bordered invariants reflect this as the associativity
+`(P ⊠ Q) ⊠ U = P ⊠ (Q ⊠ U)` of the box tensor product of type `DA` bimodules `P = ^B P_A`,
+`Q = ^A Q_C` and `U = ^C U_D` (`TauCeti.TypeDAStructure.boxTypeDA`). This file proves it, together
+with the associativity `(M ⊠ Q) ⊠ U = M ⊠ (Q ⊠ U)` for an `A∞` module `M` over `A` from which it
+follows, over a ring of characteristic two. As for the existing box tensor products, the operations
+of `M`, `P` and `Q` vanish from some arity on, which makes every box tensor product involved a
+finite sum; nothing is asked of `U`.
 
 **Associativity with `A∞` modules.** The operation `m_{n+1}(φ, d₁, …, dₙ)` of `(M ⊠ Q) ⊠ U` is the
 component at `n` of the differential of the matrix module of `M ⊠ Q` over `W × {0, …, n}`, twisted
@@ -26,7 +26,7 @@ by the block matrix of `U` on `d₁, …, dₙ`
 `TauCeti.UngradedAInfinityRightModule.twistedDifferential_prod_apply`). The associativity of
 `TauCeti.LowDimTopology.Bordered.TypeA.Associativity` holds for any twisting matrix, not only for
 the coefficient matrix of a type `D` structure
-(`TauCeti.TypeDAStructure.matrix_twistedDifferential_typeABoxModule_apply`), so this twisted
+(`TauCeti.TypeDAStructure.twistedDifferential_matrix_typeABoxModule_apply`), so this twisted
 differential is that of the matrix module of `M` over `Z × W × {0, …, n}`, twisted by the
 evaluations of the operations of `Q` along the paths of the block matrix of `U`. Those evaluations
 are the block matrix of `Q ⊠ U`: a path from `(w, x)` to `(w', x')` along the block matrix of `U`
@@ -239,6 +239,8 @@ theorem typeABoxAct_typeABoxModule_apply (hdA : IsUngradedDGAlgebra dA)
         (Matrix.of fun (p q : W × Fin (n + 1)) => U.blockMatrix d p.2 q.2 p.1 q.1)
         (fun p => Pi.single (M := fun _ => W → Z → M) 0 φ p.2 p.1) (w', Fin.last n) := by
     rw [UngradedAInfinityRightModule.twistedDifferential_prod_apply]
+    -- Re-currying the uncurried matrix and row vector returns `U.blockMatrix d` and
+    -- `Pi.single 0 φ`: both sides agree entrywise by unfolding `Matrix.of` and `submatrix`.
     congr 2
   have h₂ : ((Mm.matrix (Z × W)).matrix (Fin (n + 1))).twistedDifferential
       ((Q.boxTypeDA U hdA ⟨L, hL⟩).blockMatrix d) (Pi.single 0 fun p => φ p.2 p.1) (Fin.last n)
@@ -249,8 +251,9 @@ theorem typeABoxAct_typeABoxModule_apply (hdA : IsUngradedDGAlgebra dA)
         (fun p => Pi.single (M := fun _ => Z × W → M) 0 (fun p => φ p.2 p.1) p.2 p.1)
         ((z', w'), Fin.last n) := by
     rw [UngradedAInfinityRightModule.twistedDifferential_prod_apply]
+    -- As for `h₁`, re-currying returns the block matrix of `Q ⊠ U` and the row vector.
     congr 2
-  rw [h₁, h₂, Q.matrix_twistedDifferential_typeABoxModule_apply _ Mm hM
+  rw [h₁, h₂, Q.twistedDifferential_matrix_typeABoxModule_apply _ Mm hM
     (J := L) fun len hlen => Q.pathCoeff_eq_zero _ (hL len hlen),
     ← UngradedAInfinityRightModule.twistedDifferential_reindex_apply _
       (Equiv.prodAssoc Z W (Fin (n + 1)))]
@@ -268,6 +271,7 @@ theorem typeABoxAct_typeABoxModule_apply (hdA : IsUngradedDGAlgebra dA)
         (Equiv.prodAssoc Z W (Fin (n + 1))).symm := by
     funext a
     simp only [Function.comp_apply, Equiv.prodAssoc_symm_apply, Pi.single_apply]
+    -- Both sides test `a.2.2 = 0` and then evaluate `φ` or `0` at the same point.
     split_ifs <;> rfl
   rw [hΔ, hψ, Equiv.prodAssoc_apply]
 

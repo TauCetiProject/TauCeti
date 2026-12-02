@@ -608,10 +608,9 @@ theorem typeABoxDifferential_boxModule_boxTypeDA (hdB : IsUngradedDGAlgebra dB)
   have key : N.typeABoxDifferential ((P.boxTypeDA Q hdB hP).boxModule hM) =
       LinearEquiv.arrowCongr e e (N.typeABoxDifferential (Q.typeABoxModule (P.boxModule hM)
         (P.exists_forall_ge_boxModule_act_eq_zero hM hP))) := by
-    simp only [TypeDStructure.typeABoxDifferential_def,
-      UngradedAInfinityRightModule.twistedDifferential_def, UngradedAInfinityRightModule.matrix_act,
-      hact]
-    exact ((LinearEquiv.arrowCongr e e).toAddEquiv.map_finsum _).symm
+    simp only [TypeDStructure.typeABoxDifferential_def]
+    exact UngradedAInfinityRightModule.twistedDifferential_eq_arrowCongr _ _ e
+      (by simpa only [UngradedAInfinityRightModule.matrix_act] using hact)
   rw [key, LinearEquiv.arrowCongr_apply, he, he']
 
 /-- **Associativity `(P ⊠ Q) ⊠ N = P ⊠ (Q ⊠ N)`.** For type `DA` bimodules `^B P_A` and `^A Q_C`
