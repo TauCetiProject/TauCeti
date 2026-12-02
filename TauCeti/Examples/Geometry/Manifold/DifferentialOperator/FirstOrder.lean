@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Differential
 public import TauCeti.Geometry.Manifold.DifferentialOperator.FirstOrder
+import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.RingTheory.Derivation.Lie
 
 /-!
@@ -58,11 +59,6 @@ namespace TauCeti.FirstOrderExample
 
 /-- The coordinate function `x` on `ℝ`, the identity map `ContMDiffMap.id`. -/
 noncomputable abbrev coord : C^∞⟮𝓘(ℝ), ℝ; ℝ⟯ := ContMDiffMap.id
-
-/-- The coordinate function is `x ↦ x`. -/
-@[simp]
-theorem coe_coord : ⇑coord = fun x ↦ x :=
-  rfl
 
 /-- The function `x²` on `ℝ`. -/
 def coordSq : C^∞⟮𝓘(ℝ), ℝ; ℝ⟯ := ⟨fun x ↦ x ^ 2, (contDiff_id.pow 2).contMDiff⟩
