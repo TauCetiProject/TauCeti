@@ -31,7 +31,13 @@ transport of the entire weighted family along the ambient transvection.
 ## References
 
 * M. Gross, P. Hacking and S. Keel, *Birational geometry of cluster algebras*,
-  Algebraic Geometry 2 (2015), §2, equations (2.3)–(2.4).
+  Algebraic Geometry 2 (2015), §2, equations (2.3)–(2.4), for positive mutation and its
+  exchange entries.
+* M. Gross, P. Hacking, S. Keel and M. Kontsevich, *Canonical bases for cluster algebras*,
+  Appendix B, Remark B.8, for allowing dependent or nonspanning indexed data.
+* Y. Mizuno, *q-Painlevé equations on cluster Poisson varieties via toric geometry*,
+  Remark 2.5 and Proposition 2.10, for the unweighted signed formulas, the opposite-sign inverse
+  and the same-sign transvection. Here these identities are adapted to weighted families.
 -/
 
 public section
@@ -197,7 +203,7 @@ noncomputable def weightedPairing (s : WeightedLatticeFamily U L K)
 /-- Casting the integral entry back to the rationals recovers the original pairing when the
 pairing is integer-valued against the intersection of the two submodules. -/
 @[simp]
-theorem weightedPairing_intCast (s : WeightedLatticeFamily U L K)
+theorem intCast_weightedPairing (s : WeightedLatticeFamily U L K)
     (B : N →ₗ[ℤ] N →ₗ[ℤ] ℚ)
     (hB : ∀ x y, y ∈ U ⊓ L → ∃ n : ℤ, B x y = n) (x : N) (k : K) :
     (s.weightedPairing B hB x k : ℚ) = B x (s.weight k • (s.vector k : N)) := by
@@ -226,7 +232,7 @@ theorem weightedPairing_transport (he : ∀ x y, B' (e x) (e y) = B x y) (x : N)
     (s.transport e hU hL).weightedPairing B' hB' (e x) k =
       s.weightedPairing B hB x k := by
   apply Int.cast_injective (α := ℚ)
-  simp only [weightedPairing_intCast, transport_weight, transport_vector,
+  simp only [intCast_weightedPairing, transport_weight, transport_vector,
     LinearEquiv.ofSubmodules_apply, ← map_smul, he]
 
 end PairingTransport
@@ -253,7 +259,7 @@ theorem weightedPairingHom_apply (k : K) (x : N) :
 theorem weightedPairing_self (hAlt : B.IsAlt) (k : K) :
     s.weightedPairing B hB (s.vector k) k = 0 := by
   apply Int.cast_injective (α := ℚ)
-  rw [s.weightedPairing_intCast B hB]
+  rw [s.intCast_weightedPairing B hB]
   simp [hAlt.self_eq_zero]
 
 /-- The zero vector pairs to zero with every weighted pivot. -/
@@ -300,7 +306,7 @@ theorem weight_mul_weightedPairing (hAlt : B.IsAlt) (i k : K) :
     s.weight i * s.weightedPairing B hB (s.vector i) k =
       -(s.weight k * s.weightedPairing B hB (s.vector k) i) := by
   apply Int.cast_injective (α := ℚ)
-  simp only [Int.cast_mul, Int.cast_neg, s.weightedPairing_intCast B hB, map_zsmul,
+  simp only [Int.cast_mul, Int.cast_neg, s.intCast_weightedPairing B hB, map_zsmul,
     zsmul_eq_mul]
   rw [← hAlt.neg (s.vector i : N) (s.vector k : N)]
   ring
@@ -377,15 +383,12 @@ theorem transport_signedMutation {N' : Type*} [AddCommGroup N'] {U' L' : Submodu
     (e : N ≃ₗ[ℤ] N') (hU : U.map e.toLinearMap = U') (hL : L.map e.toLinearMap = L')
     (B' : N' →ₗ[ℤ] N' →ₗ[ℤ] ℚ) (hB' : ∀ x y, y ∈ U' ⊓ L' → ∃ n : ℤ, B' x y = n)
     (he : ∀ x y, B' (e x) (e y) = B x y) (hAlt : B.IsAlt) (sign : ℤ) (k : K) :
+    let hAlt' : B'.IsAlt := fun y ↦ by
+      obtain ⟨x, rfl⟩ := e.surjective y
+      exact (he x x).trans (hAlt.self_eq_zero x)
     (s.signedMutation B hB hAlt sign k).transport e hU hL =
-      (s.transport e hU hL).signedMutation B' hB' (fun y ↦ by
-        obtain ⟨x, rfl⟩ := e.surjective y
-        exact (he x x).trans (hAlt.self_eq_zero x)) sign k := by
-  have hAlt' : B'.IsAlt := fun y ↦ by
-    obtain ⟨x, rfl⟩ := e.surjective y
-    exact (he x x).trans (hAlt.self_eq_zero x)
-  change (s.signedMutation B hB hAlt sign k).transport e hU hL =
-    (s.transport e hU hL).signedMutation B' hB' hAlt' sign k
+      (s.transport e hU hL).signedMutation B' hB' hAlt' sign k := by
+  intro hAlt'
   apply WeightedLatticeFamily.ext
   · funext i
     apply Subtype.ext
@@ -453,7 +456,7 @@ theorem signedMutation_weightedPairing_of_ne_index (hAlt : B.IsAlt) (sign : ℤ)
       s.weightedPairing B hB x j +
         max (-sign * s.weightedPairing B hB (s.vector k) j) 0 * s.weightedPairing B hB x k := by
   apply Int.cast_injective (α := ℚ)
-  simp only [Int.cast_add, Int.cast_mul, weightedPairing_intCast, signedMutation_weight,
+  simp only [Int.cast_add, Int.cast_mul, intCast_weightedPairing, signedMutation_weight,
     s.signedMutation_vector_of_ne B hB hAlt sign hj, Submodule.coe_add, Submodule.coe_smul,
     smul_add, s.weight_smul_signedPositivePart B hB hAlt sign j k,
     map_add, map_zsmul, zsmul_eq_mul]
@@ -474,7 +477,7 @@ theorem signedMutation_weightedPairing_of_ne (hAlt : B.IsAlt) (sign : ℤ)
     Int.zsmul_eq_mul]
   generalize s.weightedPairing B hB (s.vector i) k = a
   generalize s.weightedPairing B hB (s.vector k) j = b
-  change _ + (sign * a)⁺ * b + (-sign * b)⁺ * a = _
+  rw [← posPart_def (sign * a), ← posPart_def (-sign * b)]
   rcases hsign with rfl | rfl
   · simp only [one_mul, neg_one_mul, posPart_neg]
     linear_combination -a⁺ * (posPart_sub_negPart b) - b⁻ * (posPart_sub_negPart a)
@@ -550,7 +553,7 @@ theorem pairing_mutationSquareEquiv (hAlt : B.IsAlt) (k : K) (x y : N) :
     B (s.mutationSquareEquiv B hB hAlt k x) (s.mutationSquareEquiv B hB hAlt k y) =
       B x y := by
   simp only [mutationSquareEquiv_apply, map_add, map_zsmul, LinearMap.add_apply,
-    LinearMap.smul_apply, hAlt.self_eq_zero, zsmul_eq_mul, weightedPairing_intCast]
+    LinearMap.smul_apply, hAlt.self_eq_zero, zsmul_eq_mul, intCast_weightedPairing]
   rw [← hAlt.neg y (s.vector k : N)]
   ring
 
@@ -585,7 +588,7 @@ private theorem weightedPairing_smul_mem_integral (hAlt : B.IsAlt)
   obtain ⟨n, hn⟩ := hUL _ (s.vector k).property x hx
   have hcoeff : s.weightedPairing B hB x k = -n * s.weight k := by
     apply Int.cast_injective (α := ℚ)
-    rw [weightedPairing_intCast, map_zsmul, zsmul_eq_mul, Int.cast_mul, Int.cast_neg,
+    rw [intCast_weightedPairing, map_zsmul, zsmul_eq_mul, Int.cast_mul, Int.cast_neg,
       ← hAlt.neg (s.vector k : N) x, hn]
     ring
   rw [hcoeff, mul_smul]
@@ -640,7 +643,7 @@ theorem mutationSquareEquiv_vector (hAlt : B.IsAlt) (k i : K) :
     s.mutationSquareEquiv B hB hAlt k (s.vector i) =
       (((s.signedMutation B hB hAlt 1 k).signedMutation B hB hAlt 1 k).vector i : N) := by
   rw [mutationSquareEquiv_apply, signedMutation_one_signedMutation_one_vector]
-  rfl
+  simp only [Submodule.coe_add, Submodule.coe_smul]
 
 /-- Twice positive mutation is transport of the whole weighted family by the pivot transvection
 when the mutable and integral submodules pair integrally. -/
