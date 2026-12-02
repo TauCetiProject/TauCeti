@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 public import Mathlib.Analysis.Real.Sqrt
-import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SumIntegralComparisons
 import TauCeti.Analysis.SpecialFunctions.Integrals.Log.Interval
@@ -109,12 +108,11 @@ private theorem integral_log_equispaced_sq_add_sq {n : ℕ} (hn : n ≠ 0) {c : 
   have hcomp : (fun u : ℝ => log ((-1 + 2 * u / n) ^ 2 + c ^ 2)) =
       fun u => (fun x => log (c ^ 2 + x ^ 2)) (2 / n * u + -1) := by
     funext u
-    ring_nf
+    congr 1
+    ring
   rw [hcomp, intervalIntegral.integral_comp_mul_add (fun x => log (c ^ 2 + x ^ 2)) (by positivity),
     integral_log_sq_add_sq]
-  simp only [mul_zero, zero_add, div_mul_cancel₀ (2 : ℝ) hn', smul_eq_mul, inv_div]
-  rw [show (2 : ℝ) + -1 = 1 by norm_num, neg_div, arctan_neg, neg_one_sq, one_pow,
-    add_comm (c ^ 2) 1]
+  norm_num [div_mul_cancel₀ (2 : ℝ) hn', arctan_neg, neg_div, add_comm (c ^ 2)]
   ring
 
 /-- The sum of `log (xⱼ ^ 2 + c ^ 2)` over the `n + 1` equally spaced points `xⱼ = -1 + 2 j / n`
