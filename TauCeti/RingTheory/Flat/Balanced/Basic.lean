@@ -97,8 +97,7 @@ private theorem exists_eq_sum_tmul_gen (z : BalancedTensorProduct ℤ A (rowIdea
     obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun Aᵐᵒᵖ).mp y.property
     have hy : y = ∑ j, c j • gen a j := Subtype.ext (by rw [← hc]; simp [gen])
     refine ⟨fun j ↦ unop (c j) • m, ?_⟩
-    simp only [hy, ← mk_apply, map_sum, LinearMap.sum_apply]
-    simp only [mk_apply, ← balance, op_unop]
+    simp only [hy, sum_tmul, ← balance, op_unop]
   | ha z z' hz hz' =>
     obtain ⟨x, rfl⟩ := hz
     obtain ⟨x', rfl⟩ := hz'
@@ -144,12 +143,16 @@ private noncomputable def relationClassHom :
     ext j
     simp only [Pi.add_apply, unop_add, add_smul]
 
+/-- `relationClassHom` evaluates to `relationClass`. -/
+private theorem relationClassHom_apply (x : rowIdeal a) :
+    relationClassHom M a x = relationClass M a x := (rfl)
+
 variable (M) in
 /-- The map `I ⊗_A M → Mⁿ ⧸ (trivial relations)`, `x ⊗ y ↦ [(c j • y)_j]` for any coefficients
 `c` with `x = ∑ j, a j * c j`. -/
 private noncomputable def relationTensorMap :=
   lift (relationClassHom M a).toIntLinearMap fun (b : A) x y ↦ by
-    rw [AddMonoidHom.coe_toIntLinearMap, relationClassHom, AddMonoidHom.coe_mk, ZeroHom.coe_mk,
+    rw [AddMonoidHom.coe_toIntLinearMap, relationClassHom_apply, relationClassHom_apply,
       relationClass_apply a (fun i ↦ op b * coeffs a x i) (by
         simp only [mul_smul, ← Finset.smul_sum, sum_coeffs_smul, Submodule.coe_smul]),
       relationClass_apply a _ (sum_coeffs_smul a x)]
@@ -158,7 +161,7 @@ private noncomputable def relationTensorMap :=
 /-- `relationTensorMap` sends the pure tensor `a k ⊗ y` to the class of `y` in coordinate `k`. -/
 private theorem relationTensorMap_tmul_gen (k : Fin n) (y : M) :
     relationTensorMap M a (tmul ℤ A (gen a k) y) = (trivialRelations a).mkQ (Pi.single k y) := by
-  rw [relationTensorMap, lift_tmul]
+  rw [relationTensorMap, lift_tmul, AddMonoidHom.coe_toIntLinearMap, relationClassHom_apply]
   refine (relationClass_apply a (Pi.single k 1) ?_ y).trans (congrArg _ ?_)
   · simp [Pi.single_apply, ite_smul, gen]
   · ext j
@@ -168,9 +171,9 @@ private theorem relationTensorMap_tmul_gen (k : Fin n) (y : M) :
 private theorem rTensor_sum_tmul_gen (x : Fin n → M) :
     rTensor ℤ M (rowIdeal a).subtype (∑ j, tmul ℤ A (gen a j) (x j)) =
       tmul ℤ A (1 : A) (∑ j, a j • x j) := by
-  rw [map_sum, ← mk_apply, map_sum]
+  rw [map_sum, tmul_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [rTensor_tmul, mk_apply]
+  rw [rTensor_tmul]
   exact tmul_eq_one_tmul ℤ A (a j) (x j)
 
 end BalancedFlat
@@ -204,8 +207,7 @@ theorem balancedFlat_iff_equational_criterion :
       Subtype.ext (by simpa [gen, op_smul_eq_mul] using hb i)
     calc ∑ j, tmul ℤ A (gen a j) (x j)
         = ∑ i, tmul ℤ A (∑ j, op (b j i) • gen a j) (z i) := by
-          simp only [hxz, ← mk_apply, map_sum, LinearMap.sum_apply]
-          simp only [mk_apply, balance]
+          simp only [hxz, tmul_sum, sum_tmul, balance]
           exact Finset.sum_comm
       _ = 0 := by simp [hgen]
 

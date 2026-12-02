@@ -120,6 +120,14 @@ theorem tmul_add (m : M) (n n' : N) :
     tmul k A m (n + n') = tmul k A m n + tmul k A m n' := by
   simp only [tmul, map_add]
 
+theorem sum_tmul {ι : Type*} (s : Finset ι) (m : ι → M) (n : N) :
+    tmul k A (∑ i ∈ s, m i) n = ∑ i ∈ s, tmul k A (m i) n := by
+  simp only [tmul, map_sum, LinearMap.sum_apply]
+
+theorem tmul_sum {ι : Type*} (s : Finset ι) (m : M) (n : ι → N) :
+    tmul k A m (∑ i ∈ s, n i) = ∑ i ∈ s, tmul k A m (n i) := by
+  simp only [tmul, map_sum]
+
 @[simp]
 theorem neg_tmul (m : M) (n : N) : tmul k A (-m) n = -tmul k A m n := by
   simp only [tmul, map_neg, LinearMap.neg_apply]
