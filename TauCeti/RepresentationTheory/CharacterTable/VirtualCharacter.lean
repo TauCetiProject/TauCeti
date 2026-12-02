@@ -80,6 +80,8 @@ complex character that is an integer combination of characters of representation
 * `TauCeti.characterPairing_eq_intCast_sum` and `TauCeti.exists_characterPairing_eq_intCast`: **the
   character pairing is integer-valued on the lattice**, computed by the dot product of the integer
   coefficients.
+* `TauCeti.mem_virtualCharacters_of_forall_exists_characterPairing_eq_intCast`: conversely, a
+  class function with integer pairings against every irreducible character is a virtual character.
 * `TauCeti.exists_eq_irreducibleCharacter_or_neg`: **a virtual character of norm `1` is `±` an
   irreducible character**, and `TauCeti.mem_irreducibleCharacters_of_characterPairing_self_eq_one`
   fixes the sign when its degree is a natural number;
@@ -533,6 +535,23 @@ theorem exists_characterPairing_eq_intCast {f₁ f₂ : ClassFunction k G}
   simp only [map_sub, LinearMap.sub_apply, ClassFunction.characterPairing_ofFDRep_eq_finrank]
   push_cast
   ring
+
+/-- **A class function whose pairings with the irreducible characters are integers is a virtual
+character**, the converse of `TauCeti.exists_characterPairing_eq_intCast`: it is the integer
+combination of the irreducible characters with these pairings as coefficients. -/
+theorem mem_virtualCharacters_of_forall_exists_characterPairing_eq_intCast
+    {f : ClassFunction k G}
+    (h : ∀ ψ : ClassFunction k G, (ψ : G → k) ∈ irreducibleCharacters k G →
+      ∃ z : ℤ, ClassFunction.characterPairing ψ f = z) :
+    (f : G → k) ∈ virtualCharacters k G := by
+  choose z hz using fun i => h (ClassFunction.ofCharacter (irreducibleRepresentation k i))
+    (by rw [coe_ofCharacter_irreducibleRepresentation]; exact irreducibleCharacter_mem k i)
+  refine mem_virtualCharacters_iff.2 ⟨z, ?_⟩
+  conv_lhs => rw [← ClassFunction.sum_characterPairing_smul_ofCharacter
+    (irreducibleRepresentation k) (pairwise_isEmpty_equiv_irreducibleRepresentation k) (by simp) f]
+  rw [Submodule.coe_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [SetLike.val_smul, hz, coe_ofCharacter_irreducibleRepresentation]
 
 end Pairing
 

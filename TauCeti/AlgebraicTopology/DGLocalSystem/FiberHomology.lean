@@ -200,7 +200,7 @@ theorem fiberLocalSystemCohomologyEquiv_apply (b : B) {n : ℕ}
         ((Homeomorph.refl E).subtype fun _ ↦ Iff.rfl)).hom ≫ TopCat.ofHom (fiberIncl p.hom b) :=
     TopCat.ext fun f ↦ Fiber.ext <| by
       simp only [ConcreteCategory.hom_ofHom, val_preimageFiberIncl, TopCat.isoOfHomeo_hom,
-        TopCat.hom_comp, ContinuousMap.comp_apply, ContinuousMap.coe_mk, val_fiberIncl]
+        TopCat.hom_comp, ContinuousMap.comp_apply, val_fiberIncl]
       -- The identity homeomorphism `Homeomorph.refl E` leaves the underlying point of `f` as is.
       rfl
   -- Unfold the three steps of the composite `TauCeti.fiberLocalSystemCohomologyEquiv`.

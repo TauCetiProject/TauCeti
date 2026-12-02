@@ -253,6 +253,17 @@ theorem eval₂_fiberForm_mfderiv_uncurry_mk {τ : SmoothForm I M F 2}
   -- `uncurry (mk φ) (t, x)` is `mk φ t x`, and `ContinuousLinearMap.snd` is `Prod.snd`.
   exact h
 
+/-- The fiber form of a two-form `τ` evaluates on the images of tangent vectors `v` and `w` of `M`
+under the differential of a fibre inclusion `x ↦ [t, x]` as `τ` on `v` and `w`. -/
+theorem eval₂_fiberForm_mfderiv_mk {τ : SmoothForm I M F 2}
+    {hτ : SmoothForm.mpullback φ φ.contMDiff τ = τ} (t : ℝ) (x : M) (v w : TangentSpace I x) :
+    SmoothBundleForm.eval₂ (fiberForm φ τ hτ) (mk φ t x) (mfderiv I (𝓘(ℝ).prod I) (mk φ t) x v)
+        (mfderiv I (𝓘(ℝ).prod I) (mk φ t) x w) =
+      SmoothBundleForm.eval₂ τ x v w := by
+  have h := congrArg (fun β ↦ SmoothBundleForm.eval₂ β x v w)
+    (mpullback_mk_fiberForm (φ := φ) (hσ := hτ) t)
+  simpa only [SmoothForm.eval₂_mpullback] using h
+
 /-- The fiber form of `σ` is closed exactly when `σ` is closed. -/
 @[simp]
 theorem isClosed_fiberForm_iff : (fiberForm φ σ hσ).IsClosed ↔ σ.IsClosed := by

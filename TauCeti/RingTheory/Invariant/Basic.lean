@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.IsGaloisGroup.Defs
 public import TauCeti.Algebra.Ring.Action.Invariant
 import Mathlib.Algebra.Polynomial.Derivative
+import Mathlib.RingTheory.Ideal.GoingUp
 import TauCeti.Algebra.BigOperators.Finset.Average
 
 /-!
@@ -414,7 +415,7 @@ private theorem exists_comp_eq_of_ker_eq [SMulCommClass G A B] {f₁ f₂ : B �
   let τ : (B ⧸ Q) ≃+* (B ⧸ Q) := (e₂.trans (RingEquiv.subringCongr hrange')).trans e₁.symm
   have hτ (y : B ⧸ Q) : ι₁ (τ y) = ι₂ y :=
     congr(Subtype.val $(e₁.apply_symm_apply (RingEquiv.subringCongr hrange' (e₂ y))))
-  let τ' : (B ⧸ Q) ≃ₐ[A ⧸ Q.under A] (B ⧸ Q) := AlgEquiv.ofRingEquiv (f := τ) fun a ↦ by
+  let τ' : (B ⧸ Q) ≃ₐ[A ⧸ Q.under A] (B ⧸ Q) := AlgEquiv.ofCommutes (e := τ) fun a ↦ by
     obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a
     exact hι₁ ((hτ _).trans congr($h a).symm)
   -- Lift `τ` to the decomposition group of `Q`.
@@ -669,7 +670,7 @@ noncomputable def traceCoord [Fintype G] [FaithfulSMul R A] (y : A) : A →ₗ[R
 @[simp]
 theorem algebraMap_traceCoord [Fintype G] [FaithfulSMul R A] (y b : A) :
     algebraMap R A (traceCoord G y b) = ∑ g : G, g • (y * b) := by
-  rw [traceCoord, LinearMap.comp_apply, LinearEquiv.coe_coe, ← Algebra.linearMap_apply,
+  rw [traceCoord, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ← Algebra.linearMap_apply,
     ← LinearEquiv.ofInjective_apply (h := FaithfulSMul.algebraMap_injective R A),
     LinearEquiv.apply_symm_apply]
   simp [smul_mul']
@@ -823,7 +824,7 @@ instance (priority := 100) instSMulCommClassQuotientFixedPointsSubalgebra {R : T
     [SMulCommClass G R B] [SMul R (FixedPoints.subalgebra A B H)]
     [IsScalarTower R (FixedPoints.subalgebra A B H) B] :
     SMulCommClass (G ⧸ H) R (FixedPoints.subalgebra A B H) where
-  smul_comm q r x := Quotient.inductionOn' q fun g ↦ Subtype.ext <| by
+  smul_comm q r x := Quotient.inductionOn q fun g ↦ Subtype.ext <| by
     have hc (y : FixedPoints.subalgebra A B H) : ((r • y : _) : B) = r • (y : B) := by
       simpa only [Subalgebra.smul_def, smul_eq_mul, mul_one] using smul_assoc r y (1 : B)
     simp [hc, smul_comm]

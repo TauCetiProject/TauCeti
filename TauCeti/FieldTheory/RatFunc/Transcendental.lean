@@ -459,7 +459,13 @@ theorem finiteDimensional_of_aeval_eq (hx : k⟮x⟯ = ⊤)
   obtain ⟨h0, hroot⟩ := map_sub_C_ne_zero_and_aeval_eq_zero hq
   have := IntermediateField.adjoin.finiteDimensional (IsAlgebraic.isIntegral ⟨_, h0, hroot⟩)
   rw [IntermediateField.adjoin_eq_top_of_adjoin_eq_top k (E := RatFunc k) hx] at this
-  exact IntermediateField.topEquiv.toLinearEquiv.finiteDimensional
+  #adaptation_note /-- Before the Mathlib bump to 9a422c5b, which includes
+  leanprover-community/mathlib4#45954 (`AlgEquiv` generalized to non-unital algebras, with the
+  scalar actions now part of its type), the last step was
+  `exact IntermediateField.topEquiv.toLinearEquiv.finiteDimensional`. That now times out at
+  `whnf` while unifying the instance arguments of `toLinearEquiv`; naming the fields explicitly
+  avoids the search. -/
+  exact Module.Finite.equiv (IntermediateField.topEquiv (F := RatFunc k) (E := F)).toLinearEquiv
 
 /-- `k(x)` is separable over `k(t)` when `t = q(x)` and `q′ ≠ 0`: `x` is a simple root of
 `q(X) - t`, since `q′(x) ≠ 0` for the transcendental `x`. -/
@@ -528,7 +534,7 @@ theorem isFractionRing_polynomial_aeval (hx : Transcendental k x) (hxtop : k⟮x
   let : Algebra k[X] F := (Polynomial.aeval x).toAlgebra
   let e : RatFunc k ≃ₐ[k] F := (RatFunc.algEquivOfTranscendental x hx).trans
     ((IntermediateField.equivOfEq hxtop).trans IntermediateField.topEquiv)
-  refine IsLocalization.isLocalization_of_algEquiv _ { e with commutes' := fun p ↦ ?_ }
+  refine IsLocalization.isLocalization_of_algEquiv _ (.ofCommutes e.toRingEquiv fun p ↦ ?_)
   simp [e, RingHom.algebraMap_toAlgebra]
 
 open Polynomial in
@@ -545,8 +551,8 @@ theorem _root_.Transcendental.isFractionRing_adjoin_simple {R K E : Type*} [Comm
   -- `K(y)` is a fraction field of `K[X]`, transported from `RatFunc K`.
   let := (aeval (R := K) (IntermediateField.AdjoinSimple.gen K y)).toAlgebra
   let e : RatFunc K ≃ₐ[K[X]] K⟮y⟯ :=
-    { RatFunc.algEquivOfTranscendental y hy with
-      commutes' := RatFunc.algEquivOfTranscendental_algebraMap y hy }
+    .ofCommutes (RatFunc.algEquivOfTranscendental y hy).toRingEquiv
+      (RatFunc.algEquivOfTranscendental_algebraMap y hy)
   have : IsFractionRing K[X] K⟮y⟯ := IsLocalization.isLocalization_of_algEquiv _ e
   -- `K[X]` is the localization of `R[X]` at the nonzero constants.
   let : Algebra R[X] K[X] := Polynomial.algebra R K

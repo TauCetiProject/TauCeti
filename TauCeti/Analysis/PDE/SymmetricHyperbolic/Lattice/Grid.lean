@@ -37,7 +37,10 @@ lattice matrix fields, and agrees with `fwdQuotPow h α` on states (`coe_fwdQuot
 coordinate quotients (`fwdQuotPow_def`, `fwdQuotFunPow_def`).
 
 If a state vanishes outside the box `|jᵢ| ≤ J`, its shift by `d` and its forward and backward
-difference quotients in direction `d` vanish outside the box `|jᵢ| ≤ J + |dᵢ|`. A lattice matrix
+difference quotients in direction `d` vanish outside the box `|jᵢ| ≤ J + |dᵢ|`. The shift by `d`
+is supported on the translate of the support by `-d` (`support_shift`), so the forward and
+backward quotients are supported on the support and its translate by `-d`, respectively `d`
+(`support_fwdQuot_subset`, `support_bwdQuot_subset`). A lattice matrix
 field `a` acts pointwise on states (`fieldMulVec a v`), and the matrix Leibniz rule
 `D₊(a v) = (τ a) (D₊ v) + (D₊ a) v` holds (`fwdQuot_fieldMulVec`), where
 `D₊ a = h⁻¹ • fwdDiff d a` and `τ a` is the translate of `a`.
@@ -267,7 +270,7 @@ noncomputable def shiftₗ (d : Fin n → ℤ) : Module.End ℝ (State n N) :=
 
 /-- Applying `shiftₗ` is shifting. -/
 @[simp] theorem shiftₗ_apply (d : Fin n → ℤ) (v : State n N) : shiftₗ d v = shift d v := by
-  rw [shiftₗ, LinearEquiv.coe_coe, Finsupp.domLCongr_apply, shift, Finsupp.domCongr_apply]
+  rw [shiftₗ, LinearEquiv.coe_toLinearMap, Finsupp.domLCongr_apply, shift, Finsupp.domCongr_apply]
 
 /-- The forward difference quotient in direction `d` as a linear endomorphism of states. -/
 noncomputable def fwdQuotₗ (h : ℝ) (d : Fin n → ℤ) : Module.End ℝ (State n N) where
@@ -450,6 +453,15 @@ theorem coe_fwdQuotPow (h : ℝ) (α : Fin n → ℕ) (v : State n N) :
 
 /-! ### Supports -/
 
+/-- The support of the shift of `v` by `d` is the translate of the support of `v` by `-d`. -/
+theorem support_shift (d : Fin n → ℤ) (v : State n N) :
+    (shift d v).support = v.support.image (· - d) := by
+  ext j
+  simp only [Finsupp.mem_support_iff, shift_apply, Finset.mem_image]
+  refine ⟨fun hj ↦ ⟨j + d, hj, add_sub_cancel_right j d⟩, ?_⟩
+  rintro ⟨k, hk, rfl⟩
+  rwa [sub_add_cancel]
+
 /-- If `v` vanishes outside the box `|jᵢ| ≤ J`, its shift by `d` vanishes outside the box
 `|jᵢ| ≤ J + |dᵢ|`. -/
 theorem abs_le_of_mem_support_shift {J : ℤ} {v : State n N}
@@ -474,6 +486,13 @@ theorem abs_le_of_mem_support_fwdQuot {J : ℤ} {v : State n N}
   · exact abs_le_of_mem_support_shift hv d j hj i
   · exact (hv j hj i).trans (le_add_of_nonneg_right (abs_nonneg _))
 
+/-- The forward difference quotient of `v` in direction `d` is supported on the support of `v`
+together with its translate by `-d`. -/
+theorem support_fwdQuot_subset (h : ℝ) (d : Fin n → ℤ) (v : State n N) :
+    (fwdQuot h d v).support ⊆ v.support.image (· - d) ∪ v.support := by
+  rw [fwdQuot_eq_smul_sub, ← support_shift]
+  exact Finsupp.support_smul.trans Finsupp.support_sub
+
 /-- If `v` vanishes outside the box `|jᵢ| ≤ J`, its backward difference quotient in direction
 `d` vanishes outside the box `|jᵢ| ≤ J + |dᵢ|`. -/
 theorem abs_le_of_mem_support_bwdQuot {J : ℤ} {v : State n N}
@@ -485,6 +504,16 @@ theorem abs_le_of_mem_support_bwdQuot {J : ℤ} {v : State n N}
   rcases Finset.mem_union.1 (Finsupp.support_sub (Finsupp.support_smul hj)) with hj | hj
   · exact (hv j hj i).trans (le_add_of_nonneg_right (abs_nonneg _))
   · simpa using abs_le_of_mem_support_shift hv (-d) j hj i
+
+/-- The backward difference quotient of `v` in direction `d` is supported on the support of `v`
+together with its translate by `d`. -/
+theorem support_bwdQuot_subset (h : ℝ) (d : Fin n → ℤ) (v : State n N) :
+    (bwdQuot h d v).support ⊆ v.support ∪ v.support.image (· + d) := by
+  rw [bwdQuot_eq_smul_sub]
+  refine (Finsupp.support_smul.trans Finsupp.support_sub).trans ?_
+  rw [support_shift]
+  simp_rw [sub_neg_eq_add]
+  exact subset_rfl
 
 /-! ### The matrix Leibniz rule -/
 
@@ -636,6 +665,17 @@ theorem gridPairing_shift_translate (h : ℝ) (d : Fin n → ℤ) (v : State n N
 theorem gridPairing_shift_shift (h : ℝ) (d : Fin n → ℤ) (v w : State n N) :
     gridPairing h (shift d v) (shift d w) = gridPairing h v w := by
   rw [gridPairing_shift_left, ← coe_shift, shift_neg_shift]
+
+/-- Pairing a shifted state against a matrix field applied to a second shifted state is pairing
+the states against the translated field. -/
+theorem gridPairing_shift_fieldMulVec_shift (h : ℝ) (d : Fin n → ℤ)
+    (W : (Fin n → ℤ) → Matrix (Fin N) (Fin N) ℝ) (v w : State n N) :
+    gridPairing h (shift d v) (fieldMulVec W (shift d w)) =
+      gridPairing h v (fieldMulVec (translate (-d) W) w) := by
+  rw [gridPairing_shift_left]
+  congr 1
+  funext y
+  simp [neg_add_cancel_right]
 
 /-- Forward summation by parts uses the backward quotient of the right-hand function. -/
 theorem gridPairing_fwdQuot_left (h : ℝ) (d : Fin n → ℤ) (v : State n N)

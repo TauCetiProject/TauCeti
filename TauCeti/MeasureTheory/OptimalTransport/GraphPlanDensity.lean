@@ -90,12 +90,13 @@ theorem exists_graphPlan_levyProkhorovEDist_lt (hπ : IsCoupling π μ ν)
     have hcomp : (Prod.map u (id : Y → Y)) ∘ (Prod.map q id) = F := rfl
     simpa only [Measure.map_map hu' hq', hcomp] using
       congrArg (Measure.map (Prod.map u (id : Y → Y))) hqmap.symm
-  have hdistleft : levyProkhorovEDist π (π.map F) ≤ ENNReal.ofReal (ε / 4) :=
-    π.levyProkhorovEDist_map_le_of_edist_le hF.aemeasurable (Filter.Eventually.of_forall hdist)
+  have hdistleft : levyProkhorovEDist π (π.map F) ≤ ENNReal.ofReal (ε / 4) := by
+    simpa only [Measure.map_id] using π.levyProkhorovEDist_map_le_of_edist_le aemeasurable_id
+      hF.aemeasurable (Filter.Eventually.of_forall hdist)
   have hdistright : levyProkhorovEDist (graphPlan T μ) ((graphPlan T μ).map F) ≤
-      ENNReal.ofReal (ε / 4) :=
-    (graphPlan T μ).levyProkhorovEDist_map_le_of_edist_le hF.aemeasurable
-      (Filter.Eventually.of_forall hdist)
+      ENNReal.ofReal (ε / 4) := by
+    simpa only [Measure.map_id] using (graphPlan T μ).levyProkhorovEDist_map_le_of_edist_le
+      aemeasurable_id hF.aemeasurable (Filter.Eventually.of_forall hdist)
   refine ⟨T, hT, ?_⟩
   calc
     levyProkhorovEDist π (graphPlan T μ) ≤

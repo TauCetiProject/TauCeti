@@ -134,7 +134,7 @@ instance finiteDimensional_simpleRep_obj (i a : Q) :
 variable (k)
 
 /-- The vector space that the vertex simple `Sᵢ` puts at `i` is the base field. -/
-noncomputable def simpleRepSelfEquiv (i : Q) : (simpleRep k Q i).obj ((Paths.of Q).obj i) ≃ₗ[k] k :=
+noncomputable def simpleRepSelfEquiv (i : Q) : (simpleRep k Q i).obj i ≃ₗ[k] k :=
   (eqToIso (simpleRep_obj_self i)).toLinearEquiv
 
 /-- The canonical generator of the line `(Sᵢ)ᵢ`: the element corresponding to `1 : k`. -/
@@ -338,8 +338,8 @@ theorem simpleRepHom_app_of_ne {i : Q} {M : QuiverRep k Q} (x : M.obj ((Paths.of
 @[simp]
 theorem simpleRepHom_app_generator {i : Q} {M : QuiverRep k Q} (x : M.obj ((Paths.of Q).obj i))
     (hx : ∀ {a : Q} (p : Quiver.Path i a), p.length ≠ 0 → M.map p x = 0) :
-    (simpleRepHom x hx).app ((Paths.of Q).obj i) (simpleRepGenerator k i) = x := by
-  have happ : (simpleRepHom x hx).app ((Paths.of Q).obj i)
+    (simpleRepHom x hx).app i (simpleRepGenerator k i) = x := by
+  have happ : (simpleRepHom x hx).app i
       = eqToHom (simpleRep_obj_self i) ≫
         ModuleCat.ofHom (LinearMap.toSpanSingleton k (M.obj ((Paths.of Q).obj i))
           (M.map (𝟙 ((Paths.of Q).obj i)) x)) := dite_eq_left rfl
@@ -364,7 +364,9 @@ theorem isIso_simpleRepHom {i : Q} {M : QuiverRep k Q} (x : M.obj ((Paths.of Q).
       = LinearMap.toSpanSingleton k (M.obj ((Paths.of Q).obj i)) x (simpleRepSelfEquiv k i y) := by
     intro y
     obtain ⟨c, rfl⟩ := exists_eq_smul_simpleRepGenerator k y
-    simp [LinearMap.toSpanSingleton_apply]
+    simp only [map_smul, LinearMap.toSpanSingleton_apply, simpleRepSelfEquiv_apply_generator,
+      smul_eq_mul, mul_one]
+    exact congrArg (c • ·) (simpleRepHom_app_generator x hx)
   have hisoi : IsIso ((simpleRepHom x hx).app ((Paths.of Q).obj i)) := by
     rw [ConcreteCategory.isIso_iff_bijective]
     constructor

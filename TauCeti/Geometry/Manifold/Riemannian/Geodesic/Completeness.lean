@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Distance
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Length
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Escape
+import TauCeti.Topology.UniformSpace.UniformEmbedding
 
 /-!
 # Metric completeness gives geodesic completeness
@@ -156,10 +157,8 @@ private theorem isCompact_closure_image_maximalGeodesic [CompleteSpace M] {a b :
     (p : M) (v : TangentSpace I p) (hab : Ioo a b ⊆ geodesicInterval I M p v) :
     IsCompact (closure (maximalGeodesic I M p v '' Ioo a b)) := by
   have htb : TotallyBounded (maximalGeodesic I M p v '' Ioo a b) := by
-    have huniv : TotallyBounded (univ : Set (Ioo a b)) := by
-      simpa using totallyBounded_preimage
-        (f := (Subtype.val : Ioo a b → ℝ)) isUniformEmbedding_subtypeVal.isUniformInducing
-        ((isCompact_Icc (a := a) (b := b)).totallyBounded.subset Ioo_subset_Icc_self)
+    have huniv := ((isCompact_Icc (a := a) (b := b)).totallyBounded.subset
+      Ioo_subset_Icc_self).totallyBounded_univ
     have hlip : LipschitzWith ‖v‖₊ ((Ioo a b).domRestrict (maximalGeodesic I M p v)) :=
       ((lipschitzOnWith_maximalGeodesic (p := p) (v := v)).mono hab).to_restrict
     simpa using huniv.image hlip.uniformContinuous
