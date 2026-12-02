@@ -40,8 +40,8 @@ common lower bound at all.
 
 * `TauCeti.Forcing.FinitePartialFunction.instPartialOrder` and `instOrderTop`: the forcing order,
   with the empty condition as `⊤`; `le_def` describes it by lookups.
-* `TauCeti.Forcing.FinitePartialFunction.insert_le_iff`: insertion at a coordinate strengthens a
-  condition exactly when the coordinate is fresh or the value agrees.
+* `TauCeti.Forcing.FinitePartialFunction.insert_le_self_iff`: insertion at a coordinate
+  strengthens a condition exactly when the coordinate is fresh or the value agrees.
 * `TauCeti.Forcing.FinitePartialFunction.le_union_iff`: the union of agreeing conditions is their
   greatest lower bound.
 * `TauCeti.Forcing.FinitePartialFunction.exists_lookup_eq_none`: over an infinite index type, every
@@ -187,7 +187,7 @@ theorem le_def : q ≤ p ↔ ∀ ⦃i⦄ ⦃b : β i⦄, p.lookup i = some b →
 /-! ### Insertion -/
 
 /-- **Insert** a value at one coordinate, replacing any value already there. This strengthens the
-condition only when the coordinate is fresh or the value agrees (`insert_le_iff`). -/
+condition only when the coordinate is fresh or the value agrees (`insert_le_self_iff`). -/
 def insert (p : FinitePartialFunction β) (i : ι) (b : β i) : FinitePartialFunction β :=
   ⟨p.toFinmap.insert i b⟩
 
@@ -216,7 +216,7 @@ theorem keys_insert : (p.insert i b).keys = Insert.insert i p.keys := by
 
 /-- **Insertion at a coordinate** strengthens a condition exactly when the coordinate is fresh or
 the value agrees. -/
-theorem insert_le_iff : p.insert i b ≤ p ↔ p.lookup i = none ∨ p.lookup i = some b := by
+theorem insert_le_self_iff : p.insert i b ≤ p ↔ p.lookup i = none ∨ p.lookup i = some b := by
   rw [le_def]
   refine ⟨fun h => ?_, fun h j c hj => ?_⟩
   · cases hp : p.lookup i with
@@ -233,13 +233,14 @@ theorem insert_le_iff : p.insert i b ≤ p ↔ p.lookup i = none ∨ p.lookup i 
     · rwa [lookup_insert_of_ne hne]
 
 /-- Inserting at a fresh coordinate strengthens a condition. -/
-theorem insert_le_of_notMem (h : i ∉ p.keys) : p.insert i b ≤ p :=
-  insert_le_iff.2 (Or.inl (lookup_eq_none_iff.2 h))
+theorem insert_le_self_of_notMem (h : i ∉ p.keys) : p.insert i b ≤ p :=
+  insert_le_self_iff.2 (Or.inl (lookup_eq_none_iff.2 h))
 
 /-- A condition strengthens an insertion at a fresh coordinate exactly when it strengthens the
 original condition and takes the inserted value there. -/
-theorem le_insert_iff (h : i ∉ p.keys) : r ≤ p.insert i b ↔ r ≤ p ∧ r.lookup i = some b := by
-  refine ⟨fun hr => ⟨hr.trans (insert_le_of_notMem h), le_def.1 hr lookup_insert_self⟩,
+theorem le_insert_iff_of_notMem (h : i ∉ p.keys) :
+    r ≤ p.insert i b ↔ r ≤ p ∧ r.lookup i = some b := by
+  refine ⟨fun hr => ⟨hr.trans (insert_le_self_of_notMem h), le_def.1 hr lookup_insert_self⟩,
     fun ⟨hrp, hri⟩ => le_def.2 fun j c hj => ?_⟩
   rcases eq_or_ne j i with rfl | hne
   · rw [lookup_insert_self] at hj
