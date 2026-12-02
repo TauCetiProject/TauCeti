@@ -261,10 +261,13 @@ theorem shriek_map_eq_zero_of_homotopic {g : C(S, M)}
     h.shriek L hf hr o ho q n hn
         (((singularHomologyFunctor (ModuleCat.{w} k) n).obj (𝟙_ (ModuleCat.{w} k) ⊗ L)).map
           (TopCat.ofHom ⟨f, h.continuous⟩) x) = 0 := by
-  rw [shriek_apply]
-  exact (congrArg _ ((ConcreteCategory.comp_apply _ _ x).symm.trans
-    ((ConcreteCategory.congr_hom (TopPair.map_comp_singularHomologyπ_eq_zero_of_homotopic H hg
-      (𝟙_ (ModuleCat.{w} k) ⊗ L) n) x).trans (LinearMap.zero_apply _)))).trans (map_zero _)
+  rw [shriek_apply, EmbeddingLike.map_eq_zero_iff]
+  -- The source of the map to `H_n(M, M ∖ f(S))` is `H_n(M)` only up to unfolding a definition
+  -- that is not exposed, so `rw [← ConcreteCategory.comp_apply]` fails on this goal and the
+  -- composite is evaluated at `x` by unification instead.
+  exact (ConcreteCategory.comp_apply _ _ x).symm.trans ((ConcreteCategory.congr_hom
+    (TopPair.map_comp_singularHomologyπ_eq_zero_of_homotopic H (A := (range f)ᶜ) hg
+      (𝟙_ (ModuleCat.{w} k) ⊗ L) n) x).trans (LinearMap.zero_apply _))
 
 end ShriekMap
 

@@ -649,11 +649,11 @@ theorem singularKronecker_pontryaginThomCollapse_torusTube_map_torusCore (y₀ :
         (pontryaginThomCollapseMap (isFramedTube_torusTube y₀).isOpenEmbedding)) 1
         ((onePointThomPair ℝ).singularCohomologyπ (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ _) 1 u))
         (((singularHomologyFunctor (ModuleCat.{0} ℤ) 1).obj (𝟙_ _)).map
-          (TopCat.ofHom ⟨torusCore y₀, (isFramedTube_torusTube y₀).continuous⟩) x) = 0 :=
-  (ConcreteCategory.comp_apply _ _ x).symm.trans ((ConcreteCategory.congr_hom
-    (IsFramedTube.map_comp_singularKronecker_pontryaginThomCollapse_eq_zero_of_homotopic ℤ
-      (isFramedTube_torusTube y₀) ⟨torusCoreHomotopy y₀⟩ (torusCore_add_half_notMem_range y₀) u)
-    x).trans (LinearMap.zero_apply _))
+          (TopCat.ofHom ⟨torusCore y₀, (isFramedTube_torusTube y₀).continuous⟩) x) = 0 := by
+  rw [← ConcreteCategory.comp_apply,
+    IsFramedTube.map_comp_singularKronecker_pontryaginThomCollapse_eq_zero_of_homotopic ℤ
+      (isFramedTube_torusTube y₀) ⟨torusCoreHomotopy y₀⟩ (torusCore_add_half_notMem_range y₀) u]
+  rfl
 
 /-- The fibre circle as a map of pairs `(S¹, S¹ ∖ y₀) → (T², T² ∖ N)`: it meets the core only at
 `y₀`. -/
@@ -714,15 +714,28 @@ theorem singularKronecker_pontryaginThomCollapse_torusTube_map_torusFiberCircle 
   have hw := (localHomologyMap_torusFiberClass y₀).trans
     (singularHomologyToLocalHomology_eq_singularHomologyπ _ _ (AddCircle.fundamentalClass 1))
   rw [localHomologyMap_def] at hw
+  have hb : (TopPair.ofSubset (X := TopCat.of (𝕋 × 𝕋)) (range (torusCore y₀))ᶜ).singularHomologyπ
+        (𝟙_ (ModuleCat.{0} ℤ)) 1 (((singularHomologyFunctor (ModuleCat.{0} ℤ) 1).obj (𝟙_ _)).map
+          (TopCat.ofHom (torusFiberCircle x₀)) (AddCircle.fundamentalClass 1)) =
+      TopPair.singularHomologyMap (torusFiberCirclePairMap y₀ x₀) (𝟙_ (ModuleCat.{0} ℤ)) 1
+        (TopPair.singularHomologyMap (TopPair.ofSubsetMap (TopCat.ofHom ⟨torusFiberChart y₀,
+          (isOpenEmbedding_torusFiberChart y₀).continuous⟩) (mapsTo_torusFiberChart_compl y₀))
+          (𝟙_ (ModuleCat.{0} ℤ)) 1 (torusFiberClass y₀)) := by
+    rw [hw]
+    -- The source of the map to `H₁(T², T² ∖ N)` is `H₁(T²)` only up to unfolding a definition that
+    -- is not exposed, so `comp_apply` is applied to `hπ` by unification rather than by `rw`.
+    exact (ConcreteCategory.comp_apply _ _ _).symm.trans
+      (hπ.trans (ConcreteCategory.comp_apply _ _ _))
+  -- Read `b` in `H₁(T², T² ∖ N)` and pull the collapse back to `(ℝ, ℝ ∖ 0)` along the fibre chart.
   refine (ConcreteCategory.congr_hom
     ((isFramedTube_torusTube y₀).singularKronecker_pontryaginThomCollapse ℤ u) _).trans
     ((ConcreteCategory.comp_apply _ _ _).trans ((ConcreteCategory.comp_apply _ _ _).trans ?_))
   rw [TopPair.singularKronecker_naturality,
     ConcreteCategory.comp_apply, ← ofSubsetMap_torusFiberChart_comp_pontryaginThomCollapsePairMap
-      y₀ x₀, TopPair.singularHomologyMap_comp, TopPair.singularHomologyMap_comp]
-  refine congrArg _ ?_
-  rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply]
-  exact congrArg _ ((ConcreteCategory.comp_apply _ _ _).symm.trans (hπ.trans
-    ((ConcreteCategory.comp_apply _ _ _).trans (congrArg _ hw.symm))))
+      y₀ x₀, TopPair.singularHomologyMap_comp, TopPair.singularHomologyMap_comp,
+    ConcreteCategory.comp_apply, ConcreteCategory.comp_apply]
+  -- Both sides now apply the collapse and `u` to the two sides of `hb`; the class of the fibre
+  -- circle is again typed in `H₁(T²)` only up to unfolding, so `hb` is applied by unification.
+  exact congrArg _ (congrArg _ hb)
 
 end TauCeti

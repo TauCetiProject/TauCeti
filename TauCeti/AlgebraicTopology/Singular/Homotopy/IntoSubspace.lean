@@ -38,11 +38,17 @@ theorem map_comp_singularHomologyπ_eq_zero_of_homotopic {S X : Type w} [Topolog
     ((AlgebraicTopology.singularHomologyFunctor C n).obj N).map (TopCat.ofHom f) ≫
       (TopPair.ofSubset (X := TopCat.of X) A).singularHomologyπ N n = 0 := by
   let P := TopPair.ofSubset (X := TopCat.of X) A
+  let F := (AlgebraicTopology.singularHomologyFunctor C n).obj N
   let g' : TopCat.of S ⟶ P.snd := TopCat.ofHom ⟨fun s ↦ ⟨g s, hg s⟩, g.continuous.subtype_mk _⟩
-  rw [ContinuousMap.singularHomologyFunctor_map_eq_of_homotopic N n H]
-  exact (congrArg (· ≫ P.singularHomologyπ N n)
-    (((AlgebraicTopology.singularHomologyFunctor C n).obj N).map_comp g' P.map)).trans <|
-    (Category.assoc _ _ _).trans <|
-      (congrArg (_ ≫ ·) (TopPair.homologyMap_comp_singularHomologyπ P N n)).trans comp_zero
+  -- `g` factors through the inclusion of `A`. The ambient space of `P` is `X` only up to
+  -- unfolding, so the factorization is stated after applying `F`, where `F.map_comp` applies.
+  have hg' : F.map (TopCat.ofHom g) = F.map g' ≫ F.map P.map := by
+    rw [← F.map_comp]
+    rfl
+  rw [ContinuousMap.singularHomologyFunctor_map_eq_of_homotopic N n H, hg']
+  -- The pair's ambient space is `X` only up to unfolding, so `Category.assoc` does not match
+  -- syntactically and the composite is reassociated by unification.
+  exact (Category.assoc _ _ _).trans
+    ((congrArg (_ ≫ ·) (TopPair.homologyMap_comp_singularHomologyπ P N n)).trans comp_zero)
 
 end TopPair
