@@ -49,7 +49,9 @@ data no longer depend on `L`:
 
 In both cases the Floer energy over the window is at most the Floer energy of the solution over the
 capped cylinder, and the energy densities are integrable over the window because they are continuous
-on a neighbourhood of a compact set.
+on a neighbourhood of a compact set
+(`integrableOn_and_setIntegral_floerEnergyDensity_pairOfPantsPerturbation_le`,
+`integrableOn_and_setIntegral_floerEnergyDensity_comp_realChart_plumbingMap_le`).
 
 As in `TauCeti.Geometry.Symplectic.Floer.Compactness.Closed`, sizes in `M` are measured through an
 injective differentiable map `e : M → F` into a normed space, such as the Whitney embedding of a
@@ -60,6 +62,10 @@ through `e` of the Hamiltonian vector fields bounded.
 
 In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 
+* `integrableOn_and_setIntegral_floerEnergyDensity_pairOfPantsPerturbation_le` and
+  `integrableOn_and_setIntegral_floerEnergyDensity_comp_realChart_plumbingMap_le`: the energy of a
+  solution over a window of the pair of pants, and read through `ψ_L` over a window of the inserted
+  plane, is at most its energy over the capped cylinder.
 * `exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_capping_plane`: on a compact
   window `D'` of the inserted plane, solutions of a capping family of energy at most `E` and neck
   lengths `Lₖ` large enough for `D'`, read through the plumbing charts `ψ_{Lₖ}`, have a subsequence
@@ -105,14 +111,14 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   {e : M → F}
 
 omit [I.Boundaryless] [CompactSpace M] in
-/-- For a `C¹` map `u` on the capped cylinder whose Floer energy for the capping datum `K_L` is at
-most `E`, the energy density of `u ∘ ψ_L` for the negative plane datum is integrable over an open
-subset `Ω'` of a compact window `D'` of the plane lying outside the circle `s_∞ = -L/2`, with
-integral at most `E`. -/
-private theorem integrableOn_and_setIntegral_floerEnergyDensity_comp_realChart_le
+/-- **The energy of the plane piece of a capping datum.** For a `C¹` map `u` on the capped
+cylinder whose Floer energy for the capping datum `K_L` is at most `E`, the energy density of
+`u ∘ ψ_L` for the negative plane datum is integrable over a measurable subset `Ω'` of a compact
+window `D'` of the plane lying outside the circle `s_∞ = -L/2`, with integral at most `E`. -/
+theorem integrableOn_and_setIntegral_floerEnergyDensity_comp_realChart_plumbingMap_le
     (hω : ω.IsNondegenerate) (hq : q ≠ inf) (hHb : ∀ r, Periodic (Hb r) 1)
-    (hHbs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 2 (uncurry (Hb r))) {L : ℝ} (hL : 4 < L)
-    {D' Ω' : Set (ℝ × ℝ)} (hD' : IsCompact D') (hΩ' : IsOpen Ω') (hΩ'D : Ω' ⊆ D')
+    (hHbs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (Hb r))) {L : ℝ} (hL : 4 < L)
+    {D' Ω' : Set (ℝ × ℝ)} (hD' : IsCompact D') (hΩ' : MeasurableSet Ω') (hΩ'D : Ω' ⊆ D')
     (hwL : ∀ w ∈ D', inf.endSign * (inf.endCoord (equivRealProdCLM.symm w)).re ≤ L / 2)
     {u : ℝ × ℝ → M} (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u {z | equivRealProdCLM.symm z = q.endCenter ∨
       equivRealProdCLM.symm z ≠ 0 ∧ equivRealProdCLM.symm z ≠ 1})
@@ -139,16 +145,54 @@ private theorem integrableOn_and_setIntegral_floerEnergyDensity_comp_realChart_l
         TangentBundle I M)) ((realChart (q.plumbingMap L) ⁻¹'
           {z | equivRealProdCLM.symm z = q.endCenter ∨
             equivRealProdCLM.symm z ≠ 0 ∧ equivRealProdCLM.symm z ≠ 1}) ×ˢ univ) :=
-    (hω.contMDiff_hamiltonianVectorField_uncurry (n := 1) (by simp)
+    (hω.contMDiff_hamiltonianVectorField_uncurry (n := 0) (by simp)
       (contMDiff_negativePlanePerturbation_apply (hHb q) (hHbs q) v)).continuous.continuousOn
   refine ⟨((ω.continuousOn_floerEnergyDensity (hPo.preimage hψ.continuous)
     (hu.comp hψ.contMDiff.contMDiffOn fun _ hw ↦ hw) (hX 1) (hX Complex.I)).mono
       fun w hw ↦ hψP hw).integrableOn_compact hD' |>.mono_set hΩ'D, ?_⟩
   -- The energy over `Ω'` is the energy of `u` over `ψ_L(Ω')`, at most `E`.
-  rw [← ω.integral_floerEnergyDensity_image_plumbingMap_single_inf hq hHb
-    (fun r ↦ (hHbs r).of_le (by norm_num)) hL hΩ'.measurableSet (fun w hw ↦ hwL w (hΩ'D hw))
+  rw [← ω.integral_floerEnergyDensity_image_plumbingMap_single_inf hq hHb hHbs hL
+    hΩ' (fun w hw ↦ hwL w (hΩ'D hw))
     fun w hw ↦ (hu.contMDiffAt (hPo.mem_nhds (hψP (hΩ'D hw)))).mdifferentiableAt one_ne_zero]
   exact setIntegral_le_of_lintegral_ofReal_le hE _
+
+omit [I.Boundaryless] [CompactSpace M] in
+/-- **The energy of the pair-of-pants piece of a capping datum.** For a `C¹` map `u` on the capped
+cylinder whose Floer energy for the capping datum `K_L` is at most `E`, with `L ≥ R + 2`, the
+energy density of `u` for the pair-of-pants datum is integrable over a measurable subset `Ω` of a
+compact window `D` of the truncation `S_R`, with integral at most `E`. -/
+theorem integrableOn_and_setIntegral_floerEnergyDensity_pairOfPantsPerturbation_le
+    (hω : ω.IsNondegenerate) (hq : q ≠ inf) (hHb : ∀ r, Periodic (Hb r) 1)
+    (hHbs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (Hb r))) {R L : ℝ}
+    (hLR : R + 2 ≤ L) {D Ω : Set (ℝ × ℝ)} (hD : IsCompact D)
+    (hDT : D ⊆ equivRealProdCLM.symm ⁻¹' truncation R) (hΩ : MeasurableSet Ω) (hΩD : Ω ⊆ D)
+    {u : ℝ × ℝ → M} (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u {z | equivRealProdCLM.symm z = q.endCenter ∨
+      equivRealProdCLM.symm z ≠ 0 ∧ equivRealProdCLM.symm z ≠ 1})
+    {E₀ : ℝ≥0} (hE : ∫⁻ z, ENNReal.ofReal (ω.floerEnergyDensity
+      (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb q)) Hb q L
+        (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb q)) Hb q L
+        (equivRealProdCLM.symm z) x Complex.I) u z) ≤ E₀) :
+    IntegrableOn (ω.floerEnergyDensity
+      (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x Complex.I) u) Ω ∧
+    ∫ z in Ω, ω.floerEnergyDensity
+      (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x Complex.I) u z ≤ E₀ := by
+  have hDS : D ⊆ thricePuncturedSphereReal := fun z hz ↦ truncation_subset R (hDT hz)
+  -- On `S` the Hamiltonian vector fields of the pair-of-pants datum are continuous.
+  have hX (v : ℂ) : ContinuousOn (fun p : (ℝ × ℝ) × M ↦ (⟨p.2, ω.hamiltonianVectorField
+      (fun y ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm p.1) y v) p.2⟩ :
+        TangentBundle I M)) (thricePuncturedSphereReal ×ˢ univ) := fun p hp ↦
+    (hω.contMDiffAt_hamiltonianVectorField_uncurry (n := 0) (by simp)
+      (contMDiffAt_uncurry_pairOfPantsPerturbation hHb hHbs hp.1 p.2
+        v)).continuousAt.continuousWithinAt
+  refine ⟨((ω.continuousOn_floerEnergyDensity isOpen_thricePuncturedSphereReal
+    (hu.mono fun _ (hz : _ ∈ thricePuncturedSphereReal) ↦ Or.inr hz) (hX 1)
+      (hX Complex.I)).mono hDS |>.integrableOn_compact hD).mono_set hΩD, ?_⟩
+  -- On the truncation `S_R` the capping datum is the pair-of-pants datum of `Hb`.
+  exact ω.setIntegral_floerEnergyDensity_pairOfPantsPerturbation_le (Ha := Pi.single inf (Hb q))
+    (Hb := Hb) (q := q) hq (by simp) hLR hΩ (hΩD.trans hDT) hE
 
 /-- **The plane piece at the long-neck end of a capping family, in a closed manifold.** Let `ω`
 be a nondegenerate two-form on a closed manifold `M`, let `Hb` be period-one `C³` Hamiltonians, and
@@ -243,9 +287,10 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_cappi
   have hψP (k : ℕ) {w : ℝ × ℝ} (hw : w ∈ D') :=
     equivRealProdCLM_symm_realChart_plumbingMap_eq_endCenter_or hq (by linarith [hL4 k])
       (hwL k w hw)
-  have h (k : ℕ) := integrableOn_and_setIntegral_floerEnergyDensity_comp_realChart_le hω hq hHb
-    (fun r ↦ (hHbs r).of_le (by norm_num)) (hL4 k) hD' hΩ' hΩ'D (hwL k)
-    ((hu k).of_le (by norm_num)) (hE k)
+  have h (k : ℕ) :=
+    integrableOn_and_setIntegral_floerEnergyDensity_comp_realChart_plumbingMap_le hω hq hHb
+    (fun r ↦ (hHbs r).of_le (by norm_num)) (hL4 k) hD' hΩ'.measurableSet hΩ'D
+    (hwL k) ((hu k).of_le (by norm_num)) (hE k)
   refine hconv hΩ' hΩ'D (fun k ↦ (hu k).comp
     (contDiff_realChart_plumbingMap q (L k)).contMDiff.contMDiffOn fun w hw ↦ hψP k (hΩ'D hw))
     (fun k w hw ↦ ?_) (fun k ↦ (h k).1) fun k ↦ (h k).2
@@ -322,34 +367,27 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_cappi
           ∀ z ∈ Ω \ ↑Z, Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z)) := by
   have hDS : D ⊆ thricePuncturedSphereReal := fun z hz ↦ truncation_subset R (hDT hz)
   -- On `S` the pair-of-pants datum is `C³` jointly in the domain and target points, so its
-  -- Hamiltonian vector fields are `C²` in every chart and continuous.
+  -- Hamiltonian vector fields are `C²` in every chart.
   have hK (v : ℂ) (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) (x : M) :
       ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) ((2 : ℕ∞) + 1)
         (uncurry fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x v) (z, x) :=
     (contMDiffAt_uncurry_pairOfPantsPerturbation hHb hHbs hz x v).of_le (by norm_num)
-  have hX (v : ℂ) : ContinuousOn (fun p : (ℝ × ℝ) × M ↦ (⟨p.2, ω.hamiltonianVectorField
-      (fun y ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm p.1) y v) p.2⟩ :
-        TangentBundle I M)) (thricePuncturedSphereReal ×ˢ univ) := fun p hp ↦
-    (hω.contMDiffAt_hamiltonianVectorField_uncurry (n := 1) (by simp)
-      ((hK v p.1 hp.1 p.2).of_le (by norm_num))).continuousAt.continuousWithinAt
   obtain ⟨δ, hδ, hconv⟩ := hω.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset
     he he_inj isOpen_thricePuncturedSphereReal hD hDS hJ
     (hω.contDiffOn_hamiltonianVectorFieldInChartAt (hK 1))
     (hω.contDiffOn_hamiltonianVectorFieldInChartAt (hK Complex.I)) hJt hc hJc hBs hBt
   refine ⟨δ, hδ, fun Ω L u Jk E₀ hΩ hΩD hLR hu hfl hJΩ hE ↦ ?_⟩
   have hΩS : Ω ⊆ thricePuncturedSphereReal := hΩD.trans hDS
+  have h (k : ℕ) := integrableOn_and_setIntegral_floerEnergyDensity_pairOfPantsPerturbation_le hω
+    hq hHb (fun r ↦ (hHbs r).of_le (by norm_num)) (hLR k) hD hDT hΩ.measurableSet hΩD
+    ((hu k).of_le (by norm_num)) (hE k)
   -- On the truncation `S_R` the capping datum is the pair-of-pants datum of `Hb`, so `uₖ` solves
   -- the Floer equation of the pair-of-pants datum on `Ω`, with energy at most `E` there.
   refine hconv hΩ hΩD (fun k ↦ (hu k).mono fun z hz ↦ Or.inr (hΩS hz))
     (fun k z hz ↦ hJΩ k z hz ▸ ω.perturbedMFDeriv_plumbedPerturbation_of_mem_truncation
       (Ha := Pi.single inf (Hb q)) (Hb := Hb) (q := q) hq (by simp) (hLR k) (u k)
       (hDT (hΩD hz)) ▸ hfl k z (Or.inr (hΩS hz)))
-    (fun k ↦ (((ω.continuousOn_floerEnergyDensity isOpen_thricePuncturedSphereReal
-      (((hu k).mono fun _ (hz : _ ∈ thricePuncturedSphereReal) ↦ Or.inr hz).of_le (by norm_num))
-      (hX 1) (hX Complex.I)).mono hDS).integrableOn_compact hD).mono_set hΩD) fun k ↦
-    ω.setIntegral_floerEnergyDensity_pairOfPantsPerturbation_le (Ha := Pi.single inf (Hb q))
-      (Hb := Hb) (q := q) hq (by simp) (hLR k) hΩ.measurableSet (hΩD.trans hDT)
-      (hE k)
+    (fun k ↦ (h k).1) fun k ↦ (h k).2
 
 /-- **Compactness at the long-neck end of a capping family, in a closed manifold.** Combine
 the settings of `exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_capping_pants`,

@@ -46,7 +46,10 @@ forms at the places of `S₀` are linearly independent the module is finitely ge
 (`TauCeti.NumberField.span_approxModule_eq_top`). Its mixed image is therefore discrete
 (`TauCeti.NumberField.discreteTopology_mixedImage_approxModule`) and, for `Q ≠ 0`, a full lattice
 in `ι → mixedSpace K` (`TauCeti.NumberField.isZLattice_mixedImage_approxModule`), so an
-approximation domain is the set of points of a lattice in a convex body.
+approximation domain is the set of points of a lattice in a convex body. At the infinite places
+an integer combination of `card τ` points of a domain with coefficients at most `Z` in absolute
+value satisfies the conditions up to the factor `card τ · Z`
+(`TauCeti.NumberField.apply_sum_intCast_mul_le`).
 
 With independent forms at every relevant place, a domain contains only
 finitely many points (`TauCeti.NumberField.finite_approxDomain`). More uniformly, the union over
@@ -153,6 +156,24 @@ theorem approxDomain_subset_approxModule [NumberField K] {S₀ : Finset (FiniteP
   obtain ⟨-, hfin, hout⟩ := mem_approxDomain.1 hx
   exact mem_approxModule.2 ⟨fun v hv i ↦ (hfin v hv i).trans
     ((le_abs_self _).trans (Real.abs_rpow_le_abs_rpow _ _)), hout⟩
+
+/-- At an infinite place, an integer combination `∑ a, z a • y a` of points of an approximation
+domain with `|z a| ≤ Z` satisfies the conditions of the domain up to the factor `card τ · Z`. -/
+theorem apply_sum_intCast_mul_le [NumberField K] {S₀ : Finset (FinitePlace K)}
+    {L : AbsoluteValue K ℝ → ι → Dual K (ι → K)} {c : AbsoluteValue K ℝ → ι → ℝ} {Q : ℝ}
+    {τ : Type*} [Fintype τ] {y : τ → ι → K} (hy : ∀ a, y a ∈ approxDomain S₀ L c Q)
+    {z : τ → ℤ} {Z : ℝ} (hz : ∀ a, ((z a).natAbs : ℝ) ≤ Z) (v : InfinitePlace K) (i : ι) :
+    v (L v.val i (fun j ↦ ∑ a, (z a : K) * y a j)) ≤ Fintype.card τ * Z * Q ^ c v.val i := by
+  have heq : L v.val i (fun j ↦ ∑ a, (z a : K) * y a j) = ∑ a, (z a : K) * L v.val i (y a) := by
+    have : (fun j ↦ ∑ a, (z a : K) * y a j) = ∑ a, (z a : K) • y a := by
+      ext j
+      simp [Finset.sum_apply]
+    simp [this, map_sum]
+  rw [heq, mul_assoc, ← nsmul_eq_mul, ← Finset.card_univ]
+  refine (v.val.sum_le _ _).trans (Finset.sum_le_card_nsmul _ _ _ fun a _ ↦ ?_)
+  rw [map_mul, ← v.val.apply_natAbs_eq]
+  exact mul_le_mul ((v.val.apply_nat_le_self _).trans (hz a))
+    ((mem_approxDomain.1 (hy a)).1 v i) (apply_nonneg _ _) ((Nat.cast_nonneg _).trans (hz a))
 
 variable [Fintype ι]
 

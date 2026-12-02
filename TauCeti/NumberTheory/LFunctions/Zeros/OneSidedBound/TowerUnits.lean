@@ -36,7 +36,7 @@ theorem q₁_eq_base_mul_two_pow (s : ℕ) :
 
 /-- The increment in the tower unit's representative is divisible by four. -/
 theorem four_dvd_towerUnit_base (s : ℕ) : 4 ∣ 3 * l₀ s * P.q₀ :=
-  dvd_mul_of_dvd_right ((by norm_num : 4 ∣ 18480).trans P.dvd_q₀) _
+  dvd_mul_of_dvd_right ((by norm_num : 4 ∣ 1680).trans P.dvd_q₀) _
 
 /-- The unit represented by `1 + 3 · l₀ s · q₀` modulo `q₁ s`. -/
 def towerUnit (s : ℕ) : (ZMod (P.q₁ s))ˣ :=

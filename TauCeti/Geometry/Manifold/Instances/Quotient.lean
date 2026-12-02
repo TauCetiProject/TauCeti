@@ -60,6 +60,9 @@ an open invariant subset. The free locus inherits the charts of the ambient mani
   and their additive versions: for an action on the model space itself, the inverse of every chart
   of the orbit space is the orbit projection, so a function on the orbit space read in a chart is
   its pullback.
+* `TauCeti.hasMFDerivAt_quotientMk_chartAt_self`, `TauCeti.mfderiv_quotientMk_chartAt_self` and
+  their additive versions: for an action on the model vector space, the orbit projection has
+  derivative the identity at the coordinate of each point in its chart.
 * `TauCeti.freeLocus.instChartedSpace`, `TauCeti.freeLocus.instIsManifold` and
   `TauCeti.freeLocus.instContMDiffConstSMul`: the free locus of a properly discontinuous action
   is an open submanifold on which the group acts by `C^n` maps.
@@ -386,6 +389,45 @@ theorem eventuallyEq_comp_chartAt_quotient {F : Type*}
   simp [quotientMk_apply_of_mem_atlas_quotient (chart_mem_atlas H x) hy]
 
 end QuotientSelf
+
+section QuotientModel
+
+/-! ### Orbit spaces of actions on a vector space
+
+For an action on the model vector space `E` itself, the orbit projection is the inverse of a chart
+near the coordinate of each point, so its derivative there is the identity. -/
+
+variable [MulAction G E] [ProperlyDiscontinuousSMul G E] [ContinuousConstSMul G E]
+  [IsCancelSMul G E] [LocallyCompactSpace E]
+
+/-- At the coordinate of `x` in its chart, the orbit projection of an action on the model vector
+space has derivative the identity. -/
+@[to_additive hasMFDerivAt_addQuotientMk_chartAt_self /-- At the coordinate of `x` in its chart,
+the orbit projection of an additive action on the model vector space has derivative the
+identity. -/]
+theorem hasMFDerivAt_quotientMk_chartAt_self (x : MulAction.orbitRel.Quotient G E) :
+    HasMFDerivAt 𝓘(𝕜, E) 𝓘(𝕜, E) (Quotient.mk (MulAction.orbitRel G E)) (chartAt E x x)
+      (ContinuousLinearMap.id 𝕜 E) := by
+  refine ⟨continuous_quotient_mk'.continuousAt, ?_⟩
+  simp only [writtenInExtChartAt, extChartAt_model_space_eq_id, PartialEquiv.refl_symm,
+    PartialEquiv.refl_coe, modelWithCornersSelf_coe, range_id, hasFDerivWithinAt_univ,
+    quotientMk_chartAt_self]
+  refine (hasFDerivAt_id _).congr_of_eventuallyEq ?_
+  filter_upwards [(chartAt E x).open_target.mem_nhds
+    ((chartAt E x).map_source (mem_chart_source E x))] with w hw
+  simp [extChartAt, ← chartAt_quotient_symm_eq_quotientMk x hw, (chartAt E x).right_inv hw]
+
+/-- At the coordinate of `x` in its chart, the derivative of the orbit projection of an action on
+the model vector space is the identity. -/
+@[to_additive (attr := simp) mfderiv_addQuotientMk_chartAt_self /-- At the coordinate of `x` in
+its chart, the derivative of the orbit projection of an additive action on the model vector space
+is the identity. -/]
+theorem mfderiv_quotientMk_chartAt_self (x : MulAction.orbitRel.Quotient G E) :
+    mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E) (Quotient.mk (MulAction.orbitRel G E)) (chartAt E x x) =
+      ContinuousLinearMap.id 𝕜 E :=
+  (hasMFDerivAt_quotientMk_chartAt_self x).mfderiv
+
+end QuotientModel
 
 /-! ### The free locus -/
 

@@ -126,6 +126,8 @@ AIQ-Kitware DKPS formalization (Apache-2.0; Jon Crall and GPT-6).
   `‖⟪w, z⟫‖ ≤ ‖w‖ * infDist z P`.
 * `TauCeti.exists_mem_orthogonal_inner_ne_zero_of_not_le`: if `S` is not contained in `P`, some
   vector orthogonal to `P` is not orthogonal to `S`.
+* `TauCeti.tendsto_starProjection_span_finset_atTop`: the projections onto the spans of finite
+  sets of vectors, directed by inclusion, converge strongly to the identity.
 * `TauCeti.inner_sub_div_norm_sq_smul_self_eq_zero`, `TauCeti.norm_sub_div_norm_sq_smul_self_le`:
   the explicit projection `z - (⟪ν, z⟫ / ‖ν‖²) ν` is orthogonal to `ν` and does not increase
   norms, in a seminormed inner product space.
@@ -956,6 +958,16 @@ theorem exists_mem_orthogonal_inner_ne_zero_of_not_le {S P : Submodule 𝕜 E}
   push Not at hsP
   obtain ⟨w, hw, hne⟩ := hsP
   exact ⟨w, hw, s, hs, hne⟩
+
+open Filter Topology in
+/-- The orthogonal projections onto the spans of finite sets of vectors, directed by inclusion,
+converge strongly to the identity. -/
+theorem tendsto_starProjection_span_finset_atTop (x : E) :
+    Tendsto (fun s : Finset E ↦ (Submodule.span 𝕜 (s : Set E)).starProjection x) atTop (𝓝 x) := by
+  refine tendsto_const_nhds.congr' ?_
+  filter_upwards [eventually_ge_atTop {x}] with s hs
+  exact (Submodule.starProjection_eq_self_iff.2
+    (Submodule.subset_span (Finset.singleton_subset_iff.1 hs))).symm
 
 section ProjectedBasis
 

@@ -13,8 +13,10 @@ import TauCeti.Topology.Homotopy.GenLoop.Homotopic
 /-!
 # Basic properties of homotopy groups
 
-A pointed space is path connected if and only if its zeroth homotopy set is a subsingleton.
-This follows from Mathlib's equivalence between the zeroth homotopy set and path components.
+A pointed space is path connected if and only if its zeroth homotopy set, or more generally its
+homotopy set indexed by any empty type, is a subsingleton
+(`TauCeti.pathConnectedSpace_iff_subsingleton_homotopyGroup_zero`). This follows from Mathlib's
+equivalence between such a homotopy set and the path components.
 So a simply connected space has trivial homotopy groups below degree two
 (`TauCeti.subsingleton_homotopyGroup_of_lt_two`), the connectivity hypothesis of the Hurewicz
 theorem in degree two.
@@ -41,14 +43,13 @@ namespace TauCeti
 
 variable {X : Type*} [TopologicalSpace X]
 
-/-- A pointed space is path connected if and only if its zeroth homotopy set `π_ 0 X x` is a
-subsingleton. -/
-theorem pathConnectedSpace_iff_subsingleton_homotopyGroup_zero (x : X) :
-    PathConnectedSpace X ↔ Subsingleton (π_ 0 X x) := by
-  rw [pathConnectedSpace_iff_zerothHomotopy]
-  have hne : Nonempty (ZerothHomotopy X) := ⟨ZerothHomotopy.mk x⟩
-  simp only [hne, true_and]
-  exact (homotopyGroupEquivZerothHomotopyOfIsEmpty (Fin 0) x).symm.subsingleton_congr
+/-- A pointed space is path connected if and only if its homotopy set indexed by an empty type,
+such as the zeroth homotopy set `π_ 0 X x`, is a subsingleton. -/
+theorem pathConnectedSpace_iff_subsingleton_homotopyGroup_zero {N : Type*} [IsEmpty N]
+    (x : X) : PathConnectedSpace X ↔ Subsingleton (HomotopyGroup N X x) := by
+  rw [pathConnectedSpace_iff_zerothHomotopy,
+    (homotopyGroupEquivZerothHomotopyOfIsEmpty N x).subsingleton_congr]
+  exact and_iff_right ⟨ZerothHomotopy.mk x⟩
 
 /-- **A simply connected space has trivial homotopy groups below degree two**, at every base
 point. -/

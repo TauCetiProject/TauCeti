@@ -780,8 +780,7 @@ eventually_setIntegral_covectorPullback_le_mul_integral_floerLinearizationAdjoin
       (floerOperator_eq_zero_iff ω J Ks Kt u (ψ ζ)).2 (hF ζ (hR₁ ζ hζ)), map_zero, smul_zero,
       smul_zero, sub_zero]
   -- The convergence of the extension of `u ∘ ψ`, and of `v`, uniformly in `t ∈ [0, 1]`.
-  have hκe : Tendsto (fun s ↦ C * Real.exp (κ * s)) atBot (𝓝 0) := by
-    simpa using (Real.tendsto_exp_atBot.comp (tendsto_id.const_mul_atBot hκ)).const_mul C
+  have hκe := Real.tendsto_const_mul_exp_mul_atBot C hκ
   obtain ⟨hux_ext, hdux_ext⟩ := tendstoUniformlyOn_endExtension ω (T₀ := T₀) hκ hux hdux
   have hvx' := tendstoUniformlyOn_of_dist_le hκe
     (hvx.mono fun s hs t ht ↦ (dist_eq_norm _ _).trans_le (hs t ht))
