@@ -28,8 +28,9 @@ regularization give compact Fourier support, by contour shifting and Plancherel.
 general square-integrable trace, horizontal averages give the bounded approximants. The
 bandlimit is preserved by the two `L²` limits.
 
-As a consequence, multiplication by `e^{iaz}` maps the Paley–Wiener space of bandwidth `s`
-into that of bandwidth `s + |a|`.
+Since multiplication by `e^{iax}` preserves `Lᵖ` on `ℝ`
+(`MeasureTheory.MemLp.cexp_I_mul_ofReal_mul`), multiplication by `e^{iaz}` maps the
+Paley–Wiener space of bandwidth `s` into that of bandwidth `s + |a|`.
 
 ## References
 
@@ -42,7 +43,7 @@ public section
 noncomputable section
 
 open Complex Filter MeasureTheory Set
-open scoped FourierTransform Real Topology Interval
+open scoped ENNReal FourierTransform Real Topology Interval
 
 namespace TauCeti
 
@@ -121,6 +122,13 @@ theorem exists_paleyWienerFunction_of_exp_type {F : ℂ → ℂ} {t : ℝ} (ht :
     ∃ φ : ℝ → ℂ, MemLp φ 2 (volume.restrict (Ioc (-t) t)) ∧ paleyWienerFunction t φ = F :=
   exists_paleyWienerFunction_of_ae_fourier_support ht hF hL (ae_fourier_band_of_exp_type ht hF hL h)
 
+/-- Multiplying by the unimodular function `e^{iax}` on `ℝ` preserves membership in `Lᵖ`. -/
+theorem _root_.MeasureTheory.MemLp.cexp_I_mul_ofReal_mul {p : ℝ≥0∞} {μ : Measure ℝ}
+    {f : ℝ → ℂ} (hf : MemLp f p μ) (a : ℝ) : MemLp (fun x : ℝ ↦ cexp (I * a * x) * f x) p μ :=
+  hf.mono ((by fun_prop : Continuous (fun x : ℝ ↦ cexp (I * a * x))).aestronglyMeasurable.mul
+    hf.aestronglyMeasurable) (.of_forall fun x ↦ by
+      rw [norm_mul, mul_assoc, ← ofReal_mul, norm_exp_I_mul_ofReal, one_mul])
+
 /-- Multiplying a Paley–Wiener function of bandwidth `s` by `e^{iaz}` gives a Paley–Wiener
 function of bandwidth `s + |a|`. -/
 theorem cexp_mul_mem_paleyWienerSpace {s : ℝ} (hs : 0 ≤ s) {F : ℂ → ℂ}
@@ -132,10 +140,8 @@ theorem cexp_mul_mem_paleyWienerSpace {s : ℝ} (hs : 0 ≤ s) {F : ℂ → ℂ}
     (by fun_prop : Differentiable ℂ (fun z : ℂ ↦ cexp (I * a * z))).mul
       (differentiable_of_mem_paleyWienerSpace hs hF)
   obtain ⟨φ, hφ, rfl⟩ := (mem_paleyWienerSpace_iff hs).mp hF
-  have hL : MemLp (fun x : ℝ ↦ cexp (I * a * x) * paleyWienerFunction s φ x) 2 := by
-    refine (memLp_paleyWienerFunction hs hφ).mono
-      (hd.continuous.comp continuous_ofReal).aestronglyMeasurable (.of_forall fun x ↦ le_of_eq ?_)
-    simp [norm_exp, mul_re]
+  have hL : MemLp (fun x : ℝ ↦ cexp (I * a * x) * paleyWienerFunction s φ x) 2 :=
+    (memLp_paleyWienerFunction hs hφ).cexp_I_mul_ofReal_mul a
   refine (mem_paleyWienerSpace_iff ht).2 <| exists_paleyWienerFunction_of_exp_type ht hd hL ?_
   intro ε _
   set C := ∫ u in -s..s, ‖φ u‖

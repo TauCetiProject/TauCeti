@@ -56,12 +56,13 @@ private theorem norm_sq_spectralTestKernel_le (x : ℝ) :
     rw [Complex.sq_norm, Complex.normSq_apply]
     simp only [add_re, add_im, ofReal_re, ofReal_im, I_re, I_im]
     ring
-  rw [spectralTestKernel_formula, norm_div, norm_mul, Complex.norm_real,
-    Real.norm_eq_abs, abs_of_pos Real.pi_pos, div_pow, mul_pow, hd]
   have h := Complex.norm_sin_le_exp_abs_im ((x : ℂ) + I)
   simp only [add_im, ofReal_im, I_im, zero_add, abs_one] at h
-  rw [div_pow, div_div]
-  exact div_le_div_of_nonneg_right (pow_le_pow_left₀ (norm_nonneg _) h 2) (by positivity)
+  calc ‖spectralTestKernel x‖ ^ 2 = ‖sin ((x : ℂ) + I)‖ ^ 2 / (Real.pi ^ 2 * (1 + x ^ 2)) := by
+        rw [spectralTestKernel_formula, norm_div, norm_mul, div_pow, mul_pow, hd,
+          Complex.norm_real, Real.norm_eq_abs, sq_abs]
+    _ ≤ Real.exp 1 ^ 2 / (Real.pi ^ 2 * (1 + x ^ 2)) := by gcongr
+    _ = (Real.exp 1 / Real.pi) ^ 2 / (1 + x ^ 2) := by rw [div_pow, div_div]
 
 private theorem spectralTestKernel_mem :
     spectralTestKernel ∈ paleyWienerSpace 1 zero_le_one :=
@@ -70,10 +71,13 @@ private theorem spectralTestKernel_mem :
 private theorem differentiable_spectralTestKernel : Differentiable ℂ spectralTestKernel :=
   differentiable_of_mem_paleyWienerSpace zero_le_one spectralTestKernel_mem
 
+private theorem continuous_spectralTestKernel_ofReal :
+    Continuous (fun x : ℝ ↦ spectralTestKernel x) :=
+  differentiable_spectralTestKernel.continuous.comp continuous_ofReal
+
 private theorem memLp_spectralTestKernel {μ : Measure ℝ} (hμ : IsPoissonFinite μ) :
     MemLp (fun x : ℝ ↦ spectralTestKernel x) 2 μ := by
-  have hc : Continuous (fun x : ℝ ↦ spectralTestKernel x) :=
-    differentiable_spectralTestKernel.continuous.comp continuous_ofReal
+  have hc := continuous_spectralTestKernel_ofReal
   rw [memLp_two_iff_integrable_sq_norm hc.aestronglyMeasurable]
   have h := ((isPoissonFinite_iff μ).mp hμ).const_mul ((Real.exp 1 / Real.pi) ^ 2)
   refine h.mono' (hc.norm.pow 2).aestronglyMeasurable (.of_forall fun x ↦ ?_)
@@ -83,16 +87,9 @@ private theorem memLp_spectralTestKernel {μ : Measure ℝ} (hμ : IsPoissonFini
 private noncomputable def spectralModulation (a : ℝ) (z : ℂ) : ℂ :=
   cexp (I * a * z) * spectralTestKernel z
 
-private theorem norm_spectralModulation (a x : ℝ) :
-    ‖spectralModulation a x‖ = ‖spectralTestKernel x‖ := by
-  simp [spectralModulation, norm_exp, mul_re]
-
 private theorem memLp_spectralModulation {μ : Measure ℝ} (hμ : IsPoissonFinite μ) (a : ℝ) :
-    MemLp (fun x : ℝ ↦ spectralModulation a x) 2 μ := by
-  refine (memLp_spectralTestKernel hμ).mono (Continuous.aestronglyMeasurable ?_) ?_
-  · exact (by fun_prop : Continuous (fun x : ℝ ↦ cexp (I * a * x))).mul
-      (differentiable_spectralTestKernel.continuous.comp continuous_ofReal)
-  · exact .of_forall fun x ↦ (norm_spectralModulation a x).le
+    MemLp (fun x : ℝ ↦ spectralModulation a x) 2 μ :=
+  (memLp_spectralTestKernel hμ).cexp_I_mul_ofReal_mul a
 
 private theorem sq_norm_kernel_integrable {μ : Measure ℝ} (hμ : IsPoissonFinite μ) :
     Integrable (fun x : ℝ ↦ ‖spectralTestKernel x‖ ^ 2) μ :=
@@ -102,10 +99,8 @@ private theorem sq_norm_kernel_integrable {μ : Measure ℝ} (hμ : IsPoissonFin
 private noncomputable def spectralKernelWeight (x : ℝ) : ℝ≥0∞ :=
   ENNReal.ofReal (‖spectralTestKernel x‖ ^ 2)
 
-private theorem measurable_spectralKernelWeight : Measurable spectralKernelWeight := by
-  have hc : Continuous (fun x : ℝ ↦ spectralTestKernel x) :=
-    differentiable_spectralTestKernel.continuous.comp continuous_ofReal
-  exact (hc.norm.pow 2).measurable.ennreal_ofReal
+private theorem measurable_spectralKernelWeight : Measurable spectralKernelWeight :=
+  (continuous_spectralTestKernel_ofReal.norm.pow 2).measurable.ennreal_ofReal
 
 private theorem finite_weighted_spectral {μ : Measure ℝ} (hμ : IsPoissonFinite μ) :
     IsFiniteMeasure (μ.withDensity spectralKernelWeight) :=
