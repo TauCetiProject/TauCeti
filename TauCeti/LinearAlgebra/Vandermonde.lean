@@ -13,13 +13,9 @@ public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.RingTheory.Polynomial.Pochhammer
 public import TauCeti.Algebra.BigOperators.Finset.Pairs
-import Mathlib.Algebra.MvPolynomial.Eval
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
-import Mathlib.LinearAlgebra.Dimension.Constructions
-import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.LinearAlgebra.Lagrange
 import Mathlib.Order.SuccPred.Int
-import Mathlib.RingTheory.Localization.FractionRing
 import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.RingTheory.Polynomial.Pochhammer
@@ -167,7 +163,7 @@ The index type `α` may be infinite, and then the rank is `n`.
   matrix gives the determinant of the Vandermonde matrix of the mapped nodes.
 * `Matrix.det_eq_zero_of_lt_card_natDegree_lt`: over any commutative ring, an evaluation matrix
   `(Q i).eval (α j)` has zero determinant when strictly more than `k` polynomials `Q i` have
-  degree below `k`.
+  `natDegree` below `k`.
 -/
 
 public section
@@ -706,8 +702,8 @@ private theorem det_eq_zero_of_lt_card_natDegree_lt_of_field {K ι : Type*} [Fie
   omega
 
 /-- If strictly more than `k` polynomials in a family `Q : ι → Polynomial R` over a commutative ring
-`R` have degree strictly less than `k`, then the evaluation matrix `(Q i).eval (α j)` has zero
-determinant. -/
+`R` have `natDegree` strictly less than `k`, then the evaluation matrix `(Q i).eval (α j)` has
+zero determinant. -/
 theorem _root_.Matrix.det_eq_zero_of_lt_card_natDegree_lt {R ι : Type*} [CommRing R] [Fintype ι]
     [DecidableEq ι] (α : ι → R) (Q : ι → Polynomial R) {k : ℕ}
     (hk : k < (Finset.univ.filter fun i ↦ (Q i).natDegree < k).card) :
@@ -742,7 +738,7 @@ theorem _root_.Matrix.det_eq_zero_of_lt_card_natDegree_lt {R ι : Type*} [CommRi
   rw [RingHom.map_det, map_zero] at hzeroR
   convert hzeroR using 2
   ext i j
-  rw [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.of_apply, Matrix.of_apply,
+  simp only [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.of_apply,
     ← Polynomial.eval_map_apply]
   have hQi : (QA i).map ev = Q i := by
     simp only [QA, Polynomial.map_sum, Polynomial.map_mul, Polynomial.map_C, Polynomial.map_pow,

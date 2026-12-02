@@ -19,7 +19,6 @@ public import Mathlib.Order.Interval.Finset.Fin
 public import Mathlib.Order.SuccPred.Fin
 public import Mathlib.Order.SuccPred.IntervalSucc
 
-import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.Field.Basic
 import Mathlib.Algebra.Group.Fin.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset

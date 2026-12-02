@@ -9,11 +9,7 @@ public import Mathlib.Data.ZMod.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 
-import Mathlib.LinearAlgebra.Matrix.Block
-import Mathlib.LinearAlgebra.Vandermonde
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
-import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
-import Mathlib.RingTheory.Polynomial.Pochhammer
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.Data.Fin.Basic
@@ -29,12 +25,13 @@ from a finite index type `ι`, the square minor `(ζ ^ (a i * b j).val)` has non
 (`IsPrimitiveRoot.det_pow_mul_ne_zero`).
 
 The proof follows P. E. Frenkel's one-variable polynomial argument. Setting
-`f(X) = det (X ^ ((a i).val * (b j).val))` over `ℤ` and substituting `X = t + 1`, every minor of
-`(choose (a i * b j) (r i))` vanishes unless `r` is a permutation of `Fin n`, so
-`t ^ (n * (n - 1) / 2)` divides `f(t + 1)` over `ℤ` with leading coefficient
-`V(a) * V(b) / ∏ k!`. If `f(ζ) = 0`, the `p`-th cyclotomic polynomial divides the quotient in
-`ℤ[X]`; evaluating at `1` shows `p` divides `V(a) * V(b)`, contradicting distinctness of `a` and
-`b` modulo `p`.
+`f(X) = det (X ^ ((b j).val * (a i).val))` over `ℤ` and substituting `X = t + 1`, every minor
+of `(choose ((b j).val * (a i).val) (r i))` vanishes unless `r` is a permutation of `Fin n`, so
+`t ^ (n * (n - 1) / 2)` divides `f(t + 1)` over `ℤ`, and the coefficient of
+`t ^ (n * (n - 1) / 2)` (the constant term of the quotient `f(t + 1) / t ^ (n * (n - 1) / 2)`)
+is `V(a) * V(b) / ∏ k!`. If `f(ζ) = 0`, the `p`-th cyclotomic polynomial divides the quotient
+`f(X) / (X - 1) ^ (n * (n - 1) / 2)` in `ℤ[X]`; evaluating at `1` shows `p` divides
+`V(a) * V(b)`, contradicting distinctness of `a` and `b` modulo `p`.
 
 ## Main results
 
@@ -49,7 +46,7 @@ The proof follows P. E. Frenkel's one-variable polynomial argument. Setting
 
 public section
 
-open Finset Function Polynomial
+open Finset Polynomial
 open scoped Matrix
 
 private noncomputable def choosePoly (b r : ℕ) : ℚ[X] :=
@@ -156,7 +153,8 @@ private lemma det_X_add_one_pow_coeff_eq {n : ℕ} (α β : Fin n → ℕ) (M : 
       ext i j
       simp only [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.of_apply]
       rw [mul_comm]
-    rw [hcol, Matrix.det_mul_column, Finset.prod_pow_eq_pow_sum, mul_comm, ← RingHom.map_det]
+    rw [hcol, Matrix.det_mul_column, Finset.prod_pow_eq_pow_sum]
+    rw [mul_comm, ← RingHom.map_det]
   rw [hf_expand, Polynomial.finsetSum_coeff]
   simp only [Polynomial.coeff_C_mul_X_pow]
   rw [Finset.sum_filter]
@@ -278,11 +276,13 @@ private lemma dvd_coeff_X_add_one_of_det_eq_zero {K : Type*} [Field K] [CharZero
   let q : ℤ[X] := h.comp (X - 1)
   have hf_eq : f = (X - 1) ^ (n * (n - 1) / 2) * q := by
     have hcomp : f = f₁.comp (X - 1) := by simp [f₁, Polynomial.comp_assoc]
-    rw [hcomp, hf₁_eq, Polynomial.mul_comp, Polynomial.pow_comp, Polynomial.X_comp]
+    rw [hcomp, hf₁_eq]
+    simp only [Polynomial.mul_comp, Polynomial.pow_comp, Polynomial.X_comp, q]
   have hζ_ne : ζ ≠ 1 := fun h1 => hp.ne_one (by simpa [h1] using hζ.eq_orderOf)
   have hq_root : aeval ζ q = 0 := by
     have hzero' : aeval ζ f = 0 := hzero
-    rw [hf_eq, map_mul, map_pow, map_sub, aeval_X, map_one] at hzero'
+    rw [hf_eq] at hzero'
+    simp only [map_mul, map_pow, map_sub, aeval_X, map_one] at hzero'
     exact (mul_eq_zero.1 hzero').resolve_left (pow_ne_zero _ (sub_ne_zero.2 hζ_ne))
   have hdvd : Polynomial.cyclotomic p ℤ ∣ q := by
     rw [Polynomial.cyclotomic_eq_minpoly hζ hp.pos]
