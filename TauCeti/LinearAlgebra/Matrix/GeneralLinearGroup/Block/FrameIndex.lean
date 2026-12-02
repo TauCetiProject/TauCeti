@@ -10,7 +10,9 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.Order.Interval.Finset.Nat
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 
+import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
+import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Semilocal
 import TauCeti.LinearAlgebra.Matrix.Submatrix
@@ -152,21 +154,6 @@ section Field
 variable {r n : Type*} [Fintype r] [Fintype n] [DecidableEq n]
 variable (k : Type*) [Field k]
 
-omit [Fintype n] [DecidableEq n] in
-private theorem infinite_setOf_injective_mulVecLin [Infinite k] (u : r ↪ n) (r₀ : r) :
-    Infinite {b : Matrix n r k | Function.Injective b.mulVecLin} := by
-  classical
-  have hne_inf : Infinite (Set.univ \ {(0 : k)} : Set k) :=
-    Set.infinite_coe_iff.2 (Set.infinite_univ.sdiff (Set.finite_singleton (0 : k)))
-  refine Infinite.of_injective (fun a : (Set.univ \ {(0 : k)} : Set k) ↦
-      (⟨a.val • (1 : Matrix n n k).submatrix id u, fun v w hvw ↦ by
-        have ha : a.val ≠ 0 := Set.notMem_singleton_iff.1 a.property.2
-        exact Matrix.mulVec_submatrix_one_injective k u
-          (smul_right_injective (n → k) ha (by simpa [Matrix.smul_mulVec] using hvw))⟩ :
-        {b : Matrix n r k | Function.Injective b.mulVecLin})) fun a b hab ↦ ?_
-  exact Subtype.ext (by
-    simpa [Matrix.one_apply] using congrFun (congrFun (congrArg Subtype.val hab) (u r₀)) r₀)
-
 /-- Over a field `k`, the stabilizer in `GL n k` of the standard basis columns indexed by
 `u : r ↪ n` has index
 `∏ i ∈ Finset.range (Fintype.card r), (Nat.card k ^ Fintype.card n - Nat.card k ^ i)` (both sides
@@ -212,7 +199,7 @@ theorem index_stabilizer_submatrix_one (u : r ↪ n) :
           (Nat.card k ^ Fintype.card n - Nat.card k ^ i) = 0 :=
         Finset.prod_eq_zero h0 (by simp [Nat.card_eq_zero_of_infinite, zero_pow hn])
       have : Infinite {b : Matrix n r k | Function.Injective b.mulVecLin} :=
-        infinite_setOf_injective_mulVecLin k u r₀
+        Matrix.infinite_setOf_injective_mulVecLin u r₀
       rw [MulAction.index_stabilizer, h_orbit, ← Nat.card_coe_set_eq,
         Nat.card_eq_zero_of_infinite, hprod]
 
@@ -238,13 +225,12 @@ theorem cast_index_stabilizer_submatrix_one {K : Type*} [Field K]
     push_cast
     field_simp
   have h_reindex : ∏ i ∈ Finset.range M, (1 - (q : K)⁻¹ ^ (N - i)) =
-      ∏ i ∈ Finset.Icc (N - M + 1) N, (1 - (q : K)⁻¹ ^ i) :=
-    Finset.prod_nbij' (N - ·) (N - ·)
-      (fun i hi ↦ Finset.mem_Icc.2 (by have := Finset.mem_range.1 hi; omega))
-      (fun i hi ↦ Finset.mem_range.2 (by have := Finset.mem_Icc.1 hi; omega))
-      (fun i hi ↦ by have := Finset.mem_range.1 hi; omega)
-      (fun i hi ↦ by have := Finset.mem_Icc.1 hi; omega)
-      fun _ _ ↦ rfl
+      ∏ i ∈ Finset.Icc (N - M + 1) N, (1 - (q : K)⁻¹ ^ i) := by
+    have h := Finset.prod_Ico_reflect (fun i ↦ 1 - (q : K)⁻¹ ^ i) 0
+      (h_le.trans (Nat.le_succ N))
+    have hstart : N + 1 - M = N - M + 1 := by omega
+    simpa only [Nat.Ico_zero_eq_range, Nat.sub_zero, hstart, Finset.Ico_add_one_right_eq_Icc]
+      using h
   rw [Nat.cast_prod, Finset.prod_congr rfl h_factor, Finset.prod_mul_distrib, h_reindex]
   simp [pow_mul]
 

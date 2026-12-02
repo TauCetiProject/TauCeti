@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.LinearAlgebra.Unimodular
-import Mathlib.LinearAlgebra.Basis.VectorSpace
+import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.Submatrix
 
 /-!
@@ -111,10 +111,7 @@ theorem mem_unimodularFrames_iff_injective_mulVecLin
       fun v ↦ LinearMap.congr_fun hcomp v
     exact hleft.injective
   · intro hA
-    obtain ⟨B, hB⟩ := A.mulVecLin.exists_leftInverse_of_injective (LinearMap.ker_eq_bot.2 hA)
-    exact ⟨B.toMatrix', by
-      simpa [LinearMap.toMatrix'_comp, ← Matrix.toLin'_apply'] using
-        congrArg LinearMap.toMatrix' hB⟩
+    exact Matrix.exists_mul_eq_one_of_linearIndependent_col (Matrix.mulVec_injective_iff.mp hA)
 
 variable {R : Type*} [CommRing R] {n : Type*} [Fintype n] [DecidableEq n]
   {k : Type*} [DecidableEq k]
