@@ -42,11 +42,11 @@ noncomputable def functor : CommAlgCat.{w} k ⥤ Type (max v w z) where
   map_comp _ _ := ConcreteCategory.hom_ext _ _ fun _ ↦ by
     simp [Algebra.TensorProduct.map_id_comp, AlgHom.comp_assoc]
 
-/-- Identify the points of `WeilRestriction.functor` at `R` with `K`-algebra homomorphisms
-into the scalar extension of `R`. -/
+/-- The points of `WeilRestriction.functor` at `R` are definitionally the type of
+`K`-algebra homomorphisms from `A` to `K ⊗[k] R`, so this equivalence is the identity. -/
 noncomputable def functorObjEquiv {R : CommAlgCat.{w} k} :
     (functor k K A).obj R ≃ (A →ₐ[K] K ⊗[k] R) :=
-  Equiv.cast (by unfold functor; rfl)
+  Equiv.refl (A →ₐ[K] K ⊗[k] R)
 
 /-- A map of test algebras acts on points by postcomposition with its scalar extension. -/
 @[simp] theorem functor_map_apply {R S : CommAlgCat.{w} k} (f : R ⟶ S)
