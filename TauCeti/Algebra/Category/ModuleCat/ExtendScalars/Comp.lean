@@ -20,6 +20,8 @@ Extension of scalars along a ring morphism `f₁₃` that is only propositionall
 `f₂₃.comp f₁₂`, such as the structure map of an algebra `S` over `K` compared with the composite
 `K → R → S` of the structure map of `R` and a morphism of algebras, is handled by
 `ModuleCat.extendScalarsComp'`, the counterpart of Mathlib's `ModuleCat.restrictScalarsComp'`.
+Like `ModuleCat.extendScalarsComp`, it sends `1 ⊗ m` to `1 ⊗ (1 ⊗ m)`
+(`ModuleCat.extendScalarsComp'_hom_app_one_tmul`, `ModuleCat.extendScalarsComp'_inv_app_one_tmul`).
 Its associativity and unit coherences are those of Mathlib's `ModuleCat.extendScalars_assoc` and
 `ModuleCat.extendScalars_comp_id`. For `K`-algebras, conjugating the base change of a module
 endomorphism by these isomorphisms is functorial in the morphism of algebras
@@ -71,6 +73,26 @@ noncomputable def extendScalarsComp' :
 theorem extendScalarsComp'_rfl :
     extendScalarsComp' f₁₂ f₂₃ (f₂₃.comp f₁₂) rfl = extendScalarsComp f₁₂ f₂₃ := by
   simp [extendScalarsComp']
+
+open scoped ChangeOfRings in
+/-- `extendScalarsComp'` sends `1 ⊗ m` to `1 ⊗ (1 ⊗ m)`. -/
+theorem extendScalarsComp'_hom_app_one_tmul (M : ModuleCat.{u} R₁) (m : M) :
+    (extendScalarsComp' f₁₂ f₂₃ f₁₃ h).hom.app M ((1 : R₃) ⊗ₜ[R₁,f₁₃] m) =
+      @TensorProduct.tmul R₂ _ R₃ ((extendScalars f₁₂).obj M) _ _ (Module.compHom _ f₂₃) _ 1
+        ((1 : R₂) ⊗ₜ[R₁,f₁₂] m) := by
+  subst h
+  rw [extendScalarsComp'_rfl]
+  exact extendScalarsComp_hom_app_one_tmul f₁₂ f₂₃ M m
+
+open scoped ChangeOfRings in
+/-- The inverse of `extendScalarsComp'` sends `1 ⊗ (1 ⊗ m)` to `1 ⊗ m`. -/
+theorem extendScalarsComp'_inv_app_one_tmul (M : ModuleCat.{u} R₁) (m : M) :
+    (extendScalarsComp' f₁₂ f₂₃ f₁₃ h).inv.app M
+        (@TensorProduct.tmul R₂ _ R₃ ((extendScalars f₁₂).obj M) _ _ (Module.compHom _ f₂₃) _ 1
+        ((1 : R₂) ⊗ₜ[R₁,f₁₂] m)) =
+      (1 : R₃) ⊗ₜ[R₁,f₁₃] m := by
+  rw [← extendScalarsComp'_hom_app_one_tmul f₁₂ f₂₃ f₁₃ h M m]
+  exact ((extendScalarsComp' f₁₂ f₂₃ f₁₃ h).app M).hom_inv_id_apply _
 
 section Coherence
 
