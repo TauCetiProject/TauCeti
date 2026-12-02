@@ -14,7 +14,7 @@ import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Data.Fin.StrictMono
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.Data.Matrix.Update
-import TauCeti.LinearAlgebra.Multilinear.CompSplit
+import TauCeti.LinearAlgebra.Multilinear.Comp.Split
 import TauCeti.LinearAlgebra.Multilinear.ContractNth
 import TauCeti.LinearAlgebra.Multilinear.Family
 
