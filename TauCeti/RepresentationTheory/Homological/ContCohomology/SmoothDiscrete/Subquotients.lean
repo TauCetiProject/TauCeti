@@ -15,7 +15,7 @@ An invariant submodule of a smooth discrete representation inherits its topology
 the quotient by an invariant submodule carries the quotient topology and descended action. Both
 remain smooth discrete representations. The quotient of an arbitrary topological representation
 by an *open* invariant submodule is smooth discrete as soon as its orbit maps are continuous
-(`TauCeti.isSmoothDiscrete_quotient_of_isOpen`, bundled as `TopRep.quotientSmoothDiscrete`).
+(`TopRep.isSmoothDiscrete_quotient_of_isOpen`, bundled as `TopRep.quotientSmoothDiscrete`).
 These constructions supply the subgroup and quotient coefficient modules used with continuous
 cohomology.
 -/
@@ -41,7 +41,7 @@ once every orbit map `g ↦ X.ρ g x` is continuous: the quotient is discrete, a
 the class of `x` is the preimage of the open submodule under `g ↦ X.ρ g x - x`. The ambient
 representation need not be discrete; for instance `V/T` is smooth discrete for an open invariant
 lattice `T` in a continuous `p`-adic representation `V`. -/
-theorem isSmoothDiscrete_quotient_of_isOpen (X : TopRep R G) (W : Submodule R X.V)
+theorem _root_.TopRep.isSmoothDiscrete_quotient_of_isOpen (X : TopRep R G) (W : Submodule R X.V)
     (hW : ∀ g x, x ∈ W → X.ρ g x ∈ W) (hWo : IsOpen (W : Set X.V))
     (hρ : ∀ x : X.V, Continuous fun g : G ↦ X.ρ g x) :
     IsSmoothDiscrete R (TopRep.quotient X W hW) := by
@@ -59,7 +59,7 @@ discrete representation, when every orbit map `g ↦ X.ρ g x` is continuous. -/
 abbrev _root_.TopRep.quotientSmoothDiscrete (X : TopRep R G) (W : Submodule R X.V)
     (hW : ∀ g x, x ∈ W → X.ρ g x ∈ W) (hWo : IsOpen (W : Set X.V))
     (hρ : ∀ x : X.V, Continuous fun g : G ↦ X.ρ g x) : SmoothDiscreteTopRep R G :=
-  ⟨TopRep.quotient X W hW, isSmoothDiscrete_quotient_of_isOpen X W hW hWo hρ⟩
+  ⟨TopRep.quotient X W hW, X.isSmoothDiscrete_quotient_of_isOpen W hW hWo hρ⟩
 
 /-- Over a group with separately continuous multiplication, the quotient of a smooth discrete
 representation by an invariant submodule is smooth discrete with its quotient topology. -/

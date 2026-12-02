@@ -209,10 +209,9 @@ increasing chain indexed by `n`. It covers `X` exactly when `X` is `a`-primary t
 def powTorsionBy (X : SmoothDiscreteTopRep.{v, u, w} R G) (a : R) :
     ℕ →o Subrepresentation X.obj.ρ.toRepresentation where
   toFun n := X.obj.ρ.toRepresentation.torsionBySubrepresentation (a ^ n)
-  monotone' _ _ h x hx := by
-    obtain ⟨c, hc⟩ := pow_dvd_pow a h
-    rw [Representation.mem_torsionBySubrepresentation] at hx ⊢
-    rw [hc, mul_comm, mul_smul, hx, smul_zero]
+  monotone' _ _ h x := by
+    simpa only [Representation.mem_torsionBySubrepresentation, Submodule.mem_torsionBy_iff] using
+      Submodule.torsionBy_le_torsionBy_of_dvd (M := X.obj.V) _ _ (pow_dvd_pow a h) (x := x)
 
 /-- A vector lies in the `aⁿ`-torsion subrepresentation exactly when `aⁿ` kills it. -/
 @[simp]
