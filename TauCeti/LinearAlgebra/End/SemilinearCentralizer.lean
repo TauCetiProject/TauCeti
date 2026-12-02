@@ -44,6 +44,9 @@ endomorphisms as the image of the endomorphism ring of `D`.
   lies in `Z(σ)` exactly when `σ a = a`.
 * `TauCeti.map_conjAlgEquiv_semilinearCentralizer`: conjugating by a linear equivalence `u`
   identifies `Z(φ)` with `Z(u φ u⁻¹)`.
+* `TauCeti.linearIndependent_of_intertwining`: `E`-linear maps `V → W` intertwining `φ` with a
+  `σ`-semilinear map of `W` that are linearly independent over `F` are linearly independent over
+  `E`.
 * `TauCeti.linearIndependent_of_semilinearCentralizer`: linear independence over `F` in `Z(φ)`
   implies linear independence over `E`.
 * `TauCeti.finrank_semilinearCentralizer_le`: `dim_F Z(φ) ≤ (dim_E V)²`, with its rank form
@@ -133,23 +136,24 @@ end Semiring
 
 section Descent
 
-variable {F E V : Type*} [CommRing F] [Field E] [Algebra F E]
-  [AddCommGroup V] [Module E V] [Module F V] [IsScalarTower F E V]
-  {σ : E →+* E} {hσ : ∀ a : F, σ (algebraMap F E a) = algebraMap F E a} {φ : V →ₛₗ[σ] V}
+variable {F E V W : Type*} [CommRing F] [Field E] [Algebra F E] [AddCommGroup V] [Module E V]
+  [AddCommGroup W] [Module E W] [Module F W] [IsScalarTower F E W] {σ : E →+* E} {φ : V →ₛₗ[σ] V}
 
-/-- **Descent for the semilinear centralizer.** If every element of `E` fixed by `σ` comes from
-`F` and `φ` is surjective, a family in `Z(φ)` that is linearly independent over `F` is linearly
-independent over `E` in `Module.End E V`. -/
-theorem linearIndependent_of_semilinearCentralizer
+/-- **Descent for semilinear intertwiners.** If every element of `E` fixed by `σ` comes from `F`
+and `φ` is surjective, a family of `E`-linear maps `f i : V → W` intertwining `φ` with a
+`σ`-semilinear map `ψ` (`f i ∘ φ = ψ ∘ f i`) that is linearly independent over `F` is linearly
+independent over `E`. -/
+theorem linearIndependent_of_intertwining
     (hfix : ∀ x : E, σ x = x → x ∈ (algebraMap F E).range) (hφ : Function.Surjective φ)
-    {ι : Type*} {f : ι → semilinearCentralizer F σ hσ φ} (hf : LinearIndependent F f) :
-    LinearIndependent E fun i ↦ (f i : Module.End E V) := by
-  -- `g ↦ φ ∘ g` is `σ`-semilinear, `g ↦ g ∘ φ` is linear and injective, and they agree on `Z(φ)`.
-  let P : Module.End E V →ₛₗ[σ] V → V :=
-    { toFun g := φ ∘ g
+    {ψ : W →ₛₗ[σ] W} {ι : Type*} {f : ι → V →ₗ[E] W} (hf : ∀ i v, f i (φ v) = ψ (f i v))
+    (hli : LinearIndependent F f) : LinearIndependent E f := by
+  -- `g ↦ ψ ∘ g` is `σ`-semilinear, `g ↦ g ∘ φ` is linear and injective, and they agree on the
+  -- intertwiners.
+  let P : (V →ₗ[E] W) →ₛₗ[σ] V → W :=
+    { toFun g := ψ ∘ g
       map_add' g h := by ext; simp
       map_smul' a g := by ext; simp }
-  let Q : Module.End E V →ₗ[E] V → V :=
+  let Q : (V →ₗ[E] W) →ₗ[E] V → W :=
     { toFun g := g ∘ φ
       map_add' g h := by ext; simp
       map_smul' a g := by ext; simp }
@@ -157,10 +161,22 @@ theorem linearIndependent_of_semilinearCentralizer
     LinearMap.ext fun v ↦ by
       obtain ⟨w, rfl⟩ := hφ v
       exact congr_fun hgh w
-  refine LinearIndependent.extend_scalars_of_semilinear_eq hfix P Q hQ
-    (fun i ↦ funext fun v ↦ (mem_semilinearCentralizer_iff.1 (f i).property v).symm) ?_
-  exact hf.map' (semilinearCentralizer F σ hσ φ).toSubmodule.subtype
-    (Submodule.ker_subtype _)
+  exact LinearIndependent.extend_scalars_of_semilinear_eq hfix P Q hQ
+    (fun i ↦ funext fun v ↦ (hf i v).symm) hli
+
+variable [Module F V] [IsScalarTower F E V]
+  {hσ : ∀ a : F, σ (algebraMap F E a) = algebraMap F E a}
+
+/-- **Descent for the semilinear centralizer.** If every element of `E` fixed by `σ` comes from
+`F` and `φ` is surjective, a family in `Z(φ)` that is linearly independent over `F` is linearly
+independent over `E` in `Module.End E V`. -/
+theorem linearIndependent_of_semilinearCentralizer
+    (hfix : ∀ x : E, σ x = x → x ∈ (algebraMap F E).range) (hφ : Function.Surjective φ)
+    {ι : Type*} {f : ι → semilinearCentralizer F σ hσ φ} (hf : LinearIndependent F f) :
+    LinearIndependent E fun i ↦ (f i : Module.End E V) :=
+  linearIndependent_of_intertwining hfix hφ
+    (fun i ↦ mem_semilinearCentralizer_iff.1 (f i).property) <| hf.map'
+      (semilinearCentralizer F σ hσ φ).toSubmodule.subtype (Submodule.ker_subtype _)
 
 end Descent
 
