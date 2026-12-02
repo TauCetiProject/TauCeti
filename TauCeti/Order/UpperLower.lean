@@ -50,8 +50,9 @@ variable {α : Type*} [Preorder α] {s : LowerSet α} {a : α}
 /-- The Heyting complement (pseudocomplement) of a lower set `s` consists of the elements none of
 whose lower bounds lie in `s`. -/
 theorem mem_compl_iff_forall_le_notMem : a ∈ sᶜ ↔ ∀ b ≤ a, b ∉ s := by
-  rw [← Iic_le, le_compl_iff_disjoint_right, disjoint_iff_inf_le]
-  refine ⟨fun h b hb hbs ↦ h ⟨hb, hbs⟩, fun h b hb ↦ (h b hb.1 hb.2).elim⟩
+  rw [← Iic_le, le_compl_iff_disjoint_right, disjoint_iff_inf_le, ← coe_subset_coe]
+  simp only [coe_inf, coe_bot, Set.subset_def, Set.mem_inter_iff, SetLike.mem_coe, mem_Iic_iff,
+    Set.mem_empty_iff_false, imp_false, not_and]
 
 /-- The double pseudocomplement of a lower set `s` consists of the elements each of whose lower
 bounds lies above some element of `s`. -/
