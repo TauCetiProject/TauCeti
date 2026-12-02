@@ -11,10 +11,10 @@ public import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.Bounde
 /-!
 # Euler products of unitary ideal weights
 
-Regrouping the ideal series by the absolute norm preserves its prime Euler product. This
-identifies the ordinary Dirichlet series used for analytic continuation with the product whose
-prime coefficients occur in prime-density estimates. If the weight has cancellation, the
-resulting Euler product has an analytic continuation at `s = 1`.
+For a unitary ideal weight, the Dirichlet series regrouped by absolute norm agrees with its
+prime Euler product on `Re s > 1`, by `TauCeti.MultiplicativeIdealWeight.hasProd_eulerFactor`.
+If the weight has cancellation, the product admits an analytic continuation to
+`Re s > 1 - 1 / [K : ℚ]`, in particular at `s = 1`.
 -/
 
 public section
@@ -26,30 +26,19 @@ namespace TauCeti.UnitaryIdealWeight
 
 variable {K : Type*} [Field K] [NumberField K]
 
-/-- The norm-regrouped Dirichlet series of a unitary ideal weight equals the Euler product of
-its prime values in the half-plane of absolute convergence. Zero values give omitted factors. -/
-theorem LSeries_normCoeff_eq_primeEulerProduct (χ : UnitaryIdealWeight K) {s : ℂ}
-    (hs : 1 < s.re) :
-    LSeries (normCoeff K χ.toIdealArithmeticFunction) s =
-      primeEulerProduct (fun v ↦ χ.val v.asIdeal) s := by
-  apply LSeriesHasSum.LSeries_eq
-  apply regroupByNorm
-  refine (hasSum_primeEulerProduct χ.val.toMonoidWithZeroHom χ.norm_le_one hs).congr_fun
-    (fun I ↦ ?_)
-  rw [idealTerm_def, toIdealArithmeticFunction_apply,
-    MultiplicativeIdealWeight.coe_toMonoidWithZeroHom]
-
 /-- For a unitary ideal weight with cancellation, its prime Euler product on `Re s > 1`
-admits an analytic continuation at `s = 1`. -/
-theorem exists_analyticAt_one_eqOn_primeEulerProduct_of_hasCancellation {w : UnitaryIdealWeight K}
+admits an analytic continuation to `Re s > 1 - 1 / [K : ℚ]`. -/
+theorem exists_analyticOnNhd_eqOn_primeEulerProduct_of_hasCancellation {w : UnitaryIdealWeight K}
     (hw : HasCancellation w) :
-    ∃ F : ℂ → ℂ, AnalyticAt ℂ F 1 ∧
+    ∃ F : ℂ → ℂ, AnalyticOnNhd ℂ F {s | 1 - 1 / (Module.finrank ℚ K : ℝ) < s.re} ∧
       Set.EqOn F (primeEulerProduct (fun v ↦ w.val v.asIdeal)) {s | 1 < s.re} := by
-  refine ⟨continuedLFunctionOfWeight w, ?_, fun s hs ↦ ?_⟩
-  · exact (differentiableOn_continuedLFunctionOfWeight hw).analyticAt
-      ((isOpen_lt continuous_const Complex.continuous_re).mem_nhds
-        (by simpa using cancellationExponent_lt_one (K := K)))
-  · exact (continuedLFunctionOfWeight_eq_LSeries w hs).trans
-      (w.LSeries_normCoeff_eq_primeEulerProduct hs)
+  refine ⟨continuedLFunctionOfWeight w,
+    (differentiableOn_continuedLFunctionOfWeight hw).analyticOnNhd
+      (isOpen_lt continuous_const Complex.continuous_re), fun s hs ↦ ?_⟩
+  rw [continuedLFunctionOfWeight_eq_LSeries w hs, w.toIdealArithmeticFunction_eq_val,
+    primeEulerProduct_def]
+  have hsum := summable_idealTerm_of_unitary_of_one_lt_re w hs
+  rw [w.toIdealArithmeticFunction_eq_val] at hsum
+  exact (w.val.hasProd_eulerFactor hsum).tprod_eq.symm
 
 end TauCeti.UnitaryIdealWeight
