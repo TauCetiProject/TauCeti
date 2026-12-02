@@ -260,17 +260,28 @@ theorem intervalIntegrable_div_mul_log_sq {f : ℝ → ℝ} {a b : ℝ} (ha : 1 
     (mul_pos (by linarith) (pow_pos (Real.log_pos h1) 2)).ne'
   fun_prop
 
-/-- The converse of `intervalIntegrable_div_mul_log_sq`: the weight `t * log t ^ 2` is continuous
-and nonzero to the right of `1`, so integrability of `f / (t * log t ^ 2)` gives that of `f`. -/
-private theorem intervalIntegrable_of_div_mul_log_sq {f : ℝ → ℝ} {a b : ℝ} (ha : 1 < a)
-    (hb : 1 < b) (hg : IntervalIntegrable (fun t ↦ f t / (t * Real.log t ^ 2)) volume a b) :
-    IntervalIntegrable f volume a b := by
+/-- Dividing by `t * log t ^ 2` preserves and reflects interval integrability to the right
+of `1`. -/
+@[simp]
+theorem intervalIntegrable_div_mul_log_sq_iff {f : ℝ → ℝ} {a b : ℝ} (ha : 1 < a) (hb : 1 < b) :
+    IntervalIntegrable (fun t ↦ f t / (t * Real.log t ^ 2)) volume a b ↔
+      IntervalIntegrable f volume a b := by
+  refine ⟨fun hg ↦ ?_, intervalIntegrable_div_mul_log_sq ha hb⟩
   refine (hg.mul_continuousOn (g := fun t ↦ t * Real.log t ^ 2) ?_).congr_uIoo fun t ht ↦ ?_
   · have h1 : ∀ t ∈ Set.uIcc a b, 1 < t := fun t ht ↦ ordConnected_Ioi.uIcc_subset ha hb ht
     exact continuousOn_id.mul ((Real.continuousOn_log.mono fun t ht ↦
       (by linarith [h1 t ht] : t ≠ 0)).pow 2)
   · have h1 : 1 < t := ordConnected_Ioi.uIcc_subset ha hb (Set.Ioo_subset_Icc_self ht)
     exact div_mul_cancel₀ _ (mul_pos (by linarith) (pow_pos (Real.log_pos h1) 2)).ne'
+
+/-- If `f` is not interval integrable on an interval to the right of `1`, its integral against
+`(t * log t ^ 2)⁻¹` on any containing interval is `0`, by the non-integrable integral convention. -/
+theorem integral_div_mul_log_sq_eq_zero_of_not_intervalIntegrable {f : ℝ → ℝ} {a b a' b' : ℝ}
+    (ha : 1 < a) (hb : 1 < b) (hf : ¬ IntervalIntegrable f volume a b)
+    (hsub : uIcc a b ⊆ uIcc a' b') :
+    ∫ t in a'..b', f t / (t * Real.log t ^ 2) = 0 := by
+  exact intervalIntegral.integral_undef fun hg ↦
+    hf ((intervalIntegrable_div_mul_log_sq_iff ha hb).mp (hg.mono_set hsub))
 
 /-- The weight `(log t ^ 2)⁻¹` is continuous to the right of `1`, so it preserves interval
 integrability there. -/
@@ -438,10 +449,10 @@ theorem isLittleO_integral_div_mul_log_sq {f : ℝ → ℝ} (hf : f =O[atTop] id
     obtain ⟨x₀, hx₀, hnot⟩ := hf_int
     refine (isLittleO_zero _ _).congr' ?_ EventuallyEq.rfl
     filter_upwards [eventually_ge_atTop x₀] with x hx
-    refine (intervalIntegral.integral_undef fun hg ↦ hnot
-      (intervalIntegrable_of_div_mul_log_sq one_lt_two (by linarith) ?_)).symm
-    exact (hg.mono_set (by
-      rw [uIcc_of_le hx₀, uIcc_of_le (hx₀.trans hx)]; exact Icc_subset_Icc le_rfl hx))
+    refine (integral_div_mul_log_sq_eq_zero_of_not_intervalIntegrable one_lt_two
+      (one_lt_two.trans_le hx₀) hnot ?_).symm
+    rw [uIcc_of_le hx₀, uIcc_of_le (hx₀.trans hx)]
+    exact Icc_subset_Icc le_rfl hx
 
 /-! ### Explicit bounds for integrals against the weight `(t log² t)⁻¹` -/
 
@@ -464,8 +475,8 @@ theorem abs_integral_div_mul_log_sq_le_mul {f : ℝ → ℝ} {a b c : ℝ} (ha :
   by_cases hf : IntervalIntegrable f volume a b
   swap
   · -- If `f` is not integrable, neither is `f / (t * log t ^ 2)`, so the integral is `0`.
-    rw [intervalIntegral.integral_undef fun hg ↦ hf
-      (intervalIntegrable_of_div_mul_log_sq ha (ha.trans_le hab) hg), abs_zero,
+    rw [integral_div_mul_log_sq_eq_zero_of_not_intervalIntegrable ha (ha.trans_le hab) hf
+      Subset.rfl, abs_zero,
       ← integral_inv_log_sq_eq_logIntegral_sub_div_log_sub ha (ha.trans_le hab)]
     refine mul_nonneg ?_ (intervalIntegral.integral_nonneg hab fun t _ ↦ ?_)
     · have := (abs_nonneg (f a)).trans (h a ⟨le_rfl, hab⟩)
@@ -502,10 +513,10 @@ theorem abs_integral_div_mul_log_sq_le_sum {f : ℝ → ℝ} {s c : ℕ → ℝ}
   · -- If `f` is not integrable on a piece, the whole integral is `0`, and the right side is `≥ 0`.
     push Not at hf
     obtain ⟨i, hi, hnot⟩ := hf
-    rw [intervalIntegral.integral_undef fun hg ↦ hnot
-      (intervalIntegrable_of_div_mul_log_sq (hs₁ i hi.le) (hs₁ (i + 1) hi) (hg.mono_set (by
+    rw [integral_div_mul_log_sq_eq_zero_of_not_intervalIntegrable
+      (hs₁ i hi.le) (hs₁ (i + 1) hi) hnot (by
         rw [uIcc_of_le (hs i hi), uIcc_of_le (hmono 0 N (Nat.zero_le N) le_rfl)]
-        exact Icc_subset_Icc (hmono 0 i (Nat.zero_le i) hi.le) (hmono _ N hi le_rfl)))), abs_zero]
+        exact Icc_subset_Icc (hmono 0 i (Nat.zero_le i) hi.le) (hmono _ N hi le_rfl)), abs_zero]
     exact Finset.sum_nonneg fun i hi ↦ by
       rw [Finset.mem_range] at hi
       exact (abs_nonneg _).trans
