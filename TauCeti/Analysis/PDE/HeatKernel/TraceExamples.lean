@@ -26,11 +26,11 @@ continuity of `g`. This file records three examples showing what this does and d
   `|S(t) g (x) - g(x)| ≤ M₁ √t` with `M₁ = ∫ ‖y‖ K_1(y) dy`
   (`TauCeti.abs_heatCauchyPotential_min_norm_one_sub_le`). Here `S(t) g` is the Cauchy potential
   `TauCeti.heatCauchyPotential g t`, which is `K_t ⋆ g` for `t > 0` and `g` for `t = 0`.
-  The supremum of the second derivatives `‖D²S(t) g‖` is of order exactly `t^(-1/2)`: at most
-  `C t^(-1/2)` for all `t > 0`
-  (`TauCeti.exists_norm_iteratedFDeriv_two_heatCauchyPotential_min_norm_one_le`) and at least
-  `c t^(-1/2)` for small `t`
-  (`TauCeti.exists_le_norm_iteratedFDeriv_two_heatCauchyPotential_min_norm_one`).
+  The supremum of the second derivatives `‖D²S(t) g‖` is at most `C t^(-1/2)` for all `t > 0`
+  (`TauCeti.exists_norm_iteratedFDeriv_two_heatCauchyPotential_min_norm_one_le`). If `E` is
+  nontrivial, it is also at least `c t^(-1/2)` for small `t`
+  (`TauCeti.exists_le_norm_iteratedFDeriv_two_heatCauchyPotential_min_norm_one`), so it is of order
+  exactly `t^(-1/2)`; on the trivial space it vanishes.
 * **A bounded datum that is not uniformly continuous.** For `e ≠ 0` and the sign
   `f(x) = sign ⟪e, x⟫` of a linear form, `‖S(t) f - f‖_∞ = 1` for every `t > 0`
   (`TauCeti.eLpNorm_heatKernel_convolution_sign_inner_sub`). So the heat flow is not strongly
