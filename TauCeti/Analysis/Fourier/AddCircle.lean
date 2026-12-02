@@ -224,8 +224,8 @@ theorem fourier_apply_ne_zero (n : ℤ) (x : AddCircle T) : AddCircle.fourier n 
 /-- Scaling by a value of a Fourier monomial preserves the extended norm, since the monomials take
 values in the unit circle. -/
 theorem eNorm_fourier_smul {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℂ E] (n : ℤ)
-    (x : AddCircle T) (v : E) : ‖fourier n x • v‖ₑ = ‖v‖ₑ := by
-  rw [fourier_apply, ← Circle.smul_def, Circle.eNorm_smul]
+    (x : AddCircle T) (v : E) : ‖AddCircle.fourier n x • v‖ₑ = ‖v‖ₑ := by
+  rw [AddCircle.fourier_apply, ← Circle.smul_def, Circle.eNorm_smul]
 
 /-- The monomial `fourier (-n)` is the pointwise inverse of `fourier n`. -/
 theorem fourier_neg_mul_fourier (n : ℤ) (x : AddCircle T) : AddCircle.fourier (-n) x *
@@ -324,7 +324,8 @@ theorem exists_polynomial_of_mem_span_fourier
 
 /-- A trigonometric polynomial is continuous. -/
 theorem continuous_sum_fourier_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-    (s : Finset ℤ) (c : ℤ → E) : Continuous fun x : AddCircle T ↦ ∑ n ∈ s, fourier n x • c n := by
+    (s : Finset ℤ) (c : ℤ → E) :
+    Continuous fun x : AddCircle T ↦ ∑ n ∈ s, AddCircle.fourier n x • c n := by
   fun_prop
 
 end TauCeti
@@ -384,11 +385,11 @@ integrable function on the circle have `‖f̂‖_{ℓ²(ℤ)} = ‖f‖_{L²}`,
 counting measure. -/
 theorem _root_.MeasureTheory.MemLp.eLpNorm_fourierCoeff_two_eq {f : AddCircle T → ℂ}
     (hf : MemLp f 2 haarAddCircle) :
-    eLpNorm (fourierCoeff f) 2 Measure.count = eLpNorm f 2 haarAddCircle := by
+    eLpNorm (AddCircle.fourierCoeff f) 2 Measure.count = eLpNorm f 2 haarAddCircle := by
   have : Fact ((1 : ℝ≥0∞) ≤ 2) := ⟨one_le_two⟩
-  rw [← fourierCoeff_congr_ae hf.coeFn_toLp, ← eLpNorm_congr_ae hf.coeFn_toLp]
-  have hrepr : ⇑(fourierBasis.repr (hf.toLp f)) = fourierCoeff (hf.toLp f) :=
-    funext (fourierBasis_repr _)
+  rw [← AddCircle.fourierCoeff_congr_ae hf.coeFn_toLp, ← eLpNorm_congr_ae hf.coeFn_toLp]
+  have hrepr : ⇑(AddCircle.fourierBasis.repr (hf.toLp f)) = AddCircle.fourierCoeff (hf.toLp f) :=
+    funext (AddCircle.fourierBasis_repr _)
   rw [← hrepr, lp.eLpNorm_count, LinearIsometryEquiv.eNorm_map, Lp.eNorm_def]
 
 /-- The zero-frequency Fourier coefficient is the integral against normalized Haar measure. -/
@@ -436,16 +437,16 @@ theorem fourierCoeff_sub {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 /-- The Fourier coefficients of a function that is not integrable on the circle all vanish. -/
 theorem fourierCoeff_eq_zero_of_not_integrable {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℂ E] {f : AddCircle T → E} (hf : ¬Integrable f haarAddCircle) :
-    fourierCoeff f = 0 := by
+    AddCircle.fourierCoeff f = 0 := by
   ext n
   refine integral_undef fun h ↦ hf ?_
   refine (h.fourier_smul n).congr (ae_of_all _ fun t ↦ ?_)
   dsimp only
-  rw [smul_smul, ← fourier_add, add_neg_cancel, fourier_zero, one_smul]
+  rw [smul_smul, ← AddCircle.fourier_add, add_neg_cancel, AddCircle.fourier_zero, one_smul]
 
 /-- Every Fourier coefficient of a function on the circle is bounded by its `L¹` norm. -/
 theorem eNorm_fourierCoeff_le_eLpNorm_one {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-    (f : AddCircle T → E) (n : ℤ) : ‖fourierCoeff f n‖ₑ ≤ eLpNorm f 1 haarAddCircle := by
+    (f : AddCircle T → E) (n : ℤ) : ‖AddCircle.fourierCoeff f n‖ₑ ≤ eLpNorm f 1 haarAddCircle := by
   by_cases hf : Integrable f haarAddCircle
   swap
   · simp [fourierCoeff_eq_zero_of_not_integrable hf]
@@ -456,7 +457,7 @@ theorem eNorm_fourierCoeff_le_eLpNorm_one {E : Type*} [NormedAddCommGroup E] [No
 /-- **The `ℓ^∞` bound for Fourier coefficients**: `‖f̂‖_{ℓ^∞} ≤ ‖f‖_{L¹}` on the circle. -/
 theorem eLpNorm_fourierCoeff_top_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     (f : AddCircle T → E) :
-    eLpNorm (fourierCoeff f) ∞ Measure.count ≤ eLpNorm f 1 haarAddCircle := by
+    eLpNorm (AddCircle.fourierCoeff f) ∞ Measure.count ≤ eLpNorm f 1 haarAddCircle := by
   rw [eLpNorm_count_top]
   exact iSup_le (eNorm_fourierCoeff_le_eLpNorm_one f)
 
@@ -464,10 +465,11 @@ theorem eLpNorm_fourierCoeff_top_le {E : Type*} [NormedAddCommGroup E] [NormedSp
 `n ∈ s` and `0` elsewhere: the finite form of `fourierCoeff_tsum_fourier_smul`. -/
 theorem fourierCoeff_sum_fourier_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     [CompleteSpace E] (s : Finset ℤ) (c : ℤ → E) :
-    fourierCoeff (fun x : AddCircle T ↦ ∑ n ∈ s, fourier n x • c n) = (s : Set ℤ).indicator c := by
+    AddCircle.fourierCoeff (fun x : AddCircle T ↦ ∑ n ∈ s, AddCircle.fourier n x • c n) =
+      (s : Set ℤ).indicator c := by
   have hsum : Summable fun n ↦ ‖(s : Set ℤ).indicator c n‖ :=
     summable_of_ne_finset_zero (s := s) fun n hn ↦ by simp [hn]
-  rw [← fourierCoeff_tsum_fourier_smul (T := T) hsum]
+  rw [← AddCircle.fourierCoeff_tsum_fourier_smul (T := T) hsum]
   congr 1
   ext x
   rw [tsum_eq_sum (s := s) fun n hn ↦ by simp [hn]]
@@ -477,7 +479,7 @@ theorem fourierCoeff_sum_fourier_smul {E : Type*} [NormedAddCommGroup E] [Normed
 `‖∑_{n ∈ s} c n e_n‖_{L^∞} ≤ ‖c‖_{ℓ¹}`. -/
 theorem eLpNorm_sum_fourier_smul_top_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     (s : Finset ℤ) (c : ℤ → E) :
-    eLpNorm (fun x : AddCircle T ↦ ∑ n ∈ s, fourier n x • c n) ∞ haarAddCircle ≤
+    eLpNorm (fun x : AddCircle T ↦ ∑ n ∈ s, AddCircle.fourier n x • c n) ∞ haarAddCircle ≤
       eLpNorm c 1 Measure.count := by
   rw [eLpNorm_exponent_top (continuous_sum_fourier_smul s c).aestronglyMeasurable,
     eLpNorm_count_eq_tsum one_ne_zero ENNReal.one_ne_top]

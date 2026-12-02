@@ -941,7 +941,7 @@ noncomputable def deligneConeMap (f : Hom X Y) (p : ℤ) : X.deligneCone p ⟶ Y
     fun n ↦ by
       ext x
       simp only [deligneCone, CochainComplex.of_d, ModuleCat.hom_comp, ModuleCat.hom_ofHom]
-      exact Subtype.ext (f.map_deligneConeDiff x.val).symm
+      exact Subtype.ext (f.map_deligneConeDiff x.val)
 
 /-- In each degree, the map of Deligne cones induced by a morphism applies the morphism in each
 coordinate. -/

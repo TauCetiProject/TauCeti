@@ -616,7 +616,7 @@ theorem wittenHessianEnd_zero (o : Manifold.Orientation I M (Fin m)) (f : C^∞�
   conv_lhs => rw [hα, wittenHessianTerm_ofFunction, SmoothForm.coe_funSMulₗ]
   -- `g x` is `α(x)` at the empty tuple, by `ContMDiffMap.coeFn_mk`.
   have hg : g x = α.val x 0 := congrFun (ContMDiffMap.coeFn_mk _ α.contMDiff_apply_zero) x
-  simp only [ContinuousAlternatingMap.smul_apply, smul_eq_mul, hg, mul_comm]
+  simp only [smul_apply, smul_eq_mul, hg, mul_comm]
 
 /-- **In the top degree the Hessian term at a point is multiplication by `-(Δf)(x)`**, for the
 Hodge Laplacian `Δf = -div grad f` of `f`. -/

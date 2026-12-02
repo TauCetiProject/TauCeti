@@ -556,7 +556,8 @@ theorem signedMorseCochainExtension_comp_signReversal (i : ℕ)
   rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Finsupp.signReversal_single]
   by_cases hq : manifoldMorseIndex 𝓘(ℝ, E) f q = i
   · rw [signedMorseCochainExtension_single_of_eq _ _ hq,
-      signedMorseCochainExtension_single_of_eq _ _ hq, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      signedMorseCochainExtension_single_of_eq _ _ hq, LinearMap.comp_apply,
+      LinearEquiv.coe_toLinearMap,
       Finsupp.signReversal_single]
     by_cases hS : q ∈ S <;> simp [hS]
   · rw [signedMorseCochainExtension_single_of_ne _ _ hq,
