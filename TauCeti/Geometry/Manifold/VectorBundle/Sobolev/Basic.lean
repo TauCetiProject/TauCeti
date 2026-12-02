@@ -381,6 +381,18 @@ theorem chartValueL_ae_congr {q : ℝ≥0∞} [Fact (1 ≤ q)] {k' : ℕ} {w : C
   exact Finset.sum_congr rfl fun j _ ↦ by rw [hj j]
 
 variable {C μ p k} in
+/-- If the chart data in chart `i` of a tuple of Sobolev functions agree almost everywhere with a
+function `f`, then the value of the entry `w i j` is the `j`th component of `f` in the basis
+`Module.finBasis ℝ F`, almost everywhere on `C.image i`. -/
+theorem value_ae_eq_coord_of_chartValueL_ae_eq {w : C.SobolevData μ p k} {i : Fin C.n}
+    {f : E → F} (hf : C.chartValueL μ p k i w =ᵐ[μ.restrict (C.image i)] f)
+    (j : Fin (finrank ℝ F)) :
+    (Wkp.value k (w i j) : E → ℝ) =ᵐ[μ.restrict (C.image i)]
+      fun y ↦ (finBasis ℝ F).coord j (f y) := by
+  filter_upwards [C.chartValueL_apply_ae μ p k i w, hf] with y hy hy'
+  rw [← hy', hy, Basis.coord_apply, (finBasis ℝ F).repr_sum_self]
+
+variable {C μ p k} in
 /-- The components of the chart data of a tuple of Sobolev functions are the values of its
 entries: if the chart data in chart `i` agree with the reading of a section `s`, then the `j`th
 component of that reading in the basis `Module.finBasis ℝ F` is the value of the entry `w i j`,
