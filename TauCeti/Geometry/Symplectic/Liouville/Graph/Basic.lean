@@ -463,12 +463,8 @@ theorem exists_isMIntegralCurve_reebVectorField_of_kerDistribution_eq
         ∃ g : C(AddCircle T, M), g.Nullhomotopic ∧ ∀ t : ℝ, g t = ι (γ (ψ t)) := by
   have hZs := h.contMDiff_of_interior_eq hZ
   have hιd : MDifferentiable J I ι := hι.mdifferentiable (by simp)
-  -- `ι^* α` is a contact form, since `ι` is the Liouville graph of the constant `1`.
-  have hα₀ : (SmoothForm.mpullback ι hι α).IsContactForm := by
-    have h₁ := h.isRestrictedContactType_liouvilleGraph hZ hc hιd hιs hιW (f := fun _ ↦ 1)
-      mdifferentiable_const fun _ ↦ one_ne_zero
-    rw [liouvilleGraph_one] at h₁
-    exact h₁.isContactType.isContactForm_mpullback h.isNondegenerate hι hιs hdim
+  -- `ι^* α` is a contact form on the boundary.
+  have hα₀ := h.isContactForm_mpullback hι hιW hιs hdim
   -- Up to a locally constant factor `c`, `β` is `f ι^* α` with `f > 1`, the restriction of `α` to
   -- the graph of `f`, which carries a closed Reeb orbit `γ`.
   obtain ⟨c, f, hcl, hc₀, hf, hf₁, hcf⟩ :=
