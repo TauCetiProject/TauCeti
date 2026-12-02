@@ -50,6 +50,8 @@ circle, through the determinant.
 All declarations are in the namespace `Matrix.UnitaryGroup`.
 
 * `quotientKerDetCircleDiffeomorph`: the diffeomorphism of Lie groups `U(n) ⧸ SU(n) ≃ U(1)`.
+* `coe_quotientKerDetCircleDiffeomorph`: its underlying map is the isomorphism of topological
+  groups `ContinuousMulEquiv.quotientKerEquivOfSurjective detCircle`, so it is a group isomorphism.
 * `quotientKerDetCircleDiffeomorph_mk`, `quotientKerDetCircleDiffeomorph_symm_detCircle`: it sends
   the class of `U` to `det U`.
 * `mfderiv_coe_detCircle_one`: the differential of the determinant at the identity is the trace.
@@ -84,7 +86,9 @@ variable [Nonempty n]
 
 /-- **`U(n) ⧸ SU(n)` is diffeomorphic to `U(1)` as a Lie group.** For a nonempty index type, the
 determinant descends to a diffeomorphism from the quotient Lie group of the unitary group by the
-special unitary group, the kernel of the determinant, onto the circle. -/
+special unitary group, the kernel of the determinant, onto the circle. Its underlying map is the
+isomorphism of topological groups induced by the determinant
+(`coe_quotientKerDetCircleDiffeomorph`), so it is also a group isomorphism. -/
 def quotientKerDetCircleDiffeomorph :
     letI := Subgroup.quotientChartedSpaceOfIsClosed (Unitary.model (Matrix n n ℂ))
       (isClosed_ker_detCircle (n := n))
@@ -100,8 +104,8 @@ def quotientKerDetCircleDiffeomorph :
     detCircle_surjective).toDiffeomorph _ _
 
 /-- The diffeomorphism `U(n) ⧸ SU(n) ≃ U(1)` is the isomorphism of topological groups induced by
-the determinant. -/
-private theorem coe_quotientKerDetCircleDiffeomorph :
+the determinant; in particular it is multiplicative. -/
+theorem coe_quotientKerDetCircleDiffeomorph :
     ⇑(quotientKerDetCircleDiffeomorph (n := n)) =
       ContinuousMulEquiv.quotientKerEquivOfSurjective detCircle
         (continuous_detCircle.isClosedMap.isStrictMap continuous_detCircle)

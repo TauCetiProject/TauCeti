@@ -272,6 +272,7 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 
 /-- The diagonal unitary matrix `diag (1, …, ζ, …, 1)`, with `ζ` in position `i`, has
 determinant `ζ`. -/
+@[simp]
 theorem detCircle_unitaryTorusHom_update_one (i : n) (ζ : Circle) :
     detCircle (TauCeti.unitaryTorusHom n (Function.update 1 i ζ)) = ζ := by
   refine Circle.ext ?_
