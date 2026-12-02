@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Toric.Delzant.FacetRing.CornerChop
 
 import TauCeti.Algebra.Group.Pi.Lemmas
+import TauCeti.Algebra.Ring.Commute
 
 /-!
 # The facet presentation ring of `ℂPⁿ` blown up at a point
@@ -449,21 +450,6 @@ theorem facetRingSimplexCornerChopEquiv_mk_neg_supportClass (hε : 0 < ε) (hεa
   simp only [map_sub, map_smul]
   simp
 
-/-- In a commutative semiring, if `a b = 0` then the cross terms of `(a + b) ^ m` vanish:
-`(a + b) ^ m = a ^ m + b ^ m` for `m ≠ 0`. -/
-private theorem add_pow_eq_pow_add_pow_of_mul_eq_zero {A : Type*} [CommSemiring A] {a b : A}
-    (h : a * b = 0) {m : ℕ} (hm : m ≠ 0) : (a + b) ^ m = a ^ m + b ^ m := by
-  induction m with
-  | zero => exact absurd rfl hm
-  | succ m ih =>
-    rcases eq_or_ne m 0 with rfl | hm'
-    · simp
-    · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hm'
-      have ha : a ^ (k + 1) * b = 0 := by rw [pow_succ, mul_assoc, h, mul_zero]
-      have hb : b ^ (k + 1) * a = 0 := by rw [pow_succ, mul_assoc, mul_comm b, h, mul_zero]
-      rw [pow_succ, ih hm', add_mul, mul_add, mul_add, ha, hb, add_zero, zero_add, ← pow_succ,
-        ← pow_succ]
-
 /-- In `R[x, y] ⧸ (x y, (x - y) ^ n)`, the cross terms of `(r x - s y) ^ m` vanish for `m ≠ 0`,
 since `x y = 0`. -/
 private theorem pow_smul_sub_smul_simplexCornerChop_eq_add (n : ℕ) (r s : R) {m : ℕ} (hm : m ≠ 0) :
@@ -474,7 +460,7 @@ private theorem pow_smul_sub_smul_simplexCornerChop_eq_add (n : ℕ) (r s : R) {
       Ideal.Quotient.mk (simplexCornerChopIdeal R n) (X 1) = 0 := by
     rw [← map_mul, Ideal.Quotient.eq_zero_iff_mem]
     exact Ideal.subset_span (by simp)
-  rw [sub_eq_add_neg, ← neg_smul, add_pow_eq_pow_add_pow_of_mul_eq_zero
+  rw [sub_eq_add_neg, ← neg_smul, (Commute.all _ _).add_pow_eq_pow_add_pow_of_mul_eq_zero
     (by rw [smul_mul_smul_comm, hxy, smul_zero]) hm, smul_pow, smul_pow]
 
 /-- **The top power of `a x - ε y`.** In `R[x, y] ⧸ (x y, (x - y) ^ n)`,
