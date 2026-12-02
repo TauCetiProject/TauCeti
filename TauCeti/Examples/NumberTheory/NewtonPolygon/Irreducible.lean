@@ -94,7 +94,7 @@ theorem newtonSlopes_X_sq_sub_nine :
 
 /-- **Equal polygons.** Over `ℚ_[3]`, `X ^ 2 - 18` and `X ^ 2 - 9` have the same Newton polygon,
 because their coefficients have the same valuations. -/
-theorem newtonPolygon_X_sq_sub_eighteen :
+theorem newtonPolygon_X_sq_sub_eighteen_eq_newtonPolygon_X_sq_sub_nine :
     (X ^ 2 - C 18 : ℚ_[3][X]).newtonPolygon (padicRealValuation 3) =
       (X ^ 2 - C 9 : ℚ_[3][X]).newtonPolygon (padicRealValuation 3) := by
   rw [newtonPolygon_def, newtonPolygon_def]
@@ -123,7 +123,7 @@ theorem not_irreducible_X_sq_sub_nine : ¬Irreducible (X ^ 2 - C 9 : ℚ_[3][X])
 in `ZMod 3`. -/
 theorem irreducible_X_sq_sub_eighteen : Irreducible (X ^ 2 - C 18 : ℚ_[3][X]) := by
   refine irreducible_of_degree_le_three_of_not_isRoot (by simp) fun x hx => ?_
-  rw [IsRoot, eval_sub, eval_pow, eval_X, eval_C, sub_eq_zero] at hx
+  replace hx : x ^ 2 = 18 := by simpa [sub_eq_zero] using hx
   have h3 : ‖(3 : ℚ_[3])‖ = 3⁻¹ := by simpa using Padic.norm_p (p := 3)
   have hnorm : ‖x / 3‖ ≤ 1 := by
     have h18 : ‖(18 : ℚ_[3])‖ ≤ (3 : ℝ)⁻¹ ^ 2 := by

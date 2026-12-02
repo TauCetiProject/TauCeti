@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NewtonPolygon.Irreducible
 public import TauCeti.RingTheory.Polynomial.Eisenstein.DiscreteValuationRing
+import TauCeti.RingTheory.Valuation.Discrete.AddVal
 
 /-!
 # Newton polygons of Eisenstein polynomials over a discrete valuation ring
@@ -115,35 +116,15 @@ include hw
 /-- **Eisenstein criterion over the fraction field, through Newton polygons.** Let `w` restrict
 to the normalised valuation of the discrete valuation ring `R`. A polynomial of positive degree
 over `R` that is Eisenstein at the maximal ideal is irreducible over the fraction field `K`: its
-Newton polygon is a single segment of slope `-1 / d`, and `w` takes integer values on `K`. Mathlib
-reaches the same conclusion over `R` (`Polynomial.IsEisensteinAt.irreducible`), and over `K` with
-Gauss's lemma. The degree hypothesis is needed: the constant `1` is Eisenstein at the maximal
-ideal and a unit. -/
+Newton polygon is a single segment of slope `-1 / d`, and `w` takes integer values on `K`
+(`AddValuation.exists_int_of_algebraMap_eq_map_addVal`). Mathlib reaches the same conclusion over
+`R` (`Polynomial.IsEisensteinAt.irreducible`), and over `K` with Gauss's lemma. The degree
+hypothesis is needed: the constant `1` is Eisenstein at the maximal ideal and a unit. -/
 theorem irreducible_map (hf : f.IsEisensteinAt (maximalIdeal R)) (hd : 0 < f.natDegree) :
     Irreducible (f.map (algebraMap R K)) := by
   obtain ⟨hlead, h0, hmem⟩ := eisenstein_conditions_map hw hf hd
-  refine irreducible_of_eisenstein (fun x hx => ?_) hlead h0 hmem
-  -- Write `x = a / b`; then `w a = w x + w b`, where `w a` and `w b` are natural numbers.
-  obtain ⟨a, b, hb, rfl⟩ := IsFractionRing.div_surjective (A := R) x
-  have hb0 : algebraMap R K b ≠ 0 := IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors hb
-  have ha0 : a ≠ 0 := by
-    rintro rfl
-    simp at hx
-  obtain ⟨m, hm⟩ := ENat.ne_top_iff_exists.mp
-    (IsDiscreteValuationRing.addVal_eq_top_iff.not.mpr ha0)
-  obtain ⟨k, hk⟩ := ENat.ne_top_iff_exists.mp
-    (IsDiscreteValuationRing.addVal_eq_top_iff.not.mpr (nonZeroDivisors.ne_zero hb))
-  have hsum : w (algebraMap R K a) = w (algebraMap R K a / algebraMap R K b) +
-      w (algebraMap R K b) := by
-    rw [← AddValuation.map_mul, div_mul_cancel₀ _ hb0]
-  rw [hw, hw, ← hm, ← hk, ENat.map_natCast, ENat.map_natCast] at hsum
-  obtain ⟨t, ht⟩ := WithTop.ne_top_iff_exists.mp
-    (w.ne_top_iff.mpr hx : w (algebraMap R K a / algebraMap R K b) ≠ ⊤)
-  rw [← ht, ← WithTop.coe_add, WithTop.coe_eq_coe] at hsum
-  refine ⟨m - k, ?_⟩
-  rw [← ht, WithTop.coe_eq_coe]
-  push_cast
-  linarith
+  exact irreducible_of_eisenstein (fun _ => AddValuation.exists_int_of_algebraMap_eq_map_addVal hw)
+    hlead h0 hmem
 
 end Field
 
