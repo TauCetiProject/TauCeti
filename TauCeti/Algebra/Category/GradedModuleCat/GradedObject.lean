@@ -130,6 +130,15 @@ noncomputable def ofGradedObjectFunctor :
   map_id _ := hom_ext DirectSum.lmap_id
   map_comp f g := hom_ext (DirectSum.lmap_comp (fun p ↦ (f p).hom) (fun p ↦ (g p).hom))
 
+/-- A piece of the assembled module has the same elements as the corresponding canonical
+direct-sum piece over the coefficient algebra. -/
+@[simp]
+theorem mem_ofGradedObjectFunctor_obj_piece_iff (X : GradedObject ℤ (ModuleCat.{v} A))
+    {p : ℤ} {x : ⨁ q : ℤ, X q} :
+    x ∈ (ofGradedObjectFunctor (R := R) |>.obj X).grading.piece p ↔
+      x ∈ (InternalGrading.ofGradedObject A X).piece p :=
+  Iff.rfl
+
 /-- The inverse functor assembles the component maps by acting on each direct-sum inclusion. -/
 @[simp↓]
 theorem ofGradedObjectFunctor_map_lof {X Y : GradedObject ℤ (ModuleCat.{v} A)}
@@ -144,10 +153,7 @@ noncomputable def ofToGradedObjectIso (M : GradedModuleCat.{v} (trivialGrading R
     M ≅ ofGradedObjectFunctor.obj (toGradedObjectOverAlgebraFunctor.obj M) := by
   let e := DirectSum.decomposeLinearEquiv M.gradingOverAlgebra.piece
   refine isoMk e fun p x ↦ ?_
-  -- Membership in the recomposed piece means membership in the range of its inclusion.
-  change x ∈ M.grading.piece p ↔ e x ∈
-    (InternalGrading.ofGradedObject A (toGradedObjectOverAlgebraFunctor.obj M)).piece p
-  rw [InternalGrading.ofGradedObject_piece]
+  rw [mem_ofGradedObjectFunctor_obj_piece_iff, InternalGrading.ofGradedObject_piece]
   constructor
   · intro hx
     exact ⟨⟨x, hx⟩, (DirectSum.decomposeLinearEquiv_apply_coe _ _ _).symm⟩
