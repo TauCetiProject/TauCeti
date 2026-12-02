@@ -383,22 +383,19 @@ attribute [local instance] dualNumberIntegerInternalGradedAlgebra
 /-- The scalar projection identifies the degree-zero ring of the integer grading with the base. -/
 noncomputable def dualNumberIntegerGradeZeroRingEquiv :
     (dualNumberIntegerInternalGrading R).piece 0 ≃+* R :=
-  RingEquiv.ofBijective
-    ({ toFun := fun x => x.val.fst
-       map_one' := TrivSqZeroExt.fst_one
-       map_mul' := fun x y => TrivSqZeroExt.fst_mul x.val y.val
-       map_zero' := TrivSqZeroExt.fst_zero
-       map_add' := fun x y => TrivSqZeroExt.fst_add x.val y.val } :
-      (dualNumberIntegerInternalGrading R).piece 0 →+* R)
-    ((dualNumberGradeZeroEquiv R).bijective.comp
-      (LinearEquiv.ofEq _ _ (dualNumberIntegerInternalGrading_piece_zero R)).bijective)
+  AddEquiv.toRingEquiv
+    ((LinearEquiv.ofEq _ _ (dualNumberIntegerInternalGrading_piece_zero R)).trans
+      (dualNumberGradeZeroEquiv R)) fun x y => by
+    simp only [LinearEquiv.trans_apply, dualNumberGradeZeroEquiv_apply,
+      LinearEquiv.coe_ofEq_apply, SetLike.GradeZero.coe_mul, TrivSqZeroExt.fst_mul]
 
 /-- The degree-zero ring equivalence reads the scalar coordinate. Simplify the application
 before rewriting the homogeneous piece in the coercion's domain. -/
 @[simp↓] theorem dualNumberIntegerGradeZeroRingEquiv_apply
     (x : (dualNumberIntegerInternalGrading R).piece 0) :
     dualNumberIntegerGradeZeroRingEquiv R x = x.val.fst := by
-  unfold dualNumberIntegerGradeZeroRingEquiv
-  rfl
+  change dualNumberGradeZeroEquiv R (LinearEquiv.ofEq _ _
+    (dualNumberIntegerInternalGrading_piece_zero R) x) = _
+  rw [dualNumberGradeZeroEquiv_apply, LinearEquiv.coe_ofEq_apply]
 
 end TauCeti

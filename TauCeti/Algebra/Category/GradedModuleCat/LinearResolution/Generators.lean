@@ -13,9 +13,9 @@ import TauCeti.Algebra.Module.GradedModule.Nakayama
 /-!
 # Generators of the kernel of the regular head quotient
 
-When the regular head has a linear resolution, the long exact Ext sequence detects
-the generating degree of the kernel of the regular quotient. Graded Nakayama then
-shows that this kernel is generated in degree one.
+For a nonnegatively graded algebra, when the regular head has a linear resolution,
+the long exact Ext sequence detects the generating degree of the kernel of the regular
+quotient. Graded Nakayama then shows that this kernel is generated in degree one.
 
 ## References
 
@@ -47,8 +47,8 @@ private theorem headKernel_piece_eq_bot (hneg : ∀ p < 0, 𝒜 p = ⊥) {p : �
     change x.val.val = 0
     simpa only [DirectSum.decompose_of_mem_same 𝒜 hmem] using hz))
 
-/-- If the regular head has a linear resolution, the kernel of the regular quotient is
-generated in internal degree one. -/
+/-- If the algebra is nonnegatively graded (`hneg`) and its regular head has a linear
+resolution, the kernel of the regular quotient is generated in internal degree one. -/
 theorem GradedProjectiveResolution.IsLinear.isGeneratedInDegree_one_kernelObj
     (hneg : ∀ p < 0, 𝒜 p = ⊥)
     {r : GradedProjectiveResolution.{uk, uA, uA, uA} 𝒜
