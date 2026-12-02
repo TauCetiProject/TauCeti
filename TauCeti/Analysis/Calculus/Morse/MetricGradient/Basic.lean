@@ -60,7 +60,7 @@ constant, near `x`.
   `C¹`-continuous dependence of the local stable and unstable manifolds on a `C¹` metric.
 
 These are local graph theorems at one critical point; the global stable and unstable manifolds are
-not treated here.
+treated in `TauCeti.Analysis.Calculus.Morse.MetricGradient.GlobalChart`.
 
 ## Main declarations
 
@@ -68,6 +68,8 @@ not treated here.
   `g_y(u, v) = ⟪G y u, v⟫`.
 * `TauCeti.eq_metricGradient_iff` and `TauCeti.inner_apply_metricGradient`: its characterization
   `⟪G y (metricGradient G f y), v⟫ = df_y v`.
+* `TauCeti.fderiv_apply_metricGradient_nonneg`: for a nonnegative quadratic form, `df` is
+  nonnegative on the metric gradient, so `f` decreases along the negative gradient flow.
 * `TauCeti.metricGradient_eq_zero_iff`: its zeros are the critical points of `f`.
 * `ContDiffAt.metricGradient` and `TauCeti.hasFDerivAt_metricGradient`: its regularity and its
   derivative; `TauCeti.hasFDerivAt_metricGradient_of_fderiv_eq_zero`: its derivative at a critical
@@ -149,6 +151,17 @@ theorem eq_metricGradient_iff (hG : (G y).IsInvertible) {w : E} :
 theorem inner_apply_metricGradient (hG : (G y).IsInvertible) (v : E) :
     ⟪G y (metricGradient G f y), v⟫_ℝ = fderiv ℝ f y v :=
   (eq_metricGradient_iff hG).1 rfl v
+
+/-- **`f` increases along its metric gradient.** If the quadratic form of `G y` is nonnegative,
+then `df_y` is nonnegative on the metric gradient of `f` at `y`: when `G y` is invertible, its
+value there is `g_y(w, w)` for `w` the metric gradient. So `f` is antitone along the negative
+gradient flow of a metric. -/
+theorem fderiv_apply_metricGradient_nonneg (hG : ∀ v, 0 ≤ ⟪G y v, v⟫_ℝ) :
+    0 ≤ fderiv ℝ f y (metricGradient G f y) := by
+  by_cases hGy : (G y).IsInvertible
+  · rw [← inner_apply_metricGradient hGy]
+    exact hG _
+  · simp [metricGradient_apply, hGy]
 
 /-- The zeros of the metric gradient are the critical points of `f`. -/
 theorem metricGradient_eq_zero_iff (hG : (G y).IsInvertible) :

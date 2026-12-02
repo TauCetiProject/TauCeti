@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.RCLike.Basic
+public import Mathlib.Dynamics.Flow
 public import Mathlib.Topology.Algebra.Group.ContinuousDiv
 public import Mathlib.Topology.OpenPartialHomeomorph.Composition
 public import Mathlib.Topology.OpenPartialHomeomorph.IsImage
@@ -18,7 +19,8 @@ import Mathlib.Analysis.Calculus.MeanValue
 Translating the argument of a function `f` by `a` moves the ball on which `f` is `C^n`:
 if `f` is `C^n` on `ball x R`, then `y ↦ f (y + a)` is `C^n` on `ball (x - a) R`. The case
 `a = x` recentres a ball computation at the origin. In the same way, a `C^n` chart defined on
-displacements from a point `x` is recentred into a chart around `x`.
+displacements from a point `x` is recentred into a chart around `x`, and a `C^n` chart cutting
+out a set invariant under a flow with `C^n` time maps is transported along the orbits of the flow.
 
 Since translations commute with derivatives, the mean value inequality bounds the `k`th
 derivative of the difference `y ↦ f (y + a) - f y` of a `C^{k+1}` function by
@@ -29,6 +31,8 @@ derivative of the difference `y ↦ f (y + a) - f y` of a `C^{k+1}` function by
 * `ContDiffOn.comp_add_right_ball`: translation of a `C^n` function on a ball.
 * `TauCeti.exists_chart_comp_sub`: a `C^n` chart `q` with `0` in its source, precomposed with
   `w ↦ w - x`, is a `C^n` chart around `x` with the same derivative.
+* `TauCeti.exists_chart_of_isInvariant`: a `C^n` chart cutting out a set invariant under a flow
+  with `C^n` time maps, transported along an orbit, is a `C^n` chart around its starting point.
 * `ContDiff.norm_iteratedFDeriv_sub_comp_add_right_le`: the derivative bound for the difference of
   a function and its translate.
 -/
@@ -118,5 +122,45 @@ theorem exists_chart_comp_sub {q : OpenPartialHomeomorph E F} {A : E →L[𝕜] 
   · rw [hesource] at hz
     rw [he]
     exact hVS z hz.1 hz.2
+
+/-- **Transporting a chart along a flow.** Let `φ` be a flow whose time maps are `C^n`, and `S` a
+set invariant under it that is cut out on the source of a `C^n` chart `q` with `C^n` inverse by
+`q w ∈ L`. If the orbit of `y` reaches the source of `q` at time `T`, then `q` composed with the
+time-`T` map is a `C^n` chart around `y`, with `C^n` inverse, cutting out `S` by the same
+condition. -/
+theorem exists_chart_of_isInvariant {τ : Type*} [TopologicalSpace τ] [AddGroup τ]
+    {φ : _root_.Flow τ E} (hφ : ∀ t, ContDiff 𝕜 n (φ t)) {S : Set E}
+    (hS : IsInvariant φ S) {q : OpenPartialHomeomorph E F}
+    (hqC : ∀ z ∈ q.source, ContDiffAt 𝕜 n q z) (hqCs : ∀ z ∈ q.target, ContDiffAt 𝕜 n q.symm z)
+    {L : Set F} (hqS : ∀ w ∈ q.source, w ∈ S ↔ q w ∈ L) {y : E} {T : τ}
+    (hT : φ T y ∈ q.source) :
+    ∃ e : OpenPartialHomeomorph E F, y ∈ e.source ∧
+      (∀ z ∈ e.source, ContDiffAt 𝕜 n e z) ∧
+      (∀ z ∈ e.target, ContDiffAt 𝕜 n e.symm z) ∧
+      ∀ z ∈ e.source, z ∈ S ↔ e z ∈ L := by
+  let e := (φ.toHomeomorph T).toOpenPartialHomeomorph.trans q
+  have hesource : e.source = {z | φ T z ∈ q.source} := by
+    ext z
+    simp [e]
+  have he : (e : E → F) = q ∘ φ T := by
+    ext z
+    simp [e]
+  have hes : (e.symm : F → E) = φ (-T) ∘ q.symm := by
+    ext z
+    simp [e]
+  refine ⟨e, by rw [hesource]; exact hT, fun z hz ↦ ?_, fun z hz ↦ ?_, fun z hz ↦ ?_⟩
+  · rw [hesource] at hz
+    rw [he]
+    exact (hqC _ hz).comp z (hφ T).contDiffAt
+  · rw [OpenPartialHomeomorph.trans_target] at hz
+    rw [hes]
+    exact (hφ (-T)).contDiffAt.comp z (hqCs z hz.1)
+  · rw [hesource] at hz
+    rw [he]
+    have hinv : z ∈ S ↔ φ T z ∈ S :=
+      ⟨fun hz ↦ hS T hz, fun hz ↦ by
+        simpa only [← _root_.Flow.map_add, neg_add_cancel, _root_.Flow.map_zero_apply] using
+          hS (-T) hz⟩
+    exact hinv.trans (hqS _ hz)
 
 end TauCeti
