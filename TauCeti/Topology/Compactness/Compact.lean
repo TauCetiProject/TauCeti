@@ -48,8 +48,8 @@ lie in any open set containing the points of `K` mapped to `y`
 A nonempty compact set totally ordered by specialization contains a point specializing all of its
 points (`IsCompact.exists_forall_specializes`).
 
-The part of a compact set lying in one member of a cover by pairwise disjoint open sets is compact
-(`IsCompact.inter_of_subset_iUnion`).
+The part of a compact set lying in one member of a cover by open sets meeting it in pairwise
+disjoint sets is compact (`IsCompact.inter_of_subset_iUnion`).
 
 A continuous map from a compact space to a T1 space preserves nonempty downward directed
 intersections of closed sets (`Continuous.image_iInter_of_isClosed`).
@@ -384,16 +384,17 @@ theorem _root_.Topology.IsInducing.isCompact_preimage_of_subset_union {Y : Type*
   exact h ▸ (hj.isCompact_preimage_iff (K := K \ V) fun _ ⟨hz, hz'⟩ ↦
     (hKV hz).resolve_right hz').2 (hK.diff hV)
 
-/-- If pairwise disjoint open sets `U i` cover a compact set `K`, then each `K ∩ U i` is compact: it
-is `K` minus the open union of the other `U j`. -/
+/-- If open sets `U i` cover a compact set `K` and meet it in pairwise disjoint sets, then each
+`K ∩ U i` is compact: it is `K` minus the open union of the other `U j`. -/
 theorem _root_.IsCompact.inter_of_subset_iUnion {ι : Type*} {K : Set X} {U : ι → Set X}
-    (hK : IsCompact K) (hU : ∀ i, IsOpen (U i)) (hdisj : Pairwise fun i j ↦ Disjoint (U i) (U j))
-    (hKU : K ⊆ ⋃ i, U i) (i : ι) : IsCompact (K ∩ U i) := by
+    (hK : IsCompact K) (hU : ∀ i, IsOpen (U i))
+    (hdisj : Pairwise fun i j ↦ Disjoint (K ∩ U i) (K ∩ U j)) (hKU : K ⊆ ⋃ i, U i) (i : ι) :
+    IsCompact (K ∩ U i) := by
   convert hK.diff (isOpen_iUnion fun j ↦ isOpen_iUnion fun (_ : j ≠ i) ↦ hU j) using 1
   ext z
   refine ⟨fun ⟨hz, hzi⟩ ↦ ⟨hz, fun hzV ↦ ?_⟩, fun ⟨hz, hzV⟩ ↦ ⟨hz, ?_⟩⟩
   · obtain ⟨j, hji, hj⟩ := mem_iUnion₂.1 hzV
-    exact Set.disjoint_left.1 (hdisj hji) hj hzi
+    exact Set.disjoint_left.1 (hdisj hji) ⟨hz, hj⟩ ⟨hz, hzi⟩
   · obtain ⟨j, hj⟩ := mem_iUnion.1 (hKU hz)
     obtain rfl | hji := eq_or_ne j i
     · exact hj

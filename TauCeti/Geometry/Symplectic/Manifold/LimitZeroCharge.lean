@@ -367,7 +367,9 @@ theorem limitZeroCharge_eq_sum_of_isOpenEmbedding [l.NeBot] {κ : Type} [Fintype
   have hcomp (i : κ) : IsCompact (e i ⁻¹' (σ ⁻¹' Z)) := by
     rw [← preimage_inter_range]
     exact (he i).isInducing.isCompact_preimage' (hσ.inter_of_subset_iUnion
-      (fun j ↦ (he j).isOpen_range) hdisj (fun z hz ↦ mem_iUnion.2 (hcov z hz)) i)
+      (fun j ↦ (he j).isOpen_range)
+      (fun _ _ hij ↦ (hdisj hij).mono inter_subset_right inter_subset_right)
+      (fun z hz ↦ mem_iUnion.2 (hcov z hz)) i)
       inter_subset_right
   -- Each restriction `σ ∘ eᵢ` sends no point of norm at least `t₀ᵢ < tᵢ < 1` into `Z`.
   choose t₀ t ht₀ ht₀t ht₁ hσt₀ using fun i ↦ exists_forall_norm_lt_of_isCompact (hcomp i)
