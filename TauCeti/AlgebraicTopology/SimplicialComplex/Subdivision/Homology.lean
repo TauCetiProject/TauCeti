@@ -168,7 +168,8 @@ theorem
             (TopCat.ofHom ((K.orderedIteratedBarycentricSubdivisionRealizationHomeomorph r).symm :
               C(_, _))) :=
   IsSimplicialApproximation.orderedSimplicialHomologyIsoSingularHomology_hom_naturality_symm R
-    (isSimplicialApproximation_iteratedLastVertexMap K r)
-    (iteratedSubdivisionHomotopyEquiv_hom_comp_orderedSimplicialChainComplexMap K R r) n
+    (n := n) (isSimplicialApproximation_iteratedLastVertexMap K r) <|
+    iteratedSubdivisionHomotopyEquiv_hom_comp_orderedSimplicialChainComplexMap_iteratedLastVertexMap
+      K R r
 
 end TauCeti

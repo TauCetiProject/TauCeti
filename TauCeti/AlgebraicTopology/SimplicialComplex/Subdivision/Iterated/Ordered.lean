@@ -34,8 +34,8 @@ need. It comes with
   (`TauCeti.iteratedSubdivisionHomotopyEquiv` and
   `TauCeti.iteratedSubdivisionHomotopyEquiv_inv`), composed from the one-step
   equivalences `TauCeti.subdivisionHomotopyEquiv`; on one side the composite is the identity on
-  the nose, `λ_r# ∘ Sd^r = 1`
-  (`TauCeti.iteratedSubdivisionHomotopyEquiv_hom_comp_orderedSimplicialChainComplexMap`).
+  the nose, `λ_r# ∘ Sd^r = 1`:
+`iteratedSubdivisionHomotopyEquiv_hom_comp_orderedSimplicialChainComplexMap_iteratedLastVertexMap`.
 
 The unordered iterated subdivision `AbstractSimplicialComplex.iteratedBarycentricSubdivision` has
 the same faces level by level: the relabelling
@@ -211,7 +211,7 @@ theorem coe_orderedIteratedBarycentricSubdivisionRelabel_succ_apply (r : ℕ)
           (orderedBarycentricSubdivisionRelabel_apply _ p)
 
 /-- The relabelling of the ordered iterated subdivision as the unordered one is injective. -/
-theorem injective_orderedIteratedBarycentricSubdivisionRelabel (r : ℕ) :
+theorem orderedIteratedBarycentricSubdivisionRelabel_injective (r : ℕ) :
     Function.Injective (orderedIteratedBarycentricSubdivisionRelabel K r) := by
   induction r with
   | zero =>
@@ -274,7 +274,7 @@ theorem
             (orderedIteratedBarycentricSubdivisionRelabel K r)).comp
               (orderedBarycentricSubdivisionRelabel
                 (K.orderedIteratedBarycentricSubdivision r).2)) p)
-          (injective_orderedIteratedBarycentricSubdivisionRelabel K r).injOn
+          (orderedIteratedBarycentricSubdivisionRelabel_injective K r).injOn
           (coe_orderedIteratedBarycentricSubdivisionRelabel_succ_apply K r p)]
     rw [iteratedBarycentricSubdivisionRealizationHomeomorph_succ_apply,
       orderedIteratedBarycentricSubdivisionRealizationHomeomorph_succ_apply, ← ih]
@@ -376,7 +376,9 @@ theorem iteratedSubdivisionHomotopyEquiv_inv (r : ℕ) :
 /-- The iterated subdivision chain map is inverted on the left by `λ_r#` on the nose:
 `λ_r# ∘ Sd^r = 1`. -/
 @[reassoc (attr := simp)]
-theorem iteratedSubdivisionHomotopyEquiv_hom_comp_orderedSimplicialChainComplexMap (r : ℕ) :
+theorem
+    iteratedSubdivisionHomotopyEquiv_hom_comp_orderedSimplicialChainComplexMap_iteratedLastVertexMap
+    (r : ℕ) :
     (iteratedSubdivisionHomotopyEquiv K R r).hom ≫
         orderedSimplicialChainComplexMap R (iteratedLastVertexMap K r) =
       𝟙 _ := by

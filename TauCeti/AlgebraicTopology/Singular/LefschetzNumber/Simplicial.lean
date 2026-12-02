@@ -162,6 +162,8 @@ theorem finsum_neg_one_pow_trace_iteratedSubdivision_eq_lefschetzNumber
           orderedSimplicialChainComplexMap k a).f n).hom =
       φ.lefschetzNumber k :=
   (isSimplicialApproximation_iteratedLastVertexMap K r).finsum_neg_one_pow_trace_eq_lefschetzNumber
-    k (iteratedSubdivisionHomotopyEquiv_hom_comp_orderedSimplicialChainComplexMap K k r) ha
+    k (ha := ha) <|
+    iteratedSubdivisionHomotopyEquiv_hom_comp_orderedSimplicialChainComplexMap_iteratedLastVertexMap
+      K k r
 
 end PreAbstractSimplicialComplex.SimplicialMap.IsSimplicialApproximation
