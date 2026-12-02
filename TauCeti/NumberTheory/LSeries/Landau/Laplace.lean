@@ -151,12 +151,12 @@ example (hc : ∀ n, 0 ≤ c n) (hσa : 0 < σa)
       Complex.ball_subset_setOfPred_lt_re (by simp) hz
     exact fun hz₀ ↦ (ne_of_gt ((sub_pos.mpr hρa).trans hre)) (by simp [hz₀])
   have hmatch (z : ℂ) (hz : z ∈ ball (σa : ℂ) ρ) (hzre : σa < z.re) :
-      HasLaplace (fun t ↦ (logSummatory c t : ℂ)) z (F z / z) := by
+      HasLaplace (fun t ↦ Complex.ofReal (logSummatory c t)) z (F z / z) := by
     have h : LSeriesSummable (fun n ↦ (c n : ℂ)) z :=
       LSeriesSummable_of_abscissaOfAbsConv_lt_re (by
         simpa only [habsc, EReal.coe_lt_coe_iff] using hzre)
     rw [heq z (hsub hz) hzre]
-    exact hasLaplace_logSummatory (hσa.trans hzre) h.LSeriesHasSum
+    exact hasLaplace_logSummatory_ofReal (hσa.trans hzre) h.LSeriesHasSum
   have hnonneg : ∀ᵐ t ∂volume.restrict (Ioi (0 : ℝ)),
       0 ≤ logSummatory c t :=
     .of_forall fun t ↦ logSummatory_nonneg (fun n _ ↦ hc n) t
