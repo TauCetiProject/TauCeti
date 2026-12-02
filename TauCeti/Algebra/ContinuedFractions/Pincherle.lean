@@ -24,8 +24,10 @@ The solutions are `TauCeti.IsRecurrenceSolution`. The continuants `n ↦ Aₙ₋
 `contFrac a b` are the solutions with initial values `(1, 0)`, `(0, 1)`, and the Casoratian
 identity is `TauCeti.casoratian_of_recurrence`; summing it gives, when `f` is nonzero throughout
 `[N, n]`, `u(n)/f(n) - u(N)/f(N) = W ∑_{m = N}^{n - 1} (-1)^m a₁ ⋯ aₘ/(f(m) f(m + 1))` with
-`W = f(0) u(1) - f(1) u(0)` (`TauCeti.IsRecurrenceSolution.div_sub_div`), from which every result
-here follows. No hypothesis `aₙ ≠ 0` is needed.
+`W = f(0) u(1) - f(1) u(0)` (`TauCeti.IsRecurrenceSolution.div_sub_div_eq_mul_sum`), from which
+every result here follows. No hypothesis `aₙ ≠ 0` is needed. The convergence statements hold over
+any topological field with continuous inversion away from `0` and `T1` topology; the
+reduction-of-order criterion is stated over a normed field.
 
 ## Main definitions
 
@@ -33,11 +35,11 @@ here follows. No hypothesis `aₙ ≠ 0` is needed.
 
 ## Main results
 
-* `TauCeti.IsRecurrenceSolution.exists_eq_smul_of_casoratian_eq_zero`: solutions with vanishing
-  Casoratian are proportional.
-* `TauCeti.contFrac_convs_eq_of_eq_zero`: if `a_N = 0` and every denominator from index `N - 1`
-  on is nonzero, the convergents are constant from index `N - 1` on.
-* `TauCeti.isMinimalSolution_iff`: the reduction-of-order criterion for minimality.
+* `TauCeti.IsRecurrenceSolution.exists_eq_smul_of_casoratian_eq_zero`,
+  `TauCeti.not_exists_eq_smul_of_casoratian_ne_zero`: a solution `u` is a scalar multiple of a
+  solution `f ≠ 0` exactly when their Casoratian vanishes.
+* `TauCeti.isMinimalSolution_iff`: the reduction-of-order criterion for minimality, for `f`
+  nonzero from some index `N` on.
 * `TauCeti.tendsto_convs_of_isMinimalSolution`: a minimal solution with `f(0) ≠ 0` gives the value
   `-f(1)/f(0)`.
 * `TauCeti.pincherle`: Pincherle's theorem.
@@ -63,21 +65,6 @@ section Recurrence
 
 variable {K : Type*}
 
-section CommSemiring
-
-variable [CommSemiring K] {a b f u : ℕ → K}
-
-/-- Linear combinations of solutions are solutions. -/
-theorem IsRecurrenceSolution.const_mul_add_const_mul (hf : IsRecurrenceSolution a b f)
-    (hu : IsRecurrenceSolution a b u) (c d : K) :
-    IsRecurrenceSolution a b fun n => c * f n + d * u n := fun n hn => by
-  change c * f (n + 1) + d * u (n + 1) =
-    b n * (c * f n + d * u n) + a n * (c * f (n - 1) + d * u (n - 1))
-  rw [hf n hn, hu n hn]
-  ring
-
-end CommSemiring
-
 section DivisionRing
 
 variable [DivisionRing K] {a b f : ℕ → K}
@@ -88,26 +75,30 @@ theorem IsRecurrenceSolution.exists_casoratian_ne_zero (hf : IsRecurrenceSolutio
     (hf0 : f ≠ 0) : ∃ u, IsRecurrenceSolution a b u ∧ f 0 * u 1 - f 1 * u 0 ≠ 0 := by
   by_cases h0 : f 0 = 0
   · refine ⟨_, contFrac_contsAux_a_recurrence a b, ?_⟩
-    have h1 : f 1 ≠ 0 := fun h1 => hf0 (funext fun n => by
-      rw [eq_contsAux_of_recurrence (fun k hk => hf k hk) n, h0, h1]; simp)
-    simpa [GenContFract.zeroth_contAux_eq_one_zero, GenContFract.first_contAux_eq_h_one] using h1
-  · exact ⟨_, contFrac_contsAux_b_recurrence a b,
-      by simpa [GenContFract.zeroth_contAux_eq_one_zero, GenContFract.first_contAux_eq_h_one]
-        using h0⟩
+    have h1 : f 1 ≠ 0 := fun h1 => hf0 (hf.eq_zero_of_zero_of_one h0 h1)
+    simpa using h1
+  · exact ⟨_, contFrac_contsAux_b_recurrence a b, by simpa using h0⟩
 
 end DivisionRing
 
 variable [Field K] {a b f u : ℕ → K}
+
+/-- A sequence `u` with nonzero Casoratian `f(0) u(1) - f(1) u(0)` against `f` is not a scalar
+multiple of `f`. -/
+theorem not_exists_eq_smul_of_casoratian_ne_zero (h : f 0 * u 1 - f 1 * u 0 ≠ 0) :
+    ¬∃ c : K, u = c • f := by
+  rintro ⟨c, rfl⟩
+  exact h (by simp only [Pi.smul_apply, smul_eq_mul]; ring)
 
 /-- Two solutions with vanishing Casoratian `f(0) u(1) - f(1) u(0)` are proportional, if `f ≠ 0`.
 -/
 theorem IsRecurrenceSolution.exists_eq_smul_of_casoratian_eq_zero
     (hf : IsRecurrenceSolution a b f) (hf0 : f ≠ 0) (hu : IsRecurrenceSolution a b u)
     (h : f 0 * u 1 - f 1 * u 0 = 0) : ∃ c : K, u = c • f := by
-  have hfe := eq_contsAux_of_recurrence (fun k hk => hf k hk)
-  have hue := eq_contsAux_of_recurrence (fun k hk => hu k hk)
+  have hfe := eq_contsAux_of_recurrence hf
+  have hue := eq_contsAux_of_recurrence hu
   by_cases h0 : f 0 = 0
-  · have h1 : f 1 ≠ 0 := fun h1 => hf0 (funext fun n => by rw [hfe n, h0, h1]; simp)
+  · have h1 : f 1 ≠ 0 := fun h1 => hf0 (hf.eq_zero_of_zero_of_one h0 h1)
     have hu0 : u 0 = 0 := by
       rw [h0, zero_mul, zero_sub, neg_eq_zero] at h
       exact (mul_eq_zero.mp h).resolve_left h1
@@ -120,29 +111,13 @@ theorem IsRecurrenceSolution.exists_eq_smul_of_casoratian_eq_zero
     field_simp
     linear_combination ((contFrac a b).contsAux n).b * h
 
-/-- **Termination.** If `a_N = 0` for some `N ≥ 1` and the denominators `Bₙ` do not vanish for
-`n ≥ N - 1`, the convergents of `contFrac a b` are constant from index `N - 1`. -/
-theorem contFrac_convs_eq_of_eq_zero {N : ℕ} (hN : 1 ≤ N) (haN : a N = 0)
-    (hB : ∀ n, N - 1 ≤ n → (contFrac a b).dens n ≠ 0) {n : ℕ} (hn : N - 1 ≤ n) :
-    (contFrac a b).convs n = (contFrac a b).convs (N - 1) := by
-  induction n, hn using Nat.le_induction with
-  | base => rfl
-  | succ n hn ih =>
-    rw [← ih, GenContFract.conv_eq_num_div_den, GenContFract.conv_eq_num_div_den,
-      div_eq_div_iff (hB _ (by omega)) (hB n hn)]
-    have hdet := contFrac_contsAux_det a b (n + 1)
-    rw [prod_eq_zero (i := N) (mem_Icc.2 ⟨hN, by omega⟩) haN, mul_zero] at hdet
-    simp only [GenContFract.num_eq_conts_a, GenContFract.den_eq_conts_b,
-      GenContFract.nth_cont_eq_succ_nth_contAux]
-    linear_combination -hdet
-
 end Recurrence
 
 /-! ### Minimal solutions -/
 
 section Minimal
 
-variable {K : Type*} [Field K] [TopologicalSpace K]
+variable {K : Type*} [Field K] [TopologicalSpace K] {a b f : ℕ → K}
 
 /-- A *minimal* solution `f` of the recurrence: `f ≠ 0`, and every solution `u` that is not a
 scalar multiple of `f` is eventually nonzero with `f(n)/u(n) → 0`. -/
@@ -151,10 +126,45 @@ def IsMinimalSolution (a b f : ℕ → K) : Prop :=
     ∀ u, IsRecurrenceSolution a b u → (¬ ∃ c : K, u = c • f) →
       (∀ᶠ n in atTop, u n ≠ 0) ∧ Tendsto (fun n => f n / u n) atTop (𝓝 0)
 
+/-- Unfolding `IsMinimalSolution`. -/
+theorem isMinimalSolution_def :
+    IsMinimalSolution a b f ↔ IsRecurrenceSolution a b f ∧ f ≠ 0 ∧
+      ∀ u, IsRecurrenceSolution a b u → (¬ ∃ c : K, u = c • f) →
+        (∀ᶠ n in atTop, u n ≠ 0) ∧ Tendsto (fun n => f n / u n) atTop (𝓝 0) :=
+  Iff.rfl
+
+/-- Constructing a minimal solution from its three defining properties. -/
+theorem IsMinimalSolution.intro (hf : IsRecurrenceSolution a b f) (hf0 : f ≠ 0)
+    (h : ∀ u, IsRecurrenceSolution a b u → (¬ ∃ c : K, u = c • f) →
+      (∀ᶠ n in atTop, u n ≠ 0) ∧ Tendsto (fun n => f n / u n) atTop (𝓝 0)) :
+    IsMinimalSolution a b f :=
+  ⟨hf, hf0, h⟩
+
+/-- A minimal solution solves the recurrence. -/
+theorem IsMinimalSolution.isRecurrenceSolution (hf : IsMinimalSolution a b f) :
+    IsRecurrenceSolution a b f :=
+  hf.1
+
+/-- A minimal solution is nonzero. -/
+theorem IsMinimalSolution.ne_zero (hf : IsMinimalSolution a b f) : f ≠ 0 :=
+  hf.2.1
+
+/-- A solution that is not a multiple of a minimal solution is eventually nonzero. -/
+theorem IsMinimalSolution.eventually_ne {u : ℕ → K} (hf : IsMinimalSolution a b f)
+    (hu : IsRecurrenceSolution a b u) (hnot : ¬ ∃ c : K, u = c • f) :
+    ∀ᶠ n in atTop, u n ≠ 0 :=
+  (hf.2.2 u hu hnot).1
+
+/-- A minimal solution is `o(u)` for every solution `u` that is not a multiple of it. -/
+theorem IsMinimalSolution.tendsto_div {u : ℕ → K} (hf : IsMinimalSolution a b f)
+    (hu : IsRecurrenceSolution a b u) (hnot : ¬ ∃ c : K, u = c • f) :
+    Tendsto (fun n => f n / u n) atTop (𝓝 0) :=
+  (hf.2.2 u hu hnot).2
+
 /-- The zero sequence solves every recurrence and is not minimal. -/
 @[simp]
 theorem not_isMinimalSolution_zero (a b : ℕ → K) : ¬ IsMinimalSolution a b 0 :=
-  fun h => h.2.1 rfl
+  fun h => h.ne_zero rfl
 
 end Minimal
 
@@ -170,15 +180,15 @@ theorem isMinimalSolution_iff (hf : IsRecurrenceSolution a b f) {N : ℕ}
     IsMinimalSolution a b f ↔
       Tendsto (fun n => ‖∑ m ∈ Ico N n, (-1) ^ m * (∏ j ∈ Icc 1 m, a j) / (f m * f (m + 1))‖)
         atTop atTop := by
+  have hf0 : f ≠ 0 := fun h => hfN N le_rfl (by rw [h]; rfl)
   constructor
-  · rintro ⟨-, hf0, hmin⟩
+  · intro hmin
     obtain ⟨u, hu, hW⟩ := hf.exists_casoratian_ne_zero hf0
-    obtain ⟨hu0, hlim⟩ := hmin u hu fun ⟨c, hc⟩ => hW (by simp [hc]; ring)
-    -- `‖u(n)/f(n)‖ → ∞`, the reciprocal of `f(n)/u(n) → 0` in `𝓝[≠] 0`.
+    have hnot := not_exists_eq_smul_of_casoratian_ne_zero hW
+    -- `u(n)/f(n) → ∞`, the reciprocal of `f(n)/u(n) → 0` in `𝓝[≠] 0`.
     have hinf : Tendsto (fun n => u n / f n) atTop (Bornology.cobounded K) :=
-      tendsto_norm_atTop_iff_cobounded.1 <| (tendsto_norm_inv_nhdsNE_zero_atTop.comp
-        (tendsto_nhdsWithin_iff.2 ⟨hlim, by
-          filter_upwards [hu0, eventually_ge_atTop N] with n hn hnN
+      (tendsto_inv₀_nhdsNE_zero.comp (tendsto_nhdsWithin_iff.2 ⟨hmin.tendsto_div hu hnot, by
+          filter_upwards [hmin.eventually_ne hu hnot, eventually_ge_atTop N] with n hn hnN
           exact div_ne_zero (hfN n hnN) hn⟩)).congr fun n => by simp [inv_div]
     -- the partial sums are `W⁻¹ (u(n)/f(n) - u(N)/f(N))` for `n ≥ N`
     rw [tendsto_norm_atTop_iff_cobounded]
@@ -186,17 +196,19 @@ theorem isMinimalSolution_iff (hf : IsRecurrenceSolution a b f) {N : ℕ}
       ((tendsto_sub_const_cobounded (u N / f N)).comp hinf)).congr' ?_
     filter_upwards [eventually_ge_atTop N] with n hn
     rw [Function.comp_apply, Function.comp_apply,
-      hf.div_sub_div hu hn fun k hk _ => hfN k hk, inv_mul_cancel_left₀ hW]
+      hf.div_sub_div_eq_mul_sum hu hn fun k hk _ => hfN k hk, inv_mul_cancel_left₀ hW]
   · intro hdiv
-    refine ⟨hf, fun h => hfN N le_rfl (by rw [h]; rfl), fun u hu hnot => ?_⟩
+    refine .intro hf hf0 fun u hu hnot => ?_
     have hW : f 0 * u 1 - f 1 * u 0 ≠ 0 := fun h =>
-      hnot (hf.exists_eq_smul_of_casoratian_eq_zero (fun h' => hfN N le_rfl (by rw [h']; rfl))
-        hu h)
-    have hinf := hf.tendsto_norm_div_atTop hu hW hfN hdiv
-    refine ⟨(eventually_ne_of_tendsto_norm_atTop hinf 0).mono fun n hn h0 => hn (by
-      rw [h0, zero_div]), ?_⟩
-    exact (tendsto_inv₀_cobounded.comp (tendsto_norm_atTop_iff_cobounded.1 hinf)).congr
-      fun n => by simp [inv_div]
+      hnot (hf.exists_eq_smul_of_casoratian_eq_zero hf0 hu h)
+    exact eventually_ne_zero_and_tendsto_div_of_tendsto_norm_div_atTop
+      (hf.tendsto_norm_div_atTop hu hW (eventually_atTop.2 ⟨N, hfN⟩) hdiv)
+
+end NormedField
+
+section TopologicalField
+
+variable {K : Type*} [Field K] [TopologicalSpace K] [IsTopologicalRing K] {a b f : ℕ → K}
 
 /-- **The value of the continued fraction given by a minimal solution.** If `f` is a minimal
 solution with `f(0) ≠ 0`, the denominators of `contFrac a b` are eventually nonzero and its
@@ -206,29 +218,25 @@ theorem tendsto_convs_of_isMinimalSolution (hf : IsMinimalSolution a b f) (hf0 :
       Tendsto (contFrac a b).convs atTop (𝓝 (-(f 1 / f 0))) := by
   -- The denominator continuants `B` are not a multiple of `f`: their Casoratian is `f(0)`.
   set B : ℕ → K := fun n => ((contFrac a b).contsAux n).b with hBdef
-  have hB0 : B 0 = 0 := by simp [hBdef, GenContFract.zeroth_contAux_eq_one_zero]
-  have hB1 : B 1 = 1 := by simp [hBdef, GenContFract.first_contAux_eq_h_one]
-  obtain ⟨hB, hlim⟩ := hf.2.2 B (contFrac_contsAux_b_recurrence a b)
-    fun ⟨c, hc⟩ => hf0 (by
-      have h0 := congr_fun hc 0
-      have h1 := congr_fun hc 1
-      simp only [Pi.smul_apply, smul_eq_mul, hB0, hB1] at h0 h1
-      rcases mul_eq_zero.mp h0.symm with hc0 | hf0'
-      · rw [hc0, zero_mul] at h1; exact absurd h1 one_ne_zero
-      · exact hf0')
-  have hdens (n : ℕ) : (contFrac a b).dens n = B (n + 1) := by
-    rw [GenContFract.den_eq_conts_b, GenContFract.nth_cont_eq_succ_nth_contAux]
+  have hB := contFrac_contsAux_b_recurrence a b
+  have hnot : ¬ ∃ c : K, B = c • f :=
+    not_exists_eq_smul_of_casoratian_ne_zero (by simpa [hBdef] using hf0)
+  have hdens (n : ℕ) : (contFrac a b).dens n = B (n + 1) := contFrac_dens_eq a b n
   have hB' : ∀ᶠ n in atTop, (contFrac a b).dens n ≠ 0 :=
-    ((tendsto_add_atTop_nat 1).eventually hB).mono fun n hn => by rwa [hdens]
+    ((tendsto_add_atTop_nat 1).eventually (hf.eventually_ne hB hnot)).mono fun n hn => by
+      rwa [hdens]
   refine ⟨hB', ?_⟩
   rw [← neg_div]
-  refine tendsto_convs_contFrac_of_tendsto_div_dens (fun _ hn => hf.1 _ hn) hf0 hB' ?_
-  simpa only [hdens, Function.comp_def] using hlim.comp (tendsto_add_atTop_nat 1)
+  refine tendsto_convs_contFrac_of_tendsto_div_dens hf.isRecurrenceSolution hf0 hB' ?_
+  simpa only [hdens, Function.comp_def] using
+    (hf.tendsto_div hB hnot).comp (tendsto_add_atTop_nat 1)
+
+variable [ContinuousInv₀ K] [T1Space K]
 
 /-- **Pincherle's theorem** (Gautschi 1967, Theorem 1.1): `contFrac a b` converges, with eventually
 nonzero denominators, if and only if the recurrence has a minimal solution `f` with `f(0) ≠ 0`.
-The value is then `-f(1)/f(0)` (`TauCeti.tendsto_convs_of_isMinimalSolution`), and the minimal
-solution is `Aₙ₋₁ - v Bₙ₋₁` for the value `v`. -/
+The value is then `-f(1)/f(0)` (`TauCeti.tendsto_convs_of_isMinimalSolution`). Conversely, from
+the value `v`, one may take the normalized witness `f(n) = Aₙ₋₁ - v Bₙ₋₁`, with `f(0) = 1`. -/
 theorem pincherle :
     (∃ v, (∀ᶠ n in atTop, (contFrac a b).dens n ≠ 0) ∧
         Tendsto (contFrac a b).convs atTop (𝓝 v)) ↔
@@ -237,18 +245,17 @@ theorem pincherle :
     fun ⟨f, hf, hf0⟩ => ⟨_, tendsto_convs_of_isMinimalSolution hf hf0⟩⟩
   set A : ℕ → K := fun n => ((contFrac a b).contsAux n).a with hAdef
   set B : ℕ → K := fun n => ((contFrac a b).contsAux n).b with hBdef
-  have hA0 : A 0 = 1 := by simp [hAdef, GenContFract.zeroth_contAux_eq_one_zero]
-  have hB0 : B 0 = 0 := by simp [hBdef, GenContFract.zeroth_contAux_eq_one_zero]
+  have hA0 : A 0 = 1 := by simp [hAdef]
+  have hB0 : B 0 = 0 := by simp [hBdef]
   -- `B` is eventually nonzero and `A / B → v`.
   have hBne : ∀ᶠ n in atTop, B n ≠ 0 := by
     rw [← map_add_atTop_eq_nat 1, eventually_map]
     filter_upwards [hd] with n hn
-    rwa [GenContFract.den_eq_conts_b, GenContFract.nth_cont_eq_succ_nth_contAux] at hn
+    rwa [contFrac_dens_eq] at hn
   have hAB : Tendsto (fun n => A n / B n) atTop (𝓝 v) := by
     rw [← tendsto_add_atTop_iff_nat 1]
     refine hc.congr fun n => ?_
-    rw [GenContFract.conv_eq_num_div_den, GenContFract.num_eq_conts_a,
-      GenContFract.den_eq_conts_b, GenContFract.nth_cont_eq_succ_nth_contAux]
+    rw [GenContFract.conv_eq_num_div_den, contFrac_nums_eq, contFrac_dens_eq]
   -- The minimal solution `f = A - v B`, with `f / B → 0`.
   set f : ℕ → K := fun n => 1 * A n + -v * B n with hfdef
   have hf : IsRecurrenceSolution a b f :=
@@ -261,11 +268,11 @@ theorem pincherle :
     simp only [hfdef]
     field_simp
     ring
-  refine ⟨f, ⟨hf, fun h => one_ne_zero (hf0 ▸ congr_fun h 0), fun u hu hnot => ?_⟩,
+  refine ⟨f, .intro hf (fun h => one_ne_zero (hf0 ▸ congr_fun h 0)) fun u hu hnot => ?_,
     hf0 ▸ one_ne_zero⟩
   -- Every solution is `u = u(0) f + d B` with `d = u(0) v + u(1) ≠ 0`.
   have hue (n : ℕ) : u n = u 0 * f n + (u 0 * v + u 1) * B n := by
-    rw [eq_contsAux_of_recurrence (fun k hk => hu k hk) n]
+    rw [eq_contsAux_of_recurrence hu n]
     simp only [hfdef, hAdef, hBdef]
     ring
   have hd0 : u 0 * v + u 1 ≠ 0 := fun h0 => hnot ⟨u 0, funext fun n => by
@@ -281,6 +288,6 @@ theorem pincherle :
   filter_upwards [hBne] with n hn
   exact div_div_div_cancel_right₀ hn _ _
 
-end NormedField
+end TopologicalField
 
 end TauCeti

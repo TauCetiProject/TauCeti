@@ -22,6 +22,14 @@ with arbitrary coefficient sequences `f` and `g`, phrased through the Casoratian
 Casoratian by `g n`, a vanishing Casoratian makes two solutions proportional, and when `g`
 vanishes nowhere a solution for large `n` extends backwards to a solution for all `n`.
 
+It also introduces the predicate `TauCeti.IsRecurrenceSolution a b y` for the three-term
+recurrence in continued-fraction form `y(n + 1) = bₙ y(n) + aₙ y(n - 1)` (`n ≥ 1`), with 1-indexed
+coefficients, and its elementary API.
+
+## Main definitions
+
+* `TauCeti.IsRecurrenceSolution a b y` — `y` solves `y(n + 1) = bₙ y(n) + aₙ y(n - 1)` (`n ≥ 1`).
+
 ## Main results
 
 * `TauCeti.casoratian_add_one_of_difference_eq_zero` — for two solutions of
@@ -34,6 +42,9 @@ vanishes nowhere a solution for large `n` extends backwards to a solution for al
 * `TauCeti.exists_difference_solution_eventuallyEq` — if `g` vanishes nowhere, a solution of
   `w(n + 2) + fₙ w(n + 1) + gₙ w(n) = 0` for large `n` agrees for large `n` with a solution for
   all `n`.
+* `TauCeti.IsRecurrenceSolution.const_mul_add_const_mul`,
+  `TauCeti.IsRecurrenceSolution.eq_zero_of_zero_of_one` — solutions form a linear space, and a
+  solution vanishing at `0` and `1` vanishes.
 -/
 
 public section
@@ -125,5 +136,51 @@ theorem exists_difference_solution_eventuallyEq {f g w : ℕ → K}
     exact ⟨w', hw', hw'v.trans hv⟩
 
 end Field
+
+/-! ### The three-term recurrence `y(n + 1) = bₙ y(n) + aₙ y(n - 1)` -/
+
+section Recurrence
+
+variable {K : Type*}
+
+/-- `y` solves the three-term recurrence `y(n + 1) = bₙ y(n) + aₙ y(n - 1)` for `n ≥ 1`. -/
+def IsRecurrenceSolution [Add K] [Mul K] (a b y : ℕ → K) : Prop :=
+  ∀ n, 1 ≤ n → y (n + 1) = b n * y n + a n * y (n - 1)
+
+/-- Unfolding `IsRecurrenceSolution`. -/
+theorem isRecurrenceSolution_iff [Add K] [Mul K] {a b y : ℕ → K} :
+    IsRecurrenceSolution a b y ↔ ∀ n, 1 ≤ n → y (n + 1) = b n * y n + a n * y (n - 1) :=
+  Iff.rfl
+
+/-- The recurrence step `y(n + 1) = bₙ y(n) + aₙ y(n - 1)` of a solution, for `n ≥ 1`. -/
+theorem IsRecurrenceSolution.eq [Add K] [Mul K] {a b y : ℕ → K} (hy : IsRecurrenceSolution a b y)
+    {n : ℕ} (hn : 1 ≤ n) : y (n + 1) = b n * y n + a n * y (n - 1) :=
+  hy n hn
+
+/-- The zero sequence solves every recurrence. -/
+@[simp]
+theorem isRecurrenceSolution_zero [NonUnitalNonAssocSemiring K] (a b : ℕ → K) :
+    IsRecurrenceSolution a b 0 :=
+  fun _ _ => by simp
+
+/-- Linear combinations of solutions are solutions. -/
+theorem IsRecurrenceSolution.const_mul_add_const_mul [CommSemiring K] {a b f u : ℕ → K}
+    (hf : IsRecurrenceSolution a b f) (hu : IsRecurrenceSolution a b u) (c d : K) :
+    IsRecurrenceSolution a b fun n => c * f n + d * u n := by
+  intro n hn
+  beta_reduce
+  rw [hf.eq hn, hu.eq hn]
+  ring
+
+/-- A solution vanishing at `0` and `1` vanishes identically. -/
+theorem IsRecurrenceSolution.eq_zero_of_zero_of_one [NonUnitalNonAssocSemiring K]
+    {a b y : ℕ → K} (hy : IsRecurrenceSolution a b y) (h0 : y 0 = 0) (h1 : y 1 = 0) : y = 0 := by
+  funext n
+  induction n using Nat.twoStepInduction with
+  | zero => exact h0
+  | one => exact h1
+  | more m ih0 ih1 => rw [hy.eq (Nat.succ_pos m), Nat.succ_sub_one, ih0, ih1]; simp
+
+end Recurrence
 
 end TauCeti
