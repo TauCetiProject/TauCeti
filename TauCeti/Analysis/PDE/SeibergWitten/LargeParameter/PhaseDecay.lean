@@ -98,18 +98,12 @@ section Modulus
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {b : E → E [⋀^Fin 1]→L[ℝ] ℝ}
   {α : E → ℂ} {x : E}
 
-/-- The derivative of `log |α|²` is `|α|⁻² d |α|²`. -/
-private theorem fderiv_log_norm_sq (hα : DifferentiableAt ℝ α x) (h₀ : α x ≠ 0) :
-    fderiv ℝ (fun y ↦ Real.log (‖α y‖ ^ 2)) x =
-      (‖α x‖ ^ 2)⁻¹ • fderiv ℝ (fun y ↦ ‖α y‖ ^ 2) x :=
-  ((hα.norm_sq ℝ).hasFDerivAt.log (by positivity)).fderiv
-
 /-- **The gradient of `log |α|²`** is at most `2 |∇_a α| / |α|`, for every connection form, where
 `α` does not vanish. -/
 theorem norm_fderiv_log_norm_sq_le_two_mul_norm_covariantDeriv_div
     (hα : DifferentiableAt ℝ α x) (h₀ : α x ≠ 0) :
     ‖fderiv ℝ (fun y ↦ Real.log (‖α y‖ ^ 2)) x‖ ≤ 2 * ‖covariantDeriv b α x‖ / ‖α x‖ := by
-  rw [fderiv_log_norm_sq hα h₀, norm_smul, norm_inv, norm_pow, norm_norm]
+  rw [fderiv.log (hα.norm_sq ℝ) (by positivity), norm_smul, norm_inv, norm_pow, norm_norm]
   calc (‖α x‖ ^ 2)⁻¹ * ‖fderiv ℝ (fun y ↦ ‖α y‖ ^ 2) x‖
       ≤ (‖α x‖ ^ 2)⁻¹ * (2 * ‖α x‖ * ‖covariantDeriv b α x‖) := by
         gcongr
@@ -165,12 +159,12 @@ theorem norm_covariantDeriv_le_norm_mul_norm_fderiv_log_norm_sq (hJ : ∀ v, ‖
   set w := conj (α x) * covariantDeriv b α x v
   -- The real part of `w` is `|α|² dℓ(v) / 2`, its imaginary part `|α|² τ(v)`.
   have hre : w.re = ‖α x‖ ^ 2 * D v / 2 := by
-    have h := fderiv_norm_sq_apply_eq_re_conj_mul_covariantDeriv (b := b) hα v
+    have h : fderiv ℝ (fun y ↦ ‖α y‖ ^ 2) x v = 2 * w.re :=
+      fderiv_norm_sq_apply_eq_re_conj_mul_covariantDeriv hα v
     have hD : D v = (‖α x‖ ^ 2)⁻¹ * fderiv ℝ (fun y ↦ ‖α y‖ ^ 2) x v := by
-      simp only [D, fderiv_log_norm_sq hα h₀, _root_.smul_apply, smul_eq_mul]
+      simp only [D, fderiv.log (hα.norm_sq ℝ) (by positivity), _root_.smul_apply, smul_eq_mul]
     rw [hD, h]
     field_simp
-    rfl
   have him : w.im = ‖α x‖ ^ 2 * covariantPhaseForm b α x (fun _ ↦ v) := by
     rw [covariantPhaseForm_apply_eq_div h₀, normSq_eq_norm_sq, mul_div_cancel₀ _ (by positivity)]
   have hDv : |D v| ≤ ‖D‖ * ‖v‖ := by
@@ -233,6 +227,26 @@ theorem norm_fderiv_log_norm_sq_le_two_mul_mul_exp (hJ : ∀ v w, ⟪J v, J w⟫
   · rw [Real.exp_log (hpos y hy)]
     exact hcθ.trans (mul_le_mul_of_nonneg_left (hθα y hy) hκ)
 
+/-- The common step of `TauCeti.SeibergWitten.norm_covariantPhaseForm_le_mul_exp` and
+`TauCeti.SeibergWitten.norm_covariantDeriv_le_mul_exp`: `α` is differentiable and nonzero at the
+centre, and `‖d log |α|²(z)‖ ≤ 2 (2 M / √θ) exp (-k (R - n c / (c² - k²)))`. -/
+private theorem norm_fderiv_log_norm_sq_le_mul_exp_of_norm_covariantDeriv_le
+    (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫)
+    (e : OrthonormalBasis ι ℝ E) {κ θ c k R M : ℝ} {z : E} (hR : 0 < R) (hθ : 0 < θ)
+    (hk : 0 ≤ k) (hkc : k < c) (hcθ : c ^ 2 ≤ κ * θ) (hα : ∀ y ∈ ball z R, ContDiffAt ℝ 2 α y)
+    (hdbar : ∀ y ∈ ball z R, covariantDBar J b α y = 0)
+    (hF : ∀ y ∈ ball z R, ∑ i, extDeriv b y ![e i, J (e i)] = κ * (‖α y‖ ^ 2 - 1))
+    (hθα : ∀ y ∈ ball z R, θ ≤ ‖α y‖ ^ 2) (hM : ∀ y ∈ ball z R, ‖covariantDeriv b α y‖ ≤ M) :
+    DifferentiableAt ℝ α z ∧ α z ≠ 0 ∧ ‖fderiv ℝ (fun y ↦ Real.log (‖α y‖ ^ 2)) z‖ ≤
+      2 * (2 * M / √θ) * Real.exp (-(k * (R - finrank ℝ E * c / (c ^ 2 - k ^ 2)))) := by
+  have hz := mem_ball_self (x := z) hR
+  have hd : ∀ y ∈ ball z R, DifferentiableAt ℝ α y := fun y hy ↦
+    (hα y hy).differentiableAt (by norm_num)
+  exact ⟨hd z hz, fun h ↦ by simpa [h] using hθ.trans_le (hθα z hz),
+    norm_fderiv_log_norm_sq_le_two_mul_mul_exp hJ e hR hθ hk hkc hcθ hα hdbar hF hθα
+      fun y hy ↦ norm_fderiv_log_norm_sq_le_of_norm_covariantDeriv_le hθ (hd y hy) (hθα y hy)
+        (hM y hy)⟩
+
 /-- **Interior decay of the phase form for the flat vortex equations.** Let `J` be orthogonal,
 `(eᵢ)` an orthonormal basis, and let `(b, α)` solve the flat vortex equations
 `∂bar_a α = 0`, `∑ᵢ db(eᵢ, J eᵢ) = κ (|α|² - 1)` on the ball of radius `R > 0` about `z`, with
@@ -249,17 +263,11 @@ theorem norm_covariantPhaseForm_le_mul_exp (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v,
     (hθα : ∀ y ∈ ball z R, θ ≤ ‖α y‖ ^ 2) (hM : ∀ y ∈ ball z R, ‖covariantDeriv b α y‖ ≤ M) :
     ‖covariantPhaseForm b α z‖ ≤
       2 * M / √θ * Real.exp (-(k * (R - finrank ℝ E * c / (c ^ 2 - k ^ 2)))) := by
-  have hz := mem_ball_self (x := z) hR
-  have hd : ∀ y ∈ ball z R, DifferentiableAt ℝ α y := fun y hy ↦
-    (hα y hy).differentiableAt (by norm_num)
-  have hne : α z ≠ 0 := fun h ↦ by simpa [h] using hθ.trans_le (hθα z hz)
-  have h := norm_fderiv_log_norm_sq_le_two_mul_mul_exp hJ e hR hθ hk hkc hcθ hα hdbar hF hθα
-    fun y hy ↦ norm_fderiv_log_norm_sq_le_of_norm_covariantDeriv_le hθ (hd y hy) (hθα y hy)
-      (hM y hy)
+  obtain ⟨hd, hne, h⟩ := norm_fderiv_log_norm_sq_le_mul_exp_of_norm_covariantDeriv_le hJ e hR hθ
+    hk hkc hcθ hα hdbar hF hθα hM
   calc ‖covariantPhaseForm b α z‖ ≤ ‖fderiv ℝ (fun y ↦ Real.log (‖α y‖ ^ 2)) z‖ / 2 :=
         norm_covariantPhaseForm_le_norm_fderiv_log_norm_sq_div_two
-          (AlmostComplexStructure.norm_apply hJ)
-          (hd z hz) hne (hdbar z hz)
+          (AlmostComplexStructure.norm_apply hJ) hd hne (hdbar z (mem_ball_self hR))
     _ ≤ _ := by linarith
 
 /-- **Interior decay of the covariant derivative for the flat vortex equations.** Under the
@@ -274,17 +282,11 @@ theorem norm_covariantDeriv_le_mul_exp (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w�
     (hθα : ∀ y ∈ ball z R, θ ≤ ‖α y‖ ^ 2) (hM : ∀ y ∈ ball z R, ‖covariantDeriv b α y‖ ≤ M) :
     ‖covariantDeriv b α z‖ ≤
       4 * M / √θ * ‖α z‖ * Real.exp (-(k * (R - finrank ℝ E * c / (c ^ 2 - k ^ 2)))) := by
-  have hz := mem_ball_self (x := z) hR
-  have hd : ∀ y ∈ ball z R, DifferentiableAt ℝ α y := fun y hy ↦
-    (hα y hy).differentiableAt (by norm_num)
-  have hne : α z ≠ 0 := fun h ↦ by simpa [h] using hθ.trans_le (hθα z hz)
-  have h := norm_fderiv_log_norm_sq_le_two_mul_mul_exp hJ e hR hθ hk hkc hcθ hα hdbar hF hθα
-    fun y hy ↦ norm_fderiv_log_norm_sq_le_of_norm_covariantDeriv_le hθ (hd y hy) (hθα y hy)
-      (hM y hy)
+  obtain ⟨hd, hne, h⟩ := norm_fderiv_log_norm_sq_le_mul_exp_of_norm_covariantDeriv_le hJ e hR hθ
+    hk hkc hcθ hα hdbar hF hθα hM
   calc ‖covariantDeriv b α z‖ ≤ ‖α z‖ * ‖fderiv ℝ (fun y ↦ Real.log (‖α y‖ ^ 2)) z‖ :=
         norm_covariantDeriv_le_norm_mul_norm_fderiv_log_norm_sq
-          (AlmostComplexStructure.norm_apply hJ)
-          (hd z hz) hne (hdbar z hz)
+          (AlmostComplexStructure.norm_apply hJ) hd hne (hdbar z (mem_ball_self hR))
     _ ≤ ‖α z‖ * (2 * (2 * M / √θ) *
           Real.exp (-(k * (R - finrank ℝ E * c / (c ^ 2 - k ^ 2))))) := by gcongr
     _ = _ := by ring
@@ -311,25 +313,30 @@ variable {Q : QuadraticForm ℝ V} {o : Orientation ℝ V (Fin 4)}
   {b : V → V [⋀^Fin 1]→L[ℝ] ℝ} {α : V → ℂ} {r : ℝ}
 
 include hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁ in
-/-- A flat limit solves the flat vortex equations with coupling `r / 2` on an open set. -/
-private theorem covariantDBar_eq_zero_and_sum_extDeriv_eq_of_add_hodgeStar_eq (hr : 0 ≤ r)
-    {U : Set V} (hD : ∀ y ∈ U, ∑ k, covariantDeriv b α y (e k) • ρ (ι Q (e k)) u₀ = 0)
+/-- A flat limit solves the flat vortex equations with coupling `r / 2`, for the orthogonal `J`,
+on every ball inside the open set `U` where it is defined. -/
+private theorem flatVortex_on_ball_of_add_hodgeStar_eq (hr : 0 ≤ r) {U : Set V} (hU : IsOpen U)
+    (hα : ContDiffOn ℝ 2 α U)
+    (hD : ∀ y ∈ U, ∑ k, covariantDeriv b α y (e k) • ρ (ι Q (e k)) u₀ = 0)
     (hF : ∀ y ∈ U, (alternatingFormEquiv V 2).symm (-extDeriv b y) +
         o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv b y)) =
       (r / 4) • J.kahlerForm -
         (quadraticTwoForm o ρ hkl (((√r : ℝ) : ℂ) • (α y • u₀)) : ⋀[ℝ]^2 V))
-    {y : V} (hy : y ∈ U) :
-    covariantDBar J b α y = 0 ∧
-      ∑ i, extDeriv b y ![e i, J (e i)] = r / 2 * (‖α y‖ ^ 2 - 1) := by
+    {z : V} {R : ℝ} (hzU : ball z R ⊆ U) :
+    Nontrivial V ∧ (∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫) ∧ (∀ y ∈ ball z R, ContDiffAt ℝ 2 α y) ∧
+      (∀ y ∈ ball z R, covariantDBar J b α y = 0) ∧
+      ∀ y ∈ ball z R, ∑ i, extDeriv b y ![e i, J (e i)] = r / 2 * (‖α y‖ ^ 2 - 1) := by
   have hJ := AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃
   have hu₀' : (u₀ : W) ≠ 0 := by
     have hu : u₀ ≠ 0 := by
       rintro rfl
       simp at hu₀₁
     simpa using hu
-  exact ⟨(sum_covariantDeriv_smul_ι_apply_eq_zero_iff hQ hJ hu₀ hu₀' b α y).1 (hD y hy),
-    sum_extDeriv_apply_eq_of_add_hodgeStar_eq_sub_quadraticTwoForm hkl he h₀ h₂₃ hQ h₂ hρ hu₀
-      hu₀₁ e hr (hF y hy)⟩
+  exact ⟨Module.nontrivial_of_finrank_eq_succ (Fact.out : finrank ℝ V = 4), hJ,
+    fun y hy ↦ hα.contDiffAt (hU.mem_nhds (hzU hy)),
+    fun y hy ↦ (sum_covariantDeriv_smul_ι_apply_eq_zero_iff hQ hJ hu₀ hu₀' b α y).1 (hD y (hzU hy)),
+    fun y hy ↦ sum_extDeriv_apply_eq_of_add_hodgeStar_eq_sub_quadraticTwoForm hkl he h₀ h₂₃ hQ
+      h₂ hρ hu₀ hu₀₁ e hr (hF y (hzU hy))⟩
 
 include hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁ in
 /-- **Exponential decay of the phase form of a flat limit.** Let `0 ≤ r` and let `(b, α u₀)`
@@ -352,14 +359,9 @@ theorem norm_covariantPhaseForm_le_mul_exp_of_add_hodgeStar_eq (hr : 0 ≤ r) {U
     (hM : ∀ y ∈ ball z R, ‖covariantDeriv b α y‖ ≤ M) :
     ‖covariantPhaseForm b α z‖ ≤
       2 * M / √θ * Real.exp (-(k * (R - 4 * c / (c ^ 2 - k ^ 2)))) := by
-  have : Nontrivial V := Module.nontrivial_of_finrank_eq_succ (Fact.out : finrank ℝ V = 4)
-  have hJ := AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃
-  have hsol := fun y (hy : y ∈ ball z R) ↦
-    covariantDBar_eq_zero_and_sum_extDeriv_eq_of_add_hodgeStar_eq hQ hkl he h₀ h₂₃ h₂ hρ hu₀
-      hu₀₁ hr hD hF (hzU hy)
-  have h := norm_covariantPhaseForm_le_mul_exp hJ e hR hθ hk hkc hcθ
-    (fun y hy ↦ hα.contDiffAt (hU.mem_nhds (hzU hy))) (fun y hy ↦ (hsol y hy).1)
-    (fun y hy ↦ (hsol y hy).2) hθα hM
+  obtain ⟨_, hJ, hα', hdbar, hF'⟩ := flatVortex_on_ball_of_add_hodgeStar_eq hQ hkl he h₀ h₂₃ h₂
+    hρ hu₀ hu₀₁ hr hU hα hD hF hzU
+  have h := norm_covariantPhaseForm_le_mul_exp hJ e hR hθ hk hkc hcθ hα' hdbar hF' hθα hM
   rw [Fact.out (p := finrank ℝ V = 4)] at h
   exact_mod_cast h
 
@@ -380,14 +382,9 @@ theorem norm_covariantDeriv_le_mul_exp_of_add_hodgeStar_eq (hr : 0 ≤ r) {U : S
     (hM : ∀ y ∈ ball z R, ‖covariantDeriv b α y‖ ≤ M) :
     ‖covariantDeriv b α z‖ ≤
       4 * M / √θ * ‖α z‖ * Real.exp (-(k * (R - 4 * c / (c ^ 2 - k ^ 2)))) := by
-  have : Nontrivial V := Module.nontrivial_of_finrank_eq_succ (Fact.out : finrank ℝ V = 4)
-  have hJ := AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃
-  have hsol := fun y (hy : y ∈ ball z R) ↦
-    covariantDBar_eq_zero_and_sum_extDeriv_eq_of_add_hodgeStar_eq hQ hkl he h₀ h₂₃ h₂ hρ hu₀
-      hu₀₁ hr hD hF (hzU hy)
-  have h := norm_covariantDeriv_le_mul_exp hJ e hR hθ hk hkc hcθ
-    (fun y hy ↦ hα.contDiffAt (hU.mem_nhds (hzU hy))) (fun y hy ↦ (hsol y hy).1)
-    (fun y hy ↦ (hsol y hy).2) hθα hM
+  obtain ⟨_, hJ, hα', hdbar, hF'⟩ := flatVortex_on_ball_of_add_hodgeStar_eq hQ hkl he h₀ h₂₃ h₂
+    hρ hu₀ hu₀₁ hr hU hα hD hF hzU
+  have h := norm_covariantDeriv_le_mul_exp hJ e hR hθ hk hkc hcθ hα' hdbar hF' hθα hM
   rw [Fact.out (p := finrank ℝ V = 4)] at h
   exact_mod_cast h
 

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.DerivativeDecay
 import Mathlib.Analysis.Calculus.MeanValue
-import TauCeti.Analysis.SpecialFunctions.Log.MulLog
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 /-!
 # Interior decay of solutions of `Δ ℓ = κ (exp ℓ - 1)` and of their gradients
@@ -43,8 +43,6 @@ derivative of `ℓ` nor a commutation of `Δ` with derivatives.
 
 ## Main results
 
-* `TauCeti.exists_le_and_mul_sub_eq_mul_exp_sub_exp`: the difference quotient of `κ exp` is at
-  least `c²` when `κ exp a, κ exp b ≥ c²`.
 * `TauCeti.abs_sub_le_two_mul_mul_exp_of_laplacian_eq_exp_sub_one`: two solutions of
   `Δ ℓ = κ (exp ℓ - 1)` on a ball, within `M` of each other on its boundary sphere, are within
   `2 M exp (-k (R - n c / (c² - k²)))` of each other at its centre.
@@ -66,25 +64,6 @@ noncomputable section
 namespace TauCeti
 
 open Filter Metric Set Topology InnerProductSpace Laplacian
-
-/-- **The difference quotient of `κ exp`.** If `c² ≤ κ exp a` and `c² ≤ κ exp b`, then
-`κ (exp a - exp b) = V (a - b)` for some `V ≥ c²`. -/
-theorem exists_le_and_mul_sub_eq_mul_exp_sub_exp {κ c a b : ℝ} (ha : c ^ 2 ≤ κ * Real.exp a)
-    (hb : c ^ 2 ≤ κ * Real.exp b) :
-    ∃ V, c ^ 2 ≤ V ∧ V * (a - b) = κ * (Real.exp a - Real.exp b) := by
-  rcases eq_or_ne a b with rfl | hab
-  · exact ⟨c ^ 2, le_rfl, by simp⟩
-  refine ⟨κ * ((Real.exp a - Real.exp b) / (a - b)), ?_, by field_simp [sub_ne_zero.2 hab]⟩
-  have hκ : 0 ≤ κ := nonneg_of_mul_nonneg_left ((sq_nonneg c).trans ha) (Real.exp_pos _)
-  -- The quotient lies above the smaller of `exp a` and `exp b`.
-  have hq := Real.le_sub_div_log_sub_log (Real.exp_pos a) (Real.exp_pos b)
-    (min_le_left (Real.exp a) (Real.exp b)) (min_le_right _ _)
-    (by rwa [Real.log_exp, Real.log_exp, sub_ne_zero])
-  rw [Real.log_exp, Real.log_exp] at hq
-  calc c ^ 2 ≤ κ * min (Real.exp a) (Real.exp b) := by
-        rw [mul_min_of_nonneg _ _ hκ]
-        exact le_min ha hb
-    _ ≤ _ := mul_le_mul_of_nonneg_left hq hκ
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [Nontrivial E]
