@@ -100,14 +100,14 @@ theorem toLin_equiv_mem_orthogonalGroup_iff (γ : SL(2, R)) :
       simp
     have hw : (γ 1 1 * x - γ 0 1 * y) • e 0 + (-γ 1 0 * x + γ 0 0 * y) • e 1 =
         ((SpecialLinearGroup.toLin_equiv e γ⁻¹ : M ≃ₗ[R] M) : M → M) (x • e 0 + y • e 1) := by
-      rw [← LinearEquiv.coe_coe, SpecialLinearGroup.toLin_equiv.toLinearMap_eq, hinv]
+      rw [← LinearEquiv.coe_toLinearMap, SpecialLinearGroup.toLin_equiv.toLinearMap_eq, hinv]
       congr 2
       ring
     rw [TauCeti.BinaryQuadraticForm.eval_smul, eval_toBinaryQuadraticForm,
       eval_toBinaryQuadraticForm, hw, ← h, hu]
   · intro h v
     obtain ⟨x, y, rfl⟩ : ∃ x y : R, x • e 0 + y • e 1 = v := ⟨_, _, (hv v).symm⟩
-    rw [← LinearEquiv.coe_coe, SpecialLinearGroup.toLin_equiv.toLinearMap_eq,
+    rw [← LinearEquiv.coe_toLinearMap, SpecialLinearGroup.toLin_equiv.toLinearMap_eq,
       Matrix.toLin_apply_fin_two, ← eval_toBinaryQuadraticForm,
       ← eval_toBinaryQuadraticForm,
       ← TauCeti.BinaryQuadraticForm.eval_smul_apply γ (Q.toBinaryQuadraticForm e) x y, h]

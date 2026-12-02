@@ -737,9 +737,10 @@ def matchedSummandAlgEquiv :
     rw [sum_matchedSummandOne_mul y.property] at h
     rw [← mul_assoc, h]
   map_add' x y := funext fun k ↦ Subtype.ext (mul_add _ _ _)
-  commutes' r := funext fun k ↦ Subtype.ext <| by
-    simp [Algebra.algebraMap_eq_smul_one,
-      mul_matchedOne_of_mem_matchedSubalgebra (matchedSummandOne_mem_matchedSummand M k).1]
+  map_smul' r x := funext fun k ↦ Subtype.ext <| by
+    -- `dsimp only` projects the values out of the anonymous constructors above.
+    dsimp only
+    simp
 
 /-- The component of `x` with `k` strands is `matchedSummandOne R M k * x`. -/
 @[simp]

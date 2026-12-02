@@ -280,7 +280,7 @@ theorem Hom.ind_apply_val {D₁' : WeilDeligneParameter E W' V' deg' (q ^ f)}
     (F : coindV ι D₁'.r) (w : W) :
     ((φ.ind hι : Hom (D₁'.ind ι f hf hq hι) (D₂'.ind ι f hf hq hι)) F).val w =
       φ (F.val w) :=
-  coindMap_coe_apply_apply ι D₁'.r D₂'.r φ.toIntertwiningMap F w
+  coe_coindMap_apply_apply ι D₁'.r D₂'.r φ.toIntertwiningMap F w
 
 /-- Induction preserves identities. -/
 @[simp]

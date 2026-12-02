@@ -448,6 +448,15 @@ theorem twistedDifferential_mem_twistedTotalGrading (hdM : LinearMap.IsHomogeneo
     twistedDifferential m.m ℳ dM f ∈ twistedTotalGrading ℳ ind (n + 1) :=
   TauCeti.twistedDifferential_mem_twistedTotalGrading m.m dM m.mem_graded hdM hf
 
+omit [GradedAlgebra 𝒜] [SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece ℳ]
+  in
+/-- On at most one generator the twisted differential of a twisting cocycle is the differential of
+the coefficients, applied pointwise. -/
+theorem twistedDifferential_of_subsingleton [Subsingleton P] (g : P → M) :
+    twistedDifferential m.m ℳ dM g = fun p ↦ dM (g p) := by
+  funext p
+  simp [twistedDifferential_apply, m_eq_zero_of_subsingleton]
+
 end Homogeneity
 
 variable [AddCommGroup M] [Module R M] [Module Aᵐᵒᵖ M] [IsScalarTower R Aᵐᵒᵖ M]

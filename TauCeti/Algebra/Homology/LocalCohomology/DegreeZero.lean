@@ -16,11 +16,11 @@ import TauCeti.Algebra.Module.Torsion.QuotientLinearMap
 # Local cohomology in degree zero
 
 Mathlib defines the local cohomology module `H^i_J(M) = (localCohomology J i).obj M` of a module
-`M` over a commutative ring `R` as the colimit over `n` of `Extⁱ(R ⧸ Jⁿ, M)`, where `Ext` is the
-left derived functor `Ext R (ModuleCat R) i` of `Hom(-, M)`. This file computes the degree-zero
-group for an arbitrary commutative ring: `H⁰_J(M)` is the `J`-power torsion of `M`, the union of
-the annihilators `{m | Jⁿ m = 0}` of the powers of `J`, which is Mathlib's `J`-primary component
-`Ideal.primaryComponent M J`.
+`M` over a commutative ring `R` as the colimit over `n` of the `R`-modules `Extⁱ(R ⧸ Jⁿ, M)`, the
+values of the functor `CategoryTheory.Abelian.linearExtFunctor R (ModuleCat R) i`. This file
+computes the degree-zero group for an arbitrary commutative ring: `H⁰_J(M)` is the `J`-power
+torsion of `M`, the union of the annihilators `{m | Jⁿ m = 0}` of the powers of `J`, which is
+Mathlib's `J`-primary component `Ideal.primaryComponent M J`.
 
 The comparison is the canonical map `localCohomology.degreeZeroToModule J M : H⁰_J(M) ⟶ M`.
 On the term of index `n` of the colimit it identifies `Ext⁰(R ⧸ Jⁿ, M)` with `Hom(R ⧸ Jⁿ, M)`
@@ -87,7 +87,7 @@ private theorem evalOne_injective : Function.Injective (evalOne M I) :=
 
 private theorem range_evalOne :
     Set.range (evalOne M I) = Submodule.torsionBySet R M (I : Set R) := by
-  simp only [evalOne, ModuleCat.hom_ofHom, LinearMap.coe_comp, LinearEquiv.coe_coe,
+  simp only [evalOne, ModuleCat.hom_ofHom, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
     Submodule.coe_subtype]
   rw [((I.quotientLinearMapEquivTorsionBySet M).surjective.comp
     ModuleCat.homLinearEquiv.surjective).range_comp, Subtype.range_coe]
@@ -127,11 +127,10 @@ private noncomputable def degreeZeroCocone :
     Cocone (diagram (idealPowersDiagram J) 0 ⋙ (evaluation _ _).obj M) where
   pt := M
   ι :=
-    { app t := (extZeroIso _ M).hom ≫ evalOne M _
-      naturality t t' w := by
-        dsimp
-        rw [Category.comp_id, extZeroIso_hom_naturality_left_assoc]
-        exact (extZeroIso _ M).hom ≫= evalOne_precomp M _ _ }
+    { app _ := (extZeroIso _ M).hom ≫ evalOne M _
+      naturality _ _ _ :=
+        (extZeroIso_hom_naturality_left_assoc _ M _).trans
+          (((extZeroIso _ M).hom ≫= evalOne_precomp M _ _).trans (Category.comp_id _).symm) }
 
 /-- The leg of `degreeZeroCocone` of index `n` is injective. -/
 private theorem degreeZeroCocone_ι_app_injective (t : ℕᵒᵖᵒᵖ) :

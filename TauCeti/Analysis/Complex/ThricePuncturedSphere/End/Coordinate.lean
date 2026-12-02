@@ -66,8 +66,10 @@ increase with `R` and exhaust `S` (`TauCeti.ThricePuncturedSphere.truncation_mon
 `TauCeti.ThricePuncturedSphere.iUnion_truncation`), so integrals over `S` are their limits as
 `R → ∞`. Every compact subset of `S` already lies in the interior of one truncation
 (`TauCeti.ThricePuncturedSphere.exists_subset_interior_truncation`), so the interiors of the
-truncations form an exhaustion of `S` by open sets with compact closures, on which local statements
-about maps on `S` can be assembled.
+truncations at heights tending to infinity eventually contain it
+(`TauCeti.ThricePuncturedSphere.eventually_subset_interior_truncation`). They form an exhaustion
+of `S` by open sets with compact closures, on which local statements about maps on `S` can be
+assembled.
 
 Moving the end at `0` by `w ↦ (w - c) / a` gives an input end with center `c` and scale `a`.
 For a family of such ends with separated discs, a point of one disc lies off the support discs of
@@ -442,14 +444,20 @@ theorem exp_neg_two_pi_div_two_le_norm_sub_endCenter {q r : Puncture} (hq : q �
   linarith [one_sub_norm_sub_endCenter_le hq hr hrq w,
     Real.exp_le_one_iff.2 (by linarith [Real.pi_pos] : -(2 * π) ≤ 0)]
 
-/-- **The part `s > 0` of a positive end lies in the disc `‖w‖ ≤ 2 exp (2π)`.** -/
-theorem norm_le_two_mul_exp_of_re_endCoord_pos {q : Puncture} (hq : q ≠ inf) {w : ℂ}
-    (h : 0 < (q.endCoord w).re) : ‖w‖ ≤ 2 * Real.exp (2 * π) := by
+/-- **The part `s > 0` of a positive end lies in the disc `‖w‖ < 3/2`.** -/
+theorem norm_lt_three_halves_of_re_endCoord_pos {q : Puncture} (hq : q ≠ inf) {w : ℂ}
+    (h : 0 < (q.endCoord w).re) : ‖w‖ < 3 / 2 := by
   have hlt : ‖w - q.endCenter‖ < 1 / 2 :=
     not_le.1 fun h' => (not_le.2 h) (re_endCoord_nonpos_of_le_norm_sub_endCenter hq h')
   have h₁ := norm_add_le (w - q.endCenter) q.endCenter
   rw [sub_add_cancel] at h₁
-  linarith [norm_endCenter_le_one q, Real.one_le_exp (by positivity : 0 ≤ 2 * π)]
+  linarith [norm_endCenter_le_one q]
+
+/-- **The part `s > 0` of a positive end lies in the disc `‖w‖ ≤ 2 exp (2π)`.** -/
+theorem norm_le_two_mul_exp_of_re_endCoord_pos {q : Puncture} (hq : q ≠ inf) {w : ℂ}
+    (h : 0 < (q.endCoord w).re) : ‖w‖ ≤ 2 * Real.exp (2 * π) := by
+  linarith [norm_lt_three_halves_of_re_endCoord_pos hq h,
+    Real.one_le_exp (by positivity : 0 ≤ 2 * π)]
 
 /-- Off the disc `‖w‖ < exp (-2π) / 2`, the longitudinal coordinate of the end at `0` is at most
 `1`. -/
@@ -1080,6 +1088,15 @@ theorem exists_subset_interior_truncation {C : Set ℂ} (hC : IsCompact C)
   obtain ⟨n, hn⟩ := hC.elim_directed_cover _ (fun _ => isOpen_interior) hcover
     (Monotone.directed_le fun _ _ h => interior_mono (truncation_mono (Nat.cast_le.2 h)))
   exact ⟨n, hn⟩
+
+/-- As the heights `T i` tend to infinity, the interiors of the truncations `S_{T i}` eventually
+contain every compact subset of the thrice-punctured sphere `S`. -/
+theorem eventually_subset_interior_truncation {ι : Type*} {l : Filter ι} {T : ι → ℝ}
+    (hT : Filter.Tendsto T l Filter.atTop) {C : Set ℂ} (hC : IsCompact C)
+    (hCS : C ⊆ {w : ℂ | w ≠ 0 ∧ w ≠ 1}) : ∀ᶠ i in l, C ⊆ interior (truncation (T i)) := by
+  obtain ⟨R, hR⟩ := exists_subset_interior_truncation hC hCS
+  filter_upwards [hT.eventually_ge_atTop R] with i hi
+  exact hR.trans (interior_mono (truncation_mono hi))
 
 /-! ### Moving input ends
 
