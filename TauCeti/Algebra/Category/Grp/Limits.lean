@@ -94,14 +94,15 @@ theorem existsUnique_sections_iff {A B Q : J ⥤ GrpCat.{u}} {i : A ⟶ B} {π :
     (hi : ∀ j, Function.Injective (i.app j))
     (hker : ∀ j, (i.app j).hom.range = (π.app j).hom.ker)
     (b : (B ⋙ forget GrpCat).sections) :
-    (∃! a : (A ⋙ forget GrpCat).sections, ∀ j, i.app j (a.val j) = b.val j) ↔
-      ∀ j, π.app j (b.val j) = 1 := by
-  refine ⟨fun ⟨a, ha, _⟩ j ↦ ha j ▸ (hker j).le ⟨a.val j, rfl⟩, fun hb ↦ ?_⟩
-  choose a ha using fun j ↦ (hker j).ge (hb j)
-  refine ⟨⟨a, fun {j k} f ↦ hi k ?_⟩, ha, fun a' ha' ↦ ?_⟩
+    (∃! a : (A ⋙ forget GrpCat).sections, sectionsMap i a = b) ↔ sectionsMap π b = 1 := by
+  refine ⟨?_, fun hb ↦ ?_⟩
+  · rintro ⟨a, rfl, -⟩
+    exact Subtype.ext (funext fun j ↦ (hker j).le ⟨a.val j, rfl⟩)
+  choose a ha using fun j ↦ (hker j).ge (congrArg (fun s ↦ s.val j) hb)
+  refine ⟨⟨a, fun {j k} f ↦ hi k ?_⟩, Subtype.ext (funext ha), fun a' ha' ↦ ?_⟩
   · -- `i` commutes with the transition maps, and `b` is compatible.
     exact (NatTrans.naturality_apply i f (a j)).trans
       ((congrArg _ (ha j)).trans ((b.property f).trans (ha k).symm))
-  · exact Subtype.ext (funext fun j ↦ hi j ((ha' j).trans (ha j).symm))
+  · exact Subtype.ext (funext fun j ↦ hi j ((congrArg (fun s ↦ s.val j) ha').trans (ha j).symm))
 
 end GrpCat

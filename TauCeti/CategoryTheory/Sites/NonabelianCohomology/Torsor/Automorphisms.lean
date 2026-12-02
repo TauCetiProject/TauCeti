@@ -58,32 +58,34 @@ def translation : (G.obj ⋙ forget GrpCat).sections →* Aut P where
   map_one' := by ext U p; simp [translationHom]
   map_mul' s t := by ext U p; simp [translationHom, mul_smul]
 
+/-- The arrow underlying the automorphism `P.translation s` is positive translation by `s`. -/
 @[simp]
+lemma translation_asIso_hom (s : (G.obj ⋙ forget GrpCat).sections) :
+    (P.translation s).asIso.hom = P.translationHom s := (rfl)
+
 lemma translation_hom_app (s : (G.obj ⋙ forget GrpCat).sections) (U : Cᵒᵖ)
     (p : P.sheaf.obj.obj U) : (P.translation s).asIso.hom.hom.hom.app U p =
-      GrpCat.sectionsπMonoidHom G.obj U s • p := (rfl)
+      GrpCat.sectionsπMonoidHom G.obj U s • p := by
+  rw [translation_asIso_hom, translationHom_hom_app]
 
 omit [∀ U, IsMulCommutative (G.obj.obj U)] in
-/-- The unique displacement taking a local section `p` to its image under `f`. -/
+/-- The displacement of a local section `p` under `f`: the difference of `f p` and `p`. -/
 def displacement (f : P ⟶ P) (U : Cᵒᵖ) (p : P.sheaf.obj.obj U) : G.obj.obj U :=
-  (MulAction.exists_smul_eq (G.obj.obj U) p (f.hom.hom.app U p)).choose
+  P.difference (f.hom.hom.app U p) p
 
 omit [∀ U, IsMulCommutative (G.obj.obj U)] in
 /-- The displacement acts by positive translation. -/
 @[simp]
 lemma displacement_smul (f : P ⟶ P) (U : Cᵒᵖ) (p : P.sheaf.obj.obj U) :
     P.displacement f U p • p = f.hom.hom.app U p :=
-  (MulAction.exists_smul_eq (G.obj.obj U) p (f.hom.hom.app U p)).choose_spec
+  P.difference_smul _ p
 
 omit [∀ U, IsMulCommutative (G.obj.obj U)] in
 /-- Displacement commutes with restriction. -/
 @[simp]
 lemma map_displacement (f : P ⟶ P) {U V : Cᵒᵖ} (a : U ⟶ V) (p : P.sheaf.obj.obj U) :
     G.obj.map a (P.displacement f U p) = P.displacement f V (P.sheaf.obj.map a p) := by
-  apply P.smul_left_injective (P.sheaf.obj.map a p)
-  dsimp only
-  rw [← P.map_smul, displacement_smul, displacement_smul]
-  exact (NatTrans.naturality_apply f.hom.hom a p).symm
+  rw [displacement, displacement, map_difference, NatTrans.naturality_apply]
 
 /-- Equivariance and commutativity make the displacement independent of a local section. -/
 @[simp]

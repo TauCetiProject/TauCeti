@@ -30,6 +30,8 @@ relative to a fixed family of objects; here no covering is chosen.
 
 * `CategoryTheory.Sheaf.Torsor G`: a `G`-torsor; the action is objectwise and compatible with
   restriction, the local nonemptiness is phrased with Mathlib's `GrothendieckTopology.CoversTop`.
+* `CategoryTheory.Sheaf.Torsor.difference`: the section of `G` carrying one section of a torsor
+  to another.
 * `CategoryTheory.Sheaf.Torsor.isIso_hom`: a morphism of `G`-torsors is an isomorphism of
   sheaves, so the category of `G`-torsors is a groupoid.
 * `CategoryTheory.Sheaf.Torsor.trivial G`: the trivial torsor, `G` acting on itself by left
@@ -103,6 +105,31 @@ variable {U} in
 lemma smul_left_injective (p : P.sheaf.obj.obj U) :
     Function.Injective fun g : G.obj.obj U ↦ g • p := fun g h hgh ↦
   (Prod.ext_iff.1 (@(P.bijective U).1 (g, p) (h, p) (Prod.ext hgh rfl))).1
+
+variable {U}
+
+/-- The difference of two sections `p` and `q` of a torsor over the same object: the unique section
+of the structure group carrying `q` to `p`. -/
+noncomputable def difference (p q : P.sheaf.obj.obj U) : G.obj.obj U :=
+  (MulAction.exists_smul_eq (G.obj.obj U) q p).choose
+
+/-- The difference of `p` and `q` carries `q` to `p`. -/
+@[simp]
+lemma difference_smul (p q : P.sheaf.obj.obj U) : P.difference p q • q = p :=
+  (MulAction.exists_smul_eq (G.obj.obj U) q p).choose_spec
+
+/-- The difference of `p` and `q` is characterized by carrying `q` to `p`. -/
+lemma difference_eq_iff {p q : P.sheaf.obj.obj U} {g : G.obj.obj U} :
+    P.difference p q = g ↔ g • q = p :=
+  ⟨fun h ↦ h ▸ P.difference_smul p q,
+    fun h ↦ P.smul_left_injective q ((P.difference_smul p q).trans h.symm)⟩
+
+/-- Differences commute with restriction. -/
+@[simp]
+lemma map_difference {V : Cᵒᵖ} (f : U ⟶ V) (p q : P.sheaf.obj.obj U) :
+    G.obj.map f (P.difference p q) =
+      P.difference (P.sheaf.obj.map f p) (P.sheaf.obj.map f q) :=
+  (P.difference_eq_iff.2 (by rw [← P.map_smul, difference_smul])).symm
 
 end Action
 
