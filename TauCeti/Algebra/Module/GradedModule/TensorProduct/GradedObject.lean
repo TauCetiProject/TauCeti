@@ -164,6 +164,7 @@ theorem tensorProductGradedObjectIso_inv_tmul (G : InternalGrading R M ℤ)
 
 /-- The comparison `tensorProductGradedObjectIso` intertwines the native tensor of two
 degree-zero maps with the degreewise restriction of `TensorProduct.map`. -/
+@[reassoc]
 theorem tensorProductGradedObjectIso_natural {M' N' : Type u}
     [AddCommGroup M'] [Module R M'] [AddCommGroup N'] [Module R N']
     (G : InternalGrading R M ℤ) (H : InternalGrading R N ℤ)
