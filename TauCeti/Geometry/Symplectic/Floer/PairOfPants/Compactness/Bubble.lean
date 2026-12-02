@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Regulari
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Concentration
 import TauCeti.Geometry.Symplectic.Floer.Chart
 import TauCeti.MeasureTheory.Integral.EnergyConcentration
-import TauCeti.Topology.MetricSpace.SeparatedBalls
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Manifold
 
 /-!
 # A bubble at every bubbling point of Floer pairs of pants in a closed manifold
@@ -38,7 +38,14 @@ closed disc about each point of the open domain `S`
 The pair of pants is not compact, but each such disc is, so the structures are uniformly tame and
 the Hamiltonian vector fields bounded there; the quantum of the disc about `z` depends only on the
 frozen structure `J(z, ·)`. The upper bound by the mass is
-`TauCeti.le_ofReal_of_tendsto_setIntegral_ball`.
+`le_ofReal_of_tendsto_setIntegral_floerEnergyDensity_ball`, in the same namespace.
+
+On a truncation `S_R` of the pair of pants, which is compact, the bubble at an energy concentration
+point applies directly, with the quanta fixed on `S_R`: every point of an open `Ω ⊆ S_R` at which
+energy concentrates along Floer pairs of pants on `Ω` carries a bubble whose area is at most the
+mass lost there (`exists_pos_forall_exists_rescale_lintegral_eval₂_le_of_subset_truncation`, in
+the same namespace). It serves the pieces of the long-neck ends, on which only a truncation is
+fixed.
 
 The bubbles are planes. Extending them to spheres of `M` needs the removal of their singularity
 at infinity for manifold targets, which is not proved here, and neither is the breaking of Floer
@@ -219,11 +226,101 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_subseq_off_finset_
     hbub hδ (fun n ↦ (hu (φ n)).mono hballS) (fun n y hy ↦ hfl (φ n) y (hballS hy))
       (forall_eventually_le_setIntegral_ball_inter_of_subset isOpen_ball (mem_ball_self hr0)
         hballS (fun n ↦ hint (φ n)) (fun n ↦ hρ0 (φ n)) (hconc z hz))
-  refine ⟨ψ, c', ε, w, hψ, hε, hc', hε0, hwconv, hw, hhol, hκw, ?_⟩
   -- The area of the bubble is at most the mass lost at `z`.
-  obtain ⟨r₀, hr₀, -, hr₀S⟩ :=
-    exists_pos_ball_subset_and_ball_sdiff_singleton_subset_sdiff hS Z.finite_toSet hzS
-  exact le_ofReal_of_tendsto_setIntegral_ball hS hzS hr₀ (hint_v.mono_set hr₀S)
-    (fun n ↦ hint _) (fun n ↦ hρ0 _) ((hm z hz).mono fun ρ h ↦ h.comp hψ.tendsto_atTop) hwle
+  exact ⟨ψ, c', ε, w, hψ, hε, hc', hε0, hwconv, hw, hhol, hκw,
+    le_ofReal_of_tendsto_setIntegral_floerEnergyDensity_ball hω hS hzS hint_v hJt
+      (fun n ↦ hint _) (fun n ↦ hfl _) ((hm z hz).mono fun ρ h ↦ h.comp hψ.tendsto_atTop) hwle⟩
+
+/-- **Bubbles of Floer pairs of pants on a truncation.** Let `J` be structures over the pair of
+pants, `C¹` read in the chart at every point of the closed manifold `M`, which over the truncation
+`S_R` are tamed by `ω`, uniformly tame with respect to an injective differentiable map
+`e : M → F`, with frozen structures `J(z, ·)` that are smooth almost complex structures, and for
+which the pushforwards through `e` of the Hamiltonian vector fields of the pair-of-pants
+perturbation of `H` are bounded. There are quanta `κ z > 0` with the following property. Let `uₙ`
+be smooth solutions of the Floer equation of that pair of pants on an open `Ω ⊆ S_R`, at a point
+`z ∈ Ω` of which energy at least `δ > 0` concentrates, and suppose that the energies of `uₙ` over
+small discs about `z` converge to `m` plus the energy over the punctured disc of a map `v` whose
+energy density is integrable on `Ω \ Z` for a finite set `Z`. Then `z` carries a bubble: there are
+a subsequence `ψ`, centres `cₙ → z`, scales `εₙ > 0` with `εₙ → 0` and a smooth plane `w`,
+holomorphic for `J(z, ·)`, such that the rescaled maps `y ↦ u_{ψ n}(cₙ + εₙ y)` converge to `w`
+locally uniformly through `e`, and the area of `w` lies between `κ z` and `m`. This is
+`exists_forall_pos_forall_exists_rescale_ofReal_le_lintegral_eval₂_le_of_concentration` on `S_R`,
+where the Hamiltonian vector fields of the pair-of-pants perturbation are `C¹` in the charts. -/
+theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_of_subset_truncation
+    (hω : ω.IsNondegenerate) (hH : ∀ r, Periodic (H r) 1)
+    (hHs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H r))) (R : ℝ)
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJ : ∀ α, ContDiffOn ℝ 1 (almostComplexInChartAt I α J)
+      (thricePuncturedSphereReal ×ˢ (extChartAt I α).target))
+    (hJt : ∀ z ∈ equivRealProdCLM.symm ⁻¹' truncation R, ∀ x,
+      (hω.symplecticFormAt x).Tames (J z x))
+    (hJ₀ : ∀ z ∈ equivRealProdCLM.symm ⁻¹' truncation R,
+      ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, J z x v = J₀ x v)
+    (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : Injective e) {c B : ℝ} (hc : 0 < c)
+    (hJc : ∀ z ∈ equivRealProdCLM.symm ⁻¹' truncation R, ∀ x v,
+      c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J z x v))
+    (hB : ∀ z ∈ equivRealProdCLM.symm ⁻¹' truncation R, ∀ x,
+      ‖mvfderiv I e x (ω.hamiltonianVectorField
+        (fun y ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) y 1) x)‖ ≤ B ∧
+      ‖mvfderiv I e x (ω.hamiltonianVectorField
+        (fun y ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) y Complex.I) x)‖ ≤ B) :
+    ∃ κ : ℝ × ℝ → ℝ, (∀ z, 0 < κ z) ∧
+      ∀ ⦃Ω : Set (ℝ × ℝ)⦄ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃Z : Finset (ℝ × ℝ)⦄ ⦃v : ℝ × ℝ → M⦄ ⦃z : ℝ × ℝ⦄
+        ⦃δ m : ℝ⦄, IsOpen Ω → Ω ⊆ equivRealProdCLM.symm ⁻¹' truncation R → z ∈ Ω → 0 < δ →
+      (∀ n, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u n) Ω) →
+      (∀ n, ∀ y ∈ Ω, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y (u n y))
+        (ω.perturbedMFDeriv
+          (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I)
+          (u n) y).toLinearMap) →
+      (∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ε ∩ Ω, ω.floerEnergyDensity
+        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) (u n) y) →
+      IntegrableOn (ω.floerEnergyDensity
+        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) v)
+        (Ω \ ↑Z) →
+      (∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε, ω.floerEnergyDensity
+          (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I)
+          (u n) y) atTop
+        (𝓝 (m + ∫ y in ball z ε \ {z}, ω.floerEnergyDensity
+          (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) v y))) →
+      ∃ (ψ : ℕ → ℕ) (c' : ℕ → ℝ × ℝ) (ε : ℕ → ℝ) (w : ℝ × ℝ → M), StrictMono ψ ∧
+        (∀ n, 0 < ε n) ∧ Tendsto c' atTop (𝓝 z) ∧ Tendsto ε atTop (𝓝 0) ∧
+        TendstoLocallyUniformly (fun n y ↦ e (u (ψ n) (c' n + ε n • y))) (e ∘ w) atTop ∧
+        ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) w ∧
+        (∀ y, mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag =
+          J z (w y) (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)) ∧
+        ENNReal.ofReal (κ z) ≤ ∫⁻ y, ENNReal.ofReal (SmoothBundleForm.eval₂ ω (w y)
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag)) ∧
+        ∫⁻ y, ENNReal.ofReal (SmoothBundleForm.eval₂ ω (w y)
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag)) ≤ ENNReal.ofReal m := by
+  have : T2Space M :=
+    .of_injective_continuous he_inj (continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt)
+  -- On the truncation the structures and the Hamiltonian vector fields are `C¹` in the charts.
+  have hT (α : M) : (equivRealProdCLM.symm ⁻¹' truncation R) ×ˢ (extChartAt I α).target ⊆
+      thricePuncturedSphereReal ×ˢ (extChartAt I α).target :=
+    prod_mono (preimage_truncation_subset_thricePuncturedSphereReal R) subset_rfl
+  have hX (w : ℂ) (α : M) :=
+    ((hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation hH hHs w α).of_le
+      one_le_two).mono (hT α)
+  obtain ⟨κ, hκ, hbub⟩ :=
+    hω.exists_forall_pos_forall_exists_rescale_ofReal_le_lintegral_eval₂_le_of_concentration
+      (K := univ) isCompact_univ (fun x _ ↦ he x) he_inj.injOn (fun α _ ↦ (hJ α).mono (hT α))
+      (fun α _ ↦ hX 1 α) (fun α _ ↦ hX Complex.I α) hJt hc (fun z hz x _ v ↦ hJc z hz x v)
+      (fun z hz x _ ↦ (hB z hz x).1) (fun z hz x _ ↦ (hB z hz x).2) hJ₀
+  refine ⟨κ, hκ, fun Ω u Z v z δ m hΩ hΩT hz hδ hu hfl hconc hint hm ↦ ?_⟩
+  -- The energy densities of the solutions are continuous on `Ω`.
+  obtain ⟨ψ, c', ε, w, hψ, hε, hc', hε0, hwconv, hw, -, hhol, hκw, hwle⟩ :=
+    hbub hΩ hΩT hz hδ hu (fun _ ↦ mapsTo_univ _ _)
+      (fun n ↦ ω.continuousOn_floerEnergyDensity_of_continuousOn_inChartAt hΩ
+        ((hu n).of_le (by simp)) (fun α ↦ (hX 1 α).continuousOn.mono (prod_mono hΩT subset_rfl))
+        (fun α ↦ (hX Complex.I α).continuousOn.mono (prod_mono hΩT subset_rfl)))
+      hfl hconc hint hm
+  exact ⟨ψ, c', ε, w, hψ, hε, hc', hε0, hwconv, hw, hhol, hκw, hwle⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
