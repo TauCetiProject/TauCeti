@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Boundary.Convexity.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.ClosedBall.Conformal.Basic
+import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
 import TauCeti.Geometry.Manifold.Instances.ClosedBall.Boundary
 
 /-!
@@ -27,8 +28,7 @@ concave exactly when `b′(1) < 0`, and totally geodesic when `b′(1) = 0`; thi
 outer-boundary form of the Herglotz condition.
 
 Here `b′(r) = e^{φ(r²)} (1 + 2r² φ′(r²))` (`TauCeti.deriv_mul_exp_comp_sq`). For
-`φ(s) = s² - 2s`, `b′(r) = e^{r⁴ - 2r²} (2r² - 1)²`
-(`TauCeti.deriv_mul_exp_sq_sq_sub_two_mul_sq`), so `b′(1) = e^{-1} > 0` and the unit sphere is
+`φ(s) = s² - 2s`, `b′(r) = e^{r⁴ - 2r²} (2r² - 1)²`, so `b′(1) = e^{-1} > 0` and the unit sphere is
 strictly convex for `n ≥ 1`
 (`TauCeti.isStrictlyConvexBoundary_closedBall_rescale_exp_two_mul_sq_sub_two_mul_comp_norm_sq`),
 although `b′(1/√2) = 0`: the outer-boundary test does not give `b′ > 0` on `(0, 1]`.
@@ -80,25 +80,6 @@ theorem boundarySecondFundamentalForm_closedBall_rescale_exp_two_mul_comp_norm_s
     one_pow, hs]
   field_simp
   ring
-
-omit [Fact (finrank ℝ E = n + 1)] in
-/-- For `b(r) = r e^{φ(r²)}`, `b′(r) = e^{φ(r²)} (1 + 2r² φ′(r²))`. -/
-theorem deriv_mul_exp_comp_sq {φ : ℝ → ℝ} {r : ℝ} (hφ : DifferentiableAt ℝ φ (r ^ 2)) :
-    deriv (fun s : ℝ ↦ s * Real.exp (φ (s ^ 2))) r =
-      Real.exp (φ (r ^ 2)) * (1 + 2 * r ^ 2 * deriv φ (r ^ 2)) := by
-  have h : HasDerivAt (fun s : ℝ ↦ s * Real.exp (φ (s ^ 2))) _ r :=
-    (hasDerivAt_id' r).mul (HasDerivAt.comp (h := fun s : ℝ ↦ s ^ 2) r hφ.hasDerivAt
-      (hasDerivAt_pow 2 r)).exp
-  rw [h.deriv]
-  simp only [Function.comp_apply]
-  push_cast
-  ring
-
-omit [Fact (finrank ℝ E = n + 1)] in
-/-- For `b(r) = r e^{φ(r²)}`, `b′(1) = e^{φ(1)} (1 + 2φ′(1))`. -/
-theorem deriv_mul_exp_comp_sq_one {φ : ℝ → ℝ} (hφ : DifferentiableAt ℝ φ 1) :
-    deriv (fun r : ℝ ↦ r * Real.exp (φ (r ^ 2))) 1 = Real.exp (φ 1) * (1 + 2 * deriv φ 1) := by
-  simpa using deriv_mul_exp_comp_sq (r := 1) (by simpa using hφ)
 
 /-- **Strict convexity for `e^{2φ(|x|²)} g`.** For `n ≥ 1`, the unit sphere is strictly convex
 at a point `q` for `ĝ = e^{2φ(|x|²)} g` exactly when `b′(1) > 0`, where `b(r) = r e^{φ(r²)}`. -/
@@ -180,7 +161,7 @@ theorem isStrictlyConvexBoundary_closedBall_rescale_exp_two_mul_comp_norm_sq_iff
 
 omit [Fact (finrank ℝ E = n + 1)] in
 /-- For `φ(s) = s² - 2s` and `b(r) = r e^{φ(r²)}`, `b′(r) = e^{r⁴ - 2r²} (2r² - 1)²`. -/
-theorem deriv_mul_exp_sq_sq_sub_two_mul_sq (r : ℝ) :
+private theorem deriv_mul_exp_sq_sq_sub_two_mul_sq (r : ℝ) :
     deriv (fun r : ℝ ↦ r * Real.exp ((r ^ 2) ^ 2 - 2 * r ^ 2)) r =
       Real.exp (r ^ 4 - 2 * r ^ 2) * (2 * r ^ 2 - 1) ^ 2 := by
   have hφ : HasDerivAt (fun s : ℝ ↦ s ^ 2 - 2 * s) (2 * r ^ 2 - 2) (r ^ 2) := by
