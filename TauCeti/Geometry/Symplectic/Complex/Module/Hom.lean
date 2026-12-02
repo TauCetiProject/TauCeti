@@ -181,7 +181,7 @@ theorem toComplexLinearMap_isComplexLinearMap_restrictScalars (J : AlmostComplex
 /-- A continuous real-linear map intertwining `J` and `J'`, packaged as a continuous `ℂ`-linear map
 for the complex module structures `J.complexModule` and `J'.complexModule`. Its underlying real
 map is the original map (`restrictScalars_toComplexContinuousLinearMap`). -/
-@[expose] noncomputable def IsComplexLinearMap.toComplexContinuousLinearMap [TopologicalSpace V]
+noncomputable def IsComplexLinearMap.toComplexContinuousLinearMap [TopologicalSpace V]
     [TopologicalSpace W] {J : AlmostComplexStructure V} {J' : AlmostComplexStructure W}
     {F : V →L[ℝ] W} (hF : IsComplexLinearMap J J' (F : V →ₗ[ℝ] W)) :
     letI := J.complexModule
@@ -198,7 +198,18 @@ theorem IsComplexLinearMap.toComplexContinuousLinearMap_apply [TopologicalSpace 
     letI := J.complexModule
     letI := J'.complexModule
     hF.toComplexContinuousLinearMap v = F v :=
-  rfl
+  (rfl)
+
+/-- The underlying `ℂ`-linear map of `IsComplexLinearMap.toComplexContinuousLinearMap` is
+`IsComplexLinearMap.toComplexLinearMap`. -/
+@[simp]
+theorem IsComplexLinearMap.coe_toComplexContinuousLinearMap [TopologicalSpace V]
+    [TopologicalSpace W] {J : AlmostComplexStructure V} {J' : AlmostComplexStructure W}
+    {F : V →L[ℝ] W} (hF : IsComplexLinearMap J J' (F : V →ₗ[ℝ] W)) :
+    letI := J.complexModule
+    letI := J'.complexModule
+    (hF.toComplexContinuousLinearMap : V →ₗ[ℂ] W) = hF.toComplexLinearMap :=
+  (rfl)
 
 /-- Packaging a continuous complex-linear real map as a continuous `ℂ`-linear map and then
 forgetting back down to the real scalars recovers the original map. -/
