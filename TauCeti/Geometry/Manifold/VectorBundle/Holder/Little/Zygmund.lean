@@ -236,6 +236,13 @@ theorem coe_littleHolderEquivLittleBesovSpace_apply (hα0 : 0 < α) (hα1 : α <
       A.holderSectionEquivBesovSpace B φ hα0 hα1 w := by
   rw [littleHolderEquivLittleBesovSpace, ContinuousLinearEquiv.ofSubmodules_apply]
 
+@[simp]
+theorem coe_littleHolderEquivLittleBesovSpace_symm_apply (hα0 : 0 < α) (hα1 : α < 1)
+    (u : B.littleBesovSpace φ (k + α) ∞) :
+    ((A.littleHolderEquivLittleBesovSpace B φ hα0 hα1).symm u : HolderSection A k α) =
+      (A.holderSectionEquivBesovSpace B φ hα0 hα1).symm u := by
+  rw [littleHolderEquivLittleBesovSpace, ContinuousLinearEquiv.ofSubmodules_symm_apply]
+
 end FiniteBundleAtlas
 
 end TauCeti

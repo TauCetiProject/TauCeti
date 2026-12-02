@@ -319,15 +319,14 @@ theorem toBundleDistribution_injective : Function.Injective (toBundleDistributio
 
 omit [FiniteDimensional ℝ F] in
 /-- **Continuity of the evaluations.** For every test `ψ` of the dual-density bundle, the evaluation
-`w ↦ toBundleDistribution w ψ` is continuous on `C^{k,α}(V)`: it is bounded by a multiple of the
-supremum of the readings of `w`, which is at most `‖w‖`. -/
+`w ↦ toBundleDistribution w ψ` is continuous on `C^{k,α}(V)`. -/
 theorem continuous_toBundleDistribution_apply (ψ : DualDensityTest 𝓘(ℝ, E) M F V) :
     Continuous fun w : HolderSection A k α ↦ toBundleDistribution A k α w ψ := by
   obtain ⟨C, hC⟩ := A.exists_abs_ofSection_apply_le ψ
   let L : HolderSection A k α →ₗ[ℝ] ℝ :=
     { toFun w := toBundleDistribution A k α w ψ
-      map_add' w w' := by rw [map_add]; rfl
-      map_smul' c w := by rw [map_smul]; rfl }
+      map_add' w w' := by rw [map_add, add_apply]
+      map_smul' c w := by rw [map_smul, smul_apply, RingHom.id_apply] }
   exact AddMonoidHomClass.continuous_of_bound L C fun w ↦ by
     rw [Real.norm_eq_abs]
     exact hC ((continuous_toSection w).locallyIntegrableSection _)
@@ -380,10 +379,9 @@ variable (A) in
 chart partition `B` of the dual-density bundle `V →L |Λ|` are isomorphic as Banach spaces, through
 the map sending an element of `C^{k,α}(V)` to the element of `B^{k+α}_{∞,∞}` representing its
 distributional section
-(`TauCeti.FiniteBundleAtlas.besovToDistribution_holderSectionEquivBesovSpace`). So the Hölder
-norm and the Hölder–Zygmund norm of the readings are equivalent. Continuity comes from the closed
-graph theorem, since both spaces map continuously, test by test, into the distributional
-sections. -/
+(`TauCeti.FiniteBundleAtlas.besovToDistribution_holderSectionEquivBesovSpace`). So the
+`C^{k,α}(V)` norm of `w` and the `B^{k+α}_{∞,∞}` norm of its distributional section are
+equivalent. -/
 def holderSectionEquivBesovSpace (hα0 : 0 < α) (hα1 : α < 1) :
     HolderSection A k α ≃L[ℝ] B.besovSpace φ (k + α) ∞ ∞ :=
   (LinearEquiv.ofBijective _ (bijective_holderSectionLinearMap B φ hα0 hα1)
