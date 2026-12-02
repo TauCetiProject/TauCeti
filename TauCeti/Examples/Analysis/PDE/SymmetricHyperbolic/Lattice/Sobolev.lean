@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.Sobolev
 public import TauCeti.Examples.Analysis.PDE.SymmetricHyperbolic.Lattice.Interpolation
-import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 
@@ -74,11 +73,11 @@ theorem gridNormSq_fwdQuot_unitAtOrigin {n : ℕ} (h : ℝ) {d : Fin n → ℤ} 
 theorem sum_gridNormSq_fwdQuotPow_unitAtOrigin_one (h : ℝ) :
     ∑ s : Finset (Fin 1), gridNormSq h (fwdQuotPow h (indicatorIdx s) (unitAtOrigin 1)) =
       h + 2 / h := by
-  have huniv : (Finset.univ : Finset (Fin 1)) = insert 0 ∅ := by decide
-  rw [← Finset.powerset_univ, huniv, Finset.sum_powerset_insert (Finset.notMem_empty 0),
-    Finset.powerset_empty, Finset.sum_singleton, Finset.sum_singleton,
-    Finset.insert_empty, indicatorIdx_singleton, indicatorIdx_empty, fwdQuotPow_zero_apply,
-    fwdQuotPow_single_apply, gridNormSq_unitAtOrigin, gridNormSq_fwdQuot_unitAtOrigin h (by decide)]
+  have huniv : (Finset.univ : Finset (Finset (Fin 1))) = {∅, {0}} := by decide
+  rw [huniv, Finset.sum_pair (by decide)]
+  simp only [indicatorIdx_empty, indicatorIdx_singleton, fwdQuotPow_zero_apply,
+    fwdQuotPow_single_apply, gridNormSq_unitAtOrigin,
+    gridNormSq_fwdQuot_unitAtOrigin h (Pi.single_ne_zero_iff.2 one_ne_zero)]
   rcases eq_or_ne h 0 with rfl | hh
   · simp
   · field_simp
