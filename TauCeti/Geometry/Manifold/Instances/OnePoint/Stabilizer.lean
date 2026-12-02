@@ -41,9 +41,10 @@ transformation carrying `(0, 1, ∞)` to a triple of distinct points depends con
 triple (`OnePoint.continuous_of_psl_smul_eq`, a consequence of
 `OnePoint.pslHomeomorphDistinctTriples`). No square root of the determinant is chosen.
 
-Since `PSL(2, 𝕜)` also acts transitively on `OnePoint 𝕜` (`OnePoint.instIsPretransitivePSL`), the
-orbit map `g ↦ g • x` moreover identifies the quotient of `PSL(2, 𝕜)` by the stabilizer of `x`
-with `OnePoint 𝕜` (`TauCeti.quotientStabilizerHomeomorphOfSigmaCompact`). For the Riemann sphere
+Since `PSL(2, 𝕜)` also acts transitively on `OnePoint 𝕜`, the orbit map `g ↦ g • x` is moreover an
+open quotient map (`TauCeti.isOpenQuotientMap_smul_of_sigmaCompact`) identifying the quotient of
+`PSL(2, 𝕜)` by the stabilizer of `x` with `OnePoint 𝕜`
+(`TauCeti.quotientStabilizerHomeomorphOfSigmaCompact`). For the Riemann sphere
 the stabilizers are the reparametrization groups `ℂ ⋊ ℂˣ` and `ℂˣ` of a genus-zero domain with one
 and two marked points.
 
@@ -154,10 +155,6 @@ private theorem stabilizerInftyCoeffs_smul_coe (g : stabilizer PSL(2, 𝕜) (∞
 
 variable [ProperSpace 𝕜]
 
-/-- The triple `(0, 1, ∞)` as a point of `OnePoint.distinctTriples 𝕜`. -/
-private def zeroOneInfty : distinctTriples 𝕜 :=
-  ⟨_, mem_distinctTriples.2 (zeroOneInftyTriple 𝕜).property⟩
-
 omit [IsAlgClosed 𝕜] in
 /-- The action of an element of a subgroup of `PSL(2, 𝕜)` on a fixed point is continuous in the
 element. -/
@@ -183,7 +180,7 @@ private theorem continuous_stabilizerInftyCoeffs : Continuous (stabilizerInftyCo
 private theorem continuous_stabilizerInftyCoeffs_symm :
     Continuous (stabilizerInftyCoeffs 𝕜).symm := by
   -- It is the transformation carrying `(0, 1, ∞)` to `(b, a + b, ∞)`.
-  refine Continuous.subtype_mk (continuous_of_psl_smul_eq zeroOneInfty
+  refine Continuous.subtype_mk (continuous_of_psl_smul_eq (zeroOneInftyDistinctTriples 𝕜)
     (s := fun p ↦ ((stabilizerInftyCoeffs 𝕜).symm p : PSL(2, 𝕜)))
     (p := fun p : 𝕜 × 𝕜ˣ ↦ ![(p.1 : OnePoint 𝕜), ((p.2 + p.1 : 𝕜) : OnePoint 𝕜), ∞])
     ?_ fun p i ↦ ?_) _
@@ -193,7 +190,7 @@ private theorem continuous_stabilizerInftyCoeffs_symm :
     · exact continuous_coe.comp ((Units.continuous_val.comp continuous_snd).add continuous_fst)
     · exact continuous_const
   · have hinf := mem_stabilizer_iff.1 ((stabilizerInftyCoeffs 𝕜).symm p).property
-    fin_cases i <;> simp [zeroOneInfty, stabilizerInftyCoeffs_symm_smul_coe, hinf]
+    fin_cases i <;> simp [stabilizerInftyCoeffs_symm_smul_coe, hinf]
 
 variable (𝕜) in
 /-- **The stabilizer of `∞` in `PSL(2, 𝕜)` is homeomorphic to `𝕜 × 𝕜ˣ`**, over an algebraically
@@ -287,7 +284,7 @@ private theorem continuous_pslFixingZeroInftyEquiv :
 private theorem continuous_pslFixingZeroInftyEquiv_symm :
     Continuous (pslFixingZeroInftyEquiv (K := 𝕜) exists_sq_eq_units).symm := by
   -- It is the transformation carrying `(0, 1, ∞)` to `(0, a, ∞)`.
-  refine Continuous.subtype_mk (continuous_of_psl_smul_eq zeroOneInfty
+  refine Continuous.subtype_mk (continuous_of_psl_smul_eq (zeroOneInftyDistinctTriples 𝕜)
     (s := fun a ↦ ((pslFixingZeroInftyEquiv exists_sq_eq_units).symm a : PSL(2, 𝕜)))
     (p := fun a : 𝕜ˣ ↦ ![((0 : 𝕜) : OnePoint 𝕜), ((a : 𝕜) : OnePoint 𝕜), ∞])
     ?_ fun a i ↦ ?_) _
@@ -298,7 +295,7 @@ private theorem continuous_pslFixingZeroInftyEquiv_symm :
     · exact continuous_const
   · have hfix := ((pslFixingZeroInftyEquiv (K := 𝕜) exists_sq_eq_units).symm a).property
     rw [mem_fixingSubgroup_iff] at hfix
-    fin_cases i <;> simp [zeroOneInfty, hfix]
+    fin_cases i <;> simp [hfix]
 
 variable (𝕜) in
 /-- **The subgroup of `PSL(2, 𝕜)` fixing `0` and `∞` is isomorphic to `𝕜ˣ` as a topological
@@ -344,15 +341,6 @@ theorem toMulEquiv_pslFixingZeroInftyContinuousMulEquiv (hK : ∀ r : 𝕜ˣ, �
 
 
 /-! ### The orbit maps -/
-
-/-- **The orbit map of a point is an open quotient map**: `g ↦ g • x` is a continuous open
-surjection from `PSL(2, 𝕜)` onto the projective line, by the open mapping theorem for the
-σ-compact group `PSL(2, 𝕜)` acting transitively on the compact Hausdorff space `OnePoint 𝕜`. It
-identifies the quotient by the stabilizer of `x` with `OnePoint 𝕜`
-(`TauCeti.quotientStabilizerHomeomorphOfSigmaCompact`). -/
-theorem isOpenQuotientMap_psl_smul (x : OnePoint 𝕜) :
-    IsOpenQuotientMap fun g : PSL(2, 𝕜) ↦ g • x :=
-  TauCeti.isOpenQuotientMap_smul_of_sigmaCompact PSL(2, 𝕜) x
 
 omit [ProperSpace 𝕜] in
 /-- Some element of `PSL(2, 𝕜)` carries `0` to `x` and `∞` to `y`, for distinct `x` and `y`. -/

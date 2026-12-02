@@ -43,6 +43,8 @@ Baire, space on which the group acts transitively.
 
 * `OnePoint.distinctTriples`: the ordered triples of distinct points, as an open subset of
   `Fin 3 → OnePoint 𝕜`.
+* `OnePoint.zeroOneInftyDistinctTriples`: the ordered triple `(0, 1, ∞)`, as a point of
+  `OnePoint.distinctTriples 𝕜`.
 * `OnePoint.pslHomeomorphDistinctTriples`: for an ordered triple `b` of distinct points, the
   homeomorphism `g ↦ (g • b 0, g • b 1, g • b 2)` from `PSL(2, 𝕜)` onto the ordered triples of
   distinct points.
@@ -93,6 +95,19 @@ theorem mem_distinctTriples {p : Fin 3 → OnePoint 𝕜} : p ∈ distinctTriple
 theorem coe_distinctTriples :
     (distinctTriples 𝕜 : Set (Fin 3 → OnePoint 𝕜)) = {p | Injective p} :=
   (rfl)
+
+variable (𝕜) in
+/-- The ordered triple `(0, 1, ∞)` of distinct points of the projective line, as a point of
+`OnePoint.distinctTriples 𝕜`. -/
+def zeroOneInftyDistinctTriples : distinctTriples 𝕜 :=
+  ⟨zeroOneInftyTriple 𝕜, mem_distinctTriples.2 (zeroOneInftyTriple 𝕜).property⟩
+
+/-- The points of the ordered triple `(0, 1, ∞)` in `OnePoint.distinctTriples 𝕜`. -/
+@[simp]
+theorem coe_zeroOneInftyDistinctTriples :
+    (zeroOneInftyDistinctTriples 𝕜 : Fin 3 → OnePoint 𝕜) =
+      ![((0 : 𝕜) : OnePoint 𝕜), ((1 : 𝕜) : OnePoint 𝕜), ∞] :=
+  coe_zeroOneInftyTriple
 
 variable [DecidableEq 𝕜]
 
