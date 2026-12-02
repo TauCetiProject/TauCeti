@@ -74,15 +74,16 @@ theorem stackedDet_def [Fintype a] [DecidableEq a] [Fintype N] [DecidableEq N]
     stackedDet B j = (((B.map C).fromRows (mvPolynomialX N L R)).submatrix id j).det :=
   (rfl)
 
-/-- Applying any ring homomorphism `φ : MvPolynomial (N × L) R →+* S` to `stackedDet B j`
-pushes `φ` inside the stacked matrix determinant. -/
+/-- Applying any ring homomorphism `φ` to `stackedDet B j` pushes `φ` inside the stacked matrix
+determinant. -/
 private theorem ringHom_stackedDet [Fintype a] [DecidableEq a] [Fintype N] [DecidableEq N]
-    {S : Type*} [CommRing S] (φ : MvPolynomial (N × L) R →+* S)
+    {S F : Type*} [CommRing S] [FunLike F (MvPolynomial (N × L) R) S]
+    [RingHomClass F (MvPolynomial (N × L) R) S] (φ : F)
     (B : Matrix a L R) (j : a ⊕ N → L) :
     φ (stackedDet B j) =
       (((B.map (⇑φ ∘ ⇑C)).fromRows ((mvPolynomialX N L R).map φ)).submatrix id j).det := by
-  rw [stackedDet_def, RingHom.map_det, RingHom.mapMatrix_apply, ← submatrix_map, fromRows_map,
-    Matrix.map_map]
+  rw [stackedDet_def, ← RingHom.coe_coe φ, RingHom.map_det, RingHom.mapMatrix_apply,
+    ← submatrix_map, fromRows_map, Matrix.map_map, RingHom.coe_coe]
 
 /-- Mapping coefficients of `stackedDet B j` along a ring homomorphism `f : R →+* S` maps the
 constant matrix `B` entrywise by `f`. -/
@@ -105,7 +106,7 @@ theorem aeval_stackedDet [Fintype a] [DecidableEq a] [Fintype N] [DecidableEq N]
     funext (aeval_C _)
   have hX : (mvPolynomialX N L R).map (aeval (Function.uncurry M)) = M :=
     Matrix.ext fun _ _ ↦ by simp [mvPolynomialX_apply, Function.uncurry]
-  rw [← AlgHom.coe_toRingHom, ringHom_stackedDet, AlgHom.coe_toRingHom, hC, hX]
+  rw [ringHom_stackedDet (aeval (Function.uncurry M)), hC, hX]
 
 /-- Matrix factorization underlying `mvPolynomialSubst_stackedDet`: applying `mvPolynomialSubst A G`
 entrywise to `(B * G; X)` (with columns ordered by `e`) produces
@@ -177,7 +178,7 @@ theorem stackedDetAt_eq_det [Fintype a] [DecidableEq a] [Fintype N] [DecidableEq
   by
   have hC : ⇑(rename (R := R) (Prod.mk τ)) ∘ ⇑(C (σ := N × L)) = ⇑C :=
     funext (rename_C (Prod.mk τ))
-  rw [stackedDetAt_def, ← AlgHom.coe_toRingHom, ringHom_stackedDet, AlgHom.coe_toRingHom, hC]
+  rw [stackedDetAt_def, ringHom_stackedDet (rename (Prod.mk τ)), hC]
 
 /-- Mapping coefficients of `stackedDetAt τ B j` along a ring homomorphism `f : R →+* S` maps the
 constant matrix `B` entrywise by `f`. -/
