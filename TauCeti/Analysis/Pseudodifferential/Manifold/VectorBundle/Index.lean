@@ -91,10 +91,10 @@ are the bundle forms of the rules in `TauCeti.Analysis.Pseudodifferential.Manifo
   (`ContMDiffSection.blockLinearMap_zero₁₂_zero₂₁_eq_prodMap`), whose kernel and cokernel are the
   products of those of `P` and `P₂` (`ContMDiffSection.index_blockLinearMap_zero₁₂_zero₂₁`). So the
   index of the direct sum is the sum of the indices
-  (`TauCeti.IsSectionClassicalElliptic.index_sectionChartSobolevExtension_blockLinearMap`), for any
-  chart and frame data of the six bundles. Adding a summand `P₂` that is bijective on smooth
-  sections keeps the index
-  (`index_sectionChartSobolevExtension_blockLinearMap_of_bijective` in
+  (`index_sectionChartSobolevExtension_blockLinearMap_zero₁₂_zero₂₁` in
+  `TauCeti.IsSectionClassicalElliptic`), for any chart and frame data of the six bundles. Adding a
+  summand `P₂` that is bijective on smooth sections keeps the index
+  (`index_sectionChartSobolevExtension_blockLinearMap_zero₁₂_zero₂₁_of_bijective` in
   `TauCeti.IsSectionClassicalElliptic`).
 
 ## Main results
@@ -126,9 +126,9 @@ are the bundle forms of the rules in `TauCeti.Analysis.Pseudodifferential.Manifo
   `TauCeti`, `TauCeti.index_sectionChartSobolevExtension_eq_of_homotopy`: the index is locally
   constant along continuous families of elliptic principal symbols, so it is invariant under their
   homotopies.
-* `TauCeti.IsSectionClassicalElliptic.index_sectionChartSobolevExtension_blockLinearMap`: the index
-  of a direct sum is the sum of the indices.
-* `index_sectionChartSobolevExtension_blockLinearMap_of_bijective` in
+* `index_sectionChartSobolevExtension_blockLinearMap_zero₁₂_zero₂₁` in
+  `TauCeti.IsSectionClassicalElliptic`: the index of a direct sum is the sum of the indices.
+* `index_sectionChartSobolevExtension_blockLinearMap_zero₁₂_zero₂₁_of_bijective` in
   `TauCeti.IsSectionClassicalElliptic`: stabilization by an operator bijective on smooth sections
   keeps the index.
 
@@ -728,13 +728,15 @@ variable {V₂ : Type*} [NormedAddCommGroup V₂] [NormedSpace ℂ V₂] [Finite
   [∀ j, MemTrivializationAtlas (t₃' j)] {χ₃ : ν₃ → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯}
   {hχ₃ : ∀ j, tsupport (χ₃ j) ⊆ (t₃' j).baseSet} {b₃' : Module.Basis μ₃ ℂ (W × W₂)}
 
+namespace IsSectionClassicalElliptic
+
 /-- **The index is additive under direct sums.** On a compact manifold, let `P : Γ(E) → Γ(F)` and
 `P₂ : Γ(E₂) → Γ(F₂)` be elliptic classical pseudodifferential operators of order `m`. The extension
 of their direct sum `[[P, 0], [0, P₂]] : Γ(E ×ᵇ E₂) → Γ(F ×ᵇ F₂)` to
 `H^s(M; E ×ᵇ E₂) → H^{s - m}(M; F ×ᵇ F₂)` has index the sum of the indices of the extensions of
 `P` to `H^{s₁}(M; E) → H^{s₁ - m}(M; F)` and of `P₂` to `H^{s₂}(M; E₂) → H^{s₂ - m}(M; F₂)`, for
 all real `s`, `s₁`, `s₂` and all chart and frame data of the six bundles. -/
-theorem IsSectionClassicalElliptic.index_sectionChartSobolevExtension_blockLinearMap
+theorem index_sectionChartSobolevExtension_blockLinearMap_zero₁₂_zero₂₁
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
     (hP₂ : P₂ ∈ sectionClassicalPseudodifferentialOperators m)
     (hP₂e : IsSectionClassicalElliptic m P₂)
@@ -761,8 +763,8 @@ theorem IsSectionClassicalElliptic.index_sectionChartSobolevExtension_blockLinea
   -- On smooth sections the direct sum is the product map, whose kernel and cokernel are finite.
   have := hPe.finiteDimensional_ker hP
   have := hP₂e.finiteDimensional_ker hP₂
-  have := hPe.finiteDimensional_coker hρ hχ hP hψ hρψ hφ hχφ
-  have := hP₂e.finiteDimensional_coker hρ₂ hχ₂ hP₂ hψ₂ hρψ₂ hφ₂ hχφ₂
+  have := hPe.finiteDimensional_coker hP
+  have := hP₂e.finiteDimensional_coker hP₂
   rw [hDe.index_sectionChartSobolevExtension_eq_index hD hψ₃ hρψ₃ hφ₃ hχφ₃ s,
     hPe.index_sectionChartSobolevExtension_eq_index hP hψ hρψ hφ hχφ s₁,
     hP₂e.index_sectionChartSobolevExtension_eq_index hP₂ hψ₂ hρψ₂ hφ₂ hχφ₂ s₂,
@@ -773,7 +775,7 @@ theorem IsSectionClassicalElliptic.index_sectionChartSobolevExtension_blockLinea
 bijective on smooth sections. The extension of the direct sum
 `[[P, 0], [0, P₂]] : Γ(E ×ᵇ E₂) → Γ(F ×ᵇ F₂)` to `H^s(M; E ×ᵇ E₂) → H^{s - m}(M; F ×ᵇ F₂)` has the
 index of the extension of `P` to `H^{s₁}(M; E) → H^{s₁ - m}(M; F)`, for all real `s` and `s₁`. -/
-theorem IsSectionClassicalElliptic.index_sectionChartSobolevExtension_blockLinearMap_of_bijective
+theorem index_sectionChartSobolevExtension_blockLinearMap_zero₁₂_zero₂₁_of_bijective
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
     (hP₂ : P₂ ∈ sectionClassicalPseudodifferentialOperators m)
     (hP₂e : IsSectionClassicalElliptic m P₂) (hb : Function.Bijective P₂)
@@ -793,7 +795,7 @@ theorem IsSectionClassicalElliptic.index_sectionChartSobolevExtension_blockLinea
   have hDe := (isSectionClassicalElliptic_blockLinearMap_zero₁₂_zero₂₁_iff hP hP₂).2 ⟨hPe, hP₂e⟩
   -- On smooth sections the direct sum is the product of `P` and of the bijection `P₂`.
   have := hPe.finiteDimensional_ker hP
-  have := hPe.finiteDimensional_coker hρ hχ hP hψ hρψ hφ hχφ
+  have := hPe.finiteDimensional_coker hP
   have : FiniteDimensional ℂ (LinearMap.ker P₂) := by
     rw [LinearMap.ker_eq_bot.2 hb.1]
     infer_instance
@@ -804,6 +806,8 @@ theorem IsSectionClassicalElliptic.index_sectionChartSobolevExtension_blockLinea
   rw [hDe.index_sectionChartSobolevExtension_eq_index hD hψ₃ hρψ₃ hφ₃ hχφ₃ s,
     hPe.index_sectionChartSobolevExtension_eq_index hP hψ hρψ hφ hχφ s₁,
     ContMDiffSection.index_blockLinearMap_zero₁₂_zero₂₁, LinearMap.index_of_bijective hb, add_zero]
+
+end IsSectionClassicalElliptic
 
 end DirectSum
 

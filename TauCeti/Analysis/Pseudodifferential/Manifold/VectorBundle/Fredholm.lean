@@ -522,26 +522,28 @@ theorem IsSectionClassicalElliptic.sectionChartSobolevCokerEquiv_mk [CompactSpac
       Submodule.Quotient.mk (toSectionChartSobolevSpace he' φ t' χ hχ b' (s - m) f) := by
   simp only [sectionChartSobolevCokerEquiv, LinearMap.cokerEquivOfRegularity_mk]
 
-variable (hρ hχ) in
-include hρ hχ in
 /-- **The cokernel of an elliptic operator is finite-dimensional.** On a compact manifold, the
 cokernel `Γ(F) ⧸ P Γ(E)` of an elliptic classical pseudodifferential operator `P : Γ(E) → Γ(F)`
-acting on smooth sections is finite-dimensional. The charts, cutoffs and trivializations of `E` and
-`F` taken as hypotheses only serve the proof: with them the cokernel is that of a Fredholm
-extension of `P`. -/
+acting on smooth sections is finite-dimensional: it is the cokernel of a Fredholm extension of `P`
+for chart and frame data that exist on every compact manifold. -/
 theorem IsSectionClassicalElliptic.finiteDimensional_coker [CompactSpace M]
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
-    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
-    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
-    (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)
-    (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1) :
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPe : IsSectionClassicalElliptic m P) :
     FiniteDimensional ℂ (Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ ⧸ LinearMap.range P) := by
-  -- Any frames of the model fibres complete the chart data.
-  have := (hPe.isFredholm_sectionChartSobolevExtension (t := t) (hρ := hρ)
-    (b := Module.finBasis ℂ V) (t' := t') (hχ := hχ) (b' := Module.finBasis ℂ W) hP hψ hρψ hφ
-    hχφ 0).finite_coker
-  exact (hPe.sectionChartSobolevCokerEquiv (t := t) (hρ := hρ) (b := Module.finBasis ℂ V)
-    (t' := t') (hχ := hχ) (b' := Module.finBasis ℂ W) hP hψ hρψ hφ hχφ 0).symm.finiteDimensional
+  -- Chart and frame data of `E` and `F` whose chart cutoffs add up to `1`.
+  obtain ⟨N, c, ψ, ρ, hψ, hρ, hρψ⟩ :=
+    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace n) (M := M)
+      (F := V) (V := E)
+  obtain ⟨N', c', φ, χ, hφ, hχ, hχφ⟩ :=
+    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace n) (M := M)
+      (F := W) (V := F)
+  have := (hPe.isFredholm_sectionChartSobolevExtension
+    (t := fun i ↦ trivializationAt V E (c i)) (hρ := hρ) (b := Module.finBasis ℂ V)
+    (t' := fun j ↦ trivializationAt W F (c' j)) (hχ := hχ) (b' := Module.finBasis ℂ W) hP hψ hρψ
+    hφ hχφ 0).finite_coker
+  exact (hPe.sectionChartSobolevCokerEquiv (t := fun i ↦ trivializationAt V E (c i)) (hρ := hρ)
+    (b := Module.finBasis ℂ V) (t' := fun j ↦ trivializationAt W F (c' j)) (hχ := hχ)
+    (b' := Module.finBasis ℂ W) hP hψ hρψ hφ hχφ 0).symm.finiteDimensional
 
 /-- **The index of an elliptic operator is its index on smooth sections.** On a compact manifold,
 the index of the extension `H^s(M; E) → H^{s - m}(M; F)` of an elliptic classical
