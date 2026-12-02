@@ -14,13 +14,14 @@ public import TauCeti.RepresentationTheory.Compact.Finite
 # Checks for averaging symbols over a compact group
 
 The Haar average of a symbol over a compact group `G` acting on `ℝⁿ` and on the coefficients
-(`TauCeti.Symbol.average`) is computed here for the two smallest groups. Each computation pins down
-the normalization of the average: it is taken against the normalized Haar measure
-`TauCeti.haarProb G`, so that it is the mean of the transported symbols and not their sum.
+(`TauCeti.Symbol.average`) is computed here for the two smallest groups. Together the two
+computations pin down the normalization of the average: it is taken against the normalized Haar
+measure `TauCeti.haarProb G`, so that it is the mean of the transported symbols and not their sum.
 
 * **The trivial group.** For the trivial group `Unit`, acting trivially, normalized Haar averaging
   sends every symbol `a` to itself (`average_unit`), so it sends the quantization `Op(a)` to
-  itself and not to `0`.
+  itself and not to `0`. This rules out a zero or degenerate average; it cannot tell a mean from
+  a sum, since on a one-element group the two coincide.
 * **The reflection group.** The group `ℤˣ = {±1}` acts on `ℝⁿ` by `ε ↦ (x ↦ ε x)`
   (`reflection`), and trivially on the coefficients. Since the frequencies move by the inverse
   transpose `ε`, the average of a symbol `a` is
@@ -35,7 +36,8 @@ the normalization of the average: it is taken against the normalized Haar measur
   multiplication by a coordinate is `(xⱼ - xⱼ) / 2 = 0` (`average_reflection_coordSubSymbol`),
   and its averaged operator is `0`
   (`quantizeSchwartzValue_average_reflection_coordSubSymbol`), whereas the average of a constant
-  symbol, for instance of the identity, is `(1 + 1) / 2 = 1` (`average_reflection_const`).
+  symbol, for instance of the identity, is `(1 + 1) / 2 = 1` (`average_reflection_const`):
+  this is the check showing that the average is a mean and not a sum, which would give `2`.
   On `ℝ` these are the averages `(x - x) / 2 = 0` of multiplication by `x` and `(1 + 1) / 2 = 1`
   of the identity.
 
