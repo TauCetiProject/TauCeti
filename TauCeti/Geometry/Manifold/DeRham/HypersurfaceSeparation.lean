@@ -82,10 +82,12 @@ theorem separates_of_subsingleton_deRhamCohomology_one [CompactSpace M] [Connect
     have hr : 0 < r := half_pos hε
     have hre : r < ε := half_lt_self hε
     have hp : c (x, r) ∉ range f := by
+      rw [← congrFun c.toFun'_toOpenPartialHomeomorph]
       refine (NormalCollar.disjoint_range_sidePos hs hc0').subset_compl_left ?_
       rw [NormalCollar.sidePos_def]
       exact mem_image_of_mem _ ⟨mem_univ _, hr, hre⟩
     have hm : c (x, -r) ∉ range f := by
+      rw [← congrFun c.toFun'_toOpenPartialHomeomorph]
       refine (NormalCollar.disjoint_range_sideNeg hs hc0').subset_compl_left ?_
       rw [NormalCollar.sideNeg_def]
       exact mem_image_of_mem _ ⟨mem_univ _, neg_lt_neg hre, neg_neg_of_pos hr⟩

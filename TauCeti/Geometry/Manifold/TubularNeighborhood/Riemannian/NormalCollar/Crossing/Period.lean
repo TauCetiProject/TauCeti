@@ -68,10 +68,12 @@ private theorem pathClassIntegral_normalSegment {α : RoughForm J N ℝ 1}
     (p : Path (c (x, -r)) (c (x, r))) (hp : ∀ t, p t ∈ c.target) :
     pathClassIntegral α (.mk p) = 1 := by
   rw [pathClassIntegral_mk_eq_sub_of_isPrimitiveOn hα hd hcut p hp]
-  have hp'' : coordinate c.toOpenPartialHomeomorph (c (x, r)) = r :=
-    coordinate_apply ((mem_source_iff hc).2 ⟨by linarith, hre⟩)
-  have hm'' : coordinate c.toOpenPartialHomeomorph (c (x, -r)) = -r :=
-    coordinate_apply ((mem_source_iff hc).2 ⟨neg_lt_neg hre, by linarith⟩)
+  have hp'' : coordinate c.toOpenPartialHomeomorph (c (x, r)) = r := by
+    simpa only [c.toFun'_toOpenPartialHomeomorph] using
+      coordinate_apply ((mem_source_iff hc).2 ⟨by linarith, hre⟩)
+  have hm'' : coordinate c.toOpenPartialHomeomorph (c (x, -r)) = -r := by
+    simpa only [c.toFun'_toOpenPartialHomeomorph] using
+      coordinate_apply ((mem_source_iff hc).2 ⟨neg_lt_neg hre, by linarith⟩)
   simp only [Function.comp_apply, hp'', hm'', hχpos, hχneg, sub_zero]
 
 /-- If a path in the complement joins the two sides, the crossing form has period one on
@@ -103,8 +105,9 @@ theorem exists_period_eq_one_of_joinedIn_compl
     rw [mextDeriv_ofFunction_zero, Pi.zero_apply]
     exact (image_eq_zero_of_notMem_tsupport hy).symm
   obtain ⟨p, hp⟩ := exists_path_normalSegment hc hr.le hre x
-  have hreturn : JoinedIn (c '' (univ ×ˢ Icc (-s) s))ᶜ (c (x, r)) (c (x, -r)) :=
-    joinedIn_compl_band hc hc0 hr hre hsr x h
+  have hreturn : JoinedIn (c '' (univ ×ˢ Icc (-s) s))ᶜ (c (x, r)) (c (x, -r)) := by
+    simpa only [c.toFun'_toOpenPartialHomeomorph] using joinedIn_compl_band hc hc0 hr hre hsr x
+      (by simpa only [c.toFun'_toOpenPartialHomeomorph] using h)
   obtain ⟨q, hq⟩ := hreturn
   have hpint := pathClassIntegral_normalSegment hα₁ hd hc hr hre x
     (hχb r hsr) (hχa (-r) (neg_lt_neg hsr)) hcut p hp
