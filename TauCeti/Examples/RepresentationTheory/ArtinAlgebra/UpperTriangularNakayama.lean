@@ -76,10 +76,16 @@ local notation "T₂" => T₂[k]
 
 local notation "P" => fun i : Fin 2 ↦ (Ideal.span {diagonalUnit k i} : Ideal (T₂))
 
-private def upperUnit : T₂ :=
+/-- The upper off-diagonal matrix unit `e₀₁` of the upper triangular algebra. -/
+def upperUnit : T₂ :=
   ⟨Matrix.single 0 1 1, Matrix.blockTriangular_single (by decide : (0 : Fin 2) ≤ 1) _⟩
 
-private abbrev entry (x : T₂) (i j : Fin 2) : k :=
+/-- The underlying matrix of the upper off-diagonal matrix unit. -/
+@[simp]
+theorem coe_upperUnit : (upperUnit k : Matrix (Fin 2) (Fin 2) k) = Matrix.single 0 1 1 := (rfl)
+
+/-- The `(i, j)` entry of an element of the upper triangular algebra. -/
+abbrev entry (x : T₂) (i j : Fin 2) : k :=
   (x : Matrix (Fin 2) (Fin 2) k) i j
 
 private theorem entry_upperUnit (i j : Fin 2) :
@@ -99,12 +105,25 @@ private theorem entry_upperUnit (i j : Fin 2) :
 @[local simp] private theorem entry_zero (i j : Fin 2) :
     entry k (0 : T₂) i j = 0 := (rfl)
 
-private theorem entry_lower (a : T₂) : entry k a 1 0 = 0 :=
+/-- The lower left entry of an element of the upper triangular algebra vanishes. -/
+@[simp]
+theorem entry_lower (a : T₂) : entry k a 1 0 = 0 :=
   a.property (by decide)
 
-private theorem entry_mul (a b : T₂) (i j : Fin 2) :
+/-- The entries of a product in the upper triangular algebra. -/
+theorem entry_mul (a b : T₂) (i j : Fin 2) :
     entry k (a * b) i j = entry k a i 0 * entry k b 0 j + entry k a i 1 * entry k b 1 j :=
   Matrix.mul_apply.trans (Fin.sum_univ_two _)
+
+/-- An element of the upper triangular algebra is determined by its three upper entries. -/
+theorem ext_entry {a b : T₂} (h₀₀ : entry k a 0 0 = entry k b 0 0)
+    (h₀₁ : entry k a 0 1 = entry k b 0 1) (h₁₁ : entry k a 1 1 = entry k b 1 1) : a = b := by
+  refine Subtype.ext (Matrix.ext fun i j ↦ ?_)
+  fin_cases i <;> fin_cases j
+  · exact h₀₀
+  · exact h₀₁
+  · exact (entry_lower k a).trans (entry_lower k b).symm
+  · exact h₁₁
 
 private theorem column_zero (i : Fin 2) (x : P i) (a j : Fin 2) (h : j ≠ i) :
     entry k (x : T₂) a j = 0 := by
@@ -116,15 +135,12 @@ private theorem column_zero (i : Fin 2) (x : P i) (a j : Fin 2) (h : j ≠ i) :
 private theorem secondColumn_ext {x y : P 1}
     (h₀ : entry k (x : T₂) 0 1 = entry k (y : T₂) 0 1)
     (h₁ : entry k (x : T₂) 1 1 = entry k (y : T₂) 1 1) : x = y := by
-  refine Subtype.ext (Subtype.ext (Matrix.ext fun i j ↦ ?_))
-  fin_cases i <;> fin_cases j <;> first | exact h₀ | exact h₁ |
-    simp [column_zero k 1 _ _ 0 (by decide)]
+  exact Subtype.ext (ext_entry k (by simp [column_zero k 1 _ _ 0 (by decide)]) h₀ h₁)
 
 private theorem firstColumn_ext {x y : P 0}
     (h : entry k (x : T₂) 0 0 = entry k (y : T₂) 0 0) : x = y := by
-  refine Subtype.ext (Subtype.ext (Matrix.ext fun i j ↦ ?_))
-  fin_cases i <;> fin_cases j <;> first | exact h |
-    simp [entry_lower, column_zero k 0 _ _ 1 (by decide)]
+  exact Subtype.ext (ext_entry k h (by simp [column_zero k 0 _ _ 1 (by decide)])
+    (by simp [column_zero k 0 _ _ 1 (by decide)]))
 
 private theorem upperUnit_mem_secondColumn : upperUnit k ∈ P 1 :=
   (mem_span_singleton_iff_mul_eq_self (isIdempotentElem_diagonalUnit k 1)).2
@@ -160,7 +176,8 @@ private theorem entry_firstColumnInclusion (x : P 0) (i j : Fin 2) :
 private abbrev firstGenerator : P 0 := spanSingletonGenerator (diagonalUnit k 0)
 private abbrev secondGenerator : P 1 := spanSingletonGenerator (diagonalUnit k 1)
 
-private theorem firstColumnInclusion_injective : Function.Injective (firstColumnInclusion k) := by
+/-- The first-column inclusion is injective. -/
+theorem firstColumnInclusion_injective : Function.Injective (firstColumnInclusion k) := by
   intro x y h
   apply firstColumn_ext k
   simpa [entry_firstColumnInclusion] using congrArg (fun z : P 1 ↦ entry k (z : T₂) 0 1) h
@@ -177,6 +194,28 @@ theorem mem_range_firstColumnInclusion_iff (x : P 1) :
     refine ⟨entry k (x : T₂) 0 1 • firstGenerator k, secondColumn_ext k ?_ ?_⟩
     · simp [entry_firstColumnInclusion]
     · simpa [entry_firstColumnInclusion] using hx.symm
+
+/-- **No nonzero element of a projective module is fixed by `e₁₁` and killed by `e₀₁`.** In a
+projective module over `T₂(k)`, an element `w` with `e₁₁ w = w` and `e₀₁ w = 0` is zero, where
+`e₁₁ = diagonalUnit k 1` and `e₀₁ = upperUnit k`. -/
+theorem eq_zero_of_diagonalUnit_smul_eq_self_of_upperUnit_smul_eq_zero {Q : Type*}
+    [AddCommMonoid Q] [Module T₂ Q] [Module.Projective T₂ Q] {w : Q}
+    (h₁ : diagonalUnit k 1 • w = w) (h₀₁ : upperUnit k • w = 0) : w = 0 := by
+  -- `Q` embeds into a free module, where each coordinate `c` has `e₁₁ c = c` and `e₀₁ c = 0`,
+  -- so its first row and its second row vanish.
+  obtain ⟨s, hs⟩ := Module.projective_def'.1 ‹Module.Projective T₂ Q›
+  refine Function.LeftInverse.injective (g := Finsupp.linearCombination T₂ id)
+    (LinearMap.congr_fun hs) (?_ : s w = s 0)
+  rw [map_zero]
+  refine Finsupp.ext fun i ↦ ?_
+  have e₁ : diagonalUnit k 1 * s w i = s w i := by
+    rw [← smul_eq_mul, ← Finsupp.smul_apply, ← map_smul, h₁]
+  have e₀₁ : upperUnit k * s w i = 0 := by
+    rw [← smul_eq_mul, ← Finsupp.smul_apply, ← map_smul, h₀₁, map_zero, Finsupp.zero_apply]
+  refine ext_entry k ?_ ?_ ?_
+  · simpa [entry] using (congrArg (entry k · 0 0) e₁).symm
+  · simpa [entry] using (congrArg (entry k · 0 1) e₁).symm
+  · simpa [entry] using congrArg (entry k · 0 1) e₀₁
 
 end Inclusion
 
