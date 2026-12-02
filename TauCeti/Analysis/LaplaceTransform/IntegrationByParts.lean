@@ -48,7 +48,7 @@ hypothesis holds with that `M`; it also assumes `q` to be `C^∞`.
   integrals of `q, q', …, q^{(n)}` converge at `s ≠ 0` and `q^{(k)}` for `k < n` is right
   continuous at `0` and differentiable on `(0, ∞)`.
 * `Asymptotics.hasAsymptoticExpansion_laplace_of_contDiffWithinAt`: the expansion (DLMF 2.3.2).
-* `Asymptotics.norm_integral_cexp_neg_mul_sub_sum_le`: the error bound (DLMF 2.3.3).
+* `Asymptotics.norm_integral_cexp_neg_mul_smul_sub_sum_le`: the error bound (DLMF 2.3.3).
 
 The proofs are adapted from the lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>),
 file `DLMF/AsymptoticApproximations/Integrals/Parts.lean`
@@ -77,8 +77,11 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E
 at `0` and have derivative `q^{(k+1)}(t)` at every `t > 0`. Let the Laplace integrands
 `t ↦ e^{-st} q^{(k)}(t)` be integrable on `(0, ∞)` for every `k ≤ n`. Then
 `∫₀^∞ e^{-st} q(t) dt = ∑_{k<n} s^{-k-1} q^{(k)}(0) + s^{-n} ∫₀^∞ e^{-st} q^{(n)}(t) dt`.
-The `n`th derivative may have an integrable singularity at `0`; the hypotheses hold when `q` is
-`C^n` on `[0, ∞)`. -/
+The `n`th derivative may have an integrable singularity at `0`. The continuity and
+differentiability hypotheses `hcont` and `hderiv` hold when `q` is `C^n` on `[0, ∞)`; the
+integrability hypothesis `hint` does not follow from that, and
+`Asymptotics.norm_integral_cexp_neg_mul_smul_sub_sum_le` derives it from an exponential bound on
+the `n`th derivative. -/
 theorem integral_cexp_neg_mul_smul_eq_sum_add {q : ℝ → E} {s : ℂ} {n : ℕ} (hs : s ≠ 0)
     (hcont : ∀ k < n, ContinuousWithinAt (iteratedDerivWithin k q (Ici 0)) (Ici 0) 0)
     (hderiv : ∀ k < n, ∀ t ∈ Ioi (0 : ℝ),
@@ -171,7 +174,7 @@ theorem hasAsymptoticExpansion_laplace_of_contDiffWithinAt {E : Type*} [NormedAd
 `Asymptotics.hasAsymptoticExpansion_laplace_of_contDiffWithinAt` is bounded by
 `‖∫₀^∞ e^{-st} q(t) dt - ∑_{k<n} s^{-k-1} q^{(k)}(0)‖ ≤ M / (|s|ⁿ (Re s - σ))`. DLMF's form is the
 case of real `s = x`, with `M = ‖q^{(n)}(0)‖` and `σ` the least admissible rate `σ_n`. -/
-theorem norm_integral_cexp_neg_mul_sub_sum_le {E : Type*} [NormedAddCommGroup E]
+theorem norm_integral_cexp_neg_mul_smul_sub_sum_le {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℂ E] [CompleteSpace E] {q : ℝ → E} {n : ℕ} {σ M : ℝ} {s : ℂ}
     (hq : ContDiffOn ℝ n q (Ici 0))
     (hb : ∀ t ∈ Ioi (0 : ℝ), ‖iteratedDerivWithin n q (Ici 0) t‖ ≤ M * Real.exp (σ * t))
