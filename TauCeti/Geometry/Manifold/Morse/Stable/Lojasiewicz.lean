@@ -112,18 +112,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 /-! ### Orbits of a flow of `-grad f` -/
 
-omit [T2Space M] [BoundarylessManifold I M]
-  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] in
-/-- The maximal integral curves of `-grad f` are defined for all time. -/
-private theorem maximalIntegralCurveInterval_eq_univ
-    (hφ : ∀ x, IsMIntegralCurve (fun t ↦ φ t x) (-mgradient I f)) (x : M) :
-    maximalIntegralCurveInterval (-mgradient I f) x = univ := by
-  refine eq_univ_of_forall fun t ↦ ?_
-  have habs := abs_nonneg t
-  exact ((hφ x).isMIntegralCurveOn (Ioo (-(|t| + 1)) (|t| + 1))).subset_maximalIntegralCurveInterval
-    ⟨by linarith, by linarith⟩ (Flow.map_zero_apply φ x)
-    ⟨by linarith [neg_abs_le t], by linarith [le_abs_self t]⟩
-
 section Orbit
 
 variable (hf : ContMDiff I 𝓘(ℝ) 2 f) (hφ : ∀ x, IsMIntegralCurve (fun t ↦ φ t x) (-mgradient I f))
@@ -147,7 +135,7 @@ theorem apply_eq_self_of_mem_criticalPoints {p : M} (hp : p ∈ criticalPoints I
 /-- `f` decreases along the orbits of a flow of `-grad f`. -/
 private theorem antitone_apply (x : M) : Antitone fun t ↦ f (φ t x) := by
   have h := antitoneOn_comp_maximalIntegralCurve_neg_mgradient (x := x) hf
-  rw [maximalIntegralCurveInterval_eq_univ hφ x, antitoneOn_univ] at h
+  rw [(hφ x).maximalIntegralCurveInterval_eq_univ (Flow.map_zero_apply φ x), antitoneOn_univ] at h
   simpa only [apply_eq_maximalIntegralCurve hf hφ] using h
 
 /-- **Displacement of an orbit segment under a Łojasiewicz inequality.** If
@@ -161,7 +149,7 @@ private theorem riemannianEDist_apply_le (hc : 0 < c) (hθ : θ < 1) {U : Set M}
   have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 1)
   simp only [apply_eq_maximalIntegralCurve hf hφ] at hU hb ⊢
-  have hint := maximalIntegralCurveInterval_eq_univ hφ x
+  have hint := (hφ x).maximalIntegralCurveInterval_eq_univ (Flow.map_zero_apply φ x)
   have hbt : ∀ t ∈ Icc 0 T, b ≤ f (maximalIntegralCurve (-mgradient I f) x t) := fun t ht ↦
     hb.trans (by simpa only [apply_eq_maximalIntegralCurve hf hφ] using antitone_apply hf hφ x ht.2)
   rw [riemannianEDist_comm]
