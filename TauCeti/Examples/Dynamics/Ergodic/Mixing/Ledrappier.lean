@@ -105,19 +105,15 @@ theorem apply_zero_add_apply_add_apply (x : ledrappier) (n : ℕ) :
 
 /-! ### The translation action -/
 
-/-- Translation `(v +ᵥ x) p = x (p - v)` preserves Ledrappier's subgroup. -/
-theorem comp_sub_mem (v : ℤ × ℤ) (x : ledrappier) :
-    (fun p ↦ x.val (p - v)) ∈ ledrappier := by
-  obtain ⟨v₁, v₂⟩ := v
-  rw [mem_ledrappier]
-  intro a b
-  have h := mem_ledrappier.1 x.property (a - v₁) (b - v₂)
-  simp only [Prod.mk_sub_mk]
-  rwa [show a + 1 - v₁ = a - v₁ + 1 by ring, show b + 1 - v₂ = b - v₂ + 1 by ring]
-
 /-- `ℤ × ℤ` acts on Ledrappier's subgroup by translation, `(v +ᵥ x) p = x (p - v)`. -/
 instance instAddAction : AddAction (ℤ × ℤ) ledrappier where
-  vadd v x := ⟨fun p ↦ x.val (p - v), comp_sub_mem v x⟩
+  vadd v x := ⟨fun p ↦ x.val (p - v), by
+    obtain ⟨v₁, v₂⟩ := v
+    rw [mem_ledrappier]
+    intro a b
+    have h := mem_ledrappier.1 x.property (a - v₁) (b - v₂)
+    simp only [Prod.mk_sub_mk]
+    rwa [show a + 1 - v₁ = a - v₁ + 1 by ring, show b + 1 - v₂ = b - v₂ + 1 by ring]⟩
   zero_vadd x := Subtype.ext <| funext fun p ↦ congrArg x.val (sub_zero p)
   add_vadd v w x := Subtype.ext <| funext fun p ↦ congrArg x.val (sub_sub p v w).symm
 
@@ -126,6 +122,12 @@ instance instAddAction : AddAction (ℤ × ℤ) ledrappier where
 theorem coe_vadd_apply (v : ℤ × ℤ) (x : ledrappier) (p : ℤ × ℤ) :
     (v +ᵥ x).val p = x.val (p - v) :=
   (rfl)
+
+/-- Each translation is continuous on Ledrappier's subgroup. -/
+instance instContinuousConstVAdd : ContinuousConstVAdd (ℤ × ℤ) ledrappier :=
+  ⟨fun v ↦ continuous_induced_rng.2 <| continuous_pi fun p ↦ by
+    simpa only [Function.comp_def, coe_vadd_apply] using
+      (continuous_apply (p - v)).comp continuous_subtypeVal⟩
 
 /-! ### The Haar measure and the law of two coordinates -/
 
@@ -150,11 +152,9 @@ def translate (v : ℤ × ℤ) : ledrappier ≃ₜ+ ledrappier where
   invFun x := -v +ᵥ x
   left_inv := neg_vadd_vadd v
   right_inv := vadd_neg_vadd v
-  map_add' _ _ := rfl
-  continuous_toFun := continuous_induced_rng.2 <| continuous_pi fun p ↦
-    (continuous_apply (p - v)).comp continuous_subtypeVal
-  continuous_invFun := continuous_induced_rng.2 <| continuous_pi fun p ↦
-    (continuous_apply (p - -v)).comp continuous_subtypeVal
+  map_add' x y := Subtype.ext <| funext fun p ↦ by simp
+  continuous_toFun := continuous_const_vadd v
+  continuous_invFun := continuous_const_vadd (-v)
 
 /-- `translate v` is translation by `v`. -/
 @[simp]
@@ -253,52 +253,55 @@ theorem haar_coordPair_preimage_singleton (n : ℕ) (q : ZMod 2 × ZMod 2) :
   push_cast at hsum
   exact ENNReal.eq_inv_of_mul_eq_one_left (by rw [mul_comm]; exact hsum)
 
+/-- Under the Haar measure, the pair of coordinates at `(0, 0)` and `(2 ^ n, 0)` takes each value
+with probability `1 / 4`, as a real number. -/
+theorem measureReal_coordPair_preimage_singleton (n : ℕ) (q : ZMod 2 × ZMod 2) :
+    haar.real (coordPair n ⁻¹' {q}) = 1 / 4 := by
+  rw [measureReal_def, haar_coordPair_preimage_singleton]
+  norm_num
+
 /-! ### Failure of mixing of order two -/
 
 /-- The set of points of Ledrappier's subgroup whose coordinate at the origin vanishes. -/
-def originZero : Set ledrappier := {x | x.val (0, 0) = 0}
+private def originZero : Set ledrappier := {x | x.val (0, 0) = 0}
 
 /-- Membership in `originZero` is the vanishing of the coordinate at the origin. -/
-@[simp]
-theorem mem_originZero {x : ledrappier} : x ∈ originZero ↔ x.val (0, 0) = 0 :=
+private theorem mem_originZero {x : ledrappier} : x ∈ originZero ↔ x.val (0, 0) = 0 :=
   Iff.rfl
 
 /-- `originZero` is measurable. -/
-theorem measurableSet_originZero : MeasurableSet originZero :=
+private theorem measurableSet_originZero : MeasurableSet originZero :=
   (measurable_pi_apply (0, 0)).comp measurable_subtypeVal (measurableSet_singleton 0)
 
 /-- The translate of `originZero` by `v` is the set where the coordinate at `v` vanishes. -/
-theorem vadd_originZero (v : ℤ × ℤ) : v +ᵥ originZero = {x | x.val v = 0} := by
+private theorem vadd_originZero (v : ℤ × ℤ) : v +ᵥ originZero = {x | x.val v = 0} := by
   ext y
   rw [mem_vadd_set_iff_neg_vadd_mem, mem_originZero, coe_vadd_apply, mem_ofPred_eq,
     show ((0, 0) : ℤ × ℤ) - -v = v by ext <;> simp]
 
 /-- The configuration `(0, 0)`, `(2 ^ n, 0)`, `(0, 2 ^ n)` of three translations. -/
-def config (n : ℕ) : Fin 3 → ℤ × ℤ :=
+private def config (n : ℕ) : Fin 3 → ℤ × ℤ :=
   ![(0, 0), (2 ^ n, 0), (0, 2 ^ n)]
 
 /-- The three translates of `originZero` by `config n` meet where the coordinates at `(0, 0)` and
 `(2 ^ n, 0)` vanish: the third coordinate is then `0` as well. -/
-theorem iInter_vadd_originZero (n : ℕ) :
+private theorem iInter_vadd_originZero (n : ℕ) :
     ⋂ i, config n i +ᵥ originZero = coordPair n ⁻¹' {(0, 0)} := by
   ext y
   have h := apply_zero_add_apply_add_apply y n
-  simp only [mem_iInter, vadd_originZero, mem_ofPred_eq, Fin.forall_fin_succ, config,
-    Matrix.cons_val_zero, Matrix.cons_val_succ, IsEmpty.forall_iff,
-    mem_preimage, mem_singleton_iff, coordPair_apply, Prod.mk.injEq, and_true]
-  refine ⟨fun h' ↦ ⟨h'.1, h'.2.1⟩, fun h' ↦ ⟨h'.1, h'.2, ?_⟩⟩
-  rw [h'.1, h'.2, zero_add, zero_add] at h
-  exact h
+  suffices y.val (0, 0) = 0 ∧ y.val (2 ^ n, 0) = 0 ∧ y.val (0, 2 ^ n) = 0 ↔
+      y.val (0, 0) = 0 ∧ y.val (2 ^ n, 0) = 0 by
+    simpa [config, vadd_originZero, Fin.forall_fin_succ]
+  exact ⟨fun h' ↦ ⟨h'.1, h'.2.1⟩, fun h' ↦ ⟨h'.1, h'.2, by simpa [h'.1, h'.2] using h⟩⟩
 
 /-- Under the Haar measure, the three translates of `originZero` by `config n` meet in measure
 `1 / 4`. -/
-theorem measureReal_iInter_vadd_originZero (n : ℕ) :
+private theorem measureReal_iInter_vadd_originZero (n : ℕ) :
     haar.real (⋂ i, config n i +ᵥ originZero) = 1 / 4 := by
-  rw [iInter_vadd_originZero, measureReal_def, haar_coordPair_preimage_singleton]
-  norm_num
+  rw [iInter_vadd_originZero, measureReal_coordPair_preimage_singleton]
 
 /-- Under the Haar measure, the coordinate at the origin vanishes with probability `1 / 2`. -/
-theorem measureReal_originZero : haar.real originZero = 1 / 2 := by
+private theorem measureReal_originZero : haar.real originZero = 1 / 2 := by
   have h : originZero = coordPair 0 ⁻¹' {(0, 0)} ∪ coordPair 0 ⁻¹' {(0, 1)} := by
     ext y
     simp only [mem_originZero, mem_union, mem_preimage, mem_singleton_iff,
@@ -309,13 +312,13 @@ theorem measureReal_originZero : haar.real originZero = 1 / 2 := by
     decide
   have hm : Measurable (coordPair 0) := (continuous_coordPair 0).measurable
   rw [h, measureReal_union (Disjoint.preimage _ (by simp))
-      (hm (measurableSet_singleton _)), measureReal_def, measureReal_def,
-    haar_coordPair_preimage_singleton, haar_coordPair_preimage_singleton]
+      (hm (measurableSet_singleton _)), measureReal_coordPair_preimage_singleton,
+    measureReal_coordPair_preimage_singleton]
   norm_num
 
 /-- The configurations `config n` spread out: all their relative displacements escape every finite
 set of `ℤ × ℤ`. -/
-theorem tendsto_config : Tendsto config atTop (addMixingConfigurations (ℤ × ℤ) 2) := by
+private theorem tendsto_config : Tendsto config atTop (addMixingConfigurations (ℤ × ℤ) 2) := by
   rw [tendsto_addMixingConfigurations_iff]
   intro i j hij
   rw [cocompact_eq_cofinite, ← Nat.cofinite_eq_atTop]
@@ -323,8 +326,9 @@ theorem tendsto_config : Tendsto config atTop (addMixingConfigurations (ℤ × �
   fin_cases i <;> fin_cases j <;> simp_all [config]
 
 /-- **Ledrappier's shift is not mixing of order two.** Under the Haar measure, the translation
-action of `ℤ × ℤ` on Ledrappier's subgroup is not mixing of order `2`: along `config n` the three
-translates of `originZero`, of measure `1 / 2` each, meet in measure `1 / 4`, not `1 / 8`. -/
+action of `ℤ × ℤ` on Ledrappier's subgroup is not mixing of order `2`: the translates by `(0, 0)`,
+`(2 ^ n, 0)` and `(0, 2 ^ n)` of the set where the coordinate at the origin vanishes, of measure
+`1 / 2` each, meet in measure `1 / 4`, not `1 / 8`. -/
 theorem not_isMixingOfOrderVAdd_two : ¬ IsMixingOfOrderVAdd (ℤ × ℤ) ledrappier haar 2 := by
   intro h
   have key := (h.tendsto (A := fun _ ↦ originZero) fun _ ↦ measurableSet_originZero).comp
