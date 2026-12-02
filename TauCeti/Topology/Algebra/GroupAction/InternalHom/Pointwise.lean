@@ -169,7 +169,7 @@ instance : ContinuousEval (PointwiseHom G M N) M N :=
 
 /-- On a discrete source, compact-open convergence of homomorphisms is pointwise convergence. -/
 def continuousAddMonoidHomHomeomorph : PointwiseHom G M N ≃ₜ (M →ₜ+ N) where
-  toFun f := (f : M →ₜ+ N)
+  toFun f := ContinuousAddMonoidHom.ofClass f
   invFun f := of G f.toAddMonoidHom
   left_inv f := by ext m; simp
   right_inv f := by

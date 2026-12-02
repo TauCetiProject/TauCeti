@@ -355,7 +355,7 @@ theorem exists_contMDiff_hasCompactSupport_mextDeriv_eq_of_mem_exactCompactlySup
   refine ⟨fun x ↦ (ψ : RoughForm I M ℝ 0) x 0, hs,
     hasCompactSupport_of_compactlySupportedForms ⟨ψ, hψc⟩ fun x hx ↦ ?_, ?_⟩
   · dsimp only at hx
-    rw [hx, ContinuousAlternatingMap.coe_zero, Pi.zero_apply]
+    rw [hx, FunLike.coe_zero, Pi.zero_apply]
   · rw [← RoughForm.eq_ofFunction]
     simpa only [mextDerivₗ_apply] using congrArg Subtype.val hψ
 
