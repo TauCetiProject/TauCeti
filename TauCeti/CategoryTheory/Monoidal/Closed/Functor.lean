@@ -364,7 +364,7 @@ theorem ihomComparison_app_eq_ihomComparisonUnitIso_inv (adj : L ⊣ R) (A B : C
         tensorHom_def', ← MonoidalCategory.whiskerLeft_comp_assoc,
         h, whisker_exchange,
         tensorHom_def_assoc, MonoidalCategory.whiskerLeft_comp]
-      rfl)
+      simp only [Functor.id_obj])
   set comm₂ := ihomComparisonUnitIso adj A
   have hc := Adjunction.map_restrictFullyFaithful_counit_app
     ((ihom.adjunction (R.obj A)).comp adj)
