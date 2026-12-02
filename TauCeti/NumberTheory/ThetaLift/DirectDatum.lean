@@ -49,14 +49,11 @@ theorem directDatum_mul_mul (l : m) (l' : m') (A : Matrix m m R) (B : GL m' R)
     (T : Matrix m' m R) : directDatum k l l' (B.val * T * A) = directDatum k l l' T := by
   have hcol : (B.val * T * A).col l = B.val *ᵥ ((u : R) • T.col l) := by
     have hsingle : Pi.single l (u : R) = (u : R) • (Pi.single l 1 : m → R) := by
-      ext i
-      by_cases hi : i = l <;> simp [hi]
+      rw [← Pi.single_smul', smul_eq_mul, mul_one]
     rw [Matrix.mul_assoc, col_mul_eq_mulVec_col, col_mul_eq_mulVec_col, hA, hsingle,
       mulVec_smul, mulVec_single_one]
   have he : B.val *ᵥ ((u : R) • (Pi.single l' 1 : m' → R)) = Pi.single l' 1 := by
-    rw [mulVec_smul, mulVec_single_one, hB]
-    ext i
-    by_cases hi : i = l' <;> simp [hi]
+    rw [mulVec_smul, mulVec_single_one, hB, ← Pi.single_smul', smul_eq_mul, Units.mul_inv]
   have hc : (B.val * T * A).col l = Pi.single l' 1 ↔ T.col l = Pi.single l' 1 := by
     calc
       _ ↔ B.val *ᵥ ((u : R) • T.col l) = B.val *ᵥ ((u : R) • Pi.single l' 1) := by
@@ -109,9 +106,7 @@ theorem directDatum_mul_mul_eq_iff [IsLeftCancelAdd R] [NeZero (1 : k)] (l : m) 
   refine ⟨u, hu.symm ▸ hdiag, ?_⟩
   rw [← hu] at hscaled
   apply u.isUnit.smul_left_cancel.mp
-  rw [hscaled]
-  ext i
-  by_cases hi : i = l' <;> simp [hi]
+  rw [hscaled, ← Pi.single_smul', smul_eq_mul, Units.mul_inv]
 
 end ResidueMatrices
 
