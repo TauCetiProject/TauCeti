@@ -11,6 +11,10 @@ public import TauCeti.Algebra.Category.FGModuleCat.MatlisDuality.Basic
 public import TauCeti.Algebra.Category.FGModuleCat.Projective
 public import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.AdditiveClosure
 
+import Mathlib.LinearAlgebra.FreeModule.PID
+import TauCeti.Algebra.Category.FGModuleCat.Injective
+import TauCeti.Algebra.Category.FGModuleCat.Zero
+import TauCeti.Algebra.Module.Injective.Int
 import TauCeti.Algebra.Subalgebra.Center
 import TauCeti.RingTheory.Artinian.Subalgebra
 
@@ -56,11 +60,14 @@ algebras.
 
 The Artin hypothesis is needed for the indecomposable description. Over `ℤ`, the regular module is
 not a coseparator of `mod ℤ`, since every morphism `ℤ/2ℤ ⟶ ℤ` is zero
-(`FGModuleCat.not_isCoseparator_int`). Yet `mod ℤ` has no nonzero injective object: a nonzero
-finitely generated abelian group has a direct summand `ℤ` or `ℤ/pᵏℤ` with `k ≥ 1`, and the
-monomorphisms `2 : ℤ ⟶ ℤ` and `ℤ/pᵏℤ ⟶ ℤ/p²ᵏℤ` do not split. So every indecomposable projective
-and every indecomposable injective object of `mod ℤ` is a direct summand of `ℤ`, which is not a
-generator-cogenerator. (This last part is a remark and is not formalized here.)
+(`FGModuleCat.not_isCoseparator_int`). Yet `mod ℤ` has no nonzero injective object, and more
+generally neither has `mod R` for a principal ideal domain `R` that is not a field
+(`FGModuleCat.subsingleton_of_injective`): an injective object is divisible, hence torsion-free
+(multiplication by a nonzero element is surjective, so injective on a Noetherian module) and free,
+and a basis vector is not divisible by a nonunit. Every indecomposable projective object of
+`mod R` is isomorphic to `R` (`FGModuleCat.nonempty_retract_of_projective`), being free. So every
+indecomposable projective and every indecomposable injective object of `mod ℤ` is a direct summand
+of `ℤ`, which is not a generator-cogenerator.
 
 ## Main results
 
@@ -80,6 +87,10 @@ generator-cogenerator. (This last part is a remark and is not formalized here.)
 * `TauCeti.IsInjectiveEnvelope.isGeneratorCogenerator_regular_biprod_fgModuleCatMatlisDualRegular`:
   `A ⊕ D A` is a generator-cogenerator.
 * `FGModuleCat.not_isCoseparator_int`: `ℤ` is not a coseparator of `mod ℤ`.
+* `FGModuleCat.subsingleton_of_injective`: over a principal ideal domain that is not a field, such
+  as `ℤ`, every injective object of `mod R` is zero.
+* `FGModuleCat.nonempty_retract_of_projective`: over a principal ideal domain, an indecomposable
+  projective object of `mod R` is a retract of `R`.
 
 ## References
 
@@ -206,6 +217,66 @@ theorem isGeneratorCogenerator_iff_forall_indecomposable (R : Type u) [CommRing 
   exact isGeneratorCogenerator_iff.trans <| and_congr
     (FGModuleCat.isSeparator_iff_forall_indecomposable M)
       (FGModuleCat.isCoseparator_iff_forall_indecomposable R M)
+
+section PrincipalIdealRing
+
+variable {R : Type u} [CommRing R] [IsDomain R] [IsPrincipalIdealRing R]
+
+/-- **`mod R` has no nonzero injective object** when `R` is a principal ideal domain that is not a
+field, such as `ℤ`. -/
+theorem _root_.FGModuleCat.subsingleton_of_injective (hR : ¬ IsField R) (I : FGModuleCat.{u} R)
+    [Injective I] : Subsingleton I := by
+  have := FGModuleCat.moduleInjective_of_injective I
+  have hdiv (n : R) (hn : n ≠ 0) (x : I) : ∃ y : I, n • y = x :=
+    Module.Injective.exists_smul_eq (mem_nonZeroDivisors_of_ne_zero hn) x
+  -- Multiplication by `n ≠ 0` is surjective, hence injective as `I` is Noetherian, so `I` is
+  -- torsion-free and therefore free.
+  have : Module.IsTorsionFree R I := ⟨fun r hr _ _ h ↦
+    IsNoetherian.injective_of_surjective_endomorphism (LinearMap.lsmul R I r)
+      (hdiv r hr.ne_zero) h⟩
+  obtain ⟨p, hp₀, hpu⟩ : ∃ p : R, p ≠ 0 ∧ ¬ IsUnit p := by
+    by_contra! h
+    exact hR ⟨exists_pair_ne R, mul_comm, fun hp ↦ (h _ hp).exists_right_inv⟩
+  -- A basis vector `p • y` would give `p * c = 1` for its coordinate `c` of `y`.
+  let b := Module.Free.chooseBasis R I
+  have : IsEmpty (Module.Free.ChooseBasisIndex R I) := ⟨fun i ↦ by
+    obtain ⟨y, hy⟩ := hdiv p hp₀ (b i)
+    have h := congrArg (b.coord i) hy
+    simp only [LinearMap.map_smul, Module.Basis.coord_apply, Module.Basis.repr_self,
+      Finsupp.single_eq_same, smul_eq_mul] at h
+    exact hpu (.of_mul_eq_one _ h)⟩
+  exact b.repr.toEquiv.subsingleton
+
+/-- **An indecomposable projective object of `mod R` is a retract of `R`** when `R` is a principal
+ideal domain. -/
+theorem _root_.FGModuleCat.nonempty_retract_of_projective (P : FGModuleCat.{u} R) [Projective P]
+    (hP : Indecomposable P) : Nonempty (Retract P (FGModuleCat.of R R)) := by
+  -- `P` embeds into a free module, so it is torsion-free and hence free.
+  have := FGModuleCat.moduleProjective_of_projective P
+  obtain ⟨s, hs⟩ := Module.projective_def'.1 ‹Module.Projective R P›
+  have := Function.Injective.moduleIsTorsionFree s
+    (Function.LeftInverse.injective (g := Finsupp.linearCombination R id) (LinearMap.congr_fun hs))
+    (LinearMap.map_smul s)
+  let b := Module.Free.chooseBasis R P
+  obtain ⟨i⟩ : Nonempty (Module.Free.ChooseBasisIndex R P) := by
+    by_contra h
+    have : IsEmpty (Module.Free.ChooseBasisIndex R P) := not_nonempty_iff.1 h
+    exact hP.1 (FGModuleCat.isZero_iff_subsingleton.2 b.repr.toEquiv.subsingleton)
+  -- A basis vector spans a direct summand isomorphic to `R`, which is everything.
+  let j : FGModuleCat.of R R ⟶ P := FGModuleCat.ofHom (LinearMap.toSpanSingleton R P (b i))
+  let ρ : P ⟶ FGModuleCat.of R R := FGModuleCat.ofHom (b.coord i)
+  have hjρ : j ≫ ρ = 𝟙 _ := FGModuleCat.hom_ext (LinearMap.ext fun n ↦ by
+    -- Composition of morphisms built by `FGModuleCat.ofHom` is composition of linear maps; the
+    -- simp lemma `FGModuleCat.hom_hom_ofHom` does not fire on `FGModuleCat.of R R`.
+    change b.coord i (LinearMap.toSpanSingleton R P (b i) n) = n
+    simp)
+  have : IsIso (j ≫ ρ) := hjρ ▸ inferInstance
+  have := isIso_of_isIso_comp
+    (fun (h : 𝟙 (FGModuleCat.of R R) = 0) ↦ one_ne_zero congr(($h).hom.hom (1 : R)))
+    (fun _ he ↦ idempotent_eq_zero_or_id_of_indecomposable hP he) j ρ this
+  exact ⟨Retract.ofIso (asIso j).symm⟩
+
+end PrincipalIdealRing
 
 /-- **`ℤ` is not a coseparator of `mod ℤ`.** -/
 theorem _root_.FGModuleCat.not_isCoseparator_int : ¬ IsCoseparator (FGModuleCat.of ℤ ℤ) := by

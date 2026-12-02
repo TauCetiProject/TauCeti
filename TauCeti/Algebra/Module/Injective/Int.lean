@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.Injective
 public import Mathlib.Algebra.Module.Projective
+import Mathlib.Algebra.Ring.NonZeroDivisors
 
 /-!
 # Projective and injective abelian groups
@@ -18,13 +19,32 @@ cannot be divisible by every positive integer. So `ℤ` has dominant dimension z
 
 ## Main results
 
+* `Module.Injective.exists_smul_eq`: an injective module over a commutative ring is divisible by
+  every non-zero-divisor.
 * `Module.subsingleton_of_projective_of_injective_int`: a projective and injective `ℤ`-module is
   zero.
 -/
 
 public section
 
+universe u v
+
 namespace Module
+
+/-- **An injective module is divisible by non-zero-divisors**: over a commutative ring, every
+element of an injective module is a multiple of `n` for each non-zero-divisor `n`. -/
+theorem Injective.exists_smul_eq {R : Type u} [CommRing R] {I : Type v} [AddCommGroup I]
+    [Module R I] [Module.Injective R I] [Small.{v} R] {n : R} (hn : n ∈ nonZeroDivisors R)
+    (x : I) :
+    ∃ y : I, n • y = x := by
+  -- Extend `1 ↦ x` along multiplication by `n` on `R`, and evaluate at `1`.
+  have hN : Function.Injective (n • LinearMap.id : R →ₗ[R] R) := fun a b hab ↦
+    (mul_cancel_left_mem_nonZeroDivisors hn).1 (by simpa using hab)
+  obtain ⟨h, hh⟩ := Module.Injective.extension_property R I R R _ hN
+    (LinearMap.toSpanSingleton R I x)
+  refine ⟨h 1, ?_⟩
+  rw [← LinearMap.map_smul, smul_eq_mul, mul_one]
+  simpa using LinearMap.congr_fun hh 1
 
 /-- **A projective and injective `ℤ`-module is zero.** -/
 theorem subsingleton_of_projective_of_injective_int (I : Type*) [AddCommGroup I] [Module ℤ I]
@@ -42,19 +62,9 @@ theorem subsingleton_of_projective_of_injective_int (I : Type*) [AddCommGroup I]
   have hφ : φ z ≠ 0 := ha
   -- `z` is divisible by `N = |φ z| + 1`, since `I` is injective.
   let N : ℕ := (φ z).natAbs + 1
-  have hN : Function.Injective ((N : ℤ) • LinearMap.id : ℤ →ₗ[ℤ] ℤ) := fun a b hab ↦
-    mul_left_cancel₀ (by positivity : (N : ℤ) ≠ 0) (by simpa using hab)
-  obtain ⟨h, hh⟩ := Module.Injective.extension_property ℤ I ℤ ℤ _ hN
-    (LinearMap.toSpanSingleton ℤ I z)
-  have h1 : h (N : ℤ) = z := by
-    have := LinearMap.congr_fun hh 1
-    simp only [LinearMap.comp_apply, LinearMap.smul_apply, LinearMap.id_apply, smul_eq_mul,
-      mul_one] at this
-    exact this.trans (LinearMap.toSpanSingleton_apply_one ℤ I z)
-  -- `φ (h N) = N * φ (h 1)`, computed in `ℤ`.
-  have hφz : φ z = (N : ℤ) * (φ ∘ₗ h) 1 := by
-    rw [← h1, ← LinearMap.comp_apply φ h, ← smul_eq_mul, ← LinearMap.map_smul, smul_eq_mul,
-      mul_one]
+  obtain ⟨y, hy⟩ := Module.Injective.exists_smul_eq
+    (mem_nonZeroDivisors_of_ne_zero (by positivity : (N : ℤ) ≠ 0)) z
+  have hφz : φ z = (N : ℤ) * φ y := by rw [← hy, LinearMap.map_smul, smul_eq_mul]
   have hdvd : (N : ℤ) ∣ φ z := ⟨_, hφz⟩
   have := Int.natAbs_le_of_dvd_ne_zero hdvd hφ
   simp only [N, Int.natAbs_natCast] at this
