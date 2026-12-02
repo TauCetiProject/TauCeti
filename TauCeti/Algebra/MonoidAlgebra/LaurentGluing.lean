@@ -8,84 +8,42 @@ module
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.Algebra.MonoidAlgebra.MapDomain
 public import Mathlib.Algebra.Order.Monoid.Submonoid
+public import TauCeti.Algebra.MonoidAlgebra.CharacterTwist
 import Mathlib.Algebra.MonoidAlgebra.Module
 import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import Mathlib.LinearAlgebra.Prod
+import TauCeti.Algebra.MonoidAlgebra.Units
 
 /-!
 # Laurent gluing of positive cones in additive monoid algebras
 
 For a linearly ordered additive commutative group `G` and `G₊ = AddSubmonoid.nonneg G`, gluing two
 copies of `R[G₊]` along `R[G]` via `Tᵃ ↦ T⁻ᵃ` and `Tᵃ ↦ Tᵃ` gives an `R`-linear equivalence
-`R[G₊] × R[G₊] ≃ₗ[R] R × R[G]` sending `(y₀, y₁)` to `(y₀.coeff 0, y₀(T⁻¹) - y₁(T))`. We also
-define the character-twist algebra endomorphism `charTwistAlgHom` for `χ : Multiplicative M →* R`,
-prove its compatibility with `mapDomainAlgHom` and `laurentGluing`, and prove `R[G₊] → R[G]` is an
-epimorphism.
+`R[G₊] × R[G₊] ≃ₗ[R] R × R[G]` sending `(y₀, y₁)` to `(y₀.coeff 0, y₀(T⁻¹) - y₁(T))`. We prove
+evaluation formulas for both `laurentGluing` and its inverse, show that `laurentGluing` is
+equivariant for the character-twist endomorphism `AddMonoidAlgebra.charTwistAlgHom`, and prove that
+`R[G₊] → R[G]` is an epimorphism of rings and algebras.
 
 ## Main definitions and results
 
-* `AddMonoidAlgebra.charTwistAlgHom`, `charTwistAlgHom_single`, `coeff_charTwistAlgHom`,
-  `mapDomainAlgHom_comp_charTwistAlgHom`: character-twist endomorphism `Tᵐ ↦ χ(m) Tᵐ`.
 * `AddMonoidAlgebra.ringHom_ext_of_comp_nonneg`, `algHom_ext_of_comp_nonneg`: ring and algebra
   homomorphisms out of `R[G]` are determined by their restriction to `R[G₊]`.
-* `AddMonoidAlgebra.laurentGluing`, `laurentGluing_apply`, `laurentGluing_charTwistAlgHom`:
-  the gluing equivalence `R[G₊] × R[G₊] ≃ₗ[R] R × R[G]` and its twist equivariance.
+* `AddMonoidAlgebra.laurentGluing`, `laurentGluing_apply`, `laurentGluing_symm_apply_inl`,
+  `laurentGluing_symm_apply_single`, `laurentGluing_charTwistAlgHom`:
+  the gluing equivalence `R[G₊] × R[G₊] ≃ₗ[R] R × R[G]`, its forward and inverse formulas, and
+  its twist equivariance.
 
 ## Provenance
 
 Adapted and generalized from `grh-lean` (https://github.com/lsernau/grh-lean at commit
 `647eeedb4f`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
-`src/Lib/Cohomology/ProjectiveLine/PerfectLine.lean` (`New.Variety.PerfectLine.charTwist`,
-`charTwist_comp_discToTorus`, `bijective_glueLinear`, and `instMonoGluing`).
+`src/Lib/Cohomology/ProjectiveLine/PerfectLine.lean` (`New.Variety.PerfectLine.bijective_glueLinear`
+and `instMonoGluing`).
 -/
 
 public section
 
 namespace AddMonoidAlgebra
-
-section Twist
-
-variable {R M : Type*} [CommSemiring R] [AddMonoid M]
-
-/-- The algebra endomorphism of `R[M]` scaling each monomial `single m r` by
-`χ (Multiplicative.ofAdd m)`. -/
-noncomputable def charTwistAlgHom (χ : Multiplicative M →* R) :
-    AddMonoidAlgebra R M →ₐ[R] AddMonoidAlgebra R M :=
-  lift R (AddMonoidAlgebra R M) M
-    { toFun := fun m ↦ single m.toAdd (χ m)
-      map_one' := by rw [toAdd_one, map_one, one_def]
-      map_mul' := fun a b ↦ by rw [toAdd_mul, map_mul, single_mul_single] }
-
-/-- `charTwistAlgHom χ` scales `single m r` by `χ (Multiplicative.ofAdd m)`. -/
-@[simp]
-theorem charTwistAlgHom_single (χ : Multiplicative M →* R) (m : M) (r : R) :
-    charTwistAlgHom χ (single m r) = single m (χ (Multiplicative.ofAdd m) * r) := by
-  simp only [charTwistAlgHom, lift_single, MonoidHom.coe_mk, OneHom.coe_mk, toAdd_ofAdd,
-    smul_single, smul_eq_mul]
-  rw [mul_comm]
-
-/-- The `m`-th coefficient of `charTwistAlgHom χ x` is `χ (Multiplicative.ofAdd m) * x.coeff m`. -/
-@[simp]
-theorem coeff_charTwistAlgHom (χ : Multiplicative M →* R) (x : AddMonoidAlgebra R M) (m : M) :
-    (charTwistAlgHom χ x).coeff m = χ (Multiplicative.ofAdd m) * x.coeff m := by
-  classical
-  induction x using AddMonoidAlgebra.induction_linear with
-  | zero => simp
-  | add x y hx hy => simp [hx, hy, mul_add]
-  | single a r =>
-    simp only [charTwistAlgHom_single, coeff_single, Finsupp.single_apply]
-    by_cases h : a = m <;> simp [h]
-
-/-- `charTwistAlgHom` commutes with `mapDomainAlgHom`. -/
-theorem mapDomainAlgHom_comp_charTwistAlgHom {N : Type*} [AddMonoid N] (f : M →+ N)
-    (χ : Multiplicative N →* R) :
-    (mapDomainAlgHom R R f).comp (charTwistAlgHom (χ.comp f.toMultiplicative)) =
-      (charTwistAlgHom χ).comp (mapDomainAlgHom R R f) := by
-  ext m; simp
-
-end Twist
-
-section OrderedGroup
 
 variable {G : Type*} [AddCommGroup G] [LinearOrder G] [IsOrderedAddMonoid G]
 
@@ -102,9 +60,9 @@ theorem ringHom_ext_of_comp_nonneg {R B : Type*} [Semiring R] [Semiring B]
   · exact hnonneg ⟨s, hs⟩ 1
   · have hns : f (single (-s) 1) = g (single (-s) 1) := hnonneg ⟨-s, neg_nonneg.mpr hs⟩ 1
     have hmulR : g (single (-s) 1) * g (single s 1) = 1 := by
-      rw [← map_mul, single_mul_single, neg_add_cancel, mul_one, ← one_def, map_one]
+      rw [← map_mul, single_neg_mul_single, map_one]
     exact left_inv_eq_right_inv
-      (by rw [← map_mul, single_mul_single, add_neg_cancel, mul_one, ← one_def, map_one])
+      (by rw [← map_mul, single_mul_single_neg, map_one])
       (hns ▸ hmulR)
 
 /-- Two `R`-algebra homomorphisms out of `R[G]` agreeing on `R[AddSubmonoid.nonneg G]` are equal. -/
@@ -144,7 +102,7 @@ noncomputable def laurentGluing (R : Type*) [Ring R] :
     (by
       ext a : 3
       · by_cases ha : a = 0
-        · subst ha; have h0 : (⟨0, le_rfl⟩ : AddSubmonoid.nonneg G) = 0 := rfl; simp [h0]
+        · subst ha; simp [add_neg_eq_zero]; congr 1
         · have hlt : ¬ (a : G) ≤ 0 := not_le.mpr
             (lt_of_le_of_ne a.property (Ne.symm (Subtype.coe_ne_coe.mpr ha)))
           simp [mapDomainLinearMap_single, ha, hlt]
@@ -158,6 +116,28 @@ theorem laurentGluing_apply {R : Type*} [Ring R]
       mapDomain (-(AddSubmonoid.nonneg G).subtype) y.fst -
         mapDomain (AddSubmonoid.nonneg G).subtype y.snd) := by
   ext <;> simp [laurentGluing]
+
+/-- The inverse of `laurentGluing` sends `(r, 0)` to `(single 0 r, single 0 r)`. -/
+@[simp]
+theorem laurentGluing_symm_apply_inl {R : Type*} [Ring R] (r : R) :
+    (laurentGluing G R).symm (r, 0) = (single 0 r, single 0 r) := by
+  rw [LinearEquiv.symm_apply_eq]
+  simp [mapDomain_single]
+
+/-- The inverse of `laurentGluing` on `(0, single t r)` sends nonnegative exponents `t ≥ 0` to the
+second copy `(0, -single ⟨t, h⟩ r)` and negative exponents `t < 0` to the first copy
+`(single ⟨-t, _⟩ r, 0)`. -/
+@[simp]
+theorem laurentGluing_symm_apply_single {R : Type*} [Ring R] (t : G) (r : R) :
+    (laurentGluing G R).symm (0, single t r) =
+      if h : 0 ≤ t then (0, -single ⟨t, h⟩ r)
+      else (single ⟨-t, neg_nonneg.mpr (le_of_not_ge h)⟩ r, 0) := by
+  rw [LinearEquiv.symm_apply_eq]
+  split_ifs with h
+  · simp [← single_neg, mapDomain_single]
+  · have ht : (⟨-t, neg_nonneg.mpr (le_of_not_ge h)⟩ : AddSubmonoid.nonneg G) ≠ 0 :=
+      Subtype.coe_ne_coe.mp (neg_ne_zero.mpr (ne_of_lt (lt_of_not_ge h)))
+    simp [mapDomain_single, Finsupp.single_eq_of_ne ht.symm]
 
 /-- `laurentGluing` intertwines the twisted actions by `χ ∘ (-subtype)` and `χ ∘ subtype` on
 `R[G₊] × R[G₊]` with `(id, charTwistAlgHom χ)` on `R × R[G]`. -/
@@ -174,7 +154,5 @@ theorem laurentGluing_charTwistAlgHom {R : Type*} [CommRing R] (χ : Multiplicat
   simp only [laurentGluing_apply, coeff_charTwistAlgHom, ofAdd_zero, map_one, one_mul, map_sub]
   exact Prod.ext rfl (by
     simpa only [AlgHom.comp_apply, mapDomainAlgHom_apply] using congrArg₂ (· - ·) hneg hpos)
-
-end OrderedGroup
 
 end AddMonoidAlgebra
