@@ -259,6 +259,42 @@ def strandIncl : TemperleyLieb R δ (n + 1) →ₐ[R] TemperleyLieb R δ (n + 2)
 theorem strandIncl_e (i : Fin n) : strandIncl (e δ i) = e δ i.castSucc := by
   rw [strandIncl, lift_e]
 
+/-- Change scalars in a Temperley-Lieb algebra along a commutative algebra, mapping the loop
+parameter along the algebra map. -/
+def changeScalars (S : Type*) [CommSemiring S] [Algebra R S] (n : ℕ)
+    [Algebra R (TemperleyLieb S (algebraMap R S δ) n)]
+    [IsScalarTower R S (TemperleyLieb S (algebraMap R S δ) n)] :
+    TemperleyLieb R δ n →ₐ[R] TemperleyLieb S (algebraMap R S δ) n :=
+  lift (fun i ↦ e (algebraMap R S δ) i)
+    (fun i ↦ (e_mul_self i).trans (IsScalarTower.algebraMap_smul S δ _))
+    (fun h ↦ e_mul_e_mul_e h) (fun h ↦ (commute_e h).eq)
+
+/-- Change of scalars preserves Temperley-Lieb generators. -/
+@[simp]
+theorem changeScalars_e (S : Type*) [CommSemiring S] [Algebra R S] (n : ℕ)
+    [Algebra R (TemperleyLieb S (algebraMap R S δ) n)]
+    [IsScalarTower R S (TemperleyLieb S (algebraMap R S δ) n)]
+    (i : Fin (n - 1)) : changeScalars (R := R) (δ := δ) S n (e δ i) =
+      e (algebraMap R S δ) i := lift_e _ _ _ _ _
+
+/-- Change of scalars commutes with the strand inclusion. -/
+@[simp]
+theorem changeScalars_strandIncl (S : Type*) [CommSemiring S] [Algebra R S]
+    [Algebra R (TemperleyLieb S (algebraMap R S δ) (n + 1))]
+    [Algebra R (TemperleyLieb S (algebraMap R S δ) (n + 2))]
+    [IsScalarTower R S (TemperleyLieb S (algebraMap R S δ) (n + 1))]
+    [IsScalarTower R S (TemperleyLieb S (algebraMap R S δ) (n + 2))]
+    (x : TemperleyLieb R δ (n + 1)) :
+    changeScalars (R := R) (δ := δ) S (n + 2) (strandIncl x) =
+      strandIncl (changeScalars (R := R) (δ := δ) S (n + 1) x) := by
+  have h : (changeScalars (R := R) (δ := δ) S (n + 2)).comp strandIncl =
+      ((strandIncl (R := S) (δ := algebraMap R S δ)).restrictScalars R).comp
+        (changeScalars (R := R) (δ := δ) S (n + 1)) := by
+    apply hom_ext
+    intro i
+    simp
+  exact AlgHom.congr_fun h x
+
 /-- The last generator commutes with every element coming from two stages earlier in the strand
 tower: such an element lives on the first `n + 1` strands, disjoint from the strands `n + 1` and
 `n + 2` that the last generator caps. -/

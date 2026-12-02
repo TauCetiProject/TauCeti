@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.ExtendLast
 public import TauCeti.Logic.Function.Update
 public import Mathlib.LinearAlgebra.Matrix.Trace
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.QuadraticAlgebra.Defs
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 
@@ -45,6 +46,11 @@ commutes with the representation and the weighted trace is a trace. The weights 
 gives `tr (strandIncl x) = δ * tr x`, and the weighted partial trace of `cup ⊗ cap` over its
 second strand, with that strand weighted by `markovWeight q`, is the identity, which gives the
 Markov property.
+
+For arbitrary `δ` over a commutative ring, `TauCeti.TemperleyLieb.exists_isMarkovTrace`
+uses this spin trace over a quadratic extension in which the required unit exists.
+Restricting to the original generators and projecting onto the constant coordinate gives
+a trace over the original ring.
 
 ## Main definitions
 
@@ -541,5 +547,47 @@ theorem IsMarkovTrace.eq_markovTrace {tr : ∀ n : ℕ, TemperleyLieb R δ n →
   htr.unique (isMarkovTrace_markovTrace q hδ)
 
 end MarkovTrace
+
+/-- An unnormalized Markov trace exists on the native Temperley–Lieb tower over every
+commutative ring, without restrictions on the loop parameter `δ`. The construction uses the
+spin-model trace after adjoining a root of `X² + δ * X + 1`. -/
+theorem exists_isMarkovTrace (R : Type*) [CommRing R] (δ : R) :
+    ∃ tr : ∀ n : ℕ, TemperleyLieb R δ n →ₗ[R] R, IsMarkovTrace R δ tr := by
+  let S := QuadraticAlgebra R (-1) (-δ)
+  let d : S := algebraMap R S δ
+  have hq : (⟨0, 1⟩ : QuadraticAlgebra R (-1) (-δ)) * ⟨-δ, -1⟩ = 1 := by
+    ext <;> simp [QuadraticAlgebra.re_one, QuadraticAlgebra.im_one]
+  let q : Sˣ := ⟨⟨0, 1⟩, ⟨-δ, -1⟩, hq, (mul_comm _ _).trans hq⟩
+  have hd : d = -((q : S) + ((q⁻¹ : Sˣ) : S)) := by
+    dsimp only [d, q, S, Units.val_mk, Units.inv_mk]
+    ext <;> simp
+  let (n : ℕ) : Algebra R (TemperleyLieb S d n) := Algebra.compHom _ (algebraMap R S)
+  let (n : ℕ) : IsScalarTower R S (TemperleyLieb S d n) := IsScalarTower.of_algebraMap_eq' rfl
+  let f (n : ℕ) : TemperleyLieb R δ n →ₐ[R] TemperleyLieb S d n :=
+    changeScalars (R := R) (δ := δ) S n
+  have hf (n : ℕ) (i : Fin (n - 1)) : f n (e δ i) = e d i :=
+    changeScalars_e S n i
+  have hincl (n : ℕ) (x : TemperleyLieb R δ (n + 1)) :
+      f (n + 2) (strandIncl x) = strandIncl (f (n + 1) x) :=
+    changeScalars_strandIncl S x
+  let proj : S →ₗ[R] R := QuadraticAlgebra.reₗ (-1) (-δ)
+  let spin (n : ℕ) : TemperleyLieb S d n →ₗ[S] S := markovTrace q hd
+  have hspin : IsMarkovTrace S d spin := isMarkovTrace_markovTrace q hd
+  let tr (n : ℕ) : TemperleyLieb R δ n →ₗ[R] R :=
+    proj.comp (((spin n).restrictScalars R).comp (f n).toLinearMap)
+  have htr (n : ℕ) (x : TemperleyLieb R δ n) : tr n x = proj (spin n (f n x)) := by
+    simp only [tr, LinearMap.comp_apply, LinearMap.restrictScalars_apply, AlgHom.toLinearMap_apply]
+  refine ⟨tr, ⟨?_, ?_, ?_, ?_⟩⟩
+  · intro n
+    have hd_pow : d ^ n = algebraMap R S (δ ^ n) := (map_pow (algebraMap R S) δ n).symm
+    rw [htr, map_one, hspin.map_one, hd_pow]
+    exact QuadraticAlgebra.algebraMap_re (a := -1) (b := -δ) (δ ^ n)
+  · intro n x y
+    simp only [htr, map_mul, hspin.map_mul_comm n (f n x) (f n y)]
+  · intro n x
+    rw [htr, hincl, hspin.map_strandIncl, htr]
+    rw [← Algebra.smul_def (R := R) δ, map_smul, smul_eq_mul]
+  · intro n x
+    simp only [htr, map_mul, hincl, hf, hspin.map_strandIncl_mul_e_last]
 
 end TauCeti.TemperleyLieb
