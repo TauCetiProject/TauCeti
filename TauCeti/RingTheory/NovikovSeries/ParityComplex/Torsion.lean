@@ -28,7 +28,8 @@ of `Q`, not in its units: a field component of `Q` on which the parity complex i
 contributes the component `0`. It is the torsion class of the parity matrix as a graded matrix
 (`TauCeti.gradedMatrixTorsionClass`,
 `TauCeti.NovikovSeries.parityComplexTorsion_eq_gradedMatrixTorsionClass`), so it does not depend on
-the order of the generators (`TauCeti.NovikovSeries.parityComplexTorsion_eq_mk`).
+the order of the generators (`TauCeti.NovikovSeries.parityComplexTorsion_eq_mk`,
+`TauCeti.NovikovSeries.parityComplexTorsion_submatrix`).
 
 The torsion does not depend on the order of the generators, the reference lifts, the orientations
 or the sign of `g`, and changes under index shifts only through their parity; the change
@@ -65,7 +66,9 @@ The parity complex without generators has torsion `1`
 
 ## Main results
 
-* `TauCeti.NovikovSeries.parityComplexTorsion_eq_mk`: the torsion in any order of the generators.
+* `TauCeti.NovikovSeries.parityComplexTorsion_eq_mk`,
+  `TauCeti.NovikovSeries.parityComplexTorsion_submatrix`: the torsion in any order of the
+  generators, and under relabelling of the generators.
 * `TauCeti.NovikovSeries.parityComplexTorsion_eq_of_parityMatrix_apply_eq`: rescaling the
   generators by signed deck monomials does not change the torsion.
 * `TauCeti.NovikovSeries.parityComplexTorsion_diagonal_mul_mul_diagonal`,
@@ -133,6 +136,16 @@ theorem parityComplexTorsion_eq_mk {n : ZMod 2 → ℕ}
       TauCeti.TorsionClass.mk _ ((parityComplex ψ g deg D hg hψ hD hDD).componentwiseParityTorsion
         (fun a ↦ (gradedMatrixComplexBasis _ _ _ _ a).reindex (σ a)) (algebraMap _ Q)) :=
   gradedMatrixTorsionClass_eq_mk σ
+
+/-- **Relabelling the generators.** Relabelling the generators along an equivalence `σ : κ ≃ ι`
+does not change the torsion of the parity complex. -/
+theorem parityComplexTorsion_submatrix {κ : Type*} [Fintype κ] (σ : κ ≃ ι)
+    {hD' : ∀ i k, D.submatrix σ σ i k ∈ gradeBy R N ψ ((deg ∘ σ) i + 1 - (deg ∘ σ) k)}
+    {hDD' : D.submatrix σ σ * D.submatrix σ σ = 0} :
+    parityComplexTorsion ψ g (deg ∘ σ) (D.submatrix σ σ) hg hψ hD' hDD' Q =
+      parityComplexTorsion ψ g deg D hg hψ hD hDD Q := by
+  simp only [parityComplexTorsion_eq_gradedMatrixTorsionClass, parityMatrix_submatrix]
+  exact gradedMatrixTorsionClass_submatrix (e := fun i ↦ (deg i : ZMod 2)) σ
 
 /-- **Rescaling by signed deck monomials.** If the degrees `deg'` and `deg` have the same parities
 and the parity matrix of `D'` is obtained from that of `D` by rescaling each generator `i` by the
@@ -219,6 +232,7 @@ theorem parityComplexTorsion_add_of_odd {k : ℤ} (hk : Odd k) :
     1 (fun i l ↦ by rw [parityMatrix_add_deg]; simp) fun i ↦ by simp
 
 /-- The parity complex without generators has torsion `1`. -/
+@[simp]
 theorem parityComplexTorsion_of_isEmpty [IsEmpty ι] :
     parityComplexTorsion ψ g deg D hg hψ hD hDD Q = 1 :=
   gradedMatrixTorsionClass_of_isEmpty
