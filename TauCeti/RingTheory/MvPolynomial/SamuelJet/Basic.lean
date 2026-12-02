@@ -27,6 +27,12 @@ and generator types, this provides finite determinantal equations for jet rank c
 derivatives give the entries without a characteristic restriction; in characteristic zero these
 are normalized ordinary derivatives.
 
+Letting the point vary, the entries are polynomials in the point. The Samuel matrix at the
+generic point `X`, with the generators viewed as polynomials with coefficients in
+`MvPolynomial σ R`, has the Hasse derivatives themselves as entries
+(`MvPolynomial.samuelJetMatrix_map_C_X_apply`), and evaluating it at `x` gives the Samuel matrix
+at `x` (`MvPolynomial.map_eval_samuelJetMatrix_map_C_X`).
+
 The construction follows Bierstone–Milman, *Canonical desingularization in characteristic zero
 by blowing up the maximum strata of a local invariant* (1997), Definition 7.10 and (7.12).
 -/
@@ -74,6 +80,35 @@ theorem samuelJetMatrix_apply (f : ι → MvPolynomial σ R) (a : σ → R) (k :
       if iβ.2.val ≤ α.val then eval a (hasseDeriv (α.val - iβ.2.val) (f iβ.1)) else 0 := by
   classical
   simp [samuelJetMatrix, coeff_monomial_mul', coeff_taylor]
+
+/-- Mapping coefficients along a ring homomorphism commutes with forming Samuel matrices, with
+the point mapped along the same homomorphism. -/
+theorem samuelJetMatrix_map {S : Type*} [CommSemiring S] (φ : R →+* S)
+    (f : ι → MvPolynomial σ R) (a : σ → R) (k : ℕ) :
+    (samuelJetMatrix f a k).map φ =
+      samuelJetMatrix (fun i ↦ map φ (f i)) (fun s ↦ φ (a s)) k := by
+  ext α iβ
+  rw [Matrix.map_apply, samuelJetMatrix_apply, samuelJetMatrix_apply, apply_ite φ, map_zero,
+    ← coeff_taylor, ← coeff_taylor, ← coeff_map, map_taylor]
+
+/-- At the generic point `X`, the entries of the Samuel matrix are the Hasse derivatives of the
+generators themselves, as polynomials in the point. -/
+theorem samuelJetMatrix_map_C_X_apply (f : ι → MvPolynomial σ R) (k : ℕ)
+    (α : {d : σ →₀ ℕ // d.degree ≤ k}) (iβ : ι × {d : σ →₀ ℕ // d.degree ≤ k}) :
+    samuelJetMatrix (fun i ↦ map C (f i)) X k α iβ =
+      if iβ.2.val ≤ α.val then hasseDeriv (α.val - iβ.2.val) (f iβ.1) else 0 := by
+  rw [samuelJetMatrix_apply, ← coeff_taylor, coeff_taylor_X_map_C]
+
+/-- Evaluating the Samuel matrix at the generic point at `x` gives the Samuel matrix at `x`. -/
+@[simp]
+theorem map_eval_samuelJetMatrix_map_C_X (f : ι → MvPolynomial σ R) (x : σ → R) (k : ℕ) :
+    (samuelJetMatrix (fun i ↦ map C (f i)) X k).map (eval x) =
+      samuelJetMatrix f x k := by
+  have h : (eval x).comp (C : R →+* MvPolynomial σ R) = RingHom.id R := by
+    ext r
+    simp
+  rw [samuelJetMatrix_map]
+  simp [map_map, h, map_id]
 
 /-- Monomial multiples of degree greater than `k` have zero degree-`k` jet. -/
 theorem jetCoeffs_monomial_mul_eq_zero {k : ℕ} {β : σ →₀ ℕ} (hβ : k < β.degree)
@@ -126,6 +161,15 @@ theorem jetImage_bot (a : σ → R) (k : ℕ) : jetImage (⊥ : Ideal (MvPolynom
 theorem jetImage_top [Finite σ] (a : σ → R) (k : ℕ) :
     jetImage (⊤ : Ideal (MvPolynomial σ R)) a k = ⊤ := by
   simp [jetImage, Ideal.map_top, LinearMap.range_eq_top.mpr (jetCoeffs_surjective k)]
+
+/-- The jet image vanishes exactly when every element of `I` has Taylor order greater than `k`
+at `a`, that is, when the Taylor-transformed ideal lies in the `(k+1)`-st power of the coordinate
+ideal. -/
+theorem jetImage_eq_bot_iff {I : Ideal (MvPolynomial σ R)} {a : σ → R} {k : ℕ} :
+    jetImage I a k = ⊥ ↔ I.map (taylor a) ≤ idealOfVars σ R ^ (k + 1) := by
+  rw [eq_bot_iff, jetImage, Submodule.map_le_iff_le_comap]
+  exact ⟨fun h p hp ↦ (jetCoeffs_eq_zero_iff k p).mp (Submodule.mem_bot R |>.mp (h hp)),
+    fun h p hp ↦ (Submodule.mem_bot R).mpr ((jetCoeffs_eq_zero_iff k p).mpr (h hp))⟩
 
 end Semiring
 
