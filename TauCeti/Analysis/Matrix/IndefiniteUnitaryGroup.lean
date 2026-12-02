@@ -166,6 +166,23 @@ theorem star_dotProduct_indefiniteDiagonal_mulVec_self {p q 𝕜 : Type*} [Finty
   simp [dotProduct, Fintype.sum_sum_type, indefiniteDiagonal, mulVec_diagonal, RCLike.conj_mul,
     sub_eq_add_neg]
 
+/-- For the form of signature `(p, q)`, a nonpositive vector with zero negative coordinates
+vanishes. -/
+theorem eq_zero_of_re_indefiniteDiagonal_nonpos_of_forall_inr_eq_zero {p q 𝕜 : Type*}
+    [Fintype p] [Fintype q] [DecidableEq p] [DecidableEq q] [RCLike 𝕜] {x : p ⊕ q → 𝕜}
+    (hx : RCLike.re (star x ⬝ᵥ indefiniteDiagonal p q 𝕜 *ᵥ x) ≤ 0)
+    (hneg : ∀ j : q, x (.inr j) = 0) : x = 0 := by
+  rw [star_dotProduct_indefiniteDiagonal_mulVec_self, RCLike.ofReal_re] at hx
+  simp only [hneg, norm_zero, zero_pow two_ne_zero, Finset.sum_const_zero, sub_zero] at hx
+  funext i
+  cases i with
+  | inr j => exact hneg j
+  | inl i =>
+    have hi : ‖x (.inl i)‖ ^ 2 ≤ 0 :=
+      (Finset.single_le_sum (f := fun j : p ↦ ‖x (.inl j)‖ ^ 2)
+        (fun j _ ↦ sq_nonneg _) (Finset.mem_univ i)).trans hx
+    exact norm_eq_zero.mp (by nlinarith [norm_nonneg (x (.inl i))])
+
 end LieAlgebra.Orthogonal
 
 namespace TauCeti
