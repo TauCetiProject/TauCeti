@@ -48,6 +48,15 @@ solution multiplied by a cutoff solves the shifted equation on the whole space, 
 lower-order terms of the cutoff on the right, which is the form in which this regularity applies
 to local solutions.
 
+Without the shift this is the counterpart of Gilbarg–Trudinger's Lemma 9.16 for coefficients of
+vanishing mean oscillation: a strong solution `u ∈ W^{2,p}(ℝ^{n+1})` of `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = f` with
+`u, f ∈ Lʳ(ℝ^{n+1})` lies in `W^{2,r}(ℝ^{n+1})`, with the same weak Hessian
+(`TauCeti.PDE.exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_memVMO`). For coefficients uniformly
+close to a constant elliptic operator this is
+`TauCeti.exists_wkp_value_ae_eq_of_trace_comp_iteratedGradient_eq_of_norm_sub_le`; coefficients of
+vanishing mean oscillation are close to constants only in mean, so the solution operator of `Δ - μ`
+alone does not give a contraction.
+
 ## The argument
 
 * **The segment.** The coefficients `aₜ = t a + (1 - t) I`, `t ∈ [0, 1]`, are uniformly elliptic
@@ -806,6 +815,51 @@ theorem exists_forall_exists_value_ae_eq_of_sum_mul_inner_sub_mul_eq_of_memVMO (
   refine ⟨w, (h₁ μ ((le_max_left _ _).trans hμ) u w ?_).symm⟩
   filter_upwards [hu, hw] with x h₁ h₂
   rw [h₁, h₂]
+
+/-- **Integrability gain for coefficients of vanishing mean oscillation** (the counterpart of
+Gilbarg–Trudinger, Lemma 9.16, on the whole space). Let `1 < p, r < ∞` and let `a` be a
+coefficient matrix on `ℝ^{n+1}`, uniformly elliptic with constants `λ, Λ`, neither symmetric nor
+continuous in general, whose operators `a(x)` have vanishing mean oscillation. Let
+`u ∈ W^{2,p}(ℝ^{n+1})` solve
+
+`∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = f` almost everywhere, where `u, f ∈ Lʳ(ℝ^{n+1})`.
+
+Then `u ∈ W^{2,r}(ℝ^{n+1})`: its value is the value of an element `v` of `W^{2,r}(ℝ^{n+1})`, and
+the weak Hessians of `u` and `v` agree almost everywhere. For coefficients uniformly close to a
+constant elliptic operator this is
+`TauCeti.exists_wkp_value_ae_eq_of_trace_comp_iteratedGradient_eq_of_norm_sub_le`. -/
+theorem exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_memVMO (hp : 1 < p) (hp_top : p ≠ ⊤)
+    {r : ℝ≥0∞} [Fact (1 ≤ r)] (hr : 1 < r) (hr_top : r ≠ ⊤) {lam Lam : ℝ}
+    {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+    (hvmo : MemVMO (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume)
+    (hell : UniformlyEllipticOn univ a lam Lam)
+    (u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ p 2)
+    {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hf : MemLp f r volume)
+    (hur : MemLp (Wkp.value 2 u : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) r volume)
+    (heq : ∀ᵐ x, ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1),
+      EuclideanSpace.single j 1⟫_ℝ = f x) :
+    ∃ v : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ r 2,
+      (Wkp.value 2 v : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) =ᵐ[volume] Wkp.value 2 u ∧
+      (Wkp.iteratedGradient 1 v : EuclideanSpace ℝ (Fin (n + 1)) →
+        EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))) =ᵐ[volume]
+        Wkp.iteratedGradient 1 u := by
+  obtain ⟨lam₀, -, h⟩ :=
+    exists_forall_exists_value_ae_eq_of_sum_mul_inner_sub_mul_eq_of_memVMO hp hp_top hr hr_top
+      hvmo hell
+  have hg : MemLp (fun x => f x - lam₀ * Wkp.value 2 u x) r
+      ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
+        (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1))))) :=
+    (hf.sub (hur.const_mul lam₀)).mono_measure Measure.restrict_le_self
+  obtain ⟨v, hv⟩ := h lam₀ le_rfl u (hg.toLp _) (by
+    have hgv : (hg.toLp _ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) =ᵐ[volume]
+        fun x => f x - lam₀ * Wkp.value 2 u x := by
+      rw [← Measure.ae_restrict_coe_opens_top]
+      exact hg.coeFn_toLp
+    filter_upwards [heq, hgv] with x hx hx'
+    rw [hx, hx'])
+  refine ⟨v, hv, ?_⟩
+  rw [← Measure.ae_restrict_coe_opens_top] at hv ⊢
+  exact Wkp.iteratedGradient_ae_eq_of_value_ae_eq 1 hv
 
 end PDE
 
