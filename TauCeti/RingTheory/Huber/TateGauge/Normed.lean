@@ -97,6 +97,13 @@ theorem commRing_tateNormedCommRing :
 theorem uniformSpace_tateNormedCommRing :
     (tateNormedCommRing d).toUniformSpace = (inferInstance : UniformSpace A) := (rfl)
 
+/-- The gauge normed ring is complete if and only if the original additive group uniformity
+is complete. -/
+@[simp]
+theorem completeSpace_tateNormedCommRing_iff :
+    @CompleteSpace A (tateNormedCommRing d).toUniformSpace ↔ CompleteSpace A := by
+  rw [uniformSpace_tateNormedCommRing]
+
 /-- The selected gauge norm is ultrametric. -/
 theorem isUltrametricDist_tateNormedCommRing :
     letI := tateNormedCommRing d
