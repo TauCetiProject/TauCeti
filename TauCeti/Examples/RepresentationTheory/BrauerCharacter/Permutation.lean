@@ -84,8 +84,7 @@ theorem natCard_fixedBy_perm_eq {g : Equiv.Perm (Fin 3)} (hg : orderOf g ∣ 3) 
     Nat.card (MulAction.fixedBy (Equiv.Perm (Fin 3)) g) =
       2 * Nat.card (MulAction.fixedBy (Fin 3) g) := by
   have h3 : g ^ 3 = 1 := orderOf_dvd_iff_pow_eq_one.1 hg
-  change Nat.card {x : Equiv.Perm (Fin 3) // g * x = x} = 2 * Nat.card {x : Fin 3 // g x = x}
-  rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
+  simp only [MulAction.fixedBy, smul_eq_mul, Equiv.Perm.smul_def, Nat.card_eq_fintype_card]
   clear hg
   revert g
   decide
