@@ -43,10 +43,8 @@ occurrences of `a` in its tableau. -/
   have hhom : IsWeightedHomogeneous (rowWeight a) p (T.weight a) := by
     simpa only [BoundedSSYT.weight_apply] using
       isWeightedHomogeneous_bideterminant (R := R) hμ T a
-  calc
-    _ = p.support.sup (fun _ ↦ T.weight a) :=
-      Finset.sup_congr rfl fun _ hd ↦ hhom (mem_support_iff.mp hd)
-    _ = _ := Finset.sup_const (support_nonempty.mpr hp) _
+  exact WithBot.coe_injective ((weightedTotalDegree_coe _ p hp).symm.trans
+    (hhom.weighted_total_degree hp))
 
 /-- In a family of standard bideterminant bases, take one basis coordinate at each place and
 add its degrees in row `a`. Summing over all such choices and all classes, then multiplying by
