@@ -35,6 +35,8 @@ closure-lifting lemma (`Submodule.forall_mem_closure_toLin'_mem`,
   `Matrix.forall_mem_closure_commute`
 * `Matrix.specialUnitaryGroup.instSubsingleton`: `SU(n, α)` is a subsingleton whenever `n` is a
   subsingleton.
+* `Matrix.specialUnitaryGroup.coe_inv_of_coe_eq_smul_one`: over a field, the inverse of a special
+  unitary scalar matrix `ζ • 1` is `ζ⁻¹ • 1`.
 -/
 
 public section
@@ -134,6 +136,22 @@ instance instSubsingleton [Subsingleton n] : Subsingleton (specialUnitaryGroup n
         have hd : (x : Matrix n n α).det = 1 := (mem_specialUnitaryGroup_iff.mp x.prop).2
         rwa [det_unique, Unique.default_eq i] at hd
       rw [hdet a, hdet b]
+
+/-- Over a field, if an element of `SU(n, K)` is the scalar matrix `ζ • 1`, its inverse is
+`ζ⁻¹ • 1`. No hypothesis on `ζ` is needed: for nonempty `n` the matrix `ζ • 1` is invertible, so
+`ζ ≠ 0`, and for empty `n` all matrices coincide. -/
+theorem coe_inv_of_coe_eq_smul_one {K : Type*} [Field K] [StarRing K] {ζ : K}
+    {a : specialUnitaryGroup n K} (ha : (a : Matrix n n K) = ζ • 1) :
+    ((a⁻¹ : specialUnitaryGroup n K) : Matrix n n K) = ζ⁻¹ • 1 := by
+  have h : ζ • ((a⁻¹ : specialUnitaryGroup n K) : Matrix n n K) = 1 := by
+    have := congrArg Subtype.val (inv_mul_cancel a)
+    rwa [Submonoid.coe_mul, ha, Matrix.mul_smul, Matrix.mul_one, Submonoid.coe_one] at this
+  rcases eq_or_ne ζ 0 with rfl | hζ
+  · -- `0 = 1` in the matrix ring, so the matrix ring is trivial
+    rw [zero_smul] at h
+    have : Subsingleton (Matrix n n K) := subsingleton_of_zero_eq_one h
+    exact Subsingleton.elim _ _
+  · rw [← h, smul_smul, inv_mul_cancel₀ hζ, one_smul]
 
 end specialUnitaryGroup
 

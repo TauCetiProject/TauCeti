@@ -618,6 +618,29 @@ theorem isHomogeneous_twistedMorseBoundary :
   · rw [hc p (by omega), map_zero]
   · rw [twistedMorseBoundaryMap_of_not_morseIndex_eq_add_one hpq, LinearMap.zero_apply]
 
+/-- **The twisted boundary commutes with the projections of the Morse-index grading.** The part of
+index `-(n + 1)` of the boundary of a chain is the boundary of its part of index `-n`, since the
+boundary lowers the Morse index by exactly one. -/
+theorem twistedMorseBoundary_twistedMorseGradingProj (n : ℤ)
+    (c : (p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M))) :
+    hX.twistedMorseBoundary 𝔬 L hf (twistedMorseGradingProj f L n c) =
+      twistedMorseGradingProj f L (n + 1) (hX.twistedMorseBoundary 𝔬 L hf c) := by
+  funext q
+  rw [twistedMorseGradingProj_apply, twistedMorseBoundary_apply]
+  split_ifs with hq
+  · rw [twistedMorseBoundary_apply]
+    refine finsum_congr fun p ↦ ?_
+    rw [twistedMorseGradingProj_apply]
+    split_ifs with hp
+    · rfl
+    · rw [map_zero, twistedMorseBoundaryMap_of_not_morseIndex_eq_add_one (by omega),
+        LinearMap.zero_apply]
+  · refine finsum_eq_zero_of_forall_eq_zero fun p ↦ ?_
+    rw [twistedMorseGradingProj_apply]
+    split_ifs with hp
+    · rw [twistedMorseBoundaryMap_of_not_morseIndex_eq_add_one (by omega), LinearMap.zero_apply]
+    · exact map_zero _
+
 variable (hX 𝔬 L) in
 /-- **The Morse complex with coefficients in a local system `L`**, when its boundary squares to
 zero. It is written in the cohomological grading `C^{-n} = C_n` of differential graded modules,
@@ -747,6 +770,47 @@ theorem twistedMorseComplexOfChains_toChains_of_ne {n n' : ℤ} (hn : n ≠ n')
   twistedMorseComplexToChains_injective n (by
     rw [twistedMorseComplexToChains_ofChains,
       twistedMorseGradingProj_of_mem_of_ne (twistedMorseComplexToChains_mem n' x) hn, map_zero])
+
+/-- The part of degree `n` of a chain supported at a single critical point whose Morse index is not
+`-n` is zero. -/
+theorem twistedMorseComplexOfChains_single_of_ne [DecidableEq (criticalPoints 𝓘(ℝ, E) f)]
+    {n : ℤ} {p : criticalPoints 𝓘(ℝ, E) f} (hp : (manifoldMorseIndex 𝓘(ℝ, E) f p : ℤ) ≠ -n)
+    (a : L.obj (FundamentalGroupoid.mk (p : M))) :
+    twistedMorseComplexOfChains hsq n (Pi.single p a) = 0 := by
+  refine twistedMorseComplexToChains_injective n ?_
+  rw [twistedMorseComplexToChains_ofChains, map_zero]
+  funext q
+  rw [twistedMorseGradingProj_apply]
+  split_ifs with hq
+  · exact Pi.single_eq_of_ne (M := fun p : criticalPoints 𝓘(ℝ, E) f ↦
+      L.obj (FundamentalGroupoid.mk (p : M))) (fun h : q = p ↦ hp (h ▸ hq)) a
+  · rfl
+
+/-- The differential of the Morse complex with coefficients in `L` on the part of degree `n` of a
+chain is the part of degree `n + 1` of its twisted boundary. -/
+theorem twistedMorseComplex_d_twistedMorseComplexOfChains {n n' : ℤ} (hn : n + 1 = n')
+    (c : (p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M))) :
+    ((hX.twistedMorseComplex 𝔬 L hf hsq).d n n').hom (twistedMorseComplexOfChains hsq n c) =
+      twistedMorseComplexOfChains hsq n' (hX.twistedMorseBoundary 𝔬 L hf c) := by
+  refine twistedMorseComplexToChains_injective n' ?_
+  rw [twistedMorseComplexToChains_d hn, twistedMorseComplexToChains_ofChains,
+    twistedMorseComplexToChains_ofChains, twistedMorseBoundary_twistedMorseGradingProj, hn]
+
+/-- In degree `n`, multiplying the value of a chain at each critical point `p` by the parity sign
+`(-1) ^ ind p` multiplies its part of degree `n` by `(-1) ^ n`. -/
+theorem twistedMorseComplexOfChains_neg_one_pow_smul (n : ℤ)
+    (c : (p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M))) :
+    twistedMorseComplexOfChains hsq n
+        (fun p ↦ (-1 : ℤ) ^ manifoldMorseIndex 𝓘(ℝ, E) f p • c p) =
+      n.negOnePow • twistedMorseComplexOfChains hsq n c := by
+  refine twistedMorseComplexToChains_injective n ?_
+  rw [twistedMorseComplexToChains_ofChains, Units.smul_def, map_zsmul,
+    twistedMorseComplexToChains_ofChains]
+  funext p
+  simp only [twistedMorseGradingProj_apply, Pi.smul_apply]
+  split_ifs with hp
+  · rw [← Int.coe_negOnePow_natCast, hp, Int.negOnePow_neg]
+  · rw [smul_zero]
 
 end Complex
 

@@ -12,7 +12,9 @@ public import Mathlib.Analysis.Normed.Lp.lpSpace
 
 The Banach space `TauCeti.BoundedFn ι` of bounded real functions on `ι` with the sup norm is
 Mathlib's `lp (fun _ : ι ↦ ℝ) ∞`. Adding `c • 1` to such a function raises each of its values by
-the constant `c` (`lp.infty_coeFn_add_smul_one`).
+the constant `c` (`lp.infty_coeFn_add_smul_one`). The absolute value of each value is at most the
+sup norm (`lp.infty_abs_apply_le_norm`), so the values are bounded above
+(`lp.infty_bddAbove_range`).
 
 This file proves Blackwell's sufficient conditions (`lp.lipschitzWith_of_mono_of_le_add_const`):
 an operator on `lp (fun _ : ι ↦ ℝ) ∞` that is monotone and raises by at most `γ c` when its
@@ -47,6 +49,21 @@ theorem infty_coeFn_add_smul_one (v : lp (fun _ : ι ↦ ℝ) ∞) (c : ℝ) :
   ext i
   simp only [lp.coeFn_add, lp.coeFn_smul, lp.infty_coeFn_one, Pi.add_apply, Pi.smul_apply,
     Pi.one_apply, smul_eq_mul, mul_one]
+
+/-- The absolute value of each value of a bounded real function is at most its sup norm. -/
+theorem infty_abs_apply_le_norm (v : lp (fun _ : ι ↦ ℝ) ∞) (i : ι) : |v i| ≤ ‖v‖ :=
+  (Real.norm_eq_abs _).symm.trans_le (lp.norm_apply_le_norm ENNReal.top_ne_zero v i)
+
+/-- The values of a bounded real function are bounded above. -/
+theorem infty_bddAbove_range (v : lp (fun _ : ι ↦ ℝ) ∞) : BddAbove (Set.range (v : ι → ℝ)) :=
+  ⟨‖v‖, by
+    rintro _ ⟨i, rfl⟩
+    exact (le_abs_self _).trans (infty_abs_apply_le_norm v i)⟩
+
+/-- The values of a bounded real function along a map `f` are bounded above. -/
+theorem infty_bddAbove_range_comp {κ : Type*} (v : lp (fun _ : ι ↦ ℝ) ∞) (f : κ → ι) :
+    BddAbove (Set.range fun k ↦ v (f k)) :=
+  (infty_bddAbove_range v).mono (Set.range_comp_subset_range f v)
 
 /-- **Blackwell's sufficient conditions.** An operator on the bounded real functions that is
 monotone and raises by at most `γ * c` when its argument is raised by the constant `c ≥ 0` is
