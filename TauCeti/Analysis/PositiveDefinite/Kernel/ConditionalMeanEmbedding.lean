@@ -33,8 +33,8 @@ So the estimate `⟪g, Û_{Y|x}⟫ = ∑ᵢ βᵢ(x) g(yᵢ)` is the kernel ridg
 
 * `Matrix.PosSemidef.inner_sum_smul_kolmogorovFeature_eq_cmeWeights_dotProduct`: the evaluation
   formula, for every `λ`.
-* `Matrix.PosSemidef.cmeWeights_isMinOn`: for `λ > 0`, the evaluation formula and the
-  minimization of the kernel ridge regression objective.
+* `Matrix.PosSemidef.inner_eq_cmeWeights_dotProduct_and_isMinOn`: for `λ > 0`, the evaluation
+  formula and the minimization of the kernel ridge regression objective.
 
 ## References
 
@@ -100,8 +100,8 @@ positive-semidefinite kernel, sample points `xs`, `λ > 0` and values `v`, the e
 `f = ∑ᵢ ((K + n λ I)⁻¹ v)ᵢ Φ(xᵢ)` of the Kolmogorov space evaluates at every `x` to
 `cmeWeights k xs λ x ⬝ v`, and minimizes `f' ↦ n⁻¹ ∑ᵢ (vᵢ - ⟪f', Φ(xᵢ)⟫)² + λ ‖f'‖²` over the
 whole space. -/
-theorem cmeWeights_isMinOn (hk : Matrix.PosSemidef k) {n : ℕ} (xs : Fin n → X)
-    {lam : ℝ} (hlam : 0 < lam) (v : Fin n → ℝ) (f : hk.KolmogorovSpace)
+theorem inner_eq_cmeWeights_dotProduct_and_isMinOn (hk : Matrix.PosSemidef k) {n : ℕ}
+    (xs : Fin n → X) {lam : ℝ} (hlam : 0 < lam) (v : Fin n → ℝ) (f : hk.KolmogorovSpace)
     (hf : f = ∑ i, ((Matrix.of (fun i j ↦ k (xs i) (xs j)) +
       ((n : ℝ) * lam) • (1 : Matrix (Fin n) (Fin n) ℝ))⁻¹ *ᵥ v) i • hk.kolmogorovFeature (xs i)) :
     (∀ x, ⟪f, hk.kolmogorovFeature x⟫_ℝ = cmeWeights k xs lam x ⬝ᵥ v) ∧
