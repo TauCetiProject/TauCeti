@@ -1,0 +1,264 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Algebra.Defs
+public import Mathlib.RingTheory.Length
+public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Selmer.Basic
+public import TauCeti.RingTheory.DiscreteValuationRing.KernelLength
+import Mathlib.LinearAlgebra.Quotient.Basic
+
+/-!
+# Tie relations and kernel-length bounds for cocycle Selmer modules
+
+Let `G` be a topological space with multiplication, `O` a commutative ring, `A` an `O`-algebra,
+`ρ : G → A`, and `V` an `A`-module (hence an `O`-module via `O → A`). Given elements `γ, φ : G`
+and a slope `s : O`, the **tie relation** `c(γ) = s • c(φ)` is encoded by the finitely supported
+relation `TauCeti.cocycleTieRelation A γ φ s = single γ 1 - single φ (algebraMap O A s)`.
+
+When a cocycle `c` satisfies the commutation identity `(ρ φ - 1) • c γ = (ρ γ - 1) • c φ`
+(which arises at a tame auxiliary prime from `c(φ * γ) = c(γ * φ)`), and `ρ γ` acts on `c φ` by
+`1 + s * y` while either `s = 0` or `ρ φ` acts on `c φ` by `1 + y`, the tie defect
+`c γ - s • c φ` is killed by `ρ φ - 1` (`TauCeti.sub_one_smul_sub_smul_eq_zero`).
+
+More generally, if a finite family of tie defects `c (γ i) - s i • c (φ i)` of every cocycle `c`
+in `TauCeti.cocycleSelmerModule O V ρ X L` is annihilated by `O`-linear maps `T i : V →ₗ[O] V`,
+then the quotient of the Selmer module by the submodule obeying all those tie relations embeds
+into `∏ i, LinearMap.ker (T i)`, bounding its length by `∑ i, Module.length O (LinearMap.ker (T i))`
+(`TauCeti.length_quotient_cocycleSelmerModule_tie_le`). Over a discrete valuation ring `O` with
+coefficients `(O ⧸ (a)) ^ n` and `T i` given by square matrices `M i`, combining with
+`Matrix.length_ker_le_addVal_det` bounds this colength by `∑ i, addVal O (M i).det` and by
+`addVal O (∏ i, (M i).det)`.
+
+## Main definitions
+
+* `TauCeti.cocycleTieRelation`: the relation `single γ 1 - single φ (algebraMap O A s) : G →₀ A`
+  encoding `c γ = s • c φ`.
+
+## Main results
+
+* `TauCeti.cocycleTieRelation_def` and `TauCeti.cocycleTieRelation_zero`: defining formula and
+  evaluation at slope `0`.
+* `TauCeti.linearCombination_cocycleTieRelation`: evaluating `cocycleTieRelation` on `c` gives
+  `c γ - s • c φ`.
+* `TauCeti.sub_one_smul_eq_of_cocycle_comm`: `c φ + ρ φ • c γ = c γ + ρ γ • c φ` gives
+  `(ρ φ - 1) • c γ = (ρ γ - 1) • c φ`.
+* `TauCeti.inv_sub_one_smul_eq_of_commute`: passes `(ρ φ - 1) • c γ = (ρ γ - 1) • c φ` from `φ`
+  to `φ⁻¹` when `ρ φ⁻¹` commutes with `ρ γ`.
+* `TauCeti.sub_one_smul_sub_smul_eq_zero`: annihilates the tie defect `u - s • v` by `Φ - 1`.
+* `TauCeti.length_quotient_cocycleSelmerModule_tie_le`: bounds the colength of imposing a finite
+  family of tie relations by the sum of the kernel lengths of the annihilating operators.
+* `TauCeti.length_quotient_cocycleSelmerModule_tie_le_sum_addVal_det` and
+  `TauCeti.length_quotient_cocycleSelmerModule_tie_le_addVal_prod_det`: discrete valuation ring
+  matrix specializations over `(O ⧸ Ideal.span {a}) ^ n`.
+
+## Provenance
+
+Adapted from `src/New/Congruences/Selmer/Untied.lean` of https://github.com/lsernau/grh-lean
+(commit `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC):
+`New.Selmer.sub_one_smul_eq_of_commute`, `New.Selmer.inv_sub_one_smul_eq`,
+`New.Selmer.IsTiedPrimes.frob_sub_one_smul_tie_eq_zero_of_selmerOnLine`,
+`New.Selmer.IsTiedPrimes.relLength_tied_le_sum_ker`, and
+`New.Selmer.IsTiedPrimes.relLength_tied_le`. Generalized here to an arbitrary ring `A`, `O`-algebra
+structure, and `TauCeti.cocycleSelmerModule`.
+-/
+
+public section
+
+noncomputable section
+
+open Finset IsDiscreteValuationRing LinearMap Matrix Module Submodule
+
+namespace TauCeti
+
+section Relations
+
+variable {G O : Type*} (A : Type*) [CommSemiring O] [Ring A] [Algebra O A]
+
+/-- The finitely supported relation `single γ 1 - single φ (algebraMap O A s)` encoding the tie
+equation `c γ = s • c φ` on cocycles `c : G → V`. -/
+def cocycleTieRelation (γ φ : G) (s : O) : G →₀ A :=
+  Finsupp.single γ 1 - Finsupp.single φ (algebraMap O A s)
+
+/-- Defining formula for `TauCeti.cocycleTieRelation`. -/
+theorem cocycleTieRelation_def (γ φ : G) (s : O) :
+    cocycleTieRelation A γ φ s = Finsupp.single γ 1 - Finsupp.single φ (algebraMap O A s) :=
+  (rfl)
+
+/-- At slope `0`, `TauCeti.cocycleTieRelation` reduces to the single-element vanishing relation
+`Finsupp.single γ 1`. -/
+@[simp]
+theorem cocycleTieRelation_zero (γ φ : G) :
+    cocycleTieRelation A γ φ (0 : O) = Finsupp.single γ 1 := by
+  simp [cocycleTieRelation]
+
+/-- Evaluating `cocycleTieRelation A γ φ s` on a function `c : G → V` yields `c γ - s • c φ`. -/
+@[simp]
+theorem linearCombination_cocycleTieRelation {V : Type*} [AddCommGroup V] [Module O V] [Module A V]
+    [IsScalarTower O A V] (c : G → V) (γ φ : G) (s : O) :
+    Finsupp.linearCombination A c (cocycleTieRelation A γ φ s) = c γ - s • c φ := by
+  simp [cocycleTieRelation, algebraMap_smul]
+
+end Relations
+
+section Commutation
+
+variable {A V : Type*} [Ring A] [AddCommGroup V] [Module A V]
+
+/-- From the cocycle commutation identity `u + Φ • v = v + Γ • u`, deduce
+`(Φ - 1) • v = (Γ - 1) • u`. -/
+theorem sub_one_smul_eq_of_cocycle_comm {Φ Γ : A} {u v : V} (h : u + Φ • v = v + Γ • u) :
+    (Φ - 1) • v = (Γ - 1) • u := by
+  rw [sub_smul, sub_smul, one_smul, one_smul]
+  exact sub_eq_sub_iff_add_eq_add.2 (by rw [add_comm _ u, h, add_comm])
+
+/-- If `c` is a `ρ`-cocycle on a group `G`, `ρ φ⁻¹` commutes with `ρ γ`, and
+`(ρ φ - 1) • c γ = (ρ γ - 1) • c φ`, then `(ρ φ⁻¹ - 1) • c γ = (ρ γ - 1) • c φ⁻¹`. -/
+theorem inv_sub_one_smul_eq_of_commute {G : Type*} [Group G] {ρ : G →* A} {c : G → V}
+    (hc : ∀ g h : G, c (g * h) = c g + ρ g • c h) {φ γ : G} (hcomm : Commute (ρ φ⁻¹) (ρ γ))
+    (hrel : (ρ φ - 1) • c γ = (ρ γ - 1) • c φ) :
+    (ρ φ⁻¹ - 1) • c γ = (ρ γ - 1) • c φ⁻¹ := by
+  have hinv : ρ φ⁻¹ * ρ φ = 1 := by rw [← map_mul, inv_mul_cancel, map_one]
+  have hc1 : c 1 = 0 := by simpa using hc 1 1
+  have hcinv : c φ⁻¹ = -(ρ φ⁻¹ • c φ) := by
+    have h0 : 0 = c φ⁻¹ + ρ φ⁻¹ • c φ := by simpa [hc1] using hc φ⁻¹ φ
+    exact eq_neg_of_add_eq_zero_left h0.symm
+  have hcomm_sub : ρ φ⁻¹ * (ρ γ - 1) = (ρ γ - 1) * ρ φ⁻¹ := by
+    rw [mul_sub, sub_mul, mul_one, one_mul, hcomm.eq]
+  calc (ρ φ⁻¹ - 1) • c γ
+      = -(ρ φ⁻¹ • ((ρ φ - 1) • c γ)) := by
+        rw [← mul_smul, mul_sub, hinv, mul_one]
+        rw [← neg_smul, neg_sub]
+    _ = -(ρ φ⁻¹ • ((ρ γ - 1) • c φ)) := by rw [hrel]
+    _ = (ρ γ - 1) • c φ⁻¹ := by
+        rw [hcinv, smul_neg, ← mul_smul, hcomm_sub, mul_smul]
+
+/-- If `(Φ - 1) • u = (Γ - 1) • v`, `Γ • v = (1 + s * y) • v`, and either `s = 0` or
+`Φ • v = (1 + y) • v`, then `(Φ - 1) • (u - s • v) = 0`. -/
+theorem sub_one_smul_sub_smul_eq_zero {O : Type*} [CommSemiring O] [Algebra O A] [Module O V]
+    [IsScalarTower O A V] {Φ Γ : A} {u v : V} {s y : O}
+    (hrel : (Φ - 1) • u = (Γ - 1) • v) (hΓ : Γ • v = (1 + s * y) • v)
+    (hΦ : s = 0 ∨ Φ • v = (1 + y) • v) :
+    (Φ - 1) • (u - s • v) = 0 := by
+  have hcomm : (Φ - 1) • u = (s * y) • v := by
+    rw [hrel, sub_smul, one_smul, hΓ]
+    rw [add_smul, one_smul, add_sub_cancel_left]
+  have hslope : (s * y) • v = s • ((Φ - 1) • v) := by
+    rcases hΦ with rfl | hΦ
+    · simp
+    · rw [sub_smul, one_smul, hΦ]
+      rw [add_smul, one_smul, add_sub_cancel_left, mul_smul]
+  rw [smul_sub, hcomm, smul_algebra_smul_comm, hslope, sub_self]
+
+end Commutation
+
+section SelmerLength
+
+variable {G O A V : Type*} [TopologicalSpace G] [Mul G] [CommRing O] [Ring A] [Algebra O A]
+  [AddCommGroup V] [Module O V] [Module A V] [IsScalarTower O A V]
+
+/-- **Tie-defect colength bound for cocycle Selmer modules.** Let `I` be a finite index set,
+`γ φ : I → G`, `s : I → O`, and `T : I → V →ₗ[O] V`. If every cocycle `c` in
+`cocycleSelmerModule O V ρ X L` has `T i (c (γ i) - s i • c (φ i)) = 0` for all `i : I`, then
+imposing the tie relations `c (γ i) = s i • c (φ i)` lowers the length by at most
+`∑ i, Module.length O (LinearMap.ker (T i))`. -/
+theorem length_quotient_cocycleSelmerModule_tie_le {I : Type*} [Fintype I]
+    (ρ : G → A) (X : Set G) (L : Set (G →₀ A)) (γ φ : I → G) (s : I → O) (T : I → V →ₗ[O] V)
+    (hT : ∀ c ∈ cocycleSelmerModule O V ρ X L, ∀ i : I, T i (c (γ i) - s i • c (φ i)) = 0) :
+    Module.length O (cocycleSelmerModule O V ρ X L ⧸
+      (cocycleSelmerModule O V ρ X
+        (L ∪ Set.range fun i : I ↦ cocycleTieRelation A (γ i) (φ i) (s i))).comap
+          (cocycleSelmerModule O V ρ X L).subtype) ≤
+      ∑ i : I, Module.length O (LinearMap.ker (T i)) := by
+  let Sel := cocycleSelmerModule O V ρ X L
+  let L' := L ∪ Set.range fun i : I ↦ cocycleTieRelation A (γ i) (φ i) (s i)
+  let evalTie : Sel →ₗ[O] (i : I) → LinearMap.ker (T i) :=
+    { toFun c i := ⟨c.val (γ i) - s i • c.val (φ i), hT c.val c.property i⟩
+      map_add' c₁ c₂ := by ext i; simp [smul_add, sub_add_sub_comm]
+      map_smul' a c := by ext i; simp [smul_sub, smul_comm a] }
+  have hker : LinearMap.ker evalTie = (cocycleSelmerModule O V ρ X L').comap Sel.subtype := by
+    ext c
+    simp only [LinearMap.mem_ker, funext_iff, Subtype.ext_iff, Pi.zero_apply, ZeroMemClass.coe_zero,
+      Submodule.mem_comap, Submodule.coe_subtype, mem_cocycleSelmerModule_iff, L', Set.mem_union,
+      Set.mem_range, evalTie, LinearMap.coe_mk, AddHom.coe_mk]
+    constructor
+    · intro h0
+      refine ⟨isLocallyConstant_of_mem_cocycleSelmerModule c.property,
+        apply_mul_of_mem_cocycleSelmerModule c.property,
+        fun g hg ↦ apply_eq_zero_of_mem_cocycleSelmerModule c.property hg, ?_⟩
+      rintro R (hR | ⟨i, rfl⟩)
+      · exact linearCombination_eq_zero_of_mem_cocycleSelmerModule c.property hR
+      · rw [linearCombination_cocycleTieRelation]
+        exact h0 i
+    · rintro ⟨_, _, _, hrel⟩ i
+      simpa only [linearCombination_cocycleTieRelation] using hrel _ (Or.inr ⟨i, rfl⟩)
+  calc Module.length O (Sel ⧸ (cocycleSelmerModule O V ρ X L').comap Sel.subtype)
+      = Module.length O (Sel ⧸ LinearMap.ker evalTie) :=
+        (Submodule.quotEquivOfEq _ _ hker.symm).length_eq
+    _ = Module.length O (LinearMap.range evalTie) := evalTie.quotKerEquivRange.length_eq
+    _ ≤ Module.length O ((i : I) → LinearMap.ker (T i)) :=
+        Module.length_le_of_injective (LinearMap.range evalTie).subtype Subtype.val_injective
+    _ = ∑ i : I, Module.length O (LinearMap.ker (T i)) := Module.length_pi_of_fintype O _
+
+end SelmerLength
+
+section DVR
+
+variable {G O n I : Type*} [TopologicalSpace G] [Mul G] [CommRing O] [IsDomain O]
+  [IsDiscreteValuationRing O] [Fintype n] [DecidableEq n] [Fintype I]
+
+/-- **Discrete valuation ring specialization of `length_quotient_cocycleSelmerModule_tie_le`.**
+For coefficients `(O ⧸ Ideal.span {a}) ^ n` and square matrices `M : I → Matrix n n O`
+annihilating the tie defects `c (γ i) - s i • c (φ i)`, the colength of imposing the tie relations
+is at most `∑ i, addVal O (M i).det`. -/
+theorem length_quotient_cocycleSelmerModule_tie_le_sum_addVal_det
+    (a : O) (ρ : G → Matrix n n O) (X : Set G) (L : Set (G →₀ Matrix n n O))
+    (γ φ : I → G) (s : I → O) (M : I → Matrix n n O)
+    (hM : ∀ c ∈ cocycleSelmerModule O (n → O ⧸ Ideal.span {a}) ρ X L, ∀ i : I,
+      M i • (c (γ i) - s i • c (φ i)) = 0) :
+    Module.length O (cocycleSelmerModule O (n → O ⧸ Ideal.span {a}) ρ X L ⧸
+      (cocycleSelmerModule O (n → O ⧸ Ideal.span {a}) ρ X
+        (L ∪ Set.range fun i : I ↦ cocycleTieRelation (Matrix n n O) (γ i) (φ i) (s i))).comap
+          (cocycleSelmerModule O (n → O ⧸ Ideal.span {a}) ρ X L).subtype) ≤
+      ∑ i : I, addVal O (M i).det := by
+  let B := O ⧸ Ideal.span {a}
+  let T (i : I) : (n → B) →ₗ[O] (n → B) :=
+    { toFun u := M i • u
+      map_add' u v := smul_add (M i) u v
+      map_smul' r u := by
+        simp only [RingHom.id_apply]
+        exact smul_algebra_smul_comm r (M i) u }
+  refine (length_quotient_cocycleSelmerModule_tie_le ρ X L γ φ s T hM).trans ?_
+  refine Finset.sum_le_sum fun i _ ↦ ?_
+  have hker_eq : LinearMap.ker (T i) = (M i).ker B := by
+    ext u
+    simp [T, funext_iff, Matrix.Module.smul_apply]
+  rw [hker_eq]
+  exact (M i).length_ker_le_addVal_det a
+
+/-- Product-determinant form of `length_quotient_cocycleSelmerModule_tie_le_sum_addVal_det`:
+the colength of imposing the tie relations is at most `addVal O (∏ i, (M i).det)`. -/
+theorem length_quotient_cocycleSelmerModule_tie_le_addVal_prod_det
+    (a : O) (ρ : G → Matrix n n O) (X : Set G) (L : Set (G →₀ Matrix n n O))
+    (γ φ : I → G) (s : I → O) (M : I → Matrix n n O)
+    (hM : ∀ c ∈ cocycleSelmerModule O (n → O ⧸ Ideal.span {a}) ρ X L, ∀ i : I,
+      M i • (c (γ i) - s i • c (φ i)) = 0) :
+    Module.length O (cocycleSelmerModule O (n → O ⧸ Ideal.span {a}) ρ X L ⧸
+      (cocycleSelmerModule O (n → O ⧸ Ideal.span {a}) ρ X
+        (L ∪ Set.range fun i : I ↦ cocycleTieRelation (Matrix n n O) (γ i) (φ i) (s i))).comap
+          (cocycleSelmerModule O (n → O ⧸ Ideal.span {a}) ρ X L).subtype) ≤
+      addVal O (∏ i : I, (M i).det) := by
+  have hprod : ∀ t : Finset I, addVal O (∏ i ∈ t, (M i).det) = ∑ i ∈ t, addVal O (M i).det := by
+    intro t
+    induction t using Finset.cons_induction with
+    | empty => simp
+    | cons i t hi ih => rw [Finset.prod_cons, Finset.sum_cons, (addVal O).map_mul, ih]
+  rw [hprod Finset.univ]
+  exact length_quotient_cocycleSelmerModule_tie_le_sum_addVal_det a ρ X L γ φ s M hM
+
+end DVR
+
+end TauCeti
