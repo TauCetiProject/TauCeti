@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Preadditive.Radical.Quotient
+public import TauCeti.CategoryTheory.Preadditive.Radical.Quotient.Basic
 public import TauCeti.RepresentationTheory.Quiver.Representation.Fitting
 -- Non-public: these supply the abelian structure of `ModuleCat k` and of a functor category into
 -- it, together with the pointwise criteria for monomorphisms and epimorphisms. All of that is
