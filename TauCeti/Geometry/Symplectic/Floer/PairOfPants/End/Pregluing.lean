@@ -337,14 +337,14 @@ theorem tendstoUniformlyOn_sliceDefect_preglueEnd_positiveEndChart {q : Puncture
     filter_upwards [eventually_gt_atTop (R + 1)] with s hs t _
     have heq := preglueEnd_comp_positiveEndChart_eventuallyEq (q := p) (u := u) hxp hvp
       (zero_le_one.trans hR.le) (ζ := (s, t)) hs
-    simp only [sliceDefect_def, heq.fderiv_eq, heq.eq_of_nhds, sub_eq_add_neg,
-      fderiv_comp_add_right, Prod.mk_add_mk, Prod.neg_mk, neg_zero, add_zero]
+    simp only [heq.sliceDefect_eq, sliceDefect_def, sub_eq_add_neg, fderiv_comp_add_right,
+      Prod.mk_add_mk, Prod.neg_mk, neg_zero, add_zero]
   · -- On the other ends the slice defects are those of `u ∘ φ'_p`.
-    refine (hδ p hpq).congr ?_
-    filter_upwards [eventually_gt_atTop 0] with s hs t _
-    have heq := preglueEnd_comp_positiveEndChart_eventuallyEq_of_ne (x := x) (u := u) (v := v)
-      hpq (ζ := (s, t)) hs hR
-    simp only [sliceDefect_def, heq.fderiv_eq, heq.eq_of_nhds]
+    exact tendstoUniformlyOn_sliceDefect_comp_of_eventuallyEq (a := 0)
+      (contDiff_positiveEndChart p 0).continuous
+      (fun ζ hζ ↦ preglueEnd_eventuallyEq_of_ne hpq
+        (positiveEndChart_mem_thricePuncturedSphereReal hζ)
+        (by rwa [fst_positiveEndCoord_positiveEndChart]) hR) (hδ p hpq)
 
 end Floer
 
