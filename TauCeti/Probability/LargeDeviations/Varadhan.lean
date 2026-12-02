@@ -158,23 +158,18 @@ theorem HasLDP.le_liminf_coe_mul_log_lintegral_exp [OpensMeasurableSpace X]
       refine lintegral_mono (Set.indicator_le fun y hy => ?_)
       exact ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2
         (div_le_div_of_nonneg_right (le_of_lt hy) (ε i).coe_nonneg))
-    calc (c : EReal) - I x ≤ (c : EReal) + -((⨅ y ∈ U, I y : ℝ≥0∞) : EReal) := by
-          rw [sub_eq_add_neg]
+    calc (c : EReal) - I x ≤ (c : EReal) + -((⨅ y ∈ U, I y : ℝ≥0∞) : EReal) :=
           -- `x ∈ U` unfolds to `c < f x`.
-          exact add_le_add le_rfl (EReal.neg_le_neg_iff.2
-            (EReal.coe_ennreal_le_coe_ennreal_iff.2 (biInf_le _ (show x ∈ U from hcx))))
+          TauCeti.EReal.coe_add_neg_coe_ennreal_biInf_le_iff.1 le_rfl x hcx
       _ ≤ (c : EReal) + liminf (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (μ i U)) l :=
           add_le_add le_rfl (h.lower_bound U hU)
       _ ≤ L := by
           rw [← EReal.liminf_coe_add]
           exact liminf_le_liminf (h.eventually_pos.mono hle)
-  refine iSup_le fun x => ?_
-  by_cases hI : I x = ∞
-  · simp [hI]
-  rw [← EReal.coe_ennreal_toReal hI, ← EReal.coe_sub]
+  refine iSup_le fun x => TauCeti.EReal.coe_sub_coe_ennreal_le_of_coe_sub_toReal_le fun hI => ?_
   refine EReal.ge_of_forall_gt_iff_ge.1 fun z hz => ?_
   have hz' := hc x (z + (I x).toReal) (by linarith [EReal.coe_lt_coe_iff.1 hz])
-  rwa [← EReal.coe_ennreal_toReal hI, ← EReal.coe_sub, add_sub_cancel_right] at hz'
+  rwa [TauCeti.EReal.coe_sub_coe_ennreal_of_ne_top hI, add_sub_cancel_right] at hz'
 
 /-- The upper bound of Varadhan's lemma for an upper semicontinuous `f` with `m ≤ f ≤ M`; the
 public form `HasLDP.limsup_coe_mul_log_lintegral_exp_le` needs only `f ≤ M`. -/
@@ -199,13 +194,10 @@ private theorem HasLDP.limsup_coe_mul_log_lintegral_exp_le_of_le_of_le (h : HasL
       ENNReal.coe_mul_log_ofReal_exp_div_mul hi _ (μ i (F k))), EReal.limsup_coe_add]
     refine (add_le_add le_rfl
       (h.upper_bound _ (hf.isClosed_preimage _))).trans ?_
-    rw [add_comm, ← EReal.le_sub_iff_add_le (.inl (EReal.coe_ne_bot _))
-      (.inl (EReal.coe_ne_top _))]
-    refine TauCeti.EReal.neg_coe_ennreal_biInf_le_iff.2 fun x hx => ?_
-    rw [EReal.le_sub_iff_add_le (.inl (EReal.coe_ne_bot _)) (.inl (EReal.coe_ne_top _)),
-      add_comm, EReal.coe_add, add_right_comm]
-    refine add_le_add (le_trans ?_ (le_iSup (fun y => (f y : EReal) - I y) x)) le_rfl
-    exact add_le_add (EReal.coe_le_coe_iff.2 hx) le_rfl
+    refine TauCeti.EReal.coe_add_neg_coe_ennreal_biInf_le_iff.2 fun x hx => ?_
+    rw [EReal.coe_add, sub_eq_add_neg, add_right_comm]
+    exact add_le_add ((add_le_add (EReal.coe_le_coe_iff.2 hx) le_rfl).trans
+      (le_iSup (fun y => (f y : EReal) - I y) x)) le_rfl
   exact EReal.le_of_forall_pos_le_add hδ
 
 /-- **Upper bound of Varadhan's lemma.** Under a large deviation principle at an inverse speed
@@ -232,10 +224,8 @@ theorem HasLDP.limsup_coe_mul_log_lintegral_exp_le (h : HasLDP l ε μ I)
     _ ≤ r := iSup_le fun x => by
         rcases le_total (f x) r with hfr | hrf
         · rw [max_eq_right hfr]
-          by_cases hI : I x = ∞
-          · simp [hI]
-          rw [← EReal.coe_ennreal_toReal hI, ← EReal.coe_sub, EReal.coe_le_coe_iff]
-          linarith [ENNReal.toReal_nonneg (a := I x)]
+          exact TauCeti.EReal.coe_sub_coe_ennreal_le_of_coe_sub_toReal_le fun _ =>
+            EReal.coe_le_coe_iff.2 (sub_le_self r ENNReal.toReal_nonneg)
         · rw [max_eq_left hrf]
           exact (le_iSup (fun y => ((f y : EReal) - I y)) x).trans hSr.le
     _ ≤ z := hrz.le
