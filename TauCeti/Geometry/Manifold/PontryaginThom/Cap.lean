@@ -11,6 +11,7 @@ import Mathlib.Analysis.Convex.Contractible
 import TauCeti.AlgebraicTopology.Cohomology.Excision
 import TauCeti.AlgebraicTopology.Cohomology.Local.Basic
 import TauCeti.AlgebraicTopology.Cohomology.Point
+import TauCeti.AlgebraicTopology.Singular.Homotopy.IntoSubspace
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.OpenEmbedding
 import Mathlib.AlgebraicTopology.SingularHomology.HomotopyInvariance
 
@@ -76,6 +77,10 @@ and `pr₂_*((o × x) ⌢ pr₁^* u) = ⟨u, o⟩ • x` because `V` is contract
   core is closed.
 * `TauCeti.IsFramedTube.tubePairMap_comp_pontryaginThomCollapsePairMap`: the collapse reads in the
   tube as the projection to the fibre.
+* `TauCeti.IsFramedTube.singularKronecker_pontryaginThomCollapse`: `⟨c^* u, z⟩ = ⟨u, c_* z⟩`, with
+  `z` read in `H(M, M ∖ f(S))`.
+* `TauCeti.IsFramedTube.map_comp_singularKronecker_pontryaginThomCollapse_eq_zero_of_homotopic`:
+  `⟨c^* u, f_* x⟩ = 0` when the core is homotopic to a map missing it.
 * `TauCeti.IsFramedTube.singularHomologyFunctor_map_tubePairMap`,
   `TauCeti.IsFramedTube.singularCohomologyMap_tubePairMap`: on singular homology and cohomology the
   tube induces the maps of `f ∘ pr₂`.
@@ -223,6 +228,46 @@ theorem tubePairMap_comp_pontryaginThomCollapsePairMap (h : IsFramedTube f τ) :
   simp only [ConcreteCategory.comp_apply, ConcreteCategory.hom_ofHom,
     ContinuousMap.coe_mk, coe_pontryaginThomCollapseMap]
   exact pontryaginThomCollapse_apply h.isOpenEmbedding.injective _ _
+
+section Kronecker
+
+variable {C : Type*} [Category C] [Abelian C] [HasCoproducts.{w} C] {R N : C} (k : Type*) [Ring k]
+  [Linear k C] {n : ℕ}
+
+/-- **Evaluating the class pulled back by the collapse**: `⟨c^* u, z⟩ = ⟨u, c_* z⟩`, where `z` is
+first read in `H_n(M, M ∖ f(S))` and `c_*` is the collapse as a map of pairs
+`(M, M ∖ f(S)) → (V⁺, V⁺ ∖ 0)`. -/
+theorem singularKronecker_pontryaginThomCollapse (h : IsFramedTube f τ)
+    (u : (onePointThomPair V).singularCohomology R k N n) :
+    (TopCat.of M).singularKronecker k n (TopCat.singularCohomologyMap
+        (TopCat.ofHom (pontryaginThomCollapseMap h.isOpenEmbedding)) n
+        ((onePointThomPair V).singularCohomologyπ R k N n u)) =
+      (TopPair.ofSubset (X := TopCat.of M) (range f)ᶜ).singularHomologyπ R n ≫
+        TopPair.singularHomologyMap h.pontryaginThomCollapsePairMap R n ≫
+          (onePointThomPair V).singularKronecker k n u := by
+  have hπ := TopPair.singularHomologyπ_naturality h.pontryaginThomCollapsePairMap R n
+  rw [h.pontryaginThomCollapsePairMap_fst] at hπ
+  -- The ambient space of `(V⁺, V⁺ ∖ 0)` is `V⁺` only up to unfolding, so the equations are chained
+  -- by unification rather than by `rw`.
+  refine (TopCat.singularKronecker_naturality _ k n _).trans ?_
+  refine (congrArg (_ ≫ ·) (TopPair.singularKronecker_singularCohomologyπ _ k n u)).trans ?_
+  exact (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) hπ).trans (Category.assoc _ _ _))
+
+/-- **The class pulled back by the collapse vanishes on a core that moves off itself.** If the
+core `f` is homotopic to a map `g` that misses `f(S)`, then `⟨c^* u, f_* x⟩ = 0` for every class
+`x` of `S`. -/
+theorem map_comp_singularKronecker_pontryaginThomCollapse_eq_zero_of_homotopic
+    (h : IsFramedTube f τ) {g : C(S, M)} (H : ContinuousMap.Homotopic ⟨f, h.continuous⟩ g)
+    (hg : ∀ s, g s ∉ range f) (u : (onePointThomPair V).singularCohomology R k N n) :
+    ((singularHomologyFunctor C n).obj R).map (TopCat.ofHom ⟨f, h.continuous⟩) ≫
+      (TopCat.of M).singularKronecker k n (TopCat.singularCohomologyMap
+        (TopCat.ofHom (pontryaginThomCollapseMap h.isOpenEmbedding)) n
+        ((onePointThomPair V).singularCohomologyπ R k N n u)) = 0 := by
+  rw [h.singularKronecker_pontryaginThomCollapse k]
+  exact (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _)
+    (TopPair.map_comp_singularHomologyπ_eq_zero_of_homotopic H hg R n)).trans zero_comp)
+
+end Kronecker
 
 end IsFramedTube
 
