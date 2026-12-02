@@ -470,4 +470,20 @@ theorem localizationFunctorIsoExtendScalars_inv_app_one_tmul (M : Submonoid R)
 
 end BaseChange
 
+section Away
+
+variable {R : Type u} [CommRing R] {A : CommAlgCat.{v} R}
+
+/-- The localization map `A ⟶ A[1/f]` in `CommAlgCat R`. -/
+noncomputable abbrev toAway (f : A) : A ⟶ of R (Localization.Away f) :=
+  ofHom (IsScalarTower.toAlgHom R A (Localization.Away f))
+
+/-- Morphisms out of `A[1/f]` are determined by their composite with `A ⟶ A[1/f]`. -/
+instance (f : A) : Epi (toAway f) :=
+  ⟨fun _ _ h ↦ hom_ext <| AlgHom.toRingHom_injective <|
+    IsLocalization.ringHom_ext (Submonoid.powers f) <| RingHom.ext fun a ↦ by
+      simpa using DFunLike.congr_fun (congrArg Hom.hom h) a⟩
+
+end Away
+
 end CommAlgCat

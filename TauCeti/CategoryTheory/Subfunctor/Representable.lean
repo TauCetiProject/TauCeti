@@ -5,14 +5,17 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
-public import Mathlib.CategoryTheory.Subfunctor.Basic
+public import Mathlib.CategoryTheory.Subfunctor.Image
 public import Mathlib.CategoryTheory.Yoneda
 
 /-!
 # Representations of subfunctors
 
 This file records the compatibility of a representing equivalence with the underlying functor
-when the represented presheaf is a subfunctor.
+when the represented presheaf is a subfunctor. A subfunctor equal to the range of a monomorphism
+is isomorphic to its source (`CategoryTheory.Subfunctor.isoOfRangeEq`). For subfunctors of a
+representable presheaf `yoneda.obj (op A)` on `Dᵒᵖ`, inclusion and equality are tested on the
+points `A ⟶ B`, and membership in the range of `yoneda.map q.op` is factorization through `q`.
 -/
 
 public section
@@ -28,6 +31,52 @@ namespace CategoryTheory.Subfunctor
 theorem toFunctor_map_val {C : Type u} [Category.{v} C] {F : C ⥤ Type w}
     (G : Subfunctor F) {X Y : C} (f : X ⟶ Y) (x : G.toFunctor.obj X) :
     (G.toFunctor.map f x).val = F.map f x.val := rfl
+
+section Range
+
+variable {C : Type u} [Category.{v} C] {F F' : C ⥤ Type w}
+
+/-- A subfunctor which is the range of a monomorphism is isomorphic to its source. -/
+noncomputable def isoOfRangeEq (p : F' ⟶ F) [Mono p] {G : Subfunctor F} (h : range p = G) :
+    F' ≅ G.toFunctor := by
+  subst h
+  exact asIso (toRange p)
+
+/-- The isomorphism `isoOfRangeEq` is compatible with the inclusion of the subfunctor. -/
+@[reassoc (attr := simp)]
+theorem isoOfRangeEq_hom_ι (p : F' ⟶ F) [Mono p] {G : Subfunctor F} (h : range p = G) :
+    (isoOfRangeEq p h).hom ≫ G.ι = p := by
+  subst h
+  rfl
+
+end Range
+
+section Yoneda
+
+variable {D : Type u} [Category.{v} D] {A : D}
+
+/-- Subfunctors of `yoneda.obj (op A)` are compared on their points `A ⟶ B`. -/
+theorem le_iff_forall_op_mem {G G' : Subfunctor (yoneda.obj (Opposite.op A))} :
+    G ≤ G' ↔ ∀ (B : D) (φ : A ⟶ B),
+      φ.op ∈ G.obj (Opposite.op (Opposite.op B)) → φ.op ∈ G'.obj (Opposite.op (Opposite.op B)) :=
+  ⟨fun h _ _ hφ ↦ h _ hφ, fun h B φ hφ ↦ h B.unop.unop φ.unop hφ⟩
+
+/-- Subfunctors of `yoneda.obj (op A)` are equal when they have the same points `A ⟶ B`. -/
+theorem eq_iff_forall_op_mem {G G' : Subfunctor (yoneda.obj (Opposite.op A))} :
+    G = G' ↔ ∀ (B : D) (φ : A ⟶ B),
+      φ.op ∈ G.obj (Opposite.op (Opposite.op B)) ↔ φ.op ∈ G'.obj (Opposite.op (Opposite.op B)) := by
+  simp only [le_antisymm_iff, le_iff_forall_op_mem]
+  exact ⟨fun h B φ ↦ ⟨h.1 B φ, h.2 B φ⟩, fun h ↦ ⟨fun B φ ↦ (h B φ).1, fun B φ ↦ (h B φ).2⟩⟩
+
+/-- A point `A ⟶ B` lies in the range of `yoneda.map q.op` exactly when it factors through
+`q`. -/
+theorem mem_range_yoneda_map_op_iff {A' : D} (q : A ⟶ A') {B : D} (φ : A ⟶ B) :
+    φ.op ∈ (range (yoneda.map q.op)).obj (Opposite.op (Opposite.op B)) ↔
+      ∃ ψ : A' ⟶ B, q ≫ ψ = φ := by
+  refine ⟨fun ⟨ψ, hψ⟩ ↦ ⟨ψ.unop, Quiver.Hom.op_inj hψ⟩, fun ⟨ψ, hψ⟩ ↦ ⟨ψ.op, ?_⟩⟩
+  simp [← hψ]
+
+end Yoneda
 
 end CategoryTheory.Subfunctor
 

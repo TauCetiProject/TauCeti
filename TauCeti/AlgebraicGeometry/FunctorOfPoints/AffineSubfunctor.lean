@@ -5,13 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.CommAlgCat.Basic
 public import Mathlib.Algebra.MvPolynomial.Basic
 public import Mathlib.Algebra.Polynomial.Basic
-public import Mathlib.CategoryTheory.Subfunctor.Image
-public import Mathlib.CategoryTheory.Yoneda
-public import Mathlib.RingTheory.Ideal.Quotient.Operations
-public import Mathlib.RingTheory.Localization.Away.Basic
+public import TauCeti.Algebra.Category.CommAlgCat.Localization
+public import TauCeti.Algebra.Category.CommAlgCat.Quotient
+public import TauCeti.CategoryTheory.Subfunctor.Representable
+import Mathlib.Algebra.MvPolynomial.Division
 import Mathlib.Algebra.Polynomial.Div
 import Mathlib.RingTheory.Localization.AtPrime.Basic
 
@@ -30,18 +29,20 @@ ideal of `B`.
   `h_A` (`closedSubfunctorIso_hom_ι`).
 * `openSubfunctorAwayIso`: `D(f)` is represented by `A[1/f]`, compatibly with the inclusion
   (`openSubfunctorAwayIso_hom_ι`).
-* `exists_finset_of_mem_openSubfunctor`: a point of `D(I)` is covered by finitely many
-  principal opens `D(f)` with `f ∈ I`, after localizing its test algebra.
-* Lattice laws: `closedSubfunctor_sup`, `closedSubfunctor_sup_le`, `closedSubfunctor_inf_le_iff`,
-  `openSubfunctor_mul`, `openSubfunctor_top`, `mem_closedSubfunctor_top_iff`.
+* `exists_finset_of_mem_openSubfunctor`: for a point of `D(I)` there are finitely many `f ∈ I`
+  whose images generate the unit ideal of the test algebra (the algebraic input for covering
+  `D(I)` by the principal opens `D(f)`; the Zariski cover itself is not stated here).
+* Lattice laws: `closedSubfunctor_sup`, `sup_closedSubfunctor_le`, `closedSubfunctor_inf_le_iff`,
+  `openSubfunctor_mul`, `openSubfunctor_top`, `mem_closedSubfunctor_top_iff`,
+  `mem_openSubfunctor_bot_iff`.
 * `openSubfunctor_eq_iff`: `D(I) = D(J)` if and only if `I.radical = J.radical`, while
-  `closedSubfunctor_eq_iff`: `V(I) = V(J)` if and only if `I = J`.
+  `closedSubfunctor_inj`: `V(I) = V(J)` if and only if `I = J`.
 * `closedSubfunctor_preimage`, `openSubfunctor_preimage`: base change along `ψ : A ⟶ A'`.
 * `exists_closedSubfunctor_eq_sup_iff`: the presheaf union `V(I) ⊔ V(J)` is closed only when
   `I` and `J` are comparable.
-* Checks on `k[x, y]` and `k[x]`: `quotientMap_mem_closedSubfunctor_xy`,
-  `not_exists_closedSubfunctor_eq_sup_xy`, `openSubfunctor_X_eq_X_sq`,
-  `closedSubfunctor_X_ne_X_sq`.
+* Checks on `k[x, y]` and `k[x]`: `quotientMk_mem_closedSubfunctor_xy`,
+  `quotientMk_notMem_sup_closedSubfunctor_x_y`, `not_exists_closedSubfunctor_eq_sup_x_y`,
+  `openSubfunctor_X_eq_X_sq`, `closedSubfunctor_X_ne_X_sq`.
 
 The statements involving the algebraic Zariski topology (the Zariski-sheaf union of `D(I)` and
 `D(J)` is `D(I ⊔ J)`, and `D(2, x) ⊆ h_{ℤ[x]}` is not representable) are not treated here.
@@ -51,60 +52,17 @@ The statements involving the algebraic Zariski topology (the Zariski-sheaf union
 * N. P. Strickland, *Formal schemes and formal groups*, §2.3, arXiv:math/0011121.
 -/
 
-@[expose] public section
+public section
 
 open CategoryTheory Opposite
 
-universe u v w
-
-namespace CategoryTheory.Subfunctor
-
-variable {C : Type u} [Category.{v} C] {F F' : C ⥤ Type w}
-
-/-- A subfunctor which is the range of a monomorphism is isomorphic to its source. -/
-noncomputable def isoOfRangeEq (p : F' ⟶ F) [Mono p] {G : Subfunctor F} (h : range p = G) :
-    F' ≅ G.toFunctor := by
-  subst h
-  exact asIso (toRange p)
-
-@[reassoc (attr := simp)]
-theorem isoOfRangeEq_hom_ι (p : F' ⟶ F) [Mono p] {G : Subfunctor F} (h : range p = G) :
-    (isoOfRangeEq p h).hom ≫ G.ι = p := by
-  subst h
-  rfl
-
-end CategoryTheory.Subfunctor
+universe u
 
 namespace TauCeti.FunctorOfPoints
 
+open CommAlgCat Subfunctor
+
 variable {R : Type u} [CommRing R]
-
-section Points
-
-variable {A : CommAlgCat.{u} R}
-
-/-- Subfunctors of `h_A` are compared on their algebra-valued points. -/
-theorem subfunctor_le_iff {G G' : Subfunctor (yoneda.obj (op A))} :
-    G ≤ G' ↔ ∀ (B : CommAlgCat.{u} R) (φ : A ⟶ B),
-      φ.op ∈ G.obj (op (op B)) → φ.op ∈ G'.obj (op (op B)) :=
-  ⟨fun h _ _ hφ ↦ h _ hφ, fun h B φ hφ ↦ h B.unop.unop φ.unop hφ⟩
-
-/-- Subfunctors of `h_A` are equal when they have the same algebra-valued points. -/
-theorem subfunctor_eq_iff {G G' : Subfunctor (yoneda.obj (op A))} :
-    G = G' ↔ ∀ (B : CommAlgCat.{u} R) (φ : A ⟶ B),
-      φ.op ∈ G.obj (op (op B)) ↔ φ.op ∈ G'.obj (op (op B)) := by
-  simp only [le_antisymm_iff, subfunctor_le_iff]
-  exact ⟨fun h B φ ↦ ⟨h.1 B φ, h.2 B φ⟩, fun h ↦ ⟨fun B φ ↦ (h B φ).1, fun B φ ↦ (h B φ).2⟩⟩
-
-/-- A point of `h_A` lies in the range of `yoneda.map q.op` exactly when it factors through
-`q`. -/
-theorem mem_range_yoneda_map_op_iff {A' : CommAlgCat.{u} R} (q : A ⟶ A')
-    {B : CommAlgCat.{u} R} (φ : A ⟶ B) :
-    φ.op ∈ (Subfunctor.range (yoneda.map q.op)).obj (op (op B)) ↔ ∃ ψ : A' ⟶ B, q ≫ ψ = φ := by
-  refine ⟨fun ⟨ψ, hψ⟩ ↦ ⟨ψ.unop, Quiver.Hom.op_inj hψ⟩, fun ⟨ψ, hψ⟩ ↦ ⟨ψ.op, ?_⟩⟩
-  simp [← hψ]
-
-end Points
 
 /-! ### The closed subfunctor `V(I)` -/
 
@@ -125,31 +83,27 @@ variable {A I}
 `(yoneda.obj (op A)).obj (op (op B))` of the membership by `yoneda_obj_obj`, after which they no
 longer apply. Use them with `rw`. -/
 
+/-- A point `φ : A ⟶ B` lies in `V(I)` when it kills `I`. -/
 theorem mem_closedSubfunctor_iff {B : CommAlgCat.{u} R} (φ : A ⟶ B) :
     φ.op ∈ (closedSubfunctor A I).obj (op (op B)) ↔ ∀ a ∈ I, φ.hom a = 0 :=
   Iff.rfl
 
+/-- A point `φ : A ⟶ B` lies in `V(I)` when `I ≤ ker φ`. -/
 theorem mem_closedSubfunctor_iff_le_ker {B : CommAlgCat.{u} R} (φ : A ⟶ B) :
     φ.op ∈ (closedSubfunctor A I).obj (op (op B)) ↔ I ≤ RingHom.ker φ.hom :=
   Iff.rfl
 
-/-- The quotient map `A ⟶ A ⧸ I`. -/
-abbrev quotientMap (I : Ideal A) : A ⟶ CommAlgCat.of R (A ⧸ I) :=
-  CommAlgCat.ofHom (Ideal.Quotient.mkₐ R I)
-
-instance (I : Ideal A) : Epi (quotientMap I) :=
-  ⟨fun _ _ h ↦ CommAlgCat.hom_ext (Ideal.Quotient.algHom_ext R (congrArg CommAlgCat.Hom.hom h))⟩
-
 /-- The quotient point `A ⟶ A ⧸ K` lies in `V(I)` exactly when `I ≤ K`. -/
-theorem quotientMap_mem_closedSubfunctor_iff {K : Ideal A} :
-    (quotientMap K).op ∈ (closedSubfunctor A I).obj (op (op (CommAlgCat.of R (A ⧸ K)))) ↔
+theorem quotientMk_mem_closedSubfunctor_iff {K : Ideal A} :
+    (quotientMk K).op ∈ (closedSubfunctor A I).obj (op (op (CommAlgCat.of R (A ⧸ K)))) ↔
       I ≤ K := by
   rw [mem_closedSubfunctor_iff_le_ker]
   exact Iff.of_eq (congrArg (I ≤ ·) (Ideal.Quotient.mkₐ_ker R K))
 
+/-- `V(I)` is the range of `h_{A ⧸ I} ⟶ h_A`. -/
 theorem closedSubfunctor_eq_range :
-    closedSubfunctor A I = Subfunctor.range (yoneda.map (quotientMap I).op) := by
-  refine subfunctor_eq_iff.2 fun B φ ↦ ?_
+    closedSubfunctor A I = Subfunctor.range (yoneda.map (quotientMk I).op) := by
+  refine eq_iff_forall_op_mem.2 fun B φ ↦ ?_
   rw [mem_range_yoneda_map_op_iff, mem_closedSubfunctor_iff]
   refine ⟨fun h ↦ ⟨CommAlgCat.ofHom (Ideal.Quotient.liftₐ I φ.hom h), ?_⟩, ?_⟩
   · ext a
@@ -167,37 +121,49 @@ noncomputable def closedSubfunctorIso :
 @[reassoc (attr := simp)]
 theorem closedSubfunctorIso_hom_ι :
     (closedSubfunctorIso A I).hom ≫ (closedSubfunctor A I).ι =
-      yoneda.map (quotientMap I).op :=
+      yoneda.map (quotientMk I).op :=
   Subfunctor.isoOfRangeEq_hom_ι _ _
 
-theorem closedSubfunctor_antitone {I J : Ideal A} (h : I ≤ J) :
+/-- Enlarging the ideal shrinks the closed subfunctor. -/
+theorem closedSubfunctor_anti {I J : Ideal A} (h : I ≤ J) :
     closedSubfunctor A J ≤ closedSubfunctor A I :=
-  subfunctor_le_iff.2 fun _ _ hφ a ha ↦ hφ a (h ha)
+  le_iff_forall_op_mem.2 fun _ _ hφ a ha ↦ hφ a (h ha)
 
+variable (A) in
+/-- `I ↦ V(I)` is antitone. -/
+theorem closedSubfunctor_antitone : Antitone (closedSubfunctor A) :=
+  fun _ _ ↦ closedSubfunctor_anti
+
+/-- `V(I) ⊆ V(J)` if and only if `J ≤ I`. -/
+@[simp]
 theorem closedSubfunctor_le_iff {I J : Ideal A} :
     closedSubfunctor A I ≤ closedSubfunctor A J ↔ J ≤ I := by
-  refine ⟨fun h ↦ ?_, closedSubfunctor_antitone⟩
-  rw [← quotientMap_mem_closedSubfunctor_iff]
-  exact subfunctor_le_iff.1 h _ _ (quotientMap_mem_closedSubfunctor_iff.2 le_rfl)
+  refine ⟨fun h ↦ ?_, closedSubfunctor_anti⟩
+  rw [← quotientMk_mem_closedSubfunctor_iff]
+  exact le_iff_forall_op_mem.1 h _ _ (quotientMk_mem_closedSubfunctor_iff.2 le_rfl)
 
 /-- Closed subfunctors of `h_A` determine their ideals. -/
-theorem closedSubfunctor_eq_iff {I J : Ideal A} :
+@[simp]
+theorem closedSubfunctor_inj {I J : Ideal A} :
     closedSubfunctor A I = closedSubfunctor A J ↔ I = J := by
   simp only [le_antisymm_iff, closedSubfunctor_le_iff]
   exact and_comm
 
+/-- `I ↦ V(I)` is injective. -/
 theorem closedSubfunctor_injective : Function.Injective (closedSubfunctor A) :=
-  fun _ _ h ↦ closedSubfunctor_eq_iff.1 h
+  fun _ _ h ↦ closedSubfunctor_inj.1 h
 
 /-- `V(I) ⊓ V(J) = V(I ⊔ J)`. -/
 theorem closedSubfunctor_sup (I J : Ideal A) :
     closedSubfunctor A (I ⊔ J) = closedSubfunctor A I ⊓ closedSubfunctor A J := by
-  refine subfunctor_eq_iff.2 fun B φ ↦ ?_
-  exact sup_le_iff (a := I) (b := J) (c := RingHom.ker φ.hom)
+  refine eq_iff_forall_op_mem.2 fun B φ ↦ ?_
+  rw [Subfunctor.min_obj, Set.mem_inter_iff, mem_closedSubfunctor_iff_le_ker,
+    mem_closedSubfunctor_iff_le_ker, mem_closedSubfunctor_iff_le_ker, sup_le_iff]
 
 @[simp]
 theorem closedSubfunctor_bot : closedSubfunctor A ⊥ = ⊤ :=
-  subfunctor_eq_iff.2 fun B φ ↦ iff_true_intro fun a ha ↦ by
+  eq_iff_forall_op_mem.2 fun _ φ ↦ iff_true_intro <|
+    (mem_closedSubfunctor_iff φ).2 fun a ha ↦ by
     rw [(Submodule.mem_bot A).1 ha, map_zero]
 
 /-- `V(⊤)` is empty on nonzero test algebras. -/
@@ -207,14 +173,14 @@ theorem mem_closedSubfunctor_top_iff {B : CommAlgCat.{u} R} (φ : A ⟶ B) :
     map_one, eq_comm, subsingleton_iff_zero_eq_one]
 
 /-- The presheaf union `V(I) ⊔ V(J)` is contained in `V(I ⊓ J)`. -/
-theorem closedSubfunctor_sup_le (I J : Ideal A) :
+theorem sup_closedSubfunctor_le (I J : Ideal A) :
     closedSubfunctor A I ⊔ closedSubfunctor A J ≤ closedSubfunctor A (I ⊓ J) :=
-  sup_le (closedSubfunctor_antitone inf_le_left) (closedSubfunctor_antitone inf_le_right)
+  sup_le (closedSubfunctor_anti inf_le_left) (closedSubfunctor_anti inf_le_right)
 
 /-- `V(I ⊓ J) ⊆ V(I * J)`. -/
 theorem closedSubfunctor_inf_le_mul (I J : Ideal A) :
     closedSubfunctor A (I ⊓ J) ≤ closedSubfunctor A (I * J) :=
-  closedSubfunctor_antitone Ideal.mul_le_inf
+  closedSubfunctor_anti Ideal.mul_le_inf
 
 /-- `V(I ⊓ J)` is the join of `V(I)` and `V(J)` among closed subfunctors of `h_A`. -/
 theorem closedSubfunctor_inf_le_iff (I J K : Ideal A) :
@@ -234,32 +200,29 @@ theorem exists_closedSubfunctor_eq_sup_iff (I J : Ideal A) :
     have hle : closedSubfunctor A (I ⊓ J) ≤ closedSubfunctor A K := by
       rw [closedSubfunctor_inf_le_iff, hK]
       exact ⟨le_sup_left, le_sup_right⟩
-    have hmem := subfunctor_le_iff.1 (hK ▸ hle) _ _
-      (quotientMap_mem_closedSubfunctor_iff (I := I ⊓ J) (K := I ⊓ J) |>.2 le_rfl)
+    have hmem := le_iff_forall_op_mem.1 (hK ▸ hle) _ _
+      (quotientMk_mem_closedSubfunctor_iff (I := I ⊓ J) (K := I ⊓ J) |>.2 le_rfl)
     rcases hmem with h | h
-    · exact .inl (le_inf_iff.1 (quotientMap_mem_closedSubfunctor_iff.1 h)).2
-    · exact .inr (le_inf_iff.1 (quotientMap_mem_closedSubfunctor_iff.1 h)).1
+    · exact .inl (le_inf_iff.1 (quotientMk_mem_closedSubfunctor_iff.1 h)).2
+    · exact .inr (le_inf_iff.1 (quotientMk_mem_closedSubfunctor_iff.1 h)).1
   · rintro (h | h)
-    · exact ⟨I, (sup_eq_left.2 (closedSubfunctor_antitone h)).symm⟩
-    · exact ⟨J, (sup_eq_right.2 (closedSubfunctor_antitone h)).symm⟩
+    · exact ⟨I, (sup_eq_left.2 (closedSubfunctor_anti h)).symm⟩
+    · exact ⟨J, (sup_eq_right.2 (closedSubfunctor_anti h)).symm⟩
 
 /-- Base change of `V(I)` along `ψ : A ⟶ A'` is `V(ψ_* I)`. -/
 theorem closedSubfunctor_preimage {A' : CommAlgCat.{u} R} (ψ : A ⟶ A') (I : Ideal A) :
     (closedSubfunctor A I).preimage (yoneda.map ψ.op) =
       closedSubfunctor A' (I.map ψ.hom) := by
-  refine subfunctor_eq_iff.2 fun B φ ↦ ?_
-  simp only [Subfunctor.preimage_obj, Set.mem_preimage, mem_closedSubfunctor_iff_le_ker,
-    Ideal.map_le_iff_le_comap]
-  exact Iff.rfl
+  refine eq_iff_forall_op_mem.2 fun B φ ↦ ?_
+  simp only [Subfunctor.preimage_obj, Set.mem_preimage, yoneda_map_app, TypeCat.hom_ofHom,
+    TypeCat.Fun.coe_mk, ← op_comp]
+  rw [mem_closedSubfunctor_iff_le_ker,
+    mem_closedSubfunctor_iff_le_ker, Ideal.map_le_iff_le_comap, CommAlgCat.hom_comp,
+    AlgHom.comap_ker]
 
 end Closed
 
 /-! ### The open subfunctor `D(I)` -/
-
-/-- Extension of ideals along a composite of algebra maps. -/
-theorem map_hom_comp {A B C : CommAlgCat.{u} R} (I : Ideal A) (φ : A ⟶ B) (ψ : B ⟶ C) :
-    I.map (φ ≫ ψ).hom = (I.map φ.hom).map ψ.hom :=
-  (Ideal.map_map (φ.hom : A →+* B) (ψ.hom : B →+* C)).symm
 
 section Open
 
@@ -270,19 +233,29 @@ variable (A : CommAlgCat.{u} R) (I : Ideal A)
 def openSubfunctor : Subfunctor (yoneda.obj (op A)) where
   obj B := {φ | I.map φ.unop.hom = ⊤}
   map {B C} i φ hφ := by
-    change I.map (φ.unop ≫ i.unop.unop).hom = ⊤
-    rw [map_hom_comp, show I.map φ.unop.hom = ⊤ from hφ, Ideal.map_top]
+    rw [Set.mem_ofPred_eq] at hφ
+    simp only [Set.mem_preimage, Set.mem_ofPred_eq, yoneda_obj_map, TypeCat.hom_ofHom,
+      TypeCat.Fun.coe_mk, unop_comp]
+    rw [CommAlgCat.hom_comp, ← Ideal.map_coe, AlgHom.comp_toRingHom, ← Ideal.map_map, Ideal.map_coe,
+      Ideal.map_coe, hφ, Ideal.map_top]
 
 variable {A I}
 
+/-- A point `φ : A ⟶ B` lies in `D(I)` when `φ` sends `I` to the unit ideal. -/
 theorem mem_openSubfunctor_iff {B : CommAlgCat.{u} R} (φ : A ⟶ B) :
     φ.op ∈ (openSubfunctor A I).obj (op (op B)) ↔ I.map φ.hom = ⊤ :=
   Iff.rfl
 
+/-- Enlarging the ideal enlarges the open subfunctor. -/
 theorem openSubfunctor_mono {I J : Ideal A} (h : I ≤ J) :
     openSubfunctor A I ≤ openSubfunctor A J :=
-  subfunctor_le_iff.2 fun _ φ hφ ↦ top_le_iff.1 <|
-    (show I.map φ.hom = ⊤ from hφ).ge.trans (Ideal.map_mono h)
+  le_iff_forall_op_mem.2 fun _ φ hφ ↦ (mem_openSubfunctor_iff φ).2 <| top_le_iff.1 <|
+    ((mem_openSubfunctor_iff φ).1 hφ).ge.trans (Ideal.map_mono h)
+
+variable (A) in
+/-- `I ↦ D(I)` is monotone. -/
+theorem openSubfunctor_monotone : Monotone (openSubfunctor A) :=
+  fun _ _ ↦ openSubfunctor_mono
 
 /-- `D(f)` consists of the points sending `f` to a unit. -/
 theorem mem_openSubfunctor_span_singleton_iff {f : A} {B : CommAlgCat.{u} R} (φ : A ⟶ B) :
@@ -291,24 +264,32 @@ theorem mem_openSubfunctor_span_singleton_iff {f : A} {B : CommAlgCat.{u} R} (φ
 
 @[simp]
 theorem openSubfunctor_top : openSubfunctor A ⊤ = ⊤ :=
-  subfunctor_eq_iff.2 fun _ φ ↦ iff_true_intro (Ideal.map_top φ.hom)
+  eq_iff_forall_op_mem.2 fun _ φ ↦
+    iff_true_intro <| (mem_openSubfunctor_iff φ).2 (Ideal.map_top φ.hom)
+
+/-- `D(⊥)` is empty on nonzero test algebras. -/
+theorem mem_openSubfunctor_bot_iff {B : CommAlgCat.{u} R} (φ : A ⟶ B) :
+    φ.op ∈ (openSubfunctor A ⊥).obj (op (op B)) ↔ Subsingleton B := by
+  rw [mem_openSubfunctor_iff, Ideal.map_bot, subsingleton_iff_bot_eq_top,
+    Submodule.subsingleton_iff]
 
 /-- `D(I) ⊓ D(J) = D(I * J)`. -/
 theorem openSubfunctor_mul (I J : Ideal A) :
     openSubfunctor A (I * J) = openSubfunctor A I ⊓ openSubfunctor A J := by
-  refine subfunctor_eq_iff.2 fun B φ ↦ ?_
-  change (I * J).map φ.hom = ⊤ ↔ I.map φ.hom = ⊤ ∧ J.map φ.hom = ⊤
-  rw [Ideal.map_mul]
+  refine eq_iff_forall_op_mem.2 fun B φ ↦ ?_
+  rw [Subfunctor.min_obj, Set.mem_inter_iff, mem_openSubfunctor_iff, mem_openSubfunctor_iff,
+    mem_openSubfunctor_iff, Ideal.map_mul]
   refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨h₁, h₂⟩ ↦ by rw [h₁, h₂, Ideal.top_mul]⟩
   · exact top_le_iff.1 (h.ge.trans Ideal.mul_le_left)
   · exact top_le_iff.1 (h.ge.trans Ideal.mul_le_right)
 
 /-- `D(I) ⊔ D(J) ⊆ D(I ⊔ J)` as presheaves. -/
-theorem openSubfunctor_sup_le (I J : Ideal A) :
+theorem sup_openSubfunctor_le (I J : Ideal A) :
     openSubfunctor A I ⊔ openSubfunctor A J ≤ openSubfunctor A (I ⊔ J) :=
   sup_le (openSubfunctor_mono le_sup_left) (openSubfunctor_mono le_sup_right)
 
 /-- `D(I) ⊆ D(J)` if and only if `I ⊆ √J`. -/
+@[simp]
 theorem openSubfunctor_le_iff {I J : Ideal A} :
     openSubfunctor A I ≤ openSubfunctor A J ↔ I ≤ J.radical := by
   constructor
@@ -324,15 +305,16 @@ theorem openSubfunctor_le_iff {I J : Ideal A} :
         (Localization.AtPrime P) P f).2 hfP
       have : (u⁻¹ : (Localization.AtPrime P)ˣ) * φ.hom f ∈ I.map φ.hom :=
         Ideal.mul_mem_left _ _ (Ideal.mem_map_of_mem _ hf)
-      rwa [show φ.hom f = u from hu.symm, Units.inv_mul] at this
-    have hJ := subfunctor_le_iff.1 h _ _ hI
+      have hφf : φ.hom f = u := by simp [φ, hu]
+      rwa [hφf, Units.inv_mul] at this
+    have hJ := le_iff_forall_op_mem.1 h _ _ hI
     rw [mem_openSubfunctor_iff] at hJ
     refine (IsLocalRing.maximalIdeal.isMaximal (Localization.AtPrime P)).ne_top (top_le_iff.1 ?_)
     rw [← hJ, ← IsLocalization.AtPrime.map_eq_maximalIdeal P (Localization.AtPrime P)]
     exact Ideal.map_mono hJP
   · intro h
-    refine subfunctor_le_iff.2 fun B φ (hφ : I.map φ.hom = ⊤) ↦ ?_
-    rw [mem_openSubfunctor_iff]
+    refine le_iff_forall_op_mem.2 fun B φ hφ ↦ ?_
+    rw [mem_openSubfunctor_iff] at hφ ⊢
     by_contra hne
     obtain ⟨M, hM, hJM⟩ := Ideal.exists_le_maximal _ hne
     have hJ : J.radical ≤ M.comap φ.hom :=
@@ -348,42 +330,25 @@ theorem openSubfunctor_eq_iff {I J : Ideal A} :
 /-- Base change of `D(I)` along `ψ : A ⟶ A'` is `D(ψ_* I)`. -/
 theorem openSubfunctor_preimage {A' : CommAlgCat.{u} R} (ψ : A ⟶ A') (I : Ideal A) :
     (openSubfunctor A I).preimage (yoneda.map ψ.op) = openSubfunctor A' (I.map ψ.hom) := by
-  refine subfunctor_eq_iff.2 fun B φ ↦ ?_
-  change I.map (ψ ≫ φ).hom = ⊤ ↔ (I.map ψ.hom).map φ.hom = ⊤
-  rw [map_hom_comp]
+  refine eq_iff_forall_op_mem.2 fun B φ ↦ ?_
+  simp only [Subfunctor.preimage_obj, Set.mem_preimage, yoneda_map_app, TypeCat.hom_ofHom,
+    TypeCat.Fun.coe_mk, ← op_comp]
+  rw [mem_openSubfunctor_iff, mem_openSubfunctor_iff, CommAlgCat.hom_comp,
+    ← Ideal.map_coe, AlgHom.comp_toRingHom, ← Ideal.map_map,
+    Ideal.map_coe, Ideal.map_coe]
 
 /-! ### Principal opens -/
 
 variable (f : A)
 
-/-- The localization map `A ⟶ A[1/f]`. -/
-noncomputable abbrev awayMap : A ⟶ CommAlgCat.of R (Localization.Away f) :=
-  CommAlgCat.ofHom (IsScalarTower.toAlgHom R A (Localization.Away f))
-
-instance : Epi (awayMap f) :=
-  ⟨fun _ _ h ↦ CommAlgCat.hom_ext <| AlgHom.toRingHom_injective <|
-    IsLocalization.ringHom_ext (Submonoid.powers f) <| RingHom.ext fun a ↦ by
-      simpa using DFunLike.congr_fun (congrArg CommAlgCat.Hom.hom h) a⟩
-
-/-- The `R`-algebra map `A[1/f] ⟶ B` extending a point sending `f` to a unit. -/
-noncomputable def awayLift {B : CommAlgCat.{u} R} (φ : A ⟶ B) (hf : IsUnit (φ.hom f)) :
-    CommAlgCat.of R (Localization.Away f) ⟶ B :=
-  CommAlgCat.ofHom
-    { IsLocalization.Away.lift f (g := φ.hom.toRingHom) hf with
-      commutes' r := by
-        simp [IsScalarTower.algebraMap_apply R A (Localization.Away f)] }
-
-@[reassoc (attr := simp)]
-theorem awayMap_awayLift {B : CommAlgCat.{u} R} (φ : A ⟶ B) (hf : IsUnit (φ.hom f)) :
-    awayMap f ≫ awayLift f φ hf = φ := by
-  ext a
-  simp [awayLift]
-
+/-- `D(f)` is the range of `h_{A[1/f]} ⟶ h_A`. -/
 theorem openSubfunctor_span_singleton_eq_range :
-    openSubfunctor A (Ideal.span {f}) = Subfunctor.range (yoneda.map (awayMap f).op) := by
-  refine subfunctor_eq_iff.2 fun B φ ↦ ?_
+    openSubfunctor A (Ideal.span {f}) = Subfunctor.range (yoneda.map (toAway f).op) := by
+  refine eq_iff_forall_op_mem.2 fun B φ ↦ ?_
   rw [mem_range_yoneda_map_op_iff, mem_openSubfunctor_span_singleton_iff]
-  refine ⟨fun h ↦ ⟨awayLift f φ h, awayMap_awayLift f φ h⟩, ?_⟩
+  refine ⟨fun h ↦ ⟨ofHom (IsLocalization.Away.liftAlgHom f (f := φ.hom) h), ?_⟩, ?_⟩
+  · ext a
+    simp
   rintro ⟨ψ, rfl⟩
   exact (IsLocalization.Away.algebraMap_isUnit f).map ψ.hom
 
@@ -397,30 +362,31 @@ noncomputable def openSubfunctorAwayIso :
 @[reassoc (attr := simp)]
 theorem openSubfunctorAwayIso_hom_ι :
     (openSubfunctorAwayIso f).hom ≫ (openSubfunctor A (Ideal.span {f})).ι =
-      yoneda.map (awayMap f).op :=
+      yoneda.map (toAway f).op :=
   Subfunctor.isoOfRangeEq_hom_ι _ _
 
 variable {f}
 
+/-- `D(f) ⊆ D(I)` for `f ∈ I`. -/
 theorem openSubfunctor_span_singleton_le (hf : f ∈ I) :
     openSubfunctor A (Ideal.span {f}) ≤ openSubfunctor A I :=
   openSubfunctor_mono ((Ideal.span_singleton_le_iff_mem I).2 hf)
 
-/-- A point `φ` of `D(I)` is covered by finitely many principal opens: there are finitely many
-`f ∈ I` whose images generate the unit ideal of the test algebra, and after inverting `φ f` the
-point lies in `D(f)` (`comp_awayMap_mem_openSubfunctor`). -/
+/-- For a point `φ` of `D(I)` there are finitely many `f ∈ I` whose images generate the unit
+ideal of the test algebra. This is the algebraic input for covering `D(I)` by the principal opens
+`D(f)`; the Zariski cover itself needs the Zariski topology and is not stated here. -/
 theorem exists_finset_of_mem_openSubfunctor {B : CommAlgCat.{u} R} {φ : A ⟶ B}
     (hφ : φ.op ∈ (openSubfunctor A I).obj (op (op B))) :
     ∃ s : Finset A, ↑s ⊆ (I : Set A) ∧ Ideal.span (φ.hom '' s) = ⊤ := by
   classical
-  rw [mem_openSubfunctor_iff, Ideal.map, Ideal.eq_top_iff_one] at hφ
-  obtain ⟨T, hT, h1⟩ := Submodule.mem_span_finite_of_mem_span hφ
+  rw [mem_openSubfunctor_iff, Ideal.map] at hφ
+  obtain ⟨T, hT, hT'⟩ := (Ideal.span_eq_top_iff_finite _).1 hφ
   obtain ⟨s, hs, rfl⟩ := Finset.subset_set_image_iff.1 hT
-  exact ⟨s, hs, (Ideal.eq_top_iff_one _).2 (by simpa using h1)⟩
+  exact ⟨s, hs, by rwa [Finset.coe_image] at hT'⟩
 
 /-- After inverting `φ f`, a point `φ` of `h_A` lies in `D(f)`. -/
-theorem comp_awayMap_mem_openSubfunctor {B : CommAlgCat.{u} R} (φ : A ⟶ B) :
-    (φ ≫ awayMap (φ.hom f)).op ∈
+theorem comp_toAway_mem_openSubfunctor {B : CommAlgCat.{u} R} (φ : A ⟶ B) :
+    (φ ≫ toAway (φ.hom f)).op ∈
       (openSubfunctor A (Ideal.span {f})).obj (op (op (CommAlgCat.of R
         (Localization.Away (φ.hom f))))) := by
   rw [mem_openSubfunctor_span_singleton_iff]
@@ -434,56 +400,51 @@ section Checks
 
 variable (k : Type u) [CommRing k] [Nontrivial k]
 
-/-- The plane `k[x, y]` as an object of `CommAlgCat k`. -/
-noncomputable abbrev plane : CommAlgCat.{u} k := CommAlgCat.of k (MvPolynomial (Fin 2) k)
+omit [Nontrivial k] in
+/-- On `k[x, y]`, the quotient point `k[x, y] ⟶ k[x, y] ⧸ (xy)` lies in `V(xy)`. -/
+theorem quotientMk_mem_closedSubfunctor_xy :
+    let A := of k (MvPolynomial (Fin 2) k)
+    let xy : A := MvPolynomial.X 0 * MvPolynomial.X 1
+    (quotientMk (Ideal.span {xy})).op ∈ (closedSubfunctor A (Ideal.span {xy})).obj _ :=
+  quotientMk_mem_closedSubfunctor_iff.2 le_rfl
 
-private theorem X_not_mem_span_singleton (i j : Fin 2) (hij : i ≠ j) (p : MvPolynomial (Fin 2) k) :
-    (MvPolynomial.X i : MvPolynomial (Fin 2) k) ∉ Ideal.span {MvPolynomial.X j * p} := by
-  rw [Ideal.mem_span_singleton]
-  rintro ⟨c, hc⟩
-  have := congrArg (MvPolynomial.eval (Pi.single i 1)) hc
-  simp [hij.symm] at this
-
-/-- On `k[x, y]`, the quotient point `k[x, y] ⟶ k[x, y] ⧸ (xy)` lies in `V(xy)` but in neither
-`V(x)` nor `V(y)`. -/
-theorem quotientMap_mem_closedSubfunctor_xy :
-    let x : plane k := MvPolynomial.X 0
-    let y : plane k := MvPolynomial.X 1
-    (quotientMap (Ideal.span {x * y})).op ∈ (closedSubfunctor _ (Ideal.span {x * y})).obj _ ∧
-      (quotientMap (Ideal.span {x * y})).op ∉
-        (closedSubfunctor _ (Ideal.span {x}) ⊔ closedSubfunctor _ (Ideal.span {y})).obj _ := by
-  intro x y
-  refine ⟨quotientMap_mem_closedSubfunctor_iff.2 le_rfl, ?_⟩
-  rintro (h | h) <;>
-    rw [quotientMap_mem_closedSubfunctor_iff, Ideal.span_singleton_le_iff_mem] at h
-  · exact X_not_mem_span_singleton k 0 1 (by decide) _ (by rwa [mul_comm] at h)
-  · exact X_not_mem_span_singleton k 1 0 (by decide) _ h
+/-- On `k[x, y]`, the quotient point `k[x, y] ⟶ k[x, y] ⧸ (xy)` lies in neither `V(x)` nor
+`V(y)`. -/
+theorem quotientMk_notMem_sup_closedSubfunctor_x_y :
+    let A := of k (MvPolynomial (Fin 2) k)
+    let x : A := MvPolynomial.X 0
+    let y : A := MvPolynomial.X 1
+    (quotientMk (Ideal.span {x * y})).op ∉
+      (closedSubfunctor A (Ideal.span {x}) ⊔ closedSubfunctor A (Ideal.span {y})).obj _ := by
+  intro A x y
+  rintro (h | h) <;> rw [quotientMk_mem_closedSubfunctor_iff, Ideal.span_singleton_le_iff_mem,
+    Ideal.mem_span_singleton] at h
+  · exact MvPolynomial.X_dvd_X.not.2 (by decide) (dvd_trans (dvd_mul_left _ _) h)
+  · exact MvPolynomial.X_dvd_X.not.2 (by decide) (dvd_trans (dvd_mul_right _ _) h)
 
 /-- On `k[x, y]`, the presheaf union `V(x) ⊔ V(y)` is not a closed subfunctor. -/
-theorem not_exists_closedSubfunctor_eq_sup_xy :
-    ¬ ∃ K, closedSubfunctor (plane k) K =
-      closedSubfunctor (plane k) (Ideal.span {MvPolynomial.X 0}) ⊔
-        closedSubfunctor (plane k) (Ideal.span {MvPolynomial.X 1}) := by
+theorem not_exists_closedSubfunctor_eq_sup_x_y :
+    let A := of k (MvPolynomial (Fin 2) k)
+    ¬ ∃ K, closedSubfunctor A K =
+      closedSubfunctor A (Ideal.span {MvPolynomial.X 0}) ⊔
+        closedSubfunctor A (Ideal.span {MvPolynomial.X 1}) := by
+  intro A
   rw [exists_closedSubfunctor_eq_sup_iff]
-  rintro (h | h) <;> rw [Ideal.span_singleton_le_iff_mem] at h
-  · exact X_not_mem_span_singleton k 0 1 (by decide) 1 (by rwa [mul_one])
-  · exact X_not_mem_span_singleton k 1 0 (by decide) 1 (by rwa [mul_one])
-
-/-- The line `k[x]` as an object of `CommAlgCat k`. -/
-noncomputable abbrev line : CommAlgCat.{u} k := CommAlgCat.of k (Polynomial k)
+  rintro (h | h) <;> rw [Ideal.span_singleton_le_iff_mem, Ideal.mem_span_singleton] at h <;>
+    exact MvPolynomial.X_dvd_X.not.2 (by decide) h
 
 omit [Nontrivial k] in
 /-- On `k[x]`, `D(x) = D(x²)`: open subfunctors only see radicals. -/
 theorem openSubfunctor_X_eq_X_sq :
-    openSubfunctor (line k) (Ideal.span {(Polynomial.X : line k)}) =
-      openSubfunctor _ (Ideal.span {(Polynomial.X ^ 2 : line k)}) := by
+    openSubfunctor (of k (Polynomial k)) (Ideal.span {(Polynomial.X : Polynomial k)}) =
+      openSubfunctor (of k (Polynomial k)) (Ideal.span {(Polynomial.X ^ 2 : Polynomial k)}) := by
   rw [openSubfunctor_eq_iff, ← Ideal.span_singleton_pow, Ideal.radical_pow _ two_ne_zero]
 
 /-- On `k[x]`, `V(x) ≠ V(x²)`: closed subfunctors see the ideal itself. -/
 theorem closedSubfunctor_X_ne_X_sq :
-    closedSubfunctor (line k) (Ideal.span {(Polynomial.X : line k)}) ≠
-      closedSubfunctor _ (Ideal.span {(Polynomial.X ^ 2 : line k)}) := by
-  rw [Ne, closedSubfunctor_eq_iff]
+    closedSubfunctor (of k (Polynomial k)) (Ideal.span {(Polynomial.X : Polynomial k)}) ≠
+      closedSubfunctor (of k (Polynomial k)) (Ideal.span {(Polynomial.X ^ 2 : Polynomial k)}) := by
+  rw [Ne, closedSubfunctor_inj]
   intro h
   have : (Polynomial.X : Polynomial k) ∈ Ideal.span {Polynomial.X ^ 2} :=
     h ▸ Ideal.mem_span_singleton_self _
