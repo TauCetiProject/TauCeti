@@ -57,6 +57,7 @@ bounded domain are the Dirichlet problem with boundary values in `H¹(Ω)`,
 * `TauCeti.PDE.UniformlyEllipticOn.eLpNorm_gradient_two_le_mul_eLpNorm_of_mem_w1p0Submodule`: the
   same estimate with `G ∈ Lᵖ(Ω)`, `p ≥ 2`, on `Ω` of finite measure:
   `‖∇u‖_{L²(Ω)} ≤ |Ω|^(1/2 - 1/p) λ⁻¹ ‖G‖_{Lᵖ(Ω)}`.
+* `TauCeti.PDE.measure_rpow_mul_inv_ofReal_ne_top`: its constant `|Ω|^(1/2 - 1/p) λ⁻¹` is finite.
 * `TauCeti.PDE.exists_harmonicOnNhd_ae_eq_of_forall_energyFormH1_eq_zero`: a function of `H¹(Ω)`
   that solves `Δw = 0` weakly agrees almost everywhere with a harmonic function.
 * `TauCeti.PDE.W1p.exists_harmonicOnNhd_ae_eq_gradient`: so does its weak gradient, since the
@@ -252,6 +253,20 @@ theorem UniformlyEllipticOn.eLpNorm_gradient_two_le_mul_eLpNorm_of_mem_w1p0Submo
           eLpNorm_le_eLpNorm_mul_rpow_measure_univ (μ := mu.restrict Omega) hp
             hG.aestronglyMeasurable
     _ = _ := by rw [div_eq_mul_inv]; ring
+
+omit [Fintype ι] [mu.IsAddHaarMeasure] in
+/-- The constant `|Ω|^(1/2 - 1/p) λ⁻¹` of the energy estimate with an `Lᵖ` datum
+(`TauCeti.PDE.UniformlyEllipticOn.eLpNorm_gradient_two_le_mul_eLpNorm_of_mem_w1p0Submodule`) is
+finite for `Ω` of finite measure, `2 ≤ p` and `0 < λ`. -/
+theorem measure_rpow_mul_inv_ofReal_ne_top (hOmega : mu Omega ≠ ⊤) {p : ENNReal} (hp : 2 ≤ p)
+    {lam : ℝ} (hlam : 0 < lam) : mu Omega ^ (2⁻¹ - p.toReal⁻¹) * (ENNReal.ofReal lam)⁻¹ ≠ ⊤ := by
+  -- The exponent `1/2 - 1/p` is nonnegative; for `p = ∞` it is `1/2`.
+  have hexp : 0 ≤ 2⁻¹ - p.toReal⁻¹ := by
+    rcases eq_or_ne p ⊤ with rfl | hp_top
+    · simp
+    · exact sub_nonneg.2 (inv_anti₀ two_pos (by simpa using ENNReal.toReal_mono hp_top hp))
+  exact ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg hexp hOmega)
+    (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 hlam).ne')
 
 /-- **Weakly harmonic Sobolev functions are harmonic.** If `w ∈ H¹(Ω)` solves `Δw = 0` weakly,
 in the sense that `∫_Ω ⟨∇w, ∇φ⟩ = 0` for every test function `φ` on `Ω`, then `w` agrees almost

@@ -444,24 +444,20 @@ private theorem exists_eLpNorm_gradient_le_eLpNorm_value_add_eLpNorm_two_of_memV
       eLpNorm (W1p.gradient u) p (volume.restrict Ω) ≤
         C * (eLpNorm G p (volume.restrict Ω) + eLpNorm (W1p.value u) p (volume.restrict Ω) +
           eLpNorm (W1p.gradient u) 2 (volume.restrict Ω)) := by
-  choose! r hr C hC using fun x hx =>
-    exists_hasLocalGradientLpBound_of_mem_closure hp hp_top hbdry ham hvmo hell (x := x) hx
-  obtain ⟨t, htΩ, hcover⟩ := hΩ.isCompact_closure.elim_nhds_subcover (fun x => ball x (r x))
-    fun x hx => ball_mem_nhds x (hr x hx)
-  refine ⟨∑ x ∈ t, C x, fun u G hu0 hu hGp hvp hgp => ?_⟩
-  have hcoverΩ : (Ω : Set E) ⊆ ⋃ x ∈ t, (Ω : Set E) ∩ ball x (r x) := fun y hy => by
-    obtain ⟨x, hxt, hyx⟩ := mem_iUnion₂.1 (hcover (subset_closure hy))
-    exact mem_iUnion₂.2 ⟨x, hxt, hy, hyx⟩
-  calc eLpNorm (W1p.gradient u) p (volume.restrict Ω)
-      ≤ eLpNorm (W1p.gradient u) p (volume.restrict (⋃ x ∈ t, (Ω : Set E) ∩ ball x (r x))) :=
-        eLpNorm_mono_measure _ (Measure.restrict_mono_set volume hcoverΩ)
-    _ ≤ ∑ x ∈ t, eLpNorm (W1p.gradient u) p (volume.restrict ((Ω : Set E) ∩ ball x (r x))) :=
-        eLpNorm_restrict_biUnion_finset_le _ (one_le_two.trans hp.le) t _
-    _ ≤ ∑ x ∈ t, (C x : ℝ≥0∞) *
-          (eLpNorm G p (volume.restrict Ω) + eLpNorm (W1p.value u) p (volume.restrict Ω) +
-            eLpNorm (W1p.gradient u) 2 (volume.restrict Ω)) :=
-        Finset.sum_le_sum fun x hxt => hC x (htΩ x hxt) u G hu0 hu hGp hvp hgp
-    _ = _ := by rw [← Finset.sum_mul]; push_cast; rfl
+  obtain ⟨C, hC⟩ := hΩ.isCompact_closure.exists_forall_eLpNorm_restrict_le_mul subset_closure
+    (one_le_two.trans hp.le) (f := fun i : W1p volume Ω 2 × (E → E) => W1p.gradient i.1)
+    (P := fun i => i.1 ∈ w1p0Submodule volume Ω 2 ∧
+      (∀ φ : 𝓓(Ω, ℝ), energyFormH1 a 0 0 i.1 (W1p.ofTestFunctionₗ volume Ω 2 φ) =
+        ∫ x in Ω, ⟪i.2 x, ∇ (φ : E → ℝ) x⟫_ℝ) ∧ MemLp i.2 p (volume.restrict Ω) ∧
+      MemLp (W1p.value i.1) p (volume.restrict Ω) ∧ MemLp (W1p.gradient i.1) p (volume.restrict Ω))
+    (N := fun i => eLpNorm i.2 p (volume.restrict Ω) +
+      eLpNorm (W1p.value i.1) p (volume.restrict Ω) +
+        eLpNorm (W1p.gradient i.1) 2 (volume.restrict Ω)) fun x hx => by
+    obtain ⟨r, hr, C, hC⟩ := exists_hasLocalGradientLpBound_of_mem_closure hp hp_top hbdry ham hvmo
+      hell hx
+    exact ⟨ball x r, ball_mem_nhds x hr, C,
+      fun i ⟨hu0, hu, hGp, hvp, hgp⟩ => hC i.1 i.2 hu0 hu hGp hvp hgp⟩
+  exact ⟨C, fun u G hu0 hu hGp hvp hgp => hC (u, G) ⟨hu0, hu, hGp, hvp, hgp⟩⟩
 
 /-- **The global `W^{1,p}` estimate on a bounded domain with `C¹` boundary for coefficients of
 vanishing mean oscillation.** Let `2 < p < ∞` and let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C¹`
@@ -499,11 +495,7 @@ theorem exists_eLpNorm_gradient_le_eLpNorm_value_of_memVMO_of_contDiff_graph {p 
     hbdry ham hvmo hell
   -- The factor `|Ω|^(1/2 - 1/p) / λ` of the energy estimate is finite.
   set V : ℝ≥0∞ := volume (Ω : Set E) ^ (2⁻¹ - p.toReal⁻¹) * (ENNReal.ofReal lam)⁻¹
-  have hpR : 2 < p.toReal :=
-    (ENNReal.ofReal_lt_iff_lt_toReal zero_le_two hp_top).1 (by rwa [ENNReal.ofReal_ofNat])
-  have hV : V ≠ ⊤ := ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg
-      (sub_nonneg.2 (inv_strictAnti₀ two_pos hpR).le) hΩ.measure_lt_top.ne)
-    (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 hell.pos).ne')
+  have hV : V ≠ ⊤ := measure_rpow_mul_inv_ofReal_ne_top hΩ.measure_lt_top.ne hp.le hell.pos
   refine ⟨C₀ * (1 + V.toNNReal) + 1, fun u G hu0 hu hgp => ?_⟩
   set Z := eLpNorm G p (volume.restrict Ω)
   set Y := eLpNorm (W1p.value u) p (volume.restrict Ω)
