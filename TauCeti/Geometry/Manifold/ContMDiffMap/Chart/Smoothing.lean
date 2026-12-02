@@ -22,9 +22,9 @@ space `E`, let `F` be a real Banach space and `N` a finite or infinite order of 
 In the weak Whitney topology on the `C^N` maps `M → F`, the smooth (`C^∞`) maps form a dense set
 (`ContMDiffMap.dense_setOf_contMDiff`): every `C^N` map is a limit of smooth maps, with all
 coordinate derivatives of order at most `N` converging uniformly on compact subsets of chart
-targets. On a compact manifold this topology is that of the finite-atlas `C^N` norm
-(`ContMDiffMap.withSeminorms_finiteAtlasSeminorm`), so the smooth maps are dense in the Banach
-space of `C^N` maps. This is what lets genericity statements proved in that Banach space, such as
+targets. For finite `N = k`, on a compact manifold this topology is that of the finite-atlas `C^k`
+norm (`ContMDiffMap.withSeminorms_finiteAtlasSeminorm`), so the smooth maps are dense in the Banach
+space of `C^k` maps. This is what lets genericity statements proved in that Banach space, such as
 the density of functions with only nondegenerate critical points, be read for smooth maps.
 
 The proof localizes and mollifies.
@@ -79,12 +79,12 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 section ModelSpace
 
-/-- On the model space, the smooth maps are dense in the `C^N` maps: a basic weak Whitney
-neighbourhood controls finitely many derivatives on a compact set, and mollification approximates
-them uniformly there. This is the case `M = E` of `ContMDiffMap.dense_setOf_contMDiff`, and the
-input of its proof. -/
+/-- On the model space, the smooth maps are dense in the `C^N` maps. This is the case `M = E` of
+`ContMDiffMap.dense_setOf_contMDiff`. -/
 private theorem dense_setOf_contMDiff_modelSpace :
     Dense {g : C^N⟮𝓘(ℝ, E), E; 𝓘(ℝ, F), F⟯ | ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, F) ∞ g} := by
+  -- A basic neighbourhood controls finitely many derivatives on a compact set, and mollification
+  -- approximates them uniformly there.
   refine fun h ↦ (mem_closure_iff_nhds_basis withSeminorms_manifoldWeakWhitney.hasBasis_ball).2 ?_
   rintro ⟨s, r⟩ (hr : 0 < r)
   -- The finitely many seminorms of the neighbourhood see the derivatives on one compact set.
@@ -192,7 +192,9 @@ theorem smul_mem_closure_setOf_contMDiff [SigmaCompactSpace M] (f : C^N⟮I, M; 
     ρ.locallyFinite.finite_nonempty_inter_compact hψc
   let φ (j : tsupport ψ) : C^N⟮I, M; 𝓘(ℝ), ℝ⟯ :=
     ⟨fun y ↦ ρ j y * ψ y, ((ρ j).contMDiff.mul hψ).of_le (WithTop.coe_le_coe.2 le_top)⟩
-  have hφ (j : tsupport ψ) (y : M) : (φ j • f) y = (ρ j y * ψ y) • f y := rfl
+  have hφ (j : tsupport ψ) (y : M) : (φ j • f) y = (ρ j y * ψ y) • f y := by
+    rw [coe_smul', Pi.smul_apply']
+    rfl
   have hf : ψ • f = ∑ j ∈ hfin.toFinset, φ j • f := by
     ext y
     rw [coe_sum, Finset.sum_apply, coe_smul', Pi.smul_apply']
@@ -210,12 +212,13 @@ theorem smul_mem_closure_setOf_contMDiff [SigmaCompactSpace M] (f : C^N⟮I, M; 
     refine AddSubmonoid.sum_mem _ fun j _ ↦
       smul_mem_closure_setOf_contMDiff_of_subset_chart f ((ρ j).contMDiff.mul hψ)
         hψc.mul_left ((tsupport_mul_subset_left).trans (hρ j))
+  rw [← SetLike.mem_coe, AddSubmonoid.coe_topologicalClosure] at hmem
   exact hmem
 
 /-- **Smooth maps are dense in the `C^N` maps** on a σ-compact boundaryless manifold modelled on a
 finite-dimensional real space, for the weak Whitney topology: every `C^N` map into a real Banach
-space is a limit of smooth maps. On a compact manifold this is the topology of the finite-atlas
-`C^N` norm (`ContMDiffMap.withSeminorms_finiteAtlasSeminorm`). -/
+space is a limit of smooth maps. For finite `N = k`, on a compact manifold this is the topology of
+the finite-atlas `C^k` norm (`ContMDiffMap.withSeminorms_finiteAtlasSeminorm`). -/
 theorem dense_setOf_contMDiff [SigmaCompactSpace M] :
     Dense {g : C^N⟮I, M; 𝓘(ℝ, F), F⟯ | ContMDiff I 𝓘(ℝ, F) ∞ g} := by
   have : LocallyCompactSpace H := I.locallyCompactSpace

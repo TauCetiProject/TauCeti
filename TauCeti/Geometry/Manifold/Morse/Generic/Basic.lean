@@ -20,14 +20,17 @@ be approximated, in the weak Whitney topology on `C^n⟮I, M; 𝓘(ℝ), ℝ⟯`
 whose critical points in a prescribed compact set `K` are nondegenerate. On a compact manifold
 these functions form an open dense set, by the openness theorem
 `TauCeti.isOpen_setOf_forall_mem_criticalPoints_isManifoldNondegenerateCriticalPoint`, and hence a
-residual one. For smooth functions this says that Morse functions are dense; together with
-`TauCeti.isOpen_setOf_isMorse` they form an open dense set, and in particular every compact
+residual one. Since the smooth functions are dense in the `C^n` functions
+(`ContMDiffMap.dense_setOf_contMDiff`), the smooth Morse functions in the sense of
+`TauCeti.IsMorse` are dense in the `C^n` functions on a compact manifold, for every `n`
+(`TauCeti.dense_setOf_isMorse`); among the smooth functions, together with
+`TauCeti.isOpen_setOf_isMorse`, they form an open dense set, and in particular every compact
 manifold carries a Morse function. On a compact manifold the weak Whitney topology is also the
 strong one, so this is the compact case of the Morse approximation theorem. The finite-order
-statement is the one used for genericity in Banach spaces of `C^k` functions: Morse functions in
-the sense of `TauCeti.IsMorse` are smooth, so for finite `n` the property is stated directly with
-`TauCeti.IsManifoldNondegenerateCriticalPoint`. The bound `n ≥ 2` is needed for the openness, and
-the manifold is smooth, so that bump functions and charts are available at every order.
+nondegeneracy statement, phrased with `TauCeti.IsManifoldNondegenerateCriticalPoint`, is the one
+used for genericity in Banach spaces of `C^k` functions. The bound `n ≥ 2` is needed for the
+openness, and the manifold is smooth, so that bump functions and charts are available at every
+order.
 
 The proof is the classical one. Near a point `c`, choose a smooth bump function `β` at `c` and
 perturb a `C^n` function `g` to `y ↦ g y - a (β y • φ y)`, where `φ` is the extended chart at `c`
@@ -276,10 +279,7 @@ theorem dense_setOf_isMorseOn {K : Set M} (hK : IsCompact K) :
 
 omit [FiniteDimensional ℝ E] in
 /-- **Morse functions are dense** in the `C^n` functions, for every `n`, on a compact boundaryless
-finite-dimensional Hausdorff manifold, for the weak Whitney topology. The smooth functions are
-dense in the `C^n` functions (`ContMDiffMap.dense_setOf_contMDiff`), and every smooth function is
-a limit of Morse functions in the smooth weak Whitney topology, which is finer than the `C^n` one
-(`ContMDiffMap.continuous_mk_of_le_manifoldWeakWhitney`). -/
+finite-dimensional Hausdorff manifold, for the weak Whitney topology. -/
 theorem dense_setOf_isMorse [CompactSpace M] :
     Dense {f : C^n⟮I, M; 𝓘(ℝ), ℝ⟯ | IsMorse I f} := by
   rcases isEmpty_or_nonempty M with hM | hM
@@ -292,7 +292,8 @@ theorem dense_setOf_isMorse [CompactSpace M] :
     simpa only [isMorseOn_univ] using dense_setOf_isMorseOn (I := I) isCompact_univ
   have hι := ContMDiffMap.continuous_mk_of_le_manifoldWeakWhitney (I := I) (J := 𝓘(ℝ))
     (M := M) (N := ℝ) (WithTop.coe_le_coe.2 (le_top : n ≤ ⊤))
-  -- Every smooth `C^n` function is a limit of Morse functions.
+  -- Smooth functions are dense in `C^n`, and every smooth function is a limit of Morse functions
+  -- in the smooth topology, which is finer than the `C^n` one.
   refine fun f ↦ closure_minimal (fun g hg ↦ ?_) isClosed_closure
     (ContMDiffMap.dense_setOf_contMDiff (I := I) (F := ℝ) f)
   exact map_mem_closure hι (hsmooth ⟨g, hg⟩) fun _ hh ↦ hh

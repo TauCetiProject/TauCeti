@@ -189,8 +189,7 @@ theorem t2Space_manifoldWeakWhitney [T2Space N] : T2Space C^n⟮I, M; J, N⟯ :=
     (continuous_pi (fun x ↦ continuous_eval_const_manifoldWeakWhitney x))
 
 /-- **Lowering the order of differentiability is continuous**: for `n₂ ≤ n₁`, regarding a `C^n₁`
-map as a `C^n₂` map is continuous for the weak Whitney topologies, since each derivative test of
-order at most `n₂` is a derivative test of order at most `n₁`. -/
+map as a `C^n₂` map is continuous for the weak Whitney topologies. -/
 theorem continuous_mk_of_le_manifoldWeakWhitney {n₁ n₂ : WithTop ℕ∞} [IsManifold I n₁ M]
     [IsManifold J n₁ N] [IsManifold I n₂ M] [IsManifold J n₂ N] (h : n₂ ≤ n₁) :
     Continuous (X := C^n₁⟮I, M; J, N⟯) (Y := C^n₂⟮I, M; J, N⟯)
