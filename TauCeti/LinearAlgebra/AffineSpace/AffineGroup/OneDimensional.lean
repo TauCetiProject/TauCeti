@@ -68,9 +68,6 @@ automorphism `f` is the unit `f.linear 1`. -/
 @[simp]
 theorem coe_mulEquivAffineEquiv_symm_right (f : F ≃ᵃ[F] F) :
     (((mulEquivAffineEquiv F).symm f).right : F) = f.linear 1 := by
-  have h := mulEquivAffineEquiv_apply ((mulEquivAffineEquiv F).symm f) 1
-  rw [MulEquiv.apply_symm_apply, f.apply_eq_linear_add, AffineGroup.smul_def,
-    toAdd_mulEquivAffineEquiv_symm_left, mul_one, add_comm] at h
-  exact (add_left_cancel h).symm
+  simp [mulEquivAffineEquiv, ← LinearMap.GeneralLinearGroup.coeFn_generalLinearEquiv]
 
 end TauCeti.AffineGroup
