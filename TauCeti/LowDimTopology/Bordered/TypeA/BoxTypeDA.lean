@@ -238,7 +238,9 @@ theorem sum_blockMatrix_path {W : Type*} [AddCommGroup W] [Module R W] {n k : �
           (x 0 = 0 ∧ x (Fin.last k) = Fin.last _) := by
       simp only [Fin.ext_iff, Fin.val_zero, Fin.val_last]
       constructor <;> rintro ⟨h₁, h₂⟩ <;> constructor <;> omega
-    refine (if_congr hc.symm (congrArg g (funext fun t => ?_)) rfl).trans rfl
+    -- Beta-reduce the embedded path, so that both sides match `if_congr` syntactically.
+    beta_reduce
+    refine if_congr hc.symm (congrArg g (funext fun t => ?_)) rfl
     exact P.blockMatrix_comp_add a (by omega) _ _
 
 /-- There is no nonzero contribution of a path along the block matrix from `i` to `i' < i`. -/
