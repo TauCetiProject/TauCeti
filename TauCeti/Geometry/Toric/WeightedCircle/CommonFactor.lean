@@ -45,7 +45,10 @@ coprime weights `a / g` and `b / g`, keeping the two actions distinct.
 These are statements about the topology of the quotient and the isotropy of the action. The
 homeomorphism with the coprime quotient is the identity on points, but the original action retains
 its generic stabilizer of order `g` and its axial stabilizers of orders `a` and `b`; only the
-action with the reduced weights is effective.
+action with the reduced weights is effective. The weighted area measures of the two quotients,
+which keep these stabilizers, differ by the factor `g`
+(`TauCeti.Toric.map_commonFactorOrbitHomeomorph_weightedReducedMeasure`, in
+`TauCeti.Geometry.Toric.WeightedCircle.Area`).
 
 ## References
 
