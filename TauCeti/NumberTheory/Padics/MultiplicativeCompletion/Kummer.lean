@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.Tower.AddCommGroup
 public import TauCeti.Data.Nat.Cast.IsUnit
-public import TauCeti.FieldTheory.GaloisCohomology.Kummer
+public import TauCeti.FieldTheory.GaloisCohomology.Kummer.Basic
 public import TauCeti.NumberTheory.Padics.MultiplicativeCompletion.Basic
 
 /-!

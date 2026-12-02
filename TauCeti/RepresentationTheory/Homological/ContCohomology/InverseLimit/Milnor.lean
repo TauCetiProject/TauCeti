@@ -275,6 +275,38 @@ theorem milnorShortComplex_shortExact (n : ℕ) :
   mono_f := (ModuleCat.mono_iff_injective _).2 (limOneToCohomology_injective X hX hπ n)
   epi_g := (ModuleCat.epi_iff_surjective _).2 (cohomologyToLim_surjective X hX hπ (n + 1))
 
+/-- The canonical cohomology-limit isomorphism when the preceding cohomology tower
+is Mittag-Leffler. -/
+def cohomologyLimitEquivOfIsMittagLeffler (n : ℕ)
+    (h : (cohomologyTower X n).IsMittagLeffler) :
+    continuousCohomology (n + 1) (limit X) ≃ₗ[R] (cohomologyTower X (n + 1)).lim :=
+  LinearEquiv.ofBijective (cohomologyToLim X (n + 1))
+    (cohomologyToLim_bijective_of_isMittagLeffler X hX hπ n h)
+
+/-- The Mittag-Leffler equivalence has Tate's projection as its underlying function. -/
+@[simp]
+theorem coe_cohomologyLimitEquivOfIsMittagLeffler (n : ℕ)
+    (h : (cohomologyTower X n).IsMittagLeffler) :
+    ⇑(cohomologyLimitEquivOfIsMittagLeffler X hX hπ n h) =
+      cohomologyToLim X (n + 1) := (rfl)
+
+/-- The Mittag-Leffler comparison sends a class to its coefficient projections. -/
+theorem cohomologyLimitEquivOfIsMittagLeffler_apply (n : ℕ)
+    (h : (cohomologyTower X n).IsMittagLeffler) (i : ℕ)
+    (x : continuousCohomology (n + 1) (limit X)) :
+    (cohomologyLimitEquivOfIsMittagLeffler X hX hπ n h x).val i =
+      coeffMap (limit.π X (op i)) (n + 1) x := by
+  rw [coe_cohomologyLimitEquivOfIsMittagLeffler, cohomologyToLim_apply]
+
+/-- The inverse Mittag-Leffler comparison recovers the prescribed coefficient projections. -/
+@[simp]
+theorem coeffMap_cohomologyLimitEquivOfIsMittagLeffler_symm (n : ℕ)
+    (h : (cohomologyTower X n).IsMittagLeffler) (i : ℕ)
+    (x : (cohomologyTower X (n + 1)).lim) :
+    coeffMap (limit.π X (op i)) (n + 1)
+        ((cohomologyLimitEquivOfIsMittagLeffler X hX hπ n h).symm x) = x.val i := by
+  rw [← cohomologyLimitEquivOfIsMittagLeffler_apply X hX hπ n h, LinearEquiv.apply_symm_apply]
+
 /-- The canonical isomorphism `Hⁿ⁺¹(G, lim Xᵢ) ≃ lim Hⁿ⁺¹(G, Xᵢ)` when all the preceding
 continuous cohomology groups are finite. -/
 def cohomologyLimitEquivOfFinite (n : ℕ)
