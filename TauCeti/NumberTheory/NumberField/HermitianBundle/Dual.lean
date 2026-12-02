@@ -323,6 +323,13 @@ variable {K : Type u} [Field K]
 theorem dual_metric (Ē : HermitianBundle.{u, v} K) : Ē.dual.metric = Ē.metric.dual :=
   (rfl)
 
+/-- The dual of a hermitian vector bundle has the same rank. -/
+@[simp]
+theorem rank_dual (Ē : HermitianBundle.{u, v} K) : Ē.dual.rank = Ē.rank := by
+  rw [rank_eq_finrank_tensorProduct, rank_eq_finrank_tensorProduct]
+  exact (TauCeti.Module.Dual.baseChangeEvaluationEquiv (R := 𝓞 K) (M := Ē)
+    (A := K)).finrank_eq.trans Subspace.dual_finrank_eq
+
 end HermitianBundle
 
 end TauCeti

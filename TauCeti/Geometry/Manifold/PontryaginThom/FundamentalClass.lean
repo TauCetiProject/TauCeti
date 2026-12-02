@@ -65,7 +65,10 @@ of `[S]_s × o`, the core first (`TauCeti.IsFramedTube.localCross`, through the 
 the Koszul sign (`TopCat.homologyCross_comp_homologyMap_shufflePair_comp_braiding`), so at every
 point the class `x` induced in the order "fibre followed by core" satisfies the convention "core
 followed by fibre" up to the sign `(-1)^(r * q)`
-(`TauCeti.IsFramedTube.singularHomologyToLocalHomology_eq_neg_one_pow_smul`). In this
+(`TauCeti.IsFramedTube.singularHomologyToLocalHomology_eq_neg_one_pow_smul`), and the shriek map
+sends a class of `M` to `(-1)^(r * q)` times the class of the core related to it in the convention
+"core followed by fibre"
+(`TauCeti.IsFramedTube.shriek_eq_neg_one_pow_smul_of_singularHomologyToLocalHomology_eq`). In this
 convention the cap formula reads `[M] ⌢ c^* u = (-1)^(r * q) ⟨u, o⟩ • f_*[S]` for a core of
 dimension `q` and a fibre of dimension `r`: for every class satisfying the convention when `S` is
 a compact manifold
@@ -93,9 +96,15 @@ and for a fundamental class of `S` that satisfies it, which always exists
   `[M] ⌢ c^* u = ⟨u, o⟩ • f_*[S]` for a fundamental class `[S]` of `S`.
 * `TauCeti.IsFramedTube.singularHomologyToLocalHomology_eq_neg_one_pow_smul`: at each point, the
   local class of `z` is `(-1)^(r * q)` times the image under the tube of `x × o`, core first.
+* `TauCeti.IsFramedTube.shriek_eq_neg_one_pow_smul_of_singularHomologyToLocalHomology_eq`: the
+  shriek map sends `z` to `(-1)^(r * q) • y` for `y` related to `z` by "core followed by fibre".
 * `TauCeti.IsFramedTube.singularCap_pontryaginThomCollapse_of_singularHomologyToLocalHomology_eq`,
   `IsFramedTube.exists_isFundamentalClass_singularHomologyToLocalHomology_eq_and_singularCap`:
   `[M] ⌢ c^* u = (-1)^(r * q) ⟨u, o⟩ • f_*[S]` for `S` oriented by "core followed by fibre".
+* `TauCeti.IsFramedTube.singularCap_pontryaginThomCollapse_ne`: when `r * q` is odd,
+  `2 ⟨u, o⟩ ≠ 0`, the coefficients are faithful and the core has a continuous left inverse, the
+  formula without the sign `(-1)^(r * q)` fails: `[M] ⌢ c^* u ≠ ⟨u, o⟩ • f_*[S]` for every
+  fundamental class `[S]` oriented by "core followed by fibre".
 
 ## References
 
@@ -580,6 +589,42 @@ theorem exists_isFundamentalClass_singularCap_pontryaginThomCollapse [CompactSpa
   exact ⟨x, h.isFundamentalClass_of_singularHomologyπ_eq L hr ho _ hx hz,
     h.singularCap_pontryaginThomCollapse u o x z hx⟩
 
+/-- **The shriek map in the orientation convention "core followed by fibre".** Let `τ : S × V → M`
+be a framed tube around `f`, with `S` a compact manifold of dimension `q`, `M` Hausdorff and `V` of
+dimension `p + 1`, and let `o` generate `H_{p+1}(V, V ∖ 0; k)`. Let `y ∈ H_q(S; L)` be related to
+`z ∈ H_{p+q+1}(M; k ⊗ L)` by the convention "core followed by fibre": at every point `s` of `S`, the
+image of `z` in the local homology at `f s` is the image under the tube of `y × o`, with the
+coefficients `L ⊗ k ≅ k ⊗ L` exchanged. Then the shriek map, whose convention is "fibre followed by
+core", sends `z` to `(-1)^((p + 1) * q) • y`. -/
+theorem shriek_eq_neg_one_pow_smul_of_singularHomologyToLocalHomology_eq [CompactSpace S]
+    [T2Space M] {E : Type w} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [ChartedSpace E S] (h : IsFramedTube f τ) {p q : ℕ} (hr : finrank ℝ V = p + 1)
+    (hS : finrank ℝ E = q)
+    {o : (TopPair.ofSubset (X := TopCat.of V) {(0 : V)}ᶜ).singularHomology
+      (C := ModuleCat.{w} k) (𝟙_ _) (p + 1)} (ho : Submodule.span k {o} = ⊤)
+    {z : ((singularHomologyFunctor (ModuleCat.{w} k) (p + q + 1)).obj
+      (𝟙_ (ModuleCat.{w} k) ⊗ L)).obj (TopCat.of M)}
+    {y : ((singularHomologyFunctor (ModuleCat.{w} k) q).obj L).obj (TopCat.of S)}
+    (hy : ∀ s : S, singularHomologyToLocalHomology (𝟙_ (ModuleCat.{w} k) ⊗ L) (f s) (p + q + 1) z =
+      (h.localCross L s q (p + 1) (p + q + 1) (by omega)).hom
+          (singularHomologyToLocalHomology L s q y ⊗ₜ o)) :
+    h.shriek L h.isClosed_range hr o ho q (p + q + 1) (by omega) z =
+      ((-1 : k) ^ ((p + 1) * q)) • y := by
+  have : T2Space S := h.isEmbedding.t2Space
+  have hx := h.singularHomologyπ_eq_shriek L h.isClosed_range hr o ho q (p + q + 1) (by omega) z
+  generalize h.shriek L h.isClosed_range hr o ho q (p + q + 1) _ z = x at hx ⊢
+  -- The class `x` of the convention "fibre followed by core" and `(-1)^((p + 1) * q) • y` have the
+  -- same image at every point, by the injectivity of the local Thom isomorphism.
+  refine singularHomology_ext_of_singularHomologyToLocalHomology L hS (D := univ)
+    (fun s ↦ ⟨s, mem_univ s, Joined.refl s⟩) fun s _ ↦
+      (bijective_localHomology L h s hr ho q (p + q + 1) (by omega)).1 ?_
+  have hy' : singularHomologyToLocalHomology L s q (((-1 : k) ^ ((p + 1) * q)) • y) =
+      ((-1 : k) ^ ((p + 1) * q)) • singularHomologyToLocalHomology L s q y := map_smul _ _ _
+  refine (singularHomologyToLocalHomology_eq_tubeLocalPairMap L h _ hx s).symm.trans
+    ((hy s).trans ((localCross_tmul_eq_neg_one_pow_smul L h s (by omega) o _).trans ?_))
+  rw [LinearMap.comp_apply, TensorProduct.mk_apply, hy', TensorProduct.tmul_smul, map_smul,
+    neg_one_pow_zsmul_eq_smul k, mul_comm]
+
 /-- **The Pontryagin–Thom cap formula in the orientation convention "core followed by fibre".** Let
 `τ : S × V → M` be a framed tube around `f`, with `S` a compact manifold of dimension `q`, `M`
 Hausdorff and `V` of dimension `p + 1`, let `c : M → V⁺` be its collapse, `o` a generator of
@@ -616,22 +661,63 @@ theorem singularCap_pontryaginThomCollapse_of_singularHomologyToLocalHomology_eq
               (TopPair.singularCohomologyMap (onePointThomPairIncl V) (p + 1) u) o : k)) •
         ((singularHomologyFunctor (ModuleCat.{w} k) q).obj L).map
           (TopCat.ofHom ⟨f, h.continuous⟩) y := by
+  rw [h.singularCap_pontryaginThomCollapse u o _ z
+      (h.singularHomologyπ_eq_shriek L h.isClosed_range hr o ho q (p + q + 1) (by omega) z),
+    h.shriek_eq_neg_one_pow_smul_of_singularHomologyToLocalHomology_eq L hr hS ho hy, map_smul,
+    smul_smul, mul_comm]
+
+/-- **The sign of the Pontryagin–Thom cap formula cannot be dropped.** Let `τ : S × V → M` be a
+framed tube around `f`, with `S` a nonempty compact manifold of dimension `q`, `M` Hausdorff and `V`
+of dimension `p + 1`, and suppose that `f` has a continuous left inverse `g`, as the slice
+`x ↦ (x, y₀)` of a product `S × F` has the projection. Let `y ∈ H_q(S; L)` be a fundamental class
+related to `z ∈ H_{p+q+1}(M; k ⊗ L)` by the convention "core followed by fibre", with faithful
+coefficients `L`. When `(p + 1) * q` is odd and `2 ⟨u, o⟩ ≠ 0`, the formula without its sign fails:
+`z ⌢ c^* u ≠ ⟨u, o⟩ • f_* y`, since the cap product is `-⟨u, o⟩ • f_* y`. -/
+theorem singularCap_pontryaginThomCollapse_ne [CompactSpace S] [Nonempty S]
+    [T2Space M] {E : Type w} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [ChartedSpace E S] [FaithfulSMul k L] (h : IsFramedTube f τ) {g : C(M, S)}
+    (hg : ∀ s, g (f s) = s) {p q : ℕ} (hr : finrank ℝ V = p + 1)
+    (hS : finrank ℝ E = q) (hpq : Odd ((p + 1) * q))
+    {o : (TopPair.ofSubset (X := TopCat.of V) {(0 : V)}ᶜ).singularHomology
+      (C := ModuleCat.{w} k) (𝟙_ _) (p + 1)} (ho : Submodule.span k {o} = ⊤)
+    (u : (onePointThomPair V).singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k))
+      (p + 1))
+    (hu : 2 * ((TopPair.ofSubset (X := TopCat.of V) {(0 : V)}ᶜ).singularKronecker k (p + 1)
+              (TopPair.singularCohomologyMap (onePointThomPairIncl V) (p + 1) u) o : k) ≠ 0)
+    {z : ((singularHomologyFunctor (ModuleCat.{w} k) (p + q + 1)).obj
+      (𝟙_ (ModuleCat.{w} k) ⊗ L)).obj (TopCat.of M)}
+    {y : ((singularHomologyFunctor (ModuleCat.{w} k) q).obj L).obj (TopCat.of S)}
+    (hyμ : IsFundamentalClass y)
+    (hy : ∀ s : S, singularHomologyToLocalHomology (𝟙_ (ModuleCat.{w} k) ⊗ L) (f s) (p + q + 1) z =
+      (h.localCross L s q (p + 1) (p + q + 1) (by omega)).hom
+          (singularHomologyToLocalHomology L s q y ⊗ₜ o)) :
+    (TopCat.of M).singularCap k (𝟙 (𝟙_ (ModuleCat.{w} k) ⊗ L)) (λ_ L).hom (p + 1) q
+            (p + q + 1) (by omega)
+            (TopCat.singularCohomologyMap
+              (TopCat.ofHom (pontryaginThomCollapseMap h.isOpenEmbedding)) (p + 1)
+              ((onePointThomPair V).singularCohomologyπ (𝟙_ (ModuleCat.{w} k)) k (𝟙_ _) (p + 1)
+                u)) z ≠
+      ((TopPair.ofSubset (X := TopCat.of V) {(0 : V)}ᶜ).singularKronecker k (p + 1)
+          (TopPair.singularCohomologyMap (onePointThomPairIncl V) (p + 1) u) o : k) •
+        ((singularHomologyFunctor (ModuleCat.{w} k) q).obj L).map
+          (TopCat.ofHom ⟨f, h.continuous⟩) y := by
   have : T2Space S := h.isEmbedding.t2Space
-  have hx := h.singularHomologyπ_eq_shriek L h.isClosed_range hr o ho q (p + q + 1) (by omega) z
-  generalize h.shriek L h.isClosed_range hr o ho q (p + q + 1) _ z = x at hx
-  -- The class `x` of the convention "fibre followed by core" is `(-1)^((p + 1) * q) • y`: both
-  -- have the same image at every point, by the injectivity of the local Thom isomorphism.
-  have hxy : x = ((-1 : k) ^ ((p + 1) * q)) • y := by
-    refine singularHomology_ext_of_singularHomologyToLocalHomology L hS (D := univ)
-      (fun s ↦ ⟨s, mem_univ s, Joined.refl s⟩) fun s _ ↦
-        (bijective_localHomology L h s hr ho q (p + q + 1) (by omega)).1 ?_
-    have hy' : singularHomologyToLocalHomology L s q (((-1 : k) ^ ((p + 1) * q)) • y) =
-        ((-1 : k) ^ ((p + 1) * q)) • singularHomologyToLocalHomology L s q y := map_smul _ _ _
-    refine (singularHomologyToLocalHomology_eq_tubeLocalPairMap L h _ hx s).symm.trans
-      ((hy s).trans ((localCross_tmul_eq_neg_one_pow_smul L h s (by omega) o _).trans ?_))
-    rw [LinearMap.comp_apply, TensorProduct.mk_apply, hy', TensorProduct.tmul_smul, map_smul,
-      neg_one_pow_zsmul_eq_smul k, mul_comm]
-  rw [h.singularCap_pontryaginThomCollapse u o x z hx, hxy, map_smul, smul_smul, mul_comm]
+  -- Pushing forward along `f` is injective, since `g` is a left inverse of `f`.
+  have hgf : TopCat.ofHom ⟨f, h.continuous⟩ ≫ TopCat.ofHom g = 𝟙 (TopCat.of S) := by
+    ext s
+    exact hg s
+  have hinj : Function.Injective (((singularHomologyFunctor (ModuleCat.{w} k) q).obj L).map
+      (TopCat.ofHom ⟨f, h.continuous⟩)) :=
+    Function.LeftInverse.injective
+      (g := ((singularHomologyFunctor (ModuleCat.{w} k) q).obj L).map (TopCat.ofHom g))
+      fun y ↦ by simp [← ConcreteCategory.comp_apply, ← Functor.map_comp, hgf]
+  -- The cap product is `-⟨u, o⟩ • f_* y`, so equality would give `f_* ((2 ⟨u, o⟩) • y) = 0`,
+  -- which the fundamental class `y` forbids.
+  rw [h.singularCap_pontryaginThomCollapse_of_singularHomologyToLocalHomology_eq L hr hS ho u hy,
+    hpq.neg_one_pow]
+  refine fun h0 ↦ hu ((hyμ.smul_eq_zero_iff hS).1
+    (hinj ((map_smul _ _ _).trans (Eq.trans ?_ (map_zero _).symm))))
+  simpa [two_mul, add_smul, neg_eq_iff_add_eq_zero] using h0
 
 /-- **A fundamental class of the core in the convention "core followed by fibre".** Let
 `τ : S × V → M` be a framed tube around `f`, with `S` compact, `M` Hausdorff and `V` of dimension
