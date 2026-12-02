@@ -244,11 +244,7 @@ theorem π₀_mk_eq_of_compStruct {f g : Edge x y} (h : Edge.CompStruct (.id x) 
     · exact h.d₂.trans (by
         rw [Edge.id_edge, SimplicialObject.σ,
           SimplexCategory.eq_const_to_zero (SimplexCategory.σ 0)])
-    · -- The last vertex of the `2`-simplex is the target of its face `f` opposite to `0`.
-      have h' := map_const_map (X := X) (SimplexCategory.δ (0 : Fin 3)).op h.simplex 1
-      rw [← SimplexCategory.δ_zero_eq_const, ← SimplicialObject.δ_def, ← SimplicialObject.δ_def,
-        h.d₀, f.tgt_eq] at h'
-      exact h'.symm
+    · exact h.map_const_two_simplex
   let s : (X.rightMappingSpace x y : SSet.{u}) _⦋1⦌ := ⟨h.simplex, hmem⟩
   have h₁ : obj₀Equiv.symm g = (X.rightMappingSpace x y : SSet.{u}).δ 1 s :=
     obj₀Equiv.symm_apply_eq.2 (Edge.ext
@@ -655,10 +651,7 @@ def edgeEquiv (s₀ s₁ : (X.rightMappingSpace x y : SSet.{u}) _⦋0⦌) :
         rw [← Subsingleton.elim (SimplexCategory.σ 0) (SimplexCategory.const _ _ 0),
           ← SimplicialObject.σ, ← Edge.id_edge]
         exact h.d₂,
-        -- The last vertex of `h.simplex` is the last vertex of its face `s₁` opposite to `0`.
-        (map_const_map (SimplexCategory.δ 0).op h.simplex (Fin.last 1)).symm.trans (by
-          rw [← SimplicialObject.δ_def, h.d₀]
-          exact map_const_last s₁)⟩⟩
+        h.map_const_two_simplex⟩⟩
     (Subtype.ext ((coe_δ 1 _).trans h.d₁)) (Subtype.ext ((coe_δ 0 _).trans h.d₀))
   left_inv _ := rfl
   right_inv _ := rfl

@@ -334,10 +334,7 @@ def edgeEquiv (s₀ s₁ : (X.leftMappingSpace x y : SSet.{u}) _⦋0⦌) :
       exact ((mem_leftMappingSpace_iff (n := 1) _).1 e.edge.property).2)
     ((coe_δ 0 e.edge).symm.trans (congrArg Subtype.val e.tgt_eq))
   invFun h := Edge.mk ⟨h.simplex, (mem_leftMappingSpace_iff (n := 1) _).2
-      ⟨-- The initial vertex of `h.simplex` is the initial vertex of its face `s₀`.
-        (map_const_map (SimplexCategory.δ 2).op h.simplex 0).symm.trans (by
-          rw [← SimplicialObject.δ_def, h.d₂]
-          exact map_const_zero s₀),
+      ⟨h.map_const_zero_simplex,
         by
           rw [← Subsingleton.elim (SimplexCategory.σ 0) (SimplexCategory.const _ _ 0),
             ← SimplicialObject.σ, ← Edge.id_edge]
