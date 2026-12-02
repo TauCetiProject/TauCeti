@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.HasLaw
 public import TauCeti.Probability.StrongLaw
 public import Mathlib.MeasureTheory.Measure.Decomposition.IntegralRNDeriv
 
@@ -44,17 +45,12 @@ theorem snisEstimator_def (p q : Measure α) (f : α → ℝ) (X : ℕ → Ω �
     ∑ i ∈ Finset.range n, (p.rnDeriv q (X i ω)).toReal := by
   rw [snisEstimator]
 
-private theorem ae_comp_of_hasLaw {Y : Ω → α} (hY : HasLaw Y q P) {r : α → Prop}
-    (hr : ∀ᵐ x ∂q, r x) : ∀ᵐ ω ∂P, r (Y ω) := by
-  apply ae_of_ae_map (p := r) hY.aemeasurable
-  rwa [hY.map_eq]
-
 /-- Positive finite rescaling of the target preserves every sample-size estimate almost surely. -/
 theorem ae_snisEstimator_smul [IsFiniteMeasure p] [p.HaveLebesgueDecomposition q]
     (hX : ∀ i, HasLaw (X i) q P) (f : α → ℝ) {c : ℝ≥0∞} (hc : c ≠ 0) (hc' : c ≠ ∞) :
     ∀ᵐ ω ∂P, ∀ n, snisEstimator (c • p) q f X n ω = snisEstimator p q f X n ω := by
   have hw (i : ℕ) : ∀ᵐ ω ∂P, (c • p).rnDeriv q (X i ω) = c * p.rnDeriv q (X i ω) := by
-    exact ae_comp_of_hasLaw (hX i) (rnDeriv_smul_left_of_ne_top p q hc')
+    exact (hX i).ae (rnDeriv_smul_left_of_ne_top p q hc')
   filter_upwards [ae_all_iff.2 hw] with ω hω
   intro n
   simp only [snisEstimator, hω, ENNReal.toReal_mul, mul_assoc, ← Finset.mul_sum]
@@ -70,7 +66,7 @@ theorem ae_tendsto_snisEstimator [IsFiniteMeasure p] [IsProbabilityMeasure q] (h
   by_cases hp : p = 0
   · subst p
     have hw (i : ℕ) : ∀ᵐ ω ∂P, (0 : Measure α).rnDeriv q (X i ω) = 0 := by
-      exact ae_comp_of_hasLaw (hX i) (rnDeriv_zero _)
+      exact (hX i).ae (rnDeriv_zero _)
     filter_upwards [ae_all_iff.2 hw] with ω hω
     simp [snisEstimator, hω]
   have hnum := TauCeti.Probability.strong_law_ae_real_comp_of_hasLaw hX hind
