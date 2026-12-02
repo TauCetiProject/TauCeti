@@ -89,37 +89,6 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   {J₀ : SmoothAlmostComplexStructure I M} {J : Puncture → ℝ → SmoothAlmostComplexStructure I M}
   {e : M → F}
 
-omit [FiniteDimensional ℝ E] [CompactSpace M] [I.Boundaryless] in
-/-- For `T < R + 1`, a window `Ω` of the truncation `S_T` and the windows `Ω'_q` beyond the necks,
-translated along the ends by `R - 1` and with the poles removed, are pairwise disjoint: the
-translated window of the end `q` lies on the part `±s ≥ R + 1 > 0` of that end. -/
-private theorem pairwise_disjoint_elim_image_endShift {T R : ℝ} (hR : 0 < R + 1)
-    (hRT : T < R + 1) {Ω : Set (ℝ × ℝ)} (hΩT : Ω ⊆ equivRealProdCLM.symm ⁻¹' truncation T)
-    {Ω' : Puncture → Set (ℝ × ℝ)}
-    (hΩ'q : ∀ q, ∀ w ∈ Ω' q, equivRealProdCLM.symm w = q.endCenter ∨
-      2 ≤ q.endSign * (q.endCoord (equivRealProdCLM.symm w)).re) :
-    Pairwise (Disjoint on fun i : Option Puncture ↦ i.elim Ω fun q ↦
-      realChart (q.endShift (R - 1)) '' (Ω' q \ {equivRealProdCLM q.endCenter})) := by
-  have hbeyond (q : Puncture) {y : ℝ × ℝ}
-      (hy : y ∈ realChart (q.endShift (R - 1)) '' (Ω' q \ {equivRealProdCLM q.endCenter})) :
-      R + 1 ≤ q.endSign * (q.endCoord (equivRealProdCLM.symm y)).re := by
-    obtain ⟨w, ⟨hw, hwc⟩, rfl⟩ := hy
-    have hwc' : equivRealProdCLM.symm w ≠ q.endCenter := fun h ↦
-      hwc (by rw [mem_singleton_iff, ← h, ContinuousLinearEquiv.apply_symm_apply])
-    rw [equivRealProdCLM_symm_realChart, q.endSign_mul_re_endCoord_endShift (R - 1) hwc']
-    linarith [(hΩ'q q w hw).resolve_left hwc']
-  rintro (_ | q) (_ | q') hij
-  · exact absurd rfl hij
-  · refine Set.disjoint_left.2 fun y hy hy' ↦ ?_
-    linarith [(mem_truncation.1 (hΩT hy)).2.2 q', hbeyond q' hy']
-  · refine Set.disjoint_left.2 fun y hy hy' ↦ ?_
-    linarith [(mem_truncation.1 (hΩT hy')).2.2 q, hbeyond q hy]
-  · have hqq' : q ≠ q' := fun h ↦ hij (congrArg some h)
-    refine Set.disjoint_left.2 fun y hy hy' ↦ ?_
-    linarith [hbeyond q' hy', endSign_mul_re_endCoord_nonpos hqq'
-      (show 0 < q.endSign * (q.endCoord (equivRealProdCLM.symm y)).re by
-        linarith [hbeyond q hy])]
-
 omit [I.Boundaryless] [CompactSpace M] in
 /-- **The pieces of a solution at the long-neck end carry at most its energy.** For `R ≥ 2` and
 `T < R + 1`, let `u` be a solution of the Floer equation of the capped comparison family at `R`,
@@ -176,7 +145,11 @@ theorem setIntegral_floerEnergyDensity_add_sum_setIntegral_comp_endShift_le
     · exact ((hΩ' q).diff (measurableSet_singleton _)).image_of_continuousOn_injOn
         (q.contDiff_realChart_endShift (R - 1) (n := 0)).continuous.continuousOn
         (realChart_injective (q.endShift_injective _)).injOn
-  have hUd := pairwise_disjoint_elim_image_endShift (by linarith) hRT hΩT hΩ'q
+  -- Off its pole, a point of `Ω'_q` has signed longitudinal coordinate at least `2` on `q`.
+  have hUd := pairwise_disjoint_elim_image_realChart_endShift (ℓ := fun _ ↦ R - 1)
+    (Ω' := fun q ↦ Ω' q \ {equivRealProdCLM q.endCenter}) (fun _ ↦ by linarith)
+    (fun _ ↦ by linarith) hΩT fun q w hw ↦ (hΩ'q q w hw.1).resolve_left
+      fun h ↦ hw.2 (by rw [mem_singleton_iff, ← h, ContinuousLinearEquiv.apply_symm_apply])
   have hsplit := integral_iUnion_fintype hUm hUd fun _ ↦ hint.integrableOn
   rw [Fintype.sum_option] at hsplit
   -- On `Ω` the energy density is that of the comparison datum, and the energy of `u ∘ χ_q` over
@@ -211,30 +184,6 @@ theorem setIntegral_floerEnergyDensity_add_sum_setIntegral_comp_endShift_le
     hH hHs hB (by linarith) hu
     (fun z ↦ h₀.tames_almostComplexStructureAt_cappedComparisonAlmostComplex J hJ _ _ _)
     hfl hint hcurv harea _)
-
-/-- The energy densities of maps converging in `C¹` on an open set `S ⊆ U` converge locally
-uniformly there, for a perturbation whose components `z ↦ K_z(w)` are `C³` jointly on `U × M`:
-`TauCeti.SmoothTwoForm.tendstoLocallyUniformlyOn_floerEnergyDensity_of_mapsTo` in the closed
-manifold `M`, with the Hamiltonian vector fields continuous in every chart. -/
-private theorem tendstoLocallyUniformlyOn_floerEnergyDensity_of_contMDiffAt
-    (hω : ω.IsNondegenerate) {U : Set (ℝ × ℝ)} {K : ℝ × ℝ → M → ℂ → ℝ}
-    (hK : ∀ w, ∀ z ∈ U, ∀ x,
-      ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 3 (uncurry fun z x ↦ K z x w) (z, x))
-    (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : Injective e) {S : Set (ℝ × ℝ)}
-    (hS : IsOpen S) (hSU : S ⊆ U) {u : ℕ → ℝ × ℝ → M} {v : ℝ × ℝ → M}
-    (hu : ∀ n, MDifferentiableOn 𝓘(ℝ, ℝ × ℝ) I (u n) S) (hv : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v S)
-    (hconv : TendstoLocallyUniformlyOn (fun n ↦ e ∘ u n) (e ∘ v) atTop S)
-    (hdconv : ∀ α, TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (extChartAt I α ∘ u n))
-      (fderiv ℝ (extChartAt I α ∘ v)) atTop (S ∩ v ⁻¹' (extChartAt I α).source)) :
-    TendstoLocallyUniformlyOn
-      (fun n ↦ ω.floerEnergyDensity (fun z x ↦ K z x 1) (fun z x ↦ K z x Complex.I) (u n))
-      (ω.floerEnergyDensity (fun z x ↦ K z x 1) (fun z x ↦ K z x Complex.I) v) atTop S := by
-  have hX (w : ℂ) (α : M) := hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2)
-    (fun z hz x ↦ (hK w z hz x).of_le (by norm_num)) α
-  exact tendstoLocallyUniformlyOn_floerEnergyDensity_of_mapsTo isCompact_univ
-    (fun α _ ↦ (hX 1 α).continuousOn) (fun α _ ↦ (hX Complex.I α).continuousOn)
-    (fun x _ ↦ (he x).continuousAt.continuousWithinAt) he_inj.injOn hS hSU hu
-    (fun _ ↦ mapsTo_univ _ _) hv (mapsTo_univ _ _) hconv fun α _ ↦ hdconv α
 
 /-- **No energy is created at the long-neck end of the capped comparison family.** Under the
 hypotheses of
@@ -412,6 +361,7 @@ theorem
     (fun z x ↦ cappedPerturbation 1 0 H (equivRealProdCLM.symm z) x Complex.I) w
   have hHs1 (r : Puncture) : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H r)) :=
     (hHs r).of_le (by norm_num)
+  have hec : Continuous e := MDifferentiable.continuous he
   -- The energy accounting for the four pieces together. Its hypotheses are checked piece by
   -- piece: nonnegativity from the Floer equations, integrability and the joint bound from the
   -- energy of the solutions, and convergence from the `C¹` convergence.
@@ -448,14 +398,16 @@ theorem
           hΩ'q ((hu _).of_le (by norm_num)) (hfl _) (hint _) (hcurv _) (harea _))
       (by
         rintro (_ | q)
-        · exact tendstoLocallyUniformlyOn_floerEnergyDensity_of_contMDiffAt hω
-            (fun w z hz x ↦ contMDiffAt_uncurry_pairOfPantsPerturbation hH hHs hz x w) he he_inj
-            (hΩ.sdiff Z.finite_toSet.isClosed) (sdiff_subset.trans (hΩT.trans (hD₀T.trans
+        · exact hω.tendstoLocallyUniformlyOn_floerEnergyDensity_of_contMDiffAt
+            (fun z hz x ↦ contMDiffAt_uncurry_pairOfPantsPerturbation hH hHs1 hz x 1)
+            (fun z hz x ↦ contMDiffAt_uncurry_pairOfPantsPerturbation hH hHs1 hz x Complex.I) hec
+            he_inj (hΩ.sdiff Z.finite_toSet.isClosed) (sdiff_subset.trans (hΩT.trans (hD₀T.trans
               (preimage_truncation_subset_thricePuncturedSphereReal T))))
             (fun n ↦ ((hu (Φ n)).mdifferentiable (by simp)).mdifferentiableOn) hvC hv hvd
-        · exact tendstoLocallyUniformlyOn_floerEnergyDensity_of_contMDiffAt hω (U := univ)
-            (fun w _ _ _ ↦ (contMDiff_cappedPerturbation_apply hH hHs 1 0 w).contMDiffAt) he
-            he_inj ((hΩ' q).sdiff (Z' q).finite_toSet.isClosed) (subset_univ _)
+        · exact hω.tendstoLocallyUniformlyOn_floerEnergyDensity_of_contMDiffAt (U := univ)
+            (fun _ _ _ ↦ (contMDiff_cappedPerturbation_apply hH hHs1 1 0 1).contMDiffAt)
+            (fun _ _ _ ↦ (contMDiff_cappedPerturbation_apply hH hHs1 1 0 Complex.I).contMDiffAt)
+            hec he_inj ((hΩ' q).sdiff (Z' q).finite_toSet.isClosed) (subset_univ _)
             (fun n ↦ (((hu (Φ n)).comp (q.contDiff_realChart_endShift
               (R (Φ n) - 1)).contMDiff).mdifferentiable (by simp)).mdifferentiableOn)
             (hvC' q) (hv' q) (hvd' q))
