@@ -28,7 +28,8 @@ than selected by a typeclass.
 * `TauCeti.Huber.IsRingOfIntegralElements`: `A⁺` is open, integrally closed in `A` in the
   sense of Mathlib's `IsIntegrallyClosedIn`, and contained in `A°`.
 * `TauCeti.Huber.Pair`: a Huber pair, that is, a choice of `A⁺`.
-* `TauCeti.Huber.Pair.Hom`: a continuous ring homomorphism carrying `A⁺` into `B⁺`.
+* `TauCeti.Huber.Pair.Hom`: a continuous ring homomorphism carrying `A⁺` into `B⁺`, a
+  `RingHomClass` through `TauCeti.Huber.Pair.Hom.toRingHom`.
 
 ## Main results
 
@@ -266,6 +267,35 @@ theorem Hom.id_comp {S : Pair A} {T : Pair B} (f : Hom S T) : (Hom.id T).comp f 
 @[simp]
 theorem Hom.comp_id {S : Pair A} {T : Pair B} (f : Hom S T) : f.comp (Hom.id S) = f := by
   ext; simp
+
+/-- A morphism of Huber pairs is a function `A → B`, through its ring homomorphism. -/
+instance Hom.instFunLike {S : Pair A} {T : Pair B} : FunLike (Hom S T) A B where
+  coe f := f.toRingHom
+  coe_injective _ _ h := Hom.ext (RingHom.coe_inj h)
+
+instance Hom.instRingHomClass {S : Pair A} {T : Pair B} : RingHomClass (Hom S T) A B where
+  map_mul f := f.toRingHom.map_mul
+  map_one f := f.toRingHom.map_one
+  map_add f := f.toRingHom.map_add
+  map_zero f := f.toRingHom.map_zero
+
+/-- The function underlying a morphism of Huber pairs is that of its ring homomorphism.
+
+Not `@[simp]`: the Huber library states its API through `toRingHom`, and rewriting `f.toRingHom a`
+to `f a` would take those terms out of reach of that API. -/
+theorem Hom.coe_toRingHom {S : Pair A} {T : Pair B} (f : Hom S T) : ⇑f.toRingHom = ⇑f := (rfl)
+
+/-- The identity morphism of a Huber pair is the identity function. -/
+@[simp]
+theorem Hom.coe_id (S : Pair A) : ⇑(Hom.id S) = _root_.id := by
+  rw [← Hom.coe_toRingHom, Hom.toRingHom_id, RingHom.coe_id]
+
+/-- A composite of morphisms of Huber pairs is the composite of functions. -/
+@[simp]
+theorem Hom.coe_comp {S : Pair A} {T : Pair B} {U : Pair C} (g : Hom T U) (f : Hom S T) :
+    ⇑(g.comp f) = g ∘ f := by
+  rw [← Hom.coe_toRingHom, Hom.toRingHom_comp, RingHom.coe_comp, Hom.coe_toRingHom,
+    Hom.coe_toRingHom]
 
 /-- An element integral over the image of the source plus ring lies in the target plus ring,
 which is integrally closed and contains that image. -/
