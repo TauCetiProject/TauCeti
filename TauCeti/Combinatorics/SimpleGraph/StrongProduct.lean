@@ -9,7 +9,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import Mathlib.Combinatorics.SimpleGraph.Prod
 public import Mathlib.Logic.Equiv.Fin.Basic
 
-import Mathlib.Data.Finset.NAry
+import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 
 /-!
 # The strong product and strong powers of simple graphs
@@ -26,7 +26,8 @@ If the vertices of `G` are the letters of a channel and adjacency means that two
 confused, then two words of length `k` can be confused exactly when they are adjacent or equal in
 `strongPow G k`, so the independent sets of the strong powers are the codes of length `k` that
 can be decoded without error. Concatenating such codes gives a code of the sum of the lengths,
-which is the supermultiplicativity `α(G^⊠a) α(G^⊠b) ≤ α(G^⊠(a + b))` of the independence numbers
+which is the supermultiplicativity
+`α(strongPow G a) α(strongPow G b) ≤ α(strongPow G (a + b))` of the independence numbers
 (`SimpleGraph.indepNum_mul_le_indepNum_strongPow_add`) on which Shannon's zero-error capacity
 rests. The strong product is also the product under which Lovász's theta function is
 multiplicative.
@@ -37,8 +38,8 @@ multiplicative.
 * `SimpleGraph.strongPow G k`: the `k`-th strong power, on `Fin k → V`.
 * `SimpleGraph.Iso.strongProd`: isomorphisms of the factors give an isomorphism of strong products.
 * `SimpleGraph.strongPowAddIso`, `SimpleGraph.strongPowOneIso`, `SimpleGraph.strongPowSuccIso`:
-  `G^⊠(a + b) ≅ G^⊠a ⊠ G^⊠b`, `G^⊠1 ≅ G` and `G^⊠(k + 1) ≅ G^⊠k ⊠ G` (splitting off the last
-  letter).
+  `strongPow G (a + b) ≃g strongPow G a ⊠ strongPow G b`, `strongPow G 1 ≃g G` and
+  `strongPow G (k + 1) ≃g strongPow G k ⊠ G` (splitting off the last letter).
 
 ## Main results
 
@@ -49,12 +50,14 @@ multiplicative.
   complete graphs is complete and that of edgeless graphs is edgeless.
 * `SimpleGraph.degree_strongProd`, `SimpleGraph.IsRegularOfDegree.strongProd`: a vertex `(a, b)`
   of `G ⊠ H` has degree `(deg a + 1)(deg b + 1) - 1`.
-* `SimpleGraph.strongPow_zero`: the strong power `G^⊠0`, on the one empty word, has no edge.
+* `SimpleGraph.strongPow_zero`: the strong power `strongPow G 0`, on the one empty word, has no
+  edge.
 * `SimpleGraph.IsIndepSet.strongProd`, `SimpleGraph.indepNum_mul_le_indepNum_strongProd`:
   products of independent sets are independent, so `α(G) α(H) ≤ α(G ⊠ H)`.
 * `SimpleGraph.IsIndepSet.image2_append`,
   `SimpleGraph.indepNum_mul_le_indepNum_strongPow_add`: concatenations of independent sets of
-  strong powers are independent, so `α(G^⊠a) α(G^⊠b) ≤ α(G^⊠(a + b))`.
+  strong powers are independent, so
+  `α(strongPow G a) α(strongPow G b) ≤ α(strongPow G (a + b))`.
 
 ## References
 
@@ -124,7 +127,7 @@ theorem strongProd_mono (hG : G ≤ G₂) (hH : H ≤ H₂) : G ⊠ H ≤ G₂ �
 theorem top_strongProd_top : (⊤ : SimpleGraph V) ⊠ (⊤ : SimpleGraph W) = ⊤ := by
   ext x y
   simp only [strongProd_adj, top_adj]
-  exact ⟨And.left, fun h => ⟨h, em' _ |>.symm.imp_right id, em' _ |>.symm.imp_right id⟩⟩
+  exact ⟨And.left, fun h => ⟨h, em _, em _⟩⟩
 
 /-- The strong product of edgeless graphs is edgeless. -/
 @[simp]
@@ -152,6 +155,16 @@ theorem Iso.strongProd_symm_apply (e : G ≃g G') (f : H ≃g H') (x : V' × W')
 
 /-! ### Neighbourhoods and degrees -/
 
+instance strongProdFintypeNeighborSet [DecidableEq V] [DecidableEq W] (x : V × W)
+    [Fintype (G.neighborSet x.1)] [Fintype (H.neighborSet x.2)] :
+    Fintype ((G ⊠ H).neighborSet x) :=
+  Fintype.ofFinset
+    (((insert x.1 (G.neighborFinset x.1)) ×ˢ (insert x.2 (H.neighborFinset x.2))).erase x)
+    fun y => by
+      simp only [mem_neighborSet, strongProd_adj, mem_erase, mem_product, mem_insert,
+        mem_neighborFinset, ne_eq]
+      rw [eq_comm (a := y), eq_comm (a := y.1), eq_comm (a := y.2)]
+
 /-- The neighbours of `x` in `G ⊠ H` are the pairs, other than `x`, whose coordinates are equal or
 adjacent to those of `x`. -/
 theorem neighborFinset_strongProd [DecidableEq V] [DecidableEq W] (x : V × W)
@@ -168,9 +181,8 @@ theorem degree_strongProd (x : V × W) [Fintype (G.neighborSet x.1)]
     [Fintype (H.neighborSet x.2)] [Fintype ((G ⊠ H).neighborSet x)] :
     (G ⊠ H).degree x = (G.degree x.1 + 1) * (H.degree x.2 + 1) - 1 := by
   classical
-  rw [degree, neighborFinset_strongProd, card_erase_of_mem (by simp), card_product,
-    card_insert_of_notMem (notMem_neighborFinset_self _ _),
-    card_insert_of_notMem (notMem_neighborFinset_self _ _), degree, degree]
+  simp only [← card_neighborFinset_eq_degree, neighborFinset_strongProd]
+  simp [card_product, card_erase_of_mem, card_insert_of_notMem]
 
 /-- If `G` is `r`-regular and `H` is `s`-regular, then `G ⊠ H` is
 `((r + 1)(s + 1) - 1)`-regular. -/
@@ -226,7 +238,7 @@ theorem eq_or_strongPow_adj_iff {k : ℕ} {x y : Fin k → V} :
 instance [DecidableEq V] [DecidableRel G.Adj] {k : ℕ} : DecidableRel (G.strongPow k).Adj :=
   fun _ _ => decidable_of_iff' _ strongPow_adj
 
-/-- The strong power `G^⊠0` lives on the single empty word and has no edge. -/
+/-- The strong power `strongPow G 0` lives on the single empty word and has no edge. -/
 @[simp]
 theorem strongPow_zero (G : SimpleGraph V) : G.strongPow 0 = ⊥ := by
   ext x y
@@ -237,7 +249,7 @@ theorem strongPow_zero (G : SimpleGraph V) : G.strongPow 0 = ⊥ := by
 theorem strongPow_top (k : ℕ) : (⊤ : SimpleGraph V).strongPow k = ⊤ := by
   ext x y
   simp only [strongPow_adj, top_adj]
-  exact ⟨And.left, fun h => ⟨h, fun i => (em _).imp_right id⟩⟩
+  exact ⟨And.left, fun h => ⟨h, fun _ => em _⟩⟩
 
 /-- The strong powers of an edgeless graph are edgeless. -/
 @[simp]
@@ -251,8 +263,8 @@ theorem strongPow_mono (hG : G ≤ G₂) (k : ℕ) : G.strongPow k ≤ G₂.stro
   fun _ _ h => ⟨h.1, fun i => (h.2 i).imp_right (@hG _ _)⟩
 
 variable (G) in
-/-- The strong power `G^⊠(a + b)` is the strong product of `G^⊠a` and `G^⊠b`: a word of length
-`a + b` is split into its first `a` and its last `b` letters. -/
+/-- The strong power `strongPow G (a + b)` is the strong product of `strongPow G a` and
+`strongPow G b`: a word of length `a + b` is split into its first `a` and its last `b` letters. -/
 def strongPowAddIso (a b : ℕ) : G.strongPow (a + b) ≃g G.strongPow a ⊠ G.strongPow b where
   toEquiv := (Fin.appendEquiv a b).symm
   map_rel_iff' {x y} := by
@@ -271,7 +283,8 @@ theorem strongPowAddIso_symm_apply (a b : ℕ) (x : (Fin a → V) × (Fin b → 
   (rfl)
 
 variable (G) in
-/-- The strong power `G^⊠1` is isomorphic to `G`, by reading off the single letter of a word. -/
+/-- The strong power `strongPow G 1` is isomorphic to `G`, by reading off the single letter of a
+word. -/
 def strongPowOneIso : G.strongPow 1 ≃g G where
   toEquiv := Equiv.funUnique (Fin 1) V
   map_rel_iff' {x y} := by
@@ -283,38 +296,46 @@ def strongPowOneIso : G.strongPow 1 ≃g G where
 theorem strongPowOneIso_apply (x : Fin 1 → V) : G.strongPowOneIso x = x 0 :=
   (rfl)
 
+@[simp]
+theorem strongPowOneIso_symm_apply (v : V) : G.strongPowOneIso.symm v = fun _ => v :=
+  (rfl)
+
 variable (G) in
-/-- The strong power `G^⊠(k + 1)` is the strong product of `G^⊠k` and `G`, by splitting off the
-last letter of a word. -/
+/-- The strong power `strongPow G (k + 1)` is the strong product of `strongPow G k` and `G`, by
+splitting off the last letter of a word. -/
 def strongPowSuccIso (k : ℕ) : G.strongPow (k + 1) ≃g G.strongPow k ⊠ G :=
   (G.strongPowAddIso k 1).trans (Iso.strongProd .refl G.strongPowOneIso)
 
 @[simp]
 theorem strongPowSuccIso_apply (k : ℕ) (x : Fin (k + 1) → V) :
-    G.strongPowSuccIso k x = (Fin.init x, x (Fin.last k)) :=
-  (rfl)
+    G.strongPowSuccIso k x = (Fin.init x, x (Fin.last k)) := by
+  ext i
+  · simp [strongPowSuccIso, Fin.init, Fin.castSucc]
+  · simp only [strongPowSuccIso, RelIso.trans_apply, strongPowAddIso_apply, Iso.strongProd_apply,
+      strongPowOneIso_apply]
+    exact congrArg x (Fin.ext (by simp))
 
-/-- Concatenating the words of an independent set of `G^⊠a` with those of an independent set of
-`G^⊠b` gives an independent set of `G^⊠(a + b)`. -/
+@[simp]
+theorem strongPowSuccIso_symm_apply (k : ℕ) (x : (Fin k → V) × V) :
+    (G.strongPowSuccIso k).symm x = Fin.snoc x.1 x.2 := by
+  simp [strongPowSuccIso, Fin.append_right_eq_snoc]
+
+/-- Concatenating the words of an independent set of `strongPow G a` with those of an independent
+set of `strongPow G b` gives an independent set of `strongPow G (a + b)`. -/
 theorem IsIndepSet.image2_append {a b : ℕ} {s : Set (Fin a → V)} {t : Set (Fin b → V)}
     (hs : (G.strongPow a).IsIndepSet s) (ht : (G.strongPow b).IsIndepSet t) :
     (G.strongPow (a + b)).IsIndepSet (Set.image2 Fin.append s t) := by
-  have h := (isIndepSet_iff_isAntichain_adj _).1 (hs.strongProd ht)
-  rw [isIndepSet_iff_isAntichain_adj, ← Set.image_uncurry_prod]
-  exact h.image_relEmbedding (G.strongPowAddIso a b).symm.toEmbedding
+  have he : Function.uncurry Fin.append = (G.strongPowAddIso a b).symm :=
+    funext fun x => (strongPowAddIso_symm_apply a b x).symm
+  rw [isIndepSet_iff_isAntichain_adj, ← Set.image_uncurry_prod, he]
+  exact ((isIndepSet_iff_isAntichain_adj _).1 (hs.strongProd ht)).image_relEmbedding
+    (G.strongPowAddIso a b).symm.toEmbedding
 
 /-- The independence numbers of the strong powers are supermultiplicative:
-`α(G^⊠a) α(G^⊠b) ≤ α(G^⊠(a + b))`. -/
+`α(strongPow G a) α(strongPow G b) ≤ α(strongPow G (a + b))`. It is the bound for strong
+products, transported along `strongPowAddIso`. -/
 theorem indepNum_mul_le_indepNum_strongPow_add [Finite V] (a b : ℕ) :
-    (G.strongPow a).indepNum * (G.strongPow b).indepNum ≤ (G.strongPow (a + b)).indepNum := by
-  classical
-  obtain ⟨s, hs⟩ := (G.strongPow a).exists_isNIndepSet_indepNum
-  obtain ⟨t, ht⟩ := (G.strongPow b).exists_isNIndepSet_indepNum
-  rw [← hs.card_eq, ← ht.card_eq,
-    ← card_image₂ fun x₁ x₂ y₁ y₂ h =>
-      Prod.ext_iff.1 ((Fin.appendEquiv a b).injective (a₁ := (x₁, y₁)) (a₂ := (x₂, y₂)) h)]
-  refine IsIndepSet.card_le_indepNum ?_
-  rw [coe_image₂]
-  exact hs.isIndepSet.image2_append ht.isIndepSet
+    (G.strongPow a).indepNum * (G.strongPow b).indepNum ≤ (G.strongPow (a + b)).indepNum :=
+  indepNum_mul_le_indepNum_strongProd.trans_eq (indepNum_congr (G.strongPowAddIso a b)).symm
 
 end SimpleGraph

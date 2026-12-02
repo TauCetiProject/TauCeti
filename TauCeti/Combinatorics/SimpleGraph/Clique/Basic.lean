@@ -38,7 +38,8 @@ These are used to count the principal minors of an adjacency matrix.
   `n`-cliques to `n`-cliques.
 * `SimpleGraph.Iso.exists_isNClique_mem_iff`: a graph isomorphism maps the vertices lying in an
   `n`-clique to the vertices lying in an `n`-clique.
-* `SimpleGraph.cliqueNum_congr`: isomorphic graphs have the same clique number.
+* `SimpleGraph.cliqueNum_congr`, `SimpleGraph.indepNum_congr`: isomorphic graphs have the same
+  clique number and the same independence number.
 * `SimpleGraph.CliqueFree.cliqueNum_lt`: a graph without `n`-cliques has clique number less than
   `n`.
 -/
@@ -89,6 +90,14 @@ theorem cliqueNum_congr (ψ : G ≃g G') : G.cliqueNum = G'.cliqueNum := by
   congr 1
   ext n
   exact ⟨fun ⟨_, hs⟩ ↦ ⟨_, hs.map_copy ψ.toCopy⟩, fun ⟨_, hs⟩ ↦ ⟨_, hs.map_copy ψ.symm.toCopy⟩⟩
+
+/-- Isomorphic graphs have the same independence number: an isomorphism of graphs is also one of
+their complements, whose clique numbers are the independence numbers. -/
+theorem indepNum_congr (ψ : G ≃g G') : G.indepNum = G'.indepNum := by
+  let ψc : Gᶜ ≃g G'ᶜ := ⟨ψ.toEquiv, by
+    simp only [compl_adj]
+    exact and_congr ψ.injective.ne_iff (not_congr ψ.map_adj_iff)⟩
+  rw [← cliqueNum_compl, ← cliqueNum_compl, cliqueNum_congr ψc]
 
 /-- A graph without `n`-cliques has clique number less than `n`. -/
 theorem CliqueFree.cliqueNum_lt {n : ℕ} (h : G.CliqueFree n) : G.cliqueNum < n := by
