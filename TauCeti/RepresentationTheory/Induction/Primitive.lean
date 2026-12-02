@@ -5,17 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.CharP.Defs
+public import Mathlib.Data.Nat.Factorial.Basic
 public import Mathlib.Topology.Defs.Basic
 public import TauCeti.RepresentationTheory.Induction.FiniteDimensional.Basic
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.RepresentationTheory.Pi.Basic
 public import TauCeti.RepresentationTheory.Semisimplification
+import Mathlib.Data.Nat.Factorial.NatCast
+import Mathlib.GroupTheory.IndexNormal
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.GroupTheory.Index.CommutePow
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.RepresentationTheory.Intertwining.Transport
 import TauCeti.RepresentationTheory.LinearCharacter.Eigenspace
 import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.RepresentationTheory.Semisimple.Induction
 
 /-!
 # Weakly and strongly primitive representations
@@ -30,6 +35,15 @@ lifting theorems for residually reducible Galois representations: Thorne, Allen�
 Newton–Thorne state the weak form, while the strong form compares `ρ` only with semisimplifications
 of induced representations. Both depend on `k`: the two-dimensional representation of `S₃` is
 strongly primitive over `𝔽₅` but induced from `A₃` over `𝔽₂₅`.
+
+For a semisimple representation of dimension `n` with `n!` invertible in `k` (characteristic zero,
+or characteristic `p > n`) the two notions agree. If `ρ` is the semisimplification of `Ind_H^G σ`,
+then `[G : H] ≤ n`, the index of the normal core of `H` divides `[G : H]!` and so is invertible in
+`k`, and therefore `Ind_H^G (σ^ss)` is semisimple with the composition factors of `Ind_H^G σ`
+(`Representation.nonempty_equiv_semisimplification_ind`); so `ρ ≅ Ind_H^G (σ^ss)` is induced. The
+bound is sharp: over `𝔽₂` the trivial two-dimensional representation of `C₂` is weakly primitive,
+since the regular representation `Ind_1^{C₂} 𝔽₂` is a non-split Jordan block, but it is the
+semisimplification of that induced representation.
 
 For a compact group, such as a profinite Galois group, every open subgroup has finite index, so
 the finite-index condition only matters for non-compact groups. No continuity is imposed on `σ`:
@@ -66,6 +80,10 @@ universe).
 * `Representation.isWeaklyPrimitive_pi_ofLinearCharacter`: a sum `χ₁ ⊕ ⋯ ⊕ χₙ` of `n ≥ 1`
   characters whose ratios `χᵢ / χⱼ` (`i ≠ j`) all have order greater than `n` is weakly
   primitive.
+* `Representation.IsWeaklyPrimitive.isStronglyPrimitive` and
+  `Representation.isWeaklyPrimitive_iff_isStronglyPrimitive_of_finrank_lt`: for a semisimple
+  representation of dimension `n` with `n!` invertible in `k`, in particular when `k` has
+  characteristic `p > n`, weak and strong primitivity agree.
 
 ## References
 
@@ -112,7 +130,7 @@ theorem not_isWeaklyPrimitive_of_equiv_ind {H : Subgroup G} (hH : IsOpen (H : Se
   intro h
   -- Move `σ` to its copy on the subspace `e⁻¹⟦1 ⊗ W⟧` of `V`, a module in the universe of `V`.
   let ε := LinearEquiv.ofInjective (e.symm.toLinearMap ∘ₗ IndV.mk H.subtype σ 1)
-    (e.symm.injective.comp (IndV.mk_one_injective H σ))
+    (e.symm.injective.comp (IndV.mk_one_injective H.subtype_injective σ))
   exact (h hH hne _ (σ.transport ε)).false (e.trans (Equiv.ind H.subtype (σ.transportEquiv ε)))
 
 /-- **`Ind_H^G σ` is not weakly primitive** when `H` is a proper open subgroup of finite index. -/
@@ -169,7 +187,7 @@ theorem not_isStronglyPrimitive_of_equiv_semisimplification_ind {H : Subgroup G}
   let a : IndV H.subtype σ ≃ₗ[k] V := .ofFinrankEq _ _
     (by rw [e.toLinearEquiv.finrank_eq, finrank_semisimplification])
   let ε := LinearEquiv.ofInjective (a.toLinearMap ∘ₗ IndV.mk H.subtype σ 1)
-    (a.injective.comp (IndV.mk_one_injective H σ))
+    (a.injective.comp (IndV.mk_one_injective H.subtype_injective σ))
   obtain ⟨f⟩ := nonempty_equiv_semisimplification_of_equiv
     (Equiv.ind H.subtype (σ.transportEquiv ε))
   exact (h.2 hH hne _ (σ.transport ε)).false (e.trans f)
@@ -199,7 +217,7 @@ theorem IsStronglyPrimitive.isWeaklyPrimitive [FiniteDimensional k V]
   have := h.1
   have : FiniteDimensional k (IndV H.subtype σ) := e.toLinearEquiv.finiteDimensional
   have : FiniteDimensional k W :=
-    .of_injective (IndV.mk H.subtype σ 1) (IndV.mk_one_injective H σ)
+    .of_injective (IndV.mk H.subtype σ 1) (IndV.mk_one_injective H.subtype_injective σ)
   have := e.toIntertwiningMap.isSemisimpleRepresentation_of_surjective e.toLinearEquiv.surjective
   obtain ⟨f⟩ := (ind H.subtype σ).nonempty_equiv_semisimplification_iff.mpr this
   exact (h.2 hH hne W σ).false (e.trans f.symm)
@@ -299,6 +317,45 @@ theorem isWeaklyPrimitive_pi_ofLinearCharacter {ι : Type*} [Fintype ι] [Nonemp
   exact Subgroup.index_eq_one.mp (le_antisymm
     (Nat.le_of_mul_le_mul_right (by simpa using hcard) hW)
     (Nat.pos_of_ne_zero Subgroup.FiniteIndex.index_ne_zero))
+
+open Module in
+/-- **Weak primitivity implies strong primitivity below the characteristic.** A semisimple
+finite-dimensional representation `ρ` whose dimension `n` has `n!` invertible in `k` is strongly
+primitive as soon as it is weakly primitive. The hypothesis holds in characteristic zero and in
+characteristic `p > n`. -/
+theorem IsWeaklyPrimitive.isStronglyPrimitive [FiniteDimensional k V] [ρ.IsSemisimpleRepresentation]
+    [NeZero ((finrank k V).factorial : k)] (h : ρ.IsWeaklyPrimitive) : ρ.IsStronglyPrimitive := by
+  refine ⟨‹_›, fun H hH hne _ W _ _ _ σ ↦ ⟨fun e ↦ ?_⟩⟩
+  have hdim : finrank k V = H.index * finrank k W := by
+    rw [e.toLinearEquiv.finrank_eq, finrank_semisimplification, finrank_indV]
+  rcases (finrank k W).eq_zero_or_pos with hW | hW
+  · -- `V` and `Ind_H^G σ` are both zero, so they are equivalent.
+    have : Subsingleton (IndV H.subtype σ) :=
+      finrank_zero_iff.mp (by rw [finrank_indV, hW, mul_zero])
+    exact not_isWeaklyPrimitive_of_equiv_ind hH hne
+      (.mk (.ofFinrankEq V (IndV H.subtype σ) (by rw [hdim, finrank_indV]))
+        fun _ ↦ Subsingleton.elim _ _) h
+  -- The normal core of `H` has index dividing `[G : H]!`, which divides `n!` as `[G : H] ≤ n`.
+  have hidx : H.index ≤ finrank k V := hdim ▸ Nat.le_mul_of_pos_right _ hW
+  have : NeZero (H.normalCore.index : k) := ⟨fun h0 ↦ NeZero.ne ((finrank k V).factorial : k) <| by
+    obtain ⟨c, hc⟩ := H.index_normalCore_dvd_factorial_index.trans
+      (Nat.factorial_dvd_factorial hidx)
+    rw [hc, Nat.cast_mul, h0, zero_mul]⟩
+  -- So `V ≅ (Ind_H^G σ)^ss ≅ Ind_H^G (σ^ss)` is induced, against weak primitivity.
+  obtain ⟨f⟩ := nonempty_equiv_semisimplification_ind σ H.normalCore_le
+  exact not_isWeaklyPrimitive_of_equiv_ind hH hne (e.trans f) h
+
+open Module in
+/-- **Weak and strong primitivity agree below the characteristic.** Over a field of characteristic
+`p`, a semisimple representation of dimension less than `p` is weakly primitive if and only if it
+is strongly primitive. -/
+theorem isWeaklyPrimitive_iff_isStronglyPrimitive_of_finrank_lt (p : ℕ) [CharP k p]
+    [FiniteDimensional k V] [ρ.IsSemisimpleRepresentation] (hp : finrank k V < p) :
+    ρ.IsWeaklyPrimitive ↔ ρ.IsStronglyPrimitive := by
+  have : Fact p.Prime := ⟨CharP.char_prime_of_ne_zero k (Nat.ne_zero_of_lt hp)⟩
+  have : NeZero ((finrank k V).factorial : k) :=
+    ⟨((IsUnit.natCast_factorial_iff_of_charP p).mpr hp).ne_zero⟩
+  exact ⟨IsWeaklyPrimitive.isStronglyPrimitive, IsStronglyPrimitive.isWeaklyPrimitive⟩
 
 end Field
 

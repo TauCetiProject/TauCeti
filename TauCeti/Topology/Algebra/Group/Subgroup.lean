@@ -58,6 +58,8 @@ series of a profinite group.
   using `U.subgroupOf D`, is continuous.
 * `Continuous.subgroupHom`: a homomorphism of subgroups computing a continuous ambient
   homomorphism is continuous.
+* `Subgroup.compactSpace_of_le_of_isOpen_subgroupOf`: a subgroup `S ≤ P` of a compact subgroup `P`
+  whose copy `S.subgroupOf P` is open in `P` is itself compact.
 * `Dense.denseRange_subgroupOf_codRestrict`: a dense subgroup meets an open subgroup densely.
 * `Subgroup.index_comap_of_denseRange`: the preimage of an open subgroup under a homomorphism with
   dense range has the same index.
@@ -859,5 +861,17 @@ theorem _root_.MonoidHom.isEmbedding_of_isCompact_preimage {G H : Type*} [Group 
     rintro x ⟨hxt, hxW⟩
     exact @hts ⟨x, hxW⟩ hxt
   exact ⟨isInducing_iff_nhds_one.2 hone, hinj⟩
+
+/-- A subgroup `S ≤ P` of a compact subgroup `P` whose copy `S.subgroupOf P` is open in `P` is
+itself compact. -/
+@[to_additive /-- An additive subgroup `S ≤ P` of a compact additive subgroup `P` whose copy
+`S.addSubgroupOf P` is open in `P` is itself compact. -/]
+theorem _root_.Subgroup.compactSpace_of_le_of_isOpen_subgroupOf {G : Type*} [Group G]
+    [TopologicalSpace G] [SeparatelyContinuousMul G] {S P : Subgroup G} [CompactSpace P]
+    (hSP : S ≤ P) (hS : IsOpen ((S.subgroupOf P : Subgroup P) : Set P)) :
+    CompactSpace S := by
+  refine isCompact_iff_compactSpace.mp ?_
+  rw [← Subgroup.map_subgroupOf_eq_of_le hSP, Subgroup.coe_map]
+  exact ((S.subgroupOf P).isClosed_of_isOpen hS).isCompact.image continuous_subtypeVal
 
 end TauCeti
