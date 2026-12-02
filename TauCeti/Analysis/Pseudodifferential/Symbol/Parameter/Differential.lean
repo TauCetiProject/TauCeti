@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.DifferentialSymbol
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.Basic
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.Evaluation
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.Homogeneous
 import TauCeti.Analysis.Pseudodifferential.Symbol.Differential
 
@@ -56,7 +57,7 @@ public section
 
 noncomputable section
 
-open scoped ContDiff
+open scoped ContDiff SchwartzMap LineDeriv
 
 namespace TauCeti
 
@@ -141,6 +142,29 @@ theorem coordinateDeriv_ofDifferentialSymbol_sub_spectralParameter_eq_zero
   funext η
   simpa [mixedDeriv_def] using mixedDeriv_nil_differentialSymbol_eq_zero v b (β := w)
     (fun i hi => (hk i hi).trans_lt hw) x η
+
+/-- **The symbol of `P - z` quantizes to `P - z`.** For a differential operator
+`P = ∑ i ∈ s, bᵢ(x) ∂^{vᵢ}` of order at most `2` and a spectral parameter `z ∈ Λ`, the
+quantization of the symbol `p(x, ξ) - z` at `z` is `P - z` on Schwartz functions. -/
+theorem quantizeSchwartzValue_toSymbol_ofDifferentialSymbol_sub_spectralParameter
+    [CompleteSpace V] {Λ : TopologicalSpace.Opens ℂ} (s : Finset ι)
+    (v : ∀ i, Fin (k i) → CoordinateSpace n) (b : ι → CoordinateSpace n → V →L[ℂ] V)
+    (hb : ∀ i ∈ s, ContDiff ℝ ∞ (b i)) (hk : ∀ i ∈ s, k i ≤ 2) {z : ℂ} (hz : z ∈ Λ)
+    (u : 𝓢(CoordinateSpace n, V)) (x : CoordinateSpace n) :
+    quantizeSchwartzValue ((ofDifferentialSymbol 2 s v b hb hk - spectralParameter V :
+      ParameterSymbol n Λ V V 2).toSymbol z).coefficient u x =
+        ∑ i ∈ s, b i x (∂^{v i} u x) - z • u x := by
+  have hP : quantizeSchwartzValue ((ofDifferentialSymbol 2 s v b hb hk :
+      ParameterSymbol n Λ V V 2).toSymbol z).coefficient u x = ∑ i ∈ s, b i x (∂^{v i} u x) := by
+    rw [quantizeSchwartzValue_congr_left (b := differentialSymbol s v b) (fun ξ => by simp [hz]),
+      quantizeSchwartzValue_differentialSymbol]
+  have hz' : quantizeSchwartzValue ((spectralParameter V : ParameterSymbol n Λ V V 2).toSymbol
+      z).coefficient u x = z • u x := by
+    rw [quantizeSchwartzValue_congr_left (b := fun p => (fun _ => z • ContinuousLinearMap.id ℂ V)
+      p.1) (fun ξ => by simp [hz])]
+    simpa using
+      quantizeSchwartzValue_comp_fst (W := V) (fun _ => z • ContinuousLinearMap.id ℂ V) u x
+  rw [toSymbol_sub, Symbol.coefficient_sub, Symbol.quantizeSchwartzValue_coefficient_sub, hP, hz']
 
 /-! ### Operators of Laplace type -/
 
