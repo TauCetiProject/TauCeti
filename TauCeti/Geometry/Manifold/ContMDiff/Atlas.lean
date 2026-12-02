@@ -58,6 +58,10 @@ inverse is `C^n` on its target when `Ψ.symm` is `C^n`.
   transported by `OpenPartialHomeomorph.extendTrans` and of its inverse.
 * `OpenPartialHomeomorph.contMDiffAt_extend_symm`: the inverse of an extended chart `e.extend I`
   of the maximal atlas is `C^n` at the model coordinate `I (e x)` of a point of its source.
+* `OpenPartialHomeomorph.exists_mem_maximalAtlas_source_subset`: any open neighbourhood `U` of a
+  point `x` contains the source of a chart of the maximal atlas at `x`, the preferred chart at `x`
+  restricted to `U`; translating it gives a chart of the maximal atlas centred at `x`, with
+  `e x = 0` (`OpenPartialHomeomorph.exists_mem_maximalAtlas_apply_eq_zero`).
 * `ContinuousLinearEquiv.liftCodTransition`, `ContinuousLinearEquiv.contMDiffOn_liftCodTransition`,
   and `ContinuousLinearEquiv.liftCodTransition_mem_maximalAtlas`: lifting a partial homeomorphism
   of `E''` along `L : E ≃L[𝕜] E'' × F` by the identity on `F`, and preserving maximal-atlas
@@ -314,6 +318,54 @@ theorem contMDiffAt_extend_symm [ChartedSpace H M] [I.Boundaryless] {n : ℕ∞�
     ContMDiffAt 𝓘(𝕜, E) I n (e.extend I).symm (I (e x)) :=
   (contMDiffOn_extend_symm he).contMDiffAt
     (e.extend_target' (I := I) ▸ e.extend_target_mem_nhds hx)
+
+end OpenPartialHomeomorph
+
+namespace OpenPartialHomeomorph
+
+/-- A chart of the maximal atlas at `x` whose source lies in a given open neighbourhood `U` of `x`:
+the preferred chart at `x`, restricted to `U`. -/
+theorem exists_mem_maximalAtlas_source_subset {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] {H : Type*} [TopologicalSpace H]
+    {I : ModelWithCorners 𝕜 E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+    {n : ℕ∞ω} [IsManifold I n M] {x : M} {U : Set M} (hU : IsOpen U) (hx : x ∈ U) :
+    ∃ c : OpenPartialHomeomorph M H,
+      c ∈ IsManifold.maximalAtlas I n M ∧ x ∈ c.source ∧ c.source ⊆ U := by
+  refine ⟨_, restr_mem_maximalAtlas _ (IsManifold.chart_mem_maximalAtlas x) hU, ?_⟩
+  rw [restr_source' _ _ hU]
+  exact ⟨⟨mem_chart_source H x, hx⟩, fun _ hy ↦ hy.2⟩
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E : Type*} [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E] {M : Type*} [TopologicalSpace M] [ChartedSpace E M] {n : ℕ∞ω}
+  [IsManifold 𝓘(𝕜, E) n M]
+
+/-- **Centred charts.** Every point `x` is the centre of a chart `e` of the maximal atlas, with
+`e x = 0` and source inside any prescribed neighbourhood of `x`: a chart of the maximal atlas with
+source in that neighbourhood, translated by `-e x`. -/
+theorem exists_mem_maximalAtlas_apply_eq_zero (x : M) {W : Set M} (hW : W ∈ nhds x) :
+    ∃ e ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) n M, x ∈ e.source ∧ e x = 0 ∧ e.source ⊆ W := by
+  obtain ⟨U, hUW, hU, hxU⟩ := mem_nhds_iff.1 hW
+  obtain ⟨c, hc, hxc, hcU⟩ :=
+    exists_mem_maximalAtlas_source_subset (I := 𝓘(𝕜, E)) (n := n) hU hxU
+  -- Translating `c` by `-c x` keeps its source, and reads as `c - c x` with inverse
+  -- `t ↦ c⁻¹(t + c x)` on the translated target.
+  set e := c.transHomeomorph (Homeomorph.addRight (-c x))
+  have hsrc : e.source = c.source := transHomeomorph_source _ _
+  have he : ⇑e = fun y ↦ c y + -c x := transHomeomorph_apply _ _
+  have hesymm : ⇑e.symm = c.symm ∘ (· + c x) := by
+    rw [transHomeomorph_symm_apply, Homeomorph.addRight_symm, neg_neg]
+    rfl
+  have htgt : e.target = (· + c x) ⁻¹' c.target := by
+    rw [transHomeomorph_target, Homeomorph.addRight_symm, neg_neg]
+    rfl
+  refine ⟨e, e.mem_maximalAtlas_of_contMDiffOn ?_ ?_, hsrc ▸ hxc,
+    by rw [he]; exact add_neg_cancel _, hsrc ▸ hcU.trans hUW⟩
+  · rw [he, hsrc]
+    exact (contDiff_id.add contDiff_const).contMDiff.comp_contMDiffOn
+      (contMDiffOn_of_mem_maximalAtlas hc)
+  · rw [hesymm, htgt]
+    exact (contMDiffOn_symm_of_mem_maximalAtlas hc).comp
+      (contDiff_id.add contDiff_const).contMDiff.contMDiffOn fun _ ht ↦ ht
 
 end OpenPartialHomeomorph
 
