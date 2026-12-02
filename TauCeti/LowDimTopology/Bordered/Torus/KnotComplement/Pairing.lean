@@ -782,7 +782,8 @@ theorem finrank_homology_torusRho₂Rho₁TypeA_typeD_add_two_mul_rank (hn : n �
         (C.typeD n).typeABoxDifferential (torusRho₂Rho₁TypeA R) (Sum.elim 0 ψ) (.inr y) := by
       simp [e, d, typeABoxTensorTorusRho₂Rho₁TypeAEquiv_apply,
         coe_typeABoxTensorTorusRho₂Rho₁TypeAEquiv_symm_apply]
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.coe_coe, he,
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.coe_toLinearMap, he,
       typeABoxDifferential_torusRho₂Rho₁TypeA_typeD_elim_zero C n hn hv hh]
     have hf : LinearMap.funLeft R R (chainEnd C n hh hn) ψ = ψ ∘ chainEnd C n hh hn :=
       funext (LinearMap.funLeft_apply R R _ ψ)

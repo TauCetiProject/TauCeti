@@ -589,11 +589,11 @@ theorem assoc_rTensor_comp_map_tensorTensorTensorComm_tmul {p : X →ₗ[R] M �
         (tensorTensorTensorComm R M X' P Y' (x' ⊗ₜ y')) := by
   have hl : (map p q).rTensor (O ⊗[R] S) (tensorTensorTensorComm R X O Y S (x ⊗ₜ y)) =
       tensorTensorTensorComm R _ O _ S (p.rTensor O x ⊗ₜ q.rTensor S y) := by
-    simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, map_tmul] using
+    simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, map_tmul] using
       LinearMap.congr_fun (LinearMap.rTensor_map_comp_tensorTensorTensorComm p q) (x ⊗ₜ y)
   have hr : (map p' q').lTensor (M ⊗[R] P) (tensorTensorTensorComm R M X' P Y' (x' ⊗ₜ y')) =
       tensorTensorTensorComm R M _ P _ (p'.lTensor M x' ⊗ₜ q'.lTensor P y') := by
-    simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, map_tmul] using
+    simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, map_tmul] using
       LinearMap.congr_fun (LinearMap.lTensor_map_comp_tensorTensorTensorComm p' q') (x' ⊗ₜ y')
   rw [LinearMap.rTensor_comp_apply, hl, assoc_rTensor_tensorTensorTensorComm_tmul, hx, hy,
     LinearMap.lTensor_comp_apply, hr]

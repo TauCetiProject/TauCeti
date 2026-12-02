@@ -127,7 +127,7 @@ protected theorem eq {I : TwoSidedIdeal A} {x y : A} :
 protected theorem subsingleton_iff {I : TwoSidedIdeal A} :
     Subsingleton (A ⧸ I) ↔ I = ⊤ := by
   rw [subsingleton_iff_forall_eq (0 : A ⧸ I), Quotient.forall]
-  simp [eq_zero_iff_mem, eq_top_iff, IsConcreteLE.le_iff]
+  simp [eq_zero_iff_mem, eq_top_iff, IsMemLE.le_iff_mem_imp_mem]
 
 /-- The quotient `A ⧸ I` is nontrivial if and only if `I ≠ ⊤`. -/
 protected theorem nontrivial_iff {I : TwoSidedIdeal A} :
@@ -324,7 +324,7 @@ def comapMkRelIso (I : TwoSidedIdeal A) :
       have hle : J₁.comap (mk I) ≤ J₂.comap (mk I) := Subtype.mk_le_mk.mp h
       obtain ⟨a, rfl⟩ := mk_surjective I x
       exact (TwoSidedIdeal.mem_comap (mk I)).mp
-        (IsConcreteLE.le_iff.mp hle ((TwoSidedIdeal.mem_comap (mk I)).mpr hx)),
+        (IsMemLE.le_iff_mem_imp_mem.mp hle ((TwoSidedIdeal.mem_comap (mk I)).mpr hx)),
      fun h => TwoSidedIdeal.comap_le_comap (mk I) h⟩
 
 @[simp]
