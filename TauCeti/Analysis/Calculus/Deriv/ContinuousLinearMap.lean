@@ -13,7 +13,8 @@ public import Mathlib.Analysis.Calculus.MeanValue
 
 A curve whose derivative on a closed interval is killed by a continuous linear map has constant
 image under that map on that interval. The derivative of the image of a curve under a continuous
-linear equivalence is the image of its derivative, with no differentiability hypothesis.
+linear equivalence is the image of its derivative, with no differentiability hypothesis. The
+`HasDerivAt` chain rule for a continuous linear map applied to a curve holds in seminormed spaces.
 
 ## Main results
 
@@ -21,6 +22,8 @@ linear equivalence is the image of its derivative, with no differentiability hyp
   linear map of such a curve agrees with its value at the left endpoint.
 * `ContinuousLinearEquiv.comp_deriv`: `deriv (L ∘ f) x = L (deriv f x)` for a continuous linear
   equivalence `L`, whether or not `f` is differentiable at `x`.
+* `ContinuousLinearMap.comp_hasDerivAt`: the `HasDerivAt` chain rule for a continuous linear map
+  applied to a curve, valid for seminormed groups.
 -/
 
 public section
@@ -50,3 +53,14 @@ theorem ContinuousLinearEquiv.comp_deriv {𝕜 G G' : Type*} [NontriviallyNormed
     (L : G ≃L[𝕜] G') (f : 𝕜 → G) (x : 𝕜) : deriv (L ∘ f) x = L (deriv f x) := by
   rw [← fderiv_apply_one_eq_deriv, ← fderiv_apply_one_eq_deriv, L.comp_fderiv,
     ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe]
+
+/-- Chain rule for a continuous linear map composed with a `HasDerivAt` function between seminormed
+spaces (where Mathlib's `HasFDerivAt.comp_hasDerivAt` requires `[NormedAddCommGroup]`). -/
+theorem ContinuousLinearMap.comp_hasDerivAt {𝕜 G G' : Type*} [NontriviallyNormedField 𝕜]
+    [SeminormedAddCommGroup G] [NormedSpace 𝕜 G] [SeminormedAddCommGroup G'] [NormedSpace 𝕜 G']
+    {g : 𝕜 → G} {c : G} {t : 𝕜} (φ : G →L[𝕜] G') (hg : HasDerivAt g c t) :
+    HasDerivAt (fun s ↦ φ (g s)) (φ c) t := by
+  have h : HasFDerivAt (φ ∘ g) (φ ∘L ContinuousLinearMap.toSpanSingleton 𝕜 c) t :=
+    .of_isLittleOTVS <| by
+      simpa [Function.comp_def] using φ.isBigOTVS_comp.trans_isLittleOTVS hg.isLittleOTVS
+  simpa [Function.comp_def] using h.hasDerivAt

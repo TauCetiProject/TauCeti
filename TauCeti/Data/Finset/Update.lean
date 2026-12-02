@@ -15,6 +15,8 @@ of `y`. This file evaluates it at a single index: inside `s` it takes the value 
 (`Function.updateFinset_apply_of_mem`), and outside `s` the value of `x`
 (`Function.updateFinset_apply_of_notMem`). A function `z` agreeing with `x` off `s` is the update
 of `x` on `s` by its own restriction to `s` (`Function.updateFinset_restrict_of_eqOn_compl`).
+Updating a point of a pi-type closed interval by values in the coordinate intervals stays in the
+interval (`Function.updateFinset_mem_Icc`).
 -/
 
 public section
@@ -35,6 +37,19 @@ theorem updateFinset_apply_of_mem (hi : i ∈ s) : updateFinset x s y i = y ⟨i
 @[simp]
 theorem updateFinset_apply_of_notMem (hi : i ∉ s) : updateFinset x s y i = x i :=
   by simp [updateFinset_def, hi]
+
+/-- Updating a function in a pi-type closed interval `Set.Icc lo hi` on a finite set `s` by values
+lying in the corresponding coordinate intervals keeps it in `Set.Icc lo hi`. -/
+theorem updateFinset_mem_Icc {π : ι → Type*} [∀ i, Preorder (π i)] {lo hi x : ∀ i, π i}
+    {y : ∀ i : s, π i} (hx : x ∈ Set.Icc lo hi) (hy : ∀ i : s, y i ∈ Set.Icc (lo i) (hi i)) :
+    updateFinset x s y ∈ Set.Icc lo hi := by
+  have hcoord (i : ι) : updateFinset x s y i ∈ Set.Icc (lo i) (hi i) := by
+    by_cases hi : i ∈ s
+    · rw [updateFinset_apply_of_mem hi]
+      exact hy ⟨i, hi⟩
+    · rw [updateFinset_apply_of_notMem hi]
+      exact ⟨hx.1 i, hx.2 i⟩
+  exact ⟨fun i ↦ (hcoord i).1, fun i ↦ (hcoord i).2⟩
 
 end Apply
 
