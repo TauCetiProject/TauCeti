@@ -30,7 +30,8 @@ map into a `ZMod 2`-space of dimension `#ι`, and lets such a family be compared
 * `TauCeti.hilbertSign`: the sign dictionary `ZMod 2 → ℤˣ`, sending `0` to `1` and `1` to `-1`.
 * `TauCeti.coe_hilbertSign`, `TauCeti.hilbertSign_injective`,
   `TauCeti.eq_of_neg_one_pow_val_mul_eq`: integer-power expansion and injectivity / right-factor
-  cancellation for the sign character `(-1) ^ x.val`.
+  cancellation for the sign character `(-1) ^ x.val`, the latter in any monoid with a
+  distributive negation, against any `c` with `c ≠ -c`.
 * `TauCeti.additiveIntUnitsLinearEquiv`: the linear equivalence `Additive ℤˣ ≃ₗ[ZMod 2] ZMod 2`.
 * `TauCeti.finrank_zmod_two_additive_intUnits`: `Module.finrank (ZMod 2) (Additive ℤˣ) = 1`.
 * `TauCeti.uzpow_intCast_eq_negOnePow`: the sign `(-1) ^ (n mod 2)` of a parity is the sign
@@ -39,8 +40,8 @@ map into a `ZMod 2`-space of dimension `#ι`, and lets such a family be compared
   that preserves `u ^ ·` for a unit `u : ℤˣ` automatically preserves pairwise powers
   `u ^ (p * q)`.
 * `TauCeti.negOnePow_mul_uzpow`: `Int.negOnePow p * (-1) ^ τ = (-1) ^ (p + τ)`.
-* `TauCeti.uzpow_mul_intCast_add_one`: the sign `(-1) ^ (τ k)` changes by `(-1) ^ τ` from `k` to
-  `k + 1`.
+* `TauCeti.uzpow_mul_intCast_add_one`: the sign `(-1) ^ (τ * i)` changes by `(-1) ^ τ` from `i` to
+  `i + 1`.
 -/
 
 public section
@@ -115,7 +116,7 @@ theorem negOnePow_mul_uzpow (p : ℤ) (τ : ZMod 2) :
     p.negOnePow * (-1 : ℤˣ) ^ τ = (-1 : ℤˣ) ^ ((p : ZMod 2) + τ) := by
   rw [uzpow_add, uzpow_intCast_eq_negOnePow]
 
-/-- The sign `(-1)^(τ k)` changes by `(-1)^τ` from degree `i` to degree `i + 1`. -/
+/-- The sign `(-1)^(τ * i)` changes by `(-1)^τ` from degree `i` to degree `i + 1`. -/
 theorem uzpow_mul_intCast_add_one (τ : ZMod 2) (i : ℤ) :
     (-1 : ℤˣ) ^ (τ * ((i + 1 : ℤ) : ZMod 2)) * (-1 : ℤˣ) ^ τ = (-1 : ℤˣ) ^ (τ * i) := by
   rw [← uzpow_add]
@@ -153,24 +154,28 @@ theorem coe_hilbertSign (x : ZMod 2) : (hilbertSign x : ℤ) = (-1 : ℤ) ^ x.va
   · simp
   · simp [hilbertSign_one, ZMod.val_one]
 
+/-- The sign of the parity of an integer `n` is `Int.negOnePow n = (-1) ^ n`. -/
+@[simp]
+theorem hilbertSign_intCast (n : ℤ) : hilbertSign n = n.negOnePow := by
+  refine ((eq_hilbertSign_iff _ _).2 ?_).symm
+  rw [Int.negOnePow_eq_one_iff, ZMod.intCast_zmod_eq_zero_iff_dvd, Nat.cast_ofNat, even_iff_two_dvd]
+
 /-- The sign dictionary `TauCeti.hilbertSign` is injective. -/
 theorem hilbertSign_injective : Function.Injective hilbertSign :=
   (AddEquiv.toMultiplicativeRight additiveIntUnitsAddEquiv).symm.injective.comp
     Multiplicative.ofAdd.injective
 
-/-- In any ring without zero divisors where `2 ≠ 0`, `(-1 : R) ^ x.val` for `x : ZMod 2` is
-injective after cancelling a nonzero right factor. -/
-theorem eq_of_neg_one_pow_val_mul_eq {R : Type*} [Ring R] [NoZeroDivisors R] [NeZero (2 : R)]
-    {x y : ZMod 2} {c : R} (hc : c ≠ 0)
+/-- For `x : ZMod 2`, the signed multiple `(-1 : R) ^ x.val * c` determines `x` as soon as
+`c ≠ -c`, in any monoid with a distributive negation. The hypothesis cannot be dropped: if
+`c = -c`, both classes give the same multiple. -/
+theorem eq_of_neg_one_pow_val_mul_eq {R : Type*} [Monoid R] [HasDistribNeg R]
+    {x y : ZMod 2} {c : R} (hc : c ≠ -c)
     (h : (-1 : R) ^ x.val * c = (-1 : R) ^ y.val * c) : x = y := by
-  have hsign : (-1 : R) ^ x.val = (-1 : R) ^ y.val := mul_right_cancel₀ hc h
-  have hne : (1 : R) ≠ -1 := fun h1 ↦
-    NeZero.ne (2 : R) (by rw [← one_add_one_eq_two]; exact eq_neg_iff_add_eq_zero.mp h1)
   rcases (by decide : ∀ z : ZMod 2, z = 0 ∨ z = 1) x with rfl | rfl <;>
     rcases (by decide : ∀ z : ZMod 2, z = 0 ∨ z = 1) y with rfl | rfl
   · rfl
-  · exact absurd (by simpa [ZMod.val_zero, ZMod.val_one] using hsign) hne
-  · exact absurd (by simpa [ZMod.val_zero, ZMod.val_one] using hsign.symm) hne
+  · exact absurd (by simpa [ZMod.val_one] using h) hc
+  · exact absurd (by simpa [ZMod.val_one] using h.symm) hc
   · rfl
 
 /-- **The sign group is the line `ZMod 2`, linearly.** `TauCeti.additiveIntUnitsAddEquiv` is

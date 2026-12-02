@@ -9,6 +9,7 @@ public import Mathlib.Data.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Tactic.Abel
+import TauCeti.Combinatorics.TraceWord.Bipartite.Open
 import TauCeti.Data.Matrix.Block
 
 /-!
@@ -44,6 +45,13 @@ of length `k` that does not undo it.
 * `Matrix.nonbacktrackingPow_fromBlocks_zero₁₁_zero₂₂_apply`: for a block matrix with zero
   diagonal blocks, such as the Hermitian dilation of a rectangular matrix, only the walks
   alternating between the two blocks of indices contribute.
+* `Matrix.toBlocks₁₁_nonbacktrackingPow_fromBlocks_zero₁₁_zero₂₂_two_mul_apply`: entry `(a, a')`
+  of the row block of the walk matrix of even length `2 * l` of `fromBlocks 0 B C 0` sums over a
+  row word `u : Fin (l + 1) → m` starting at `u 0 = a` and ending at `u l = a'` and a column word
+  `v : Fin l → n`, consecutive rows and consecutive columns being distinct, the products
+  `∏ₜ B (u t) (v t) * C (v t) (u (t + 1))`. The walks summed are the open bipartite words
+  `TauCeti.openBipartiteWord u v`. For the Hermitian dilation of a rectangular matrix these are the
+  entries of the matrices `T(l)` of Bai and Yin.
 * `Matrix.nonbacktrackingMul_add_two`: writing `B k` for `nonbacktrackingPow H k` and `G ⋆ B k`
   for `nonbacktrackingMul G H k`, the recursion
   `G ⋆ B (k + 2) = G * B (k + 2) - D_G * B (k + 1) + G' ⋆ B k`, where
@@ -370,6 +378,46 @@ theorem nonbacktrackingPow_fromBlocks_zero₁₁_zero₂₂_apply (k : ℕ) (x y
   rw [← (mem_filter.1 hw).2.1]
   exact isLeft_eq_iff_even_of_fromBlocks_zero₁₁_zero₂₂_ne_zero
     (fun t h ↦ hne (prod_eq_zero (mem_univ t) h)) t
+
+/-- **Row and column words.** For `H = fromBlocks 0 B C 0` on `m ⊕ n`, entry `(a, a')` of the row
+block of `nonbacktrackingPow H (2 * l)` is the sum over the row words `u : Fin (l + 1) → m` from `a`
+to `a'` and the column words `v : Fin l → n` of the products
+`∏ₜ B (u t) (v t) * C (v t) (u (t + 1))`, where consecutive rows are distinct and consecutive
+columns are distinct. These pairs are the non-backtracking walks
+`u 0, v 0, u 1, v 1, …, v (l - 1), u l` from `a` to `a'`, the open bipartite words
+`TauCeti.openBipartiteWord u v`, read off at even and odd times. -/
+theorem toBlocks₁₁_nonbacktrackingPow_fromBlocks_zero₁₁_zero₂₂_two_mul_apply (l : ℕ) (a a' : m) :
+    (nonbacktrackingPow (fromBlocks 0 B C 0) (2 * l)).toBlocks₁₁ a a' =
+      ∑ uv : (Fin (l + 1) → m) × (Fin l → n) with uv.1 0 = a ∧ uv.1 (Fin.last l) = a' ∧
+          (∀ t : Fin l, uv.1 t.castSucc ≠ uv.1 t.succ) ∧
+          ∀ s t : Fin l, (s : ℕ) + 1 = t → uv.2 s ≠ uv.2 t,
+        ∏ t : Fin l, B (uv.1 t.castSucc) (uv.2 t) * C (uv.2 t) (uv.1 t.succ) := by
+  rw [toBlocks₁₁, of_apply, nonbacktrackingPow_fromBlocks_zero₁₁_zero₂₂_apply]
+  symm
+  refine sum_bij (fun uv _ ↦ TauCeti.openBipartiteWord uv.1 uv.2) ?_ ?_ ?_ ?_
+  · -- The open word of admissible row and column words is a non-backtracking alternating walk.
+    rintro ⟨u, v⟩ huv
+    simp only [mem_filter, mem_univ, true_and] at huv ⊢
+    obtain ⟨hu0, hul, huv⟩ := huv
+    exact ⟨by simp [hu0], by simp [hul],
+      (TauCeti.openBipartiteWord_ne_of_val_add_two_eq_iff u v).2 huv,
+      fun t ↦ by simpa using TauCeti.isLeft_openBipartiteWord u v t⟩
+  · -- The row and column words are read off at even and odd times.
+    rintro ⟨u, v⟩ _ ⟨u', v'⟩ _ h
+    simpa using h
+  · -- Every alternating walk from a row arises this way.
+    intro w hw
+    simp only [mem_filter, mem_univ, true_and] at hw
+    obtain ⟨hw0, hwl, hnb, halt⟩ := hw
+    obtain ⟨u, v, rfl⟩ := TauCeti.exists_openBipartiteWord_eq_iff.2 fun t ↦ by simpa using halt t
+    simp only [TauCeti.openBipartiteWord_zero, TauCeti.openBipartiteWord_last, Sum.inl.injEq]
+      at hw0 hwl
+    exact ⟨(u, v), by simpa [hw0, hwl] using
+      (TauCeti.openBipartiteWord_ne_of_val_add_two_eq_iff u v).1 hnb, rfl⟩
+  · -- The steps `inl t` and `inr t` read `B (u t) (v t)` and `C (v t) (u (t + 1))`.
+    rintro ⟨u, v⟩ _
+    rw [← (TauCeti.finSumFinInterleaveEquiv l).prod_comp, Fintype.prod_sum_type, ← prod_mul_distrib]
+    simp
 
 end Blocks
 

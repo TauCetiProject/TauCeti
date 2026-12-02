@@ -19,7 +19,8 @@ Given finite-rank vector bundles `E₁` and `E₂` over `B` with model fibres `F
 complete nontrivially normed field `𝕜`, this file constructs the `VectorBundle` structure on
 `fun x ↦ E₁ x ⊗[𝕜] E₂ x`, modelled on `TauCeti.ProjectiveTensor 𝕜 F₁ F₂`, together with induced
 trivializations (`Bundle.Trivialization.tensorProduct`), coordinate expressions
-(`TensorProduct.inCoordinates`), and continuity of `TauCeti.bundleTmul` and pure-tensor sections.
+(`TensorProduct.inCoordinates`), the fibrewise pure-tensor maps `TauCeti.bundleTmul` and
+`TauCeti.bundleTmulRight`, and continuity of `TauCeti.bundleTmul` and pure-tensor sections.
 
 Each fibre `E₁ x ⊗[𝕜] E₂ x` is assumed to carry `IsModuleTopology 𝕜 (E₁ x ⊗[𝕜] E₂ x)`; opening
 `TauCeti.ModuleTopology` equips every `M ⊗[𝕜] N` with `moduleTopology 𝕜 (M ⊗[𝕜] N)` by default.
@@ -423,6 +424,19 @@ def bundleTmul (x : B) : E₁ x →L[𝕜] E₂ x →L[𝕜] (E₁ x ⊗[𝕜] E
 
 @[simp] theorem bundleTmul_apply (x : B) (v : E₁ x) (w : E₂ x) :
     bundleTmul F₁ F₂ (E₁ := E₁) (E₂ := E₂) x v w = v ⊗ₜ[𝕜] w := by simp [bundleTmul]
+
+variable (F₁) in
+/-- Right multiplication by a fixed vector `w` of `E₂ x`: the fibrewise continuous linear map
+`v ↦ v ⊗ₜ w` from `E₁ x` to `E₁ x ⊗[𝕜] E₂ x`, continuous since `E₁ x` is finite-dimensional. -/
+def bundleTmulRight (x : B) (w : E₂ x) : E₁ x →L[𝕜] (E₁ x ⊗[𝕜] E₂ x) :=
+  letI := FiberBundle.t2Space F₁ E₁ x
+  letI := VectorBundle.finiteDimensional 𝕜 F₁ E₁ x
+  LinearMap.toContinuousLinearMap ((_root_.TensorProduct.mk 𝕜 (E₁ x) (E₂ x)).flip w)
+
+omit [∀ x, TopologicalSpace (E₂ x)] [∀ x, IsTopologicalAddGroup (E₂ x)]
+  [∀ x, ContinuousSMul 𝕜 (E₂ x)] in
+@[simp] theorem bundleTmulRight_apply (x : B) (w : E₂ x) (v : E₁ x) :
+    bundleTmulRight F₁ (E₁ := E₁) x w v = v ⊗ₜ[𝕜] w := by simp [bundleTmulRight]
 
 /-- In preferred coordinates around `a`, `bundleTmul` is the constant operator
 `ProjectiveTensor.tmulL 𝕜 F₁ F₂`. -/

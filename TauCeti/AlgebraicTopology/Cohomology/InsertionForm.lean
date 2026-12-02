@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Cohomology.Cup.Pairing
 public import Mathlib.LinearAlgebra.Alternating.Basic
+public import TauCeti.LinearAlgebra.BilinearForm.AlternatingFourForm
 
 /-!
 # Insertion forms of degree-one classes
@@ -40,6 +41,18 @@ closed oriented four-manifold `X`, its values on a basis `α₁, …, α_b` of `
 coefficients of the class `u = ½ Σ_(i<j) ⟨l ⌣ αᵢ ⌣ αⱼ, [X]⟩ νᵢ νⱼ` on the Picard torus in the
 Seiberg–Witten wall-crossing formula.
 
+For `r = 4`, `β = 1` and a four-manifold, the insertion form is the fourfold pairing
+`(a, b, c, d) ↦ ⟨a ⌣ b ⌣ c ⌣ d, f_*[N]⟩`, which by associativity is the cup pairing of `a ⌣ b`
+with `c ⌣ d` (`TauCeti.HomologicalOrientation.cupPairing_integralCup_integralCup`). The pairings of
+the products of degree-one classes are thus an alternating four-form, and if this form is nonzero
+the extension of scalars of the cup pairing to `ℝ` has both indices of inertia at least three
+(`LinearMap.BilinForm.three_le_sigPos_toQuadraticMap_baseChange_of_alternatingMap`). Hence when
+that extension has positive index at most two, as when `b₂⁺ = 1`, every fourfold product of
+degree-one classes pairs to zero with `f_*[N]` (`TauCeti.HomologicalOrientation.`
+`cupInsertionForm_integralCohomologyOne_eq_zero_of_sigPos_lt_three`), and likewise for the
+negative index. This is the vanishing that removes the terms of degree four in the degree-one
+classes from the Seiberg–Witten wall-crossing formula when `b₂⁺ = 1`.
+
 These are the integral Seiberg–Witten invariants with insertions of loops, once the moduli space is
 available: for a compact oriented moduli space `M` of dimension `d = r + 2m`, the class `β = μᵐ`
 of a power of the point class, and the map `ν : H₁(X; ℤ) → H¹(M; ℤ)` given by slant product with
@@ -62,6 +75,13 @@ the first Chern class of the universal line, the invariant is the alternating fo
 * `TauCeti.HomologicalOrientation.two_dvd_cupInsertionForm_two`: for `l` characteristic its values
   are even, and `TauCeti.HomologicalOrientation.two_mul_halfCupInsertionForm_apply`: twice the
   half form is the insertion form.
+* `TauCeti.HomologicalOrientation.cupPairing_integralCup_integralCup`:
+  `⟨(a ⌣ b) ⌣ (c ⌣ d), f_*[N]⟩ = ⟨a ⌣ b ⌣ c ⌣ d, f_*[N]⟩`, the fourfold insertion form.
+* `TauCeti.HomologicalOrientation.`
+  `cupInsertionForm_integralCohomologyOne_eq_zero_of_sigPos_lt_three`,
+  `TauCeti.HomologicalOrientation.`
+  `cupInsertionForm_integralCohomologyOne_eq_zero_of_sigNeg_lt_three`: the fourfold insertion
+  form vanishes when the extended cup pairing has positive, or negative, index at most two.
 
 ## References
 
@@ -170,6 +190,61 @@ theorem two_mul_halfCupInsertionForm_apply (f : C(N, X)) (h : 2 + 2 = n)
     (v : Fin 2 → (TopCat.of X).integralCohomology 1) :
     2 * o.halfCupInsertionForm hn f h l hl v = o.cupInsertionForm hn f l 2 h v :=
   Int.mul_ediv_cancel' (o.two_dvd_cupInsertionForm_two hn f h hl v)
+
+/-- **A pairing of two products of degree-one classes is a fourfold insertion.** On a
+four-manifold, `⟨(a ⌣ b) ⌣ (c ⌣ d), f_*[N]⟩` is the value `⟨a ⌣ b ⌣ c ⌣ d, f_*[N]⟩` of the
+insertion form of the unit class at `(a, b, c, d)`, by associativity of the cup product. -/
+theorem cupPairing_integralCup_integralCup (f : C(N, X)) (h : 2 + 2 = n)
+    (a b c d : (TopCat.of X).integralCohomology 1) :
+    o.cupPairing hn f 2 h ((TopCat.of X).integralCup 1 1 2 rfl a b)
+        ((TopCat.of X).integralCup 1 1 2 rfl c d) =
+      o.cupInsertionForm hn f (TopCat.of X).integralCohomologyOne 4 (by omega) ![a, b, c, d] := by
+  subst h
+  rw [cupPairing_apply, cupInsertionForm_apply, (TopCat.of X).integralCup_assoc (p := 1) (q := 1)
+    (r := 2) (m := 2) (m' := 3) rfl rfl rfl rfl]
+  simp [TopCat.integralCupProd_succ]
+
+/-- The fourfold insertion form vanishes as soon as every pairing `⟨(a ⌣ b) ⌣ (c ⌣ d), f_*[N]⟩`
+of products of degree-one classes does. -/
+private theorem cupInsertionForm_integralCohomologyOne_eq_zero (f : C(N, X)) (h : 2 + 2 = n)
+    (H : ∀ a b c d, o.cupPairing hn f 2 h ((TopCat.of X).integralCup 1 1 2 rfl a b)
+      ((TopCat.of X).integralCup 1 1 2 rfl c d) = 0) :
+    o.cupInsertionForm hn f (TopCat.of X).integralCohomologyOne 4 (by omega) = 0 := by
+  ext v
+  rw [show v = ![v 0, v 1, v 2, v 3] from (FinVec.etaExpand_eq v).symm,
+    ← cupPairing_integralCup_integralCup, H, _root_.zero_apply]
+
+open scoped TensorProduct in
+/-- **Fourfold cup products vanish when `b₂⁺ ≤ 2`.** Let `N` be a compact oriented
+four-manifold and `f : N → X` a continuous map, and suppose that the extension of scalars of the
+cup pairing on `H²(X; ℤ)` to an ordered field `K` has positive index of inertia at most two. Then
+the fourfold insertion form `(a, b, c, d) ↦ ⟨a ⌣ b ⌣ c ⌣ d, f_*[N]⟩` on `H¹(X; ℤ)` vanishes: a
+nonzero value would produce a three-dimensional positive definite subspace of `K ⊗[ℤ] H²(X; ℤ)`
+(`LinearMap.BilinForm.three_le_sigPos_toQuadraticMap_baseChange_of_alternatingMap`). For `f = id`
+and `K = ℝ` the hypothesis says that the real extension of the intersection form of `N` has
+positive index at most two, as for every four-manifold with `b₂⁺ = 1`. -/
+theorem cupInsertionForm_integralCohomologyOne_eq_zero_of_sigPos_lt_three (f : C(N, X))
+    (h : 2 + 2 = n) (K : Type*) [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    [FiniteDimensional K (K ⊗[ℤ] (TopCat.of X).integralCohomology 2)]
+    (hsig : sigPos ((o.cupPairing hn f 2 h).baseChange K).toQuadraticMap < 3) :
+    o.cupInsertionForm hn f (TopCat.of X).integralCohomologyOne 4 (by omega) = 0 :=
+  o.cupInsertionForm_integralCohomologyOne_eq_zero hn f h
+    (LinearMap.BilinForm.apply_eq_zero_of_alternatingMap_of_sigPos_baseChange_lt_three K
+      (o.cupPairing_integralCup_integralCup hn f h) hsig)
+
+open scoped TensorProduct in
+/-- **Fourfold cup products vanish when `b₂⁻ ≤ 2`.** Let `N` be a compact oriented
+four-manifold and `f : N → X` a continuous map, and suppose that the extension of scalars of the
+cup pairing on `H²(X; ℤ)` to an ordered field `K` has negative index of inertia at most two. Then
+the fourfold insertion form `(a, b, c, d) ↦ ⟨a ⌣ b ⌣ c ⌣ d, f_*[N]⟩` on `H¹(X; ℤ)` vanishes. -/
+theorem cupInsertionForm_integralCohomologyOne_eq_zero_of_sigNeg_lt_three (f : C(N, X))
+    (h : 2 + 2 = n) (K : Type*) [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    [FiniteDimensional K (K ⊗[ℤ] (TopCat.of X).integralCohomology 2)]
+    (hsig : sigNeg ((o.cupPairing hn f 2 h).baseChange K).toQuadraticMap < 3) :
+    o.cupInsertionForm hn f (TopCat.of X).integralCohomologyOne 4 (by omega) = 0 :=
+  o.cupInsertionForm_integralCohomologyOne_eq_zero hn f h
+    (LinearMap.BilinForm.apply_eq_zero_of_alternatingMap_of_sigNeg_baseChange_lt_three K
+      (o.cupPairing_integralCup_integralCup hn f h) hsig)
 
 end HomologicalOrientation
 

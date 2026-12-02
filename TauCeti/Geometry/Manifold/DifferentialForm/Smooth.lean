@@ -159,6 +159,12 @@ theorem ext {φ ψ : SmoothBundleForm I F V k}
   intro v
   exact h x v
 
+/-- The zero form vanishes on every tuple of tangent vectors. -/
+@[simp]
+theorem val_zero_apply (x : M) (v : Fin k → TangentSpace I x) :
+    (0 : SmoothBundleForm I F V k).val x v = 0 :=
+  (rfl)
+
 /-- Two smooth bundle-valued forms on a Hausdorff manifold that agree on a dense set are equal:
 their sections are continuous maps into the total space of the alternating bundle, which is
 Hausdorff. -/
