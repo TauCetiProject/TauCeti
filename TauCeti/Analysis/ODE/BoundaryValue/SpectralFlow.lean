@@ -12,10 +12,10 @@ public import TauCeti.Analysis.ODE.DysonSeries.Parameter
 public import TauCeti.Geometry.Symplectic.Lagrangian.Crossing
 import Mathlib.Analysis.Real.Cardinality
 import Mathlib.LinearAlgebra.QuadraticForm.Radical
-import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain.Perturbation
 import TauCeti.Analysis.ODE.BoundaryValue.Strip
 import TauCeti.Analysis.ODE.Gronwall.Uniqueness
+import TauCeti.Geometry.Symplectic.CompatibleMetric
 import TauCeti.MeasureTheory.Function.Lp.ContinuousLinearEquiv
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
@@ -170,9 +170,7 @@ theorem exists_isInvertible_smul_valueL_sub_compLpL_comp_boundaryValueOperator
     by_contra! h
     exact Set.not_countable_univ (hcount.mono fun c _ ↦ h c)
   -- At any other `c` the shift is injective, hence invertible.
-  obtain ⟨e, he⟩ := id hJinv
-  have hJK (v : X) : J ((e.symm : X →L[ℝ] X) v) = v := by rw [← he]; exact e.apply_symm_apply v
-  refine ⟨c, (isInvertible_smul_valueL_sub_iff hJinv hJK A c).2 <|
+  refine ⟨c, (isInvertible_smul_valueL_sub_iff hJinv hJinv.self_apply_inverse A c).2 <|
     (isInvertible_boundaryValueOperator_iff_injective (add_smul_const_ae_eq hA _ c)
       (hS.add continuous_const) hdim).2 fun x y hxy ↦ ?_⟩
   have hinj : Injective (c • valueL F₀ F₁ - B) := by
@@ -181,8 +179,8 @@ theorem exists_isInvertible_smul_valueL_sub_compLpL_comp_boundaryValueOperator
     rw [sub_apply, sub_eq_zero] at hz
     exact hc ⟨z, hz₀, by simpa using hz.symm⟩
   refine hinj ?_
-  rw [smul_valueL_sub_compLpL_comp_boundaryValueOperator hJK, neg_apply, neg_apply,
-    ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, hxy]
+  rw [smul_valueL_sub_compLpL_comp_boundaryValueOperator hJinv.self_apply_inverse, neg_apply,
+    neg_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, hxy]
 
 /-- At a nondegenerate chord, `Ψ(1) F₀ ∩ F₁ = 0`, the operator `J (d/dt - A)` of an invertible `J`
 is injective. -/
@@ -209,6 +207,13 @@ private def solutionPath (hS : Continuous S) :
   map_add' u v := Subtype.ext (funext fun t ↦ map_add _ _ _)
   map_smul' c v := Subtype.ext (funext fun t ↦ map_smul _ _ _)
 
+/-- The classical solution of an initial value `v` is the path `t ↦ Ψ(t) v`. -/
+@[simp]
+private theorem coe_solutionPath (hS : Continuous S)
+    (v : ↥(F₁.comap ((↑(dysonSeriesLeft S 1) : X →ₗ[ℝ] X) ∘ₗ F₀.subtype))) :
+    (solutionPath F₀ F₁ hS v : ℝ → X) = fun t ↦ dysonSeriesLeft S t (v : F₀) :=
+  rfl
+
 /-- The jets of the classical solutions lie in the kernel of `J (d/dt - A)`. -/
 private theorem jetH1_solutionPath_mem_ker {A : Lp (X →L[ℝ] X) ∞ μ₁} (hA : A =ᵐ[μ₁] S)
     (hS : Continuous S) (v : ↥(F₁.comap ((↑(dysonSeriesLeft S 1) : X →ₗ[ℝ] X) ∘ₗ F₀.subtype))) :
@@ -231,7 +236,7 @@ private theorem injective_jetH1_comp_solutionPath (hS : Continuous S) :
     (MemLp.coeFn_toLp _).symm.trans (by rw [← hval]; exact Lp.coeFn_zero ..)
   have := ae_neBot.2 (by simp [Measure.restrict_eq_zero] : (μ₁ : Measure ℝ) ≠ 0)
   obtain ⟨t, ht⟩ := hae.exists
-  replace ht : dysonSeriesLeft S t (v : F₀) = 0 := ht
+  simp only [coe_solutionPath, Pi.zero_apply] at ht
   -- The propagator is invertible, so it does not send `v ≠ 0` to `0`.
   refine Subtype.ext (Subtype.ext ?_)
   rw [Submodule.coe_zero, Submodule.coe_zero, ← one_apply_eq_self (F := X →L[ℝ] X) ((v : F₀) : X),
@@ -253,9 +258,8 @@ private theorem exists_eq_jetH1_of_mem_ker (hJ : ∀ u v : X, ⟪J u, v⟫ = -�
       ∀ t ∈ Icc (0 : ℝ) 1, HasDerivWithinAt w (S t (w t)) (Icc 0 1) t := by
   have := FiniteDimensional.completeSpace ℝ X
   -- An invertible shift `d/dt - (A + c K)`.
-  obtain ⟨e, he⟩ := id hJinv
-  set K : X →L[ℝ] X := (e.symm : X →L[ℝ] X)
-  have hJK (v : X) : J (K v) = v := by rw [← he]; exact e.apply_symm_apply v
+  set K : X →L[ℝ] X := J.inverse
+  have hJK : ∀ v, J (K v) = v := hJinv.self_apply_inverse
   obtain ⟨c, hc⟩ := exists_isInvertible_smul_valueL_sub_compLpL_comp_boundaryValueOperator hJ
     hJinv hF₀ hF₁ hdim hA hS hSymm
   rw [isInvertible_smul_valueL_sub_iff hJinv hJK] at hc
@@ -358,23 +362,16 @@ theorem valueL_kerCompLpLCompBoundaryValueOperatorEquiv
     (v : ↥(F₁.comap ((↑(dysonSeriesLeft S 1) : X →ₗ[ℝ] X) ∘ₗ F₀.subtype))) :
     (valueL F₀ F₁ (kerCompLpLCompBoundaryValueOperatorEquiv hJ hJinv hF₀ hF₁ hdim hA hS hSymm v)
       : ℝ → X) =ᵐ[μ₁] fun t ↦ dysonSeriesLeft S t (v : F₀) := by
-  change (valueL F₀ F₁ (jetH1 F₀ F₁ (solutionPath F₀ F₁ hS v)) : ℝ → X) =ᵐ[μ₁] _
-  rw [valueL_jetH1]
+  have hv : (kerCompLpLCompBoundaryValueOperatorEquiv hJ hJinv hF₀ hF₁ hdim hA hS hSymm v :
+      H1 F₀ F₁) = jetH1 F₀ F₁ (solutionPath F₀ F₁ hS v) := by
+    unfold kerCompLpLCompBoundaryValueOperatorEquiv
+    exact congrArg Subtype.val (LinearEquiv.ofBijective_apply _ _)
+  rw [hv, valueL_jetH1]
   exact MemLp.coeFn_toLp _
 
 end Kernel
 
 /-! ### The crossing form of a family of chords -/
-
-/-- If `ω(u, v) = ⟪J u, v⟫` for a symplectic form `ω`, then `J` is skew-adjoint, and invertible
-since `ω` is nondegenerate. -/
-private theorem skew_and_isInvertible_of_symplecticForm {ω : SymplecticForm X}
-    (hω : ∀ u v, ω u v = ⟪J u, v⟫) : (∀ u v : X, ⟪J u, v⟫ = -⟪u, J v⟫) ∧ J.IsInvertible := by
-  have hinj : Injective J := (injective_iff_map_eq_zero J).2 fun u hu ↦
-    ω.separatingLeft u fun v ↦ by simp [hω, hu]
-  exact ⟨fun u v ↦ by rw [← hω, ← ω.neg_eq, hω, real_inner_comm],
-    ContinuousLinearMap.isInvertible_iff_bijective.2
-      ⟨hinj, (LinearMap.injective_iff_surjective (f := (J : X →ₗ[ℝ] X))).1 hinj⟩⟩
 
 /-- **The crossing form of a path of asymptotic operators of chords.** Let `ω` be a symplectic
 form on `X` with `ω(u, v) = ⟪J u, v⟫`, let `F₀` and `F₁` be isotropic for it with
@@ -398,7 +395,8 @@ theorem equivalent_lagrangianCrossingForm_domainCrossingForm {ω : SymplecticFor
       ((valueL F₀ F₁).domainCrossingForm ((J.compLpL 2 μ₁).comp (boundaryValueOperator F₀ F₁ A))
         (-(J.compLpL 2 μ₁).comp ((Lp.operatorMultiplication 2 A').comp (valueL F₀ F₁)))) := by
   have := FiniteDimensional.completeSpace ℝ X
-  obtain ⟨hJ, hJinv⟩ := skew_and_isInvertible_of_symplecticForm hω
+  have hJ := SymplecticForm.inner_apply_left_eq_neg_of_apply_eq_inner hω
+  have hJinv := SymplecticForm.isInvertible_of_apply_eq_inner hω
   have hSμ : Continuous (S μ) := hS.comp (Continuous.prodMk_right μ)
   have hSymmA : ∀ᵐ t ∂μ₁, ∀ u v : X, ⟪A t u, J v⟫ = ⟪J u, A t v⟫ :=
     hA.mono fun t ht u v ↦ by rw [ht]; exact hSymm t u v
@@ -433,9 +431,10 @@ theorem equivalent_lagrangianCrossingForm_domainCrossingForm {ω : SymplecticFor
 
 /-- **The regular-crossing formula for chords.** Let `ω` be a symplectic form on `X` with
 `ω(u, v) = ⟪J u, v⟫`, let `F₀` and `F₁` be isotropic for it with `dim F₀ + dim F₁ = dim X`, such
-as two Lagrangian subspaces, and let `S μ r` be a jointly continuous family of `J`-symmetric
-coefficients with a jointly continuous parameter derivative `S' μ r`. Let `A μ` and `A' μ` be
-classes in `L∞` represented by `S μ` and `S' μ`, with `A' μ` the derivative of `A` at `μ`. Suppose
+as two Lagrangian subspaces, and let `S μ r` be a jointly continuous family of coefficients, which
+are `J`-symmetric for `μ ∈ [a, b]`, with a jointly continuous parameter derivative `S' μ r`. Let
+`A μ` and `A' μ` be classes in `L∞` represented by `S μ` and `S' μ`, with `A' μ` the derivative of
+`A` at each `μ ∈ [a, b]`. Suppose
 that the chords at `a ≤ b` are nondegenerate, `Ψ_a(1) F₀ ∩ F₁ = 0 = Ψ_b(1) F₀ ∩ F₁` for the
 propagators `Ψ_μ = dysonSeriesLeft (S μ)`, and that every crossing is regular: the crossing form
 `v ↦ ω(Ψ_μ(1) v, ∂_μ Ψ_μ(1) v)` of the path `μ ↦ Ψ_μ(1) F₀` relative to `F₁` is nondegenerate.
@@ -447,9 +446,10 @@ theorem domainSpectralFlow_compLpL_comp_boundaryValueOperator_eq_finsum {ω : Sy
     (hdim : Module.finrank ℝ F₀ + Module.finrank ℝ F₁ = Module.finrank ℝ X)
     {S S' : ℝ → ℝ → X →L[ℝ] X} (hS : Continuous (uncurry S)) (hS' : Continuous (uncurry S'))
     (hd : ∀ μ r, HasDerivAt (fun μ ↦ S μ r) (S' μ r) μ)
-    (hSymm : ∀ μ r u v, ⟪S μ r u, J v⟫ = ⟪J u, S μ r v⟫) {A A' : ℝ → Lp (X →L[ℝ] X) ∞ μ₁}
-    (hA : ∀ μ, A μ =ᵐ[μ₁] S μ) (hA' : ∀ μ, A' μ =ᵐ[μ₁] S' μ) (hAd : ∀ μ, HasDerivAt A (A' μ) μ)
-    {a b : ℝ} (hab : a ≤ b) (ha : Disjoint (F₀.map (↑(dysonSeriesLeft (S a) 1) : X →ₗ[ℝ] X)) F₁)
+    {a b : ℝ} (hSymm : ∀ μ ∈ Icc a b, ∀ r u v, ⟪S μ r u, J v⟫ = ⟪J u, S μ r v⟫)
+    {A A' : ℝ → Lp (X →L[ℝ] X) ∞ μ₁} (hA : ∀ μ, A μ =ᵐ[μ₁] S μ) (hA' : ∀ μ, A' μ =ᵐ[μ₁] S' μ)
+    (hAd : ∀ μ ∈ Icc a b, HasDerivAt A (A' μ) μ) (hab : a ≤ b)
+    (ha : Disjoint (F₀.map (↑(dysonSeriesLeft (S a) 1) : X →ₗ[ℝ] X)) F₁)
     (hb : Disjoint (F₀.map (↑(dysonSeriesLeft (S b) 1) : X →ₗ[ℝ] X)) F₁)
     (hreg : ∀ μ ∈ Ioo a b, (ω.lagrangianCrossingForm F₁
       ((↑(dysonSeriesLeft (S μ) 1) : X →ₗ[ℝ] X) ∘ₗ F₀.subtype)
@@ -462,29 +462,32 @@ theorem domainSpectralFlow_compLpL_comp_boundaryValueOperator_eq_finsum {ω : Sy
         sigNeg (ω.lagrangianCrossingForm F₁
           ((↑(dysonSeriesLeft (S μ) 1) : X →ₗ[ℝ] X) ∘ₗ F₀.subtype)
           ((↑(deriv (fun ν ↦ dysonSeriesLeft (S ν) 1) μ) : X →ₗ[ℝ] X) ∘ₗ F₀.subtype))) := by
-  obtain ⟨hJ, hJinv⟩ := skew_and_isInvertible_of_symplecticForm hω
+  have hJ := SymplecticForm.inner_apply_left_eq_neg_of_apply_eq_inner hω
+  have hJinv := SymplecticForm.isInvertible_of_apply_eq_inner hω
   have hSμ (μ : ℝ) : Continuous (S μ) := hS.comp (Continuous.prodMk_right μ)
-  have hSymmA (μ : ℝ) : ∀ᵐ t ∂μ₁, ∀ u v : X, ⟪A μ t u, J v⟫ = ⟪J u, A μ t v⟫ :=
-    (hA μ).mono fun t ht u v ↦ by rw [ht]; exact hSymm μ t u v
-  have heqv (μ : ℝ) := equivalent_lagrangianCrossingForm_domainCrossingForm hω hF₀ hF₁ hdim hS
-    hS' hd (hSymm μ) (hA μ) (hA' μ)
-  have hcont : Continuous A := continuous_iff_continuousAt.2 fun μ ↦ (hAd μ).continuousAt
+  have hSymmA (μ : ℝ) (hμ : μ ∈ Icc a b) : ∀ᵐ t ∂μ₁, ∀ u v : X, ⟪A μ t u, J v⟫ = ⟪J u, A μ t v⟫ :=
+    (hA μ).mono fun t ht u v ↦ by rw [ht]; exact hSymm μ hμ t u v
+  have heqv (μ : ℝ) (hμ : μ ∈ Icc a b) := equivalent_lagrangianCrossingForm_domainCrossingForm hω
+    hF₀ hF₁ hdim hS hS' hd (hSymm μ hμ) (hA μ) (hA' μ)
+  have hcont : ContinuousOn A (Icc a b) := fun μ hμ ↦
+    (hAd μ hμ).continuousAt.continuousWithinAt
   have key := domainSpectralFlow_eq_finsum_sigPos_sub_sigNeg_domainCrossingForm
     (ι := valueL F₀ F₁) (A := fun μ ↦ (J.compLpL 2 μ₁).comp (boundaryValueOperator F₀ F₁ (A μ)))
     (A' := fun μ ↦ -(J.compLpL 2 μ₁).comp ((Lp.operatorMultiplication 2 (A' μ)).comp
       (valueL F₀ F₁))) isCompactOperator_valueL hab
-    ((lipschitzWith_compLpL_comp_boundaryValueOperator J).continuous.comp hcont).continuousOn
-    (fun μ _ ↦ inner_compLpL_comp_boundaryValueOperator_valueL hJ hF₀ hF₁ (hSymmA μ))
-    (fun μ _ ↦ exists_isInvertible_smul_valueL_sub_compLpL_comp_boundaryValueOperator hJ hJinv
-      hF₀ hF₁ hdim (hA μ) (hSμ μ) (hSymmA μ))
+    ((lipschitzWith_compLpL_comp_boundaryValueOperator J).continuous.comp_continuousOn hcont)
+    (fun μ hμ ↦ inner_compLpL_comp_boundaryValueOperator_valueL hJ hF₀ hF₁ (hSymmA μ hμ))
+    (fun μ hμ ↦ exists_isInvertible_smul_valueL_sub_compLpL_comp_boundaryValueOperator hJ hJinv
+      hF₀ hF₁ hdim (hA μ) (hSμ μ) (hSymmA μ hμ))
     (ker_compLpL_comp_boundaryValueOperator_eq_bot hJinv hdim (hA a) (hSμ a) ha)
     (ker_compLpL_comp_boundaryValueOperator_eq_bot hJinv hdim (hA b) (hSμ b) hb)
-    (fun μ _ _ ↦ by
+    (fun μ hμ _ ↦ by
       -- The operators depend affinely on `A`, so their difference quotients are controlled by
       -- those of `A`: `‖B ν - B μ - (ν - μ) B'‖ ≤ ‖J‖ ‖ι‖ ‖A ν - A μ - (ν - μ) A'‖`.
       refine hasDerivAt_iff_isLittleO.2 <| IsBigO.trans_isLittleO (IsBigO.of_bound
         (g := fun ν ↦ A ν - A μ - (ν - μ) • A' μ) (‖J‖ * ‖valueL F₀ F₁‖)
-        (Eventually.of_forall fun ν ↦ ?_)) (hasDerivAt_iff_isLittleO.1 (hAd μ))
+        (Eventually.of_forall fun ν ↦ ?_))
+        (hasDerivAt_iff_isLittleO.1 (hAd μ (Ioo_subset_Icc_self hμ)))
       refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun x ↦ ?_
       calc _ = ‖((J.compLpL 2 μ₁).comp (boundaryValueOperator F₀ F₁ (A ν)) -
             (J.compLpL 2 μ₁).comp (boundaryValueOperator F₀ F₁ (A μ + (ν - μ) • A' μ))) x‖ := by
@@ -499,11 +502,13 @@ theorem domainSpectralFlow_compLpL_comp_boundaryValueOperator_eq_finsum {ω : Sy
         _ = _ := by ring)
     fun μ hμ _ ↦ by
       -- Regularity passes along the equivalence of the crossing forms.
-      obtain ⟨i⟩ := heqv μ
+      obtain ⟨i⟩ := heqv μ (Ioo_subset_Icc_self hμ)
       rw [QuadraticMap.nondegenerate_iff_radical_eq_bot, ← i.map_radical,
         QuadraticMap.nondegenerate_iff_radical_eq_bot.1 (hreg μ hμ), Submodule.map_bot]
   rw [key]
-  exact finsum_mem_congr rfl fun μ _ ↦ by rw [← (heqv μ).sigPos_eq, ← (heqv μ).sigNeg_eq]
+  exact finsum_mem_congr rfl fun μ hμ ↦ by
+    have h := heqv μ (Ioo_subset_Icc_self hμ)
+    rw [← h.sigPos_eq, ← h.sigNeg_eq]
 
 end PathSobolev
 
