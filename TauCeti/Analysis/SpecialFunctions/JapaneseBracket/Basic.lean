@@ -52,6 +52,8 @@ partial logarithmic series, and bounds its distance to the logarithm by a harmon
 
 * `TauCeti.integrable_rpow_neg_sq_add_norm_sq`: the rescaled bracket
   `x ↦ (c ^ 2 + ‖x‖ ^ 2) ^ (-r / 2)`, `c ≠ 0`, is integrable for every additive Haar measure.
+* `TauCeti.integrable_one_add_norm_sq_rpow_sub`: the weight `x ↦ (1 + ‖x‖ ^ 2) ^ ((m - N) / 2)`
+  is integrable when `m + d < N`, for every additive Haar measure.
 * `TauCeti.integrable_add_norm_rpow_neg`, `TauCeti.integral_add_norm_rpow_neg`: integrability
   and rescaling of the shifted power `x ↦ (T + ‖x‖) ^ (-q)`, for every additive Haar measure.
 * `TauCeti.norm_integral_le_max_mul_rpow_sub_mul_integral`: on a space of dimension `d < q`, an
@@ -112,6 +114,16 @@ theorem integrable_rpow_neg_sq_add_norm_sq (μ : Measure V) [μ.IsAddHaarMeasure
   beta_reduce
   rw [← Real.mul_rpow (by positivity) (by positivity), norm_smul, mul_pow, norm_inv,
     Real.norm_eq_abs, inv_pow, sq_abs, mul_add, mul_one, mul_inv_cancel_left₀ hc2]
+
+/-- The weight `x ↦ (1 + ‖x‖ ^ 2) ^ ((m - N) / 2)` is integrable on a finite-dimensional real
+normed space of dimension `d` when `m + d < N`, for every additive Haar measure. This is Mathlib's
+`integrable_rpow_neg_one_add_norm_sq` with the exponent `r = N - m`. -/
+theorem integrable_one_add_norm_sq_rpow_sub (μ : Measure V) [μ.IsAddHaarMeasure] (m N : ℝ)
+    (hNm : m + finrank ℝ V < N) :
+    Integrable (fun x : V ↦ (1 + ‖x‖ ^ 2) ^ ((m - N) / 2)) μ := by
+  have hr : (finrank ℝ V : ℝ) < N - m := by linarith
+  simpa only [show -(N - m) / 2 = (m - N) / 2 by ring] using
+    integrable_rpow_neg_one_add_norm_sq (μ := μ) hr
 
 /-- The shifted power `x ↦ (T + ‖x‖) ^ (-q)` with `T > 0` is integrable on a finite-dimensional
 real normed space of dimension `d < q`, for every additive Haar measure. For `T = 1` this is

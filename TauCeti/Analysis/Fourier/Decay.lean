@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.Analysis.Complex.CauchyIntegral
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 
+import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
 import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Fourier.FourierCoeffOn
@@ -58,6 +60,11 @@ strip around the real axis has exponentially decaying Fourier coefficients, by C
   frequency is the Fourier transform `𝓕 f ((2π)⁻¹ ξ)`.
 * `TauCeti.integrable_exp_neg_inner_smul`: multiplying an integrable function by the phase
   `exp(-i ⟪v, ξ⟫)` keeps it integrable.
+* `TauCeti.norm_exp_neg_inner_mul_I` and `TauCeti.hasLineDerivAt_exp_neg_inner_mul_I`: the phase
+  `exp(-i ⟪v, ξ⟫)` has norm `1`, and its derivative along `w` is `-i ⟪w, ξ⟫ exp(-i ⟪v, ξ⟫)`.
+* `TauCeti.integral_exp_smul_eq_of_hasLineDerivAt`: integration by parts against the phase, if
+  `g'` is the derivative of `g` along `w`, then
+  `∫ exp(-i ⟪v, ξ⟫) g' v dv = i ⟪w, ξ⟫ ∫ exp(-i ⟪v, ξ⟫) g v dv`.
 * `TauCeti.exists_abs_pow_mul_norm_fourierCoeff_le`: if `f : AddCircle T → ℂ` is `C^k` as a
   periodic function on `ℝ`, then `|n| ^ k * ‖fourierCoeff f n‖ ≤ C` for some `C`.
 * `TauCeti.summable_fourierCoeff_of_contDiff`: a `C²` function on the circle has summable Fourier
@@ -254,6 +261,55 @@ theorem integrable_exp_neg_inner_smul (hf : Integrable f) (ξ : V) :
   hf.norm.mono' ((by fun_prop : Continuous fun v : V ↦
     Complex.exp (-(⟪v, ξ⟫ * Complex.I))).aestronglyMeasurable.smul hf.aestronglyMeasurable)
     (ae_of_all _ fun v ↦ by simp [norm_smul, Complex.norm_exp])
+
+omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] in
+open scoped RealInnerProductSpace in
+/-- The phase factor `exp(-i ⟪v, ξ⟫)` has norm `1`. -/
+theorem norm_exp_neg_inner_mul_I (v ξ : V) : ‖Complex.exp (-(⟪v, ξ⟫ * Complex.I))‖ = 1 := by
+  rw [Complex.norm_exp]
+  simp
+
+omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] in
+open scoped RealInnerProductSpace in
+/-- The phase `v ↦ exp(-i ⟪v, ξ⟫)` has derivative `-i ⟪w, ξ⟫ exp(-i ⟪v, ξ⟫)` along `w`. -/
+theorem hasLineDerivAt_exp_neg_inner_mul_I (v ξ w : V) :
+    HasLineDerivAt ℝ (fun v : V ↦ Complex.exp (-(⟪v, ξ⟫ * Complex.I)))
+      (-(⟪w, ξ⟫ * Complex.I) * Complex.exp (-(⟪v, ξ⟫ * Complex.I))) v w := by
+  have h : HasDerivAt (fun t : ℝ ↦ -((⟪v, ξ⟫ : ℂ) * Complex.I) + (t : ℂ) * -(⟪w, ξ⟫ * Complex.I))
+      (-(⟪w, ξ⟫ * Complex.I)) 0 := by
+    simpa using ((hasDerivAt_id (0 : ℝ)).ofReal_comp.mul_const (-((⟪w, ξ⟫ : ℂ) * Complex.I))
+      ).const_add (-((⟪v, ξ⟫ : ℂ) * Complex.I))
+  have hfun : (fun t : ℝ ↦ Complex.exp (-(⟪v + t • w, ξ⟫ * Complex.I))) =
+      fun t : ℝ ↦ Complex.exp (-((⟪v, ξ⟫ : ℂ) * Complex.I) + (t : ℂ) * -(⟪w, ξ⟫ * Complex.I)) := by
+    ext t
+    rw [inner_add_left, real_inner_smul_left]
+    push_cast
+    ring_nf
+  rw [HasLineDerivAt, hfun]
+  convert h.cexp using 1
+  simp [mul_comm]
+
+open MeasureTheory in
+open scoped RealInnerProductSpace in
+/-- **Integration by parts against the phase.** If `g'` is the derivative of `g` along `w`, and
+`g` and `g'` are integrable, then
+`∫ exp(-i ⟪v, ξ⟫) g'(v) dv = i ⟪w, ξ⟫ ∫ exp(-i ⟪v, ξ⟫) g(v) dv`. -/
+theorem integral_exp_smul_eq_of_hasLineDerivAt {g g' : V → E} {w : V} (hg : Integrable g)
+    (hg' : Integrable g') (hgd : ∀ v, HasLineDerivAt ℝ g (g' v) v w) (ξ : V) :
+    ∫ v, Complex.exp (-(⟪v, ξ⟫ * Complex.I)) • g' v =
+      (⟪w, ξ⟫ * Complex.I) • ∫ v, Complex.exp (-(⟪v, ξ⟫ * Complex.I)) • g v := by
+  have h := integral_bilinear_hasLineDerivAt_right_eq_neg_left_of_integrable
+    (B := ContinuousLinearMap.lsmul ℝ ℂ) (μ := volume)
+    (f := fun v : V ↦ Complex.exp (-(⟪v, ξ⟫ * Complex.I)))
+    (f' := fun v ↦ -(⟪w, ξ⟫ * Complex.I) * Complex.exp (-(⟪v, ξ⟫ * Complex.I)))
+    (g := g) (g' := g')
+    (by simpa only [ContinuousLinearMap.lsmul_apply, mul_smul, Pi.smul_def] using
+      (integrable_exp_neg_inner_smul hg ξ).smul (-(⟪w, ξ⟫ * Complex.I) : ℂ))
+    (by simpa only [ContinuousLinearMap.lsmul_apply] using integrable_exp_neg_inner_smul hg' ξ)
+    (by simpa only [ContinuousLinearMap.lsmul_apply] using integrable_exp_neg_inner_smul hg ξ)
+    (fun v _ ↦ hasLineDerivAt_exp_neg_inner_mul_I v ξ w) (fun v _ ↦ hgd v)
+  simp only [ContinuousLinearMap.lsmul_apply, mul_smul, integral_smul] at h
+  rw [h, neg_smul, neg_neg]
 
 section Circle
 

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 public import TauCeti.Analysis.Pseudodifferential.Quantization
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
 import TauCeti.Analysis.Fourier.Decay
+import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Basic
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 
 /-!
@@ -100,12 +101,6 @@ theorem oscillatoryIntegral_smul (c : ℂ) (b : E × E → W) :
     oscillatoryIntegral (c • b) = c • oscillatoryIntegral b := by
   simp only [oscillatoryIntegral_def, Pi.smul_apply, smul_comm _ c, integral_smul]
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The phase factor `exp(-i ⟪y, ξ⟫)` has norm `1`. -/
-theorem norm_exp_neg_inner_mul_I (y ξ : E) : ‖Complex.exp (-(⟪y, ξ⟫ * Complex.I))‖ = 1 := by
-  rw [Complex.norm_exp]
-  simp
-
 /-- The oscillatory integral is additive on amplitudes whose position slices are integrable and
 whose position integrals are integrable in the frequency. -/
 theorem oscillatoryIntegral_add {b b' : E × E → W} (hb : ∀ ξ, Integrable fun y ↦ b (y, ξ))
@@ -160,13 +155,6 @@ theorem norm_integral_exp_smul_le
     _ ≤ 2 ^ N * (C * w ^ (m / 2) + C * w ^ (m / 2)) := by gcongr
     _ = 2 ^ (N + 1) * C * w ^ (m / 2) := by ring
 
-/-- The frequency weight `⟨ξ⟩ ^ (m - N)` is integrable when `N > m + dim E`. -/
-theorem integrable_one_add_norm_sq_rpow_sub (hNm : m + finrank ℝ E < N) :
-    Integrable fun ξ : E ↦ (1 + ‖ξ‖ ^ 2) ^ ((m - N) / 2) := by
-  have hr : (finrank ℝ E : ℝ) < N - m := by linarith
-  simpa only [show -((N : ℝ) - m) / 2 = (m - N) / 2 by ring] using
-    integrable_rpow_neg_one_add_norm_sq (E := E) (μ := volume) hr
-
 /-- The integrand of the position integral is a.e. strongly measurable on the product. -/
 theorem aestronglyMeasurable_exp_smul (hb : AEStronglyMeasurable b) :
     AEStronglyMeasurable (fun p : E × E ↦ Complex.exp (-(⟪p.1, p.2⟫ * Complex.I)) • b p) :=
@@ -191,7 +179,7 @@ theorem integrable_integral_exp_smul (hb : AEStronglyMeasurable b)
     (hN : ∀ ξ, ∫ y, ‖iteratedFDeriv ℝ N (fun y ↦ b (y, ξ)) y‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ (m / 2))
     (hNm : m + finrank ℝ E < N) :
     Integrable fun ξ ↦ ∫ y, Complex.exp (-(⟪y, ξ⟫ * Complex.I)) • b (y, ξ) := by
-  exact ((integrable_one_add_norm_sq_rpow_sub hNm).const_mul (2 ^ (N + 1) * C)).mono'
+  exact ((integrable_one_add_norm_sq_rpow_sub volume m N hNm).const_mul (2 ^ (N + 1) * C)).mono'
     (aestronglyMeasurable_integral_exp_smul hb)
     (ae_of_all _ (norm_integral_exp_smul_le hdiff hint h₀ hN))
 
@@ -206,7 +194,8 @@ theorem norm_oscillatoryIntegral_le
     (hNm : m + finrank ℝ E < N) :
     ‖oscillatoryIntegral b‖ ≤ 2 ^ (N + 1) * C * ∫ ξ : E, (1 + ‖ξ‖ ^ 2) ^ ((m - N) / 2) := by
   rw [oscillatoryIntegral_def, ← integral_const_mul]
-  exact norm_integral_le_of_norm_le ((integrable_one_add_norm_sq_rpow_sub hNm).const_mul _)
+  exact norm_integral_le_of_norm_le
+    ((integrable_one_add_norm_sq_rpow_sub volume m N hNm).const_mul _)
     (ae_of_all _ (norm_integral_exp_smul_le hdiff hint h₀ hN))
 
 variable {χ : E → ℂ}

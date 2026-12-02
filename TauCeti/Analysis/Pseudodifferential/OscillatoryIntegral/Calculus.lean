@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
 import TauCeti.Analysis.Fourier.Decay
+import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Basic
 
 /-!
 # Differentiation and pairing rules for oscillatory integrals
@@ -30,8 +31,8 @@ cutoff. This file proves the calculus rules with which oscillatory integrals are
   position is multiplication by the frequency; iterated, it trades position derivatives of the
   amplitude for powers of the frequency. The identity holds slice by slice in the frequency, by
   integration by parts against the phase, whose derivative along `v` is
-  `-i ⟪v, ξ⟫ exp(-i ⟪y, ξ⟫)` (`TauCeti.hasLineDerivAt_exp_neg_inner_mul_I`,
-  `TauCeti.integral_exp_smul_eq_of_hasLineDerivAt`).
+  `-i ⟪v, ξ⟫ exp(-i ⟪y, ξ⟫)` (`TauCeti.hasLineDerivAt_exp_neg_inner_mul_I` and
+  `TauCeti.integral_exp_smul_eq_of_hasLineDerivAt`, in `TauCeti.Analysis.Fourier.Decay`).
 * **Integration by parts in the frequency.** If `b'` is the derivative of `b` in the frequency
   along `v`, then `I(b') = I(i ⟪y, v⟫ b)` (`TauCeti.oscillatoryIntegral_eq_of_hasLineDerivAt_snd`):
   a derivative of the amplitude in the frequency is multiplication by the position. Here neither
@@ -61,8 +62,7 @@ integral is at most `2 ^ (N + 1) C ⟨ξ⟩ ^ (m - N)`, integrable in the freque
 
 ## Main results
 
-* `TauCeti.integral_exp_smul_eq_of_hasLineDerivAt` and
-  `TauCeti.oscillatoryIntegral_eq_of_hasLineDerivAt_fst`: integration by parts in the position.
+* `TauCeti.oscillatoryIntegral_eq_of_hasLineDerivAt_fst`: integration by parts in the position.
 * `TauCeti.oscillatoryIntegral_eq_of_hasLineDerivAt_snd`: integration by parts in the frequency.
 * `TauCeti.integral_oscillatoryIntegral`: integrating the oscillatory integral in a parameter.
 * `TauCeti.hasFDerivAt_oscillatoryIntegral`: differentiating it in a parameter.
@@ -86,45 +86,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [MeasurableSpace E] [BorelSpace E] {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W]
 
 /-! ### Integration by parts in the position -/
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The phase `y ↦ exp(-i ⟪y, ξ⟫)` has derivative `-i ⟪v, ξ⟫ exp(-i ⟪y, ξ⟫)` along `v`. -/
-theorem hasLineDerivAt_exp_neg_inner_mul_I (y ξ v : E) :
-    HasLineDerivAt ℝ (fun y : E ↦ Complex.exp (-(⟪y, ξ⟫ * Complex.I)))
-      (-(⟪v, ξ⟫ * Complex.I) * Complex.exp (-(⟪y, ξ⟫ * Complex.I))) y v := by
-  have h : HasDerivAt (fun t : ℝ ↦ -((⟪y, ξ⟫ : ℂ) * Complex.I) + (t : ℂ) * -(⟪v, ξ⟫ * Complex.I))
-      (-(⟪v, ξ⟫ * Complex.I)) 0 := by
-    simpa using ((hasDerivAt_id (0 : ℝ)).ofReal_comp.mul_const (-((⟪v, ξ⟫ : ℂ) * Complex.I))
-      ).const_add (-((⟪y, ξ⟫ : ℂ) * Complex.I))
-  have hfun : (fun t : ℝ ↦ Complex.exp (-(⟪y + t • v, ξ⟫ * Complex.I))) =
-      fun t : ℝ ↦ Complex.exp (-((⟪y, ξ⟫ : ℂ) * Complex.I) + (t : ℂ) * -(⟪v, ξ⟫ * Complex.I)) := by
-    ext t
-    rw [inner_add_left, real_inner_smul_left]
-    push_cast
-    ring_nf
-  rw [HasLineDerivAt, hfun]
-  convert h.cexp using 1
-  simp [mul_comm]
-
-/-- **Integration by parts against the phase.** If `g'` is the derivative of `g` along `v`, and
-`g` and `g'` are integrable, then
-`∫ exp(-i ⟪y, ξ⟫) g'(y) dy = i ⟪v, ξ⟫ ∫ exp(-i ⟪y, ξ⟫) g(y) dy`. -/
-theorem integral_exp_smul_eq_of_hasLineDerivAt {g g' : E → W} {v : E} (hg : Integrable g)
-    (hg' : Integrable g') (hgd : ∀ y, HasLineDerivAt ℝ g (g' y) y v) (ξ : E) :
-    ∫ y, Complex.exp (-(⟪y, ξ⟫ * Complex.I)) • g' y =
-      (⟪v, ξ⟫ * Complex.I) • ∫ y, Complex.exp (-(⟪y, ξ⟫ * Complex.I)) • g y := by
-  have h := integral_bilinear_hasLineDerivAt_right_eq_neg_left_of_integrable
-    (B := ContinuousLinearMap.lsmul ℝ ℂ) (μ := volume)
-    (f := fun y : E ↦ Complex.exp (-(⟪y, ξ⟫ * Complex.I)))
-    (f' := fun y ↦ -(⟪v, ξ⟫ * Complex.I) * Complex.exp (-(⟪y, ξ⟫ * Complex.I)))
-    (g := g) (g' := g')
-    (by simpa only [ContinuousLinearMap.lsmul_apply, mul_smul, Pi.smul_def] using
-      (integrable_exp_neg_inner_smul hg ξ).smul (-(⟪v, ξ⟫ * Complex.I) : ℂ))
-    (by simpa only [ContinuousLinearMap.lsmul_apply] using integrable_exp_neg_inner_smul hg' ξ)
-    (by simpa only [ContinuousLinearMap.lsmul_apply] using integrable_exp_neg_inner_smul hg ξ)
-    (fun y _ ↦ hasLineDerivAt_exp_neg_inner_mul_I y ξ v) (fun y _ ↦ hgd y)
-  simp only [ContinuousLinearMap.lsmul_apply, mul_smul, integral_smul] at h
-  rw [h, neg_smul, neg_neg]
 
 /-- **Integration by parts in the position for oscillatory integrals.** If `b'(·, ξ)` is the
 derivative of `b(·, ξ)` along `v` for every frequency `ξ`, and the position slices of `b` and `b'`
@@ -180,7 +141,7 @@ theorem integral_oscillatoryIntegral (hb : StronglyMeasurable (Function.uncurry 
   have hG : Integrable (Function.uncurry fun x ξ ↦
       ∫ y, Complex.exp (-(⟪y, ξ⟫ * Complex.I)) • b x (y, ξ)) (μ.prod volume) := by
     refine (((hc.const_mul (2 ^ (N + 1))).mul_prod
-      (integrable_one_add_norm_sq_rpow_sub hNm))).mono'
+      (integrable_one_add_norm_sq_rpow_sub volume m N hNm))).mono'
       (hK.integral_prod_right' (ν := volume)).aestronglyMeasurable (ae_of_all _ fun q ↦ ?_)
     simpa only [Function.uncurry, mul_assoc] using
       norm_integral_exp_smul_le (hdiff q.1) (hint q.1) (h₀ q.1) (hN q.1) q.2
@@ -268,7 +229,7 @@ theorem hasFDerivAt_oscillatoryIntegral (hr : 0 < r)
     (aestronglyMeasurable_integral_exp_smul hb')
     (ae_of_all _ fun ξ x hx ↦ norm_integral_exp_smul_le (hdiff' x hx) (hint' x hx) (h₀' x hx)
       (hN' x hx) ξ)
-    ((integrable_one_add_norm_sq_rpow_sub hNm).const_mul _)
+    ((integrable_one_add_norm_sq_rpow_sub volume m N hNm).const_mul _)
     (ae_of_all _ fun ξ x hx ↦ hinner ξ x hx)
 
 end Parameter
