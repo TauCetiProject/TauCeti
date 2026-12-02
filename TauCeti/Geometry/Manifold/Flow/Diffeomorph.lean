@@ -112,3 +112,39 @@ theorem apply_flowOf (hY : CMDiff 1 (fun y ↦ (⟨y, Y y⟩ : TangentBundle I' 
       mt mem_flowDomain.mpr ht
 
 end Diffeomorph
+
+namespace Diffeomorph
+
+open TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M]
+  [BoundarylessManifold I M] [IsManifold I ∞ M]
+
+/-- Pulling back a compactly supported smooth field transports its time-one reachability witness
+ along a smooth self-diffeomorphism. -/
+theorem transport_flowOf_one_eq [CompleteSpace E] {x z : M}
+    (e : M ≃ₘ^∞⟮I, I⟯ M)
+    (hz : ∃ v : (p : M) → TangentSpace I p,
+      ContMDiff I I.tangent ∞ (fun p ↦ (⟨p, v p⟩ : TangentBundle I M)) ∧
+        (∃ K : Set M, IsCompact K ∧ ∀ p ∉ K, v p = 0) ∧ flowOf v 1 x = z) :
+    ∃ v : (p : M) → TangentSpace I p,
+      ContMDiff I I.tangent ∞ (fun p ↦ (⟨p, v p⟩ : TangentBundle I M)) ∧
+        (∃ K : Set M, IsCompact K ∧ ∀ p ∉ K, v p = 0) ∧ flowOf v 1 (e.symm x) = e.symm z := by
+  obtain ⟨v, hv, ⟨K, hK, hvK⟩, hz⟩ := hz
+  let w := VectorField.mpullback I I e v
+  have hInv (p : M) : (mfderiv I I e p).IsInvertible := e.isInvertible_mfderiv (by simp)
+  have hw : ContMDiff I I.tangent ∞ (fun p ↦ (⟨p, w p⟩ : TangentBundle I M)) :=
+    hv.mpullback_vectorField e.contMDiff hInv (by simp)
+  have hwK : ∀ p ∉ e.symm '' K, w p = 0 := by
+    intro p hp
+    have hpK : e p ∉ K := fun h ↦ hp ⟨e p, h, e.symm_apply_apply p⟩
+    simp only [w, VectorField.mpullback_apply, hvK _ hpK, map_zero]
+  have hrel (p : M) : mfderiv I I e p (w p) = v (e p) := (hInv p).self_apply_inverse _
+  have hf : e (flowOf w 1 (e.symm x)) = e (e.symm z) := by
+    rw [e.apply_flowOf (by simp) (hv.of_le (by simp)) hrel, e.apply_symm_apply,
+      e.apply_symm_apply, hz]
+  exact ⟨w, hw, ⟨_, hK.image e.symm.continuous, hwK⟩, e.injective hf⟩
+
+end Diffeomorph
