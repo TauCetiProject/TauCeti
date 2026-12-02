@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Basic
 public import TauCeti.Analysis.Normed.Interpolation.RealMethod.Basic
+import TauCeti.Topology.Algebra.Module.Equiv.SMul
 
 /-!
 # Interpolation of a compatible couple with rescaled endpoints
@@ -23,8 +24,9 @@ methods are homogeneous of the expected degrees in `(a, b)`:
   (`CompatibleCouple.ComplexMethodSpace.norm_rescaleEquiv`,
   `CompatibleCouple.kMethodENorm_rescale`, `CompatibleCouple.KMethodSpace.norm_rescaleEquiv`).
 
-For the couple `(X, X)` the complex method returns the norm of `X`, so the norm of `[X, b X]_θ`
-is `‖b‖ ^ θ` times the norm of `X` (`CompatibleCouple.ComplexMethodSpace.norm_rescale_refl`).
+For the couple `(X, X)` the complex method returns the norm of `X`, so an element of `[X, b X]_θ`
+has norm `‖b‖ ^ θ` times the norm of its image in `X`
+(`CompatibleCouple.ComplexMethodSpace.norm_rescale_refl`).
 Doubling the norm of the second endpoint thus multiplies the interpolation norm by `2 ^ θ`, the
 exponent being the weight `θ` of the second endpoint; the real method has the same factor in front
 of `c_{θ,q}` (`CompatibleCouple.kMethodENorm_rescale_refl`).
@@ -162,11 +164,6 @@ variable {X₀ X₁ V : Type*}
   [AddCommGroup V] [Module ℂ V] [TopologicalSpace V] [ContinuousAdd V] [T1Space V]
   {C : CompatibleCouple ℂ X₀ X₁ V} {a b : ℂ} (ha : a ≠ 0) (hb : b ≠ 0)
 
-/-- The inverse of multiplication by the unit `Units.mk0 a ha` is multiplication by `a⁻¹`. -/
-private theorem smulLeft_mk0_symm_apply {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
-    (x : X) : (ContinuousLinearEquiv.smulLeft (R₁ := ℂ) (Units.mk0 a ha)).symm x = a⁻¹ • x :=
-  (ContinuousLinearEquiv.symm_apply_eq _).2 (by simp [Units.smul_mk0, ha])
-
 variable (θ : ℝ)
 
 /-- The isomorphism `[X₀, X₁]_θ ≃L[ℂ] [a X₀, b X₁]_θ`, lying over `rescaleSumEquiv`
@@ -177,7 +174,7 @@ def rescaleEquiv : C.ComplexMethodSpace θ ≃L[ℂ] (C.rescale ha hb).ComplexMe
     (ContinuousLinearEquiv.smulLeft (Units.mk0 b hb))
     (fun x => by simpa [Units.smul_mk0] using C.rescale_fstToSum_smul_interFst ha hb x)
     (fun y => by
-      simpa [smulLeft_mk0_symm_apply ha, smulLeft_mk0_symm_apply hb] using
+      simpa [Units.smul_def] using
         C.fstToSum_inv_smul_interFst_rescale ha hb y)
 
 variable {θ}
@@ -197,8 +194,8 @@ theorem toSum_rescaleEquiv_symm (v : (C.rescale ha hb).ComplexMethodSpace θ) :
   rw [rescaleEquiv, toSum_mapEquiv_symm]
   exact DFunLike.congr_fun ((C.rescale ha hb).sumLift_unique _ _ _
     (f := ((C.rescaleSumEquiv ha hb).symm : (C.rescale ha hb).SumSpace →L[ℂ] C.SumSpace))
-    (ContinuousLinearMap.ext fun x => by simp [smulLeft_mk0_symm_apply ha])
-    (ContinuousLinearMap.ext fun x => by simp [smulLeft_mk0_symm_apply hb])).symm (toSum v)
+    (ContinuousLinearMap.ext fun x => by simp [Units.smul_def])
+    (ContinuousLinearMap.ext fun x => by simp [Units.smul_def])).symm (toSum v)
 
 /-- The isomorphism `[X₀, X₁]_θ ≃L[ℂ] [a X₀, b X₁]_θ` multiplies norms by
 `‖a‖ ^ (1 - θ) * ‖b‖ ^ θ`. -/
@@ -220,15 +217,16 @@ theorem norm_rescaleEquiv (u : C.ComplexMethodSpace θ) :
       ← Real.inv_rpow hb'.le]
     -- the inverses of the multiplications by `a` and `b` multiply norms by `‖a‖⁻¹` and `‖b‖⁻¹`
     exact norm_map_le _ _ _ hθ (inv_pos.2 ha').le (inv_pos.2 hb').le
-      (fun x => by simp [smulLeft_mk0_symm_apply ha, norm_smul])
-      (fun x => by simp [smulLeft_mk0_symm_apply hb, norm_smul]) _
+      (fun x => by simp [Units.smul_def, norm_smul])
+      (fun x => by simp [Units.smul_def, norm_smul]) _
   calc ‖a‖ ^ (1 - θ) * ‖b‖ ^ θ * ‖u‖
       ≤ ‖a‖ ^ (1 - θ) * ‖b‖ ^ θ *
           ((‖a‖ ^ (1 - θ) * ‖b‖ ^ θ)⁻¹ * ‖rescaleEquiv ha hb θ u‖) := by gcongr
     _ = ‖rescaleEquiv ha hb θ u‖ := by rw [← mul_assoc, mul_inv_cancel₀ hA.ne', one_mul]
 
-/-- For the couple `(X, X)`, the norm of `[a X, b X]_θ` is `‖a‖ ^ (1 - θ) * ‖b‖ ^ θ` times the norm
-of `X`. In particular `[X, 2 X]_θ` is `X` with norm multiplied by `2 ^ θ`. -/
+/-- For the couple `(X, X)`, every element `u` of `[a X, b X]_θ` has norm `‖a‖ ^ (1 - θ) * ‖b‖ ^ θ`
+times the norm of its image in `X`. For example, the norm of `u` in `[X, 2 X]_θ` is `2 ^ θ` times
+the norm of its image in `X`. -/
 theorem norm_rescale_refl {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
     (u : ((refl ℂ X).rescale ha hb).ComplexMethodSpace θ) :
     ‖u‖ = ‖a‖ ^ (1 - θ) * ‖b‖ ^ θ * ‖((refl ℂ X).rescale ha hb).sumSpaceEmbed (toSum u)‖ := by
