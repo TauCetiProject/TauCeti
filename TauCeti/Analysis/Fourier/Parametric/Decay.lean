@@ -58,7 +58,7 @@ noncomputable section
 
 open Complex Real SchwartzMap FourierTransform ContDiff MeasureTheory LineDeriv Set
 
-universe u
+universe u v
 
 namespace TauCeti
 
@@ -68,7 +68,7 @@ variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDi
   [MeasurableSpace E] [BorelSpace E]
 
 /-- Amplitude obtained by one integration-by-parts step with direction and scale parameters. -/
-private def ibpAmplitude {T : Type u} (c q : T × E → ℂ) : (T × E × ℂ) × E → ℂ :=
+private def ibpAmplitude {T : Type*} (c q : T × E → ℂ) : (T × E × ℂ) × E → ℂ :=
   fun ((s, v, a), x) ↦
     a * (I * c (s, x) + fderiv ℝ (fun y ↦ c (s, y)) x v) +
       c (s, x) * fderiv ℝ (fun y ↦ q (s, y)) x v
@@ -76,7 +76,7 @@ private def ibpAmplitude {T : Type u} (c q : T × E → ℂ) : (T × E × ℂ) �
 /-- Single integration-by-parts step: multiplying the Fourier transform of
 `c (s, ·) * exp (q (s, ·) / a)` by `‖a‖ * (1 + ‖b‖)` is bounded by the Fourier transform of
 `ibpAmplitude c q ((s, ‖b‖⁻¹ • b, a), ·) * exp (q (s, ·) / a)`. -/
-private theorem norm_mul_one_add_norm_mul_fourier_le {T : Type u} [NormedAddCommGroup T]
+private theorem norm_mul_one_add_norm_mul_fourier_le {T : Type*} [NormedAddCommGroup T]
     [NormedSpace ℝ T] {K : Set E} (hK : IsCompact K) {c q : T × E → ℂ} (hc : ContDiff ℝ ∞ c)
     (hq : ContDiff ℝ ∞ q) {s : T} (h_zero : ∀ x ∉ K, c (s, x) = 0) {a : ℂ} (b : E) :
     (‖a‖ * (1 + ‖b‖)) * ‖𝓕 (fun x : E ↦ c (s, x) * Complex.exp (q (s, x) / a)) b‖ ≤
@@ -121,13 +121,10 @@ private theorem norm_mul_one_add_norm_mul_fourier_le {T : Type u} [NormedAddComm
     _ = ‖𝓕 (fun x : E ↦ ibpAmplitude c q ((s, v, a), x) * Complex.exp (q (s, x) / a)) b‖ := by
       rw [fourier_coe, ← funext h_parts]
 
-/-- **Uniform-in-parameters Fourier decay with complex exponential phase.**
-Let `c, q : T × E → ℂ` be smooth, with `c (s, ·)` vanishing off a compact set `K ⊆ E` for all `s`
-in a compact set `S ⊆ T`. For any compact set `A ⊆ ℂ` and any decay order `M : ℕ`, there exists
-`C ≥ 0` such that for all `b : E`, `s ∈ S`, `a ∈ A`, and every upper bound `D` of
-`‖exp (q (s, ·) / a)‖` on `K`,
-`(‖a‖ * (1 + ‖b‖)) ^ M * ‖𝓕 (fun x ↦ c (s, x) * exp (q (s, x) / a)) b‖ ≤ C * D`. -/
-theorem exists_pow_mul_norm_fourier_exp_div_le {T : Type u} [NormedAddCommGroup T] [NormedSpace ℝ T]
+/-- Universe-coupled induction core for `exists_pow_mul_norm_fourier_exp_div_le`, where the
+parameter space `T` lives in `Type (max u v)` so `T × E × ℂ` stays in the same universe. -/
+private theorem exists_pow_mul_norm_fourier_exp_div_le_aux {T : Type (max u v)}
+    [NormedAddCommGroup T] [NormedSpace ℝ T]
     {S : Set T} (hS : IsCompact S) {A : Set ℂ} (hA : IsCompact A) {K : Set E} (hK : IsCompact K)
     (M : ℕ) {c q : T × E → ℂ} (hc : ContDiff ℝ ∞ c) (hq : ContDiff ℝ ∞ q)
     (h_zero : ∀ s ∈ S, ∀ x ∉ K, c (s, x) = 0) :
@@ -174,6 +171,32 @@ theorem exists_pow_mul_norm_fourier_exp_div_le {T : Type u} [NormedAddCommGroup 
           ‖𝓕 (fun x ↦ c' ((s, ‖b‖⁻¹ • b, a), x) * Complex.exp (q (s, x) / a)) b‖ := by
         gcongr; exact norm_mul_one_add_norm_mul_fourier_le hK hc hq (h_zero s hs) b
       _ ≤ C * D := hC b (s, ‖b‖⁻¹ • b, a) ⟨hs, hv, ha⟩ a ha D hD
+
+/-- **Uniform-in-parameters Fourier decay with complex exponential phase.**
+Let `c, q : T × E → ℂ` be smooth, with `c (s, ·)` vanishing off a compact set `K ⊆ E` for all `s`
+in a compact set `S ⊆ T`. For any compact set `A ⊆ ℂ` and any decay order `M : ℕ`, there exists
+`C ≥ 0` such that for all `b : E`, `s ∈ S`, `a ∈ A`, and every upper bound `D` of
+`‖exp (q (s, ·) / a)‖` on `K`,
+`(‖a‖ * (1 + ‖b‖)) ^ M * ‖𝓕 (fun x ↦ c (s, x) * exp (q (s, x) / a)) b‖ ≤ C * D`. -/
+theorem exists_pow_mul_norm_fourier_exp_div_le {T : Type v} [NormedAddCommGroup T] [NormedSpace ℝ T]
+    {S : Set T} (hS : IsCompact S) {A : Set ℂ} (hA : IsCompact A) {K : Set E} (hK : IsCompact K)
+    (M : ℕ) {c q : T × E → ℂ} (hc : ContDiff ℝ ∞ c) (hq : ContDiff ℝ ∞ q)
+    (h_zero : ∀ s ∈ S, ∀ x ∉ K, c (s, x) = 0) :
+    ∃ C ≥ 0, ∀ (b : E), ∀ s ∈ S, ∀ a ∈ A, ∀ D : ℝ,
+      (∀ x ∈ K, ‖Complex.exp (q (s, x) / a)‖ ≤ D) →
+      (‖a‖ * (1 + ‖b‖)) ^ M *
+        ‖𝓕 (fun x : E ↦ c (s, x) * Complex.exp (q (s, x) / a)) b‖ ≤ C * D := by
+  let down : ULift.{u} T →L[ℝ] T :=
+    { toFun := ULift.down
+      map_add' _ _ := rfl
+      map_smul' _ _ := rfl
+      cont := continuous_uliftDown }
+  have hproj : ContDiff ℝ ∞ (fun p : ULift.{u} T × E ↦ (p.1.down, p.2)) :=
+    (down.contDiff.comp contDiff_fst).prodMk contDiff_snd
+  obtain ⟨C, hC_nonneg, hC⟩ := exists_pow_mul_norm_fourier_exp_div_le_aux (E := E)
+    (T := ULift.{u} T) (hS.image continuous_uliftUp) hA hK M (hc.comp hproj) (hq.comp hproj)
+    (by rintro _ ⟨s, hs, rfl⟩ x hx; exact h_zero s hs x hx)
+  exact ⟨C, hC_nonneg, fun b s hs a ha D hD ↦ hC b ⟨s⟩ ⟨s, hs, rfl⟩ a ha D hD⟩
 
 end ParametricDecay
 
