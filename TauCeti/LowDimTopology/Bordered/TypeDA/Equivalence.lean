@@ -539,6 +539,9 @@ noncomputable def compConeHom : TypeDAHom f.cone (id P'' hι hdι).cone where
         compConeCoeff_apply, Matrix.sum_apply, Matrix.fromBlocks_multiply,
         Matrix.fromBlocks_map] using congrFun (congrFun h₂ i) j
 
+/-- The coefficient matrices of `fromBlocks (g ∘ f) 0 0 g` are
+`fromBlocks (g ∘ f)ₙ(a) 0 0 gₙ(a)`. -/
+@[simp]
 theorem compConeHom_coeff_apply (n : ℕ) (a : Fin n → A) :
     (compConeHom hdB hι hdι g f).coeff n a =
       Matrix.fromBlocks ((g.comp f hdB).coeff n a) 0 0 (g.coeff n a) :=
@@ -552,7 +555,7 @@ theorem exists_forall_ge_compConeHom_coeff_eq_zero (hf : ∃ K, ∀ k, K ≤ k �
   let ⟨K₁, h₁⟩ := exists_forall_ge_comp_coeff_eq_zero hdB hf hg
   let ⟨K₂, h₂⟩ := hg
   ⟨K₁ + K₂, fun k hk => MultilinearMap.ext fun a => by
-    simp [compConeHom_coeff_apply, h₁ k (by omega), h₂ k (by omega)]⟩
+    simp [h₁ k (by omega), h₂ k (by omega)]⟩
 
 end CompCone
 

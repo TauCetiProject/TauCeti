@@ -258,7 +258,7 @@ private theorem boxTypeDA_compConeHom_coeff_inl_inl
   obtain ⟨K, hK⟩ := exists_forall_ge_and hΨ hgf
   rw [boxTypeDA_coeff_eq_sum Q hdB hc hci _ hΨ fun k hk => (hK k hk).1,
     boxTypeDA_coeff_eq_sum Q hdB hP hP'' _ _ fun k hk => (hK k hk).2]
-  simp [compConeHom_coeff_apply]
+  simp
 
 /-- The block of `fromBlocks (g ∘ f) 0 0 g ⊠ Q` between the generators of `P' ⊠ Q` and the second
 copy of those of `P'' ⊠ Q` is `g ⊠ Q`. -/
@@ -274,7 +274,7 @@ private theorem boxTypeDA_compConeHom_coeff_inr_inr
   obtain ⟨K, hK⟩ := exists_forall_ge_and hΨ hg
   rw [boxTypeDA_coeff_eq_sum Q hdB hc hci _ hΨ fun k hk => (hK k hk).1,
     boxTypeDA_coeff_eq_sum Q hdB hP' hP'' _ _ fun k hk => (hK k hk).2]
-  simp [compConeHom_coeff_apply]
+  simp
 
 /-- The block of `fromBlocks (g ∘ f) 0 0 g ⊠ Q` from the generators of `P ⊠ Q` to the second copy of
 those of `P'' ⊠ Q` vanishes. -/
@@ -289,7 +289,7 @@ private theorem boxTypeDA_compConeHom_coeff_inl_inr
       0 := by
   have ⟨K, hK⟩ := hΨ
   rw [boxTypeDA_coeff_eq_sum Q hdB hc hci _ hΨ hK]
-  simp [compConeHom_coeff_apply]
+  simp
 
 include hι hdι in
 /-- **Composites go to composites**: `(g ∘ f) ⊠ Q = (g ⊠ Q) ∘ (f ⊠ Q)` for homomorphisms
