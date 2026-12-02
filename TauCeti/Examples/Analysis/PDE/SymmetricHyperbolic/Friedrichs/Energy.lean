@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.Analysis.PDE.SymmetricHyperbolic.FriedrichsEnergy
+import TauCeti.Analysis.PDE.SymmetricHyperbolic.Friedrichs.Energy
 
 /-!
 # Checks for the one-step energy inequality

@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import TauCeti.LinearAlgebra.Matrix.Block
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Linarith
 
 /-!
 # Positive-semidefinite matrix algebra
@@ -27,11 +29,15 @@ but do not depend on Tau Ceti's positive-definite-function theory.
 The positive-weights inequality bounds the dot-product square of the weighted vector sum
 by the sum of the weighted quadratic forms. Its real case is used in Friedrichs’
 stability theorem (P. D. Lax,
-*Hyperbolic Partial Differential Equations*, 2006, Theorem 8.1, p. 85).
+*Hyperbolic Partial Differential Equations*, 2006, Theorem 8.1, p. 85), with the weights
+`(2n)⁻¹ ± (μ/2) A`, which are positive semidefinite for symmetric `A` with
+`n μ |⟪A ξ, ξ⟫| ≤ |ξ|²`.
 
 ## Main declarations
 
 * `TauCeti.star_sum_mulVec_dotProduct_self_le`: the positive-weights inequality.
+* `TauCeti.posSemidef_inv_two_mul_smul_one_add_smul`: the CFL weights `(2n)⁻¹ + (μ/2) A` are
+  positive semidefinite.
 * `Matrix.posSemidef_vecMulVec_self`: the outer product `vecMulVec a a` over a ring with trivial
   star.
 * `TauCeti.posSemidef_const_one` and `TauCeti.posSemidef_const_of_nonneg`: constant matrices.
@@ -406,5 +412,26 @@ theorem star_sum_mulVec_dotProduct_self_le {I d R : Type*} [Fintype d] [Decidabl
     simp only [star_sub, mulVec_sub, sub_dotProduct, dotProduct_sub, Finset.sum_sub_distrib,
       hmean, hmean', hmass, sub_self, sub_zero]] at hnonneg
   exact sub_nonneg.mp hnonneg
+
+/-- **The CFL weights are positive semidefinite.** If `A` is symmetric, `0 ≤ μ`, `n ≠ 0` and
+`n μ |⟪A ξ, ξ⟫| ≤ |ξ|²` for all `ξ`, then `(2n)⁻¹ + (μ/2) A` is positive semidefinite. Applied to
+`-A` this also gives `(2n)⁻¹ − (μ/2) A`. -/
+theorem posSemidef_inv_two_mul_smul_one_add_smul {d : Type*} [Fintype d] [DecidableEq d]
+    {A : Matrix d d ℝ} (hA : A.IsSymm) {n : ℕ} {μ : ℝ} (hμ : 0 ≤ μ) (hn : n ≠ 0)
+    (hcfl : ∀ ξ : d → ℝ, n * μ * |ξ ⬝ᵥ (A *ᵥ ξ)| ≤ ξ ⬝ᵥ ξ) :
+    ((2 * n : ℝ)⁻¹ • (1 : Matrix d d ℝ) + (μ / 2) • A).PosSemidef := by
+  refine Matrix.PosSemidef.of_dotProduct_mulVec_nonneg
+    (isHermitian_iff_isSymm.mpr ((isSymm_one.smul _).add (hA.smul _))) fun ξ ↦ ?_
+  have hnpos : (0 : ℝ) < n := Nat.cast_pos.2 (Nat.pos_of_ne_zero hn)
+  rw [star_trivial, add_mulVec, smul_mulVec, one_mulVec, smul_mulVec, dotProduct_add,
+    dotProduct_smul, dotProduct_smul, smul_eq_mul, smul_eq_mul]
+  have hq := mul_le_mul_of_nonneg_left (neg_abs_le (ξ ⬝ᵥ (A *ᵥ ξ)))
+    (mul_nonneg hnpos.le hμ)
+  have hsum : 0 ≤ ξ ⬝ᵥ ξ + n * μ * (ξ ⬝ᵥ (A *ᵥ ξ)) := by nlinarith [hcfl ξ]
+  have key : (2 * n : ℝ)⁻¹ * (ξ ⬝ᵥ ξ) + μ / 2 * (ξ ⬝ᵥ (A *ᵥ ξ)) =
+      (2 * n : ℝ)⁻¹ * (ξ ⬝ᵥ ξ + n * μ * (ξ ⬝ᵥ (A *ᵥ ξ))) := by
+    field_simp
+  rw [key]
+  exact mul_nonneg (by positivity) hsum
 
 end TauCeti
