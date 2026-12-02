@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.SymmetricHyperbolic.FriedrichsScheme
+public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Friedrichs.Scheme
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.Norm
 import Mathlib.Tactic.Module
 
