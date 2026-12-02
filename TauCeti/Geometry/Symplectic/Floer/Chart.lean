@@ -346,6 +346,15 @@ theorem hamiltonianVectorFieldInChartAt_apply (ω : SmoothTwoForm I M) (α : M) 
   (rfl)
 
 omit [FiniteDimensional ℝ E] in
+/-- Reparametrizing a family of Hamiltonians reparametrizes its Hamiltonian vector field read in
+the chart. -/
+theorem hamiltonianVectorFieldInChartAt_comp (ω : SmoothTwoForm I M) (α : M) {P Q : Type*}
+    (K : P → M → ℝ) (f : Q → P) (p : Q × E) :
+    ω.hamiltonianVectorFieldInChartAt α (fun z ↦ K (f z)) p =
+      ω.hamiltonianVectorFieldInChartAt α K (f p.1, p.2) :=
+  (rfl)
+
+omit [FiniteDimensional ℝ E] in
 /-- **The coordinate expression of `ω` on two vectors.** At a coordinate `y` in the target of the
 chart at `α`, the coordinate expression of `ω` on vectors `a` and `b` is `ω_x(a', b')` at the point
 `x = (extChartAt I α).symm y`, for the tangent vectors `a'` and `b'` at `x` with tangent coordinates
