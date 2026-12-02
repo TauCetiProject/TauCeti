@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
+public import Mathlib.RingTheory.Localization.Away.Lemmas
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import Mathlib.Topology.LocallyConstant.Basic
@@ -34,6 +35,10 @@ split `M` into pieces of constant rank; see
 `TauCeti.RingTheory.Spectrum.Prime.Rank.Decomposition`. Fibre idempotents also encode a locally
 constant `ZMod ℓ`-valued function as an `ℓ`-th root of unity, and the encoding can be read back
 pointwise in residue fields.
+
+The rings `LocallyConstant.fiberRing` are the corresponding clopen factors of the coefficient
+ring. They are away localizations at the fibre idempotents, and their spectra map precisely onto
+the labelled fibres.
 
 ## Main declarations
 
@@ -278,3 +283,27 @@ instance projective_smul_top_fiberIdempotent {M : Type*} [AddCommMonoid M] [Modu
   (isIdempotentElem_fiberIdempotent hf a).projective_smul_top
 
 end PrimeSpectrum
+
+namespace LocallyConstant
+
+variable {R : Type*} [CommRing R] {α : Type*} (f : LocallyConstant (PrimeSpectrum R) α)
+
+/-- The coefficient ring of the clopen fibre of `f` over `a`. -/
+noncomputable abbrev fiberRing (a : α) :=
+  R ⧸ Ideal.span {1 - PrimeSpectrum.fiberIdempotent f.isLocallyConstant a}
+
+/-- A fibre ring is the localization at the corresponding fibre idempotent. -/
+noncomputable instance (a : α) :
+    IsLocalization.Away (PrimeSpectrum.fiberIdempotent f.isLocallyConstant a) (f.fiberRing a) :=
+  IsLocalization.Away.quotient_of_isIdempotentElem
+    (PrimeSpectrum.isIdempotentElem_fiberIdempotent f.isLocallyConstant a)
+
+/-- The spectrum of a fibre ring maps onto precisely the corresponding fibre. -/
+theorem range_comap_fiberRing (a : α) :
+    Set.range (PrimeSpectrum.comap (algebraMap R (f.fiberRing a))) = f ⁻¹' {a} := by
+  rw [PrimeSpectrum.localization_away_comap_range (f.fiberRing a)
+    (PrimeSpectrum.fiberIdempotent f.isLocallyConstant a),
+    PrimeSpectrum.coe_basicOpen_fiberIdempotent]
+  simp only [toFun_eq_coe]
+
+end LocallyConstant

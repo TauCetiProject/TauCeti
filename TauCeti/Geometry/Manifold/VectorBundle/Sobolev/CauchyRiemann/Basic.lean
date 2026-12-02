@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Chart
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.FirstOrder
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ZeroOneForm.Basic
+public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 
 /-!
 # Smooth real Cauchy–Riemann operators on Sobolev sections
@@ -52,6 +53,8 @@ sections the realization agrees with `D`
   `∂bar uᵢ + Zᵢ uᵢ`, for the weak derivative of the chart data `uᵢ`.
 * `TauCeti.IsRealCauchyRiemannOperator.chartValueL_sobolevL_ofContMDiffSection_ae`: on `C¹`
   sections the realization is `D`.
+* `TauCeti.IsRealCauchyRiemannOperator.index_sobolevL_eq_zero_of_finrank_eq_zero`: the index
+  vanishes in rank zero.
 * `TauCeti.IsRealCauchyRiemannOperator.coe_sobolevL_ofContMDiffSection`: if `D s` is a continuous
   one-form `η`, the realization sends the Sobolev section of `s` to that of `η`.
 * `TauCeti.IsRealCauchyRiemannOperator.chartValueL_sobolevL_sub_ae`: the realizations of two
@@ -140,6 +143,21 @@ def sobolevL : SobolevSection A μ p 1 →L[ℝ] zeroOneSobolevSections A μ p 0
         rw [h]
         simp only [add_apply, complexAntilinearPartL_apply_I_smul,
           A.chartZeroOrder_apply_I_smul hD hy, smul_add, neg_add]
+
+/-- A real Cauchy–Riemann operator on a rank zero bundle has index zero. Its Sobolev realization
+has zero domain and codomain for every additive Haar measure and every exponent `1 ≤ p ≤ ∞`. -/
+theorem index_sobolevL_eq_zero_of_finrank_eq_zero (hF : finrank ℂ F = 0) :
+    (hD.sobolevL A hDs μ p).index = 0 := by
+  have : FiniteDimensional ℂ F := Module.Finite.of_restrictScalars_finite ℝ ℂ F
+  have hFR : finrank ℝ F = 0 := by rw [← Module.finrank_mul_finrank ℝ ℂ F, hF, mul_zero]
+  have : Subsingleton F := (Module.finrank_eq_zero_iff_of_free ℝ F).mp hFR
+  have : Subsingleton (SobolevSection A μ p 1) :=
+    A.sectionChartData.subsingleton_sobolevSections_of_finrank_eq_zero μ p 1 hFR
+  have : Subsingleton (SobolevSection A.tangentHom μ p 0) :=
+    A.tangentHom.sectionChartData.subsingleton_sobolevSections_of_finrank_eq_zero μ p 0
+      (Module.finrank_eq_zero_of_subsingleton _ _)
+  have : Subsingleton (zeroOneSobolevSections A μ p 0) := inferInstance
+  simp [ContinuousLinearMap.index_eq_finrank_sub, Module.finrank_eq_zero_of_subsingleton]
 
 /-- Equal operators have equal realizations, at every exponent; the proofs that they are smooth
 real Cauchy–Riemann operators do not matter. -/

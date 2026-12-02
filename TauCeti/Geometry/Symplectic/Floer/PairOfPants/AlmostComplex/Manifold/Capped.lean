@@ -33,7 +33,9 @@ coordinate relative to `J₀` is `β(r) • ∑ q, β(σ_q - 1) β(L + 3 - σ_q)
 * For `r ≥ 1` and period-one end structures, it is `J q t` along the neck `2 ≤ σ_q ≤ L + 2`, it
   is the structure for `L = 0` translated by `L` beyond the neck, and it is the pair-of-pants
   structure `TauCeti.SmoothTwoForm.Compatible.pairOfPantsAlmostComplex` wherever every
-  `σ_q ≤ L + 2`.
+  `σ_q ≤ L + 2`, so on the truncation `S_T` the pair-of-pants structure is the capped structure
+  with `r = 1` and `L = T`
+  (`Compatible.pairOfPantsAlmostComplex_eq_cappedAlmostComplex_of_mem_truncation`).
 * For period-one end structures which are jointly `C^n` on `ℝ × M`, it is jointly `C^n` along
   `C^n` families of cutoff parameters, neck lengths, points of `ℂ`, including the poles `0` and
   `1`, and points of `M`
@@ -220,6 +222,14 @@ theorem cappedAlmostComplex_eq_pairOfPantsAlmostComplex (hr : 1 ≤ r) {w : Thri
     rw [almostComplexStructureAt_cappedAlmostComplex,
       almostComplexStructureAt_pairOfPantsAlmostComplex]
     exact Floer.cappedAlmostComplex_eq_pairOfPantsAlmostComplex (h₀.compatibleAt x) hr hw ()
+
+/-- On the truncation `S_T`, the pair-of-pants structure is the capped structure with cutoff
+parameter `1` and neck length `T`. -/
+theorem pairOfPantsAlmostComplex_eq_cappedAlmostComplex_of_mem_truncation {T : ℝ}
+    {w : ThricePuncturedSphere} (hw : (w : ℂ) ∈ truncation T) :
+    h₀.pairOfPantsAlmostComplex J hJ w = h₀.cappedAlmostComplex J hJ 1 T w :=
+  (cappedAlmostComplex_eq_pairOfPantsAlmostComplex h₀ J hJ le_rfl
+    fun q ↦ ((mem_truncation.1 hw).2.2 q).trans (by linarith)).symm
 
 /-! ### Smoothness -/
 
