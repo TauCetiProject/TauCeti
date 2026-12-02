@@ -21,6 +21,8 @@ volumes is explicit. This comparison is the basic step of stopping-time argument
 
 ## Main statements
 
+* `TauCeti.ofReal_rpow_neg_finrank_mul_addHaar_closedBall`: `r^(-dim E) μ(closedBall x r)` is the
+  measure of the closed unit ball.
 * `TauCeti.setLAverage_ball_le`: the average over `B(x, ρ) ⊆ B(x₀, R)` is at most
   `(R / ρ) ^ dim E` times the average over `B(x₀, R)`.
 * `TauCeti.setAverage_ball_le`: the same for the Bochner average of an a.e. nonnegative real
@@ -41,6 +43,13 @@ open scoped ENNReal
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
+
+/-- The measure of a closed ball of radius `r > 0`, normalized by `r^(-n)` with `n` the dimension,
+is the measure of the closed unit ball. -/
+theorem ofReal_rpow_neg_finrank_mul_addHaar_closedBall (x : E) {r : ℝ} (hr : 0 < r) :
+    ENNReal.ofReal (r ^ (-(finrank ℝ E : ℝ))) * μ (closedBall x r) = μ (closedBall 0 1) := by
+  rw [Measure.addHaar_closedBall' μ x hr.le, ← mul_assoc, ← ENNReal.ofReal_mul (by positivity)]
+  simp [Real.rpow_neg hr.le, hr.ne']
 
 /-- The average over a ball `B(x, ρ) ⊆ B(x₀, R)` is at most `(R / ρ) ^ dim E` times the average over
 `B(x₀, R)`. -/

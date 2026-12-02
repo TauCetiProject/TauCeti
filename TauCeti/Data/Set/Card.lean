@@ -38,11 +38,15 @@ Adding a fresh element to a set removes one element from its complement
 The points of the range of an injective map `φ` into a sigma type that lie in the fibre over `i`
 are counted by the arguments that `φ` maps into that fibre (`Set.ncard_preimage_sigmaMk_range`),
 and the fibre of `Sigma.fst` over `x` has `encard` equal to `ENat.card (Y x)`
-(`Set.encard_setOf_sigma_fst_eq`).
+(`Set.encard_setOf_sigma_fst_eq`). For a map injective on `s`, the fibre of `s` over `y` has
+one element when `y` is a value of the map on `s` and none otherwise
+(`Set.InjOn.encard_inter_preimage_singleton`).
 
 A property read off the same function on both copies of `ι` in `ι ⊕ ι` holds on twice as many
 indices as on `ι` (`Set.ncard_setOf_sumElim`). A property of the first coordinate of `α × β` holds
-on `Nat.card β` times as many pairs as elements of `α` (`Set.ncard_setOf_fst`).
+on `Nat.card β` times as many pairs as elements of `α` (`Set.ncard_setOf_fst`). In preimage form,
+the preimage of `s : Set α` under `Prod.fst` has `Nat.card β * s.ncard` elements
+(`Set.ncard_preimage_fst`).
 
 Reading a set of indices of `Fin (n + 1)` through `k.succAbove` counts its elements other than
 `k` (`Set.ncard_preimage_succAbove`).
@@ -100,6 +104,9 @@ inequality of `Set.ncard` (`Set.encard_eq_encard_iff_ncard_eq_ncard`,
 A set of lists built from an optional empty list `[]` and disjoint `List.cons a` images over a
 finite set `T` has cardinality `(if P then 1 else 0) + ∑ a ∈ hT.toFinset, (S a).ncard`
 (`Set.ncard_nil_union_biUnion_cons`).
+
+The preimage of a finite set `S` with finite fibres is counted fibrewise as
+`∑ y ∈ hS.toFinset, (f ⁻¹' {y}).ncard` (`Set.ncard_preimage_eq_sum_ncard_preimage_singleton`).
 -/
 
 public section
@@ -446,6 +453,12 @@ theorem ncard_setOf_fst {α β : Type*} (P : α → Prop) :
   rw [show {p : α × β | P p.1} = {a | P a} ×ˢ (univ : Set β) by ext; simp, ncard_prod,
     ncard_univ, mul_comm]
 
+/-- The preimage of `s : Set α` under `Prod.fst : α × β → α` has `Nat.card β` times as many
+elements as `s`. Both sides are `0` when `β` or `s` is infinite. -/
+theorem ncard_preimage_fst {α β : Type*} (s : Set α) :
+    (Prod.fst ⁻¹' s : Set (α × β)).ncard = Nat.card β * s.ncard :=
+  ncard_setOf_fst (· ∈ s)
+
 /-- Reading a set of indices of `Fin (n + 1)` through `k.succAbove` counts its elements other
 than `k`. -/
 theorem ncard_preimage_succAbove {n : ℕ} (k : Fin (n + 1)) (s : Set (Fin (n + 1))) :
@@ -501,6 +514,24 @@ theorem encard_setOf_sigma_fst_eq {α : Type*} (Y : α → Type*) (x : α) :
     {p : Σ y : α, Y y | p.1 = x}.encard = ENat.card (Y x) := by
   rw [← preimage_singleton Sigma.fst x, ← range_sigmaMk,
     sigma_mk_injective.encard_range]
+
+/-- For a map injective on `s`, the fibre of `s` over `y` has one element if `y` is a value of the
+map on `s` and none otherwise. -/
+@[simp]
+theorem InjOn.encard_inter_preimage_singleton {α β : Type*} {f : α → β} {s : Set α}
+    (hf : InjOn f s) (y : β) : (s ∩ f ⁻¹' {y}).encard = (f '' s).indicator 1 y := by
+  rw [← (hf.mono inter_subset_left).encard_image, image_inter_preimage]
+  by_cases hy : y ∈ f '' s <;> simp [hy]
+
+/-- The cardinality of the preimage of a finite set `S` with finite fibres is the sum of the
+cardinalities of the fibres over `S`. -/
+theorem ncard_preimage_eq_sum_ncard_preimage_singleton {α β : Type*} (f : α → β)
+    {S : Set β} (hS : S.Finite) (hf : ∀ y ∈ S, (f ⁻¹' {y}).Finite) :
+    (f ⁻¹' S).ncard = ∑ y ∈ hS.toFinset, (f ⁻¹' {y}).ncard := by
+  have hpair : S.PairwiseDisjoint fun y => f ⁻¹' {y} := fun y _ z _ hyz =>
+    Disjoint.preimage f (disjoint_singleton.2 hyz)
+  rw [← Set.biUnion_preimage_singleton f S, hS.ncard_biUnion hf hpair,
+    finsum_mem_eq_finite_toFinset_sum _ hS]
 
 end Set
 

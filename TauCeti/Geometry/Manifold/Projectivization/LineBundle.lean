@@ -100,9 +100,7 @@ theorem twistTransition_def (k : ℤ) (i j : ι) (x : ℙ 𝕜 (ι → 𝕜)) :
 @[simp]
 theorem twistTransition_mk (k : ℤ) (i j : ι) (v : ι → 𝕜) (hv : v ≠ 0) :
     twistTransition k i j (mk 𝕜 v hv) = (v i / v j) ^ k := by
-  obtain ⟨a, ha⟩ := exists_smul_eq_mk_rep 𝕜 v hv
-  simp only [twistTransition, ← ha, Pi.smul_apply, Units.smul_def, smul_eq_mul]
-  rw [mul_div_mul_left _ _ a.ne_zero]
+  simp only [twistTransition, rep_div_rep_mk]
 
 /-- On the chart `i`, the transition from a chart to itself is the identity. -/
 @[simp]

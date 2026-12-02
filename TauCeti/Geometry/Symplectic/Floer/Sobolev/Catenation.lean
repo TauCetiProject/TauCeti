@@ -291,7 +291,7 @@ private theorem memLp_and_isFredholm_floerSobolevOperator_loopInterpolation
   exact ⟨ω.memLp_floerJetCoeff_of_cylindrical hcyl hu hH₂ contDiff_const hux hδ hH'₂
       contDiff_const hux' hδ',
     ω.isFredholm_floerSobolevOperator_of_cylindrical hω hcyl hu.continuous hX hH hHper hx hxper
-      hnd hux hX' hH' hH'per hx' hx'per hnd' hux'⟩
+      hnd hux hX' hH' hH'per hx' hx'per hnd' hux' le_rfl ENNReal.ofNat_ne_top⟩
 
 /-- The coefficient field of the comparison operator from `x` to `y` converges at `+∞`, uniformly
 in time, to that of the stationary cylinder over `y` with the data `(J₀, 0, H₀)`. -/
@@ -462,7 +462,7 @@ private theorem index_floerSobolevOperator_eq_loopInterpolation
   obtain ⟨⟨hvxm, hvδm⟩, ⟨hvxp, hvδp⟩⟩ := tendstoUniformlyOn_loopInterpolation hxm hxp
   -- Along `u`, the comparison data give a Fredholm operator, with the index of the given data.
   have hF := ω.isFredholm_floerSobolevOperator_of_cylindrical hω (hcylC u) hu.continuous hXm hHm
-    hHmper hxm hxmper hndm huxm hXp hHp hHpper hxp hxpper hndp huxp
+    hHmper hxm hxmper hndm huxm hXp hHp hHpper hxp hxpper hndp huxp le_rfl ENNReal.ofNat_ne_top
   have hdata := index_floerSobolevOperator_eq_of_cylindrical_data ω (hcylC u) hcyl hJ₀
     contDiff_const hKC hJ hKs hKt hA hJc hu hXm hxm hndm huxm hδm hXp hxp hndp huxp hδp hF
   -- The comparison operator along `u` has the index of the comparison operator along the

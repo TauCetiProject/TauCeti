@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.Basic
 public import TauCeti.Analysis.Sobolev.W1p.Basic
 public import Mathlib.Topology.LocallyConstant.Basic
 import TauCeti.Analysis.Convex.Exhaustion
+import TauCeti.Analysis.Sobolev.WeakDeriv.Connected
 import TauCeti.Analysis.Sobolev.WeakDeriv.Lipschitz
 import TauCeti.Analysis.Sobolev.Wkp.Local.Approximation
 import TauCeti.MeasureTheory.Function.LocallyAEConst
@@ -580,36 +581,12 @@ theorem W1p.setIntegral_abs_value_sub_setAverage_le_of_ball_subset {c : E} {R : 
 
 /-! ### Functions with vanishing gradient -/
 
-/-- A Sobolev function with vanishing weak gradient is almost everywhere constant on every ball
-contained in its domain, by the `L¹` Poincaré–Wirtinger inequality on that ball. -/
-private theorem W1p.exists_value_ae_eq_const_ball_of_gradient_eq_zero {u : W1p mu Omega p}
-    (hu : W1p.gradient u = 0) {x : E} {r : ℝ} (hxr : ball x r ⊆ (Omega : Set E)) :
-    ∃ c : ℝ, ∀ᵐ y ∂mu.restrict (ball x r), W1p.value u y = c := by
-  have : IsFiniteMeasure (mu.restrict (ball x r)) :=
-    isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
-  set m := ⨍ y in ball x r, W1p.value u y ∂mu
-  have hP := W1p.setIntegral_abs_value_sub_setAverage_le_of_ball_subset hxr u
-  have hgrad : ∫ y in ball x r, ‖W1p.gradient u y‖ ∂mu = 0 := by
-    refine integral_eq_zero_of_ae (ae_restrict_of_ae_restrict_of_subset hxr ?_)
+/-- A Sobolev function with vanishing weak gradient has weak derivative `0`. -/
+private theorem W1p.hasWeakFDerivOn_zero_of_gradient_eq_zero {u : W1p mu Omega p}
+    (hu : W1p.gradient u = 0) : HasWeakFDerivOn mu Omega (W1p.value u) 0 :=
+  (W1p.hasWeakFDerivOn u).congr_ae_deriv <| by
     filter_upwards [(Lp.ext_iff.1 hu).trans (Lp.coeFn_zero _ _ _)] with y hy
     simp [hy]
-  rw [hgrad, mul_zero] at hP
-  have hint : IntegrableOn (fun y ↦ |W1p.value u y - m|) (ball x r) mu :=
-    ((((Lp.memLp (W1p.value u)).mono_measure (Measure.restrict_mono hxr le_rfl)).integrable
-      Fact.out).sub (integrable_const m)).abs
-  have hzero := (integral_eq_zero_iff_of_nonneg (fun _ ↦ abs_nonneg _) hint).1
-    (hP.antisymm (integral_nonneg fun _ ↦ abs_nonneg _))
-  exact ⟨m, hzero.mono fun y hy ↦ sub_eq_zero.1 (abs_eq_zero.1 hy)⟩
-
-/-- A Sobolev function with vanishing weak gradient is almost everywhere constant near each point
-of its domain. -/
-private theorem W1p.forall_mem_exists_nhds_ae_eq_const_of_gradient_eq_zero
-    {u : W1p mu Omega p} (hu : W1p.gradient u = 0) :
-    ∀ x ∈ (Omega : Set E), ∃ c : ℝ, ∃ U ∈ 𝓝 x, ∀ᵐ y ∂mu.restrict U, W1p.value u y = c := by
-  intro x hx
-  obtain ⟨r, hr, hxr⟩ := Metric.isOpen_iff.1 Omega.isOpen x hx
-  obtain ⟨c, hc⟩ := W1p.exists_value_ae_eq_const_ball_of_gradient_eq_zero hu hxr
-  exact ⟨c, ball x r, ball_mem_nhds x hr, hc⟩
 
 /-- **A Sobolev function with vanishing gradient on a connected domain is constant.** If `Ω` is
 preconnected and the weak gradient of `u ∈ W^{1,p}(Ω)` vanishes, then `u` agrees almost everywhere
@@ -617,8 +594,7 @@ on `Ω` with a constant. -/
 theorem W1p.exists_value_ae_eq_const_of_gradient_eq_zero
     (hconn : IsPreconnected (Omega : Set E)) {u : W1p mu Omega p} (hu : W1p.gradient u = 0) :
     ∃ c : ℝ, ∀ᵐ x ∂mu.restrict Omega, W1p.value u x = c :=
-  hconn.exists_ae_eq_const_of_forall_nhds (HereditarilyLindelofSpace.isLindelof _)
-    (W1p.forall_mem_exists_nhds_ae_eq_const_of_gradient_eq_zero hu)
+  (W1p.hasWeakFDerivOn_zero_of_gradient_eq_zero hu).exists_ae_eq_const hconn
 
 /-- **A Sobolev function with vanishing gradient is locally constant.** If the weak gradient of
 `u ∈ W^{1,p}(Ω)` vanishes, then `u` agrees almost everywhere on `Ω` with a function that is
@@ -628,9 +604,7 @@ theorem W1p.exists_isLocallyConstant_ae_eq_of_gradient_eq_zero {u : W1p mu Omega
     (hu : W1p.gradient u = 0) :
     ∃ g : E → ℝ, IsLocallyConstant ((Omega : Set E).domRestrict g) ∧
       W1p.value u =ᵐ[mu.restrict Omega] g :=
-  IsOpen.exists_isLocallyConstant_ae_eq_of_forall_nhds Omega.isOpen
-    (HereditarilyLindelofSpace.isLindelof _)
-    (W1p.forall_mem_exists_nhds_ae_eq_const_of_gradient_eq_zero hu)
+  (W1p.hasWeakFDerivOn_zero_of_gradient_eq_zero hu).exists_isLocallyConstant_ae_eq
 
 /-- **A locally constant Sobolev function has vanishing gradient.** If `u ∈ W^{1,p}(Ω)` agrees
 almost everywhere on `Ω` with a function that is locally constant on `Ω`, then the weak gradient
@@ -715,6 +689,23 @@ theorem W1p.eq_zero_of_gradient_eq_zero [Nontrivial E] (hp : p ≠ ∞) {u : W1p
   filter_upwards [hc] with x hx
   simp [hx]
 
+/-- **Two Sobolev functions with the same gradient differ by a constant.** If `U ≤ V` with `U`
+preconnected, and the weak gradients of `u ∈ W^{1,p}(U)` and `v ∈ W^{1,p}(V)` agree almost
+everywhere on `U`, then `v` agrees almost everywhere on `U` with `u` plus a constant. -/
+theorem W1p.exists_value_ae_eq_add_const_of_gradient_ae_eq_of_le {V : Opens E} (hUV : U ≤ V)
+    (hU : IsPreconnected (U : Set E)) {u : W1p mu U p} {v : W1p mu V p}
+    (hgrad : (W1p.gradient v : E → E) =ᵐ[mu.restrict U] W1p.gradient u) :
+    ∃ e : ℝ, (W1p.value v : E → ℝ) =ᵐ[mu.restrict U] fun x ↦ W1p.value u x + e := by
+  have hd : W1p.gradient (W1p.restrictL hUV v - u) = 0 := by
+    rw [W1p.gradient_sub, sub_eq_zero]
+    exact Lp.ext ((W1p.gradient_restrictL_ae hUV v).trans hgrad)
+  obtain ⟨e, he⟩ := W1p.exists_value_ae_eq_const_of_gradient_eq_zero hU hd
+  refine ⟨e, ?_⟩
+  filter_upwards [he, W1p.value_sub_ae (W1p.restrictL hUV v) u, W1p.value_restrictL_ae hUV v]
+    with x h₁ h₂ h₃
+  rw [← h₃]
+  linarith [h₂ ▸ h₁, Pi.sub_apply (W1p.value (W1p.restrictL hUV v)) (W1p.value u) x]
+
 /-- **Integration up to a constant on a preconnected domain.** If `Ω` is preconnected and the weak
 gradient of `u ∈ W^{1,p}(Ω)` agrees almost everywhere on `Ω` with the classical gradient `∇ q` of
 a function `q` that is `C¹` on `Ω`, then `u` agrees almost everywhere on `Ω` with `q + c` for some
@@ -737,17 +728,12 @@ theorem W1p.exists_value_ae_eq_add_const_of_gradient_ae_eq
     obtain ⟨v, hvval, hvgrad⟩ :=
       W1p.exists_value_gradient_ae_eq_of_contDiffOn_of_isCompact (mu := mu) (Omega := B) (p := p)
         Omega.isOpen hq (isCompact_closedBall x r) ball_subset_closedBall hKsub
-    have hdiff_grad : W1p.gradient (W1p.restrictL hBO u - v) = 0 := by
-      rw [W1p.gradient_sub, sub_eq_zero]
-      apply Lp.ext
-      exact (W1p.gradient_restrictL_ae hBO u).trans <|
-        Filter.EventuallyEq.trans (ae_restrict_of_ae_restrict_of_subset hBO hgrad) hvgrad.symm
-    obtain ⟨c, hc⟩ := W1p.exists_value_ae_eq_const_of_gradient_eq_zero
-      (Omega := B) (convex_ball x r).isPreconnected hdiff_grad
+    obtain ⟨c, hc⟩ := W1p.exists_value_ae_eq_add_const_of_gradient_ae_eq_of_le hBO
+      (convex_ball x r).isPreconnected (u := v) (v := u)
+      (Filter.EventuallyEq.trans (ae_restrict_of_ae_restrict_of_subset hBO hgrad) hvgrad.symm)
     refine ⟨c, ball x r, ball_mem_nhds x hr, ?_⟩
-    filter_upwards [hc, W1p.value_sub_ae (W1p.restrictL hBO u) v,
-      W1p.value_restrictL_ae hBO u, hvval] with y hy hsub huB hvB
-    rw [← hy, hsub, Pi.sub_apply, huB, hvB]
+    filter_upwards [hc, hvval] with y huy hvy
+    rw [huy, hvy, add_sub_cancel_left]
   obtain ⟨c, hc⟩ := hloc
   refine ⟨c, hc.mono fun x hx ↦ ?_⟩
   linarith

@@ -123,14 +123,15 @@ namespace TauCeti
 
 universe u v w r
 
-/-- Pushed forward along the `α`-curves, the `0`-chain of a generator is `1` on an `α`-arc it
-occupies and `0` on any other `α`-arc: the points of a generator lie on distinct `α`-curves. -/
-theorem BorderedHeegaardIntersectionSystem.pushBoundary_alpha_generatorChain_inl {g : ℕ}
+/-- Pushed forward along the `α`-curves, the `0`-chain of a generator is `1` on the `α`-curves
+containing one of its points and `0` on the others: the points of a generator lie on distinct
+`α`-curves. -/
+theorem BorderedHeegaardIntersectionSystem.pushBoundary_alpha_generatorChain {g : ℕ}
     {Arc : Type u} {AlphaCircle : Type v} {Point : Type w}
     (H : BorderedHeegaardIntersectionSystem g Arc AlphaCircle Point) [Fintype Point]
-    [DecidableEq Arc] [DecidableEq AlphaCircle] (x : H.Generator) (a : Arc) :
-    StrandGradingGroup.pushBoundary H.alpha (H.generatorChain x) (.inl a) =
-      if a ∈ H.occupied x then 1 else 0 := by
+    [DecidableEq Arc] [DecidableEq AlphaCircle] (x : H.Generator) (c : Arc ⊕ AlphaCircle) :
+    StrandGradingGroup.pushBoundary H.alpha (H.generatorChain x) c =
+      if ∃ j, H.alpha (x.point j) = c then 1 else 0 := by
   classical
   have h : H.generatorChain x = fun q => if q ∈ univ.image x.point then 1 else 0 := by
     ext q
@@ -142,6 +143,38 @@ theorem BorderedHeegaardIntersectionSystem.pushBoundary_alpha_generatorChain_inl
     rw [x.alpha_comp_point_injective hij]
   rw [h, StrandGradingGroup.pushBoundary_indicator hinj]
   simp [image_image]
+
+/-- Pushed forward along the `α`-curves, the `0`-chain of a generator is `1` on an `α`-arc it
+occupies and `0` on any other `α`-arc. -/
+theorem BorderedHeegaardIntersectionSystem.pushBoundary_alpha_generatorChain_inl {g : ℕ}
+    {Arc : Type u} {AlphaCircle : Type v} {Point : Type w}
+    (H : BorderedHeegaardIntersectionSystem g Arc AlphaCircle Point) [Fintype Point]
+    [DecidableEq Arc] [DecidableEq AlphaCircle] (x : H.Generator) (a : Arc) :
+    StrandGradingGroup.pushBoundary H.alpha (H.generatorChain x) (.inl a) =
+      if a ∈ H.occupied x then 1 else 0 := by
+  rw [H.pushBoundary_alpha_generatorChain]
+  exact if_congr mem_occupied.symm rfl rfl
+
+/-- Pushed forward along the `α`-curves, the `0`-chain of a generator is `1` on every
+`α`-circle: each `α`-circle contains exactly one point of the generator. -/
+theorem BorderedHeegaardIntersectionSystem.pushBoundary_alpha_generatorChain_inr {g : ℕ}
+    {Arc : Type u} {AlphaCircle : Type v} {Point : Type w}
+    (H : BorderedHeegaardIntersectionSystem g Arc AlphaCircle Point) [Fintype Point]
+    [DecidableEq Arc] [DecidableEq AlphaCircle] (x : H.Generator) (c : AlphaCircle) :
+    StrandGradingGroup.pushBoundary H.alpha (H.generatorChain x) (.inr c) = 1 := by
+  simp [H.pushBoundary_alpha_generatorChain, x.exists_alpha_point_eq_inr c]
+
+/-- Pushed forward along the `β`-circles, the `0`-chain of a generator is `1` on every
+`β`-circle: each `β`-circle contains exactly one point of the generator. -/
+theorem BorderedHeegaardIntersectionSystem.pushBoundary_beta_generatorChain {g : ℕ}
+    {Arc : Type u} {AlphaCircle : Type v} {Point : Type w}
+    (H : BorderedHeegaardIntersectionSystem g Arc AlphaCircle Point) [Fintype Point]
+    (x : H.Generator) (j : Fin g) :
+    StrandGradingGroup.pushBoundary H.beta (H.generatorChain x) j = 1 := by
+  classical
+  rw [StrandGradingGroup.pushBoundary_apply,
+    sum_congr rfl fun q hq => by rw [generatorChain_apply, (mem_filter.mp hq).2], sum_ite_eq]
+  simp
 
 /-- The incidence data of a bordered Heegaard diagram of genus `g` whose boundary carries the `n`
 ends of the `α`-arcs. On top of the intersection data it records the ends of each `α`-arc as

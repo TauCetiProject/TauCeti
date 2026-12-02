@@ -21,7 +21,8 @@ finite `W^{k,p}(Ω)` norm is represented by an element of `Wkp volume Ω p k` wh
 `eLpNormWkp p Ω k u` (`TauCeti.exists_wkp_norm_le_eLpNormWkp`). Bounds stated with
 `eLpNormWkp`, such as the interior estimates of elliptic equations, thereby become bounds in the
 space `Wkp`, to which Rellich's theorem applies. The analogue for the space `TauCeti.W1p` is
-`TauCeti.exists_w1p_enorm_le_eLpNormWkp`.
+`TauCeti.exists_w1p_enorm_le_eLpNormWkp`. Conversely, `TauCeti.Wkp.eLpNormWkp_value_le`
+bounds the extended norm of the value of a `Wkp` element by `k + 1` times its norm.
 
 The proof builds a chain of iterated weak gradients from the weak derivatives realizing the norm,
 reading the first derivative through the inverse Riesz isomorphism, which has norm at most one,
@@ -32,6 +33,8 @@ and bounds the norm of the element of `Wkp` built from the chain by
 
 * `TauCeti.exists_wkp_norm_le_eLpNormWkp`: a real function of finite `W^{k,p}(Ω)` norm is an
   element of `Wkp volume Ω p k` of no larger norm.
+* `TauCeti.Wkp.eLpNormWkp_value_le`: the extended norm of the value of an element of
+  `Wkp volume Ω p k` is at most `k + 1` times its norm.
 -/
 
 public section
@@ -119,5 +122,47 @@ theorem exists_wkp_norm_le_eLpNormWkp {k : ℕ} {u : ℂ → ℝ} (hu : eLpNormW
     gcongr
     simp only [zero_add] at hGs
     exact hGs.trans hR
+
+private theorem eLpNormWkp_iteratedGradient_toOrderL_le
+    {k : ℕ} (u : Wkp volume Ω p k) (m j : ℕ) (hjk : j + 1 + m ≤ k) :
+    eLpNormWkp p Ω m (Wkp.iteratedGradient j (Wkp.toOrderL (show j + 1 ≤ k by omega) u)) ≤
+      (m + 1 : ℝ≥0∞) * ENNReal.ofReal ‖u‖ := by
+  have hLp (i : ℕ) (hi : i + 1 ≤ k) :
+      eLpNorm (Wkp.iteratedGradient i (Wkp.toOrderL hi u)) p (volume.restrict Ω) ≤
+        ENNReal.ofReal ‖u‖ := by
+    rw [← Lp.eNorm_def, ← ofReal_norm]
+    exact ENNReal.ofReal_le_ofReal
+      ((Wkp.norm_iteratedGradient_le i _).trans (Wkp.norm_toOrderL_le hi u))
+  induction m generalizing j with
+  | zero =>
+    simpa only [eLpNormWkp_zero, Nat.cast_zero, zero_add, one_mul] using hLp j (by omega)
+  | succ m ih =>
+    have hD := Wkp.hasWeakFDerivOn_iteratedGradient_toOrderL (j := j) (show j + 2 ≤ k by omega) u
+    rw [eLpNormWkp_succ_eq_of_hasWeakFDerivOn hD]
+    have H := add_le_add (hLp j (by omega)) (ih (j + 1) (by omega))
+    refine H.trans_eq ?_
+    push_cast
+    ring
+
+/-- The recursive Sobolev norm of the value is bounded by `k + 1` times the `Wkp` norm.
+This is the converse of `TauCeti.exists_wkp_norm_le_eLpNormWkp` up to that factor. -/
+theorem Wkp.eLpNormWkp_value_le {k : ℕ}
+    (u : Wkp volume Ω p k) :
+    eLpNormWkp p Ω k (Wkp.value k u) ≤ (k + 1 : ℝ≥0∞) * ENNReal.ofReal ‖u‖ := by
+  have hVal : eLpNorm (Wkp.value k u) p (volume.restrict Ω) ≤ ENNReal.ofReal ‖u‖ := by
+    rw [← Lp.eNorm_def, ← ofReal_norm]
+    exact ENNReal.ofReal_le_ofReal (Wkp.norm_value_le k u)
+  cases k with
+  | zero =>
+    simpa only [eLpNormWkp_zero, Nat.cast_zero, zero_add, one_mul] using hVal
+  | succ m =>
+    have hD := Wkp.hasWeakFDerivOn_value_toOrderL (show 1 ≤ m + 1 by omega) u
+    rw [eLpNormWkp_succ_eq_of_hasWeakFDerivOn hD]
+    have hT := (eLpNormWkp_clm_comp_le_of_norm_le_one (innerSL ℝ (E := ℂ))
+      (norm_innerSL_le ℝ)).trans
+      (eLpNormWkp_iteratedGradient_toOrderL_le u m 0 (by omega))
+    refine (add_le_add hVal hT).trans_eq ?_
+    push_cast
+    ring
 
 end TauCeti

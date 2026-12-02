@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Geometry.Manifold.FiberBundle.Pullback.Map
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Topology.VectorBundle.Trivialization
 import Mathlib.Geometry.Manifold.PartitionOfUnity
@@ -52,8 +53,8 @@ equivalences between holomorphic vector bundles, which Mathlib's `ContMDiffVecto
 makes `f *ᵖ E` when `E` is one.
 
 The local chart comparison `Bundle.Pullback.localTransport` is smooth on the common chart
-domain. `Bundle.Pullback.exists_contMDiff_hom_map_I_eq_cast` constructs a jointly smooth
-complex-linear Hom field equal to the identity casts on any closed coincidence set of two
+domain. `Bundle.Pullback.exists_contMDiff_hom_map_smul_eq_cast` constructs a jointly smooth
+`𝕜`-linear Hom field equal to the identity casts on any closed coincidence set of two
 base maps. `Bundle.Pullback.contMDiff_fiberwise_comp_of_hom` gives its smooth total-space map
 after smooth base change.
 
@@ -150,12 +151,26 @@ theorem contMDiffAt_lift (f : K) {p : TotalSpace F ((f : B' → B) *ᵖ E)}
   ((contMDiffAt_iff f hf).1 contMDiffAt_id).2
 
 /-- The canonical map `Pullback.lift f` from the total space of a pullback bundle to the original
+total space is differentiable at every point over which `f` is differentiable. -/
+theorem mdifferentiableAt_lift (f : K) {p : TotalSpace F ((f : B' → B) *ᵖ E)}
+    (hf : MDifferentiableAt I' I f p.proj) :
+    MDifferentiableAt (I'.prod 𝓘(𝕜, F)) (I.prod 𝓘(𝕜, F)) (Pullback.lift f) p := by
+  have h := (mdifferentiableAt_totalSpace I' (IM := I'.prod 𝓘(𝕜, F))
+    (id : TotalSpace F ((f : B' → B) *ᵖ E) → _)).1 (mdifferentiableAt_id (x := p))
+  simp only [trivializationAt, FiberBundle.pullback_trivializationAt',
+    Trivialization.pullback_apply] at h
+  rw [mdifferentiableAt_totalSpace I]
+  simp only [Pullback.lift_proj]
+  exact ⟨hf.comp p h.1, h.2⟩
+
+/-- The canonical map `Pullback.lift f` from the total space of a pullback bundle to the original
 total space is `C^n` when `f` is. -/
 theorem contMDiff_lift (f : K) (hf : ContMDiff I' I n f) :
     ContMDiff (I'.prod 𝓘(𝕜, F)) (I.prod 𝓘(𝕜, F)) n
       (Pullback.lift f : TotalSpace F ((f : B' → B) *ᵖ E) → TotalSpace F E) :=
   fun p ↦ contMDiffAt_lift f (hf p.proj)
 
+open TauCeti.ManifoldTotalSpace in
 /-- Pulling back is natural: if a family `φ` of fibrewise maps from `E` to `E'` induces a `C^n` map
 of total spaces, then so does the family `x ↦ φ (f x)` pulled back along a `C^n` map `f`, from
 `f *ᵖ E` to `f *ᵖ E'`. The fibrewise maps need not be linear. -/
@@ -167,8 +182,18 @@ theorem contMDiff_fiberwise {F' : Type*} [NormedAddCommGroup F'] [NormedSpace �
     (f : K) (hf : ContMDiff I' I n f) :
     ContMDiff (I'.prod 𝓘(𝕜, F)) (I'.prod 𝓘(𝕜, F')) n
       fun p : TotalSpace F ((f : B' → B) *ᵖ E) ↦
-        TotalSpace.mk' F' (E := (f : B' → B) *ᵖ E') p.proj (φ (f p.proj) p.snd) :=
-  (contMDiff_iff f hf).2 ⟨contMDiff_proj _, hφ.comp (contMDiff_lift f hf)⟩
+        TotalSpace.mk' F' (E := (f : B' → B) *ᵖ E') p.proj (φ (f p.proj) p.snd) := by
+  have hφ' : ContMDiff (I.prod 𝓘(𝕜, F)) (I.prod 𝓘(𝕜, F')) n
+      (fiberwiseMap (F := F) (F' := F') φ) := by
+    simpa only [fiberwiseMap_eq, Function.comp_def] using
+      (contMDiff_homeomorph n F' E' I).comp
+        (hφ.comp (contMDiff_homeomorph_symm n F E I))
+  have h := contMDiff_fiberwiseMap_pullback f hf hφ'
+  refine ((contMDiff_homeomorph_symm n F' ((f : B' → B) *ᵖ E') I').comp
+    (h.comp (contMDiff_homeomorph n F ((f : B' → B) *ᵖ E) I'))).congr fun p ↦ ?_
+  -- The fibrewise map uses the original fibres through the pullback type alias.
+  erw [Function.comp_apply, Function.comp_apply, fiberwiseMap_homeomorph,
+    Homeomorph.symm_apply_apply]
 
 variable (E) in
 /-- The pullback of a bundle along the identity is the bundle itself: the canonical map
@@ -184,16 +209,29 @@ def idDiffeomorph :
   contMDiff_toFun := contMDiff_lift _ contMDiff_id
   contMDiff_invFun := (contMDiff_iff _ contMDiff_id).2 ⟨contMDiff_proj E, contMDiff_id⟩
 
+-- Specify the simp-normal identity map in the coercions, retaining the bundled bundle instance.
+-- A type annotation alone leaves the original pullback type in the elaborated coercion.
+noncomputable section
+
 @[simp]
 theorem idDiffeomorph_apply
     (p : TotalSpace F ((ContMDiffMap.id : C^m⟮I, B; I, B⟯) *ᵖ E)) :
-    idDiffeomorph (I := I) (n := n) E p = ⟨p.proj, p.snd⟩ :=
+    letI : FiberBundle F (id *ᵖ E) :=
+      inferInstanceAs (FiberBundle F ((ContMDiffMap.id : C^m⟮I, B; I, B⟯) *ᵖ E))
+    DFunLike.coe (F := TotalSpace F (id *ᵖ E) ≃ₘ^n⟮I.prod 𝓘(𝕜, F), I.prod 𝓘(𝕜, F)⟯
+      TotalSpace F E) (idDiffeomorph (I := I) (m := m) (n := n) E) p = ⟨p.proj, p.snd⟩ :=
   (rfl)
 
 @[simp]
 theorem idDiffeomorph_symm_apply (p : TotalSpace F E) :
-    (idDiffeomorph (I := I) (m := m) (n := n) E).symm p = ⟨p.proj, p.snd⟩ :=
+    letI : FiberBundle F (id *ᵖ E) :=
+      inferInstanceAs (FiberBundle F ((ContMDiffMap.id : C^m⟮I, B; I, B⟯) *ᵖ E))
+    DFunLike.coe (F := TotalSpace F E ≃ₘ^n⟮I.prod 𝓘(𝕜, F), I.prod 𝓘(𝕜, F)⟯
+      TotalSpace F (id *ᵖ E)) (Diffeomorph.symm (M := TotalSpace F (id *ᵖ E))
+        (idDiffeomorph (I := I) (m := m) (n := n) E)) p = ⟨p.proj, p.snd⟩ :=
   (rfl)
+
+end
 
 variable {EM'' H'' B'' : Type*} [NormedAddCommGroup EM''] [NormedSpace 𝕜 EM'']
   [TopologicalSpace H''] {I'' : ModelWithCorners 𝕜 EM'' H''}
@@ -423,84 +461,85 @@ open scoped ContDiff Topology
 namespace Bundle.Pullback
 
 noncomputable section LocalTransport
-variable {EM HM M EP HP P F : Type*}
+variable {𝕜 EM HM M EP HP P F : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜]
   [NormedAddCommGroup EM] [NormedSpace ℝ EM] [TopologicalSpace HM]
   {IM : ModelWithCorners ℝ EM HM} [TopologicalSpace M] [ChartedSpace HM M]
   [IsManifold IM ∞ M]
   [NormedAddCommGroup EP] [NormedSpace ℝ EP] [TopologicalSpace HP]
   {IP : ModelWithCorners ℝ EP HP} [TopologicalSpace P] [ChartedSpace HP P]
   [IsManifold IP ∞ P]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace 𝕜 F] [IsScalarTower ℝ 𝕜 F]
   {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
-  [∀ x, Module ℂ (V x)] [∀ x, IsScalarTower ℝ ℂ (V x)]
+  [∀ x, Module 𝕜 (V x)] [∀ x, IsScalarTower ℝ 𝕜 (V x)]
   [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
-  [FiberBundle F V] [VectorBundle ℝ F V] [VectorBundle ℂ F V]
+  [FiberBundle F V] [VectorBundle ℝ F V] [VectorBundle 𝕜 F V]
   [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
-  [∀ x, ContinuousSMul ℂ (V x)] [ContMDiffVectorBundle ∞ F V IM]
+  [∀ x, ContinuousSMul 𝕜 (V x)] [ContMDiffVectorBundle ∞ F V IM]
   (b₀ b₁ : C^∞⟮IP, P; IM, M⟯)
-  (e : Trivialization F (π F V)) [e.IsLinear ℂ] [e.IsLinear ℝ] [MemTrivializationAtlas e]
+  (e : Trivialization F (π F V)) [e.IsLinear 𝕜] [e.IsLinear ℝ] [MemTrivializationAtlas e]
 
 local instance sourceSmoothBundle : ContMDiffVectorBundle ∞ F ((b₀ : P → M) *ᵖ V) IP :=
   ContMDiffVectorBundle.pullback F V IP b₀
 local instance targetSmoothBundle : ContMDiffVectorBundle ∞ F ((b₁ : P → M) *ᵖ V) IP :=
   ContMDiffVectorBundle.pullback F V IP b₁
 
-/-- The real-linear transport obtained by reading and reconstructing in one complex chart. -/
+variable (𝕜) in
+/-- The real-linear transport obtained by reading and reconstructing in one `𝕜`-linear chart. -/
 def localTransport (p : P) : V (b₀ p) →L[ℝ] V (b₁ p) :=
-  ((e.symmL ℂ (b₁ p)).comp (e.continuousLinearMapAt ℂ (b₀ p))).restrictScalars ℝ
+  ((e.symmL 𝕜 (b₁ p)).comp (e.continuousLinearMapAt 𝕜 (b₀ p))).restrictScalars ℝ
 
 omit [IsManifold IM ∞ M] [IsManifold IP ∞ P]
-  [NormedSpace ℝ F] [IsScalarTower ℝ ℂ F] [VectorBundle ℝ F V] [VectorBundle ℂ F V]
+  [NormedSpace ℝ F] [IsScalarTower ℝ 𝕜 F] [VectorBundle ℝ F V] [VectorBundle 𝕜 F V]
   [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
-  [∀ x, ContinuousSMul ℂ (V x)] [ContMDiffVectorBundle ∞ F V IM]
+  [∀ x, ContinuousSMul 𝕜 (V x)] [ContMDiffVectorBundle ∞ F V IM]
   [e.IsLinear ℝ] [MemTrivializationAtlas e] in
 /-- Evaluation of local chart transport in the original source and target fibres. -/
 theorem localTransport_apply (p : P) (v : V (b₀ p)) :
-    localTransport b₀ b₁ e p v =
-      e.symmL ℂ (b₁ p) (e.continuousLinearMapAt ℂ (b₀ p) v) := by rfl
+    localTransport 𝕜 b₀ b₁ e p v =
+      e.symmL 𝕜 (b₁ p) (e.continuousLinearMapAt 𝕜 (b₀ p) v) := by rfl
 
 omit [IsManifold IM ∞ M] [IsManifold IP ∞ P]
-  [NormedSpace ℝ F] [IsScalarTower ℝ ℂ F] [VectorBundle ℝ F V] [VectorBundle ℂ F V]
+  [NormedSpace ℝ F] [IsScalarTower ℝ 𝕜 F] [VectorBundle ℝ F V] [VectorBundle 𝕜 F V]
   [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
-  [∀ x, ContinuousSMul ℂ (V x)] [ContMDiffVectorBundle ∞ F V IM]
+  [∀ x, ContinuousSMul 𝕜 (V x)] [ContMDiffVectorBundle ∞ F V IM]
   [e.IsLinear ℝ] [MemTrivializationAtlas e] in
-/-- Local chart transport commutes with multiplication by `I`. -/
-theorem localTransport_map_I (p : P) (v : V (b₀ p)) :
-    localTransport b₀ b₁ e p (Complex.I • v) = Complex.I • localTransport b₀ b₁ e p v := by
-  exact (((e.symmL ℂ (b₁ p)).comp
-    (e.continuousLinearMapAt ℂ (b₀ p))).map_smul Complex.I v)
+/-- Local chart transport is `𝕜`-linear. -/
+theorem localTransport_map_smul (p : P) (c : 𝕜) (v : V (b₀ p)) :
+    localTransport 𝕜 b₀ b₁ e p (c • v) = c • localTransport 𝕜 b₀ b₁ e p v := by
+  exact (((e.symmL 𝕜 (b₁ p)).comp
+    (e.continuousLinearMapAt 𝕜 (b₀ p))).map_smul c v)
 
 omit [IsManifold IM ∞ M] [IsManifold IP ∞ P]
-  [NormedSpace ℝ F] [IsScalarTower ℝ ℂ F] [VectorBundle ℝ F V] [VectorBundle ℂ F V]
+  [NormedSpace ℝ F] [IsScalarTower ℝ 𝕜 F] [VectorBundle ℝ F V] [VectorBundle 𝕜 F V]
   [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
-  [∀ x, ContinuousSMul ℂ (V x)] [ContMDiffVectorBundle ∞ F V IM]
+  [∀ x, ContinuousSMul 𝕜 (V x)] [ContMDiffVectorBundle ∞ F V IM]
   [e.IsLinear ℝ] [MemTrivializationAtlas e] in
 /-- The local transport in the original total space is chart reconstruction at the new base. -/
 theorem lift_localTransport (v : TotalSpace F ((b₀ : P → M) *ᵖ V))
     (hv : b₀ v.proj ∈ e.baseSet ∧ b₁ v.proj ∈ e.baseSet) :
     Pullback.lift b₁ (TotalSpace.mk' F (E := (b₁ : P → M) *ᵖ V)
-      v.proj (localTransport b₀ b₁ e v.proj v.snd)) =
+      v.proj (localTransport 𝕜 b₀ b₁ e v.proj v.snd)) =
     e.toOpenPartialHomeomorph.symm (b₁ v.proj, (e (Pullback.lift b₀ v)).2) := by
   -- The pullback total-space constructor and its projection are retyped in the original
   -- fibres, so the explicit transport and chart evaluation laws apply without inferred
   -- pullback-family instances. This reduction changes no vector or base point.
   let u : V (b₀ v.proj) := v.snd
   change (TotalSpace.mk' F (E := V) (b₁ v.proj)
-    (localTransport b₀ b₁ e v.proj u)) =
+    (localTransport 𝕜 b₀ b₁ e v.proj u)) =
       e.toOpenPartialHomeomorph.symm (b₁ v.proj, (e ⟨b₀ v.proj, u⟩).2)
-  rw [localTransport_apply, e.continuousLinearMapAt_apply_of_mem ℂ hv.1, e.symmL_apply hv.2]
+  rw [localTransport_apply, e.continuousLinearMapAt_apply_of_mem 𝕜 hv.1, e.symmL_apply hv.2]
   exact e.mk_symm hv.2 _
 
 omit [IsManifold IM ∞ M] [IsManifold IP ∞ P]
-  [IsScalarTower ℝ ℂ F] [VectorBundle ℂ F V]
+  [IsScalarTower ℝ 𝕜 F] [VectorBundle 𝕜 F V]
   [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
-  [∀ x, ContinuousSMul ℂ (V x)] [e.IsLinear ℝ] in
+  [∀ x, ContinuousSMul 𝕜 (V x)] [e.IsLinear ℝ] in
 /-- Local chart transport is smooth wherever both base maps lie in the chart. -/
 theorem contMDiffOn_localTransport :
     ContMDiffOn (IP.prod 𝓘(ℝ, F)) (IP.prod 𝓘(ℝ, F)) ∞
       (fun v : TotalSpace F ((b₀ : P → M) *ᵖ V) ↦
         TotalSpace.mk' F (E := (b₁ : P → M) *ᵖ V)
-          v.proj (localTransport b₀ b₁ e v.proj v.snd))
+          v.proj (localTransport 𝕜 b₀ b₁ e v.proj v.snd))
       {v | b₀ v.proj ∈ e.baseSet ∧ b₁ v.proj ∈ e.baseSet} := by
   intro v hv
   have hp : ContMDiffAt (IP.prod 𝓘(ℝ, F)) IP ∞
@@ -515,56 +554,57 @@ theorem contMDiffOn_localTransport :
       (e.open_baseSet.preimage (b₁.contMDiff.continuous.comp (continuous_proj _ _)))
   have heq : (fun v : TotalSpace F ((b₀ : P → M) *ᵖ V) ↦
       Pullback.lift b₁ (TotalSpace.mk' F (E := (b₁ : P → M) *ᵖ V)
-        v.proj (localTransport b₀ b₁ e v.proj v.snd))) =ᶠ[𝓝 v]
+        v.proj (localTransport 𝕜 b₀ b₁ e v.proj v.snd))) =ᶠ[𝓝 v]
       (fun v ↦ e.toOpenPartialHomeomorph.symm (b₁ v.proj, (e (Pullback.lift b₀ v)).2)) := by
     filter_upwards [hU.mem_nhds hv] with w hw
-    exact lift_localTransport b₀ b₁ e w hw
+    exact lift_localTransport (𝕜 := 𝕜) b₀ b₁ e w hw
   apply ContMDiffAt.contMDiffWithinAt
   exact (Pullback.contMDiffAt_iff b₁ (b₁.contMDiff.contMDiffAt)).2
     ⟨hp, hs.congr_of_eventuallyEq heq⟩
 
 
 omit [IsManifold IM ∞ M] [IsManifold IP ∞ P]
-  [IsScalarTower ℝ ℂ F] [VectorBundle ℂ F V]
-  [∀ x, ContinuousSMul ℂ (V x)] [e.IsLinear ℝ] in
+  [IsScalarTower ℝ 𝕜 F] [VectorBundle 𝕜 F V]
+  [∀ x, ContinuousSMul 𝕜 (V x)] [e.IsLinear ℝ] in
 /-- Local chart transport is smooth wherever both base maps lie in the chart. -/
 theorem contMDiffOn_localTransport_hom [FiniteDimensional ℝ F] :
     ContMDiffOn IP (IP.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
       (fun p ↦ TotalSpace.mk' (F →L[ℝ] F)
         (E := fun p ↦ ((b₀ : P → M) *ᵖ V) p →L[ℝ] ((b₁ : P → M) *ᵖ V) p)
-        p (localTransport b₀ b₁ e p))
+        p (localTransport 𝕜 b₀ b₁ e p))
       {p | b₀ p ∈ e.baseSet ∧ b₁ p ∈ e.baseSet} := by
   intro p hp
   apply ContMDiffAt.contMDiffWithinAt
   apply (TauCeti.contMDiffAt_hom_bundle_iff
     (F₁ := F) (F₂ := F) (IB := IP)
     (E₁ := (b₀ : P → M) *ᵖ V) (E₂ := (b₁ : P → M) *ᵖ V)
-    (localTransport b₀ b₁ e) p).2
+    (localTransport 𝕜 b₀ b₁ e) p).2
   intro v
   have hU : IsOpen {v : TotalSpace F ((b₀ : P → M) *ᵖ V) |
       b₀ v.proj ∈ e.baseSet ∧ b₁ v.proj ∈ e.baseSet} :=
     (e.open_baseSet.preimage (b₀.contMDiff.continuous.comp (continuous_proj _ _))).inter
       (e.open_baseSet.preimage (b₁.contMDiff.continuous.comp (continuous_proj _ _)))
-  exact (contMDiffOn_localTransport b₀ b₁ e ⟨p, v⟩ hp).contMDiffAt (hU.mem_nhds hp)
+  exact (contMDiffOn_localTransport (𝕜 := 𝕜) b₀ b₁ e ⟨p, v⟩ hp).contMDiffAt (hU.mem_nhds hp)
 
 
-omit [IsManifold IM ∞ M] [IsScalarTower ℝ ℂ F]
-  [∀ x, ContinuousSMul ℂ (V x)] in
-/-- A smooth complex-linear Hom field extending the identity casts on a closed coincidence set. -/
-theorem exists_contMDiff_hom_map_I_eq_cast [FiniteDimensional ℝ EP]
+omit [IsManifold IM ∞ M] [IsScalarTower ℝ 𝕜 F]
+  [∀ x, ContinuousSMul 𝕜 (V x)] in
+/-- A smooth `𝕜`-linear Hom field extending the identity casts on a closed coincidence set. For
+`𝕜 = ℝ` this applies to every real vector bundle; for `𝕜 = ℂ` the field commutes with `I`. -/
+theorem exists_contMDiff_hom_map_smul_eq_cast [FiniteDimensional ℝ EP]
     [FiniteDimensional ℝ F] [T2Space P] [SigmaCompactSpace P]
     (D : Set P) (hD : IsClosed D) (hbase : ∀ p ∈ D, b₀ p = b₁ p) :
     ∃ A : ∀ p, ((b₀ : P → M) *ᵖ V) p →L[ℝ] ((b₁ : P → M) *ᵖ V) p,
       ContMDiff IP (IP.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
         (fun p ↦ TotalSpace.mk' (F →L[ℝ] F) p (A p)) ∧
-      (∀ p v, A p (Complex.I • v) = Complex.I • A p v) ∧
+      (∀ p (c : 𝕜) v, A p (c • v) = c • A p v) ∧
       ∀ p ∈ D, ∀ h : b₀ p = b₁ p, ∀ v, A p v = cast (congrArg V h) v := by
   let Z (p : P) := ((b₀ : P → M) *ᵖ V) p →L[ℝ] ((b₁ : P → M) *ᵖ V) p
-  let t (p : P) : Set (Z p) := {A | (∀ v, A (Complex.I • v) = Complex.I • A v) ∧
+  let t (p : P) : Set (Z p) := {A | (∀ (c : 𝕜) v, A (c • v) = c • A v) ∧
     (p ∈ D → ∀ h : b₀ p = b₁ p, ∀ v, A v = cast (congrArg V h) v)}
   have hconv (p : P) : Convex ℝ (t p) := by
     rintro A ⟨hAI, hAD⟩ B ⟨hBI, hBD⟩ a b _ _ hab
-    refine ⟨fun v ↦ ?_, fun hp h v ↦ ?_⟩
+    refine ⟨fun c v ↦ ?_, fun hp h v ↦ ?_⟩
     · simp only [add_apply, smul_apply, hAI, hBI,
         smul_add]
       exact congrArg₂ (· + ·) (smul_comm _ _ _) (smul_comm _ _ _)
@@ -586,22 +626,22 @@ theorem exists_contMDiff_hom_map_I_eq_cast [FiniteDimensional ℝ EP]
         refine ⟨mem_baseSet_trivializationAt F V (b₀ p), ?_⟩
         rw [← hbase p hp]
         exact mem_baseSet_trivializationAt F V (b₀ p)
-      refine ⟨U, hU.mem_nhds hpU, localTransport b₀ b₁ e,
-        contMDiffOn_localTransport_hom b₀ b₁ e, ?_⟩
+      refine ⟨U, hU.mem_nhds hpU, localTransport 𝕜 b₀ b₁ e,
+        contMDiffOn_localTransport_hom (𝕜 := 𝕜) b₀ b₁ e, ?_⟩
       intro q hq
-      refine ⟨localTransport_map_I b₀ b₁ e q, fun _ h v ↦ ?_⟩
-      exact e.symmL_continuousLinearMapAt_eq_cast ℂ h hq.1 v
+      refine ⟨localTransport_map_smul (𝕜 := 𝕜) b₀ b₁ e q, fun _ h v ↦ ?_⟩
+      exact e.symmL_continuousLinearMapAt_eq_cast 𝕜 h hq.1 v
     · refine ⟨Dᶜ, hD.isOpen_compl.mem_nhds hp, fun _ ↦ 0, ?_, ?_⟩
       · exact (contMDiff_zeroSection (F := F →L[ℝ] F) (E := Z) (IB := IP) (n := ∞) ℝ).contMDiffOn
       · intro q hq
-        exact ⟨fun v ↦ by simp, fun hqD ↦ (hq hqD).elim⟩
+        exact ⟨fun c v ↦ by simp, fun hqD ↦ (hq hqD).elim⟩
   obtain ⟨A, hA⟩ := exists_contMDiffSection_forall_mem_convex_of_local IP Z t hconv hloc
   exact ⟨A, A.contMDiff, fun p ↦ (hA p).1, fun p hp ↦ (hA p).2 hp⟩
 
-omit [IsManifold IM ∞ M] [IsManifold IP ∞ P] [NormedSpace ℂ F]
-  [IsScalarTower ℝ ℂ F] [∀ x, IsScalarTower ℝ ℂ (V x)] [VectorBundle ℂ F V]
-  [∀ x, ContinuousSMul ℂ (V x)] [ContMDiffVectorBundle ∞ F V IM]
-  [∀ x, Module ℂ (V x)] in
+omit [IsManifold IM ∞ M] [IsManifold IP ∞ P] [NormedSpace 𝕜 F]
+  [IsScalarTower ℝ 𝕜 F] [∀ x, IsScalarTower ℝ 𝕜 (V x)] [VectorBundle 𝕜 F V]
+  [∀ x, ContinuousSMul 𝕜 (V x)] [ContMDiffVectorBundle ∞ F V IM]
+  [∀ x, Module 𝕜 (V x)] in
 /-- A smooth native Hom field induces a smooth fibrewise map after any smooth base change. -/
 theorem contMDiff_fiberwise_comp_of_hom [FiniteDimensional ℝ F]
     {EQ HQ Q : Type*} [NormedAddCommGroup EQ] [NormedSpace ℝ EQ]

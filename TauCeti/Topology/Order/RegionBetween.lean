@@ -184,7 +184,8 @@ theorem closure_regionBetween_of_closure_graphOn_eq [TopologicalSpace α] {f g F
       (x, f x) ∈ (closure s).graphOn F)).2).symm
   have hcont {f F : α → ℝ} (h : closure (s.graphOn f) = (closure s).graphOn F)
       (hb : Bornology.IsBounded (F '' closure s)) : ContinuousOn F (closure s) :=
-    continuousOn_of_isClosed_graphOn (h ▸ isClosed_closure) hb.isCompact_closure
+    continuousOn_of_closure_graphOn_inter_subset
+      (inter_subset_left.trans (h ▸ isClosed_closure).closure_subset) hb.isCompact_closure
       ((mapsTo_image F _).mono_right subset_closure)
   rw [regionBetween_congr (heq hF) (heq hG)]
   exact closure_regionBetween (hcont hF hFb) (hcont hG hGb) fun x hx ↦

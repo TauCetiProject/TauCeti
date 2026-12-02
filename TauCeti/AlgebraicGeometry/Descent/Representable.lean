@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Sites.Fpqc
 public import TauCeti.AlgebraicGeometry.Descent.Fpqc
+public import TauCeti.AlgebraicGeometry.Descent.QuasiAffine
 public import TauCeti.AlgebraicGeometry.Morphisms.Affine.BaseChange
 public import TauCeti.AlgebraicGeometry.Sites.Big.Representability
 public import TauCeti.CategoryTheory.Adjunction.Representable
@@ -25,6 +26,10 @@ representation of the restriction induces a descent datum on the scheme over `S'
 schemes affine over the cover
 (`TauCeti.DescentDatum.exists_isAffineHom_baseChange_hom_isIso_of_quasiCompact`), and the
 descended scheme represents `F` (`CategoryTheory.Functor.RepresentableBy.descend`).
+
+The same argument with effective descent of quasi-affine schemes gives
+`AlgebraicGeometry.Scheme.Hom.exists_isQuasiAffine_nonempty_representableBy` over affine bases
+and affine covers.
 
 The main application is to torsors. Let `𝒢` be a sheaf of groups on the big fppf site of `S`
 whose underlying sheaf of sets is represented by a scheme `G` affine over `S`, for instance the
@@ -85,11 +90,23 @@ theorem exists_isAffineHom_nonempty_representableBy [Surjective p] [Flat p] [Qua
     ∃ X₀ : Over S, IsAffineHom X₀.hom ∧ Nonempty (F.obj.RepresentableBy X₀) := by
   obtain ⟨X₀, hX₀, f, hf⟩ :=
     e.descentDatum.exists_isAffineHom_baseChange_hom_isIso_of_quasiCompact
-  have hF (T : Over S) :
-      Presieve.IsSheafFor F.obj (.singleton ((Over.mapPullbackAdj p).counit.app T)) :=
-    ((isSheaf_iff_isSheaf_of_type _ _).1 F.property).isSheafFor _
-      (p.generate_singleton_counit_mem_fppfTopology_over T)
-  exact ⟨X₀, hX₀, ⟨e.descend hF f⟩⟩
+  exact ⟨X₀, hX₀, ⟨e.descend (p.isSheafFor_singleton_counit F) f⟩⟩
+
+/-- A sheaf on the big fppf site of an affine scheme is representable by a quasi-affine scheme
+if its restriction to a faithfully flat affine cover of finite presentation is representable
+by a quasi-affine scheme. It combines effective descent of quasi-affine schemes
+([Stacks Project, Lemma 35.38.1](https://stacks.math.columbia.edu/tag/0247)) with the passage
+from effective descent data to representable sheaves
+([Stacks Project, Lemma 35.39.1 (2)](https://stacks.math.columbia.edu/tag/02W5)). It is motivated
+by the representability argument of
+[Stacks Project, Lemma 65.10.4](https://stacks.math.columbia.edu/tag/0265). -/
+theorem exists_isQuasiAffine_nonempty_representableBy [IsAffine S] [IsAffine S']
+    [Surjective p] [Flat p] [LocallyOfFinitePresentation p]
+    (F : Sheaf (fppfTopology.over S) (Type w)) {X : Over S'} [X.left.IsQuasiAffine]
+    (e : ((Over.map p).op ⋙ F.obj).RepresentableBy X) :
+    ∃ X₀ : Over S, X₀.left.IsQuasiAffine ∧ Nonempty (F.obj.RepresentableBy X₀) := by
+  obtain ⟨X₀, hX₀, f, hf⟩ := e.descentDatum.exists_isQuasiAffine_baseChange_hom_isIso
+  exact ⟨X₀, hX₀, ⟨e.descend (p.isSheafFor_singleton_counit F) f⟩⟩
 
 end AlgebraicGeometry.Scheme.Hom
 

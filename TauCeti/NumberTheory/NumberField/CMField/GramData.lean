@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar
+public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 import TauCeti.Analysis.Matrix.Normed
 
 /-!

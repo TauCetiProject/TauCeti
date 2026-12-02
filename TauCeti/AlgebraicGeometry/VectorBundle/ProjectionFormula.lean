@@ -56,7 +56,6 @@ def pushforwardTensorLeftIso :
       tensorLeft ((pullback f).obj E).obj ⋙ Scheme.Modules.pushforward f :=
   letI := exactPairingObjDual E
   letI := exactPairingObjDual ((pullback f).obj E)
-  haveI : (dual E).obj.IsQuasicoherent := ((toQuasicoherent Y).obj (dual E)).property
   let d : (Scheme.Modules.pullback f).obj (dual E).obj ≅ (dual ((pullback f).obj E)).obj :=
     eqToIso (pullback_obj_obj f (dual E)).symm ≪≫
       (Scheme.Modules.isFiniteLocallyFree X).ι.mapIso (pullbackDualIso f E)

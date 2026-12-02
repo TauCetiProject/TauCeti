@@ -82,6 +82,11 @@ These are the norm estimates behind the Hilbert–Schmidt class of operators: it
   energy.
 * `ContinuousLinearMap.hilbertSchmidtEnergy_eq_ofReal_sq_frobenius`: on a finite-dimensional
   source, `E_b(T) = ‖T‖_F²`.
+* `ContinuousLinearMap.hilbertSchmidtNorm_eq_frobenius` and
+  `ContinuousLinearMap.continuous_hilbertSchmidtNorm`: on a finite-dimensional source,
+  `‖T‖_HS = ‖T‖_F`, and the Hilbert–Schmidt norm is continuous for the operator norm.
+* `ContinuousLinearMap.sq_hilbertSchmidtNorm_sub_adjoint`: for an operator `A` on a
+  finite-dimensional space, `‖A - A†‖_HS² = 2 ‖A‖_HS² - 2 Re tr (A²)`.
 * `ContinuousLinearMap.hilbertSchmidtEnergy_ne_top`: an operator with a finite-dimensional source
   has finite energy.
 * `ContinuousLinearMap.hilbertSchmidtNorm_add_le_of_finiteDimensional`,
@@ -343,6 +348,31 @@ theorem sq_hilbertSchmidtNorm_eq_sum [Fintype ι] (T : E →L[𝕜] F)
   rw [T.sq_hilbertSchmidtNorm b.toHilbertBasis, hilbertSchmidtEnergy_def, tsum_fintype]
   simp [ENNReal.toReal_sum, ENNReal.toReal_pow]
 
+omit [CompleteSpace E] in
+/-- On a finite-dimensional source, the Hilbert–Schmidt norm is the Frobenius seminorm
+`TauCeti.UnitarilyInvariantSeminorm.frobenius`. -/
+theorem hilbertSchmidtNorm_eq_frobenius [FiniteDimensional 𝕜 E] (T : E →L[𝕜] F) :
+    letI := FiniteDimensional.completeSpace 𝕜 E
+    T.hilbertSchmidtNorm = TauCeti.UnitarilyInvariantSeminorm.frobenius 𝕜 E F T.toLinearMap := by
+  let := FiniteDimensional.completeSpace 𝕜 E
+  obtain ⟨_, b, -⟩ := exists_hilbertBasis 𝕜 E
+  rw [T.hilbertSchmidtNorm_eq_sqrt b, T.hilbertSchmidtEnergy_eq_ofReal_sq_frobenius b,
+    ENNReal.toReal_ofReal (sq_nonneg _), Real.sqrt_sq (apply_nonneg _ _)]
+
+omit [CompleteSpace E] in
+/-- On a finite-dimensional source, the Hilbert–Schmidt norm is continuous for the operator
+norm. -/
+@[fun_prop]
+theorem continuous_hilbertSchmidtNorm [FiniteDimensional 𝕜 E] :
+    letI := FiniteDimensional.completeSpace 𝕜 E
+    Continuous fun T : E →L[𝕜] F ↦ T.hilbertSchmidtNorm := by
+  let := FiniteDimensional.completeSpace 𝕜 E
+  have h (T : E →L[𝕜] F) :
+      T.hilbertSchmidtNorm = √(∑ i, ‖T (stdOrthonormalBasis 𝕜 E i)‖ ^ 2) := by
+    rw [← T.sq_hilbertSchmidtNorm_eq_sum, Real.sqrt_sq T.hilbertSchmidtNorm_nonneg]
+  simp only [h]
+  fun_prop
+
 /-- For an operator of finite energy, the square of the Hilbert–Schmidt norm recovers the energy
 without loss. -/
 theorem ofReal_sq_hilbertSchmidtNorm (T : E →L[𝕜] F) (b : HilbertBasis ι 𝕜 E)
@@ -493,6 +523,24 @@ theorem hilbertSchmidtNorm_adjoint (T : E →L[𝕜] F) :
   obtain ⟨_, c, -⟩ := exists_hilbertBasis 𝕜 F
   rw [hilbertSchmidtNorm_eq_sqrt _ c, hilbertSchmidtNorm_eq_sqrt _ b,
     hilbertSchmidtEnergy_adjoint T b c]
+
+omit [CompleteSpace E] in
+open TauCeti.UnitarilyInvariantSeminorm in
+/-- **The Hilbert–Schmidt norm of the skew-adjoint difference `A - A†`.** For `A` on a
+finite-dimensional inner product space over `𝕜 = ℝ` or `ℂ`,
+`‖A - A†‖_HS² = 2 ‖A‖_HS² - 2 Re tr (A²)`. The difference `A - A†` is twice the skew-adjoint part
+of `A`. -/
+theorem sq_hilbertSchmidtNorm_sub_adjoint [FiniteDimensional 𝕜 E] (A : E →L[𝕜] E) :
+    letI := FiniteDimensional.completeSpace 𝕜 E
+    (A - adjoint A).hilbertSchmidtNorm ^ 2 =
+      2 * A.hilbertSchmidtNorm ^ 2 - 2 * RCLike.re (LinearMap.trace 𝕜 E (A ∘L A).toLinearMap) := by
+  let := FiniteDimensional.completeSpace 𝕜 E
+  -- The squared Frobenius seminorm expands along `A - A† = -A† + A`.
+  rw [hilbertSchmidtNorm_eq_frobenius, hilbertSchmidtNorm_eq_frobenius, sub_eq_neg_add,
+    toLinearMap_add, toLinearMap_neg, ← adjoint_toLinearMap, sq_frobenius_add]
+  simp only [map_neg_eq_map, frobenius_adjoint, map_neg, LinearMap.adjoint_adjoint,
+    LinearMap.neg_comp, toLinearMap_comp]
+  ring
 
 /-- **Two-sided ideal inequality for the Hilbert–Schmidt norm.** If `T` has finite energy, then
 `‖A T B‖_HS ≤ ‖A‖ ‖T‖_HS ‖B‖`. -/

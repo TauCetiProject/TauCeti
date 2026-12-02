@@ -13,7 +13,7 @@ public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Projective
 public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.FinTwo
 -- `sl2zToPSL2R` occurs in `TauCeti.sl2zToPSL2R_smul_infty_eq_infty_iff`.
-public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup
+public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.Basic
 -- `IsAlgClosed` occurs in `Matrix.ProjectiveSpecialLinearGroup.exists_smul_eq_self`.
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 
@@ -282,6 +282,12 @@ lemma equivProjectivization_symm_toGL_smul (γ : SL(2, K)) (p : ℙ K (Fin 2 →
   -- The `SL(2, K)` and `GL(2, K)` actions on `ℙ K (Fin 2 → K)` are both multiplication of
   -- representatives by the underlying matrix.
   rfl
+
+/-- The inverse of `OnePoint.equivProjectivization` intertwines the actions of `GL(2, K)` on
+`ℙ K (Fin 2 → K)` and on `OnePoint K`. -/
+lemma equivProjectivization_symm_smul (g : GL (Fin 2) K) (p : ℙ K (Fin 2 → K)) :
+    (equivProjectivization K).symm (g • p) = g • (equivProjectivization K).symm p := by
+  rw [Equiv.smul_def (equivProjectivization K), Equiv.apply_symm_apply]
 
 /-- **`GL(2, K)` acts 2-transitively on the projective line**: any two distinct points of
 `OnePoint K` are carried to any two distinct points by some Möbius transformation. This is

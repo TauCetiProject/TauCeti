@@ -34,7 +34,11 @@ Adapted from Giada Franz's formalization in
 
 ## Main results
 
-* `TauCeti.fderiv_comp_inner`: the derivative of a plane wave.
+* `HasDerivAt.hasFDerivAt_comp_inner`, `TauCeti.fderiv_comp_inner`: the derivative of a plane
+  wave.
+* `TauCeti.hasFDerivAt_sin_inner_smul_add_cos_inner_smul` and
+  `TauCeti.laplacian_sin_inner_smul_add_cos_inner_smul`: the derivative and the Laplacian of the
+  vector-valued mode `x ↦ sin ⟪w, x⟫ • a + cos ⟪w, x⟫ • b`.
 * `TauCeti.iteratedFDeriv_two_comp_inner`: the second derivative of a plane wave.
 * `TauCeti.norm_iteratedFDeriv_cos_inner_le`: `‖D^m cos ⟪w, ·⟫‖ ≤ ‖w‖ ^ m`.
 * `TauCeti.laplacian_comp_inner`: the Laplacian of a plane wave `x ↦ g ⟪w, x⟫` is `‖w‖² • g''`;
@@ -55,6 +59,15 @@ namespace TauCeti
 variable {F G : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [NormedAddCommGroup G]
   [NormedSpace ℝ G]
 
+/-- If `g` has derivative `g'` at `⟪w, y⟫`, the plane wave `z ↦ g ⟪w, z⟫` has derivative
+`v ↦ ⟪w, v⟫ • g'` at `y`. -/
+theorem _root_.HasDerivAt.hasFDerivAt_comp_inner {g : ℝ → G} {g' : G} {w y : F}
+    (hg : HasDerivAt g g' ⟪w, y⟫_ℝ) :
+    HasFDerivAt (fun z ↦ g ⟪w, z⟫_ℝ) ((innerSL ℝ w).smulRight g') y := by
+  refine (hg.hasFDerivAt.comp y (innerSL ℝ w).hasFDerivAt).congr_fderiv ?_
+  ext v
+  simp
+
 /-- The derivative of a plane wave `z ↦ g ⟪w, z⟫` is `v ↦ ⟪w, v⟫ • g' ⟪w, y⟫`, with no
 differentiability hypothesis on `g`. -/
 theorem fderiv_comp_inner (g : ℝ → G) (w y : F) :
@@ -70,6 +83,27 @@ theorem fderiv_comp_inner (g : ℝ → G) (w y : F) :
   simp only [Function.comp_def, coe_innerSL_apply] at h
   ext v
   simp [h, fderiv_eq_smul_deriv]
+
+/-- The profile `s ↦ sin s • a + cos s • b` has derivative `sin s • -b + cos s • a`, the profile
+with coefficients `(-b, a)`. -/
+theorem hasDerivAt_sin_smul_add_cos_smul (a b : G) (s : ℝ) :
+    HasDerivAt (fun t ↦ Real.sin t • a + Real.cos t • b) (Real.sin s • -b + Real.cos s • a) s := by
+  refine (((Real.hasDerivAt_sin s).smul_const a).fun_add
+    ((Real.hasDerivAt_cos s).smul_const b)).congr_deriv ?_
+  module
+
+/-- The derivative of the vector-valued mode `y ↦ sin ⟪w, y⟫ • a + cos ⟪w, y⟫ • b` at `x` is
+`v ↦ ⟪w, v⟫ • (sin ⟪w, x⟫ • -b + cos ⟪w, x⟫ • a)`. -/
+theorem hasFDerivAt_sin_inner_smul_add_cos_inner_smul (a b : G) (w x : F) :
+    HasFDerivAt (fun y ↦ Real.sin ⟪w, y⟫_ℝ • a + Real.cos ⟪w, y⟫_ℝ • b)
+      ((innerSL ℝ w).smulRight (Real.sin ⟪w, x⟫_ℝ • -b + Real.cos ⟪w, x⟫_ℝ • a)) x :=
+  (hasDerivAt_sin_smul_add_cos_smul a b _).hasFDerivAt_comp_inner
+
+/-- The vector-valued mode `y ↦ sin ⟪w, y⟫ • a + cos ⟪w, y⟫ • b` is smooth. -/
+theorem contDiff_sin_inner_smul_add_cos_inner_smul (a b : G) (w : F) {n : WithTop ℕ∞} :
+    ContDiff ℝ n (fun y ↦ Real.sin ⟪w, y⟫_ℝ • a + Real.cos ⟪w, y⟫_ℝ • b) :=
+  ((Real.contDiff_sin.smul contDiff_const).add (Real.contDiff_cos.smul contDiff_const)).comp
+    (innerSL ℝ w).contDiff
 
 /-- The second derivative of the plane wave `x ↦ g ⟪w, x⟫` is
 `g''(⟪w, x⟫) ⟪w, v⟫ ⟪w, v'⟫`. -/
@@ -165,6 +199,16 @@ an eigenfunction of `-Δ` with eigenvalue `‖w‖²`. -/
 theorem laplacian_sin_inner (w x : F) :
     Δ (fun y ↦ Real.sin ⟪w, y⟫_ℝ) x = -‖w‖ ^ 2 * Real.sin ⟪w, x⟫_ℝ := by
   simp [laplacian_comp_inner, Real.deriv_cos']
+
+/-- The vector-valued mode `f y = sin ⟪w, y⟫ • a + cos ⟪w, y⟫ • b` satisfies `Δ f = -‖w‖² • f`. -/
+theorem laplacian_sin_inner_smul_add_cos_inner_smul (a b : G) (w x : F) :
+    Δ (fun y ↦ Real.sin ⟪w, y⟫_ℝ • a + Real.cos ⟪w, y⟫_ℝ • b) x =
+      -‖w‖ ^ 2 • (Real.sin ⟪w, x⟫_ℝ • a + Real.cos ⟪w, x⟫_ℝ • b) := by
+  have hd (a b : G) : deriv (fun s ↦ Real.sin s • a + Real.cos s • b) =
+      fun s ↦ Real.sin s • -b + Real.cos s • a :=
+    funext fun s ↦ (hasDerivAt_sin_smul_add_cos_smul a b s).deriv
+  rw [laplacian_comp_inner (fun s ↦ Real.sin s • a + Real.cos s • b), hd, hd]
+  module
 
 /-- The shifted hyperbolic mode `cosh ⟪w, · - x⟫` is an eigenfunction of `Δ` with eigenvalue
 `‖w‖²`. -/

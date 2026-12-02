@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Topology.Order.IntermediateValue
-import Mathlib.Order.Interval.Set.ProjIcc
+import TauCeti.Topology.Order.ProjIcc
 
 /-!
 # Order consequences of the intermediate value theorem
@@ -131,14 +131,7 @@ theorem ContinuousOn.nonneg_or_nonpos_of_monotoneOn_abs
     obtain ⟨x, hx, hnx⟩ := hn
     intro y hy
     by_contra! hpy
-    let p : X → X := fun z ↦ projIcc (min x y) (max x y) min_le_max z
-    have hp (z : X) : p z ∈ uIcc x y :=
-      (projIcc (min x y) (max x y) min_le_max z).property
-    have hfix {z : X} (hz : z ∈ uIcc x y) : p z = z :=
-      congrArg Subtype.val (projIcc_of_mem min_le_max hz)
-    have hpc : Continuous p := by
-      simp only [p, coe_projIcc]
-      exact continuous_const.max (continuous_const.min continuous_id)
+    obtain ⟨p, hpc, hp, hfix⟩ := TauCeti.exists_continuous_retraction_uIcc x y
     have hsub : uIcc x y ⊆ s := hs.ordConnected.uIcc_subset hx hy
     have himage : p '' s = uIcc x y := by
       apply Subset.antisymm

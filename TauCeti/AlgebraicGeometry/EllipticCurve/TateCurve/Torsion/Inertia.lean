@@ -13,7 +13,7 @@ import Mathlib.Analysis.Normed.Module.Completion
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.Analysis.Normed.Unbundled.SpectralNorm.Basic
 import TauCeti.NumberTheory.LocalField.RootsOfUnity.AlgebraicClosure
-import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
+import TauCeti.RingTheory.RootsOfUnity.Endomorphism
 import TauCeti.Topology.Algebra.UniformRing
 
 /-!

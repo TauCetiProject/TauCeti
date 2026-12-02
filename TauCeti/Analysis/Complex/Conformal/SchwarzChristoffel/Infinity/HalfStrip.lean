@@ -107,13 +107,7 @@ private theorem exists_mem_image_in_strip_of_sum_eq_neg_one
         w.im < (schwarzChristoffelLogConstantAtInfinity a e z₀).im + Real.pi := by
   let F := schwarzChristoffelPrimitive a e z₀
   let c := schwarzChristoffelLogConstantAtInfinity a e z₀
-  have hpath : Tendsto (fun y : ℝ => (y : ℂ) * I) atTop
-      (cobounded ℂ ⊓ 𝓟 upperHalfPlaneSet) := by
-    refine tendsto_inf.mpr ⟨?_, tendsto_principal.mpr ?_⟩
-    · apply tendsto_norm_atTop_iff_cobounded.mp
-      simpa using (tendsto_abs_atTop_atTop : Tendsto (fun y : ℝ => |y|) atTop atTop)
-    · filter_upwards [eventually_gt_atTop (0 : ℝ)] with y hy
-      simpa using hy
+  have hpath := tendsto_ofReal_mul_I_cobounded_inf_principal_upperHalfPlaneSet
   have him : Tendsto (fun y : ℝ => (F ((y : ℂ) * I)).im) atTop
       (𝓝 (c.im + Real.pi / 2)) := by
     have h := ((continuous_im.tendsto c).comp

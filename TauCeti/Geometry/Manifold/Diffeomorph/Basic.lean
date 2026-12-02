@@ -31,7 +31,9 @@ partial coordinates, and pulling back a `C^m` maximal-atlas chart along a `C^n` 
 (`m ≤ n`) preserves membership in the maximal `C^m` atlas (`Diffeomorph.trans_mem_maximalAtlas`,
 `Diffeomorph.trans_mem_maximalAtlas_iff`).
 The linear map underlying the differential of a diffeomorphism viewed as a linear equivalence
-(`Diffeomorph.mfderivToContinuousLinearEquiv_toLinearMap`) is the differential.
+(`Diffeomorph.mfderivToContinuousLinearEquiv_toLinearMap`) is the differential. A diffeomorphism
+that is the `k`-th iterate of `f` has the `k`-th iterate of `f⁻¹` as its inverse
+(`Diffeomorph.coe_symm_eq_iterate`).
 -/
 
 public section
@@ -54,6 +56,14 @@ namespace Diffeomorph
 @[simp]
 theorem symm_symm (h : M ≃ₘ^n⟮I, J⟯ N) : h.symm.symm = h :=
   Diffeomorph.ext fun _ ↦ rfl
+
+/-- If a diffeomorphism `g` is the `k`-th iterate of `f`, its inverse is the `k`-th iterate of
+`f⁻¹`. -/
+theorem coe_symm_eq_iterate {f g : M ≃ₘ^n⟮I, I⟯ M} {k : ℕ} (hg : ⇑g = (⇑f)^[k]) :
+    ⇑g.symm = (⇑f.symm)^[k] := by
+  funext x
+  rw [← g.symm_apply_apply ((⇑f.symm)^[k] x), hg,
+    Function.RightInverse.iterate (fun y ↦ f.apply_symm_apply y) k x]
 
 /-- The partial equivalence underlying a diffeomorphism viewed as a partial diffeomorphism
 is its everywhere-defined equivalence. -/

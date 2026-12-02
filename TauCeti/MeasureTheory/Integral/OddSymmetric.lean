@@ -8,6 +8,9 @@ module
 public import Mathlib.Algebra.Group.EvenFunction
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.MeasureTheory.Group.Integral
+public import Mathlib.MeasureTheory.Measure.Haar.Basic
+import Mathlib.MeasureTheory.Measure.Haar.Unique
+import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 
 /-!
 # Integrals of odd and even functions over symmetric domains
@@ -15,7 +18,8 @@ public import Mathlib.MeasureTheory.Group.Integral
 An odd integrand into a real normed space integrates to zero over an interval `[-R, R]`
 symmetric about the origin, and more generally against any measure invariant under negation.
 In particular a law invariant under negation has mean zero. An even integrand integrates over
-`[-R, R]` to twice its integral from `0` to `R`.
+`[-R, R]` to twice its integral from `0` to `R`. Oddness and evenness are only needed almost
+everywhere; pointwise versions follow from `Filter.Eventually.of_forall`.
 
 No integrability hypothesis is needed. The substitution `t ↦ -t` is used in two ways
 (`intervalIntegral.integral_comp_neg`). On `[-R, R]`, which it carries to itself, it identifies the
@@ -25,60 +29,72 @@ carries the interval to `(-R)..0`, so for even `g` the integrals over `(-R)..0` 
 this is the reflection `∫ t in 0..-R, g t = -∫ t in 0..R, g t`, and splitting `[-R, R]` at `0`
 gives the doubling formula. When `g` fails to be integrable, both sides of each statement are `0`.
 
+Dually, for a negation-invariant measure `μ`, the integral of an even function `φ` over
+`{y | 0 ≤ g y}`, for any almost-everywhere measurable odd `g : G → ℝ` with null zero locus, equals
+half of `∫ y, φ y ∂μ` (`MeasureTheory.setIntegral_setOf_nonneg_of_even`). Negation carries
+`{y | 0 ≤ g y}` onto `{y | g y ≤ 0}` up to a null set, so `φ` is integrable on the first set only if
+it is integrable on the whole space; again no integrability hypothesis is needed. On a
+finite-dimensional real normed space with an additive Haar measure, every nonzero continuous linear
+functional has null kernel, yielding the half-space formula
+`MeasureTheory.setIntegral_halfSpace_of_even`.
+
 ## Main results
 
-* `intervalIntegral.integral_eq_zero_of_odd` — `∫ t in -R..R, g t = 0` for odd `g`.
-* `intervalIntegral.integral_eq_two_smul_of_even` — `∫ t in -R..R, g t = 2 • ∫ t in 0..R, g t` for
-  even `g`.
-* `intervalIntegral.integral_zero_neg_of_even` — `∫ t in 0..-R, g t = -∫ t in 0..R, g t` for even
+* `intervalIntegral.integral_eq_zero_of_odd` — `∫ t in -R..R, g t = 0` for almost-everywhere odd
   `g`.
+* `intervalIntegral.integral_eq_two_smul_of_even` — `∫ t in -R..R, g t = 2 • ∫ t in 0..R, g t` for
+  almost-everywhere even `g`.
+* `intervalIntegral.integral_zero_neg_of_even` — `∫ t in 0..-R, g t = -∫ t in 0..R, g t` for
+  almost-everywhere even `g`.
 * `MeasureTheory.integral_eq_zero_of_odd` — `∫ x, g x ∂μ = 0` for almost-everywhere odd `g`
   and a measure `μ` invariant under negation.
+* `MeasureTheory.setIntegral_setOf_nonneg_of_even` — `∫ y in {y | 0 ≤ g y}, φ y ∂μ =
+  (2 : ℝ)⁻¹ • ∫ y, φ y ∂μ` for almost-everywhere even `φ`, almost-everywhere measurable and
+  almost-everywhere odd `g` with null zero set, and negation-invariant `μ`.
+* `MeasureTheory.setIntegral_halfSpace_of_even` — `∫ y in {y | 0 ≤ L y}, φ y ∂μ =
+  (2 : ℝ)⁻¹ • ∫ y, φ y ∂μ` for almost-everywhere even `φ`, nonzero `L : E →L[ℝ] ℝ`, and additive
+  Haar measure `μ`.
 -/
 
 public section
 
 namespace intervalIntegral
 
-/-- **An odd integrand integrates to zero over a symmetric interval.** No integrability
-hypothesis is needed: the substitution `t ↦ -t` maps `[-R, R]` to itself, so the integral equals
-its own negative. -/
+/-- **An almost-everywhere odd integrand integrates to zero over a symmetric interval.** No
+integrability hypothesis is needed: the substitution `t ↦ -t` maps `[-R, R]` to itself, so the
+integral equals its own negative. Pointwise oddness gives the hypothesis via
+`Filter.Eventually.of_forall`. -/
 @[simp]
 theorem integral_eq_zero_of_odd {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {g : ℝ → E} (hodd : Function.Odd g) (R : ℝ) :
+    {g : ℝ → E} (hodd : ∀ᵐ t, g (-t) = -g t) (R : ℝ) :
     ∫ t in (-R)..R, g t = 0 := by
-  have hfun : (fun t => g (-t)) = fun t => -g t := funext hodd
-  have hcomp : ∫ t in (-R)..R, g (-t) = ∫ t in (-R)..R, g t := by
-    simp [intervalIntegral.integral_comp_neg (a := -R) (b := R) g]
-  rw [hfun, intervalIntegral.integral_neg] at hcomp
-  -- `hcomp` says the integral is its own negative; in a real vector space that forces `0`.
-  have htwo : (2 : ℝ) • (∫ t in (-R)..R, g t) = 0 := by
-    rw [two_smul]
-    nth_rewrite 1 [← hcomp]
-    abel
-  simpa using htwo
+  have h := intervalIntegral.integral_comp_neg (a := -R) (b := R) g
+  rw [neg_neg, intervalIntegral.integral_congr_ae (hodd.mono fun t ht _ ↦ ht),
+    intervalIntegral.integral_neg, neg_eq_iff_add_eq_zero, ← two_smul ℝ] at h
+  -- `h` says twice the integral vanishes; in a real vector space that forces `0`.
+  exact (smul_eq_zero.1 h).resolve_left two_ne_zero
 
-/-- The integral from `0` to `-R` of an even integrand is the negative of its integral from `0`
-to `R`. No integrability hypothesis is needed. -/
+/-- The integral from `0` to `-R` of an almost-everywhere even integrand is the negative of its
+integral from `0` to `R`. No integrability hypothesis is needed. -/
 theorem integral_zero_neg_of_even {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {g : ℝ → E} (heven : Function.Even g) (R : ℝ) :
+    {g : ℝ → E} (heven : ∀ᵐ t, g (-t) = g t) (R : ℝ) :
     ∫ t in (0 : ℝ)..-R, g t = -∫ t in (0 : ℝ)..R, g t := by
   have h := intervalIntegral.integral_comp_neg (a := 0) (b := R) g
-  simp only [heven _, neg_zero] at h
+  rw [intervalIntegral.integral_congr_ae (heven.mono fun t ht _ ↦ ht), neg_zero] at h
   rw [h, intervalIntegral.integral_symm]
 
 open MeasureTheory Set in
-/-- **An even integrand integrates over `[-R, R]` to twice its integral from `0` to `R`.** Here
-`R : ℝ` is arbitrary, and no integrability hypothesis is needed: since `uIcc 0 R ⊆ uIcc (-R) R`,
-if `g` is not interval integrable from `0` to `R` then it is not interval integrable from `-R` to
-`R`, and both sides are `0`. -/
+/-- **An almost-everywhere even integrand integrates over `[-R, R]` to twice its integral from
+`0` to `R`.** Here `R : ℝ` is arbitrary, and no integrability hypothesis is needed: since
+`uIcc 0 R ⊆ uIcc (-R) R`, if `g` is not interval integrable from `0` to `R` then it is not
+interval integrable from `-R` to `R`, and both sides are `0`. -/
 theorem integral_eq_two_smul_of_even {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {g : ℝ → E} (heven : Function.Even g) (R : ℝ) :
+    {g : ℝ → E} (heven : ∀ᵐ t, g (-t) = g t) (R : ℝ) :
     ∫ t in (-R)..R, g t = (2 : ℝ) • ∫ t in (0 : ℝ)..R, g t := by
   by_cases hg : IntervalIntegrable g volume 0 R
   · have h1 : IntervalIntegrable g volume (-R) 0 := by
-      have := (hg.comp_sub_left 0).symm
-      simpa [heven _] using this
+      simpa using ((IntervalIntegrable.iff_comp_neg (f := g)).1 hg).symm.congr_ae
+        (ae_restrict_of_ae heven)
     rw [← intervalIntegral.integral_add_adjacent_intervals h1 hg,
       intervalIntegral.integral_symm 0 (-R), integral_zero_neg_of_even heven, neg_neg, two_smul]
   · rw [intervalIntegral.integral_undef hg, smul_zero]
@@ -103,6 +119,64 @@ theorem integral_eq_zero_of_odd {G E : Type*} [MeasurableSpace G] [InvolutiveNeg
   rw [integral_congr_ae hodd, integral_neg] at h
   rw [neg_eq_iff_add_eq_zero, ← two_smul ℝ] at h
   exact (smul_eq_zero.1 h).resolve_left two_ne_zero
+
+/-- Integrating an almost-everywhere even function against a negation-invariant measure over
+`{y | 0 ≤ g y}`, where `g : G → ℝ` is almost-everywhere measurable, almost-everywhere odd, and
+vanishes only on a null set, yields half its full-space integral. No integrability hypothesis is
+needed: negation carries `{y | 0 < g y}` to `{y | g y < 0}` up to a null set, so if `φ` is
+integrable on `{y | 0 ≤ g y}` then it is integrable on the whole space, and otherwise both sides
+are `0`. -/
+theorem setIntegral_setOf_nonneg_of_even {G F : Type*} [MeasurableSpace G] [InvolutiveNeg G]
+    [MeasurableNeg G] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {μ : Measure G} [μ.IsNegInvariant] {φ : G → F} (heven : ∀ᵐ y ∂μ, φ (-y) = φ y)
+    {g : G → ℝ} (hg : AEMeasurable g μ) (hodd : ∀ᵐ y ∂μ, g (-y) = -g y)
+    (hzero : μ {y | g y = 0} = 0) :
+    ∫ y in {y | 0 ≤ g y}, φ y ∂μ = (2 : ℝ)⁻¹ • ∫ y, φ y ∂μ := by
+  let N : Set G := {y | g y < 0}
+  have hNc : Nᶜ = {y | 0 ≤ g y} := by ext y; simp [N]
+  -- Up to a null set, negation carries `{y | 0 ≤ g y}` onto `N`.
+  have hpos : {y | 0 ≤ g y} =ᵐ[μ] {y | 0 < g y} := by
+    filter_upwards [measure_eq_zero_iff_ae_notMem.1 hzero] with y hy
+    exact ⟨fun h ↦ h.lt_of_ne (Ne.symm hy), le_of_lt⟩
+  have hneg : Neg.neg ⁻¹' {y | 0 < g y} =ᵐ[μ] N := by
+    filter_upwards [hodd] with y hy
+    simp [N, hy]
+  have hmp : MeasurePreserving Neg.neg (μ.restrict N) (μ.restrict {y | 0 ≤ g y}) := by
+    rw [Measure.restrict_congr_set hpos, ← Measure.restrict_congr_set hneg]
+    exact (Measure.measurePreserving_neg μ).restrict_preimage_emb measurableEmbedding_neg _
+  have hφN : (fun y ↦ φ (-y)) =ᵐ[μ.restrict N] φ := ae_restrict_of_ae heven
+  by_cases hφ : Integrable φ μ
+  · have hhalf : ∫ y in {y | 0 ≤ g y}, φ y ∂μ = ∫ y in N, φ y ∂μ := by
+      rw [← hmp.integral_comp measurableEmbedding_neg]
+      exact integral_congr_ae hφN
+    have hsum : ∫ y in N, φ y ∂μ + ∫ y in Nᶜ, φ y ∂μ = ∫ y, φ y ∂μ :=
+      integral_add_compl₀ (nullMeasurableSet_lt hg aemeasurable_const) hφ
+    rw [hNc, hhalf, ← two_smul ℝ] at hsum
+    rw [hhalf, ← hsum, inv_smul_smul₀ two_ne_zero]
+  · rw [integral_undef hφ, smul_zero]
+    refine integral_undef fun hP ↦ hφ ?_
+    have hN : IntegrableOn φ N μ :=
+      ((hmp.integrable_comp_emb measurableEmbedding_neg).2 hP).congr hφN
+    rw [← integrableOn_univ, ← Set.union_compl_self N, hNc]
+    exact hN.union hP
+
+/-- Integrating an almost-everywhere even function against an additive Haar measure over the
+closed half-space `{y : E | 0 ≤ L y}` defined by any nonzero continuous linear functional
+`L : E →L[ℝ] ℝ` yields half its full-space integral. No integrability hypothesis is needed. -/
+theorem setIntegral_halfSpace_of_even {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {μ : Measure E} [μ.IsAddHaarMeasure]
+    {φ : E → F} (heven : ∀ᵐ y ∂μ, φ (-y) = φ y) {L : E →L[ℝ] ℝ} (hL : L ≠ 0) :
+    ∫ y in {y : E | 0 ≤ L y}, φ y ∂μ = (2 : ℝ)⁻¹ • ∫ y, φ y ∂μ := by
+  have hker : μ {y : E | L y = 0} = 0 := by
+    have hneq : LinearMap.ker L.toLinearMap ≠ ⊤ := by
+      rw [ne_eq, LinearMap.ker_eq_top]
+      exact fun h ↦ hL (ContinuousLinearMap.coe_inj.mp h)
+    have hset : ({y : E | L y = 0} : Set E) = (LinearMap.ker L.toLinearMap : Set E) := by
+      ext y; simp
+    exact hset ▸ Measure.addHaar_submodule μ (LinearMap.ker L.toLinearMap) hneq
+  exact setIntegral_setOf_nonneg_of_even heven L.continuous.aemeasurable
+    (.of_forall (map_neg L)) hker
 
 end MeasureTheory
 

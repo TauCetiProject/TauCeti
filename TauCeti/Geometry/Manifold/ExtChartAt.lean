@@ -320,14 +320,16 @@ theorem extChartAt_mem_closure_preimage_symm_inter_range {s : Set M} {y : M}
   rw [← map_extChartAt_nhdsWithin]
   exact hy.map _
 
+variable (I) in
+/-- Every value of an extended chart lies in the range of the model with corners. -/
+theorem Manifold.extChartAt_mem_range (x y : M) : extChartAt I x y ∈ Set.range I := ⟨_, rfl⟩
+
 /-- A point of the chart source at `x` whose chart image lies in `s` lies in the extended chart
 source, and its chart image lies in `s ∩ range I`. -/
 theorem mem_extChartAt_source_and_mem_of_mem_preimage {x y : M} {s : Set E}
     (hy : y ∈ (chartAt H x).source ∩ extChartAt I x ⁻¹' s) :
-    y ∈ (extChartAt I x).source ∧ extChartAt I x y ∈ s ∩ Set.range I := by
-  rw [extChartAt_source]
-  exact ⟨hy.1, hy.2, extChartAt_target_subset_range x ((extChartAt I x).map_source
-    (by rw [extChartAt_source]; exact hy.1))⟩
+    y ∈ (extChartAt I x).source ∧ extChartAt I x y ∈ s ∩ Set.range I :=
+  ⟨by simpa only [extChartAt_source] using hy.1, hy.2, Manifold.extChartAt_mem_range I x y⟩
 
 /-- Changing extended coordinates transports the coordinate image of a subset of the overlap
 onto its image in the second chart. No differentiability assumption is needed. -/
@@ -354,9 +356,8 @@ theorem injOn_extChartAt_coordChange (α β : M) {s : Set M}
 variable (I) in
 /-- A change of extended charts takes values in the range of the model. -/
 theorem mapsTo_extChartAt_comp_extChartAt_symm (j k : M) (s : Set E) :
-    Set.MapsTo (extChartAt I j ∘ (extChartAt I k).symm) s (Set.range I) := fun _ _ ↦ by
-  rw [Function.comp_apply, extChartAt_coe]
-  exact Set.mem_range_self _
+    Set.MapsTo (extChartAt I j ∘ (extChartAt I k).symm) s (Set.range I) :=
+  fun y _ ↦ Manifold.extChartAt_mem_range I j ((extChartAt I k).symm y)
 
 omit [ChartedSpace H M] in
 /-- For a boundaryless model, the domain of the change of coordinates between two charts is
@@ -1319,7 +1320,6 @@ theorem coe_openChartTargetHomeomorph_apply (U : Opens E) (x : U)
   -- The set-congruence homeomorphism changes only the membership proof.
   unfold openChartTargetHomeomorph
   rfl
-
 
 end TopologicalSpace.Opens
 

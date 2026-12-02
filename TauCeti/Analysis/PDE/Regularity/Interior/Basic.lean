@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Regularity.Basic
+public import TauCeti.Analysis.PDE.Regularity.Interior.DivMatrixGradient
 public import TauCeti.Analysis.PDE.EnergyForm.Restriction
 public import TauCeti.Analysis.Sobolev.W1p.CompactSupport
 public import TauCeti.Analysis.Sobolev.W1p.IntegrationByParts
@@ -140,29 +141,12 @@ variable {ι : Type*} [Fintype ι] {mu : Measure (EuclideanSpace ℝ ι)} [mu.Is
 
 /-! ### The divergence of the conormal field of a cutoff -/
 
-/-- The divergence `div(a ∇ψ) = ∑ᵢ ∂ᵢ ⟨eᵢ, a ∇ψ⟩` of the conormal field of `ψ`, computed in the
-standard basis. It is the zeroth-order coefficient that commuting the operator `-div(a ∇ ·)` past
-a cutoff `ψ` produces. For a Lipschitz field `a` and a smooth compactly supported `ψ`, the
-directional derivatives exist almost everywhere and are bounded. -/
-def divMatrixGradient (a : EuclideanSpace ℝ ι → Matrix ι ι ℝ) (ψ : EuclideanSpace ℝ ι → ℝ)
-    (x : EuclideanSpace ℝ ι) : ℝ :=
-  ∑ i, lineDeriv ℝ (fun y => matrixBilinearForm (a y) (EuclideanSpace.basisFun ι ℝ i) (∇ ψ y)) x
-    (EuclideanSpace.basisFun ι ℝ i)
-
-/-- The defining formula for `divMatrixGradient`: the sum of the directional derivatives of the
-conormal components in the standard basis. -/
-theorem divMatrixGradient_def (a : EuclideanSpace ℝ ι → Matrix ι ι ℝ)
-    (ψ : EuclideanSpace ℝ ι → ℝ) (x : EuclideanSpace ℝ ι) :
-    divMatrixGradient a ψ x =
-      ∑ i, lineDeriv ℝ (fun y => matrixBilinearForm (a y) (EuclideanSpace.basisFun ι ℝ i)
-        (∇ ψ y)) x (EuclideanSpace.basisFun ι ℝ i) := by
-  rw [divMatrixGradient]
-
 /-- `div(a ∇ψ)` vanishes off the support of `ψ`. -/
 @[simp] theorem divMatrixGradient_eq_zero_of_notMem_tsupport {ψ : EuclideanSpace ℝ ι → ℝ}
     {x : EuclideanSpace ℝ ι} (hx : x ∉ tsupport ψ) :
-    divMatrixGradient a ψ x = 0 :=
-  Finset.sum_eq_zero fun _ _ =>
+    divMatrixGradient a ψ x = 0 := by
+  rw [divMatrixGradient_def]
+  exact Finset.sum_eq_zero fun _ _ =>
     lineDeriv_of_notMem_tsupport (fun h => hx (tsupport_matrixBilinearForm_gradient_subset ψ _ h))
       _
 
@@ -170,6 +154,7 @@ theorem divMatrixGradient_def (a : EuclideanSpace ℝ ι → Matrix ι ι ℝ)
 theorem divMatrixGradient_eq_zero_of_eventuallyEq_const {ψ : EuclideanSpace ℝ ι → ℝ}
     {x : EuclideanSpace ℝ ι} {c : ℝ} (hψ : ψ =ᶠ[𝓝 x] fun _ => c) :
     divMatrixGradient a ψ x = 0 := by
+  rw [divMatrixGradient_def]
   have hgrad : ∀ᶠ y in 𝓝 x, ∇ ψ y = 0 := hψ.eventually_nhds.mono
     fun y (hy : ψ =ᶠ[𝓝 y] fun _ => c) => hy.gradient_eq.trans (gradient_fun_const y c)
   refine Finset.sum_eq_zero fun i _ => ?_
@@ -227,28 +212,13 @@ theorem divMatrixGradient_eq_sum_fderiv_fderiv_apply
     divMatrixGradient (fun _ => A) g x = ∑ j, ∑ i, A j i *
       fderiv ℝ (fun y => fderiv ℝ g y (EuclideanSpace.basisFun ι ℝ i)) x
         (EuclideanSpace.basisFun ι ℝ j) := by
-  classical
-  let b := EuclideanSpace.basisFun ι ℝ
   have hgder : ContDiffOn ℝ 1 (fderiv ℝ g) Omega :=
     hg.fderiv_of_isOpen Omega.isOpen (by norm_num)
-  have hd : ∀ i, DifferentiableAt ℝ (fun y => fderiv ℝ g y (b i)) x := fun i =>
-    ((hgder.clm_apply contDiffOn_const).differentiableOn one_ne_zero).differentiableAt
-      (Omega.isOpen.mem_nhds hx)
-  have hcoord : ∀ i y, (∇ g y) i = fderiv ℝ g y (b i) := fun i y => by
-    rw [← EuclideanSpace.inner_basisFun_real, inner_gradient_left]
-  have hflux : ∀ j, (fun y => matrixBilinearForm A (b j) (∇ g y)) =
-      fun y => ∑ i, A j i * fderiv ℝ g y (b i) := fun j => by
-    funext y
-    simp [matrixBilinearForm_apply, b, EuclideanSpace.basisFun_apply, Matrix.mulVec,
-      dotProduct, hcoord]
-  rw [divMatrixGradient]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  rw [hflux, ((DifferentiableAt.fun_sum fun i _ => (hd i).const_mul _)).lineDeriv_eq_fderiv,
-    fderiv_fun_sum fun i _ => (hd i).const_mul _]
-  simp only [sum_apply]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [fderiv_const_mul (hd i)]
-  rfl
+  have hd := (hgder.differentiableOn one_ne_zero).differentiableAt
+    (Omega.isOpen.mem_nhds hx)
+  rw [divMatrixGradient_eq_sum_fderiv_fderiv_apply_add_sum_fderiv_mul
+    (a := fun _ ↦ A) (fun _ _ ↦ differentiableAt_const _) hd]
+  simp [fderiv_clm_apply hd (differentiableAt_const _)]
 
 /-- The constant-coefficient operator applied to a `C²` function is continuous inside the
 domain. -/
@@ -257,7 +227,7 @@ theorem continuousOn_divMatrixGradient (hg : ContDiffOn ℝ 2 g Omega) :
   have hgrad : ContDiffOn ℝ 1 (∇ g) Omega :=
     (toDual ℝ (EuclideanSpace ℝ ι)).symm.contDiff.comp_contDiffOn
       (hg.fderiv_of_isOpen Omega.isOpen (by norm_num))
-  unfold divMatrixGradient
+  rw [funext (divMatrixGradient_def (fun _ ↦ A) g)]
   refine continuousOn_finsetSum _ fun i _ => ?_
   have hi : ContDiffOn ℝ 1
       (fun y => matrixBilinearForm A (EuclideanSpace.basisFun ι ℝ i) (∇ g y)) Omega :=
@@ -314,7 +284,7 @@ theorem integral_matrixBilinearForm_gradient_eq_neg_integral_divMatrixGradient
       simp_rw [← smul_eq_mul, (hqweak _).integral_lineDeriv_smul_eq_neg_integral_smul φ]
       rw [Finset.sum_neg_distrib, ← integral_finsetSum _
         (fun i _ ↦ φ.integrable_smul (hqd i))]
-      simp only [Finset.mul_sum, divMatrixGradient, b, q, smul_eq_mul]
+      simp only [Finset.mul_sum, divMatrixGradient_def, b, q, smul_eq_mul]
 
 /-- Every constant-matrix conormal component of a `C²` function is `C¹` on the open domain. -/
 theorem _root_.ContDiffOn.matrixBilinearForm_gradient
@@ -335,6 +305,7 @@ theorem exists_norm_divMatrixGradient_le
   choose L hL using fun i => exists_lipschitzWith_matrixBilinearForm_gradient hK hψ hψc
     (EuclideanSpace.basisFun ι ℝ i)
   refine ⟨∑ i, (L i : ℝ) * ‖EuclideanSpace.basisFun ι ℝ i‖, fun x => ?_⟩
+  rw [divMatrixGradient_def]
   exact (norm_sum_le _ _).trans
     (Finset.sum_le_sum fun i _ => norm_lineDeriv_le_of_lipschitz ℝ (hL i))
 
@@ -387,8 +358,9 @@ theorem norm_divMatrixGradient_le {M N L : ℝ} (hM : ∀ x, ‖matrixBilinearFo
 /-- `div(a ∇ψ)` is measurable, for a continuous field `a` and a smooth `ψ`. -/
 theorem measurable_divMatrixGradient (ha : Continuous fun x => matrixBilinearForm (a x))
     {ψ : EuclideanSpace ℝ ι → ℝ} (hψ : ContDiff ℝ ∞ ψ) :
-    Measurable (divMatrixGradient a ψ) :=
-  Finset.measurable_sum _ fun _ _ => measurable_lineDeriv
+    Measurable (divMatrixGradient a ψ) := by
+  rw [funext (divMatrixGradient_def a ψ)]
+  exact Finset.measurable_sum _ fun _ _ => measurable_lineDeriv
     ((ha.clm_apply continuous_const).clm_apply (ContDiff.continuous_gradient hψ (by simp)))
 
 /-- The test function `φ ⟨v, a ∇ψ⟩`, for a test function `φ` on `H` and a smooth cutoff `ψ` with

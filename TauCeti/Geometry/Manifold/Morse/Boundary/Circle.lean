@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Morse.Boundary.FundamentalChain
 public import TauCeti.Geometry.Manifold.Morse.Boundary.OneDimensional
 public import TauCeti.Geometry.Manifold.Morse.Boundary.SignedChainComplex
 public import TauCeti.Geometry.Manifold.Morse.Circle
+public import TauCeti.Geometry.Manifold.Morse.Stable.Pair
 public import TauCeti.Geometry.Manifold.Orientation.AddCircle
 import Mathlib.Topology.Covering.AddCircle
 import Mathlib.Topology.Homotopy.Lifting
@@ -88,6 +89,8 @@ are not treated here.
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `isMorseSmale_circleCosTwo`: every pseudo-gradient adapted to `f_r` is Morse–Smale.
+* `isMorseSmalePair_circleCosTwo`: pseudo-gradients adapted to `f_r` and to `f_{r + π / 4}` form a
+  Morse–Smale pair.
 * `IsMorseSmale.morseBoundary_single_apply_circleCosTwo`: the mod-two Morse boundary of a maximum
   is the sum of the two minima.
 * `exists_augmentationSign_mul_signedMorseBoundaryCoeff_circleCosTwo_eq`: the weighted integral
@@ -162,6 +165,18 @@ one-dimensional manifold. -/
 theorem isMorseSmale_circleCosTwo (hδ : δ ≠ 0)
     (hX : IsAdaptedPseudoGradient (circleCosTwo δ r) X) : hX.IsMorseSmale :=
   hX.isMorseSmale_of_finrank_eq_one (isMorse_circleCosTwo hδ r) (finrank_self ℝ)
+
+/-- **Pseudo-gradients of `θ ↦ δ cos (2 (θ - r))` and of its rotation by `π / 4` form a
+Morse–Smale pair**, as on every one-dimensional manifold for two functions without common critical
+points. -/
+theorem isMorseSmalePair_circleCosTwo {δ' r' : ℝ}
+    {X' : (x : AddCircle (2 * π)) → TangentSpace 𝓘(ℝ) x} (hδ : δ ≠ 0) (hδ' : δ' ≠ 0)
+    (hr : r' = r + π / 4)
+    (hX : IsAdaptedPseudoGradient (circleCosTwo δ r) X)
+    (hX' : IsAdaptedPseudoGradient (circleCosTwo δ' r') X') : IsMorseSmalePair hX hX' :=
+  IsMorseSmalePair.of_finrank_eq_one (isMorse_circleCosTwo hδ r) (finrank_self ℝ)
+    fun _ hx _ hx' _ ↦ notMem_criticalPoints_circleCosTwo_of_eq_add_pi_div_four hδ hδ' hr
+      (mem_criticalPoints_iff_mfderiv_eq_zero.2 hx) (mem_criticalPoints_iff_mfderiv_eq_zero.2 hx')
 
 namespace IsMorseSmale
 

@@ -24,6 +24,8 @@ substitution that turns integrals over a half-line into integrals over `(0, π)`
 * `TauCeti.injOn_one_sub_cos_div_one_add_cos`: `θ ↦ (1 - cos θ)/(1 + cos θ)` is injective on
   `[0, π)`.
 * `TauCeti.image_one_sub_cos_div_one_add_cos_Ioo`: it maps `(0, π)` onto `(0, ∞)`.
+* `TauCeti.sqrt_one_sub_sin_div_sqrt_one_add_sin`: where `cos θ ≥ 0`,
+  `√(1 - sin θ) / √(1 + sin θ) = cos θ / (1 + sin θ)`.
 -/
 
 public section
@@ -80,5 +82,19 @@ theorem image_one_sub_cos_div_one_add_cos_Ioo :
     rw [cos_arccos hy₂.le hy₁.le]
     field_simp
     ring
+
+/-- Where `cos θ ≥ 0`, `√(1 - sin θ) / √(1 + sin θ) = cos θ / (1 + sin θ)`. At `sin θ = -1`
+both sides are `0`. -/
+theorem sqrt_one_sub_sin_div_sqrt_one_add_sin {θ : ℝ} (hc0 : 0 ≤ cos θ) :
+    √(1 - sin θ) / √(1 + sin θ) = cos θ / (1 + sin θ) := by
+  rcases (neg_one_le_sin θ).eq_or_lt with hs | hs
+  · rw [← hs]
+    norm_num
+  -- `cos θ = √(1 - sin θ) * √(1 + sin θ)`, as `(1 - sin θ) (1 + sin θ) = cos² θ`
+  have hc : cos θ = √(1 - sin θ) * √(1 + sin θ) := by
+    rw [← sqrt_mul (by linarith [sin_le_one θ]), show (1 - sin θ) * (1 + sin θ) = cos θ ^ 2 by
+      nlinarith [sin_sq_add_cos_sq θ], sqrt_sq hc0]
+  have hpos : 0 < 1 + sin θ := by linarith
+  rw [hc, div_eq_div_iff (sqrt_pos.2 hpos).ne' hpos.ne', mul_assoc, mul_self_sqrt hpos.le]
 
 end TauCeti
