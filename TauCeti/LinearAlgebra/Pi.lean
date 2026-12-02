@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Pi
+public import Mathlib.Data.Int.Interval
 public import Mathlib.LinearAlgebra.Determinant
 public import TauCeti.Algebra.Group.Pi.Finset
 public import TauCeti.LinearAlgebra.Matrix.Block
@@ -882,3 +883,59 @@ public theorem injective_of_forall_proj_sub_proj_ne_zero {R ι M : Type*} [Semir
 end CoordEq
 
 end TauCeti
+
+namespace LinearEquiv
+
+public section
+
+section IcoSplit
+
+variable (R V : Type*) [Semiring R] [AddCommMonoid V] [Module R V]
+variable {a b c : ℤ}
+
+/-- Partition a coefficient window at an intermediate exponent. -/
+def piIcoSplit (hab : a ≤ b) (hbc : b ≤ c) :
+    (Finset.Ico a c → V) ≃ₗ[R] (Finset.Ico a b → V) × (Finset.Ico b c → V) :=
+  (LinearEquiv.funCongrLeft R V
+    (Finset.equivOfEq (Finset.Ico_union_Ico_eq_Ico hab hbc))).trans
+      (LinearEquiv.piFinsetUnion R (fun _ ↦ V)
+        (Finset.Ico_disjoint_Ico_consecutive a b c)).symm
+
+/-- The first component restricts to the bottom interval. -/
+@[simp]
+theorem piIcoSplit_apply_fst (hab : a ≤ b) (hbc : b ≤ c)
+    (f : Finset.Ico a c → V) (k : Finset.Ico a b) :
+    (piIcoSplit R V hab hbc f).1 k =
+      f ⟨k, Finset.mem_Ico.mpr
+        ⟨(Finset.mem_Ico.mp k.property).1, (Finset.mem_Ico.mp k.property).2.trans_le hbc⟩⟩ :=
+  (rfl)
+
+/-- The second component restricts to the top interval. -/
+@[simp]
+theorem piIcoSplit_apply_snd (hab : a ≤ b) (hbc : b ≤ c)
+    (f : Finset.Ico a c → V) (k : Finset.Ico b c) :
+    (piIcoSplit R V hab hbc f).2 k =
+      f ⟨k, Finset.mem_Ico.mpr
+        ⟨hab.trans (Finset.mem_Ico.mp k.property).1, (Finset.mem_Ico.mp k.property).2⟩⟩ := (rfl)
+
+/-- The inverse coefficient splitting concatenates the two vectors. -/
+@[simp]
+theorem piIcoSplit_symm_apply (hab : a ≤ b) (hbc : b ≤ c)
+    (f : (Finset.Ico a b → V) × (Finset.Ico b c → V)) (k : Finset.Ico a c) :
+    (piIcoSplit R V hab hbc).symm f k =
+      if hk : (k : ℤ) < b then
+        f.1 ⟨k, Finset.mem_Ico.mpr ⟨(Finset.mem_Ico.mp k.property).1, hk⟩⟩
+      else f.2 ⟨k, Finset.mem_Ico.mpr ⟨by omega, (Finset.mem_Ico.mp k.property).2⟩⟩ := by
+  split_ifs with hk
+  · have h := congrFun (congrArg Prod.fst ((piIcoSplit R V hab hbc).apply_symm_apply f))
+      ⟨(k : ℤ), Finset.mem_Ico.mpr ⟨(Finset.mem_Ico.mp k.property).1, hk⟩⟩
+    simpa only [piIcoSplit_apply_fst] using h
+  · have h := congrFun (congrArg Prod.snd ((piIcoSplit R V hab hbc).apply_symm_apply f))
+      ⟨(k : ℤ), Finset.mem_Ico.mpr ⟨by omega, (Finset.mem_Ico.mp k.property).2⟩⟩
+    simpa only [piIcoSplit_apply_snd] using h
+
+end IcoSplit
+
+end
+
+end LinearEquiv
