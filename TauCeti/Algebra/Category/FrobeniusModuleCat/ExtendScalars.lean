@@ -77,13 +77,6 @@ namespace TauCeti.FrobeniusModuleCat
 variable {S S' : Type u} [CommRing S] [CommRing S'] {σ : S →+* S} {σ' : S' →+* S'}
   (f : S →+* S') (h : f.comp σ = σ'.comp f)
 
-/-- For a module map `e` and semilinear endomorphisms `F` and `G`, the locus where
-`e ∘ F = G ∘ e` is closed under addition. -/
-private theorem map_comp_semilinear_add {A B : ModuleCat.{u} S'} (e : A ⟶ B) (F : A →ₛₗ[σ'] A)
-    (G : B →ₛₗ[σ'] B) {x y : A} (hx : e (F x) = G (e x)) (hy : e (F y) = G (e y)) :
-    e (F (x + y)) = G (e (x + y)) := by
-  rw [map_add, map_add, hx, hy, map_add, map_add]
-
 /-- The base change of a linearized Frobenius module along `f` with `f ∘ σ = σ' ∘ f`: the module
 `S' ⊗_{S,f} M`, with linearization
 `S' ⊗_{S',σ'} (S' ⊗_{S,f} M) ≅ S' ⊗_{S,f ∘ σ} M ≅ S' ⊗_{S,f} (S ⊗_{S,σ} M) ≅ S' ⊗_{S,f} M`.
@@ -124,26 +117,19 @@ private theorem extendScalarsObj_frobenius_tmul (M : FrobeniusModuleCat σ) (s :
   refine (congrArg _ (extendScalarsObj_frobenius_one_tmul f h M m)).trans ?_
   exact ModuleCat.ExtendScalars.smul_one_tmul f _ _
 
-/-- Base change of a morphism of linearized Frobenius modules intertwines the linearizations. -/
-theorem extendScalarsObj_map_comp_linearization_hom {M N : FrobeniusModuleCat σ}
-    (φ : M ⟶ N) :
-    (ModuleCat.extendScalars σ').map ((ModuleCat.extendScalars f).map φ.hom.f) ≫
-        (extendScalarsObj f h N).linearization.hom =
-      (extendScalarsObj f h M).linearization.hom ≫ (ModuleCat.extendScalars f).map φ.hom.f := by
-  have n₁ := (ModuleCat.extendScalarsComp' f σ' (f.comp σ) h).inv.naturality φ.hom.f
-  have n₂ := (ModuleCat.extendScalarsComp σ f).hom.naturality φ.hom.f
-  simp only [Functor.comp_map] at n₁ n₂
-  simp only [extendScalarsObj, Iso.trans_hom, Iso.symm_hom, Iso.app_inv, Iso.app_hom,
-    Functor.mapIso_hom, Category.assoc]
-  rw [reassoc_of% n₁, reassoc_of% n₂, ← Functor.map_comp, map_hom_f_comp_linearization_hom,
-    Functor.map_comp]
-
 /-- **Base change of linearized Frobenius modules** along a ring morphism `f : S →+* S'` with
 `f ∘ σ = σ' ∘ f`: the extension of scalars `S' ⊗_{S,f} M`, with Frobenius `s ⊗ m ↦ σ' s ⊗ F m`. -/
 @[expose] noncomputable def extendScalars : FrobeniusModuleCat σ ⥤ FrobeniusModuleCat σ' where
   obj := extendScalarsObj f h
-  map φ := homMk ((ModuleCat.extendScalars f).map φ.hom.f)
-    (extendScalarsObj_map_comp_linearization_hom f h φ)
+  map {M N} φ := homMk ((ModuleCat.extendScalars f).map φ.hom.f) <| by
+    -- Each of the three isomorphisms making up the linearization is natural.
+    have n₁ := (ModuleCat.extendScalarsComp' f σ' (f.comp σ) h).inv.naturality φ.hom.f
+    have n₂ := (ModuleCat.extendScalarsComp σ f).hom.naturality φ.hom.f
+    simp only [Functor.comp_map] at n₁ n₂
+    simp only [extendScalarsObj, Iso.trans_hom, Iso.symm_hom, Iso.app_inv, Iso.app_hom,
+      Functor.mapIso_hom, Category.assoc]
+    rw [reassoc_of% n₁, reassoc_of% n₂, ← Functor.map_comp, map_hom_f_comp_linearization_hom,
+      Functor.map_comp]
   -- The module maps of `homMk` are typed by `extendScalarsObj`, whose carrier is only
   -- definitionally `(ModuleCat.extendScalars f).obj _`, so `simp`/`rw` cannot unfold `homMk_hom_f`
   -- here and the functor laws are chained with `Eq.trans`.
@@ -192,7 +178,10 @@ theorem map_extendScalars_frobenius {M : FrobeniusModuleCat σ} {N : FrobeniusMo
   induction x using TensorProduct.inductionOn with
   | tmul s m => exact key s m
   | add x y hx hy =>
-    exact map_comp_semilinear_add e _ _ hx hy
+    -- The locus where `e ∘ F = F ∘ e` is the equalizer of two additive maps.
+    exact (AddMonoidHom.eqLocusM (e.hom.toAddMonoidHom.comp
+      ((extendScalars f h).obj M).frobenius.toAddMonoidHom)
+        (N.frobenius.toAddMonoidHom.comp e.hom.toAddMonoidHom)).add_mem hx hy
 
 /-- Base change lifts extension of scalars along the forgetful functors. -/
 noncomputable def extendScalarsCompForgetIso :
@@ -214,14 +203,6 @@ theorem extendScalarsCompForgetIso_inv_app (M : FrobeniusModuleCat σ) :
   (rfl)
 
 section Functoriality
-
-/-- A square of isomorphisms built by `isoMkOfFrobenius` commutes as soon as the square of
-underlying module maps does. -/
-private theorem isoMkOfFrobenius_hom_naturality {M M' N N' : FrobeniusModuleCat σ'}
-    (e : M.carrier ≅ N.carrier) (he) (e' : M'.carrier ≅ N'.carrier) (he') (φ : M ⟶ M')
-    (ψ : N ⟶ N') (hsq : φ.hom.f ≫ e'.hom = e.hom ≫ ψ.hom.f) :
-    φ ≫ (isoMkOfFrobenius e' he').hom = (isoMkOfFrobenius e he).hom ≫ ψ :=
-  hom_ext <| by simp only [comp_hom_f, isoMkOfFrobenius_hom_hom_f, hsq]
 
 /-- Base change along the identity is the identity: `S ⊗_{S} M ≅ M`. -/
 noncomputable def extendScalarsId (h : (RingHom.id S).comp σ = σ.comp (RingHom.id S)) :
@@ -329,7 +310,13 @@ private theorem extendScalars_μ_frobenius
         (Functor.LaxMonoidal.μ (ModuleCat.extendScalars f) M.carrier N.carrier z)
   have hadd (z z' : ((extendScalars f h).obj M ⊗ (extendScalars f h).obj N).carrier) (hz : P z)
       (hz' : P z') : P (z + z') :=
-    map_comp_semilinear_add _ _ _ hz hz'
+    -- `P` is the equalizer of two additive maps.
+    (AddMonoidHom.eqLocusM ((Functor.LaxMonoidal.μ (ModuleCat.extendScalars f) M.carrier
+      N.carrier).hom.toAddMonoidHom.comp
+        ((extendScalars f h).obj M ⊗ (extendScalars f h).obj N).frobenius.toAddMonoidHom)
+      (((extendScalars f h).obj (M ⊗ N)).frobenius.toAddMonoidHom.comp
+        (Functor.LaxMonoidal.μ (ModuleCat.extendScalars f) M.carrier
+          N.carrier).hom.toAddMonoidHom)).add_mem hz hz'
   -- `P x` is the goal by definition; stating it through `P` lets the inner inductions transport it
   -- along `tmul_add`/`add_tmul` with `congrArg P`, since `rw` fails on these pure tensors.
   change P x
@@ -385,6 +372,19 @@ theorem extendScalarsμIso_hom_hom_f :
     (extendScalarsμIso f h M N).hom.hom.f =
       Functor.LaxMonoidal.μ (ModuleCat.extendScalars f) M.carrier N.carrier :=
   isoMkOfFrobenius_hom_hom_f _ _
+
+/-- The inverse unit comparison of base change is that of extension of scalars. -/
+@[simp]
+theorem extendScalarsεIso_inv_hom_f :
+    (extendScalarsεIso f h).inv.hom.f = Functor.OplaxMonoidal.η (ModuleCat.extendScalars f) :=
+  isoMkOfFrobenius_inv_hom_f _ _
+
+/-- The inverse tensor comparison of base change is that of extension of scalars. -/
+@[simp]
+theorem extendScalarsμIso_inv_hom_f :
+    (extendScalarsμIso f h M N).inv.hom.f =
+      Functor.OplaxMonoidal.δ (ModuleCat.extendScalars f) M.carrier N.carrier :=
+  isoMkOfFrobenius_inv_hom_f _ _
 
 /-- Base change is a monoidal functor, with the unit and tensor comparisons of extension of
 scalars. -/
