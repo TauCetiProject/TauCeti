@@ -41,9 +41,10 @@ The first estimate also holds on balls whose centres need not lie on the hyperpl
 `B(x₀, R) ⊆ U` with `x₀` anywhere, every `z ∈ B(x₀, R / 4)` and `0 ≤ ρ ≤ R / 4`,
 
 * `∫_{B(z, ρ)} ‖∇u‖² ≤ C (ρ / R)ⁿ ∫_{B(x₀, R)} ‖∇u‖²`
-  (`TauCeti.PDE.exists_setIntegral_ball_norm_gradient_sq_le`), and in averaged form
+  (`TauCeti.PDE.exists_setIntegral_ball_norm_gradient_sq_le_of_forall_energyFormH1_inf_eq_zero`),
+  and in averaged form
   `⨍_{B(z, ρ)} ‖∇u‖² ≤ C ⨍_{B(x₀, R)} ‖∇u‖²`
-  (`TauCeti.PDE.exists_setAverage_ball_norm_gradient_sq_le`).
+  (`TauCeti.PDE.exists_setAverage_ball_norm_gradient_sq_le_of_forall_energyFormH1_inf_eq_zero`).
 
 This is the bound on the frozen problem that the Caffarelli–Peral and Byun–Wang approach to
 `W^{1,p}` estimates needs at balls near the boundary: it controls the maximal function of `‖∇u‖²`
@@ -1026,7 +1027,8 @@ and `0 ≤ ρ ≤ R / 4`,
 `∫_{B(z, ρ)} ‖∇u‖² ≤ C (ρ / R)ⁿ ∫_{B(x₀, R)} ‖∇u‖²`.
 
 Neither `x₀` nor `z` need lie on the hyperplane, and `B(z, ρ)` may meet it or not. -/
-theorem exists_setIntegral_ball_norm_gradient_sq_le {lam Lam : ℝ} (hlam : 0 < lam) :
+theorem exists_setIntegral_ball_norm_gradient_sq_le_of_forall_energyFormH1_inf_eq_zero {lam Lam : ℝ}
+    (hlam : 0 < lam) :
     ∃ C : ℝ, 0 < C ∧ ∀ {U H : Opens (EuclideanSpace ℝ ι)} {A : Matrix ι ι ℝ}
       {ν x₀ z : EuclideanSpace ℝ ι} {c₀ R ρ : ℝ} {u : W1p volume U 2},
       (∀ ξ : EuclideanSpace ℝ ι, lam * ‖ξ‖ ^ 2 ≤ A.toQuadraticForm' ξ) →
@@ -1078,7 +1080,8 @@ This is the counterpart near a flat boundary of the interior bound
 `TauCeti.PDE.setAverage_ball_norm_gradient_sq_le_of_forall_energyFormH1_eq_zero`: it controls the
 maximal function of `‖∇u‖²` near `x₀` by its average over `B(x₀, R)`, uniformly in the position of
 the hyperplane. -/
-theorem exists_setAverage_ball_norm_gradient_sq_le {lam Lam : ℝ} (hlam : 0 < lam) :
+theorem exists_setAverage_ball_norm_gradient_sq_le_of_forall_energyFormH1_inf_eq_zero {lam Lam : ℝ}
+    (hlam : 0 < lam) :
     ∃ C : ℝ, 0 < C ∧ ∀ {U H : Opens (EuclideanSpace ℝ ι)} {A : Matrix ι ι ℝ}
       {ν x₀ z : EuclideanSpace ℝ ι} {c₀ R ρ : ℝ} {u : W1p volume U 2},
       (∀ ξ : EuclideanSpace ℝ ι, lam * ‖ξ‖ ^ 2 ≤ A.toQuadraticForm' ξ) →
@@ -1089,7 +1092,9 @@ theorem exists_setAverage_ball_norm_gradient_sq_le {lam Lam : ℝ} (hlam : 0 < l
         (v : W1p volume (U ⊓ H) 2) = 0) →
       z ∈ ball x₀ (R / 4) → 0 < ρ → ρ ≤ R / 4 →
       ⨍ x in ball z ρ, ‖W1p.gradient u x‖ ^ 2 ≤ C * ⨍ x in ball x₀ R, ‖W1p.gradient u x‖ ^ 2 := by
-  obtain ⟨C, hC, hmass⟩ := exists_setIntegral_ball_norm_gradient_sq_le (Lam := Lam) (ι := ι) hlam
+  obtain ⟨C, hC, hmass⟩ :=
+    exists_setIntegral_ball_norm_gradient_sq_le_of_forall_energyFormH1_inf_eq_zero (Lam := Lam)
+      (ι := ι) hlam
   refine ⟨C, hC, ?_⟩
   intro U H A ν x₀ z c₀ R ρ u hA hA' hν hH hball hu0 hu hz hρ hρR
   have hR : 0 < R := by linarith [dist_nonneg.trans_lt (mem_ball.1 hz)]
