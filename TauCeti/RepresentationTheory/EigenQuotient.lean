@@ -8,6 +8,8 @@ module
 public import TauCeti.RepresentationTheory.BaseChange.DirectSum
 public import TauCeti.RepresentationTheory.Intertwining.Span
 import TauCeti.LinearAlgebra.LinearMap.Ker
+import Mathlib.LinearAlgebra.DirectSum.Finite
+import Mathlib.RingTheory.TensorProduct.Finite
 
 /-!
 # Eigenquotients of families of representations
@@ -158,7 +160,7 @@ theorem IsEigenQuotient.conj {Q' : Type*} [AddCommMonoid Q'] [Module L Q'] [Modu
   · have himage : (⋃ i, Set.range (e.toLinearMap.restrictScalars K ∘ₗ F i)) =
         e '' ⋃ i, Set.range (F i) := by
       simp only [Set.image_iUnion, ← Set.range_comp, LinearMap.coe_comp,
-        LinearMap.coe_restrictScalars, LinearEquiv.coe_coe]
+        LinearMap.coe_restrictScalars, LinearEquiv.coe_toLinearMap]
     rw [himage, ← LinearEquiv.coe_toLinearMap, Submodule.span_image, h.span_eq_top,
       Submodule.map_top, LinearEquiv.range]
   · intro W _ _ _ _ σ G hG

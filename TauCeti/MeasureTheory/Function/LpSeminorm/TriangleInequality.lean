@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+public import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
-import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Basic.ENNReal.Real
 
@@ -36,6 +36,7 @@ For every exponent `p`, including the quasi-normed range `0 < p < 1`, the `Lᵖ`
 (`TauCeti.eLpNorm_add_rpow_min_le`), and the same holds for finite sums when `p ≠ 0`
 (`TauCeti.eLpNorm_sum_rpow_min_le`). Unlike the quasi-triangle inequality with the constant
 `ENNReal.LpAddConst p`, this bound does not deteriorate when it is iterated over many summands.
+That constant is at least `1` (`ENNReal.one_le_LpAddConst`).
 Equal summands add up without loss: `‖n • f‖_{Lᵖ} ≤ n ‖f‖_{Lᵖ}` for every normed group of values
 (`TauCeti.eLpNorm_nsmul_le`).
 -/
@@ -44,6 +45,20 @@ public section
 
 open MeasureTheory Filter
 open scoped ENNReal NNReal
+
+namespace ENNReal
+
+/-- The constant `LpAddConst p` of the quasi-triangle inequality in `Lᵖ` is at least `1`. -/
+theorem one_le_LpAddConst (p : ℝ≥0∞) : 1 ≤ LpAddConst p := by
+  rw [LpAddConst]
+  split_ifs with h
+  · have h₁ : 1 < 1 / p.toReal := by
+      rw [one_div, ← ENNReal.toReal_inv, ← ENNReal.toReal_one]
+      exact ENNReal.toReal_strict_mono (by simpa using h.1.ne') (ENNReal.one_lt_inv.2 h.2)
+    exact ENNReal.one_le_rpow one_le_two (sub_pos.2 h₁)
+  · exact le_rfl
+
+end ENNReal
 
 namespace TauCeti
 

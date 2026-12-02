@@ -51,6 +51,8 @@ for a `C¹` function, and needs no integrability of the function itself.
 * `MeasureTheory.Measure.translateLp_zero`, `MeasureTheory.Measure.translateLp_symm`,
   `MeasureTheory.Measure.translateLp_add`: translation is an action of the additive group.
 * `MeasureTheory.Measure.continuous_translateLp`: strong continuity of `translateLp` for `p < ∞`.
+* `TauCeti.integrable_smul_translateLp`: for `p < ∞`, the translates of an `Lᵖ` function weighted
+  by an integrable kernel form a Bochner-integrable `Lᵖ`-valued function.
 * `MeasureTheory.Measure.tendsto_translateLp_of_tendsto`: translates of convergent `Lᵖ` classes
   by vanishing translations converge to the same limit.
 * `MeasureTheory.Measure.enorm_translateLp_sub`: identifies the norm of an `Lᵖ` translation
@@ -67,7 +69,8 @@ for a `C¹` function, and needs no integrability of the function itself.
   infinity tend to zero in `Lᵖ` on every ball, for `p < ∞`.
 * `MeasureTheory.MemLp.ae_eq_zero_of_tendsto_eLpNorm_comp_add_sub`: translates of a nonzero `Lᵖ`
   function escaping to infinity have no `Lᵖ` limit, for `0 < p < ∞`.
-* `MeasureTheory.eLpNorm_comp_add_right`: translation invariance of the `Lᵖ` seminorm.
+* `MeasureTheory.eLpNorm_comp_add_right`, `MeasureTheory.eLpNorm_comp_sub_right`: translation
+  invariance of the `Lᵖ` seminorm.
 * `MeasureTheory.eLpNorm_comp_add_sub_le_two_mul`: a translation increment is at most twice the
   function.
 * `TauCeti.eLpNorm_sum_comp_add_le`: a sum of translates `∑_{i ∈ s} g(· + v i)` has `Lᵖ` seminorm
@@ -419,6 +422,14 @@ theorem eLpNorm_comp_add_right {E ε : Type*} [AddGroup E] [MeasurableSpace E] [
   rw [(measurePreserving_add_right mu h).map_eq] at hmap
   exact hmap.symm
 
+/-- The `Lᵖ` seminorm is invariant under translation for a right-invariant measure:
+`‖f (· - h)‖_p = ‖f‖_p`, for every function `f` and every exponent `p`. -/
+theorem eLpNorm_comp_sub_right {E ε : Type*} [AddGroup E] [MeasurableSpace E] [MeasurableAdd E]
+    {mu : Measure E} [mu.IsAddRightInvariant] [TopologicalSpace ε] [ContinuousENorm ε]
+    {p : ℝ≥0∞} (f : E → ε) (h : E) :
+    eLpNorm (fun x ↦ f (x - h)) p mu = eLpNorm f p mu := by
+  simpa only [sub_eq_add_neg] using eLpNorm_comp_add_right f (-h)
+
 /-- A translation increment is at most twice the function: `‖u(· + h) - u‖_p ≤ 2 ‖u‖_p` for
 `1 ≤ p` and a right-invariant measure. -/
 theorem eLpNorm_comp_add_sub_le_two_mul {E F : Type*} [Add E] [MeasurableSpace E]
@@ -464,6 +475,20 @@ theorem Integrable.tendsto_integral_norm_translate_sub
     Filter.Tendsto (fun a ↦ ∫ z : G, ‖k (z - c a) - k (z - b)‖ ∂μ) l (nhds 0) := by
   simpa only [Function.comp_def, sub_self, norm_zero, integral_zero] using
     (hk.continuous_integral_norm_translate_sub b).continuousAt.tendsto.comp hc
+
+/-- For `p < ∞`, weighting the translates `f(· - y)` of an `Lᵖ` function by an integrable kernel
+gives a Bochner-integrable `Lᵖ`-valued function of `y`. The kernel may take values in any normed
+field acting on `F`, for instance `ℝ` or `ℂ`. -/
+theorem _root_.TauCeti.integrable_smul_translateLp {G F 𝕜 : Type*} [AddGroup G]
+    [TopologicalSpace G] [ContinuousAdd G] [ContinuousNeg G] [R1Space G]
+    [SecondCountableTopology G] [MeasurableSpace G] [BorelSpace G] [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [NormedField 𝕜] [NormedSpace 𝕜 F] {μ : Measure G} [μ.IsAddRightInvariant]
+    [μ.InnerRegularCompactLTTop] [IsLocallyFiniteMeasure μ] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (hp : p ≠ ∞) {k : G → 𝕜} (hk : Integrable k μ) (f : Lp F p μ) :
+    Integrable (fun y ↦ k y • μ.translateLp p (-y) f) μ :=
+  hk.smul_of_top_left <| memLp_top_of_bound
+    ((Measure.continuous_translateLp hp f).comp continuous_neg).aestronglyMeasurable ‖f‖
+    (ae_of_all _ fun _ ↦ (LinearIsometryEquiv.norm_map _ f).le)
 
 end MeasureTheory
 

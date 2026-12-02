@@ -204,7 +204,7 @@ theorem map_ker_of_intertwine
     (h : ∀ d, g (e d) = e (f d)) :
     Submodule.map (e : M →ₛₗ[σ] N) (LinearMap.ker f) = LinearMap.ker g := by
   ext c
-  simp only [Submodule.mem_map, LinearMap.mem_ker, LinearEquiv.coe_coe]
+  simp only [Submodule.mem_map, LinearMap.mem_ker, LinearEquiv.coe_toLinearMap]
   constructor
   · rintro ⟨d, hd, rfl⟩
     rw [h d, hd, map_zero]
@@ -220,7 +220,7 @@ theorem map_range_of_intertwine
     (h : ∀ d, g (e d) = e (f d)) :
     Submodule.map (e : M →ₛₗ[σ] N) (LinearMap.range f) = LinearMap.range g := by
   ext c
-  simp only [Submodule.mem_map, LinearMap.mem_range, LinearEquiv.coe_coe]
+  simp only [Submodule.mem_map, LinearMap.mem_range, LinearEquiv.coe_toLinearMap]
   constructor
   · rintro ⟨d, ⟨b, rfl⟩, rfl⟩
     exact ⟨e b, h b⟩
@@ -300,7 +300,7 @@ theorem toPermHom_smul_coe (g : M ≃ₗ[R] M) (p : Submodule R M) :
     MulAction.toPermHom (M ≃ₗ[R] M) M g • (p : Set M) = (p.map (g : M →ₗ[R] M) : Set M) := by
   ext x
   simp only [Set.mem_smul_set, SetLike.mem_coe, Submodule.mem_map, MulAction.toPermHom_apply,
-    Equiv.Perm.smul_def, MulAction.toPerm_apply, LinearEquiv.smul_def, LinearEquiv.coe_coe]
+    Equiv.Perm.smul_def, MulAction.toPerm_apply, LinearEquiv.smul_def, LinearEquiv.coe_toLinearMap]
 
 end PermHom
 

@@ -136,7 +136,7 @@ private theorem quotientAddEquiv_symm_mk (m : M.carrier) :
   simp only [quotientAddEquiv, LinearEquiv.coe_toAddEquiv, ← LinearEquiv.coe_toAddEquiv_symm,
     LinearEquiv.coe_addEquiv_apply, LinearEquiv.symm_trans_apply,
     Submodule.Quotient.restrictScalarsEquiv_symm_mk, Submodule.Quotient.equiv_symm,
-    Submodule.Quotient.equiv_apply, Submodule.mapQ_apply, LinearEquiv.coe_coe,
+    Submodule.Quotient.equiv_apply, Submodule.mapQ_apply, LinearEquiv.coe_toLinearMap,
     AddEquiv.toIntLinearEquiv_symm, LinearEquiv.symm_symm, AddEquiv.coe_toIntLinearEquiv]
 
 /-- `Ext⁰` over the skew polynomial ring `S{F}` from the unit module `S` to `M` is the group

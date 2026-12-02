@@ -94,7 +94,7 @@ theorem exists_firstOrder_mem_w1p0Submodule_and_value_ae_eq_of_traceCLM_comp_add
     exists_wkp_value_ae_eq_of_traceCLM_comp_add_inner_add_mul_eq_of_locallyLipschitz_fderiv_graph
       hp hp_top (hp.trans_le hpq) hq_top hΩ hbdry hcont hell hb hbβ hc hcγ u hu0 hf heq
   obtain ⟨L, hL⟩ := exists_isLipschitzDomainWith_of_isBounded_of_locallyLipschitz_fderiv hΩ hbdry
-  refine ⟨v, W1p.mem_w1p0Submodule_of_value_ae_eq hp_top hq_top hpq hL hΩ hu0 ?_, hv, hvD⟩
+  refine ⟨v, W1p.mem_w1p0Submodule_of_value_ae_eq hq_top hL.isLipschitzDomain hΩ hu0 ?_, hv, hvD⟩
   rw [value_firstOrder, value_firstOrder]
   exact hv.symm
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Module.Convex
 public import TauCeti.Topology.FilledHull
 public import TauCeti.Analysis.Normed.Module.Ball.Exterior
+import Mathlib.Algebra.Module.LinearMap.DivisionRing
 import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.Analysis.Normed.Operator.NNNorm
 import TauCeti.Analysis.Normed.Module.Ball

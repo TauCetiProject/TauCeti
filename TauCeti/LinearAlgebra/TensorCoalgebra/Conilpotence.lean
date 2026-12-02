@@ -81,7 +81,7 @@ theorem map_letter_comp_iteratedComul_deconcatenation (n : ℕ) :
     rw [← TauCeti.TensorPower.oneEquiv_symm_comp]
     apply LinearMap.ext
     intro z
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, letter_apply,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, letter_apply,
       LinearEquiv.symm_apply_apply]
   induction n with
   | zero => rw [LinearMap.iteratedComul_zero]; exact hletter
@@ -105,7 +105,8 @@ theorem iteratedComul_deconcatenation_eq_zero_iff_mem_filtration (n : ℕ)
     cases n with
     | zero =>
         have hz' : z = 0 := (TauCeti.TensorPower.oneEquiv R (ReducedTensorWords R M)).symm.injective
-          (by simpa only [LinearMap.iteratedComul_zero, LinearEquiv.coe_coe, map_zero] using hz)
+          (by simpa only [LinearMap.iteratedComul_zero, LinearEquiv.coe_toLinearMap,
+              map_zero] using hz)
         simp only [hz', Submodule.zero_mem]
     | succ n =>
         apply (mem_filtration_iff R M (n + 1) z).2
@@ -119,7 +120,7 @@ theorem iteratedComul_deconcatenation_eq_zero_iff_mem_filtration (n : ℕ)
               (deconcatenation R M z) = 0 := by
           apply TensorPower.mulEquiv.injective
           simpa only [LinearMap.iteratedComul_succ, LinearMap.comp_apply,
-            LinearEquiv.coe_coe, map_zero] using hz
+            LinearEquiv.coe_toLinearMap, map_zero] using hz
         have hc := congrArg (TensorProduct.map
           (PiTensorProduct.map (fun _ : Fin (n + 1) ↦ letter R M))
           (component R M p ∘ₗ
@@ -128,7 +129,7 @@ theorem iteratedComul_deconcatenation_eq_zero_iff_mem_filtration (n : ℕ)
           LinearMap.comp_assoc, LinearEquiv.comp_symm, LinearMap.comp_id,
           ← LinearMap.comp_apply, map_component_comp_deconcatenation] at hc
         exact (TensorPower.mulEquiv (R := R) (M := M)).symm.injective
-          (by simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, map_zero] using hc)
+          (by simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, map_zero] using hc)
   · exact iteratedComul_deconcatenation_eq_zero_of_mem_filtration R M n
 
 /-- A nonzero component of length `n + 1` prevents the `n`-fold reduced coproduct from

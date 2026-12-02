@@ -44,6 +44,7 @@ public section
 noncomputable section
 
 open MeasureTheory Measure Set UpperHalfPlane
+open UpperHalfPlane (I)
 open scoped MatrixGroups
 
 namespace Matrix.ProjectiveSpecialLinearGroup
@@ -75,8 +76,8 @@ private theorem smul_comp_mk (τ : ℍ) :
 /-- The orbit map `g ↦ g • i` is measure preserving from the Haar measure of `PSL(2, ℝ)` to the
 hyperbolic area of `ℍ`: it lifts to the orbit map of `SL(2, ℝ)`. -/
 theorem measurePreserving_smul_I :
-    MeasurePreserving (fun g : PSL(2, ℝ) ↦ g • I) volume volume := by
-  have hm : Measurable fun g : PSL(2, ℝ) ↦ g • I := measurable_from_quotient.2 <| by
+    MeasurePreserving (fun g : PSL(2, ℝ) ↦ g • UpperHalfPlane.I) volume volume := by
+  have hm : Measurable fun g : PSL(2, ℝ) ↦ g • UpperHalfPlane.I := measurable_from_quotient.2 <| by
     rw [smul_comp_mk]
     exact SpecialLinearGroup.measurePreserving_smul_I.measurable
   refine ⟨hm, ?_⟩
@@ -86,12 +87,12 @@ theorem measurePreserving_smul_I :
 /-- **The orbit map `g ↦ g • i` of `PSL(2, ℝ)` is measure preserving.** The Haar measure of the
 preimage in `PSL(2, ℝ)` of any set `E ⊆ ℍ` is the hyperbolic area of `E`. -/
 theorem volume_preimage_smul_I (E : Set ℍ) :
-    volume ((· • I) ⁻¹' E : Set PSL(2, ℝ)) = volume E := by
+    volume ((· • UpperHalfPlane.I) ⁻¹' E : Set PSL(2, ℝ)) = volume E := by
   refine le_antisymm ?_ ?_
   · have := le_map_apply (μ := volume) measurePreserving_smul_I.measurable.aemeasurable E
     rwa [measurePreserving_smul_I.map_eq] at this
   · have := le_map_apply (μ := (volume : Measure SL(2, ℝ)))
-      QuotientGroup.measurable_coe.aemeasurable ((· • I) ⁻¹' E : Set PSL(2, ℝ))
+      QuotientGroup.measurable_coe.aemeasurable ((· • UpperHalfPlane.I) ⁻¹' E : Set PSL(2, ℝ))
     rwa [← preimage_comp, smul_comp_mk, SpecialLinearGroup.volume_preimage_smul_I,
       ← volume_psl2r_eq] at this
 

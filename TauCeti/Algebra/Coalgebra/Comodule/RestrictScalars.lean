@@ -91,7 +91,7 @@ noncomputable def restrictScalars : Comodule R C M where
   coact := restrictScalarsCoact (A := A)
   coassoc := by
     ext m
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
     rw [restrictScalarsCoact_apply, ← cancelBaseChangeTensor_coact,
       coassoc_apply, cancelBaseChangeTensor_lTensor_comul]
   lTensor_counit_comp_coact := by

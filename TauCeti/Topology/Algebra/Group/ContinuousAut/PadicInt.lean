@@ -81,8 +81,8 @@ theorem continuousAutEquivUnits_symm_apply (u : ℤ_[p]ˣ) (x : Multiplicative �
   have hu := coe_continuousAutEquivUnits_apply (continuousAutEquivUnits.symm u)
   rw [ContinuousMulEquiv.apply_symm_apply] at hu
   have h := toAdd_apply_multiplicative_padicInt
-    (continuousAutEquivUnits.symm u : Multiplicative ℤ_[p] →ₜ* Multiplicative ℤ_[p]) x
-  rw [ContinuousMonoidHom.coe_coe, ← hu] at h
+    (continuousAutEquivUnits.symm u).toContinuousMonoidHom x
+  rw [ContinuousMulEquiv.coe_toContinuousMonoidHom, ← hu] at h
   rw [← h, ofAdd_toAdd]
 
 end PadicInt

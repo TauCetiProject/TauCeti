@@ -24,6 +24,8 @@ times a step of length at most `t`.
 * `AddCircle.exists_coe_eq_and_abs_eq_norm`: every point has a real representative whose
   absolute value equals the circle norm, by Mathlib's `AddCircle.norm_eq`.
 * `AddCircle.exists_nsmul_eq_and_norm_eq_div`: every point `x` is `n • y` with `‖y‖ = ‖x‖ / n`.
+* `AddCircle.exists_abs_lt_and_eq_add_of_dist_lt`: a point within distance `ε` of `y` is `y + e`
+  for a real `e` with `|e| < ε`.
 * `AddCircle.norm_nsmul_of_mul_norm_le`: `‖n • x‖ = n * ‖x‖` when `n * ‖x‖ ≤ |p| / 2`.
 * `AddCircle.exists_le_norm_two_pow_nsmul`: a nonzero point killed by `2 ^ n` has a multiple
   `2 ^ k • x`, `k < n`, of norm at least `|p| / 4`.
@@ -42,6 +44,12 @@ theorem exists_coe_eq_and_abs_eq_norm (x : AddCircle p) :
   refine ⟨y - round (p⁻¹ * y) * p, ?_, (norm_eq p).symm⟩
   rw [coe_sub, sub_eq_self, coe_eq_zero_iff]
   exact ⟨round (p⁻¹ * y), zsmul_eq_mul _ _⟩
+
+/-- A point of the circle within distance `ε` of `y` is `y + e` for a real `e` with `|e| < ε`. -/
+theorem exists_abs_lt_and_eq_add_of_dist_lt {x y : AddCircle p} {ε : ℝ} (h : dist x y < ε) :
+    ∃ e : ℝ, |e| < ε ∧ x = y + e := by
+  obtain ⟨e, he, hn⟩ := (x - y).exists_coe_eq_and_abs_eq_norm
+  exact ⟨e, by rwa [hn, ← dist_eq_norm], by rw [he, add_sub_cancel]⟩
 
 /-- Every point `x` of the circle is `n` times a point of norm `‖x‖ / n`, for `n ≠ 0`: divide a
 representative of minimal absolute value by `n`. -/
