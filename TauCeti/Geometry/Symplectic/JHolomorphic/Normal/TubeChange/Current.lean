@@ -33,7 +33,9 @@ as `a → 0`, uniformly over normal currents supported in a fixed compact set `K
   parameters `a i → 0`, the differences `(g_(a i))_# (T i) - T i` tend to zero weakly
   (`TauCeti.tendsto_lipschitzPushforward_normalDilationMap_sub`), and the currents read in the two
   tubes have the same weak limits
-  (`TauCeti.tendsto_lipschitzPushforward_normalDilationMap_iff`);
+  (`TauCeti.tendsto_lipschitzPushforward_normalDilationMap_iff`); in degree zero only the masses
+  need to be bounded (`TauCeti.tendsto_lipschitzPushforward_normalDilationMap_sub_finZero` and
+  `TauCeti.tendsto_lipschitzPushforward_normalDilationMap_iff_finZero`);
 * for every `δ > 0`, once `a ≠ 0` is small enough, the support of `(g_a)_# T` lies within distance
   `δ` of the support of `T`, for every normal current `T` supported in `K`
   (`TauCeti.eventually_dsupport_lipschitzPushforward_normalDilationMap_subset_thickening`).
@@ -236,6 +238,21 @@ theorem tendsto_lipschitzPushforward_normalDilationMap_iff (hg : ContDiffOn ℝ 
     Tendsto (fun i ↦ lipschitzPushforward (T i) (normalDilationMap g (a i)) ω) l (𝓝 c) ↔
       Tendsto (fun i ↦ lipschitzPushforward (T i) id ω) l (𝓝 c) :=
   have hsub := tendsto_lipschitzPushforward_normalDilationMap_sub hΩ hg₀ hg₁ hK hKΩ hg ha hT hM ω
+  ⟨fun h ↦ by simpa using h.sub hsub, fun h ↦ by simpa using h.add hsub⟩
+
+/-- **The currents of degree zero read in two first-jet identical tubes have the same weak
+limits.** Under the hypotheses of
+`TauCeti.tendsto_lipschitzPushforward_normalDilationMap_sub_finZero`, the values
+`(g_(a i))_# (T i) (ω)` converge to `c` if and only if the values `T i (ω)` do. -/
+theorem tendsto_lipschitzPushforward_normalDilationMap_iff_finZero
+    (hg : ContDiffOn ℝ (⊤ : ℕ∞) g Ω) {ι : Type*} {l : Filter ι} {a : ι → ℝ}
+    (ha : Tendsto a l (𝓝[≠] 0)) {T : ι → 𝓓(Ω₀, (E × N) [⋀^Fin 0]→L[ℝ] F) →L[ℝ] ℝ}
+    (hT : ∀ᶠ i in l, IsNormal (T i) ∧ dsupport (T i) ⊆ Ω₀ ∧ dsupport (T i) ⊆ K) {M : ℝ}
+    (hM : ∀ᶠ i in l, (mass (T i)).toReal ≤ M) (ω : 𝓓(Ω', (E × N) [⋀^Fin 0]→L[ℝ] F)) {c : ℝ} :
+    Tendsto (fun i ↦ lipschitzPushforward (T i) (normalDilationMap g (a i)) ω) l (𝓝 c) ↔
+      Tendsto (fun i ↦ lipschitzPushforward (T i) id ω) l (𝓝 c) :=
+  have hsub :=
+    tendsto_lipschitzPushforward_normalDilationMap_sub_finZero hΩ hg₀ hg₁ hK hKΩ hg ha hT hM ω
   ⟨fun h ↦ by simpa using h.sub hsub, fun h ↦ by simpa using h.add hsub⟩
 
 /-! ### Transport of supports -/
