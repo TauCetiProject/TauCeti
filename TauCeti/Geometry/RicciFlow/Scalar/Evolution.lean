@@ -5,7 +5,11 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
+public import TauCeti.Geometry.RicciFlow.Equation
+public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.ScalarVariation
+import TauCeti.Analysis.Calculus.ContDiff.TimeReparametrization
+import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Family
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.ContractedBianchi
 import TauCeti.Topology.Algebra.Module.BilinearForm
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Family
@@ -27,6 +31,13 @@ The proof specializes the first variation of scalar curvature
 (`TauCeti.Manifold.ContMDiffNondegenerateMetricFamily.hasDerivAt_scalarCurvature`) to `h = -2 Ric`.
 By contracted Bianchi `div (div h) = -ΔR`, and `-Δ (tr_g h) = 2ΔR`; the pairing with Ricci supplies
 the quadratic reaction. The Ricci-flow equation is needed at `t` for all spatial points.
+
+`TauCeti.IsRicciFlowOn.hasDerivAt_scalarCurvature_sum` derives the coefficient-square formula
+at interior times of a Ricci flow on a time set `s`. The flow hypothesis supplies joint metric
+smoothness within `s` and the within-set metric equation. The theorem uses the canonical
+Levi-Civita connections, so no connection family is an input.
+`TauCeti.IsRicciFlowOn.hasDerivAt_scalarCurvature_sum_of_mem_Ioo` specializes this result to
+flows on `Icc a b` and times in `Ioo a b`.
 
 ## References
 
@@ -166,3 +177,101 @@ theorem hasDerivAt_scalarCurvature_sum_of_ricciFlow
   exact congrArg (fun z ↦ laplaceBeltrami I (r t).scalarCurvature x + 2 * z) hsq
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetricFamily
+
+
+
+
+namespace TauCeti.Manifold.ContMDiffNondegenerateMetricFamily
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
+  (g : ContMDiffNondegenerateMetricFamily I M 𝓘(ℝ) ℝ)
+  (r : ℝ → ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _))
+  (hr : ∀ s, g.metric s = (r s).toNondegenerateMetric)
+
+include hr
+
+/-- The native Ricci-flow equation implies the scalar evolution formula with the canonical
+Levi-Civita connections, without requiring a separate family of connections. -/
+private theorem hasDerivAt_scalarCurvature_sum_leviCivitaConnection_of_ricciFlow
+    {t : ℝ}
+    (hflow : IsRicciFlowAt r t)
+    (x : M) :
+    let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨(r t).toRiemannianMetric⟩
+    HasDerivAt (fun s ↦ (r s).scalarCurvature x)
+      (laplaceBeltrami I (r t).scalarCurvature x +
+        2 * ∑ i, ∑ j, ((leviCivitaConnection I M).ricciTensor x
+          (stdOrthonormalBasis ℝ (TangentSpace I x) i)
+          (stdOrthonormalBasis ℝ (TangentSpace I x) j)) ^ 2) t := by
+  let cov (s : ℝ) : CovariantDerivative I E (TangentSpace I : M → Type _) :=
+    let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨(r s).toRiemannianMetric⟩
+    leviCivitaConnection I M
+  have (s : ℝ) : ContMDiffCovariantDerivative (cov s) ∞ := by
+    dsimp only [cov]
+    infer_instance
+  have hmetric (s : ℝ) (y : M) (u v : TangentSpace I y) : g (s, y) u v = (r s).inner y u v := by
+    rw [← metric_apply, hr s, (r s).toNondegenerateMetric_apply]
+  have hcov (s : ℝ) : (g.metric s).IsLeviCivitaConnection (cov s) := by
+    let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨(r s).toRiemannianMetric⟩
+    exact g.isLeviCivitaConnection_leviCivitaConnection_of_apply_eq_inner (p := s)
+      (fun y u v ↦ by rw [hmetric, (r s).inner_eq])
+  let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨(r t).toRiemannianMetric⟩
+  exact g.hasDerivAt_scalarCurvature_sum_of_ricciFlow r hr hcov
+    (fun y u v ↦ by rw [hmetric, (r t).inner_eq])
+    (fun y u v ↦ by simpa only [← metric_apply, hr, cov,
+      (r t).ricciTensor_eq_ricciTensor_leviCivitaConnection rfl y,
+      Bundle.ContMDiffRiemannianMetric.toNondegenerateMetric_apply] using hflow.hasDerivAt y u v)
+    x (stdOrthonormalBasis ℝ (TangentSpace I x))
+
+end TauCeti.Manifold.ContMDiffNondegenerateMetricFamily
+
+namespace TauCeti.IsRicciFlowOn
+
+open Filter Set TauCeti.Manifold
+open scoped Topology
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
+  {r : ℝ → ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _)}
+
+/-- At an interior time of a smooth Ricci flow, scalar curvature evolves by its Laplacian
+and twice the squared norm of the Ricci tensor. -/
+theorem hasDerivAt_scalarCurvature_sum {s : Set ℝ} (hf : IsRicciFlowOn r s)
+    {t : ℝ} (ht : t ∈ interior s) (x : M) :
+    let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨(r t).toRiemannianMetric⟩
+    HasDerivAt (fun q ↦ (r q).scalarCurvature x)
+      (laplaceBeltrami I (r t).scalarCurvature x +
+        2 * ∑ i, ∑ j, ((r t).ricciTensor x
+          (stdOrthonormalBasis ℝ (TangentSpace I x) i)
+          (stdOrthonormalBasis ℝ (TangentSpace I x) j)) ^ 2) t := by
+  obtain ⟨f, hfs, hmem, hnear⟩ := exists_contDiff_timeMap_of_mem_interior ht
+  let r' : ℝ → ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _) := r ∘ f
+  have hrr : r' =ᶠ[𝓝 t] r := by
+    filter_upwards [hnear] with q hq
+    exact congrArg r hq
+  have heq := hrr.eq_of_nhds
+  obtain ⟨g, hg⟩ := ContMDiffNondegenerateMetricFamily.exists_metric_eq_toNondegenerateMetric r'
+    (contMDiff_inner_comp_time r hf.isSmoothMetricFamilyOn.contMDiffOn hfs.contMDiff hmem)
+  have hf' := (hf.isRicciFlowAt ht).congr_of_eventuallyEq hrr
+  have hd := g.hasDerivAt_scalarCurvature_sum_leviCivitaConnection_of_ricciFlow
+    r' hg hf' x
+  rw [heq] at hd
+  let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨(r t).toRiemannianMetric⟩
+  simpa only [(r t).ricciTensor_eq_ricciTensor_leviCivitaConnection rfl x] using
+    hd.congr_of_eventuallyEq (hrr.symm.mono fun q hq ↦ congrArg (fun g ↦ g.scalarCurvature x) hq)
+
+/-- Scalar curvature satisfies its evolution equation at every interior time of a
+Ricci flow on a closed interval. -/
+theorem hasDerivAt_scalarCurvature_sum_of_mem_Ioo {a b t : ℝ}
+    (hflow : IsRicciFlowOn r (Icc a b)) (ht : t ∈ Ioo a b) (x : M) :
+    let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨(r t).toRiemannianMetric⟩
+    HasDerivAt (fun q ↦ (r q).scalarCurvature x)
+      (laplaceBeltrami I (r t).scalarCurvature x +
+        2 * ∑ i, ∑ j, ((r t).ricciTensor x
+          (stdOrthonormalBasis ℝ (TangentSpace I x) i)
+          (stdOrthonormalBasis ℝ (TangentSpace I x) j)) ^ 2) t :=
+  hflow.hasDerivAt_scalarCurvature_sum (by simpa only [interior_Icc] using ht) x
+
+end TauCeti.IsRicciFlowOn
