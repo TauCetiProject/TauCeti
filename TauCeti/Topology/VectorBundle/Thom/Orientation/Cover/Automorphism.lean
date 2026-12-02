@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.VectorBundle.Determinant.Endomorphism
 public import TauCeti.Topology.VectorBundle.Orientation.LocalSystem
 public import TauCeti.Topology.VectorBundle.Thom.Orientation.Cover.Naturality
+import TauCeti.Topology.VectorBundle.ModelFiber
 
 /-!
 # Automorphisms of a vector bundle on the homology of its Thom pair
@@ -42,6 +43,10 @@ and `-1` when `det (φ b) < 0`
 (`TauCeti.VectorBundleOrientationCover.signLocalSystemIsoOfFiberwise_eq_refl_of_det_pos`,
 `TauCeti.VectorBundleOrientationCover.signLocalSystemIsoOfFiberwise_hom_eq_neg_id_of_det_neg`).
 Below the rank the homology of the Thom pair vanishes (`TauCeti.isZero_singularHomology_thomPair`).
+The model fibre may lie in any universe, for instance `Fin r → ℝ : Type` over a base in a higher
+universe: reading `E` with the model fibre `ULift (Fin r → ℝ)` in the universe of the base
+(`VectorBundle.exists_modelFiber_ulift_fin`) changes neither its Thom pair
+(`TauCeti.thomPairModelFiberIso`) nor the map `Φ`.
 
 For an oriented bundle and an orientation-preserving `φ`, the cohomology form of the first
 statement is the naturality of the Thom class
@@ -79,11 +84,13 @@ namespace TauCeti
 
 universe w
 
-variable {B : Type w} [TopologicalSpace B] {F : Type w} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  [FiniteDimensional ℝ F] {E : B → Type w}
-  [TopologicalSpace (TotalSpace F E)] [∀ b, AddCommGroup (E b)] [∀ b, Module ℝ (E b)]
-  [∀ b, TopologicalSpace (E b)] [FiberBundle F E] [VectorBundle ℝ F E]
-  {φ : ∀ b, E b ≃L[ℝ] E b}
+variable {B : Type w} [TopologicalSpace B] {E : B → Type w} [∀ b, AddCommGroup (E b)]
+  [∀ b, Module ℝ (E b)] [∀ b, TopologicalSpace (E b)] {φ : ∀ b, E b ≃L[ℝ] E b}
+
+section ModelFiberUniverse
+
+variable {F : Type w} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℝ F E]
   (hφ : Continuous fun v : TotalSpace F E ↦ TotalSpace.mk' F v.proj (φ v.proj v.snd))
   (k : Type w) [CommRing k]
 
@@ -114,32 +121,74 @@ private theorem singularHomologyMap_thomPairMapOfFiberwise_eq_zsmul_id (c : ℤ)
   -- `T` is an isomorphism, so it cancels.
   exact (cancel_mono T.hom).1 (h.trans (by rw [Preadditive.zsmul_comp, Category.id_comp]))
 
+end ModelFiberUniverse
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℝ F E]
+  (hφ : Continuous fun v : TotalSpace F E ↦ TotalSpace.mk' F v.proj (φ v.proj v.snd))
+  (k : Type w) [CommRing k]
+
+/-- The action of a fibrewise automorphism `φ` on the homology of the Thom pair does not see the
+model fibre: if `Φ_*` is `c • 𝟙` for every reading of `E` with a model fibre in the universe of the
+base, then it is `c • 𝟙` for the model fibre `F`, which may lie in any universe. The identity of
+points identifies the Thom pairs of `E` read with `F` and with `ULift (Fin r → ℝ)`
+(`TauCeti.thomPairModelFiberIso`), and intertwines the maps of Thom pairs of `φ`. -/
+private theorem singularHomologyMap_thomPairMapOfFiberwise_eq_zsmul_id_of_modelFiber (c : ℤ)
+    (H : ∀ (F' : Type w) [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F']
+      [TopologicalSpace (TotalSpace F' E)] [FiberBundle F' E] [VectorBundle ℝ F' E]
+      (hφ' : Continuous fun v : TotalSpace F' E ↦ TotalSpace.mk' F' v.proj (φ v.proj v.snd))
+      (n : ℕ), TopPair.singularHomologyMap (thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ')
+        (ModuleCat.of k k) n = c • 𝟙 _)
+    (n : ℕ) :
+    TopPair.singularHomologyMap (thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ)
+      (ModuleCat.of k k) n = c • 𝟙 _ := by
+  obtain ⟨_, h_ind, _, _⟩ := VectorBundle.exists_modelFiber_ulift_fin.{w} F (𝕜 := ℝ) (E := E)
+  have hφ' : Continuous fun v : TotalSpace (ULift.{w} (Fin (finrank ℝ F) → ℝ)) E ↦
+      TotalSpace.mk' (ULift.{w} (Fin (finrank ℝ F) → ℝ)) v.proj (φ v.proj v.snd) :=
+    h_ind.continuous_iff.2 (hφ.comp h_ind.continuous)
+  let e := thomPairModelFiberIso h_ind
+  -- The identity of points intertwines the two maps of Thom pairs of `φ`.
+  have hsq : thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ' ≫ e.hom =
+      e.hom ≫ thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ :=
+    TopPair.hom_ext_of_fst _ (TopCat.ext fun v ↦ by
+      simp only [TopPair.Hom.fst_comp, CategoryTheory.comp_apply]
+      rw [thomPairMapOfFiberwise_fst_apply (g := ContinuousMap.id B) hφ' v,
+        thomPairModelFiberIso_hom_fst_apply h_ind, thomPairModelFiberIso_hom_fst_apply h_ind v,
+        thomPairMapOfFiberwise_fst_apply (g := ContinuousMap.id B) hφ])
+  have h := congrArg (TopPair.singularHomologyMap · (ModuleCat.of k k) n) hsq
+  simp only [TopPair.singularHomologyMap_comp, H _ hφ' n, Preadditive.zsmul_comp,
+    Category.id_comp] at h
+  rw [← cancel_epi (TopPair.singularHomologyMapIso (ModuleCat.of k k) e n).hom,
+    TopPair.singularHomologyMapIso_hom, ← h, Preadditive.comp_zsmul, Category.comp_id]
+
 /-- **An automorphism of positive determinant acts trivially on the homology of the Thom pair.**
 Let `φ b : E_b ≃ E_b` be a fibrewise automorphism of a real vector bundle, with continuous
 total-space map and map of Thom pairs `Φ : (E, E₀) ⟶ (E, E₀)`. If every `φ b` has positive
 determinant, then `Φ_*` is the identity of `Hₙ(E, E₀; k)` in every degree `n`, over every
-commutative ring `k` and with no orientation of `E`. -/
+commutative ring `k` and with no orientation of `E`. The model fibre may lie in any universe. -/
 theorem singularHomologyMap_thomPairMapOfFiberwise_eq_id_of_det_pos
     (h : ∀ b, 0 < LinearMap.det ((φ b).toLinearEquiv : E b →ₗ[ℝ] E b)) (n : ℕ) :
     TopPair.singularHomologyMap (thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ)
       (ModuleCat.of k k) n = 𝟙 _ := by
-  refine (singularHomologyMap_thomPairMapOfFiberwise_eq_zsmul_id hφ k 1 (fun p ↦ ?_) n).trans
-    (one_smul ℤ _)
-  rw [signLocalSystemIsoOfFiberwise_eq_refl_of_det_pos _ hφ h, Iso.refl_inv,
+  refine (singularHomologyMap_thomPairMapOfFiberwise_eq_zsmul_id_of_modelFiber hφ k 1
+    (fun _ _ _ _ _ _ _ hφ' n ↦ singularHomologyMap_thomPairMapOfFiberwise_eq_zsmul_id hφ' k 1
+      (fun p ↦ ?_) n) n).trans (one_smul ℤ _)
+  rw [signLocalSystemIsoOfFiberwise_eq_refl_of_det_pos _ hφ' h, Iso.refl_inv,
     twistedHomologyCoefficientMap_id, one_smul]
 
 /-- **An automorphism of negative determinant acts by `-1` on the homology of the Thom pair.**
 Let `φ b : E_b ≃ E_b` be a fibrewise automorphism of a real vector bundle, with continuous
 total-space map and map of Thom pairs `Φ : (E, E₀) ⟶ (E, E₀)`. If every `φ b` has negative
 determinant, then `Φ_*` is `-1` on `Hₙ(E, E₀; k)` in every degree `n`, over every commutative ring
-`k` and with no orientation of `E`. -/
+`k` and with no orientation of `E`. The model fibre may lie in any universe. -/
 theorem singularHomologyMap_thomPairMapOfFiberwise_eq_neg_id_of_det_neg
     (h : ∀ b, LinearMap.det ((φ b).toLinearEquiv : E b →ₗ[ℝ] E b) < 0) (n : ℕ) :
     TopPair.singularHomologyMap (thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ)
       (ModuleCat.of k k) n = -𝟙 _ := by
-  refine (singularHomologyMap_thomPairMapOfFiberwise_eq_zsmul_id hφ k (-1) (fun p ↦ ?_) n).trans
-    (by rw [neg_smul, one_smul])
-  rw [signLocalSystemIsoOfFiberwise_inv_eq_neg_id_of_det_neg _ hφ h,
+  refine (singularHomologyMap_thomPairMapOfFiberwise_eq_zsmul_id_of_modelFiber hφ k (-1)
+    (fun _ _ _ _ _ _ _ hφ' n ↦ singularHomologyMap_thomPairMapOfFiberwise_eq_zsmul_id hφ' k (-1)
+      (fun p ↦ ?_) n) n).trans (by rw [neg_smul, one_smul])
+  rw [signLocalSystemIsoOfFiberwise_inv_eq_neg_id_of_det_neg _ hφ' h,
     twistedHomologyCoefficientMap_neg, twistedHomologyCoefficientMap_id, neg_smul, one_smul]
 
 /-- **Over a preconnected base, an automorphism acts by `±1` on the homology of the Thom pair.**
@@ -147,7 +196,8 @@ Let `φ b : E_b ≃ E_b` be a fibrewise automorphism of a real vector bundle ove
 base, with continuous total-space map and map of Thom pairs `Φ : (E, E₀) ⟶ (E, E₀)`. Then either
 `Φ_*` is the identity of `Hₙ(E, E₀; k)` in every degree `n`, or it is `-1` in every degree, over
 every commutative ring `k` and with no orientation of `E`: the first when `φ` preserves the
-orientations of the fibres, the second when it reverses them. -/
+orientations of the fibres, the second when it reverses them. The model fibre may lie in any
+universe. -/
 theorem singularHomologyMap_thomPairMapOfFiberwise_eq_id_or_eq_neg_id [PreconnectedSpace B] :
     (∀ n, TopPair.singularHomologyMap (thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ)
       (ModuleCat.of k k) n = 𝟙 _) ∨

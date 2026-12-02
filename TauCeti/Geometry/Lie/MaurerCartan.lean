@@ -45,6 +45,8 @@ the form takes values in `E`, as `TauCeti.leftMaurerCartanEval` does.
 * `TauCeti.mpullback_mul_left_leftMaurerCartanForm`: left translations preserve `θ`.
 * `TauCeti.leftMaurerCartanForm_apply_mfderiv_mul_right`: right translation by `h` transforms `θ`
   by `Ad(h⁻¹)`.
+* `TauCeti.leftMaurerCartanForm_apply_mfderiv_mul`: along the multiplication,
+  `θ_{g h}(dm (v, w)) = Ad(h⁻¹) (θ_g v) + θ_h w`.
 
 ## References
 
@@ -113,5 +115,28 @@ theorem leftMaurerCartanForm_apply_mfderiv_mul_right (g h : G) (v : TangentSpace
   rw [Lie.mfderiv_mul_right_mulInvariantVectorField,
     leftMaurerCartanForm_apply_mulInvariantVectorField,
     leftMaurerCartanForm_apply_mulInvariantVectorField]
+
+/-- **The Maurer–Cartan form of a product.** Along the multiplication `m(g, h) = g h`, the left
+Maurer–Cartan form satisfies `θ_{g h}(dm (v, w)) = Ad(h⁻¹) (θ_g v) + θ_h w`, that is
+`m^* θ = Ad(h⁻¹) ∘ pr₁^* θ + pr₂^* θ`. -/
+theorem leftMaurerCartanForm_apply_mfderiv_mul (g h : G) (v : TangentSpace I g)
+    (w : TangentSpace I h) :
+    (leftMaurerCartanForm I G).val (g * h)
+        ![mfderiv (I.prod I) I (fun p : G × G ↦ p.1 * p.2) (g, h) (v, w)] =
+      -- The two summands lie in the fibres over `g` and `h` of the trivial bundle with fibre `E`,
+      -- which are `E` only by definition, so the sum is taken in `E` explicitly.
+      HAdd.hAdd (α := E) (β := E)
+        (Lie.adjointContinuousLinearMap (I := I) h⁻¹ ((leftMaurerCartanForm I G).val g ![v]))
+        ((leftMaurerCartanForm I G).val h ![w]) := by
+  have hm : mfderiv (I.prod I) I (fun p : G × G ↦ p.1 * p.2) (g, h) (v, w) =
+      mfderiv I I (· * h) g v + mfderiv I I (g * ·) h w :=
+    mfderiv_prod_eq_add_apply ((contMDiff_mul I ∞).mdifferentiableAt (by simp))
+  rw [hm, leftMaurerCartanForm_apply, map_add, ← leftMaurerCartanForm_apply,
+    ← leftMaurerCartanForm_apply]
+  -- Right translation by `h` acts by `Ad(h⁻¹)`, and left translation by `g` preserves `θ`.
+  have hleft := congrArg (fun φ : SmoothForm I G E 1 ↦ φ.val h ![w])
+    (mpullback_mul_left_leftMaurerCartanForm (I := I) g)
+  rw [SmoothForm.mpullback_apply_one] at hleft
+  exact congrArg₂ (· + ·) (leftMaurerCartanForm_apply_mfderiv_mul_right g h v) hleft
 
 end TauCeti

@@ -72,11 +72,10 @@ The definitions are `noncomputable` because the compiler exceeds its recursion d
 this size, and they are only ever evaluated by the kernel. Their bodies are exposed so that
 importing modules can compute with the two permutations. -/
 
-/-- The first generator of the permutation model of the second Conway group, a permutation of
-order `23` of the `2300` points. Entry `i` of the first table is the image of the point `i`, and
-entry `i` of the second table is its preimage. -/
-@[expose] noncomputable def Co2.a : Equiv.Perm (Fin 2300) :=
-  let t : ℕ := Nat.ofDigits 4096
+/-- The table of images of `Co2.a`: its field `i` of width `12` is the image of
+the point `i`. -/
+@[expose] noncomputable def Co2.aTable : ℕ :=
+  Nat.ofDigits 4096
     [[17, 29, 1083, 1938, 1799, 1390, 2069, 1792, 1376, 1715, 1093, 2270, 1910, 2014],
      [2017, 1934, 2280, 2074, 2271, 2281, 1716, 1914, 1913, 1718, 2275, 2277, 2073, 2274],
      [1933, 2018, 2013, 1909, 2276, 1092, 1713, 1377, 1794, 2070, 1391, 1797, 1937, 1082],
@@ -242,7 +241,11 @@ entry `i` of the second table is its preimage. -/
      [2256, 1722, 1804, 2049, 1723, 2249, 2048, 1806, 1685, 2046, 2247, 1708, 2047, 1687],
      [1709, 2254, 1866, 2261, 2065, 1905, 1981, 2241, 2027, 1942, 2240, 1984, 1955, 2023],
      [2260, 1863, 1892, 2061]].flatten
-  let u : ℕ := Nat.ofDigits 4096
+
+/-- The table of preimages of `Co2.a`: its field `i` of width `12` is the preimage of
+the point `i`. -/
+@[expose] noncomputable def Co2.aInvTable : ℕ :=
+  Nat.ofDigits 4096
     [[1071, 1068, 1078, 1072, 1093, 1096, 1069, 1081, 1101, 1089, 1100, 1092, 1098, 1105],
      [43, 1099, 1091, 0, 1095, 1088, 1085, 1102, 1073, 1090, 1087, 1080, 42, 1084],
      [1076, 1, 1070, 1077, 1083, 1075, 1086, 1074, 1094, 1106, 1079, 1082, 1103, 1097],
@@ -408,18 +411,22 @@ entry `i` of the second table is its preimage. -/
      [1385, 1387, 11, 18, 1384, 1381, 27, 24, 32, 25, 1382, 1380, 16, 19],
      [1383, 1386, 539, 380, 475, 316, 438, 353, 502, 417, 361, 430, 425, 494],
      [388, 531, 324, 467]].flatten
-  let f (i : Fin 2300) : Fin 2300 := Fin.ofNat 2300 (Nat.bitField 12 t i)
-  let g (i : Fin 2300) : Fin 2300 := Fin.ofNat 2300 (Nat.bitField 12 u i)
+
+/-- The first generator of the permutation model of the second Conway group, a permutation of
+order `23` of the `2300` points, with the images of the table `Co2.aTable` and the preimages of
+the table `Co2.aInvTable`. -/
+@[expose] noncomputable def Co2.a : Equiv.Perm (Fin 2300) :=
+  let f (i : Fin 2300) : Fin 2300 := Fin.ofNat 2300 (Nat.bitField 12 Co2.aTable i)
+  let g (i : Fin 2300) : Fin 2300 := Fin.ofNat 2300 (Nat.bitField 12 Co2.aInvTable i)
   { toFun := f
     invFun := g
     left_inv := by decide +kernel
     right_inv := by decide +kernel }
 
-/-- The second generator of the permutation model of the second Conway group, a permutation of
-order `23` of the `2300` points. Entry `i` of the first table is the image of the point `i`, and
-entry `i` of the second table is its preimage. -/
-@[expose] noncomputable def Co2.b : Equiv.Perm (Fin 2300) :=
-  let t : ℕ := Nat.ofDigits 4096
+/-- The table of images of `Co2.b`: its field `i` of width `12` is the image of
+the point `i`. -/
+@[expose] noncomputable def Co2.bTable : ℕ :=
+  Nat.ofDigits 4096
     [[2166, 1612, 35, 2262, 1296, 1742, 1450, 1769, 1169, 2264, 2243, 2167, 2260, 1174],
      [2097, 1619, 1449, 1299, 1768, 1765, 8, 2094, 2096, 16, 1743, 1746, 1303, 1445],
      [1615, 2095, 1170, 2237, 2169, 2266, 2241, 1173, 1747, 1446, 1764, 1300, 2239, 27],
@@ -585,7 +592,11 @@ entry `i` of the second table is its preimage. -/
      [553, 684, 76, 905, 877, 104, 712, 525, 580, 401, 1009, 228, 208, 1029],
      [421, 560, 1482, 1083, 1989, 1327, 1856, 1157, 1583, 1377, 1389, 1603, 1145, 1868],
      [1315, 1977, 1095, 1462]].flatten
-  let u : ℕ := Nat.ofDigits 4096
+
+/-- The table of preimages of `Co2.b`: its field `i` of width `12` is the preimage of
+the point `i`. -/
+@[expose] noncomputable def Co2.bInvTable : ℕ :=
+  Nat.ofDigits 4096
     [[1817, 1655, 1788, 1410, 1696, 1346, 1121, 1670, 20, 1633, 1672, 1836, 1802, 1652],
      [1818, 1812, 23, 1348, 1350, 1801, 1669, 1720, 1791, 1842, 1710, 1127, 1125, 41],
      [1699, 1693, 1428, 1709, 1675, 1839, 1409, 2, 1841, 1344, 1123, 1815, 1634, 1723],
@@ -751,8 +762,13 @@ entry `i` of the second table is its preimage. -/
      [1002, 1047, 555, 470, 172, 257, 749, 704, 1033, 948, 456, 501, 271, 226],
      [718, 803, 1040, 540, 187, 711, 1022, 498, 229, 729, 804, 280, 447, 947],
      [762, 262, 465, 989]].flatten
-  let f (i : Fin 2300) : Fin 2300 := Fin.ofNat 2300 (Nat.bitField 12 t i)
-  let g (i : Fin 2300) : Fin 2300 := Fin.ofNat 2300 (Nat.bitField 12 u i)
+
+/-- The second generator of the permutation model of the second Conway group, a permutation of
+order `23` of the `2300` points, with the images of the table `Co2.bTable` and the preimages of
+the table `Co2.bInvTable`. -/
+@[expose] noncomputable def Co2.b : Equiv.Perm (Fin 2300) :=
+  let f (i : Fin 2300) : Fin 2300 := Fin.ofNat 2300 (Nat.bitField 12 Co2.bTable i)
+  let g (i : Fin 2300) : Fin 2300 := Fin.ofNat 2300 (Nat.bitField 12 Co2.bInvTable i)
   { toFun := f
     invFun := g
     left_inv := by decide +kernel

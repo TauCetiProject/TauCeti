@@ -9,9 +9,8 @@ public import TauCeti.MeasureTheory.Function.Holder
 public import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Basic
 import TauCeti.MeasureTheory.Function.Lp.BochnerDual
 import TauCeti.MeasureTheory.Function.Lp.Exponent
-import TauCeti.MeasureTheory.Function.Lp.Indicator
-import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
 import TauCeti.MeasureTheory.Measure.Decomposition.Exhaustion
+import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.LpDual
 import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.SeparableDual
 import TauCeti.MeasureTheory.VectorMeasure.WithDensity
 
@@ -42,18 +41,9 @@ and `μ` are σ-finite, the space is exhausted by measurable sets `U n` of finit
 density of `m` on `s`. The densities on the sets `U n` glue to a single integrable density
 (`MeasureTheory.VectorMeasure.exists_integrable_eq_withDensityᵥ_of_restrict`).
 
-*The Radon–Nikodým property gives surjectivity.* The proof turns a functional into vector
-measures. Let `Φ` be a functional on `Lᵖ(μ; X)` with `p < ∞`, and let `E` be a measurable set of
-finite measure. The set function `A ↦ (x ↦ Φ (𝟙_{A ∩ E} x))` is an `X⋆`-valued vector measure,
-countably additive because indicator classes are countably additive in `Lᵖ`. Testing its values
-on disjoint sets against suitable vectors of norm at most one bounds its variation by
-`‖Φ‖ μ(E) ^ (1 / p)`, and it vanishes on `μ`-null sets. By the Radon–Nikodým property it has an
-integrable density. The densities on the disjoint pieces of the spanning sets of `μ` glue to a
-strongly measurable `g` with `∫_A g(·) x dμ = Φ (𝟙_A x)` whenever `g` is integrable on `A`.
-Where `‖g‖ ≤ k` on the `k`-th spanning set, the cut-off of `g` represents `Φ` composed with
-multiplication by the indicator of that set, so its `L^q` norm is at most `‖Φ‖`, by the isometry
-of the pairing (`TauCeti.norm_bochnerDualMap`). Letting `k → ∞` gives `‖g‖_q ≤ ‖Φ‖`, and `g`
-represents `Φ` because both sides agree on the indicator classes `𝟙_A x`.
+*The Radon–Nikodým property gives surjectivity.* This direction is
+`TauCeti.HasRNPWith.bochnerDualMap_surjective`, which represents each functional on `Lᵖ(μ; X)` by
+a density obtained from the Radon–Nikodým property on sets of finite measure.
 
 The σ-finiteness of `μ` cannot be dropped for `p < ∞`: if `μ` gives a single point infinite mass,
 then `Lᵖ(μ; X) = 0` and the pairing is onto, but a vector measure on that point with a nonzero
@@ -67,15 +57,14 @@ value has no integrable density.
 * `TauCeti.hasRNPWith_strongDual_of_bochnerDualMap_surjective`: for a σ-finite measure `μ`,
   surjectivity of the integral pairing `L^q(μ; X⋆) → (Lᵖ(μ; X))⋆` implies that `X⋆` has the
   Radon–Nikodým property with respect to `μ`.
-* `TauCeti.bochnerDualMap_surjective_of_hasRNPWith`: conversely, for `1 ≤ p < ∞` the Radon–Nikodým
-  property of `X⋆` with respect to a σ-finite `μ` makes the integral pairing onto;
-  `TauCeti.bochnerDualMap_surjective_iff` states the equivalence.
+* `TauCeti.bochnerDualMap_surjective_iff`: for `1 ≤ p < ∞` and σ-finite `μ`, the integral pairing
+  is onto if and only if `X⋆` has the Radon–Nikodým property with respect to `μ`.
 * `TauCeti.bochnerDualEquivOfHasRNPWith`: the resulting linear isometric equivalence
   `L^q(μ; X⋆) ≃ₗᵢ (Lᵖ(μ; X))⋆`, with its integral formulas
   `TauCeti.bochnerDualEquivOfHasRNPWith_apply` and
   `TauCeti.integral_bochnerDualEquivOfHasRNPWith_symm_apply`.
-* `TauCeti.bochnerDualMap_surjective_of_separable`: the pairing is onto when the dual of a real
-  normed space is separable.
+* `TauCeti.bochnerDualMap_surjective_of_separable`: the pairing is onto when the dual of a real or
+  complex normed space is separable.
 
 ## References
 
@@ -191,273 +180,7 @@ theorem hasRNPWith_strongDual_of_bochnerDualMap_surjective [SigmaFinite μ]
     restrict_eq_withDensityᵥ_of_bochnerDualMap_apply_indicatorConstLp m (hU n) (hμU n).ne (g n)
       fun t ht hμt x ↦ by rw [hg n, hΦ n]
 
-end TauCeti
-
-namespace TauCeti
-
-variable [q.HolderConjugate p]
-
-/-! ### The Radon–Nikodým property of the dual gives duality of Bochner spaces -/
-
-variable (p) in
-/-- For a functional `Φ` on `Lᵖ(μ; X)`, the operator `φ ↦ (x ↦ Φ (φ • x))` from scalar `Lᵖ(μ)` to
-`X⋆`. -/
-private noncomputable def dualOperator (Φ : StrongDual 𝕜 (Lp X p μ)) :
-    Lp 𝕜 p μ →L[𝕜] StrongDual 𝕜 X :=
-  ContinuousLinearMap.compL 𝕜 X (Lp X p μ) 𝕜 Φ ∘L
-    (ContinuousLinearMap.compLpL₂ p μ (ContinuousLinearMap.lsmul 𝕜 𝕜).flip).flip
-
-private theorem dualOperator_indicatorConstLp (Φ : StrongDual 𝕜 (Lp X p μ)) {A : Set S}
-    (hA : MeasurableSet A) (hμA : μ A ≠ ∞) (x : X) :
-    dualOperator p Φ (indicatorConstLp p hA hμA (1 : 𝕜)) x = Φ (indicatorConstLp p hA hμA x) := by
-  simp [dualOperator]
-
-open Classical in
-/-- For a functional `Φ` on `Lᵖ(μ; X)`, `p < ∞`, and a measurable set `E` of finite measure, the
-`X⋆`-valued vector measure `A ↦ (x ↦ Φ (𝟙_{A ∩ E} x))`. -/
-private noncomputable def dualVectorMeasure (hp : p ≠ ∞) (Φ : StrongDual 𝕜 (Lp X p μ))
-    {E : Set S} (hE : MeasurableSet E) (hμE : μ E ≠ ∞) : VectorMeasure S (StrongDual 𝕜 X) where
-  measureOf' A := if hA : MeasurableSet A then
-    dualOperator p Φ (indicatorConstLp p (hA.inter hE) (measure_inter_ne_top_of_right_ne_top hμE)
-      (1 : 𝕜)) else 0
-  empty' := by
-    simp only [MeasurableSet.empty, dite_true]
-    rw [indicatorConstLp_eq_zero_iff.2 (.inl (by simp)), map_zero]
-  not_measurable' _ hA := by simp [hA]
-  m_iUnion' A hA hd := by
-    simp only [hA, MeasurableSet.iUnion hA, dite_true]
-    have hμ : μ (⋃ i, A i ∩ E) ≠ ∞ :=
-      measure_ne_top_of_subset (Set.iUnion_subset fun _ ↦ Set.inter_subset_right) hμE
-    have := (hasSum_indicatorConstLp hp (s := fun i ↦ A i ∩ E) (fun i ↦ (hA i).inter hE)
-      (fun i j hij ↦ (hd hij).mono Set.inter_subset_left Set.inter_subset_left) hμ
-      (1 : 𝕜)).mapL (dualOperator p Φ)
-    convert this using 3
-    exact Set.iUnion_inter E A
-
-private theorem dualVectorMeasure_apply (hp : p ≠ ∞) (Φ : StrongDual 𝕜 (Lp X p μ)) {E : Set S}
-    (hE : MeasurableSet E) (hμE : μ E ≠ ∞) {A : Set S} (hA : MeasurableSet A) (x : X) :
-    dualVectorMeasure hp Φ hE hμE A x =
-      Φ (indicatorConstLp p (hA.inter hE) (measure_inter_ne_top_of_right_ne_top hμE) x) := by
-  rw [← dualOperator_indicatorConstLp]
-  simp [dualVectorMeasure, hA]
-
-/-- Testing the vector measure of `Φ` on finitely many disjoint sets against suitable vectors of
-norm at most one bounds the sum of the norms of its values by `‖Φ‖ μ(E) ^ (1 / p)`. -/
-private theorem sum_norm_dualVectorMeasure_le (hp : p ≠ ∞) (Φ : StrongDual 𝕜 (Lp X p μ))
-    {E : Set S} (hE : MeasurableSet E) (hμE : μ E ≠ ∞) {P : Finset (Set S)}
-    (hPm : ∀ t ∈ P, MeasurableSet t) (hPd : (P : Set (Set S)).PairwiseDisjoint id) :
-    ∑ t ∈ P, ‖dualVectorMeasure hp Φ hE hμE t‖ ≤ ‖Φ‖ * μ.real E ^ (1 / p.toReal) := by
-  set m := dualVectorMeasure hp Φ hE hμE
-  refine le_of_forall_pos_lt_add fun ε hε ↦ ?_
-  set δ := ε / (P.card + 1)
-  have hδ : 0 < δ := by positivity
-  -- Choose vectors `x t` of norm at most one at which `m t` almost attains its norm, with
-  -- nonnegative real value.
-  have hx (t : Set S) : ∃ x : X, ‖x‖ ≤ 1 ∧ ‖m t‖ - δ < ‖m t x‖ ∧ m t x = (‖m t x‖ : 𝕜) := by
-    obtain ⟨y, hy1, hy⟩ := (m t).exists_lt_apply_of_lt_opNorm (sub_lt_self _ hδ)
-    obtain ⟨c, hc, hcy⟩ := RCLike.exists_norm_eq_mul_self (m t y)
-    have hcy' : m t (c • y) = (‖m t y‖ : 𝕜) := by rw [map_smul, smul_eq_mul, hcy]
-    refine ⟨c • y, by rw [norm_smul, hc, one_mul]; exact hy1.le, ?_, ?_⟩ <;>
-      rw [hcy', RCLike.norm_ofReal, abs_norm]
-    exact hy
-  choose x hx1 hxlt hxeq using hx
-  have hsum : ∑ t ∈ P, ‖m t (x t)‖ ≤ ‖Φ‖ * μ.real E ^ (1 / p.toReal) := by
-    have hΦ : ((∑ t ∈ P, ‖m t (x t)‖ : ℝ) : 𝕜) = Φ (∑ t : P, indicatorConstLp p
-        ((hPm t t.property).inter hE) (measure_inter_ne_top_of_right_ne_top hμE) (x t)) := by
-      rw [RCLike.ofReal_sum, map_sum, ← Finset.sum_coe_sort P]
-      refine Finset.sum_congr rfl fun t _ ↦ ?_
-      rw [← hxeq, dualVectorMeasure_apply hp Φ hE hμE (hPm t t.property)]
-    calc ∑ t ∈ P, ‖m t (x t)‖ = ‖((∑ t ∈ P, ‖m t (x t)‖ : ℝ) : 𝕜)‖ := by
-          rw [RCLike.norm_ofReal, abs_of_nonneg (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _)]
-      _ ≤ ‖Φ‖ * μ.real E ^ (1 / p.toReal) := by
-          rw [hΦ]
-          refine (Φ.le_opNorm _).trans (mul_le_mul_of_nonneg_left ?_ (norm_nonneg Φ))
-          refine (norm_sum_indicatorConstLp_le (ι := P) _ _ (fun i j hij ↦ ?_) hE hμE
-            (fun _ ↦ Set.inter_subset_right) zero_le_one fun t ↦ hx1 t).trans_eq (one_mul _)
-          exact (hPd i.property j.property (Subtype.coe_injective.ne hij)).mono
-            Set.inter_subset_left Set.inter_subset_left
-  have hcard : (P.card : ℝ) * δ < ε := by
-    have : (P.card : ℝ) * δ = P.card / (P.card + 1) * ε := by simp only [δ]; ring
-    rw [this]
-    exact mul_lt_of_lt_one_left hε ((div_lt_one (Nat.cast_add_one_pos P.card)).2 (lt_add_one _))
-  calc ∑ t ∈ P, ‖m t‖ ≤ ∑ t ∈ P, (‖m t (x t)‖ + δ) :=
-        Finset.sum_le_sum fun t _ ↦ by linarith [hxlt t]
-    _ = ∑ t ∈ P, ‖m t (x t)‖ + P.card * δ := by rw [Finset.sum_add_distrib, Finset.sum_const,
-        nsmul_eq_mul]
-    _ < ‖Φ‖ * μ.real E ^ (1 / p.toReal) + ε := by linarith
-
-/-- The vector measure of `Φ` has finite variation. -/
-private theorem isFiniteMeasure_variation_dualVectorMeasure (hp : p ≠ ∞)
-    (Φ : StrongDual 𝕜 (Lp X p μ)) {E : Set S} (hE : MeasurableSet E) (hμE : μ E ≠ ∞) :
-    IsFiniteMeasure
-      (VectorMeasure.variation (V := StrongDual 𝕜 X) (dualVectorMeasure hp Φ hE hμE)) := by
-  refine ⟨lt_of_le_of_lt (b := ENNReal.ofReal (‖Φ‖ * μ.real E ^ (1 / p.toReal))) ?_
-    ENNReal.ofReal_lt_top⟩
-  by_contra! h
-  obtain ⟨P, -, hPd, hPm, hlt⟩ :=
-    VectorMeasure.exists_lt_sum_of_lt_variation _ MeasurableSet.univ h
-  refine (not_lt.2 ?_) hlt
-  simp_rw [← ofReal_norm]
-  rw [← ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ norm_nonneg _]
-  exact ENNReal.ofReal_le_ofReal (sum_norm_dualVectorMeasure_le hp Φ hE hμE hPm hPd)
-
-/-- The variation of the vector measure of `Φ` is absolutely continuous with respect to `μ`. -/
-private theorem variation_dualVectorMeasure_absolutelyContinuous (hp : p ≠ ∞)
-    (Φ : StrongDual 𝕜 (Lp X p μ)) {E : Set S} (hE : MeasurableSet E) (hμE : μ E ≠ ∞) :
-    VectorMeasure.variation (V := StrongDual 𝕜 X) (dualVectorMeasure hp Φ hE hμE) ≪ μ := by
-  refine VectorMeasure.variation_absolutelyContinuous_iff.2
-    (VectorMeasure.AbsolutelyContinuous.mk fun A hA hμA ↦ ?_)
-  rw [Measure.toENNRealVectorMeasure_apply_measurable hA] at hμA
-  ext x
-  rw [dualVectorMeasure_apply hp Φ hE hμE hA, zero_apply,
-    indicatorConstLp_eq_zero_iff.2 (.inl (measure_mono_null Set.inter_subset_left hμA)), map_zero]
-
-/-- If `X⋆` has the Radon–Nikodým property with respect to `μ`, a functional `Φ` on `Lᵖ(μ; X)`,
-`p < ∞`, has an integrable density on each measurable set `E` of finite measure: a function `h`
-with `∫_A h(·) x dμ = Φ (𝟙_A x)` for every measurable `A ⊆ E` and every `x`. -/
-private theorem exists_integrable_setIntegral_apply_eq (hp : p ≠ ∞)
-    (hX : HasRNPWith (StrongDual 𝕜 X) μ) (Φ : StrongDual 𝕜 (Lp X p μ)) {E : Set S}
-    (hE : MeasurableSet E) (hμE : μ E ≠ ∞) :
-    ∃ h : S → StrongDual 𝕜 X, Integrable h μ ∧ ∀ (A : Set S) (hA : MeasurableSet A), A ⊆ E →
-      ∀ (hμA : μ A ≠ ∞) (x : X), ∫ s in A, h s x ∂μ = Φ (indicatorConstLp p hA hμA x) := by
-  have := isFiniteMeasure_variation_dualVectorMeasure hp Φ hE hμE
-  obtain ⟨h, hint, hm⟩ := hX.exists_density _
-    (variation_dualVectorMeasure_absolutelyContinuous hp Φ hE hμE)
-  refine ⟨h, hint, fun A hA hAE hμA x ↦ ?_⟩
-  rw [← ContinuousLinearMap.integral_apply hint.integrableOn x, ← withDensityᵥ_apply hint hA,
-    ← hm, dualVectorMeasure_apply hp Φ hE hμE hA]
-  congr 2
-  exact Set.inter_eq_left.2 hAE
-
-/-- If `X⋆` has the Radon–Nikodým property with respect to a σ-finite measure `μ`, a functional `Φ`
-on `Lᵖ(μ; X)`, `p < ∞`, has a strongly measurable density `g`: `∫_A g(·) x dμ = Φ (𝟙_A x)` for every
-measurable set `A` of finite measure on which `g` is integrable and every `x`. The density is glued
-from the local densities on the disjoint pieces of the spanning sets of `μ`. -/
-private theorem exists_stronglyMeasurable_setIntegral_apply_eq [SigmaFinite μ] (hp : p ≠ ∞)
-    (hX : HasRNPWith (StrongDual 𝕜 X) μ) (Φ : StrongDual 𝕜 (Lp X p μ)) :
-    ∃ g : S → StrongDual 𝕜 X, StronglyMeasurable g ∧ ∀ (A : Set S) (hA : MeasurableSet A)
-      (hμA : μ A ≠ ∞), IntegrableOn g A μ → ∀ x : X,
-        ∫ s in A, g s x ∂μ = Φ (indicatorConstLp p hA hμA x) := by
-  set D := disjointed (spanningSets μ)
-  have hD (n : ℕ) : MeasurableSet (D n) := .disjointed (measurableSet_spanningSets μ) n
-  have hμD (n : ℕ) : μ (D n) ≠ ∞ :=
-    measure_ne_top_of_subset (disjointed_subset _ n) (measure_spanningSets_lt_top μ n).ne
-  have hDd : Pairwise (Function.onFun Disjoint D) := disjoint_disjointed _
-  have hDcover : ⋃ n, D n = Set.univ := iUnion_disjointed.trans (iUnion_spanningSets μ)
-  choose h hint hh using fun n ↦ exists_integrable_setIntegral_apply_eq hp hX Φ (hD n) (hμD n)
-  set g : S → StrongDual 𝕜 X := fun s ↦ ∑' n, (D n).indicator (h n) s
-  have hg (n : ℕ) : Set.EqOn g (h n) (D n) := fun s hs ↦ by
-    simp only [g]
-    rw [tsum_eq_single n fun k hk ↦
-        Set.indicator_of_notMem (fun hsk ↦ Set.disjoint_left.1 (hDd hk) hsk hs) _,
-      Set.indicator_of_mem hs]
-  have hgm : AEStronglyMeasurable g μ := by
-    rw [← Measure.restrict_univ (μ := μ), ← hDcover, aestronglyMeasurable_iUnion_iff]
-    exact fun n ↦ (hint n).aestronglyMeasurable.restrict.congr
-      ((ae_restrict_mem (hD n)).mono fun s hs ↦ (hg n hs).symm)
-  refine ⟨hgm.mk g, hgm.stronglyMeasurable_mk, fun A hA hμA hgA x ↦ ?_⟩
-  have hAD (n : ℕ) : MeasurableSet (A ∩ D n) := hA.inter (hD n)
-  have hAdisj : Pairwise (Function.onFun Disjoint fun n ↦ A ∩ D n) := fun i j hij ↦
-    (hDd hij).mono Set.inter_subset_right Set.inter_subset_right
-  have hAcover : ⋃ n, A ∩ D n = A := by rw [← Set.inter_iUnion, hDcover, Set.inter_univ]
-  -- Both sides are countably additive over the pieces `A ∩ D n`, on which `g` is the local
-  -- density `h n`.
-  have hint_A : IntegrableOn (fun s ↦ g s x) (⋃ n, A ∩ D n) μ := by
-    rw [hAcover]
-    exact (hgA.congr_fun_ae (ae_restrict_of_ae hgm.ae_eq_mk.symm)).apply_continuousLinearMap x
-  have hL := hasSum_integral_iUnion hAD hAdisj hint_A
-  have hR := (hasSum_indicatorConstLp hp hAD hAdisj (by rwa [hAcover]) x).mapL Φ
-  have hpiece (n : ℕ) : ∫ s in A ∩ D n, g s x ∂μ =
-      Φ (indicatorConstLp p (hAD n) (measure_inter_ne_top_of_right_ne_top (hμD n)) x) := by
-    rw [setIntegral_congr_fun (hAD n) fun s hs ↦ by rw [hg n hs.2]]
-    exact hh n _ (hAD n) Set.inter_subset_right _ x
-  simp_rw [hpiece] at hL
-  rw [integral_congr_ae (g := fun s ↦ g s x)
-    (ae_restrict_of_ae (hgm.ae_eq_mk.mono fun s hs ↦ by simp only [hs]))]
-  convert hL.unique hR using 2
-  · rw [hAcover]
-  · congr 1
-    exact hAcover.symm
-
-/-- Let `g` satisfy `∫_A g(·) x dμ = Φ (𝟙_A x)` for every measurable set `A` of finite measure on
-which it is integrable and every `x`. If `g` is integrable on the measurable subsets of finite
-measure of a measurable set `F` and its cut-off `𝟙_F g` lies in `L^q(μ; X⋆)`, then `𝟙_F g`
-represents `Φ` composed with multiplication by `𝟙_F`. -/
-private theorem bochnerDualMap_toLp_indicator_eq_comp (hp : p ≠ ∞) (Φ : StrongDual 𝕜 (Lp X p μ))
-    {g : S → StrongDual 𝕜 X}
-    (hΦ : ∀ (A : Set S) (hA : MeasurableSet A) (hμA : μ A ≠ ∞), IntegrableOn g A μ → ∀ x : X,
-      ∫ s in A, g s x ∂μ = Φ (indicatorConstLp p hA hμA x))
-    {F : Set S} (hF : MeasurableSet F)
-    (hgF : ∀ A, MeasurableSet A → A ⊆ F → μ A ≠ ∞ → IntegrableOn g A μ)
-    (hmem : MemLp (F.indicator g) q μ) :
-    bochnerDualMap 𝕜 X μ p q (hmem.toLp _) = Φ.comp (Lp.indicatorMultiplication 𝕜 p hF) := by
-  refine ContinuousLinearMap.ext_indicatorConstLp hp fun B hB hμB x ↦ ?_
-  have hFB : MeasurableSet (F ∩ B) := hF.inter hB
-  have hμFB : μ (F ∩ B) ≠ ∞ := measure_inter_ne_top_of_right_ne_top hμB
-  rw [bochnerDualMap_apply_of_ae_eq hmem.coeFn_toLp indicatorConstLp_coeFn,
-    ContinuousLinearMap.comp_apply, Lp.indicatorMultiplication_indicatorConstLp,
-    ← hΦ _ hFB hμFB (hgF _ hFB Set.inter_subset_left hμFB) x, ← integral_indicator hFB]
-  refine integral_congr_ae (ae_of_all _ fun s ↦ ?_)
-  by_cases hsF : s ∈ F <;> by_cases hsB : s ∈ B <;> simp [hsF, hsB]
-
-/-- A strongly measurable function `g` with `∫_A g(·) x dμ = Φ (𝟙_A x)` for every measurable set `A`
-of finite measure on which it is integrable and every `x` lies in `L^q(μ; X⋆)` with norm at most
-`‖Φ‖`, on a σ-finite measure space. Cut off to the sets `F k` of the `k`-th spanning set on which
-`‖g‖ ≤ k`, the function `g` represents `Φ` composed with multiplication by `𝟙_{F k}`, so its `L^q`
-norm there is at most `‖Φ‖` by the isometry of the integral pairing. -/
-private theorem eLpNorm_le_of_setIntegral_apply_eq [SigmaFinite μ] (hp : p ≠ ∞)
-    (Φ : StrongDual 𝕜 (Lp X p μ)) {g : S → StrongDual 𝕜 X} (hg : StronglyMeasurable g)
-    (hΦ : ∀ (A : Set S) (hA : MeasurableSet A) (hμA : μ A ≠ ∞), IntegrableOn g A μ → ∀ x : X,
-      ∫ s in A, g s x ∂μ = Φ (indicatorConstLp p hA hμA x)) :
-    eLpNorm g q μ ≤ ‖Φ‖ₑ := by
-  set F : ℕ → Set S := fun k ↦ spanningSets μ k ∩ {s | ‖g s‖ ≤ k}
-  have hF (k : ℕ) : MeasurableSet (F k) :=
-    (measurableSet_spanningSets μ k).inter (measurableSet_le hg.norm.measurable measurable_const)
-  have hμF (k : ℕ) : μ (F k) ≠ ∞ :=
-    measure_ne_top_of_subset Set.inter_subset_left (measure_spanningSets_lt_top μ k).ne
-  have hmem (k : ℕ) : MemLp ((F k).indicator g) q μ := by
-    have : IsFiniteMeasure (μ.restrict (F k)) := isFiniteMeasure_restrict.2 (hμF k)
-    exact (memLp_indicator_iff_restrict (hF k).nullMeasurableSet).2
-      (MemLp.of_bound hg.aestronglyMeasurable.restrict k
-        (ae_restrict_of_forall_mem (hF k) fun s hs ↦ hs.2))
-  -- On `F k`, the function `g` is bounded by `k`, so it represents `Φ ∘ 𝟙_{F k}`.
-  have hle (k : ℕ) : eLpNorm ((F k).indicator g) q μ ≤ ‖Φ‖ₑ := by
-    rw [← Lp.eNorm_toLp (hmem k), ← ofReal_norm, ← norm_bochnerDualMap (𝕜 := 𝕜) (X := X) (p := p),
-      bochnerDualMap_toLp_indicator_eq_comp hp Φ hΦ (hF k) (fun A hAm hA hμA ↦
-        Measure.integrableOn_of_bounded hμA hg.aestronglyMeasurable (M := k)
-          (ae_restrict_of_forall_mem hAm fun s hs ↦ (hA hs).2)) (hmem k), ← ofReal_norm]
-    exact ENNReal.ofReal_le_ofReal ((Φ.opNorm_comp_le _).trans
-      (mul_le_of_le_one_right (norm_nonneg Φ) (Lp.norm_indicatorMultiplication_le _)))
-  -- Pass to the limit: every point eventually lies in the sets `F k`.
-  have hlim (s : S) : Filter.Tendsto (fun k ↦ (F k).indicator g s) Filter.atTop
-      (nhds (g s)) := by
-    obtain ⟨k, hk⟩ := exists_nat_ge ‖g s‖
-    refine tendsto_const_nhds.congr' (Filter.eventually_atTop.2
-      ⟨max (spanningSetsIndex μ s) k,
-        fun n hn ↦ (Set.indicator_of_mem (Set.mem_inter ?_ ?_) g).symm⟩)
-    · exact monotone_spanningSets μ ((le_max_left _ _).trans hn) (mem_spanningSetsIndex μ s)
-    · exact hk.trans (by exact_mod_cast (le_max_right _ _).trans hn)
-  calc eLpNorm g q μ ≤ Filter.atTop.liminf fun k ↦ eLpNorm ((F k).indicator g) q μ :=
-        Lp.eLpNorm_lim_le_liminf_eLpNorm (fun k ↦ (hmem k).aestronglyMeasurable) g
-          hg.aestronglyMeasurable (ae_of_all _ hlim)
-    _ ≤ ‖Φ‖ₑ := Filter.liminf_le_of_frequently_le' (Filter.Frequently.of_forall hle)
-
-/-- **Duality of Bochner spaces under the Radon–Nikodým property.** If, for a σ-finite measure `μ`,
-the dual `X⋆` has the Radon–Nikodým property with respect to `μ`, then for `1 ≤ p < ∞` and the
-Hölder conjugate exponent `q` every functional on `Lᵖ(μ; X)` is the integral pairing with some
-`g ∈ L^q(μ; X⋆)`. -/
-theorem bochnerDualMap_surjective_of_hasRNPWith [SigmaFinite μ] (hp : p ≠ ∞)
-    (hX : HasRNPWith (StrongDual 𝕜 X) μ) : Function.Surjective (bochnerDualMap 𝕜 X μ p q) := by
-  intro Φ
-  obtain ⟨g, hg, hΦ⟩ := exists_stronglyMeasurable_setIntegral_apply_eq hp hX Φ
-  have hmem : MemLp g q μ :=
-    (eLpNorm_le_of_setIntegral_apply_eq hp Φ hg hΦ).trans_lt eNorm_lt_top
-  refine ⟨hmem.toLp g, ContinuousLinearMap.ext_indicatorConstLp hp fun A hA hμA x ↦ ?_⟩
-  have : IsFiniteMeasure (μ.restrict A) := isFiniteMeasure_restrict.2 hμA
-  rw [bochnerDualMap_apply_of_ae_eq hmem.coeFn_toLp indicatorConstLp_coeFn,
-    ← hΦ A hA hμA ((hmem.restrict A).integrable Fact.out) x, ← integral_indicator hA]
-  refine integral_congr_ae (ae_of_all _ fun s ↦ ?_)
-  by_cases hs : s ∈ A <;> simp [hs]
+/-! ### Duality of Bochner spaces -/
 
 /-- **Duality of Bochner spaces and the Radon–Nikodým property.** For a σ-finite measure `μ`,
 `1 ≤ p < ∞` and the Hölder conjugate exponent `q`, the integral pairing
@@ -465,7 +188,7 @@ theorem bochnerDualMap_surjective_of_hasRNPWith [SigmaFinite μ] (hp : p ≠ ∞
 to `μ`. -/
 theorem bochnerDualMap_surjective_iff [SigmaFinite μ] (hp : p ≠ ∞) :
     Function.Surjective (bochnerDualMap 𝕜 X μ p q) ↔ HasRNPWith (StrongDual 𝕜 X) μ :=
-  ⟨hasRNPWith_strongDual_of_bochnerDualMap_surjective, bochnerDualMap_surjective_of_hasRNPWith hp⟩
+  ⟨hasRNPWith_strongDual_of_bochnerDualMap_surjective, (·.bochnerDualMap_surjective hp)⟩
 
 variable (𝕜 X μ p q) in
 /-- **Duality of Bochner spaces.** If `μ` is σ-finite, `1 ≤ p < ∞` and `X⋆` has the Radon–Nikodým
@@ -476,7 +199,7 @@ noncomputable def bochnerDualEquivOfHasRNPWith [SigmaFinite μ] (hp : p ≠ ∞)
     (hX : HasRNPWith (StrongDual 𝕜 X) μ) :
     Lp (StrongDual 𝕜 X) q μ ≃ₗᵢ[𝕜] StrongDual 𝕜 (Lp X p μ) :=
   LinearIsometryEquiv.ofSurjective ⟨(bochnerDualMap 𝕜 X μ p q).toLinearMap, norm_bochnerDualMap⟩
-    (bochnerDualMap_surjective_of_hasRNPWith hp hX)
+    (hX.bochnerDualMap_surjective hp)
 
 /-- The duality equivalence pairs `g ∈ L^q(μ; X⋆)` with `f ∈ Lᵖ(μ; X)` by integration. -/
 @[simp]
@@ -494,19 +217,13 @@ theorem integral_bochnerDualEquivOfHasRNPWith_symm_apply [SigmaFinite μ] (hp : 
     ∫ s, (bochnerDualEquivOfHasRNPWith 𝕜 X μ p q hp hX).symm Φ s (f s) ∂μ = Φ f := by
   rw [← bochnerDualEquivOfHasRNPWith_apply hp hX, LinearIsometryEquiv.apply_symm_apply]
 
-end TauCeti
-
-namespace TauCeti
-
-variable {S X : Type*} [MeasurableSpace S] {μ : Measure S} [NormedAddCommGroup X]
-  [NormedSpace ℝ X] {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] [q.HolderConjugate p]
-
-/-- **Duality of Bochner spaces with separable dual.** If the dual of a real normed space `X` is
-separable, then for a σ-finite measure `μ` and `1 ≤ p < ∞` every functional on `Lᵖ(μ; X)` is the
-integral pairing with some `g ∈ L^q(μ; X⋆)`, `q` the Hölder conjugate exponent of `p`. -/
-theorem bochnerDualMap_surjective_of_separable [TopologicalSpace.SeparableSpace (StrongDual ℝ X)]
-    [SigmaFinite μ]
-    (hp : p ≠ ∞) : Function.Surjective (bochnerDualMap ℝ X μ p q) :=
-  bochnerDualMap_surjective_of_hasRNPWith hp (Measure.hasRNPWith_strongDual_of_separable μ)
+/-- **Duality of Bochner spaces with separable dual.** If the dual of a real or complex normed
+space `X` is separable, then for a σ-finite measure `μ` and `1 ≤ p < ∞` every functional on
+`Lᵖ(μ; X)` is the integral pairing with some `g ∈ L^q(μ; X⋆)`, `q` the Hölder conjugate exponent of
+`p`. -/
+theorem bochnerDualMap_surjective_of_separable
+    [TopologicalSpace.SeparableSpace (StrongDual 𝕜 X)] [SigmaFinite μ] (hp : p ≠ ∞) :
+    Function.Surjective (bochnerDualMap 𝕜 X μ p q) :=
+  (Measure.hasRNPWith_strongDual_of_separable μ).bochnerDualMap_surjective hp
 
 end TauCeti

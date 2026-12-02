@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Basic
 public import Mathlib.LinearAlgebra.Matrix.Permutation
 public import TauCeti.LinearAlgebra.Matrix.Antitranspose
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 
 /-!
 # The special orthogonal group of the antidiagonal form
@@ -47,6 +48,9 @@ The diagonal torus `diag(t₁, …, tₙ, (1), tₙ⁻¹, …, t₁⁻¹)` is in
   `Yᵀ J_l + J_l Y = 0` (`antitranspose_eq_neg_iff`).
 * `TauCeti.AntidiagonalSpecialOrthogonal.pointsSubgroup`: the subgroup
   `{g ∈ GL_l(A) : det g = 1, g J_l gᵀ = J_l}`, with its maps along ring homomorphisms.
+  Conjugation by any matrix preserving `J_l` preserves it
+  (`mul_mul_inv_mem_pointsSubgroup`), and the permutation matrix of a permutation commuting with
+  `rev` preserves `J_l` (`permutationGL_mem_constantForm_pointsSubgroup`).
 * `TauCeti.AntidiagonalSpecialOrthogonal.definingHopfIdeal`,
   `TauCeti.AntidiagonalSpecialOrthogonal.coordinateHopfAlgebra`,
   `TauCeti.AntidiagonalSpecialOrthogonal.groupScheme` and
@@ -276,6 +280,24 @@ def pointsSubgroupMap (f : A →+* B) : pointsSubgroup l A →* pointsSubgroup l
 theorem coe_pointsSubgroupMap (f : A →+* B) (g : pointsSubgroup l A) :
     (pointsSubgroupMap f g : GL (Fin l) B) = Matrix.GeneralLinearGroup.map f (g : GL (Fin l) A) :=
   (rfl)
+
+/-- **`SO_l^J` is normal in `O_l^J`**: conjugation by a matrix preserving `J_l` preserves the
+points of `SO_l^J`. -/
+theorem mul_mul_inv_mem_pointsSubgroup {h g : GL (Fin l) A}
+    (hh : h ∈ ConstantForm.pointsSubgroup (formMatrix A l)) (hg : g ∈ pointsSubgroup l A) :
+    h * g * h⁻¹ ∈ pointsSubgroup l A := by
+  rw [pointsSubgroup, Subgroup.mem_inf] at hg ⊢
+  exact ⟨(MonoidHom.normal_ker _).conj_mem g hg.1 h, mul_mem (mul_mem hh hg.2) (inv_mem hh)⟩
+
+/-- **Permutation matrices preserving `J_l`**: the permutation matrix of a permutation of
+`Fin l` commuting with `rev` lies in `O_l^J`. -/
+theorem permutationGL_mem_constantForm_pointsSubgroup {σ : Equiv.Perm (Fin l)}
+    (hσ : ∀ i, Fin.rev (σ i) = σ (Fin.rev i)) :
+    permutationGL (k := A) σ ∈ ConstantForm.pointsSubgroup (formMatrix A l) := by
+  rw [ConstantForm.mem_pointsSubgroup_iff, permutationGL_coe, transpose_permMatrix]
+  ext i j
+  simp [Equiv.Perm.permMatrix, PEquiv.toMatrix_toPEquiv_mul, PEquiv.mul_toMatrix_toPEquiv,
+    formMatrix_apply, Equiv.symm_apply_eq, ← hσ]
 
 end PointsSubgroup
 

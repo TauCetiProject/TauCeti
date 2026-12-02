@@ -11,9 +11,11 @@ public import Mathlib.RingTheory.Support
 
 public import Mathlib.RingTheory.FiniteLength
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
+public import Mathlib.RingTheory.Localization.Module
 
 import Mathlib.RingTheory.Ideal.MinimalPrime.Localization
 import Mathlib.RingTheory.Ideal.MinimalPrime.Noetherian
+import Mathlib.RingTheory.FiniteType
 import Mathlib.RingTheory.Localization.Finiteness
 import Mathlib.Tactic.ENatToNat
 import TauCeti.RingTheory.Length
@@ -40,6 +42,11 @@ Every prime in the support of a finite product `∏ᵢ A ⧸ 𝔭 ^ nᵢ` contai
 
 A finite module each of whose elements is killed by an element outside a prime `P` is killed by a
 single element outside `P` (`Module.exists_notMem_forall_smul_eq_zero`).
+
+A surjection `q : M → N` whose localizations at a prime `P` have isomorphic targets `Mₚ ≅ Nₚ`, with
+`Nₚ` finite, has kernel vanishing at `P` (`Module.notMem_support_ker_of_isLocalizedModule`): the
+localized surjection `Mₚ → Nₚ` is injective because a finite module over a commutative ring has
+no surjection onto it from a module isomorphic to it with nonzero kernel (the Orzech property).
 -/
 
 public section
@@ -135,8 +142,29 @@ theorem exists_notMem_forall_smul_eq_zero {P : Ideal A} [P.IsPrime] (M : Type*)
     [AddCommGroup M] [Module A M] [Module.Finite A M] (h : ∀ m : M, ∃ r ∉ P, r • m = 0) :
     ∃ r ∉ P, ∀ m : M, r • m = 0 := by
   have hP := (Module.notMem_support_iff' (p := ⟨P, inferInstance⟩)).mpr h
-  rw [Module.mem_support_iff_of_finite, IsConcreteLE.not_le_iff_exists] at hP
+  rw [Module.mem_support_iff_of_finite, not_le_iff_exists_mem_notMem] at hP
   obtain ⟨r, hr, hrP⟩ := hP
   exact ⟨r, hrP, Module.mem_annihilator.mp hr⟩
+
+/-- **A surjection that localizes to a map between isomorphic modules is injective at the prime.**
+Let `q : M → N` be a surjective `A`-linear map, and let `f : M → M'` and `g : N → N'` be
+localizations at a prime `P`, with `Aₚ` the localization of `A` at `P`. If `M'` and `N'` are
+isomorphic `Aₚ`-modules and `N'` is finite over `Aₚ`, then the kernel of `q` vanishes at `P`. -/
+theorem notMem_support_ker_of_isLocalizedModule {P : Ideal A} [P.IsPrime] (Aₚ : Type*)
+    [CommRing Aₚ] [Algebra A Aₚ] [IsLocalization.AtPrime Aₚ P] {M N M' N' : Type*}
+    [AddCommGroup M] [Module A M] [AddCommGroup N] [Module A N] [AddCommGroup M'] [Module A M']
+    [Module Aₚ M'] [IsScalarTower A Aₚ M'] [AddCommGroup N'] [Module A N'] [Module Aₚ N']
+    [IsScalarTower A Aₚ N'] [Module.Finite Aₚ N'] (f : M →ₗ[A] M')
+    [IsLocalizedModule P.primeCompl f] (g : N →ₗ[A] N') [IsLocalizedModule P.primeCompl g]
+    {q : M →ₗ[A] N} (hq : Function.Surjective q) (e : M' ≃ₗ[Aₚ] N') :
+    ⟨P, ‹_›⟩ ∉ Module.support A (LinearMap.ker q) := by
+  let qₚ := IsLocalizedModule.mapExtendScalars P.primeCompl f g Aₚ q
+  have hinj : Function.Injective qₚ := OrzechProperty.injective_of_surjective_of_injective
+    e.toLinearMap qₚ e.injective (IsLocalizedModule.map_surjective P.primeCompl f g q hq)
+  refine Module.notMem_support_iff'.mpr fun ⟨m, hm⟩ ↦ ?_
+  have hfm : f m = 0 := hinj <| by
+    simp [qₚ, IsLocalizedModule.mapExtendScalars, LinearMap.mem_ker.mp hm]
+  obtain ⟨⟨r, hr⟩, hrm⟩ := (IsLocalizedModule.eq_zero_iff P.primeCompl f).mp hfm
+  exact ⟨r, hr, Subtype.ext hrm⟩
 
 end Module

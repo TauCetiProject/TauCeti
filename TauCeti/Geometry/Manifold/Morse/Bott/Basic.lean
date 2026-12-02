@@ -49,6 +49,8 @@ conversely a nondegenerate critical point lies on no critical submanifold of pos
   critical submanifold carrying every critical point of a compact band around its level is
   compact.
 * `TauCeti.SmoothEmbedding.IsCriticalSubmanifold.normalHessian`: the normal Hessian.
+* `TauCeti.SmoothEmbedding.IsCriticalSubmanifold.normalHessian_smul_smul`: the normal Hessian is
+  quadratic, `Hessₛ (a • v, a • v) = a² Hessₛ (v, v)`.
 * `TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold`: Morse–Bott critical submanifolds.
 * `TauCeti.SmoothEmbedding.IsCriticalSubmanifold.isNondegenerateCriticalSubmanifold_iff`:
   nondegeneracy of the submanifold is nondegeneracy of the normal Hessian.
@@ -208,6 +210,12 @@ theorem isSymm_normalHessian (s : S) : (h.normalHessian hn s).IsSymm := by
   obtain ⟨w, rfl⟩ := i.isImmersion.normalClass_surjective s hn q
   simp only [normalHessian_normalClass]
   exact criticalHessian_apply_swap (h.contMDiffAt s) v w
+
+/-- The normal Hessian is quadratic: `Hessₛ (a • v, a • v) = a² Hessₛ (v, v)`. -/
+theorem normalHessian_smul_smul {s : S} {v : i.isImmersion.NormalSpace s hn} (a : ℝ) :
+    h.normalHessian hn s (a • v) (a • v) = a ^ 2 * h.normalHessian hn s v v := by
+  simp only [map_smul, LinearMap.smul_apply, smul_eq_mul]
+  ring
 
 /-- The kernel of the normal Hessian is the image of the kernel of the critical Hessian in the
 normal space. -/

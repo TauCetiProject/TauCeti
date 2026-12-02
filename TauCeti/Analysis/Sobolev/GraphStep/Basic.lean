@@ -250,6 +250,12 @@ theorem prev_add (base : X →L[ℝ] Lp F p (mu.restrict Omega))
     (u w : WeakDerivStep mu Omega p base) : prev base (u + w) = prev base u + prev base w := by
   simp only [← prevL_apply, map_add]
 
+/-- The projection `prev` commutes with negation. -/
+@[simp]
+theorem prev_neg (base : X →L[ℝ] Lp F p (mu.restrict Omega))
+    (u : WeakDerivStep mu Omega p base) : prev base (-u) = -prev base u := by
+  simp only [← prevL_apply, map_neg]
+
 /-- The projection `prev` commutes with subtraction. -/
 @[simp]
 theorem prev_sub (base : X →L[ℝ] Lp F p (mu.restrict Omega))
@@ -367,6 +373,16 @@ theorem ext [FiniteDimensional ℝ E] [BorelSpace E]
     rw [hprev]
     exact hasWeakFDerivOn_base_prev base v
   exact ext_prev_weakFDeriv hprev (Lp.ext ((hasWeakFDerivOn_base_prev base u).ae_eq hv))
+
+/-- The preceding component determines an element of a weak-derivative graph. -/
+theorem prev_injective [FiniteDimensional ℝ E] [BorelSpace E]
+    (base : X →L[ℝ] Lp F p (mu.restrict Omega)) : Function.Injective (prev base) :=
+  fun _ _ h ↦ ext h
+
+/-- The continuous projection to the preceding graph space is injective. -/
+theorem prevL_injective [FiniteDimensional ℝ E] [BorelSpace E]
+    (base : X →L[ℝ] Lp F p (mu.restrict Omega)) : Function.Injective (prevL base) :=
+  fun _ _ h ↦ ext (by simpa only [prevL_apply] using h)
 
 /-- Convergence in a weak-derivative graph step is equivalent to convergence of the preceding
 component and of the adjoined weak derivative. -/

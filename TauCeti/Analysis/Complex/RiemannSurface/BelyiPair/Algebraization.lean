@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.RiemannSurface.BelyiPair
+public import TauCeti.Analysis.Complex.RiemannSurface.BelyiPair.Basic
 public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Place
 public import TauCeti.FieldTheory.FunctionField.Belyi.Bundled
 import Mathlib.Analysis.Complex.Polynomial.Basic
@@ -68,8 +68,7 @@ def toAlgebraicBelyiPair (P : AnalyticBelyiPair.{0}) : AlgebraicBelyiPair ℂ :=
       fun {Q} hQ ↦ (place_surjective Q).elim fun x hx ↦
         have hrestrict := restrict_place P.β rfl x
         have hval : P.β x ∉ P.β.branchValues := fun hy ↦
-          have hmarked := ThricePuncturedSphere.mem_marked.mpr (P.branchValues_subset hy)
-          have hplace := map_place_mem_zeroOneInfty_iff.mpr hmarked
+          have hplace := map_place_mem_zeroOneInfty_iff.mpr (P.branchValues_subset hy)
           hQ (hx ▸ hrestrict.symm ▸ hplace)
         hx ▸ (ramificationIdx_place P.β rfl x).trans
           ((P.β.notMem_branchValues_iff _).mp hval x rfl)⟩ }

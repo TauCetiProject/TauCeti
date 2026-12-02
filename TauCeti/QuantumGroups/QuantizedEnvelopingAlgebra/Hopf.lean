@@ -392,7 +392,7 @@ theorem comulAlgHom_antipodeLinearEquiv (x : QuantizedEnvelopingAlgebra D q) :
         (TensorProduct.comm K _ _ (comulAlgHom D q hserre x)) := by
   let := hopfAlgebra D q hserre
   simpa only [hopfAlgebra_antipode D q hserre, hopfAlgebra_toBialgebra, bialgebra_comul,
-    AlgHom.toLinearMap_apply, LinearEquiv.coe_coe] using
+    AlgHom.toLinearMap_apply, LinearEquiv.coe_toLinearMap] using
     TauCeti.HopfAlgebra.antipode_comul_antidistrib_apply (R := K) x
 
 /-- Existence and characterization of the bijective antipode on `bialgebra D q hserre`. -/
