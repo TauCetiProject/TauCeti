@@ -13,7 +13,8 @@ public import TauCeti.Analysis.SpecialFunctions.Sigmoid
 # Connecting orbits of a real flow
 
 Time translation on the points of a set `S` defines `Flow.orbitRelOn`, with no separation
-assumption on the phase space. For the connecting set `S = Wᵘ(p) ∩ Wˢ(q)` it is
+assumption on the phase space; reversing time does not change it (`Flow.orbitRelOn_reverse`). For
+the connecting set `S = Wᵘ(p) ∩ Wˢ(q)` it is
 `Flow.connectingOrbitSetoid`, whose quotient represents unparametrized connecting orbits; unions of
 connecting sets, such as the trajectories between two critical submanifolds of a Morse–Bott
 function, are handled the same way.
@@ -61,6 +62,13 @@ def orbitRelOn (φ : _root_.Flow ℝ E) (S : Set E) : Setoid ↥S :=
 @[simp]
 theorem orbitRelOn_apply (x y : ↥S) : orbitRelOn φ S x y ↔ ∃ t : ℝ, φ t y.val = x.val :=
   Iff.rfl
+
+/-- The reversed flow has the same orbits, so the same orbit relation on `S`. -/
+@[simp]
+theorem orbitRelOn_reverse (φ : _root_.Flow ℝ E) (S : Set E) :
+    orbitRelOn φ.reverse S = orbitRelOn φ S := by
+  ext x y
+  simp only [orbitRelOn_apply, ← Flow.mem_orbit_iff, orbit_reverse]
 
 /-- Time translation on connecting points: the orbit relation on `Wᵘ(p) ∩ Wˢ(q)`. Its quotient
 represents unparametrized orbits from `p` to `q`, with the quotient of the connecting set's subspace

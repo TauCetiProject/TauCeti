@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Dynamics.Flow
 public import Mathlib.Topology.Instances.Real.Lemmas
+import TauCeti.Dynamics.Flow.Basic
 import TauCeti.Topology.Order.IntermediateValue
 
 /-!
@@ -48,28 +49,25 @@ theorem apply_flow_ne_of_ne (hfix : ∀ y, g y = c → ∀ t, φ t y = y) (hx : 
   rw [← φ.map_add, neg_add_cancel, φ.map_zero_apply] at hback
   rwa [hback]
 
-/-- A continuous function along an orbit is continuous in time. -/
-private theorem continuous_apply_flow (hg : Continuous g) (x : X) :
-    Continuous fun t ↦ g (φ t x) :=
-  hg.comp (φ.continuous continuous_id continuous_const)
-
 /-- **Orbits stay below a level of fixed points.** If every point of the level `{g = c}` of a
 continuous function `g` is fixed by the flow, the orbit of a point with `g x < c` stays in
 `{g < c}`. -/
 theorem apply_flow_lt_of_lt (hg : Continuous g) (hfix : ∀ y, g y = c → ∀ t, φ t y = y)
     (hx : g x < c) (t : ℝ) : g (φ t x) < c :=
-  isPreconnected_univ.forall_lt_of_lt (continuous_apply_flow hg x).continuousOn continuousOn_const
+  isPreconnected_univ.forall_lt_of_lt (hg.comp (φ.continuous_eval_const x)).continuousOn
+    continuousOn_const
     (.inr fun s _ ↦ apply_flow_ne_of_ne hfix hx.ne s) (mem_univ 0)
-    (by rwa [φ.map_zero_apply]) t (mem_univ t)
+    (by rwa [Function.comp_apply, φ.map_zero_apply]) t (mem_univ t)
 
 /-- **Orbits stay above a level of fixed points.** If every point of the level `{g = c}` of a
 continuous function `g` is fixed by the flow, the orbit of a point with `c < g x` stays in
 `{c < g}`. -/
 theorem lt_apply_flow_of_lt (hg : Continuous g) (hfix : ∀ y, g y = c → ∀ t, φ t y = y)
     (hx : c < g x) (t : ℝ) : c < g (φ t x) :=
-  isPreconnected_univ.forall_lt_of_lt continuousOn_const (continuous_apply_flow hg x).continuousOn
+  isPreconnected_univ.forall_lt_of_lt continuousOn_const
+    (hg.comp (φ.continuous_eval_const x)).continuousOn
     (.inr fun s _ ↦ (apply_flow_ne_of_ne hfix hx.ne' s).symm) (mem_univ 0)
-    (by rwa [φ.map_zero_apply]) t (mem_univ t)
+    (by rwa [Function.comp_apply, φ.map_zero_apply]) t (mem_univ t)
 
 /-- **A band between two levels of fixed points is invariant.** If every point of the levels
 `{g = c₁}` and `{g = c₂}` of a continuous function `g` is fixed by the flow, the band
