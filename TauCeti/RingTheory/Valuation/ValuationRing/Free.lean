@@ -16,10 +16,10 @@ import Mathlib.RingTheory.LocalRing.Module
 /-!
 # Finite torsion-free modules over valuation rings
 
-`Module.free_of_fg_torsionFree_valuationRing` combines the flatness criterion
-`Module.Flat.flat_iff_torsion_eq_bot_of_isBezout` with `Module.free_of_flat_of_isLocalRing`.
-`Submodule.free_of_fg_of_valuationRing` applies this to finitely generated submodules of
-torsion-free modules.
+Over a valuation ring, finitely generated torsion-free modules are free
+(`Module.free_of_finite_of_isTorsionFree_of_valuationRing`), as are finitely generated submodules
+of torsion-free modules (`Submodule.free_of_fg_of_valuationRing`). These results are useful
+for studying Fitting ideals over valuation rings.
 -/
 
 public section
@@ -27,10 +27,10 @@ public section
 variable {R M : Type*} [CommRing R] [IsDomain R] [ValuationRing R]
   [AddCommMonoid M] [Module R M]
 
-/-- A finitely generated torsion-free module over a valuation ring is free, by flatness
+/-- A finitely generated torsion-free module over a valuation ring is free
 (Stacks, Tags 0539 and 00NZ). -/
-theorem Module.free_of_fg_torsionFree_valuationRing [Module.Finite R M]
-    [Module.IsTorsionFree R M] : Module.Free R M := by
+instance (priority := 100) Module.free_of_finite_of_isTorsionFree_of_valuationRing
+    [Module.Finite R M] [Module.IsTorsionFree R M] : Module.Free R M := by
   let : AddCommGroup M := Module.addCommMonoidToAddCommGroup R
   have : Module.Flat R M := Module.Flat.flat_iff_torsion_eq_bot_of_isBezout.mpr
     (Submodule.isTorsionFree_iff_torsion_eq_bot.mp inferInstance)
@@ -38,10 +38,10 @@ theorem Module.free_of_fg_torsionFree_valuationRing [Module.Finite R M]
 
 /-- A finitely generated submodule of a torsion-free module over a valuation ring is free.
 In particular, the ambient module can be free of any rank (cf. Stacks, Tag 0ASU). -/
-theorem Submodule.free_of_fg_of_valuationRing [Module.IsTorsionFree R M] (S : Submodule R M)
+theorem Submodule.free_of_fg_of_valuationRing [Module.IsTorsionFree R M] {S : Submodule R M}
     (hS : S.FG) : Module.Free R S := by
   have : Module.Finite R S := Module.Finite.of_fg hS
-  exact Module.free_of_fg_torsionFree_valuationRing
+  infer_instance
 
 example [Module.Free R M] (S : Submodule R M) (hS : S.FG) : Module.Free R S :=
-  S.free_of_fg_of_valuationRing hS
+  Submodule.free_of_fg_of_valuationRing hS
