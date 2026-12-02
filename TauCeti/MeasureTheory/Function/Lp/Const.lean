@@ -46,9 +46,11 @@ extend continuously to `t = 1`.
   a constant.
 * `MeasureTheory.Lp.exists_eq_const_dirac`: over a Dirac measure, every `Lᵖ` class is a constant
   class `Lp.const`.
-* `MeasureTheory.Lp.eLpNorm_dirac_eq_eNorm`, `MeasureTheory.Lp.norm_const_dirac`: over a Dirac
-  measure all the `Lᵖ` seminorms of an `L^q` class agree with its norm, and the constant class
-  `c` has norm `‖c‖`.
+* `MeasureTheory.Lp.eLpNorm_dirac_eq_eNorm`: over a Dirac measure all the `Lᵖ` seminorms of an
+  `L^q` class agree with its norm.
+* `MeasureTheory.Lp.norm_const_of_isProbabilityMeasure`,
+  `MeasureTheory.Lp.enorm_const_of_isProbabilityMeasure`: over a probability measure the constant
+  class `c` has norm `‖c‖`.
 * `TauCeti.not_exists_tendsto_eLpNorm_const_sub`: uniformly separated constants have no
   subsequence converging in `Lᵖ`.
 * `MeasureTheory.Measure.tendsto_norm_lpConst_div_one_sub`: the constant class `t / (1 - t)` is
@@ -191,10 +193,19 @@ theorem eLpNorm_dirac_eq_eNorm {α E : Type*} [MeasurableSpace α] [MeasurableSi
     (hq : q ≠ 0) : eLpNorm g p (Measure.dirac x₀) = ‖g‖ₑ := by
   rw [Lp.eNorm_def, eLpNorm_dirac _ _ hp, eLpNorm_dirac _ _ hq]
 
-/-- Over a Dirac measure, the constant class `c` in `Lᵖ`, `p ≠ 0`, has norm `‖c‖`. -/
+/-- Over a probability measure, the constant class `c` in `Lᵖ`, `p ≠ 0`, has norm `‖c‖`. -/
 @[simp]
-theorem norm_const_dirac {α E : Type*} [MeasurableSpace α] [NormedAddCommGroup E] {p : ℝ≥0∞}
-    (hp : p ≠ 0) (x₀ : α) (c : E) : ‖Lp.const p (Measure.dirac x₀) c‖ = ‖c‖ := by
+theorem norm_const_of_isProbabilityMeasure {α E : Type*} [MeasurableSpace α]
+    [NormedAddCommGroup E] {μ : Measure α} [IsProbabilityMeasure μ] {p : ℝ≥0∞} (hp : p ≠ 0)
+    (c : E) : ‖Lp.const p μ c‖ = ‖c‖ := by
   simp [Lp.norm_const _ _ _ hp]
+
+/-- Over a probability measure, the constant class `c` in `Lᵖ`, `p ≠ 0`, has extended norm
+`‖c‖ₑ`. -/
+@[simp]
+theorem enorm_const_of_isProbabilityMeasure {α E : Type*} [MeasurableSpace α]
+    [NormedAddCommGroup E] {μ : Measure α} [IsProbabilityMeasure μ] {p : ℝ≥0∞} (hp : p ≠ 0)
+    (c : E) : ‖Lp.const p μ c‖ₑ = ‖c‖ₑ := by
+  simp [eNorm_eq_nnNorm, ← NNReal.coe_inj, hp]
 
 end MeasureTheory.Lp

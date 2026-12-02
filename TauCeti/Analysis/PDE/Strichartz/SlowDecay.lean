@@ -138,6 +138,11 @@ private theorem volume_Icc_max_min (s t y : ℝ) :
   congr 1
   linarith [max_sub_min_eq_abs s t, max_sub_min_eq_abs' s t]
 
+private theorem two_mul_sub_div_one_add_pow_three_nonneg {c y : ℝ} (hc : 0 ≤ c) (hy : y ∈ Ioi c) :
+    0 ≤ 2 * (y - c) / (1 + y) ^ 3 :=
+  div_nonneg (mul_nonneg zero_le_two (by linarith [mem_Ioi.mp hy]))
+    (pow_nonneg (by linarith [mem_Ioi.mp hy]) 3)
+
 /-- `∫_c^∞ 2 (y - c) / (1 + y)³ dy = (1 + c)⁻¹` for `c ≥ 0`, with the integrand integrable. -/
 private theorem integral_Ioi_two_mul_sub_div_one_add_pow_three {c : ℝ} (hc : 0 ≤ c) :
     IntegrableOn (fun y ↦ 2 * (y - c) / (1 + y) ^ 3) (Ioi c) ∧
@@ -157,9 +162,8 @@ private theorem integral_Ioi_two_mul_sub_div_one_add_pow_three {c : ℝ} (hc : 0
   have hcont : ContinuousWithinAt G (Ici c) c := (hG c hc).continuousAt.continuousWithinAt
   have hderiv : ∀ y ∈ Ioi c, HasDerivAt G (2 * (y - c) / (1 + y) ^ 3) y :=
     fun y hy ↦ hG y (hc.trans (le_of_lt hy))
-  have hpos : ∀ y ∈ Ioi c, 0 ≤ 2 * (y - c) / (1 + y) ^ 3 := fun y hy ↦
-    div_nonneg (mul_nonneg zero_le_two (by linarith [mem_Ioi.mp hy]))
-      (pow_nonneg (by linarith [mem_Ioi.mp hy]) 3)
+  have hpos : ∀ y ∈ Ioi c, 0 ≤ 2 * (y - c) / (1 + y) ^ 3 := fun _ hy ↦
+    two_mul_sub_div_one_add_pow_three_nonneg hc hy
   have hlim : Tendsto G atTop (𝓝 0) := by
     have h1 : Tendsto (fun y : ℝ ↦ 1 + y) atTop atTop :=
       tendsto_atTop_add_const_left _ 1 tendsto_id
@@ -205,9 +209,8 @@ private theorem lintegral_slowDecayProfile_mul (s t : ℝ) :
   simp_rw [hsec]
   obtain ⟨hint, hval⟩ := integral_Ioi_two_mul_sub_div_one_add_pow_three hc
   rw [lintegral_indicator measurableSet_Ioi, ← ofReal_integral_eq_lintegral_ofReal hint
-    ((ae_restrict_iff' measurableSet_Ioi).mpr (Eventually.of_forall fun y hy ↦
-      div_nonneg (mul_nonneg zero_le_two (by linarith [mem_Ioi.mp hy]))
-        (pow_nonneg (by linarith [mem_Ioi.mp hy, hc]) 3))), hval]
+    ((ae_restrict_iff' measurableSet_Ioi).mpr (Eventually.of_forall fun _ hy ↦
+      two_mul_sub_div_one_add_pow_three_nonneg hc hy)), hval]
 
 private theorem integrable_slowDecayProfile_mul (s t : ℝ) :
     Integrable (fun z ↦ slowDecayProfile s z * slowDecayProfile t z) := by
@@ -316,8 +319,9 @@ theorem le_norm_setIntegral_slowDecayVector_sq {N : ℝ} (hN : 0 ≤ N) :
   calc (N + 1) * log (N + 1) - N = ∫ s in Icc 0 N, log (1 + N - s) := by
         rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le hN,
           intervalIntegral.integral_comp_sub_left (fun x ↦ log x), integral_log]
-        simp
-        ring_nf
+        simp only [sub_zero, add_sub_cancel_right, log_one, mul_zero]
+        rw [add_comm 1 N]
+        ring
     _ ≤ ∫ s in Icc 0 N, ⟪slowDecayVector s, X⟫_ℝ := by
         refine setIntegral_mono_on ?_ ?_ measurableSet_Icc fun s hs ↦ (h3 s hs).trans (h2 s).ge
         · exact ContinuousOn.integrableOn_Icc fun s hs ↦
@@ -380,14 +384,15 @@ theorem eLpNorm_slowDecayFamily_apply_adjoint_apply_le {γ : ℝ} (hγ₀ : 0 �
     (hp' : p' ≠ 0) :
     eLpNorm (slowDecayFamily s (((slowDecayFamily t)†) g)) p (Measure.dirac ()) ≤
       1 * ‖s - t‖ₑ ^ (-γ) * eLpNorm g p' (Measure.dirac ()) := by
+  -- on a point both sides are `‖·‖ₑ`, and `U(s) U(t)* g = (1 + |s - t|)⁻¹ g`
+  have hpair : ‖slowDecayFamily s (((slowDecayFamily t)†) g)‖ₑ =
+      ‖(1 + |s - t|)⁻¹‖ₑ * ‖g‖ₑ := by
+    simp [eNorm_smul, mul_comm, Lp.eNorm_def g, eLpNorm_dirac _ _ two_ne_zero]
   rw [Lp.eLpNorm_dirac_eq_eNorm _ hp two_ne_zero, Lp.eLpNorm_dirac_eq_eNorm _ hp' two_ne_zero,
-    one_mul, slowDecayFamily_apply_adjoint_apply, eNorm_smul, ← ofReal_norm (Lp.const _ _ _),
-    Lp.norm_const_dirac two_ne_zero, norm_one, ENNReal.ofReal_one, mul_one, eNorm_mul,
-    mul_comm]
+    hpair, one_mul]
   gcongr
-  · rw [← ofReal_norm, Real.norm_eq_abs, abs_of_pos (by positivity)]
-    exact ofReal_inv_one_add_abs_le_rpow (sub_ne_zero.mpr hst) hγ₀ hγ₁
-  · rw [Lp.eNorm_def, eLpNorm_dirac _ _ two_ne_zero]
+  rw [Real.eNorm_of_nonneg (by positivity)]
+  exact ofReal_inv_one_add_abs_le_rpow (sub_ne_zero.mpr hst) hγ₀ hγ₁
 
 /-- `t ↦ U(t)* G(t)` is almost everywhere strongly measurable when `G` is. -/
 theorem aestronglyMeasurable_slowDecayFamily_adjoint_apply {G : ℝ → Lp ℝ 2 (Measure.dirac ())}
@@ -400,6 +405,22 @@ theorem aestronglyMeasurable_slowDecayFamily_adjoint_apply {G : ℝ → Lp ℝ 2
   rw [h]
   exact ((innerSL ℝ _).continuous.comp_aestronglyMeasurable hG).smul
     continuous_slowDecayVector.aestronglyMeasurable
+
+/-- A time exponent `p` with `1 / 2 < 1 / p < 1` has `1 < p` and conjugate exponent `2 < q`. -/
+private theorem one_lt_toNNReal_and_two_lt_conjExponent {p : ℝ≥0∞} (hp₁ : 2⁻¹ < p.toReal⁻¹)
+    (hp₂ : p.toReal⁻¹ < 1) : 1 < p.toNNReal ∧ 2 < p.toNNReal.conjExponent := by
+  have hp₀ : 1 < p.toNNReal := by
+    have hpos : 0 < p.toReal⁻¹ := (by norm_num : (0 : ℝ) < 2⁻¹).trans hp₁
+    rw [← NNReal.coe_lt_coe, ENNReal.coe_toNNReal_eq_toReal]
+    simpa using (inv_lt_inv₀ (inv_pos.mp hpos) one_pos).mp (by simpa using hp₂)
+  have hconj := NNReal.HolderConjugate.conjExponent hp₀
+  have hq_inv : ((p.toNNReal.conjExponent : ℝ≥0) : ℝ)⁻¹ = 1 - p.toReal⁻¹ := by
+    have h' := congrArg (fun x : ℝ≥0 ↦ (x : ℝ)) hconj.inv_add_inv_eq_one
+    push_cast at h'
+    linarith
+  have hq_pos : (0 : ℝ) < (p.toNNReal.conjExponent : ℝ) := by exact_mod_cast hconj.symm.pos
+  have : ((p.toNNReal.conjExponent : ℝ≥0) : ℝ)⁻¹ < 2⁻¹ := by rw [hq_inv]; linarith
+  exact ⟨hp₀, by exact_mod_cast (inv_lt_inv₀ hq_pos (by norm_num)).mp this⟩
 
 /-- **The non-endpoint dual Strichartz estimates for `U(t)`.** For every time exponent `1 < p < 2`,
 the dual of a non-endpoint pair at the decay rate `σ = 1`, and every exponent `b ≠ 0`, there is
@@ -414,24 +435,11 @@ theorem exists_enorm_integral_slowDecayFamily_adjoint_le {p b : ℝ≥0∞} (hp�
   have hp_top : p ≠ ∞ := by
     rintro rfl
     norm_num at hp₁
-  have hp₀ : (1 : ℝ) < p.toReal := by
-    have hpos : 0 < p.toReal⁻¹ := (by norm_num : (0 : ℝ) < 2⁻¹).trans hp₁
-    simpa using (inv_lt_inv₀ (inv_pos.mp hpos) one_pos).mp (by simpa using hp₂)
-  have hp₀' : 1 < p.toNNReal := by
-    rw [← NNReal.coe_lt_coe, ENNReal.coe_toNNReal_eq_toReal]
-    exact hp₀
   -- the conjugate time exponent `q` of `p`, with `2 < q`
-  have hconj := NNReal.HolderConjugate.conjExponent hp₀'
-  have hq_inv : ((p.toNNReal.conjExponent : ℝ≥0) : ℝ)⁻¹ = 1 - p.toReal⁻¹ := by
-    have h' := congrArg (fun x : ℝ≥0 ↦ (x : ℝ)) hconj.inv_add_inv_eq_one
-    push_cast at h'
-    linarith
-  have hq_pos : (0 : ℝ) < (p.toNNReal.conjExponent : ℝ) := by exact_mod_cast hconj.symm.pos
-  have hq : 2 < p.toNNReal.conjExponent := by
-    have : ((p.toNNReal.conjExponent : ℝ≥0) : ℝ)⁻¹ < 2⁻¹ := by rw [hq_inv]; linarith
-    exact_mod_cast (inv_lt_inv₀ hq_pos (by norm_num)).mp this
+  obtain ⟨hp₀, hq⟩ := one_lt_toNNReal_and_two_lt_conjExponent hp₁ hp₂
+  have hconj := NNReal.HolderConjugate.conjExponent hp₀
   have hγ : 2 / (p.toNNReal.conjExponent : ℝ) ≤ 1 := by
-    rw [div_le_one hq_pos]
+    rw [div_le_one (by exact_mod_cast two_pos.trans hq)]
     exact_mod_cast hq.le
   obtain ⟨C, hC⟩ := exists_enorm_integral_adjoint_le (𝕜 := ℝ)
     (H := Lp ℝ 2 (volume : Measure (ℝ × ℝ))) (E := ℝ) (μ := Measure.dirac ()) (r := 2) (r' := 2)
@@ -462,29 +470,31 @@ theorem not_exists_enorm_integral_slowDecayFamily_adjoint_le :
   set N : ℝ := exp ((C : ℝ) ^ 2 + 2) with hN_def
   have hN : 0 < N := exp_pos _
   set c₁ := Lp.const 2 (Measure.dirac ()) (1 : ℝ)
-  have hc₁ : ‖c₁‖ₑ = 1 := by
-    rw [← ofReal_norm, Lp.norm_const_dirac two_ne_zero, norm_one, ENNReal.ofReal_one]
+  have hc₁ : ‖c₁‖ₑ = 1 := by simp [c₁]
   set F : ℝ → Lp ℝ 2 (Measure.dirac ()) := (Icc 0 N).indicator fun _ ↦ c₁
   have hF : Integrable F :=
     (continuous_const.integrableOn_Icc).integrable_indicator measurableSet_Icc
   have hUF : (fun t ↦ ((slowDecayFamily t)†) (F t)) = (Icc 0 N).indicator slowDecayVector := by
     ext1 t
     by_cases ht : t ∈ Icc 0 N <;> simp [F, c₁, ht, slowDecayFamily_adjoint_apply]
-  have hrhs : (fun t ↦ eLpNorm (F t) 1 (Measure.dirac ())) = fun t ↦ ‖F t‖ₑ := by
-    ext1 t
-    exact Lp.eLpNorm_dirac_eq_eNorm _ one_ne_zero two_ne_zero
-  -- the estimate for `F` reads `‖∫_0^N e‖ ≤ C √N`
-  have h := hC F hF
-  rw [hUF, integral_indicator measurableSet_Icc, hrhs, eLpNorm_eNorm _ hF.aestronglyMeasurable,
-    eLpNorm_indicator_const measurableSet_Icc.nullMeasurableSet two_ne_zero ENNReal.ofNat_ne_top,
-    hc₁, one_mul, Real.volume_Icc, sub_zero, ← ofReal_norm,
-    ENNReal.ofReal_rpow_of_nonneg hN.le (by norm_num), ← ENNReal.ofReal_coe_nnreal,
-    ← ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_le_ofReal_iff (by positivity)] at h
+  -- the left side of the estimate for `F` is `‖∫_0^N e‖`
+  have hlhs : ‖∫ t, ((slowDecayFamily t)†) (F t)‖ₑ =
+      ENNReal.ofReal ‖∫ t in Icc 0 N, slowDecayVector t‖ := by
+    rw [hUF, integral_indicator measurableSet_Icc, ofReal_norm]
+  -- the right side is `√N`: on a point every `Lᵖ` norm is the norm, and `‖F‖ = 1_{[0, N]}`
+  have hrhs : eLpNorm (fun t ↦ eLpNorm (F t) 1 (Measure.dirac ())) 2 = ENNReal.ofReal √N := by
+    have hF1 : (fun t ↦ eLpNorm (F t) 1 (Measure.dirac ())) = fun t ↦ ‖F t‖ₑ :=
+      funext fun t ↦ Lp.eLpNorm_dirac_eq_eNorm _ one_ne_zero two_ne_zero
+    rw [hF1, eLpNorm_eNorm _ hF.aestronglyMeasurable,
+      eLpNorm_indicator_const measurableSet_Icc.nullMeasurableSet two_ne_zero ENNReal.ofNat_ne_top]
+    simp [hc₁, sqrt_eq_rpow, ENNReal.ofReal_rpow_of_nonneg hN.le]
+  have h : ‖∫ t in Icc 0 N, slowDecayVector t‖ ≤ C * √N := by
+    have h := hC F hF
+    rwa [hlhs, hrhs, ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul C.coe_nonneg,
+      ENNReal.ofReal_le_ofReal_iff (by positivity)] at h
   have hsq : ‖∫ t in Icc 0 N, slowDecayVector t‖ ^ 2 ≤ (C : ℝ) ^ 2 * N := by
-    calc _ ≤ ((C : ℝ) * N ^ (1 / (2 : ℝ≥0∞).toReal)) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) h 2
-      _ = (C : ℝ) ^ 2 * N := by
-          rw [mul_pow, ← rpow_natCast (N ^ _), ← rpow_mul hN.le]
-          norm_num
+    calc _ ≤ ((C : ℝ) * √N) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) h 2
+      _ = (C : ℝ) ^ 2 * N := by rw [mul_pow, sq_sqrt hN.le]
   -- against the lower bound `(N + 1) log (N + 1) - N`, with `log (N + 1) > C² + 2`
   have hlow := le_norm_setIntegral_slowDecayVector_sq hN.le
   have hlog : (C : ℝ) ^ 2 + 2 < log (N + 1) := by
