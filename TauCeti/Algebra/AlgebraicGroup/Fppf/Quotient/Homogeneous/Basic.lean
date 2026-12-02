@@ -68,6 +68,20 @@ abbrev quotientPointsGroupPresheafHom :
   Functor.whiskerLeft (unopUnop (CommAlgCat.{u} R))
     (CommHopfAlgCat.Hom.mapPointsFunctor (mkQuotient H I))
 
+/-- The image of the subgroup inclusion on points is the subgroup cut out by `I`. -/
+@[simp]
+theorem range_quotientPointsGroupPresheafHom_app (A : ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ) :
+    dsimp% ((quotientPointsGroupPresheafHom H I).app A).hom.range =
+      quotientPointsSubgroup H I A.unop.unop :=
+  (rfl)
+
+/-- Membership in the image of the subgroup presheaf is membership in the closed subgroup. -/
+theorem mem_range_quotientPointsGroupPresheafHom_app (A : ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ)
+    (g : HopfAlgebra.points (R := R) (H := H) A.unop.unop) :
+    g ∈ ((quotientPointsGroupPresheafHom H I).app A).hom.range ↔
+      g ∈ quotientPointsSubgroup H I A.unop.unop :=
+  (Iff.rfl)
+
 /-- The presheaf of left cosets by a closed subgroup, without a normality assumption. -/
 abbrev homogeneousQuotientPresheaf : ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ ⥤ Type (u + 1) :=
   cosetPresheaf.{u + 1} (quotientPointsGroupPresheafHom H I)
