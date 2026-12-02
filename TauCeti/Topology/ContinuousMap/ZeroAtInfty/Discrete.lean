@@ -14,6 +14,7 @@ public import TauCeti.Algebra.Module.LinearMap.FiniteRank
 public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 public import Mathlib.LinearAlgebra.StdBasis
 public import Mathlib.Topology.Algebra.Module.Spaces.WeakDual
+import Mathlib.Order.Interval.Set.Infinite
 
 /-!
 # The model space `C₀(I, E)` on a discrete index
@@ -54,6 +55,15 @@ This file develops the coordinate structure of `C₀(I, E)`:
 * `ZeroAtInftyContinuousMap.dense_setOf_finite_support` and
   `ZeroAtInftyContinuousMap.dense_span_single_one`: finitely supported families are dense, and
   the coordinate vectors `single i 1` span a dense submodule of `C₀(I, R)`;
+* `ZeroAtInftyContinuousMap.closure_setOf_hasFiniteSupport_eq_range_toBCF`:
+  the uniform closure of finitely supported bounded continuous functions is the image of
+  `C₀(I, E)` under `ZeroAtInftyContinuousMap.toBCF`; for sequences this identifies
+  `c₀` inside `ℓ∞`;
+* `BoundedContinuousFunction.mem_closure_setOf_hasFiniteSupport_iff_tendsto_cofinite`:
+  membership in the uniform closure is convergence to zero along the cofinite filter, even
+  without discreteness.
+  `BoundedContinuousFunction.mem_closure_setOf_hasFiniteSupport_iff_tendsto_zero` is the sequence
+  version;
 * `ZeroAtInftyContinuousMap.linearIndependent_single_one`: the coordinate vectors `single i 1`
   are linearly independent, so over a ring with the strong rank condition a finitely generated
   submodule contains only finitely many of them
@@ -483,6 +493,65 @@ theorem dense_setOf_finite_support : Dense {f : C₀(I, β) | (Function.support 
       exact hj (by simp only [sum_single_apply]; simp [Finset.mem_coe.not.1 h])
 
 end Normed
+
+open scoped BoundedContinuousFunction
+
+open Set in
+omit [DiscreteTopology I] in
+/-- A bounded continuous family is in the uniform closure of the finitely supported families
+if and only if it tends to zero along the cofinite filter. -/
+theorem _root_.BoundedContinuousFunction.mem_closure_setOf_hasFiniteSupport_iff_tendsto_cofinite
+    [PseudoMetricSpace β] [Zero β] (f : I →ᵇ β) :
+    f ∈ closure {g : I →ᵇ β | Function.HasFiniteSupport g} ↔ Tendsto f cofinite (𝓝 0) := by
+  classical
+  rw [Metric.mem_closure_iff, Metric.tendsto_nhds]
+  refine ⟨fun hf ε hε ↦ ?_, fun hf ε hε ↦ ?_⟩
+  · obtain ⟨g, hg, hfg⟩ := hf ε hε
+    filter_upwards [tendsto_pure.mp (tendsto_cofinite_pure_iff.mpr hg)] with i hi
+    exact hi ▸ (BoundedContinuousFunction.dist_coe_le_dist i).trans_lt hfg
+  · let d : I → ℝ := fun i ↦ dist (f i) 0
+    have hfinite : {i | ¬d i < ε / 2}.Finite := eventually_cofinite.mp (hf _ (half_pos hε))
+    -- Choose a cutoff not attained by the distances, so its superlevel set is clopen.
+    obtain ⟨r, hr, hnot⟩ := (Ioo_infinite (half_lt_self hε)).exists_notMem_finite (hfinite.image d)
+    have hne (i : I) : d i ≠ r := fun hi ↦ hnot ⟨i, not_lt.mpr (hi ▸ hr.1.le), hi⟩
+    let s := d ⁻¹' Ioi r
+    have heq : s = d ⁻¹' Ici r := Set.ext fun i ↦ (Ne.symm (hne i)).le_iff_lt.symm
+    have hd : Continuous d := f.continuous.dist continuous_const
+    have hs : IsClopen s := ⟨heq.symm ▸ isClosed_Ici.preimage hd, isOpen_Ioi.preimage hd⟩
+    have hfin : (s.indicator f).HasFiniteSupport :=
+      hfinite.subset fun i hi ↦ not_lt.mpr (hr.1.trans (support_indicator_subset hi)).le
+    let g : C₀(I, β) := ⟨⟨s.indicator f, hs.continuous_indicator f.continuous⟩,
+      ((tendsto_cofinite_pure_iff.mpr hfin).mono_left cocompact_le_cofinite).mono_right
+        (pure_le_nhds 0)⟩
+    have hcoe : ⇑g.toBCF = s.indicator f := funext fun _ ↦ by
+      simp only [toBCF_apply, g, coe_mk]
+    refine ⟨g.toBCF, by simpa only [mem_ofPred_eq, hcoe] using hfin, ?_⟩
+    have hr₀ : 0 ≤ r := (half_pos hε).le.trans hr.1.le
+    refine ((BoundedContinuousFunction.dist_le hr₀).mpr fun i ↦ ?_).trans_lt hr.2
+    rw [congrFun hcoe i]
+    by_cases hi : i ∈ s
+    · simpa only [indicator_of_mem hi, dist_self] using hr₀
+    · simpa only [indicator_of_notMem hi] using (not_lt.mp hi : d i ≤ r)
+
+open Set in
+/-- On a discrete source, the uniform closure of the finitely supported bounded continuous
+functions is the image of the functions vanishing at infinity under `toBCF`. -/
+theorem closure_setOf_hasFiniteSupport_eq_range_toBCF [PseudoMetricSpace β] [Zero β] :
+    closure {g : I →ᵇ β | Function.HasFiniteSupport g} =
+      range (toBCF : C₀(I, β) → I →ᵇ β) := by
+  ext f
+  rw [f.mem_closure_setOf_hasFiniteSupport_iff_tendsto_cofinite]
+  refine ⟨fun hf ↦ ⟨mkOfDiscrete f hf, BoundedContinuousFunction.ext fun _ ↦ by
+    simp only [toBCF_apply, coe_mkOfDiscrete]⟩, ?_⟩
+  rintro ⟨g, rfl⟩
+  exact g.tendsto_cofinite
+
+/-- A bounded sequence is in the uniform closure of the finitely supported sequences if and only
+if it tends to zero. -/
+theorem _root_.BoundedContinuousFunction.mem_closure_setOf_hasFiniteSupport_iff_tendsto_zero
+    [PseudoMetricSpace β] [Zero β] (f : ℕ →ᵇ β) :
+    f ∈ closure {g : ℕ →ᵇ β | Function.HasFiniteSupport g} ↔ Tendsto f atTop (𝓝 0) := by
+  simpa only [Nat.cofinite_eq_atTop] using f.mem_closure_setOf_hasFiniteSupport_iff_tendsto_cofinite
 
 /-- On an infinite index type, the coordinate vectors `single i b` with a fixed nonzero value `b`
 do not tend to zero in norm along the cofinite filter. In particular the unit coordinate vectors
