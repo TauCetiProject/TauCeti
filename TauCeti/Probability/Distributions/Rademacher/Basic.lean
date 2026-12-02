@@ -11,6 +11,7 @@ public import TauCeti.Probability.Distributions.Bernoulli.Basic
 public import TauCeti.Probability.Moments.Basic
 public import TauCeti.Probability.Quantile
 import TauCeti.Probability.Distributions.Bernoulli.Cdf
+import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!
 # The Rademacher distribution
@@ -307,10 +308,8 @@ theorem variance_rademacherMeasure (hX : HasLaw X rademacherMeasure P) :
 
 /-- The exact exponential-integrability domain of a Rademacher random variable is all of `ℝ`. -/
 theorem integrableExpSet_rademacherMeasure (hX : HasLaw X rademacherMeasure P) :
-    integrableExpSet X P = Set.univ := by
-  ext t
-  simpa only [integrableExpSet, Set.mem_ofPred_eq, Set.mem_univ, iff_true] using
-    hX.integrable_comp_rademacherMeasure (fun x ↦ Real.exp (t * x))
+    integrableExpSet X P = Set.univ :=
+  hX.integrableExpSet_eq.trans integrableExpSet_id_rademacherMeasure
 
 /-- The moment-generating function of a Rademacher random variable is the hyperbolic cosine. -/
 theorem mgf_rademacherMeasure (hX : HasLaw X rademacherMeasure P) (t : ℝ) :
