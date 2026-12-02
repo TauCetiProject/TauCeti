@@ -81,6 +81,8 @@ with no continuity assumed) and computes their principal symbols:
 * `IsCompact.exists_sum_cutoffPullback_eq_one`: a compact set has finitely many cutoffs in preferred
   charts whose pullbacks sum to `1` on it, through which operators on `M` are assembled from
   operators in charts.
+* `IsCompact.exists_sum_cutoffPullback_eq_one_of_mem_source`: the same for prescribed charts around
+  every point of the compact set, with supports in prescribed neighbourhoods.
 * `TauCeti.compactSpace_of_forall_sum_cutoffPullback_eq_one`: conversely, a manifold with finitely
   many chart cutoffs whose pullbacks sum to `1` everywhere is compact.
 * `TauCeti.exists_locallyFinite_finsum_sq_cutoffPullback_eq_one`: a Hausdorff σ-compact manifold
@@ -832,6 +834,44 @@ universe u
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {M : Type u} [TopologicalSpace M] [ChartedSpace E M] [T2Space M] [IsManifold 𝓘(ℝ, E) ∞ M]
 
+/-- **Subordinate cutoffs in prescribed charts summing to one on a compact set.** Let `K` be a
+compact set of a Hausdorff manifold modelled on a finite-dimensional space, `U x` a neighbourhood
+of each `x ∈ K`, and `e` an assignment of a chart `eₓ` of the maximal atlas to every point `x` of
+the manifold, with `x` in the source of `eₓ` for each `x ∈ K`. There are finitely many points
+`cᵢ ∈ K` and cutoffs `ρᵢ` with compact supports in the targets of the charts `e_{cᵢ}` such that the
+functions `ρᵢ ∘ e_{cᵢ}`, extended by `0` off the chart sources
+(`OpenPartialHomeomorph.cutoffPullback`), add up to `1` on `K`, and the support
+`e_{cᵢ}⁻¹(supp ρᵢ)` of the `i`-th one lies in `U cᵢ`. Unlike
+`IsCompact.exists_sum_cutoffPullback_eq_one_of_mem_nhds`, the charts are given, for instance the
+charts of a covering atlas. -/
+theorem IsCompact.exists_sum_cutoffPullback_eq_one_of_mem_source {K : Set M} (hK : IsCompact K)
+    (e : M → OpenPartialHomeomorph M E) (he : ∀ x, e x ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M)
+    (hmem : ∀ x ∈ K, x ∈ (e x).source) {U : M → Set M} (hU : ∀ x ∈ K, U x ∈ 𝓝 x) :
+    ∃ (N : ℕ) (c : Fin N → M) (ρ : ∀ i, 𝓓(⟨(e (c i)).target, (e (c i)).open_target⟩, ℝ)),
+      (∀ i, c i ∈ K ∧ (e (c i)).symm '' tsupport (ρ i) ⊆ U (c i)) ∧
+        ∀ y ∈ K, ∑ i, (e (c i)).cutoffPullback (he (c i)) (ρ i) 1 y = 1 := by
+  obtain ⟨ι, _, fs, hfs⟩ := hK.exists_smoothBumpCovering_isSubordinate 𝓘(ℝ, E)
+    (U := fun x ↦ U x ∩ (e x).source)
+    fun x hx ↦ inter_mem (hU x hx) ((e x).open_source.mem_nhds (hmem x hx))
+  set f := fs.toSmoothPartitionOfUnity
+  -- The partition function `fᵢ` is supported in the compact support of the bump function at `cᵢ`,
+  -- which lies in `U cᵢ` and in the source of the chart `e_{cᵢ}`.
+  have hf (i : ι) : tsupport (f i) ⊆ tsupport (fs i) :=
+    closure_mono (fs.support_toSmoothPartitionOfUnity_subset i)
+  -- In the chart `e_{cᵢ}`, `fᵢ` is the pullback of a cutoff `ρᵢ`.
+  choose ρ hρ using fun i ↦ (e (fs.c i)).exists_cutoffPullback_one_eq (he (fs.c i))
+    ((fs i).hasCompactSupport.isCompact.of_isClosed_subset (isClosed_tsupport _) (hf i))
+    ((hf i).trans ((hfs i).trans inter_subset_right))
+  -- Index the finitely many charts by `Fin N`.
+  set σ := Fintype.equivFin ι
+  refine ⟨Fintype.card ι, fun j ↦ fs.c (σ.symm j), fun j ↦ ρ (σ.symm j),
+    fun j ↦ ⟨fs.c_mem' (σ.symm j), ?_⟩, fun y hy ↦ ?_⟩
+  · -- The support of `ρᵢ ∘ e_{cᵢ}` is that of `fᵢ`, inside the support of the bump function.
+    rw [← OpenPartialHomeomorph.tsupport_cutoffPullback_one (he _), hρ (σ.symm j)]
+    exact (hf _).trans ((hfs _).trans inter_subset_left)
+  rw [← f.sum_eq_one hy, finsum_eq_sum_of_fintype, ← σ.symm.sum_comp]
+  exact Finset.sum_congr rfl fun j _ ↦ DFunLike.congr_fun (hρ (σ.symm j)) y
+
 /-- **Subordinate chart cutoffs summing to one on a compact set.** Let `K` be a compact set of a
 Hausdorff manifold modelled on a finite-dimensional space and `U x` a neighbourhood of each
 `x ∈ K`. There are finitely many points `cᵢ ∈ K` and cutoffs `ρᵢ` with compact supports in the
@@ -845,29 +885,9 @@ theorem IsCompact.exists_sum_cutoffPullback_eq_one_of_mem_nhds {K : Set M} (hK :
       (ρ : ∀ i, 𝓓(⟨(chartAt E (c i)).target, (chartAt E (c i)).open_target⟩, ℝ)),
       (∀ i, c i ∈ K ∧ (chartAt E (c i)).symm '' tsupport (ρ i) ⊆ U (c i)) ∧
         ∀ y ∈ K, ∑ i, (chartAt E (c i)).cutoffPullback (IsManifold.chart_mem_maximalAtlas (c i))
-          (ρ i) 1 y = 1 := by
-  obtain ⟨ι, _, fs, hfs⟩ := hK.exists_smoothBumpCovering_isSubordinate 𝓘(ℝ, E) hU
-  set f := fs.toSmoothPartitionOfUnity
-  -- The partition function `fᵢ` is supported in the compact support of the bump function at `cᵢ`,
-  -- which lies in the source of the chart at `cᵢ`.
-  have hf (i : ι) : tsupport (f i) ⊆ tsupport (fs i) :=
-    closure_mono (fs.support_toSmoothPartitionOfUnity_subset i)
-  have hfe (i : ι) : tsupport (f i) ⊆ (chartAt E (fs.c i)).source :=
-    (hf i).trans (fs i).tsupport_subset_chartAt_source
-  -- In the chart at `cᵢ`, `fᵢ` is the pullback of a cutoff `ρᵢ`.
-  choose ρ hρ using fun i ↦ (chartAt E (fs.c i)).exists_cutoffPullback_one_eq
-    (IsManifold.chart_mem_maximalAtlas (fs.c i))
-    ((fs i).hasCompactSupport.isCompact.of_isClosed_subset (isClosed_tsupport _) (hf i)) (hfe i)
-  -- Index the finitely many charts by `Fin N`.
-  set σ := Fintype.equivFin ι
-  refine ⟨Fintype.card ι, fun j ↦ fs.c (σ.symm j), fun j ↦ ρ (σ.symm j),
-    fun j ↦ ⟨fs.c_mem' (σ.symm j), ?_⟩, fun y hy ↦ ?_⟩
-  · -- The support of `ρᵢ ∘ chartAt cᵢ` is that of `fᵢ`, inside the support of the bump function.
-    rw [← OpenPartialHomeomorph.tsupport_cutoffPullback_one
-      (IsManifold.chart_mem_maximalAtlas _), hρ (σ.symm j)]
-    exact (hf _).trans (hfs _)
-  rw [← f.sum_eq_one hy, finsum_eq_sum_of_fintype, ← σ.symm.sum_comp]
-  exact Finset.sum_congr rfl fun j _ ↦ DFunLike.congr_fun (hρ (σ.symm j)) y
+          (ρ i) 1 y = 1 :=
+  hK.exists_sum_cutoffPullback_eq_one_of_mem_source (chartAt E) IsManifold.chart_mem_maximalAtlas
+    (fun x _ ↦ mem_chart_source E x) hU
 
 /-- **Chart cutoffs summing to one on a compact set.** A compact set `K` of a Hausdorff manifold
 modelled on a finite-dimensional space has finitely many points `cᵢ` and cutoffs `ρᵢ` with compact
