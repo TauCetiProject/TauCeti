@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.LinearAlgebra.Dimension.Finite
-import TauCeti.Algebra.Category.ModuleCat.Zero
 import TauCeti.Algebra.Homology.DerivedCategory.FiniteHom
 
 /-!
@@ -39,7 +38,8 @@ example [HasDerivedCategory.{w} (ModuleCat.{v} ℤ)]
   refine ⟨hX, fun i ↦ ?_⟩
   have hHi : IsZero ((homologyFunctor (ModuleCat.{v} ℤ) i).obj X) :=
     (homologyFunctor (ModuleCat.{v} ℤ) i).map_isZero hX
-  exact ModuleCat.moduleFinite_of_isZero hHi
+  have := ModuleCat.subsingleton_of_isZero hHi
+  infer_instance
 
 attribute [local instance] HasDerivedCategory.standard
 
@@ -79,7 +79,8 @@ example :
         rcases lt_or_gt_of_ne hi with hlt | hgt
         · exact isZero_of_isGE _ 0 i hlt
         · exact isZero_of_isLE _ 0 i hgt
-      exact ModuleCat.moduleFinite_of_isZero hHi
+      have := ModuleCat.subsingleton_of_isZero hHi
+      infer_instance
   · intro h
     have : Module.Finite ℤ ((homologyFunctor (ModuleCat.{0} ℤ) 0).obj
         ((singleFunctor (ModuleCat.{0} ℤ) 0).obj (ModuleCat.of ℤ (ℕ →₀ ℤ)))) := h 0
