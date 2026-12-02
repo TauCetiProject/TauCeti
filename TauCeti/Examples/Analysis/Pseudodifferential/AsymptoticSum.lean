@@ -477,7 +477,7 @@ theorem isSmoothing_remainder_frequencyCoord (χ : FrequencyCutoff (CoordinateSp
   ClassicalSymbol.isSmoothing_remainder_of_term_eq_zero _ χ
     (ClassicalSymbol.term_ofLinear_succ _) hN
 
-/-- At the frequency `ξ = 3 eⱼ` the remainder of `ξⱼ` after one term is `0`. -/
+/-- At the frequency `ξ = 3 eⱼ` the remainder of `ξⱼ` after one or more terms is `0`. -/
 theorem coefficient_remainder_frequencyCoord_three (χ : FrequencyCutoff (CoordinateSpace n))
     (j : Fin n) {N : ℕ} (hN : 1 ≤ N) (x : CoordinateSpace n) :
     ((frequencyCoord (V := V) j).remainder χ N).coefficient (x, EuclideanSpace.single j 3) = 0 := by
@@ -485,8 +485,8 @@ theorem coefficient_remainder_frequencyCoord_three (χ : FrequencyCutoff (Coordi
     χ.apply_eq_one_of_two_le_norm (by norm_num [PiLp.norm_single])]
   simp
 
-/-- At the frequency `ξ = eⱼ` the remainder of `ξⱼ` after one term is `1`: the remainder of a
-classical expansion need not vanish, it is only smoothing. -/
+/-- At the frequency `ξ = eⱼ` the remainder of `ξⱼ` after one or more terms is `1`: the
+remainder of a classical expansion need not vanish, it is only smoothing. -/
 theorem coefficient_remainder_frequencyCoord_one (χ : FrequencyCutoff (CoordinateSpace n))
     (j : Fin n) {N : ℕ} (hN : 1 ≤ N) (x : CoordinateSpace n) :
     ((frequencyCoord (V := V) j).remainder χ N).coefficient (x, EuclideanSpace.single j 1) =
