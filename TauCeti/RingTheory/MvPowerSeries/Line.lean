@@ -1,0 +1,114 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.RingTheory.PowerSeries.Basic
+public import TauCeti.RingTheory.MvPowerSeries.Order
+import Mathlib.Algebra.MvPolynomial.Funext
+import TauCeti.Data.Finsupp.Weight
+import TauCeti.RingTheory.MvPowerSeries.Rescale
+
+/-!
+# Restricting multivariate power series to lines
+
+Substituting `v i * X` for the `i`-th variable evaluates the degree-`n` homogeneous
+polynomial at `v` in coefficient `n`. Over an infinite integral domain this makes the
+line restrictions jointly determine the power series. This lets one identify a multivariate
+Taylor series using identities of univariate Taylor series in every direction.
+
+The extensionality statement is the one used in `New.mvPowerSeries_eq_of_forall_line`
+in `grh/src/New/Derivatives/Vacuum/TightFrames.lean` of
+[lsernau/grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`.
+-/
+
+public noncomputable section
+
+open Finsupp
+
+namespace MvPowerSeries
+
+variable {σ R : Type*} [Finite σ]
+
+section CommSemiring
+
+variable [CommSemiring R]
+
+/-- Restriction to the formal line `t ↦ t • v`, sending the `i`-th variable to `v i • X`. -/
+def substLine (v : σ → R) : MvPowerSeries σ R →ₐ[R] PowerSeries R :=
+  { (rename (fun _ : σ ↦ ()) : MvPowerSeries σ R →ₐ[R] MvPowerSeries Unit R).toRingHom.comp
+      (rescale v) with
+    commutes' r := by
+      -- The inherited `toFun` is the composite ring homomorphism.
+      change rename (fun _ : σ ↦ ()) (rescale v (algebraMap R (MvPowerSeries σ R) r)) = _
+      rw [← c_eq_algebraMap, rescale_C, c_eq_algebraMap]
+      exact (rename (fun _ : σ ↦ ()) : MvPowerSeries σ R →ₐ[R] MvPowerSeries Unit R).commutes r }
+
+/-- Line restriction rescales each variable and then identifies all variables. -/
+theorem substLine_apply (v : σ → R) (f : MvPowerSeries σ R) :
+    substLine v f = rename (fun _ : σ ↦ ()) (rescale v f) := (rfl)
+
+/-- Restriction sends a coordinate variable to its scalar multiple of the line parameter. -/
+@[simp]
+theorem substLine_X (v : σ → R) (i : σ) :
+    substLine v (X i) = v i • (PowerSeries.X : PowerSeries R) := by
+  simp only [substLine_apply, rescale_X, map_mul, rename_C, rename_X, Algebra.smul_def,
+    ← PowerSeries.C_eq_algebraMap, PowerSeries.C_apply, PowerSeries.X_apply]
+
+/-- The `n`-th coefficient of the series on a line is the degree-`n` homogeneous polynomial
+of the original series evaluated at the direction of the line. -/
+theorem coeff_substLine (v : σ → R) (f : MvPowerSeries σ R) (n : ℕ) :
+    PowerSeries.coeff n (substLine v f) =
+      MvPolynomial.eval v (homogeneousComponentPolynomial n f) := by
+  classical
+  have hdegree (d : σ →₀ ℕ) :
+      d ∈ (Filter.TendstoCofinite.finite_preimage_singleton
+        (Finsupp.mapDomain (fun _ : σ ↦ ())) (single () n)).toFinset ↔ d.degree = n := by
+    simp only [Set.Finite.mem_toFinset, Set.mem_preimage, Set.mem_singleton_iff,
+      Finsupp.unique_ext_iff, Finsupp.mapDomain_apply_eq_degree, Finsupp.single_eq_same]
+  rw [substLine_apply, PowerSeries.coeff_def (s := single () n) (single_eq_same ..), coeff_rename,
+    MvPolynomial.eval_eq]
+  -- The support of the homogeneous polynomial lies in the degree fiber used by renaming.
+  symm
+  refine (Finset.sum_subset ?_ ?_).trans (Finset.sum_congr rfl ?_)
+  · intro d hd
+    have h := MvPolynomial.mem_support_iff.mp hd
+    rw [coeff_homogeneousComponentPolynomial] at h
+    have hd' : d.degree = n := by contrapose! h; simp [h]
+    exact (hdegree d).mpr hd'
+  · intro d _ hnot
+    rw [MvPolynomial.notMem_support_iff.mp hnot, zero_mul]
+  · intro d hd
+    simp [coeff_homogeneousComponentPolynomial, (hdegree d).mp hd, coeff_rescale, Finsupp.prod,
+      mul_comm]
+
+end CommSemiring
+
+section CommRing
+
+variable [CommRing R]
+
+/-- Restriction to a line agrees with substituting the scaled univariate indeterminate. -/
+theorem substLine_eq_subst (v : σ → R) (f : MvPowerSeries σ R) :
+    substLine v f = f.subst (fun i ↦ v i • (PowerSeries.X : PowerSeries R)) := by
+  rw [substLine_apply, rename_eq_subst, subst_rescale v f (HasSubst.X_comp _)]
+  refine congrArg (fun w : σ → PowerSeries R ↦ f.subst w) ?_
+  funext i
+  simp only [Pi.smul_apply', Function.comp_apply, PowerSeries.X_apply]
+
+/-- Over an infinite integral domain, two formal power series agree if their restrictions
+agree along every line through the origin. -/
+theorem eq_of_forall_substLine_eq [IsDomain R] [Infinite R] {f g : MvPowerSeries σ R}
+    (h : ∀ v : σ → R, substLine v f = substLine v g) : f = g := by
+  ext d
+  have hp : homogeneousComponentPolynomial d.degree f = homogeneousComponentPolynomial d.degree g :=
+    MvPolynomial.funext fun v ↦ by
+      simpa only [coeff_substLine] using congrArg (PowerSeries.coeff d.degree) (h v)
+  have hc := congrArg (fun p : MvPolynomial σ R ↦ p.coeff d) hp
+  simpa only [coeff_homogeneousComponentPolynomial, ite_true] using hc
+
+end CommRing
+
+end MvPowerSeries
