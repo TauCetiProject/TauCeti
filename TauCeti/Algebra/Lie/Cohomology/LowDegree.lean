@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Lie.Abelian
 public import Mathlib.Algebra.Lie.Cochain
 
 /-!
@@ -13,7 +14,8 @@ public import Mathlib.Algebra.Lie.Cochain
 This file completes the degree-zero and degree-one part of Mathlib's low-degree
 Chevalley--Eilenberg cochain API.  It defines the differential from module elements to linear
 one-cochains, packages one-cocycles and one-coboundaries, and constructs first cohomology as their
-quotient.
+quotient. In degree zero it identifies the kernel of `d₀₁` with the invariant submodule
+`LieModule.maxTrivSubmodule`, using Mathlib's `Mathlib.Algebra.Lie.Abelian`.
 
 The quotient interface reduces vanishing of first cohomology to the concrete statement that every
 one-cocycle is a principal cocycle.  This is the form used by proofs of the first Whitehead lemma
@@ -22,6 +24,10 @@ and by normalization arguments for Lie algebra two-cocycles.
 ## Main definitions
 
 * `TauCeti.LieModule.Cohomology.d₀₁`: the degree-zero Chevalley--Eilenberg differential.
+* `TauCeti.LieModule.Cohomology.zeroCocycle`: the kernel of `d₀₁`.
+* `TauCeti.LieModule.Cohomology.zeroCohomology`: the invariant submodule.
+* `TauCeti.LieModule.Cohomology.zeroCohomologyMk`: the linear equivalence from degree-zero cocycles.
+* `TauCeti.LieModule.Cohomology.zeroCohomologyLift`: descend a linear map on degree-zero cocycles.
 * `TauCeti.LieModule.Cohomology.oneCocycle`: the kernel of Mathlib's `d₁₂`.
 * `TauCeti.LieModule.Cohomology.d₀₁Cocycle`: the differential with codomain restricted to cocycles.
 * `TauCeti.LieModule.Cohomology.oneCoboundary`: the principal one-cocycles inside the cocycles.
@@ -52,6 +58,59 @@ def d₀₁ : M →ₗ[R] oneCochain R L M :=
 
 @[simp]
 theorem d₀₁_apply (m : M) (x : L) : d₀₁ R L M m x = ⁅x, m⁆ := (rfl)
+
+/-- The degree-zero cocycles, the kernel of the differential `d₀₁`. -/
+abbrev zeroCocycle := (d₀₁ R L M).ker
+
+/-- Degree-zero Lie algebra cohomology is the submodule of `L`-invariant vectors in `M`.
+There are no coboundaries in degree zero. -/
+abbrev zeroCohomology := (_root_.LieModule.maxTrivSubmodule R L M).toSubmodule
+
+/-- The canonical presentation of `zeroCohomology` by degree-zero cocycles, the kernel of `d₀₁`.
+Since there are no coboundaries, the class map is a linear equivalence. -/
+def zeroCohomologyMk : zeroCocycle R L M ≃ₗ[R] zeroCohomology R L M :=
+  LinearEquiv.ofEq _ _ <| Submodule.ext fun m ↦ by
+    simp only [LinearMap.mem_ker, LinearMap.ext_iff, d₀₁_apply, LinearMap.zero_apply,
+      LieSubmodule.mem_toSubmodule, LieModule.mem_maxTrivSubmodule]
+
+/-- The class of a degree-zero cocycle has the same underlying vector as its representative. -/
+@[simp]
+theorem zeroCohomologyMk_coe (z : zeroCocycle R L M) :
+    (zeroCohomologyMk R L M z : M) = (z : M) := by
+  rw [zeroCohomologyMk, LinearEquiv.coe_ofEq_apply]
+
+/-- Taking the cocycle representative of a class in `zeroCohomology` preserves its vector. -/
+@[simp]
+theorem zeroCohomologyMk_symm_coe (c : zeroCohomology R L M) :
+    ((zeroCohomologyMk R L M).symm c : M) = (c : M) := by
+  rw [zeroCohomologyMk, LinearEquiv.ofEq_symm, LinearEquiv.coe_ofEq_apply]
+
+section
+
+variable {N : Type*} [AddCommMonoid N] [Module R N]
+
+/-- Descend a linear map on degree-zero cocycles to `zeroCohomology`.
+There is no vanishing condition because the degree-zero coboundaries are zero. -/
+def zeroCohomologyLift (f : zeroCocycle R L M →ₗ[R] N) : zeroCohomology R L M →ₗ[R] N :=
+  f.comp (zeroCohomologyMk R L M).symm.toLinearMap
+
+/-- Evaluate the descended map on a class by applying the original map to its cocycle. -/
+@[simp]
+theorem zeroCohomologyLift_apply (f : zeroCocycle R L M →ₗ[R] N) (c : zeroCohomology R L M) :
+    zeroCohomologyLift R L M f c = f ((zeroCohomologyMk R L M).symm c) := by
+  exact LinearMap.congr_fun
+    (rfl : zeroCohomologyLift R L M f = f.comp (zeroCohomologyMk R L M).symm.toLinearMap) c
+
+/-- A linear map out of `zeroCohomology` is determined by its values on representatives. -/
+theorem zeroCohomologyLift_unique {f : zeroCocycle R L M →ₗ[R] N}
+    (g : zeroCohomology R L M →ₗ[R] N) (hg : g.comp (zeroCohomologyMk R L M).toLinearMap = f) :
+    g = zeroCohomologyLift R L M f :=
+  LinearMap.ext fun c ↦ by
+    obtain ⟨z, rfl⟩ := (zeroCohomologyMk R L M).surjective c
+    rw [zeroCohomologyLift_apply, LinearEquiv.symm_apply_apply]
+    exact DFunLike.congr_fun hg z
+
+end
 
 /-- Consecutive low-degree Chevalley--Eilenberg differentials compose to zero. -/
 theorem d₁₂_comp_d₀₁ :
