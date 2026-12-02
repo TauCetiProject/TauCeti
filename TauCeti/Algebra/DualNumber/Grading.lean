@@ -394,8 +394,7 @@ before rewriting the homogeneous piece in the coercion's domain. -/
 @[simp↓] theorem dualNumberIntegerGradeZeroRingEquiv_apply
     (x : (dualNumberIntegerInternalGrading R).piece 0) :
     dualNumberIntegerGradeZeroRingEquiv R x = x.val.fst := by
-  change dualNumberGradeZeroEquiv R (LinearEquiv.ofEq _ _
-    (dualNumberIntegerInternalGrading_piece_zero R) x) = _
-  rw [dualNumberGradeZeroEquiv_apply, LinearEquiv.coe_ofEq_apply]
+  -- `AddEquiv.toRingEquiv` keeps the forward map, and `LinearEquiv.ofEq` keeps the subtype value.
+  rfl
 
 end TauCeti
