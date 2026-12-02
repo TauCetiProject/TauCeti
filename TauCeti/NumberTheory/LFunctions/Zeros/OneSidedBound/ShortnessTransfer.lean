@@ -95,18 +95,14 @@ theorem normSqAt_normalizedProjectedTranslate_le
       ((D.inverseGainFactor loss : ℂ) * (Fintype.card G : ℂ)),
       IntertwiningMap.normalizedProjectedTranslate_eq_smul _ A (Fintype.card G : ℂ)]
     simp only [LinearMap.smul_apply, mul_smul]
-  have hxb : x ^ 98 ≤ D.b := calc
-    _ ≤ D.x₁ := (pow_le_pow_right₀ D.x_pos (by decide : 98 ≤ 10 ^ 6)).trans D.pow_x_le_x₁
-    _ ≤ D.b := (Nat.le_self_pow (by decide) D.x₁).trans D.pow_x₁_le_b
   have hpos : (0 : ℝ) < (D.inverseGainFactor loss : ℝ) := by
     exact_mod_cast D.inverseGainFactor_pos loss
   have hlog := D.log_inverseGainFactor_le_of_le_allowedLoss loss hloss
   -- Use the real size of `w`, so no normed-space structure on the target of the chain is needed.
   have hf : 1 ≤ (f : ℝ) := Nat.one_le_cast.mpr Fintype.card_pos
-  have hxb' : (x : ℝ) ^ 98 ≤ (D.b : ℝ) := by exact_mod_cast hxb
-  have hbound := norm_sq_smul_le_exp_of_prime_gain_bound
+  have hbound := norm_sq_smul_le_exp_of_prime_gain_bound (b := D.b)
     (D.inverseGainFactor loss : ℝ) (√(L.normSqAt σ w)) hf (Nat.one_le_cast.mpr D.x_pos)
-    hxb' (by linarith [D.sixty_four_le_log_b])
+    (by exact_mod_cast D.pow_x_le_b (n := 98) (by decide)) (by linarith [D.sixty_four_le_log_b])
     (by simpa only [Real.norm_eq_abs, abs_of_pos hpos] using hlog)
     (by simpa only [Real.norm_eq_abs, abs_of_nonneg (sqrt_nonneg _),
       sq_sqrt (L.normSqAt_nonneg σ w)] using hw)
