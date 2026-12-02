@@ -108,12 +108,12 @@ private theorem halfPlaneCauchyRiemannGreenIntegrand_eq (a : ℝ)
     let s : 𝓧 := WithLp.toLp 2 (0, 1)
     let t : 𝓧 := WithLp.toLp 2 (1, 0)
     halfPlaneCauchyRiemannGreenIntegrand a ur ui wr wi x =
-      halfSpaceGreenIntegrand a s ur wr x + halfSpaceGreenIntegrand a s ui wi x -
-        halfSpaceGreenIntegrand a t ui wr x + halfSpaceGreenIntegrand a t ur wi x := by
+      directionalProductIntegrand s ur wr x + directionalProductIntegrand s ui wi x -
+        directionalProductIntegrand t ui wr x + directionalProductIntegrand t ur wi x := by
   dsimp only
   simp only [halfPlaneCauchyRiemannGreenIntegrand_apply, halfPlaneCauchyRiemann_re,
     halfPlaneCauchyRiemann_im, halfPlaneCauchyRiemannFormalAdjoint_re,
-    halfPlaneCauchyRiemannFormalAdjoint_im, halfSpaceGreenIntegrand_apply]
+    halfPlaneCauchyRiemannFormalAdjoint_im, directionalProductIntegrand_apply]
   ring
 
 /-- The Green pairing is integrable at Hölder-conjugate exponents. -/
@@ -123,10 +123,10 @@ theorem integrableOn_halfPlaneCauchyRiemannGreenIntegrand (a : ℝ) [p.HolderCon
     IntegrableOn (halfPlaneCauchyRiemannGreenIntegrand a ur ui wr wi) (𝓗 a) := by
   let s : 𝓧 := WithLp.toLp 2 (0, 1)
   let t : 𝓧 := WithLp.toLp 2 (1, 0)
-  have hrs := integrable_halfSpaceGreenIntegrand a s ur wr
-  have his := integrable_halfSpaceGreenIntegrand a s ui wi
-  have hil := integrable_halfSpaceGreenIntegrand a t ui wr
-  have hir := integrable_halfSpaceGreenIntegrand a t ur wi
+  have hrs := integrable_directionalProductIntegrand s ur wr
+  have his := integrable_directionalProductIntegrand s ui wi
+  have hil := integrable_directionalProductIntegrand t ui wr
+  have hir := integrable_directionalProductIntegrand t ur wi
   exact (((hrs.add his).sub hil).add hir).congr
     (.of_forall fun x ↦ (halfPlaneCauchyRiemannGreenIntegrand_eq a ur ui wr wi x).symm)
 
@@ -140,19 +140,19 @@ theorem setIntegral_halfPlaneCauchyRiemannGreenIntegrand (a : ℝ) (hp : p ≠ �
         ∫ y : ℝ, W1p.halfSpaceTrace hp a ur y * W1p.halfSpaceTrace hq a wi y := by
   let s : 𝓧 := WithLp.toLp 2 (0, 1)
   let t : 𝓧 := WithLp.toLp 2 (1, 0)
-  have hrs : ∫ x in 𝓗 a, halfSpaceGreenIntegrand a s ur wr x = 0 := by
-    simpa [s] using setIntegral_halfSpaceGreenIntegrand a hp hq ur wr s
-  have his : ∫ x in 𝓗 a, halfSpaceGreenIntegrand a s ui wi x = 0 := by
-    simpa [s] using setIntegral_halfSpaceGreenIntegrand a hp hq ui wi s
-  have hil := setIntegral_halfSpaceGreenIntegrand a hp hq ui wr t
-  have hir := setIntegral_halfSpaceGreenIntegrand a hp hq ur wi t
-  have hrs' := integrable_halfSpaceGreenIntegrand a s ur wr
-  have his' := integrable_halfSpaceGreenIntegrand a s ui wi
-  have hil' := integrable_halfSpaceGreenIntegrand a t ui wr
-  have hir' := integrable_halfSpaceGreenIntegrand a t ur wi
+  have hrs : ∫ x in 𝓗 a, directionalProductIntegrand s ur wr x = 0 := by
+    simpa [s] using setIntegral_directionalProductIntegrand_normalHalfSpace a hp hq ur wr s
+  have his : ∫ x in 𝓗 a, directionalProductIntegrand s ui wi x = 0 := by
+    simpa [s] using setIntegral_directionalProductIntegrand_normalHalfSpace a hp hq ui wi s
+  have hil := setIntegral_directionalProductIntegrand_normalHalfSpace a hp hq ui wr t
+  have hir := setIntegral_directionalProductIntegrand_normalHalfSpace a hp hq ur wi t
+  have hrs' := integrable_directionalProductIntegrand s ur wr
+  have his' := integrable_directionalProductIntegrand s ui wi
+  have hil' := integrable_directionalProductIntegrand t ui wr
+  have hir' := integrable_directionalProductIntegrand t ur wi
   calc
-    _ = ∫ x in 𝓗 a, (halfSpaceGreenIntegrand a s ur wr + halfSpaceGreenIntegrand a s ui wi -
-        halfSpaceGreenIntegrand a t ui wr + halfSpaceGreenIntegrand a t ur wi) x :=
+    _ = ∫ x in 𝓗 a, (directionalProductIntegrand s ur wr + directionalProductIntegrand s ui wi -
+        directionalProductIntegrand t ui wr + directionalProductIntegrand t ur wi) x :=
       integral_congr_ae (.of_forall (halfPlaneCauchyRiemannGreenIntegrand_eq a ur ui wr wi))
     _ = _ := by
       rw [integral_add' ((hrs'.add his').sub hil') hir', integral_sub' (hrs'.add his') hil',

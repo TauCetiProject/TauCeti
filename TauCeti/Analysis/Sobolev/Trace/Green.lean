@@ -11,8 +11,11 @@ import TauCeti.MeasureTheory.Function.Holder
 /-!
 # Gauss–Green for conjugate Sobolev exponents on a half-space
 
-The directional product rule for two Sobolev factors at finite Hölder-conjugate exponents
-has boundary flux given by the product of the two traces and the outward normal component.
+The directional product-rule integrand `⟪v, ∇w⟫ u + w ⟪v, ∇u⟫` of two Sobolev factors on any
+open set, `TauCeti.W1p.directionalProductIntegrand`, is integrable at Hölder-conjugate exponents
+and its integral is the sum of two `Lᵖ`-`L^q` pairings. On a half-space at finite exponents,
+`TauCeti.W1p.setIntegral_directionalProductIntegrand_normalHalfSpace` computes this integral as
+the boundary flux: the product of the two traces times the outward normal component.
 The proof extends the test-function formula
 `TauCeti.W1p.setIntegral_fderiv_mul_value_add_mul_inner_gradient` (in
 `TauCeti.Analysis.Sobolev.Trace.IntegrationByParts`) by continuity of the bulk and boundary
@@ -31,6 +34,54 @@ open scoped ENNReal Distributions InnerProductSpace Gradient
 
 namespace TauCeti.W1p
 
+section General
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [MeasurableSpace F]
+  [OpensMeasurableSpace F] {mu : Measure F} [mu.IsAddHaarMeasure] {Omega : Opens F}
+  {p q : ENNReal} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
+
+/-- The directional product-rule integrand `⟪v, ∇w⟫ u + w ⟪v, ∇u⟫` for two Sobolev functions,
+the bulk term of the Gauss–Green formula. -/
+def directionalProductIntegrand (v : F) (u : W1p mu Omega p) (w : W1p mu Omega q) (x : F) : ℝ :=
+  ⟪v, W1p.gradient w x⟫_ℝ * W1p.value u x + W1p.value w x * ⟪v, W1p.gradient u x⟫_ℝ
+
+theorem directionalProductIntegrand_apply (v : F) (u : W1p mu Omega p) (w : W1p mu Omega q)
+    (x : F) :
+    directionalProductIntegrand v u w x =
+      ⟪v, W1p.gradient w x⟫_ℝ * W1p.value u x + W1p.value w x * ⟪v, W1p.gradient u x⟫_ℝ :=
+  (rfl)
+
+/-- The directional product-rule integrand is integrable by Hölder's inequality. -/
+theorem integrable_directionalProductIntegrand (v : F) [p.HolderConjugate q]
+    (u : W1p mu Omega p) (w : W1p mu Omega q) :
+    Integrable (directionalProductIntegrand v u w) (mu.restrict Omega) := by
+  have h1 := (Lp.memLp (W1p.value u)).integrable_mul (Lp.memLp (W1p.directionalGradientL v w))
+  have h2 := (Lp.memLp (W1p.directionalGradientL v u)).integrable_mul (Lp.memLp (W1p.value w))
+  apply (h1.add h2).congr
+  filter_upwards [W1p.coeFn_directionalGradientL v u, W1p.coeFn_directionalGradientL v w]
+    with x hu hw
+  simp only [directionalProductIntegrand, Pi.add_apply, Pi.mul_apply, hu, hw, mul_comm]
+
+/-- The integral of the directional product-rule integrand is the sum of the two `Lᵖ`-`L^q`
+pairings of values against directional derivatives. -/
+theorem lpPairing_add_lpPairing_eq_integral_directionalProductIntegrand (v : F)
+    [p.HolderConjugate q] (u : W1p mu Omega p) (w : W1p mu Omega q) :
+    (ContinuousLinearMap.mul ℝ ℝ).lpPairing (mu.restrict Omega) p q (W1p.value u)
+        (W1p.directionalGradientL v w) +
+      (ContinuousLinearMap.mul ℝ ℝ).lpPairing (mu.restrict Omega) p q
+        (W1p.directionalGradientL v u) (W1p.value w) =
+      ∫ x in Omega, directionalProductIntegrand v u w x ∂mu := by
+  rw [ContinuousLinearMap.lpPairing_mul_eq_integral, ContinuousLinearMap.lpPairing_mul_eq_integral,
+    ← integral_add]
+  · apply integral_congr_ae
+    filter_upwards [W1p.coeFn_directionalGradientL v u, W1p.coeFn_directionalGradientL v w]
+      with x hu hw
+    simp only [directionalProductIntegrand, hu, hw, mul_comm]
+  · exact (Lp.memLp (W1p.value u)).integrable_mul (Lp.memLp (W1p.directionalGradientL v w))
+  · exact (Lp.memLp (W1p.directionalGradientL v u)).integrable_mul (Lp.memLp (W1p.value w))
+
+end General
+
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {p q : ENNReal} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
 
@@ -39,56 +90,19 @@ local notation "𝓗" => normalHalfSpace (E := E)
 local notation "𝓦[" a "]" => W1p (volume : Measure 𝓧) (𝓗 a)
 local notation "μ[" a "]" => Measure.restrict (volume : Measure 𝓧) (𝓗 a)
 
-/-- The bulk integrand in Gauss–Green for two Sobolev factors and a fixed direction. -/
-def halfSpaceGreenIntegrand (a : ℝ) (v : 𝓧) (u : 𝓦[a] p) (w : 𝓦[a] q) (x : 𝓧) : ℝ :=
-  ⟪v, W1p.gradient w x⟫_ℝ * W1p.value u x + W1p.value w x * ⟪v, W1p.gradient u x⟫_ℝ
-
-theorem halfSpaceGreenIntegrand_apply (a : ℝ) (v : 𝓧) (u : 𝓦[a] p) (w : 𝓦[a] q)
-    (x : 𝓧) :
-    halfSpaceGreenIntegrand a v u w x =
-      ⟪v, W1p.gradient w x⟫_ℝ * W1p.value u x + W1p.value w x * ⟪v, W1p.gradient u x⟫_ℝ :=
-  (rfl)
-
-/-- The Gauss–Green bulk integrand is integrable by Hölder's inequality. -/
-theorem integrable_halfSpaceGreenIntegrand (a : ℝ) (v : 𝓧) [p.HolderConjugate q]
-    (u : 𝓦[a] p) (w : 𝓦[a] q) : Integrable (halfSpaceGreenIntegrand a v u w) μ[a] := by
-  have h1 := (Lp.memLp (W1p.value u)).integrable_mul (Lp.memLp (W1p.directionalGradientL v w))
-  have h2 := (Lp.memLp (W1p.directionalGradientL v u)).integrable_mul (Lp.memLp (W1p.value w))
-  apply (h1.add h2).congr
-  filter_upwards [W1p.coeFn_directionalGradientL v u, W1p.coeFn_directionalGradientL v w]
-    with x hu hw
-  simp only [halfSpaceGreenIntegrand, Pi.add_apply, Pi.mul_apply, hu, hw, mul_comm]
-
-private theorem halfSpaceGreenIntegrand_lpPairing (a : ℝ) (v : 𝓧) [p.HolderConjugate q]
-    (u : 𝓦[a] p) (w : 𝓦[a] q) :
-    let pairing := (ContinuousLinearMap.mul ℝ ℝ).lpPairing μ[a] p q
-    pairing (W1p.value u) (W1p.directionalGradientL v w) +
-        pairing (W1p.directionalGradientL v u) (W1p.value w) =
-      ∫ x in 𝓗 a, halfSpaceGreenIntegrand a v u w x := by
-  dsimp only
-  unfold halfSpaceGreenIntegrand
-  rw [ContinuousLinearMap.lpPairing_mul_eq_integral, ContinuousLinearMap.lpPairing_mul_eq_integral]
-  rw [← integral_add]
-  · apply integral_congr_ae
-    filter_upwards [W1p.coeFn_directionalGradientL v u, W1p.coeFn_directionalGradientL v w]
-    with x hu hw
-    simp only [hu, hw, mul_comm]
-  · exact (Lp.memLp (W1p.value u)).integrable_mul (Lp.memLp (W1p.directionalGradientL v w))
-  · exact (Lp.memLp (W1p.directionalGradientL v u)).integrable_mul (Lp.memLp (W1p.value w))
-
 /-- Gauss–Green on a half-space for two Sobolev factors at finite Hölder-conjugate
 exponents, with outward normal `-e₁`. -/
-theorem setIntegral_halfSpaceGreenIntegrand (a : ℝ) (hp : p ≠ ⊤) (hq : q ≠ ⊤) [p.HolderConjugate q]
-    (u : 𝓦[a] p) (w : 𝓦[a] q) (v : 𝓧) :
-    (∫ x in 𝓗 a, halfSpaceGreenIntegrand a v u w x) =
+theorem setIntegral_directionalProductIntegrand_normalHalfSpace (a : ℝ) (hp : p ≠ ⊤) (hq : q ≠ ⊤)
+    [p.HolderConjugate q] (u : 𝓦[a] p) (w : 𝓦[a] q) (v : 𝓧) :
+    (∫ x in 𝓗 a, directionalProductIntegrand v u w x) =
       -(v.fst * ∫ y : E, W1p.halfSpaceTrace hp a u y * W1p.halfSpaceTrace hq a w y) := by
   let M := (ContinuousLinearMap.mul ℝ ℝ).lpPairing μ[a] p q
   let T := (ContinuousLinearMap.mul ℝ ℝ).lpPairing (volume : Measure E) p q
   have hleft (w : 𝓦[a] q) :
       M (W1p.value u) (W1p.directionalGradientL v w) +
           M (W1p.directionalGradientL v u) (W1p.value w) =
-        ∫ x in 𝓗 a, halfSpaceGreenIntegrand a v u w x :=
-    halfSpaceGreenIntegrand_lpPairing a v u w
+        ∫ x in 𝓗 a, directionalProductIntegrand v u w x :=
+    lpPairing_add_lpPairing_eq_integral_directionalProductIntegrand v u w
   have hright (w : 𝓦[a] q) :
       T (W1p.halfSpaceTrace hp a u) (W1p.halfSpaceTrace hq a w) =
         ∫ y : E, W1p.halfSpaceTrace hp a u y * W1p.halfSpaceTrace hq a w y := by
@@ -112,7 +126,7 @@ theorem setIntegral_halfSpaceGreenIntegrand (a : ℝ) (hp : p ≠ ⊤) (hq : q �
         M (W1p.directionalGradientL v u) (W1p.value z) =
       -(v.fst * T (W1p.halfSpaceTrace hp a u) (W1p.halfSpaceTrace hq a z))
     rw [hleft, hright]
-    unfold halfSpaceGreenIntegrand
+    unfold directionalProductIntegrand
     have hg := W1p.setIntegral_fderiv_mul_value_add_mul_inner_gradient hp a u
       (φ.contDiff.of_le (by simp)) φ.hasCompactSupport v
     have hval := W1p.value_restrictL_ofTestFunctionₗ_ae (mu := (volume : Measure 𝓧)) (p := q)
