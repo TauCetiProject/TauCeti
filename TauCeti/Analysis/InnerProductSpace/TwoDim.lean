@@ -37,7 +37,9 @@ Binet–Cauchy identity `ω(a, b) ω(u, v) = ⟪a, u⟫ ⟪b, v⟫ - ⟪a, v⟫ 
 (`Orientation.areaForm_mul_areaForm`). The quarter turn is trace-free
 (`Orientation.trace_rightAngleRotation`), and every operator `A` satisfies
 `J A + A† J = (trace A) J`
-(`Orientation.rightAngleRotation_comp_add_adjoint_comp_eq_trace_smul_rightAngleRotation`).
+(`Orientation.rightAngleRotation_comp_add_adjoint_comp_eq_trace_smul_rightAngleRotation`). The
+skew-adjoint part of `A` is a multiple of `J`: `A - A† = -(trace (J A)) J`
+(`Orientation.sub_adjoint_eq_neg_trace_smul_rightAngleRotation`).
 
 On the complex plane, the continuous oriented volume form is normalized on the standard complex
 basis `(1, I)`. On a pair of vectors it is the area form `dx ∧ dy`, `(v, w) ↦ Im (conj v * w)`, and
@@ -211,6 +213,26 @@ theorem rightAngleRotation_comp_add_adjoint_comp_eq_trace_smul_rightAngleRotatio
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff, forall_eq_or_imp, forall_eq]
   simp [ContinuousLinearMap.adjoint_inner_left, h₁, h₂, inner_add_left, inner_add_right,
     inner_smul_left, inner_smul_right, he, real_inner_comm e (J e)]
+
+/-- **The skew-adjoint part of an operator of an oriented plane is a multiple of the quarter
+turn**: `A - A† = -(trace (J A)) J`. In the frame `(e, J e)` the coefficient
+`-trace (J A) = ⟪J e, A e⟫ - ⟪e, A (J e)⟫` is the difference of the off-diagonal entries of `A`. -/
+theorem sub_adjoint_eq_neg_trace_smul_rightAngleRotation (A : E →L[ℝ] E) :
+    A - ContinuousLinearMap.adjoint A =
+      -LinearMap.trace ℝ E ((J : E →L[ℝ] E) ∘L A : E →L[ℝ] E) • (J : E →L[ℝ] E) := by
+  obtain ⟨e, he⟩ : ∃ e : E, ‖e‖ = 1 :=
+    ⟨_, (o.finOrthonormalBasis two_pos Fact.out).orthonormal.1 0⟩
+  have he0 : e ≠ 0 := by rintro rfl; simp at he
+  rw [o.trace_eq_inner_add_inner he]
+  obtain ⟨a, c, h₁⟩ : ∃ a c : ℝ, A e = a • e + c • J e :=
+    ⟨_, _, o.eq_inner_smul_add_inner_smul he _⟩
+  obtain ⟨b, d, h₂⟩ : ∃ b d : ℝ, A (J e) = b • e + d • J e :=
+    ⟨_, _, o.eq_inner_smul_add_inner_smul he _⟩
+  refine ContinuousLinearMap.coe_injective (o.ext_inner_frame he0 ?_)
+  simp only [Set.mem_insert_iff, Set.mem_singleton_iff, forall_eq_or_imp, forall_eq]
+  simp [inner_sub_left, ContinuousLinearMap.adjoint_inner_left, h₁, h₂, inner_add_left,
+    inner_add_right, inner_smul_left, inner_smul_right, he, real_inner_comm e (J e),
+    neg_add_eq_sub]
 
 end Frame
 

@@ -22,7 +22,8 @@ For `Ω = ⊤`, the field selected by an element of a weak-derivative graph
 space, such as translations, convolutions and Fourier multipliers, act on `Lᵖ(μ; F)`.
 `TauCeti.WeakDerivStep.topBaseL` is the same field as a class in `Lᵖ(μ; F)`, with the same
 representative. In the same way, `TauCeti.WeakDerivStep.topWeakFDerivL` is its weak derivative as a
-class in `Lᵖ(μ; E →L[ℝ] F)`.
+class in `Lᵖ(μ; E →L[ℝ] F)`; it is a weak derivative of the field in `Lᵖ(μ; F)`
+(`TauCeti.WeakDerivStep.hasWeakFDerivOn_topBaseL`).
 
 Convolution with a compactly supported `C¹` kernel maps all of `Lᵖ(μ; F)` into the first-order
 Sobolev space (`TauCeti.WeakDerivStep.exists_topBaseL_eq_convolutionLp`).
@@ -110,6 +111,13 @@ theorem coeFn_topWeakFDerivL (base : X →L[ℝ] Lp F p (μ.restrict (⊤ : Open
 theorem norm_topWeakFDerivL (base : X →L[ℝ] Lp F p (μ.restrict (⊤ : Opens E)))
     (u : WeakDerivStep μ ⊤ p base) : ‖topWeakFDerivL base u‖ = ‖weakFDeriv base u‖ := by
   rw [topWeakFDerivL_apply, LinearIsometryEquiv.norm_map]
+
+/-- For a weak-derivative graph over the whole space, the weak derivative as a class in
+`Lᵖ(μ; E →L[ℝ] F)` is a weak derivative of the selected field as a class in `Lᵖ(μ; F)`. -/
+theorem hasWeakFDerivOn_topBaseL [IsLocallyFiniteMeasure μ]
+    (base : X →L[ℝ] Lp F p (μ.restrict (⊤ : Opens E))) (u : WeakDerivStep μ ⊤ p base) :
+    HasWeakFDerivOn μ ⊤ (topBaseL base u) (topWeakFDerivL base u) := by
+  simpa only [coeFn_topBaseL, coeFn_topWeakFDerivL] using hasWeakFDerivOn_base_prev base u
 
 end Field
 
