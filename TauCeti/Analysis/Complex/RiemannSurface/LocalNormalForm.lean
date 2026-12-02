@@ -21,8 +21,7 @@ and that domain maps into the given target chart. It can be chosen inside any pr
 neighbourhood of the source point.
 
 `TauCeti.RiemannSurface.exists_chart_sub_eq_pow_localMultiplicity` gives the power form for a
-complex-valued function after subtracting its value at the centre; applied to a chart, it gives a
-holomorphic chart centred at any point (`TauCeti.RiemannSurface.exists_mem_maximalAtlas_eq_zero`).
+complex-valued function after subtracting its value at the centre.
 
 This supplies actual biholomorphic coordinates at ramification points, rather than just a count
 of nearby fibres. They are the local models used to remove and replace branch discs in the
@@ -125,22 +124,6 @@ theorem exists_chart_sub_eq_pow_localMultiplicity {g : X → ℂ}
     (chart_mem_maximalAtlas (g x)) (mem_chart_source ℂ (g x)) hW
   refine ⟨e, he, hx, he0, heW, fun y hy ↦ ?_⟩
   simpa only [chartAt_self_eq, OpenPartialHomeomorph.refl_apply, id_eq] using (hpow y hy).2
-
-/-- **Centred charts.** Every point `x` of a Riemann surface is the centre of a chart of the
-maximal holomorphic atlas, with source inside any prescribed neighbourhood of `x`. -/
-theorem exists_mem_maximalAtlas_eq_zero (x : X) {W : Set X} (hW : W ∈ 𝓝 x) :
-    ∃ e : OpenPartialHomeomorph X ℂ, e ∈ maximalAtlas 𝓘(ℂ) 1 X ∧
-      x ∈ e.source ∧ e x = 0 ∧ e.source ⊆ W := by
-  have hc : ∀ᶠ y in 𝓝 x, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (chartAt ℂ x) y := by
-    filter_upwards [chart_source_mem_nhds ℂ x] with y hy
-    exact mdifferentiableAt_of_mem_maximalAtlas (chart_mem_maximalAtlas x) hy
-  have hnc : ¬ EventuallyConst (chartAt ℂ x) (𝓝 x) := by
-    rw [← localMultiplicity_eq_zero_iff hc,
-      localMultiplicity_eq_one_of_mem_maximalAtlas (chart_mem_maximalAtlas x)
-        (mem_chart_source ℂ x)]
-    exact one_ne_zero
-  obtain ⟨e, he, hxe, he0, heW, -⟩ := exists_chart_sub_eq_pow_localMultiplicity hc hnc hW
-  exact ⟨e, he, hxe, he0, heW⟩
 
 /-- A holomorphic map that is nonconstant near `x` is locally the power map whose exponent is
 its local multiplicity. This is the topological local-power formulation of

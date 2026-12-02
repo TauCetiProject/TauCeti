@@ -53,10 +53,8 @@ related to `z`, every point near `z` off the finite set `B` has a coincident bra
 `z ∉ B` the map `u` is immersed, hence injective, and related points have the same image under `u`,
 so `π` is injective near `z`.
 
-The holomorphic charts on `S / Γ`, which make it a Riemann surface and `π` and `v` holomorphic and
-pseudoholomorphic, are not constructed here. Off the finite set `π(B)` they are the charts pushed
-forward from `S` along local inverses of `π`
-(`TauCeti.Geometry.Symplectic.JHolomorphic.CurveQuotient.Regular`).
+The holomorphic charts on `S / Γ`, which make it a Riemann surface and `π` holomorphic, are not
+constructed here (`TauCeti.Geometry.Symplectic.JHolomorphic.CurveQuotient.RiemannSurface`).
 
 ## Main definitions
 
@@ -88,7 +86,8 @@ forward from `S` along local inverses of `π`
 * `TauCeti.CoincidentBranchQuotient.exists_pos_forall_ncard_preimage_mk_eq`: off `π(B)` the fibres
   of `π` all have `d ≥ 1` points.
 * `TauCeti.CoincidentBranchQuotient.exists_mem_nhds_forall_eventually_ncard_inter_preimage_mk_eq`:
-  the local degree of `π` at `z` is `e_z`.
+  the local degree of `π` at `z` is `e_z`; its `_singleton_mk_eq` form counts the fibres through
+  the points `w ∉ B` near `z`.
 
 ## References
 
@@ -414,6 +413,23 @@ theorem exists_pos_forall_ncard_preimage_mk_eq [CompactSpace S] [ConnectedSpace 
   have hz : z ∉ criticalValuePreimage I u := fun h ↦ hq (mem_image_of_mem _ h)
   rw [preimage_mk_singleton_mk_of_notMem hu hJu hne hz, h z hz]
 
+/-- **The fibres of `π` near `z`, counted near `z`.** Let `u` be a nonconstant `C²`
+pseudoholomorphic map from a compact connected Hausdorff Riemann surface into a Hausdorff almost
+complex manifold. Every point `z` has a neighbourhood `V` such that for every neighbourhood
+`V' ⊆ V` of `z`, the fibre of `π` through every point `w ∉ B = u⁻¹(u(Crit u))` near `z` meets `V'`
+in exactly `e_z` points, where `e_z` is the local multiplicity
+`TauCeti.coincidentBranchMultiplicity` of the coincident-branch relation at `z`. -/
+theorem exists_mem_nhds_forall_eventually_ncard_inter_preimage_singleton_mk_eq [CompactSpace S]
+    [PreconnectedSpace S] [T2Space S] [T2Space N] (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) (z : S) :
+    ∃ V ∈ 𝓝 z, ∀ V' ∈ 𝓝 z, V' ⊆ V → ∀ᶠ w in 𝓝 z, w ∉ criticalValuePreimage I u →
+      (V' ∩ mk I u ⁻¹' {mk I u w}).ncard = coincidentBranchMultiplicity I u z := by
+  obtain ⟨V, hV, h⟩ :=
+    exists_mem_nhds_forall_eventually_ncard_eq_coincidentBranchMultiplicity hu hJu hne z
+  refine ⟨V, hV, fun V' hV' hV'V ↦ ?_⟩
+  filter_upwards [h V' hV' hV'V] with w hw hwB
+  rw [preimage_mk_singleton_mk_of_notMem hu hJu hne hwB, hw hwB]
+
 /-- **The local degree of `π` is the local multiplicity.** Let `u` be a nonconstant `C²`
 pseudoholomorphic map from a compact connected Hausdorff Riemann surface into a Hausdorff almost
 complex manifold. Every point `z` has a neighbourhood `V` such that for every neighbourhood
@@ -426,14 +442,13 @@ theorem exists_mem_nhds_forall_eventually_ncard_inter_preimage_mk_eq [CompactSpa
     ∃ V ∈ 𝓝 z, ∀ V' ∈ 𝓝 z, V' ⊆ V → ∀ᶠ q in 𝓝 (mk I u z),
       q ∉ mk I u '' criticalValuePreimage I u →
         (V' ∩ mk I u ⁻¹' {q}).ncard = coincidentBranchMultiplicity I u z := by
-  obtain ⟨V, hV, h⟩ :=
-    exists_mem_nhds_forall_eventually_ncard_eq_coincidentBranchMultiplicity hu hJu hne z
+  obtain ⟨V, hV, h⟩ := exists_mem_nhds_forall_eventually_ncard_inter_preimage_singleton_mk_eq
+    hu hJu hne z
   refine ⟨V, hV, fun V' hV' hV'V ↦ ?_⟩
   -- Since `π` is open, the points near `π z` are images of points near `z`.
   filter_upwards [(isOpenMap_mk hu hJu hne).image_mem_nhds (h V' hV' hV'V)]
   rintro _ ⟨w, hw, rfl⟩ hwB
-  have hwB' : w ∉ criticalValuePreimage I u := fun h ↦ hwB (mem_image_of_mem _ h)
-  rw [preimage_mk_singleton_mk_of_notMem hu hJu hne hwB', hw hwB']
+  exact hw fun h ↦ hwB (mem_image_of_mem _ h)
 
 end CoincidentBranchQuotient
 

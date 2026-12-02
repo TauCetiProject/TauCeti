@@ -6,25 +6,26 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.CurveQuotient.LocalPower
+public import TauCeti.Geometry.Symplectic.JHolomorphic.CurveQuotient.Regular
 public import TauCeti.Analysis.Complex.RiemannSurface.Degree
 public import TauCeti.Topology.Covering.LocalPower
-import Mathlib.Algebra.Polynomial.Roots
-import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
-import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Complex.OpenMapping
+import Mathlib.Analysis.Complex.RemovableSingularity
 import TauCeti.Analysis.Complex.RiemannSurface.LocalNormalForm
 import TauCeti.Geometry.Manifold.Complex.Analytic
-import TauCeti.Geometry.Manifold.Complex.Chart
-import TauCeti.Geometry.Symplectic.JHolomorphic.CurveQuotient.Regular
+import TauCeti.Geometry.Manifold.IsManifold.MaximalAtlas
+import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Regularity
+import TauCeti.Topology.OpenPartialHomeomorph.Continuity
 
 /-!
 # The Riemann surface structure of the quotient by coincident branches
 
 Let `S` be a compact connected Hausdorff Riemann surface, `N` a Hausdorff manifold with a smooth
-almost complex structure `J`, and `u : S → N` a nonconstant pseudoholomorphic map of class `C²`,
-with the finite preimage `B = u⁻¹(u(Crit u))` of its critical values. In McDuff–Salamon's
-construction of the simple curve underlying `u` (Proposition 2.5.1), `u` factors as `u = v ∘ π`
-through the quotient map `π : S → S / Γ` by the closure `Γ` of the coincident-branch relation
+almost complex structure `J`, and `u : S → N` a nonconstant pseudoholomorphic map of class `C¹`
+(hence smooth, `TauCeti.IsPseudoholomorphic.contMDiff`), with the finite preimage
+`B = u⁻¹(u(Crit u))` of its critical values. In McDuff–Salamon's construction of the simple curve
+underlying `u` (Proposition 2.5.1), `u` factors as `u = v ∘ π` through the quotient map
+`π : S → S / Γ` by the closure `Γ` of the coincident-branch relation
 (`TauCeti.CoincidentBranchQuotient`). This file makes the whole quotient `S / Γ`, including the
 finitely many points of `π(B)`, a Riemann surface for which `π` is holomorphic with local degree
 `e_z = TauCeti.coincidentBranchMultiplicity I u z` at `z`.
@@ -34,31 +35,38 @@ finitely many points of `π(B)`, a Riemann surface for which `π` is holomorphic
   holomorphic at every point of `π⁻¹(e.source)`. The atlas
   `TauCeti.CoincidentBranchQuotient.chartedSpace` consists of all of them, so it depends on no
   choice of coordinates or of branch products.
-* **Charts exist at every point.** At `π z` the local branch product of a centred chart over the
-  quotient fibres, which reads as `w ↦ χ(w) ^ e_z` in a centred chart `χ` of `S`, is a
-  holomorphic chart (`TauCeti.CoincidentBranchQuotient.exists_isHolomorphicChart_eq_pow`). It is
-  injective near `π z` because, off `B`, the `e_z` points of a fibre near `z` exhaust the `e_z`
-  solutions `w` of `χ(w) ^ e_z = c`. In particular `π` is locally the `e_z`-th power map
-  (`TauCeti.CoincidentBranchQuotient.isLocalPowerAt_mk`).
-* **Transition maps are holomorphic.** Over a point of `(S / Γ) \ π(B)` a local section of `π`
-  composed with the inverse of one chart is holomorphic, since `π` is injective near points off
-  `B`; over the finitely many points of `π(B)` the transition maps are continuous, so holomorphic
+* **Charts exist at every point.** At `π z`, take a chart of `S` centred at `z` and the local
+  branch product over the quotient fibres built from it
+  (`TauCeti.CoincidentBranchQuotient.exists_isOpen_branchProduct_eq_pow`); it reads as
+  `w ↦ χ(w) ^ e_z` in a centred chart `χ` of `S`. Restricted to a small neighbourhood of `π z`, it
+  is a holomorphic chart (`TauCeti.CoincidentBranchQuotient.exists_isHolomorphicChart_eq_pow`). It
+  is injective there because, off `B`, the `e_z` points of a fibre near `z` exhaust the `e_z`
+  solutions `w` of `χ(w) ^ e_z = c`.
+* **Transition maps are holomorphic.** On the overlap of two holomorphic charts, the transition map
+  is holomorphic over the points off `π(B)`, since `π` is injective near points off `B`. Each of
+  the finitely many points of `π(B)` in the overlap has a punctured neighbourhood on which the
+  transition map is holomorphic, and the transition map is continuous there, so it is holomorphic
   by Riemann's removable singularity theorem
   (`TauCeti.CoincidentBranchQuotient.IsHolomorphicChart.differentiableOn_symm_trans`,
   `TauCeti.CoincidentBranchQuotient.isManifold`).
 * **The quotient map.** `π` is holomorphic (`TauCeti.CoincidentBranchQuotient.mdifferentiable_mk`),
   a finite holomorphic map (`TauCeti.CoincidentBranchQuotient.finiteHolomorphicMap`) with local
-  multiplicity `e_z` at `z` (`TauCeti.CoincidentBranchQuotient.localMultiplicity_mk`), and the
+  multiplicity `e_z` at `z` (`TauCeti.CoincidentBranchQuotient.localMultiplicity_mk`), so locally
+  the `e_z`-th power map (`TauCeti.CoincidentBranchQuotient.isLocalPowerAt_mk`), and with degree
+  the number of points of a fibre off `π(B)` (`TauCeti.CoincidentBranchQuotient.degree_mk`). The
   charts of the maximal atlas are exactly the holomorphic charts
-  (`TauCeti.CoincidentBranchQuotient.mem_maximalAtlas_iff`).
-* **The curve.** The continuous map `v : S / Γ → N` with `u = v ∘ π` is pseudoholomorphic off
-  `π(B)` (`TauCeti.CoincidentBranchQuotient.isPseudoholomorphicAt_curve`). Its extension across
-  the points of `π(B)` is not treated here.
+  (`TauCeti.CoincidentBranchQuotient.mem_maximalAtlas_iff`), and a map on `S / Γ` is holomorphic
+  exactly when its pullback along `π` is
+  (`TauCeti.CoincidentBranchQuotient.mdifferentiable_comp_mk_iff`).
+* **The curve.** The continuous map `v : S / Γ → N` with `u = v ∘ π` is pseudoholomorphic at the
+  image of every point `z` with `e_z = 1`, in particular off `π(B)`
+  (`TauCeti.CoincidentBranchQuotient.isPseudoholomorphicAt_curve`,
+  `TauCeti.CoincidentBranchQuotient.isPseudoholomorphic_curve_comp_subtypeVal`). Its extension
+  across the points of `π(B)` is not treated here.
 
 The holomorphy of `e ∘ π` is needed at every point of `π⁻¹(e.source)`, not only near one point of
-each fibre. It propagates from one point of a fibre to the others: off `B` along the holomorphic
-local deck transformations of `π`, and at the points of `B` by the removable singularity theorem
-(`TauCeti.CoincidentBranchQuotient.mdifferentiableAt_comp_mk_of_mem_image`).
+each fibre. Holomorphy of `e ∘ π` on an open set `D ⊆ S` extends to the saturation `π⁻¹(π(D))`
+(`TauCeti.CoincidentBranchQuotient.mdifferentiableAt_comp_mk_of_image_mem_nhds`).
 
 ## References
 
@@ -70,7 +78,7 @@ local deck transformations of `π`, and at the points of `B` by the removable si
 
 public section
 
-open Set Filter Topology IsManifold
+open Set Filter Topology IsManifold TopologicalSpace
 open scoped Manifold ContDiff TauCeti.ComplexManifold
 
 namespace TauCeti.CoincidentBranchQuotient
@@ -97,42 +105,40 @@ theorem isHolomorphicChart_iff {e : OpenPartialHomeomorph (CoincidentBranchQuoti
       ∀ z, mk I u z ∈ e.source → MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (e ∘ mk I u) z :=
   Iff.rfl
 
-/-- Let `χ` be a chart of `S` centred at `z` in which a function `f` on `S / Γ` reads as
-`f (π w) = χ(w) ^ k`. Two points `w₁, w₂` of `χ.source` with `χ(w₁) ^ k = χ(w₂) ^ k` lie in one
-fibre of `π`, provided `w₁` is either `z` or a point whose fibre meets `χ.source` in exactly `k`
-points. -/
+/-- Let `χ` be a chart of `S` with `χ z = 0` in which a function `f` on `S / Γ` reads as
+`f (π w) = χ(w) ^ k` for an exponent `k > 0`. Two points `w₁, w₂` of `χ.source` with
+`χ(w₁) ^ k = χ(w₂) ^ k` lie in one fibre of `π`, provided `w₁` is either `z` or a point whose fibre
+meets `χ.source` in exactly `k` points. -/
 private theorem mk_eq_mk_of_pow_eq {k : ℕ} (hk : 0 < k) {z : S}
     {f : CoincidentBranchQuotient I u → ℂ}
-    {χ : OpenPartialHomeomorph S ℂ} (hzχ : z ∈ χ.source) (hχ0 : χ z = 0)
+    {χ : OpenPartialHomeomorph S ℂ} (hχ0 : χ z = 0)
     (hpow : ∀ w ∈ χ.source, f (mk I u w) = χ w ^ k) {w₁ w₂ : S} (hw₁ : w₁ ∈ χ.source)
     (hw₂ : w₂ ∈ χ.source) (hcount : w₁ ≠ z → (χ.source ∩ mk I u ⁻¹' {mk I u w₁}).ncard = k)
     (h : χ w₁ ^ k = χ w₂ ^ k) : mk I u w₁ = mk I u w₂ := by
-  classical
   by_cases hz : w₁ = z
   · subst hz
     have h₂ : χ w₂ = 0 := by
       rwa [hχ0, zero_pow hk.ne', eq_comm, pow_eq_zero_iff hk.ne'] at h
     rw [χ.injOn hw₁ hw₂ (hχ0.trans h₂.symm)]
-  -- The fibre of `π w₁` in `χ.source` has `k` points, all solving `χ(y) ^ k = χ(w₁) ^ k`, which
-  -- has at most `k` solutions in `χ.source`; so the fibre is the whole solution set.
+  -- The fibre of `π w₁` in `χ.source` has `k` points, all solving `χ(y) ^ k = χ(w₁) ^ k`. The chart
+  -- `χ` maps these solutions injectively to roots of `X ^ k - χ(w₁) ^ k`, so there are at most `k`
+  -- of them, and the fibre is the whole solution set.
   set F := χ.source ∩ mk I u ⁻¹' {mk I u w₁}
   set R := χ.source ∩ {y | χ y ^ k = χ w₁ ^ k}
+  set P : Polynomial ℂ := Polynomial.X ^ k - Polynomial.C (χ w₁ ^ k)
   have hFR : F ⊆ R := fun y ⟨hy, hyq⟩ ↦ by
     have hyq' : mk I u y = mk I u w₁ := by simpa using hyq
     exact ⟨hy, by rw [mem_ofPred_eq, ← hpow y hy, ← hpow w₁ hw₁, hyq']⟩
-  have hR : R ⊆ χ.symm '' ↑(Polynomial.nthRootsFinset k (χ w₁ ^ k)) := fun y ⟨hy, hyk⟩ ↦
-    ⟨χ y, (Polynomial.mem_nthRootsFinset hk _).2 hyk, χ.left_inv hy⟩
-  have hRfin : R.Finite := ((Polynomial.nthRootsFinset k _).finite_toSet.image _).subset hR
+  have hmaps : MapsTo χ R (P.rootSet ℂ) := fun y ⟨_, hy⟩ ↦ Polynomial.mem_rootSet.2
+    ⟨Polynomial.X_pow_sub_C_ne_zero hk _, by simpa [P, sub_eq_zero] using hy⟩
+  have hinj : InjOn χ R := χ.injOn.mono inter_subset_left
+  have hRfin : R.Finite := .of_injOn hmaps hinj (Polynomial.rootSet_finite P ℂ)
   have hRcard : R.ncard ≤ F.ncard := by
     rw [hcount hz]
-    calc R.ncard ≤ (χ.symm '' ↑(Polynomial.nthRootsFinset k (χ w₁ ^ k))).ncard :=
-          ncard_le_ncard hR ((Polynomial.nthRootsFinset k _).finite_toSet.image _)
-      _ ≤ (Polynomial.nthRootsFinset k (χ w₁ ^ k)).card :=
-          (ncard_image_le (Polynomial.nthRootsFinset k _).finite_toSet).trans
-            (ncard_coe_finset _).le
-      _ ≤ k := by
-          rw [Polynomial.nthRootsFinset_def]
-          exact (Multiset.toFinset_card_le _).trans (Polynomial.card_nthRoots _ _)
+    calc R.ncard ≤ (P.rootSet ℂ).ncard :=
+          ncard_le_ncard_of_injOn χ hmaps hinj (Polynomial.rootSet_finite P ℂ)
+      _ ≤ P.natDegree := Polynomial.ncard_rootSet_le P ℂ
+      _ = k := Polynomial.natDegree_X_pow_sub_C _
   have hw₂F : w₂ ∈ F := (eq_of_subset_of_ncard_le hFR hRcard hRfin).symm ▸ ⟨hw₂, h.symm⟩
   exact (mem_singleton_iff.1 hw₂F.2).symm
 
@@ -140,149 +146,102 @@ variable [IsManifold 𝓘(ℂ) ∞ S] [FiniteDimensional ℝ E] [I.Boundaryless]
   [IsManifold I ∞ N] {J : SmoothAlmostComplexStructure I N}
   [CompactSpace S] [PreconnectedSpace S] [T2Space S] [T2Space N]
 
-/-! ### Holomorphy along the fibres of `π` -/
-
-section Fibre
-
-variable {Y : Type*} [TopologicalSpace Y] [ChartedSpace ℂ Y]
-
-/-- Off `B`, holomorphy of a pullback along `π` passes from one point of a fibre to another along
-a holomorphic local deck transformation. -/
-private theorem mdifferentiableAt_comp_mk_of_notMem (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
-    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
-    {f : CoincidentBranchQuotient I u → Y} {D : Set S}
-    (hf : ∀ w ∈ D, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (f ∘ mk I u) w) {z : S}
-    (hz : z ∉ criticalValuePreimage I u) (hzD : mk I u z ∈ mk I u '' D) :
-    MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (f ∘ mk I u) z := by
-  obtain ⟨w, hwD, hw⟩ := hzD
-  obtain ⟨φ, hφz, hφd, hφmk⟩ :=
-    exists_mdifferentiableAt_mk_comp_eventuallyEq hu hJu hne hz hw.symm
-  have hw' : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (f ∘ mk I u) (φ z) := hφz ▸ hf w hwD
-  refine (hw'.comp z hφd.self_of_nhds).congr_of_eventuallyEq ?_
-  filter_upwards [hφmk] with y hy
-  simp only [Function.comp_apply] at hy ⊢
-  rw [hy]
-
-/-- **Holomorphy of a pullback along `π` spreads over the fibres.** If `f ∘ π` is holomorphic at
-every point of an open set `D ⊆ S`, then it is holomorphic at every point of `π⁻¹(π(D))`. Off `B`
-this follows from the holomorphic local deck transformations of `π`; at the finitely many points
-of `B` the map `f ∘ π` is continuous, so holomorphic by the removable singularity theorem. -/
-theorem mdifferentiableAt_comp_mk_of_mem_image [IsManifold 𝓘(ℂ) 1 Y]
-    (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u) (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
-    (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
-    {f : CoincidentBranchQuotient I u → Y} {D : Set S} (hD : IsOpen D)
-    (hf : ∀ w ∈ D, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (f ∘ mk I u) w) {z : S}
-    (hz : mk I u z ∈ mk I u '' D) : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (f ∘ mk I u) z := by
-  by_cases hzB : z ∉ criticalValuePreimage I u
-  · exact mdifferentiableAt_comp_mk_of_notMem hu hJu hne hf hzB hz
-  obtain ⟨w, hwD, hw⟩ := hz
-  -- `f` is continuous at `π w = π z`, since `π` is open and `f ∘ π` is continuous at `w`.
-  have hfc : ContinuousAt f (mk I u w) := by
-    rw [ContinuousAt, ← (isOpenMap_mk hu hJu hne).map_nhds_eq continuous_mk.continuousAt]
-    exact tendsto_map'_iff.2 (hf w hwD).continuousAt
-  have hc : ContinuousAt (f ∘ mk I u) z := (hw ▸ hfc).comp continuous_mk.continuousAt
-  have hopen : IsOpen (mk I u ⁻¹' (mk I u '' D)) :=
-    (isOpenMap_mk hu hJu hne D hD).preimage continuous_mk
-  refine mdifferentiableAt_of_continuousAt_of_eventually_nhdsNE hc ?_
-  filter_upwards [eventually_nhdsNE_notMem_criticalValuePreimage (hu.of_le one_le_two) hJu hne z,
-    nhdsWithin_le_nhds (hopen.mem_nhds (show mk I u z ∈ mk I u '' D from ⟨w, hwD, hw⟩))]
-    with y hyB hyD
-  exact mdifferentiableAt_comp_mk_of_notMem hu hJu hne hf hyB hyD
-
-end Fibre
+omit [CompactSpace S] [PreconnectedSpace S] [T2Space S] [T2Space N] in
+/-- A `C¹` pseudoholomorphic map is `C²`, by elliptic regularity. -/
+private theorem contMDiff_two (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) : ContMDiff 𝓘(ℝ, ℂ) I 2 u :=
+  (hJu.contMDiff hu).of_le (WithTop.coe_le_coe.2 le_top)
 
 /-! ### Existence of holomorphic charts -/
 
-/-- A function `f` on `S / Γ` with `f (π w) = χ(w) ^ k` on an open subset `D` of the source of a
-holomorphic chart `χ`, and injective on `π(D)`, restricts to a holomorphic chart with source
-`π(D)`. -/
+/-- A function `f` on `S / Γ` with `f (π w) = χ(w) ^ k`, for an exponent `k > 0`, on an open subset
+`D` of the source of a holomorphic chart `χ`, and injective on `π(D)`, restricts to a holomorphic
+chart with source `π(D)`. -/
 private theorem exists_isHolomorphicChart_of_injOn (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
     {k : ℕ} (hk : k ≠ 0) {χ : OpenPartialHomeomorph S ℂ} (hχ : χ ∈ maximalAtlas 𝓘(ℂ) 1 S)
     {D : Set S} (hDo : IsOpen D) (hDχ : D ⊆ χ.source) {f : CoincidentBranchQuotient I u → ℂ}
-    (hfD : ∀ w ∈ D, f (mk I u w) = χ w ^ k) (hinj : InjOn f (mk I u '' D)) (hD : D.Nonempty) :
+    (hfD : ∀ w ∈ D, f (mk I u w) = χ w ^ k) (hinj : InjOn f (mk I u '' D)) :
     ∃ e : OpenPartialHomeomorph (CoincidentBranchQuotient I u) ℂ, IsHolomorphicChart e ∧
       e.source = mk I u '' D ∧ ∀ q, e q = f q := by
-  -- `f` is continuous on `π(D)`, since `π` is open and `f ∘ π = χ ^ k` on `D`.
+  have hπ := isOpenQuotientMap_mk hu hJu hne
+  have hfD' : EqOn (f ∘ mk I u) (fun w ↦ χ w ^ k) D := hfD
+  -- `f` is continuous on `π(D)`, since `π` is an open quotient map and `f ∘ π = χ ^ k` on `D`.
   have hcont : ContinuousOn f (mk I u '' D) := by
     rintro _ ⟨w, hw, rfl⟩
-    refine ContinuousAt.continuousWithinAt ?_
-    rw [ContinuousAt, ← (isOpenMap_mk hu hJu hne).map_nhds_eq continuous_mk.continuousAt]
-    refine tendsto_map'_iff.2 (((χ.continuousAt (hDχ hw)).pow k).congr ?_)
-    filter_upwards [hDo.mem_nhds hw] with y hy
-    exact (hfD y hy).symm
+    exact (hπ.continuousAt_comp_iff.1 (((χ.continuousAt (hDχ hw)).pow k).congr
+      (hfD'.symm.eventuallyEq_of_mem (hDo.mem_nhds hw)))).continuousWithinAt
   -- `f` maps open subsets of `π(D)` to open sets, as `w ↦ χ(w) ^ k` does on `D`.
   have hopen : IsOpenMap ((mk I u '' D).domRestrict f) := by
     intro U hU
     obtain ⟨O, hO, rfl⟩ := isOpen_induced_iff.1 hU
-    rw [image_domRestrict]
-    have himage : f '' (O ∩ mk I u '' D) = (· ^ k) '' (χ '' (D ∩ mk I u ⁻¹' O)) := by
-      ext t
-      constructor
-      · rintro ⟨_, ⟨hO', w, hw, rfl⟩, rfl⟩
-        exact ⟨χ w, ⟨w, ⟨hw, hO'⟩, rfl⟩, (hfD w hw).symm⟩
-      · rintro ⟨_, ⟨w, ⟨hw, hO'⟩, rfl⟩, rfl⟩
-        exact ⟨mk I u w, ⟨hO', w, hw, rfl⟩, hfD w hw⟩
-    rw [himage]
+    rw [image_domRestrict, ← image_preimage_inter, ← image_comp, inter_comm,
+      (hfD'.mono inter_subset_left).image_eq, show (fun w ↦ χ w ^ k) = (· ^ k) ∘ χ from rfl,
+      image_comp]
     have : NeZero k := ⟨hk⟩
     exact (Complex.isOpenQuotientMap_pow k).isOpenMap _ (χ.isOpen_image_of_subset_source
       (hDo.inter (hO.preimage continuous_mk)) (inter_subset_left.trans hDχ))
-  have : Nonempty (CoincidentBranchQuotient I u) := ⟨mk I u hD.some⟩
-  refine ⟨OpenPartialHomeomorph.ofContinuousOpenRestrict (hinj.toPartialEquiv f _) hcont hopen
-    (isOpenMap_mk hu hJu hne D hDo), fun w hw ↦ ?_, rfl, fun _ ↦ rfl⟩
-  -- `e ∘ π = χ ^ k` on `D`, and holomorphy spreads over the fibres of `π`.
-  refine mdifferentiableAt_comp_mk_of_mem_image hu hJu hne hDo (fun y hy ↦ ?_) hw
-  refine ((mdifferentiableAt_of_mem_maximalAtlas hχ (hDχ hy)).pow k).congr_of_eventuallyEq ?_
-  filter_upwards [hDo.mem_nhds hy] with y' hy'
-  exact hfD y' hy'
+  have : Nonempty (CoincidentBranchQuotient I u) := ⟨mk I u hne.choose⟩
+  let e := OpenPartialHomeomorph.ofContinuousOpenRestrict (hinj.toPartialEquiv f _) hcont hopen
+    (isOpenMap_mk hu hJu hne D hDo)
+  have he_source : e.source = mk I u '' D := rfl
+  have he_coe : ⇑e = f := rfl
+  refine ⟨e, fun w hw ↦ ?_, he_source, fun _ ↦ by rw [he_coe]⟩
+  rw [he_source] at hw
+  rw [he_coe]
+  -- `f ∘ π = χ ^ k` on `D`, and holomorphy spreads over the fibres of `π`.
+  refine mdifferentiableAt_comp_mk_of_image_mem_nhds hu hJu hne (fun y hy ↦ ?_)
+    ((isOpenMap_mk hu hJu hne D hDo).mem_nhds hw)
+  exact ((mdifferentiableAt_of_mem_maximalAtlas hχ (hDχ hy)).pow k).congr_of_eventuallyEq
+    (hfD'.eventuallyEq_of_mem (hDo.mem_nhds hy))
 
 /-- **The holomorphic charts at a point of `S / Γ`.** For every `z ∈ S` there are a holomorphic
 chart `e` of `S / Γ` and a holomorphic chart `χ` of `S` centred at `z` such that `π` maps the source
 of `χ` into the source of `e` and reads `e (π w) = χ(w) ^ e_z` there, where `e_z` is the local
-multiplicity `TauCeti.coincidentBranchMultiplicity I u z` of the coincident-branch relation. The
-chart `e` is the local branch product of a centred chart of `S`
-(`TauCeti.CoincidentBranchQuotient.exists_isOpen_branchProduct_eq_pow`) on a small neighbourhood of
-`π z` (McDuff–Salamon, Proposition 2.5.1). -/
-theorem exists_isHolomorphicChart_eq_pow (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
+multiplicity `TauCeti.coincidentBranchMultiplicity I u z` of the coincident-branch relation
+(McDuff–Salamon, Proposition 2.5.1). -/
+theorem exists_isHolomorphicChart_eq_pow (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
     (z : S) :
     ∃ (e : OpenPartialHomeomorph (CoincidentBranchQuotient I u) ℂ)
       (χ : OpenPartialHomeomorph S ℂ), IsHolomorphicChart e ∧ χ ∈ maximalAtlas 𝓘(ℂ) 1 S ∧
         z ∈ χ.source ∧ χ z = 0 ∧ MapsTo (mk I u) χ.source e.source ∧
         ∀ w ∈ χ.source, e (mk I u w) = χ w ^ coincidentBranchMultiplicity I u z := by
-  have hk := coincidentBranchMultiplicity_pos hu hJu hne z
-  obtain ⟨φ, hφ, hzφ, hφ0, -⟩ := exists_mem_maximalAtlas_eq_zero z univ_mem
+  have hu₂ := contMDiff_two hu hJu
+  have hk := coincidentBranchMultiplicity_pos hu₂ hJu hne z
+  obtain ⟨φ, hφ, hzφ, hφ0, -⟩ :=
+    OpenPartialHomeomorph.exists_mem_maximalAtlas_apply_eq_zero (𝕜 := ℂ) (E := ℂ) (n := 1) z
+      univ_mem
   obtain ⟨W₀, hW₀, hcount⟩ :=
-    exists_mem_nhds_forall_eventually_ncard_inter_preimage_mk_eq hu hJu hne z
+    exists_mem_nhds_forall_eventually_ncard_inter_preimage_singleton_mk_eq hu₂ hJu hne z
   obtain ⟨V, hVW, -, -, -, -, -, -, χ, hχ, hzχ, hχ0, hχV, hpow⟩ :=
-    exists_isOpen_branchProduct_eq_pow hu hJu hne hφ hzφ hφ0 hW₀
+    exists_isOpen_branchProduct_eq_pow hu₂ hJu hne hφ hzφ hφ0 hW₀
   -- Near `z`, a point other than `z` lies off `B`, and its fibre meets `χ.source` in `e_z` points.
   have hN : ∀ᶠ w in 𝓝 z, w ≠ z →
       (χ.source ∩ mk I u ⁻¹' {mk I u w}).ncard = coincidentBranchMultiplicity I u z := by
-    filter_upwards [continuous_mk.continuousAt.tendsto.eventually
-        (hcount χ.source (χ.open_source.mem_nhds hzχ) (hχV.trans hVW)),
-      eventually_ne_imp_notMem_criticalValuePreimage (hu.of_le one_le_two) hJu hne z]
-      with w hw hwB hwz
-    refine hw fun hmem ↦ hwB hwz ?_
-    rwa [← mem_preimage, preimage_image_mk_criticalValuePreimage hu.continuous] at hmem
+    filter_upwards [hcount χ.source (χ.open_source.mem_nhds hzχ) (hχV.trans hVW),
+      eventually_ne_imp_notMem_criticalValuePreimage hu hJu hne z] with w hw hwB hwz
+    exact hw (hwB hwz)
   obtain ⟨D, hDsub, hDo, hzD⟩ := mem_nhds_iff.1 (inter_mem (χ.open_source.mem_nhds hzχ) hN)
   have hDχ : D ⊆ χ.source := fun w hw ↦ (hDsub hw).1
   have hinj : InjOn (branchProduct V φ) (mk I u '' D) := by
     rintro _ ⟨w₁, hw₁, rfl⟩ _ ⟨w₂, hw₂, rfl⟩ h
     rw [hpow w₁ (hDχ hw₁), hpow w₂ (hDχ hw₂)] at h
-    exact mk_eq_mk_of_pow_eq hk hzχ hχ0 hpow (hDχ hw₁) (hDχ hw₂) (hDsub hw₁).2 h
-  obtain ⟨e, he, hesource, hef⟩ := exists_isHolomorphicChart_of_injOn hu hJu hne hk.ne' hχ hDo
-    hDχ (fun w hw ↦ hpow w (hDχ hw)) hinj ⟨z, hzD⟩
+    exact mk_eq_mk_of_pow_eq hk hχ0 hpow (hDχ hw₁) (hDχ hw₂) (hDsub hw₁).2 h
+  obtain ⟨e, he, hesource, hef⟩ := exists_isHolomorphicChart_of_injOn hu₂ hJu hne hk.ne' hχ hDo
+    hDχ (fun w hw ↦ hpow w (hDχ hw)) hinj
+  have hχD : (χ.restr D).source = χ.source ∩ D := χ.restr_source' D hDo
   refine ⟨e, χ.restr D, he, restr_mem_maximalAtlas (contDiffGroupoid 1 𝓘(ℂ)) hχ hDo,
-    ⟨hDχ hzD, ?_⟩, hχ0, fun w hw ↦ ?_, fun w hw ↦ ?_⟩
-  · rwa [hDo.interior_eq]
-  · rw [hesource]
-    exact ⟨w, by simpa [hDo.interior_eq] using hw.2, rfl⟩
-  · rw [hef, hpow w (by simpa using hw.1)]
-    simp
+    hχD ▸ ⟨hDχ hzD, hzD⟩, by rw [OpenPartialHomeomorph.restr_apply, hχ0], fun w hw ↦ ?_,
+    fun w hw ↦ ?_⟩
+  · rw [hχD] at hw
+    rw [hesource]
+    exact mem_image_of_mem _ hw.2
+  · rw [hχD] at hw
+    rw [hef, hpow w hw.1, OpenPartialHomeomorph.restr_apply]
 
 /-- Every point of `S / Γ` lies in the source of a holomorphic chart. -/
-theorem exists_isHolomorphicChart_mem_source (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
+theorem exists_isHolomorphicChart_mem_source (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
     (q : CoincidentBranchQuotient I u) :
     ∃ e : OpenPartialHomeomorph (CoincidentBranchQuotient I u) ℂ,
@@ -291,22 +250,12 @@ theorem exists_isHolomorphicChart_mem_source (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 
   obtain ⟨e, χ, he, -, hzχ, -, hmaps, -⟩ := exists_isHolomorphicChart_eq_pow hu hJu hne z
   exact ⟨e, he, hmaps hzχ⟩
 
-/-- **The quotient map `π` is locally the power map `w ↦ w ^ e_z` at `z`**, in topological charts
-centred at `z` and `π z`, where `e_z` is the local multiplicity
-`TauCeti.coincidentBranchMultiplicity I u z` of the coincident-branch relation. -/
-theorem isLocalPowerAt_mk (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
-    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
-    (z : S) : IsLocalPowerAt (mk I u) z (coincidentBranchMultiplicity I u z) := by
-  obtain ⟨e, χ, -, -, hzχ, hχ0, hmaps, hpow⟩ := exists_isHolomorphicChart_eq_pow hu hJu hne z
-  refine isLocalPowerAt_iff.2 ⟨χ, e, hzχ, hmaps, hχ0, ?_, fun t ht ↦ ?_⟩
-  · rw [hpow z hzχ, hχ0, zero_pow (coincidentBranchMultiplicity_pos hu hJu hne z).ne']
-  · rw [hpow _ (χ.map_target ht), χ.right_inv ht]
-
 /-! ### The transition maps -/
 
-/-- Over a point off `π(B)`, the transition map between two holomorphic charts is holomorphic: it
-is the second chart composed with `π` and with a local section of `π`, and that local section is
-holomorphic because composed with the injective holomorphic map `e ∘ π` it is the identity. -/
+/-- Over a point `e⁻¹(t)` off `π(B)`, the transition map `e' ∘ e⁻¹` between two holomorphic charts
+is holomorphic at `t`. Near `t`, the map `σ = Φ⁻¹ ∘ e⁻¹`, for a local inverse `Φ⁻¹` of `π`, is a
+local lift of `e⁻¹` through `π` (`π ∘ σ = e⁻¹`) and a local right inverse of the injective
+holomorphic map `e ∘ π`, hence holomorphic; and `e' ∘ e⁻¹ = (e' ∘ π) ∘ σ` near `t`. -/
 private theorem differentiableAt_symm_trans_of_notMem (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
     {e e' : OpenPartialHomeomorph (CoincidentBranchQuotient I u) ℂ} (he : IsHolomorphicChart e)
@@ -319,7 +268,7 @@ private theorem differentiableAt_symm_trans_of_notMem (hu : ContMDiff 𝓘(ℝ, 
   have hqΦ : e.symm t ∈ Φ.target := by
     rw [← hw, hΦ]
     exact Φ.map_source hwΦ
-  -- The local section `σ = Φ⁻¹ ∘ e⁻¹` of `π ∘ e⁻¹`.
+  -- The local lift `σ = Φ⁻¹ ∘ e⁻¹` of `e⁻¹` through `π`.
   set σ : ℂ → S := Φ.symm ∘ e.symm
   have hσt : σ t = w := by
     simp only [σ, Function.comp_apply, ← hw, hΦ, Φ.left_inv hwΦ]
@@ -338,10 +287,12 @@ private theorem differentiableAt_symm_trans_of_notMem (hu : ContMDiff 𝓘(ℝ, 
     · rw [hσt]
       filter_upwards [(e.open_source.preimage continuous_mk).mem_nhds hwe] with y hy
       exact he y hy
-    · obtain ⟨U, hU, hUinj⟩ := exists_mem_nhds_injOn_mk (hu.of_le one_le_two) hJu hwB
-      refine ⟨U ∩ mk I u ⁻¹' e.source, hσt ▸ inter_mem hU
+    · -- `e ∘ π` is injective on `Φ.source ∩ π⁻¹(e.source)`, where `π = Φ`.
+      refine ⟨Φ.source ∩ mk I u ⁻¹' e.source, hσt ▸ inter_mem (Φ.open_source.mem_nhds hwΦ)
         ((e.open_source.preimage continuous_mk).mem_nhds hwe), fun y₁ hy₁ y₂ hy₂ h ↦ ?_⟩
-      exact hUinj hy₁.1 hy₂.1 (e.injOn hy₁.2 hy₂.2 h)
+      refine Φ.injOn hy₁.1 hy₂.1 ?_
+      rw [← hΦ]
+      exact e.injOn hy₁.2 hy₂.2 h
     · -- `(e ∘ π) ∘ σ` is the identity near `t`.
       filter_upwards [eventually_eventually_nhds.2 hmkσ] with t' ht'
       refine mdifferentiableAt_id.congr_of_eventuallyEq ?_
@@ -353,51 +304,44 @@ private theorem differentiableAt_symm_trans_of_notMem (hu : ContMDiff 𝓘(ℝ, 
   filter_upwards [hmkσ] with t' ht'
   simp only [Function.comp_apply, ht'.2]
 
-/-- **The transition maps between holomorphic charts of `S / Γ` are holomorphic.** Over the points
-off the finite set `π(B)` this follows from the holomorphy of the local sections of `π`; over the
-points of `π(B)` the transition map is continuous, so holomorphic by the removable singularity
-theorem. -/
-theorem IsHolomorphicChart.differentiableOn_symm_trans (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
+/-- **The transition maps between holomorphic charts of `S / Γ` are holomorphic** on the overlap
+`e(e.source ∩ e'.source)`. At a point `t` of the overlap with `e⁻¹(t)` off the finite set `π(B)`
+this follows from the holomorphy of the local sections of `π`. If `e⁻¹(t) ∈ π(B)`, the transition
+map is holomorphic on a punctured neighbourhood of `t`, whose image under `e⁻¹` avoids `π(B)`, and
+it is continuous at `t`, so it is holomorphic at `t` by the removable singularity theorem. -/
+theorem IsHolomorphicChart.differentiableOn_symm_trans (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
     {e e' : OpenPartialHomeomorph (CoincidentBranchQuotient I u) ℂ} (he : IsHolomorphicChart e)
     (he' : IsHolomorphicChart e') : DifferentiableOn ℂ (e' ∘ e.symm) (e.symm ≫ₕ e').source := by
-  have := t2Space hu hJu hne
+  have hu₂ := contMDiff_two hu hJu
+  have := t2Space hu₂ hJu hne
   have hfin : (mk I u '' criticalValuePreimage I u).Finite :=
-    (finite_criticalValuePreimage (hu.of_le one_le_two) hJu hne).image _
+    (finite_criticalValuePreimage hu hJu hne).image _
+  have hopen := (e.symm ≫ₕ e').open_source
+  rw [OpenPartialHomeomorph.trans_source, OpenPartialHomeomorph.symm_source] at hopen
   intro t ht
   rw [OpenPartialHomeomorph.trans_source, OpenPartialHomeomorph.symm_source] at ht
   refine DifferentiableAt.differentiableWithinAt ?_
   by_cases hB : e.symm t ∉ mk I u '' criticalValuePreimage I u
-  · exact differentiableAt_symm_trans_of_notMem hu hJu hne he he' ht.1 ht.2 hB
-  -- Over a point of `π(B)`, the nearby points are off `π(B)`.
-  have hc : ContinuousAt (e' ∘ e.symm) t :=
-    (e'.continuousAt ht.2).comp (e.continuousAt_symm ht.1)
-  have hnear : ∀ᶠ q in 𝓝 (e.symm t), q ≠ e.symm t → q ∉ mk I u '' criticalValuePreimage I u := by
-    filter_upwards [(hfin.sdiff (t := {e.symm t})).isClosed.compl_mem_nhds
-      fun h ↦ h.2 rfl] with q hq hqt hqB
-    exact hq ⟨hqB, hqt⟩
+  · exact differentiableAt_symm_trans_of_notMem hu₂ hJu hne he he' ht.1 ht.2 hB
+  -- Near `t` but off `t`, the points of the overlap are mapped by `e⁻¹` off the finite set `π(B)`.
   have hev : ∀ᶠ t' in 𝓝[≠] t, DifferentiableAt ℂ (e' ∘ e.symm) t' := by
-    have hopen := (e.symm ≫ₕ e').open_source
-    rw [OpenPartialHomeomorph.trans_source, OpenPartialHomeomorph.symm_source] at hopen
     filter_upwards [nhdsWithin_le_nhds (hopen.mem_nhds ht),
-      nhdsWithin_le_nhds ((e.continuousAt_symm ht.1).eventually hnear),
-      nhdsWithin_le_nhds (e.open_target.mem_nhds ht.1), self_mem_nhdsWithin]
-      with t' ht' hB' ht'e ht't
-    exact differentiableAt_symm_trans_of_notMem hu hJu hne he he' ht'.1 ht'.2
-      (hB' fun h ↦ ht't (e.symm.injOn ht'e ht.1 h))
-  exact mdifferentiableAt_iff_differentiableAt.1
-    (mdifferentiableAt_of_continuousAt_of_eventually_nhdsNE hc
-      (hev.mono fun _ h ↦ h.mdifferentiableAt))
+      (e.symm.tendsto_nhdsNE ht.1).eventually (nhdsNE_le_cofinite _ hfin.compl_mem_cofinite)]
+      with t' ht' hB'
+    exact differentiableAt_symm_trans_of_notMem hu₂ hJu hne he he' ht'.1 ht'.2 hB'
+  exact (Complex.analyticAt_of_differentiable_on_punctured_nhds_of_continuousAt hev
+    ((e'.continuousAt ht.2).comp (e.continuousAt_symm ht.1))).differentiableAt
 
 /-! ### The Riemann surface `S / Γ` -/
 
-/-- **The holomorphic atlas of `S / Γ`**, for a nonconstant `C²` pseudoholomorphic map from a
+/-- **The holomorphic atlas of `S / Γ`**, for a nonconstant `C¹` pseudoholomorphic map from a
 compact connected Hausdorff Riemann surface into a Hausdorff almost complex manifold: its charts are
 the holomorphic charts `TauCeti.CoincidentBranchQuotient.IsHolomorphicChart`, the homeomorphisms
 `e` from open subsets of `S / Γ` onto open subsets of `ℂ` with `e ∘ π` holomorphic on
 `π⁻¹(e.source)`. -/
 @[instance_reducible]
-noncomputable def chartedSpace (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
+noncomputable def chartedSpace (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) :
     ChartedSpace ℂ (CoincidentBranchQuotient I u) where
   atlas := {e | IsHolomorphicChart e}
@@ -407,7 +351,8 @@ noncomputable def chartedSpace (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
 
 /-- The charts of the atlas `TauCeti.CoincidentBranchQuotient.chartedSpace` are the holomorphic
 charts. -/
-theorem mem_atlas_iff (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
+@[simp]
+theorem mem_atlas_iff (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
     {e : OpenPartialHomeomorph (CoincidentBranchQuotient I u) ℂ} :
     letI := chartedSpace hu hJu hne
@@ -416,7 +361,7 @@ theorem mem_atlas_iff (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
 
 /-- **`S / Γ` is a Riemann surface**, for the holomorphic atlas
 `TauCeti.CoincidentBranchQuotient.chartedSpace`. -/
-theorem isManifold (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
+theorem isManifold (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
     (n : ℕ∞ω) :
     letI := chartedSpace hu hJu hne
@@ -425,28 +370,23 @@ theorem isManifold (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
   refine isManifold_of_contDiffOn 𝓘(ℂ) n _ fun e e' he he' ↦ ?_
   simp only [modelWithCornersSelf_coe, modelWithCornersSelf_coe_symm, range_id, preimage_id,
     inter_univ, Function.id_comp, Function.comp_id]
-  exact (he.differentiableOn_symm_trans hu hJu hne he').contDiffOn (e.symm ≫ₕ e').open_source
+  exact (((mem_atlas_iff hu hJu hne).1 he).differentiableOn_symm_trans hu hJu hne
+    ((mem_atlas_iff hu hJu hne).1 he')).contDiffOn (e.symm ≫ₕ e').open_source
 
-/-- **The quotient map `π : S → S / Γ` is holomorphic**: in a holomorphic chart `e` of `S / Γ`,
-it reads as the holomorphic map `e ∘ π`. -/
-theorem mdifferentiable_mk (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
+/-- **The quotient map `π : S → S / Γ` is holomorphic**: in the preferred chart `e` at `π z`, it
+reads as the holomorphic map `e ∘ π`. -/
+theorem mdifferentiable_mk (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) :
     letI := chartedSpace hu hJu hne
     MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (mk I u) := by
   let := chartedSpace hu hJu hne
-  have := isManifold hu hJu hne 1
   intro z
-  set c := chartAt ℂ (mk I u z)
-  refine mdifferentiableAt_of_comp_of_injOn (g := c) continuous_mk.continuousAt ?_
-    ⟨c.source, c.open_source.mem_nhds (mem_chart_source ℂ _), c.injOn⟩ ?_
-  · filter_upwards [c.open_source.mem_nhds (mem_chart_source ℂ _)] with q hq
-    exact mdifferentiableAt_of_mem_maximalAtlas (chart_mem_maximalAtlas _) hq
-  · filter_upwards [(c.open_source.preimage continuous_mk).mem_nhds
-      (mem_chart_source ℂ (mk I u z))] with y hy
-    exact chart_mem_atlas ℂ (mk I u z) y hy
+  rw [mdifferentiableAt_iff_target, extChartAt_coe, modelWithCornersSelf_coe, Function.id_comp]
+  exact ⟨continuous_mk.continuousAt, (mem_atlas_iff hu hJu hne).1 (chart_mem_atlas ℂ (mk I u z)) z
+    (mem_chart_source ℂ (mk I u z))⟩
 
 /-- **The quotient map `π : S → S / Γ` is smooth**, as a holomorphic map of Riemann surfaces. -/
-theorem contMDiff_mk (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
+theorem contMDiff_mk (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
     (n : ℕ∞ω) :
     letI := chartedSpace hu hJu hne
@@ -458,7 +398,8 @@ theorem contMDiff_mk (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
 /-- **The charts of the maximal holomorphic atlas of `S / Γ` are exactly the holomorphic charts**
 `TauCeti.CoincidentBranchQuotient.IsHolomorphicChart`, so the atlas
 `TauCeti.CoincidentBranchQuotient.chartedSpace` is maximal. -/
-theorem mem_maximalAtlas_iff (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
+@[simp]
+theorem mem_maximalAtlas_iff (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
     {n : ℕ∞ω} (hn : n ≠ 0) {e : OpenPartialHomeomorph (CoincidentBranchQuotient I u) ℂ} :
     letI := chartedSpace hu hJu hne
@@ -466,38 +407,38 @@ theorem mem_maximalAtlas_iff (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
   let := chartedSpace hu hJu hne
   have := isManifold hu hJu hne n
   have := isManifold hu hJu hne 1
-  refine ⟨fun he z hz ↦ ?_, fun he ↦ subset_maximalAtlas he⟩
+  refine ⟨fun he z hz ↦ ?_, fun he ↦ subset_maximalAtlas ((mem_atlas_iff hu hJu hne).2 he)⟩
   rw [IsManifold.maximalAtlas_eq_of_ne_zero hn one_ne_zero] at he
   exact (mdifferentiableAt_of_mem_maximalAtlas he hz).comp z (mdifferentiable_mk hu hJu hne z)
 
-/-- **The quotient map `π : S → S / Γ` as a finite holomorphic map**: it is holomorphic, it takes
-two distinct values since `u` does, and its fibres are finite. -/
-noncomputable def finiteHolomorphicMap (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
+/-- **The quotient map `π : S → S / Γ` as a finite holomorphic map**: it is holomorphic, and it
+takes two distinct values since `u` does. -/
+noncomputable def finiteHolomorphicMap (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) :
     letI := chartedSpace hu hJu hne
     FiniteHolomorphicMap S (CoincidentBranchQuotient I u) :=
   letI := chartedSpace hu hJu hne
-  { toFun := mk I u
-    holomorphic := mdifferentiable_mk hu hJu hne
-    nonconstant := by
-      obtain ⟨x₁, x₂, h⟩ := hne
-      exact ⟨x₁, x₂, fun h' ↦ h (apply_eq_of_mk_eq hu.continuous h')⟩
-    finite_fiber := finite_preimage_mk (hu.of_le one_le_two) hJu hne }
+  haveI := isManifold hu hJu hne 1
+  .ofMDifferentiable (mdifferentiable_mk hu hJu hne)
+    (hne.imp fun _ ↦ Exists.imp fun _ h h' ↦ h (apply_eq_of_mk_eq hu.continuous h'))
 
 /-- The finite holomorphic map `TauCeti.CoincidentBranchQuotient.finiteHolomorphicMap` is the
 quotient map `π`. -/
 @[simp]
-theorem coe_finiteHolomorphicMap (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
+theorem coe_finiteHolomorphicMap (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) :
     letI := chartedSpace hu hJu hne
     ⇑(finiteHolomorphicMap hu hJu hne) = mk I u :=
-  (rfl)
+  letI := chartedSpace hu hJu hne
+  haveI := isManifold hu hJu hne 1
+  FiniteHolomorphicMap.coe_ofMDifferentiable _ _
 
 /-- **The local multiplicity of `π` at `z` is `e_z`**, the local multiplicity
 `TauCeti.coincidentBranchMultiplicity I u z` of the coincident-branch relation at `z`: in the
 charts of `TauCeti.CoincidentBranchQuotient.exists_isHolomorphicChart_eq_pow`, `π` reads as
 `w ↦ w ^ e_z`. -/
-theorem localMultiplicity_mk (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
+@[simp]
+theorem localMultiplicity_mk (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
     (z : S) :
     letI := chartedSpace hu hJu hne
@@ -505,39 +446,145 @@ theorem localMultiplicity_mk (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
   let := chartedSpace hu hJu hne
   have := isManifold hu hJu hne 1
   obtain ⟨e, χ, he, hχ, hzχ, hχ0, hmaps, hpow⟩ := exists_isHolomorphicChart_eq_pow hu hJu hne z
-  refine localMultiplicity_eq_of_coordinate_eventuallyEq_pow_zero hχ (subset_maximalAtlas he) hzχ
-    (hmaps hzχ) (.of_forall (mdifferentiable_mk hu hJu hne)) hχ0 ?_ ?_
-  · rw [hpow z hzχ, hχ0, zero_pow (coincidentBranchMultiplicity_pos hu hJu hne z).ne']
+  refine localMultiplicity_eq_of_coordinate_eventuallyEq_pow_zero hχ
+    (subset_maximalAtlas ((mem_atlas_iff hu hJu hne).2 he)) hzχ (hmaps hzχ)
+    (.of_forall (mdifferentiable_mk hu hJu hne)) hχ0 ?_ ?_
+  · rw [hpow z hzχ, hχ0,
+      zero_pow (coincidentBranchMultiplicity_pos (contMDiff_two hu hJu) hJu hne z).ne']
   · filter_upwards [χ.open_target.mem_nhds (hχ0 ▸ χ.map_source hzχ)] with t ht
     rw [hpow _ (χ.map_target ht), χ.right_inv ht]
 
-/-- **The curve `v : S / Γ → N` with `u = v ∘ π` is pseudoholomorphic off `π(B)`**, for the
-Riemann surface structure `TauCeti.CoincidentBranchQuotient.chartedSpace`: near a point off `π(B)`,
-`π` is a local biholomorphism and `v` is `u` composed with its holomorphic local inverse. -/
-theorem isPseudoholomorphicAt_curve (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
+/-- **The quotient map `π` is locally the power map `w ↦ w ^ e_z` at `z`**, in topological charts
+centred at `z` and `π z`, where `e_z` is the local multiplicity
+`TauCeti.coincidentBranchMultiplicity I u z` of the coincident-branch relation: this is the local
+normal form of the holomorphic map `π`, whose local multiplicity at `z` is `e_z`. -/
+theorem isLocalPowerAt_mk (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
+    (z : S) : IsLocalPowerAt (mk I u) z (coincidentBranchMultiplicity I u z) := by
+  let := chartedSpace hu hJu hne
+  have := isManifold hu hJu hne 1
+  have hmd : ∀ᶠ y in 𝓝 z, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (mk I u) y :=
+    .of_forall (mdifferentiable_mk hu hJu hne)
+  have hpos : 0 < localMultiplicity (mk I u) z := by
+    rw [localMultiplicity_mk hu hJu hne z]
+    exact coincidentBranchMultiplicity_pos (contMDiff_two hu hJu) hJu hne z
+  have h := isLocalPowerAt_localMultiplicity hmd ((localMultiplicity_pos_iff hmd).1 hpos)
+  rwa [localMultiplicity_mk hu hJu hne z] at h
+
+/-- **The degree of `π` is the number of points of a fibre off `π(B)`**: over a point `q ∉ π(B)`
+every point of the fibre lies off `B`, where `π` has local multiplicity one. -/
+theorem degree_mk (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
     {q : CoincidentBranchQuotient I u} (hq : q ∉ mk I u '' criticalValuePreimage I u) :
     letI := chartedSpace hu hJu hne
+    degree (mk I u) = (mk I u ⁻¹' {q}).ncard := by
+  let := chartedSpace hu hJu hne
+  have := isManifold hu hJu hne 1
+  have hu₂ := contMDiff_two hu hJu
+  have := t2Space hu₂ hJu hne
+  have : PreconnectedSpace (CoincidentBranchQuotient I u) := ⟨by
+    rw [← (mk_surjective (I := I) (u := u)).range_eq]
+    exact isPreconnected_range continuous_mk⟩
+  have hmd := mdifferentiable_mk hu hJu hne
+  have hnc : ∀ x, ¬ EventuallyConst (mk I u) (𝓝 x) := fun x ↦ by
+    rw [← localMultiplicity_pos_iff (.of_forall hmd), localMultiplicity_mk hu hJu hne x]
+    exact coincidentBranchMultiplicity_pos hu₂ hJu hne x
+  have hfin : (mk I u ⁻¹' {q}).Finite := finite_preimage_mk hu hJu hne q
+  rw [← fiberMultiplicitySum_eq_degree hmd hnc q, fiberMultiplicitySum_eq_sum hfin,
+    ncard_eq_toFinset_card _ hfin, Finset.card_eq_sum_ones]
+  refine Finset.sum_congr rfl fun x hx ↦ ?_
+  have hxq : mk I u x = q := by simpa using hx
+  rw [localMultiplicity_mk, coincidentBranchMultiplicity_eq_one_of_notMem hu₂ hJu hne
+    fun h ↦ hq ⟨x, h, hxq⟩]
+
+/-- **`π` is a local biholomorphism at every point `z` with `e_z = 1`**, in particular at every
+point off `B` (`TauCeti.coincidentBranchMultiplicity_eq_one_of_notMem`). -/
+theorem isLocalDiffeomorphAt_mk (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
+    {z : S} (hz : coincidentBranchMultiplicity I u z = 1) :
+    letI := chartedSpace hu hJu hne
+    IsLocalDiffeomorphAt 𝓘(ℂ) 𝓘(ℂ) 1 (mk I u) z := by
+  let := chartedSpace hu hJu hne
+  have := isManifold hu hJu hne 1
+  rw [← localMultiplicity_eq_one_iff_isLocalDiffeomorphAt
+    (.of_forall (mdifferentiable_mk hu hJu hne)), localMultiplicity_mk hu hJu hne z, hz]
+
+/-- **Holomorphic descent along `π`.** A map `f` from `S / Γ` into a Riemann surface is holomorphic
+if and only if its pullback `f ∘ π` is. Near a point off `π(B)`, `f` is `f ∘ π` composed with a
+holomorphic local inverse of `π`; at the finitely many points of `π(B)`, `f` is continuous because
+`π` is an open quotient map, so it is holomorphic by the removable singularity theorem. -/
+theorem mdifferentiable_comp_mk_iff {Y : Type*} [TopologicalSpace Y] [ChartedSpace ℂ Y]
+    [IsManifold 𝓘(ℂ) 1 Y] (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
+    {f : CoincidentBranchQuotient I u → Y} :
+    letI := chartedSpace hu hJu hne
+    MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (f ∘ mk I u) ↔ MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f := by
+  let := chartedSpace hu hJu hne
+  have := isManifold hu hJu hne 1
+  have hu₂ := contMDiff_two hu hJu
+  have := t2Space hu₂ hJu hne
+  refine ⟨fun hf ↦ ?_, fun hf ↦ hf.comp (mdifferentiable_mk hu hJu hne)⟩
+  have hreg : ∀ q ∉ mk I u '' criticalValuePreimage I u, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) f q := by
+    intro q hq
+    obtain ⟨z, rfl⟩ := mk_surjective q
+    have hπ := isLocalDiffeomorphAt_mk hu hJu hne
+      (coincidentBranchMultiplicity_eq_one_of_notMem hu₂ hJu hne fun h ↦ hq ⟨z, h, rfl⟩)
+    refine ((hf _).comp (mk I u z) (hπ.mdifferentiableAt_localInverse one_ne_zero))
+      |>.congr_of_eventuallyEq ?_
+    filter_upwards [hπ.localInverse_eventuallyEq_right] with q hq
+    simp only [Function.comp_apply, id_eq] at hq ⊢
+    rw [hq]
+  intro q
+  by_cases hq : q ∉ mk I u '' criticalValuePreimage I u
+  · exact hreg q hq
+  obtain ⟨z, rfl⟩ := mk_surjective q
+  refine mdifferentiableAt_of_continuousAt_of_eventually_nhdsNE
+    ((isOpenQuotientMap_mk hu₂ hJu hne).continuousAt_comp_iff.1 (hf z).continuousAt) ?_
+  filter_upwards [nhdsNE_le_cofinite _
+    ((finite_criticalValuePreimage hu hJu hne).image (mk I u)).compl_mem_cofinite] with q hq
+  exact hreg q hq
+
+/-- **The curve `v : S / Γ → N` with `u = v ∘ π` is pseudoholomorphic at `π z` when `e_z = 1`**,
+for the Riemann surface structure `TauCeti.CoincidentBranchQuotient.chartedSpace`: `π` is then a
+local biholomorphism at `z`, and near `π z` the curve `v` is `u` composed with its holomorphic
+local inverse. -/
+theorem isPseudoholomorphicAt_curve (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
+    {z : S} (hz : coincidentBranchMultiplicity I u z = 1) :
+    letI := chartedSpace hu hJu hne
     haveI := isManifold hu hJu hne ∞
     IsPseudoholomorphicAt (ofComplexManifold ℂ (CoincidentBranchQuotient I u)) J
-      (curve I hu.continuous) q := by
+      (curve I hu.continuous) (mk I u z) := by
   let := chartedSpace hu hJu hne
   have := isManifold hu hJu hne ∞
   have := isManifold hu hJu hne 1
-  obtain ⟨w, rfl⟩ := mk_surjective q
-  have hwB : w ∉ criticalValuePreimage I u := fun h ↦ hq ⟨w, h, rfl⟩
-  have hmd : ∀ᶠ y in 𝓝 w, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (mk I u) y :=
-    .of_forall (mdifferentiable_mk hu hJu hne)
-  have hπ : IsLocalDiffeomorphAt 𝓘(ℂ) 𝓘(ℂ) 1 (mk I u) w :=
-    (localMultiplicity_eq_one_iff_isLocalDiffeomorphAt hmd).1
-      ((localMultiplicity_eq_one_iff hmd).2
-        (exists_mem_nhds_injOn_mk (hu.of_le one_le_two) hJu hwB))
-  -- Near `π w`, `v` is `u` composed with the holomorphic local inverse `L` of `π`.
+  have hπ := isLocalDiffeomorphAt_mk hu hJu hne hz
+  -- Near `π z`, `v` is `u` composed with the holomorphic local inverse `L` of `π`.
   refine ((isPseudoholomorphic_iff.1 hJu _).comp (isPseudoholomorphicAt_ofComplexManifold_iff.2
     (hπ.mdifferentiableAt_localInverse one_ne_zero))).congr_of_eventuallyEq ?_
   filter_upwards [hπ.localInverse_eventuallyEq_right] with q hq
   simp only [Function.comp_apply, id_eq] at hq ⊢
   conv_lhs => rw [← hq]
   exact curve_mk hu.continuous _
+
+/-- **The curve `v` is pseudoholomorphic on every open subset `U` of the regular part
+`(S / Γ) \ π(B)`**, for the open-subset charts induced by the holomorphic atlas
+`TauCeti.CoincidentBranchQuotient.chartedSpace`. -/
+theorem isPseudoholomorphic_curve_comp_subtypeVal (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
+    (U : Opens (CoincidentBranchQuotient I u)) (hU : (U : Set _) ⊆ regularLocus I u) :
+    letI := chartedSpace hu hJu hne
+    haveI := isManifold hu hJu hne ∞
+    IsPseudoholomorphic (ofComplexManifold ℂ U) J (curve I hu.continuous ∘ Subtype.val) := by
+  let := chartedSpace hu hJu hne
+  have := isManifold hu hJu hne ∞
+  refine isPseudoholomorphic_iff.2 fun q ↦ ?_
+  obtain ⟨z, hz, hzq⟩ := mem_regularLocus.1 (hU q.property)
+  have hq : (q : CoincidentBranchQuotient I u) = mk I u z := hzq.symm
+  refine IsPseudoholomorphicAt.comp ?_
+    (isPseudoholomorphic_iff.1 (isPseudoholomorphic_ofComplexManifold_subtype_val U) q)
+  rw [hq]
+  exact isPseudoholomorphicAt_curve hu hJu hne (coincidentBranchMultiplicity_eq_one_of_notMem
+    (contMDiff_two hu hJu) hJu hne (notMem_criticalValuePreimage_of_mem_regularSource hz))
 
 end TauCeti.CoincidentBranchQuotient
