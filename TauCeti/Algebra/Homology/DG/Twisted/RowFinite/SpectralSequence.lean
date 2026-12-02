@@ -110,7 +110,8 @@ theorem indexFiltrationFunctor_map_objIso_hom (p : ℤ) :
     (m.indexFiltrationFunctorObjIso hM hm p).hom ≫
       m.indexCochainComplexMap hM hm (Int.le_add_one le_rfl) :=
   CochainComplex.filtrationFunctor_map_comp_objIsoOfEqMk_hom _ _ (m.indexCochainComplexι hM hm)
-    (m.indexSubobject_eq_mk hM hm) p _ (m.indexCochainComplexMap_ι hM hm (Int.le_add_one le_rfl))
+    (m.indexSubobject_eq_mk hM hm) (Int.le_add_one le_rfl : p ≤ p + 1) _
+    (m.indexCochainComplexMap_ι hM hm (Int.le_add_one le_rfl))
 
 /-- The graded piece `F_{p+1} / F_p` of the index filtration, the cokernel of the transition map
 of `indexFiltrationFunctor`, is the complex of families of coefficients on the generators of
@@ -120,7 +121,8 @@ noncomputable def indexCokernelIso (p : ℤ) :
         (homOfLE (CochainComplex.coe_le_coe_of_eq_add_one (rfl : p = p) rfl))) ≅
       rowFiniteIndexGradedPieceComplex ind hM (p + 1) :=
   CochainComplex.cokernelFiltrationFunctorMapIsoOfIsColimit _ _ (m.indexCochainComplexι hM hm)
-    (m.indexSubobject_eq_mk hM hm) p _ (m.indexCochainComplexMap_ι hM hm (Int.le_add_one le_rfl))
+    (m.indexSubobject_eq_mk hM hm) (Int.le_add_one le_rfl : p ≤ p + 1) _
+    (m.indexCochainComplexMap_ι hM hm (Int.le_add_one le_rfl))
     _ _ (m.indexCochainComplexProjIsCokernel hM hm p)
 
 /-- The graded-piece isomorphism identifies the cokernel projection with restriction to the
@@ -133,7 +135,8 @@ theorem cokernel_π_comp_indexCokernelIso_hom (p : ℤ) :
     (m.indexFiltrationFunctorObjIso hM hm (p + 1)).hom ≫
       m.indexCochainComplexProj hM hm (p + 1) :=
   CochainComplex.π_cokernelFiltrationFunctorMapIsoOfIsColimit_hom _ _ (m.indexCochainComplexι hM hm)
-    (m.indexSubobject_eq_mk hM hm) p _ (m.indexCochainComplexMap_ι hM hm (Int.le_add_one le_rfl))
+    (m.indexSubobject_eq_mk hM hm) (Int.le_add_one le_rfl : p ≤ p + 1) _
+    (m.indexCochainComplexMap_ι hM hm (Int.le_add_one le_rfl))
     _ _ (m.indexCochainComplexProjIsCokernel hM hm p)
 
 /-- **The first page of the index spectral sequence.** Its object at `(p, q)`, on page `2` in

@@ -7,15 +7,17 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.MeasureTheory.Function.AEEqOfIntegral
+public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.MeasureTheory.Function.Lp.Product
-public import TauCeti.MeasureTheory.Integral.Prod
+public import TauCeti.MeasureTheory.Integral.Prod.Basic
 
 /-!
 # Pointwise products of `L²` functions on a product measure
 
-For an `L²(μ)` function `f` and an `L²(ν)` function `g` on s-finite measures, the pointwise
-product `(x, y) ↦ f x * g y` belongs to `L²(μ ⊗ ν)`, and the assignment factors the inner product
-as a tensor:
+For an `L²(μ)` function `f` and an `L²(ν)` function `g`, the pointwise product
+`(x, y) ↦ f x * g y` belongs to `L²(μ ⊗ ν)`; this is the `p = 2` case of the `Lᵖ` construction
+`MeasureTheory.Lp.prodMul` from `TauCeti.MeasureTheory.Function.Lp.Product`. On s-finite measures
+the assignment factors the inner product as a tensor:
 `⟪f₁ ⊗ g₁, f₂ ⊗ g₂⟫ = ⟪f₁, f₂⟫ * ⟪g₁, g₂⟫`.
 Consequently the products of two orthonormal families are an orthonormal family of `L²(μ ⊗ ν)`.
 
@@ -23,9 +25,9 @@ For σ-finite factors the products of two Hilbert bases form a Hilbert basis
 `HilbertBasis.prod` of `L²(μ ⊗ ν)`. Its index type is the product of the factor index types,
 and its basis vectors are the concrete pointwise products of the factor vectors.
 
-The underlying normed-ring construction, its additive and scalar laws, and the bounded bilinear
-map `MeasureTheory.Lp.prodMulL` are provided by
-`TauCeti.MeasureTheory.Function.Lp.Product`.
+`TauCeti.MeasureTheory.Function.Lp.Product` states the construction for every exponent `p` and
+values in any nonunital normed ring, together with its additive and scalar laws and the bounded
+bilinear map `MeasureTheory.Lp.prodMulL`. This file uses it with `p = 2` and values in `𝕜`.
 
 The tensor family has dense linear span in `L²(μ ⊗ ν)` for arbitrary factor index types. Thus
 expansions in the product Hilbert basis are available without countability assumptions on either
@@ -39,15 +41,11 @@ complex `L²` spaces.
 
 ## Main definitions
 
-* `MeasureTheory.Lp.prodMul` — the pointwise product `(x, y) ↦ f x * g y` of `F : L²(μ)` and
-  `G : L²(ν)` as a vector of `L²(μ ⊗ ν)`.
 * `HilbertBasis.prod` — the Hilbert basis of `L²(μ ⊗ ν)` built from Hilbert bases of the
   factors.
 
 ## Main statements
 
-* `MeasureTheory.MemLp.mul_prod` — the pointwise product of `L²` functions is `L²` for the product
-  measure.
 * `MeasureTheory.Lp.inner_prodMul` — the inner product of two tensors factors as a product of inner
   products.
 * `Orthonormal.prodMul` — products of orthonormal families are orthonormal.
@@ -131,12 +129,12 @@ theorem inner_prodMul_eq_zero_of_forall_basis {ι₁ ι₂ : Type*}
     {h : Lp 𝕜 2 (μ.prod ν)} (hz : ∀ i j, inner 𝕜 h (prodMul (b₁ i) (b₂ j)) = 0)
     (F : Lp 𝕜 2 μ) (G : Lp 𝕜 2 ν) : inner 𝕜 h (prodMul F G) = 0 := by
   -- With a left basis vector fixed, the induced functional vanishes on the dense span of b₂.
-  have step (i : ι₁) : (innerSL 𝕜 h).comp (prodMulL (b₁ i)) = 0 := by
+  have step (i : ι₁) : (innerSL 𝕜 h).comp (prodMulL 𝕜 (b₁ i)) = 0 := by
     apply ContinuousLinearMap.ext_on (Submodule.dense_iff_topologicalClosure_eq_top.2 b₂.dense_span)
     rintro _ ⟨j, rfl⟩
     simpa using hz i j
   -- For any right vector, the left functional then vanishes on the dense span of b₁.
-  have hzero : (innerSL 𝕜 h).comp (prodMulL.flip G) = 0 := by
+  have hzero : (innerSL 𝕜 h).comp ((prodMulL 𝕜).flip G) = 0 := by
     apply ContinuousLinearMap.ext_on (Submodule.dense_iff_topologicalClosure_eq_top.2 b₁.dense_span)
     rintro _ ⟨i, rfl⟩
     simpa using DFunLike.congr_fun (step i) G

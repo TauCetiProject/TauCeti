@@ -6,7 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
+public import Mathlib.LinearAlgebra.Semisimple
 
+import Mathlib.LinearAlgebra.Eigenspace.Minpoly
+import Mathlib.LinearAlgebra.Eigenspace.Semisimple
+import Mathlib.LinearAlgebra.Lagrange
 import TauCeti.LinearAlgebra.LinearMap.EqOn
 
 /-!
@@ -22,11 +26,16 @@ endomorphism may be defined by prescribing a scalar on each of them.
 
 * `Module.End.maxGenEigenspace_zero_eq_bot_of_injective`: an injective endomorphism has no
   generalized eigenvectors with eigenvalue `0`.
+* `Module.End.HasEigenvalue.of_restrict_biSup_maxGenEigenspace`: an eigenvalue of the
+  restriction of an endomorphism to the sum of its generalized eigenspaces for the scalars in a
+  set `s` is an eigenvalue of the endomorphism lying in `s`.
 * `Module.End.isInternal_maxGenEigenspace`: the generalized eigenspaces form an internal direct
   sum.
 * `Module.End.scalarOn`: the endomorphism acting on the generalized `μ`-eigenspace of `F` by a
   scalar `s μ`, with `Module.End.scalarOn_apply`, `Module.End.scalarOn_mul` and
   `Module.End.commute_scalarOn`.
+* `Module.End.IsSemisimple.scalarOn_mem_adjoin_singleton`: for a semisimple `F`, `scalarOn F s` is
+  a polynomial in `F`.
 -/
 
 public section
@@ -45,6 +54,19 @@ theorem maxGenEigenspace_zero_eq_bot_of_injective {R M : Type*} [CommRing R] [Ad
     rw [FunLike.coe_pow_eq_iterate]
     exact hF.iterate k
   exact (Submodule.mem_bot R).mpr ((injective_iff_map_eq_zero _).mp hinj v hk)
+
+/-- An eigenvalue `ν` of the restriction of `f` to the sum of its generalized eigenspaces for the
+scalars in a set `s` is an eigenvalue of `f` lying in `s`. -/
+theorem HasEigenvalue.of_restrict_biSup_maxGenEigenspace {R M : Type*} [CommRing R]
+    [AddCommGroup M] [Module R M] [IsDomain R] [IsTorsionFree R M] {f : End R M} {s : Set R}
+    {ν : R} {hf : ∀ x ∈ ⨆ μ ∈ s, f.maxGenEigenspace μ, f x ∈ ⨆ μ ∈ s, f.maxGenEigenspace μ}
+    (h : HasEigenvalue (f.restrict hf) ν) : f.HasEigenvalue ν ∧ ν ∈ s := by
+  obtain ⟨x, hx⟩ := h.exists_hasEigenvector
+  have hxf : (x : M) ∈ f.eigenspace ν := f.eigenspace_restrict_le_eigenspace hf ν ⟨x, hx.1, rfl⟩
+  have hx0 : (x : M) ≠ 0 := by simpa using hx.2
+  refine ⟨hasEigenvalue_of_hasEigenvector ⟨hxf, hx0⟩, by_contra fun hν ↦ ?_⟩
+  exact hasEigenvalue_iff.1 h <| eigenspace_restrict_eq_bot hf <|
+    (f.independent_maxGenEigenspace.disjoint_biSup hν).mono_left eigenspace_le_maxGenEigenspace
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [IsAlgClosed K]
   [FiniteDimensional K V]
@@ -96,5 +118,51 @@ theorem commute_scalarOn {F T : End K V} (hT : Commute F T) (s : K → K) :
     LinearMap.ext_of_iSup_eq_top (iSup_maxGenEigenspace_eq_top F) fun μ v hv ↦ by
       rw [mul_apply_eq_comp, mul_apply_eq_comp, scalarOn_apply F s hv,
         scalarOn_apply F s (mapsTo_maxGenEigenspace_of_comm hT μ hv), map_smul]
+
+omit [IsAlgClosed K] in
+/-- A nonzero vector in a generalized eigenspace of a semisimple endomorphism is an eigenvector,
+and its eigenvalue is a root of the minimal polynomial. -/
+private theorem IsSemisimple.hasEigenvector_and_mem_roots [DecidableEq K] {F : End K V}
+    (hF : F.IsSemisimple) {μ : K} {v : V} (hv : v ∈ F.maxGenEigenspace μ) (hv₀ : v ≠ 0) :
+    F.HasEigenvector μ v ∧ μ ∈ (minpoly K F).roots.toFinset := by
+  have hev : F.HasEigenvector μ v := hasEigenvector_iff.mpr
+    ⟨(isFinitelySemisimple_iff_isSemisimple.mpr hF).maxGenEigenspace_eq_eigenspace μ ▸ hv, hv₀⟩
+  refine ⟨hev, ?_⟩
+  rw [Multiset.mem_toFinset,
+    Polynomial.mem_roots (minpoly.ne_zero (Algebra.IsIntegral.isIntegral F))]
+  exact hasEigenvalue_iff_isRoot.mp (hasEigenvalue_of_hasEigenvector hev)
+
+/-- For a semisimple endomorphism `F`, the endomorphism `scalarOn F s` acting by the scalar `s μ` on
+each eigenspace of `F` is a polynomial in `F`. In particular each projection onto an eigenspace of
+`F` along the others is a polynomial in `F`. -/
+theorem IsSemisimple.scalarOn_mem_adjoin_singleton {F : End K V} (hF : F.IsSemisimple)
+    (s : K → K) : scalarOn F s ∈ Algebra.adjoin K {F} := by
+  classical
+  rw [Algebra.adjoin_singleton_eq_range_aeval]
+  -- the witness is the Lagrange interpolation of `s` on the eigenvalues of `F`
+  refine ⟨Lagrange.interpolate (minpoly K F).roots.toFinset id s, ?_⟩
+  refine LinearMap.ext_of_iSup_eq_top (iSup_maxGenEigenspace_eq_top F) fun μ v hv ↦ ?_
+  rcases eq_or_ne v 0 with rfl | hv₀
+  · simp
+  obtain ⟨hev, hμ⟩ := hF.hasEigenvector_and_mem_roots hv hv₀
+  rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, aeval_apply_of_hasEigenvector hev,
+    scalarOn_apply F s hv]
+  -- the nodes of the interpolation are the eigenvalues themselves, so `id μ` is `μ`
+  exact congrArg (· • v) (Lagrange.eval_interpolate_at_node (v := id) s (Set.injOn_id _) hμ)
+
+/-- A semisimple endomorphism is the sum, over its eigenvalues `α`, of `α` times the projection
+`scalarOn F (Pi.single α 1)` onto its `α`-eigenspace along the others. -/
+theorem IsSemisimple.sum_smul_scalarOn_single [DecidableEq K] {F : End K V}
+    (hF : F.IsSemisimple) :
+    ∑ α ∈ (minpoly K F).roots.toFinset, α • scalarOn F (Pi.single α 1) = F := by
+  refine LinearMap.ext_of_iSup_eq_top (iSup_maxGenEigenspace_eq_top F) fun μ v hv ↦ ?_
+  rcases eq_or_ne v 0 with rfl | hv₀
+  · simp
+  obtain ⟨hev, hμ⟩ := hF.hasEigenvector_and_mem_roots hv hv₀
+  rw [LinearMap.sum_apply, hev.apply_eq_smul]
+  simp only [LinearMap.smul_apply, scalarOn_apply F _ hv, Pi.single_apply, ite_smul, one_smul,
+    zero_smul, smul_ite, smul_zero]
+  rw [Finset.sum_ite_eq]
+  simp [hμ]
 
 end Module.End

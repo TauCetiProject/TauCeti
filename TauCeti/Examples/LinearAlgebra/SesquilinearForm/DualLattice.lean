@@ -1,0 +1,109 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.RingTheory.LaurentSeries
+public import TauCeti.LinearAlgebra.SesquilinearForm.Dual.Submodule
+
+/-!
+# Checks for duals of lattices under projection and intersection
+
+Two checks on the hypotheses of the duality statements for lattices of a sesquilinear form
+(`LinearMap.dualSubmodule`, `LinearMap.dualSubmodule_map_projectionOnto_orthogonalBilin`,
+`LinearMap.dualSubmodule_comap_subtype`).
+
+* **Skew-symmetric is not alternating in characteristic two.** Over `R = 𝔽₂⟦t⟧` with fraction
+  field `K = 𝔽₂⸨t⸩`, the form `H(x, y) = x y` on `V = K` satisfies `H(y, x) = -H(x, y)` and is
+  nondegenerate, but `H(1, 1) = 1`, so it is not alternating. The duality statements, stated for
+  every `ε`-hermitian form, apply to it; for instance the dual of the lattice `R ⊂ K` is `R`.
+* **The projection needs a nondegenerate subspace.** For the form
+  `H(x, y) = σ(x₀) y₀ - σ(x₁) y₁` on `K²` and the isotropic line `Z = K (1, 1)`, `Z ⊆ Z^⊥`, so
+  `Z` and `Z^⊥` are not complementary and there is no projection onto `Z` along `Z^⊥`.
+-/
+
+public section
+
+open LaurentSeries PowerSeries
+
+namespace TauCeti.DualLatticeExamples
+
+/-! ### A skew-symmetric form in characteristic two that is not alternating -/
+
+section CharTwo
+
+local notation "R" => PowerSeries (ZMod 2)
+local notation "K" => LaurentSeries (ZMod 2)
+
+/-- The form `H(x, y) = x y` on `𝔽₂⸨t⸩`. -/
+noncomputable abbrev mulForm : K →ₗ[K] K →ₗ[K] K := LinearMap.mul K K
+
+/-- `𝔽₂⸨t⸩` has characteristic two, since the constants `𝔽₂ → 𝔽₂⸨t⸩` are injective. -/
+local instance : CharP K 2 :=
+  charP_of_injective_ringHom (f := (HahnSeries.C : ZMod 2 →+* K)) HahnSeries.C_injective 2
+
+/-- `H(x, y) = x y` is skew-symmetric, `H(y, x) = -H(x, y)`, in the form of the duality
+statements with `ε = -1` and `σ = id`. -/
+theorem mulForm_skew (v w : K) : mulForm w v = ((-1 : ℤˣ) • RingHom.id K (mulForm v w)) := by
+  simp only [mulForm, LinearMap.mul_apply', RingHom.id_apply, Units.neg_smul, one_smul]
+  rw [CharTwo.neg_eq, mul_comm]
+
+/-- `H(x, y) = x y` is nondegenerate. -/
+theorem separatingLeft_mulForm : (mulForm : K →ₗ[K] K →ₗ[K] K).SeparatingLeft := fun x hx ↦ by
+  simpa using hx 1
+
+/-- `H(1, 1) = 1`, so `H` is not alternating. -/
+theorem not_isAlt_mulForm : ¬ (mulForm : K →ₗ[K] K →ₗ[K] K).IsAlt := fun h ↦ by
+  simpa using h 1
+
+/-- The dual of the lattice `𝔽₂⟦t⟧ ⊂ 𝔽₂⸨t⸩` for `H(x, y) = x y` is `𝔽₂⟦t⟧`. -/
+theorem dualSubmodule_one :
+    LinearMap.dualSubmodule (mulForm : K →ₗ[K] K →ₗ[K] K)
+      (fun r : R ↦ Submodule.mem_one.2 ⟨r, rfl⟩) (1 : Submodule R K) = 1 := by
+  ext x
+  rw [LinearMap.mem_dualSubmodule]
+  refine ⟨fun hx ↦ by simpa using hx 1 (Submodule.one_le.mp le_rfl), fun hx y hy ↦ ?_⟩
+  rw [mulForm, LinearMap.mul_apply']
+  simpa using Submodule.mul_mem_mul hx hy
+
+end CharTwo
+
+/-! ### An isotropic line has no orthogonal projection -/
+
+section Isotropic
+
+variable {K : Type*} [Field K] (σ : K →+* K)
+
+/-- The form `H(x, y) = σ(x₀) y₀ - σ(x₁) y₁` on `K²`, `σ`-semilinear in `x`. -/
+noncomputable def diagForm : (Fin 2 → K) →ₛₗ[σ] (Fin 2 → K) →ₗ[K] K :=
+  Matrix.toLinearMapₛₗ₂' K σ (RingHom.id K) (Matrix.diagonal ![1, -1])
+
+/-- Evaluation of `diagForm`. -/
+@[simp]
+theorem diagForm_apply (x y : Fin 2 → K) :
+    diagForm σ x y = σ (x 0) * y 0 - σ (x 1) * y 1 := by
+  simp [diagForm, Matrix.toLinearMapₛₗ₂'_apply, Fin.sum_univ_two, Matrix.diagonal, sub_eq_add_neg]
+
+/-- The isotropic line `Z = K (1, 1)` lies in its own orthogonal. -/
+theorem span_le_orthogonalBilin :
+    (K ∙ ![1, 1]) ≤ (K ∙ (![1, 1] : Fin 2 → K)).orthogonalBilin (diagForm σ) := by
+  intro y hy x hx
+  obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp hx
+  obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hy
+  simp
+
+/-- The isotropic line `Z = K (1, 1)` and its orthogonal are not complementary, so there is no
+projection onto `Z` along `Z^⊥`. -/
+theorem not_isCompl_orthogonalBilin :
+    ¬ IsCompl (K ∙ (![1, 1] : Fin 2 → K))
+      ((K ∙ (![1, 1] : Fin 2 → K)).orthogonalBilin (diagForm σ)) := fun h ↦ by
+  have h0 := h.disjoint.eq_bot_of_le (span_le_orthogonalBilin σ)
+  have : (![1, 1] : Fin 2 → K) ∈ (⊥ : Submodule K (Fin 2 → K)) :=
+    h0 ▸ Submodule.mem_span_singleton_self _
+  simpa using congrFun ((Submodule.mem_bot K).mp this) 0
+
+end Isotropic
+
+end TauCeti.DualLatticeExamples

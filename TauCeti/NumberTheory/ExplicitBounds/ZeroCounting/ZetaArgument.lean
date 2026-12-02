@@ -82,11 +82,7 @@ theorem ZetaArgumentBoundUpTo.abs_zeroCountingFunction_sub_log_sub_le {H C T : �
   have htheta :
       |riemannSiegelTheta T / π + 1 - T / (2 * π) * log (T / (2 * π * exp 1)) - 7 / 8| ≤
         1 / (π * T) := by
-    have heq :
-        riemannSiegelTheta T / π + 1 - T / (2 * π) * log (T / (2 * π * exp 1)) - 7 / 8 =
-          (riemannSiegelTheta T - (T / 2 * log (T / (2 * π * exp 1)) - π / 8)) / π := by
-      field [pi_ne_zero]
-    rw [heq, abs_div, abs_of_pos pi_pos]
+    rw [riemannSiegelTheta_div_pi_add_one_sub_sub_eq, abs_div, abs_of_pos pi_pos]
     calc
       _ ≤ 1 / T / π := div_le_div_of_nonneg_right (abs_riemannSiegelTheta_sub_le hT.1) pi_pos.le
       _ = _ := by rw [div_div, mul_comm T π]

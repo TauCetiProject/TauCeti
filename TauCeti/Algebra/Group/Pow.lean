@@ -24,6 +24,8 @@ import TauCeti.Data.Nat.Periodic.Basic
 * `TauCeti.pow_eq_pow_of_pow_succ_eq_pow`: if `a ^ (n + 1) = a ^ n` then `a ^ k = a ^ n` for all
   `k ≥ n`.
 * `TauCeti.pow_pow_eq_self_of_pow_sq_eq_self`: if `a ^ (q ^ 2) = a` then `(a ^ q) ^ q = a`.
+* `TauCeti.pow_pow_eq_self`: if `a ^ q = a`, then `a ^ q ^ k = a` for every `k : ℕ`.
+* `TauCeti.pow_eq_self_of_pow_sub_one_eq_one`: if `n ≠ 0` and `a ^ (n - 1) = 1`, then `a ^ n = a`.
 * `TauCeti.pow_eq_one_or_pow_eq_self_of_sq_eq_one`: if `x ^ 2 = 1`, every power of `x` is `1`
   or `x`.
 * `TauCeti.mul_zpow_mul_mul_zpow`: in a commutative group, integer powers of monomials
@@ -70,6 +72,16 @@ theorem pow_eq_pow_of_pow_succ_eq_pow {n : ℕ} (h : a ^ (n + 1) = a ^ n) {k : �
 elements is fixed by applying the `q`-power map twice. -/
 theorem pow_pow_eq_self_of_pow_sq_eq_self (ha : a ^ q ^ 2 = a) : (a ^ q) ^ q = a := by
   rw [← pow_mul, ← sq q, ha]
+
+/-- If `a ^ q = a`, then `a ^ q ^ k = a` for every `k : ℕ`. -/
+theorem pow_pow_eq_self (ha : a ^ q = a) (k : ℕ) : a ^ q ^ k = a := by
+  have h := Function.IsFixedPt.iterate (f := (· ^ q)) ha k
+  rwa [pow_iterate, Function.IsFixedPt] at h
+
+/-- If `n ≠ 0` and `a ^ (n - 1) = 1`, then `a ^ n = a`. -/
+theorem pow_eq_self_of_pow_sub_one_eq_one {n : ℕ} (hn : n ≠ 0) (ha : a ^ (n - 1) = 1) :
+    a ^ n = a := by
+  rw [← pow_sub_one_mul hn, ha, one_mul]
 
 /-- If `x ^ 2 = 1`, every power of `x` is `1` or `x`: the power is determined by the parity of
 the exponent. This is the monoid form, for natural exponents, of the group statement

@@ -230,6 +230,19 @@ theorem coe_zpow (φ : meromorphicGerms 𝕜 a) (n : ℤ) :
   | ofNat n => rw [Int.ofNat_eq_natCast, zpow_natCast, zpow_natCast, SubmonoidClass.coe_pow]
   | negSucc n => rw [zpow_negSucc, zpow_negSucc, coe_inv, SubmonoidClass.coe_pow]
 
+/-- Taking the germ of a pointwise integer power gives the integer power of the germ. -/
+@[simp]
+theorem mk_zpow {f : 𝕜 → 𝕜} (hf : MeromorphicAt f a) (n : ℤ) :
+    mk (f ^ n) (hf.zpow n) = mk f hf ^ n := by
+  apply Subtype.ext
+  simp only [coe_mk, coe_zpow, Germ.coe_pow]
+
+/-- An integer power of the coordinate is represented by the corresponding pointwise power. -/
+theorem coordinate_zpow_eq_mk (a : 𝕜) (n : ℤ) :
+    coordinate a ^ n =
+      mk (fun z ↦ (z - a) ^ n) (((MeromorphicAt.id a).sub (.const a a)).zpow n) :=
+  (mk_zpow ((MeromorphicAt.id a).sub (.const a a)) n).symm
+
 end meromorphicGerms
 
 end TauCeti

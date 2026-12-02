@@ -114,6 +114,11 @@ degree. -/
 theorem cyclotomic_ne_one [Nontrivial R] {n : ℕ} (hn : 0 < n) : cyclotomic n R ≠ 1 := fun h ↦ by
   simpa [h] using degree_cyclotomic_pos n R hn
 
+/-- An irreducible cyclotomic polynomial has nonzero order, since `Φ₀ = 1`. -/
+theorem ne_zero_of_irreducible_cyclotomic {n : ℕ} (h : Irreducible (cyclotomic n R)) : n ≠ 0 := by
+  rintro rfl
+  exact h.not_isUnit (cyclotomic_zero R ▸ isUnit_one)
+
 /-- `Φ_n(X + 1)` is monic. -/
 theorem monic_cyclotomic_comp_X_add_one (n : ℕ) : ((cyclotomic n R).comp (X + 1)).Monic := by
   simpa using (cyclotomic.monic n R).comp_X_add_C 1

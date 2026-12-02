@@ -479,6 +479,24 @@ theorem sectionPseudodifferentialDualCLM_comp {U : Type*} [NormedAddCommGroup U]
   ext T Φ
   simp [sectionPseudodifferentialCLM_comp hR hP hRP]
 
+/-- **Transposing a right parametrix.** If `Q : Γ(F) → Γ(E)` is a classical pseudodifferential
+operator, then every functional `T` on the bundle tests of `F` is
+`T = (T ∘ P) ∘ Q - T ∘ (P ∘ Q - 1)`. This is how a right parametrix `Q` of `P`, with `P ∘ Q - 1`
+of low order, recovers the regularity of `T` from that of its transpose `T ∘ P`. -/
+theorem eq_sectionPseudodifferentialDualCLM_comp_sub {m' m'' : ℝ}
+    {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m')
+    (hR : P ∘ₗ Q - LinearMap.id ∈ sectionClassicalPseudodifferentialOperators m'')
+    (T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] G) :
+    T = sectionPseudodifferentialDualCLM Q hQ (sectionPseudodifferentialDualCLM P hP T) -
+      sectionPseudodifferentialDualCLM _ hR T := by
+  ext Φ
+  simp only [_root_.sub_apply, sectionPseudodifferentialDualCLM_apply]
+  rw [← map_sub, ← ContinuousLinearMap.comp_apply, ← sectionPseudodifferentialCLM_comp hP hQ]
+  congr 1
+  exact BundleTest.ext fun p ↦ by simp [sectionPseudodifferentialCLM_apply]
+
 end Dual
 
 end BundleTest

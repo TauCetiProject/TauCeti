@@ -19,6 +19,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.Etale.Ramification
 import TauCeti.AlgebraicGeometry.Morphisms.LocalSpectrum
 import TauCeti.AlgebraicGeometry.Scheme.Regular.LocalRing
 import TauCeti.RingTheory.KrullDimension.Integral
+import TauCeti.RingTheory.Localization.Normal
 import TauCeti.RingTheory.RegularLocalRing.Basic
 import TauCeti.RingTheory.RegularLocalRing.Normal
 import TauCeti.RingTheory.RegularLocalRing.ProjectiveDimension
@@ -145,8 +146,7 @@ theorem exists_etale_of_finite_stalkMap_of_purityHolds (f : X ⟶ Y)
     absurd (ringKrullDim_eq_zero_of_isField h ▸ hpos) (by decide)
   have het := TauCeti.Algebra.etale_of_isUnramifiedAt_height_eq_one_of_purityHolds
     (A := Y.presheaf.stalk (f x)) (B := X.presheaf.stalk x) hA hpurity
-    (fun q _ ↦ ⟨IsLocalization.isDomain_localization q.primeCompl_le_nonZeroDivisors,
-      isIntegrallyClosed_of_isLocalization _ q.primeCompl q.primeCompl_le_nonZeroDivisors⟩)
+    (fun q _ ↦ TauCeti.forall_isDomain_and_isIntegrallyClosed_of_isIntegrallyClosed _ q)
     ((f.formallyUnramified_stalk_codimOne_iff_isUnramifiedAt x).mp hunram)
   exact (f.etaleAt_iff_stalkMap x).mpr
     ⟨RingHom.flat_algebraMap_iff.mpr inferInstance,

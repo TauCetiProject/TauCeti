@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import Mathlib.Topology.Algebra.Module.Determinant
+public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import Mathlib.Topology.Compactness.Compact
 public import Mathlib.Topology.OpenPartialHomeomorph.Constructions
 public import Mathlib.Topology.Sets.Opens
@@ -22,6 +23,7 @@ import Mathlib.Analysis.Calculus.Deriv.Abs
 import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Congr
 import Mathlib.Analysis.Calculus.FDeriv.Equiv
+import Mathlib.Analysis.Calculus.FDeriv.OfCompLeft
 import Mathlib.Topology.DiscreteSubset
 
 /-!
@@ -85,6 +87,9 @@ open set `U` and mapping it into an open set `V`, with an inverse `Ψ` different
   each other and differentiable within those sets, have invertible derivatives.
 * `TauCeti.differentiableAt_of_det_fderiv_ne_zero`: in finite dimension, a map of a space to itself
   is differentiable wherever its totalized derivative has nonzero determinant.
+* `Homeomorph.hasFDerivAt_symm_of_det_fderiv_ne_zero`: in finite dimension, the inverse of a
+  homeomorphism `e` of a space to itself has derivative `De(e⁻¹ q)⁻¹` at every point `q` where
+  `De(e⁻¹ q)` has nonzero determinant.
 * `Equiv.det_fderiv_symm_mul_det_fderiv`: for a bijection `φ` differentiable at `φ⁻¹ y` with its
   inverse differentiable at `y`, the Jacobian determinants are reciprocal,
   `det Dφ⁻¹(y) · det Dφ(φ⁻¹ y) = 1`, so `det Dφ⁻¹(y) ≠ 0` (`Equiv.det_fderiv_symm_ne_zero`).
@@ -437,6 +442,25 @@ theorem differentiableAt_of_det_fderiv_ne_zero [FiniteDimensional 𝕜 E] {f : E
   simp [ContinuousLinearMap.det, LinearMap.det_zero, Module.finrank_pos.ne'] at h
 
 end TauCeti
+
+namespace Homeomorph
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] {E : Type*}
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E]
+
+/-- **The derivative of the inverse of a homeomorphism.** In finite dimension, if the totalized
+derivative of a homeomorphism `e` of a space to itself has nonzero determinant at `e⁻¹ q`, then
+`e⁻¹` has the inverse of that derivative as its derivative at `q`. -/
+theorem hasFDerivAt_symm_of_det_fderiv_ne_zero (e : E ≃ₜ E) {q : E}
+    (h : (fderiv 𝕜 e (e.symm q)).det ≠ 0) :
+    HasFDerivAt e.symm
+      (((fderiv 𝕜 e (e.symm q)).toContinuousLinearEquivOfDetNeZero h).symm : E →L[𝕜] E) q := by
+  refine HasFDerivAt.of_local_left_inverse e.symm.continuous.continuousAt ?_
+    (Eventually.of_forall e.apply_symm_apply)
+  rw [ContinuousLinearMap.coe_toContinuousLinearEquivOfDetNeZero]
+  exact (TauCeti.differentiableAt_of_det_fderiv_ne_zero h).hasFDerivAt
+
+end Homeomorph
 
 namespace Equiv
 

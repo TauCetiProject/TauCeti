@@ -8,6 +8,8 @@ module
 public import Mathlib.InformationTheory.Hamming
 public import Mathlib.Topology.MetricSpace.Infsep
 public import Mathlib.Algebra.Group.Subgroup.Lattice
+public import Mathlib.SetTheory.Cardinal.Finite
+import TauCeti.InformationTheory.Hamming
 
 /-!
 # Minimum Hamming distance
@@ -21,7 +23,9 @@ underlying additive subgroups.
 The coordinate type is finite; the alphabets may depend on the coordinate and need not be
 finite, nor does the code. The attained minimum and its lower-bound characterization support
 parameter computations for explicit codes, while invariance under distance-preserving maps
-handles changes of coordinates.
+handles changes of coordinates. If fewer than `d(C)` coordinates lie outside a set `s`, then
+restriction to `s` is injective on `C`, so `|C|` is at most the product of the alphabet sizes
+on `s`.
 
 Use `C.hammingMinDist`, or `Set.hammingMinDist C`, for a set of words `C`.
 Its defining equation is `Set.hammingMinDist_def C`.
@@ -70,6 +74,24 @@ theorem hammingMinDist_le {x y : ∀ i, β i} (hx : x ∈ C) (hy : y ∈ C) (hxy
     hammingMinDist C ≤ hammingDist x y := by
   rw [hammingMinDist_def]
   exact Nat.sInf_le ⟨x, hx, y, hy, hxy, rfl⟩
+
+/-- If fewer than `d(C)` coordinates lie outside `s`, then two distinct words of `C` differ
+somewhere in `s`: restriction to `s` is injective on `C`. -/
+theorem injOn_restrict_of_card_sub_card_lt_hammingMinDist (C : Set (∀ i, β i)) (s : Finset ι)
+    (hs : Fintype.card ι - s.card < C.hammingMinDist) : C.InjOn s.restrict := by
+  intro x hx y hy hxy
+  by_contra hne
+  exact absurd hs (not_lt.2 ((hammingMinDist_le hx hy hne).trans
+    (TauCeti.hammingDist_le_card_sub_card_of_restrict_eq hxy)))
+
+/-- If fewer than `d(C)` coordinates lie outside `s`, then `|C| ≤ ∏_{i ∈ s} |β i|`. Only the
+alphabets at the coordinates in `s` need to be finite. -/
+theorem natCard_le_prod_of_card_sub_card_lt_hammingMinDist (C : Set (∀ i, β i)) (s : Finset ι)
+    [∀ i : s, Finite (β i)] (hs : Fintype.card ι - s.card < C.hammingMinDist) :
+    Nat.card C ≤ ∏ i : s, Nat.card (β i) :=
+  calc Nat.card C ≤ Nat.card (∀ i : s, β i) := Nat.card_le_card_of_injective _
+        (injOn_iff_injective.1 (C.injOn_restrict_of_card_sub_card_lt_hammingMinDist s hs))
+    _ = ∏ i : s, Nat.card (β i) := Nat.card_pi
 
 /-- Every code with two distinct words attains its minimum distance. -/
 theorem exists_hammingDist_eq_hammingMinDist (hC : C.Nontrivial) :

@@ -67,7 +67,7 @@ theorem jacobsthalPsi_eq_sum_jacobiSum [DecidableEq (MulChar F ℂ)] (hF : ringC
     rw [← card_pow_eq_eq_one_add_sum_filter_mulChar hn, Nat.card_eq_fintype_card,
       Fintype.card_subtype]
   have h0 : ∑ u : F, (quadraticChar F (u + a) : ℂ) = 0 := by
-    exact_mod_cast sum_quadraticChar_add hF a
+    exact_mod_cast MulChar.sum_apply_add_eq_zero_of_ne_one (quadraticChar_ne_one hF) a
   calc (jacobsthalPsi n a : ℂ)
       = ∑ u : F, (#{x : F | x ^ n = u} : ℂ) * quadraticChar F (u + a) := by
         rw [jacobsthalPsi_def, Int.cast_sum, ← sum_fiberwise univ (fun x : F ↦ x ^ n)]

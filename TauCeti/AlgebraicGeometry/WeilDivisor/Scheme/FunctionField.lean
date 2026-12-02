@@ -245,10 +245,6 @@ section GlobalSections
 variable [IsLocallyNoetherian X] (hex : ValuativeCriterion.Existence (X ↘ Spec (.of k)))
   (hdim : ∀ x : X, coheight x ≤ 1)
 
-/-- The top open of an integral scheme is nonempty. -/
-local instance nonemptyTopOpensFunctionField : Nonempty (⊤ : X.Opens) :=
-  ⟨⟨Classical.choice inferInstance, trivial⟩⟩
-
 /-- A rational function is a global section of `𝒪_X(D)` exactly when it lies in the Riemann–Roch
 space of the corresponding function-field divisor.
 

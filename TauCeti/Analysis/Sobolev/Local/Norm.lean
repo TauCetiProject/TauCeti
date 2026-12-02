@@ -312,6 +312,26 @@ theorem eLpNormWkp_clm_comp_le [CompleteSpace G] (A : F →L[ℝ] G) :
         ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun B => A.opNorm_comp_le B
       exact eNorm_le_iff_norm_le.2 hle
 
+/-- The recursive Sobolev norm of a finite-dimensional reading is bounded by the sum of the
+norms of its scalar coordinate readings, weighted by the norms of the corresponding basis
+vectors. This permits quantitative bounds on scalar readings to be combined in any finite
+basis of the target. -/
+theorem eLpNormWkp_le_sum_basis_coord {ι : Type*} [Fintype ι] [FiniteDimensional ℝ F]
+    (b : Module.Basis ι ℝ F) (hp : 1 ≤ p) :
+    eLpNormWkp p U k f ≤
+      ∑ j, ‖b j‖ₑ * eLpNormWkp p U k (LinearMap.toContinuousLinearMap (b.coord j) ∘ f) := by
+  let _ : CompleteSpace F := FiniteDimensional.completeSpace ℝ F
+  let L := fun j ↦ ContinuousLinearMap.toSpanSingleton ℝ (b j)
+  let c := fun j ↦ LinearMap.toContinuousLinearMap (b.coord j)
+  have hsum : f = ∑ j, L j ∘ c j ∘ f := by
+    funext x
+    simp [L, c, Finset.sum_apply, Module.Basis.coord_apply, b.sum_repr]
+  calc
+    _ = eLpNormWkp p U k (∑ j, L j ∘ c j ∘ f) := congrArg (eLpNormWkp p U k) hsum
+    _ ≤ ∑ j, eLpNormWkp p U k (L j ∘ c j ∘ f) := eLpNormWkp_sum_le hp
+    _ ≤ _ := Finset.sum_le_sum fun j _ ↦ (eLpNormWkp_clm_comp_le (L j)).trans_eq <| by
+      rw [eNorm_eq_nnNorm, eNorm_eq_nnNorm, ContinuousLinearMap.nnNorm_toSpanSingleton]
+
 /-- A linear isometric equivalence does not increase the `W^{k,p}` size. -/
 private theorem eLpNormWkp_linearIsometryEquiv_comp_le [CompleteSpace G] (e : F ≃ₗᵢ[ℝ] G)
     (f : ℂ → F) : eLpNormWkp p U k (fun z => e (f z)) ≤ eLpNormWkp p U k f := by

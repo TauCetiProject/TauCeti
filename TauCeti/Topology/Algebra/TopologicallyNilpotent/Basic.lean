@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Jacobson.Ideal
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
+import TauCeti.RingTheory.Jacobson.Basic
 
 /-!
 # Negation and topological nilpotence
@@ -34,7 +35,7 @@ parity `n` has.
   topologically nilpotent.
 * `Prod.isTopologicallyNilpotent_iff` : an element of a product is topologically nilpotent exactly
   when both of its components are.
-* `IsTopologicallyNilpotent.mem_jacobson_bot`, `topologicalNilradical_le_jacobson_bot` : if an
+* `IsTopologicallyNilpotent.mem_jacobson`, `topologicalNilradical_le_jacobson` : if an
   open ideal lies in the Jacobson radical (for instance, the ring is adically complete with respect
   to it), so does every topologically nilpotent element.
 * `IsTopologicallyNilpotent.isUnit_add_left` : when the topological nilradical lies in the
@@ -171,29 +172,28 @@ variable {R : Type*} [CommRing R] [TopologicalSpace R]
 /-- **Topologically nilpotent elements lie in the Jacobson radical** as soon as some open ideal
 `I` does, for instance when `R` is `I`-adically complete (`IsAdicComplete.le_jacobson`): a
 power of a topologically nilpotent element lies in `I`, and the Jacobson radical is radical. -/
-theorem IsTopologicallyNilpotent.mem_jacobson_bot {I : Ideal R} (hI : IsOpen (I : Set R))
-    (hIJ : I ≤ (⊥ : Ideal R).jacobson) {a : R} (ha : IsTopologicallyNilpotent a) :
-    a ∈ (⊥ : Ideal R).jacobson :=
-  (Ideal.isRadical_jacobson ⊥).radical_le_iff.mpr hIJ
+theorem IsTopologicallyNilpotent.mem_jacobson {I : Ideal R} (hI : IsOpen (I : Set R))
+    (hIJ : I ≤ Ring.jacobson R) {a : R} (ha : IsTopologicallyNilpotent a) :
+    a ∈ Ring.jacobson R :=
+  (Ring.isRadical_jacobson R).radical_le_iff.mpr hIJ
     (ha.exists_pow_mem_of_mem_nhds (hI.mem_nhds I.zero_mem))
 
 /-- In a linearly topologized ring, the topological nilradical lies in the Jacobson radical as soon
 as some open ideal does. -/
-theorem topologicalNilradical_le_jacobson_bot [IsLinearTopology R R] {I : Ideal R}
-    (hI : IsOpen (I : Set R)) (hIJ : I ≤ (⊥ : Ideal R).jacobson) :
-    topologicalNilradical R ≤ (⊥ : Ideal R).jacobson := fun _ ha ↦
-  (IsTopologicallyNilpotent.mem_topologicalNilradical_iff.mp ha).mem_jacobson_bot hI hIJ
+theorem topologicalNilradical_le_jacobson [IsLinearTopology R R] {I : Ideal R}
+    (hI : IsOpen (I : Set R)) (hIJ : I ≤ Ring.jacobson R) :
+    topologicalNilradical R ≤ Ring.jacobson R := fun _ ha ↦
+  (IsTopologicallyNilpotent.mem_topologicalNilradical_iff.mp ha).mem_jacobson hI hIJ
 
 /-- When the topological nilradical lies in the Jacobson radical (for instance, by
-`topologicalNilradical_le_jacobson_bot`), a unit plus a topologically nilpotent element is a unit.
+`topologicalNilradical_le_jacobson`), a unit plus a topologically nilpotent element is a unit.
 Compare `IsNilpotent.isUnit_add_left_of_commute`. -/
 theorem IsTopologicallyNilpotent.isUnit_add_left [IsLinearTopology R R]
-    (hR : topologicalNilradical R ≤ (⊥ : Ideal R).jacobson) {t u : R}
+    (hR : topologicalNilradical R ≤ Ring.jacobson R) {t u : R}
     (ht : IsTopologicallyNilpotent t) (hu : IsUnit u) : IsUnit (u + t) := by
   obtain ⟨u, rfl⟩ := hu
-  have htj : t ∈ Ring.jacobson R := by
-    simpa only [Ideal.jacobson_bot] using
-      hR (IsTopologicallyNilpotent.mem_topologicalNilradical_iff.mpr ht)
+  have htj : t ∈ Ring.jacobson R :=
+    hR (IsTopologicallyNilpotent.mem_topologicalNilradical_iff.mpr ht)
   have h := Ring.mem_jacobson_iff.mp htj ↑u⁻¹
   simpa [mul_add, mul_left_comm (u : R) t, add_comm] using u.isUnit.mul h
 

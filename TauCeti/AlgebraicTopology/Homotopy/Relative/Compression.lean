@@ -51,6 +51,8 @@ criterion also gives exactness of the homotopy sequence of a pair at `π_{n+1}(X
   relative cube compresses into `A`.
 * `TauCeti.RelHomotopyGroup.subsingleton_of_homotopyRel`: `π_{n+1}(X, A, a₀)` is trivial when
   `X` deforms into `A` relative to `A`.
+* `TauCeti.RelHomotopyGroup.subsingleton_ofSubset_of_homotopyRel`: the same for the pair of a
+  subset, at every base point in the subset.
 
 ## References
 
@@ -234,6 +236,18 @@ theorem subsingleton_of_homotopyRel {g : C(X.pair.fst, X.pair.fst)}
       map_one_left y := by simp
       prop' t y hy := by
         simpa using H.eq_fst t (RelGenLoop.mapsTo_prodBoundary p.property hy) }
+
+/-- `TauCeti.RelHomotopyGroup.subsingleton_of_homotopyRel` for the pair `(Y, A)` of a subset: if the
+identity of `Y` is homotopic, relative to `A`, to a map with values in `A`, then `π_{n+1}(Y, A, a)`
+is trivial for every `a ∈ A`. -/
+theorem subsingleton_ofSubset_of_homotopyRel {Y : TopCat.{u}} {A : Set Y} {g : C(Y, Y)}
+    (H : (ContinuousMap.id Y).HomotopyRel g A) (hg : ∀ x, g x ∈ A) (a : A) :
+    Subsingleton (RelHomotopyGroup N ⟨TopPair.ofSubset A, a⟩) := by
+  refine subsingleton_of_homotopyRel (g := g) ?_ fun x ↦ ?_
+  · rw [TopPair.range_ofSubset_map]
+    exact H
+  · rw [TopPair.range_ofSubset_map]
+    exact hg x
 
 end RelHomotopyGroup
 

@@ -24,7 +24,7 @@ connected the empty action drops out of the essential image, and it has to: the 
 fibrewise pretransitive, while `TauCeti.ConnectedCoveringSpace` carries `ConnectedSpace` and so
 has a nonempty total space. Transitivity is therefore exactly the extra condition that makes
 monodromy an equivalence onto the actions, which is proved in
-`TauCeti.AlgebraicTopology.UniversalCover.Classification.MonodromyEquivalence`.
+`TauCeti.AlgebraicTopology.UniversalCover.Classification.Monodromy.Equivalence`.
 
 ## Main declarations
 

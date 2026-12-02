@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.DecompositionRestrict
 public import TauCeti.NumberTheory.ClassFieldTheory.Formation.AbsoluteArtinMap
 public import TauCeti.NumberTheory.ClassFieldTheory.UnitsLayer
 public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization
@@ -41,11 +42,15 @@ This is the common construction behind the nonarchimedean local Artin map
 * `TauCeti.ClassFieldTheory.ClassFormation.absoluteArtinMap_eq_of_mk_eq_fieldArtinMap`: a
   representative of `F.fieldArtinMap x` restricts to a representative of the absolute Artin symbol
   of `x`.
+* `TauCeti.ClassFieldTheory.decompositionRestrict_ofMul` compares `decompositionRestrict` with
+  `NormalLayer.abelianizationRestrict` and `layerGalEquiv`.
 -/
 
 public noncomputable section
 
-namespace TauCeti.ClassFieldTheory.ClassFormation
+namespace TauCeti.ClassFieldTheory
+
+namespace ClassFormation
 
 variable {K : Type} [Field K] (F : ClassFormation (unitsFormation K))
 
@@ -88,4 +93,30 @@ theorem absoluteArtinMap_eq_of_mk_eq_fieldArtinMap (x : Kˣ) (σ : Field.absolut
     ← ContinuousMulEquiv.topologicalAbelianizationCongr_symm,
     ContinuousMulEquiv.apply_symm_apply, ofMul_toMul]
 
-end TauCeti.ClassFieldTheory.ClassFormation
+end ClassFormation
+
+section Finite
+
+variable {F : Type} {E : Type*} [Field F] [Field E] [Algebra F E]
+  [FiniteDimensional F E] [IsGalois F E]
+
+/-- The additive form of `decompositionRestrict` for a finite Galois extension is the
+restriction of its normal layer, transported along the separable-closure and layer Galois
+equivalences. -/
+theorem decompositionRestrict_ofMul (ι : E →ₐ[F] SeparableClosure F)
+    (x : Field.absoluteGaloisGroupAbelianization F) :
+    MonoidHom.toAdditive (decompositionRestrict F F E) (.ofMul x) =
+      MulEquiv.toAdditive (layerGalEquiv ι).abelianizationCongr
+        (NormalLayer.abelianizationRestrict (fixingOpenNormalSubgroup F E)
+          (.ofMul ((absoluteGaloisGroupRestrictEquiv F).topologicalAbelianizationCongr x))) := by
+  obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective x
+  have hg : absoluteGaloisGroupRestrictEquiv F g ∈
+      (NormalLayer.ofOpenNormal (fixingOpenNormalSubgroup F E)).ground := by simp
+  rw [ContinuousMulEquiv.topologicalAbelianizationCongr_mk,
+    NormalLayer.abelianizationRestrict_mk _ ⟨_, hg⟩]
+  simp only [MonoidHom.toAdditive_apply_apply, toMul_ofMul,
+    decompositionRestrict_mk_eq_restrictNormalHom_separableClosure ι,
+    MulEquiv.toAdditive_apply_apply, Group.abelianizationCongr_of, layerGalEquiv_mk]
+
+end Finite
+end TauCeti.ClassFieldTheory

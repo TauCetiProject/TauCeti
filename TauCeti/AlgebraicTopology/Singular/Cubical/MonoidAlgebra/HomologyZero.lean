@@ -34,7 +34,8 @@ structure. `loopHomologyZeroAlgEquiv` identifies it with the group algebra, and
 with the homology operations. The projection `loopZeroChainToGroupAlgebra` of zero chains is
 surjective, and its kernel is exactly the boundaries (`loopZeroChainToGroupAlgebra_eq_zero_iff`).
 When the fundamental group is trivial, every zero chain of augmentation zero is a boundary
-(`loopZeroChain_mem_range_boundary_of_augment_eq_zero`).
+(`loopZeroChain_mem_range_boundary_of_augment_eq_zero`), and the zeroth homology is free of rank
+one on the unit (`bijective_smul_one_loopHomologyZero`).
 This supplies the algebraic bridge from loop chains to classical
 local coefficients. References: W. S. Massey, *Singular Homology Theory*,
 Chapter VII; Barraud--Damian--Humilière--Oancea, *Floer homology with DG coefficients*, §2.2,
@@ -85,6 +86,15 @@ def loopZeroChainToGroupAlgebra :
   (loopHomologyZeroIso X x R).hom.hom.comp (loopHomologyZeroπ X x R)
 
 variable {X x R}
+
+/-- The class of a zero chain is its class in the homology of the normalized cubical chain
+complex, through the identification `cycles₀Iso` of the zero cycles with the zero chains. -/
+theorem loopHomologyZeroπ_apply (a : NormalizedCubicalChain (MooreLoopSpace X x) R 0) :
+    loopHomologyZeroπ X x R a =
+      (((normalizedCubicalChainComplex R).obj (TopCat.of (MooreLoopSpace X x))).homologyπ 0).hom
+        (((normalizedCubicalChainComplex R).obj (TopCat.of (MooreLoopSpace X x))).cycles₀Iso.inv
+          a) :=
+  (rfl)
 
 /-- The isomorphism on homology agrees with the zero-chain group-algebra projection. -/
 @[simp]
@@ -363,6 +373,21 @@ theorem loopHomologyZeroπ_one :
     loopHomologyZeroπ X x R (NormalizedCubicalChain.one (MooreLoopSpace X x) R) = 1 := by
   apply (loopHomologyZeroAlgEquiv X x R).injective
   rw [map_one, loopHomologyZeroAlgEquiv_π, loopZeroChainToGroupAlgebra_one]
+
+/-- **`H₀` of the Moore loops is free of rank one on the unit when the fundamental group is
+trivial**: if `π₁(X, x)` is trivial, for instance if `X` is simply connected, `r ↦ r • 1` is a
+bijection `R ≃ H₀(Ω_x X; R)`. -/
+theorem bijective_smul_one_loopHomologyZero [Subsingleton (FundamentalGroup X x)] :
+    Function.Bijective fun r : R ↦ r • (1 : loopHomologyZero X x R) := by
+  -- `H₀(ΩX; R) ≃ R[π₁(X, x)] ≃ R`, sending the unit to `1`.
+  let e := (loopHomologyZeroAlgEquiv X x R).toLinearEquiv ≪≫ₗ
+    MonoidAlgebra.uniqueLinearEquiv R (FundamentalGroup X x)
+  have he : (fun r : R ↦ r • (1 : loopHomologyZero X x R)) = e.symm := by
+    ext r
+    rw [LinearEquiv.eq_symm_apply, map_smul]
+    simp [e, MonoidAlgebra.one_def]
+  rw [he]
+  exact e.symm.bijective
 
 variable {Y : Type u} [TopologicalSpace Y] {y : Y}
 

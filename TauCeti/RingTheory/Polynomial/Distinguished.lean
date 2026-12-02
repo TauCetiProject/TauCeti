@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Algebra.Polynomial.Coeff
 public import Mathlib.Data.Nat.Multiplicity
+public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.Polynomial.Eisenstein.Distinguished
 import Mathlib.RingTheory.IntegralClosure.GoingDown
+import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 
 /-!
 # The polynomial `(1 + X) ^ n - 1`
@@ -38,6 +40,8 @@ polynomials at `I` are closed under finite products, including the empty product
   to `n` (at `n = 0` the polynomial is `0`, whose `natDegree` is `0` by convention).
 * `TauCeti.Polynomial.isDistinguishedAt_one_add_X_pow_sub_one`: `(1 + X) ^ (p ^ m) - 1` is
   distinguished at every ideal containing `p`.
+* `TauCeti.Polynomial.isDistinguishedAt_X_sub_C`: `X - a` is distinguished at every ideal
+  containing `a`.
 * `Polynomial.IsDistinguishedAt.natCast_dvd_pow_of_aeval_eq_zero`: a root `t` of a polynomial `F`
   distinguished at `I`, with `I ^ e ⊆ (p)`, satisfies `p ∣ t ^ (deg F * e)`.
 * `Polynomial.IsDistinguishedAt.of_dvd`: a monic divisor of a polynomial distinguished at a radical
@@ -45,6 +49,9 @@ polynomials at `I` are closed under finite products, including the empty product
 * `Polynomial.isDistinguishedAt_one`, `Polynomial.IsDistinguishedAt.pow`,
   `Polynomial.isDistinguishedAt_prod`: `1`, powers and finite products of distinguished
   polynomials are distinguished.
+* `Polynomial.coeff_mem_maximalIdeal_of_map_residue_eq_X_pow`,
+  `Polynomial.IsDistinguishedAt.of_monic_of_map_residue_eq_X_pow`: over a local ring, a monic
+  polynomial reducing to `X ^ natDegree` is distinguished at the maximal ideal.
 -/
 
 public section
@@ -94,6 +101,14 @@ theorem isDistinguishedAt_one_add_X_pow_sub_one {p : ℕ} (hp : p.Prime) {I : Id
   · rw [coeff_sub, coeff_one_add_X_pow, coeff_one, ite_eq_right hk0.ne', sub_zero]
     exact I.mem_of_dvd (Nat.cast_dvd_cast (hp.dvd_choose_pow hk0.ne' hk.ne)) hI
 
+/-- `X - a` is distinguished at every ideal containing `a`. -/
+theorem isDistinguishedAt_X_sub_C {I : Ideal R} {a : R} (ha : a ∈ I) :
+    (X - C a).IsDistinguishedAt I where
+  mem {n} hn := by
+    obtain rfl : n = 0 := by have := natDegree_X_sub_C_le a; omega
+    simpa using ha
+  monic := monic_X_sub_C a
+
 end Polynomial
 
 end TauCeti
@@ -118,6 +133,27 @@ theorem isDistinguishedAt_prod {ι : Type*} {s : Finset ι} {f : ι → R[X]}
     (hf : ∀ i ∈ s, (f i).IsDistinguishedAt I) : (∏ i ∈ s, f i).IsDistinguishedAt I :=
   Finset.prod_induction f (·.IsDistinguishedAt I) (fun _ _ ↦ IsDistinguishedAt.mul)
     isDistinguishedAt_one hf
+
+section IsLocalRing
+
+open IsLocalRing
+
+variable [IsLocalRing R] {p : R[X]}
+
+/-- Over a local ring, every coefficient below `n` of a polynomial reducing to `X ^ n` lies in the
+maximal ideal. -/
+theorem coeff_mem_maximalIdeal_of_map_residue_eq_X_pow {n i : ℕ}
+    (hp : p.map (residue R) = X ^ n) (hi : i < n) : p.coeff i ∈ maximalIdeal R := by
+  rw [← residue_eq_zero_iff, ← coeff_map, hp, coeff_X_pow]
+  simp [hi.ne]
+
+/-- Over a local ring, a monic polynomial reducing to `X ^ natDegree` is distinguished at the
+maximal ideal. This is the converse of Mathlib's `Polynomial.IsDistinguishedAt.map_eq_X_pow`. -/
+theorem IsDistinguishedAt.of_monic_of_map_residue_eq_X_pow (hm : p.Monic)
+    (hp : p.map (residue R) = X ^ p.natDegree) : p.IsDistinguishedAt (maximalIdeal R) :=
+  ⟨⟨fun hi ↦ coeff_mem_maximalIdeal_of_map_residue_eq_X_pow hp hi⟩, hm⟩
+
+end IsLocalRing
 
 end Polynomial
 

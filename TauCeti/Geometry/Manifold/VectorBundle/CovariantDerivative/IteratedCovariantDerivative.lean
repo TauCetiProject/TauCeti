@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DifferentialOperator.PrincipalSymbol.Section
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ContinuousMultilinearMap
 public import TauCeti.Topology.Algebra.Module.FiniteDimension
+public import Mathlib.LinearAlgebra.Matrix.Permanent
 import TauCeti.Geometry.Manifold.VectorBundle.ContinuousMultilinearMap.LocalFrame
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
@@ -41,7 +42,13 @@ bundle maps `A_j`. This file proves the facts about `∇ʲ` that such an expansi
 * its principal symbol is the `j`-th tensor power of the covector,
   `σ(∇ʲ)(ξ) v = ξ ⊗ ⋯ ⊗ ξ ⊗ v`, the multilinear map `(u₁, …, u_j) ↦ ξ(u₁) ⋯ ξ(u_j) v`
   (`CovariantDerivative.sectionPrincipalSymbol_iteratedCovariantDerivativeLinearMap`). In
-  particular it does not depend on the connections.
+  particular it does not depend on the connections;
+* its commutator symbol is the symmetric product of the covectors,
+  `[⋯[∇ʲ, ξ₁], …, ξ_j] v = ∑_τ ξ_{τ 1} ⊗ ⋯ ⊗ ξ_{τ j} ⊗ v`, whose value at `(u₁, …, u_j)` is the
+  permanent of the matrix `(ξᵢ(u_k))` times `v`
+  (`CovariantDerivative.sectionCommutatorSymbol_iteratedCovariantDerivativeLinearMap`). On the
+  diagonal `ξ₁ = ⋯ = ξ_j` it is `j!` times the principal symbol, and by polarization this
+  determines it.
 
 ## Main definitions
 
@@ -290,6 +297,16 @@ theorem iteratedCovariantDerivativeLinearMap_mem_differentialOperators (j : ℕ)
     exact differentialOperators_mono (add_comm 1 j).le (comp_mem_differentialOperators
       (totalCovariantDerivativeLinearMap_mem_differentialOperators_one covT cov j) ih)
 
+/-- The `n`-fold commutators of `∇ʲ` with multiplication by functions vanish for `n > j`. -/
+theorem list_prod_smulCommutator_iteratedCovariantDerivativeLinearMap_eq_zero {j n : ℕ}
+    (hjn : j < n) (f : Fin n → C^∞⟮I, M; ℝ⟯) :
+    (List.ofFn fun i ↦ smulCommutator ℝ (f i)).prod
+      (iteratedCovariantDerivativeLinearMap covT cov j) = 0 := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt hjn
+  exact mem_differentialOperators_iff_forall_list_prod.1 (differentialOperators_mono
+    (Nat.le_add_right j k) (iteratedCovariantDerivativeLinearMap_mem_differentialOperators
+      covT cov j)) f
+
 /-! ### Principal symbols -/
 
 variable [FiniteDimensional ℝ F] {x : M}
@@ -348,6 +365,59 @@ theorem sectionPrincipalSymbol_iteratedCovariantDerivativeLinearMap_apply
       iteratedCovariantDerivativeLinearMap_mem_differentialOperators covT cov j⟩ ξ v u =
       (∏ i, ξ (u i)) • v := by
   simp [sectionPrincipalSymbol_iteratedCovariantDerivativeLinearMap]
+
+/-- **The commutator symbol of the `j`-th covariant derivative** is the symmetric product of the
+covectors: `[⋯[∇ʲ, ξ₁], …, ξ_j] v = ∑_τ ξ_{τ 1} ⊗ ⋯ ⊗ ξ_{τ j} ⊗ v`, evaluated as the permanent of
+the matrix `(ξᵢ(u_k))` times `v`. Like the principal symbol, it does not depend on the connections.
+-/
+@[simp]
+theorem sectionCommutatorSymbol_iteratedCovariantDerivativeLinearMap_apply
+    (hx : I.IsInteriorPoint x) (j : ℕ) (ξ : Fin j → TangentSpace I x →L[ℝ] ℝ) (v : V x)
+    (u : Fin j → TangentSpace I x) :
+    sectionCommutatorSymbol I hx ⟨iteratedCovariantDerivativeLinearMap covT cov j,
+      iteratedCovariantDerivativeLinearMap_mem_differentialOperators covT cov j⟩ ξ v u =
+      (Matrix.of fun i k ↦ ξ i (u k)).permanent • v := by
+  -- Both sides are symmetric multilinear maps of `ξ` which on the diagonal are `j!` times the
+  -- principal symbol, so they agree by polarization.
+  let ev : (V x →ₗ[ℝ] ContinuousMultilinearMap ℝ (fun _ : Fin j ↦ TangentSpace I x) (V x)) →ₗ[ℝ]
+      V x :=
+    (ContinuousMultilinearMap.apply ℝ (fun _ : Fin j ↦ TangentSpace I x) (V x) u).toLinearMap ∘ₗ
+      LinearMap.applyₗ v
+  -- Evaluation of covectors at `u k`.
+  let evu (k : Fin j) : (TangentSpace I x →L[ℝ] ℝ) →ₗ[ℝ] ℝ :=
+    (ContinuousLinearMap.applyₗ ℝ (RingHom.id ℝ) (u k)).toLinearMap
+  let R : MultilinearMap (RingHom.id ℝ) (fun _ : Fin j ↦ TangentSpace I x →L[ℝ] ℝ) (V x) :=
+    ∑ τ : Equiv.Perm (Fin j),
+      (((MultilinearMap.mkPiAlgebra ℝ (Fin j) ℝ).compLinearMap evu).domDomCongr τ).smulRight v
+  have hR (η : Fin j → TangentSpace I x →L[ℝ] ℝ) :
+      R η = (Matrix.of fun i k ↦ η i (u k)).permanent • v := by
+    simp [R, evu, Matrix.permanent, Finset.sum_smul]
+  have h := compMultilinearMap_sectionCommutatorSymbol_eq_of_apply_const hx
+    ⟨iteratedCovariantDerivativeLinearMap covT cov j,
+      iteratedCovariantDerivativeLinearMap_mem_differentialOperators covT cov j⟩ ev R
+    (fun η τ ↦ ?_) fun η ↦ ?_
+  · simpa [ev, hR] using congr($h ξ)
+  · have hM : (Matrix.of fun i k ↦ (η ∘ τ) i (u k)) =
+        (Matrix.of fun i k ↦ η i (u k)).submatrix τ id := by
+      ext
+      simp
+    simp only [hR, hM, Matrix.permanent_permute_cols]
+  · have hperm : (Matrix.of fun _ k ↦ η (u k) : Matrix (Fin j) (Fin j) ℝ).permanent =
+        (j.factorial : ℝ) * ∏ k, η (u k) := by
+      simp [Matrix.permanent, Fintype.card_perm]
+    simp [ev, hR, hperm, mul_smul]
+
+/-- **The commutator symbol of the `j`-th covariant derivative** is the symmetric product of the
+covectors: `[⋯[∇ʲ, ξ₁], …, ξ_j] v = ∑_τ ξ_{τ 1} ⊗ ⋯ ⊗ ξ_{τ j} ⊗ v`, the sum over the permutations
+`τ` of the multilinear maps `(u₁, …, u_j) ↦ ξ_{τ 1}(u₁) ⋯ ξ_{τ j}(u_j) v`. -/
+theorem sectionCommutatorSymbol_iteratedCovariantDerivativeLinearMap (hx : I.IsInteriorPoint x)
+    (j : ℕ) (ξ : Fin j → TangentSpace I x →L[ℝ] ℝ) (v : V x) :
+    sectionCommutatorSymbol I hx ⟨iteratedCovariantDerivativeLinearMap covT cov j,
+      iteratedCovariantDerivativeLinearMap_mem_differentialOperators covT cov j⟩ ξ v =
+      ∑ τ : Equiv.Perm (Fin j),
+        (ContinuousMultilinearMap.mkPiRing ℝ (Fin j) v).compContinuousLinearMap (ξ ∘ τ) := by
+  ext u
+  simp [Matrix.permanent, Finset.sum_smul]
 
 end Smooth
 

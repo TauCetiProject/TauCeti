@@ -14,6 +14,7 @@ import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Order.BigOperators.Ring.Multiset
 import TauCeti.Algebra.Polynomial.QuadraticDiscriminant
 import TauCeti.Algebra.Polynomial.Reverse
+import TauCeti.Data.Nat.Choose.Cast
 import TauCeti.FieldTheory.RealClosure.AbstractRolle
 import TauCeti.FieldTheory.RealClosure.Basic
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
@@ -30,6 +31,8 @@ corresponding elementary symmetric mean, so that `S_0 = 1`, `S_1` is the arithme
 * **Newton's inequalities** `S_k S_{k+2} ≤ S_{k+1}²`, for every `s` and every `k`
   (`Multiset.esymm_div_choose_mul_esymm_div_choose_le_sq`). No sign condition is needed. For
   `k + 2 > n` the left side vanishes.
+* **Strict unnormalized Newton inequality** `σ_k σ_{k+2} < σ_{k+1}²` when `σ_{k+1} ≠ 0`
+  (`Multiset.esymm_mul_esymm_lt_sq_of_ne_zero`).
 * **Maclaurin's inequalities** `S_l^k ≤ S_k^l` for `k ≤ l`, when `σ_1, …, σ_l > 0`
   (`Multiset.esymm_div_choose_pow_le_pow`). For the vector of values of `s` this positivity
   hypothesis says that the vector lies in the cone `Γ_l = {λ | σ_1(λ) > 0, …, σ_l(λ) > 0}` of the
@@ -207,6 +210,34 @@ theorem esymm_div_choose_mul_esymm_div_choose_le_sq (k : ℕ) :
     exact hι.le_iff_le.mp h
   · rw [esymm_of_card_lt hk, zero_div, mul_zero]
     positivity
+
+/-- **Strict unnormalized Newton inequality** when the middle elementary symmetric value is
+nonzero. Strictness comes from the strict log-concavity of the binomial coefficients. -/
+theorem esymm_mul_esymm_lt_sq_of_ne_zero {j : ℕ} (hmid : s.esymm (j + 1) ≠ 0) :
+    s.esymm j * s.esymm (j + 2) < s.esymm (j + 1) ^ 2 := by
+  by_cases hj : j + 2 ≤ card s
+  · let a : K := (card s).choose j
+    let b : K := (card s).choose (j + 1)
+    let c : K := (card s).choose (j + 2)
+    have ha : 0 < a := by
+      dsimp only [a]
+      exact_mod_cast Nat.choose_pos (by omega : j ≤ card s)
+    have hb : 0 < b := by
+      dsimp only [b]
+      exact_mod_cast Nat.choose_pos (by omega : j + 1 ≤ card s)
+    have hc : 0 < c := by
+      dsimp only [c]
+      exact_mod_cast Nat.choose_pos hj
+    have hnew := s.esymm_div_choose_mul_esymm_div_choose_le_sq j
+    simp only [div_mul_div_comm, div_pow] at hnew
+    have hab : a * c < b ^ 2 := Nat.cast_choose_mul_choose_lt_sq (by omega)
+    apply (mul_lt_mul_iff_of_pos_right (sq_pos_of_pos hb)).mp
+    calc
+      _ ≤ s.esymm (j + 1) ^ 2 * (a * c) :=
+        (div_le_div_iff₀ (mul_pos ha hc) (sq_pos_of_pos hb)).mp hnew
+      _ < _ := mul_lt_mul_of_pos_left hab (sq_pos_of_ne_zero hmid)
+  · rw [esymm_of_card_lt (not_le.mp hj), mul_zero]
+    exact sq_pos_of_ne_zero hmid
 
 /-- If `σ_j(s) > 0`, then the elementary symmetric mean `S_j = σ_j(s) / binom(card s, j)` is
 positive. In particular `S_1, …, S_l` are positive on the cone `σ_1, …, σ_l > 0`. -/

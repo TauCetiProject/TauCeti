@@ -92,12 +92,13 @@ theorem lineDerivOp_apply (φ : 𝓓(Ω, F)) (v x : E) : ∂_{v} φ x = lineDeri
 /-- The derivative of the restriction `t ↦ ψ (y + t • e)` of a test function to a line is the
 directional derivative of `ψ` along the line. This holds at every smoothness `n` and for every
 codomain, with both sides `0` when the restriction `s ↦ ψ (y + s • e)` is not differentiable at
-`t`. -/
-@[simp]
+`t`. This is not a simp lemma, since `lineTestFunction_apply` rewrites its left-hand side: `simp`
+only exposes the derivative `deriv (fun s => ψ (y + s • e)) t` of the line restriction, and
+`TauCeti.deriv_comp_add_smul_eq_lineDeriv` must then be supplied explicitly, as in
+`simp [TauCeti.deriv_comp_add_smul_eq_lineDeriv]`. -/
 theorem deriv_lineTestFunction {n : ℕ∞} (ψ : 𝓓^{n}(Ω, F)) (y e : E) (he : e ≠ 0) (t : ℝ) :
     deriv (ψ.lineTestFunction y e he) t = lineDeriv ℝ ψ (y + t • e) e := by
-  rw [show ⇑(ψ.lineTestFunction y e he) = fun s : ℝ => ψ (y + s • e) from
-    funext (lineTestFunction_apply ψ y e he)]
+  rw [lineTestFunction_apply]
   exact TauCeti.deriv_comp_add_smul_eq_lineDeriv (ψ : E → F) y e t
 
 /-- The directional derivative of a test function is its Fréchet derivative applied to the

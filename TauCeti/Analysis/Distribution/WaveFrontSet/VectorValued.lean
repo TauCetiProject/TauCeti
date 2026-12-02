@@ -48,6 +48,8 @@ such a sum is contained in that of `T`
   it is closed in `Ω × (E \ {0})` for finite-dimensional `F`, and conic.
 * `Distribution.sum_mapCLM_toSpanSingleton_coord`: `T` is the sum of its frame components times the
   basis vectors.
+* `Distribution.mapCLM_coord_sum_mapCLM_toSpanSingleton`: conversely, the frame components of
+  `∑ᵢ bᵢ uᵢ` are the `u i`.
 * `Distribution.fst_image_vectorWaveFrontSet`: for finite-dimensional `F`, its projection to the
   positions is the singular support, which is therefore the union of the singular supports of the
   frame components (`Distribution.singularSupport_eq_iUnion_basis`).
@@ -298,6 +300,18 @@ theorem sum_mapCLM_toSpanSingleton_coord [Fintype ι] (b : Module.Basis ι ℂ F
       (mapCLM ((b.coord i).toContinuousLinearMap.restrictScalars ℝ) T) = T := by
   ext φ
   simp
+
+omit [FiniteDimensional ℝ E] in
+/-- **Assembling frame components.** For a basis `b` of `F` and distributions `u i`, the frame
+components `bⱼ* ∘ T` of `T = ∑ᵢ bᵢ uᵢ` are the `u j`. -/
+theorem mapCLM_coord_sum_mapCLM_toSpanSingleton [Fintype ι] (b : Module.Basis ι ℂ F)
+    (u : ι → 𝓓'(Ω, ℂ)) (j : ι) :
+    mapCLM ((b.coord j).toContinuousLinearMap.restrictScalars ℝ)
+      (∑ i, mapCLM ((ContinuousLinearMap.toSpanSingleton ℂ (b i)).restrictScalars ℝ) (u i)) =
+      u j := by
+  ext φ
+  classical
+  simp [Finsupp.single_apply]
 
 /-- **Independence of the frame.** For every basis `b` of `F`, the wave front set of `T` is the
 union of the wave front sets of the frame components `bᵢ* ∘ T`. -/

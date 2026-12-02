@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.RegularValue
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Complete
 public import TauCeti.Geometry.Symplectic.Manifold.Opens
 import TauCeti.Topology.ConnectedComponents
+import TauCeti.Topology.Connected.LevelSet
 
 /-!
 # Commuting Hamiltonian flows are complete near a compact component of a level
@@ -211,13 +212,13 @@ theorem mem_flowDomain_and_flowOf_mem_connectedComponentIn_of_isCompact [T2Space
     (hσ.contMDiff_hamiltonianVectorField (n := 1) (by simp) (hFi i)) hγM t]
   -- The curve stays in the level of `y`, since every `F_j` is a first integral of `F_i`; being
   -- connected, it stays in the component of `y` in that level, which is `L`.
-  have hlev : range (fun s ↦ (γ s : M)) ⊆ F ⁻¹' {F x} := by
+  have hlev : range (fun s ↦ (γ s : M)) ⊆ F ⁻¹' {F y} := by
     rintro _ ⟨s, rfl⟩
     refine funext fun j ↦ ?_
-    rw [← (connectedComponentIn_subset _ _ hy : F y = F x), ← hγ0']
+    rw [← hγ0']
     exact (isFirstIntegral_iff.2 fun z ↦ hcomm j i z).apply_eq_of_isMIntegralCurve hγM
       (fun s ↦ ((hFi j).mdifferentiable (by simp)) _) 0 s
-  rw [connectedComponentIn_eq hy]
+  rw [← connectedComponentIn_preimage_singleton_eq hy]
   exact (isPreconnected_range hγM.continuous).subset_connectedComponentIn ⟨0, hγ0'⟩ hlev
     (mem_range_self t)
 

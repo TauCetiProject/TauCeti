@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.UniversalCover.Circle.FundamentalGroup
 public import TauCeti.Analysis.Complex.RootsOfUnity.Circle
+public import TauCeti.Geometry.Sphere.Circle
 public import TauCeti.Topology.Homotopy.HomotopyGroup.Basic
 public import TauCeti.Topology.Homotopy.SerreFibration.Basic
 public import TauCeti.Topology.Homotopy.SerreFibration.Exact
@@ -41,10 +42,14 @@ map is `2ℤ`: the integers whose lift closes up.
 ## Main definitions
 
 * `Circle.powCover n`: the map `z ↦ zⁿ` of the circle, as a morphism of `TopCat`.
+* `Circle.powCoverSphere n`: the same map with values in the unit circle of `ℝ²`, the base of the
+  Serre spectral sequence of a fibration over a sphere.
+* `Circle.powCoverFiberPointEquiv e`: `ℤ/n ≃ F`, `j ↦ e · e^{2πij/n}`.
 * `Circle.powCoverFiberEquiv e`: `ℤ/n ≃ π₀(F)`, `j ↦ [e · e^{2πij/n}]`.
 
 ## Main results
 
+* `Circle.natCard_preimage_powCover`: the fibres have `n` points.
 * `Circle.fibrationBoundary_powCover`: the boundary map is reduction modulo `n` of the degree.
 * `Circle.fibrationBoundary_powCover_eq_const_iff`: its kernel is `nℤ`.
 * `Circle.mem_range_homotopyGroupMap_powCover_iff`: the image of `π₁(S¹, e) → π₁(S¹, b)` is
@@ -84,13 +89,71 @@ theorem hom_powCover : (powCover n).hom = ⟨(· ^ n), continuous_pow n⟩ :=
 theorem mem_serreFibrations_powCover [NeZero n] : TauCeti.TopCat.serreFibrations (powCover n) :=
   IsCoveringMap.mem_serreFibrations (isQuotientCoveringMap_npow n).isCoveringMap
 
+variable (n) in
+/-- The power map `z ↦ zⁿ` of the circle, with values in the unit circle of `ℝ²`, the base of the
+Serre spectral sequence of a fibration over a sphere. For `n ≠ 0` it is an `n`-fold covering
+(`Circle.isCoveringMap_powCoverSphere`). -/
+def powCoverSphere :
+    TopCat.of Circle ⟶ TopCat.of (Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) :=
+  powCover n ≫ TopCat.ofHom (TauCeti.EuclideanSpace.sphereHomeomorphCircle.symm : C(Circle, _))
+
+variable (n) in
+@[simp]
+theorem powCoverSphere_apply (z : Circle) :
+    powCoverSphere n z = TauCeti.EuclideanSpace.sphereHomeomorphCircle.symm (z ^ n) := by
+  simp [powCoverSphere]
+
+variable (n) in
+/-- For `n ≠ 0`, the power map `z ↦ zⁿ` to the unit circle of `ℝ²` is a covering map. -/
+theorem isCoveringMap_powCoverSphere [NeZero n] : IsCoveringMap (powCoverSphere n) := by
+  convert (isQuotientCoveringMap_npow n).isCoveringMap.homeomorph_comp
+    TauCeti.EuclideanSpace.sphereHomeomorphCircle.symm using 1
+  exact funext (powCoverSphere_apply n)
+
+variable (n) in
+/-- For `n ≠ 0`, the power map `z ↦ zⁿ` to the unit circle of `ℝ²` is a Serre fibration. -/
+theorem mem_serreFibrations_powCoverSphere [NeZero n] :
+    TauCeti.TopCat.serreFibrations (powCoverSphere n) :=
+  IsCoveringMap.mem_serreFibrations (isCoveringMap_powCoverSphere n)
+
+/-- For `n ≠ 0`, the fibres of `z ↦ zⁿ` with values in the unit circle of `ℝ²` are discrete, as
+fibres of a covering map. -/
+instance [NeZero n] (x : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) :
+    DiscreteTopology (powCoverSphere n ⁻¹' {x}) :=
+  (isCoveringMap_powCoverSphere n x).discreteTopology_fiber
+
 variable {b : Circle}
 
 /-- A point of the fibre of `z ↦ zⁿ` over `b` is an `n`-th root of `b`. -/
 theorem coe_fiber_pow (e : (powCover n).fiber b) : (e : Circle) ^ n = b := by
   simpa using e.property
 
+/-- A point of the fibre of `z ↦ zⁿ` with values in the unit circle of `ℝ²` over `x` is an `n`-th
+root of the point of `Circle` corresponding to `x`. -/
+theorem pow_eq_of_mem_preimage_powCoverSphere {x : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1}
+    {z : Circle} (hz : z ∈ powCoverSphere n ⁻¹' {x}) :
+    z ^ n = TauCeti.EuclideanSpace.sphereHomeomorphCircle x := by
+  have hz' : powCoverSphere n z = x := hz
+  rwa [powCoverSphere_apply, Homeomorph.symm_apply_eq] at hz'
+
+/-- The antipode of a point of the fibre of `z ↦ z²` with values in the unit circle of `ℝ²` lies in
+the same fibre. -/
+theorem neg_mem_preimage_powCoverSphere_two
+    {x : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1} {z : Circle}
+    (hz : z ∈ powCoverSphere 2 ⁻¹' {x}) : -z ∈ powCoverSphere 2 ⁻¹' {x} := by
+  rw [Set.mem_preimage, powCoverSphere_apply]
+  simp [pow_eq_of_mem_preimage_powCoverSphere hz]
+
 variable [NeZero n]
+
+/-- Rotating a point of the fibre of `z ↦ zⁿ` with values in the unit circle of `ℝ²` by an `n`-th
+root of unity `e^{2πij/n}` stays in the fibre. -/
+theorem mul_toCircle_mem_preimage_powCoverSphere
+    {x : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1} {z : Circle}
+    (hz : z ∈ powCoverSphere n ⁻¹' {x}) (j : ZMod n) :
+    z * ZMod.toCircle j ∈ powCoverSphere n ⁻¹' {x} := by
+  rw [Set.mem_preimage, powCoverSphere_apply]
+  simp [mul_pow, ZMod.toCircle_pow_eq_one, pow_eq_of_mem_preimage_powCoverSphere hz]
 
 /-- Rotating a point of the fibre of `z ↦ zⁿ` by an `n`-th root of unity `e^{2πij/n}` stays in
 the fibre. -/
@@ -106,32 +169,59 @@ instance : DiscreteTopology ((powCover n).fiber b) := by
   exact (hcov b).discreteTopology_fiber
 
 variable (b) in
-/-- **The path components of the fibre of `z ↦ zⁿ`.** Given a point `e` of the fibre over `b`, the
-path components of the fibre are the points `e · e^{2πij/n}`, `j ∈ ℤ/n`: the class of `j` is sent
-to the component of `e · ZMod.toCircle j`. -/
-def powCoverFiberEquiv (e : (powCover n).fiber b) : ZMod n ≃ π_ 0 ((powCover n).fiber b) e :=
-  .ofBijective (fun j ↦ HomotopyGroup.pi0EquivZerothHomotopy.symm
-      (.mk ⟨e * ZMod.toCircle j, mul_toCircle_mem_preimage_powCover e j⟩)) <| by
+/-- **The points of the fibre of `z ↦ zⁿ`.** Given a point `e` of the fibre over `b`, the points of
+the fibre are the points `e · e^{2πij/n}`, `j ∈ ℤ/n`: the class of `j` is sent to
+`e · ZMod.toCircle j`. -/
+def powCoverFiberPointEquiv (e : (powCover n).fiber b) : ZMod n ≃ (powCover n).fiber b :=
+  .ofBijective (fun j ↦ ⟨e * ZMod.toCircle j, mul_toCircle_mem_preimage_powCover e j⟩) <| by
     constructor
     · intro j k h
-      have h := ZerothHomotopy.mk_injective_of_totallyDisconnectedSpace
-        (HomotopyGroup.pi0EquivZerothHomotopy.symm.injective h)
       exact ZMod.injective_toCircle (mul_left_cancel (congrArg Subtype.val h))
-    · intro c
-      obtain ⟨w, hw⟩ := ZerothHomotopy.mk_surjective (HomotopyGroup.pi0EquivZerothHomotopy c)
+    · intro w
       obtain ⟨j, hj⟩ := ZMod.exists_toCircle_eq_of_pow_eq_one (n := n)
         (ζ := (e : Circle)⁻¹ * w) (by rw [mul_pow, inv_pow, coe_fiber_pow, coe_fiber_pow,
           inv_mul_cancel])
-      refine ⟨j, HomotopyGroup.pi0EquivZerothHomotopy.symm_apply_eq.2 (Eq.trans ?_ hw)⟩
-      congr 1
-      exact Subtype.ext (by simp [hj])
+      exact ⟨j, Subtype.ext (by simp [hj])⟩
+
+@[simp]
+theorem coe_powCoverFiberPointEquiv (e : (powCover n).fiber b) (j : ZMod n) :
+    (powCoverFiberPointEquiv b e j : Circle) = e * ZMod.toCircle j :=
+  (rfl)
+
+/-- **The fibres of the `n`-fold covering of the circle have `n` points.** -/
+theorem natCard_preimage_powCover (b : Circle) : Nat.card (powCover n ⁻¹' {b}) = n := by
+  obtain ⟨e, he⟩ := (isQuotientCoveringMap_npow n).surjective b
+  exact (Nat.card_congr (powCoverFiberPointEquiv b ⟨e, he⟩)).symm.trans (Nat.card_zmod n)
+
+/-- **The fibres of the `n`-fold covering `z ↦ zⁿ` of the unit circle of `ℝ²` have `n`
+points.** -/
+theorem natCard_preimage_powCoverSphere (x : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) :
+    Nat.card (powCoverSphere n ⁻¹' {x}) = n := by
+  have : powCoverSphere n ⁻¹' {x} =
+      powCover n ⁻¹' {TauCeti.EuclideanSpace.sphereHomeomorphCircle x} := by
+    ext z
+    rw [Set.mem_preimage, Set.mem_singleton_iff, powCoverSphere_apply,
+      Homeomorph.symm_apply_eq]
+    simp
+  rw [this, natCard_preimage_powCover]
+
+variable (b) in
+/-- **The path components of the fibre of `z ↦ zⁿ`.** Given a point `e` of the fibre over `b`, the
+path components of the fibre are the points `e · e^{2πij/n}`, `j ∈ ℤ/n`
+(`Circle.powCoverFiberPointEquiv`): the class of `j` is sent to the component of
+`e · ZMod.toCircle j`. -/
+def powCoverFiberEquiv (e : (powCover n).fiber b) : ZMod n ≃ π_ 0 ((powCover n).fiber b) e :=
+  .ofBijective (fun j ↦ HomotopyGroup.pi0EquivZerothHomotopy.symm
+      (.mk (powCoverFiberPointEquiv b e j))) <|
+    HomotopyGroup.pi0EquivZerothHomotopy.symm.bijective.comp <| Function.Bijective.comp
+      ⟨ZerothHomotopy.mk_injective_of_totallyDisconnectedSpace, ZerothHomotopy.mk_surjective⟩
+      (powCoverFiberPointEquiv b e).bijective
 
 @[simp]
 theorem pi0EquivZerothHomotopy_powCoverFiberEquiv (e : (powCover n).fiber b) (j : ZMod n) :
     HomotopyGroup.pi0EquivZerothHomotopy (powCoverFiberEquiv b e j) =
-      .mk ⟨e * ZMod.toCircle j, mul_toCircle_mem_preimage_powCover e j⟩ :=
-  HomotopyGroup.pi0EquivZerothHomotopy.apply_symm_apply (ZerothHomotopy.mk
-    (⟨e * ZMod.toCircle j, mul_toCircle_mem_preimage_powCover e j⟩ : (powCover n).fiber b))
+      .mk (powCoverFiberPointEquiv b e j) :=
+  HomotopyGroup.pi0EquivZerothHomotopy.apply_symm_apply (.mk (powCoverFiberPointEquiv b e j))
 
 /-- The class of `0` is the component of the base point `e`. -/
 @[simp]
@@ -140,7 +230,7 @@ theorem powCoverFiberEquiv_zero (e : (powCover n).fiber b) :
   refine HomotopyGroup.pi0EquivZerothHomotopy.injective ?_
   rw [pi0EquivZerothHomotopy_powCoverFiberEquiv, HomotopyGroup.pi0EquivZerothHomotopy_mk]
   congr 1
-  exact Subtype.ext (by simp)
+  exact Subtype.ext (by rw [coe_powCoverFiberPointEquiv]; simp)
 
 /-- **The boundary map of `z ↦ zⁿ` on path components.** The class of a loop `γ` at `b` is sent to
 the component of `e · e^{2πik/n}`, where `k` is the degree of `γ`: if `θ` is a continuous angle of
@@ -150,8 +240,7 @@ private theorem pi0EquivZerothHomotopy_fibrationBoundary_powCover_fromPath
     HomotopyGroup.pi0EquivZerothHomotopy (TauCeti.TopCat.fibrationBoundary
         mem_serreFibrations_powCover e ((homotopyGroupEquivFundamentalGroupOfUnique
           (Option (Fin 0))).symm (FundamentalGroup.fromPath (.mk γ)))) =
-      .mk ⟨e * ZMod.toCircle (degree γ : ZMod n),
-        mul_toCircle_mem_preimage_powCover e _⟩ := by
+      .mk (powCoverFiberPointEquiv b e (degree γ)) := by
   rw [TauCeti.TopCat.fibrationBoundary_eq_fiberMonodromy, Equiv.apply_symm_apply]
   obtain ⟨r, hr⟩ := exp_surjective b
   obtain ⟨θ, hθ, hθ0⟩ := isCoveringMap_exp.exists_path_lifts γ.toContinuousMap r
@@ -165,7 +254,8 @@ private theorem pi0EquivZerothHomotopy_fibrationBoundary_powCover_fromPath
     rw [mul_pow, ← exp_natCast_mul, mul_div_cancel₀ _ hn, exp_sub, hθγ, hr, coe_fiber_pow,
       mul_div_cancel]
   refine TauCeti.HasHomotopyLiftingProperty.fiberMonodromy_mk _ γ hΓ (z := e) (by simp [Γ])
-    (w := ⟨_, mul_toCircle_mem_preimage_powCover e (degree γ)⟩) ?_
+    (w := powCoverFiberPointEquiv b e (degree γ))
+    (.trans ?_ (coe_powCoverFiberPointEquiv e _).symm)
   simp only [Γ, ContinuousMap.coe_mk, ZMod.toCircle_intCast_eq_circleExp,
     sub_eq_degree_mul γ θ.continuous hθγ]
   congr 2
@@ -225,6 +315,6 @@ theorem pi0EquivZerothHomotopy_fibrationBoundary_sq_expLoop :
     push_cast
     ring
   congr 1
-  exact Subtype.ext (by simpa using h)
+  exact Subtype.ext (by rw [coe_powCoverFiberPointEquiv]; simpa using h)
 
 end Circle

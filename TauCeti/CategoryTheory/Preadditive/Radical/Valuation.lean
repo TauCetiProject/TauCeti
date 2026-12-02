@@ -12,6 +12,8 @@ public import Mathlib.RingTheory.Length
 -- only inside proofs.
 import Mathlib.LinearAlgebra.Dimension.Free
 import Mathlib.RingTheory.Finiteness.Basic
+import TauCeti.CategoryTheory.Preadditive.Endomorphism
+import TauCeti.RingTheory.Jacobson.Quotient
 import TauCeti.RingTheory.Length.Free
 import TauCeti.RingTheory.Semisimple.Schur
 
@@ -39,7 +41,7 @@ Over a commutative base ring `k`, both residue actions are compatible with the s
   both residue division rings. This is the case for finitely generated modules over an Artin
   algebra, whose morphism spaces are finitely generated over the commutative Artinian base, and
   `Irr(X, Y)` inherits that by the Noetherian instance of
-  `TauCeti/CategoryTheory/Preadditive/Radical/Quotient.lean`;
+  `TauCeti/CategoryTheory/Preadditive/Radical/Quotient/Basic.lean`;
 * **positivity**: in that case both entries of the valuation are positive exactly when an
   irreducible morphism `X ⟶ Y` exists, so a nonzero `Irr(X, Y)` is valued by a pair of positive
   integers;
@@ -69,6 +71,8 @@ Over a commutative base ring `k`, both residue actions are compatible with the s
 * `TauCeti.finrank_residue_mul_irreducibleMorphismValuation_fst` and
   `TauCeti.finrank_residueOp_mul_irreducibleMorphismValuation_snd`: **the tower law**
   `dim_k F_Y · a = dim_k Irr(X, Y) = dim_k F_X · b` over a field.
+* `TauCeti.irreducibleMorphismValuation_eq_one_one_of_finrank_eq_one`: over a field, when `X`
+  and `Y` have local endomorphism rings, a one-dimensional `Irr(X, Y)` has valuation `(1, 1)`.
 * `TauCeti.toNat_length_irreducibleMorphismSpace_eq_fst_mul` and
   `TauCeti.toNat_length_irreducibleMorphismSpace_eq_snd_mul`: the corresponding tower laws for
   module lengths converted to natural numbers over a commutative base ring.
@@ -229,6 +233,47 @@ theorem irreducibleMorphismValuation_eq_one_one_of_forall_sub_smul_mem {A : Type
       let ⟨c, hc⟩ := h u hu
       ⟨c • 𝟙 X, by rwa [Linear.smul_comp, Category.id_comp]⟩⟩)
 
+omit [Limits.HasBinaryBiproducts C] in
+/-- Isomorphisms of the endpoints preserve both entries of the irreducible-morphism valuation. -/
+theorem irreducibleMorphismValuation_congr {X X' Y Y' : C} (e : X ≅ X') (e' : Y ≅ Y') :
+    irreducibleMorphismValuation k X Y = irreducibleMorphismValuation k X' Y' := by
+  let i := (irreducibleMorphismSpaceCongr k e e').toAddEquiv
+  refine Prod.ext (congrArg Cardinal.toNat ?_) (congrArg Cardinal.toNat ?_)
+  · refine rank_eq_of_equiv_equiv e'.endRingEquiv.quotientJacobsonCongr i
+      e'.endRingEquiv.quotientJacobsonCongr.bijective ?_
+    intro r m
+    obtain ⟨g, rfl⟩ := Ideal.Quotient.mk_surjective r
+    obtain ⟨f, rfl⟩ := irreducibleMorphismMk_surjective m
+    -- `rank_eq_of_equiv_equiv` states semilinearity for the additive equivalence `i`. Restate it
+    -- for `irreducibleMorphismSpaceCongr`, to which the `simp` lemmas below apply.
+    change irreducibleMorphismSpaceCongr k e e' (_ • _) =
+      _ • irreducibleMorphismSpaceCongr k e e' _
+    simp only [RingEquiv.quotientJacobsonCongr_mk,
+      irreducibleMorphismSpace_residue_smul_eq, irreducibleMorphismPostcomp_irreducibleMorphismMk,
+      irreducibleMorphismSpaceCongr_mk]
+    apply congrArg (irreducibleMorphismMk k X' Y')
+    apply Subtype.ext
+    simp [Category.assoc]
+  · let d := RingEquiv.op e.endRingEquiv
+    refine rank_eq_of_equiv_equiv d.quotientJacobsonCongr i
+      d.quotientJacobsonCongr.bijective ?_
+    intro r m
+    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective r
+    obtain ⟨f, rfl⟩ := irreducibleMorphismMk_surjective m
+    -- As in the first component: restate semilinearity for `irreducibleMorphismSpaceCongr`.
+    change irreducibleMorphismSpaceCongr k e e' (_ • _) =
+      _ • irreducibleMorphismSpaceCongr k e e' _
+    simp only [RingEquiv.quotientJacobsonCongr_mk,
+      irreducibleMorphismSpace_residueOp_smul_eq,
+      irreducibleMorphismPrecomp_irreducibleMorphismMk, irreducibleMorphismSpaceCongr_mk]
+    apply congrArg (irreducibleMorphismMk k X' Y')
+    apply Subtype.ext
+    simp only [coe_jacobsonRadicalPrecomp]
+    -- `d` is `RingEquiv.op e.endRingEquiv`, so `d a` unfolds to `op (e.endRingEquiv a.unop)`; state
+    -- the composite with the endomorphism of `X'` so that `simp` can reassociate it.
+    change _ = (e.endRingEquiv a.unop).asHom ≫ _
+    simp [Category.assoc]
+
 end Valuation
 
 /-! ### Length over the base ring -/
@@ -277,6 +322,19 @@ theorem finrank_residueOp_mul_irreducibleMorphismValuation_snd [IsLocalRing (End
     finrank k ((End X)ᵐᵒᵖ ⧸ Ring.jacobson (End X)ᵐᵒᵖ) * (irreducibleMorphismValuation k X Y).2 =
       finrank k (irreducibleMorphismSpace k X Y) :=
   finrank_mul_finrank _ _ _
+
+variable {k X Y} in
+/-- **A one-dimensional space of irreducible morphisms has valuation `(1, 1)`**: over a field `k`,
+when `X` and `Y` have local endomorphism rings, each entry of the valuation divides the dimension
+over `k` by the two tower laws. -/
+theorem irreducibleMorphismValuation_eq_one_one_of_finrank_eq_one [IsLocalRing (End X)]
+    [IsLocalRing (End Y)] (h : finrank k (irreducibleMorphismSpace k X Y) = 1) :
+    irreducibleMorphismValuation k X Y = (1, 1) :=
+  Prod.ext
+    (Nat.eq_one_of_dvd_one <| Dvd.intro_left _ <|
+      (finrank_residue_mul_irreducibleMorphismValuation_fst k X Y).trans h)
+    (Nat.eq_one_of_dvd_one <| Dvd.intro_left _ <|
+      (finrank_residueOp_mul_irreducibleMorphismValuation_snd k X Y).trans h)
 
 variable [IsAlgClosed k]
 

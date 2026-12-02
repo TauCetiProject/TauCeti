@@ -1,0 +1,129 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
+public import Mathlib.LinearAlgebra.Matrix.Kronecker
+
+/-!
+# Kronecker product of a finite family of matrices
+
+This file defines `Matrix.kroneckerPi`, the Kronecker product of a finite family of matrices
+`A : ∀ s : S, Matrix (a s) (b s) R`, with entries `(β, α) ↦ ∏ s, A s (β s) (α s)`, and records
+its compatibility with matrix multiplication, the identity matrix, entrywise homomorphisms,
+transpose, conjugate transpose, and the binary Kronecker product `⊗ₖ`.
+
+## Main definitions
+
+* `Matrix.kroneckerPi`: the Kronecker product of a finite family of matrices indexed by `S`.
+
+## Main results
+
+* `Matrix.kroneckerPi_apply`: entry formula for `Matrix.kroneckerPi`.
+* `Matrix.kroneckerPi_mul`: `kroneckerPi` preserves matrix multiplication.
+* `Matrix.kroneckerPi_one`: `kroneckerPi` of identity matrices is the identity matrix.
+* `Matrix.map_kroneckerPi`: entrywise monoid homomorphisms push inside `kroneckerPi`.
+* `Matrix.transpose_kroneckerPi`: transpose pushes inside `kroneckerPi`.
+* `Matrix.conjTranspose_kroneckerPi`: conjugate transpose pushes inside `kroneckerPi`.
+* `Matrix.reindex_kroneckerPi`: reindexing `kroneckerPi` along `Equiv.piCongrRight` pushes
+  inside `kroneckerPi`.
+* `Matrix.reindex_kroneckerPi_finTwo`: reindexing a two-factor `kroneckerPi` by `piFinTwoEquiv`
+  recovers the binary Kronecker product `A 0 ⊗ₖ A 1`.
+
+## Provenance
+
+`Matrix.kroneckerPi`, `Matrix.kroneckerPi_mul`, `Matrix.kroneckerPi_one`, and
+`Matrix.map_kroneckerPi` are adapted from `kroneckerPi`, `kroneckerPi_mul`, `kroneckerPi_one`,
+and `kroneckerPi_map` in `grh/src/Lib/General/Groups/BesselGroups.lean`
+(https://github.com/lsernau/grh-lean/blob/main/grh/src/Lib/General/Groups/BesselGroups.lean)
+of `grh-lean` (Apache 2.0, Copyright 2026 Anthropic, PBC), generalized from `[CommRing R]` and
+`Type`-valued index families to `[CommMonoid R]` / `[CommMonoidWithZero R]` / `[CommSemiring R]`,
+`[MonoidHomClass F R R']`, and universe-polymorphic `a b c : S → Type*`, and extended with
+`kroneckerPi_apply`, `transpose_kroneckerPi`, `conjTranspose_kroneckerPi`, `reindex_kroneckerPi`,
+and `reindex_kroneckerPi_finTwo`.
+-/
+
+public section
+
+open scoped Kronecker Matrix
+
+namespace Matrix
+
+variable {S : Type*} [Fintype S] {a b c : S → Type*}
+
+/-- The Kronecker product of a finite family of matrices `A s`: the entry at `(β, α)` is the
+product over `s` of the entries of `A s` at `(β s, α s)`. -/
+def kroneckerPi {R : Type*} [CommMonoid R] (A : ∀ s : S, Matrix (a s) (b s) R) :
+    Matrix (∀ s : S, a s) (∀ s : S, b s) R :=
+  Matrix.of fun β α ↦ ∏ s : S, A s (β s) (α s)
+
+/-- Each entry `(β, α)` of `kroneckerPi A` is the product over `s` of the corresponding entries
+`A s (β s) (α s)` of the factor matrices. -/
+@[simp]
+theorem kroneckerPi_apply {R : Type*} [CommMonoid R] (A : ∀ s : S, Matrix (a s) (b s) R)
+    (β : ∀ s : S, a s) (α : ∀ s : S, b s) :
+    kroneckerPi A β α = ∏ s : S, A s (β s) (α s) := by
+  rw [kroneckerPi, Matrix.of_apply]
+
+/-- The Kronecker product of a finite family of matrix products is the product of their Kronecker
+products. -/
+theorem kroneckerPi_mul {R : Type*} [CommSemiring R] [DecidableEq S]
+    [∀ s : S, Fintype (b s)] (A : ∀ s : S, Matrix (a s) (b s) R)
+    (B : ∀ s : S, Matrix (b s) (c s) R) :
+    kroneckerPi (fun s : S ↦ A s * B s) = kroneckerPi A * kroneckerPi B := by
+  ext β α
+  simp only [kroneckerPi_apply, Matrix.mul_apply, Fintype.prod_sum, Finset.prod_mul_distrib]
+
+/-- The Kronecker product of identity matrices is the identity matrix. -/
+@[simp]
+theorem kroneckerPi_one {R : Type*} [CommMonoidWithZero R] [∀ s : S, DecidableEq (a s)] :
+    kroneckerPi (fun s : S ↦ (1 : Matrix (a s) (a s) R)) = 1 := by
+  ext β α
+  simp only [kroneckerPi_apply, Matrix.one_apply, Finset.prod_boole, Finset.mem_univ,
+    forall_const, ← funext_iff]
+
+/-- Entrywise monoid homomorphisms push inside `kroneckerPi`. -/
+@[simp]
+theorem map_kroneckerPi {R R' F : Type*} [CommMonoid R] [CommMonoid R']
+    [FunLike F R R'] [MonoidHomClass F R R'] (A : ∀ s : S, Matrix (a s) (b s) R) (φ : F) :
+    (kroneckerPi A).map φ = kroneckerPi fun s : S ↦ (A s).map φ := by
+  ext β α
+  simp only [kroneckerPi_apply, Matrix.map_apply, map_prod]
+
+/-- Transpose pushes inside `kroneckerPi`. -/
+@[simp]
+theorem transpose_kroneckerPi {R : Type*} [CommMonoid R] (A : ∀ s : S, Matrix (a s) (b s) R) :
+    (kroneckerPi A)ᵀ = kroneckerPi fun s : S ↦ (A s)ᵀ := by
+  ext β α
+  simp only [kroneckerPi_apply, Matrix.transpose_apply]
+
+/-- Conjugate transpose pushes inside `kroneckerPi`. -/
+@[simp]
+theorem conjTranspose_kroneckerPi {R : Type*} [CommMonoid R] [StarMul R]
+    (A : ∀ s : S, Matrix (a s) (b s) R) :
+    (kroneckerPi A)ᴴ = kroneckerPi fun s : S ↦ (A s)ᴴ := by
+  ext β α
+  simp only [kroneckerPi_apply, Matrix.conjTranspose_apply, star_prod]
+
+/-- Reindexing the rows and columns of `kroneckerPi A` along `Equiv.piCongrRight` is the
+Kronecker product of the reindexed factor matrices. -/
+theorem reindex_kroneckerPi {R : Type*} [CommMonoid R] {a' b' : S → Type*}
+    (eₐ : ∀ s : S, a s ≃ a' s) (e_b : ∀ s : S, b s ≃ b' s)
+    (A : ∀ s : S, Matrix (a s) (b s) R) :
+    Matrix.reindex (Equiv.piCongrRight eₐ) (Equiv.piCongrRight e_b) (kroneckerPi A) =
+      kroneckerPi fun s : S ↦ Matrix.reindex (eₐ s) (e_b s) (A s) := by
+  ext β α
+  simp [kroneckerPi_apply]
+
+/-- Reindexing a two-factor `kroneckerPi` (indexed by `Fin 2`) along `piFinTwoEquiv` recovers the
+binary Kronecker product `A 0 ⊗ₖ A 1`. -/
+theorem reindex_kroneckerPi_finTwo {R : Type*} [CommMonoid R] {a b : Fin 2 → Type*}
+    (A : ∀ s : Fin 2, Matrix (a s) (b s) R) :
+    Matrix.reindex (piFinTwoEquiv a) (piFinTwoEquiv b) (kroneckerPi A) = A 0 ⊗ₖ A 1 := by
+  ext ⟨i₀, i₁⟩ ⟨j₀, j₁⟩
+  simp [Fin.prod_univ_two]
+
+end Matrix

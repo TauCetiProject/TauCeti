@@ -14,7 +14,8 @@ An iterated function system `F : TauCeti.IFS ι X` on a metric space `X` is a fa
 `F i : X → X`, indexed by `i : ι`, together with numbers `F.ratio i` in the open interval `(0, 1)`
 such that `F i` is Lipschitz with constant `F.ratio i`. The ratio is data: it is a prescribed upper
 bound for the Lipschitz constant, not the Lipschitz constant itself. An attractor of `F` is a
-nonempty compact set `K` with `⋃ i, F i '' K = K` (`TauCeti.IFS.IsAttractor`).
+nonempty compact set `K` with `⋃ i, F i '' K = K` (`TauCeti.IFS.IsAttractor`). A system restricts
+to every set that each of its maps sends into itself (`TauCeti.IFS.restrict`), keeping its ratios.
 
 A word `w = [i₁, …, iₙ]` has the composite `F.wordMap w = F i₁ ∘ ⋯ ∘ F iₙ` (the first letter is
 applied last) and the ratio `F.wordRatio w = F.ratio i₁ * ⋯ * F.ratio iₙ`; the empty word has the
@@ -198,6 +199,45 @@ word times the diameter of the set. -/
 theorem diam_wordMap_image_le (w : List ι) {s : Set X} (hs : Bornology.IsBounded s) :
     diam (F.wordMap w '' s) ≤ F.wordRatio w * diam s :=
   (F.lipschitzWith_wordMap w).diam_image_le s hs
+
+/-! ### Restriction to an invariant set -/
+
+/-- The restriction of an iterated function system to a set `s` that every map sends into itself:
+the system on the subtype `s` with the restricted maps and the same ratios. -/
+def restrict (s : Set X) (hs : ∀ i, MapsTo (F i) s s) : IFS ι s where
+  toFun i := (hs i).restrict
+  ratio := F.ratio
+  ratio_pos := F.ratio_pos
+  ratio_lt_one := F.ratio_lt_one
+  lipschitz i := ((F.lipschitz i).comp (LipschitzWith.subtypeVal s)).subtype_mk _ |>.weaken
+    (by simp)
+
+@[simp]
+theorem coe_restrict_apply (s : Set X) (hs : ∀ i, MapsTo (F i) s s) (i : ι) (x : s) :
+    (F.restrict s hs i x : X) = F i x :=
+  (rfl)
+
+@[simp]
+theorem ratio_restrict (s : Set X) (hs : ∀ i, MapsTo (F i) s s) :
+    (F.restrict s hs).ratio = F.ratio :=
+  (rfl)
+
+@[simp]
+theorem wordRatio_restrict (s : Set X) (hs : ∀ i, MapsTo (F i) s s) :
+    (F.restrict s hs).wordRatio = F.wordRatio :=
+  (rfl)
+
+@[simp]
+theorem maxRatio_restrict (s : Set X) (hs : ∀ i, MapsTo (F i) s s) :
+    (F.restrict s hs).maxRatio = F.maxRatio :=
+  (rfl)
+
+@[simp]
+theorem coe_wordMap_restrict (s : Set X) (hs : ∀ i, MapsTo (F i) s s) (w : List ι) (x : s) :
+    ((F.restrict s hs).wordMap w x : X) = F.wordMap w x := by
+  induction w with
+  | nil => simp
+  | cons i w ih => simp [ih]
 
 /-! ### Attractors -/
 

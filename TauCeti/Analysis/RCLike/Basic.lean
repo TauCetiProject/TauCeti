@@ -36,6 +36,9 @@ public import Mathlib.Analysis.RCLike.Basic
   `re (((σ : K) - ρ)⁻¹)` over real points `ρ ∈ S` with `0 < σ - re ρ ≤ D`.
 * `RCLike.one_sub_re_le_norm_sub_one`: `1 - re z ≤ ‖z - 1‖`.
 * `RCLike.norm_I_le_one`: `‖I‖ ≤ 1`, uniformly over `ℝ` (where `I = 0`) and `ℂ` (where `‖I‖ = 1`).
+* `RCLike.reCLM_comp_ofRealCLM`, `RCLike.imCLM_comp_ofRealCLM`: taking the real part of a cast
+  real number gives it back, and taking its imaginary part gives zero, as continuous `ℝ`-linear
+  maps.
 * `RCLike.ext_of_re_eq_of_re_I_mul_eq`: two scalars in `K` with equal real parts before and after
   multiplying by `RCLike.I` are equal (uniformly over `ℝ` and `ℂ`).
 * `RCLike.apply_eq_of_re_eq_of_re_I_smul_eq`: the `I`-test equating `f v` and `g v` for `K`-action
@@ -179,6 +182,18 @@ theorem apply_eq_of_re_eq_of_re_I_smul_eq {V F G : Type*} [SMul K V]
     (him : re (f ((I : K) • v)) = re (g ((I : K) • v))) : f v = g v := by
   refine ext_of_re_eq_of_re_I_mul_eq hre ?_
   simpa only [map_smul, smul_eq_mul] using him
+
+/-- Taking the real part of a cast real number gives it back, as continuous `ℝ`-linear maps. -/
+@[simp]
+theorem reCLM_comp_ofRealCLM : (reCLM (K := K)).comp ofRealCLM = ContinuousLinearMap.id ℝ ℝ := by
+  ext
+  simp
+
+/-- Taking the imaginary part of a cast real number gives zero, as continuous `ℝ`-linear maps. -/
+@[simp]
+theorem imCLM_comp_ofRealCLM : (imCLM (K := K)).comp ofRealCLM = 0 := by
+  ext
+  simp
 
 end RCLike
 

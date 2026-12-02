@@ -52,18 +52,19 @@ theorem essentialBoundary_ball {c : E} {r : ℝ} (hr : r ≠ 0) :
   have hnm := (measurableSet_ball (x := c) (ε := r)).nullMeasurableSet (μ := μ)
   refine mem_essentialBoundary.2 ⟨fun h1 ↦ ?_, fun h0 ↦ ?_⟩
   · -- Outside: the ball of radius `ρ / 2` about `x - (ρ / 2r)(c - x)` misses `ball c r`.
-    refine not_hasDensityAt_zero_of_eventually_exists_ball_subset ?_
+    refine not_hasDensityAt_zero_of_eventually_exists_ball_subset (δ := 2⁻¹) (by norm_num) ?_
       ((hasDensityAt_compl_zero_iff hnm hball).2 (mem_essentialInterior.1 h1))
     filter_upwards with ρ
     have h := ball_lineMap_neg_subset_compl_ball_inter_ball (δ := ρ / 2) hx hr
     rw [two_mul, add_halves] at h
-    exact ⟨_, h⟩
+    exact ⟨_, by rwa [inv_mul_eq_div]⟩
   · -- Inside: the ball of radius `ρ / 2` about `x + (ρ / 2r)(c - x)` lies in `ball c r`.
-    refine not_hasDensityAt_zero_of_eventually_exists_ball_subset ?_ (mem_essentialExterior.1 h0)
+    refine not_hasDensityAt_zero_of_eventually_exists_ball_subset (δ := 2⁻¹) (by norm_num) ?_
+      (mem_essentialExterior.1 h0)
     filter_upwards [Ioo_mem_nhdsGT hr] with ρ ⟨_, hρr⟩
     have h := ball_lineMap_subset_ball_inter_ball (δ := ρ / 2) hx (by linarith)
     rw [two_mul, add_halves] at h
-    exact ⟨_, h⟩
+    exact ⟨_, by rwa [inv_mul_eq_div]⟩
 
 /-- The punctured ball `ball c r \ {c}`, `r ≠ 0`, has essential boundary `sphere c r`. -/
 theorem essentialBoundary_ball_sdiff_singleton [Nontrivial E] {c : E} {r : ℝ} (hr : r ≠ 0) :

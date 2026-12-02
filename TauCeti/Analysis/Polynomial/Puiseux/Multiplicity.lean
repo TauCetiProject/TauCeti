@@ -88,6 +88,6 @@ theorem eventually_rootMultiplicity_eq_on_hyperplane
     (hroots x₀ hP.self_of_nhds)
     ((hslice.eventually hP).mono fun x hx ↦ hroots x hx)
     (hrel.mono fun x hx i _ j _ ↦ hx i j)
-  exact hmult.mono fun x hx i ↦ hx i (Finset.mem_univ i)
+  exact hmult.mono fun x hx i ↦ hx i (Finset.mem_univ_val i)
 
 end TauCeti
