@@ -35,7 +35,7 @@ integrable by Hölder's inequality, so it is weakly integrable
 the operator represents the integral of `φ • f` over `A` by a vector of `X`
 (`TauCeti.exists_forall_strongDual_apply_smul_eq_setIntegral_of_memLp`). Applied to the indicator
 of a measurable set of finite measure, it represents the integral of `f` itself over that set
-(`TauCeti.exists_forall_strongDual_apply_eq_setIntegral`).
+(`TauCeti.exists_forall_strongDual_apply_eq_setIntegral_of_memLp`).
 
 The hypothesis `q < ∞` cannot be dropped: for `p = 1` the unit vectors `n ↦ eₙ` of `c₀`, on `ℕ`
 with counting measure, have integrable scalar tests, but the functional `x' ↦ ∑ₙ x' eₙ` given by
@@ -58,8 +58,8 @@ with counting measure, have integrable scalar tests, but the functional `x' ↦ 
 * `TauCeti.exists_forall_strongDual_apply_smul_eq_setIntegral_of_memLp`: the integrals of `φ • f`
   over measurable sets are represented by vectors of `X`, for `φ ∈ L^q(μ)`. With the previous item,
   `φ • f` is Pettis integrable.
-* `TauCeti.exists_forall_strongDual_apply_eq_setIntegral`: the integrals of `f` over measurable
-  sets of finite measure are represented by vectors of `X`.
+* `TauCeti.exists_forall_strongDual_apply_eq_setIntegral_of_memLp`: the integrals of `f` over
+  measurable sets of finite measure are represented by vectors of `X`.
 
 ## References
 
@@ -285,9 +285,9 @@ theorem exists_forall_strongDual_apply_smul_eq_setIntegral_of_memLp [p.HolderCon
 some `1 < p ≤ ∞`, then the integral of `f` over every measurable set `A` of finite measure is
 represented by a vector of `X`: some `x ∈ X` satisfies `x' x = ∫ s in A, x' (f s) ∂μ` for every
 `x' ∈ X*`. -/
-theorem exists_forall_strongDual_apply_eq_setIntegral (hp : 1 < p) (hf : AEStronglyMeasurable f μ)
-    (hfp : ∀ x' : StrongDual 𝕜 X, MemLp (fun s ↦ x' (f s)) p μ) {A : Set S}
-    (hA : MeasurableSet A) (hμA : μ A ≠ ∞) :
+theorem exists_forall_strongDual_apply_eq_setIntegral_of_memLp (hp : 1 < p)
+    (hf : AEStronglyMeasurable f μ) (hfp : ∀ x' : StrongDual 𝕜 X, MemLp (fun s ↦ x' (f s)) p μ)
+    {A : Set S} (hA : MeasurableSet A) (hμA : μ A ≠ ∞) :
     ∃ x : X, ∀ x' : StrongDual 𝕜 X, x' x = ∫ s in A, x' (f s) ∂μ := by
   have : Fact (1 ≤ p) := ⟨hp.le⟩
   have : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.one_le p.conjExponent p⟩
