@@ -42,7 +42,8 @@ to be a ring.
 * `TauCeti.Determinant A R d`: `d`-dimensional `A`-valued determinants on `R`, with their value
   `D x` (the ground map of the law), multiplicative and homogeneous of degree `d`.
 * `TauCeti.Determinant.toMonoidHom`, `TauCeti.Determinant.isUnit_apply`: a determinant is a
-  monoid map `R →* A`, so it sends units to units.
+  monoid map `R →* A`, so it sends units to units. `TauCeti.Determinant.toFunMonoidHom`
+  gives the monoid map after scalar extension.
 * `TauCeti.Determinant.toFun_eq_one_of_dim_zero`, `TauCeti.Determinant.apply_eq_one_of_dim_zero`:
   a determinant of dimension zero is constantly `1`, and there is exactly one.
 * `TauCeti.Determinant.charCoeff`: the characteristic coefficients `Λᵢ`, with
@@ -179,6 +180,19 @@ def toMonoidHom : R →* A where
 
 @[simp]
 theorem coe_toMonoidHom : ⇑D.toMonoidHom = D :=
+  (rfl)
+
+/-- The determinant evaluated over a commutative `A`-algebra `S`, as a monoid homomorphism
+with values in `S ⊗[A] A`. -/
+def toFunMonoidHom (S : Type*) [CommSemiring S] [Algebra A S] : S ⊗[A] R →* S ⊗[A] A where
+  toFun := D.toLaw.toFun S
+  map_one' := D.isMultiplicative.toFun_one S
+  map_mul' := D.isMultiplicative.toFun_mul
+
+/-- The function underlying `toFunMonoidHom` is the scalar-extended determinant law. -/
+@[simp]
+theorem toFunMonoidHom_coe (S : Type*) [CommSemiring S] [Algebra A S] :
+    ⇑(D.toFunMonoidHom S) = D.toLaw.toFun S :=
   (rfl)
 
 /-- A determinant sends units to units. -/

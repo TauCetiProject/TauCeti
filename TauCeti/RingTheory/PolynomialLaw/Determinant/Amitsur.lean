@@ -27,7 +27,7 @@ open TensorProduct Polynomial
 
 /-- In the ordered product of `u + 1` and `v + 1`, the right factor `-(u * v) + 1`
 cancels the mixed term when both `u` and `v` annihilate `u * v` on the left. -/
-theorem TauCeti.mul_add_one_mul_add_one_mul_neg_mul_add_one_of_mul_eq_zero
+private theorem mul_add_one_mul_add_one_mul_neg_mul_add_one_of_mul_eq_zero
     {T : Type*} [Ring T] {u v : T} (hu : u * (u * v) = 0) (hv : v * (u * v) = 0) :
     (u + 1) * (v + 1) * (-(u * v) + 1) = 1 + u + v := by
   simp only [mul_add, add_mul, one_mul, mul_one, mul_neg, mul_assoc, hu, hv, mul_zero]
@@ -36,7 +36,7 @@ theorem TauCeti.mul_add_one_mul_add_one_mul_neg_mul_add_one_of_mul_eq_zero
 /-- For a scalar `p` with `p ^ 3 = 0`, the ordered elementary tensor factors
 with scalar weights `a * p`, `b * p`, and `-(a * b * p ^ 2)` multiply to the
 linear truncation of the two-summand expression. -/
-theorem Algebra.TensorProduct.tmul_add_one_mul_tmul_add_one_mul_tmul_add_one_of_cube_eq_zero
+private theorem tmul_add_one_mul_tmul_add_one_mul_tmul_add_one_of_cube_eq_zero
     {A : Type*} [CommSemiring A] {R : Type*} [Semiring R] [Algebra A R]
     {Q : Type*} [CommRing Q] [Algebra A Q] (a b : Q) (x y : R) {p : Q} (hp : p ^ 3 = 0) :
     ((a * p) ⊗ₜ[A] x + 1) * ((b * p) ⊗ₜ[A] y + 1) *
@@ -51,7 +51,7 @@ theorem Algebra.TensorProduct.tmul_add_one_mul_tmul_add_one_mul_tmul_add_one_of_
     have hc : c * p * (a * b * p ^ 2) = 0 := by rw [mul_mul_mul_comm, ← pow_succ', hp, mul_zero]
     rw [hc, zero_tmul]
   simpa only [huv, ← neg_tmul, u, v] using
-    TauCeti.mul_add_one_mul_add_one_mul_neg_mul_add_one_of_mul_eq_zero (hkill a x) (hkill b y)
+    mul_add_one_mul_add_one_mul_neg_mul_add_one_of_mul_eq_zero (hkill a x) (hkill b y)
 
 namespace TauCeti.Determinant
 
@@ -71,22 +71,25 @@ theorem coeff_rid_toFun_of_truncated_factorization
     (Algebra.TensorProduct.rid A A S[X] (D.toLaw.toFun S[X] z)).coeff k =
       ((factors.map fun (p, x) ↦ ∑ i ∈ Finset.range (d + 1),
         C (algebraMap A S (D.charCoeff i x)) * p ^ i).prod).coeff k := by
-  let F : S[X] ⊗[A] R →* S[X] := {
-    toFun y := Algebra.TensorProduct.rid A A S[X] (D.toLaw.toFun S[X] y)
-    map_one' := by rw [D.isMultiplicative.toFun_one, _root_.map_one]
-    map_mul' x y := by rw [D.isMultiplicative.toFun_mul, _root_.map_mul] }
+  let F : S[X] ⊗[A] R →* S[X] :=
+    ((Algebra.TensorProduct.rid A A S[X]).toAlgHom : _ →* _).comp (D.toFunMonoidHom S[X])
+  have hF (y : S[X] ⊗[A] R) : F y =
+      Algebra.TensorProduct.rid A A S[X] (D.toLaw.toFun S[X] y) := by
+    simp only [F, MonoidHom.comp_apply, toFunMonoidHom_coe, AlgHom.coe_toMonoidHom,
+      AlgEquiv.toAlgHom_apply]
   have hcoeff : (F z).coeff k = (F ((factors.map fun (p, x) ↦ p ⊗ₜ[A] x + 1).prod)).coeff k := by
     have he := congrArg (D.toLaw.toFun (AdjoinRoot ((X : S[X]) ^ k.succ))) h
     simp only [← AlgHom.rTensor_toLinearMap_apply, ← PolynomialLaw.isCompat_apply] at he
     refine (AdjoinRoot.mk_X_pow_eq_mk_iff.mp ?_) k k.lt_succ_self
-    simpa only [F, MonoidHom.coe_mk, OneHom.coe_mk, ← AlgHom.apply_tensorProduct_rid,
+    simpa only [hF, ← AlgHom.apply_tensorProduct_rid,
       AlgHom.restrictScalars_apply, AdjoinRoot.coe_mkₐ]
       using congrArg (Algebra.TensorProduct.rid A A _) he
+  rw [← hF z]
   refine hcoeff.trans (congrArg (fun p : S[X] ↦ p.coeff k) ?_)
   rw [map_list_prod, List.map_map]
   congr 1
   refine List.map_congr_left fun (p, x) _ ↦ ?_
-  simp only [F, MonoidHom.coe_mk, OneHom.coe_mk, Function.comp_apply,
+  simp only [Function.comp_apply, hF,
     D.rid_toFun_tmul_add_one,
     IsScalarTower.algebraMap_apply A S S[X], Polynomial.algebraMap_apply,
     Algebra.algebraMap_self_apply]
@@ -133,18 +136,19 @@ theorem coeff_two_rid_toFun_one_add_tmul_add_tmul
   let q := ((AdjoinRoot.mkₐ ((X : S[X]) ^ (2 : ℕ).succ)).restrictScalars A)
   let factors : List (S[X] × R) :=
     [(C s * X, x), (C t * X, y), (C (-(s * t)) * X ^ 2, x * y)]
-  have hX : q X ^ 3 = 0 := by
-    rw [← map_pow]
-    exact AdjoinRoot.mk_self
+  have hX : q X ^ 3 = 0 := (map_pow q X 3).symm.trans AdjoinRoot.mk_self
   have hfactor :
       Algebra.TensorProduct.rTensor R q (1 + (C s * X) ⊗ₜ[A] x + (C t * X) ⊗ₜ[A] y) =
       Algebra.TensorProduct.rTensor R q ((factors.map fun (p, z) ↦ p ⊗ₜ[A] z + 1).prod) := by
-    simpa only [factors, List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one,
-      Algebra.TensorProduct.rTensor, map_add, _root_.map_one, _root_.map_mul,
-      Algebra.TensorProduct.map_tmul, AlgHom.id_apply, map_pow, C_neg, map_neg,
-      neg_mul, mul_assoc] using
-      (Algebra.TensorProduct.tmul_add_one_mul_tmul_add_one_mul_tmul_add_one_of_cube_eq_zero
-        (A := A) (q (C s)) (q (C t)) x y hX).symm
+    have hlinear (a : S) : q (C a * X) = q (C a) * q X := _root_.map_mul q _ _
+    have hmixed : q (C (-(s * t)) * X ^ 2) = -(q (C s) * q (C t) * q X ^ 2) := by
+      simp only [_root_.map_mul, map_neg, map_pow, neg_mul]
+    simp only [factors, List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one,
+      map_add, _root_.map_one, _root_.map_mul, ← AlgHom.rTensor_toLinearMap_apply,
+      LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply, hlinear, hmixed]
+    rw [← mul_assoc]
+    exact (tmul_add_one_mul_tmul_add_one_mul_tmul_add_one_of_cube_eq_zero
+      (A := A) (q (C s)) (q (C t)) x y hX).symm
   rw [D.coeff_rid_toFun_of_truncated_factorization factors hfactor]
   simp only [factors, List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one]
   have hlinear (a : S) (z : R) (n : ℕ) :=
