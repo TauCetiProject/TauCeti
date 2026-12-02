@@ -578,16 +578,7 @@ private lemma isCompact_tsupport_ofReal_inter_Ioi
 theorem differentiableOn_mellin_smoothCutoff (hνs : Function.support ν ∩ Ioi 0 ⊆ Icc (1 / 2) 2)
     (hνi : IntegrableOn (fun x ↦ ν x / x) (Ioi 0)) (hε : 0 < ε) :
     DifferentiableOn ℂ (mellin fun x ↦ (smoothCutoff ν ε x : ℂ)) {s : ℂ | 0 < s.re} := by
-  have hloc : LocallyIntegrableOn (fun x ↦ (ν x : ℂ)) (Ioi 0) := by
-    have h := IntegrableOn.locallyIntegrableOn (Integrable.ofReal hνi) |>.continuousOn_mul
-      continuous_ofReal.continuousOn isOpen_Ioi.isLocallyClosed
-    refine h.congr ((ae_restrict_mem measurableSet_Ioi).mono fun x hx ↦ ?_)
-    have hx0 : (x : ℂ) ≠ 0 := ofReal_ne_zero.mpr (ne_of_gt hx)
-    -- `Integrable.ofReal` casts through `RCLike`, which is `Complex.ofReal` on `ℂ`
-    rw [RCLike.ofReal_eq_complex_ofReal, ofReal_div]
-    field_simp
-  have hd := hloc.differentiable_mellin_of_isCompact_tsupport_inter_Ioi
-    (isCompact_tsupport_ofReal_inter_Ioi hνs)
+  have hd := (isCompact_tsupport_ofReal_inter_Ioi hνs).differentiable_mellin_of_tsupport_inter_Ioi
   refine DifferentiableOn.congr (f := fun s ↦ mellin (fun x ↦ (ν x : ℂ)) (ε * s) / s)
     (fun s hs ↦ ?_) fun s hs ↦ mellin_smoothCutoff hνs hνi hε hs
   have hs0 : s ≠ 0 := fun h ↦ by simp [h] at hs

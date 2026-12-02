@@ -25,6 +25,8 @@ where `1_s` is the indicator of `s` (`interpWeight θ s` is the coefficient). Th
 nonnegative and sum to `1` (`sum_interpWeight`), so:
 
 * `interp h v` interpolates `v` at the grid points `x_j = h j` (`interp_toLp_mul`);
+* at mesh `0` it is the constant `v 0` (`interp_zero_mesh`), and reflecting both the mesh and the
+  point does not change it (`interp_neg_mesh_neg`);
 * it is linear in `v` (`interpLinearMap`);
 * it is a convex combination of values of `v`, so `‖interp h v x‖ ≤ L` when `‖v j‖ ≤ L` for all
   `j` (`norm_interp_le`);
@@ -195,12 +197,34 @@ theorem interp_def (h : ℝ) (v : (Fin n → ℤ) → E) (x : EuclideanSpace ℝ
       ∑ s, interpWeight (interpFrac h x) s • v (interpIndex h x + latticeIndicator s) := by
   rw [interp]
 
+/-- At a point in the lower corner of its cell, the interpolant is the value of `v` at that
+corner. -/
+theorem interp_eq_of_interpFrac_eq_zero {h : ℝ} (v : (Fin n → ℤ) → E)
+    {x : EuclideanSpace ℝ (Fin n)} (hx : interpFrac h x = 0) :
+    interp h v x = v (interpIndex h x) := by
+  rw [interp_def, hx, Finset.sum_eq_single ∅ (fun s _ hs ↦ by simp [interpWeight_zero, hs])
+    (by simp)]
+  simp [interpWeight_zero]
+
 /-- The interpolant takes the value `v j` at the grid point `h j`. -/
 @[simp] theorem interp_toLp_mul {h : ℝ} (hh : h ≠ 0) (v : (Fin n → ℤ) → E) (j : Fin n → ℤ) :
     interp h v (WithLp.toLp 2 fun i ↦ h * j i) = v j := by
-  rw [interp_def, interpIndex_toLp_mul hh, interpFrac_toLp_mul,
-    Finset.sum_eq_single ∅ (fun s _ hs ↦ by simp [interpWeight_zero, hs]) (by simp)]
-  simp [interpWeight_zero]
+  rw [interp_eq_of_interpFrac_eq_zero v (interpFrac_toLp_mul h j), interpIndex_toLp_mul hh]
+
+/-- At mesh `0` every point lies in the cell of the origin with position `0`, so the
+interpolant is the constant `v 0`. -/
+@[simp] theorem interp_zero_mesh (v : (Fin n → ℤ) → E) (x : EuclideanSpace ℝ (Fin n)) :
+    interp 0 v x = v 0 := by
+  have hidx : interpIndex 0 x = 0 := funext fun i ↦ by simp
+  rw [interp_eq_of_interpFrac_eq_zero v (funext fun i ↦ by simp), hidx]
+
+/-- Reflecting both the mesh and the point does not change the interpolant:
+`interp (−h) v (−x) = interp h v x`, since `(−xᵢ)/(−h) = xᵢ/h`. -/
+theorem interp_neg_mesh_neg (h : ℝ) (v : (Fin n → ℤ) → E) (x : EuclideanSpace ℝ (Fin n)) :
+    interp (-h) v (-x) = interp h v x := by
+  have hidx : interpIndex (-h) (-x) = interpIndex h x := funext fun i ↦ by simp [neg_div_neg_eq]
+  have hfrac : interpFrac (-h) (-x) = interpFrac h x := funext fun i ↦ by simp [neg_div_neg_eq]
+  rw [interp_def, interp_def, hidx, hfrac]
 
 /-- The interpolant is additive in the lattice function. -/
 @[simp] theorem interp_add (h : ℝ) (v w : (Fin n → ℤ) → E) (x : EuclideanSpace ℝ (Fin n)) :

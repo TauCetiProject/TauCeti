@@ -47,6 +47,9 @@ quasi-isomorphism by the cell-by-cell computations of
   most `q` to the chains over the preimage of the `q`-skeleton, for every `q`.
 * `TauCeti.exists_coefficientDifferential_eq_and_brownModel_fibrationComparison_add_eq`: the
   fibration comparison of Brown's model of a CW complex is a quasi-isomorphism.
+* `exists_sub_coefficientDifferential_mem_iff_exists_sub_brownModel_fibrationComparison_mem`:
+  a cycle of the twisted complex is homologous to one carried by the cells of dimension at most
+  `q` exactly when its image is homologous to a chain over the preimage of the `q`-skeleton.
 
 ## References
 
@@ -330,5 +333,39 @@ theorem exists_coefficientDifferential_eq_and_brownModel_fibrationComparison_add
       lift q to ℕ using hq
       exact brownModel_exists_of_mem_rowFiniteIndexFiltration τ hC p q hu hw hDu huw)
     hu hw
+
+/-- **Brown's comparison detects the classes coming from a skeleton.** For Brown's model of a CW
+complex `C` and a map `p` whose Moore-path replacement has its end points in `C`, a cycle `u` of
+the twisted complex with coefficients in the chains on the fibre is homologous to a vector carried
+by the cells of dimension at most `q` exactly when its image `Ψ u` under the fibration comparison
+is homologous to a chain over the preimage of the `q`-skeleton of `C` under the end point map. -/
+theorem exists_sub_coefficientDifferential_mem_iff_exists_sub_brownModel_fibrationComparison_mem
+    (hpC : range (endpoint p) ⊆ C) (q : ℤ)
+    {u : (Σ n, cell C n) →₀ cubicalChainModule (Fiber p b) (MooreLoopSpace B b) R}
+    (hu : (brownModel H R τ hC).cocycle.coefficientDifferential
+      (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R) u = 0) :
+    (∃ v, u - (brownModel H R τ hC).cocycle.coefficientDifferential
+        (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R) v ∈
+          rowFiniteIndexFiltration (R := R) (fun x : Σ n, cell C n ↦ (x.1 : ℤ)) q) ↔
+      ∃ w, (brownModel H R τ hC).fibrationComparison p u -
+          cubicalChainModuleDifferential (MooreReplacement p) H R w ∈
+        cubicalChainModuleSupportedIn H R (preimageSkeleton C (endpoint p) q) :=
+  exists_sub_differential_mem_iff
+    (fun f ↦ (brownModel H R τ hC).fibrationComparison_coefficientDifferential p f)
+    cubicalChainModuleDifferential_cubicalChainModuleDifferential
+    (fun _ hf ↦ (brownModel H R τ hC).fibrationComparison_mem_cubicalChainModuleSupportedIn p
+      (brownModel_comparison_mem_pathFromChainSkeleton τ hC) hf)
+    (fun _ hw hdw ↦ by
+      -- A cycle `w` of the stage forms a relative cycle `(0, w)` of the stage.
+      obtain ⟨u₁, hu₁, w₁, -, hdu₁, hw₁⟩ :=
+        exists_mem_rowFiniteIndexFiltration_and_brownModel_fibrationComparison_add_eq τ hC p q
+          (zero_mem _) hw (map_zero _) (by rw [map_zero, hdw])
+      exact ⟨u₁, hu₁, w₁, hdu₁, hw₁⟩)
+    (fun _ _ hdu huw ↦
+      let ⟨u', _, hu', _⟩ :=
+        exists_coefficientDifferential_eq_and_brownModel_fibrationComparison_add_eq τ hC p hpC hdu
+          huw
+      ⟨u', hu'⟩)
+    hu
 
 end TauCeti

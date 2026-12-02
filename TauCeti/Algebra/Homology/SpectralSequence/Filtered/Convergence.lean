@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Stabilization
 public import TauCeti.Algebra.Homology.SpectralObject.Abutment
+public import TauCeti.Algebra.Homology.SpectralObject.ConvergenceBounds
 
 /-!
 # Convergence of the spectral sequence of a filtered complex
@@ -23,9 +24,11 @@ pieces of this filtration are the limit objects `E^n(⊥ ≤ q ≤ q + 1 ≤ ⊤
 For a finite filtration (`F_a = ⊥` and `F_b = ⊤`) the spectral sequence converges strongly: the
 filtration of `H^n(K)` vanishes at `a` and is everything at `b`
 (`CochainComplex.isZero_filtrationAbutmentFiltration`,
-`CochainComplex.isIso_filtrationAbutmentFiltrationι`), and the page-`r` object at `(p, q)` is the
-graded piece `F_{q+1} H^{p+q} / F_q H^{p+q}` on every page `r` with `q - r + 2 ≤ a` and
-`b ≤ q + r - 1` (`CochainComplex.filtrationSpectralSequencePageXIsoGradedOfFinite`).
+`CochainComplex.isIso_filtrationAbutmentFiltrationι`), its spectral object has convergence bounds
+`a, b` in every degree (`CochainComplex.hasConvergenceBounds_spectralObject`), and the page-`r`
+object at `(p, q)` is the graded piece `F_{q+1} H^{p+q} / F_q H^{p+q}` on every page `r` with
+`q - r + 2 ≤ a` and `b ≤ q + r - 1`
+(`CochainComplex.filtrationSpectralSequencePageXIsoGradedOfFinite`).
 
 ## Main results
 
@@ -34,6 +37,8 @@ graded piece `F_{q+1} H^{p+q} / F_q H^{p+q}` on every page `r` with `q - r + 2 �
   piece of the filtration of the abutment, and
   `CochainComplex.toFiltrationAbutmentFiltration_comp_filtrationAbutmentIso_hom`: the filtration
   of the abutment is the image filtration of `H^n(K)`.
+* `CochainComplex.hasConvergenceBounds_spectralObject`: the spectral object of a finite
+  filtration has convergence bounds in every degree.
 * `CochainComplex.filtrationSpectralSequencePageXIsoGradedOfFinite`: strong convergence for a
   finite filtration.
 -/
@@ -118,6 +123,16 @@ lemma isIso_filtrationAbutmentFiltrationι {b : ℤ} (hb : F b = ⊤) (n : ℤ) 
     IsIso ((spectralObject (filtrationFunctor F hF)).abutmentFiltrationι b n) :=
   Abelian.SpectralObject.isIso_abutmentFiltrationι _
     (isZero_spectralObject_H_top F hF b n ((F b).isZero_homology_cokernel_of_eq_top hb n))
+
+/-- The spectral object of a filtration `F` with `F_a = ⊥` and `F_b = ⊤` has convergence bounds
+`a, b` in every degree. -/
+theorem hasConvergenceBounds_spectralObject {a b : ℤ} (hFa : F a = ⊥) (hFb : F b = ⊤) (n : ℤ) :
+    (spectralObject (filtrationFunctor F hF)).HasConvergenceBounds n a b :=
+  have hbot (m i : ℤ) (hi : i ≤ a) := isZero_spectralObject_H_bot F hF i m
+    ((F i).isZero_homology_of_eq_bot (le_bot_iff.mp (hFa ▸ hF hi)) m)
+  have htop (m i : ℤ) (hi : b ≤ i) := isZero_spectralObject_H_top F hF i m
+    ((F i).isZero_homology_cokernel_of_eq_top (top_le_iff.mp (hFb ▸ hF hi)) m)
+  .of_isZero (hbot n) (hbot (n + 1)) (htop (n - 1)) (htop n)
 
 /-- **Strong convergence for a finite filtration.** If `F_a = ⊥` and `F_b = ⊤`, then on every page
 `r ≥ 2` with `q - r + 2 ≤ a` and `b ≤ q + r - 1`, the object at `pq = (p, q)` is the graded piece

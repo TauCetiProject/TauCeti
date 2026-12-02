@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.CupProduct
+public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Unit
+public import TauCeti.Geometry.Manifold.Morse.Boundary.Pair.ExtremeIndex
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Prod.Integral
 import TauCeti.Algebra.BigOperators.Finprod
 
@@ -62,11 +63,35 @@ Koszul sign: if `b` has degree `l` and `c` has degree `k`, then
 
 (`TauCeti.IsAdaptedPseudoGradient.signedMorseCupProduct_morseCrossProduct`). This reduces the
 integral Morse cup products of cross products on a product manifold, such as the torus `S¹ × S¹`,
-to the cup products of the factors.
+to the cup products of the factors. In particular, cup products of classes of one factor vanish
+above its dimension
+(`signedMorseCupProduct_morseCrossProduct_eq_zero_of_finrank_left_lt_add`).
+The value of `a × b` on the cross product of chains `c ⊗ d` is `a c * b d`
+(`TauCeti.morseCrossProduct_apply_symm_tmul`).
+
+**Classes pulled back from the factors.** A linear form `a` on the Morse chains of a function on
+`M` pulls back to `M × N` as `a × ε`, with the augmentation `ε` of the other factor, and a linear
+form `b` on `N` as `ε × b`. By the formula above and the unit laws of the augmentation up to the
+signed pair maps `P` of each factor
+(`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Unit`),
+
+`(a × ε) ∪ (ε × b) = (a ∘ P) × (b ∘ P')` and `(ε × b) ∪ (a × ε) = (-1) ^ (k * l) (a ∘ P) × (b ∘ P')`
+
+for `a` of degree `k` and `b` of degree `l`, each time with the signed pair maps from the root to
+the leaf carrying the class
+(`signedMorseCupProduct_morseCrossProduct_signedMorseAugmentation_fst_snd`,
+`signedMorseCupProduct_morseCrossProduct_signedMorseAugmentation_snd_fst`). For Morse–Smale pairs
+the signed pair maps preserve the fundamental chains of oriented `M` and `N`, so on the cross
+product `[M] × [N]` of the fundamental chains of the factors, taken for the root, the first cup
+product takes the value `a [M] * b [N]` and the second `(-1) ^ (k * l) a [M] * b [N]`: the two
+orders differ by the Koszul sign `(-1) ^ (k * l)`. These are identities of cochains evaluated on
+the chain `[M] × [N]`; on the two-torus they are evaluated in
+`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Torus`.
 
 ## Main definitions
 
-* `TauCeti.morseCrossProduct`: the cross product of linear forms on Morse chains.
+* `TauCeti.morseCrossProduct`: the cross product of linear forms on Morse chains, with its value
+  `TauCeti.morseCrossProduct_apply_symm_tmul` on cross products of chains.
 
 ## Main results
 
@@ -78,6 +103,15 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `morseYSign_prod`, `signedMorseYCount_prod`: the signs and signed counts of a product.
 * `signedMorseDiagonalCoeff_prod`: the coefficients of the integral Morse diagonal of a product.
 * `signedMorseCupProduct_morseCrossProduct`: the cup product of cross products.
+* `signedMorseCupProduct_morseCrossProduct_eq_zero_of_finrank_left_lt_add`,
+  `signedMorseCupProduct_morseCrossProduct_eq_zero_of_finrank_right_lt_add`: cup products of
+  classes of one factor vanish above its dimension.
+* `signedMorseCupProduct_morseCrossProduct_signedMorseAugmentation_fst_snd`,
+  `signedMorseCupProduct_morseCrossProduct_signedMorseAugmentation_snd_fst`: the cup products of
+  classes pulled back from the two factors, in either order.
+* `signedMorseCupProduct_signedMorseAugmentation_fst_snd_signedMorseFundamentalChain`,
+  `signedMorseCupProduct_signedMorseAugmentation_snd_fst_signedMorseFundamentalChain`: their
+  values on the cross product of the fundamental chains.
 
 ## References
 
@@ -135,6 +169,16 @@ theorem morseCrossProduct_apply_single (a : (criticalPoints 𝓘(ℝ, E) f →�
   rw [morseCrossProduct, LinearMap.cupProduct_apply, LinearMap.comp_apply, LinearMap.comp_apply,
     LinearEquiv.coe_coe, morseChainProdEquiv_single, TensorProduct.map_tmul,
     LinearMap.mul'_apply]
+
+/-- **The cross product on a cross product of chains.** The value of `a × b` on the chain of the
+separated sum corresponding to `c ⊗ d` under `TauCeti.morseChainProdEquiv` is `a c * b d`. -/
+@[simp]
+theorem morseCrossProduct_apply_symm_tmul (a : (criticalPoints 𝓘(ℝ, E) f →₀ R) →ₗ[R] R)
+    (b : (criticalPoints 𝓘(ℝ, E') g →₀ R) →ₗ[R] R) (c : criticalPoints 𝓘(ℝ, E) f →₀ R)
+    (d : criticalPoints 𝓘(ℝ, E') g →₀ R) :
+    morseCrossProduct f g R hf hg a b ((morseChainProdEquiv f g R hf hg).symm (c ⊗ₜ d)) =
+      a c * b d := by
+  simp [morseCrossProduct, LinearMap.cupProduct_apply]
 
 end CrossProduct
 
@@ -621,7 +665,267 @@ theorem signedMorseCupProduct_morseCrossProduct {k l : ℕ}
     · simp [hc r₁ hr]
   · simp [hb q₂ hq]
 
+/-- **Cup products of classes of one factor vanish above its dimension.** If `a` and `c`, linear
+forms on the Morse chains of `f₁` and of `f₂`, have degrees `k` and `k'` with `k + k'` greater
+than the dimension of `M`, then `(a × b) ∪ (c × d) = 0` for every `b` of degree `l` and every
+`d`. -/
+theorem signedMorseCupProduct_morseCrossProduct_eq_zero_of_finrank_left_lt_add {k k' l : ℕ}
+    (a : (criticalPoints 𝓘(ℝ, E) f₁ →₀ R) →ₗ[R] R) (b : (criticalPoints 𝓘(ℝ, E') g₁ →₀ R) →ₗ[R] R)
+    (c : (criticalPoints 𝓘(ℝ, E) f₂ →₀ R) →ₗ[R] R) (d : (criticalPoints 𝓘(ℝ, E') g₂ →₀ R) →ₗ[R] R)
+    (ha : ∀ q : criticalPoints 𝓘(ℝ, E) f₁, manifoldMorseIndex 𝓘(ℝ, E) f₁ q ≠ k →
+      a (Finsupp.single q 1) = 0)
+    (hb : ∀ q : criticalPoints 𝓘(ℝ, E') g₁, manifoldMorseIndex 𝓘(ℝ, E') g₁ q ≠ l →
+      b (Finsupp.single q 1) = 0)
+    (hc : ∀ r : criticalPoints 𝓘(ℝ, E) f₂, manifoldMorseIndex 𝓘(ℝ, E) f₂ r ≠ k' →
+      c (Finsupp.single r 1) = 0)
+    (hkk' : Module.finrank ℝ E < k + k') :
+    (hX₀.prod hY₀).signedMorseCupProduct (hX₁.prod hY₁) (hX₂.prod hY₂)
+        (𝔬₀.prod 𝔬₀' hX₀.mdifferentiable hY₀.mdifferentiable)
+        (𝔬₁.prod 𝔬₁' hX₁.mdifferentiable hY₁.mdifferentiable)
+        (𝔬₂.prod 𝔬₂' hX₂.mdifferentiable hY₂.mdifferentiable)
+        (hf₁.comp_fst_add_comp_snd_chartedSpaceProd hg₁)
+        (hf₂.comp_fst_add_comp_snd_chartedSpaceProd hg₂) R
+        (morseCrossProduct f₁ g₁ R hX₁.mdifferentiable hY₁.mdifferentiable a b)
+        (morseCrossProduct f₂ g₂ R hX₂.mdifferentiable hY₂.mdifferentiable c d) = 0 := by
+  rw [signedMorseCupProduct_morseCrossProduct (hX₀ := hX₀) (hX₁ := hX₁) (hX₂ := hX₂)
+      (hY₀ := hY₀) (hY₁ := hY₁) (hY₂ := hY₂) hf₀ hf₁ hf₂ hg₀ hg₁ hg₂ a b c d hb hc,
+    signedMorseCupProduct_eq_zero_of_finrank_lt_add (hX₀ := hX₀) (hX₁ := hX₁) (hX₂ := hX₂) hf₁ hf₂
+      ha hc hkk', map_zero, LinearMap.zero_apply, smul_zero]
+
+/-- **Cup products of classes of the other factor vanish above its dimension.** If `b` and `d`,
+linear forms on the Morse chains of `g₁` and of `g₂`, have degrees `l` and `l'` with `l + l'`
+greater than the dimension of `N`, then `(a × b) ∪ (c × d) = 0` for every `a` and every `c` of
+degree `k`. -/
+theorem signedMorseCupProduct_morseCrossProduct_eq_zero_of_finrank_right_lt_add {k l l' : ℕ}
+    (a : (criticalPoints 𝓘(ℝ, E) f₁ →₀ R) →ₗ[R] R) (b : (criticalPoints 𝓘(ℝ, E') g₁ →₀ R) →ₗ[R] R)
+    (c : (criticalPoints 𝓘(ℝ, E) f₂ →₀ R) →ₗ[R] R) (d : (criticalPoints 𝓘(ℝ, E') g₂ →₀ R) →ₗ[R] R)
+    (hb : ∀ q : criticalPoints 𝓘(ℝ, E') g₁, manifoldMorseIndex 𝓘(ℝ, E') g₁ q ≠ l →
+      b (Finsupp.single q 1) = 0)
+    (hc : ∀ r : criticalPoints 𝓘(ℝ, E) f₂, manifoldMorseIndex 𝓘(ℝ, E) f₂ r ≠ k →
+      c (Finsupp.single r 1) = 0)
+    (hd : ∀ r : criticalPoints 𝓘(ℝ, E') g₂, manifoldMorseIndex 𝓘(ℝ, E') g₂ r ≠ l' →
+      d (Finsupp.single r 1) = 0)
+    (hll' : Module.finrank ℝ E' < l + l') :
+    (hX₀.prod hY₀).signedMorseCupProduct (hX₁.prod hY₁) (hX₂.prod hY₂)
+        (𝔬₀.prod 𝔬₀' hX₀.mdifferentiable hY₀.mdifferentiable)
+        (𝔬₁.prod 𝔬₁' hX₁.mdifferentiable hY₁.mdifferentiable)
+        (𝔬₂.prod 𝔬₂' hX₂.mdifferentiable hY₂.mdifferentiable)
+        (hf₁.comp_fst_add_comp_snd_chartedSpaceProd hg₁)
+        (hf₂.comp_fst_add_comp_snd_chartedSpaceProd hg₂) R
+        (morseCrossProduct f₁ g₁ R hX₁.mdifferentiable hY₁.mdifferentiable a b)
+        (morseCrossProduct f₂ g₂ R hX₂.mdifferentiable hY₂.mdifferentiable c d) = 0 := by
+  rw [signedMorseCupProduct_morseCrossProduct (hX₀ := hX₀) (hX₁ := hX₁) (hX₂ := hX₂)
+      (hY₀ := hY₀) (hY₁ := hY₁) (hY₂ := hY₂) hf₀ hf₁ hf₂ hg₀ hg₁ hg₂ a b c d hb hc,
+    signedMorseCupProduct_eq_zero_of_finrank_lt_add (hX₀ := hY₀) (hX₁ := hY₁) (hX₂ := hY₂) hg₁ hg₂
+      hb hd hll', map_zero, smul_zero]
+
 end CupProduct
+
+/-! ### Products of classes pulled back from the factors -/
+
+section Augmentation
+
+variable (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁) (hf₂ : IsMorse 𝓘(ℝ, E) f₂)
+  (hg₀ : IsMorse 𝓘(ℝ, E') g₀) (hg₁ : IsMorse 𝓘(ℝ, E') g₁) (hg₂ : IsMorse 𝓘(ℝ, E') g₂)
+  {𝔬₀ : MorseOrientation f₀ X₀} {𝔬₁ : MorseOrientation f₁ X₁} {𝔬₂ : MorseOrientation f₂ X₂}
+  {𝔬₀' : MorseOrientation g₀ Y₀} {𝔬₁' : MorseOrientation g₁ Y₁} {𝔬₂' : MorseOrientation g₂ Y₂}
+  {R : Type*} [CommRing R]
+
+include hf₀ hg₀
+
+/-- **The cup product of a class of `M` and a class of `N`.** For a linear form `a` on the Morse
+chains of `f₁` and a linear form `b` on those of `g₂`, the cup product on `M × N` of `a × ε` and
+`ε × b`, the classes pulled back from the two factors by the augmentations `ε`, is
+`(a ∘ P) × (b ∘ P')`, where `P` is the signed pair map of `(X₀, X₁)` and `P'` that of `(Y₀, Y₂)`.
+The hypotheses are those of the right unit law on `M` and of the left unit law on `N`
+(`signedMorseCupProduct_signedMorseAugmentation_right_eq_comp_signedPairMap`,
+`signedMorseCupProduct_signedMorseAugmentation_left_eq_comp_signedPairMap`). -/
+theorem signedMorseCupProduct_morseCrossProduct_signedMorseAugmentation_fst_snd
+    (hfinM : ∀ (p : criticalPoints 𝓘(ℝ, E) f₀) (q : criticalPoints 𝓘(ℝ, E) f₁),
+      manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₁ q →
+        (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet q).Finite)
+    (hemptyM : ∀ (p : criticalPoints 𝓘(ℝ, E) f₀) (q : criticalPoints 𝓘(ℝ, E) f₁),
+      manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₁ q →
+        ∀ c : criticalPoints 𝓘(ℝ, E) f₂, manifoldMorseIndex 𝓘(ℝ, E) f₂ c ≠ 0 →
+          hX₀.morseYSlice hX₁ hX₂ p q c = ∅)
+    (hfinN : ∀ (p : criticalPoints 𝓘(ℝ, E') g₀) (r : criticalPoints 𝓘(ℝ, E') g₂),
+      manifoldMorseIndex 𝓘(ℝ, E') g₀ p = manifoldMorseIndex 𝓘(ℝ, E') g₂ r →
+        (hY₀.flow.unstableSet p ∩ hY₂.flow.stableSet r).Finite)
+    (hemptyN : ∀ (p : criticalPoints 𝓘(ℝ, E') g₀) (r : criticalPoints 𝓘(ℝ, E') g₂),
+      manifoldMorseIndex 𝓘(ℝ, E') g₀ p = manifoldMorseIndex 𝓘(ℝ, E') g₂ r →
+        ∀ c : criticalPoints 𝓘(ℝ, E') g₁, manifoldMorseIndex 𝓘(ℝ, E') g₁ c ≠ 0 →
+          hY₀.morseYSlice hY₁ hY₂ p c r = ∅)
+    (a : (criticalPoints 𝓘(ℝ, E) f₁ →₀ R) →ₗ[R] R)
+    (b : (criticalPoints 𝓘(ℝ, E') g₂ →₀ R) →ₗ[R] R) :
+    (hX₀.prod hY₀).signedMorseCupProduct (hX₁.prod hY₁) (hX₂.prod hY₂)
+        (𝔬₀.prod 𝔬₀' hX₀.mdifferentiable hY₀.mdifferentiable)
+        (𝔬₁.prod 𝔬₁' hX₁.mdifferentiable hY₁.mdifferentiable)
+        (𝔬₂.prod 𝔬₂' hX₂.mdifferentiable hY₂.mdifferentiable)
+        (hf₁.comp_fst_add_comp_snd_chartedSpaceProd hg₁)
+        (hf₂.comp_fst_add_comp_snd_chartedSpaceProd hg₂) R
+        (morseCrossProduct f₁ g₁ R hX₁.mdifferentiable hY₁.mdifferentiable a
+          (𝔬₁'.signedMorseAugmentation R))
+        (morseCrossProduct f₂ g₂ R hX₂.mdifferentiable hY₂.mdifferentiable
+          (𝔬₂.signedMorseAugmentation R) b) =
+      morseCrossProduct f₀ g₀ R hX₀.mdifferentiable hY₀.mdifferentiable
+        (a ∘ₗ hX₀.signedPairMap hX₁ 𝔬₀ 𝔬₁ hf₁ R) (b ∘ₗ hY₀.signedPairMap hY₂ 𝔬₀' 𝔬₂' hg₂ R) := by
+  rw [signedMorseCupProduct_morseCrossProduct (hX₀ := hX₀) (hX₁ := hX₁) (hX₂ := hX₂)
+      (hY₀ := hY₀) (hY₁ := hY₁) (hY₂ := hY₂) hf₀ hf₁ hf₂ hg₀ hg₁ hg₂ (k := 0) (l := 0) _ _ _ _
+      (fun q hq ↦ by simp [𝔬₁'.augmentationSign_of_morseIndex_ne_zero hq])
+      (fun r hr ↦ by simp [𝔬₂.augmentationSign_of_morseIndex_ne_zero hr]),
+    signedMorseCupProduct_signedMorseAugmentation_right_eq_comp_signedPairMap (hX₀ := hX₀)
+      (hX₁ := hX₁) (hX₂ := hX₂) hf₁ hf₂ hfinM hemptyM,
+    signedMorseCupProduct_signedMorseAugmentation_left_eq_comp_signedPairMap (hX₀ := hY₀)
+      (hX₁ := hY₁) (hX₂ := hY₂) hg₁ hg₂ hfinN hemptyN,
+    mul_zero, pow_zero, one_smul]
+
+/-- **The cup product of a class of `N` and a class of `M`.** For a linear form `b` of degree `l`
+on the Morse chains of `g₁` and a linear form `a` of degree `k` on those of `f₂`, the cup product on
+`M × N` of `ε × b` and `a × ε`, the classes pulled back from the two factors by the augmentations
+`ε`, is `(-1) ^ (k * l) (a ∘ P) × (b ∘ P')`, where `P` is the signed pair map of `(X₀, X₂)` and
+`P'` that of `(Y₀, Y₁)`. The hypotheses are those of the left unit law on `M` and of the right unit
+law on `N`. Compared with
+`signedMorseCupProduct_morseCrossProduct_signedMorseAugmentation_fst_snd`, exchanging the two
+factors costs the Koszul sign `(-1) ^ (k * l)`. -/
+theorem signedMorseCupProduct_morseCrossProduct_signedMorseAugmentation_snd_fst {k l : ℕ}
+    (hfinM : ∀ (p : criticalPoints 𝓘(ℝ, E) f₀) (r : criticalPoints 𝓘(ℝ, E) f₂),
+      manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₂ r →
+        (hX₀.flow.unstableSet p ∩ hX₂.flow.stableSet r).Finite)
+    (hemptyM : ∀ (p : criticalPoints 𝓘(ℝ, E) f₀) (r : criticalPoints 𝓘(ℝ, E) f₂),
+      manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₂ r →
+        ∀ c : criticalPoints 𝓘(ℝ, E) f₁, manifoldMorseIndex 𝓘(ℝ, E) f₁ c ≠ 0 →
+          hX₀.morseYSlice hX₁ hX₂ p c r = ∅)
+    (hfinN : ∀ (p : criticalPoints 𝓘(ℝ, E') g₀) (q : criticalPoints 𝓘(ℝ, E') g₁),
+      manifoldMorseIndex 𝓘(ℝ, E') g₀ p = manifoldMorseIndex 𝓘(ℝ, E') g₁ q →
+        (hY₀.flow.unstableSet p ∩ hY₁.flow.stableSet q).Finite)
+    (hemptyN : ∀ (p : criticalPoints 𝓘(ℝ, E') g₀) (q : criticalPoints 𝓘(ℝ, E') g₁),
+      manifoldMorseIndex 𝓘(ℝ, E') g₀ p = manifoldMorseIndex 𝓘(ℝ, E') g₁ q →
+        ∀ c : criticalPoints 𝓘(ℝ, E') g₂, manifoldMorseIndex 𝓘(ℝ, E') g₂ c ≠ 0 →
+          hY₀.morseYSlice hY₁ hY₂ p q c = ∅)
+    (b : (criticalPoints 𝓘(ℝ, E') g₁ →₀ R) →ₗ[R] R)
+    (a : (criticalPoints 𝓘(ℝ, E) f₂ →₀ R) →ₗ[R] R)
+    (hb : ∀ q : criticalPoints 𝓘(ℝ, E') g₁, manifoldMorseIndex 𝓘(ℝ, E') g₁ q ≠ l →
+      b (Finsupp.single q 1) = 0)
+    (ha : ∀ r : criticalPoints 𝓘(ℝ, E) f₂, manifoldMorseIndex 𝓘(ℝ, E) f₂ r ≠ k →
+      a (Finsupp.single r 1) = 0) :
+    (hX₀.prod hY₀).signedMorseCupProduct (hX₁.prod hY₁) (hX₂.prod hY₂)
+        (𝔬₀.prod 𝔬₀' hX₀.mdifferentiable hY₀.mdifferentiable)
+        (𝔬₁.prod 𝔬₁' hX₁.mdifferentiable hY₁.mdifferentiable)
+        (𝔬₂.prod 𝔬₂' hX₂.mdifferentiable hY₂.mdifferentiable)
+        (hf₁.comp_fst_add_comp_snd_chartedSpaceProd hg₁)
+        (hf₂.comp_fst_add_comp_snd_chartedSpaceProd hg₂) R
+        (morseCrossProduct f₁ g₁ R hX₁.mdifferentiable hY₁.mdifferentiable
+          (𝔬₁.signedMorseAugmentation R) b)
+        (morseCrossProduct f₂ g₂ R hX₂.mdifferentiable hY₂.mdifferentiable a
+          (𝔬₂'.signedMorseAugmentation R)) =
+      (-1 : ℤ) ^ (k * l) • morseCrossProduct f₀ g₀ R hX₀.mdifferentiable hY₀.mdifferentiable
+        (a ∘ₗ hX₀.signedPairMap hX₂ 𝔬₀ 𝔬₂ hf₂ R) (b ∘ₗ hY₀.signedPairMap hY₁ 𝔬₀' 𝔬₁' hg₁ R) := by
+  rw [signedMorseCupProduct_morseCrossProduct (hX₀ := hX₀) (hX₁ := hX₁) (hX₂ := hX₂)
+      (hY₀ := hY₀) (hY₁ := hY₁) (hY₂ := hY₂) hf₀ hf₁ hf₂ hg₀ hg₁ hg₂ _ _ _ _ hb ha,
+    signedMorseCupProduct_signedMorseAugmentation_left_eq_comp_signedPairMap (hX₀ := hX₀)
+      (hX₁ := hX₁) (hX₂ := hX₂) hf₁ hf₂ hfinM hemptyM,
+    signedMorseCupProduct_signedMorseAugmentation_right_eq_comp_signedPairMap (hX₀ := hY₀)
+      (hX₁ := hY₁) (hX₂ := hY₂) hg₁ hg₂ hfinN hemptyN]
+
+variable (oM : Manifold.Orientation 𝓘(ℝ, E) M (Fin (Module.finrank ℝ E)))
+  (oN : Manifold.Orientation 𝓘(ℝ, E') N (Fin (Module.finrank ℝ E')))
+
+/-- **The cup product of a class of `M` and a class of `N` on the fundamental chains.** For
+orientations `oM` of `M` and `oN` of `N`, the cup product of `a × ε` and `ε × b` takes on the cross
+product `[M] × [N]` of the fundamental chains of `f₀` and of `g₀` the value `a [M] * b [N]`, for
+the fundamental chains of `f₁` and of `g₂`. Here `(X₀, X₁)` and `(Y₀, Y₂)` are Morse–Smale pairs of
+Morse–Smale pseudo-gradients, and the Y-slices are empty at the critical points of positive index
+of the leaves carrying `ε`, as in
+`signedMorseCupProduct_morseCrossProduct_signedMorseAugmentation_fst_snd`. -/
+theorem signedMorseCupProduct_signedMorseAugmentation_fst_snd_signedMorseFundamentalChain
+    (hM : IsMorseSmalePair hX₀ hX₁) (hX₀s : hX₀.IsMorseSmale) (hX₁s : hX₁.IsMorseSmale)
+    (hemptyM : ∀ (p : criticalPoints 𝓘(ℝ, E) f₀) (q : criticalPoints 𝓘(ℝ, E) f₁),
+      manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₁ q →
+        ∀ c : criticalPoints 𝓘(ℝ, E) f₂, manifoldMorseIndex 𝓘(ℝ, E) f₂ c ≠ 0 →
+          hX₀.morseYSlice hX₁ hX₂ p q c = ∅)
+    (hN : IsMorseSmalePair hY₀ hY₂) (hY₀s : hY₀.IsMorseSmale) (hY₂s : hY₂.IsMorseSmale)
+    (hemptyN : ∀ (p : criticalPoints 𝓘(ℝ, E') g₀) (r : criticalPoints 𝓘(ℝ, E') g₂),
+      manifoldMorseIndex 𝓘(ℝ, E') g₀ p = manifoldMorseIndex 𝓘(ℝ, E') g₂ r →
+        ∀ c : criticalPoints 𝓘(ℝ, E') g₁, manifoldMorseIndex 𝓘(ℝ, E') g₁ c ≠ 0 →
+          hY₀.morseYSlice hY₁ hY₂ p c r = ∅)
+    (a : (criticalPoints 𝓘(ℝ, E) f₁ →₀ R) →ₗ[R] R)
+    (b : (criticalPoints 𝓘(ℝ, E') g₂ →₀ R) →ₗ[R] R) :
+    (hX₀.prod hY₀).signedMorseCupProduct (hX₁.prod hY₁) (hX₂.prod hY₂)
+        (𝔬₀.prod 𝔬₀' hX₀.mdifferentiable hY₀.mdifferentiable)
+        (𝔬₁.prod 𝔬₁' hX₁.mdifferentiable hY₁.mdifferentiable)
+        (𝔬₂.prod 𝔬₂' hX₂.mdifferentiable hY₂.mdifferentiable)
+        (hf₁.comp_fst_add_comp_snd_chartedSpaceProd hg₁)
+        (hf₂.comp_fst_add_comp_snd_chartedSpaceProd hg₂) R
+        (morseCrossProduct f₁ g₁ R hX₁.mdifferentiable hY₁.mdifferentiable a
+          (𝔬₁'.signedMorseAugmentation R))
+        (morseCrossProduct f₂ g₂ R hX₂.mdifferentiable hY₂.mdifferentiable
+          (𝔬₂.signedMorseAugmentation R) b)
+        ((morseChainProdEquiv f₀ g₀ R hX₀.mdifferentiable hY₀.mdifferentiable).symm
+          (hX₀.signedMorseFundamentalChain 𝔬₀ oM hf₀ R ⊗ₜ
+            hY₀.signedMorseFundamentalChain 𝔬₀' oN hg₀ R)) =
+      a (hX₁.signedMorseFundamentalChain 𝔬₁ oM hf₁ R) *
+        b (hY₂.signedMorseFundamentalChain 𝔬₂' oN hg₂ R) := by
+  rw [signedMorseCupProduct_morseCrossProduct_signedMorseAugmentation_fst_snd hf₀ hf₁ hf₂ hg₀ hg₁
+      hg₂ (fun _ _ h ↦ hM.finite_unstableSet_inter_stableSet hX₀s hX₁s hf₀ hf₁ h.le) hemptyM
+      (fun _ _ h ↦ hN.finite_unstableSet_inter_stableSet hY₀s hY₂s hg₀ hg₂ h.le) hemptyN,
+    morseCrossProduct_apply_symm_tmul, LinearMap.comp_apply, LinearMap.comp_apply,
+    hM.signedPairMap_signedMorseFundamentalChain 𝔬₀ 𝔬₁ hf₀ hf₁ oM R,
+    hN.signedPairMap_signedMorseFundamentalChain 𝔬₀' 𝔬₂' hg₀ hg₂ oN R]
+
+/-- **The cup product of a class of `N` and a class of `M` on the fundamental chains.** For
+orientations `oM` of `M` and `oN` of `N`, a linear form `b` of degree `l` on the Morse chains of
+`g₁` and a linear form `a` of degree `k` on those of `f₂`, the cup product of `ε × b` and `a × ε`
+takes on the cross product `[M] × [N]` of the fundamental chains of `f₀` and of `g₀` the value
+`(-1) ^ (k * l) a [M] * b [N]`, for the fundamental chains of `f₂` and of `g₁`. Here `(X₀, X₂)` and
+`(Y₀, Y₁)` are Morse–Smale pairs of Morse–Smale pseudo-gradients, and the Y-slices are empty at the
+critical points of positive index of the leaves carrying `ε`, as in
+`signedMorseCupProduct_morseCrossProduct_signedMorseAugmentation_snd_fst`. The value carries the
+factor `(-1) ^ (k * l)`; relative to
+`signedMorseCupProduct_signedMorseAugmentation_fst_snd_signedMorseFundamentalChain`, this is the
+Koszul sign. -/
+theorem signedMorseCupProduct_signedMorseAugmentation_snd_fst_signedMorseFundamentalChain
+    {k l : ℕ}
+    (hM : IsMorseSmalePair hX₀ hX₂) (hX₀s : hX₀.IsMorseSmale) (hX₂s : hX₂.IsMorseSmale)
+    (hemptyM : ∀ (p : criticalPoints 𝓘(ℝ, E) f₀) (r : criticalPoints 𝓘(ℝ, E) f₂),
+      manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₂ r →
+        ∀ c : criticalPoints 𝓘(ℝ, E) f₁, manifoldMorseIndex 𝓘(ℝ, E) f₁ c ≠ 0 →
+          hX₀.morseYSlice hX₁ hX₂ p c r = ∅)
+    (hN : IsMorseSmalePair hY₀ hY₁) (hY₀s : hY₀.IsMorseSmale) (hY₁s : hY₁.IsMorseSmale)
+    (hemptyN : ∀ (p : criticalPoints 𝓘(ℝ, E') g₀) (q : criticalPoints 𝓘(ℝ, E') g₁),
+      manifoldMorseIndex 𝓘(ℝ, E') g₀ p = manifoldMorseIndex 𝓘(ℝ, E') g₁ q →
+        ∀ c : criticalPoints 𝓘(ℝ, E') g₂, manifoldMorseIndex 𝓘(ℝ, E') g₂ c ≠ 0 →
+          hY₀.morseYSlice hY₁ hY₂ p q c = ∅)
+    (b : (criticalPoints 𝓘(ℝ, E') g₁ →₀ R) →ₗ[R] R)
+    (a : (criticalPoints 𝓘(ℝ, E) f₂ →₀ R) →ₗ[R] R)
+    (hb : ∀ q : criticalPoints 𝓘(ℝ, E') g₁, manifoldMorseIndex 𝓘(ℝ, E') g₁ q ≠ l →
+      b (Finsupp.single q 1) = 0)
+    (ha : ∀ r : criticalPoints 𝓘(ℝ, E) f₂, manifoldMorseIndex 𝓘(ℝ, E) f₂ r ≠ k →
+      a (Finsupp.single r 1) = 0) :
+    (hX₀.prod hY₀).signedMorseCupProduct (hX₁.prod hY₁) (hX₂.prod hY₂)
+        (𝔬₀.prod 𝔬₀' hX₀.mdifferentiable hY₀.mdifferentiable)
+        (𝔬₁.prod 𝔬₁' hX₁.mdifferentiable hY₁.mdifferentiable)
+        (𝔬₂.prod 𝔬₂' hX₂.mdifferentiable hY₂.mdifferentiable)
+        (hf₁.comp_fst_add_comp_snd_chartedSpaceProd hg₁)
+        (hf₂.comp_fst_add_comp_snd_chartedSpaceProd hg₂) R
+        (morseCrossProduct f₁ g₁ R hX₁.mdifferentiable hY₁.mdifferentiable
+          (𝔬₁.signedMorseAugmentation R) b)
+        (morseCrossProduct f₂ g₂ R hX₂.mdifferentiable hY₂.mdifferentiable a
+          (𝔬₂'.signedMorseAugmentation R))
+        ((morseChainProdEquiv f₀ g₀ R hX₀.mdifferentiable hY₀.mdifferentiable).symm
+          (hX₀.signedMorseFundamentalChain 𝔬₀ oM hf₀ R ⊗ₜ
+            hY₀.signedMorseFundamentalChain 𝔬₀' oN hg₀ R)) =
+      (-1) ^ (k * l) * (a (hX₂.signedMorseFundamentalChain 𝔬₂ oM hf₂ R) *
+        b (hY₁.signedMorseFundamentalChain 𝔬₁' oN hg₁ R)) := by
+  rw [signedMorseCupProduct_morseCrossProduct_signedMorseAugmentation_snd_fst hf₀ hf₁ hf₂ hg₀ hg₁
+      hg₂ (fun _ _ h ↦ hM.finite_unstableSet_inter_stableSet hX₀s hX₂s hf₀ hf₂ h.le) hemptyM
+      (fun _ _ h ↦ hN.finite_unstableSet_inter_stableSet hY₀s hY₁s hg₀ hg₁ h.le) hemptyN b a hb ha,
+    LinearMap.smul_apply, morseCrossProduct_apply_symm_tmul, LinearMap.comp_apply,
+    LinearMap.comp_apply, hM.signedPairMap_signedMorseFundamentalChain 𝔬₀ 𝔬₂ hf₀ hf₂ oM R,
+    hN.signedPairMap_signedMorseFundamentalChain 𝔬₀' 𝔬₁' hg₀ hg₁ oN R, zsmul_eq_mul]
+  push_cast
+  ring
+
+end Augmentation
 
 end IsAdaptedPseudoGradient
 
