@@ -53,6 +53,8 @@ and two marked points.
 
 ## Main declarations
 
+* `OnePoint.pslOrbitSection`: a continuous section of the orbit map of `x` over the complement of
+  `y`.
 * `OnePoint.pslOrbitMapTrivialization`: the trivialization of the orbit map of `x` over the
   complement of `y`.
 * `OnePoint.pslStabilizerInftyHomeomorph`: the stabilizer of `∞` in `PSL(2, 𝕜)` is homeomorphic to
@@ -102,25 +104,31 @@ private theorem normalizer_inv_smul_ne_infty (hxy : x ≠ y) {p : OnePoint 𝕜}
     (normalizer hxy)⁻¹ • p ≠ ∞ := by
   rwa [Ne, inv_smul_eq_iff, normalizer_smul_infty]
 
-/-- A section of the orbit map `g ↦ g • x` over the complement of `y`: the conjugate by the
-normalizer of the translation by the finite point `normalizer⁻¹ • p`. -/
-private noncomputable def orbitSection (hxy : x ≠ y) (p : OnePoint 𝕜) : PSL(2, 𝕜) :=
+/-- **A section of the orbit map of the Möbius action over the complement of a point.** For
+distinct points `x` and `y` of the projective line, this sends `p` to `h τ_c h⁻¹`, where `h` is an
+element of `PSL(2, 𝕜)` carrying `0` and `∞` to `x` and `y`, chosen once, and `τ_c` is the
+translation by the finite point `c = h⁻¹ • p`. It carries `x` to `p` for `p ≠ y`
+(`OnePoint.pslOrbitSection_smul`) and is continuous on the complement of `y`
+(`OnePoint.continuousOn_pslOrbitSection`). -/
+noncomputable def pslOrbitSection (hxy : x ≠ y) (p : OnePoint 𝕜) : PSL(2, 𝕜) :=
   normalizer hxy *
     ProjectiveSpecialLinearGroup.upperRightHom (affineChart ((normalizer hxy)⁻¹ • p)) *
       (normalizer hxy)⁻¹
 
-private theorem orbitSection_smul (hxy : x ≠ y) {p : OnePoint 𝕜}
-    (hp : p ∈ ({y}ᶜ : Set (OnePoint 𝕜))) :
-    orbitSection hxy p • x = p := by
+/-- `OnePoint.pslOrbitSection` is a section of the orbit map `g ↦ g • x` over the complement of
+`y`. -/
+theorem pslOrbitSection_smul (hxy : x ≠ y) {p : OnePoint 𝕜} (hp : p ≠ y) :
+    pslOrbitSection hxy p • x = p := by
   have hc := affineChart.left_inv (x := (normalizer hxy)⁻¹ • p)
     (by simpa using normalizer_inv_smul_ne_infty hxy hp)
   rw [affineChart_symm_apply] at hc
-  simp [orbitSection, mul_smul, inv_smul_eq_iff.2 (normalizer_smul_zero hxy).symm, hc]
+  simp [pslOrbitSection, mul_smul, inv_smul_eq_iff.2 (normalizer_smul_zero hxy).symm, hc]
 
 variable [ProperSpace 𝕜]
 
-private theorem continuousOn_orbitSection (hxy : x ≠ y) :
-    ContinuousOn (orbitSection hxy) {y}ᶜ := by
+/-- `OnePoint.pslOrbitSection` is continuous on the complement of `y`. -/
+theorem continuousOn_pslOrbitSection (hxy : x ≠ y) :
+    ContinuousOn (pslOrbitSection hxy) {y}ᶜ := by
   have hfin : ContinuousOn (fun p ↦ affineChart ((normalizer hxy)⁻¹ • p)) {y}ᶜ :=
     affineChart.continuousOn.comp (continuous_const_smul _).continuousOn
       fun _ hp ↦ by simpa using normalizer_inv_smul_ne_infty hxy hp
@@ -131,21 +139,39 @@ private theorem continuousOn_orbitSection (hxy : x ≠ y) :
 /-- **The orbit map of the Möbius action is trivial over the complement of a point.** For distinct
 points `x` and `y` of the projective line, the orbit map `g ↦ g • x` of `PSL(2, 𝕜)` is trivial over
 the complement of `y`, with fibre the stabilizer of `x`. This is the chart
-`TauCeti.orbitMapTrivialization` of a continuous section `s` of the orbit map over the complement
-of `y`: it sends `g` to `(g • x, s(g • x)⁻¹ * g)`, and is equivariant for the right action of the
-stabilizer (`OnePoint.pslOrbitMapTrivialization_apply_mul`). Every point of the projective line
+`TauCeti.orbitMapTrivialization` of the continuous section `s = OnePoint.pslOrbitSection hxy` of
+the orbit map over the complement of `y`: it sends `g` to `(g • x, s(g • x)⁻¹ * g)`
+(`OnePoint.pslOrbitMapTrivialization_fiberCoordinate`), its inverse sends `(p, k)` to `s(p) * k`
+(`OnePoint.pslOrbitMapTrivialization_symm_apply`), and it is equivariant for the right action of
+the stabilizer (`OnePoint.pslOrbitMapTrivialization_apply_mul`). Every point of the projective line
 lies in the complement of some other point, so these trivializations cover the orbit map. -/
 noncomputable def pslOrbitMapTrivialization (hxy : x ≠ y) :
     Bundle.Trivialization (stabilizer PSL(2, 𝕜) x) fun g : PSL(2, 𝕜) ↦ g • x :=
   TauCeti.orbitMapTrivialization x (continuous_id.smul continuous_const) ({y}ᶜ : Set (OnePoint 𝕜))
-    isOpen_compl_singleton (orbitSection hxy) (continuousOn_orbitSection hxy)
-    fun _ hp ↦ orbitSection_smul hxy hp
+    isOpen_compl_singleton (pslOrbitSection hxy) (continuousOn_pslOrbitSection hxy)
+    fun _ hp ↦ pslOrbitSection_smul hxy (Set.mem_compl_singleton_iff.1 hp)
 
 /-- The base of `OnePoint.pslOrbitMapTrivialization` is the complement of `y`. -/
 @[simp]
 theorem pslOrbitMapTrivialization_baseSet (hxy : x ≠ y) :
     (pslOrbitMapTrivialization hxy).baseSet = ({y}ᶜ : Set (OnePoint 𝕜)) :=
   TauCeti.orbitMapTrivialization_baseSet
+
+/-- On the chart source, the fibre coordinate of `OnePoint.pslOrbitMapTrivialization` is
+`s (g • x)⁻¹ * g`, for the section `s = OnePoint.pslOrbitSection hxy`. -/
+@[simp]
+theorem pslOrbitMapTrivialization_fiberCoordinate (hxy : x ≠ y) {g : PSL(2, 𝕜)} (hg : g • x ≠ y) :
+    ((pslOrbitMapTrivialization hxy g).2 : PSL(2, 𝕜)) = (pslOrbitSection hxy (g • x))⁻¹ * g :=
+  TauCeti.orbitMapTrivialization_fiberCoordinate (Set.mem_compl_singleton_iff.2 hg)
+
+/-- The inverse of `OnePoint.pslOrbitMapTrivialization` multiplies the section
+`OnePoint.pslOrbitSection hxy` by the fibre coordinate. -/
+@[simp]
+theorem pslOrbitMapTrivialization_symm_apply (hxy : x ≠ y)
+    (p : OnePoint 𝕜 × stabilizer PSL(2, 𝕜) x) :
+    (pslOrbitMapTrivialization hxy).toOpenPartialHomeomorph.symm p =
+      pslOrbitSection hxy p.1 * p.2 :=
+  TauCeti.orbitMapTrivialization_symm_apply p
 
 /-- **Equivariance of `OnePoint.pslOrbitMapTrivialization`** for the right action of the
 stabilizer of `x`: multiplying an element on the right by `k` multiplies its fibre coordinate by
@@ -245,9 +271,12 @@ noncomputable def pslStabilizerInftyHomeomorph :
   continuous_toFun := continuous_stabilizerInftyCoeffs
   continuous_invFun := continuous_stabilizerInftyCoeffs_symm
 
-/-- The homeomorphism `OnePoint.pslStabilizerInftyHomeomorph` is the coefficient equivalence. -/
-private theorem toEquiv_pslStabilizerInftyHomeomorph :
-    (pslStabilizerInftyHomeomorph 𝕜).toEquiv = stabilizerInftyCoeffs 𝕜 :=
+/-- The underlying equivalence of `OnePoint.pslStabilizerInftyHomeomorph` is the algebraic
+isomorphism `OnePoint.pslStabilizerInftyEquiv` of the stabilizer of `∞` with the affine group of
+the line, followed by the coefficients `(b, a)` of `z ↦ a * z + b`. -/
+theorem toEquiv_pslStabilizerInftyHomeomorph (hK : ∀ r : 𝕜ˣ, ∃ k : 𝕜ˣ, k ^ 2 = r) :
+    (pslStabilizerInftyHomeomorph 𝕜).toEquiv =
+      (pslStabilizerInftyEquiv hK).toEquiv.trans AffineEquiv.equivProdUnits :=
   (rfl)
 
 /-- The element of the stabilizer of `∞` with coefficients `(b, a)` acts on the affine part of the
@@ -256,8 +285,9 @@ projective line as `z ↦ a * z + b`. -/
 theorem pslStabilizerInftyHomeomorph_symm_smul_coe (p : 𝕜 × 𝕜ˣ) (z : 𝕜) :
     ((pslStabilizerInftyHomeomorph 𝕜).symm p : PSL(2, 𝕜)) • (z : OnePoint 𝕜) =
       ((p.2 * z + p.1 : 𝕜) : OnePoint 𝕜) := by
-  rw [← Homeomorph.coe_symm_toEquiv, toEquiv_pslStabilizerInftyHomeomorph,
-    stabilizerInftyCoeffs_symm_smul_coe]
+  rw [← Homeomorph.coe_symm_toEquiv,
+    toEquiv_pslStabilizerInftyHomeomorph TauCeti.IsAlgClosed.exists_sq_eq_units]
+  simp
 
 /-- An element of the stabilizer of `∞` with coefficients `(b, a)` acts on the affine part of the
 projective line as `z ↦ a * z + b`. -/
