@@ -9,7 +9,10 @@ public import TauCeti.NumberTheory.NumberField.Cyclotomic.MaximalRealSubfield
 import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.Algebra.GroupWithZero.Divisibility
 import TauCeti.Data.ZMod.Units
+import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.Galois.Restriction
+import TauCeti.NumberTheory.NumberField.Cyclotomic.Galois
+import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
 # Real cyclotomic subfields and odd-order Frobenius
@@ -141,6 +144,37 @@ theorem realCyclotomicSubfield_le (h : m ∣ N) (F : IntermediateField ℚ L)
   rw [realCyclotomicSubfield_eq_map_maximalRealSubfield h F]
   rintro _ ⟨x, _, rfl⟩
   exact x.property
+
+/-- Adjoining a primitive fourth root to the real subfield of a cyclotomic layer whose level
+is divisible by four recovers the full layer. -/
+theorem realCyclotomicSubfield_sup_adjoin_four {ι ζ : L} (h : m ∣ N) (hm : 4 ∣ m)
+    (hι : IsPrimitiveRoot ι 4) (hζ : IsPrimitiveRoot ζ m) :
+    realCyclotomicSubfield h ⊔ ℚ⟮ι⟯ = ℚ⟮ζ⟯ := by
+  have : NeZero m := NeZero.of_dvd h
+  have := _root_.IsCyclotomicExtension.isGalois {N} ℚ L
+  have := hζ.intermediateField_adjoin_isCyclotomicExtension ℚ
+  have hi : ι ^ m = 1 := (hι.pow_eq_one_iff_dvd m).mpr hm
+  obtain ⟨k, _, hk⟩ := hζ.eq_pow_of_pow_eq_one hi
+  have hmem : ι ∈ ℚ⟮ζ⟯ := hk ▸ pow_mem (mem_adjoin_simple_self ℚ ζ) k
+  refine le_antisymm (sup_le (realCyclotomicSubfield_le h _) (adjoin_simple_le_iff.mpr hmem)) ?_
+  rw [← IsGalois.fixedField_fixingSubgroup ℚ⟮ζ⟯, IsGalois.fixedField_le_iff_fixingSubgroup_le]
+  intro σ hσ
+  rw [fixingSubgroup_sup, Subgroup.mem_inf] at hσ
+  have hιfix := (mem_fixingSubgroup_iff _ _).mp hσ.2 ι (mem_adjoin_simple_self ℚ ι)
+  let u := ZMod.unitsMap h (galEquivZMod N L σ)
+  have he : u = 1 ∨ u = -1 := (mem_fixingSubgroup_realCyclotomicSubfield_iff h σ).mp hσ.1
+  have hu₄ : ZMod.unitsMap hm u = 1 := by
+    dsimp only [u]
+    rw [← MonoidHom.comp_apply, ZMod.unitsMap_comp,
+      ← hι.autToPow_eq_unitsMap_galEquivZMod (hm.trans h) σ, hι.autToPow_eq_one_iff]
+    exact hιfix
+  -- Of the two signs fixing the real field, only `1` also fixes the fourth root.
+  have hu : u = 1 := he.resolve_right fun hu => by
+    rw [hu, ZMod.unitsMap_neg, map_one] at hu₄
+    exact (by decide : (-1 : (ZMod 4)ˣ) ≠ 1) hu₄
+  rw [fixingSubgroup_adjoin_simple, MulAction.mem_stabilizer_iff, AlgEquiv.smul_def,
+    ← hζ.autToPow_eq_one_iff, hζ.autToPow_eq_unitsMap_galEquivZMod h]
+  exact hu
 
 /-- An automorphism that has odd order on `E` has exponent `±1` modulo the dyadic level of
 any real cyclotomic subfield contained in `E`. -/
