@@ -88,7 +88,8 @@ example (k : Type u) [Field k] :
   let : Field Γ(Y, ⊤) :=
     ((Scheme.ΓSpecIso (CommRingCat.of k)).commRingCatIsoToRingEquiv.isField
       (Field.toIsField k)).toField
-  have e : (⊤ : X.Opens) ≤ f ⁻¹ᵁ ⊤ := le_rfl
+  have e : (⊤ : X.Opens) ≤ f ⁻¹ᵁ ⊤ := by
+    simpa only [f.preimage_top] using (le_top : (⊤ : X.Opens) ≤ ⊤)
   let := (f.appLE ⊤ ⊤ e).hom.toAlgebra
   have hreg : Excellence.RegularAlgebraMap Γ(Y, ⊤) Γ(X, ⊤) :=
     (RingHom.regularAlgebraMap_iff _).mp
