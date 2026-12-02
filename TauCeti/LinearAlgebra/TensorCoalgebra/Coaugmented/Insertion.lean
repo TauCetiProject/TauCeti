@@ -67,6 +67,10 @@ coderivation with zero Taylor map, hence zero by
 * `TauCeti.TensorWords.isGradedCoderivation_gradedCoderiv` and
   `TauCeti.TensorWords.letter_reducedProjection_gradedCoderiv`: the graded coderivation with a
   prescribed Taylor map has that Taylor map, constant coefficient included.
+* `TauCeti.TensorWords.IsGradedCoderivation.eq_gradedCoderiv`: every graded coderivation is the
+  graded coderivation with its own Taylor map.
+* `TauCeti.TensorWords.gradedCoderiv_add`, `TauCeti.TensorWords.gradedCoderiv_smul` and
+  `TauCeti.TensorWords.gradedCoderiv_sum`: the graded coderivation is linear in its Taylor map.
 * `TauCeti.TensorWords.isHomogeneous_twistedInsert`: inserting a letter of degree `p` raises total
   degrees by `p`.
 
@@ -456,6 +460,7 @@ theorem gradedCoderiv_one (F : TensorWords R M →ₗ[R] M) (q : ℤ) :
 
 variable (G) in
 /-- The graded coderivation with Taylor map `F` is a `q`-twisted graded coderivation. -/
+@[simp]
 theorem isGradedCoderivation_gradedCoderiv (F : TensorWords R M →ₗ[R] M) (q : ℤ) :
     IsGradedCoderivation G q (gradedCoderiv G F q) :=
   (isGradedCoderivation_extendReduced
@@ -475,6 +480,53 @@ theorem letter_reducedProjection_gradedCoderiv (F : TensorWords R M →ₗ[R] M)
     LinearMap.congr_fun (ReducedTensorWords.letter_comp_gradedCoderiv ..) z
   conv_rhs => rw [← reducedInclusion_reducedProjection_add_algebraMap_counit R M w]
   simp [gradedCoderiv_def, hred, Algebra.algebraMap_eq_smul_one]
+
+/-- **Every graded coderivation is the graded coderivation with its own Taylor map**, constant
+coefficient included. -/
+theorem IsGradedCoderivation.eq_gradedCoderiv {D : TensorWords R M →ₗ[R] TensorWords R M}
+    (hD : IsGradedCoderivation G q D) :
+    D = gradedCoderiv G (ReducedTensorWords.letter R M ∘ₗ reducedProjection R M ∘ₗ D) q :=
+  sub_eq_zero.1 <| IsGradedCoderivation.eq_zero_of_letter_reducedProjection_eq_zero
+    (hD.sub (isGradedCoderivation_gradedCoderiv G _ q)) fun w ↦ by simp
+
+variable (G) in
+/-- The graded coderivation with a prescribed Taylor map is additive in the Taylor map. -/
+@[simp]
+theorem gradedCoderiv_add (F₁ F₂ : TensorWords R M →ₗ[R] M) (q : ℤ) :
+    gradedCoderiv G (F₁ + F₂) q = gradedCoderiv G F₁ q + gradedCoderiv G F₂ q :=
+  (((isGradedCoderivation_gradedCoderiv G F₁ q).add
+    (isGradedCoderivation_gradedCoderiv G F₂ q)).eq_gradedCoderiv.trans
+      (congrArg (gradedCoderiv G · q) (LinearMap.ext fun w ↦ by simp))).symm
+
+variable (G) in
+/-- The graded coderivation with a prescribed Taylor map is `R`-linear in the Taylor map. -/
+@[simp]
+theorem gradedCoderiv_smul (c : R) (F : TensorWords R M →ₗ[R] M) (q : ℤ) :
+    gradedCoderiv G (c • F) q = c • gradedCoderiv G F q :=
+  LinearMap.ext fun w ↦ by simp [gradedCoderiv_def, LinearMap.smul_comp, smul_add]
+
+variable (G) in
+/-- The graded coderivation with the zero Taylor map is zero. -/
+@[simp]
+theorem gradedCoderiv_zero_left (q : ℤ) :
+    gradedCoderiv G (0 : TensorWords R M →ₗ[R] M) q = 0 := by
+  simpa using gradedCoderiv_smul G 0 0 q
+
+variable (G) in
+/-- The graded coderivation with a finite sum of Taylor maps is the sum of the graded
+coderivations. -/
+@[simp]
+theorem gradedCoderiv_sum {ι : Type*} (s : Finset ι) (F : ι → TensorWords R M →ₗ[R] M) (q : ℤ) :
+    gradedCoderiv G (∑ i ∈ s, F i) q = ∑ i ∈ s, gradedCoderiv G (F i) q :=
+  map_sum (AddMonoidHom.mk' (gradedCoderiv G · q) fun F₁ F₂ ↦ gradedCoderiv_add G F₁ F₂ q) F s
+
+variable (G) in
+/-- **A Taylor map with no constant coefficient** gives the extension by zero on the empty word of
+the reduced graded coderivation of its restriction to the words of positive length. -/
+theorem gradedCoderiv_of_map_one_eq_zero {F : TensorWords R M →ₗ[R] M} (hF : F 1 = 0) (q : ℤ) :
+    gradedCoderiv G F q =
+      extendReduced (ReducedTensorWords.gradedCoderiv G (F ∘ₗ reducedInclusion R M) q) := by
+  rw [gradedCoderiv_def, hF, map_zero, add_zero]
 
 /-- Inserting a letter of degree `p` along a Koszul twist raises total degrees by `p`. -/
 theorem twistedInsert_mem_gradedPiece {c : M} {p : ℤ} (hc : c ∈ G.piece p) (q : ℤ) {D : ℤ}

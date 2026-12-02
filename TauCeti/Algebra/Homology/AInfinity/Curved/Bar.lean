@@ -263,13 +263,13 @@ theorem letter_reducedProjection_curvedBarDifferential_comp_self_of_tprod
       ((curvedBarDifferential G m ∘ₗ curvedBarDifferential G m)
         (of R A n (PiTensorProduct.tprod R fun i : Fin n ↦ x i)))) =
       curvedSuspendedStasheffSum m d x n := by
-  rw [LinearMap.comp_apply, letter_reducedProjection_curvedBarDifferential,
-    (isGradedCoderivation_curvedBarDifferential G m).counit_apply, zero_smul, add_zero,
-    curvedBarDifferential_eq_add, LinearMap.add_apply, map_add, map_add, extendReduced_apply,
-    reducedProjection_reducedInclusion,
-    suspensionTaylor_gradedCoderiv_reducedProjection_of_tprod hm n d x hx,
-    suspensionTaylor_reducedProjection_twistedInsert_of_tprod hm n d x hx,
-    curvedSuspendedStasheffSum_eq_suspendedStasheffSum_add]
+  rw [curvedSuspendedStasheffSum_eq_suspendedStasheffSum_add,
+    ← suspensionTaylor_gradedCoderiv_reducedProjection_of_tprod hm n d x hx,
+    ← suspensionTaylor_reducedProjection_twistedInsert_of_tprod hm n d x hx, LinearMap.comp_apply,
+    letter_reducedProjection_curvedBarDifferential,
+    (isGradedCoderivation_curvedBarDifferential G m).counit_apply]
+  -- The counit kills the values of a coderivation, so only the Taylor map of the square remains.
+  simp [curvedBarDifferential_eq_add]
 
 /-- **A curved `A∞` structure is a square-zero coderivation.** For operations of degree `2 - n`,
 the curved bar coderivation squares to zero exactly when the curved Stasheff identities hold on
@@ -424,10 +424,8 @@ coaugmented bar differential.** -/
 theorem barDifferential_toCurvedAInfinityAlgebra (𝒜 : AInfinityAlgebra R A) :
     𝒜.toCurvedAInfinityAlgebra.barDifferential = 𝒜.coaugmentedBarDifferential := by
   rw [CurvedAInfinityAlgebra.barDifferential_def, AInfinity.curvedBarDifferential_eq_add,
-    toCurvedAInfinityAlgebra_grading, toCurvedAInfinityAlgebra_m, 𝒜.m_zero,
-    zero_apply, _root_.map_zero, add_zero, coaugmentedBarDifferential_def,
-    barDifferential_def, (AInfinity.isSuspension_suspensionTaylor 𝒜.grading 𝒜.m).taylor_eq
-      𝒜.taylor_isSuspension]
+    coaugmentedBarDifferential_def, barDifferential_def]
+  simp [𝒜.m_zero, (AInfinity.isSuspension_suspensionTaylor _ _).taylor_eq 𝒜.taylor_isSuspension]
 
 end AInfinityAlgebra
 
