@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Abelian.Transfer
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Basic
 public import TauCeti.CategoryTheory.Preadditive.Opposite
+public import TauCeti.CategoryTheory.Preadditive.SmallModel
 
 /-!
 # Restricting modules along an additive equivalence
@@ -15,13 +17,18 @@ An additive equivalence `e : S ≌ C` of preadditive categories induces an equiv
 `CategoryTheory.Equivalence.restrictModCat` from left `C`-modules to left `S`-modules
 by precomposition with `e.op.functor`. Apply the same construction to `e.op` to restrict
 right modules.
+
+`TauCeti.ModCat.restrictAsSmall` applies this equivalence to `AsSmall.down`.
+For an essentially small source, `TauCeti.ModCat.restrictSmallModel` restricts modules to its
+small model. Both constructions allow an independent module-value universe. Use
+`open scoped SmallModel` for the transported preadditive structure on the small model.
 -/
 
 public section
 
 open CategoryTheory
 
-universe w v u
+universe w v u s
 
 namespace CategoryTheory.Equivalence
 
@@ -58,3 +65,24 @@ lemma restrictModCat_inverse_map_hom {F F' : TauCeti.ModCat.{w} S} (f : F ⟶ F'
   (rfl)
 
 end CategoryTheory.Equivalence
+
+namespace TauCeti.ModCat
+
+/-- Restrict modules along `AsSmall.down`, leaving their value universe unchanged. -/
+noncomputable abbrev restrictAsSmall {C : Type u} [Category.{v} C] [Preadditive C] :
+    ModCat.{w} C ≌ ModCat.{w} (AsSmall.{s} C) :=
+  let e : AsSmall.{s} C ≌ C := AsSmall.equiv.symm
+  have : e.functor.Additive := inferInstanceAs (AsSmall.down (C := C)).Additive
+  e.restrictModCat
+
+open scoped SmallModel
+
+variable (C : Type u) [Category.{v} C] [Preadditive C] [EssentiallySmall.{s} C]
+
+/-- Restrict modules to an essentially small category's small model. The model universe
+and the module-value universe may be chosen independently. -/
+noncomputable abbrev restrictSmallModel :
+    ModCat.{w} C ≌ ModCat.{w} (CategoryTheory.SmallModel.{s} C) :=
+  (equivSmallModel.{s} C).symm.restrictModCat
+
+end TauCeti.ModCat

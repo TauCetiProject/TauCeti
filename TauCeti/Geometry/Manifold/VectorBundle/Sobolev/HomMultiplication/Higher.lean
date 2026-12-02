@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Geometry.Manifold.VectorBundle.Hom
-public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Hom
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Bilinear
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Chart.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.HomMultiplication.Basic
 import TauCeti.Analysis.Sobolev.Local.Multiplication.Higher
 
 /-!
@@ -84,41 +82,6 @@ variable {M : Type*} [TopologicalSpace M] [ChartedSpace ℂ M] {n : WithTop ℕ�
   (h : ∀ i, closure (A.dom i) ⊆ (trivializationAt F₂ V₂ (A.center i)).baseSet)
   {p q : ℝ≥0} [Fact (1 ≤ (p : ℝ≥0∞))] [Fact (1 ≤ (q : ℝ≥0∞))] {k : ℕ}
 
-omit [IsManifold 𝓘(ℝ, ℂ) n M] [FiniteDimensional ℝ F₁] [FiniteDimensional ℝ F₂]
-  [ContMDiffVectorBundle n F₁ V₁ 𝓘(ℝ, ℂ)] [ContMDiffVectorBundle n F₂ V₂ 𝓘(ℝ, ℂ)] in
-/-- The chart images of `A.ofBaseSet h` lie in those of the hom atlas. -/
-private theorem subset_hom (i : Fin A.n) :
-    ((A.ofBaseSet h).image i : Set ℂ) ⊆ (A.hom (𝕜 := ℝ) h).image i :=
-  SetLike.coe_subset_coe.2
-    ((image_ofBaseSet (h := h) i).trans (image_hom (𝕜 := ℝ) (h := h) i).symm).le
-
-omit [NormedSpace ℝ F₁] [FiniteDimensional ℝ F₁] [∀ x, AddCommGroup (V₁ x)]
-  [∀ x, Module ℝ (V₁ x)] [VectorBundle ℝ F₁ V₁] [NormedSpace ℝ F₂] [∀ x, AddCommGroup (V₂ x)]
-  [∀ x, Module ℝ (V₂ x)] [FiniteDimensional ℝ F₂] [VectorBundle ℝ F₂ V₂]
-  [∀ x, IsTopologicalAddGroup (V₂ x)] [∀ x, ContinuousSMul ℝ (V₂ x)] [IsManifold 𝓘(ℝ, ℂ) n M]
-  [ContMDiffVectorBundle n F₁ V₁ 𝓘(ℝ, ℂ)] [ContMDiffVectorBundle n F₂ V₂ 𝓘(ℝ, ℂ)] in
-/-- The chart images of `A.ofBaseSet h` are those of `A`. -/
-private theorem subset_self (i : Fin A.n) :
-    ((A.ofBaseSet h).image i : Set ℂ) ⊆ A.image i :=
-  SetLike.coe_subset_coe.2 (image_ofBaseSet (h := h) i).le
-
-omit [IsManifold 𝓘(ℝ, ℂ) n M] [ContMDiffVectorBundle n F₁ V₁ 𝓘(ℝ, ℂ)]
-  [ContMDiffVectorBundle n F₂ V₂ 𝓘(ℝ, ℂ)] in
-/-- The chart product of the hom action is the application of the chart data. -/
-private theorem chartProduct_hom (α : SobolevSection (A.hom (𝕜 := ℝ) h) volume p (k + 1))
-    (ξ : SobolevSection A volume q (k + 1)) (i : Fin A.n) (z : ℂ) :
-    (A.ofBaseSet h).sectionChartData.chartProduct (A.hom (𝕜 := ℝ) h).sectionChartData
-      A.sectionChartData (ContinuousLinearMap.id ℝ (F₁ →L[ℝ] F₂)) (fun i ↦ i) (fun i ↦ i)
-      α ξ i z = (A.hom (𝕜 := ℝ) h).sectionChartData.chartValueL volume p (k + 1) i α z
-        (A.sectionChartData.chartValueL volume q (k + 1) i ξ z) := by
-  -- The chart indices of the three chart data agree only after unfolding the hom atlas, so
-  -- `chartProduct_apply` is instantiated explicitly rather than found by `rw` or `simp`.
-  refine (SectionChartData.chartProduct_apply (C₃ := (A.ofBaseSet h).sectionChartData)
-    (C₁ := (A.hom (𝕜 := ℝ) h).sectionChartData) (C₂ := A.sectionChartData)
-    (b := ContinuousLinearMap.id ℝ (F₁ →L[ℝ] F₂)) (e₁ := fun i ↦ i) (e₂ := fun i ↦ i)
-    α ξ i z).trans ?_
-  rw [ContinuousLinearMap.id_apply]
-
 /-- In chart `j`, the reading of `x ↦ φ x (s x)` lies in the local class `W^{k+1,q}_loc` on the
 part of the chart target over the base set of the hom trivialization, when the readings of `φ`
 and `s` are the chart data of Sobolev sections of orders `k + 1` and exponents `p > 2` and
@@ -156,26 +119,16 @@ theorem hasAeProducts_hom_succ (hkn : ((k + 1 : ℕ) : WithTop ℕ∞) ≤ n) (h
     (hqp : q ≤ p) :
     (A.ofBaseSet h).sectionChartData.HasAeProducts (A.hom (𝕜 := ℝ) h).sectionChartData
       A.sectionChartData (ContinuousLinearMap.id ℝ (F₁ →L[ℝ] F₂)) (fun i ↦ i) (fun i ↦ i)
-      volume p q q (k + 1) (k + 1) (k + 1) := by
-  refine SectionChartData.hasAeProducts_iff.2 fun α ξ ↦ ?_
-  obtain ⟨φ, hφ⟩ := exists_section_ae_eq_coord (A.hom (𝕜 := ℝ) h) volume p (k + 1) α
-  obtain ⟨s, hs⟩ := exists_section_ae_eq_coord A volume q (k + 1) ξ
+      volume p q q (k + 1) (k + 1) (k + 1) :=
   -- The product section is a Sobolev section: its readings are in the local classes on
   -- neighbourhoods of the closures of the chart images.
-  obtain ⟨w, hw⟩ := exists_ae_eq_coord_of_memWkpLoc (A := A.ofBaseSet h) (p := q) (k := k + 1)
-    (s := fun x ↦ φ x (s x)) fun (j : Fin A.n) ↦ ⟨_, (A.chart j).isOpen_inter_preimage_symm
-      ((A.hom (𝕜 := ℝ) h).triv j).open_baseSet, by
-        rw [image_ofBaseSet, ← image_hom (𝕜 := ℝ) (h := h)]
-        exact (A.hom (𝕜 := ℝ) h).closure_image_subset_target_inter_preimage_baseSet j,
-      memWkpLoc_coord_hom_apply A h (by exact_mod_cast hkn) hp hq hqp hφ hs j⟩
-  refine ⟨w, fun i ↦ (hw i).trans ?_⟩
-  filter_upwards [ae_restrict_of_ae_restrict_of_subset (subset_hom A h i) (hφ i),
-    ae_restrict_of_ae_restrict_of_subset (subset_self A h i) (hs i),
-    ae_restrict_of_ae_restrict_of_subset (subset_self A h i)
-      (ae_restrict_mem (A.image i).isOpen.measurableSet)] with z hφz hsz hz
-  -- `ContinuousLinearMap.id` applies as the identity, so the product is `φ z (s z)`.
-  exact ((congrArg₂ (fun (f : F₁ →L[ℝ] F₂) (v : F₁) ↦ f v) hφz hsz).trans
-    (A.coord_hom_apply h i φ s hz)).symm.trans (chartProduct_hom A h α ξ i z).symm
+  hasAeProducts_hom_of_represents A h fun _ _ φ s hφ hs ↦
+    exists_ae_eq_coord_of_memWkpLoc (A := A.ofBaseSet h) (p := q) (k := k + 1)
+      (s := fun x ↦ φ x (s x)) fun (j : Fin A.n) ↦ ⟨_, (A.chart j).isOpen_inter_preimage_symm
+        ((A.hom (𝕜 := ℝ) h).triv j).open_baseSet, by
+          rw [image_ofBaseSet, ← image_hom (𝕜 := ℝ) (h := h)]
+          exact (A.hom (𝕜 := ℝ) h).closure_image_subset_target_inter_preimage_baseSet j,
+        memWkpLoc_coord_hom_apply A h (by exact_mod_cast hkn) hp hq hqp hφ hs j⟩
 
 omit [ContMDiffVectorBundle n F₁ V₁ 𝓘(ℝ, ℂ)] [ContMDiffVectorBundle n F₂ V₂ 𝓘(ℝ, ℂ)] in
 private theorem isManifold_one (hkn : ((k + 1 : ℕ) : WithTop ℕ∞) ≤ n) :
@@ -190,7 +143,7 @@ def homMulSuccL (hkn : ((k + 1 : ℕ) : WithTop ℕ∞) ≤ n) (hp : 2 < p) (hq 
     SobolevSection (A.hom (𝕜 := ℝ) h) volume p (k + 1) →L[ℝ]
       SobolevSection A volume q (k + 1) →L[ℝ] SobolevSection (A.ofBaseSet h) volume q (k + 1) :=
   letI := isManifold_one (M := M) hkn
-  SectionChartData.bilinOfAeEq (subset_hom A h) (subset_self A h)
+  SectionChartData.bilinOfAeEq (image_ofBaseSet_subset_image_hom A h) (image_ofBaseSet_subset A h)
     (hasAeProducts_hom_succ A h hkn hp hq hqp)
 
 /-- The chart data of `homMulSuccL α ξ` are the pointwise application of the chart data of `α` to
@@ -204,10 +157,7 @@ theorem chartValueL_homMulSuccL_ae (hkn : ((k + 1 : ℕ) : WithTop ℕ∞) ≤ n
         (A.hom (𝕜 := ℝ) h).sectionChartData.chartValueL volume p (k + 1) j α z
           (A.sectionChartData.chartValueL volume q (k + 1) j ξ z) :=
   letI := isManifold_one (M := M) hkn
-  ae_restrict_of_ae_restrict_of_subset (SetLike.coe_subset_coe.2 (A.image_ofBaseSet j).ge)
-    ((SectionChartData.chartValueL_bilinOfAeEq_ae (subset_hom A h) (subset_self A h)
-      (hasAeProducts_hom_succ A h hkn hp hq hqp) α ξ j).trans
-        (Eventually.of_forall fun z ↦ chartProduct_hom A h α ξ j z))
+  chartValueL_bilinOfAeEq_hom_ae (hasAeProducts_hom_succ A h hkn hp hq hqp) α ξ j
 
 /-- **Sections.** If the chart data of `α` and `ξ` are the readings of sections `φ` and `s`, those
 of `homMulSuccL α ξ` are the readings of `x ↦ φ x (s x)`. -/
@@ -221,10 +171,9 @@ theorem chartValueL_homMulSuccL_ae_coord (hkn : ((k + 1 : ℕ) : WithTop ℕ∞)
       =ᵐ[volume.restrict (A.image j)] A.coord j s) :
     (A.ofBaseSet h).sectionChartData.chartValueL volume q (k + 1) j
         (homMulSuccL A h hkn hp hq hqp α ξ)
-      =ᵐ[volume.restrict (A.image j)] (A.ofBaseSet h).coord j (fun x ↦ φ x (s x)) := by
-  filter_upwards [chartValueL_homMulSuccL_ae A h hkn hp hq hqp α ξ j, hφ, hs,
-    ae_restrict_mem (A.image j).isOpen.measurableSet] with z hz hφz hsz hzj
-  rw [hz, hφz, hsz, A.coord_hom_apply h j φ s hzj]
+      =ᵐ[volume.restrict (A.image j)] (A.ofBaseSet h).coord j (fun x ↦ φ x (s x)) :=
+  letI := isManifold_one (M := M) hkn
+  chartValueL_bilinOfAeEq_hom_ae_coord (hasAeProducts_hom_succ A h hkn hp hq hqp) hφ hs
 
 /-- **Compatibility with the order.** Forgetting the highest weak derivative of the product of a
 `W^{k+2,p}` coefficient and a `W^{k+2,q}` section gives the product at order `k + 1` of the
@@ -240,9 +189,9 @@ theorem lowerOrderL_homMulSuccL (hkn : ((k + 1 + 1 : ℕ) : WithTop ℕ∞) ≤ 
         (A.sectionChartData.lowerOrderL volume q (k + 1) ξ) := by
   refine SectionChartData.eq_of_chartValueL_ae_eq fun j ↦ ?_
   rw [SectionChartData.chartValueL_coe_lowerOrderL]
-  filter_upwards [ae_restrict_of_ae_restrict_of_subset (subset_self A h j)
+  filter_upwards [ae_restrict_of_ae_restrict_of_subset (image_ofBaseSet_subset A h j)
       (chartValueL_homMulSuccL_ae A h hkn hp hq hqp α ξ j),
-    ae_restrict_of_ae_restrict_of_subset (subset_self A h j)
+    ae_restrict_of_ae_restrict_of_subset (image_ofBaseSet_subset A h j)
       (chartValueL_homMulSuccL_ae (n := n) A h _ hp hq hqp _ _ j)] with z h₁ h₂
   -- The chart index lives in `Fin (A.ofBaseSet h).sectionChartData.n`, so the lowering lemmas are
   -- instantiated explicitly at the hom and section chart data.
