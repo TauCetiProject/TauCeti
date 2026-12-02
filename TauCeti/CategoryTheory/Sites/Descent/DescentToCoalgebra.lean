@@ -199,6 +199,32 @@ lemma baseChangeTranspose_comp_map_unit {Y Z W S : C} {a : Y ⟶ Z} {b : Y ⟶ W
     Functor.map_id]
   simp
 
+/-- The composite of two `baseChangeTranspose`s is a `baseChangeTranspose`, provided the three
+morphisms satisfy the coassociativity relation. -/
+@[reassoc]
+lemma baseChangeTranspose_comp_baseChangeTranspose {Y W₁ W₂ W₃ S : C} {a₁ : Y ⟶ W₁}
+    {a₂ : Y ⟶ W₂} {a₃ : Y ⟶ W₃} {g₁ : W₁ ⟶ S} {g₂ : W₂ ⟶ S} {g₃ : W₃ ⟶ S} {s : Y ⟶ S}
+    (h₁ : a₁ ≫ g₁ = s) (h₂ : a₂ ≫ g₂ = s) (h₃ : a₃ ≫ g₃ = s)
+    {M₁ : (F.comp Adj.forget₁).obj (.mk (op W₁))} {M₂ : (F.comp Adj.forget₁).obj (.mk (op W₂))}
+    {M₃ : (F.comp Adj.forget₁).obj (.mk (op W₃))}
+    (c₁₂ : M₁ ⟶ ((F.comp Adj.forget₁).map g₁.op.toLoc).toFunctor.obj
+      ((F.descentPushforward g₂).obj M₂))
+    (c₂₃ : M₂ ⟶ ((F.comp Adj.forget₁).map g₂.op.toLoc).toFunctor.obj
+      ((F.descentPushforward g₃).obj M₃))
+    (c₁₃ : M₁ ⟶ ((F.comp Adj.forget₁).map g₁.op.toLoc).toFunctor.obj
+      ((F.descentPushforward g₃).obj M₃))
+    (h : c₁₂ ≫ ((F.comp Adj.forget₁).map g₁.op.toLoc).toFunctor.map
+        ((F.descentPushforward g₂).map c₂₃) =
+      c₁₃ ≫ ((F.comp Adj.forget₁).map g₁.op.toLoc).toFunctor.map
+        ((F.descentAdjunction g₂).unit.app ((F.descentPushforward g₃).obj M₃))) :
+    baseChangeTranspose h₁ h₂ c₁₂ ≫ baseChangeTranspose h₂ h₃ c₂₃ =
+      baseChangeTranspose h₁ h₃ c₁₃ := by
+  have e := baseChangeTranspose_comp_map h₁ h₂ c₁₂ c₂₃
+  rw [h, baseChangeTranspose_comp_map_unit] at e
+  conv_lhs => arg 2; rw [baseChangeTranspose]
+  rw [reassoc_of% e.symm]
+  simp [baseChangeTranspose]
+
 /-- Pulling back `baseChangeTranspose` along `h : Y' ⟶ Y` is `baseChangeTranspose` for the
 composite square. -/
 lemma pullHom_baseChangeTranspose {Y Z W S : C} {a : Y ⟶ Z} {b : Y ⟶ W} {r : Z ⟶ S}
