@@ -265,6 +265,7 @@ theorem integrable_exp_neg_inner_smul (hf : Integrable f) (ξ : V) :
 omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] in
 open scoped RealInnerProductSpace in
 /-- The phase factor `exp(-i ⟪v, ξ⟫)` has norm `1`. -/
+@[simp]
 theorem norm_exp_neg_inner_mul_I (v ξ : V) : ‖Complex.exp (-(⟪v, ξ⟫ * Complex.I))‖ = 1 := by
   rw [Complex.norm_exp]
   simp
