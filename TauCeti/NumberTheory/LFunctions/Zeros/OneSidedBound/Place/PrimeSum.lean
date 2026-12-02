@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.OfInt
-import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.Bounds
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.PrimeSumBounds
 
 /-!
 # Capped prime sums at cyclotomic places
@@ -23,10 +23,11 @@ the ambient cutoff does not change the sum. This lets the same finite sum be use
 at the full order and at smaller derivative orders.
 
 The sum is nonnegative for arbitrary real orders and caps.
-`Parameters.placePrimeSum_mem_Icc` applies `sum_prime_weight_mul_max_mem_Icc` to bound
-both the full order and smaller nonnegative derivative orders by the order times the scale.
-In §4.2(c) of `OneSidedPrimeSumBoundsAndAdmissibleData`, the cap lower bound `a / x₁`
-works for every order `y ≤ a`, and `4 * log x₁ ≤ log b` supplies the scale comparison.
+`Parameters.placePrimeSum_mem_Icc` applies `sum_primeWeight_mul_max_mem_Icc` to bound
+nonnegative orders. In §4.2(c) of `OneSidedPrimeSumBoundsAndAdmissibleData`, the caps
+`a / x` and `a / x₁` are both at least `a / x₁` when `0 < x ≤ x₁` and `0 ≤ y ≤ a`.
+With `1 ≤ x₁`, this gives the `4 * y * log x₁` bound of `New.Data.primeSum_le`;
+`4 * log x₁ ≤ log b` supplies the scale comparison.
 
 The convention is that of `New.Data.primeSum` in
 `grh/src/New/Reduction/Data/AdmissibleData.lean` of [grh-lean](https://github.com/lsernau/grh-lean)
@@ -117,8 +118,7 @@ theorem placePrimeSum_mem_Icc (P : Parameters) {s N : ℕ}
   have hI : Icc (1 : ℕ) N = Ioc 0 N := by
     rw [← Icc_add_one_left_eq_Ioc, zero_add]
   rw [placePrimeSum_def, hI]
-  have hbound := sum_prime_weight_mul_max_mem_Icc hy hX
-    (fun n _ ↦ ⟨primeWeight_nonneg P.d 1 n, primeWeight_le_two_mul_vonMangoldt P.d 1 n⟩)
+  have hbound := sum_primeWeight_mul_max_mem_Icc P.d 1 hy hX
     (fun n hn ↦ hcap n (hI.symm ▸ hn))
   refine ⟨hbound.1, hbound.2.trans ?_⟩
   calc
