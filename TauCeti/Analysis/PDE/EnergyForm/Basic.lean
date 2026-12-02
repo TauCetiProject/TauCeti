@@ -159,12 +159,6 @@ private lemma mul_norm_abs_le_half_mul_sq_add (hlam : 0 < lam) (beta u : ℝ) (r
   apply div_nonneg _ h2lam.le
   nlinarith [hkey]
 
-private lemma abs_dotProduct_one_mulVec_le (η ξ : EuclideanSpace ℝ n) :
-    |η ⬝ᵥ ((1 : Matrix n n ℝ) *ᵥ ξ)| ≤ 1 * ‖η‖ * ‖ξ‖ := by
-  rw [one_mulVec, one_mul]
-  simpa [EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm] using
-    abs_real_inner_le_norm η ξ
-
 /-- Pointwise boundedness of the jet form with explicit constant `Λ + β + γ`: the principal,
 drift, and mass contributions are each controlled by the corresponding constant times the jet
 norms. -/
@@ -174,8 +168,7 @@ lemma norm_energyIntegrand_apply_le_of_bounds (hLam : 0 ≤ Lam)
     (hb : ‖b₀‖ ≤ beta) (hc : ‖c₀‖ ≤ gamma) (U V : ℝ × EuclideanSpace ℝ n) :
     ‖energyIntegrand A b₀ c₀ U V‖ ≤ (Lam + beta + gamma) * ‖U‖ * ‖V‖ := by
   have hmat : ‖matrixBilinearForm A V.2 U.2‖ ≤ Lam * ‖U‖ * ‖V‖ :=
-    ((matrixBilinearForm A).le_of_opNorm₂_le_of_le
-      (matrixBilinearForm_opNorm_le_of_upper_bound A hLam ha) (norm_snd_le V)
+    (matrixBilinearForm_apply_norm_le_of_upper_bound hLam ha (norm_snd_le V)
       (norm_snd_le U)).trans_eq (mul_right_comm _ _ _)
   have hdrift : ‖driftForm b₀ V.1 U.2‖ ≤ beta * ‖U‖ * ‖V‖ :=
     (norm_driftForm_apply_le_of_norm_le_of_le hb (norm_fst_le V) (norm_snd_le U)).trans_eq
@@ -183,14 +176,7 @@ lemma norm_energyIntegrand_apply_le_of_bounds (hLam : 0 ≤ Lam)
   have hmass : ‖massForm c₀ U.1 V.1‖ ≤ gamma * ‖U‖ * ‖V‖ :=
     norm_massForm_apply_le_of_norm_le_of_le hc (norm_fst_le U) (norm_fst_le V)
   rw [energyIntegrand_apply]
-  calc ‖matrixBilinearForm A V.2 U.2 + driftForm b₀ V.1 U.2 + massForm c₀ U.1 V.1‖
-      ≤ ‖matrixBilinearForm A V.2 U.2 + driftForm b₀ V.1 U.2‖
-          + ‖massForm c₀ U.1 V.1‖ := norm_add_le _ _
-    _ ≤ ‖matrixBilinearForm A V.2 U.2‖ + ‖driftForm b₀ V.1 U.2‖
-          + ‖massForm c₀ U.1 V.1‖ := by gcongr; exact norm_add_le _ _
-    _ ≤ Lam * ‖U‖ * ‖V‖ + beta * ‖U‖ * ‖V‖ + gamma * ‖U‖ * ‖V‖ :=
-        add_le_add (add_le_add hmat hdrift) hmass
-    _ = (Lam + beta + gamma) * ‖U‖ * ‖V‖ := by ring
+  exact norm_add₃_le.trans <| (add_le_add (add_le_add hmat hdrift) hmass).trans_eq (by ring)
 
 /-- The operator norm of the pointwise jet form is at most `Λ + β + γ`.
 
@@ -231,7 +217,7 @@ lemma norm_energyIntegrand_one_zero_mass_apply_le (c : ℝ) (U V : ℝ × Euclid
   simpa using
     norm_energyIntegrand_apply_le_of_bounds (n := n) (Lam := 1) (beta := 0) (b₀ := 0)
       (gamma := ‖c‖) zero_le_one
-      (fun η ξ => abs_dotProduct_one_mulVec_le η ξ) (by simp) le_rfl U V
+      (abs_dotProduct_smul_one_mulVec_le_of_abs_le (c := 1) (by simp)) (by simp) le_rfl U V
 
 /-- Operator-norm boundedness of the shifted Laplacian jet form with constant `1 + ‖c‖`. -/
 lemma opNorm_energyIntegrand_one_zero_mass_le (c : ℝ) :
@@ -239,7 +225,7 @@ lemma opNorm_energyIntegrand_one_zero_mass_le (c : ℝ) :
   simpa using
     opNorm_energyIntegrand_le_of_bounds (n := n) (Lam := 1) (beta := 0) (b₀ := 0)
       (gamma := ‖c‖) zero_le_one
-      (fun η ξ => abs_dotProduct_one_mulVec_le η ξ) (by simp) le_rfl
+      (abs_dotProduct_smul_one_mulVec_le_of_abs_le (c := 1) (by simp)) (by simp) le_rfl
 
 /-- The pointwise Gårding bound with a free positive Young parameter. The gradient coefficient
 is `λ - ε`, and the mass defect is `β²/(4ε)`. No sign condition on `λ - ε` is needed. -/
@@ -252,15 +238,10 @@ lemma garding_energyIntegrand_self_of_bounds_with_parameter {eps : ℝ} (heps : 
   rw [energyIntegrand_self]
   have hQ' : lam * ‖U.2‖ ^ 2 ≤ A.toQuadraticForm' U.2 := hQ U.2
   have hM : 0 ≤ c₀ * U.1 ^ 2 := mul_nonneg hc (sq_nonneg _)
-  have hbip : |⟪b₀, U.2⟫_ℝ| ≤ beta * ‖U.2‖ :=
-    (abs_real_inner_le_norm b₀ U.2).trans
-      (mul_le_mul_of_nonneg_right hb (norm_nonneg _))
   have hD : -(beta * ‖U.2‖ * |U.1|) ≤ ⟪b₀, U.2⟫_ℝ * U.1 := by
-    have habs : |⟪b₀, U.2⟫_ℝ * U.1| ≤ beta * ‖U.2‖ * |U.1| := by
-      rw [abs_mul]
-      exact mul_le_mul_of_nonneg_right hbip (abs_nonneg _)
-    have := neg_abs_le (⟪b₀, U.2⟫_ℝ * U.1)
-    linarith
+    have h := norm_driftForm_apply_le_of_norm_le hb U.1 U.2
+    rw [driftForm_apply, Real.norm_eq_abs, Real.norm_eq_abs, mul_right_comm] at h
+    exact neg_le_of_abs_le h
   have hYoung : beta * ‖U.2‖ * |U.1| ≤
       eps * ‖U.2‖ ^ 2 + beta ^ 2 / (4 * eps) * U.1 ^ 2 := by
     convert mul_norm_abs_le_half_mul_sq_add (mul_pos two_pos heps) beta U.1 ‖U.2‖ using 1
