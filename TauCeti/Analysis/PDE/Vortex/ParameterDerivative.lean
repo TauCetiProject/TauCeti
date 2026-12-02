@@ -93,8 +93,9 @@ denotes the weighted norm `‖exp(c ρ) g‖₂` of the values of `g`.
   spaces `H^s(ℂ)`. The step from the weighted `L²` bound on a solution of
   `L_a y = -∑ⱼ Z(bⱼ, eⱼ)` to its weighted Sobolev bound holds for any weight satisfying the
   weighted elliptic estimate
-  (`exists_inclusionLp_ae_eq_of_sobolevGaugeFixedOperator_eq_neg_sum`), and so does the step from
-  weighted `L²` bounds on `Q f` and `π e` to their weighted Sobolev bounds
+  (`exists_inclusionLp_ae_eq_of_sobolevGaugeFixedOperator_eq_neg_sum`, with the three terms of the
+  second derivatives in `exists_inclusionLp_ae_eq_of_sobolevGaugeFixedOperator_eq_neg_add_add`),
+  and so does the step from weighted `L²` bounds on `Q f` and `π e` to their weighted Sobolev bounds
   (`exists_inclusionLp_ae_eq_orthogonalRightInverse_and_norm_le`,
   `exists_inclusionLp_ae_eq_orthogonalKerProjection_and_norm_le`).
 * **Weighted Sobolev estimates for the adjoints** are in
@@ -614,6 +615,116 @@ theorem exists_inclusionLp_ae_eq_of_sobolevGaugeFixedOperator_eq_neg_sum {k l : 
   calc K₁ * (‖∑ j, W j‖ + _) ≤ K₁ * (C * ∑ j, M j * ‖u₀ j‖ + N) := by gcongr
     _ ≤ K₁ * ((C + 1) * (∑ j, M j * ‖u₀ j‖ + N)) := by gcongr; nlinarith
     _ = K₁ * (C + 1) * (∑ j, M j * ‖u₀ j‖ + N) := by ring
+
+/-- **The weighted Sobolev estimate for a solution of the twice differentiated equation, for any
+weight.** Let `x` be a continuous field with `L∞` class `a p₀`, let `φ` be a real function and `c`
+a rate, and suppose that `x` and the weight `exp(c φ)` satisfy the weighted elliptic estimate with
+constant `K₁`, and that `C` is a constant for multiplication by the zeroth-order term, as in
+`exists_inclusionLp_ae_eq_of_sobolevGaugeFixedOperator_eq_neg_sum`. Let `Da(p₀) v`, `Da(p₀) w` and
+the derivative `a''` along `w` of `p ↦ Da(p) v` be the classes of smooth fields whose coordinates
+have derivatives bounded through order `k` by `Mv`, `Mw` and `M₂`. Let `y` solve
+`L_(a p₀) y = -(Z(a'', e₁) + Z(Da v, e₂) + Z(Da w, e₃))`, where the coordinates of `exp(c φ) eⱼ`
+are given by `uⱼ : Fin 4 → H^(k+1)(ℂ)` with `‖u₁‖ ≤ A N`, `‖u₂‖ ≤ S Mw N` and `‖u₃‖ ≤ S Mv N`,
+and let `‖exp(c φ) y‖₂ ≤ K₂ (‖a''‖∞ + ‖Da v‖∞ ‖Da w‖∞) ‖g‖₂` with `‖g‖₂ ≤ G N`. Then the
+coordinates of `exp(c φ) y` are given by some `u : Fin 4 → H^(k+1)(ℂ)` with
+`‖u‖ ≤ 4 K₁ (C + 1) (A + S + K₂ G) (M₂ + Mv Mw) N`. This is the step shared by the weighted
+Sobolev estimates for the second derivatives of the right inverse and of the kernel projection,
+with the weight centred at the origin in `TauCeti.Analysis.PDE.Vortex.SecondParameterDerivative`
+and centred on the zeros in `TauCeti.Analysis.PDE.Vortex.ParameterDerivative.ZeroCentred.Second`.
+-/
+theorem exists_inclusionLp_ae_eq_of_sobolevGaugeFixedOperator_eq_neg_add_add {k : ℕ}
+    {x : ℂ → EuclideanSpace ℝ (Fin 4)} (hx : Continuous x) {φ : ℂ → ℝ} {c K₁ C : ℝ}
+    (hK₁ : 0 ≤ K₁)
+    (hK₁b : ∀ f y : ℂ → EuclideanSpace ℝ (Fin 4), MemLp f 2 volume → MemLp y 2 volume →
+      (∀ η, ContDiff ℝ 2 η → HasCompactSupport η →
+        ∫ z, ⟪y z, gaugeFixedAdjoint x η z⟫ = ∫ z, ⟪f z, η z⟫) →
+      MemLp (fun z ↦ Real.exp (c * φ z) • y z) 2 volume →
+      ∀ v : Fin 4 → H^{(k : ℝ)}(ℂ),
+      (∀ a, ⇑(inclusionLp (Nat.cast_nonneg k) (v a)) =ᵐ[volume]
+        fun z ↦ ((Real.exp (c * φ z) • f z) a : ℂ)) →
+      ∃ u : Fin 4 → H^{(k : ℝ) + 1}(ℂ),
+        (∀ a, ⇑(inclusionLp (by positivity) (u a)) =ᵐ[volume]
+          fun z ↦ ((Real.exp (c * φ z) • y z) a : ℂ)) ∧
+        ‖u‖ ≤ K₁ * (‖v‖ + (eLpNorm (fun z ↦ Real.exp (c * φ z) • y z) 2 volume).toReal))
+    (hC : 0 ≤ C) (hCb : ∀ β : ℂ → EuclideanSpace ℝ (Fin 4), ContDiff ℝ ∞ β → ∀ M : ℝ,
+      (∀ i, ∀ n ≤ k, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ β z i) z‖ ≤ M) →
+      ∀ (Y : ℂ → EuclideanSpace ℝ (Fin 4)) (u : Fin 4 → H^{(k : ℝ) + 1}(ℂ)),
+      (∀ a, ⇑(inclusionLp (by positivity) (u a)) =ᵐ[volume] fun z ↦ (Y z a : ℂ)) →
+      ∃ W : Fin 4 → H^{(k : ℝ)}(ℂ),
+        (∀ a, ⇑(inclusionLp (Nat.cast_nonneg k) (W a)) =ᵐ[volume]
+          fun z ↦ ((-gaugeFixedZerothOrder (β z) (Y z)) a : ℂ)) ∧ ‖W‖ ≤ C * M * ‖u‖)
+    {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    {a : X → Lp (EuclideanSpace ℝ (Fin 4)) ∞ μ⊤} {p₀ : X} (hax : a p₀ =ᵐ[μ⊤] x) {v w : X}
+    {βv βw β₂ : ℂ → EuclideanSpace ℝ (Fin 4)} {Mv Mw M₂ : ℝ}
+    (hbv : fderiv ℝ a p₀ v =ᵐ[μ⊤] βv) (hbw : fderiv ℝ a p₀ w =ᵐ[μ⊤] βw)
+    (hb₂ : fderiv ℝ (fun p ↦ fderiv ℝ a p v) p₀ w =ᵐ[μ⊤] β₂)
+    (hβv : ContDiff ℝ ∞ βv) (hβw : ContDiff ℝ ∞ βw) (hβ₂ : ContDiff ℝ ∞ β₂)
+    (hβvb : ∀ i, ∀ n ≤ k, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ βv z i) z‖ ≤ Mv)
+    (hβwb : ∀ i, ∀ n ≤ k, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ βw z i) z‖ ≤ Mw)
+    (hβ₂b : ∀ i, ∀ n ≤ k, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ β₂ z i) z‖ ≤ M₂)
+    {e₁ e₂ e₃ y : Fin 4 → W1p (volume : Measure ℂ) ⊤ 2} {u₁ u₂ u₃ : Fin 4 → H^{(k : ℝ) + 1}(ℂ)}
+    (hu₁ : ∀ i, ⇑(inclusionLp (by positivity) (u₁ i)) =ᵐ[volume]
+      fun z ↦ ((Real.exp (c * φ z) • sobolevFieldValues e₁ z) i : ℂ))
+    (hu₂ : ∀ i, ⇑(inclusionLp (by positivity) (u₂ i)) =ᵐ[volume]
+      fun z ↦ ((Real.exp (c * φ z) • sobolevFieldValues e₂ z) i : ℂ))
+    (hu₃ : ∀ i, ⇑(inclusionLp (by positivity) (u₃ i)) =ᵐ[volume]
+      fun z ↦ ((Real.exp (c * φ z) • sobolevFieldValues e₃ z) i : ℂ))
+    (hTy : sobolevGaugeFixedOperator (a p₀) y =
+      -(gaugeFixedZerothOrder.holderL μ⊤ ∞ 2 2 (fderiv ℝ (fun p ↦ fderiv ℝ a p v) p₀ w)
+          (sobolevFieldValues e₁) +
+        gaugeFixedZerothOrder.holderL μ⊤ ∞ 2 2 (fderiv ℝ a p₀ v) (sobolevFieldValues e₂) +
+        gaugeFixedZerothOrder.holderL μ⊤ ∞ 2 2 (fderiv ℝ a p₀ w) (sobolevFieldValues e₃)))
+    {A S G N : ℝ} (hA : 0 ≤ A) (hS : 0 ≤ S) (hG : 0 ≤ G) (hN : 0 ≤ N) (hu₁n : ‖u₁‖ ≤ A * N)
+    (hu₂n : ‖u₂‖ ≤ S * Mw * N) (hu₃n : ‖u₃‖ ≤ S * Mv * N) {K₂ : ℝ≥0}
+    {g : ℂ → EuclideanSpace ℝ (Fin 4)}
+    (hy : eLpNorm (fun z ↦ Real.exp (c * φ z) • sobolevFieldValues y z) 2 volume ≤
+      K₂ * (‖fderiv ℝ (fun p ↦ fderiv ℝ a p v) p₀ w‖₊ +
+        ‖fderiv ℝ a p₀ v‖₊ * ‖fderiv ℝ a p₀ w‖₊) * eLpNorm g 2 volume)
+    (hg : eLpNorm g 2 volume ≤ ENNReal.ofReal (G * N)) :
+    ∃ u : Fin 4 → H^{(k : ℝ) + 1}(ℂ),
+      (∀ i, ⇑(inclusionLp (by positivity) (u i)) =ᵐ[volume]
+        fun z ↦ ((Real.exp (c * φ z) • sobolevFieldValues y z) i : ℂ)) ∧
+      ‖u‖ ≤ 4 * (K₁ * (C + 1)) * (A + S + K₂ * G) * (M₂ + Mv * Mw) * N := by
+  -- Each `L∞` norm is at most twice the bound on the coordinates of its field.
+  obtain ⟨hMv, hbv2⟩ :=
+    nonneg_and_norm_le_two_mul_of_ae_eq_of_forall_norm_iteratedFDeriv_le hbv hβvb
+  obtain ⟨hMw, hbw2⟩ :=
+    nonneg_and_norm_le_two_mul_of_ae_eq_of_forall_norm_iteratedFDeriv_le hbw hβwb
+  obtain ⟨hM₂, hb₂2⟩ :=
+    nonneg_and_norm_le_two_mul_of_ae_eq_of_forall_norm_iteratedFDeriv_le hb₂ hβ₂b
+  obtain ⟨hym, hyn⟩ := memLp_and_toReal_eLpNorm_le_of_eLpNorm_le_mul
+    (K := K₂ * (‖fderiv ℝ (fun p ↦ fderiv ℝ a p v) p₀ w‖₊ +
+      ‖fderiv ℝ a p₀ v‖₊ * ‖fderiv ℝ a p₀ w‖₊)) (by positivity)
+    (by simpa only [ENNReal.coe_mul, ENNReal.coe_add] using hy) hg
+  -- The three terms as a sum over `Fin 3`.
+  obtain ⟨u, hu, hun⟩ := exists_inclusionLp_ae_eq_of_sobolevGaugeFixedOperator_eq_neg_sum hx hK₁
+    hK₁b hC hCb hax
+    (b := ![fderiv ℝ (fun p ↦ fderiv ℝ a p v) p₀ w, fderiv ℝ a p₀ v, fderiv ℝ a p₀ w])
+    (β := ![β₂, βv, βw]) (M := ![M₂, Mv, Mw]) (fun j ↦ by fin_cases j; exacts [hb₂, hbv, hbw])
+    (fun j ↦ by fin_cases j; exacts [hβ₂, hβv, hβw])
+    (fun j ↦ by fin_cases j; exacts [hβ₂b, hβvb, hβwb]) (e := ![e₁, e₂, e₃]) (u₀ := ![u₁, u₂, u₃])
+    (fun j ↦ by fin_cases j; exacts [hu₁, hu₂, hu₃]) (by
+      rw [hTy, Fin.sum_univ_three]
+      simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+        Matrix.head_cons, Matrix.tail_cons]) hym hyn
+  simp only [Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+    Matrix.head_cons, Matrix.tail_cons] at hun
+  have hK₃ : 0 ≤ K₁ * (C + 1) := by positivity
+  refine ⟨u, hu, hun.trans ?_⟩
+  push_cast
+  calc K₁ * (C + 1) * (M₂ * ‖u₁‖ + Mv * ‖u₂‖ + Mw * ‖u₃‖ +
+        K₂ * (‖fderiv ℝ (fun p ↦ fderiv ℝ a p v) p₀ w‖ +
+          ‖fderiv ℝ a p₀ v‖ * ‖fderiv ℝ a p₀ w‖) * (G * N)) ≤
+        K₁ * (C + 1) * (M₂ * (A * N) + Mv * (S * Mw * N) + Mw * (S * Mv * N) +
+          K₂ * (2 * M₂ + 2 * Mv * (2 * Mw)) * (G * N)) := by
+        gcongr
+    _ ≤ _ := by
+        have hK₂G : 0 ≤ (K₂ : ℝ) * G := by positivity
+        nlinarith [mul_nonneg (mul_nonneg hK₃ hN) (mul_nonneg hA hM₂),
+          mul_nonneg (mul_nonneg hK₃ hN) (mul_nonneg hA (mul_nonneg hMv hMw)),
+          mul_nonneg (mul_nonneg hK₃ hN) (mul_nonneg hS hM₂),
+          mul_nonneg (mul_nonneg hK₃ hN) (mul_nonneg hS (mul_nonneg hMv hMw)),
+          mul_nonneg (mul_nonneg hK₃ hN) (mul_nonneg hK₂G hM₂)]
 
 /-- **The weighted Sobolev estimate for a solution of `L_a y = -∑ⱼ Z(bⱼ, eⱼ)`.** For every order
 `k`, number `l` of terms, bound `B` and rate `c` there is a constant `K` with the following
