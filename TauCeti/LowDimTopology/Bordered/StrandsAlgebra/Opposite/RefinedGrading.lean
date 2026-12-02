@@ -58,6 +58,11 @@ Reversing twice gives back the original data up to the identification `α ≃o �
 
 ## Main results
 
+* `TauCeti.StrandGradingGroup.unop_revChain_mem_matchedSubgroup_iff`: the reversal keeping classes
+  as chains also carries `matchedSubgroup M` onto `matchedSubgroup (M ∘ Fin.rev)`, and
+  `TauCeti.MatchedGradingRefinement.shift_compl_rev`: the data `ψ.rev.compl` are the reverse
+  `s ↦ R(ψ(sᶜ))⁻¹` of grading refinement data of Lipshitz, Ozsváth and Thurston, for this
+  reversal `R`, used for the type `D` structures over `A(-Z)`.
 * `TauCeti.MatchedGradingRefinement.grading_map`,
   `TauCeti.MatchedGradingRefinement.grading_reverse`,
   `TauCeti.MatchedGradingRefinement.grading_rev`: the refined gradings of relabelled and rotated
@@ -130,6 +135,24 @@ theorem unop_rev_mem_matchedSubgroup_iff {n : ℕ} {M : Fin n → β} {g : Stran
   rw [unop_rev_apply,
     map_mem_matchedSubgroup_iff Fin.revOrderIso (M := M ∘ ofDual) (fun i ↦ by simp),
     unop_reverse_mem_matchedSubgroup_iff]
+
+/-- The reversal keeping classes as chains keeps the sums of the boundary over the fibres of the
+matching, read on the reversed matched circle. -/
+theorem pushBoundary_boundary_revChain {n : ℕ} {M : Fin n → β} (g : StrandGradingGroup (Fin n)) :
+    pushBoundary (M ∘ Fin.rev) (revChain n g).unop.boundary = pushBoundary M g.boundary := by
+  have hb : (revChain n g).unop.boundary = g.boundary ∘ Fin.revPerm := by
+    ext
+    simp
+  rw [hb]
+  exact pushBoundary_comp_equiv Fin.revPerm M g.boundary
+
+/-- The reversal keeping classes as chains carries `matchedSubgroup M` onto
+`matchedSubgroup (M ∘ Fin.rev)`, the subgroup for the pairs of the reversed matched circle. -/
+@[simp]
+theorem unop_revChain_mem_matchedSubgroup_iff {n : ℕ} {M : Fin n → β}
+    {g : StrandGradingGroup (Fin n)} :
+    (revChain n g).unop ∈ matchedSubgroup (M ∘ Fin.rev) ↔ g ∈ matchedSubgroup M := by
+  rw [mem_matchedSubgroup, mem_matchedSubgroup, pushBoundary_boundary_revChain]
 
 /-! ### The groups `G(Z)` under relabelling and reversal -/
 
@@ -301,6 +324,15 @@ theorem shiftOf_rev {n : ℕ} {M : Fin n → β} (ψ : MatchedGradingRefinement 
 theorem shift_rev {n : ℕ} {M : Fin n → β} (ψ : MatchedGradingRefinement M s₀) (s : Finset β) :
     ψ.rev.shift s = (StrandGradingGroup.rev n (ψ.shift s)).unop⁻¹ := by
   rw [rev, shift_map, shift_reverse, map_inv, unop_rev_apply]
+
+/-- **The reverse of grading refinement data** (Lipshitz, Ozsváth and Thurston, §10.5): the
+refinement data `ψ_{-Z}(s) = R(ψ(sᶜ))⁻¹` for the reversed matched circle, with base set `s₀ᶜ`,
+where `R` is the reversal keeping classes as chains. They are the data `ψ.rev.compl`, used to
+grade the type `D` structures over `A(-Z)` compatibly with the type `A` modules over `A(Z)`. -/
+theorem shift_compl_rev [Fintype β] {n : ℕ} {M : Fin n → β} (ψ : MatchedGradingRefinement M s₀)
+    (s : Finset β) :
+    ψ.rev.compl.shift s = (StrandGradingGroup.revChain n (ψ.shift sᶜ)).unop⁻¹ := by
+  rw [shift_compl, shift_rev, map_inv, unop_revChain_apply]
 
 /-- **The refined grading of `A(-Z)`.** The anti-automorphism of the strands algebra on
 `{1, …, n}`, rotating a diagram and relabelling it along `Fin.rev`, reverses the refined grading:

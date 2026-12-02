@@ -81,6 +81,7 @@ product.
 * `TauCeti.StrandGradingGroup.linkingFactorSet`: `L` as a factor set for the trivial action.
 * `TauCeti.StrandGradingGroup.lambda`: the central element `λ = (1, 0)`.
 * `TauCeti.StrandGradingGroup.gPrime`: the subgroup `G'(n)`.
+* `TauCeti.StrandGradingGroup.negBoundary`: the automorphism `(j, β) ↦ (j, -β)` negating the class.
 * `TauCeti.StrandDiagram.boundary`: the boundary of the class of the strands of a diagram.
 * `TauCeti.StrandDiagram.length`: the total length of the strands of a diagram.
 * `TauCeti.StrandDiagram.grading`: the grading `gr(φ)` of a strand diagram.
@@ -498,6 +499,73 @@ theorem mem_zpowers_lambda_iff {g : StrandGradingGroup α} :
     ext
     · simp [hk, hb]
     · simp [hb]
+
+/-- **Negating the class.** The automorphism `(j, β) ↦ (j, -β)` of the grading group, keeping the
+Maslov component and negating the boundary. It is multiplicative because the form `L` is
+bilinear, so `L(-β₁, -β₂) = L(β₁, β₂)`. -/
+def negBoundary : StrandGradingGroup α ≃* StrandGradingGroup α where
+  toFun g := mk g.maslov (-g.boundary)
+  invFun g := mk g.maslov (-g.boundary)
+  left_inv g := by ext <;> simp
+  right_inv g := by ext <;> simp
+  map_mul' g h := by ext <;> simp [add_comm]
+
+@[simp]
+theorem negBoundary_maslov (g : StrandGradingGroup α) : (negBoundary g).maslov = g.maslov :=
+  (rfl)
+
+@[simp]
+theorem negBoundary_boundary (g : StrandGradingGroup α) :
+    (negBoundary g).boundary = -g.boundary :=
+  (rfl)
+
+@[simp]
+theorem negBoundary_negBoundary (g : StrandGradingGroup α) : negBoundary (negBoundary g) = g := by
+  ext <;> simp
+
+@[simp]
+theorem negBoundary_symm : (negBoundary (α := α)).symm = negBoundary :=
+  (rfl)
+
+@[simp]
+theorem negBoundary_lambda : negBoundary (lambda : StrandGradingGroup α) = lambda := by
+  ext <;> simp
+
+/-- An element times its negated class lies on the central axis: `(j, β) (j, -β)` has class
+zero and Maslov component `2 j + (∑ ∂β)² / 2`, which is `2 j` for the classes of `G'(n)`. -/
+theorem mul_negBoundary (g : StrandGradingGroup α) :
+    g * negBoundary g = mk (2 * g.maslov + (∑ x, (g.boundary x : ℚ)) ^ 2 / 2) 0 := by
+  ext
+  · simp only [mul_maslov, negBoundary_maslov, negBoundary_boundary, map_neg,
+      linking_self, mk_maslov]
+    ring
+  · simp
+
+/-- **A product times its negated reversal lies on the central axis.** For a list
+`g₁, …, gₖ`, the product `g₁ ⋯ gₖ N(gₖ) ⋯ N(g₁)` telescopes from the middle, each `gᵢ N(gᵢ)` being
+central (`TauCeti.StrandGradingGroup.mul_negBoundary`): it has class zero and Maslov component
+`∑ᵢ (2 jᵢ + (∑ ∂βᵢ)² / 2)`. -/
+theorem list_prod_mul_negBoundary_reverse_prod (l : List (StrandGradingGroup α)) :
+    l.prod * negBoundary l.reverse.prod =
+      mk (l.map fun g ↦ 2 * g.maslov + (∑ x, (g.boundary x : ℚ)) ^ 2 / 2).sum 0 := by
+  induction l with
+  | nil => ext <;> simp
+  | cons a l ih =>
+    rw [List.prod_cons, List.reverse_cons, List.prod_append, List.prod_singleton, map_mul,
+      mul_assoc, ← mul_assoc l.prod, ih]
+    ext
+    · simp only [mul_maslov, mk_maslov, negBoundary_maslov, mul_boundary, mk_boundary,
+        negBoundary_boundary, zero_add, map_zero, map_neg, AddMonoidHom.zero_apply,
+        linking_self, List.map_cons, List.sum_cons]
+      ring
+    · simp
+
+/-- Negating the class preserves `G'(n)`. -/
+@[simp]
+theorem negBoundary_mem_gPrime_iff {g : StrandGradingGroup α} :
+    negBoundary g ∈ gPrime ↔ g ∈ gPrime := by
+  simp only [mem_gPrime, negBoundary_maslov, negBoundary_boundary, Pi.neg_apply, odd_neg,
+    Finset.sum_neg_distrib, neg_eq_zero]
 
 end StrandGradingGroup
 

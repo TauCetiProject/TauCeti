@@ -56,6 +56,8 @@ products, so does the induced map of grading groups: it is an isomorphism onto t
   grading group.
 * `TauCeti.StrandGradingGroup.rev`: the anti-automorphism `G(n) ≃ G(n)ᵐᵒᵖ` of the grading group
   of the strands algebra on `{1, …, n}`.
+* `TauCeti.StrandGradingGroup.revChain`: the anti-automorphism `R(j, β) = (j, r_*(β))` induced by
+  the identity map `r : Z → -Z`, keeping the boundary of a class as a `0`-chain.
 
 ## Main results
 
@@ -830,6 +832,51 @@ theorem rev_lambda : rev n lambda = op lambda := by
 theorem unop_rev_mem_gPrime_iff {g : StrandGradingGroup (Fin n)} :
     (rev n g).unop ∈ gPrime ↔ g ∈ gPrime := by
   simp [rev, MulEquiv.op]
+
+variable (n) in
+/-- **The reversal keeping classes as chains.** The anti-automorphism `R(j, β) = (j, r_*(β))` of
+the grading group induced by the identity map `r : Z → -Z` (Lipshitz, Ozsváth and Thurston,
+(10.19)): reading the points of `{1, …, n}` in the reversed order (`Fin.rev`), it keeps the Maslov
+component and the boundary of a class as a `0`-chain. It differs from
+`TauCeti.StrandGradingGroup.rev`, which follows the rotation of strand diagrams and negates the
+boundary, by `TauCeti.StrandGradingGroup.negBoundary`. The gradings of domains of a bordered
+Heegaard diagram enter the grading of its type `D` structure over `A(-Z)` through this map. -/
+def revChain : StrandGradingGroup (Fin n) ≃* (StrandGradingGroup (Fin n))ᵐᵒᵖ :=
+  (rev n).trans (MulEquiv.op negBoundary)
+
+theorem unop_revChain_apply (g : StrandGradingGroup (Fin n)) :
+    (revChain n g).unop = negBoundary (rev n g).unop :=
+  (rfl)
+
+@[simp]
+theorem revChain_maslov (g : StrandGradingGroup (Fin n)) :
+    (revChain n g).unop.maslov = g.maslov := by
+  simp [unop_revChain_apply]
+
+@[simp]
+theorem revChain_boundary (g : StrandGradingGroup (Fin n)) (i : Fin n) :
+    (revChain n g).unop.boundary i = g.boundary i.rev := by
+  simp [unop_revChain_apply]
+
+@[simp]
+theorem revChain_symm_maslov (g : (StrandGradingGroup (Fin n))ᵐᵒᵖ) :
+    ((revChain n).symm g).maslov = g.unop.maslov := by
+  simp [revChain, MulEquiv.op]
+
+@[simp]
+theorem revChain_symm_boundary (g : (StrandGradingGroup (Fin n))ᵐᵒᵖ) (i : Fin n) :
+    ((revChain n).symm g).boundary i = g.unop.boundary i.rev := by
+  simp [revChain, MulEquiv.op]
+
+@[simp]
+theorem revChain_lambda : revChain n lambda = op lambda :=
+  unop_injective <| by ext <;> simp
+
+/-- The reversal keeping classes as chains preserves `G'(n)`. -/
+@[simp]
+theorem unop_revChain_mem_gPrime_iff {g : StrandGradingGroup (Fin n)} :
+    (revChain n g).unop ∈ gPrime ↔ g ∈ gPrime := by
+  rw [unop_revChain_apply, negBoundary_mem_gPrime_iff, unop_rev_mem_gPrime_iff]
 
 end StrandGradingGroup
 
