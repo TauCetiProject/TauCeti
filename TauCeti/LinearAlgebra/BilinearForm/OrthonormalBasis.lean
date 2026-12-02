@@ -19,12 +19,11 @@ A basis `b` is orthonormal for a bilinear form `B` when the matrix of `B` in `b`
 `LinearMap.toMatrix₂ b b B = 1`. This file records the two facts that make such a basis useful
 without an inner-product-space structure:
 
-* the coordinates of a vector are its pairings with the basis,
-  `b.repr x i = B x (b i) = B (b i) x`
-  (`LinearMap.BilinForm.repr_apply_eq_apply_basis`,
-  `LinearMap.BilinForm.repr_apply_eq_basis_apply`);
+* the coordinates of a vector are its pairings with the basis, `b.repr x i = B x (b i)`
+  (`LinearMap.BilinForm.repr_apply_eq_apply_basis`);
 * the matrix of a `B`-adjoint is the transpose: if `B (f x) y = B x (g y)`, then
-  `(toMatrix b b f)ᵀ = toMatrix b b g` (`LinearMap.IsAdjointPair.transpose_toMatrix`).
+  `(toMatrix b b f)ᵀ = toMatrix b b g` (`LinearMap.IsAdjointPair.transpose_toMatrix`, the case
+  `J = J' = 1` of `isAdjointPair_toLinearMap₂`).
 
 Such bases exist for every positive definite symmetric bilinear form on a finite-dimensional real
 vector space (`LinearMap.BilinForm.exists_basis_toMatrix₂_eq_one`): normalize an orthogonal basis
@@ -60,16 +59,6 @@ theorem repr_apply_eq_apply_basis (hb : LinearMap.toMatrix₂ b b B = 1) (x : M)
         conv_rhs => rw [← b.sum_repr x]
         simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul]
 
-/-- In a basis in which `B` has the identity matrix, the `i`-th coordinate of `x` is
-`B (b i) x`. -/
-theorem repr_apply_eq_basis_apply (hb : LinearMap.toMatrix₂ b b B = 1) (x : M) (i : ι) :
-    b.repr x i = B (b i) x := by
-  calc b.repr x i = ∑ j, B (b i) (b j) * b.repr x j := by
-        simp [apply_basis_basis_of_toMatrix₂_eq_one hb]
-    _ = B (b i) x := by
-        conv_rhs => rw [← b.sum_repr x]
-        simp only [map_sum, map_smul, smul_eq_mul, mul_comm]
-
 end CommRing
 
 /-- **Orthonormal bases.** A positive definite symmetric bilinear form on a finite-dimensional
@@ -103,9 +92,8 @@ transpose of that of `f`. -/
 theorem transpose_toMatrix (h : LinearMap.IsAdjointPair B B f g)
     (hb : LinearMap.toMatrix₂ b b B = 1) :
     (LinearMap.toMatrix b b f)ᵀ = LinearMap.toMatrix b b g := by
-  ext i j
-  rw [Matrix.transpose_apply, LinearMap.toMatrix_apply, LinearMap.toMatrix_apply,
-    LinearMap.BilinForm.repr_apply_eq_apply_basis hb, h (b i) (b j),
-    LinearMap.BilinForm.repr_apply_eq_basis_apply hb]
+  rw [← Matrix.toLinearMap₂_toMatrix₂ b b B, hb, ← Matrix.toLin_toMatrix b b f,
+    ← Matrix.toLin_toMatrix b b g] at h
+  simpa [Matrix.IsAdjointPair] using (isAdjointPair_toLinearMap₂ b b _ _ _ _).1 h
 
 end LinearMap.IsAdjointPair
