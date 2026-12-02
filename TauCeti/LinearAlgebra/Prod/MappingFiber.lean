@@ -39,13 +39,8 @@ theorem mappingFiberCoordinateMap_apply (x : A × BPrev) :
   simp only [LinearMap.coe_prod, Function.prod_apply, LinearMap.comp_apply, LinearMap.fst_apply,
     LinearMap.coprod_apply, LinearMap.neg_apply, sub_eq_add_neg]
 
-/-- Compute the mapping fibre map on a scalar multiple by scaling both output coordinates. -/
-theorem mappingFiberCoordinateMap_smul (r : R) (x : A × BPrev) :
-    mappingFiberCoordinateMap dA dB f (r • x) = (r • dA x.1, r • (f x.1 - dB x.2)) := by
-  rw [map_smul, mappingFiberCoordinateMap_apply, Prod.smul_mk]
-
-/-- The mapping fibre map vanishes precisely when `dA` vanishes on the first input
-and the two contributions to the second output cancel. The zero-input rule is `map_zero`. -/
+/-- The mapping fibre map vanishes precisely when the first coordinate is closed
+and the image of the first coordinate is the differential of the second. -/
 @[simp↓]
 theorem mappingFiberCoordinateMap_eq_zero_iff (x : A × BPrev) :
     mappingFiberCoordinateMap dA dB f x = 0 ↔ dA x.1 = 0 ∧ f x.1 = dB x.2 := by
