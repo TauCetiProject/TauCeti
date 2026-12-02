@@ -44,6 +44,8 @@ by `μ(K)` on the vectors fixed by `K`; in particular that of a compact open sub
 
 * `TauCeti.HaarMeasureWithValues.integratedAction_convolution`:
   `(f₁ ⋆ f₂) · v = f₁ · (f₂ · v)`.
+* `TauCeti.HaarMeasureWithValues.map_integratedAction`: intertwining maps commute with the
+  integrated action.
 * `TauCeti.HaarMeasureWithValues.integratedAction_compactlySupportedRep`:
   `(λ_g f) · v = ρ(g) (f · v)`.
 * `TauCeti.HaarMeasureWithValues.le_stabilizer_integratedAction`: if `f` is invariant under left
@@ -106,6 +108,18 @@ noncomputable def integratedAction : compactlySupported A G A →ₗ[A] V →ₗ
 theorem integratedAction_apply (f : compactlySupported A G A) (v : V) :
     integratedAction μ ρ f v = μ.integral (ρ.orbitIntegrand f v) :=
   (rfl)
+
+/-- Intertwining maps commute with the integrated action. -/
+theorem map_integratedAction {W : Type*} [AddCommMonoid W] [Module A W]
+    {σ : Representation A G W} [σ.IsSmooth] (φ : ρ.IntertwiningMap σ)
+    (f : compactlySupported A G A) (v : V) :
+    φ (integratedAction μ ρ f v) = integratedAction μ σ f (φ v) := by
+  rw [integratedAction_apply, integratedAction_apply, ← IntertwiningMap.toLinearMap_apply,
+    ← integral_comp_comm]
+  congr 1
+  ext g
+  simp only [compactlySupported.map_apply, orbitIntegrand_apply, map_smul,
+    IntertwiningMap.toLinearMap_apply, φ.isIntertwining]
 
 variable [T2Space G]
 
