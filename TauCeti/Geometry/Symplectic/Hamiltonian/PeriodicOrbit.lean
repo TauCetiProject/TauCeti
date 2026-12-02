@@ -64,7 +64,9 @@ homology.
 ## Main results
 
 * `TauCeti.SmoothTwoForm.comp_neg_mem_periodicSolutions_hamiltonianVectorField_iff`: reversing
-  time turns the 1-periodic orbits of the reversed Hamiltonian `-H(-t)` into those of `H`.
+  time turns the 1-periodic orbits of the reversed Hamiltonian `-H(-t)` into those of `H`, so
+  isolated orbits of `H` give isolated orbits of `-H(-t)`
+  (`TauCeti.SmoothTwoForm.forall_mem_periodicSolutions_hamiltonianVectorField_neg_eventually_eq`).
 * `isNondegenerateFixedPt_timeDependentFlowOf_comp_add_right_iff` and
   `forall_isNondegenerateFixedPt_contractiblePeriodicSolutions_comp_add_right_iff`, both in the
   namespace `TauCeti.SmoothTwoForm.IsNondegenerate`: shifting the time of a `1`-periodic
@@ -121,6 +123,31 @@ theorem comp_neg_mem_periodicSolutions_hamiltonianVectorField_iff {E H' M : Type
       fun t ↦ σ.hamiltonianVectorField (fun x ↦ -H (-t) x) :=
     funext fun t ↦ funext fun x ↦ (hamiltonianVectorField_neg (f := H (-t)) x).symm
   rw [h]
+
+/-- **Isolation of reversed orbits.** If every `1`-periodic orbit of a time-dependent Hamiltonian
+`H` in a set `K` is isolated at `t = 0` among the `1`-periodic orbits of `H` in `K`, then so is
+every `1`-periodic orbit in `K` of the reversed Hamiltonian `(t, x) ↦ -H (-t) x`: these are the
+orbits of `H` run backwards (`comp_neg_mem_periodicSolutions_hamiltonianVectorField_iff`). -/
+theorem forall_mem_periodicSolutions_hamiltonianVectorField_neg_eventually_eq {E H' M : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H'] {I : ModelWithCorners ℝ E H'}
+    [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I ∞ M] (σ : SmoothTwoForm I M)
+    (H : ℝ → M → ℝ) {K : Set M}
+    (hiso : ∀ γ ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1, (∀ t, γ t ∈ K) →
+      ∀ᶠ y in 𝓝 (γ 0), ∀ γ' ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1,
+        (∀ t, γ' t ∈ K) → γ' 0 = y → γ' = γ) :
+    ∀ γ ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (fun x ↦ -H (-t) x)) 1,
+      (∀ t, γ t ∈ K) → ∀ᶠ y in 𝓝 (γ 0), ∀ γ' ∈ periodicSolutions
+        (fun t ↦ σ.hamiltonianVectorField (fun x ↦ -H (-t) x)) 1,
+        (∀ t, γ' t ∈ K) → γ' 0 = y → γ' = γ := by
+  intro γ hγ hγK
+  have h := hiso _ ((σ.comp_neg_mem_periodicSolutions_hamiltonianVectorField_iff H).2 hγ)
+    fun t ↦ hγK _
+  simp only [neg_zero] at h
+  filter_upwards [h] with y hy γ' hγ' hγ'K hγ'y
+  have h' := hy _ ((σ.comp_neg_mem_periodicSolutions_hamiltonianVectorField_iff H).2 hγ')
+    (fun t ↦ hγ'K _) (by simpa only [neg_zero] using hγ'y)
+  funext t
+  simpa only [neg_neg] using congrFun h' (-t)
 
 end SmoothTwoForm
 
