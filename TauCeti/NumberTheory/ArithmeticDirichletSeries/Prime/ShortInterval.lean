@@ -30,7 +30,7 @@ variable {K : Type*} [Field K] [NumberField K]
 
 /-- The composite-norm part of a bounded weighted ideal von Mangoldt sum is dominated by the
 rational higher-prime-power sum times the field degree. -/
-theorem IdealArithmeticFunction.norm_idealSummatory_vonMangoldtTransform_mul_of_not_prime_le
+theorem IdealArithmeticFunction.norm_idealSummatory_vonMangoldtTransform_mul_ite_prime_le
     (f : IdealArithmeticFunction K) {w : ℝ → ℝ}
     (hf : ∀ I : (Ideal (𝓞 K))⁰, IsPrimePow (I : Ideal (𝓞 K)) → ‖f I‖ ≤ 1)
     (hw : ∀ n : ℕ, ¬ n.Prime → |w n| ≤ 1) (y : ℝ) :
@@ -117,7 +117,7 @@ theorem re_idealSummatory_indicator_vonMangoldtTransform_mul_le
   have hf (I : (Ideal (𝓞 K))⁰) : ‖f I‖ ≤ 1 := by
     classical
     by_cases hI : I ∈ s <;> simp [f, hI]
-  have herror := f.norm_idealSummatory_vonMangoldtTransform_mul_of_not_prime_le
+  have herror := f.norm_idealSummatory_vonMangoldtTransform_mul_ite_prime_le
     (fun I _ ↦ hf I) (fun n _ ↦ hw n) y
   have hprime := re_primeNormSum_le_log_mul_primeCount s (y := y) hw hx
   refine le_trans (b := _ + _) ?_ (add_le_add hprime ((Complex.re_le_norm _).trans herror))

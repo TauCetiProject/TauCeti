@@ -28,8 +28,8 @@ open GlobalNumberFields
 /-- Extract degree-one primes in `(x, y]` in the ray class `c` from its smoothed von Mangoldt sum.
 The weight is bounded by one in absolute value and vanishes at norms at most `x`; the sum includes
 norms equal to `y`. For `y > 1`, the discarded weight is at most `2 [K : ℚ] √y log y`. -/
-theorem div_log_le_primeCount_of_rayClassVonMangoldt {K : Type*} [Field K] [NumberField K]
-    {𝔪 : Modulus K} (c : RayClassGroup 𝔪) {w : ℝ → ℝ} {x y : ℝ}
+theorem re_idealSummatory_rayClassCoeff_div_log_sub_le_primeCount {K : Type*} [Field K]
+    [NumberField K] {𝔪 : Modulus K} (c : RayClassGroup 𝔪) {w : ℝ → ℝ} {x y : ℝ}
     (hw : ∀ n : ℕ, |w n| ≤ 1) (hx : ∀ n : ℕ, (n : ℝ) ≤ x → w n = 0) :
     (idealSummatory K (fun I ↦ (rayClassCoeff 𝔪 c).vonMangoldtTransform I *
       (w (Ideal.absNorm (I : Ideal (𝓞 K))) : ℂ)) y).re / Real.log y -
