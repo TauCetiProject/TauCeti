@@ -179,8 +179,10 @@ theorem IsFactorMapSMul.map_smul_relativeIndependentJoining (hπ : IsFactorMapSM
   have hκ : ∀ᵐ z ∂ρ, (κ.map (g • ·)) z = κ (g • z) := by
     filter_upwards [hπ.ae_map_smul_factorDisintegration g, hq.ae_map_smul_factorDisintegration g]
       with z hx hy
+    have hprod : (g • · : X × Y → X × Y) = Prod.map (g • ·) (g • ·) :=
+      funext fun ⟨_, _⟩ ↦ Prod.smul_mk ..
     rw [Kernel.map_apply _ (measurable_const_smul g), Kernel.prod_apply,
-      Kernel.prod_apply, ← hx, ← hy]
+      Kernel.prod_apply, ← hx, ← hy, hprod]
     exact (Measure.map_prod_map _ _ (measurable_const_smul g) (measurable_const_smul g)).symm
   rw [relativeIndependentJoining_eq_comp hπ.measurePreserving,
     Measure.map_comp _ _ (measurable_const_smul g), Measure.bind_congr_right hκ,
