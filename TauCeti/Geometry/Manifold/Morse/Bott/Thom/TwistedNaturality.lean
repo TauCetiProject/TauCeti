@@ -67,6 +67,9 @@ compact band `f⁻¹[a q, a (q + 1)]`, every small `ε` puts `[c - ε, c + ε]` 
 negative disc bundles `D_ε(f)` inside the sources of the `Θ j`, the characteristic maps then
 decompose the homology across the level, and the square of first pages holds
 (`TauCeti.IsMorseBottFamily.exists_filteredSpaceSpectralSequenceSublevelCompIso_hom_naturality`).
+The frames of the negative normal spaces of the pieces for `f ∘ σ` that it uses come, for smooth
+fibre metrics, from those for `f`, since the pieces keep their indices
+(`TauCeti.IsMorseBottFamily.hasLocalSubbundleFrames_negativeNormalSpace_comp_diffeomorph`).
 
 Over `ℤ` the twisted groups can have torsion, such as `H₀(S¹; o(ν⁻)) ≅ ℤ/2` for a Möbius negative
 normal line, so these squares say more than any comparison of ranks.
@@ -595,7 +598,10 @@ metrics on the normal bundles of the pieces of `i'`, and `g j` fibre metrics on 
 corresponding to them under the normal maps induced by `dσ`, such as their pullbacks
 (`TauCeti.SmoothEmbedding.comapNormalContMDiffRiemannianMetric`). Let the negative normal spaces
 have local frames indexed by finite types `κ j`, so that they form the negative normal bundles
-`ν⁻ j` of `f ∘ σ` and `ν'⁻ j` of `f`. Let `a : ℤ → ℝ` be monotone and `a q < c < a (q + 1)` such
+`ν⁻ j` of `f ∘ σ` and `ν'⁻ j` of `f`; when the `g j` are smooth, the frames for `f ∘ σ` follow
+from those for `f`
+(`TauCeti.IsMorseBottFamily.hasLocalSubbundleFrames_negativeNormalSpace_comp_diffeomorph`). Let
+`a : ℤ → ℝ` be monotone and `a q < c < a (q + 1)` such
 that the band `f⁻¹[a q, a (q + 1)]` is compact with `c` its only critical value, and let `Θ j` be
 smooth Morse–Bott normal forms of `f` along the pieces on the level `c`, defined on the zero
 sections with `f (Θ j v) = c + ½ Hessₛ (v, v)` on their sources, as
