@@ -15,6 +15,9 @@ import TauCeti.RingTheory.RootsOfUnity.FourthAndSixth
 /-!
 # Units of the order of conductor `f` in an imaginary quadratic field
 
+For the distinguished units of the Gaussian and Eisenstein quadratic algebras, see
+`TauCeti.Algebra.QuadraticAlgebra.Units`.
+
 Let `K` be a quadratic field and `O_f = ℤ + f 𝓞 K` its order of conductor `f`. For `f > 1` the
 only roots of unity of `K` lying in `O_f` are `±1`. Write a root of unity `ζ ∉ {±1}` of `K` as
 `ζ = a + f y` with `a ∈ ℤ` and `y ∈ 𝓞 K`. Its order is `3`, `4` or `6`, so `ζ` is a root of
