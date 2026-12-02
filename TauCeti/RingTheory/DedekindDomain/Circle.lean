@@ -44,7 +44,6 @@ criterion for plane curves (`MvPolynomial.isDedekindDomain_quotient_span_singlet
 * `TauCeti.CircleRing.x`, `TauCeti.CircleRing.y`: the two coordinate functions.
 * `TauCeti.CircleRing.rotation`: the rotation matrix `!![x, -y; y, x]` in `SL₂(CircleRing k)`.
 * `TauCeti.CircleRing.lift`: the `k`-algebra map sending `x, y` to a point `(a, b)` of the circle.
-* `TauCeti.CircleRing.map`: base change of `CircleRing` along a ring homomorphism.
 * `TauCeti.CircleRing.stereographicEquiv`: the chart `1 + εx ≠ 0` is `k[t, (1 + t²)⁻¹]`.
 * `TauCeti.CircleRing.chartToOverlap`: the restriction homomorphism from the coordinate ring of
   `D(1 + εx)` to that of `D(y)`, for `ε² = 1`.
@@ -193,94 +192,6 @@ theorem algHom_ext {f g : CircleRing k →ₐ[k] S} (hx : f x = g x) (hy : f y =
   Ideal.Quotient.algHom_ext k <| MvPolynomial.algHom_ext fun i => by
     fin_cases i
     exacts [hx, hy]
-
-/-- Two ring homomorphisms out of `CircleRing k` agree as soon as they agree on scalars, `x`,
-and `y`. -/
-theorem ringHom_ext {R : Type*} [Semiring R] {f g : CircleRing k →+* R}
-    (ha : ∀ a, f (algebraMap k (CircleRing k) a) = g (algebraMap k (CircleRing k) a))
-    (hx : f x = g x) (hy : f y = g y) : f = g := by
-  refine Ideal.Quotient.ringHom_ext <| MvPolynomial.ringHom_ext (fun a => ?_) fun i => ?_
-  · exact ha a
-  · fin_cases i
-    exacts [hx, hy]
-
-/-- Two ring homomorphisms out of `CircleRing k` agree as soon as their restrictions to scalars
-agree and they agree on `x` and `y`. See note [partially-applied ext lemmas]. -/
-@[ext high]
-theorem ringHom_ext' {R : Type*} [Semiring R] {f g : CircleRing k →+* R}
-    (ha : f.comp (algebraMap k (CircleRing k)) = g.comp (algebraMap k (CircleRing k)))
-    (hx : f x = g x) (hy : f y = g y) : f = g :=
-  ringHom_ext (RingHom.congr_fun ha) hx hy
-
-section Map
-
-variable {k' S' : Type*} [CommRing k'] [CommRing S']
-
-/-- Base change of the circle coordinate ring along a ring homomorphism `f : k' →+* S'`. -/
-noncomputable def map (f : k' →+* S') : CircleRing k' →+* CircleRing S' :=
-  Ideal.quotientMap
-    (Ideal.span {(X 0 ^ 2 + X 1 ^ 2 - 1 : MvPolynomial (Fin 2) S')})
-    (MvPolynomial.map f)
-    (Ideal.span_le.2 <| Set.singleton_subset_iff.2 <| by
-      simp only [SetLike.mem_coe, Ideal.mem_comap, map_sub, map_add, map_pow, map_one,
-        MvPolynomial.map_X]
-      exact Ideal.subset_span rfl)
-
-/-- Base change on `CircleRing` acts on polynomial representatives via `MvPolynomial.map`. -/
-@[simp]
-theorem map_mk (f : k' →+* S') (p : MvPolynomial (Fin 2) k') :
-    map f (Ideal.Quotient.mk _ p) = Ideal.Quotient.mk _ (MvPolynomial.map f p) :=
-  Ideal.quotientMap_mk
-
-/-- Base change on `CircleRing` preserves `x`. -/
-@[simp]
-theorem map_x (f : k' →+* S') : map f (x : CircleRing k') = x :=
-  Ideal.quotientMap_mk.trans (congrArg _ (MvPolynomial.map_X f 0))
-
-/-- Base change on `CircleRing` preserves `y`. -/
-@[simp]
-theorem map_y (f : k' →+* S') : map f (y : CircleRing k') = y :=
-  Ideal.quotientMap_mk.trans (congrArg _ (MvPolynomial.map_X f 1))
-
-/-- Base change on `CircleRing` acts on scalars via `f`. -/
-@[simp]
-theorem map_algebraMap (f : k' →+* S') (a : k') :
-    map f (algebraMap k' (CircleRing k') a) = algebraMap S' (CircleRing S') (f a) :=
-  Ideal.quotientMap_mk.trans (congrArg _ (MvPolynomial.map_C f a))
-
-/-- Base change on `CircleRing` intertwines the canonical scalar maps. -/
-@[simp]
-theorem map_comp_algebraMap (f : k' →+* S') :
-    (map f).comp (algebraMap k' (CircleRing k')) = (algebraMap S' (CircleRing S')).comp f := by
-  ext a
-  simp
-
-/-- Base change along the identity ring homomorphism is the identity on `CircleRing`. -/
-@[simp]
-theorem map_id : map (RingHom.id k') = RingHom.id (CircleRing k') := by
-  ext a <;> simp
-
-/-- Base change on `CircleRing` is functorial in ring homomorphisms. -/
-@[simp]
-theorem map_comp {T' : Type*} [CommRing T'] (g : S' →+* T') (f : k' →+* S') :
-    (map g).comp (map f) = map (g.comp f) := by
-  ext a <;> simp
-
-/-- Applying base change along `f` and then `g` is base change along `g.comp f`. -/
-@[simp]
-theorem map_map {T' : Type*} [CommRing T'] (g : S' →+* T') (f : k' →+* S')
-    (a : CircleRing k') : map g (map f a) = map (g.comp f) a := by
-  rw [← RingHom.comp_apply, map_comp]
-
-/-- Base change along `f : k' →+* S'` carries `CircleRing.rotation` over `k'` to
-`CircleRing.rotation` over `S'`. -/
-@[simp]
-theorem map_rotation (f : k' →+* S') :
-    Matrix.SpecialLinearGroup.map (map f) (rotation (k := k')) = rotation (k := S') := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp
-
-end Map
 
 /-- **The two charts cover the circle**: when `2` is invertible, `1 + x` and `1 - x` generate
 the unit ideal, their sum being `2`. -/
