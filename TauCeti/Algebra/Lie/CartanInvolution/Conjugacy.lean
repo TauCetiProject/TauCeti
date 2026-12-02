@@ -68,7 +68,7 @@ private theorem exists_pos_eigenbasis_trans_sq {θ θ' : L ≃ₗ⁅ℝ⁆ L}
   let ω : L ≃ₗ⁅ℝ⁆ L := θ.trans θ'
   let P : L ≃ₗ⁅ℝ⁆ L := ω.trans ω
   have hω_symm_form (x y : L) : θ.twistedKillingForm (ω x) y = θ.twistedKillingForm x (ω y) :=
-    twistedKillingForm_trans_apply hθ.involutive hθ'.involutive x y
+    twistedKillingForm_trans_apply_left_eq_right hθ.involutive hθ'.involutive x y
   have hP_symm_form (x y : L) : θ.twistedKillingForm (P x) y = θ.twistedKillingForm x (P y) := by
     simp only [P, trans_apply, hω_symm_form]
   have hP_pos_form {x : L} (hx : x ≠ 0) : 0 < θ.twistedKillingForm (P x) x := by
@@ -189,11 +189,11 @@ private theorem commute_conj_rpowLieEquiv_quarter {ι : Type*} [Fintype ι] [Dec
   have hθ''_apply (z : L) :
       ((Ppow (1 / 4)).conj θ) z = Ppow (1 / 2) (θ z) := by
     simp only [conj_apply, Ppow, rpowLieEquiv_symm_apply]
-    rw [← rpowLieEquiv_apply_involutive B hθ hθ' hlam hB (1 / 4) z, rpowLieEquiv_add]
+    rw [← rpowLieEquiv_apply_involutive B hθ hθ' hlam hB (1 / 4) z]
+    simp only [rpowLieEquiv_add]
     norm_num
   have hω_eq : ω y = Ppow 1 (ω.symm y) := by
-    rw [rpowLieEquiv_one]
-    simp [ω]
+    simp [ω, Ppow]
   have hω_symm : ω.symm y = θ (θ' y) := by
     rw [LieEquiv.symm_apply_eq]
     simp [ω, hθ _, hθ' _]
@@ -203,7 +203,7 @@ private theorem commute_conj_rpowLieEquiv_quarter {ι : Type*} [Fintype ι] [Dec
     _ = Ppow (-(1 / 2)) (θ' (θ y)) :=
           rpowLieEquiv_apply_involutive' B hθ hθ' hlam hB (1 / 2) (θ y)
     _ = Ppow (-(1 / 2)) (Ppow 1 (ω.symm y)) := by rw [← trans_apply θ θ' y, hω_eq]
-    _ = Ppow (1 / 2) (ω.symm y) := by dsimp only [Ppow]; rw [rpowLieEquiv_add]; norm_num
+    _ = Ppow (1 / 2) (ω.symm y) := by simp only [Ppow, rpowLieEquiv_add]; norm_num
     _ = Ppow (1 / 2) (θ (θ' y)) := by rw [hω_symm]
     _ = ((Ppow (1 / 4)).conj θ) (θ' y) :=
           (hθ''_apply (θ' y)).symm

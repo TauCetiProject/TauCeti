@@ -38,8 +38,8 @@ form.
 
 ## Main results
 
-* `LieEquiv.twistedKillingForm_trans_apply`: for involutions `θ` and `θ'`, `θ.trans θ'` is
-  symmetric with respect to `θ.twistedKillingForm`.
+* `LieEquiv.twistedKillingForm_trans_apply_left_eq_right`: for involutions `θ` and `θ'`,
+  `θ.trans θ'` is symmetric with respect to `θ.twistedKillingForm`.
 * `LieEquiv.mem_cartanP_of_ad_anticommute`: on a centerless Lie algebra, if `ad Z` anticommutes
   with an involution `θ`, then `Z ∈ θ.cartanP`.
 * `LieEquiv.IsCartanInvolution.killingForm_apply_self_neg_of_mem_fixedSubalgebra`,
@@ -105,8 +105,9 @@ private theorem lieInvariant_negKillingFormFixed {θ : L ≃ₗ⁅K⁆ L} :
 
 /-- For two involutive automorphisms `θ` and `θ'`, `θ.trans θ'` is symmetric with respect to
 `θ.twistedKillingForm`. -/
-theorem twistedKillingForm_trans_apply {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
-    {θ θ' : L ≃ₗ⁅R⁆ L} (hθ : Function.Involutive θ) (hθ' : Function.Involutive θ') (x y : L) :
+theorem twistedKillingForm_trans_apply_left_eq_right {R L : Type*} [CommRing R] [LieRing L]
+    [LieAlgebra R L] {θ θ' : L ≃ₗ⁅R⁆ L} (hθ : Function.Involutive θ)
+    (hθ' : Function.Involutive θ') (x y : L) :
     θ.twistedKillingForm ((θ.trans θ') x) y = θ.twistedKillingForm x ((θ.trans θ') y) := by
   simp only [twistedKillingForm_apply, trans_apply]
   congr 1

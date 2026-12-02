@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 import Mathlib.LinearAlgebra.Basis.Bilinear
 import Mathlib.LinearAlgebra.Eigenspace.Matrix
+import TauCeti.LinearAlgebra.Matrix.Diagonal.Rpow
 
 /-!
 # Real powers and logarithms of diagonalizable Lie automorphisms
@@ -18,53 +19,46 @@ import Mathlib.LinearAlgebra.Eigenspace.Matrix
 Let `P : L ≃ₗ⁅ℝ⁆ L` be a Lie algebra automorphism diagonalized by a finite basis `B` with
 eigenvalues `lam : ι → ℝ` (automatically nonzero since `P` is injective,
 `LieEquiv.eigenvalue_ne_zero_of_apply_basis`). Scaling the `i`-th basis vector by
-`Real.log (lam i)` defines a Lie derivation `log P` (`LieEquiv.logLieDerivation`). When all
-eigenvalues are strictly positive, scaling the `i`-th basis vector by `lam i ^ s` defines a
-one-parameter family of Lie automorphisms `P ^ s` (`LieEquiv.rpowLieEquiv`). The Leibniz rule and
-bracket preservation follow directly from the multiplicative property of eigenvalues on brackets
-`[B i, B j]` via bilinear basis extensionality (`LinearMap.ext_basis`). On any `μ`-eigenvector of
-`s • log P`, the power `P ^ s` acts as `Real.exp μ` (`LieEquiv.rpowLieEquiv_apply_of_log_eq_smul`).
+`Real.log (lam i) = Real.log |lam i|` defines a Lie derivation (`LieEquiv.logLieDerivation`),
+which is a logarithm `log P` when all eigenvalues are strictly positive. When all eigenvalues are
+strictly positive, scaling the `i`-th basis vector by `lam i ^ s` defines a one-parameter family of
+Lie automorphisms `P ^ s` (`LieEquiv.rpowLieEquiv`). The Leibniz rule and bracket preservation
+follow directly from the multiplicative property of eigenvalues on brackets `[B i, B j]` via
+bilinear basis extensionality (`LinearMap.ext_basis`). On any `μ`-eigenvector of `s • log P`,
+the power `P ^ s` acts as `Real.exp μ` (`LieEquiv.rpowLieEquiv_apply_of_log_eq_smul`).
 
 ## Main definitions
 
 * `LieEquiv.rpowLieEquiv`: real power `P ^ s` of a positively diagonalizable Lie automorphism as
   a Lie algebra automorphism.
-* `LieEquiv.logLieDerivation`: logarithmic derivation `log P` of a real diagonalizable Lie
-  automorphism.
+* `LieEquiv.logLieDerivation`: diagonal Lie derivation with eigenvalues
+  `Real.log (lam i) = Real.log |lam i|` associated to a real diagonalizable Lie automorphism `P`
+  (a logarithm `log P` when all eigenvalues are positive).
 
 ## Main results
 
 * `LieEquiv.eigenvalue_ne_zero_of_apply_basis`: eigenvalues of a Lie algebra automorphism on a
   basis vector are nonzero.
-* `Matrix.toLin_diagonal_rpow_comp`: composition law for diagonal real powers on a real module.
 * `LieEquiv.toLin_diagonal_rpow_map_lie`: bracket preservation for diagonal real powers.
-* `LieEquiv.rpowLieEquiv_apply`, `LieEquiv.rpowLieEquiv_symm_apply`, `LieEquiv.rpowLieEquiv_one`,
-  `LieEquiv.rpowLieEquiv_add`: evaluation and group-homomorphism properties of `s ↦ P ^ s`.
-* `LieEquiv.toLin_diagonal_log_leibniz`: the diagonal logarithm satisfies the Leibniz rule.
+* `LieEquiv.rpowLieEquiv_apply`, `LieEquiv.rpowLieEquiv_basis`, `LieEquiv.rpowLieEquiv_symm_apply`,
+  `LieEquiv.rpowLieEquiv_zero`, `LieEquiv.rpowLieEquiv_one`, `LieEquiv.rpowLieEquiv_add`:
+  evaluation and one-parameter-group properties of `s ↦ P ^ s`.
+* `LieEquiv.toLin_diagonal_log_leibniz`, `LieEquiv.logLieDerivation_basis`: Leibniz rule and
+  basis evaluation for the diagonal logarithmic derivation.
 * `LieEquiv.rpowLieEquiv_apply_of_log_eq_smul`: `P ^ s` acts by `Real.exp μ` on any
   `μ`-eigenvector of `s • log P`.
+
+## References
+
+* A. W. Knapp, *Lie Groups Beyond an Introduction*, 2nd ed., Birkhäuser (2002), Chapter VI, §2
+  (real powers and logarithm of a positive diagonalizable automorphism, used in Theorem 6.16).
+* S. Helgason, *Differential Geometry, Lie Groups, and Symmetric Spaces*, Academic Press (1978),
+  Chapter III, §7.
 -/
 
 public section
 
 open LieAlgebra Module
-
-section DiagonalRpow
-
-variable {ι V : Type*} [Fintype ι] [DecidableEq ι] [AddCommMonoid V] [Module ℝ V]
-
-/-- Composing diagonal real powers `lam ^ s` and `lam ^ t` yields `lam ^ (s + t)`. -/
-theorem _root_.Matrix.toLin_diagonal_rpow_comp (B : Basis ι ℝ V) {lam : ι → ℝ}
-    (hlam : ∀ i, 0 < lam i) (s t : ℝ) :
-    (Matrix.toLin B B (Matrix.diagonal (fun i ↦ lam i ^ s))).comp
-      (Matrix.toLin B B (Matrix.diagonal (fun i ↦ lam i ^ t))) =
-      Matrix.toLin B B (Matrix.diagonal (fun i ↦ lam i ^ (s + t))) := by
-  rw [← Matrix.toLin_mul B B B, Matrix.diagonal_mul_diagonal]
-  congr 2
-  ext i
-  exact (Real.rpow_add (hlam i) s t).symm
-
-end DiagonalRpow
 
 namespace LieEquiv
 
@@ -160,15 +154,37 @@ theorem rpowLieEquiv_apply (B : Basis ι ℝ L)
       Matrix.toLin B B (Matrix.diagonal (fun i ↦ lam i ^ s)) y := by
   rfl
 
+/-- Evaluating `rpowLieEquiv B hlam hB s` on a basis vector scales it by `lam i ^ s`. -/
+@[simp]
+theorem rpowLieEquiv_basis (B : Basis ι ℝ L)
+    {lam : ι → ℝ} {P : L ≃ₗ⁅ℝ⁆ L} (hlam : ∀ i, 0 < lam i)
+    (hB : ∀ i, P (B i) = lam i • B i) (s : ℝ) (i : ι) :
+    rpowLieEquiv B hlam hB s (B i) = lam i ^ s • B i :=
+  (hasEigenvector_toLin_diagonal _ i B).apply_eq_smul
+
 /-- Evaluating the inverse of `rpowLieEquiv B hlam hB s` agrees with
 `rpowLieEquiv B hlam hB (-s)`. -/
+@[simp]
 theorem rpowLieEquiv_symm_apply (B : Basis ι ℝ L)
     {lam : ι → ℝ} {P : L ≃ₗ⁅ℝ⁆ L} (hlam : ∀ i, 0 < lam i)
     (hB : ∀ i, P (B i) = lam i • B i) (s : ℝ) (y : L) :
     (rpowLieEquiv B hlam hB s).symm y = rpowLieEquiv B hlam hB (-s) y := by
   rfl
 
+/-- `P ^ 0` is the identity. -/
+@[simp]
+theorem rpowLieEquiv_zero (B : Basis ι ℝ L)
+    {lam : ι → ℝ} {P : L ≃ₗ⁅ℝ⁆ L} (hlam : ∀ i, 0 < lam i)
+    (hB : ∀ i, P (B i) = lam i • B i) (y : L) :
+    rpowLieEquiv B hlam hB 0 y = y := by
+  suffices h : Matrix.toLin B B (Matrix.diagonal (fun i ↦ lam i ^ (0 : ℝ))) = LinearMap.id from
+    congr($h y)
+  exact B.ext fun i ↦ by
+    rw [(hasEigenvector_toLin_diagonal _ i B).apply_eq_smul]
+    simp
+
 /-- `P ^ 1` equals `P`. -/
+@[simp]
 theorem rpowLieEquiv_one (B : Basis ι ℝ L)
     {lam : ι → ℝ} {P : L ≃ₗ⁅ℝ⁆ L} (hlam : ∀ i, 0 < lam i)
     (hB : ∀ i, P (B i) = lam i • B i) (y : L) :
@@ -180,6 +196,7 @@ theorem rpowLieEquiv_one (B : Basis ι ℝ L)
     simpa [Real.rpow_one] using (hB i).symm
 
 /-- `P ^ s (P ^ t y) = P ^ (s + t) y`. -/
+@[simp]
 theorem rpowLieEquiv_add (B : Basis ι ℝ L)
     {lam : ι → ℝ} {P : L ≃ₗ⁅ℝ⁆ L} (hlam : ∀ i, 0 < lam i)
     (hB : ∀ i, P (B i) = lam i • B i) (s t : ℝ) (y : L) :
@@ -187,8 +204,9 @@ theorem rpowLieEquiv_add (B : Basis ι ℝ L)
       rpowLieEquiv B hlam hB (s + t) y :=
   LinearMap.congr_fun (Matrix.toLin_diagonal_rpow_comp B hlam s t) y
 
-/-- The diagonal logarithm of a real diagonalizable Lie automorphism satisfies the Leibniz
-rule. -/
+/-- The diagonal map with entries `Real.log (lam i) = Real.log |lam i|` associated to a real
+diagonalizable Lie automorphism (a logarithm of `P` when all eigenvalues are positive) satisfies
+the Leibniz rule. -/
 theorem toLin_diagonal_log_leibniz (B : Basis ι ℝ L)
     {lam : ι → ℝ} {P : L ≃ₗ⁅ℝ⁆ L} (hB : ∀ i, P (B i) = lam i • B i) (x y : L) :
     Matrix.toLin B B (Matrix.diagonal (Real.log ∘ lam)) ⁅x, y⁆ =
@@ -206,7 +224,9 @@ theorem toLin_diagonal_log_leibniz (B : Basis ι ℝ L)
         add_smul, lie_smul, smul_lie, add_comm]) x y
   rw [h, LinearMap.id_apply, LinearMap.id_apply, sub_eq_add_neg, lie_skew]
 
-/-- Logarithmic derivation `log P` of a real diagonalizable Lie automorphism. -/
+/-- Diagonal Lie derivation with entries `Real.log (lam i) = Real.log |lam i|` associated to a
+real diagonalizable Lie automorphism `P`. When all eigenvalues `lam i` are strictly positive, this
+is a logarithm `log P`. -/
 noncomputable def logLieDerivation (B : Basis ι ℝ L)
     {lam : ι → ℝ} {P : L ≃ₗ⁅ℝ⁆ L} (hB : ∀ i, P (B i) = lam i • B i) : LieDerivation ℝ L L where
   toLinearMap := Matrix.toLin B B (Matrix.diagonal (Real.log ∘ lam))
@@ -217,6 +237,13 @@ theorem logLieDerivation_apply (B : Basis ι ℝ L)
     {lam : ι → ℝ} {P : L ≃ₗ⁅ℝ⁆ L} (hB : ∀ i, P (B i) = lam i • B i) (y : L) :
     logLieDerivation B hB y = Matrix.toLin B B (Matrix.diagonal (Real.log ∘ lam)) y := by
   rfl
+
+/-- Evaluating `logLieDerivation B hB` on a basis vector scales it by `Real.log (lam i)`. -/
+@[simp]
+theorem logLieDerivation_basis (B : Basis ι ℝ L)
+    {lam : ι → ℝ} {P : L ≃ₗ⁅ℝ⁆ L} (hB : ∀ i, P (B i) = lam i • B i) (i : ι) :
+    logLieDerivation B hB (B i) = Real.log (lam i) • B i :=
+  (hasEigenvector_toLin_diagonal _ i B).apply_eq_smul
 
 /-- On any `μ`-eigenvector of `s • log P`, the power `P ^ s` acts by `Real.exp μ`. -/
 theorem rpowLieEquiv_apply_of_log_eq_smul (B : Basis ι ℝ L)
