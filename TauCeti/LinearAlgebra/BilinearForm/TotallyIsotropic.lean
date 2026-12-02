@@ -39,9 +39,9 @@ namespace LinearMap.BilinForm
 
 open Module Submodule
 
-section CommRing
+section CommSemiring
 
-variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {B : LinearMap.BilinForm R M}
+variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] {B : LinearMap.BilinForm R M}
 
 /-- Adjoining an isotropic vector orthogonal to a totally isotropic submodule keeps it totally
 isotropic, for a reflexive form. No nondegeneracy or characteristic assumption is needed. -/
@@ -50,7 +50,7 @@ theorem IsRefl.sup_span_singleton_le_orthogonal (hB : B.IsRefl) {W : Submodule R
     W ⊔ R ∙ v ≤ B.orthogonal (W ⊔ R ∙ v) := by
   simpa only [orthogonal] using LinearMap.IsRefl.sup_span_singleton_le_orthogonalBilin hB hW hv hvv
 
-end CommRing
+end CommSemiring
 
 section Field
 
