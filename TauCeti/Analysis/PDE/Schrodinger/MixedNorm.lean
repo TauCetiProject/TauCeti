@@ -80,25 +80,6 @@ private theorem one_lt_half_finrank_of_eq_two (hn : q = 2 → 2 < Module.finrank
     have : (2 : ℝ) < Module.finrank ℝ E := by exact_mod_cast hn h
     linarith
 
-/-- The Schrödinger propagator satisfies the hypotheses of the abstract Strichartz theorems of
-`TauCeti.Analysis.PDE.Strichartz.Admissible` with decay rate `n / 2`: it is a contraction, it
-satisfies the dispersive estimate, and it depends measurably on time. -/
-private theorem schrodingerPropagator_dispersive :
-    (∀ t, ‖schrodingerPropagator (E := E) ℂ t‖ₑ ≤ (1 : ℝ≥0)) ∧
-    (∀ s t, s ≠ t → ∀ g : Lp ℂ 2 (volume : Measure E),
-      eLpNorm (schrodingerPropagator ℂ s (((schrodingerPropagator ℂ t)†) g)) ∞ volume ≤
-        ((4 * Real.pi) ^ (-((Module.finrank ℝ E : ℝ) / 2))).toNNReal *
-          ‖s - t‖ₑ ^ (-((Module.finrank ℝ E : ℝ) / 2)) * eLpNorm g 1 volume) ∧
-    (∀ G : ℝ → Lp ℂ 2 (volume : Measure E), AEStronglyMeasurable G →
-      AEStronglyMeasurable fun t ↦ ((schrodingerPropagator ℂ t)†) (G t)) := by
-  refine ⟨fun t ↦ ?_, fun s t hst g ↦ eLpNorm_schrodingerPropagator_adjoint_le_top hst g,
-    fun G hG ↦ ?_⟩
-  · rw [ENNReal.coe_one, ← ofReal_norm]
-    exact ENNReal.ofReal_le_one.2 (norm_phasePropagator_le _ _)
-  · simp_rw [adjoint_schrodingerPropagator]
-    exact aestronglyMeasurable_phasePropagator_apply laplacianSymbol
-      continuous_neg.aestronglyMeasurable hG
-
 /-- **The Strichartz estimate for the Schrödinger equation** at every admissible pair, in every
 dimension `n ≥ 1`: `2 ≤ q ≤ ∞` and `2 / q + n / r = n / 2`, with `n ≥ 3` when `q = 2`. There is `C`
 such that for every `f ∈ L²(E)`,
