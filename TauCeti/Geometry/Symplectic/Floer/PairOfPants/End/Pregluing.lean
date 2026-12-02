@@ -280,6 +280,13 @@ theorem preglueEnd_comp_positiveEndChart_eventuallyEq (hx : Periodic x 1)
   simp only [comp_apply, Prod.mk_sub_mk, sub_zero]
   exact preglueEnd_positiveEndChart_of_add_one_le hx hv hR hy.le t
 
+/-- Uniform convergence as `s → ∞` survives the shift `s ↦ s - c` of the parameter. -/
+private theorem tendstoUniformlyOn_comp_sub_const {α β : Type*} [UniformSpace β]
+    {F : ℝ → α → β} {f : α → β} {A : Set α} (h : TendstoUniformlyOn F f atTop A) (c : ℝ) :
+    TendstoUniformlyOn (fun s ↦ F (s - c)) f atTop A := fun U hU ↦
+  (by simpa only [id_eq, sub_eq_add_neg] using tendsto_atTop_add_const_right atTop (-c) tendsto_id :
+    Tendsto (fun s : ℝ ↦ s - c) atTop atTop).eventually (h U hU)
+
 /-- **The end loops of the pre-glued pair of pants.** Let the loops of `u` in the positive end
 charts of the ends `p ≠ q` converge uniformly to loops `x_p`, and let the loops of `v` converge
 uniformly to `y` as `s → ∞`, with `v` and the loop `x_q` of period one in `t`. Then for `R > 1` the
@@ -294,17 +301,15 @@ theorem tendstoUniformlyOn_preglueEnd_positiveEndChart {q : Puncture} {x : Punct
     (p : Puncture) :
     TendstoUniformlyOn (fun s t ↦ preglueEnd q (x q) u v R (positiveEndChart p (s, t)))
       (update x q y p) atTop (Icc 0 1) := by
-  rcases eq_or_ne p q with rfl | hpq
+  revert p
+  refine (forall_update_iff x fun p xp ↦ TendstoUniformlyOn
+    (fun s t ↦ preglueEnd q (x q) u v R (positiveEndChart p (s, t))) xp atTop (Icc 0 1)).2
+    ⟨?_, fun p hpq ↦ ?_⟩
   · -- Beyond the height `R + 1` the loops are those of `v` at `s - 2R`.
-    rw [update_self]
-    have hg : Tendsto (fun s : ℝ ↦ s - 2 * R) atTop atTop :=
-      tendsto_atTop_atTop.2 fun b ↦ ⟨b + 2 * R, fun a ha ↦ by linarith⟩
-    refine TendstoUniformlyOn.congr (F := fun s t ↦ v (s - 2 * R, t))
-      (fun U hU ↦ hg.eventually (hvy U hU)) ?_
+    refine (tendstoUniformlyOn_comp_sub_const hvy (2 * R)).congr ?_
     filter_upwards [eventually_ge_atTop (R + 1)] with s hs t _
     exact (preglueEnd_positiveEndChart_of_add_one_le hxp hvp (by linarith) hs t).symm
   · -- On the other ends the loops are those of `u`.
-    rw [update_of_ne hpq]
     refine (hux p hpq).congr ?_
     filter_upwards [eventually_gt_atTop 0] with s hs t _
     exact ((preglueEnd_comp_positiveEndChart_eventuallyEq_of_ne (x := x q) (v := v) hpq
@@ -326,10 +331,7 @@ theorem tendstoUniformlyOn_sliceDefect_preglueEnd_positiveEndChart {q : Puncture
       (s, t)) 0 atTop (Icc 0 1) := by
   rcases eq_or_ne p q with rfl | hpq
   · -- Beyond the height `R + 1` the slice defects are those of `v` at `s - 2R`.
-    have hg : Tendsto (fun s : ℝ ↦ s - 2 * R) atTop atTop :=
-      tendsto_atTop_atTop.2 fun b ↦ ⟨b + 2 * R, fun a ha ↦ by linarith⟩
-    refine TendstoUniformlyOn.congr (F := fun s t ↦ sliceDefect (X p) v (s - 2 * R, t))
-      (fun U hU ↦ hg.eventually (hδv U hU)) ?_
+    refine (tendstoUniformlyOn_comp_sub_const hδv (2 * R)).congr ?_
     filter_upwards [eventually_gt_atTop (R + 1)] with s hs t _
     have heq := preglueEnd_comp_positiveEndChart_eventuallyEq (q := p) (u := u) hxp hvp
       (zero_le_one.trans hR.le) (ζ := (s, t)) hs

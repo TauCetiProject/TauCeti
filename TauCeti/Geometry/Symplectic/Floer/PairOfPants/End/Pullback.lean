@@ -179,10 +179,7 @@ theorem isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_iff {q : Punct
       (mdifferentiableAt_perturbation_positiveEndChart hKH hHd hζ 1 _)
       (mdifferentiableAt_perturbation_positiveEndChart hKH hHd hζ Complex.I _),
     ContinuousLinearMap.toLinearMap_comp]
-  refine ⟨fun h ↦ (isComplexLinearMap_iff_apply _ _ _).2 fun w ↦ ?_, fun h ↦ h.comp hφ⟩
-  obtain ⟨v, rfl⟩ := hsurj w
-  rw [← (isComplexLinearMap_iff_apply _ _ _).1 hφ v]
-  exact (isComplexLinearMap_iff_apply _ _ _).1 h v
+  exact isComplexLinearMap_comp_iff_of_surjective hφ hsurj
 
 /-- **The ends of a Floer pair of pants solve the Floer equation of a half-cylinder.** Let `K` be
 equal to `H_q(t) dt` beyond `T₀` on the end `q`, for differentiable `H_q`, and let `u` solve the

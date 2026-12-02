@@ -164,7 +164,7 @@ private theorem preglueEnd_positiveEndChart_eq {q : Puncture} {R₁ R : ℝ} (hR
     ← sub_left_inj (a := x (s - R, t).2), preglue_sub, preglue_sub, he]
 
 omit [FiniteDimensional ℝ V] in
-private theorem preglueEnd_comp_positiveEndChart_eventuallyEq {q : Puncture} {R₁ R : ℝ}
+private theorem preglueEnd_comp_positiveEndChart_eventuallyEq_preglue {q : Puncture} {R₁ R : ℝ}
     (hR₁ : 0 ≤ R₁) {x : ℝ → V} {u v : ℝ × ℝ → V} (hxp : Periodic x 1)
     (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
     {ζ : ℝ × ℝ} (hζ : R₁ + 1 < ζ.1) :
@@ -188,7 +188,7 @@ private theorem floerLinearizationAdjoint_preglueEnd_comp_positiveEndChart
         (fun _ _ ↦ 0) (fun p ↦ H p.2) (preglue x (endExtension q R₁ x u) v R)
         (fun z ↦ η' (z + (R, 0))) (ζ - (R, 0)) := by
   rw [ω.floerLinearizationAdjoint_congr_map_of_eventuallyEq _ _ _ η'
-      (preglueEnd_comp_positiveEndChart_eventuallyEq hR₁ hxp hvp hζ)]
+      (preglueEnd_comp_positiveEndChart_eventuallyEq_preglue hR₁ hxp hvp hζ)]
   -- Translate the data, which depend only on `t`, the map and the covector field by `(-R, 0)`.
   have h := ω.floerLinearizationAdjoint_comp_add_right
     (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun p ↦ H p.2)

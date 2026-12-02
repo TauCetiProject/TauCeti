@@ -79,15 +79,15 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
 /-- **The coefficient field along the pre-glued pair of pants is essentially bounded.** Under the
 hypotheses of `isComplexLinearMap_perturbedFDeriv_preglueEnd` on every end, for `C²` end
 Hamiltonians, a `C¹` loop `x_q` and data `J` `C¹` and `K_s`, `K_t` `C²` on `S × V`, if the loops of
-`u` converge uniformly on the ends `p ≠ q` to continuous loops `x_p` and those of `v` to a
-continuous loop `y` as `s → ∞`, with slice defects tending uniformly to zero, then for `R > 1` the
-coefficient field of the linearized Floer operator on conformal jets along the pre-glued pair of
-pants `w_R = preglueEnd q x_q u v R` is essentially bounded on `S`. -/
+`u` converge uniformly on the ends `p ≠ q` to loops `x_p` and those of `v` to a loop `y` as
+`s → ∞`, all continuous on `[0, 1]`, with slice defects tending uniformly to zero, then for
+`R > 1` the coefficient field of the linearized Floer operator on conformal jets along the
+pre-glued pair of pants `w_R = preglueEnd q x_q u v R` is essentially bounded on `S`. -/
 theorem memLp_floerConformalJetCoeff_preglueEnd (ω : SymplecticForm V)
     {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContDiff ℝ 2 (uncurry (H q))) (q : Puncture) {x : Puncture → ℝ → V}
-    (hxc : ∀ p ≠ q, Continuous (x p)) (hxq : ContDiff ℝ 1 (x q)) (hxp : Periodic (x q) 1)
-    {y : ℝ → V} (hy : Continuous y)
+    (hxc : ∀ p ≠ q, ContinuousOn (x p) (Icc 0 1)) (hxq : ContDiff ℝ 1 (x q))
+    (hxp : Periodic (x q) 1) {y : ℝ → V} (hy : ContinuousOn y (Icc 0 1))
     {J : ℝ × ℝ → V → AlmostComplexStructure V}
     {Je : Puncture → ℝ → V → AlmostComplexStructure V} {R₁ : ℝ}
     (hJ : ∀ z ∈ thricePuncturedSphereReal, ∀ y, ContDiffAt ℝ 1
@@ -123,10 +123,8 @@ theorem memLp_floerConformalJetCoeff_preglueEnd (ω : SymplecticForm V)
   have hHd (p : Puncture) (t : ℝ) : Differentiable ℝ (H p t) :=
     ((hHs p).comp (contDiff_const.prodMk contDiff_id)).differentiable (by norm_num)
   -- The limit loops of `w_R` are those of `u` on the ends `p ≠ q`, and `y` on the end `q`.
-  have hxc' (p : Puncture) : ContinuousOn (update x q y p) (Icc 0 1) := by
-    rcases eq_or_ne p q with rfl | hpq
-    · simpa only [update_self] using hy.continuousOn
-    · simpa only [update_of_ne hpq] using (hxc p hpq).continuousOn
+  have hxc' : ∀ p, ContinuousOn (update x q y p) (Icc 0 1) :=
+    (forall_update_iff x fun _ xp ↦ ContinuousOn xp (Icc 0 1)).2 ⟨hy, hxc⟩
   exact ω.memLp_floerConformalJetCoeff_pairOfPants_of_tendstoUniformlyOn hH hHs hxc' hJe
     (R₁ := max R₁ (R + 2)) (fun p ζ hζ ↦ hJeq p ζ ((le_max_left _ _).trans hζ))
     (fun p z hz hzR ↦ hK p z hz ((le_max_left _ _).trans hzR)) (fun z hz ↦ hJ z hz _)
@@ -210,23 +208,20 @@ theorem isFredholm_floerConformalSobolevOperator_preglueEnd (ω : SymplecticForm
     ((hHs p).comp (contDiff_const.prodMk contDiff_id)).differentiable (by norm_num)
   -- The orbits at the ends of `w_R` are the `x_p` on the ends `p ≠ q`, and `y` on the end `q`.
   set x' := update x q y
-  have hx' (p : Puncture) (t : ℝ) : HasDerivAt (x' p)
-      (ω.hamiltonianVectorField (positiveEndHamiltonian H p t) (x' p t)) t := by
-    rcases eq_or_ne p q with rfl | hpq
-    · simpa only [x', update_self] using hy t
-    · simpa only [x', update_of_ne hpq] using hx p hpq t
+  have hx' : ∀ p t, HasDerivAt (x' p)
+      (ω.hamiltonianVectorField (positiveEndHamiltonian H p t) (x' p t)) t :=
+    (forall_update_iff x fun p xp ↦ ∀ t, HasDerivAt xp
+      (ω.hamiltonianVectorField (positiveEndHamiltonian H p t) (xp t)) t).2 ⟨hy, hx⟩
   have hx's (p : Puncture) : ContDiff ℝ 3 (x' p) :=
     ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 2)
       (contDiff_uncurry_positiveEndHamiltonian (hHs p)) (hx' p)
-  have hxp' (p : Puncture) : Periodic (x' p) 1 := by
-    rcases eq_or_ne p q with rfl | hpq
-    · simpa only [x', update_self] using hyp
-    · simpa only [x', update_of_ne hpq] using hxp p
-  have hnd' (p : Puncture) : IsNondegenerateFixedPt 𝓘(ℝ, F)
-      (ω.timeDependentHamiltonianFlow (positiveEndHamiltonian H p) (hX p) 0 1) (x' p 0) := by
-    rcases eq_or_ne p q with rfl | hpq
-    · simpa only [x', update_self] using hndy
-    · simpa only [x', update_of_ne hpq] using hnd p hpq
+  have hxp' : ∀ p, Periodic (x' p) 1 :=
+    (forall_update_iff x fun _ xp ↦ Periodic xp 1).2 ⟨hyp, fun p _ ↦ hxp p⟩
+  have hnd' : ∀ p, IsNondegenerateFixedPt 𝓘(ℝ, F)
+      (ω.timeDependentHamiltonianFlow (positiveEndHamiltonian H p) (hX p) 0 1) (x' p 0) :=
+    (forall_update_iff x fun p xp ↦ IsNondegenerateFixedPt 𝓘(ℝ, F)
+      (ω.timeDependentHamiltonianFlow (positiveEndHamiltonian H p) (hX p) 0 1) (xp 0)).2
+      ⟨hndy, hnd⟩
   -- The end structures are values of `J` on `S`, hence compatible.
   have hJec (p : Puncture) (t : ℝ) (y : F) : ω.Compatible (Je p t y) := by
     have h := hJc _ (positiveEndChart_mem_thricePuncturedSphereReal (q := p) (z := (max R₁ 1, t))
@@ -364,7 +359,7 @@ theorem eventually_surjective_floerConformalSobolevOperator_preglueEnd (ω : Sym
   -- `D_{w_R}` has an essentially bounded coefficient field and is Fredholm, so its range is
   -- closed, and its orthogonal complement is zero.
   have hM := ω.memLp_floerConformalJetCoeff_preglueEnd hH (fun p ↦ (hHs p).of_le (by norm_num))
-    q (fun p _ ↦ (hx₁ p).continuous) (hx₁ q) (hxp q) hy₁
+    q (fun p _ ↦ (hx₁ p).continuous.continuousOn) (hx₁ q) (hxp q) hy₁.continuousOn
     (fun z hz y ↦ (hJ z hz y).of_le (by norm_num))
     (fun p ↦ (hJe p).of_le one_le_two) hJeq (fun z hz y ↦ (hKs z hz y).of_le (by norm_num))
     (fun z hz y ↦ (hKt z hz y).of_le (by norm_num)) hK (hu.of_le (by norm_num))
