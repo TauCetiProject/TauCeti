@@ -103,9 +103,11 @@ between equivalent finite measures.
   have upper tails of measure tending to zero.
 * `TauCeti.tendsto_measure_dist_ge_of_tendsto`: for a fixed threshold `ε > 0`, a vanishing
   concentration tail at `ε / 2` around centers `a i` converging to `c` yields a vanishing tail
-  around `c` at `ε` on possibly varying measure spaces; applying this for every `ε > 0` gives
-  vanishing tails at every positive threshold on varying spaces, and gives
-  `MeasureTheory.TendstoInMeasure` when the domain and measure are fixed.
+  around `c` at `ε` on possibly varying measure spaces.
+* `TauCeti.TendstoInProbability.of_tendsto_center`: vanishing tails at every positive threshold
+  around convergent centers give convergence in probability to the limit;
+  `TauCeti.tendstoInProbability_iff_tendstoInMeasure` identifies this with convergence in measure
+  when the domain and measure are fixed.
 * `MeasureTheory.TendstoInMeasure.prodMk`: convergence in measure of paired functions,
   for arbitrary measures and filters, without measurability assumptions.
 * `MeasureTheory.TendstoInMeasure.continuous_comp`: continuous unary transformations on
@@ -257,13 +259,6 @@ def TendstoInProbability {ι : Type*} {Ω : ι → Type*} [∀ i, MeasurableSpac
     (c : E) : Prop :=
   ∀ ε > 0, Tendsto (fun i ↦ μ i {ω | ε ≤ dist (X i ω) c}) l (𝓝 0)
 
-/-- The positive-threshold criterion defining convergence in probability on varying spaces. -/
-theorem TendstoInProbability.iff_dist {ι : Type*} {Ω : ι → Type*}
-    [∀ i, MeasurableSpace (Ω i)] {E : Type*} [Dist E]
-    {μ : ∀ i, Measure (Ω i)} {X : ∀ i, Ω i → E} {l : Filter ι} {c : E} :
-    TendstoInProbability μ X l c ↔
-      ∀ ε > 0, Tendsto (fun i ↦ μ i {ω | ε ≤ dist (X i ω) c}) l (𝓝 0) := Iff.rfl
-
 /-- For a fixed measure `μ` and a pseudometric codomain, `TendstoInProbability` is Mathlib's
 `TendstoInMeasure` to the constant function. Finiteness of `μ` is not required. -/
 @[simp]
@@ -275,9 +270,8 @@ theorem tendstoInProbability_iff_tendstoInMeasure {ι Ω E : Type*} [MeasurableS
 /-- **Tail transfer from center convergence and concentration.** If deterministic centers
 `a : ι → E` converge to `c` along a filter `l` and, for a fixed threshold `0 < ε`, the measure of
 the concentration tail `ε / 2 ≤ dist (X i ω) (a i)` on possibly varying measure spaces tends to
-`0`, then the measure of `ε ≤ dist (X i ω) c` tends to `0` along `l`; applying this for every
-`0 < ε` gives vanishing tails at every positive threshold on varying spaces, and gives
-`MeasureTheory.TendstoInMeasure` to `c` when the domain and measure are fixed. -/
+`0`, then the measure of `ε ≤ dist (X i ω) c` tends to `0` along `l`.
+See `TendstoInProbability.of_tendsto_center` for the all-threshold conclusion. -/
 theorem tendsto_measure_dist_ge_of_tendsto {ι E : Type*} [PseudoMetricSpace E] {l : Filter ι}
     {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)]
     {P : (i : ι) → Measure (Ω i)}
@@ -292,6 +286,16 @@ theorem tendsto_measure_dist_ge_of_tendsto {ι E : Type*} [PseudoMetricSpace E] 
   refine measure_mono fun ω hω ↦ ?_
   simp only [Set.mem_ofPred_eq] at hω ⊢
   linarith [dist_triangle (X i ω) (a i) c]
+
+/-- If the centers `a i` tend to `c` and the deviation tails around them vanish at every
+positive threshold, then `X` converges in probability to `c` on the varying measure spaces. -/
+theorem TendstoInProbability.of_tendsto_center {ι E : Type*} [PseudoMetricSpace E] {l : Filter ι}
+    {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)] {P : ∀ i, Measure (Ω i)}
+    {X : ∀ i, Ω i → E} {a : ι → E} {c : E} (ha : Tendsto a l (𝓝 c))
+    (hfluc : ∀ ε > 0, Tendsto (fun i ↦ P i {ω | ε ≤ dist (X i ω) (a i)}) l (𝓝 0)) :
+    TendstoInProbability P X l c := by
+  intro ε hε
+  exact tendsto_measure_dist_ge_of_tendsto ha hε (hfluc (ε / 2) (half_pos hε))
 
 end TauCeti
 
