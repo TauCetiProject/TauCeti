@@ -78,6 +78,14 @@ theorem telescopeShortComplex_X₂ (D : ℕ ⥤ ModCat.{w} C) (c : Cocone D) :
 theorem telescopeShortComplex_X₃ (D : ℕ ⥤ ModCat.{w} C) (c : Cocone D) :
     (telescopeShortComplex D c).X₃ = c.pt := (rfl)
 
+/-- The first telescope map subtracts the transition to the next stage on each summand. -/
+theorem telescopeShortComplex_f (D : ℕ ⥤ ModCat.{w} C) (c : Cocone D) :
+    (telescopeShortComplex D c).f =
+      eqToHom (telescopeShortComplex_X₁ D c) ≫
+        Sigma.desc (fun i ↦ Sigma.ι D.obj i -
+          D.map (homOfLE (i.le_add_right 1)) ≫ Sigma.ι D.obj (i + 1)) ≫
+        eqToHom (telescopeShortComplex_X₂ D c).symm := (rfl)
+
 /-- On each summand, the first telescope map subtracts the transition to its successor. -/
 @[reassoc (attr := simp)]
 theorem ι_telescopeShortComplex_f (D : ℕ ⥤ ModCat.{w} C) (c : Cocone D) (i : ℕ) :
