@@ -11,11 +11,10 @@ public import Mathlib.CategoryTheory.Linear.Yoneda
 public import Mathlib.CategoryTheory.Preadditive.Injective.Basic
 
 import Mathlib.Algebra.Category.ModuleCat.Abelian
-import Mathlib.Algebra.Category.ModuleCat.EpiMono
-import Mathlib.Algebra.Category.ModuleCat.Limits
+import Mathlib.Algebra.Homology.ShortComplex.ConcreteCategory
+import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 import Mathlib.CategoryTheory.Abelian.Exact
-import Mathlib.CategoryTheory.Limits.Yoneda
-import Mathlib.CategoryTheory.Preadditive.Yoneda.Injective
+import Mathlib.CategoryTheory.Abelian.Injective.Basic
 
 /-!
 # Injective objects and split monomorphisms
@@ -55,22 +54,8 @@ theorem injective_iff_forall_isSplitMono (X : C) :
 functor `Hom(-, E)` preserves homology. -/
 instance preservesHomology_linearYoneda_obj {k : Type*} [Ring k] [Linear k C]
     (E : C) [Injective E] : ((linearYoneda k C).obj E).PreservesHomology := by
-  have hcomp : ((linearYoneda k C).obj E) ⋙ forget (ModuleCat.{v} k) = yoneda.obj E :=
-    congrArg (fun F ↦ F.obj E) (whiskering_linearYoneda k C)
-  have : PreservesLimitsOfSize.{0, 0} (((linearYoneda k C).obj E) ⋙ forget (ModuleCat.{v} k)) := by
-    rw [hcomp]
-    infer_instance
-  have : PreservesLimitsOfSize.{0, 0} ((linearYoneda k C).obj E) :=
-    preservesLimits_of_reflects_of_preserves _ (forget (ModuleCat.{v} k))
-  have : PreservesFiniteLimits ((linearYoneda k C).obj E) :=
-    PreservesLimitsOfSize.preservesFiniteLimits _
-  have : (yoneda.obj E).PreservesEpimorphisms :=
-    (Injective.injective_iff_preservesEpimorphisms_yoneda_obj E).1 inferInstance
-  have : (((linearYoneda k C).obj E) ⋙ forget (ModuleCat.{v} k)).PreservesEpimorphisms := by
-    rw [hcomp]
-    infer_instance
-  have : ((linearYoneda k C).obj E).PreservesEpimorphisms :=
-    Functor.preservesEpimorphisms_of_preserves_of_reflects _ (forget (ModuleCat.{v} k))
-  exact ((linearYoneda k C).obj E).preservesHomology_of_preservesEpis_and_kernels
+  refine Functor.preservesHomology_of_map_exact _ fun S hS ↦
+    (S.map ((linearYoneda k C).obj E)).exact_iff_exact_map_forget₂.2 ?_
+  exact (hS.map (preadditiveYonedaObj E)).map (forget₂ (ModuleCat.{v} (End E)) AddCommGrpCat.{v})
 
 end TauCeti

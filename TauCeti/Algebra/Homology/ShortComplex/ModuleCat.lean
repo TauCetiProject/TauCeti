@@ -11,9 +11,6 @@ public import Mathlib.LinearAlgebra.Dual.Defs
 public import TauCeti.LinearAlgebra.Exact
 public import TauCeti.LinearAlgebra.Dual.FiniteProjective
 public import Mathlib.Algebra.Category.ModuleCat.Projective
-public import Mathlib.Algebra.Homology.ShortComplex.Ab
-
-import Mathlib.Algebra.Category.Grp.Abelian
 
 /-!
 # Homology of short complexes of modules
@@ -95,13 +92,6 @@ theorem eq_zero_of_smul_eq_self_of_surjective [Finite M] (f : M →ₗ[A] N)
 end LinearMap
 
 namespace CategoryTheory.ShortComplex
-
-/-- A short complex of modules is exact if and only if its underlying short complex of abelian
-groups is exact. -/
-theorem exact_map_forget₂_iff {R : Type u} [Ring R] (S : ShortComplex (ModuleCat.{v} R)) :
-    (S.map (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).Exact ↔ S.Exact := by
-  rw [ShortComplex.ab_exact_iff, ShortComplex.moduleCat_exact_iff]
-  rfl
 
 /-- The homology of a short complex of modules with noetherian middle term is finitely generated. -/
 theorem finite_homology {k : Type u} [Ring k] (S : ShortComplex (ModuleCat.{v} k))

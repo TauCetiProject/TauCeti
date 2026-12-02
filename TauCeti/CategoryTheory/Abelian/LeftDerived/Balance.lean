@@ -8,9 +8,8 @@ module
 public import Mathlib.Algebra.Homology.BifunctorFlip
 public import TauCeti.Algebra.Homology.Bifunctor.Augmentation
 public import TauCeti.CategoryTheory.Abelian.LeftDerived
+public import TauCeti.CategoryTheory.Abelian.LeftDerived.Additive
 public import TauCeti.CategoryTheory.Preadditive.FunctorCategory
-
-import TauCeti.CategoryTheory.Abelian.LeftDerived.Additive
 
 /-!
 # Balance for left derived functors of a bifunctor
@@ -148,45 +147,6 @@ end CategoryTheory.ProjectiveResolution
 namespace CategoryTheory.Functor
 
 variable {A B D : Type*} [Category* A] [Category* B] [Category* D] [Abelian B] [Abelian D]
-
-/-- Derive a bifunctor `T : A ⥤ B ⥤ D` in its second argument, returning a bifunctor
-`A ⥤ B ⥤ D`. -/
-def leftDerivedLeft [HasProjectiveResolutions B] (T : A ⥤ B ⥤ D) [∀ X, (T.obj X).Additive]
-    (n : ℕ) : A ⥤ B ⥤ D where
-  obj X := (T.obj X).leftDerived n
-  map f := NatTrans.leftDerived (T.map f) n
-
-/-- On a fixed first argument, `T.leftDerivedLeft n` is `(T.obj X).leftDerived n`. -/
-@[simp]
-theorem leftDerivedLeft_obj [HasProjectiveResolutions B] (T : A ⥤ B ⥤ D) [∀ X, (T.obj X).Additive]
-    (n : ℕ) (X : A) : (T.leftDerivedLeft n).obj X = (T.obj X).leftDerived n :=
-  (rfl)
-
-/-- On a morphism in the first argument, `T.leftDerivedLeft n` acts by `NatTrans.leftDerived`. -/
-@[simp]
-theorem leftDerivedLeft_map [HasProjectiveResolutions B] (T : A ⥤ B ⥤ D) [∀ X, (T.obj X).Additive]
-    (n : ℕ) {X X' : A} (f : X ⟶ X') :
-    (T.leftDerivedLeft n).map f =
-      eqToHom (T.leftDerivedLeft_obj n X) ≫ NatTrans.leftDerived (T.map f) n ≫
-        eqToHom (T.leftDerivedLeft_obj n X').symm :=
-  (id_comp (NatTrans.leftDerived (T.map f) n)).symm.trans <|
-    (congrArg (𝟙 _ ≫ ·) (comp_id (NatTrans.leftDerived (T.map f) n)).symm).trans <|
-      congrArg₂ (fun a b ↦ a ≫ NatTrans.leftDerived (T.map f) n ≫ b)
-        (eqToHom_refl ((T.obj X).leftDerived n) (T.leftDerivedLeft_obj n X)).symm
-        (eqToHom_refl ((T.obj X').leftDerived n) (T.leftDerivedLeft_obj n X').symm).symm
-
-/-- For a fixed first argument, `T.leftDerivedLeft n` is additive in the second argument. -/
-instance [HasProjectiveResolutions B] (T : A ⥤ B ⥤ D) [∀ X, (T.obj X).Additive] (n : ℕ) (X : A) :
-    ((T.leftDerivedLeft n).obj X).Additive := by
-  rw [leftDerivedLeft_obj]
-  infer_instance
-
-/-- `T.leftDerivedLeft n` is additive in the first argument when `T` is. -/
-instance [Preadditive A] [HasProjectiveResolutions B] (T : A ⥤ B ⥤ D) [T.Additive]
-    [∀ X, (T.obj X).Additive] (n : ℕ) : (T.leftDerivedLeft n).Additive where
-  map_add {X Y} f g := by
-    simp only [leftDerivedLeft_map, Functor.map_add, NatTrans.leftDerived_add,
-      Preadditive.comp_add, Preadditive.add_comp]
 
 section BifunctorBalance
 

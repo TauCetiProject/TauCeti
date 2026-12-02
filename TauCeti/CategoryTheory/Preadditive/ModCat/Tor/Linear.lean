@@ -7,13 +7,14 @@ module
 
 public import Mathlib.Algebra.Category.Grp.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
-public import TauCeti.Algebra.Homology.ShortComplex.ModuleCat
+public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import TauCeti.CategoryTheory.Abelian.LeftDerived.Balance
 public import TauCeti.CategoryTheory.Abelian.LeftDerived.Comp
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Linear
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.Basic
 
 import Mathlib.Algebra.Category.ModuleCat.EpiMono
+import Mathlib.Algebra.Homology.ShortComplex.ConcreteCategory
 import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Projective
 
 /-!
@@ -61,7 +62,7 @@ instance preservesHomology_linearTensor_obj_of_projective (G : ModCat.{w} Cᵒ�
     ((linearTensor (C := C) R).obj G).PreservesHomology := by
   apply Functor.preservesHomology_of_map_exact
   intro S hS
-  refine (ShortComplex.exact_map_forget₂_iff (R := R) _).1 ?_
+  refine (ShortComplex.exact_iff_exact_map_forget₂ _).2 ?_
   have he : ((linearTensor (C := C) R).obj G) ⋙
       forget₂ (ModuleCat.{w} R) AddCommGrpCat.{w} ≅ tensor.obj G :=
     (linearTensorForgetIso R).app G
@@ -72,7 +73,7 @@ instance preservesHomology_linearTensor_flip_obj_of_projective (F : ModCat.{w} C
     ((linearTensor (C := C) R).flip.obj F).PreservesHomology := by
   apply Functor.preservesHomology_of_map_exact
   intro S hS
-  refine (ShortComplex.exact_map_forget₂_iff (R := R) _).1 ?_
+  refine (ShortComplex.exact_iff_exact_map_forget₂ _).2 ?_
   have he : ((linearTensor (C := C) R).flip.obj F) ⋙
       forget₂ (ModuleCat.{w} R) AddCommGrpCat.{w} ≅ tensor.flip.obj F :=
     NatIso.ofComponents (fun G ↦ ((linearTensorForgetIso R).app G).app F)
@@ -97,8 +98,10 @@ theorem linearTor_obj (n : ℕ) (G : ModCat.{w} Cᵒᵖ) :
 theorem linearTor_map (n : ℕ) {G G' : ModCat.{w} Cᵒᵖ} (g : G ⟶ G') :
     (linearTor (C := C) R n).map g =
       eqToHom (linearTor_obj R n G) ≫ NatTrans.leftDerived ((linearTensor (C := C) R).map g) n ≫
-        eqToHom (linearTor_obj R n G').symm :=
-  (linearTensor (C := C) R).leftDerivedLeft_map n g
+        eqToHom (linearTor_obj R n G').symm := by
+  change NatTrans.leftDerived ((linearTensor (C := C) R).map g) n =
+    eqToHom rfl ≫ NatTrans.leftDerived ((linearTensor (C := C) R).map g) n ≫ eqToHom rfl
+  simp only [eqToHom_refl, id_comp, comp_id]
 
 /-- For a fixed right module, `linearTor` is additive in the left module. -/
 instance (n : ℕ) (G : ModCat.{w} Cᵒᵖ) : ((linearTor (C := C) R n).obj G).Additive :=
@@ -174,7 +177,8 @@ theorem linearTorForgetIso_hom_app_app_comp_isoLeftDerivedObj_hom (n : ℕ)
     rw [← Iso.app_hom, linearTorForgetIso_app]
     simp only [U, Iso.trans_hom, NatTrans.comp_app, eqToIso.hom, eqToHom_app, eqToHom_map]
     rfl
-  dsimp only [tor, Functor.comp_obj, Functor.whiskeringRight_obj_obj] at h0 ⊢
+  dsimp only [tor, Functor.leftDerivedLeft, Functor.comp_obj,
+    Functor.whiskeringRight_obj_obj] at h0 ⊢
   rw [h0, assoc, Functor.leftDerivedCompIso_hom_app_projectiveResolution, U.map_comp_assoc]
 
 /-- The scalar-linear tensor product derived in the right module. Its first argument is the fixed
@@ -195,13 +199,14 @@ theorem linearTorRight_map (n : ℕ) {F F' : ModCat.{w} C} (f : F ⟶ F') :
     (linearTorRight (C := C) R n).map f =
       eqToHom (linearTorRight_obj R n F) ≫
         NatTrans.leftDerived ((linearTensor (C := C) R).flip.map f) n ≫
-        eqToHom (linearTorRight_obj R n F').symm :=
-  (linearTensor (C := C) R).flip.leftDerivedLeft_map n f
+        eqToHom (linearTorRight_obj R n F').symm := by
+  change NatTrans.leftDerived ((linearTensor (C := C) R).flip.map f) n =
+    eqToHom rfl ≫ NatTrans.leftDerived ((linearTensor (C := C) R).flip.map f) n ≫ eqToHom rfl
+  simp only [eqToHom_refl, id_comp, comp_id]
 
 /-- For a fixed left module, `linearTorRight` is additive in the right module. -/
-instance (n : ℕ) (F : ModCat.{w} C) : ((linearTorRight (C := C) R n).obj F).Additive := by
-  rw [linearTorRight_obj]
-  infer_instance
+instance (n : ℕ) (F : ModCat.{w} C) : ((linearTorRight (C := C) R n).obj F).Additive :=
+  inferInstanceAs (((linearTensor (C := C) R).flip.leftDerivedLeft n).obj F).Additive
 
 private theorem linearTor_eq_leftDerivedLeft (n : ℕ) :
     linearTor (C := C) R n = (linearTensor (C := C) R).leftDerivedLeft n :=

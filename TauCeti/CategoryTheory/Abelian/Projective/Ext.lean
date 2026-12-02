@@ -11,11 +11,12 @@ public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Linear
 public import Mathlib.CategoryTheory.Abelian.Projective.Ext
 public import Mathlib.CategoryTheory.Abelian.Projective.Resolution
 public import Mathlib.CategoryTheory.Linear.Yoneda
+public import Mathlib.Algebra.Homology.ShortComplex.PreservesHomology
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.Algebra.Homology.Opposite
-public import TauCeti.Algebra.Homology.ShortComplex.PreservesHomology
 public import TauCeti.CategoryTheory.Abelian.Injective.Basic
 
+import Mathlib.CategoryTheory.Abelian.Exact
 import Mathlib.LinearAlgebra.Isomorphisms
 import TauCeti.Algebra.Homology.ComplexShape.Basic
 
@@ -200,6 +201,15 @@ end HomologyLinearYoneda
 section HomologyDual
 
 open HomologicalComplex
+
+/-- For an injective `R`-module `E`, the universe-lifted linear Hom functor
+`Hom_R(-, E) ⋙ ulift` preserves homology. -/
+instance preservesHomology_linearYoneda_comp_ulift {R : Type*} [CommRing R]
+    (E : ModuleCat.{w} R) [Injective E] :
+    ((linearYoneda R (ModuleCat.{w} R)).obj E ⋙
+      ModuleCat.uliftFunctor.{u, w} R).PreservesHomology :=
+  Functor.preservesHomology_of_map_exact _ fun _ hS ↦
+    (hS.map ((linearYoneda R (ModuleCat.{w} R)).obj E)).map (ModuleCat.uliftFunctor.{u, w} R)
 
 /-- For an injective `R`-module `E`, if a functor `M : A ⥤ ModuleCat R` satisfies
 `M.op ⋙ Hom_R(-, E) ⋙ ulift ≅ Hom_A(-, Y)`, then applying `Hom_R(-, E)` to any `T_obj`
