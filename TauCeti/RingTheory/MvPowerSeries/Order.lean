@@ -419,6 +419,12 @@ theorem coe_homogeneousComponentPolynomial [CommSemiring R] (n : ℕ) (f : MvPow
   · exact coeff_truncTotal _ (by omega)
   · rfl
 
+/-- The degree-`n` homogeneous polynomial retains exactly the coefficients of total degree `n`. -/
+theorem coeff_homogeneousComponentPolynomial [CommSemiring R] (n : ℕ) (d : σ →₀ ℕ)
+    (f : MvPowerSeries σ R) :
+    (homogeneousComponentPolynomial n f).coeff d = if d.degree = n then coeff d f else 0 := by
+  rw [← MvPolynomial.coeff_coe, coe_homogeneousComponentPolynomial, coeff_homogeneousComponent]
+
 theorem isHomogeneous_homogeneousComponentPolynomial [CommSemiring R] (n : ℕ)
     (f : MvPowerSeries σ R) :
     (homogeneousComponentPolynomial n f).IsHomogeneous n :=
