@@ -104,6 +104,13 @@ theorem exists_finset_deriv_eq_zero {f : ℝ → ℝ} {Z : Finset ℝ} (hZ : Z.N
       · obtain ⟨z, hz, hxz, hzy⟩ := hsep x hx y hy hxy
         exact ⟨z, Or.inr hz, hxz, hzy⟩
 
+/-- An order-connected set is a neighbourhood of every point strictly between two of its points.
+The new zeros given by Rolle's theorem lie strictly between old ones, hence in the interior. -/
+private theorem mem_nhds_of_ordConnected {α : Type*} [TopologicalSpace α] [LinearOrder α]
+    [OrderClosedTopology α] {t : Set α} [t.OrdConnected] {x y z : α} (hx : x ∈ t) (hz : z ∈ t)
+    (hxy : x < y) (hyz : y < z) : t ∈ nhds y :=
+  Filter.mem_of_superset (Icc_mem_nhds hxy hyz) (Set.Icc_subset t hx hz)
+
 /-- **Iterated Rolle's theorem.** Let `t` be an interval of `ℝ` (an order-connected set), let
 `F 0` be continuous on `t`, and let `F (n + 1)` be the derivative of `F n` in the interior of `t`
 for every `n < k`. Then every finite set `Z ⊆ t` of zeros of `F 0` has at most `k` more points than
@@ -135,23 +142,27 @@ theorem exists_card_le_card_add_of_hasDerivAt {t : Set ℝ} [t.OrdConnected] {F 
     have hZ'' (x) (hx : x ∈ Z'') : x ∈ interior t := by
       obtain ⟨y, hy, y', hy', hyx, hxy'⟩ := hbetween x hx
       exact mem_interior_iff_mem_nhds.mpr <|
-        Filter.mem_of_superset (Icc_mem_nhds hyx hxy') (Set.Icc_subset t (hZ't y hy) (hZ't y' hy'))
+        mem_nhds_of_ordConnected (hZ't y hy) (hZ't y' hy') hyx hxy'
     refine ⟨Z'', fun x hx ↦ interior_subset (hZ'' x hx),
       fun x hx ↦ (hF k k.lt_succ_self x (hZ'' x hx)).deriv ▸ hderiv x hx, by omega, fun _ ↦ hZ''⟩
 
 /-- One derivative of Rolle's theorem with multiplicities: if the `k`-th derivative of `g` within
 an order-connected set `t` is continuous on `t` and `g` has zeros at the points of `Z ⊆ t` of
-positive multiplicities `μ` for its derivatives from order `k` on, with total `T + 1`, then `g` has
-zeros in `t` of total multiplicity `T` for its derivatives from order `k + 1` on. -/
+multiplicities `μ` for its derivatives from order `k` on, with total `T + 1`, then `g` has zeros
+in `t` of positive multiplicities with total `T` for its derivatives from order `k + 1` on. -/
 private theorem exists_zeros_iteratedDerivWithin_succ {t : Set ℝ} [t.OrdConnected] {g : ℝ → ℝ}
     {k T : ℕ} (hc : ContinuousOn (iteratedDerivWithin k g t) t) {Z : Finset ℝ}
-    {μ : ℝ → ℕ} (hZ : ∀ x ∈ Z, x ∈ t) (hμ : ∀ x ∈ Z, 0 < μ x)
-    (hsum : ∑ x ∈ Z, μ x = T + 1)
+    {μ : ℝ → ℕ} (hZ : ∀ x ∈ Z, x ∈ t) (hsum : ∑ x ∈ Z, μ x = T + 1)
     (hzero : ∀ x ∈ Z, ∀ j < μ x, iteratedDerivWithin (k + j) g t x = 0) :
     ∃ (Z' : Finset ℝ) (μ' : ℝ → ℕ), (∀ x ∈ Z', x ∈ t) ∧ (∀ x ∈ Z', 0 < μ' x) ∧
       ∑ x ∈ Z', μ' x = T ∧
       ∀ x ∈ Z', ∀ j < μ' x, iteratedDerivWithin (k + 1 + j) g t x = 0 := by
   classical
+  -- Points of multiplicity `0` carry no condition, so drop them.
+  wlog hμ : ∀ x ∈ Z, 0 < μ x generalizing Z
+  · refine this (Z := {x ∈ Z | 0 < μ x}) (fun x hx ↦ hZ x (mem_filter.mp hx).1) ?_
+      (fun x hx ↦ hzero x (mem_filter.mp hx).1) fun x hx ↦ (mem_filter.mp hx).2
+    rwa [sum_filter_of_ne fun _ _ h ↦ Nat.pos_of_ne_zero h]
   have hne : Z.Nonempty := nonempty_of_sum_ne_zero (by rw [hsum]; exact T.succ_ne_zero)
   -- Rolle's theorem places the zeros `Z₁` of the next derivative in the gaps of `Z`.
   obtain ⟨Z₁, hcard, hderiv, hbetween, hsep⟩ := exists_finset_deriv_eq_zero hne
@@ -164,7 +175,7 @@ private theorem exists_zeros_iteratedDerivWithin_succ {t : Set ℝ} [t.OrdConnec
       omega
   have hZ₁ (x) (hx : x ∈ Z₁) : t ∈ nhds x := by
     obtain ⟨y, hy, y', hy', hyx, hxy'⟩ := hbetween x hx
-    exact Filter.mem_of_superset (Icc_mem_nhds hyx hxy') (Set.Icc_subset t (hZ y hy) (hZ y' hy'))
+    exact mem_nhds_of_ordConnected (hZ y hy) (hZ y' hy') hyx hxy'
   have hnotZ₁ (x) (hx : x ∈ Z) : x ∉ Z₁ := fun h ↦ disjoint_left.mp hdisj h hx
   -- The new zeros: those of `Z₁`, simple, and those of `Z` with their multiplicity lowered.
   refine ⟨Z₁ ∪ {x ∈ Z | 1 < μ x}, fun x ↦ if x ∈ Z₁ then 1 else μ x - 1, ?_, ?_, ?_, ?_⟩
@@ -176,8 +187,7 @@ private theorem exists_zeros_iteratedDerivWithin_succ {t : Set ℝ} [t.OrdConnec
     dsimp only
     split_ifs with h
     · exact one_pos
-    · have := (mem_filter.mp ((mem_union.mp hx).resolve_left h)).2
-      omega
+    · exact Nat.sub_pos_of_lt (mem_filter.mp ((mem_union.mp hx).resolve_left h)).2
   · dsimp only
     rw [sum_union (hdisj.mono_right (filter_subset _ _))]
     have h₁ : ∑ x ∈ Z₁, (if x ∈ Z₁ then 1 else μ x - 1) = #Z₁ := by
@@ -232,9 +242,9 @@ theorem exists_iteratedDerivWithin_eq_zero_of_continuousOn {t : Set ℝ} [t.OrdC
         rintro _ ⟨⟨i, hi, rfl⟩, -⟩ j hj
         exact hzero i hi j (hν i hi ▸ hj)
     | succ k ih =>
-      obtain ⟨Z, ν', hZ, hpos, hsum, hzero'⟩ := ih (by omega)
+      obtain ⟨Z, ν', hZ, -, hsum, hzero'⟩ := ih (by omega)
       obtain ⟨Z₁, ν₁, hZ₁, hpos₁, hsum₁, hzero₁⟩ := exists_zeros_iteratedDerivWithin_succ
-        (hg k (by omega)) hZ hpos (Nat.sub_add_cancel (by omega)).symm hzero'
+        (hg k (by omega)) hZ (Nat.sub_add_cancel (by omega)).symm hzero'
       exact ⟨Z₁, ν₁, hZ₁, hpos₁, by omega, hzero₁⟩
   obtain ⟨Z, ν', hZ, hpos, hsum, hzero'⟩ := key N le_rfl
   obtain ⟨x, hx⟩ : Z.Nonempty := nonempty_of_sum_ne_zero (f := ν') (by omega)
