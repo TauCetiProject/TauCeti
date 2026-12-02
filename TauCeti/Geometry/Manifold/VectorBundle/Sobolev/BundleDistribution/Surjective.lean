@@ -184,12 +184,16 @@ private theorem locallyIntegrableSection_chartPiece (i : Fin A.n) {G : E → F}
     · obtain ⟨i', hi'⟩ := A.exists_mem_dom x
       exact ⟨some i', hi', hx⟩
   · rintro (_ | i')
+    -- `change` unfolds the local `β none` and `D none` (`Option.getD` and `Option.elim` on `none`)
+    -- to the center and domain of chart `i`, the form `localRep_center` rewrites.
     · change LocallyIntegrableOn (FirstJetBundle.localRep 𝓘(ℝ, E) F (chartPiece A ρ i G)
         (A.center i)) (extChartAt 𝓘(ℝ, E) (A.center i) '' A.dom i) volume
       rw [A.localRep_center, A.image_extChartAt_center]
       exact hG.congr ((ae_restrict_iff' (A.image i).isOpen.measurableSet).2
         (ae_of_all _ fun y hy ↦ (A.coord_sqrtNormalized_smul_chartSection ρ hρ G hy).symm))
-    -- Off the support of `ρᵢ` the section vanishes, and so do its readings.
+    -- Off the support of `ρᵢ` the section vanishes, and so do its readings. As above, `change`
+    -- unfolds the local `β (some i')` and `D (some i')` to the center of chart `i'` and the part
+    -- of its domain off that support.
     · change LocallyIntegrableOn (FirstJetBundle.localRep 𝓘(ℝ, E) F (chartPiece A ρ i G)
         (A.center i')) (extChartAt 𝓘(ℝ, E) (A.center i') '' (A.dom i' ∩ Kᶜ)) volume
       have himage : extChartAt 𝓘(ℝ, E) (A.center i') '' (A.dom i' ∩ Kᶜ) =
