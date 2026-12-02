@@ -47,11 +47,13 @@ many of them
 (`TauCeti.finite_inter_setOf_not_nodup_of_isPreconnected`).
 
 For a holomorphic disk `v` in the symmetric product `Sym^g(Σ)` of a Heegaard surface, these are the
-branch values of the projection of its incidence correspondence `{(y, z) | z ∈ v y}` to the disk:
-away from them the incidence correspondence is a `g`-sheeted covering whose sheets are holomorphic
-(`TauCeti.exists_isOpen_mdifferentiableOn_ofFn_eq`), and Lipshitz's comparison of holomorphic disks
-in `Sym^g(Σ)` with holomorphic curves in `Σ × [0, 1] × ℝ` normalizes it at the isolated diagonal
-parameters.
+parameters over which the projection of its incidence correspondence `{(y, z) | z ∈ v y}` to the
+disk can fail to be a covering, the candidate branch values: away from them the incidence
+correspondence is a `g`-sheeted covering whose sheets are holomorphic
+(`TauCeti.exists_isOpen_mdifferentiableOn_ofFn_eq`). Lipshitz's comparison of holomorphic disks in
+`Sym^g(Σ)` with holomorphic curves in `Σ × [0, 1] × ℝ` normalizes it at the isolated diagonal
+parameters, and this local normalization decides whether it actually branches there: where two
+holomorphic sheets merely cross, `v` meets the diagonal but the normalized projection is unramified.
 
 ## Main results
 
