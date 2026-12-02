@@ -29,7 +29,8 @@ The trivial module has Brauer character `1, 1, 1`.
 These two functions are linearly independent when `3 ≠ 0` in `L`, for instance for `L = ℂ`, but
 they span a plane in the three-dimensional space of functions on `C₃`
 (`linearIndependent_brauerCharacters`, `finrank_span_brauerCharacters_lt`): without a splitting
-field the simple Brauer characters are independent but do not form a basis.
+field these Brauer characters are independent but do not form a basis. That the trivial module
+and `𝔽₄` are all the simple `𝔽₂[C₃]`-modules is not formalized in this file.
 -/
 
 public section
@@ -50,7 +51,7 @@ abbrev r : C₃ := Multiplicative.ofAdd 1
 def mulAlpha : Matrix (Fin 2) (Fin 2) (ZMod 2) := !![0, 1; 1, 1]
 
 /-- `mulAlpha` has order dividing `3`, so its powers indexed by `C₃` multiply as `C₃` does. -/
-theorem mulAlpha_pow_mul (a b : C₃) :
+private theorem mulAlpha_pow_mul (a b : C₃) :
     mulAlpha ^ (Multiplicative.toAdd (a * b)).val =
       mulAlpha ^ (Multiplicative.toAdd a).val * mulAlpha ^ (Multiplicative.toAdd b).val := by
   revert a b
@@ -61,10 +62,9 @@ theorem mulAlpha_pow_mul (a b : C₃) :
 acting by multiplication by `α`. -/
 noncomputable def mulAlphaRep : Representation (ZMod 2) C₃ (Fin 2 → ZMod 2) where
   toFun g := Matrix.toLin' (mulAlpha ^ (Multiplicative.toAdd g).val)
-  map_one' := by simp; rfl
+  map_one' := by simp [Module.End.one_eq_id]
   map_mul' a b := by
-    rw [mulAlpha_pow_mul, Matrix.toLin'_mul]
-    rfl
+    rw [mulAlpha_pow_mul, Matrix.toLin'_mul, Module.End.mul_eq_comp]
 
 /-- The element `g` acts by the `g`-th power of `mulAlpha`. -/
 theorem mulAlphaRep_apply (g : C₃) :
@@ -72,7 +72,7 @@ theorem mulAlphaRep_apply (g : C₃) :
   (rfl)
 
 /-- Every nonzero vector of `𝔽₂²` and its image under `r` span `𝔽₂²`. -/
-theorem exists_eq_add_mulVec (v : Fin 2 → ZMod 2) (hv : v ≠ 0) (w : Fin 2 → ZMod 2) :
+private theorem exists_eq_add_mulVec (v : Fin 2 → ZMod 2) (hv : v ≠ 0) (w : Fin 2 → ZMod 2) :
     ∃ a b : ZMod 2, a • v + b • mulAlpha.mulVec v = w := by
   revert v w
   unfold mulAlpha
@@ -83,10 +83,9 @@ nonzero `v` and `r v`, which span `𝔽₂²`. -/
 theorem isIrreducible_mulAlphaRep :
     Representation.IsIrreducible (k := ZMod 2) (G := C₃) (V := Fin 2 → ZMod 2) mulAlphaRep := by
   refine { exists_pair_ne := ⟨⊥, ⊤, fun h ↦ ?_⟩, eq_bot_or_eq_top := fun W ↦ ?_ }
-  · have : (Pi.single 0 1 : Fin 2 → ZMod 2) ∈ (⊥ : Subrepresentation mulAlphaRep) := by
-      rw [h]; trivial
-    have h0 : (Pi.single 0 1 : Fin 2 → ZMod 2) = 0 := this
-    exact one_ne_zero (congrFun h0 0)
+  · have h' := congrArg Subrepresentation.toSubmodule h
+    rw [Subrepresentation.toSubmodule_bot, Subrepresentation.toSubmodule_top] at h'
+    exact bot_ne_top h'
   · by_cases hW : W.toSubmodule = ⊥
     · exact Or.inl (Subrepresentation.toSubmodule_injective
         (hW.trans Subrepresentation.toSubmodule_bot.symm))
@@ -111,13 +110,25 @@ theorem charpoly_mulAlphaRep {g : C₃} (hg : g ≠ 1) :
     one_mul, CharTwo.sub_eq_add]
 
 /-- Every element of `C₃` cubes to `1`. -/
-theorem orderOf_dvd_three (g : C₃) : orderOf g ∣ 3 :=
+private theorem orderOf_dvd_three (g : C₃) : orderOf g ∣ 3 :=
   orderOf_dvd_of_pow_eq_one (by revert g; decide)
 
 /-- Every element of `C₃` is `2`-regular. -/
-theorem coprime_two_orderOf (g : C₃) : Nat.Coprime 2 (orderOf g) :=
+private theorem coprime_two_orderOf (g : C₃) : Nat.Coprime 2 (orderOf g) :=
   (Nat.coprime_primes Nat.prime_two Nat.prime_three |>.2 (by decide)).coprime_dvd_right
     (orderOf_dvd_three g)
+
+/-- Over a field of characteristic `2`, the cube roots of unity are the roots of `X² + X + 1`
+together with `1`, since `(X² + X + 1)(X - 1) = X³ - 1`. -/
+private theorem nthRoots_three_one {K : Type*} [Field K] [Algebra (ZMod 2) K] :
+    nthRoots 3 (1 : K) =
+      ((X ^ 2 + X + 1 : (ZMod 2)[X]).map (algebraMap (ZMod 2) K)).roots + {1} := by
+  have hcube : ((X ^ 2 + X + 1 : (ZMod 2)[X]).map (algebraMap (ZMod 2) K)) * (X - C 1) =
+      X ^ 3 - C 1 := by
+    simp only [Polynomial.map_add, Polynomial.map_pow, map_X, Polynomial.map_one, map_one]
+    ring
+  have hne : X ^ 3 - C (1 : K) ≠ 0 := X_pow_sub_C_ne_zero (by norm_num) 1
+  rw [nthRoots, ← hcube, roots_mul (hcube ▸ hne), roots_X_sub_C]
 
 variable {K L : Type*} [Field K] [Algebra (ZMod 2) K] [HasEnoughRootsOfUnity K 3]
   [CommRing L] [IsDomain L] (τ : rootsOfUnity 3 K ≃* rootsOfUnity 3 L)
@@ -132,17 +143,9 @@ theorem brauerCharacter_baseChange_mulAlphaRep (g : C₃) :
     rw [brauerCharacter_one, finrank_baseChange, finrank_fin_fun, Nat.cast_ofNat]
   rw [brauerCharacter_of_coprime 2 τ _ (coprime_two_orderOf g), baseChange_apply,
     LinearMap.charpoly_baseChange, charpoly_mulAlphaRep hg]
-  have hcube : ((X ^ 2 + X + 1 : (ZMod 2)[X]).map (algebraMap (ZMod 2) K)) * (X - C 1) =
-      X ^ 3 - C 1 := by
-    simp only [Polynomial.map_add, Polynomial.map_pow, map_X, Polynomial.map_one, map_one]
-    ring
-  have hne : ((X ^ 2 + X + 1 : (ZMod 2)[X]).map (algebraMap (ZMod 2) K)) * (X - C 1) ≠ 0 := by
-    rw [hcube]
-    exact X_pow_sub_C_ne_zero (by norm_num) 1
   have h := TauCeti.sum_map_rootsOfUnityLift_nthRoots_one τ (d := 3) dvd_rfl
-  rw [nthRoots, ← hcube, roots_mul hne, roots_X_sub_C, Multiset.map_add, Multiset.sum_add,
-    Multiset.map_singleton, Multiset.sum_singleton, TauCeti.rootsOfUnityLift_one] at h
-  simpa [eq_neg_iff_add_eq_zero] using h
+  rw [nthRoots_three_one] at h
+  simpa [TauCeti.rootsOfUnityLift_one, eq_neg_iff_add_eq_zero] using h
 
 omit [Algebra (ZMod 2) K] [HasEnoughRootsOfUnity K 3] [IsDomain L] in
 /-- The trivial module has Brauer character `1` everywhere. -/
@@ -151,12 +154,15 @@ theorem brauerCharacter_trivial (g : C₃) :
   rw [brauerCharacter_ofLinearCharacter 2 τ _ (coprime_two_orderOf g), MonoidHom.one_apply,
     Units.val_one, TauCeti.rootsOfUnityLift_one]
 
-/-- The two simple Brauer characters of `𝔽₂[C₃]`, `(1, 1, 1)` and `(2, −1, −1)` on `1, r, r²`. -/
+/-- The values `(1, 1, 1)` and `(2, −1, −1)` on `1, r, r²` of the Brauer characters of the trivial
+module and of `𝔽₄` (see `brauerCharacter_trivial`, `brauerCharacter_baseChange_mulAlphaRep`). -/
 def brauerCharacters : Fin 2 → C₃ → L :=
   ![fun _ ↦ 1, fun g ↦ if g = 1 then 2 else -1]
 
-/-- **The simple Brauer characters are linearly independent** when `3 ≠ 0` in `L`. -/
-theorem linearIndependent_brauerCharacters {L : Type*} [Field L] (h3 : (3 : L) ≠ 0) :
+/-- **The Brauer characters of the trivial module and of `𝔽₄` are linearly independent** when
+`3 ≠ 0` in `L`. -/
+theorem linearIndependent_brauerCharacters {L : Type*} [CommRing L] [NoZeroDivisors L]
+    (h3 : (3 : L) ≠ 0) :
     LinearIndependent L (brauerCharacters (L := L)) := by
   rw [brauerCharacters, LinearIndependent.pair_iff]
   intro s t hst
@@ -175,7 +181,7 @@ theorem linearIndependent_brauerCharacters {L : Type*} [Field L] (h3 : (3 : L) �
 
 /-- **They do not span**: the two Brauer characters span a subspace of dimension less than `3`,
 the dimension of the functions on `C₃`, so they are not a basis. -/
-theorem finrank_span_brauerCharacters_lt {L : Type*} [Field L] :
+theorem finrank_span_brauerCharacters_lt {L : Type*} [CommRing L] [Nontrivial L] :
     finrank L (Submodule.span L (Set.range (brauerCharacters (L := L)))) < finrank L (C₃ → L) := by
   calc finrank L (Submodule.span L (Set.range (brauerCharacters (L := L))))
       ≤ Fintype.card (Fin 2) := finrank_range_le_card _
