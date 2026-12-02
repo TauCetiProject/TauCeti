@@ -58,6 +58,9 @@ presentation of the elementary subgroup; that injectivity is not proved here.
 * `TauCeti.DynkinType.commutatorElement_eq_of_isSteinbergRelator`: a commutator relator gives the
   corresponding equation between root generators in the presented group;
   `TauCeti.DynkinType.commutatorElement_eq_one_of_root_add_notMem_range` is its commuting case.
+* `TauCeti.DynkinType.steinbergWeylElement_conj_steinbergRootSubgroup_self` and
+  `TauCeti.DynkinType.steinbergWeylElement_conj_steinbergRootSubgroup_reflectionPerm_self`: the
+  rank-one relation as equations of the presented group, at `γ` and at `-γ`.
 * `TauCeti.DynkinType.ChevalleyDatum.lift_eq_one_of_isSteinbergRelator`: every relator holds among
   the root elements of every Chevalley datum over every commutative ring.
 * `TauCeti.DynkinType.ChevalleyDatum.range_steinbergLift`: the range of `steinbergLift` is the
@@ -285,6 +288,42 @@ theorem steinbergWeylElement_eq (γ : Fin t.numRoots) (s : Aˣ) :
         t.steinbergRootSubgroup ht A γ (ofAdd (s : A)) := by
   rw [steinbergWeylElement, steinbergWeylWord_def, map_mul, map_mul]
   simp only [steinbergRootSubgroup_ofAdd]
+
+/-- The inverse of Steinberg's Weyl element is `W_γ(s)⁻¹ = W_γ(-s)`. -/
+theorem steinbergWeylElement_inv (γ : Fin t.numRoots) (s : Aˣ) :
+    (t.steinbergWeylElement ht A γ s)⁻¹ = t.steinbergWeylElement ht A γ (-s) := by
+  simp only [steinbergWeylElement_eq, mul_inv_rev, ← map_inv, ← ofAdd_neg, Units.val_neg,
+    inv_neg, neg_neg, mul_assoc]
+
+/-- **Steinberg's rank-one relation** in the presented group:
+`W_γ(s) X_γ(u) W_γ(s)⁻¹ = X_{-γ}(-s⁻² u)` for every root `γ` and unit `s`. -/
+theorem steinbergWeylElement_conj_steinbergRootSubgroup_self (γ : Fin t.numRoots) (s : Aˣ)
+    (u : A) :
+    t.steinbergWeylElement ht A γ s * t.steinbergRootSubgroup ht A γ (ofAdd u) *
+        (t.steinbergWeylElement ht A γ s)⁻¹ =
+      t.steinbergRootSubgroup ht A ((t.simplyConnectedRootDatum ht).reflectionPerm γ γ)
+        (ofAdd (-(((s⁻¹ : Aˣ) : A) ^ 2 * u))) := by
+  have h := PresentedGroup.mk_eq_mk_of_mul_inv_mem
+    ((t.mem_steinbergRelators ht A).mpr (IsSteinbergRelator.weyl_conj γ s u))
+  rw [map_mul, map_mul, map_inv, ← steinbergWeylElement, ← steinbergRootSubgroup_ofAdd,
+    ← steinbergRootSubgroup_ofAdd] at h
+  exact h
+
+/-- **Steinberg's rank-one relation at the opposite root**:
+`W_γ(s) X_{-γ}(u) W_γ(s)⁻¹ = X_γ(-s² u)` for every root `γ` and unit `s`. It is the relation at
+`γ` and the unit `-s`, read backwards through `W_γ(-s) = W_γ(s)⁻¹`. -/
+theorem steinbergWeylElement_conj_steinbergRootSubgroup_reflectionPerm_self (γ : Fin t.numRoots)
+    (s : Aˣ) (u : A) :
+    t.steinbergWeylElement ht A γ s *
+        t.steinbergRootSubgroup ht A ((t.simplyConnectedRootDatum ht).reflectionPerm γ γ)
+          (ofAdd u) * (t.steinbergWeylElement ht A γ s)⁻¹ =
+      t.steinbergRootSubgroup ht A γ (ofAdd (-((s : A) ^ 2 * u))) := by
+  have h := steinbergWeylElement_conj_steinbergRootSubgroup_self t ht A γ (-s) (-((s : A) ^ 2 * u))
+  have hu : -((((-s)⁻¹ : Aˣ) : A) ^ 2 * -((s : A) ^ 2 * u)) = u := by
+    simp [← mul_assoc, ← mul_pow]
+  rw [← steinbergWeylElement_inv, hu, inv_inv] at h
+  rw [← h]
+  group
 
 variable {t ht A}
 
