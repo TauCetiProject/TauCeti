@@ -75,10 +75,10 @@ so that `D_u` is Fredholm.
   namespace `TauCeti.SymplecticForm`), which absorbs the `L²` term of the semi-Fredholm estimate
   of `D_u^*`
   (`exists_forall_le_mul_integral_floerLinearizationAdjoint_of_surjective_positive`, in the
-  namespace `TauCeti.SymplecticForm`). So a plane is regular, `D_u` onto, exactly when its formal
-  adjoint satisfies the injectivity estimate
-  (`TauCeti.SymplecticForm.surjective_floerConformalSobolevOperator_positive_iff`), which is the
-  form in which regularity enters the estimates for gluing a Floer cylinder to the end of a plane.
+  namespace `TauCeti.SymplecticForm`). So if `D_u` and `D_u^*` satisfy their semi-Fredholm
+  estimates, `D_u` is onto exactly when `D_u^*` satisfies the injectivity estimate with the same
+  end and disc as its semi-Fredholm estimate
+  (`TauCeti.SymplecticForm.surjective_floerConformalSobolevOperator_positive_iff`).
 
 The target is a symplectic vector space. The index of `D_u` is not treated here.
 
