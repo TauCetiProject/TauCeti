@@ -139,6 +139,7 @@ theorem coe_indexCohomologyEquivTwistedMorseGrading_apply {q : ℤ}
   rw [indexCohomologyEquivTwistedMorseGrading, LinearEquiv.trans_apply,
     LinearEquiv.ofSubmodules_apply, LinearEquiv.trans_apply,
     coe_indexExtendEquivTwistedTotalGrading_apply]
+  -- `LinearEquiv.piCongrRight` applies `e⁻¹` to each value of the family, by definition.
   rfl
 
 /-- The identification of the terms of the classical complex with the chains of the Morse complex,
@@ -183,11 +184,12 @@ theorem indexCohomologyEquivTwistedMorseGrading_symm_apply {q : ℤ}
           ((g : (p : criticalPoints 𝓘(ℝ, E) f) →
             ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj L).obj
               (FundamentalGroupoid.mk (p : M))) x)) := by
-  rw [indexCohomologyEquivTwistedMorseGrading, LinearEquiv.symm_trans_apply,
-    LinearEquiv.symm_trans_apply, LinearEquiv.piCongrRight_symm, LinearEquiv.piCongrRight_apply,
-    indexExtendEquivTwistedTotalGrading_symm_apply, LinearEquiv.ofSubmodules_symm_apply,
-    criticalPointsFiberTransportEquiv_symm_apply, LinearEquiv.symm_symm,
-    Representation.Equiv.toLinearEquiv_apply, Representation.Equiv.coe_toIntertwiningMap]
+  -- Write `g` as the image of a family `c` and read off its value at `x`.
+  obtain ⟨c, rfl⟩ := (indexCohomologyEquivTwistedMorseGrading hθ 𝓕 L e q).surjective g
+  rw [LinearEquiv.symm_apply_apply,
+    coe_indexCohomologyEquivTwistedMorseGrading_apply_of_eq hθ 𝓕 L e c x.property,
+    LinearEquiv.symm_apply_apply, Representation.Equiv.coe_symm,
+    Representation.Equiv.apply_symm_apply]
 
 /-! ### The differential -/
 
@@ -286,10 +288,10 @@ theorem coe_twistedMorseComplexXEquiv_indexCohomologyComplexXIso_hom (q : ℤ)
             (FundamentalGroupoid.mk (p : M))) := by
   -- The component of the isomorphism is, by definition, the sign times the inverse of
   -- `twistedMorseComplexXEquiv` applied to `indexCohomologyEquivTwistedMorseGrading`.
-  have hc : (indexCohomologyComplexXIso hθ 𝓕 L e h hf hdense hc S 𝔬 hS q).hom c =
+  have hiso : (indexCohomologyComplexXIso hθ 𝓕 L e h hf hdense hc S 𝔬 hS q).hom c =
       (k * q).negOnePow • (twistedMorseComplexXEquiv hf _ (-q)).symm
         (indexCohomologyEquivTwistedMorseGrading hθ 𝓕 L e q c) := (rfl)
-  rw [hc, map_zsmul_unit, LinearEquiv.apply_symm_apply, Submodule.coe_smul_of_tower]
+  rw [hiso, map_zsmul_unit, LinearEquiv.apply_symm_apply, Submodule.coe_smul_of_tower]
 
 include h hS in
 /-- The sign-twisted identifications of the terms commute with the differentials. -/
@@ -304,16 +306,18 @@ theorem indexCohomologyComplexXIso_hom_comp_d (i j : ℤ) (hij : i = j + 1) :
   subst hij
   refine ModuleCat.hom_ext (LinearMap.ext fun c ↦ (twistedMorseComplexXEquiv hf _ (-j)).injective
     (Subtype.ext ?_))
-  rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply,
-    (hX.barraudCorneaCocycle hf hdense hθ hc S).indexCohomologyComplex_d_hom_apply
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply]
+  rw [(hX.barraudCorneaCocycle hf hdense hθ hc S).indexCohomologyComplex_d_hom_apply
       𝓕.isDGRightModule k j c,
     twistedMorseComplexXEquiv_d_of_add_one_eq hf _ (by ring),
     coe_twistedMorseComplexXEquiv_indexCohomologyComplexXIso_hom hθ 𝓕 L e h hf hdense hc S 𝔬 hS
       (j + 1) c,
     coe_twistedMorseComplexXEquiv_indexCohomologyComplexXIso_hom,
     coe_indexCohomologyEquivTwistedMorseGrading_indexCohomologyD hθ 𝓕 L e h hf hdense hc S 𝔬 hS j
-      c,
-    map_zsmul_unit, smul_smul, mul_add, mul_one, Int.negOnePow_add]
+      c]
+  -- The differential of the classical complex is `(-1)^k` times the Morse boundary, and
+  -- `(-1)^{k (j + 1)} = (-1)^{k j} (-1)^k`, so the signs on both sides agree.
+  rw [map_zsmul_unit, smul_smul, mul_add, mul_one, Int.negOnePow_add]
 
 include h hS in
 /-- **The homology of the classical complex is Morse homology with local coefficients.** The

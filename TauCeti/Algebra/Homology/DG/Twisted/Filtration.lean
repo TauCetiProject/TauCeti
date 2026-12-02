@@ -214,6 +214,7 @@ noncomputable def indexExtendEquivTwistedTotalGrading {ind' : P → ℤ} {n : �
 
 /-- The identification of the families on the generators of index `p` with the chains of total
 degree `n` is extension by zero. -/
+@[simp]
 theorem coe_indexExtendEquivTwistedTotalGrading_apply {ind' : P → ℤ} {n : ℤ}
     (h : ∀ x, ind x = p ↔ n + ind' x = 0) (g : {x : P // ind x = p} → M) :
     (indexExtendEquivTwistedTotalGrading (R := R) h g : P → M) = indexExtend R M ind p g :=
@@ -221,6 +222,7 @@ theorem coe_indexExtendEquivTwistedTotalGrading_apply {ind' : P → ℤ} {n : �
 
 /-- The inverse of the identification of the families on the generators of index `p` with the
 chains of total degree `n` restricts a chain to the generators of index `p`. -/
+@[simp]
 theorem indexExtendEquivTwistedTotalGrading_symm_apply {ind' : P → ℤ} {n : ℤ}
     (h : ∀ x, ind x = p ↔ n + ind' x = 0)
     (g : twistedTotalGrading (trivialGrading R M) ind' n) (x : {x : P // ind x = p}) :
