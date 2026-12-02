@@ -15,11 +15,9 @@ import TauCeti.NumberTheory.LSeries.Quadratic.ThetaTail.BadPrimes
 /-!
 # Counting bad quadratic twists from theta-tail estimates
 
-A zero of a twist of an imprimitive character can be tested after replacing the character by
-its primitive inducing character. For primes congruent to `7` modulo `8`, the coefficients of
-that primitive twist are the Jacobi-numerator coefficients used in theta-tail mean bounds.
-This links the analytic estimates for primitive characters to the set of primes used in the
-zero-free twist selection theorem.
+This file turns the detection threshold from `ThetaTail/BadPrimes.lean` and a mean bound for
+Jacobi theta tails into an `O(x^(1 - δ/2))` count of bad primes up to `x`. The count is for the
+same set of primes used in the zero-free twist selection theorem.
 
 The reduction follows `New.zero_density_quadTwist` in lsernau/grh-lean (`72fead1`,
 `grh/src/Lib/Analytic/QuadraticTwist.lean`).
@@ -32,10 +30,12 @@ open scoped Nat
 
 namespace TauCeti
 
-/-- In a residue class modulo `q` whose primes are `7 mod 8` and coprime to `q`, the primitive
-zero detector up to conductor `T²` and the mean bound for Jacobi-numerator tails give an
-`O(x^(1 - δ/2))` count of bad primes up to `x`, a power saving when `δ > 0`. The count includes
-zeros of twists of all characters modulo `q`, not just the primitive ones. -/
+/-- In a residue class modulo `q` whose primes are `7 mod 8` and coprime to `q`, the mean bound
+`havg` for Jacobi theta tails gives an `O(x^(1 - δ/2))` count of bad primes up to `x`, a power
+saving when `δ > 0`. The count includes zeros of twists of all characters modulo `q`, not just
+the primitive ones. For `δ > 0`, zero detection is supplied by
+`eventually_exists_rpow_lt_quadraticTwistGaussianThetaTailIntegral_of_mem_quadraticTwistBadPrimes`.
+-/
 theorem isBigO_ncard_quadraticTwistBadPrimes_of_thetaTails {q : ℕ} [NeZero q]
     {a : ZMod q} {δ H : ℝ}
     (ha : ∀ {d : ℕ}, d.Prime → (d : ZMod q) = a → d % 8 = 7 ∧ q.Coprime d)

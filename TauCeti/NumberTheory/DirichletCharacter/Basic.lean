@@ -643,11 +643,7 @@ multiplying the two raised characters. -/
 theorem changeLevel_mul_eq_mul_changeLevel {R : Type*} [CommMonoidWithZero R] {m n k : ℕ}
     (χ : DirichletCharacter R m) (ψ : DirichletCharacter R n) (hm : m ∣ k) (hn : n ∣ k) :
     (χ.mul ψ).changeLevel (Nat.lcm_dvd hm hn) = χ.changeLevel hm * ψ.changeLevel hn := by
-  have h := congrArg (changeLevel (Nat.lcm_dvd (dvd_refl k) (dvd_refl k)))
-    (changeLevel_mul χ ψ hm hn)
-  rw [← changeLevel_trans] at h
-  rw [h, DirichletCharacter.mul, map_mul]
-  simp only [← changeLevel_trans]
+  simp only [DirichletCharacter.mul, MonoidHom.map_mul, ← changeLevel_trans]
 
 /-- **Raising a product through an intermediate level.** If `a ∣ m`, `b ∣ m` and `m ∣ n`, the
 product of `χ₁` and `χ₂` raised directly to level `n` is, on units, their product raised to
