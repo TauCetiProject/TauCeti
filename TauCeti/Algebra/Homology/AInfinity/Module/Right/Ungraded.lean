@@ -11,6 +11,7 @@ public import TauCeti.Algebra.CharP.Two
 public import TauCeti.Algebra.Homology.DG.Ungraded
 import Mathlib.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.Data.Fin.StrictMono
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.Data.Matrix.Update
@@ -1105,24 +1106,19 @@ theorem twistedDifferential_matrix_prod_apply (F : Matrix (Y × X) (Y × X) A) (
     (Mm.matrix (Y × X)).twistedDifferential F φ (y, z) =
       ((Mm.matrix Y).matrix X).twistedDifferential
         (Matrix.of fun x x' => F.submatrix (·, x) (·, x')) (fun x y => φ (y, x)) z y := by
-  -- The identification of the row vectors, `φ ↦ fun x y => φ (y, x)`.
-  let e : (Y × X → M) ≃ₗ[R] X → Y → M :=
-    (LinearEquiv.funCongrLeft R M (Equiv.prodComm X Y)).trans (LinearEquiv.curry R M X Y)
-  have he (φ : Y × X → M) : e φ = fun x y => φ (y, x) := by
-    ext x y
-    simp [e, LinearEquiv.funCongrLeft_apply, LinearMap.funLeft]
-  have he' (Φ : X → Y → M) : e.symm Φ = fun p => Φ p.2 p.1 :=
-    e.symm_apply_eq.mpr (by rw [he])
+  -- Transport along the identification of the row vectors, `φ ↦ fun x y => φ (y, x)`.
   have key : ((Mm.matrix Y).matrix X).twistedDifferential
       (Matrix.of fun x x' => F.submatrix (·, x) (·, x')) =
-        LinearEquiv.arrowCongr e e ((Mm.matrix (Y × X)).twistedDifferential F) := by
-    refine (Mm.matrix (Y × X)).twistedDifferential_eq_arrowCongr ((Mm.matrix Y).matrix X) e
-      fun n => ?_
+        LinearEquiv.arrowCongr (LinearEquiv.prodCommCurry R M X Y)
+          (LinearEquiv.prodCommCurry R M X Y) ((Mm.matrix (Y × X)).twistedDifferential F) := by
+    refine (Mm.matrix (Y × X)).twistedDifferential_eq_arrowCongr ((Mm.matrix Y).matrix X)
+      (LinearEquiv.prodCommCurry R M X Y) fun n => ?_
     refine LinearMap.ext fun Φ => funext fun x => funext fun y => ?_
-    rw [LinearEquiv.arrowCongr_apply, he, he', matrix_act, matrix_act]
-    beta_reduce
-    rw [matrixAct_prod_apply]
-  rw [key, LinearEquiv.arrowCongr_apply, e.symm_apply_eq.mpr (he φ).symm, he]
+    rw [LinearEquiv.arrowCongr_apply, LinearEquiv.prodCommCurry_apply, matrix_act, matrix_act,
+      matrixAct_prod_apply]
+    simp only [LinearEquiv.prodCommCurry_symm_apply]
+  rw [key, LinearEquiv.arrowCongr_apply, LinearEquiv.prodCommCurry_apply]
+  simp only [LinearEquiv.prodCommCurry_symm_apply, Prod.mk.eta]
 
 end Block
 

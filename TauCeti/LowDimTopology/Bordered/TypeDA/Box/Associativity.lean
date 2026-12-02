@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Box.TypeDA
+import TauCeti.Algebra.Module.Equiv.Basic
 
 /-!
 # Associativity of box tensor products of type `DA` bimodules
@@ -260,28 +261,24 @@ theorem boxTypeDACoeff_boxTypeDA (hdA : IsUngradedDGAlgebra dA) (hdB : IsUngrade
   have hB := hdB.isUngradedDGRightModule
   have hBP := P.exists_forall_ge_boxModule_act_eq_zero hB hP
   obtain ⟨K, hK⟩ := Q.exists_forall_ge_typeABoxModule_act_eq_zero (P.boxModule hB) hBP hQ
-  -- The identification of the row vectors of `(B ⊠ P) ⊠ Q` with those of `B ⊠ (P ⊠ Q)`.
-  let e : (Z → Y → B) ≃ₗ[R] Y × Z → B :=
-    (LinearEquiv.curry R B Z Y).symm.trans (LinearEquiv.funCongrLeft R B (Equiv.prodComm Y Z))
-  have he (ψ : Z → Y → B) : e ψ = fun p => ψ p.2 p.1 := by
-    ext ⟨y₀, z₀⟩
-    simp [e, LinearEquiv.funCongrLeft_apply, LinearMap.funLeft]
   -- Both sides are read on the unit rows of the type `A` modules `(B ⊠ (P ⊠ Q)) ⊠ W` and
   -- `(B ⊠ P) ⊠ (Q ⊠ W)`.
   rw [boxTypeDACoeff_apply, boxTypeDACoeff_apply]
-  -- Pass from `B ⊠ (P ⊠ Q)` to `(B ⊠ P) ⊠ Q`.
+  -- Pass from `B ⊠ (P ⊠ Q)` to `(B ⊠ P) ⊠ Q`, whose row vectors are identified with those of
+  -- `B ⊠ (P ⊠ Q)` by `(LinearEquiv.prodCommCurry R B Z Y).symm`.
   have hrow : (fun v₀ (p : Y × Z) =>
       Pi.single (M := fun _ : (Y × Z) × V => B) ((y, z), v) 1 (p, v₀)) =
-        fun v₀ => e fun z₀ y₀ => Pi.single (M := fun _ : (Y × Z) × V => B) ((y, z), v) 1
-          ((y₀, z₀), v₀) := by
+        fun v₀ => (LinearEquiv.prodCommCurry R B Z Y).symm fun z₀ y₀ =>
+          Pi.single (M := fun _ : (Y × Z) × V => B) ((y, z), v) 1 ((y₀, z₀), v₀) := by
     funext v₀ ⟨y₀, z₀⟩
-    rw [he]
-  rw [hrow, W.typeABoxAct_map _ ((P.boxTypeDA Q hdB hP).boxModule hB) e
-    (fun m b ψ => by
+    rw [LinearEquiv.prodCommCurry_symm_apply]
+  rw [hrow, W.typeABoxAct_map _ ((P.boxTypeDA Q hdB hP).boxModule hB)
+    (LinearEquiv.prodCommCurry R B Z Y).symm (fun m b ψ => by
       funext ⟨y₀, z₀⟩
-      rw [he, he]
+      rw [LinearEquiv.prodCommCurry_symm_apply, LinearEquiv.prodCommCurry_symm_apply]
       beta_reduce
-      rw [P.typeABoxModule_boxModule_act_apply Q hdB hB hP]) hK, he]
+      rw [P.typeABoxModule_boxModule_act_apply Q hdB hB hP]) hK,
+    LinearEquiv.prodCommCurry_symm_apply]
   beta_reduce
   rw [Q.typeABoxAct_typeABoxModule_apply W (P.boxModule hB) hdA hBP hQ]
   -- The two unit rows agree once the generators are regrouped.

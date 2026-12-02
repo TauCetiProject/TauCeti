@@ -59,6 +59,8 @@ under `e` through `g`.
   linear map.
 * `LinearEquiv.funCongrLeft_toAddMonoidHom`: forgetting linearity in coordinate transport
   gives additive coordinate transport.
+* `LinearEquiv.prodCommCurry`: functions on `Y × X` are curried functions `X → Y → M`, with the
+  factors swapped.
 * `LinearEquiv.piCongrRightₛₗ`: a family of semilinear equivalences induces a semilinear
   equivalence of dependent function spaces.
 -/
@@ -110,6 +112,27 @@ theorem funCongrLeft_toAddMonoidHom (e : κ ≃ ι) :
       (AddEquiv.arrowCongr e.symm (AddEquiv.refl M)) := by
   ext x i
   simp
+
+/-- Swapping the factors of a product and currying, as a linear equivalence: a function on
+`Y × X` is the curried function `x ↦ y ↦ φ (y, x)`. This is `LinearEquiv.curry` precomposed with
+the coordinate transport along `Equiv.prodComm`. -/
+@[expose] def prodCommCurry (X Y : Type*) : (Y × X → M) ≃ₗ[R] X → Y → M where
+  toFun φ x y := φ (y, x)
+  invFun Φ p := Φ p.2 p.1
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+@[simp]
+theorem prodCommCurry_apply {X Y : Type*} (φ : Y × X → M) (x : X) (y : Y) :
+    prodCommCurry R M X Y φ x y = φ (y, x) :=
+  rfl
+
+@[simp]
+theorem prodCommCurry_symm_apply {X Y : Type*} (Φ : X → Y → M) :
+    (prodCommCurry R M X Y).symm Φ = fun p => Φ p.2 p.1 :=
+  rfl
 
 end Coordinates
 
