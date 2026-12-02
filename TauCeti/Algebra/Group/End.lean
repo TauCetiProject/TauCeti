@@ -158,7 +158,7 @@ def restrictMulAut (φ : Q →* MulAut N) (H : Subgroup N)
 
 /-- Evaluating `MonoidHom.restrictMulAut` agrees with `φ` on the underlying group `N`. -/
 @[simp]
-theorem coe_restrictMulAut (φ : Q →* MulAut N) (H : Subgroup N)
+theorem restrictMulAut_apply_coe (φ : Q →* MulAut N) (H : Subgroup N)
     (hH : ∀ (q : Q) {x : N}, x ∈ H → φ q x ∈ H) (q : Q) (x : H) :
     (φ.restrictMulAut H hH q x : N) = φ q x :=
   (rfl)

@@ -312,7 +312,7 @@ theorem exists_inl_mul_mul_inv_eq_of_mem (h : φ.IsTwistedRoot σ ρ)
   let ψ := (φ.comp (Subgroup.zpowers σ).subtype).restrictMulAut H hH
   let σ' : Subgroup.zpowers σ := ⟨σ, Subgroup.mem_zpowers σ⟩
   have hact (x : H) : (ψ σ' x : N) = φ σ x :=
-    MonoidHom.coe_restrictMulAut _ H hH σ' x
+    MonoidHom.restrictMulAut_apply_coe _ H hH σ' x
   obtain ⟨y, δ, hyδ⟩ :=
     (h.restrict (Subgroup.orderOf_coe σ').symm hact hρ).exists_inl_mul_mul_inv_eq
     (SemidirectProduct.inl ⟨g.left, hgH⟩ * SemidirectProduct.inr σ') (by simp)
@@ -323,9 +323,7 @@ theorem exists_inl_mul_mul_inv_eq_of_mem (h : φ.IsTwistedRoot σ ρ)
   rw [TauCeti.inl_mul_inl_mul_inr_mul_inv] at hL ⊢
   simp only [SemidirectProduct.mul_left, SemidirectProduct.left_inl, SemidirectProduct.left_inr,
     SemidirectProduct.right_inl, map_one, mul_one, Subgroup.coe_mul, Subgroup.coe_inv] at hL
-  -- The restricted root is the subtype with value `ρ δ'`; expose that value here.
-  change (y : N) * ρ δ' * ((ψ σ' y : H) : N)⁻¹ = g.left at hL
-  rw [hact] at hL
+  simp only [hact] at hL
   rw [hL, ← hg, inl_left_mul_inr_right]
 
 /-- For finite `N`, every element `g` over `σ` whose `orderOf σ`-th power is `inl γ` is conjugate
@@ -339,6 +337,8 @@ theorem exists_inl_mul_mul_inv_eq_of_pow_orderOf [Finite N] (h : φ.IsTwistedRoo
   let C : Subgroup N := Subgroup.centralizer {(γ : N)}
   have hγ_fix : φ σ γ = γ := γ.property
   have hγ_zpow (k : ℤ) : φ (σ ^ k) γ = γ := by
+    -- `IsFixedPt` is the equality `f x = x`, and `MulAut.toPerm` preserves the action;
+    -- the type annotation selects the permutation API for integer powers.
     have hfix := (show Function.IsFixedPt (MulAut.toPerm N (φ σ)) (γ : N)
       from hγ_fix).perm_zpow k
     rw [← map_zpow, ← map_zpow] at hfix
