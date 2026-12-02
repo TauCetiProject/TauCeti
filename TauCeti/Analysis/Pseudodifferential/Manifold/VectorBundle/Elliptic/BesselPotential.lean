@@ -71,7 +71,8 @@ operators on functions.
 
 * `exists_sum_norm_toBesselPotentialSpaceCLM_le_of_integral_inner_eq_zero`, in the namespace
   `TauCeti.IsSectionClassicalElliptic`: the estimate `‖u‖_{H^{s + m,p}} ≤ C ‖P u‖_{H^{s,p}}` for
-  smooth sections `u` orthogonal to the kernel.
+  smooth sections `u` orthogonal to the kernel. The left side may be read through any finite
+  family of charts, trivializations and functionals.
 * `TauCeti.IsSectionClassicalElliptic.exists_projection_ker_sum_norm_toBesselPotentialSpaceCLM_le`:
   the `L²(μ)`-orthogonal projection onto the kernel is bounded in every `H^{σ,p}` norm.
 
@@ -117,7 +118,7 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
   (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
 
-include hμ hE hψ hρψ
+include hμ hE
 
 /-! ### Elliptic operators -/
 
@@ -132,14 +133,14 @@ variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimension
 /-- **The elliptic estimate between bundles on `H^{s,p}` on the orthogonal complement of the
 kernel.** On a compact manifold with a finite measure `μ` having a smooth positive density, let
 `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of order `m`, with `E`
-carrying a Hermitian metric whose real part is smooth. Read sections of `E` through cutoffs `ψᵢ` in
-charts `eᵢ` whose readings on `M` add up to `1`, trivializations `tᵢ` with cutoffs `ρᵢ` equal to `1`
-near the supports of the `ψᵢ` and a basis `(b_k)` of its model fibre, and sections of `F` through
-such data `φⱼ`, `e'ⱼ`, `t'ⱼ`, `χⱼ`, `(b'_k)`. For `1 < p < ∞` and real `s` there is a constant
-`C` such that every smooth section `u` of `E` with `∫ ⟪v, u⟫_ℂ dμ = 0` for every smooth solution
-`v` of `P v = 0` satisfies
+carrying a Hermitian metric whose real part is smooth. Read sections of `F` through cutoffs `φⱼ` in
+charts `e'ⱼ` whose readings on `M` add up to `1`, trivializations `t'ⱼ` with cutoffs `χⱼ` equal to
+`1` near the supports of the `φⱼ` and a basis `(b'_k)` of its model fibre. For finitely many
+readings `φ'ᵢ · (χ'ᵢ ℓₗ(t''ᵢ u) ∘ e''ᵢ⁻¹)` of sections of `E`, `1 < p < ∞` and real `s` there is a
+constant `C` such that every smooth section `u` of `E` with `∫ ⟪v, u⟫_ℂ dμ = 0` for every smooth
+solution `v` of `P v = 0` satisfies
 
-`∑ᵢ ∑ₖ ‖ψᵢ · (ρᵢ b_k*(tᵢ u) ∘ eᵢ⁻¹)‖_{H^{s + m,p}} ≤`
+`∑ᵢ ∑ₗ ‖φ'ᵢ · (χ'ᵢ ℓₗ(t''ᵢ u) ∘ e''ᵢ⁻¹)‖_{H^{s + m,p}} ≤`
 `  C ∑ⱼ ∑ₖ ‖φⱼ · (χⱼ b'_k*(t'ⱼ (P u)) ∘ e'ⱼ⁻¹)‖_{H^{s,p}}`. -/
 theorem exists_sum_norm_toBesselPotentialSpaceCLM_le_of_integral_inner_eq_zero
     {ι' κ' : Type*} [Fintype ι'] [Fintype κ']
@@ -152,12 +153,16 @@ theorem exists_sum_norm_toBesselPotentialSpaceCLM_le_of_integral_inner_eq_zero
     (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)
     (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1)
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    (he'' : ∀ i, e'' i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (φ' : ∀ i, 𝓓(⟨(e'' i).target, (e'' i).open_target⟩, ℝ)) (t'' : ν → Trivialization V (π V E))
+    [∀ i, MemTrivializationAtlas (t'' i)] (χ' : ν → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯)
+    (hχ' : ∀ i, tsupport (χ' i) ⊆ (t'' i).baseSet) (ℓ : τ → V →L[ℂ] ℂ)
     {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ ⊤) (s : ℝ) :
     ∃ C, ∀ u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
       (∀ v, P v = 0 → ∫ x, complexInnerSection v u x ∂μ = 0) →
-      ∑ i, ∑ k, ‖SchwartzMap.toBesselPotentialSpaceCLM (s + m) p
-          ((e i).cutoffPushforwardSchwartz (he i) (ψ i)
-            ((t i).cutoffFrameCoeff (ρ i) (hρ i) (b.coord k).toContinuousLinearMap u))‖ ≤
+      ∑ i, ∑ l, ‖SchwartzMap.toBesselPotentialSpaceCLM (s + m) p
+          ((e'' i).cutoffPushforwardSchwartz (he'' i) (φ' i)
+            ((t'' i).cutoffFrameCoeff (χ' i) (hχ' i) (ℓ l) u))‖ ≤
         C * ∑ j, ∑ k, ‖SchwartzMap.toBesselPotentialSpaceCLM s p
           ((e' j).cutoffPushforwardSchwartz (he' j) (φ j)
             ((t' j).cutoffFrameCoeff (χ j) (hχ j) (b'.coord k).toContinuousLinearMap (P u)))‖ := by
@@ -166,21 +171,27 @@ theorem exists_sum_norm_toBesselPotentialSpaceCLM_le_of_integral_inner_eq_zero
   obtain ⟨Q, hQ, hN⟩ := hPe.exists_comp_sub_id_mem_sectionClassicalPseudodifferentialOperators hP
   have hQP : Q ∘ₗ P - LinearMap.id ∈
       sectionClassicalPseudodifferentialOperators (-((n + n : ℕ) : ℝ)) := (hN (n + n)).2
+  -- Chart and frame data of `E`, through which the lower-order term is read.
+  obtain ⟨N, c, ψ, ρ, hψ, hρ, hρψ⟩ :=
+    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace n) (M := M)
+      (F := V) (V := E)
+  have he : ∀ i, chartAt (CoordinateSpace n) (c i) ∈
+      IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M := fun i ↦
+    IsManifold.chart_mem_maximalAtlas (c i)
   -- The elliptic estimate with lower-order term of order `r = s + m - 2n`.
   obtain ⟨A, hA⟩ :=
     exists_sum_norm_toBesselPotentialSpaceCLM_cutoffPushforwardSchwartz_cutoffFrameCoeff_le_add
-    hQ hQP he ψ t ρ hρ (fun k ↦ (b.coord k).toContinuousLinearMap) he' φ hφ t' χ hχ hχφ b' he ψ hψ
-    t ρ hρ hρψ b hp hp_top
-    (s := s) (r := s + m - n - n) (by push_cast; linarith)
+    hQ hQP he'' φ' t'' χ' hχ' ℓ he' φ hφ t' χ hχ hχφ b' he ψ hψ _ ρ hρ hρψ
+    (Module.finBasis ℂ V) hp hp_top (s := s) (r := s + m - n - n) (by push_cast; linarith)
   -- `‖u‖_{H^{r,p}} ≲ ‖u‖_{H^{s + m - n}}`, on the `L²` scale.
   obtain ⟨B, hB⟩ := exists_sum_norm_toBesselPotentialSpaceCLM_le_norm_toSectionChartSobolevSpace
-    he ψ t ρ hρ b hp hp_top (s := s + m - n) (τ := s + m - n - n)
+    he ψ _ ρ hρ (Module.finBasis ℂ V) hp hp_top (s := s + m - n) (τ := s + m - n - n)
     (by linarith [Nat.cast_nonneg (α := ℝ) n]) (by linarith)
   -- `‖u‖_{H^{s + m - n}} ≲ ‖P u‖_{H^{s - n}}` for `u` orthogonal to the kernel.
   obtain ⟨D, hD0, hD⟩ :=
-    hPe.exists_norm_toSectionChartSobolevSpace_le_mul_norm_of_integral_inner_eq_zero (t := t)
-      (hρ := hρ) (b := b) (he' := he') (φ := φ) (t' := t') (hχ := hχ) (b' := b') hμ hE hψ hρψ hφ
-      hχφ hP (s + m - n)
+    hPe.exists_norm_toSectionChartSobolevSpace_le_mul_norm_of_integral_inner_eq_zero
+      (hρ := hρ) (b := Module.finBasis ℂ V) (he' := he') (φ := φ) (t' := t') (hχ := hχ)
+      (b' := b') hμ hE hψ hρψ hφ hχφ hP (s + m - n)
   -- `‖P u‖_{H^{s - n}} ≲ ‖P u‖_{H^{s,p}}`.
   obtain ⟨G, hG⟩ := exists_norm_toSectionChartSobolevSpace_le_sum_norm_toBesselPotentialSpaceCLM
     he' φ t' χ hχ b' hp hp_top (σ := s) (τ := s + m - n - m)
@@ -191,11 +202,12 @@ theorem exists_sum_norm_toBesselPotentialSpaceCLM_le_of_integral_inner_eq_zero
       ((t' j).cutoffFrameCoeff (χ j) (hχ j) (b'.coord k).toContinuousLinearMap (P u)))‖
   have hX : 0 ≤ X := Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
   set R := ∑ i, ∑ k, ‖SchwartzMap.toBesselPotentialSpaceCLM (s + m - n - n) p
-    ((e i).cutoffPushforwardSchwartz (he i) (ψ i)
-      ((t i).cutoffFrameCoeff (ρ i) (hρ i) (b.coord k).toContinuousLinearMap u))‖
+    ((chartAt (CoordinateSpace n) (c i)).cutoffPushforwardSchwartz (he i) (ψ i)
+      ((trivializationAt V E (c i)).cutoffFrameCoeff (ρ i) (hρ i)
+        ((Module.finBasis ℂ V).coord k).toContinuousLinearMap u))‖
   have hR0 : 0 ≤ R := Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
   have hR : R ≤ |B| * D * |G| * X := calc
-    R ≤ |B| * ‖toSectionChartSobolevSpace he ψ t ρ hρ b (s + m - n) u‖ :=
+    R ≤ |B| * ‖toSectionChartSobolevSpace he ψ _ ρ hρ (Module.finBasis ℂ V) (s + m - n) u‖ :=
         (hB u).trans (mul_le_mul_of_nonneg_right (le_abs_self B) (norm_nonneg _))
     _ ≤ |B| * (D * (|G| * X)) := by
         gcongr
@@ -207,6 +219,7 @@ theorem exists_sum_norm_toBesselPotentialSpaceCLM_le_of_integral_inner_eq_zero
         mul_le_mul (le_abs_self A) (add_le_add_right hR X) (add_nonneg hX hR0) (abs_nonneg A)
     _ = |A| * (1 + |B| * D * |G|) * X := by ring
 
+include hψ hρψ in
 /-- **The kernel projection of an elliptic operator between bundles is bounded on `H^{σ,p}`.** On a
 compact manifold with a finite measure `μ` having a smooth positive density, let `P : Γ(E) → Γ(F)`
 be an elliptic classical pseudodifferential operator of order `m`, with `E` carrying a Hermitian
