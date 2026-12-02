@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CharTwist
 public import TauCeti.RingTheory.Deformation.FixedDeterminant
+public import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
 # Twisting lifts and deformations by a character
@@ -77,12 +78,6 @@ variable {Λ : Type u} [CommRing Λ] {k : Type v} [Field k] [Algebra Λ k]
   {n : Type x} [Fintype n] [DecidableEq n] {G : Type w} [Monoid G] [TopologicalSpace G]
 
 open ArtinLocalAlg
-
-/-- The inverse of a locally constant character is locally constant. -/
-theorem _root_.IsLocallyConstant.monoidHom_inv {M : Type*} [CommGroup M] {μ : G →* M}
-    (hμ : IsLocallyConstant μ) : IsLocallyConstant ⇑(μ⁻¹) := by
-  rw [show ⇑μ⁻¹ = (⇑μ)⁻¹ from funext μ.inv_apply]
-  exact hμ.inv
 
 omit [TopologicalSpace G] in
 /-- If twisting `ρbar` by the reduction of a character `μ : G →* Aˣ` gives `ρbar'`, then twisting
