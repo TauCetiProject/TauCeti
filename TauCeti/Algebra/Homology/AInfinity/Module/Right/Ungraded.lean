@@ -979,11 +979,11 @@ theorem twistedDifferential_matrix_reindex_apply {X' : Type*} [Fintype X'] [Deci
     refine (Mm.matrix X).twistedDifferential_eq_arrowCongr (Mm.matrix X') eL fun n => ?_
     refine LinearMap.ext fun Φ => funext fun x' => ?_
     obtain ⟨x, rfl⟩ := e.surjective x'
-    rw [LinearEquiv.arrowCongr_apply, heL, Function.comp_apply, e.symm_apply_apply, heL',
-      matrix_act, matrix_act, Mm.matrixAct_apply_of_injective e.injective _ (fun _ => F)
-        (fun _ a b => by simp) fun _ a _ ha => (ha (e.surjective a)).elim]
-  rw [key, LinearEquiv.arrowCongr_apply, heL, Function.comp_apply, e.symm_apply_apply,
-    eL.symm_apply_eq.mpr (heL φ).symm]
+    rw [matrix_act, matrix_act, Mm.matrixAct_apply_of_injective e.injective _ (fun _ => F)
+      (fun _ a b => by simp) fun _ a _ ha => (ha (e.surjective a)).elim]
+    simp [heL, heL']
+  rw [key]
+  simp [heL, heL', Function.comp_assoc]
 
 /-- **Restricting the matrix module to the first summand.** If no matrix `Fᵢ` on `X ⊕ Y` has a
 nonzero entry from `Y` to `X`, then no path ending in `X` passes through `Y`, so the

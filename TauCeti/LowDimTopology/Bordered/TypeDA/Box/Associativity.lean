@@ -107,7 +107,8 @@ private theorem sum_coeff_blockMatrix_eq_blockMatrix_boxTypeDA (hdB : IsUngraded
     (Matrix.entryLinearMap R B y y').compMultilinearMap
       ((P.coeff k).compLinearMap fun t => Matrix.entryLinearMap R A (w t.castSucc) (w t.succ))
   have hg (k : ℕ) (w : Fin (k + 1) → Z) (F : Fin k → Matrix Z Z A) :
-      g k w F = P.coeff k (fun t => F t (w t.castSucc) (w t.succ)) y y' := rfl
+      g k w F = P.coeff k (fun t => F t (w t.castSucc) (w t.succ)) y y' := by
+    simp [g]
   -- Split the paths of pairs into paths of generators and paths along the block matrix.
   have hsplit (k : ℕ) :
       ∑ r : Fin (k + 1) → Z × Fin (n + 1) with r 0 = (z, i) ∧ r (Fin.last k) = (z', i'),
