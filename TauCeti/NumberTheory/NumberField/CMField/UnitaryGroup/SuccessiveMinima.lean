@@ -17,8 +17,8 @@ Euclidean transference converts the discriminant–index lower bound for the tra
 into a length bound for short independent lattice vectors. For a Hermitian space of rank
 `k` over a CM field of degree `d`, a full lattice `L` has last squared minimum at most
 `d * k² * (|disc E|² * q) ^ (1 / d)` in trace coordinates, where `q = [Lᵛ : L ∩ Lᵛ]`,
-provided the Euclidean dimension is at least three. In particular, for a self-dual lattice
-the last minimum is at most `√d * k` times the root discriminant.
+provided the Euclidean dimension is at least three. If `Lᵛ ≤ L` (in particular, if `L`
+is self-dual), the last minimum is at most `√d * k` times the root discriminant.
 
 This is the transference step of the short-basis argument, also used in
 `New.Space.exists_short_basis_stdSpace` in `Lib/Adelic/Reduction/FirstMinimumShortBases.lean`
@@ -90,18 +90,19 @@ theorem successiveMin_traceCoords_sq_le_discr_relIndex
       rw [eq_comm, eq_div_iff hd.ne']
       ring
 
-/-- For a Hermitian self-dual lattice, the squared trace-coordinate minima are bounded by
-`[E : ℚ] * k² * rd(E)²`, with no ideal-index factor. -/
-theorem successiveMin_traceCoords_sq_le_rootDiscr_of_gramDual_eq
+/-- If a full lattice contains its Hermitian dual, the squared trace-coordinate minima are
+bounded by `[E : ℚ] * k² * rd(E)²` in real dimension at least three, since `[Lᵛ : L ∩ Lᵛ] = 1`. -/
+theorem successiveMin_traceCoords_sq_le_rootDiscr_of_gramDual_le
     (V : FramedHermitianSpace E (1 : ι → ℤˣ)) (L : Submodule (𝓞 E) (ι → E))
-    [(L.restrictScalars ℤ).IsFullLattice ℚ] (hdual : V.gramDual L = L)
+    [(L.restrictScalars ℤ).IsFullLattice ℚ] (hdual : V.gramDual L ≤ L)
     (hdim : 3 ≤ finrank ℚ E * Fintype.card ι)
     (i : Fin (finrank ℝ (EuclideanSpace ℂ (ι × InfinitePlace E)))) :
     ZLattice.successiveMin ((L.restrictScalars ℤ).map (V.traceCoords.restrictScalars ℤ))
       (ConvexBody.closedUnitBall _) i ^ 2 ≤
       (finrank ℚ E : ℝ) * (Fintype.card ι : ℝ) ^ 2 * rootDiscr E ^ 2 := by
   have h := V.successiveMin_traceCoords_sq_le_discr_relIndex L hdim i
-  simp only [hdual, AddSubgroup.relIndex_self, Nat.cast_one, mul_one] at h
+  have hindex := AddSubgroup.relIndex_eq_one.mpr (Submodule.toAddSubgroup_mono hdual)
+  simp only [hindex, Nat.cast_one, mul_one] at h
   have hroot : rootDiscr E ^ 2 = (((discr E).natAbs : ℝ) ^ 2) ^ (finrank ℚ E : ℝ)⁻¹ := by
     rw [rootDiscr_def, Int.abs_eq_natAbs, Int.cast_natCast,
       ← Real.rpow_mul_natCast (Nat.cast_nonneg _) _ 2,
