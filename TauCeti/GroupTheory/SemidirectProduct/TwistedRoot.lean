@@ -8,9 +8,12 @@ module
 public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Group.Subgroup.Finite
 public import Mathlib.GroupTheory.OrderOfElement
+public import TauCeti.Algebra.Group.End
 public import TauCeti.GroupTheory.FixedSubgroup
 public import TauCeti.GroupTheory.SemidirectProduct
+import Mathlib.Dynamics.FixedPoints.Basic
 import Mathlib.GroupTheory.Coset.Card
+import Mathlib.GroupTheory.Subgroup.Centralizer
 import Mathlib.Tactic.Group
 
 /-!
@@ -48,6 +51,13 @@ invariant under conjugation by `GL_n(k')` and class functions on `GL_n(k₀)`.
   `r γ`, then `x` is fixed by `φ σ` and conjugates `δ` to `γ`.
 * `MonoidHom.IsTwistedRoot.exists_inl_mul_mul_inv_eq`: for finite `N`, every element over `σ` is
   conjugate by an element of `N` to some `r γ`.
+* `MonoidHom.IsTwistedRoot.restrict`: a twisted root function restricts to a subgroup `H ≤ N`
+  carrying an action compatible with `φ σ` whenever `ρ` preserves `H`.
+* `MonoidHom.IsTwistedRoot.exists_inl_mul_mul_inv_eq_of_pow_orderOf`: for finite `N`, every element
+  over `σ` whose `orderOf σ`-th power is `inl γ` is conjugate by an element of `N` to `r γ`.
+* `MonoidHom.IsTwistedRoot.apply_eq_apply_of_pow_orderOf`: for finite `N`, any
+  `N`-conjugation-invariant
+  function on `N ⋊[φ] Q` descends on the coset of `σ` to `γ ↦ f (r γ)`.
 * `MonoidHom.IsTwistedRoot.card_smul_sum_eq`: for finite `N` and a function `f` on `N` invariant
   under `a ↦ x * a * (φ σ x)⁻¹`, `#N^σ • ∑ a, f a = #N • ∑ γ : N^σ, f (ρ γ)`.
 * `MonoidHom.IsTwistedRoot.inv_card_mul_sum_star_mul_eq`: the isometry: for finite `N` and
@@ -55,14 +65,18 @@ invariant under conjugation by `GL_n(k')` and class functions on `GL_n(k₀)`.
   functions `X, X'` on `N^σ`, the normalized pairing `#N⁻¹ * ∑ a, star (Ψ a) * Ψ' a` over the
   coset equals the normalized pairing `#N^σ⁻¹ * ∑ γ, star (X γ) * X' γ` over `N^σ`.
 
+## Provenance
+
+Adapted from `src/Lib/LocalGL/Shintani/CosetRootChoice.lean` of
+https://github.com/lsernau/grh-lean (commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+Apache 2.0, Copyright 2026 Anthropic, PBC): `New.IsRootChoice`,
+`New.IsRootChoice.exists_conj_eq_of_map_eq`, `New.IsRootChoice.index_mul_finMean_eq_classInner`,
+`New.IsRootChoice.restrict_subgroup`, and `New.IsRootChoice.descendsOnCoset_comp`.
+
 ## References
 
 * T. Shintani, *Two remarks on irreducible characters of finite general linear groups*,
   J. Math. Soc. Japan 28 (1976), 396–414.
-* The statements follow `New.IsRootChoice`, `New.IsRootChoice.exists_conj_eq_of_map_eq` and
-  `New.IsRootChoice.index_mul_finMean_eq_classInner` in
-  `src/Lib/LocalGL/Shintani/CosetRootChoice.lean` of https://github.com/lsernau/grh-lean at commit
-  72fead102f663d5c7a407964a13dc0cf9d977207.
 -/
 
 public section
@@ -263,6 +277,105 @@ theorem exists_inl_mul_mul_inv_eq [Finite N] (h : φ.IsTwistedRoot σ ρ) (g : N
   obtain ⟨⟨x, γ⟩, -, hxγ⟩ := mem_image.mp (h.image_twist_eq_univ ▸ mem_univ g.left)
   refine ⟨x, γ, ?_⟩
   rw [TauCeti.inl_mul_inl_mul_inr_mul_inv, hxγ, ← hg, inl_left_mul_inr_right]
+
+/-- A twisted root function restricts to a subgroup `H ≤ N` with an action `ψ : Q' →* MulAut H`
+compatible with `φ σ` at an element `σ' : Q'` of the same order, whenever `ρ` maps `H ∩ N^σ` into
+`H`. -/
+theorem restrict (h : φ.IsTwistedRoot σ ρ) {Q' : Type*} [Group Q'] {H : Subgroup N}
+    {ψ : Q' →* MulAut H} {σ' : Q'} (hord : orderOf σ' = orderOf σ)
+    (hact : ∀ x : H, (ψ σ' x : N) = φ σ x)
+    (hρ : ∀ γ : TauCeti.fixedSubgroup (φ σ).toMonoidHom, (γ : N) ∈ H → ρ γ ∈ H) :
+    ψ.IsTwistedRoot σ' fun γ : TauCeti.fixedSubgroup (ψ σ').toMonoidHom ↦
+      ⟨ρ ⟨(γ : H), TauCeti.mem_fixedSubgroup.2
+        ((hact (γ : H)).symm.trans (congrArg Subtype.val γ.property))⟩,
+        hρ _ (γ : H).property⟩ where
+  conj_eq {x γ δ} hconj := by
+    apply Subtype.ext
+    exact h.conj_eq (by simpa [Subgroup.coe_mul, Subgroup.coe_inv] using congrArg Subtype.val hconj)
+  twistedNorm_eq γ := by
+    apply Subtype.ext
+    rw [hord]
+    exact (H.subtype.map_twistedNorm (τ := (ψ σ').toMonoidHom) (τ' := (φ σ).toMonoidHom)
+      (fun x ↦ hact x) _ _).trans (h.twistedNorm_eq _)
+
+/-- For finite `H`, an element over `σ` with left component in `H` is conjugate, by an
+element of `H`, to a chosen root of a fixed point in `H`, provided `H` is stable under the
+powers of `σ` and `ρ` preserves `H`. -/
+theorem exists_inl_mul_mul_inv_eq_of_mem (h : φ.IsTwistedRoot σ ρ)
+    {H : Subgroup N} [Finite H]
+    (hH : ∀ (q : Subgroup.zpowers σ) {x : N}, x ∈ H → φ q x ∈ H)
+    (hρ : ∀ δ : TauCeti.fixedSubgroup (φ σ).toMonoidHom, (δ : N) ∈ H → ρ δ ∈ H)
+    (g : N ⋊[φ] Q) (hg : g.right = σ) (hgH : g.left ∈ H) :
+    ∃ (y : H) (δ : TauCeti.fixedSubgroup (φ σ).toMonoidHom), (δ : N) ∈ H ∧
+      SemidirectProduct.inl (y : N) * (SemidirectProduct.inl (ρ δ) * SemidirectProduct.inr σ) *
+        (SemidirectProduct.inl (y : N))⁻¹ = g := by
+  let ψ := (φ.comp (Subgroup.zpowers σ).subtype).restrictMulAut H hH
+  let σ' : Subgroup.zpowers σ := ⟨σ, Subgroup.mem_zpowers σ⟩
+  have hact (x : H) : (ψ σ' x : N) = φ σ x :=
+    MonoidHom.restrictMulAut_apply_coe _ H hH σ' x
+  obtain ⟨y, δ, hyδ⟩ :=
+    (h.restrict (Subgroup.orderOf_coe σ').symm hact hρ).exists_inl_mul_mul_inv_eq
+    (SemidirectProduct.inl ⟨g.left, hgH⟩ * SemidirectProduct.inr σ') (by simp)
+  let δ' : TauCeti.fixedSubgroup (φ σ).toMonoidHom :=
+    ⟨(δ : H), (hact (δ : H)).symm.trans (congrArg Subtype.val δ.property)⟩
+  refine ⟨y, δ', (δ : H).property, ?_⟩
+  have hL := congrArg (fun z ↦ (z.left : N)) hyδ
+  rw [TauCeti.inl_mul_inl_mul_inr_mul_inv] at hL ⊢
+  simp only [SemidirectProduct.mul_left, SemidirectProduct.left_inl, SemidirectProduct.left_inr,
+    SemidirectProduct.right_inl, map_one, mul_one, Subgroup.coe_mul, Subgroup.coe_inv] at hL
+  simp only [hact] at hL
+  rw [hL, ← hg, inl_left_mul_inr_right]
+
+/-- For finite `N`, every element `g` over `σ` whose `orderOf σ`-th power is `inl γ` is conjugate
+by an element of `N` to the chosen root `inl (ρ γ) * inr σ`. -/
+theorem exists_inl_mul_mul_inv_eq_of_pow_orderOf [Finite N] (h : φ.IsTwistedRoot σ ρ)
+    (g : N ⋊[φ] Q) (γ : TauCeti.fixedSubgroup (φ σ).toMonoidHom) (hg : g.right = σ)
+    (hpow : g ^ orderOf σ = SemidirectProduct.inl (γ : N)) :
+    ∃ x : N,
+      SemidirectProduct.inl x * (SemidirectProduct.inl (ρ γ) * SemidirectProduct.inr σ) *
+        (SemidirectProduct.inl x)⁻¹ = g := by
+  let C : Subgroup N := Subgroup.centralizer {(γ : N)}
+  have hγ_fix : φ σ γ = γ := γ.property
+  have hγ_zpow (k : ℤ) : φ (σ ^ k) γ = γ := by
+    -- `IsFixedPt` is the equality `f x = x`, and `MulAut.toPerm` preserves the action;
+    -- the type annotation selects the permutation API for integer powers.
+    have hfix := (show Function.IsFixedPt (MulAut.toPerm N (φ σ)) (γ : N)
+      from hγ_fix).perm_zpow k
+    rw [← map_zpow, ← map_zpow] at hfix
+    exact hfix
+  have hC_stab : ∀ (q : Subgroup.zpowers σ) {x : N}, x ∈ C → φ q x ∈ C := fun q _ hx ↦ by
+    obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp q.property
+    rw [Subgroup.mem_centralizer_singleton_iff] at hx ⊢
+    simpa only [← hk, hγ_zpow k] using hx.map (φ (σ ^ k))
+  have hρC : ∀ δ : TauCeti.fixedSubgroup (φ σ).toMonoidHom, (δ : N) ∈ C → ρ δ ∈ C := fun δ hδ ↦ by
+    rw [Subgroup.mem_centralizer_singleton_iff] at hδ ⊢
+    exact eq_mul_inv_iff_mul_eq.mp (h.conj_eq (x := (γ : N)) (γ := δ) (δ := δ)
+      (by rw [hδ.symm.eq, mul_inv_cancel_right]))
+  have hgC : g.left ∈ C := by
+    have hcomm : g * SemidirectProduct.inl (γ : N) * g⁻¹ = SemidirectProduct.inl (γ : N) := by
+      rw [← hpow, ← pow_succ', pow_succ, mul_inv_cancel_right]
+    rw [SemidirectProduct.mul_inl_mul_inv, hg, hγ_fix] at hcomm
+    exact Subgroup.mem_centralizer_singleton_iff.2
+      (mul_inv_eq_iff_eq_mul.mp (SemidirectProduct.inl_injective hcomm))
+  obtain ⟨x, δ', _, hx_eq⟩ := h.exists_inl_mul_mul_inv_eq_of_mem hC_stab hρC g hg hgC
+  have hδ_eq : δ' = γ := Subtype.ext <| by
+    have hconj : (x : N) * δ' * (x : N)⁻¹ = γ := SemidirectProduct.inl_injective (φ := φ) <| by
+      rw [map_mul, map_mul, map_inv, ← h.inl_mul_inr_pow_orderOf, ← conj_pow, hx_eq, hpow]
+    have hxγ := (Subgroup.mem_centralizer_singleton_iff.mp x.property).symm.eq
+    exact mul_left_cancel (hxγ ▸ mul_inv_eq_iff_eq_mul.mp hconj)
+  rw [hδ_eq] at hx_eq
+  exact ⟨x, hx_eq⟩
+
+/-- For finite `N`, any `N`-conjugation-invariant function on `N ⋊[φ] Q` descends on the coset of
+`σ` to `γ ↦ f (inl (ρ γ) * inr σ)`. -/
+theorem apply_eq_apply_of_pow_orderOf [Finite N] (h : φ.IsTwistedRoot σ ρ) {α : Type*}
+    {f : N ⋊[φ] Q → α} (hf : ∀ (x : N) (g : N ⋊[φ] Q),
+      f (SemidirectProduct.inl x * g * (SemidirectProduct.inl x)⁻¹) = f g)
+    {g : N ⋊[φ] Q} {γ : TauCeti.fixedSubgroup (φ σ).toMonoidHom} (hg : g.right = σ)
+    (hpow : g ^ orderOf σ = SemidirectProduct.inl (γ : N)) :
+    f g = f (SemidirectProduct.inl (ρ γ) * SemidirectProduct.inr σ) := by
+  obtain ⟨x, rfl⟩ := h.exists_inl_mul_mul_inv_eq_of_pow_orderOf g γ hg hpow
+  exact hf x _
 
 end IsTwistedRoot
 

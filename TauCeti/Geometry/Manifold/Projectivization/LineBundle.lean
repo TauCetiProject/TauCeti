@@ -15,7 +15,7 @@ public import TauCeti.RingTheory.MvPolynomial.Dehomogenization
 
 import Mathlib.Analysis.Analytic.Polynomial
 import TauCeti.Analysis.Calculus.ContDiffZPow
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
 # The line bundles `𝒪(k)` on projective space

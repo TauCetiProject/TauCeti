@@ -375,7 +375,7 @@ theorem distribBaseChange_comp_scalarExtensionComponent
   apply TensorProduct.AlgebraTensorModule.ext
   intro x y
   simpa only [LinearMap.coe_comp, Function.comp_apply, TensorProduct.map_tmul,
-    LinearEquiv.coe_coe] using (scalarExtensionComponent_tensor R H A η M N x y).symm
+    LinearEquiv.coe_toLinearMap] using (scalarExtensionComponent_tensor R H A η M N x y).symm
 
 /-- Evaluate a transported scalar-extension component from the corresponding natural
 transformation component. -/

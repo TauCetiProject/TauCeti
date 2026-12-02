@@ -224,8 +224,8 @@ theorem formHodgeStar_constOfIsEmpty (hn : 0 + n = finrank ℝ V) (c : ℝ) :
     ext v
     simp [inner_ιMulti_ιMulti]
   ext w
-  rw [h1, map_smul, ContinuousAlternatingMap.smul_apply,
-    formHodgeStar_alternatingFormEquiv_ιMulti_apply, ContinuousAlternatingMap.smul_apply,
+  rw [h1, map_smul, smul_apply,
+    formHodgeStar_alternatingFormEquiv_ιMulti_apply, smul_apply,
     volumeFormL_apply, Fin.elim0_append]
   simp only [Function.comp_def, Fin.cast_cast, Fin.cast_eq_self]
 
@@ -308,7 +308,7 @@ theorem eigenspace_formHodgeStar {k : ℕ} (hkk : k + k = finrank ℝ V) (μ : �
         (alternatingFormEquiv V k : ⋀[ℝ]^k V →ₗ[ℝ] V [⋀^Fin k]→L[ℝ] ℝ) := by
   ext α
   obtain ⟨a, rfl⟩ := (alternatingFormEquiv V k).surjective α
-  simp only [Module.End.mem_eigenspace_iff, LinearEquiv.coe_coe,
+  simp only [Module.End.mem_eigenspace_iff, LinearEquiv.coe_toLinearMap,
     formHodgeStar_alternatingFormEquiv, Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply,
     ← map_smul, (alternatingFormEquiv V k).injective.eq_iff]
 

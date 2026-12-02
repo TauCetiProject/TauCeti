@@ -75,17 +75,11 @@ theorem C_dvd_sum_sub_coupling_pow {R : Type*} [CommRing R] {p : ℕ} (hp : p.Pr
     C π ∣ (∑ i, (m i : MvPowerSeries (Φ × c) R) *
       ((∑ x, C (a i x) * X x) ^ p ^ e * (∑ x, C (a i x) * X x)) ^ p ^ j) -
         coupling p pr e ^ p ^ j := by
-  by_cases hunit : IsUnit π
-  · exact (hunit.map C).dvd
+  refine C_dvd_of_map_mk_eq_zero_of_prime hp hπ ?_
+  intro hchar
   let I : Ideal R := Ideal.span {π}
-  let q : R →+* R ⧸ I := Ideal.Quotient.mk I
-  have hI : I ≠ ⊤ := fun h ↦ hunit (Ideal.span_singleton_eq_top.mp h)
-  let : Nontrivial (R ⧸ I) := Ideal.Quotient.nontrivial_iff.mpr hI
-  have hp₀ : (p : R ⧸ I) = 0 := by
-    rw [← map_natCast q, Ideal.Quotient.eq_zero_iff_mem]
-    exact Ideal.mem_span_singleton.mpr hπ
-  let : CharP (R ⧸ I) p := (CharP.charP_iff_prime_eq_zero hp).mpr hp₀
-  let : Fact p.Prime := ⟨hp⟩
+  set q : R →+* R ⧸ I := Ideal.Quotient.mk (Ideal.span {π})
+  let : ExpChar (R ⧸ I) p := .prime hp
   have hqres (x y : Φ × c) :
       ∑ i, (m i : R ⧸ I) * q (b i x) * q (a i y) = if x = y then 1 else 0 := by
     have h := Ideal.Quotient.eq.mpr (Ideal.mem_span_singleton.mpr (hres x y))
@@ -94,11 +88,7 @@ theorem C_dvd_sum_sub_coupling_pow {R : Type*} [CommRing R] {p : ℕ} (hp : p.Pr
       q (a i x) ^ p ^ e = q (b i (pr e x.1, x.2)) := by
     have h := Ideal.Quotient.eq.mpr (Ideal.mem_span_singleton.mpr (hpartner i x))
     simpa [q] using h
-  rw [C_dvd_iff_dvd_coeff]
-  intro d
-  refine Ideal.mem_span_singleton.mp (Ideal.Quotient.eq_zero_iff_mem.mp (?_ : q _ = 0))
-  rw [← coeff_map]
   simp only [map_sub, map_sum, map_mul, map_pow, map_natCast, map_C, map_X, map_coupling,
-    sum_natCast_mul_linearForm_pow_eq_coupling_pow j hqres hqpartner, sub_self, map_zero]
+    sum_natCast_mul_linearForm_pow_eq_coupling_pow j hqres hqpartner, sub_self]
 
 end MvPowerSeries

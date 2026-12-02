@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Local
+public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Local.ChangeOfVariables
 public import TauCeti.Analysis.Holder.Zygmund.Basic
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Distribution.ComplexPairing
@@ -73,6 +74,13 @@ The argument for the identification:
   near `x` is being `B^{k+α}_{∞,∞}` near `x`. The direction
   `Distribution.IsLocallyCkHolderAt.isLocallyMemBesovAt` holds for every `α`, and
   `Distribution.IsLocallyMemBesovAt.isLocallyCkHolderAt` is the converse.
+* `Distribution.isLocalRegularity_isLocallyCkHolderAt`,
+  `Distribution.isInvariantLocalRegularity_isLocallyCkHolderAt`: being `C^{k,α}` near a point is a
+  notion of local regularity (`Distribution.IsLocalRegularity`), invariant for `0 < α < 1`
+  (`Distribution.IsInvariantLocalRegularity`) through the identification with `B^{k+α}_{∞,∞}`. In
+  particular it is invariant under smooth changes of variables
+  (`Distribution.isLocallyCkHolderAt_compCLMOfOpenPartialHomeomorph_iff`), so it can be read chart
+  by chart on manifolds.
 * `Distribution.exists_ball_eqOn_sum_reCLM_smulRight`: a function whose components in a basis
   are, near `x`, integration against continuous functions is their recombination near `x`.
 * `Distribution.forall_isLocallyCkHolderAt_ofFun_iff`: a function with values in a
@@ -359,6 +367,41 @@ distribution is `B^{k+α}_{∞,∞}` near `x`, that is locally in the Hölder–
 theorem isLocallyMemBesovAt_iff_isLocallyCkHolderAt (φ : ContDiffBump (0 : E)) (hα0 : 0 < α)
     (hα1 : α < 1) : T.IsLocallyMemBesovAt φ (k + α) ∞ ∞ x ↔ T.IsLocallyCkHolderAt k α x :=
   ⟨IsLocallyMemBesovAt.isLocallyCkHolderAt hα0 hα1, IsLocallyCkHolderAt.isLocallyMemBesovAt φ⟩
+
+variable (k α) in
+/-- Being `C^{k,α}` near a point is a notion of local regularity: it is open and linear. -/
+theorem isLocalRegularity_isLocallyCkHolderAt :
+    IsLocalRegularity fun (Ω : Opens E) (T : 𝓓'(Ω, ℂ)) x ↦ T.IsLocallyCkHolderAt k α x where
+  isOpen_setOf _ T := isOpen_setOf_isLocallyCkHolderAt k α T
+  zero hx := isLocallyCkHolderAt_zero_iff.2 hx
+  add hS hT := hS.add hT
+  smul c hT := hT.smul c
+
+variable (k) in
+/-- For `0 < α < 1`, being `C^{k,α}` near a point is an invariant notion of local regularity: it is
+open, linear, preserved by smooth multiples and pullback along smooth changes of variables, and
+unchanged by restriction to smaller open sets. It is being `B^{k+α}_{∞,∞}` near that point
+(`Distribution.isLocallyMemBesovAt_iff_isLocallyCkHolderAt`), which is invariant
+(`Distribution.isInvariantLocalRegularity_isLocallyMemBesovAt`). -/
+theorem isInvariantLocalRegularity_isLocallyCkHolderAt (hα0 : 0 < α) (hα1 : α < 1) :
+    IsInvariantLocalRegularity
+      fun (Ω : Opens E) (T : 𝓓'(Ω, ℂ)) x ↦ T.IsLocallyCkHolderAt k α x := by
+  have h : (fun (Ω : Opens E) (T : 𝓓'(Ω, ℂ)) x ↦ T.IsLocallyCkHolderAt k α x) =
+      fun Ω T x ↦ T.IsLocallyMemBesovAt (default : ContDiffBump (0 : E)) (k + α) ∞ ∞ x :=
+    funext fun _ ↦ funext fun _ ↦ funext fun _ ↦
+      propext (isLocallyMemBesovAt_iff_isLocallyCkHolderAt _ hα0 hα1).symm
+  exact h ▸ isInvariantLocalRegularity_isLocallyMemBesovAt _ ∞ ∞ _
+
+/-- **Local Hölder regularity is invariant under changes of variables.** For `0 < α < 1`, the
+pullback `e^* T` of a distribution `T` along a smooth change of variables `e` with smooth inverse is
+`C^{k,α}` near `x` exactly when `T` is `C^{k,α}` near `e x`. -/
+theorem isLocallyCkHolderAt_compCLMOfOpenPartialHomeomorph_iff (hα0 : 0 < α) (hα1 : α < 1)
+    {e : OpenPartialHomeomorph E E} {U : Opens E} {he : ContDiffOn ℝ (⊤ : ℕ∞) e e.source}
+    {he' : ContDiffOn ℝ (⊤ : ℕ∞) e.symm e.target} {hU : (U : Set E) ⊆ e.source}
+    {hUΩ : MapsTo e U Ω} (hx : x ∈ U) :
+    (compCLMOfOpenPartialHomeomorph e he he' hU hUΩ T).IsLocallyCkHolderAt k α x ↔
+      T.IsLocallyCkHolderAt k α (e x) :=
+  (isInvariantLocalRegularity_isLocallyCkHolderAt k hα0 hα1).compCLMOfOpenPartialHomeomorph_iff hx
 
 /-! ### Vector-valued functions read through their components -/
 

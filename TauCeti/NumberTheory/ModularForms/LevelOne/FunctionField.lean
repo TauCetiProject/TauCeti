@@ -95,6 +95,7 @@ value of a root of `Q`. Since `j : Y(1) → ℂ` is surjective, the functions on
 public noncomputable section
 
 open Function MulAction OnePoint Polynomial UpperHalfPlane TauCeti.RiemannSurface
+open _root_.UpperHalfPlane (I)
 open _root_.Subgroup.CompactifiedQuotient
 open scoped MatrixGroups
 

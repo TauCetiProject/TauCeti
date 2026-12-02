@@ -86,7 +86,7 @@ private theorem ActsBySign.repr_apply {x : realCliffordSpinGroup 7 0} {s : Finse
   have h : negBasis.coord k ∘ₗ (spinVectorAction (realCliffordForm 7 0) x).toLinearMap =
       (if k ∈ s then -1 else 1 : ℝ) • negBasis.coord k := by
     refine negBasis.ext fun j ↦ ?_
-    rw [LinearMap.comp_apply, LinearEquiv.coe_coe, hx j, map_smul, LinearMap.smul_apply]
+    rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hx j, map_smul, LinearMap.smul_apply]
     rcases eq_or_ne j k with rfl | hjk
     · rfl
     · simp [hjk]

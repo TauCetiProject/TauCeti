@@ -314,7 +314,7 @@ theorem forall_range_le_iff_eq_top {S : Submodule 𝕜 E} (hk : k ≠ 0)
     (∀ Q : grassmannian 𝕜 E k, (Q : E →L[𝕜] E).range ≤ S) ↔ S = ⊤ := by
   refine ⟨fun h ↦ ?_, fun h _ ↦ h ▸ le_top⟩
   by_contra hS
-  obtain ⟨v, -, hvS⟩ := IsConcreteLE.exists_of_lt (lt_top_iff_ne_top.2 hS)
+  obtain ⟨v, -, hvS⟩ := exists_mem_notMem_of_lt (lt_top_iff_ne_top.2 hS)
   obtain ⟨T, hvT, hT⟩ := Submodule.exists_mem_rank_eq v hk hkE
   have : FiniteDimensional 𝕜 T := Module.finite_of_rank_eq_nat hT
   refine hvS <| h ⟨T.starProjection, starProjection_mem (finrank_eq_of_rank_eq hT)⟩ ?_

@@ -133,7 +133,7 @@ private lemma hasLocallyFiniteMass_restrictTest : HasLocallyFiniteMass (restrict
   exact hC _ ((TestFunction.tsupport_toCompactlySupportedContinuousMap_subset φ).trans
     (preimage_mono hφK)) _ (norm_nonneg _) fun x => by
       rw [TestFunction.toCompactlySupportedContinuousMap_apply]
-      exact (φ : E →ᵇ F).norm_coe_le_norm x
+      exact φ.toBoundedContinuousFunction.norm_coe_le_norm x
 
 /-- The restriction of `L` to test vector fields, a distribution of order zero. -/
 private def testCLM : 𝓓(Ω, F) →L[ℝ] ℝ :=
