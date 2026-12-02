@@ -191,7 +191,7 @@ def toFunMonoidHom (S : Type*) [CommSemiring S] [Algebra A S] : S ⊗[A] R →* 
 
 /-- The function underlying `toFunMonoidHom` is the scalar-extended determinant law. -/
 @[simp]
-theorem toFunMonoidHom_coe (S : Type*) [CommSemiring S] [Algebra A S] :
+theorem coe_toFunMonoidHom (S : Type*) [CommSemiring S] [Algebra A S] :
     ⇑(D.toFunMonoidHom S) = D.toLaw.toFun S :=
   (rfl)
 

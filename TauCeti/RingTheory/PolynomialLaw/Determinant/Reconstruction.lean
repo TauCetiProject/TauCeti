@@ -55,13 +55,13 @@ theorem toFun_one_add_smul_eq_of_isNilpotent_of_span_eq_top
   let : CommRing S := (algebraMap A S).commSemiringToCommRing
   have hs' : Submodule.span S (TensorProduct.mk A S R 1 '' s) = ⊤ := by
     rw [← Submodule.baseChange_span, hs, Submodule.baseChange_top]
-  rw [← D.toFunMonoidHom_coe S, ← E.toFunMonoidHom_coe S]
+  rw [← D.coe_toFunMonoidHom S, ← E.coe_toFunMonoidHom S]
   refine MonoidHom.mem_eqLocusM.mp
     (Submonoid.one_add_smul_mem_of_isNilpotent_of_span_eq_top
       ((D.toFunMonoidHom S).eqLocusM (E.toFunMonoidHom S)) ht hs' ?_ x)
   rintro _ ⟨b, hb, rfl⟩ c
   refine MonoidHom.mem_eqLocusM.mpr ?_
-  simp only [toFunMonoidHom_coe, TensorProduct.mk_apply]
+  simp only [coe_toFunMonoidHom, TensorProduct.mk_apply]
   rw [smul_tmul', smul_eq_mul, mul_one, Algebra.TensorProduct.one_def, add_comm (1 ⊗ₜ[A] (1 : R)),
     D.toFun_tmul_add_tmul_one, E.toFun_tmul_add_tmul_one]
   refine Finset.sum_congr rfl fun i _ ↦ ?_

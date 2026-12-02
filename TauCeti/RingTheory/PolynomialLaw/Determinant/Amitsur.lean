@@ -75,7 +75,7 @@ theorem coeff_rid_toFun_of_truncated_factorization
     ((Algebra.TensorProduct.rid A A S[X]).toAlgHom : _ →* _).comp (D.toFunMonoidHom S[X])
   have hF (y : S[X] ⊗[A] R) : F y =
       Algebra.TensorProduct.rid A A S[X] (D.toLaw.toFun S[X] y) := by
-    simp only [F, MonoidHom.comp_apply, toFunMonoidHom_coe, AlgHom.coe_toMonoidHom,
+    simp only [F, MonoidHom.comp_apply, coe_toFunMonoidHom, AlgHom.coe_toMonoidHom,
       AlgEquiv.toAlgHom_apply]
   have hcoeff : (F z).coeff k = (F ((factors.map fun (p, x) ↦ p ⊗ₜ[A] x + 1).prod)).coeff k := by
     have he := congrArg (D.toLaw.toFun (AdjoinRoot ((X : S[X]) ^ k.succ))) h
