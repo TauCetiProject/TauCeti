@@ -39,7 +39,7 @@ This file proves that these `σ` and `c` extend smoothly across `s = t`, with `�
 `σ'(t) > 0`, so that `σ` is a genuine change of parameter
 (`TauCeti.exists_contDiff_birthDeathPotential_add_eq`). A family of class `C^{2k + 8}` near
 `(t, x)` gives `σ` and `c` of class `C^{k + 1}`; this regularity count is not optimal. The change of
-the variable is not constructed here.
+the variable is constructed in `TauCeti.Analysis.Calculus.Morse.Cerf.NormalForm`.
 
 ## Proof
 
@@ -63,6 +63,8 @@ along the critical curve, where the partial derivative in the variable vanishes,
 
 ## Main results
 
+* `TauCeti.exists_contDiffAt_eventually_deriv_sq_mul_eq_zero`: the curve of critical points in the
+  blown-up coordinates `t = r²`, `a = r b`.
 * `TauCeti.exists_contDiff_birthDeathPotential_add_eq`: the critical values of a family near a
   birth are those of the birth–death model, for a smooth change of parameter and a smooth additive
   constant.
@@ -181,6 +183,25 @@ private theorem exists_curve_sq_mul_add_mul_eq_zero {m : ℕ} {Q : ℝ → ℝ} 
         simp only [H]
         ring
     _ = 0 := by rw [hr, h0, mul_zero]
+
+/-- **The critical curve at a birth.** At a birth–death point of a `C^{m + 4}` family at the origin,
+with `(g 0)'(0) = (g 0)''(0) = 0` and `(g 0)'''(0) > 0 > ∂ₜ (g t)'(0)`, there is a function `β` of
+class `C^{m + 1}` near `0` with `β(0) > 0` such that `r β(r)` is a critical point of `g (r²)` for
+every small `r`: in the blown-up coordinates `t = r²`, `a = r b`, the critical points of the family
+near the origin include the curve `b = β(r)`. -/
+theorem exists_contDiffAt_eventually_deriv_sq_mul_eq_zero {m : ℕ}
+    (hg : ContDiff ℝ (m + 4 : ℕ) (uncurry g)) (h1 : deriv (g 0) 0 = 0)
+    (h2 : deriv (deriv (g 0)) 0 = 0) (h3 : 0 < deriv (deriv (deriv (g 0))) 0)
+    (hμ : deriv (fun t ↦ deriv (g t) 0) 0 < 0) :
+    ∃ β : ℝ → ℝ, ContDiffAt ℝ (m + 1 : ℕ) β 0 ∧ 0 < β 0 ∧
+      ∀ᶠ r in 𝓝 0, deriv (g (r ^ 2)) (r * β r) = 0 := by
+  obtain ⟨Q, M, hQ, hM, hfac, hQ0, hM0⟩ := exists_deriv_eq_sq_mul_add_mul hg h1 h2
+  have hQpos : 0 < Q 0 := by linarith
+  have hMneg : M (0, 0) < 0 := hM0 ▸ hμ
+  obtain ⟨β, hβ, hβ0, hcurve⟩ := exists_curve_sq_mul_add_mul_eq_zero hQ hM hQpos hMneg
+  refine ⟨β, hβ, hβ0 ▸ Real.sqrt_pos.2 (div_pos (neg_pos.2 hMneg) hQpos), ?_⟩
+  filter_upwards [hcurve] with r hr
+  rw [hfac, ← hr]
 
 /-! ### The critical value along the critical curve -/
 
@@ -330,14 +351,9 @@ private theorem exists_criticalCurve {k : ℕ} (hg : ContDiff ℝ (2 * k + 8 : �
         g (r ^ 2) (r * β r) = C (r ^ 2) + r ^ 3 * W (r ^ 2) := by
   have hg' : ContDiff ℝ (2 * k + 4 + 4 : ℕ) (uncurry g) := by
     rwa [show 2 * k + 4 + 4 = 2 * k + 8 by omega]
-  obtain ⟨Q, M, hQ, hM, hfac, hQ0, hM0⟩ := exists_deriv_eq_sq_mul_add_mul hg' h1 h2
-  have hQpos : 0 < Q 0 := by linarith
+  obtain ⟨Q, M, -, hM, hfac, -, hM0⟩ := exists_deriv_eq_sq_mul_add_mul hg' h1 h2
   have hMneg : M (0, 0) < 0 := hM0 ▸ hμ
-  obtain ⟨β, hβ, hβ0, hcurve⟩ := exists_curve_sq_mul_add_mul_eq_zero hQ hM hQpos hMneg
-  have hβpos : 0 < β 0 := hβ0 ▸ Real.sqrt_pos.2 (div_pos (neg_pos.2 hMneg) hQpos)
-  have hcrit : ∀ᶠ r in 𝓝 0, deriv (g (r ^ 2)) (r * β r) = 0 := by
-    filter_upwards [hcurve] with r hr
-    rw [hfac, ← hr]
+  obtain ⟨β, hβ, hβpos, hcrit⟩ := exists_contDiffAt_eventually_deriv_sq_mul_eq_zero hg' h1 h2 h3 hμ
   obtain ⟨hVc, hVd, hP⟩ := criticalValue_hasDerivAt hg' hβ hcrit
   obtain ⟨V, hV, -, hVeq⟩ := hVc.exists_contDiff_eventuallyEq_of_finiteDimensional _
   have hVd' : ∀ᶠ r in 𝓝 0, HasDerivAt V
