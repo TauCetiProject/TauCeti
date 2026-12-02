@@ -32,8 +32,12 @@ Write `N^σ` for the subgroup of points of `N` fixed by `φ σ`. A *twisted root
 `N` carrying one fixed point to another, whose twisted norm is the identity. Then
 `r γ = inl (ρ γ) * inr σ` is, for every `γ : N^σ`, an element over `σ` whose `d`-th power is
 `inl γ`, and these roots are compatible with conjugation. This file shows that, for finite `N`,
-they parametrize the coset of `σ` up to conjugation by `N`, and that they compute sums over the
-coset of functions invariant under conjugation by `N`.
+they parametrize the coset of `σ` up to conjugation by `N`, more precisely that every `g` over `σ`
+with `g ^ d = inl γ` is conjugate by `N` to `r γ`, and that they compute sums over the coset of
+functions invariant under conjugation by `N`. A function `Ψ` on `N ⋊[φ] Q` *descends* over the
+coset of `σ` to a function `X` on `N^σ` (`MonoidHom.DescendsOnCoset`) if `Ψ g = X γ` whenever `g`
+lies over `σ` and `g ^ d = inl γ`; for `Ψ` invariant under conjugation by `N` this says
+`X γ = Ψ (r γ)`.
 
 In Shintani descent `N = GL_n(k')` and `Q = Gal(k'/k)` for finite fields `k ⊆ k'`; the points
 fixed by `σ` form `GL_n(k₀)`, `k₀` the fixed field of `σ`. A twisted root function exists there
@@ -49,6 +53,9 @@ invariant under conjugation by `GL_n(k')` and class functions on `GL_n(k₀)`.
   conjugation by `inl v` carries `r γ` to `r δ`.
 * `MonoidHom.IsTwistedRoot.map_eq_self_and_mul_mul_inv_eq`: if `inl x` conjugates `r δ` to
   `r γ`, then `x` is fixed by `φ σ` and conjugates `δ` to `γ`.
+* `MonoidHom.IsTwistedRoot.exists_mul_mul_inv_eq_of_mem`: for finite `N` and a subgroup `B` of
+  `N` stable under `φ σ` that contains `ρ γ` for its fixed points `γ`, every `a ∈ B` is
+  `x * ρ γ * (φ σ x)⁻¹` with `x ∈ B` and `γ ∈ B`.
 * `MonoidHom.IsTwistedRoot.exists_inl_mul_mul_inv_eq`: for finite `N`, every element over `σ` is
   conjugate by an element of `N` to some `r γ`.
 * `MonoidHom.IsTwistedRoot.restrict`: a twisted root function restricts to a subgroup `H ≤ N`
@@ -58,6 +65,8 @@ invariant under conjugation by `GL_n(k')` and class functions on `GL_n(k₀)`.
 * `MonoidHom.IsTwistedRoot.apply_eq_apply_of_pow_orderOf`: for finite `N`, any
   `N`-conjugation-invariant
   function on `N ⋊[φ] Q` descends on the coset of `σ` to `γ ↦ f (r γ)`.
+* `MonoidHom.IsTwistedRoot.descendsOnCoset_iff`: for finite `N`, a function invariant under
+  conjugation by `N` descends to `X` exactly when `X γ` is its value at `r γ`.
 * `MonoidHom.IsTwistedRoot.card_smul_sum_eq`: for finite `N` and a function `f` on `N` invariant
   under `a ↦ x * a * (φ σ x)⁻¹`, `#N^σ • ∑ a, f a = #N • ∑ γ : N^σ, f (ρ γ)`.
 * `MonoidHom.IsTwistedRoot.inv_card_mul_sum_star_mul_eq`: the isometry: for finite `N` and
@@ -71,7 +80,8 @@ Adapted from `src/Lib/LocalGL/Shintani/CosetRootChoice.lean` of
 https://github.com/lsernau/grh-lean (commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 Apache 2.0, Copyright 2026 Anthropic, PBC): `New.IsRootChoice`,
 `New.IsRootChoice.exists_conj_eq_of_map_eq`, `New.IsRootChoice.index_mul_finMean_eq_classInner`,
-`New.IsRootChoice.restrict_subgroup`, and `New.IsRootChoice.descendsOnCoset_comp`.
+`New.IsRootChoice.restrict_subgroup`, and `New.IsRootChoice.descendsOnCoset_comp`; and
+`New.DescendsOnCoset` from `src/Lib/LocalGL/Shintani/CosetDescent.lean` of the same repository.
 
 ## References
 
@@ -102,6 +112,22 @@ structure IsTwistedRoot (φ : Q →* MulAut N) (σ : Q)
   /-- For a fixed point `γ`, the twisted norm of `ρ γ` over the order of `σ` is `γ`. -/
   twistedNorm_eq (γ : TauCeti.fixedSubgroup (φ σ).toMonoidHom) :
     (φ σ).toMonoidHom.twistedNorm (orderOf σ) (ρ γ) = γ
+
+/-- A function `Ψ` on `N ⋊[φ] Q` **descends** over the coset of `σ` to a function `X` on the
+subgroup `N^σ` of points fixed by `φ σ` if `Ψ g = X γ` for every `g` over `σ` and every `γ : N^σ`
+with `g ^ orderOf σ = inl γ`. -/
+def DescendsOnCoset {α : Type*} (φ : Q →* MulAut N) (σ : Q) (Ψ : N ⋊[φ] Q → α)
+    (X : TauCeti.fixedSubgroup (φ σ).toMonoidHom → α) : Prop :=
+  ∀ (g : N ⋊[φ] Q) (γ : TauCeti.fixedSubgroup (φ σ).toMonoidHom), g.right = σ →
+    g ^ orderOf σ = SemidirectProduct.inl (γ : N) → Ψ g = X γ
+
+/-- Unfolding `MonoidHom.DescendsOnCoset`: `Ψ` descends to `X` over the coset of `σ` if and only if
+`Ψ g = X γ` for every `g` over `σ` and every `γ : N^σ` with `g ^ orderOf σ = inl γ`. -/
+theorem descendsOnCoset_iff_forall {α : Type*} {φ : Q →* MulAut N} {σ : Q}
+    {Ψ : N ⋊[φ] Q → α} {X : TauCeti.fixedSubgroup (φ σ).toMonoidHom → α} :
+    φ.DescendsOnCoset σ Ψ X ↔ ∀ (g : N ⋊[φ] Q) (γ : TauCeti.fixedSubgroup (φ σ).toMonoidHom),
+      g.right = σ → g ^ orderOf σ = SemidirectProduct.inl (γ : N) → Ψ g = X γ :=
+  Iff.rfl
 
 namespace IsTwistedRoot
 
@@ -164,26 +190,31 @@ section Finite
 
 variable [Fintype N] [Fintype (TauCeti.fixedSubgroup (φ σ).toMonoidHom)]
 
-/-- The fibres of `(x, γ) ↦ x * ρ γ * (φ σ x)⁻¹` on `N × N^σ` over its image have `#N^σ` elements:
-the fibre through `(x₀, γ₀)` consists of the `(x₀ * v⁻¹, v * γ₀ * v⁻¹)` with `v : N^σ`. -/
-private theorem card_filter_twist_eq [DecidableEq N] (h : φ.IsTwistedRoot σ ρ) {b : N}
-    (hb : b ∈ univ.image fun t : N × TauCeti.fixedSubgroup (φ σ).toMonoidHom ↦
-      t.1 * ρ t.2 * (φ σ t.1)⁻¹) :
-    #{t : N × TauCeti.fixedSubgroup (φ σ).toMonoidHom | t.1 * ρ t.2 * (φ σ t.1)⁻¹ = b} =
-      Fintype.card (TauCeti.fixedSubgroup (φ σ).toMonoidHom) := by
-  obtain ⟨⟨x₀, γ₀⟩, -, rfl⟩ := mem_image.mp hb
-  rw [← card_univ]
+/-- For a subgroup `B` of `N`, the fibres of `(x, γ) ↦ x * ρ γ * (φ σ x)⁻¹` on the pairs with
+`x ∈ B` and `γ ∈ B` have `#(B ∩ N^σ)` elements: the fibre through `(x₀, γ₀)` consists of the
+`(x₀ * v⁻¹, v * γ₀ * v⁻¹)` with `v ∈ B ∩ N^σ`. -/
+private theorem card_filter_twist_eq [DecidableEq N] (h : φ.IsTwistedRoot σ ρ) (B : Subgroup N)
+    [DecidablePred (· ∈ B)] {x₀ : N} {γ₀ : TauCeti.fixedSubgroup (φ σ).toMonoidHom}
+    (hx₀ : x₀ ∈ B) (hγ₀ : (γ₀ : N) ∈ B) :
+    #{t ∈ ({x | x ∈ B} : Finset N) ×ˢ
+      ({γ | (γ : N) ∈ B} : Finset (TauCeti.fixedSubgroup (φ σ).toMonoidHom)) |
+        t.1 * ρ t.2 * (φ σ t.1)⁻¹ = x₀ * ρ γ₀ * (φ σ x₀)⁻¹} =
+      #{v : TauCeti.fixedSubgroup (φ σ).toMonoidHom | (v : N) ∈ B} := by
   symm
   refine card_bij' (fun v _ ↦ (x₀ * (v : N)⁻¹, v * γ₀ * v⁻¹))
     (fun t ht ↦ ⟨t.1⁻¹ * x₀, (h.inv_mul_of_twist_eq (mem_filter.mp ht).2).1⟩) ?_ ?_ ?_ ?_
-  · intro v _
-    have hv : φ σ v = v := v.property
+  · intro v hv
+    have hvB : (v : N) ∈ B := (mem_filter.mp hv).2
+    have hv' : φ σ v = v := v.property
     have hρ := h.conj_eq (x := v) (γ := γ₀) (δ := v * γ₀ * v⁻¹)
       (by simp only [Subgroup.coe_mul, Subgroup.coe_inv])
-    simp only [mem_filter, mem_univ, true_and, map_mul, map_inv, hv, hρ]
+    simp only [mem_filter, mem_product, mem_univ, true_and, map_mul, map_inv, hv', hρ,
+      Subgroup.coe_mul, Subgroup.coe_inv]
+    refine ⟨⟨B.mul_mem hx₀ (B.inv_mem hvB), B.mul_mem (B.mul_mem hvB hγ₀) (B.inv_mem hvB)⟩, ?_⟩
     group
-  · intro t _
-    exact mem_univ _
+  · intro t ht
+    simp only [mem_filter, mem_product, mem_univ, true_and] at ht ⊢
+    exact B.mul_mem (B.inv_mem ht.1.1) hx₀
   · intro v _
     ext
     simp
@@ -192,15 +223,34 @@ private theorem card_filter_twist_eq [DecidableEq N] (h : φ.IsTwistedRoot σ ρ
     rw [Subgroup.coe_mul, Subgroup.coe_mul, Subgroup.coe_inv]
     exact (h.inv_mul_of_twist_eq (mem_filter.mp ht).2).2
 
-/-- Every element of `N` is `x * ρ γ * (φ σ x)⁻¹` for some `x : N` and `γ : N^σ`. -/
-private theorem image_twist_eq_univ [DecidableEq N] (h : φ.IsTwistedRoot σ ρ) :
-    (univ.image fun t : N × TauCeti.fixedSubgroup (φ σ).toMonoidHom ↦
-      t.1 * ρ t.2 * (φ σ t.1)⁻¹) = univ := by
-  have hcard := card_eq_sum_card_image (fun t : N × TauCeti.fixedSubgroup (φ σ).toMonoidHom ↦
-    t.1 * ρ t.2 * (φ σ t.1)⁻¹) univ
-  rw [sum_congr rfl fun b hb ↦ h.card_filter_twist_eq hb, sum_const, smul_eq_mul, card_univ,
-    Fintype.card_prod] at hcard
-  exact eq_univ_of_card _ (Nat.eq_of_mul_eq_mul_right Fintype.card_pos hcard).symm
+/-- For a subgroup `B` of `N` stable under `φ σ` and containing `ρ γ` for every fixed point
+`γ ∈ B`, the elements `x * ρ γ * (φ σ x)⁻¹` with `x ∈ B` and `γ ∈ B` fill `B`: their number of
+fibres is `#B * #(B ∩ N^σ) / #(B ∩ N^σ)`. -/
+private theorem image_twist_eq [DecidableEq N] (h : φ.IsTwistedRoot σ ρ) (B : Subgroup N)
+    [DecidablePred (· ∈ B)] (hB : ∀ b ∈ B, φ σ b ∈ B)
+    (hρ : ∀ γ : TauCeti.fixedSubgroup (φ σ).toMonoidHom, (γ : N) ∈ B → ρ γ ∈ B) :
+    (({x | x ∈ B} : Finset N) ×ˢ
+      ({γ | (γ : N) ∈ B} : Finset (TauCeti.fixedSubgroup (φ σ).toMonoidHom))).image
+      (fun t ↦ t.1 * ρ t.2 * (φ σ t.1)⁻¹) = ({x | x ∈ B} : Finset N) := by
+  set D : Finset (N × TauCeti.fixedSubgroup (φ σ).toMonoidHom) :=
+    ({x | x ∈ B} : Finset N) ×ˢ
+      ({γ | (γ : N) ∈ B} : Finset (TauCeti.fixedSubgroup (φ σ).toMonoidHom))
+  set T : N × TauCeti.fixedSubgroup (φ σ).toMonoidHom → N := fun t ↦ t.1 * ρ t.2 * (φ σ t.1)⁻¹
+  have hsub : D.image T ⊆ ({x | x ∈ B} : Finset N) := by
+    intro b hb
+    obtain ⟨t, ht, rfl⟩ := mem_image.mp hb
+    simp only [D, mem_product, mem_filter, mem_univ, true_and] at ht
+    simpa [T] using B.mul_mem (B.mul_mem ht.1 (hρ _ ht.2)) (B.inv_mem (hB _ ht.1))
+  have hfib (b : N) (hb : b ∈ D.image T) :
+      #{t ∈ D | T t = b} = #{v : TauCeti.fixedSubgroup (φ σ).toMonoidHom | (v : N) ∈ B} := by
+    obtain ⟨⟨x₀, γ₀⟩, ht, rfl⟩ := mem_image.mp hb
+    simp only [D, mem_product, mem_filter, mem_univ, true_and] at ht
+    exact h.card_filter_twist_eq B ht.1 ht.2
+  have hcard := card_eq_sum_card_image T D
+  rw [sum_congr rfl hfib, sum_const, smul_eq_mul, card_product] at hcard
+  have hpos : 0 < #{v : TauCeti.fixedSubgroup (φ σ).toMonoidHom | (v : N) ∈ B} :=
+    card_pos.mpr ⟨1, mem_filter.mpr ⟨mem_univ _, B.one_mem⟩⟩
+  exact eq_of_subset_of_card_le hsub (Nat.eq_of_mul_eq_mul_right hpos hcard).le
 
 /-- **Sums over the coset of `σ`.** For finite `N` and a function `f` on `N`, invariant under the
 twisted conjugation `a ↦ x * a * (φ σ x)⁻¹` (equivalently, `inl a * inr σ ↦ f a` is a function
@@ -212,11 +262,19 @@ theorem card_smul_sum_eq (h : φ.IsTwistedRoot σ ρ) {M : Type*} [AddCommMonoid
       Fintype.card N • ∑ γ : TauCeti.fixedSubgroup (φ σ).toMonoidHom, f (ρ γ) := by
   classical
   set P : N × TauCeti.fixedSubgroup (φ σ).toMonoidHom → N := fun t ↦ t.1 * ρ t.2 * (φ σ t.1)⁻¹
+  have himage : univ.image P = univ := by
+    have h' := h.image_twist_eq ⊤ (fun _ _ ↦ Subgroup.mem_top _) fun _ _ ↦ Subgroup.mem_top _
+    simpa only [Subgroup.mem_top, filter_true, univ_product_univ] using h'
+  have hfib (x₀ : N) (γ₀ : TauCeti.fixedSubgroup (φ σ).toMonoidHom) :
+      #{t | P t = P (x₀, γ₀)} = Fintype.card (TauCeti.fixedSubgroup (φ σ).toMonoidHom) := by
+    have h' := h.card_filter_twist_eq ⊤ (Subgroup.mem_top x₀) (Subgroup.mem_top (γ₀ : N))
+    simpa only [Subgroup.mem_top, filter_true, card_univ, univ_product_univ] using h'
   calc Fintype.card (TauCeti.fixedSubgroup (φ σ).toMonoidHom) • ∑ a, f a
       = ∑ b ∈ univ.image P, #{t | P t = b} • f b := by
-        rw [h.image_twist_eq_univ, ← sum_nsmul]
+        rw [himage, ← sum_nsmul]
         refine sum_congr rfl fun b _ ↦ ?_
-        rw [h.card_filter_twist_eq (h.image_twist_eq_univ ▸ mem_univ b)]
+        obtain ⟨⟨x₀, γ₀⟩, -, rfl⟩ := mem_image.mp (himage ▸ mem_univ b)
+        rw [hfib]
     _ = ∑ t, f (P t) := (sum_comp f P).symm
     _ = Fintype.card N • ∑ γ : TauCeti.fixedSubgroup (φ σ).toMonoidHom, f (ρ γ) := by
         rw [Fintype.sum_prod_type, ← card_univ, ← sum_const]
@@ -263,6 +321,24 @@ theorem inv_card_mul_sum_star_mul_eq (h : φ.IsTwistedRoot σ ρ) {K : Type*} [D
 
 end Finite
 
+/-- **Twisted conjugacy in a subgroup.** Let `N` be finite and let `B` be a subgroup of `N`,
+stable under `φ σ`, that contains `ρ γ` for every fixed point `γ ∈ B`. Then every `a ∈ B` is
+`x * ρ γ * (φ σ x)⁻¹` for some `x ∈ B` and some fixed point `γ ∈ B`. -/
+theorem exists_mul_mul_inv_eq_of_mem [Finite N] (h : φ.IsTwistedRoot σ ρ) {B : Subgroup N}
+    (hB : ∀ b ∈ B, φ σ b ∈ B)
+    (hρ : ∀ γ : TauCeti.fixedSubgroup (φ σ).toMonoidHom, (γ : N) ∈ B → ρ γ ∈ B) {a : N}
+    (ha : a ∈ B) :
+    ∃ x ∈ B, ∃ γ : TauCeti.fixedSubgroup (φ σ).toMonoidHom,
+      (γ : N) ∈ B ∧ x * ρ γ * (φ σ x)⁻¹ = a := by
+  classical
+  have := Fintype.ofFinite N
+  have := Fintype.ofFinite (TauCeti.fixedSubgroup (φ σ).toMonoidHom)
+  have hmem : a ∈ ({x | x ∈ B} : Finset N) := mem_filter.mpr ⟨mem_univ a, ha⟩
+  rw [← h.image_twist_eq B hB hρ] at hmem
+  obtain ⟨⟨x, γ⟩, ht, hxγ⟩ := mem_image.mp hmem
+  simp only [mem_product, mem_filter, mem_univ, true_and] at ht
+  exact ⟨x, ht.1, γ, ht.2, hxγ⟩
+
 /-- For finite `N`, **every element over `σ` is conjugate by an element of `N` to a root**: if
 `g.right = σ`, then `inl x * (inl (ρ γ) * inr σ) * (inl x)⁻¹ = g` for some `x : N` and some
 `γ : N^σ`. -/
@@ -271,12 +347,9 @@ theorem exists_inl_mul_mul_inv_eq [Finite N] (h : φ.IsTwistedRoot σ ρ) (g : N
     ∃ (x : N) (γ : TauCeti.fixedSubgroup (φ σ).toMonoidHom),
       SemidirectProduct.inl x * (SemidirectProduct.inl (ρ γ) * SemidirectProduct.inr σ) *
         (SemidirectProduct.inl x)⁻¹ = g := by
-  classical
-  have := Fintype.ofFinite N
-  have := Fintype.ofFinite (TauCeti.fixedSubgroup (φ σ).toMonoidHom)
-  obtain ⟨⟨x, γ⟩, -, hxγ⟩ := mem_image.mp (h.image_twist_eq_univ ▸ mem_univ g.left)
-  refine ⟨x, γ, ?_⟩
-  rw [TauCeti.inl_mul_inl_mul_inr_mul_inv, hxγ, ← hg, inl_left_mul_inr_right]
+  obtain ⟨x, -, γ, -, hxγ⟩ := h.exists_mul_mul_inv_eq_of_mem (B := ⊤)
+    (fun _ _ ↦ Subgroup.mem_top _) (fun _ _ ↦ Subgroup.mem_top _) (Subgroup.mem_top g.left)
+  exact ⟨x, γ, TauCeti.inl_mul_inl_mul_inr_mul_inv_eq_of_eq hg hxγ⟩
 
 /-- A twisted root function restricts to a subgroup `H ≤ N` with an action `ψ : Q' →* MulAut H`
 compatible with `φ σ` at an element `σ' : Q'` of the same order, whenever `ρ` maps `H ∩ N^σ` into
@@ -376,6 +449,19 @@ theorem apply_eq_apply_of_pow_orderOf [Finite N] (h : φ.IsTwistedRoot σ ρ) {�
     f g = f (SemidirectProduct.inl (ρ γ) * SemidirectProduct.inr σ) := by
   obtain ⟨x, rfl⟩ := h.exists_inl_mul_mul_inv_eq_of_pow_orderOf g γ hg hpow
   exact hf x _
+
+/-- **Descent through the roots.** For finite `N`, a function `Ψ` on `N ⋊[φ] Q` invariant under
+conjugation by the elements `inl x`, `x : N`, descends over the coset of `σ` to `X` if and only if
+`X γ` is the value of `Ψ` at the root `inl (ρ γ) * inr σ` of `γ` for every `γ : N^σ`. -/
+theorem descendsOnCoset_iff [Finite N] (h : φ.IsTwistedRoot σ ρ) {α : Type*}
+    {Ψ : N ⋊[φ] Q → α}
+    (hΨ : ∀ (x : N) (g : N ⋊[φ] Q),
+      Ψ (SemidirectProduct.inl x * g * (SemidirectProduct.inl x)⁻¹) = Ψ g)
+    {X : TauCeti.fixedSubgroup (φ σ).toMonoidHom → α} :
+    φ.DescendsOnCoset σ Ψ X ↔
+      ∀ γ, Ψ (SemidirectProduct.inl (ρ γ) * SemidirectProduct.inr σ) = X γ := by
+  refine ⟨fun hX γ ↦ hX _ γ (by simp) (h.inl_mul_inr_pow_orderOf γ), fun hX g γ hg hγ ↦ ?_⟩
+  rw [h.apply_eq_apply_of_pow_orderOf hΨ hg hγ, hX]
 
 end IsTwistedRoot
 
