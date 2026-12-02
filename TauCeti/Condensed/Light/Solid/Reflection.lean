@@ -6,12 +6,12 @@ Authors: Tau Ceti contributors
 module
 
 public import Mathlib.Condensed.Light.AB
+public import TauCeti.CategoryTheory.Localization.Bousfield
 public import TauCeti.Condensed.Light.Colimits
 public import TauCeti.Condensed.Light.Solid.Abelian
 
 import Mathlib.CategoryTheory.Presentable.OrthogonalReflection
 import Mathlib.CategoryTheory.Presentable.Retracts
-import TauCeti.CategoryTheory.Localization.Bousfield
 import TauCeti.CategoryTheory.ObjectProperty.ColimitsOfShape
 
 /-!
@@ -100,12 +100,6 @@ instance isLightSolid_isRightAdjoint : (IsLightSolid (R := R)).ι.IsRightAdjoint
     IsGrothendieckAbelian.hasColimits (LightCondMod R)
   exact (smallNullSeqTest R).isRightAdjoint_ι_isLocal (Cardinal.aleph0 : Cardinal.{u})
     (fun _ _ _ hf ↦ nullSeqTest_isFinitelyPresentable R (smallNullSeqTest_le R _ hf))
-
-/-- Solidification is localization at the maps inducing bijections into all solid objects. -/
-instance isLightSolid_leftAdjoint_isLocalization :
-    (IsLightSolid (R := R)).ι.leftAdjoint.IsLocalization
-      (IsLightSolid (R := R)).isLocal :=
-  (IsLightSolid (R := R)).isLocalization_leftAdjoint_isLocal
 
 /-- Light solid modules are closed under filtered colimits in light condensed modules. -/
 private lemma isLightSolid_isClosedUnderFilteredColimits (J : Type u) [SmallCategory J]

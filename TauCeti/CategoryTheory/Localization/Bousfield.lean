@@ -22,9 +22,10 @@ namespace CategoryTheory.ObjectProperty
 
 /-- The reflector to `P.FullSubcategory` is a localization at the maps inducing bijections into
 the objects satisfying `P`. -/
-theorem isLocalization_leftAdjoint_isLocal {C : Type*} [Category* C] (P : ObjectProperty C)
+instance isLocalization_leftAdjoint_isLocal {C : Type*} [Category* C] (P : ObjectProperty C)
     [P.ι.IsRightAdjoint] : P.ι.leftAdjoint.IsLocalization P.isLocal := by
-  simpa only [P.range_ι_obj, Set.mem_ofPred_eq] using
+  have hι : P.ι.obj = FullSubcategory.obj := funext fun _ ↦ P.ι_obj
+  simpa only [hι, P.range_fullSubcategory_obj, Set.mem_ofPred_eq] using
     isLocalization_isLocal (Adjunction.ofIsRightAdjoint P.ι)
 
 end CategoryTheory.ObjectProperty

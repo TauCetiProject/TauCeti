@@ -344,6 +344,25 @@ def ihomComparisonUnitIso (adj : L ⊣ R) (A : C) :
     (instIsIsoAppUnitObjIhom adj X (R.obj A))) (fun {X Y} f ↦ by
       exact adj.unit.naturality ((ihom (R.obj A)).map (R.map f)))
 
+/-- Day reflection constructs `ihom.adjunction` by `restrictFullyFaithful`. The tensor comparison
+in Mathlib's construction uses `μIso.inv`, which is the oplax tensorator. -/
+private theorem ihomAdjunction_eq_restrictFullyFaithful (adj : L ⊣ R) (A : C)
+    (comm₁ : R ⋙ tensorLeft (R.obj A) ⋙ L ≅ tensorLeft A ⋙ 𝟭 C)
+    (hcomm₁ : ∀ X, comm₁.hom.app X = Functor.OplaxMonoidal.δ L (R.obj A) (R.obj X) ≫
+      (adj.counit.app A ⊗ₘ adj.counit.app X)) :
+    letI : MonoidalClosed C := monoidalClosed adj
+    ihom.adjunction A = ((ihom.adjunction (R.obj A)).comp adj).restrictFullyFaithful
+      (Functor.FullyFaithful.ofFullyFaithful R) (Functor.FullyFaithful.id _)
+      comm₁ (ihomComparisonUnitIso adj A) := by
+  let _ : MonoidalClosed C := monoidalClosed adj
+  -- Unfold the Day-reflection adjunction to compare its tensor isomorphism with `comm₁`.
+  change ((ihom.adjunction (R.obj A)).comp adj).restrictFullyFaithful
+    (Functor.FullyFaithful.ofFullyFaithful R) (Functor.FullyFaithful.id _) _ _ = _
+  congr 1
+  ext X
+  simp only [hcomm₁, NatIso.ofComponents_hom_app, Iso.trans_hom, Iso.symm_hom,
+    Monoidal.μIso_inv, asIso_hom]
+
 /-- For the closed structure supplied by Day reflection, the internal-Hom comparison of the
 reflective right adjoint is the inverse of the adjunction unit. -/
 theorem ihomComparison_app_eq_ihomComparisonUnitIso_inv (adj : L ⊣ R) (A B : C) :
@@ -365,30 +384,20 @@ theorem ihomComparison_app_eq_ihomComparisonUnitIso_inv (adj : L ⊣ R) (A B : C
         h, whisker_exchange,
         tensorHom_def_assoc, MonoidalCategory.whiskerLeft_comp]
       simp only [Functor.id_obj])
-  set comm₂ := ihomComparisonUnitIso adj A
+  have hcomm₁ (X : C) : comm₁.hom.app X = Functor.OplaxMonoidal.δ L (R.obj A) (R.obj X) ≫
+      (adj.counit.app A ⊗ₘ adj.counit.app X) := by
+    simp only [comm₁, NatIso.ofComponents_hom_app, Iso.symm_hom,
+      adj.tensorIsoOfIsIsoCounit_inv, Monoidal.inv_μ]
   have hc := Adjunction.map_restrictFullyFaithful_counit_app
     ((ihom.adjunction (R.obj A)).comp adj)
     (Functor.FullyFaithful.ofFullyFaithful R)
-    (Functor.FullyFaithful.id _) comm₁ comm₂ B
-  have hadj : ihom.adjunction A = ((ihom.adjunction (R.obj A)).comp adj).restrictFullyFaithful
-      (Functor.FullyFaithful.ofFullyFaithful R) (Functor.FullyFaithful.id _) comm₁ comm₂ := by
-    -- Expose the restricted adjunction in Day reflection so we can compare its tensor map.
-    change ((ihom.adjunction (R.obj A)).comp adj).restrictFullyFaithful
-      (Functor.FullyFaithful.ofFullyFaithful R) (Functor.FullyFaithful.id _) _ _ = _
-    congr 1
-    ext X
-    simp only [comm₁, NatIso.ofComponents_hom_app, Iso.symm_hom, Iso.trans_hom,
-      adj.tensorIsoOfIsIsoCounit_inv, Monoidal.inv_μ, Monoidal.μIso_inv, asIso_hom]
+    (Functor.FullyFaithful.id _) comm₁ (ihomComparisonUnitIso adj A) B
   dsimp only [Functor.id_map, Functor.id_obj] at hc
   rw [uncurry_eq, Adjunction.rightAdjointLaxMonoidal_μ, Adjunction.homEquiv_unit,
-    ← ihom.ihom_adjunction_counit A, hadj, hc, R.map_comp, R.map_comp]
-  have hcomm₁ : Functor.OplaxMonoidal.δ L (R.obj A) (R.obj ((ihom A).obj B)) ≫
-      (adj.counit.app A ⊗ₘ adj.counit.app ((ihom A).obj B)) =
-      comm₁.hom.app ((ihom A).obj B) := by
-    simp only [comm₁, NatIso.ofComponents_hom_app, Iso.symm_hom,
-      adj.tensorIsoOfIsIsoCounit_inv, Monoidal.inv_μ]
+    ← ihom.ihom_adjunction_counit A, ihomAdjunction_eq_restrictFullyFaithful adj A comm₁ hcomm₁,
+    hc, R.map_comp, R.map_comp]
   slice_lhs 2 4 =>
-    rw [← R.map_comp, ← R.map_comp, ← Category.assoc, hcomm₁, comm₁.hom_inv_id_app]
+    rw [← R.map_comp, ← R.map_comp, ← Category.assoc, ← hcomm₁, comm₁.hom_inv_id_app]
     simp only [Functor.comp_obj, curriedTensor_obj_obj, R.map_id]
   rw [Category.id_comp (R.map _)]
   rw [R.map_comp, Adjunction.comp_counit_app, R.map_comp, Functor.comp_map, curriedTensor_obj_map,

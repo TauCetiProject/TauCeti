@@ -45,7 +45,7 @@ instance isLightSolid_isLocal_isMonoidal : (IsLightSolid (R := R)).isLocal.IsMon
 
 /-- The solidification of the ambient unit is the discrete coefficient ring as a solid module.
 The comparison comes from the constant-sheaf unit isomorphism and the reflective counit. -/
-noncomputable abbrev lightSolidUnitIso :
+noncomputable def lightSolidUnitIso :
     (IsLightSolid (R := R)).ι.leftAdjoint.obj (𝟙_ (LightCondMod R)) ≅
       (⟨(LightCondensed.discrete (ModuleCat R)).obj (ModuleCat.of R R),
         by exact ModuleCat.isLightSolid_discrete (ModuleCat.of R R)⟩ :
@@ -56,6 +56,16 @@ noncomputable abbrev lightSolidUnitIso :
     (Sheaf.tensorUnitIsoConstantSheaf (coherentTopology LightProfinite.{u}) (ModuleCat R)) ≪≫
     (asIso (Adjunction.ofIsRightAdjoint (IsLightSolid (R := R)).ι).counit).app
       ⟨_, by exact ModuleCat.isLightSolid_discrete (ModuleCat.of R R)⟩
+
+/-- The unit comparison is the reflected constant-sheaf unit map followed by the counit. -/
+lemma lightSolidUnitIso_hom :
+    (lightSolidUnitIso R).hom =
+      (IsLightSolid (R := R)).ι.leftAdjoint.map
+        (Sheaf.tensorUnitIsoConstantSheaf (coherentTopology LightProfinite.{u}) (ModuleCat R)).hom ≫
+      (Adjunction.ofIsRightAdjoint (IsLightSolid (R := R)).ι).counit.app
+        ⟨_, by exact ModuleCat.isLightSolid_discrete (ModuleCat.of R R)⟩ := by
+  unfold lightSolidUnitIso
+  rfl
 
 /-- The symmetric monoidal tensor product of light solid modules, obtained by solidification. -/
 noncomputable instance isLightSolidMonoidalCategory :

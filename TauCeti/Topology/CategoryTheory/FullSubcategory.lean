@@ -114,14 +114,12 @@ theorem isEmbedding_obj_fullSubcategory :
 /-- The objects of a full subcategory on an open set of objects form an open subspace. -/
 theorem isOpenEmbedding_obj_fullSubcategory (hP : IsOpen {x | P x}) :
     IsOpenEmbedding (ObjectProperty.FullSubcategory.obj : P.FullSubcategory → C) :=
-  -- The inclusion's object function `P.ι.obj` is definitionally `FullSubcategory.obj`.
-  ⟨isEmbedding_obj_fullSubcategory, P.range_ι_obj ▸ hP⟩
+  ⟨isEmbedding_obj_fullSubcategory, by rwa [P.range_fullSubcategory_obj]⟩
 
 /-- The objects of a full subcategory on a closed set of objects form a closed subspace. -/
 theorem isClosedEmbedding_obj_fullSubcategory (hP : IsClosed {x | P x}) :
     IsClosedEmbedding (ObjectProperty.FullSubcategory.obj : P.FullSubcategory → C) :=
-  -- The inclusion's object function `P.ι.obj` is definitionally `FullSubcategory.obj`.
-  ⟨isEmbedding_obj_fullSubcategory, P.range_ι_obj ▸ hP⟩
+  ⟨isEmbedding_obj_fullSubcategory, by rwa [P.range_fullSubcategory_obj]⟩
 
 /-- The objects of a full subcategory of a category with Hausdorff objects are Hausdorff. -/
 instance instT2SpaceFullSubcategory [T2Space C] : T2Space P.FullSubcategory :=
@@ -284,10 +282,7 @@ theorem isLocalHomeomorph_source_fullSubcategory_of_isClosedUnderIsomorphisms [I
     IsLocalHomeomorph
       (Quiver.Total.left : Quiver.Total P.FullSubcategory → P.FullSubcategory) :=
   hs.of_isEmbedding_of_range_eq isEmbedding_total_fullSubcategory isEmbedding_obj_fullSubcategory
-    rfl (by
-      rw [range_total_fullSubcategory_eq_preimage_left]
-      -- `FullSubcategory.obj` in the range of the embedding is definitionally `P.ι.obj`.
-      exact congrArg (fun s ↦ Quiver.Total.left ⁻¹' s) P.range_ι_obj.symm)
+    rfl (by rw [range_total_fullSubcategory_eq_preimage_left, P.range_fullSubcategory_obj])
 
 /-- **Saturated restrictions are étale.** For a property of the objects of a groupoid closed
 under isomorphisms, the target of the full subcategory is a local homeomorphism when the ambient
@@ -298,10 +293,7 @@ theorem isLocalHomeomorph_target_fullSubcategory_of_isClosedUnderIsomorphisms [I
     IsLocalHomeomorph
       (Quiver.Total.right : Quiver.Total P.FullSubcategory → P.FullSubcategory) :=
   ht.of_isEmbedding_of_range_eq isEmbedding_total_fullSubcategory isEmbedding_obj_fullSubcategory
-    rfl (by
-      rw [range_total_fullSubcategory_eq_preimage_right]
-      -- `FullSubcategory.obj` in the range of the embedding is definitionally `P.ι.obj`.
-      exact congrArg (fun s ↦ Quiver.Total.right ⁻¹' s) P.range_ι_obj.symm)
+    rfl (by rw [range_total_fullSubcategory_eq_preimage_right, P.range_fullSubcategory_obj])
 
 /-- The source-target map of a full subcategory is proper when the ambient source-target map
 is. No openness of the set of objects is needed. -/
