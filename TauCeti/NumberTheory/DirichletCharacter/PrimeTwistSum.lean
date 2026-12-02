@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.PrimeCounting
 public import TauCeti.NumberTheory.DirichletCharacter.Even
 
 /-!
@@ -36,6 +37,8 @@ characters at a prime `q`, so a constant family `c` has sum `∑_q ((q - 1) / 2 
 
 ## Main results
 
+* `TauCeti.DirichletCharacter.primeTwistModuli_eq_sdiff`: for `Q ≥ f ≠ 0` the moduli are all the
+  primes in `(Q, 2Q]`.
 * `TauCeti.DirichletCharacter.evenPrimeTwistSum_congr`,
   `TauCeti.DirichletCharacter.evenPrimeTwistSum_eq_zero`: the sum depends only on the selected
   values of the family.
@@ -77,6 +80,28 @@ theorem primeTwistModuli_zero_right (f : ℕ) : primeTwistModuli f 0 = ∅ := by
   ext q
   simp only [mem_primeTwistModuli, mul_zero, notMem_empty, iff_false]
   omega
+
+/-- There are at most `Q` prime-twist moduli at scale `Q`, since they lie in `(Q, 2Q]`. -/
+theorem card_primeTwistModuli_le (f Q : ℕ) : #(primeTwistModuli f Q) ≤ Q := by
+  refine (card_le_card (t := Ioc Q (2 * Q)) fun q hq ↦
+    mem_Ioc.mpr (mem_primeTwistModuli.mp hq).1).trans ?_
+  rw [Nat.card_Ioc]
+  omega
+
+/-- Once `Q ≥ f ≠ 0`, no prime in `(Q, 2Q]` divides `f`, so the moduli of the prime twists are
+all the primes in `(Q, 2Q]`. -/
+theorem primeTwistModuli_eq_sdiff {f Q : ℕ} (hf : f ≠ 0) (hfQ : f ≤ Q) :
+    primeTwistModuli f Q = Nat.primesLE (2 * Q) \ Nat.primesLE Q := by
+  ext q
+  simp only [mem_primeTwistModuli, Finset.mem_sdiff, Nat.mem_primesLE, not_and]
+  constructor
+  · rintro ⟨⟨hQq, hq2Q⟩, hq, -⟩
+    exact ⟨⟨hq2Q, hq⟩, fun h ↦ absurd h (not_le.mpr hQq)⟩
+  · rintro ⟨⟨hq2Q, hq⟩, hQq⟩
+    have hQq : Q < q := not_le.mp fun h ↦ hQq h hq
+    exact ⟨⟨hQq, hq2Q⟩, hq, fun hdvd ↦ by
+      have := Nat.le_of_dvd (Nat.pos_of_ne_zero hf) hdvd
+      omega⟩
 
 variable {R : Type*} [CommRing R] [IsDomain R] {M : Type*}
 

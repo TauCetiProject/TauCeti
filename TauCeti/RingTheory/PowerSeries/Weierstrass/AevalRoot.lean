@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RingTheory.PowerSeries.Substitution
 public import Mathlib.RingTheory.PowerSeries.WeierstrassPreparation
+public import Mathlib.RingTheory.Polynomial.Quotient
+public import TauCeti.RingTheory.Polynomial.Distinguished
 import Mathlib.RingTheory.AdjoinRoot
 import TauCeti.RingTheory.PowerSeries.Weierstrass.AlgHom
 
@@ -27,6 +29,9 @@ polynomial, which is distinguished at the maximal ideal of `O`.
 ## Main definitions
 
 * `Polynomial.IsDistinguishedAt.aevalRoot`: evaluation of power series at a root of `g`.
+* `TauCeti.PowerSeries.quotientSpanXSubCAlgEquiv`: for `a ∈ I`, the isomorphism
+  `A⟦X⟧ ⧸ (X - a) ≃ₐ[A] A` sending `X` to `a`, the power series analogue of Mathlib's
+  `Polynomial.quotientSpanXSubCAlgEquiv`.
 
 ## Main results
 
@@ -38,6 +43,8 @@ polynomial, which is distinguished at the maximal ideal of `O`.
 * `Polynomial.IsDistinguishedAt.aevalRoot_subst`: evaluating `φ(ψ)` at `s` is evaluating `φ` at
   the value of `ψ` at `s`, when that value is again a root of `g`.
 * `Polynomial.IsDistinguishedAt.exists_aevalRoot_eq_aeval`: every value is a polynomial in `s`.
+* `TauCeti.PowerSeries.quotientSpanXSubCAlgEquiv_mk`: `A⟦X⟧ ⧸ (X - a) ≃ A` is the evaluation
+  `Polynomial.IsDistinguishedAt.aevalRoot` at `a`.
 -/
 
 public section
@@ -125,3 +132,44 @@ theorem aevalRoot_subst {ψ : A⟦X⟧} (hψ : HasSubst ψ) (hs' : aeval (H.aeva
   simpa [coe_substAlgHom] using DFunLike.congr_fun h φ
 
 end Polynomial.IsDistinguishedAt
+
+namespace TauCeti
+
+open _root_.Polynomial
+
+variable {A : Type*} [CommRing A] {I : Ideal A} {a : A}
+
+variable [IsAdicComplete I A]
+
+/-- **`A⟦X⟧ ⧸ (X - a) ≃ A` via `X ↦ a`**, for `A` complete at an ideal containing `a`: Weierstrass
+division identifies the quotient with `A[X] ⧸ (X - a)`, which is `A` by Mathlib's
+`Polynomial.quotientSpanXSubCAlgEquiv`. -/
+noncomputable def PowerSeries.quotientSpanXSubCAlgEquiv (ha : a ∈ I) :
+    (A⟦X⟧ ⧸ Ideal.span {PowerSeries.X - PowerSeries.C a}) ≃ₐ[A] A :=
+  (Ideal.quotientEquivAlgOfEq A (by simp)).trans <|
+    (Polynomial.isDistinguishedAt_X_sub_C ha).algEquivQuotient.symm.trans
+      (_root_.Polynomial.quotientSpanXSubCAlgEquiv a)
+
+/-- The isomorphism `A⟦X⟧ ⧸ (X - a) ≃ A` evaluates a power series at the root `a` of `X - a`,
+in the sense of `Polynomial.IsDistinguishedAt.aevalRoot`. -/
+@[simp]
+theorem PowerSeries.quotientSpanXSubCAlgEquiv_mk (ha : a ∈ I) (f : A⟦X⟧) :
+    PowerSeries.quotientSpanXSubCAlgEquiv ha (Ideal.Quotient.mk _ f) =
+      (Polynomial.isDistinguishedAt_X_sub_C ha).aevalRoot (s := a) (by simp) f := by
+  have hX : PowerSeries.quotientSpanXSubCAlgEquiv ha
+      (Ideal.Quotient.mk _ ((Polynomial.X : A[X]) : A⟦X⟧)) = a := by
+    rw [quotientSpanXSubCAlgEquiv, AlgEquiv.trans_apply, Ideal.quotientEquivAlgOfEq_mk,
+      AlgEquiv.trans_apply, ← (Polynomial.isDistinguishedAt_X_sub_C ha).algEquivQuotient_mk,
+      AlgEquiv.symm_apply_apply, _root_.Polynomial.quotientSpanXSubCAlgEquiv_mk, eval_X]
+  have h := (Polynomial.isDistinguishedAt_X_sub_C ha).eq_aevalRoot (s := a) (by simp)
+    (φ := (PowerSeries.quotientSpanXSubCAlgEquiv ha).toAlgHom.comp (Ideal.Quotient.mkₐ A _))
+    (by simpa using hX)
+  exact DFunLike.congr_fun h f
+
+/-- The inverse of `A⟦X⟧ ⧸ (X - a) ≃ A` is the algebra map. -/
+@[simp]
+theorem PowerSeries.quotientSpanXSubCAlgEquiv_symm_apply (ha : a ∈ I) (b : A) :
+    (PowerSeries.quotientSpanXSubCAlgEquiv ha).symm b = algebraMap A _ b := by
+  simpa using (PowerSeries.quotientSpanXSubCAlgEquiv ha).symm.commutes b
+
+end TauCeti

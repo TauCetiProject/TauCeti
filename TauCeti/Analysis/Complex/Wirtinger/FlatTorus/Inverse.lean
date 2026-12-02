@@ -71,7 +71,7 @@ derivatives in lattice coordinates.
 If the holonomy has infinite image, every power of the line and every pullback to a finite cover
 of the torus has nontrivial holonomy
 (`TauCeti.notMem_range_intCast_or_notMem_range_intCast_of_irrational`), on a lattice whose basis
-is again linearly independent (`TauCeti.im_conj_intCast_mul_add_mul_intCast_mul_add_ne_zero`), so
+is again linearly independent (`TauCeti.im_conj_ofReal_mul_add_mul_ofReal_mul_add_ne_zero`), so
 `∂bar` is invertible on all of them. These are the leading-order inverses in Taubes's construction
 of Seiberg–Witten solutions near a square-zero pseudoholomorphic torus whose normal line is flat
 with irrational holonomy, where the leading operator acts on the divisor bundle

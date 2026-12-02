@@ -72,8 +72,15 @@ glued from caps of `γ₁` and `γ₂` along `p` is gluing the transported caps 
 of pants `p.conjLoop P`, followed by the comparison `Path.conjLoopTransHom p γ₁ γ₂` of the
 conjugate of `γ₁ ⬝ γ₂` with the concatenation of the conjugates
 (`TauCeti.Floer.RawCap.transport_pantsGlue`, `TauCeti.Floer.SphericalCapClass.transport_pantsGlue`).
-This moves a seamed pair of pants along a path from the base point of its output, as when a
-cylinder is glued to its output end.
+This moves a seamed pair of pants along a path from the base point of its output. Gluing backwards
+the based homotopy of a free homotopy of loops `F` out of the output then shows that lifting a
+glued cap along `F` is gluing the caps transported along the seam of `F` along a composite pair of
+pants (`TauCeti.Floer.RawCap.transportAlong_pantsGlue`,
+`TauCeti.Floer.SphericalCapClass.transportAlong_pantsGlue`), as when a cylinder is glued to the
+output end. Conversely to `transport_trans`, transport along `p` and then along `q` is transport
+along `p.trans q` glued to the reverse reparametrization
+(`TauCeti.Floer.SphericalCapClass.transport_transport`), which turns the seams of the conjugated
+pair of pants into the concatenated seams.
 
 ## Main definitions
 
@@ -95,6 +102,8 @@ cylinder is glued to its output end.
   transport along a constant path only reparametrizes.
 * `TauCeti.Floer.RawCap.transport_trans`, `TauCeti.Floer.SphericalCapClass.transport_trans`:
   transport along a concatenated path is successive transport, up to a reparametrization.
+* `TauCeti.Floer.SphericalCapClass.transport_transport`: successive transport is transport along
+  the concatenated path, up to the reverse reparametrization.
 * `TauCeti.Floer.SphericalCapClass.transport_transportAlong`: transport along a free homotopy of
   loops and then along a path is transport along the concatenated seam.
 * `TauCeti.Floer.SphericalCapClass.transportAlong_vsub_transportAlong`: transport along a free
@@ -108,6 +117,9 @@ cylinder is glued to its output end.
   a fixed base point, transport is gluing backwards.
 * `TauCeti.Floer.RawCap.transport_pantsGlue`, `TauCeti.Floer.SphericalCapClass.transport_pantsGlue`:
   transport commutes with gluing along a pair of pants.
+* `TauCeti.Floer.RawCap.transportAlong_pantsGlue`,
+  `TauCeti.Floer.SphericalCapClass.transportAlong_pantsGlue`: transport along a free homotopy of
+  loops commutes with gluing along a pair of pants.
 
 ## References
 
@@ -398,6 +410,15 @@ theorem transport_trans {z : X} (p : Path x y) (q : Path y z) (qc : SphericalCap
   induction qc using induction_on with
   | h D => rw [transport_mk, transport_mk, transport_mk, glue_mk, RawCap.transport_trans]
 
+/-- **Transport along `p` and then along `q`** is transport along the concatenated path
+`p.trans q`, glued to the reverse of the reparametrization `Path.conjLoopTransPath p q γ`. -/
+theorem transport_transport {z : X} (p : Path x y) (q : Path y z) (qc : SphericalCapClass ω c γ) :
+    transport q (transport p qc) =
+      glue (Groupoid.inv (FundamentalGroupoid.fromPath
+        (Path.Homotopic.Quotient.mk (Path.conjLoopTransPath p q γ))))
+        (transport (p.trans q) qc) := by
+  rw [transport_trans, ← glue_comp, Groupoid.inv_comp, glue_id]
+
 /-- **Transport along the constant path** is gluing the reparametrization
 `Path.conjLoopReflPath γ` backwards. -/
 theorem transport_refl (q : SphericalCapClass ω c γ) :
@@ -546,6 +567,21 @@ theorem transport_pantsGlue (p : Path x y)
     (Path.map_pathHmul_comp_conjLoopTransHom p D₁ D₂)).trans (Category.assoc _ _ _)))).trans
     (congrArg (fun k => _ ≫ _ ≫ k) (Category.assoc _ _ _).symm)).trans (Category.assoc _ _ _).symm
 
+/-- **Transport along a free homotopy of loops commutes with gluing along a pair of pants.**
+Lifting the cap glued from caps `D₁` and `D₂` along a pair of pants `P : γ₀ ⟶ γ₁ ⬝ γ₂` along a
+free homotopy of loops `F` out of `γ₀` is gluing the caps transported along the seam of `F` along
+a composite pair of pants: the reverse of `F.conjLoopHom`, then `P` conjugated along the seam,
+then the comparison `Path.conjLoopTransHom` of the conjugate of `γ₁ ⬝ γ₂` with the concatenation
+of the conjugates. -/
+theorem transportAlong_pantsGlue {γ₀' : Ω X y}
+    (F : ContinuousMap.HomotopyWith (γ₀ : C(unitInterval, X)) γ₀' fun g => g 0 = g 1)
+    (P : (⟨γ₀⟩ : FundamentalGroupoid (Ω X x)) ⟶ ⟨γ₁.trans γ₂⟩) (D₁ : RawCap γ₁) (D₂ : RawCap γ₂) :
+    transportAlong F (pantsGlue P D₁ D₂) =
+      pantsGlue (inv F.conjLoopHom ≫ (FundamentalGroupoid.map F.basepointPath.conjLoop).map P ≫
+          F.basepointPath.conjLoopTransHom γ₁ γ₂)
+        (transport F.basepointPath D₁) (transport F.basepointPath D₂) := by
+  rw [transportAlong_def, transport_pantsGlue, comp_pantsGlue]
+
 end RawCap
 
 namespace SphericalCapClass
@@ -569,6 +605,18 @@ theorem transport_pantsGlue (p : Path x y)
   induction q₂ using induction_on with | h D₂ =>
   rw [pantsGlue_mk, transport_mk, transport_mk, transport_mk, pantsGlue_mk,
     RawCap.transport_pantsGlue]
+
+/-- **Transport along a free homotopy of loops commutes with gluing cap classes along a pair of
+pants**, as for raw caps (`TauCeti.Floer.RawCap.transportAlong_pantsGlue`). -/
+theorem transportAlong_pantsGlue {γ₀' : Ω X y}
+    (F : ContinuousMap.HomotopyWith (γ₀ : C(unitInterval, X)) γ₀' fun g => g 0 = g 1)
+    (P : (⟨γ₀⟩ : FundamentalGroupoid (Ω X x)) ⟶ ⟨γ₁.trans γ₂⟩) (q₁ : SphericalCapClass ω c γ₁)
+    (q₂ : SphericalCapClass ω c γ₂) :
+    transportAlong F (pantsGlue P q₁ q₂) =
+      pantsGlue (inv F.conjLoopHom ≫ (FundamentalGroupoid.map F.basepointPath.conjLoop).map P ≫
+          F.basepointPath.conjLoopTransHom γ₁ γ₂)
+        (transport F.basepointPath q₁) (transport F.basepointPath q₂) := by
+  rw [transportAlong_def, transport_pantsGlue, glue_pantsGlue]
 
 end SphericalCapClass
 

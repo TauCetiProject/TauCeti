@@ -124,11 +124,18 @@ theorem coe_toSchwartzMapCLM (f : 𝓓_{K}(E, F)) : ⇑(toSchwartzMapCLM 𝕜 f)
 /-- **Quantitative inclusion of test functions in Schwartz space.** On smooth functions supported
 in `K ⊆ closedBall 0 R`, the Schwartz seminorm of orders `k` and `l` is at most `R ^ k` times the
 sup norm of the `l`-th derivative. -/
-theorem seminorm_toSchwartzMapCLM_le {R : ℝ} (hR : 0 ≤ R) (hKR : ∀ x ∈ K, ‖x‖ ≤ R) (k l : ℕ)
+theorem seminorm_toSchwartzMapCLM_le {R : ℝ} (hKR : ∀ x ∈ K, ‖x‖ ≤ R) (k l : ℕ)
     (f : 𝓓_{K}(E, F)) :
-    SchwartzMap.seminorm 𝕜 k l (toSchwartzMapCLM 𝕜 f) ≤ R ^ k * N[𝕜]_{K, l} f :=
-  -- `toSchwartzMapCLM 𝕜 f` is `HasCompactSupport.toSchwartzMap` applied to `f` by definition.
-  seminorm_toSchwartzMap_le hR hKR k l f
+    SchwartzMap.seminorm 𝕜 k l (toSchwartzMapCLM 𝕜 f) ≤ R ^ k * N[𝕜]_{K, l} f := by
+  by_cases hK : ∃ x, x ∈ K
+  · obtain ⟨x, hx⟩ := hK
+    -- `toSchwartzMapCLM 𝕜 f` is `HasCompactSupport.toSchwartzMap` applied to `f` by definition.
+    exact seminorm_toSchwartzMap_le ((norm_nonneg x).trans (hKR x hx)) hKR k l f
+  · -- If `K` is empty, every `f` vanishes.
+    have hf : f = 0 := by
+      ext x
+      exact f.zero_on_compl fun hx ↦ hK ⟨x, hx⟩
+    simp [hf]
 
 end ContDiffMapSupportedIn
 

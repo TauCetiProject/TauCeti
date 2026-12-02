@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.GroupAction.Primitive
 public import TauCeti.GroupTheory.GroupAction.FixingSubgroup
+import TauCeti.GroupTheory.GroupAction.Centralizer
 import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.GroupTheory.GroupAction.Transitive
 
@@ -56,6 +57,8 @@ plus one divides the degree.
 * `TauCeti.MulAction.fixedPoints_stabilizer_eq_singleton`: a nontrivial point stabilizer in a
   faithful primitive action fixes exactly its base point.
 * `TauCeti.MulAction.exists_mem_stabilizer_smul_ne`: such a stabilizer moves every other point.
+* `Subgroup.centralizer_eq_bot_of_isPreprimitive_of_not_isCancelSMul`: in a group acting
+  faithfully, a primitive subgroup that does not act freely has trivial centralizer.
 * `TauCeti.MulAction.eq_of_normal_of_le_of_stabilizer_eq_bot`,
   `TauCeti.MulAction.eq_top_of_characteristic_of_stabilizer_eq_bot`: in a quasi-primitive action,
   a subgroup acting regularly contains no nontrivial normal subgroup of the whole group other
@@ -380,5 +383,21 @@ theorem natCard_orbit_stabilizer_dvd_natCard_stabilizer_of_normal [Finite X] {x 
     exact (Nat.card_congr (Subgroup.subgroupOfEquivOfLe inf_le_right).toEquiv).trans
       (Nat.card_congr (Subgroup.subgroupOfEquivOfLe inf_le_left).toEquiv).symm
   exact hcard ▸ natCard_dvd_natCard_of_isPretransitive (N.subgroupOf (stabilizer G x))
+
+omit [IsPreprimitive G X] in
+/-- In a group acting faithfully, a subgroup that acts primitively and not freely has trivial
+centralizer: an element of the centralizer preserves the fixed-point set of a nontrivial point
+stabilizer of the subgroup, which is one point, and the centralizer acts freely. -/
+theorem _root_.Subgroup.centralizer_eq_bot_of_isPreprimitive_of_not_isCancelSMul (K : Subgroup G)
+    [IsPreprimitive K X] (hK : ¬ IsCancelSMul K X) : Subgroup.centralizer (K : Set G) = ⊥ := by
+  rw [isCancelSMul_iff_stabilizer_eq_bot, not_forall] at hK
+  obtain ⟨a, ha⟩ := hK
+  refine (Subgroup.eq_bot_iff_forall _).mpr fun c hc ↦ ?_
+  have hfix : (⟨c, hc⟩ : Subgroup.centralizer (K : Set G)) • a ∈ fixedPoints (stabilizer K a) X :=
+    mem_fixedPoints.mpr fun g ↦ by
+      rw [Subgroup.smul_def g]
+      exact mem_stabilizer_iff.mp ((stabilizer_smul_eq_right _ a).ge g.property)
+  rw [fixedPoints_stabilizer_eq_singleton a ha, Set.mem_singleton_iff] at hfix
+  exact congrArg Subtype.val (isCancelSMul_iff_eq_one_of_smul_eq.mp inferInstance ⟨c, hc⟩ a hfix)
 
 end TauCeti.MulAction

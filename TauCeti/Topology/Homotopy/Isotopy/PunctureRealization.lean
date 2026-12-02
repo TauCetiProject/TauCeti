@@ -60,22 +60,12 @@ theorem punctureMappingClassPerm_surjective (hdim : 1 < Module.rank ℝ E) (hP :
     Function.Surjective (punctureMappingClassPerm hP hloc) := by
   intro σ
   obtain ⟨Φ, -, -, hΦ, -⟩ := exists_ambientIsotopy_final_eq_perm (E := E) hdim hP σ
-  have hmem : Φ.finalHomeomorph ∈ homeomorphPreservingSet P := by
-    rw [mem_homeomorphPreservingSet]
-    ext x
-    constructor
-    · rintro ⟨p, hp, rfl⟩
-      rw [AmbientIsotopy.finalHomeomorph_apply, hΦ ⟨p, hp⟩]
-      exact (σ ⟨p, hp⟩).property
-    · intro hx
-      refine ⟨σ.symm ⟨x, hx⟩, (σ.symm ⟨x, hx⟩).property, ?_⟩
-      rw [AmbientIsotopy.finalHomeomorph_apply, hΦ, Equiv.apply_symm_apply]
-  let e : homeomorphPreservingSet P := ⟨Φ.finalHomeomorph, hmem⟩
+  have hf (p : P) : Φ.finalHomeomorph p = σ p := (Φ.finalHomeomorph_apply p).trans (hΦ p)
+  let e : homeomorphPreservingSet P :=
+    ⟨Φ.finalHomeomorph, mem_homeomorphPreservingSet_of_apply_eq hf⟩
   refine ⟨QuotientGroup.mk (restrictComplHomeomorph P e), ?_⟩
   rw [punctureMappingClassPerm_mk, puncturePerm_restrictComplHomeomorph]
-  ext p
-  rw [coe_markedSetPerm_apply, ← hΦ p]
-  exact AmbientIsotopy.finalHomeomorph_apply Φ p
+  exact markedSetPerm_eq_of_apply_eq hf
 
 /-- **The pure mapping classes have index `(#P)!`.** For a compact connected Hausdorff topological
 manifold of real dimension greater than one, the kernel of the permutation action of the ambient

@@ -14,6 +14,8 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Support
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
+import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import TauCeti.Geometry.Manifold.Riemannian.Basic
 
 /-!
 # Pointwise inner products of sections of Riemannian bundles
@@ -51,10 +53,14 @@ supported smooth functions `φ` shows that the continuous function `⟪u, u⟫` 
   has compact support, is integrable; `ContMDiff.integrable_inner_bundle` is its form for sections
   given as functions; `ContMDiffSection.integrable_complexInnerSection` is its form for the complex
   pairing.
+* `ContMDiffSection.re_integral_complexInnerSection`: the real part of `∫ ⟪s, r⟫_ℂ dμ` is
+  `∫ ⟪s, r⟫ dμ`.
 * `ContMDiffSection.eq_zero_of_integral_inner_self_eq_zero`: a compactly supported section with
   `∫ ‖s‖² dμ = 0` vanishes.
 * `ContMDiffSection.eq_zero_of_forall_integral_inner_eq_zero`: the fundamental lemma for sections,
   a smooth section pairing to zero with every compactly supported smooth section vanishes.
+* `ContMDiffSection.eq_zero_of_integral_complexInnerSection_self_eq_zero`: a compactly supported
+  section `s` with `∫ ⟪s, s⟫_ℂ dμ = 0` vanishes, for a measure positive on nonempty open sets.
 * `ContMDiffSection.sum_complexInnerSection_smul_eq`: the expansion `u = ∑ₖ ⟪s k, u⟫_ℂ • s k` of a
   section in a Parseval frame.
 -/
@@ -240,6 +246,28 @@ theorem integrable_complexInnerSection [MeasurableSpace M] [OpensMeasurableSpace
   · exact .intro' h s.isClosed_tsupport fun x hx ↦ by
       simp [Module.Dual.extendRCLike_apply, s.eq_zero_of_notMem_tsupport hx]
   · exact .intro' h r.isClosed_tsupport fun x hx ↦ by simp [r.eq_zero_of_notMem_tsupport hx]
+
+/-- The real part of the integral of the complex pairing `⟪s, r⟫_ℂ`
+(`ContMDiffSection.complexInnerSection`) of two sections, one of which has compact support, is
+the integral `∫ ⟪s x, r x⟫ dμ` of the real inner products. -/
+theorem re_integral_complexInnerSection [MeasurableSpace M] [OpensMeasurableSpace M]
+    {μ : Measure M} [IsFiniteMeasureOnCompacts μ] {s r : Cₛ^n⟮I; F, V⟯}
+    (h : IsCompact s.tsupport ∨ IsCompact r.tsupport) :
+    (∫ x, complexInnerSection s r x ∂μ).re = ∫ x, ⟪s x, r x⟫ ∂μ := by
+  rw [← RCLike.re_to_complex, ← integral_re (integrable_complexInnerSection h)]
+  simp [TauCeti.extendRCLike_innerₗ_apply]
+
+/-- A compactly supported section `s` with `∫ ⟪s, s⟫_ℂ dμ = 0` for the complex pairing
+(`ContMDiffSection.complexInnerSection`), for a measure that is finite on compact sets and positive
+on nonempty open sets, vanishes. -/
+theorem eq_zero_of_integral_complexInnerSection_self_eq_zero [MeasurableSpace M]
+    [OpensMeasurableSpace M] {μ : Measure M} [IsFiniteMeasureOnCompacts μ] [μ.IsOpenPosMeasure]
+    {s : Cₛ^n⟮I; F, V⟯} (hs : IsCompact s.tsupport)
+    (h : ∫ x, complexInnerSection s s x ∂μ = 0) : s = 0 := by
+  have : IsContinuousRiemannianBundle F V :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := n)
+  exact eq_zero_of_integral_inner_self_eq_zero (μ := μ) hs
+    (by rw [← re_integral_complexInnerSection (.inl hs), h, Complex.zero_re])
 
 /-- **Expansion of sections in a Parseval frame.** If sections `s k` satisfy
 `y = ∑ₖ ⟪s k x, y⟫_ℂ • s k x` for every vector `y` of every fibre, then every section `u` is the

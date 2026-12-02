@@ -74,21 +74,23 @@ theorem eventually_two_mul_primeCountAP_sqrt_le_of_relative_error {δ : ℝ} (h�
 
 /-- The prime count on `(√U, U]` retains the depletion factor of the exceptional main term
 when the lower estimate at `U` and the upper estimate at `√U` have relative error at most
-`1/5`. The cutoff is uniform over `β ∈ [δ, 1]` for any fixed `δ > 0`. Use `c = 0` for an
-estimate without an exceptional term, with any such `β`. -/
+`1/5`. A nonpositive exceptional coefficient causes no depletion. The cutoff is uniform
+over `β ∈ [δ, 1]` for any fixed `δ > 0`. Use `c = 0` without an exceptional term. -/
 theorem eventually_le_card_primeCountAP_window_of_relative_error {δ : ℝ} (hδ : 0 < δ) :
     ∀ᶠ U : ℝ in atTop, ∀ (q : ℕ) (a : ZMod q), ∀ β ∈ Set.Icc δ 1, ∀ c ≤ 1,
       let E := fun x : ℝ ↦ (logIntegral x - c * logIntegral (x ^ β)) / (q.totient : ℝ)
       E U - E U / 5 ≤ (primeCountAP q a U : ℝ) →
       (primeCountAP q a √U : ℝ) ≤ E √U + E √U / 5 →
-      U * min 1 ((1 - β) * log U) / (4 * log U * (q.totient : ℝ)) ≤
+      (if 0 < c then min 1 ((1 - β) * log U) else 1) * U / (4 * log U * (q.totient : ℝ)) ≤
         (#{p ∈ Nat.primesLE ⌊U⌋₊ \ Nat.primesLE ⌊√U⌋₊ | ((p : ℕ) : ZMod q) = a} : ℝ) := by
-  filter_upwards [eventually_ge_atTop (2 : ℝ), (tendsto_rpow_atTop hδ).eventually_ge_atTop 2,
+  filter_upwards [eventually_ge_atTop (4 : ℝ), (tendsto_rpow_atTop hδ).eventually_ge_atTop 2,
     eventually_half_mainTerm_le_primeCountAP_sub_sqrt hδ]
     with U hU hUδ hbound q a β hβ c hc E hhi hlo
   have hU₁ : 1 < U := by linarith
   have hUβ : 2 ≤ U ^ β := hUδ.trans (rpow_le_rpow_of_exponent_le hU₁.le hβ.1)
-  have hmain := mul_min_one_le_logIntegral_sub_mul_logIntegral_rpow hU₁ hβ.2 hUβ hc
+  have hμ : 0 ≤ if 0 < c then min 1 ((1 - β) * log U) else 1 := by
+    split_ifs <;> positivity [sub_nonneg.mpr hβ.2, log_nonneg hU₁.le]
+  have hmain := ite_mul_div_le_logIntegral_sub_mul_logIntegral_rpow hU hUβ hc hμ
   have hscaled := div_le_div_of_nonneg_right
     (div_le_div_of_nonneg_right hmain (Nat.cast_nonneg q.totient)) (by norm_num : (0 : ℝ) ≤ 2)
   rw [card_filter_primesLE_sdiff_eq_primeCountAP_sub q a

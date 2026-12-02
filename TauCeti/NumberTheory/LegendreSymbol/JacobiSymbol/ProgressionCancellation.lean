@@ -143,7 +143,7 @@ theorem eventually_abs_sum_primesLE_sdiff_filter_jacobiSym_le_of_relative_error 
     by_cases hv : v = 0
     · simp [hv]
     have hsize := hcount m a γ hγ w hw hhi hlo
-    rw [min_eq_left (hnd hsurvives hv), mul_one] at hsize
+    rw [min_eq_left (hnd hsurvives hv), ite_self, one_mul] at hsize
     rw [← mul_sub, abs_mul]
     calc
       _ ≤ (|v| * (6 * U ^ (β - 1) * (U / log U))) / (m.totient : ℝ) :=

@@ -89,6 +89,8 @@ of `L`.
   viewed as a nonzero scalar of the fraction field, multiplies every submodule as `𝔪` does.
 * `Submodule.exists_smul_eq_zpow_smul`: over a discrete valuation ring, every nonzero scalar of
   the fraction field translates submodules as a power of a uniformizer does.
+* `Submodule.zpow_smul_eq_zpow_smul_of_irreducible`: over a discrete valuation ring, the integral
+  powers of any two uniformizers translate submodules in the same way.
 * `Submodule.smul_eq_self_of_maximalIdeal_smul_lt`: a homothety placing a submodule `M` between
   `𝔪 N` and `N` strictly between them fixes `M`.
 * `Submodule.IsFullLattice.of_maximalIdeal_smul_le`: over a discrete valuation ring, a submodule
@@ -959,6 +961,21 @@ theorem _root_.Submodule.exists_smul_eq_zpow_smul {ϖ : R} (hϖ : Irreducible ϖ
   rw [hau, mul_smul]
   exact (Submodule.units_smul_eq_smul_of_val_eq (c := (u : R)) rfl _).trans
     (Submodule.smul_eq_self_of_isUnit u.isUnit)
+
+omit [IsFractionRing R K] in
+/-- On submodules over a discrete valuation ring, the integral powers of two uniformizers, viewed
+as nonzero scalars of `K`, act in the same way, since the uniformizers differ by a unit. -/
+theorem _root_.Submodule.zpow_smul_eq_zpow_smul_of_irreducible {ϖ ϖ' : R} (hϖ : Irreducible ϖ)
+    (hϖ' : Irreducible ϖ') {π π' : Kˣ} (hπ : (π : K) = algebraMap R K ϖ)
+    (hπ' : (π' : K) = algebraMap R K ϖ') (n : ℤ) (N : Submodule R V') :
+    π' ^ n • N = π ^ n • N := by
+  obtain ⟨u, hu⟩ := IsDiscreteValuationRing.associated_of_irreducible R hϖ hϖ'
+  have hπu : π' = Units.map (algebraMap R K).toMonoidHom u * π := by
+    ext
+    simp [hπ, hπ', ← hu, mul_comm]
+  rw [hπu, mul_zpow, mul_smul, ← map_zpow]
+  exact (Submodule.units_smul_eq_smul_of_val_eq (c := ((u ^ n : Rˣ) : R)) rfl _).trans
+    (Submodule.smul_eq_self_of_isUnit (u ^ n).isUnit)
 
 /-- **Rigidity of the submodules between `𝔪 N` and `N`.** Over a discrete valuation ring with
 maximal ideal `𝔪`, if `M` lies between `𝔪 N` and `N`, a homothety which places `M` strictly

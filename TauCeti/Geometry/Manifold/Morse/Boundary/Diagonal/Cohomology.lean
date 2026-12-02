@@ -93,6 +93,9 @@ first leaf agree.
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTriple.morseCohomologyCupProduct_homologyπ`: the cup
   product of the classes of two cocycles is the class of their cup product.
 * In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTriple`,
+  `morseCohomologyCupProduct_eq_zero_of_finrank_lt`: the cup product vanishes in degrees above the
+  dimension.
+* In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTriple`,
   `morseCochainCupProduct_morseCochainUnit_left` and `_right`: the unit laws for the cup product of
   cochains, and `morseCohomologyCupProduct_morseCohomologyUnit_left` and `_right`: the unit laws on
   cohomology.
@@ -333,6 +336,17 @@ theorem morseCohomologyCupProduct_homologyπ {i j n : ℕ} (hn : i + j = n)
             h.morseCochainComplex_d_morseCochainCupProduct h₀ h₁ h₂ hf₀ hf₁ hf₂ hn a b)
           i j n hn a b) :=
   CochainComplex.moduleCatHomologyMap₂_homologyπ _ _ i j n hn a b
+
+/-- **The cup product vanishes above the dimension.** For `i + j = n` with `n` greater than the
+dimension of `M`, the Morse cup product of classes of degrees `i` and `j` is zero, since the Morse
+cohomology of degree `n` vanishes. -/
+theorem morseCohomologyCupProduct_eq_zero_of_finrank_lt {i j n : ℕ} (hn : i + j = n)
+    (hlt : Module.finrank ℝ E < n) (x : (h₁.morseCochainComplex hf₁).homology i)
+    (y : (h₂.morseCochainComplex hf₂).homology j) :
+    h.morseCohomologyCupProduct h₀ h₁ h₂ hf₀ hf₁ hf₂ i j n hn x y = 0 :=
+  have := ModuleCat.subsingleton_of_isZero
+    (h₀.isZero_homology_morseCochainComplex_of_finrank_lt hf₀ hlt)
+  Subsingleton.elim _ _
 
 /-! ### The unit laws -/
 

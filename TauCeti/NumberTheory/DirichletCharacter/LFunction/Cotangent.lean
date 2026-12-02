@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent
+public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Basic
 public import TauCeti.NumberTheory.LSeries.BoundaryConvergence.DirichletEulerProduct
 import Mathlib.Topology.Algebra.InfiniteSum.ConditionalInt
 import TauCeti.Data.ZMod.Count

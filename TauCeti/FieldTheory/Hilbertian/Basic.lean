@@ -8,7 +8,9 @@ module
 public import Mathlib.FieldTheory.IsSepClosed
 public import TauCeti.FieldTheory.RatFunc.Specialization
 import Mathlib.FieldTheory.KummerPolynomial
+import Mathlib.FieldTheory.PrimitiveElement
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.XPowSubCX
+import TauCeti.FieldTheory.Minpoly.DegreeBound
 
 /-!
 # Hilbert sets and Hilbertian fields
@@ -52,6 +54,8 @@ is not Hilbertian.
 * `TauCeti.isHilbertian_iff_forall_infinite_hilbertSet`: a field is Hilbertian exactly when every
   admissible family has an infinite Hilbert set; in particular a Hilbertian field is infinite
   (`TauCeti.IsHilbertian.infinite`).
+* `TauCeti.IsHilbertian.of_finite_extension`: finite extensions of characteristic-zero
+  Hilbertian fields are Hilbertian.
 * `TauCeti.isHilbertian_iff_of_charZero`: in characteristic zero the separability condition is
   automatic.
 * `TauCeti.IsHilbertian.infinite_setOf_forall_pow_ne` and
@@ -206,6 +210,45 @@ theorem isHilbertian_iff_of_charZero [CharZero K] : IsHilbertian K ↔
   ⟨fun hK s hs ↦ hK s fun p hp ↦ ⟨hs p hp, (hs p hp).separable⟩,
     fun hK s hs ↦ hK s fun p hp ↦ (hs p hp).1⟩
 
+open scoped _root_.RatFunc
+attribute [local instance] Polynomial.algebra
+
+section FiniteExtension
+
+variable {L : Type*} [Field L] [Algebra K L] [FiniteDimensional K L]
+
+/-- For irreducible `p` over `L(T)`, there are an irreducible `g` over `K(T)` of degree
+`[L : K] * p.natDegree` and polynomials `b` and `q` over `L(T)` such that
+`(g.map _).comp b = p * q`. -/
+private theorem exists_irreducible_natDegree_eq_finrank_mul_dvd_map_comp [CharZero K]
+    {p : (RatFunc L)[X]} (hp : Irreducible p) :
+    ∃ (g : (RatFunc K)[X]) (b q : (RatFunc L)[X]), Irreducible g ∧
+      g.natDegree = Module.finrank K L * p.natDegree ∧
+      (g.map (algebraMap (RatFunc K) (RatFunc L))).comp b = p * q := by
+  have : Fact (Irreducible p) := ⟨hp⟩
+  let E := AdjoinRoot p
+  have : FiniteDimensional (RatFunc L) E := (AdjoinRoot.powerBasis hp.ne_zero).finite
+  have : FiniteDimensional (RatFunc K) (RatFunc L) :=
+    Module.finite_of_finrank_pos (RatFunc.finrank_ratFunc_ratFunc K L ▸ Module.finrank_pos)
+  have : FiniteDimensional (RatFunc K) E := FiniteDimensional.trans (RatFunc K) (RatFunc L) E
+  obtain ⟨a, ha⟩ := Field.exists_primitive_element (RatFunc K) E
+  obtain ⟨b, hb⟩ := AdjoinRoot.mk_surjective a
+  have haint : IsIntegral (RatFunc K) a := IsIntegral.of_finite _ _
+  have hprank : Module.finrank (RatFunc L) E = p.natDegree := finrank_quotient_span_eq_natDegree
+  have hgen : (minpoly (RatFunc K) a).natDegree = Module.finrank (RatFunc K) E := by
+    rw [← IntermediateField.adjoin.finrank haint, ha, IntermediateField.finrank_top']
+  have hdeg : (minpoly (RatFunc K) a).natDegree = Module.finrank K L * p.natDegree := by
+    rw [hgen, ← Module.finrank_mul_finrank (RatFunc K) (RatFunc L) E,
+      RatFunc.finrank_ratFunc_ratFunc, hprank]
+  have hz : AdjoinRoot.mk p (((minpoly (RatFunc K) a).map
+      (algebraMap (RatFunc K) (RatFunc L))).comp b) = 0 := by
+    rw [← AdjoinRoot.aeval_eq, aeval_comp, aeval_map_algebraMap, AdjoinRoot.aeval_eq, hb]
+    exact minpoly.aeval _ _
+  obtain ⟨q, hq⟩ := AdjoinRoot.mk_eq_zero.mp hz
+  exact ⟨_, b, q, minpoly.irreducible haint, hdeg, hq⟩
+
+end FiniteExtension
+
 namespace IsHilbertian
 
 /-- **Finite avoidance and guards.** Over a Hilbertian field, every finite family of irreducible
@@ -256,6 +299,58 @@ theorem infinite_setOf_forall_pow_ne (hK : IsHilbertian K) {n : ℕ} (hn : n ≠
     (by simpa using ⟨irreducible_X_pow_sub_C_X K n, hsep⟩)).mono fun t ht ↦ ?_
   rw [Finset.coe_singleton, mem_hilbertSet_singleton_X_pow_sub_C_X_iff] at ht
   exact pow_ne_of_irreducible_X_pow_sub_C ht dvd_rfl hn
+
+/-- A finite extension `L/K` of a characteristic-zero Hilbertian field is Hilbertian.
+See Serre, *Topics in Galois Theory*, §3.2.1. -/
+theorem of_finite_extension (hK : IsHilbertian K) [CharZero K]
+    (L : Type*) [Field L] [Algebra K L] [FiniteDimensional K L] : IsHilbertian L := by
+  classical
+  intro s hs
+  have hex (p : s) :=
+    exists_irreducible_natDegree_eq_finrank_mul_dvd_map_comp (K := K) (hs p p.property).1
+  choose g b q hg hdeg he using hex
+  let f := algebraMap K L
+  let G (p : s) := (g p).map (algebraMap (RatFunc K) (RatFunc L))
+  let B (r : (RatFunc L)[X]) : Set L :=
+    {u | (∃ n, (r.coeff n).denom.eval u = 0) ∨ (specialize u r).natDegree ≠ r.natDegree}
+  have hB (r : (RatFunc L)[X]) : (f ⁻¹' B r).Finite :=
+    (finite_setOf_exists_eval_denom_coeff_eq_zero_or_natDegree_ne r).preimage f.injective.injOn
+  let family (p : s) : Finset (RatFunc L)[X] := {↑p, G p, b p, q p}
+  let A : Set K := ⋃ p : s, ⋃ r ∈ family p, f ⁻¹' B r
+  have hA : A.Finite := Set.finite_iUnion fun p ↦
+    (family p).finite_toSet.biUnion fun r _ ↦ hB r
+  let S := s.attach.image g
+  have hS (r : (RatFunc K)[X]) (hr : r ∈ S) : Irreducible r ∧ r.Separable := by
+    obtain ⟨p, _, rfl⟩ := Finset.mem_image.mp hr
+    exact ⟨hg p, (hg p).separable⟩
+  obtain ⟨t, htA, _, htS⟩ := hK.exists_notMem_eval_ne_zero_mem_hilbertSet hS one_ne_zero hA
+  refine ⟨f t, mem_hilbertSet.mpr fun p hp ↦ ?_⟩
+  let i : s := ⟨p, hp⟩
+  have hi : g i ∈ S := Finset.mem_image.mpr ⟨i, Finset.mem_attach s i, rfl⟩
+  obtain ⟨_, htd, hti⟩ := mem_hilbertSet.mp htS _ hi
+  have htB (r : (RatFunc L)[X]) (hr : r ∈ family i) :
+      (∀ n, (r.coeff n).denom.eval (f t) ≠ 0) ∧ (specialize (f t) r).natDegree = r.natDegree := by
+    have h : f t ∉ B r := fun ht ↦ htA (Set.mem_iUnion.mpr
+      ⟨i, Set.mem_iUnion₂_of_mem hr (Set.mem_preimage.mpr ht)⟩)
+    simpa only [B, Set.mem_ofPred_eq, not_or, not_exists, not_not] using h
+  have htp := htB p (by simp [family, i])
+  have htG := htB (G i) (by simp [family])
+  have htb := htB (b i) (by simp [family])
+  have htq := htB (q i) (by simp [family])
+  have hpdeg : 0 < (specialize (f t) p).natDegree := htp.2.symm ▸ (hs p hp).1.natDegree_pos
+  have htd' : (specialize t (g i)).natDegree = Module.finrank K L * p.natDegree :=
+    htd.trans (hdeg i)
+  refine ⟨htp.1, htp.2, ?_⟩
+  refine irreducible_of_dvd_map_comp_of_finrank_mul_natDegree_sub_one_lt
+    (b := specialize (f t) (b i)) hpdeg hti ?_ ?_
+  · rw [htd', ← htp.2]
+    exact Nat.mul_lt_mul_of_pos_left (Nat.sub_lt hpdeg Nat.one_pos) Module.finrank_pos
+  · have hcomp : (G i).comp (b i) = p * q i := he i
+    have hdiv : specialize (f t) p ∣
+        (specialize (f t) (G i)).comp (specialize (f t) (b i)) := by
+      refine ⟨specialize (f t) (q i), ?_⟩
+      rw [← specialize_comp htG.1 htb.1, hcomp, specialize_mul htp.1 htq.1]
+    simpa only [G, f, specialize_map_ratFunc] using hdiv
 
 end IsHilbertian
 

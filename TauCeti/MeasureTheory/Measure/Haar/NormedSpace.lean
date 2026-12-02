@@ -68,6 +68,8 @@ gives a set of measure one.
   nontrivial space.
 * `MeasureTheory.Measure.addHaar_real_ball_div_addHaar_real_ball`: the ratio of the real measures
   of two balls is the ratio of their radii raised to the dimension.
+* `MeasureTheory.Measure.addHaar_ball_two_mul`: doubling the radius of a ball multiplies its
+  measure by `2ⁿ` in dimension `n`.
 * `MeasureTheory.Measure.setAverage_ball_le_div_pow_mul_setAverage_ball`,
   `MeasureTheory.Measure.rpow_setAverage_ball_le_div_pow_rpow_mul`: the average of a nonnegative
   function over a ball `B(x, r) ⊆ B(y, s)` is at most `(s / r)ⁿ` times its average over `B(y, s)`,
@@ -222,6 +224,15 @@ theorem addHaar_real_ball_div_addHaar_real_ball
     mu.real (ball y s) / mu.real (ball x r) = (s / r) ^ finrank ℝ E := by
   rw [mu.addHaar_real_ball_of_pos y hs, mu.addHaar_real_ball_of_pos x hr,
     mul_div_mul_right _ _ (Metric.measureReal_ball_pos mu 0 one_pos).ne', div_pow]
+
+/-- Doubling the radius of a ball multiplies its measure by `2ⁿ`, in dimension `n`:
+`μ (B(x, 2r)) = 2ⁿ μ (B(x, r))`, for every radius `r`. -/
+theorem addHaar_ball_two_mul
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E] (mu : Measure E) [mu.IsAddHaarMeasure] (x : E) (r : ℝ) :
+    mu (ball x (2 * r)) = 2 ^ finrank ℝ E * mu (ball x r) := by
+  rw [mu.addHaar_ball_mul_of_pos x two_pos, mu.addHaar_ball_center x,
+    ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat]
 
 /-- The average of a nonnegative function over a ball `B(x, r)` contained in a ball `B(y, s)` is at
 most `(s / r)ⁿ` times its average over `B(y, s)`, in dimension `n`. -/

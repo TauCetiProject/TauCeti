@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Inhomogeneous.Basic
+import TauCeti.Topology.Algebra.Monoid
 
 /-!
 # Continuous inhomogeneous cochains compute continuous cohomology

@@ -63,6 +63,8 @@ induced by `A⁻¹` (`TauCeti.pontryaginThomSphereMap_comp_prodUnitsHomeomorph_c
 * `TauCeti.IsFramedTube.comp_prodMap_const`: the fibre of a framed tube over an isolated point of
   its core is a framed tube around that point, and near that point the two collapses agree
   (`TauCeti.IsFramedTube.pontryaginThomCollapse_eventuallyEq_comp_prodMap_const`).
+* `Topology.IsOpenEmbedding.isFramedTube_prodMap`: an open embedding `e : V → F` gives the product
+  tube `(x, v) ↦ (x, e v)` around the slice `S × {e 0}` of `S × F`.
 * `TauCeti.isLocalHomeomorphOn_pontryaginThomCollapse_comp`: the collapse along a map
   is a local homeomorphism where the normal coordinate of the map is.
 * `TauCeti.pontryaginThomCollapseMap`: the collapse as a continuous map.
@@ -214,6 +216,14 @@ theorem pontryaginThomCollapse_eventuallyEq_comp_prodMap_const (h : IsFramedTube
   obtain ⟨⟨u, v⟩, rfl⟩ := hm
   rw [pontryaginThomCollapse_apply hs'.isOpenEmbedding.injective, comp_apply, Prod.map_apply,
     pontryaginThomCollapse_apply h.isOpenEmbedding.injective, id]
+
+omit [TopologicalSpace M] in
+/-- **The product tube.** An open embedding `e : V → F` gives the framed tube
+`(x, v) ↦ (x, e v)` of `S × F` around the slice `S × {e 0}`, with the framing read off `e`. -/
+theorem _root_.Topology.IsOpenEmbedding.isFramedTube_prodMap {F : Type*} [TopologicalSpace F]
+    {e : V → F} (he : IsOpenEmbedding e) :
+    IsFramedTube (fun x : S ↦ (x, e 0)) (Prod.map id e) :=
+  ⟨IsOpenEmbedding.id.prodMap he, fun _ ↦ rfl⟩
 
 /-- A map of the ambient spaces carrying the tube `τ'` to the tube `τ` fibrewise carries the core
 of `τ'` into the core of `τ`. -/

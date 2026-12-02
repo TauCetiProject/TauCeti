@@ -7,7 +7,10 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Inflation.Procyclic
 public import TauCeti.NumberTheory.Padics.IntegerQuotient
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Inflation.Cyclic
+import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.Localization.FractionRing
+import TauCeti.RingTheory.MatlisDuality.PrincipalIdealRing
 
 /-!
 # Restriction for a twisted p-adic quotient
@@ -22,6 +25,10 @@ In a cyclotomic tower this is the local vanishing test for the split condition o
 Tate twist. It applies with `G` a decomposition group at a prime above `p` and `N` its
 intersection with the Galois group over the top of the tower, using the corresponding power
 of the cyclotomic character for `χ`.
+
+If instead `χ` is nontrivial on `N` and the quotient is cyclic, the fixed coefficients form a
+cyclic additive group: they lie in the torsion subgroup killed by `χ n - 1` for any `n ∈ N`
+with `χ n ≠ 1`. Inflation–restriction then bounds the kernel by the index of `N`.
 -/
 
 public section
@@ -50,5 +57,39 @@ theorem explicitRes1_padicQuotient_injective [IsTopologicalGroup G] (χ : G →�
   simpa only [AddSubgroup.coe_sub, coe_quotient_smul_fixedPoints_addSubgroup,
     coe_smul_fixedPoints_addSubgroup, PadicQuotientTwist.val_sub, PadicQuotientTwist.val_smul,
     sub_smul, one_smul] using hq
+
+/-- The fixed subgroup of `ℚ_p/ℤ_p` twisted by `χ` is cyclic if one element of `N` has
+nontrivial character value. -/
+theorem isAddCyclic_fixedPoints_padicQuotient (χ : G →ₜ* ℤ_[p]ˣ) (N : Subgroup G)
+    (hχ : ∃ n : N, χ n ≠ 1) : IsAddCyclic (FixedPoints.addSubgroup N (PadicQuotientTwist χ)) := by
+  obtain ⟨n, hn⟩ := hχ
+  let a := (χ n : ℤ_[p]) - 1
+  have ha : a ≠ 0 := sub_ne_zero.mpr fun h ↦ hn (Units.ext h)
+  let := PadicInt.isAddCyclic_quotient_span ha
+  -- The `a`-torsion of `ℚ_p/ℤ_p` is `ℤ_p/(a)`, by division by `a`.
+  have : IsAddCyclic (Submodule.torsionBy ℤ_[p] (ℚ_[p] ⧸ (1 : Submodule ℤ_[p] ℚ_[p])) a) := by
+    rw [Submodule.one_eq_range, ← Submodule.torsionBySet_span_singleton_eq]
+    exact isAddCyclic_of_surjective (quotientEquivTorsionBySet (K := ℚ_[p]) ha).toAddMonoidHom
+      (quotientEquivTorsionBySet ha).surjective
+  let f := (PadicQuotientTwist.equiv χ).toAddMonoidHom.comp
+    (FixedPoints.addSubgroup N (PadicQuotientTwist χ)).subtype
+  have hf (x : FixedPoints.addSubgroup N (PadicQuotientTwist χ)) :
+      f x ∈ Submodule.torsionBy ℤ_[p] (ℚ_[p] ⧸ (1 : Submodule ℤ_[p] ℚ_[p])) a := by
+    have h := congrArg PadicQuotientTwist.val ((FixedPoints.mem_addSubgroup _ _ _).mp x.property n)
+    rw [Subgroup.smul_def, PadicQuotientTwist.val_smul] at h
+    simp only [Submodule.mem_torsionBy_iff, f, AddMonoidHom.comp_apply, AddSubgroup.subtype_apply,
+      AddEquiv.coe_toAddMonoidHom, PadicQuotientTwist.equiv_apply,
+      a, sub_smul, one_smul, sub_eq_zero]
+    exact h
+  exact isAddCyclic_of_injective (f.codRestrict _ hf) fun _ _ he ↦
+    Subtype.ext ((PadicQuotientTwist.equiv χ).injective (congrArg Subtype.val he))
+
+/-- For a cyclic quotient, the order of the kernel of restriction with twisted `ℚ_p/ℤ_p`
+coefficients divides the index if the character is nontrivial on the restricting subgroup. -/
+theorem natCard_ker_explicitRes1_padicQuotient_dvd_index (χ : G →ₜ* ℤ_[p]ˣ) (N : Subgroup G)
+    [N.Normal] [IsCyclic (G ⧸ N)] (hχ : ∃ n : N, χ n ≠ 1) :
+    Nat.card (explicitRes1 G (PadicQuotientTwist χ) N).ker ∣ N.index := by
+  let := χ.isAddCyclic_fixedPoints_padicQuotient N hχ
+  exact natCard_ker_explicitRes1_dvd_index_of_isAddCyclic N
 
 end ContinuousMonoidHom

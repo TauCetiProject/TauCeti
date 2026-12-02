@@ -429,12 +429,6 @@ end DehnFilling
 
 section CircleProdSphere
 
-/-- The gluing of the `0`-surgery on the unknot, the exchange of the circle factors, carries the
-meridian to the `(0, 1)` curve. -/
-private theorem unknotZeroDehnFilling_gluing_torusCurve (t : unitInterval) :
-    unknotZeroDehnFilling.gluing (torusCurve 1 0 t) = torusCurve 0 1 t := by
-  simp [torusCurve_apply]
-
 /-- **The first homology of `S¹ × S²` is `ℤ`**, computed from its genus-one Heegaard splitting as
 the `0`-surgery on the unknot (`TauCeti.unknotZeroDehnFilling`), whose Heegaard diagram has
 `α = β = (1, 0)` on the torus: `H₁ ≅ ℤ² ⧸ ⟨(1, 0)⟩`. -/
@@ -445,7 +439,7 @@ def circleProdSphereFirstHomologyEquiv :
   -- For `p = 0` the target is `ZMod 0`, identified with `ℤ` through the cast `ZMod 0 → ℤ`.
   (unknotZeroDehnFilling.unknotFirstHomologyEquivZMod
     (E := EuclideanSpace ℝ (Fin 1) × EuclideanSpace ℝ (Fin 2)) (by simp)
-    unknotZeroDehnFilling_gluing_torusCurve).trans
+    (unknotZeroDehnFilling_gluing_torusCurve 1 0)).trans
     ((ZMod.ringEquivCongr Int.natAbs_zero).trans
       (RingEquiv.ofRingHom (ZMod.castHom (dvd_refl 0) ℤ) (Int.castRingHom (ZMod 0))
         (Subsingleton.elim _ _) (Subsingleton.elim _ _))).toAddEquiv.toIntLinearEquiv
@@ -483,9 +477,8 @@ theorem nonempty_linearEquiv_homology_one (ℓ : Fin 2 → (ZMod p)ˣ) :
     simp [hq, mul_assoc]
   obtain ⟨s, t, hst⟩ := (ZMod.isUnit_intCast_iff_isCoprime q p).1 (hq ▸ Units.isUnit _)
   exact ⟨((unknotLensSpaceDehnFilling p ℓ hst hℓ).unknotFirstHomologyEquivZMod
-    (E := EuclideanSpace ℝ (Fin 3)) (by simp) fun τ ↦ by
-      rw [unknotLensSpaceDehnFilling_gluing]
-      exact torusGluing_torusCurve p q s t hst τ).trans
+    (E := EuclideanSpace ℝ (Fin 3)) (by simp)
+      (unknotLensSpaceDehnFilling_gluing_torusCurve hst hℓ)).trans
       (ZMod.ringEquivCongr (Int.natAbs_natCast p)).toAddEquiv.toIntLinearEquiv⟩
 
 end LensSpace

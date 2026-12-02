@@ -10,7 +10,7 @@ public import Mathlib.CategoryTheory.Sites.LocallyBijective
 public import Mathlib.Topology.Sheaves.Flasque
 public import Mathlib.Topology.Sheaves.SheafCondition.Sites
 import TauCeti.CategoryTheory.Sites.ConstantSheaf
-import TauCeti.Topology.Sheaves.Presheaf
+import TauCeti.CategoryTheory.Thin
 import TauCeti.Topology.Sheaves.SheafCondition.Sites
 
 /-!
@@ -110,7 +110,7 @@ theorem bijective_toSheafify_app_const [(Opens.grothendieckTopology X).HasSheafC
     refine injective_toSheafify_app_const (U := W₁ ⊓ W₂) A ⟨x, hx₁, hx₂⟩ ?_
     rw [← toSheafify_app_const_map_apply J A (homOfLE (inf_le_left : W₁ ⊓ W₂ ≤ W₁)).op,
       ← toSheafify_app_const_map_apply J A (homOfLE (inf_le_right : W₁ ⊓ W₂ ≤ W₂)).op, ha, hb]
-    exact TopCat.Presheaf.map_map_apply_eq_map_map_apply _ _ _ _ _ s
+    exact Functor.map_map_apply_eq_map_map_apply _ _ _ _ _ s
   -- A local value at `x` is a local value at every point of its neighbourhood.
   have hopen (p : ToType A → Prop) : IsOpen {x | ∃ b, p b ∧ P x b} :=
     isOpen_iff_forall_mem_open.2 fun x ⟨b, hb, W, g, hxW, h⟩ ↦

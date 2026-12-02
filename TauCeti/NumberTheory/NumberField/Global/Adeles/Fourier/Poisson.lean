@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SchwartzBruhat
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SchwartzBruhat.Basic
 import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.ZLattice
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.IdealLattice
@@ -19,7 +19,7 @@ import TauCeti.Topology.Algebra.Support
 
 Let `K` be a number field with adeles `𝔸_K = K_∞ × 𝔸_f`, `S(𝔸_K)` the adelic Schwartz–Bruhat
 space and `𝓕 f (y) = ∫ ψ (-x y) f (x) dμ_𝔸 (x)` the adelic Fourier transform of
-`TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SchwartzBruhat`, for the standard
+`TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SchwartzBruhat.Basic`, for the standard
 character `ψ` and the normalized Haar measure `μ_𝔸 = μ_∞ × μ_f`. This file proves **Poisson
 summation** for the lattice `K ⊂ 𝔸_K`: for `f ∈ S(𝔸_K)` both `γ ↦ f γ` and `γ ↦ 𝓕 f γ` are
 summable over `K`, and

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.Pseudoreflection
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.BasicInvariants.Basic
-import TauCeti.RepresentationTheory.SymmetricAlgebra.Degrees
 import TauCeti.RepresentationTheory.SymmetricAlgebra.ShephardTodd
 
 /-!
@@ -43,11 +42,7 @@ theorem exists_isBasicInvariants_iff {R G M ι : Type*} [CommSemiring R]
       have hi : (f i : SymmetricAlgebra R M) = 0 := Subsingleton.elim _ _
       rw [hi]
       exact zero_mem _
-    · have hpos (i : ι) : 0 < d i :=
-        Nat.pos_of_ne_zero
-          (ρ.ne_zero_of_injective_aeval_symmetricAlgebraInvariants
-            h.homogeneous h.bijective_aeval.injective i)
-      exact ⟨fun i ↦ ⟨d i, hpos i, h.homogeneous i⟩, h.bijective_aeval⟩
+    · exact ⟨fun i ↦ ⟨d i, h.degree_pos i, h.homogeneous i⟩, h.bijective_aeval⟩
   · rintro ⟨hf, hbij⟩
     choose d _ hd using hf
     exact ⟨d, hd, hbij⟩

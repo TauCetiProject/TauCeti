@@ -22,7 +22,9 @@ vanishes (`transgressionOfLifts_eq_zero_iff_exists_extension`), in particular fo
 transgression of a closed normal subgroup of a profinite group
 (`transgression_eq_zero_iff_exists_extension`). For a discrete group every
 homomorphism is continuous, and the criterion is about abstract characters
-(`discreteTransgression_eq_zero_iff_exists_extension`).
+(`discreteTransgression_eq_zero_iff_exists_extension`). If `N` is a retract of the discrete group
+`G`, as for a direct factor, every character of `N` extends through the retraction, and the
+transgression vanishes (`discreteTransgression_eq_zero_of_retraction`).
 
 ## Main results
 
@@ -32,6 +34,8 @@ homomorphism is continuous, and the criterion is about abstract characters
   normal subgroup of a profinite group and a discrete module.
 * `TauCeti.ContCohomology.discreteTransgression_eq_zero_iff_exists_extension`: the same for a
   discrete group, with abstract characters.
+* `TauCeti.ContCohomology.discreteTransgression_eq_zero_of_retraction`: the transgression with
+  trivial coefficients vanishes on a retract.
 -/
 
 public section
@@ -110,6 +114,17 @@ theorem discreteTransgression_eq_zero_iff_exists_extension (y : H1ConjInvariants
   · rintro ⟨ψ, hψ⟩
     refine ⟨⟨ψ, continuous_of_discreteTopology⟩, ContinuousMonoidHom.ext fun n ↦ ?_⟩
     simpa [ContinuousMonoidHom.subgroupSubtype_apply] using hψ n
+
+include htriv in
+/-- **The transgression vanishes on a retract.** If the normal subgroup `N` of a discrete group `G`
+is a retract of `G`, that is `r : G →* N` restricts to the identity on `N`, then every
+conjugation-invariant class of `H¹(N, M)` with trivial coefficients has vanishing transgression: the
+character it represents extends to `G` through `r`. -/
+theorem discreteTransgression_eq_zero_of_retraction (r : G →* N) (hr : ∀ n : N, r n = n)
+    (y : H1ConjInvariants G M N) : discreteTransgression G M N y = 0 :=
+  (discreteTransgression_eq_zero_iff_exists_extension htriv y).2
+    ⟨(Additive.toMul (H1EquivOfSmulEqSelf (fun (n : N) (m : M) ↦ htriv n m)
+      (y : H1 N M))).toMonoidHom.comp r, fun n ↦ by simp [hr]⟩
 
 end Discrete
 

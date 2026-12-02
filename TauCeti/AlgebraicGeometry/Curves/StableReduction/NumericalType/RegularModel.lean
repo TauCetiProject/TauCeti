@@ -136,7 +136,7 @@ def specialFiberNumericalType : NumericalType.{u} where
     toBase.specialFiberWeight_pos _
       (toBase.finiteDimensional_cohomology_zero_subscheme_closure_singleton
         ((Set.Finite.mem_toFinset _).mp i.property))⟩
-  intersection := toBase.specialFiberIntersectionMatrix hX hη
+  intersection := toBase.specialFiberIntersectionMatrix hη
   intersection_isSymm := toBase.specialFiberIntersectionMatrix_isSymm hX hη
     (fun _ ↦ toBase.finiteDimensional_cohomology_zero_subscheme_closure_singleton)
     hC.finiteDimensional_one
@@ -151,7 +151,7 @@ def specialFiberNumericalType : NumericalType.{u} where
       (toBase.specialFiberIntersectionMatrix_mulVec_specialFiberMultiplicity hX hη
         (fun _ ↦ toBase.finiteDimensional_cohomology_zero_subscheme_closure_singleton)
         hC.finiteDimensional_one hπ hreg) i
-  weight_dvd i j := toBase.specialFiberWeight_dvd_specialFiberIntersectionMatrix hX hη i j
+  weight_dvd i j := toBase.specialFiberWeight_dvd_specialFiberIntersectionMatrix hη i j
   genus i := Module.finrank
     Γ((vanishingIdeal ⟨closure {((i : CodimensionOnePoint X) : X)}, isClosed_closure⟩).subscheme, ⊤)
     (Cohomology (InvertibleSheaf.trivial (vanishingIdeal
@@ -196,7 +196,7 @@ its special fibre. -/
 @[simp]
 theorem specialFiberNumericalType_intersection :
     (toBase.specialFiberNumericalType hX hη hC hπ hreg hconn).intersection =
-      toBase.specialFiberIntersectionMatrix hX hη :=
+      toBase.specialFiberIntersectionMatrix hη :=
   (rfl)
 
 /-- Two components are adjacent in the numerical type of a regular model exactly when they are
@@ -259,7 +259,7 @@ theorem specialFiberNumericalType_congr {π' : R}
 theorem isReduced_specialFiber_iff_multiplicity_eq_one :
     IsReduced (specialFiber R toBase).left ↔
       ∀ i, (toBase.specialFiberNumericalType hX hη hC hπ hreg hconn).multiplicity i = 1 := by
-  rw [toBase.isReduced_specialFiber_iff_specialFiberMultiplicity_eq_one_of_isRegular hX hη hπ]
+  rw [toBase.isReduced_specialFiber_iff_specialFiberMultiplicity_eq_one hη hπ]
   exact ⟨fun h i ↦ PNat.eq (h i.val ((Set.Finite.mem_toFinset _).mp i.property)),
     fun h x hx ↦ congrArg PNat.val (h ⟨x, (Set.Finite.mem_toFinset _).mpr hx⟩)⟩
 
@@ -326,7 +326,7 @@ theorem specialFiberNumericalType_arithmeticGenus_eulerCharBelow_selfIntersectio
                 (vanishingIdeal ⟨closure {(i.val : X)}, isClosed_closure⟩).subscheme).obj 2)) -
         (∑ i : (toBase.specialFiberNumericalType hX hη hC hπ hreg hconn).Component,
           ((toBase.specialFiberNumericalType hX hη hC hπ hreg hconn).multiplicity i : ℤ) *
-            toBase.specialFiberIntersectionMatrix hX hη i i) / 2 := by
+            toBase.specialFiberIntersectionMatrix hη i i) / 2 := by
   rw [NumericalType.arithmeticGenus_def,
     toBase.sum_specialFiberNumericalType_multiplicity_mul_weight_mul_genus_sub_one
       hX hη hC hπ hreg hconn]
@@ -348,7 +348,7 @@ theorem two_mul_specialFiberNumericalType_arithmeticGenus_eulerCharBelow_selfInt
                 (vanishingIdeal ⟨closure {(i.val : X)}, isClosed_closure⟩).subscheme).obj 2)) -
         ∑ i : (toBase.specialFiberNumericalType hX hη hC hπ hreg hconn).Component,
           ((toBase.specialFiberNumericalType hX hη hC hπ hreg hconn).multiplicity i : ℤ) *
-            toBase.specialFiberIntersectionMatrix hX hη i i := by
+            toBase.specialFiberIntersectionMatrix hη i i := by
   rw [NumericalType.two_mul_arithmeticGenus,
     toBase.sum_specialFiberNumericalType_multiplicity_mul_weight_mul_genus_sub_one
       hX hη hC hπ hreg hconn]
