@@ -117,13 +117,15 @@ private def kummerCoeffFiniteRepresentationEquiv (hn : IsUnit (n : F))
         left_inv := e'.hom_inv_id_apply
         right_inv := e'.inv_hom_id_apply
         map_add' := map_add e'.hom.hom } : M ≃+ (muNRep n F).V).trans
-        (kummerCoeffEquivMuNRep n F).symm).toLinearEquiv (ZMod.map_smul _)) fun q ↦ by
+        (galRepOfModuleEquiv (ZMod n) F (KummerCoeff F n)).symm).toLinearEquiv
+          (ZMod.map_smul _))
+      fun q ↦ by
     induction q using QuotientGroup.induction_on with | H g => ?_
-    refine LinearMap.ext fun m ↦ (kummerCoeffEquivMuNRep n F).injective ?_
+    refine LinearMap.ext fun m ↦ (galRepOfModuleEquiv (ZMod n) F (KummerCoeff F n)).injective ?_
     simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
       AddEquiv.coe_toLinearEquiv, AddEquiv.trans_apply, MonoidHom.comp_apply,
       MulEquiv.coe_toMonoidHom, absoluteGaloisGroupExtendQuotientEquiv_mk,
-      kummerCoeffFiniteRepresentation_restrictNormalHom, kummerCoeffEquivMuNRep_smul,
+      kummerCoeffFiniteRepresentation_restrictNormalHom, galRepOfModuleEquiv_smul,
       AddEquiv.apply_symm_apply]
     -- The inflated action of `g` is that of its class on the underlying representation of `M`.
     exact (congrArg e'.hom.hom ((galRepOfQuotient_ρ_apply n F W _ g m).trans
@@ -215,9 +217,6 @@ theorem finrank_continuousCohomology_one_fdGalRepOfQuotient [Fact ℓ.Prime]
         (V := TensorProduct (ZMod ℓ) (H1 W.toSubgroup (ZMod ℓ)) A)
         ((h1ConjRepresentation (p := ℓ) (G := Field.absoluteGaloisGroup F)
           (N := W.toSubgroup)).tprod A.ρ)) := by
-  have hℓ : ℓ.Prime := Fact.out
-  have : W.toSubgroup.FiniteIndex :=
-    ⟨fun h ↦ hℓ.one_lt.ne' (Nat.coprime_zero_left ℓ |>.1 (h ▸ hW))⟩
   rw [fdGalRepOfQuotient_obj]
   let X := (galRepOfQuotient ℓ F W).obj
     ((forget₂ (FDRep (ZMod ℓ) _) (Rep (ZMod ℓ) (Field.absoluteGaloisGroup F ⧸ W.toSubgroup))).obj A)
@@ -232,7 +231,7 @@ theorem finrank_continuousCohomology_one_fdGalRepOfQuotient [Fact ℓ.Prime]
   have : Module.Finite (ZMod ℓ) X.V := Module.Finite.of_finite
   let ρ : Representation (ZMod ℓ) (Field.absoluteGaloisGroup F ⧸ W.toSubgroup) X.V := A.ρ
   have h1 := finrank_H1_eq_finrank_representationInvariants (A := X.V) (p := ℓ)
-    (fun n a ↦ galRepOfQuotient_ρ_eq_self ℓ F W _ n.2 a) W.isOpen hW ρ hρ
+    (fun n a ↦ galRepOfQuotient_ρ_eq_self ℓ F W _ n.property a) W.isOpen hW ρ hρ
   calc finrank (ZMod ℓ) (continuousCohomology 1 X)
       _ = finrank (ZMod ℓ) (H1 (Field.absoluteGaloisGroup F) X.V) :=
         ((TopRep.explicitH1AddEquivContinuousCohomologyOfDiscrete X).toLinearEquiv
@@ -374,9 +373,8 @@ theorem localEulerCharacteristic_eq_localCardNorm_of_index_coprime {ℓ : ℕ} [
     (N : OpenNormalSubgroup (Field.absoluteGaloisGroup F)) (hN : N.toSubgroup.index.Coprime ℓ)
     (hA : ∀ g ∈ N, ∀ x : A.V, A.ρ g x = x) :
     localEulerCharacteristic (Nat.cast_ne_zero.2 (NeZero.ne ℓ)) A = localCardNorm p A := by
-  have hℓ : IsUnit (ℓ : F) := (Nat.cast_ne_zero.2 (NeZero.ne ℓ)).isUnit
   -- Shrink `N` so that it also fixes `μ_ℓ`, keeping its index prime to `ℓ`.
-  obtain ⟨W, hWN, hWμ, hW, -⟩ := exists_openNormalSubgroup_le_muNRep_ρ_eq_self_of_coprime hℓ N hN
+  obtain ⟨W, hWN, hWμ, hW, -⟩ := exists_openNormalSubgroup_le_muNRep_ρ_eq_self_of_coprime N hN
   have := (Fact.out : IsSmoothDiscrete (ZMod ℓ) A).discreteTopology
   obtain ⟨B, ⟨eB⟩⟩ := exists_galRepOfQuotient_iso_of_trivial ℓ F W A fun g hg ↦ hA g (hWN hg)
   have : Finite B.V := Finite.of_equiv _ ((forget (GalRep ℓ F)).mapIso eB).toEquiv.symm

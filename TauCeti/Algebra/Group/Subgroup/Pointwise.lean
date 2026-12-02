@@ -6,13 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Subgroup.Pointwise
+public import Mathlib.GroupTheory.QuotientGroup.Defs
+public import Mathlib.SetTheory.Cardinal.Finite
+import TauCeti.Algebra.Group.Subgroup.Map
 
 /-!
 # Conjugating subgroups and joining with a normalizing subgroup
 
 Mathlib writes the conjugate `sHs⁻¹` of a subgroup `H` of a group `G` as the pointwise scalar
-action `MulAut.conj s • H`.  This file records the membership criterion for that subgroup and the
-two laws making `s ↦ MulAut.conj s • (-)` an action of `G` on the subgroups of `G`.
+action `MulAut.conj s • H`.  This file records the membership criterion for that subgroup; the
+laws making `s ↦ MulAut.conj s • (-)` an action of `G`, on subgroups as on any type on which
+`MulAut G` acts, are in `TauCeti.Algebra.Group.Action.End`.
 
 `Subgroup.mem_pointwise_smul_iff_inv_smul_mem` fixes the orientation: membership of `x` in
 `MulAut.conj s • H` is `s⁻¹ * x * s ∈ H`, so `MulAut.conj s • H` is `sHs⁻¹` and not `s⁻¹Hs`.
@@ -28,13 +32,25 @@ form of that computation: every element of `H ⊔ K` is a product `x * t` with `
 ## Main statements
 
 * `TauCeti.mem_conj_smul`: membership in `sHs⁻¹` is `s⁻¹ * x * s ∈ H`.
-* `TauCeti.conj_one_smul`, `TauCeti.conj_mul_smul`, `TauCeti.conj_inv_smul_smul`: conjugation of
-  subgroups is an action of `G`.
+* `TauCeti.card_conj_smul_eq`: conjugation preserves the number of elements of a subgroup.
 * `TauCeti.map_conj_eq_conj_smul`: the image of `H` under the inner automorphism of `s` is
   `MulAut.conj s • H`, which converts Mathlib's statements phrased with `Subgroup.map`, such as
   `MulAction.stabilizer_smul_eq_stabilizer_map_conj` and `Ideal.inertia_smul`, to this convention.
+* `TauCeti.conjAct_inv_smul_inf_conjAct_smul_le`: the intersection `U ∩ gUg⁻¹`, conjugated back
+  by `g⁻¹`, lies in `U`.
 * `Subgroup.mem_sup_of_right_le_normalizer_left`: if `K` normalizes `H`, an element of `H ⊔ K` is
   a product of an element of `H` followed by an element of `K`.
+* `Subgroup.conj_smul_eq_of_conj_smul_subgroupOf_eq`: subgroups of `L` that are conjugate inside
+  `L` are conjugate in `G`.
+* `Subgroup.conj_smul_sup_eq_sup_of_map_mk'`, `Subgroup.exists_conj_smul_eq_of_map_mk'`: if the
+  images of `H` and `K` in `G ⧸ Q` are conjugate by the image of `g`, then `gHg⁻¹ ⊔ Q = K ⊔ Q`;
+  so subgroups containing `Q` with conjugate images in `G ⧸ Q` are conjugate.
+* `Subgroup.mem_smul_set_iff_exists_smul_mem`: a point lies in the translate `H • t` of a set by a
+  subgroup exactly when some element of `H` moves it into `t`.
+* `TauCeti.inv_mul_mem_of_mem_smul_set` and `TauCeti.div_mem_of_mem_smul_set` (with additive
+  versions `TauCeti.neg_add_mem_of_mem_vadd_set` and `TauCeti.sub_mem_of_mem_vadd_set`): two
+  elements in the same left coset `g • (H : Set G)` satisfy `x⁻¹ * y ∈ H`, and `x / y ∈ H` in a
+  commutative group.
 -/
 
 public section
@@ -42,6 +58,8 @@ public section
 open scoped Pointwise
 
 namespace TauCeti
+
+section Group
 
 variable {G : Type*} [Group G]
 
@@ -52,26 +70,42 @@ theorem mem_conj_smul (s : G) (H : Subgroup G) (x : G) :
   rw [Subgroup.mem_pointwise_smul_iff_inv_smul_mem]
   simp
 
-/-- Conjugating a subgroup by `1` leaves it unchanged. -/
-theorem conj_one_smul (H : Subgroup G) : MulAut.conj (1 : G) • H = H := by
-  simp
-
-/-- Conjugating a subgroup by `s * t` is conjugating by `t` and then by `s`. -/
-theorem conj_mul_smul (s t : G) (H : Subgroup G) :
-    MulAut.conj (s * t) • H = MulAut.conj s • (MulAut.conj t • H) := by
-  rw [map_mul, mul_smul]
-
-/-- Conjugating a subgroup by `s⁻¹` undoes conjugating it by `s`. -/
-theorem conj_inv_smul_smul (s : G) (H : Subgroup G) :
-    MulAut.conj s⁻¹ • (MulAut.conj s • H) = H := by
-  rw [← mul_smul, ← map_mul, inv_mul_cancel, map_one, one_smul]
-
 /-- The image of a subgroup under the inner automorphism of `s` is its conjugate
 `MulAut.conj s • H`. -/
 theorem map_conj_eq_conj_smul (s : G) (H : Subgroup G) :
     H.map (MulAut.conj s : G →* G) = MulAut.conj s • H :=
   -- The pointwise action of `MulAut G` on subgroups is defined as `Subgroup.map`.
   (rfl)
+
+/-- Conjugation preserves the number of elements of a subgroup. -/
+theorem card_conj_smul_eq (s : G) (H : Subgroup G) :
+    Nat.card (MulAut.conj s • H : Subgroup G) = Nat.card H :=
+  Nat.card_congr (Subgroup.equivSMul (MulAut.conj s) H).toEquiv.symm
+
+/-- The intersection of `U` with its conjugate `gUg⁻¹`, translated back by `g⁻¹`, lies in `U`. -/
+theorem conjAct_inv_smul_inf_conjAct_smul_le (U : Subgroup G) (g : G) :
+    ConjAct.toConjAct g⁻¹ • (U ⊓ ConjAct.toConjAct g • U) ≤ U := by
+  rw [Subgroup.smul_inf, map_inv, inv_smul_smul]
+  exact inf_le_right
+
+/-- Two elements of the same left coset `g • (H : Set G)` satisfy `x⁻¹ * y ∈ H`. -/
+@[to_additive /-- Two elements of the same left additive coset `g +ᵥ (H : Set G)` satisfy
+`-x + y ∈ H`. -/]
+theorem inv_mul_mem_of_mem_smul_set {S : Type*} [SetLike S G] [SubgroupClass S G]
+    {H : S} {g x y : G} (hx : x ∈ g • (H : Set G)) (hy : y ∈ g • (H : Set G)) : x⁻¹ * y ∈ H := by
+  rw [Set.mem_smul_set_iff_inv_smul_mem, smul_eq_mul, SetLike.mem_coe] at hx hy
+  simpa only [mul_inv_rev, inv_inv, mul_assoc, mul_inv_cancel_left] using mul_mem (inv_mem hx) hy
+
+end Group
+
+/-- Two elements of the same left coset `g • (H : Set G)` in a commutative group satisfy
+`x / y ∈ H`. -/
+@[to_additive /-- Two elements of the same left additive coset `g +ᵥ (H : Set G)` in an additive
+commutative group satisfy `x - y ∈ H`. -/]
+theorem div_mem_of_mem_smul_set {G S : Type*} [CommGroup G] [SetLike S G] [SubgroupClass S G]
+    {H : S} {g x y : G} (hx : x ∈ g • (H : Set G)) (hy : y ∈ g • (H : Set G)) : x / y ∈ H := by
+  rw [div_eq_inv_mul]
+  exact inv_mul_mem_of_mem_smul_set hy hx
 
 end TauCeti
 
@@ -81,9 +115,63 @@ variable {G : Type*} [Group G] {H K : Subgroup G}
 
 /-- An element of `H ⊔ K` is a product of an element of `H` followed by an element of `K`, as soon
 as `K` normalizes `H`. -/
+@[to_additive /-- An element of `H ⊔ K` is a sum of an element of `H` followed by an element of
+`K`, as soon as `K` normalizes `H`. -/]
 theorem mem_sup_of_right_le_normalizer_left (hLE : K ≤ normalizer (H : Set G)) {g : G} :
     g ∈ H ⊔ K ↔ ∃ x ∈ H, ∃ t ∈ K, x * t = g := by
   rw [← SetLike.mem_coe, coe_mul_of_right_le_normalizer_left H K hLE, Set.mem_mul]
   simp only [SetLike.mem_coe]
+
+/-- A point lies in the translate `H • t` of a set `t` by a subgroup `H` exactly when some element
+of `H` moves it into `t`. -/
+@[to_additive /-- A point lies in the translate `H +ᵥ t` of a set `t` by an additive subgroup `H`
+exactly when some element of `H` moves it into `t`. -/]
+theorem mem_smul_set_iff_exists_smul_mem {α : Type*} [MulAction G α] {t : Set α} {x : α} :
+    x ∈ (H : Set G) • t ↔ ∃ g ∈ H, g • x ∈ t := by
+  rw [Set.mem_smul]
+  constructor
+  · rintro ⟨g, hg, y, hy, rfl⟩
+    exact ⟨g⁻¹, H.inv_mem hg, by rwa [inv_smul_smul]⟩
+  · rintro ⟨g, hg, hx⟩
+    exact ⟨g⁻¹, H.inv_mem hg, g • x, hx, inv_smul_smul g x⟩
+
+/-- Subgroups `X, Y ≤ L` whose versions in `L` are conjugate by `y ∈ L` are conjugate by `y` in
+`G`. -/
+theorem conj_smul_eq_of_conj_smul_subgroupOf_eq {L X Y : Subgroup G} (hX : X ≤ L) (hY : Y ≤ L)
+    (y : L) (h : MulAut.conj y • X.subgroupOf L = Y.subgroupOf L) :
+    MulAut.conj (y : G) • X = Y := by
+  rwa [conj_smul_subgroupOf hX, subgroupOf_inj, inf_of_le_left (conj_smul_le_of_le hX y),
+    inf_of_le_left hY] at h
+
+section Quotient
+
+variable {Q : Subgroup G} [Q.Normal]
+
+/-- If the images of `H` and `K` in `G ⧸ Q` are conjugate by the image of `g`, then `gHg⁻¹` and `K`
+have the same join with `Q`. -/
+theorem conj_smul_sup_eq_sup_of_map_mk' (g : G)
+    (h : MulAut.conj (QuotientGroup.mk' Q g) • H.map (QuotientGroup.mk' Q) =
+      K.map (QuotientGroup.mk' Q)) :
+    MulAut.conj g • H ⊔ Q = K ⊔ Q := by
+  have h' := map_map_conj H (QuotientGroup.mk' Q) g
+  rw [MulEquiv.toMonoidHom_eq_coe, MulEquiv.toMonoidHom_eq_coe, TauCeti.map_conj_eq_conj_smul,
+    TauCeti.map_conj_eq_conj_smul, h] at h'
+  have := congrArg (comap (QuotientGroup.mk' Q)) h'
+  rwa [comap_map_eq, comap_map_eq, QuotientGroup.ker_mk'] at this
+
+/-- If two subgroups containing a normal subgroup `Q` have conjugate images in `G ⧸ Q`, they are
+conjugate. -/
+theorem exists_conj_smul_eq_of_map_mk' (hQH : Q ≤ H) (hQK : Q ≤ K) (x : G ⧸ Q)
+    (hx : MulAut.conj x • H.map (QuotientGroup.mk' Q) = K.map (QuotientGroup.mk' Q)) :
+    ∃ g : G, MulAut.conj g • H = K := by
+  obtain ⟨g, rfl⟩ := QuotientGroup.mk'_surjective Q x
+  have hQg : Q ≤ MulAut.conj g • H := by
+    rw [← Normal.conj_smul_eq_self g Q]
+    exact pointwise_smul_le_pointwise_smul_iff.mpr hQH
+  have h := conj_smul_sup_eq_sup_of_map_mk' g hx
+  rw [sup_eq_left.mpr hQg, sup_eq_left.mpr hQK] at h
+  exact ⟨g, h⟩
+
+end Quotient
 
 end Subgroup

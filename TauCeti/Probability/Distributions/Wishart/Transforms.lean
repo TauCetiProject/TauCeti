@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Distributions.Gaussian.QuadraticForm
+public import TauCeti.Probability.Distributions.Gaussian.QuadraticForm.Basic
 public import TauCeti.Probability.Distributions.Wishart.Basic
 public import TauCeti.Probability.Distributions.Wishart.Nonsingular
 
@@ -32,7 +32,7 @@ a finite moment whether or not the pencil is positive definite.
 For the Gaussian-Gram family, writing the law as the image of a product of `ν` centred Gaussian
 factors turns the trace statistic into a sum of `ν` independent Gaussian quadratic forms, which
 reduces all three answers to the one-factor answers of
-`TauCeti.Probability.Distributions.Gaussian.QuadraticForm`. The factors being identically
+`TauCeti.Probability.Distributions.Gaussian.QuadraticForm.Basic`. The factors being identically
 distributed, the domain of the sum is their common domain; the moment-generating function is the
 `ν`-th power of the one-factor one; and the cumulant-generating function is `ν` times the
 one-factor one. At degree zero the law is a Dirac mass and the statistic vanishes identically, so
@@ -99,7 +99,7 @@ theorem integrableExpSet_trace_mul_wishartGramMeasure_zero
   refine Set.eq_univ_of_forall fun t ↦ ?_
   rw [integrableExpSet, Set.mem_ofPred_eq, wishartGramMeasure_zero]
   exact integrable_dirac' (selfAdjoint.continuous_exp_trace_mul_coe Θ t).stronglyMeasurable
-    enorm_lt_top
+    eNorm_lt_top
 
 /-- At degree zero the trace statistic vanishes almost everywhere, so its moment-generating
 function is constantly `1`. -/
@@ -392,8 +392,8 @@ theorem mgf_trace_mul_nonsingularWishartMeasure (hS : S.PosDef) (hn : (p : ℝ) 
   have hB : (S⁻¹ - (2 * t) • (Θ : Matrix (Fin p) (Fin p) ℝ)).PosDef :=
     (hS.posDef_inv_sub_smul_iff _ _).2 ht
   have hpencil : (1 - (2 * t) • ((Θ : Matrix (Fin p) (Fin p) ℝ) * S)).det =
-      S.det * (S⁻¹ - (2 * t) • (Θ : Matrix (Fin p) (Fin p) ℝ)).det :=
-    (Matrix.det_mul_det_inv_sub_smul (isUnit_iff_ne_zero.2 hS.det_pos.ne') _ _).symm
+      S.det * (S⁻¹ - (2 * t) • (Θ : Matrix (Fin p) (Fin p) ℝ)).det := by
+    rw [Matrix.det_mul_det_inv_sub (isUnit_iff_ne_zero.2 hS.det_pos.ne'), Matrix.smul_mul]
   have hneg : (-n / 2 : ℝ) = -(n / 2) := by ring
   have htwo : (2 : ℝ) ^ ((p : ℝ) * (n / 2)) = 2 ^ (n * (p : ℝ) / 2) := by
     congr 1

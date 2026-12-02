@@ -84,10 +84,7 @@ lemma diskBoundary_singularHomologyMap_zero_isIso {n : ℕ} (hn : 2 ≤ n) :
 /-- The degree-zero relative homology of a positive-dimensional disk and its boundary vanishes. -/
 lemma isZero_singularHomology_diskBoundaryPair_zero {n : ℕ} (hn : 1 ≤ n) :
     IsZero ((diskBoundaryPair n).singularHomology R 0) := by
-  have : Nonempty (diskBoundaryPair.{w} n).snd := by
-    -- Unfolding `TopCat.diskBoundary` exposes its metric-sphere carrier.
-    change Nonempty (ULift (Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1))
-    exact ⟨⟨EuclideanSpace.single ⟨0, hn⟩ 1, by simp⟩⟩
+  have : Nonempty (diskBoundaryPair.{w} n).snd := nonempty_diskBoundary_iff.2 (by omega)
   exact TopPair.isZero_singularHomology_zero _ R
 
 section HigherDegrees
@@ -185,6 +182,18 @@ lemma singularHomologyDiskBoundaryPairIso_zero_hom :
         (TopCat.disk.{w} 0).singularHomology₀ε R := by
   rfl
 
+/-- In dimension zero, the inverse of the identification `H₀(D⁰, ∅) ≅ R` is the class of the point
+of `D⁰`. -/
+lemma singularHomologyDiskBoundaryPairIso_zero_inv :
+    (singularHomologyDiskBoundaryPairIso R 0).inv =
+      singularHomology₀Section R (diskCenter.{w} 0) ≫
+        (diskBoundaryPair.{w} 0).singularHomologyπ R 0 := by
+  refine ((Iso.comp_hom_eq_id _).1 ?_).symm
+  rw [singularHomologyDiskBoundaryPairIso_zero_hom]
+  -- The relative and absolute homology of `D⁰` agree only up to unfolding.
+  erw [Category.assoc, IsIso.hom_inv_id_assoc]
+  exact singularHomology₀Section_singularHomology₀ε R _
+
 end HigherDegrees
 
 section CubePairHomology
@@ -198,6 +207,15 @@ def singularHomologyCubeBoundaryPairIso : (cubeBoundaryPair.{w} n).singularHomol
   (SSetPair.homologyFunctor R n).mapIso
       (TopPair.toSSetPair.mapIso (diskBoundaryPairIsoCube n)).symm ≪≫
     singularHomologyDiskBoundaryPairIso R n
+
+/-- `TauCeti.singularHomologyCubeBoundaryPairIso` is the map induced by the inverse of
+`TauCeti.diskBoundaryPairIsoCube`, followed by `TauCeti.singularHomologyDiskBoundaryPairIso`. -/
+lemma singularHomologyCubeBoundaryPairIso_hom :
+    (singularHomologyCubeBoundaryPairIso R n).hom =
+      TopPair.singularHomologyMap (diskBoundaryPairIsoCube.{w} n).inv R n ≫
+        (singularHomologyDiskBoundaryPairIso R n).hom :=
+  -- This is the composite defining `singularHomologyCubeBoundaryPairIso`.
+  (rfl)
 
 /-- The generator of `Hₙ(Iⁿ, ∂Iⁿ; R)` is the image of the generator of `Hₙ(Dⁿ, Sⁿ⁻¹; R)` under
 `TauCeti.diskBoundaryPairToCube`. -/
@@ -239,16 +257,16 @@ lemma diskBoundaryPairToComplDiskCenter_fst :
 private def complDiskCenterHomeomorph :
     ↥(Metric.closedBall (0 : EuclideanSpace ℝ (Fin n)) 1 \ {0}) ≃ₜ
       ↥({diskCenter n}ᶜ : Set (TopCat.disk.{w} n)) where
-  toFun z := ⟨(ULift.up ⟨z, z.2.1⟩ :
+  toFun z := ⟨(ULift.up ⟨z, z.property.1⟩ :
       ULift.{w} (Metric.closedBall (0 : EuclideanSpace ℝ (Fin n)) 1)),
-    fun h ↦ z.2.2 ((congrArg (fun w : TopCat.disk.{w} n ↦
+    fun h ↦ z.property.2 ((congrArg (fun w : TopCat.disk.{w} n ↦
       ((w : ULift.{w} (Metric.closedBall (0 : EuclideanSpace ℝ (Fin n)) 1)).down :
         EuclideanSpace ℝ (Fin n))) h).trans (coe_diskCenter_down n))⟩
   invFun w := ⟨((w : TopCat.disk.{w} n) :
       ULift.{w} (Metric.closedBall (0 : EuclideanSpace ℝ (Fin n)) 1)).down,
     ((w : TopCat.disk.{w} n) :
-      ULift.{w} (Metric.closedBall (0 : EuclideanSpace ℝ (Fin n)) 1)).down.2,
-    fun h ↦ w.2 (ULift.ext (Subtype.ext ((Set.mem_singleton_iff.1 h).trans
+      ULift.{w} (Metric.closedBall (0 : EuclideanSpace ℝ (Fin n)) 1)).down.property,
+    fun h ↦ w.property (ULift.ext (Subtype.ext ((Set.mem_singleton_iff.1 h).trans
       (coe_diskCenter_down n).symm)))⟩
   left_inv _ := rfl
   right_inv _ := rfl
@@ -259,10 +277,6 @@ private def complDiskCenterHomeomorph :
 induces isomorphisms on relative singular homology. -/
 theorem isIso_singularHomologyMap_diskBoundaryPairToComplDiskCenter (k : ℕ) :
     IsIso (TopPair.singularHomologyMap (diskBoundaryPairToComplDiskCenter.{w} n) R k) := by
-  have hfst (m : ℕ) : IsIso (SSet.homologyMap
-      (TopCat.toSSet.map (TopPair.Hom.fst (diskBoundaryPairToComplDiskCenter.{w} n))) R m) := by
-    have : IsIso (TopPair.Hom.fst (diskBoundaryPairToComplDiskCenter.{w} n)) := IsIso.id _
-    infer_instance
   -- The subspace map is the inclusion of the boundary sphere into the punctured disk, a homotopy
   -- equivalence by radial projection.
   let e := (Homeomorph.ulift.{w} (X := Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1) :
@@ -276,13 +290,9 @@ theorem isIso_singularHomologyMap_diskBoundaryPairToComplDiskCenter (k : ℕ) :
     apply Subtype.ext
     exact (StarConvex.coe_sphereHomotopyEquiv_apply _ _ _ _).trans
       (TopCat.coe_diskBoundaryInclusion_apply_down n s).symm
-  have hsnd (m : ℕ) : IsIso (SSet.homologyMap
-      (TopCat.toSSet.map (TopPair.Hom.snd (diskBoundaryPairToComplDiskCenter.{w} n))) R m) := by
-    have := (e.singularHomologyIso R m).isIso_hom
-    rw [ContinuousMap.HomotopyEquiv.singularHomologyIso_hom, he] at this
-    exact this
-  exact TopPair.isIso_singularHomologyMap_of_isIso R _ k (hfst k) (hsnd k) (fun m _ ↦ hfst m)
-    fun m _ ↦ hsnd m
+  exact TopPair.isIso_singularHomologyMap_of_homotopyEquiv
+    (diskBoundaryPairToComplDiskCenter.{w} n) (.refl (TopCat.disk.{w} n)) e
+    (diskBoundaryPairToComplDiskCenter_fst n) he.symm R k
 
 end PuncturedDisk
 

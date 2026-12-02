@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Infinite
+import TauCeti.Algebra.Ring.Units
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Markov traces on the infinite type-A Hecke algebra
@@ -22,10 +24,9 @@ Since the infinite algebra is the union of its stages, such a functional is the 
 of compatible normalized traces on the stages. Ocneanu's theorem (Jones, Theorem 5.1) asserts
 that there is exactly one Markov trace for every `z`, the Ocneanu trace. This file proves the
 uniqueness half, and the multiplicativity of every Markov trace on disjoint blocks of strands;
-existence is proved in `TauCeti.Algebra.TypeAHeckeAlgebra.OcneanuTrace` from the coset basis of
-the stages. Both results follow
-from the decomposition `Hₙ₊₂ = Hₙ₊₁ + Hₙ₊₁ Tₙ Hₙ₊₁` of the stages
-(`TauCeti.InfiniteTypeAHeckeAlgebra.toSubmodule_stage_add_two`), along which the Markov rule
+existence is proved in `TauCeti.Algebra.TypeAHeckeAlgebra.OcneanuTrace.Basic` from the coset basis
+of the stages. Both results follow from the decomposition `Hₙ₊₂ = Hₙ₊₁ + Hₙ₊₁ Tₙ Hₙ₊₁` of the
+stages (`TauCeti.InfiniteTypeAHeckeAlgebra.toSubmodule_stage_add_two`), along which the Markov rule
 computes `τ (a * T n * b) = z * τ (b * a)`.
 
 The characters `T i ↦ q` and `T i ↦ -q⁻¹` are Markov traces with parameters `q` and `-q⁻¹`, so by
@@ -47,6 +48,9 @@ uniqueness they are the Ocneanu traces for these two values of `z`.
 * `TauCeti.InfiniteTypeAHeckeAlgebra.isMarkovTrace_indexCharacter` and
   `TauCeti.InfiniteTypeAHeckeAlgebra.isMarkovTrace_signCharacter`: the two characters are Markov
   traces.
+* `TauCeti.InfiniteTypeAHeckeAlgebra.IsMarkovTrace.map_mul_eigenprojection` and
+  `TauCeti.InfiniteTypeAHeckeAlgebra.IsMarkovTrace.map_mul_wenzlProjection`: the projection
+  parameter rules for the native eigenprojection and Wenzl's complementary projection.
 
 ## References
 
@@ -99,6 +103,22 @@ theorem map_mul_val_inv_unitT (hτ : IsMarkovTrace z τ) {n : ℕ}
     hτ.map_mul_T hx, smul_eq_mul]
   ring
 
+/-- Positive stabilization has constant `z`, independently of the strand count. -/
+theorem map_braidHom_stabilize (hτ : IsMarkovTrace z τ) {n : ℕ} (b : BraidGroup (n + 1)) :
+    τ (braidHom R q (n + 2) (BraidGroup.strandIncl b * BraidGroup.sigma (Fin.last n))) =
+      z * τ (braidHom R q (n + 1) b) := by
+  simp only [map_mul, braidHom_strandIncl, braidHom_sigma, Units.val_mul, val_unitT,
+    Fin.val_last]
+  exact hτ.map_mul_T (braidHom_mem_stage b)
+
+/-- Negative stabilization has constant `z - (q - q⁻¹)`, dictated by the Hecke relation. -/
+theorem map_braidHom_stabilizeInv (hτ : IsMarkovTrace z τ) {n : ℕ} (b : BraidGroup (n + 1)) :
+    τ (braidHom R q (n + 2) (BraidGroup.strandIncl b * (BraidGroup.sigma (Fin.last n))⁻¹)) =
+      (z - ((q : R) - ↑q⁻¹)) * τ (braidHom R q (n + 1) b) := by
+  simp only [map_mul, map_inv, braidHom_strandIncl, braidHom_sigma, Units.val_mul,
+    Fin.val_last]
+  exact hτ.map_mul_val_inv_unitT (braidHom_mem_stage b)
+
 /-- **Uniqueness of the Ocneanu trace.** Two Markov traces with the same parameter are equal. -/
 theorem unique {τ' : InfiniteTypeAHeckeAlgebra R q →ₗ[R] R} (hτ : IsMarkovTrace z τ)
     (hτ' : IsMarkovTrace z τ') : τ = τ' :=
@@ -140,6 +160,34 @@ theorem map_mul_shift (hτ : IsMarkovTrace z τ) {a : ℕ} {x : InfiniteTypeAHec
             ← (commute_shift_of_mem_stage hx e).eq, mul_assoc, map_mul (shift R q a)]
       _ = τ x * τ (d * T q n * e) := by
           rw [hed, hτ.map_mul_T_mul hd he, mul_left_comm]
+
+variable {η : R}
+
+/-- **The projection parameter of a Markov trace.** If `z = q * η - q⁻¹ * (1 - η)`, a Markov trace
+with parameter `z` multiplies by `η` when the eigenprojection of the generator `T n` adding the
+new last strand is appended. -/
+theorem map_mul_eigenprojection (hτ : IsMarkovTrace z τ) (s : Rˣ)
+    (hs : (s : R) = q + ↑q⁻¹) (hz : z = q * η - ↑q⁻¹ * (1 - η)) {n : ℕ}
+    {x : InfiniteTypeAHeckeAlgebra R q} (hx : x ∈ stage R q (n + 1)) :
+    τ (x * (↑s⁻¹ : R) • (T q n + algebraMap R _ (↑q⁻¹ : R))) = η * τ x := by
+  have hs' : (↑s⁻¹ : R) * s = 1 := s.inv_mul
+  rw [hs] at hs'
+  rw [mul_smul_comm, map_smul, mul_add, map_add, hτ.map_mul_T hx, ← Algebra.commutes,
+    ← Algebra.smul_def, map_smul, smul_eq_mul, smul_eq_mul, hz]
+  linear_combination η * τ x * hs'
+
+/-- **Trace comparison `η_W = 1 - η`.** If `z = q * η - q⁻¹ * (1 - η)`, so that `η` is the native
+projection parameter of `τ`
+(`TauCeti.InfiniteTypeAHeckeAlgebra.IsMarkovTrace.map_mul_eigenprojection`), then appending Wenzl's
+projection `(1 + q ^ 2)⁻¹ • (q ^ 2 - q • T n)` to `x` in the stage on `n + 1` strands multiplies
+`τ x` by `1 - η`. -/
+theorem map_mul_wenzlProjection (hτ : IsMarkovTrace z τ) (u : Rˣ)
+    (hu : (u : R) = 1 + (q : R) ^ 2) (hz : z = q * η - ↑q⁻¹ * (1 - η)) {n : ℕ}
+    {x : InfiniteTypeAHeckeAlgebra R q} (hx : x ∈ stage R q (n + 1)) :
+    τ (x * (↑u⁻¹ : R) • (algebraMap R _ ((q : R) ^ 2) - (q : R) • T q n)) = (1 - η) * τ x := by
+  rw [wenzlProjection_eq_one_sub_eigenprojection u hu, mul_sub, mul_one, map_sub,
+    hτ.map_mul_eigenprojection (q⁻¹ * u) (Units.val_inv_mul_eq_val_add_val_inv hu) hz hx]
+  ring
 
 end IsMarkovTrace
 

@@ -21,7 +21,7 @@ limit — and the principal value is `0` with no limiting argument at all. The g
 of `Winding/Number/Affine.lean`; the degenerate direction `v = 0` (the constant curve at `z₀`) is
 included, since there every positive-radius truncation is identically zero.
 
-This is the on-curve counterpart of the arc computations in `Winding/Number/Circle.lean`,
+This is the on-curve counterpart of the arc computations in `Winding/Number/Circle/Basic.lean`,
 which compute the winding of an
 arc about its *centre*, a point off the curve. Together they supply the two pieces of an indented
 contour: a diameter through the singularity contributes `0`, and the semicircular arc about it
@@ -65,7 +65,7 @@ private theorem truncated_inv_ofReal_odd (ε : ℝ) :
 private theorem integral_truncated_inv_ofReal (R ε : ℝ) :
     ∫ t in (-R)..R, (if ‖(Complex.ofRealCLM t) - 0‖ > ε then
       ((Complex.ofRealCLM t) - 0)⁻¹ * deriv (⇑Complex.ofRealCLM) t else 0) = 0 := by
-  refine intervalIntegral.integral_eq_zero_of_odd (fun t => ?_) R
+  refine intervalIntegral.integral_eq_zero_of_odd (.of_forall fun t => ?_) R
   simpa [Complex.ofRealCLM.deriv, Complex.ofRealCLM_apply]
     using truncated_inv_ofReal_odd ε t
 

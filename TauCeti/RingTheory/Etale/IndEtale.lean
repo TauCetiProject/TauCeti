@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
+public import Mathlib.Algebra.MvPolynomial.Basic
 public import Mathlib.CategoryTheory.Filtered.Basic
+public import Mathlib.CategoryTheory.MorphismProperty.Ind
 public import Mathlib.CategoryTheory.ObjectProperty.Ind
 public import Mathlib.RingTheory.Etale.Basic
+public import Mathlib.RingTheory.RingHom.Etale
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.Smooth.Flat
 import TauCeti.Algebra.Category.AlgCat.FilteredColimits
@@ -16,6 +19,8 @@ import TauCeti.Algebra.Category.CommAlgCat.BaseChange
 import TauCeti.Algebra.Category.CommAlgCat.FilteredColimits
 import TauCeti.Algebra.Category.CommAlgCat.Localization
 import TauCeti.RingTheory.Flat.Colimit
+import TauCeti.CategoryTheory.Limits.ConcreteCategory.Basic
+import TauCeti.RingTheory.RingHom.Etale
 
 /-!
 # Ind-étale algebras
@@ -35,11 +40,18 @@ fact that filtered colimits of flat modules are flat.
   diagram of étale algebras is ind-étale.
 * `TauCeti.Algebra.IndEtale.of_etale`: an étale algebra is ind-étale.
 * `TauCeti.Algebra.IndEtale.of_equiv`: being ind-étale is invariant under isomorphism.
+* `TauCeti.Algebra.IndEtale.exists_etale_aeval_eq_zero`: a polynomial equation satisfied by
+  finitely many elements of an ind-étale algebra is already satisfied at an étale stage.
 * `TauCeti.Algebra.IndEtale.flat`: an ind-étale algebra is flat (Stacks, Lemma 10.39.3 (05UU)).
 * `TauCeti.Algebra.IndEtale.baseChange`: ind-étale algebras remain ind-étale after arbitrary
   extension of scalars.
 * `TauCeti.Algebra.IndEtale.of_isLocalization`: every localization is ind-étale, as the filtered
   colimit of the étale principal localizations at finite products of denominators.
+* `TauCeti.Algebra.IndEtale.iff_ind_etale`: `S` is ind-étale over `R` if and only if its
+  structure map is a filtered colimit of étale ring maps, in the sense of Mathlib's
+  `CategoryTheory.MorphismProperty.ind` on commutative rings.
+* `TauCeti.Algebra.IndEtale.comp`: ind-étale algebras are stable under composition
+  (Stacks, Tag 0BSI).
 
 ## Implementation notes
 
@@ -50,6 +62,7 @@ and types preserve small filtered colimits.
 ## References
 
 * [Stacks Project, Tag 05UU](https://stacks.math.columbia.edu/tag/05UU)
+* [Stacks Project, Tag 0BSI](https://stacks.math.columbia.edu/tag/0BSI)
 * B. Bhatt and P. Scholze, *The pro-étale topology for schemes*, Astérisque 369 (2015),
   Definition 2.2.1
 -/
@@ -89,6 +102,29 @@ instance of_etale [Algebra.Etale R S] : IndEtale R S :=
 /-- Being ind-étale is invariant under isomorphism of algebras. -/
 theorem of_equiv [IndEtale R S] (e : S ≃ₐ[R] S') : IndEtale R S' :=
   ⟨ObjectProperty.prop_of_iso _ (CommAlgCat.isoMk e) (IndEtale.ind_etale (R := R) (S := S))⟩
+
+/-- **Equations in an ind-étale algebra are solved at an étale stage.** If finitely many elements
+`x` of an ind-étale `R`-algebra `S` satisfy a polynomial equation `P(x) = 0` with coefficients in
+`R`, then there are an étale `R`-algebra `D`, an `R`-algebra map `g : D → S` and elements `y` of
+`D` with `g ∘ y = x` and `P(y) = 0`. -/
+theorem exists_etale_aeval_eq_zero [IndEtale R S] {ι : Type*} [Finite ι] (x : ι → S)
+    (P : MvPolynomial ι R) (hP : MvPolynomial.aeval x P = 0) :
+    ∃ (D : Type u) (_ : CommRing D) (_ : Algebra R D) (_ : Algebra.Etale R D) (g : D →ₐ[R] S)
+      (y : ι → D), g ∘ y = x ∧ MvPolynomial.aeval y P = 0 := by
+  obtain ⟨J, _, _, pres, hD⟩ := IndEtale.ind_etale (R := R) (S := S)
+  -- Lift `x` to a stage `k` of the presentation.
+  obtain ⟨k, y, hy⟩ := Limits.Concrete.isColimit_exists_rep_fin pres.diag pres.isColimit x
+  have hy' : (pres.ι.app k).hom ∘ y = x := funext hy
+  -- `P(y)` maps to `P(x) = 0` in the colimit, so it vanishes at a later stage `l`.
+  obtain ⟨l, f, f', hf⟩ := Limits.Concrete.isColimit_exists_of_rep_eq pres.diag pres.isColimit
+    (MvPolynomial.aeval y P) 0 <| by
+      rw [MvPolynomial.comp_aeval_apply, map_zero, ← hP]
+      exact congrArg (MvPolynomial.aeval · P) hy'
+  refine ⟨pres.diag.obj l, inferInstance, inferInstance, hD l, (pres.ι.app l).hom,
+    (pres.diag.map f).hom ∘ y, ?_, ?_⟩
+  · ext i
+    simp [← hy']
+  · rwa [map_zero, MvPolynomial.comp_aeval_apply] at hf
 
 /-- An ind-étale algebra is flat: it is a filtered colimit of étale, hence flat, modules. -/
 instance flat [IndEtale R S] : Module.Flat R S := by
@@ -130,6 +166,34 @@ theorem of_isLocalization (M : Submonoid R) [IsLocalization M S] : IndEtale R S 
 /-- The canonical localization algebra is ind-étale over its base ring. -/
 instance localization (M : Submonoid R) : IndEtale R (Localization M) :=
   of_isLocalization M
+
+/-- An `R`-algebra is ind-étale if and only if its structure map is a filtered colimit of étale
+ring maps, in the sense of `MorphismProperty.ind` on commutative rings. The two notions are
+related by the equivalence between commutative `R`-algebras and commutative rings under `R`. -/
+theorem iff_ind_etale : IndEtale R S ↔ MorphismProperty.ind.{u}
+    (RingHom.toMorphismProperty RingHom.Etale) (CommRingCat.ofHom (algebraMap R S)) := by
+  have : (RingHom.toMorphismProperty RingHom.Etale).RespectsIso :=
+    RingHom.toMorphismProperty_respectsIso_iff.mp RingHom.Etale.respectsIso
+  have h := ObjectProperty.ind_inverseImage_eq_of_isEquivalence.{u}
+    (RingHom.toMorphismProperty RingHom.Etale).underObj
+    (commAlgCatEquivUnder (CommRingCat.of R)).functor
+  have he : (RingHom.toMorphismProperty RingHom.Etale).underObj.inverseImage
+      (commAlgCatEquivUnder (CommRingCat.of R)).functor =
+        fun A : CommAlgCat.{u} R ↦ Algebra.Etale R A := by
+    ext A
+    exact RingHom.etale_algebraMap (R := R) (S := A)
+  have key := Iff.of_eq (congrFun h (CommAlgCat.of R S))
+  rw [he] at key
+  rw [MorphismProperty.ind_iff_ind_underMk]
+  -- The equivalence sends `S` to `Under.mk (CommRingCat.ofHom (algebraMap R S))` by definition.
+  exact ⟨fun h' ↦ key.mp h'.ind_etale, fun h' ↦ ⟨key.mpr h'⟩⟩
+
+/-- Ind-étale algebras are stable under composition: an ind-étale algebra over an ind-étale
+`R`-algebra is ind-étale over `R` (Stacks, Tag 0BSI). -/
+theorem comp (T : Type u) [CommRing T] [Algebra R T] [Algebra S T] [IsScalarTower R S T]
+    [IndEtale R S] [IndEtale S T] : IndEtale R T := by
+  rw [iff_ind_etale, IsScalarTower.algebraMap_eq R S T, CommRingCat.ofHom_comp]
+  exact MorphismProperty.comp_mem _ _ _ (iff_ind_etale.mp ‹_›) (iff_ind_etale.mp ‹_›)
 
 end IndEtale
 

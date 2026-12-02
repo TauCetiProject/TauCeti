@@ -55,7 +55,7 @@ noncomputable def id (F : EnrichedFunctor (CochainComplex (ModuleCat.{v} R) ℤ)
 /-- Composition of DG natural transformations. -/
 noncomputable def comp {F G H : EnrichedFunctor (CochainComplex (ModuleCat.{v} R) ℤ) C D}
     (α : DGNatTrans F G) (β : DGNatTrans G H) : DGNatTrans F H :=
-  UnitGradedNatTrans.unitComp α β
+  UnitGradedNatTrans.comp α β
 
 /-- The component of the identity DG natural transformation. -/
 @[simp]
@@ -70,7 +70,7 @@ theorem comp_app {F G H : EnrichedFunctor (CochainComplex (ModuleCat.{v} R) ℤ)
     (α : DGNatTrans F G) (β : DGNatTrans G H) (X : C) :
     (comp α β).app X = eHomEquiv _
       (ForgetEnrichment.homOf _ (α.app X) ≫ ForgetEnrichment.homOf _ (β.app X)) := by
-  simp only [comp, UnitGradedNatTrans.unitComp_app]
+  simp only [comp, UnitGradedNatTrans.comp_app]
   rfl
 
 /-! ### Components as closed degree-zero morphisms -/
@@ -89,7 +89,7 @@ private theorem rightUnitor_inv_tensorHom_eComp_apply {X Y Z : D}
     (((ρ_ W).inv ≫ (φ ⊗ₘ a) ≫ eComp _ X Y Z).f n).hom w =
       dgComp R ((φ.f n).hom w) (unitElem a) (add_zero n) := by
   simp only [HomologicalComplex.comp_f, HomologicalComplex.rightUnitor_inv_f,
-    HomologicalComplex.rightUnitor'_inv, Category.assoc, tensorHom_def',
+    Category.assoc, tensorHom_def',
     HomologicalComplex.ι_whiskerRight_assoc, HomologicalComplex.ι_whiskerLeft_assoc,
     ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.MonoidalCategory.rightUnitor_inv_apply,
     ModuleCat.MonoidalCategory.whiskerLeft_apply, ModuleCat.MonoidalCategory.whiskerRight_apply]
@@ -105,7 +105,7 @@ private theorem leftUnitor_inv_tensorHom_eComp_apply {X Y Z : D}
     (((λ_ W).inv ≫ (a ⊗ₘ φ) ≫ eComp _ X Y Z).f n).hom w =
       dgComp R (unitElem a) ((φ.f n).hom w) (zero_add n) := by
   simp only [HomologicalComplex.comp_f, HomologicalComplex.leftUnitor_inv_f,
-    HomologicalComplex.leftUnitor'_inv, Category.assoc, tensorHom_def,
+    Category.assoc, tensorHom_def,
     HomologicalComplex.ι_whiskerRight_assoc, HomologicalComplex.ι_whiskerLeft_assoc,
     ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.MonoidalCategory.leftUnitor_inv_apply,
     ModuleCat.MonoidalCategory.whiskerLeft_apply, ModuleCat.MonoidalCategory.whiskerRight_apply]
@@ -263,6 +263,75 @@ noncomputable instance : Category (DGFunctor R C D) where
         (ForgetEnrichment.homOf _ (β.app X) ≫
           ForgetEnrichment.homOf _ (γ.app X))
     exact Category.assoc _ _ _
+
+namespace DGFunctor
+
+/-- Pointwise isomorphisms of closed morphisms that commute with all homogeneous maps
+assemble into a DG natural isomorphism. -/
+noncomputable def isoOfComponents
+    {F G : EnrichedFunctor (CochainComplex (ModuleCat.{v} R) ℤ) C D}
+    (e : ∀ X, ForgetEnrichment.of (CochainComplex (ModuleCat.{v} R) ℤ) (F.obj X) ≅
+      ForgetEnrichment.of (CochainComplex (ModuleCat.{v} R) ℤ) (G.obj X))
+    (naturality : ∀ {X Y : C} (n : ℤ) (f : DGHom R n X Y),
+      dgComp R (F.dgMap n f) (dgClosedHom R (e Y).hom) (add_zero n) =
+        dgComp R (dgClosedHom R (e X).hom) (G.dgMap n f) (zero_add n)) :
+    (⟨F⟩ : DGFunctor R C D) ≅ ⟨G⟩ where
+  hom := DGNatTrans.ofDGApp (fun X ↦ dgClosedHom R (e X).hom)
+    (fun X ↦ dgClosedHom_mem_dgCycles R _) naturality
+  inv := DGNatTrans.ofDGApp (fun X ↦ dgClosedHom R (e X).inv)
+    (fun X ↦ dgClosedHom_mem_dgCycles R _) (fun {X Y} n f ↦ by
+      apply dgComp_inv_naturality R _ _ _ _ _ _ _ _ (naturality n f)
+      · simpa only [dgClosedHom_comp, dgClosedHom_id, dgCompZero_def, ForgetEnrichment.to_of] using
+          congrArg (dgClosedHom R) (e X).inv_hom_id
+      · simpa only [dgClosedHom_comp, dgClosedHom_id, dgCompZero_def, ForgetEnrichment.to_of] using
+          congrArg (dgClosedHom R) (e Y).hom_inv_id)
+  hom_inv_id := by
+    -- Morphisms of DGFunctor compose by DGNatTrans.comp.
+    change DGNatTrans.comp _ _ = DGNatTrans.id _
+    apply DGNatTrans.ext_dgApp
+    intro X
+    simp only [DGNatTrans.dgApp_comp, DGNatTrans.dgApp_ofDGApp, DGNatTrans.dgApp_id]
+    exact (dgClosedHom_comp R _ _).symm.trans
+      ((congrArg (dgClosedHom R) (e X).hom_inv_id).trans (dgClosedHom_id R _))
+  inv_hom_id := by
+    -- Morphisms of DGFunctor compose by DGNatTrans.comp.
+    change DGNatTrans.comp _ _ = DGNatTrans.id _
+    apply DGNatTrans.ext_dgApp
+    intro X
+    simp only [DGNatTrans.dgApp_comp, DGNatTrans.dgApp_ofDGApp, DGNatTrans.dgApp_id]
+    exact (dgClosedHom_comp R _ _).symm.trans
+      ((congrArg (dgClosedHom R) (e X).inv_hom_id).trans (dgClosedHom_id R _))
+
+/-- The forward components of the pointwise DG isomorphism are the prescribed closed maps. -/
+@[simp]
+theorem dgApp_isoOfComponents_hom
+    {F G : EnrichedFunctor (CochainComplex (ModuleCat.{v} R) ℤ) C D}
+    (e : ∀ X, ForgetEnrichment.of (CochainComplex (ModuleCat.{v} R) ℤ) (F.obj X) ≅
+      ForgetEnrichment.of (CochainComplex (ModuleCat.{v} R) ℤ) (G.obj X))
+    (naturality : ∀ {X Y : C} (n : ℤ) (f : DGHom R n X Y),
+      dgComp R (F.dgMap n f) (dgClosedHom R (e Y).hom) (add_zero n) =
+        dgComp R (dgClosedHom R (e X).hom) (G.dgMap n f) (zero_add n)) (X : C) :
+    (isoOfComponents e naturality).hom.dgApp X = dgClosedHom R (e X).hom := by
+  unfold isoOfComponents
+  exact DGNatTrans.dgApp_ofDGApp _ _ naturality X
+
+/-- The inverse components of the pointwise DG isomorphism are the prescribed inverses. -/
+@[simp]
+theorem dgApp_isoOfComponents_inv
+    {F G : EnrichedFunctor (CochainComplex (ModuleCat.{v} R) ℤ) C D}
+    (e : ∀ X, ForgetEnrichment.of (CochainComplex (ModuleCat.{v} R) ℤ) (F.obj X) ≅
+      ForgetEnrichment.of (CochainComplex (ModuleCat.{v} R) ℤ) (G.obj X))
+    (naturality : ∀ {X Y : C} (n : ℤ) (f : DGHom R n X Y),
+      dgComp R (F.dgMap n f) (dgClosedHom R (e Y).hom) (add_zero n) =
+        dgComp R (dgClosedHom R (e X).hom) (G.dgMap n f) (zero_add n)) (X : C) :
+    (isoOfComponents e naturality).inv.dgApp X = dgClosedHom R (e X).inv := by
+  unfold isoOfComponents
+  -- Keep the constructor’s inverse-naturality proof available to the component lemma.
+  generalize_proofs
+  apply DGNatTrans.dgApp_ofDGApp
+  assumption
+
+end DGFunctor
 
 namespace DGNatTrans
 

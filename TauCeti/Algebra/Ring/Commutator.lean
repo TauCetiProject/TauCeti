@@ -26,8 +26,15 @@ element being powered, and the nilpotency results additionally need a `ℚ`-alge
 divide by the multiplicity a power releases. Over a ring the same `z` is the commutator
 `x * y - y * x`, which is the form the integer-eigenvector results take.
 
+For elements `a`, `b`, `c` of a non-unital ring, the double commutator of a square is
+`⁅⁅a * a, b⁆, c⁆ = a * ⁅⁅a, b⁆, c⁆ + ⁅a, c⁆ * ⁅a, b⁆ + ⁅a, b⁆ * ⁅a, c⁆ + ⁅⁅a, b⁆, c⁆ * a`.
+When `a` is a first-order differential operator and `b`, `c` are multiplication operators, the
+outer terms vanish, so this computes the second-order symbol of `a²` from the first-order symbol
+of `a`.
+
 The last section computes the group commutator of two units of the form `1 + A` and `1 + B` with
-square-zero `A`, `B` and vanishing products `A * B * A`, `B * A * B`: it is `1 + ⁅A, B⁆`, for the
+square-zero `A`, `B` and vanishing product `A * B * A`: it is
+`1 + ⁅A, B⁆ + B * A * B`. If `B * A * B` also vanishes, this reduces to `1 + ⁅A, B⁆`, for the
 Lie bracket `⁅A, B⁆ = A * B - B * A` of the ring.
 
 ## Main results
@@ -53,7 +60,10 @@ Lie bracket `⁅A, B⁆ = A * B - B * A` of the ring.
   correction term, deduced from commutation with the first.
 * `Commute.of_commutator_eq_of_commutator_eq_smul`: commutation of the two successive
   correction terms when the second coefficient is a unit.
+* `TauCeti.lie_lie_mul_self`: the double commutator of a square.
 * `Units.val_inv_eq_one_sub`: a unit `1 + A` with `A * A = 0` has inverse `1 - A`.
+* `Units.val_commutatorElement_eq_one_add_lie_add`: the group commutator of two such units is
+  `1 + ⁅A, B⁆ + B * A * B` when `A * B * A` vanishes.
 * `Units.val_commutatorElement_eq_one_add_lie`: the group commutator of two such units is
   `1 + ⁅A, B⁆` once the products `A * B * A` and `B * A * B` vanish.
 -/
@@ -260,6 +270,15 @@ end CentralCommutator
 
 end Associative
 
+/-- **The double commutator of a square**: in any non-unital ring,
+`⁅⁅a * a, b⁆, c⁆ = a * ⁅⁅a, b⁆, c⁆ + ⁅a, c⁆ * ⁅a, b⁆ + ⁅a, b⁆ * ⁅a, c⁆ + ⁅⁅a, b⁆, c⁆ * a`. In
+particular, if `⁅⁅a, b⁆, c⁆ = 0`, then `⁅⁅a * a, b⁆, c⁆` is the anticommutator of `⁅a, b⁆` and
+`⁅a, c⁆`. -/
+theorem lie_lie_mul_self {A : Type*} [NonUnitalRing A] (a b c : A) :
+    ⁅⁅a * a, b⁆, c⁆ = a * ⁅⁅a, b⁆, c⁆ + ⁅a, c⁆ * ⁅a, b⁆ + ⁅a, b⁆ * ⁅a, c⁆ + ⁅⁅a, b⁆, c⁆ * a := by
+  simp only [Ring.lie_def]
+  noncomm_ring
+
 section SquareZeroUnits
 
 open scoped commutatorElement
@@ -277,6 +296,22 @@ theorem _root_.Units.val_inv_eq_one_sub (u : Sˣ) (A : S) (hu : (u : S) = 1 + A)
     (1 + A) * (1 - A) = 1 - A * A := by noncomm_ring
     _ = 1 := by rw [hA, sub_zero]
 
+/-- The commutator of square-zero unipotents with `A * B * A = 0` retains the cubic correction
+`B * A * B`. This is the term needed for a double root string, without division by two. -/
+theorem _root_.Units.val_commutatorElement_eq_one_add_lie_add (u v : Sˣ) (A B : S)
+    (hu : (u : S) = 1 + A) (hv : (v : S) = 1 + B)
+    (hA : A * A = 0) (hB : B * B = 0) (hABA : A * B * A = 0) :
+    (↑⁅u, v⁆ : S) = 1 + ⁅A, B⁆ + B * A * B := by
+  rw [commutatorElement_def, Units.val_mul, Units.val_mul, Units.val_mul,
+    Units.val_inv_eq_one_sub u A hu hA, Units.val_inv_eq_one_sub v B hv hB, hu, hv, Ring.lie_def]
+  calc
+    (1 + A) * (1 + B) * (1 - A) * (1 - B) =
+        1 + A * B - B * A - A * A - B * B - A * (B * B) + (A * A) * B -
+          A * B * A + B * A * B + (A * B * A) * B := by noncomm_ring
+    _ = 1 + (A * B - B * A) + B * A * B := by
+      rw [hA, hB, hABA]
+      simp [sub_eq_add_neg, add_assoc]
+
 /-- **The group commutator of two square-zero unipotent units is `1` plus the Lie bracket of
 their nilpotent parts**: if `u = 1 + A` and `v = 1 + B` with `A * A = 0`, `B * B = 0`,
 `A * B * A = 0` and `B * A * B = 0`, then `⁅u, v⁆ = 1 + ⁅A, B⁆`, in every ring. -/
@@ -284,13 +319,8 @@ theorem _root_.Units.val_commutatorElement_eq_one_add_lie (u v : Sˣ) (A B : S)
     (hu : (u : S) = 1 + A) (hv : (v : S) = 1 + B)
     (hA : A * A = 0) (hB : B * B = 0) (hABA : A * B * A = 0)
     (hBAB : B * A * B = 0) : (↑⁅u, v⁆ : S) = 1 + ⁅A, B⁆ := by
-  rw [commutatorElement_def, Units.val_mul, Units.val_mul, Units.val_mul,
-    Units.val_inv_eq_one_sub u A hu hA, Units.val_inv_eq_one_sub v B hv hB, hu, hv, Ring.lie_def]
-  calc
-    (1 + A) * (1 + B) * (1 - A) * (1 - B) =
-        1 + A * B - B * A - A * A - B * B - A * (B * B) + (A * A) * B -
-          A * B * A + B * A * B + (A * B * A) * B := by noncomm_ring
-    _ = 1 + (A * B - B * A) := by rw [hA, hB, hABA, hBAB]; simp [sub_eq_add_neg, add_assoc]
+  rw [Units.val_commutatorElement_eq_one_add_lie_add u v A B hu hv hA hB hABA,
+    hBAB, add_zero]
 
 end SquareZeroUnits
 

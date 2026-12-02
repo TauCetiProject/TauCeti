@@ -44,6 +44,8 @@ along. This is the motion realizing a Δ-move of a polygonal knot by an ambient 
 * `TauCeti.AmbientIsotopy.push_final_apply`: the formula of its final map.
 * `TauCeti.AmbientIsotopy.push_apply_of_one_le`: the push fixes every point `x` with
   `1 ≤ μ (x -ᵥ p)`.
+* `TauCeti.AmbientIsotopy.exists_final_eq_of_mem_ball`: a radial push moves the center to
+  any point in the open ball and fixes the complement of the closed ball.
 
 ## References
 
@@ -55,7 +57,7 @@ public section
 
 noncomputable section
 
-open Set unitInterval Topology
+open Metric Set unitInterval Topology
 
 namespace TauCeti
 
@@ -148,8 +150,9 @@ private theorem isHomeomorph_push (hμ : Continuous μ) (hμ₀ : ∀ w, 0 ≤ �
     · have ht : q.1 = q'.1 := (Prod.ext_iff.1 hqq').1
       have hx := (Prod.ext_iff.1 hqq').2
       simp only [F, ← ht] at hx
-      exact Prod.ext ht ((bijective_push hμ hμ₀ hv q.1.2.1 q.1.2.2).injective hx)
-    · obtain ⟨x, hx⟩ := (bijective_push (p := p) hμ hμ₀ hv y.1.2.1 y.1.2.2).surjective y.2
+      exact Prod.ext ht ((bijective_push hμ hμ₀ hv q.1.property.1 q.1.property.2).injective hx)
+    · obtain ⟨x, hx⟩ := (bijective_push (p := p) hμ hμ₀ hv y.1.property.1 y.1.property.2).surjective
+        y.2
       exact ⟨(y.1, x), Prod.ext rfl hx⟩
   -- Preimages of compact sets are compact: a point is recovered from its image `y` by moving it
   -- back by `s • v` for some `s ∈ [0, 1]`.
@@ -160,9 +163,9 @@ private theorem isHomeomorph_push (hμ : Continuous μ) (hμ₀ : ∀ w, 0 ≤ �
     refine (hK.prod (isCompact_Icc (a := (0 : ℝ)) (b := 1))).image hG |>.of_isClosed_subset
       (hK.isClosed.preimage hF) fun q hq => ?_
     refine ⟨(F q, (q.1 : ℝ) * max (1 - μ (q.2 -ᵥ p)) 0), ⟨hq, ?_, ?_⟩, ?_⟩
-    · exact mul_nonneg q.1.2.1 (le_max_right _ _)
+    · exact mul_nonneg q.1.property.1 (le_max_right _ _)
     · have := max_one_sub_le_one (p := p) hμ₀ q.2
-      nlinarith [q.1.2.1, q.1.2.2, le_max_right (1 - μ (q.2 -ᵥ p)) 0]
+      nlinarith [q.1.property.1, q.1.property.2, le_max_right (1 - μ (q.2 -ᵥ p)) 0]
     · simp only [G, F, neg_smul, neg_vadd_vadd]
   exact isHomeomorph_iff_continuous_isClosedMap_bijective.2 ⟨hF, hproper.isClosedMap, hbij⟩
 
@@ -198,6 +201,36 @@ theorem push_final_apply (x : P) :
 theorem push_apply_of_one_le {x : P} (hx : 1 ≤ μ (x -ᵥ p)) (t : I) :
     (push μ p v hμ hμ₀ hv).toContinuousMap (t, x) = x := by
   simp [max_eq_right (sub_nonpos.2 hx)]
+
+/-- A radial push moves the center to any point of the open ball and fixes the complement
+of the closed ball at every time. -/
+theorem exists_final_eq_of_mem_ball {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {p q : E} {r : ℝ} (hq : q ∈ ball p r) :
+    ∃ Φ : AmbientIsotopy E, Φ.final p = q ∧
+      ∀ t y, y ∉ closedBall p r → Φ.toContinuousMap (t, y) = y := by
+  have hr : 0 < r := dist_nonneg.trans_lt (Metric.mem_ball.1 hq)
+  let μ : E → ℝ := fun w ↦ ‖w‖ / r
+  have hμ : Continuous μ := continuous_norm.div_const r
+  have hμ₀ (w : E) : 0 ≤ μ w := div_nonneg (norm_nonneg _) hr.le
+  have hv (w : E) (a : ℝ) (ha : 0 < a) : μ (w + a • (q - p)) < μ w + a := by
+    simp only [μ]
+    have hd : ‖q - p‖ < r := by simpa only [mem_ball, dist_eq_norm] using hq
+    apply (div_lt_iff₀ hr).2
+    calc
+      ‖w + a • (q - p)‖ ≤ ‖w‖ + a * ‖q - p‖ := by
+        simpa only [norm_smul, Real.norm_eq_abs, abs_of_pos ha] using norm_add_le w (a • (q - p))
+      _ < ‖w‖ + a * r := by gcongr
+      _ = (‖w‖ / r + a) * r := by rw [add_mul, div_mul_cancel₀ _ hr.ne']
+  let Φ := AmbientIsotopy.push μ p (q - p) hμ hμ₀ hv
+  refine ⟨Φ, ?_, fun t y hy ↦ ?_⟩
+  · rw [AmbientIsotopy.push_final_apply]
+    simp [μ]
+  · apply AmbientIsotopy.push_apply_of_one_le hμ hμ₀ hv _ t
+    simp only [μ, vsub_eq_sub]
+    apply (le_div_iff₀ hr).2
+    have hn : ¬ ‖y - p‖ ≤ r := by
+      simpa only [mem_closedBall, dist_eq_norm] using hy
+    simpa only [one_mul] using le_of_not_ge hn
 
 end AmbientIsotopy
 

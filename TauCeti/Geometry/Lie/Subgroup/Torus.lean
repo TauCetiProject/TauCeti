@@ -14,6 +14,10 @@ import TauCeti.Algebra.Lie.Basic
 import TauCeti.Geometry.Lie.Adjoint.Exponential.Formula
 import TauCeti.Geometry.Lie.Subgroup.Differential
 import Mathlib.GroupTheory.NoncommCoprod
+import Mathlib.Topology.Algebra.Group.OpenMapping
+import Mathlib.Topology.Baire.LocallyCompactRegular
+import TauCeti.Topology.Connected.TypeTags
+import TauCeti.Topology.Separation.TypeTags
 
 /-!
 # Tori and maximal tori
@@ -23,9 +27,13 @@ A **torus** of a topological group `G` is a compact connected commutative subgro
 finite-dimensional real Lie group `G`:
 
 * a torus is the exponential image of its Lie algebra, `T = lieExp '' Lie(T)`, since a closed
-  connected commutative subgroup is (`image_lieExp_lieSubalgebraOfSubgroup_of_isConnected`); so
+  connected commutative subgroup is (`image_lieExp_lieSubalgebraOfSubgroup_of_isPreconnected`); so
   a torus is determined by its Lie algebra, and a torus whose Lie algebra is maximal among those
   of the tori containing a given torus is a maximal torus: every torus lies in a maximal torus;
+* the exponential restricts to a continuous homomorphism from `Lie(T)` onto the compact group
+  `T`, which is open by the open mapping theorem for σ-compact groups; it pulls the dense set of
+  topological generators of `T` back to a dense subset of `Lie(T)`, so the `X ∈ Lie(T)` with
+  `exp X` a topological generator of `T` are dense, even when `G` is not commutative;
 * for a maximal torus `T` of a compact `G`, the centralizer of `T` has the same Lie algebra as `T`,
   and `Lie(T)` is a maximal abelian Lie subalgebra of `𝔤`: a derivation that brackets to zero with
   `Lie(T)` lies in `Lie(T)`.
@@ -35,33 +43,49 @@ finite-dimensional real Lie group `G`:
 * `TauCeti.Lie.IsTorus`: a compact connected commutative subgroup.
 * `TauCeti.Lie.IsMaximalTorus`: a torus which is maximal under inclusion among tori,
   `Maximal IsTorus T`.
+* `TauCeti.Lie.IsTorus.lieExpAddMonoidHom`: the exponential of a torus `T`, as a homomorphism from
+  `Lie(T)` onto `T` written additively.
 
 ## Main results
 
+* `TauCeti.Lie.IsTorus.subgroupOf`, `TauCeti.Lie.IsMaximalTorus.subgroupOf`: tori and maximal
+  tori remain such in a subgroup containing them.
+* `TauCeti.Lie.IsMaximalTorus.map_conj`: conjugation preserves maximal tori in a topological group.
 * `TauCeti.Lie.IsTorus.image_lieExp_lieSubalgebraOfSubgroup`: a torus is the exponential image of
-  its Lie algebra (the case of `image_lieExp_lieSubalgebraOfSubgroup_of_isConnected`).
-* `TauCeti.Lie.IsTorus.le_of_lieSubalgebraOfSubgroup_le` and
-  `TauCeti.Lie.IsTorus.eq_of_lieSubalgebraOfSubgroup_eq`: a torus lies in a closed subgroup whose
-  Lie algebra contains its own; in particular a torus is determined by its Lie algebra.
+  its Lie algebra (the case of `image_lieExp_lieSubalgebraOfSubgroup_of_isPreconnected`).
+* `TauCeti.Lie.IsTorus.lieExpAddMonoidHom_surjective`,
+  `TauCeti.Lie.IsTorus.continuous_lieExpAddMonoidHom` and
+  `TauCeti.Lie.IsTorus.isOpenMap_lieExpAddMonoidHom`: the exponential of a torus is a continuous,
+  open, surjective homomorphism `Lie(T) → T`.
+* `TauCeti.Lie.IsTorus.eq_of_lieSubalgebraOfSubgroup_eq`: a torus is determined by its Lie
+  algebra.
 * `TauCeti.Lie.IsTorus.exists_isMaximalTorus_le` and `TauCeti.Lie.exists_isMaximalTorus`: every
   torus is contained in a maximal torus; in particular maximal tori exist.
 * `TauCeti.Lie.IsTorus.elim`: a torus is a compact connected commutative Lie group modelled on
   its Lie algebra.
 * `TauCeti.Lie.IsTorus.nonempty_continuousMulEquiv_pi_circle`: a torus is a product of circles,
   with one factor for each dimension of its Lie algebra.
+* `TauCeti.Lie.IsTorus.exists_sq_eq_one_ne_one`: a nontrivial torus contains an element `g ≠ 1`
+  with `g ^ 2 = 1`.
 * `TauCeti.Lie.IsTorus.exists_closedZpowers_eq`: a torus has a topological generator.
+* `TauCeti.Lie.IsTorus.dense_setOf_closedZpowers_lieExp_eq`: the `X ∈ Lie(T)` with `exp X` a
+  topological generator of `T` are dense in `Lie(T)`.
 * `TauCeti.Lie.IsMaximalTorus.lieSubalgebraOfSubgroup_centralizer`: the centralizer of a maximal
   torus of a compact Lie group has the Lie algebra of the torus.
 * `TauCeti.Lie.IsMaximalTorus.mem_lieSubalgebraOfSubgroup_of_forall_lie_eq_zero`: a derivation
   that brackets to zero with `Lie(T)` lies in `Lie(T)`.
 * `TauCeti.Lie.IsMaximalTorus.eq_lieSubalgebraOfSubgroup_of_isLieAbelian`: `Lie(T)` is a maximal
   abelian Lie subalgebra of `𝔤`.
+* `TauCeti.Lie.IsMaximalTorus.iInf_ker_ad_eq`: the centralizer of `Lie(T)` in `𝔤` is `Lie(T)`.
+* `TauCeti.Lie.IsMaximalTorus.center_le_lieSubalgebraOfSubgroup`: the centre of `𝔤` lies in
+  `Lie(T)`.
 
 ## References
 
 * T. Bröcker and T. tom Dieck, *Representations of Compact Lie Groups*, Springer GTM 98 (1985),
-  Chapter I, § 3 (The Exponential Map), Theorem (3.6), and Chapter IV, § 1 (Maximal Tori),
-  Definition (1.1) with the remark following it, and Theorem (1.5).
+  Chapter I, § 3 (The Exponential Map), Theorem (3.6), Chapter I, § 4, Theorem (4.13)
+  (Kronecker's theorem), and Chapter IV, § 1 (Maximal Tori), Definition (1.1) with the remark
+  following it, and Theorem (1.5).
 * D. Bump, *Lie Groups*, 2nd ed., Springer GTM 225 (2013), Chapter 15 (Tori), Propositions 15.2
   and 15.8 and Theorem 15.2.
 -/
@@ -128,6 +152,13 @@ theorem IsMaximalTorus.map_mulEquiv {G' : Type*} [TopologicalSpace G'] [Group G'
   have heq := hT.eq_of_le (hS.map f.symm.toMonoidHom hf') hle'
   simpa [Subgroup.map_map] using Subgroup.map_mono (f := f.toMonoidHom) heq.ge
 
+/-- Conjugation preserves maximal tori in a topological group. -/
+theorem IsMaximalTorus.map_conj [IsTopologicalGroup G] {T : Subgroup G}
+    (hT : IsMaximalTorus T) (g : G) : IsMaximalTorus (T.map (MulAut.conj g).toMonoidHom) :=
+  hT.map_mulEquiv (MulAut.conj g) (IsTopologicalGroup.continuous_conj g)
+    ((by fun_prop : Continuous fun x ↦ g⁻¹ * x * g).congr fun x ↦
+      (MulAut.conj_symm_apply g x).symm)
+
 /-- The trivial subgroup is a torus. -/
 theorem isTorus_bot : IsTorus (⊥ : Subgroup G) where
   isCompact := by
@@ -154,6 +185,27 @@ theorem isMaximalTorus_top [CompactSpace G] [ConnectedSpace G] [IsMulCommutative
     IsMaximalTorus (⊤ : Subgroup G) :=
   ⟨isTorus_top, fun _ _ _ => le_top⟩
 
+/-- A torus remains a torus when viewed inside a subgroup containing it. -/
+theorem IsTorus.subgroupOf {T K : Subgroup G} (hT : IsTorus T) (hTK : T ≤ K) :
+    IsTorus (T.subgroupOf K) := by
+  let _ : CompactSpace T := isCompact_iff_compactSpace.mp hT.isCompact
+  let _ : ConnectedSpace T := isConnected_iff_connectedSpace.mp hT.isConnected
+  let _ : IsMulCommutative T := hT.isMulCommutative
+  have h := (isTorus_top (G := T)).map (Subgroup.inclusion hTK)
+    (continuous_subtypeVal.subtype_mk fun t ↦ hTK t.property)
+  simpa only [← MonoidHom.range_eq_map, Subgroup.inclusion_range] using h
+
+/-- A maximal torus remains maximal in any subgroup containing it. -/
+theorem IsMaximalTorus.subgroupOf {T K : Subgroup G} (hT : IsMaximalTorus T) (hTK : T ≤ K) :
+    IsMaximalTorus (T.subgroupOf K) := by
+  refine ⟨hT.isTorus.subgroupOf hTK, fun S hS hle ↦ ?_⟩
+  have hle' : T ≤ S.map K.subtype := by
+    rw [← Subgroup.map_subgroupOf_eq_of_le hTK]
+    exact Subgroup.map_mono hle
+  have heq := hT.eq_of_le (hS.map K.subtype continuous_subtypeVal) hle'
+  intro s hs
+  exact Subgroup.mem_subgroupOf.mpr (heq.ge ⟨s, hs, rfl⟩)
+
 end Definitions
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -170,23 +222,77 @@ theorem IsTorus.image_lieExp_lieSubalgebraOfSubgroup {T : Subgroup G} (hT : IsTo
     lieExp (I := I) '' (lieSubalgebraOfSubgroup (I := I) T : Set (LeftInvariantDerivation I G)) =
       T :=
   have := hT.isMulCommutative
-  image_lieExp_lieSubalgebraOfSubgroup_of_isConnected hT.isClosed hT.isConnected
+  image_lieExp_lieSubalgebraOfSubgroup_of_isPreconnected hT.isClosed hT.isConnected.isPreconnected
 
-/-- **A torus lies in a closed subgroup whose Lie algebra contains its own.** -/
-theorem IsTorus.le_of_lieSubalgebraOfSubgroup_le {T K : Subgroup G} (hT : IsTorus T)
-    (hK : IsClosed (K : Set G))
-    (h : lieSubalgebraOfSubgroup (I := I) T ≤ lieSubalgebraOfSubgroup (I := I) K) : T ≤ K := by
-  intro t ht
-  rw [← SetLike.mem_coe, ← hT.image_lieExp_lieSubalgebraOfSubgroup (I := I)] at ht
-  obtain ⟨X, hX, rfl⟩ := ht
-  exact lieExp_mem_of_mem_lieSubalgebraOfSubgroup hK (h hX)
+variable (I) in
+/-- The exponential of a torus `T ≤ G`, as a homomorphism from the additive group of its Lie
+algebra `𝔱` to `T` written additively. The ambient group `G` need not be commutative. -/
+def IsTorus.lieExpAddMonoidHom {T : Subgroup G} (hT : IsTorus T) :
+    (lieSubalgebraOfSubgroup (I := I) T).toSubmodule →+ Additive T where
+  toFun X := Additive.ofMul
+    ⟨lieExp (I := I) (X : LeftInvariantDerivation I G),
+      lieExp_mem_of_mem_lieSubalgebraOfSubgroup hT.isClosed X.property⟩
+  map_zero' := by simp [lieExp_zero]
+  map_add' X Y := by
+    have := hT.isMulCommutative
+    rw [← ofMul_mul]
+    congr 1
+    exact Subtype.ext (lieExp_add_of_commute fun t ↦ Subtype.ext_iff.1
+      (IsMulCommutative.is_comm.comm
+        (⟨_, lieExp_mem_of_mem_lieSubalgebraOfSubgroup hT.isClosed (t • X).property⟩ : T)
+        ⟨_, lieExp_mem_of_mem_lieSubalgebraOfSubgroup hT.isClosed (t • Y).property⟩))
+
+variable (I) in
+/-- The exponential homomorphism of a torus sends `X ∈ 𝔱` to `exp X ∈ T`. -/
+@[simp]
+theorem IsTorus.lieExpAddMonoidHom_apply {T : Subgroup G} (hT : IsTorus T)
+    (X : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) :
+    hT.lieExpAddMonoidHom I X = Additive.ofMul
+      ⟨lieExp (I := I) (X : LeftInvariantDerivation I G),
+        lieExp_mem_of_mem_lieSubalgebraOfSubgroup hT.isClosed X.property⟩ := by
+  rw [IsTorus.lieExpAddMonoidHom]
+  rfl
+
+variable (I) in
+/-- The exponential homomorphism of a torus is surjective: every element of `T` is the
+exponential of an element of `𝔱`. -/
+theorem IsTorus.lieExpAddMonoidHom_surjective {T : Subgroup G} (hT : IsTorus T) :
+    Function.Surjective (hT.lieExpAddMonoidHom I) := by
+  intro g
+  have hg : ((Additive.toMul g : T) : G) ∈ (T : Set G) := (Additive.toMul g).property
+  rw [← hT.image_lieExp_lieSubalgebraOfSubgroup (I := I)] at hg
+  obtain ⟨X, hX, hXg⟩ := hg
+  refine ⟨⟨X, hX⟩, ?_⟩
+  rw [IsTorus.lieExpAddMonoidHom_apply, ← ofMul_toMul g]
+  exact congrArg Additive.ofMul (Subtype.ext hXg)
+
+variable (I) in
+/-- The exponential homomorphism of a torus is continuous. -/
+@[fun_prop]
+theorem IsTorus.continuous_lieExpAddMonoidHom {T : Subgroup G} (hT : IsTorus T) :
+    Continuous (hT.lieExpAddMonoidHom I) :=
+  continuous_ofMul.comp
+    (((contMDiff_lieExp (I := I) (G := G)).continuous.comp continuous_subtypeVal).subtype_mk _)
+
+variable (I) in
+/-- The exponential homomorphism of a torus is open, by the open mapping theorem for σ-compact
+groups: `𝔱` is σ-compact and `T` is compact. -/
+theorem IsTorus.isOpenMap_lieExpAddMonoidHom [IsTopologicalGroup G] {T : Subgroup G}
+    (hT : IsTorus T) :
+    IsOpenMap (hT.lieExpAddMonoidHom I) := by
+  have : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
+    finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
+  have : CompactSpace T := isCompact_iff_compactSpace.mp hT.isCompact
+  exact (hT.lieExpAddMonoidHom I).isOpenMap_of_sigmaCompact
+    (hT.lieExpAddMonoidHom_surjective I) (hT.continuous_lieExpAddMonoidHom I)
 
 /-- **A torus is determined by its Lie algebra.** -/
 theorem IsTorus.eq_of_lieSubalgebraOfSubgroup_eq {T T' : Subgroup G} (hT : IsTorus T)
     (hT' : IsTorus T')
     (h : lieSubalgebraOfSubgroup (I := I) T = lieSubalgebraOfSubgroup (I := I) T') : T = T' :=
-  le_antisymm (hT.le_of_lieSubalgebraOfSubgroup_le hT'.isClosed h.le)
-    (hT'.le_of_lieSubalgebraOfSubgroup_le hT.isClosed h.ge)
+  le_antisymm
+    (le_of_lieSubalgebraOfSubgroup_le hT.isClosed hT.isConnected.isPreconnected hT'.isClosed h.le)
+    (le_of_lieSubalgebraOfSubgroup_le hT'.isClosed hT'.isConnected.isPreconnected hT.isClosed h.ge)
 
 section Existence
 
@@ -199,9 +305,11 @@ private noncomputable local instance : FiniteDimensional ℝ (LeftInvariantDeriv
   finiteDimensional_leftInvariantDerivation
     (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G))
 
+omit [T2Space G] in
 /-- **Every torus is contained in a maximal torus.** No compactness of `G` is needed. -/
 theorem IsTorus.exists_isMaximalTorus_le {T : Subgroup G} (hT : IsTorus T) :
     ∃ T', IsMaximalTorus T' ∧ T ≤ T' := by
+  have := I.t2Space_of_lieGroup (G := G) ∞
   -- The lattice of Lie subalgebras of `𝔤` is well-founded, so some torus containing `T` has a
   -- maximal Lie algebra; a torus containing it has the same Lie algebra, hence is equal to it.
   obtain ⟨T', ⟨hT', hle⟩, hmax⟩ := exists_maximalFor_of_wellFoundedGT
@@ -210,6 +318,7 @@ theorem IsTorus.exists_isMaximalTorus_le {T : Subgroup G} (hT : IsTorus T) :
   rw [hT'.eq_of_lieSubalgebraOfSubgroup_eq hT'' (le_antisymm (lieSubalgebraOfSubgroup_mono hle')
     (hmax ⟨hT'', hle.trans hle'⟩ (lieSubalgebraOfSubgroup_mono hle')))]
 
+omit [T2Space G] in
 /-- **Maximal tori exist.** -/
 theorem exists_isMaximalTorus : ∃ T : Subgroup G, IsMaximalTorus T :=
   ((isTorus_bot (G := G)).exists_isMaximalTorus_le I).imp fun _ h => h.1
@@ -245,6 +354,37 @@ theorem IsTorus.nonempty_continuousMulEquiv_pi_circle {T : Subgroup G} (hT : IsT
     exact TauCeti.nonempty_continuousMulEquiv_pi_circle
       (I := 𝓘(ℝ, (lieSubalgebraOfSubgroup (I := I) T).toSubmodule))
 
+section Involution
+
+variable (I)
+include I
+
+/-- **A nontrivial torus contains an involution**: an element `g ≠ 1` with `g ^ 2 = 1`, namely
+the element `-1` of a circle factor. -/
+theorem IsTorus.exists_sq_eq_one_ne_one {T : Subgroup G} (hT : IsTorus T) (hT1 : T ≠ ⊥) :
+    ∃ g ∈ T, g ^ 2 = 1 ∧ g ≠ 1 := by
+  obtain ⟨φ⟩ := hT.nonempty_continuousMulEquiv_pi_circle (I := I)
+  set d := Module.finrank ℝ (lieSubalgebraOfSubgroup (I := I) T)
+  -- `T` is nontrivial, so it has at least one circle factor.
+  have hd : 0 < d := by
+    refine Nat.pos_of_ne_zero fun hd ↦ hT1 ?_
+    have : IsEmpty (Fin d) := by
+      rw [hd]
+      infer_instance
+    have : Subsingleton T := φ.toEquiv.subsingleton
+    exact T.eq_bot_of_subsingleton
+  -- The element `-1` of the first circle factor is an involution of `T`.
+  let c : Fin d → Circle := Pi.mulSingle ⟨0, hd⟩ (-1)
+  have hc2 : c ^ 2 = 1 := by
+    rw [← Pi.mulSingle_pow, neg_one_sq, Pi.mulSingle_one]
+  have hc1 : c ≠ 1 := fun h ↦ Circle.neg_ne_self 1 (by
+    simpa [c] using congrFun h ⟨0, hd⟩)
+  refine ⟨φ.symm c, (φ.symm c).property, ?_, fun h ↦ hc1 ?_⟩
+  · rw [← Subgroup.coe_pow, ← map_pow, hc2, map_one, Subgroup.coe_one]
+  · rw [← φ.apply_symm_apply c, show φ.symm c = 1 from Subtype.ext h, map_one]
+
+end Involution
+
 section Generator
 
 variable (I)
@@ -258,11 +398,28 @@ theorem IsTorus.exists_closedZpowers_eq [IsTopologicalGroup G] {T : Subgroup G}
     intros
     obtain ⟨t, ht⟩ :=
       exists_closedZpowers_eq_top 𝓘(ℝ, (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) (G := T)
-    refine ⟨t, t.2, ?_⟩
-    -- The closed cyclic subgroup of `t` in `T`, which is compact, pushes forward to the closed
-    -- cyclic subgroup of `t` in `G`.
-    rw [← T.coe_subtype, ← T.subtype.map_closedZpowers continuous_subtype_val
-      (isClosed_closedZpowers t).isCompact, ht, ← MonoidHom.range_eq_map, Subgroup.range_subtype]
+    exact ⟨t, t.property, closedZpowers_coe_eq_of_closedZpowers_eq_top hT.isClosed ht⟩
+
+/-- **Kronecker's theorem in the Lie algebra of a torus.** For a torus `T ≤ G` with Lie algebra
+`𝔱`, the `X ∈ 𝔱` whose exponential `exp X` is a topological generator of `T` are dense in `𝔱`.
+The ambient group `G` need not be commutative or compact. -/
+theorem IsTorus.dense_setOf_closedZpowers_lieExp_eq [IsTopologicalGroup G] {T : Subgroup G}
+    (hT : IsTorus T) :
+    Dense {X : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule |
+      closedZpowers (lieExp (I := I) (X : LeftInvariantDerivation I G)) = T} := by
+  -- The exponential is a continuous homomorphism from `𝔱` onto `T`, open by the open mapping
+  -- theorem, so it pulls the dense set of topological generators of `T` back to a dense subset
+  -- of `𝔱`.
+  have hopen : IsOpenMap fun X ↦ Additive.toMul (hT.lieExpAddMonoidHom I X) :=
+    isOpenMap_toMul.comp (hT.isOpenMap_lieExpAddMonoidHom I)
+  have hgen : Dense {t : T | closedZpowers t = ⊤} := hT.elim (I := I) fun d ↦ by
+    intros
+    exact dense_setOfPred_closedZpowers_eq_top
+      𝓘(ℝ, (lieSubalgebraOfSubgroup (I := I) T).toSubmodule)
+  refine (hgen.preimage hopen).mono fun X hX ↦ ?_
+  simp only [Set.mem_preimage, Set.mem_ofPred_eq, IsTorus.lieExpAddMonoidHom_apply,
+    toMul_ofMul] at hX
+  exact closedZpowers_coe_eq_of_closedZpowers_eq_top hT.isClosed hX
 
 end Generator
 
@@ -286,19 +443,18 @@ theorem IsMaximalTorus.lieSubalgebraOfSubgroup_centralizer {T : Subgroup G}
     intro t s
     obtain ⟨s, rfl⟩ := Multiplicative.ofAdd.surjective s
     rw [oneParameterSubgroup_apply]
-    exact Subgroup.mem_centralizer_iff.mp (hX s) t t.2
+    exact Subgroup.mem_centralizer_iff.mp (hX s) t t.property
   let φ : T × Multiplicative ℝ →* G :=
     T.subtype.noncommCoprod (oneParameterSubgroup (I := I) X).toMonoidHom hcomm
   have hφ : Continuous φ := by
     have hcont : Continuous fun p : T × Multiplicative ℝ =>
         (p.1 : G) * oneParameterSubgroup (I := I) X p.2 :=
-      (continuous_subtype_val.comp continuous_fst).mul
+      (continuous_subtypeVal.comp continuous_fst).mul
         ((oneParameterSubgroup (I := I) X).continuous.comp continuous_snd)
     exact hcont.congr fun p => by
       rw [MonoidHom.noncommCoprod_apply, Subgroup.coe_subtype, ContinuousMonoidHom.coe_toMonoidHom,
         MonoidHom.coe_ofClass]
   have _ : ConnectedSpace T := isConnected_iff_connectedSpace.mp hT.isTorus.isConnected
-  have _ : ConnectedSpace (Multiplicative ℝ) := inferInstanceAs (ConnectedSpace ℝ)
   have _ : IsMulCommutative φ.range := by
     rw [MonoidHom.range_eq_map]
     infer_instance
@@ -341,5 +497,29 @@ theorem IsMaximalTorus.eq_lieSubalgebraOfSubgroup_of_isLieAbelian {T : Subgroup 
     (fun _ hX => hT.mem_lieSubalgebraOfSubgroup_of_forall_lie_eq_zero fun _ hY =>
       LieSubalgebra.lie_eq_zero_of_mem hX (h𝔞 hY))
     h𝔞
+
+/-- **The centralizer of the Lie algebra of a maximal torus is that Lie algebra**: a left-invariant
+derivation commutes with every element of `𝔱` exactly when it lies in `𝔱`. -/
+theorem IsMaximalTorus.iInf_ker_ad_eq {T : Subgroup G} (hT : IsMaximalTorus T) :
+    ⨅ X : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule,
+        LinearMap.ker (LieAlgebra.ad ℝ (LeftInvariantDerivation I G) X) =
+      (lieSubalgebraOfSubgroup (I := I) T).toSubmodule := by
+  have := hT.isTorus.isMulCommutative
+  ext Y
+  simp only [Submodule.mem_iInf, LinearMap.mem_ker, LieAlgebra.ad_apply,
+    LieSubalgebra.mem_toSubmodule, Subtype.forall]
+  exact ⟨fun h ↦ hT.mem_lieSubalgebraOfSubgroup_of_forall_lie_eq_zero fun X hX ↦ by
+      rw [← lie_skew, h X hX, neg_zero],
+    fun hY X hX ↦ lie_eq_zero_of_mem_lieSubalgebraOfSubgroup hX hY⟩
+
+/-- **The centre of `𝔤` lies in the Lie algebra of every maximal torus.** A central left-invariant
+derivation commutes with `𝔱`, so it lies in `𝔱`. -/
+theorem IsMaximalTorus.center_le_lieSubalgebraOfSubgroup {T : Subgroup G} (hT : IsMaximalTorus T) :
+    (LieAlgebra.center ℝ (LeftInvariantDerivation I G)).toSubmodule ≤
+      (lieSubalgebraOfSubgroup (I := I) T).toSubmodule := fun X hX ↦
+  hT.mem_lieSubalgebraOfSubgroup_of_forall_lie_eq_zero fun Y _ ↦ by
+    rw [LieSubmodule.mem_toSubmodule, ← LieAlgebra.self_module_ker_eq_center,
+      LieModule.mem_ker] at hX
+    exact hX Y
 
 end TauCeti.Lie

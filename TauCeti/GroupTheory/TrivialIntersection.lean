@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Subgroup.Pointwise
-public import Mathlib.GroupTheory.Complement
 public import Mathlib.GroupTheory.FixedPointFree
 public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.GroupTheory.Index
@@ -46,8 +45,9 @@ exceptional-character argument for Frobenius's theorem.  That induction statemen
 
 A concrete Frobenius group is normally presented the other way round, as a semidirect product
 `G = N ⋊ H` with `H` acting on `N` without nonidentity fixed points, and that presentation is
-enough: `TauCeti.isTISubgroup_of_isComplement'_of_fixedPointFree` reads the trivial-intersection
-condition off it.
+enough: `TauCeti.isTISubgroup_of_sup_eq_top_of_fixedPointFree` reads the trivial-intersection
+condition off it, needing only `N ⊔ H = ⊤`, since the fixed-point hypothesis already forces
+`N ⊓ H = ⊥`.
 Conjugation by an element `g = n · t` outside `H` is conjugation by its `H`-part `t`, which stays
 inside `H`, followed by conjugation by its `N`-part `n`; so an element of `H` conjugated back into
 `H` commutes with `n`, and the fixed-point hypothesis leaves only the identity.  That is the
@@ -66,6 +66,8 @@ with the Frobenius kernel.
 * `TauCeti.isTISubgroup_iff_inf_conj_smul_eq_bot`: the lattice form of the definition.
 * `TauCeti.IsTISubgroup.normalizer_eq_self`: a nontrivial trivial-intersection subgroup is
   self-normalizing.
+* `TauCeti.IsTISubgroup.index_eq_zero_or_one_of_infinite`: in an infinite group a
+  trivial-intersection subgroup has index `0` or `1`.
 * `TauCeti.IsTISubgroup.mem_of_conj_eq_self` and
   `TauCeti.IsTISubgroup.centralizer_singleton_le`: the centralizer of a nonidentity element of a
   trivial-intersection subgroup is contained in that subgroup.
@@ -73,12 +75,14 @@ with the Frobenius kernel.
   trivial-intersection set, and in particular so is the nonidentity part of `H`.
 * `TauCeti.IsTISet.one_notMem`: conversely, a trivial-intersection set for a proper subgroup
   avoids the identity.
+* `TauCeti.IsTISet.normalizer_eq`: a nonempty trivial-intersection set has normalizer its
+  subgroup.
 * `TauCeti.IsTISet.ncard_conjugatesOfSet`: the `Set.ncard` identity
   `(Group.conjugatesOfSet S).ncard = |G : H| · |S|`, an actual count of the elements the conjugates
   of a trivial-intersection set cover when `H` has finite index and `S` is finite.
-* `TauCeti.isTISubgroup_of_isComplement'_of_fixedPointFree`: **a complement to a normal subgroup
+* `TauCeti.isTISubgroup_of_sup_eq_top_of_fixedPointFree`: **a supplement to a normal subgroup
   on which it acts without nonidentity fixed points is a trivial-intersection subgroup**, with
-  `TauCeti.isFrobeniusComplement_of_isComplement'_of_fixedPointFree` its bundled form for a proper
+  `TauCeti.isFrobeniusComplement_of_sup_eq_top_of_fixedPointFree` its bundled form for a proper
   nontrivial `H`.
 
 ## Implementation notes
@@ -94,8 +98,6 @@ well-definedness argument; the price is that hitting a conjugate has to move a w
 ## References
 
 * I. M. Isaacs, *Character Theory of Finite Groups*, Chapter 7.
-* [Character theory roadmap](https://github.com/TauCetiProject/TauCetiRoadmap/blob/main/TauCetiRoadmap/RepresentationTheory/CharacterTheory/README.md),
-  Layer 8 (`IsTISet`, `IsFrobeniusComplement`).
 -/
 
 public section
@@ -185,6 +187,100 @@ theorem comap {K : Type*} [Group K] (hH : IsTISubgroup H) (f : K →* G)
     simpa only [Subgroup.mem_comap, map_mul, map_inv] using hgx
   simpa only [map_one] using hH hfg hfx hfgx
 
+/-- If `y⁻¹ * h * y` and `y'⁻¹ * h * y'` both lie in a malnormal subgroup `H` for the same
+nonidentity element `h`, then `y` and `y'` lie in the same left coset of `H`. -/
+theorem inv_mul_mem_of_inv_mul_mul_mem (hH : IsTISubgroup H) {h y y' : G} (hh : h ≠ 1)
+    (hy : y⁻¹ * h * y ∈ H) (hy' : y'⁻¹ * h * y' ∈ H) : y⁻¹ * y' ∈ H := by
+  by_contra hnot
+  refine hH.conj_notMem hnot hy' (fun h1 => hh ?_) ?_
+  · simpa [mul_assoc] using congrArg (fun z => y' * z * y'⁻¹) h1
+  · convert hy using 1; group
+
+/-- Distinct integer powers of an element of infinite order outside a malnormal subgroup lie
+in distinct left cosets of that subgroup. -/
+theorem eq_of_inv_zpow_mul_zpow_mem (hH : IsTISubgroup H) {v : G} (hv : v ∉ H)
+    (hvo : ¬IsOfFinOrder v) {n n' : ℤ} (h : (v ^ n)⁻¹ * v ^ n' ∈ H) : n = n' := by
+  by_contra hne
+  rw [← zpow_neg, ← zpow_add, neg_add_eq_sub] at h
+  have hd : v ^ (n' - n) ≠ 1 := fun h1 => hne (sub_eq_zero.1
+    (injective_zpow_iff_not_isOfFinOrder.2 hvo (h1.trans (zpow_zero v).symm))).symm
+  exact hv (hH.centralizer_singleton_le h hd
+    (Subgroup.mem_centralizer_singleton_iff.2 (Commute.self_zpow v _).eq))
+
+/-- Let `v` be an element of infinite order outside a malnormal subgroup `H`. On a finite index
+set `s`, for a finite set `T` of prescribed elements, powers `v ^ m x` can be chosen so that
+`(v ^ m x)⁻¹ * h * v ^ m x' ∉ H` for all `x, x' ∈ s` and every nonidentity `h ∈ T`, and also
+for `h = 1` whenever `x ≠ x'`; the latter says that distinct indices give distinct left cosets
+of `H`. -/
+theorem exists_inv_pow_mul_mul_pow_notMem (hH : IsTISubgroup H) {ι : Type*} {v : G}
+    (hv : v ∉ H) (hvo : ¬IsOfFinOrder v) (s : Finset ι) (T : Set G) (hT : T.Finite) :
+    ∃ m : ι → ℕ, ∀ x ∈ s, ∀ x' ∈ s, ∀ h : G, (h = 1 ∧ x ≠ x' ∨ h ∈ T ∧ h ≠ 1) →
+      (v ^ m x)⁻¹ * h * v ^ m x' ∉ H := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => exact ⟨0, by simp⟩
+  | @insert a s ha ih =>
+    obtain ⟨m, hm⟩ := ih
+    -- Each condition on the new conjugator `v ^ n` excludes at most one `n`.
+    have hsub : ∀ P : ℕ → Prop,
+        (∀ n n', P n → P n' → (v ^ n)⁻¹ * v ^ n' ∈ H) → {n | P n}.Finite :=
+      fun P hP => Set.Subsingleton.finite fun n hn n' hn' => by
+        have heq := hH.eq_of_inv_zpow_mul_zpow_mem hv hvo
+          (n := (n : ℤ)) (n' := (n' : ℤ)) (by simpa only [zpow_natCast] using hP n n' hn hn')
+        exact_mod_cast heq
+    have hT1 : (insert 1 T).Finite := hT.insert 1
+    have hfin : ((⋃ x' ∈ (s : Set ι), ⋃ h ∈ insert 1 T,
+          {n | (v ^ n)⁻¹ * h * v ^ m x' ∈ H}) ∪
+        (⋃ x' ∈ (s : Set ι), ⋃ h ∈ insert 1 T,
+          {n | (v ^ m x')⁻¹ * h * v ^ n ∈ H}) ∪
+        ⋃ h ∈ T \ {1}, {n | (v ^ n)⁻¹ * h * v ^ n ∈ H}).Finite := by
+      refine .union (.union ?_ ?_) ?_
+      · refine s.finite_toSet.biUnion fun x' _ => hT1.biUnion fun h _ =>
+          hsub _ fun n n' hn hn' => ?_
+        convert H.mul_mem hn (H.inv_mem hn') using 1
+        group
+      · refine s.finite_toSet.biUnion fun x' _ => hT1.biUnion fun h _ =>
+          hsub _ fun n n' hn hn' => ?_
+        convert H.mul_mem (H.inv_mem hn) hn' using 1
+        group
+      · exact hT.sdiff.biUnion fun h hh =>
+          hsub _ fun n n' hn hn' => hH.inv_mul_mem_of_inv_mul_mul_mem hh.2 hn hn'
+    obtain ⟨n, hn⟩ := hfin.exists_notMem
+    simp only [Set.mem_union, Set.mem_iUnion, Set.mem_insert_iff, Finset.mem_coe,
+      Set.mem_sdiff, Set.mem_singleton_iff, not_or, not_exists] at hn
+    obtain ⟨⟨hn₁, hn₂⟩, hn₃⟩ := hn
+    refine ⟨Function.update m a n, fun x hx x' hx' h hh => ?_⟩
+    have hT' : h = 1 ∨ h ∈ T := hh.imp And.left And.left
+    rw [Finset.mem_insert] at hx hx'
+    have hxa : ∀ y ∈ s, y ≠ a := fun y hy hya => ha (hya ▸ hy)
+    rcases hx with rfl | hx <;> rcases hx' with rfl | hx'
+    · obtain ⟨hh, h1⟩ := hh.resolve_left fun h => h.2 rfl
+      simpa using hn₃ h ⟨hh, h1⟩
+    · simpa [hxa x' hx'] using hn₁ x' hx' h hT'
+    · simpa [hxa x hx] using hn₂ x hx h hT'
+    · simpa [hxa x hx, hxa x' hx'] using hm x hx x' hx' h hh
+
+/-- **A trivial-intersection subgroup of an infinite group has index `0` or `1`.**  A proper
+subgroup of finite index meets each of its conjugates in a subgroup of finite index, which is
+infinite in an infinite group and so cannot be trivial. -/
+theorem index_eq_zero_or_one_of_infinite [Infinite G] (hH : IsTISubgroup H) :
+    H.index = 0 ∨ H.index = 1 := by
+  by_contra hcon
+  push Not at hcon
+  have : H.FiniteIndex := ⟨hcon.1⟩
+  obtain ⟨g, hg⟩ : ∃ g, g ∉ H := by
+    by_contra hall
+    push Not at hall
+    exact hcon.2 (Subgroup.index_eq_one.2 (eq_top_iff.2 fun x _ => hall x))
+  have hKinf : ¬ Finite ↥(H ⊓ H.comap (MulAut.conj g).toMonoidHom) := fun hfin =>
+    (Subgroup.finite_iff_finite_and_finiteIndex _).2 ⟨hfin, inferInstance⟩ |>.false
+  have hne : H ⊓ H.comap (MulAut.conj g).toMonoidHom ≠ ⊥ := fun hbot => by
+    rw [hbot] at hKinf
+    exact hKinf inferInstance
+  obtain ⟨⟨x, hxK⟩, hx1⟩ := Subgroup.ne_bot_iff_exists_ne_one.1 hne
+  rw [Subgroup.mem_inf, Subgroup.mem_comap, MulEquiv.coe_toMonoidHom, MulAut.conj_apply] at hxK
+  exact Subtype.coe_ne_coe.2 hx1 (hH hg hxK.1 hxK.2)
+
 end IsTISubgroup
 
 /-- **The lattice form of the trivial-intersection condition**: `H` meets each conjugate
@@ -256,6 +352,16 @@ theorem one_notMem (hS : IsTISet S H) (hH : H ≠ ⊤) : (1 : G) ∉ S := by
   intro h1
   exact hS.disjoint_conj g hg 1 h1 (by simpa using h1)
 
+/-- **A nonempty trivial-intersection set has normalizer its subgroup.**  The subgroup normalizes
+the set by `TauCeti.IsTISet.conj_image_eq`, and an element outside it moves any point of the set
+off the set.  Nonemptiness is needed: every element normalizes `∅`. -/
+theorem normalizer_eq (hS : IsTISet S H) (hS0 : S.Nonempty) : Subgroup.normalizer S = H := by
+  refine le_antisymm (fun g hg => ?_) fun h hh =>
+    Subgroup.mem_normalizer_iff_conj_image_eq.2 (hS.conj_image_eq hh)
+  obtain ⟨s, hs⟩ := hS0
+  by_contra hgH
+  exact hS.disjoint_conj g hgH s hs ((Subgroup.mem_set_normalizer_iff.1 hg s).1 hs)
+
 end IsTISet
 
 /-- **An `H`-invariant subset of `H` avoiding the identity is a trivial-intersection set.**  This
@@ -301,7 +407,7 @@ private theorem IsTISet.range_conjugatesOfSetParam (hS : IsTISet S H) :
     obtain ⟨x, rfl⟩ := isConj_iff.1 hconj
     obtain ⟨h, hout⟩ := QuotientGroup.mk_out_eq_mul H x
     refine ⟨⟨QuotientGroup.mk x, ⟨(h : G)⁻¹ * s * h, ?_⟩⟩, ?_⟩
-    · simpa using hS.conj_mem (h : G)⁻¹ (H.inv_mem h.2) s hs
+    · simpa using hS.conj_mem (h : G)⁻¹ (H.inv_mem h.property) s hs
     · simp only [conjugatesOfSetParam, hout]
       group
 
@@ -376,70 +482,63 @@ theorem not_normal (hH : IsFrobeniusComplement H) : ¬H.Normal := by
 
 end IsFrobeniusComplement
 
-/-! ### Fixed-point-free complements -/
+/-! ### Fixed-point-free supplements -/
 
 section Semidirect
 
 variable {N : Subgroup G}
 
-/-- **A complement to a normal subgroup that acts on it without nonidentity fixed points is a
+/-- **A supplement to a normal subgroup that acts on it without nonidentity fixed points is a
 trivial-intersection subgroup.**  This is the elementary converse direction of Frobenius's
 theorem: where Frobenius's theorem *produces* a normal complement out of the trivial-intersection
-condition, here a normal complement is given and the trivial-intersection condition is read off
-its action.  It is the criterion a concrete Frobenius group, presented as a semidirect product
-`G = N ⋊ H`, is recognized by; `TauCeti.IsTISubgroup.coe_eq_frobeniusKernel_of_isComplement'`
-then identifies `N` as the Frobenius kernel. -/
-theorem isTISubgroup_of_isComplement'_of_fixedPointFree [N.Normal] (hNH : N.IsComplement' H)
+condition, here a normal subgroup `N` with `N ⊔ H = ⊤` is given and the trivial-intersection
+condition is read off the action of `H` on it.  Disjointness of `N` and `H` is not assumed: it
+follows from the fixed-point hypothesis, since an element of `N ⊓ H` is fixed by its own
+conjugation, so `H` is automatically a complement to `N`.  It is the criterion a concrete Frobenius
+group, presented as a semidirect product `G = N ⋊ H`, is recognized by;
+`TauCeti.IsTISubgroup.coe_eq_frobeniusKernel_of_isComplement'` then identifies `N` as the
+Frobenius kernel. -/
+theorem isTISubgroup_of_sup_eq_top_of_fixedPointFree [N.Normal] (hNH : N ⊔ H = ⊤)
     (hfpf : ∀ h : H, h ≠ 1 → MonoidHom.FixedPointFree (MulAut.conjNormal (h : G) : MulAut N)) :
     IsTISubgroup H := by
-  have hdisj : ∀ {y : G}, y ∈ N → y ∈ H → y = 1 := Subgroup.disjoint_def.mp hNH.disjoint
+  -- an element of `H` commuting with an element of `N` is trivial, or the latter is
+  have hfix : ∀ {y n : G}, y ∈ H → n ∈ N → Commute y n → y = 1 ∨ n = 1 := by
+    intro y n hy hn hyn
+    refine or_iff_not_imp_left.2 fun hy1 => congrArg Subtype.val (hfpf ⟨y, hy⟩ ?_ ⟨n, hn⟩ ?_)
+    · exact fun h1 => hy1 (congrArg Subtype.val h1)
+    · exact Subtype.ext (by rw [MulAut.conjNormal_apply, hyn.eq, mul_inv_cancel_right])
   intro g x hg hx hgx
   -- split `g` into its `N`-part `n` and its `H`-part `t`
-  obtain ⟨n, hn, t, ht, rfl⟩ :=
-    Set.mem_mul.mp (Set.eq_univ_iff_forall.mp (Subgroup.isComplement'_def.mp hNH).mul_eq g)
-  rw [SetLike.mem_coe] at hn ht
-  -- the `N`-part of `g` is nontrivial, since `g` itself is outside `H`
-  have hn1 : n ≠ 1 := fun h => hg (by rw [h, one_mul]; exact ht)
-  have hyH : t * x * t⁻¹ ∈ H := H.mul_mem (H.mul_mem ht hx) (H.inv_mem ht)
-  have hconj : n * (t * x * t⁻¹) * n⁻¹ ∈ H := by
-    have hrw : n * (t * x * t⁻¹) * n⁻¹ = n * t * x * (n * t)⁻¹ := by group
-    rw [hrw]
-    exact hgx
-  -- the commutator of `n` with `t x t⁻¹` lies in `N` by normality and in `H` by construction
-  have hcomm : n * (t * x * t⁻¹) * n⁻¹ * (t * x * t⁻¹)⁻¹ = 1 := by
-    refine hdisj ?_ (H.mul_mem hconj (H.inv_mem hyH))
-    have hrw : n * (t * x * t⁻¹) * n⁻¹ * (t * x * t⁻¹)⁻¹
-        = n * (t * x * t⁻¹ * n⁻¹ * (t * x * t⁻¹)⁻¹) := by group
-    rw [hrw]
-    exact N.mul_mem hn (‹N.Normal›.conj_mem n⁻¹ (N.inv_mem hn) (t * x * t⁻¹))
-  -- so `n` is a fixed point of conjugation by `t x t⁻¹`, which the hypothesis forbids
-  have hy1 : t * x * t⁻¹ = 1 := by
-    by_contra hne
-    have hfix : t * x * t⁻¹ * n * (t * x * t⁻¹)⁻¹ = n := by
-      have h0 : n * (t * x * t⁻¹) * n⁻¹ = t * x * t⁻¹ := mul_inv_eq_one.mp hcomm
-      have h1 : n * (t * x * t⁻¹) = t * x * t⁻¹ * n :=
-        calc n * (t * x * t⁻¹) = n * (t * x * t⁻¹) * n⁻¹ * n := by group
-          _ = t * x * t⁻¹ * n := by rw [h0]
-      rw [← h1]
-      group
-    refine hn1 (congrArg Subtype.val (hfpf ⟨t * x * t⁻¹, hyH⟩ ?_ ⟨n, hn⟩ ?_))
-    · exact fun hone => hne (congrArg Subtype.val hone)
-    · exact Subtype.ext (by rw [MulAut.conjNormal_apply]; exact hfix)
-  have h2 : t * x = t * 1 := by
-    rw [mul_one]
-    exact mul_inv_eq_one.mp hy1
-  exact mul_left_cancel h2
+  obtain ⟨n, hn, t, ht, rfl⟩ := Subgroup.mem_sup_of_normal_left.mp (hNH ▸ Subgroup.mem_top g)
+  have hy : t * x * t⁻¹ ∈ H := H.mul_mem (H.mul_mem ht hx) (H.inv_mem ht)
+  -- the commutator of `n` with `t x t⁻¹` lies in `N` by normality and in `H` by construction;
+  -- like any element, it commutes with itself, so `hfix` makes it trivial
+  have hcN : n * (t * x * t⁻¹) * n⁻¹ * (t * x * t⁻¹)⁻¹ ∈ N := by
+    convert N.mul_mem hn (‹N.Normal›.conj_mem n⁻¹ (N.inv_mem hn) (t * x * t⁻¹)) using 1
+    group
+  have hcH : n * (t * x * t⁻¹) * n⁻¹ * (t * x * t⁻¹)⁻¹ ∈ H := by
+    refine H.mul_mem ?_ (H.inv_mem hy)
+    convert hgx using 1
+    group
+  have hc : n * (t * x * t⁻¹) * n⁻¹ * (t * x * t⁻¹)⁻¹ = 1 :=
+    (hfix hcH hcN (Commute.refl _)).elim id id
+  -- so `n` commutes with `t x t⁻¹`, and as `n ≠ 1` (because `g ∉ H`) that element is trivial
+  have hcomm : Commute n (t * x * t⁻¹) := mul_inv_eq_iff_eq_mul.mp (mul_inv_eq_one.mp hc)
+  rcases hfix hy hn hcomm.symm with h1 | h1
+  · exact conj_eq_one_iff.mp h1
+  · exact absurd (by rw [h1, one_mul]; exact ht) hg
 
-/-- **A proper nontrivial fixed-point-free complement is a Frobenius complement.**  The
-trivial-intersection condition is `TauCeti.isTISubgroup_of_isComplement'_of_fixedPointFree`;
-properness and nontriviality are exactly what the bundled predicate adds. -/
-theorem isFrobeniusComplement_of_isComplement'_of_fixedPointFree [N.Normal]
-    (hNH : N.IsComplement' H) (hbot : H ≠ ⊥) (htop : H ≠ ⊤)
+/-- **A proper nontrivial fixed-point-free supplement to a normal subgroup is a Frobenius
+complement.**  The trivial-intersection condition is
+`TauCeti.isTISubgroup_of_sup_eq_top_of_fixedPointFree`; properness and nontriviality are exactly
+what the bundled predicate adds. -/
+theorem isFrobeniusComplement_of_sup_eq_top_of_fixedPointFree [N.Normal]
+    (hNH : N ⊔ H = ⊤) (hbot : H ≠ ⊥) (htop : H ≠ ⊤)
     (hfpf : ∀ h : H, h ≠ 1 → MonoidHom.FixedPointFree (MulAut.conjNormal (h : G) : MulAut N)) :
     IsFrobeniusComplement H where
   ne_bot := hbot
   ne_top := htop
-  isTISubgroup := isTISubgroup_of_isComplement'_of_fixedPointFree hNH hfpf
+  isTISubgroup := isTISubgroup_of_sup_eq_top_of_fixedPointFree hNH hfpf
 
 end Semidirect
 

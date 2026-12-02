@@ -8,7 +8,9 @@ module
 public import Mathlib.GroupTheory.DoubleCoset
 public import Mathlib.GroupTheory.Solvable
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
+public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Basic
 import TauCeti.GroupTheory.DoubleCoset.Generation
+import TauCeti.GroupTheory.DoubleCoset.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Solvable
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Solvable
@@ -28,12 +30,23 @@ field has a nonzero element whose square is not one is used only to rule out sol
 `SL₂`; the Bruhat decomposition itself holds over every field. Entrywise mapping makes the
 construction functorial in the coefficient ring.
 
+Both Bruhat cells transport along a group homomorphism out of `SL₂`: the range is covered by
+the image of the Borel and the double coset of the image of `ModularGroup.S`, and the two cells
+stay disjoint when the homomorphism is injective. This is how a rank-one subgroup of a larger
+group inherits the rank-one Bruhat calculus.
+
 ## Main declarations
 
 * `TauCeti.SL2Borel`: the upper-triangular subgroup of `SL₂`.
 * `TauCeti.SL2Borel.map`: entrywise mapping along a ring homomorphism.
+* `TauCeti.SL2Borel.coe_mk_eq_diag2nUnit_mul_transvection`: an upper-triangular matrix is the
+  diagonal matrix of its unit times an upper transvection.
 * `TauCeti.SL2Borel.mem_doubleCoset_modularGroup_S_iff`: over any commutative ring, the big cell
   of the rank-one Bruhat decomposition consists of the elements whose lower-left entry is a unit.
+* `TauCeti.SL2Borel.disjoint_map_doubleCoset_modularGroup_S`: along an injective homomorphism out
+  of `SL₂` over a nontrivial commutative ring, the image of the Borel and the big cell are disjoint.
+* `TauCeti.SL2Borel.mem_range_iff_mem_map_or_mem_doubleCoset_modularGroup_S`: along any
+  homomorphism out of `SL₂` over a field, the range is the union of the two cells.
 * `TauCeti.SL2Borel.closure_insert_modularGroup_S_eq_top`: the Borel and the Weyl element generate
   `SL₂`.
 * `TauCeti.SL2Borel.le_of_isSolvable`: a solvable subgroup containing the Borel is contained in it
@@ -82,22 +95,19 @@ theorem mem_iff {g : SL(2, R)} :
 @[simp]
 theorem apply_one_zero (g : SL2Borel R) :
     (g : Matrix (Fin 2) (Fin 2) R) 1 0 = 0 :=
-  mem_iff.mp g.2
+  mem_iff.mp g.property
 
 /-- The upper-triangular determinant-one matrix with diagonal entries `a`, `a⁻¹` and
 upper-right entry `b`. -/
 def mk (a : Rˣ) (b : R) : SL2Borel R :=
-  let M : Matrix (Fin 2) (Fin 2) R := !![(a : R), b; 0, ((a⁻¹ : Rˣ) : R)]
-  have hdet : M.det = 1 := by
-    rw [Matrix.det_fin_two]
-    simp [M]
-  ⟨⟨M, hdet⟩, mem_iff.mpr (by simp [M])⟩
+  ⟨.mk !![(a : R), b; 0, ((a⁻¹ : Rˣ) : R)] (by simp [Matrix.det_fin_two_of]),
+    mem_iff.mpr (by simp)⟩
 
 /-- The matrix underlying `mk a b`. -/
 @[simp]
 theorem coe_mk (a : Rˣ) (b : R) :
     (mk a b : Matrix (Fin 2) (Fin 2) R) = !![(a : R), b; 0, ((a⁻¹ : Rˣ) : R)] := by
-  rw [mk]
+  rw [mk, Matrix.SpecialLinearGroup.coe_mk]
 
 /-- Apply a ring homomorphism entrywise to an upper-triangular determinant-one matrix. -/
 def map {S : Type v} [CommRing S] (phi : R →+* S) : SL2Borel R →* SL2Borel S :=
@@ -105,13 +115,13 @@ def map {S : Type v} [CommRing S] (phi : R →+* S) : SL2Borel R →* SL2Borel S
     (SL2Borel S) fun g ↦ by
       rw [mem_iff]
       rw [MonoidHom.domRestrict_apply, Matrix.SpecialLinearGroup.map_apply_coe,
-        RingHom.mapMatrix_apply, Matrix.map_apply, apply_one_zero, map_zero]
+        Matrix.map_apply, apply_one_zero, map_zero]
 
 /-- The special-linear matrix underlying an entrywise-mapped Borel element is the entrywise map
 of its underlying matrix. -/
 @[simp]
 theorem coe_map {S : Type v} [CommRing S] (phi : R →+* S) (g : SL2Borel R) :
-    (map phi g : SL(2, S)) = Matrix.SpecialLinearGroup.map phi g.1 := by
+    (map phi g : SL(2, S)) = Matrix.SpecialLinearGroup.map phi g.val := by
   simp only [map, MonoidHom.codRestrict_apply, MonoidHom.domRestrict_apply]
 
 /-- The `(i, j)` entry of the entrywise map of `g` is the image under `phi` of the `(i, j)`
@@ -119,8 +129,7 @@ entry of `g`. -/
 theorem map_apply {S : Type v} [CommRing S] (phi : R →+* S) (g : SL2Borel R)
     (i j : Fin 2) :
     (map phi g : SL(2, S)) i j = phi ((g : SL(2, R)) i j) := by
-  rw [coe_map, Matrix.SpecialLinearGroup.map_apply_coe, RingHom.mapMatrix_apply,
-    Matrix.map_apply]
+  rw [coe_map, Matrix.SpecialLinearGroup.map_apply_coe, Matrix.map_apply]
 
 /-- Entrywise mapping sends a matrix in standard coordinates to the matrix obtained by mapping
 both parameters. -/
@@ -154,7 +163,7 @@ def toGL2Borel : SL2Borel R →* GL2Borel R :=
 general linear matrix. -/
 @[simp]
 theorem coe_toGL2Borel (g : SL2Borel R) :
-    (toGL2Borel g : GL (Fin 2) R) = Matrix.SpecialLinearGroup.toGL g.1 :=
+    (toGL2Borel g : GL (Fin 2) R) = Matrix.SpecialLinearGroup.toGL g.val :=
   MonoidHom.subgroupComap_apply_coe _ _ g
 
 /-- The inclusion from the `SL₂` Borel to the `GL₂` Borel is injective. -/
@@ -195,7 +204,7 @@ theorem upperRight_mk (a : Rˣ) (b : R) : upperRight (mk a b) = b := by
 /-- Every `SL₂` Borel matrix is recovered from its diagonal and upper-right parameters. -/
 @[simp]
 theorem mk_diag_upperRight (g : SL2Borel R) : mk (diag g) (upperRight g) = g := by
-  have hdet := g.1.2
+  have hdet := g.val.property
   rw [Matrix.det_fin_two, apply_one_zero, mul_zero, sub_zero] at hdet
   have hinv : (((diag g)⁻¹ : Rˣ) : R) = (g : Matrix (Fin 2) (Fin 2) R) 1 1 := by
     apply Units.inv_eq_of_mul_eq_one_right
@@ -204,6 +213,19 @@ theorem mk_diag_upperRight (g : SL2Borel R) : mk (diag g) (upperRight g) = g := 
   apply Subtype.ext
   ext i j
   fin_cases i <;> fin_cases j <;> simp [upperRight, hinv]
+
+/-- An upper-triangular determinant-one matrix is the diagonal matrix `diag(a, a⁻¹)` times the
+upper transvection with parameter `a⁻¹ b`. -/
+theorem coe_mk_eq_diag2nUnit_mul_transvection (a : Rˣ) (b : R) :
+    (mk a b : SL(2, R)) =
+      Matrix.SpecialLinearGroup.diag2nUnit (by decide : (0 : Fin 2) ≠ 1) a *
+        Matrix.SpecialLinearGroup.transvection (by decide : (0 : Fin 2) ≠ 1)
+          (((a⁻¹ : Rˣ) : R) * b) := by
+  apply Subtype.ext
+  rw [Matrix.SpecialLinearGroup.coe_mul, coe_mk, Matrix.SpecialLinearGroup.diag2nUnit_coe,
+    Matrix.SpecialLinearGroup.transvection_coe]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.single_apply]
 
 /-- An `SL₂` Borel matrix is equivalently a diagonal unit and a free upper-right entry. -/
 def equivProd : SL2Borel R ≃ Rˣ × R where
@@ -240,9 +262,9 @@ private theorem isUnit_apply_one_zero_of_mem_doubleCoset_modularGroup_S {g : SL(
   have hx10 : x 1 0 = 0 := mem_iff.mp hx
   have hy10 : y 1 0 = 0 := mem_iff.mp hy
   have hxdet : x 0 0 * x 1 1 = 1 := by
-    simpa only [Matrix.det_fin_two, hx10, mul_zero, sub_zero] using x.2
+    simpa only [Matrix.det_fin_two, hx10, mul_zero, sub_zero] using x.property
   have hydet : y 0 0 * y 1 1 = 1 := by
-    simpa only [Matrix.det_fin_two, hy10, mul_zero, sub_zero] using y.2
+    simpa only [Matrix.det_fin_two, hy10, mul_zero, sub_zero] using y.property
   rw [Matrix.SpecialLinearGroup.coe_mul, Matrix.SpecialLinearGroup.coe_mul,
     TauCeti.Matrix.SpecialLinearGroup.coe_modularGroup_S]
   simpa only [Matrix.mul_apply, Fin.sum_univ_two, Matrix.of_apply, Matrix.cons_val_one,
@@ -257,7 +279,7 @@ theorem mk_mul_modularGroup_S_mul_mk (g : SL(2, R)) (c : Rˣ) (hc : (c : R) = g 
     (mk 1 (g 0 0 * ((c⁻¹ : Rˣ) : R)) : SL(2, R)) *
       ((ModularGroup.S : SL(2, ℤ)) : SL(2, R)) * mk c (g 1 1) = g := by
   symm
-  have hdet := g.2
+  have hdet := g.property
   rw [Matrix.det_fin_two] at hdet
   have hcg : ((c⁻¹ : Rˣ) : R) * g 1 0 = 1 := by
     rw [← hc]
@@ -281,7 +303,7 @@ private theorem mem_doubleCoset_modularGroup_S_of_isUnit_apply_one_zero {g : SL(
       (SL2Borel R : Set SL(2, R)) (SL2Borel R : Set SL(2, R)) := by
   obtain ⟨c, hc⟩ := hg
   exact DoubleCoset.mem_doubleCoset.mpr
-    ⟨mk 1 (g 0 0 * ((c⁻¹ : Rˣ) : R)), (mk _ _).2, mk c (g 1 1), (mk _ _).2,
+    ⟨mk 1 (g 0 0 * ((c⁻¹ : Rˣ) : R)), (mk _ _).property, mk c (g 1 1), (mk _ _).property,
       (mk_mul_modularGroup_S_mul_mk g c hc).symm⟩
 
 /-- **The lower-left entry detects the big cell.** An element of `SL₂(R)` lies in the double
@@ -294,6 +316,22 @@ theorem mem_doubleCoset_modularGroup_S_iff {g : SL(2, R)} :
       (SL2Borel R : Set SL(2, R)) (SL2Borel R : Set SL(2, R)) ↔ IsUnit (g 1 0) :=
   ⟨isUnit_apply_one_zero_of_mem_doubleCoset_modularGroup_S,
     mem_doubleCoset_modularGroup_S_of_isUnit_apply_one_zero⟩
+
+variable {G : Type v} [Group G]
+
+/-- Along an injective homomorphism out of `SL₂` over a nontrivial commutative ring, the image
+of the upper-triangular subgroup is disjoint from the big cell of the image of
+`ModularGroup.S`. -/
+theorem disjoint_map_doubleCoset_modularGroup_S [Nontrivial R] {f : SL(2, R) →* G}
+    (hf : Function.Injective f) :
+    Disjoint ((SL2Borel R).map f : Set G)
+      (DoubleCoset.doubleCoset (f ((ModularGroup.S : SL(2, ℤ)) : SL(2, R)))
+        ((SL2Borel R).map f : Set G) ((SL2Borel R).map f : Set G)) := by
+  rw [Set.disjoint_left]
+  rintro _ ⟨g, hg, rfl⟩ hcell
+  rw [Subgroup.coe_map, DoubleCoset.mem_doubleCoset_image_iff hf,
+    mem_doubleCoset_modularGroup_S_iff] at hcell
+  exact hcell.ne_zero (mem_iff.mp hg)
 
 end CommRing
 
@@ -309,6 +347,26 @@ theorem mem_doubleCoset_modularGroup_S_of_notMem {g : SL(2, F)} (hg : g ∉ SL2B
   mem_doubleCoset_modularGroup_S_of_isUnit_apply_one_zero
     (isUnit_iff_ne_zero.mpr (mem_iff.not.mp hg))
 
+variable {G : Type v} [Group G]
+
+/-- **The rank-one Bruhat cover along a homomorphism.** The range of a homomorphism out of
+`SL₂(F)` is the union of the image of the upper-triangular subgroup and the double coset of the
+image of `ModularGroup.S` by that image. -/
+theorem mem_range_iff_mem_map_or_mem_doubleCoset_modularGroup_S (f : SL(2, F) →* G) {g : G} :
+    g ∈ f.range ↔ g ∈ (SL2Borel F).map f ∨
+      g ∈ DoubleCoset.doubleCoset (f ((ModularGroup.S : SL(2, ℤ)) : SL(2, F)))
+        ((SL2Borel F).map f : Set G) ((SL2Borel F).map f : Set G) := by
+  constructor
+  · rintro ⟨h, rfl⟩
+    by_cases hh : h ∈ SL2Borel F
+    · exact Or.inl (Subgroup.mem_map_of_mem f hh)
+    · rw [Subgroup.coe_map, ← DoubleCoset.image_doubleCoset]
+      exact Or.inr (Set.mem_image_of_mem f (mem_doubleCoset_modularGroup_S_of_notMem hh))
+  · rintro (hg | hg)
+    · exact Subgroup.map_le_range f (SL2Borel F) hg
+    · rw [Subgroup.coe_map, ← DoubleCoset.image_doubleCoset] at hg
+      exact MonoidHom.mem_range.mpr (Set.mem_range.mp (Set.image_subset_range f _ hg))
+
 /-- The upper-triangular subgroup and the Weyl element `ModularGroup.S` generate `SL₂(F)`. -/
 theorem closure_insert_modularGroup_S_eq_top :
     Subgroup.closure
@@ -322,20 +380,20 @@ theorem closure_insert_modularGroup_S_eq_top :
 theorem le_of_isSolvable (hF : ∃ a : F, a ≠ 0 ∧ a ^ 2 ≠ 1)
     (P : Subgroup SL(2, F)) [Group.IsSolvable P]
     (hBP : SL2Borel F ≤ P) : P ≤ SL2Borel F :=
-  Subgroup.le_of_isSolvable_of_not_isSolvable_of_notMem_imp_mem_doubleCoset
+  (Subgroup.eq_of_isSolvable_of_not_isSolvable_of_notMem_imp_mem_doubleCoset
     (SL2Borel F) P ((ModularGroup.S : SL(2, ℤ)) : SL(2, F))
     (Matrix.SpecialLinearGroup.not_isSolvable_fin_two F hF)
-    mem_doubleCoset_modularGroup_S_of_notMem hBP
+    mem_doubleCoset_modularGroup_S_of_notMem hBP).le
 
 /-- Every solvable subgroup of `SL₂` over an infinite field that contains the standard Borel
 is contained in it. -/
 theorem le_of_isSolvable_of_infinite [Infinite F]
     (P : Subgroup SL(2, F)) [Group.IsSolvable P]
     (hBP : SL2Borel F ≤ P) : P ≤ SL2Borel F :=
-  Subgroup.le_of_isSolvable_of_not_isSolvable_of_notMem_imp_mem_doubleCoset
+  (Subgroup.eq_of_isSolvable_of_not_isSolvable_of_notMem_imp_mem_doubleCoset
     (SL2Borel F) P ((ModularGroup.S : SL(2, ℤ)) : SL(2, F))
     (Matrix.SpecialLinearGroup.not_isSolvable_fin_two_of_infinite F)
-    mem_doubleCoset_modularGroup_S_of_notMem hBP
+    mem_doubleCoset_modularGroup_S_of_notMem hBP).le
 
 end Field
 

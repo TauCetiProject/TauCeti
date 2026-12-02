@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.Algebra.TrivSqZeroExt.Basic
+public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Defs
 public import Mathlib.RingTheory.KrullDimension.Basic
 public import Mathlib.RingTheory.LocalRing.RingHom.Basic
@@ -23,7 +25,7 @@ it is `R × M`.
 This file records the standard finiteness and dimension invariants: over a local ring `R` the
 extension is local and the inclusion of `R` is a local homomorphism; it is finite, respectively
 Noetherian, when `M` is finite (and `R` is Noetherian); and, being integral over `R`, it has the
-Krull dimension of `R`.
+Krull dimension of `R`. Over a free module of finite rank `n` it is free of rank `n + 1`.
 
 Taking for `M` the residue field of a local ring `A` gives `A[z] ⧸ (z², 𝔪z)`, a finite local
 `A`-algebra with the dimension of `A` and of depth zero, which is not flat over `A` unless `A` is
@@ -35,6 +37,7 @@ a field (`TrivSqZeroExt.depth_eq_zero`, `TrivSqZeroExt.not_flat`).
 * `TrivSqZeroExt.mem_maximalIdeal_iff`: its maximal ideal consists of the elements whose first
   component lies in the maximal ideal of `R`.
 * `TrivSqZeroExt.ringKrullDim_eq`: `TrivSqZeroExt R M` has the Krull dimension of `R`.
+* `TrivSqZeroExt.finrank_eq_finrank_add_one`: `TrivSqZeroExt R M` has rank `finrank R M + 1`.
 -/
 public section
 
@@ -67,9 +70,51 @@ instance isLocalHom_algebraMap : IsLocalHom (algebraMap R (TrivSqZeroExt R M)) :
 
 end LocalRing
 
+section Field
+
+variable {k V : Type*} [Field k] [AddCommGroup V] [Module k V] [Module kᵐᵒᵖ V]
+  [IsCentralScalar k V]
+
+-- Not a `simp` lemma: `simp` already unfolds torsion membership, so `simpNF` rejects it.
+/-- The socle of the regular module of a nontrivial square-zero extension of a field is the ideal
+of elements with zero scalar component. -/
+theorem mem_torsionBySet_maximalIdeal_iff_fst_eq_zero [Nontrivial V] {a : TrivSqZeroExt k V} :
+    a ∈ Submodule.torsionBySet (TrivSqZeroExt k V) (TrivSqZeroExt k V)
+      (maximalIdeal (TrivSqZeroExt k V)) ↔ a.fst = 0 := by
+  rw [Submodule.mem_torsionBySet_iff]
+  constructor
+  · intro ha
+    obtain ⟨x, hx⟩ := exists_ne (0 : V)
+    have hxmem : (inr x : TrivSqZeroExt k V) ∈ maximalIdeal (TrivSqZeroExt k V) :=
+      mem_maximalIdeal_iff.mpr (by simp)
+    have h := congrArg snd (ha ⟨inr x, hxmem⟩)
+    simp only [smul_eq_mul, snd_mul, fst_inr, snd_inr, zero_smul, op_smul_eq_smul,
+      zero_add, snd_zero] at h
+    exact (smul_eq_zero.mp h).resolve_right hx
+  · rintro ha ⟨r, hr⟩
+    have hr₀ : r.fst = 0 := by
+      have h := mem_maximalIdeal_iff.mp hr
+      simpa only [maximalIdeal_eq_bot, Ideal.mem_bot] using h
+    ext <;> simp [smul_eq_mul, fst_mul, snd_mul, hr₀, ha]
+
+end Field
+
 /-- The trivial square-zero extension by a finite module is a finite algebra. -/
 instance [Module.Finite R M] : Module.Finite R (TrivSqZeroExt R M) :=
   inferInstanceAs (Module.Finite R (R × M))
+
+omit [Module Rᵐᵒᵖ M] [IsCentralScalar R M] in
+/-- The trivial square-zero extension by a free module is a free module. -/
+instance [Module.Free R M] : Module.Free R (TrivSqZeroExt R M) :=
+  inferInstanceAs (Module.Free R (R × M))
+
+omit [Module Rᵐᵒᵖ M] [IsCentralScalar R M] in
+/-- The trivial square-zero extension by a free module of finite rank `n` has rank `n + 1`. -/
+theorem finrank_eq_finrank_add_one [StrongRankCondition R] [Module.Free R M] [Module.Finite R M] :
+    Module.finrank R (TrivSqZeroExt R M) = Module.finrank R M + 1 := by
+  -- As a module, `TrivSqZeroExt R M` is the product `R × M`.
+  rw [show Module.finrank R (TrivSqZeroExt R M) = Module.finrank R (R × M) from rfl,
+    Module.finrank_prod, Module.finrank_self, add_comm]
 
 /-- The trivial square-zero extension of a Noetherian ring by a finite module is Noetherian. -/
 instance [IsNoetherianRing R] [Module.Finite R M] : IsNoetherianRing (TrivSqZeroExt R M) :=

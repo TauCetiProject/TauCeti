@@ -8,15 +8,25 @@ module
 public import TauCeti.Analysis.Fredholm.Basic
 import Mathlib.Analysis.Normed.Module.ContinuousInverse
 public import TauCeti.Analysis.Normed.Operator.Splitting.Family
-import TauCeti.Analysis.Calculus.ImplicitFunctionTheorem
+import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
+import TauCeti.LinearAlgebra.Submodule.Quotient
+import TauCeti.Topology.Algebra.Module.Complement
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Finite stabilization of Fredholm families
 
 A Fredholm operator becomes surjective after adjoining a finite-dimensional subspace
-of its target to its domain. For a continuous operator family one subspace works
-throughout a neighbourhood. A fixed projection onto the stabilized kernel at the base
-point gives invertible paired coordinates throughout a smaller neighbourhood.
+of its target to its domain. The subspace can be taken inside any dense subspace of the
+target, so in Cauchy–Riemann gluing it can be spanned by smooth compactly supported
+sections. If the range of a Fredholm operator `T` and the span of a set `S` are together dense,
+finitely many vectors `vᵢ` of `S` already make `(x, c) ↦ T x + ∑ cᵢ vᵢ` onto
+(`ContinuousLinearMap.IsFredholm.exists_surjective_coprod_fintypeLinearCombination_of_dense`),
+the form in which transversality arguments enlarge a Fredholm operator by finitely many
+parameter directions. For a continuous operator family one subspace works throughout a
+neighbourhood.
+A fixed projection onto the stabilized kernel at the base point gives invertible paired
+coordinates throughout a smaller neighbourhood.
 
 `ContinuousLinearMap.kernelHomeomorph` then gives product charts on the stabilized
 kernel locus with its subspace topology. Their fibre maps are linear, and
@@ -24,6 +34,14 @@ kernel locus with its subspace topology. Their fibre maps are linear, and
 regularity of a smooth operator family. In particular the stabilized kernel dimension
 is locally constant, even when the original kernel dimension jumps. These are the
 local finite-dimensional kernel models used in determinant line bundles.
+
+Wherever the cokernel keeps its dimension at the base point, the stabilizer remains an exact
+topological complement of the range, and the projection onto it along the range varies with the
+family; see `ContinuousLinearMap.isTopCompl_of_isInvertible_prod_coprod` and
+`ContinuousLinearMap.contDiffAt_snd_comp_kerSection_coprod`.
+
+An invertible operator has the kernel chart with zero stabilization and coordinate spaces
+(`ContinuousLinearMap.IsInvertible.prod_coprod_of_subsingleton`).
 
 ## References
 
@@ -34,8 +52,71 @@ local finite-dimensional kernel models used in determinant line bundles.
 public section
 
 open Function Set Topology
+open Submodule (IsTopCompl)
 
 namespace ContinuousLinearMap
+
+section Subsingleton
+
+variable {𝕜 E Λ F G : Type*} [Semiring 𝕜] [AddCommMonoid E] [Module 𝕜 E] [TopologicalSpace E]
+  [AddCommMonoid Λ] [Module 𝕜 Λ] [TopologicalSpace Λ] [Subsingleton Λ] [AddCommMonoid F]
+  [Module 𝕜 F] [TopologicalSpace F] [ContinuousAdd F] [AddCommMonoid G] [Module 𝕜 G]
+  [TopologicalSpace G] [Subsingleton G]
+
+/-- **The zero kernel chart.** An invertible operator has a kernel chart with zero stabilization
+space and zero coordinate space: the pair `((T.coprod D₂).prod q)` is then `T` itself, up to the
+zero factors. -/
+theorem IsInvertible.prod_coprod_of_subsingleton {T : E →L[𝕜] F} {D₂ : Λ →L[𝕜] F}
+    {q : E × Λ →L[𝕜] G} (hT : T.IsInvertible) : ((T.coprod D₂).prod q).IsInvertible := by
+  obtain ⟨e, rfl⟩ := hT
+  let z : Λ ≃L[𝕜] G :=
+    { LinearEquiv.ofSubsingleton Λ G with
+      continuous_toFun := continuous_of_const fun _ _ ↦ Subsingleton.elim _ _
+      continuous_invFun := continuous_of_const fun _ _ ↦ Subsingleton.elim _ _ }
+  refine ⟨e.prodCongr z, ContinuousLinearMap.ext fun ⟨x, l⟩ ↦ Prod.ext ?_ (Subsingleton.elim _ _)⟩
+  simp [Subsingleton.elim l 0]
+
+end Subsingleton
+
+section Dense
+
+variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+  [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
+  [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F] [IsTopologicalAddGroup F]
+  [ContinuousSMul 𝕜 F]
+
+/-- **Stabilizers inside a dense subspace.** A Fredholm operator `T` has a finite-dimensional
+stabilizer `S` inside any dense subspace `D` of its target: `S` is a topological complement of the
+range of `T`, so `(x, σ) ↦ T x + σ` is onto, with kernel `ker T × {0}`. -/
+theorem IsFredholm.exists_le_isTopCompl_range_of_dense {T : E →L[𝕜] F} (hT : IsFredholm T)
+    {D : Submodule 𝕜 F} (hD : Dense (D : Set F)) :
+    ∃ S ≤ D, FiniteDimensional 𝕜 S ∧ IsTopCompl T.range S ∧
+      Surjective (T.coprod S.subtypeL) ∧ (T.coprod S.subtypeL).ker = T.ker.prod ⊥ := by
+  have := hT.finite_coker
+  obtain ⟨S, hSD, hS⟩ := Submodule.exists_le_isTopCompl_of_dense hT.isClosed_range hD
+  refine ⟨S, hSD, (T.range.quotientEquivOfIsCompl S hS.isCompl).finiteDimensional, hS, ?_, ?_⟩
+  · apply LinearMap.range_eq_top.mp
+    rw [range_coprod, Submodule.toLinearMap_subtypeL, Submodule.range_subtype]
+    exact hS.isCompl.sup_eq_top
+  · rw [ker_coprod_of_disjoint_range (by
+      rw [Submodule.toLinearMap_subtypeL, Submodule.range_subtype]; exact hS.isCompl.disjoint),
+      Submodule.toLinearMap_subtypeL, Submodule.ker_subtype]
+
+/-- **Finitely many directions make a Fredholm operator onto.** If `T : E → F` is Fredholm and the
+range of `T` and the span of `S` together span a dense subspace of `F`, then finitely many vectors
+`v₁, …, vₙ` of `S` make `(x, c) ↦ T x + ∑ cᵢ vᵢ` onto. -/
+theorem IsFredholm.exists_surjective_coprod_fintypeLinearCombination_of_dense {T : E →L[𝕜] F}
+    (hT : IsFredholm T) {S : Set F} (hS : Dense ((T.range ⊔ Submodule.span 𝕜 S :
+      Submodule 𝕜 F) : Set F)) :
+    ∃ (n : ℕ) (v : Fin n → F), (∀ i, v i ∈ S) ∧
+      Surjective (T.coprod (Fintype.linearCombination 𝕜 v).toContinuousLinearMap) := by
+  have := hT.finite_coker
+  obtain ⟨n, v, hvS, hsurj⟩ := LinearMap.exists_surjective_coprod_fintypeLinearCombination (by
+    simpa only [← sup_assoc, sup_idem] using Submodule.sup_eq_top_of_dense hT.isClosed_range hS)
+  refine ⟨n, v, hvS, ?_⟩
+  rwa [← coe_coe, coe_coprod, LinearMap.coe_toContinuousLinearMap]
+
+end Dense
 
 variable {𝕜 E F S : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E]
@@ -60,30 +141,109 @@ theorem IsFredholm.coprod_of_finiteDimensional {T : E →L[𝕜] F} (hT : IsFred
     LinearMap.HasFiniteRange.of_finite_dom.comp_right _
   simpa only [comp_fst_add_comp_snd] using (hT.comp hf).add_hasFiniteRange hB
 
+omit [CompleteSpace 𝕜] in
+/-- **Kernel charts of a sum of stabilizers.** A kernel coordinate `q` of the stabilization of
+`T` by `D₂` gives the kernel coordinate `(x, (l, l₃)) ↦ (q (x, l), l₃)` of its stabilization by
+`D₂.coprod D₃`, for any further directions `D₃`. -/
+theorem IsInvertible.prod_coprod_coprod {Λ Λ₃ G : Type*} [NormedAddCommGroup Λ] [NormedSpace 𝕜 Λ]
+    [NormedAddCommGroup Λ₃] [NormedSpace 𝕜 Λ₃] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+    {T : E →L[𝕜] F} {D₂ : Λ →L[𝕜] F} {q : E × Λ →L[𝕜] G}
+    (h : ((T.coprod D₂).prod q).IsInvertible) (D₃ : Λ₃ →L[𝕜] F) :
+    ((T.coprod (D₂.coprod D₃)).prod ((q.prodMap (ContinuousLinearMap.id 𝕜 Λ₃)) ∘L
+      (ContinuousLinearEquiv.prodAssoc 𝕜 E Λ Λ₃).symm.toContinuousLinearMap)).IsInvertible := by
+  obtain ⟨e, he⟩ := h
+  have hA (w : F × G) : (T.coprod D₂) (e.symm w) = w.1 := by
+    simpa using congrArg Prod.fst (congrArg (· (e.symm w)) he.symm)
+  have hq (w : F × G) : q (e.symm w) = w.2 := by
+    simpa using congrArg Prod.snd (congrArg (· (e.symm w)) he.symm)
+  have he' (z : E × Λ) : e.symm ((T.coprod D₂) z, q z) = z := by
+    rw [ContinuousLinearEquiv.symm_apply_eq]
+    exact (congrArg (· z) he).symm
+  -- The inverse solves `T x + D₂ l = y - D₃ l₃` and `q (x, l) = g` for `(x, l)`.
+  let S : F × G × Λ₃ →L[𝕜] (F × G) × Λ₃ :=
+    ((fst 𝕜 F (G × Λ₃) - D₃ ∘L snd 𝕜 G Λ₃ ∘L
+        snd 𝕜 F (G × Λ₃)).prod
+      (fst 𝕜 G Λ₃ ∘L snd 𝕜 F (G × Λ₃))).prod
+      (snd 𝕜 G Λ₃ ∘L snd 𝕜 F (G × Λ₃))
+  let inv : F × G × Λ₃ →L[𝕜] E × Λ × Λ₃ :=
+    (ContinuousLinearEquiv.prodAssoc 𝕜 E Λ Λ₃).toContinuousLinearMap ∘L
+      ((e.symm : F × G →L[𝕜] E × Λ).prodMap (ContinuousLinearMap.id 𝕜 Λ₃)) ∘L S
+  refine ⟨ContinuousLinearEquiv.ofContinuousLinearMap ((T.coprod (D₂.coprod D₃)).prod
+    ((q.prodMap (ContinuousLinearMap.id 𝕜 Λ₃)) ∘L
+      (ContinuousLinearEquiv.prodAssoc 𝕜 E Λ Λ₃).symm.toContinuousLinearMap)) inv
+    (ContinuousLinearMap.ext fun w ↦ ?_) (ContinuousLinearMap.ext fun z ↦ ?_), rfl⟩
+  · obtain ⟨y, g, m⟩ := w
+    have h1 := hA (y - D₃ m, g)
+    have h2 := hq (y - D₃ m, g)
+    simp only [coprod_apply] at h1
+    simp [inv, S, ← add_assoc, h1, h2]
+  · obtain ⟨x, l, l₃⟩ := z
+    have := he' (x, l)
+    simp only [coprod_apply] at this
+    simp [inv, S, ← add_assoc, this]
+
+omit [CompleteSpace 𝕜] in
+/-- **Kernel charts under a change of models.** A kernel coordinate `q` of the stabilization of `T`
+by `D₂` stays a kernel coordinate after replacing the stabilizing space `Λ` and the coordinate
+space `G` by isomorphic spaces `Λ'` and `G'`: the stabilization by `D₂ ∘ eΛ` paired with
+`(x, l) ↦ eG (q (x, eΛ l))` is invertible. -/
+theorem IsInvertible.prod_coprod_comp {Λ Λ' G G' : Type*} [NormedAddCommGroup Λ]
+    [NormedSpace 𝕜 Λ] [NormedAddCommGroup Λ'] [NormedSpace 𝕜 Λ'] [NormedAddCommGroup G]
+    [NormedSpace 𝕜 G] [NormedAddCommGroup G'] [NormedSpace 𝕜 G']
+    {T : E →L[𝕜] F} {D₂ : Λ →L[𝕜] F} {q : E × Λ →L[𝕜] G}
+    (h : ((T.coprod D₂).prod q).IsInvertible) (eΛ : Λ' ≃L[𝕜] Λ) (eG : G ≃L[𝕜] G') :
+    ((T.coprod (D₂ ∘L (eΛ : Λ' →L[𝕜] Λ))).prod
+      ((eG : G →L[𝕜] G') ∘L q ∘L (ContinuousLinearMap.id 𝕜 E).prodMap (eΛ : Λ' →L[𝕜] Λ))
+      ).IsInvertible := by
+  have hcomp : (T.coprod (D₂ ∘L (eΛ : Λ' →L[𝕜] Λ))).prod
+      ((eG : G →L[𝕜] G') ∘L q ∘L (ContinuousLinearMap.id 𝕜 E).prodMap (eΛ : Λ' →L[𝕜] Λ)) =
+      ((ContinuousLinearEquiv.refl 𝕜 F).prodCongr eG : F × G →L[𝕜] F × G') ∘L
+        ((T.coprod D₂).prod q) ∘L
+        ((ContinuousLinearEquiv.refl 𝕜 E).prodCongr eΛ : E × Λ' →L[𝕜] E × Λ) := by
+    ext <;> simp
+  rw [hcomp]
+  exact (IsInvertible.comp (isInvertible_equiv (f := (ContinuousLinearEquiv.refl 𝕜 F).prodCongr eG))
+    h).comp (isInvertible_equiv (f := (ContinuousLinearEquiv.refl 𝕜 E).prodCongr eΛ))
+
 variable [CompleteSpace E] [CompleteSpace F]
   {X : Type*} [TopologicalSpace X] {T : X → E →L[𝕜] F} {x₀ : X}
 
+/-- **Stabilizing a Fredholm operator inside a dense subspace.** A Fredholm operator `T` between
+Banach spaces has a stabilizer `S` inside any dense subspace `D` of the target, for instance a
+space of smooth compactly supported sections: a finite-dimensional topological complement of the
+range of `T`, for which the stabilized operator `(x, σ) ↦ T x + σ` has a bounded linear right
+inverse `Q`. -/
+theorem IsFredholm.exists_le_isTopCompl_rightInverse_coprod_of_dense {T : E →L[𝕜] F}
+    (hT : IsFredholm T) {D : Submodule 𝕜 F} (hD : Dense (D : Set F)) :
+    ∃ S : Submodule 𝕜 F, S ≤ D ∧ IsTopCompl S T.range ∧ FiniteDimensional 𝕜 S ∧
+      ∃ Q : F →L[𝕜] E × S, (T.coprod S.subtypeL).comp Q = ContinuousLinearMap.id 𝕜 F := by
+  obtain ⟨S, hSD, _, hS, hsurj, -⟩ := hT.exists_le_isTopCompl_range_of_dense hD
+  have : IsClosed (S : Set F) := S.isClosed_of_finiteDimensional
+  obtain ⟨Q, hQ⟩ := ((T.coprod S.subtypeL).exists_rightInverse_iff_closedComplemented_ker
+    ((T.coprod S.subtypeL).isQuotientMap hsurj)).2
+    (hT.coprod_of_finiteDimensional S.subtypeL).closedComplemented_ker
+  exact ⟨S, hSD, hS.symm, inferInstance, Q, ContinuousLinearMap.ext hQ⟩
+
 /-- A family continuous and Fredholm at one point admits a fixed finite-dimensional target
-stabilizer and fixed kernel coordinate on a neighbourhood. Pairing the stabilized operator
-with this coordinate is invertible there. For continuous families, `kernelHomeomorph`
-supplies actual local product charts, with model the finite-dimensional stabilized kernel
-at the base point.
-No Fredholm hypothesis is imposed away from the base point. -/
+stabilizer and fixed kernel coordinate on a neighbourhood. The stabilizer can be chosen inside any
+dense subspace `D` of the target, for instance a space of smooth compactly supported sections, and
+it is then a topological complement of the range at the base point. Pairing the stabilized
+operator with the coordinate is invertible on the neighbourhood. For continuous families,
+`kernelHomeomorph` supplies actual local product charts, with model the finite-dimensional
+stabilized kernel at the base point.
+No Fredholm hypothesis is imposed away from the base point. At the parameters of the
+neighbourhood where the cokernel keeps its dimension at the base point, the stabilizer stays an
+exact complement of the range (`ContinuousLinearMap.isTopCompl_of_isInvertible_prod_coprod`). -/
 theorem IsFredholm.exists_stabilization_kernel_coordinates (hT₀ : IsFredholm (T x₀))
-    (hT : ContinuousAt T x₀) :
-    ∃ S : Submodule 𝕜 F, FiniteDimensional 𝕜 S ∧
+    (hT : ContinuousAt T x₀) {D : Submodule 𝕜 F} (hD : Dense (D : Set F)) :
+    ∃ S : Submodule 𝕜 F, S ≤ D ∧ IsTopCompl S (T x₀).range ∧ FiniteDimensional 𝕜 S ∧
       ∃ q : (E × S) →L[𝕜] ((T x₀).coprod S.subtypeL).ker,
         ∃ U : Set X, IsOpen U ∧ x₀ ∈ U ∧
           ∀ x ∈ U, (((T x).coprod S.subtypeL).prod q).IsInvertible := by
-  obtain ⟨pkg⟩ := hT₀.nonempty_fredholmPackage
-  let S := pkg.decCodom.X₀
-  let : FiniteDimensional 𝕜 S := pkg.decCodom.finite_X₀
-  let : IsClosed (S : Set F) := pkg.decCodom.isTopCompl.isClosed'
+  obtain ⟨S, hSD, hS, _, Q, hQ⟩ := hT₀.exists_le_isTopCompl_rightInverse_coprod_of_dense hD
+  have : IsClosed (S : Set F) := S.isClosed_of_finiteDimensional
   let A : X → (E × S) →L[𝕜] F := fun x ↦ (T x).coprod S.subtypeL
-  have hsurj : Surjective (A x₀) := by
-    apply LinearMap.range_eq_top.mp
-    rw [range_coprod, Submodule.toLinearMap_subtypeL, Submodule.range_subtype, pkg.range_eq]
-    exact pkg.decCodom.isTopCompl.isCompl.sup_eq_top
+  have hsurj : Surjective (A x₀) := fun y ↦ ⟨Q y, DFunLike.congr_fun hQ y⟩
   have hfred : IsFredholm (A x₀) := hT₀.coprod_of_finiteDimensional S.subtypeL
   let q := Classical.choose hfred.closedComplemented_ker
   have hinv : ((A x₀).prod q).IsInvertible := by
@@ -92,6 +252,21 @@ theorem IsFredholm.exists_stabilization_kernel_coordinates (hT₀ : IsFredholm (
     exact coe_implicitCoordEquiv _ _ _
   have hA : ContinuousAt A x₀ := hT.continuousLinearMapCoprod continuousAt_const
   obtain ⟨U, hU, hx₀, hUinv⟩ := exists_isOpen_isInvertible_prod hA hinv
-  exact ⟨S, inferInstance, q, U, hU, hx₀, hUinv⟩
+  exact ⟨S, hSD, hS, inferInstance, q, U, hU, hx₀, hUinv⟩
+
+/-- **Kernel charts with standard models.** A Fredholm operator between Banach spaces has a finite
+stabilization by `𝕜ⁿ` with a kernel coordinate in `𝕜ᵐ`: some `D₂ : 𝕜ⁿ →L[𝕜] F` and
+`q : E × 𝕜ⁿ →L[𝕜] 𝕜ᵐ` make the pair `(T.coprod D₂).prod q` invertible. -/
+theorem IsFredholm.exists_isInvertible_prod_coprod {T : E →L[𝕜] F}
+    (hT : IsFredholm T) :
+    ∃ (n m : ℕ) (D₂ : (Fin n → 𝕜) →L[𝕜] F) (q : E × (Fin n → 𝕜) →L[𝕜] (Fin m → 𝕜)),
+      ((T.coprod D₂).prod q).IsInvertible := by
+  obtain ⟨S, -, -, hS, q, U, -, hTU, hU⟩ :=
+    hT.exists_stabilization_kernel_coordinates (X := E →L[𝕜] F) (T := fun S ↦ S)
+      continuousAt_id (D := ⊤) (by simp)
+  have h : ((T.coprod S.subtypeL).prod q).IsInvertible := hU T hTU
+  have := (hT.coprod_of_finiteDimensional S.subtypeL).finite_ker
+  exact ⟨Module.finrank 𝕜 S, Module.finrank 𝕜 ((T.coprod S.subtypeL).ker), _, _,
+    h.prod_coprod_comp (.ofFinrankEq (by simp)) (.ofFinrankEq (by simp))⟩
 
 end ContinuousLinearMap

@@ -23,7 +23,9 @@ maximal atlas makes a chart a local diffeomorphism, so Mathlib's
 assumption on the charted space.
 
 Under `IsManifold` at nonzero regularity, the preferred extended chart also sends an intrinsic
-interior point to coordinates with a neighborhood inside the extended chart target.
+interior point to coordinates with a neighborhood inside the extended chart target, and its inverse
+sends a point of its target to an interior point exactly when that point lies in the interior of
+the range of the model.
 -/
 
 public section
@@ -38,6 +40,27 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E : Type*} [NormedAddCom
   [NormedSpace 𝕜 E] {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] {k : WithTop ℕ∞}
   {e e' : OpenPartialHomeomorph M H} {x : M}
+
+/-- Every nonzero-regularity change of charts for a model with corners preserves its intrinsic
+interior, in both directions. No boundaryless or finite-dimensional hypothesis is needed. -/
+theorem isInteriorPoint_iff_of_mem_contDiffGroupoid {φ : OpenPartialHomeomorph H H}
+    (hφ : φ ∈ contDiffGroupoid k I) (hk : k ≠ 0) {z : H} (hz : z ∈ φ.source) :
+    I.IsInteriorPoint z ↔ I.IsInteriorPoint (φ z) := by
+  let ψ : PartialDiffeomorph I I H H k :=
+    { toPartialEquiv := φ.toPartialEquiv
+      open_source := φ.open_source
+      open_target := φ.open_target
+      contMDiffOn_toFun := contMDiffOn_of_mem_contDiffGroupoid hφ
+      contMDiffOn_invFun := contMDiffOn_of_mem_contDiffGroupoid ((contDiffGroupoid k I).symm hφ) }
+  exact (ψ.isLocalDiffeomorphAt I I k hz).isInteriorPoint_iff hk
+
+/-- Every nonzero-regularity change of charts for a model with corners preserves its intrinsic
+boundary, in both directions. -/
+theorem isBoundaryPoint_iff_of_mem_contDiffGroupoid {φ : OpenPartialHomeomorph H H}
+    (hφ : φ ∈ contDiffGroupoid k I) (hk : k ≠ 0) {z : H} (hz : z ∈ φ.source) :
+    I.IsBoundaryPoint z ↔ I.IsBoundaryPoint (φ z) := by
+  rw [I.isBoundaryPoint_iff_not_isInteriorPoint, I.isBoundaryPoint_iff_not_isInteriorPoint,
+    isInteriorPoint_iff_of_mem_contDiffGroupoid hφ hk hz]
 
 /-- A preferred chart target is a neighborhood of the coordinates of an intrinsic interior
 point at any nonzero manifold regularity. The model may have boundary or corners. -/
@@ -55,6 +78,18 @@ theorem isInteriorPoint_iff_mem_interior_range (hk : k ≠ 0)
     I.IsInteriorPoint x ↔ I (e x) ∈ interior (range I) := by
   simpa only [ModelWithCorners.IsInteriorPoint, extChartAt_self_apply] using
     (e.isLocalDiffeomorphAt_of_mem_maximalAtlas he hx).isInteriorPoint_iff hk
+
+/-- The inverse preferred chart at `α` sends a point `z` of its target to an interior point
+exactly when `z` lies in the interior of the range of the model, at any nonzero manifold
+regularity. -/
+theorem isInteriorPoint_extChartAt_symm_iff [IsManifold I k M] (hk : k ≠ 0) (α : M) {z : E}
+    (hz : z ∈ (extChartAt I α).target) :
+    I.IsInteriorPoint ((extChartAt I α).symm z) ↔ z ∈ interior (range I) := by
+  have hsrc : (extChartAt I α).symm z ∈ (chartAt H α).source := by
+    rw [← extChartAt_source I]
+    exact (extChartAt I α).map_target hz
+  rw [isInteriorPoint_iff_mem_interior_range hk (IsManifold.chart_mem_maximalAtlas α) hsrc,
+    ← Function.comp_apply (f := I), ← extChartAt_coe, (extChartAt I α).right_inv hz]
 
 /-- For two charts of the maximal atlas with nonzero differentiability exponent around a point
 `x`, if the first reads `x` in the interior of its extended target, so does the second. -/

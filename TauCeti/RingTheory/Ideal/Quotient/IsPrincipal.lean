@@ -21,6 +21,8 @@ and Nakayama's lemma gives `𝔮 = (f)`.
 * `Ideal.IsPrime.isPrincipal_of_isPrincipal_map_quotient_span_singleton`: a finitely generated
   prime `𝔮` not containing an element `x` of the Jacobson radical is principal as soon as its image
   in `R ⧸ (x)` is.
+* `Ideal.IsPrime.eq_bot_of_le_span_singleton`: a finitely generated prime `𝔮` not containing an
+  element `x` of the Jacobson radical is zero as soon as it lies in `(x)`.
 -/
 
 public section
@@ -33,15 +35,13 @@ variable {R : Type*} [CommRing R]
 the Jacobson radical of `R` and `𝔮` a finitely generated prime ideal not containing `x`. If the
 image of `𝔮` in `R ⧸ (x)` is principal, then `𝔮` is principal. -/
 theorem Ideal.IsPrime.isPrincipal_of_isPrincipal_map_quotient_span_singleton {q : Ideal R}
-    (hq : q.IsPrime) (hfg : q.FG) {x : R} (hx : x ∈ (⊥ : Ideal R).jacobson) (hxq : x ∉ q)
+    (hq : q.IsPrime) (hfg : q.FG) {x : R} (hx : x ∈ Ring.jacobson R) (hxq : x ∉ q)
     (h : (q.map (Ideal.Quotient.mk (span {x}))).IsPrincipal) : q.IsPrincipal := by
   obtain ⟨g, hg⟩ := h
   obtain ⟨f, hfq, rfl⟩ := (mem_map_iff_of_surjective _ Quotient.mk_surjective).mp
     (hg ▸ Submodule.mem_span_singleton_self _ : _ ∈ q.map (Quotient.mk (span {x})))
   refine ⟨f, le_antisymm (Submodule.le_of_le_smul_of_le_jacobson hfg
-    ((span_singleton_le_iff_mem _).mpr
-      (by simpa only [Ideal.jacobson_bot] using
-        hx)) fun a ha ↦ ?_) ((span_singleton_le_iff_mem _).mpr hfq)⟩
+    ((span_singleton_le_iff_mem _).mpr hx) fun a ha ↦ ?_) ((span_singleton_le_iff_mem _).mpr hfq)⟩
   -- The image of `a` is a multiple `r f` of the generator, so `a - r f = x b`, and `b ∈ q`.
   have hma := mem_map_of_mem (Quotient.mk (span {x})) ha
   rw [hg] at hma
@@ -57,3 +57,14 @@ theorem Ideal.IsPrime.isPrincipal_of_isPrincipal_map_quotient_span_singleton {q 
   rw [hab, Submodule.mem_sup]
   exact ⟨r * f, mem_span_singleton'.mpr ⟨r, rfl⟩, -(x * b),
     Submodule.neg_mem _ (Submodule.smul_mem_smul (mem_span_singleton_self x) hbq), rfl⟩
+
+/-- Let `x` be an element of the Jacobson radical of `R` and `𝔮 ⊆ (x)` a finitely generated prime
+ideal not containing `x`. Then `𝔮 = 0`. -/
+theorem Ideal.IsPrime.eq_bot_of_le_span_singleton {q : Ideal R} (hq : q.IsPrime) (hfg : q.FG)
+    {x : R} (hx : x ∈ Ring.jacobson R) (hxq : x ∉ q) (hle : q ≤ span {x}) : q = ⊥ := by
+  refine Submodule.eq_bot_of_le_smul_of_le_jacobson (span {x}) q hfg (fun y hy ↦ ?_)
+    ((span_singleton_le_iff_mem _).mpr hx)
+  obtain ⟨z, rfl⟩ := mem_span_singleton'.mp (hle hy)
+  have hz : z ∈ q := (hq.mem_or_mem hy).resolve_right hxq
+  rw [mul_comm, ← smul_eq_mul]
+  exact Submodule.smul_mem_smul (mem_span_singleton_self x) hz

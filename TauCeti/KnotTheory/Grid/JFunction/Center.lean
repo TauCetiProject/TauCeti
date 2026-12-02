@@ -60,12 +60,9 @@ square there too.
 
 ## References
 
-This supplies a prerequisite for `CombinatorialHeegaardFloer/README.md` in TauCetiRoadmap,
-Lane G.2, "Gradings. The `J`-function, `M_O`, `M_X`, `A`; integer-valuedness of `A`;
-grading-change formulas across a rectangle." The convention that the markings sit at the centers
-of their squares while a grid state sits on the grid lines is that of Ozsváth--Stipsicz--Szabó,
-*Grid Homology for Knots and Links*, Chapters 3.1--3.2 and 4.1 for the placement convention, and
-Chapter 4.3 for the grading pairing.
+The convention that the markings sit at the centers of their squares while a grid state sits on the
+grid lines is that of Ozsváth--Stipsicz--Szabó, *Grid Homology for Knots and Links*, Chapters
+3.1--3.2 and 4.1 for the placement convention, and Chapter 4.3 for the grading pairing.
 
 * [TauCeti pull request #3135](https://github.com/TauCetiProject/TauCeti/pull/3135),
   whose square-centered marking convention and rotation-noninvariance argument this correction
@@ -259,6 +256,12 @@ theorem JCenter_singleton_right (s : Finset (Fin n × Fin n)) (p : Fin n × Fin 
       (((s.filter fun q => q ≤ p).card +
         (s.filter fun q => IsSouthWest p q).card : ℕ) : ℚ) / 2 := by
   rw [JCenter_def, JNumCenter_singleton_right]
+
+/-- The marking pairing is the sum of the pairings with the single marked squares. -/
+theorem JCenter_eq_sum_singleton_right (s t : Finset (Fin n × Fin n)) :
+    JCenter s t = ∑ p ∈ t, JCenter s {p} := by
+  simp only [JCenter_eq_JMixed]
+  exact JMixed_eq_sum_singleton_right _ s t
 
 /-- The marking pairing on singleton sets is half its two-comparison numerator. -/
 @[simp]

@@ -13,10 +13,13 @@ public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Chirality
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Hermitian.Basic
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Reversal.Basic
--- Private: the orthogonal vector, even relation, conjugation and adjugate facts are proof-only.
+-- Private: the orthogonal vector, two-vector commutator, even relation, conjugation and adjugate
+-- facts are proof-only.
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.LinearAlgebra.CliffordAlgebra.Bivector.Contraction
 import TauCeti.LinearAlgebra.CliffordAlgebra.Even.Conjugation
 import TauCeti.LinearAlgebra.CliffordAlgebra.OrthonormalBasis
+import TauCeti.LinearAlgebra.Eigenspace.Involution
 import TauCeti.LinearAlgebra.End.Adjugate
 
 /-!
@@ -60,6 +63,8 @@ products. Consequently `ρ(x* x) = det(ρ x)` on `W^ε`.
   `ε`-eigenspace of `Γ`.
 * `CliffordAlgebra.halfSpinCliffordMul o ρ ε`: Clifford multiplication `v ↦ c(v)` from the
   `ε`-eigenspace of `Γ` to the `-ε`-eigenspace, the odd Clifford action `W^± → W^∓`.
+* `CliffordAlgebra.halfSpinCliffordMulEquiv`: for `Q v ≠ 0`, the complex-linear equivalence
+  between opposite chirality spaces, with inverse `c(v) / Q(v)`.
 
 ## Main results
 
@@ -72,8 +77,13 @@ products. Consequently `ρ(x* x) = det(ρ x)` on `W^ε`.
   `CliffordAlgebra.map_star_mul_self_apply_of_mem_even` state both on vectors.
 * `CliffordAlgebra.map_ι_apply_mem_eigenspace_chirality_neg`: `c(v)` maps the `ε`-eigenspace of
   `Γ` into the `-ε`-eigenspace.
+* `Orientation.ι_apply_bivectorExterior_apply_of_hodgeStar_eq_self`:
+  `c(v) c₂(β) ψ = -2 c(v ⌟ β) ψ` for a positive half-spinor `ψ` and a self-dual `β`, where
+  `v ⌟ β` is `TauCeti.twoVectorContraction β v`.
 * `CliffordAlgebra.finrank_eigenspace_chirality_neg`: the two eigenspaces have the same
   dimension.
+* `CliffordAlgebra.exists_ne_zero_eigenspace_chirality`: every nontrivial complex Clifford module
+  has a nonzero vector in the `ε`-eigenspace of `Γ` for `ε ^ 2 = 1`.
 * `CliffordAlgebra.eq_zero_of_forall_re_inner_map_ι_apply_eq_zero`: if
   `Re ⟪c(v) ψ, χ⟫ = 0` for all `v`, with `ψ ≠ 0` in a two-dimensional `ε`-eigenspace and `χ` in
   the opposite eigenspace, then `χ = 0`.
@@ -124,7 +134,7 @@ theorem mapsTo_eigenspace_chirality_of_mem_even {x : CliffordAlgebra Q} (hx : x 
 on the `ε`-eigenspace `W^ε` by the restriction of `ρ x`. For `ε = ±1` this is the action on the
 half-spinors `W^±`. -/
 def evenHalfSpinAction : even Q →ₐ[ℝ] Module.End ℂ (eigenspace (ρ (chirality Q o)) ε) where
-  toFun x := (ρ x).restrict fun _ hψ ↦ mapsTo_eigenspace_chirality_of_mem_even o ρ ε x.2 hψ
+  toFun x := (ρ x).restrict fun _ hψ ↦ mapsTo_eigenspace_chirality_of_mem_even o ρ ε x.property hψ
   map_one' := by ext; simp
   map_mul' x y := by ext; simp
   map_zero' := by ext; simp
@@ -175,10 +185,15 @@ private theorem trace_evenHalfSpinAction_ι_bilin_comm (u v : V) :
   exact mul_left_cancel₀ (by exact_mod_cast hQe) h
 
 /-- **The trace of `c(u) c(v)` on an eigenspace of `Γ`** is `-⟪u, v⟫` times its dimension. -/
-theorem trace_evenHalfSpinAction_ι_bilin
-    [FiniteDimensional ℂ (eigenspace (ρ (chirality Q o)) ε)] (u v : V) :
+theorem trace_evenHalfSpinAction_ι_bilin (u v : V) :
     LinearMap.trace ℂ _ (evenHalfSpinAction o ρ ε ((even.ι Q).bilin u v)) =
       -⟪u, v⟫ * finrank ℂ (eigenspace (ρ (chirality Q o)) ε) := by
+  -- If the eigenspace is infinite-dimensional, both sides are zero by convention.
+  by_cases hfin : FiniteDimensional ℂ (eigenspace (ρ (chirality Q o)) ε)
+  swap
+  · have hb : ¬∃ s : Finset (eigenspace (ρ (chirality Q o)) ε), Nonempty (Basis s ℂ _) :=
+      fun ⟨_, ⟨b⟩⟩ ↦ hfin (Module.Finite.of_basis b)
+    simp [LinearMap.trace, hb, Module.finrank_of_not_finite hfin]
   -- By symmetry, twice the trace is the trace of `c(u) c(v) + c(v) c(u) = -2 ⟪u, v⟫`.
   have h := congrArg (fun x ↦ LinearMap.trace ℂ _ (evenHalfSpinAction o ρ ε x))
     (even_ι_bilin_add_swap_eq_neg_two_inner hQ u v)
@@ -284,6 +299,14 @@ theorem map_ι_apply_mem_eigenspace_chirality_neg {ε : ℂ} {ψ : W}
   rw [← mul_apply_eq_comp, ← map_mul, chirality_mul_ι o, map_neg, map_mul,
     LinearMap.neg_apply, mul_apply_eq_comp, hψ, map_smul, neg_smul]
 
+omit hQ in
+/-- Two Clifford multiplications preserve each eigenspace of chirality. -/
+theorem map_ι_apply_map_ι_apply_mem_eigenspace_chirality {ε : ℂ} {ψ : W}
+    (hψ : ψ ∈ eigenspace (ρ (chirality Q o)) ε) (v w : V) :
+    ρ (ι Q v) (ρ (ι Q w) ψ) ∈ eigenspace (ρ (chirality Q o)) ε := by
+  simpa only [neg_neg] using
+    map_ι_apply_mem_eigenspace_chirality_neg o (map_ι_apply_mem_eigenspace_chirality_neg o hψ w) v
+
 variable (ρ) in
 omit hQ in
 /-- **Clifford multiplication between the eigenspaces of `Γ`**: `c(v)` restricted to the
@@ -303,28 +326,126 @@ theorem coe_halfSpinCliffordMul_apply_apply (ε : ℂ) (v : V)
     (halfSpinCliffordMul o ρ ε v ψ : W) = ρ (ι Q v) ψ :=
   (rfl)
 
-variable [FiniteDimensional ℂ W]
+/-- **Clifford multiplication by a vector after a self-dual two-form**: on a positive half-spinor
+`ψ`, `c(v) c₂(β) ψ = -2 c(v ⌟ β) ψ` for self-dual `β`. Indeed `c(v) ψ` is a negative half-spinor,
+which the self-dual `β` annihilates, and `⁅c₂(β), c(v)⁆ = 2 c(v ⌟ β)`
+(`TauCeti.bivectorExterior_lie_ι_of_eq_neg_norm_sq`). -/
+theorem _root_.Orientation.ι_apply_bivectorExterior_apply_of_hodgeStar_eq_self
+    (hkl : 2 + 2 = finrank ℝ V) {β : ⋀[ℝ]^2 V} (hβ : o.hodgeStar hkl β = β)
+    (ψ : positiveHalfSpinors o ρ) (v : V) :
+    ρ (ι Q v) (ρ (bivectorExterior Q β) ψ) =
+      (-2 : ℂ) • ρ (ι Q (TauCeti.twoVectorContraction β v)) ψ := by
+  -- `c(v) ψ` is a negative half-spinor.
+  have hneg : ρ (chirality Q o) (ρ (ι Q v) ψ) = -ρ (ι Q v) ψ := by
+    simpa using map_ι_apply_mem_eigenspace_chirality_neg o (ε := 1)
+      (by simpa using mem_positiveHalfSpinors.1 ψ.property) v
+  -- The self-dual form `β` annihilates it, for the Clifford action on `W` through `ρ`.
+  have hzero : ρ (bivectorExterior Q β) (ρ (ι Q v) ψ) = 0 :=
+    letI := Module.compHom W ρ.toRingHom
+    bivectorExterior_smul_eq_zero_of_hodgeStar_eq_self o hQ hkl hβ hneg
+  have h := congrArg (fun a ↦ ρ a ψ) (TauCeti.bivectorExterior_lie_ι_of_eq_neg_norm_sq hQ β v)
+  simp only [Ring.lie_def, map_sub, map_mul, LinearMap.sub_apply, mul_apply_eq_comp, hzero,
+    map_smul, LinearMap.smul_apply] at h
+  linear_combination (norm := module) -h
 
-/-- Clifford multiplication by a nonzero vector embeds the `ε`-eigenspace of `Γ` into the
-`-ε`-eigenspace. -/
-private theorem finrank_eigenspace_chirality_le_neg (ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W)
-    (ε : ℂ) :
-    finrank ℂ (eigenspace (ρ (chirality Q o)) ε) ≤
-      finrank ℂ (eigenspace (ρ (chirality Q o)) (-ε)) := by
-  have : Nontrivial V := Module.nontrivial_of_finrank_eq_succ (Fact.out : finrank ℝ V = 4)
-  obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  have hinj := map_ι_injective ρ (v := v) (by simpa [hQ] using hv)
-  exact LinearMap.finrank_le_finrank_of_injective (f := halfSpinCliffordMul o ρ ε v)
-    fun ψ φ h ↦ Subtype.ext (hinj (congrArg Subtype.val h))
+section ChiralEquiv
+
+omit hQ
+variable (ρ) (ε : ℂ)
+
+/-- Clifford multiplication by a nonisotropic vector, as an equivalence between opposite
+chirality spaces. The inverse is Clifford multiplication divided by `Q v`. -/
+def halfSpinCliffordMulEquiv {v : V} (hv : Q v ≠ 0) :
+    eigenspace (ρ (chirality Q o)) ε ≃ₗ[ℂ] eigenspace (ρ (chirality Q o)) (-ε) where
+  toLinearMap := halfSpinCliffordMul o ρ ε v
+  invFun χ := ⟨((Q v : ℂ)⁻¹) • ρ (ι Q v) χ, by
+    apply Submodule.smul_mem
+    simpa only [neg_neg] using map_ι_apply_mem_eigenspace_chirality_neg o χ.property v⟩
+  left_inv ψ := by
+    apply Subtype.ext
+    simp only [LinearMap.toFun_eq_coe, coe_halfSpinCliffordMul_apply_apply,
+      map_ι_apply_map_ι_apply, smul_smul]
+    rw [inv_mul_cancel₀ (by exact_mod_cast hv), one_smul]
+  right_inv χ := by
+    apply Subtype.ext
+    simp only [LinearMap.toFun_eq_coe, coe_halfSpinCliffordMul_apply_apply,
+      map_smul, map_ι_apply_map_ι_apply, smul_smul]
+    rw [inv_mul_cancel₀ (by exact_mod_cast hv), one_smul]
+
+/-- The chiral equivalence has the original Clifford multiplication as its forward map. -/
+@[simp]
+theorem halfSpinCliffordMulEquiv_toLinearMap {v : V} (hv : Q v ≠ 0) :
+    (halfSpinCliffordMulEquiv o ρ ε hv).toLinearMap = halfSpinCliffordMul o ρ ε v :=
+  (rfl)
+
+/-- The chiral equivalence acts by Clifford multiplication on the ambient module. -/
+@[simp]
+theorem coe_halfSpinCliffordMulEquiv_apply {v : V} (hv : Q v ≠ 0)
+    (ψ : eigenspace (ρ (chirality Q o)) ε) :
+    (halfSpinCliffordMulEquiv o ρ ε hv ψ : W) = ρ (ι Q v) ψ :=
+  coe_halfSpinCliffordMul_apply_apply o (ρ := ρ) ε v ψ
+
+/-- The inverse chiral symbol has opposite source and target and is `c(v) / Q(v)`. -/
+@[simp]
+theorem coe_halfSpinCliffordMulEquiv_symm_apply {v : V} (hv : Q v ≠ 0)
+    (χ : eigenspace (ρ (chirality Q o)) (-ε)) :
+    ((halfSpinCliffordMulEquiv o ρ ε hv).symm χ : W) =
+      (Q v : ℂ)⁻¹ • ρ (ι Q v) χ :=
+  (rfl)
+
+/-- With the negative metric convention, the inverse chiral symbol is `-c(v) / ‖v‖²`. -/
+theorem coe_halfSpinCliffordMulEquiv_symm_apply_of_neg_norm_sq
+    (hQ : ∀ v, Q v = -‖v‖ ^ 2) {v : V} (hv : v ≠ 0)
+    (χ : eigenspace (ρ (chirality Q o)) (-ε)) :
+    ((halfSpinCliffordMulEquiv o ρ ε (v := v) (by simpa [hQ] using hv)).symm χ : W) =
+      -((‖v‖ : ℂ) ^ 2)⁻¹ • ρ (ι Q v) χ := by
+  simp [hQ]
+
+end ChiralEquiv
 
 variable (ρ) in
+omit hQ in
 /-- The two eigenspaces of `Γ` have the same dimension: `dim W⁻ = dim W⁺`. -/
 theorem finrank_eigenspace_chirality_neg (ε : ℂ) :
     finrank ℂ (eigenspace (ρ (chirality Q o)) (-ε)) =
       finrank ℂ (eigenspace (ρ (chirality Q o)) ε) := by
-  refine le_antisymm ?_ (finrank_eigenspace_chirality_le_neg o hQ ρ ε)
-  have h := finrank_eigenspace_chirality_le_neg o hQ ρ (-ε)
-  rwa [neg_neg] at h
+  by_cases hQ₀ : ∀ v, Q v = 0
+  · -- `Γ` squares to zero, so it has no nonzero eigenvalue and both eigenspaces vanish
+    -- unless `ε = 0`.
+    have hbot (δ : ℂ) (hδ : δ ≠ 0) : eigenspace (ρ (chirality Q o)) δ = ⊥ := by
+      refine Submodule.eq_bot_iff _ |>.2 fun ψ hψ ↦ ?_
+      have h := Module.End.mem_eigenspace_iff.1 hψ
+      have h0 : ρ (chirality Q o * chirality Q o) ψ = 0 := by
+        rw [chirality_mul_self_of_forall_eq_zero o hQ₀, map_zero, LinearMap.zero_apply]
+      rw [map_mul, mul_apply_eq_comp, h, map_smul, h, smul_smul] at h0
+      exact (smul_eq_zero.1 h0).resolve_left (mul_ne_zero hδ hδ)
+    by_cases hε : ε = 0
+    · rw [hε, neg_zero]
+    · rw [hbot ε hε, hbot (-ε) (neg_ne_zero.2 hε)]
+  · obtain ⟨v, hv⟩ := not_forall.1 hQ₀
+    exact (halfSpinCliffordMulEquiv o ρ ε hv).finrank_eq.symm
+
+variable (ρ) in
+/-- **Every nontrivial complex Clifford module has a nonzero half-spinor** in the `ε`-eigenspace
+of `Γ` for `ε = ±1` (`hε : ε ^ 2 = 1`), when `Q v = -‖v‖²`. -/
+theorem exists_ne_zero_eigenspace_chirality [Nontrivial W] {ε : ℂ} (hε : ε ^ 2 = 1) :
+    ∃ ψ : eigenspace (ρ (chirality Q o)) ε, (ψ : W) ≠ 0 := by
+  have : Nontrivial V := Module.nontrivial_of_finrank_eq_succ (Fact.out : finrank ℝ V = 4)
+  obtain ⟨v, hv⟩ := exists_ne (0 : V)
+  have hQv : Q v ≠ 0 := by simpa [hQ] using hv
+  have hΓ : Function.Involutive (ρ (chirality Q o)) := by
+    intro z
+    rw [← mul_apply_eq_comp, ← map_mul, chirality_mul_self o hQ, map_one, one_apply_eq_self]
+  rcases hasEigenvalue_or_neg_of_involutive hΓ (by simpa [sq] using hε) with h | h
+  · obtain ⟨w, hw, hw₀⟩ := h.exists_hasEigenvector
+    exact ⟨⟨w, hw⟩, hw₀⟩
+  · obtain ⟨w, hw, hw₀⟩ := h.exists_hasEigenvector
+    let e := halfSpinCliffordMulEquiv o ρ (-ε) hQv
+    refine ⟨⟨(e ⟨w, hw⟩ : W), by simpa only [neg_neg] using (e ⟨w, hw⟩).property⟩, ?_⟩
+    intro h0
+    exact hw₀ (congrArg Subtype.val ((map_eq_zero_iff e e.injective).1 (Subtype.ext h0)))
+
+variable [FiniteDimensional ℂ W]
 
 /-- **Clifford multiplication by a nonzero spinor is a real isomorphism.** For a nonzero `ψ` in
 the `ε`-eigenspace of `Γ`, when that eigenspace has complex dimension two, the real-linear map
@@ -339,7 +460,7 @@ def cliffordMulEquiv {ε : ℂ} {ψ : W} (hψ : ψ ∈ eigenspace (ρ (chirality
       map_smul' r v := by ext; simp }
     (fun v w h ↦ map_ι_apply_left_injective ρ (fun v hv ↦ by simpa [hQ] using hv) hψ₀
       (congrArg Subtype.val h))
-    (by rw [finrank_real_of_complex, finrank_eigenspace_chirality_neg o hQ ρ, h₂,
+    (by rw [finrank_real_of_complex, finrank_eigenspace_chirality_neg o ρ, h₂,
       (Fact.out : finrank ℝ V = 4)])
 
 /-- `cliffordMulEquiv` is Clifford multiplication: it sends `v` to `c(v) ψ`. -/
@@ -350,6 +471,24 @@ theorem coe_cliffordMulEquiv_apply {ε : ℂ} {ψ : W} (hψ : ψ ∈ eigenspace 
   (rfl)
 
 end Module
+
+section Topology
+
+variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
+  (ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W) (ε : ℂ)
+
+omit hQ in
+/-- Chiral Clifford multiplication depends continuously on the vector in the operator norm. -/
+theorem continuous_halfSpinCliffordMul_toContinuousLinearMap :
+    Continuous (fun v ↦ (halfSpinCliffordMul o ρ ε v).toContinuousLinearMap) := by
+  -- Restrict the continuous complex scalar action to real scalars
+  -- to apply finite-dimensional continuity.
+  let : ContinuousSMul ℝ (eigenspace (ρ (chirality Q o)) ε →L[ℂ]
+      eigenspace (ρ (chirality Q o)) (-ε)) := IsScalarTower.continuousSMul ℂ
+  exact (((LinearMap.toContinuousLinearMap).restrictScalars ℝ).toLinearMap.comp
+    (halfSpinCliffordMul o ρ ε)).continuous_of_finiteDimensional
+
+end Topology
 
 variable {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W]
   {ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W}

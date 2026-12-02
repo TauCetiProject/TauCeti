@@ -34,6 +34,9 @@ We define the valuation spectrum `Spv A` following Wedhorn, *Adic Spaces*
   `TauCeti.ValuationSpectrum.comap_ofValuation_valuation` and
   `TauCeti.ValuationSpectrum.valuationSubring_valuation_comap` : over a field, a point is the
   point of its valuation subring, compatibly with pullback.
+* `TauCeti.ValuationSpectrum.valuationSubring_valuation_injective` and
+  `TauCeti.ValuationSpectrum.comap_eq_comap_iff_valuationSubring_comap_eq` : over fields, points
+  and their pullbacks are compared through valuation subrings.
 * `TauCeti.ValuationSpectrum.basicOpenFinset_inter` : **Wedhorn's step (i)** in the proof of
   Lemma 7.5, that the rational opens are stable under finite intersection.
 * `TauCeti.ValuationSpectrum.basicOpenFinset_image_mul_right` : scaling every numerator and the
@@ -354,6 +357,13 @@ instance instIsPrimeSupp (v : Spv A) : v.supp.IsPrime :=
   let := v.toValuativeRel
   inferInstanceAs (ValuativeRel.supp A).IsPrime
 
+/-- A positive power of `x` lies in the support of `v` exactly when `x` does, since the support is
+prime. -/
+lemma vle_pow_zero_iff (v : Spv A) (x : A) {n : ℕ} (hn : n ≠ 0) :
+    v.toValuativeRel.vle (x ^ n) 0 ↔ v.toValuativeRel.vle x 0 := by
+  rw [← mem_supp_iff, ← mem_supp_iff]
+  exact Ideal.IsPrime.pow_mem_iff_mem inferInstance n (Nat.pos_of_ne_zero hn)
+
 /-- `(ofValuation v).vle x y ↔ v x ≤ v y`. -/
 @[simp]
 lemma vle_ofValuation {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀]
@@ -401,11 +411,22 @@ lemma valuation_lt_iff (v : Spv A) (x y : A) :
 `v ∈ Spv(A)(f/s)` iff `v(f) ≤ v(s)` and `v(s) ≠ 0`. -/
 lemma mem_basicOpen_iff_valuation (f s : A) (v : Spv A) :
     v ∈ basicOpen f s ↔ v.valuation f ≤ v.valuation s ∧ v.valuation s ≠ 0 := by
-  rw [mem_basicOpen_iff, ← valuation_le_iff, ← valuation_le_iff, map_zero, le_zero_iff]
+  rw [mem_basicOpen_iff, ← valuation_le_iff, ← valuation_le_iff, map_zero, nonpos_iff_eq_zero]
 
 /-- The support of `v : Spv A` equals the support of its canonical valuation. -/
 lemma supp_eq_valuation_supp (v : Spv A) : v.supp = v.valuation.supp :=
   @ValuativeRel.supp_eq_valuation_supp A _ v.toValuativeRel
+
+/-- An element lies in the support of `v : Spv A` exactly when the canonical valuation of `v`
+vanishes there. -/
+lemma mem_supp_iff_valuation_eq_zero (v : Spv A) (f : A) : f ∈ v.supp ↔ v.valuation f = 0 := by
+  rw [supp_eq_valuation_supp, Valuation.mem_supp_iff]
+
+/-- Points of `Spv A` with the same support have canonical valuations vanishing at the same
+elements. -/
+lemma valuation_eq_zero_iff_of_supp_eq {v w : Spv A} (h : v.supp = w.supp) (f : A) :
+    v.valuation f = 0 ↔ w.valuation f = 0 := by
+  rw [← mem_supp_iff_valuation_eq_zero, h, mem_supp_iff_valuation_eq_zero]
 
 /-- The support of a pullback is the preimage of the support. -/
 lemma supp_comap {B : Type*} [CommRing B] (φ : A →+* B) (v : Spv B) :
@@ -488,6 +509,20 @@ theorem valuationSubring_valuation_comap (g : K →+* L) (w : Spv L) :
   rw [map_one, comap_vle, ← valuation_le_iff, map_one] at this
   simpa [Valuation.mem_valuationSubring_iff] using this
 
+/-- A point of the valuation spectrum of a field is determined by its valuation subring. -/
+theorem valuationSubring_valuation_injective :
+    Function.Injective fun w : Spv K ↦ w.valuation.valuationSubring := by
+  intro y y' h
+  dsimp only at h
+  rw [← ofValuation_valuationSubring_valuation y, h, ofValuation_valuationSubring_valuation]
+
+/-- Over fields, two points have the same pullback exactly when their valuation subrings do. -/
+theorem comap_eq_comap_iff_valuationSubring_comap_eq (g : K →+* L) {y y' : Spv L} :
+    comap g y = comap g y' ↔
+      y.valuation.valuationSubring.comap g = y'.valuation.valuationSubring.comap g := by
+  rw [← valuationSubring_valuation_comap, ← valuationSubring_valuation_comap]
+  exact valuationSubring_valuation_injective.eq_iff.symm
+
 end Field
 
 section Quotient
@@ -527,6 +562,20 @@ lemma quotientMk_comap_range :
     Set.range (comap (Ideal.Quotient.mk 𝔞)) = {v : Spv A | 𝔞 ≤ v.supp} :=
   Set.ext fun _ ↦ ⟨fun ⟨w, hw⟩ ↦ hw ▸ self_le_supp_comap 𝔞 w,
     fun h ↦ ⟨quotientLift 𝔞 h, comap_quotientLift 𝔞 h⟩⟩
+
+/-- For a surjective ring map `φ`, the range of `comap φ` is `{v ∈ Spv A | ker φ ≤ supp v}`. -/
+lemma range_comap_of_surjective {B : Type*} [CommRing B] {φ : A →+* B}
+    (hφ : Function.Surjective φ) :
+    Set.range (comap φ) = {v : Spv A | RingHom.ker φ ≤ v.supp} := by
+  let e := RingHom.quotientKerEquivOfSurjective hφ
+  have he : (e.symm : B →+* A ⧸ RingHom.ker φ).comp φ = Ideal.Quotient.mk (RingHom.ker φ) :=
+    RingHom.ext fun a ↦ e.injective (by simp [e])
+  have hid : (e : A ⧸ RingHom.ker φ →+* B).comp e.symm = RingHom.id B :=
+    e.toRingHom_comp_symm_toRingHom
+  have hsurj : Function.Surjective (comap (e.symm : B →+* A ⧸ RingHom.ker φ)) := fun w ↦
+    ⟨comap (e : A ⧸ RingHom.ker φ →+* B) w, by rw [comap_comap, hid, comap_id, id]⟩
+  rw [← quotientMk_comap_range, ← he, comap_comp, Set.range_comp, hsurj.range_eq,
+    Set.image_univ]
 
 /-- `comap (mk 𝔞) : Spv (A ⧸ 𝔞) → Spv A` is a topological embedding. -/
 lemma isEmbedding_comap_quotientMk :
@@ -664,6 +713,12 @@ noncomputable def trivialSection (p : PrimeSpectrum A) : Spv A :=
   ofValuation
     (p.asIdeal.trivialValuation : Valuation A (WithZero (Multiplicative ℤ)))
 
+/-- The defining equation of `trivialSection`: the point of the trivial valuation of `p`. -/
+lemma trivialSection_eq_ofValuation (p : PrimeSpectrum A) :
+    trivialSection p =
+      ofValuation (p.asIdeal.trivialValuation : Valuation A (WithZero (Multiplicative ℤ))) := by
+  rw [trivialSection]
+
 /-- The valuative relation of a trivial-valuation point: `v(f) ≤ v(s)` holds precisely
 when `f` lies in the prime or `s` does not. -/
 @[simp]
@@ -680,6 +735,11 @@ lemma suppFun_trivialSection (p : PrimeSpectrum A) : suppFun (trivialSection p) 
   ext x
   rw [suppFun_asIdeal, trivialSection, supp_ofValuation, Valuation.mem_supp_iff,
     Ideal.trivialValuation_eq_zero_iff]
+
+/-- The support of the trivial valuation `trivialSection p` is `p`. -/
+@[simp]
+lemma supp_trivialSection (p : PrimeSpectrum A) : (trivialSection p).supp = p.asIdeal :=
+  congrArg PrimeSpectrum.asIdeal (suppFun_trivialSection p)
 
 /-- The preimage of a basic open under `trivialSection` is the corresponding basic open of
 the prime spectrum: `trivialSection ⁻¹' Spv(A)(f/s) = D(s)`. -/

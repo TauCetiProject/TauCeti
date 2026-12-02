@@ -28,6 +28,10 @@ inside a passport is asserted.
 * `TauCeti.PassportSpec.classSet`: the finite set of connected isomorphism classes in a passport.
 * `TauCeti.PassportSpec.passportSize`: the number of those classes.
 * `TauCeti.PassportSpec.passportSize_eq_card_hasPassport`: the passport size as a `Nat.card`.
+* `TauCeti.PassportSpec.partition_eq_of_mem_classSet`: passports sharing a class have the same
+  ordered partitions.
+* `TauCeti.PassportSpec.disjoint_classSet`: distinct passports with the same reference subgroup
+  share no class.
 * `TauCeti.PassportSpec.cycleData_eq_of_hasPassport`: two triples in one passport have the same
   ordered cycle data.
 * `TauCeti.PassportSpec.genus_eq_of_hasPassport`: a passport determines the genus.
@@ -139,46 +143,68 @@ theorem passportSize_conjugate (P : PassportSpec n) (tau : Perm (Fin n)) :
     (P.conjugate tau).passportSize = P.passportSize := by
   rw [passportSize_def, passportSize_def, classSet_conjugate]
 
+/-- Two passports sharing an isomorphism class have the same ordered cycle partitions. -/
+theorem partition_eq_of_mem_classSet {P Q : PassportSpec n} {c : ConnectedIsoClass n}
+    (hP : c ∈ P.classSet) (hQ : c ∈ Q.classSet) (i : Fin 3) : P.partition i = Q.partition i := by
+  obtain ⟨t, rfl⟩ := ConnectedIsoClass.mk_surjective c
+  rw [mem_classSet, ConnectedIsoClass.hasPassport_mk, hasPassport_iff] at hP hQ
+  obtain ⟨-, hP0, hP1, hPinf⟩ := hP
+  obtain ⟨-, hQ0, hQ1, hQinf⟩ := hQ
+  fin_cases i
+  · simp [← hP0, ← hQ0]
+  · simp [← hP1, ← hQ1]
+  · simp [← hPinf, ← hQinf]
+
+/-- Two passports with the same reference subgroup that share an isomorphism class are equal. -/
+theorem eq_of_mem_classSet {P Q : PassportSpec n} (hG : P.G = Q.G) {c : ConnectedIsoClass n}
+    (hP : c ∈ P.classSet) (hQ : c ∈ Q.classSet) : P = Q :=
+  ext_partition hG (partition_eq_of_mem_classSet hP hQ)
+
+/-- Distinct passports with the same reference subgroup have disjoint class sets. -/
+theorem disjoint_classSet {P Q : PassportSpec n} (hG : P.G = Q.G) (hne : P ≠ Q) :
+    Disjoint P.classSet Q.classSet :=
+  Finset.disjoint_left.mpr fun _ hP hQ ↦ hne (eq_of_mem_classSet hG hP hQ)
+
 /-! ## Invariants determined by a passport -/
 
 /-- Two connected triples in the same passport have identical ordered full cycle partitions. -/
 theorem cycleData_eq_of_hasPassport {P : PassportSpec n} {t t' : ConnectedTriple n}
-    (ht : HasPassport t P) (ht' : HasPassport t' P) : t.1.cycleData = t'.1.cycleData := by
+    (ht : HasPassport t P) (ht' : HasPassport t' P) : t.val.cycleData = t'.val.cycleData := by
   rcases (hasPassport_iff t P).mp ht with ⟨_, ht0, ht1, htinf⟩
   rcases (hasPassport_iff t' P).mp ht' with ⟨_, ht0', ht1', htinf'⟩
   ext <;> simp_all
 
 /-- Two connected triples in the same passport have equal Euler characteristic. -/
 theorem eulerChar_eq_of_hasPassport {P : PassportSpec n} {t t' : ConnectedTriple n}
-    (ht : HasPassport t P) (ht' : HasPassport t' P) : t.1.eulerChar = t'.1.eulerChar := by
+    (ht : HasPassport t P) (ht' : HasPassport t' P) : t.val.eulerChar = t'.val.eulerChar := by
   simp only [PermutationTriple.eulerChar_eq_cycleCounts,
     PermutationTriple.cycleCounts_eq_card_cycleData, cycleData_eq_of_hasPassport ht ht']
 
 /-- Two connected triples in the same passport have equal genus. -/
 theorem genus_eq_of_hasPassport {P : PassportSpec n} {t t' : ConnectedTriple n}
-    (ht : HasPassport t P) (ht' : HasPassport t' P) : t.1.genus = t'.1.genus := by
+    (ht : HasPassport t P) (ht' : HasPassport t' P) : t.val.genus = t'.val.genus := by
   rw [PermutationTriple.genus_def, PermutationTriple.genus_def,
     eulerChar_eq_of_hasPassport ht ht']
 
 /-- Two connected triples in the same passport have equal ordered triples of permutation orders. -/
 theorem orderTriple_eq_of_hasPassport {P : PassportSpec n} {t t' : ConnectedTriple n}
-    (ht : HasPassport t P) (ht' : HasPassport t' P) : t.1.orderTriple = t'.1.orderTriple := by
+    (ht : HasPassport t P) (ht' : HasPassport t' P) : t.val.orderTriple = t'.val.orderTriple := by
   rw [PermutationTriple.orderTriple_eq_lcm_cycleData,
     PermutationTriple.orderTriple_eq_lcm_cycleData, cycleData_eq_of_hasPassport ht ht']
 
 /-- Two connected triples in the same passport have the same spherical, Euclidean, or hyperbolic
 geometry type. -/
 theorem geometryType_eq_of_hasPassport {P : PassportSpec n} {t t' : ConnectedTriple n}
-    (ht : HasPassport t P) (ht' : HasPassport t' P) : t.1.geometryType = t'.1.geometryType := by
+    (ht : HasPassport t P) (ht' : HasPassport t' P) : t.val.geometryType = t'.val.geometryType := by
   apply PermutationTriple.geometryType_eq_of_sum_eq
   rw [orderTriple_eq_of_hasPassport ht ht']
 
 /-- Two connected triples in the same passport are either both primitive or both imprimitive:
 their monodromy subgroups are conjugate in the ambient symmetric group. -/
 theorem isPrimitive_iff_of_hasPassport {P : PassportSpec n} {t t' : ConnectedTriple n}
-    (ht : HasPassport t P) (ht' : HasPassport t' P) : t.1.IsPrimitive ↔ t'.1.IsPrimitive := by
+    (ht : HasPassport t P) (ht' : HasPassport t' P) : t.val.IsPrimitive ↔ t'.val.IsPrimitive := by
   have key (s : ConnectedTriple n) (hs : HasPassport s P) :
-      s.1.IsPrimitive ↔ IsPreprimitive P.G (Fin n) := by
+      s.val.IsPrimitive ↔ IsPreprimitive P.G (Fin n) := by
     obtain ⟨⟨τ, hτ⟩, -⟩ := (hasPassport_iff s P).mp hs
     rw [← hτ, Equiv.conj_eq_permCongrHom, Equiv.isPreprimitive_map_permCongrHom_iff,
       PermutationTriple.isPrimitive_iff]

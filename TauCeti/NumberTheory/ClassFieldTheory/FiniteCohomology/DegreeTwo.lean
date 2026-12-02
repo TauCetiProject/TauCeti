@@ -65,12 +65,15 @@ theorem finite_continuousCohomology_muNRep_two (hn : IsUnit (n : F)) :
     ((invMap F).injective (congrArg Subtype.val h))
 
 /-- Degree-two cohomology of a cyclic trivial module of order dividing `n` is finite over a local
-field containing a primitive `n`th root of unity. The group may be any topological copy of `G_F`. -/
+field containing a primitive `n`th root of unity. The group may be any topological copy of `G_F`.
+Continuity of the action, needed to state `H²(H, M)`, holds automatically because the action is
+trivial; the final argument defaults to that proof, so callers never need to supply it. -/
 theorem finite_H2_of_isPrimitiveRoot_of_natCard_dvd [NeZero n] {ζ : F}
     (hζ : IsPrimitiveRoot ζ n) {H : Type} [Group H] [TopologicalSpace H] [ContinuousMul H]
     (φ : AbsoluteGaloisGroup F ≃ₜ* H) (M : Type) [AddCommGroup M]
-    [TopologicalSpace M] [DiscreteTopology M] [DistribMulAction H M] [ContinuousSMul H M]
-    [IsAddCyclic M] (hMn : Nat.card M ∣ n) (htriv : ∀ (h : H) (m : M), h • m = m) :
+    [TopologicalSpace M] [DiscreteTopology M] [DistribMulAction H M] [IsAddCyclic M]
+    (hMn : Nat.card M ∣ n) (htriv : ∀ (h : H) (m : M), h • m = m)
+    (_ : ContinuousSMul H M := continuousSMul_of_forall_smul_eq_self htriv) :
     Finite (H2 H M) := by
   have : NeZero (Nat.card M) := ⟨fun h ↦ NeZero.ne n (Nat.eq_zero_of_zero_dvd (h ▸ hMn))⟩
   -- A primitive n-th root supplies a primitive root of every order dividing n.
@@ -82,7 +85,8 @@ theorem finite_H2_of_isPrimitiveRoot_of_natCard_dvd [NeZero n] {ζ : F}
   have := hζM.neZero'
   have := finite_continuousCohomology_muNRep_two (NeZero.ne (Nat.card M : F)).isUnit
   have : Finite (H2 (AbsoluteGaloisGroup F) (KummerCoeff F (Nat.card M))) :=
-    Finite.of_equiv _ (muNRepH2Equiv (Nat.card M) F).symm.toEquiv
+    Finite.of_equiv _
+      (galRepOfModuleH2Equiv (ZMod (Nat.card M)) F (KummerCoeff F (Nat.card M))).symm.toEquiv
   have hcard : Nat.card (KummerCoeff F (Nat.card M)) = Nat.card M :=
     (Nat.card_congr Additive.toMul).trans
       (hζM.map_of_injective (algebraMap F (SeparableClosure F)).injective).card_rootsOfUnity

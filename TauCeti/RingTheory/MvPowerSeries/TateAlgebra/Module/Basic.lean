@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Basic
-public import TauCeti.RingTheory.MvPowerSeries.Convolution
-public import Mathlib.LinearAlgebra.Finsupp.Pi
 public import Mathlib.Data.Finsupp.Option
+public import Mathlib.LinearAlgebra.Dual.Defs
+public import Mathlib.LinearAlgebra.Finsupp.Pi
+public import TauCeti.RingTheory.MvPowerSeries.Convolution
+public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Basic
 import Mathlib.Algebra.Order.Antidiag.Tendsto
+import TauCeti.Data.Finsupp.Sum
 import TauCeti.Data.Finsupp.Weight
 
 /-!
@@ -30,8 +32,9 @@ such as analytic functions on a closed polydisc with values in a Banach module.
 The restricted families form an additive subgroup of the coefficient families, and an
 `R`-submodule when `E` is a module over a seminormed ring `R` with `‖r • e‖ ≤ ‖r‖ * ‖e‖`. This file
 gives their coefficient maps and extensionality, the inclusion of finitely supported families,
-the slices obtained by fixing the exponent of one variable
-(`TauCeti.MvPowerSeries.IsRestrictedFamily.comp_optionElim`), and the maps induced
+the slices obtained by fixing exponents in one variable or a set of variables
+(`TauCeti.MvPowerSeries.IsRestrictedFamily.comp_optionElim` and
+`TauCeti.MvPowerSeries.IsRestrictedFamily.comp_sumElim`), and the maps induced
 coefficientwise by bounded linear maps `‖φ e‖ ≤ C * ‖e‖`. When `E` is
 ultrametric, restricted series over `R` act on restricted families by convolution,
 
@@ -39,7 +42,9 @@ ultrametric, restricted series over `R` act on restricted families by convolutio
 (f • a) t = ∑_{p + q = t} f_p • a_q,
 ```
 
-making the restricted families a module over the ring of restricted series. The convolution
+making the restricted families a module over the ring of restricted series, so a bounded `R`-linear
+functional `φ : E →ₗ[R] R` induces a restricted-series-linear functional on restricted families
+(`TauCeti.MvPowerSeries.IsRestrictedFamily.toSubringDualOfBound`). The convolution
 `MvPowerSeries.convSMul` and its module laws, which need no norm, are in
 `TauCeti.RingTheory.MvPowerSeries.Convolution`.
 
@@ -167,6 +172,21 @@ theorem IsRestrictedFamily.comp_optionElim {c : Option σ → ℝ} (hc : 0 < c n
   rw [Function.comp_apply, Finsupp.prod_pow_optionElim]
   field_simp [(pow_pos hc k).ne']
 
+/-- Fixing the exponents in one set of variables preserves restrictedness in the others.
+Only the radii of the fixed variables need to be positive. -/
+theorem IsRestrictedFamily.comp_sumElim {τ : Type*} {d : τ → ℝ} [∀ i, Fact (0 < c i)]
+    {a : ((σ ⊕ τ) →₀ ℕ) → E}
+    (ha : IsRestrictedFamily (Sum.elim c d) a) (s : σ →₀ ℕ) :
+    IsRestrictedFamily d (fun t ↦ a (s.sumElim t)) := by
+  have hi : Function.Injective (s.sumElim : (τ →₀ ℕ) → (σ ⊕ τ) →₀ ℕ) := fun _ _ h ↦
+    (Finsupp.sumElim_inj.mp h).2
+  have h := ((isRestrictedFamily_iff.mp ha).comp hi.tendsto_cofinite).const_mul
+    (s.prod (c · ^ ·))⁻¹
+  rw [mul_zero] at h
+  refine isRestrictedFamily_iff.mpr (h.congr fun t ↦ ?_)
+  rw [Function.comp_apply, Finsupp.prod_pow_sumElim]
+  field_simp [(prod_pow_pos (c := c) s).ne']
+
 end Predicate
 
 section Pi
@@ -291,7 +311,7 @@ def mapLinearMap (φ : E →ₗ[R] F) {C : ℝ} (hφ : ∀ e, ‖φ e‖ ≤ C *
     IsRestrictedFamily.addSubgroup E c →ₗ[R] IsRestrictedFamily.addSubgroup F c :=
   LinearMap.codRestrict (IsRestrictedFamily.submodule R F c)
     ((LinearMap.compLeft φ (σ →₀ ℕ)).comp (IsRestrictedFamily.submodule R E c).subtype)
-    fun a ↦ a.2.map φ hφ
+    fun a ↦ a.property.map φ hφ
 
 @[simp]
 theorem coe_mapLinearMap (φ : E →ₗ[R] F) {C : ℝ} (hφ : ∀ e, ‖φ e‖ ≤ C * ‖e‖)
@@ -319,6 +339,46 @@ theorem mapLinearMap_injective (φ : E →ₗ[R] F) {C : ℝ} (hφ : ∀ e, ‖�
     (hinj : Function.Injective φ) :
     Function.Injective (mapLinearMap (c := c) φ hφ) := fun _ _ h ↦
   ext fun t ↦ hinj (congrFun (congrArg Subtype.val h) t)
+
+section Lifts
+
+variable (φ : E →ₗ[R] F) {C : ℝ} (hφ : ∀ e, ‖φ e‖ ≤ C * ‖e‖)
+
+/-- A restricted family is killed by the induced map exactly when each coefficient is killed. -/
+@[simp]
+theorem mapLinearMap_eq_zero_iff (a : IsRestrictedFamily.addSubgroup E c) :
+    mapLinearMap φ hφ a = 0 ↔ ∀ t, φ (a.val t) = 0 := by
+  constructor
+  · intro h t
+    simpa only [coe_mapLinearMap, Function.comp_apply, AddSubgroup.coe_zero, Pi.zero_apply]
+      using congrFun (congrArg Subtype.val h) t
+  · intro h
+    apply ext
+    simpa only [coe_mapLinearMap, Function.comp_apply, AddSubgroup.coe_zero, Pi.zero_apply]
+      using h
+
+/-- Uniformly bounded coefficient lifts give restricted lifts with the same coefficient bound.
+The polyradius can be arbitrary and the lift need not be linear. -/
+theorem exists_mapLinearMap_eq_and_norm_coeff_le {L : ℝ}
+    (hlift : ∀ y, ∃ x, φ x = y ∧ ‖x‖ ≤ L * ‖y‖)
+    (b : IsRestrictedFamily.addSubgroup F c) :
+    ∃ a, mapLinearMap φ hφ a = b ∧ ∀ t, ‖a.val t‖ ≤ L * ‖b.val t‖ := by
+  choose f hf hnorm using hlift
+  refine ⟨⟨f ∘ b.val, mem_addSubgroup.mpr ((mem_addSubgroup.mp b.property).map f hnorm)⟩,
+    ?_, fun t ↦ hnorm _⟩
+  apply ext
+  simpa only [coe_mapLinearMap, Function.comp_apply] using fun t ↦ hf (b.val t)
+
+/-- Bounded lifts, rather than algebraic surjectivity alone, guarantee surjectivity on
+restricted families. -/
+theorem mapLinearMap_surjective {L : ℝ}
+    (hlift : ∀ y, ∃ x, φ x = y ∧ ‖x‖ ≤ L * ‖y‖) :
+    Function.Surjective (mapLinearMap (c := c) φ hφ) := by
+  intro b
+  obtain ⟨a, ha, -⟩ := exists_mapLinearMap_eq_and_norm_coeff_le φ hφ hlift b
+  exact ⟨a, ha⟩
+
+end Lifts
 
 theorem mapLinearMap_ofFinsupp (φ : E →ₗ[R] F) {C : ℝ} (hφ : ∀ e, ‖φ e‖ ≤ C * ‖e‖)
     (a : (σ →₀ ℕ) →₀ E) :
@@ -380,7 +440,7 @@ variable [IsUltrametricDist R]
 noncomputable instance : SMul (IsRestricted.subring (R := R) c)
     (IsRestrictedFamily.addSubgroup E c) where
   smul f a := ⟨MvPowerSeries.convSMul (f : MvPowerSeries σ R) a,
-    mem_addSubgroup.mpr (IsRestrictedFamily.convSMul f.2 (mem_addSubgroup.mp a.2))⟩
+    mem_addSubgroup.mpr (IsRestrictedFamily.convSMul f.property (mem_addSubgroup.mp a.property))⟩
 
 @[simp]
 theorem coe_isRestrictedSubring_smul (f : IsRestricted.subring (R := R) c)
@@ -392,12 +452,12 @@ theorem coe_isRestrictedSubring_smul (f : IsRestricted.subring (R := R) c)
 /-- The restricted families form a module over the ring of restricted series. -/
 noncomputable instance : Module (IsRestricted.subring (R := R) c)
     (IsRestrictedFamily.addSubgroup E c) where
-  one_smul _ := Subtype.ext (one_convSMul _)
-  mul_smul _ _ _ := Subtype.ext (mul_convSMul _ _ _)
+  one_smul _ := Subtype.ext (one_convSMul _ (zero_smul R) (one_smul R))
+  mul_smul _ _ _ := Subtype.ext (mul_convSMul _ _ _ add_smul smul_add mul_smul)
   smul_zero _ := Subtype.ext (convSMul_zero _)
-  smul_add _ _ _ := Subtype.ext (convSMul_add _ _ _)
-  add_smul _ _ _ := Subtype.ext (add_convSMul _ _ _)
-  zero_smul _ := Subtype.ext (zero_convSMul _)
+  smul_add _ _ _ := Subtype.ext (convSMul_add _ _ _ smul_add)
+  add_smul _ _ _ := Subtype.ext (add_convSMul _ _ _ add_smul)
+  zero_smul _ := Subtype.ext (zero_convSMul _ (zero_smul R))
 
 /-- For coefficients in the ring itself, the restricted families are the ring of restricted
 series, regarded as a module over itself. -/
@@ -405,13 +465,13 @@ noncomputable def subringLinearEquiv :
     IsRestricted.subring (R := R) c ≃ₗ[IsRestricted.subring (R := R) c]
       IsRestrictedFamily.addSubgroup R c where
   toFun f := ⟨fun t ↦ MvPowerSeries.coeff t (f : MvPowerSeries σ R),
-    (isRestrictedFamily_coeff_iff _).mpr f.2⟩
+    (isRestrictedFamily_coeff_iff _).mpr f.property⟩
   -- `MvPowerSeries σ R` is by definition `(σ →₀ ℕ) → R`, so a family is a series as is;
   -- `MvPowerSeries.coeff_apply` identifies its coefficients with the family's values.
   invFun a :=
     let g : MvPowerSeries σ R := (a : (σ →₀ ℕ) → R)
     ⟨g, (isRestrictedFamily_coeff_iff g).mp <| by
-      simpa only [_root_.MvPowerSeries.coeff_apply] using mem_addSubgroup.mp a.2⟩
+      simpa only [_root_.MvPowerSeries.coeff_apply] using mem_addSubgroup.mp a.property⟩
   map_add' _ _ := rfl
   map_smul' f g := ext fun t ↦ congrFun (convSMul_coeff (f : MvPowerSeries σ R) g).symm t
   left_inv f := Subtype.ext <| MvPowerSeries.ext fun t ↦ _root_.MvPowerSeries.coeff_apply _ t
@@ -436,7 +496,41 @@ theorem mapLinearMap_isRestrictedSubring_smul {F : Type*} [SeminormedAddCommGrou
     (hφ : ∀ e, ‖φ e‖ ≤ C * ‖e‖) (f : IsRestricted.subring (R := R) c)
     (a : IsRestrictedFamily.addSubgroup E c) :
     mapLinearMap φ hφ (f • a) = f • mapLinearMap φ hφ a :=
-  Subtype.ext (convSMul_comp φ (f : MvPowerSeries σ R) a).symm
+  Subtype.ext (convSMul_comp φ (f : MvPowerSeries σ R) (a : (σ →₀ ℕ) → E)).symm
+
+/-- Applying a bounded `R`-linear functional `φ : E →ₗ[R] R` (`‖φ e‖ ≤ C * ‖e‖`) coefficientwise
+to an `E`-valued restricted family produces a restricted-series-linear functional on
+`IsRestrictedFamily.addSubgroup E c`. -/
+noncomputable def toSubringDualOfBound (φ : E →ₗ[R] R) {C : ℝ} (hφ : ∀ e, ‖φ e‖ ≤ C * ‖e‖) :
+    Module.Dual (IsRestricted.subring (R := R) c) (IsRestrictedFamily.addSubgroup E c) :=
+  subringLinearEquiv.symm.toLinearMap.comp
+    { toFun := mapLinearMap φ hφ
+      map_add' := map_add _
+      map_smul' t v := by
+        rw [RingHom.id_apply]
+        exact mapLinearMap_isRestrictedSubring_smul φ hφ t v }
+
+/-- Evaluating `toSubringDualOfBound φ hφ` applies `φ` coefficientwise and identifies the resulting
+restricted family with a restricted power series. -/
+theorem toSubringDualOfBound_apply (φ : E →ₗ[R] R) {C : ℝ} (hφ : ∀ e, ‖φ e‖ ≤ C * ‖e‖)
+    (v : IsRestrictedFamily.addSubgroup E c) :
+    toSubringDualOfBound φ hφ v = subringLinearEquiv.symm (mapLinearMap φ hφ v) :=
+  (rfl)
+
+@[simp]
+theorem coeff_coe_toSubringDualOfBound (φ : E →ₗ[R] R) {C : ℝ} (hφ : ∀ e, ‖φ e‖ ≤ C * ‖e‖)
+    (v : IsRestrictedFamily.addSubgroup E c) (α : σ →₀ ℕ) :
+    MvPowerSeries.coeff α (toSubringDualOfBound φ hφ v : MvPowerSeries σ R) =
+      φ ((v : (σ →₀ ℕ) → E) α) := by
+  simp [toSubringDualOfBound_apply]
+
+/-- A restricted family is killed by `toSubringDualOfBound φ hφ` if and only if `φ` kills every
+coefficient. -/
+@[simp]
+theorem toSubringDualOfBound_eq_zero_iff (φ : E →ₗ[R] R) {C : ℝ} (hφ : ∀ e, ‖φ e‖ ≤ C * ‖e‖)
+    (v : IsRestrictedFamily.addSubgroup E c) :
+    toSubringDualOfBound φ hφ v = 0 ↔ ∀ α, φ ((v : (σ →₀ ℕ) → E) α) = 0 := by
+  rw [toSubringDualOfBound_apply, LinearEquiv.map_eq_zero_iff, mapLinearMap_eq_zero_iff]
 
 end IsRestrictedFamily
 

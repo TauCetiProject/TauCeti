@@ -12,8 +12,9 @@ public import Mathlib.Algebra.Order.Group.MinMax
 # Positive and negative parts of a balanced sum
 
 When a finite sum in a linearly ordered additive commutative group is zero, its total negative
-part equals its total positive part. This expresses the balance of supply and demand without
-requiring multiplication, an Archimedean property, or order completeness.
+part equals its total positive part, and twice its total positive part equals the sum of the
+absolute values. This expresses the balance of supply and demand without requiring multiplication,
+an Archimedean property, or order completeness.
 -/
 
 public section
@@ -29,5 +30,32 @@ theorem sum_max_neg_eq_sum_max (s : Finset ι) (b : ι → K) (hb : ∑ v ∈ s,
     rw [← sum_sub_distrib]
     simpa only [max_zero_sub_max_neg_zero_eq_self] using hb
   exact (sub_eq_zero.1 h).symm
+
+/-- For a balanced finite family, twice the total positive part equals the sum of the absolute
+values. -/
+theorem two_nsmul_sum_max_eq_sum_abs (s : Finset ι) (b : ι → K) (hb : ∑ v ∈ s, b v = 0) :
+    2 • ∑ v ∈ s, max (b v) 0 = ∑ v ∈ s, |b v| := by
+  rw [two_nsmul]
+  nth_rw 1 [← sum_max_neg_eq_sum_max s b hb]
+  rw [← sum_add_distrib]
+  refine sum_congr rfl fun v _ ↦ ?_
+  rcases le_total 0 (b v) with hv | hv
+  · rw [max_eq_right (neg_nonpos.2 hv), max_eq_left hv, zero_add, abs_of_nonneg hv]
+  · rw [max_eq_left (neg_nonneg.2 hv), max_eq_right hv, add_zero, abs_of_nonpos hv]
+
+/-- For a balanced finite family that is nonnegative on `p` and nonpositive off `p`, twice the sum
+over `p` equals the sum of the absolute values. -/
+theorem two_nsmul_sum_filter_eq_sum_abs (s : Finset ι) {p : ι → Prop} [DecidablePred p]
+    (f : ι → K) (hsum : ∑ k ∈ s, f k = 0)
+    (hpos : ∀ k ∈ s, p k → 0 ≤ f k) (hneg : ∀ k ∈ s, ¬p k → f k ≤ 0) :
+    2 • ∑ k ∈ s with p k, f k = ∑ k ∈ s, |f k| := by
+  have hbal := two_nsmul_sum_max_eq_sum_abs s f hsum
+  have hmax : ∑ k ∈ s, max (f k) 0 = ∑ k ∈ s with p k, f k := by
+    rw [sum_filter]
+    refine sum_congr rfl fun k hk ↦ ?_
+    split_ifs with hp
+    · exact max_eq_left (hpos k hk hp)
+    · exact max_eq_right (hneg k hk hp)
+  rwa [hmax] at hbal
 
 end Finset

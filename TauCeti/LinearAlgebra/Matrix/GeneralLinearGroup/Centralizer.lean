@@ -17,7 +17,7 @@ public import TauCeti.Algebra.Group.Conj
 -- `TauCeti.diagGL` and `TauCeti.diagonalTorus` occur in the statements below.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 -- `TauCeti.GL2NonSplitTorus` occurs in the statements below.
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonSplitTorus
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonSplitTorus.Basic
 -- `TauCeti.jordanGL` and `TauCeti.GL2ScalarUnipotent` occur in the statements below.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ScalarUnipotent
 -- Non-public: the order of `GL (Fin 2) F` over a finite field is used only inside the counting
@@ -25,6 +25,8 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ScalarUnipotent
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.GroupTheory.Index.Basic
 import TauCeti.LinearAlgebra.Matrix.Diagonal
+-- Non-public: `Algebra.leftMulMatrix_algebraMap` is used only inside a proof.
+import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # Centralizers of the regular elements of `GL₂`
@@ -146,8 +148,8 @@ theorem isMulCommutative_centralizer_of_notMem_range_scalar
     (hg : (g : Matrix (Fin 2) (Fin 2) R) ∉ Set.range (Matrix.scalar (Fin 2))) :
     IsMulCommutative ↥(Subgroup.centralizer {g}) :=
   ⟨⟨fun x y => Subtype.ext (Commute.units_val_iff.mp (commute_of_commute_fin_two hg
-    (mem_centralizer_singleton_iff_commute_val.mp x.2)
-    (mem_centralizer_singleton_iff_commute_val.mp y.2))).eq⟩⟩
+    (mem_centralizer_singleton_iff_commute_val.mp x.property)
+    (mem_centralizer_singleton_iff_commute_val.mp y.property))).eq⟩⟩
 
 end GeneralLinearGroup
 
@@ -256,7 +258,7 @@ theorem centralizer_gl2NonSplitTorusHom (hx : (x : E) ∉ Set.range (algebraMap 
     -- The commuting matrix is multiplication by `a + b x`, which is nonzero as it is invertible.
     have hmat : (h : Matrix (Fin 2) (Fin 2) F) = Algebra.leftMulMatrix (nonSplitTorusBasis F E)
         (algebraMap F E a + b • (x : E)) := by
-      rw [map_add, map_smul, leftMulMatrix_algebraMap, ← coe_gl2NonSplitTorusHom]
+      rw [map_add, map_smul, Algebra.leftMulMatrix_algebraMap, ← coe_gl2NonSplitTorusHom]
       exact hab
     have hy0 : algebraMap F E a + b • (x : E) ≠ 0 := by
       intro h0

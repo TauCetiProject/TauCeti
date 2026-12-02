@@ -6,25 +6,34 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Network.Flow
+public import TauCeti.Combinatorics.Network.Shift
 
 /-!
 # Replacing network bounds
 
 A network's arrow family is independent of its lower and upper bounds.  This file provides the
 same-arrow constructions that replace either or both bounds, and transports bounded terminal
-assignments and ordinary flows when the feasible interval is enlarged.  In particular, increasing
+assignments, ordinary flows, and prescribed- and interval-excess assignments when the feasible
+interval is enlarged.  In particular, increasing
 ordinary capacities preserves every existing flow; this is the comparison used when capacities
 are capped or otherwise changed.
 
 The constructions retain arrow identities, including parallel arrows and loops.  They therefore
 change only feasibility, never conservation, excess, or flow value.
 
+`Network.shift` bundles the translated bounds without changing the arrow family. A zero shift is
+the identity, and successive shifts compose by adding their reference assignments.
+
 ## Main definitions
 
 * `TauCeti.Network.replaceBounds` replaces both bound functions of a network.
 * `TauCeti.Network.replaceLower` and `TauCeti.Network.replaceUpper` replace one bound function.
+* `TauCeti.Network.shift` translates both bounds by a reference assignment.
 * `TauCeti.BoundedFlow.mono` regards a bounded terminal assignment as one with weaker bounds.
 * `TauCeti.Flow.mono` regards an ordinary flow as one with larger capacities.
+* `TauCeti.ExcessFlow.mono` regards a prescribed-excess assignment as one with weaker bounds.
+* `TauCeti.ExcessIntervalFlow.mono` regards an interval-excess assignment as one with weaker arrow
+  bounds and wider vertex bounds.
 -/
 
 public section
@@ -43,7 +52,7 @@ variable [LE K] (N : Network K V)
 
 This definition is exposed because its arrow family must reduce when assignments on the resulting
 network are elaborated. -/
-@[expose]
+@[expose, reducible]
 def replaceBounds (lower upper : N.Assignment K)
     (lower_le_upper : ∀ {x y} (e : N.Hom x y), lower e ≤ upper e) : Network K V where
   Hom := N.Hom
@@ -72,18 +81,12 @@ theorem replaceBounds_upper (lower upper : N.Assignment K)
   (rfl)
 
 /-- Two replacements of a fixed network agree exactly when both of their bound functions agree. -/
-@[simp]
 theorem replaceBounds_inj {lower₁ upper₁ lower₂ upper₂ : N.Assignment K}
     {h₁ : ∀ {x y} (e : N.Hom x y), lower₁ e ≤ upper₁ e}
     {h₂ : ∀ {x y} (e : N.Hom x y), lower₂ e ≤ upper₂ e} :
     N.replaceBounds lower₁ upper₁ h₁ = N.replaceBounds lower₂ upper₂ h₂ ↔
       lower₁ = lower₂ ∧ upper₁ = upper₂ := by
-  constructor
-  · intro h
-    cases h
-    exact ⟨rfl, rfl⟩
-  · rintro ⟨rfl, rfl⟩
-    rfl
+  simp only [replaceBounds, mk.injEq, heq_eq_eq, true_and]
 
 /-- Replacing a network's bounds by its original bounds does nothing. -/
 @[simp]
@@ -100,6 +103,66 @@ theorem replaceBounds_replaceBounds (lower upper : N.Assignment K)
     (N.replaceBounds lower upper h).replaceBounds lower' upper' h' =
       N.replaceBounds lower' upper' h' :=
   (rfl)
+
+section Shift
+
+variable [AddGroup K] [AddRightMono K]
+
+/-- Translate both bounds of a network by subtracting a reference assignment. The arrow family
+is unchanged, and the translated bounds remain ordered. -/
+@[expose, reducible]
+def shift (N : Network K V) (h : N.Assignment K) : Network K V :=
+  N.replaceBounds (N.lower - h) (N.upper - h) fun e ↦
+    sub_le_sub_right (N.lower_le_upper e) (h e)
+
+/-- Shifting bounds does not change the arrow family. -/
+@[simp]
+theorem shift_Hom (N : Network K V) (h : N.Assignment K) :
+    (N.shift h).Hom = N.Hom :=
+  (rfl)
+
+/-- The lower bound of a shifted network is the original lower bound minus the reference. -/
+@[simp]
+theorem shift_lower (N : Network K V) (h : N.Assignment K) :
+    (N.shift h).lower = N.lower - h :=
+  (rfl)
+
+/-- The upper bound of a shifted network is the original upper bound minus the reference. -/
+@[simp]
+theorem shift_upper (N : Network K V) (h : N.Assignment K) :
+    (N.shift h).upper = N.upper - h :=
+  (rfl)
+
+/-- Shifting a network by the zero assignment leaves it unchanged. -/
+@[simp]
+theorem shift_zero (N : Network K V) : N.shift 0 = N := by
+  convert N.replaceBounds_self using 1
+  simp only [shift, sub_zero]
+
+/-- Subtracting a network's lower bound produces its associated zero-lower-bound network. -/
+theorem shift_lower_eq_ofCapacity (N : Network K V) :
+    N.shift N.lower =
+      ofCapacity N.Hom (N.upper - N.lower) fun e ↦ sub_nonneg.mpr (N.lower_le_upper e) := by
+  simp only [shift, replaceBounds, ofCapacity, mk.injEq, heq_eq_eq, true_and]
+  constructor
+  · funext x y e
+    exact sub_self _
+  · trivial
+
+end Shift
+
+section ShiftCommGroup
+
+variable [AddCommGroup K] [AddRightMono K]
+
+/-- Shifting successively by two reference assignments is shifting by their sum. -/
+@[simp]
+theorem shift_shift (N : Network K V) (h k : N.Assignment K) :
+    (N.shift h).shift k = N.shift (h + k) := by
+  simp only [shift, replaceBounds, mk.injEq, heq_eq_eq, true_and]
+  constructor <;> funext x y e <;> exact sub_sub _ _ _
+
+end ShiftCommGroup
 
 /-- Replace only the lower bounds of a network.
 
@@ -244,5 +307,68 @@ theorem mono_mono (f : Flow cap s t) {cap'' : Assignment Q K}
 end Flow
 
 end BoundedFlow
+
+section ExcessFlow
+
+variable [Fintype V] [∀ x y, Fintype (Q x y)] [AddCommGroup K] [Preorder K]
+variable {lo hi lo' hi' lo'' hi'' : Assignment Q K}
+
+namespace ExcessFlow
+
+variable {b : V → K}
+
+/-- A prescribed-excess assignment remains feasible after decreasing its lower bounds and
+increasing its upper bounds.  Its arrow assignment and excess are unchanged. -/
+def mono (f : ExcessFlow lo hi b) (hlo : lo' ≤ lo) (hhi : hi ≤ hi') : ExcessFlow lo' hi' b :=
+  ⟨f.val, Set.Icc_subset_Icc hlo hhi f.mem_Icc, f.property.2⟩
+
+@[simp]
+theorem mono_val (f : ExcessFlow lo hi b) (hlo : lo' ≤ lo) (hhi : hi ≤ hi') :
+    (f.mono hlo hhi).val = f.val :=
+  (rfl)
+
+@[simp]
+theorem mono_refl (f : ExcessFlow lo hi b) : f.mono le_rfl le_rfl = f :=
+  (rfl)
+
+/-- Weakening bounds twice is the same as weakening them once by the composite inequalities. -/
+theorem mono_mono (f : ExcessFlow lo hi b) (hlo : lo' ≤ lo) (hhi : hi ≤ hi') (hlo' : lo'' ≤ lo')
+    (hhi' : hi' ≤ hi'') :
+    (f.mono hlo hhi).mono hlo' hhi' = f.mono (hlo'.trans hlo) (hhi.trans hhi') :=
+  (rfl)
+
+end ExcessFlow
+
+namespace ExcessIntervalFlow
+
+variable {a b a' b' a'' b'' : V → K}
+
+/-- An interval-excess assignment remains feasible after decreasing its lower arrow bounds,
+increasing its upper arrow bounds, and widening its vertex bounds.  Its arrow assignment and
+excess are unchanged. -/
+def mono (f : ExcessIntervalFlow lo hi a b) (hlo : lo' ≤ lo) (hhi : hi ≤ hi') (ha : a' ≤ a)
+    (hb : b ≤ b') : ExcessIntervalFlow lo' hi' a' b' :=
+  ⟨f.val, Set.Icc_subset_Icc hlo hhi f.mem_Icc, Set.Icc_subset_Icc ha hb f.excessAt_mem_Icc⟩
+
+@[simp]
+theorem mono_val (f : ExcessIntervalFlow lo hi a b) (hlo : lo' ≤ lo) (hhi : hi ≤ hi')
+    (ha : a' ≤ a) (hb : b ≤ b') : (f.mono hlo hhi ha hb).val = f.val :=
+  (rfl)
+
+@[simp]
+theorem mono_refl (f : ExcessIntervalFlow lo hi a b) : f.mono le_rfl le_rfl le_rfl le_rfl = f :=
+  (rfl)
+
+/-- Weakening bounds twice is the same as weakening them once by the composite inequalities. -/
+theorem mono_mono (f : ExcessIntervalFlow lo hi a b) (hlo : lo' ≤ lo) (hhi : hi ≤ hi')
+    (ha : a' ≤ a) (hb : b ≤ b') (hlo' : lo'' ≤ lo') (hhi' : hi' ≤ hi'') (ha' : a'' ≤ a')
+    (hb' : b' ≤ b'') :
+    (f.mono hlo hhi ha hb).mono hlo' hhi' ha' hb' =
+      f.mono (hlo'.trans hlo) (hhi.trans hhi') (ha'.trans ha) (hb.trans hb') :=
+  (rfl)
+
+end ExcessIntervalFlow
+
+end ExcessFlow
 
 end TauCeti

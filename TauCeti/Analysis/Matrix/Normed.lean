@@ -5,47 +5,252 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.Matrix.Normed
+public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import Mathlib.Topology.Instances.Matrix
+import Mathlib.Analysis.Asymptotics.Lemmas
+import Mathlib.Topology.UniformSpace.Matrix
+import TauCeti.Topology.Instances.Matrix
 
 /-!
-# Topologies from matrix norms
+# Topologies from matrix norms, and limits of products
 
 This file exposes the topology underlying Mathlib's `L∞` operator norm on finite matrices. Since
 matrix norms are scoped, consumers can select this topology locally without reconstructing the
 instance projection chain.
 
-Mathlib's `ContinuousStar` instance for matrices is stated for the entrywise topology, which is
-the same topology but not the same instance, so continuity of the conjugate transpose has to be
-restated for the topology selected here.
+Mathlib's `ContinuousStar` instance for matrices is stated for the entrywise topology. The `L∞`
+operator topology agrees with it definitionally (`Matrix.linftyOpTopologicalSpace_eq`), but it is
+not syntactically the same instance, so continuity of the conjugate transpose is transported along
+that equality to the topology selected here.
 
-## Main definitions
+The operator uniformity also agrees with the complete product uniformity when the entries are
+complete. Its completeness instance is activated by `Matrix.Norms.Operator`, alongside the norm.
+Similarly, the entrywise sup norm makes finite matrices over a proper space a proper space; this
+instance is activated by `Matrix.Norms.Elementwise`, alongside the norm.
+
+Over a seminormed ring, a family of matrices whose entries are bounded along a filter, multiplied
+on either side by a family tending to `0`, tends to `0`. This is entrywise the corresponding
+fact for the ring of entries, so it needs no matrix norm. A square matrix `G` with
+`‖G *ᵥ v‖ ≤ q ‖v‖` for every vector `v` in the maximum norm, with `q < 1`, has powers tending
+to `0`.
+
+Over a normed field, square matrices `g` tending to the identity along a filter have inverses with
+bounded entries, and if `g - 1 = O(a)` entrywise, then so is `g⁻¹ - 1 = -g⁻¹ (g - 1)`.
+
+## Main declarations
 
 * `Matrix.linftyOpTopologicalSpace`: the topology induced by the `L∞` operator norm.
+* `Matrix.linftyOpTopologicalSpace_eq`: that topology is the entrywise topology on matrices.
 * `Matrix.linftyOpContinuousStar`: conjugate transposition is continuous for that topology.
+* `Matrix.linftyOpCompleteSpace`: completeness for the operator uniformity, scoped with the norm.
+* `Matrix.ofContinuousLinearEquiv`: `Matrix.of` as a continuous linear equivalence from entry
+  functions to matrices with the topology of the `L∞` operator norm.
+* `Matrix.properSpace`: properness for the entrywise sup norm, scoped with the norm.
+* `Matrix.norm_mul_apply_le_of_le`: entrywise bounds on a matrix product.
+* `Matrix.norm_mulVec_apply_le`: `‖(A *ᵥ v) i‖ ≤ (∑ j, ‖A i j‖) * ‖v‖` in the maximum norm.
+* `Matrix.isBoundedUnder_le_mul_tendsto_zero`, `Matrix.tendsto_zero_mul_isBoundedUnder_le`: an
+  entrywise bounded family times a family tending to `0`, in either order, tends to `0`.
+* `Matrix.isTopologicallyNilpotent_of_norm_mulVec_le`: a square matrix contracting the maximum
+  norm on vectors has powers tending to `0`.
+* `Matrix.isBigO_inv_apply_of_tendsto_one`, `Matrix.isBigO_inv_sub_one_apply_of_tendsto_one`:
+  entrywise control of the inverses of matrices tending to the identity.
 -/
 
 public section
 
 namespace Matrix
 
+/-- Bounds on the entries of row `i` of `A` and column `j` of `B` bound entry
+`(i, j)` of their product. -/
+theorem norm_mul_apply_le_of_le {R m n p : Type*} [NonUnitalSeminormedRing R] [Fintype n]
+    (A : Matrix m n R) (B : Matrix n p R) (i : m) (j : p) {a b : ℝ}
+    (hA : ∀ k, ‖A i k‖ ≤ a) (hB : ∀ k, ‖B k j‖ ≤ b) :
+    ‖(A * B) i j‖ ≤ Fintype.card n * (a * b) := by
+  rw [Matrix.mul_apply]
+  calc
+    _ ≤ ∑ k, ‖A i k * B k j‖ := norm_sum_le _ _
+    _ ≤ ∑ _k : n, a * b := Finset.sum_le_sum fun k _ ↦
+      (norm_mul_le _ _).trans (mul_le_mul (hA k) (hB k) (norm_nonneg _)
+        ((norm_nonneg _).trans (hA k)))
+    _ = _ := by simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+
+/-- Entry `i` of a matrix–vector product is bounded by the sum of the norms of the entries of row
+`i` times the maximum norm of the vector. -/
+theorem norm_mulVec_apply_le {R m n : Type*} [NonUnitalSeminormedRing R] [Fintype n]
+    (A : Matrix m n R) (v : n → R) (i : m) : ‖(A *ᵥ v) i‖ ≤ (∑ j, ‖A i j‖) * ‖v‖ := by
+  rw [Finset.sum_mul]
+  exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦ (norm_mul_le _ _).trans
+    (mul_le_mul_of_nonneg_left (norm_le_pi_norm v j) (norm_nonneg _)))
+
 /-- The topology underlying the `L∞` operator norm on finite matrices. -/
 protected noncomputable abbrev linftyOpTopologicalSpace
     (m n : Type*) [Fintype m] [Fintype n]
-    (α : Type*) [NormedAddCommGroup α] : TopologicalSpace (Matrix m n α) :=
-  (Matrix.linftyOpNormedAddCommGroup (m := m) (n := n) (α := α)).toPseudoMetricSpace
+    (α : Type*) [SeminormedAddCommGroup α] : TopologicalSpace (Matrix m n α) :=
+  (Matrix.linftyOpSeminormedAddCommGroup (m := m) (n := n) (α := α)).toPseudoMetricSpace
     |>.toUniformSpace |>.toTopologicalSpace
+
+/-- The topology of the `L∞` operator norm is the entrywise topology on matrices.
+
+This holds by `rfl` by design of Mathlib's `PiLp.pseudoMetricSpaceToPi`, which underlies
+`Matrix.linftyOpSeminormedAddCommGroup`: it pulls back the `L^p` distance along `WithLp.toLp`
+and then replaces the uniformity by the product uniformity, so the induced topology is the
+product topology, which is Mathlib's topology on matrices. -/
+theorem linftyOpTopologicalSpace_eq (m n : Type*) [Fintype m] [Fintype n]
+    (α : Type*) [SeminormedAddCommGroup α] :
+    Matrix.linftyOpTopologicalSpace m n α = (inferInstance : TopologicalSpace (Matrix m n α)) :=
+  rfl
+
+/-- Finite matrices over a complete normed additive group are complete for the
+operator uniformity. -/
+protected theorem linftyOpCompleteSpace {R p q : Type*} [NormedAddCommGroup R]
+    [CompleteSpace R] [Fintype p] [Fintype q] :
+    @CompleteSpace (Matrix p q R)
+      (Matrix.linftyOpNormedAddCommGroup (m := p) (n := q) (α := R)).toUniformSpace :=
+  inferInstanceAs (CompleteSpace (p → q → R))
+
+namespace Norms.Operator
+attribute [scoped instance] Matrix.linftyOpCompleteSpace
+end Norms.Operator
+
+/-- Finite matrices over a proper space are a proper space for the entrywise sup norm. -/
+protected theorem properSpace {R p q : Type*} [SeminormedAddCommGroup R] [ProperSpace R]
+    [Fintype p] [Fintype q] :
+    @ProperSpace (Matrix p q R)
+      (Matrix.seminormedAddCommGroup (m := p) (n := q) (α := R)).toPseudoMetricSpace :=
+  inferInstanceAs (ProperSpace (p → q → R))
+
+namespace Norms.Elementwise
+attribute [scoped instance] Matrix.properSpace
+end Norms.Elementwise
 
 section
 
 attribute [local instance] Matrix.linftyOpTopologicalSpace
 
 /-- Conjugate transposition is continuous for the topology of the `L∞` operator norm. -/
-protected abbrev linftyOpContinuousStar (n : Type*) [Fintype n]
-    (α : Type*) [NormedAddCommGroup α] [Star α] [ContinuousStar α] :
-    ContinuousStar (Matrix n n α) where
-  continuous_star := Continuous.matrix_conjTranspose continuous_id
+protected theorem linftyOpContinuousStar (n : Type*) [Fintype n]
+    (α : Type*) [SeminormedAddCommGroup α] [Star α] [ContinuousStar α] :
+    ContinuousStar (Matrix n n α) :=
+  linftyOpTopologicalSpace_eq n n α ▸ inferInstance
 
 end
+
+section
+
+attribute [local instance] Matrix.linftyOpTopologicalSpace
+
+variable (R : Type*) {m n α : Type*} [Fintype m] [Fintype n] [Semiring R]
+  [SeminormedAddCommGroup α] [Module R α]
+
+/-- `Matrix.of` as a continuous linear equivalence from entry functions to matrices with the
+topology of the `L∞` operator norm. That topology is the entrywise topology
+(`Matrix.linftyOpTopologicalSpace_eq`), so both directions are continuous as the identity. -/
+def ofContinuousLinearEquiv : (m → n → α) ≃L[R] Matrix m n α :=
+  { ofLinearEquiv R with
+    continuous_toFun := continuous_id
+    continuous_invFun := continuous_id }
+
+@[simp]
+theorem coe_ofContinuousLinearEquiv :
+    ⇑(ofContinuousLinearEquiv R : (m → n → α) ≃L[R] Matrix m n α) = of :=
+  (rfl)
+
+@[simp]
+theorem coe_ofContinuousLinearEquiv_symm :
+    ⇑(ofContinuousLinearEquiv R : (m → n → α) ≃L[R] Matrix m n α).symm = of.symm :=
+  (rfl)
+
+end
+
+section
+
+open Filter Topology
+
+variable {ι l m n R : Type*} [Fintype m] [NonUnitalSeminormedRing R] {f : Filter ι}
+
+/-- A family of matrices with entries bounded along `f`, times a family tending to `0`, tends
+to `0`. -/
+theorem isBoundedUnder_le_mul_tendsto_zero {F : ι → Matrix l m R} {H : ι → Matrix m n R}
+    (hF : ∀ i k, IsBoundedUnder (· ≤ ·) f fun x ↦ ‖F x i k‖) (hH : Tendsto H f (𝓝 0)) :
+    Tendsto (fun x ↦ F x * H x) f (𝓝 0) := by
+  rw [tendsto_iff_tendsto_apply] at hH ⊢
+  intro i j
+  simpa only [Matrix.mul_apply, Matrix.zero_apply, Finset.sum_const_zero] using
+    tendsto_finsetSum _ fun k _ ↦ Filter.isBoundedUnder_le_mul_tendsto_zero (hF i k) (hH k j)
+
+/-- A family of matrices tending to `0`, times a family with entries bounded along `f`, tends
+to `0`. -/
+theorem tendsto_zero_mul_isBoundedUnder_le {H : ι → Matrix l m R} {F : ι → Matrix m n R}
+    (hH : Tendsto H f (𝓝 0)) (hF : ∀ k j, IsBoundedUnder (· ≤ ·) f fun x ↦ ‖F x k j‖) :
+    Tendsto (fun x ↦ H x * F x) f (𝓝 0) := by
+  rw [tendsto_iff_tendsto_apply] at hH ⊢
+  intro i j
+  simpa only [Matrix.mul_apply, Matrix.zero_apply, Finset.sum_const_zero] using
+    tendsto_finsetSum _ fun k _ ↦ (hH i k).zero_mul_isBoundedUnder_le (hF k j)
+
+end
+
+section Contraction
+
+open Filter Topology
+
+variable {n R : Type*} [Fintype n] [DecidableEq n] [SeminormedRing R]
+
+/-- A square matrix that contracts the maximum norm on vectors, `‖G *ᵥ v‖ ≤ q * ‖v‖` for every
+`v` with `q < 1`, is topologically nilpotent: its powers tend to `0`. -/
+theorem isTopologicallyNilpotent_of_norm_mulVec_le {G : Matrix n n R} {q : ℝ} (hq : q < 1)
+    (h : ∀ v, ‖G *ᵥ v‖ ≤ q * ‖v‖) : IsTopologicallyNilpotent G := by
+  -- Replace `q` by the nonnegative bound `r = max q 0`, so that the bound can be iterated.
+  set r := max q 0
+  have hrv (v : n → R) : ‖G *ᵥ v‖ ≤ r * ‖v‖ :=
+    (h v).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg v))
+  have hpow (k : ℕ) (v : n → R) : ‖(G ^ k) *ᵥ v‖ ≤ r ^ k * ‖v‖ := by
+    induction k generalizing v with
+    | zero => simp
+    | succ k ih =>
+      rw [pow_succ', ← mulVec_mulVec, pow_succ', mul_assoc]
+      exact (hrv _).trans (mul_le_mul_of_nonneg_left (ih v) (le_max_right _ _))
+  refine tendsto_iff_forall_tendsto_mulVec.2 fun v ↦ ?_
+  rw [zero_mulVec]
+  refine squeeze_zero_norm (fun k ↦ hpow k v) ?_
+  simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (le_max_right q 0)
+    (max_lt hq one_pos)).mul_const ‖v‖
+
+end Contraction
+
+section Inverse
+
+open Asymptotics Filter Topology
+
+variable {α n 𝕜 : Type*} [Fintype n] [DecidableEq n] [NormedField 𝕜] {L : Filter α}
+  {g : α → Matrix n n 𝕜}
+
+/-- Square matrices tending to the identity along a filter have inverses with entries bounded
+along it. -/
+theorem isBigO_inv_apply_of_tendsto_one (hg : Tendsto g L (𝓝 1)) (k l : n) :
+    (fun x ↦ (g x)⁻¹ k l) =O[L] fun _ ↦ (1 : ℝ) := by
+  have hinv : Tendsto (fun x ↦ (g x)⁻¹) L (𝓝 1) := by
+    simpa [Function.comp_def] using
+      ((continuousAt_id (x := (1 : Matrix n n 𝕜))).matrix_inv (by simp)).tendsto.comp hg
+  exact (((continuous_apply_apply k l).tendsto _).comp hinv).isBigO_one ℝ
+
+/-- If square matrices `g` tend to the identity along a filter and `g - 1 = O(a)` entrywise, then
+`g⁻¹ - 1 = -g⁻¹ (g - 1) = O(a)` entrywise. -/
+theorem isBigO_inv_sub_one_apply_of_tendsto_one {F : Type*} [SeminormedAddCommGroup F]
+    {a : α → F} (hg : Tendsto g L (𝓝 1)) (hga : ∀ i j, (fun x ↦ (g x - 1) i j) =O[L] a) (k l : n) :
+    (fun x ↦ ((g x)⁻¹ - 1) k l) =O[L] a := by
+  have hsum : (fun x ↦ -∑ m, (g x)⁻¹ k m * (g x - 1) m l) =O[L] a :=
+    (IsBigO.fun_sum fun m _ ↦ ((isBigO_inv_apply_of_tendsto_one hg k m).mul
+      (hga m l).norm_right).trans_le fun x ↦ by simp).neg_left
+  refine hsum.congr' ?_ .rfl
+  filter_upwards [eventually_det_ne_zero_of_tendsto_one hg] with x hx
+  have h : (g x)⁻¹ * (g x - 1) = 1 - (g x)⁻¹ := by
+    simp [Matrix.mul_sub, Matrix.nonsing_inv_mul _ (isUnit_iff_ne_zero.2 hx)]
+  rw [← Matrix.mul_apply, h]
+  simp
+
+end Inverse
 
 end Matrix

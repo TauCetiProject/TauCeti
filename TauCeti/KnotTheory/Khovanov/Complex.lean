@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.Embedding.CochainComplex
 public import TauCeti.Algebra.Homology.Embedding.Restriction.Shift
-public import TauCeti.KnotTheory.Khovanov.Resolution.Cube
-public import Mathlib.Algebra.Homology.Embedding.CochainComplex
+public import TauCeti.KnotTheory.Khovanov.Resolution.Support
 
 /-!
 # The normalized Khovanov complex
@@ -19,7 +19,8 @@ sign `(-1)^(#{b ∈ S | b < a})` on the saddle adding `a`.
 
 `khovanovComplexXIso` identifies its terms with the finite biproduct of these quantum pieces.
 The inclusions and projections characterize the terms, and `ι_khovanovComplex_d` gives the
-signed saddle differential. The complex is supported in `[-n₋, n₊]`.
+signed saddle differential. The complex is supported in `[-n₋, n₊]` in cochain degree and in
+quantum degrees congruent to `D.componentCount` modulo two.
 
 `khovanovComplexShiftIso` compares this explicit state convention to the native cochain shift
 of the bracket. Its degree-`i` component is `(-1)^(i * n₋)`, since native shifts change the
@@ -148,21 +149,53 @@ theorem resolutionCube_obj_normalized (S : Finset (Fin n)) :
 def khovanovComplexι {i : ℤ}
     (S : {S : Finset (Fin n) // (#S : ℤ) = i + D.negativeCrossingCount}) :
     (D.toPDCode.resolutionCube hD R
-      (j - D.positiveCrossingCount + 2 * D.negativeCrossingCount)).obj S.1 ⟶
+      (j - D.positiveCrossingCount + 2 * D.negativeCrossingCount)).obj S.val ⟶
         (D.khovanovComplex hD R j).X i :=
   (D.toPDCode.resolutionCube hD R
     (j - D.positiveCrossingCount + 2 * D.negativeCrossingCount)).cubeComplexι S ≫
       eqToHom (D.khovanovComplex_X hD R j i).symm
+
+/-- The inclusion of a state vertex is its inclusion into the signed cube term of height
+`i + n₋`, which is the normalized term in degree `i`. -/
+theorem khovanovComplexι_def {i : ℤ}
+    (S : {S : Finset (Fin n) // (#S : ℤ) = i + D.negativeCrossingCount}) :
+    D.khovanovComplexι hD R j S =
+      (D.toPDCode.resolutionCube hD R
+        (j - D.positiveCrossingCount + 2 * D.negativeCrossingCount)).cubeComplexι S ≫
+          eqToHom (D.khovanovComplex_X hD R j i).symm := (rfl)
 
 /-- The projection of a normalized cochain term onto a state vertex. -/
 def khovanovComplexπ {i : ℤ}
     (S : {S : Finset (Fin n) // (#S : ℤ) = i + D.negativeCrossingCount}) :
     (D.khovanovComplex hD R j).X i ⟶
       (D.toPDCode.resolutionCube hD R
-        (j - D.positiveCrossingCount + 2 * D.negativeCrossingCount)).obj S.1 :=
+        (j - D.positiveCrossingCount + 2 * D.negativeCrossingCount)).obj S.val :=
   eqToHom (D.khovanovComplex_X hD R j i) ≫
     (D.toPDCode.resolutionCube hD R
       (j - D.positiveCrossingCount + 2 * D.negativeCrossingCount)).cubeComplexπ S
+
+/-- The normalized state projection is the cube projection after the index translation. -/
+theorem khovanovComplexπ_def {i : ℤ}
+    (S : {S : Finset (Fin n) // (#S : ℤ) = i + D.negativeCrossingCount}) :
+    D.khovanovComplexπ hD R j S =
+      eqToHom (D.khovanovComplex_X hD R j i) ≫
+        (D.toPDCode.resolutionCube hD R
+          (j - D.positiveCrossingCount + 2 * D.negativeCrossingCount)).cubeComplexπ S := (rfl)
+
+/-- The state projections followed by their inclusions sum to the identity of a normalized
+cochain term. -/
+@[simp]
+theorem khovanovComplex_total (i : ℤ) :
+    ∑ S : {S : Finset (Fin n) // (#S : ℤ) = i + D.negativeCrossingCount},
+      D.khovanovComplexπ hD R j S ≫ D.khovanovComplexι hD R j S = 𝟙 _ := by
+  have h := congrArg (fun f ↦ eqToHom (D.khovanovComplex_X hD R j i) ≫ f ≫
+    eqToHom (D.khovanovComplex_X hD R j i).symm)
+    ((D.toPDCode.resolutionCube hD R
+      (j - D.positiveCrossingCount + 2 * D.negativeCrossingCount)).cubeComplex_total
+        (i + D.negativeCrossingCount))
+  simpa only [khovanovComplexπ_def, khovanovComplexι_def, Preadditive.comp_sum,
+    Preadditive.sum_comp, Category.assoc, Category.id_comp, eqToHom_trans,
+    eqToHom_refl] using h
 
 /-- Inclusion followed by projection is the identity on a state summand. -/
 @[reassoc (attr := simp)]
@@ -202,25 +235,25 @@ def khovanovComplexXIso (i : ℤ) :
     (D.khovanovComplex hD R j).X i ≅
       ⨁ fun S : {S : Finset (Fin n) // (#S : ℤ) = i + D.negativeCrossingCount} ↦
         ModuleCat.of R ((Khovanov.circleQuantumGrading R
-          (D.toPDCode.ResolvedCircle (PDCode.cubeState S.1))).piece
-            (j - D.stateQuantumShift (PDCode.cubeState S.1))) :=
+          (D.toPDCode.ResolvedCircle (PDCode.cubeState S.val))).piece
+            (j - D.stateQuantumShift (PDCode.cubeState S.val))) :=
   eqToIso ((D.khovanovComplex_X hD R j i).trans
     ((D.toPDCode.resolutionCube hD R
       (j - D.positiveCrossingCount + 2 * D.negativeCrossingCount)).cubeComplex_X _)) ≪≫
     biproduct.mapIso (fun S : {S : Finset (Fin n) //
       (#S : ℤ) = i + D.negativeCrossingCount} ↦
-        eqToIso (D.resolutionCube_obj_normalized hD R j S.1))
+        eqToIso (D.resolutionCube_obj_normalized hD R j S.val))
 
 /-- On a state summand, the term comparison is the quantum-piece identification. -/
 @[reassoc (attr := simp)]
 theorem khovanovComplexι_comp_khovanovComplexXIso_hom {i : ℤ}
     (S : {S : Finset (Fin n) // (#S : ℤ) = i + D.negativeCrossingCount}) :
     D.khovanovComplexι hD R j S ≫ (D.khovanovComplexXIso hD R j i).hom =
-      eqToHom (D.resolutionCube_obj_normalized hD R j S.1) ≫
+      eqToHom (D.resolutionCube_obj_normalized hD R j S.val) ≫
         biproduct.ι (fun T : {T : Finset (Fin n) // (#T : ℤ) = i + D.negativeCrossingCount} ↦
           ModuleCat.of R ((Khovanov.circleQuantumGrading R
-            (D.toPDCode.ResolvedCircle (PDCode.cubeState T.1))).piece
-              (j - D.stateQuantumShift (PDCode.cubeState T.1)))) S := by
+            (D.toPDCode.ResolvedCircle (PDCode.cubeState T.val))).piece
+              (j - D.stateQuantumShift (PDCode.cubeState T.val)))) S := by
   dsimp only [khovanovComplexXIso, Iso.trans]
   simp [khovanovComplexι, Category.assoc]
 
@@ -230,10 +263,10 @@ theorem ι_comp_khovanovComplexXIso_inv {i : ℤ}
     (S : {S : Finset (Fin n) // (#S : ℤ) = i + D.negativeCrossingCount}) :
     biproduct.ι (fun T : {T : Finset (Fin n) // (#T : ℤ) = i + D.negativeCrossingCount} ↦
       ModuleCat.of R ((Khovanov.circleQuantumGrading R
-        (D.toPDCode.ResolvedCircle (PDCode.cubeState T.1))).piece
-          (j - D.stateQuantumShift (PDCode.cubeState T.1)))) S ≫
+        (D.toPDCode.ResolvedCircle (PDCode.cubeState T.val))).piece
+          (j - D.stateQuantumShift (PDCode.cubeState T.val)))) S ≫
             (D.khovanovComplexXIso hD R j i).inv =
-      eqToHom (D.resolutionCube_obj_normalized hD R j S.1).symm ≫
+      eqToHom (D.resolutionCube_obj_normalized hD R j S.val).symm ≫
         D.khovanovComplexι hD R j S := by
   rw [← cancel_mono (D.khovanovComplexXIso hD R j i).hom]
   simp
@@ -245,16 +278,31 @@ theorem khovanovComplexXIso_hom_comp_π {i : ℤ}
     (D.khovanovComplexXIso hD R j i).hom ≫
       biproduct.π (fun T : {T : Finset (Fin n) // (#T : ℤ) = i + D.negativeCrossingCount} ↦
         ModuleCat.of R ((Khovanov.circleQuantumGrading R
-          (D.toPDCode.ResolvedCircle (PDCode.cubeState T.1))).piece
-            (j - D.stateQuantumShift (PDCode.cubeState T.1)))) S =
+          (D.toPDCode.ResolvedCircle (PDCode.cubeState T.val))).piece
+            (j - D.stateQuantumShift (PDCode.cubeState T.val)))) S =
       D.khovanovComplexπ hD R j S ≫
-        eqToHom (D.resolutionCube_obj_normalized hD R j S.1) := by
+        eqToHom (D.resolutionCube_obj_normalized hD R j S.val) := by
   dsimp only [khovanovComplexXIso, Iso.trans]
   rw [eqToIso.hom, ← eqToHom_trans (D.khovanovComplex_X hD R j i)
     ((D.toPDCode.resolutionCube hD R
       (j - D.positiveCrossingCount + 2 * D.negativeCrossingCount)).cubeComplex_X _)]
   simp only [khovanovComplexπ, Category.assoc, biproduct.mapIso_hom, biproduct.map_π,
     eqToIso.hom, Functor.eqToHom_comp_cubeComplexπ_assoc]
+
+/-- The product coordinates of the term comparison are its normalized state projections. -/
+@[simp]
+theorem khovanovComplexXIso_biproductIsoPi_apply (i : ℤ)
+    (x : (D.khovanovComplex hD R j).X i)
+    (S : {S : Finset (Fin n) // (#S : ℤ) = i + D.negativeCrossingCount}) :
+    ((ModuleCat.biproductIsoPi _).hom ((D.khovanovComplexXIso hD R j i).hom x)) S =
+      (eqToHom (D.resolutionCube_obj_normalized hD R j S.val)).hom
+        ((D.khovanovComplexπ hD R j S).hom x) := by
+  have h := congrArg (fun f ↦ (D.khovanovComplexXIso hD R j i).hom ≫
+    (ModuleCat.biproductIsoPi _).hom ≫ f)
+    (ModuleCat.biproductIsoPi_inv_comp_π _ S)
+  simp only [Iso.hom_inv_id_assoc, khovanovComplexXIso_hom_comp_π] at h
+  simpa only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.comp_apply,
+    LinearMap.proj_apply] using (congrArg (fun f ↦ f.hom x) h).symm
 
 /-- The inverse term comparison projects a quantum piece onto its state vertex. -/
 @[reassoc (attr := simp)]
@@ -263,9 +311,9 @@ theorem khovanovComplexXIso_inv_comp_π {i : ℤ}
     (D.khovanovComplexXIso hD R j i).inv ≫ D.khovanovComplexπ hD R j S =
       biproduct.π (fun T : {T : Finset (Fin n) // (#T : ℤ) = i + D.negativeCrossingCount} ↦
         ModuleCat.of R ((Khovanov.circleQuantumGrading R
-          (D.toPDCode.ResolvedCircle (PDCode.cubeState T.1))).piece
-            (j - D.stateQuantumShift (PDCode.cubeState T.1)))) S ≫
-        eqToHom (D.resolutionCube_obj_normalized hD R j S.1).symm := by
+          (D.toPDCode.ResolvedCircle (PDCode.cubeState T.val))).piece
+            (j - D.stateQuantumShift (PDCode.cubeState T.val)))) S ≫
+        eqToHom (D.resolutionCube_obj_normalized hD R j S.val).symm := by
   rw [← cancel_epi (D.khovanovComplexXIso hD R j i).hom]
   simp
 
@@ -276,12 +324,12 @@ cube signs. Each cube edge is identified with its actual saddle by
 theorem ι_khovanovComplex_d {i : ℤ}
     (S : {S : Finset (Fin n) // (#S : ℤ) = i + D.negativeCrossingCount}) :
     D.khovanovComplexι hD R j S ≫ (D.khovanovComplex hD R j).d i (i + 1) =
-      ∑ a : (S.1ᶜ : Finset (Fin n)), ((-1 : ℤ) ^ #{b ∈ S.1 | b < a.1}) •
+      ∑ a : (S.valᶜ : Finset (Fin n)), ((-1 : ℤ) ^ #{b ∈ S.val | b < a.val}) •
         (D.toPDCode.resolutionCube hD R
           (j - D.positiveCrossingCount + 2 * D.negativeCrossingCount)).map
-            (homOfLE (S.1.subset_insert a.1)) ≫
-          D.khovanovComplexι hD R j ⟨insert a.1 S.1, by
-            rw [card_insert_of_notMem (mem_compl.1 a.2), Nat.cast_succ, S.2]
+            (homOfLE (S.val.subset_insert a.val)) ≫
+          D.khovanovComplexι hD R j ⟨insert a.val S.val, by
+            rw [card_insert_of_notMem (mem_compl.1 a.property), Nat.cast_succ, S.property]
             omega⟩ := by
   have h := (D.toPDCode.resolutionCube hD R
     (j - D.positiveCrossingCount + 2 * D.negativeCrossingCount)).ι_cubeComplex_d S
@@ -314,5 +362,63 @@ instance khovanovComplex_isStrictlyLE :
   exact (D.toPDCode.resolutionCube hD R
     (j - D.positiveCrossingCount + 2 * D.negativeCrossingCount)).isZero_cubeComplex_X_of_card_lt
       (by simp only [Fintype.card_fin]; omega)
+
+/-- The normalized chain groups vanish outside the cochain interval `[-n₋, n₊]`. -/
+theorem isZero_khovanovComplex_X_of_cochain_notMem_Icc {i : ℤ}
+    (hi : i ∉ Set.Icc (-(D.negativeCrossingCount : ℤ)) D.positiveCrossingCount) (j : ℤ) :
+    IsZero ((D.khovanovComplex hD R j).X i) :=
+  (D.khovanovComplex hD R j).isZero_X_of_notMem_Icc
+    (-(D.negativeCrossingCount : ℤ)) D.positiveCrossingCount (by simpa using hi)
+
+/-- The normalized chain groups vanish outside the translated extreme-resolution quantum
+interval. Circle counts include all crossing-free components. -/
+theorem isZero_khovanovComplex_X_of_quantum_notMem_Icc {j : ℤ}
+    (hj : j ∉ Set.Icc
+      ((D.positiveCrossingCount : ℤ) - 2 * D.negativeCrossingCount -
+        D.toPDCode.stateLoopCount (PDCode.cubeState ∅))
+      ((D.positiveCrossingCount : ℤ) - 2 * D.negativeCrossingCount + n +
+        D.toPDCode.stateLoopCount (PDCode.cubeState Finset.univ))) (i : ℤ) :
+    IsZero ((D.khovanovComplex hD R j).X i) := by
+  rw [khovanovComplex_X, ← PDCode.khovanovBracket_apply]
+  apply D.toPDCode.isZero_khovanovBracket_X_of_quantum_notMem_Icc hD R
+  intro h
+  rcases h with ⟨hl, hu⟩
+  exact hj ⟨by omega, by omega⟩
+
+/-- Every chain group of the normalized Khovanov complex vanishes in quantum degrees whose parity
+differs from `D.componentCount`, over any commutative coefficient ring. -/
+theorem isZero_khovanovComplex_X_of_mod_two_ne {j : ℤ}
+    (hj : j % 2 ≠ (D.componentCount : ℤ) % 2) (i : ℤ) :
+    IsZero ((D.khovanovComplex hD R j).X i) := by
+  rw [khovanovComplex_X, Functor.isZero_cubeComplex_X_iff]
+  intro S
+  rw [D.resolutionCube_obj_normalized hD R j S.val, ModuleCat.isZero_of_iff_subsingleton,
+    Submodule.subsingleton_iff_eq_bot]
+  exact D.circleQuantumGrading_piece_eq_bot_of_mod_two_ne hD R (PDCode.cubeState S.val) hj
+
+/-- The entire quantum-component Khovanov complex vanishes when `j % 2 ≠ D.componentCount % 2`. -/
+theorem isZero_khovanovComplex_of_mod_two_ne {j : ℤ}
+    (hj : j % 2 ≠ (D.componentCount : ℤ) % 2) :
+    IsZero (D.khovanovComplex hD R j) := by
+  rw [IsZero.iff_id_eq_zero]
+  ext i : 1
+  exact (D.isZero_khovanovComplex_X_of_mod_two_ne hD R hj i).eq_of_src _ _
+
+/-- The normalized chain groups are supported in a finite rectangle in the two gradings
+jointly. -/
+theorem finite_bigradedSupport_khovanovComplex :
+    {p : ℤ × ℤ | ¬ IsZero ((D.khovanovComplex hD R p.2).X p.1)}.Finite := by
+  refine ((Set.finite_Icc (-(D.negativeCrossingCount : ℤ)) D.positiveCrossingCount).prod
+    (Set.finite_Icc
+      ((D.positiveCrossingCount : ℤ) - 2 * D.negativeCrossingCount -
+        D.toPDCode.stateLoopCount (PDCode.cubeState ∅))
+      ((D.positiveCrossingCount : ℤ) - 2 * D.negativeCrossingCount + n +
+        D.toPDCode.stateLoopCount (PDCode.cubeState Finset.univ)))).subset ?_
+  rintro ⟨i, j⟩ h
+  constructor
+  · by_contra hi
+    exact h (D.isZero_khovanovComplex_X_of_cochain_notMem_Icc hD R hi j)
+  · by_contra hj
+    exact h (D.isZero_khovanovComplex_X_of_quantum_notMem_Icc hD R hj i)
 
 end TauCeti.OrientedPDCode

@@ -21,6 +21,9 @@ Moment integrability justifies integrating polynomials term by term. The mean an
 moment formulas evaluate expectations of affine and quadratic functions, while the variance
 formula describes dispersion in terms of the scale.
 
+The corresponding results in `ProbabilityTheory.HasLaw` transfer this moment theory to every
+random variable with a logistic law.
+
 ## References
 
 * N. L. Johnson, S. Kotz, N. Balakrishnan, *Continuous Univariate Distributions*, vol. 2,
@@ -79,7 +82,7 @@ private lemma mgf_mul_sin_logisticMeasure (hs : 0 < s) :
     apply mt (sin_eq_zero_iff_of_lt_of_lt (by nlinarith [pi_pos])
       (by nlinarith [pi_pos])).mp
     exact mul_ne_zero pi_ne_zero hst
-  rw [mgf_id_logisticMeasure hs ht, add_comm 1 (s * t), Gamma_add_one hst]
+  rw [mgf_id_logisticMeasure ht, add_comm 1 (s * t), Gamma_add_one hst]
   calc
     exp (m * t) * Gamma (1 - s * t) * (s * t * Gamma (s * t)) * sin (π * s * t) =
         exp (m * t) * (s * t) * (Gamma (s * t) * Gamma (1 - s * t)) *
@@ -138,3 +141,44 @@ theorem variance_id_logisticMeasure (hs : 0 < s) (m : ℝ) :
   ring
 
 end TauCeti.Probability
+
+namespace ProbabilityTheory.HasLaw
+
+open MeasureTheory TauCeti.Probability
+
+variable {m s : ℝ} {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
+
+/-- Every natural raw moment of a logistic random variable is integrable, including when its
+totalized law is zero. -/
+theorem integrable_pow_logisticMeasure
+    (hX : HasLaw X (logisticMeasure m s) P) (n : ℕ) :
+    Integrable (fun ω ↦ X ω ^ n) P := by
+  simpa only [Function.comp_def] using hX.integrable_comp
+    (TauCeti.Probability.integrable_pow_logisticMeasure m s n)
+
+/-- Every logistic random variable is integrable, including when its totalized law is zero. -/
+theorem integrable_logisticMeasure (hX : HasLaw X (logisticMeasure m s) P) :
+    Integrable X P := by
+  simpa only [pow_one] using hX.integrable_pow_logisticMeasure 1
+
+/-- The expectation of a positive-scale logistic random variable is its location. -/
+theorem integral_logisticMeasure
+    (hX : HasLaw X (logisticMeasure m s) P) (hs : 0 < s) :
+    ∫ ω, X ω ∂P = m := by
+  rw [hX.integral_eq, TauCeti.Probability.integral_id_logisticMeasure hs]
+
+/-- The second raw moment of a positive-scale logistic random variable is its squared location
+plus `π²s²/3`. -/
+theorem integral_sq_logisticMeasure
+    (hX : HasLaw X (logisticMeasure m s) P) (hs : 0 < s) :
+    ∫ ω, X ω ^ 2 ∂P = m ^ 2 + π ^ 2 * s ^ 2 / 3 := by
+  rw [← Function.comp_def (f := fun x : ℝ ↦ x ^ 2), hX.integral_comp (by fun_prop),
+    TauCeti.Probability.integral_sq_logisticMeasure hs]
+
+/-- The variance of a positive-scale logistic random variable is `π²s²/3`. -/
+theorem variance_logisticMeasure
+    (hX : HasLaw X (logisticMeasure m s) P) (hs : 0 < s) :
+    variance X P = π ^ 2 * s ^ 2 / 3 := by
+  rw [hX.variance_eq, TauCeti.Probability.variance_id_logisticMeasure hs]
+
+end ProbabilityTheory.HasLaw

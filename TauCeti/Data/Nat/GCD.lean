@@ -5,22 +5,55 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
 public import Mathlib.Data.Nat.GCD.Basic
 
-/-!
-# Coprimality and nonzero least common multiples
+import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 
-For `q > 1` and `N > 0`, the natural numbers `q` and `q ^ N - 1` are coprime, because any common
-divisor of `q` and `q ^ N - 1` also divides `q ^ N - (q ^ N - 1) = 1`.
+/-!
+# Coprimality, divisibility and nonzero least common multiples
+
+Shifting an inner summand by `m` preserves coprimality with `m` (`Nat.coprime_add_self_add_right`).
+For `q ≠ 0` and `N ≠ 0`, the natural numbers `q` and `q ^ N - 1` are coprime, because any common
+divisor of `q` and `q ^ N - 1` also divides `q ^ N - (q ^ N - 1) = 1`. This is the coprimality
+needed to view `q` as a unit of `ZMod (q ^ N - 1)`.
 
 The least common multiple of two nonzero naturals is nonzero, also as a `NeZero` instance.
 
+For divisors `m` and `d` of `n`, `d / gcd (m, d) * (n / lcm (m, d)) = n / m`.
+
+Every nonzero `n` splits as `a * c` with `a ∣ p ^ n` and `c` prime to `p`, for an arbitrary `p`:
+take `a = gcd n (p ^ n)`.
+
+If a nonzero `m` does not divide some `b`, then `m ≠ 1`, so `2 ≤ m`. Conversely, if `b` is prime to
+`m ≥ 2`, then `m ∤ b`, since a divisor of `b` prime to `b` is `1`.
+
+For `c < m`, the quotient `m / gcd (m, c)`, the additive order of `c` modulo `m`, is two exactly
+when `2 * c = m`.
+
+A pair `p : Fin 2 → ℕ` of coprime naturals is not zero, since `0` and `0` are not coprime
+(`Nat.Coprime.ne_zero`, the analogue of `IsCoprime.ne_zero`).
+
+If the products of two finite families of naturals are coprime and one entry of the first family is
+zero, the second family is constantly `1`: a zero entry makes the first product `0`, and `0` is
+coprime only to `1`.
+
 ## Main results
 
-* `Nat.coprime_pow_sub_one`: `q` is coprime to `q ^ N - 1`. Its consumers are the order
-  computation `TauCeti.ZMod.orderOf_unitOfCoprime_pow_sub_one` in
-  `TauCeti/Data/ZMod/Units.lean` and the cyclotomic normalization of the local Artin map in
-  `TauCeti/NumberTheory/ClassFieldTheory/Local/ExplicitCyclotomicSymbol/ArtinMap.lean`.
+* `Nat.coprime_add_self_add_right`: shifting an inner summand by `m` preserves coprimality with `m`.
+* `Nat.coprime_pow_sub_one`: `q` is coprime to `q ^ N - 1`.
+* `Nat.neZero_lcm`: `NeZero (lcm m n)` for nonzero `m` and `n`.
+* `Nat.div_gcd_mul_div_lcm`: `d / gcd (m, d) * (n / lcm (m, d)) = n / m` for divisors `m` and
+  `d` of `n`.
+* `Nat.Coprime.ne_zero`: a coprime pair `p : Fin 2 → ℕ` is not zero.
+* `Nat.Coprime.eq_one_of_exists_eq_zero`: coprime products and a zero entry in one family force the
+  other family to be `1`.
+* `Nat.gcd_mul_right_div_gcd`: `m.gcd (n * k) = m.gcd n * (m / m.gcd n).gcd k`.
+* `Nat.exists_eq_mul_dvd_pow_coprime`: every nonzero `n` is `a * c` with `a ∣ p ^ n` and `c` prime
+  to `p`.
+* `Nat.two_le_of_not_dvd`: if a nonzero `m` does not divide `b`, then `2 ≤ m`.
+* `Nat.Coprime.not_dvd_of_two_le`: if `b` is prime to `m ≥ 2`, then `m ∤ b`.
+* `Nat.div_gcd_eq_two_iff`: for `c < m`, `m / gcd (m, c) = 2` exactly when `2 * c = m`.
 -/
 
 public section
@@ -31,12 +64,113 @@ namespace Nat
 instance neZero_lcm (m n : ℕ) [NeZero m] [NeZero n] : NeZero (lcm m n) :=
   ⟨lcm_ne_zero (NeZero.ne m) (NeZero.ne n)⟩
 
-/-- If `q > 1` and `N > 0`, then `q` is coprime to `q ^ N - 1`. -/
-theorem coprime_pow_sub_one (q N : ℕ) (hq : 1 < q) (hN : N ≠ 0) :
-    q.Coprime (q ^ N - 1) := by
-  have hpow : 1 ≤ q ^ N := Nat.one_le_iff_ne_zero.mpr
-    (pow_ne_zero N (Nat.ne_zero_of_lt hq))
-  apply Nat.Coprime.of_dvd_left (dvd_pow_self q hN)
-  exact (Nat.coprime_self_sub_right hpow).2 (Nat.coprime_one_right _)
+/-- For divisors `m` and `d` of `n`, `d / gcd (m, d) * (n / lcm (m, d)) = n / m`. For the
+cyclic group of order `n`, an orbit of size `n / m` splits into `n / lcm (m, d)` orbits of the
+subgroup of order `d`, each of size `d / gcd (m, d)`. -/
+theorem div_gcd_mul_div_lcm {n m d : ℕ} (hm : m ∣ n) (hd : d ∣ n) :
+    d / m.gcd d * (n / m.lcm d) = n / m := by
+  rcases eq_or_ne d 0 with rfl | hd0
+  · simp [Nat.eq_zero_of_zero_dvd hd]
+  rw [Nat.div_mul_div_comm (Nat.gcd_dvd_right m d) (Nat.lcm_dvd hm hd), Nat.gcd_mul_lcm,
+    mul_comm m d, Nat.mul_div_mul_left _ _ (Nat.pos_of_ne_zero hd0)]
+
+/-- Shifting an inner summand by `m` preserves coprimality with `m`. -/
+@[simp]
+theorem coprime_add_self_add_right {m n k : ℕ} : Coprime m (n + m + k) ↔ Coprime m (n + k) := by
+  rw [Nat.add_right_comm n m k, coprime_add_self_right]
+
+/-- If `q ≠ 0` and `N ≠ 0`, then `q` is coprime to `q ^ N - 1`. -/
+theorem coprime_pow_sub_one {q N : ℕ} (hq : q ≠ 0) (hN : N ≠ 0) : q.Coprime (q ^ N - 1) :=
+  .of_dvd_left (dvd_pow_self q hN) <|
+    (coprime_self_sub_right (one_le_pow N q (Nat.pos_of_ne_zero hq))).2 (coprime_one_right _)
+
+/-- If `p : Fin 2 → ℕ` satisfies `(p 0).Coprime (p 1)`, then `p ≠ 0`; compare
+`IsCoprime.ne_zero`. -/
+theorem Coprime.ne_zero {p : Fin 2 → ℕ} (h : (p 0).Coprime (p 1)) : p ≠ 0 := by
+  rintro rfl
+  exact not_coprime_zero_zero h
+
+/-- If the products of two finite families of naturals are coprime and some entry of the first
+family is zero, then the second family is constantly `1`: a zero entry makes the first product
+`0`, and `Nat.Coprime 0 m` holds only for `m = 1`. -/
+theorem Coprime.eq_one_of_exists_eq_zero {ι : Type*} [Fintype ι] {x y : ι → ℕ}
+    (hc : Nat.Coprime (∏ i, x i) (∏ i, y i)) (hx : ∃ i, x i = 0) : y = 1 := by
+  obtain ⟨i, hi⟩ := hx
+  have hx0 : (∏ i, x i) = 0 := Finset.prod_eq_zero (Finset.mem_univ i) hi
+  have hy1 : (∏ i, y i) = 1 := (Nat.coprime_zero_left _).mp (hx0 ▸ hc)
+  exact funext fun j ↦ Nat.dvd_one.mp (hy1 ▸ Finset.dvd_prod_of_mem y (Finset.mem_univ j))
+
+/-- Factoring `m.gcd n` out of `m.gcd (n * k)`: the remaining common divisor with `k` is the gcd
+with `m / m.gcd n`. -/
+theorem gcd_mul_right_div_gcd (m n k : ℕ) :
+    m.gcd (n * k) = m.gcd n * (m / m.gcd n).gcd k := by
+  rcases Nat.eq_zero_or_pos (m.gcd n) with hg0 | hg
+  · obtain ⟨rfl, rfl⟩ := Nat.gcd_eq_zero_iff.mp hg0
+    simp
+  have hm : m.gcd n * (m / m.gcd n) = m := Nat.mul_div_cancel' (Nat.gcd_dvd_left m n)
+  have hn : m.gcd n * (n / m.gcd n) = n := Nat.mul_div_cancel' (Nat.gcd_dvd_right m n)
+  have hcop : Nat.Coprime (n / m.gcd n) (m / m.gcd n) := (Nat.coprime_div_gcd_div_gcd hg).symm
+  calc m.gcd (n * k)
+      = (m.gcd n * (m / m.gcd n)).gcd (m.gcd n * ((n / m.gcd n) * k)) := by
+          rw [hm, ← mul_assoc, hn]
+    _ = m.gcd n * (m / m.gcd n).gcd ((n / m.gcd n) * k) :=
+          Nat.gcd_mul_left (m.gcd n) (m / m.gcd n) ((n / m.gcd n) * k)
+    _ = m.gcd n * (m / m.gcd n).gcd k := by
+          rw [hcop.gcd_mul_left_cancel_right k]
+
+/-- **Splitting off the part of `n` that divides a power of `p`.** Every nonzero `n` is `a * c`
+with `a ∣ p ^ n` and `c` prime to `p`, for every `p`, prime or not. Take `a = gcd n (p ^ n)`: a
+common divisor `d` of `c = n / a` and `p` satisfies `d ^ n ∣ a ∣ n`, which forces `d = 1`, since
+`n < d ^ n` when `d ≥ 2`. -/
+theorem exists_eq_mul_dvd_pow_coprime {n : ℕ} (hn : n ≠ 0) (p : ℕ) :
+    ∃ a c, n = a * c ∧ a ∣ p ^ n ∧ c.Coprime p := by
+  have hg : 0 < n.gcd (p ^ n) := Nat.gcd_pos_of_pos_left _ (Nat.pos_of_ne_zero hn)
+  have hnc : n = n.gcd (p ^ n) * (n / n.gcd (p ^ n)) :=
+    (Nat.mul_div_cancel' (Nat.gcd_dvd_left _ _)).symm
+  refine ⟨_, _, hnc, Nat.gcd_dvd_right _ _, ?_⟩
+  have hpn : p ^ n = n.gcd (p ^ n) * (p ^ n / n.gcd (p ^ n)) :=
+    (Nat.mul_div_cancel' (Nat.gcd_dvd_right _ _)).symm
+  -- `d = gcd (n / gcd n (p ^ n)) p` is prime to `p ^ n / gcd n (p ^ n)`, so `d ^ n` divides
+  -- `gcd n (p ^ n)`.
+  have hdn : (n / n.gcd (p ^ n)).gcd p ^ n ∣ n :=
+    ((((Nat.coprime_div_gcd_div_gcd hg).coprime_dvd_left (Nat.gcd_dvd_left _ p)).pow_left n
+      ).dvd_of_dvd_mul_right ((pow_dvd_pow_of_dvd (Nat.gcd_dvd_right _ p) n).trans
+        (dvd_of_eq hpn))).trans (Nat.gcd_dvd_left _ _)
+  have hd0 : (n / n.gcd (p ^ n)).gcd p ≠ 0 :=
+    Nat.gcd_ne_zero_left (right_ne_zero_of_mul (hnc ▸ hn))
+  by_contra hd
+  exact (Nat.lt_pow_self (by unfold Coprime at hd; lia)).not_ge
+    (Nat.le_of_dvd (Nat.pos_of_ne_zero hn) hdn)
+
+/-- If a nonzero `m` does not divide `b`, then `2 ≤ m`. -/
+theorem two_le_of_not_dvd {m b : ℕ} [NeZero m] (hb : ¬m ∣ b) : 2 ≤ m :=
+  (Nat.two_le_iff m).2 ⟨NeZero.ne m, by rintro rfl; exact hb (one_dvd b)⟩
+
+/-- If `b` is prime to `m ≥ 2`, then `m ∤ b`. -/
+theorem Coprime.not_dvd_of_two_le {m b : ℕ} (hb : b.Coprime m) (hm : 2 ≤ m) : ¬m ∣ b :=
+  fun h ↦ by have := (Nat.coprime_comm.mp hb).eq_one_of_dvd h; lia
+
+/-- For `c < m`, the quotient `m / gcd (m, c)` is two exactly when `2 * c = m`: in the cyclic
+group of order `m`, the element `c` has order two exactly when it is `m / 2`. -/
+theorem div_gcd_eq_two_iff {m c : ℕ} (hc : c < m) : m / m.gcd c = 2 ↔ 2 * c = m := by
+  constructor
+  · intro h
+    have hm : m = 2 * m.gcd c := by
+      have := Nat.div_mul_cancel (Nat.gcd_dvd_left m c)
+      rw [h] at this
+      omega
+    obtain ⟨k, hk⟩ := Nat.gcd_dvd_right m c
+    rcases k with _ | _ | k
+    · simp only [mul_zero] at hk
+      subst hk
+      rw [Nat.gcd_zero_right] at hm
+      omega
+    · rw [zero_add, mul_one] at hk
+      rw [← hk] at hm
+      omega
+    · have : m.gcd c * 2 ≤ m.gcd c * (k + 1 + 1) := Nat.mul_le_mul_left _ (by omega)
+      omega
+  · rintro rfl
+    rw [Nat.gcd_mul_left_left, Nat.mul_div_cancel _ (by omega)]
 
 end Nat

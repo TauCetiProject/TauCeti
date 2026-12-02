@@ -7,12 +7,12 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Tensor
-import TauCeti.Analysis.Calculus.ParametricFDeriv
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Chart
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Pullback
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Coordinates
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
-import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
+import TauCeti.Geometry.Manifold.MFDeriv.Curve
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Curvature
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Regularity
+import TauCeti.Geometry.Manifold.VectorField.Constant
+import TauCeti.Geometry.Manifold.VectorField.LieBracket
+import TauCeti.Geometry.Manifold.VectorField.ModelChart
 
 /-!
 # Mixed covariant derivatives on a parametrized surface
@@ -28,16 +28,19 @@ for any smooth connection on the tangent bundle, with no metric or torsion hypot
 the identity behind the second variation of energy and behind the fact that the variation field of
 a family of geodesics is a Jacobi field.
 
-The proof reads everything in the chart at the point `f u v`. With `w` and `φ` the chart readings
-of the field and of the surface and `Γ` the Christoffel map of the chart, `D_q D_r W` reads as
-`∂_q ∂_r w + ∂_q(Γ(w, ∂_r φ)) + Γ(∂_r w + Γ(w, ∂_r φ), ∂_q φ)`. Second partial derivatives
-commute, and the terms which are not symmetric in the two parameters are exactly the chart formula
-for the curvature tensor (`CovariantDerivative.curvatureTensor_symm_trivializationAt`).
+Along a parameter curve, `D_q` and `D_r` are covariant differentiation along the uncurried surface
+`(q, r) ↦ f q r` in the directions of the constant coordinate fields `∂_q` and `∂_r`
+(`CovariantDerivative.alongMap_curveVelocity`). These fields have zero Lie bracket, so the identity
+is the commutator of covariant derivatives along a map
+(`CovariantDerivative.alongMap_alongMap_sub_alongMap_alongMap`) for the source manifold `ℝ × ℝ`.
 
 ## Main results
 
 * `CovariantDerivative.alongCurve_alongCurve_sub_alongCurve_alongCurve`: the commutator of the two
   covariant derivatives along a `C²` field on a parametrized surface is the curvature tensor.
+* `CovariantDerivative.differentiableAt_sectionCoord_alongCurve`: the covariant derivatives of a
+  `C²` field along the second-parameter curves form a differentiable field along the
+  first-parameter curves.
 
 ## References
 
@@ -48,7 +51,7 @@ for the curvature tensor (`CovariantDerivative.curvatureTensor_symm_trivializati
 
 public section
 
-open Bundle Filter Module Set
+open Bundle Filter
 open scoped ContDiff Manifold Topology
 
 noncomputable section
@@ -64,88 +67,90 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [ContMDiffCovariantDerivative cov ∞]
   {f : ℝ → ℝ → M} {W : ∀ q r, TangentSpace I (f q r)} {u v : ℝ}
 
-/-- **The mixed covariant derivative in the chart at the point.** For a `C²` vector field `W`
-along a parametrized surface `f`, the covariant derivative along the first-parameter curve of the
-covariant derivatives along the second-parameter curves, read in the chart at `f u v`. -/
-private theorem alongCurve_alongCurve_eq_symmL
+omit [T2Space M] [ContMDiffCovariantDerivative cov ∞] in
+/-- Along a curve `γ` in the parameter plane with velocity `d` at `t`, covariant differentiation of
+a field on a parametrized surface is covariant differentiation along the uncurried surface in the
+direction `d`. -/
+private theorem alongCurve_comp_eq_alongMap {V : Π z : ℝ × ℝ, TangentSpace I (f z.1 z.2)}
+    {γ : ℝ → ℝ × ℝ} {d : ℝ × ℝ} {t : ℝ} (hγ : HasDerivAt γ d t)
+    (hV : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I.tangent
+      (fun z : ℝ × ℝ ↦ TotalSpace.mk' E (f z.1 z.2) (V z)) (γ t)) :
+    alongCurve cov ((fun z : ℝ × ℝ ↦ f z.1 z.2) ∘ γ) (fun s ↦ V (γ s)) t =
+      cov.alongMap 𝓘(ℝ, ℝ × ℝ) (fun z : ℝ × ℝ ↦ f z.1 z.2) V (γ t) d := by
+  have h := alongMap_curveVelocity (f := fun z : ℝ × ℝ ↦ f z.1 z.2) cov V
+    hγ.differentiableAt.mdifferentiableAt hV
+  rw [curveVelocity_eq_deriv, hγ.deriv] at h
+  exact h.symm
+
+omit [T2Space M] [ContMDiffCovariantDerivative cov ∞] in
+/-- Along the second-parameter curve through `(q, r)`, covariant differentiation of a field on a
+parametrized surface is covariant differentiation along the uncurried surface in the direction
+`∂_r = (0, 1)`. -/
+private theorem alongCurve_snd_eq_alongMap {V : Π z : ℝ × ℝ, TangentSpace I (f z.1 z.2)}
+    {q r : ℝ} (hV : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I.tangent
+      (fun z : ℝ × ℝ ↦ TotalSpace.mk' E (f z.1 z.2) (V z)) (q, r)) :
+    alongCurve cov (f q) (fun r ↦ V (q, r)) r =
+      cov.alongMap 𝓘(ℝ, ℝ × ℝ) (fun z : ℝ × ℝ ↦ f z.1 z.2) V (q, r) ((0 : ℝ), (1 : ℝ)) :=
+  alongCurve_comp_eq_alongMap cov (γ := fun t ↦ (q, t)) (d := ((0 : ℝ), (1 : ℝ)))
+    ((hasDerivAt_const r q).prodMk (hasDerivAt_id r)) hV
+
+omit [T2Space M] [ContMDiffCovariantDerivative cov ∞] in
+/-- Along the first-parameter curve through `(q, r)`, covariant differentiation of a field on a
+parametrized surface is covariant differentiation along the uncurried surface in the direction
+`∂_q = (1, 0)`. -/
+private theorem alongCurve_fst_eq_alongMap {V : Π z : ℝ × ℝ, TangentSpace I (f z.1 z.2)}
+    {q r : ℝ} (hV : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I.tangent
+      (fun z : ℝ × ℝ ↦ TotalSpace.mk' E (f z.1 z.2) (V z)) (q, r)) :
+    alongCurve cov (fun q ↦ f q r) (fun q ↦ V (q, r)) q =
+      cov.alongMap 𝓘(ℝ, ℝ × ℝ) (fun z : ℝ × ℝ ↦ f z.1 z.2) V (q, r) ((1 : ℝ), (0 : ℝ)) :=
+  alongCurve_comp_eq_alongMap cov (γ := fun t ↦ (t, r)) (d := ((1 : ℝ), (0 : ℝ)))
+    ((hasDerivAt_id q).prodMk (hasDerivAt_const q r)) hV
+
+omit [T2Space M] [ContMDiffCovariantDerivative cov ∞] in
+/-- Near `u`, the covariant derivatives of `W` along the second-parameter curves through `(q, v)`
+are the covariant derivatives along the uncurried surface in the direction `∂_r`. -/
+private theorem eventually_alongCurve_snd_eq_alongMap
     (hW : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I.tangent 2
-      (fun z : ℝ × ℝ ↦ TotalSpace.mk' E (f z.1 z.2) (W z.1 z.2)) (u, v))
-    {φ w : ℝ × ℝ → E} (hφdef : φ = fun z ↦ extChartAt I (f u v) (f z.1 z.2))
-    (hwdef : w = fun z ↦ (trivializationAt E (TangentSpace I) (f u v)).continuousLinearMapAt ℝ
-      (f z.1 z.2) (W z.1 z.2)) :
-    letI e := trivializationAt E (TangentSpace I) (f u v)
-    letI Γ := christoffelMap (finBasis ℝ E) (cov.isCovariantDerivativeOn (s := e.baseSet))
-    alongCurve cov (fun q ↦ f q v) (fun q ↦ alongCurve cov (f q) (W q) v) u =
-      e.symmL ℝ (f u v) (deriv (fun q ↦ deriv (fun r ↦ w (q, r)) v) u +
-        (mvfderiv I Γ (f u v) (curveVelocity I (fun q ↦ f q v) u) (w (u, v))
-            (deriv (fun r ↦ φ (u, r)) v) +
-          Γ (f u v) (deriv (fun q ↦ w (q, v)) u) (deriv (fun r ↦ φ (u, r)) v) +
-          Γ (f u v) (w (u, v)) (deriv (fun q ↦ deriv (fun r ↦ φ (q, r)) v) u)) +
-        Γ (f u v) (deriv (fun r ↦ w (u, r)) v + Γ (f u v) (w (u, v)) (deriv (fun r ↦ φ (u, r)) v))
-          (deriv (fun q ↦ φ (q, v)) u)) := by
-  set e := trivializationAt E (TangentSpace I) (f u v)
-  have hcov := cov.isCovariantDerivativeOn (s := e.baseSet)
-  set Γ := christoffelMap (finBasis ℝ E) hcov
-  have : ContMDiffCovariantDerivativeOn E ∞ cov.toFun e.baseSet :=
-    contMDiffCovariantDerivativeOn_of_isOpen (n := ⊤) cov e.open_baseSet
-  have : IsManifold I (∞ + 1 + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
-  have : ContMDiffVectorBundle (∞ + 1) E (TangentSpace I : M → Type _) I :=
-    TangentBundle.contMDiffVectorBundle
-  have hbase : f u v ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) _
-  have hΓ : MDifferentiableAt I 𝓘(ℝ, E →L[ℝ] E →L[ℝ] E) Γ (f u v) :=
-    ((contMDiffOn_christoffelMap (n := ∞) (finBasis ℝ E) hcov).contMDiffAt
-      (e.open_baseSet.mem_nhds hbase)).mdifferentiableAt (by simp)
-  have hf : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 2 (fun z : ℝ × ℝ ↦ f z.1 z.2) (u, v) :=
-    (contMDiff_proj (TangentSpace I)).contMDiffAt.comp (u, v) hW
-  -- The chart readings of the surface and of the field are `C²`.
-  have hφ : ContDiffAt ℝ 2 φ (u, v) := hφdef ▸ contMDiffAt_iff_contDiffAt.mp
-    ((contMDiffAt_extChartAt' (mem_chart_source H (f u v))).comp (u, v) hf)
-  have hw : ContDiffAt ℝ 2 w (u, v) :=
-    hwdef ▸ hW.contDiffAt_continuousLinearMapAt_trivializationAt
-  -- Near `u`, the field is `C²` at the points `(q, v)`, which lie over the chart at `f u v`.
-  have hslice : ∀ᶠ q in 𝓝 u, ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I.tangent 2
-      (fun z : ℝ × ℝ ↦ TotalSpace.mk' E (f z.1 z.2) (W z.1 z.2)) (q, v) ∧ f q v ∈ e.baseSet :=
-    ((continuous_id.prodMk continuous_const).tendsto u).eventually
-      (((contMDiffAt_iff_contMDiffAt_nhds (by simp)).mp hW).and
-        (hf.continuousAt.preimage_mem_nhds (e.open_baseSet.mem_nhds hbase)))
-  -- There the inner covariant derivatives read in the chart at `f u v` by the coordinate formula.
-  have hinner : sectionCoord (F := E) (fun q ↦ f q v) (fun q ↦ alongCurve cov (f q) (W q) v)
-      (f u v) =ᶠ[𝓝 u]
-      fun q ↦ deriv (fun r ↦ w (q, r)) v + Γ (f q v) (w (q, v)) (deriv (fun r ↦ φ (q, r)) v) := by
-    have hcoord (q : ℝ) : sectionCoord (F := E) (f q) (W q) (f u v) = fun r ↦ w (q, r) :=
-      funext fun r ↦ by rw [sectionCoord_apply, hwdef]
-    filter_upwards [hslice] with q ⟨hq, hqb⟩
-    have hcurve : ContMDiffAt 𝓘(ℝ, ℝ) I.tangent 2
-        (fun r ↦ TotalSpace.mk' E (f q r) (W q r)) v :=
-      hq.comp v (contMDiff_iff_contDiff.mpr (contDiff_prodMk_right (n := 2) q)).contMDiffAt
-    have hfq : MDifferentiableAt 𝓘(ℝ, ℝ) I (f q) v :=
-      ((contMDiff_proj (TangentSpace I)).contMDiffAt.comp v hcurve).mdifferentiableAt
-        (by norm_num)
-    have hV : DifferentiableAt ℝ (sectionCoord (F := E) (f q) (W q) (f q v)) v :=
-      differentiableAt_sectionCoord (f q) (W q) (hcurve.mdifferentiableAt (by norm_num))
-        (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) _)
-    rw [sectionCoord_apply, ← alongCurveWithin_univ,
-      ← symmL_alongCurveInChartWithin cov (f q) (W q) hqb uniqueDiffWithinAt_univ
-        hfq.mdifferentiableWithinAt hV.differentiableWithinAt,
-      e.continuousLinearMapAt_symmL (R := ℝ) hqb, alongCurveInChartWithin_apply,
-      derivWithin_univ, derivWithin_univ, Function.comp_def, hcoord q, hφdef]
-  -- The derivative in `q` of the coordinate formula, by the product rule.
-  have hfu : MDifferentiableAt 𝓘(ℝ, ℝ) I (fun q ↦ f q v) u :=
-    (hf.comp u (contMDiff_iff_contDiff.mpr (contDiff_prodMk_left (n := 2) v)).contMDiffAt)
-      |>.mdifferentiableAt (by norm_num)
-  have hΓq : HasDerivAt (fun q ↦ Γ (f q v))
-      (mvfderiv I Γ (f u v) (curveVelocity I (fun q ↦ f q v) u)) u :=
-    hasDerivAt_comp_curve hΓ (hasMFDerivAt_curveVelocity hfu)
-  have hw₁ : HasDerivAt (fun q ↦ w (q, v)) (deriv (fun q ↦ w (q, v)) u) u :=
-    (DifferentiableAt.comp (g := w) (f := fun q : ℝ ↦ (q, v)) u
-      (hw.differentiableAt (by norm_num)) (differentiableAt_id.prodMk (differentiableAt_const v))
-      ).hasDerivAt
-  have hA : HasDerivAt
-      (fun q ↦ deriv (fun r ↦ w (q, r)) v + Γ (f q v) (w (q, v)) (deriv (fun r ↦ φ (q, r)) v))
-      _ u := hw.differentiableAt_deriv_snd.hasDerivAt.add
-    ((hΓq.clm_apply hw₁).clm_apply hφ.differentiableAt_deriv_snd.hasDerivAt)
-  rw [alongCurve_apply, alongCurveInChartWithin_apply, derivWithin_univ, derivWithin_univ,
-    hinner.deriv_eq, hinner.eq_of_nhds, hA.deriv, Function.comp_def, add_apply, hφdef]
+      (fun z : ℝ × ℝ ↦ TotalSpace.mk' E (f z.1 z.2) (W z.1 z.2)) (u, v)) :
+    ∀ᶠ q in 𝓝 u, alongCurve cov (f q) (W q) v =
+      cov.alongMap 𝓘(ℝ, ℝ × ℝ) (fun z : ℝ × ℝ ↦ f z.1 z.2) (fun z ↦ W z.1 z.2) (q, v)
+        ((0 : ℝ), (1 : ℝ)) :=
+  ((continuous_id.prodMk continuous_const).tendsto u).eventually
+    ((contMDiffAt_iff_contMDiffAt_nhds (by simp)).mp hW) |>.mono fun _ hq ↦
+      alongCurve_snd_eq_alongMap cov (V := fun z ↦ W z.1 z.2) (hq.mdifferentiableAt (by simp))
+
+omit [T2Space M] [ContMDiffCovariantDerivative cov ∞] in
+/-- Near `v`, the covariant derivatives of `W` along the first-parameter curves through `(u, r)`
+are the covariant derivatives along the uncurried surface in the direction `∂_q`. -/
+private theorem eventually_alongCurve_fst_eq_alongMap
+    (hW : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I.tangent 2
+      (fun z : ℝ × ℝ ↦ TotalSpace.mk' E (f z.1 z.2) (W z.1 z.2)) (u, v)) :
+    ∀ᶠ r in 𝓝 v, alongCurve cov (fun q ↦ f q r) (fun q ↦ W q r) u =
+      cov.alongMap 𝓘(ℝ, ℝ × ℝ) (fun z : ℝ × ℝ ↦ f z.1 z.2) (fun z ↦ W z.1 z.2) (u, r)
+        ((1 : ℝ), (0 : ℝ)) :=
+  ((continuous_const.prodMk continuous_id).tendsto v).eventually
+    ((contMDiffAt_iff_contMDiffAt_nhds (by simp)).mp hW) |>.mono fun _ hr ↦
+      alongCurve_fst_eq_alongMap cov (V := fun z ↦ W z.1 z.2) (hr.mdifferentiableAt (by simp))
+
+/-- **Regularity of a covariant derivative across the surface.** For a `C²` vector field `W` along
+a parametrized surface `f`, the covariant derivatives `D_r W (q, v)` along the second-parameter
+curves form a field along the first-parameter curve `q ↦ f q v` whose reading in the chart at
+`f u v` is differentiable at `u`. This is what the outer covariant derivative `D_q D_r W` and the
+metric product rule along `q ↦ f q v` need. -/
+theorem differentiableAt_sectionCoord_alongCurve
+    (hW : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I.tangent 2
+      (fun z : ℝ × ℝ ↦ TotalSpace.mk' E (f z.1 z.2) (W z.1 z.2)) (u, v)) :
+    DifferentiableAt ℝ (sectionCoord ℝ (F := E) (fun q ↦ f q v)
+      (fun q ↦ alongCurve cov (f q) (W q) v) (f u v)) u := by
+  have hγ : DifferentiableAt ℝ (fun q : ℝ ↦ (q, v)) u :=
+    differentiableAt_id.prodMk (differentiableAt_const v)
+  have hG := (cov.mdifferentiableAt_alongMap_apply (n := ∞) (by simp) hW
+    ((TauCeti.contMDiff_tangentBundle_mk_const ((0 : ℝ), (1 : ℝ)) (n := 1) (u, v)).mdifferentiableAt
+      one_ne_zero)).comp u hγ.mdifferentiableAt
+  refine (differentiableAt_sectionCoord _ _ hG
+    (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (f u v))).congr_of_eventuallyEq ?_
+  filter_upwards [eventually_alongCurve_snd_eq_alongMap cov hW] with q hq
+  rw [sectionCoord_apply, sectionCoord_apply, hq]
 
 /-- **Mixed covariant derivatives commute up to curvature.** For a `C²` vector field `W` along a
 parametrized surface `f`, the covariant derivative along the first-parameter curves of the
@@ -159,47 +164,22 @@ theorem alongCurve_alongCurve_sub_alongCurve_alongCurve
         alongCurve cov (f u) (fun r ↦ alongCurve cov (fun q ↦ f q r) (fun q ↦ W q r) u) v =
       cov.curvatureTensor (f u v) (curveVelocity I (fun q ↦ f q v) u) (curveVelocity I (f u) v)
         (W u v) := by
-  have hW' : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I.tangent 2
-      (fun z : ℝ × ℝ ↦ TotalSpace.mk' E (f z.2 z.1) (W z.2 z.1)) (v, u) :=
-    hW.comp (v, u) (contMDiff_iff_contDiff.mpr
-      (by fun_prop : ContDiff ℝ 2 fun z : ℝ × ℝ ↦ (z.2, z.1))).contMDiffAt
-  set e := trivializationAt E (TangentSpace I) (f u v)
-  have hcov := cov.isCovariantDerivativeOn (s := e.baseSet)
-  set Γ := christoffelMap (finBasis ℝ E) hcov
-  set φ : ℝ × ℝ → E := fun z ↦ extChartAt I (f u v) (f z.1 z.2) with hφdef
-  set w : ℝ × ℝ → E := fun z ↦ e.continuousLinearMapAt ℝ (f z.1 z.2) (W z.1 z.2) with hwdef
-  rw [alongCurve_alongCurve_eq_symmL cov hW hφdef hwdef,
-    alongCurve_alongCurve_eq_symmL cov (f := fun a b ↦ f b a) (W := fun a b ↦ W b a)
-      (u := v) (v := u) hW' (φ := fun z ↦ φ (z.2, z.1)) (w := fun z ↦ w (z.2, z.1)) rfl rfl]
-  dsimp only
-  have hbase : f u v ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) _
-  have hf : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 2 (fun z : ℝ × ℝ ↦ f z.1 z.2) (u, v) :=
-    (contMDiff_proj (TangentSpace I)).contMDiffAt.comp (u, v) hW
-  -- Read the velocities and the field at `(u, v)` in the chart at `f u v`.
-  have hvel {γ : ℝ → M} {t : ℝ} (hγt : γ t ∈ e.baseSet) (hγ : MDifferentiableAt 𝓘(ℝ, ℝ) I γ t) :
-      curveVelocity I γ t = e.symmL ℝ (γ t) (deriv (fun r ↦ extChartAt I (f u v) (γ r)) t) := by
-    have h := derivWithin_extChartAt_comp (x := f u v) γ hγt uniqueDiffWithinAt_univ
-      (hasMFDerivAt_curveVelocity hγ).hasMFDerivWithinAt
-    rw [derivWithin_univ, Function.comp_def] at h
-    rw [h, e.symmL_continuousLinearMapAt (R := ℝ) hγt]
-  have hWuv : W u v = e.symmL ℝ (f u v) (w (u, v)) :=
-    (e.symmL_continuousLinearMapAt (R := ℝ) hbase _).symm
-  have hφ : ContDiffAt ℝ 2 φ (u, v) := contMDiffAt_iff_contDiffAt.mp
-    ((contMDiffAt_extChartAt' (mem_chart_source H (f u v))).comp (u, v) hf)
-  have hw : ContDiffAt ℝ 2 w (u, v) := hW.contDiffAt_continuousLinearMapAt_trivializationAt
-  rw [hvel (γ := fun q ↦ f q v) hbase
-      ((hf.comp u (contMDiff_iff_contDiff.mpr (contDiff_prodMk_left (n := 2) v)).contMDiffAt)
-        |>.mdifferentiableAt (by norm_num)),
-    hvel (γ := f u) hbase
-      ((hf.comp v (contMDiff_iff_contDiff.mpr (contDiff_prodMk_right (n := 2) u)).contMDiffAt)
-        |>.mdifferentiableAt (by norm_num)), hWuv]
-  simp only [e.symmL_apply (R := ℝ) hbase]
-  rw [curvatureTensor_symm_trivializationAt cov (finBasis ℝ E) (f u v) (mem_extChartAt_source _),
-    ← map_sub, e.symmL_apply (R := ℝ) hbase,
-    ← deriv_deriv_comm (by rwa [minSmoothness_of_isRCLikeNormedField] : ContDiffAt ℝ _ w _),
-    ← deriv_deriv_comm (by rwa [minSmoothness_of_isRCLikeNormedField] : ContDiffAt ℝ _ φ _)]
-  congr 1
-  simp only [hφdef, map_add, add_apply]
-  abel
+  have hX := (TauCeti.contMDiff_tangentBundle_mk_const ((1 : ℝ), (0 : ℝ)) (n := 1)
+    (u, v)).mdifferentiableAt one_ne_zero
+  have hY := (TauCeti.contMDiff_tangentBundle_mk_const ((0 : ℝ), (1 : ℝ)) (n := 1)
+    (u, v)).mdifferentiableAt one_ne_zero
+  have hf : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I (fun z : ℝ × ℝ ↦ f z.1 z.2) (u, v) :=
+    ((contMDiff_proj (TangentSpace I)).contMDiffAt.comp (u, v) hW).mdifferentiableAt
+      (by norm_num)
+  rw [alongCurve_congr cov _ _ (eventually_alongCurve_snd_eq_alongMap cov hW),
+    alongCurve_fst_eq_alongMap cov (cov.mdifferentiableAt_alongMap_apply (n := ∞) (by simp) hW hY),
+    alongCurve_congr cov _ _ (eventually_alongCurve_fst_eq_alongMap cov hW),
+    alongCurve_snd_eq_alongMap cov (cov.mdifferentiableAt_alongMap_apply (n := ∞) (by simp) hW hX),
+    curveVelocity_eq_mfderiv_fst hf, curveVelocity_eq_mfderiv_snd hf]
+  -- The constant coordinate fields `∂_q` and `∂_r` have zero Lie bracket.
+  have h := cov.alongMap_alongMap_sub_alongMap_alongMap (f := fun z : ℝ × ℝ ↦ f z.1 z.2)
+    (V := fun z ↦ W z.1 z.2) hW hX hY
+  rw [VectorField.mlieBracket_const_model_space, map_zero, sub_zero] at h
+  exact h
 
 end CovariantDerivative

@@ -30,6 +30,11 @@ hypothesis under which that sheaf is built.
 * `SchemeWeilDivisor.IsLocallyPrincipal D` is the local-principality predicate;
 * `SchemeWeilDivisor.locallyPrincipalSubgroup X` is the subgroup of locally principal Weil
   divisors;
+* `SchemeWeilDivisor.inv_localEquation_mem_sections` and
+  `SchemeWeilDivisor.coeff_eq_of_sections_eq`: the inverse of a local equation is a section of
+  `𝒪_X(D)`, and locally principal divisors with the same sections have the same coefficients;
+* `SchemeWeilDivisor.le_of_sections_le`: a locally principal divisor whose sections are sections
+  of `𝒪_X(E)` is at most `E`;
 * `SchemeWeilDivisor.principalSubgroup_le_locallyPrincipalSubgroup` records that principal
   divisors are locally principal;
 * `WeilDivisor.OrderSystem.LinearlyEquivalent.isLocallyPrincipal_iff` shows that local
@@ -172,6 +177,44 @@ def locallyPrincipalSubgroup (X : Scheme.{u}) [IsIntegral X] [IsLocallyNoetheria
 lemma mem_locallyPrincipalSubgroup {D : SchemeWeilDivisor X} :
     D ∈ locallyPrincipalSubgroup X ↔ IsLocallyPrincipal D :=
   (Iff.rfl)
+
+variable [∀ y : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (y : X))]
+
+/-- The inverse of a local equation for `D` on `U` is a section of `𝒪_X(D)` over `U`: its order
+at a codimension-one point of `U` is exactly `-D`. -/
+lemma inv_localEquation_mem_sections {D : SchemeWeilDivisor X} {U : X.Opens} [Nonempty U]
+    {f : Additive X.functionFieldˣ}
+    (hf : ∀ y : CodimensionOnePoint X, (y : X) ∈ U → WeilDivisor.coeff D y = orderAt y f) :
+    (Scheme.rationalFunctionsEquiv U).symm
+        ((Additive.toMul f : X.functionFieldˣ) : X.functionField)⁻¹ ∈ sections D U := by
+  refine mem_sections.mpr fun y hy ↦ Or.inr ?_
+  rw [LinearEquiv.apply_symm_apply, AlgebraicGeometry.Scheme.ord_inv, hf y hy, orderAt_apply]
+
+/-- A locally principal divisor `D` whose sections over every open subset are sections of
+`𝒪_X(E)` is at most `E`: near a codimension-one point `y`, the inverse of a local equation of `D`
+is a section of `𝒪_X(D)` of order exactly `-D(y)` at `y`, so `-D(y) ≥ -E(y)`. The converse is
+`SchemeWeilDivisor.sections_mono`. -/
+lemma le_of_sections_le {D E : SchemeWeilDivisor X} (hD : IsLocallyPrincipal D)
+    (h : ∀ U : X.Opens, sections D U ≤ sections E U) : D ≤ E := by
+  refine WeilDivisor.le_iff.mpr fun y ↦ ?_
+  obtain ⟨U, hy, f, hf⟩ := isLocallyPrincipal_iff.mp hD (y : X)
+  have : Nonempty U := ⟨⟨_, hy⟩⟩
+  have hmem := (mem_sections.mp (h U (inv_localEquation_mem_sections hf)) y hy).resolve_left (by
+    simp only [LinearEquiv.apply_symm_apply, inv_eq_zero]
+    exact Units.ne_zero _)
+  rw [LinearEquiv.apply_symm_apply, AlgebraicGeometry.Scheme.ord_inv, ← orderAt_apply,
+    ← hf y hy] at hmem
+  omega
+
+/-- Locally principal divisors with the same sections over every open subset have the same
+coefficient at every codimension-one point: each is at most the other by
+`SchemeWeilDivisor.le_of_sections_le`. -/
+lemma coeff_eq_of_sections_eq {F E : SchemeWeilDivisor X}
+    (hF : IsLocallyPrincipal F) (hE : IsLocallyPrincipal E)
+    (hsec : ∀ U : X.Opens, sections F U = sections E U) (y : CodimensionOnePoint X) :
+    WeilDivisor.coeff F y = WeilDivisor.coeff E y :=
+  congrArg (WeilDivisor.coeff · y) <| le_antisymm
+    (le_of_sections_le hF fun U ↦ (hsec U).le) (le_of_sections_le hE fun U ↦ (hsec U).ge)
 
 end LocallyNoetherian
 

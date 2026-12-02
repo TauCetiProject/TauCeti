@@ -8,21 +8,69 @@ module
 public import Mathlib.Algebra.Group.Action.End
 
 /-!
-# Coordinates of `mulAutArrow`
+# Actions of `MulAut`: conjugation laws and coordinates of `mulAutArrow`
+
+A group `G` acts on any type `α` with an action of `MulAut G` through the inner automorphisms,
+`s ↦ MulAut.conj s • (-)`. This file records the laws making this an action of `G` in the form
+`MulAut.conj s • a`, in which Mathlib writes the conjugate `sHs⁻¹` of a subgroup `H`.
 
 Mathlib's `mulAutArrow` lets a group `G` acting on `A` act on `A → M` by multiplicative
-automorphisms. This file records that action's evaluation formula in plain coordinates, supporting
-coordinate calculations in semidirect products built from `mulAutArrow`, particularly
+automorphisms. This file also records that action's evaluation formula in plain coordinates,
+supporting coordinate calculations in semidirect products built from `mulAutArrow`, particularly
 arbitrary-action permutation wreath products.
 
 ## Main results
 
+* `TauCeti.conj_one_smul`, `TauCeti.conj_mul_smul`, `TauCeti.conj_inv_smul_smul`: conjugation is
+  an action of `G` on any type on which `MulAut G` acts, for instance on the subgroups of `G`.
 * `TauCeti.mulAutArrow_apply_apply_eq_apply_inv_smul`: `mulAutArrow g f a = f (g⁻¹ • a)`.
+* `TauCeti.arrowAction_smul_eq_comp`, `TauCeti.arrowAction_smul_apply`: under Mathlib's
+  `arrowAction`, `g • x = x ∘ (g⁻¹ • ·)`, that is `(g • x) a = x (g⁻¹ • a)`.
 -/
 
 public section
 
 namespace TauCeti
+
+section Conj
+
+variable {G α : Type*} [Group G] [MulAction (MulAut G) α]
+
+/-- Conjugating by `1` acts trivially, for instance on the subgroups of `G`. -/
+theorem conj_one_smul (a : α) : MulAut.conj (1 : G) • a = a := by
+  simp
+
+/-- Conjugating by `s * t` is conjugating by `t` and then by `s`, for instance on the subgroups
+of `G`. -/
+theorem conj_mul_smul (s t : G) (a : α) :
+    MulAut.conj (s * t) • a = MulAut.conj s • (MulAut.conj t • a) := by
+  rw [map_mul, mul_smul]
+
+/-- Conjugating by `s⁻¹` undoes conjugating by `s`, for instance on the subgroups of `G`. -/
+theorem conj_inv_smul_smul (s : G) (a : α) : MulAut.conj s⁻¹ • (MulAut.conj s • a) = a := by
+  rw [map_inv, inv_smul_smul]
+
+end Conj
+
+section ArrowAction
+
+variable {G A B : Type*} [Group G] [MulAction G A]
+
+/-- Under `arrowAction`, a group acts on `A → B` by reindexing: `g • x = x ∘ (g⁻¹ • ·)`. -/
+-- This is the defining equation of `arrowAction`. Mathlib's simps lemma `arrowAction_smul` is
+-- stated with a bare `SMul.smul` and does not rewrite `g • x`.
+theorem arrowAction_smul_eq_comp (g : G) (x : A → B) :
+    letI := arrowAction (G := G) (A := A) (B := B)
+    g • x = x ∘ (g⁻¹ • ·) :=
+  (rfl)
+
+/-- Under `arrowAction`, `(g • x) a = x (g⁻¹ • a)`. -/
+theorem arrowAction_smul_apply (g : G) (x : A → B) (a : A) :
+    letI := arrowAction (G := G) (A := A) (B := B)
+    (g • x) a = x (g⁻¹ • a) :=
+  (rfl)
+
+end ArrowAction
 
 variable {G M A : Type*} [Group G] [MulAction G A] [Monoid M]
 

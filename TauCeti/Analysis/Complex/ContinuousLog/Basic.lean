@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import Mathlib.Analysis.SpecialFunctions.Complex.Log
+public import Mathlib.Topology.Connected.LocallyPathConnected
 public import TauCeti.Analysis.Normed.Module.FilledHull
+import Mathlib.Analysis.Complex.BranchLogRoot
+import TauCeti.Analysis.Complex.SlitPlane
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.Topology.Connected.TotallyDisconnected
 import Mathlib.Topology.DiscreteSubset
@@ -97,7 +101,12 @@ source of the enclosure hypothesis `Conformal/Crosscut/Inside.lean` consumes.
 ## Main results
 
 * `TauCeti.HasContinuousLogOn` — the predicate, with `TauCeti.hasContinuousLogOn_iff` exposing it,
-  and its closure properties `TauCeti.HasContinuousLogOn.mul`, `.inv`, `.div`, `.mono`, `.congr`.
+  and its closure properties `TauCeti.HasContinuousLogOn.mul`, `.inv`, `.div`, `.pow`, `.mono`,
+  `.congr`, and `TauCeti.hasContinuousLogOn_empty`.
+* `IsSimplyConnected.hasContinuousLogOn` — a continuous function without zeros on an open simply
+  connected set of a locally path-connected space has a continuous logarithm there.
+* `TauCeti.HasContinuousLogOn.of_tendstoUniformlyOn` — a uniform limit, on a compact set, of
+  functions with continuous logarithms has one too if it has no zeros.
 * `TauCeti.hasContinuousLogOn_of_mapsTo_slitPlane` — a function landing in the slit plane has the
   principal logarithm.
 * `TauCeti.eq_of_isPreconnected_of_forall_exp_eq_one` — a preconnected set of logarithms of `1` is
@@ -175,6 +184,11 @@ theorem HasContinuousLogOn.congr (h : HasContinuousLogOn g S) (hg : EqOn g g' S)
 theorem hasContinuousLogOn_const {c : ℂ} (hc : c ≠ 0) : HasContinuousLogOn (fun _ : X => c) S :=
   ⟨fun _ => Complex.log c, continuousOn_const, fun _ _ => Complex.exp_log hc⟩
 
+/-- Every function has a continuous logarithm on the empty set. -/
+@[simp]
+theorem hasContinuousLogOn_empty : HasContinuousLogOn g ∅ :=
+  ⟨0, continuousOn_empty _, fun _ hx => hx.elim⟩
+
 /-- **Logarithms add under multiplication.** -/
 theorem HasContinuousLogOn.mul (h : HasContinuousLogOn g S) (h' : HasContinuousLogOn g' S) :
     HasContinuousLogOn (fun x => g x * g' x) S := by
@@ -193,6 +207,13 @@ theorem HasContinuousLogOn.inv (h : HasContinuousLogOn g S) :
 theorem HasContinuousLogOn.div (h : HasContinuousLogOn g S) (h' : HasContinuousLogOn g' S) :
     HasContinuousLogOn (fun x => g x / g' x) S :=
   (h.mul h'.inv).congr fun x _ => (div_eq_mul_inv (g x) (g' x)).symm
+
+/-- **Logarithms scale under powers.** -/
+theorem HasContinuousLogOn.pow (h : HasContinuousLogOn g S) (k : ℕ) :
+    HasContinuousLogOn (fun x => g x ^ k) S := by
+  obtain ⟨u, hc, hu⟩ := h
+  exact ⟨fun x => k * u x, continuousOn_const.mul hc, fun x hx => by
+    simp only [Complex.exp_natCast_mul, hu hx]⟩
 
 /-- **A function landing in the slit plane has the principal logarithm.** This is the only source
 of logarithms that does not come from another logarithm, and everything below is built on it. -/
@@ -238,6 +259,23 @@ theorem eq_of_isPreconnected_of_forall_exp_eq_one {P : Set ℂ} (hP : IsPreconne
       subst hz
       exact ⟨mem_ball_self Real.pi_pos, hy⟩
   exact hP.constant_of_mapsTo hdisc continuousOn_id (fun w hw => h w hw) h₁ h₂
+
+/-- **Two continuous logarithms differ by a constant multiple of `2πi`.** On a preconnected space,
+two continuous functions with the same exponential differ by `k * (2 * π * I)` for a single
+integer `k`. -/
+theorem exists_int_forall_eq_add_of_exp_eq [PreconnectedSpace X] {u v : X → ℂ}
+    (hu : Continuous u) (hv : Continuous v) (h : ∀ x, Complex.exp (u x) = Complex.exp (v x)) :
+    ∃ k : ℤ, ∀ x, v x = u x + k * (2 * π * Complex.I) := by
+  rcases isEmpty_or_nonempty X with hX | ⟨⟨x₀⟩⟩
+  · exact ⟨0, fun x => isEmptyElim x⟩
+  have h1 (x : X) : Complex.exp (v x - u x) = 1 := by
+    rw [Complex.exp_sub, h x, div_self (Complex.exp_ne_zero _)]
+  obtain ⟨k, hk⟩ := Complex.exp_eq_one_iff.1 (h1 x₀)
+  refine ⟨k, fun x => ?_⟩
+  have := eq_of_isPreconnected_of_forall_exp_eq_one (isPreconnected_range (hv.sub hu))
+    (by rintro _ ⟨y, rfl⟩; exact h1 y) (mem_range_self x) (mem_range_self x₀)
+  simp only [Pi.sub_apply] at this
+  linear_combination this + hk
 
 /-- Two logarithms of `g` on `S` and on `T` with preconnected overlap combine into one function that
 is a logarithm of `g` on `S ∪ T` and is continuous on each of the two pieces. Two logarithms of `g`
@@ -344,87 +382,37 @@ continuous logarithm on `K`.
 
 Contrapositively: if a closed set `K` carries no continuous logarithm of the Borsuk map of `a` and
 `b`, then `b ∉ connectedComponentIn Kᶜ a`; for `a`, `b` outside `K` that says the two points lie in
-different components of `Kᶜ`, and otherwise one of them lies in `K` itself.
-
-The proof moves the second point rather than constructing the logarithm. The set of points `w` of
-`Kᶜ` for which `z ↦ (z - a) / (z - w)` has a logarithm on `K` is open, because displacing `w` by
-less than half its distance to `K` multiplies the Borsuk map by a factor covered by
-`TauCeti.hasContinuousLogOn_sub_div_sub_of_norm_lt`; the same estimate run backwards makes the
-complementary set of `Kᶜ` open too. Since `a` itself is in the first set — its Borsuk map is the
-constant `1` — and the component of `a` is preconnected, the component lies in it. -/
+different components of `Kᶜ`, and otherwise one of them lies in `K` itself. -/
 theorem hasContinuousLogOn_sub_div_sub (hK : IsClosed K) (hb : b ∈ connectedComponentIn Kᶜ a) :
     HasContinuousLogOn (fun z => (z - a) / (z - b)) K := by
-  have ha : a ∈ Kᶜ := by
-    by_contra hmem
-    rw [connectedComponentIn_eq_empty hmem] at hb
-    exact hb
+  have ha : a ∈ Kᶜ := connectedComponentIn_nonempty_iff.mp ⟨b, hb⟩
   -- displacing the second point preserves the existence of a logarithm
-  have step : ∀ w w' : ℂ, w ∉ K → (∀ z ∈ K, ‖w - w'‖ < ‖z - w'‖) →
-      HasContinuousLogOn (fun z => (z - a) / (z - w)) K →
+  have step (w w' : ℂ) (hlt : ∀ z ∈ K, ‖w - w'‖ < ‖z - w'‖)
+      (hlog : HasContinuousLogOn (fun z => (z - a) / (z - w)) K) :
       HasContinuousLogOn (fun z => (z - a) / (z - w')) K := by
-    intro w w' hwK hlt hlog
     refine (hlog.mul (hasContinuousLogOn_sub_div_sub_of_norm_lt hlt)).congr fun z hz => ?_
-    have hzw : z - w ≠ 0 := sub_ne_zero.mpr fun hzeq => hwK (hzeq ▸ hz)
-    have hzw' : z - w' ≠ 0 := by
-      intro h0
-      have := hlt z hz
-      rw [h0, norm_zero] at this
-      exact absurd this (not_lt.mpr (norm_nonneg _))
+    have hzw : z - w ≠ 0 := sub_ne_zero.mpr (by rintro rfl; exact lt_irrefl _ (hlt _ hz))
+    have hzw' : z - w' ≠ 0 := norm_pos_iff.mp ((norm_nonneg _).trans_lt (hlt z hz))
     field_simp
-  -- every point off `K` is at a positive distance from it
-  have hradius : ∀ w ∉ K, ∃ ε > 0, ∀ z ∈ K, ε ≤ ‖z - w‖ := by
-    intro w hw
-    obtain ⟨ε, hε, hsub⟩ := Metric.isOpen_iff.mp hK.isOpen_compl w hw
-    refine ⟨ε, hε, fun z hz => le_of_not_gt fun hlt => ?_⟩
-    exact hsub (by simpa [Metric.mem_ball, dist_eq_norm] using hlt) hz
-  set G : Set ℂ := {w | w ∉ K ∧ HasContinuousLogOn (fun z => (z - a) / (z - w)) K} with hG
-  set B : Set ℂ := {w | w ∉ K ∧ ¬ HasContinuousLogOn (fun z => (z - a) / (z - w)) K} with hB
-  -- the displacement estimate, in the form both openness proofs use
-  have hnear : ∀ w ∉ K, ∀ ε > 0, (∀ z ∈ K, ε ≤ ‖z - w‖) → ∀ w' ∈ ball w (ε / 2),
-      w' ∉ K ∧ (∀ z ∈ K, ‖w - w'‖ < ‖z - w'‖) ∧ ∀ z ∈ K, ‖w' - w‖ < ‖z - w‖ := by
-    intro w _ ε hε hεK w' hw'
+  -- the existence of a logarithm is locally constant in the second point, on the component
+  refine (isPreconnected_connectedComponentIn.induction₂'
+    (fun w w' => HasContinuousLogOn (fun z => (z - a) / (z - w)) K ↔
+      HasContinuousLogOn (fun z => (z - a) / (z - w')) K) (fun w hw => ?_)
+    (fun _ _ _ _ _ _ => Iff.trans) (mem_connectedComponentIn ha) hb).mp
+    ((hasContinuousLogOn_const one_ne_zero).congr fun z hz => ?_)
+  · -- displacing `w` by less than half its distance to `K` works in both directions
+    obtain ⟨ε, hε, hsub⟩ :=
+      Metric.isOpen_iff.mp hK.isOpen_compl w (connectedComponentIn_subset _ _ hw)
+    have hfar (z) (hz : z ∈ K) : ε ≤ ‖z - w‖ :=
+      le_of_not_gt fun h => hsub (by rwa [Metric.mem_ball, dist_eq_norm]) hz
+    filter_upwards [nhdsWithin_le_nhds (Metric.ball_mem_nhds w (half_pos hε))] with w' hw'
     rw [Metric.mem_ball, dist_eq_norm] at hw'
-    have hsymm : ‖w - w'‖ < ε / 2 := by rwa [norm_sub_rev]
-    have hw'K : w' ∉ K := fun hz => absurd (hεK w' hz) (by linarith)
-    refine ⟨hw'K, fun z hz => ?_, fun z hz => lt_of_lt_of_le (by linarith) (hεK z hz)⟩
-    have htri : ‖z - w‖ ≤ ‖z - w'‖ + ‖w' - w‖ := by
-      calc ‖z - w‖ = ‖z - w' + (w' - w)‖ := by rw [sub_add_sub_cancel]
-        _ ≤ ‖z - w'‖ + ‖w' - w‖ := norm_add_le _ _
-    have := hεK z hz
-    linarith
-  have hGopen : IsOpen G := by
-    rw [Metric.isOpen_iff]
-    rintro w hw
-    rw [hG, mem_ofPred_eq] at hw
-    obtain ⟨ε, hε, hεK⟩ := hradius w hw.1
-    refine ⟨ε / 2, by positivity, fun w' hw' => ?_⟩
-    obtain ⟨hw'K, hfar, -⟩ := hnear w hw.1 ε hε hεK w' hw'
-    exact ⟨hw'K, step w w' hw.1 hfar hw.2⟩
-  have hBopen : IsOpen B := by
-    rw [Metric.isOpen_iff]
-    rintro w hw
-    rw [hB, mem_ofPred_eq] at hw
-    obtain ⟨ε, hε, hεK⟩ := hradius w hw.1
-    refine ⟨ε / 2, by positivity, fun w' hw' => ?_⟩
-    obtain ⟨hw'K, -, hback⟩ := hnear w hw.1 ε hε hεK w' hw'
-    exact ⟨hw'K, fun hlog' => hw.2 (step w' w hw'K hback hlog')⟩
-  have hsub : connectedComponentIn Kᶜ a ⊆ G := by
-    refine isPreconnected_connectedComponentIn.subset_left_of_subset_union hGopen hBopen ?_ ?_ ?_
-    · rw [Set.disjoint_left]
-      rintro x hx hx'
-      rw [hG, mem_ofPred_eq] at hx
-      rw [hB, mem_ofPred_eq] at hx'
-      exact hx'.2 hx.2
-    · intro x hx
-      have hxK : x ∉ K := connectedComponentIn_subset _ _ hx
-      by_cases hlog : HasContinuousLogOn (fun z => (z - a) / (z - x)) K
-      · exact Or.inl ⟨hxK, hlog⟩
-      · exact Or.inr ⟨hxK, hlog⟩
-    · refine ⟨a, mem_connectedComponentIn ha, ha, (hasContinuousLogOn_const one_ne_zero).congr ?_⟩
-      intro z hz
-      have : z - a ≠ 0 := sub_ne_zero.mpr fun hzeq => ha (hzeq ▸ hz)
-      simp [div_self this]
-  exact (hsub hb).2
+    have h1 (z) (hz : z ∈ K) : ‖w - w'‖ < ‖z - w'‖ := by
+      linarith [hfar z hz, norm_sub_le_norm_sub_add_norm_sub z w' w, norm_sub_rev w w']
+    have h2 (z) (hz : z ∈ K) : ‖w' - w‖ < ‖z - w‖ := by linarith [hfar z hz]
+    exact ⟨⟨step w w' h1, step w' w h2⟩, step w' w h2, step w w' h1⟩
+  · have : z - a ≠ 0 := sub_ne_zero.mpr fun hzeq => ha (hzeq ▸ hz)
+    simp [div_self this]
 
 /-- **A bounded closed set with no continuous logarithm of a Borsuk map encloses one of the two
 points.** This is `TauCeti.hasContinuousLogOn_sub_div_sub` read through
@@ -443,6 +431,41 @@ theorem mem_filledHull_or_mem_filledHull_of_not_hasContinuousLogOn (hK : IsClose
     (by rw [Complex.rank_real_complex]; norm_num) hKb fun hb =>
       h (hasContinuousLogOn_sub_div_sub hK hb)
 
+/-! ## Uniform limits -/
+
+/-- **Continuous logarithms pass to uniform limits without zeros.** Let `F i` converge uniformly
+on a compact set `K` to a function `φ` without zeros on `K`. If `F i` has a continuous logarithm on
+`K` for infinitely many `i` (frequently along `l`), then so does `φ`: `φ` is continuous as a uniform
+limit of continuous functions, and for such `i` close enough to `φ`, the quotient `F i / φ` lies in
+the disc of radius one about `1`, where the principal logarithm is continuous. -/
+theorem HasContinuousLogOn.of_tendstoUniformlyOn {ι : Type*} {l : Filter ι} {K : Set X}
+    {F : ι → X → ℂ} {φ : X → ℂ} (hK : IsCompact K) (hφ₀ : ∀ x ∈ K, φ x ≠ 0)
+    (hF : TendstoUniformlyOn F φ l K) (hlog : ∃ᶠ i in l, HasContinuousLogOn (F i) K) :
+    HasContinuousLogOn φ K := by
+  rcases K.eq_empty_or_nonempty with rfl | hne
+  · exact hasContinuousLogOn_empty
+  have hφ : ContinuousOn φ K := hF.continuousOn (hlog.mono fun _ h ↦ h.continuousOn)
+  obtain ⟨x₀, hx₀, hmin⟩ := hK.exists_isMinOn hne hφ.norm
+  have hδ : 0 < ‖φ x₀‖ := norm_pos_iff.2 (hφ₀ x₀ hx₀)
+  obtain ⟨i, hi, hlogi⟩ := ((Metric.tendstoUniformlyOn_iff.1 hF _ hδ).and_frequently hlog).exists
+  have hq : HasContinuousLogOn (fun x ↦ F i x / φ x) K := by
+    refine hasContinuousLogOn_of_mapsTo_slitPlane (hlogi.continuousOn.div hφ hφ₀) fun x hx ↦ ?_
+    refine div_mem_slitPlane_of_norm_sub_lt_add ?_
+    rw [← dist_eq_norm]
+    exact (hi x hx).trans_le ((hmin hx).trans (le_add_of_nonneg_right (norm_nonneg _)))
+  exact (hlogi.div hq).congr fun x hx ↦ div_div_cancel₀ (hlogi.ne_zero hx)
+
 end TauCeti
+
+/-- **A function without zeros on an open simply connected set has a continuous logarithm.** This
+is Mathlib's `Complex.exists_continuousOn_eqOn_exp_comp`, phrased through
+`TauCeti.HasContinuousLogOn`. -/
+theorem IsSimplyConnected.hasContinuousLogOn {X : Type*} [TopologicalSpace X]
+    [LocallyPathConnectedSpace X] {U : Set X} (hUc : IsSimplyConnected U) (hUo : IsOpen U)
+    {g : X → ℂ} (hg : ContinuousOn g U) (hg₀ : ∀ x ∈ U, g x ≠ 0) :
+    TauCeti.HasContinuousLogOn g U := by
+  obtain ⟨h, hc, he⟩ := Complex.exists_continuousOn_eqOn_exp_comp hUc hUo hg
+    fun ⟨x, hx, hx0⟩ ↦ hg₀ x hx hx0
+  exact TauCeti.hasContinuousLogOn_iff.2 ⟨h, hc, fun x hx ↦ he hx⟩
 
 end

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Ring.InfiniteSum
 public import TauCeti.RingTheory.PowerSeries.Entire.Basic
 public import TauCeti.RingTheory.PowerSeries.EvalAt
+import TauCeti.RingTheory.PowerSeries.Trunc
 
 /-!
 # Evaluation of entire power series
@@ -111,6 +112,12 @@ theorem IsEntire.hasSum_evalAt [CompleteSpace A] (hf : f.IsEntire) (b : A) :
   rw [evalAt_def]
   exact (hf.summable_smul_pow b).hasSum
 
+/-- The truncations of an entire series `f`, evaluated at any `b` in a complete seminormed algebra,
+converge to `f(b)`. -/
+theorem IsEntire.tendsto_aeval_trunc [CompleteSpace A] (hf : f.IsEntire) (b : A) :
+    Tendsto (fun n ↦ Polynomial.aeval b (trunc n f)) atTop (𝓝 (f.evalAt b)) :=
+  (hf.hasSum_evalAt b).tendsto_sum_nat.congr fun n ↦ (aeval_trunc n f b).symm
+
 /-- Evaluation of entire series commutes with continuous algebra homomorphisms:
 `ψ (f(b)) = f(ψ b)`. -/
 theorem IsEntire.map_evalAt [CompleteSpace A] {B F : Type*} [Semiring B] [Algebra R B]
@@ -138,21 +145,14 @@ theorem IsEntire.evalAt_sub (hf : f.IsEntire) (hg : g.IsEntire) (b : A) :
 
 /-- Evaluation commutes with scalar multiplication of entire series. -/
 theorem IsEntire.evalAt_smul (hf : f.IsEntire) (a : R) (b : A) :
-    (a • f).evalAt b = a • f.evalAt b := by
-  rw [evalAt_def]
-  exact HasSum.tsum_eq (by simpa [mul_smul] using (hf.hasSum_evalAt b).const_smul a)
+    (a • f).evalAt b = a • f.evalAt b :=
+  evalAt_smul_of_summable (hf.hasSum_evalAt b).summable a
 
 /-- Evaluation commutes with finite sums of entire series. -/
 theorem IsEntire.evalAt_sum {ι : Type*} (s : Finset ι) {f : ι → R⟦X⟧}
     (hf : ∀ i ∈ s, (f i).IsEntire) (b : A) :
-    (∑ i ∈ s, f i).evalAt b = ∑ i ∈ s, (f i).evalAt b := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert i s hi ih =>
-    rw [Finset.sum_insert hi, Finset.sum_insert hi,
-      (hf i (by simp)).evalAt_add (IsEntire.sum fun j hj ↦ hf j (by simp [hj])),
-      ih fun j hj ↦ hf j (by simp [hj])]
+    (∑ i ∈ s, f i).evalAt b = ∑ i ∈ s, (f i).evalAt b :=
+  evalAt_sum_of_summable_norm s fun i hi ↦ (hf i hi).summable_norm_smul_pow b
 
 /-- Evaluation is multiplicative on entire series: this is the Cauchy product formula for the
 absolutely convergent series `∑ aₙ • bⁿ` and `∑ cₙ • bⁿ`. -/
@@ -166,9 +166,11 @@ series to a complete normed algebra. -/
 noncomputable def IsEntire.evalAtHom (b : A) : IsEntire.subring R →+* A where
   toFun f := (f : R⟦X⟧).evalAt b
   map_one' := evalAt_one b
-  map_mul' f g := (IsEntire.mem_subring.mp f.2).evalAt_mul (IsEntire.mem_subring.mp g.2) b
+  map_mul' f g := (IsEntire.mem_subring.mp f.property).evalAt_mul
+      (IsEntire.mem_subring.mp g.property) b
   map_zero' := evalAt_zero b
-  map_add' f g := (IsEntire.mem_subring.mp f.2).evalAt_add (IsEntire.mem_subring.mp g.2) b
+  map_add' f g := (IsEntire.mem_subring.mp f.property).evalAt_add
+      (IsEntire.mem_subring.mp g.property) b
 
 /-- The evaluation homomorphism at `b` sends an entire series `f` to `f(b)`. -/
 @[simp]

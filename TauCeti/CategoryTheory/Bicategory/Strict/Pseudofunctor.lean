@@ -45,6 +45,7 @@ variable {B₀ : Type*} [Bicategory B₀] [Strict B₀] {C : Type*} [Bicategory 
 /-- For a commutative square whose top and bottom edges are identities, the square isomorphism
 `F t ≫ F u ≅ F u ≫ F b` is the composite of the unit comparisons of the top and bottom edges with
 the unitors. -/
+@[to_app]
 lemma isoMapOfCommSq_hom_whiskerLeft_mapId' {X Y : B₀} {t : X ⟶ X} {u : X ⟶ Y} {b : Y ⟶ Y}
     (sq : CommSq t u u b) (ht : t = 𝟙 X) (hb : b = 𝟙 Y) :
     (F.isoMapOfCommSq sq).hom ≫ F.map u ◁ (F.mapId' b hb).hom =
@@ -56,6 +57,7 @@ lemma isoMapOfCommSq_hom_whiskerLeft_mapId' {X Y : B₀} {t : X ⟶ X} {u : X �
 /-- Horizontal pasting: the square isomorphism of the composite of two horizontally adjacent
 commutative squares is the pasting of their square isomorphisms, up to the composition
 comparisons of the top edges `t₁ ≫ t₂ = t` and the bottom edges `b₁ ≫ b₂ = b`. -/
+@[to_app]
 lemma isoMapOfCommSq_hom_whiskerLeft_mapComp' {X₁ Y₁ Z₁ X₂ Y₂ Z₂ : B₀}
     {t₁ : X₁ ⟶ Y₁} {t₂ : Y₁ ⟶ Z₁} {t : X₁ ⟶ Z₁} {l : X₁ ⟶ X₂} {m : Y₁ ⟶ Y₂} {r : Z₁ ⟶ Z₂}
     {b₁ : X₂ ⟶ Y₂} {b₂ : Y₂ ⟶ Z₂} {b : X₂ ⟶ Z₂}
@@ -89,6 +91,7 @@ lemma isoMapOfCommSq_hom_whiskerLeft_mapComp' {X₁ Y₁ Z₁ X₂ Y₂ Z₂ : B
 /-- For a commutative square whose left and right edges are identities, the square isomorphism
 `F t ≫ F r ≅ F l ≫ F t` is the composite of the unit comparisons of the left and right edges
 with the unitors. -/
+@[to_app]
 lemma isoMapOfCommSq_hom_whiskerRight_mapId' {X Y : B₀} {t : X ⟶ Y} {l : X ⟶ X} {r : Y ⟶ Y}
     (sq : CommSq t l r t) (hl : l = 𝟙 X) (hr : r = 𝟙 Y) :
     (F.isoMapOfCommSq sq).hom ≫ (F.mapId' l hl).hom ▷ F.map t =
@@ -100,6 +103,7 @@ lemma isoMapOfCommSq_hom_whiskerRight_mapId' {X Y : B₀} {t : X ⟶ Y} {l : X �
 /-- Vertical pasting: the square isomorphism of the composite of two vertically adjacent
 commutative squares is the pasting of their square isomorphisms, up to the composition
 comparisons of the left edges `l₁ ≫ l₂ = l` and the right edges `r₁ ≫ r₂ = r`. -/
+@[to_app]
 lemma isoMapOfCommSq_hom_whiskerRight_mapComp' {X₁ Y₁ X₂ Y₂ X₃ Y₃ : B₀}
     {t : X₁ ⟶ Y₁} {l₁ : X₁ ⟶ X₂} {r₁ : Y₁ ⟶ Y₂} {m : X₂ ⟶ Y₂} {l₂ : X₂ ⟶ X₃} {r₂ : Y₂ ⟶ Y₃}
     {b : X₃ ⟶ Y₃} {l : X₁ ⟶ X₃} {r : Y₁ ⟶ Y₃}

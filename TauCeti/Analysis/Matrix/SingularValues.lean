@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Basic
+public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
+
+import Mathlib.Analysis.InnerProductSpace.NormDet
 
 /-!
 # Singular values and two-sided unitary matrix orbits
@@ -14,10 +17,24 @@ public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Basi
 Rectangular matrices lie in the same two-sided unitary orbit exactly when their singular values
 agree. The singular values are Mathlib's `LinearMap.singularValues`, applied through
 `Matrix.toEuclideanLin`; no second enumeration is introduced.
+The estimate `Matrix.abs_sq_singularValues_sub_le` controls squared singular values by the
+operator-norm distance of the source Gram matrix from a scalar matrix.
+
+For a square matrix, the norm of the determinant is the product of the singular values,
+so the determinant is nonzero exactly when all singular values in the finite list are nonzero.
 
 `Matrix.exists_unitary_mul_diagonal_mul_unitary` reads the operator singular value decomposition
 in the standard orthonormal basis. The orbit characterization then identifies the diagonal
 entries as complete invariants, including for singular matrices and in dimension zero.
+
+For the special unitary group the determinant is a second invariant, and together with the
+singular values it is complete:
+`Matrix.exists_specialUnitary_mul_mul_specialUnitary_iff_singularValues_eq_and_det_eq`.
+The reason is that the two-sided stabilizer of a square matrix over a nonempty index type contains
+unitary pairs with arbitrary prescribed determinants whose product is one, and, for a singular
+matrix, with independently prescribed determinants
+(`Matrix.exists_unitary_mul_mul_unitary_eq_self`). Both come from rescaling one diagonal entry of
+the singular value decomposition.
 
 ## References
 
@@ -32,6 +49,20 @@ variable {𝕜 : Type*} [RCLike 𝕜] {n : ℕ}
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 variable {κ : Type*} [Fintype κ] [DecidableEq κ]
+
+/-- The norm of the determinant of a square matrix is the product of its singular values.
+This is the matrix form of `LinearMap.normDet_eq_prod_singularValues`. -/
+theorem norm_det_eq_prod_singularValues (A : Matrix ι ι 𝕜) :
+    ‖A.det‖ = ∏ i : Fin (Fintype.card ι), (toEuclideanLin A).singularValues i := by
+  rw [← LinearMap.det_toLpLin 2 A, ← LinearMap.normDet_eq_norm_det,
+    LinearMap.normDet_eq_prod_singularValues, finrank_euclideanSpace, Fin.prod_univ_eq_prod_range]
+
+/-- A square matrix has nonzero determinant exactly when all singular values indexed by
+`Fin (Fintype.card ι)` are nonzero. -/
+theorem det_ne_zero_iff_forall_singularValues_ne_zero (A : Matrix ι ι 𝕜) :
+    A.det ≠ 0 ↔ ∀ i : Fin (Fintype.card ι), (toEuclideanLin A).singularValues i ≠ 0 := by
+  rw [← norm_ne_zero_iff, A.norm_det_eq_prod_singularValues]
+  simp [Finset.prod_ne_zero_iff]
 
 /-- Left multiplication by a unitary matrix preserves every singular value. -/
 theorem singularValues_toEuclideanLin_unitary_mul
@@ -79,6 +110,22 @@ theorem exists_unitary_mul_diagonal_mul_unitary (A : Matrix (Fin n) (Fin n) 𝕜
     LinearMap.toMatrix_comp e.toBasis e.toBasis e.toBasis, LinearMap.toMatrix_toLin,
     mul_assoc] using
     congrArg (LinearMap.toMatrix e.toBasis e.toBasis) h
+
+/-- **The shape of the singular value decomposition, for any finite index type.** Every square
+matrix indexed by a finite type `ι` is `U * diagonal d * V` with `U` and `V` unitary. It is
+`exists_unitary_mul_diagonal_mul_unitary` transported along an enumeration of `ι`. -/
+theorem exists_unitary_mul_diagonal_mul_unitary_of_fintype (A : Matrix ι ι 𝕜) :
+    ∃ (d : ι → 𝕜) (U V : unitaryGroup ι 𝕜), A = (U : Matrix ι ι 𝕜) * diagonal d * V := by
+  let e := Fintype.equivFin ι
+  obtain ⟨d, U, V, hUV⟩ : ∃ (d : Fin (Fintype.card ι) → 𝕜)
+      (U V : unitaryGroup (Fin (Fintype.card ι)) 𝕜),
+      A.submatrix e.symm e.symm = (U : Matrix _ _ 𝕜) * diagonal d * (V : Matrix _ _ 𝕜) :=
+    ⟨_, exists_unitary_mul_diagonal_mul_unitary _⟩
+  refine ⟨d ∘ e, ⟨(U : Matrix _ _ 𝕜).submatrix e e, submatrix_equiv_mem_unitary.mpr U.property⟩,
+    ⟨(V : Matrix _ _ 𝕜).submatrix e e, submatrix_equiv_mem_unitary.mpr V.property⟩, ?_⟩
+  rw [← submatrix_diagonal_equiv, submatrix_mul_equiv, submatrix_mul_equiv, ← hUV,
+    submatrix_submatrix]
+  simp
 
 /-- In a two-sided unitary factorization with a nonnegative decreasing real diagonal,
 the diagonal entries are the singular values. -/
@@ -128,5 +175,150 @@ theorem exists_unitary_mul_mul_unitary_iff_singularValues_eq
       LinearMap.toMatrix_comp eκ.toBasis eι.toBasis eι.toBasis, LinearMap.toMatrix_toLin,
       Matrix.mul_assoc] using
       congrArg (LinearMap.toMatrix eκ.toBasis eι.toBasis) hUV.symm
+
+/-- The case `ι = Fin n` of `Matrix.exists_unitary_mul_mul_unitary_eq_self`, where the singular
+value decomposition is available. -/
+private theorem exists_unitary_mul_mul_unitary_eq_self_fin [NeZero n]
+    (A : Matrix (Fin n) (Fin n) 𝕜) {a b : 𝕜} (ha : a ∈ unitary 𝕜) (hb : b ∈ unitary 𝕜)
+    (hab : A.det = 0 ∨ a * b = 1) :
+    ∃ X Y : unitaryGroup (Fin n) 𝕜, (X : Matrix (Fin n) (Fin n) 𝕜).det = a ∧
+      (Y : Matrix (Fin n) (Fin n) 𝕜).det = b ∧
+      (X : Matrix (Fin n) (Fin n) 𝕜) * A * Y = A := by
+  obtain ⟨P, Q, hA⟩ := exists_unitary_mul_diagonal_mul_unitary A
+  set σ : Fin n → 𝕜 := fun i ↦ ((toEuclideanLin A).singularValues i : 𝕜)
+  -- Rescaling the `i`-th row by `a` and the `i`-th column by `b` fixes `diagonal σ`.
+  obtain ⟨i, hi⟩ : ∃ i, a * σ i * b = σ i := by
+    rcases hab with h | h
+    · have hdet : (P : Matrix (Fin n) (Fin n) 𝕜).det * (diagonal σ).det *
+          (Q : Matrix (Fin n) (Fin n) 𝕜).det = 0 := by
+        rw [← det_mul, ← det_mul, ← hA, h]
+      obtain ⟨i, -, hi⟩ := Finset.prod_eq_zero_iff.mp <| by
+        simpa [det_diagonal, (UnitaryGroup.det_isUnit P).ne_zero,
+          (UnitaryGroup.det_isUnit Q).ne_zero] using hdet
+      exact ⟨i, by rw [hi, mul_zero, zero_mul]⟩
+    · exact ⟨0, by rw [mul_right_comm, h, one_mul]⟩
+  let D₁ : unitaryGroup (Fin n) 𝕜 := ⟨_, (diagonal_update_one_mem_unitary_iff (i := i)).mpr ha⟩
+  let D₂ : unitaryGroup (Fin n) 𝕜 := ⟨_, (diagonal_update_one_mem_unitary_iff (i := i)).mpr hb⟩
+  have hD : (D₁ : Matrix (Fin n) (Fin n) 𝕜) * diagonal σ * D₂ = diagonal σ := by
+    simp only [D₁, D₂, diagonal_mul_diagonal]
+    congr 1
+    funext j
+    rcases eq_or_ne j i with rfl | h
+    · simpa using hi
+    · simp [Function.update_of_ne h]
+  -- Conjugation by a unitary matrix preserves the determinant.
+  refine ⟨P * D₁ * star P, star Q * D₂ * Q, ?_, ?_, ?_⟩
+  · rw [Submonoid.coe_mul, Submonoid.coe_mul, Unitary.coe_star,
+      det_conj_of_mul_eq_one (Unitary.mul_star_self_of_mem P.property)
+        (Unitary.star_mul_self_of_mem P.property),
+      det_diagonal, Finset.prod_update_of_mem (Finset.mem_univ i)]
+    simp
+  · rw [Submonoid.coe_mul, Submonoid.coe_mul, Unitary.coe_star,
+      det_conj_of_mul_eq_one (Unitary.star_mul_self_of_mem Q.property)
+        (Unitary.mul_star_self_of_mem Q.property),
+      det_diagonal, Finset.prod_update_of_mem (Finset.mem_univ i)]
+    simp
+  · simp only [Submonoid.coe_mul]
+    calc (P : Matrix (Fin n) (Fin n) 𝕜) * D₁ * ↑(star P) * A * (↑(star Q) * D₂ * Q)
+        = P * D₁ * ↑(star P * P) * diagonal σ * ↑(Q * star Q) * D₂ * Q := by
+          rw [hA]; simp only [Submonoid.coe_mul, Matrix.mul_assoc]
+      _ = P * (D₁ * diagonal σ * D₂) * Q := by
+          rw [Unitary.star_mul_self, Unitary.mul_star_self, Submonoid.coe_one]
+          simp only [Matrix.mul_one, Matrix.mul_assoc]
+      _ = A := by rw [hD, hA]
+
+/-- The two-sided stabilizer of a square matrix over a nonempty index type contains pairs of
+unitary matrices with any prescribed unitary determinants `a` and `b` such that `a * b = 1`. If
+the matrix is singular, `a` and `b` are arbitrary. -/
+theorem exists_unitary_mul_mul_unitary_eq_self [Nonempty ι] (A : Matrix ι ι 𝕜) {a b : 𝕜}
+    (ha : a ∈ unitary 𝕜) (hb : b ∈ unitary 𝕜) (hab : A.det = 0 ∨ a * b = 1) :
+    ∃ X Y : unitaryGroup ι 𝕜, (X : Matrix ι ι 𝕜).det = a ∧ (Y : Matrix ι ι 𝕜).det = b ∧
+      (X : Matrix ι ι 𝕜) * A * Y = A := by
+  -- Transport the case of `Fin (Fintype.card ι)` along an enumeration of `ι`.
+  let e := Fintype.equivFin ι
+  have : NeZero (Fintype.card ι) := ⟨Fintype.card_ne_zero⟩
+  obtain ⟨X, Y, hX, hY, hXY⟩ := exists_unitary_mul_mul_unitary_eq_self_fin
+    (A.submatrix e.symm e.symm) ha hb (by rwa [det_submatrix_equiv_self])
+  refine ⟨⟨(X : Matrix _ _ 𝕜).submatrix e e, submatrix_equiv_mem_unitary.mpr X.property⟩,
+    ⟨(Y : Matrix _ _ 𝕜).submatrix e e, submatrix_equiv_mem_unitary.mpr Y.property⟩,
+    (det_submatrix_equiv_self e _).trans hX, (det_submatrix_equiv_self e _).trans hY, ?_⟩
+  have hA : (A.submatrix e.symm e.symm).submatrix e e = A := by simp
+  calc (X : Matrix _ _ 𝕜).submatrix e e * A * (Y : Matrix _ _ 𝕜).submatrix e e
+      = ((X : Matrix _ _ 𝕜) * A.submatrix e.symm e.symm * (Y : Matrix _ _ 𝕜)).submatrix e e := by
+        conv_lhs => rw [← hA]
+        rw [submatrix_mul_equiv, submatrix_mul_equiv]
+    _ = A := by rw [hXY, hA]
+
+/-- Two square matrices lie in the same two-sided special unitary orbit exactly when their
+singular values and their determinants agree. -/
+theorem exists_specialUnitary_mul_mul_specialUnitary_iff_singularValues_eq_and_det_eq
+    (A B : Matrix ι ι 𝕜) :
+    (∃ U V : specialUnitaryGroup ι 𝕜,
+      B = (U : Matrix ι ι 𝕜) * A * (V : Matrix ι ι 𝕜)) ↔
+      (toEuclideanLin A).singularValues = (toEuclideanLin B).singularValues ∧
+        A.det = B.det := by
+  constructor
+  · rintro ⟨U, V, rfl⟩
+    refine ⟨(exists_unitary_mul_mul_unitary_iff_singularValues_eq A _).mp
+      ⟨⟨U, U.property.1⟩, ⟨V, V.property.1⟩, rfl⟩, ?_⟩
+    rw [det_mul, det_mul, (mem_specialUnitaryGroup_iff.mp U.property).2,
+      (mem_specialUnitaryGroup_iff.mp V.property).2, one_mul, mul_one]
+  · rintro ⟨hσ, hdet⟩
+    obtain ⟨U, V, hUV⟩ := (exists_unitary_mul_mul_unitary_iff_singularValues_eq A B).mpr hσ
+    have hU := det_of_mem_unitary U.property
+    have hV := det_of_mem_unitary V.property
+    cases isEmpty_or_nonempty ι
+    · exact ⟨⟨U, mem_specialUnitaryGroup_iff.mpr ⟨U.property, det_isEmpty⟩⟩,
+        ⟨V, mem_specialUnitaryGroup_iff.mpr ⟨V.property, det_isEmpty⟩⟩, hUV⟩
+    -- Correct the determinants of `U` and `V` by an element of the stabilizer of `A`.
+    obtain ⟨X, Y, hX, hY, hXY⟩ := exists_unitary_mul_mul_unitary_eq_self A
+      (Unitary.star_mem hU) (Unitary.star_mem hV) <| by
+        refine or_iff_not_imp_left.mpr fun h ↦ ?_
+        have : (U : Matrix ι ι 𝕜).det * (V : Matrix ι ι 𝕜).det = 1 := by
+          have hB := congrArg det hUV
+          rw [det_mul, det_mul, ← hdet] at hB
+          apply mul_left_cancel₀ h
+          linear_combination -hB
+        rw [← star_mul', this, star_one]
+    refine ⟨⟨U * X, mem_specialUnitaryGroup_iff.mpr ⟨(U * X).property, ?_⟩⟩,
+      ⟨Y * V, mem_specialUnitaryGroup_iff.mpr ⟨(Y * V).property, ?_⟩⟩, ?_⟩
+    · rw [det_mul, hX, Unitary.mul_star_self_of_mem hU]
+    · rw [det_mul, hY, Unitary.star_mul_self_of_mem hV]
+    · conv_lhs => rw [hUV, ← hXY]
+      simp only [Matrix.mul_assoc]
+
+end Matrix
+
+namespace Matrix
+
+open scoped Matrix.Norms.L2Operator
+
+/-- The squared singular values stay within the operator-norm distance of the source Gram
+matrix from a scalar matrix. Only source indices are included, so this applies to rectangular
+matrices without interpreting the infinite zero tail as additional singular values. -/
+theorem abs_sq_singularValues_sub_le {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m] [Fintype n]
+    [DecidableEq n] (A : Matrix m n 𝕜) (a : ℝ) (i : Fin (Fintype.card n)) :
+    |(toEuclideanLin A).singularValues i ^ 2 - a| ≤ ‖Aᴴ * A - a • 1‖ := by
+  classical
+  let T := toEuclideanLin A
+  let j : Fin (Module.finrank 𝕜 (EuclideanSpace 𝕜 n)) :=
+    ⟨i, by simpa only [finrank_euclideanSpace] using i.isLt⟩
+  let v := T.rightSingularBasis j
+  have hv : ‖v‖ = 1 := T.rightSingularBasis.norm_eq_one j
+  have hD : toEuclideanLin (Aᴴ * A - a • 1) =
+      (LinearMap.adjoint T ∘ₗ T) - a • LinearMap.id := by
+    rw [map_sub, LinearMapClass.map_smul_of_tower,
+      ← toEuclideanLin_conjTranspose_eq_adjoint A]
+    simp only [T, toEuclideanLin, toLpLin_mul_same, toLpLin_one]
+  have hDv : toEuclideanLin (Aᴴ * A - a • 1) v =
+      (((T.singularValues i ^ 2 - a : ℝ) : 𝕜)) • v := by
+    rw [hD, LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.id_apply]
+    have hTv : (LinearMap.adjoint T ∘ₗ T) v = ((T.singularValues i ^ 2 : ℝ) : 𝕜) • v :=
+      T.adjoint_comp_self_rightSingularBasis j
+    rw [hTv]
+    simp [sub_smul]
+  have hb : ‖toEuclideanLin (Aᴴ * A - a • 1) v‖ ≤ ‖Aᴴ * A - a • 1‖ * ‖v‖ :=
+    l2_opNorm_mulVec (Aᴴ * A - a • 1) v
+  simpa only [hDv, norm_smul, RCLike.norm_ofReal, hv, mul_one] using hb
 
 end Matrix

@@ -16,8 +16,9 @@ import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 # Consequences of Dedekind's independence of characters
 
 Distinct monoid homomorphisms from a monoid `G` into a domain `M` are linearly independent over
-`M`; that is Dedekind's theorem, Mathlib's `linearIndependent_monoidHom`. This file records
-three consequences of it.
+`M`; that is Dedekind's theorem, Mathlib's `linearIndependent_monoidHom`. Applied to the maps
+`n ↦ a ^ n` from `Multiplicative ℕ`, it gives linear independence of geometric sequences with
+distinct bases. This file also records three consequences for counting and comparing homomorphisms.
 
 The first is a count. When `G` is finite, the homomorphisms are linearly independent vectors of
 the `M`-module `G → M` of rank `#G`, so there are only finitely many of them, and at most `#G`.
@@ -41,8 +42,12 @@ sum. This is what makes the trace of a character over its Galois orbit determine
 
 ## Main results
 
-* `TauCeti.finite_monoidHom` and `TauCeti.natCard_monoidHom_le`: a finite monoid `G` has finitely
-  many homomorphisms into a domain `M`, and at most `#G` of them.
+* `TauCeti.linearIndependent_geometric`: geometric sequences with distinct bases are linearly
+  independent, including when one base is zero.
+* `TauCeti.finite_monoidHom`, `TauCeti.natCard_monoidHom_le`, and
+  `TauCeti.bijective_of_injective_to_monoidHom`: a finite monoid `G` has finitely many
+  homomorphisms into a domain `M`, at most `#G` of them, and any injective map from `G` into
+  `G →* N` for a monoid `N` embedding multiplicatively into `M` is bijective.
 * `MonoidHom.eq_and_eq_or_eq_and_eq_of_add_eq_add`: from `a + b = c + d` pointwise, either
   `a = c` and `b = d`, or `a = d` and `b = c`.
 * `MonoidHom.finset_eq_of_forall_sum_apply_eq`: two finite sets of homomorphisms with the same
@@ -52,6 +57,20 @@ sum. This is what makes the trace of a character over its Galois orbit determine
 public section
 
 namespace TauCeti
+
+/-- Geometric sequences with distinct bases in an integral domain are linearly independent.
+The bases may include zero. -/
+theorem linearIndependent_geometric {R ι : Type*} [CommRing R] [IsDomain R] {a : ι → R}
+    (ha : Function.Injective a) : LinearIndependent R (fun i (n : ℕ) ↦ a i ^ n) := by
+  let reindex := LinearMap.funLeft R R (@Multiplicative.toAdd ℕ)
+  have heq : reindex ∘ (fun i (n : ℕ) ↦ a i ^ n) =
+      fun i (n : Multiplicative ℕ) ↦ powersHom R (a i) n := by
+    funext i n
+    simp only [reindex, Function.comp_apply, LinearMap.funLeft_apply, powersHom_apply]
+  apply LinearIndependent.of_comp reindex
+  rw [heq]
+  exact (linearIndependent_monoidHom (Multiplicative ℕ) R).comp
+    (fun i ↦ powersHom R (a i)) ((powersHom R).injective.comp ha)
 
 variable (G M : Type*) [MulOneClass G] [Finite G] [CommRing M] [IsDomain M]
 
@@ -67,6 +86,19 @@ theorem natCard_monoidHom_le : Nat.card (G →* M) ≤ Nat.card G := by
   have h := (linearIndependent_monoidHom G M).cardinalMk_le_finrank
   rw [Module.finrank_fintype_fun_eq_card, ← Nat.card_eq_fintype_card] at h
   rwa [← Nat.cast_le (α := Cardinal), Nat.cast_card]
+
+/-- Any injective map from a finite monoid `G` into `G →* N`, where `N` admits an injective
+monoid homomorphism into a domain `M`, is bijective (by Dedekind's bound
+`#(G →* N) ≤ #(G →* M) ≤ #G`). -/
+theorem bijective_of_injective_to_monoidHom {G N M : Type*} [MulOneClass G] [Finite G]
+    [MulOneClass N] [CommRing M] [IsDomain M] {ι : N →* M} (hι : Function.Injective ι)
+    {f : G → (G →* N)} (hf : Function.Injective f) :
+    Function.Bijective f := by
+  have hpost : Function.Injective (fun g : G →* N ↦ ι.comp g) :=
+    fun g₁ g₂ h ↦ MonoidHom.ext fun x ↦ hι (DFunLike.congr_fun h x)
+  have : Finite (G →* N) := .of_injective _ hpost
+  exact hf.bijective_of_nat_card_le
+    ((Nat.card_le_card_of_injective _ hpost).trans (natCard_monoidHom_le G M))
 
 end TauCeti
 

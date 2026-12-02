@@ -11,7 +11,9 @@ public import Mathlib.LinearAlgebra.LinearPMap
 public import TauCeti.Algebra.Lie.Weights.Span
 public import TauCeti.LinearAlgebra.RootSystem.Positive
 import TauCeti.Algebra.Lie.Basic
+import TauCeti.Algebra.Lie.Submodule.Finrank
 import TauCeti.Algebra.Lie.Weights.Basic
+import TauCeti.LinearAlgebra.Dimension.DirectSum
 
 /-!
 # The nilradicals and the Borel subalgebra of a positive system
@@ -55,14 +57,25 @@ function.
 * `TauCeti.mem_positiveNilradical_of_mem_rootSpace` and
   `TauCeti.mem_negativeNilradical_of_mem_rootSpace` say the nilradicals contain the root spaces
   they are built from.
+* `TauCeti.lie_mem_rootSpaceSpan`: the span of a set `S` of roots is stable under the bracket with
+  the span of the weight spaces at a set `T` of weights when the root spaces at the sums of
+  members of `T` and of `S` lie in the span of `S`.
+* `TauCeti.finrank_rootSpaceSpan`: the span of the root spaces of a set `S` of roots has
+  dimension `#S`.
+* `TauCeti.rootSpace_add_le_rootSpaceSpan_of_forall`: the root space at a nonzero sum `γ + δ` of
+  two roots lies in the span of the root spaces of `S` when every root equal to `γ + δ` is in `S`.
 * `TauCeti.neg_mem_posRoots_of_mem_negRoots` and `TauCeti.neg_mem_negRoots_of_mem_posRoots` say
   that negation exchanges negative and positive roots.
+* `TauCeti.killingForm_eq_zero_of_mem_posRoots`: positive root spaces are Killing-orthogonal.
 * `TauCeti.exists_nat_root_apply_of_mem_posRoots` and
   `TauCeti.exists_nat_root_apply_eq_neg_of_mem_negRoots`: an element of `H` on which every simple
   root takes a natural value takes a natural value on every positive root, and the negative of a
   natural value on every negative root.
 * `TauCeti.sum_root_eq_sum_posRootsFinset` splits a sum over all roots into its positive-root
   terms and their negatives.
+* `TauCeti.inv_four_smul_sum_weight_eq_inv_two_smul_sum_posRoots` regroups `(1 / 4)` times a sum
+  over all weights of `chi h • c chi`, for an odd function `c` of the weight, as `(1 / 2)` times
+  the sum over the positive roots.
 * `TauCeti.borelSubalgebra_eq_sup`: the Borel subalgebra is the join `H ⊔ n⁺`.
 * `TauCeti.le_borelSubalgebra` and `TauCeti.positiveNilradical_le_borelSubalgebra` are the two
   inclusions `H ≤ 𝔟` and `n⁺ ≤ 𝔟`.
@@ -112,11 +125,12 @@ open LieAlgebra LieModule Module
 
 universe u v
 
-variable {K : Type u} {L : Type v} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L]
-  [IsKilling K L] [FiniteDimensional K L]
-  (H : LieSubalgebra K L) [H.IsCartanSubalgebra] [IsTriangularizable K H L]
-
 /-! ### Spans of root spaces -/
+
+section RootSpaceSpan
+
+variable {K : Type u} {L : Type v} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L]
+  [FiniteDimensional K L] (H : LieSubalgebra K L) [H.IsCartanSubalgebra]
 
 /-- The `H`-submodule of `L` spanned by the root spaces indexed by a set `S` of roots: the weight
 spaces of `L` itself at the weights the members of `S` name. -/
@@ -125,28 +139,24 @@ def rootSpaceSpan (S : Set H.root) : LieSubmodule K H L :=
 
 variable {H}
 
-omit [IsKilling K L] [IsTriangularizable K H L] in
 /-- A root space indexed by a member of `S` lies in the span of `S`. -/
 theorem rootSpace_le_rootSpaceSpan {S : Set H.root} {α : H.root} (hα : α ∈ S) :
     rootSpace H (α : H → K) ≤ rootSpaceSpan H S :=
   genWeightSpace_le_genWeightSpaceSpan (Set.mem_image_of_mem _ hα)
 
-omit [IsKilling K L] [IsTriangularizable K H L] in
 /-- The span of the root spaces indexed by `S`, written as the supremum of those root spaces. -/
 theorem rootSpaceSpan_eq_iSup (S : Set H.root) :
     rootSpaceSpan H S = ⨆ α : S, rootSpace H ((α : H.root) : H → K) := by
   refine le_antisymm (genWeightSpaceSpan_le_iff.mpr ?_) (iSup_le fun α => ?_)
   · rintro _ ⟨α, hα, rfl⟩
     exact le_iSup (fun β : S => rootSpace H ((β : H.root) : H → K)) ⟨α, hα⟩
-  · exact rootSpace_le_rootSpaceSpan α.2
+  · exact rootSpace_le_rootSpaceSpan α.property
 
-omit [IsKilling K L] [IsTriangularizable K H L] in
 /-- Spans of root spaces are monotone in the indexing set. -/
 theorem rootSpaceSpan_mono {S T : Set H.root} (h : S ⊆ T) :
     rootSpaceSpan H S ≤ rootSpaceSpan H T :=
   genWeightSpaceSpan_mono (Set.image_mono h)
 
-omit [IsKilling K L] [IsTriangularizable K H L] in
 /-- The span of the root spaces indexed by `S` is contained in an `H`-submodule exactly when each
 of the root spaces it is spanned by is. -/
 theorem rootSpaceSpan_le_iff {S : Set H.root} {N : LieSubmodule K H L} :
@@ -154,22 +164,31 @@ theorem rootSpaceSpan_le_iff {S : Set H.root} {N : LieSubmodule K H L} :
   ⟨fun h _ hα => (rootSpace_le_rootSpaceSpan hα).trans h,
     fun h => genWeightSpaceSpan_le_iff.mpr (by rintro _ ⟨α, hα, rfl⟩; exact h α hα)⟩
 
-omit [IsKilling K L] [IsTriangularizable K H L] in
-/-- The span of the root spaces indexed by `S` is closed under the bracket as soon as the root
-space of the sum of any two members of `S` lies back inside it. -/
-theorem lie_mem_rootSpaceSpan {S : Set H.root}
-    (hS : ∀ α ∈ S, ∀ β ∈ S,
-      rootSpace H ((α : H → K) + (β : H → K)) ≤ rootSpaceSpan H S)
-    {x y : L} (hx : x ∈ rootSpaceSpan H S) (hy : y ∈ rootSpaceSpan H S) :
+/-- The span of the root spaces indexed by `S` is stable under the bracket with the span of the
+weight spaces at a set `T` of weights, as soon as the root space at the sum of any member of `T`
+and any member of `S` lies back inside it. Taking for `T` the weights of `S` itself, the span of
+`S` is closed under the bracket. -/
+theorem lie_mem_rootSpaceSpan {T : Set (H → K)} {S : Set H.root}
+    (hS : ∀ χ ∈ T, ∀ β ∈ S, rootSpace H (χ + (β : H → K)) ≤ rootSpaceSpan H S)
+    {x y : L} (hx : x ∈ genWeightSpaceSpan H L T) (hy : y ∈ rootSpaceSpan H S) :
     ⁅x, y⁆ ∈ rootSpaceSpan H S := by
-  rw [rootSpaceSpan_eq_iSup] at hx hy
+  rw [genWeightSpaceSpan_eq_iSup] at hx
+  rw [rootSpaceSpan_eq_iSup] at hy
   refine LieSubmodule.iSup_induction (motive := fun x => ⁅x, y⁆ ∈ rootSpaceSpan H S) _ hx
-    (fun α x hx => ?_) (by simp) (fun x z hx hz => by rw [add_lie]; exact add_mem hx hz)
+    (fun χ x hx => ?_) (by simp) (fun x z hx hz => by rw [add_lie]; exact add_mem hx hz)
   refine LieSubmodule.iSup_induction (motive := fun y => ⁅x, y⁆ ∈ rootSpaceSpan H S) _ hy
     (fun β y hy => ?_) (by simp) (fun y z hy hz => by rw [lie_add]; exact add_mem hy hz)
-  exact hS α α.2 β β.2 (lie_mem_genWeightSpace_of_mem_genWeightSpace hx hy)
+  exact hS χ χ.property β β.property (lie_mem_genWeightSpace_of_mem_genWeightSpace hx hy)
+
+end RootSpaceSpan
 
 /-! ### Special closed sets of roots -/
+
+section TriangularDecomposition
+
+variable {K : Type u} {L : Type v} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L]
+  [IsKilling K L] [FiniteDimensional K L]
+  {H : LieSubalgebra K L} [H.IsCartanSubalgebra] [IsTriangularizable K H L]
 
 variable (H) in
 /-- A set `S` of roots is **special closed** when it is *closed*, that is stable under those sums
@@ -186,32 +205,53 @@ structure IsSpecialClosedRootSet (S : Set H.root) : Prop where
   /-- No member of `S` has its negative in `S`. -/
   reflectionPerm_self_notMem : ∀ α ∈ S, (IsKilling.rootSystem H).reflectionPerm α α ∉ S
 
+variable (H) in
+/-- **The span of the root spaces of a set of roots has dimension the number of roots in it**,
+each root space being a line and distinct root spaces being independent. -/
+theorem finrank_rootSpaceSpan (S : Set H.root) : finrank K (rootSpaceSpan H S) = S.ncard := by
+  classical
+  have := Fintype.ofFinite S
+  have hind : iSupIndep fun α : S ↦ (rootSpace H ((α : H.root) : H → K)).toSubmodule :=
+    LieSubmodule.iSupIndep_toSubmodule.mpr <| (iSupIndep_genWeightSpace' K H L).comp
+      (f := fun α : S ↦ ((α : H.root) : Weight K H L))
+      (Subtype.val_injective.comp Subtype.val_injective)
+  rw [← LieSubmodule.finrank_toSubmodule, rootSpaceSpan_eq_iSup, LieSubmodule.iSup_toSubmodule,
+    finrank_iSup_eq_sum_finrank_of_iSupIndep hind]
+  calc _ = ∑ _α : S, 1 := Finset.sum_congr rfl fun α _ ↦ (LieSubmodule.finrank_toSubmodule _).trans
+        (IsKilling.finrank_rootSpace_eq_one ((α : H.root) : Weight K H L)
+          (H.isNonZero_coe_root α))
+    _ = S.ncard := by
+      rw [Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_one, ← Nat.card_coe_set_eq,
+        Nat.card_eq_fintype_card]
+
+/-- The root space at a sum `γ + δ` of two roots lies in the span of the root spaces of a set `S`
+of roots as soon as `γ + δ` is nonzero and every root equal to `γ + δ` lies in `S`. -/
+theorem rootSpace_add_le_rootSpaceSpan_of_forall {S : Set H.root} {γ δ : H.root}
+    (h0 : (IsKilling.rootSystem H).root γ + (IsKilling.rootSystem H).root δ ≠ 0)
+    (hS : ∀ k : H.root, (IsKilling.rootSystem H).root k =
+      (IsKilling.rootSystem H).root γ + (IsKilling.rootSystem H).root δ → k ∈ S) :
+    rootSpace H ((γ : H → K) + (δ : H → K)) ≤ rootSpaceSpan H S := by
+  rcases eq_or_ne (rootSpace H ((γ : H → K) + (δ : H → K))) ⊥ with h | h
+  · rw [h]; exact bot_le
+  -- the sum is a nonzero weight, hence a root `k`
+  have hne : (⟨(γ : H → K) + (δ : H → K), h⟩ : Weight K H L).IsNonZero := by
+    intro hzero
+    refine h0 (LinearMap.ext fun z ↦ ?_)
+    simpa [Weight.toLinear_apply] using congrFun hzero z
+  let k : H.root := ⟨⟨(γ : H → K) + (δ : H → K), h⟩, by simpa [LieSubalgebra.root] using hne⟩
+  have hk : (IsKilling.rootSystem H).root k =
+      (IsKilling.rootSystem H).root γ + (IsKilling.rootSystem H).root δ :=
+    LinearMap.ext fun z ↦ by simp [k, Weight.toLinear_apply]
+  exact rootSpace_le_rootSpaceSpan (α := k) (hS k hk)
+
 /-- The root space of the sum of two members of a special closed set of roots lies in the span of
 that set. -/
 theorem rootSpace_add_le_rootSpaceSpan {S : Set H.root} (hS : IsSpecialClosedRootSet H S)
     {α β : H.root} (hα : α ∈ S) (hβ : β ∈ S) :
-    rootSpace H ((α : H → K) + (β : H → K)) ≤ rootSpaceSpan H S := by
-  rcases eq_or_ne (rootSpace H ((α : H → K) + (β : H → K))) ⊥ with h | h
-  · rw [h]; exact bot_le
-  -- The sum is a weight; it is nonzero, since `α = -β` would put an opposite pair inside `S`.
-  have hne : (⟨(α : H → K) + (β : H → K), h⟩ : Weight K H L).IsNonZero := by
-    intro hzero
-    have hroot : (IsKilling.rootSystem H).root α = -(IsKilling.rootSystem H).root β := by
-      ext x
-      have hx := congrFun hzero x
-      simp only [Weight.coe_weight_mk, Pi.add_apply, Pi.zero_apply,
-        Weight.toLinear_apply] at hx
-      simp only [IsKilling.rootSystem_root_apply, LinearMap.neg_apply, Weight.toLinear_apply]
-      linear_combination hx
-    rw [RootPairing.root_eq_neg_iff] at hroot
-    exact hS.reflectionPerm_self_notMem β hβ (hroot ▸ hα)
-  set k : H.root := ⟨⟨(α : H → K) + (β : H → K), h⟩, by simpa [LieSubalgebra.root] using hne⟩
-    with hk_def
-  have hk : (IsKilling.rootSystem H).root k =
-      (IsKilling.rootSystem H).root α + (IsKilling.rootSystem H).root β := by
-    ext x
-    simp [hk_def]
-  exact rootSpace_le_rootSpaceSpan (S := S) (α := k) (hS.add_mem α hα β hβ k hk)
+    rootSpace H ((α : H → K) + (β : H → K)) ≤ rootSpaceSpan H S :=
+  -- the sum is nonzero, since `α = -β` would put an opposite pair inside `S`
+  rootSpace_add_le_rootSpaceSpan_of_forall (fun h => hS.reflectionPerm_self_notMem β hβ <|
+    (RootPairing.root_eq_neg_iff _).mp (eq_neg_of_add_eq_zero_left h) ▸ hα) (hS.add_mem α hα β hβ)
 
 variable (b : (IsKilling.rootSystem H).Base)
 
@@ -230,6 +270,21 @@ theorem neg_mem_negRoots_of_mem_posRoots {i : H.root}
   rw [← IsKilling.rootSystem_reflectionPerm_self_eq_neg i]
   exact (reflectionPerm_self_mem_negRoots_iff_mem_posRoots
     (IsKilling.rootSystem H) b i).mpr hi
+
+variable {b} in
+/-- Positive root spaces are orthogonal for the Killing form, because the sum of two positive roots
+is nonzero. -/
+theorem killingForm_eq_zero_of_mem_posRoots {α β : H.root}
+    (hα : α ∈ posRoots (IsKilling.rootSystem H) b)
+    (hβ : β ∈ posRoots (IsKilling.rootSystem H) b) {x y : L}
+    (hx : x ∈ rootSpace H (α : H → K)) (hy : y ∈ rootSpace H (β : H → K)) :
+    killingForm K L x y = 0 := by
+  refine killingForm_apply_eq_zero_of_mem_rootSpace_of_add_ne_zero K L H hx hy fun h ↦ ?_
+  have hβα : β = -α := Subtype.ext <| by
+    rw [IsKilling.val_neg_root]
+    exact Weight.ext fun z ↦ eq_neg_of_add_eq_zero_right (congrFun h z)
+  exact Set.disjoint_left.mp (disjoint_posRoots_negRoots _ b) hβ
+    (hβα ▸ neg_mem_negRoots_of_mem_posRoots b hα)
 
 variable {b} in
 /-- **A dominant element takes natural values on the positive roots**, not only on the simple ones,
@@ -293,6 +348,58 @@ theorem sum_root_eq_sum_posRootsFinset {A : Type*} [AddCommMonoid A] (f : H.root
       fun hi ↦ by simpa using neg_mem_negRoots_of_mem_posRoots b hi⟩
   rw [← hunion, Finset.sum_union hdisj, hswap, Finset.sum_add_distrib]
 
+/-- Regrouping a weighted sum over all weights, for an odd function `c` of the weight, as a sum
+over the positive roots: the weights outside the roots contribute zero, and the terms at a root and
+its negative agree. -/
+theorem inv_four_smul_sum_weight_eq_inv_two_smul_sum_posRoots
+    {A : Type*} [AddCommGroup A] [Module K A] (c : Weight K H L → A)
+    (hcneg : ∀ chi : Weight K H L, c (-chi) = -c chi)
+    (h : H) :
+    (4 : K)⁻¹ • ∑ chi : Weight K H L, chi h • c chi =
+      (2 : K)⁻¹ • ∑ a ∈ posRootsFinset (IsKilling.rootSystem H) b,
+        ((a : Weight K H L) h • c (a : Weight K H L)) := by
+  classical
+  rw [← Finset.sum_sdiff (Finset.subset_univ H.root)]
+  have hzero : ∑ chi ∈ Finset.univ \ H.root, chi h • c chi = 0 := by
+    refine Finset.sum_eq_zero fun chi hchi ↦ ?_
+    have hz : chi.IsZero := not_not.mp (by simpa [LieSubalgebra.root] using
+      (Finset.mem_sdiff.mp hchi).2)
+    rw [hz.eq]
+    simp
+  rw [hzero, zero_add, ← Finset.sum_coe_sort H.root,
+    sum_root_eq_sum_posRootsFinset b]
+  have hpair : ∀ a : H.root,
+      ((a : Weight K H L) h • c a + ((-a : H.root) : Weight K H L) h •
+        c ((-a : H.root) : Weight K H L)) =
+        (2 : K) • ((a : Weight K H L) h • c a) := by
+    intro a
+    -- `val_neg_root` is the named interface exposing the definitional compatibility between
+    -- root-subtype negation and weight negation; evaluation compatibility follows from it.
+    have hneg_coe : ((-a : H.root) : Weight K H L) = -(a : Weight K H L) :=
+      IsKilling.val_neg_root
+    have hneg_apply : ((-a : H.root) : Weight K H L) h = -((a : Weight K H L) h) := by
+      exact congrArg (fun chi : Weight K H L ↦ chi h) hneg_coe
+    rw [hneg_apply, hneg_coe, hcneg]
+    simp only [smul_neg]
+    module
+  have hsum :
+      ∑ a ∈ posRootsFinset (IsKilling.rootSystem H) b,
+          ((a : Weight K H L) h • c (a : Weight K H L) +
+            ((-a : H.root) : Weight K H L) h •
+              c ((-a : H.root) : Weight K H L)) =
+        (2 : K) • ∑ a ∈ posRootsFinset (IsKilling.rootSystem H) b,
+          ((a : Weight K H L) h • c (a : Weight K H L)) := by
+    rw [Finset.sum_congr rfl fun a _ ↦ hpair a, ← Finset.smul_sum]
+  calc
+    _ = (4 : K)⁻¹ • ((2 : K) •
+        ∑ a ∈ posRootsFinset (IsKilling.rootSystem H) b,
+          ((a : Weight K H L) h • c (a : Weight K H L))) :=
+      congrArg ((4 : K)⁻¹ • ·) hsum
+    _ = _ := by
+      rw [smul_smul]
+      congr 1
+      norm_num
+
 /-- The positive roots are a special closed set of roots: heights add, and a positive root never
 has a positive negative. -/
 theorem isSpecialClosedRootSet_posRoots :
@@ -312,7 +419,8 @@ of `L`. -/
 def rootSpaceSubalgebra (S : Set H.root) (hS : IsSpecialClosedRootSet H S) : LieSubalgebra K L where
   __ := (rootSpaceSpan H S : Submodule K L)
   lie_mem' hx hy :=
-    lie_mem_rootSpaceSpan (fun _ hα _ hβ => rootSpace_add_le_rootSpaceSpan hS hα hβ) hx hy
+    lie_mem_rootSpaceSpan
+      (by rintro _ ⟨α, hα, rfl⟩ β hβ; exact rootSpace_add_le_rootSpaceSpan hS hα hβ) hx hy
 
 @[simp]
 theorem mem_rootSpaceSubalgebra {S : Set H.root} (hS : IsSpecialClosedRootSet H S) (x : L) :
@@ -334,7 +442,7 @@ theorem rootSpaceSubalgebra_le_iff {S : Set H.root} (hS : IsSpecialClosedRootSet
   refine ⟨fun h α hα _ hx => h (rootSpace_le_rootSpaceSpan hα hx), fun h => ?_⟩
   rw [← LieSubalgebra.toSubmodule_le_toSubmodule, rootSpaceSubalgebra_toSubmodule,
     rootSpaceSpan_eq_iSup, LieSubmodule.iSup_toSubmodule]
-  exact iSup_le fun α => h α α.2
+  exact iSup_le fun α => h α α.property
 
 /-! ### The nilradicals and the Borel subalgebra -/
 
@@ -551,7 +659,7 @@ theorem disjoint_negativeNilradical_borelSubalgebra :
   have hST : Disjoint S T := by
     rw [Set.disjoint_left]
     rintro _ ⟨α, hα, rfl⟩ (h0 | ⟨β, hβ, hβα⟩)
-    · exact (Finset.mem_filter.mp α.2).2 h0
+    · exact (Finset.mem_filter.mp α.property).2 h0
     · obtain rfl : β = α := Subtype.ext (DFunLike.coe_injective hβα)
       exact (not_mem_posRoots_iff_mem_negRoots _ b β).mpr hα hβ
   have hS : rootSpaceSpan H (negRoots (IsKilling.rootSystem H) b) ≤
@@ -575,37 +683,47 @@ theorem isCompl_negativeNilradical_borelSubalgebra :
   ⟨disjoint_negativeNilradical_borelSubalgebra H b,
     codisjoint_iff.mpr (negativeNilradical_sup_borelSubalgebra_eq_top H b)⟩
 
+end TriangularDecomposition
+
 /-! ### A basis of root vectors of the negative nilradical -/
 
 section NegativeNilradicalBasis
 
-variable {H}
+section RootVector
 
-omit [CharZero K] in
+variable {K : Type u} {L : Type v} [Field K] [LieRing L] [LieAlgebra K L]
+  [IsKilling K L] [FiniteDimensional K L]
+  {H : LieSubalgebra K L} [H.IsCartanSubalgebra] [IsTriangularizable K H L]
+
 /-- A nonzero vector of the root space `L_{-α}`, for a root `α`. -/
 private theorem exists_ne_zero_mem_rootSpace_neg (i : H.root) :
     ∃ x ∈ rootSpace H (-((i : Weight K H L) : H → K)), x ≠ 0 :=
-  Weight.exists_ne_zero (R := K) (L := H) (M := L) (-i).1
+  Weight.exists_ne_zero (R := K) (L := H) (M := L) (-i).val
 
 /-- The chosen root vector of weight `-α`, for a root `α`. -/
 private noncomputable def negRootVector (i : H.root) : L :=
   (exists_ne_zero_mem_rootSpace_neg i).choose
 
-omit [CharZero K] in
 private theorem negRootVector_mem_rootSpace (i : H.root) :
     negRootVector i ∈ rootSpace H (-((i : Weight K H L) : H → K)) :=
   (exists_ne_zero_mem_rootSpace_neg i).choose_spec.1
 
-omit [CharZero K] in
 private theorem negRootVector_ne_zero (i : H.root) : negRootVector i ≠ 0 :=
   (exists_ne_zero_mem_rootSpace_neg i).choose_spec.2
+
+end RootVector
+
+variable {K : Type u} {L : Type v} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L]
+  [IsKilling K L] [FiniteDimensional K L]
+  {H : LieSubalgebra K L} [H.IsCartanSubalgebra] [IsTriangularizable K H L]
+  (b : (IsKilling.rootSystem H).Base)
 
 /-- The root vector of weight `-α`, for a positive root `α`, as an element of the negative
 nilradical. -/
 private noncomputable def negRootVectorNilradical (i : posRoots (IsKilling.rootSystem H) b) :
     negativeNilradical H b :=
   ⟨negRootVector (i : H.root), mem_negativeNilradical_of_mem_rootSpace H b
-    (neg_mem_negRoots_of_mem_posRoots b i.2) (negRootVector_mem_rootSpace (i : H.root))⟩
+    (neg_mem_negRoots_of_mem_posRoots b i.property) (negRootVector_mem_rootSpace (i : H.root))⟩
 
 /-- The root vectors of weights `-α`, for `α` ranging over the positive roots, are linearly
 independent: they are nonzero vectors of independent root spaces. -/
@@ -630,7 +748,7 @@ private theorem rootSpace_le_span_negRootVector (i : H.root) :
   intro x hx
   have hone : finrank K (rootSpace H (-((i : Weight K H L) : H → K))) = 1 :=
     IsKilling.finrank_rootSpace_eq_one (-(i : Weight K H L))
-      (Weight.IsNonZero.neg (Finset.mem_filter.mp i.2).2)
+      (Weight.IsNonZero.neg (Finset.mem_filter.mp i.property).2)
   obtain ⟨c, hc⟩ := (finrank_eq_one_iff_of_ne_zero'
     (⟨negRootVector i, negRootVector_mem_rootSpace i⟩ :
       rootSpace H (-((i : Weight K H L) : H → K)))
@@ -652,7 +770,7 @@ private theorem span_range_negRootVectorNilradical :
         (negativeNilradical H b).toSubmodule.subtype := by
     rw [Submodule.map_span, ← Set.range_comp]
     refine iSup_le fun α ↦ ?_
-    have hα := neg_mem_posRoots_of_mem_negRoots b α.2
+    have hα := neg_mem_posRoots_of_mem_negRoots b α.property
     refine (le_of_eq ?_).trans ((rootSpace_le_span_negRootVector (-(α : H.root))).trans
       (Submodule.span_mono (Set.singleton_subset_iff.mpr ⟨⟨_, hα⟩, rfl⟩)))
     simp
@@ -688,6 +806,13 @@ end NegativeNilradicalBasis
 
 /-! ### The characters of the Borel subalgebra -/
 
+section BorelCharacter
+
+variable {K : Type u} {L : Type v} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L]
+  [IsKilling K L] [FiniteDimensional K L]
+  (H : LieSubalgebra K L) [H.IsCartanSubalgebra] [IsTriangularizable K H L]
+  (b : (IsKilling.rootSystem H).Base)
+
 /-- **The Cartan subalgebra meets the positive nilradical trivially**: `H` is the root space of
 the zero weight, and the root spaces are independent. -/
 theorem disjoint_cartan_positiveNilradical :
@@ -695,12 +820,12 @@ theorem disjoint_cartan_positiveNilradical :
   have h0 : (0 : H → K) ∉
       (fun α : H.root ↦ (α : H → K)) '' posRoots (IsKilling.rootSystem H) b := by
     rintro ⟨α, -, hα⟩
-    exact (Finset.mem_filter.mp α.2).2 hα
+    exact (Finset.mem_filter.mp α.property).2 hα
   have hdisj :
       Disjoint (rootSpace H 0) (rootSpaceSpan H (posRoots (IsKilling.rootSystem H) b)) := by
     refine ((iSupIndep_genWeightSpace K H L).disjoint_biSup h0).mono_right ?_
     rw [rootSpaceSpan_eq_iSup]
-    exact iSup_le fun α ↦ le_biSup (fun χ : H → K ↦ genWeightSpace L χ) ⟨α, α.2, rfl⟩
+    exact iSup_le fun α ↦ le_biSup (fun χ : H → K ↦ genWeightSpace L χ) ⟨α, α.property, rfl⟩
   rw [← LieSubmodule.disjoint_toSubmodule, rootSpace_zero_eq K L H, H.coe_toLieSubmodule] at hdisj
   exact hdisj.mono_right fun x hx ↦ (mem_positiveNilradical H b x).mp hx
 
@@ -730,11 +855,12 @@ noncomputable def borelCharacter : LieCharacter K (borelSubalgebra H b) where
   map_lie' {x y} := by
     rw [LieRing.of_associative_ring_bracket, mul_comm, sub_self]
     exact borelPMap_apply H b lam _ 0 ⟨⁅x, y⁆,
-      lie_mem_positiveNilradical_of_mem_borelSubalgebra_of_mem_borelSubalgebra H b x.2 y.2⟩
+      lie_mem_positiveNilradical_of_mem_borelSubalgebra_of_mem_borelSubalgebra H b x.property
+          y.property⟩
       (zero_add _) |>.trans (map_zero lam)
 
 private theorem borelCharacter_eq_borelPMap (x : borelSubalgebra H b) :
-    borelCharacter H b lam x = borelPMap H b lam ⟨x, x.2⟩ :=
+    borelCharacter H b lam x = borelPMap H b lam ⟨x, x.property⟩ :=
   (rfl)
 
 /-- The character of weight `lam` restricts to `lam` on the Cartan subalgebra. -/
@@ -750,5 +876,7 @@ theorem borelCharacter_apply_of_mem_positiveNilradical {x : borelSubalgebra H b}
     (hx : (x : L) ∈ positiveNilradical H b) : borelCharacter H b lam x = 0 := by
   rw [borelCharacter_eq_borelPMap]
   exact (borelPMap_apply H b lam _ 0 ⟨x, hx⟩ (zero_add _)).trans (map_zero lam)
+
+end BorelCharacter
 
 end TauCeti

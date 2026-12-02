@@ -18,16 +18,18 @@ be the Hopf ideal cutting out the subgroup scheme of `GLₙ` whose points are th
 matrices multiplicative for that product.
 
 The toral Kostant carrier is the smallest closed subgroup scheme of `GLₙ` containing the
-represented root subgroups and the represented weight torus, so it lies inside that subgroup
+represented root subgroups and the represented weight torus, so it lies inside this subgroup
 scheme as soon as its generators do. Since the defining ideal of the carrier is the largest Hopf
 ideal killed by the root-subgroup and weight-torus coordinate maps, the containment of Hopf
 ideals reduces to evaluating the defining relations on the generic matrix of each generating
-coordinate map — equivalently, to checking multiplicativity of the divided-power exponential
-matrices and of the weight-diagonal matrices over every commutative ring. On points this says
-that every matrix point of the carrier is multiplicative for the product.
+coordinate map — equivalently, to checking multiplicativity for the
+divided-power exponential matrices and the weight-diagonal matrices over every commutative ring.
+On points, the constant-multiplication containment says that every matrix point of the carrier is
+multiplicative for the product.
 
-Only the containment is proved. Nothing here asserts that the carrier exhausts the points of the
-constant-multiplication subgroup scheme, or that either group scheme is reductive or smooth.
+Only the containments are proved. Nothing here asserts that the carrier exhausts the points of the
+constant-multiplication subgroup scheme, or that any group scheme in sight is
+reductive or smooth.
 
 ## Main results
 
@@ -46,9 +48,9 @@ In the namespace `TauCeti.UniversalEnvelopingAlgebra`:
   generating the Chevalley group.
 * J. E. Humphreys, *Linear Algebraic Groups*, §§26--27.
 
-The reduction of a containment of Hopf ideals to the generating coordinate maps is the one
-carried out for a constant bilinear form in `TauCeti.SpStd`; the statements below package it once
-for an arbitrary constant multiplication and an arbitrary toral Kostant carrier.
+The statements below package the reduction of a containment of Hopf ideals to the generating
+coordinate maps once, for an arbitrary constant multiplication and an arbitrary
+toral Kostant carrier.
 -/
 
 public section
@@ -61,6 +63,48 @@ universe u v w
 
 -- Match tensor products to the `ℤ`-algebra structure used by scalar extension.
 attribute [local instance high] Algebra.toModule
+
+section TorusGenericMatrix
+
+variable {κ : Type} {V : Type} [AddCommGroup V] (M : AddSubgroup V)
+variable {n : ℕ} (b : Module.Basis (Fin n) ℤ M) (wt : Fin n → κ → ℤ)
+
+/-- The generic matrix of the represented weight-torus coordinate map is the weight-diagonal
+matrix at the universal point of the split torus. -/
+private theorem exists_map_genericMatrix_weightTorusCoordinateMap [Fintype κ] :
+    ∃ s : κ → ((DiagonalizableGroup.coordinateRing ℤ (SplitTorus.characterGroup κ)).obj)ˣ,
+      (GeneralLinear.genericMatrix ℤ n).map
+          (GeneralLinear.weightTorusCoordinateMap (R := ℤ) wt).hom.toAlgHom =
+        ((kostantTorusMatrix M b wt s :
+          Matrix.GeneralLinearGroup (Fin n)
+            (DiagonalizableGroup.coordinateRing ℤ (SplitTorus.characterGroup κ)).obj) :
+          Matrix (Fin n) (Fin n)
+            (DiagonalizableGroup.coordinateRing ℤ (SplitTorus.characterGroup κ)).obj) := by
+  let p : HopfAlgebra.points (R := ℤ)
+      (H := (DiagonalizableGroup.coordinateRing ℤ (SplitTorus.characterGroup κ)).obj)
+      (CommAlgCat.of ℤ
+        (DiagonalizableGroup.coordinateRing ℤ (SplitTorus.characterGroup κ)).obj) :=
+    toConv (AlgHom.id ℤ
+      (DiagonalizableGroup.coordinateRing ℤ (SplitTorus.characterGroup κ)).obj)
+  refine ⟨SplitTorus.pointsMulEquiv (R := ℤ) (σ := κ) p, ?_⟩
+  have hq : (CommHopfAlgCat.Hom.mapPointsFunctor
+        (GeneralLinear.weightTorusCoordinateMap (R := ℤ) wt)).app
+        (CommAlgCat.of ℤ
+          (DiagonalizableGroup.coordinateRing ℤ (SplitTorus.characterGroup κ)).obj) p =
+      toConv (GeneralLinear.weightTorusCoordinateMap (R := ℤ) wt).hom.toAlgHom := by
+    rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply]
+    exact congrArg toConv (AlgHom.ext fun x => rfl)
+  rw [GeneralLinear.map_genericMatrix_eq_coe_pointToGeneralLinear]
+  refine congrArg _ ?_
+  rw [← GeneralLinear.pointsMulEquiv_apply, ← hq,
+    GeneralLinear.mapPointsFunctor_weightTorusCoordinateMap_app,
+    GeneralLinear.pointsMulEquiv_diagonalTorusPoints, kostantTorusMatrix_apply]
+  refine congrArg _ ?_
+  funext i
+  rw [GeneralLinear.diagonalTorusCoordinates_pointsMap_weightCharacterMap wt
+    (CommAlgCat.of ℤ (DiagonalizableGroup.coordinateRing ℤ (SplitTorus.characterGroup κ)).obj) p i]
+
+end TorusGenericMatrix
 
 variable {L : Type u} [LieRing L] [LieAlgebra ℚ L]
 variable {I : Type w} {κ : Type} [Finite κ]
@@ -126,42 +170,6 @@ theorem preserves_of_mem_kostantToralPointsSubgroup
 
 
 section Generators
-
-omit [Module ℚ V] in
-/-- The generic matrix of the represented weight-torus coordinate map is the weight-diagonal
-matrix at the universal point of the split torus. -/
-private theorem exists_map_genericMatrix_weightTorusCoordinateMap [Fintype κ] :
-    ∃ s : κ → ((DiagonalizableGroup.coordinateRing ℤ (SplitTorus.characterGroup κ)).obj)ˣ,
-      (GeneralLinear.genericMatrix ℤ n).map
-          (GeneralLinear.weightTorusCoordinateMap (R := ℤ) wt).hom.toAlgHom =
-        ((kostantTorusMatrix M b wt s :
-          Matrix.GeneralLinearGroup (Fin n)
-            (DiagonalizableGroup.coordinateRing ℤ (SplitTorus.characterGroup κ)).obj) :
-          Matrix (Fin n) (Fin n)
-            (DiagonalizableGroup.coordinateRing ℤ (SplitTorus.characterGroup κ)).obj) := by
-  let p : HopfAlgebra.points (R := ℤ)
-      (H := (DiagonalizableGroup.coordinateRing ℤ (SplitTorus.characterGroup κ)).obj)
-      (CommAlgCat.of ℤ
-        (DiagonalizableGroup.coordinateRing ℤ (SplitTorus.characterGroup κ)).obj) :=
-    toConv (AlgHom.id ℤ
-      (DiagonalizableGroup.coordinateRing ℤ (SplitTorus.characterGroup κ)).obj)
-  refine ⟨SplitTorus.pointsMulEquiv (R := ℤ) (σ := κ) p, ?_⟩
-  have hq : (CommHopfAlgCat.Hom.mapPointsFunctor
-        (GeneralLinear.weightTorusCoordinateMap (R := ℤ) wt)).app
-        (CommAlgCat.of ℤ
-          (DiagonalizableGroup.coordinateRing ℤ (SplitTorus.characterGroup κ)).obj) p =
-      toConv (GeneralLinear.weightTorusCoordinateMap (R := ℤ) wt).hom.toAlgHom := by
-    rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply]
-    exact congrArg toConv (AlgHom.ext fun x => rfl)
-  rw [GeneralLinear.map_genericMatrix_eq_coe_pointToGeneralLinear]
-  refine congrArg _ ?_
-  rw [← GeneralLinear.pointsMulEquiv_apply, ← hq,
-    GeneralLinear.mapPointsFunctor_weightTorusCoordinateMap_app,
-    GeneralLinear.pointsMulEquiv_diagonalTorusPoints, kostantTorusMatrix_apply]
-  refine congrArg _ ?_
-  funext i
-  rw [GeneralLinear.diagonalTorusCoordinates_pointsMap_weightCharacterMap wt
-    (CommAlgCat.of ℤ (DiagonalizableGroup.coordinateRing ℤ (SplitTorus.characterGroup κ)).obj) p i]
 
 /-- **The toral Kostant carrier preserves a multiplication preserved by its generators.** If
 every represented root-subgroup matrix and every represented weight-torus matrix preserves the

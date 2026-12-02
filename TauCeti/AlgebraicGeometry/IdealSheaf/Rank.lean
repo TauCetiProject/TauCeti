@@ -6,7 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
+public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
+public import TauCeti.Algebra.BigOperators.Finprod
 public import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Rank
+public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
+public import TauCeti.AlgebraicGeometry.ResidueDegree
 
 /-!
 # Ranks of finite flat closed subschemes
@@ -22,8 +27,16 @@ image `V(J.comap ι_I)` of `V(J)` in `V(I)`. Both are the fibre product `V(I) ×
 same rank over the base (`Scheme.IdealSheafData.finrank_comap_subschemeι_comm`). For two curves on
 a surface, this is the symmetry of the length of their scheme-theoretic intersection.
 
+For a closed immersion `i : Z ⟶ Y` with `Z` finite over a field, its rank is the sum over `Y`
+of the lengths of `𝒪_{Y,y} ⧸ ker(i)_y` weighted by residue degrees. Points outside `Z` contribute
+zero. This formula requires no properness or dimension hypothesis on `Y`.
+
 ## Main results
 
+* `AlgebraicGeometry.Scheme.Hom.finrank_eq_finsum_of_isClosedImmersion`: the local-length
+  formula for a closed immersion finite over a field, with compatible residue degrees;
+* `AlgebraicGeometry.Scheme.Hom.finrank_comp_eq_finsum_of_isClosedImmersion`: the specialization
+  when the structure morphism factors through the ambient scheme;
 * `AlgebraicGeometry.Scheme.IdealSheafData.eq_of_le_of_finrank_eq`: comparable ideal sheaves
   cutting out finite flat schemes of the same rank are equal;
 * `AlgebraicGeometry.Scheme.IdealSheafData.finrank_comap_subschemeι_comm`: the rank of
@@ -77,5 +90,62 @@ theorem finrank_comap_subschemeι_comm {I J : X.IdealSheafData} (f : I.subscheme
     simp only [e, Category.assoc, comapIso_inv_subschemeι_assoc,
       pullbackSymmetry_hom_comp_fst_assoc, ← w, comapIso_hom_fst_assoc]
   rw [← he, Hom.finrank_comp_left_of_isIso]
+
+end AlgebraicGeometry.Scheme.IdealSheafData
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+universe u
+
+/-- The rank of a closed subscheme finite over a field is the sum over the ambient scheme of
+local quotient lengths times compatible residue degrees. Stalk ideals off the image are the unit
+ideal, so those points contribute zero. -/
+theorem finrank_eq_finsum_of_isClosedImmersion {K : Type u} [Field K] {Z Y S : Scheme.{u}}
+    (h : Z ⟶ Spec (.of K)) [IsFinite h] (i : Z ⟶ Y) [IsClosedImmersion i] (f : Y ⟶ S)
+    (hf : ∀ z, h.residueDegree z = f.residueDegree (i z)) (s : Spec (.of K)) :
+    h.finrank s = ∑ᶠ y : Y, f.residueDegree y *
+      (Module.length (Y.presheaf.stalk y) (Y.presheaf.stalk y ⧸ i.ker.stalkIdeal y)).toNat := by
+  rw [h.finrank_eq_finsum_residueDegree_mul_length s]
+  simp_rw [hf, i.length_stalk_of_isClosedImmersion]
+  apply TauCeti.finsum_comp_eq_of_injective i.isClosedEmbedding.injective
+    (fun y : Y ↦ f.residueDegree y *
+      (Module.length (Y.presheaf.stalk y) (Y.presheaf.stalk y ⧸ i.ker.stalkIdeal y)).toNat)
+  intro y hy
+  simp [i.stalkIdeal_ker_eq_top_of_notMem_range hy]
+
+/-- A closed subscheme finite over `K` has rank equal to the residue-degree-weighted sum of
+its local quotient lengths on the ambient `K`-scheme. -/
+theorem finrank_comp_eq_finsum_of_isClosedImmersion {K : Type u} [Field K] {Z Y : Scheme.{u}}
+    (i : Z ⟶ Y) [IsClosedImmersion i] (f : Y ⟶ Spec (.of K)) [IsFinite (i ≫ f)]
+    (s : Spec (.of K)) :
+    (i ≫ f).finrank s = ∑ᶠ y : Y, f.residueDegree y *
+      (Module.length (Y.presheaf.stalk y) (Y.presheaf.stalk y ⧸ i.ker.stalkIdeal y)).toNat := by
+  apply finrank_eq_finsum_of_isClosedImmersion (i ≫ f) i f _ s
+  intro z
+  rw [residueDegree_comp, residueDegree_eq_one_of_surjectiveOnStalks i z, mul_one]
+
+end AlgebraicGeometry.Scheme.Hom
+
+namespace AlgebraicGeometry.Scheme.IdealSheafData
+
+universe u
+
+/-- **Finitely many local lengths are nonzero.** For a closed subscheme of `X` finite over a field,
+the length of `𝒪_{X,x} ⧸ I_x` vanishes outside the finitely many points of the subscheme, so the
+local-length sums of `Scheme.Hom.finrank_comp_eq_finsum_of_isClosedImmersion` are finite sums. -/
+theorem finite_support_length_stalkIdeal {K : Type u} [Field K] {X : Scheme.{u}}
+    (I : X.IdealSheafData) (f : X ⟶ Spec (.of K)) [IsFinite (I.subschemeι ≫ f)] :
+    (Function.support fun x : X ↦
+      (Module.length (X.presheaf.stalk x) (X.presheaf.stalk x ⧸ I.stalkIdeal x)).toNat).Finite := by
+  have : Finite I.subscheme := by
+    have := (I.subschemeι ≫ f).finite_preimage (Set.toFinite (Set.univ : Set (Spec (.of K))))
+    rwa [Set.preimage_univ, Set.finite_univ_iff] at this
+  refine (Set.finite_range I.subschemeι).subset fun x hx ↦ ?_
+  by_contra h
+  have hx' : I.stalkIdeal x = ⊤ := by
+    by_contra h'
+    exact h (range_subschemeι I ▸ (I.mem_support_iff_stalkIdeal_ne_top x).mpr h')
+  apply hx
+  simp [hx']
 
 end AlgebraicGeometry.Scheme.IdealSheafData

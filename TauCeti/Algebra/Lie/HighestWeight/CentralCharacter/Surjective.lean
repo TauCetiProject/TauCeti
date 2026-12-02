@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.HighestWeight.ChevalleyRestriction
-public import TauCeti.Algebra.Lie.HighestWeight.CentralCharacter.LeadingTerm
+public import TauCeti.Algebra.Lie.HighestWeight.CentralCharacter.Injective
 
 /-!
 # Surjectivity of the Harish-Chandra projection
@@ -56,9 +56,9 @@ namespace TauCeti
 
 open LieAlgebra TauCeti.Algebra TauCeti.SymmetricAlgebra
 
-universe v
+universe u v
 
-variable {K : Type} {L : Type v} [Field K] [CharZero K] [IsAlgClosed K] [LieRing L]
+variable {K : Type u} {L : Type v} [Field K] [CharZero K] [IsAlgClosed K] [LieRing L]
   [LieAlgebra K L] [IsKilling K L] [FiniteDimensional K L]
   {H : LieSubalgebra K L} [H.IsCartanSubalgebra] (b : (IsKilling.rootSystem H).Base)
 
@@ -85,15 +85,8 @@ private theorem exists_mem_pbwFiltration_hcProjectionLinear_sub_mem_wordFiltrati
   let z : Subalgebra.center K (U L) :=
     ⟨_, UniversalEnvelopingAlgebra.pbwHomogeneousSymmetrization_mem_center K L n hn
       (p := ⟨p, hpn⟩) hp⟩
-  refine ⟨z, hz, ?_⟩
-  -- translation by `-ρ` changes `hcProjection b z` only in degree `< n`, and the leading term of
-  -- `hcProjection b z` is the restriction of `p`
-  have htrans := _root_.SymmetricAlgebra.translation_sub_self_mem_wordFiltrationPrevious
-    (-weylVector (IsKilling.rootSystem H) b) (hcProjection_mem_wordFiltration b (z := z) hz)
-  have hlead := hcProjection_sub_lieCartanRestriction_mem_wordFiltrationPrevious b hn ⟨p, hpn⟩
-    (z := z) rfl
-  rw [hcProjectionLinear_apply]
-  simpa only [sub_add_sub_cancel, AlgHom.toLinearMap_apply] using add_mem htrans hlead
+  exact ⟨z, hz, hcProjectionLinear_sub_lieCartanRestriction_mem_wordFiltrationPrevious b hn
+    ⟨p, hpn⟩ (z := z) rfl⟩
 
 /-- The induction behind `TauCeti.exists_mem_pbwFiltration_hcProjectionLinear_eq`, stated with the
 preceding filtration steps so that degree zero is the base case. -/
@@ -145,7 +138,7 @@ theorem range_hcProjectionLinear : (hcProjectionLinear b).range = linearInvarian
     fun q hq ↦ ?_
   -- every element of `S(H)` has finite degree
   obtain ⟨n, hn⟩ := exists_mem_wordFiltration_of_iSup_eq_top (_root_.SymmetricAlgebra.ι K H)
-    (by rw [iSup_wordFiltration_eq_adjoin, TauCeti.SymmetricAlgebra.adjoin_range_ι]; rfl) q
+    (by rw [iSup_wordFiltration_eq_adjoin, SymmetricAlgebra.adjoin_range_ι]; rfl) q
   obtain ⟨z, -, hz⟩ := exists_mem_pbwFiltration_hcProjectionLinear_eq b hq hn
   exact (AlgHom.mem_range _).2 ⟨z, hz⟩
 

@@ -25,6 +25,7 @@ directions are built separately from the universal properties of `DirectLimit.Al
 ## Main declarations
 
 * `TauCeti.DirectedSystem.algebraRTensor`: the directed system `B i ⊗[A] M`.
+* `TauCeti.rTensor_comp_eq_of_le`: an equality after base change persists at later stages.
 * `TauCeti.directLimitLeft`:
   `(colim B i) ⊗[A] M ≃ₐ[A] colim (B i ⊗[A] M)`, with `directLimitLeft_tmul_of`,
   `directLimitLeft_rTensor_of`, `directLimitLeft_symm_of` and the composite forms
@@ -55,9 +56,24 @@ instance DirectedSystem.algebraRTensor :
     | tmul b m => simp [DirectedSystem.map_map' f]
     | add x y hx hy => simp_all
 
-variable [IsDirectedOrder ι] [Nonempty ι]
-
 open _root_.Algebra.TensorProduct _root_.DirectLimit.Algebra TauCeti.DirectLimit.Algebra
+
+/-- Two algebra maps equalized by a tensor transition map remain equalized at every later
+stage of the directed system. -/
+theorem rTensor_comp_eq_of_le {X Y : Type*} [Semiring X] [Algebra A X]
+    [Semiring Y] [Algebra A Y] {i j l : ι} {hij : i ≤ j}
+    {g h : Y →ₐ[A] B i ⊗[A] X}
+    (heq : (rTensor X (f i j hij)).comp g = (rTensor X (f i j hij)).comp h)
+    (hjl : j ≤ l) :
+    (rTensor X (f i l (hij.trans hjl))).comp g =
+      (rTensor X (f i l (hij.trans hjl))).comp h := by
+  ext y
+  have hy := congrArg (rTensor X (f j l hjl)) (congr($heq y))
+  simp only [AlgHom.comp_apply] at hy ⊢
+  simpa only [DirectedSystem.map_map' (F := fun i ↦ B i ⊗[A] X)
+    (fun i j h ↦ rTensor (R := A) X (f i j h)) hij hjl] using hy
+
+variable [IsDirectedOrder ι] [Nonempty ι]
 
 /-- The map `colim (B i ⊗[A] M) → (colim B i) ⊗[A] M` induced by the base changes of the
 canonical maps `B i → colim B i`. -/
@@ -153,3 +169,50 @@ theorem directLimitLeft_symm_comp_of (i : ι) :
   AlgHom.ext (directLimitLeft_symm_of M i)
 
 end TauCeti
+
+namespace AlgEquiv
+
+/-- After tensoring a directed colimit, every element has a representative at a stage,
+and a stage element mapping to zero becomes zero at a later stage. -/
+theorem exists_rep_and_eventually_zero_tensorProduct
+    {S J R : Type*} [CommSemiring S] [Preorder J] [Nonempty J] [IsDirectedOrder J]
+    {T : J → Type*} [∀ j, Semiring (T j)] [∀ j, Algebra S (T j)]
+    {f : ∀ i j, i ≤ j → T i →ₐ[S] T j} [DirectedSystem T (f · · ·)]
+    [Semiring R] [Algebra S R] (e : DirectLimit T f ≃ₐ[S] R)
+    (M : Type*) [Semiring M] [Algebra S M] :
+    (∀ x : R ⊗[S] M, ∃ j, ∃ z : T j ⊗[S] M,
+      Algebra.TensorProduct.map (e.toAlgHom.comp (DirectLimit.Algebra.of T f j))
+        (AlgHom.id S M) z = x) ∧
+    (∀ j (z : T j ⊗[S] M),
+      Algebra.TensorProduct.map (e.toAlgHom.comp (DirectLimit.Algebra.of T f j))
+        (AlgHom.id S M) z = 0 →
+      ∃ k, ∃ h : j ≤ k, Algebra.TensorProduct.rTensor M (f j k h) z = 0) := by
+  let ft : ∀ i j : J, i ≤ j → T i ⊗[S] M →ₐ[S] T j ⊗[S] M :=
+    fun i j h ↦ Algebra.TensorProduct.rTensor M (f i j h)
+  let E : DirectLimit (fun j ↦ T j ⊗[S] M) ft ≃ₐ[S] R ⊗[S] M :=
+    (TauCeti.directLimitLeft f M).symm.trans (Algebra.TensorProduct.congr e (AlgEquiv.refl))
+  have e_of (j : J) (z : T j ⊗[S] M) :
+      E (DirectLimit.Algebra.of (fun j ↦ T j ⊗[S] M) ft j z) =
+        Algebra.TensorProduct.map (e.toAlgHom.comp (DirectLimit.Algebra.of T f j))
+          (AlgHom.id S M) z := by
+    dsimp only [E, AlgEquiv.trans_apply, ft]
+    rw [TauCeti.directLimitLeft_symm_of, Algebra.TensorProduct.congr_apply]
+    exact congrArg (fun g : T j ⊗[S] M →ₐ[S] R ⊗[S] M ↦ g z)
+      (Algebra.TensorProduct.map_comp _ _ _ _).symm
+  constructor
+  · intro x
+    obtain ⟨j, z, hz⟩ := DirectLimit.exists_eq_mk _ (E.symm x)
+    refine ⟨j, z, ?_⟩
+    rw [← e_of]
+    -- Expose the DirectLimit quotient constructor in the representative equation.
+    change E ⟦⟨j, z⟩⟧ = x
+    rw [← hz, E.apply_symm_apply]
+  · intro j z hz
+    have eq : DirectLimit.Algebra.of (fun j ↦ T j ⊗[S] M) ft j z =
+        DirectLimit.Algebra.of (fun j ↦ T j ⊗[S] M) ft j 0 := by
+      apply E.injective
+      simpa only [e_of, map_zero] using hz
+    obtain ⟨k, hjk, _, hk⟩ := Quotient.exact eq
+    exact ⟨k, hjk, by simpa only [map_zero] using hk⟩
+
+end AlgEquiv

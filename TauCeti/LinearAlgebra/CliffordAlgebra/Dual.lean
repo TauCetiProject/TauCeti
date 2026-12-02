@@ -73,6 +73,18 @@ theorem cliffordReverseDual_ι (ρ : CliffordAlgebra Q →ₐ[R] Module.End K S)
     cliffordReverseDual ρ (ι Q v) = (ρ (ι Q v)).dualMap := by
   rw [cliffordReverseDual_apply, reverse_ι]
 
+/-- The transpose of a Clifford grading anticommutes with the reverse-dual vector action. -/
+theorem dualMap_mul_cliffordReverseDual_ι
+    (ρ : CliffordAlgebra Q →ₐ[R] Module.End K S) (γ : Module.End K S)
+    (hγρ : ∀ v, γ * ρ (ι Q v) = -(ρ (ι Q v) * γ)) (v : V) :
+    γ.dualMap * ρ.cliffordReverseDual (ι Q v) =
+      -(ρ.cliffordReverseDual (ι Q v) * γ.dualMap) := by
+  ext φ e
+  simp only [cliffordReverseDual_ι, mul_apply_eq_comp, LinearMap.dualMap_apply,
+    LinearMap.neg_apply]
+  exact neg_eq_iff_eq_neg.mp (by
+    simpa using (congrArg φ (LinearMap.congr_fun (hγρ v) e)).symm)
+
 /-- The reverse-dual action is the unique Clifford algebra action with the prescribed
 transposed vector action. -/
 theorem cliffordReverseDual_unique (ρ : CliffordAlgebra Q →ₐ[R] Module.End K S)
@@ -83,6 +95,16 @@ theorem cliffordReverseDual_unique (ρ : CliffordAlgebra Q →ₐ[R] Module.End 
   apply LinearMap.ext
   intro v
   exact (hσ v).trans (cliffordReverseDual_ι ρ v).symm
+
+open QuadraticMap in
+/-- Reverse duality commutes with pulling back a Clifford action along a quadratic isometry. -/
+theorem cliffordReverseDual_comp_map
+    {V' : Type*} [AddCommGroup V'] [Module R V'] {Q' : QuadraticForm R V'}
+    (ρ : CliffordAlgebra Q' →ₐ[R] Module.End K S) (f : Q →qᵢ Q') :
+    (ρ.comp (map f)).cliffordReverseDual = ρ.cliffordReverseDual.comp (map f) := by
+  refine (cliffordReverseDual_unique (ρ.comp (map f)) (ρ.cliffordReverseDual.comp (map f))
+    fun v ↦ ?_).symm
+  simp [map_apply_ι]
 
 /-- Transposition sends a Clifford intertwiner to an intertwiner in the opposite direction. -/
 theorem cliffordReverseDual_comp_dualMap

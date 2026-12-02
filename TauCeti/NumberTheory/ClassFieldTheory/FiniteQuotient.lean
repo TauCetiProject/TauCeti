@@ -262,11 +262,12 @@ attribute [local instance] TopRep.distribMulAction TopRep.smulCommClass
 /-- Every finite smooth discrete Galois representation comes from a finite module over a finite
 Galois quotient. Thus finite-group representation theory applies without changing coefficients. -/
 theorem exists_galRepOfQuotient_iso (X : GalRep n F) [Finite X.V]
-    [DiscreteTopology X.V] [hX : Fact (IsSmoothDiscrete (ZMod n) X)] :
+    [hX : Fact (IsSmoothDiscrete (ZMod n) X)] :
     ∃ (V : OpenNormalSubgroup (Field.absoluteGaloisGroup F))
       (A : Rep (ZMod n) (Field.absoluteGaloisGroup F ⧸ V.toSubgroup)),
       Finite A.V ∧ Nonempty ((galRepOfQuotient n F V).obj A ≅ X) := by
   have := hX.out.continuousSMul
+  have := hX.out.discreteTopology
   obtain ⟨V, hV⟩ := (Set.finite_univ (α := X.V)).exists_openNormalSubgroup_smul_eq_self
     (G := Field.absoluteGaloisGroup F)
   obtain ⟨A, ⟨e⟩⟩ := exists_galRepOfQuotient_iso_of_trivial n F V X fun g hg x ↦
@@ -290,12 +291,13 @@ theorem exists_openNormalSubgroup_le_muNRep_ρ_eq_self (hn : IsUnit (n : F))
       (IsMulCommutative (Field.absoluteGaloisGroup F ⧸ V.toSubgroup) →
         IsMulCommutative (Field.absoluteGaloisGroup F ⧸ W.toSubgroup)) := by
   have hcard : Nat.card (muNRep n F).V = n :=
-    (Nat.card_congr (kummerCoeffEquivMuNRep n F).toEquiv).symm.trans (natCard_kummerCoeff hn)
+    (Nat.card_congr (galRepOfModuleEquiv (ZMod n) F (KummerCoeff F n)).toEquiv).symm.trans
+      (natCard_kummerCoeff hn)
   have : NeZero n := NeZero.of_neZero_natCast F (h := ⟨hn.ne_zero⟩)
-  have : Finite (muNRep n F).V := Nat.finite_of_card_ne_zero (hcard.trans_ne (NeZero.ne n))
   have : IsAddCyclic (muNRep n F).V :=
     isAddCyclic_of_surjective _
-      ((kummerCoeffAddEquivZMod hn).symm.trans (kummerCoeffEquivMuNRep n F)).surjective
+      ((kummerCoeffAddEquivZMod hn).symm.trans
+        (galRepOfModuleEquiv (ZMod n) F (KummerCoeff F n))).surjective
   set K := openActionKernel (Field.absoluteGaloisGroup F) (muNRep n F).V
   refine ⟨V ⊓ K, inf_le_left, fun g hg x => ?_, ?_, fun hV => ?_⟩
   · exact (TopRep.distribMulAction_smul _ g x).symm.trans
@@ -312,23 +314,30 @@ theorem exists_openNormalSubgroup_le_muNRep_ρ_eq_self (hn : IsUnit (n : F))
     exact le_inf hV hK
 
 variable {n F} in
-/-- **Adjoining `μₗ` keeps the index prime to `ℓ`.** For a prime `ℓ` invertible in `F` and an
-open normal subgroup `V` of `G_F` of index prime to `ℓ`, some open normal subgroup `W ≤ V` acts
-trivially on `μₗ`, still has index prime to `ℓ`, and has commutative quotient when `V` has: its
-index divides `[G_F : V] · (ℓ - 1)`. -/
+/-- **Adjoining `μₗ` keeps the index prime to `ℓ`.** For a prime `ℓ` and an open normal subgroup `V`
+of `G_F` of index prime to `ℓ`, some open normal subgroup `W ≤ V` acts trivially on `μₗ`, still has
+index prime to `ℓ`, and has commutative quotient when `V` has. -/
 theorem exists_openNormalSubgroup_le_muNRep_ρ_eq_self_of_coprime [Fact n.Prime]
-    (hn : IsUnit (n : F)) (V : OpenNormalSubgroup (Field.absoluteGaloisGroup F))
+    (V : OpenNormalSubgroup (Field.absoluteGaloisGroup F))
     (hV : V.toSubgroup.index.Coprime n) :
     ∃ W : OpenNormalSubgroup (Field.absoluteGaloisGroup F), W ≤ V ∧
       (∀ g ∈ W, ∀ x : (muNRep n F).V, (muNRep n F).ρ g x = x) ∧
       W.toSubgroup.index.Coprime n ∧
       (IsMulCommutative (Field.absoluteGaloisGroup F ⧸ V.toSubgroup) →
         IsMulCommutative (Field.absoluteGaloisGroup F ⧸ W.toSubgroup)) := by
-  obtain ⟨W, hWV, hW, hdvd, hcomm⟩ := exists_openNormalSubgroup_le_muNRep_ρ_eq_self hn V
-  refine ⟨W, hWV, hW,
-    Nat.Coprime.coprime_dvd_left hdvd (Nat.coprime_mul_iff_left.2 ⟨hV, ?_⟩), hcomm⟩
-  rw [Nat.totient_prime Fact.out]
-  exact (Nat.coprime_self_sub_left (Fact.out : n.Prime).one_le).2 (Nat.coprime_one_left n)
+  by_cases hn : IsUnit (n : F)
+  · obtain ⟨W, hWV, hW, hdvd, hcomm⟩ := exists_openNormalSubgroup_le_muNRep_ρ_eq_self hn V
+    refine ⟨W, hWV, hW,
+      Nat.Coprime.coprime_dvd_left hdvd (Nat.coprime_mul_iff_left.2 ⟨hV, ?_⟩), hcomm⟩
+    rw [Nat.totient_prime Fact.out]
+    exact (Nat.coprime_self_sub_left (Fact.out : n.Prime).one_le).2 (Nat.coprime_one_left n)
+  · -- In characteristic `n` the group `μₙ` is trivial, so `V` itself acts trivially on it.
+    have hn0 : (n : F) = 0 := by simpa [isUnit_iff_ne_zero] using hn
+    have : CharP F n := (CharP.charP_iff_prime_eq_zero Fact.out).2 hn0
+    have := subsingleton_kummerCoeff_of_charP (n := n) (K := F)
+    have hsub : Subsingleton (muNRep n F).V :=
+      (galRepOfModuleEquiv (ZMod n) F (KummerCoeff F n)).toEquiv.symm.subsingleton
+    exact ⟨V, le_rfl, fun g _ x ↦ Subsingleton.elim _ _, hV, id⟩
 
 /-- **`μₙ` is inflated from the quotient** by an open normal subgroup `V` acting trivially on it:
 some finite-dimensional representation of `G_F ⧸ V` inflates to `μₙ`
@@ -340,8 +349,6 @@ theorem exists_fdGalRepOfQuotient_iso_muNRep {n : ℕ} {F : Type} [Field F]
       Nonempty ((fdGalRepOfQuotient n F V).obj M ≅ muNRep n F) := by
   have : NeZero n := NeZero.of_neZero_natCast F (h := ⟨hn.ne_zero⟩)
   obtain ⟨M, ⟨e⟩⟩ := exists_galRepOfQuotient_iso_of_trivial n F V (muNRep n F) hV
-  have : Finite (muNRep n F).V :=
-    Finite.of_equiv (KummerCoeff F n) (kummerCoeffEquivMuNRep n F).toEquiv
   have : Finite M.V := Finite.of_equiv _ ((forget (GalRep n F)).mapIso e).toEquiv.symm
   have : Module.Finite (ZMod n) M.V := Module.Finite.of_finite
   exact ⟨FDRep.of M.ρ, ⟨eqToIso (fdGalRepOfQuotient_obj_of n F V M) ≪≫ e⟩⟩

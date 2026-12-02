@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Commute.Hom
 public import Mathlib.Algebra.Group.Prod
+public import Mathlib.Algebra.Group.Subgroup.Basic
+public import Mathlib.Algebra.Group.Submonoid.Operations
 
 /-!
 # Homomorphisms out of a product of monoids, and products of isomorphisms
@@ -15,16 +18,19 @@ A product of two monoids is their coproduct in commutative monoids: a homomorphi
 `N →* P`, recovered by restricting along the two inclusions. Mathlib has the two directions
 separately, as `MonoidHom.coprod` and composition with `MonoidHom.inl` and `MonoidHom.inr`,
 together with the fact that they are mutually inverse; this file packages them as the
-corresponding equivalence, and records that such a homomorphism is the product of its two
-restrictions pulled back along the projections.
+corresponding equivalence.
 
 For a homomorphism `f : M × N →* P` into a group, the triangular map
 `(m, n) ↦ (m, f (m, n))` is surjective exactly when its second component on `{1} × N` is
 surjective. The additive version gives the same criterion for additive homomorphisms, without
-any scalar or topological assumptions.
+any scalar or topological assumptions. For a homomorphism `f : M →* P` into a commutative group,
+the kernel of `(m, p) ↦ f m * p` is the graph of `m ↦ (f m)⁻¹`, so it is isomorphic to `M`, and
+more generally its fibre over `p` is the graph of `m ↦ p / f m`. A homomorphism out of `M` that
+kills the second factor of a splitting `M ≃* N × P` only sees the first factor.
 
 The file also records the value and the inverse of a product `MulEquiv.prodCongr` of two
-multiplicative isomorphisms, which Mathlib states only for the underlying `Equiv.prodCongr`, and
+multiplicative isomorphisms, which Mathlib states only for the underlying `Equiv.prodCongr`, the
+fact that a product of automorphisms of order dividing `m` has order dividing `m`, and
 recognizes a commutative monoid with projections and inclusions satisfying the biproduct
 identities as the product of the two factors.
 
@@ -32,11 +38,32 @@ identities as the product of the two factors.
 
 * `MonoidHom.coprodEquiv`: the multiplicative equivalence `((M →* P) × (N →* P)) ≃* (M × N →* P)`
   for `P` a commutative monoid.
+* `MonoidHom.mkerCoprodIdEquiv`: for `f : M →* P` into a commutative group, the isomorphism
+  `m ↦ (m, (f m)⁻¹)` from `M` onto the kernel of `(m, p) ↦ f m * p`.
 * `MulEquiv.ofProdCoprod`: the multiplicative equivalence `P ≃* A × B` determined by
   projections `P →* A`, `P →* B` and inclusions `A →* P`, `B →* P` satisfying the biproduct
   identities.
+
+## Main results
+
+* `MonoidHom.surjective_fst_prod_iff`: the triangular map `(m, n) ↦ (m, f (m, n))` is surjective
+  if and only if `f.comp (MonoidHom.inr M N)` is.
+* `MonoidHom.preimage_coprod_id_singleton`: the fibre of `(m, p) ↦ f m * p` over `p` is the graph
+  of `m ↦ p / f m`.
+* `MonoidHom.commute_apply_mk_one_apply_one_mk`: a homomorphism out of `M × N` sends the two
+  factors to commuting elements.
+* `MonoidHom.apply_mk_one_apply_one_mk`: for an action `f : M × N →* MulAut G`, acting by `(1, n)`
+  and then by `(m, 1)` is acting by `(m, n)`.
+* `MonoidHom.apply_eq_apply_symm_fst_of_forall`: a homomorphism killing the second factor of a
+  splitting `e : M ≃* N × P` only depends on the first component of `e x`.
 * `MulEquiv.prodCongr_apply`, `MulEquiv.prodCongr_symm`: the product of two isomorphisms acts
   componentwise, and its inverse is the product of the inverses.
+* `MulEquiv.iterate_prodCongr_eq_id`: the product of two automorphisms of order dividing `m` has
+  order dividing `m`.
+* `powMonoidHom_prod`, `nsmulAddMonoidHom_prod`: the `n`-th power / multiplication-by-`n` map on
+  a product of commutative monoids is the product of those maps on the factors.
+* `Subgroup.range_powMonoidHom_prod`, `AddSubgroup.range_nsmulAddMonoidHom_prod`: the subgroup of
+  `n`-th powers / `n`-multiples in a product is the product of those subgroups on the factors.
 -/
 
 public section
@@ -71,15 +98,6 @@ product restricts it along the two inclusions. -/]
 theorem coprodEquiv_symm_apply (f : M × N →* P) :
     coprodEquiv.symm f = (f.comp (inl M N), f.comp (inr M N)) := (rfl)
 
-/-- A homomorphism out of a product is the product of its restrictions to the two factors,
-pulled back along the two projections. -/
-@[to_additive /-- A homomorphism out of a product is the sum of its restrictions to the two
-factors, pulled back along the two projections. -/]
-theorem comp_inl_comp_fst_mul_comp_inr_comp_snd (f : M × N →* P) :
-    (f.comp (inl M N)).comp (fst M N) * (f.comp (inr M N)).comp (snd M N) = f := by
-  ext x
-  simp [← map_mul]
-
 end CoprodEquiv
 
 variable {M N P : Type*} [MulOneClass M] [MulOneClass N] [Group P]
@@ -92,17 +110,84 @@ if and only if the restriction of `f` to `{0} × N` is surjective. Neither facto
 needs additive inverses. -/]
 theorem surjective_fst_prod_iff (f : M × N →* P) :
     Function.Surjective ((fst M N).prod f) ↔ Function.Surjective (f.comp (inr M N)) := by
+  refine ⟨fun h p ↦ ?_, fun h ⟨m, p⟩ ↦ ?_⟩
+  · obtain ⟨⟨m, n⟩, hmn⟩ := h (1, p)
+    obtain ⟨rfl, rfl⟩ : m = 1 ∧ f (m, n) = p := by simpa using hmn
+    exact ⟨n, by simp⟩
+  · obtain ⟨n, hn⟩ := h ((f (m, 1))⁻¹ * p)
+    exact ⟨(m, n), by simpa [eq_inv_mul_iff_mul_eq, ← map_mul] using hn⟩
+
+section ProductAction
+
+variable {M N : Type*} [MulOneClass M] [MulOneClass N]
+
+/-- A homomorphism out of a product sends the two factors to commuting elements. -/
+@[to_additive /-- An additive homomorphism out of a product sends the two factors to additively
+commuting elements. -/]
+theorem commute_apply_mk_one_apply_one_mk {P : Type*} [MulOneClass P] (f : M × N →* P) (m : M)
+    (n : N) : Commute (f (m, 1)) (f (1, n)) :=
+  (commute_inl_inr m n).map f
+
+/-- For an action `f : M × N →* MulAut G` of a product, acting by `(1, n)` and then by `(m, 1)`
+is acting by `(m, n)`. -/
+@[simp]
+theorem apply_mk_one_apply_one_mk {G : Type*} [Mul G] (f : M × N →* MulAut G) (m : M) (n : N)
+    (x : G) : f (m, 1) (f (1, n) x) = f (m, n) x := by
+  rw [← MulAut.mul_apply, ← map_mul, Prod.mk_mul_mk, mul_one, one_mul]
+
+end ProductAction
+
+section MkerCoprodId
+
+variable {M P : Type*} [MulOneClass M] [CommGroup P]
+
+/-- For a homomorphism `f : M →* P` into a commutative group, `m ↦ (m, (f m)⁻¹)` is an
+isomorphism from `M` onto the kernel of `(m, p) ↦ f m * p`, with inverse the first projection. -/
+@[to_additive /-- For an additive homomorphism `f : M →+ P` into an additive commutative group,
+`m ↦ (m, -f m)` is an isomorphism from `M` onto the kernel of `(m, p) ↦ f m + p`, with inverse
+the first projection. -/]
+def mkerCoprodIdEquiv (f : M →* P) : M ≃* mker (f.coprod (MonoidHom.id P)) where
+  toFun m := ⟨(m, (f m)⁻¹), by simp⟩
+  invFun x := (x : M × P).1
+  left_inv _ := rfl
+  right_inv x := Subtype.ext (Prod.ext rfl (inv_eq_of_mul_eq_one_right (mem_mker.1 x.property)))
+  map_mul' m m' := Subtype.ext (Prod.ext rfl (by simp [mul_comm]))
+
+@[to_additive (attr := simp)]
+theorem coe_mkerCoprodIdEquiv_apply (f : M →* P) (m : M) :
+    (mkerCoprodIdEquiv f m : M × P) = (m, (f m)⁻¹) := (rfl)
+
+@[to_additive (attr := simp)]
+theorem mkerCoprodIdEquiv_symm_apply (f : M →* P) (x : mker (f.coprod (MonoidHom.id P))) :
+    (mkerCoprodIdEquiv f).symm x = (x : M × P).1 := (rfl)
+
+/-- For a homomorphism `f : M →* P` into a commutative group, the fibre of `(m, q) ↦ f m * q` over
+`p` is the graph of `m ↦ p / f m`. -/
+@[to_additive /-- For an additive homomorphism `f : M →+ P` into an additive commutative group, the
+fibre of `(m, q) ↦ f m + q` over `p` is the graph of `m ↦ p - f m`. -/]
+theorem preimage_coprod_id_singleton (f : M →* P) (p : P) :
+    f.coprod (MonoidHom.id P) ⁻¹' {p} = Set.range fun m => (m, p / f m) := by
+  ext ⟨m, q⟩
+  simp only [Set.mem_preimage, coprod_apply, id_apply, Set.mem_singleton_iff, Set.mem_range,
+    Prod.mk.injEq]
   constructor
-  · intro h p
-    obtain ⟨⟨m, n⟩, hmn⟩ := h (1, p)
-    have hm : m = 1 := congrArg Prod.fst hmn
-    exact ⟨n, by simpa [hm] using congrArg Prod.snd hmn⟩
-  · intro h ⟨m, p⟩
-    obtain ⟨n, hn⟩ := h ((f (m, 1))⁻¹ * p)
-    refine ⟨(m, n), Prod.ext rfl ?_⟩
-    have hsplit : f (m, n) = f (m, 1) * f (1, n) := by
-      rw [← map_mul, Prod.mk_mul_mk, mul_one, one_mul]
-    simpa [hsplit] using congrArg (f (m, 1) * ·) hn
+  · rintro rfl
+    exact ⟨m, rfl, mul_div_cancel_left _ _⟩
+  · rintro ⟨m', rfl, rfl⟩
+    exact mul_div_cancel _ _
+
+end MkerCoprodId
+
+/-- If `e : M ≃* N × P` splits `M` and a homomorphism `f` kills the second factor of `e`, then
+`f x` only depends on the first component of `e x`. -/
+@[to_additive /-- If `e : M ≃+ N × P` splits `M` and an additive homomorphism `f` kills the second
+factor of `e`, then `f x` only depends on the first component of `e x`. -/]
+theorem apply_eq_apply_symm_fst_of_forall {M N P Q : Type*} [MulOneClass M] [MulOneClass N]
+    [MulOneClass P] [MulOneClass Q] (e : M ≃* N × P) (f : M →* Q)
+    (hf : ∀ p, f (e.symm (1, p)) = 1) (x : M) : f x = f (e.symm ((e x).1, 1)) := by
+  have hx : x = e.symm ((e x).1, 1) * e.symm (1, (e x).2) := by
+    rw [← map_mul, Prod.mk_mul_mk, mul_one, one_mul, MulEquiv.symm_apply_apply]
+  conv_lhs => rw [hx, map_mul, hf, mul_one]
 
 end MonoidHom
 
@@ -121,6 +206,14 @@ theorem prodCongr_apply (f : M ≃* M') (g : N ≃* N') (x : M × N) :
 /-- The inverse of a product of two additive isomorphisms is the product of the inverses. -/]
 theorem prodCongr_symm (f : M ≃* M') (g : N ≃* N') :
     (f.prodCongr g).symm = f.symm.prodCongr g.symm := (rfl)
+
+/-- If the automorphisms `f` and `g` have order dividing `m`, so does their product `f × g`. -/
+@[to_additive iterate_prodCongr_eq_id
+/-- If the additive automorphisms `f` and `g` have order dividing `m`, so does their product
+`f × g`. -/]
+theorem iterate_prodCongr_eq_id {f : M ≃* M} {g : N ≃* N} {m : ℕ} (hf : (⇑f)^[m] = id)
+    (hg : (⇑g)^[m] = id) : (⇑(f.prodCongr g))^[m] = id :=
+  (Prod.map_iterate f g m).trans (by rw [hf, hg, Prod.map_id])
 
 section ofProdCoprod
 
@@ -166,3 +259,26 @@ theorem ofProdCoprod_symm_apply (x : A × B) :
 end ofProdCoprod
 
 end MulEquiv
+
+/-- The `n`-th power map on a product of commutative monoids is the product of the `n`-th power
+maps on the factors. -/
+@[to_additive nsmulAddMonoidHom_prod
+/-- Multiplication by `n` on a product of commutative additive monoids is the product of
+multiplication by `n` on the factors. -/]
+theorem powMonoidHom_prod {A B : Type*} [CommMonoid A] [CommMonoid B] (n : ℕ) :
+    (powMonoidHom n : A × B →* A × B) = (powMonoidHom n).prodMap (powMonoidHom n) := by
+  ext x <;> simp
+
+namespace Subgroup
+
+/-- The subgroup of `n`-th powers in a product is the product of the subgroups of `n`-th
+powers. -/
+@[to_additive range_nsmulAddMonoidHom_prod
+  /-- The subgroup of `n`-multiples in a product is the product of the subgroups of
+  `n`-multiples. -/]
+theorem range_powMonoidHom_prod {A B : Type*} [CommGroup A] [CommGroup B] (n : ℕ) :
+    (powMonoidHom n : A × B →* A × B).range =
+      (powMonoidHom n : A →* A).range.prod (powMonoidHom n : B →* B).range := by
+  rw [powMonoidHom_prod, MonoidHom.range_prodMap]
+
+end Subgroup

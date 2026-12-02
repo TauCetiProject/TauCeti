@@ -11,6 +11,7 @@ public import Mathlib.Order.Monotone.Monovary
 
 import Mathlib.Algebra.Order.Rearrangement
 import Mathlib.Analysis.Convex.Birkhoff
+import TauCeti.LinearAlgebra.Matrix.Permutation
 
 /-!
 # Inequalities under doubly stochastic averaging
@@ -29,12 +30,21 @@ instance, both are sorted decreasingly), the rearrangement inequality says that 
 a convex combination of permutation matrices, so `x ⬝ᵥ (M *ᵥ y) ≤ x ⬝ᵥ y`. This is the
 combinatorial core of the von Neumann trace inequality.
 
+More generally, a linear function `M ↦ ∑ i, ∑ j, M i j * c i j` takes its smallest and its largest
+value on the doubly stochastic matrices at permutation matrices, where it is the assignment cost
+`∑ i, c i (σ i)`. This is the step of the Hoffman–Wielandt inequality for normal operators.
+
 ## Main results
 
+* `Matrix.sum_smul_permMatrix_mem_doublyStochastic`: a convex combination of permutation matrices
+  is doubly stochastic.
 * `ConvexOn.sum_map_mulVec_le_of_mem_doublyStochastic`: for a doubly stochastic `M` and a convex
   `φ`, `∑ i, φ ((M *ᵥ x) i) ≤ ∑ i, φ (x i)`.
 * `Monovary.dotProduct_mulVec_le_of_mem_doublyStochastic`: for a doubly stochastic `M` and
   monovarying `x` and `y`, `x ⬝ᵥ (M *ᵥ y) ≤ x ⬝ᵥ y`.
+* `Matrix.exists_perm_sum_le_sum_mul_of_mem_doublyStochastic`,
+  `Matrix.exists_perm_sum_mul_le_sum_of_mem_doublyStochastic`: a linear function of a doubly
+  stochastic matrix is bounded below and above by its values at permutation matrices.
 
 ## References
 
@@ -46,6 +56,27 @@ combinatorial core of the von Neumann trace inequality.
 public section
 
 open Finset Matrix
+
+namespace Matrix
+
+/-- A convex combination of permutation matrices is doubly stochastic. -/
+theorem sum_smul_permMatrix_mem_doublyStochastic {R n : Type*} [Fintype n] [DecidableEq n]
+    [Semiring R] [PartialOrder R] [IsOrderedRing R] {s : Finset (Equiv.Perm n)}
+    {w : Equiv.Perm n → R} (hw₀ : ∀ σ ∈ s, 0 ≤ w σ) (hw₁ : ∑ σ ∈ s, w σ = 1) :
+    ∑ σ ∈ s, w σ • σ.permMatrix R ∈ doublyStochastic R n := by
+  -- Check the marginal sums directly: `Convex.sum_mem` requires a field.
+  apply mem_doublyStochastic_iff_sum.2
+  simp only [Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul]
+  refine ⟨fun i j ↦ Finset.sum_nonneg fun σ hσ ↦ mul_nonneg (hw₀ σ hσ) (σ.permMatrix_nonneg i j),
+    fun i ↦ ?_, fun j ↦ ?_⟩
+  · rw [Finset.sum_comm]
+    simp_rw [← Finset.mul_sum, sum_row_of_mem_doublyStochastic
+      (permMatrix_mem_doublyStochastic (R := R)), mul_one, hw₁]
+  · rw [Finset.sum_comm]
+    simp_rw [← Finset.mul_sum, sum_col_of_mem_doublyStochastic
+      (permMatrix_mem_doublyStochastic (R := R)), mul_one, hw₁]
+
+end Matrix
 
 variable {𝕜 β n : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup β]
   [PartialOrder β] [IsOrderedAddMonoid β] [Module 𝕜 β] [IsStrictOrderedModule 𝕜 β]
@@ -78,3 +109,28 @@ theorem Monovary.dotProduct_mulVec_le_of_mem_doublyStochastic {x y : n → 𝕜}
   · rintro _ ⟨σ, rfl⟩
     simpa [permMatrix_mulVec, dotProduct] using hxy.sum_mul_comp_perm_le_sum_mul (σ := σ)
   · exact ⟨fun A B ↦ by simp [add_mulVec], fun c A ↦ by simp [smul_mulVec]⟩
+
+/-- **A linear function on the Birkhoff polytope is bounded below at a permutation.** For a doubly
+stochastic `M` and every cost `c`, some permutation `σ` has
+`∑ i, c i (σ i) ≤ ∑ i, ∑ j, M i j * c i j`. -/
+theorem Matrix.exists_perm_sum_le_sum_mul_of_mem_doublyStochastic {M : Matrix n n 𝕜}
+    (hM : M ∈ doublyStochastic 𝕜 n) (c : n → n → 𝕜) :
+    ∃ σ : Equiv.Perm n, ∑ i, c i (σ i) ≤ ∑ i, ∑ j, M i j * c i j := by
+  rw [← SetLike.mem_coe, doublyStochastic_eq_convexHull_permMatrix] at hM
+  by_contra! h
+  -- Otherwise every permutation matrix, hence `M`, lies in the open half-space above `M`.
+  have hlin : IsLinearMap 𝕜 fun A : Matrix n n 𝕜 ↦ ∑ i, ∑ j, A i j * c i j :=
+    ⟨fun A B ↦ by simp [add_mul, Finset.sum_add_distrib],
+      fun r A ↦ by simp [mul_assoc, Finset.mul_sum]⟩
+  refine lt_irrefl _ (convexHull_min ?_ (convex_halfSpace_gt hlin _) hM)
+  rintro _ ⟨σ, rfl⟩
+  simpa [Equiv.Perm.permMatrix, PEquiv.toMatrix_apply, eq_comm] using h σ
+
+/-- **A linear function on the Birkhoff polytope is bounded above at a permutation.** For a doubly
+stochastic `M` and every cost `c`, some permutation `σ` has
+`∑ i, ∑ j, M i j * c i j ≤ ∑ i, c i (σ i)`. -/
+theorem Matrix.exists_perm_sum_mul_le_sum_of_mem_doublyStochastic {M : Matrix n n 𝕜}
+    (hM : M ∈ doublyStochastic 𝕜 n) (c : n → n → 𝕜) :
+    ∃ σ : Equiv.Perm n, ∑ i, ∑ j, M i j * c i j ≤ ∑ i, c i (σ i) := by
+  obtain ⟨σ, hσ⟩ := exists_perm_sum_le_sum_mul_of_mem_doublyStochastic hM (-c)
+  exact ⟨σ, by simpa using hσ⟩

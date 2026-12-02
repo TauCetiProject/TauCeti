@@ -31,6 +31,8 @@ and unipotence of the image remain subsequent steps.
 * `TauCeti.CommHopfAlgCat.normalSemidirectProduct`: the coordinate Hopf algebra of the
   resulting semidirect product.
 * `TauCeti.CommHopfAlgCat.productMapOfNormal`: the coordinate morphism dual to multiplication.
+  Composed with `normalSemidirectProductIso`, on points it is `(u, t) ↦ u * t`
+  (`TauCeti.CommHopfAlgCat.mapPointsFunctor_productMapOfNormal_comp_hom_app_grpObjPointsMulEquiv`).
 * `TauCeti.CommHopfAlgCat.productOfNormal`: the coordinate Hopf algebra of the product image.
 * `TauCeti.CommHopfAlgCat.productOfNormalGrpObjInclusion`: its categorical closed-subgroup
   inclusion.
@@ -239,6 +241,74 @@ theorem grpObjMap_productMapOfNormal
   rw [← CommHopfAlgCat.Hom.grpObjMap_comp]
   rw [productMapOfNormal_comp_normalSemidirectProductIso_hom]
   exact grpObjMap_normalSemidirectMultiplicationCoordinateMap H I J hI
+
+/-- A Hopf-algebra morphism dual to normal semidirect multiplication sends a point `q` of the
+semidirect product to the product of the images of its two coordinates under the quotient
+inclusions on points. -/
+theorem mapPointsFunctor_app_grpObjPointsMulEquiv_normalSemidirect
+    (H : _root_.CommHopfAlgCat.{u} R) (I J : HopfIdeal R H) (hI : I.IsNormal)
+    [IsMonHom.Normal (quotientGrpObjInclusion H I)] (A : CommAlgCat.{u} R)
+    (φ : H ⟶ (quotientNormalConjugation H I J hI).coordinateHopfAlgebra)
+    (hφ : CommHopfAlgCat.Hom.grpObjMap φ =
+      (GrpObj.Action.normalSemidirectMul
+        (quotientGrpObjInclusion H I)
+        (quotientGrpObjInclusion H J)).hom.hom)
+    (q : op A ⟶ (quotientNormalConjugation H I J hI).semidirectProduct.toMon.X) :
+    (CommHopfAlgCat.Hom.mapPointsFunctor φ).app A
+        (grpObjPointsMulEquiv (quotientNormalConjugation H I J hI).coordinateHopfAlgebra (op A) q) =
+      quotientPointsHom H I A
+          (grpObjPointsMulEquiv _ (op A)
+            (q ≫ CartesianMonoidalCategory.fst (CommHopfAlgCat.grpObj (quotient H I))
+              (CommHopfAlgCat.grpObj (quotient H J)))) *
+        quotientPointsHom H J A
+          (grpObjPointsMulEquiv _ (op A)
+            (q ≫ CartesianMonoidalCategory.snd (CommHopfAlgCat.grpObj (quotient H I))
+              (CommHopfAlgCat.grpObj (quotient H J)))) := by
+  calc
+    _ = grpObjPointsMulEquiv H (op A)
+        (q ≫ CommHopfAlgCat.Hom.grpObjMap φ) := by
+      have hcomp := grpObjPointsMulEquiv_comp_grpObjMap φ (op A) q
+      rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply] at hcomp ⊢
+      exact hcomp.symm
+    _ = grpObjPointsMulEquiv H (op A)
+        (q ≫ (GrpObj.Action.normalSemidirectMul
+          (quotientGrpObjInclusion H I)
+          (quotientGrpObjInclusion H J)).hom.hom) := by
+      rw [hφ]
+    _ = grpObjPointsMulEquiv H (op A)
+        ((q ≫ CartesianMonoidalCategory.fst _ _ ≫
+            quotientGrpObjInclusion H I) *
+          (q ≫ CartesianMonoidalCategory.snd _ _ ≫
+            quotientGrpObjInclusion H J)) := by
+      rw [GrpObj.Action.comp_normalSemidirectMul]
+    _ = _ := by
+      rw [map_mul]
+      have hleft := grpObjPointsMulEquiv_comp_quotientGrpObjInclusion
+        H I (op A) (q ≫ CartesianMonoidalCategory.fst (CommHopfAlgCat.grpObj (quotient H I))
+          (CommHopfAlgCat.grpObj (quotient H J)))
+      have hright := grpObjPointsMulEquiv_comp_quotientGrpObjInclusion
+        H J (op A) (q ≫ CartesianMonoidalCategory.snd (CommHopfAlgCat.grpObj (quotient H I))
+          (CommHopfAlgCat.grpObj (quotient H J)))
+      simpa only [Category.assoc] using congrArg₂ (· * ·) hleft hright
+
+/-- Multiplication from the normal semidirect product, `productMapOfNormal` composed with
+`normalSemidirectProductIso`, sends a pair `(u, t)` of points of the two factors to the product
+`u * t` of their inclusions into the ambient group. -/
+theorem mapPointsFunctor_productMapOfNormal_comp_hom_app_grpObjPointsMulEquiv
+    (H : _root_.CommHopfAlgCat.{u} R) (I J : HopfIdeal R H) (hI : I.IsNormal)
+    (A : CommAlgCat.{u} R)
+    (q : op A ⟶ (quotientNormalConjugation H I J hI).coordinateHopfAlgebra.grpObj) :
+    (mapPointsFunctor (productMapOfNormal H I J hI ≫
+        (normalSemidirectProductIso H I J hI).hom)).app A (grpObjPointsMulEquiv _ (op A) q) =
+      quotientPointsHom H I A
+          (grpObjPointsMulEquiv _ (op A) (q ≫ CartesianMonoidalCategory.fst _ _)) *
+        quotientPointsHom H J A
+          (grpObjPointsMulEquiv _ (op A) (q ≫ CartesianMonoidalCategory.snd _ _)) := by
+  let _ : IsMonHom.Normal (quotientGrpObjInclusion H I) :=
+    (quotientGrpObjInclusion_normal_iff H I).2 hI
+  refine mapPointsFunctor_app_grpObjPointsMulEquiv_normalSemidirect H I J hI A _ ?_ q
+  rw [grpObjMap_comp]
+  exact grpObjMap_productMapOfNormal H I J hI
 
 variable {k : Type u} [Field k]
 

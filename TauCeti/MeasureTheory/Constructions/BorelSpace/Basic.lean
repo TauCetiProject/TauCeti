@@ -6,9 +6,14 @@ Authors: Claude
 module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
+public import Mathlib.Topology.Algebra.IsOpenUnits
+public import Mathlib.Topology.IsLocalHomeomorph
+public import Mathlib.Topology.Maps.Proper.Basic
+import TauCeti.Algebra.GroupWithZero.Units.Basic
+import TauCeti.Topology.Algebra.IsOpenUnits
 
 /-!
-# Measurability through an inducing map
+# Borel measurability and proper pushforwards
 
 For an inducing map `f : α → β` between Borel spaces, the Borel σ-algebra of `α` is the
 pullback of the Borel σ-algebra of `β` along `f`. Hence a map `g` into `α` is measurable exactly
@@ -16,15 +21,50 @@ when `f ∘ g` is. Unlike `MeasurableEmbedding.measurable_comp_iff`, this needs 
 of the range of `f`: a topological embedding with non-measurable range still detects
 measurability of maps into its domain.
 
+The units of a topological group with zero with continuous inversion embed into it, so the
+measurable structure that Mathlib puts on them, pulled back along `Units.val`, is their Borel
+structure. For any measurable structure with measurable singletons on a group with zero,
+`Units.val` is a measurable embedding, since its range is the complement of `0`.
+
+Pushforward along a proper map preserves finiteness on compact sets. In particular,
+proper embeddings and translations can transport locally finite measures.
+
+A local homeomorphism out of a Lindelöf space maps measurable sets to measurable sets: the image
+is a countable union of images under open embeddings of chart domains. If it is surjective, a map
+out of its codomain is therefore measurable exactly when its composite with it is, and it has
+a measurable section, given over the target of each of countably many charts by the inverse chart.
+
+In a monoid with zero whose units form an open subspace with continuous inversion (`IsOpenUnits`),
+`Ring.inverse` is Borel measurable, being continuous on the open set of units and zero outside.
+
 ## Main results
 
+* `ContinuousOn.measurableSet_preimage_inter`
 * `Topology.IsInducing.comap_borel`
 * `Topology.IsInducing.measurable_comp_iff`
+* `Units.borelSpace₀`
+* `Units.measurableEmbedding_val₀`
+* `IsLocalHomeomorph.measurableSet_image`
+* `IsLocalHomeomorph.measurable_comp_iff`
+* `IsLocalHomeomorph.exists_measurable_rightInverse`
+* `IsOpenUnits.measurable_ringInverse`
+* `MeasureTheory.Measure.isFiniteMeasureOnCompacts_map_of_isProperMap`
 -/
 
 public section
 
 open MeasureTheory Topology
+
+/-- The preimage of a measurable set under a map continuous on a measurable carrier is
+measurable after intersecting with that carrier. -/
+theorem ContinuousOn.measurableSet_preimage_inter {X Y : Type*} [TopologicalSpace X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] [TopologicalSpace Y] [MeasurableSpace Y]
+    [BorelSpace Y] {f : X → Y} {s : Set X} {A : Set Y} (hc : ContinuousOn f s)
+    (hs : MeasurableSet s) (hA : MeasurableSet A) : MeasurableSet (f ⁻¹' A ∩ s) := by
+  rw [Set.inter_comm, ← Subtype.image_preimage_coe]
+  apply (MeasurableEmbedding.subtypeVal hs).measurableSet_image.mpr
+  rw [← Set.preimage_comp, ← Set.domRestrict_eq]
+  exact hc.domRestrict.measurable hA
 
 /-- The Borel σ-algebra of the domain of an inducing map is the pullback of the Borel σ-algebra
 of its codomain. -/
@@ -38,6 +78,129 @@ theorem Topology.IsInducing.measurable_comp_iff {α β γ : Type*} [TopologicalS
     [MeasurableSpace α] [BorelSpace α] [TopologicalSpace β] [MeasurableSpace β] [BorelSpace β]
     [MeasurableSpace γ] {f : α → β} (hf : IsInducing f) {g : γ → α} :
     Measurable (f ∘ g) ↔ Measurable g := by
-  have hα : ‹MeasurableSpace α› = MeasurableSpace.comap f ‹MeasurableSpace β› := by
-    rw [BorelSpace.measurable_eq (α := α), BorelSpace.measurable_eq (α := β), hf.comap_borel]
-  rw [measurable_iff_comap_le, measurable_iff_comap_le, hα, MeasurableSpace.comap_comp]
+  rw [measurable_iff_comap_le, measurable_iff_comap_le, ← MeasurableSpace.comap_comp,
+    BorelSpace.measurable_eq (α := α), BorelSpace.measurable_eq (α := β), hf.comap_borel]
+
+/-- The measurable structure on the units of a topological group with zero with continuous
+inversion, pulled back along `Units.val`, is the Borel structure: `Units.val` is a topological
+embedding (`Units.isEmbedding_val₀`). -/
+instance Units.borelSpace₀ {G₀ : Type*} [GroupWithZero G₀] [TopologicalSpace G₀]
+    [ContinuousInv₀ G₀] [MeasurableSpace G₀] [BorelSpace G₀] : BorelSpace G₀ˣ :=
+  ⟨by rw [← Units.isEmbedding_val₀.isInducing.comap_borel, ← BorelSpace.measurable_eq]; rfl⟩
+
+/-- The inclusion `Units.val : G₀ˣ → G₀` of the units of a group with zero is a measurable
+embedding, for the measurable structure on `G₀ˣ` pulled back along it: its range is the
+complement of `0`. -/
+theorem Units.measurableEmbedding_val₀ {G₀ : Type*} [GroupWithZero G₀] [MeasurableSpace G₀]
+    [MeasurableSingletonClass G₀] : MeasurableEmbedding (Units.val : G₀ˣ → G₀) where
+  injective := Units.val_injective
+  measurable := Measurable.of_comap_le le_rfl
+  measurableSet_image' := by
+    rintro _ ⟨t, ht, rfl⟩
+    rw [Set.image_preimage_eq_inter_range, Units.range_val_eq_compl_zero]
+    exact ht.inter (measurableSet_singleton 0).compl
+
+/-- A local homeomorphism out of a Lindelöf space maps measurable sets to measurable sets. -/
+theorem IsLocalHomeomorph.measurableSet_image {α β : Type*} [TopologicalSpace α]
+    [MeasurableSpace α] [BorelSpace α] [LindelofSpace α] [TopologicalSpace β]
+    [MeasurableSpace β] [BorelSpace β] {f : α → β} (hf : IsLocalHomeomorph f) {s : Set α}
+    (hs : MeasurableSet s) : MeasurableSet (f '' s) := by
+  choose e he hfe using hf
+  obtain ⟨t, ht, hcover⟩ := LindelofSpace.elim_nhds_subcover (fun x ↦ (e x).source)
+    fun x ↦ (e x).open_source.mem_nhds (he x)
+  rw [← Set.inter_univ s, ← hcover, Set.inter_iUnion₂, Set.image_iUnion₂]
+  refine .biUnion ht fun x _ ↦ ?_
+  -- On the source of `e x`, the map `f` is the open embedding `(e x).source.domRestrict (e x)`.
+  rw [hfe x, ← Set.image_domRestrict]
+  exact (e x).isOpenEmbedding_restrict.measurableEmbedding.measurableSet_image'
+    (measurable_subtypeVal hs)
+
+/-- For a surjective local homeomorphism `f` out of a Lindelöf space, a map `g` out of the
+codomain of `f` is measurable exactly when `g ∘ f` is. -/
+theorem IsLocalHomeomorph.measurable_comp_iff {α β γ : Type*} [TopologicalSpace α]
+    [MeasurableSpace α] [BorelSpace α] [LindelofSpace α] [TopologicalSpace β]
+    [MeasurableSpace β] [BorelSpace β] [MeasurableSpace γ] {f : α → β}
+    (hf : IsLocalHomeomorph f) (hsurj : Function.Surjective f) {g : β → γ} :
+    Measurable (g ∘ f) ↔ Measurable g := by
+  refine ⟨fun hg s hs ↦ ?_, fun hg ↦ hg.comp hf.continuous.measurable⟩
+  rw [← hsurj.image_preimage (g ⁻¹' s)]
+  exact hf.measurableSet_image (hg hs)
+
+/-- A surjective local homeomorphism out of a Lindelöf space has a measurable section: a
+measurable map `s` with `f (s y) = y` for every `y`. -/
+theorem IsLocalHomeomorph.exists_measurable_rightInverse {α β : Type*} [TopologicalSpace α]
+    [MeasurableSpace α] [BorelSpace α] [LindelofSpace α] [TopologicalSpace β]
+    [MeasurableSpace β] [BorelSpace β] {f : α → β} (hf : IsLocalHomeomorph f)
+    (hsurj : Function.Surjective f) :
+    ∃ s : β → α, Measurable s ∧ Function.RightInverse s f := by
+  classical
+  cases isEmpty_or_nonempty α with
+  | inl _ =>
+    have : IsEmpty β := ⟨fun y ↦ isEmptyElim (hsurj y).choose⟩
+    exact ⟨isEmptyElim, measurable_of_subsingleton_codomain _, isEmptyElim⟩
+  | inr hα =>
+    obtain ⟨x₀⟩ := hα
+    choose e he hfe using hf
+    -- Countably many chart sources `(e (c n)).source` cover `α`, so their targets cover `β`.
+    obtain ⟨t, ht, hcover⟩ := LindelofSpace.elim_nhds_subcover (fun x ↦ (e x).source)
+      fun x ↦ (e x).open_source.mem_nhds (he x)
+    obtain ⟨c, rfl⟩ : ∃ c : ℕ → α, t = Set.range c := by
+      obtain ⟨x, hx, -⟩ := Set.mem_iUnion₂.1 (hcover.ge (Set.mem_univ x₀))
+      exact ht.exists_eq_range ⟨x, hx⟩
+    have hmem (y : β) : ∃ n, y ∈ (e (c n)).target := by
+      obtain ⟨x, rfl⟩ := hsurj y
+      obtain ⟨n, hn⟩ : ∃ n, x ∈ (e (c n)).source := by
+        simpa using hcover.ge (Set.mem_univ x)
+      exact ⟨n, hfe (c n) ▸ (e (c n)).map_source hn⟩
+    -- Over the target of the first chart containing `y`, take the inverse of that chart.
+    refine ⟨fun y ↦ (e (c (Nat.find (hmem y)))).target.piecewise (e (c (Nat.find (hmem y)))).symm
+      (fun _ ↦ x₀) y, ?_, fun y ↦ ?_⟩
+    · exact Measurable.find (fun n ↦ (e (c n)).continuousOn_symm.measurable_piecewise
+        continuousOn_const (e (c n)).open_target.measurableSet)
+        (fun n ↦ (e (c n)).open_target.measurableSet) hmem
+    · have hy := Nat.find_spec (hmem y)
+      simp only [Set.piecewise_eq_of_mem _ _ _ hy]
+      rw [hfe (c (Nat.find (hmem y)))]
+      exact (e _).right_inv hy
+
+/-- In a monoid with zero whose units are open with continuous inversion, `Ring.inverse` is
+Borel measurable. -/
+theorem IsOpenUnits.measurable_ringInverse {R : Type*} [MonoidWithZero R]
+    [TopologicalSpace R] [IsOpenUnits R] [MeasurableSpace R] [BorelSpace R] :
+    Measurable (Ring.inverse : R → R) := by
+  classical
+  have hcont : ContinuousOn (Ring.inverse : R → R) {x : R | IsUnit x} :=
+    fun _ ⟨u, hu⟩ => hu ▸ (IsOpenUnits.continuousAt_ringInverse u).continuousWithinAt
+  have hpiece : ({x : R | IsUnit x}).piecewise (Ring.inverse : R → R) (fun _ ↦ 0) = Ring.inverse :=
+    funext fun x => by by_cases hx : IsUnit x <;> simp [Set.piecewise, hx, Ring.inverse_non_unit]
+  exact hpiece ▸ hcont.measurable_piecewise continuousOn_const
+    IsOpenUnits.isOpenEmbedding_unitsVal.isOpen_range.measurableSet
+
+namespace MeasureTheory.Measure
+
+/-- Finiteness on compact sets of a continuous almost everywhere measurable pushforward
+implies finiteness on compact sets of the original measure. -/
+theorem isFiniteMeasureOnCompacts_of_map {X Y : Type*}
+    [TopologicalSpace X] [MeasurableSpace X] [TopologicalSpace Y] [MeasurableSpace Y]
+    (μ : Measure X) {f : X → Y} (hf : Continuous f) (hfm : AEMeasurable f μ)
+    [IsFiniteMeasureOnCompacts (μ.map f)] : IsFiniteMeasureOnCompacts μ where
+  lt_top_of_isCompact K hK :=
+    (measure_mono (Set.subset_preimage_image _ K)).trans_lt
+      ((le_map_apply hfm _).trans_lt (hK.image hf).measure_lt_top)
+
+/-- A proper continuous pushforward preserves finiteness on compact sets. -/
+theorem isFiniteMeasureOnCompacts_map_of_isProperMap {X Y : Type*}
+    [TopologicalSpace X] [MeasurableSpace X]
+    [TopologicalSpace Y] [MeasurableSpace Y] [OpensMeasurableSpace Y] [T2Space Y]
+    (μ : Measure X) [IsFiniteMeasureOnCompacts μ] {f : X → Y} (hf : IsProperMap f) :
+    IsFiniteMeasureOnCompacts (μ.map f) where
+  lt_top_of_isCompact K hK := by
+    by_cases hfm : AEMeasurable f μ
+    · rw [Measure.map_apply_of_aemeasurable hfm hK.measurableSet]
+      exact (hf.isCompact_preimage hK).measure_lt_top
+    · by_cases hμ : μ = 0
+      · simp [hμ]
+      · rw [Measure.map_of_not_aemeasurable_of_ne_zero hfm hμ]
+        exact @measure_lt_top _ _ _ isFiniteMeasure_dirac _
+
+end MeasureTheory.Measure

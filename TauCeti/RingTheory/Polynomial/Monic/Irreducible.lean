@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.SpecificDegree
-public import Mathlib.RingTheory.Polynomial.DegreeLT
-public import Mathlib.RingTheory.Polynomial.RationalRoot
-import Mathlib.RingTheory.Polynomial.GaussLemma
-import Mathlib.RingTheory.Polynomial.SmallDegreeVieta
+public import Mathlib.RingTheory.Polynomial.GaussLemma
+import TauCeti.Algebra.Polynomial.SpecificDegree
+import TauCeti.RingTheory.Polynomial.DegreeLT
 
 /-!
 # Monic irreducible polynomials of a fixed degree
@@ -20,6 +19,10 @@ degree `d` is determined by its lower coefficients: `Polynomial.monicEquivDegree
 polynomials with `Polynomial.degreeLT`, which `Polynomial.degreeLTEquiv` identifies with the
 finite function space `Fin d → R`.
 
+The file also records irreducibility criteria for monic cubics and quartics over an integrally
+closed domain: irreducibility over the fraction field reduces to the absence of roots, and of
+monic quadratic factors, in the domain itself.
+
 ## Main definitions
 
 * `Polynomial.monicIrreduciblesOfDegree`: the monic irreducible polynomials of degree `d`.
@@ -29,12 +32,30 @@ finite function space `Fin d → R`.
 * `Polynomial.mem_monicIrreduciblesOfDegree_iff`: the defining membership condition.
 * `Polynomial.finite_monicIrreduciblesOfDegree`: over a finite coefficient ring there are
   finitely many.
+* `TauCeti.finite_monicIrreducible_natDegree_le`: over a finite semiring there are finitely many
+  monic irreducibles of bounded degree.
+* `TauCeti.Polynomial.exists_finset_monic_irreducible_mem_of_natDegree_le`: over a finite
+  coefficient ring, a finite set of monic irreducibles contains every monic irreducible of degree
+  at most `n`.
+* `Polynomial.monicIrreduciblesOfDegree_zero`: there are no monic irreducibles of degree zero.
 * `Polynomial.ncard_monicIrreduciblesOfDegree_one`: over a domain the monic irreducibles of degree
   one are the `X - C a`, as many as the elements of the coefficient ring.
-* `TauCeti.irreducible_map_intCast_of_natDegree_eq_three`: a monic integral cubic with no integral
-  root is irreducible over `ℚ`.
-* `TauCeti.irreducible_map_intCast_of_natDegree_eq_four`: a monic integral quartic with no
-  integral root and no monic integral quadratic factor is irreducible over `ℚ`.
+* `Polynomial.monicIrreduciblesOfDegree_sdiff_singleton_X`: the monic irreducibles other than `X`
+  are those with nonzero constant term.
+* `Polynomial.ncard_monicIrreduciblesOfDegree_sdiff_singleton_X_add`: over a finite domain,
+  removing `X` lowers the count by one in degree one and leaves it unchanged otherwise.
+* `Polynomial.monicIrreduciblesOfDegree_sdiff_singleton_X_of_ne_one`: in a degree `d ≠ 1`,
+  excluding `X` changes nothing.
+* `Polynomial.ncard_monicIrreduciblesOfDegree_one_sdiff_singleton_X`: over a finite domain with `q`
+  elements there are `q - 1` monic irreducible polynomials of degree one other than `X`; over an
+  infinite domain both sides of this `ncard` identity are `0` by convention.
+* `Polynomial.Monic.irreducible_map_of_natDegree_eq_three`: a monic cubic over an integrally
+  closed domain with no root in it is irreducible over the fraction field.
+* `Polynomial.Monic.irreducible_map_of_natDegree_eq_four`: a monic quartic over an integrally
+  closed domain with no root and no monic quadratic factor is irreducible over the fraction field.
+* `Polynomial.Monic.exists_monic_mul_eq_irreducible_map`: a monic polynomial of positive degree
+  over an integrally closed domain has a monic factor, with monic cofactor, that is irreducible
+  over the fraction field.
 -/
 
 public section
@@ -52,6 +73,7 @@ unrelated family without assuming a bound on either. -/
 def monicIrreduciblesOfDegree (d : ℕ) : Set R[X] :=
   {g | g.Monic ∧ Irreducible g ∧ g.natDegree = d}
 
+variable {R} in
 /-- Membership in `monicIrreduciblesOfDegree` is the conjunction defining it. -/
 @[simp]
 theorem mem_monicIrreduciblesOfDegree_iff {d : ℕ} {g : R[X]} :
@@ -59,20 +81,50 @@ theorem mem_monicIrreduciblesOfDegree_iff {d : ℕ} {g : R[X]} :
   Iff.rfl
 
 /-- **Over a finite coefficient ring there are finitely many monic irreducibles of each
-degree.** They sit inside the monic polynomials of that degree, which are parametrised by their
-lower coefficients. -/
-theorem finite_monicIrreduciblesOfDegree [Nontrivial R] [Finite R] (d : ℕ) :
-    (monicIrreduciblesOfDegree R d).Finite := by
-  have hdeg : Finite (Polynomial.degreeLT R d) :=
-    Finite.of_equiv _ (Polynomial.degreeLTEquiv R d).toEquiv.symm
-  have hmon : {g : R[X] | g.Monic ∧ g.natDegree = d}.Finite := by
-    rw [← Set.finite_coe_iff]
-    exact Finite.of_equiv _ (Polynomial.monicEquivDegreeLT (R := R) d).symm
-  exact hmon.subset fun g hg => ⟨hg.1, hg.2.2⟩
+degree.** -/
+theorem finite_monicIrreduciblesOfDegree [Finite R] (d : ℕ) :
+    (monicIrreduciblesOfDegree R d).Finite :=
+  (finite_setOf_monic_natDegree_eq R d).subset fun _ hg => ⟨hg.1, hg.2.2⟩
+
+variable {R} in
+/-- The monic irreducible polynomials of degree `n` other than `X` are those with nonzero constant
+term: a monic irreducible polynomial divisible by `X` is `X`. -/
+theorem monicIrreduciblesOfDegree_sdiff_singleton_X (n : ℕ) :
+    monicIrreduciblesOfDegree R n \ {X} = {f ∈ monicIrreduciblesOfDegree R n | f.coeff 0 ≠ 0} := by
+  ext f
+  simp only [Set.mem_sdiff, Set.mem_singleton_iff, Set.mem_ofPred_eq,
+    mem_monicIrreduciblesOfDegree_iff]
+  refine and_congr_right fun ⟨hm, hi, _⟩ ↦ ⟨fun hX h0 ↦ hX ?_, fun h0 hX ↦ h0 (by simp [hX])⟩
+  nontriviality R
+  exact eq_of_monic_of_associated hm monic_X
+    ((hi.dvd_iff.mp (X_dvd_iff.mpr h0)).resolve_left not_isUnit_X)
+
+variable {R} in
+/-- Excluding `X` does not change the monic irreducible polynomials of a degree `d ≠ 1`, since
+`X` has degree one. Over the zero ring `X` is a unit, not irreducible, so it lies in no such set. -/
+@[simp]
+theorem monicIrreduciblesOfDegree_sdiff_singleton_X_of_ne_one {d : ℕ} (hd : d ≠ 1) :
+    monicIrreduciblesOfDegree R d \ {X} = monicIrreduciblesOfDegree R d :=
+  Set.sdiff_singleton_eq_self fun h ↦ by
+    obtain ⟨-, hi, hdeg⟩ := mem_monicIrreduciblesOfDegree_iff.mp h
+    cases subsingleton_or_nontrivial R
+    · exact hi.not_isUnit (isUnit_of_subsingleton X)
+    · exact hd (hdeg.symm.trans natDegree_X)
 
 end Semiring
 
 section Domain
+
+/-- There are no monic irreducible polynomials of degree zero: a monic polynomial of degree zero
+is `1`, a unit. -/
+@[simp]
+theorem monicIrreduciblesOfDegree_zero (R : Type*) [Semiring R] :
+    monicIrreduciblesOfDegree R 0 = ∅ := by
+  ext g
+  simp only [mem_monicIrreduciblesOfDegree_iff, Set.mem_empty_iff_false, iff_false]
+  rintro ⟨hmon, hirr, hdeg⟩
+  rw [eq_one_of_monic_natDegree_zero hmon hdeg] at hirr
+  exact not_irreducible_one hirr
 
 variable {R : Type*} [CommRing R] [IsDomain R]
 
@@ -93,7 +145,29 @@ the coefficient ring. -/
 @[simp] theorem ncard_monicIrreduciblesOfDegree_one :
     (monicIrreduciblesOfDegree R 1).ncard = Nat.card R := by
   rw [monicIrreduciblesOfDegree_one]
-  exact Set.ncard_range_of_injective fun a b h => by simpa using h
+  exact Set.ncard_range_of_injective (sub_right_injective.comp C_injective)
+
+/-- Over a finite domain, removing `X` lowers the number of monic irreducible polynomials of
+degree `d` by one exactly when `d = 1`, since `X` is monic irreducible of degree `1`. -/
+theorem ncard_monicIrreduciblesOfDegree_sdiff_singleton_X_add [Finite R] (d : ℕ) :
+    (monicIrreduciblesOfDegree R d \ {X}).ncard + (if d = 1 then 1 else 0) =
+      (monicIrreduciblesOfDegree R d).ncard := by
+  split_ifs with hd
+  · subst hd
+    exact Set.ncard_sdiff_singleton_add_one
+      (mem_monicIrreduciblesOfDegree_iff.mpr ⟨monic_X, irreducible_X, natDegree_X⟩)
+      (finite_monicIrreduciblesOfDegree R 1)
+  · rw [add_zero, monicIrreduciblesOfDegree_sdiff_singleton_X_of_ne_one hd]
+
+variable (R) in
+/-- Over a finite domain with `q` elements there are `q - 1` monic irreducible polynomials of
+degree one other than `X`. The identity of `Set.ncard` also holds over an infinite domain, where
+both sides are `0` by convention (`ncard` of an infinite set and `Nat.card R` are `0`). -/
+@[simp] theorem ncard_monicIrreduciblesOfDegree_one_sdiff_singleton_X :
+    (monicIrreduciblesOfDegree R 1 \ {X}).ncard = Nat.card R - 1 := by
+  rw [Set.ncard_sdiff_singleton_of_mem
+    (mem_monicIrreduciblesOfDegree_iff.mpr ⟨monic_X, irreducible_X, natDegree_X⟩),
+    ncard_monicIrreduciblesOfDegree_one R]
 
 end Domain
 
@@ -101,45 +175,83 @@ end Polynomial
 
 namespace TauCeti
 
-open Polynomial
-
-/-- A monic integral cubic without an integral root is irreducible over `ℚ`: a rational root of
-a monic integral polynomial is integral. -/
-theorem irreducible_map_intCast_of_natDegree_eq_three {g : ℤ[X]} (hg : g.Monic)
-    (hdeg : g.natDegree = 3) (h : ∀ m : ℤ, g.eval m ≠ 0) :
-    Irreducible (g.map (Int.castRingHom ℚ)) := by
-  refine irreducible_of_degree_le_three_of_not_isRoot
-    (by rw [natDegree_map_eq_of_injective (RingHom.injective_int _), hdeg]; decide)
-    fun x hx => ?_
-  have hx' : aeval x g = 0 := by
-    rwa [aeval_def, algebraMap_int_eq, ← eval_map]
-  obtain ⟨m, rfl⟩ := isInteger_of_is_root_of_monic hg hx'
-  rw [aeval_algebraMap_apply, coe_aeval_eq_eval,
-    map_eq_zero_iff _ (algebraMap ℤ ℚ).injective_int] at hx'
-  exact h m hx'
-
-/-- A monic integral quartic with no integral root and no monic integral quadratic factor is
-irreducible over `ℚ`. By Gauss's lemma it suffices to rule out monic factors of degree one and two
-over `ℤ`, and a monic linear factor `X + C c` divides `g` exactly when `-c` is a root of `g`. -/
-theorem irreducible_map_intCast_of_natDegree_eq_four {g : ℤ[X]} (hg : g.Monic)
-    (hdeg : g.natDegree = 4) (hroot : ∀ m : ℤ, g.eval m ≠ 0)
-    (hquad : ∀ a b : ℤ, ¬ X ^ 2 + C a * X + C b ∣ g) :
-    Irreducible (g.map (Int.castRingHom ℚ)) := by
-  rw [← IsPrimitive.Int.irreducible_iff_irreducible_map_cast hg.isPrimitive]
-  have hg1 : g ≠ 1 := fun h => by simp [h] at hdeg
-  rw [hg.irreducible_iff_lt_natDegree_lt hg1]
-  intro q hq hqdeg hdvd
-  rw [hdeg, Finset.mem_Ioc] at hqdeg
-  obtain hq1 | hq2 : q.natDegree = 1 ∨ q.natDegree = 2 := by omega
-  · rw [hq.eq_X_add_C hq1, ← sub_neg_eq_add, ← C_neg, dvd_iff_isRoot] at hdvd
-    exact hroot _ hdvd
-  · refine hquad (q.coeff 1) (q.coeff 0) ?_
-    have hqeq : q = X ^ 2 + C (q.coeff 1) * X + C (q.coeff 0) := by
-      have h := eq_quadratic_of_degree_le_two (degree_le_of_natDegree_le hq2.le)
-      have hc : q.coeff 2 = 1 := by simpa [hq2] using hq.coeff_natDegree
-      rwa [hc, C_1, one_mul] at h
-    rwa [← hqeq]
+/-- There are finitely many monic irreducibles of bounded degree over a finite semiring. -/
+theorem finite_monicIrreducible_natDegree_le (R : Type*) [Semiring R] [Finite R] (m : ℕ) :
+    {p : {p : Polynomial R // p.Monic ∧ Irreducible p} |
+      (p : Polynomial R).natDegree ≤ m}.Finite := by
+  apply (Set.finite_Iic m).preimage'
+  intro d _
+  exact ((Polynomial.finite_setOf_monic_natDegree_eq R d).preimage
+    Subtype.val_injective.injOn).subset fun p hp ↦ ⟨p.property.1, hp⟩
 
 end TauCeti
+
+namespace TauCeti.Polynomial
+
+open _root_.Polynomial
+
+variable (R : Type*) [Semiring R]
+
+/-- Over a finite semiring, some finite set of monic irreducible polynomials contains every monic
+irreducible polynomial of degree at most `n`. -/
+theorem exists_finset_monic_irreducible_mem_of_natDegree_le [Finite R] (n : ℕ) :
+    ∃ S : Finset R[X], (∀ P ∈ S, P.Monic ∧ Irreducible P) ∧
+      ∀ P : R[X], P.Monic → Irreducible P → P.natDegree ≤ n → P ∈ S := by
+  classical
+  refine ⟨(Finset.range (n + 1)).biUnion fun e ↦ (finite_monicIrreduciblesOfDegree R e).toFinset,
+    fun P hP ↦ ?_, fun P hPm hPirr hPn ↦ ?_⟩
+  · obtain ⟨e, -, hPe⟩ := Finset.mem_biUnion.1 hP
+    obtain ⟨hPm, hPirr, -⟩ :=
+      mem_monicIrreduciblesOfDegree_iff.1 ((Set.Finite.mem_toFinset _).1 hPe)
+    exact ⟨hPm, hPirr⟩
+  · exact Finset.mem_biUnion.2 ⟨P.natDegree, Finset.mem_range.2 (by omega),
+      (Set.Finite.mem_toFinset _).2 (mem_monicIrreduciblesOfDegree_iff.2 ⟨hPm, hPirr, rfl⟩)⟩
+
+end TauCeti.Polynomial
+
+namespace Polynomial.Monic
+
+variable {R K : Type*} [CommRing R] [IsIntegrallyClosed R] [Field K] [Algebra R K]
+  [IsFractionRing R K] {g : R[X]}
+
+/-- A monic cubic over an integrally closed domain `R` with no root in `R` is irreducible over
+the fraction field `K` of `R`. -/
+theorem irreducible_map_of_natDegree_eq_three (hg : g.Monic) (hdeg : g.natDegree = 3)
+    (hroot : ∀ m : R, g.eval m ≠ 0) : Irreducible (g.map (algebraMap R K)) := by
+  refine irreducible_of_degree_le_three_of_not_isRoot
+    (by rw [natDegree_map_eq_of_injective (IsFractionRing.injective R K), hdeg]; decide)
+    fun x hx => ?_
+  -- A root in `K` of the monic `g` is integral over `R`, hence lies in `R`.
+  obtain ⟨m, rfl⟩ := (IsIntegrallyClosed.isIntegral_iff (R := R) (K := K)).mp
+    ⟨g, hg, by rwa [← eval_map]⟩
+  exact hroot m ((isRoot_map_iff (IsFractionRing.injective R K)).mp hx)
+
+/-- A monic quartic over an integrally closed domain `R` with no root in `R` and no monic
+quadratic factor over `R` is irreducible over the fraction field `K` of `R`. -/
+theorem irreducible_map_of_natDegree_eq_four (hg : g.Monic) (hdeg : g.natDegree = 4)
+    (hroot : ∀ m : R, g.eval m ≠ 0) (hquad : ∀ a b : R, ¬ X ^ 2 + C a * X + C b ∣ g) :
+    Irreducible (g.map (algebraMap R K)) := by
+  have : IsDomain R := Function.Injective.isDomain (algebraMap R K) (IsFractionRing.injective R K)
+  rw [← hg.irreducible_iff_irreducible_map_fraction_map]
+  exact hg.irreducible_of_degree_le_five_of_not_isRoot_of_not_quadratic_dvd (by rw [hdeg]; decide)
+    hroot hquad
+
+variable (K) in
+/-- A monic polynomial of positive degree over an integrally closed domain `R` has a monic factor
+over `R` that is irreducible over the fraction field `K`, with monic cofactor. -/
+theorem exists_monic_mul_eq_irreducible_map {f : R[X]} (hf : f.Monic) (hdeg : f.natDegree ≠ 0) :
+    ∃ g q : R[X], g.Monic ∧ q.Monic ∧ g * q = f ∧ Irreducible (g.map (algebraMap R K)) := by
+  have hinj := IsFractionRing.injective R K
+  have hu : ¬IsUnit (f.map (algebraMap R K)) := fun h ↦
+    hdeg <| by rw [← hf.natDegree_map (algebraMap R K), natDegree_eq_zero_of_isUnit h]
+  obtain ⟨G, hGm, hGirr, hGdvd⟩ := exists_monic_irreducible_factor _ hu
+  obtain ⟨g, hg⟩ := IsIntegrallyClosed.eq_map_mul_C_of_dvd K hf hGdvd
+  rw [hGm.leadingCoeff, C_1, mul_one] at hg
+  have hgm : g.Monic :=
+    hinj <| by rw [← leadingCoeff_map_of_injective hinj, hg, hGm.leadingCoeff, map_one]
+  obtain ⟨q, rfl⟩ := hf.dvd_of_fraction_map_dvd_fraction_map hgm (hg ▸ hGdvd)
+  exact ⟨g, q, hgm, hgm.of_mul_monic_left hf, rfl, hg ▸ hGirr⟩
+
+end Polynomial.Monic
 
 end

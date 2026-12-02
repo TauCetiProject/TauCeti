@@ -6,8 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.Algebra.SMul
+public import Mathlib.Geometry.Manifold.SmoothEmbedding
 public import Mathlib.LinearAlgebra.Projectivization.Action
 public import TauCeti.Geometry.Manifold.Instances.Projectivization
+public import TauCeti.Geometry.Manifold.Projectivization.MFDeriv
+import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
+import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
+import TauCeti.Geometry.Manifold.Immersion.Differential
 
 /-!
 # Maps of projective spaces given in homogeneous coordinates are analytic
@@ -33,9 +38,20 @@ general linear group, acts on `ℙ 𝕜 (Fin (n + 1) → 𝕜)` by analytic maps
 holomorphic maps of complex projective spaces induced by linear maps, and the projective linear
 transformations act on `ℂℙⁿ` by biholomorphisms.
 
+Over `ℝ` and `ℂ` the map induced by an injective linear map is moreover a closed embedding, since
+projective space is compact (`Projectivization.isClosedEmbedding_map`), and a `C^r` embedding for
+every `r ≥ 1`, also for the underlying real structures (`Projectivization.isSmoothEmbedding_map`): a
+linear left inverse induces a `C^r` left inverse near its image.
+
 A linear map `G : 𝕜ᵐ⁺¹ → 𝕜ⁿ⁺¹` which is not injective still induces the map `[v] ↦ [G v]` on the
 open set where `G` does not vanish, and it is `C^r` there
-(`Projectivization.contMDiffOn_linearProjection`).
+(`Projectivization.contMDiffOn_linearProjection`). Read through the derivative of the projection
+`𝕜ᵐ⁺¹ ∖ 0 → ℙᵐ`, its derivative at `[v]` sends `mfderivMk v w` to `mfderivMk (G v) (G w)`
+(`Projectivization.mfderiv_linearProjection_mfderivMk`). For injective `G` this is the derivative
+of `Projectivization.map G` (`Projectivization.mfderiv_map_mfderivMk`), and the range of the
+derivative of `Projectivization.map G` at a point `[u]` of its image is the image of `range G` under
+the derivative of the projection at `u` (`Projectivization.range_mfderiv_map`): this is the
+tangent space at `[u]` of the linearly embedded projective space `ℙ(range G)`.
 
 ## Main declarations
 
@@ -45,6 +61,12 @@ open set where `G` does not vanish, and it is `C^r` there
   `r`.
 * `Projectivization.contMDiffOn_linearProjection`: the map induced by a linear map is `C^r` where
   the linear map does not vanish.
+* `Projectivization.mfderiv_linearProjection_mfderivMk`: the derivative of the map
+  `[w] ↦ [G w]` induced by a linear map `G`, read through the projection.
+* `Projectivization.mfderiv_map_mfderivMk`, `Projectivization.range_mfderiv_map`: the derivative
+  of the map induced by an injective linear map, and its range.
+* `Projectivization.isSmoothEmbedding_map`: over `ℝ` or `ℂ`, the map induced by an injective
+  linear map is a `C^r` embedding for every `r ≥ 1`.
 * `Projectivization.mapDiffeomorph`: the `C^r` diffeomorphism induced by a linear equivalence.
 * `Projectivization.instContMDiffConstSMul`, `Projectivization.instContMDiffConstSMulPGL`: linear
   group actions on projective space are by analytic maps.
@@ -147,6 +169,90 @@ theorem contMDiffOn_linearProjection (G : (Fin (m + 1) → 𝕜) →ₗ[𝕜] Fi
     (fun _ hv h ↦ (mk_mem_linearProjectionDomain_iff G hv).1 h)
     fun _ hv _ ↦ linearProjection_mk G hv _
 
+/-- The map `[w] ↦ [G w]` induced by a linear map `G` is differentiable at every point where `G`
+does not vanish. -/
+theorem mdifferentiableAt_linearProjection (G : (Fin (m + 1) → 𝕜) →ₗ[𝕜] Fin (n + 1) → 𝕜)
+    {x : ℙ 𝕜 (Fin (m + 1) → 𝕜)} (hx : x ∈ linearProjectionDomain G) :
+    MDifferentiableAt 𝓘(𝕜, Fin m → 𝕜) 𝓘(𝕜, Fin n → 𝕜) (linearProjection G) x :=
+  ((contMDiffOn_linearProjection G 1).contMDiffAt
+    ((isOpen_linearProjectionDomain (LinearMap.continuous_on_pi G)).mem_nhds hx)).mdifferentiableAt
+      one_ne_zero
+
+/-- **The derivative of a linear projection.** For a linear map `G` and `v ≠ 0` with `G v ≠ 0`,
+the derivative at `[v]` of the map `[w] ↦ [G w]` induced by `G`, applied to the image of a vector
+`w` under the derivative of the projection at `v`, is the image of `G w` under the derivative of the
+projection at `G v`. -/
+theorem mfderiv_linearProjection_mfderivMk (G : (Fin (m + 1) → 𝕜) →ₗ[𝕜] Fin (n + 1) → 𝕜)
+    {v : Fin (m + 1) → 𝕜} (hv : v ≠ 0) (hGv : G v ≠ 0) (w : Fin (m + 1) → 𝕜) :
+    mfderiv 𝓘(𝕜, Fin m → 𝕜) 𝓘(𝕜, Fin n → 𝕜) (linearProjection G) (mk 𝕜 v hv)
+        (mfderivMk v w) =
+      mfderivMk (G v) (G w) := by
+  have hG : Continuous G := LinearMap.continuous_on_pi G
+  set G' : (Fin (m + 1) → 𝕜) →L[𝕜] Fin (n + 1) → 𝕜 := ⟨G, hG⟩
+  have hG' (y : Fin (m + 1) → 𝕜) : G' y = G y := rfl
+  -- The projection `w ↦ [w]`, with some value at `0`, has derivative `mfderivMk v` at `v`.
+  obtain ⟨g, hg, hgv, hgy⟩ : ∃ g : (Fin (m + 1) → 𝕜) → ℙ 𝕜 (Fin (m + 1) → 𝕜),
+      HasMFDerivAt 𝓘(𝕜, Fin (m + 1) → 𝕜) 𝓘(𝕜, Fin m → 𝕜) g v (mfderivMk v) ∧
+        g v = mk 𝕜 v hv ∧ ∀ y (hy : y ≠ 0), g y = mk 𝕜 y hy :=
+    ⟨_, hasMFDerivAt_mk hv, by simp [hv], fun y hy ↦ by simp [hy]⟩
+  have hLP : HasMFDerivAt 𝓘(𝕜, Fin m → 𝕜) 𝓘(𝕜, Fin n → 𝕜) (linearProjection G) (g v)
+      (mfderiv 𝓘(𝕜, Fin m → 𝕜) 𝓘(𝕜, Fin n → 𝕜) (linearProjection G) (mk 𝕜 v hv)) :=
+    hgv ▸ (mdifferentiableAt_linearProjection G
+      ((mk_mem_linearProjectionDomain_iff G hv).2 hGv)).hasMFDerivAt
+  -- Near `v`, the composite of the projection and `[w] ↦ [G w]` is `w ↦ [G w]`.
+  have hcomp : HasMFDerivAt 𝓘(𝕜, Fin (m + 1) → 𝕜) 𝓘(𝕜, Fin n → 𝕜) (linearProjection G ∘ g) v
+      ((mfderivMk (G' v)).comp G') := by
+    refine hasMFDerivAt_of_eventually_eq_mk G'.hasMFDerivAt ?_
+    filter_upwards [isOpen_ne.mem_nhds hv,
+      (isOpen_ne_fun hG continuous_const).mem_nhds hGv] with y hy hGy
+    rw [hG']
+    exact ⟨hGy, by rw [Function.comp_apply, hgy y hy, linearProjection_mk G hy hGy]⟩
+  have h := (hLP.comp v hg).mfderiv.symm.trans hcomp.mfderiv
+  rw [← hG' v, ← hG' w]
+  -- Evaluate both composites at `w`, as in `ContinuousLinearMap.comp_apply` (which holds by `rfl`).
+  -- It cannot be rewritten with here: the composite on the left goes through the tangent space at
+  -- `(linearProjection G ∘ g) v`, whose module structure is that of the model space only
+  -- definitionally.
+  exact DFunLike.congr_fun h w
+
+/-- **The derivative of the map induced by an injective linear map.** For injective `f` and
+`v ≠ 0`, the derivative at `[v]` of `Projectivization.map f`, applied to the image of a vector `w`
+under the derivative of the projection at `v`, is the image of `f w` under the derivative of the
+projection at `f v`. -/
+theorem mfderiv_map_mfderivMk (f : (Fin (m + 1) → 𝕜) →ₗ[𝕜] Fin (n + 1) → 𝕜)
+    (hf : Function.Injective f) {v : Fin (m + 1) → 𝕜} (hv : v ≠ 0) (w : Fin (m + 1) → 𝕜) :
+    mfderiv 𝓘(𝕜, Fin m → 𝕜) 𝓘(𝕜, Fin n → 𝕜) (map f hf) (mk 𝕜 v hv) (mfderivMk v w) =
+      mfderivMk (f v) (f w) := by
+  rw [← linearProjection_eq_map f hf]
+  exact mfderiv_linearProjection_mfderivMk f hv ((map_ne_zero_iff f hf).2 hv) w
+
+/-- **The tangent spaces of a linearly embedded projective space.** For injective `f`, the range
+of the derivative of `Projectivization.map f` at a point `x` with image `[u]` is the image of the
+range of `f` under the derivative of the projection at `u`. So the image `ℙ(range f)` of
+`Projectivization.map f`, a submanifold over `ℝ` or `ℂ` by `Projectivization.isSmoothEmbedding_map`,
+has tangent space at `[u]` the image of `range f` under the derivative of `w ↦ [w]` at `u`. -/
+theorem range_mfderiv_map (f : (Fin (m + 1) → 𝕜) →ₗ[𝕜] Fin (n + 1) → 𝕜)
+    (hf : Function.Injective f) {x : ℙ 𝕜 (Fin (m + 1) → 𝕜)} {u : Fin (n + 1) → 𝕜} (hu : u ≠ 0)
+    (hx : map f hf x = mk 𝕜 u hu) :
+    LinearMap.range (mfderiv 𝓘(𝕜, Fin m → 𝕜) 𝓘(𝕜, Fin n → 𝕜) (map f hf) x).toLinearMap =
+      (LinearMap.range f).map (mfderivMk u).toLinearMap := by
+  induction x using ind with
+  | h v hv =>
+  rw [map_mk, mk_eq_mk_iff'] at hx
+  obtain ⟨c, hc⟩ := hx
+  have hc0 : c ≠ 0 := by
+    rintro rfl
+    exact (map_ne_zero_iff f hf).2 hv (by rw [← hc, zero_smul])
+  rw [← map_mfderivMk_smul hu hc0, hc]
+  have h : (mfderiv 𝓘(𝕜, Fin m → 𝕜) 𝓘(𝕜, Fin n → 𝕜) (map f hf) (mk 𝕜 v hv)).toLinearMap ∘ₗ
+      (mfderivMk v).toLinearMap = (mfderivMk (f v)).toLinearMap ∘ₗ f :=
+    LinearMap.ext (mfderiv_map_mfderivMk f hf hv)
+  rw [← LinearMap.range_comp, ← h]
+  -- Not a rewrite: the codomain of `mfderivMk v` is the tangent space at `[v]` only
+  -- definitionally, so the rewrite motive would not typecheck.
+  exact (LinearMap.range_comp_of_range_eq_top _
+    (LinearMap.range_eq_top.2 (surjective_mfderivMk hv))).symm
+
 /-! ### Diffeomorphisms induced by linear equivalences -/
 
 /-- A linear equivalence `e : 𝕜ᵐ⁺¹ ≃ 𝕜ⁿ⁺¹` induces a `C^r` diffeomorphism of projective spaces,
@@ -196,5 +302,44 @@ instance instContMDiffConstSMulPGL (r : ℕ∞ω) :
     obtain ⟨g, rfl⟩ := Matrix.ProjGenLinGroup.mk_surjective g
     simpa only [Matrix.ProjGenLinGroup.mk_smul] using
       contMDiff_const_smul (I := 𝓘(𝕜, Fin n → 𝕜)) (n := r) g
+
+end Projectivization
+
+/-! ### Linear embeddings -/
+
+namespace Projectivization
+
+variable {𝕜 𝕜' : Type*} [RCLike 𝕜] [RCLike 𝕜'] [NormedAlgebra 𝕜' 𝕜] [FiniteDimensional 𝕜' 𝕜]
+  {m n : ℕ}
+
+/-- **Linear embeddings of projective spaces.** Over `ℝ` or `ℂ`, the map `ℙᵐ → ℙⁿ` induced by an
+injective linear map `𝕜ᵐ⁺¹ → 𝕜ⁿ⁺¹` is a `C^r` embedding for every `r ≥ 1`, for the manifold
+structures over `𝕜` as well as for the underlying ones over a subfield `𝕜'` such as `ℝ`. Its image
+is closed by `Projectivization.isClosedEmbedding_map`. -/
+theorem isSmoothEmbedding_map (f : (Fin (m + 1) → 𝕜) →ₗ[𝕜] Fin (n + 1) → 𝕜)
+    (hf : Function.Injective f) {r : ℕ∞ω} (hr : 1 ≤ r) :
+    Manifold.IsSmoothEmbedding 𝓘(𝕜', Fin m → 𝕜) 𝓘(𝕜', Fin n → 𝕜) r (map f hf) := by
+  have : IsManifold 𝓘(𝕜', Fin m → 𝕜) r (ℙ 𝕜 (Fin (m + 1) → 𝕜)) :=
+    (instIsManifold r).restrictScalars 𝕜'
+  have : IsManifold 𝓘(𝕜', Fin n → 𝕜) r (ℙ 𝕜 (Fin (n + 1) → 𝕜)) :=
+    (instIsManifold r).restrictScalars 𝕜'
+  have hr0 : r ≠ 0 := by
+    rintro rfl
+    simp at hr
+  have hsmooth : ContMDiff 𝓘(𝕜', Fin m → 𝕜) 𝓘(𝕜', Fin n → 𝕜) r (map f hf) := by
+    simpa using (contMDiff_map f hf r).restrictScalars 𝕜'
+  -- A linear left inverse `g` of `f` induces a left inverse of `map f`, smooth where `g ≠ 0`.
+  obtain ⟨g, hg⟩ := f.exists_leftInverse_of_injective (LinearMap.ker_eq_bot.2 hf)
+  have hgf (v : Fin (m + 1) → 𝕜) : g (f v) = v := LinearMap.congr_fun hg v
+  have hg' : ContMDiffOn 𝓘(𝕜', Fin n → 𝕜) 𝓘(𝕜', Fin m → 𝕜) r (linearProjection g)
+      (linearProjectionDomain g) := by
+    simpa using (contMDiffOn_linearProjection g r).restrictScalars 𝕜'
+  have hmem (x : ℙ 𝕜 (Fin (m + 1) → 𝕜)) : map f hf x ∈ linearProjectionDomain g := by
+    induction x using ind with | h v hv => simp [map_mk, hgf, hv]
+  have hleft (x : ℙ 𝕜 (Fin (m + 1) → 𝕜)) : linearProjection g (map f hf x) = x := by
+    induction x using ind with | h v hv => simp [map_mk, hgf, hv]
+  exact ⟨hsmooth.isImmersion_of_leftInverse hr (fun x ↦ (hg'.contMDiffAt
+    ((isOpen_linearProjectionDomain (LinearMap.continuous_on_pi g)).mem_nhds
+      (hmem x))).mdifferentiableAt hr0) hleft, (isClosedEmbedding_map f hf).isEmbedding⟩
 
 end Projectivization

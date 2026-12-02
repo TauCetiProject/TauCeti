@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Dualizable
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Dual
-public import TauCeti.AlgebraicGeometry.Modules.TensorProduct
+public import TauCeti.AlgebraicGeometry.Modules.InternalHom.GlobalSections
 
 /-!
 # Duality for sheaves of modules on a scheme
@@ -94,6 +94,14 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.dualHomUnitEquiv_apply
   rw [Scheme.Modules.dualHomUnitEquiv, ExactPairing.homUnitEquiv_apply,
     exactPairingOfIsIsoDualTensorIhom_coevaluation]
 
+/-- The zero functional on the dual corresponds to the zero section of `M`. -/
+@[simp high]
+theorem _root_.AlgebraicGeometry.Scheme.Modules.dualHomUnitEquiv_zero :
+    Scheme.Modules.dualHomUnitEquiv M 0 = 0 := by
+  let _ : MonoidalPreadditive X.Modules := TauCeti.SheafOfModules.monoidalPreadditive X.sheaf
+  simp only [Scheme.Modules.dualHomUnitEquiv_apply, MonoidalPreadditive.zero_whiskerRight,
+    Limits.comp_zero, Limits.zero_comp]
+
 /-- The functional on the dual of `M` of a global section `s` is evaluation at `s`. -/
 @[simp]
 theorem _root_.AlgebraicGeometry.Scheme.Modules.dualHomUnitEquiv_symm_apply
@@ -114,6 +122,16 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.dualHomUnitEquiv_symm_comp
       (pre b).app (𝟙_ X.Modules) ≫ (Scheme.Modules.dualHomUnitEquiv M).symm s := by
   simp [← id_tensor_pre_app_comp_ev, ← whisker_exchange_assoc]
 
+/-- Evaluating the functional `M ⟶ 𝒪_X` of a global section `D` of the dual of `M` at a section
+`s` of `M` is evaluating the functional `(dualHomUnitEquiv M).symm s` of `s` at `D`: both are
+`D(s)`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.comp_uncurry'_eq_comp_dualHomUnitEquiv_symm
+    (s : 𝟙_ X.Modules ⟶ M) (D : 𝟙_ X.Modules ⟶ (ihom M).obj (𝟙_ X.Modules)) :
+    s ≫ uncurry' D = D ≫ (Scheme.Modules.dualHomUnitEquiv M).symm s := by
+  rw [Scheme.Modules.dualHomUnitEquiv_symm_apply, uncurry', uncurry_eq,
+    rightUnitor_inv_naturality_assoc, ← whisker_exchange_assoc]
+  simp [unitors_equal]
+
 /-- The section of a functional precomposed with the dual of `b : M ⟶ N` is the image under `b`
 of the section of the functional. -/
 theorem _root_.AlgebraicGeometry.Scheme.Modules.dualHomUnitEquiv_pre_comp
@@ -121,6 +139,20 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.dualHomUnitEquiv_pre_comp
     Scheme.Modules.dualHomUnitEquiv N ((pre b).app (𝟙_ X.Modules) ≫ φ) =
       Scheme.Modules.dualHomUnitEquiv M φ ≫ b := by
   rw [← Equiv.eq_symm_apply, Scheme.Modules.dualHomUnitEquiv_symm_comp, Equiv.symm_apply_apply]
+
+/-- Multiplication of a functional on the dual by a global function corresponds to
+multiplication of its associated section by that function. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.dualHomUnitEquiv_comp_globalSectionsSmul
+    (M : X.Modules) [M.IsLocallyFree] [M.IsFiniteType]
+    (φ : (ihom M).obj (𝟙_ X.Modules) ⟶ 𝟙_ X.Modules) (c : Γ(X, ⊤)) :
+    Scheme.Modules.dualHomUnitEquiv M (φ ≫ Scheme.Modules.globalSectionsSmul _ c) =
+      Scheme.Modules.dualHomUnitEquiv M φ ≫ Scheme.Modules.globalSectionsSmul M c := by
+  have h : (pre (Scheme.Modules.globalSectionsSmul M c)).app (𝟙_ X.Modules) ≫ φ =
+      φ ≫ Scheme.Modules.globalSectionsSmul _ c := by
+    rw [Scheme.Modules.pre_globalSectionsSmul, Scheme.Modules.ihom_map_globalSectionsSmul]
+    exact Scheme.Modules.globalSectionsSmul_naturality φ c
+  exact (congrArg (Scheme.Modules.dualHomUnitEquiv M) h.symm).trans
+    (Scheme.Modules.dualHomUnitEquiv_pre_comp φ (Scheme.Modules.globalSectionsSmul M c))
 
 end DualHomUnitEquiv
 

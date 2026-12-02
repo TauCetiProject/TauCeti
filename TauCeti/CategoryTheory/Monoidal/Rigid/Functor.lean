@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Closed.Functor
+public import TauCeti.CategoryTheory.Monoidal.Rigid.DualFunctor
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Mate
 public import TauCeti.CategoryTheory.Monoidal.Rigid.OfClosed
 
@@ -24,7 +25,20 @@ Since right duals are unique up to unique isomorphism, the image `F.obj Xᘁ` of
 (`CategoryTheory.Functor.mapRightDualIso`). These comparisons are natural with respect to adjoint
 mates, are identities for the identity functor, and compose along a composite of functors. They
 are the comparisons against which a monoidal functor between pivotal categories is required to
-preserve the pivotal structure.
+preserve the pivotal structure. They are also natural in the functor: a monoidal natural
+transformation `τ : F ⟶ G` satisfies `τ_{Xᘁ} ≫ δ^G_X ≫ (τ_X)ᘁ = δ^F_X` and
+`(τ_X)ᘁ ≫ (δ^F_X)⁻¹ ≫ τ_{Xᘁ} = (δ^G_X)⁻¹`. Likewise the image
+`F.obj (ᘁY)` of a left dual of `Y` is canonically isomorphic to the left dual `ᘁ(F.obj Y)`
+(`CategoryTheory.Functor.mapLeftDualIso`), characterized through the two evaluations.
+
+Between right rigid categories, applying the comparison twice gives the bidual comparison
+`κ_X = δ_{Xᘁ} ≫ ((δ_X)ᘁ)⁻¹ : F.obj Xᘁᘁ ≅ (F.obj X)ᘁᘁ`
+(`CategoryTheory.Functor.mapDoubleRightDualIso`). It is natural in `X`, so it assembles into a
+natural isomorphism `doubleRightDualFunctor C ⋙ F ≅ F ⋙ doubleRightDualFunctor D`. It is the
+identity for the identity functor, satisfies `κ^{F ⋙ G}_X = G.map κ^F_X ≫ κ^G_{F X}` for a
+composite, and commutes with monoidal natural isomorphisms. It is the comparison along which a
+braided functor preserves Drinfeld isomorphisms and a pivotal functor preserves pivotal
+structures.
 
 Consequently, if `Y` has a left dual `X` and both `Y` and `F.obj Y` are closed, then the
 internal Hom comparison `F.obj (Y ⟶[C] B) ⟶ (F.obj Y ⟶[D] F.obj B)` of `F` is an isomorphism
@@ -40,6 +54,12 @@ comparisons are invertible, invertibility of the dual-tensor comparison of `F.ob
 back to the image of that of `Y` (`CategoryTheory.Functor.isIso_map_dualTensorIhom_app`). For
 restriction of sheaves of modules to the members of a cover, this is how the dual-tensor
 comparison, and hence dualizability, is checked locally.
+
+A strong monoidal functor `F` *sends a self-duality* `ExactPairing g g` to a self-duality
+`ExactPairing V V` along an isomorphism `e : F.obj g ≅ V` when the coevaluation and evaluation of
+`V` are the images of those of `g`, transported along `e` and the comparisons of `F`
+(`TauCeti.SendsSelfDuality`). This is the condition in universal properties of monoidal
+categories presented by self-dual generators.
 
 The dual transfers are the forward counterparts of Mathlib's
 `CategoryTheory.hasLeftDualOfEquivalence` and `CategoryTheory.hasRightDualOfEquivalence` in
@@ -58,12 +78,46 @@ equivalence.
   by `CategoryTheory.Functor.mapRightDualIso_hom_whiskerRight_evaluation`, natural by
   `CategoryTheory.Functor.mapRightDualIso_hom_naturality`, and computed for identities and
   composites by `CategoryTheory.Functor.mapRightDualIso_id` and
-  `CategoryTheory.Functor.mapRightDualIso_comp`;
+  `CategoryTheory.Functor.mapRightDualIso_comp`; as a mate of the identity it is
+  `CategoryTheory.Functor.mapRightDualIso_hom_eq_rightMate`;
+* `CategoryTheory.Functor.mapLeftDualIso`: the comparison `F.obj (ᘁY) ≅ ᘁ(F.obj Y)`,
+  characterized by `CategoryTheory.Functor.whiskerLeft_mapLeftDualIso_hom_evaluation`, with its
+  inverse compatible with coevaluation by
+  `CategoryTheory.Functor.coevaluation_mapLeftDualIso_inv_whiskerRight`, and expressed as a left
+  mate of the identity by `CategoryTheory.Functor.mapLeftDualIso_hom_eq_leftMate`;
+* `CategoryTheory.NatTrans.app_comp_mapRightDualIso_hom_comp_rightAdjointMate` and
+  `CategoryTheory.Iso.hom_app_comp_mapRightDualIso_hom`: the comparison is natural with respect to
+  monoidal natural transformations and isomorphisms;
+* `CategoryTheory.NatTrans.tensorHom_app_comp_μ_map_comp_η` and
+  `CategoryTheory.NatTrans.ε_map_comp_δ_comp_tensorHom_app`: a monoidal natural transformation
+  between strong monoidal functors is compatible with the images of morphisms into and out of the
+  unit, such as an evaluation or a coevaluation;
+* `CategoryTheory.NatTrans.app_comp_rightMate_app`, `CategoryTheory.NatTrans.rightMate_app_comp_app`
+  and their left-mate counterparts: the component of such a transformation at one member of an
+  exact pairing is inverse to the mate of its component at the other member, with respect to the
+  image pairings. So `CategoryTheory.NatTrans.app_right_eq_of_app_left_eq` and
+  `CategoryTheory.NatTrans.app_left_eq_of_app_right_eq`: two such transformations which agree at
+  one member of an exact pairing agree at the other;
+* `TauCeti.doubleRightDualFunctor_mapRightDualIso`: the comparison is the identity for the double
+  right dual functor, so that `CategoryTheory.Iso.hom_app_comp_mapRightDualIso_hom` specializes to
+  the Freyd–Yetter identity `CategoryTheory.Iso.hom_app_rightDual` for a monoidal natural
+  isomorphism from the identity to the fourth right dual functor;
+* `CategoryTheory.Functor.mapDoubleRightDualIso`: the bidual comparison
+  `F.obj Xᘁᘁ ≅ (F.obj X)ᘁᘁ`, characterized by
+  `CategoryTheory.Functor.mapDoubleRightDualIso_hom_whiskerRight_evaluation`, natural by
+  `CategoryTheory.Functor.mapDoubleRightDualIso_hom_naturality` and
+  `CategoryTheory.Iso.hom_app_comp_mapDoubleRightDualIso_hom`, and computed for identities and
+  composites by `CategoryTheory.Functor.mapDoubleRightDualIso_id` and
+  `CategoryTheory.Functor.mapDoubleRightDualIso_comp`;
+* `CategoryTheory.Functor.mapDoubleRightDualNatIso`: the bidual comparisons as a natural
+  isomorphism `doubleRightDualFunctor C ⋙ F ≅ F ⋙ doubleRightDualFunctor D`;
 * `CategoryTheory.Functor.ihomComparison_isIso_of_exactPairing`: the internal Hom comparison of
   a strong monoidal functor is invertible at an object with a left dual;
 * `CategoryTheory.Functor.map_dualTensorIhom_app_comp_ihomComparison` and
   `CategoryTheory.Functor.isIso_map_dualTensorIhom_app`: the dual-tensor comparison under a
-  strong monoidal functor.
+  strong monoidal functor;
+* `TauCeti.SendsSelfDuality`: a strong monoidal functor sends one self-duality to another
+  along an isomorphism.
 -/
 
 public section
@@ -160,7 +214,7 @@ variable (F)
 /-- The canonical isomorphism `F.obj Xᘁ ≅ (F.obj X)ᘁ` between the image of the right dual of `X`
 under a strong monoidal functor and the right dual of `F.obj X`: both are right duals of
 `F.obj X`, the first through the image pairing `F.mapExactPairing X Xᘁ`. -/
-noncomputable def mapRightDualIso (X : C) [HasRightDual X] [hFX : HasRightDual (F.obj X)] :
+noncomputable def mapRightDualIso (X : C) [HasRightDual X] [_hFX : HasRightDual (F.obj X)] :
     F.obj Xᘁ ≅ (F.obj X)ᘁ :=
   rightDualIso (F.mapExactPairing X Xᘁ) HasRightDual.exact
 
@@ -171,7 +225,7 @@ evaluation of `(X, Xᘁ)`. This characterizes `F.mapRightDualIso X`, by
 `CategoryTheory.ExactPairing.rightHom_ext`. -/
 @[reassoc]
 theorem mapRightDualIso_hom_whiskerRight_evaluation (X : C) [HasRightDual X]
-    [hFX : HasRightDual (F.obj X)] :
+    [_hFX : HasRightDual (F.obj X)] :
     (F.mapRightDualIso X).hom ▷ F.obj X ≫ ε_ (F.obj X) (F.obj X)ᘁ =
       μ F Xᘁ X ≫ F.map (ε_ X Xᘁ) ≫ η F :=
   ExactPairing.rightDualIso_hom_whiskerRight_evaluation _ _
@@ -185,6 +239,20 @@ theorem coevaluation_whiskerLeft_mapRightDualIso_inv (X : C) [HasRightDual X]
       ε F ≫ F.map (η_ X Xᘁ) ≫ δ F X Xᘁ := by
   rw [mapRightDualIso, ExactPairing.rightDualIso_inv, ExactPairing.coevaluation_comp_rightMate]
   simp
+
+/-- The comparison `F.mapRightDualIso X` is the mate of the identity of `F.obj X`, from the image
+pairing `F.mapExactPairing X Xᘁ` to the chosen pairing of `F.obj X`. -/
+theorem mapRightDualIso_hom_eq_rightMate (X : C) [HasRightDual X] [HasRightDual (F.obj X)] :
+    (F.mapRightDualIso X).hom =
+      ExactPairing.rightMate HasRightDual.exact (F.mapExactPairing X Xᘁ) (𝟙 (F.obj X)) := by
+  rw [mapRightDualIso, ExactPairing.rightDualIso_hom]
+
+/-- The inverse of the comparison `F.mapRightDualIso X` is the mate of the identity of `F.obj X`,
+from the chosen pairing of `F.obj X` to the image pairing `F.mapExactPairing X Xᘁ`. -/
+theorem mapRightDualIso_inv_eq_rightMate (X : C) [HasRightDual X] [HasRightDual (F.obj X)] :
+    (F.mapRightDualIso X).inv =
+      ExactPairing.rightMate (F.mapExactPairing X Xᘁ) HasRightDual.exact (𝟙 (F.obj X)) := by
+  rw [mapRightDualIso, ExactPairing.rightDualIso_inv]
 
 /-- Naturality of `F.mapRightDualIso`: it intertwines the image of the mate of `f` with the mate
 of the image of `f`. -/
@@ -212,10 +280,10 @@ is the identity. Only `X` needs a right dual; it is passed explicitly as the rig
 `(𝟭 C).obj X`, which instance search does not unfold to `X`. -/
 @[simp]
 theorem mapRightDualIso_id (X : C) [hX : HasRightDual X] :
-    (𝟭 C).mapRightDualIso X (hFX := hX) = Iso.refl _ := by
+    (𝟭 C).mapRightDualIso X (_hFX := hX) = Iso.refl _ := by
   ext
   refine ExactPairing.rightHom_ext (X := X) (Y := Xᘁ) ?_
-  refine (mapRightDualIso_hom_whiskerRight_evaluation (F := 𝟭 C) X (hFX := hX)).trans ?_
+  refine (mapRightDualIso_hom_whiskerRight_evaluation (F := 𝟭 C) X (_hFX := hX)).trans ?_
   simp
 
 /-- For a composite `F ⋙ G`, the comparison between the image of a dual and the dual of an image
@@ -226,16 +294,62 @@ dual of `(F ⋙ G).obj X`, which instance search does not unfold. -/
 theorem mapRightDualIso_comp {E : Type*} [Category* E] [MonoidalCategory E]
     (G : D ⥤ E) [G.Monoidal] (X : C) [HasRightDual X] [HasRightDual (F.obj X)]
     [hGFX : HasRightDual (G.obj (F.obj X))] :
-    (F ⋙ G).mapRightDualIso X (hFX := hGFX) =
+    (F ⋙ G).mapRightDualIso X (_hFX := hGFX) =
       G.mapIso (F.mapRightDualIso X) ≪≫ G.mapRightDualIso (F.obj X) := by
   ext
   refine ExactPairing.rightHom_ext (X := G.obj (F.obj X)) (Y := (G.obj (F.obj X))ᘁ) ?_
-  refine (mapRightDualIso_hom_whiskerRight_evaluation (F := F ⋙ G) X (hFX := hGFX)).trans ?_
+  refine (mapRightDualIso_hom_whiskerRight_evaluation (F := F ⋙ G) X (_hFX := hGFX)).trans ?_
   -- Unfold the objects of the composite, so that the evaluation identities of `F` and `G` apply.
   dsimp only [Functor.comp_obj, Iso.trans_hom, Functor.mapIso_hom]
   rw [comp_whiskerRight_assoc, mapRightDualIso_hom_whiskerRight_evaluation, μ_natural_left_assoc,
     ← G.map_comp_assoc, mapRightDualIso_hom_whiskerRight_evaluation]
   simp
+
+variable (F)
+
+/-- The canonical isomorphism `F.obj (ᘁY) ≅ ᘁ(F.obj Y)` between the image of the left dual of `Y`
+under a strong monoidal functor and the left dual of `F.obj Y`: both are left duals of
+`F.obj Y`, the first through the image pairing `F.mapExactPairing (ᘁY) Y`. -/
+noncomputable def mapLeftDualIso (Y : C) [HasLeftDual Y] [_hFY : HasLeftDual (F.obj Y)] :
+    F.obj (ᘁY) ≅ ᘁ(F.obj Y) :=
+  leftDualIso (F.mapExactPairing (ᘁY) Y) HasLeftDual.exact
+
+variable {F}
+
+/-- Through `F.mapLeftDualIso Y`, the evaluation of `(ᘁ(F.obj Y), F.obj Y)` is the image of the
+evaluation of `(ᘁY, Y)`. This characterizes `F.mapLeftDualIso Y`, by
+`CategoryTheory.ExactPairing.leftDualHom_ext`. -/
+@[reassoc]
+theorem whiskerLeft_mapLeftDualIso_hom_evaluation (Y : C) [HasLeftDual Y]
+    [_hFY : HasLeftDual (F.obj Y)] :
+    F.obj Y ◁ (F.mapLeftDualIso Y).hom ≫ ε_ (ᘁ(F.obj Y)) (F.obj Y) =
+      μ F Y (ᘁY) ≫ F.map (ε_ (ᘁY) Y) ≫ η F := by
+  rw [mapLeftDualIso, ExactPairing.leftDualIso_hom, ExactPairing.leftMate_comp_evaluation,
+    id_whiskerRight, Category.id_comp, mapExactPairing_evaluation]
+
+/-- Through the inverse of `F.mapLeftDualIso Y`, the coevaluation of `(ᘁ(F.obj Y), F.obj Y)` is
+the image of the coevaluation of `(ᘁY, Y)`. -/
+@[reassoc]
+theorem coevaluation_mapLeftDualIso_inv_whiskerRight (Y : C) [HasLeftDual Y]
+    [_hFY : HasLeftDual (F.obj Y)] :
+    η_ (ᘁ(F.obj Y)) (F.obj Y) ≫ (F.mapLeftDualIso Y).inv ▷ F.obj Y =
+      ε F ≫ F.map (η_ (ᘁY) Y) ≫ δ F (ᘁY) Y := by
+  rw [mapLeftDualIso, ExactPairing.leftDualIso_inv, ExactPairing.coevaluation_comp_leftMate]
+  simp
+
+/-- The comparison `F.mapLeftDualIso Y` is the left mate of the identity of `F.obj Y`, from the
+image pairing `F.mapExactPairing (ᘁY) Y` to the chosen pairing of `F.obj Y`. -/
+theorem mapLeftDualIso_hom_eq_leftMate (Y : C) [HasLeftDual Y] [HasLeftDual (F.obj Y)] :
+    (F.mapLeftDualIso Y).hom =
+      ExactPairing.leftMate HasLeftDual.exact (F.mapExactPairing (ᘁY) Y) (𝟙 (F.obj Y)) := by
+  rw [mapLeftDualIso, ExactPairing.leftDualIso_hom]
+
+/-- The inverse of the comparison `F.mapLeftDualIso Y` is the left mate of the identity of
+`F.obj Y`, from the chosen pairing of `F.obj Y` to the image pairing `F.mapExactPairing (ᘁY) Y`. -/
+theorem mapLeftDualIso_inv_eq_leftMate (Y : C) [HasLeftDual Y] [HasLeftDual (F.obj Y)] :
+    (F.mapLeftDualIso Y).inv =
+      ExactPairing.leftMate (F.mapExactPairing (ᘁY) Y) HasLeftDual.exact (𝟙 (F.obj Y)) := by
+  rw [mapLeftDualIso, ExactPairing.leftDualIso_inv]
 
 /-! ### Internal Hom comparisons -/
 
@@ -298,3 +412,396 @@ theorem isIso_map_dualTensorIhom_app (Y Z : C) [Closed Y] [Closed (F.obj Y)]
   exact IsIso.of_isIso_comp_right _ ((F.ihomComparison Y).app Z)
 
 end CategoryTheory.Functor
+
+/-! ### Sending a self-duality along an isomorphism -/
+
+namespace TauCeti
+
+universe v₁ v₂ u₁ u₂
+
+variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
+  {D : Type u₂} [Category.{v₂} D] [MonoidalCategory D]
+
+/-- A strong monoidal functor `F : D ⥤ C` *sends the self-duality of `g` to the self-duality of
+`V` along `e : F.obj g ≅ V`* when the coevaluation and the evaluation of `V` are the images under
+`F` of those of `g`, composed with the unit and tensor comparisons of `F` and with `e`. -/
+structure SendsSelfDuality {g : D} [ExactPairing g g] (F : D ⥤ C) [F.Monoidal] (V : C)
+    [ExactPairing V V] (e : F.obj g ≅ V) : Prop where
+  /-- The coevaluation of `g` is sent to the coevaluation of `V`. -/
+  coevaluation : ε F ≫ F.map (η_ g g) = η_ V V ≫ (e.inv ⊗ₘ e.inv) ≫ μ F g g
+  /-- The evaluation of `g` is sent to the evaluation of `V`. -/
+  evaluation : (e.inv ⊗ₘ e.inv) ≫ μ F g g ≫ F.map (ε_ g g) ≫ η F = ε_ V V
+
+/-- A functor sending a self-duality along an isomorphism preserves its closed circle,
+using the unit comparisons to view its image as a scalar. -/
+@[reassoc]
+theorem SendsSelfDuality.coevaluation_comp_evaluation {g : D} [ExactPairing g g]
+    {F : D ⥤ C} [F.Monoidal] {V : C} [ExactPairing V V] {e : F.obj g ≅ V}
+    (h : SendsSelfDuality F V e) :
+    ε F ≫ F.map (η_ g g ≫ ε_ g g) ≫ η F = η_ V V ≫ ε_ V V := by
+  rw [Functor.map_comp_assoc, reassoc_of% h.coevaluation, h.evaluation]
+
+/-- Sending a self-duality along an isomorphism is preserved by composition of strong
+monoidal functors. The composite identification is the mapped first identification followed
+by the second. -/
+theorem SendsSelfDuality.comp {E : Type*} [Category* E] [MonoidalCategory E]
+    {g : C} [ExactPairing g g] {W : D} [ExactPairing W W] {V : E} [ExactPairing V V]
+    {F : C ⥤ D} [F.Monoidal] {G : D ⥤ E} [G.Monoidal]
+    {eF : F.obj g ≅ W} {eG : G.obj W ≅ V}
+    (hF : SendsSelfDuality F W eF) (hG : SendsSelfDuality G V eG) :
+    SendsSelfDuality (F ⋙ G) V (G.mapIso eF ≪≫ eG) where
+  coevaluation := by
+    simp only [comp_ε, comp_μ, Functor.comp_map, Iso.trans_inv, Functor.mapIso_inv,
+      ← tensorHom_comp_tensorHom, Category.assoc]
+    rw [← G.map_comp, hF.coevaluation]
+    simp only [Functor.map_comp, map_tensor, Category.assoc]
+    rw [← Category.assoc, hG.coevaluation]
+    simp
+  evaluation := by
+    simp only [comp_η, comp_μ, Functor.comp_map, Iso.trans_inv, Functor.mapIso_inv,
+      ← tensorHom_comp_tensorHom, Category.assoc]
+    rw [μ_natural_assoc, ← G.map_comp_assoc, ← G.map_comp_assoc, ← G.map_comp_assoc]
+    simp only [Category.assoc]
+    rw [hF.evaluation]
+    exact hG.evaluation
+
+end TauCeti
+
+/-! ### Naturality of the dual comparison in the functor -/
+
+namespace CategoryTheory
+
+universe v₁ v₂ u₁ u₂
+
+variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
+variable {D : Type u₂} [Category.{v₂} D] [MonoidalCategory D]
+variable {F G : C ⥤ D} [F.Monoidal] [G.Monoidal]
+
+/-- A monoidal natural transformation `τ : F ⟶ G` between strong monoidal functors is compatible
+with the images of a morphism `f : X ⊗ Y ⟶ 𝟙_ C` into the unit, such as an evaluation:
+`(τ_X ⊗ τ_Y) ≫ μ^G ≫ G f ≫ η^G = μ^F ≫ F f ≫ η^F`. In particular `τ` carries the evaluation of
+the image pairing `F.mapExactPairing` to that of `G.mapExactPairing`. -/
+@[reassoc]
+theorem NatTrans.tensorHom_app_comp_μ_map_comp_η (τ : F ⟶ G) [τ.IsMonoidal] {X Y : C}
+    (f : X ⊗ Y ⟶ 𝟙_ C) :
+    (τ.app X ⊗ₘ τ.app Y) ≫ μ G X Y ≫ G.map f ≫ η G = μ F X Y ≫ F.map f ≫ η F := by
+  have hη : τ.app (𝟙_ C) ≫ η G = η F := by
+    rw [← cancel_epi (ε F), IsMonoidal.unit_assoc, ε_η, ε_η]
+  rw [← IsMonoidal.tensor_assoc, ← τ.naturality_assoc, hη]
+
+/-- A monoidal natural transformation `τ : F ⟶ G` between strong monoidal functors is compatible
+with the images of a morphism `g : 𝟙_ C ⟶ X ⊗ Y` out of the unit, such as a coevaluation:
+`ε^F ≫ F g ≫ δ^F ≫ (τ_X ⊗ τ_Y) = ε^G ≫ G g ≫ δ^G`. In particular `τ` carries the coevaluation of
+the image pairing `F.mapExactPairing` to that of `G.mapExactPairing`. -/
+@[reassoc]
+theorem NatTrans.ε_map_comp_δ_comp_tensorHom_app (τ : F ⟶ G) [τ.IsMonoidal] {X Y : C}
+    (g : 𝟙_ C ⟶ X ⊗ Y) :
+    ε F ≫ F.map g ≫ δ F X Y ≫ (τ.app X ⊗ₘ τ.app Y) = ε G ≫ G.map g ≫ δ G X Y := by
+  have hδ : δ F X Y ≫ (τ.app X ⊗ₘ τ.app Y) = τ.app (X ⊗ Y) ≫ δ G X Y := by
+    rw [← cancel_epi (μ F X Y), μ_δ_assoc, IsMonoidal.tensor_assoc, μ_δ, Category.comp_id]
+  rw [hδ, τ.naturality_assoc, IsMonoidal.unit_assoc]
+
+/-- A monoidal natural transformation `τ : F ⟶ G` between strong monoidal functors cancels against
+the mate of its own component at the left member of an exact pairing: for an exact pairing
+`(X, Y)`, `τ_Y ≫ m = 𝟙` where `m : G.obj Y ⟶ F.obj Y` is the right mate of `τ_X` with respect to
+the image pairings `F.mapExactPairing X Y` and `G.mapExactPairing X Y`. -/
+@[reassoc]
+theorem NatTrans.app_comp_rightMate_app (τ : F ⟶ G) [τ.IsMonoidal] (X Y : C) [ExactPairing X Y] :
+    τ.app Y ≫ ExactPairing.rightMate (F.mapExactPairing X Y) (G.mapExactPairing X Y) (τ.app X) =
+      𝟙 _ := by
+  let _ := F.mapExactPairing X Y
+  -- Both sides evaluate to the image under `F` of the evaluation of `(X, Y)`.
+  refine ExactPairing.rightHom_ext (X := F.obj X) ?_
+  rw [comp_whiskerRight, Category.assoc, ExactPairing.rightMate_comp_evaluation,
+    ← tensorHom_def_assoc, Functor.mapExactPairing_evaluation,
+    Functor.mapExactPairing_evaluation, NatTrans.tensorHom_app_comp_μ_map_comp_η,
+    id_whiskerRight, Category.id_comp]
+
+/-- A monoidal natural transformation `τ : F ⟶ G` between strong monoidal functors cancels against
+the mate of its own component at the left member of an exact pairing: for an exact pairing
+`(X, Y)`, `m ≫ τ_Y = 𝟙` where `m : G.obj Y ⟶ F.obj Y` is the right mate of `τ_X` with respect to
+the image pairings `F.mapExactPairing X Y` and `G.mapExactPairing X Y`. -/
+@[reassoc]
+theorem NatTrans.rightMate_app_comp_app (τ : F ⟶ G) [τ.IsMonoidal] (X Y : C) [ExactPairing X Y] :
+    ExactPairing.rightMate (F.mapExactPairing X Y) (G.mapExactPairing X Y) (τ.app X) ≫ τ.app Y =
+      𝟙 _ := by
+  let _ := G.mapExactPairing X Y
+  -- Both sides give the image under `G` of the coevaluation of `(X, Y)`.
+  refine ExactPairing.rightDualHom_ext (X := G.obj X) ?_
+  rw [whiskerLeft_comp, ExactPairing.coevaluation_comp_rightMate_assoc, ← tensorHom_def,
+    Functor.mapExactPairing_coevaluation, Functor.mapExactPairing_coevaluation, Category.assoc,
+    Category.assoc, NatTrans.ε_map_comp_δ_comp_tensorHom_app, MonoidalCategory.whiskerLeft_id,
+    Category.comp_id]
+
+/-- A monoidal natural transformation `τ : F ⟶ G` between strong monoidal functors cancels against
+the mate of its own component at the right member of an exact pairing: for an exact pairing
+`(X, Y)`, `τ_X ≫ m = 𝟙` where `m : G.obj X ⟶ F.obj X` is the left mate of `τ_Y` with respect to
+the image pairings `F.mapExactPairing X Y` and `G.mapExactPairing X Y`. -/
+@[reassoc]
+theorem NatTrans.app_comp_leftMate_app (τ : F ⟶ G) [τ.IsMonoidal] (X Y : C) [ExactPairing X Y] :
+    τ.app X ≫ ExactPairing.leftMate (F.mapExactPairing X Y) (G.mapExactPairing X Y) (τ.app Y) =
+      𝟙 _ := by
+  let _ := F.mapExactPairing X Y
+  -- Both sides evaluate to the image under `F` of the evaluation of `(X, Y)`.
+  refine ExactPairing.leftDualHom_ext (Y := F.obj Y) ?_
+  rw [MonoidalCategory.whiskerLeft_comp, Category.assoc, ExactPairing.leftMate_comp_evaluation,
+    ← tensorHom_def'_assoc, Functor.mapExactPairing_evaluation,
+    Functor.mapExactPairing_evaluation, NatTrans.tensorHom_app_comp_μ_map_comp_η,
+    MonoidalCategory.whiskerLeft_id, Category.id_comp]
+
+/-- A monoidal natural transformation `τ : F ⟶ G` between strong monoidal functors cancels against
+the mate of its own component at the right member of an exact pairing: for an exact pairing
+`(X, Y)`, `m ≫ τ_X = 𝟙` where `m : G.obj X ⟶ F.obj X` is the left mate of `τ_Y` with respect to
+the image pairings `F.mapExactPairing X Y` and `G.mapExactPairing X Y`. -/
+@[reassoc]
+theorem NatTrans.leftMate_app_comp_app (τ : F ⟶ G) [τ.IsMonoidal] (X Y : C) [ExactPairing X Y] :
+    ExactPairing.leftMate (F.mapExactPairing X Y) (G.mapExactPairing X Y) (τ.app Y) ≫ τ.app X =
+      𝟙 _ := by
+  let _ := G.mapExactPairing X Y
+  -- Both sides give the image under `G` of the coevaluation of `(X, Y)`.
+  refine ExactPairing.leftHom_ext (Y := G.obj Y) ?_
+  rw [comp_whiskerRight, ExactPairing.coevaluation_comp_leftMate_assoc, ← tensorHom_def',
+    Functor.mapExactPairing_coevaluation, Functor.mapExactPairing_coevaluation, Category.assoc,
+    Category.assoc, NatTrans.ε_map_comp_δ_comp_tensorHom_app, id_whiskerRight, Category.comp_id]
+
+/-- A monoidal natural transformation `τ : F ⟶ G` between strong monoidal functors is compatible
+with the comparisons between images of duals and duals of images:
+`τ_{Xᘁ} ≫ δ^G_X ≫ (τ_X)ᘁ = δ^F_X` as morphisms `F.obj Xᘁ ⟶ (F.obj X)ᘁ`. -/
+@[reassoc]
+theorem NatTrans.app_comp_mapRightDualIso_hom_comp_rightAdjointMate (τ : F ⟶ G) [τ.IsMonoidal]
+    (X : C) [HasRightDual X] [HasRightDual (F.obj X)] [HasRightDual (G.obj X)] :
+    τ.app Xᘁ ≫ (G.mapRightDualIso X).hom ≫ (τ.app X)ᘁ = (F.mapRightDualIso X).hom := by
+  -- Both comparisons and `(τ_X)ᘁ` are mates, and `δ^G_X ≫ (τ_X)ᘁ` is the mate of `τ_X` with
+  -- respect to the image pairing of `G`, followed by `δ^F_X`.
+  have h : (G.mapRightDualIso X).hom ≫ (τ.app X)ᘁ =
+      ExactPairing.rightMate (F.mapExactPairing X Xᘁ) (G.mapExactPairing X Xᘁ) (τ.app X) ≫
+        (F.mapRightDualIso X).hom := by
+    rw [Functor.mapRightDualIso, Functor.mapRightDualIso, ExactPairing.rightDualIso_hom,
+      ExactPairing.rightDualIso_hom, TauCeti.rightAdjointMate_eq_rightMate,
+      ← ExactPairing.comp_rightMate, ← ExactPairing.comp_rightMate, Category.id_comp,
+      Category.comp_id]
+  rw [h, NatTrans.app_comp_rightMate_app_assoc]
+
+/-- The coevaluation counterpart of
+`CategoryTheory.NatTrans.app_comp_mapRightDualIso_hom_comp_rightAdjointMate`: a monoidal natural
+transformation `τ : F ⟶ G` between strong monoidal functors satisfies
+`(τ_X)ᘁ ≫ (δ^F_X)⁻¹ ≫ τ_{Xᘁ} = (δ^G_X)⁻¹` as morphisms `(G.obj X)ᘁ ⟶ G.obj Xᘁ`. Together, the two
+identities make the mate `(τ_X)ᘁ`, transported through the dual-comparison isomorphisms as
+`δ^G_X ≫ (τ_X)ᘁ ≫ (δ^F_X)⁻¹`, a two-sided inverse of `τ_{Xᘁ}`. -/
+@[reassoc]
+theorem NatTrans.rightAdjointMate_comp_mapRightDualIso_inv_comp_app (τ : F ⟶ G) [τ.IsMonoidal]
+    (X : C) [HasRightDual X] [HasRightDual (F.obj X)] [HasRightDual (G.obj X)] :
+    (τ.app X)ᘁ ≫ (F.mapRightDualIso X).inv ≫ τ.app Xᘁ = (G.mapRightDualIso X).inv := by
+  -- `(τ_X)ᘁ ≫ (δ^F_X)⁻¹` is `(δ^G_X)⁻¹` followed by the mate of `τ_X` with respect to the image
+  -- pairings.
+  have h : (τ.app X)ᘁ ≫ (F.mapRightDualIso X).inv = (G.mapRightDualIso X).inv ≫
+      ExactPairing.rightMate (F.mapExactPairing X Xᘁ) (G.mapExactPairing X Xᘁ) (τ.app X) := by
+    rw [Functor.mapRightDualIso, Functor.mapRightDualIso, ExactPairing.rightDualIso_inv,
+      ExactPairing.rightDualIso_inv, TauCeti.rightAdjointMate_eq_rightMate,
+      ← ExactPairing.comp_rightMate, ← ExactPairing.comp_rightMate, Category.id_comp,
+      Category.comp_id]
+  rw [reassoc_of% h, NatTrans.rightMate_app_comp_app, Category.comp_id]
+
+/-- A monoidal natural isomorphism `α : F ≅ G` intertwines the comparisons between images of
+duals and duals of images: `α_{Xᘁ} ≫ δ^G_X = δ^F_X ≫ (α_X⁻¹)ᘁ`. -/
+@[reassoc]
+theorem Iso.hom_app_comp_mapRightDualIso_hom (α : F ≅ G) [α.hom.IsMonoidal] (X : C)
+    [HasRightDual X] [HasRightDual (F.obj X)] [HasRightDual (G.obj X)] :
+    α.hom.app Xᘁ ≫ (G.mapRightDualIso X).hom = (F.mapRightDualIso X).hom ≫ (α.inv.app X)ᘁ := by
+  rw [← NatTrans.app_comp_mapRightDualIso_hom_comp_rightAdjointMate α.hom X, Category.assoc,
+    Category.assoc, ← comp_rightAdjointMate, Iso.inv_hom_id_app, rightAdjointMate_id,
+    Category.comp_id]
+
+/-- Two monoidal natural transformations between strong monoidal functors which agree at the left
+member `X` of an exact pairing `(X, Y)` also agree at its right member `Y`. -/
+theorem NatTrans.app_right_eq_of_app_left_eq (τ τ' : F ⟶ G) [τ.IsMonoidal] [τ'.IsMonoidal]
+    (X Y : C) [ExactPairing X Y] (h : τ.app X = τ'.app X) : τ.app Y = τ'.app Y := by
+  -- `τ_Y` and `τ'_Y` are both inverse to the common mate of `τ_X = τ'_X`.
+  rw [← Category.comp_id (τ.app Y), ← NatTrans.rightMate_app_comp_app τ' X Y, ← h,
+    NatTrans.app_comp_rightMate_app_assoc]
+
+/-- Two monoidal natural transformations between strong monoidal functors which agree at the
+right member `Y` of an exact pairing `(X, Y)` also agree at its left member `X`. -/
+theorem NatTrans.app_left_eq_of_app_right_eq (τ τ' : F ⟶ G) [τ.IsMonoidal] [τ'.IsMonoidal]
+    (X Y : C) [ExactPairing X Y] (h : τ.app Y = τ'.app Y) : τ.app X = τ'.app X := by
+  -- `τ_X` and `τ'_X` are both inverse to the common left mate of `τ_Y = τ'_Y`.
+  rw [← Category.comp_id (τ.app X), ← NatTrans.leftMate_app_comp_app τ' X Y, ← h,
+    NatTrans.app_comp_leftMate_app_assoc]
+
+end CategoryTheory
+
+namespace CategoryTheory.Functor
+
+open TauCeti
+
+universe v₁ v₂ u₁ u₂
+
+variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
+variable {D : Type u₂} [Category.{v₂} D] [MonoidalCategory D]
+
+/-! ### The bidual comparison -/
+
+section DoubleRightDual
+
+variable [RightRigidCategory C] [RightRigidCategory D] (F : C ⥤ D) [F.Monoidal]
+
+/-- The bidual comparison `κ_X : F.obj Xᘁᘁ ≅ (F.obj X)ᘁᘁ` of a strong monoidal functor between
+right rigid categories: the comparison `δ_{Xᘁ} : F.obj Xᘁᘁ ≅ (F.obj Xᘁ)ᘁ`, followed by the
+inverse of the right dual `(δ_X)ᘁ : (F.obj X)ᘁᘁ ≅ (F.obj Xᘁ)ᘁ` of `δ_X : F.obj Xᘁ ≅ (F.obj X)ᘁ`. -/
+noncomputable def mapDoubleRightDualIso (X : C) :
+    F.obj ((Xᘁ : C)ᘁ) ≅ (((F.obj X)ᘁ : D)ᘁ : D) :=
+  F.mapRightDualIso Xᘁ ≪≫ (F.mapRightDualIso X).symm.rightAdjointMate
+
+variable {F}
+
+/-- The bidual comparison is `κ_X = δ_{Xᘁ} ≫ (δ_X⁻¹)ᘁ`. -/
+theorem mapDoubleRightDualIso_hom (X : C) :
+    (F.mapDoubleRightDualIso X).hom =
+      (F.mapRightDualIso Xᘁ).hom ≫ ((F.mapRightDualIso X).inv)ᘁ := by
+  simp [mapDoubleRightDualIso]
+
+/-- The inverse of the bidual comparison is `κ_X⁻¹ = (δ_X)ᘁ ≫ δ_{Xᘁ}⁻¹`. -/
+theorem mapDoubleRightDualIso_inv (X : C) :
+    (F.mapDoubleRightDualIso X).inv =
+      ((F.mapRightDualIso X).hom)ᘁ ≫ (F.mapRightDualIso Xᘁ).inv := by
+  simp [mapDoubleRightDualIso]
+
+/-- Through the bidual comparison `κ_X`, the evaluation of `((F.obj X)ᘁ, (F.obj X)ᘁᘁ)` is the image
+of the evaluation of `(Xᘁ, Xᘁᘁ)`, after identifying `(F.obj X)ᘁ` with `F.obj Xᘁ` along `δ_X`. -/
+@[reassoc]
+theorem mapDoubleRightDualIso_hom_whiskerRight_evaluation (X : C) :
+    (F.mapDoubleRightDualIso X).hom ▷ (F.obj X)ᘁ ≫ ε_ (F.obj X)ᘁ (F.obj X)ᘁᘁ =
+      F.obj Xᘁᘁ ◁ (F.mapRightDualIso X).inv ≫ μ F Xᘁᘁ Xᘁ ≫ F.map (ε_ Xᘁ Xᘁᘁ) ≫ η F := by
+  rw [mapDoubleRightDualIso_hom, comp_whiskerRight, Category.assoc,
+    rightAdjointMate_comp_evaluation, ← whisker_exchange_assoc,
+    mapRightDualIso_hom_whiskerRight_evaluation]
+
+/-- Naturality of the bidual comparison: it intertwines the image of the double mate of `f` with
+the double mate of the image of `f`. -/
+@[reassoc]
+theorem mapDoubleRightDualIso_hom_naturality {X Y : C} (f : X ⟶ Y) :
+    F.map (fᘁᘁ) ≫ (F.mapDoubleRightDualIso Y).hom =
+      (F.mapDoubleRightDualIso X).hom ≫ (F.map f)ᘁᘁ := by
+  rw [mapDoubleRightDualIso_hom, mapDoubleRightDualIso_hom, mapRightDualIso_hom_naturality_assoc,
+    Category.assoc, ← comp_rightAdjointMate, ← comp_rightAdjointMate,
+    mapRightDualIso_inv_naturality]
+
+/-- For the identity functor, the bidual comparison is the identity. -/
+@[simp]
+theorem mapDoubleRightDualIso_id (X : C) : (𝟭 C).mapDoubleRightDualIso X = Iso.refl _ := by
+  ext
+  simp [mapDoubleRightDualIso_hom]
+
+/-- For a composite `F ⋙ G`, the bidual comparison is the image under `G` of the bidual comparison
+for `F`, followed by the bidual comparison for `G`: `κ^{F ⋙ G}_X = G.map κ^F_X ≫ κ^G_{F X}`. -/
+@[simp]
+theorem mapDoubleRightDualIso_comp {E : Type*} [Category* E] [MonoidalCategory E]
+    [RightRigidCategory E] (G : D ⥤ E) [G.Monoidal] (X : C) :
+    (F ⋙ G).mapDoubleRightDualIso X =
+      G.mapIso (F.mapDoubleRightDualIso X) ≪≫ G.mapDoubleRightDualIso (F.obj X) := by
+  ext
+  simp only [mapDoubleRightDualIso_hom, mapRightDualIso_comp, Iso.trans_hom, Iso.trans_inv,
+    mapIso_hom, mapIso_inv, comp_rightAdjointMate, Functor.map_comp, Category.assoc]
+  -- The comparison `δ` of `G` slides past the image of the inverse of that of `F`.
+  rw [mapRightDualIso_hom_naturality_assoc]
+
+/-- A monoidal natural isomorphism `α : F ≅ G` intertwines the bidual comparisons:
+`α_{Xᘁᘁ} ≫ κ^G_X = κ^F_X ≫ (α_X)ᘁᘁ`. -/
+@[reassoc]
+theorem _root_.CategoryTheory.Iso.hom_app_comp_mapDoubleRightDualIso_hom {G : C ⥤ D}
+    [G.Monoidal] (α : F ≅ G) [α.hom.IsMonoidal] (X : C) :
+    α.hom.app Xᘁᘁ ≫ (G.mapDoubleRightDualIso X).hom =
+      (F.mapDoubleRightDualIso X).hom ≫ (α.hom.app X)ᘁᘁ := by
+  -- The inverse of a monoidal natural isomorphism is monoidal; this instance is stated for
+  -- `α.inv`, which instance search does not identify with `α.symm.hom`.
+  have : α.symm.hom.IsMonoidal := inferInstanceAs α.inv.IsMonoidal
+  have h : (α.hom.app X)ᘁ ≫ (F.mapRightDualIso X).inv =
+      (G.mapRightDualIso X).inv ≫ α.inv.app Xᘁ := by
+    rw [Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp]
+    exact (Iso.hom_app_comp_mapRightDualIso_hom α.symm X).symm
+  rw [mapDoubleRightDualIso_hom, mapDoubleRightDualIso_hom, Category.assoc,
+    ← comp_rightAdjointMate, h, comp_rightAdjointMate,
+    ← Iso.hom_app_comp_mapRightDualIso_hom_assoc]
+
+variable (F)
+
+/-- The bidual comparisons of a strong monoidal functor `F` between right rigid categories, as a
+natural isomorphism `doubleRightDualFunctor C ⋙ F ≅ F ⋙ doubleRightDualFunctor D`. -/
+noncomputable def mapDoubleRightDualNatIso :
+    doubleRightDualFunctor C ⋙ F ≅ F ⋙ doubleRightDualFunctor D :=
+  NatIso.ofComponents F.mapDoubleRightDualIso fun f => mapDoubleRightDualIso_hom_naturality f
+
+variable {F}
+
+/-- The components of `F.mapDoubleRightDualNatIso` are the bidual comparisons. -/
+@[simp]
+theorem mapDoubleRightDualNatIso_hom_app (X : C) :
+    F.mapDoubleRightDualNatIso.hom.app X = (F.mapDoubleRightDualIso X).hom :=
+  (rfl)
+
+/-- The components of the inverse of `F.mapDoubleRightDualNatIso` are the inverse bidual
+comparisons. -/
+@[simp]
+theorem mapDoubleRightDualNatIso_inv_app (X : C) :
+    F.mapDoubleRightDualNatIso.inv.app X = (F.mapDoubleRightDualIso X).inv :=
+  (rfl)
+
+end DoubleRightDual
+
+end CategoryTheory.Functor
+
+/-! ### The dual comparison of the double right dual functor -/
+
+namespace TauCeti
+
+universe v u
+
+variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C]
+
+/-- For the double right dual functor, the comparison between the image of a dual and the dual of
+an image is the identity of `Xᘁᘁᘁ`: the double right dual functor carries the evaluation of
+`(X, Xᘁ)` to that of `(Xᘁᘁ, Xᘁᘁᘁ)`, by `TauCeti.doubleRightDualFunctor_μ_comp_map_evaluation`. -/
+@[simp]
+theorem doubleRightDualFunctor_mapRightDualIso (X : C) :
+    (doubleRightDualFunctor C).mapRightDualIso X = Iso.refl _ := by
+  ext
+  refine ExactPairing.rightHom_ext (X := (doubleRightDualFunctor C).obj X) ?_
+  rw [Functor.mapRightDualIso_hom_whiskerRight_evaluation, ← Category.assoc,
+    doubleRightDualFunctor_μ_comp_map_evaluation]
+  -- The object `Xᘁᘁᘁ` now appears both as `(Xᘁᘁ)ᘁ` and as `(Xᘁ)ᘁᘁ`, which agree only up to
+  -- unfolding `doubleRightDualFunctor`.
+  erw [Category.assoc, Functor.Monoidal.ε_η, Category.comp_id, id_whiskerRight, Category.id_comp]
+
+end TauCeti
+
+namespace CategoryTheory.Iso
+
+open TauCeti
+
+universe v u
+
+variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C]
+
+/-- **The Freyd–Yetter identity for the fourth dual**: a monoidal natural isomorphism `e` from the
+identity to the fourth right dual functor satisfies `e_{Xᘁ} = (e_X⁻¹)ᘁ`. This is the analogue of
+`TauCeti.pivotalIsoApp_rightDual` for the fourth dual, and the case of
+`CategoryTheory.Iso.hom_app_comp_mapRightDualIso_hom` in which both dual comparisons are
+identities, by `CategoryTheory.Functor.mapRightDualIso_id`,
+`CategoryTheory.Functor.mapRightDualIso_comp` and `TauCeti.doubleRightDualFunctor_mapRightDualIso`.
+-/
+theorem hom_app_rightDual (e : 𝟭 C ≅ doubleRightDualFunctor C ⋙ doubleRightDualFunctor C)
+    [NatTrans.IsMonoidal e.hom] (X : C) : e.hom.app Xᘁ = (e.inv.app X)ᘁ := by
+  have hF : ((𝟭 C).mapRightDualIso X).hom = 𝟙 Xᘁ := by
+    rw [Functor.mapRightDualIso_id]
+    rfl
+  have hG : ((doubleRightDualFunctor C ⋙ doubleRightDualFunctor C).mapRightDualIso X).hom =
+      𝟙 _ := by
+    rw [Functor.mapRightDualIso_comp, doubleRightDualFunctor_mapRightDualIso,
+      doubleRightDualFunctor_mapRightDualIso]
+    exact (Category.comp_id _).trans ((doubleRightDualFunctor C).map_id _)
+  have h := e.hom_app_comp_mapRightDualIso_hom X
+  rw [hF, hG] at h
+  -- The identities are those of objects that agree only up to unfolding.
+  exact (Category.comp_id _).symm.trans (h.trans (Category.id_comp _))
+
+end CategoryTheory.Iso

@@ -13,9 +13,10 @@ import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import Mathlib.RingTheory.Polynomial.RationalRoot
 import TauCeti.RingTheory.Affinoid.FiniteQuotient
 import TauCeti.RingTheory.KrullDimension.Basic
-import TauCeti.RingTheory.KrullDimension.Fiber
 import TauCeti.RingTheory.KrullDimension.Quotient
+import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Groebner
 import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.UniqueFactorization
+import TauCeti.RingTheory.QuasiFinite.Height
 
 /-!
 # Krull dimension of affinoid algebras

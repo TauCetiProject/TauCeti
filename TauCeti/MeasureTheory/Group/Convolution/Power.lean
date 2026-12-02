@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Group.Convolution
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 
 /-!
 # Convolution powers of measures
@@ -16,7 +17,8 @@ This file defines the additive convolution powers of a measure on a measurable a
 It records their algebraic, measure-theoretic, measurability, and integration properties, the
 distributivity of convolution over countable sums (`conv_sum`), the bound of the mass of `Iic t`
 under a convolution in a canonically ordered monoid (`conv_Iic_le`), the compatibility of
-mixtures of a convolution-additive family with convolution (`bind_conv_bind`), and the
+mixtures of a convolution-additive family with convolution (`bind_conv_bind`) and of
+composition-products with a convolution-additive kernel (`compProd_conv_compProd`), and the
 characteristic function of a convolution power (`charFun_convolutionPower`).
 -/
 
@@ -153,12 +155,20 @@ theorem conv_sum {ι : Type*} [Countable ι] (μ : Measure α) (ν : ι → Meas
 the product of their masses of `Iic t`, since `x + y ≤ t` forces `x ≤ t` and `y ≤ t`. -/
 theorem conv_Iic_le {M : Type*} [MeasurableSpace M] [AddCommMonoid M] [PartialOrder M]
     [CanonicallyOrderedAdd M] [MeasurableAdd₂ M] [TopologicalSpace M] [OrderClosedTopology M]
-    [OpensMeasurableSpace M] (μ ν : Measure M) [SFinite ν] (t : M) :
+    [OpensMeasurableSpace M] (μ ν : Measure M) (t : M) :
     (μ ∗ ν) (Set.Iic t) ≤ μ (Set.Iic t) * ν (Set.Iic t) := by
-  rw [conv, map_apply measurable_add measurableSet_Iic, ← prod_prod]
-  refine measure_mono fun p hp ↦ ?_
-  simp only [Set.mem_preimage, Set.mem_prod, Set.mem_Iic] at hp ⊢
-  exact ⟨le_self_add.trans hp, le_add_self.trans hp⟩
+  rw [conv, map_apply measurable_add measurableSet_Iic]
+  calc μ.prod ν ((fun x : M × M ↦ x.1 + x.2) ⁻¹' Set.Iic t)
+      ≤ μ.prod ν (Set.Iic t ×ˢ Set.Iic t) := by
+        refine measure_mono fun p hp ↦ ?_
+        simp only [Set.mem_preimage, Set.mem_prod, Set.mem_Iic] at hp ⊢
+        exact ⟨le_self_add.trans hp, le_add_self.trans hp⟩
+    _ ≤ ∫⁻ x, ν (Prod.mk x ⁻¹' (Set.Iic t ×ˢ Set.Iic t)) ∂μ :=
+        prod_apply_le (measurableSet_Iic.prod measurableSet_Iic)
+    _ = μ (Set.Iic t) * ν (Set.Iic t) := by
+        classical
+        simp_rw [Set.mk_preimage_prod_right_eq_if, measure_if]
+        rw [lintegral_indicator measurableSet_Iic, setLIntegral_const, mul_comm]
 
 /-- Mixing a family of measures indexed by `ℕ` that turns addition into convolution commutes
 with convolution: `(ρ.bind K) ∗ (σ.bind K) = (ρ ∗ σ).bind K` when
@@ -190,6 +200,33 @@ theorem bind_conv_bind {E : Type*} [AddMonoid E] [MeasurableSpace E] [Measurable
     _ = ∫⁻ n, ∫⁻ z, f z ∂K (m + n) ∂σ := by
         refine lintegral_congr fun n => ?_
         rw [hK, lintegral_conv hf]
+
+/-- Composition-products with a kernel that turns addition into convolution commute with
+convolution: `(ρ ⊗ₘ K) ∗ (σ ⊗ₘ K) = (ρ ∗ σ) ⊗ₘ K` when `K (a + a') = K a ∗ K a'`. The
+convolution on the left is taken in the product monoid `A × B`. -/
+theorem compProd_conv_compProd {A B : Type*} [AddMonoid A] [AddMonoid B] [MeasurableSpace A]
+    [MeasurableSpace B] [MeasurableAdd₂ A] [MeasurableAdd₂ B] [MeasurableAdd₂ (A × B)]
+    {K : Kernel A B} [IsSFiniteKernel K]
+    (hK : ∀ a a', K (a + a') = K a ∗ K a') (ρ σ : Measure A) [SFinite ρ] [SFinite σ] :
+    (ρ ⊗ₘ K) ∗ (σ ⊗ₘ K) = (ρ ∗ σ) ⊗ₘ K := by
+  refine ext_of_lintegral _ fun f hf => ?_
+  have hg : Measurable fun p : (A × B) × (A × B) => f (p.1 + p.2) := hf.comp measurable_add
+  rw [lintegral_conv hf, lintegral_compProd (hg.lintegral_prod_right'),
+    lintegral_compProd hf, lintegral_conv (hf.lintegral_kernel_prod_right' (κ := K))]
+  refine lintegral_congr fun a => ?_
+  have hin (b : B) : ∫⁻ y, f ((a, b) + y) ∂(σ ⊗ₘ K) =
+      ∫⁻ a', ∫⁻ b', f ((a, b) + (a', b')) ∂K a' ∂σ :=
+    lintegral_compProd (hf.comp (measurable_const_add (a, b)))
+  simp only [hin]
+  have hK' (a' : A) : ∫⁻ e, f (a + a', e) ∂K (a + a') =
+      ∫⁻ b, ∫⁻ b', f ((a, b) + (a', b')) ∂K a' ∂K a := by
+    rw [hK, lintegral_conv (f := fun e => f (a + a', e)) (hf.comp measurable_prodMk_left)]
+    simp only [Prod.mk_add_mk]
+  simp only [hK']
+  refine lintegral_lintegral_swap (Measurable.aemeasurable ?_)
+  have h := Measurable.lintegral_kernel_prod_right (κ := K.comap Prod.snd measurable_snd)
+    (f := fun (p : B × A) b' => f ((a, p.1) + (p.2, b'))) (by fun_prop)
+  simpa only [Kernel.comap_apply, Function.uncurry_def] using h
 
 section CharFun
 

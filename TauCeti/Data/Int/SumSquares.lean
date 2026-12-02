@@ -7,47 +7,65 @@ module
 
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Data.Int.Order.Units
+import Mathlib.Algebra.Ring.Int.Parity
 
 /-!
-# Integer vectors with sum of squares one
+# Sums of squares of integers
 
-An integer vector whose coordinate squares sum to one is a signed coordinate unit. The
-classification works over any finite index type and separates this arithmetic fact from
-its applications to lattice roots.
+An integer vector has coordinate squares summing to one exactly when it is a signed coordinate
+unit `±eᵢ`. The classification works over any finite index type and separates this arithmetic
+fact from its applications to lattice roots.
+
+Four integers whose squares sum to a multiple of `4` all have the same parity, because
+`X ^ 2 % 4 = X % 2`. Two integers whose squares sum to `4 n` are both even, so halving them
+writes `n` as a sum of two squares.
 -/
 
 public section
 
 namespace TauCeti
 
-/-- An integer vector whose squares sum to one has exactly one nonzero coordinate, equal
-to one or minus one. -/
-theorem exists_eq_single_or_neg_single_of_sum_sq_eq_one {ι : Type*} [Fintype ι]
-    [DecidableEq ι] (z : ι → ℤ) (hz : ∑ i, z i ^ 2 = 1) :
-    ∃ i, z = Pi.single i 1 ∨ z = -Pi.single i 1 := by
-  obtain ⟨i, _, hi⟩ := Finset.exists_ne_zero_of_sum_ne_zero (by omega : ∑ i, z i ^ 2 ≠ 0)
-  have hieq : z i ^ 2 = 1 := by
-    have hle : z i ^ 2 ≤ 1 := by
-      simpa only [hz] using
-        (Finset.single_le_sum (fun j _ ↦ sq_nonneg (z j)) (Finset.mem_univ i))
+open Finset
+
+/-- An integer vector has squares summing to one if and only if it has exactly one nonzero
+coordinate, equal to one or minus one. -/
+theorem sum_sq_eq_one_iff {ι : Type*} [Fintype ι] [DecidableEq ι] {z : ι → ℤ} :
+    ∑ i, z i ^ 2 = 1 ↔ ∃ i, z = Pi.single i 1 ∨ z = -Pi.single i 1 := by
+  refine ⟨fun hz ↦ ?_, ?_⟩
+  · obtain ⟨i, -, hi⟩ := exists_ne_zero_of_sum_ne_zero (hz ▸ one_ne_zero)
+    have hsplit := add_sum_erase _ (fun j ↦ z j ^ 2) (mem_univ i)
+    have hnn : 0 ≤ ∑ j ∈ univ.erase i, z j ^ 2 := sum_nonneg fun j _ ↦ sq_nonneg (z j)
     have := sq_nonneg (z i)
-    omega
-  have hsign := sq_eq_one_iff.mp hieq
-  have hrest : ∑ j ∈ Finset.univ.erase i, z j ^ 2 = 0 := by
-    have h := Finset.sum_erase_add (s := Finset.univ) (fun j ↦ z j ^ 2)
-      (Finset.mem_univ i)
-    omega
-  have hother {j : ι} (hj : j ≠ i) : z j = 0 := by
-    have := (Finset.sum_eq_zero_iff_of_nonneg (fun j _ ↦ sq_nonneg (z j))).mp hrest j
-      (Finset.mem_erase.mpr ⟨hj, Finset.mem_univ j⟩)
-    exact sq_eq_zero_iff.mp this
-  refine ⟨i, hsign.imp (fun h ↦ ?_) (fun h ↦ ?_)⟩ <;>
-    funext j <;> by_cases hj : j = i
-  · subst j
-    simp [h]
-  · simp [hother hj, Pi.single_eq_of_ne hj]
-  · subst j
-    simp [h]
-  · simp [hother hj, Pi.single_eq_of_ne hj]
+    have hsq : z i ^ 2 = 1 := by omega
+    have hother {j} (hj : j ≠ i) : z j = 0 :=
+      sq_eq_zero_iff.mp <| (sum_eq_zero_iff_of_nonneg (s := univ.erase i)
+        fun j _ ↦ sq_nonneg (z j)).mp (by omega) j (by simp [hj])
+    refine ⟨i, (sq_eq_one_iff.mp hsq).imp (fun h ↦ ?_) fun h ↦ ?_⟩ <;> funext j <;>
+      by_cases hj : j = i <;> simp [h, hj, hother]
+  · rintro ⟨i, rfl | rfl⟩ <;>
+      rw [sum_eq_single_of_mem i (mem_univ i) fun j _ hj ↦ by simp [hj]] <;> simp
+
+/-- If the squares of four integers `A, B, C, D` sum to a multiple of `4`, then `B`, `C` and `D`
+have the same parity as `A`. -/
+theorem exists_eq_add_two_mul_of_four_dvd_sq_add_sq_add_sq_add_sq {A B C D : ℤ}
+    (h : 4 ∣ A ^ 2 + B ^ 2 + C ^ 2 + D ^ 2) :
+    ∃ b c d : ℤ, B = A + 2 * b ∧ C = A + 2 * c ∧ D = A + 2 * d := by
+  have := Int.sq_emod_four A
+  have := Int.sq_emod_four B
+  have := Int.sq_emod_four C
+  have := Int.sq_emod_four D
+  exact ⟨(B - A) / 2, (C - A) / 2, (D - A) / 2, by omega, by omega, by omega⟩
+
+/-- If the squares of two integers `a` and `b` sum to `4 n`, then `a` and `b` are even and
+`(a / 2)² + (b / 2)² = n`. -/
+theorem div_two_sq_add_div_two_sq_of_sq_add_sq_eq_four_mul {a b n : ℤ}
+    (h : a ^ 2 + b ^ 2 = 4 * n) : (a / 2) ^ 2 + (b / 2) ^ 2 = n := by
+  have := Int.sq_emod_four a
+  have := Int.sq_emod_four b
+  obtain ⟨k, rfl⟩ : 2 ∣ a := by omega
+  obtain ⟨m, rfl⟩ : 2 ∣ b := by omega
+  rw [Int.mul_ediv_cancel_left _ two_ne_zero, Int.mul_ediv_cancel_left _ two_ne_zero]
+  rw [mul_pow, mul_pow, show (2 : ℤ) ^ 2 = 4 from rfl] at h
+  omega
 
 end TauCeti

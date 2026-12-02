@@ -11,7 +11,7 @@ public import Mathlib.Analysis.Normed.Module.Connected
 public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 public import Mathlib.Topology.Compactification.OnePoint.Basic
 public import TauCeti.AlgebraicTopology.SemilocallySimplyConnected.Basic
-public import TauCeti.Topology.Algebra.Module.LocallyConvex
+public import TauCeti.Topology.Algebra.Module.LocallyContractible
 
 /-!
 # The thrice-punctured sphere
@@ -51,6 +51,7 @@ computation of its fundamental group and the classification of its finite covers
   sets `A` and `B` of the standard cover, with `leftOpen_union_rightOpen`, `image_coe_leftOpen`,
   `image_coe_rightOpen`, `image_coe_leftOpen_inter_rightOpen`,
   `isSimplyConnected_leftOpen_inter_rightOpen` and `isPathConnected_leftOpen_inter_rightOpen`.
+* `leftOpen_inter_rightOpen_ssubset_univ`: the overlap is proper, since it excludes `2`.
 
 ## References
 
@@ -76,11 +77,11 @@ namespace ThricePuncturedSphere
 
 /-- A point of the thrice-punctured sphere is not the puncture `0`. -/
 @[simp]
-theorem ne_zero (z : ThricePuncturedSphere) : (z : ℂ) ≠ 0 := z.2.1
+theorem ne_zero (z : ThricePuncturedSphere) : (z : ℂ) ≠ 0 := z.property.1
 
 /-- A point of the thrice-punctured sphere is not the puncture `1`. -/
 @[simp]
-theorem ne_one (z : ThricePuncturedSphere) : (z : ℂ) ≠ 1 := z.2.2
+theorem ne_one (z : ThricePuncturedSphere) : (z : ℂ) ≠ 1 := z.property.2
 
 /-- The points of `ℂ` underlying the thrice-punctured sphere are those other than `0` and `1`. -/
 theorem range_coe : range ((↑) : ThricePuncturedSphere → ℂ) = {0, 1}ᶜ := by
@@ -133,6 +134,11 @@ theorem mem_marked {w : OnePoint ℂ} :
 theorem finite_marked : marked.Finite := by
   simp [marked]
 
+/-- The set `marked = {0, 1, ∞}` of marked points on the Riemann sphere has cardinality `3`. -/
+@[simp] theorem ncard_marked : marked.ncard = 3 := by
+  rw [marked, Set.ncard_insert_of_notMem (by simp), Set.ncard_insert_of_notMem (by simp),
+    Set.ncard_singleton]
+
 /-- The range of the inclusion into the Riemann sphere is the complement of the three marked points
 `0`, `1` and `∞`. -/
 theorem range_toOnePoint : range toOnePoint = markedᶜ := by
@@ -174,11 +180,11 @@ theorem mem_rightOpen {z : ThricePuncturedSphere} : z ∈ rightOpen ↔ 0 < (z :
 
 /-- The set `leftOpen` is open in the thrice-punctured sphere. -/
 theorem isOpen_leftOpen : IsOpen leftOpen :=
-  isOpen_lt (Complex.continuous_re.comp continuous_subtype_val) continuous_const
+  isOpen_lt (Complex.continuous_re.comp continuous_subtypeVal) continuous_const
 
 /-- The set `rightOpen` is open in the thrice-punctured sphere. -/
 theorem isOpen_rightOpen : IsOpen rightOpen :=
-  isOpen_lt continuous_const (Complex.continuous_re.comp continuous_subtype_val)
+  isOpen_lt continuous_const (Complex.continuous_re.comp continuous_subtypeVal)
 
 /-- The two open sets `A` and `B` cover the thrice-punctured sphere: a point with `re z < 1` lies
 in `A`, and otherwise `re z ≥ 1 > 0` puts it in `B`. -/
@@ -188,6 +194,16 @@ theorem leftOpen_union_rightOpen : leftOpen ∪ rightOpen = univ := by
   by_cases h : (z : ℂ).re < 1
   · exact Or.inl h
   · exact Or.inr (by simp only [mem_rightOpen]; linarith)
+
+/-- The overlap of `leftOpen` and `rightOpen` is a proper subset of the thrice-punctured sphere:
+the point `2` does not belong to `leftOpen`. -/
+theorem leftOpen_inter_rightOpen_ssubset_univ :
+    leftOpen ∩ rightOpen ⊂ (Set.univ : Set ThricePuncturedSphere) := by
+  refine ssubset_iff_subset_not_subset.mpr ⟨subset_univ _, fun h ↦ ?_⟩
+  let z : ThricePuncturedSphere := ⟨2, by norm_num, by norm_num⟩
+  have hz : z ∈ leftOpen := (h (mem_univ z)).1
+  have hz' : (2 : ℂ).re < 1 := mem_leftOpen.mp hz
+  norm_num at hz'
 
 /-- In `ℂ`, the set `A` is the half-plane `re z < 1` with the puncture `0` removed. The point `1`
 is not removed, as it does not lie in the half-plane. -/

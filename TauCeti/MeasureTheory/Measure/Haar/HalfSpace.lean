@@ -8,9 +8,15 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
+public import TauCeti.Analysis.InnerProductSpace.HyperplaneReflection
+public import TauCeti.MeasureTheory.Covering.EssentialBoundary.Basic
 import Mathlib.MeasureTheory.Covering.BesicovitchVectorSpace
-import TauCeti.MeasureTheory.Covering.EssentialBoundary
+import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.Comparison
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
 # Sets stable under a half-space of translations
@@ -33,10 +39,35 @@ This is how a set of locally finite perimeter with a constant outer normal is id
 half-space, the rigidity step in the blow-up of sets of finite perimeter at points of the
 reduced boundary.
 
+A nontrivial half-space has density one half at every point of its boundary hyperplane. Its
+essential interior and exterior are the two strict half-spaces, and its essential boundary is
+exactly the hyperplane. Thus these measure-theoretic sets also identify the boundary of any
+almost-everywhere representative of a half-space.
+
 ## Main declarations
 
 * `TauCeti.eq_setOf_inner_lt_or_le_of_forall_inner_nonpos`: the exact classification.
 * `TauCeti.ae_eq_setOf_inner_lt_of_forall_inner_nonpos`: the almost-everywhere classification.
+* `MeasureTheory.Measure.addHaar_setOf_inner_lt_inter_closedBall`,
+  `MeasureTheory.Measure.addHaar_setOf_lt_inner_inter_closedBall`,
+  `MeasureTheory.Measure.addHaar_setOf_inner_lt_inter_ball`,
+  `MeasureTheory.Measure.addHaar_setOf_lt_inner_inter_ball`: the exact half-ball measures.
+* `MeasureTheory.Measure.addHaar_real_setOf_lt_inner_inter_ball_pos`,
+  `MeasureTheory.Measure.addHaar_real_setOf_lt_inner_inter_ball_eq_div_pow_mul`: the open
+  half-balls have positive measure and scale like the balls.
+* `MeasureTheory.Measure.inv_two_mul_addHaar_closedBall_le_addHaar_closedBall_inter_setOf_lt_inner`:
+  density at least one half in the closed balls centred in the closed half-space.
+* `TauCeti.setAverage_ball_comp_hyperplaneReflection`: the reflection in the hyperplane carries
+  averages over balls to averages over the mirror balls.
+* `TauCeti.setAverage_ball_eq_setAverage_setOf_lt_inner_inter_ball`: a reflection-invariant
+  function has the same average over a ball centred on the hyperplane as over its upper half.
+* `TauCeti.setAverage_ball_norm_indicator_sub_indicator_rpow_eq`: the odd reflection of a function
+  given on the upper half-ball has the same `L^γ` average over the ball as the function over the
+  half-ball.
+* `TauCeti.setAverage_ball_inter_setOf_lt_inner_le_two_mul`: averages of nonnegative functions
+  over half-balls centred in the closed half-space are at most twice the averages over the balls.
+* `TauCeti.hasDensityAt_setOf_inner_lt`: density one half on the boundary hyperplane.
+* `TauCeti.essentialBoundary_setOf_inner_lt`: the essential boundary is the hyperplane.
 
 ## References
 
@@ -47,7 +78,7 @@ reduced boundary.
 public section
 
 open MeasureTheory Set
-open scoped RealInnerProductSpace
+open scoped ENNReal RealInnerProductSpace
 
 namespace TauCeti
 
@@ -122,15 +153,331 @@ theorem ae_eq_setOf_inner_lt_of_forall_inner_nonpos {s : Set E} (hs : NullMeasur
     have hle : s ≤ᵐ[μ] (· + h) ⁻¹' s := H h hh
     simpa [S, essentialInterior_preimage_add_right] using essentialInterior_mono_ae hle hx
   rcases eq_setOf_inner_lt_or_le_of_forall_inner_nonpos hS with h0 | h1 | ⟨c, hc | hc⟩
-  · exact Or.inl (hSs.trans (h0 ▸ Filter.EventuallyEq.rfl))
-  · exact Or.inr (Or.inl (hSs.trans (h1 ▸ Filter.EventuallyEq.rfl)))
-  · exact Or.inr (Or.inr ⟨c, hSs.trans (hc ▸ Filter.EventuallyEq.rfl)⟩)
+  · exact Or.inl (hSs.trans (h0 ▸ Filter.EventuallyEqSet.rfl))
+  · exact Or.inr (Or.inl (hSs.trans (h1 ▸ Filter.EventuallyEqSet.rfl)))
+  · exact Or.inr (Or.inr ⟨c, hSs.trans (hc ▸ Filter.EventuallyEqSet.rfl)⟩)
   rcases eq_or_ne ν 0 with rfl | hν
   · -- For `ν = 0` the closed half-space `{y | 0 ≤ c}` is empty or the whole space.
     by_cases hc0 : 0 ≤ c
     · exact Or.inr (Or.inl (hSs.trans (by simp [hc, hc0])))
     · exact Or.inl (hSs.trans (by simp [hc, hc0]))
-  · exact Or.inr (Or.inr ⟨c, (hSs.trans (hc ▸ Filter.EventuallyEq.rfl)).trans
+  · exact Or.inr (Or.inr ⟨c, (hSs.trans (hc ▸ Filter.EventuallyEqSet.rfl)).trans
       (setOf_inner_le_ae_eq_setOf_inner_lt hν c)⟩)
 
+/-! ### Density and essential boundary -/
+
+open Filter Metric
+open scoped ENNReal Topology
+
+/-- A half-space cuts every closed ball centred on its boundary hyperplane into two equal parts,
+for any additive Haar measure. -/
+theorem _root_.MeasureTheory.Measure.addHaar_setOf_inner_lt_inter_closedBall
+    (μ : Measure E) [μ.IsAddHaarMeasure] {ν x : E} {c r : ℝ} (hν : ν ≠ 0)
+    (hx : ⟪x, ν⟫ = c) :
+    μ ({y | ⟪y, ν⟫ < c} ∩ closedBall x r) = μ (closedBall x r) / 2 := by
+  let A := {y | ⟪y, ν⟫ < c} ∩ closedBall x r
+  let B := {y | c < ⟪y, ν⟫} ∩ closedBall x r
+  have hB : MeasurableSet B :=
+    (isOpen_lt continuous_const (continuous_id.inner continuous_const)).measurableSet.inter
+      measurableSet_closedBall
+  -- Central reflection about `x` preserves the ball and exchanges its two half-spaces.
+  have hpre : (fun y => x + x - y) ⁻¹' B = A := by
+    ext y
+    simp only [A, B, mem_preimage, mem_inter_iff, mem_ofPred_eq, mem_closedBall,
+      dist_eq_norm, inner_sub_left, inner_add_left, hx]
+    have hn : ‖x + x - y - x‖ = ‖y - x‖ := by
+      have hvec : x + x - y - x = -(y - x) := by abel
+      rw [hvec, norm_neg]
+    rw [hn]
+    constructor <;> rintro ⟨h, hy⟩ <;> exact ⟨by linarith, hy⟩
+  have hAB : μ A = μ B := by
+    rw [← hpre]
+    exact (μ.measurePreserving_sub_left (x + x)).measure_preimage hB.nullMeasurableSet
+  have hdis : Disjoint A B := by
+    rw [disjoint_left]
+    intro y hyA hyB
+    have ha : ⟪y, ν⟫ < c := hyA.1
+    have hb : c < ⟪y, ν⟫ := hyB.1
+    exact (lt_trans ha hb).false
+  have hunion : A ∪ B = closedBall x r \ {y | ⟪y, ν⟫ = c} := by
+    ext y
+    simp only [A, B, mem_union, mem_inter_iff, mem_ofPred_eq, Set.mem_sdiff]
+    constructor
+    · rintro (⟨hy, hr⟩ | ⟨hy, hr⟩)
+      · exact ⟨hr, ne_of_lt hy⟩
+      · exact ⟨hr, ne_of_gt hy⟩
+    · rintro ⟨hr, hy⟩
+      exact (lt_or_gt_of_ne hy).elim (fun h => .inl ⟨h, hr⟩) (fun h => .inr ⟨h, hr⟩)
+  have hsum : μ A + μ A = μ (closedBall x r) := by
+    have hu : μ A + μ B = μ (closedBall x r) := by
+      rw [← measure_union hdis hB, hunion,
+        measure_sdiff_null (μ.addHaar_setOf_inner_eq hν c)]
+    simpa only [← hAB] using hu
+  exact (ENNReal.eq_div_iff (by norm_num) (by norm_num)).2 (by
+    simpa only [two_mul] using hsum)
+
+/-- The upper half-space `{y | c < ⟪y, ν⟫}` also cuts every closed ball centred on its boundary
+hyperplane into two equal parts, for any additive Haar measure. -/
+theorem _root_.MeasureTheory.Measure.addHaar_setOf_lt_inner_inter_closedBall
+    (μ : Measure E) [μ.IsAddHaarMeasure] {ν x : E} {c r : ℝ} (hν : ν ≠ 0)
+    (hx : ⟪x, ν⟫ = c) :
+    μ ({y | c < ⟪y, ν⟫} ∩ closedBall x r) = μ (closedBall x r) / 2 := by
+  have h : {y : E | c < ⟪y, ν⟫} = {y | ⟪y, -ν⟫ < -c} := by
+    ext y
+    simp only [mem_ofPred_eq, inner_neg_right, neg_lt_neg_iff]
+  rw [h, μ.addHaar_setOf_inner_lt_inter_closedBall (neg_ne_zero.2 hν) (by rw [inner_neg_right, hx])]
+
+/-- A half-space cuts every open ball centred on its boundary hyperplane into two equal parts,
+for any additive Haar measure. -/
+theorem _root_.MeasureTheory.Measure.addHaar_setOf_inner_lt_inter_ball
+    (μ : Measure E) [μ.IsAddHaarMeasure] {ν x : E} {c r : ℝ} (hν : ν ≠ 0)
+    (hx : ⟪x, ν⟫ = c) :
+    μ ({y | ⟪y, ν⟫ < c} ∩ ball x r) = μ (ball x r) / 2 := by
+  have : Nontrivial E := ⟨⟨ν, 0, hν⟩⟩
+  rw [← μ.addHaar_inter_closedBall_eq_addHaar_inter_ball,
+    μ.addHaar_setOf_inner_lt_inter_closedBall hν hx, μ.addHaar_closedBall_eq_addHaar_ball]
+
+/-- The upper half-space `{y | c < ⟪y, ν⟫}` cuts every open ball centred on its boundary
+hyperplane into two equal parts, for any additive Haar measure. -/
+theorem _root_.MeasureTheory.Measure.addHaar_setOf_lt_inner_inter_ball
+    (μ : Measure E) [μ.IsAddHaarMeasure] {ν x : E} {c r : ℝ} (hν : ν ≠ 0)
+    (hx : ⟪x, ν⟫ = c) :
+    μ ({y | c < ⟪y, ν⟫} ∩ ball x r) = μ (ball x r) / 2 := by
+  have : Nontrivial E := ⟨⟨ν, 0, hν⟩⟩
+  rw [← μ.addHaar_inter_closedBall_eq_addHaar_inter_ball,
+    μ.addHaar_setOf_lt_inner_inter_closedBall hν hx, μ.addHaar_closedBall_eq_addHaar_ball]
+
+/-- The upper half-space `{y | c < ⟪y, ν⟫}` cuts every open ball centred on its boundary
+hyperplane into two parts of equal real measure, for any additive Haar measure. -/
+theorem _root_.MeasureTheory.Measure.addHaar_real_setOf_lt_inner_inter_ball
+    (μ : Measure E) [μ.IsAddHaarMeasure] {ν x : E} {c r : ℝ} (hν : ν ≠ 0)
+    (hx : ⟪x, ν⟫ = c) :
+    μ.real ({y | c < ⟪y, ν⟫} ∩ ball x r) = μ.real (ball x r) / 2 := by
+  rw [measureReal_def, μ.addHaar_setOf_lt_inner_inter_ball hν hx, ENNReal.toReal_div,
+    ← measureReal_def, ENNReal.toReal_ofNat]
+
+/-- An open half-ball centred on the boundary hyperplane of the upper half-space
+`{y | c < ⟪y, ν⟫}` has positive measure, for any additive Haar measure. -/
+theorem _root_.MeasureTheory.Measure.addHaar_real_setOf_lt_inner_inter_ball_pos
+    (μ : Measure E) [μ.IsAddHaarMeasure] {ν x : E} {c r : ℝ} (hν : ν ≠ 0)
+    (hx : ⟪x, ν⟫ = c) (hr : 0 < r) :
+    0 < μ.real ({y | c < ⟪y, ν⟫} ∩ ball x r) := by
+  rw [measureReal_def, μ.addHaar_setOf_lt_inner_inter_ball hν hx]
+  exact ENNReal.toReal_pos (ENNReal.div_pos (measure_ball_pos μ x hr).ne' ENNReal.ofNat_ne_top).ne'
+    (ENNReal.div_lt_top measure_ball_lt_top.ne two_ne_zero).ne
+
+/-- The open half-balls centred on the boundary hyperplane of the upper half-space
+`{y | c < ⟪y, ν⟫}` scale like the balls: for `0 ≤ ρ` and `0 < r`, their measures satisfy
+`μ (H ∩ B(x, ρ)) = (ρ / r)^d μ (H ∩ B(x, r))` with `d` the dimension, for any additive Haar
+measure. -/
+theorem _root_.MeasureTheory.Measure.addHaar_real_setOf_lt_inner_inter_ball_eq_div_pow_mul
+    (μ : Measure E) [μ.IsAddHaarMeasure] {ν x : E} {c ρ r : ℝ} (hν : ν ≠ 0)
+    (hx : ⟪x, ν⟫ = c) (hρ : 0 ≤ ρ) (hr : 0 < r) :
+    μ.real ({y | c < ⟪y, ν⟫} ∩ ball x ρ) =
+      (ρ / r) ^ Module.finrank ℝ E * μ.real ({y | c < ⟪y, ν⟫} ∩ ball x r) := by
+  have : Nontrivial E := ⟨⟨ν, 0, hν⟩⟩
+  rw [μ.addHaar_real_setOf_lt_inner_inter_ball hν hx,
+    μ.addHaar_real_setOf_lt_inner_inter_ball hν hx,
+    ← μ.addHaar_real_closedBall_eq_addHaar_real_ball,
+    ← μ.addHaar_real_closedBall_eq_addHaar_real_ball, μ.addHaar_real_closedBall x hρ,
+    μ.addHaar_real_closedBall x hr.le, div_pow]
+  field_simp
+
+/-- The upper half-space `{y | c < ⟪y, ν⟫}` contains at least half of every open ball centred in
+its closure `{c ≤ ⟪·, ν⟫}`, for any additive Haar measure, in real measure. -/
+theorem
+    _root_.MeasureTheory.Measure.addHaar_real_ball_le_two_mul_addHaar_real_ball_inter_setOf_lt_inner
+    (μ : Measure E) [μ.IsAddHaarMeasure] {ν x : E} {c r : ℝ} (hν : ν ≠ 0) (hx : c ≤ ⟪x, ν⟫) :
+    μ.real (ball x r) ≤ 2 * μ.real (ball x r ∩ {y | c < ⟪y, ν⟫}) := by
+  have hsub : {y | ⟪x, ν⟫ < ⟪y, ν⟫} ∩ ball x r ⊆ ball x r ∩ {y | c < ⟪y, ν⟫} :=
+    fun y hy => ⟨hy.2, hx.trans_lt hy.1⟩
+  have h := measureReal_mono hsub ((measure_mono inter_subset_left).trans_lt
+    (measure_ball_lt_top (μ := μ))).ne
+  rw [μ.addHaar_real_setOf_lt_inner_inter_ball hν rfl] at h
+  linarith
+
+/-- Averages over balls are carried by the reflection `ρ` in the hyperplane `{y | ⟪y, ν⟫ = c}`:
+for any additive Haar measure, the average of `f ∘ ρ` over `B(ρ x, r)` is the average of `f` over
+`B(x, r)`. -/
+theorem setAverage_ball_comp_hyperplaneReflection {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] (ν : E) (c : ℝ) (f : E → G) (x : E) (r : ℝ) :
+    ⨍ y in Metric.ball (hyperplaneReflection ν c x) r, f (hyperplaneReflection ν c y) ∂μ =
+      ⨍ y in Metric.ball x r, f y ∂μ := by
+  have he : μ.map (hyperplaneReflection ν c).toHomeomorph.toMeasurableEquiv = (1 : ℝ≥0∞) • μ := by
+    rw [one_smul, Homeomorph.toMeasurableEquiv_coe, AffineIsometryEquiv.coe_toHomeomorph]
+    exact (measurePreserving_hyperplaneReflection μ ν c).map_eq
+  have hpre : hyperplaneReflection ν c ⁻¹' Metric.ball x r =
+      Metric.ball (hyperplaneReflection ν c x) r := by
+    simpa using (hyperplaneReflection ν c).toIsometryEquiv.preimage_ball x r
+  have h := setAverage_comp_preimage_of_map_eq_smul he one_ne_zero ENNReal.one_ne_top f
+    (Metric.ball x r)
+  rwa [Homeomorph.toMeasurableEquiv_coe, AffineIsometryEquiv.coe_toHomeomorph, hpre] at h
+
+/-- A function invariant under the reflection `ρ` in the hyperplane `{y | ⟪y, ν⟫ = c}` has the
+same average over a ball centred on the hyperplane as over its upper half
+`{y | c < ⟪y, ν⟫} ∩ B(x, r)`, for any additive Haar measure: `ρ` carries the upper half-ball onto
+the lower one, and the two halves have equal measure. -/
+theorem setAverage_ball_eq_setAverage_setOf_lt_inner_inter_ball (hν : ν ≠ 0) {c : ℝ} {x : E}
+    (hx : ⟪x, ν⟫ = c) {f : E → ℝ} (hf : ∀ y, f (hyperplaneReflection ν c y) = f y) {r : ℝ}
+    (hfi : IntegrableOn f (Metric.ball x r) μ) :
+    ⨍ y in Metric.ball x r, f y ∂μ = ⨍ y in {y | c < ⟪y, ν⟫} ∩ Metric.ball x r, f y ∂μ := by
+  set Hs : Set E := {y | c < ⟪y, ν⟫}
+  have hHm : MeasurableSet Hs :=
+    measurableSet_lt measurable_const (continuous_id.inner continuous_const).measurable
+  -- The reflection carries the lower half-ball onto the upper one.
+  have hpre : hyperplaneReflection ν c ⁻¹' (Hs ∩ Metric.ball x r) =
+      {y | ⟪y, ν⟫ < c} ∩ Metric.ball x r := by
+    ext y
+    simp only [mem_preimage, mem_inter_iff, hyperplaneReflection_mem_ball_iff hx, mem_ofPred_eq,
+      Hs, inner_hyperplaneReflection hν]
+    constructor <;> rintro ⟨h1, h2⟩ <;> exact ⟨by linarith, h2⟩
+  have hlow : ∫ y in Metric.ball x r \ Hs, f y ∂μ = ∫ y in Hs ∩ Metric.ball x r, f y ∂μ := by
+    have hae : (Metric.ball x r \ Hs : Set E) =ᵐ[μ] {y | ⟪y, ν⟫ < c} ∩ Metric.ball x r := by
+      rw [Set.sdiff_eq, inter_comm]
+      refine Filter.EventuallyEqSet.inter ?_ Filter.EventuallyEqSet.rfl
+      have : (Hsᶜ : Set E) = {y | ⟪y, ν⟫ ≤ c} := by ext y; simp [Hs]
+      rw [this]
+      exact setOf_inner_le_ae_eq_setOf_inner_lt hν c
+    rw [setIntegral_congr_set hae, ← hpre]
+    have h := (measurePreserving_hyperplaneReflection μ ν c).setIntegral_preimage_emb
+      (hyperplaneReflection ν c).toHomeomorph.measurableEmbedding f (Hs ∩ Metric.ball x r)
+    simp only [hf] at h
+    exact h
+  have hsplit := integral_inter_add_sdiff hHm hfi
+  have hmeas : μ.real (Metric.ball x r) = 2 * μ.real (Hs ∩ Metric.ball x r) := by
+    rw [measureReal_def, measureReal_def, μ.addHaar_setOf_lt_inner_inter_ball hν hx,
+      ENNReal.toReal_div, ENNReal.toReal_ofNat]
+    ring
+  rw [setAverage_eq, setAverage_eq, smul_eq_mul, smul_eq_mul, ← hsplit, hlow,
+    inter_comm (Metric.ball x r) Hs, hmeas]
+  rcases eq_or_ne (μ.real (Hs ∩ Metric.ball x r)) 0 with h0 | h0
+  · simp [h0]
+  · field_simp
+    ring
+
+/-- **The odd reflection on average.** Let `H = {y | c < ⟪y, ν⟫}` and let `B(x, r)` be a ball
+centred on the hyperplane `{y | ⟪y, ν⟫ = c}`. For `0 < γ` and `g ∈ L^γ(B(x, r) ∩ H)`, the odd
+reflection `1_H g - (1_H g) ∘ ρ` of `g` across the hyperplane has the same average of `‖·‖^γ` over
+the ball as `g` over the half-ball, for any additive Haar measure. -/
+theorem setAverage_ball_norm_indicator_sub_indicator_rpow_eq (hν : ν ≠ 0) {c : ℝ} {H : Set E}
+    (hH : ∀ y, y ∈ H ↔ c < ⟪y, ν⟫) {x : E} (hx : ⟪x, ν⟫ = c) {r γ : ℝ} (hγ : 0 < γ)
+    {G : Type*} [NormedAddCommGroup G] {g : E → G}
+    (hg : MemLp g (ENNReal.ofReal γ) (μ.restrict (Metric.ball x r ∩ H))) :
+    ⨍ y in Metric.ball x r,
+        ‖H.indicator g y - H.indicator g (hyperplaneReflection ν c y)‖ ^ γ ∂μ =
+      ⨍ y in Metric.ball x r ∩ H, ‖g y‖ ^ γ ∂μ := by
+  have hHs : H = {y | c < ⟪y, ν⟫} := Set.ext hH
+  have hHm : MeasurableSet H := by
+    rw [hHs]
+    exact measurableSet_lt measurable_const (continuous_id.inner continuous_const).measurable
+  have hg' := memLp_indicator_sub_indicator_comp_hyperplaneReflection hHm measurableSet_ball
+    (mapsTo_hyperplaneReflection_ball hx r) hg hg
+  rw [setAverage_ball_eq_setAverage_setOf_lt_inner_inter_ball hν hx (fun y => by
+      simp only [hyperplaneReflection_hyperplaneReflection]; rw [norm_sub_rev])
+    ((memLp_ofReal_iff_integrable_norm_rpow hγ hg'.aestronglyMeasurable).1 hg'), ← hHs,
+    inter_comm H]
+  exact setAverage_congr_fun (measurableSet_ball.inter hHm)
+    (ae_of_all _ fun y hy => by
+      simp [indicator_of_mem hy.2, indicator_of_notMem (hyperplaneReflection_notMem hν hH hy.2)])
+
+/-- Averages over half-balls are at most twice averages over balls: for a ball `B(x, r)` centred in
+the closed half-space `{c ≤ ⟪·, ν⟫}` and a function `f` integrable and almost everywhere
+nonnegative on it, `⨍_{B(x, r) ∩ {c < ⟪·, ν⟫}} f ≤ 2 ⨍_{B(x, r)} f`, for any additive Haar
+measure. -/
+theorem setAverage_ball_inter_setOf_lt_inner_le_two_mul (hν : ν ≠ 0) {c : ℝ} {x : E}
+    (hx : c ≤ ⟪x, ν⟫) {r : ℝ} {f : E → ℝ} (hf0 : ∀ᵐ y ∂μ.restrict (Metric.ball x r), 0 ≤ f y)
+    (hfi : IntegrableOn f (Metric.ball x r) μ) :
+    ⨍ y in Metric.ball x r ∩ {y | c < ⟪y, ν⟫}, f y ∂μ ≤ 2 * ⨍ y in Metric.ball x r, f y ∂μ := by
+  have hBS := μ.addHaar_real_ball_le_two_mul_addHaar_real_ball_inter_setOf_lt_inner hν hx (r := r)
+  exact (setAverage_le_div_mul_setAverage_of_subset inter_subset_left measure_ball_lt_top.ne hfi
+    hf0).trans (mul_le_mul_of_nonneg_right
+      (div_le_of_le_mul₀ measureReal_nonneg zero_le_two hBS) (average_nonneg_of_ae hf0))
+
+/-- At every point of the boundary hyperplane of a half-space with nonzero normal, its
+density with respect to any additive Haar measure is one half. -/
+theorem hasDensityAt_setOf_inner_lt {x : E} {c : ℝ} (hν : ν ≠ 0) (hx : ⟪x, ν⟫ = c) :
+    HasDensityAt μ {y | ⟪y, ν⟫ < c} x (1 / 2) := by
+  rw [hasDensityAt_iff]
+  refine tendsto_const_nhds.congr' ?_
+  filter_upwards [eventually_measure_closedBall_ne_zero_ne_top μ x] with r hμ
+  rw [μ.addHaar_setOf_inner_lt_inter_closedBall hν hx, ENNReal.div_right_comm,
+    ENNReal.div_self hμ.1 hμ.2]
+
+/-- The essential interior of a strict half-space with nonzero normal is the half-space
+itself. -/
+@[simp]
+theorem essentialInterior_setOf_inner_lt {c : ℝ} (hν : ν ≠ 0) :
+    essentialInterior μ {y | ⟪y, ν⟫ < c} = {y | ⟪y, ν⟫ < c} := by
+  have hopen : IsOpen {y : E | ⟪y, ν⟫ < c} :=
+    isOpen_lt (continuous_id.inner continuous_const) continuous_const
+  have hopen' : IsOpen {y : E | c < ⟪y, ν⟫} :=
+    isOpen_lt continuous_const (continuous_id.inner continuous_const)
+  apply Subset.antisymm
+  · intro x hx
+    rcases lt_trichotomy ⟪x, ν⟫ c with h | h | h
+    · exact h
+    · have heq := (mem_essentialInterior.1 hx).unique (hasDensityAt_setOf_inner_lt hν h)
+      exact ((ne_of_gt (ENNReal.inv_lt_one.2 (by norm_num : (1 : ℝ≥0∞) < 2)))
+        (by simpa using heq)).elim
+    · have hu : x ∈ essentialInterior μ {y | ⟪y, ν⟫ < c}ᶜ := by
+        apply interior_subset_essentialInterior
+        have hin : x ∈ interior {y | c < ⟪y, ν⟫} := by rwa [hopen'.interior_eq]
+        have hsub : {y : E | c < ⟪y, ν⟫} ⊆ {y | ⟪y, ν⟫ < c}ᶜ := by
+          intro y hy
+          simp only [mem_compl_iff, mem_ofPred_eq] at *
+          exact not_lt.2 (le_of_lt hy)
+        exact interior_mono hsub hin
+      have hx' : x ∈ essentialExterior μ {y | ⟪y, ν⟫ < c} :=
+        (essentialInterior_compl hopen.measurableSet.nullMeasurableSet).subset hu
+      exact (disjoint_left.1 disjoint_essentialInterior_essentialExterior hx hx').elim
+  · simpa only [hopen.interior_eq] using
+      (interior_subset_essentialInterior (μ := μ) (s := {y | ⟪y, ν⟫ < c}))
+
+/-- The essential exterior of a strict half-space with nonzero normal is the opposite
+strict half-space. -/
+@[simp]
+theorem essentialExterior_setOf_inner_lt {c : ℝ} (hν : ν ≠ 0) :
+    essentialExterior μ {y | ⟪y, ν⟫ < c} = {y | c < ⟪y, ν⟫} := by
+  have hae : {y : E | ⟪y, ν⟫ < c}ᶜ =ᵐ[μ] {y | ⟪y, -ν⟫ < -c} := by
+    simpa only [compl_ofPred, not_lt, inner_neg_right, neg_le_neg_iff, neg_lt_neg_iff] using
+      (setOf_inner_le_ae_eq_setOf_inner_lt (μ := μ) (neg_ne_zero.2 hν) (-c))
+  have hsm : NullMeasurableSet {y : E | ⟪y, ν⟫ < c} μ :=
+    (isOpen_lt (continuous_id.inner continuous_const)
+      continuous_const).measurableSet.nullMeasurableSet
+  rw [← essentialInterior_compl hsm,
+    essentialInterior_congr_ae hae, essentialInterior_setOf_inner_lt (neg_ne_zero.2 hν)]
+  ext y
+  simp
+
+/-- The essential boundary of a half-space with nonzero normal is exactly its boundary
+hyperplane. -/
+@[simp]
+theorem essentialBoundary_setOf_inner_lt {c : ℝ} (hν : ν ≠ 0) :
+    essentialBoundary μ {y | ⟪y, ν⟫ < c} = {y | ⟪y, ν⟫ = c} := by
+  rw [essentialBoundary_def, essentialInterior_setOf_inner_lt hν,
+    essentialExterior_setOf_inner_lt hν]
+  ext y
+  simp only [mem_compl_iff, mem_union, mem_ofPred_eq, not_or, not_lt]
+  exact ⟨fun h => le_antisymm h.2 h.1, fun h => ⟨h.ge, h.le⟩⟩
+
 end TauCeti
+
+namespace MeasureTheory.Measure
+
+open Metric
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
+
+/-- The upper half-space `{y | c < ⟪y, ν⟫}` contains at least half of every closed ball centred
+in its closure `{c ≤ ⟪·, ν⟫}`, for any additive Haar measure: it contains the upper half-space
+whose boundary hyperplane passes through the centre. This is the measure density property with
+constant `1 / 2`, in the form used by Campanato's theorem on a domain. -/
+theorem inv_two_mul_addHaar_closedBall_le_addHaar_closedBall_inter_setOf_lt_inner
+    (μ : Measure E) [μ.IsAddHaarMeasure] {ν x : E} {c r : ℝ} (hν : ν ≠ 0) (hx : c ≤ ⟪x, ν⟫) :
+    ((2⁻¹ : NNReal) : ENNReal) * μ (closedBall x r) ≤ μ (closedBall x r ∩ {y | c < ⟪y, ν⟫}) := by
+  rw [ENNReal.coe_inv two_ne_zero, ENNReal.coe_ofNat, ← ENNReal.div_eq_inv_mul, inter_comm,
+    ← μ.addHaar_setOf_lt_inner_inter_closedBall hν (x := x) (r := r) rfl]
+  exact measure_mono (inter_subset_inter_left _ fun y hy => hx.trans_lt hy)
+
+end MeasureTheory.Measure

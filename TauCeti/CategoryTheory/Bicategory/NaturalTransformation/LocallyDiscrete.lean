@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Bicategory.Adjunction.Basic
 public import Mathlib.CategoryTheory.Bicategory.FunctorBicategory.Pseudo
+public import TauCeti.CategoryTheory.Bicategory.Basic
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 public import TauCeti.CategoryTheory.Bicategory.Strict.Pseudofunctor
 
@@ -41,7 +42,13 @@ systems.
 * `CategoryTheory.Pseudofunctor.mapNatTransId`, `CategoryTheory.Pseudofunctor.mapNatTransComp`:
   its compatibility with identities and composites;
 * `CategoryTheory.Pseudofunctor.mapNatIso`: the equivalence of pullbacks induced by a natural
-  isomorphism.
+  isomorphism;
+* `CategoryTheory.Pseudofunctor.pullbackIdHom`, `CategoryTheory.Pseudofunctor.pullbackIdInv`:
+  the strong transformations, with identity components, between the pullback along `𝟭 Γ` and
+  the original pseudofunctor;
+* `CategoryTheory.Pseudofunctor.pullbackCompHom`, `CategoryTheory.Pseudofunctor.pullbackCompInv`:
+  the strong transformations, with identity components, between the pullback along `f ⋙ g` and
+  the pullback along `g` and then along `f`.
 
 ## References
 
@@ -168,3 +175,160 @@ lemma mapNatIso_inv {f g : Γ ⥤ Λ} (α : f ≅ g) : (F.mapNatIso α).inv = F.
   rw [mapNatIso, Equivalence.mkOfAdjointifyCounit]
 
 end CategoryTheory.Pseudofunctor
+
+namespace CategoryTheory.Pseudofunctor
+
+open Bicategory StrongTrans
+
+universe v₄ u₄
+
+variable {B : Type u₃} [Bicategory.{w₃, v₃} B] {Γ : Type u₁} [Category.{v₁} Γ]
+  {Λ : Type u₂} [Category.{v₂} Λ] {Λ' : Type u₄} [Category.{v₄} Λ']
+
+/-! ### Pulling back along identity and composite functors -/
+
+/-- The strong transformation `(𝟭 Γ).toPseudofunctor.comp F ⟶ F` with identity components and
+naturality isomorphisms given by the unitors. -/
+-- The body is exposed: the types of the naturality isomorphisms mention the components, so
+-- their `simps` lemmas, and the transformations between precomposition pseudofunctors built
+-- from this one, typecheck only when the components unfold.
+@[expose, simps]
+def pullbackIdHom (F : LocallyDiscrete Γ ⥤ᵖ B) : (𝟭 Γ).toPseudofunctor.comp F ⟶ F where
+  app x := 𝟙 (F.obj x)
+  naturality φ := ρ_ (F.map φ) ≪≫ (λ_ (F.map φ)).symm
+  naturality_naturality η := by
+    obtain rfl := LocallyDiscrete.eq_of_hom η
+    rw [Subsingleton.elim η (𝟙 _), PrelaxFunctor.map₂_id, PrelaxFunctor.map₂_id]
+    -- The two sides mention `F.map φ` and the definitionally equal image of `φ` under the
+    -- pullback, so the identity is applied by unification.
+    exact rightUnitor_trans_leftUnitor_symm_naturality (𝟙 _)
+  -- After identifying the unit and composition comparisons of the pullback with those of `F`,
+  -- the conditions are those of the identity transformation of `F`.
+  naturality_id x := by
+    rw [toPseudofunctor_id_comp_mapId]
+    exact (StrongTrans.id F).naturality_id x
+  naturality_comp φ ψ := by
+    rw [toPseudofunctor_id_comp_mapComp]
+    exact (StrongTrans.id F).naturality_comp φ ψ
+
+/-- The strong transformation `F ⟶ (𝟭 Γ).toPseudofunctor.comp F` with identity components and
+naturality isomorphisms given by the unitors. -/
+-- The body is exposed: the types of the naturality isomorphisms mention the components, so
+-- their `simps` lemmas, and the transformations between precomposition pseudofunctors built
+-- from this one, typecheck only when the components unfold.
+@[expose, simps]
+def pullbackIdInv (F : LocallyDiscrete Γ ⥤ᵖ B) : F ⟶ (𝟭 Γ).toPseudofunctor.comp F where
+  app x := 𝟙 (F.obj x)
+  naturality φ := ρ_ (F.map φ) ≪≫ (λ_ (F.map φ)).symm
+  naturality_naturality η := by
+    obtain rfl := LocallyDiscrete.eq_of_hom η
+    rw [Subsingleton.elim η (𝟙 _), PrelaxFunctor.map₂_id, PrelaxFunctor.map₂_id]
+    -- The two sides mention `F.map φ` and the definitionally equal image of `φ` under the
+    -- pullback, so the identity is applied by unification.
+    exact rightUnitor_trans_leftUnitor_symm_naturality (𝟙 _)
+  -- As in `pullbackIdHom`.
+  naturality_id x := by
+    rw [toPseudofunctor_id_comp_mapId]
+    exact (StrongTrans.id F).naturality_id x
+  naturality_comp φ ψ := by
+    rw [toPseudofunctor_id_comp_mapComp]
+    exact (StrongTrans.id F).naturality_comp φ ψ
+
+/-- The strong transformation from the pullback along `f ⋙ g` to the pullback along `g` and then
+along `f`, with identity components and naturality isomorphisms given by the unitors. -/
+-- The body is exposed: the types of the naturality isomorphisms mention the components, so
+-- their `simps` lemmas, and the transformations between precomposition pseudofunctors built
+-- from this one, typecheck only when the components unfold.
+@[expose, simps]
+def pullbackCompHom (f : Γ ⥤ Λ) (g : Λ ⥤ Λ') (F : LocallyDiscrete Λ' ⥤ᵖ B) :
+    (f ⋙ g).toPseudofunctor.comp F ⟶ f.toPseudofunctor.comp (g.toPseudofunctor.comp F) where
+  app x := 𝟙 (F.obj ⟨g.obj (f.obj x.as)⟩)
+  naturality φ := ρ_ (F.map (g.map (f.map φ.as)).toLoc) ≪≫ (λ_ _).symm
+  naturality_naturality η := by
+    obtain rfl := LocallyDiscrete.eq_of_hom η
+    rw [Subsingleton.elim η (𝟙 _), PrelaxFunctor.map₂_id, PrelaxFunctor.map₂_id]
+    -- The two sides mention `F.map φ` and the definitionally equal image of `φ` under the
+    -- pullback, so the identity is applied by unification.
+    exact rightUnitor_trans_leftUnitor_symm_naturality (𝟙 _)
+  -- After identifying the unit and composition comparisons of the two pullbacks, the conditions
+  -- are those of the identity transformation of the pullback along `f ⋙ g`.
+  naturality_id x := by
+    rw [← toPseudofunctor_comp_comp_mapId]
+    exact (StrongTrans.id ((f ⋙ g).toPseudofunctor.comp F)).naturality_id x
+  naturality_comp φ ψ := by
+    rw [← toPseudofunctor_comp_comp_mapComp]
+    exact (StrongTrans.id ((f ⋙ g).toPseudofunctor.comp F)).naturality_comp φ ψ
+
+/-- The strong transformation from the pullback along `g` and then along `f` to the pullback
+along `f ⋙ g`, with identity components and naturality isomorphisms given by the unitors. -/
+-- The body is exposed: the types of the naturality isomorphisms mention the components, so
+-- their `simps` lemmas, and the transformations between precomposition pseudofunctors built
+-- from this one, typecheck only when the components unfold.
+@[expose, simps]
+def pullbackCompInv (f : Γ ⥤ Λ) (g : Λ ⥤ Λ') (F : LocallyDiscrete Λ' ⥤ᵖ B) :
+    f.toPseudofunctor.comp (g.toPseudofunctor.comp F) ⟶ (f ⋙ g).toPseudofunctor.comp F where
+  app x := 𝟙 (F.obj ⟨g.obj (f.obj x.as)⟩)
+  naturality φ := ρ_ (F.map (g.map (f.map φ.as)).toLoc) ≪≫ (λ_ _).symm
+  naturality_naturality η := by
+    obtain rfl := LocallyDiscrete.eq_of_hom η
+    rw [Subsingleton.elim η (𝟙 _), PrelaxFunctor.map₂_id, PrelaxFunctor.map₂_id]
+    -- The two sides mention `F.map φ` and the definitionally equal image of `φ` under the
+    -- pullback, so the identity is applied by unification.
+    exact rightUnitor_trans_leftUnitor_symm_naturality (𝟙 _)
+  -- As in `pullbackCompHom`, with the roles of the two pullbacks exchanged.
+  naturality_id x := by
+    rw [toPseudofunctor_comp_comp_mapId]
+    exact (StrongTrans.id (f.toPseudofunctor.comp (g.toPseudofunctor.comp F))).naturality_id x
+  naturality_comp φ ψ := by
+    rw [toPseudofunctor_comp_comp_mapComp]
+    exact (StrongTrans.id
+      (f.toPseudofunctor.comp (g.toPseudofunctor.comp F))).naturality_comp φ ψ
+
+end CategoryTheory.Pseudofunctor
+
+namespace CategoryTheory.Functor
+
+open Bicategory
+open scoped Pseudofunctor.StrongTrans
+
+/-- Promote a natural transformation into a strict bicategory using `Pseudofunctor.mapNatTrans`
+for the promoted identity functor. -/
+def toPseudofunctorNatTrans {D B : Type*} [Category* D] [Bicategory B] [Strict B] {F K : D ⥤ B}
+    (e : F ⟶ K) : F.toPseudofunctor' ⟶ K.toPseudofunctor' :=
+  cast (congrArg₂ Pseudofunctor.StrongTrans
+    (F.toPseudofunctor_comp_id_eq_toPseudofunctor')
+    (K.toPseudofunctor_comp_id_eq_toPseudofunctor')) ((𝟭 B).toPseudofunctor'.mapNatTrans e)
+
+/-- A promoted natural transformation has the original components. -/
+@[simp]
+theorem toPseudofunctorNatTrans_app {D B : Type*} [Category* D] [Bicategory B] [Strict B]
+    {F K : D ⥤ B} (e : F ⟶ K) (x : LocallyDiscrete D) :
+    (toPseudofunctorNatTrans e).app x = e.app x.as := by
+  have aux {P P' Q Q' : LocallyDiscrete D ⥤ᵖ B} (hP : P = P') (hQ : Q = Q')
+      (η : P ⟶ Q) : HEq ((cast (congrArg₂ Pseudofunctor.StrongTrans hP hQ) η).app x) (η.app x) := by
+    subst P' Q'
+    rfl
+  exact eq_of_heq (aux (F.toPseudofunctor_comp_id_eq_toPseudofunctor')
+    (K.toPseudofunctor_comp_id_eq_toPseudofunctor') _)
+
+/-- The naturality isomorphism of a promoted transformation comes from the original naturality
+equality. The heterogeneous equality accounts for the component types of the two isomorphisms. -/
+theorem toPseudofunctorNatTrans_naturality {D B : Type*} [Category* D] [Bicategory B] [Strict B]
+    {F K : D ⥤ B} (e : F ⟶ K) {x y : LocallyDiscrete D} (f : x ⟶ y) :
+    HEq ((toPseudofunctorNatTrans e).naturality f) (eqToIso (e.naturality f.as)) := by
+  have aux {P P' Q Q' : LocallyDiscrete D ⥤ᵖ B} (hP : P = P') (hQ : Q = Q')
+      (η : P ⟶ Q) :
+      HEq ((cast (congrArg₂ Pseudofunctor.StrongTrans hP hQ) η).naturality f) (η.naturality f) := by
+    subst P' Q'
+    rfl
+  refine (aux (F.toPseudofunctor_comp_id_eq_toPseudofunctor')
+    (K.toPseudofunctor_comp_id_eq_toPseudofunctor') _).trans (heq_of_eq ?_)
+  rw [Pseudofunctor.mapNatTrans_naturality]
+  rw [Pseudofunctor.isoMapOfCommSq_eq _ _ _ rfl]
+  -- The comparisons for the promoted identity are all induced by equalities.
+  simp only [Pseudofunctor.mapComp', PrelaxFunctor.map₂Iso_eqToIso,
+    Functor.toPseudofunctor'_mapComp]
+  repeat erw [eqToIso_trans]
+  all_goals rfl
+
+end CategoryTheory.Functor

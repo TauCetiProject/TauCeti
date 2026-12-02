@@ -9,10 +9,14 @@ public import Mathlib.Algebra.Category.FGModuleCat.Abelian
 public import Mathlib.Algebra.Category.FGModuleCat.EssentiallySmall
 public import Mathlib.Algebra.Category.ModuleCat.Biproducts
 public import Mathlib.Algebra.Category.ModuleCat.Projective
+public import Mathlib.Algebra.Module.FinitePresentation
 public import Mathlib.RingTheory.Finiteness.Prod
 public import Mathlib.RingTheory.SimpleModule.InjectiveProjective
 public import TauCeti.CategoryTheory.GrothendieckGroup.ProjectiveResolution
 public import TauCeti.Algebra.Category.FGModuleCat.Basic
+public import TauCeti.Algebra.Category.FGModuleCat.Exact
+public import TauCeti.Algebra.Module.Projective.Complement
+public import TauCeti.Algebra.Module.Submodule.Finite
 
 /-!
 # The Cartan map of a ring
@@ -54,6 +58,10 @@ Artinian ring, in the indecomposable-projective and simple bases.
 ## Main definitions
 
 * `ModuleCat.isFG` and `TauCeti.finiteProjectiveModules`: the two object properties.
+* `TauCeti.finiteProjectiveModulesRegular`: the regular module `R`, as a finitely generated
+  projective `R`-module.
+* `TauCeti.FiniteProjectiveModules.of R P`: a finitely generated projective `R`-module `P` as an
+  object of the subcategory of finitely generated projective modules.
 * `TauCeti.finiteModulesExactStructure`, `TauCeti.finiteProjectiveModulesExactStructure` and
   `TauCeti.finiteProjectiveResolutionExactStructure`: the exact structures induced on them, and on
   the modules admitting finite resolutions by finitely generated projectives, by the canonical
@@ -79,11 +87,13 @@ Artinian ring, in the indecomposable-projective and simple bases.
   `TauCeti.finiteProjectiveResolutionExactStructure_conflation_iff`: the conflations of the three
   structures are the short exact sequences of modules with terms in the subcategory.
 * `TauCeti.finiteProjectiveModulesExactStructure_eq_split`: the exact structure of the finitely
-  generated projectives is the split one.
+  generated projectives is the split one, so the comparison from their split `K₀` is injective
+  (`TauCeti.fromSplit_finiteProjectiveModules_injective`).
 * `TauCeti.finiteModulesExactStructure_eq_abelian`: over a noetherian ring, the exact structure of
   the finitely generated modules is the canonical one of the abelian category `FGModuleCat R`.
-* `TauCeti.finiteModulesExactK0Equiv`: the explicit comparison between the named finite-module
-  exact structure and the structure induced directly from all modules.
+* `TauCeti.finiteModulesExactK0Equiv` and `TauCeti.finiteProjectiveModulesExactK0Equiv`: the
+  explicit comparisons between the two named exact structures and the structures induced directly
+  from all modules.
 * `TauCeti.exactK0_fgModuleCat_prod`: in `G₀(mod R)`, the class of a product of two finitely
   generated modules is the sum of their classes.
 * `TauCeti.exactK0_of_eq_range_add_range`: in `G₀(mod R)`, the class of the middle term of an
@@ -143,31 +153,60 @@ projective. -/
 instance (X : (finiteProjectiveModules R).FullSubcategory) : Module.Projective R X.obj :=
   (finiteProjectiveModules_iff.mp X.property).2
 
+/-- The underlying module of an object of the subcategory of finitely generated projectives is
+finitely presented. -/
+instance (X : (finiteProjectiveModules R).FullSubcategory) : Module.FinitePresentation R X.obj :=
+  Module.finitePresentation_of_projective R X.obj
+
+/-- The underlying module of an object of the subcategory of finitely generated projectives over
+a commutative ring is flat. -/
+instance {R : Type u} [CommRing R] (X : (finiteProjectiveModules R).FullSubcategory) :
+    Module.Flat R X.obj :=
+  Module.Flat.of_projective
+
 variable (R)
 
 theorem finiteProjectiveModules_le_finiteModules :
     finiteProjectiveModules R ≤ ModuleCat.isFG R := fun _ h =>
   (ModuleCat.isFG_iff _).mpr (finiteProjectiveModules_iff.mp h).1
 
-instance : (ModuleCat.isFG.{u} R).IsClosedUnderIsomorphisms where
-  of_iso {M N} e h := by
-    have : Module.Finite R M := (ModuleCat.isFG_iff M).mp h
-    exact (ModuleCat.isFG_iff N).mpr (Module.Finite.equiv e.toLinearEquiv)
-
-instance : (finiteProjectiveModules R).IsClosedUnderIsomorphisms where
-  of_iso {M N} e h := by
-    have : Module.Finite R M := (finiteProjectiveModules_iff.mp h).1
-    have : Module.Projective R M := (finiteProjectiveModules_iff.mp h).2
+/-- A direct summand of a finitely generated projective module is finitely generated and
+projective. In particular the finitely generated projective modules are closed under
+isomorphisms. -/
+instance : (finiteProjectiveModules R).IsStableUnderRetracts where
+  of_retract {M N} h hN := by
+    have : Module.Finite R N := (finiteProjectiveModules_iff.mp hN).1
+    have : Module.Projective R N := (finiteProjectiveModules_iff.mp hN).2
+    have hs : h.r.hom ∘ₗ h.i.hom = LinearMap.id := by
+      rw [← ModuleCat.hom_comp, h.retract, ModuleCat.hom_id]
     exact finiteProjectiveModules_iff.mpr
-      ⟨Module.Finite.equiv e.toLinearEquiv, Module.Projective.of_equiv e.toLinearEquiv⟩
-
-instance : (ModuleCat.isFG.{u} R).ContainsZero where
-  exists_zero := ⟨ModuleCat.of R PUnit, ModuleCat.isZero_of_subsingleton _,
-    (ModuleCat.isFG_iff _).mpr inferInstance⟩
+      ⟨Module.Finite.of_surjective h.r.hom fun x ↦ ⟨h.i.hom x, congr($hs x)⟩,
+        Module.Projective.of_split h.i.hom h.r.hom hs⟩
 
 instance : (finiteProjectiveModules R).ContainsZero where
   exists_zero := ⟨ModuleCat.of R PUnit, ModuleCat.isZero_of_subsingleton _,
     finiteProjectiveModules_iff.mpr ⟨inferInstance, inferInstance⟩⟩
+
+/-- The regular module `R`, as a finitely generated projective `R`-module. -/
+@[expose] def finiteProjectiveModulesRegular : (finiteProjectiveModules R).FullSubcategory :=
+  ⟨ModuleCat.of R R, finiteProjectiveModules_iff.2
+    ⟨inferInstanceAs (Module.Finite R R), inferInstanceAs (Module.Projective R R)⟩⟩
+
+/-- The underlying module of `TauCeti.finiteProjectiveModulesRegular R` is `R`. -/
+@[simp]
+theorem finiteProjectiveModulesRegular_obj :
+    (finiteProjectiveModulesRegular R).obj = ModuleCat.of R R :=
+  (rfl)
+
+namespace FiniteProjectiveModules
+
+/-- A finitely generated projective module as an object of the subcategory of finitely generated
+projective modules. -/
+abbrev of (P : Type u) [AddCommGroup P] [Module R P] [Module.Finite R P]
+    [Module.Projective R P] : (finiteProjectiveModules R).FullSubcategory :=
+  ⟨ModuleCat.of R P, finiteProjectiveModules_iff.2 ⟨inferInstance, inferInstance⟩⟩
+
+end FiniteProjectiveModules
 
 /-! ### Essential smallness -/
 
@@ -179,19 +218,6 @@ instance : ObjectProperty.EssentiallySmall.{u} (finiteProjectiveModules R) :=
   ObjectProperty.EssentiallySmall.of_le (finiteProjectiveModules_le_finiteModules R)
 
 /-! ### The two exact structures -/
-
-/-- **The finitely generated modules are extension closed**: the middle term of a short exact
-sequence with finitely generated ends is finitely generated. -/
-theorem isExtensionClosed_finiteModules :
-    (ExactStructure.abelian (ModuleCat.{u} R)).IsExtensionClosed (ModuleCat.isFG R) where
-  prop_X₂ {S} hS h₁ h₃ := by
-    rw [ExactStructure.abelian_conflation] at hS
-    have : Module.Finite R S.X₁ := (ModuleCat.isFG_iff S.X₁).mp h₁
-    have : Module.Finite R S.X₃ := (ModuleCat.isFG_iff S.X₃).mp h₃
-    exact (ModuleCat.isFG_iff S.X₂).mpr <|
-      Module.Finite.of_exact (f := S.f.hom) (g := S.g.hom)
-      ((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact S).1 hS.exact)
-      hS.moduleCat_surjective_g
 
 /-- A finitely generated projective module is a projective object for the canonical exact
 structure of `ModuleCat R`. -/
@@ -205,9 +231,6 @@ theorem finiteProjectiveModules_le_isProjective :
 theorem finiteProjectiveModules_le_categoryTheory_isProjective :
     finiteProjectiveModules R ≤ CategoryTheory.isProjective (ModuleCat.{u} R) := fun M hM ↦
   (ExactStructure.abelian_isProjective_iff M).mp (finiteProjectiveModules_le_isProjective R M hM)
-
-instance : (ModuleCat.isFG.{u} R).IsClosedUnderBinaryProducts :=
-  (isExtensionClosed_finiteModules R).isClosedUnderBinaryProducts
 
 instance : (finiteProjectiveModules R).IsClosedUnderBinaryProducts := by
   refine ObjectProperty.isClosedUnderBinaryProducts_of_prop_biprod _ fun M N hM hN => ?_
@@ -241,6 +264,16 @@ theorem finiteProjectiveModulesExactStructure_eq_split :
     finiteProjectiveModulesExactStructure R =
       ExactStructure.split (finiteProjectiveModules R).FullSubcategory :=
   ExactStructure.fullSubcategory_eq_split (finiteProjectiveModules_le_isProjective R)
+
+/-- The comparison from split to exact `K₀` of the finitely generated projective modules is
+injective, because their exact structure is the split one. -/
+theorem fromSplit_finiteProjectiveModules_injective :
+    Function.Injective (ExactK0.fromSplit.{u} (finiteProjectiveModulesExactStructure R)) := by
+  intro x y h
+  apply (ExactK0.fromSplitEquiv.{u} (E := finiteProjectiveModulesExactStructure R)
+    (fun hS ↦ by simpa only [finiteProjectiveModulesExactStructure_eq_split,
+      ExactStructure.split_conflation] using hS)).injective
+  simpa only [ExactK0.fromSplitEquiv_apply] using h
 
 /-- The conflations of finitely generated modules are the short exact sequences of `R`-modules
 whose three terms are finitely generated. -/
@@ -386,6 +419,60 @@ theorem exactK0_add_add_eq_add_add_of_exact {M₁ M₂ M₃ M₄ M₅ M₆ : Typ
     (P := finiteProjectiveModules R) (ExactStructure.isExtensionClosed_of_le_isProjective
       (finiteProjectiveModules_le_isProjective R)) S).trans
     (ExactStructure.abelian_conflation _)
+
+/-- The exact Grothendieck group defined using `finiteProjectiveModulesExactStructure` agrees with
+the one defined directly from the exact structure induced from all modules. This is the
+projective counterpart of `TauCeti.finiteModulesExactK0Equiv`, and it keeps the implementation of
+`finiteProjectiveModulesExactStructure` opaque in the same way. -/
+noncomputable def finiteProjectiveModulesExactK0Equiv :
+    ExactK0.{u} (finiteProjectiveModulesExactStructure R) ≃+
+      ExactK0.{u} ((ExactStructure.abelian (ModuleCat.{u} R)).fullSubcategory _
+        (ExactStructure.isExtensionClosed_of_le_isProjective
+          (finiteProjectiveModules_le_isProjective R))) :=
+  ExactK0.ofLEEquiv fun S ↦ by
+    rw [finiteProjectiveModulesExactStructure_conflation_iff,
+      ExactStructure.fullSubcategory_conflation_iff, ExactStructure.abelian_conflation]
+
+@[simp]
+theorem finiteProjectiveModulesExactK0Equiv_of (X : (finiteProjectiveModules R).FullSubcategory) :
+    finiteProjectiveModulesExactK0Equiv R (ExactK0.of.{u} X) = ExactK0.of.{u} X :=
+  ExactK0.ofLEEquiv_of.{u} _ X
+
+variable {R} in
+/-- The class of a finitely generated projective module is the sum of the classes of two
+complementary submodules: `0 → T → X → T' → 0` is a conflation. -/
+theorem exactK0_of_eq_add_of_isCompl (X : (finiteProjectiveModules R).FullSubcategory)
+    {T T' : Submodule R X.obj} (hcompl : IsCompl T T') :
+    (ExactK0.of X : ExactK0.{u} (finiteProjectiveModulesExactStructure R)) =
+      (ExactK0.of ⟨ModuleCat.of R T, finiteProjectiveModules_iff.mpr
+          ⟨Module.Finite.of_isCompl hcompl, Module.Projective.of_isCompl hcompl⟩⟩ :
+          ExactK0.{u} (finiteProjectiveModulesExactStructure R)) +
+        (ExactK0.of ⟨ModuleCat.of R T', finiteProjectiveModules_iff.mpr
+          ⟨Module.Finite.of_isCompl hcompl.symm, Module.Projective.of_isCompl hcompl.symm⟩⟩ :
+          ExactK0.{u} (finiteProjectiveModulesExactStructure R)) := by
+  have hex : Function.Exact T.subtype (T'.projectionOnto T hcompl.symm) :=
+    LinearMap.exact_iff.mpr
+      (by rw [Submodule.ker_projectionOnto hcompl.symm, Submodule.range_subtype])
+  set XT : (finiteProjectiveModules R).FullSubcategory :=
+    ⟨ModuleCat.of R T, finiteProjectiveModules_iff.mpr
+      ⟨Module.Finite.of_isCompl hcompl, Module.Projective.of_isCompl hcompl⟩⟩
+  set XT' : (finiteProjectiveModules R).FullSubcategory :=
+    ⟨ModuleCat.of R T', finiteProjectiveModules_iff.mpr
+      ⟨Module.Finite.of_isCompl hcompl.symm, Module.Projective.of_isCompl hcompl.symm⟩⟩
+  set f : XT ⟶ X := ObjectProperty.homMk (ModuleCat.ofHom T.subtype)
+  set g : X ⟶ XT' :=
+    ObjectProperty.homMk (ModuleCat.ofHom (T'.projectionOnto T hcompl.symm))
+  have hzeroc : f ≫ g = 0 := by
+    refine ObjectProperty.hom_ext _ (ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_))
+    exact Submodule.projectionOnto_apply_right hcompl.symm x
+  have hconf : (finiteProjectiveModulesExactStructure R).Conflation
+      (ShortComplex.mk f g hzeroc) := by
+    rw [finiteProjectiveModulesExactStructure_conflation_iff]
+    apply ModuleCat.shortComplex_shortExact
+    · exact hex
+    · exact T.injective_subtype
+    · exact Submodule.projectionOnto_surjective hcompl.symm
+  exact ExactK0.of_conflation.{u, u, u + 1} hconf
 
 /-! ### The Cartan map -/
 

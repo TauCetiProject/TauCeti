@@ -20,9 +20,11 @@ the conjugacy classes of `G` in `N` (`mem_H1ConjInvariants_iff_of_smul_eq_self`)
 When `M` is killed by `p`, for instance `M = 𝔽_p`, such a homomorphism kills the `p`-th powers as
 well as the commutators `⁅N, G⁆`. If moreover `M` is a `T1Space`, so that the kernel of a continuous
 homomorphism into `M` is closed, the homomorphism factors through the quotient `N ⧸ Nᵖ[N, G]` of `N`
-by the closed subgroup `TauCeti.pLowerCentralStep p N`, and conversely. Hence
-`H¹(N, M)^G ≃ Hom_cont(N ⧸ Nᵖ[N, G], M)` (`H1ConjInvariantsEquivOfSmulEqSelf`), for a closed
-normal subgroup `N` and a `T1Space` `M` killed by `p`. For `M = 𝔽_p` the right-hand side is the
+by the trace `(TauCeti.pLowerCentralStep p N).subgroupOf N` of the closed subgroup
+`TauCeti.pLowerCentralStep p N` of `G` (which need not lie in `N` unless `N` is closed; here
+`N ⧸ Nᵖ[N, G]` denotes `N ⧸ (pLowerCentralStep p N).subgroupOf N`), and conversely. Hence
+`H¹(N, M)^G ≃ Hom_cont(N ⧸ Nᵖ[N, G], M)` (`H1ConjInvariantsEquivOfSmulEqSelf`), for a normal
+subgroup `N` and a `T1Space` `M` killed by `p`. For `M = 𝔽_p` the right-hand side is the
 continuous `𝔽_p`-dual of `N ⧸ Nᵖ[N, G]`; for a profinite group `G` its dimension is the topological
 generator rank of that quotient, which is worked out in
 `TauCeti.Topology.Algebra.Group.Profinite.ProP.InvariantDual`.
@@ -37,10 +39,14 @@ pro-`p` group by a free pro-`p` group, the transgression is an isomorphism, and 
 
 * `TauCeti.ContCohomology.mem_H1ConjInvariants_iff_of_smul_eq_self`: for trivial coefficients, a
   class in `H¹(N, M)` is conjugation-invariant exactly when the continuous homomorphism `N → M` it
-  represents is constant on the conjugacy classes of `G` in `N`.
+  represents is constant on the conjugacy classes of `G` in `N`; in particular every class is
+  invariant when `N` is central (`mem_H1ConjInvariants_of_smul_eq_self_of_le_center`).
+* `TauCeti.ContCohomology.mem_range_explicitResConj1_iff_exists_extension`: an invariant
+  character of `N` is a restriction from `H¹(G, M)` exactly when it extends to a continuous
+  character of `G`.
 * `TauCeti.ContCohomology.H1ConjInvariantsEquivOfSmulEqSelf`: for trivial `T1Space` coefficients
-  killed by `p` and a closed normal subgroup `N`, `H¹(N, M)^G` is the group of continuous
-  homomorphisms `N ⧸ Nᵖ[N, G] → M`.
+  killed by `p` and a normal subgroup `N`, `H¹(N, M)^G` is the group of continuous homomorphisms
+  `N ⧸ Nᵖ[N, G] → M`.
 
 ## References
 
@@ -90,12 +96,39 @@ theorem mem_H1ConjInvariants_iff_of_smul_eq_self {x : H1 N M} :
     rw [mk_mem_H1ConjInvariants_iff_of_smul_eq_self htriv]
     simp only [H1EquivOfSmulEqSelf_mk, Z1EquivOfSmulEqSelf_apply, EmbeddingLike.apply_eq_iff_eq]
 
+/-- For trivial coefficients, every class in `H¹(N, M)` is conjugation-invariant when `N` is central
+in `G`, for instance when `G` is commutative: conjugation by `G` fixes `N` pointwise. -/
+theorem mem_H1ConjInvariants_of_smul_eq_self_of_le_center (hN : N ≤ Subgroup.center G)
+    (x : H1 N M) : x ∈ H1ConjInvariants G M N :=
+  (mem_H1ConjInvariants_iff_of_smul_eq_self htriv).2 fun g n ↦ congrArg _ <| Subtype.ext <| by
+    rw [MulAut.conjNormal_apply, Subgroup.mem_center_iff.1 (hN n.property) g,
+      mul_inv_cancel_right]
+
+/-- **Restrictions are the extendable characters.** For trivial coefficients, a
+conjugation-invariant class of `H¹(N, M)`, that is an invariant continuous character
+`χ : N → M`, is a restriction from `H¹(G, M)` exactly when `χ` is the restriction of a continuous
+character `G → M`. -/
+theorem mem_range_explicitResConj1_iff_exists_extension (y : H1ConjInvariants G M N) :
+    y ∈ (explicitResConj1 G M N).range ↔
+      ∃ ψ : G →ₜ* Multiplicative M, ψ.comp (ContinuousMonoidHom.subgroupSubtype N) =
+        Additive.toMul (H1EquivOfSmulEqSelf (fun (n : N) (m : M) ↦ htriv n m) (y : H1 N M)) := by
+  constructor
+  · rintro ⟨x, rfl⟩
+    exact ⟨Additive.toMul (H1EquivOfSmulEqSelf htriv x), by
+      rw [coe_explicitResConj1, H1EquivOfSmulEqSelf_explicitRes1 htriv]⟩
+  · rintro ⟨ψ, hψ⟩
+    refine ⟨(H1EquivOfSmulEqSelf htriv).symm (Additive.ofMul ψ), Subtype.ext ?_⟩
+    apply (H1EquivOfSmulEqSelf (fun (n : N) (m : M) ↦ htriv n m)).injective
+    apply Additive.toMul.injective
+    rw [coe_explicitResConj1, H1EquivOfSmulEqSelf_explicitRes1 htriv, AddEquiv.apply_symm_apply]
+    exact hψ
+
 /-! ### Coefficients killed by `p`: characters of `N ⧸ Nᵖ[N, G]` -/
 
 section Quotient
 
-variable (p : ℕ) [T1Space M] (hN : IsClosed (N : Set G)) (hpM : ∀ m : M, p • m = 0)
-include hN hpM
+variable (p : ℕ) [T1Space M] (hpM : ∀ m : M, p • m = 0)
+include hpM
 
 /-- For `T1Space` coefficients killed by `p`, the continuous homomorphism `N → M` representing a
 conjugation-invariant class kills `Nᵖ[N, G]`: its kernel is closed, so the characteristic property
@@ -112,20 +145,19 @@ theorem pLowerCentralStep_subgroupOf_le_ker_of_mem_H1ConjInvariants {x : H1 N M}
     exact isClosed_singleton.preimage φ.continuous
   have hA : ∀ a : Multiplicative M, a ^ p = 1 := fun a ↦ by
     rw [← ofAdd_toAdd a, ← ofAdd_nsmul, hpM, ofAdd_zero]
-  exact (pLowerCentralStep_subgroupOf_le_ker_iff hN φ.toMonoidHom hker).mpr
+  exact (pLowerCentralStep_subgroupOf_le_ker_iff φ.toMonoidHom hker).mpr
     ⟨fun n ↦ hA _, fun g n ↦ (mem_H1ConjInvariants_iff_of_smul_eq_self htriv).mp hx g n⟩
 
-/-- **Conjugation-invariant classes as characters of `N ⧸ Nᵖ[N, G]`.** For a closed normal
-subgroup `N` of `G` and `T1Space` coefficients `M` with trivial `G`-action killed by `p`, the
-`G`-invariant classes in `H¹(N, M)` are the continuous homomorphisms `N ⧸ Nᵖ[N, G] → M`. A class
-is sent to the character of the quotient induced by the continuous homomorphism `N → M` it
-represents. -/
+/-- **Conjugation-invariant classes as characters of `N ⧸ Nᵖ[N, G]`.** For a normal subgroup `N` of
+`G` and `T1Space` coefficients `M` with trivial `G`-action killed by `p`, the `G`-invariant classes
+in `H¹(N, M)` are the continuous homomorphisms `N ⧸ Nᵖ[N, G] → M`. A class is sent to the
+character of the quotient induced by the continuous homomorphism `N → M` it represents. -/
 noncomputable def H1ConjInvariantsEquivOfSmulEqSelf :
     H1ConjInvariants G M N ≃+
       Additive ((N ⧸ (pLowerCentralStep p N).subgroupOf N) →ₜ* Multiplicative M) where
   toFun x := Additive.ofMul (ContinuousMonoidHom.quotientLift
-    (Additive.toMul (H1EquivOfSmulEqSelf (fun (n : N) (m : M) ↦ htriv n m) x.1)) _
-    (pLowerCentralStep_subgroupOf_le_ker_of_mem_H1ConjInvariants htriv p hN hpM x.2))
+    (Additive.toMul (H1EquivOfSmulEqSelf (fun (n : N) (m : M) ↦ htriv n m) x.val)) _
+    (pLowerCentralStep_subgroupOf_le_ker_of_mem_H1ConjInvariants htriv p hpM x.property))
   invFun ψ := ⟨(H1EquivOfSmulEqSelf (fun (n : N) (m : M) ↦ htriv n m)).symm
       (Additive.ofMul ((Additive.toMul ψ).comp (Subgroup.quotientMkContinuousMonoidHom _))),
     (mem_H1ConjInvariants_iff_of_smul_eq_self htriv).mpr fun g n ↦ by
@@ -147,9 +179,9 @@ noncomputable def H1ConjInvariantsEquivOfSmulEqSelf :
 of `n`, the value at `n` of the continuous homomorphism `N → M` representing the class. -/
 @[simp]
 theorem H1ConjInvariantsEquivOfSmulEqSelf_apply_mk (x : H1ConjInvariants G M N) (n : N) :
-    Additive.toMul (H1ConjInvariantsEquivOfSmulEqSelf htriv p hN hpM x)
+    Additive.toMul (H1ConjInvariantsEquivOfSmulEqSelf htriv p hpM x)
         (n : N ⧸ (pLowerCentralStep p N).subgroupOf N) =
-      Additive.toMul (H1EquivOfSmulEqSelf (fun (n : N) (m : M) ↦ htriv n m) x.1) n := by
+      Additive.toMul (H1EquivOfSmulEqSelf (fun (n : N) (m : M) ↦ htriv n m) x.val) n := by
   rw [H1ConjInvariantsEquivOfSmulEqSelf]
   simp only [AddEquiv.coe_mk, Equiv.coe_fn_mk, toMul_ofMul, ContinuousMonoidHom.quotientLift_mk]
 
@@ -158,7 +190,7 @@ the composite of `ψ` with the quotient map. -/
 @[simp]
 theorem H1ConjInvariantsEquivOfSmulEqSelf_symm_apply_coe
     (ψ : Additive ((N ⧸ (pLowerCentralStep p N).subgroupOf N) →ₜ* Multiplicative M)) :
-    ((H1ConjInvariantsEquivOfSmulEqSelf htriv p hN hpM).symm ψ : H1 N M) =
+    ((H1ConjInvariantsEquivOfSmulEqSelf htriv p hpM).symm ψ : H1 N M) =
       (H1EquivOfSmulEqSelf (fun (n : N) (m : M) ↦ htriv n m)).symm
         (Additive.ofMul ((Additive.toMul ψ).comp (Subgroup.quotientMkContinuousMonoidHom _))) := by
   rw [H1ConjInvariantsEquivOfSmulEqSelf]

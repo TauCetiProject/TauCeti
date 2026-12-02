@@ -75,15 +75,15 @@ theorem mem_range_mulDiscriminant_iff_qExpansion_coeff_eq_zero
   · rintro ⟨f, rfl⟩ γ n hn
     rw [qExpansion_translate_mulDiscriminant hΓN hΓ, PowerSeries.coeff_mul]
     refine Finset.sum_eq_zero fun p hp ↦ ?_
-    have := Finset.mem_antidiagonal.mp hp
+    have := Finset.HasAntidiagonal.mem_antidiagonal.mp hp
     rw [qExpansion_natCast_discriminant_coeff_of_lt (by omega), mul_zero]
   · refine fun hg ↦ (mem_range_mulDiscriminant_iff hΓ).mpr fun γ ↦ ?_
     have hNγ := natCast_mem_strictPeriods_conjAct_of_Gamma_le hΓN γ
     let G := translate g (mapGL ℝ γ)
     -- `G = O(‖q_N‖ ^ N) = O(‖q‖)` at `i∞`, and `‖q‖ = O(Δ)`.
     have hG : ⇑G =O[atImInfty] fun τ : ℍ ↦ ‖Function.Periodic.qParam N τ‖ ^ N :=
-      ((TauCeti.ModularFormClass.cuspFunction_isBigO_pow_of_qExpansion_coeff_eq_zero G hN hNγ N
-        (hg γ)).comp_tendsto (qParam_tendsto_atImInfty hN)).congr_left fun τ ↦
+      (((TauCeti.ModularFormClass.cuspFunction_isBigO_pow_iff_qExpansion_coeff_eq_zero G hN
+        hNγ).mpr (hg γ)).comp_tendsto (qParam_tendsto_atImInfty hN)).congr_left fun τ ↦
           eq_cuspFunction τ hN.ne' (SlashInvariantFormClass.periodic_comp_ofComplex G hNγ)
     have hq : (fun τ : ℍ ↦ ‖Function.Periodic.qParam N τ‖ ^ N) =
         fun τ ↦ Real.exp (-2 * Real.pi * τ.im) := by

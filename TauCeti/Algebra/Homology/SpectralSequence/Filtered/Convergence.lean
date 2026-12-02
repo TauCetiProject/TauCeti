@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Stabilization
 public import TauCeti.Algebra.Homology.SpectralObject.Abutment
+public import TauCeti.Algebra.Homology.SpectralObject.ConvergenceBounds
 
 /-!
 # Convergence of the spectral sequence of a filtered complex
@@ -23,9 +24,11 @@ pieces of this filtration are the limit objects `E^n(⊥ ≤ q ≤ q + 1 ≤ ⊤
 For a finite filtration (`F_a = ⊥` and `F_b = ⊤`) the spectral sequence converges strongly: the
 filtration of `H^n(K)` vanishes at `a` and is everything at `b`
 (`CochainComplex.isZero_filtrationAbutmentFiltration`,
-`CochainComplex.isIso_filtrationAbutmentFiltrationι`), and the page-`r` object at `(p, q)` is the
-graded piece `F_{q+1} H^{p+q} / F_q H^{p+q}` on every page `r` with `q - r + 2 ≤ a` and
-`b ≤ q + r - 1` (`CochainComplex.filtrationSpectralSequencePageXIsoGradedOfFinite`).
+`CochainComplex.isIso_filtrationAbutmentFiltrationι`), its spectral object has convergence bounds
+`a, b` in every degree (`CochainComplex.hasConvergenceBounds_spectralObject`), and the page-`r`
+object at `(p, q)` is the graded piece `F_{q+1} H^{p+q} / F_q H^{p+q}` on every page `r` with
+`q - r + 2 ≤ a` and `b ≤ q + r - 1`
+(`CochainComplex.filtrationSpectralSequencePageXIsoGradedOfFinite`).
 
 ## Main results
 
@@ -34,6 +37,8 @@ graded piece `F_{q+1} H^{p+q} / F_q H^{p+q}` on every page `r` with `q - r + 2 �
   piece of the filtration of the abutment, and
   `CochainComplex.toFiltrationAbutmentFiltration_comp_filtrationAbutmentIso_hom`: the filtration
   of the abutment is the image filtration of `H^n(K)`.
+* `CochainComplex.hasConvergenceBounds_spectralObject`: the spectral object of a finite
+  filtration has convergence bounds in every degree.
 * `CochainComplex.filtrationSpectralSequencePageXIsoGradedOfFinite`: strong convergence for a
   finite filtration.
 -/
@@ -50,11 +55,8 @@ variable {C : Type*} [Category* C] [Abelian C] {K : CochainComplex C ℤ} (F : �
 /-- The abutment `H^n(⊥ ≤ ⊤)` of the spectral object of a filtration of `K` is `H^n(K)`. -/
 noncomputable def filtrationAbutmentIso (n : ℤ) :
     (spectralObject (filtrationFunctor F hF)).abutment n ≅ K.homology n :=
-  spectralObjectHIsoCokernel _ _ n ≪≫ HomologicalComplex.homologyMapIso
-    (cokernelIsoOfEq (filtrationFunctor_map_bot F hF ⊤) ≪≫ cokernelZeroIsoTarget ≪≫
-      filtrationFunctorObjIso F hF ⊤ ≪≫
-      eqToIso (congrArg (fun S : Subobject K => (S : CochainComplex C ℤ))
-        (filtrationEInt_top F)) ≪≫ asIso (⊤ : Subobject K).arrow) n
+  spectralObjectHBotIso F hF ⊤ n ≪≫
+    HomologicalComplex.homologyMapIso (asIso (filtrationFunctorArrow F hF ⊤)) n
 
 /-- The isomorphism `filtrationAbutmentIso` is induced by the map from the cokernel of
 `F_⊥ ⟶ K`, which is zero, to `K`. -/
@@ -62,7 +64,8 @@ lemma filtrationAbutmentIso_hom (n : ℤ) :
     (filtrationAbutmentIso F hF n).hom = (spectralObjectHIsoCokernel _ _ n).hom ≫
       HomologicalComplex.homologyMap (cokernel.desc _ (filtrationFunctorArrow F hF ⊤)
         (by rw [filtrationFunctor_map_bot, zero_comp])) n := by
-  rw [filtrationAbutmentIso, Iso.trans_hom, HomologicalComplex.homologyMapIso_hom]
+  rw [filtrationAbutmentIso, Iso.trans_hom, spectralObjectHBotIso_hom, Category.assoc,
+    HomologicalComplex.homologyMapIso_hom, asIso_hom, ← HomologicalComplex.homologyMap_comp]
   congr 2
   refine coequalizer.hom_ext ?_
   simp [cokernelZeroIsoTarget_hom]
@@ -106,11 +109,30 @@ lemma isZero_filtrationAbutmentFiltration {a : ℤ} (ha : F a = ⊥) (n : ℤ) :
   Abelian.SpectralObject.isZero_abutmentFiltration _
     (isZero_spectralObject_H_bot F hF a n ((F a).isZero_homology_of_eq_bot ha n))
 
+/-- The `s`th piece of the filtration of `H^n(K)` vanishes when the stage `F_s` vanishes in
+degree `n`: a filtration bounded below in degree `n` induces a filtration of `H^n(K)` bounded
+below. -/
+lemma isZero_filtrationAbutmentFiltration_of_isZero_X {s n : ℤ}
+    (hs : IsZero ((F s : CochainComplex C ℤ).X n)) :
+    IsZero ((spectralObject (filtrationFunctor F hF)).abutmentFiltration s n) :=
+  Abelian.SpectralObject.isZero_abutmentFiltration _
+    (isZero_spectralObject_H_bot_of_isZero_X F hF hs le_rfl)
+
 /-- The `b`th piece of the filtration of `H^n(K)` is everything when `F_b = ⊤`. -/
 lemma isIso_filtrationAbutmentFiltrationι {b : ℤ} (hb : F b = ⊤) (n : ℤ) :
     IsIso ((spectralObject (filtrationFunctor F hF)).abutmentFiltrationι b n) :=
   Abelian.SpectralObject.isIso_abutmentFiltrationι _
     (isZero_spectralObject_H_top F hF b n ((F b).isZero_homology_cokernel_of_eq_top hb n))
+
+/-- The spectral object of a filtration `F` with `F_a = ⊥` and `F_b = ⊤` has convergence bounds
+`a, b` in every degree. -/
+theorem hasConvergenceBounds_spectralObject {a b : ℤ} (hFa : F a = ⊥) (hFb : F b = ⊤) (n : ℤ) :
+    (spectralObject (filtrationFunctor F hF)).HasConvergenceBounds n a b :=
+  have hbot (m i : ℤ) (hi : i ≤ a) := isZero_spectralObject_H_bot F hF i m
+    ((F i).isZero_homology_of_eq_bot (le_bot_iff.mp (hFa ▸ hF hi)) m)
+  have htop (m i : ℤ) (hi : b ≤ i) := isZero_spectralObject_H_top F hF i m
+    ((F i).isZero_homology_cokernel_of_eq_top (top_le_iff.mp (hFb ▸ hF hi)) m)
+  .of_isZero (hbot n) (hbot (n + 1)) (htop (n - 1)) (htop n)
 
 /-- **Strong convergence for a finite filtration.** If `F_a = ⊥` and `F_b = ⊤`, then on every page
 `r ≥ 2` with `q - r + 2 ≤ a` and `b ≤ q + r - 1`, the object at `pq = (p, q)` is the graded piece
@@ -123,5 +145,16 @@ noncomputable def filtrationSpectralSequencePageXIsoGradedOfFinite {a b : ℤ} (
         (pq.1 + pq.2)) :=
   filtrationSpectralSequencePageXIsoEInftyOfFinite F hF ha hb r hr pq hra hrb ≪≫
     (spectralObject _).EInftyIsoCokernel _ _
+
+/-- The isomorphism `filtrationSpectralSequencePageXIsoGradedOfFinite` is the composite of the
+isomorphism onto `E∞` with `EInftyIsoCokernel`. Its body is not exposed, so other modules need
+this lemma. -/
+lemma filtrationSpectralSequencePageXIsoGradedOfFinite_hom {a b : ℤ} (ha : F a = ⊥)
+    (hb : F b = ⊤) (r : ℤ) (hr : 2 ≤ r) (pq : ℤ × ℤ) (hra : pq.2 - r + 2 ≤ a)
+    (hrb : b ≤ pq.2 + r - 1) :
+    (filtrationSpectralSequencePageXIsoGradedOfFinite F hF ha hb r hr pq hra hrb).hom =
+      (filtrationSpectralSequencePageXIsoEInftyOfFinite F hF ha hb r hr pq hra hrb).hom ≫
+        ((spectralObject _).EInftyIsoCokernel _ _).hom := by
+  simp only [filtrationSpectralSequencePageXIsoGradedOfFinite, Iso.trans_hom]
 
 end CochainComplex

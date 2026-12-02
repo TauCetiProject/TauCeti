@@ -29,8 +29,7 @@ Every natural raw moment is also integrable. At positive scale and shape, the mo
   Real.Gamma ((2 * k + 1) / p) / Real.Gamma p⁻¹`.
 
 Only even central moments contribute. The formula uses
-`TauCeti.Probability.moment_id_map_affine` and the central-moment formulas below. Random-variable
-forms transfer integrability and the same formula along `HasLaw`.
+`TauCeti.Probability.moment_id_map_affine` and the central-moment formulas below.
 
 ## References
 
@@ -152,7 +151,7 @@ theorem integral_pow_generalizedNormalMeasure (hs : 0 < s) (hp : 0 < p) (m : ℝ
       · intro k hk
         simp only [Finset.mem_filter, Finset.mem_range] at *
         exact ⟨by omega, even_two_mul k⟩
-      · intro a ha b hb hab
+      · intro a _ b _ hab
         omega
       · intro k hk
         simp only [Finset.mem_filter, Finset.mem_range] at hk
@@ -172,28 +171,5 @@ theorem variance_id_generalizedNormalMeasure (hs : 0 < s) (hp : 0 < p) (m : ℝ)
   rw [integral_id_generalizedNormalMeasure hs hp m,
     integral_pow_sub_generalizedNormalMeasure_of_even hs hp even_two m]
   norm_num
-
-section HasLaw
-
-variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
-
-/-- A random variable with a generalized normal law has every natural raw moment. -/
-theorem integrable_pow_of_hasLaw_generalizedNormalMeasure
-    (hX : HasLaw X (generalizedNormalMeasure m s p) P) (n : ℕ) :
-    Integrable (fun ω => X ω ^ n) P :=
-  hX.integrable_comp (integrable_pow_generalizedNormalMeasure m s p n)
-
-/-- Raw moments of a random variable with a generalized normal law. -/
-theorem integral_pow_of_hasLaw_generalizedNormalMeasure (hs : 0 < s) (hp : 0 < p)
-    (hX : HasLaw X (generalizedNormalMeasure m s p) P) (n : ℕ) :
-    ∫ ω, X ω ^ n ∂P =
-      ∑ k ∈ Finset.range (n / 2 + 1), (n.choose (2 * k) : ℝ) * m ^ (n - 2 * k) *
-        s ^ (2 * k) * Real.Gamma (((2 * k : ℕ) + 1) / p) / Real.Gamma p⁻¹ := by
-  calc
-    _ = ∫ x, x ^ n ∂generalizedNormalMeasure m s p :=
-      hX.integral_comp (f := fun x => x ^ n) (by fun_prop)
-    _ = _ := integral_pow_generalizedNormalMeasure hs hp m n
-
-end HasLaw
 
 end TauCeti.Probability

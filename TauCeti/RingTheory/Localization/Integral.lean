@@ -37,12 +37,20 @@ Mathlib's `IsLocalization.integralClosure` states this for the literal subalgebr
   `isScalarTower_integralClosureMapAlgebra_left` and
   `isScalarTower_integralClosureMapAlgebra_right`; this is the structure Mathlib's
   `IsLocalization.integralClosure` asks its caller to supply.
+* `TauCeti.exists_isIntegral_smul_of_isLocalization`: if `M⁻¹R` is integral over `M⁻¹A` for an
+  `A`-algebra `R`, every element of `R` becomes integral over `A` after multiplication by an
+  element of `M`.
 * `TauCeti.IsLocalization.isIntegrallyClosedIn`: if `R` is integrally closed in `S`, then `M⁻¹R` is
   integrally closed in `M⁻¹S`. Ported from T. Dupuy, T. Tucker and Z. Wang,
   [pcfawd-formalization](https://github.com/tdupu/pcfawd-formalization) at commit
   `9a20b3f351446d64e6015d704198bc71c7002008` (Apache-2.0),
   `lean/Pcf/Stacks/Common/EtaleNormal.lean`, where it is
   `Pcf.Stacks.isIntegrallyClosedIn_of_isLocalization`.
+* `IsLocalization.finite_localizedModule_integralClosure`: if `B` is the localization of `A` at
+  `M`, the integral closure of `A` in `B` becomes finite after localizing at `M`.
+* `TauCeti.IsLocalization.exists_mul_eq_mul_of_isIntegral_mk'`: an element of a localization of
+  `R` at nonzerodivisors which is integral over `R` lies in `P⁻¹R` for every submonoid `P` with
+  `P⁻¹R` integrally closed.
 -/
 
 public section
@@ -88,7 +96,7 @@ theorem isLocalization_algebraMapSubmonoid_of_isIntegralClosure :
       (R := R) (Rₘ := Rₘ) M (algebraMap Sₘ L y)
         ((IsIntegralClosure.isIntegral_iff (A := Sₘ) (R := Rₘ)).mpr ⟨y, rfl⟩)
     obtain ⟨s, hs⟩ := (IsIntegralClosure.isIntegral_iff (A := S) (R := R)).mp hm
-    refine ⟨⟨s, algebraMap R S m, m, m.2, rfl⟩, ?_⟩
+    refine ⟨⟨s, algebraMap R S m, m, m.property, rfl⟩, ?_⟩
     apply IsIntegralClosure.algebraMap_injective Sₘ Rₘ L
     rw [map_mul, ← IsScalarTower.algebraMap_apply S Sₘ L,
       ← IsScalarTower.algebraMap_apply S Sₘ L,
@@ -129,7 +137,7 @@ abbrev integralClosureMapAlgebra (R S Rf Sf : Type*) [CommRing R] [CommRing S]
     [Algebra R Sf] [IsScalarTower R S Sf] [IsScalarTower R Rf Sf] :
     Algebra (integralClosure R S) (integralClosure Rf Sf) :=
   RingHom.toAlgebra
-    { toFun y := ⟨algebraMap S Sf y, (y.2.map (IsScalarTower.toAlgHom R S Sf)).tower_top⟩
+    { toFun y := ⟨algebraMap S Sf y, (y.property.map (IsScalarTower.toAlgHom R S Sf)).tower_top⟩
       map_one' := Subtype.ext (map_one _)
       map_mul' _ _ := Subtype.ext (map_mul _ _ _)
       map_zero' := Subtype.ext (map_zero _)
@@ -200,14 +208,14 @@ in `L` is a finite `R_f`-module, then the integral closure of `R` in `L` is a fi
 This is the converse of `finite_integralClosure_of_isLocalization`. -/
 theorem finite_integralClosure_of_span_eq_top {R : Type*} [CommRing R] (L : Type*) [CommRing L]
     [Algebra R L] {t : Set R} (ht : Ideal.span t = ⊤) {Rₚ : t → Type*}
-    [∀ f, CommRing (Rₚ f)] [∀ f, Algebra R (Rₚ f)] [∀ f, IsLocalization.Away f.1 (Rₚ f)]
+    [∀ f, CommRing (Rₚ f)] [∀ f, Algebra R (Rₚ f)] [∀ f, IsLocalization.Away f.val (Rₚ f)]
     [∀ f, Algebra (Rₚ f) L] [∀ f, IsScalarTower R (Rₚ f) L]
     (H : ∀ f, Module.Finite (Rₚ f) (integralClosure (Rₚ f) L)) :
     Module.Finite R (integralClosure R L) := by
   -- The integral closure of `R_f` in `L` is the localization of that of `R` away from `f`.
   let (f : t) := integralClosureMapAlgebra R L (Rₚ f) L
-  have (f : t) := (isLocalization_integralClosure (Rₚ f) L (.powers f.1)).1
-  have (f : t) := (isLocalization_integralClosure (Rₚ f) L (.powers f.1)).2
+  have (f : t) := (isLocalization_integralClosure (Rₚ f) L (.powers f.val)).1
+  have (f : t) := (isLocalization_integralClosure (Rₚ f) L (.powers f.val)).2
   exact Module.Finite.of_localizationSpan' t ht
     (fun f ↦ (IsScalarTower.toAlgHom R _ (integralClosure (Rₚ f) L)).toLinearMap) H
 
@@ -258,6 +266,89 @@ theorem IsLocalization.isIntegrallyClosedIn (M : Submonoid R) [IsLocalization M 
 
 end IsIntegrallyClosedIn
 
+section SMul
+
+variable {A R : Type*} [CommRing A] [CommRing R] [Algebra A R] (M : Submonoid A)
+  (Ax Rx : Type*) [CommRing Ax] [CommRing Rx] [Algebra A Ax] [Algebra Ax Rx]
+  [Algebra A Rx] [Algebra R Rx] [IsScalarTower A Ax Rx] [IsScalarTower A R Rx]
+  [IsLocalization M Ax] [IsLocalization (Algebra.algebraMapSubmonoid R M) Rx]
+
+/-- If the localization `M⁻¹R` is integral over `M⁻¹A`, every element of `R` becomes integral over
+`A` after multiplication by an element of `M`. -/
+theorem exists_isIntegral_smul_of_isLocalization [Algebra.IsIntegral Ax Rx] (r : R) :
+    ∃ m ∈ M, IsIntegral A (m • r) := by
+  obtain ⟨⟨m, hm⟩, hn⟩ := IsIntegral.exists_multiple_integral_of_isLocalization
+    M (Rₘ := Ax) (algebraMap R Rx r) (Algebra.IsIntegral.isIntegral _)
+  -- Descend integrality from `M⁻¹R` to `R` at the cost of another element of `M`.
+  obtain ⟨m', hm', h⟩ := IsLocalization.exists_isIntegral_smul_of_isIntegral_map (Sₘ := Rx)
+    M (x := m • r) <| by
+      simpa [Submonoid.smul_def, Algebra.smul_def, IsScalarTower.algebraMap_apply A R Rx] using hn
+  exact ⟨m' * m, mul_mem hm' hm, by rwa [mul_smul]⟩
+
+end SMul
+
+section IsIntegral
+
+open scoped nonZeroDivisors
+
+variable {B : Type*} [CommRing B] {T : Submonoid B} {E : Type*} [CommRing E] [Algebra B E]
+  [IsLocalization T E]
+
+/-- Let `P` be a submonoid of `B` with `P⁻¹B` integrally closed, and `x / t` an element of a
+localization of `B` at nonzerodivisors which is integral over `B`. Then `x / t` lies in `P⁻¹B`:
+there are `b ∈ B` and `u, w ∈ P` with `w b t = w u x`. For `P` the complement of a prime `q`, this
+says that `x / t` lies in `B_q` when `B_q` is integrally closed. -/
+theorem IsLocalization.exists_mul_eq_mul_of_isIntegral_mk' (hT : T ≤ B⁰) (x : B) (t : T)
+    (hx : IsIntegral B (IsLocalization.mk' E x t)) (P : Submonoid B)
+    [IsIntegrallyClosed (Localization P)] :
+    ∃ b u w : B, u ∈ P ∧ w ∈ P ∧ w * (b * t) = w * (u * x) := by
+  let BP := Localization P
+  let K := FractionRing BP
+  -- Elements of `T` stay nonzerodivisors in `P⁻¹B`, so they become units in its total ring of
+  -- fractions.
+  have hunit (s : T) : IsUnit (algebraMap B K s) := by
+    rw [IsScalarTower.algebraMap_apply B BP K]
+    exact IsLocalization.map_units K
+      (⟨_, IsLocalization.nonZeroDivisors_le_comap P BP (hT s.property)⟩ : BP⁰)
+  let φ : E →ₐ[B] K := IsLocalization.liftAlgHom (M := T) (f := Algebra.ofId B K) hunit
+  -- The image of `x / t` in the total ring of fractions of `P⁻¹B` is integral, hence lies in
+  -- `P⁻¹B`.
+  obtain ⟨y, hy⟩ := (IsIntegrallyClosed.isIntegral_iff (R := BP) (K := K)).mp
+    ((hx.map φ).tower_top (A := BP))
+  obtain ⟨⟨b, u⟩, rfl⟩ := IsLocalization.mk'_surjective P y
+  have hxt : φ (IsLocalization.mk' E x t) * algebraMap B K t = algebraMap B K x := by
+    rw [← φ.commutes, ← map_mul, IsLocalization.mk'_spec, φ.commutes]
+  rw [← hy, IsScalarTower.algebraMap_apply B BP K, IsScalarTower.algebraMap_apply B BP K,
+    ← map_mul, (IsFractionRing.injective BP K).eq_iff] at hxt
+  have hbt : algebraMap B BP (b * t) = algebraMap B BP (u * x) := by
+    rw [map_mul, map_mul, ← hxt, ← mul_assoc, mul_comm (algebraMap B BP u),
+      IsLocalization.mk'_spec_mk]
+  obtain ⟨w, hw⟩ := (IsLocalization.eq_iff_exists P BP).mp hbt
+  exact ⟨b, u, w, u.property, w.property, hw⟩
+
+end IsIntegral
+
 end TauCeti
+
+/-- **The integral closure in a localization is finite after localizing.** If `B` is the
+localization of `A` at `M`, then the integral closure of `A` in `B`, localized at `M`, is a finite
+module over `M⁻¹A`: it is generated by `1`. -/
+theorem IsLocalization.finite_localizedModule_integralClosure {A B : Type*} [CommRing A]
+    [CommRing B] [Algebra A B] (M : Submonoid A) [IsLocalization M B] :
+    Module.Finite (Localization M) (LocalizedModule M (integralClosure A B)) := by
+  let N : Submodule A (integralClosure A B) := Submodule.span A {1}
+  have hloc : Submodule.localized M N = ⊤ := by
+    refine Submodule.eq_top_iff'.mpr fun c ↦ ?_
+    induction c using LocalizedModule.induction_on with | h c t =>
+    -- Write `c = b / m` in `B`, so that `m • c = b • 1` in the integral closure.
+    obtain ⟨⟨b, m⟩, hb⟩ := IsLocalization.surj M c.val
+    have hbm : b • (1 : integralClosure A B) = m • c := Subtype.ext <| by
+      simp only [Submonoid.smul_def, Algebra.smul_def, mul_one, Subalgebra.coe_mul,
+        Subalgebra.coe_algebraMap]
+      rw [← hb, mul_comm c.val]
+    refine ⟨_, Submodule.mem_span_singleton.mpr ⟨b, rfl⟩, m * t, ?_⟩
+    rw [← IsLocalizedModule.mk_eq_mk', hbm]
+    exact LocalizedModule.mk_cancel_common_left m t c
+  exact ⟨hloc ▸ Submodule.localized'_fg _ _ _ (Submodule.fg_span_singleton 1)⟩
 
 end

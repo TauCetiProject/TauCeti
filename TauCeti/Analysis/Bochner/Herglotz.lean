@@ -169,8 +169,9 @@ private lemma integral_zpow_fejerMeasure (hφ : IsPositiveDefiniteSub φ) (N : �
     have h0 := circleAverage_sub_zpow (c := 0) (R := 1) k
     simp only [smul_eq_mul, sub_zero] at h h0
     rw [h, h0, mul_ite, mul_one, mul_zero]
-  rw [integral_circleDensityMeasure (continuous_fejerDensity N).continuousOn
-    (fun ζ _ ↦ fejerDensity_nonneg hφ N ζ) (hzpow m)]
+  rw [integral_circleDensityMeasure
+    ((continuous_fejerDensity N).comp (continuous_circleMap 0 1)).aestronglyMeasurable
+    (fun ζ _ ↦ fejerDensity_nonneg hφ N ζ) fun ζ ↦ ζ ^ m]
   have hsphere : EqOn (fun ζ : ℂ ↦ fejerDensity φ N ζ • ζ ^ m)
       (fun ζ ↦ ∑ p ∈ range N ×ˢ range N, ((N : ℂ)⁻¹ * φ (p.1 - p.2)) * ζ ^ (m + p.2 - p.1))
       (sphere 0 |1|) := fun ζ hζ ↦ by
@@ -201,7 +202,8 @@ theorem exists_isFiniteMeasure_integral_zpow_eq (φ : ℤ → ℂ) (hφ : IsPosi
   -- The Fejér measures `ν N` at levels `N + 1`.
   set ν : ℕ → Measure Circle := fun N ↦ circleDensityMeasure (fejerDensity φ (N + 1))
   have hνfin (N : ℕ) : IsFiniteMeasure (ν N) :=
-    isFiniteMeasure_circleDensityMeasure (continuous_fejerDensity _).continuousOn
+    isFiniteMeasure_circleDensityMeasure
+      ((continuous_fejerDensity _).continuousOn.circleIntegrable zero_le_one)
   have hmoment (N : ℕ) (m : ℤ) : ∫ z : Circle, (z : ℂ) ^ m ∂ν N =
       ((fejerCount (N + 1) m / (N + 1) : ℝ) : ℂ) * φ m := by
     simpa using integral_zpow_fejerMeasure hφ (N + 1) m
@@ -218,17 +220,22 @@ theorem exists_isFiniteMeasure_integral_zpow_eq (φ : ℤ → ℂ) (hφ : IsPosi
     rw [div_le_one (by positivity)]
     exact_mod_cast fejerCount_le (N + 1) 0
   -- By Prokhorov's theorem on the compact circle, the `ν N` cluster weakly at some `μ`.
-  obtain ⟨μ, U, hU, hμ, -, hlim⟩ :=
-    finite_measure_cluster_limit ν C hmass IsTightMeasureSet.of_compactSpace
+  obtain ⟨μ, U, hU, -, hμ, -, hlim⟩ :=
+    exists_ultrafilter_tendsto_integral_of_isTightMeasureSet ν atTop C (forall_mem_range.2 hmass)
+      IsTightMeasureSet.of_compactSpace (.of_forall mem_range_self)
   refine ⟨μ, hμ, fun m ↦ ?_⟩
   let νf : ℕ → FiniteMeasure Circle := fun N ↦ ⟨ν N, hνfin N⟩
   let μf : FiniteMeasure Circle := ⟨μ, hμ⟩
-  have hweak : Tendsto νf U (𝓝 μf) := FiniteMeasure.tendsto_iff_forall_integral_tendsto.2 hlim
+  have hweak : Tendsto νf U (𝓝 μf) := FiniteMeasure.tendsto_iff_forall_integral_tendsto.2 <| by
+    simpa only [νf, μf, FiniteMeasure.toMeasure_mk] using hlim
   have hcont : Continuous fun z : Circle ↦ (z : ℂ) ^ m :=
-    (continuous_subtype_val.comp (continuous_zpow (G := Circle) m)).congr fun z ↦
+    (continuous_subtypeVal.comp (continuous_zpow (G := Circle) m)).congr fun z ↦
       Circle.coe_zpow z m
-  have hconv := (FiniteMeasure.tendsto_iff_forall_integral_rclike_tendsto ℂ).1 hweak
-    (.mkOfCompact ⟨_, hcont⟩)
+  have hconv : Tendsto (fun N ↦ ∫ z : Circle, (z : ℂ) ^ m ∂ν N) U
+      (𝓝 (∫ z : Circle, (z : ℂ) ^ m ∂μ)) := by
+    simpa only [νf, μf, FiniteMeasure.toMeasure_mk, BoundedContinuousFunction.mkOfCompact_apply,
+      ContinuousMap.coe_mk] using
+      (FiniteMeasure.tendsto_iff_forall_integral_rclike_tendsto ℂ).1 hweak (.mkOfCompact ⟨_, hcont⟩)
   -- The moments of `ν N` converge to `φ m`, and to the moment of `μ`.
   have hφlim : Tendsto (fun N ↦ ∫ z : Circle, (z : ℂ) ^ m ∂ν N) U (𝓝 (φ m)) := by
     simp only [hmoment]

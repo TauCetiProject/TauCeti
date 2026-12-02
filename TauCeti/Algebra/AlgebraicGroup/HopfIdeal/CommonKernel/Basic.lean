@@ -77,7 +77,7 @@ noncomputable def commonKernelHopfIdeal (f : ∀ i, H ⟶ K i) : HopfIdeal R H :
 theorem commonKernelHopfIdeal_toIdeal_le_ker (f : ∀ i, H ⟶ K i) (i : ι) :
     (commonKernelHopfIdeal f).toIdeal ≤ RingHom.ker (f i).hom.toAlgHom.toRingHom := by
   rw [commonKernelHopfIdeal, HopfIdeal.sSup_toIdeal]
-  exact iSup_le fun I ↦ I.2 i
+  exact iSup_le fun I ↦ I.property i
 
 /-- A Hopf ideal lies below the common-kernel ideal exactly when every morphism kills it. -/
 theorem le_commonKernelHopfIdeal_iff (f : ∀ i, H ⟶ K i) (I : HopfIdeal R H) :
@@ -144,6 +144,19 @@ theorem commonKernelHopfIdeal_comp_of_injective {K' : ι → _root_.CommHopfAlgC
     simp only [RingHom.mem_ker, _root_.CommHopfAlgCat.hom_comp]
     exact (hm i).eq_iff' (map_zero _)
   simp only [commonKernelHopfIdeal, hker]
+
+/-- Isomorphisms of the ambient algebra and of each generator's codomain transport the
+common-kernel ideal when the corresponding generator squares commute. -/
+theorem map_commonKernelHopfIdeal_of_comp_eq
+    {H' : _root_.CommHopfAlgCat.{v} R} {K' : ι → _root_.CommHopfAlgCat.{v} R}
+    (f : ∀ i, H ⟶ K i) (ambient : H ≅ H') (e : ∀ i, K i ≅ K' i)
+    (g : ∀ i, H' ⟶ K' i) (h : ∀ i, (ambient.inv ≫ f i) ≫ (e i).hom = g i) :
+    (commonKernelHopfIdeal f).map ambient.hom.hom = commonKernelHopfIdeal g := by
+  rw [map_commonKernelHopfIdeal]
+  rw [← commonKernelHopfIdeal_comp_of_injective
+    (fun i ↦ ambient.inv ≫ f i) (fun i ↦ (e i).hom)
+    fun i ↦ (ConcreteCategory.bijective_of_isIso (e i).hom).1]
+  exact congrArg commonKernelHopfIdeal (funext h)
 
 /-- **Dropping redundant members of a family.** If every member indexed by `κ` kills the
 common-kernel ideal of the members indexed by `ι`, then adjoining them does not change the

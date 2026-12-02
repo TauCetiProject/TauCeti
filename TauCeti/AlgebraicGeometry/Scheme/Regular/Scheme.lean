@@ -8,8 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
 public import TauCeti.RingTheory.RegularLocalRing.Normal
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
-
-import TauCeti.RingTheory.RegularLocalRing.UniqueFactorization
+public import TauCeti.RingTheory.RegularLocalRing.UniqueFactorization
 import TauCeti.Topology.KrullDimension.Basic
 
 /-!
@@ -31,6 +30,10 @@ rings.
 * `TauCeti.AlgebraicGeometry.isRegular_iff_forall_stalk`: the stalkwise characterization.
 * `TauCeti.AlgebraicGeometry.IsRegular.of_isOpenImmersion`: open subschemes are regular.
 * `TauCeti.AlgebraicGeometry.IsRegular.of_smooth`: schemes smooth over a regular scheme are regular.
+* `TauCeti.AlgebraicGeometry.isRegularLocalRing_stalk_iff_of_isIso_morphismRestrict`: over an
+  open where a morphism is an isomorphism, it identifies the regularity of local rings.
+* `TauCeti.AlgebraicGeometry.IsRegular.of_isIso_morphismRestrict`: a scheme covered by a regular
+  open subscheme and by an open isomorphic to an open with regular local rings is regular.
 * `TauCeti.AlgebraicGeometry.isRegular_iff_openCover`: regularity is local on an open cover.
 * `TauCeti.AlgebraicGeometry.IsRegular.openCover`: cover components are regular.
 * `TauCeti.AlgebraicGeometry.isRegular_iff_forall_exists_affineOpens`:
@@ -41,8 +44,7 @@ rings.
 * `TauCeti.AlgebraicGeometry.IsRegular.isNormal`: regular schemes are normal.
 * `TauCeti.AlgebraicGeometry.IsRegular.of_isNormalScheme_of_topologicalKrullDim_le_one`: a locally
   Noetherian normal scheme of dimension at most one is regular.
-* `TauCeti.AlgebraicGeometry.IsRegular.uniqueFactorizationMonoid_stalk`: the local ring of a regular
-  scheme at a point of codimension at most two is factorial.
+
 
 ## References
 
@@ -92,6 +94,33 @@ theorem IsRegular.of_smooth {target : Scheme.{u}} (morphism : X ⟶ target) [Smo
   have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian morphism
   exact ⟨isRegularLocalRing_stalk_of_smooth morphism⟩
 
+/-- If `f' : Y' ⟶ B` restricts to an isomorphism over an open `V` containing `f' p`, the local
+ring of `Y'` at `p` is regular exactly when the local ring of `B` at `f' p` is. -/
+theorem isRegularLocalRing_stalk_iff_of_isIso_morphismRestrict {Y' B : Scheme.{u}} (f' : Y' ⟶ B)
+    (V : B.Opens) [IsIso (f' ∣_ V)] {p : Y'} (hp : f' p ∈ V) :
+    IsRegularLocalRing (Y'.presheaf.stalk p) ↔ IsRegularLocalRing (B.presheaf.stalk (f' p)) := by
+  -- Over `V`, the local ring of `Y'` at `p` is that of `f' ⁻¹ᵁ V ≅ V`, hence that of `B` at `f' p`.
+  let p' : (f' ⁻¹ᵁ V).toScheme := ⟨p, hp⟩
+  have e : V.ι ((f' ∣_ V) p') = f' p := by
+    rw [← Scheme.Hom.comp_apply, morphismRestrict_ι, Scheme.Hom.comp_apply, Scheme.Opens.ι_apply]
+  rw [← e, isRegularLocalRing_stalk_iff_of_isOpenImmersion V.ι,
+    isRegularLocalRing_stalk_iff_of_isOpenImmersion (f' ∣_ V)]
+  -- `(f' ⁻¹ᵁ V).ι p'` is `p` by `Scheme.Opens.ι_apply`, which holds by `rfl`.
+  exact isRegularLocalRing_stalk_iff_of_isOpenImmersion (f' ⁻¹ᵁ V).ι p'
+
+/-- A scheme `Y'` covered by an open immersion `ι` from a regular scheme and by the inverse image of
+an open `V` over which `f' : Y' ⟶ B` is an isomorphism is regular as soon as `B` has regular local
+rings at the points of `V` and `Y'` is locally Noetherian. -/
+theorem IsRegular.of_isIso_morphismRestrict {Y Y' B : Scheme.{u}} [IsRegular Y]
+    [IsLocallyNoetherian Y'] (ι : Y ⟶ Y') [IsOpenImmersion ι] (f' : Y' ⟶ B) (V : B.Opens)
+    [IsIso (f' ∣_ V)] (hcov : ι.opensRange ⊔ f' ⁻¹ᵁ V = ⊤)
+    (hV : ∀ b ∈ V, IsRegularLocalRing (B.presheaf.stalk b)) : IsRegular Y' := by
+  refine ⟨fun p ↦ ?_⟩
+  rcases TopologicalSpace.Opens.mem_sup.mp (hcov.ge (by trivial : p ∈ (⊤ : Y'.Opens))) with
+    ⟨y, rfl⟩ | hp
+  · exact (isRegularLocalRing_stalk_iff_of_isOpenImmersion ι y).mpr inferInstance
+  · exact (isRegularLocalRing_stalk_iff_of_isIso_morphismRestrict f' V hp).mpr (hV _ hp)
+
 /-- Every open subscheme of a regular scheme is regular. -/
 instance IsRegular.opens [IsRegular X] (U : X.Opens) : IsRegular U :=
   .of_isOpenImmersion U.ι
@@ -140,7 +169,7 @@ theorem isRegular_iff_forall_exists_affineOpens :
     have : IsLocallyNoetherian X := isLocallyNoetherian_of_affine_cover hCover hNoeth
     refine ⟨fun point ↦ ?_⟩
     have : IsRegularRing Γ(X, openSet point) := hRing point
-    exact isRegularLocalRing_stalk_of_isRegularRing (openSet point).2 (hMem point)
+    exact isRegularLocalRing_stalk_of_isRegularRing (openSet point).property (hMem point)
 
 /-- A scheme is regular exactly when its affine-open section rings are regular. -/
 @[stacks 02IU]
@@ -148,7 +177,7 @@ theorem isRegular_iff_forall_affineOpens :
     IsRegular X ↔ ∀ U : X.affineOpens, IsRegularRing Γ(X, U) := by
   refine ⟨fun _ U ↦ ?_, fun hRegular ↦ ?_⟩
   · have := IsLocallyNoetherian.component_noetherian U
-    exact (isRegularRing_iff_isRegularLocalRing_stalk U.2).mpr fun _ _ ↦ inferInstance
+    exact (isRegularRing_iff_isRegularLocalRing_stalk U.property).mpr fun _ _ ↦ inferInstance
   · apply isRegular_iff_forall_exists_affineOpens.mpr
     intro point
     obtain ⟨openSet, hAffine, hMem, -⟩ :=
@@ -194,13 +223,5 @@ theorem IsRegular.of_isNormalScheme_of_topologicalKrullDim_le_one [IsLocallyNoet
     · exact (IsDiscreteValuationRing.of_krullDimLE_one hx).toIsPrincipalIdealRing
   infer_instance
 
-/-- **Regular schemes are factorial in codimension at most two.** The local ring of a regular
-scheme at a point of codimension at most two, such as any point of a regular model of a curve
-over a discrete valuation ring, is a unique factorization domain. -/
-theorem IsRegular.uniqueFactorizationMonoid_stalk [IsRegular X] (x : X)
-    (hx : Order.coheight x ≤ 2) : UniqueFactorizationMonoid (X.presheaf.stalk x) :=
-  TauCeti.IsRegularLocalRing.uniqueFactorizationMonoid <| by
-    rw [ringKrullDim_stalk_eq_coheight]
-    exact WithBot.coe_le_coe.mpr hx
 
 end TauCeti.AlgebraicGeometry

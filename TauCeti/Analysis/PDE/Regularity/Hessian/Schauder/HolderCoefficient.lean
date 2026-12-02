@@ -37,7 +37,8 @@ the coefficients frozen at `x`. That estimate bounds the Hölder constant of `D�
 `closedBall x (Rₓ / 2)`. Finitely many of the balls `B(x, Rₓ / 2)` cover `K`. If `δ` is a Lebesgue
 number of this cover (`lebesgue_number_lemma_of_metric`), two points of `K` at distance less than
 `δ` lie in one of these balls, while at larger distances
-`‖D²u(x) - D²u(y)‖ ≤ 2N ≤ 2N δ^(-α) ‖x - y‖^α` (`HolderOnWith.of_dist_lt_of_dist_le`).
+`‖D²u(x) - D²u(y)‖ ≤ 2N ≤ 2N δ^(-α) ‖x - y‖^α`. This covering argument is
+`IsCompact.exists_holderOnWith_of_forall_holderOnWith_ball_inter`.
 
 ## References
 
@@ -97,12 +98,25 @@ private theorem exists_holderOnWith_iteratedFDeriv_two_closedBall_half {α : ℝ
     exact eventually_nhdsWithin_of_eventually_nhds (ht.eventually (eventually_lt_nhds hlam))
   obtain ⟨R, hR, hscale, hR₀⟩ := (h₁.and (h₂.and self_mem_nhdsWithin)).exists
   have hR₀ : 0 < R := hR₀
-  obtain ⟨C, hC⟩ := hball hlam hlow (toQuadraticForm'_le_norm_matrixBilinearForm_mul_sq (a x)) hR₀
-    (by simpa only [c, mul_assoc] using hscale.le)
-    (fun i j => (hL i j).mono (closedBall_subset_ball (hR.trans_le (min_le_left _ _))))
+  have hLR (i j : Fin (n + 1)) : HolderOnWith L α (fun y => a y i j) (closedBall x R) :=
+    (hL i j).mono (closedBall_subset_ball (hR.trans_le (min_le_left _ _)))
+  -- A bound `M` for the coefficients on `closedBall x R`, where they are continuous.
+  choose Ma hMa using fun i j => (isCompact_closedBall x R).exists_bound_of_continuousOn
+    ((hLR i j).continuousOn hα)
+  set M : ℝ≥0 := ∑ i, ∑ j, (Ma i j).toNNReal
+  have hM (y : E) (hy : y ∈ closedBall x R) (i j : Fin (n + 1)) : |a y i j| ≤ M := by
+    calc |a y i j| ≤ Ma i j := by simpa only [Real.norm_eq_abs] using hMa i j y hy
+      _ ≤ (Ma i j).toNNReal := Real.le_coe_toNNReal _
+      _ ≤ M := by
+        exact_mod_cast (Finset.single_le_sum (f := fun j => (Ma i j).toNNReal)
+          (fun _ _ => zero_le) (Finset.mem_univ j)).trans
+          (Finset.single_le_sum (f := fun i => ∑ j, (Ma i j).toNNReal) (fun _ _ => zero_le)
+            (Finset.mem_univ i))
+  obtain ⟨C, hC⟩ := hball (M := M) hlam (by simpa only [c, mul_assoc] using hscale.le)
     (half_lt_self hR₀)
   refine ⟨R, hR₀, (closedBall_subset_ball (hR.trans_le (min_le_right _ _))).trans hεΩ, C,
-    fun hu hN₀ hN₁ hN₂ hV hM => hC hu hN₀ hN₁ hN₂ hV hM⟩
+    fun hu hN₀ hN₁ hN₂ hV hK => hC hlow (toQuadraticForm'_le_norm_matrixBilinearForm_mul_sq (a x))
+      hLR hM hu hN₀ hN₁ hN₂ hV hK⟩
 
 /-- **The interior Schauder estimate for Hölder coefficients.** Let `0 < α < 1`, let
 `Ω ⊆ ℝ^{n+1}` be open and `K ⊆ Ω` compact, and let `a` be a matrix-valued coefficient which is
@@ -128,46 +142,17 @@ theorem exists_holderOnWith_iteratedFDeriv_two_of_sum_smul_fderiv_fderiv_of_hold
   choose! R hR hRΩ C hC using fun x hx =>
     exists_holderOnWith_iteratedFDeriv_two_closedBall_half hα hα1 hΩ (hKΩ hx) (ha x hx)
       (hell x hx)
-  obtain ⟨t, htK, hcover⟩ :=
-    hK.elim_nhds_subcover (fun x => ball x (R x / 2)) fun x hx =>
-      ball_mem_nhds x (half_pos (hR x hx))
-  -- A Lebesgue number `δ` of the finite cover by the half balls.
-  obtain ⟨δ, hδ, hδK⟩ := lebesgue_number_lemma_of_metric hK
-    (c := fun z : t => ball (z : E) (R z / 2)) (fun _ => isOpen_ball) fun y hy => by
-      obtain ⟨z, hzt, hyz⟩ := mem_iUnion₂.1 (hcover hy)
-      exact mem_iUnion.2 ⟨⟨z, hzt⟩, hyz⟩
-  set δ' : ℝ≥0 := ⟨δ, hδ.le⟩
-  refine ⟨∑ z ∈ t, C z + 2 * δ' ^ (-(α : ℝ)), fun {u N M} hu hN₀ hN₁ hN₂ hV hM => ?_⟩
-  -- Points of `K` at distance less than `δ` lie in one half ball.
-  have hloc : ∀ x ∈ K, ∀ y ∈ K, dist x y < δ' → dist (iteratedFDeriv ℝ 2 u x)
-      (iteratedFDeriv ℝ 2 u y) ≤ ((∑ z ∈ t, C z) * (M + N) : ℝ≥0) * dist x y ^ (α : ℝ) := by
-    intro x hx y hy hxy
-    obtain ⟨⟨z, hzt⟩, hz⟩ := hδK x hx
-    have hzK := htK z hzt
-    have hsub : ball z (R z) ⊆ Ω := ball_subset_closedBall.trans (hRΩ z hzK)
-    obtain ⟨V, hV'⟩ := hV _ (hRΩ z hzK) (isCompact_closedBall z (R z))
-    have key := hC z hzK (hu.mono hsub) (fun y hy => hN₀ y (hsub hy))
-      (fun y hy => hN₁ y (hsub hy)) (fun y hy => hN₂ y (hsub hy))
-      (hV'.mono ball_subset_closedBall) (hM.mono hsub)
-    have hxz : x ∈ closedBall z (R z / 2) := ball_subset_closedBall (hz (mem_ball_self hδ))
-    have hyz : y ∈ closedBall z (R z / 2) :=
-      ball_subset_closedBall (hz (mem_ball.2 (by rw [dist_comm]; exact hxy)))
-    refine (key.dist_le hxz hyz).trans ?_
-    gcongr
-    exact_mod_cast Finset.single_le_sum (fun _ _ => zero_le) hzt
-  -- Points at larger distance are handled by the bound `‖D²u‖ ≤ N`.
-  have hD : ∀ x ∈ K, ∀ y ∈ K,
-      dist (iteratedFDeriv ℝ 2 u x) (iteratedFDeriv ℝ 2 u y) ≤ ((2 * N : ℝ≥0) : ℝ) := by
-    intro x hx y hy
-    refine (dist_le_norm_add_norm _ _).trans ?_
-    push_cast
-    linarith [hN₂ x (hKΩ hx), hN₂ y (hKΩ hy)]
-  refine (HolderOnWith.of_dist_lt_of_dist_le (by exact_mod_cast hδ) hloc hD).mono_const ?_
-  calc (∑ z ∈ t, C z) * (M + N) + 2 * N * δ' ^ (-(α : ℝ))
-      ≤ (∑ z ∈ t, C z) * (M + N) + 2 * δ' ^ (-(α : ℝ)) * (M + N) := by
-        rw [mul_right_comm]
-        gcongr
-        exact le_add_self
-    _ = (∑ z ∈ t, C z + 2 * δ' ^ (-(α : ℝ))) * (M + N) := by ring
+  -- The covering lemma assembles the estimates on the half balls into one on `K`.
+  obtain ⟨A, hA⟩ := hK.exists_holderOnWith_of_forall_holderOnWith_ball_inter
+    (fun x hx => half_pos (hR x hx)) C (α := α) (Y := E [×2]→L[ℝ] ℝ)
+  refine ⟨A, fun {u N M} hu hN₀ hN₁ hN₂ hV hM => hA (fun x hx => (hN₂ x (hKΩ hx)).trans ?_)
+    fun z hzK => ?_⟩
+  · push_cast
+    exact le_add_of_nonneg_left M.coe_nonneg
+  have hsub : ball z (R z) ⊆ Ω := ball_subset_closedBall.trans (hRΩ z hzK)
+  obtain ⟨V, hV'⟩ := hV _ (hRΩ z hzK) (isCompact_closedBall z (R z))
+  exact (hC z hzK (hu.mono hsub) (fun y hy => hN₀ y (hsub hy)) (fun y hy => hN₁ y (hsub hy))
+    (fun y hy => hN₂ y (hsub hy)) (hV'.mono ball_subset_closedBall) (hM.mono hsub)).mono
+    (inter_subset_left.trans ball_subset_closedBall)
 
 end TauCeti.PDE

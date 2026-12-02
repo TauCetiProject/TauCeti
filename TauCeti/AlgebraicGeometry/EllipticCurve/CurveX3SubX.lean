@@ -30,6 +30,8 @@ rational over the base field.
   pairwise distinct.
 * `TauCeti.CurveX3SubX.neg_eq_self_iff`: the points of order dividing two are `O`, `T₀`, `T₁`
   and `T₋₁`.
+* `TauCeti.CurveX3SubX.addOrderOf_pointZero`: `T₀` has order two, in every characteristic.
+* `TauCeti.CurveX3SubX.addOrderOf_eq_two_iff`: the points of order two are `T₀`, `T₁` and `T₋₁`.
 -/
 
 public section
@@ -109,8 +111,8 @@ def pointZero : (curve K).toAffine.Point :=
 variable {K} in
 /-- `T₀` is not the point at infinity. -/
 @[simp]
-theorem pointZero_ne_zero : pointZero K ≠ 0 := by
-  simp [pointZero, Affine.Point.zero_def]
+theorem pointZero_ne_zero : pointZero K ≠ 0 :=
+  Affine.Point.some_ne_zero _
 
 variable [NeZero (2 : K)]
 
@@ -126,13 +128,13 @@ variable {K}
 
 /-- `T₁` is not the point at infinity. -/
 @[simp]
-theorem pointOne_ne_zero : pointOne K ≠ 0 := by
-  simp [pointOne, Affine.Point.mk, Affine.Point.zero_def]
+theorem pointOne_ne_zero : pointOne K ≠ 0 :=
+  Affine.Point.some_ne_zero _
 
 /-- `T₋₁` is not the point at infinity. -/
 @[simp]
-theorem pointNegOne_ne_zero : pointNegOne K ≠ 0 := by
-  simp [pointNegOne, Affine.Point.mk, Affine.Point.zero_def]
+theorem pointNegOne_ne_zero : pointNegOne K ≠ 0 :=
+  Affine.Point.some_ne_zero _
 
 /-- `T₀ ≠ T₁`. -/
 @[simp]
@@ -175,5 +177,27 @@ theorem neg_eq_self_iff (T : (curve K).toAffine.Point) :
       · exact Or.inr (Or.inl ⟨by linear_combination hx, rfl⟩)
       · exact Or.inr (Or.inr ⟨by linear_combination hx, rfl⟩)
     · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> ring
+
+section Order
+
+variable [DecidableEq K]
+
+omit [NeZero (2 : K)] in
+/-- `T₀ = (0, 0)` has order two in every characteristic: the tangent line at `T₀` is vertical,
+so `T₀ = -T₀`. -/
+@[simp]
+theorem addOrderOf_pointZero : addOrderOf (pointZero K) = 2 :=
+  addOrderOf_eq_prime (by
+    rw [two_nsmul, pointZero]
+    exact Affine.Point.add_self_of_Y_eq (by simp [Affine.negY])) pointZero_ne_zero
+
+/-- **The points of order two on `y² = x³ - x`** are `(0, 0)`, `(1, 0)` and `(-1, 0)`. -/
+theorem addOrderOf_eq_two_iff (T : (curve K).toAffine.Point) :
+    addOrderOf T = 2 ↔ T = pointZero K ∨ T = pointOne K ∨ T = pointNegOne K := by
+  rw [addOrderOf_eq_prime_iff, two_nsmul, ← neg_eq_iff_add_eq_zero, neg_eq_self_iff]
+  refine ⟨fun ⟨h, h0⟩ ↦ h.resolve_left h0, fun h ↦ ⟨.inr h, ?_⟩⟩
+  rcases h with rfl | rfl | rfl <;> simp
+
+end Order
 
 end TauCeti.CurveX3SubX

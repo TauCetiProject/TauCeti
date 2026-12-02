@@ -14,6 +14,7 @@ public import TauCeti.Topology.JordanCurve.Basic
 
 import Mathlib.Analysis.Normed.Module.Convex
 import TauCeti.AlgebraicTopology.FundamentalGroup.Product
+import TauCeti.AlgebraicTopology.Sphere.SimplyConnected
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 
 /-!
@@ -35,6 +36,9 @@ puncture.
 
 * `StarConvex.sphereFundamentalGroupMulEquiv`: the isomorphism
   `π₁(sphere p r, x) ≃* π₁(V \ {p}, x)` induced by the inclusion.
+* `StarConvex.isSimplyConnected_sdiff_singleton` and
+  `TauCeti.isSimplyConnected_ball_sdiff_singleton`: in dimension greater than two the sphere is
+  simply connected, so `V \ {p}`, and in particular a punctured ball, is simply connected.
 * `StarConvex.fundamentalGroupMulEquivInt`: for `V ⊆ ℂ`, `π₁(V \ {p}, x) ≃* ℤ` at a point `x` of
   the circle `sphere p r`.
 * `Complex.sphereLoop` and `StarConvex.fundamentalGroupMulEquivInt_sphereLoop`: the loop going once
@@ -45,6 +49,8 @@ puncture.
   fundamental groups at every point of `V \ {p}`, on the circle or off it. Composed with
   `Circle.fundamentalGroupMulEquiv`, it identifies `π₁(V \ {p}, z)` with `ℤ` by the degree of the
   direction of a loop.
+* `Complex.degree_map_directionFrom_of_eq_circleMap`: a loop of `V \ {p}` going once
+  counterclockwise around a circle about `p` has direction of degree one.
 * `StarConvex.not_simplyConnectedSpace_diff_singleton` and
   `Complex.not_simplyConnectedSpace_units`: so `V \ {p}`, and in particular `ℂˣ`, is not simply
   connected.
@@ -96,6 +102,21 @@ theorem _root_.StarConvex.sphereFundamentalGroupMulEquiv_apply (hV : StarConvex 
     hV.sphereFundamentalGroupMulEquiv hr hS x γ =
       FundamentalGroup.map (hV.sphereHomotopyEquiv hr hS).toFun x γ :=
   (rfl)
+
+/-- **A punctured star-convex set is simply connected in dimension at least three.** If `V` is
+star-convex about `p` and contains `sphere p r` with `r > 0`, and `E` has dimension greater than
+two, then `V \ {p}` is simply connected, being homotopy equivalent to that sphere. -/
+theorem _root_.StarConvex.isSimplyConnected_sdiff_singleton (h : 2 < Module.rank ℝ E)
+    (hV : StarConvex ℝ p V) (hr : 0 < r) (hS : sphere p r ⊆ V) :
+    IsSimplyConnected (V \ {p}) :=
+  have := simplyConnectedSpace_sphere h p hr.le
+  (hV.sphereHomotopyEquiv hr hS).symm.simplyConnectedSpace
+
+/-- **A punctured ball is simply connected in dimension at least three.** -/
+theorem isSimplyConnected_ball_sdiff_singleton (h : 2 < Module.rank ℝ E) (p : E) (hr : 0 < r) :
+    IsSimplyConnected (ball p r \ {p}) :=
+  ((convex_ball p r).starConvex (mem_ball_self hr)).isSimplyConnected_sdiff_singleton h
+    (half_pos hr) (sphere_subset_ball (half_lt_self hr))
 
 end NormedSpace
 
@@ -205,6 +226,35 @@ theorem _root_.StarConvex.isCyclic_fundamentalGroup_diff_singleton (hV : StarCon
       (Circle.fundamentalGroupMulEquiv _).injective
   isCyclic_of_injective _ (hV.fundamentalGroup_map_directionFrom_bijective hr hS z).injective
 
+/-- **A circle about `p` has winding number one around `p`.** A loop `ℓ` of `V \ {p}` tracing
+`s ↦ p + r e^{i(φ + 2πs)}` (`circleMap p r (φ + 2πs)`), once counterclockwise around the circle
+of radius `|r|` about `p`, has direction `Complex.directionFrom p` of degree one. The radius is
+not zero, since the loop avoids `p`. -/
+theorem _root_.Complex.degree_map_directionFrom_of_eq_circleMap {φ : ℝ} {x₀ : ↥(V \ {p})}
+    (ℓ : Path x₀ x₀) (hℓ : ∀ s : unitInterval, (ℓ s : ℂ) = circleMap p r (φ + 2 * Real.pi * s)) :
+    Circle.degree (ℓ.map (p.directionFrom V).continuous) = 1 := by
+  -- The radius is not zero, since `p` is not on the loop.
+  have hr : r ≠ 0 := by
+    rintro rfl
+    exact (ℓ 0).property.2 ((hℓ 0).trans (congrFun (circleMap_zero_radius p) _))
+  -- The unit complex number `r / |r|` is `e^{iψ}`.
+  obtain ⟨ψ, hψ⟩ : ∃ ψ : ℝ, (r : ℂ) / ‖(r : ℂ)‖ = Complex.exp (ψ * Complex.I) := by
+    rcases hr.lt_or_gt with h | h
+    · refine ⟨Real.pi, ?_⟩
+      rw [Complex.exp_pi_mul_I, Complex.norm_real, Real.norm_of_nonpos h.le, Complex.ofReal_neg,
+        div_neg, div_self (Complex.ofReal_ne_zero.2 hr)]
+    · refine ⟨0, ?_⟩
+      rw [Complex.ofReal_zero, zero_mul, Complex.exp_zero, Complex.norm_real,
+        Real.norm_of_nonneg h.le, div_self (Complex.ofReal_ne_zero.2 hr)]
+  refine Circle.degree_eq_of_sub_eq _ (θ := fun s ↦ ψ + (φ + 2 * Real.pi * s)) (by fun_prop)
+    (fun s ↦ ?_) (by simp)
+  apply Circle.ext
+  rw [Path.map_coe, Function.comp_apply, Complex.coe_directionFrom_apply, hℓ, circleMap,
+    add_sub_cancel_left, norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one, mul_div_right_comm, hψ,
+    ← Complex.exp_add, Circle.coe_exp]
+  push_cast
+  ring_nf
+
 end Complex
 
 section Product
@@ -223,8 +273,10 @@ theorem _root_.StarConvex.fundamentalGroup_map_directionFrom_comp_snd_bijective
   have : Unique (FundamentalGroup U u) := uniqueOfSubsingleton 1
   -- the first factor of `π₁(U × (V \ {p})) ≃* π₁(U) × π₁(V \ {p})` is trivial
   have hsnd : Function.Bijective
-      (FundamentalGroup.map (ContinuousMap.snd : C(U × ↥(V \ {p}), _)) (u, z)) :=
-    (Equiv.uniqueProd _ _).bijective.comp (FundamentalGroup.prodMulEquiv u z).bijective
+      (FundamentalGroup.map (ContinuousMap.snd : C(U × ↥(V \ {p}), _)) (u, z)) := by
+    have h := (Equiv.uniqueProd _ _).bijective.comp (FundamentalGroup.prodMulEquiv u z).bijective
+    simp only [Function.comp_def, FundamentalGroup.prodMulEquiv_apply] at h
+    exact h
   have hcomp : ⇑(FundamentalGroup.map ((p.directionFrom V).comp ContinuousMap.snd) (u, z)) =
       FundamentalGroup.map (p.directionFrom V) z ∘ FundamentalGroup.map ContinuousMap.snd (u, z) :=
     funext fun γ => CategoryTheory.End.ext (FundamentalGroupoid.map_comp_map _ _ γ.asHom)
@@ -239,7 +291,7 @@ theorem fundamentalGroupMulEquiv_comp_map_directionFrom_comp_snd_bijective
     (a : U × ↥(ball p R \ {p})) :
     Function.Bijective ((Circle.fundamentalGroupMulEquiv _).toMonoidHom.comp
       (FundamentalGroup.map ((p.directionFrom (ball p R)).comp ContinuousMap.snd) a)) := by
-  have hR : 0 < R := (norm_nonneg _).trans_lt (mem_ball_iff_norm.1 a.2.2.1)
+  have hR : 0 < R := (norm_nonneg _).trans_lt (mem_ball_iff_norm.1 a.2.property.1)
   exact (Circle.fundamentalGroupMulEquiv _).bijective.comp
     (((convex_ball p R).starConvex
       (mem_ball_self hR)).fundamentalGroup_map_directionFrom_comp_snd_bijective (half_pos hR)

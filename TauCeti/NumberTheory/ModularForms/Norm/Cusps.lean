@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.ZMod.QuotientGroup
 public import TauCeti.NumberTheory.ModularForms.Norm.Trace
 public import TauCeti.NumberTheory.ModularForms.Norm.Valence
+import TauCeti.GroupTheory.GroupAction.Period
 import TauCeti.NumberTheory.ModularForms.QExpansion.BigO
 
 /-!
@@ -39,7 +40,9 @@ the identity are read for the full coset space, which is what makes them match.
 The **width** of an orbit is the period of that action: the least `m > 0` with
 `x⁻¹ T ^ m x ∈ 𝒢` (`minimalPeriod_TSL_dvd_iff`, `cuspTranslationOrbitWidth_mk`). It is the
 classical width of the cusp `x⁻¹ ∞` when `-I ∈ 𝒢`, and otherwise that width or twice it, in step
-with the same convention.
+with the same convention. For `Γ ≤ SL(2, ℤ)` it is read on integral representatives by
+`cuspTranslationOrbitWidth_mk_dvd_iff`, and the width for an intersection `𝒢₁ ⊓ 𝒢₂` is the least
+common multiple of the two widths (`cuspTranslationOrbitWidth_mk_inf`).
 The widths sum to the index (`sum_cuspTranslationOrbitWidth`), and the orbit of the base coset —
 the cusp `∞` — has width `Subgroup.integerCuspWidth 𝒢`
 (`cuspTranslationOrbitWidth_mk_one`).
@@ -52,7 +55,7 @@ same order as the width-`m` expansion of the function it is built from
 (`qExpansion_one_galoisProd_order_eq`). The norm is the product of these Galois products over the
 orbits, so its order at `∞` is the sum of the orders of `f` at the cusp translation orbits.
 Nothing here divides by an order that could be `⊤`: each factor of a nonzero form is nonzero
-(`SlashInvariantForm.quotientFunc_ne_zero`), which is what the additivity of
+(`SlashInvariantForm.quotientFunc_eq_zero_iff`), which is what the additivity of
 `qExpansionOrderAtCusp` over products asks for.
 
 ## Main definitions
@@ -100,7 +103,7 @@ def TSL : 𝒮ℒ := (Matrix.SpecialLinearGroup.mapGL ℝ).rangeRestrict Modular
 lemma coe_TSL_zpow (j : ℤ) :
     ((TSL ^ j : 𝒮ℒ) : GL (Fin 2) ℝ) = ((ModularGroup.T ^ j : SL(2, ℤ)) : GL (Fin 2) ℝ) := by
   rw [TSL, ← map_zpow, MonoidHom.coe_rangeRestrict,
-    ← TauCeti.Matrix.SpecialLinearGroup.coe_GL_eq_mapGL]
+    ← Matrix.SpecialLinearGroup.coe_GL_eq_mapGL]
 
 /-- The **cusp translation orbits** of `𝒢`: the orbits of left translation by `T` on the coset
 space `𝒮ℒ ⧸ 𝒢 ⊓ 𝒮ℒ`. The orbit of the coset of `x` represents the cusp `x⁻¹ ∞` of `𝒢`, indexed
@@ -133,7 +136,7 @@ variable [SlashInvariantFormClass F 𝒢 k]
 /-- Translating a coset by a power of `T` shifts its factor of the norm. -/
 lemma quotientFunc_TSL_zpow_smul (f : F) (q : 𝒮ℒ ⧸ 𝒢.subgroupOf 𝒮ℒ) (j : ℤ) (τ : ℍ) :
     quotientFunc f (TSL ^ j • q) τ = quotientFunc f q ((-j : ℝ) +ᵥ τ) := by
-  have hmem : ((TSL ^ (-j) : 𝒮ℒ) : GL (Fin 2) ℝ) ∈ 𝒮ℒ := (TSL ^ (-j) : 𝒮ℒ).2
+  have hmem : ((TSL ^ (-j) : 𝒮ℒ) : GL (Fin 2) ℝ) ∈ 𝒮ℒ := (TSL ^ (-j) : 𝒮ℒ).property
   have hsubtype : (⟨((TSL ^ (-j) : 𝒮ℒ) : GL (Fin 2) ℝ), hmem⟩ : 𝒮ℒ) = TSL ^ (-j) :=
     Subtype.ext rfl
   have hinv : (⟨((TSL ^ (-j) : 𝒮ℒ) : GL (Fin 2) ℝ), hmem⟩ : 𝒮ℒ)⁻¹ = TSL ^ j := by
@@ -142,23 +145,26 @@ lemma quotientFunc_TSL_zpow_smul (f : F) (q : 𝒮ℒ ⧸ 𝒢.subgroupOf 𝒮�
     slash_T_zpow_apply]
   norm_num
 
+/-- Integer translation of a coset does not change its constant term. -/
+lemma valueAtInfty_quotientFunc_TSL_zpow_smul (f : F) (q : 𝒮ℒ ⧸ 𝒢.subgroupOf 𝒮ℒ) (j : ℤ) :
+    valueAtInfty (quotientFunc f (TSL ^ j • q)) = valueAtInfty (quotientFunc f q) := by
+  have hshift (r : ℝ) : Tendsto (fun τ : ℍ ↦ r +ᵥ τ) atImInfty atImInfty := by
+    simpa only [TauCeti.Matrix.GeneralLinearGroup.upperRightHom_smul] using
+      (tendsto_smul_atImInfty (g := Matrix.GeneralLinearGroup.upperRightHom r)
+        (by simp [Matrix.GeneralLinearGroup.upperRightHom_apply]))
+  have hmap : map (fun τ : ℍ ↦ (-j : ℝ) +ᵥ τ) atImInfty = atImInfty := by
+    have hid : (fun τ : ℍ ↦ (-j : ℝ) +ᵥ τ) ∘ (fun τ : ℍ ↦ (j : ℝ) +ᵥ τ) = id := by
+      ext τ
+      simp [vadd_vadd]
+    exact Filter.map_eq_of_inverse (fun τ : ℍ ↦ (j : ℝ) +ᵥ τ) hid (hshift _) (hshift _)
+  have hfun : quotientFunc f (TSL ^ j • q) = quotientFunc f q ∘ fun τ ↦ (-j : ℝ) +ᵥ τ :=
+    funext (quotientFunc_TSL_zpow_smul f q j)
+  rw [valueAtInfty, valueAtInfty, hfun, limUnder, limUnder, ← map_map, hmap]
+
 end Translate
 
 
 section Width
-
-/-- The period of a group element on a point is constant along that element's orbit.
-Mathlib has `MulAction.period` and its divisibility API but not this invariance; it stays
-private rather than planting a general group-theoretic declaration in a modular-forms file. -/
-private lemma minimalPeriod_zpow_smul {G α : Type*} [Group G] [MulAction G α] (g : G) (j : ℤ)
-    (a : α) : minimalPeriod (g • ·) (g ^ j • a) = minimalPeriod (g • ·) a := by
-  have key : ∀ (b : α) (i : ℤ), minimalPeriod (g • ·) (g ^ i • b) ∣ minimalPeriod (g • ·) b :=
-    fun b i ↦ MulAction.pow_smul_eq_iff_minimalPeriod_dvd.mp (by
-      rw [← mul_smul, ← zpow_natCast, ← zpow_add, add_comm, zpow_add, zpow_natCast, mul_smul,
-        MulAction.pow_smul_eq_iff_minimalPeriod_dvd.mpr dvd_rfl])
-  refine Nat.dvd_antisymm (key a j) ?_
-  have h := key (g ^ j • a) (-j)
-  rwa [← mul_smul, ← zpow_add, neg_add_cancel, zpow_zero, one_smul] at h
 
 /-- The **width** of a cusp translation orbit of `𝒢`: the period of the `T`-action. Under
 `[𝒢.IsFiniteRelIndex 𝒮ℒ]`, `minimalPeriod_TSL_dvd_iff` and
@@ -171,7 +177,7 @@ private lemma exists_zpow_smul_eq_out (q : 𝒮ℒ ⧸ 𝒢.subgroupOf 𝒮ℒ) 
     ∃ j : ℤ, TSL ^ j • q = (⟦q⟧ : CuspTranslationOrbit 𝒢).out := by
   obtain ⟨h, hh⟩ := (orbitRel_apply (G := Subgroup.zpowers TSL)).mp
     (Quotient.eq.mp (Quotient.out_eq (⟦q⟧ : CuspTranslationOrbit 𝒢)))
-  obtain ⟨j, hj⟩ := Subgroup.mem_zpowers_iff.mp h.2
+  obtain ⟨j, hj⟩ := Subgroup.mem_zpowers_iff.mp h.property
   refine ⟨j, ?_⟩
   rw [hj]
   exact hh
@@ -197,6 +203,39 @@ lemma minimalPeriod_TSL_dvd_iff (x : 𝒮ℒ) (n : ℕ) :
     group
   rw [← MulAction.pow_smul_eq_iff_minimalPeriod_dvd, MulAction.Quotient.smul_mk, smul_eq_mul,
     QuotientGroup.eq, Subgroup.mem_subgroupOf, hconj, InvMemClass.coe_inv, Subgroup.inv_mem_iff]
+
+/-- For `Γ ≤ SL(2, ℤ)`, the width of the cusp translation orbit of the coset of `γ` (the cusp
+`γ⁻¹ ∞`) divides `m` exactly when `γ⁻¹ T ^ m γ ∈ Γ`. -/
+lemma cuspTranslationOrbitWidth_mk_dvd_iff {Γ : Subgroup SL(2, ℤ)} (γ : SL(2, ℤ)) (m : ℕ) :
+    cuspTranslationOrbitWidth
+        (⟦(QuotientGroup.mk ((Matrix.SpecialLinearGroup.mapGL ℝ).rangeRestrict γ) :
+          𝒮ℒ ⧸ (Γ : Subgroup (GL (Fin 2) ℝ)).subgroupOf 𝒮ℒ)⟧ :
+            CuspTranslationOrbit (Γ : Subgroup (GL (Fin 2) ℝ))) ∣ m ↔
+      γ⁻¹ * ModularGroup.T ^ m * γ ∈ Γ := by
+  have hconj : (((((Matrix.SpecialLinearGroup.mapGL ℝ).rangeRestrict γ)⁻¹ * TSL ^ m *
+      (Matrix.SpecialLinearGroup.mapGL ℝ).rangeRestrict γ) : 𝒮ℒ) : GL (Fin 2) ℝ) =
+        Matrix.SpecialLinearGroup.mapGL ℝ (γ⁻¹ * ModularGroup.T ^ m * γ) := by
+    have hT : ((TSL ^ m : 𝒮ℒ) : GL (Fin 2) ℝ) =
+        Matrix.SpecialLinearGroup.mapGL ℝ (ModularGroup.T ^ m) := by
+      rw [← zpow_natCast, coe_TSL_zpow, zpow_natCast,
+        Matrix.SpecialLinearGroup.coe_GL_eq_mapGL]
+    simp only [InvMemClass.coe_inv, Subgroup.coe_mul, MonoidHom.coe_rangeRestrict, map_inv, hT,
+      map_mul]
+  rw [cuspTranslationOrbitWidth_mk, minimalPeriod_TSL_dvd_iff, hconj,
+    Subgroup.mem_map_iff_mem Matrix.SpecialLinearGroup.mapGL_injective]
+
+/-- **Widths of an intersection**: at every coset, the width of the cusp translation orbit for
+`𝒢₁ ⊓ 𝒢₂` is the least common multiple of the widths for `𝒢₁` and for `𝒢₂`. -/
+lemma cuspTranslationOrbitWidth_mk_inf (𝒢₁ 𝒢₂ : Subgroup (GL (Fin 2) ℝ)) (x : 𝒮ℒ) :
+    cuspTranslationOrbitWidth
+        (⟦(QuotientGroup.mk x : 𝒮ℒ ⧸ (𝒢₁ ⊓ 𝒢₂).subgroupOf 𝒮ℒ)⟧ : CuspTranslationOrbit (𝒢₁ ⊓ 𝒢₂)) =
+      (cuspTranslationOrbitWidth
+        (⟦(QuotientGroup.mk x : 𝒮ℒ ⧸ 𝒢₁.subgroupOf 𝒮ℒ)⟧ : CuspTranslationOrbit 𝒢₁)).lcm
+      (cuspTranslationOrbitWidth
+        (⟦(QuotientGroup.mk x : 𝒮ℒ ⧸ 𝒢₂.subgroupOf 𝒮ℒ)⟧ : CuspTranslationOrbit 𝒢₂)) :=
+  Nat.dvd_right_iff_eq.mp fun n ↦ by
+    simp only [cuspTranslationOrbitWidth_mk, Nat.lcm_dvd_iff, minimalPeriod_TSL_dvd_iff,
+      Subgroup.mem_inf]
 
 instance [𝒢.IsFiniteRelIndex 𝒮ℒ] (c : CuspTranslationOrbit 𝒢) :
     NeZero (cuspTranslationOrbitWidth c) :=
@@ -392,20 +431,6 @@ lemma tendsto_quotientFunc_valueAtInfty (f : F) (q : 𝒮ℒ ⧸ 𝒢.subgroupOf
     (h := (minimalPeriod (TSL • ·) q : ℝ))
     (f := quotientFunc (𝒢 := 𝒢) (ℋ := 𝒮ℒ) (k := k) f q) hw' hper hana
 
-/-- Integer translation of a coset does not change its constant term. -/
-lemma valueAtInfty_quotientFunc_TSL_zpow_smul (f : F)
-    (q : 𝒮ℒ ⧸ 𝒢.subgroupOf 𝒮ℒ) (j : ℤ) :
-    valueAtInfty (quotientFunc f (TSL ^ j • q)) = valueAtInfty (quotientFunc f q) := by
-  have hshift : Tendsto (fun τ : ℍ ↦ (-j : ℝ) +ᵥ τ) atImInfty atImInfty := by
-    simpa only [TauCeti.Matrix.GeneralLinearGroup.upperRightHom_smul] using
-      (tendsto_smul_atImInfty (g := Matrix.GeneralLinearGroup.upperRightHom (-j : ℝ))
-        (by simp [Matrix.GeneralLinearGroup.upperRightHom_apply]))
-  have hlim := (tendsto_quotientFunc_valueAtInfty f q).comp hshift
-  have hlim' : Tendsto (quotientFunc f (TSL ^ j • q)) atImInfty
-      (𝓝 (valueAtInfty (quotientFunc f q))) :=
-    hlim.congr (fun τ ↦ (quotientFunc_TSL_zpow_smul f q j τ).symm)
-  exact tendsto_nhds_unique (tendsto_quotientFunc_valueAtInfty f _) hlim'
-
 private lemma analyticAt_cuspFunction_one_galoisProd (f : F) (c : CuspTranslationOrbit 𝒢) :
     AnalyticAt ℂ
       (cuspFunction 1 (galoisProd (cuspTranslationOrbitWidth c) (quotientFunc f c.out))) 0 :=
@@ -431,7 +456,7 @@ private lemma qExpansion_cuspTranslationOrbit_ne_zero {f : F} (hf : (⇑f : ℍ 
     (periodic_quotientFunc_out f c)
     (SlashInvariantForm.mdifferentiable_quotientFunc f _)
     (SlashInvariantForm.isBoundedAtImInfty_quotientFunc f _)).mp
-    (SlashInvariantForm.quotientFunc_ne_zero hf _)
+    ((SlashInvariantForm.quotientFunc_eq_zero_iff _).not.2 hf)
 
 omit [𝒢.IsFiniteRelIndex 𝒮ℒ] in
 /-- The period of the base coset is the integer cusp width of `𝒢`: both are characterised by
@@ -469,10 +494,14 @@ itself at the integer cusp width. -/
 
 /-- **The order of the norm at `∞` is the sum of the orders of `f` at the cusp translation
 orbits.** -/
-theorem qExpansionOrderAtCusp_one_norm_eq_sum_orderAtCuspTranslationOrbit (f : F)
-    (hf : (⇑f : ℍ → ℂ) ≠ 0) :
+theorem qExpansionOrderAtCusp_one_norm_eq_sum_orderAtCuspTranslationOrbit (f : F) :
     qExpansionOrderAtCusp 1 ⇑(_root_.ModularForm.norm 𝒮ℒ f) =
       ∑ c : CuspTranslationOrbit 𝒢, orderAtCuspTranslationOrbit f c := by
+  rcases eq_or_ne (⇑f : ℍ → ℂ) 0 with hf | hf
+  · -- the zero form: its norm and every coset factor are zero, with junk order `0`
+    have hq (c : CuspTranslationOrbit 𝒢) : quotientFunc f c.out = 0 :=
+      (SlashInvariantForm.quotientFunc_eq_zero_iff _).2 hf
+    simp [orderAtCuspTranslationOrbit, hq, (_root_.ModularForm.norm_eq_zero_iff 𝒮ℒ f).mpr hf]
   have hne : ∀ c : CuspTranslationOrbit 𝒢,
       analyticOrderAt (cuspFunction 1
         (galoisProd (cuspTranslationOrbitWidth c) (quotientFunc f c.out))) 0 ≠ ⊤ := fun c ↦ by
@@ -505,6 +534,29 @@ lemma sum_cuspTranslationOrbitWidth [𝒢.IsFiniteRelIndex 𝒮ℒ] :
   ((𝒢.subgroupOf 𝒮ℒ).index_eq_card ▸
     Subgroup.index_eq_sum_minimalPeriod (𝒢.subgroupOf 𝒮ℒ) TSL).symm
 
+/-- **A cusp translation orbit of width `m` contains `m` cosets**, in the form of a sum: weighting
+each coset by the reciprocal width of its orbit, a sum over the cosets is the sum over the
+orbits. -/
+lemma sum_div_cuspTranslationOrbitWidth [𝒢.IsFiniteRelIndex 𝒮ℒ]
+    [Fintype (𝒮ℒ ⧸ 𝒢.subgroupOf 𝒮ℒ)] (G : CuspTranslationOrbit 𝒢 → ℚ) :
+    ∑ q : 𝒮ℒ ⧸ 𝒢.subgroupOf 𝒮ℒ,
+        G ⟦q⟧ / cuspTranslationOrbitWidth (⟦q⟧ : CuspTranslationOrbit 𝒢) =
+      ∑ c, G c := by
+  rw [← (Subgroup.quotientEquivSigmaZMod (𝒢.subgroupOf 𝒮ℒ) TSL).symm.sum_comp,
+    Fintype.sum_sigma]
+  refine Fintype.sum_congr _ _ fun c ↦ ?_
+  have hc (x : ZMod (minimalPeriod (TSL • ·) c.out)) :
+      (⟦(Subgroup.quotientEquivSigmaZMod (𝒢.subgroupOf 𝒮ℒ) TSL).symm ⟨c, x⟩⟧ :
+        CuspTranslationOrbit 𝒢) = c := by
+    rw [Subgroup.quotientEquivSigmaZMod_symm_apply]
+    exact (Quotient.sound (orbitRel_apply.mpr (mem_orbit _
+      (⟨TSL ^ (ZMod.cast x : ℤ), Subgroup.zpow_mem_zpowers _ _⟩ : Subgroup.zpowers TSL)))).trans
+      (Quotient.out_eq c)
+  have hw : (cuspTranslationOrbitWidth c : ℚ) ≠ 0 := by
+    exact_mod_cast (cuspTranslationOrbitWidth_pos c).ne'
+  simp only [hc, Finset.sum_const, Finset.card_univ, ZMod.card, nsmul_eq_mul]
+  rw [← cuspTranslationOrbitWidth, mul_div_cancel₀ _ hw]
+
 variable {Γ : Subgroup SL(2, ℤ)} [Γ.FiniteIndex]
   [ModularFormClass F (Γ : Subgroup (GL (Fin 2) ℝ)) k]
 
@@ -521,7 +573,7 @@ theorem valence_formula_finiteIndex (f : F) (hf : (⇑f : ℍ → ℂ) ≠ 0) :
           (orderAtCuspTranslationOrbit f c : ℚ) =
       (k : ℚ) * Nat.card (𝒮ℒ ⧸ (Γ : Subgroup (GL (Fin 2) ℝ)).subgroupOf 𝒮ℒ) / 12 := by
   rw [← valence_formula_finiteIndex_norm f hf,
-    qExpansionOrderAtCusp_one_norm_eq_sum_orderAtCuspTranslationOrbit f hf]
+    qExpansionOrderAtCusp_one_norm_eq_sum_orderAtCuspTranslationOrbit f]
   push_cast
   ring
 

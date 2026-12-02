@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Module.Injective.Hom
 public import Mathlib.LinearAlgebra.Basis.VectorSpace
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import Mathlib.RingTheory.Finiteness.Projective
+public import Mathlib.RingTheory.SimpleModule.InjectiveProjective
 
 /-!
 # Self-injective algebras
@@ -23,29 +24,38 @@ already forces `B x y = B 1 (x * y)`, so the form is multiplication followed by 
 functional `B 1`, the Frobenius trace; perfectness is nondegeneracy in the strong form which also
 makes every functional on `A` of the shape `B · a`.
 
-Two general facts about Baer modules are proved along the way and stated in Mathlib's `Module.Baer`
-namespace, which has neither. A retract of a Baer module is Baer (`Module.Baer.of_leftInverse`),
-and consequently the left ideal cut out by an idempotent is Baer over a self-injective ring
-(`Module.Baer.of_isIdempotentElem`): over a self-injective ring the principal projective modules
-are injective. More generally, every finitely generated projective module over a self-injective
-ring is injective (`Module.Injective.of_finite_projective`). The two Baer facts are stated for
-`Module.Baer` rather than `Module.Injective` because the two convert freely in one direction only,
-`Module.Baer.of_injective` costing a smallness hypothesis on the ring.
+Two general facts about retracts and idempotent corners are proved along the way. A retract of a
+Baer module is Baer (`Module.Baer.of_leftInverse`). Consequently the left ideal cut out by an
+idempotent is Baer over a self-injective ring (`Module.Baer.of_isIdempotentElem`): over a
+self-injective ring the principal projective modules are injective. More generally, every finitely
+generated projective module over a self-injective ring is injective
+(`Module.Injective.of_finite_projective`). The Baer facts are stated for
+`Module.Baer` because `Module.Baer.of_isIdempotentElem` is a statement about ideals and the
+conversion `Module.Baer.of_injective` from injective modules costs a smallness hypothesis on the
+ring.
+
+Over a self-injective commutative ring, every finitely generated ideal is its double
+annihilator, by the Ikeda--Nakayama criterion
+`TauCeti.exists_eq_sum_mul_of_forall_mul_eq_zero`.
 
 ## Main results
 
 * `Function.Bijective.moduleBaer_self` and `Function.Bijective.moduleInjective_self`: an algebra
   over a field carrying an associative bilinear form whose flip is bijective is self-injective.
+* `TauCeti.moduleInjective_self_of_isSemisimpleRing`: a semisimple ring is self-injective.
 * `Module.Baer.of_leftInverse`: a retract of a Baer module is Baer.
 * `Module.Baer.of_isIdempotentElem`: over a self-injective ring, a left ideal consisting of the
   elements fixed by right multiplication by an idempotent is Baer.
 * `Module.Injective.of_finite_projective`: every finitely generated projective module over a
   self-injective ring is injective.
+* `Ideal.annihilator_annihilator_of_fg`: a finitely generated ideal of a self-injective
+  commutative ring equals its double annihilator.
 
 ## References
 
 See Curtis--Reiner, *Methods of representation theory* I, Section 9, and Lam, *Lectures on modules
-and rings*, Sections 3 and 16, for Frobenius algebras and self-injectivity.
+and rings*, Sections 3 and 16, for Frobenius algebras and self-injectivity, and Section 15
+for the double-annihilator argument in quasi-Frobenius theory.
 -/
 
 public section
@@ -87,9 +97,21 @@ theorem _root_.Module.Baer.of_isIdempotentElem (hA : Module.Baer A A) {e : A}
     { toFun := fun x => ⟨x * e, (hp _).2 (by rw [mul_assoc, he.eq])⟩
       map_add' := fun x y => Subtype.ext (add_mul x y e)
       map_smul' := fun a x => Subtype.ext (by simp [mul_assoc]) }
-    fun m => Subtype.ext ((hp m).1 m.2)
+    fun m => Subtype.ext ((hp m).1 m.property)
 
 end Idempotent
+
+/-! ### Semisimple rings -/
+
+section Semisimple
+
+/-- **A semisimple ring is self-injective**, for instance a field: every module over it is
+injective. -/
+instance moduleInjective_self_of_isSemisimpleRing (R : Type u) [Ring R] [IsSemisimpleRing R] :
+    Module.Injective R R :=
+  Module.injective_of_isSemisimpleRing R R
+
+end Semisimple
 
 /-! ### Finite projective modules over a self-injective ring -/
 
@@ -156,6 +178,26 @@ theorem exists_eq_sum_mul_of_forall_mul_eq_zero' [Module.Injective Rᵐᵒᵖ R]
 
 end Annihilator
 
+/-- A finitely generated ideal in a self-injective commutative ring is its double
+annihilator. -/
+@[simp]
+theorem _root_.Ideal.annihilator_annihilator_of_fg {R : Type*} [CommRing R] [Module.Injective R R]
+    (I : Ideal R) (hI : I.FG) : I.annihilator.annihilator = I := by
+  obtain ⟨n, a, ha⟩ := Submodule.fg_iff_exists_fin_generating_family.mp hI
+  apply le_antisymm
+  · intro x hx
+    obtain ⟨c, hc⟩ := TauCeti.exists_eq_sum_mul_of_forall_mul_eq_zero (a := a) (x := x)
+      fun r hr ↦ by
+        rw [mul_comm, ← smul_eq_mul]
+        exact Submodule.mem_annihilator.mp hx r (by
+          rw [← ha, Submodule.mem_annihilator_span]
+          rintro ⟨_, i, rfl⟩
+          simpa only [smul_eq_mul] using hr i)
+    rw [← ha]
+    exact Ideal.mem_span_range_iff_exists_fun.mpr ⟨c, by simpa only [mul_comm] using hc.symm⟩
+  · rw [Submodule.le_annihilator_iff, Ideal.smul_eq_mul]
+    exact Submodule.mul_annihilator I
+
 /-! ### Self-injectivity from an associative perfect form -/
 
 section Frobenius
@@ -174,7 +216,7 @@ theorem _root_.Function.Bijective.moduleBaer_self (hB : Function.Bijective B.fli
   -- The trace turns `f` into a `k`-linear functional on `I`, which extends to all of `A`.
   obtain ⟨ψ, hψ⟩ : ∃ ψ : A →ₗ[k] k, ∀ (x : A) (hx : x ∈ I), ψ x = B 1 (f ⟨x, hx⟩) := by
     let e : I.restrictScalars k →ₗ[k] I :=
-      { toFun := fun x => ⟨x, x.2⟩
+      { toFun := fun x => ⟨x, x.property⟩
         map_add' := fun _ _ => Subtype.ext rfl
         map_smul' := fun _ _ => Subtype.ext rfl }
     obtain ⟨ψ, hψ⟩ := LinearMap.exists_extend

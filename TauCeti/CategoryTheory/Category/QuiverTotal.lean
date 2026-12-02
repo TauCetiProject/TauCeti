@@ -5,11 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.CategoryTheory.EqToHom
+public import Mathlib.CategoryTheory.Groupoid
+public import Mathlib.Combinatorics.Quiver.Covering
+public import Mathlib.CategoryTheory.NatIso
+public import Mathlib.CategoryTheory.Whiskering
 public import Mathlib.Combinatorics.Quiver.Subquiver
+public import TauCeti.Combinatorics.Quiver.Prefunctor
 
 /-!
-# Composition of total arrows
+# Composition and sums of total arrows, and total components of natural transformations
 
 The total arrows `Quiver.Total C` of a category form a space of their own, as for the arrows of a
 topological or étale groupoid. Two total arrows `a` and `b` are composable when the target of `a`
@@ -20,9 +26,40 @@ A total arrow with identified endpoints is read as a morphism between those endp
 `Quiver.homOfEq`, which recovers the total arrow (`Quiver.Total.mk_homOfEq`) and turns composition
 of morphisms into composition of total arrows (`Quiver.Total.mk_homOfEq_comp_homOfEq`).
 
+A sum over the total arrows with source `x` is a sum over the arrows `x ⟶ y` for all `y`
+(`Quiver.Total.finsum_mem_preimage_left_singleton`). In a category, an isomorphism `x ≅ y` matches
+the arrows out of `x` with those out of `y` with the same targets, so the sum of a function of the
+target over the arrows with source `x` depends only on the isomorphism class of `x`
+(`Quiver.Total.finsum_mem_preimage_left_singleton_eq_of_iso`). Such sums define the cutoff
+functions of étale groupoids. In a groupoid, inverting arrows turns it into the sum of the same
+function of the source over the arrows `Quiver.Costar x` with target `x`
+(`Quiver.Total.finsum_costar_eq_finsum_mem_preimage_left_singleton`).
+
+The component `α.app x` of a natural transformation `α : F ⟶ G` at `x` is the total arrow
+`CategoryTheory.NatTrans.totalApp α x` from `F.obj x` to `G.obj x`, so the components of `α` form
+a map `C → Quiver.Total D`. Composites, whiskerings and inverses of natural transformations act on
+these components through `Quiver.Total.comp` and `Prefunctor.mapTotal`. In a groupoid, naturality
+recovers the image of an arrow under `G` from its image under `F` by conjugating with the
+components at its endpoints (`CategoryTheory.NatTrans.mapTotal_eq_comp_comp`).
+
 ## Main declarations
 
-* `Quiver.Total.comp`: the composite of two composable total arrows of a category.
+* `Quiver.Total.comp`: the composite of two composable total arrows of a category, with its unit
+  and associativity laws (`Quiver.Total.unit_comp`, `Quiver.Total.comp_unit`,
+  `Quiver.Total.comp_assoc`).
+* `Quiver.Total.comp_inv_self`, `Quiver.Total.inv_comp_self`, `Quiver.Total.comp_inv_comp`,
+  `Quiver.Total.inv_comp_comp`, `Quiver.Total.comp_comp_inv`, `Quiver.Total.comp_inv_comp_right`,
+  `Quiver.Total.inv_comp`: in a groupoid, unit-inverse, cancellation, and anti-homomorphism laws
+  for total arrows.
+* `CategoryTheory.NatTrans.totalApp`: the components of a natural transformation as total arrows,
+  with their behaviour under identities, vertical and horizontal composition, whiskering and
+  inversion. Naturality says that a functor into a groupoid is recovered from a naturally
+  isomorphic one by conjugating with the components
+  (`CategoryTheory.NatTrans.mapTotal_eq_comp_comp`).
+
+The total components of natural transformations, like the maps `Prefunctor.mapTotal` of functors on
+total arrows, are the maps whose smoothness defines smooth natural transformations of Lie
+groupoids.
 -/
 
 public section
@@ -43,9 +80,50 @@ theorem mk_homOfEq (a : Quiver.Total V) {y z : V} (hy : a.left = y) (hz : a.righ
   subst hy hz
   rfl
 
+/-- The total arrows with source `x` are the arrows `x ⟶ y`, for all objects `y`. -/
+theorem preimage_left_singleton (x : V) :
+    Quiver.Total.left ⁻¹' {x} =
+      Set.range fun p : Σ y, (x ⟶ y) ↦ (⟨x, p.1, p.2⟩ : Quiver.Total V) := by
+  ext ⟨a, b, f⟩
+  constructor
+  · rintro rfl
+    exact ⟨⟨b, f⟩, rfl⟩
+  · rintro ⟨p, h⟩
+    exact congrArg Quiver.Total.left h.symm
+
+/-- A sum over the total arrows with source `x` is a sum over the arrows `x ⟶ y`. -/
+theorem finsum_mem_preimage_left_singleton {M : Type*} [AddCommMonoid M]
+    (g : Quiver.Total V → M) (x : V) :
+    ∑ᶠ a ∈ Quiver.Total.left ⁻¹' {x}, g a = ∑ᶠ p : Σ y, (x ⟶ y), g ⟨x, p.1, p.2⟩ := by
+  rw [preimage_left_singleton, finsum_mem_range]
+  rintro ⟨y, f⟩ ⟨y', f'⟩ h
+  obtain ⟨-, rfl, hf⟩ := Quiver.Total.mk.inj h
+  exact Sigma.ext rfl hf
+
 end Quiver
 
 variable {C : Type*} [Category C]
+
+/-- The sum of a function of the target over the total arrows with source `x` only depends on the
+isomorphism class of `x`: an isomorphism `x ≅ y` identifies the arrows out of `x` with those out
+of `y`, preserving targets. -/
+theorem finsum_mem_preimage_left_singleton_eq_of_iso {M : Type*} [AddCommMonoid M] (g : C → M)
+    {x y : C} (e : x ≅ y) :
+    ∑ᶠ a ∈ Quiver.Total.left ⁻¹' {x}, g a.right = ∑ᶠ a ∈ Quiver.Total.left ⁻¹' {y}, g a.right := by
+  rw [finsum_mem_preimage_left_singleton, finsum_mem_preimage_left_singleton]
+  exact finsum_comp_equiv (Equiv.sigmaCongrRight fun _ ↦ e.homFromEquiv)
+    (f := fun p : Σ z, (y ⟶ z) ↦ g p.1)
+
+/-- In a groupoid, inverting arrows identifies the arrows with target `x` with those with source
+`x`. So the sum of a function of the source over the arrows with target `x` is the sum of the same
+function of the target over the total arrows with source `x`. -/
+theorem finsum_costar_eq_finsum_mem_preimage_left_singleton [IsGroupoid C] {M : Type*}
+    [AddCommMonoid M] (g : C → M) (x : C) :
+    ∑ᶠ b : Quiver.Costar x, g b.1 = ∑ᶠ a ∈ Quiver.Total.left ⁻¹' {x}, g a.right := by
+  rw [finsum_mem_preimage_left_singleton]
+  let := Groupoid.ofIsGroupoid (C := C)
+  exact (finsum_comp_equiv (Equiv.sigmaCongrRight fun _ ↦ Groupoid.invEquiv)
+    (f := fun b : Quiver.Costar x ↦ g b.1)).symm
 
 /-- The composite of total arrows `a` and `b` of a category with the target of `a` equal to the
 source of `b`: the first arrow is followed by the second. -/
@@ -87,4 +165,184 @@ theorem mk_homOfEq_comp_homOfEq (a b : Quiver.Total C) {y z w : C} (hy : a.left 
   subst hy hz hz' hw
   simp
 
+/-- Composing a total arrow on the left with the identity at its source leaves it unchanged. -/
+@[simp]
+theorem unit_comp (a : Quiver.Total C) :
+    (⟨a.left, a.left, 𝟙 a.left⟩ : Quiver.Total C).comp a rfl = a := by
+  obtain ⟨x, y, f⟩ := a
+  simp [comp_def]
+
+/-- Composing a total arrow on the right with the identity at its target leaves it unchanged. -/
+@[simp]
+theorem comp_unit (a : Quiver.Total C) :
+    a.comp ⟨a.right, a.right, 𝟙 a.right⟩ rfl = a := by
+  obtain ⟨x, y, f⟩ := a
+  simp [comp_def]
+
+/-- Composition of total arrows is associative. -/
+theorem comp_assoc (a b c : Quiver.Total C) (hab : a.right = b.left) (hbc : b.right = c.left)
+    (h₁ : (a.comp b hab).right = c.left) (h₂ : a.right = (b.comp c hbc).left) :
+    (a.comp b hab).comp c h₁ = a.comp (b.comp c hbc) h₂ := by
+  obtain ⟨x, y, f⟩ := a
+  obtain ⟨y', z, g⟩ := b
+  obtain ⟨z', w, k⟩ := c
+  dsimp only at hab hbc
+  subst hab hbc
+  simp [comp_def]
+
+section IsGroupoid
+
+variable [IsGroupoid C]
+
+/-- Composing an arrow with its inverse gives the identity at its source. -/
+@[simp]
+theorem comp_inv_self (a : Quiver.Total C) :
+    a.comp ⟨a.right, a.left, inv a.hom⟩ rfl = ⟨a.left, a.left, 𝟙 a.left⟩ := by
+  obtain ⟨x, y, f⟩ := a
+  simp [comp_def]
+
+/-- Composing the inverse of an arrow with the arrow gives the identity at its target. -/
+@[simp]
+theorem inv_comp_self (a : Quiver.Total C) :
+    (⟨a.right, a.left, inv a.hom⟩ : Quiver.Total C).comp a rfl = ⟨a.right, a.right, 𝟙 a.right⟩ := by
+  obtain ⟨x, y, f⟩ := a
+  simp [comp_def]
+
+/-- Following `a` by the composite of its inverse with `c` gives back `c`. -/
+theorem comp_inv_comp (a c : Quiver.Total C) (h : a.left = c.left)
+    (h' : a.right = ((⟨a.right, a.left, inv a.hom⟩ : Quiver.Total C).comp c h).left) :
+    a.comp ((⟨a.right, a.left, inv a.hom⟩ : Quiver.Total C).comp c h) h' = c := by
+  obtain ⟨x, y, f⟩ := a
+  obtain ⟨x', z, g⟩ := c
+  dsimp only at h
+  subst h
+  simp [comp_def]
+
+/-- Following the inverse of `a` by the composite of `a` with `b` gives back `b`. -/
+theorem inv_comp_comp (a b : Quiver.Total C) (h : a.right = b.left)
+    (h' : (⟨a.right, a.left, inv a.hom⟩ : Quiver.Total C).right = (a.comp b h).left) :
+    (⟨a.right, a.left, inv a.hom⟩ : Quiver.Total C).comp (a.comp b h) h' = b := by
+  obtain ⟨x, y, f⟩ := a
+  obtain ⟨y', z, g⟩ := b
+  dsimp only at h
+  subst h
+  simp [comp_def]
+
+/-- Following the composite of `a` and `b` by the inverse of `b` gives back `a`. -/
+theorem comp_comp_inv (a b : Quiver.Total C) (h : a.right = b.left)
+    (h' : (a.comp b h).right = (⟨b.right, b.left, inv b.hom⟩ : Quiver.Total C).left) :
+    (a.comp b h).comp ⟨b.right, b.left, inv b.hom⟩ h' = a := by
+  obtain ⟨x, y, f⟩ := a
+  obtain ⟨y', z, g⟩ := b
+  dsimp only at h
+  subst h
+  simp [comp_def]
+
+/-- Following the composite of `a` with the inverse of `b` by `b` gives back `a`. -/
+theorem comp_inv_comp_right (a b : Quiver.Total C) (h : a.right = b.right)
+    (h' : (a.comp ⟨b.right, b.left, inv b.hom⟩ h).right = b.left) :
+    (a.comp ⟨b.right, b.left, inv b.hom⟩ h).comp b h' = a := by
+  obtain ⟨x, z, f⟩ := a
+  obtain ⟨y, z', g⟩ := b
+  dsimp only at h
+  subst h
+  simp [comp_def]
+
+/-- The inverse of a composite of total arrows reverses the order of the two inverses. -/
+theorem inv_comp (a b : Quiver.Total C) (h : a.right = b.left) :
+    (⟨(a.comp b h).right, (a.comp b h).left, inv (a.comp b h).hom⟩ : Quiver.Total C) =
+      (⟨b.right, b.left, inv b.hom⟩ : Quiver.Total C).comp ⟨a.right, a.left, inv a.hom⟩ h.symm := by
+  obtain ⟨x, y, f⟩ := a
+  obtain ⟨y', z, g⟩ := b
+  dsimp only at h
+  subst h
+  rw [mk_comp_mk]
+  simp [comp_def]
+
+end IsGroupoid
+
 end Quiver.Total
+
+namespace CategoryTheory
+
+variable {B C D E : Type*} [Category B] [Category C] [Category D] [Category E]
+
+namespace NatTrans
+
+variable {F G K : C ⥤ D}
+
+/-- The component of a natural transformation `α : F ⟶ G` at `x`, as the total arrow
+`α.app x : F.obj x ⟶ G.obj x`. Its body is exposed so that the endpoints of `α.totalApp x` are
+definitionally `F.obj x` and `G.obj x`, as composites of total arrows require. -/
+@[expose] def totalApp (α : F ⟶ G) (x : C) : Quiver.Total D :=
+  ⟨F.obj x, G.obj x, α.app x⟩
+
+theorem totalApp_def (α : F ⟶ G) (x : C) : α.totalApp x = ⟨F.obj x, G.obj x, α.app x⟩ := (rfl)
+
+@[simp]
+theorem totalApp_left (α : F ⟶ G) (x : C) : (α.totalApp x).left = F.obj x := (rfl)
+
+@[simp]
+theorem totalApp_right (α : F ⟶ G) (x : C) : (α.totalApp x).right = G.obj x := (rfl)
+
+@[simp]
+theorem totalApp_hom (α : F ⟶ G) (x : C) : (α.totalApp x).hom = α.app x := (rfl)
+
+/-- The components of the identity transformation are units. -/
+@[simp]
+theorem id_totalApp (F : C ⥤ D) (x : C) :
+    NatTrans.totalApp (𝟙 F) x = ⟨F.obj x, F.obj x, 𝟙 (F.obj x)⟩ := by
+  simp [totalApp_def]
+
+/-- The components of a vertical composite are the composites of the components. -/
+@[simp]
+theorem comp_totalApp (α : F ⟶ G) (β : G ⟶ K) (x : C) :
+    (α ≫ β).totalApp x = (α.totalApp x).comp (β.totalApp x) rfl := by
+  simp [totalApp_def]
+
+/-- The components of a left whiskering are components at the images of objects. -/
+@[simp]
+theorem whiskerLeft_totalApp (L : B ⥤ C) (α : F ⟶ G) (x : B) :
+    (Functor.whiskerLeft L α).totalApp x = α.totalApp (L.obj x) := (rfl)
+
+/-- The components of a right whiskering are the images of the components. -/
+@[simp]
+theorem whiskerRight_totalApp (α : F ⟶ G) (L : D ⥤ E) (x : C) :
+    (Functor.whiskerRight α L).totalApp x = L.toPrefunctor.mapTotal (α.totalApp x) := (rfl)
+
+/-- The components of a horizontal composite `α ◫ β` are the images of the components of `α`
+followed by the components of `β`. -/
+@[simp]
+theorem hcomp_totalApp {L L' : D ⥤ E} (α : F ⟶ G) (β : L ⟶ L') (x : C) :
+    (α ◫ β).totalApp x =
+      (L.toPrefunctor.mapTotal (α.totalApp x)).comp (β.totalApp (G.obj x)) rfl := by
+  simp [totalApp_def]
+
+/-- The components of the inverse of a natural isomorphism are the inverses of the components. -/
+@[simp]
+theorem inv_totalApp (α : F ⟶ G) [IsIso α] (x : C) :
+    (inv α).totalApp x = ⟨G.obj x, F.obj x, inv (α.app x)⟩ := by
+  simp [totalApp_def]
+
+/-- Naturality of `α : F ⟶ G` in terms of total arrows: following the image of `a` under `F` by
+the component at the target of `a` is following the component at the source by the image of `a`
+under `G`. -/
+theorem mapTotal_comp_totalApp (α : F ⟶ G) (a : Quiver.Total C) :
+    (F.toPrefunctor.mapTotal a).comp (α.totalApp a.right) rfl =
+      (α.totalApp a.left).comp (G.toPrefunctor.mapTotal a) rfl := by
+  obtain ⟨x, y, f⟩ := a
+  simp [totalApp_def]
+
+/-- A functor into a groupoid is the conjugate of a naturally isomorphic one: `G.map f` is the
+inverse of `α.app x`, then `F.map f`, then `α.app y`. -/
+theorem mapTotal_eq_comp_comp [IsGroupoid D] (α : F ⟶ G) (a : Quiver.Total C) :
+    G.toPrefunctor.mapTotal a =
+      (⟨G.obj a.left, F.obj a.left, inv (α.app a.left)⟩ : Quiver.Total D).comp
+        ((F.toPrefunctor.mapTotal a).comp (α.totalApp a.right) rfl)
+        (Quiver.Total.comp_left (F.toPrefunctor.mapTotal a) (α.totalApp a.right) rfl).symm := by
+  obtain ⟨x, y, f⟩ := a
+  simp [totalApp_def]
+
+end NatTrans
+
+end CategoryTheory

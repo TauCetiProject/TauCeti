@@ -9,14 +9,24 @@ public import Mathlib.Algebra.Polynomial.Derivation
 public import Mathlib.Algebra.Polynomial.Reverse
 public import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.Algebra.Polynomial.Eval.Degree
+import Mathlib.Algebra.Polynomial.FieldDivision
+import TauCeti.Algebra.Polynomial.Eval.Sign
+import TauCeti.Data.Nat.Factorial.NatCast
 
 /-!
 # Polynomial derivatives
 
 This file records auxiliary results relating Mathlib's polynomial derivative APIs, computing
-iterated derivatives after a linear change of variables, and controlling degrees of derivatives
-under coefficient maps.
+iterated derivatives and their values after a linear change of variables, and controlling degrees
+of derivatives under coefficient maps.
+The derivative of a cubic `a (X - e₁)(X - e₂)(X - e₃)` at the root `e₁` is
+`a (e₁ - e₂)(e₁ - e₃)`.
 The roots of all nonzero iterated derivatives of a polynomial form a finite set.
+If `p.derivative ≠ 0` (always the case for nonconstant `p` in characteristic zero), then at a
+root of `p` of multiplicity `m` the root multiplicity of `p.derivative` is at least `m - 1`, so a
+simple root of `p` need not be a root of `p.derivative`; together with the roots of
+`p.derivative` that are not roots of `p`, this bounds `p.roots` as a multiset in terms of
+`p.derivative.roots` and the distinct roots of `p`.
 
 The derivation `Polynomial.derivative'` has `Polynomial.derivative` as its underlying function,
 and every scalar multiple of it is locally nilpotent.
@@ -30,6 +40,9 @@ lower the degree of a derivative even when it preserves the degree of the polyno
 Over an additively torsion-free target the second phenomenon cannot occur: preserving the degree
 of `p` preserves the degree of `p.derivative`.
 
+At a unit root `u`, the derivative of a reflected polynomial at `u⁻¹` is a unit multiple of
+its original derivative at `u` (`Polynomial.eval_derivative_reflect_mul_pow`).
+
 A self-reciprocal polynomial `p` of even degree bound `2 g`, one with `X ^ (2 g) p (1 / X) = p (X)`,
 satisfies `p' (1) = g p (1)`: the coefficients in degrees `i` and `2 g - i` agree and their
 weights `i - g` and `g - i` cancel. The characteristic polynomial of a symplectic matrix is the
@@ -37,6 +50,46 @@ basic example.
 
 For `δ ≠ 0` over a semiring without zero divisors, the operator `q ↦ q' + δ q` and all of its
 iterates preserve the degree of a polynomial and have trivial kernel.
+
+Over any commutative ring, the quotient of `p` by `X - a` takes the value `p' (a)` at `a`.
+
+Over any semiring, the coefficient of `p q'` in degree `deg p + deg q - 1` is
+`leadingCoeff p · leadingCoeff q · deg q`.
+
+Over a possibly noncommutative semiring, the derivative of `f ^ n` is the sum of the `n` products
+`f ^ k * f′ * f ^ (n - 1 - k)` (`Polynomial.derivative_pow_eq_sum`), the form of `derivative_pow`
+that does not move `f′` past powers of `f`.
+
+In positive characteristic `p`, every iterated derivative `derivative^[k] f` of order `k ≥ p`
+vanishes identically (`Polynomial.iterate_derivative_eq_zero_of_charP`), since `p` divides `k !`.
+
+Over a `ℚ≥0`-algebra, such as a division ring of characteristic zero, the derivative is surjective
+(`Polynomial.derivative_surjective`): every polynomial has an antiderivative. In positive
+characteristic `p` it is not (`Polynomial.derivative_not_surjective_of_charP`), as `X ^ (p - 1)`
+has no antiderivative.
+
+Over an ordered semiring, iterated formal derivatives preserve nonnegativity of coefficients and
+hence take nonnegative values at nonnegative points (`Polynomial.coeff_iterate_derivative_nonneg`,
+`Polynomial.eval_iterate_derivative_nonneg`).
+
+As linear endomorphisms of `R[X]`, the derivative and multiplication by `X` satisfy the Weyl
+relation `d x = x d + 1` (`Polynomial.derivative_mul_mulLeft_X`).
+
+Over any semiring, commutative or not, the derivative of a shifted power `(X + c) ^ m` is
+`m • (X + c) ^ (m - 1)` (`Polynomial.derivative_X_add_C_pow_eq_nsmul`), and the derivative of a
+combination of the products `(X + a) ^ (n + 1 - k) (X + b) ^ k` is a combination of the products
+`(X + a) ^ (n - k) (X + b) ^ k` with explicit coefficients
+(`Polynomial.derivative_sum_smul_X_add_C_pow_mul_X_add_C_pow`).
+
+Over an additively cancellative semiring in which multiplication by each nonzero natural number is
+injective, such as `ℕ` or a `ℚ`-algebra, a polynomial is determined by its derivative together
+with its value at one point (`Polynomial.eq_of_derivative_eq_of_eval_eq`).
+
+The constant coefficient of `derivative^[k] (X ^ m)` is `m !` when `k = m` and `0` otherwise
+(`Polynomial.coeff_zero_iterate_derivative_X_pow`).
+
+Multiplying the derivative of `p` by `X` multiplies its `k`-th coefficient by `k`
+(`Polynomial.coeff_X_mul_derivative`).
 -/
 
 public section
@@ -54,6 +107,41 @@ theorem finite_setOfPred_isRoot_iterate_derivative (p : R[X]) :
     fun k hk ↦ not_lt.1 fun h ↦ hk (iterate_derivative_eq_zero h)
   exact (hk.biUnion fun k hk ↦ finite_setOfPred_isRoot hk).subset
     fun z ⟨k, hk, hz⟩ ↦ mem_biUnion hk hz
+
+/-- If `p.derivative ≠ 0`, then at each root of `p` of multiplicity `m` the root multiplicity of
+`p.derivative` is at least `m - 1`, in any characteristic (so a simple root of `p` need not be a
+root of `p.derivative`); the distinct roots of `p.derivative` that are not roots of `p` come on
+top. Counted with multiplicity, `p.roots` together with those extra roots is therefore bounded
+by `p.derivative.roots` together with one copy of each distinct root of `p`. The hypothesis is
+needed: over `ZMod 2`, `X ^ 2` has roots `{0, 0}` and derivative `0`. -/
+theorem roots_add_roots_derivative_sdiff_roots_le_roots_derivative_add_roots_toFinset_of_ne_zero
+    [DecidableEq R] {p : R[X]} (hp : p.derivative ≠ 0) :
+    p.roots + (p.derivative.roots.toFinset \ p.roots.toFinset).val ≤
+      p.derivative.roots + p.roots.toFinset.val := by
+  refine Multiset.le_iff_count.2 fun x ↦ ?_
+  simp only [Multiset.count_add, Multiset.count_eq_of_nodup (Finset.nodup _), Finset.mem_val,
+    Finset.mem_sdiff, Multiset.mem_toFinset]
+  by_cases hx : x ∈ p.roots
+  · have := rootMultiplicity_sub_one_le_derivative_rootMultiplicity_of_ne_zero p x hp
+    simp only [hx, count_roots, ite_true, not_true_eq_false, and_false, ite_false]
+    omega
+  · simp only [hx, Multiset.count_eq_zero.2 hx, ite_false, not_false_eq_true, and_true,
+      zero_add, add_zero]
+    split_ifs with hx'
+    exacts [Multiset.count_pos.2 hx', Nat.zero_le _]
+
+/-- In characteristic zero, the bound of
+`roots_add_roots_derivative_sdiff_roots_le_roots_derivative_add_roots_toFinset_of_ne_zero` holds
+for every `p`: if `p.derivative = 0`, then `p` is constant and both sides are `0`. -/
+theorem roots_add_roots_derivative_sdiff_roots_le_roots_derivative_add_roots_toFinset
+    [CharZero R] [DecidableEq R] (p : R[X]) :
+    p.roots + (p.derivative.roots.toFinset \ p.roots.toFinset).val ≤
+      p.derivative.roots + p.roots.toFinset.val := by
+  rcases eq_or_ne p.derivative 0 with hp | hp
+  · rw [eq_C_of_derivative_eq_zero hp]
+    simp
+  · exact
+      roots_add_roots_derivative_sdiff_roots_le_roots_derivative_add_roots_toFinset_of_ne_zero hp
 
 end Polynomial
 
@@ -94,6 +182,55 @@ theorem _root_.Polynomial.iterate_derivative_comp_C_mul_X [CommSemiring R] (p : 
     (k : ℕ) :
     derivative^[k] (p.comp (C a * X)) = C (a ^ k) * (derivative^[k] p).comp (C a * X) := by
   simpa using p.iterate_derivative_comp_C_mul_X_add_C a 0 k
+
+/-- The `k`-th derivative of `p (a X + b)` at `x` is `a ^ k` times the `k`-th derivative of `p`
+at `a x + b`. -/
+theorem _root_.Polynomial.eval_iterate_derivative_comp_C_mul_X_add_C [CommSemiring R]
+    (p : R[X]) (a b x : R) (k : ℕ) :
+    (derivative^[k] (p.comp (C a * X + C b))).eval x =
+      a ^ k * (derivative^[k] p).eval (a * x + b) := by
+  simp only [iterate_derivative_comp_C_mul_X_add_C, eval_mul, eval_C, eval_comp, eval_add, eval_X]
+
+/-- The `k`-th derivative of `p (a X)` at `x` is `a ^ k` times the `k`-th derivative of `p` at
+`a x`. -/
+theorem _root_.Polynomial.eval_iterate_derivative_comp_C_mul_X [CommSemiring R] (p : R[X])
+    (a x : R) (k : ℕ) :
+    (derivative^[k] (p.comp (C a * X))).eval x = a ^ k * (derivative^[k] p).eval (a * x) := by
+  simpa using p.eval_iterate_derivative_comp_C_mul_X_add_C a 0 x k
+
+/-- The derivative of the cubic `a (X - e₁)(X - e₂)(X - e₃)` at its root `e₁` is
+`a (e₁ - e₂)(e₁ - e₃)`. -/
+theorem _root_.Polynomial.eval_derivative_C_mul_X_sub_C_mul_X_sub_C_mul_X_sub_C [CommRing R]
+    (a e₁ e₂ e₃ : R) :
+    (C a * (X - C e₁) * (X - C e₂) * (X - C e₃)).derivative.eval e₁ =
+      a * (e₁ - e₂) * (e₁ - e₃) := by
+  simp only [derivative_mul, derivative_C, derivative_sub, derivative_X, eval_add, eval_mul,
+    eval_sub, eval_C, eval_X, eval_one, eval_zero]
+  ring
+
+/-- At a unit root `u` of `p`, reflection at a degree bound `k + 1` changes its derivative at the
+reciprocal root by the factor `-u / u^k`, expressed without division. -/
+theorem _root_.Polynomial.eval_derivative_reflect_mul_pow [CommRing R] (p : R[X])
+    {k : ℕ} (hk : p.natDegree ≤ k + 1) (u : Rˣ) (hu : p.IsRoot (u : R)) :
+    (p.reflect (k + 1)).derivative.eval (↑u⁻¹ : R) * (u : R) ^ k =
+      -(u : R) * p.derivative.eval (u : R) := by
+  by_cases hp : p = 0
+  · simp [hp]
+  have := Nontrivial.of_polynomial_ne hp
+  obtain ⟨q, hq⟩ := dvd_iff_isRoot.mpr hu
+  have hqne : q ≠ 0 := right_ne_zero_of_mul (hq ▸ hp)
+  have hdeg : p.natDegree = 1 + q.natDegree := by
+    rw [hq, (monic_X_sub_C (u : R)).natDegree_mul' hqne, natDegree_X_sub_C]
+  have hqk : q.natDegree ≤ k := by omega
+  have hreflect : p.reflect (k + 1) = (1 - C (u : R) * X) * q.reflect k := by
+    rw [hq, Nat.add_comm k 1, reflect_mul _ _ (by simp) hqk]
+    simp [reflect_sub, reflect_C]
+  let : Invertible (u : R) := u.isUnit.invertible
+  have heval : (q.reflect k).eval (↑u⁻¹ : R) * (u : R) ^ k = q.eval (u : R) := by
+    simpa only [invOf_units, eval₂_id] using
+      eval₂_reflect_mul_pow (RingHom.id R) (u : R) k q hqk
+  rw [hreflect, hq]
+  simp [derivative_mul, mul_assoc, heval]
 
 /-- **Reciprocal-polynomial identity.** A polynomial `p` of degree at most `2 g` which is its own
 reflection at `2 g`, that is `X ^ (2 g) p (1 / X) = p (X)`, satisfies `p' (1) = g p (1)`. -/
@@ -198,3 +335,200 @@ theorem _root_.Polynomial.iterate_derivative_add_C_mul_eq_zero_iff (hδ : δ ≠
 end ShiftedDerivative
 
 end TauCeti
+
+namespace Polynomial
+
+/-- The quotient of `p` by `X - a` takes the value `p' (a)` at `a`, over any commutative ring.
+Note that `a` need not be a root of `p`. -/
+@[simp]
+theorem eval_divByMonic_X_sub_C_self {R : Type*} [CommRing R] (p : R[X]) (a : R) :
+    (p /ₘ (X - C a)).eval a = p.derivative.eval a := by
+  simpa using congrArg (eval a) (divByMonic_add_X_sub_C_mul_derivative_divByMonic_eq_derivative p a)
+
+/-- The coefficient of `p * q'` in degree `deg p + deg q - 1` is
+`leadingCoeff p · leadingCoeff q · deg q`, that is, `leadingCoeff p` times the coefficient of
+`q'` in degree `deg q - 1`. That coefficient of `q'` need not be its leading coefficient: it
+vanishes when the characteristic of `R` divides `deg q`, even if `q' ≠ 0`. If `q` is constant,
+both sides are `0`, as `q' = 0`; this includes `q = 0`. If `p = 0`, both sides are `0` too. -/
+theorem coeff_mul_derivative_natDegree_add_natDegree_sub_one {R : Type*} [Semiring R]
+    (p q : R[X]) :
+    (p * derivative q).coeff (p.natDegree + q.natDegree - 1) =
+      p.leadingCoeff * q.leadingCoeff * q.natDegree := by
+  rcases hq : q.natDegree with _ | n
+  · simp [derivative_of_natDegree_zero hq]
+  · rw [Nat.add_succ_sub_one, coeff_mul_add_eq_of_natDegree_le le_rfl
+      ((natDegree_derivative_le q).trans_eq (by omega)), coeff_derivative, leadingCoeff,
+      leadingCoeff, hq, Nat.cast_add_one, mul_assoc]
+
+/-- The `(deg q - 1)`-th coefficient of `q'` is `q.leadingCoeff * q.natDegree`. If `q` is
+constant (including `q = 0`), both sides are `0`. -/
+theorem coeff_derivative_natDegree_sub_one {R : Type*} [Semiring R] (q : R[X]) :
+    (derivative q).coeff (q.natDegree - 1) = q.leadingCoeff * q.natDegree := by
+  simpa using coeff_mul_derivative_natDegree_add_natDegree_sub_one 1 q
+
+/-- In positive characteristic `p`, every iterated ordinary derivative of order `k ≥ p` vanishes
+identically, since `p` divides `k !`. -/
+theorem iterate_derivative_eq_zero_of_charP {R : Type*} [Semiring R] {p : ℕ} [CharP R p]
+    (hp : 0 < p) {k : ℕ} (hk : p ≤ k) (f : R[X]) :
+    derivative^[k] f = 0 := by
+  rw [iterate_derivative_eq_factorial_smul_sum, ← Nat.cast_smul_eq_nsmul R,
+    Nat.cast_factorial_eq_zero_of_le hp (CharP.cast_eq_zero R p) hk, zero_smul]
+
+/-- Over a `ℚ≥0`-algebra every polynomial is a derivative: the monomial `a X ^ n` is the
+derivative of `(n + 1)⁻¹ a X ^ (n + 1)`. -/
+theorem derivative_surjective {R : Type*} [Semiring R] [Algebra ℚ≥0 R] :
+    Function.Surjective (derivative (R := R)) := by
+  intro p
+  induction p using Polynomial.induction_on' with
+  | add p q hp hq =>
+    obtain ⟨p', rfl⟩ := hp
+    obtain ⟨q', rfl⟩ := hq
+    exact ⟨p' + q', derivative_add⟩
+  | monomial n a =>
+    refine ⟨monomial (n + 1) (((n + 1 : ℚ≥0)⁻¹ • a)), ?_⟩
+    rw [derivative_monomial, smul_mul_assoc, ← nsmul_eq_mul']
+    simp [← Nat.cast_smul_eq_nsmul ℚ≥0, smul_smul]
+
+/-- In characteristic `p`, the monomial `X ^ (p - 1)` is not a derivative: the coefficient of
+`X ^ (p - 1)` in the derivative of `q` is `p` times a coefficient of `q`. -/
+theorem derivative_not_surjective_of_charP {R : Type*} [Semiring R] [Nontrivial R] (p : ℕ)
+    [CharP R p] [NeZero p] : ¬Function.Surjective (derivative (R := R)) := fun h ↦ by
+  obtain ⟨q, hq⟩ := h (X ^ (p - 1))
+  have := congrArg (fun r : R[X] ↦ r.coeff (p - 1)) hq
+  simp only [coeff_derivative, coeff_X_pow_self] at this
+  rw [← Nat.cast_add_one, Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr (NeZero.ne p)),
+    CharP.cast_eq_zero, mul_zero] at this
+  exact zero_ne_one this
+
+/-- Every iterated formal derivative of a polynomial with nonnegative coefficients also has
+nonnegative coefficients. -/
+theorem coeff_iterate_derivative_nonneg {R : Type*} [Semiring R] [PartialOrder R]
+    [IsOrderedRing R] {p : R[X]} (hp : ∀ d, 0 ≤ p.coeff d) (k d : ℕ) :
+    0 ≤ (derivative^[k] p).coeff d := by
+  rw [coeff_iterate_derivative]
+  exact nsmul_nonneg (hp (d + k)) _
+
+/-- Evaluating any iterated formal derivative of a polynomial with nonnegative coefficients at a
+nonnegative element yields a nonnegative value. -/
+theorem eval_iterate_derivative_nonneg {R : Type*} [Semiring R] [PartialOrder R]
+    [IsOrderedRing R] {p : R[X]} (hp : ∀ d, 0 ≤ p.coeff d) (k : ℕ) {x : R} (hx : 0 ≤ x) :
+    0 ≤ (derivative^[k] p).eval x :=
+  eval_nonneg_of_coeff_nonneg (coeff_iterate_derivative_nonneg hp k) hx
+
+/-- **The derivative of a power, without commutativity.**  Over any semiring, the derivative of
+`f ^ n` is the sum over the `n` positions of the factor that is differentiated. Over a commutative
+semiring this is `Polynomial.derivative_pow`. -/
+theorem derivative_pow_eq_sum {R : Type*} [Semiring R] (f : R[X]) (n : ℕ) :
+    derivative (f ^ n) = ∑ k ∈ Finset.range n, f ^ k * derivative f * f ^ (n - 1 - k) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ, derivative_mul, ih, Finset.sum_mul, Finset.sum_range_succ, Nat.add_sub_cancel,
+      Nat.sub_self, pow_zero, mul_one]
+    congr 1
+    refine Finset.sum_congr rfl fun k hk ↦ ?_
+    rw [mul_assoc, ← pow_succ, show n - 1 - k + 1 = n - k by grind]
+
+/-- **The Weyl relation** `d x = x d + 1` between the derivative and multiplication by `X`, as
+linear endomorphisms of `R[X]`. -/
+theorem derivative_mul_mulLeft_X {R : Type*} [CommSemiring R] :
+    (derivative : Module.End R R[X]) * LinearMap.mulLeft R X =
+      LinearMap.mulLeft R X * derivative + 1 := by
+  refine LinearMap.ext fun p ↦ ?_
+  simp [derivative_mul, add_comm]
+
+/-- **The power rule for a shifted variable, without commutativity.** Over any semiring, the
+derivative of `(X + c) ^ m` is `m • (X + c) ^ (m - 1)`: the derivative of `X + c` is `1`, so the
+`m` summands of `Polynomial.derivative_pow_eq_sum` agree. Over a commutative semiring this is
+`Polynomial.derivative_X_add_C_pow`. -/
+theorem derivative_X_add_C_pow_eq_nsmul {R : Type*} [Semiring R] (c : R) (m : ℕ) :
+    derivative ((X + C c) ^ m) = m • (X + C c) ^ (m - 1) := by
+  have hs : ∀ k ∈ Finset.range m,
+      (X + C c) ^ k * derivative (X + C c) * (X + C c) ^ (m - 1 - k) = (X + C c) ^ (m - 1) := by
+    intro k hk
+    have hk' : k + (m - 1 - k) = m - 1 := by have := Finset.mem_range.1 hk; omega
+    rw [derivative_X_add_C, mul_one, ← pow_add, hk']
+  rw [derivative_pow_eq_sum, Finset.sum_congr rfl hs, Finset.sum_const, Finset.card_range]
+
+/-- **Differentiating a shifted-power expansion.** The derivative of a combination of the products
+`(X + a) ^ (n + 1 - k) (X + b) ^ k`, `k ≤ n + 1`, is the combination of the products
+`(X + a) ^ (n - k) (X + b) ^ k`, `k ≤ n`, in which the coefficient of the `k`-th product is
+`(n - k + 1) f k + (k + 1) f (k + 1)`. The coefficients need not commute: each coefficient stays to
+the left of its product, and the factor `X + a` to the left of `X + b`. -/
+theorem derivative_sum_smul_X_add_C_pow_mul_X_add_C_pow {R : Type*} [Semiring R] (a b : R)
+    (f : ℕ → R) (n : ℕ) :
+    derivative (∑ k ∈ Finset.range (n + 2), f k • ((X + C a) ^ (n + 1 - k) * (X + C b) ^ k)) =
+      ∑ k ∈ Finset.range (n + 1), ((((n - k : ℕ) : R) + 1) * f k + ((k : R) + 1) * f (k + 1)) •
+        ((X + C a) ^ (n - k) * (X + C b) ^ k) := by
+  -- The product rule for two shifted powers.
+  have h (m k : ℕ) : derivative ((X + C a) ^ m * (X + C b) ^ k) =
+      m • ((X + C a) ^ (m - 1) * (X + C b) ^ k) + k • ((X + C a) ^ m * (X + C b) ^ (k - 1)) := by
+    rw [derivative_mul, derivative_X_add_C_pow_eq_nsmul, derivative_X_add_C_pow_eq_nsmul,
+      smul_mul_assoc, mul_smul_comm]
+  -- Natural numbers commute with the coefficients, so they can be moved in front of them.
+  have hc (m : ℕ) (c : R) (p : R[X]) : ((m : R) * c) • p = c • m • p := by
+    rw [mul_smul, Nat.cast_smul_eq_nsmul, smul_comm]
+  simp only [derivative_sum, derivative_smul, h, smul_add, Finset.sum_add_distrib]
+  -- The first sum loses its top term and the second its bottom term, both with coefficient `0`.
+  rw [Finset.sum_range_succ, Finset.sum_range_succ' (fun k =>
+    f k • k • ((X + C a) ^ (n + 1 - k) * (X + C b) ^ (k - 1)))]
+  simp only [Nat.sub_self, zero_smul, smul_zero, add_zero]
+  rw [← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun k hk => ?_
+  have hk' : k ≤ n := Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)
+  -- The exponent of `X + C a` in the `k`-th term of the first sum, as a successor.
+  have hexp : n + 1 - k = n - k + 1 := by omega
+  simp only [hexp, Nat.add_sub_add_right, Nat.add_sub_cancel, add_smul, ← Nat.cast_add_one, hc]
+
+/-- Over an additively cancellative semiring in which multiplication by each nonzero natural number
+is injective, such as `ℕ` or a `ℚ`-algebra, two polynomials with equal derivatives and equal
+values at one point `x` agree.
+
+Both hypotheses are needed: over `ℚ`, the polynomials `X - 1` and `0` agree at `1` but have
+different derivatives, while `1` and `0` have the same derivative but different values. So are
+the assumptions on `R`: over `ZMod 2`, the polynomials `X ^ 2` and `0` have the same derivative and
+agree at `0`; over `ℝ≥0∞`, which is not cancellative, `1 + X` and `2 + X` have the same derivative
+and the same value `∞` at `∞`. -/
+theorem eq_of_derivative_eq_of_eval_eq {R : Type*} [Semiring R] [IsCancelAdd R] [HasUniqueDiv R]
+    {p q : R[X]} (x : R) (hd : derivative p = derivative q) (he : p.eval x = q.eval x) :
+    p = q := by
+  -- Equal derivatives give equal coefficients in every positive degree.
+  have hdiv : p.divX = q.divX := by
+    ext n
+    have h := congrArg (fun r : R[X] => r.coeff n) hd
+    simp only [coeff_derivative, ← Nat.cast_succ, ← nsmul_eq_mul'] at h
+    rw [coeff_divX, coeff_divX]
+    exact HasUniqueDiv.nsmul_right_injective n.succ_ne_zero h
+  -- Both polynomials are `q.divX * X` plus a constant; the common part cancels from the two values
+  -- at `x`, so the constants agree.
+  have hp : p = q.divX * X + C (p.coeff 0) := by rw [← hdiv, divX_mul_X_add]
+  have hq : q = q.divX * X + C (q.coeff 0) := (divX_mul_X_add q).symm
+  have hc : p.coeff 0 = q.coeff 0 := add_left_cancel (a := (q.divX * X).eval x) <| by
+    simpa only [eval_add, eval_C] using
+      (congrArg (eval x) hp).symm.trans (he.trans (congrArg (eval x) hq))
+  rw [hp, hc, ← hq]
+
+section
+
+open scoped Nat
+
+/-- The constant coefficient of the `k`-th derivative of `X ^ m` is `m !` when `k = m` and `0`
+otherwise. -/
+theorem coeff_zero_iterate_derivative_X_pow {R : Type*} [Semiring R] (m k : ℕ) :
+    (derivative^[k] (X ^ m : R[X])).coeff 0 = if k = m then (m ! : R) else 0 := by
+  rw [coeff_iterate_derivative, zero_add, Nat.descFactorial_self, coeff_X_pow]
+  split_ifs with h <;> simp [h]
+
+end
+
+/-- Multiplying the derivative of a polynomial `p` by `X` multiplies its `k`-th coefficient by
+`k`. -/
+theorem coeff_X_mul_derivative {R : Type*} [Semiring R] (p : R[X]) (k : ℕ) :
+    (X * p.derivative).coeff k = (k : R) * p.coeff k := by
+  cases k with
+  | zero => simp
+  | succ m =>
+    simp only [coeff_X_mul, coeff_derivative, ← Nat.cast_add_one]
+    exact (Nat.cast_comm _ _).symm
+
+end Polynomial

@@ -7,26 +7,50 @@ module
 
 public import Mathlib.Order.CompleteLattice.Basic
 public import Mathlib.Algebra.Order.Ring.Int
+public import Mathlib.Data.Finset.Range
+
+import Mathlib.Data.Fin.Basic
 
 /-!
-# Suprema in complete lattices
+# Suprema and infima in complete lattices
 
-This file adds supremum identities for complete lattices that are not in Mathlib.
+This file adds supremum and infimum identities for complete lattices that are not in Mathlib.
 
 ## Main declarations
 
+* `TauCeti.iSup_comp_ne_top`: a supremum different from `⊤` stays different from `⊤` along any
+  reindexing, for instance along a subsequence.
+* `TauCeti.iSup_fin_succ`: a supremum over `Fin (n + 1)` splits into its first member and the
+  supremum of its tail.
 * `TauCeti.iSup_int_eq_sup_pos_mul_sup_zero_sup_pos_mul_neg`: for `c ≠ 0`, a supremum over
   the integers splits by the sign of `n * c` into the parts with `n * c` positive, `n = 0`, and
   `n * c` negative.
+* `TauCeti.iSup_mul_add_eq_iSup`: for `k ≠ 0`, a supremum over `ℕ` is the supremum of its `k`
+  subsequences along the residues modulo `k`.
 * `TauCeti.biSup_Iic_ite_tsub_eq_biSup_Icc`: reversing the indices up to `m` turns a supremum
   over `k ≤ m - n` into one over `i ∈ [n, m]`.
 * `TauCeti.biSup_Ici_eq_biSup_Icc`: a supremum over `i ≥ k` of a family vanishing above `m` is
   the supremum over `i ∈ [k, m]`.
+* `TauCeti.iInf_mem_range_succ_eq_iInf`: for a family with `S j₀ ≤ S j` for all `j ≥ j₀`, the
+  infimum of the first `j₀ + 1` members is the infimum of all members.
 -/
 
 public section
 
 namespace TauCeti
+
+/-- A supremum different from `⊤` stays different from `⊤` along any reindexing `g`, for instance
+along a subsequence. -/
+theorem iSup_comp_ne_top {ι ι' α : Type*} [CompleteLattice α] {f : ι' → α} (hf : ⨆ y, f y ≠ ⊤)
+    (g : ι → ι') : ⨆ x, f (g x) ≠ ⊤ :=
+  ne_top_of_le_ne_top hf (iSup_comp_le f g)
+
+/-- Splitting the supremum of a family indexed by `Fin (n + 1)` off its first member. -/
+theorem iSup_fin_succ {α : Type*} [CompleteLattice α] {n : ℕ}
+    (f : Fin (n + 1) → α) : (⨆ i, f i) = f 0 ⊔ ⨆ i : Fin n, f i.succ := by
+  apply eq_of_forall_ge_iff
+  intro a
+  simp only [iSup_le_iff, Fin.forall_fin_succ, sup_le_iff]
 
 /-- **Splitting a supremum over `ℤ` by the sign of `n * c`.** For `c ≠ 0`, the supremum of
 `f n` over all integers `n` is the join of the suprema over `0 < n * c` and over `0 < n * -c`
@@ -41,6 +65,15 @@ theorem iSup_int_eq_sup_pos_mul_sup_zero_sup_pos_mul_neg {α : Type*} [CompleteL
   · obtain rfl : n = 0 := (mul_eq_zero.mp h).resolve_right hc
     exact le_sup_of_le_left le_sup_right
   · exact le_sup_of_le_left (le_sup_of_le_left (le_iSup₂_of_le n h le_rfl))
+
+/-- A supremum over `ℕ` is the supremum, over the residues `r` modulo `k ≠ 0`, of its subsequences
+`n ↦ f (k * n + r)`. -/
+theorem iSup_mul_add_eq_iSup {α : Type*} [CompleteLattice α] {k : ℕ} (hk : k ≠ 0) (f : ℕ → α) :
+    ⨆ (r : Fin k) (n : ℕ), f (k * n + r) = ⨆ n, f n := by
+  refine le_antisymm (iSup₂_le fun r n ↦ le_iSup f _) (iSup_le fun n ↦ ?_)
+  -- `n = k * (n / k) + n % k`, with `n % k < k`.
+  exact le_iSup₂_of_le (⟨n % k, Nat.mod_lt n (Nat.pos_of_ne_zero hk)⟩ : Fin k) (n / k)
+    (by rw [Fin.val_mk, Nat.div_add_mod])
 
 /-- **Reversing the indices up to `m`.** For `n ≤ m`, the supremum over `k ≤ m - n` of the family
 `k ↦ f (m - k)`, extended by `⊥` beyond `m`, is the supremum of `f` over `[n, m]`. -/
@@ -65,5 +98,14 @@ theorem biSup_Ici_eq_biSup_Icc {ι α : Type*} [LinearOrder ι] [CompleteLattice
   · exact le_biSup f ⟨hi, him⟩
   · rw [hf i him]
     exact bot_le
+
+/-- If `S j₀ ≤ S j` for all `j ≥ j₀`, then the infimum of the first `j₀ + 1` members of the family
+`S` is the infimum of all members. -/
+theorem iInf_mem_range_succ_eq_iInf {α : Type*} [CompleteLattice α] (S : ℕ → α) (j₀ : ℕ)
+    (hS : ∀ j, j₀ ≤ j → S j₀ ≤ S j) : ⨅ j ∈ Finset.range (j₀ + 1), S j = ⨅ j, S j := by
+  refine le_antisymm (le_iInf fun j ↦ ?_) (le_iInf₂ fun j _ ↦ iInf_le S j)
+  rcases le_total j j₀ with h | h
+  · exact iInf₂_le j (Finset.mem_range.2 (by omega))
+  · exact (iInf₂_le j₀ (Finset.mem_range.2 (by omega))).trans (hS j h)
 
 end TauCeti

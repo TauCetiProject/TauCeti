@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Order.Filter.Extr
 public import TauCeti.Combinatorics.Network.Augmentation
 
 /-!
@@ -36,9 +35,6 @@ starts from it.
 
 ## Main definitions
 
-* `TauCeti.BoundedFlow.IsMaximum` and `TauCeti.BoundedFlow.IsMinimum`: bounded `s`–`t`
-  assignments of largest and smallest value, exchanged by terminal swap.
-* `TauCeti.Flow.IsMaximum`: an ordinary `s`–`t` flow of largest value.
 * `TauCeti.Flow.AugmentsTo`: one augmentation step, along an augmenting walk by its bottleneck.
 
 ## Main results
@@ -56,7 +52,7 @@ starts from it.
 
 * L. R. Ford, D. R. Fulkerson, *Maximal flow through a network*, Canadian J. Math. 8 (1956).
 * A. Schrijver, *Combinatorial Optimization: Polyhedra and Efficiency*, Springer, 2003,
-  Theorem 10.1 and Corollary 10.1a.
+  Theorem 10.2, Corollary 10.2a and the proof of Theorem 10.3.
 -/
 
 public section
@@ -73,78 +69,9 @@ variable [Fintype V] [∀ v w, Fintype (Q v w)] [AddCommGroup K]
 
 namespace BoundedFlow
 
-section Preorder
-
-variable [Preorder K] {lo hi : Assignment Q K} {s t : V}
-
-/-- A bounded `s`–`t` assignment is *maximum* when it maximizes the value among all bounded
-`s`–`t` assignments for the same bounds. -/
-def IsMaximum (f : BoundedFlow lo hi s t) : Prop :=
-  IsMaxOn val Set.univ f
-
-theorem isMaximum_iff {f : BoundedFlow lo hi s t} :
-    f.IsMaximum ↔ ∀ g : BoundedFlow lo hi s t, g.val ≤ f.val :=
-  isMaxOn_univ_iff
-
-/-- When the terminals coincide, every bounded assignment is maximum. -/
-theorem isMaximum_of_eq (hst : s = t) (f : BoundedFlow lo hi s t) : f.IsMaximum :=
-  isMaximum_iff.2 fun g ↦ (val_eq_zero_of_eq hst g).trans_le (val_eq_zero_of_eq hst f).ge
-
-/-- A bounded terminal assignment is minimum when no other feasible assignment has smaller
-terminal value. No sign condition is imposed on that value. -/
-def IsMinimum (f : BoundedFlow lo hi s t) : Prop :=
-  IsMinOn val Set.univ f
-
-theorem isMinimum_iff {f : BoundedFlow lo hi s t} :
-    f.IsMinimum ↔ ∀ g : BoundedFlow lo hi s t, f.val ≤ g.val :=
-  isMinOn_univ_iff
-
-/-- When the terminals coincide, every bounded assignment is minimum. -/
-theorem isMinimum_of_eq (hst : s = t) (f : BoundedFlow lo hi s t) : f.IsMinimum :=
-  isMinimum_iff.2 fun g ↦ (val_eq_zero_of_eq hst f).trans_le (val_eq_zero_of_eq hst g).ge
-
-end Preorder
-
-/-- All minimum bounded terminal assignments have the same value. -/
-theorem IsMinimum.val_eq [PartialOrder K] {lo hi : Assignment Q K} {s t : V}
-    {f g : BoundedFlow lo hi s t} (hf : f.IsMinimum) (hg : g.IsMinimum) : f.val = g.val :=
-  le_antisymm (isMinimum_iff.1 hf g) (isMinimum_iff.1 hg f)
-
-/-- All maximum bounded `s`–`t` assignments have the same value. -/
-theorem IsMaximum.val_eq [PartialOrder K] {lo hi : Assignment Q K} {s t : V}
-    {f g : BoundedFlow lo hi s t} (hf : f.IsMaximum) (hg : g.IsMaximum) : f.val = g.val :=
-  le_antisymm (isMaximum_iff.1 hg f) (isMaximum_iff.1 hf g)
-
 section PartialOrder
 
 variable [PartialOrder K] [IsOrderedAddMonoid K] {lo hi : Assignment Q K} {s t : V}
-
-/-- Exchanging the terminals exchanges minimum and maximum assignments. -/
-@[simp]
-theorem isMaximum_swap (f : BoundedFlow lo hi s t) : f.swap.IsMaximum ↔ f.IsMinimum := by
-  rw [isMaximum_iff, isMinimum_iff]
-  constructor
-  · intro h g
-    simpa using h g.swap
-  · intro h g
-    simpa using neg_le_neg (h g.swap)
-
-/-- Exchanging the terminals exchanges maximum and minimum assignments. -/
-@[simp]
-theorem isMinimum_swap (f : BoundedFlow lo hi s t) : f.swap.IsMinimum ↔ f.IsMaximum := by
-  rw [← isMaximum_swap, swap_swap]
-
-/-- A bounded terminal assignment attaining a lower cut bound is minimum. -/
-theorem isMinimum_of_val_eq_neg_cutBound_compl [DecidableEq V]
-    (f : BoundedFlow lo hi s t) {S : Finset V} (hs : s ∈ S) (ht : t ∉ S)
-    (h : f.val = -cutBound lo hi Sᶜ) : f.IsMinimum :=
-  isMinimum_iff.2 fun g ↦ h ▸ g.neg_cutBound_compl_le_val hs ht
-
-/-- A bounded `s`–`t` assignment whose value equals the cut bound of a vertex set containing `s`
-but not `t` is maximum. -/
-theorem isMaximum_of_val_eq_cutBound [DecidableEq V] (f : BoundedFlow lo hi s t) {S : Finset V}
-    (hs : s ∈ S) (ht : t ∉ S) (h : f.val = cutBound lo hi S) : f.IsMaximum :=
-  isMaximum_iff.2 fun g ↦ h ▸ g.val_le_cutBound hs ht
 
 open Classical in
 /-- If a bounded `s`–`t` assignment has no augmenting walk, then its value equals the cut bound of
@@ -214,13 +141,14 @@ theorem IsMaximum.exists_val_eq_cutBound [DecidableEq V] (hst : s ≠ t)
     ∃ S : Finset V, s ∈ S ∧ t ∉ S ∧ f.val = cutBound lo hi S :=
   ((f.tfae_isMaximum hst).out 1 3).1 hf
 
-/-- A bounded terminal assignment is minimum exactly when its residual network has no positive
-path from the sink to the source. -/
+/-- A bounded assignment between distinct terminals is minimum exactly when its residual network
+has no positive path from the sink to the source. -/
 theorem isMinimum_iff_not_positiveReachable (hst : s ≠ t) (f : BoundedFlow lo hi s t) :
     f.IsMinimum ↔ ¬PositiveReachable (residualCapacity lo hi f.toFun) t s := by
   rw [← isMaximum_swap, isMaximum_iff_not_positiveReachable hst.symm, swap_toFun]
 
-/-- A minimum bounded terminal assignment attains a lower cut bound. -/
+/-- The value of a minimum bounded `s`–`t` assignment between distinct terminals equals minus the
+cut bound of the complement of some vertex set containing `s` but not `t`. -/
 theorem IsMinimum.exists_val_eq_neg_cutBound_compl [DecidableEq V] (hst : s ≠ t)
     {f : BoundedFlow lo hi s t} (hf : f.IsMinimum) :
     ∃ S : Finset V, s ∈ S ∧ t ∉ S ∧ f.val = -cutBound lo hi Sᶜ := by
@@ -232,36 +160,62 @@ end LinearOrder
 
 end BoundedFlow
 
+namespace BoundedFlow
+
+section LinearOrder
+
+variable [LinearOrder K] [IsOrderedAddMonoid K] {lo hi : Assignment Q K} {s t : V}
+
+/-- Augmenting a bounded assignment gives a maximum assignment exactly when the residual flow is
+maximum. -/
+@[simp]
+theorem isMaximum_augment_iff (f : BoundedFlow lo hi s t)
+    (r : Flow (residualCapacity lo hi f.toFun) s t) :
+    (f.augment r).IsMaximum ↔ r.IsMaximum := by
+  rw [isMaximum_iff, Flow.isMaximum_iff]
+  constructor
+  · intro h q
+    have hq := h (f.augment q)
+    simpa only [val_augment, add_le_add_iff_left] using hq
+  · intro hr g
+    by_cases hgf : g.val ≤ f.val
+    · rw [val_augment]
+      exact hgf.trans (le_add_of_nonneg_right r.val_nonneg)
+    · have hfg : f.val ≤ g.val := le_of_not_ge hgf
+      obtain ⟨q, hq⟩ := f.exists_update_eq g
+      have hqval : f.val + q.val = g.val := by
+        rw [← val_update, hq]
+      have hqnonneg : 0 ≤ q.val := by
+        rw [← add_le_add_iff_left f.val, add_zero, hqval]
+        exact hfg
+      let q' : Flow (residualCapacity lo hi f.toFun) s t := ⟨q, by
+        rw [← BoundedFlow.val_def]
+        exact hqnonneg⟩
+      rw [← hqval, val_augment, add_le_add_iff_left]
+      simpa [q'] using hr q'
+
+/-- Diminishing a bounded assignment gives a minimum assignment exactly when the reverse residual
+flow is maximum. -/
+@[simp]
+theorem isMinimum_diminish_iff (f : BoundedFlow lo hi s t)
+    (r : Flow (residualCapacity lo hi f.toFun) t s) :
+    (f.diminish r).IsMinimum ↔ r.IsMaximum := by
+  rw [← isMaximum_swap]
+  let r' : Flow (residualCapacity lo hi f.swap.toFun) t s :=
+    r.congr (by rw [swap_toFun]) rfl rfl
+  have h : (f.diminish r).swap = f.swap.augment r' := by
+    apply BoundedFlow.ext
+    simp [r']
+  rw [h, isMaximum_augment_iff]
+  simp [r']
+
+end LinearOrder
+
+end BoundedFlow
+
 /-! ### Ordinary flows -/
 
 namespace Flow
-
-section Preorder
-
-variable [Preorder K] {cap : Assignment Q K} {s t : V}
-
-/-- An ordinary `s`–`t` flow is *maximum* when it maximizes the value among all ordinary `s`–`t`
-flows for the same capacities. -/
-def IsMaximum (f : Flow cap s t) : Prop :=
-  IsMaxOn (fun g : Flow cap s t ↦ g.val) Set.univ f
-
-theorem isMaximum_iff {f : Flow cap s t} : f.IsMaximum ↔ ∀ g : Flow cap s t, g.val ≤ f.val :=
-  isMaxOn_univ_iff
-
-end Preorder
-
-/-- An ordinary flow is maximum among ordinary flows exactly when it is maximum among all bounded
-assignments with zero lower bounds: a bounded assignment of larger value has positive value, so it
-is itself an ordinary flow. -/
-@[simp]
-theorem isMaximum_toBoundedFlow [LinearOrder K] {cap : Assignment Q K} {s t : V}
-    (f : Flow cap s t) : f.toBoundedFlow.IsMaximum ↔ f.IsMaximum := by
-  rw [BoundedFlow.isMaximum_iff, isMaximum_iff]
-  refine ⟨fun hf g ↦ hf g.toBoundedFlow, fun hf g ↦ le_of_not_gt fun hg ↦ ?_⟩
-  have hg₀ : 0 ≤ excessAt g.toFun t := by
-    rw [← BoundedFlow.val_def]
-    exact f.val_nonneg.trans hg.le
-  exact (hf ⟨g, hg₀⟩).not_gt hg
 
 section LinearOrder
 
@@ -299,6 +253,8 @@ def AugmentsTo (f g : Flow cap s t) : Prop :=
     (∀ a ∈ p.arrows, 0 < residualCapacity 0 cap f.toFun a.2.2) ∧
       f.augmentBottleneck p hp hne = g
 
+/-- `g` arises from `f` by augmenting by the bottleneck along an augmenting walk that traverses at
+least one arrow and no arrow twice. -/
 theorem augmentsTo_iff {f g : Flow cap s t} :
     f.AugmentsTo g ↔ ∃ (p : ArrowWalk (ResidualHom Q) s t) (hp : p.arrows.Nodup)
       (hne : p.arrows ≠ []), (∀ a ∈ p.arrows, 0 < residualCapacity 0 cap f.toFun a.2.2) ∧

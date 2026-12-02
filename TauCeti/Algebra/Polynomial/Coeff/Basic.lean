@@ -8,30 +8,97 @@ module
 public import Mathlib.Algebra.Polynomial.Degree.Operations
 
 /-!
-# Coefficients of shifted polynomials with a degree bound
+# Coefficients of polynomials with a degree bound
 
 Multiplication by `X ^ l` shifts a polynomial's coefficients by `l`. When its degree is
 bounded by `n`, the shifted coefficients vanish outside the window from `l` to `l + n`.
 This identity identifies bounded coefficient rows with coefficients of shifted polynomials.
+Such a polynomial is determined by its coefficients indexed by `Fin (n + 1)`:
+`Polynomial.eq_of_natDegree_le_of_coeff_fin_eq`.
+
+If `p` has smaller degree than `q`, then the largest degree at which the coefficients of `p` and
+`q` differ is the degree of `q`, where `p` has coefficient `0`.
+`Polynomial.exists_coeff_iff_of_degree_lt` records this in the form in which it decides a
+lexicographic comparison of coefficient sequences, starting from the top degree.
+
+Over an ordered semiring, products of polynomials with nonnegative coefficients retain
+nonnegative coefficients (`Polynomial.coeff_mul_nonneg`), and multiplying on the right by a
+polynomial with nonnegative coefficients and constant term at least `1` does not decrease any
+coefficient (`Polynomial.coeff_le_coeff_mul`).
+
+For a bivariate polynomial `P : R[X][X]`, every coefficient `(P.coeff j).coeff i` is either zero
+or lies in the finite union `P.support.biUnion fun j ↦ (P.coeff j).coeffs`
+(`Polynomial.coeff_eq_zero_or_mem_biUnion_coeffs`).
 -/
 
 public section
 
-namespace TauCeti
-
-open Polynomial
+namespace Polynomial
 
 /-- The coefficients of `X ^ l * p` vanish outside the window from `l` to `l + n`
 when `p.natDegree ≤ n`. -/
-theorem _root_.Polynomial.coeff_X_pow_mul_of_natDegree_le {R : Type*} [Semiring R]
+theorem coeff_X_pow_mul_of_natDegree_le {R : Type*} [Semiring R]
     {p : R[X]} {n : ℕ} (hp : p.natDegree ≤ n) (l d : ℕ) :
     (X ^ l * p).coeff d = if l ≤ d ∧ d ≤ l + n then p.coeff (d - l) else 0 := by
-  rw [coeff_X_pow_mul']
-  by_cases h : l ≤ d
-  · by_cases h' : d ≤ l + n
-    · simp [h, h']
-    · have hz : p.coeff (d - l) = 0 := coeff_eq_zero_of_natDegree_lt (by omega)
-      simp [h, h', hz]
-  · simp [h]
+  grind [coeff_X_pow_mul', coeff_eq_zero_of_natDegree_lt]
 
-end TauCeti
+/-- Two polynomials of degree at most `n` are equal once their coefficients agree at every
+index `i : Fin (n + 1)`. -/
+theorem eq_of_natDegree_le_of_coeff_fin_eq {R : Type*} [Semiring R] {p q : R[X]} {n : ℕ}
+    (hp : p.natDegree ≤ n) (hq : q.natDegree ≤ n) (h : ∀ i : Fin (n + 1), p.coeff i = q.coeff i) :
+    p = q :=
+  (ext_iff_natDegree_le hp hq).2 fun k hk => h ⟨k, Nat.lt_succ_of_le hk⟩
+
+/-- If `p` has smaller degree than `q`, then the largest degree at which `p` and `q` differ is the
+degree of `q`, where `p` has coefficient `0`. So for an irreflexive relation `r`, there is a
+degree `i` above which `p` and `q` agree and with `r (p.coeff i) (q.coeff i)` exactly when
+`r 0 q.leadingCoeff`. -/
+theorem exists_coeff_iff_of_degree_lt {R : Type*} [Semiring R] {r : R → R → Prop}
+    (hr : ∀ a, ¬ r a a) {p q : R[X]} (h : p.degree < q.degree) :
+    (∃ i, (∀ j, i < j → p.coeff j = q.coeff j) ∧ r (p.coeff i) (q.coeff i)) ↔
+      r 0 q.leadingCoeff := by
+  have hp := coeff_natDegree_eq_zero_of_degree_lt h
+  have hpq (j : ℕ) (hj : q.natDegree < j) : p.coeff j = q.coeff j := by
+    rw [coeff_eq_zero_of_natDegree_lt hj, coeff_eq_zero_of_degree_lt
+      (h.trans_le (degree_le_natDegree.trans (by exact_mod_cast hj.le)))]
+  refine ⟨fun ⟨i, hi, hpqi⟩ ↦ ?_, fun hq ↦ ⟨_, hpq, by rwa [hp, coeff_natDegree]⟩⟩
+  rcases lt_trichotomy i q.natDegree with hlt | rfl | hgt
+  · -- Otherwise `p` and `q` agree at the degree of `q`, where `p` vanishes and `q` does not.
+    exact absurd (by rw [← coeff_natDegree, ← hi _ hlt, hp])
+      (leadingCoeff_ne_zero.2 (ne_zero_of_degree_gt h))
+  · rwa [hp, coeff_natDegree] at hpqi
+  · rw [hpq i hgt] at hpqi
+    exact absurd hpqi (hr _)
+
+/-- The product of two polynomials with nonnegative coefficients has nonnegative coefficients. -/
+theorem coeff_mul_nonneg {R : Type*} [Semiring R] [PartialOrder R] [IsOrderedRing R]
+    {p q : R[X]} (hp : ∀ d, 0 ≤ p.coeff d) (hq : ∀ d, 0 ≤ q.coeff d) (d : ℕ) :
+    0 ≤ (p * q).coeff d := by
+  rw [coeff_mul]
+  exact Finset.sum_nonneg fun _ _ ↦ mul_nonneg (hp _) (hq _)
+
+/-- Multiplying a polynomial with nonnegative coefficients on the right by a polynomial with
+nonnegative coefficients and constant term at least `1` does not decrease any coefficient. -/
+theorem coeff_le_coeff_mul {R : Type*} [Semiring R] [PartialOrder R] [IsOrderedRing R]
+    {p q : R[X]} (hp : ∀ d, 0 ≤ p.coeff d) (hq : ∀ d, 0 ≤ q.coeff d) (hq0 : 1 ≤ q.coeff 0)
+    (d : ℕ) : p.coeff d ≤ (p * q).coeff d := by
+  rw [coeff_mul]
+  calc p.coeff d ≤ p.coeff d * q.coeff 0 := le_mul_of_one_le_right (hp d) hq0
+    _ ≤ ∑ x ∈ Finset.antidiagonal d, p.coeff x.1 * q.coeff x.2 :=
+      Finset.single_le_sum (f := fun x : ℕ × ℕ ↦ p.coeff x.1 * q.coeff x.2)
+        (a := (d, 0)) (fun x _ ↦ mul_nonneg (hp x.1) (hq x.2))
+        (Finset.mem_antidiagonal.mpr (add_zero d))
+
+/-- Every coefficient `(P.coeff j).coeff i` of a bivariate polynomial `P : R[X][X]` is either `0`
+or belongs to the finite set `P.support.biUnion fun j ↦ (P.coeff j).coeffs`. -/
+theorem coeff_eq_zero_or_mem_biUnion_coeffs {R : Type*} [Semiring R] [DecidableEq R]
+    (P : R[X][X]) (j i : ℕ) :
+    (P.coeff j).coeff i = 0 ∨
+      (P.coeff j).coeff i ∈ P.support.biUnion fun j ↦ (P.coeff j).coeffs := by
+  by_cases hj : j ∈ P.support
+  · by_cases hi : (P.coeff j).coeff i = 0
+    · exact Or.inl hi
+    · exact Or.inr (Finset.mem_biUnion.mpr ⟨j, hj, Polynomial.coeff_mem_coeffs hi⟩)
+  · simp [Polynomial.notMem_support_iff.mp hj]
+
+end Polynomial

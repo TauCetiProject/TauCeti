@@ -54,6 +54,8 @@ projections `Spin → SO → O`.
 
 * `OrthogonalCompactOpens.mem_range_finiteAdelicSpecialOrthogonalToOrthogonal_iff`: the image of
   adelic `SO` in adelic `O` is cut out by the determinant at every prime.
+* `OrthogonalCompactOpens.finiteAdelicSpecialOrthogonalToOrthogonal_mem_integralSubgroup_iff`: an
+  element of adelic `SO` is everywhere integral exactly when its image in adelic `O` is.
 * `OrthogonalCompactOpens.mem_ker_finiteAdelicSpinToSpecialOrthogonal_iff`: the kernel of adelic
   `Spin → SO` is the componentwise `±1`.
 * `OrthogonalCompactOpens.restrictedProductCongrRight_finiteAdelicSpinToSpecialOrthogonal` and
@@ -183,6 +185,16 @@ theorem finiteAdelicSpecialOrthogonalToOrthogonal_injective :
   rw [← finiteAdelicSpecialOrthogonalToOrthogonal_apply,
     ← finiteAdelicSpecialOrthogonalToOrthogonal_apply, h]
 
+/-- An element of `SO(V)(𝔸_f)` is everywhere integral exactly when its image in `O(V)(𝔸_f)` is,
+since the special orthogonal reference subgroups are the preimages of the orthogonal ones. Not a
+`simp` lemma: `simp` proves it componentwise from `mem_integralSubgroup`. -/
+theorem finiteAdelicSpecialOrthogonalToOrthogonal_mem_integralSubgroup_iff
+    (x : U.finiteAdelicSpecialOrthogonal) :
+    U.finiteAdelicSpecialOrthogonalToOrthogonal x ∈ integralSubgroup U.orthogonal ↔
+      x ∈ integralSubgroup U.specialOrthogonal := by
+  simp only [mem_integralSubgroup, finiteAdelicSpecialOrthogonalToOrthogonal_apply,
+    mem_specialOrthogonal_iff]
+
 /-- A finite adelic isometry comes from the finite adelic special orthogonal group exactly when
 each of its components has determinant one. The derived reference subgroups make this exact:
 a proper local isometry in `U.orthogonal p` lies in `U.specialOrthogonal p`. -/
@@ -198,16 +210,16 @@ theorem mem_range_finiteAdelicSpecialOrthogonalToOrthogonal_iff (x : U.finiteAde
     simp_rw [← range_specialOrthogonalToOrthogonal, MonoidHom.mem_range] at hx
     choose y hy using hx
     refine ⟨⟨y, ?_⟩, ?_⟩
-    · filter_upwards [x.2] with p hp
+    · filter_upwards [x.property] with p hp
       rw [SetLike.mem_coe, mem_specialOrthogonal_iff, hy p]
       exact hp
     · ext p : 1
       exact (U.finiteAdelicSpecialOrthogonalToOrthogonal_apply _ p).trans (hy p)
 
-/-- For a nondegenerate form on a nonzero space, a finite adelic Spin element projects to the
+/-- For a nondegenerate form, a finite adelic Spin element projects to the
 identity of `SO(V)(𝔸_f)` exactly when each of its components is `1` or `-1` in the local Clifford
 algebra. -/
-theorem mem_ker_finiteAdelicSpinToSpecialOrthogonal_iff [FiniteDimensional ℚ V] [Nontrivial V]
+theorem mem_ker_finiteAdelicSpinToSpecialOrthogonal_iff [FiniteDimensional ℚ V]
     (hQ : Q.Nondegenerate)
     (x : U.finiteAdelicSpin) :
     x ∈ U.finiteAdelicSpinToSpecialOrthogonal.ker ↔
@@ -216,12 +228,19 @@ theorem mem_ker_finiteAdelicSpinToSpecialOrthogonal_iff [FiniteDimensional ℚ V
           ((x p : spinGroup (Q.baseChange ℚ_[p])) : CliffordAlgebra (Q.baseChange ℚ_[p])) = -1 := by
   rw [MonoidHom.mem_ker, RestrictedProduct.ext_iff]
   refine forall_congr' fun p ↦ ?_
+  rw [finiteAdelicSpinToSpecialOrthogonal_apply, RestrictedProduct.one_apply,
+    ← MonoidHom.mem_ker]
+  rcases subsingleton_or_nontrivial V with hV | hV
+  · have : Subsingleton (ℚ_[p] ⊗[ℚ] V) := inferInstance
+    have hx : x p = 1 :=
+      (CliffordAlgebra.spinToSpecialOrthogonal_bijective_of_subsingleton
+        (Q.baseChange ℚ_[p])).injective (Subsingleton.elim _ _)
+    simp only [hx, OneMemClass.coe_one, true_or, iff_true]
+    exact Subsingleton.elim _ _
   have : Nontrivial (ℚ_[p] ⊗[ℚ] V) := Module.nontrivial_of_finrank_pos <| by
     rw [Module.finrank_baseChange]
     exact Module.finrank_pos
   have hQp : (Q.baseChange ℚ_[p]).Nondegenerate := _root_.QuadraticForm.Nondegenerate.baseChange hQ
-  rw [finiteAdelicSpinToSpecialOrthogonal_apply, RestrictedProduct.one_apply,
-    ← MonoidHom.mem_ker]
   refine (CliffordAlgebra.mem_ker_spinToSpecialOrthogonal_iff _ hQp _).trans ?_
   constructor
   · rintro (hx | hx)

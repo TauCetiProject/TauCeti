@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Contraction
+public import Mathlib.LinearAlgebra.DirectSum.TensorProduct
 public import Mathlib.LinearAlgebra.TensorProduct.Prod
 public import Mathlib.RepresentationTheory.Character
+public import TauCeti.RepresentationTheory.Character.Twist
 import Mathlib.RingTheory.Flat.Basic
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Subrepresentation
@@ -28,7 +30,7 @@ restriction of their external tensor product along the diagonal `G → G × G`
 
 This file provides the construction with its functoriality in intertwining maps and equivalences,
 the comparisons of the external tensor product with the swap of the two factors, with
-reassociation, with the trivial line, with duals and with binary direct sums, and two facts on
+reassociation, with the trivial line, with duals and with direct sums, and two facts on
 which the classification of the irreducible representations of a product of groups rests:
 
 * the character of `ρ.externalTensor σ` at `(g, h)` is `χ_ρ(g) * χ_σ(h)`;
@@ -45,14 +47,17 @@ representation of a finite group.
   external tensor product of intertwining maps and of equivalences.
 * `Representation.externalTensorComm`, `Representation.externalTensorAssoc`,
   `Representation.externalTensorRid`, `Representation.externalTensorLid`,
-  `Representation.externalTensorDual`, `Representation.externalTensorProdLeft` and
-  `Representation.externalTensorProdRight`: the comparison equivalences.
+  `Representation.externalTensorDual`, `Representation.externalTensorProdLeft`,
+  `Representation.externalTensorProdRight` and `Representation.externalTensorDirectSum`: the
+  comparison equivalences.
 
 ## Main results
 
 * `Representation.externalTensor_apply_tmul`: `(g, h)` acts on `v ⊗ w` by `ρ g v ⊗ σ h w`.
 * `Representation.externalTensor_comp_diag`: along the diagonal, the external tensor product
   restricts to the internal one.
+* `Representation.externalTensor_charTwist`: twisting the two factors by linear characters twists
+  the external tensor product by their product.
 * `Representation.char_externalTensor`: the character is `χ_ρ(g) * χ_σ(h)`.
 * `Representation.isIrreducible_externalTensor`: over an algebraically closed field, the external
   tensor product of a finite-dimensional irreducible representation and an irreducible
@@ -117,6 +122,16 @@ theorem externalTensor_comp_inr :
     (ρ.externalTensor σ).comp (MonoidHom.inr G H) = (trivial k H V).tprod σ := by
   ext h : 1
   exact TensorProduct.ext' fun _ _ ↦ by simp
+
+/-- **Twisting the two factors twists the external tensor product**: the external tensor product
+of `charTwist χ ρ` and `charTwist ψ σ` is the twist of `ρ.externalTensor σ` by the character
+`(g, h) ↦ χ g * ψ h` of `G × H`. -/
+theorem externalTensor_charTwist (χ : G →* kˣ) (ψ : H →* kˣ) :
+    (charTwist χ ρ).externalTensor (charTwist ψ σ) =
+      charTwist (χ.comp (MonoidHom.fst G H) * ψ.comp (MonoidHom.snd G H)) (ρ.externalTensor σ) := by
+  ext p : 1
+  exact TensorProduct.ext' fun v w ↦ by
+    simp [TensorProduct.smul_tmul', mul_smul, TensorProduct.tmul_smul, smul_comm (χ p.1 : k)]
 
 /-! ### Functoriality -/
 
@@ -302,6 +317,38 @@ theorem externalTensorProdRight_tmul (v : V) (y : W × W') :
 theorem externalTensorProdRight_symm_tmul (v : V) (w : W) (w' : W') :
     (ρ.externalTensorProdRight σ σ').symm (v ⊗ₜ w, v ⊗ₜ w') = v ⊗ₜ (w, w') :=
   _root_.TensorProduct.prodRight_symm_tmul k k V W W' v w w'
+
+section DirectSum
+
+variable {ι κ : Type*} [DecidableEq ι] [DecidableEq κ]
+  {V : ι → Type*} [∀ i, AddCommMonoid (V i)] [∀ i, Module k (V i)]
+  {W : κ → Type*} [∀ j, AddCommMonoid (W j)] [∀ j, Module k (W j)]
+  (ρ : ∀ i, Representation k G (V i)) (σ : ∀ j, Representation k H (W j))
+
+/-- **Direct sums on both sides.** The external tensor product of two direct sums is the direct
+sum, over pairs of indices, of the external tensor products of the summands, through
+`TensorProduct.directSum`. -/
+noncomputable def externalTensorDirectSum :
+    Equiv ((directSum ρ).externalTensor (directSum σ))
+      (directSum fun p : ι × κ ↦ (ρ p.1).externalTensor (σ p.2)) :=
+  .mk (_root_.TensorProduct.directSum k k V W) fun _ ↦ by
+    ext i x j y
+    simp [directSum_apply]
+
+@[simp]
+theorem externalTensorDirectSum_lof_tmul_lof (i : ι) (x : V i) (j : κ) (y : W j) :
+    externalTensorDirectSum ρ σ (DirectSum.lof k ι V i x ⊗ₜ DirectSum.lof k κ W j y) =
+      DirectSum.lof k (ι × κ) (fun p ↦ V p.1 ⊗[k] W p.2) (i, j) (x ⊗ₜ y) :=
+  _root_.TensorProduct.directSum_lof_tmul_lof k k i x j y
+
+@[simp]
+theorem externalTensorDirectSum_symm_lof_tmul (i : ι) (x : V i) (j : κ) (y : W j) :
+    (externalTensorDirectSum ρ σ).symm
+        (DirectSum.lof k (ι × κ) (fun p ↦ V p.1 ⊗[k] W p.2) (i, j) (x ⊗ₜ y)) =
+      DirectSum.lof k ι V i x ⊗ₜ DirectSum.lof k κ W j y :=
+  _root_.TensorProduct.directSum_symm_lof_tmul k k i x j y
+
+end DirectSum
 
 end Monoid
 

@@ -39,17 +39,23 @@ for the bilinear map `L_n` sending `(a, B)` to the multilinear map `m ↦ L a (B
 
 For a compactly supported `C^N` factor,
 `HasCompactSupport.iteratedFDeriv_convolution_right` computes the `n`-th derivative for `n ≤ N`
-on that factor, without a domination assumption.
+on that factor, without a domination assumption. When the other factor is integrable and the
+compactly supported factor is `C¹`, the `L¹`–`L∞` pairing bounds the derivative of the convolution
+by `‖L‖ * (∫ ‖f‖) * ⨆ ‖D g‖` (or symmetrically with the factors swapped), making the convolution
+globally Lipschitz without any boundedness assumption on the integrable factor or local finiteness
+of the measure.
 
 For a compactly supported `C¹` factor `g`, the file also records the directional form
 `∂ᵥ (f ⋆ g) = f ⋆ ∂ᵥ g` of Mathlib's rule `HasCompactSupport.hasFDerivAt_convolution_right`, in
-which the derivative is a convolution with values in `F` rather than in a space of linear maps.
+which the derivative is a convolution with values in `F` rather than in a space of linear maps, and
+its counterpart `∂ᵥ (f ⋆ g) = ∂ᵥ f ⋆ g` for a compactly supported `C¹` kernel `f`.
 
 For mollification by a nonnegative compactly supported kernel `ρ` of integral `1`, the file
 records two bounds that need no regularity of the mollified function `u`. One-sided bounds on the
 forward differences of `u` in a direction pass to the directional derivative of `ρ ⋆ u`: this is
 how a nonsmooth subsolution of a Hamilton–Jacobi inequality, such as a Hopf–Lax function, becomes
-a smooth one. And a bounded `u` has a mollification with bounded derivative.
+a smooth one. And a bounded `u` has a mollification with bounded derivatives of every order the
+kernel allows, hence Lipschitz.
 
 ## Main declarations
 
@@ -62,13 +68,27 @@ a smooth one. And a bounded `u` has a mollification with bounded derivative.
 * `MeasureTheory.iteratedFDeriv_convolution_left_of_dominated`: `D^n (f ⋆ g) = D^n f ⋆ g`.
 * `HasCompactSupport.iteratedFDeriv_convolution_right`: `D^n (f ⋆ g) = f ⋆ D^n g` for
   compactly supported `C^N` `g` and `n ≤ N`.
+* `HasCompactSupport.norm_fderiv_convolution_right_le_of_integrable`,
+  `HasCompactSupport.norm_fderiv_convolution_left_le_of_integrable`: derivative norm bound for the
+  convolution of an integrable function and a compactly supported `C¹` factor.
+* `HasCompactSupport.lipschitzWith_convolution_right_of_integrable`,
+  `HasCompactSupport.lipschitzWith_convolution_left_of_integrable`: corresponding global Lipschitz
+  bounds.
 * `HasCompactSupport.fderiv_convolution_right_apply`: for `g` compactly supported, the
   directional derivative `∂ᵥ (f ⋆ g) = f ⋆ ∂ᵥ g`.
+* `HasCompactSupport.fderiv_convolution_left_apply`: for `f` compactly supported, the
+  directional derivative falls on the kernel, `∂ᵥ (f ⋆ g) = ∂ᵥ f ⋆ g`.
+* `HasCompactSupport.fderiv_fderiv_convolution_right_apply`: the same for two directional
+  derivatives, `∂ᵥ ∂ᵥ' (f ⋆ g) = f ⋆ ∂ᵥ ∂ᵥ' g`.
 * `HasCompactSupport.fderiv_convolution_left_apply_le`: mollifying by a nonnegative kernel of
   integral `1` turns a one-sided bound `u (y + s • d) ≤ u y + s * c` on forward differences into
   the bound `∂_d (ρ ⋆ u) ≤ c` on the directional derivative.
 * `HasCompactSupport.norm_fderiv_convolution_left_le`: the mollification of a function bounded by
   `M` has derivative bounded by `M * ∫ ‖Dρ‖`.
+* `HasCompactSupport.norm_iteratedFDeriv_convolution_left_le`: its `n`-th derivative is bounded by
+  `M * ∫ ‖Dⁿρ‖`.
+* `HasCompactSupport.lipschitzWith_convolution_left`: so it is Lipschitz with constant
+  `M * ∫ ‖Dρ‖`.
 -/
 
 public section
@@ -190,6 +210,57 @@ theorem _root_.HasCompactSupport.iteratedFDeriv_convolution_right (hcg : HasComp
     hg.iteratedFDeriv_right (by rw [add_comm]; exact_mod_cast hn)
   exact (hcg.iteratedFDeriv n).hasFDerivAt_convolution_right _ hf hgn x
 
+/-- **Derivative bound for convolution of an integrable function with a compactly supported `C¹`
+kernel.** If `f` is integrable and `g` is `C¹` with compact support, then
+`‖fderiv 𝕜 (f ⋆[L, μ] g) x‖ ≤ ‖L‖ * (∫ y, ‖f y‖ ∂μ) * ⨆ y, ‖fderiv 𝕜 g y‖`. -/
+theorem _root_.HasCompactSupport.norm_fderiv_convolution_right_le_of_integrable
+    (hcg : HasCompactSupport g) (hf : Integrable f μ) (hg : ContDiff 𝕜 1 g) (x : G) :
+    ‖fderiv 𝕜 (f ⋆[L, μ] g) x‖ ≤ ‖L‖ * (∫ y, ‖f y‖ ∂μ) * ⨆ y, ‖fderiv 𝕜 g y‖ := by
+  have hbdd : BddAbove (range fun y ↦ ‖fderiv 𝕜 g y‖) :=
+    (hg.continuous_fderiv one_ne_zero).norm.bddAbove_range_of_hasCompactSupport (hcg.fderiv 𝕜).norm
+  rw [(hcg.hasFDerivAt_convolution_right L hf.locallyIntegrable hg x).fderiv, convolution_def]
+  refine (norm_integral_le_of_norm_le
+    ((hf.norm.const_mul ‖L‖).mul_const (⨆ y, ‖fderiv 𝕜 g y‖))
+    (Eventually.of_forall fun y ↦ ?_)).trans_eq ?_
+  · calc ‖(L.precompR G) (f y) (fderiv 𝕜 g (x - y))‖
+        ≤ ‖L (f y)‖ * ‖fderiv 𝕜 g (x - y)‖ := opNorm_comp_le _ _
+      _ ≤ (‖L‖ * ‖f y‖) * ⨆ z, ‖fderiv 𝕜 g z‖ :=
+          mul_le_mul (L.le_opNorm _) (le_ciSup hbdd _) (norm_nonneg _) (by positivity)
+  · rw [integral_mul_const, integral_const_mul]
+
+/-- **Lipschitz bound for convolution of an integrable function with a compactly supported `C¹`
+kernel.** If `f` is integrable and `g` is `C¹` with compact support, then `f ⋆[L, μ] g` is
+globally Lipschitz with constant `‖L‖ * (∫ y, ‖f y‖ ∂μ) * ⨆ y, ‖fderiv 𝕜 g y‖`. -/
+theorem _root_.HasCompactSupport.lipschitzWith_convolution_right_of_integrable
+    (hcg : HasCompactSupport g) (hf : Integrable f μ) (hg : ContDiff 𝕜 1 g) :
+    LipschitzWith (‖L‖ * (∫ y, ‖f y‖ ∂μ) * ⨆ y, ‖fderiv 𝕜 g y‖).toNNReal (f ⋆[L, μ] g) := by
+  refine lipschitzWith_of_nnNorm_fderiv_le
+    ((hcg.contDiff_convolution_right L hf.locallyIntegrable hg).differentiable one_ne_zero)
+    fun x ↦ ?_
+  rw [← NNReal.coe_le_coe, coe_nnNorm]
+  exact (hcg.norm_fderiv_convolution_right_le_of_integrable L hf hg x).trans
+    (Real.le_coe_toNNReal _)
+
+/-- **Derivative bound for convolution of a compactly supported `C¹` kernel with an integrable
+function.** Symmetric counterpart of
+`HasCompactSupport.norm_fderiv_convolution_right_le_of_integrable`. -/
+theorem _root_.HasCompactSupport.norm_fderiv_convolution_left_le_of_integrable [μ.IsNegInvariant]
+    (hcf : HasCompactSupport f) (hf : ContDiff 𝕜 1 f) (hg : Integrable g μ) (x : G) :
+    ‖fderiv 𝕜 (f ⋆[L, μ] g) x‖ ≤ ‖L‖ * (⨆ y, ‖fderiv 𝕜 f y‖) * ∫ y, ‖g y‖ ∂μ := by
+  rw [← convolution_flip]
+  simpa only [opNorm_flip, mul_right_comm] using
+    hcf.norm_fderiv_convolution_right_le_of_integrable L.flip hg hf x
+
+/-- **Lipschitz bound for convolution of a compactly supported `C¹` kernel with an integrable
+function.** Symmetric counterpart of
+`HasCompactSupport.lipschitzWith_convolution_right_of_integrable`. -/
+theorem _root_.HasCompactSupport.lipschitzWith_convolution_left_of_integrable [μ.IsNegInvariant]
+    (hcf : HasCompactSupport f) (hf : ContDiff 𝕜 1 f) (hg : Integrable g μ) :
+    LipschitzWith (‖L‖ * (⨆ y, ‖fderiv 𝕜 f y‖) * ∫ y, ‖g y‖ ∂μ).toNNReal (f ⋆[L, μ] g) := by
+  rw [← convolution_flip]
+  simpa only [opNorm_flip, mul_right_comm] using
+    hcf.lipschitzWith_convolution_right_of_integrable L.flip hg hf
+
 end RCLike
 
 variable [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -295,6 +366,30 @@ theorem _root_.HasCompactSupport.fderiv_convolution_right_apply (hcg : HasCompac
   rw [(hcg.hasFDerivAt_convolution_right L hf hg x).fderiv,
     convolution_precompR_apply L hf (hcg.fderiv (𝕜 := ℝ)) (hg.continuous_fderiv one_ne_zero) x v]
 
+/-- **Directional derivatives of a convolution, on the kernel.** If `f` is `C¹` with compact
+support and `g` is locally integrable, then the derivative of `f ⋆ g` in a direction `v` is the
+convolution of the derivative of `f` in the direction `v` with `g`. -/
+theorem _root_.HasCompactSupport.fderiv_convolution_left_apply [μ.IsNegInvariant]
+    (hcf : HasCompactSupport f) (hf : ContDiff ℝ 1 f) (hg : LocallyIntegrable g μ) (x v : G) :
+    fderiv ℝ (f ⋆[L, μ] g) x v = ((fun y => fderiv ℝ f y v) ⋆[L, μ] g) x := by
+  rw [← convolution_flip, hcf.fderiv_convolution_right_apply L.flip hg hf, convolution_flip]
+
+/-- **Iterated directional derivatives of a convolution fall on the compactly supported
+factor.** If `f` is locally integrable and `g` is `C²` with compact support, then the derivative
+in the direction `v` of the derivative of `f ⋆ g` in the direction `w` is the convolution of `f`
+with the corresponding second derivative of `g`. -/
+theorem _root_.HasCompactSupport.fderiv_fderiv_convolution_right_apply (hcg : HasCompactSupport g)
+    (hf : LocallyIntegrable f μ) (hg : ContDiff ℝ 2 g) (x v w : G) :
+    fderiv ℝ (fun y => fderiv ℝ (f ⋆[L, μ] g) y w) x v =
+      (f ⋆[L, μ] fun y => fderiv ℝ (fun z => fderiv ℝ g z w) y v) x := by
+  have hfw : ContDiff ℝ 1 fun y => fderiv ℝ g y w :=
+    (hg.fderiv_right (m := 1) (by norm_num)).clm_apply contDiff_const
+  have hcw : HasCompactSupport fun y => fderiv ℝ g y w :=
+    (hcg.fderiv (𝕜 := ℝ)).comp_left (g := fun A : G →L[ℝ] E' => A w) (zero_apply w)
+  have h₁ : (fun y => fderiv ℝ (f ⋆[L, μ] g) y w) = f ⋆[L, μ] fun y => fderiv ℝ g y w :=
+    funext fun y => hcg.fderiv_convolution_right_apply L hf (hg.of_le (by norm_num)) y w
+  rw [h₁, hcw.fderiv_convolution_right_apply L hf hfw x v]
+
 section Mollifier
 
 variable [μ.IsNegInvariant] {ρ : G → ℝ}
@@ -331,6 +426,7 @@ theorem _root_.HasCompactSupport.fderiv_convolution_left_apply_le (hρc : HasCom
   rw [smul_eq_mul, inv_mul_le_iff₀ hs0]
   linarith
 
+omit [SFinite μ] in
 /-- The mollification `ρ ⋆ u` of a function bounded by `M`, by a `C¹` compactly supported kernel
 `ρ`, has derivative bounded by `M * ∫ ‖Dρ‖`, uniformly in the point. -/
 theorem _root_.HasCompactSupport.norm_fderiv_convolution_left_le [IsFiniteMeasureOnCompacts μ]
@@ -338,6 +434,8 @@ theorem _root_.HasCompactSupport.norm_fderiv_convolution_left_le [IsFiniteMeasur
     (huM : ∀ y, ‖u y‖ ≤ M) (x : G) :
     ‖fderiv ℝ (ρ ⋆[lsmul ℝ ℝ, μ] u) x‖ ≤ M * ∫ y, ‖fderiv ℝ ρ y‖ ∂μ := by
   have hM : 0 ≤ M := (norm_nonneg _).trans (huM 0)
+  obtain rfl | hfd := hρc.eq_zero_or_finiteDimensional ℝ hρ.continuous
+  · simp [zero_convolution]
   refine opNorm_le_bound _ (mul_nonneg hM (integral_nonneg fun y ↦ norm_nonneg _)) fun d ↦ ?_
   have hgi : Integrable (fun y ↦ ‖fderiv ℝ ρ y‖) μ :=
     (hρ.continuous_fderiv one_ne_zero).norm.integrable_of_hasCompactSupport (hρc.fderiv ℝ).norm
@@ -350,6 +448,40 @@ theorem _root_.HasCompactSupport.norm_fderiv_convolution_left_le [IsFiniteMeasur
       _ = ‖fderiv ℝ ρ (x - y)‖ * (M * ‖d‖) := by ring
   · rw [integral_mul_const, integral_sub_left_eq_self (fun y ↦ ‖fderiv ℝ ρ y‖) μ x]
     ring
+
+/-- The mollification `ρ ⋆ u` of a function bounded by `M`, by a `C^N` compactly supported kernel
+`ρ`, has `n`-th derivative bounded by `M * ∫ ‖Dⁿρ‖` for every `n ≤ N`, uniformly in the point. -/
+theorem _root_.HasCompactSupport.norm_iteratedFDeriv_convolution_left_le
+    [IsFiniteMeasureOnCompacts μ] (hρc : HasCompactSupport ρ) (hρ : ContDiff ℝ N ρ) {n : ℕ}
+    (hn : n ≤ N) {u : G → E'} (hu : LocallyIntegrable u μ) (huM : ∀ y, ‖u y‖ ≤ M) (x : G) :
+    ‖iteratedFDeriv ℝ n (ρ ⋆[lsmul ℝ ℝ, μ] u) x‖ ≤
+      M * ∫ y, ‖iteratedFDeriv ℝ n ρ y‖ ∂μ := by
+  have hgi : Integrable (fun y ↦ ‖iteratedFDeriv ℝ n ρ y‖) μ :=
+    (hρ.continuous_iteratedFDeriv (by exact_mod_cast hn)).norm.integrable_of_hasCompactSupport
+      (hρc.iteratedFDeriv n).norm
+  rw [← convolution_flip, hρc.iteratedFDeriv_convolution_right _ hu hρ hn, convolution_def]
+  refine (norm_integral_le_of_norm_le ((hgi.comp_sub_left x).mul_const M)
+    (Eventually.of_forall fun y ↦ ?_)).trans_eq ?_
+  · calc _ ≤ ‖u y‖ * ‖iteratedFDeriv ℝ n ρ (x - y)‖ :=
+          (norm_compContinuousMultilinearMap_le _ _).trans_eq (by simp)
+      _ ≤ ‖iteratedFDeriv ℝ n ρ (x - y)‖ * M := by
+          rw [mul_comm]
+          gcongr
+          exact huM y
+  · rw [integral_mul_const, integral_sub_left_eq_self (fun y ↦ ‖iteratedFDeriv ℝ n ρ y‖) μ x,
+      mul_comm]
+
+omit [SFinite μ] in
+/-- The mollification `ρ ⋆ u` of a function bounded by `M`, by a `C¹` compactly supported kernel
+`ρ`, is Lipschitz with constant `M * ∫ ‖Dρ‖`. -/
+theorem _root_.HasCompactSupport.lipschitzWith_convolution_left [IsFiniteMeasureOnCompacts μ]
+    (hρc : HasCompactSupport ρ) (hρ : ContDiff ℝ 1 ρ) {u : G → E'} (hu : LocallyIntegrable u μ)
+    (huM : ∀ y, ‖u y‖ ≤ M) :
+    LipschitzWith (M * ∫ y, ‖fderiv ℝ ρ y‖ ∂μ).toNNReal (ρ ⋆[lsmul ℝ ℝ, μ] u) := by
+  refine lipschitzWith_of_nnNorm_fderiv_le
+    ((hρc.contDiff_convolution_left (lsmul ℝ ℝ) hρ hu).differentiable one_ne_zero) fun x ↦ ?_
+  rw [← NNReal.coe_le_coe, coe_nnNorm]
+  exact (hρc.norm_fderiv_convolution_left_le hρ hu huM x).trans (Real.le_coe_toNNReal _)
 
 end Mollifier
 

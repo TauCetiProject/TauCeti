@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Kernel
+public import TauCeti.RingTheory.Grassmannian.EvalIdeal
 public import TauCeti.RingTheory.Grassmannian.HopfIdeal
 
 /-!
@@ -37,6 +40,14 @@ the description of the base change of `N` as the kernel of `Module.Grassmannian.
 ideal inside `B ⊗[A] (A ⊗[R] H)`; here the ambient algebra is `B ⊗[R] H`, where the Grassmannian
 functor places the base change of `N`, and `H` need not be commutative.
 
+When `H` is commutative, the evaluation ideal `N.evalIdeal x` at an `A`-point `x` of `Spec H`
+vanishes exactly when the base change `a ⊗ h ↦ a * x h` of `x`, an `A`-point of the `A`-Hopf
+algebra `A ⊗[R] H`, kills the Hopf ideal `N.hopfIdeal hN`, that is, lies in the subgroup of points
+it cuts out (`Module.Grassmannian.evalIdeal_eq_bot_iff_mem_quotientPointsSubgroup`). So the
+`A`-points `x` of `Spec H` with `N.evalIdeal x = ⊥` contain the identity and are stable under the
+convolution product and the antipode. These are the point-level group axioms of the universal
+subgroup over the Hopf-ideal locus.
+
 ## Main definitions
 
 * `Module.Grassmannian.hopfIdeal N hN`: a point `N` of the Hopf-ideal locus as a two-sided Hopf
@@ -53,6 +64,12 @@ functor places the base change of `N`, and `H` need not be commutative.
   `A`-submodule `N`.
 * `Module.Grassmannian.rankAtStalk_quotient_hopfIdeal`: the quotient Hopf algebra has constant rank
   `k` over `A`.
+* `Module.Grassmannian.evalIdeal_eq_bot_iff_mem_quotientPointsSubgroup`: for commutative `H`,
+  `N.evalIdeal x` vanishes exactly when the base change of `x` lies in the subgroup of points cut
+  out by `N.hopfIdeal hN`.
+* `Module.Grassmannian.evalIdeal_counit_eq_bot`, `Module.Grassmannian.evalIdeal_convMul_eq_bot` and
+  `Module.Grassmannian.evalIdeal_comp_antipode_eq_bot`: on the Hopf-ideal locus, the points at
+  which `N.evalIdeal` vanishes form a subgroup.
 
 ## References
 
@@ -157,21 +174,21 @@ noncomputable def hopfIdealLocusEquiv :
       {I : TauCeti.HopfIdeal A (A ⊗[R] H) //
         Module.Finite A ((A ⊗[R] H) ⧸ I.toIdeal) ∧ Module.Projective A ((A ⊗[R] H) ⧸ I.toIdeal) ∧
           ∀ p, rankAtStalk (R := A) ((A ⊗[R] H) ⧸ I.toIdeal) p = k} where
-  toFun N := ⟨TauCeti.HopfIdeal.ofIsHopfIdeal A (N.1.hopfIdeal N.2), by
+  toFun N := ⟨TauCeti.HopfIdeal.ofIsHopfIdeal A (N.val.hopfIdeal N.property), by
     rw [TauCeti.HopfIdeal.ofIsHopfIdeal_toIdeal]
-    exact ⟨inferInstance, inferInstance, rankAtStalk_quotient_hopfIdeal N.1 N.2⟩⟩
+    exact ⟨inferInstance, inferInstance, rankAtStalk_quotient_hopfIdeal N.val N.property⟩⟩
   invFun I :=
-    have := I.2.1
-    have := I.2.2.1
-    ⟨{ toSubmodule := I.1.toIdeal.restrictScalars A
+    have := I.property.1
+    have := I.property.2.1
+    ⟨{ toSubmodule := I.val.toIdeal.restrictScalars A
        finite_quotient :=
-         Module.Finite.equiv (Submodule.Quotient.restrictScalarsEquiv A I.1.toIdeal).symm
+         Module.Finite.equiv (Submodule.Quotient.restrictScalarsEquiv A I.val.toIdeal).symm
        projective_quotient :=
-         Module.Projective.of_equiv (Submodule.Quotient.restrictScalarsEquiv A I.1.toIdeal).symm
+         Module.Projective.of_equiv (Submodule.Quotient.restrictScalarsEquiv A I.val.toIdeal).symm
        rankAtStalk_eq p := by
-         rw [rankAtStalk_eq_of_equiv (Submodule.Quotient.restrictScalarsEquiv A I.1.toIdeal)]
-         exact I.2.2.2 p },
-      (hopfIdealLocus_eq_bot_iff _).2 ⟨I.1.toIdeal, rfl, inferInstance, inferInstance⟩⟩
+         rw [rankAtStalk_eq_of_equiv (Submodule.Quotient.restrictScalarsEquiv A I.val.toIdeal)]
+         exact I.property.2.2 p },
+      (hopfIdealLocus_eq_bot_iff _).2 ⟨I.val.toIdeal, rfl, inferInstance, inferInstance⟩⟩
   left_inv N := Subtype.ext <| Grassmannian.ext <| by
     dsimp only
     rw [TauCeti.HopfIdeal.ofIsHopfIdeal_toIdeal, restrictScalars_hopfIdeal]
@@ -182,7 +199,7 @@ noncomputable def hopfIdealLocusEquiv :
 /-- `hopfIdealLocusEquiv` sends a point `N` of the Hopf-ideal locus to `N.hopfIdeal hN`. -/
 @[simp]
 theorem hopfIdealLocusEquiv_apply_coe (N : {N : G(k, A ⊗[R] H; A) // N.hopfIdealLocus = ⊥}) :
-    (hopfIdealLocusEquiv N).1 = TauCeti.HopfIdeal.ofIsHopfIdeal A (N.1.hopfIdeal N.2) :=
+    (hopfIdealLocusEquiv N).val = TauCeti.HopfIdeal.ofIsHopfIdeal A (N.val.hopfIdeal N.property) :=
   (rfl)
 
 /-- `hopfIdealLocusEquiv.symm` sends a Hopf ideal to its underlying `A`-submodule. -/
@@ -191,7 +208,7 @@ theorem hopfIdealLocusEquiv_symm_apply_toSubmodule
     (I : {I : TauCeti.HopfIdeal A (A ⊗[R] H) //
       Module.Finite A ((A ⊗[R] H) ⧸ I.toIdeal) ∧ Module.Projective A ((A ⊗[R] H) ⧸ I.toIdeal) ∧
         ∀ p, rankAtStalk (R := A) ((A ⊗[R] H) ⧸ I.toIdeal) p = k}) :
-    (hopfIdealLocusEquiv.symm I).1.toSubmodule = I.1.toIdeal.restrictScalars A := by
+    (hopfIdealLocusEquiv.symm I).val.toSubmodule = I.val.toIdeal.restrictScalars A := by
   rfl
 
 end HopfIdealLocusEquiv
@@ -300,5 +317,55 @@ theorem quotHopfIdealMapBialgEquiv_symm_tmul_mk (b : B) (x : A ⊗[R] H) :
   simp [smul_tmul']
 
 end BaseChange
+
+end Module.Grassmannian
+
+namespace Module.Grassmannian
+
+open WithConv Algebra.TensorProduct
+
+variable {R : Type u} [CommRing R] {H : Type v} [CommRing H] [HopfAlgebra R H] {k : ℕ}
+  {A : Type w} [CommRing A] [Algebra R A] (N : G(k, A ⊗[R] H; A)) (hN : N.hopfIdealLocus = ⊥)
+
+/-- On the Hopf-ideal locus, `N.evalIdeal x` vanishes exactly when the base change
+`a ⊗ h ↦ a * x h` of the point `x` to the `A`-Hopf algebra `A ⊗[R] H`
+(`TauCeti.AlgHom.baseChangePointsMulEquiv`) lies in the subgroup of points cut out by the Hopf
+ideal `N.hopfIdeal hN`. -/
+theorem evalIdeal_eq_bot_iff_mem_quotientPointsSubgroup (x : H →ₐ[R] A) :
+    N.evalIdeal x = ⊥ ↔ TauCeti.AlgHom.baseChangePointsMulEquiv (K := A) (toConv x) ∈
+      TauCeti.CommHopfAlgCat.quotientPointsSubgroup (CommHopfAlgCat.of A (A ⊗[R] H))
+        (TauCeti.HopfIdeal.ofIsHopfIdeal A (N.hopfIdeal hN)) (CommAlgCat.of A A) := by
+  have h : ((TauCeti.AlgHom.baseChangePointsMulEquiv (K := A) (R := A)
+      (toConv x)).ofConv.restrictScalars R : A ⊗[R] H →ₐ[R] A) = productMap (AlgHom.id R A) x :=
+    Algebra.TensorProduct.ext' fun a h ↦ by simp [productMap_apply_tmul]
+  rw [evalIdeal_eq_bot_iff, TauCeti.CommHopfAlgCat.mem_quotientPointsSubgroup_iff, ← h]
+  simp
+
+include hN
+
+/-- On the Hopf-ideal locus, `N.evalIdeal` vanishes at the identity point
+`h ↦ algebraMap R A (ε h)` of `Spec H`. -/
+theorem evalIdeal_counit_eq_bot :
+    N.evalIdeal ((Algebra.ofId R A).comp (Bialgebra.counitAlgHom R H)) = ⊥ := by
+  rw [evalIdeal_eq_bot_iff_mem_quotientPointsSubgroup N hN, ← AlgHom.convOne_def, map_one]
+  exact Subgroup.one_mem _
+
+/-- On the Hopf-ideal locus, the points of `Spec H` at which `N.evalIdeal` vanishes are stable
+under the convolution product. -/
+theorem evalIdeal_convMul_eq_bot {x y : H →ₐ[R] A} (hx : N.evalIdeal x = ⊥)
+    (hy : N.evalIdeal y = ⊥) : N.evalIdeal (toConv x * toConv y).ofConv = ⊥ := by
+  rw [evalIdeal_eq_bot_iff_mem_quotientPointsSubgroup N hN] at hx hy ⊢
+  rw [toConv_ofConv, map_mul]
+  exact Subgroup.mul_mem _ hx hy
+
+/-- On the Hopf-ideal locus, the points of `Spec H` at which `N.evalIdeal` vanishes are stable
+under the antipode. -/
+theorem evalIdeal_comp_antipode_eq_bot {x : H →ₐ[R] A} (hx : N.evalIdeal x = ⊥) :
+    N.evalIdeal (x.comp (HopfAlgebra.antipodeAlgHom R H)) = ⊥ := by
+  have h : toConv (x.comp (HopfAlgebra.antipodeAlgHom R H)) = (toConv x)⁻¹ :=
+    ofConv_injective (AlgHom.ext fun h ↦ by simp)
+  rw [evalIdeal_eq_bot_iff_mem_quotientPointsSubgroup N hN] at hx ⊢
+  rw [h, map_inv]
+  exact Subgroup.inv_mem _ hx
 
 end Module.Grassmannian

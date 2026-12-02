@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Projective
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjAct
+public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Projective
 
 /-!
 # Scalar multiples of determinant-one matrices and `SL` versus `GL` conjugacy
@@ -38,6 +39,9 @@ type, including the empty and the one-element ones.
   `Matrix.GeneralLinearGroup.orbit_conjAct_specialLinearGroup_eq`: when units have roots of degree
   the matrix size, and over an algebraically closed field, the `SL(n, K)`- and
   `GL(n, K)`-conjugacy classes of a matrix agree.
+* `Matrix.ProjectiveSpecialLinearGroup.bijective_toPGL_subgroupComap_of_roots`: when units have
+  roots of degree the matrix size, the inclusion `PSL(n, K) → PGL(n, K)` identifies the preimage
+  of a subgroup of `PGL(n, K)` with that subgroup.
 -/
 
 public section
@@ -90,10 +94,7 @@ theorem exists_toGL_mul_scalar_eq (g : GL ι K) :
   obtain ⟨s, hs⟩ := (ProjectiveSpecialLinearGroup.isoPSLOfAlgClosed
     (n := ι) (F := K)).symm.surjective (ProjGenLinGroup.mk g)
   have hs' : ProjectiveSpecialLinearGroup.toPGL s = ProjGenLinGroup.mk g := by
-    -- Both branches of Mathlib's equivalence invert the same inclusion into PGL.
-    simp only [ProjectiveSpecialLinearGroup.isoPSLOfAlgClosed,
-      ProjectiveSpecialLinearGroup.isoPSLOfAlgClosedOfNonempty] at hs
-    split_ifs at hs <;> exact hs
+    simpa using hs
   induction s using QuotientGroup.induction_on with
   | H s =>
     obtain ⟨z, hz⟩ := ProjGenLinGroup.mk_eq_mk_iff.mp hs'
@@ -114,3 +115,17 @@ theorem orbit_conjAct_specialLinearGroup_eq (X : Matrix ι ι K) :
     (by rw [← hsz, map_mul, SpecialLinearGroup.coeToGL_det, one_mul]) X
 
 end Matrix.GeneralLinearGroup
+
+namespace Matrix.ProjectiveSpecialLinearGroup
+
+variable {ι K : Type*} [Fintype ι] [DecidableEq ι] [CommRing K]
+
+/-- If every unit has a root of degree equal to the matrix size, the inclusion
+`PSL(n, K) → PGL(n, K)` identifies the preimage of a subgroup of `PGL(n, K)` with that subgroup. -/
+theorem bijective_toPGL_subgroupComap_of_roots
+    (hK : ∀ r : Kˣ, ∃ z : Kˣ, z ^ Fintype.card ι = r) (H : Subgroup (ProjGenLinGroup ι K)) :
+    Function.Bijective ((toPGL (n := ι) (R := K)).subgroupComap H) :=
+  ⟨MonoidHom.subgroupComap_injective _ _ toPGL_injective,
+    MonoidHom.subgroupComap_surjective _ _ (toPGL_surj_of_roots hK)⟩
+
+end Matrix.ProjectiveSpecialLinearGroup

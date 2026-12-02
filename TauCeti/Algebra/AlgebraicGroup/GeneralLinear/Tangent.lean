@@ -606,6 +606,49 @@ theorem derivationComp_tangentCoefficientLieEquiv
   rw [tangentBaseChangeLieEquiv_symm_derivationComp, LieEquiv.symm_apply_apply,
     LieEquiv.symm_apply_apply]
 
+/-- **The cotangent-dual comparison is geometric base change**: across the canonical coordinate
+base-change isomorphism, `cotangentDualBaseChangeEquiv` is the comparison of Lie algebras
+`Derivation.cotangentDualBaseChangeEquiv` of the coordinate Hopf algebra. -/
+theorem dualCotangentMap_coordinateHopfAlgebraBaseChangeIso_inv_cotangentDualBaseChangeEquiv
+    (z : K ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R (coordinateHopfAlgebra R n))) :
+    Derivation.dualCotangentMap (coordinateHopfAlgebraBaseChangeIso R K n).inv.hom
+        (Derivation.cotangentDualBaseChangeEquiv R K (coordinateHopfAlgebra R n) z) =
+      cotangentDualBaseChangeEquiv R K n z :=
+  Derivation.dualCotangentMap_eq_of_derivationComp_cotangentLinearEquiv _ _
+    (by rw [← _root_.CommHopfAlgCat.hom_comp, CategoryTheory.Iso.inv_hom_id,
+      CommHopfAlgCat.hom_id_eq_bialgHom_id])
+    (by rw [cotangentLinearEquiv_cotangentDualBaseChangeEquiv,
+      derivationComp_tangentCoefficientLieEquiv,
+      Derivation.cotangentLinearEquiv_cotangentDualBaseChangeEquiv])
+
+/-- The differential of a transported matrix-valued morphism is computed by restricting its
+source tangent vector to the original coordinate algebra. This transports matrix differential
+calculations through arbitrary scalar extension, without a flatness assumption. -/
+theorem tangentMatrix_derivationComp_transportedBaseChange
+    {H : CommHopfAlgCat.{u} R} {H' : CommHopfAlgCat.{max u v} K}
+    (f : coordinateHopfAlgebra R n ⟶ H)
+    (e : CommHopfAlgCat.baseChange (K := K) H ≅ H')
+    (d : Derivation K H' (Bialgebra.CounitAlgebra K H' K)) :
+    tangentMatrix n (derivationComp (B := K)
+      ((coordinateHopfAlgebraBaseChangeIso R K n).inv ≫
+        CommHopfAlgCat.baseChangeMap (K := K) f ≫ e.hom).hom d) =
+    tangentMatrix n (derivationComp (B := K) f.hom
+      ((tangentBaseChangeLieEquiv (R := R) (K := K) (H := H)).symm
+        (derivationComp (B := K) e.hom.hom d))) := by
+  ext i j
+  simp only [tangentMatrix_apply, algEquivSelf_derivationComp_apply,
+    tangentBaseChangeLieEquiv_symm_apply, AlgEquiv.apply_symm_apply,
+    _root_.CommHopfAlgCat.hom_comp]
+  -- Categorical morphisms and bundled bialgebra morphisms have different function coercions.
+  change (Bialgebra.CounitAlgebra.algEquivSelf K H' K)
+    (d (e.hom ((CommHopfAlgCat.baseChangeMap (K := K) f).hom
+      ((coordinateHopfAlgebraBaseChangeIso R K n).inv
+        (coordinateHopfAlgebraAlgEquiv K n
+          (coordinateRingMap K n (MvPolynomial.X (i, j)))))))) = _
+  rw [coordinateHopfAlgebraBaseChangeIso_inv_X,
+    CommHopfAlgCat.baseChangeMap_apply_tmul]
+  rfl
+
 end BaseChange
 
 end GeneralLinear

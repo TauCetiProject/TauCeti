@@ -8,12 +8,13 @@ module
 public import Mathlib.FieldTheory.IsSepClosed
 -- Proof-only: the quadratic formula, which solves the equation once the discriminant is a square.
 import Mathlib.Algebra.QuadraticDiscriminant
+import Mathlib.FieldTheory.Finite.Basic
 
 /-!
 # Separably closed fields
 
 Supplements to Mathlib's `IsSepClosed` and `IsSepClosure` for domain algebras, quadratics,
-and towers of field extensions.
+towers of field extensions, and transport along ring isomorphisms.
 
 ## Separable elements in domain algebras
 
@@ -36,6 +37,11 @@ The excluded case is genuinely excluded: over an imperfect separably closed fiel
 characteristic `2`, such as the separable closure of `𝔽₂(t)`, the equation `X² = t` has no
 solution.
 
+## Separable elements and embeddings of separably closed fields
+
+The elements of a field `Ω` over `k` separable over `k` lie in the image of every embedding over
+`k` of a separably closed field (`AlgHom.separableClosure_le_fieldRange`).
+
 ## Separable closures in a tower
 
 A separable closure of `K` is a separable closure of every intermediate extension `L` of the
@@ -50,13 +56,26 @@ its conclusion, so instance search could not find it.
 
 * `IsSeparable.mem_bot_of_isSepClosed`: a separable element of a domain algebra belongs to the
   bottom subalgebra.
-* `TauCeti.exists_quadratic_eq_zero_of_isSepClosed`
+* `TauCeti.exists_quadratic_eq_zero_of_isSepClosed`: a quadratic `a X² + b X + c` with `a ≠ 0`
+  and `2 ≠ 0 ∨ b ≠ 0` has a root in a separably closed field.
 * `TauCeti.isSepClosure_tower_top`: `IsSepClosure K E` implies `IsSepClosure L E` for every
   intermediate extension `L`.
+* `TauCeti.isGalois_of_isSepClosed`: a separably closed algebraic extension of a perfect field is
+  Galois.
 * `SeparableClosure.neZero_two`: `2` stays nonzero in `SeparableClosure K`.
+* `IsSepClosed.of_ringEquiv`: separable closedness transfers along ring isomorphisms.
 -/
 
 public section
+
+/-- A separably closed field is infinite: over a finite field, the separable polynomial
+`X ^ q - X - 1` would have no root. -/
+instance IsSepClosed.infinite (K : Type*) [Field K] [IsSepClosed K] : Infinite K := by
+  refine Infinite.of_not_fintype fun _ ↦ ?_
+  obtain ⟨root, root_eq⟩ := IsSepClosed.exists_root_C_mul_X_pow_add_C_mul_X_add_C
+    (1 : K) (-1) (-1) (FiniteField.cast_card_eq_zero K)
+    (Fintype.one_lt_card (α := K)) (by simp)
+  simp [FiniteField.pow_card] at root_eq
 
 /-- A separable element of a domain algebra over a separably closed field belongs to the image
 of the base field. -/
@@ -73,6 +92,23 @@ instance SeparableClosure.neZero_two {K : Type*} [Field K] [NeZero (2 : K)] :
     NeZero (2 : SeparableClosure K) := by
   simpa using NeZero.of_faithfulSMul K (SeparableClosure K) 2
 
+/-- Separable closedness transfers along a ring isomorphism of fields. -/
+theorem IsSepClosed.of_ringEquiv {k K : Type*} [Field k] [Field K] [IsSepClosed k]
+    (e : k ≃+* K) : IsSepClosed K where
+  splits_of_separable p hp := by
+    simpa [Polynomial.map_map] using
+      IsSepClosed.splits_domain (f := (e : k →+* K)) _ (hp.map (f := (e.symm : K →+* k)))
+
+/-- **Separable elements come from any separably closed field.** In a field `Ω` over `k`, the
+elements separable over `k` lie in the image of any embedding over `k` of a separably closed
+field: the minimal polynomial of such an element is separable, so it splits in that field. -/
+theorem AlgHom.separableClosure_le_fieldRange {k Ω Kbar : Type*} [Field k] [Field Ω]
+    [Algebra k Ω] [Field Kbar] [Algebra k Kbar] [IsSepClosed Kbar] (ι : Kbar →ₐ[k] Ω) :
+    separableClosure k Ω ≤ ι.fieldRange := fun y hy ↦
+  have hy : IsSeparable k y := mem_separableClosure_iff.mp hy
+  AlgHom.mem_fieldRange.mpr <| (AlgHom.mem_range ι).mp <|
+    hy.isIntegral.mem_range_algHom_of_minpoly_splits (IsSepClosed.splits_codomain _ hy) ι
+
 namespace TauCeti
 
 /-- **A quadratic with a nonvanishing derivative has a root in a separably closed field.** The
@@ -82,12 +118,12 @@ no solution over an imperfect separably closed field of characteristic `2`. -/
 theorem exists_quadratic_eq_zero_of_isSepClosed {K : Type*} [Field K] [IsSepClosed K] {a : K}
     (ha : a ≠ 0) (b c : K) (h : (2 : K) ≠ 0 ∨ b ≠ 0) :
     ∃ x : K, a * (x * x) + b * x + c = 0 := by
-  by_cases h2 : (2 : K) = 0
-  · obtain ⟨x, hx⟩ := IsSepClosed.exists_root_C_mul_X_pow_add_C_mul_X_add_C (n := 2) a b c
-      (by exact_mod_cast h2) le_rfl (h.resolve_left (not_not_intro h2))
-    exact ⟨x, by linear_combination hx⟩
+  rcases ne_or_eq (2 : K) 0 with h2 | h2
   · have : NeZero (2 : K) := ⟨h2⟩
-    exact exists_quadratic_eq_zero ha (IsSepClosed.isSquare (discrim a b c))
+    exact exists_quadratic_eq_zero ha (IsSepClosed.isSquare _)
+  · obtain ⟨x, hx⟩ := IsSepClosed.exists_root_C_mul_X_pow_add_C_mul_X_add_C (n := 2) a b c
+      (mod_cast h2) le_rfl (h.resolve_left (· h2))
+    exact ⟨x, by linear_combination hx⟩
 
 /-- **A separable closure of `K` is a separable closure of every intermediate extension `L`**:
 separable closedness is a property of the field alone, and separability over `K` implies
@@ -95,6 +131,14 @@ separability over `L`. -/
 theorem isSepClosure_tower_top (K L E : Type*) [Field K] [Field L] [Field E] [Algebra K L]
     [Algebra K E] [Algebra L E] [IsScalarTower K L E] [IsSepClosure K E] : IsSepClosure L E :=
   ⟨IsSepClosure.sep_closed K, Algebra.isSeparable_tower_top_of_isSeparable K L E⟩
+
+/-- **A separably closed algebraic extension of a perfect field is Galois**: it is separable, so
+it is a separable closure. -/
+instance (priority := 100) isGalois_of_isSepClosed (k L : Type*) [Field k] [PerfectField k]
+    [Field L] [Algebra k L] [Algebra.IsAlgebraic k L] [IsSepClosed L] : IsGalois k L := by
+  have : Algebra.IsSeparable k L := Algebra.IsAlgebraic.isSeparable_of_perfectField
+  have : IsSepClosure k L := ⟨inferInstance, inferInstance⟩
+  infer_instance
 
 end TauCeti
 

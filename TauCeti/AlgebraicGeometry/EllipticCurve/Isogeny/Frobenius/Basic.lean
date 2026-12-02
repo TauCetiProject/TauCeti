@@ -32,7 +32,7 @@ on it. The instance Mathlib's map needs is installed locally where it is require
 
 * `AlgHom.comp_fieldPullback_frobeniusIsogeny`: an algebra homomorphism between function fields
   commutes with the Frobenius pullbacks.
-
+* `TauCeti.Isogeny.frobeniusIsogeny_comp`: Frobenius commutes with an isogeny.
 * `TauCeti.Isogeny.fieldPullback_frobeniusIsogeny`: the induced map of function fields is the
   `q`-power map `FiniteField.frobeniusAlgHom F W.FunctionField`.
 * `TauCeti.Isogeny.fieldPullback_frobeniusIsogeny_apply`: the same result pointwise, with no
@@ -58,13 +58,9 @@ transported along the identification of `fieldPullback` with the `q`-power map o
 identification is `Isogeny.fieldPullback_unique`: both maps restrict to `x ↦ x ^ q` on the
 coordinate ring, and only one extension to the fraction field exists.
 
-This is the `frobeniusIsogeny` seed of `TauCetiRoadmap/EllipticCurves/README.md` §Layer 1, where
-it is described as "`f ↦ f ^ q` out of the coordinate ring into the function field … whose
-`MapsInfinity` is the integrality of the coordinates over their `q`-th powers". The seed follows
-Silverman, *The Arithmetic of Elliptic Curves*, II.2.11: part (a) identifies the pullback image
-with the `q`-th powers, part (b) proves pure inseparability, and part (c) computes the degree. The
-roadmap's `Suggested.lean` states the pullback and degree with `sorry`; the formal proofs here are
-original.
+The results follow Silverman, *The Arithmetic of Elliptic Curves*, II.2.11: part (a) identifies
+the pullback image with the `q`-th powers, part (b) proves pure inseparability, and part (c)
+computes the degree. The formal proofs here are original.
 
 ## References
 
@@ -160,10 +156,12 @@ theorem frobeniusIsogeny_ne_id : frobeniusIsogeny W ≠ id W := fun h ↦ by
 
 /-- **The Frobenius isogeny has separable degree one**, as pure inseparability in Silverman
 II.2.11(b) requires. -/
+@[simp]
 theorem separableDegree_frobeniusIsogeny : (frobeniusIsogeny W).separableDegree = 1 :=
   separableDegree_eq_one_of_isPurelyInseparable (frobeniusIsogeny W)
 
 /-- **The Frobenius isogeny has inseparable degree `q`**, combining Silverman II.2.11(b,c). -/
+@[simp]
 theorem inseparableDegree_frobeniusIsogeny :
     (frobeniusIsogeny W).inseparableDegree = Nat.card F := by
   rw [inseparableDegree_eq_degree_of_isPurelyInseparable, degree_frobeniusIsogeny]
@@ -174,6 +172,18 @@ theorem _root_.AlgHom.comp_fieldPullback_frobeniusIsogeny {W₁ W₂ : Weierstra
     σ.comp (frobeniusIsogeny W₁).fieldPullback = (frobeniusIsogeny W₂).fieldPullback.comp σ :=
   AlgHom.ext fun z ↦ by
     simp only [AlgHom.comp_apply, fieldPullback_frobeniusIsogeny_apply, map_pow]
+
+/-- Frobenius commutes with an isogeny defined over the finite ground field. -/
+theorem frobeniusIsogeny_comp {W₁ W₂ : WeierstrassCurve.Affine F} (φ : Isogeny W₁ W₂) :
+    (frobeniusIsogeny W₂).comp φ = φ.comp (frobeniusIsogeny W₁) := by
+  apply Isogeny.ext
+  apply AlgHom.ext
+  intro x
+  have h := congrArg
+    (fun σ : W₂.FunctionField →ₐ[F] W₁.FunctionField ↦
+      σ (algebraMap W₂.CoordinateRing W₂.FunctionField x))
+    (AlgHom.comp_fieldPullback_frobeniusIsogeny φ.fieldPullback)
+  simpa only [comp_pullback, AlgHom.comp_apply, fieldPullback_algebraMap] using h
 
 end Isogeny
 

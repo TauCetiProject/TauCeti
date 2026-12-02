@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Positive
 public import Mathlib.Analysis.InnerProductSpace.Spectrum
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Constructions
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Resolvent
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.OneAddSq
 
@@ -37,8 +38,13 @@ each of these finite-dimensional invariant subspaces in
   has compact resolvent exactly when its resolvent at a given nonreal point is compact.
 * `IsSelfAdjoint.hasCompactResolvent_iff_isCompactOperator_resolvent_neg_neg`: the same for the
   inverse `(D - z)⁻¹`.
+* `IsSelfAdjoint.hasCompactResolvent_toPMap_top_iff`: a bounded self-adjoint operator on a
+  complex Hilbert space has compact resolvent if and only if the Hilbert space is
+  finite-dimensional.
 * `IsSelfAdjoint.invOneAddSq_eq_adjoint_comp`: `(1 + D²)⁻¹ = R(i)* R(i)`.
 * `IsSelfAdjoint.isPositive_invOneAddSq`: `(1 + D²)⁻¹` is a positive operator.
+* `LinearPMap.HasCompactResolvent.hasOrthogonalProjection_ker`: the finite-dimensional kernel of
+  an operator with compact resolvent admits an orthogonal projection.
 * `LinearPMap.HasCompactResolvent.finiteDimensional_eigenspace_invOneAddSq`: for compact
   resolvent, the eigenspaces of `(1 + D²)⁻¹` for nonzero eigenvalues are finite-dimensional.
 * `IsSelfAdjoint.orthogonalComplement_iSup_eigenspaces_invOneAddSq_eq_bot`: for compact
@@ -82,6 +88,14 @@ theorem _root_.IsSelfAdjoint.hasCompactResolvent_iff_isCompactOperator_resolvent
   exact LinearPMap.hasCompactResolvent_iff_isCompactOperator_resolvent
     (mem_resolventSet_neg_iff.mpr (hA.mem_resolventSet_of_im_ne_zero hz))
 
+/-- An operator with compact resolvent has a finite-dimensional, hence complete, kernel, which
+therefore admits an orthogonal projection. -/
+theorem _root_.LinearPMap.HasCompactResolvent.hasOrthogonalProjection_ker {F : Type*}
+    [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] {A : F →ₗ.[𝕜] F} (h : A.HasCompactResolvent) :
+    A.ker.HasOrthogonalProjection := by
+  have := h.finiteDimensional_ker
+  infer_instance
+
 end RCLike
 
 section Complex
@@ -90,6 +104,17 @@ open Complex
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
   {A : H →ₗ.[ℂ] H}
+
+/-- A bounded self-adjoint operator on a complex Hilbert space has compact resolvent if and only
+if the Hilbert space is finite-dimensional. -/
+theorem _root_.IsSelfAdjoint.hasCompactResolvent_toPMap_top_iff {T : H →L[ℂ] H}
+    (hT : IsSelfAdjoint T) :
+    ((T : H →ₗ[ℂ] H).toPMap ⊤).HasCompactResolvent ↔ FiniteDimensional ℂ H := by
+  refine ⟨LinearPMap.finiteDimensional_of_hasCompactResolvent_toPMap_top, fun _ ↦ ?_⟩
+  have : ProperSpace H := FiniteDimensional.proper ℂ H
+  rw [(LinearPMap.isSelfAdjoint_toPMap_top hT).hasCompactResolvent_iff_isCompactOperator_resolvent
+    (z := Complex.I) (by simp)]
+  exact isCompactOperator_of_locallyCompactSpace_dom _
 
 /-- For an operator with compact resolvent, the eigenspaces of the compact operator
 `(1 + A²)⁻¹` for nonzero eigenvalues are finite-dimensional. -/

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.Prod
+public import TauCeti.Geometry.Manifold.Riemannian.Prod.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.WarpedProd
 
 /-!
@@ -36,6 +36,9 @@ derivative of `f` vanishes.
   connection of the product metric on product fields, in any direction.
 * `TauCeti.Manifold.leviCivitaConnection_prodVectorField`: the same along a product field, as an
   identity of product fields.
+* `TauCeti.Manifold.leviCivitaConnection_prodVectorField_mk_zero`,
+  `TauCeti.Manifold.leviCivitaConnection_prodVectorField_zero_mk`: the same along a tangent vector
+  of one factor.
 
 ## References
 
@@ -98,5 +101,38 @@ theorem leviCivitaConnection_prodVectorField (hY₁ : MDiffAt (T% Y₁) p.1)
   apply (tangentSpaceProdEquiv p).injective
   rw [tangentSpaceProdEquiv_leviCivitaConnection_prodVectorField hY₁ hY₂,
     tangentSpaceProdEquiv_prodVectorField, tangentSpaceProdEquiv_prodVectorField]
+
+/-- The Levi-Civita connection of a product metric, differentiating a product field along a
+tangent vector `(v, 0)` of the first factor: `∇_(v, 0) (Y₁, Y₂) = (∇_v Y₁, 0)`. -/
+theorem leviCivitaConnection_prodVectorField_mk_zero (hY₁ : MDiffAt (T% Y₁) p.1)
+    (hY₂ : MDiffAt (T% Y₂) p.2) (v : TangentSpace I p.1) :
+    leviCivitaConnection (I.prod J) (M × N) (prodVectorField Y₁ Y₂) p
+        ((v, 0) : TangentSpace I p.1 × TangentSpace J p.2) =
+      ((leviCivitaConnection I M Y₁ p.1 v, 0) : TangentSpace I p.1 × TangentSpace J p.2) := by
+  have h := tangentSpaceProdEquiv_leviCivitaConnection_prodVectorField hY₁ hY₂
+    ((v, 0) : TangentSpace I p.1 × TangentSpace J p.2)
+  -- `tangentSpaceProdEquiv p` is the identity, but its body is not exposed.
+  refine (tangentSpaceProdEquiv_apply p _).symm.trans (h.trans (Prod.ext ?_ ?_))
+  · exact congrArg (leviCivitaConnection I M Y₁ p.1)
+      (congrArg Prod.fst (tangentSpaceProdEquiv_apply p _))
+  · exact (congrArg (leviCivitaConnection J N Y₂ p.2)
+      (congrArg Prod.snd (tangentSpaceProdEquiv_apply p _))).trans
+        (map_zero (leviCivitaConnection J N Y₂ p.2))
+
+/-- The Levi-Civita connection of a product metric, differentiating a product field along a
+tangent vector `(0, v)` of the second factor: `∇_(0, v) (Y₁, Y₂) = (0, ∇_v Y₂)`. -/
+theorem leviCivitaConnection_prodVectorField_zero_mk (hY₁ : MDiffAt (T% Y₁) p.1)
+    (hY₂ : MDiffAt (T% Y₂) p.2) (v : TangentSpace J p.2) :
+    leviCivitaConnection (I.prod J) (M × N) (prodVectorField Y₁ Y₂) p
+        ((0, v) : TangentSpace I p.1 × TangentSpace J p.2) =
+      ((0, leviCivitaConnection J N Y₂ p.2 v) : TangentSpace I p.1 × TangentSpace J p.2) := by
+  have h := tangentSpaceProdEquiv_leviCivitaConnection_prodVectorField hY₁ hY₂
+    ((0, v) : TangentSpace I p.1 × TangentSpace J p.2)
+  refine (tangentSpaceProdEquiv_apply p _).symm.trans (h.trans (Prod.ext ?_ ?_))
+  · exact (congrArg (leviCivitaConnection I M Y₁ p.1)
+      (congrArg Prod.fst (tangentSpaceProdEquiv_apply p _))).trans
+        (map_zero (leviCivitaConnection I M Y₁ p.1))
+  · exact congrArg (leviCivitaConnection J N Y₂ p.2)
+      (congrArg Prod.snd (tangentSpaceProdEquiv_apply p _))
 
 end TauCeti.Manifold

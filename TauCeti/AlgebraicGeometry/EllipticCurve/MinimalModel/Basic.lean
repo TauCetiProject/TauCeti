@@ -37,8 +37,8 @@ have the same `c₄` valuation too.
   discriminant is not divisible by `ϖ ^ 12` is minimal.
 * `WeierstrassCurve.exists_smul_eq_minimal`: Mathlib's chosen minimal equation is obtained by a
   change of variables.
-* `WeierstrassCurve.isElliptic_minimal`: so the chosen minimal equation of an elliptic curve is
-  elliptic.
+* `WeierstrassCurve.isElliptic_minimal` and `WeierstrassCurve.j_minimal`: so the chosen minimal
+  equation of an elliptic curve is elliptic, with the same `j`-invariant.
 * `WeierstrassCurve.exists_smul_minimal_eq_of_smul_eq`: Mathlib's chosen minimal equation reaches
   every equation in its orbit by a change of variables.
 * `WeierstrassCurve.exists_smul_minimal_eq_minimal`: chosen minimal equations of isomorphic
@@ -79,12 +79,21 @@ have the same `c₄` valuation too.
   reduction.
 * `WeierstrassCurve.hasGoodReduction_iff_isUnit_integralModel_Δ`: an integral equation has good
   reduction exactly when its integral discriminant is a unit, and then it is elliptic
-  (`WeierstrassCurve.HasGoodReduction.isElliptic`).
+  (`WeierstrassCurve.HasGoodReduction.isElliptic`). For an equation over a ring `A → R`,
+  `WeierstrassCurve.hasGoodReduction_baseChange_iff_isUnit_algebraMap_Δ` reads this on the image
+  of its discriminant in `R`.
+* `WeierstrassCurve.hasMultiplicativeReduction_iff_not_isUnit_integralModel_Δ_and_isUnit_c₄`: it
+  has multiplicative reduction exactly when its integral discriminant is not a unit and its
+  integral `c₄` is.
 * `WeierstrassCurve.HasGoodReduction.baseChange` and `WeierstrassCurve.reduction_baseChange`:
   good reduction is preserved by base change along a map of discrete valuation rings, and the
   reduction of the base change is the base change of the reduction.
-* `WeierstrassCurve.HasSplitMultiplicativeReduction.of_isMinimal_smul`: split multiplicative
-  reduction transfers along such a change of variables.
+* `WeierstrassCurve.hasGoodReduction_baseChange_iff` and
+  `WeierstrassCurve.hasMultiplicativeReduction_baseChange_iff`: along a local map of discrete
+  valuation rings, good and multiplicative reduction of an integral equation are unchanged.
+* `WeierstrassCurve.HasMultiplicativeReduction.of_isMinimal_smul` and
+  `WeierstrassCurve.HasSplitMultiplicativeReduction.of_isMinimal_smul`: multiplicative and split
+  multiplicative reduction transfer along a change of variables between minimal models.
 
 `valuation_u_eq_one_of_isMinimal_smul` and
 `VariableChange.exists_unit_algebraMap_eq_u_of_isMinimal_smul` supply the unit needed for descent.
@@ -116,9 +125,6 @@ valuation is discrete, so it would multiply `v (Δ) > exp (-12)` by at least `ex
 non-integral discriminant.
 
 ## Provenance
-
-⚠ *mathlib-track*: this is a statement about Mathlib's own `IsMinimal`, with no Tau Ceti
-definitions involved, and belongs upstream once its consumers are in place.
 
 Ported from FLT, https://github.com/ImperialCollegeLondon/FLT
 @ `bc2fe8ff7396469a16c2a6d51d6117f5825d93a0` (Apache-2.0), file
@@ -241,6 +247,15 @@ instance isElliptic_minimal (W : WeierstrassCurve K) [W.IsElliptic] : (W.minimal
   have ⟨_, hC⟩ := W.exists_smul_eq_minimal R
   hC ▸ inferInstance
 
+/-- **The chosen minimal equation has the same `j`-invariant**, being a change of variables. -/
+@[simp]
+theorem j_minimal (W : WeierstrassCurve K) [W.IsElliptic] : (W.minimal R).j = W.j := by
+  -- generalize the minimal equation, so that the change of variables can be substituted
+  suffices ∀ (W' : WeierstrassCurve K) [W'.IsElliptic] (C : VariableChange K), C • W = W' →
+      W'.j = W.j from this _ _ (W.exists_smul_eq_minimal R).choose_spec
+  rintro _ _ C rfl
+  exact variableChange_j ..
+
 /-- **Mathlib's chosen minimal equation reaches every equation in its orbit.** If a change of
 variables carries `W` to `W'`, then some change of variables carries `W.minimal R` to `W'`. -/
 theorem exists_smul_minimal_eq_of_smul_eq {W W' : WeierstrassCurve K} (D : VariableChange K)
@@ -338,6 +353,18 @@ instance isMinimal_baseChange_smul (W : WeierstrassCurve K) [IsMinimal R W]
   isMinimal_of_valuation_Δ_eq_of_isMinimal_smul R (C.baseChange K) rfl
     (valuation_Δ_baseChange_smul R W C)
 
+/-- **Minimality is invariant under a change of variables defined over `R`**: such a change is
+invertible over `R`, so it preserves integrality and the discriminant valuation in both
+directions. -/
+@[simp]
+theorem isMinimal_baseChange_smul_iff (W : WeierstrassCurve K) (C : VariableChange R) :
+    IsMinimal R (C.baseChange K • W) ↔ IsMinimal R W := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · have : IsIntegral R W := (isIntegral_baseChange_smul_iff R W C).mp inferInstance
+    exact isMinimal_of_valuation_Δ_eq_of_isMinimal_smul R (C.baseChange K)⁻¹ (inv_smul_smul _ _)
+      (valuation_Δ_baseChange_smul R W C).symm
+  · exact isMinimal_baseChange_smul R W C
+
 /-- **Reduction commutes with a change of variables defined over `R`**: the reduction of `C • W`
 is the reduction of `W` transformed by the residue of `C`. -/
 theorem reduction_baseChange_smul (W : WeierstrassCurve K) [IsMinimal R W]
@@ -347,19 +374,19 @@ theorem reduction_baseChange_smul (W : WeierstrassCurve K) [IsMinimal R W]
 
 /-- **Multiplicative reduction is invariant under a change of variables defined over `R`.** -/
 @[simp]
-theorem hasMultiplicativeReduction_baseChange_smul_iff (W : WeierstrassCurve K) [IsMinimal R W]
+theorem hasMultiplicativeReduction_baseChange_smul_iff (W : WeierstrassCurve K)
     (C : VariableChange R) :
     (C.baseChange K • W).HasMultiplicativeReduction R ↔ W.HasMultiplicativeReduction R := by
   simp only [hasMultiplicativeReduction_iff, valuation_Δ_baseChange_smul,
-    valuation_c₄_baseChange_smul, isMinimal_baseChange_smul, ‹IsMinimal R W›, true_and]
+    valuation_c₄_baseChange_smul, isMinimal_baseChange_smul_iff]
 
 /-- **Additive reduction is invariant under a change of variables defined over `R`.** -/
 @[simp]
-theorem hasAdditiveReduction_baseChange_smul_iff (W : WeierstrassCurve K) [IsMinimal R W]
+theorem hasAdditiveReduction_baseChange_smul_iff (W : WeierstrassCurve K)
     (C : VariableChange R) :
     (C.baseChange K • W).HasAdditiveReduction R ↔ W.HasAdditiveReduction R := by
   simp only [hasAdditiveReduction_iff, valuation_Δ_baseChange_smul,
-    valuation_c₄_baseChange_smul, isMinimal_baseChange_smul, ‹IsMinimal R W›, true_and]
+    valuation_c₄_baseChange_smul, isMinimal_baseChange_smul_iff]
 
 /-- **Split multiplicative reduction is invariant under a change of variables defined over `R`**:
 the node polynomial of the integral model changes by an affine substitution and a unit scalar, so
@@ -367,7 +394,7 @@ it splits over the residue field for both equations or for neither. Unlike
 `HasSplitMultiplicativeReduction.of_isMinimal_smul`, this needs no ellipticity. -/
 @[simp]
 theorem hasSplitMultiplicativeReduction_baseChange_smul_iff (W : WeierstrassCurve K)
-    [IsMinimal R W] (C : VariableChange R) :
+    (C : VariableChange R) :
     (C.baseChange K • W).HasSplitMultiplicativeReduction R ↔
       W.HasSplitMultiplicativeReduction R := by
   simp only [hasSplitMultiplicativeReduction_iff, hasMultiplicativeReduction_baseChange_smul_iff,
@@ -516,6 +543,32 @@ theorem hasGoodReduction_iff_isUnit_integralModel_Δ (W : WeierstrassCurve K) [I
   exact ⟨fun h ↦ h.goodReduction,
     fun h ↦ { toIsMinimal := isMinimal_of_valuation_Δ_eq_one R W h, goodReduction := h }⟩
 
+/-- **An equation defined over a ring mapping to `R` has good reduction exactly when the image of
+its discriminant in `R` is a unit.** For a scalar tower `A → R → K` and an equation `W` over `A`,
+the base change of `W` to `K` is integral with integral model the image of `W` in `R`, so this is
+`hasGoodReduction_iff_isUnit_integralModel_Δ` read on that image. -/
+theorem hasGoodReduction_baseChange_iff_isUnit_algebraMap_Δ {A : Type*} [CommRing A]
+    [Algebra A R] [Algebra A K] [IsScalarTower A R K] (W : WeierstrassCurve A) :
+    (W.baseChange K).HasGoodReduction R ↔ IsUnit (algebraMap A R W.Δ) := by
+  rw [hasGoodReduction_iff_isUnit_integralModel_Δ, integralModel_baseChange_eq_map, map_Δ]
+
+/-- **An integral equation has multiplicative reduction exactly when the discriminant of its
+integral model is not a unit and its `c₄` is.** Such an equation is automatically minimal
+(`isMinimal_of_valuation_c₄_eq_one`), so no minimality hypothesis appears. -/
+theorem hasMultiplicativeReduction_iff_not_isUnit_integralModel_Δ_and_isUnit_c₄
+    (W : WeierstrassCurve K) [IsIntegral R W] :
+    W.HasMultiplicativeReduction R ↔
+      ¬ IsUnit (W.integralModel R).Δ ∧ IsUnit (W.integralModel R).c₄ := by
+  have hval (x : R) : valuation K (maximalIdeal R) (algebraMap R K x) = 1 ↔ IsUnit x :=
+    (maximalIdeal R).valuation_eq_one_iff_notMem.trans IsLocalRing.notMem_maximalIdeal
+  have hlt (x : R) : valuation K (maximalIdeal R) (algebraMap R K x) < 1 ↔ ¬ IsUnit x :=
+    ((maximalIdeal R).valuation_lt_one_iff_mem _).trans (IsLocalRing.mem_maximalIdeal x)
+  rw [hasMultiplicativeReduction_iff, ← integralModel_Δ_eq R W, ← integralModel_c₄_eq R W, hval,
+    hlt]
+  refine ⟨fun h ↦ h.2, fun h ↦ ⟨isMinimal_of_valuation_c₄_eq_one R W ?_, h⟩⟩
+  rw [← integralModel_c₄_eq R W, hval]
+  exact h.2
+
 /-- **An equation with good reduction is elliptic**: its discriminant has valuation `1`, so it is
 nonzero. -/
 theorem HasGoodReduction.isElliptic {W : WeierstrassCurve K} (h : W.HasGoodReduction R) :
@@ -540,6 +593,32 @@ theorem HasGoodReduction.baseChange
   rw [hasGoodReduction_iff_isUnit_integralModel_Δ, integralModel_baseChange hRS, map_Δ]
   exact ((hasGoodReduction_iff_isUnit_integralModel_Δ R W).mp h).map _
 
+/-- **Good reduction does not change under base change.** Let `R → S` be a local homomorphism of
+discrete valuation rings compatible with `K → L`. An integral equation over `R` has good reduction
+exactly when its base change to `L` has good reduction over `S`: the discriminant of its integral
+model is a unit in `R` exactly when its image is a unit in `S`. -/
+theorem hasGoodReduction_baseChange_iff [IsLocalHom (algebraMap R S)]
+    (hRS : (algebraMap S L).comp (algebraMap R S) = (algebraMap K L).comp (algebraMap R K))
+    (W : WeierstrassCurve K) [IsIntegral R W] :
+    (W.baseChange L).HasGoodReduction S ↔ W.HasGoodReduction R := by
+  have := IsIntegral.baseChange hRS W
+  rw [hasGoodReduction_iff_isUnit_integralModel_Δ, hasGoodReduction_iff_isUnit_integralModel_Δ,
+    integralModel_baseChange hRS, map_Δ, isUnit_map_iff]
+
+/-- **Multiplicative reduction does not change under base change.** Let `R → S` be a local
+homomorphism of discrete valuation rings compatible with `K → L`. An integral equation over `R`
+has multiplicative reduction exactly when its base change to `L` has multiplicative reduction over
+`S`, since both say that the integral discriminant is not a unit and the integral `c₄` is. Whether
+the reduction is split can change. -/
+theorem hasMultiplicativeReduction_baseChange_iff [IsLocalHom (algebraMap R S)]
+    (hRS : (algebraMap S L).comp (algebraMap R S) = (algebraMap K L).comp (algebraMap R K))
+    (W : WeierstrassCurve K) [IsIntegral R W] :
+    (W.baseChange L).HasMultiplicativeReduction S ↔ W.HasMultiplicativeReduction R := by
+  have := IsIntegral.baseChange hRS W
+  rw [hasMultiplicativeReduction_iff_not_isUnit_integralModel_Δ_and_isUnit_c₄,
+    hasMultiplicativeReduction_iff_not_isUnit_integralModel_Δ_and_isUnit_c₄,
+    integralModel_baseChange hRS, map_Δ, map_c₄, isUnit_map_iff, isUnit_map_iff]
+
 /-- **Reduction commutes with base change.** If `R → S` is a local homomorphism of discrete
 valuation rings compatible with `K → L`, and an equation is minimal over `R` with base change
 minimal over `S`, then its reduction over `S` is the base change of its reduction over `R` along
@@ -552,6 +631,19 @@ theorem reduction_baseChange [IsLocalHom (algebraMap R S)]
   exact congrArg _ (RingHom.ext fun x ↦ (IsLocalRing.ResidueField.algebraMap_residue x).symm)
 
 end BaseChange
+
+/-- **Multiplicative reduction is an isomorphism invariant of minimal models.** If two minimal
+Weierstrass models of an elliptic curve over `K` are related by a change of variables
+(`D • W₁ = W₂`), and `W₁` has multiplicative reduction, then so does `W₂`: the scaling factor of
+`D` has valuation `1`, so `Δ` and `c₄` keep their valuations. Minimality of `W₁` is part of having
+multiplicative reduction, so it is not a hypothesis. -/
+theorem HasMultiplicativeReduction.of_isMinimal_smul {W₁ W₂ : WeierstrassCurve K}
+    [IsMinimal R W₂] [W₁.IsElliptic] (D : VariableChange K) (hD : D • W₁ = W₂)
+    (h₁ : W₁.HasMultiplicativeReduction R) : W₂.HasMultiplicativeReduction R :=
+  have : IsMinimal R W₁ := h₁.toIsMinimal
+  { badReduction := by rw [valuation_Δ_eq_of_isMinimal_smul R D hD]; exact h₁.badReduction
+    multiplicativeReduction := by
+      rw [valuation_c₄_eq_of_isMinimal_smul R D hD]; exact h₁.multiplicativeReduction }
 
 /-- **Split multiplicative reduction is an isomorphism invariant of minimal models.** If two
 minimal Weierstrass models of an elliptic curve over `K` are related by a change of variables
@@ -567,14 +659,8 @@ the uniqueness of minimal models over a discrete valuation ring. -/
 theorem HasSplitMultiplicativeReduction.of_isMinimal_smul {W₁ W₂ : WeierstrassCurve K}
     [IsMinimal R W₂] [W₁.IsElliptic] (D : VariableChange K) (hD : D • W₁ = W₂)
     (h₁ : W₁.HasSplitMultiplicativeReduction R) : W₂.HasSplitMultiplicativeReduction R := by
-  -- `W₁` is minimal because it has multiplicative reduction, so that is not a hypothesis.
-  have hm₁ := h₁.toHasMultiplicativeReduction
-  have : IsMinimal R W₁ := hm₁.toIsMinimal
-  -- `W₂` is again multiplicative, since `v (u) = 1` fixes the valuations of both `Δ` and `c₄`.
-  have hmult₂ : W₂.HasMultiplicativeReduction R :=
-    { badReduction := by rw [valuation_Δ_eq_of_isMinimal_smul R D hD]; exact hm₁.badReduction
-      multiplicativeReduction := by
-        rw [valuation_c₄_eq_of_isMinimal_smul R D hD]; exact hm₁.multiplicativeReduction }
+  have : IsMinimal R W₁ := h₁.toIsMinimal
+  have hmult₂ := HasMultiplicativeReduction.of_isMinimal_smul R D hD h₁.toHasMultiplicativeReduction
   -- `D` descends to some `C₀` over `R` carrying the integral model of `W₁` to that of `W₂`, so
   -- their node polynomials split together.
   refine { hmult₂ with splitMultiplicativeReduction := ?_ }

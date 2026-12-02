@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Kernel.Composition.Comp
 public import Mathlib.Probability.Kernel.Composition.MeasureComp
 public import Mathlib.Probability.ProbabilityMassFunction.Constructions
+public import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 
 /-!
 # Countable transition kernels and probability mass functions
@@ -70,6 +71,20 @@ theorem ofPMF_pure (f : α → β) :
   ext a : 1
   simp only [ofPMF_apply, PMF.toMeasure_pure, deterministic_apply]
 
+/-- If every row of `p` is a point mass `pure (f a)`, then almost every pair drawn from
+`μ ⊗ₘ ofPMF p` lies on the graph of `f`. -/
+theorem ae_compProd_ofPMF_of_eq_pure [MeasurableSingletonClass β] {μ : Measure α}
+    {p : α → PMF β} {f : α → β} (hp : ∀ a, p a = PMF.pure (f a)) :
+    ∀ᵐ x ∂(μ ⊗ₘ ofPMF p), x.2 = f x.1 := by
+  have hgraph : {x : α × β | x.2 = f x.1} = ⋃ a, {a} ×ˢ {f a} := by
+    ext ⟨a, b⟩
+    simp [eq_comm]
+  refine Measure.ae_compProd_of_ae_ae (hgraph ▸ MeasurableSet.iUnion fun a ↦
+      (measurableSet_singleton a).prod (measurableSet_singleton _))
+    (Filter.Eventually.of_forall fun a ↦ by
+      rw [ofPMF_apply, hp, PMF.toMeasure_pure, ae_dirac_eq]
+      exact Filter.eventually_pure.2 rfl)
+
 end OfPMF
 
 section ToPMF
@@ -104,6 +119,7 @@ theorem ofPMF_toPMF [Countable α] [MeasurableSingletonClass α] (κ : Kernel α
   ext a : 1
   rw [ofPMF_apply, toPMF_toMeasure]
 
+omit [Countable β] in
 /-- Nonnegative transition weights with row sums one determine a unique Markov kernel. -/
 theorem existsUnique_isMarkovKernel_of_tsum_eq_one [Countable α]
     [MeasurableSingletonClass α] (p : α → β → ℝ≥0∞) (hp : ∀ a, ∑' b, p a b = 1) :
@@ -111,18 +127,23 @@ theorem existsUnique_isMarkovKernel_of_tsum_eq_one [Countable α]
   let q : α → PMF β := fun a => ⟨p a, CompleteLattice.summable.hasSum_iff.mpr (hp a)⟩
   refine ⟨ofPMF q, ⟨inferInstance, fun a b => ofPMF_apply_singleton q a b⟩, ?_⟩
   intro κ hκ
-  apply Kernel.ext
-  intro a
-  apply Measure.ext_iff_singleton.mpr
-  intro b
-  rw [ofPMF_apply_singleton, hκ.2]
-  rfl
+  have := hκ.1
+  refine Kernel.ext fun a => ?_
+  exact Measure.ext_of_singleton_of_tsum_eq_one (hp a) (hκ.2 a) (ofPMF_apply_singleton q a)
 
 end ToPMF
 
 end ProbabilityTheory.Kernel
 
 namespace PMF
+
+/-- The measure of a PMF bind is the sum of the measures of the branches, weighted by the masses
+of the first PMF. -/
+theorem toMeasure_bind_eq_sum {α β : Type*} [MeasurableSpace β] (p : PMF α) (q : α → PMF β) :
+    (p.bind q).toMeasure = Measure.sum fun a ↦ p a • (q a).toMeasure := by
+  ext s hs
+  rw [PMF.toMeasure_bind_apply _ _ _ hs, Measure.sum_apply _ hs]
+  simp only [smul_apply, smul_eq_mul]
 
 variable {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
   [Countable α] [MeasurableSingletonClass α]

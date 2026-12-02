@@ -6,10 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Coinvariants
+public import Mathlib.RepresentationTheory.Rep.Iso
 public import TauCeti.RepresentationTheory.Rep.Ihom
+import TauCeti.RepresentationTheory.Rep.Free
+import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
+import TauCeti.CategoryTheory.Exact.KernelCokernelPair
 
 /-!
-# Change of groups on tensor coinvariants, and maps out of tensor coinvariants
+# Change of groups, maps out of tensor coinvariants, and coefficient exactness
 
 Let `f : G →* H` be a group homomorphism and `φ : A ⟶ Res(f)(B)` a compatible map of coefficient
 representations. A morphism `v : X ⟶ Res(f)(Y)` of `G`-representations induces the linear map
@@ -18,6 +22,15 @@ which sends the class of `a ⊗ x` to the class of `φ a ⊗ v x`. It is natural
 
 This is the degreewise construction underlying change of groups on the tensor coinvariants of
 complexes, `MonoidHom.coinvariantsTensorChainMap`.
+
+Tensor coinvariants with a projective representation are exact in the other representation
+(`CategoryTheory.ShortComplex.ShortExact.map_coinvariantsTensor_projective`). For a free
+representation the natural identification with finitely supported coefficient families proves
+exactness. A projective representation is a retract of a free one, so the result holds without
+any flatness assumption on the coefficient representations, and tensor coinvariants with a
+projective representation preserve homology
+(`Rep.preservesHomology_coinvariantsTensor_flip_obj_of_projective`). This supplies coefficient long
+exact sequences for projective-resolution computations of group homology.
 
 For a `k`-module `N`, a `k`-linear map `X_G ⟶ N` out of the coinvariants is the same as a
 morphism of representations `X ⟶ N` to the trivial representation (`Rep.coinvariantsAdjunction`);
@@ -30,7 +43,13 @@ all three variables: in `X`, in `N` (postcomposition with a linear map correspon
 map of internal homs) and, contravariantly, in `A` (precomposition with the map induced by
 `f : A ⟶ A'` corresponds to Mathlib's `MonoidalClosed.pre f`). It also commutes with change of
 group, with precomposition by the compatible coefficient map on the internal-hom side
-(`MonoidHom.coinvariantsTensorHomLinearEquiv_naturality`).
+(`MonoidHom.coinvariantsTensorHomLinearEquiv_naturality`). Being a left adjoint followed by a left
+adjoint, `X ↦ (A ⊗ X)_G` preserves colimits (`Rep.preservesColimits_coinvariantsTensor_obj`).
+The associator of the tensor product gives the natural isomorphism
+`(D ⊗ (A ⊗ X))_G ≅ ((D ⊗ A) ⊗ X)_G` (`Rep.tensorLeftCompCoinvariantsTensorObjIso`).
+
+Tensor coinvariants `(A ⊗ B)_G` are additive in each variable; Mathlib provides additivity in `B`,
+and this file adds it in `A`, both as a functor to the functors of `B` and for each fixed `B`.
 
 ## Main definitions
 
@@ -38,6 +57,10 @@ group, with precomposition by the compatible coefficient map on the internal-hom
   and `v`.
 * `Rep.coinvariantsHomLinearEquiv`: `Hom(X_G, N) ≃ₗ[k] Hom_G(X, N)`.
 * `Rep.coinvariantsTensorHomLinearEquiv`: `Hom((A ⊗ X)_G, N) ≃ₗ[k] Hom_G(X, Homₖ(A, N))`.
+* `Rep.tensorLeftCompCoinvariantsTensorObjIso`: the natural isomorphism
+  `(D ⊗ (A ⊗ X))_G ≅ ((D ⊗ A) ⊗ X)_G` given by the associator.
+* `Rep.tensorLeftCompCoinvariantsTensorTrivialIso`: `(k ⊗ (A ⊗ X))_G ≅ (A ⊗ X)_G`, naturally in
+  `X`.
 
 ## Main results
 
@@ -160,6 +183,67 @@ theorem coinvariantsHomLinearEquiv_symm_apply_mk {X : Rep.{u} k G} (φ : X ⟶ R
   rw [LinearEquiv.apply_symm_apply] at h
   exact h.symm
 
+/-- **Tensor coinvariants against the trivial line absorb a left tensor factor.** For a
+representation `A`, the functor `X ↦ (k ⊗ (A ⊗ X))_G` is `X ↦ (A ⊗ X)_G`, through the associator
+and the left unitor of the trivial line `k`, the unit of the tensor product. -/
+def tensorLeftCompCoinvariantsTensorTrivialIso (A : Rep.{u} k G) :
+    tensorLeft A ⋙ (coinvariantsTensor k G).obj (trivial k G k) ≅
+      (coinvariantsTensor k G).obj A :=
+  NatIso.ofComponents (fun X ↦ (coinvariantsFunctor k G).mapIso
+    ((α_ (trivial k G k) A X).symm ≪≫ whiskerRightIso (λ_ A) X)) fun f ↦ by
+      dsimp
+      simp only [← Functor.map_comp]
+      congr 1
+      rw [whiskerRightIso_hom, whiskerRightIso_hom, associator_inv_naturality_right_assoc,
+        whisker_exchange, Category.assoc]
+
+/-- The identification `tensorLeftCompCoinvariantsTensorTrivialIso` sends the class of
+`r ⊗ (a ⊗ x)` to the class of `r • a ⊗ x`. -/
+-- Match before simplification changes the presentation of the tensor carrier.
+@[simp↓]
+theorem tensorLeftCompCoinvariantsTensorTrivialIso_hom_app_coinvariantsTensorMk
+    (A X : Rep.{u} k G) (r : k) (a : A) (x : X) :
+    ((tensorLeftCompCoinvariantsTensorTrivialIso A).hom.app X).hom
+        (coinvariantsTensorMk (trivial k G k) (A ⊗ X) r (a ⊗ₜ x)) =
+      coinvariantsTensorMk A X (r • a) x :=
+  (rfl)
+
+/-- Tensor coinvariants `(A ⊗ B)_G` are additive in the first representation `A`, as a functor
+to the functors of `B`; Mathlib provides additivity in `B`. -/
+instance : (coinvariantsTensor k G).Additive where
+  map_add {A B f g} := by
+    ext : 2
+    apply coinvariantsTensor_hom_ext
+    ext
+    simp
+
+/-- Tensor coinvariants `(A ⊗ B)_G` are additive in the first representation `A` for a fixed `B`.
+-/
+instance (B : Rep.{u} k G) : ((coinvariantsTensor k G).flip.obj B).Additive where
+
+/-- **Tensor coinvariants of a twisted representation**: for representations `D` and `A` of `G`,
+`(D ⊗ (A ⊗ X))_G ≅ ((D ⊗ A) ⊗ X)_G` naturally in `X`, by the associator of the tensor product
+(Mathlib's `MonoidalCategory.tensorLeftTensor`). -/
+def tensorLeftCompCoinvariantsTensorObjIso (D A : Rep.{u} k G) :
+    tensorLeft A ⋙ (coinvariantsTensor k G).obj D ≅ (coinvariantsTensor k G).obj (D ⊗ A) :=
+  Functor.isoWhiskerRight (tensorLeftTensor D A).symm (coinvariantsFunctor k G)
+
+/-- The component of `Rep.tensorLeftCompCoinvariantsTensorObjIso` at `X` is the map on
+coinvariants induced by the inverse associator. -/
+@[simp]
+theorem tensorLeftCompCoinvariantsTensorObjIso_hom_app (D A X : Rep.{u} k G) :
+    (tensorLeftCompCoinvariantsTensorObjIso D A).hom.app X =
+      (coinvariantsFunctor k G).map (α_ D A X).inv := by
+  simp [tensorLeftCompCoinvariantsTensorObjIso]
+
+/-- The inverse of `Rep.tensorLeftCompCoinvariantsTensorObjIso` at `X` is the map on coinvariants
+induced by the associator. -/
+@[simp]
+theorem tensorLeftCompCoinvariantsTensorObjIso_inv_app (D A X : Rep.{u} k G) :
+    (tensorLeftCompCoinvariantsTensorObjIso D A).inv.app X =
+      (coinvariantsFunctor k G).map (α_ D A X).hom := by
+  simp [tensorLeftCompCoinvariantsTensorObjIso]
+
 end Monoid
 
 section Group
@@ -250,7 +334,117 @@ theorem coinvariantsTensorHomLinearEquiv_coinvariantsTensor_map_app_comp {A' : R
   rw [Adjunction.homEquiv_naturality_left]
   exact (MonoidalClosed.curry_pre_app f _).symm
 
+variable (A) in
+/-- **Tensor coinvariants preserve colimits** in the second representation: `X ↦ (A ⊗ X)_G` is
+tensoring with `A`, a left adjoint since the representations of a group form a closed monoidal
+category, followed by taking coinvariants, which is left adjoint to the trivial representation
+(`Rep.coinvariantsAdjunction`). -/
+instance preservesColimits_coinvariantsTensor_obj :
+    Limits.PreservesColimits ((coinvariantsTensor k G).obj A) :=
+  inferInstanceAs (Limits.PreservesColimits (tensorLeft A ⋙ coinvariantsFunctor k G))
+
 end Group
+
+section Exactness
+
+variable {k G : Type u} [CommRing k] [Group G]
+  {A B : Rep.{u} k G}
+
+/-- The free tensor-coinvariant identification is natural in the coefficient representation. -/
+@[reassoc]
+theorem coinvariantsTensorFreeLEquiv_naturality (f : A ⟶ B) (α : Type u) :
+    ((coinvariantsTensor k G).map f).app (free k G α) ≫
+        (coinvariantsTensorFreeLEquiv B α).toModuleIso.hom =
+      (coinvariantsTensorFreeLEquiv A α).toModuleIso.hom ≫
+        ModuleCat.ofHom (Finsupp.mapRange.linearMap f.hom.toLinearMap) := by
+  rw [← cancel_epi (coinvariantsTensorFreeLEquiv A α).toModuleIso.inv]
+  apply ModuleCat.hom_ext
+  apply Finsupp.lhom_ext'
+  intro i
+  apply LinearMap.ext
+  intro a
+  simp [coinvariantsTensorFreeLEquiv, Representation.Coinvariants.map_mk]
+
+end Exactness
+
+end Rep
+
+namespace CategoryTheory.ShortComplex.ShortExact
+
+open Rep
+
+variable {k G : Type u} [CommRing k] [Group G]
+
+/-- Tensor coinvariants with a free representation preserve short exact coefficient sequences.
+There is no flatness assumption on the coefficients. -/
+theorem map_coinvariantsTensor_free {S : ShortComplex (Rep.{u} k G)}
+    (hS : S.ShortExact) (α : Type u) :
+    (S.map ((coinvariantsTensor k G).flip.obj (free k G α))).ShortExact := by
+  classical
+  have hinj := (Rep.mono_iff_injective S.f).mp hS.mono_f
+  have hsurj := (Rep.epi_iff_surjective S.g).mp hS.epi_g
+  have hex : LinearMap.range S.f.hom.toLinearMap = LinearMap.ker S.g.hom.toLinearMap :=
+    (hS.exact.map (forget₂ (Rep k G) (ModuleCat k))).moduleCat_range_eq_ker
+  let T : ShortComplex (ModuleCat k) := ShortComplex.mk
+    (ModuleCat.ofHom (Finsupp.mapRange.linearMap (α := α) S.f.hom.toLinearMap))
+    (ModuleCat.ofHom (Finsupp.mapRange.linearMap (α := α) S.g.hom.toLinearMap)) (by
+      apply ModuleCat.hom_ext
+      apply LinearMap.ext
+      intro x
+      apply Finsupp.ext
+      intro i
+      exact congrArg (fun f : S.X₁ ⟶ S.X₃ ↦ f.hom (x i)) S.zero)
+  have hT : T.ShortExact := by
+    refine ShortComplex.ShortExact.mk' ?_ ?_ ?_
+    · simp [T, ShortComplex.moduleCat_exact_iff_range_eq_ker, Finsupp.ker_mapRange,
+        Finsupp.range_mapRange_linearMap _ (LinearMap.ker_eq_bot.mpr hinj), hex]
+    · exact (ModuleCat.mono_iff_injective _).mpr
+        (Finsupp.mapRange_injective _ (map_zero _) hinj)
+    · exact (ModuleCat.epi_iff_surjective _).mpr
+        (Finsupp.mapRange_surjective _ (map_zero _) hsurj)
+  exact (ShortComplex.shortExact_iff_of_iso (ShortComplex.isoMk
+    (coinvariantsTensorFreeLEquiv S.X₁ α).toModuleIso
+    (coinvariantsTensorFreeLEquiv S.X₂ α).toModuleIso
+    (coinvariantsTensorFreeLEquiv S.X₃ α).toModuleIso
+    (coinvariantsTensorFreeLEquiv_naturality S.f α).symm
+    (coinvariantsTensorFreeLEquiv_naturality S.g α).symm)).mpr hT
+
+/-- Tensor coinvariants with a projective representation preserve short exact sequences in the
+other representation. This is the exactness needed to form coefficient connecting maps when
+computing group homology from a projective resolution of the trivial representation. -/
+theorem map_coinvariantsTensor_projective {S : ShortComplex (Rep.{u} k G)}
+    (hS : S.ShortExact) (P : Rep.{u} k G) [Projective P] :
+    (S.map ((coinvariantsTensor k G).flip.obj P)).ShortExact := by
+  classical
+  let r := Rep.retractFree P
+  let i := S.mapNatTrans ((coinvariantsTensor k G).flip.map r.i)
+  let p := S.mapNatTrans ((coinvariantsTensor k G).flip.map r.r)
+  have hip : i ≫ p = 𝟙 _ := by
+    have h : (coinvariantsTensor k G).flip.map r.i ≫
+        (coinvariantsTensor k G).flip.map r.r = 𝟙 _ := by
+      rw [← Functor.map_comp, r.retract, Functor.map_id]
+    -- `mapNatTrans` has the components of its input transformation by construction.
+    ext : 1 <;> exact congrArg (fun τ ↦ τ.app _) h
+  -- The coefficient sequence is a retract of the short exact free coefficient sequence.
+  have hfree := hS.map_coinvariantsTensor_free P
+  exact (TauCeti.IsKernelCokernelPair.of_retract
+    ((TauCeti.isKernelCokernelPair_iff_shortExact _).mpr hfree) ⟨i, p, hip⟩).shortExact
+
+end CategoryTheory.ShortComplex.ShortExact
+
+namespace Rep
+
+variable {k G : Type u} [CommRing k] [Group G]
+
+/-- Tensor coinvariants with a projective representation preserve homology in the other
+representation: they preserve short exact sequences
+(`CategoryTheory.ShortComplex.ShortExact.map_coinvariantsTensor_projective`). -/
+instance preservesHomology_coinvariantsTensor_flip_obj_of_projective (P : Rep.{u} k G)
+    [Projective P] : ((coinvariantsTensor k G).flip.obj P).PreservesHomology :=
+  -- An additive functor between abelian categories preserving short exact sequences (the first
+  -- condition of `Functor.exact_tfae`) preserves homology (its third condition).
+  ((Functor.exact_tfae ((coinvariantsTensor k G).flip.obj P)).out 1 3).1
+    fun _ hS ↦ ShortComplex.ShortExact.map_coinvariantsTensor_projective hS P
 
 end Rep
 

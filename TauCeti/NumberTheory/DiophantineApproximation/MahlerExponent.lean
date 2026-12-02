@@ -9,14 +9,16 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Polynomial.Norm
 public import TauCeti.NumberTheory.DiophantineApproximation.LinearFormExponent
 import Mathlib.FieldTheory.PrimitiveElement
-import Mathlib.NumberTheory.NumberField.House
+import TauCeti.NumberTheory.NumberField.House
+import TauCeti.Algebra.Field.LinearFractional
+import TauCeti.Algebra.Polynomial.Homogenize.Substitution
 import TauCeti.Analysis.Polynomial.L1Norm
 import TauCeti.Analysis.Polynomial.SupNorm.Basic
 import TauCeti.FieldTheory.Minpoly.Primitive
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Norm
 
 /-!
-# Liouville's bound for Mahler's exponent of an algebraic number
+# Mahler's exponent: Liouville's bound and Möbius invariance
 
 Let `ξ` be an algebraic number of degree `D` over `ℚ`. A nonzero value of an integer polynomial
 `P` of degree at most `n` at `ξ` cannot be too small: there is `c > 0`, depending only on `ξ` and
@@ -29,15 +31,31 @@ integer of `ℚ(ξ)`, so the product of its `D` conjugates, its norm, is a nonze
 conjugate at `ξ` itself is `a ^ (deg P) P(ξ)`, and only the other `D - 1` conjugates are bounded
 above in terms of `H(P)`.
 
+Mahler's exponent is also invariant under rational Möbius transformations
+`ξ ↦ (a ξ + b) / (c ξ + d)` with `a d - b c ≠ 0`, like the irrationality exponent
+(`TauCeti.irrationalityExponent_mul_add_div_mul_add`). After clearing denominators the coefficients
+are integers, and an integer polynomial `P` of degree at most `n` goes to the integer polynomial
+`(c X + d) ^ n P((a X + b) / (c X + d))` of degree at most `n`, obtained by substituting `a X + b`
+and `c X + d` into the homogenization of `P`. Its value at `ξ` is `(c ξ + d) ^ n` times the value of
+`P` at the image of `ξ`, and its coefficients are bounded by a constant times those of `P`, so the
+approximations transfer (`TauCeti.linearFormExponent_le_of_map`). The inverse transformation
+gives the reverse inequality.
+
 ## Main results
 
 * `IsAlgebraic.exists_pos_le_norm_aeval_mul_supNorm_pow`: **Liouville's inequality for the value
   of an integer polynomial**, `c ≤ |P(ξ)| H(P) ^ (D - 1)` for complex algebraic `ξ` and
   `P ∈ ℤ[X]` of degree at most `n` with `P(ξ) ≠ 0`.
 * `IsAlgebraic.mahlerExponent_le`: for real algebraic `ξ` of degree `D`, `wₙ(ξ) ≤ D - 1`.
-* `TauCeti.mahlerExponent_eq_of_natDegree_minpoly_eq`: for real `ξ` algebraic of degree `n + 1`,
-  `wₙ(ξ) = n`, so the bound is attained.
+* `TauCeti.mahlerExponent_eq_of_natDegree_minpoly_eq`,
+  `IsAlgebraic.mahlerExponent_eq_of_natDegree_minpoly_le`: for real `ξ` algebraic of degree
+  `D ≤ n + 1`, `wₙ(ξ) = D - 1`, so Liouville's bound is attained for every `n ≥ D - 1`.
 * `TauCeti.mahlerExponent_ratCast`: rational numbers have Mahler exponent `0` in every degree.
+* `TauCeti.mahlerExponent_mul_add_div_mul_add`: `wₙ` is invariant under rational Möbius
+  transformations of nonzero determinant; in particular under adding or multiplying by a nonzero
+  rational number, negation and inversion (`TauCeti.mahlerExponent_add_ratCast`,
+  `TauCeti.mahlerExponent_ratCast_mul`, `TauCeti.mahlerExponent_neg`,
+  `TauCeti.mahlerExponent_inv`).
 
 ## References
 
@@ -100,10 +118,8 @@ theorem IsAlgebraic.exists_pos_le_norm_aeval_mul_supNorm_pow {ξ : ℂ} (hξ : I
   set R : ℝ := max 1 (house g)
   have hR (σ : F →+* ℂ) : max 1 ‖σ g‖ ≤ R := max_le_max le_rfl (norm_embedding_le_house g σ)
   set B : ℝ := (s : ℝ) ^ n * ((n + 1) * R ^ n)
-  have hB : 0 < B := by positivity
   refine ⟨((s : ℝ) ^ n * B ^ (D - 1))⁻¹, by positivity, fun P hP hPξ ↦ ?_⟩
   set d := P.natDegree
-  have hH := P.supNorm_nonneg
   set σ₀ : F →+* ℂ := (IntermediateField.val F).toRingHom
   have hσ₀ : σ₀ g = ξ := IntermediateField.AdjoinSimple.coe_gen ℚ ξ
   -- The algebraic integer `γ = (P.scaleRoots s)(s g)` has conjugates `σ γ = s ^ d P(σ g)`.
@@ -116,19 +132,8 @@ theorem IsAlgebraic.exists_pos_le_norm_aeval_mul_supNorm_pow {ξ : ℂ} (hξ : I
     simp
   have hsd : (s : ℝ) ^ d ≤ (s : ℝ) ^ n := pow_le_pow_right₀ hs1 hP
   -- Every conjugate of `γ`, and hence its house, is at most `B H(P)`.
-  have hhouse : house (γ : F) ≤ B * P.supNorm := by
-    obtain ⟨σ, -, hσ⟩ :=
-      Finset.exists_mem_eq_sup' Finset.univ_nonempty fun φ : F →+* ℂ ↦ ‖φ γ‖₊
-    rw [house_eq_sup', hσ, coe_nnnorm, hγ]
-    calc (s : ℝ) ^ d * ‖aeval (σ g) P‖
-        ≤ (s : ℝ) ^ n * ((n + 1) * P.supNorm * max 1 ‖σ g‖ ^ n) := by
-          gcongr
-          rw [aeval_def, algebraMap_int_eq, ← eval_map, ← P.supNorm_map (Int.castRingHom ℂ)]
-          exact norm_eval_le_add_one_mul_supNorm_mul (natDegree_map_le.trans hP) _
-      _ ≤ (s : ℝ) ^ n * ((n + 1) * P.supNorm * R ^ n) := by
-          gcongr
-          exact hR σ
-      _ = B * P.supNorm := by ring
+  have hhouse : house (γ : F) ≤ B * P.supNorm :=
+    house_le_of_norm_embedding_eq hR hs1 hP hγ
   -- Since `γ` is a nonzero algebraic integer, its conjugate `σ₀ γ = s ^ d P(ξ)` is bounded below
   -- in terms of the bound `B H(P)` on its other conjugates.
   have key : 1 ≤ ‖σ₀ γ‖ * house (γ : F) ^ (D - 1) := by
@@ -175,7 +180,7 @@ theorem IsAlgebraic.mahlerExponent_le {ξ : ℝ} (hξ : IsAlgebraic ℚ ξ) (n :
           have := (linearFormPoly x).supNorm_nonneg
           gcongr
           · exact hx.2
-          · exact supNorm_linearFormPoly_le x
+          · exact (supNorm_linearFormPoly x).le
       _ = ‖x‖ ^ ((e : ℝ) - w) := by
           rw [← Real.rpow_natCast, ← Real.rpow_add hx0]
           ring_nf
@@ -195,11 +200,92 @@ theorem mahlerExponent_eq_of_natDegree_minpoly_eq {ξ : ℝ} {n : ℕ}
   refine le_antisymm ?_ (natCast_le_mahlerExponent fun h ↦ by omega)
   simpa [hn] using hξ.mahlerExponent_le n
 
+end TauCeti
+
+/-- If `ξ` is a real algebraic number of degree `D ≤ n + 1` over `ℚ`, then `wₙ(ξ) = D - 1`. -/
+theorem IsAlgebraic.mahlerExponent_eq_of_natDegree_minpoly_le {ξ : ℝ} (hξ : IsAlgebraic ℚ ξ)
+    {n : ℕ} (hn : (minpoly ℚ ξ).natDegree ≤ n + 1) :
+    TauCeti.mahlerExponent n ξ = ((minpoly ℚ ξ).natDegree - 1 : ℕ) := by
+  have hpos : 1 ≤ (minpoly ℚ ξ).natDegree := minpoly.natDegree_pos hξ.isIntegral
+  refine le_antisymm (hξ.mahlerExponent_le n) ?_
+  calc (((minpoly ℚ ξ).natDegree - 1 : ℕ) : ℝ≥0∞)
+      = TauCeti.mahlerExponent ((minpoly ℚ ξ).natDegree - 1) ξ :=
+        (TauCeti.mahlerExponent_eq_of_natDegree_minpoly_eq (by omega)).symm
+    _ ≤ TauCeti.mahlerExponent n ξ := TauCeti.mahlerExponent_mono ξ (by omega)
+
+namespace TauCeti
+
 /-- Rational numbers have Mahler exponent `0` in every degree. -/
 @[simp]
 theorem mahlerExponent_ratCast (n : ℕ) (q : ℚ) : mahlerExponent n q = 0 := by
   have h := (isAlgebraic_algebraMap (R := ℚ) (A := ℝ) q).mahlerExponent_le n
   rw [minpoly.eq_X_sub_C] at h
   simpa using h
+
+/-! ### Invariance under rational Möbius transformations -/
+
+section Mobius
+
+/-- For integers `a, b, c, d` with `c ξ + d ≠ 0`, Mahler's exponent at `(a ξ + b) / (c ξ + d)` is at
+most that at `ξ`. A polynomial `P` of degree at most `n` is sent to
+`(c X + d) ^ n P((a X + b) / (c X + d))`, the substitution of `a X + b` and `c X + d` into its
+homogenization of degree `n`; this multiplies values by `(c ξ + d) ^ n` and the coefficient sup
+norm by at most `(|a| + |b| + |c| + |d|) ^ n`. -/
+private theorem mahlerExponent_mul_add_div_mul_add_le_of_int (n : ℕ) {ξ : ℝ} (a b c d : ℤ)
+    (h : (c : ℝ) * ξ + d ≠ 0) :
+    mahlerExponent n ((a * ξ + b) / (c * ξ + d)) ≤ mahlerExponent n ξ := by
+  set g : ℤ[X] := C a * X + C b
+  set k : ℤ[X] := C c * X + C d
+  rw [mahlerExponent_def, mahlerExponent_def]
+  refine linearFormExponent_le_of_map
+    (fun x ↦ coeffVec n ((linearFormPoly x).homogSubst n !![a, b; c, d]))
+    (r := ((c : ℝ) * ξ + d) ^ n) (A := (g.l1Norm + k.l1Norm) ^ n) (pow_ne_zero _ h)
+    (fun x ↦ ?_) (fun x ↦ ?_)
+  · have hdeg := natDegree_homogSubst_le (linearFormPoly x) n !![a, b; c, d]
+    rw [coeffVec_linearForm hdeg, ← aeval_linearFormPoly, homogSubst_eq_aeval,
+      MvPolynomial.comp_aeval_apply,
+      aeval_homogenize (natDegree_linearFormPoly_le x) _ (by simpa [k] using h)]
+    simp [mul_comm]
+  · calc ‖coeffVec n ((linearFormPoly x).homogSubst n !![a, b; c, d])‖
+        ≤ ((linearFormPoly x).homogSubst n !![a, b; c, d]).l1Norm :=
+          (norm_coeffVec_le _ _).trans (supNorm_le_l1Norm _)
+      _ ≤ (linearFormPoly x).supNorm * (g.l1Norm + k.l1Norm) ^ n :=
+          by simpa [homogSubst_eq_aeval, g, k] using
+            l1Norm_aeval_homogenize_le (linearFormPoly x) n g k
+      _ = (g.l1Norm + k.l1Norm) ^ n * ‖x‖ := by
+          rw [supNorm_linearFormPoly, mul_comm]
+
+/-- Mahler's exponent `wₙ` is invariant under a Möbius transformation `ξ ↦ (a ξ + b) / (c ξ + d)`
+with rational coefficients and nonzero determinant `a d - b c`. At the pole `ξ = -d / c`, where
+Lean's convention `x / 0 = 0` applies, both sides vanish because both points are rational. -/
+theorem mahlerExponent_mul_add_div_mul_add (n : ℕ) (ξ : ℝ) {a b c d : ℚ}
+    (h : a * d - b * c ≠ 0) :
+    mahlerExponent n ((a * ξ + b) / (c * ξ + d)) = mahlerExponent n ξ :=
+  apply_mul_add_div_mul_add_eq_of_int_le
+    (fun _ a' b' c' d' _ ht ↦ mahlerExponent_mul_add_div_mul_add_le_of_int n a' b' c' d' ht) ξ h
+
+/-- Adding a rational number does not change Mahler's exponent. -/
+@[simp]
+theorem mahlerExponent_add_ratCast (n : ℕ) (ξ : ℝ) (q : ℚ) :
+    mahlerExponent n (ξ + q) = mahlerExponent n ξ := by
+  simpa using mahlerExponent_mul_add_div_mul_add n ξ (a := 1) (b := q) (c := 0) (d := 1) (by simp)
+
+/-- Multiplying by a nonzero rational number does not change Mahler's exponent. -/
+@[simp]
+theorem mahlerExponent_ratCast_mul (n : ℕ) (q : ℚ) (ξ : ℝ) (hq : q ≠ 0) :
+    mahlerExponent n (q * ξ) = mahlerExponent n ξ := by
+  simpa using mahlerExponent_mul_add_div_mul_add n ξ (a := q) (b := 0) (c := 0) (d := 1) (by simpa)
+
+/-- Negation does not change Mahler's exponent. -/
+@[simp]
+theorem mahlerExponent_neg (n : ℕ) (ξ : ℝ) : mahlerExponent n (-ξ) = mahlerExponent n ξ := by
+  simpa using mahlerExponent_ratCast_mul n (-1) ξ (by norm_num)
+
+/-- Inversion does not change Mahler's exponent. -/
+@[simp]
+theorem mahlerExponent_inv (n : ℕ) (ξ : ℝ) : mahlerExponent n ξ⁻¹ = mahlerExponent n ξ := by
+  simpa using mahlerExponent_mul_add_div_mul_add n ξ (a := 0) (b := 1) (c := 1) (d := 0) (by simp)
+
+end Mobius
 
 end TauCeti

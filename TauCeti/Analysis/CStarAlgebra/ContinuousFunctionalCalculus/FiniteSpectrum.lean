@@ -5,41 +5,28 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Basic
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unital
+public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 public import Mathlib.LinearAlgebra.Lagrange
 
 /-!
 # The continuous functional calculus of an element with finite spectrum
 
 If the spectrum of `a` is finite, every scalar function is continuous on it, so `cfc f a` is
-the genuine functional calculus of `a` for every `f`. For a point `μ`, the difference quotient
-`g x = (f x - f μ) / (x - μ)` is then also an admissible symbol, and the scalar identity
-`f x = g x (x - μ) + f μ` (valid at `x = μ` as well, since division by zero is zero) passes to
-the calculus:
-
-`cfc f a - f(μ) = cfc g a * (a - μ)`.
-
-Consequently `cfc f a` acts as multiplication by `f μ` on every eigenvector of `a` for the
-eigenvalue `μ`, in any module over the algebra. This is the description of the functional
-calculus through eigenvectors, which is exact in finite dimension: the main examples of elements
-with finite spectrum are the bounded operators on a finite-dimensional normed space, whose
-spectrum is finite over every field of scalars acting compatibly
-(`ContinuousLinearMap.finite_spectrum`). There the eigenvector action identifies the continuous
-functional calculus with any spectral construction acting by `f μ` on the eigenvectors for `μ`.
-
-When the spectrum lies in a finite set `s`, the functional calculus is Lagrange interpolation on
-the nodes `s`: `cfc f a = ∑ μ ∈ s, f μ • ℓ_μ(a)`, where `ℓ_μ` is the Lagrange basis polynomial that
-is `1` at `μ` and `0` at the other nodes. The elements `ℓ_μ(a)` do not depend on `f`, so every
-`cfc f a` is a fixed linear combination of polynomials in `a`, with coefficients the values of `f`.
+the genuine functional calculus of `a` for every `f`. When the spectrum lies in a finite set `s`,
+the functional calculus is Lagrange interpolation on the nodes `s`:
+`cfc f a = ∑ μ ∈ s, f μ • ℓ_μ(a)`, where `ℓ_μ` is the Lagrange basis polynomial that is `1` at `μ`
+and `0` at the other nodes. The elements `ℓ_μ(a)` do not depend on `f`, so every `cfc f a` is a
+fixed linear combination of polynomials in `a`, with coefficients the values of `f`.
 
 ## Main results
 
-* `TauCeti.cfc_sub_algebraMap_eq_mul`: `cfc f a - f(μ) = cfc g a * (a - μ)` for the difference
-  quotient `g` of `f` at `μ`.
-* `TauCeti.cfc_smul_of_smul_eq_algebraMap_smul`: if `a • m = μ • m`, then
-  `cfc f a • m = f(μ) • m`.
 * `TauCeti.cfc_eq_sum_smul_aeval_lagrangeBasis`: if the spectrum of `a` lies in the finite set `s`,
   then `cfc f a = ∑ μ ∈ s, f μ • ℓ_μ(a)` for the Lagrange basis polynomials `ℓ_μ` of `s`.
+* `TauCeti.exists_support_projection_of_finite_spectrum`: a positive element `x` of a unital
+  C⋆-algebra with finite spectrum has a star projection `p` and a self-adjoint `g` with
+  `x^{1/2} g = g x^{1/2} = g x g = p` and `x^{1/2} (1 - p) = x (1 - p) = 0`.
 -/
 
 public section
@@ -49,33 +36,6 @@ namespace TauCeti
 variable {R A : Type*} {p : A → Prop} [Field R] [StarRing R] [MetricSpace R]
   [IsTopologicalRing R] [ContinuousStar R] [TopologicalSpace A] [Ring A] [StarRing A]
   [Algebra R A] [ContinuousFunctionalCalculus R A p]
-
-/-- **Factoring out an eigenvalue.** For an element `a` with finite spectrum and any point `μ`,
-`cfc f a - f(μ)` factors through `a - μ` via the difference quotient of `f` at `μ`. No
-continuity of `f` is needed, since every function is continuous on a finite set. -/
-theorem cfc_sub_algebraMap_eq_mul (f : R → R) {a : A} (hfin : (spectrum R a).Finite) (μ : R)
-    (ha : p a := by cfc_tac) :
-    cfc f a - algebraMap R A (f μ) =
-      cfc (fun x ↦ (f x - f μ) / (x - μ)) a * (a - algebraMap R A μ) := by
-  have hf : f = fun x ↦ (f x - f μ) / (x - μ) * (x - μ) + f μ := by
-    funext x
-    rcases eq_or_ne x μ with rfl | hx
-    · simp
-    · rw [div_mul_cancel₀ _ (sub_ne_zero.mpr hx), sub_add_cancel]
-  have hc (g : R → R) : ContinuousOn g (spectrum R a) := hfin.continuousOn g
-  -- Rewrite only the symbol `f` of `cfc f a`, not the constant `f μ`.
-  nth_rw 1 [hf]
-  rw [cfc_add (hf := hc _) (hg := hc _), cfc_const .., cfc_mul (hf := hc _) (hg := hc _),
-    cfc_sub (hf := hc _) (hg := hc _), cfc_id' .., cfc_const .., add_sub_cancel_right]
-
-/-- **Eigenvector action.** If `a` has finite spectrum and `a • m = μ • m` in a module over the
-algebra, then `cfc f a • m = f(μ) • m` for every scalar function `f`. -/
-theorem cfc_smul_of_smul_eq_algebraMap_smul {M : Type*} [AddCommGroup M] [Module A M]
-    (f : R → R) {a : A} (hfin : (spectrum R a).Finite) {μ : R} {m : M}
-    (hm : a • m = algebraMap R A μ • m) (ha : p a := by cfc_tac) :
-    cfc f a • m = algebraMap R A (f μ) • m := by
-  rw [← sub_eq_zero, ← sub_smul, cfc_sub_algebraMap_eq_mul f hfin μ ha, mul_smul, sub_smul, hm,
-    sub_self, smul_zero]
 
 /-- **The functional calculus as Lagrange interpolation.** If the spectrum of `a` lies in the
 finite set `s`, then `cfc f a = ∑ μ ∈ s, f μ • ℓ_μ(a)`, where `ℓ_μ = Lagrange.basis s id μ` is
@@ -87,5 +47,63 @@ theorem cfc_eq_sum_smul_aeval_lagrangeBasis [DecidableEq R] (f : R → R) {a : A
       (Lagrange.eval_interpolate_at_node f (Set.injOn_id _) (hs hx)).symm,
     cfc_polynomial _ a ha, Lagrange.interpolate_apply, map_sum]
   simp [Algebra.smul_def]
+
+section SupportProjection
+
+variable {B : Type*} [CStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
+
+/-- **The support projection of a positive element with finite spectrum.** A positive element `x`
+with finite spectrum has a star projection `p` and a self-adjoint `g` with
+`x^{1/2} g = g x^{1/2} = g x g = p` and `x^{1/2} (1 - p) = x (1 - p) = 0`. -/
+theorem exists_support_projection_of_finite_spectrum {x : B} (hx : 0 ≤ x)
+    (hfin : (spectrum ℝ x).Finite) :
+    ∃ p g : B, IsStarProjection p ∧ IsSelfAdjoint g ∧ CFC.sqrt x * g = p ∧ g * CFC.sqrt x = p ∧
+      g * x * g = p ∧ CFC.sqrt x * (1 - p) = 0 ∧ x * (1 - p) = 0 := by
+  -- The spectrum is finite, so the continuous functional calculus applies to the discontinuous
+  -- functions `[t ≠ 0]` and `[t ≠ 0] t^{-1/2}`, which give `p` and `g`.
+  have hspec : ∀ t ∈ spectrum ℝ x, 0 ≤ t := fun t ht => spectrum_nonneg_of_nonneg hx ht
+  have hc (f : ℝ → ℝ) : ContinuousOn f (spectrum ℝ x) := hfin.continuousOn f
+  have hh : CFC.sqrt x = cfc Real.sqrt x := by rw [CFC.sqrt_eq_real_sqrt x hx, cfcₙ_eq_cfc]
+  have hmul (f₁ f₂ : ℝ → ℝ) : cfc f₁ x * cfc f₂ x = cfc (fun t => f₁ t * f₂ t) x :=
+    (cfc_mul _ _ x (hc _) (hc _)).symm
+  set p := cfc (fun t : ℝ => if t = 0 then 0 else 1) x with hpdef
+  set g := cfc (fun t : ℝ => if t = 0 then 0 else (Real.sqrt t)⁻¹) x with hgdef
+  have hsg : CFC.sqrt x * g = p := by
+    rw [hh, hgdef, hmul]
+    refine cfc_congr fun t ht => ?_
+    rcases (hspec t ht).eq_or_lt with h0 | h0
+    · simp [← h0]
+    · simp [h0.ne', (Real.sqrt_pos.mpr h0).ne']
+  have hcomm : g * CFC.sqrt x = CFC.sqrt x * g := by
+    rw [hh, hgdef, hmul, hmul]
+    exact cfc_congr fun t _ => mul_comm _ _
+  have hgxg : g * x * g = p := by
+    conv_lhs => rw [← cfc_id' ℝ x]
+    rw [hgdef, hmul, hmul]
+    refine cfc_congr fun t ht => ?_
+    rcases (hspec t ht).eq_or_lt with h0 | h0
+    · simp [← h0]
+    · have hs := Real.mul_self_sqrt h0.le
+      have hs0 := (Real.sqrt_pos.mpr h0).ne'
+      simp only [h0.ne', ite_false]
+      field_simp
+      linarith
+  have hsp : CFC.sqrt x * p = CFC.sqrt x := by
+    rw [hh, hpdef, hmul]
+    exact cfc_congr fun t _ => by by_cases h0 : t = 0 <;> simp [h0]
+  have hxp : x * p = x := by
+    conv_rhs => rw [← cfc_id' ℝ x]
+    conv_lhs => rw [← cfc_id' ℝ x]
+    rw [hpdef, hmul]
+    exact cfc_congr fun t _ => by by_cases h0 : t = 0 <;> simp [h0]
+  have hpp : p * p = p := by
+    rw [hpdef, hmul]
+    exact cfc_congr fun t _ => by by_cases h0 : t = 0 <;> simp [h0]
+  refine ⟨p, g, ⟨hpp, (cfc_predicate _ x : IsSelfAdjoint p)⟩, cfc_predicate _ x, hsg,
+    hcomm.trans hsg, hgxg, ?_, ?_⟩
+  · rw [mul_sub, mul_one, hsp, sub_self]
+  · rw [mul_sub, mul_one, hxp, sub_self]
+
+end SupportProjection
 
 end TauCeti

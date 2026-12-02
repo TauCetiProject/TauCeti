@@ -21,7 +21,9 @@ If the attaching map of `j` is injective, its two endpoints are distinct, so eve
 frontier of `j` has incidence number `1` or `-1`
 (`TauCeti.isUnit_cellularIncidence_zero_of_injective`). This is the case of `0`-dimensional faces
 left out of `TauCeti.isUnit_cellularIncidence_of_injective`, where the boundary sphere is
-connected.
+connected. At the other extreme, if the complex has a single `0`-cell, both endpoints lie at it and
+every incidence number of a `1`-cell vanishes
+(`TauCeti.cellularIncidence_zero_eq_zero_of_subsingleton`).
 
 ## Main results
 
@@ -29,6 +31,8 @@ connected.
   endpoint indicators.
 * `TauCeti.isUnit_cellularIncidence_zero_of_injective`: injective attaching maps of `1`-cells have
   unit incidence numbers.
+* `TauCeti.cellularIncidence_zero_eq_zero_of_subsingleton`: in a CW complex with a single
+  `0`-cell, every incidence number of a `1`-cell vanishes.
 
 ## References
 
@@ -88,8 +92,17 @@ theorem cellularIncidence_zero (i : cell C 0) (j : cell C 1) :
     -- The singular homology of the boundary sphere and of the skeleton appear both through
     -- `singularHomologyFunctor` and through `SSet.homology`, which agree only up to unfolding.
     erw [map_sub, map_sub, hmap, hmap]
-    rw [singularHomologyπ_singularHomology₀Section_apply_one C R x hx,
-      singularHomologyπ_singularHomology₀Section_apply_one C R x hx]
+    have hone (y : skeletonObj C 1) :
+        (TopPair.ofSubset ({x}ᶜ : Set (skeletonObj C 1))).singularHomologyπ (ModuleCat.of R R) 0
+          (singularHomology₀Section (ModuleCat.of R R) y (1 : R)) =
+        if (y : X) ∈ openCell 0 i then cellLocalClass C (ModuleCat.of R R) x hx 1 else 0 := by
+      -- The composite is evaluated at `1` across the two presentations of the homology of the
+      -- `0`-skeleton, which `simp` cannot split as a composite.
+      refine (ConcreteCategory.congr_hom
+        (singularHomology₀Section_comp_singularHomologyπ_eq_ite C (ModuleCat.of R R) x hx y)
+        (1 : R)).trans ?_
+      split_ifs <;> simp
+    rw [hone, hone]
   have hL : inv (cellLocalClass C (ModuleCat.of R R) x hx)
       (cellLocalClass C (ModuleCat.of R R) x hx 1) = 1 := by
     rw [← ModuleCat.comp_apply, IsIso.hom_inv_id, ModuleCat.id_apply]
@@ -122,5 +135,19 @@ theorem isUnit_cellularIncidence_zero_of_injective {i : cell C 0} {j : cell C 1}
   rcases eq_sphereMinus_or_eq_spherePlus q with rfl | rfl
   · simp [sphereMinus_ne_spherePlus.symm]
   · simp [sphereMinus_ne_spherePlus]
+
+/-- **A single `0`-cell kills the incidence numbers of `1`-cells.** If a CW complex has a single
+`0`-cell `i`, both endpoints of the attaching map of a `1`-cell `j` lie at it, so the incidence
+number of `i` in the cellular boundary of `j` is `1 - 1 = 0`. -/
+theorem cellularIncidence_zero_eq_zero_of_subsingleton {C : Set X} [CWComplex C]
+    [Subsingleton (cell C 0)] (i : cell C 0) (j : cell C 1) :
+    cellularIncidence C R 0 i j = 0 := by
+  let := uniqueOfSubsingleton i
+  -- Every point of the `0`-skeleton lies in the open cell of `i`.
+  have hmem (x : skeletonObj C 1) : (x : X) ∈ openCell 0 i := by
+    have hx : (x : X) ∈ (skeletonLT C 1 : Set X) := by exact_mod_cast x.property
+    rw [skeletonLT_one_eq_insert] at hx
+    simpa [openCell_zero_eq_singleton, Subsingleton.elim i default] using hx
+  simp [cellularIncidence_zero, hmem]
 
 end TauCeti

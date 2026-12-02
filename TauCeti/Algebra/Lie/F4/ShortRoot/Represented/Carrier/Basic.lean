@@ -181,14 +181,15 @@ private theorem f4ShortRootCarrierCotangentRange_toSubmodule :
         (congrArg Set.range (funext f4ShortRootCotangentFlagBasis_range)))
   exact f4ShortRootCarrierCotangentRange_toSubmodule_span.trans
     ((congrArg (Submodule.span 𝔽₂) hset).trans
-      (Submodule.map_eq_span_basis f4ShortRootRepresentedRange
-        f4ShortRootRepresentedRangeBasis f4ShortRootEndEquivCotangentDual.toLinearMap).symm)
+      (Submodule.map_eq_span_of_span_eq_top f4ShortRootRepresentedRange
+        f4ShortRootRepresentedRangeBasis.span_eq
+        f4ShortRootEndEquivCotangentDual.toLinearMap).symm)
 
 private theorem f4ShortRootRepresentedIdealAmbient_eq_map :
     f4ShortRootRepresentedIdealAmbient =
       f4ShortRootRepresentedIdeal.map f4ShortRootRepresentedRange.subtype := by
-  exact (Submodule.map_eq_span_basis f4ShortRootRepresentedIdeal
-    f4ShortRootRepresentedIdealBasis f4ShortRootRepresentedRange.subtype).symm
+  exact (Submodule.map_eq_span_of_span_eq_top f4ShortRootRepresentedIdeal
+    f4ShortRootRepresentedIdealBasis.span_eq f4ShortRootRepresentedRange.subtype).symm
 
 /-- The represented-ideal step, regarded as a subcomodule of the represented-range step. -/
 noncomputable def f4ShortRootCarrierIdealInRange :
@@ -254,7 +255,7 @@ noncomputable def f4ShortRootCarrierMiddleEquivQuotient :
     f4ShortRootCarrierCotangentIdeal.toSubmodule
     f4ShortRootCarrierCotangentRange.toSubmodule
     (A.map e.toLinearMap) (B.map e.toLinearMap) hA hB
-  let eMap := TauCeti.mapSubquotientEquivOfInjective e.toLinearMap e.injective A B
+  let eMap := LinearMap.mapSubquotientEquivOfInjective e.toLinearMap e.injective A B
   let eTrace := Submodule.quotEquivOfEq (R := 𝔽₂) (M := ↥B)
     f4ShortRootRepresentedIdeal (Submodule.comap B.subtype A) htrace.symm
   let eCarrier := f4ShortRootCarrierRangeEquivToSubmodule
@@ -339,10 +340,9 @@ noncomputable def f4ShortRootCarrierQuotientProjection :
     (X : f4ModularChevalleyLieAlgebra) :
     f4ShortRootCarrierMiddleEquivQuotient.symm (Submodule.Quotient.mk X) =
       Submodule.Quotient.mk (f4ShortRootCarrierRepresentedMap X) := by
-  simp [f4ShortRootCarrierMiddleEquivQuotient, Submodule.quotEquivOfEq_mk,
-    Submodule.subquotientEquivOfEq_symm_mk,
-    f4ShortRootCarrierRepresentedMap, f4ShortRootCarrierRepresentedToSubmodule,
-    f4ShortRootCarrierRepresentedAmbientMap]
+  delta f4ShortRootCarrierMiddleEquivQuotient f4ShortRootCarrierRepresentedMap
+    f4ShortRootCarrierRepresentedToSubmodule f4ShortRootCarrierRepresentedAmbientMap
+  simp [Submodule.quotEquivOfEq_mk, Submodule.subquotientEquivOfEq_symm_mk]
   congr 2
 
 /-- Projecting a represented adjoint vector to the carrier middle block is its modular quotient

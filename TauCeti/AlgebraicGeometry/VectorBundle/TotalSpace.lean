@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.RelativeSpec.SymmetricAlgebra.Basic
-public import TauCeti.AlgebraicGeometry.VectorBundle.Dual.Bidual
 public import TauCeti.AlgebraicGeometry.VectorBundle.Dual.Pullback
-public import TauCeti.AlgebraicGeometry.VectorBundle.InternalHom.Pullback
 
 /-!
 # The geometric total space of a vector bundle
@@ -31,6 +29,10 @@ The total space commutes with base change: for `f : Y ⟶ X`, the total space `�
 pulled-back bundle is the fibre product `Y ×_X 𝕍(E)`, naturally in `E`
 (`totalSpaceSchemeBaseChangeIso`). This combines `f^* (E^∨) ≅ (f^* E)^∨` with the base change
 `Spec_Y (Sym (f^* F)) ≅ Y ×_X Spec_X (Sym F)` of the relative spectrum of a symmetric algebra.
+On points this base change is pullback of sections: the projection `𝕍(f^* E) ⟶ 𝕍(E)`
+(`totalSpacePullbackFst`) sends the point of a section `s` of `q^* f^* E`, for `q : T ⟶ Y`, to
+the point of the section `(q ≫ f)^* E ≅ q^* f^* E` given by `s`
+(`totalSpaceHomEquiv_map_comp_totalSpacePullbackFst`).
 
 ## Notation
 
@@ -57,6 +59,12 @@ Hartshorne's exercise describes only sections over open subsets of `X`.
 * `TauCeti.AlgebraicGeometry.totalSpaceHomEquiv_comp_map`: naturality in the vector bundle;
 * `TauCeti.AlgebraicGeometry.totalSpaceSchemeBaseChangeIso`: the total space of `f^* E` is the
   base change of the total space of `E`, naturally in `E`.
+* `TauCeti.AlgebraicGeometry.totalSpacePullbackFst`: the projection `𝕍(f^* E) ⟶ 𝕍(E)`, the first
+  projection of `Y ×_X 𝕍(E)` under `totalSpaceSchemeBaseChangeIso`
+  (`totalSpaceSchemeBaseChangeIso_hom_app_left_fst`,
+  `totalSpaceSchemeBaseChangeIso_inv_app_left_totalSpacePullbackFst`);
+* `TauCeti.AlgebraicGeometry.totalSpaceHomEquiv_map_comp_totalSpacePullbackFst`: the projection
+  acts on sections by the composition isomorphism `(q ≫ f)^* E ≅ q^* f^* E`.
 
 ## References
 
@@ -116,15 +124,15 @@ correspond to global sections `𝒪_T ⟶ q^* E` of the pullback of `E`.
 
 It is the linear-functional form `relativeSpecSymmetricAlgebraPullbackHomEquiv` of the universal
 property of `Spec_X (Sym E^∨)`, followed by the base-change isomorphism
-`q^* 𝓗om(E, 𝒪_X) ≅ 𝓗om(q^* E, 𝒪_T)` (the canonical comparison `pullbackIhomComparison`, invertible
-for finite locally free `E`, and `Scheme.Modules.pullbackObjUnitIso`) and the identification
+`q^* 𝓗om(E, 𝒪_X) ≅ 𝓗om(q^* E, 𝒪_T)` (using `Functor.ihomComparison` for the finite locally free
+source `E` and `Scheme.Modules.pullbackObjUnitIso`) and the identification
 `Scheme.Modules.dualHomUnitEquiv` of linear functionals on `𝓗om(q^* E, 𝒪_T)` with sections of
 `q^* E`. -/
 def totalSpaceHomEquiv (E : FiniteLocallyFreeSheaf X) (T : Over X) :
     (T ⟶ (MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj E)) ≃
       (𝟙_ T.left.Modules ⟶ (Scheme.Modules.pullback T.hom).obj E.obj) :=
   (relativeSpecSymmetricAlgebraPullbackHomEquiv ((toQuasicoherent X).obj (dual E)) T).trans <|
-    ((asIso ((pullbackIhomComparison E.obj T.hom).app (𝟙_ X.Modules) ≫
+    ((asIso (((Scheme.Modules.pullback T.hom).ihomComparison E.obj).app (𝟙_ X.Modules) ≫
       (ihom ((Scheme.Modules.pullback T.hom).obj E.obj)).map
         (Scheme.Modules.pullbackObjUnitIso T.hom).hom)).homCongr (Iso.refl _)).trans
       (Scheme.Modules.dualHomUnitEquiv ((Scheme.Modules.pullback T.hom).obj E.obj))
@@ -135,7 +143,7 @@ theorem totalSpaceHomEquiv_apply (E : FiniteLocallyFreeSheaf X) (T : Over X)
     (t : T ⟶ (MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj E)) :
     totalSpaceHomEquiv E T t =
       Scheme.Modules.dualHomUnitEquiv ((Scheme.Modules.pullback T.hom).obj E.obj)
-        (inv ((pullbackIhomComparison E.obj T.hom).app (𝟙_ X.Modules) ≫
+        (inv (((Scheme.Modules.pullback T.hom).ihomComparison E.obj).app (𝟙_ X.Modules) ≫
             (ihom ((Scheme.Modules.pullback T.hom).obj E.obj)).map
               (Scheme.Modules.pullbackObjUnitIso T.hom).hom) ≫
           relativeSpecSymmetricAlgebraPullbackHomEquiv ((toQuasicoherent X).obj (dual E)) T t) :=
@@ -148,7 +156,7 @@ theorem totalSpaceHomEquiv_symm_apply (E : FiniteLocallyFreeSheaf X) (T : Over X
     (s : 𝟙_ T.left.Modules ⟶ (Scheme.Modules.pullback T.hom).obj E.obj) :
     (totalSpaceHomEquiv E T).symm s =
       (relativeSpecSymmetricAlgebraPullbackHomEquiv ((toQuasicoherent X).obj (dual E)) T).symm
-        ((pullbackIhomComparison E.obj T.hom).app (𝟙_ X.Modules) ≫
+        (((Scheme.Modules.pullback T.hom).ihomComparison E.obj).app (𝟙_ X.Modules) ≫
           (ihom ((Scheme.Modules.pullback T.hom).obj E.obj)).map
             (Scheme.Modules.pullbackObjUnitIso T.hom).hom ≫
           (λ_ _).inv ≫
@@ -179,17 +187,17 @@ theorem totalSpaceHomEquiv_comp_map {E F : FiniteLocallyFreeSheaf X} (a : E ⟶ 
   -- The base-change isomorphism of duals is natural, so the pulled-back dual map becomes the
   -- dual map of `q^* a`.
   have hdual : (Scheme.Modules.pullback T.hom).map ((pre a.hom).app (𝟙_ X.Modules)) ≫
-        (pullbackIhomComparison E.obj T.hom).app (𝟙_ X.Modules) ≫
+        ((Scheme.Modules.pullback T.hom).ihomComparison E.obj).app (𝟙_ X.Modules) ≫
           (ihom ((Scheme.Modules.pullback T.hom).obj E.obj)).map
             (Scheme.Modules.pullbackObjUnitIso T.hom).hom =
-      ((pullbackIhomComparison F.obj T.hom).app (𝟙_ X.Modules) ≫
+      (((Scheme.Modules.pullback T.hom).ihomComparison F.obj).app (𝟙_ X.Modules) ≫
           (ihom ((Scheme.Modules.pullback T.hom).obj F.obj)).map
             (Scheme.Modules.pullbackObjUnitIso T.hom).hom) ≫
         (pre ((Scheme.Modules.pullback T.hom).map a.hom)).app (𝟙_ T.left.Modules) :=
-    ((reassoc_of% (pullback_map_pre_app_comp_pullbackIhomComparison_app T.hom a.hom
-      (𝟙_ X.Modules))) _).trans ((congrArg (_ ≫ ·)
-        ((pre ((Scheme.Modules.pullback T.hom).map a.hom)).naturality
-          (Scheme.Modules.pullbackObjUnitIso T.hom).hom).symm).trans (Category.assoc _ _ _).symm)
+    ((Scheme.Modules.pullback T.hom).map_pre_app_comp_ihomComparison_app_assoc a.hom
+      (𝟙_ X.Modules) _).trans ((congrArg (_ ≫ ·)
+      ((pre ((Scheme.Modules.pullback T.hom).map a.hom)).naturality
+        (Scheme.Modules.pullbackObjUnitIso T.hom).hom).symm).trans (Category.assoc _ _ _).symm)
   have hinv := (IsIso.inv_comp_eq _).2
     (((IsIso.eq_comp_inv _).2 hdual).trans (Category.assoc _ _ _))
   rw [totalSpaceHomEquiv_apply, totalSpaceHomEquiv_apply]
@@ -200,14 +208,13 @@ theorem totalSpaceHomEquiv_comp_map {E F : FiniteLocallyFreeSheaf X} (a : E ⟶ 
     (Scheme.Modules.dualHomUnitEquiv_pre_comp
       (M := (Scheme.Modules.pullback T.hom).obj E.obj)
       (N := (Scheme.Modules.pullback T.hom).obj F.obj)
-      (inv ((pullbackIhomComparison E.obj T.hom).app (𝟙_ X.Modules) ≫
+      (inv (((Scheme.Modules.pullback T.hom).ihomComparison E.obj).app (𝟙_ X.Modules) ≫
           (ihom ((Scheme.Modules.pullback T.hom).obj E.obj)).map
             (Scheme.Modules.pullbackObjUnitIso T.hom).hom) ≫
         relativeSpecSymmetricAlgebraPullbackHomEquiv ((toQuasicoherent X).obj (dual E)) T t)
       ((Scheme.Modules.pullback T.hom).map a.hom)))
   exact (Category.assoc _ _ _).symm.trans
     ((congrArg (· ≫ _) hinv).trans (Category.assoc _ _ _))
-
 
 section BaseChange
 
@@ -222,11 +229,12 @@ the base change of the relative spectrum of a symmetric algebra
 def totalSpaceSchemeBaseChangeIso :
     FiniteLocallyFreeSheaf.pullback f ⋙ totalSpaceScheme Y ≅
       totalSpaceScheme X ⋙ baseChangeAffineSchemeOver f :=
+  -- `Functor.rightOpCompOp` identifies the source with `rightOp` of the target of
+  -- `pullbackDualNatIso`; left to definitional unfolding, that check takes several seconds of
+  -- elaboration and kernel time.
   Functor.isoWhiskerRight
-      (NatIso.ofComponents (F := FiniteLocallyFreeSheaf.pullback f ⋙ dualFunctor.rightOp)
-        (G := dualFunctor.rightOp ⋙ (FiniteLocallyFreeSheaf.pullback f).op)
-        (fun E ↦ (pullbackDualIso f E).op)
-        fun g ↦ Quiver.Hom.unop_inj (pullbackDualIso_naturality f g).symm)
+      ((Functor.rightOpCompOp _ _).symm ≪≫
+        (Functor.leftOpRightOpEquiv _ _).functor.mapIso (pullbackDualNatIso f).op)
       ((toQuasicoherent Y).op ⋙ (symmetricAlgebra Y).op ⋙ relativeSpec Y) ≪≫
     Functor.isoWhiskerLeft dualFunctor.rightOp
       (Functor.isoWhiskerRight
@@ -248,8 +256,185 @@ lemma totalSpaceSchemeBaseChangeIso_hom_app (E : FiniteLocallyFreeSheaf X) :
         (relativeSpec Y).map
           ((symmetricAlgebra Y).map ((pullbackToQuasicoherentIso f).inv.app (dual E))).op ≫
           (relativeSpecSymmetricAlgebraBaseChangeIso f).hom.app
-            (op ((toQuasicoherent X).obj (dual E))) :=
-  (rfl)
+            (op ((toQuasicoherent X).obj (dual E))) := by
+  rw [← pullbackDualNatIso_hom_app f (op E), ← Category.comp_id ((pullbackDualNatIso f).hom.app _)]
+  rfl
+
+/-- The inverse component of `totalSpaceSchemeBaseChangeIso` at `E`: the inverse component of
+`relativeSpecSymmetricAlgebraBaseChangeIso` at `E^∨`, followed by relative Spec of the symmetric
+algebra of the inverses of the two identifications in `totalSpaceSchemeBaseChangeIso_hom_app`. -/
+lemma totalSpaceSchemeBaseChangeIso_inv_app (E : FiniteLocallyFreeSheaf X) :
+    (totalSpaceSchemeBaseChangeIso f).inv.app E =
+      (relativeSpecSymmetricAlgebraBaseChangeIso f).inv.app
+          (op ((toQuasicoherent X).obj (dual E))) ≫
+        (relativeSpec Y).map
+          ((symmetricAlgebra Y).map ((pullbackToQuasicoherentIso f).hom.app (dual E))).op ≫
+          (relativeSpec Y).map
+            ((symmetricAlgebra Y).map ((toQuasicoherent Y).map (pullbackDualIso f E).inv)).op := by
+  rw [← pullbackDualNatIso_inv_app f (op E), ← Category.id_comp ((pullbackDualNatIso f).inv.app _)]
+  exact Category.assoc _ _ _
+
+variable (E : FiniteLocallyFreeSheaf X)
+
+/-- The projection `𝕍(f^* E) ⟶ 𝕍(E)` from the total space of the pulled-back bundle, as a morphism
+of schemes over `X`: relative Spec of the symmetric algebras of `f^* (E^∨) ≅ (f^* E)^∨`, followed
+by the projection `Spec_Y (Sym (f^* E^∨)) ⟶ Spec_X (Sym E^∨)`. Under
+`totalSpaceSchemeBaseChangeIso` it is the first projection of the fibre product `Y ×_X 𝕍(E)`
+(`totalSpaceSchemeBaseChangeIso_hom_app_left_fst`). -/
+def totalSpacePullbackFst :
+    (Over.map f).obj ((MorphismProperty.Over.forget _ _ Y).obj
+      ((totalSpaceScheme Y).obj ((FiniteLocallyFreeSheaf.pullback f).obj E))) ⟶
+      (MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj E) :=
+  (Over.map f).map ((MorphismProperty.Over.forget _ _ Y).map
+      ((relativeSpec Y).map
+          ((symmetricAlgebra Y).map ((toQuasicoherent Y).map (pullbackDualIso f E).hom)).op ≫
+        (relativeSpec Y).map
+          ((symmetricAlgebra Y).map ((pullbackToQuasicoherentIso f).inv.app (dual E))).op)) ≫
+    relativeSpecSymmetricAlgebraPullbackFst f ((toQuasicoherent X).obj (dual E))
+
+/-- The isomorphism `totalSpaceSchemeBaseChangeIso` followed by the first projection of the fibre
+product `Y ×_X 𝕍(E)` is the projection `totalSpacePullbackFst`. -/
+lemma totalSpaceSchemeBaseChangeIso_hom_app_left_fst :
+    ((totalSpaceSchemeBaseChangeIso f).hom.app E).left ≫
+        Limits.pullback.fst ((totalSpaceScheme X).obj E).hom f =
+      (totalSpacePullbackFst f E).left := by
+  rw [totalSpaceSchemeBaseChangeIso_hom_app, totalSpacePullbackFst]
+  -- `MorphismProperty.Comma.comp_left` and `Over.comp_left` do not rewrite these composites:
+  -- `@IsAffineHom` only has type `MorphismProperty Scheme` after unfolding. `change` states both
+  -- sides as composites of underlying morphisms, which they are by definition of `.left` of a
+  -- composite and of `Over.map_map_left`.
+  change (((relativeSpec Y).map
+          ((symmetricAlgebra Y).map ((toQuasicoherent Y).map (pullbackDualIso f E).hom)).op ≫
+        (relativeSpec Y).map
+          ((symmetricAlgebra Y).map ((pullbackToQuasicoherentIso f).inv.app (dual E))).op).left ≫
+      ((relativeSpecSymmetricAlgebraBaseChangeIso f).hom.app
+        (op ((toQuasicoherent X).obj (dual E)))).left) ≫
+        Limits.pullback.fst ((totalSpaceScheme X).obj E).hom f =
+    ((relativeSpec Y).map
+          ((symmetricAlgebra Y).map ((toQuasicoherent Y).map (pullbackDualIso f E).hom)).op ≫
+        (relativeSpec Y).map
+          ((symmetricAlgebra Y).map ((pullbackToQuasicoherentIso f).inv.app (dual E))).op).left ≫
+      (relativeSpecSymmetricAlgebraPullbackFst f ((toQuasicoherent X).obj (dual E))).left
+  exact (Category.assoc _ _ _).trans
+    (congrArg (_ ≫ ·) (relativeSpecSymmetricAlgebraBaseChangeIso_hom_app_left_fst f _))
+
+/-- The inverse of `totalSpaceSchemeBaseChangeIso` followed by the projection
+`totalSpacePullbackFst` is the first projection of the fibre product `Y ×_X 𝕍(E)`. -/
+@[reassoc]
+lemma totalSpaceSchemeBaseChangeIso_inv_app_left_totalSpacePullbackFst :
+    ((totalSpaceSchemeBaseChangeIso f).inv.app E).left ≫ (totalSpacePullbackFst f E).left =
+      Limits.pullback.fst ((totalSpaceScheme X).obj E).hom f := by
+  rw [← totalSpaceSchemeBaseChangeIso_hom_app_left_fst]
+  -- `rw [AffineSchemeOver.inv_left_hom_left_assoc]` fails: `@IsAffineHom` only has type
+  -- `MorphismProperty Scheme` after unfolding, so the goal is not type-correct at implicit
+  -- transparency.
+  exact AffineSchemeOver.inv_left_hom_left_assoc ((totalSpaceSchemeBaseChangeIso f).app E) _
+
+/-- The linear functional on `(q ≫ f)^* E^∨` of the projection to `𝕍(E)` of a point `t` of
+`𝕍(f^* E)` over `q : T ⟶ Y` is the base-change map `(q ≫ f)^* E^∨ ≅ q^* f^* E^∨ ⟶ q^* (f^* E)^∨`
+followed by the linear functional of `t`. -/
+private lemma relativeSpecSymmetricAlgebraPullbackHomEquiv_map_comp_totalSpacePullbackFst
+    {T : Over Y} (t : T ⟶ (MorphismProperty.Over.forget _ _ Y).obj
+      ((totalSpaceScheme Y).obj ((FiniteLocallyFreeSheaf.pullback f).obj E))) :
+    relativeSpecSymmetricAlgebraPullbackHomEquiv ((toQuasicoherent X).obj (dual E))
+      ((Over.map f).obj T) ((Over.map f).map t ≫ totalSpacePullbackFst f E) =
+        (Scheme.Modules.pullbackComp T.hom f).inv.app ((ihom E.obj).obj (𝟙_ X.Modules)) ≫
+          (Scheme.Modules.pullback T.hom).map
+            (((Scheme.Modules.pullback f).ihomComparison E.obj).app (𝟙_ X.Modules) ≫
+            (ihom ((Scheme.Modules.pullback f).obj E.obj)).map
+              (Scheme.Modules.pullbackObjUnitIso f).hom ≫
+            eqToHom (congrArg (fun M : Y.Modules ↦ (ihom M).obj (𝟙_ Y.Modules))
+              (FiniteLocallyFreeSheaf.pullback_obj_obj f E).symm)) ≫
+          relativeSpecSymmetricAlgebraPullbackHomEquiv
+            ((toQuasicoherent Y).obj (dual ((FiniteLocallyFreeSheaf.pullback f).obj E))) T t := by
+  refine ((congrArg (relativeSpecSymmetricAlgebraPullbackHomEquiv _ _)
+    ((Over.map f).map_comp_assoc t _ _).symm).trans
+      (relativeSpecSymmetricAlgebraPullbackHomEquiv_map_comp_relativeSpecSymmetricAlgebraPullbackFst
+        f _ _)).trans
+        (congrArg (_ ≫ ·) ?_)
+  -- Naturality of the linear functionals in the quasicoherent sheaf, for the two relative-Spec
+  -- maps making up the first factor of `totalSpacePullbackFst`.
+  refine (congrArg (_ ≫ ·) ((congrArg (relativeSpecSymmetricAlgebraPullbackHomEquiv _ T)
+    ((congrArg (t ≫ ·) ((MorphismProperty.Over.forget _ _ Y).map_comp _ _)).trans
+      (Category.assoc _ _ _).symm)).trans
+    ((relativeSpecSymmetricAlgebraPullbackHomEquiv_comp_relativeSpec_map _ _ _).trans
+      (congrArg (_ ≫ ·)
+        (relativeSpecSymmetricAlgebraPullbackHomEquiv_comp_relativeSpec_map _ T t))))).trans ?_
+  refine ((Category.assoc _ _ _).symm.trans (Category.assoc _ _ _).symm).trans
+    (congrArg (· ≫ _) ?_)
+  refine (congrArg (· ≫ _) ((Scheme.Modules.pullback T.hom).map_comp _ _).symm).trans
+    (((Scheme.Modules.pullback T.hom).map_comp _ _).symm.trans (congrArg _ ?_))
+  simp only [pullbackToQuasicoherentIso_inv_app_hom, toQuasicoherent_map_hom,
+    pullbackDualIso_hom_hom]
+  -- The leading transports cancel. The composites mix the `Y.Modules` and underlying sheaf
+  -- category instances, which `simp` does not identify.
+  erw [eqToHom_trans, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+
+-- The equation `M' = f^* M` is a hypothesis so that it can be eliminated: the sheaf underlying a
+-- pulled-back finite locally free sheaf is equal, but not syntactically equal, to the pullback
+-- of the underlying sheaf.
+/-- `Scheme.Hom.dualHomUnitEquiv_inv_pullback_ihomComparison_app_unit_comp` for a sheaf `M'` equal
+to `f^* M`: a functional on `(q ≫ f)^* M^∨` obtained from a functional `ψ` on `q^* M'^∨`
+corresponds to the section of `q^* M'` of `ψ`, through `q^* f^* M ≅ (q ≫ f)^* M`. -/
+private lemma dualHomUnitEquiv_inv_comp_eq_of_pullbackComp {T : Scheme.{u}} (q : T ⟶ Y)
+    (M : X.Modules) [M.IsLocallyFree] [M.IsFiniteType]
+    (M' : Y.Modules) [M'.IsLocallyFree] [M'.IsFiniteType]
+    (h : M' = (Scheme.Modules.pullback f).obj M)
+    [IsIso (((Scheme.Modules.pullback (q ≫ f)).ihomComparison M).app (𝟙_ X.Modules) ≫
+      (ihom ((Scheme.Modules.pullback (q ≫ f)).obj M)).map
+        (Scheme.Modules.pullbackObjUnitIso (q ≫ f)).hom)]
+    [IsIso (((Scheme.Modules.pullback q).ihomComparison M').app (𝟙_ Y.Modules) ≫
+      (ihom ((Scheme.Modules.pullback q).obj M')).map (Scheme.Modules.pullbackObjUnitIso q).hom)]
+    (ψ' : (Scheme.Modules.pullback (q ≫ f)).obj ((ihom M).obj (𝟙_ X.Modules)) ⟶ 𝟙_ T.Modules)
+    (ψ : (Scheme.Modules.pullback q).obj ((ihom M').obj (𝟙_ Y.Modules)) ⟶ 𝟙_ T.Modules)
+    (hψ : ψ' = (Scheme.Modules.pullbackComp q f).inv.app ((ihom M).obj (𝟙_ X.Modules)) ≫
+      (Scheme.Modules.pullback q).map
+        (((Scheme.Modules.pullback f).ihomComparison M).app (𝟙_ X.Modules) ≫
+        (ihom ((Scheme.Modules.pullback f).obj M)).map (Scheme.Modules.pullbackObjUnitIso f).hom ≫
+        eqToHom (congrArg (fun N : Y.Modules ↦ (ihom N).obj (𝟙_ Y.Modules)) h.symm)) ≫ ψ) :
+    Scheme.Modules.dualHomUnitEquiv ((Scheme.Modules.pullback (q ≫ f)).obj M)
+        (inv (((Scheme.Modules.pullback (q ≫ f)).ihomComparison M).app (𝟙_ X.Modules) ≫
+            (ihom ((Scheme.Modules.pullback (q ≫ f)).obj M)).map
+              (Scheme.Modules.pullbackObjUnitIso (q ≫ f)).hom) ≫ ψ') =
+      Scheme.Modules.dualHomUnitEquiv ((Scheme.Modules.pullback q).obj M')
+          (inv (((Scheme.Modules.pullback q).ihomComparison M').app (𝟙_ Y.Modules) ≫
+            (ihom ((Scheme.Modules.pullback q).obj M')).map
+              (Scheme.Modules.pullbackObjUnitIso q).hom) ≫ ψ) ≫
+        eqToHom (congrArg (Scheme.Modules.pullback q).obj h) ≫
+          (Scheme.Modules.pullbackComp q f).hom.app M := by
+  subst hψ h
+  simp only [eqToHom_refl, Category.comp_id, Category.id_comp]
+  exact Scheme.Hom.dualHomUnitEquiv_inv_pullback_ihomComparison_app_unit_comp q f M ψ
+
+/-- **Base change of the total space on points.** For a scheme `q : T ⟶ Y` over `Y` and a point
+`t : T ⟶ 𝕍(f^* E)` over `Y`, the section of `(q ≫ f)^* E` of the projection of `t` to `𝕍(E)` is
+the section of `q^* f^* E` of `t`, through the composition isomorphism of pullback. -/
+theorem totalSpaceHomEquiv_map_comp_totalSpacePullbackFst {T : Over Y}
+    (t : T ⟶ (MorphismProperty.Over.forget _ _ Y).obj
+      ((totalSpaceScheme Y).obj ((FiniteLocallyFreeSheaf.pullback f).obj E))) :
+    totalSpaceHomEquiv E ((Over.map f).obj T) ((Over.map f).map t ≫ totalSpacePullbackFst f E) =
+      totalSpaceHomEquiv ((FiniteLocallyFreeSheaf.pullback f).obj E) T t ≫
+        eqToHom (congrArg (Scheme.Modules.pullback T.hom).obj
+          (FiniteLocallyFreeSheaf.pullback_obj_obj f E)) ≫
+          (Scheme.Modules.pullbackComp T.hom f).hom.app E.obj := by
+  rw [totalSpaceHomEquiv_apply, totalSpaceHomEquiv_apply]
+  exact dualHomUnitEquiv_inv_comp_eq_of_pullbackComp f T.hom E.obj _
+    (FiniteLocallyFreeSheaf.pullback_obj_obj f E) _ _
+    (relativeSpecSymmetricAlgebraPullbackHomEquiv_map_comp_totalSpacePullbackFst f E t)
+
+/-- The projection to `𝕍(E)` of the point of `𝕍(f^* E)` of a section `s` of `q^* f^* E` is the
+point of the section `(q ≫ f)^* E ≅ q^* f^* E` corresponding to `s`. -/
+theorem map_totalSpaceHomEquiv_symm_comp_totalSpacePullbackFst {T : Over Y}
+    (s : 𝟙_ T.left.Modules ⟶
+      (Scheme.Modules.pullback T.hom).obj ((FiniteLocallyFreeSheaf.pullback f).obj E).obj) :
+    (Over.map f).map ((totalSpaceHomEquiv ((FiniteLocallyFreeSheaf.pullback f).obj E) T).symm s) ≫
+        totalSpacePullbackFst f E =
+      (totalSpaceHomEquiv E ((Over.map f).obj T)).symm (s ≫
+        eqToHom (congrArg (Scheme.Modules.pullback T.hom).obj
+          (FiniteLocallyFreeSheaf.pullback_obj_obj f E)) ≫
+          (Scheme.Modules.pullbackComp T.hom f).hom.app E.obj) :=
+  (Equiv.eq_symm_apply _).2 ((totalSpaceHomEquiv_map_comp_totalSpacePullbackFst f E _).trans
+    (congrArg (· ≫ _) (Equiv.apply_symm_apply _ _)))
 
 end BaseChange
 

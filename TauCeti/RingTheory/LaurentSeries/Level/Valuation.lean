@@ -8,10 +8,11 @@ module
 public import Mathlib.RingTheory.RamificationInertia.Inertia
 public import Mathlib.RingTheory.RamificationInertia.Ramification
 public import Mathlib.RingTheory.Valuation.Extension
-public import TauCeti.RingTheory.LaurentSeries.Level.Basis
+public import TauCeti.RingTheory.LaurentSeries.Level.Kummer
 public import TauCeti.RingTheory.LaurentSeries.Valuation.Ring
 public import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
 public import TauCeti.RingTheory.Valuation.Discrete.Order
+import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 
 /-!
 # Valuation, integers and ramification of the ramified Laurent-series levels
@@ -75,6 +76,24 @@ variable {K d} in
 @[simp]
 theorem valuation_apply (x : Level K d) :
     valuation K d x = Valued.v (ringEquivLaurentSeries K d x) := (rfl)
+
+variable {K d} in
+/-- Every automorphism of a ramified Laurent level preserves its normalized valuation.
+This is not a simp lemma: `valuation_apply` already rewrites level valuations to Laurent
+valuations. -/
+theorem valuation_algEquiv_apply (σ : Level K d ≃ₐ[K⸨X⸩] Level K d) (x : Level K d) :
+    valuation K d (σ x) = valuation K d x := by
+  obtain ⟨η, rfl⟩ := kummer_surjective σ
+  simp
+
+variable {K d} in
+/-- The normalized valuation computed through a level isomorphism does not depend on that
+isomorphism. -/
+theorem valuation_apply_eq_of_algEquiv {L : Type*} [Semiring L] [Algebra K⸨X⸩ L]
+    (φ ψ : L ≃ₐ[K⸨X⸩] Level K d) (x : L) :
+    valuation K d (φ x) = valuation K d (ψ x) := by
+  rw [← valuation_algEquiv_apply (φ.symm.trans ψ), AlgEquiv.trans_apply,
+    AlgEquiv.symm_apply_apply]
 
 theorem valuation_surjective : Function.Surjective (valuation K d) := fun γ ↦ by
   obtain ⟨f, hf⟩ := _root_.LaurentSeries.valuation_surjective K γ
@@ -154,8 +173,8 @@ private noncomputable def spanBasisEquiv :
       x ∈ (valuation K d).valuationSubring := by
     rw [Basis.mem_span_iff_repr_mem, mem_valuationSubring_iff]
     simp [basis_repr_apply]
-  { toFun x := ⟨x, (h x).mp x.2⟩
-    invFun x := ⟨x, (h x).mpr x.2⟩
+  { toFun x := ⟨x, (h x).mp x.property⟩
+    invFun x := ⟨x, (h x).mpr x.property⟩
     map_add' _ _ := rfl
     map_smul' c x := Subtype.ext (Algebra.smul_def (c : K⸨X⸩) (x : Level K d)) }
 
@@ -231,7 +250,7 @@ namely the constant coefficient. -/
 theorem exists_sub_algebraMap_mem_maximalIdeal (x : (valuation K d).valuationSubring) :
     ∃ a : (Valued.v : Valuation K⸨X⸩ ℤᵐ⁰).valuationSubring,
       x - Algebra.algebraMap _ _ a ∈ maximalIdeal (valuation K d).valuationSubring := by
-  have hx := x.2
+  have hx := x.property
   rw [Valuation.mem_valuationSubring_iff, valuation_apply, valuation_le_one_iff] at hx
   refine ⟨⟨HahnSeries.C ((ringEquivLaurentSeries K d x).coeff 0), by
     rw [Valuation.mem_valuationSubring_iff, valuation_le_one_iff]

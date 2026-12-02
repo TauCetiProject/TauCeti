@@ -31,7 +31,6 @@ preserves every definiteness predicate.
 ## References
 
 * W. Ebeling, *Lattices and Codes*, Chapter 1.
-* `TauCetiRoadmap/IntegralLattices/README.md`, Layer 1.
 
 ## Main definitions
 
@@ -109,9 +108,9 @@ theorem finrank_eq_of_signature_eq {M : IntegralLattice W} (h : L.signature = M.
   exact congrArg (fun s : ℕ × ℕ × ℕ ↦ s.1 + s.2.1 + s.2.2) h
 
 /-- **The sign of the determinant is `(-1) ^ n₋`.** The signed determinant of an integral lattice
-is its discriminant times `(-1)` to the negative index of inertia: in an orthogonal rational basis
-the Gram matrix is diagonal with exactly `n₋` negative entries, and a change of basis multiplies
-the determinant by a positive square. A degenerate lattice has determinant and discriminant `0`. -/
+is its discriminant times `(-1)` to the negative index of inertia. This is the sign of the Gram
+determinant of the rational form, `LinearMap.BilinForm.sign_det_toMatrix_eq_neg_one_pow_sigNeg`,
+read in an extended carrier basis. A degenerate lattice has determinant and discriminant `0`. -/
 theorem determinant_eq_neg_one_pow_sigNeg_mul_discriminant :
     L.determinant = (-1) ^ L.sigNeg * L.discriminant := by
   classical
@@ -120,51 +119,15 @@ theorem determinant_eq_neg_one_pow_sigNeg_mul_discriminant :
   swap
   · have h0 : L.determinant = 0 := not_ne_iff.mp (mt L.determinant_ne_zero_iff.mp hnd)
     simp [discriminant_def, h0]
-  -- Compare a lattice basis with an orthogonal basis `v` of the rational form.
-  obtain ⟨v, hv⟩ := LinearMap.BilinForm.exists_orthogonal_basis
-    (LinearMap.BilinForm.isSymm_iff.mp L.isSymm)
-  let e := (Module.Free.chooseBasis ℤ L).reindex (L.rationalBasis.indexEquiv v)
-  let b := e.extendOfIsLattice ℚ
-  set d : Fin (Module.finrank ℚ V) → ℚ := fun i ↦ L.form (v i) (v i)
-  have hd : ∀ i, d i ≠ 0 := hv.not_isOrtho_basis_self_of_separatingLeft hnd.1
-  have hdiag : LinearMap.BilinForm.toMatrix v L.form = Matrix.diagonal d := by
-    ext i j
-    rw [LinearMap.BilinForm.toMatrix_apply, Matrix.diagonal_apply]
-    split_ifs with h
-    · rw [h]
-    · exact hv h
-  -- Sylvester's law of inertia counts the negative diagonal entries.
-  have hneg : L.sigNeg = (Finset.univ.filter fun i ↦ d i < 0).card := by
-    have hQ : (QuadraticMap.associated (R := ℚ) L.form.toQuadraticMap).IsOrthoᵢ v := by
-      rwa [QuadraticMap.associated_left_inverse ℚ fun x y ↦ L.isSymm.eq x y]
-    rw [sigNeg, QuadraticForm.sigNeg_of_equiv_weightedSumSquares
-      ⟨QuadraticForm.isometryEquivWeightedSumSquares _ v hQ⟩,
-      Set.ncard_eq_toFinset_card', Set.toFinset_ofPred]
-    rfl
-  have hdet : (L.determinant : ℚ) * (b.toMatrix v).det ^ 2 = ∏ i, d i := by
-    rw [← Matrix.det_diagonal, ← hdiag, ← LinearMap.BilinForm.toMatrix_mul_basis_toMatrix b,
-      Matrix.det_mul, Matrix.det_mul, Matrix.det_transpose, L.determinant_eq_gramDet e,
-      intCast_gramDet]
-    ring
-  -- The sign of `∏ i, d i` is `(-1) ^ L.sigNeg`, and `(b.toMatrix v).det ^ 2` is positive.
-  have habs : ∏ i, |d i| = (-1) ^ L.sigNeg * ∏ i, d i := by
-    have hsign : (-1 : ℚ) ^ (Finset.univ.filter fun i ↦ d i < 0).card =
-        ∏ i, if d i < 0 then -1 else 1 := by
-      rw [Finset.prod_ite, Finset.prod_const, Finset.prod_const_one, mul_one]
-    rw [hneg, hsign, ← Finset.prod_mul_distrib]
-    refine Finset.prod_congr rfl fun i _ ↦ ?_
-    split_ifs with h
-    · rw [abs_of_neg h]; ring
-    · rw [abs_of_nonneg (not_lt.mp h)]; ring
-  have hpos : (0 : ℚ) < (-1) ^ L.sigNeg * L.determinant := by
-    have h := Finset.prod_pos fun i (_ : i ∈ Finset.univ) ↦ abs_pos.mpr (hd i)
-    rw [habs, ← hdet, ← mul_assoc] at h
-    exact pos_of_mul_pos_left h (sq_nonneg _)
-  have hpos' : 0 < (-1) ^ L.sigNeg * L.determinant := by exact_mod_cast hpos
-  have h1 : |L.determinant| = (-1) ^ L.sigNeg * L.determinant := by
-    rw [← abs_of_pos hpos', abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul]
-  rw [discriminant_def, Int.natCast_natAbs, h1, ← mul_assoc, ← mul_pow, neg_one_mul, neg_neg,
-    one_pow, one_mul]
+  -- The determinant is the Gram determinant of the rational form in the extended carrier basis.
+  have h : SignType.sign (L.determinant : ℚ) = (-1) ^ L.sigNeg := by
+    rw [L.determinant_eq_gramDet (Module.Free.chooseBasis ℤ L), intCast_gramDet]
+    exact LinearMap.BilinForm.sign_det_toMatrix_eq_neg_one_pow_sigNeg _ L.isSymm hnd
+  have hq : (L.determinant : ℚ) = (-1) ^ L.sigNeg * (L.discriminant : ℚ) := by
+    rw [discriminant_def, Nat.cast_natAbs, Int.cast_abs]
+    conv_lhs => rw [← sign_mul_abs (L.determinant : ℚ), h]
+    simp
+  exact_mod_cast hq
 
 /-- An integral lattice is positive-definite when its quadratic form is positive on every nonzero
 vector. -/
@@ -338,9 +301,9 @@ theorem IsIndefinite.exists_carrier_pos_and_neg (hL : L.IsIndefinite) :
     ∃ x y : L, 0 < L.form x x ∧ L.form y y < 0 := by
   obtain ⟨⟨p, hp⟩, ⟨q, hq⟩⟩ := L.isIndefinite_iff_exists_pos_and_exists_neg.mp hL
   obtain ⟨s, hs, hsp⟩ := Submodule.IsLattice.exists_ne_zero_smul_mem ℚ L.carrier
-    Submodule.IsLattice.span_eq_top p
+    Submodule.IsFullLattice.span_eq_top p
   obtain ⟨t, ht, htq⟩ := Submodule.IsLattice.exists_ne_zero_smul_mem ℚ L.carrier
-    Submodule.IsLattice.span_eq_top q
+    Submodule.IsFullLattice.span_eq_top q
   have hscale (r : ℤ) (z : V) : L.form (r • z) (r • z) = (r : ℚ) ^ 2 * L.form z z := by
     simp only [← Int.cast_smul_eq_zsmul ℚ, map_smul, LinearMap.smul_apply, smul_eq_mul]
     ring

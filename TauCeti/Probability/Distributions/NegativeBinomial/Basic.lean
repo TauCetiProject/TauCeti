@@ -28,14 +28,17 @@ and the additivity of the shape parameter under convolution.
 ## Main results
 
 * `negativeBinomialMeasure_singleton` and `negativeBinomialMeasure_real_singleton` compute the
-  native masses;
+  native masses, and `negativeBinomialMeasure_real_singleton_natCast` gives them the binomial
+  coefficient form `C(n + k - 1, k) p^n (1 - p)^k` at a natural-number shape `n`;
 * `negativeBinomialMeasure_zero` and
   `negativeBinomialMeasure_eq_dirac_of_successProbability_eq_one` identify the two Dirac boundary
   laws;
 * `negativeBinomialMeasure_singleton_ne_zero_iff` characterizes their exact support, including the
   shape-zero and success-probability-one boundary laws;
 * `pgf_negativeBinomialMeasure` computes the probability-generating function on its exact domain;
-* `negativeBinomialMeasure_conv_negativeBinomialMeasure` proves that convolution adds shapes.
+* `negativeBinomialMeasure_conv_negativeBinomialMeasure` proves that convolution adds shapes;
+* `ProbabilityTheory.IndepFun.hasLaw_add_negativeBinomialMeasure` gives the corresponding law of
+  a sum of independent variables.
 
 The normalization uses Mathlib's real binomial power series, after identifying its coefficients
 with the Gamma quotient. The distributional convention follows Johnson, Kemp, and Kotz,
@@ -260,6 +263,24 @@ theorem negativeBinomialMeasure_real_singleton_zero {r p : ℝ} (hr : 0 ≤ r) (
   rw [negativeBinomialMeasure_real_singleton hr hp hp1, negativeBinomialWeightReal_eq_coeff hr]
   simp [Real.rpow_eq_pow]
 
+/-- At a natural-number shape `n`, the negative-binomial mass at `k` is
+`C(n + k - 1, k) p ^ n (1 - p) ^ k`, the probability of `k` failures before the `n`th success.
+At `n = 0` this is the Dirac mass at zero, since `C(k - 1, k) = 0` for `k ≠ 0`. -/
+@[simp]
+theorem negativeBinomialMeasure_real_singleton_natCast {p : ℝ} (hp : 0 < p) (hp1 : p ≤ 1)
+    (n k : ℕ) :
+    (negativeBinomialMeasure n p).real {k} =
+      ((n + k - 1).choose k : ℝ) * p ^ n * (1 - p) ^ k := by
+  rw [negativeBinomialMeasure_real_singleton n.cast_nonneg hp hp1,
+    negativeBinomialWeightReal_eq_coeff n.cast_nonneg, Real.rpow_eq_pow, Real.rpow_natCast]
+  rcases n with _ | n
+  · cases k <;> simp
+  · have hcast : ((n + 1 : ℕ) : ℝ) + k - 1 = ((n + 1 + k - 1 : ℕ) : ℝ) := by
+      rw [Nat.cast_sub (by omega)]
+      push_cast
+      ring
+    rw [Ring.multichoose_eq, hcast, Ring.choose_natCast]
+
 /-- A valid negative-binomial law puts all its mass at zero exactly at the Dirac boundaries
 `r = 0` and `p = 1`. -/
 theorem negativeBinomialMeasure_singleton_zero_eq_one_iff {r p : ℝ} (hr : 0 ≤ r) (hp : 0 < p)
@@ -286,10 +307,10 @@ theorem geometricMeasure_eq_negativeBinomialMeasure_one (p : unitInterval) (hp :
     geometricMeasure p = negativeBinomialMeasure 1 p := by
   have hpR : (0 : ℝ) < p := by grind
   let _ : IsProbabilityMeasure (negativeBinomialMeasure 1 p) :=
-    isProbabilityMeasure_negativeBinomialMeasure zero_le_one hpR p.2.2
+    isProbabilityMeasure_negativeBinomialMeasure zero_le_one hpR p.property.2
   refine Measure.ext_of_measureReal_singleton fun k => ?_
   rw [geometricMeasure_real_singleton hp,
-    negativeBinomialMeasure_real_singleton zero_le_one hpR p.2.2,
+    negativeBinomialMeasure_real_singleton zero_le_one hpR p.property.2,
     negativeBinomialWeightReal_eq_coeff zero_le_one]
   have hp_rpow : Real.rpow (p : ℝ) 1 = p := Real.rpow_one _
   rw [hp_rpow]
@@ -440,3 +461,58 @@ theorem negativeBinomialMeasure_conv_negativeBinomialMeasure {r s p : ℝ}
 end Probability
 
 end TauCeti
+
+namespace ProbabilityTheory
+
+open TauCeti.Probability
+
+/-- The sum of independent negative-binomial variables with the same success probability is
+negative-binomial, with the shape parameters added. -/
+theorem IndepFun.hasLaw_add_negativeBinomialMeasure {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {X Y : Ω → ℕ} {r s p : ℝ} (hXY : IndepFun X Y P)
+    (hX : HasLaw X (negativeBinomialMeasure r p) P)
+    (hY : HasLaw Y (negativeBinomialMeasure s p) P) :
+    HasLaw (X + Y) (negativeBinomialMeasure (r + s) p) P := by
+  by_cases hp : 0 < p ∧ p ≤ 1
+  · by_cases hr : 0 ≤ r
+    · let _ := isProbabilityMeasure_negativeBinomialMeasure hr hp.1 hp.2
+      let _ : IsProbabilityMeasure P := hX.isProbabilityMeasure
+      have hs : 0 ≤ s := by
+        by_contra hs
+        have hzero : negativeBinomialMeasure s p = 0 :=
+          negativeBinomialMeasure_eq_zero_of_invalid fun h ↦ hs h.1
+        have hprob : IsProbabilityMeasure (negativeBinomialMeasure s p) :=
+          hY.isProbabilityMeasure_iff.1 inferInstance
+        rw [hzero] at hprob
+        let _ := hprob
+        exact IsProbabilityMeasure.ne_zero (0 : Measure ℕ) rfl
+      let _ := isProbabilityMeasure_negativeBinomialMeasure hs hp.1 hp.2
+      rw [← negativeBinomialMeasure_conv_negativeBinomialMeasure hr hs]
+      exact hXY.hasLaw_add hX hY
+    · have hr' : r < 0 := not_le.mp hr
+      have hzero_r : negativeBinomialMeasure r p = 0 :=
+        negativeBinomialMeasure_eq_zero_of_invalid fun h ↦ hr h.1
+      have hs : s < 0 := by
+        by_contra hs
+        let _ := isProbabilityMeasure_negativeBinomialMeasure (not_lt.mp hs) hp.1 hp.2
+        let _ : IsProbabilityMeasure P := hY.isProbabilityMeasure
+        have hprob : IsProbabilityMeasure (negativeBinomialMeasure r p) :=
+          hX.isProbabilityMeasure_iff.1 inferInstance
+        rw [hzero_r] at hprob
+        let _ := hprob
+        exact IsProbabilityMeasure.ne_zero (0 : Measure ℕ) rfl
+      have hzero_s : negativeBinomialMeasure s p = 0 :=
+        negativeBinomialMeasure_eq_zero_of_invalid fun h ↦ (not_le_of_gt hs) h.1
+      have hzero_add : negativeBinomialMeasure (r + s) p = 0 :=
+        negativeBinomialMeasure_eq_zero_of_invalid fun h ↦
+          (not_le_of_gt (add_neg hr' hs)) h.1
+      rw [hzero_r] at hX
+      rw [hzero_s] at hY
+      rw [hzero_add]
+      simpa using hXY.hasLaw_add hX hY
+  · have hzero (a : ℝ) : negativeBinomialMeasure a p = 0 :=
+      negativeBinomialMeasure_eq_zero_of_invalid fun h ↦ hp h.2
+    rw [hzero] at hX hY ⊢
+    simpa using hXY.hasLaw_add hX hY
+
+end ProbabilityTheory

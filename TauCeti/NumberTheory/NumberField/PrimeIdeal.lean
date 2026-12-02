@@ -11,12 +11,13 @@ public import Mathlib.RingTheory.ClassGroup.Basic
 public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 public import Mathlib.RingTheory.Ideal.GoingUp
 public import Mathlib.RingTheory.Ideal.Int
+public import Mathlib.RingTheory.RamificationInertia.Inertia
 import Mathlib.RingTheory.DedekindDomain.Factorization
 import Mathlib.RingTheory.KrullDimension.Basic
 import Mathlib.RingTheory.RamificationInertia.Basic
-import Mathlib.RingTheory.RamificationInertia.Inertia
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.NumberTheory.RamificationInertia.Inert
+import TauCeti.RingTheory.Ideal.Span
 
 /-!
 # Prime ideals of rings of integers
@@ -34,6 +35,9 @@ prime into them.
   ideals above it, packaged for `ClassGroup.mk0`.
 * `TauCeti.NumberField.heightOneSpectrumOfLiesOver`: a prime of `𝓞 K` above a rational prime,
   as a height-one prime.
+* `TauCeti.NumberField.heightOneSpectrumPrimesOverFinset`: the finite set of height-one primes
+  of `𝓞 K` above a rational prime `p`, with membership (`mem_heightOneSpectrumPrimesOverFinset_iff`)
+  and product reindexing (`prod_primesOverFinset_eq_prod_heightOneSpectrumPrimesOverFinset`).
 * `TauCeti.NumberField.eq_heightOneSpectrumOfLiesOver_of_primesOver_eq_singleton`: if a single
   prime lies above `p`, it is the only height-one prime containing `p`.
 * `TauCeti.NumberField.absNorm_eq_pow_finrank_of_primesOver_eq_singleton`: an unramified prime
@@ -44,6 +48,10 @@ prime into them.
   lie over a nonzero prime of `ℤ`.
 * `TauCeti.NumberField.span_natCast_eq_prod_primesOverFinset`: a rational prime unramified in
   `K` generates the squarefree product of the primes of `𝓞 K` above it.
+* `TauCeti.NumberField.natCast_dvd_iff_forall_mem_primesOver`: divisibility by an unramified
+  rational prime is equivalent to membership in all the primes above it.
+* `Ideal.under_eq_span_natCast_of_inertiaDeg_ne_zero`: if `(p)` has nonzero residue degree in
+  `𝓞 K`, any ideal in an extension lying over `(p)` contracts to `(p)` in `𝓞 K`.
 * `TauCeti.NumberField.isPrime_span_natCast_iff_of_eq_prod_primesOverFinset_pow`: if a rational
   prime generates a power `e` of the product of the primes above it, it stays prime iff a single
   prime lies above it and `e = 1`.
@@ -120,14 +128,19 @@ theorem heightOneSpectrumOfLiesOver_asIdeal (𝔭 : Ideal (𝓞 K)) [𝔭.IsPrim
   rw [heightOneSpectrumOfLiesOver]
 
 omit [NumberField K] in
+/-- An ideal `𝔭` of `𝓞 K` different from `⊤` lies over `span {(p : ℤ)}` iff `(p : 𝓞 K) ∈ 𝔭`. -/
+theorem liesOver_span_natCast_iff {𝔭 : Ideal (𝓞 K)} (h𝔭 : 𝔭 ≠ ⊤) :
+    𝔭.LiesOver (span {(p : ℤ)}) ↔ (p : 𝓞 K) ∈ 𝔭 := by
+  simpa using liesOver_span_iff h𝔭 (Nat.prime_iff_prime_int.mp hp.out)
+
+omit [NumberField K] in
 /-- A finite set of height-one primes containing the primes above `p` contains every height-one
 prime to which `p` belongs. -/
 theorem mem_of_natCast_mem_asIdeal {T : Finset (HeightOneSpectrum (𝓞 K))}
     (hT : ∀ P : HeightOneSpectrum (𝓞 K),
       P.asIdeal ∈ (span {(p : ℤ)} : Ideal ℤ).primesOver (𝓞 K) → P ∈ T)
     (P : HeightOneSpectrum (𝓞 K)) (hP : (p : 𝓞 K) ∈ P.asIdeal) : P ∈ T :=
-  hT P ⟨P.isPrime, (liesOver_span_iff P.isPrime.ne_top (Nat.prime_iff_prime_int.mp hp.out)).mpr
-    (by simpa using hP)⟩
+  hT P ⟨P.isPrime, (liesOver_span_natCast_iff P.isPrime.ne_top).mpr hP⟩
 
 /-- If `𝔭` is the only prime above `p`, it is the only height-one prime to which `p` belongs. -/
 theorem eq_heightOneSpectrumOfLiesOver_of_primesOver_eq_singleton (𝔭 : Ideal (𝓞 K))
@@ -139,16 +152,85 @@ theorem eq_heightOneSpectrumOfLiesOver_of_primesOver_eq_singleton (𝔭 : Ideal 
     rw [hT, Set.mem_singleton_iff] at hQ
     exact Finset.mem_singleton.mpr (HeightOneSpectrum.ext hQ)) P hP
 
+/-- An ideal `𝔭` of `𝓞 K` belongs to `primesOverFinset (span {(p : ℤ)}) (𝓞 K)` iff `𝔭` is
+prime and `(p : 𝓞 K) ∈ 𝔭`. -/
+theorem mem_primesOverFinset_span_natCast_iff {𝔭 : Ideal (𝓞 K)} :
+    𝔭 ∈ primesOverFinset (span {(p : ℤ)}) (𝓞 K) ↔ 𝔭.IsPrime ∧ (p : 𝓞 K) ∈ 𝔭 := by
+  rw [mem_primesOverFinset_iff (span_singleton_natCast_ne_bot hp.out.ne_zero) (𝓞 K)]
+  exact and_congr_right fun h𝔭 ↦ liesOver_span_natCast_iff h𝔭.ne_top
+
+variable (K p) in
+/-- The finite set of height-one primes of `𝓞 K` lying above the rational prime `p`. -/
+noncomputable def heightOneSpectrumPrimesOverFinset : Finset (HeightOneSpectrum (𝓞 K)) :=
+  (primesOverFinset (span {(p : ℤ)}) (𝓞 K)).attach.map
+    ⟨fun q ↦
+      have hq := (mem_primesOverFinset_iff
+        (span_singleton_natCast_ne_bot hp.out.ne_zero) (𝓞 K)).mp q.property
+      have := hq.1
+      have := hq.2
+      heightOneSpectrumOfLiesOver p q.val,
+    by
+      intro q₁ q₂ h
+      exact Subtype.ext
+        (by simpa only [heightOneSpectrumOfLiesOver_asIdeal] using
+          congrArg HeightOneSpectrum.asIdeal h)⟩
+
+/-- Mapping `heightOneSpectrumPrimesOverFinset K p` by `HeightOneSpectrum.asIdeal` recovers
+`primesOverFinset (span {(p : ℤ)}) (𝓞 K)`. -/
+@[simp]
+theorem map_asIdeal_heightOneSpectrumPrimesOverFinset :
+    (heightOneSpectrumPrimesOverFinset K p).map
+        ⟨HeightOneSpectrum.asIdeal, HeightOneSpectrum.asIdeal_injective⟩ =
+      primesOverFinset (span {(p : ℤ)}) (𝓞 K) := by
+  rw [heightOneSpectrumPrimesOverFinset, Finset.map_map]
+  conv_rhs => rw [← (primesOverFinset (span {(p : ℤ)}) (𝓞 K)).attach_map_val]
+  refine congrArg (fun e ↦ Finset.map e _) (Function.Embedding.ext fun q ↦ ?_)
+  have hq := (mem_primesOverFinset_iff
+    (span_singleton_natCast_ne_bot hp.out.ne_zero) (𝓞 K)).mp q.property
+  have := hq.1
+  have := hq.2
+  dsimp only [Function.Embedding.trans_apply, Function.Embedding.coeFn_mk,
+    Function.Embedding.subtype_apply]
+  exact heightOneSpectrumOfLiesOver_asIdeal p q.val
+
+/-- A height-one prime `P` belongs to `heightOneSpectrumPrimesOverFinset K p` iff
+`(p : 𝓞 K) ∈ P.asIdeal`. -/
+@[simp]
+theorem mem_heightOneSpectrumPrimesOverFinset_iff {P : HeightOneSpectrum (𝓞 K)} :
+    P ∈ heightOneSpectrumPrimesOverFinset K p ↔ (p : 𝓞 K) ∈ P.asIdeal := by
+  rw [← Finset.mem_map' ⟨HeightOneSpectrum.asIdeal, HeightOneSpectrum.asIdeal_injective⟩,
+    Function.Embedding.coeFn_mk, map_asIdeal_heightOneSpectrumPrimesOverFinset,
+    mem_primesOverFinset_span_natCast_iff]
+  exact and_iff_right P.isPrime
+
+/-- Every member of `heightOneSpectrumPrimesOverFinset K p` lies over `span {(p : ℤ)}`. -/
+theorem liesOver_of_mem_heightOneSpectrumPrimesOverFinset {P : HeightOneSpectrum (𝓞 K)}
+    (hP : P ∈ heightOneSpectrumPrimesOverFinset K p) :
+    P.asIdeal.LiesOver (span {(p : ℤ)}) :=
+  (liesOver_span_natCast_iff P.isPrime.ne_top).mpr (mem_heightOneSpectrumPrimesOverFinset_iff.mp hP)
+
+/-- Reindexing a product over `primesOverFinset (span {(p : ℤ)}) (𝓞 K)` to a product over
+`heightOneSpectrumPrimesOverFinset K p`. -/
+@[to_additive /-- Reindexing a sum over `primesOverFinset (span {(p : ℤ)}) (𝓞 K)` to a sum over
+`heightOneSpectrumPrimesOverFinset K p`. -/]
+theorem prod_primesOverFinset_eq_prod_heightOneSpectrumPrimesOverFinset
+    {M : Type*} [CommMonoid M] (f : Ideal (𝓞 K) → M) :
+    ∏ 𝔭 ∈ primesOverFinset (span {(p : ℤ)}) (𝓞 K), f 𝔭 =
+      ∏ P ∈ heightOneSpectrumPrimesOverFinset K p, f P.asIdeal := by
+  rw [← map_asIdeal_heightOneSpectrumPrimesOverFinset]
+  simp only [Finset.prod_map, Function.Embedding.coeFn_mk]
+
 end HeightOne
 
 /-- **An unramified prime with a single prime above it is inert.** If `𝔭` is the only prime of
 `𝓞 K` above the rational prime `p` and `e(𝔭) = 1`, the fundamental identity `∑ e f = [K : ℚ]`
 gives `f(𝔭) = [K : ℚ]`, so `N(𝔭) = p ^ [K : ℚ]`. -/
 theorem absNorm_eq_pow_finrank_of_primesOver_eq_singleton {p : ℕ} (𝔭 : Ideal (𝓞 K))
-    [𝔭.IsPrime] [𝔭.LiesOver (span {(p : ℤ)})]
     (hT : (span {(p : ℤ)} : Ideal ℤ).primesOver (𝓞 K) = {𝔭}) (he : 𝔭.ramificationIdx ℤ = 1) :
     absNorm 𝔭 = p ^ Module.finrank ℚ K := by
-  have : (span {(p : ℤ)} : Ideal ℤ).IsPrime := over_def 𝔭 (span {(p : ℤ)}) ▸ inferInstance
+  have h𝔭 : 𝔭 ∈ (span {(p : ℤ)} : Ideal ℤ).primesOver (𝓞 K) := hT ▸ Set.mem_singleton 𝔭
+  have := h𝔭.1
+  have := h𝔭.2
   rw [← pow_inertiaDeg p 𝔭, ← _root_.NumberField.RingOfIntegers.rank K,
     RamificationInertia.inertiaDeg_eq_finrank_of_ncard_primesOver_eq_one (span {(p : ℤ)}) 𝔭
       (by simp [hT]) he]
@@ -181,17 +263,18 @@ theorem coprime_absNorm_of_absNorm_ne (hK : Module.finrank ℚ K = 2) {P₁ P₂
 
 /-- At most `[K : ℚ]` primes of `𝓞 K` lie over a given nonzero prime of `ℤ`, since each
 contributes a positive `ramificationIdx * inertiaDeg` to the fundamental identity. -/
-theorem card_primesOverFinset_le_finrank {p : Ideal ℤ} [p.IsMaximal] (hp0 : p ≠ ⊥) :
-    (IsDedekindDomain.primesOverFinset p (𝓞 K)).card ≤ Module.finrank ℚ K :=
+theorem card_primesOverFinset_le_finrank {p : Ideal ℤ} [p.IsMaximal] :
+    (IsDedekindDomain.primesOverFinset p (𝓞 K)).card ≤ Module.finrank ℚ K := by
+  have hp0 : p ≠ ⊥ := Ring.ne_bot_of_isMaximal_of_not_isField ‹p.IsMaximal› Int.not_isField
   calc
     (IsDedekindDomain.primesOverFinset p (𝓞 K)).card = ∑ _q : p.primesOver (𝓞 K), 1 := by
       rw [Finset.sum_const, smul_eq_mul, mul_one, Finset.card_univ,
         ← Nat.card_eq_fintype_card, Nat.card_coe_set_eq,
         ← IsDedekindDomain.coe_primesOverFinset hp0 (𝓞 K), Set.ncard_coe_finset]
-    _ ≤ ∑ q : p.primesOver (𝓞 K), q.1.ramificationIdx ℤ * q.1.inertiaDeg ℤ :=
+    _ ≤ ∑ q : p.primesOver (𝓞 K), q.val.ramificationIdx ℤ * q.val.inertiaDeg ℤ :=
       Finset.sum_le_sum fun q _ => Nat.one_le_iff_ne_zero.mpr
-        (Nat.mul_ne_zero (Ideal.ramificationIdx_pos ℤ q.1).ne'
-          (Ideal.inertiaDeg_pos q.1 ℤ).ne')
+        (Nat.mul_ne_zero (Ideal.ramificationIdx_pos ℤ q.val).ne'
+          (Ideal.inertiaDeg_pos q.val ℤ).ne')
     _ = Module.finrank ℤ (𝓞 K) := Ideal.sum_ramification_inertia_eq_finrank p (𝓞 K)
     _ = Module.finrank ℚ K := _root_.NumberField.RingOfIntegers.rank K
 
@@ -222,6 +305,120 @@ theorem span_natCast_eq_prod_primesOverFinset {p : ℕ} [Fact p.Prime]
   have := hun P
   rw [← Ideal.ramificationIdx_ringOfIntegers_rat_eq_int P,
     Ideal.ramificationIdx_eq_one_of_isUnramifiedAt, pow_one]
+
+/-- At an unramified rational prime, an algebraic integer is divisible by `p` if and only if
+it belongs to every prime above `p`. -/
+theorem natCast_dvd_iff_forall_mem_primesOver {p : ℕ} [Fact p.Prime]
+    (hun : ∀ (Q : Ideal (𝓞 K)) [Q.IsPrime] [Q.LiesOver (span {(p : ℤ)})],
+      Algebra.IsUnramifiedAt (𝓞 ℚ) Q) (x : 𝓞 K) :
+    (p : 𝓞 K) ∣ x ↔ ∀ Q ∈ (span {(p : ℤ)}).primesOver (𝓞 K), x ∈ Q := by
+  have hp0 : (span {(p : ℤ)} : Ideal ℤ) ≠ ⊥ := by
+    simpa using (Fact.out : p.Prime).ne_zero
+  have hmem {Q : Ideal (𝓞 K)} := IsDedekindDomain.mem_primesOverFinset_iff hp0 (𝓞 K) (P := Q)
+  rw [← mem_span_singleton, span_natCast_eq_prod_primesOverFinset hun,
+    prod_eq_iInf_of_pairwise_isCoprime (J := fun Q ↦ Q)]
+  · simp only [mem_iInf, hmem]
+  · intro I hI J hJ hne
+    obtain ⟨hIp, hIo⟩ := hmem.mp hI
+    obtain ⟨hJp, hJo⟩ := hmem.mp hJ
+    exact (heightOneSpectrumOfLiesOver p I).isCoprime_of_ne (heightOneSpectrumOfLiesOver p J)
+      (fun h ↦ hne (congrArg IsDedekindDomain.HeightOneSpectrum.asIdeal h))
+
+/-- If the principal ideal `(p)` has nonzero residue degree over `ℤ` in `𝓞 K`, then every
+ideal `Q` in an extension lying over `(p)` in `ℤ` contracts to `(p)` in `𝓞 K`. -/
+theorem _root_.Ideal.under_eq_span_natCast_of_inertiaDeg_ne_zero {E : Type*} [Field E]
+    [Algebra K E] {p : ℕ} (Q : Ideal (𝓞 E)) [Q.LiesOver (span {(p : ℤ)})]
+    (hf : (span {(p : 𝓞 K)}).inertiaDeg ℤ ≠ 0) :
+    Q.under (𝓞 K) = span {(p : 𝓞 K)} := by
+  obtain rfl | hp := eq_or_ne p 0
+  · have : Q.LiesOver (⊥ : Ideal ℤ) := by simpa using ‹Q.LiesOver (span {(↑(0 : ℕ) : ℤ)})›
+    simp [Q.eq_bot_of_liesOver_bot ℤ, Ideal.under_bot]
+  have hprime : (span {(p : 𝓞 K)}).IsPrime := by
+    by_contra h
+    exact hf (inertiaDeg_of_not_isPrime _ _ h)
+  have hmax := hprime.isMaximal (by simpa using hp)
+  have hQ : (Q.under (𝓞 K)).LiesOver (span {(p : ℤ)}) := LiesOver.tower_bot Q _ _
+  have hne : Q.under (𝓞 K) ≠ ⊤ := by
+    intro htop
+    have hover := hQ.over
+    rw [htop, under_top] at hover
+    have hmap := congrArg (Ideal.map (algebraMap ℤ (𝓞 K))) hover
+    exact hprime.ne_top (by
+      simpa only [map_span, Set.image_singleton, map_natCast, Ideal.map_top] using hmap)
+  refine (hmax.eq_of_le hne ?_).symm
+  rw [span_singleton_le_iff_mem, mem_under, map_natCast]
+  simpa using (mem_of_liesOver Q (span {(p : ℤ)}) (p : ℤ)).mp (mem_span_singleton_self _)
+
+/-- **Primes above distinct rational primes are distinct.** The finsets of primes of `𝓞 K` lying
+over two distinct rational primes are disjoint, since a prime lies over exactly one of them. -/
+theorem disjoint_primesOverFinset_natCast {q₁ q₂ : ℕ} (h₁ : q₁.Prime) (h₂ : q₂.Prime)
+    (hne : q₁ ≠ q₂) :
+    Disjoint (IsDedekindDomain.primesOverFinset (span {(q₁ : ℤ)}) (𝓞 K))
+      (IsDedekindDomain.primesOverFinset (span {(q₂ : ℤ)}) (𝓞 K)) := by
+  have := Fact.mk h₁
+  have := Fact.mk h₂
+  have hq₁ : (span {(q₁ : ℤ)} : Ideal ℤ) ≠ ⊥ := by
+    simpa [Ideal.span_singleton_eq_bot] using h₁.ne_zero
+  have hq₂ : (span {(q₂ : ℤ)} : Ideal ℤ) ≠ ⊥ := by
+    simpa [Ideal.span_singleton_eq_bot] using h₂.ne_zero
+  refine Finset.disjoint_left.2 fun P hP₁ hP₂ => ?_
+  have hunder₁ := ((IsDedekindDomain.mem_primesOverFinset_iff hq₁ (𝓞 K)).mp hP₁).2.over
+  have hunder₂ := ((IsDedekindDomain.mem_primesOverFinset_iff hq₂ (𝓞 K)).mp hP₂).2.over
+  have hassoc : Associated (q₁ : ℤ) (q₂ : ℤ) :=
+    Ideal.span_singleton_eq_span_singleton.1 (hunder₁.trans hunder₂.symm)
+  exact hne (by simpa using Int.associated_iff_natAbs.1 hassoc)
+
+/-- A prime of `𝓞 K` belongs to the union of the sets of primes above the members of `T` iff it is
+prime and lies over `(q)` for some `q ∈ T`. -/
+theorem mem_biUnion_primesOverFinset_iff {T : Finset ℕ} (hT : ∀ q ∈ T, q.Prime)
+    {P : Ideal (𝓞 K)} :
+    P ∈ T.biUnion (fun q => IsDedekindDomain.primesOverFinset (span {(q : ℤ)}) (𝓞 K)) ↔
+      ∃ q ∈ T, P.IsPrime ∧ P.LiesOver (span {(q : ℤ)}) := by
+  classical
+  rw [Finset.mem_biUnion]
+  have hq0 : ∀ q ∈ T, (span {(q : ℤ)} : Ideal ℤ) ≠ ⊥ := fun q hq => by
+    simpa [Ideal.span_singleton_eq_bot] using (hT q hq).ne_zero
+  refine ⟨fun ⟨q, hq, hP⟩ => ⟨q, hq, ?_⟩, fun ⟨q, hq, hP⟩ => ⟨q, hq, ?_⟩⟩
+  · have := Fact.mk (hT q hq)
+    exact (IsDedekindDomain.mem_primesOverFinset_iff (hq0 q hq) (𝓞 K)).mp hP
+  · have := Fact.mk (hT q hq)
+    exact (IsDedekindDomain.mem_primesOverFinset_iff (hq0 q hq) (𝓞 K)).mpr hP
+
+/-- **The primes above a finite set of rational primes count by the sum.** The union over `q ∈ T`
+of the primes of `𝓞 K` above `q` has as many members as the sum of the numbers of primes above
+the individual `q`. -/
+theorem card_biUnion_primesOverFinset {T : Finset ℕ} (hT : ∀ q ∈ T, q.Prime) :
+    (T.biUnion (fun q => IsDedekindDomain.primesOverFinset (span {(q : ℤ)}) (𝓞 K))).card
+      = ∑ q ∈ T, ((span {(q : ℤ)}).primesOver (𝓞 K)).ncard := by
+  classical
+  rw [Finset.card_biUnion (fun q₁ hq₁ q₂ hq₂ h =>
+    disjoint_primesOverFinset_natCast (hT q₁ hq₁) (hT q₂ hq₂) h)]
+  refine Finset.sum_congr rfl fun q hq => ?_
+  have := Fact.mk (hT q hq)
+  have hq0 : (span {(q : ℤ)} : Ideal ℤ) ≠ ⊥ := by
+    simpa [Ideal.span_singleton_eq_bot] using (hT q hq).ne_zero
+  rw [← IsDedekindDomain.coe_primesOverFinset hq0 (𝓞 K), Set.ncard_coe_finset]
+
+/-- **A squarefree product of unramified rational primes is the product of the primes above
+them.** If every prime of `𝓞 K` above a member of the finite set `T` of rational primes is
+unramified, then the product of the members of `T` generates the product of all the primes above
+them. -/
+theorem prod_biUnion_primesOverFinset_eq_span_prod {T : Finset ℕ} (hT : ∀ q ∈ T, q.Prime)
+    (hun : ∀ q ∈ T, ∀ P : Ideal (𝓞 K), ∀ [P.IsPrime] [P.LiesOver (span {(q : ℤ)})],
+      Algebra.IsUnramifiedAt (𝓞 ℚ) P) :
+    ∏ P ∈ T.biUnion (fun q => IsDedekindDomain.primesOverFinset (span {(q : ℤ)}) (𝓞 K)), P
+      = span {((∏ q ∈ T, q : ℕ) : 𝓞 K)} := by
+  classical
+  rw [Finset.prod_biUnion (fun q₁ hq₁ q₂ hq₂ h =>
+    disjoint_primesOverFinset_natCast (hT q₁ hq₁) (hT q₂ hq₂) h)]
+  have hfactor : ∀ q ∈ T,
+      ∏ P ∈ IsDedekindDomain.primesOverFinset (span {(q : ℤ)}) (𝓞 K), P = span {(q : 𝓞 K)} :=
+    fun q hq => by
+      have := Fact.mk (hT q hq)
+      exact (span_natCast_eq_prod_primesOverFinset (hun q hq)).symm
+  rw [Finset.prod_congr rfl hfactor, Ideal.prod_span_singleton]
+  push_cast
+  rfl
 
 /-- **When a rational prime stays prime.** If `p 𝓞 K` is the product of the primes above the
 rational prime `p` raised to a common power `e`, then `p 𝓞 K` is prime iff a single prime lies
@@ -268,3 +465,44 @@ theorem isPrime_span_natCast_iff_of_eq_prod_primesOverFinset_pow {p e : ℕ}
     exact hQmem.1
 
 end TauCeti.NumberField
+
+namespace NumberField
+
+variable {K : Type*} [Field K] [NumberField K]
+
+/-- Over every rational prime `p` there is a nonzero prime ideal of `𝓞 K`. -/
+theorem exists_prime_ne_zero_liesOver (p : ℕ) (hp : p.Prime) :
+    ∃ P : Ideal (𝓞 K), P.IsPrime ∧ P ≠ 0 ∧ P.LiesOver (span {(p : ℤ)}) := by
+  have _ : Fact p.Prime := ⟨hp⟩
+  obtain ⟨⟨P, hPprime, hPover⟩⟩ :=
+    (inferInstance : Nonempty ((span {(p : ℤ)}).primesOver (𝓞 K)))
+  refine ⟨P, hPprime, ?_, hPover⟩
+  rw [Ideal.zero_eq_bot]
+  exact Ideal.ne_bot_of_liesOver_of_ne_bot (p := span {(p : ℤ)}) (by simpa using hp.ne_zero) P
+
+/-- The classes of the nonzero prime ideals of `𝓞 K` above a rational prime `p` lie in a finite set
+of at most `[K : ℚ]` classes. -/
+theorem exists_finset_card_le_finrank_mk0_mem (p : ℕ) (hp : p.Prime) :
+    ∃ F : Finset (ClassGroup (𝓞 K)), F.card ≤ Module.finrank ℚ K ∧
+      ∀ I : (Ideal (𝓞 K))⁰, I.val.IsPrime → I.val.LiesOver (span {(p : ℤ)}) →
+        ClassGroup.mk0 I ∈ F := by
+  classical
+  have _ : Fact p.Prime := ⟨hp⟩
+  have hpne : (span {(p : ℤ)} : Ideal ℤ) ≠ ⊥ := by simpa using hp.ne_zero
+  let primes : Finset (Ideal (𝓞 K)) := IsDedekindDomain.primesOverFinset (span {(p : ℤ)}) (𝓞 K)
+  let classOf : {P // P ∈ primes} → ClassGroup (𝓞 K) := fun P =>
+    ClassGroup.mk0 ⟨P.val, by
+      have hdata := (IsDedekindDomain.mem_primesOverFinset_iff hpne (𝓞 K)).mp P.property
+      let _ : P.val.LiesOver (span {(p : ℤ)}) := hdata.2
+      exact mem_nonZeroDivisors_of_prime_of_liesOver hp P.val⟩
+  refine ⟨primes.attach.image classOf, ?_, fun I hprime hover => ?_⟩
+  · calc
+      (primes.attach.image classOf).card ≤ primes.attach.card := Finset.card_image_le
+      _ = primes.card := Finset.card_attach
+      _ ≤ Module.finrank ℚ K := TauCeti.NumberField.card_primesOverFinset_le_finrank (K := K)
+  · have hmem : I.val ∈ primes := by
+      rw [IsDedekindDomain.mem_primesOverFinset_iff hpne]
+      exact ⟨hprime, hover⟩
+    exact Finset.mem_image.mpr ⟨⟨I.val, hmem⟩, Finset.mem_attach _ _, rfl⟩
+
+end NumberField

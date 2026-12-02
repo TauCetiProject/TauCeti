@@ -30,6 +30,8 @@ has degree one the second summand carries the twist `a ↦ (-1) ^ |a| a` on the 
   factors, as morphisms of differential graded algebras.
 * `TauCeti.dgTensorLift`: the morphism of differential graded algebras out of the tensor product
   induced by two morphisms whose images satisfy the Koszul commutation rule.
+* `TauCeti.dgTensorMap`: the tensor product `f ⊗ g` of two morphisms of differential graded
+  algebras.
 
 ## Main results
 
@@ -37,6 +39,8 @@ has degree one the second summand carries the twist `a ↦ (-1) ^ |a| a` on the 
   algebras is a differential graded algebra for the total-degree grading.
 * `TauCeti.dgTensorDifferential_tmul_of_mem`: the sign rule on pure tensors with a homogeneous
   left factor.
+* `TauCeti.dgTensorDifferential_comm`: Mathlib's Koszul symmetry
+  `GradedTensorProduct.comm` commutes with the tensor differential.
 * `TauCeti.dgTensorAlgHom_ext`: morphisms of differential graded algebras out of the tensor product
   are determined by their restrictions to the two factors.
 
@@ -92,6 +96,34 @@ theorem dgTensorDifferential_tmul_of_mem {p : ℤ} {a : A} (ha : a ∈ 𝒜 p) (
   congr 1
   rw [gradedTensor_smul_tmul, negOnePow_smul_eq_negOnePowCast_smul (R := R),
     negOnePowCast_eq_intCast, one_mul]
+
+/-- The Koszul symmetry of the graded tensor product commutes with its differential whenever
+the two factor maps have degree one. -/
+theorem dgTensorDifferential_comm (hA : ∀ {i a}, a ∈ 𝒜 i → dA a ∈ 𝒜 (i + 1))
+    (hB : ∀ {j b}, b ∈ ℬ j → dB b ∈ ℬ (j + 1))
+    (x : 𝒜 ᵍ⊗[R] ℬ) :
+    dgTensorDifferential ℬ 𝒜 dB dA (GradedTensorProduct.comm 𝒜 ℬ x) =
+      GradedTensorProduct.comm 𝒜 ℬ (dgTensorDifferential 𝒜 ℬ dA dB x) := by
+  have key : dgTensorDifferential ℬ 𝒜 dB dA ∘ₗ
+        (GradedTensorProduct.comm 𝒜 ℬ).toLinearMap =
+      (GradedTensorProduct.comm 𝒜 ℬ).toLinearMap ∘ₗ dgTensorDifferential 𝒜 ℬ dA dB := by
+    refine gradedTensor_linearMap_ext 𝒜 ℬ fun i j a ha b hb ↦ ?_
+    have hda : dA a ∈ 𝒜 (i + 1) := hA ha
+    have hdb : dB b ∈ ℬ (j + 1) := hB hb
+    simp only [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply]
+    rw [GradedTensorProduct.comm_coe_tmul_coe 𝒜 ℬ ⟨a, ha⟩ ⟨b, hb⟩,
+      map_zsmul_unit, dgTensorDifferential_tmul_of_mem hb,
+      dgTensorDifferential_tmul_of_mem ha, map_add, map_zsmul_unit,
+      GradedTensorProduct.comm_coe_tmul_coe 𝒜 ℬ ⟨dA a, hda⟩ ⟨b, hb⟩,
+      GradedTensorProduct.comm_coe_tmul_coe 𝒜 ℬ ⟨a, ha⟩ ⟨dB b, hdb⟩]
+    have hs : i.negOnePow * ((j + 1) * i).negOnePow = (j * i).negOnePow := by
+      rw [add_mul, one_mul, Int.negOnePow_add]
+      rw [mul_left_comm i.negOnePow (j * i).negOnePow i.negOnePow,
+        Int.units_mul_self, mul_one]
+    simp only [← Int.negOnePow_def, smul_add, smul_smul, hs,
+      mul_add, mul_one, Int.negOnePow_add]
+    exact add_comm _ _
+  exact LinearMap.congr_fun key x
 
 /-- The sign rule for the differential of a tensor product, with the sign written as a scalar of
 the ground ring. -/
@@ -285,5 +317,51 @@ theorem dgTensorAlgHom_ext ⦃f g : DGAlgHom (isDGAlgebra_gradedTensorGrading hA
       gradedTensorIncludeRight_apply, dgTensorIncludeRight_apply] using DFunLike.congr_fun hb x
 
 end Lift
+
+
+section Map
+
+variable {A' : Type*} {B' : Type*} [Ring A'] [Ring B'] [Algebra R A'] [Algebra R B']
+  {𝒜' : ℤ → Submodule R A'} {ℬ' : ℤ → Submodule R B'} [GradedAlgebra 𝒜'] [GradedAlgebra ℬ']
+  {dA' : A' →ₗ[R] A'} {dB' : B' →ₗ[R] B'} {hA : IsDGAlgebra 𝒜 dA} {hB : IsDGAlgebra ℬ dB}
+  {hA' : IsDGAlgebra 𝒜' dA'} {hB' : IsDGAlgebra ℬ' dB'}
+
+/-- The tensor product `f ⊗ g : A ⊗ B → A' ⊗ B'` of two morphisms of differential graded algebras,
+sending `a ᵍ⊗ₜ b` to `f a ᵍ⊗ₜ g b`. -/
+noncomputable def dgTensorMap (f : DGAlgHom hA hA') (g : DGAlgHom hB hB') :
+    DGAlgHom (isDGAlgebra_gradedTensorGrading hA hB) (isDGAlgebra_gradedTensorGrading hA' hB') :=
+  dgTensorLift ((dgTensorIncludeLeft hA' hB').comp f) ((dgTensorIncludeRight hA' hB').comp g)
+    fun i j a b ↦ by
+      have hfa : f a ∈ 𝒜' i := f.toGradedAlgHom.map_mem a.property
+      have hgb : g b ∈ ℬ' j := g.toGradedAlgHom.map_mem b.property
+      simp only [DGAlgHom.comp_apply, dgTensorIncludeLeft_apply, dgTensorIncludeRight_apply]
+      rw [gradedTensor_tmul_one_mul_one_tmul_comm hfa hgb, mul_comm i j]
+
+/-- The tensor product of two morphisms sends `a ᵍ⊗ₜ b` to `f a ᵍ⊗ₜ g b`. -/
+@[simp]
+theorem dgTensorMap_tmul (f : DGAlgHom hA hA') (g : DGAlgHom hB hB') (a : A) (b : B) :
+    dgTensorMap f g (a ᵍ⊗ₜ[R] b) = f a ᵍ⊗ₜ[R] g b := by
+  simp [dgTensorMap, GradedTensorProduct.tmul_one_mul_one_tmul]
+
+/-- The tensor product of two identities is the identity. -/
+@[simp]
+theorem dgTensorMap_id :
+    dgTensorMap (DGAlgHom.id hA) (DGAlgHom.id hB) =
+      DGAlgHom.id (isDGAlgebra_gradedTensorGrading hA hB) :=
+  dgTensorAlgHom_ext (hA := hA) (hB := hB) (DGAlgHom.ext fun _ ↦ by simp)
+    (DGAlgHom.ext fun _ ↦ by simp)
+
+/-- The tensor product of morphisms is compatible with composition. -/
+theorem dgTensorMap_comp {A'' B'' : Type*} [Ring A''] [Ring B''] [Algebra R A''] [Algebra R B'']
+    {𝒜'' : ℤ → Submodule R A''} {ℬ'' : ℤ → Submodule R B''} [GradedAlgebra 𝒜'']
+    [GradedAlgebra ℬ''] {dA'' : A'' →ₗ[R] A''} {dB'' : B'' →ₗ[R] B''}
+    {hA'' : IsDGAlgebra 𝒜'' dA''} {hB'' : IsDGAlgebra ℬ'' dB''}
+    (f' : DGAlgHom hA' hA'') (g' : DGAlgHom hB' hB'') (f : DGAlgHom hA hA')
+    (g : DGAlgHom hB hB') :
+    dgTensorMap (f'.comp f) (g'.comp g) = (dgTensorMap f' g').comp (dgTensorMap f g) :=
+  dgTensorAlgHom_ext (hA := hA) (hB := hB) (DGAlgHom.ext fun _ ↦ by simp)
+    (DGAlgHom.ext fun _ ↦ by simp)
+
+end Map
 
 end TauCeti

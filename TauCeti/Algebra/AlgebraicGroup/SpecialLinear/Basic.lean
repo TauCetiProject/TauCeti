@@ -48,6 +48,8 @@ reductivity, or base-change theorem is asserted here.
 * `TauCeti.SpecialLinear.det_map_genericMatrix_coordinateMap` and
   `TauCeti.SpecialLinear.adjoin_range_map_genericMatrix`: the generic matrix of `SLₙ` has
   determinant one, and its entries generate `O(SLₙ)`.
+* `TauCeti.SpecialLinear.hopfIdealPointsSubgroup_definingHopfIdeal`: the matrix subgroup cut out
+  by the determinant-kernel Hopf ideal is the kernel of the determinant.
 * `TauCeti.SpecialLinear.pointsMulEquiv`: the natural multiplicative equivalence between quotient
   Hopf points and `Matrix.SpecialLinearGroup`.
 * `TauCeti.SpecialLinear.ofConv_pointsMulEquiv_symm_genericMatrix` and
@@ -129,29 +131,14 @@ noncomputable abbrev coordinateMap :
   CommHopfAlgCat.mkQuotient (GeneralLinear.coordinateHopfAlgebra R n)
     (definingHopfIdeal R n)
 
-/-- The special-linear coordinate morphism sends an ambient coordinate to its quotient class. -/
-theorem coordinateMap_apply (h : GeneralLinear.coordinateHopfAlgebra R n) :
-    (coordinateMap R n).hom h =
-      Ideal.Quotient.mkₐ R (definingHopfIdeal R n).toIdeal h :=
-  CommHopfAlgCat.mkQuotient_apply
-    (GeneralLinear.coordinateHopfAlgebra R n) (definingHopfIdeal R n) h
-
 /-- The localized generic determinant is one in the special-linear coordinate Hopf algebra. -/
 @[simp↓]
 theorem coordinateMap_determinantGroupLike :
     (coordinateMap R n).hom (GeneralLinear.determinantGroupLike R n) = 1 := by
-  rw [coordinateMap_apply, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.mk_eq_one_iff_sub_mem,
+  rw [CommHopfAlgCat.mkQuotient_apply, Ideal.Quotient.mkₐ_eq_mk,
+    Ideal.Quotient.mk_eq_one_iff_sub_mem,
     definingHopfIdeal_toIdeal]
   exact Ideal.mem_span_singleton_self _
-
-/-- The kernel of the special-linear coordinate morphism is the principal determinant-one
-ideal. -/
-theorem coordinateMap_ker :
-    RingHom.ker (coordinateMap R n).hom.toAlgHom.toRingHom =
-      Ideal.span
-        {(GeneralLinear.determinantGroupLike R n :
-            GeneralLinear.coordinateHopfAlgebra R n) - 1} := by
-  rw [CommHopfAlgCat.mkQuotient_ker, definingHopfIdeal_toIdeal]
 
 /-- The generic matrix of `SLₙ`, the image in `O(SLₙ)` of the generic matrix of `GLₙ`, has
 determinant one. -/
@@ -169,33 +156,17 @@ theorem adjoin_range_map_genericMatrix :
       (GeneralLinear.genericMatrix R n).map (coordinateMap R n).hom ij.1 ij.2)) = ⊤ := by
   let X := (GeneralLinear.genericMatrix R n).map (coordinateMap R n).hom
   let T := Algebra.adjoin R (Set.range (fun ij : Fin n × Fin n ↦ X ij.1 ij.2))
-  let q := (coordinateMap R n).hom.toAlgHom
-  have hq : Function.Surjective q :=
-    CommHopfAlgCat.mkQuotient_surjective _ (definingHopfIdeal R n)
-  -- The entries of `X` and of `X⁻¹` are the images of the generators of `O(GLₙ)` under
-  -- `O(GLₙ) ↠ O(SLₙ)`.
-  have himage := congrArg (Subalgebra.map q)
-    (GeneralLinear.adjoin_coordinateHopfAlgebra_X_union_antipode_X R n)
-  rw [Algebra.map_top, (AlgHom.range_eq_top q).mpr hq, ← Algebra.adjoin_image, Set.image_union,
-    ← Set.range_comp, ← Set.range_comp] at himage
-  rw [eq_top_iff, ← himage, Algebra.adjoin_le_iff]
+  refine GeneralLinear.adjoin_range_map_genericMatrix R n (q := (coordinateMap R n).hom.toAlgHom)
+    (CommHopfAlgCat.mkQuotient_surjective _ (definingHopfIdeal R n)) fun i j ↦ ?_
+  rw [BialgHom.coe_toAlgHom]
   -- Since `det X = 1`, the inverse `X⁻¹` is the adjugate of `X`, whose entries lie in `T`.
   let M : Matrix (Fin n) (Fin n) T := .of fun i j ↦ ⟨X i j, Algebra.subset_adjoin ⟨(i, j), rfl⟩⟩
   have hM : T.val.mapMatrix M = X := rfl
   have hinv : X⁻¹ = T.val.mapMatrix M.adjugate := by
     rw [Matrix.inv_def, det_map_genericMatrix_coordinateMap, Ring.inverse_one, one_smul,
       AlgHom.map_adjugate, hM]
-  rintro _ (⟨⟨i, j⟩, rfl⟩ | ⟨⟨i, j⟩, rfl⟩)
-  · exact Algebra.subset_adjoin ⟨(i, j), by
-      beta_reduce
-      rw [Function.comp_apply, Matrix.map_apply, GeneralLinear.genericMatrix_apply,
-        BialgHom.coe_toAlgHom]⟩
-  · rw [Function.comp_apply, ← HopfAlgebra.antipodeAlgHom_apply,
-      ← GeneralLinear.genericMatrix_apply, ← Matrix.map_apply (f := HopfAlgebra.antipodeAlgHom R _),
-      GeneralLinear.map_antipode_genericMatrix, ← Matrix.map_apply (f := q),
-      GeneralLinear.map_inv_genericMatrix, BialgHom.coe_toAlgHom]
-    rw [hinv]
-    exact (M.adjugate i j).2
+  rw [hinv]
+  exact (M.adjugate i j).property
 
 /-- The special-linear coordinate Hopf algebra bundled with its finite-type algebra property. -/
 noncomputable def finiteTypeCoordinateHopfAlgebra : FiniteTypeCommHopfAlgCat R :=
@@ -235,7 +206,7 @@ theorem mem_definingPointsSubgroup_iff_det_eq_one
 
 /-- The matrix subgroup cut out by the determinant-kernel Hopf ideal is the kernel of the
 determinant. -/
-private theorem hopfIdealPointsSubgroup_definingHopfIdeal :
+theorem hopfIdealPointsSubgroup_definingHopfIdeal :
     GeneralLinear.hopfIdealPointsSubgroup n (definingHopfIdeal R n) A =
       (Matrix.GeneralLinearGroup.det : GL (Fin n) A →* Aˣ).ker := by
   ext g
@@ -272,6 +243,15 @@ theorem pointsMulEquiv_toGL
     ← Matrix.SpecialLinearGroup.toGLKerEquiv_apply_coe, MulEquiv.apply_symm_apply,
     MulEquiv.subgroupCongr_apply, GeneralLinear.coe_hopfIdealPointsSubgroupMulEquiv_apply]
 
+/-- Companion of `pointsMulEquiv_toGL` in the form consumers hold: the ambient point is the
+composite with `coordinateMap`, the normal form of `quotientPointsHom` under
+`CommHopfAlgCat.quotientPointsHom_apply`. -/
+theorem toGL_pointsMulEquiv
+    (f : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n) (CommAlgCat.of R A)) :
+    Matrix.SpecialLinearGroup.toGL (pointsMulEquiv (R := R) (A := A) n f) =
+      GeneralLinear.pointsMulEquiv n (toConv (f.ofConv.comp (coordinateMap R n).hom)) := by
+  rw [← pointsMulEquiv_toGL, CommHopfAlgCat.quotientPointsHom_apply]
+
 /-- The ambient point attached to a special-linear matrix is the general-linear point attached to
 its canonical inclusion. -/
 @[simp↓]
@@ -295,7 +275,7 @@ theorem ofConv_pointsMulEquiv_symm_genericMatrix (M : Matrix.SpecialLinearGroup 
   rw [MulEquiv.apply_symm_apply] at h
   have hij := congrArg (fun g : Matrix.GeneralLinearGroup (Fin n) A ↦ (g : Matrix _ _ A) i j) h
   simp only [GeneralLinear.pointsMulEquiv_apply, GeneralLinear.pointToGeneralLinear_apply] at hij
-  rw [Matrix.map_apply, coordinateMap_apply, GeneralLinear.genericMatrix_apply,
+  rw [Matrix.map_apply, CommHopfAlgCat.mkQuotient_apply, GeneralLinear.genericMatrix_apply,
     ← CommHopfAlgCat.quotientPointsHom_apply_apply, hij,
     Matrix.SpecialLinearGroup.coe_GL_coe_matrix]
 
@@ -325,6 +305,16 @@ theorem pointsMulEquiv_mapValue (phi : A →ₐ[R] B)
   rw [← pointsMulEquiv_toGL, ← CommHopfAlgCat.mapValue_quotientPointsHom]
   rw [GeneralLinear.pointsMulEquiv_mapValue, pointsMulEquiv_toGL,
     Matrix.SpecialLinearGroup.toGL_map, AlgHom.toRingHom_eq_coe]
+
+/-- Specializing the universal `SLₙ` point at the coordinate homomorphism of a matrix
+recovers that matrix. The universal point corresponds to the identity coordinate map. -/
+theorem map_pointsMulEquiv_id (g : Matrix.SpecialLinearGroup (Fin n) A) :
+    Matrix.SpecialLinearGroup.map
+        (((pointsMulEquiv (R := R) (A := A) n).symm g).ofConv.toRingHom)
+        (pointsMulEquiv (R := R) (A := coordinateHopfAlgebra R n) n
+          (toConv (AlgHom.id R (coordinateHopfAlgebra R n)))) = g := by
+  rw [← pointsMulEquiv_mapValue, AlgHom.mapValue_apply, ofConv_toConv,
+    AlgHom.comp_id, toConv_ofConv, MulEquiv.apply_symm_apply]
 
 /-- Naturality of the inverse special-linear point equivalence in the value algebra. -/
 theorem mapValue_pointsMulEquiv_symm_apply (phi : A →ₐ[R] B)
@@ -362,12 +352,7 @@ theorem pointsMulEquiv_comp_pointConjugationAlgHom_symm
         (AlgHom.mapValue (H := coordinateHopfAlgebra R n) (Algebra.ofId R A) g)) =
       Matrix.GeneralLinearGroup.map (algebraMap R A) s⁻¹ := by
     rw [pointsMulEquiv_mapValue, MulEquiv.apply_symm_apply, map_inv, map_inv, map_inv,
-      AlgHom.toRingHom_eq_coe, Algebra.toRingHom_ofId]
-    congr 1
-    ext i j
-    rw [Matrix.SpecialLinearGroup.coe_GL_coe_matrix,
-      Matrix.SpecialLinearGroup.map_apply_coe, Matrix.GeneralLinearGroup.map_apply]
-    rfl
+      AlgHom.toRingHom_eq_coe, Algebra.toRingHom_ofId, Matrix.SpecialLinearGroup.toGL_map]
   calc
     _ = Matrix.GeneralLinearGroup.map (algebraMap R A) s⁻¹ *
         Matrix.SpecialLinearGroup.toGL (pointsMulEquiv (R := R) (A := A) n (toConv φ)) *

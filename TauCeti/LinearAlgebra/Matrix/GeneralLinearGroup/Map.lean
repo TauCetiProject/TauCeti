@@ -6,21 +6,48 @@ Authors: Chris Birkbeck
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+-- `Matrix.GeneralLinearGroup.upperRightHom` occurs in the statement of `map_upperRightHom`.
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
+public import Mathlib.RingTheory.Ideal.Quotient.Defs
+-- Non-public: diagonal matrices give the reverse inclusion in `map_det_ker_map_quotientMk`.
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 
 /-!
 # Change of scalars on general linear groups
 
 `Matrix.GeneralLinearGroup.map f : GL n R →* GL n S` applies a ring hom `f : R →+* S` entrywise.
 Mathlib gives its functoriality (`map_id`, `map_comp`, `map_comp_apply`) but says nothing about
-injectivity, nor about how the map interacts with the positive-determinant subgroup — both of
-which a construction transporting a group of matrices along a change of scalars needs.
+injectivity or negation, nor about how the map interacts with the positive-determinant subgroup,
+all of which a construction transporting a group of matrices along a change of scalars needs.
 
 ## Main results
 
+* `Matrix.GeneralLinearGroup.piEquiv_apply_eq_map_eval`: a component of a matrix over a product
+  is its image under evaluation.
 * `Matrix.GeneralLinearGroup.map_injective`: entrywise application of an injective ring hom is
   injective on general linear groups.
-* `Matrix.GeneralLinearGroup.map_mem_glpos`: a strictly monotone ring hom carries `GLPos` to
-  `GLPos`, so a change of scalars restricts to the positive-determinant subgroups.
+* `Matrix.GeneralLinearGroup.mem_range_map_iff_of_injective`: along an injective ring hom `f`, an
+  invertible matrix comes from the source exactly when its entries and those of its inverse lie in
+  the range of `f`; `Matrix.GeneralLinearGroup.mem_range_map_subtype_iff` is the case of the
+  inclusion of a subring, and `Matrix.GeneralLinearGroup.map_mem_range_map_subtype_iff` compares
+  the subrings on the two sides of a ring hom.
+* `Matrix.GeneralLinearGroup.map_neg`: change of scalars commutes with negation.
+* `Matrix.GeneralLinearGroup.coe_map_inv_mulVec_map_mulVec`: after change of scalars, `g⁻¹`
+  undoes `g` on vectors.
+* `Matrix.GeneralLinearGroup.mem_ker_map_quotientMk_iff`: the kernel of reduction modulo an ideal
+  `I` consists of the matrices congruent to the identity matrix entrywise modulo `I`.
+* `Matrix.GeneralLinearGroup.ker_map_quotientMk_mono`: that kernel decreases with the ideal.
+* `Matrix.GeneralLinearGroup.map_det_ker_map_quotientMk`: the determinants of that kernel are the
+  units congruent to `1` modulo `I`.
+* `Matrix.GeneralLinearGroup.map_upperRightHom`: change of scalars sends the unipotent matrix
+  `[[1, b], [0, 1]]` to the unipotent matrix with entry `f b`.
+* `Matrix.GeneralLinearGroup.map_mem_glpos_iff`: a monotone ring hom preserves and reflects
+  membership in the positive-determinant subgroups.
+* `TauCeti.glMapMulAut`: a group acting on a semiring `R` by ring automorphisms acts on `GL n R`
+  entrywise, by group automorphisms.
+* `Matrix.SpecialLinearGroup.map_mapGL_int`: over `ℤ`, applying any ring hom `S →+* T` after
+  `mapGL S` is `mapGL T`; for instance reducing `SL(n, ℤ)` modulo `m` and then modulo `n ∣ m` is
+  reducing modulo `n`.
 * `Subgroup.map_mapGL`: extending a subgroup of `SL(n, R)` to `GL n S` and then to `GL n T`
   agrees with extending it directly to `GL n T`.
 -/
@@ -31,30 +58,248 @@ namespace Matrix.GeneralLinearGroup
 
 variable {n R S : Type*} [DecidableEq n] [Fintype n] [CommRing R] [CommRing S]
 
+/-- The component of an invertible matrix over a product of rings is its image under the
+corresponding evaluation homomorphism. -/
+theorem piEquiv_apply_eq_map_eval {ι : Type*} (A : ι → Type*) [∀ i, CommRing (A i)]
+    (g : GL n (∀ i, A i)) (i : ι) : piEquiv A g i = map (Pi.evalRingHom A i) g := by
+  ext j k
+  simp
+
 /-- **Entrywise application of an injective ring hom is injective on `GL n`.** A matrix over `R`
 is determined by its image over `S`, and a unit by its underlying matrix. -/
 theorem map_injective {f : R →+* S} (hf : Function.Injective f) :
     Function.Injective (Matrix.GeneralLinearGroup.map (n := n) f) :=
   Units.map_injective (Matrix.map_injective hf)
 
+/-- **Which invertible matrices come from `R`** along an injective ring hom `f : R →+* S`: those
+whose entries, and whose inverse's entries, all lie in the range of `f`. Invertibility over `R` is
+a condition on the inverse rather than a consequence of the determinant being a unit of `S`, so
+the second clause cannot be dropped. -/
+theorem mem_range_map_iff_of_injective {f : R →+* S} (hf : Function.Injective f) {g : GL n S} :
+    g ∈ (Matrix.GeneralLinearGroup.map (n := n) f).range ↔
+      (∀ i j, (g : Matrix n n S) i j ∈ f.range) ∧
+        ∀ i j, (↑g⁻¹ : Matrix n n S) i j ∈ f.range := by
+  refine ⟨?_, fun ⟨hg, hg'⟩ ↦ ?_⟩
+  · rintro ⟨h, rfl⟩
+    refine ⟨fun i j ↦ ⟨(h : Matrix n n R) i j, ?_⟩, fun i j ↦ ⟨(↑h⁻¹ : Matrix n n R) i j, ?_⟩⟩
+    · rw [Matrix.GeneralLinearGroup.map_apply]
+    · rw [← map_inv, Matrix.GeneralLinearGroup.map_apply]
+  · choose M hM using hg
+    choose N hN using hg'
+    have hM' : (Matrix.of M).map f = g := Matrix.ext hM
+    have hN' : (Matrix.of N).map f = ↑g⁻¹ := Matrix.ext hN
+    -- The inverse equations over `R` hold after the injective map `f`.
+    refine ⟨⟨Matrix.of M, Matrix.of N, Matrix.map_injective hf ?_, Matrix.map_injective hf ?_⟩,
+      Units.ext hM'⟩
+    · simp only [Matrix.map_mul, hM', hN', Matrix.map_one _ (map_zero f) (map_one f),
+        Units.mul_inv]
+    · simp only [Matrix.map_mul, hM', hN', Matrix.map_one _ (map_zero f) (map_one f),
+        Units.inv_mul]
+
+/-- **Which invertible matrices come from a subring** `s`: those whose entries, and whose
+inverse's entries, all lie in `s`. -/
+theorem mem_range_map_subtype_iff (s : Subring S) {g : GL n S} :
+    g ∈ (Matrix.GeneralLinearGroup.map (n := n) s.subtype).range ↔
+      (∀ i j, (g : Matrix n n S) i j ∈ s) ∧ ∀ i j, (↑g⁻¹ : Matrix n n S) i j ∈ s := by
+  rw [mem_range_map_iff_of_injective s.subtype_injective, Subring.range_subtype]
+
+/-- **Change of scalars matches invertible matrices from two subrings** `r ⊆ R` and `s ⊆ S` when
+`f : R →+* S` carries exactly the elements of `r` into `s`, for instance when `r` is the preimage
+of `s`: then `map f g` comes from `s` exactly when `g` comes from `r`. -/
+theorem map_mem_range_map_subtype_iff {f : R →+* S} {r : Subring R} {s : Subring S}
+    (h : ∀ x, f x ∈ s ↔ x ∈ r) {g : GL n R} :
+    Matrix.GeneralLinearGroup.map f g ∈ (Matrix.GeneralLinearGroup.map (n := n) s.subtype).range ↔
+      g ∈ (Matrix.GeneralLinearGroup.map (n := n) r.subtype).range := by
+  simp only [mem_range_map_subtype_iff, ← map_inv, Matrix.GeneralLinearGroup.map_apply, h]
+
+/-- Change of scalars commutes with negation. Together with Mathlib's `map_one`, `map_mul` and
+`map_inv`, this lets subgroup constructions involving `-1`, such as `Subgroup.adjoinNegOne`, be
+transported along `Matrix.GeneralLinearGroup.map f`. -/
+@[simp]
+protected theorem map_neg (f : R →+* S) (g : GL n R) :
+    Matrix.GeneralLinearGroup.map f (-g) = -Matrix.GeneralLinearGroup.map f g := by
+  ext i j
+  simp [Matrix.GeneralLinearGroup.map_apply]
+
+/-- A general linear matrix maps to the identity exactly when every entry of its difference
+from the identity belongs to the kernel of the scalar map. -/
+theorem mem_ker_map_iff (f : R →+* S) {g : GL n R} :
+    g ∈ (map f).ker ↔ ∀ i j, ((g : Matrix n n R) - 1) i j ∈ RingHom.ker f := by
+  rw [MonoidHom.mem_ker, GeneralLinearGroup.ext_iff]
+  refine forall₂_congr fun i j ↦ ?_
+  simp only [Matrix.sub_apply, RingHom.sub_mem_ker_iff, GeneralLinearGroup.map_apply,
+    GeneralLinearGroup.coe_one, Matrix.one_apply, apply_ite f, map_one, map_zero]
+
+/-- After change of scalars along `f`, multiplying a vector by `g` and then by `g⁻¹` returns it;
+this is Mathlib's `coe_map_inv_mul_map` for vectors. Not a simp lemma: `simp` already proves it
+with `Matrix.mulVec_mulVec` and `coe_map_inv_mul_map`. -/
+theorem coe_map_inv_mulVec_map_mulVec (f : R →+* S) (g : GL n R) (v : n → S) :
+    g.val⁻¹.map f *ᵥ (g.val.map f *ᵥ v) = v := by
+  rw [Matrix.mulVec_mulVec, coe_map_inv_mul_map, Matrix.one_mulVec]
+
+/-- The kernel of reduction `GL n R → GL n (R ⧸ I)`, the principal congruence level of `I`,
+consists of the matrices congruent to the identity matrix entrywise modulo `I`. -/
+theorem mem_ker_map_quotientMk_iff (I : Ideal R) {g : GL n R} :
+    g ∈ (Matrix.GeneralLinearGroup.map (n := n) (Ideal.Quotient.mk I)).ker ↔
+      ∀ i j, (g : Matrix n n R) i j - (1 : Matrix n n R) i j ∈ I := by
+  simp only [mem_ker_map_iff, Ideal.mk_ker, Matrix.sub_apply]
+
+/-- **Principal congruence levels decrease with the ideal**: `I ≤ J` gives
+`ker(GL n R → GL n (R ⧸ I)) ≤ ker(GL n R → GL n (R ⧸ J))`. -/
+theorem ker_map_quotientMk_mono {I J : Ideal R} (h : I ≤ J) :
+    (Matrix.GeneralLinearGroup.map (n := n) (Ideal.Quotient.mk I)).ker ≤
+      (Matrix.GeneralLinearGroup.map (Ideal.Quotient.mk J)).ker := fun _ hg ↦
+  (mem_ker_map_quotientMk_iff J).2 fun i j ↦ h ((mem_ker_map_quotientMk_iff I).1 hg i j)
+
+/-- **The determinants of the principal level are the units congruent to `1`**: for a nonempty
+finite index type `n`, the image under `det` of `ker(GL_n(R) → GL_n(R ⧸ I))` is
+`ker(Rˣ → (R ⧸ I)ˣ)`. -/
+theorem map_det_ker_map_quotientMk [Nonempty n] (I : Ideal R) :
+    (Matrix.GeneralLinearGroup.map (n := n) (Ideal.Quotient.mk I)).ker.map det =
+      (Units.map (Ideal.Quotient.mk I : R →* R ⧸ I)).ker := by
+  -- `≤`: the determinant commutes with reduction; `≥`: a diagonal matrix with a single entry `u`.
+  refine le_antisymm ?_ fun u hu ↦ ?_
+  · rintro _ ⟨g, hg, rfl⟩
+    rw [MonoidHom.mem_ker, ← GeneralLinearGroup.map_det, MonoidHom.mem_ker.mp hg, map_one]
+  · let i : n := Classical.arbitrary n
+    refine ⟨TauCeti.diagGL (Pi.mulSingle i u), ?_, by
+      rw [TauCeti.det_diagGL, Fintype.prod_pi_mulSingle' i]⟩
+    rw [SetLike.mem_coe, MonoidHom.mem_ker, TauCeti.map_diagGL, ← map_one TauCeti.diagGL]
+    congr 1
+    funext j
+    rcases eq_or_ne j i with rfl | hj
+    · simpa using MonoidHom.mem_ker.mp hu
+    · simp [hj]
+
+/-- Change of scalars sends the unipotent matrix `[[1, b], [0, 1]]` to the unipotent matrix
+`[[1, f b], [0, 1]]`. -/
+-- Not a simp lemma: Mathlib's simp lemma `upperRightHom_apply` unfolds `upperRightHom b` on the
+-- left-hand side, so the `simpNF` linter rejects it.
+theorem map_upperRightHom (f : R →+* S) (b : R) :
+    Matrix.GeneralLinearGroup.map f (upperRightHom b) = upperRightHom (f b) := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp
+
 section StrictOrdered
 
 variable [LinearOrder R] [IsStrictOrderedRing R] [LinearOrder S] [IsStrictOrderedRing S]
 
-/-- A strictly monotone change of scalars restricts to the positive-determinant subgroups.
+/-- A monotone change of scalars preserves and reflects positive determinant.
 
-This is the side condition for cutting `Matrix.GeneralLinearGroup.map f` down to a homomorphism
-`GLPos n R →* GLPos n S`; for `f = algebraMap ℚ ℝ` the hypothesis is `Rat.cast_strictMono`.
-Contrast `Matrix.SpecialLinearGroup.toGLPos`, which lands in `GLPos` because the determinant
-is `1`: here it is only positive, and monotonicity of `f` is what keeps it so. -/
-theorem map_mem_glpos {f : R →+* S} (hf : StrictMono f) {g : GL n R} (hg : g ∈ GLPos n R) :
-    g.map f ∈ GLPos n S := by
-  -- the determinant commutes with the ring hom, and a strictly monotone ring hom is positive
-  simpa [GeneralLinearGroup.map_det] using hf.lt_iff_lt.mpr hg
+This characterizes membership in the positive-determinant subgroup after applying
+`Matrix.GeneralLinearGroup.map f`. Monotonicity suffices: a unit determinant cannot map to zero.
+For `f = algebraMap ℚ ℝ`, use `Rat.cast_strictMono.monotone`. -/
+-- Not a simp lemma: `Matrix.mem_glpos` already rewrites membership to determinant positivity.
+theorem map_mem_glpos_iff {f : R →+* S} (hf : Monotone f) {g : GL n R} :
+    g.map f ∈ GLPos n S ↔ g ∈ GLPos n R := by
+  rw [mem_glpos, mem_glpos, GeneralLinearGroup.map_det, Units.coe_map]
+  constructor
+  · intro h
+    exact hf.reflect_lt (by simpa only [MonoidHom.coe_ofClass, map_zero] using h)
+  · intro h
+    exact lt_of_le_of_ne (by simpa using hf h.le) (Ne.symm (g.det.isUnit.map f).ne_zero)
 
 end StrictOrdered
 
 end Matrix.GeneralLinearGroup
+
+namespace TauCeti
+
+open Matrix
+
+section MulSemiringAction
+
+variable (n R : Type*) [DecidableEq n] [Fintype n] (G : Type*) [Group G]
+
+section Semiring
+
+variable [Semiring R] [MulSemiringAction G R]
+
+/-- A group `G` acting on a semiring `R` by ring automorphisms acts on `GL n R` entrywise, by
+group automorphisms: `g` acts by the units map of `(MulSemiringAction.toRingEquiv G R g).mapMatrix`.
+-/
+def glMapMulAut : G →* MulAut (GL n R) where
+  toFun g := Units.mapEquiv (MulSemiringAction.toRingEquiv G R g).mapMatrix.toMulEquiv
+  map_one' := by ext; simp
+  map_mul' g h := by ext; simp
+
+variable {n R G}
+
+/-- The automorphism by which `g` acts is the units map of the entrywise action of `g`. -/
+theorem glMapMulAut_apply (g : G) (x : GL n R) :
+    glMapMulAut n R G g x =
+      Units.map
+        ((MulSemiringAction.toRingHom G R g).mapMatrix (m := n) : Matrix n n R →* Matrix n n R) x :=
+  (rfl)
+
+/-- `g` acts on an invertible matrix by acting on each entry. -/
+@[simp]
+theorem coe_glMapMulAut_apply (g : G) (x : GL n R) (i j : n) :
+    (glMapMulAut n R G g x : Matrix n n R) i j = g • (x : Matrix n n R) i j :=
+  (rfl)
+
+end Semiring
+
+variable {n R G} [CommRing R] [MulSemiringAction G R]
+
+/-- Over a commutative ring, the automorphism by which `g` acts is change of scalars along the
+action of `g` on `R`. -/
+@[simp]
+theorem toMonoidHom_glMapMulAut (g : G) :
+    (glMapMulAut n R G g : GL n R →* GL n R) =
+      GeneralLinearGroup.map (MulSemiringAction.toRingHom G R g) :=
+  (rfl)
+
+end MulSemiringAction
+
+end TauCeti
+
+namespace Matrix.SpecialLinearGroup
+
+variable {n R : Type*} [DecidableEq n] [Fintype n] [CommRing R] (S : Type*) [CommRing S]
+  [Algebra R S]
+
+/-- The image of an element of `SL(n, R)` in `GL n S` has determinant `1` as a matrix. -/
+theorem det_coe_mapGL (g : SpecialLinearGroup n R) :
+    ((mapGL S g : GL n S) : Matrix n n S).det = 1 := by
+  rw [← Matrix.GeneralLinearGroup.val_det_apply, det_mapGL, Units.val_one]
+
+/-- The image of an element of `SL(n, R)` in `GL n S` has positive determinant, when `S` is an
+ordered ring. -/
+theorem det_coe_mapGL_pos [PartialOrder S] [IsStrictOrderedRing S] (g : SpecialLinearGroup n R) :
+    0 < ((mapGL S g : GL n S) : Matrix n n S).det := by
+  rw [det_coe_mapGL]
+  exact one_pos
+
+/-- The image of an element of `SL(n, R)` in `GL n S` has positive determinant as a unit, when `S`
+is an ordered ring. This is the form `0 < g.det.val` taken as a hypothesis by Mathlib's
+`UpperHalfPlane.coe_smul_of_det_pos`. -/
+theorem val_det_mapGL_pos [PartialOrder S] [IsStrictOrderedRing S] (g : SpecialLinearGroup n R) :
+    0 < ((mapGL S g : GL n S).det : S) := by
+  rw [det_mapGL, Units.val_one]
+  exact one_pos
+
+section Int
+
+variable {S} {T : Type*} [CommRing T]
+
+/-- **Over `ℤ`, change of scalars commutes with `mapGL`** along any ring hom `f : S →+* T`, since
+there is only one ring hom out of `ℤ`. Unlike Mathlib's `Matrix.SpecialLinearGroup.map_mapGL`, this
+needs no algebra structure on `T` over `S`; for instance it applies to `ZMod.castHom`. -/
+@[simp]
+theorem map_mapGL_int (f : S →+* T) (g : SpecialLinearGroup n ℤ) :
+    Matrix.GeneralLinearGroup.map f (mapGL S g) = mapGL T g := by
+  ext i j
+  simp [Matrix.GeneralLinearGroup.map_apply]
+
+/-- The homomorphism form of `Matrix.SpecialLinearGroup.map_mapGL_int`. -/
+theorem map_comp_mapGL_int (f : S →+* T) :
+    (Matrix.GeneralLinearGroup.map f).comp (mapGL (R := ℤ) (n := n) S) = mapGL T :=
+  MonoidHom.ext (map_mapGL_int f)
+
+end Int
+
+end Matrix.SpecialLinearGroup
 
 namespace Subgroup
 

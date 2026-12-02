@@ -8,16 +8,19 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.AlgebraicGroup.PointsFunctor
-public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.PointAction
 public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Space
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Basic
+public import TauCeti.LinearAlgebra.TensorProduct.Basic
 public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 public import Mathlib.LinearAlgebra.Semisimple
+public import Mathlib.LinearAlgebra.Unimodular
 import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 import TauCeti.Algebra.Coalgebra.Subcomodule.PointSeparation
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
+import TauCeti.LinearAlgebra.Unimodular
 
 /-!
 # The points action of a comodule, by automorphisms
@@ -38,14 +41,17 @@ action transports across `R ⊗[R] V ≃ₗ[R] V` to a representation on `V` its
 * `TauCeti.Comodule.pointsAction_corestrict`: compatibility of point actions with
   corestriction and precomposition, also provided for bundled finite comodules by
   `TauCeti.Comodule.pointsAction_corestrict_obj`.
-* `TauCeti.Comodule.basePointsRepresentation`: the action of base-valued points on the original
-  comodule.
+* `TauCeti.Comodule.basePointsRepresentation` and
+  `TauCeti.Comodule.basePointsRepresentation_apply_eq_tensorComponent`: the action of base-valued
+  points on the original comodule, computed by contracting the coefficient leg of the coaction.
 * `TauCeti.Comodule.basePointsRepresentation_apply_of_mem_weightSpace`: base-valued points act on
   a weight vector through the value of the point on its weight.
 * `TauCeti.Comodule.coact_eq_tmul_one_iff_forall_pointsAction_tmul_eq`: geometric fixed-vector
   detection in terms of the convolution-group action.
 * `TauCeti.Comodule.coact_eq_tmul_one_iff_forall_basePointsRepresentation_eq`: base-valued points
   detect fixed vectors over an algebraically closed base field.
+* `TauCeti.Subcomodule.ofBasePointsStable`: over an algebraically closed field, a subspace stable
+  under every base-valued point, as a subcomodule.
 * `Submodule.exists_mem_groupLikeWeightSpace_of_basePointsRepresentation_stable` and
   `TauCeti.Comodule.hasNonzeroWeightVector_of_basePointsRepresentation_stable`: a nonzero vector
   spanning a point-stable line is a weight vector.
@@ -57,6 +63,8 @@ action transports across `R ⊗[R] V ≃ₗ[R] V` to a representation on `V` its
 public section
 
 open scoped TensorProduct
+
+universe u v w x y
 
 namespace TauCeti
 
@@ -88,8 +96,6 @@ lemma pointsAction_toLinearMap (g : WithConv (H →ₐ[R] A)) :
   rw [LinearMap.GeneralLinearGroup.generalLinearEquiv_to_linearMap,
     Representation.asGroupHom_apply, pointsRepresentation_apply]
 
-universe u v w x y
-
 section BasePointsRepresentation
 
 variable {R : Type u} {H : Type v}
@@ -116,6 +122,15 @@ theorem basePointsRepresentation_apply (g : WithConv (H →ₐ[R] R)) (m : M) :
   rw [LinearEquiv.conj_apply_apply, pointsRepresentation_apply]
   simp
 
+/-- A base-valued point acts on `m` by contracting the right factor of `coact m` via
+`LinearMap.tensorComponent`. -/
+theorem basePointsRepresentation_apply_eq_tensorComponent
+    (g : WithConv (H →ₐ[R] R)) (m : M) :
+    basePointsRepresentation (H := H) M g m =
+      LinearMap.tensorComponent g.ofConv.toLinearMap (coact (R := R) (C := H) m) := by
+  rw [basePointsRepresentation_apply, endOfPoint_tmul, one_smul, TensorProduct.lid_comm,
+    LinearMap.tensorComponent_def, LinearMap.comp_apply, LinearEquiv.coe_coe]
+
 /-- Every subcomodule is stable under the action of base-valued points. -/
 theorem basePointsRepresentation_mem (N : Subcomodule R H M)
     (g : WithConv (H →ₐ[R] R)) {m : M} (hm : m ∈ N) :
@@ -123,6 +138,17 @@ theorem basePointsRepresentation_mem (N : Subcomodule R H M)
   rw [basePointsRepresentation_apply, endOfPoint_tmul, one_smul,
     TensorProduct.lid_comm]
   exact N.rid_lTensor_coact_mem g.ofConv.toLinearMap hm
+
+/-- Acting by a base-valued point preserves unimodularity of vectors. -/
+@[simp]
+theorem isUnimodular_basePointsRepresentation_iff
+    (g : WithConv (H →ₐ[R] R)) (m : M) :
+    Module.IsUnimodular R (basePointsRepresentation (H := H) M g m) ↔
+      Module.IsUnimodular R m := by
+  simpa [Representation.asGroupHom_apply] using
+    ((LinearMap.GeneralLinearGroup.generalLinearEquiv R M)
+      (Representation.asGroupHom
+        (basePointsRepresentation (R := R) (H := H) M) g)).isUnimodular_apply_iff (m := m)
 
 /-- A base-valued point acts on a vector of group-like weight `c` by the scalar `g c`. -/
 theorem basePointsRepresentation_apply_of_mem_weightSpace (g : WithConv (H →ₐ[R] R))
@@ -252,6 +278,47 @@ theorem coact_eq_tmul_one_iff_forall_basePointsRepresentation_eq [IsAlgClosed k]
 
 end FixedVectorDetection
 
+end Comodule
+
+namespace Subcomodule
+
+variable {k H M : Type*}
+variable [Field k] [IsAlgClosed k] [CommRing H] [HopfAlgebra k H] [Algebra.FiniteType k H]
+  [IsReduced H] [AddCommGroup M] [Module k M] [Comodule k H M]
+
+/-- A subspace stable under every base-valued point is a subcomodule, for a reduced Hopf algebra
+of finite type over an algebraically closed field. -/
+noncomputable def ofBasePointsStable (W : Submodule k M)
+    (hW : ∀ (g : WithConv (H →ₐ[k] k)) {m : M}, m ∈ W →
+      Comodule.basePointsRepresentation (H := H) M g m ∈ W) :
+    Subcomodule k H M :=
+  ofEndOfPointStable (K := k) W fun g m hm ↦ by
+    rw [Comodule.endOfPoint_tmul, one_smul,
+      Comodule.endOfPoint_one_tmul_eq_one_tmul_basePointsRepresentation]
+    exact Submodule.tmul_mem_baseChange_of_mem _ (hW (WithConv.toConv g) hm)
+
+/-- The point-stable subcomodule has the prescribed underlying subspace. -/
+@[simp]
+theorem ofBasePointsStable_toSubmodule (W : Submodule k M)
+    (hW : ∀ (g : WithConv (H →ₐ[k] k)) {m : M}, m ∈ W →
+      Comodule.basePointsRepresentation (H := H) M g m ∈ W) :
+    (ofBasePointsStable W hW).toSubmodule = W :=
+  ofEndOfPointStable_toSubmodule _ _
+
+/-- Membership in the point-stable subcomodule is membership in the prescribed subspace. -/
+@[simp]
+theorem mem_ofBasePointsStable (W : Submodule k M)
+    (hW : ∀ (g : WithConv (H →ₐ[k] k)) {m : M}, m ∈ W →
+      Comodule.basePointsRepresentation (H := H) M g m ∈ W) {m : M} :
+    m ∈ ofBasePointsStable W hW ↔ m ∈ W :=
+  mem_ofEndOfPointStable _ _
+
+end Subcomodule
+
+namespace Comodule
+
+open _root_.Coalgebra WithConv _root_.TensorProduct
+
 section StableLineDetection
 
 variable {k : Type u} {H : Type v} {M : Type w}
@@ -266,15 +333,9 @@ theorem _root_.Submodule.exists_mem_groupLikeWeightSpace_of_basePointsRepresenta
     (hact : ∀ (g : WithConv (H →ₐ[k] k)) {m : M}, m ∈ p →
       basePointsRepresentation (R := k) (H := H) M g m ∈ p) :
     ∃ c : GroupLike k H, v ∈ _root_.GroupLike.weightSpace (M := M) c := by
-  have hstable : ∀ (g : H →ₐ[k] k) {m : M}, m ∈ p →
-      Comodule.endOfPoint M g ((1 : k) ⊗ₜ[k] m) ∈ p.baseChange k := by
-    intro g m hm
-    rw [endOfPoint_tmul, one_smul,
-      endOfPoint_one_tmul_eq_one_tmul_basePointsRepresentation]
-    exact Submodule.tmul_mem_baseChange_of_mem _ (hact (toConv g) hm)
   obtain ⟨c, hc, hcoact⟩ := exists_isGroupLikeElem_coact_eq_tmul_of_toSubmodule_eq_span
-    (Subcomodule.ofEndOfPointStable (K := k) p hstable) hv
-    ((Subcomodule.ofEndOfPointStable_toSubmodule (K := k) p hstable).trans hspan)
+    (Subcomodule.ofBasePointsStable p hact) hv
+    ((Subcomodule.ofBasePointsStable_toSubmodule p hact).trans hspan)
   exact ⟨⟨c, hc⟩, _root_.GroupLike.mem_weightSpace.mpr hcoact⟩
 
 /-- A nonzero vector spanning a submodule preserved by every base-valued point is a weight

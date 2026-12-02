@@ -6,13 +6,15 @@ Authors: William Coram, The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Intervals
+public import Mathlib.Algebra.Order.Hom.Monoid
 public import Mathlib.Algebra.Order.WithTop.Untop0
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Order.Interval.Set.OrdConnected
-public import TauCeti.Algebra.Order.WithTop.Untop0
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
+import TauCeti.Order.Interval.Set.OrdConnected
+import TauCeti.Order.Interval.Set.Piecewise
 
 /-!
 # Convex height sequences
@@ -25,7 +27,9 @@ interval, or a half-line; infinity never supplies a genuine edge slope.
 This file proves supporting-line and chord inequalities, including existence of
 affine minorants through finite heights and separation at infinite heights. It
 recovers heights from an anchor and consecutive increments, and characterises convexity by second
-differences. A sequence is admissible when it has a real affine lower bound,
+differences. In particular a real sequence with nonnegative second differences on `[0, k]` lies
+below its chord from `0` to `k` (`TauCeti.natCast_mul_le_of_two_mul_le_add`). A sequence is
+admissible when it has a real affine lower bound,
 which is equivalent to having a convex minorant; a pointwise minimum is admissible exactly when
 both sequences are. Convexity and admissibility are
 invariant under adding a real affine function, that is, under height translation
@@ -210,11 +214,16 @@ theorem ne_top_of_le_of_le {i j k : ℕ} (hi : h i ≠ ⊤) (hk : h k ≠ ⊤)
     (hij : i ≤ j) (hjk : j ≤ k) : h j ≠ ⊤ :=
   hh.ordConnected.out hi hk ⟨hij, hjk⟩
 
-/-- Every later secant is bounded below by the slope of a finite edge that
-precedes it. The length-zero case is included. -/
-theorem mul_slope_le_sub {i j m : ℕ} (hi : h i ≠ ⊤) (hj : h j ≠ ⊤)
-    (hm : h m ≠ ⊤) (hm' : h (m + 1) ≠ ⊤) (hij : i ≤ j) (hmi : m ≤ i) :
+/-- Every later secant is bounded below by the slope of an edge `m, m + 1` that precedes it.
+Finiteness at `i` follows from that at `m` and `j`, and the edge is finite when `i < j`. For
+`i = j` the inequality is the trivial `0 ≤ 0`, with no finiteness of `h (m + 1)` needed. -/
+theorem mul_slope_le_sub {i j m : ℕ} (hj : h j ≠ ⊤)
+    (hm : h m ≠ ⊤) (hij : i ≤ j) (hmi : m ≤ i) :
     ((j - i : ℕ) : ℝ) * unitSlope h m ≤ (h j).untop₀ - (h i).untop₀ := by
+  have hi : h i ≠ ⊤ := hh.ne_top_of_le_of_le hm hj hmi hij
+  rcases hij.eq_or_lt with rfl | hlt
+  · simp
+  have hm' : h (m + 1) ≠ ⊤ := hh.ne_top_of_le_of_le hm hj (Nat.le_succ m) (by omega)
   have hs : ∑ _n ∈ Ico i j, unitSlope h m ≤ ∑ n ∈ Ico i j, unitSlope h n := by
     apply sum_le_sum
     intro n hn
@@ -223,24 +232,30 @@ theorem mul_slope_le_sub {i j m : ℕ} (hi : h i ≠ ⊤) (hj : h j ≠ ⊤)
       ⟨hh.ne_top_of_le_of_le hi hj hin hnj.le,
         hh.ne_top_of_le_of_le hi hj (by omega) (by omega)⟩ (hmi.trans hin)
   simp only [unitSlope] at hs
-  rw [sum_Ico_sub (fun n => (h n).untop₀) hij] at hs
+  rw [sum_Ico_sub (fun n => (h n).untop₀) hlt.le] at hs
   simpa only [sum_const, Nat.card_Ico, nsmul_eq_mul, unitSlope] using hs
 
-/-- Every earlier secant is bounded above by the slope of a finite edge that
-follows its last edge. The length-zero case is included. -/
-theorem sub_le_mul_slope {i j m : ℕ} (hi : h i ≠ ⊤) (hj : h j ≠ ⊤)
-    (hm : h m ≠ ⊤) (hm' : h (m + 1) ≠ ⊤) (hij : i ≤ j) (hjm : j ≤ m + 1) :
+/-- Every earlier secant is bounded above by the slope of an edge `m, m + 1` that follows its
+last edge. The edge is finite when `i < j`, and for `i = j` the inequality is the trivial
+`0 ≤ 0`. -/
+theorem sub_le_mul_slope {i j m : ℕ} (hi : h i ≠ ⊤) (hm' : h (m + 1) ≠ ⊤)
+    (hij : i ≤ j) (hjm : j ≤ m + 1) :
     (h j).untop₀ - (h i).untop₀ ≤ ((j - i : ℕ) : ℝ) * unitSlope h m := by
-  have hs : ∑ n ∈ Ico i j, unitSlope h n ≤ ∑ _n ∈ Ico i j, unitSlope h m := by
-    apply sum_le_sum
-    intro n hn
-    obtain ⟨hin, hnj⟩ := mem_Ico.mp hn
-    exact hh.monotoneOn
-      ⟨hh.ne_top_of_le_of_le hi hj hin hnj.le,
-        hh.ne_top_of_le_of_le hi hj (by omega) (by omega)⟩ ⟨hm, hm'⟩ (by omega)
-  simp only [unitSlope] at hs
-  rw [sum_Ico_sub (fun n => (h n).untop₀) hij] at hs
-  simpa only [sum_const, Nat.card_Ico, nsmul_eq_mul, unitSlope] using hs
+  have hj : h j ≠ ⊤ := hh.ne_top_of_le_of_le hi hm' hij hjm
+  rcases le_or_gt i m with him | hmi
+  · have hm : h m ≠ ⊤ := hh.ne_top_of_le_of_le hi hm' him (Nat.le_succ m)
+    have hs : ∑ n ∈ Ico i j, unitSlope h n ≤ ∑ _n ∈ Ico i j, unitSlope h m := by
+      apply sum_le_sum
+      intro n hn
+      obtain ⟨hin, hnj⟩ := mem_Ico.mp hn
+      exact hh.monotoneOn
+        ⟨hh.ne_top_of_le_of_le hi hj hin hnj.le,
+          hh.ne_top_of_le_of_le hi hj (by omega) (by omega)⟩ ⟨hm, hm'⟩ (by omega)
+    simp only [unitSlope] at hs
+    rw [sum_Ico_sub (fun n => (h n).untop₀) hij] at hs
+    simpa only [sum_const, Nat.card_Ico, nsmul_eq_mul, unitSlope] using hs
+  · obtain rfl : i = j := by omega
+    simp
 
 /-- The affine line through a finite edge lies below the entire height sequence,
 including indices outside its finite domain. -/
@@ -250,10 +265,10 @@ theorem supportingLine_le {n : ℕ} (hn : h n ≠ ⊤) (hn' : h (n + 1) ≠ ⊤)
   · simp [hk]
   · rw [← WithTop.coe_untop₀_of_ne_top hk, WithTop.coe_le_coe]
     rcases le_total n k with hnk | hkn
-    · have hs := hh.mul_slope_le_sub hn hk hn hn' hnk le_rfl
+    · have hs := hh.mul_slope_le_sub hk hn hnk le_rfl
       rw [Nat.cast_sub hnk] at hs
       linarith
-    · have hs := hh.sub_le_mul_slope hk hn hn hn' hkn (Nat.le_succ n)
+    · have hs := hh.sub_le_mul_slope hk hn' hkn (Nat.le_succ n)
       rw [Nat.cast_sub hkn] at hs
       nlinarith
 
@@ -268,8 +283,8 @@ theorem chord_inequality {i j k : ℕ} (hi : h i ≠ ⊤) (hk : h k ≠ ⊤)
   · ring_nf
     exact le_rfl
   have hj' : h (j + 1) ≠ ⊤ := hh.ne_top_of_le_of_le hi hk (by omega) hjk'
-  have hleft := hh.sub_le_mul_slope hi hj hj hj' hij (Nat.le_succ j)
-  have hright := hh.mul_slope_le_sub hj hk hj hj' hjk le_rfl
+  have hleft := hh.sub_le_mul_slope hi hj' hij (Nat.le_succ j)
+  have hright := hh.mul_slope_le_sub hk hj hjk le_rfl
   rw [Nat.cast_sub hij] at hleft
   rw [Nat.cast_sub hjk] at hright
   have hleft' := mul_le_mul_of_nonneg_left hleft
@@ -460,54 +475,61 @@ theorem update_of_le {n : ℕ} {y : ℝ}
 
 end IsConvexSeq
 
+/-- A real sequence which is midpoint convex on `[0, k]`, `2 d j ≤ d (j - 1) + d (j + 1)` for
+`0 < j < k`, satisfies the chord inequality from `0` to `k`: `k d j ≤ (k - j) d 0 + j d k` for
+`j ≤ k`. This is `TauCeti.IsConvexSeq.chord_inequality` for the restriction of `d` to `[0, k]`. -/
+theorem natCast_mul_le_of_two_mul_le_add {d : ℕ → ℝ} {k : ℕ}
+    (h : ∀ j, 0 < j → j < k → 2 * d j ≤ d (j - 1) + d (j + 1)) {j : ℕ} (hj : j ≤ k) :
+    (k : ℝ) * d j ≤ (k - j) * d 0 + j * d k := by
+  classical
+  have hconv : IsConvexSeq (fun n ↦ if n ∈ Set.Iic k then (d n : WithTop ℝ) else ⊤) := by
+    refine isConvexSeq_iff_two_mul_le.2 ⟨by simpa [← Set.Iic_def] using Set.ordConnected_Iic,
+      fun n _ hn₂ ↦ ?_⟩
+    have hn₂' : n + 2 ≤ k := by by_contra h'; simp [Set.mem_Iic, h'] at hn₂
+    simpa [show n ≤ k by omega, show n + 1 ≤ k by omega, hn₂'] using
+      h (n + 1) (by omega) (by omega)
+  simpa [hj] using hconv.chord_inequality (i := 0) (j := j) (k := k) (by simp) (by simp)
+    (Nat.zero_le j) hj
+
 /-- Splice two convex sequences where their heights agree, taking the prefix from the
 sequence lying higher on that prefix. This comparison ensures convexity across the join;
 no finiteness assumption on the joining height is needed. -/
 theorem IsConvexSeq.ite_le_of_le_of_eq {g h : ℕ → WithTop ℝ}
     (hg : IsConvexSeq g) (hh : IsConvexSeq h) {p : ℕ} (hle : ∀ n ≤ p, h n ≤ g n)
     (heq : g p = h p) : IsConvexSeq (fun n => if n ≤ p then g n else h n) := by
-  have hfinite {n : ℕ} (hn : (if n ≤ p then g n else h n) ≠ ⊤) : h n ≠ ⊤ := by
-    split_ifs at hn with hnp
-    · exact ne_top_of_le_ne_top hn (hle n hnp)
-    · exact hn
-  refine isConvexSeq_iff_two_mul_le.mpr ⟨⟨fun i hi k hk j hj => ?_⟩, fun n hn hn₂ => ?_⟩
-  · simp only [Set.mem_ofPred_eq] at hi hk ⊢
-    by_cases hjp : j ≤ p
-    · rw [ite_eq_left hjp]
-      have hip : i ≤ p := hj.1.trans hjp
-      rw [ite_eq_left hip] at hi
-      by_cases hkp : k ≤ p
-      · rw [ite_eq_left hkp] at hk
-        exact hg.ne_top_of_le_of_le hi hk hj.1 hj.2
-      · have hp : g p ≠ ⊤ := by
-          rw [heq]
-          exact hh.ne_top_of_le_of_le (ne_top_of_le_ne_top hi (hle i hip)) (hfinite hk)
-            hip (by omega)
-        exact hg.ne_top_of_le_of_le hi hp hj.1 hjp
-    · rw [ite_eq_right hjp]
-      exact hh.ne_top_of_le_of_le (hfinite hi) (hfinite hk) hj.1 hj.2
-  · by_cases hnp : n + 2 ≤ p
-    · simpa only [ite_eq_left (by omega : n ≤ p),
-        ite_eq_left (by omega : n + 1 ≤ p), ite_eq_left hnp] using
-        (isConvexSeq_iff_two_mul_le.mp hg).2 n
-          (by simpa only [ite_eq_left (by omega : n ≤ p)] using hn)
-          (by simpa only [ite_eq_left hnp] using hn₂)
-    · by_cases hpn : p ≤ n
-      · have hsame (k : ℕ) (hk : p ≤ k) : (if k ≤ p then g k else h k) = h k := by
-          rcases eq_or_lt_of_le hk with rfl | hk
-          · simp [heq]
-          · simp [not_le.mpr hk]
-        simpa only [hsame n hpn, hsame (n + 1) (by omega), hsame (n + 2) (by omega)] using
-          (isConvexSeq_iff_two_mul_le.mp hh).2 n (hfinite hn) (hfinite hn₂)
-      · have hmid : n + 1 = p := by omega
-        have hnf : g n ≠ ⊤ := by simpa [(by omega : n ≤ p)] using hn
-        have hnh : h n ≠ ⊤ := hfinite hn
-        have hcomp := WithTop.untop₀_le_untop₀ hnf (hle n (by omega))
-        have hconv := (isConvexSeq_iff_two_mul_le.mp hh).2 n hnh (hfinite hn₂)
-        simp only [ite_eq_left (by omega : n ≤ p), ite_eq_right hnp, hmid, heq,
-          ite_self]
-        rw [hmid] at hconv
-        linarith
+  have hleSplice : h ≤ fun n => if n ≤ p then g n else h n :=
+    Set.le_piecewise (s := Set.Iic p) hle fun _ _ => le_rfl
+  have hfinite {n : ℕ} (hn : (if n ≤ p then g n else h n) ≠ ⊤) : h n ≠ ⊤ :=
+    ne_top_of_le_ne_top hn (hleSplice n)
+  have hsame {k : ℕ} (hk : p ≤ k) : (if k ≤ p then g k else h k) = h k :=
+    Set.eqOn_ite_le_Ici heq hk
+  refine isConvexSeq_iff_two_mul_le.mpr ⟨?_, fun n hn hn₂ => ?_⟩
+  · have hdom : {n | (if n ≤ p then g n else h n) ≠ ⊤} =
+        {n | g n ≠ ⊤} ∩ Set.Iic p ∪ {n | h n ≠ ⊤} ∩ Set.Ioi p := by
+      ext n
+      by_cases hnp : n ≤ p <;> simp [hnp, lt_iff_not_ge]
+    simp only [hdom]
+    refine hg.ordConnected.inter_Iic_union_inter_Ioi hh.ordConnected
+      fun ⟨i, hi, (hip : i ≤ p)⟩ ⟨k, hk, (hpk : p < k)⟩ => ?_
+    have hp : h p ≠ ⊤ := hh.ne_top_of_le_of_le (ne_top_of_le_ne_top hi (hle i hip)) hk hip hpk.le
+    exact ⟨heq.trans_ne hp, hp⟩
+  by_cases hnp : n + 2 ≤ p
+  · simpa only [ite_eq_left (by omega : n ≤ p),
+      ite_eq_left (by omega : n + 1 ≤ p), ite_eq_left hnp] using
+      (isConvexSeq_iff_two_mul_le.mp hg).2 n
+        (by simpa only [ite_eq_left (by omega : n ≤ p)] using hn)
+        (by simpa only [ite_eq_left hnp] using hn₂)
+  · by_cases hpn : p ≤ n
+    · simpa only [hsame hpn, hsame (by omega : p ≤ n + 1), hsame (by omega : p ≤ n + 2)] using
+        (isConvexSeq_iff_two_mul_le.mp hh).2 n (hfinite hn) (hfinite hn₂)
+    · have hmid : n + 1 = p := by omega
+      have hnf : g n ≠ ⊤ := by simpa [(by omega : n ≤ p)] using hn
+      have hcomp := WithTop.untop₀_le_untop₀ hnf (hle n (by omega))
+      have hconv := (isConvexSeq_iff_two_mul_le.mp hh).2 n (hfinite hn) (hfinite hn₂)
+      simp only [ite_eq_left (by omega : n ≤ p), ite_eq_right hnp, hmid, heq,
+        ite_self]
+      rw [hmid] at hconv
+      linarith
 
 /-- Splice two convex sequences where their heights agree, taking the suffix from the
 sequence lying higher on that suffix. The comparison preserves convexity across the join,
@@ -516,47 +538,38 @@ theorem IsConvexSeq.ite_le_of_le_of_eq_right {g h : ℕ → WithTop ℝ}
     (hh : IsConvexSeq h) (hg : IsConvexSeq g) {p : ℕ}
     (hle : ∀ n, p ≤ n → h n ≤ g n) (heq : h p = g p) :
     IsConvexSeq (fun n => if n ≤ p then h n else g n) := by
-  have hfinite {n : ℕ} (hn : (if n ≤ p then h n else g n) ≠ ⊤) : h n ≠ ⊤ := by
-    split_ifs at hn with hnp
-    · exact hn
-    · exact ne_top_of_le_ne_top hn (hle n (by omega))
-  refine isConvexSeq_iff_two_mul_le.mpr ⟨⟨fun i hi k hk j hj => ?_⟩, fun n hn hn₂ => ?_⟩
-  · simp only [Set.mem_ofPred_eq] at hi hk ⊢
-    obtain ⟨hij, hjk⟩ := hj
-    by_cases hjp : j ≤ p
-    · rw [ite_eq_left hjp]
-      exact hh.ne_top_of_le_of_le (hfinite hi) (hfinite hk) hij hjk
-    · rw [ite_eq_right hjp]
-      have hkfin := hfinite hk
-      have hkp : ¬ k ≤ p := by omega
-      rw [ite_eq_right hkp] at hk
-      by_cases hip : i ≤ p
-      · have hp : g p ≠ ⊤ := by
-          rw [← heq]
-          exact hh.ne_top_of_le_of_le (hfinite hi) hkfin hip (by omega)
-        exact hg.ne_top_of_le_of_le hp hk (by omega) hjk
-      · rw [ite_eq_right hip] at hi
-        exact hg.ne_top_of_le_of_le hi hk hij hjk
-  · by_cases hnp : n + 2 ≤ p
-    · simpa only [ite_eq_left (by omega : n ≤ p),
-        ite_eq_left (by omega : n + 1 ≤ p), ite_eq_left hnp] using
-        (isConvexSeq_iff_two_mul_le.mp hh).2 n (hfinite hn) (hfinite hn₂)
-    · by_cases hpn : p ≤ n
-      · have hsame (k : ℕ) (hk : p ≤ k) : (if k ≤ p then h k else g k) = g k := by
-          rcases eq_or_lt_of_le hk with rfl | hk
-          · simp [heq]
-          · simp [not_le.mpr hk]
-        rw [hsame n hpn] at hn
-        rw [hsame (n + 2) (by omega)] at hn₂
-        simpa only [hsame n hpn, hsame (n + 1) (by omega), hsame (n + 2) (by omega)] using
-          (isConvexSeq_iff_two_mul_le.mp hg).2 n hn hn₂
-      · have hmid : n + 1 = p := by omega
-        have hng : g (n + 2) ≠ ⊤ := by simpa only [ite_eq_right hnp] using hn₂
-        have hcomp := WithTop.untop₀_le_untop₀ hng (hle (n + 2) (by omega))
-        have hconv := (isConvexSeq_iff_two_mul_le.mp hh).2 n (hfinite hn) (hfinite hn₂)
-        simp only [ite_eq_left (by omega : n ≤ p), ite_eq_right hnp, hmid, le_refl, ite_true]
-        rw [hmid] at hconv
-        linarith
+  have hleSplice : h ≤ fun n => if n ≤ p then h n else g n :=
+    Set.le_piecewise (s := Set.Iic p) (fun _ _ => le_rfl) fun n hn => hle n (not_le.mp hn).le
+  have hfinite {n : ℕ} (hn : (if n ≤ p then h n else g n) ≠ ⊤) : h n ≠ ⊤ :=
+    ne_top_of_le_ne_top hn (hleSplice n)
+  have hsame {k : ℕ} (hk : p ≤ k) : (if k ≤ p then h k else g k) = g k :=
+    Set.eqOn_ite_le_Ici heq hk
+  refine isConvexSeq_iff_two_mul_le.mpr ⟨?_, fun n hn hn₂ => ?_⟩
+  · have hdom : {n | (if n ≤ p then h n else g n) ≠ ⊤} =
+        {n | h n ≠ ⊤} ∩ Set.Iic p ∪ {n | g n ≠ ⊤} ∩ Set.Ioi p := by
+      ext n
+      by_cases hnp : n ≤ p <;> simp [hnp, lt_iff_not_ge]
+    simp only [hdom]
+    refine hh.ordConnected.inter_Iic_union_inter_Ioi hg.ordConnected
+      fun ⟨i, hi, (hip : i ≤ p)⟩ ⟨k, hk, (hpk : p < k)⟩ => ?_
+    have hp : h p ≠ ⊤ := hh.ne_top_of_le_of_le hi (ne_top_of_le_ne_top hk (hle k hpk.le)) hip hpk.le
+    exact ⟨hp, heq.symm.trans_ne hp⟩
+  by_cases hnp : n + 2 ≤ p
+  · simpa only [ite_eq_left (by omega : n ≤ p),
+      ite_eq_left (by omega : n + 1 ≤ p), ite_eq_left hnp] using
+      (isConvexSeq_iff_two_mul_le.mp hh).2 n (hfinite hn) (hfinite hn₂)
+  · by_cases hpn : p ≤ n
+    · rw [hsame hpn] at hn
+      rw [hsame (by omega : p ≤ n + 2)] at hn₂
+      simpa only [hsame hpn, hsame (by omega : p ≤ n + 1), hsame (by omega : p ≤ n + 2)] using
+        (isConvexSeq_iff_two_mul_le.mp hg).2 n hn hn₂
+    · have hmid : n + 1 = p := by omega
+      have hng : g (n + 2) ≠ ⊤ := by simpa only [ite_eq_right hnp] using hn₂
+      have hcomp := WithTop.untop₀_le_untop₀ hng (hle (n + 2) (by omega))
+      have hconv := (isConvexSeq_iff_two_mul_le.mp hh).2 n (hfinite hn) (hfinite hn₂)
+      simp only [ite_eq_left (by omega : n ≤ p), ite_eq_right hnp, hmid, le_refl, ite_true]
+      rw [hmid] at hconv
+      linarith
 
 /-- A height sequence admits a convex minorant exactly when it is admissible, that
 is, when it admits a real affine lower bound. No nonempty-support hypothesis is
@@ -568,6 +581,51 @@ theorem exists_convexSeq_le_iff {a : ℕ → WithTop ℝ} :
     exact hh.isAdmissible.mono hha
   · rintro ⟨c, m, hcm⟩
     exact ⟨_, isConvexSeq_affine c m, hcm⟩
+
+/-! ### Changes of height scale -/
+
+section HeightScale
+
+variable {h : ℕ → WithTop ℝ} (e : ℝ ≃+o ℝ)
+
+/-- Changing the height scale leaves the finite unit edges unchanged. -/
+@[simp]
+theorem finiteEdges_map (f : ℝ → ℝ) :
+    finiteEdges (fun n => WithTop.map f (h n)) = finiteEdges h := by
+  ext n
+  simp
+
+/-- Unit increments transform additively with the height scale. This also respects
+the zero default at infinite heights; only finite edges represent geometric slopes. -/
+@[simp]
+theorem unitSlope_map {F : Type*} [FunLike F ℝ ℝ] [AddMonoidHomClass F ℝ ℝ]
+    (f : F) (n : ℕ) :
+    unitSlope (fun n => WithTop.map f (h n)) n = f (unitSlope h n) := by
+  simp only [unitSlope_def, map_sub]
+  generalize h n = x, h (n + 1) = y
+  induction x using WithTop.recTopCoe <;>
+    induction y using WithTop.recTopCoe <;> simp
+
+/-- An ordered additive change of height scale preserves convexity. -/
+theorem IsConvexSeq.map (hh : IsConvexSeq h) {F : Type*} [FunLike F ℝ ℝ]
+    [AddMonoidHomClass F ℝ ℝ] [OrderHomClass F ℝ ℝ] (f : F) :
+    IsConvexSeq (fun n => WithTop.map f (h n)) := by
+  refine ⟨?_, ?_⟩
+  · simpa only [ne_eq, WithTop.map_eq_top_iff] using hh.ordConnected
+  · intro i hi j hj hij
+    rw [finiteEdges_map] at hi hj
+    simp only [unitSlope_map]
+    exact OrderHomClass.mono f (hh.monotoneOn hi hj hij)
+
+/-- An ordered additive change of height scale preserves and reflects convexity. -/
+@[simp]
+theorem isConvexSeq_map_iff :
+    IsConvexSeq (fun n => WithTop.map e (h n)) ↔ IsConvexSeq h := by
+  refine ⟨fun hh => ?_, fun hh => hh.map e⟩
+  have hinv : e.symm ∘ e = id := funext e.symm_apply_apply
+  simpa only [WithTop.map_map, hinv, WithTop.map_id, id_eq] using hh.map e.symm
+
+end HeightScale
 
 /-! ### Affine covariance -/
 
@@ -645,13 +703,8 @@ theorem unitSlope_add_affine {h : ℕ → WithTop ℝ} {n : ℕ} (hn : n ∈ fin
 
 /-- Scaling the heights by a nonnegative real factor preserves convexity. -/
 theorem IsConvexSeq.map_mul {h : ℕ → WithTop ℝ} (hh : IsConvexSeq h) {c : ℝ} (hc : 0 ≤ c) :
-    IsConvexSeq fun n => (h n).map (c * ·) := by
-  obtain ⟨hD, hmid⟩ := isConvexSeq_iff_two_mul_le.mp hh
-  refine isConvexSeq_iff_two_mul_le.mpr ⟨by simpa only [ne_eq, WithTop.map_eq_top_iff] using hD,
-    fun n hn hn₂ => ?_⟩
-  simp only [ne_eq, WithTop.map_eq_top_iff] at hn hn₂
-  simp only [WithTop.untop₀_map_mul]
-  nlinarith [hmid n hn hn₂]
+    IsConvexSeq fun n => (h n).map (c * ·) :=
+  hh.map (⟨AddMonoidHom.mulLeft c, fun _ _ hxy => mul_le_mul_of_nonneg_left hxy hc⟩ : ℝ →+o ℝ)
 
 /-- Scaling the heights by a nonnegative real factor preserves admissibility. -/
 theorem IsAdmissible.map_mul {a : ℕ → WithTop ℝ} (ha : IsAdmissible a) {c : ℝ} (hc : 0 ≤ c) :
@@ -666,19 +719,6 @@ theorem IsAdmissible.map_mul {a : ℕ → WithTop ℝ} (ha : IsAdmissible a) {c 
     rw [h, WithTop.coe_le_coe] at hn
     simp only [WithTop.map_coe, WithTop.coe_le_coe]
     nlinarith
-
-/-- Scaling the heights by a real factor does not change the finite unit edges. -/
-theorem finiteEdges_map_mul (h : ℕ → WithTop ℝ) (c : ℝ) :
-    finiteEdges (fun n => (h n).map (c * ·)) = finiteEdges h := by
-  ext n
-  simp only [mem_finiteEdges, ne_eq, WithTop.map_eq_top_iff]
-
-/-- Scaling the heights by a real factor scales every unit slope by that factor. -/
-@[simp]
-theorem unitSlope_map_mul (h : ℕ → WithTop ℝ) (c : ℝ) (n : ℕ) :
-    unitSlope (fun n => (h n).map (c * ·)) n = c * unitSlope h n := by
-  simp only [unitSlope_def, WithTop.untop₀_map_mul]
-  ring
 
 /-! ### Translation of indices -/
 

@@ -17,8 +17,10 @@ public import Mathlib.RingTheory.IntegralClosure.IntegralRestrict
 import Mathlib.RingTheory.Norm.Transitivity
 import Mathlib.RingTheory.Trace.Basic
 import Mathlib.RingTheory.Valuation.Integral
+import TauCeti.NumberTheory.LocalField.MultiplicativeGroup
 import TauCeti.NumberTheory.LocalField.UnitFiltration.Map
 import TauCeti.NumberTheory.LocalField.UnitFiltration.Pow.Basic
+import TauCeti.RingTheory.DiscreteValuationRing.Norm
 import TauCeti.RingTheory.Norm.Quotient
 
 /-!
@@ -63,6 +65,8 @@ Herbrand shift instead.
   `𝓂[K] ^ (f(L/K) m)`.
 * `TauCeti.irreducible_norm_iff_inertiaDegree_eq_one_of_irreducible`: the norm of an irreducible
   integer is irreducible exactly when the residue degree is one.
+* `TauCeti.irreducible_and_inertiaDegree_eq_one_of_norm`: an integer whose norm is irreducible is
+  irreducible, and the extension then has residue degree one.
 * `TauCeti.addVal_norm`: the additive valuation of the norm of an integer is multiplied by the
   inertia degree.
 * `TauCeti.comap_zmultiples_inertiaDegree_le_normGroup`: if the units of `K` are norms, the norm
@@ -71,6 +75,7 @@ Herbrand shift instead.
   norm does.
 * `TauCeti.isUnit_norm_integerRing_iff`: an integer of `L` has unit norm exactly when it is a
   unit.
+* `TauCeti.normUnits_mem_unitFiltration_one`: the norm carries principal units to principal units.
 * `TauCeti.normUnits_mem_unitFiltration_of_mem` and
   `TauCeti.map_normUnits_unitFiltration_le`: the norm carries `U(L, e(L/K) i)` into `U(K,i)`.
 * `TauCeti.not_map_normUnits_unitFiltration_le_succ`: when `[L : K]` is prime to the residue
@@ -213,7 +218,7 @@ theorem coe_trace_integerRing (y : 𝒪[L]) :
 
 /-- The norm of an element of `𝒪[L]` lies in `𝒪[K]`. -/
 theorem norm_mem_integer {y : L} (hy : y ∈ 𝒪[L]) : Algebra.norm K y ∈ 𝒪[K] := by
-  simpa using (Algebra.norm 𝒪[K] (⟨y, hy⟩ : 𝒪[L])).2
+  simpa using (Algebra.norm 𝒪[K] (⟨y, hy⟩ : 𝒪[L])).property
 
 variable (K L) in
 /-- **The ideal norm of the maximal ideal of `𝒪[L]` is the residue-degree power of the
@@ -230,51 +235,12 @@ theorem relNorm_maximalIdeal_eq_maximalIdeal_pow :
   let _ : FiniteDimensional K L := finite_of_valuativeExtension K L
   obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[K]
   obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[L]
-  have hϖ' : (ϖ : L) ≠ 0 := fun h ↦ hϖ.ne_zero (Subtype.ext h)
-  have hπ' : (π : K) ≠ 0 := fun h ↦ hπ.ne_zero (Subtype.ext h)
-  -- the norm of the uniformizer of `L` has residue-degree valuation in `K`, and so does the
-  -- residue-degree power of the uniformizer of `K`
-  have hn' : (normalizedValuation K (Algebra.normUnits K (Units.mk0 (ϖ : L) hϖ'))).toAdd
-      = (inertiaDegree K L : ℤ) := by
-    have hn := toAdd_normalizedValuation_norm (K := K) (L := L) (Units.mk0 (ϖ : L) hϖ')
-    simpa only [Units.val_mk0, normalizedValuation_irreducible hϖ, toAdd_ofAdd,
-      nsmul_eq_mul, mul_one] using hn
-  have hb : (normalizedValuation K (Units.mk0 (π : K) hπ' ^ inertiaDegree K L)).toAdd
-      = (inertiaDegree K L : ℤ) := by
-    rw [map_pow, toAdd_pow, normalizedValuation_irreducible hπ, toAdd_ofAdd,
-      nsmul_eq_mul, mul_one]
-  have hle : (normalizedValuation K (Units.mk0 (π : K) hπ' ^ inertiaDegree K L)).toAdd
-      ≤ (normalizedValuation K (Algebra.normUnits K (Units.mk0 (ϖ : L) hϖ'))).toAdd :=
-    by rw [hb, hn']
-  have hle' : (normalizedValuation K (Algebra.normUnits K (Units.mk0 (ϖ : L) hϖ'))).toAdd
-      ≤ (normalizedValuation K (Units.mk0 (π : K) hπ' ^ inertiaDegree K L)).toAdd :=
-    by rw [hn', hb]
-  -- in the discrete valuation ring `𝒪[K]`, divisibility is comparison of valuations
-  have hA : ((Algebra.norm 𝒪[K] ϖ : 𝒪[K]) : K)
-      = ((Algebra.normUnits K (Units.mk0 (ϖ : L) hϖ') : Kˣ) : K) := by
-    rw [coe_norm_integerRing]
-    exact (Algebra.coe_normUnits (R := K) (Units.mk0 (ϖ : L) hϖ')).symm
-  have hB : ((π ^ inertiaDegree K L : 𝒪[K]) : K)
-      = ((Units.mk0 (π : K) hπ' ^ inertiaDegree K L : Kˣ) : K) := by
-    push_cast
-    exact (Units.val_pow_eq_pow_val (Units.mk0 (π : K) hπ') (inertiaDegree K L)).symm
-  have hco : (algebraMap 𝒪[K] K : 𝒪[K] → K) = ((↑) : 𝒪[K] → K) :=
-    Algebra.coe_algebraMap_ofSubsemiring 𝒪[K]
-  have hval := Valuation.integer.integers (valuation K)
-  have h₁ : (Algebra.norm 𝒪[K] ϖ) ∣ (π ^ inertiaDegree K L : 𝒪[K]) := by
-    refine hval.dvd_iff_le.mpr ?_
-    rw [hco, hB, hA]
-    exact (toAdd_normalizedValuation_le_iff_valuation_le
-      (Algebra.normUnits K (Units.mk0 (ϖ : L) hϖ'))
-      (Units.mk0 (π : K) hπ' ^ inertiaDegree K L)).1 hle'
-  have h₂ : (π ^ inertiaDegree K L : 𝒪[K]) ∣ (Algebra.norm 𝒪[K] ϖ) := by
-    refine hval.dvd_iff_le.mpr ?_
-    rw [hco, hB, hA]
-    exact (toAdd_normalizedValuation_le_iff_valuation_le
-      (Units.mk0 (π : K) hπ' ^ inertiaDegree K L)
-      (Algebra.normUnits K (Units.mk0 (ϖ : L) hϖ'))).1 hle
+  -- both sides have valuation `f(L/K)`, by the valuation of a norm
   have hass : Associated (Algebra.norm 𝒪[K] ϖ) (π ^ inertiaDegree K L) :=
-    associated_of_dvd_dvd h₁ h₂
+    (IsDiscreteValuationRing.addVal_eq_iff_associated _ _).1 <| by
+      rw [IsDiscreteValuationRing.addVal_norm, IsDiscreteValuationRing.addVal_uniformizer hϖ,
+        IsDiscreteValuationRing.addVal_pow, IsDiscreteValuationRing.addVal_uniformizer hπ,
+        inertiaDegree_eq_inertiaDeg]
   calc Ideal.relNorm 𝒪[K] 𝓂[L]
       = Ideal.relNorm 𝒪[K] (Ideal.span {↑ϖ} : Ideal 𝒪[L]) := by rw [hϖ.maximalIdeal_eq]
     _ = Ideal.span {Algebra.intNorm 𝒪[K] 𝒪[L] ϖ} := Ideal.relNorm_singleton 𝒪[K] ϖ
@@ -300,6 +266,23 @@ theorem normUnits_mem_unitFiltration_zero_iff {y : Lˣ} :
     ← normalizedValuation_eq_one_iff, normalizedValuation_norm,
     pow_eq_one_iff_left (inertiaDegree_pos (K := K) (L := L)).ne']
 
+/-- The norm of a principal unit is a principal unit in every finite local-field extension. -/
+theorem normUnits_mem_unitFiltration_one {x : Lˣ} (hx : x ∈ unitFiltration L 1) :
+    Algebra.normUnits K x ∈ unitFiltration K 1 := by
+  let u := unitFiltrationToIntegerUnits 1 (⟨x, hx⟩ : unitFiltration L 1)
+  have hu : Units.map (Subring.subtype 𝒪[L] : 𝒪[L] →* L) u = x :=
+    unitsMap_subtype_unitFiltrationToIntegerUnits 1 _
+  have hres : residue 𝒪[L] (u : 𝒪[L]) = 1 :=
+    (mem_unitFiltration_one_iff_residue_eq_one u).mp (hu.symm ▸ hx)
+  have hnorm : Algebra.normUnits K x =
+      Units.map (Subring.subtype 𝒪[K] : 𝒪[K] →* K) (Algebra.normUnits 𝒪[K] u) := by
+    apply Units.ext
+    rw [← hu]
+    simp only [Algebra.coe_normUnits, Units.coe_map]
+    exact (coe_norm_integerRing (K := K) (u : 𝒪[L])).symm
+  rw [hnorm, mem_unitFiltration_one_iff_residue_eq_one, Algebra.coe_normUnits,
+    IsDiscreteValuationRing.residue_norm, hres, map_one, one_pow]
+
 /-- An element of `L` has valuation zero exactly when its norm has valuation zero in `K`. -/
 theorem valuation_norm_eq_one_iff {z : L} :
     valuation K (Algebra.norm K z) = 1 ↔ valuation L z = 1 := by
@@ -322,7 +305,7 @@ theorem exists_integerRing_eq_and_isUnit_norm {z : L}
   simpa only [Algebra.algebraMap_ofSubsemiring_apply, coe_norm_integerRing] using hz
 
 /-- An integer of `L` has unit norm in `𝒪[K]` exactly when it is a unit of `𝒪[L]`. -/
-@[simp]
+-- Not a simp lemma: the general simp lemma `Algebra.isUnit_norm_iff` subsumes it.
 theorem isUnit_norm_integerRing_iff {w : 𝒪[L]} :
     IsUnit (Algebra.norm 𝒪[K] w) ↔ IsUnit w := by
   rw [(Valuation.integer.integers (valuation K)).isUnit_iff_valuation_eq_one,
@@ -443,39 +426,51 @@ theorem IsTotallyRamified.irreducible_norm (h : IsTotallyRamified K L) {π : �
     (hπ : Irreducible π) : Irreducible (Algebra.norm 𝒪[K] π) :=
   (irreducible_norm_iff_inertiaDegree_eq_one_of_irreducible hπ).2 h.inertiaDegree_eq_one
 
+/-- An element of `𝒪[L]` whose norm to `K` is an irreducible element of `𝒪[K]` is a uniformizer
+of `𝒪[L]`, and `L/K` has inertia degree one. -/
+theorem irreducible_and_inertiaDegree_eq_one_of_norm (ξ : 𝒪[L]) (c : 𝒪[K])
+    (hnormirr : Irreducible c)
+    (hnorm : Algebra.norm K (ξ : L) = (c : K)) :
+    Irreducible ξ ∧ inertiaDegree K L = 1 := by
+  have : Module.Finite K L := finite_of_valuativeExtension K L
+  have hξ0 : ξ ≠ 0 := by
+    rintro rfl
+    have h0 : (c : K) = 0 := by rw [← hnorm]; simp
+    exact hnormirr.ne_zero (Subtype.ext h0)
+  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[L]
+  obtain ⟨m, u, hξ⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible hξ0 hϖ
+  have hξL : (ξ : L) ≠ 0 := fun h ↦ hξ0 (Subtype.ext h)
+  have hϖL : (ϖ : L) ≠ 0 := fun h ↦ hϖ.ne_zero (Subtype.ext h)
+  let x : Lˣ := Units.mk0 (ξ : L) hξL
+  have hx : x = Units.map (Subring.subtype 𝒪[L] : 𝒪[L] →* L) u *
+      (Units.mk0 (ϖ : L) hϖL) ^ m := by
+    apply Units.ext
+    simpa [x] using congrArg ((↑·) : 𝒪[L] → L) hξ
+  have hxval : (normalizedValuation L x).toAdd = (m : ℤ) := by
+    rw [hx, map_mul, map_pow, normalizedValuation_integerUnits,
+      normalizedValuation_irreducible hϖ, one_mul, toAdd_pow, toAdd_ofAdd,
+      nsmul_eq_mul, mul_one]
+  have hnormval : (normalizedValuation K (Algebra.normUnits K x)).toAdd = 1 := by
+    have hc0 : (c : K) ≠ 0 := fun h ↦ hnormirr.ne_zero (Subtype.ext h)
+    have heq : Algebra.normUnits K x = Units.mk0 (c : K) hc0 := by
+      apply Units.ext
+      simp [x, hnorm]
+    rw [heq, normalizedValuation_irreducible hnormirr, toAdd_ofAdd]
+  have hfm : inertiaDegree K L * m = 1 := by
+    have h := toAdd_normalizedValuation_norm (K := K) x
+    rw [hnormval, hxval] at h
+    exact_mod_cast h.symm
+  have hm_one : m = 1 := (mul_eq_one.mp hfm).2
+  refine ⟨?_, (mul_eq_one.mp hfm).1⟩
+  subst m
+  exact Associated.irreducible ⟨u, by simpa [mul_comm] using hξ.symm⟩ hϖ
+
 /-- **The valuation of a norm**: `v_K(N_{L/K}(z)) = f(L/K) v_L(z)` for every `z ∈ 𝒪[L]`, read on
 the additive valuations of the discrete valuation rings `𝒪[K]` and `𝒪[L]`. -/
 theorem addVal_norm (z : 𝒪[L]) :
     IsDiscreteValuationRing.addVal 𝒪[K] (Algebra.norm 𝒪[K] z) =
       inertiaDegree K L • IsDiscreteValuationRing.addVal 𝒪[L] z := by
-  let _ : FiniteDimensional K L := finite_of_valuativeExtension K L
-  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[L]
-  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[K]
-  -- The norm of a uniformizer of `L` generates `N_{L/K}(𝓂[L]) = 𝓂[K] ^ f`.
-  have hN : IsDiscreteValuationRing.addVal 𝒪[K] (Algebra.norm 𝒪[K] ϖ) = inertiaDegree K L := by
-    -- The ideal norm of `𝓂[L] = (ϖ)` is the principal ideal of `N(ϖ)`.
-    have hrel : Ideal.relNorm 𝒪[K] 𝓂[L] = Ideal.span {Algebra.norm 𝒪[K] ϖ} := by
-      rw [hϖ.maximalIdeal_eq, Ideal.relNorm_singleton, Algebra.intNorm_eq_norm]
-    -- On the other hand it is `𝓂[K] ^ f = (π ^ f)`.
-    have hpow : 𝓂[K] ^ inertiaDegree K L = Ideal.span {π ^ inertiaDegree K L} := by
-      rw [hπ.maximalIdeal_eq, Ideal.span_singleton_pow]
-    have hspan : Ideal.span {Algebra.norm 𝒪[K] ϖ} = Ideal.span {π ^ inertiaDegree K L} := by
-      rw [← hrel, ← hpow, relNorm_maximalIdeal_eq_maximalIdeal_pow]
-    rw [(IsDiscreteValuationRing.addVal_eq_iff_associated _ _).2
-      (Ideal.span_singleton_eq_span_singleton.1 hspan)]
-    simp only [IsDiscreteValuationRing.addVal_pow,
-      IsDiscreteValuationRing.addVal_uniformizer hπ, nsmul_one]
-  rcases eq_or_ne z 0 with rfl | hz
-  · have hf : (inertiaDegree K L : ENat) ≠ 0 := by
-      exact_mod_cast (inertiaDegree_pos (K := K) (L := L)).ne'
-    simp [Algebra.norm_zero, nsmul_eq_mul, hf]
-  obtain ⟨k, u, rfl⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible hz hϖ
-  have hu := IsDiscreteValuationRing.addVal_eq_zero_of_unit
-    (Units.map (Algebra.norm 𝒪[K] : 𝒪[L] →* 𝒪[K]) u)
-  rw [Units.coe_map] at hu
-  simp only [map_mul, map_pow, IsDiscreteValuationRing.addVal_mul, hu,
-    IsDiscreteValuationRing.addVal_pow, hN, IsDiscreteValuationRing.addVal_def' u hϖ k, zero_add,
-    nsmul_eq_mul, mul_comm]
+  rw [IsDiscreteValuationRing.addVal_norm, inertiaDegree_eq_inertiaDeg]
 
 -- `normGroup K L` and the sums over `L ≃ₐ[K] L` below need `FiniteDimensional K L` in their
 -- statements.
@@ -525,8 +520,8 @@ the Galois conjugates of `z`. -/
 theorem algebraMap_norm_integerRing_eq_prod_automorphisms (z : 𝒪[L]) :
     algebraMap 𝒪[K] 𝒪[L] (Algebra.norm 𝒪[K] z) = ∏ σ : L ≃ₐ[K] L, σ • z := by
   apply Subtype.ext
-  rw [coe_algebraMap_integerRing, coe_norm_integerRing, Algebra.norm_eq_prod_automorphisms,
-    SubmonoidClass.coe_finsetProd]
+  rw [Valuation.HasExtension.val_algebraMap, coe_norm_integerRing,
+    Algebra.norm_eq_prod_automorphisms, SubmonoidClass.coe_finsetProd]
   simp only [AlgEquiv.coe_smul_integerRing]
 
 /-- In a Galois extension, the trace of an integer `z` of `L`, read in `𝒪[L]`, is the sum of the
@@ -534,8 +529,8 @@ Galois conjugates of `z`. -/
 theorem algebraMap_trace_integerRing_eq_sum_automorphisms (z : 𝒪[L]) :
     algebraMap 𝒪[K] 𝒪[L] (Algebra.trace 𝒪[K] 𝒪[L] z) = ∑ σ : L ≃ₐ[K] L, σ • z := by
   apply Subtype.ext
-  rw [coe_algebraMap_integerRing, coe_trace_integerRing, _root_.trace_eq_sum_automorphisms,
-    AddSubmonoidClass.coe_finsetSum]
+  rw [Valuation.HasExtension.val_algebraMap, coe_trace_integerRing,
+    _root_.trace_eq_sum_automorphisms, AddSubmonoidClass.coe_finsetSum]
   simp only [AlgEquiv.coe_smul_integerRing]
 
 end Galois

@@ -5,10 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.Monoid.Defs
 public import Mathlib.Topology.Compactness.Compact
 public import Mathlib.Topology.Constructions
+public import Mathlib.Topology.Perfect
 public import Mathlib.Topology.Separation.Hausdorff
 public import TauCeti.Data.Sym.Basic
+import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Topology.Algebra.Monoid
 import Mathlib.Topology.Homeomorph.Lemmas
 
 /-!
@@ -20,35 +24,39 @@ this file gives it the corresponding quotient topology, together with the API th
 topology is used through: the quotient map is continuous, and a map out of `Sym α n` is continuous
 exactly when its composition with the quotient map is.
 
-The quotient map is `TauCeti.Sym.ofFn` of `TauCeti/Data/Sym/Basic.lean`, which reads an ordered
+The quotient map is `Sym.ofFn` of `TauCeti/Data/Sym/Basic.lean`, which reads an ordered
 tuple as an unordered one; the `Fin n → α` form is the one that carries a product topology, so it
 is what the quotient topology is defined against. Its surjectivity and the description
-`TauCeti.Sym.ofFn_eq_ofFn_iff` of its fibres as the orbits of the permutation action are the two
+`Sym.ofFn_eq_ofFn_iff` of its fibres as the orbits of the permutation action are the two
 facts about it used below.
 
 ## Main declarations
 
-* `TauCeti.Sym.preimage_image_ofFn`: the saturation of a set of ordered tuples under `ofFn` is the
+* `Sym.preimage_image_ofFn`: the saturation of a set of ordered tuples under `ofFn` is the
   union of its reindexings.
-* `TauCeti.Sym.instTopologicalSpace`: the quotient topology on `Sym α n`, coinduced along `ofFn`.
-* `TauCeti.Sym.isQuotientMap_ofFn`, `TauCeti.Sym.continuous_ofFn` and
-  `TauCeti.Sym.continuous_iff_comp_ofFn`: the resulting quotient-map API.
-* `TauCeti.Sym.isOpenMap_ofFn`, `TauCeti.Sym.isClosedMap_ofFn` and
-  `TauCeti.Sym.isOpenQuotientMap_ofFn`: the quotient map is open and closed, the permutation group
+* `Sym.instTopologicalSpace`: the quotient topology on `Sym α n`, coinduced along `ofFn`.
+* `Sym.isQuotientMap_ofFn`, `Sym.continuous_ofFn` and
+  `Sym.continuous_iff_comp_ofFn`: the resulting quotient-map API.
+* `Sym.isOpenMap_ofFn`, `Sym.isClosedMap_ofFn` and
+  `Sym.isOpenQuotientMap_ofFn`: the quotient map is open and closed, the permutation group
   being finite.
-* `TauCeti.Sym.continuous_map`, `TauCeti.Sym.isOpenMap_map` and
-  `TauCeti.Sym.isOpenEmbedding_map`: the `n`-th symmetric power of a continuous, open, or open
+* `Sym.frequently_ofFn_eq_ofFn_and_ne`: in a space without isolated points, the quotient map is
+  not injective near a tuple with two equal points.
+* `Sym.continuous_map`, `Sym.isOpenMap_map` and
+  `Sym.isOpenEmbedding_map`: the `n`-th symmetric power of a continuous, open, or open
   embedding map is again one; in particular the symmetric power of an open subspace is an open
   subspace of the symmetric power.
-* `TauCeti.Sym.isOpen_setOf_forall_mem`: the tuples with all their points in an open set form an
+* `Sym.isOpen_setOf_forall_mem`: the tuples with all their points in an open set form an
   open set.
-* `TauCeti.Sym.continuous_append` and `TauCeti.Sym.isOpenMap_append`: concatenation of symmetric
+* `Sym.continuous_append` and `Sym.isOpenMap_append`: concatenation of symmetric
   powers is continuous and open.
-* `TauCeti.Sym.instCompactSpace` and `TauCeti.Sym.instT2Space`: the symmetric power of a compact
+* `Sym.continuous_sum_map`: the sum of a continuous function over the points of an unordered
+  tuple, counted with multiplicity, is continuous.
+* `Sym.instCompactSpace` and `Sym.instT2Space`: the symmetric power of a compact
   space is compact, and that of a Hausdorff space is Hausdorff.
 
-Lane F4.1 of the analytic Heegaard Floer roadmap needs `Sym^g(Σ)` as a space before it can be
-given a complex structure; this file supplies the underlying topology, and
+The symmetric power `Sym^g(Σ)` of a surface must be a space before it can be given a complex
+structure; this file supplies the underlying topology, and
 `TauCeti/Analysis/Polynomial/SymmetricPower.lean` identifies it, over an algebraically closed
 normed field, with affine space through the elementary symmetric functions.
 -/
@@ -57,15 +65,13 @@ public section
 
 open Topology
 
-namespace TauCeti
-
 namespace Sym
 
 variable {α β : Type*} {m n : ℕ}
 
 /-! ### The fibres of the quotient map -/
 
-/-- The saturation of a set of ordered tuples under `ofFn` is the union of its reindexings. -/
+/-- The saturation of a set of ordered tuples under `Sym.ofFn` is the union of its reindexings. -/
 theorem preimage_image_ofFn (s : Set (Fin n → α)) :
     ofFn ⁻¹' (ofFn '' s) = ⋃ σ : Equiv.Perm (Fin n), (· ∘ σ) ⁻¹' s := by
   ext g
@@ -83,7 +89,7 @@ variable [TopologicalSpace α] [TopologicalSpace β]
 
 /-- The `n`-th symmetric power of a topological space carries the quotient topology of the
 permutation action on ordered `n`-tuples, presented as the topology coinduced along
-`TauCeti.Sym.ofFn`. -/
+`Sym.ofFn`. -/
 instance instTopologicalSpace : TopologicalSpace (Sym α n) :=
   .coinduced ofFn inferInstance
 
@@ -92,7 +98,7 @@ instance instTopologicalSpace : TopologicalSpace (Sym α n) :=
 theorem continuous_ofFn : Continuous (ofFn : (Fin n → α) → Sym α n) :=
   continuous_coinduced_rng
 
-/-- `ofFn` presents `Sym α n` as a topological quotient of `Fin n → α`. -/
+/-- `Sym.ofFn` presents `Sym α n` as a topological quotient of `Fin n → α`. -/
 theorem isQuotientMap_ofFn : IsQuotientMap (ofFn : (Fin n → α) → Sym α n) :=
   ⟨⟨rfl⟩, ofFn_surjective⟩
 
@@ -116,6 +122,34 @@ theorem isClosedMap_ofFn : IsClosedMap (ofFn : (Fin n → α) → Sym α n) := f
 /-- The quotient map onto the symmetric power is an open quotient map. -/
 theorem isOpenQuotientMap_ofFn : IsOpenQuotientMap (ofFn : (Fin n → α) → Sym α n) :=
   .of_isOpenMap_isQuotientMap isOpenMap_ofFn isQuotientMap_ofFn
+
+open Filter Function in
+/-- In a space without isolated points, such as a manifold, if two points of a tuple `p` coincide,
+then the quotient map onto the symmetric power is not injective on any neighbourhood of `p`:
+arbitrarily close to `p` there are two different tuples with the same underlying unordered tuple,
+obtained by moving one of the two coinciding points and then exchanging them. -/
+theorem frequently_ofFn_eq_ofFn_and_ne [PerfectSpace α] {p : Fin n → α} {i j : Fin n}
+    (hij : i ≠ j) (hp : p i = p j) :
+    ∃ᶠ w : (Fin n → α) × (Fin n → α) in 𝓝 (p, p), Sym.ofFn w.1 = Sym.ofFn w.2 ∧ w.1 ≠ w.2 := by
+  classical
+  -- move the `i`-th point to a nearby `q ≠ p i`, and swap the `i`-th and `j`-th points
+  set w : α → Fin n → α := fun q => update p i q
+  have hw : Tendsto (fun q => (w q, w q ∘ Equiv.swap i j)) (𝓝[≠] (p i)) (𝓝 (p, p)) := by
+    have h₁ : Tendsto w (𝓝[≠] (p i)) (𝓝 p) := by
+      simpa [w] using
+        ((continuous_const.update (f := fun _ : α => p) i continuous_id).tendsto (p i)).mono_left
+          nhdsWithin_le_nhds
+    have hswap : (fun k => p (Equiv.swap i j k)) = p := funext (Equiv.apply_swap_eq_self hp)
+    have h₂ : Tendsto (fun q => w q ∘ Equiv.swap i j) (𝓝[≠] (p i)) (𝓝 p) := by
+      have h := ((continuous_pi fun k => continuous_apply (Equiv.swap i j k)).tendsto p).comp h₁
+      rw [hswap] at h
+      exact h
+    exact h₁.prodMk_nhds h₂
+  refine hw.frequently (Eventually.frequently ?_)
+  filter_upwards [self_mem_nhdsWithin] with q hq
+  refine ⟨(ofFn_comp_perm _ _).symm, fun h => hq ?_⟩
+  -- the two tuples differ at `i`, where they are `q` and `p j = p i`
+  simpa [w, update_of_ne hij.symm, ← hp] using congrFun h i
 
 /-! ### Functoriality -/
 
@@ -176,6 +210,45 @@ theorem isOpenMap_append :
     append_comp_prodMap_ofFn, ← hcoe]
   exact isOpenMap_ofFn.comp (Fin.appendHomeomorph n m).isOpenMap
 
+/-! ### Sums over the points of a tuple -/
+
+/-- Summing a continuous function over the points of an unordered tuple, counted with
+multiplicity, is continuous on the symmetric power: read on ordered tuples it is
+`f ↦ ∑ i, g (f i)`. -/
+@[continuity, fun_prop]
+theorem continuous_sum_map {M : Type*} [AddCommMonoid M] [TopologicalSpace M] [ContinuousAdd M]
+    {g : α → M} (hg : Continuous g) :
+    Continuous fun s : Sym α n => ((s : Multiset α).map g).sum := by
+  rw [continuous_iff_comp_ofFn]
+  have h : (fun s : Sym α n => ((s : Multiset α).map g).sum) ∘ ofFn =
+      fun f : Fin n → α => ∑ i, g (f i) := by
+    funext f
+    simp [Fin.sum_ofFn]
+  rw [h]
+  exact continuous_finsetSum _ fun i _ => hg.comp (continuous_apply i)
+
+/-! ### The first symmetric power -/
+
+/-- **The first symmetric power of a space is the space itself**: `Sym.oneEquiv`, sending a
+point to the singleton, is a homeomorphism `α ≃ₜ Sym α 1`. -/
+def oneHomeomorph : α ≃ₜ Sym α 1 where
+  toEquiv := oneEquiv
+  continuous_toFun := (continuous_ofFn.comp (continuous_pi fun _ => continuous_id)).congr
+    fun a => ofFn_eq_oneEquiv fun _ => a
+  continuous_invFun := by
+    rw [continuous_iff_comp_ofFn]
+    exact (continuous_apply 0).congr fun f => by
+      rw [Function.comp_apply, ofFn_eq_oneEquiv]
+      exact (oneEquiv.left_inv (f 0)).symm
+
+@[simp]
+theorem oneHomeomorph_apply (a : α) : oneHomeomorph a = oneEquiv a :=
+  (rfl)
+
+@[simp]
+theorem oneHomeomorph_symm_apply (s : Sym α 1) : oneHomeomorph.symm s = oneEquiv.symm s :=
+  (rfl)
+
 /-! ### Separation and compactness -/
 
 /-- The symmetric power of a compact space is compact, being a continuous image of a finite power
@@ -199,5 +272,3 @@ instance instT2Space [T2Space α] : T2Space (Sym α n) := by
     isClosed_eq ((Pi.continuous_precomp σ).comp continuous_fst) continuous_snd
 
 end Sym
-
-end TauCeti

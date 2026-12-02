@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.LocalField.ResidueCorrespondence
 public import TauCeti.NumberTheory.LocalField.Teichmuller
 public import Mathlib.RingTheory.Frobenius
+import TauCeti.Algebra.Ring.FrobeniusLift
 
 /-!
 # Frobenius in unramified local fields
@@ -32,8 +33,12 @@ field agree. Frobenius raises prime-to-residue-characteristic roots of unity to 
   unity, arithmetic Frobenius acts by the `q`-th power map.
 * `TauCeti.frobeniusAlgEquiv_apply_of_pow_eq_one`: the same holds for every root of unity whose
   order is invertible in `𝒪[L]`, not only for the `(q_L − 1)`-st roots of unity.
+* `TauCeti.frobeniusAlgEquiv_pow_apply_of_pow_eq_one`: iterates of arithmetic Frobenius raise such
+  a root of unity to the `q ^ m`-th power.
 * `TauCeti.frobeniusAlgEquiv_apply_of_pow_natCard_pow_eq_self`: it raises every root of
-  `X^{q^g} − X` to the `q`-th power.
+  `X^{q^g} − X` (`g ≠ 0`) to the `q`-th power.
+* `TauCeti.frobeniusAlgEquiv_pow_apply_of_pow_natCard_pow_eq_self`: iterates of arithmetic
+  Frobenius raise every root of `X^{q^g} − X` (`g ≠ 0`) to the `q ^ m`-th power.
 
 ## References
 
@@ -119,6 +124,15 @@ theorem frobeniusAlgEquiv_apply_of_pow_eq_one [IsUnramified K L] {n : ℕ}
   have h' := congrArg Subtype.val h
   rwa [AlgEquiv.coe_smul_integerRing, SubmonoidClass.coe_pow] at h'
 
+/-- Iterates of arithmetic Frobenius on a root of unity of order prime to the residue
+characteristic: `(Frob ^ m) x = x ^ q ^ m`. -/
+theorem frobeniusAlgEquiv_pow_apply_of_pow_eq_one [IsUnramified K L] {n : ℕ}
+    (hn : IsUnit (n : 𝒪[L])) {x : L} (hx : x ^ n = 1) (m : ℕ) :
+    (frobeniusAlgEquiv (K := K) (L := L) ^ m) x = x ^ Nat.card 𝓀[K] ^ m := by
+  simpa only [AlgEquiv.coe_pow, RingHom.coe_pow, RingHom.coe_coe] using
+    TauCeti.pow_apply_of_apply_eq_pow (φ := (frobeniusAlgEquiv (K := K) (L := L) : L →+* L))
+      (frobeniusAlgEquiv_apply_of_pow_eq_one hn hx) m
+
 /-- **Arithmetic Frobenius on the roots of `X^{q^g} − X`.** In a finite unramified Galois extension
 `L / K`, if `x ^ (q ^ g) = x` for some `g ≠ 0`, then `Frob x = x ^ q`, where `q` is the cardinality
 of the residue field of `K`. -/
@@ -132,7 +146,16 @@ theorem frobeniusAlgEquiv_apply_of_pow_natCard_pow_eq_self [IsUnramified K L] {g
   refine frobeniusAlgEquiv_apply_of_pow_eq_one (n := Nat.card 𝓀[K] ^ g - 1) ?_ ?_
   · simpa using (isUnit_natCast_natCard_pow_sub_one K hg).map (algebraMap 𝒪[K] 𝒪[L])
   · refine mul_right_cancel₀ hx0 ?_
-    rw [one_mul, ← pow_succ, Nat.sub_add_cancel (Nat.one_le_pow _ _ Nat.card_pos), hx]
+    rw [one_mul, pow_sub_one_mul (pow_ne_zero g Nat.card_pos.ne'), hx]
+
+/-- Iterates of arithmetic Frobenius on roots of `X^{q^g} − X` (`g ≠ 0`):
+`(Frob ^ m) x = x ^ q ^ m`. -/
+theorem frobeniusAlgEquiv_pow_apply_of_pow_natCard_pow_eq_self [IsUnramified K L] {g : ℕ}
+    (hg : g ≠ 0) {x : L} (hx : x ^ Nat.card 𝓀[K] ^ g = x) (m : ℕ) :
+    (frobeniusAlgEquiv (K := K) (L := L) ^ m) x = x ^ Nat.card 𝓀[K] ^ m := by
+  simpa only [AlgEquiv.coe_pow, RingHom.coe_pow, RingHom.coe_coe] using
+    TauCeti.pow_apply_of_apply_eq_pow (φ := (frobeniusAlgEquiv (K := K) (L := L) : L →+* L))
+      (frobeniusAlgEquiv_apply_of_pow_natCard_pow_eq_self hg hx) m
 
 end Teichmuller
 
@@ -184,7 +207,7 @@ theorem frobeniusAlgEquiv_restrictNormal :
       (algebraMap 𝒪[L] 𝒪[M] y)
     have hdM : algebraMap 𝒪[L] 𝒪[M] d ∈ IsLocalRing.maximalIdeal 𝒪[M] := by
       apply (Valuation.mem_maximalIdeal_iff (v := valuation M)).2
-      rw [coe_algebraMap_integerRing, hdcoe, map_sub, map_pow,
+      rw [Valuation.HasExtension.val_algebraMap, hdcoe, map_sub, map_pow,
         AlgEquiv.restrictNormal_commutes]
       exact hσ
     exact (Valuation.HasExtension.algebraMap_mem_maximalIdeal_iff
@@ -233,9 +256,10 @@ theorem frobeniusAlgEquiv_restrictScalars_restrictNormal [IsUnramified K L] [IsU
   have hσ := valuation_frobeniusAlgEquiv_sub_pow (K := K') (L := L') (algebraMap 𝒪[L] 𝒪[L'] y)
   have hd : algebraMap 𝒪[L] 𝒪[L'] (σ • y - y ^ Nat.card 𝓀[K']) ∈ 𝓂[L'] := by
     refine (Valuation.mem_maximalIdeal_iff (v := valuation L')).2 ?_
-    rwa [coe_algebraMap_integerRing, AddSubgroupClass.coe_sub, SubmonoidClass.coe_pow,
+    rwa [Valuation.HasExtension.val_algebraMap, AddSubgroupClass.coe_sub, SubmonoidClass.coe_pow,
       AlgEquiv.coe_smul_integerRing, map_sub, map_pow, AlgEquiv.restrictNormal_commutes,
-      AlgEquiv.restrictScalars_apply, ← coe_algebraMap_integerRing]
+      AlgEquiv.restrictScalars_apply,
+      ← Valuation.HasExtension.val_algebraMap (vA := valuation L')]
   exact (Valuation.HasExtension.algebraMap_mem_maximalIdeal_iff (valuation L) (valuation L')).mp hd
 
 end BaseChange

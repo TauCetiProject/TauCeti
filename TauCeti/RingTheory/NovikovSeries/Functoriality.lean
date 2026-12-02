@@ -28,7 +28,8 @@ injectivity of the period maps is needed.
 The pushforward moves the period neighbourhood `U_C` into `U'_(c * C)`, so it is continuous for the
 period topologies. Since `c > 0`, it preserves nonnegative and strictly positive supports, and it
 restricts to a ring homomorphism of the nonnegative subrings which maps the positive ideal into the
-positive ideal.
+positive ideal. Likewise, when `φ` has finite kernel, the restriction along `φ` moves `U'_(c * C)`
+into `U_C` and is continuous.
 
 For a subgroup `K ≤ H`, with the restricted period map `N.comp K.subtype`, the pushforward along
 the inclusion makes `Nov(R, H, N)` an algebra over `Nov(R, K, N|K)`; its algebra map keeps every
@@ -39,10 +40,17 @@ restriction of coefficients `comap K.subtype` to `K` satisfies the projection fo
 finite-index subgroup of exponents, these maps compare the Novikov rings of a finite abelian
 covering and of its base.
 
+A character `χ : Multiplicative H →* R` twists Novikov series by multiplying the coefficient at
+`h` by `χ h`. Since `χ (u + v) = χ u * χ v`, the twist `TauCeti.NovikovSeries.twist χ` is a ring
+endomorphism. For `H ≃ F × T` with `T` finite, twisting by `h ↦ e^(t-component of h)` in `R[T]`
+and pushing forward to `F` rewrites a Novikov series on `H` as one on `F` with coefficients in
+the group ring `R[T]`.
+
 ## Main definitions
 
 * `TauCeti.NovikovSeries.mapRingHom`: the pushforward `P_(ρ,φ)` along a ring homomorphism of
   coefficients, as a ring homomorphism.
+* `TauCeti.NovikovSeries.twist`: the twist of Novikov series by a character of the exponents.
 * `TauCeti.NovikovSeries.mapAlgHom`: the pushforward along an algebra homomorphism of
   coefficients, as an algebra homomorphism.
 * `TauCeti.NovikovSeries.mapNonnegSubring`: the restriction of `mapRingHom` to the nonnegative
@@ -59,6 +67,15 @@ covering and of its base.
 * `TauCeti.NovikovSeries.map_mem_periodFiltration`: the pushforward sends `U_C` into `U'_(c * C)`.
 * `TauCeti.NovikovSeries.continuous_map` and `TauCeti.NovikovSeries.continuous_mapRingHom`: the
   pushforward is continuous for the period topologies.
+* `TauCeti.NovikovSeries.continuous_mapNonnegSubring` and
+  `TauCeti.NovikovSeries.mapNonnegSubring_injective`: the pushforward on the nonnegative subrings
+  is continuous, and injective along injective coefficient and exponent maps.
+* `TauCeti.NovikovSeries.mapNonnegSubring_algebraMap`,
+  `TauCeti.NovikovSeries.mapNonnegSubring_comp_algebraMap` and
+  `TauCeti.NovikovSeries.mapNonnegSubring_smul`: the pushforward on the nonnegative subrings is
+  compatible with constants and semilinear over the coefficient map.
+* `TauCeti.NovikovSeries.comap_mem_periodFiltration` and `TauCeti.NovikovSeries.continuous_comap`:
+  the restriction sends `U'_(c * C)` into `U_C`, and is continuous for the period topologies.
 * `TauCeti.NovikovSeries.mapNonnegSubring_mem_posIdeal`: the pushforward maps the positive ideal
   into the positive ideal.
 * `TauCeti.NovikovSeries.map_unitsOneSubSingle`: the pushforward sends the unit `1 - r e^g` to
@@ -219,6 +236,12 @@ theorem mapRingHom_comp (ρ' : S →+* T) (φ' : H' →+ H'')
       mapRingHom (ρ'.comp ρ) (φ'.comp φ) (exists_period_rescale_comp hφ hφ') :=
   RingHom.ext <| map_map (ρ : R →+ S) φ hφ (ρ' : S →+ T) φ' hφ'
 
+/-- The pushforward ring homomorphism along injective coefficient and exponent maps is
+injective. -/
+theorem mapRingHom_injective (hρ : Function.Injective ρ) (hinj : Function.Injective φ) :
+    Function.Injective (mapRingHom ρ φ hφ) :=
+  map_injective (ρ : R →+ S) φ hφ hρ hinj
+
 end RingHom
 
 section AlgHom
@@ -277,6 +300,37 @@ theorem continuous_map : Continuous (map ρ φ hφ) := by
 
 end Topology
 
+section ComapFiltration
+
+variable [AddGroup H] [AddZeroClass H'] {N : H →+ ℝ} {N' : H' →+ ℝ} [AddGroup R]
+  (φ : H →+ H') (hφ : ∃ c > 0, ∀ h, N' (φ h) = c * N h) (hker : (φ.ker : Set H).Finite)
+
+/-- If `φ` rescales periods by `c > 0`, the restriction sends the period neighbourhood
+`U'_(c * C)` into `U_C`. -/
+theorem comap_mem_periodFiltration {c C : ℝ} (hc : 0 < c) (hcφ : ∀ h, N' (φ h) = c * N h)
+    {b : NovikovSeries R H' N'} (hb : b ∈ periodFiltration R N' (c * C)) :
+    comap φ hφ hker b ∈ periodFiltration R N C :=
+  mem_periodFiltration.2 fun _ hh =>
+    coeff_comap_eq_zero_of_lt φ hφ hker hc hcφ (mem_periodFiltration.1 hb) hh
+
+end ComapFiltration
+
+section ComapTopology
+
+variable [AddGroup H] [AddZeroClass H'] {N : H →+ ℝ} {N' : H' →+ ℝ} [AddCommGroup R]
+  (φ : H →+ H') (hφ : ∃ c > 0, ∀ h, N' (φ h) = c * N h) (hker : (φ.ker : Set H).Finite)
+
+/-- The restriction of Novikov series is continuous for the period topologies. -/
+@[fun_prop]
+theorem continuous_comap : Continuous (comap (R := R) φ hφ hker) := by
+  obtain ⟨c, hc, hcφ⟩ := id hφ
+  refine continuous_of_continuousAt_zero (comap φ hφ hker) ?_
+  rw [ContinuousAt, map_zero]
+  exact (hasBasis_nhds_zero.tendsto_iff hasBasis_nhds_zero).2 fun C _ =>
+    ⟨c * C, trivial, fun b hb => comap_mem_periodFiltration φ hφ hker hc hcφ hb⟩
+
+end ComapTopology
+
 section NonnegSupport
 
 variable [AddMonoid H] [AddMonoid H'] {N : H →+ ℝ} {N' : H' →+ ℝ} [Ring R] [Ring S]
@@ -311,6 +365,17 @@ theorem coe_mapNonnegSubring (a : nonnegSubring R N) :
     (mapNonnegSubring ρ φ hφ a : NovikovSeries S H' N') = map (ρ : R →+ S) φ hφ a :=
   (rfl)
 
+/-- The pushforward on the nonnegative subrings is continuous for the period topologies. -/
+@[fun_prop]
+theorem continuous_mapNonnegSubring : Continuous (mapNonnegSubring ρ φ hφ) :=
+  continuous_induced_rng.2 <| (continuous_mapRingHom ρ φ hφ).comp continuous_subtypeVal
+
+/-- The pushforward on the nonnegative subrings along injective coefficient and exponent maps is
+injective. -/
+theorem mapNonnegSubring_injective (hρ : Function.Injective ρ) (hinj : Function.Injective φ) :
+    Function.Injective (mapNonnegSubring ρ φ hφ) := fun _ _ hab =>
+  Subtype.ext <| map_injective (ρ : R →+ S) φ hφ hρ hinj (congrArg Subtype.val hab)
+
 /-- The pushforward maps the ideal of series supported in strictly positive periods into the
 corresponding ideal. -/
 theorem mapNonnegSubring_mem_posIdeal {a : nonnegSubring R N} (ha : a ∈ posIdeal R N) :
@@ -330,6 +395,33 @@ theorem map_unitsOneSubSingle {g : H} (hg : 0 < N g) (hg' : 0 < N' (φ g)) (r : 
   Units.ext <| Subtype.ext <| by simp
 
 end TopologyRing
+
+section AlgebraMap
+
+variable [AddMonoid H] [AddMonoid H'] {N : H →+ ℝ} {N' : H' →+ ℝ} [CommRing R] [CommRing S]
+  (ρ : R →+* S) (φ : H →+ H') (hφ : ∃ c > 0, ∀ h, N' (φ h) = c * N h)
+
+/-- The pushforward on the nonnegative subrings sends the constant `r` to the constant `ρ r`. -/
+@[simp]
+theorem mapNonnegSubring_algebraMap (r : R) :
+    mapNonnegSubring ρ φ hφ (algebraMap R (nonnegSubring R N) r) =
+      algebraMap S (nonnegSubring S N') (ρ r) := by
+  ext : 1
+  simp [algebraMap_apply, map_single]
+
+/-- The pushforward on the nonnegative subrings commutes with the constant embeddings. -/
+theorem mapNonnegSubring_comp_algebraMap :
+    (mapNonnegSubring ρ φ hφ).comp (algebraMap R (nonnegSubring R N)) =
+      (algebraMap S (nonnegSubring S N')).comp ρ :=
+  RingHom.ext <| mapNonnegSubring_algebraMap ρ φ hφ
+
+/-- The pushforward on the nonnegative subrings is semilinear over `ρ`. -/
+@[simp]
+theorem mapNonnegSubring_smul (r : R) (a : nonnegSubring R N) :
+    mapNonnegSubring ρ φ hφ (r • a) = ρ r • mapNonnegSubring ρ φ hφ a := by
+  rw [Algebra.smul_def, Algebra.smul_def, _root_.map_mul, mapNonnegSubring_algebraMap]
+
+end AlgebraMap
 
 section Subgroup
 
@@ -371,6 +463,33 @@ theorem coeff_algebraMap_addSubgroup_of_notMem (b : NovikovSeries R K (N.comp K.
   rw [algebraMap_addSubgroup_eq_mapRingHom, mapRingHom_apply]
   exact coeff_map_eq_zero_of_notMem_range _ K.subtype _ b (by simpa using hh)
 
+/-- Restricting to a subgroup and then including recovers a series supported on that subgroup. -/
+theorem algebraMap_comap_subtype_of_support_subset (a : NovikovSeries R H N)
+    (ha : a.support ⊆ (K : Set H)) :
+    algebraMap (NovikovSeries R K (N.comp K.subtype)) (NovikovSeries R H N)
+      (comap K.subtype (exists_period_rescale_subtype K)
+        (by simp [K.subtype.ker_eq_bot K.subtype_injective]) a) = a := by
+  ext h
+  by_cases hh : h ∈ K
+  · exact (coeff_algebraMap_addSubgroup_coe _ ⟨h, hh⟩).trans (coeff_comap _ _ _ _ _)
+  · rw [coeff_algebraMap_addSubgroup_of_notMem _ hh]
+    symm
+    by_contra hc
+    exact hh (ha (mem_support.2 hc))
+
+/-- A series comes from the subgroup Novikov ring exactly when its support lies in the subgroup. -/
+-- Rewrite before the generic simp rule that expands membership in a range to an existential.
+@[simp high]
+theorem mem_range_algebraMap_addSubgroup_iff (a : NovikovSeries R H N) :
+    a ∈ Set.range (algebraMap (NovikovSeries R K (N.comp K.subtype))
+      (NovikovSeries R H N)) ↔ a.support ⊆ (K : Set H) := by
+  constructor
+  · rintro ⟨b, rfl⟩ h hh
+    by_contra hK
+    exact (mem_support.1 hh) (coeff_algebraMap_addSubgroup_of_notMem b hK)
+  · intro ha
+    exact ⟨_, algebraMap_comap_subtype_of_support_subset a ha⟩
+
 /-- The algebra map from Novikov series on `K` sends the monomial `r e^k` to `r e^k`. -/
 @[simp]
 theorem algebraMap_addSubgroup_single (k : K) (r : R) :
@@ -395,13 +514,21 @@ theorem comap_subtype_algebraMap (b : NovikovSeries R K (N.comp K.subtype)) :
   ext k
   simp
 
+/-- The algebra map induced by inclusion of a subgroup of exponents is injective. -/
+theorem algebraMap_addSubgroup_injective :
+    Function.Injective (algebraMap (NovikovSeries R K (N.comp K.subtype))
+      (NovikovSeries R H N)) :=
+  Function.LeftInverse.injective
+    (comap_subtype_algebraMap (exists_period_rescale_subtype K)
+      (by simp [K.subtype.ker_eq_bot K.subtype_injective]))
+
 /-- The projection formula: restriction of coefficients to `K` is linear over Novikov series
 on `K`. -/
 theorem comap_subtype_algebraMap_mul (b : NovikovSeries R K (N.comp K.subtype))
     (a : NovikovSeries R H N) :
     comap K.subtype hφ hker (algebraMap _ _ b * a) = b * comap K.subtype hφ hker a := by
   ext k
-  rw [coeff_comap, AddSubgroup.subtype_apply, coeff_mul]
+  rw [coeff_comap, AddSubgroup.subtype_apply]
   refine (coeff_mul_eq_sum_of_injOn (F := (finite_setOf_add_eq b (comap K.subtype hφ hker a)
     k).toFinset) (f := fun p : K × K => ((p.1 : H), (p.2 : H)))
     (fun p hp => ?_) (fun u v huv hu hv => ?_) fun p _ p' _ hpp' => ?_).trans ?_
@@ -410,7 +537,7 @@ theorem comap_subtype_algebraMap_mul (b : NovikovSeries R K (N.comp K.subtype))
   · have huK : u ∈ K := by_contra fun huK => hu (coeff_algebraMap_addSubgroup_of_notMem b huK)
     have hvK : v ∈ K := by
       rw [← add_sub_cancel_left u v, huv]
-      exact K.sub_mem k.2 huK
+      exact K.sub_mem k.property huK
     refine ⟨(⟨u, huK⟩, ⟨v, hvK⟩), (Set.Finite.mem_toFinset _).2 ⟨Subtype.ext huv, ?_, ?_⟩, rfl⟩
     · rwa [← coeff_algebraMap_addSubgroup_coe (H := H)]
     · rwa [coeff_comap]
@@ -419,6 +546,60 @@ theorem comap_subtype_algebraMap_mul (b : NovikovSeries R K (N.comp K.subtype))
   · simp only [coeff_algebraMap_addSubgroup_coe, coeff_mul, coeff_comap, AddSubgroup.subtype_apply]
 
 end Subgroup
+
+section Twist
+
+variable [AddMonoid H] {N : H →+ ℝ} [CommSemiring R]
+
+/-- The twist of Novikov series by a character `χ : Multiplicative H →* R`: the coefficient at
+each exponent `h` is multiplied by `χ h`. Since `χ (u + v) = χ u * χ v`, every term of a
+convolution product is multiplied by the same value, so the twist is a ring endomorphism. -/
+def twist (χ : Multiplicative H →* R) : NovikovSeries R H N →+* NovikovSeries R H N where
+  toFun a :=
+    { coeff h := χ (.ofAdd h) * a.coeff h
+      finite_lt C := (a.finite_lt C).subset fun _ hh => ⟨right_ne_zero_of_mul hh.1, hh.2⟩ }
+  map_one' := by
+    ext h
+    classical
+    simp only [one_def, coeff_single, Pi.single_apply]
+    split_ifs with hh <;> simp [hh]
+  map_mul' a b := by
+    ext h
+    set s := (finite_setOf_add_eq a b h).toFinset
+    have hs : ∀ p ∈ s, p.1 + p.2 = h := fun p hp => ((Set.Finite.mem_toFinset _).1 hp).1
+    rw [coeff_mul_eq_sum (a := ⟨_, _⟩) (b := ⟨_, _⟩) hs fun u v huv hu hv =>
+      (Set.Finite.mem_toFinset _).2 ⟨huv, right_ne_zero_of_mul hu, right_ne_zero_of_mul hv⟩]
+    dsimp only
+    rw [coeff_mul_eq_sum hs fun u v huv hu hv => (Set.Finite.mem_toFinset _).2 ⟨huv, hu, hv⟩,
+      Finset.mul_sum]
+    refine Finset.sum_congr rfl fun p hp => ?_
+    rw [← hs p hp, ofAdd_add, _root_.map_mul]
+    ring
+  map_zero' := by
+    ext h
+    exact mul_zero _
+  map_add' a b := by
+    ext h
+    exact mul_add _ _ _
+
+variable (χ : Multiplicative H →* R)
+
+@[simp]
+theorem coeff_twist (a : NovikovSeries R H N) (h : H) :
+    (twist χ a).coeff h = χ (.ofAdd h) * a.coeff h :=
+  (rfl)
+
+/-- The twist multiplies the coefficient of a monomial by the value of the character at its
+exponent. -/
+@[simp]
+theorem twist_single (g : H) (r : R) :
+    twist χ (single g r : NovikovSeries R H N) = single g (χ (.ofAdd g) * r) := by
+  classical
+  ext h
+  simp only [coeff_twist, coeff_single, Pi.single_apply]
+  split_ifs with hh <;> simp [hh]
+
+end Twist
 
 end NovikovSeries
 

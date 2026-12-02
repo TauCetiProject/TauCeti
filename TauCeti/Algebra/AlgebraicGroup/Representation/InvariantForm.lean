@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 public import TauCeti.RepresentationTheory.InvariantForm
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
-import TauCeti.Algebra.Coalgebra.Subcomodule.PointSeparation
+public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 
 /-!
 # Orthogonal subrepresentations
@@ -38,13 +38,10 @@ with its induced comodule structure. -/
 noncomputable def orthogonal (N : Subcomodule k H M) (B : LinearMap.BilinForm k M)
     (hB : Representation.IsInvariantForm (Comodule.basePointsRepresentation (H := H) M) B) :
     Subcomodule k H M :=
-  ofEndOfPointStable (K := k) (B.orthogonal N.toSubmodule) fun g m hm ↦ by
-    rw [Comodule.endOfPoint_tmul, one_smul,
-      Comodule.endOfPoint_one_tmul_eq_one_tmul_basePointsRepresentation]
-    apply Submodule.tmul_mem_baseChange_of_mem
+  ofBasePointsStable (B.orthogonal N.toSubmodule) fun g m hm ↦ by
     rw [LinearMap.BilinForm.mem_orthogonal_iff] at hm ⊢
     intro n hn
-    simpa only [inv_inv] using (hB.apply_left (WithConv.toConv g)⁻¹ n m).symm.trans
+    simpa only [inv_inv] using (hB.apply_left g⁻¹ n m).symm.trans
       (hm _ (Comodule.basePointsRepresentation_mem N _ hn))
 
 /-- The orthogonal subcomodule has the usual orthogonal complement as underlying subspace. -/
@@ -52,7 +49,7 @@ noncomputable def orthogonal (N : Subcomodule k H M) (B : LinearMap.BilinForm k 
 theorem orthogonal_toSubmodule (N : Subcomodule k H M) (B : LinearMap.BilinForm k M)
     (hB : Representation.IsInvariantForm (Comodule.basePointsRepresentation (H := H) M) B) :
     (N.orthogonal B hB).toSubmodule = B.orthogonal N.toSubmodule := by
-  rw [orthogonal, ofEndOfPointStable_toSubmodule]
+  rw [orthogonal, ofBasePointsStable_toSubmodule]
 
 /-- Membership in the orthogonal subrepresentation is vanishing of all pairings with it. -/
 @[simp]

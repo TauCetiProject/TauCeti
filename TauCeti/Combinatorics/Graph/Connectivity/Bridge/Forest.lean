@@ -24,6 +24,10 @@ The bridge forest records how the bridgeless pieces of `G` are held together:
   join the same pair of bridge components (`Graph.IsForest.eq_of_isLink`).
 * `Graph.IsBridge.bridgeComponentOf_ne`: the two ends of a bridge lie in distinct bridge
   components.
+* `Graph.Walk.toBridgeForest`: a walk projects to the bridge forest by omitting precisely its
+  non-bridge edge traversals.  Paths project to paths.
+* `Graph.Walk.liftBridgeForest`: a forest walk lifts to a path between any prescribed vertices
+  of its endpoint components, without introducing bridge identities absent from the forest walk.
 * `Graph.reachable_deleteEdges_iff_reachable_bridgeForest_deleteEdges`: after deleting any set
   `F` of bridges, two actual vertices of `G` are reachable from each other exactly when their
   bridge components are reachable in the bridge forest with the edges of `F` deleted.  For
@@ -69,16 +73,23 @@ abbrev BridgeComponent (G : Graph α β) := (G.deleteEdges G.bridgeSet).Connecte
 def bridgeComponentOf (G : Graph α β) (x : α) (hx : x ∈ V(G)) : G.BridgeComponent :=
   (G.deleteEdges G.bridgeSet).connectedComponentOf x (by rwa [vertexSet_deleteEdges])
 
+/-- The underlying simple component of the bridge component of an actual vertex. -/
+@[simp]
+theorem BridgeComponent.toSimple_bridgeComponentOf (hx : x ∈ V(G)) :
+    (G.bridgeComponentOf x hx).toSimple =
+      (G.deleteEdges G.bridgeSet).toSimpleGraph.connectedComponentMk ⟨x, by simpa using hx⟩ :=
+  ConnectedComponent.toSimple_connectedComponentOf _
+
 /-- The bridge component of `x` consists of the vertices reachable from `x` once all bridges are
 deleted. -/
 @[simp]
 theorem mem_vertexSet_bridgeComponentOf_iff (hx : x ∈ V(G)) :
-    y ∈ V((G.bridgeComponentOf x hx).1) ↔ (G.deleteEdges G.bridgeSet).Reachable x y :=
+    y ∈ V((G.bridgeComponentOf x hx).val) ↔ (G.deleteEdges G.bridgeSet).Reachable x y :=
   mem_vertexSet_connectedComponentOf_iff _
 
 /-- An actual vertex lies in its own bridge component. -/
 theorem mem_vertexSet_bridgeComponentOf_self (hx : x ∈ V(G)) :
-    x ∈ V((G.bridgeComponentOf x hx).1) :=
+    x ∈ V((G.bridgeComponentOf x hx).val) :=
   mem_vertexSet_connectedComponentOf_self _
 
 /-- Two actual vertices have the same bridge component exactly when they are reachable from each
@@ -90,24 +101,24 @@ theorem bridgeComponentOf_eq_bridgeComponentOf_iff (hx : x ∈ V(G)) (hy : y ∈
   connectedComponentOf_eq_connectedComponentOf_iff _ _
 
 /-- A vertex of a bridge component is an actual vertex of `G`. -/
-theorem BridgeComponent.mem_vertexSet {C : G.BridgeComponent} (hx : x ∈ V(C.1)) : x ∈ V(G) := by
-  simpa using C.2.le.vertexSet_mono hx
+theorem BridgeComponent.mem_vertexSet {C : G.BridgeComponent} (hx : x ∈ V(C.val)) : x ∈ V(G) := by
+  simpa using C.property.le.vertexSet_mono hx
 
 /-- A bridge component is the bridge component of each of its vertices. -/
-theorem BridgeComponent.eq_bridgeComponentOf {C : G.BridgeComponent} (hx : x ∈ V(C.1)) :
+theorem BridgeComponent.eq_bridgeComponentOf {C : G.BridgeComponent} (hx : x ∈ V(C.val)) :
     C = G.bridgeComponentOf x (BridgeComponent.mem_vertexSet hx) :=
   ConnectedComponent.eq_connectedComponentOf hx
 
 /-- Any two vertices of a bridge component are reachable from each other once all bridges are
 deleted. -/
-theorem BridgeComponent.reachable {C : G.BridgeComponent} (hx : x ∈ V(C.1)) (hy : y ∈ V(C.1)) :
+theorem BridgeComponent.reachable {C : G.BridgeComponent} (hx : x ∈ V(C.val)) (hy : y ∈ V(C.val)) :
     (G.deleteEdges G.bridgeSet).Reachable x y :=
-  (C.2.connected.reachable hx hy).mono C.2.le
+  (C.property.connected.reachable hx hy).mono C.property.le
 
 /-- Every bridge component is the bridge component of some actual vertex. -/
 theorem BridgeComponent.exists_bridgeComponentOf_eq (C : G.BridgeComponent) :
     ∃ x, ∃ hx : x ∈ V(G), G.bridgeComponentOf x hx = C := by
-  obtain ⟨x, hx⟩ := C.2.nonempty
+  obtain ⟨x, hx⟩ := C.property.nonempty
   exact ⟨x, BridgeComponent.mem_vertexSet hx, (BridgeComponent.eq_bridgeComponentOf hx).symm⟩
 
 /-- The ends of a bridge lie in distinct bridge components. -/
@@ -118,8 +129,9 @@ theorem IsBridge.bridgeComponentOf_ne (he : G.IsBridge e) (h : G.IsLink e x y) :
     (hxy.mono (G.deleteEdges_anti_right (singleton_subset_iff.mpr (mem_bridgeSet.mpr he))))
 
 /-- Every bridge component is a graph without bridges. -/
-theorem BridgeComponent.not_isBridge (C : G.BridgeComponent) (e : β) : ¬ C.1.IsBridge e :=
-  fun he ↦ G.not_isBridge_deleteEdges_bridgeSet e (he.of_isClosedSubgraph C.2.isClosedSubgraph)
+theorem BridgeComponent.not_isBridge (C : G.BridgeComponent) (e : β) : ¬ C.val.IsBridge e :=
+  fun he ↦ G.not_isBridge_deleteEdges_bridgeSet e
+      (he.of_isClosedSubgraph C.property.isClosedSubgraph)
 
 /-! ### The bridge forest -/
 
@@ -128,10 +140,10 @@ components left after deleting every bridge, and its edges are the bridges of `G
 the bridge components that contain its two ends. -/
 def bridgeForest (G : Graph α β) : Graph G.BridgeComponent β where
   vertexSet := univ
-  IsLink e C D := G.IsBridge e ∧ ∃ x ∈ V(C.1), ∃ y ∈ V(D.1), G.IsLink e x y
+  IsLink e C D := G.IsBridge e ∧ ∃ x ∈ V(C.val), ∃ y ∈ V(D.val), G.IsLink e x y
   isLink_symm _ _ := ⟨fun _ _ ⟨he, x, hx, y, hy, h⟩ ↦ ⟨he, y, hy, x, hx, h.symm⟩⟩
   eq_or_eq_of_isLink_of_isLink := by
-    rintro e C D C' D' ⟨-, x, hx, y, hy, h⟩ ⟨-, x', hx', y', hy', h'⟩
+    rintro e C D C' D' ⟨-, x, hx, y, _, h⟩ ⟨-, x', hx', y', hy', h'⟩
     obtain rfl | rfl := h.left_eq_or_eq h'
     · exact .inl (ConnectedComponent.eq_of_mem_of_mem hx hx')
     · exact .inr (ConnectedComponent.eq_of_mem_of_mem hx hy')
@@ -142,7 +154,7 @@ theorem vertexSet_bridgeForest : V(G.bridgeForest) = univ := (rfl)
 
 @[simp]
 theorem bridgeForest_isLink {C D : G.BridgeComponent} :
-    G.bridgeForest.IsLink e C D ↔ G.IsBridge e ∧ ∃ x ∈ V(C.1), ∃ y ∈ V(D.1), G.IsLink e x y :=
+    G.bridgeForest.IsLink e C D ↔ G.IsBridge e ∧ ∃ x ∈ V(C.val), ∃ y ∈ V(D.val), G.IsLink e x y :=
   (Iff.rfl)
 
 /-- A bridge joins the bridge components of its ends in the bridge forest. -/
@@ -161,6 +173,76 @@ theorem edgeSet_bridgeForest : E(G.bridgeForest) = G.bridgeSet := by
   · obtain ⟨x, y, h⟩ := exists_isLink_of_mem_edgeSet (IsBridge.mem_edgeSet (mem_bridgeSet.mp he))
     exact (IsBridge.isLink_bridgeForest (mem_bridgeSet.mp he) h).edge_mem
 
+/-- The empty multigraph has the empty bridge forest. -/
+@[simp]
+theorem bridgeForest_bot : (⊥ : Graph α β).bridgeForest = ⊥ := by
+  rw [← Graph.vertexSet_eq_empty_iff, vertexSet_bridgeForest, Set.univ_eq_empty_iff]
+  let _ : IsEmpty V((⊥ : Graph α β).deleteEdges (⊥ : Graph α β).bridgeSet) :=
+    Set.isEmpty_coe_sort.mpr (by rw [vertexSet_deleteEdges, vertexSet_bot])
+  infer_instance
+
+/-! ### Projection of walks -/
+
+/-- Project a walk to the bridge forest by omitting each traversal of a non-bridge edge.
+
+The endpoint-membership arguments identify the bridge components containing the endpoints. -/
+noncomputable def Walk.toBridgeForest (p : G.Walk x y) (hx : x ∈ V(G)) (hy : y ∈ V(G)) :
+    G.bridgeForest.Walk (G.bridgeComponentOf x hx) (G.bridgeComponentOf y hy) := by
+  classical
+  induction p with
+  | nil => exact .nil
+  | @cons x y z e h _ ih =>
+      by_cases he : G.IsBridge e
+      · exact .cons e (he.isLink_bridgeForest h) (ih h.right_mem hy)
+      · exact (ih h.right_mem hy).copy
+          ((bridgeComponentOf_eq_bridgeComponentOf_iff hx h.right_mem).2
+            (h.reachable_deleteEdges_bridgeSet he)).symm rfl
+
+@[simp]
+theorem Walk.toBridgeForest_nil (hx : x ∈ V(G)) :
+    (Walk.nil : G.Walk x x).toBridgeForest hx hx = Walk.nil := by
+  simp [Walk.toBridgeForest]
+
+/-- Projecting a bridge traversal retains that traversal. -/
+@[simp]
+theorem Walk.toBridgeForest_cons_of_isBridge (h : G.IsLink e x y) (p : G.Walk y z)
+    (he : G.IsBridge e) (hx : x ∈ V(G)) (hz : z ∈ V(G)) :
+    (Walk.cons e h p).toBridgeForest hx hz =
+      Walk.cons e (he.isLink_bridgeForest h) (p.toBridgeForest h.right_mem hz) := by
+  simp [Walk.toBridgeForest, he]
+
+/-- A nonbridge traversal is omitted; only the identification of its end components remains. -/
+@[simp]
+theorem Walk.toBridgeForest_cons_of_not_isBridge (h : G.IsLink e x y)
+    (p : G.Walk y z) (he : ¬ G.IsBridge e) (hx : x ∈ V(G)) (hz : z ∈ V(G)) :
+    (Walk.cons e h p).toBridgeForest hx hz =
+      (p.toBridgeForest h.right_mem hz).copy
+        ((G.bridgeComponentOf_eq_bridgeComponentOf_iff hx h.right_mem).mpr
+          (h.reachable_deleteEdges_bridgeSet he)).symm rfl := by
+  simp [Walk.toBridgeForest, he]
+
+open Classical in
+/-- Projection retains exactly the original bridge identities, in their original order. -/
+@[simp]
+theorem Walk.edges_toBridgeForest (p : G.Walk x y) (hx : x ∈ V(G)) (hy : y ∈ V(G)) :
+    (p.toBridgeForest hx hy).edges = p.edges.filter (fun e ↦ decide (G.IsBridge e)) := by
+  classical
+  induction p with
+  | nil => simp
+  | cons e h p ih =>
+      by_cases he : G.IsBridge e
+      · rw [Walk.toBridgeForest_cons_of_isBridge h p he]
+        simp [he, ih]
+      · rw [Walk.toBridgeForest_cons_of_not_isBridge h p he, Walk.edges_copy]
+        simp [he, ih]
+
+/-- Projection retains the order and identity of the bridge traversals that remain. -/
+theorem Walk.edges_toBridgeForest_sublist (p : G.Walk x y) (hx : x ∈ V(G))
+    (hy : y ∈ V(G)) : List.Sublist (p.toBridgeForest hx hy).edges p.edges := by
+  classical
+  rw [Walk.edges_toBridgeForest]
+  exact List.filter_sublist
+
 /-! ### Reachability -/
 
 /-- A walk avoiding `F` maps to a walk in the bridge forest avoiding `F`, by omitting the edges
@@ -169,21 +251,16 @@ private theorem Walk.reachable_bridgeForest_deleteEdges {F : Set β} {x y : α} 
     (hx : x ∈ V(G)) (hy : y ∈ V(G)) (hp : ∀ f ∈ p.edges, f ∉ F) :
     (G.bridgeForest.deleteEdges F).Reachable (G.bridgeComponentOf x hx)
       (G.bridgeComponentOf y hy) := by
-  induction p with
-  | nil => exact Reachable.refl (by simp)
-  | cons e h p ih =>
-    have hrest := ih h.right_mem hy fun f hf ↦ hp f (by simp [hf])
-    by_cases he : G.IsBridge e
-    · refine Reachable.trans (IsLink.reachable (e := e) ?_) hrest
-      exact (deleteEdges_isLink ..).mpr ⟨he.isLink_bridgeForest h, hp e (by simp)⟩
-    · rwa [(bridgeComponentOf_eq_bridgeComponentOf_iff hx h.right_mem).mpr
-        (h.reachable_deleteEdges_bridgeSet he)]
+  apply reachable_deleteEdges_iff_exists_walk.mpr
+  refine ⟨by simp, p.toBridgeForest hx hy, ?_⟩
+  intro f hf
+  exact hp f ((p.edges_toBridgeForest_sublist hx hy).subset hf)
 
 /-- A walk of the bridge forest avoiding a set `F` of bridges lifts to walks of `G` avoiding `F`
 between any vertices of its end components. -/
 private theorem Walk.reachable_deleteEdges_of_bridgeForest {F : Set β} (hF : F ⊆ G.bridgeSet)
     {C D : G.BridgeComponent} (q : G.bridgeForest.Walk C D) (hq : ∀ f ∈ q.edges, f ∉ F)
-    (hx : x ∈ V(C.1)) (hy : y ∈ V(D.1)) : (G.deleteEdges F).Reachable x y := by
+    (hx : x ∈ V(C.val)) (hy : y ∈ V(D.val)) : (G.deleteEdges F).Reachable x y := by
   induction q generalizing x with
   | nil => exact (BridgeComponent.reachable hx hy).mono (G.deleteEdges_anti_right hF)
   | cons e h q ih =>
@@ -194,6 +271,46 @@ private theorem Walk.reachable_deleteEdges_of_bridgeForest {F : Set β} (hF : F 
     have hab' : (G.deleteEdges F).Reachable a b :=
       IsLink.reachable (e := e) ((deleteEdges_isLink ..).mpr ⟨hab, heF⟩)
     exact hxa.trans (hab'.trans (ih hq' hb hy))
+
+/-- A bridge-forest walk admits a path lift between any prescribed vertices of its endpoint
+components. The lift uses no bridge identity absent from the forest walk. -/
+theorem Walk.exists_liftBridgeForest_isPath {C D : G.BridgeComponent}
+    (q : G.bridgeForest.Walk C D) (hx : x ∈ V(C.val)) (hy : y ∈ V(D.val)) :
+    ∃ p : G.Walk x y, p.IsPath ∧ ∀ e, e ∈ p.edges → G.IsBridge e → e ∈ q.edges := by
+  classical
+  let F : Set β := G.bridgeSet \ {e | e ∈ q.edges}
+  have hF : F ⊆ G.bridgeSet := sdiff_subset
+  have hq : ∀ e ∈ q.edges, e ∉ F := by
+    intro e he hFmem
+    exact hFmem.2 he
+  have hr : (G.deleteEdges F).Reachable x y :=
+    q.reachable_deleteEdges_of_bridgeForest hF hq hx hy
+  obtain ⟨p, hp⟩ := hr.exists_isPath
+  refine ⟨p.mapLe deleteEdges_le, hp.mapLe deleteEdges_le, ?_⟩
+  intro e he heBridge
+  have hep : e ∈ p.edges := by simpa using he
+  have heG := p.edges_subset_edgeSet hep
+  rw [edgeSet_deleteEdges] at heG
+  by_contra heq
+  exact heG.2 ⟨mem_bridgeSet.mpr heBridge, heq⟩
+
+/-- Lift a bridge-forest walk to a path between prescribed vertices in its endpoint components. -/
+noncomputable def Walk.liftBridgeForest {C D : G.BridgeComponent}
+    (q : G.bridgeForest.Walk C D) (hx : x ∈ V(C.val)) (hy : y ∈ V(D.val)) : G.Walk x y :=
+  Classical.choose (q.exists_liftBridgeForest_isPath hx hy)
+
+/-- A lifted bridge-forest walk is a path. -/
+@[simp]
+theorem Walk.isPath_liftBridgeForest {C D : G.BridgeComponent}
+    (q : G.bridgeForest.Walk C D) (hx : x ∈ V(C.val)) (hy : y ∈ V(D.val)) :
+    (q.liftBridgeForest hx hy).IsPath :=
+  (Classical.choose_spec (q.exists_liftBridgeForest_isPath hx hy)).1
+
+/-- Every bridge in a lifted path already occurs in the bridge-forest walk. -/
+theorem Walk.mem_edges_of_mem_edges_liftBridgeForest {C D : G.BridgeComponent}
+    (q : G.bridgeForest.Walk C D) (hx : x ∈ V(C.val)) (hy : y ∈ V(D.val))
+    (he : e ∈ (q.liftBridgeForest hx hy).edges) (heBridge : G.IsBridge e) : e ∈ q.edges :=
+  (Classical.choose_spec (q.exists_liftBridgeForest_isPath hx hy)).2 e he heBridge
 
 /-- **Separation in the bridge forest.**  After deleting a set `F` of bridges, two actual
 vertices are reachable from each other exactly when their bridge components are reachable in the
@@ -228,6 +345,13 @@ theorem isForest_bridgeForest (G : Graph α β) : G.bridgeForest.IsForest := by
       (singleton_subset_iff.mpr (mem_bridgeSet.mpr hbr))]
   exact hbr.not_reachable_deleteEdges h
 
+/-- The projection of a trail to the bridge forest is a path. -/
+theorem Walk.IsTrail.isPath_toBridgeForest {p : G.Walk x y} (hp : p.IsTrail)
+    (hx : x ∈ V(G)) (hy : y ∈ V(G)) : (p.toBridgeForest hx hy).IsPath := by
+  apply (G.isForest_bridgeForest.isPath_iff_isTrail _).mpr
+  rw [Walk.isTrail_def, Walk.edges_toBridgeForest]
+  exact ((Walk.isTrail_def p).mp hp).filter _
+
 /-! ### Connected components -/
 
 /-- The connected components of the underlying simple graphs of `G` and of its bridge forest
@@ -236,21 +360,23 @@ private noncomputable def toSimpleGraphComponentEquivBridgeForest (G : Graph α 
     G.toSimpleGraph.ConnectedComponent ≃ G.bridgeForest.toSimpleGraph.ConnectedComponent := by
   refine Equiv.ofBijective (SimpleGraph.ConnectedComponent.lift
     (fun z ↦ G.bridgeForest.toSimpleGraph.connectedComponentMk
-      ⟨G.bridgeComponentOf z.1 z.2, by simp⟩) fun z w p _ ↦ ?_) ⟨fun C D hCD ↦ ?_, fun C ↦ ?_⟩
+      ⟨G.bridgeComponentOf z.val z.property, by simp⟩) fun z w p _ ↦ ?_) ⟨fun C D hCD ↦ ?_,
+          fun C ↦ ?_⟩
   · rw [toSimpleGraph_connectedComponentMk_eq_iff, ← reachable_iff_reachable_bridgeForest]
     exact toSimpleGraph_reachable_iff.mp p.reachable
   · induction C using SimpleGraph.ConnectedComponent.ind with | h z => ?_
     induction D using SimpleGraph.ConnectedComponent.ind with | h w => ?_
     simp only [SimpleGraph.ConnectedComponent.lift_mk,
       toSimpleGraph_connectedComponentMk_eq_iff] at hCD ⊢
-    exact (reachable_iff_reachable_bridgeForest z.2 w.2).mpr hCD
+    exact (reachable_iff_reachable_bridgeForest z.property w.property).mpr hCD
   · induction C using SimpleGraph.ConnectedComponent.ind with | h c => ?_
-    obtain ⟨x, hx, hc⟩ := c.1.exists_bridgeComponentOf_eq
+    obtain ⟨x, hx, hc⟩ := c.val.exists_bridgeComponentOf_eq
     exact ⟨G.toSimpleGraph.connectedComponentMk ⟨x, hx⟩, by simp [hc]⟩
 
 private theorem toSimpleGraphComponentEquivBridgeForest_connectedComponentMk (z : V(G)) :
     G.toSimpleGraphComponentEquivBridgeForest (G.toSimpleGraph.connectedComponentMk z) =
-      G.bridgeForest.toSimpleGraph.connectedComponentMk ⟨G.bridgeComponentOf z.1 z.2, by simp⟩ :=
+      G.bridgeForest.toSimpleGraph.connectedComponentMk ⟨G.bridgeComponentOf z.val z.property,
+          by simp⟩ :=
   rfl
 
 /-- The connected components of `G` correspond to those of its bridge forest: the component of an

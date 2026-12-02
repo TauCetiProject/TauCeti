@@ -1,0 +1,145 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.Morse.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
+public import Mathlib.Geometry.Manifold.Riemannian.Basic
+import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
+
+/-!
+# Local gradient estimates at critical points
+
+Near a critical point of a `C²` function, the Riemannian gradient is bounded above by a
+constant times coordinate displacement. Nondegeneracy gives the reverse bound. For a metric
+space whose distance is the Riemannian distance, these become two-sided gradient/distance
+estimates. Only continuity of the Riemannian metric is required, not its differentiability,
+completeness, or compatibility with Morse coordinates.
+
+The upper estimates apply even to degenerate critical points. The lower estimates require an
+invertible critical Hessian, but not definiteness: in particular they apply at saddles. These
+bounds complement the energy/gradient inequality and permit conversion between small gradient
+norm and proximity to an isolated nondegenerate critical point.
+
+The proofs reuse the coordinate derivative estimates in
+`TauCeti.Analysis.Calculus.Morse.Basic` and the local chart/length comparison in
+`TauCeti.Geometry.Manifold.Riemannian.MetricBridge`.
+
+## References
+
+* M. Audin and M. Damian, *Morse Theory and Floer Homology*, Springer, 2014, Chapters 1–2.
+-/
+
+public section
+
+open Bundle Filter Set Topology
+open scoped ContDiff Manifold ENNReal
+
+namespace TauCeti
+
+open TauCeti.Manifold
+
+section Coordinates
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [FiniteDimensional ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  [I.Boundaryless] [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+  {f : M → ℝ} {p : M}
+
+/-- Near a critical point of a `C²` function, the gradient is bounded above by a multiple of
+coordinate displacement, for any continuous Riemannian metric. Nondegeneracy is not needed. -/
+theorem _root_.ContMDiffAt.exists_norm_mgradient_le_mul_norm_extChartAt_sub
+    (hf : ContMDiffAt I 𝓘(ℝ) 2 f p) (hp : mvfderiv I f p = 0) :
+    ∃ C > 0, ∀ᶠ y in 𝓝 p,
+      ‖mgradient I f y‖ ≤ C * ‖extChartAt I p y - extChartAt I p p‖ := by
+  have hg := hf.contDiffAt_comp_extChartAt_symm
+  have hg0 : fderiv ℝ (f ∘ (extChartAt I p).symm) (extChartAt I p p) = 0 := by
+    rwa [← TauCeti.mvfderiv_eq_fderiv_comp_extChartAt_symm]
+  obtain ⟨A, hA, hupper⟩ := hg.exists_norm_fderiv_le_mul_norm_sub hg0
+  obtain ⟨B, hB, hmetric⟩ :=
+    exists_eventually_norm_mgradient_le_mul_norm_fderiv_comp_extChartAt_symm (I := I) p
+  have hdiff : ∀ᶠ z in 𝓝 (extChartAt I p p),
+      DifferentiableAt ℝ (f ∘ (extChartAt I p).symm) z := by
+    filter_upwards [hg.eventually (by simp)] with z hz
+    exact hz.differentiableAt two_ne_zero
+  refine ⟨B * A, mul_pos hB hA, ?_⟩
+  filter_upwards [hmetric, (continuousAt_extChartAt (I := I) p).eventually hupper,
+    (continuousAt_extChartAt (I := I) p).eventually hdiff] with y hym hyu hyd
+  calc
+    _ ≤ B * ‖fderiv ℝ (f ∘ (extChartAt I p).symm) (extChartAt I p y)‖ := hym f hyd
+    _ ≤ B * (A * ‖extChartAt I p y - extChartAt I p p‖) := by gcongr
+    _ = B * A * ‖extChartAt I p y - extChartAt I p p‖ := (mul_assoc _ _ _).symm
+
+omit [I.Boundaryless] in
+/-- Near a nondegenerate critical point, coordinate displacement is bounded by the gradient
+norm for any continuous Riemannian metric, including at a saddle. -/
+theorem IsManifoldNondegenerateCriticalPoint.exists_mul_norm_extChartAt_sub_le_norm_mgradient
+    (hp : IsManifoldNondegenerateCriticalPoint I f p) :
+    ∃ c > 0, ∀ᶠ y in 𝓝 p,
+      c * ‖extChartAt I p y - extChartAt I p p‖ ≤ ‖mgradient I f y‖ := by
+  obtain ⟨a, ha, hlower⟩ := ((isManifoldNondegenerateCriticalPoint_iff I).1
+    hp).exists_mul_norm_sub_le_norm_fderiv
+  obtain ⟨B, hB, hmetric⟩ :=
+    eventually_norm_fderiv_comp_extChartAt_symm_le_mul_norm_mgradient (I := I) p
+  refine ⟨a / B, div_pos ha hB, ?_⟩
+  filter_upwards [hmetric, (continuousAt_extChartAt (I := I) p).eventually hlower]
+    with y hym hyl
+  have h := hyl.trans (hym f)
+  rw [div_mul_eq_mul_div]
+  exact (div_le_iff₀ hB).2 (by simpa only [mul_comm] using h)
+
+end Coordinates
+
+section Distance
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [FiniteDimensional ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  [I.Boundaryless] [PseudoMetricSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+  [IsRiemannianManifold I M] {f : M → ℝ} {p : M}
+
+/-- Near a critical point of a `C²` function on a Riemannian metric space, the gradient norm is
+at most a constant times the distance to that point. The critical point may be degenerate. -/
+theorem _root_.ContMDiffAt.exists_norm_mgradient_le_mul_dist
+    (hf : ContMDiffAt I 𝓘(ℝ) 2 f p) (hp : mvfderiv I f p = 0) :
+    ∃ C > 0, ∀ᶠ y in 𝓝 p, ‖mgradient I f y‖ ≤ C * dist y p := by
+  obtain ⟨A, hA, hupper⟩ := hf.exists_norm_mgradient_le_mul_norm_extChartAt_sub hp
+  obtain ⟨C, hC⟩ := Manifold.exists_eventually_dist_extChartAt_le_mul_dist (I := I) p
+  refine ⟨A * (C + 1), by positivity, ?_⟩
+  filter_upwards [hupper, hC] with y hy hcoord
+  rw [dist_comm, dist_eq_norm, dist_comm] at hcoord
+  calc
+    ‖mgradient I f y‖ ≤ A * ‖extChartAt I p y - extChartAt I p p‖ := hy
+    _ ≤ A * (C * dist y p) := mul_le_mul_of_nonneg_left hcoord hA.le
+    _ ≤ A * (C + 1) * dist y p := by nlinarith [dist_nonneg (x := y) (y := p)]
+
+omit [I.Boundaryless] in
+/-- Near a nondegenerate critical point on a Riemannian metric space, the gradient norm is
+bounded below by a positive multiple of distance. No positivity of the Hessian is assumed. -/
+theorem IsManifoldNondegenerateCriticalPoint.exists_mul_dist_le_norm_mgradient
+    (hp : IsManifoldNondegenerateCriticalPoint I f p) :
+    ∃ c > 0, ∀ᶠ y in 𝓝 p, c * dist y p ≤ ‖mgradient I f y‖ := by
+  obtain ⟨a, ha, hlower⟩ := hp.exists_mul_norm_extChartAt_sub_le_norm_mgradient
+  obtain ⟨B, hB⟩ := Manifold.exists_eventually_dist_le_mul_dist_extChartAt (I := I) p
+  refine ⟨a / (B + 1), by positivity, ?_⟩
+  filter_upwards [hlower, hB] with y hy hd
+  rw [dist_comm, dist_eq_norm, norm_sub_rev] at hd
+  calc
+    a / (B + 1) * dist y p ≤ a / (B + 1) * ((B + 1) *
+        ‖extChartAt I p y - extChartAt I p p‖) := by
+      gcongr
+      exact hd.trans (by gcongr; exact le_add_of_nonneg_right zero_le_one)
+    _ = a * ‖extChartAt I p y - extChartAt I p p‖ := by
+      field_simp
+    _ ≤ ‖mgradient I f y‖ := hy
+
+end Distance
+
+end TauCeti

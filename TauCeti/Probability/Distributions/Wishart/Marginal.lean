@@ -12,6 +12,7 @@ import TauCeti.Analysis.Matrix.OrthogonalRows
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.Order.Fin.Basic
 
 /-!
 # Congruence images and marginals of the nonsingular Wishart law
@@ -33,7 +34,7 @@ scale: the Wishart family is closed under marginalisation.
 The two statements are proved together, by reducing an arbitrary full-row-rank congruence to a
 coordinate selection at the standard scale. Write `S = R * Rᵀ` and `M * S * Mᵀ = T * Tᵀ` with `R`
 and `T` invertible. Then `M * R` has Gram matrix `T * Tᵀ`, so by its `LQ` decomposition
-`Matrix.exists_mul_transpose_eq_one_and_eq_mul_submatrix_castLE` it equals `T * (E * Q)`, where
+`Matrix.exists_mul_conjTranspose_eq_one_and_eq_mul_submatrix` it equals `T * (E * Q)`, where
 `Q` is orthogonal and `E` is the row selection. Congruence by an invertible matrix is already
 understood, and congruence by `Q` fixes the standard law, which leaves the coordinate selection
 at the standard scale. There the Bartlett coordinates make it transparent: the leading block of
@@ -73,11 +74,11 @@ variable {p q : ℕ} {n : ℝ} {S : Matrix (Fin p) (Fin p) ℝ}
 
 /-- The on-or-below-diagonal positions of a `q × q` matrix sit among those of a `p × p` matrix. -/
 private def lowerTriangleCastLE (hqp : q ≤ p) : lowerTriangle q ↪ lowerTriangle p where
-  toFun ij := ⟨(Fin.castLE hqp ij.1.1, Fin.castLE hqp ij.1.2), ij.2⟩
+  toFun ij := ⟨(Fin.castLE hqp ij.val.1, Fin.castLE hqp ij.val.2), ij.property⟩
   inj' ij kl h := by
     refine Subtype.ext (Prod.ext ?_ ?_)
-    · exact Fin.castLE_injective hqp (congrArg (fun x => x.1.1) h)
-    · exact Fin.castLE_injective hqp (congrArg (fun x => x.1.2) h)
+    · exact Fin.castLE_injective hqp (congrArg (fun x => x.val.1) h)
+    · exact Fin.castLE_injective hqp (congrArg (fun x => x.val.2) h)
 
 /-- The leading `q × q` block of a lower-triangular matrix is read off by restricting its
 coordinates along `TauCeti.lowerTriangleCastLE`. -/
@@ -105,21 +106,21 @@ private theorem symmetricCongruenceLinearMap_lowerTriangleGram (hqp : q ≤ p)
   refine Subtype.ext ?_
   rw [Matrix.coe_symmetricCongruenceLinearMap_apply, coe_lowerTriangleGram, coe_lowerTriangleGram,
     Matrix.transpose_submatrix, Matrix.transpose_one, Matrix.submatrix_one_mul_mul_submatrix_one,
-    Matrix.IsLowerTriangular.submatrix_castLE_mul_transpose
-      (isLowerTriangular_lowerTriangleMatrix x) hqp,
-    submatrix_castLE_lowerTriangleMatrix]
+    (isLowerTriangular_lowerTriangleMatrix x).submatrix_mul _ (Fin.castLE_injective hqp)
+      (Fin.isLowerSet_range_castLE _),
+    ← Matrix.transpose_submatrix, submatrix_castLE_lowerTriangleMatrix]
 
 /-- A Bartlett coordinate law depends only on the position, not on the ambient dimension. -/
 private theorem bartlettCoordinateMeasure_lowerTriangleCastLE (hqp : q ≤ p) (n : ℝ)
     (ij : lowerTriangle q) :
     bartlettCoordinateMeasure (p := p) n (lowerTriangleCastLE hqp ij) =
       bartlettCoordinateMeasure (p := q) n ij := by
-  by_cases h : ij.1.1 = ij.1.2
-  · have h' : (lowerTriangleCastLE hqp ij).1.1 = (lowerTriangleCastLE hqp ij).1.2 :=
+  by_cases h : ij.val.1 = ij.val.2
+  · have h' : (lowerTriangleCastLE hqp ij).val.1 = (lowerTriangleCastLE hqp ij).val.2 :=
       congrArg (Fin.castLE hqp) h
     rw [bartlettCoordinateMeasure_of_eq n h', bartlettCoordinateMeasure_of_eq n h]
     rfl
-  · have h' : (lowerTriangleCastLE hqp ij).1.1 ≠ (lowerTriangleCastLE hqp ij).1.2 := fun hc =>
+  · have h' : (lowerTriangleCastLE hqp ij).val.1 ≠ (lowerTriangleCastLE hqp ij).val.2 := fun hc =>
       h (Fin.castLE_injective hqp hc)
     rw [bartlettCoordinateMeasure_of_ne n h', bartlettCoordinateMeasure_of_ne n h]
 
@@ -187,19 +188,9 @@ theorem map_symmetricCongruenceLinearMap_nonsingularWishartMeasure
       _ = M * Rm * (M * Rm)ᵀ := by
           rw [Matrix.transpose_mul]
           simp only [Matrix.mul_assoc]
-  obtain ⟨Q, hQ, hQfac⟩ := Matrix.exists_mul_transpose_eq_one_and_eq_mul_submatrix_castLE (M * Rm)
-    hqp (Matrix.GeneralLinearGroup.det_ne_zero T) hMRT
-  have hMR : M * Rm = Tm * (E * Q) := by
-    have hsel : (1 : Matrix (Fin p) (Fin p) ℝ).submatrix (Fin.castLE hqp) id * Q =
-        Q.submatrix (Fin.castLE hqp) id := by
-      simpa using Matrix.one_submatrix_mul (Fin.castLE hqp) (Equiv.refl (Fin p)) Q
-    rw [hE, hsel, hQfac]
-  have hQdet : Q.det ≠ 0 := by
-    have hdet : Q.det * Q.det = 1 := by
-      simpa [Matrix.det_transpose] using congrArg Matrix.det hQ
-    intro h
-    rw [h, mul_zero] at hdet
-    exact zero_ne_one hdet
+  obtain ⟨Q, hQ, hQdet, hMR'⟩ := Matrix.exists_orthogonal_mul_eq_mul_submatrix_one
+    (Fin.castLE_injective hqp) (M * Rm) Tm (Matrix.GeneralLinearGroup.det_ne_zero T) hMRT
+  have hMR : M * Rm = Tm * (E * Q) := hMR'
   -- The four congruences: by `Rm`, which builds the scale `S`; by the orthogonal `Q`, which fixes
   -- the standard law; by `E`, which selects coordinates; and by `Tm`, which builds the new scale.
   have hmeas : ∀ {a b : ℕ} (N : Matrix (Fin a) (Fin b) ℝ),

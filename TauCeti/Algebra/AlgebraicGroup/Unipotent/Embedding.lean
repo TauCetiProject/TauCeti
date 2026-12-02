@@ -12,6 +12,7 @@ import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.Naturality
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.ClosedSubgroup
 import TauCeti.Algebra.AlgebraicGroup.UpperUnitriangular.Unipotent
 import TauCeti.Algebra.Coalgebra.Comodule.Transport
+import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 import TauCeti.CategoryTheory.Comma.Over
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Kolchin
 
@@ -75,10 +76,8 @@ variable {k : Type u} {H : Type v} {M : Type w}
 variable [Field k] [CommRing H] [HopfAlgebra k H]
 variable [AddCommGroup M] [Module k M] [Comodule k H M]
 
-/-- If every point acts nilpotently minus the identity on a given comodule over a reduced
-finite-type commutative Hopf algebra over an algebraically closed field, then that comodule has a
-nonzero fixed vector. -/
-theorem hasNonzeroFixedVector_of_forall_isNilpotent_endOfPoint_sub_one
+/-- Kolchin's theorem promoted to comodules, for a finite-dimensional comodule. -/
+private theorem hasNonzeroFixedVector_of_finiteDimensional_of_forall_isNilpotent_endOfPoint_sub_one
     [IsAlgClosed k] [Algebra.FiniteType k H] [IsReduced H]
     [FiniteDimensional k M] [Nontrivial M]
     (hM : ∀ g : WithConv (H →ₐ[k] k), IsNilpotent (endOfPoint M g.ofConv - 1)) :
@@ -101,6 +100,22 @@ theorem hasNonzeroFixedVector_of_forall_isNilpotent_endOfPoint_sub_one
     exact (TensorProduct.lid_symm_apply (R := k) v).symm.trans (e.symm_apply_apply w)
   simpa only [hv] using haction
 
+/-- If every point acts nilpotently minus the identity on a given comodule over a reduced
+finite-type commutative Hopf algebra over an algebraically closed field, then that comodule has a
+nonzero fixed vector. The comodule need not be finite-dimensional: a nonzero vector lies in a
+finite-dimensional subcomodule, on which the points still act unipotently. -/
+theorem hasNonzeroFixedVector_of_forall_isNilpotent_endOfPoint_sub_one
+    [IsAlgClosed k] [Algebra.FiniteType k H] [IsReduced H] [Nontrivial M]
+    (hM : ∀ g : WithConv (H →ₐ[k] k), IsNilpotent (endOfPoint M g.ofConv - 1)) :
+    HasNonzeroFixedVector k H M :=
+  hasNonzeroFixedVector_of_forall_subcomodule fun N _ _ ↦
+    hasNonzeroFixedVector_of_finiteDimensional_of_forall_isNilpotent_endOfPoint_sub_one fun g ↦
+      -- the points act unipotently on `N`, since `k ⊗ N → k ⊗ M` is injective and intertwines them
+      isNilpotent_endOfPoint_sub_one_of_injective (Subcomodule.subtype N) g.ofConv
+        (Module.Flat.lTensor_preserves_injective_linearMap _ (by
+          rw [Subcomodule.subtype_toLinearMap]
+          exact Subtype.val_injective)) (hM g)
+
 /-- If every point of a reduced finite-type commutative Hopf algebra over an algebraically closed
 field is unipotent, then every nonzero finite-dimensional comodule has a nonzero fixed vector. -/
 theorem hasNonzeroFixedVector_of_forall_isUnipotentPoint
@@ -115,13 +130,7 @@ theorem hasNonzeroFixedVector_of_forall_isUnipotentPoint
     hasNonzeroFixedVector_of_forall_isNilpotent_endOfPoint_sub_one fun g ↦
       (HopfAlgebra.isUnipotentPoint_iff_forall_isNilpotent_endOfPoint_sub_one g).mp
         (hH g) (FGComoduleCat.of (R := k) (C := H) (Fin (Module.finrank k M) → k))
-  obtain ⟨v, hv, hvc⟩ := (hasNonzeroFixedVector_iff (k := k) (H := H)).mp hfixed
-  refine (hasNonzeroFixedVector_iff (k := k) (H := H)).mpr
-    ⟨e.symm v, e.symm.map_ne_zero_iff.mpr hv, ?_⟩
-  have hmap := (Comodule.transportInvHom (R := k) (C := H) e).map_coact_apply v
-  rw [hvc] at hmap
-  simpa only [Comodule.transportInvHom_apply, Comodule.transportInvHom_toLinearMap,
-    LinearEquiv.coe_coe, TensorProduct.map_tmul, LinearMap.id_apply] using hmap.symm
+  exact hasNonzeroFixedVector_of_injective (transportInvHom e) (transportInvHom_injective e) hfixed
 
 /-- If all points are unipotent, every finite-dimensional comodule has a basis with upper
 unitriangular coefficient matrix. -/

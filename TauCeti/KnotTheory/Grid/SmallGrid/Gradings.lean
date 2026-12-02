@@ -39,10 +39,8 @@ gradings in this concrete diagram, and package the diagram with its odd-componen
 
 ## References
 
-This supplies a small prerequisite for `TauCetiRoadmap/CombinatorialHeegaardFloer/README.md`,
-Lane G.3, "The complexes and `∂² = 0`", and the acceptance criterion that grid homology
-compute on the `2 × 2` unknot grid with its bigradings. The grid and grading conventions
-follow Ozsváth--Stipsicz--Szabó, *Grid Homology for Knots and Links*, Chapters 3 and 4.
+The grid and grading conventions follow Ozsváth--Stipsicz--Szabó, *Grid Homology for Knots and
+Links*, Chapters 3 and 4.
 -/
 
 public section
@@ -236,11 +234,7 @@ namespace OddComponentGridDiagram
 /-- The standard `2 × 2` unknot grid diagram, as an odd-component grid diagram: it presents a
 knot, so its component count is one. -/
 abbrev twoByTwo : OddComponentGridDiagram 2 :=
-  ⟨GridDiagram.twoByTwo, by
-    have h : GridDiagram.twoByTwo.componentCount = 1 :=
-      GridDiagram.unknot_zero ▸ (GridDiagram.isKnot_def _).1 (GridDiagram.isKnot_unknot 0)
-    rw [h]
-    exact odd_one⟩
+  GridDiagram.twoByTwo.isKnot_of_two.toOddComponentGridDiagram
 
 /-- The identity generator in the standard two-by-two diagram has bidegree `(-1, -1)`. -/
 @[simp]

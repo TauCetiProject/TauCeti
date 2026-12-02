@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.TensorCoalgebra.Coaugmented.Extension
+public import TauCeti.LinearAlgebra.TensorCoalgebra.Coaugmented.Primitives
 
 /-!
 # Taylor correspondence for coaugmentation-preserving coderivations
@@ -25,6 +26,8 @@ of homogeneity, as in the reduced correspondence.
 * `gradedCoderivEquivTaylor`: the linear equivalence with positive-arity Taylor maps.
 * `IsGradedCoderivation.eq_extendReduced_gradedCoderiv`: reconstruction from those maps.
 * `IsGradedCoderivation.isHomogeneous_iff`: homogeneity is detected on Taylor maps.
+* `IsGradedCoderivation.eq_zero_of_letter_reducedProjection_eq_zero`: a signed coderivation, not
+  necessarily annihilating the empty word, vanishes when its letter component does.
 
 ## References
 
@@ -40,7 +43,7 @@ namespace TauCeti
 namespace TensorWords
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
-variable {G : InternalGrading R M} {q : ℤ}
+variable {G : InternalGrading R M ℤ} {q : ℤ}
 variable {b : TensorWords R M →ₗ[R] TensorWords R M}
 
 /-- A signed coderivation annihilating the empty word restricts to a signed coderivation
@@ -142,24 +145,11 @@ theorem IsGradedCoderivation.isHomogeneous_iff
 /-- The submodule of signed coderivations annihilating the coaugmentation.
 Homogeneity is not included: the twist parameter determines the co-Leibniz sign. -/
 noncomputable def coaugmentationPreservingGradedCoderivations
-    (G : InternalGrading R M) (q : ℤ) :
+    (G : InternalGrading R M ℤ) (q : ℤ) :
     Submodule R (TensorWords R M →ₗ[R] TensorWords R M) where
   carrier := {b | IsGradedCoderivation G q b ∧ b 1 = 0}
-  zero_mem' := by
-    constructor
-    · rw [isGradedCoderivation_iff]
-      simp
-    · simp
-  add_mem' hb hc := by
-    constructor
-    · rw [isGradedCoderivation_iff]
-      apply LinearMap.ext
-      intro w
-      simp only [LinearMap.comp_apply, LinearMap.add_apply, map_add,
-        hb.1.deconcatenation_apply, hc.1.deconcatenation_apply,
-        LinearMap.rTensor_add, LinearMap.lTensor_add]
-      abel
-    · simp [hb.2, hc.2]
+  zero_mem' := ⟨isGradedCoderivation_zero, by simp⟩
+  add_mem' hb hc := ⟨hb.1.add hc.1, by simp [hb.2, hc.2]⟩
   smul_mem' r b hb := by
     constructor
     · rw [isGradedCoderivation_iff]
@@ -173,7 +163,7 @@ noncomputable def coaugmentationPreservingGradedCoderivations
 /-- Membership means the signed co-Leibniz rule and annihilation of the empty word. -/
 @[simp]
 theorem mem_coaugmentationPreservingGradedCoderivations
-    (G : InternalGrading R M) (q : ℤ) (b : TensorWords R M →ₗ[R] TensorWords R M) :
+    (G : InternalGrading R M ℤ) (q : ℤ) (b : TensorWords R M →ₗ[R] TensorWords R M) :
     b ∈ coaugmentationPreservingGradedCoderivations G q ↔
       IsGradedCoderivation G q b ∧ b 1 = 0 :=
   Iff.rfl
@@ -181,7 +171,7 @@ theorem mem_coaugmentationPreservingGradedCoderivations
 /-- The positive-arity Taylor correspondence for coaugmentation-preserving signed
 coderivations. Its inverse is reduced Taylor expansion followed by extension by zero
 on the empty word. -/
-noncomputable def gradedCoderivEquivTaylor (G : InternalGrading R M) (q : ℤ) :
+noncomputable def gradedCoderivEquivTaylor (G : InternalGrading R M ℤ) (q : ℤ) :
     coaugmentationPreservingGradedCoderivations G q ≃ₗ[R]
       (ReducedTensorWords R M →ₗ[R] M) where
   toFun b := ReducedTensorWords.letter R M ∘ₗ restrictReduced b.val
@@ -206,7 +196,7 @@ noncomputable def gradedCoderivEquivTaylor (G : InternalGrading R M) (q : ℤ) :
 
 /-- The forward correspondence reads off the letter component of the reduced restriction. -/
 @[simp]
-theorem gradedCoderivEquivTaylor_apply (G : InternalGrading R M) (q : ℤ)
+theorem gradedCoderivEquivTaylor_apply (G : InternalGrading R M ℤ) (q : ℤ)
     (b : coaugmentationPreservingGradedCoderivations G q) :
     gradedCoderivEquivTaylor G q b =
       ReducedTensorWords.letter R M ∘ₗ restrictReduced b.val :=
@@ -214,11 +204,28 @@ theorem gradedCoderivEquivTaylor_apply (G : InternalGrading R M) (q : ℤ)
 
 /-- The inverse correspondence is the extension of the reduced graded Taylor expansion. -/
 @[simp]
-theorem gradedCoderivEquivTaylor_symm_apply (G : InternalGrading R M) (q : ℤ)
+theorem gradedCoderivEquivTaylor_symm_apply (G : InternalGrading R M ℤ) (q : ℤ)
     (F : ReducedTensorWords R M →ₗ[R] M) :
     ((gradedCoderivEquivTaylor G q).symm F).val =
       extendReduced (ReducedTensorWords.gradedCoderiv G F q) :=
   (rfl)
 
+/-! ### The constant Taylor coefficient -/
+
+/-- **A graded coderivation is determined by its Taylor map**, including its constant coefficient:
+a graded coderivation with vanishing letter component is zero. -/
+theorem IsGradedCoderivation.eq_zero_of_letter_reducedProjection_eq_zero
+    {δ : TensorWords R M →ₗ[R] TensorWords R M} (hδ : IsGradedCoderivation G q δ)
+    (hδt : ∀ w, ReducedTensorWords.letter R M (reducedProjection R M (δ w)) = 0) : δ = 0 := by
+  -- The image of the empty word is primitive, hence a letter, hence zero.
+  have hδ1 : δ 1 = 0 := by
+    have h := hδ.deconcatenation_apply 1
+    rw [deconcatenation_one, LinearMap.rTensor_tmul, LinearMap.rTensor_tmul, map_one,
+      LinearMap.lTensor_tmul] at h
+    rw [eq_reducedInclusion_ofLetter_of_deconcatenation_eq h, hδt, map_zero, map_zero]
+  exact hδ.eq_of_letter_comp_restrictReduced_eq isGradedCoderivation_zero hδ1
+    (LinearMap.zero_apply _) <| LinearMap.ext fun w ↦ by simp [restrictReduced_apply, hδt]
+
 end TensorWords
+
 end TauCeti

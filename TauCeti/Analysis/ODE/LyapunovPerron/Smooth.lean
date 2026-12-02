@@ -50,6 +50,14 @@ map. After a cutoff, the graph map describes the local stable manifold at a hype
 (`TauCeti/Analysis/ODE/LyapunovPerron/Local.lean`), so these results upgrade that Lipschitz graph
 to a `C¹` one.
 
+The same implicit function argument applies to a family of nonlinearities `M c`, `ε`-Lipschitz for
+every value of a parameter `c` in a Banach space. If `(c, x) ↦ M c x` is uniformly `C^n` near the
+points `(c₀, γ₀ t)` of the solution `γ₀` with nonlinearity `M c₀`, the superposition
+`(c, γ) ↦ M c ∘ γ` is jointly `C^n`
+(`BoundedContinuousFunction.contDiffAt_prod_comp_of_uniformContDiffOn`), and the solution and the
+graph map are jointly `C^n` in `ξ` and `c`. The partial derivative in `γ` is controlled by the
+Lipschitz constant `ε` alone, through the bound on the derivative of a Lipschitz map.
+
 ## Main declarations
 
 * `ContinuousLinearMap.contDiffAt_lyapunovPerronSolution_of_uniformContDiffOn`: the
@@ -64,6 +72,9 @@ to a `C¹` one.
   `C^n` at such parameters.
 * `ContinuousLinearMap.contDiffAt_lyapunovPerronGraphMap`: the Lyapunov--Perron graph map is `C¹`
   at such parameters.
+* `ContinuousLinearMap.contDiffAt_lyapunovPerronSolution_prod_of_uniformContDiffOn` and
+  `ContinuousLinearMap.contDiffAt_lyapunovPerronGraphMap_prod_of_uniformContDiffOn`: the solution
+  and the graph map of a family of nonlinearities `M c` are jointly `C^n` in `ξ` and `c`.
 
 ## References
 
@@ -94,11 +105,11 @@ include hs in
 time. -/
 private theorem norm_exp_smul_apply_le (ξ : X) (t : ℝ≥0) :
     ‖exp ((t : ℝ) • A) (P ξ)‖ ≤ K * ‖ξ‖ :=
-  calc ‖exp ((t : ℝ) • A) (P ξ)‖ ≤ K * Real.exp (-α * t) * ‖ξ‖ := hs t t.2 ξ
+  calc ‖exp ((t : ℝ) • A) (P ξ)‖ ≤ K * Real.exp (-α * t) * ‖ξ‖ := hs t t.property ξ
     _ ≤ K * 1 * ‖ξ‖ := by
       gcongr
       exact Real.exp_le_one_iff.2 (mul_nonpos_of_nonpos_of_nonneg
-        (neg_nonpos.2 α.coe_nonneg) t.2)
+        (neg_nonpos.2 α.coe_nonneg) t.property)
     _ = K * ‖ξ‖ := by ring
 
 /-- The homogeneous term `ξ ↦ (t ↦ exp (t A) (P ξ))` of the Lyapunov--Perron equation, as a
@@ -138,84 +149,76 @@ private theorem lyapunovPerronSolution_eq_add (ξ : X) :
   exact (isFixedPt_lyapunovPerronSolution hs hu hα hN hsmall ξ).symm
 
 include hsmall in
-/-- Postcomposing pointwise multiplication by a family of operators of norm at most `ε` with the
-Lyapunov--Perron integral operator gives an operator of norm less than `1`. -/
-private theorem norm_lyapunovPerronIntegralCLM_comp_applyCLM_lt_one
-    {Φ : ℝ≥0 →ᵇ (X →L[ℝ] X)} (hΦ : ‖Φ‖ ≤ ε) :
-    ‖lyapunovPerronIntegralCLM A P hs hu hα ∘L BoundedContinuousFunction.applyCLM Φ‖ < 1 := by
+/-- Postcomposing an operator of norm at most `ε` with the Lyapunov--Perron integral operator gives
+an operator of norm less than `1`. -/
+private theorem norm_lyapunovPerronIntegralCLM_comp_lt_one {D : (ℝ≥0 →ᵇ X) →L[ℝ] ℝ≥0 →ᵇ X}
+    (hD : ‖D‖ ≤ ε) : ‖lyapunovPerronIntegralCLM A P hs hu hα ∘L D‖ < 1 := by
   have hαR : (0 : ℝ) < α := by exact_mod_cast hα
   have hsmallR : 2 * (K : ℝ) * ε < α := by exact_mod_cast hsmall
-  calc _ ≤ ‖lyapunovPerronIntegralCLM A P hs hu hα‖ * ‖BoundedContinuousFunction.applyCLM Φ‖ :=
-        opNorm_comp_le _ _
-    _ ≤ 2 * K / α * ε := mul_le_mul (norm_lyapunovPerronIntegralCLM_le hs hu hα)
-        ((BoundedContinuousFunction.norm_applyCLM_apply_le Φ).trans hΦ) (norm_nonneg _)
-        (by positivity)
+  calc _ ≤ ‖lyapunovPerronIntegralCLM A P hs hu hα‖ * ‖D‖ := opNorm_comp_le _ _
+    _ ≤ 2 * K / α * ε := mul_le_mul (norm_lyapunovPerronIntegralCLM_le hs hu hα) hD
+        (norm_nonneg _) (by positivity)
     _ = 2 * K * ε / α := by ring
     _ < 1 := (div_lt_one hαR).2 hsmallR
 
-variable {N' : X → X →L[ℝ] X} {s : Set X} {δ : ℝ} {ξ₀ : X}
-
-/-- Near a parameter whose solution stays a positive distance inside the region where the
-nonlinearity is uniformly `C^n` (`n ≥ 1`), the Lyapunov--Perron solution agrees with a `C^n`
-function: the implicit function of the equation `γ - T ξ γ = 0`. -/
-private theorem exists_contDiffAt_eventuallyEq_lyapunovPerronSolution {n : ℕ} (hn : 1 ≤ n)
-    (hNn : TauCeti.UniformContDiffOn ℝ n N s) (hδ : 0 < δ)
-    (hξ₀ : ∀ t, ball (lyapunovPerronSolution A P N hs hu hα hN hsmall ξ₀ t) δ ⊆ s) :
-    ∃ ψ : X → ℝ≥0 →ᵇ X, ContDiffAt ℝ n ψ ξ₀ ∧
-      ψ =ᶠ[𝓝 ξ₀] lyapunovPerronSolution A P N hs hu hα hN hsmall := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
-  obtain ⟨_, N', hNs, -, hN'm⟩ := TauCeti.uniformContDiffOn_succ_iff.1 hNn
-  have hN' := hN'm.uniformContinuousOn
-  have hn0 : ((m + 1 : ℕ) : WithTop ℕ∞) ≠ 0 := Nat.cast_ne_zero.2 m.succ_ne_zero
-  set γ₀ := lyapunovPerronSolution A P N hs hu hα hN hsmall ξ₀
-  set E := lyapunovPerronHomogeneousCLM hs
-  set I := lyapunovPerronIntegralCLM A P hs hu hα
-  obtain ⟨Φ, hΦ⟩ := BoundedContinuousFunction.exists_eq_comp hN hNs hN'.continuousOn
-    fun t ↦ hξ₀ t (mem_ball_self hδ)
-  -- The equation `γ - T ξ γ = 0`, whose zeros are the Lyapunov--Perron solutions.
-  set F : X × (ℝ≥0 →ᵇ X) → ℝ≥0 →ᵇ X := fun p ↦ p.2 - (E p.1 + I (p.2.comp N hN)) with hFdef
-  have hF : ContDiffAt ℝ (m + 1 : ℕ) F (ξ₀, γ₀) :=
-    contDiffAt_snd.sub ((E.contDiff.contDiffAt.comp (ξ₀, γ₀) contDiffAt_fst).add
-      (I.contDiff.contDiffAt.comp (ξ₀, γ₀)
-        ((BoundedContinuousFunction.contDiffAt_comp_of_uniformContDiffOn hN hNn hδ hξ₀).comp
-          (ξ₀, γ₀) contDiffAt_snd)))
-  have hsup : HasFDerivAt (fun p : X × (ℝ≥0 →ᵇ X) ↦ p.2.comp N hN)
-      (BoundedContinuousFunction.applyCLM Φ ∘L snd ℝ X (ℝ≥0 →ᵇ X)) (ξ₀, γ₀) :=
-    HasFDerivAt.comp (g := BoundedContinuousFunction.comp N hN) (f := Prod.snd) (ξ₀, γ₀)
-      (BoundedContinuousFunction.hasFDerivAt_comp hN hNs hN' hδ hξ₀ hΦ)
-      (hasFDerivAt_snd (𝕜 := ℝ) (p := (ξ₀, γ₀)))
-  have hF' : HasFDerivAt F (snd ℝ X (ℝ≥0 →ᵇ X) -
-      (E ∘L fst ℝ X (ℝ≥0 →ᵇ X) +
-        I ∘L BoundedContinuousFunction.applyCLM Φ ∘L snd ℝ X (ℝ≥0 →ᵇ X))) (ξ₀, γ₀) :=
-    hasFDerivAt_snd.sub ((E.hasFDerivAt.comp (ξ₀, γ₀) hasFDerivAt_fst).add
-      (I.hasFDerivAt.comp (ξ₀, γ₀) hsup))
-  -- The partial derivative in `γ` is `1 - I ∘ (N' ∘ γ₀)`, a small perturbation of the identity.
-  have hnorm : ‖I ∘L BoundedContinuousFunction.applyCLM Φ‖ < 1 :=
-    norm_lyapunovPerronIntegralCLM_comp_applyCLM_lt_one hs hu hα hsmall <|
-      (BoundedContinuousFunction.norm_le ε.coe_nonneg).2 fun t ↦ by
-        rw [hΦ t]
-        exact (hNs _ (hξ₀ t (mem_ball_self hδ))).le_of_lipschitz hN
-  have hinv : (fderiv ℝ F (ξ₀, γ₀) ∘L inr ℝ X (ℝ≥0 →ᵇ X)).IsInvertible := by
-    have hpartial : fderiv ℝ F (ξ₀, γ₀) ∘L inr ℝ X (ℝ≥0 →ᵇ X) =
-        1 - I ∘L BoundedContinuousFunction.applyCLM Φ := by
-      rw [hF'.fderiv]
-      ext h : 1
-      simp
-    rw [hpartial]
-    exact ⟨ContinuousLinearEquiv.ofUnit (isUnit_one_sub_of_norm_lt_one hnorm).unit, rfl⟩
-  have hF0 : F (ξ₀, γ₀) = 0 := by
-    rw [hFdef, sub_eq_zero]
-    exact lyapunovPerronSolution_eq_add hs hu hα hN hsmall ξ₀
-  refine ⟨hF.implicitFunction hn0 hinv,
-    hF.contDiffAt_implicitFunction hn0 hinv, ?_⟩
-  filter_upwards [hF.eventually_apply_implicitFunction hn0 hinv] with ξ hξ
-  -- A zero of the equation is a fixed point of the contraction `T ξ`, hence the solution.
-  have hfix : hF.implicitFunction hn0 hinv ξ =
-      lyapunovPerronMap A P N hs hu hα hN ξ (hF.implicitFunction hn0 hinv ξ) := by
+/-- A solution of the Lyapunov--Perron equation `γ = E ξ + I (N ∘ γ)` is the Lyapunov--Perron
+solution, by uniqueness of the fixed point of the contraction. -/
+private theorem eq_lyapunovPerronSolution_of_eq_add {ξ : X} {γ : ℝ≥0 →ᵇ X}
+    (hγ : γ = lyapunovPerronHomogeneousCLM hs ξ +
+      lyapunovPerronIntegralCLM A P hs hu hα (γ.comp N hN)) :
+    γ = lyapunovPerronSolution A P N hs hu hα hN hsmall ξ := by
+  have hfix : γ = lyapunovPerronMap A P N hs hu hα hN ξ γ := by
     rw [lyapunovPerronMap_eq_add hs hu hα hN]
-    exact sub_eq_zero.1 (hξ.trans hF0)
+    exact hγ
   exact eq_lyapunovPerronSolution hs hu hα hN hsmall fun t ↦ by
     rw [← lyapunovPerronMap_apply hs hu hα hN, ← hfix]
+
+include hsmall in
+/-- **The implicit function argument.** Let the solutions `S q` of a family of equations
+`γ = H q + I (Θ (q, γ))`, indexed by a normed space of parameters, be unique. If `H` and `Θ` are
+`C^n` (`n ≥ 1`) and `γ ↦ Θ (q₀, γ)` is `ε`-Lipschitz, then `S` is `C^n` at `q₀`: the partial
+derivative in `γ` of `γ - (H q + I (Θ (q, γ)))` is the identity minus an operator of norm at most
+`2 K ε / α < 1`. -/
+private theorem contDiffAt_of_eq_add_lyapunovPerronIntegralCLM {Q : Type*}
+    [NormedAddCommGroup Q] [NormedSpace ℝ Q] [CompleteSpace Q] {n : ℕ} (hn : 1 ≤ n)
+    {H : Q → ℝ≥0 →ᵇ X} (hH : ContDiff ℝ n H) {Θ : Q × (ℝ≥0 →ᵇ X) → ℝ≥0 →ᵇ X} {q₀ : Q}
+    {γ₀ : ℝ≥0 →ᵇ X}
+    (hΘ : ContDiffAt ℝ n Θ (q₀, γ₀)) (hΘε : LipschitzWith ε fun γ ↦ Θ (q₀, γ))
+    (hγ₀ : γ₀ = H q₀ + lyapunovPerronIntegralCLM A P hs hu hα (Θ (q₀, γ₀)))
+    {S : Q → ℝ≥0 →ᵇ X}
+    (hS : ∀ q γ, γ = H q + lyapunovPerronIntegralCLM A P hs hu hα (Θ (q, γ)) → γ = S q) :
+    ContDiffAt ℝ n S q₀ := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  have hn0 : ((m + 1 : ℕ) : WithTop ℕ∞) ≠ 0 := Nat.cast_ne_zero.2 m.succ_ne_zero
+  set I := lyapunovPerronIntegralCLM A P hs hu hα
+  -- The equation `γ - (H q + I (Θ (q, γ))) = 0`, whose zeros are the solutions.
+  set F : Q × (ℝ≥0 →ᵇ X) → ℝ≥0 →ᵇ X := fun p ↦ p.2 - (H p.1 + I (Θ p))
+  have hF : ContDiffAt ℝ (m + 1 : ℕ) F (q₀, γ₀) :=
+    contDiffAt_snd.sub ((hH.contDiffAt.comp (q₀, γ₀) contDiffAt_fst).add
+      (I.contDiff.contDiffAt.comp (q₀, γ₀) hΘ))
+  have hΘd : HasFDerivAt Θ (fderiv ℝ Θ (q₀, γ₀)) (q₀, γ₀) :=
+    (hΘ.differentiableAt hn0).hasFDerivAt
+  have hF' : HasFDerivAt F (snd ℝ Q (ℝ≥0 →ᵇ X) -
+      (fderiv ℝ H q₀ ∘L fst ℝ Q (ℝ≥0 →ᵇ X) + I ∘L fderiv ℝ Θ (q₀, γ₀))) (q₀, γ₀) :=
+    hasFDerivAt_snd.sub ((((hH.differentiable hn0) q₀).hasFDerivAt.comp (q₀, γ₀)
+      hasFDerivAt_fst).add (I.hasFDerivAt.comp (q₀, γ₀) hΘd))
+  -- The partial derivative of `Θ` in `γ` has norm at most the Lipschitz constant `ε`.
+  set D := fderiv ℝ Θ (q₀, γ₀) ∘L inr ℝ Q (ℝ≥0 →ᵇ X)
+  have hD : ‖D‖ ≤ ε := (hΘd.comp γ₀ (hasFDerivAt_prodMk_right q₀ γ₀)).le_of_lipschitz hΘε
+  have hinv : (fderiv ℝ F (q₀, γ₀) ∘L inr ℝ Q (ℝ≥0 →ᵇ X)).IsInvertible := by
+    have hpartial : fderiv ℝ F (q₀, γ₀) ∘L inr ℝ Q (ℝ≥0 →ᵇ X) = 1 - I ∘L D := by
+      rw [hF'.fderiv]
+      ext h : 1
+      simp [D]
+    rw [hpartial]
+    exact ⟨ContinuousLinearEquiv.ofUnit (isUnit_one_sub_of_norm_lt_one
+      (norm_lyapunovPerronIntegralCLM_comp_lt_one hs hu hα hsmall hD)).unit, rfl⟩
+  have hF0 : F (q₀, γ₀) = 0 := sub_eq_zero.2 hγ₀
+  refine (hF.contDiffAt_implicitFunction hn0 hinv).congr_of_eventuallyEq ?_
+  filter_upwards [hF.eventually_apply_implicitFunction hn0 hinv] with q hq
+  exact (hS q _ (sub_eq_zero.1 (hq.trans hF0))).symm
+
+variable {N' : X → X →L[ℝ] X} {s : Set X} {δ : ℝ} {ξ₀ : X}
 
 /-- **The Lyapunov--Perron solution is `C^n` in its parameter.** Suppose that the nonlinearity `N`
 is uniformly `C^n` on a set `s` (`TauCeti.UniformContDiffOn`), and that the values
@@ -230,9 +233,13 @@ theorem contDiffAt_lyapunovPerronSolution_of_uniformContDiffOn {n : ℕ}
     exact (contDiff_zero.2 (lipschitzWith_lyapunovPerronSolution hs hu hα hN hsmall).continuous
       ).contDiffAt
   | succ m =>
-    obtain ⟨_, hψ, hψeq⟩ := exists_contDiffAt_eventuallyEq_lyapunovPerronSolution hs hu hα hN
-      hsmall le_add_self hNn hδ hξ₀
-    exact hψ.congr_of_eventuallyEq hψeq.symm
+    exact contDiffAt_of_eq_add_lyapunovPerronIntegralCLM hs hu hα hsmall le_add_self
+      (lyapunovPerronHomogeneousCLM hs).contDiff (Θ := fun p ↦ p.2.comp N hN)
+      ((BoundedContinuousFunction.contDiffAt_comp_of_uniformContDiffOn hN hNn hδ hξ₀).comp
+        (ξ₀, lyapunovPerronSolution A P N hs hu hα hN hsmall ξ₀) contDiffAt_snd)
+      (BoundedContinuousFunction.lipschitz_comp hN)
+      (lyapunovPerronSolution_eq_add hs hu hα hN hsmall ξ₀)
+      fun _ _ hγ ↦ eq_lyapunovPerronSolution_of_eq_add hs hu hα hN hsmall hγ
 
 /-- **The Lyapunov--Perron solution is `C¹` in its parameter.** Suppose that the nonlinearity `N`
 has derivative `N' x` at every point `x` of a set `s`, with `N'` uniformly continuous on `s`, and
@@ -284,13 +291,7 @@ theorem contDiffAt_lyapunovPerronGraphMap_of_uniformContDiffOn {n : ℕ}
     (hNn : TauCeti.UniformContDiffOn ℝ n N s) (hδ : 0 < δ)
     (hξ₀ : ∀ t, ball (lyapunovPerronSolution A P N hs hu hα hN hsmall ξ₀ t) δ ⊆ s) :
     ContDiffAt ℝ n (lyapunovPerronGraphMap A P N hs hu hα hN hsmall) ξ₀ := by
-  have hgraph : lyapunovPerronGraphMap A P N hs hu hα hN hsmall =
-      fun ξ ↦ BoundedContinuousFunction.evalCLM ℝ 0
-        (lyapunovPerronSolution A P N hs hu hα hN hsmall ξ) - P ξ := by
-    funext ξ
-    rw [BoundedContinuousFunction.evalCLM_apply,
-      lyapunovPerronSolution_zero_eq_add_lyapunovPerronGraphMap, add_sub_cancel_left]
-  rw [hgraph]
+  rw [lyapunovPerronGraphMap_eq_evalCLM_sub]
   exact ((BoundedContinuousFunction.evalCLM ℝ 0).contDiff.contDiffAt.comp ξ₀
     (contDiffAt_lyapunovPerronSolution_of_uniformContDiffOn hs hu hα hN hsmall hNn hδ hξ₀)).sub
     P.contDiff.contDiffAt
@@ -304,6 +305,67 @@ theorem contDiffAt_lyapunovPerronGraphMap
     ContDiffAt ℝ 1 (lyapunovPerronGraphMap A P N hs hu hα hN hsmall) ξ₀ :=
   contDiffAt_lyapunovPerronGraphMap_of_uniformContDiffOn hs hu hα hN hsmall
     (hN.uniformContDiffOn_one hNs hN') hδ hξ₀
+
+/-- The derivative of a Lyapunov--Perron graph is evaluation at zero of the derivative of
+its bounded forward solution, minus the fixed stable projection. -/
+theorem fderiv_lyapunovPerronGraphMap
+    (hNs : ∀ x ∈ s, HasFDerivAt N (N' x) x) (hN' : UniformContinuousOn N' s) (hδ : 0 < δ)
+    (hξ₀ : ∀ t, ball (lyapunovPerronSolution A P N hs hu hα hN hsmall ξ₀ t) δ ⊆ s) :
+    fderiv ℝ (lyapunovPerronGraphMap A P N hs hu hα hN hsmall) ξ₀ =
+      BoundedContinuousFunction.evalCLM ℝ 0 ∘L
+        fderiv ℝ (lyapunovPerronSolution A P N hs hu hα hN hsmall) ξ₀ - P := by
+  have hS := ((contDiffAt_lyapunovPerronSolution hs hu hα hN hsmall
+    hNs hN' hδ hξ₀).differentiableAt one_ne_zero).hasFDerivAt
+  have h := ((BoundedContinuousFunction.evalCLM ℝ 0).hasFDerivAt.comp ξ₀ hS).sub
+    P.hasFDerivAt
+  rw [lyapunovPerronGraphMap_eq_evalCLM_sub]
+  exact h.fderiv
+
+section Parametric
+
+variable {Λ : Type*} [NormedAddCommGroup Λ] [NormedSpace ℝ Λ] [CompleteSpace Λ]
+  {M : Λ → X → X} (hM : ∀ c, LipschitzWith ε (M c)) {u : Set (Λ × X)} {c₀ : Λ}
+
+/-- **The Lyapunov--Perron solution depends smoothly on a parameter of the nonlinearity.** Let
+`M c` be `ε`-Lipschitz nonlinearities depending on a parameter `c` in a Banach space, with
+`(c, x) ↦ M c x` uniformly `C^n` on a set `u` (`TauCeti.UniformContDiffOn`), for some `n ≥ 1`.
+If the points `(c₀, γ₀ t)` of the Lyapunov--Perron solution `γ₀` with nonlinearity `M c₀` and
+parameter `ξ₀` stay a distance `δ > 0` inside `u`, then the solution, as a bounded continuous curve
+with the sup norm, is jointly `C^n` in the parameter `ξ` and the nonlinearity parameter `c` near
+`(ξ₀, c₀)`. -/
+theorem contDiffAt_lyapunovPerronSolution_prod_of_uniformContDiffOn {n : ℕ} (hn : 1 ≤ n)
+    (hMn : TauCeti.UniformContDiffOn ℝ n (fun p : Λ × X ↦ M p.1 p.2) u) (hδ : 0 < δ)
+    (hξ₀ : ∀ t, ball (c₀, lyapunovPerronSolution A P (M c₀) hs hu hα (hM c₀) hsmall ξ₀ t) δ ⊆ u) :
+    ContDiffAt ℝ n
+      (fun p : X × Λ ↦ lyapunovPerronSolution A P (M p.2) hs hu hα (hM p.2) hsmall p.1)
+      (ξ₀, c₀) := by
+  set γ₀ := lyapunovPerronSolution A P (M c₀) hs hu hα (hM c₀) hsmall ξ₀
+  have hsup := BoundedContinuousFunction.contDiffAt_prod_comp_of_uniformContDiffOn hM hMn hδ hξ₀
+  -- The superposition `((ξ, c), γ) ↦ M c ∘ γ`, read through `((ξ, c), γ) ↦ (c, γ)`.
+  have hΘ : ContDiffAt ℝ n (fun p : (X × Λ) × (ℝ≥0 →ᵇ X) ↦ p.2.comp (M p.1.2) (hM p.1.2))
+      ((ξ₀, c₀), γ₀) :=
+    hsup.comp ((ξ₀, c₀), γ₀) ((contDiffAt_snd.comp _ contDiffAt_fst).prodMk contDiffAt_snd)
+  exact contDiffAt_of_eq_add_lyapunovPerronIntegralCLM hs hu hα hsmall hn
+    ((lyapunovPerronHomogeneousCLM hs).contDiff.comp (fst ℝ X Λ).contDiff) hΘ
+    (BoundedContinuousFunction.lipschitz_comp (hM c₀))
+    (lyapunovPerronSolution_eq_add hs hu hα (hM c₀) hsmall ξ₀)
+    fun q _ hγ ↦ eq_lyapunovPerronSolution_of_eq_add hs hu hα (hM q.2) hsmall hγ
+
+/-- **The Lyapunov--Perron graph map depends smoothly on a parameter of the nonlinearity**, under
+the hypotheses of `ContinuousLinearMap.contDiffAt_lyapunovPerronSolution_prod_of_uniformContDiffOn`:
+`(ξ, c) ↦ lyapunovPerronGraphMap A P (M c) … ξ` is `C^n` at `(ξ₀, c₀)`. -/
+theorem contDiffAt_lyapunovPerronGraphMap_prod_of_uniformContDiffOn {n : ℕ} (hn : 1 ≤ n)
+    (hMn : TauCeti.UniformContDiffOn ℝ n (fun p : Λ × X ↦ M p.1 p.2) u) (hδ : 0 < δ)
+    (hξ₀ : ∀ t, ball (c₀, lyapunovPerronSolution A P (M c₀) hs hu hα (hM c₀) hsmall ξ₀ t) δ ⊆ u) :
+    ContDiffAt ℝ n
+      (fun p : X × Λ ↦ lyapunovPerronGraphMap A P (M p.2) hs hu hα (hM p.2) hsmall p.1)
+      (ξ₀, c₀) := by
+  simp only [lyapunovPerronGraphMap_eq_evalCLM_sub]
+  exact ((BoundedContinuousFunction.evalCLM ℝ 0).contDiff.contDiffAt.comp (ξ₀, c₀)
+    (contDiffAt_lyapunovPerronSolution_prod_of_uniformContDiffOn hs hu hα hsmall hM hn hMn hδ
+      hξ₀)).sub (P.contDiff.comp contDiff_fst).contDiffAt
+
+end Parametric
 
 end ContinuousLinearMap
 

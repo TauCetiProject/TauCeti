@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LocalField.IntegerRing.Basic
+public import TauCeti.NumberTheory.LocalField.RealAddValuation
+import TauCeti.Algebra.Algebra.Subalgebra.Adjoin
+import TauCeti.NumberTheory.LocalField.AlgebraicExtension.Basic
 import TauCeti.NumberTheory.LocalField.InertiaDegree
 import TauCeti.RingTheory.DiscreteValuationRing.Monogenic
 import TauCeti.RingTheory.LocalRing.Monogenic
@@ -20,6 +23,14 @@ let ramification and different computations use a generator without imposing a s
 monogenicity hypothesis. When the extension is totally ramified, every uniformizer `ϖ` of `L` is
 such a generator, so `1, ϖ, …, ϖ^{e - 1}` is a basis of `𝒪[L]` over `𝒪[K]`, with `e = [L : K]`.
 In that basis the additive valuation of an element of `𝒪[L]` is read off from its coordinates.
+For any `K`-embedding `σ : L →ₐ[K] M` into a local field extension `M/L`, an integral generator
+minimizes the root-difference valuation `v_M(σ y - y)` across `𝒪[L]`; in a totally ramified
+extension this valuation is independent of the choice of uniformizer.
+
+## Main definitions
+
+* `TauCeti.conjugateBreak`: the rational break from an embedding and an element.
+* `TauCeti.conjugateBreaks`: the multiset of breaks over embeddings distinct from the inclusion.
 
 ## Main results
 
@@ -31,6 +42,14 @@ In that basis the additive valuation of an element of `𝒪[L]` is read off from
 * `TauCeti.IsTotallyRamified.addVal_eq_iInf_integralPowerBasis_repr`: the additive valuation of
   `x ∈ 𝒪[L]` is the least of `e(L/K) · v_K(a_i) + i` over the coordinates `a_i` of `x` in that
   basis.
+* `TauCeti.normalizedRealAddVal_valuation_sub_algebraMap_le_of_adjoin_eq_top`: an integral generator
+  `x` of `𝒪[L]` over `𝒪[K]` minimizes `v_M(σ y - y)` over `y ∈ 𝒪[L]` for every `σ : L →ₐ[K] M`.
+* `TauCeti.normalizedRealAddVal_valuation_sub_algebraMap_eq_of_irreducible`: in a totally ramified
+  extension `L/K`, any two uniformizers have equal root-difference valuation at every
+  `σ : L →ₐ[K] M`.
+* `TauCeti.cast_conjugateBreak`: the break in terms of the normalized additive valuation.
+* `TauCeti.conjugateBreaks_eq_of_irreducible`: the multiset of conjugate breaks is independent
+  of the choice of uniformizer in a totally ramified extension.
 
 ## References
 
@@ -44,6 +63,8 @@ noncomputable section
 open ValuativeRel IsLocalRing
 
 namespace TauCeti
+
+section IntegralGenerators
 
 variable (K L : Type*) [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] [Field L] [ValuativeRel L] [TopologicalSpace L]
@@ -120,5 +141,136 @@ theorem IsTotallyRamified.addVal_eq_iInf_integralPowerBasis_repr (h : IsTotallyR
     rw [← (h.integralPowerBasis hϖ).basis.sum_repr x]
     simp only [PowerBasis.coe_basis, h.integralPowerBasis_gen, Algebra.smul_def]
   exact addVal_sum_algebraMap_mul_pow_of_irreducible hϖ (h.integralPowerBasis_dim hϖ).le _
+
+section Tower
+
+open Polynomial
+
+variable {M : Type*} [Field M] [ValuativeRel M] [TopologicalSpace M] [IsNonarchimedeanLocalField M]
+  [Algebra K M] [Algebra L M] [IsScalarTower K L M] [ValuativeExtension L M]
+
+/-- If `x ∈ 𝒪[L]` generates `𝒪[L]` over `𝒪[K]`, then `v_M(σ x - x) ≤ v_M(σ y - y)` for every
+`y ∈ 𝒪[L]` and `σ : L →ₐ[K] M`. -/
+theorem normalizedRealAddVal_valuation_sub_algebraMap_le_of_adjoin_eq_top
+    {x : 𝒪[L]} (hx : Algebra.adjoin 𝒪[K] {x} = ⊤) (y : 𝒪[L]) (σ : L →ₐ[K] M) :
+    (valuation M).normalizedRealAddVal (σ (x : L) - algebraMap L M (x : L)) ≤
+      (valuation M).normalizedRealAddVal (σ (y : L) - algebraMap L M (y : L)) := by
+  have : ValuativeExtension K M := ValuativeExtension.trans K L M
+  have : Module.Finite K L := finite_of_valuativeExtension K L
+  let incl := IsScalarTower.toAlgHom K L M
+  obtain ⟨q, hq⟩ :=
+    σ.integerRingHom.sub_dvd_sub_of_adjoin_singleton_eq_top incl.integerRingHom hx y
+  have hval := congrArg (algebraMap 𝒪[M] M) hq
+  simp only [map_sub, map_mul, Algebra.algebraMap_ofSubsemiring_apply,
+    AlgHom.coe_integerRingHom_apply, incl, IsScalarTower.coe_toAlgHom'] at hval
+  rw [hval, ((valuation M).normalizedRealAddVal).map_mul]
+  exact le_add_of_nonneg_right (mem_integer_iff_normalizedRealAddVal_valuation_nonneg.mp q.property)
+
+/-- **Uniformizer invariance of root-difference valuations.** In a totally ramified extension
+`L/K`, any two uniformizers of `𝒪[L]` have equal root-difference valuation at `σ : L →ₐ[K] M`. -/
+theorem normalizedRealAddVal_valuation_sub_algebraMap_eq_of_irreducible
+    (h : IsTotallyRamified K L) {ξ ξ' : 𝒪[L]} (hξ : Irreducible ξ) (hξ' : Irreducible ξ')
+    (σ : L →ₐ[K] M) :
+    (valuation M).normalizedRealAddVal (σ (ξ : L) - algebraMap L M (ξ : L)) =
+      (valuation M).normalizedRealAddVal (σ (ξ' : L) - algebraMap L M (ξ' : L)) :=
+  le_antisymm
+    (normalizedRealAddVal_valuation_sub_algebraMap_le_of_adjoin_eq_top
+      (h.adjoin_eq_top_of_irreducible hξ) ξ' σ)
+    (normalizedRealAddVal_valuation_sub_algebraMap_le_of_adjoin_eq_top
+      (h.adjoin_eq_top_of_irreducible hξ') ξ σ)
+
+end Tower
+
+end IntegralGenerators
+
+section ConjugateBreaks
+
+/-- The break `v_M(σ ξ - algebraMap L M ξ) / e(M/L) - 1` for the normalized additive
+valuation `v_M`. A zero displacement is assigned the value `-1` by `WithZero.log 0 = 0`. -/
+def conjugateBreak {K L M : Type*} [Field K] [Field L] [Field M] [ValuativeRel M]
+    [TopologicalSpace M] [IsNonarchimedeanLocalField M] [Algebra K L] [Algebra K M]
+    [Algebra L M] (ξ : L) (σ : L →ₐ[K] M) : ℚ :=
+  ((WithZero.log (normalizedValuationWithZero M (σ ξ - algebraMap L M ξ)) : ℤ) : ℚ) /
+    ramificationIndex L M - 1
+
+/-- The per-embedding break in terms of the normalized valuation of the displacement. -/
+theorem conjugateBreak_def {K L M : Type*} [Field K] [Field L] [Field M] [ValuativeRel M]
+    [TopologicalSpace M] [IsNonarchimedeanLocalField M] [Algebra K L] [Algebra K M]
+    [Algebra L M] (ξ : L) (σ : L →ₐ[K] M) :
+    conjugateBreak ξ σ =
+      ((WithZero.log (normalizedValuationWithZero M (σ ξ - algebraMap L M ξ)) : ℤ) : ℚ) /
+        ramificationIndex L M - 1 := by
+  rw [conjugateBreak]
+
+/-- The real value of a conjugate break uses the normalized additive valuation, with
+`WithTop.untop₀` implementing the convention for a zero displacement. -/
+theorem cast_conjugateBreak {K L M : Type*} [Field K] [Field L] [Field M] [ValuativeRel M]
+    [TopologicalSpace M] [IsNonarchimedeanLocalField M] [Algebra K L] [Algebra K M]
+    [Algebra L M] (ξ : L) (σ : L →ₐ[K] M) :
+    (conjugateBreak ξ σ : ℝ) =
+      ((valuation M).normalizedRealAddVal (σ ξ - algebraMap L M ξ)).untop₀ /
+        ramificationIndex L M - 1 := by
+  simp only [conjugateBreak_def, untop₀_normalizedRealAddVal_valuation, Rat.cast_sub, Rat.cast_div,
+    Rat.cast_intCast, Rat.cast_natCast, Rat.cast_one]
+
+open Classical in
+/-- The multiset of rational numbers
+`((WithZero.log (normalizedValuationWithZero M (σ ξ - algebraMap L M ξ)) : ℤ) : ℚ) / e(M/L) - 1`
+over all `K`-embeddings `σ : L →ₐ[K] M` distinct from `IsScalarTower.toAlgHom K L M`.
+
+When `ξ` distinguishes every such embedding from the inclusion (for example, when `ξ` generates
+`L/K`), every difference `σ ξ - algebraMap L M ξ` is nonzero, so each entry is the genuine
+root-difference valuation break `v_M(σ ξ - ξ) / e(M/L) - 1`. For embeddings fixing `ξ`
+(`σ ξ = algebraMap L M ξ`), the totalized convention `WithZero.log 0 = 0` is used, assigning the
+value `-1` rather than an infinite valuation. -/
+def conjugateBreaks (K L M : Type*) [Field K] [Field L] [Algebra K L] [Module.Finite K L]
+    [Field M] [ValuativeRel M] [TopologicalSpace M] [IsNonarchimedeanLocalField M]
+    [Algebra K M] [Algebra L M] [IsScalarTower K L M] (ξ : L) : Multiset ℚ :=
+  ((Finset.univ : Finset (L →ₐ[K] M)).filter (· ≠ IsScalarTower.toAlgHom K L M)).val.map
+    (conjugateBreak ξ)
+
+/-- Unfolding `conjugateBreaks` to its defining multiset map. -/
+theorem conjugateBreaks_def (K L M : Type*) [Field K] [Field L] [Algebra K L] [Module.Finite K L]
+    [Field M] [ValuativeRel M] [TopologicalSpace M] [IsNonarchimedeanLocalField M] [Algebra K M]
+    [Algebra L M] [IsScalarTower K L M] [DecidableEq (L →ₐ[K] M)] (ξ : L) :
+    conjugateBreaks K L M ξ =
+      ((Finset.univ : Finset (L →ₐ[K] M)).filter (· ≠ IsScalarTower.toAlgHom K L M)).val.map
+        (conjugateBreak ξ) := by
+  unfold conjugateBreaks; congr
+
+/-- A rational number belongs to `conjugateBreaks K L M ξ` iff it is the break of some
+`K`-embedding distinct from the inclusion. -/
+@[simp]
+theorem mem_conjugateBreaks_iff {K L M : Type*} [Field K] [Field L] [Algebra K L]
+    [Module.Finite K L] [Field M] [ValuativeRel M] [TopologicalSpace M]
+    [IsNonarchimedeanLocalField M] [Algebra K M] [Algebra L M] [IsScalarTower K L M]
+    {ξ : L} {q : ℚ} :
+    q ∈ conjugateBreaks K L M ξ ↔
+      ∃ σ : L →ₐ[K] M, σ ≠ IsScalarTower.toAlgHom K L M ∧
+        conjugateBreak ξ σ = q := by
+  classical
+  simp [conjugateBreaks_def]
+
+variable {K L M : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
+  [IsNonarchimedeanLocalField K] [Field L] [ValuativeRel L] [TopologicalSpace L]
+  [IsNonarchimedeanLocalField L] [Algebra K L] [ValuativeExtension K L]
+  [Field M] [ValuativeRel M] [TopologicalSpace M] [IsNonarchimedeanLocalField M]
+  [Algebra K M] [Algebra L M] [IsScalarTower K L M] [ValuativeExtension L M]
+
+/-- **Uniformizer invariance of `conjugateBreaks`.** Two uniformizers of a totally ramified
+extension `L/K` yield the same multiset of rational root-difference breaks in `M`. -/
+theorem conjugateBreaks_eq_of_irreducible (h : IsTotallyRamified K L)
+    {ξ ξ' : 𝒪[L]} (hξ : Irreducible ξ) (hξ' : Irreducible ξ') :
+    letI : Module.Finite K L := finite_of_valuativeExtension K L
+    conjugateBreaks K L M (ξ : L) = conjugateBreaks K L M (ξ' : L) := by
+  classical
+  let _ : Module.Finite K L := finite_of_valuativeExtension K L
+  rw [conjugateBreaks_def, conjugateBreaks_def]
+  refine Multiset.map_congr rfl fun σ _ ↦ ?_
+  have heq := congrArg WithTop.untop₀
+    (normalizedRealAddVal_valuation_sub_algebraMap_eq_of_irreducible (M := M) h hξ hξ' σ)
+  exact Rat.cast_injective (by rw [cast_conjugateBreak, cast_conjugateBreak, heq])
+
+end ConjugateBreaks
 
 end TauCeti

@@ -7,10 +7,13 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Degrees
 public import Mathlib.Algebra.Order.AbsoluteValue.Basic
+public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Algebra.Order.Ring.IsNonarchimedean
-public import Mathlib.Basic.Real.Basic
+public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+import Mathlib.Data.Fintype.Order
+import Mathlib.Order.ConditionallyCompleteLattice.Finset
 import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.Data.Finsupp.Interval
 
@@ -42,13 +45,25 @@ These are the local estimates behind height bounds for values of polynomials.
   for a single term `c_s ∏ i, x_i ^ s_i` of `P(x)`.
 * `AbsoluteValue.apply_eval_le`, `IsNonarchimedean.apply_eval_le`: the bounds for a polynomial
   over `R` with coefficients of absolute value at most `B`.
+* `AbsoluteValue.apply_eval_le_card_support_mul`,
+  `IsNonarchimedean.apply_eval_le_of_forall_mem_support`: the bounds from a bound `M` on every
+  term `v(c_s) ∏ i, v(x_i) ^ s_i`, which may depend on the exponent `s`.
 * `AbsoluteValue.apply_aeval_le`: `v(P(x)) ≤ ℓ(P) ∏ i, max(v(x_i), 1) ^ L i`.
 * `IsNonarchimedean.apply_aeval_le`: `v(P(x)) ≤ ∏ i, max(v(x_i), 1) ^ L i` for nonarchimedean `v`.
+* `IsNonarchimedean.eval_mvPolynomial_le_iSup_coeff_mul_pow`: over a commutative semiring,
+  the coefficient supremum times the degree power of the indexed supremum of the coordinate
+  absolute values bounds homogeneous evaluation. The coordinate supremum is a maximum for a
+  nonempty finite coordinate type. This extends Mathlib's field-level
+  `IsNonarchimedean.eval_mvPolynomial_le`, using `IsNonarchimedean.apply_sum_le_sup`.
+* `IsNonarchimedean.eval_mvPolynomial_le_pow_of_coeff_le_one`: for integral coefficients the
+  coefficient supremum can be replaced by one.
 
 ## References
 
 * E. Bombieri and W. Gubler, *Heights in Diophantine Geometry*, Cambridge University Press
   (2006), §1.6.
+* M. Baker and R. Rumely, *Equidistribution of small points, rational dynamics, and potential
+  theory*, Remark 3.3 (homogeneous evaluation).
 -/
 
 public section
@@ -73,12 +88,15 @@ variable [Fintype ι]
 
 namespace AbsoluteValue
 
-variable {R : Type*} [CommRing R] [Nontrivial R]
+variable {R : Type*} [CommRing R]
 
 /-- A monomial `∏ i, x_i ^ s_i` with exponents `s_i ≤ L i` has absolute value at most
 `∏ i, max(v(x_i), 1) ^ L i`. -/
 theorem apply_prod_pow_le (v : AbsoluteValue R ℝ) {s L : ι → ℕ} (hs : ∀ i, s i ≤ L i)
     (x : ι → R) : v (∏ i, x i ^ s i) ≤ ∏ i, max (v (x i)) 1 ^ L i := by
+  rcases subsingleton_or_nontrivial R with _ | _
+  · rw [Subsingleton.elim (∏ i, x i ^ s i) 0, map_zero]
+    positivity
   rw [map_prod]
   refine prod_le_prod₀ (fun i _ ↦ by positivity) fun i _ ↦ ?_
   rw [v.map_pow]
@@ -88,9 +106,13 @@ theorem apply_prod_pow_le (v : AbsoluteValue R ℝ) {s L : ι → ℕ} (hs : ∀
 /-- A term `c_s ∏ i, x_i ^ s_i` of the value at `x` of an integer polynomial `P` with partial
 degrees `degreeOf i P ≤ L i` has absolute value at most `v(c_s) ∏ i, max(v(x_i), 1) ^ L i`. -/
 theorem apply_coeff_mul_prod_pow_le (v : AbsoluteValue R ℝ) {P : MvPolynomial ι ℤ} {L : ι → ℕ}
-    (hL : ∀ i, P.degreeOf i ≤ L i) (x : ι → R) {s : ι →₀ ℕ} (hs : s ∈ P.support) :
+    (hL : ∀ i, P.degreeOf i ≤ L i) (x : ι → R) {s : ι →₀ ℕ} :
     v (algebraMap ℤ R (P.coeff s) * ∏ i, x i ^ s i) ≤
       v (P.coeff s : R) * ∏ i, max (v (x i)) 1 ^ L i := by
+  by_cases hs : s ∈ P.support
+  swap
+  · rw [notMem_support_iff.1 hs]
+    simp
   rw [v.map_mul, algebraMap_int_eq, eq_intCast]
   exact mul_le_mul_of_nonneg_left
     (v.apply_prod_pow_le (fun i ↦ (monomial_le_degreeOf i hs).trans (hL i)) x) (v.nonneg _)
@@ -102,11 +124,11 @@ theorem apply_aeval_le (v : AbsoluteValue R ℝ) {P : MvPolynomial ι ℤ} {L : 
     (hL : ∀ i, P.degreeOf i ≤ L i) (x : ι → R) :
     v (aeval x P) ≤ (∑ s ∈ P.support, |(P.coeff s : ℝ)|) * ∏ i, max (v (x i)) 1 ^ L i := by
   rw [aeval_def, eval₂_eq', sum_mul]
-  refine (v.sum_le _ _).trans <| sum_le_sum fun s hs ↦ ?_
+  refine (v.sum_le _ _).trans <| sum_le_sum fun s _ ↦ ?_
   have hc : v (P.coeff s : R) ≤ |(P.coeff s : ℝ)| := by
     rw [← v.apply_natAbs_eq]
     exact (v.apply_nat_le_self _).trans_eq (by rw [Nat.cast_natAbs, Int.cast_abs])
-  exact (v.apply_coeff_mul_prod_pow_le hL x hs).trans
+  exact (v.apply_coeff_mul_prod_pow_le hL x).trans
     (mul_le_mul_of_nonneg_right hc (by positivity))
 
 /-- **The trivial bound for the value of a polynomial.** If `P` has partial degrees
@@ -123,11 +145,35 @@ theorem apply_eval_le (v : AbsoluteValue R ℝ) {P : MvPolynomial ι R} {L : ι 
   rw [v.map_mul]
   exact mul_le_mul (hB s) (v.apply_prod_pow_le (hle s hs) x) (v.nonneg _) hB0
 
+/-- **The termwise bound for the value of a polynomial.** If every term of `P` satisfies
+`v(c_s) ∏ i, v(x_i) ^ s_i ≤ M`, then `v(P(x)) ≤ #P.support · M`. Unlike
+`AbsoluteValue.apply_eval_le`, the bound on a term may depend on its exponent `s`. -/
+theorem apply_eval_le_card_support_mul (v : AbsoluteValue R ℝ) {P : MvPolynomial ι R}
+    {x : ι → R} {M : ℝ} (hM : ∀ s ∈ P.support, v (P.coeff s) * ∏ i, v (x i) ^ s i ≤ M) :
+    v (eval x P) ≤ #P.support * M := by
+  rcases subsingleton_or_nontrivial R with _ | _
+  · simp [Subsingleton.elim P 0]
+  rw [eval_eq', ← nsmul_eq_mul]
+  refine (v.sum_le _ _).trans (sum_le_card_nsmul _ _ _ fun s hs ↦ ?_)
+  simpa only [v.map_mul, map_prod, v.map_pow] using hM s hs
+
 end AbsoluteValue
 
 namespace IsNonarchimedean
 
-variable {R : Type*} [CommRing R] [Nontrivial R]
+variable {R : Type*} [CommRing R]
+
+/-- **The termwise bound at a nonarchimedean absolute value.** If every term of `P` satisfies
+`v(c_s) ∏ i, v(x_i) ^ s_i ≤ M` with `0 ≤ M`, then `v(P(x)) ≤ M`. -/
+theorem apply_eval_le_of_forall_mem_support {v : AbsoluteValue R ℝ} (hv : IsNonarchimedean v)
+    {P : MvPolynomial ι R} {x : ι → R} {M : ℝ} (hM₀ : 0 ≤ M)
+    (hM : ∀ s ∈ P.support, v (P.coeff s) * ∏ i, v (x i) ^ s i ≤ M) : v (eval x P) ≤ M := by
+  rcases P.support.eq_empty_or_nonempty with hP | hP
+  · rwa [support_eq_empty.mp hP, map_zero, v.map_zero]
+  have : Nontrivial R := let ⟨s, hs⟩ := hP; nontrivial_of_ne _ _ (mem_support_iff.mp hs)
+  rw [eval_eq']
+  refine (hv.apply_sum_le_sup hP).trans <| sup'_le _ _ fun s hs ↦ ?_
+  simpa only [v.map_mul, map_prod, v.map_pow] using hM s hs
 
 /-- **The trivial bound at a nonarchimedean absolute value.** If `P` has partial degrees
 `degreeOf i P ≤ L i` and coefficients of absolute value at most `B`, then
@@ -136,14 +182,11 @@ theorem apply_eval_le {v : AbsoluteValue R ℝ} (hv : IsNonarchimedean v) {P : M
     {L : ι → ℕ} (hL : ∀ i, P.degreeOf i ≤ L i) {B : ℝ} (hB : ∀ s, v (P.coeff s) ≤ B)
     (x : ι → R) : v (eval x P) ≤ B * ∏ i, max (v (x i)) 1 ^ L i := by
   have hB0 : 0 ≤ B := (v.nonneg _).trans (hB 0)
-  rcases P.support.eq_empty_or_nonempty with hP | hP
-  · rw [support_eq_empty.mp hP, map_zero, v.map_zero]
-    positivity
-  rw [eval_eq']
-  refine (hv.apply_sum_le_sup hP).trans <| sup'_le _ _ fun s hs ↦ ?_
-  rw [v.map_mul]
-  exact mul_le_mul (hB s) (v.apply_prod_pow_le (fun i ↦ (monomial_le_degreeOf i hs).trans (hL i))
-    x) (v.nonneg _) hB0
+  refine hv.apply_eval_le_of_forall_mem_support (by positivity) fun s hs ↦ mul_le_mul (hB s) ?_
+    (by positivity) hB0
+  have : Nontrivial R := nontrivial_of_ne _ _ (mem_support_iff.mp hs)
+  simpa only [map_prod, v.map_pow] using
+    v.apply_prod_pow_le (fun i ↦ (monomial_le_degreeOf i hs).trans (hL i)) x
 
 /-- At a nonarchimedean absolute value the value of an integer polynomial `P` with partial
 degrees `degreeOf i P ≤ L i` at a point `x` has absolute value at most
@@ -155,6 +198,48 @@ theorem apply_aeval_le {v : AbsoluteValue R ℝ} (hv : IsNonarchimedean v)
   refine (hv.apply_eval_le (fun i ↦ (degreeOf_map_le _ P i).trans (hL i)) (fun s ↦ ?_) x).trans_eq
     (one_mul _)
   rw [coeff_map, algebraMap_int_eq, eq_intCast]
+  rcases subsingleton_or_nontrivial R with _ | _
+  · rw [Subsingleton.elim (Int.cast (P.coeff s) : R) 0, map_zero]
+    exact zero_le_one
   exact hv.apply_intCast_le_one (by simp) v.map_one v.map_neg
 
 end IsNonarchimedean
+
+/-- The nonarchimedean absolute value of a homogeneous polynomial evaluated at `x` is at most
+the coefficient supremum times the degree power of the indexed supremum of the coordinate
+absolute values. The latter is a maximum for nonempty finite coordinate types. This extends
+`IsNonarchimedean.eval_mvPolynomial_le` to coefficient semirings. -/
+theorem IsNonarchimedean.eval_mvPolynomial_le_iSup_coeff_mul_pow {K ι : Type*}
+    [CommSemiring K] [Finite ι] {v : AbsoluteValue K ℝ} (hv : IsNonarchimedean v)
+    {P : MvPolynomial ι K} {d : ℕ} (hP : P.IsHomogeneous d) (x : ι → K) :
+    v (P.eval x) ≤ (⨆ s : P.support, v (P.coeff s)) * (⨆ i, v (x i)) ^ d := by
+  have hx := Real.iSup_nonneg_of_nonnegHomClass v x
+  have hc := Real.iSup_nonneg_of_nonnegHomClass v (fun s : P.support ↦ P.coeff s)
+  rcases P.support.eq_empty_or_nonempty with hs | hs
+  · have hzero : P.eval x = 0 := by rw [support_eq_empty.mp hs, map_zero]
+    rw [hzero, v.map_zero]
+    exact mul_nonneg hc (pow_nonneg hx _)
+  have : Nontrivial K := by
+    obtain ⟨s, hs'⟩ := hs
+    exact nontrivial_of_ne _ _ (mem_support_iff.mp hs')
+  rw [eval_eq]
+  refine (hv.apply_sum_le_sup hs).trans (Finset.sup'_le hs _ fun t ht ↦ ?_)
+  simp only [map_mul, map_prod, map_pow]
+  rw [hP.degree_eq_sum_deg_support ht, ← Finset.prod_pow_eq_pow_sum]
+  gcongr with i
+  · exact Finite.le_ciSup (fun s : P.support ↦ v (P.coeff s)) ⟨t, ht⟩
+  · exact Finite.le_ciSup (fun j ↦ v (x j)) i
+
+/-- At a nonarchimedean absolute value, a homogeneous polynomial with integral coefficients
+has absolute value at most the degree power of the indexed supremum of the coordinate absolute
+values. The supremum is a maximum when the finite coordinate type is nonempty. -/
+theorem IsNonarchimedean.eval_mvPolynomial_le_pow_of_coeff_le_one {K ι : Type*}
+    [CommSemiring K] [Finite ι] {v : AbsoluteValue K ℝ} (hv : IsNonarchimedean v)
+    {P : MvPolynomial ι K} {d : ℕ} (hP : P.IsHomogeneous d)
+    (hc : ∀ s, v (P.coeff s) ≤ 1) (x : ι → K) :
+    v (P.eval x) ≤ (⨆ i, v (x i)) ^ d := by
+  have hcoeff : (⨆ s : P.support, v (P.coeff s)) ≤ 1 :=
+    Real.iSup_le (fun s ↦ hc s) zero_le_one
+  exact (hv.eval_mvPolynomial_le_iSup_coeff_mul_pow hP x).trans
+    ((mul_le_mul_of_nonneg_right hcoeff
+      (pow_nonneg (Real.iSup_nonneg_of_nonnegHomClass v x) _)).trans_eq (one_mul _))

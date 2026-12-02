@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 public import TauCeti.MeasureTheory.Function.AreaFormula.Curve
 import Mathlib.MeasureTheory.Integral.CircleIntegral
 import TauCeti.Geometry.Euclidean.Volume.Sphere
+import TauCeti.Topology.Circle.Metric
 import TauCeti.Topology.EMetricSpace.CurveLength
 
 /-!
@@ -35,6 +36,13 @@ case of the measure `n ω_n r ^ (n - 1)` of spheres.
   `μHE[1] (sphere c |R|)`.
 * `TauCeti.eVariationOn_circleMap_Icc_zero_four_pi`: the double traversal has length
   `2 * μHE[1] (sphere c |R|)`.
+* `TauCeti.smul_map_volume_restrict_circleMap`: `|R|` times the image of Lebesgue measure on
+  `[a, a + 2π]` under `circleMap c R` is `μHE[1]` restricted to `sphere c |R|`.
+* `TauCeti.euclideanHausdorffMeasure_sphere_inter_eq_volume_preimage_circleMap`: the length of a
+  measurable part of the circle `sphere c |R|` is `|R|` times the measure of its parameters on a
+  full turn.
+* `Complex.euclideanHausdorffMeasure_sphere_inter_ball`: for `0 < r ≤ 2ρ`, the arc of the circle
+  `sphere c ρ` within distance `r` of a point on it has length `4ρ arcsin (r / (2ρ))`.
 -/
 
 public section
@@ -83,11 +91,13 @@ private theorem hausdorffMeasure_sphere_zero (c : ℂ) : μHE[1] (sphere c |(0 :
   have := Measure.nullSingletonClass_hausdorff ℂ (show (0 : ℝ) < 1 by norm_num)
   exact measure_singleton c
 
-/-- **The circumference of a circle.** A circle of radius `r ≥ 0` in `ℂ` has one-dimensional
-Hausdorff measure `2 π r`. -/
-theorem _root_.Complex.euclideanHausdorffMeasure_sphere (c : ℂ) {r : ℝ} (hr : 0 ≤ r) :
+/-- **The circumference of a circle.** A circle of radius `r` in `ℂ` has one-dimensional
+Hausdorff measure `2 π r`; for negative `r` both sides vanish. -/
+theorem _root_.Complex.euclideanHausdorffMeasure_sphere (c : ℂ) {r : ℝ} :
     μHE[1] (sphere c r) = ENNReal.ofReal (2 * π * r) := by
-  rcases hr.eq_or_lt with rfl | hr
+  rcases lt_trichotomy r 0 with hr | rfl | hr
+  · rw [sphere_eq_empty_of_neg hr, measure_empty,
+      ENNReal.ofReal_of_nonpos (by nlinarith [pi_pos])]
   · simpa using hausdorffMeasure_sphere_zero c
   have h := TauCeti.euclideanHausdorffMeasure_sphere c hr
   rw [Complex.finrank_real_complex] at h
@@ -99,10 +109,10 @@ theorem _root_.Complex.euclideanHausdorffMeasure_sphere (c : ℂ) {r : ℝ} (hr 
 `sphere c r` has length `2 π r`. In particular such a parametrization is rectifiable. -/
 theorem _root_.ContinuousOn.eVariationOn_eq_of_image_eq_sphere {γ : ℝ → ℂ} {a b : ℝ} {c : ℂ}
     {r : ℝ} (hcont : ContinuousOn γ (Icc a b)) (hinj : InjOn γ (Ioo a b))
-    (himage : γ '' Icc a b = sphere c r) (hr : 0 ≤ r) :
+    (himage : γ '' Icc a b = sphere c r) :
     eVariationOn γ (Icc a b) = ENNReal.ofReal (2 * π * r) := by
   rw [hcont.eVariationOn_eq_euclideanHausdorffMeasure_image hinj, himage,
-    _root_.Complex.euclideanHausdorffMeasure_sphere c hr]
+    _root_.Complex.euclideanHausdorffMeasure_sphere c]
 
 /-- The parametrization of a circle of radius zero is constant, so it has zero variation. -/
 private theorem eVariationOn_circleMap_zero (c : ℂ) (s : Set ℝ) :
@@ -149,5 +159,51 @@ theorem eVariationOn_circleMap_Icc_zero_four_pi (c : ℂ) (R : ℝ) :
         eq_empty_of_forall_notMem fun t ht ↦ hys (ht.2 ▸ circleMap_mem_sphere' c R t)
       simp [hempty]
   rw [lintegral_congr_ae hmult, lintegral_indicator_const isClosed_sphere.measurableSet]
+
+/-- **Arc length on a circle.** The parametrization `circleMap c R` has speed `|R|`, so `|R|`
+times the image of Lebesgue measure on a full turn `[a, a + 2π]` under it is the one-dimensional
+Hausdorff measure on the circle `sphere c |R|`. For `R = 0` both sides vanish. -/
+theorem smul_map_volume_restrict_circleMap (c : ℂ) (R a : ℝ) :
+    ENNReal.ofReal |R| • (volume.restrict (Icc a (a + 2 * π))).map (circleMap c R) =
+      μHE[1].restrict (sphere c |R|) := by
+  rcases eq_or_ne R 0 with rfl | hR
+  · rw [abs_zero, ENNReal.ofReal_zero, zero_smul, eq_comm, Measure.restrict_eq_zero]
+    simpa using hausdorffMeasure_sphere_zero c
+  have himage : circleMap c R '' Icc a (a + 2 * π) = sphere c |R| := by
+    rw [(periodic_circleMap c R).image_Icc two_pi_pos a, range_circleMap]
+  have h := LipschitzOnWith.map_withDensity_enorm_deriv_eq_euclideanHausdorffMeasure_restrict
+    ((lipschitzWith_circleMap c R).lipschitzOnWith (s := Icc a (a + 2 * π)))
+    ((injOn_circleMap_of_abs_sub_le' hR (by simp)).mono Ioo_subset_Ico_self)
+  have hd : (fun t ↦ ‖deriv (circleMap c R) t‖ₑ) = fun _ ↦ ENNReal.ofReal |R| :=
+    funext fun t ↦ by simp [deriv_circleMap, ← ofReal_norm]
+  rwa [hd, withDensity_const, Measure.map_smul, himage] at h
+  exact (continuous_circleMap c R).aemeasurable
+
+/-- The length of a measurable part `sphere c |R| ∩ T` of a circle is `|R|` times the Lebesgue
+measure of its parameters on a full turn `[a, a + 2π]`. -/
+theorem euclideanHausdorffMeasure_sphere_inter_eq_volume_preimage_circleMap (c : ℂ) (R a : ℝ)
+    {T : Set ℂ} (hT : MeasurableSet T) :
+    μHE[1] (sphere c |R| ∩ T) =
+      ENNReal.ofReal |R| * volume (Icc a (a + 2 * π) ∩ circleMap c R ⁻¹' T) := by
+  rw [inter_comm, ← Measure.restrict_apply hT, ← smul_map_volume_restrict_circleMap c R a,
+    smul_apply, Measure.map_apply (continuous_circleMap c R).measurable hT,
+    Measure.restrict_apply (hT.preimage (continuous_circleMap c R).measurable), smul_eq_mul,
+    inter_comm]
+
+/-- **The length of a short arc.** For `0 < r ≤ 2ρ`, the arc of the circle `sphere c ρ` within
+distance `r` of a point `x` on it has length `4ρ arcsin (r / (2ρ))`. -/
+theorem _root_.Complex.euclideanHausdorffMeasure_sphere_inter_ball (c : ℂ) {ρ r : ℝ} (hρ : 0 < ρ)
+    (hr : 0 < r) (hr2 : r ≤ 2 * ρ) {x : ℂ} (hx : x ∈ sphere c ρ) :
+    μHE[1] (sphere c ρ ∩ ball x r) = ENNReal.ofReal (4 * ρ * arcsin (r / (2 * ρ))) := by
+  obtain ⟨φ, rfl⟩ : ∃ φ, circleMap c ρ φ = x := by
+    rw [← mem_range, range_circleMap, abs_of_pos hρ]
+    exact hx
+  have h := euclideanHausdorffMeasure_sphere_inter_eq_volume_preimage_circleMap c ρ (φ - π)
+    (measurableSet_ball (x := circleMap c ρ φ) (ε := r))
+  rw [abs_of_pos hρ, show φ - π + 2 * π = φ + π by ring] at h
+  rw [h, inter_comm, preimage_circleMap_ball_inter_Icc c hρ hr hr2, Real.volume_Ioo,
+    ← ENNReal.ofReal_mul hρ.le]
+  congr 1
+  ring
 
 end TauCeti

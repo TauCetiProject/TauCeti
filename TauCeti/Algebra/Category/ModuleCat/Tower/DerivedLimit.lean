@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Tower.Product
+public import TauCeti.Algebra.Homology.DerivedCategory.MappingCone
 public import TauCeti.Algebra.Homology.HomotopyCategory.MappingCocone.Basic
 
 /-!
@@ -33,7 +34,11 @@ The homotopy limit is the mapping cocone functor of the natural transformation `
 (`NatTrans.mappingCoconeFunctor`), so it commutes with the shifts of complexes, and its projection
 `holim K → ∏ₙ Kₙ` is compatible with these isomorphisms. Through the localization this equips
 `Rlim` with `Functor.CommShift ℤ`, that is with coherent isomorphisms `Rlim (K⟦a⟧) ≅ (Rlim K)⟦a⟧`,
-compatible with the identification of `Rlim` with the homotopy limit.
+compatible with the identification of `Rlim` with the homotopy limit. The homotopy limit sends
+the mapping cone triangle of a morphism of complexes of towers to the mapping cone triangle of its
+image (`NatTrans.mappingCoconeFunctorMapTriangleIso`), so `Rlim` is a triangulated functor: it
+sends distinguished triangles of towers, with their connecting morphisms, to distinguished
+triangles of `D(R)`.
 
 The key input is that products of modules are exact: the product functor `A ↦ ∏ₙ Aₙ` on towers
 (`TauCeti.ModuleTower.productFunctor`) preserves homology, hence quasi-isomorphisms of complexes,
@@ -57,7 +62,8 @@ with localization.
   derived category (`TauCeti.ModuleTower.homotopyLimitTriangle_distinguished`).
 * `TauCeti.ModuleTower.derivedLimit`: the derived limit functor `Rlim`, with
   `TauCeti.ModuleTower.derivedLimitFactors : Q ⋙ Rlim ≅ holim ⋙ Q`, and its commutation with
-  the shifts, as a `Functor.CommShift ℤ` instance compatible with `derivedLimitFactors`.
+  the shifts, as a `Functor.CommShift ℤ` instance compatible with `derivedLimitFactors`, which
+  makes it a triangulated functor (`Functor.IsTriangulated`).
 * `TauCeti.ModuleTower.derivedLimitπ`: the projections `Rlim K → Kₙ`, compatible with the
   transitions (`TauCeti.ModuleTower.derivedLimitπ_comp_transition`).
 * `TauCeti.ModuleTower.homotopyLimitLift`: the natural comparison map `lim K → holim K`, whose
@@ -191,19 +197,8 @@ theorem Q_map_homotopyLimitFst_comp_Q_map_complexShift
 /-- The homotopy limit sends quasi-isomorphisms of complexes of towers to quasi-isomorphisms. -/
 instance quasiIso_homotopyLimitFunctor_map {K L : CochainComplex (ModuleTower.{v} R) ℤ}
     (f : K ⟶ L) [QuasiIso f] : QuasiIso ((homotopyLimitFunctor R).map f) := by
-  let _ := HasDerivedCategory.standard (ModuleCat.{v} R)
-  have comm := ((complexShift R).naturality f).symm
-  -- The cone map is the third component of a morphism of distinguished mapping cone triangles
-  -- whose first two components are quasi-isomorphisms.
-  have : QuasiIso (mappingCone.map _ _ _ _ comm) := by
-    rw [← DerivedCategory.isIso_Q_map_iff_quasiIso]
-    exact Pretriangulated.isIso₃_of_isIso₁₂
-      (DerivedCategory.Q.mapTriangle.map (mappingCone.triangleMap _ _ _ _ comm))
-      (DerivedCategory.mappingCone_triangle_distinguished _)
-      (DerivedCategory.mappingCone_triangle_distinguished _)
-      (inferInstanceAs (IsIso (DerivedCategory.Q.map ((productComplexFunctor R).map f))))
-      (inferInstanceAs (IsIso (DerivedCategory.Q.map ((productComplexFunctor R).map f))))
-  exact (quasiIso_shift_iff _ (-1)).2 this
+  rw [homotopyLimitFunctor_map]
+  exact (quasiIso_shift_iff _ (-1)).2 inferInstance
 
 variable (R)
 
@@ -337,6 +332,23 @@ instance : NatTrans.CommShift (derivedLimitFactors R).hom ℤ :=
   inferInstanceAs (NatTrans.CommShift (Localization.Lifting.iso DerivedCategory.Q
     (HomologicalComplex.quasiIso (ModuleTower.{v} R) (ComplexShape.up ℤ))
     (homotopyLimitFunctor R ⋙ DerivedCategory.Q) (derivedLimit R)).hom ℤ)
+
+/-- The derived limit is a triangulated functor: it sends distinguished triangles of the derived
+category of towers to distinguished triangles of `D(R)`, retaining their connecting morphisms
+through its commutation with the shifts. This rests on the homotopy limit sending the mapping
+cone triangle of a morphism of complexes of towers to the mapping cone triangle of its image
+(`NatTrans.mappingCoconeFunctorMapTriangleIso`). -/
+instance : (derivedLimit R).IsTriangulated where
+  map_distinguished T hT := by
+    obtain ⟨K, L, φ, ⟨e⟩⟩ := (DerivedCategory.mem_distTriang_iff T).1 hT
+    exact Pretriangulated.isomorphic_distinguished _
+      (DerivedCategory.mappingCone_triangle_distinguished ((homotopyLimitFunctor R).map φ)) _
+      ((derivedLimit R).mapTriangle.mapIso e ≪≫
+        (Functor.mapTriangleCompIso DerivedCategory.Q (derivedLimit R)).symm.app _ ≪≫
+        (Functor.mapTriangleIso (derivedLimitFactors R)).app _ ≪≫
+        (Functor.mapTriangleCompIso (homotopyLimitFunctor R) DerivedCategory.Q).app _ ≪≫
+        DerivedCategory.Q.mapTriangle.mapIso
+          (NatTrans.mappingCoconeFunctorMapTriangleIso (shiftNatTrans R) φ))
 
 end Derived
 

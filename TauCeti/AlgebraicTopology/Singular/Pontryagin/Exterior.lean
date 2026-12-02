@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Singular.ModuleChains.Basic
 public import TauCeti.AlgebraicTopology.Singular.Pontryagin.Basic
 public import TauCeti.AlgebraicTopology.Singular.Reduced
 public import TauCeti.LinearAlgebra.ExteriorPower.Basic
+public import Mathlib.LinearAlgebra.Trace
 
 /-!
 # Exterior powers of the first homology of a commutative topological monoid
@@ -57,6 +58,9 @@ isomorphisms in every degree, the description of the homology of a torus as an e
 * `TopCat.surjective_pontryaginExteriorPower_of_comp_eq_id`,
   `TopCat.map_mem_range_pontryaginExteriorPower`: surjectivity of the exterior power map passes to
   retracts, and the image of a morphism of monoid objects lies in its range.
+* `TopCat.trace_singularHomologyFunctor_map_eq_trace_exteriorPower_map`: where the exterior power
+  map is bijective, an endomorphism acts on `Hₙ` with the trace of the exterior power of its action
+  on `H₁`.
 * `TopCat.bijective_pontryaginExteriorPower_of_isIso`: bijectivity of the exterior power map is
   invariant under isomorphisms of commutative monoid objects.
 * `TopCat.pontryaginMul_mem_range_pontryaginExteriorPower`: the range of the exterior power map is
@@ -137,7 +141,7 @@ private lemma pontryaginChainMap_simplex (σ τ : (toSSet.obj G) _⦋1⦌) :
           (simplexMul G ((toSSet.obj G).σ 0 σ) ((toSSet.obj G).σ 1 τ))) := by
     simp only [HomologicalComplex.comp_f,
       ιChainComplex_tensorHom_ιChainComplex_shuffle_f_one_one_assoc, Preadditive.sub_comp,
-      TauCeti.SSet.ιChainComplex_chainComplexFunctor_map_app_f_assoc, SSet.ι_chainComplexMap_f,
+      SSet.ιChainComplex_chainComplexFunctor_map_app_f_assoc, SSet.ι_chainComplexMap_f,
       Preadditive.comp_sub]
   -- evaluate both sides at `1 ⊗ 1`, which the multiplication of `k` sends to `1`
   rw [← ModuleCat.MonoidalCategory.tensorHom_tmul, ← CategoryTheory.comp_apply, h]
@@ -230,13 +234,13 @@ variable (k G) in
 /-- The iterated Pontryagin product `a₀ · (a₁ · (⋯ · aₙ₋₁))` of `n` classes of degree one, a
 multilinear map `H₁(G; k)ⁿ → Hₙ(G; k)`; the empty product is the class of the identity point
 of `G`, and the product of a single class `a₀` is `a₀`. -/
-def pontryaginMultilinear (n : ℕ) : MultilinearMap k
+def pontryaginMultilinear (n : ℕ) : MultilinearMap (RingHom.id k)
     (fun _ : Fin n ↦ ((singularHomologyFunctor (ModuleCat.{u} k) 1).obj (𝟙_ _)).obj G)
     (((singularHomologyFunctor (ModuleCat.{u} k) n).obj (𝟙_ _)).obj G) :=
   match n with
-  | 0 => MultilinearMap.constOfIsEmpty k _
+  | 0 => MultilinearMap.constOfIsEmpty (RingHom.id k) _
       (TauCeti.singularHomology₀Section (𝟙_ (ModuleCat.{u} k)) (η[G] PUnit.unit) (1 : k))
-  | 1 => MultilinearMap.ofSubsingleton k _ _ 0 LinearMap.id
+  | 1 => MultilinearMap.ofSubsingleton (RingHom.id k) _ _ 0 LinearMap.id
   | n + 2 => LinearMap.uncurryLeft
       { toFun := fun x ↦
           (pontryaginMul k G 1 (n + 1) (n + 2) (by omega) x).compMultilinearMap
@@ -451,6 +455,23 @@ theorem bijective_pontryaginExteriorPower_of_isIso {G' : TopCat.{u}} [MonObj G']
     LinearMap.coe_comp]
   -- `f` induces an isomorphism on first homology, hence on its exterior powers
   exact h.comp (exteriorPower.map_bijective (hf 1))
+
+/-- **Traces on the homology of an exterior algebra.** If the exterior power map
+`⋀ⁿ H₁(G; k) → Hₙ(G; k)` of a commutative monoid object `G` is bijective, an endomorphism `f` of
+`G` acts on `Hₙ(G; k)` with the trace of the `n`-th exterior power of its action on `H₁(G; k)`. -/
+theorem trace_singularHomologyFunctor_map_eq_trace_exteriorPower_map (f : G ⟶ G) [IsMonHom f]
+    {n : ℕ} (h : Function.Bijective (pontryaginExteriorPower k G n)) :
+    LinearMap.trace k _ (((singularHomologyFunctor (ModuleCat.{u} k) n).obj (𝟙_ _)).map f).hom =
+      LinearMap.trace k _ (exteriorPower.map n
+        (((singularHomologyFunctor (ModuleCat.{u} k) 1).obj (𝟙_ _)).map f).hom) := by
+  let e := LinearEquiv.ofBijective _ h
+  -- by naturality, `f_*` on `Hₙ` is `⋀ⁿ f_*` conjugated by the exterior power map
+  have hf : (((singularHomologyFunctor (ModuleCat.{u} k) n).obj (𝟙_ _)).map f).hom =
+      e.conj (exteriorPower.map n
+        (((singularHomologyFunctor (ModuleCat.{u} k) 1).obj (𝟙_ _)).map f).hom) := by
+    rw [LinearEquiv.conj_apply, ← LinearEquiv.comp_toLinearMap_symm_eq]
+    exact pontryaginExteriorPower_naturality f n
+  rw [hf, LinearMap.trace_conj']
 
 /-- The image of a class under a morphism of commutative monoid objects whose source has a
 surjective exterior power map `⋀ⁿ H₁ → Hₙ` lies in the image of the exterior power map of the

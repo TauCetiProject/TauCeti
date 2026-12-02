@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.LocalField.UnitFiltration.Uniformizer
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
 import TauCeti.NumberTheory.LocalField.Norm.PrimeDegree
 import TauCeti.NumberTheory.LocalField.TamelyRamified.Basic
+import TauCeti.NumberTheory.LocalField.UnitFiltration.Graded
 import TauCeti.NumberTheory.LocalField.UnitFiltration.RamificationGroup
 
 /-!
@@ -83,7 +84,7 @@ the kernel and the cokernel of `normGradedMap K L t` both have order `ℓ`.
   prime degree, at a positive depth `t` with `G_t = Gal(L/K)` and for `σ ∉ G_{t+1}`, the graded
   norm is `y ↦ y ^ ℓ - c ^ (ℓ - 1) y`, where `c` is the coordinate of `σ π / π`.
 * `TauCeti.normGradedMap_at_break`: in prime degree `ℓ` with an upper break at a natural number
-  `t > 0`, the kernel and the cokernel of the graded norm at depth `t` both have order `ℓ`.
+  `t`, the kernel and the cokernel of the graded norm at depth `t` both have order `ℓ`.
 
 ## References
 
@@ -115,7 +116,7 @@ def normGradedMap (v : ℕ) :
   QuotientGroup.map _ _
     (((Algebra.normUnits K).comp (unitFiltration L (psiNat K L v)).subtype).codRestrict
       (unitFiltration K v) fun x ↦
-        map_normUnits_unitFiltration_psiNat_le K L v (Subgroup.mem_map_of_mem _ x.2))
+        map_normUnits_unitFiltration_psiNat_le K L v (Subgroup.mem_map_of_mem _ x.property))
     fun x hx ↦ by
       rw [Subgroup.mem_subgroupOf] at hx
       rw [Subgroup.mem_comap, Subgroup.mem_subgroupOf]
@@ -126,7 +127,7 @@ def normGradedMap (v : ℕ) :
 theorem normGradedMap_mk {v : ℕ} (x : unitFiltration L (psiNat K L v)) :
     normGradedMap K L v (QuotientGroup.mk x) =
       QuotientGroup.mk ⟨Algebra.normUnits K (x : Lˣ),
-        map_normUnits_unitFiltration_psiNat_le K L v (Subgroup.mem_map_of_mem _ x.2)⟩ := by
+        map_normUnits_unitFiltration_psiNat_le K L v (Subgroup.mem_map_of_mem _ x.property)⟩ := by
   rw [normGradedMap, QuotientGroup.map_mk, MonoidHom.codRestrict_apply]
   simp only [MonoidHom.comp_apply, Subgroup.coe_subtype]
 
@@ -158,7 +159,7 @@ private def unitFiltrationGradedCongr {i j : ℕ} (h : i = j) :
   exact MulEquiv.refl _
 
 private theorem unitFiltrationGradedCongr_mk {i j : ℕ} (h : i = j) (x : unitFiltration L i) :
-    unitFiltrationGradedCongr h (QuotientGroup.mk x) = QuotientGroup.mk ⟨x, h ▸ x.2⟩ := by
+    unitFiltrationGradedCongr h (QuotientGroup.mk x) = QuotientGroup.mk ⟨x, h ▸ x.property⟩ := by
   subst h
   rfl
 
@@ -279,13 +280,6 @@ theorem normGradedMap_zero_bijective_iff (h : IsTotallyRamified K L) :
 
 /-! ### The tame case -/
 
-/-- In a totally and tamely ramified Galois extension the degree divides `q - 1`. -/
-private theorem finrank_dvd_card_residueField_sub_one (h : IsTotallyRamified K L)
-    (ht : IsTamelyRamified K L) : finrank K L ∣ Nat.card 𝓀[K] - 1 := by
-  have hdvd := ht.ramificationIndex_dvd_card_residueField_sub_one
-  rwa [(isTotallyRamified_iff_ramificationIndex_eq_finrank K L).1 h, natCard_residueField K L,
-    h.inertiaDegree_eq_one, pow_one] at hdvd
-
 /-- **The tame break at zero.** For a totally and tamely ramified Galois extension `L/K` of
 nonarchimedean local fields, the kernel of the graded norm `normGradedMap K L 0` has order
 `[L : K]`, and its image has index `[L : K]`. In prime degree this is the regime `v = t = 0`, the
@@ -294,7 +288,7 @@ theorem normGradedMap_tame_break_zero (h : IsTotallyRamified K L) (ht : IsTamely
     Nat.card (normGradedMap K L 0).ker = finrank K L ∧
       (normGradedMap K L 0).range.index = finrank K L := by
   rw [natCard_ker_normGradedMap_zero h, index_range_normGradedMap_zero h,
-    Nat.gcd_eq_right (finrank_dvd_card_residueField_sub_one h ht), and_self]
+    Nat.gcd_eq_right (h.finrank_dvd_card_residueField_sub_one ht), and_self]
 
 /-! ### Before the break -/
 
@@ -351,7 +345,7 @@ theorem normGradedMap_bijective_of_lowerRamificationGroup_eq_top
     rw [MonoidHom.mem_ker, normGradedMap_mk, QuotientGroup.eq_one_iff,
       Subgroup.mem_subgroupOf] at hc
     rw [Subgroup.mem_bot, QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf]
-    have hx : (x : Lˣ) ∈ unitFiltration L (v + 1) := (congrArg (unitFiltration L) hψ).le x.2
+    have hx : (x : Lˣ) ∈ unitFiltration L (v + 1) := (congrArg (unitFiltration L) hψ).le x.property
     obtain ⟨u, hu, hux⟩ := mem_unitFiltration_iff_exists.1 hx
     obtain ⟨u', hu', hux'⟩ := mem_unitFiltration_iff_exists.1 hc
     have hu'N : (u' : 𝒪[K]) = Algebra.norm 𝒪[K] (u : 𝒪[L]) := by
@@ -541,16 +535,21 @@ theorem exists_unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_normGraded
           (Additive.ofMul (normGradedMap K L (t + 1) (QuotientGroup.mk x))) =
         residue 𝒪[K] b := by
   set y : unitFiltration K (t + 1) := ⟨Algebra.normUnits K (x : Lˣ),
-    map_normUnits_unitFiltration_psiNat_le K L (t + 1) (Subgroup.mem_map_of_mem _ x.2)⟩
+    map_normUnits_unitFiltration_psiNat_le K L (t + 1) (Subgroup.mem_map_of_mem _ x.property)⟩
   obtain ⟨b, hb⟩ : ∃ b : 𝒪[K], b * Algebra.norm 𝒪[K] π ^ (t + 1) =
-      (unitFiltrationDifference t y : 𝒪[K]) := by
+      (unitFiltrationToIntegerUnits (t + 1) y : 𝒪[K]) - 1 := by
     have hspan : 𝓂[K] ^ (t + 1) = Ideal.span {Algebra.norm 𝒪[K] π ^ (t + 1)} := by
       rw [(IsDiscreteValuationRing.irreducible_iff_uniformizer _).1 hπK, Ideal.span_singleton_pow]
-    exact Ideal.mem_span_singleton'.1 (hspan ▸ (unitFiltrationDifference t y).2)
+    have hyMem : (unitFiltrationToIntegerUnits (t + 1) y : 𝒪[K]) - 1 ∈ 𝓂[K] ^ (t + 1) := by
+      simpa using
+        TauCeti.IsLocalRing.mem_unitFiltration_iff.1
+          (unitFiltrationEquivInteger (t + 1) y).property
+    exact Ideal.mem_span_singleton'.1 (hspan ▸ hyMem)
   refine ⟨b, ?_, ?_⟩
   · apply Subtype.ext
     have hb' := congrArg (fun z : 𝒪[K] ↦ (z : K)) hb
-    simp only [coe_coe_unitFiltrationDifference, y, Algebra.coe_normUnits] at hb'
+    simp only [AddSubgroupClass.coe_sub, OneMemClass.coe_one, coe_unitFiltrationToIntegerUnits,
+      y, Algebra.coe_normUnits] at hb'
     have hx : ((1 + a * π ^ (t + 1) : 𝒪[L]) : L) = ((x : Lˣ) : L) := by
       rw [hxa]
       simp
@@ -571,7 +570,7 @@ nonarchimedean local fields of prime degree `ℓ` with `G_{t+1} = Gal(L/K)`, and
 `γ`, the coordinate of `σ π / π`. -/
 theorem algebraMap_unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_normGradedMap_mk
     (hℓ : (finrank K L).Prime) {t : ℕ} (hG : lowerRamificationGroup K L (t + 1) = ⊤)
-    {π : 𝒪[L]} (hπ : Irreducible π) (hπK : Irreducible (Algebra.norm 𝒪[K] π))
+    {π : 𝒪[L]} (hπK : Irreducible (Algebra.norm 𝒪[K] π))
     {σ : L ≃ₐ[K] L} (hσ : σ ∉ lowerRamificationGroup K L (t + 2)) {γ : 𝒪[L]}
     (hγ : σ • π - π = γ * π ^ (t + 2)) (x : unitFiltration L (psiNat K L (t + 1))) {a : 𝒪[L]}
     (hxa : ((x : Lˣ) : L) = 1 + a * π ^ (t + 1)) :
@@ -583,6 +582,8 @@ theorem algebraMap_unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_normGr
     exists_unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_normGradedMap_mk_eq_residue
       hπK x hxa
   rw [hb]
+  have hπ : Irreducible π :=
+    (irreducible_and_inertiaDegree_eq_one_of_norm π _ hπK (coe_norm_integerRing π).symm).1
   exact algebraMap_residue_eq_of_norm_one_add_mul_pow_eq hℓ (by omega : 0 < t + 1) hG hπ
     (by exact_mod_cast hσ) hγ hab
 
@@ -621,7 +622,7 @@ private theorem natCard_ker_normGradedMap_succ_eq (hℓ : (finrank K L).Prime) {
   induction g using QuotientGroup.induction_on with | H x => ?_
   -- Write `x = 1 + a π ^ (t + 1)`; its coordinate is the residue of `a`.
   obtain ⟨u, hu, hux⟩ :=
-    mem_unitFiltration_iff_exists.1 ((congrArg (unitFiltration L) hψ).le x.2)
+    mem_unitFiltration_iff_exists.1 ((congrArg (unitFiltration L) hψ).le x.property)
   rw [(IsDiscreteValuationRing.irreducible_iff_uniformizer _).1 hπ, Ideal.span_singleton_pow,
     Ideal.mem_span_singleton'] at hu
   obtain ⟨a, ha⟩ := hu
@@ -634,24 +635,53 @@ private theorem natCard_ker_normGradedMap_succ_eq (hℓ : (finrank K L).Prime) {
       unitFiltrationGradedCongr_mk, AddEquiv.toEquiv_eq_coe, AddEquiv.coe_toEquiv]
     refine unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_ofMul_mk_eq_residue t π hπ _ a
       (Subtype.ext ?_)
-    rw [coe_coe_unitFiltrationDifference, hxa]
+    rw [AddSubgroupClass.coe_sub, OneMemClass.coe_one, coe_unitFiltrationToIntegerUnits, hxa]
     push_cast
     ring
   rw [hE, MonoidHom.mem_ker,
-    ← algebraMap_unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_normGradedMap_mk hℓ hG hπ
+    ← algebraMap_unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_normGradedMap_mk hℓ hG
       hπK hσ hγ x hxa, map_eq_zero_iff _ (algebraMap 𝓀[K] 𝓀[L]).injective,
     EmbeddingLike.map_eq_zero_iff, ofMul_eq_zero]
 
-/-- **The graded norm at a positive break.** Let `L/K` be a Galois extension of nonarchimedean
+/-- If `L/K` is totally ramified, the graded norm at depth `t + 1` with `ψ(t + 1) = t + 1` has a
+kernel of the order of its cokernel, because both graded pieces have `q` elements. So a kernel
+of order `[L : K]` forces its range to have index `[L : K]`. -/
+private theorem index_range_normGradedMap_succ_eq_finrank (h : IsTotallyRamified K L) {s : ℕ}
+    (hψ : psiNat K L (s + 1) = s + 1)
+    (hcard_ker : Nat.card (normGradedMap K L (s + 1)).ker = finrank K L) :
+    (normGradedMap K L (s + 1)).range.index = finrank K L := by
+  -- Both graded pieces have `q` elements, so the cokernel has the order of the kernel.
+  have hT : Nat.card (UnitFiltrationGraded K (s + 1)) ≠ 0 := by
+    rw [natCard_unitFiltrationGraded_succ]
+    exact Nat.card_pos.ne'
+  have : Finite (UnitFiltrationGraded K (s + 1)) := Nat.finite_of_card_ne_zero hT
+  have hST : Nat.card (UnitFiltrationGraded L (psiNat K L (s + 1))) =
+      Nat.card (UnitFiltrationGraded K (s + 1)) := by
+    rw [hψ, natCard_unitFiltrationGraded_succ, natCard_unitFiltrationGraded_succ,
+      natCard_residueField K L, h.inertiaDegree_eq_one, pow_one]
+  have h₁ := Subgroup.card_ker_mul_card_range (normGradedMap K L (s + 1))
+  have h₂ := Subgroup.card_mul_index (normGradedMap K L (s + 1)).range
+  have hpos : 0 < Nat.card (normGradedMap K L (s + 1)).range := Nat.card_pos
+  rw [← hcard_ker]
+  nlinarith
+
+/-- **The graded norm at a break.** Let `L/K` be a Galois extension of nonarchimedean
 local fields of prime degree `ℓ` whose upper ramification filtration breaks at a natural number
-`t > 0`. Then the kernel of the graded norm `normGradedMap K L t` has order `ℓ`, and its image has
-index `ℓ`. This is the regime `v = t > 0`, in which `L/K` is totally ramified and `ℓ` is the
-residue characteristic. -/
-theorem normGradedMap_at_break (hℓ : (finrank K L).Prime) {t : ℕ} (ht0 : 0 < t)
+`t`. Then the kernel of the graded norm `normGradedMap K L t` has order `ℓ`, and its image has
+index `ℓ`. This is the regime `v = t`, in which `L/K` is totally ramified; for `t > 0`, `ℓ` is the
+residue characteristic, and for `t = 0` the extension is tame. -/
+theorem normGradedMap_at_break (hℓ : (finrank K L).Prime) {t : ℕ}
     (ht : UpperJump K L ⟨t, Nat.cast_mem_ramificationIndexDomain t⟩) :
     Nat.card (normGradedMap K L t).ker = finrank K L ∧
       (normGradedMap K L t).range.index = finrank K L := by
-  obtain ⟨s, rfl⟩ : ∃ s, t = s + 1 := ⟨t - 1, by omega⟩
+  rcases t with _ | s
+  · have htotal : IsTotallyRamified K L :=
+      (lowerRamificationGroup_zero_eq_top_iff K L).1
+        (by simpa using lowerRamificationGroup_natCast_eq_top_of_upperJump K L hℓ ht)
+    have htame : IsTamelyRamified K L :=
+      (lowerRamificationGroup_one_eq_bot_iff_isTamelyRamified K L).1
+        (by simpa using lowerRamificationGroup_natCast_add_one_eq_bot_of_upperJump K L hℓ ht)
+    exact normGradedMap_tame_break_zero htotal htame
   have hG : lowerRamificationGroup K L ((s + 1 : ℕ) : ℤ) = ⊤ :=
     lowerRamificationGroup_natCast_eq_top_of_upperJump K L hℓ ht
   have hGi (i : ℤ) (hi : i ≤ s + 1) : lowerRamificationGroup K L i = ⊤ :=
@@ -695,20 +725,6 @@ theorem normGradedMap_at_break (hℓ : (finrank K L).Prime) {t : ℕ} (ht0 : 0 <
       ring
     rw [Subfield.mem_bot_iff_pow_eq_self 𝓀[L] (finrank K L), Equiv.mulLeft₀_apply, hpow,
       mul_eq_zero, sub_eq_zero, or_iff_right (pow_ne_zero _ hc0)]
-  refine ⟨hcard_ker, ?_⟩
-  -- Both graded pieces have `q` elements, so the cokernel has the order of the kernel.
-  have hT : Nat.card (UnitFiltrationGraded K (s + 1)) ≠ 0 := by
-    rw [natCard_unitFiltrationGraded_succ]
-    exact Nat.card_pos.ne'
-  have : Finite (UnitFiltrationGraded K (s + 1)) := Nat.finite_of_card_ne_zero hT
-  have hST : Nat.card (UnitFiltrationGraded L (psiNat K L (s + 1))) =
-      Nat.card (UnitFiltrationGraded K (s + 1)) := by
-    rw [hψ, natCard_unitFiltrationGraded_succ, natCard_unitFiltrationGraded_succ,
-      natCard_residueField K L, h.inertiaDegree_eq_one, pow_one]
-  have h₁ := Subgroup.card_ker_mul_card_range (normGradedMap K L (s + 1))
-  have h₂ := Subgroup.card_mul_index (normGradedMap K L (s + 1)).range
-  have hpos : 0 < Nat.card (normGradedMap K L (s + 1)).range := Nat.card_pos
-  rw [← hcard_ker]
-  nlinarith
+  exact ⟨hcard_ker, index_range_normGradedMap_succ_eq_finrank h hψ hcard_ker⟩
 
 end TauCeti

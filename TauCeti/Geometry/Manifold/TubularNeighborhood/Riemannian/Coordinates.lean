@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.Different
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Section
 public import TauCeti.Topology.FiberBundle.Countable
+public import TauCeti.Topology.FiberBundle.LocallyCompact
 public import TauCeti.Topology.FiberBundle.Separation
 public import Mathlib.Geometry.Manifold.Metrizable
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
@@ -64,7 +65,7 @@ theorem isLocalDiffeomorphAt_normalExp_zeroSection
     haveI : IsManifold I 1 M := .of_le (n := m + 1) le_add_self
     letI := f.normalSpaceFiberBundle hn hdim
     IsLocalDiffeomorphAt (I.prod 𝓘(ℝ, P)) J m (f.normalExp (P := P) hn)
-      (zeroSection P (fun x ↦ f.NormalSpace x hn) x) := by
+      (zeroSection P (fun x ↦ f.isImmersion.NormalSpace x hn) x) := by
   have : IsManifold I 1 M := .of_le (n := m + 1) le_add_self
   have h2m : (1 : ℕ∞ω) + 1 ≤ m + 1 := by gcongr
   have : IsManifold I (1 + 1) M := .of_le (n := m + 1) h2m
@@ -93,8 +94,8 @@ theorem exists_partialDiffeomorph_normalExp_subset [SecondCountableTopology N] [
     haveI : IsManifold I 1 M := .of_le (n := m + 1) le_add_self
     letI := f.normalSpaceFiberBundle hn hdim
     ∃ Φ : PartialDiffeomorph (I.prod 𝓘(ℝ, P)) J
-        (TotalSpace P (fun x ↦ f.NormalSpace x hn)) N m,
-      (∀ x, zeroSection P (fun x ↦ f.NormalSpace x hn) x ∈ Φ.source) ∧
+        (TotalSpace P (fun x ↦ f.isImmersion.NormalSpace x hn)) N m,
+      (∀ x, zeroSection P (fun x ↦ f.isImmersion.NormalSpace x hn) x ∈ Φ.source) ∧
       Φ.source ⊆ f.normalExpDomain hn ∧ Φ.target ⊆ O ∧
       Φ.target = f.normalExp hn '' Φ.source ∧ ⇑Φ = f.normalExp hn := by
   have : IsManifold I 1 M := .of_le (n := m + 1) le_add_self
@@ -104,38 +105,96 @@ theorem exists_partialDiffeomorph_normalExp_subset [SecondCountableTopology N] [
   have : SecondCountableTopology M := f.isEmbedding.isInducing.secondCountableTopology
   have : LocallyCompactSpace G := J.locallyCompactSpace
   have : LocallyCompactSpace N := ChartedSpace.locallyCompactSpace G N
-  have : LocallyCompactSpace (ModelProd H P) := (I.prod 𝓘(ℝ, P)).locallyCompactSpace
-  have : LocallyCompactSpace (TotalSpace P (fun x ↦ f.NormalSpace x hn)) :=
-    ChartedSpace.locallyCompactSpace (ModelProd H P) _
+  have : LocallyCompactSpace H := I.locallyCompactSpace
+  have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
   have : MetrizableSpace N := Manifold.metrizableSpace J N
-  have : MetrizableSpace (TotalSpace P (fun x ↦ f.NormalSpace x hn)) :=
+  have : MetrizableSpace (TotalSpace P (fun x ↦ f.isImmersion.NormalSpace x hn)) :=
     Manifold.metrizableSpace (I.prod 𝓘(ℝ, P)) _
-  have : Nonempty (TotalSpace P (fun x ↦ f.NormalSpace x hn)) :=
-    Nonempty.map (zeroSection P (fun x ↦ f.NormalSpace x hn)) inferInstance
-  let A := f.normalExp (P := P) hn
-  let U := {p | IsLocalDiffeomorphAt (I.prod 𝓘(ℝ, P)) J m A p}
-  have hU : IsOpen U := isOpen_iff_mem_nhds.mpr fun _ hp => hp.eventually
-  let S := (U ∩ f.normalExpDomain (P := P) hn) ∩ A ⁻¹' O
-  have hS : IsOpen S :=
-    ContinuousOn.isOpen_inter_preimage
-      ((f.contMDiffOn_normalExp hn hm hdim).continuousOn.mono inter_subset_right)
-      (hU.inter (f.isOpen_normalExpDomain hn hdim)) hO
-  have hzero : range (zeroSection P (fun x ↦ f.NormalSpace x hn)) ⊆ S := by
-    rintro _ ⟨x, rfl⟩
-    exact ⟨⟨f.isLocalDiffeomorphAt_normalExp_zeroSection hn hm hm1 hdim x,
-      f.zeroSection_mem_normalExpDomain hn x⟩, by simpa [A] using hfO (mem_range_self x)⟩
-  have hlocal : IsLocalDiffeomorphOn (I.prod 𝓘(ℝ, P)) J m A S := fun p => p.property.1.1
-  have hcore : A ∘ zeroSection P (fun x ↦ f.NormalSpace x hn) = f :=
+  have : Nonempty (TotalSpace P (fun x ↦ f.isImmersion.NormalSpace x hn)) :=
+    Nonempty.map (zeroSection P (fun x ↦ f.isImmersion.NormalSpace x hn)) inferInstance
+  have hcore : f.normalExp (P := P) hn ∘ zeroSection P (fun x ↦ f.isImmersion.NormalSpace x hn) =
+      f :=
     funext (f.normalExp_zeroSection hn)
-  obtain ⟨Φ, hzeroΦ, hΦS, htarget, hΦ⟩ := hlocal.exists_partialDiffeomorph_near_section
-    hS hzero (_root_.Bundle.Trivialization.continuous_zeroSection ℝ)
-    (π P (fun x ↦ f.NormalSpace x hn))
-    (FiberBundle.continuous_proj _ _) (fun _ => rfl) (hcore ▸ f.isEmbedding.isInducing)
-  refine ⟨Φ, fun x => hzeroΦ (mem_range_self x), fun p hp => (hΦS hp).1.2, ?_,
-    htarget, hΦ⟩
-  rw [htarget]
-  rintro _ ⟨p, hp, rfl⟩
-  exact (hΦS hp).2
+  obtain ⟨Φ, hzeroΦ, hΦD, hΦO, htarget, hΦ⟩ :=
+    exists_partialDiffeomorph_near_section_of_isLocalDiffeomorphAt
+      (f.isLocalDiffeomorphAt_normalExp_zeroSection hn hm hm1 hdim)
+      (f.isOpen_normalExpDomain hn hdim) (range_subset_iff.2 (f.zeroSection_mem_normalExpDomain hn))
+      hO (by rwa [hcore]) (_root_.Bundle.Trivialization.continuous_zeroSection ℝ)
+      (π P (fun x ↦ f.isImmersion.NormalSpace x hn)) (FiberBundle.continuous_proj _ _)
+      (fun _ => rfl) (by rw [hcore]; exact f.isEmbedding.isInducing)
+  exact ⟨Φ, fun x => hzeroΦ (mem_range_self x), hΦD, hΦO, htarget, hΦ⟩
+
+omit [ENat.LEInfty m] [IsManifold I (m + 1) M] [I.Boundaryless] in
+/-- The radial compression step of the Riemannian tubular neighbourhood theorem: a partial
+diffeomorphism extending the normal exponential on a neighbourhood of the zero section, with
+target in `O`, is precomposed with a fibrewise radial compression to give a diffeomorphism
+of the whole normal bundle onto an open subset of `O`. -/
+private theorem exists_diffeomorph_normalBundle_of_partialDiffeomorph
+    [IsManifold I ∞ M] [T2Space M]
+    [SecondCountableTopology M] [LocallyCompactSpace M]
+    (f : SmoothEmbedding I J ∞ M N)
+    (hdim : Module.finrank ℝ P = Module.finrank ℝ V - Module.finrank ℝ E) {O : Set N} :
+    let hn : (∞ : ℕ∞ω) ≠ 0 := by simp
+    letI := f.normalSpaceFiberBundle hn hdim
+    ∀ Ψ : PartialDiffeomorph (I.prod 𝓘(ℝ, P)) J
+        (TotalSpace P (fun x ↦ f.isImmersion.NormalSpace x hn)) N ∞,
+      (∀ x, zeroSection P (fun x ↦ f.isImmersion.NormalSpace x hn) x ∈ Ψ.source) → Ψ.target ⊆ O →
+      ⇑Ψ = f.normalExp hn →
+      ∃ W : TopologicalSpace.Opens N, (W : Set N) ⊆ O ∧
+        ∃ Φ : TotalSpace P (fun x ↦ f.isImmersion.NormalSpace x hn) ≃ₘ^∞⟮I.prod 𝓘(ℝ, P), J⟯ W,
+          ∀ x, (Φ (zeroSection P (fun x ↦ f.isImmersion.NormalSpace x hn) x) : N) = f x := by
+  intro hn
+  let := f.normalSpaceFiberBundle hn hdim
+  intro Ψ hzero htarget hΨ
+  have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
+  have : IsManifold J (∞ + 1) N := by simpa using (inferInstance : IsManifold J ∞ N)
+  let := f.normalSpaceVectorBundle hn hdim
+  let := f.normalSpaceContMDiffVectorBundle (m := ∞) hn (by simp) hdim
+  -- A smooth auxiliary metric provides fibrewise radial compression, without changing
+  -- the quotient topology or the complementary-coordinate atlas of the normal bundle.
+  obtain ⟨g⟩ := nonempty_contMDiffRiemannianMetric (IB := I) (n := ⊤) (F := P)
+    (E := fun x ↦ f.isImmersion.NormalSpace x hn)
+  -- Name the family so instance search can infer it before selecting a particular fibre.
+  let ν : M → Type _ := fun x ↦ f.isImmersion.NormalSpace x hn
+  let : RiemannianBundle ν := ⟨g.toRiemannianMetric⟩
+  let : ∀ x, NormedAddCommGroup (ν x) := fun x => inferInstance
+  let : ∀ x, InnerProductSpace ℝ (ν x) := fun x => inferInstance
+  let : IsContMDiffRiemannianBundle I ∞ P ν := Bundle.instIsContMDiffRiemannianBundle g
+  obtain ⟨W₀, hW₀, Φ₀, -, hzero₀⟩ := TauCeti.exists_diffeomorph_subset_zeroSection
+    (I := I) (n := ⊤) (F := P) (V := ν) Ψ.open_source hzero
+  have hW₀src : ∀ p ∈ W₀, p ∈ Ψ.source := fun p hp => hW₀ hp
+  let W : TopologicalSpace.Opens N :=
+    ⟨Ψ '' W₀, Ψ.toOpenPartialHomeomorph.isOpen_image_of_subset_source W₀.isOpen hW₀⟩
+  have hWt : ∀ y ∈ W, y ∈ Ψ.target := by
+    rintro _ ⟨w, hw, rfl⟩
+    exact Ψ.map_source (hW₀src w hw)
+  have hsymm : ∀ y ∈ W, Ψ.symm y ∈ W₀ := by
+    rintro _ ⟨w, hw, rfl⟩
+    simpa [Ψ.left_inv (hW₀src w hw)] using hw
+  let Φ : TotalSpace P (fun x ↦ f.isImmersion.NormalSpace x hn) ≃ₘ^∞⟮I.prod 𝓘(ℝ, P), J⟯ W :=
+    { toFun := fun p => ⟨Ψ (Φ₀ p), Φ₀ p, (Φ₀ p).property, rfl⟩
+      invFun := fun y => Φ₀.symm ⟨Ψ.symm y, hsymm y y.property⟩
+      left_inv := fun p => by
+        have := Ψ.left_inv (hW₀src _ (Φ₀ p).property)
+        simp [this]
+      right_inv := fun y => by
+        obtain ⟨y, w, hw, rfl⟩ := y
+        refine Subtype.ext ?_
+        simp only [Φ₀.apply_symm_apply]
+        exact Ψ.right_inv (hWt _ ⟨w, hw, rfl⟩)
+      contMDiff_toFun := (TauCeti.ContMDiff.subtypeVal_comp_iff W _).mp
+        (Ψ.contMDiffOn.comp_contMDiff (contMDiff_subtypeVal.comp Φ₀.contMDiff)
+          fun p => hW₀src _ (Φ₀ p).property)
+      contMDiff_invFun := Φ₀.contMDiff_invFun.comp
+        ((TauCeti.ContMDiff.subtypeVal_comp_iff W₀ _).mp
+          (Ψ.symm.contMDiffOn.comp_contMDiff contMDiff_subtypeVal
+            fun y => hWt y y.property)) }
+  refine ⟨W, fun y hy => htarget (hWt y hy), Φ, fun x => ?_⟩
+  -- the value of `Φ` is the `toFun` field above, so this holds by `rfl`
+  have hΦ : ((Φ (zeroSection P (fun x ↦ f.isImmersion.NormalSpace x hn) x) : W) : N) =
+      Ψ (Φ₀ (zeroSection P (fun x ↦ f.isImmersion.NormalSpace x hn) x)).val := rfl
+  rw [hΦ, hzero₀]
+  exact (congrFun hΨ _).trans (f.normalExp_zeroSection hn x)
 
 omit [ENat.LEInfty m] [IsManifold I (m + 1) M] in
 /-- **Smooth Riemannian tubular neighbourhood theorem.** The entire intrinsic normal bundle
@@ -151,8 +210,8 @@ theorem exists_diffeomorph_normalBundle_riemannian_subset
     let hn : (∞ : ℕ∞ω) ≠ 0 := by simp
     letI := f.normalSpaceFiberBundle hn hdim
     ∃ W : TopologicalSpace.Opens N, (W : Set N) ⊆ O ∧
-      ∃ Φ : TotalSpace P (fun x ↦ f.NormalSpace x hn) ≃ₘ^∞⟮I.prod 𝓘(ℝ, P), J⟯ W,
-        ∀ x, (Φ (zeroSection P (fun x ↦ f.NormalSpace x hn) x) : N) = f x := by
+      ∃ Φ : TotalSpace P (fun x ↦ f.isImmersion.NormalSpace x hn) ≃ₘ^∞⟮I.prod 𝓘(ℝ, P), J⟯ W,
+        ∀ x, (Φ (zeroSection P (fun x ↦ f.isImmersion.NormalSpace x hn) x) : N) = f x := by
   let hn : (∞ : ℕ∞ω) ≠ 0 := by simp
   have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
   have : IsManifold J (∞ + 1) N := by simpa using (inferInstance : IsManifold J ∞ N)
@@ -162,9 +221,10 @@ theorem exists_diffeomorph_normalBundle_riemannian_subset
   cases isEmpty_or_nonempty M with
   | inl hM =>
     let W : TopologicalSpace.Opens N := ⊥
-    have : IsEmpty (TotalSpace P (fun x ↦ f.NormalSpace x hn)) := ⟨fun p => hM.false p.proj⟩
+    have : IsEmpty (TotalSpace P (fun x ↦ f.isImmersion.NormalSpace x hn)) :=
+        ⟨fun p => hM.false p.proj⟩
     have : IsEmpty W := ⟨fun y => y.property⟩
-    let Φ : TotalSpace P (fun x ↦ f.NormalSpace x hn) ≃ₘ^∞⟮I.prod 𝓘(ℝ, P), J⟯ W :=
+    let Φ : TotalSpace P (fun x ↦ f.isImmersion.NormalSpace x hn) ≃ₘ^∞⟮I.prod 𝓘(ℝ, P), J⟯ W :=
       { Equiv.equivOfIsEmpty _ _ with
         contMDiff_toFun := fun p => (hM.false p.proj).elim
         contMDiff_invFun := fun y => (IsEmpty.false y).elim }
@@ -177,51 +237,6 @@ theorem exists_diffeomorph_normalBundle_riemannian_subset
     have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
     obtain ⟨Ψ, hzero, -, htarget, -, hΨ⟩ :=
       f.exists_partialDiffeomorph_normalExp_subset (m := ∞) hn (by simp) (by simp) hdim hO hfO
-    -- A smooth auxiliary metric provides fibrewise radial compression, without changing
-    -- the quotient topology or the complementary-coordinate atlas of the normal bundle.
-    obtain ⟨g⟩ := nonempty_contMDiffRiemannianMetric (IB := I) (n := ⊤) (F := P)
-      (E := fun x ↦ f.NormalSpace x hn)
-    -- Name the family so instance search can infer it before selecting a particular fibre.
-    let ν : M → Type _ := fun x ↦ f.NormalSpace x hn
-    let : RiemannianBundle ν := ⟨g.toRiemannianMetric⟩
-    let : ∀ x, NormedAddCommGroup (ν x) := fun x => inferInstance
-    let : ∀ x, InnerProductSpace ℝ (ν x) := fun x => inferInstance
-    let : IsContMDiffRiemannianBundle I ∞ P ν := Bundle.instIsContMDiffRiemannianBundle g
-    let : IsContinuousRiemannianBundle P ν :=
-      Bundle.instIsContinuousRiemannianBundle g.toContinuousRiemannianMetric
-    obtain ⟨r, hr, -, hdisc⟩ := Ψ.open_source.exists_contMDiffMap_norm_le_subset_bundle
-      (I := I) (V := ν) (n := ⊤) hzero (continuous_const (y := (1 : ℝ))) (fun _ => zero_lt_one)
-    let R := vectorBundleRadialPartialDiffeomorphOfRadius (F := P) (V := ν) r.contMDiff hr
-    have hRsource : R.source = univ := vectorBundleRadialPartialDiffeomorphOfRadius_source _ _
-    have hRtarget : R.target ⊆ Ψ.source := by
-      rw [vectorBundleRadialPartialDiffeomorphOfRadius_target]
-      exact fun p hp => hdisc p.proj p.2 hp.le
-    have hsource : (R.trans Ψ).source = univ := by
-      have hpreimage : R ⁻¹' Ψ.source = univ :=
-        eq_univ_of_forall fun p => hRtarget (R.map_source (hRsource ▸ mem_univ p))
-      simp [hRsource, hpreimage]
-    let Θ := R.trans Ψ
-    have hforward : ContMDiff (I.prod 𝓘(ℝ, P)) J ∞ Θ := by
-      rw [← contMDiffOn_univ, ← hsource]
-      exact Θ.contMDiffOn
-    let W : TopologicalSpace.Opens N := ⟨Θ.target, Θ.open_target⟩
-    let Φ : TotalSpace P (fun x ↦ f.NormalSpace x hn) ≃ₘ^∞⟮I.prod 𝓘(ℝ, P), J⟯ W :=
-      { toFun := fun p => ⟨Θ p, Θ.toPartialEquiv.map_source (hsource ▸ mem_univ p)⟩
-        invFun := fun y => Θ.toPartialEquiv.symm y
-        left_inv := fun p => Θ.toPartialEquiv.left_inv (hsource ▸ mem_univ p)
-        right_inv := fun y => Subtype.ext (Θ.toPartialEquiv.right_inv y.property)
-        contMDiff_toFun := (TauCeti.ContMDiff.subtypeVal_comp_iff W _).mp hforward
-        contMDiff_invFun := Θ.contMDiffOn_invFun.comp_contMDiff contMDiff_subtype_val
-          (fun y => y.property) }
-    refine ⟨W, fun y hy => htarget hy.1, Φ, ?_⟩
-    intro x
-    have hΦ (p : TotalSpace P (fun x ↦ f.NormalSpace x hn)) : (Φ p : N) = Ψ (R p) := rfl
-    have hRzero : R (zeroSection P (fun x ↦ f.NormalSpace x hn) x) =
-        zeroSection P (fun x ↦ f.NormalSpace x hn) x := by
-      simp only [R, vectorBundleRadialPartialDiffeomorphOfRadius_apply,
-        TotalSpace.radialMap_zeroSection, vectorBundleScalarDiffeomorph_apply]
-      exact congrArg (fun v : ν x => (⟨x, v⟩ : TotalSpace P ν)) (smul_zero (r x))
-    rw [hΦ, hRzero]
-    exact (congrFun hΨ _).trans (f.normalExp_zeroSection hn x)
+    exact f.exists_diffeomorph_normalBundle_of_partialDiffeomorph hdim Ψ hzero htarget hΨ
 
 end TauCeti.SmoothEmbedding

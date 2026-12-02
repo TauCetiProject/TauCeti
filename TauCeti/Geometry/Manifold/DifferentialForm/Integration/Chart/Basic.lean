@@ -7,9 +7,10 @@ module
 
 public import TauCeti.MeasureTheory.Function.L1Space.Integrable
 public import TauCeti.Geometry.Manifold.DifferentialForm.Chart
-public import TauCeti.Geometry.Manifold.MFDeriv.Chart
+public import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Support
 public import Mathlib.MeasureTheory.Function.Jacobian
+import TauCeti.Geometry.Manifold.ExtChartAt.Integral
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 
 /-!
@@ -82,7 +83,33 @@ theorem signedInChartAt_apply_of_mem_source (φ : RoughForm I M ℝ k)
     Subtype.ext ((extChartAt I α).left_inv hx)
   rw [he]
 
-variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+/-- Signed coefficients only read the values of the form: two forms that agree on a subset of a
+chart source have the same signed coefficients on its coordinate image. -/
+theorem eqOn_signedInChartAt_image {φ ψ : RoughForm I M ℝ k} {s : Set M} (h : ∀ x ∈ s, φ x = ψ x)
+    (b : Module.Basis (Fin k) ℝ E) (α : M) (σ : {x : M // x ∈ (extChartAt I α).source} → ℤˣ)
+    (hs : s ⊆ (extChartAt I α).source) :
+    EqOn (φ.signedInChartAt b α σ) (ψ.signedInChartAt b α σ) ((extChartAt I α) '' s) := by
+  rintro _ ⟨x, hx, rfl⟩
+  have hc : φ.inChartAt α (extChartAt I α x) = ψ.inChartAt α (extChartAt I α x) := by
+    ext v
+    rw [inChartAt_apply, inChartAt_apply, (extChartAt I α).left_inv (hs hx), h x hx]
+  rw [signedInChartAt_apply_of_mem_source _ _ _ _ (hs hx),
+    signedInChartAt_apply_of_mem_source _ _ _ _ (hs hx), hc]
+
+/-- The signed coefficient of a form vanishes at the coordinates of a chart-source point outside
+the topological support of the form. -/
+theorem signedInChartAt_eq_zero_of_notMem_tsupport (φ : RoughForm I M ℝ k)
+    (b : Module.Basis (Fin k) ℝ E) (α : M)
+    (σ : {x : M // x ∈ (extChartAt I α).source} → ℤˣ) {x : M}
+    (hx : x ∈ (extChartAt I α).source)
+    (hφ : x ∉ _root_.tsupport (α := E [⋀^Fin _]→L[ℝ] ℝ) φ) :
+    φ.signedInChartAt b α σ (extChartAt I α x) = 0 := by
+  have h0 : φ x = 0 := _root_.image_eq_zero_of_notMem_tsupport (α := E [⋀^Fin _]→L[ℝ] ℝ) hφ
+  rw [signedInChartAt_apply_of_mem_source _ _ _ _ hx, inChartAt_apply,
+    (extChartAt I α).left_inv hx, h0]
+  simp
+
+variable [MeasurableSpace E] [BorelSpace E]
 
 /-- Signed preferred-chart integrals and integrability agree on an actual overlap. The
 compatibility condition is the signed transition Jacobian, not an assumed integral identity.
@@ -104,36 +131,16 @@ theorem signedInChartAt_changeChart [IsManifold I 1 M]
         (∫ y in (extChartAt I β) '' s, φ.signedInChartAt b β σβ y ∂μ) ∧
       (IntegrableOn (φ.signedInChartAt b α σα) ((extChartAt I α) '' s) μ ↔
         IntegrableOn (φ.signedInChartAt b β σβ) ((extChartAt I β) '' s) μ) := by
-  let A := (extChartAt I α) '' s
-  let e := (extChartAt I α).symm ≫ extChartAt I β
-  let D := fun y ↦ fderivWithin ℝ
-    (extChartAt I β ∘ (extChartAt I α).symm) (range I) y
-  have himage := TauCeti.extChartAt_coordChange_image α β hsub
-  have hinj := TauCeti.injOn_extChartAt_coordChange α β hsub
-  have hderiv := TauCeti.hasFDerivWithinAt_extChartAt_coordChange α β hsub
-  have hcoef : ∀ y ∈ A,
-      |(D y).toLinearMap.det| • φ.signedInChartAt b β σβ (e y) =
-        φ.signedInChartAt b α σα y := by
-    rintro _ ⟨x, hx, rfl⟩
-    have he : e (extChartAt I α x) = extChartAt I β x := by
-      exact congrArg (extChartAt I β) ((extChartAt I α).left_inv (hsub hx).1)
-    rw [he, signedInChartAt_apply_of_mem_source _ _ _ _ (hsub hx).1,
-      signedInChartAt_apply_of_mem_source _ _ _ _ (hsub hx).2]
-    have hβ : (extChartAt I α).symm (extChartAt I α x) ∈ (extChartAt I β).source := by
-      rw [(extChartAt I α).left_inv (hsub hx).1]
-      exact (hsub hx).2
-    have hc := φ.inChartAt_apply_basis_eq_det_mul b
-      ((extChartAt I α).map_source (hsub hx).1)
-      hβ
-    rw [(extChartAt I α).left_inv (hsub hx).1] at hc
-    rw [hc, smul_eq_mul, ← mul_assoc, ← mul_assoc, hσ x hx]
-  constructor
-  · rw [← himage, integral_image_eq_integral_abs_det_fderiv_smul μ hs hderiv
-      hinj]
-    exact setIntegral_congr_fun hs fun y hy ↦ (hcoef y hy).symm
-  · rw [← himage, integrableOn_image_iff_integrableOn_abs_det_fderiv_smul μ hs hderiv
-      hinj]
-    exact (integrableOn_congr_fun (fun y hy ↦ hcoef y hy) hs).symm
+  have : FiniteDimensional ℝ E := Module.Finite.of_basis b
+  refine TauCeti.setIntegral_image_extChartAt_changeChart α β hsub hs (fun x hx ↦ ?_) μ
+  rw [signedInChartAt_apply_of_mem_source _ _ _ _ (hsub hx).1,
+    signedInChartAt_apply_of_mem_source _ _ _ _ (hsub hx).2]
+  have hβ : (extChartAt I α).symm (extChartAt I α x) ∈ (extChartAt I β).source := by
+    rw [(extChartAt I α).left_inv (hsub hx).1]
+    exact (hsub hx).2
+  have hc := φ.inChartAt_apply_basis_eq_det_mul b ((extChartAt I α).map_source (hsub hx).1) hβ
+  rw [(extChartAt I α).left_inv (hsub hx).1] at hc
+  rw [hc, smul_eq_mul, ← mul_assoc, ← mul_assoc, hσ x hx]
 
 /-- Actual integrability of unsigned top-form coefficients is invariant under a chart change.
 The absolute Jacobian theorem and a measurable determinant sign preserve both strong
@@ -145,6 +152,7 @@ theorem integrableOn_signedInChartAt_one_changeChart [IsManifold I 1 M]
     (μ : Measure E) [μ.IsAddHaarMeasure] :
     IntegrableOn (φ.signedInChartAt b α (fun _ ↦ 1)) ((extChartAt I α) '' s) μ ↔
       IntegrableOn (φ.signedInChartAt b β (fun _ ↦ 1)) ((extChartAt I β) '' s) μ := by
+  have : FiniteDimensional ℝ E := Module.Finite.of_basis b
   let A := (extChartAt I α) '' s
   let e := (extChartAt I α).symm ≫ extChartAt I β
   let D := fun y ↦ fderivWithin ℝ
@@ -175,7 +183,7 @@ theorem integrableOn_signedInChartAt_one_changeChart [IsManifold I 1 M]
   simpa only [IntegrableOn, smul_eq_mul] using
     MeasureTheory.integrable_smul_iff_abs_smul (F := ℝ) hd
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+omit [MeasurableSpace E] [BorelSpace E] in
 /-- A source sign constant on the form's support factors out of the actual chart coefficient. -/
 theorem signedInChartAt_eq_const_mul_unsigned
     (ψ : RoughForm I M ℝ k) (b : Module.Basis (Fin k) ℝ E) (α : M)

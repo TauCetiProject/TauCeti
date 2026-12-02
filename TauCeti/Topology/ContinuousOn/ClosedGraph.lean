@@ -10,11 +10,15 @@ public import Mathlib.Topology.Maps.Proper.Basic
 /-!
 # Closed graphs and continuity on a set
 
-A function whose graph over a set `s` is closed and whose values on `s` lie in a compact set is
-continuous on `s`. This is the relative form of Mathlib's `continuous_of_isClosed_graph`; it
-identifies a bounded single-valued closure of a graph with a continuous function.
-Conversely, `ContinuousOn.closure_graphOn_inter` recovers a continuous function's graph from
-its restriction to a relatively dense subset. This permits extending a description of a graph
+A function whose graph over a set `s` is closed relative to `s ×ˢ K`, for a compact set `K`
+containing its values on `s`, is continuous on `s`. This is the relative form of Mathlib's
+`continuous_of_isClosed_graph`; it identifies a bounded single-valued closure of a graph with a
+continuous function.
+In the other direction, `TauCeti.isClosed_graphOn_of_continuousOn` shows that the graph of a map
+`f` on `s` is closed when `j ∘ f` extends, for a continuous injection `j` into a Hausdorff space,
+to a map continuous on a closed set `F ⊇ s` that sends `F \ s` outside the range of `j`.
+Conversely, `ContinuousOn.closure_graphOn_inter` recovers a continuous function's graph from its
+restriction to a relatively dense subset. This permits extending a description of a graph
 across an exceptional locus without making any choices of values there.
 -/
 
@@ -26,20 +30,57 @@ namespace TauCeti
 
 variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
 
-/-- A function whose graph over `s` is closed and which maps `s` into a compact set is continuous
-on `s`. -/
-theorem continuousOn_of_isClosed_graphOn {f : X → Y} {s : Set X} {K : Set Y}
-    (hf : IsClosed (s.graphOn f)) (hK : IsCompact K) (hfK : MapsTo f s K) :
-    ContinuousOn f s := by
+/-- A function whose graph over `s` is closed in `s ×ˢ K`, for a compact set `K` into which it maps
+`s`, is continuous on `s`. The hypothesis on the graph holds in particular when the graph is closed
+in `X × Y`; conversely, for Hausdorff `Y` it holds for every function continuous on `s`, by
+`ContinuousOn.closure_graphOn_inter`. -/
+theorem continuousOn_of_closure_graphOn_inter_subset {f : X → Y} {s : Set X} {K : Set Y}
+    (hf : closure (s.graphOn f) ∩ s ×ˢ K ⊆ s.graphOn f) (hK : IsCompact K)
+    (hfK : MapsTo f s K) : ContinuousOn f s := by
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK
-  let F : s → K := fun x ↦ ⟨f x, hfK x.2⟩
-  have hgraph : F.graph = Prod.map Subtype.val Subtype.val ⁻¹' s.graphOn f := by
+  let F : s → K := fun x ↦ ⟨f x, hfK x.property⟩
+  let e : s × K → X × Y := Prod.map Subtype.val Subtype.val
+  have he : Topology.IsEmbedding e := .prodMap .subtypeVal .subtypeVal
+  have hgraph : F.graph = e ⁻¹' s.graphOn f := by
     ext ⟨x, y⟩
-    simp [F, Function.graph, Subtype.ext_iff]
-  have hF : Continuous F := continuous_of_isClosed_graph <| by
+    simp [F, e, Function.graph, Subtype.ext_iff]
+  -- The closure of the graph of `F` in `s × K` lies over the closure of the graph of `f`.
+  have hF : Continuous F := continuous_of_isClosed_graph <| isClosed_of_closure_subset fun p hp ↦ by
+    rw [hgraph, he.closure_eq_preimage_closure_image] at hp
     rw [hgraph]
-    exact hf.preimage (continuous_subtype_val.prodMap continuous_subtype_val)
-  exact continuousOn_iff_continuous_domRestrict.mpr (continuous_subtype_val.comp hF)
+    exact hf ⟨closure_mono (image_preimage_subset e _) hp, p.1.property, p.2.property⟩
+  exact continuousOn_iff_continuous_domRestrict.mpr (continuous_subtypeVal.comp hF)
+
+/-- **The graph of a map that extends beyond its domain is closed.** Let `j : Y → Z` be a
+continuous injection into a Hausdorff space, and `F` a closed subset of `X` containing `s`. If `f`
+followed by `j` extends from `s` to a map `c` continuous on `F` which sends the points of `F`
+outside `s` outside the image of `j`, then the graph of `f` on `s` is closed in `X × Y`.
+
+This is the situation of a collar `(s, t) ↦ φ_t(s)`, `t < 0`, of the boundary `S` of a manifold
+with boundary `W` by the backward flow of an outward vector field, with `Y` the interior of `W` and
+`F = S × (-∞, 0]`. -/
+theorem isClosed_graphOn_of_continuousOn {Z : Type*} [TopologicalSpace Z] [T2Space Z]
+    {j : Y → Z} (hj : Continuous j) (hj' : Function.Injective j) {f : X → Y} {s F : Set X}
+    {c : X → Z} (hF : IsClosed F) (hc : ContinuousOn c F) (hsF : s ⊆ F)
+    (hce : ∀ x ∈ s, c x = j (f x)) (hcF : ∀ x ∈ F \ s, c x ∉ range j) :
+    IsClosed (s.graphOn f) := by
+  -- The graph lies in the closed set of pairs `(x, y)` with `x ∈ F` and `c x = j y`.
+  have hK : IsClosed ({p : X × Y | p.1 ∈ F} ∩
+      (fun p : X × Y ↦ (c p.1, j p.2)) ⁻¹' diagonal Z) :=
+    ((hc.comp continuous_fst.continuousOn fun _ hp ↦ hp).prodMk
+      (hj.comp continuous_snd).continuousOn).preimage_isClosed_of_isClosed
+      (hF.preimage continuous_fst) isClosed_diagonal
+  have hsub : s.graphOn f ⊆ {p : X × Y | p.1 ∈ F} ∩
+      (fun p : X × Y ↦ (c p.1, j p.2)) ⁻¹' diagonal Z := by
+    rintro ⟨x, y⟩ hxy
+    obtain ⟨hx, hxy⟩ := mem_graphOn.1 hxy
+    exact ⟨hsF hx, mem_preimage.2 (mem_diagonal_iff.2 ((hce x hx).trans (congrArg j hxy)))⟩
+  refine isClosed_of_closure_subset fun p hp ↦ ?_
+  obtain ⟨hpF, hpc⟩ := hK.closure_subset_iff.2 hsub hp
+  have hpc' : c p.1 = j p.2 := mem_diagonal_iff.1 (mem_preimage.1 hpc)
+  -- The point `p.1` lies in `F` and `c` sends it into the image of `j`, so it lies in `s`.
+  have hps : p.1 ∈ s := of_not_not fun h ↦ hcF p.1 ⟨hpF, h⟩ ⟨p.2, hpc'.symm⟩
+  exact mem_graphOn.2 ⟨hps, hj' ((hce p.1 hps).symm.trans hpc')⟩
 
 end TauCeti
 

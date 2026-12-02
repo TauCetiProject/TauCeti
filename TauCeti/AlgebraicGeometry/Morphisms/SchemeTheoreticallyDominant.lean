@@ -7,6 +7,8 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
+import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
+import TauCeti.AlgebraicGeometry.Morphisms.UnderlyingMap
 import Mathlib.RingTheory.RingHom.Injective
 
 /-!
@@ -27,7 +29,22 @@ scheme-theoretically dominant exactly when it is injective on global sections
 a ring homomorphism is scheme-theoretically dominant exactly when the homomorphism is injective
 (`AlgebraicGeometry.isSchemeTheoreticallyDominant_SpecMap_iff`). A morphism is scheme-theoretically
 dominant if its base change to each member of an open cover of the target is
-(`AlgebraicGeometry.IsSchemeTheoreticallyDominant.of_openCover`).
+(`AlgebraicGeometry.IsSchemeTheoreticallyDominant.of_openCover`), and a quasi-compact
+scheme-theoretically dominant morphism stays so after corestriction along an open immersion
+containing its image
+(`AlgebraicGeometry.IsOpenImmersion.isSchemeTheoreticallyDominant_lift`). The scheme-theoretic
+image of a scheme-theoretically dominant morphism is its whole target
+(`AlgebraicGeometry.IsSchemeTheoreticallyDominant.isIso_imageι`). Two opens, one
+scheme-theoretically dense in the other, have the same scheme-theoretic closure
+(`AlgebraicGeometry.Scheme.Opens.ker_ι_eq_of_isSchemeTheoreticallyDominant`). The inclusion of a
+dense open `V` of a reduced open `U` is scheme-theoretically dominant
+(`AlgebraicGeometry.Opens.isSchemeTheoreticallyDominant_homOfLE`). If `a : U ⟶ T` precomposed with
+a scheme-theoretically dominant morphism factors through `b : A ⟶ T`, then the kernel of `b` lies
+in that of `a` (`AlgebraicGeometry.Scheme.Hom.ker_le_ker_of_comp_eq`).
+Taking the fibre product with a flat scheme preserves schematic dominance for quasi-compact
+morphisms. The fibre product of two such morphisms is schematically dominant if the target of the
+first and the source of the second are flat over the base
+(`CategoryTheory.Over.Hom.isSchemeTheoreticallyDominant_tensorHom`).
 -/
 
 public section
@@ -54,6 +71,35 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.ker_comp_of_isSchemeTheoreticallyDom
     (f : W ⟶ X) [IsSchemeTheoreticallyDominant f] (g : X ⟶ Y) : (f ≫ g).ker = g.ker := by
   rw [Scheme.Hom.ker_comp, f.ker_eq_bot, Scheme.IdealSheafData.map_bot]
 
+/-- Opens `V ≤ V'` of a scheme with `V` scheme-theoretically dense in `V'` have the same
+scheme-theoretic closure. -/
+theorem _root_.AlgebraicGeometry.Scheme.Opens.ker_ι_eq_of_isSchemeTheoreticallyDominant
+    {V V' : X.Opens} (h : V ≤ V') [IsSchemeTheoreticallyDominant (X.homOfLE h)] :
+    V.ι.ker = V'.ι.ker := by
+  rw [← Scheme.Hom.ker_comp_of_isSchemeTheoreticallyDominant (X.homOfLE h) V'.ι, Scheme.homOfLE_ι]
+
+/-- For a reduced open `U` and an open `V ⊆ U` dense in `U`, the inclusion of `V` into `U` is
+scheme-theoretically dominant. -/
+theorem _root_.AlgebraicGeometry.Opens.isSchemeTheoreticallyDominant_homOfLE {U V : X.Opens}
+    [IsReduced U] (hV : (U : Set X) ⊆ closure V) (hVU : V ≤ U) :
+    IsSchemeTheoreticallyDominant (X.homOfLE hVU) :=
+  have := (Opens.isDominant_homOfLE_iff hVU).mpr hV
+  IsSchemeTheoreticallyDominant.of_isDominant _
+
+/-- If `a : X ⟶ T` precomposed with a scheme-theoretically dominant `i : W ⟶ X` factors as
+`m ≫ b`, then `ker b ≤ ker a`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.ker_le_ker_of_comp_eq {T A : Scheme.{u}}
+    (i : W ⟶ X) [IsSchemeTheoreticallyDominant i] (a : X ⟶ T) (m : W ⟶ A) (b : A ⟶ T)
+    (h : i ≫ a = m ≫ b) : b.ker ≤ a.ker := by
+  rw [← Scheme.Hom.ker_comp_of_isSchemeTheoreticallyDominant i a, h]
+  exact Scheme.Hom.le_ker_comp m b
+
+/-- The scheme-theoretic image of a scheme-theoretically dominant morphism is the whole target. -/
+instance _root_.AlgebraicGeometry.IsSchemeTheoreticallyDominant.isIso_imageι (f : X ⟶ Y)
+    [IsSchemeTheoreticallyDominant f] : IsIso f.imageι :=
+  IsClosedImmersion.isIso_iff_ker_eq_bot.mpr
+    ((Scheme.IdealSheafData.ker_subschemeι _).trans f.ker_eq_bot)
+
 /-- Two morphisms into a separated scheme over a base agree if they agree after precomposition
 with a scheme-theoretically dominant morphism. The source need not be reduced. -/
 theorem ext_of_isSchemeTheoreticallyDominant
@@ -68,20 +114,17 @@ theorem ext_of_isSchemeTheoreticallyDominant
   let ι' : W' ⟶ X' := Over.homMk ι
   have : IsSeparated Y'.hom := inferInstanceAs (IsSeparated s)
   have hι' : ι' ≫ f' = ι' ≫ g' := by
-    apply Over.OverMorphism.ext
+    ext1
     simpa only [Over.comp_left, ι', f', g', Over.homMk_left] using hι
-  have hker : (equalizer.ι f' g').left.ker = ⊥ := by
-    apply le_antisymm _ bot_le
-    calc
-      (equalizer.ι f' g').left.ker ≤
-          ((equalizer.lift ι' hι').left ≫ (equalizer.ι f' g').left).ker :=
-        Scheme.Hom.le_ker_comp _ _
-      _ = ι.ker := by
-        rw [← Over.comp_left, equalizer.lift_ι]
-        simp only [ι', Over.homMk_left]
-      _ = ⊥ := ι.ker_eq_bot
+  -- `ι` factors through the closed equalizer, so the equalizer is scheme-theoretically dominant
+  have : IsSchemeTheoreticallyDominant
+      ((equalizer.lift ι' hι').left ≫ (equalizer.ι f' g').left) := by
+    rw [← Over.comp_left, equalizer.lift_ι]
+    simpa only [ι', Over.homMk_left]
+  have := IsSchemeTheoreticallyDominant.of_comp (equalizer.lift ι' hι').left
+    (equalizer.ι f' g').left
   have : IsIso (equalizer.ι f' g').left :=
-    IsClosedImmersion.isIso_iff_ker_eq_bot.mpr hker
+    IsClosedImmersion.isIso_iff_ker_eq_bot.mpr (equalizer.ι f' g').left.ker_eq_bot
   rw [← cancel_epi (equalizer.ι f' g').left]
   simpa only [Over.comp_left, f', g', Over.homMk_left] using
     congrArg Over.Hom.left (equalizer.condition f' g')
@@ -119,13 +162,64 @@ theorem IsSchemeTheoreticallyDominant.of_openCover {f : X ⟶ Y} (𝒰 : Y.OpenC
     IsSchemeTheoreticallyDominant f := by
   -- the kernels of the members of an open cover of `Y` have trivial intersection, so it suffices
   -- that each of them contains the kernel of `f`
-  rw [isSchemeTheoreticallyDominant_iff, eq_bot_iff, ← Scheme.Hom.ker_eq_bot_of_isIso (𝟙 Y),
-    ← Scheme.Hom.iInf_ker_openCover_map_comp (𝟙 Y) 𝒰]
-  refine le_iInf fun i ↦ ?_
+  rw [isSchemeTheoreticallyDominant_iff, eq_bot_iff, ← Scheme.Hom.ker_eq_bot_of_isIso (𝟙 Y)]
+  refine (Scheme.Hom.le_ker_iff_of_openCover (𝟙 Y) _ 𝒰).2 fun i ↦ ?_
   -- the base change of `f` to a member of the cover has trivial kernel, so following it by the
   -- member gives a morphism with the kernel of the member, and this morphism factors through `f`
   rw [Category.comp_id, ← Scheme.IdealSheafData.map_bot (𝒰.f i), ← (h i).ker_eq_bot,
     Scheme.IdealSheafData.map_ker, 𝒰.pullbackHom_map]
   exact Scheme.Hom.le_ker_comp _ _
 
+/-- A quasi-compact scheme-theoretically dominant morphism stays scheme-theoretically dominant
+after corestriction along an open immersion containing its image. -/
+instance IsOpenImmersion.isSchemeTheoreticallyDominant_lift {W V Z : Scheme.{u}} (v : V ⟶ Z)
+    [IsOpenImmersion v] (u : W ⟶ Z) [IsSchemeTheoreticallyDominant u] [QuasiCompact u]
+    (H : Set.range u ⊆ Set.range v) :
+    IsSchemeTheoreticallyDominant (IsOpenImmersion.lift v u H) :=
+  IsSchemeTheoreticallyDominant.of_isPullback (IsOpenImmersion.isPullback_lift_id u v H).flip
+
 end AlgebraicGeometry
+
+namespace CategoryTheory.Over.Hom
+
+open MonoidalCategory
+
+universe u
+
+/-- Taking the fibre product on the right with a flat scheme preserves schematic dominance of a
+quasi-compact morphism over the base. -/
+theorem isSchemeTheoreticallyDominant_whiskerRight {S : Scheme.{u}} {X Y : Over S}
+    (f : X ⟶ Y) (Z : Over S) [IsSchemeTheoreticallyDominant f.left] [QuasiCompact f.left]
+    [Flat Z.hom] : IsSchemeTheoreticallyDominant (f ▷ Z).left := by
+  have h : IsPullback (pullback.fst X.hom Z.hom) (f ▷ Z).left f.left
+      (pullback.fst Y.hom Z.hom) := by
+    refine IsPullback.of_bot ?_ (Over.whiskerRight_left_fst f).symm (.of_hasPullback _ _)
+    simpa only [Over.whiskerRight_left_snd, Over.w] using IsPullback.of_hasPullback X.hom Z.hom
+  exact IsSchemeTheoreticallyDominant.of_isPullback h
+
+/-- Taking the fibre product on the left with a flat scheme preserves schematic dominance of a
+quasi-compact morphism over the base. -/
+theorem isSchemeTheoreticallyDominant_whiskerLeft {S : Scheme.{u}} {X Y : Over S}
+    (f : X ⟶ Y) (Z : Over S) [IsSchemeTheoreticallyDominant f.left] [QuasiCompact f.left]
+    [Flat Z.hom] : IsSchemeTheoreticallyDominant (Z ◁ f).left := by
+  have h : IsPullback (pullback.snd Z.hom X.hom) (Z ◁ f).left f.left
+      (pullback.snd Z.hom Y.hom) := by
+    refine IsPullback.of_bot ?_ (Over.whiskerLeft_left_snd f).symm
+      (IsPullback.of_hasPullback Z.hom Y.hom).flip
+    simpa only [Over.whiskerLeft_left_fst, Over.w] using
+      (IsPullback.of_hasPullback Z.hom X.hom).flip
+  exact IsSchemeTheoreticallyDominant.of_isPullback h
+
+/-- The fibre product of two quasi-compact scheme-theoretically dominant morphisms is
+scheme-theoretically dominant if the target of the first and the source of the second are flat
+over the base. -/
+theorem isSchemeTheoreticallyDominant_tensorHom {S : Scheme.{u}} {X Y X' Y' : Over S}
+    (f : X ⟶ Y) (g : X' ⟶ Y') [IsSchemeTheoreticallyDominant f.left] [QuasiCompact f.left]
+    [IsSchemeTheoreticallyDominant g.left] [QuasiCompact g.left] [Flat X'.hom] [Flat Y.hom] :
+    IsSchemeTheoreticallyDominant (f ⊗ₘ g).left := by
+  have := f.isSchemeTheoreticallyDominant_whiskerRight X'
+  have := g.isSchemeTheoreticallyDominant_whiskerLeft Y
+  rw [tensorHom_def, Over.comp_left]
+  infer_instance
+
+end CategoryTheory.Over.Hom

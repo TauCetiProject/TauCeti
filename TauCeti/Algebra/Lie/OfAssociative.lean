@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Algebra.Algebra.Bilinear
 public import Mathlib.Algebra.Lie.OfAssociative
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
 import Mathlib.RingTheory.Nilpotent.Lemmas
+import Mathlib.Tactic.Module
 import Mathlib.Tactic.NoncommRing
 
 /-!
@@ -36,6 +38,10 @@ combination of products of left and right multiplications (`LieAlgebra.ad_comp_a
 such products are often computable, which is how the Killing form of the commutator Lie algebra
 of an associative algebra, such as `gl n`, is evaluated.
 
+If `x * x = c • 1` is a scalar, then `ad x` satisfies the cubic `(ad x)³ = 4 c • ad x`
+(`LieAlgebra.ad_pow_three_eq_smul_ad`), also inside any Lie subalgebra containing `x`
+(`LieSubalgebra.ad_pow_three_eq_smul_ad`).
+
 ## Main definitions
 
 * `LieHom.leftRegularRep`: the left-regular representation `L →ₗ⁅R⁆ Module.End R A` along `q`.
@@ -51,12 +57,20 @@ of an associative algebra, such as `gl n`, is evaluated.
 * `LieHom.leftRegularRep_mem_of_mem`: every left ideal of `A` is invariant.
 * `LieHom.ad_apply_eq_leftRegularRep_sub_mulRight`: the inner derivation action is the difference
   of the left-regular action and right multiplication.
+* `LieAlgebra.ker_ad_eq_centralizer`: the kernel of `ad x` is the centralizer of `x`.
 * `LieAlgebra.ad_comp_ad`: `ad x ∘ ad y` expanded into left and right multiplications.
+* `LieAlgebra.mul_mem_eigenspace_ad_add`, `LieAlgebra.eigenspace_ad_mul_le`: `ad a` is a
+  derivation of the product, so the eigenvalues of `ad a` add on products.
+* `LieAlgebra.ad_pow_three_eq_smul_ad`: `(ad x)³ = 4 c • ad x` when `x * x = c • 1`.
+* `LieSubalgebra.ad_pow_three_eq_smul_ad`: the same cubic for `ad x` on a Lie subalgebra.
+* `LieSubalgebra.commute_coe_iff`: two elements of a Lie subalgebra of `A` commute in `A` exactly
+  when their bracket vanishes.
+* `Module.End.commutator_apply`: the bracket of two endomorphisms, applied to a vector.
+* `TauCeti.map_lie_eq_zero`: a ring homomorphism into a commutative ring kills commutators.
 
 ## References
 
-This is the general construction behind the "Kostant's setting, packaged" target of Layer 9 in
-`TauCetiRoadmap/RepresentationTheory/SpinRepresentations/README.md`; see
+This is the general construction behind Kostant's Clifford-algebra setting; see
 `TauCeti/LinearAlgebra/CliffordAlgebra/Quadratic/Lie/LeftRegular.lean` for that specialization.
 
 * B. Kostant, *Clifford algebra analogue of the Hopf--Koszul--Samelson theorem*, Adv. Math. 125
@@ -124,10 +138,10 @@ theorem leftRegularRep_comp_mulRight (q : L →ₗ⁅R⁆ A) (x : L) (b : A) :
 
 /-- **Left ideals are invariant** under the left-regular representation: the action is by left
 multiplication, which is exactly what a left ideal absorbs. -/
-theorem leftRegularRep_mem_of_mem (q : L →ₗ⁅R⁆ A) (I : Submodule A A) (x : L) {a : A}
+theorem leftRegularRep_mem_of_mem (q : L →ₗ⁅R⁆ A) (I : Ideal A) (x : L) {a : A}
     (ha : a ∈ I) : leftRegularRep q x a ∈ I := by
-  rw [leftRegularRep_apply, ← smul_eq_mul]
-  exact I.smul_mem _ ha
+  rw [leftRegularRep_apply]
+  exact I.mul_mem_left (q x) ha
 
 /-- **The inner derivation action is the left-regular action minus right multiplication.** The two
 `L`-module structures on `A` that `q` produces are therefore genuinely different; only the
@@ -144,6 +158,13 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 
 variable {R : Type u} {A : Type w} [CommRing R] [Ring A] [Algebra R A]
 
+/-- **The kernel of an adjoint operator of an associative algebra is a centralizer**: `⁅x, y⁆`
+vanishes exactly when `y` commutes with `x`. -/
+theorem ker_ad_eq_centralizer (x : A) :
+    LinearMap.ker (ad R A x) = Subalgebra.toSubmodule (Subalgebra.centralizer R {x}) := by
+  ext y
+  simp [Subalgebra.mem_centralizer_iff, Ring.lie_def, sub_eq_zero, eq_comm]
+
 /-- **The composite of two adjoint operators of an associative algebra**, expanded into left and
 right multiplications: `⁅x, ⁅y, z⁆⁆ = x y z - x z y - y z x + z y x`. -/
 theorem ad_comp_ad (x y : A) :
@@ -155,4 +176,79 @@ theorem ad_comp_ad (x y : A) :
     LinearMap.sub_apply, LinearMap.mulLeft_apply, LinearMap.mulRight_apply]
   noncomm_ring
 
+/-- **The adjoint operators of an associative algebra are derivations of the product**, so their
+eigenvalues add on products: if `x` and `y` are eigenvectors of `ad a` of eigenvalues `μ` and `ν`,
+then `x * y` is one of eigenvalue `μ + ν`. -/
+theorem mul_mem_eigenspace_ad_add {a x y : A} {μ ν : R} (hx : x ∈ (ad R A a).eigenspace μ)
+    (hy : y ∈ (ad R A a).eigenspace ν) : x * y ∈ (ad R A a).eigenspace (μ + ν) := by
+  rw [Module.End.mem_eigenspace_iff, ad_apply, Ring.lie_def] at hx hy ⊢
+  calc a * (x * y) - x * y * a = (a * x - x * a) * y + x * (a * y - y * a) := by noncomm_ring
+    _ = (μ + ν) • (x * y) := by rw [hx, hy, smul_mul_assoc, mul_smul_comm, add_smul]
+
+/-- The eigenspaces of an adjoint operator of an associative algebra multiply like the pieces of a
+grading: `E_μ * E_ν ≤ E_(μ + ν)`. -/
+theorem eigenspace_ad_mul_le (a : A) (μ ν : R) :
+    (ad R A a).eigenspace μ * (ad R A a).eigenspace ν ≤ (ad R A a).eigenspace (μ + ν) :=
+  Submodule.mul_le.mpr fun _ hx _ hy ↦ mul_mem_eigenspace_ad_add hx hy
+
+/-- **The adjoint action of a square root of a scalar.** If `x * x = c • 1`, then
+`(ad x)³ = 4 c • ad x`, that is `⁅x, ⁅x, ⁅x, y⁆⁆⁆ = 4 c • ⁅x, y⁆`. -/
+theorem ad_pow_three_eq_smul_ad {x : A} {c : R} (hx : x * x = c • 1) :
+    ad R A x ^ 3 = (4 * c) • ad R A x := by
+  ext1 y
+  have key : (ad R A x ^ 3) y =
+      (x * x) * (x * y) - 3 • ((x * x) * (y * x)) + 3 • (x * y * (x * x)) - y * x * (x * x) := by
+    simp only [pow_succ, pow_zero, one_mul, mul_apply_eq_comp, ad_apply, Ring.lie_def]
+    noncomm_ring
+  rw [key, hx, LinearMap.smul_apply, ad_apply, Ring.lie_def]
+  simp only [smul_mul_assoc, one_mul, mul_smul_comm, mul_one]
+  module
+
 end LieAlgebra
+
+namespace LieSubalgebra
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+variable {R : Type u} {A : Type w} [CommRing R] [Ring A] [Algebra R A]
+
+/-- Two elements of a Lie subalgebra of an associative algebra commute in the algebra exactly when
+their bracket vanishes. -/
+theorem commute_coe_iff {K : LieSubalgebra R A} {x y : K} : Commute (x : A) y ↔ ⁅x, y⁆ = 0 := by
+  rw [commute_iff_lie_eq, ← coe_bracket, ZeroMemClass.coe_eq_zero]
+
+/-- **The adjoint action of a square root of a scalar in a Lie subalgebra.** If `u` lies in a Lie
+subalgebra `K` of `A` with `u * u = c • 1`, then `(ad u)³ = 4 c • ad u` on `K`. -/
+theorem ad_pow_three_eq_smul_ad {K : LieSubalgebra R A} {u : K} {c : R}
+    (hu : (u : A) * u = c • 1) :
+    LieAlgebra.ad R K u ^ 3 = (4 * c) • LieAlgebra.ad R K u := by
+  ext1 v
+  apply Subtype.ext
+  rw [coe_ad_pow, LinearMap.smul_apply, SetLike.val_smul, coe_ad,
+    LieAlgebra.ad_pow_three_eq_smul_ad hu, LinearMap.smul_apply]
+
+end LieSubalgebra
+
+namespace Module.End
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+variable {R : Type u} {M : Type v} [Semiring R] [AddCommGroup M] [Module R M]
+
+/-- The bracket of two endomorphisms, applied to a vector. -/
+@[simp]
+theorem commutator_apply (X Y : Module.End R M) (m : M) : ⁅X, Y⁆ m = X (Y m) - Y (X m) := by
+  rw [Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp, mul_apply_eq_comp]
+
+end Module.End
+
+namespace TauCeti
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+/-- A ring homomorphism into a commutative ring kills commutators. -/
+theorem map_lie_eq_zero {B C F : Type*} [Ring B] [CommRing C] [FunLike F B C]
+    [RingHomClass F B C] (ε : F) (a b : B) : ε ⁅a, b⁆ = 0 := by
+  rw [Ring.lie_def, map_sub, map_mul, map_mul, mul_comm, sub_self]
+
+end TauCeti

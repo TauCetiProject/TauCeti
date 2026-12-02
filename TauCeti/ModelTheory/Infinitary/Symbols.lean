@@ -9,26 +9,31 @@ public import TauCeti.ModelTheory.Term.Symbols
 public import TauCeti.ModelTheory.Infinitary.LanguageMap
 public import TauCeti.ModelTheory.Infinitary.Reindex
 public import TauCeti.ModelTheory.Infinitary.Operations
+public import TauCeti.ModelTheory.Infinitary.Substitution
 public import Mathlib.Data.Set.Countable
 
 /-!
 # Symbols occurring in infinitary formulas
 
 `BoundedFormulaInf.functionsIn` and `BoundedFormulaInf.relationsIn` record the symbols
-occurring in a formula, tagged by arity. Equality contributes only the function symbols of its
-terms: it is a logical symbol. At a countable branching carrier both sets are countable, with
-no restriction on the size of the language. This is the input for restricting a sentence to
-a countable sublanguage.
+occurring in a formula, tagged by arity, and `BoundedFormulaInf.functionsInSet` and
+`BoundedFormulaInf.relationsInSet` collect those occurring across a set of formulas. Equality
+contributes only the function symbols of its terms: it is a logical symbol. At a countable
+branching carrier the symbol sets of a formula and of any countable set of formulas are countable,
+with no restriction on the size of the language. This is the input for restricting formulas and
+theories to countable sublanguages.
 
 `BoundedFormulaInf.realize_congr_of_agreeOn` is symbol locality: two interpretations on one
-carrier which agree on the occurring symbols give the formula the same truth value. Language
-maps take occurrence sets to their exact images; bound-variable relabelling and carrier coding
-preserve them.
+carrier which agree on the occurring symbols give the formula the same truth value, with
+`SentenceInf.realize_congr_of_agreeOn` its form for sentences. Language
+maps take occurrence sets to their exact images; bound-variable and free-variable relabelling
+and carrier coding preserve them, and free-variable substitution preserves relation symbols and
+adds at most the function symbols of the substituted terms.
 -/
 
 public section
 
-universe u v u' v' uα uι uκ w
+universe u v u' v' uα uβ uι uκ w
 
 namespace FirstOrder.Language
 
@@ -233,11 +238,17 @@ theorem functionsIn_countable [Countable ι] (φ : L.BoundedFormulaInf ι α n) 
   | falsum => simp
   | equal t₁ t₂ =>
     exact t₁.functionsIn_finite.countable.union t₂.functionsIn_finite.countable
-  | rel R ts => exact Set.countable_iUnion fun i => (ts i).functionsIn_finite.countable
+  | rel _ ts => exact Set.countable_iUnion fun i => (ts i).functionsIn_finite.countable
   | imp φ ψ ihφ ihψ => exact ihφ.union ihψ
-  | all φ ih => exact ih
+  | all _ ih => exact ih
   | iSup φs ih => exact Set.countable_iUnion ih
   | iInf φs ih => exact Set.countable_iUnion ih
+
+/-- At a countable branching carrier, the subtype of function symbols occurring in a formula is
+countable. -/
+instance countable_functionsIn [Countable ι] (φ : L.BoundedFormulaInf ι α n) :
+    Countable φ.functionsIn :=
+  φ.functionsIn_countable.to_subtype
 
 /-- Relabelling bound positions preserves the occurring function symbols. -/
 @[simp]
@@ -293,9 +304,15 @@ theorem relationsIn_countable [Countable ι] (φ : L.BoundedFormulaInf ι α n) 
   | equal t₁ t₂ => simp
   | rel R ts => simp
   | imp φ ψ ihφ ihψ => exact ihφ.union ihψ
-  | all φ ih => exact ih
+  | all _ ih => exact ih
   | iSup φs ih => exact Set.countable_iUnion ih
   | iInf φs ih => exact Set.countable_iUnion ih
+
+/-- At a countable branching carrier, the subtype of relation symbols occurring in a formula is
+countable. -/
+instance countable_relationsIn [Countable ι] (φ : L.BoundedFormulaInf ι α n) :
+    Countable φ.relationsIn :=
+  φ.relationsIn_countable.to_subtype
 
 /-- Relabelling bound positions preserves the occurring relation symbols. -/
 @[simp]
@@ -388,7 +405,56 @@ theorem realize_congr_of_agreeOn {M : Type w} (φ : L.BoundedFormulaInf ι α n)
       (fun f hf => hF f (Set.mem_iUnion.mpr ⟨i, hf⟩))
       (fun R hR' => hR R (Set.mem_iUnion.mpr ⟨i, hR'⟩)) xs
 
+/-! ### Symbols occurring across a set of formulas -/
+
+/-- The arity-tagged function symbols occurring in at least one formula of `S`. -/
+abbrev functionsInSet (S : Set (L.BoundedFormulaInf ι α n)) : Set (Σ k, L.Functions k) :=
+  ⋃ φ ∈ S, φ.functionsIn
+
+/-- The arity-tagged relation symbols occurring in at least one formula of `S`. -/
+abbrev relationsInSet (S : Set (L.BoundedFormulaInf ι α n)) : Set (Σ k, L.Relations k) :=
+  ⋃ φ ∈ S, φ.relationsIn
+
+/-- At a countable branching carrier, a countable set of formulas mentions only countably many
+function symbols. -/
+theorem functionsInSet_countable [Countable ι] {S : Set (L.BoundedFormulaInf ι α n)}
+    (hS : S.Countable) : (functionsInSet S).Countable :=
+  hS.biUnion fun φ _ => φ.functionsIn_countable
+
+/-- At a countable branching carrier, a countable set of formulas mentions only countably many
+relation symbols. -/
+theorem relationsInSet_countable [Countable ι] {S : Set (L.BoundedFormulaInf ι α n)}
+    (hS : S.Countable) : (relationsInSet S).Countable :=
+  hS.biUnion fun φ _ => φ.relationsIn_countable
+
+/-- At a countable branching carrier, `functionsInSet S` is countable for any countable `S`. -/
+instance countable_functionsInSet [Countable ι] (S : Set (L.BoundedFormulaInf ι α n))
+    [Countable S] : Countable (functionsInSet S) :=
+  (functionsInSet_countable (Set.to_countable S)).to_subtype
+
+/-- At a countable branching carrier, `relationsInSet S` is countable for any countable `S`. -/
+instance countable_relationsInSet [Countable ι] (S : Set (L.BoundedFormulaInf ι α n))
+    [Countable S] : Countable (relationsInSet S) :=
+  (relationsInSet_countable (Set.to_countable S)).to_subtype
+
 end BoundedFormulaInf
+
+namespace SentenceInf
+
+variable {L : Language.{u, v}} {ι : Type uι}
+
+/-- **Symbol locality for sentences.** Structures on the same carrier which agree on every
+symbol occurring in a sentence give it the same truth value. -/
+theorem realize_congr_of_agreeOn {M : Type w} (φ : L.SentenceInf ι) (S S' : L.Structure M)
+    (hF : ∀ {k} (f : L.Functions k), ⟨k, f⟩ ∈ BoundedFormulaInf.functionsIn φ →
+      ∀ xs, @Structure.funMap L M S k f xs = @Structure.funMap L M S' k f xs)
+    (hR : ∀ {k} (R : L.Relations k), ⟨k, R⟩ ∈ BoundedFormulaInf.relationsIn φ →
+      ∀ xs, @Structure.RelMap L M S k R xs ↔ @Structure.RelMap L M S' k R xs) :
+    @Realize L ι φ M S ↔ @Realize L ι φ M S' := by
+  simp only [realize_def, FormulaInf.realize_def]
+  exact BoundedFormulaInf.realize_congr_of_agreeOn φ S S' hF hR _ _
+
+end SentenceInf
 
 namespace LHom
 
@@ -422,6 +488,113 @@ theorem relationsIn_onBoundedFormulaInf (g : L →ᴸ L') (φ : L.BoundedFormula
   | iSup φs ih => simp [ih, Set.image_iUnion]
   | iInf φs ih => simp [ih, Set.image_iUnion]
 
+/-- Language translation takes the function symbols occurring across a set of formulas to their
+exact image. -/
+@[simp]
+theorem functionsInSet_image_onBoundedFormulaInf (g : L →ᴸ L')
+    (S : Set (L.BoundedFormulaInf ι α n)) :
+    BoundedFormulaInf.functionsInSet (g.onBoundedFormulaInf '' S) =
+      (fun s => ⟨s.1, g.onFunction s.2⟩) '' BoundedFormulaInf.functionsInSet S := by
+  simp only [BoundedFormulaInf.functionsInSet, Set.biUnion_image, Set.image_iUnion₂,
+    functionsIn_onBoundedFormulaInf]
+
+/-- Language translation takes the relation symbols occurring across a set of formulas to their
+exact image. -/
+@[simp]
+theorem relationsInSet_image_onBoundedFormulaInf (g : L →ᴸ L')
+    (S : Set (L.BoundedFormulaInf ι α n)) :
+    BoundedFormulaInf.relationsInSet (g.onBoundedFormulaInf '' S) =
+      (fun s => ⟨s.1, g.onRelation s.2⟩) '' BoundedFormulaInf.relationsInSet S := by
+  simp only [BoundedFormulaInf.relationsInSet, Set.biUnion_image, Set.image_iUnion₂,
+    relationsIn_onBoundedFormulaInf]
+
 end LHom
 
 end FirstOrder.Language
+
+namespace TauCeti.BoundedFormulaInf
+
+open FirstOrder Language
+
+variable {L : Language.{u, v}} {ι : Type uι} {α : Type uα} {β : Type uβ} {m n : ℕ}
+
+/-- Free-variable relabelling preserves the occurring function symbols. -/
+@[simp]
+theorem functionsIn_relabel (g : α → β ⊕ Fin m) (φ : L.BoundedFormulaInf ι α n) :
+    (relabel g φ).functionsIn = φ.functionsIn := by
+  induction φ with
+  | imp _ _ ihφ ihψ => simp [ihφ, ihψ]
+  | all _ ih | iSup _ ih | iInf _ ih => simp [ih]
+  | _ => simp
+
+/-- Free-variable relabelling preserves the occurring relation symbols. -/
+@[simp]
+theorem relationsIn_relabel (g : α → β ⊕ Fin m) (φ : L.BoundedFormulaInf ι α n) :
+    (relabel g φ).relationsIn = φ.relationsIn := by
+  induction φ with
+  | imp _ _ ihφ ihψ => simp [ihφ, ihψ]
+  | all _ ih | iSup _ ih | iInf _ ih => simp [ih]
+  | _ => simp
+
+/-- Free-variable substitution keeps every function symbol of the formula. -/
+theorem functionsIn_subset_functionsIn_subst (φ : L.BoundedFormulaInf ι α n)
+    (f : α → L.Term β) : φ.functionsIn ⊆ (subst φ f).functionsIn := by
+  induction φ with
+  | falsum => simp
+  | equal t₁ t₂ =>
+    simp only [subst_equal, Language.BoundedFormulaInf.functionsIn_equal]
+    exact Set.union_subset_union (t₁.functionsIn_subset_functionsIn_subst _)
+      (t₂.functionsIn_subset_functionsIn_subst _)
+  | rel _ ts =>
+    simp only [subst_rel, Language.BoundedFormulaInf.functionsIn_rel]
+    exact Set.iUnion_mono fun i => (ts i).functionsIn_subset_functionsIn_subst _
+  | imp _ _ ihφ ihψ =>
+    simp only [subst_imp, Language.BoundedFormulaInf.functionsIn_imp]
+    exact Set.union_subset_union ihφ ihψ
+  | all _ ih => simpa using ih
+  | iSup _ ih | iInf _ ih =>
+    simp only [subst_iSup, subst_iInf, Language.BoundedFormulaInf.functionsIn_iSup,
+      Language.BoundedFormulaInf.functionsIn_iInf]
+    exact Set.iUnion_mono ih
+
+/-- Free-variable substitution adds at most the function symbols of the substituted terms. -/
+theorem functionsIn_subst_subset (φ : L.BoundedFormulaInf ι α n) (f : α → L.Term β) :
+    (subst φ f).functionsIn ⊆ φ.functionsIn ∪ ⋃ a, (f a).functionsIn := by
+  have hatom {k : ℕ} (t : L.Term (α ⊕ Fin k)) :
+      (t.subst (Sum.elim (Term.relabel Sum.inl ∘ f) (Term.var ∘ Sum.inr))).functionsIn ⊆
+        t.functionsIn ∪ ⋃ a, (f a).functionsIn :=
+    (t.functionsIn_subst_subset _).trans <| Set.union_subset_union_right _ <|
+      Set.iUnion_subset fun
+        | .inl a => by simpa using Set.subset_iUnion (fun a => (f a).functionsIn) a
+        | .inr _ => by simp
+  induction φ with
+  | falsum => simp
+  | equal t₁ t₂ =>
+    simp only [subst_equal, Language.BoundedFormulaInf.functionsIn_equal]
+    exact Set.union_subset ((hatom t₁).trans (Set.union_subset_union_left _ (by simp)))
+      ((hatom t₂).trans (Set.union_subset_union_left _ (by simp)))
+  | rel _ ts =>
+    simp only [subst_rel, Language.BoundedFormulaInf.functionsIn_rel]
+    exact Set.iUnion_subset fun i => (hatom (ts i)).trans <|
+      Set.union_subset_union_left _ (Set.subset_iUnion (fun i => (ts i).functionsIn) i)
+  | imp _ _ ihφ ihψ =>
+    simp only [subst_imp, Language.BoundedFormulaInf.functionsIn_imp]
+    exact Set.union_subset (ihφ.trans (Set.union_subset_union_left _ (by simp)))
+      (ihψ.trans (Set.union_subset_union_left _ (by simp)))
+  | all _ ih => simpa using ih
+  | iSup φs ih | iInf φs ih =>
+    simp only [subst_iSup, subst_iInf, Language.BoundedFormulaInf.functionsIn_iSup,
+      Language.BoundedFormulaInf.functionsIn_iInf]
+    exact Set.iUnion_subset fun i => (ih i).trans <|
+      Set.union_subset_union_left _ (Set.subset_iUnion (fun i => (φs i).functionsIn) i)
+
+/-- Free-variable substitution preserves the occurring relation symbols. -/
+@[simp]
+theorem relationsIn_subst (φ : L.BoundedFormulaInf ι α n) (f : α → L.Term β) :
+    (subst φ f).relationsIn = φ.relationsIn := by
+  induction φ with
+  | imp _ _ ihφ ihψ => simp [ihφ, ihψ]
+  | all _ ih | iSup _ ih | iInf _ ih => simp [ih]
+  | _ => simp
+
+end TauCeti.BoundedFormulaInf

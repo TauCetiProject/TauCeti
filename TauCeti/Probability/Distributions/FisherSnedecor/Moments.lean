@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Probability.Distributions.FisherSnedecor.Basic
 public import Mathlib.Probability.Moments.Variance
-import TauCeti.Analysis.SpecialFunctions.Beta
+import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Probability.Distributions.Beta.Basic
+import TauCeti.Probability.GeneratingFunction
+import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!
@@ -33,6 +35,8 @@ moments exist exactly at nonpositive rates.
 * `variance_id_fisherSnedecorMeasure` computes the variance.
 * `integrableExpSet_id_fisherSnedecorMeasure` identifies the exponential-integrability domain as
   the nonpositive half-line.
+* the corresponding results in `ProbabilityTheory.HasLaw` transfer the moment and
+  exponential-integrability theory to every random variable with a Fisher--Snedecor law.
 
 ## References
 
@@ -195,7 +199,7 @@ theorem not_integrable_exp_mul_id_fisherSnedecorMeasure (hm : 0 < m) (hn : 0 < n
     {t : ℝ} (ht : 0 < t) :
     ¬ Integrable (fun x : ℝ ↦ Real.exp (t * x)) (fisherSnedecorMeasure m n) := by
   let _ := isProbabilityMeasure_fisherSnedecorMeasure hm hn
-  refine not_integrable_exp_mul_of_not_integrable_pow ⌈n⌉₊ measurable_id.aemeasurable
+  refine not_integrable_exp_mul_of_not_integrable_pow ⌈n⌉₊
     ((ae_mem_Ioi_fisherSnedecorMeasure m n).mono fun _ hx ↦ hx.le) (fun hpow ↦ ?_) ht
   exact not_lt_of_ge (by nlinarith [Nat.le_ceil n])
     ((integrable_pow_fisherSnedecorMeasure_iff hm hn ⌈n⌉₊).1 hpow)
@@ -329,3 +333,88 @@ theorem variance_id_fisherSnedecorMeasure (hm : 0 < m) (hn : 4 < n) :
 end Probability
 
 end TauCeti
+
+namespace ProbabilityTheory.HasLaw
+
+open MeasureTheory TauCeti.Probability
+
+variable {m n : ℝ} {q : ℕ} {Ω : Type*} [MeasurableSpace Ω]
+  {P : Measure Ω} {X : Ω → ℝ}
+
+/-- A natural power of a Fisher--Snedecor random variable is integrable exactly when twice its
+order is below the denominator degrees of freedom. -/
+theorem integrable_pow_fisherSnedecorMeasure_iff
+    (hX : HasLaw X (fisherSnedecorMeasure m n) P) (hm : 0 < m) (hn : 0 < n) (q : ℕ) :
+    Integrable (fun ω ↦ X ω ^ q) P ↔ 2 * q < n := by
+  simpa only [Function.comp_def] using
+    (hX.integrable_comp_iff (f := fun x : ℝ ↦ x ^ q) (by fun_prop)).trans
+      (TauCeti.Probability.integrable_pow_fisherSnedecorMeasure_iff hm hn q)
+
+/-- The natural raw moments of a Fisher--Snedecor random variable below the sharp denominator
+degree threshold. -/
+theorem integral_pow_fisherSnedecorMeasure
+    (hX : HasLaw X (fisherSnedecorMeasure m n) P) (hm : 0 < m) (hq : 2 * q < n) :
+    ∫ ω, X ω ^ q ∂P =
+      (n / m) ^ q * beta (m / 2 + q) (n / 2 - q) / beta (m / 2) (n / 2) := by
+  rw [← Function.comp_def (f := fun x : ℝ ↦ x ^ q), hX.integral_comp (by fun_prop),
+    TauCeti.Probability.integral_pow_fisherSnedecorMeasure hm q hq]
+
+/-- A Fisher--Snedecor random variable is integrable exactly when its denominator degrees of
+freedom exceed two. -/
+theorem integrable_fisherSnedecorMeasure_iff
+    (hX : HasLaw X (fisherSnedecorMeasure m n) P) (hm : 0 < m) (hn : 0 < n) :
+    Integrable X P ↔ 2 < n := by
+  have h := hX.integrable_pow_fisherSnedecorMeasure_iff hm hn 1
+  norm_num at h
+  simpa only using h
+
+/-- The expectation of a Fisher--Snedecor random variable whose denominator degrees of freedom
+exceed two. -/
+theorem integral_fisherSnedecorMeasure
+    (hX : HasLaw X (fisherSnedecorMeasure m n) P) (hm : 0 < m) (hn : 2 < n) :
+    ∫ ω, X ω ∂P = n / (n - 2) := by
+  rw [hX.integral_eq, TauCeti.Probability.integral_id_fisherSnedecorMeasure hm hn]
+
+/-- The square of a Fisher--Snedecor random variable is integrable exactly when its denominator
+degrees of freedom exceed four. -/
+theorem integrable_sq_fisherSnedecorMeasure_iff
+    (hX : HasLaw X (fisherSnedecorMeasure m n) P) (hm : 0 < m) (hn : 0 < n) :
+    Integrable (fun ω ↦ X ω ^ 2) P ↔ 4 < n := by
+  have h := hX.integrable_pow_fisherSnedecorMeasure_iff hm hn 2
+  norm_num at h
+  exact h
+
+/-- The second raw moment of a Fisher--Snedecor random variable whose denominator degrees of
+freedom exceed four. -/
+theorem integral_sq_fisherSnedecorMeasure
+    (hX : HasLaw X (fisherSnedecorMeasure m n) P) (hm : 0 < m) (hn : 4 < n) :
+    ∫ ω, X ω ^ 2 ∂P = n ^ 2 * (m + 2) / (m * (n - 2) * (n - 4)) := by
+  rw [← Function.comp_def (f := fun x : ℝ ↦ x ^ 2), hX.integral_comp (by fun_prop),
+    TauCeti.Probability.integral_sq_fisherSnedecorMeasure hm hn]
+
+/-- The variance of a Fisher--Snedecor random variable whose denominator degrees of freedom
+exceed four. -/
+theorem variance_fisherSnedecorMeasure
+    (hX : HasLaw X (fisherSnedecorMeasure m n) P) (hm : 0 < m) (hn : 4 < n) :
+    variance X P =
+      2 * n ^ 2 * (m + n - 2) / (m * (n - 2) ^ 2 * (n - 4)) := by
+  rw [hX.variance_eq, TauCeti.Probability.variance_id_fisherSnedecorMeasure hm hn]
+
+/-- A Fisher--Snedecor random variable has a finite exponential moment exactly at nonpositive
+rates. -/
+theorem integrable_exp_mul_fisherSnedecorMeasure_iff
+    (hX : HasLaw X (fisherSnedecorMeasure m n) P) (hm : 0 < m) (hn : 0 < n) (t : ℝ) :
+    Integrable (fun ω ↦ Real.exp (t * X ω)) P ↔ t ≤ 0 := by
+  simpa only [Function.comp_def] using
+    (hX.integrable_comp_iff (f := fun x : ℝ ↦ Real.exp (t * x)) (by fun_prop)).trans
+      (TauCeti.Probability.integrable_exp_mul_id_fisherSnedecorMeasure_iff hm hn t)
+
+/-- The exponential-integrability domain of a Fisher--Snedecor random variable is the
+nonpositive half-line. -/
+theorem integrableExpSet_fisherSnedecorMeasure
+    (hX : HasLaw X (fisherSnedecorMeasure m n) P) (hm : 0 < m) (hn : 0 < n) :
+    integrableExpSet X P = Set.Iic 0 := by
+  exact hX.integrableExpSet_eq.trans
+    (TauCeti.Probability.integrableExpSet_id_fisherSnedecorMeasure hm hn)
+
+end ProbabilityTheory.HasLaw

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.GroupTheory.IsPerfect
 public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
-public import TauCeti.AlgebraicTopology.FundamentalGroup.Homeomorph
+public import TauCeti.AlgebraicTopology.FundamentalGroup.Homeomorph.Basic
 public import TauCeti.AlgebraicTopology.FundamentalGroup.HomotopyEquiv
 public import TauCeti.AlgebraicTopology.Sphere.Equator
 public import TauCeti.AlgebraicTopology.UniversalCover.Circle.FundamentalGroup
@@ -85,7 +85,7 @@ namespace TauCeti
 namespace SmoothCircleEmbedding
 
 open Set Metric Module
-open scoped Manifold ContDiff ContinuousMap
+open scoped _root_.Manifold ContDiff ContinuousMap
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}

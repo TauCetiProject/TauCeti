@@ -17,6 +17,11 @@ adjacent diagonal differences over every commutative ring. Its coordinates are
 nonempty initial sums of the diagonal entries. Diagonal elements act on matrix units by the
 difference of the corresponding diagonal entries. The construction includes rank zero
 and uses the existing partial-sum linear equivalence.
+
+The same matrices form the Lie subalgebra `TauCeti.specialLinearDiagonalCartan`, which is abelian
+and self-normalizing outside rank one, and in rank one once multiplication by `2` is injective:
+it is the standard Cartan subalgebra of `sl (Fin (r + 1))`, the one against which weights of `sl`
+are read. The simple coroots form its basis `TauCeti.specialLinearDiagonalCartanBasis`.
 -/
 
 public section
@@ -54,6 +59,28 @@ def specialLinearDiagonal : Submodule A (sl (Fin (r + 1)) A) :=
 theorem mem_specialLinearDiagonal_iff (X : sl (Fin (r + 1)) A) :
     X ∈ specialLinearDiagonal r A ↔ (X : Matrix (Fin (r + 1)) (Fin (r + 1)) A).IsDiag :=
   mem_diagonalCartan_iff_isDiag
+
+variable {r A} in
+/-- The bracket with a trace-zero diagonal matrix scales the entries:
+`[H, X] k l = (H k k - H l l) X k l`. -/
+theorem lie_apply_of_mem_specialLinearDiagonal {H : sl (Fin (r + 1)) A}
+    (hH : H ∈ specialLinearDiagonal r A) (X : sl (Fin (r + 1)) A) (k l : Fin (r + 1)) :
+    ((⁅H, X⁆ : sl (Fin (r + 1)) A) : Matrix (Fin (r + 1)) (Fin (r + 1)) A) k l =
+      ((H : Matrix (Fin (r + 1)) (Fin (r + 1)) A) k k -
+        (H : Matrix (Fin (r + 1)) (Fin (r + 1)) A) l l) *
+        (X : Matrix (Fin (r + 1)) (Fin (r + 1)) A) k l := by
+  rw [LieSubalgebra.coe_bracket]
+  exact lie_apply_of_mem_diagonalCartan
+    (mem_diagonalCartan_iff_isDiag.mpr ((mem_specialLinearDiagonal_iff r A H).mp hH)) _ k l
+
+variable {r A} in
+/-- Trace-zero diagonal matrices commute. -/
+theorem lie_eq_zero_of_mem_specialLinearDiagonal {X Y : sl (Fin (r + 1)) A}
+    (hX : X ∈ specialLinearDiagonal r A) (hY : Y ∈ specialLinearDiagonal r A) : ⁅X, Y⁆ = 0 :=
+  Subtype.ext <| by
+    rw [LieSubalgebra.coe_bracket, ZeroMemClass.coe_zero]
+    exact lie_eq_zero_of_isDiag ((mem_specialLinearDiagonal_iff r A X).mp hX)
+      ((mem_specialLinearDiagonal_iff r A Y).mp hY)
 
 /-- Reading the first diagonal entries identifies a trace-zero diagonal matrix with a tuple.
 The final diagonal entry is minus the sum of that tuple. -/
@@ -177,12 +204,9 @@ theorem specialLinearCorootBasis_apply (i : Fin r) :
 
 /-- Simple coroots commute over every coefficient ring. -/
 theorem lie_specialLinearCoroot_eq_zero (s t : Fin r) :
-    ⁅(specialLinearCorootBasis r A s).val, (specialLinearCorootBasis r A t).val⁆ = 0 := by
-  apply Subtype.ext
-  rw [LieSubalgebra.coe_bracket]
-  exact lie_eq_zero_of_isDiag
-    ((mem_specialLinearDiagonal_iff r A _).mp (specialLinearCorootBasis r A s).property)
-    ((mem_specialLinearDiagonal_iff r A _).mp (specialLinearCorootBasis r A t).property)
+    ⁅(specialLinearCorootBasis r A s).val, (specialLinearCorootBasis r A t).val⁆ = 0 :=
+  lie_eq_zero_of_mem_specialLinearDiagonal (specialLinearCorootBasis r A s).property
+    (specialLinearCorootBasis r A t).property
 
 /-- Summing adjacent coroots over an interval gives its endpoint difference. -/
 theorem sum_Icc_specialLinearCoroot (i j : Fin r) (hij : i ≤ j) :
@@ -210,5 +234,130 @@ theorem specialLinearCorootEquiv_symm_val (c : Fin r → A) :
     ((specialLinearCorootBasis r A).sum_repr ((specialLinearCorootEquiv r A).symm c))
   simpa only [Submodule.coe_sum, Submodule.coe_smul, hc, specialLinearCorootBasis_apply]
     using h.symm
+
+/-! ### The diagonal Cartan subalgebra -/
+
+/-- The trace-zero diagonal matrices, as a Lie subalgebra of the special linear Lie algebra
+`sl (Fin (r + 1)) A`: the diagonal matrices of `gl` pulled back along the inclusion. Its
+underlying submodule is `TauCeti.specialLinearDiagonal`
+(`TauCeti.specialLinearDiagonalCartan_toSubmodule`). It is the standard Cartan subalgebra of
+`sl (Fin (r + 1)) A` in every rank other than one, and in rank one once `2` is regular
+(`TauCeti.instIsCartanSubalgebraSpecialLinearDiagonalCartanAddTwo`,
+`TauCeti.instIsCartanSubalgebraSpecialLinearDiagonalCartan`). -/
+def specialLinearDiagonalCartan : LieSubalgebra A (sl (Fin (r + 1)) A) :=
+  (diagonalCartan A (Fin (r + 1))).comap (sl (Fin (r + 1)) A).incl
+
+/-- Membership in the diagonal Cartan subalgebra of `sl` is diagonality of the matrix. -/
+@[simp]
+theorem mem_specialLinearDiagonalCartan_iff (X : sl (Fin (r + 1)) A) :
+    X ∈ specialLinearDiagonalCartan r A ↔ (X : Matrix (Fin (r + 1)) (Fin (r + 1)) A).IsDiag :=
+  mem_diagonalCartan_iff_isDiag
+
+/-- The diagonal Cartan subalgebra has the trace-zero diagonal matrices as underlying submodule. -/
+theorem specialLinearDiagonalCartan_toSubmodule :
+    (specialLinearDiagonalCartan r A).toSubmodule = specialLinearDiagonal r A :=
+  (rfl)
+
+variable {r A} in
+/-- Membership in the diagonal Cartan subalgebra is membership in its underlying submodule
+`TauCeti.specialLinearDiagonal`. -/
+theorem mem_specialLinearDiagonalCartan_iff_mem_specialLinearDiagonal {X : sl (Fin (r + 1)) A} :
+    X ∈ specialLinearDiagonalCartan r A ↔ X ∈ specialLinearDiagonal r A :=
+  Iff.rfl
+
+variable {r A} in
+/-- The difference `Eᵢᵢ - Eⱼⱼ` of diagonal matrix units lies in the diagonal Cartan subalgebra. -/
+theorem singleSubSingle_mem_specialLinearDiagonalCartan (i j : Fin (r + 1)) (a : A) :
+    singleSubSingle i j a ∈ specialLinearDiagonalCartan r A :=
+  mem_specialLinearDiagonalCartan_iff_mem_specialLinearDiagonal.mpr
+    (singleSubSingle_mem_specialLinearDiagonal r A i j a)
+
+/-- The **simple coroots** `hᵢ = Eᵢᵢ - Eᵢ₊₁,ᵢ₊₁`, as a basis of the diagonal Cartan subalgebra of
+`sl (Fin (r + 1)) A`: `TauCeti.specialLinearCorootBasis` read on the Lie subalgebra. -/
+noncomputable def specialLinearDiagonalCartanBasis :
+    Module.Basis (Fin r) A (specialLinearDiagonalCartan r A) :=
+  (specialLinearCorootBasis r A).map
+    (LinearEquiv.ofEq _ _ (specialLinearDiagonalCartan_toSubmodule r A).symm)
+
+/-- The simple coroot `hᵢ` is the difference `Eᵢᵢ - Eᵢ₊₁,ᵢ₊₁` of diagonal matrix units. -/
+@[simp]
+theorem specialLinearDiagonalCartanBasis_apply (i : Fin r) :
+    ((specialLinearDiagonalCartanBasis r A i : specialLinearDiagonalCartan r A) :
+      sl (Fin (r + 1)) A) = singleSubSingle i.castSucc i.succ 1 := by
+  rw [specialLinearDiagonalCartanBasis, Module.Basis.map_apply]
+  exact specialLinearCorootBasis_apply r A i
+
+instance : IsLieAbelian (specialLinearDiagonalCartan r A) where
+  trivial X Y := Subtype.ext <| by
+    rw [LieSubalgebra.coe_bracket, ZeroMemClass.coe_zero]
+    exact lie_eq_zero_of_mem_specialLinearDiagonal
+      (mem_specialLinearDiagonalCartan_iff_mem_specialLinearDiagonal.mp X.property)
+      (mem_specialLinearDiagonalCartan_iff_mem_specialLinearDiagonal.mp Y.property)
+
+/-- The diagonal Cartan subalgebra of `sl` is self-normalizing outside rank one, and in rank one
+once multiplication by `2` is injective. Bracketing a normalizing matrix with `E_aa - E_cc` scales
+its `(a, b)` entry by `-1` for a third index `c`, or by `-2` for `c = b`, and the result must be
+diagonal. In rank one over characteristic two the normalizer is all of `sl 2`. -/
+@[simp]
+theorem specialLinearDiagonalCartan_normalizer_eq_self (h : r ≠ 1 ∨ IsRegular (2 : A)) :
+    (specialLinearDiagonalCartan r A).normalizer = specialLinearDiagonalCartan r A := by
+  refine le_antisymm (fun X hX => ?_) (specialLinearDiagonalCartan r A).le_normalizer
+  rw [mem_specialLinearDiagonalCartan_iff]
+  intro a b hab
+  have hentry (c : Fin (r + 1)) :
+      ((singleSubSingle a c (1 : A) : Matrix (Fin (r + 1)) (Fin (r + 1)) A) a a -
+        (singleSubSingle a c (1 : A) : Matrix (Fin (r + 1)) (Fin (r + 1)) A) b b) *
+          (X : Matrix (Fin (r + 1)) (Fin (r + 1)) A) a b = 0 := by
+    have hmem := ((specialLinearDiagonalCartan r A).mem_normalizer_iff X).mp hX
+      (singleSubSingle a c 1)
+      (singleSubSingle_mem_specialLinearDiagonal r A a c 1)
+    have h := (mem_specialLinearDiagonalCartan_iff r A _).mp hmem hab
+    rw [← lie_skew, NegMemClass.coe_neg, Matrix.neg_apply, neg_eq_zero,
+      lie_apply_of_mem_specialLinearDiagonal
+        (singleSubSingle_mem_specialLinearDiagonal r A a c 1)] at h
+    exact h
+  rcases h with hr | h2
+  · obtain ⟨c, hca, hcb⟩ : ∃ c : Fin (r + 1), c ≠ a ∧ c ≠ b := by
+      rcases Nat.lt_or_gt_of_ne hr with hr | hr
+      · obtain rfl : r = 0 := by omega
+        exact absurd (Subsingleton.elim (α := Fin 1) a b) hab
+      · exact Fin.exists_ne_and_ne_of_two_lt a b (by omega)
+    simpa [val_singleSubSingle, Matrix.single_apply, hab, hca, Ne.symm hca, hcb] using hentry c
+  · have h2' : (singleSubSingle a b (1 : A) : Matrix (Fin (r + 1)) (Fin (r + 1)) A) a a -
+        (singleSubSingle a b (1 : A) : Matrix (Fin (r + 1)) (Fin (r + 1)) A) b b = 2 := by
+      simp [val_singleSubSingle, hab, Ne.symm hab]
+      norm_num
+    have hb := hentry b
+    rw [h2'] at hb
+    exact h2.left (by simpa using hb)
+
+/-- The trace-zero diagonal matrices form a Cartan subalgebra of `sl (Fin (r + 1)) A` when
+multiplication by `2` is injective: they are abelian, hence nilpotent, and self-normalizing. -/
+instance instIsCartanSubalgebraSpecialLinearDiagonalCartan [h2 : Fact (IsRegular (2 : A))] :
+    (specialLinearDiagonalCartan r A).IsCartanSubalgebra where
+  nilpotent := inferInstance
+  self_normalizing := specialLinearDiagonalCartan_normalizer_eq_self r A (.inr h2.out)
+
+/-- Over a domain, nonvanishing of `2` supplies the regularity needed by the Cartan instance. -/
+instance (priority := low) instIsCartanSubalgebraSpecialLinearDiagonalCartanOfNoZeroDivisors
+    [NoZeroDivisors A] [NeZero (2 : A)] :
+    (specialLinearDiagonalCartan r A).IsCartanSubalgebra := by
+  let _ : Fact (IsRegular (2 : A)) := ⟨IsRegular.of_ne_zero' (NeZero.ne (2 : A))⟩
+  infer_instance
+
+/-- In rank zero the diagonal Cartan subalgebra is a Cartan subalgebra over every commutative
+ring. -/
+instance instIsCartanSubalgebraSpecialLinearDiagonalCartanZero :
+    (specialLinearDiagonalCartan 0 A).IsCartanSubalgebra where
+  nilpotent := inferInstance
+  self_normalizing := specialLinearDiagonalCartan_normalizer_eq_self 0 A (.inl zero_ne_one)
+
+/-- In rank at least two, such as for `sl₃`, the diagonal Cartan subalgebra is a Cartan
+subalgebra over every commutative ring, including in characteristic two. -/
+instance instIsCartanSubalgebraSpecialLinearDiagonalCartanAddTwo :
+    (specialLinearDiagonalCartan (r + 2) A).IsCartanSubalgebra where
+  nilpotent := inferInstance
+  self_normalizing :=
+    specialLinearDiagonalCartan_normalizer_eq_self (r + 2) A (.inl (by omega))
 
 end TauCeti

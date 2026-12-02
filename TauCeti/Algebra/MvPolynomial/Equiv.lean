@@ -36,6 +36,11 @@ list, as happens to the coefficient ring of a grid complex when a grid diagram i
 * `MvPolynomial.polynomial_eval_finSuccEquiv'`: evaluating the polynomial variable at `a`
   substitutes `a` for `X p`.
 * `MvPolynomial.finSuccEquiv'_zero`: for `p = 0` this is Mathlib's `MvPolynomial.finSuccEquiv`.
+* `MvPolynomial.degreeOf_eval_C_finSuccEquiv_le`: specializing `X₀ = a` via `finSuccEquiv` bounds
+  the degree in `Xⱼ` by `P.degreeOf j.succ`.
+* `MvPolynomial.uniqueAlgEquiv_pderiv`, `MvPolynomial.eval_uniqueAlgEquiv`: in one variable,
+  `uniqueAlgEquiv` takes the partial derivative to the univariate polynomial derivative and
+  evaluation at `x default` to `eval x`.
 * `MvPolynomial.finSuccEquiv'_map`, `MvPolynomial.finSuccEquiv_map`: singling out a variable
   commutes with mapping the coefficients along a ring homomorphism.
 * `MvPolynomial.polynomial_eval_map_finSuccEquiv'`, `MvPolynomial.polynomial_eval_map_finSuccEquiv`:
@@ -53,7 +58,10 @@ Dually, the last variable `Xₙ` can be moved into the coefficients instead, thr
 The coefficient of `Xᵘ` then has as its coefficient of `Xₙ ^ k` the coefficient of `f` at the
 exponent `Finsupp.snoc u k` (`MvPolynomial.optionEquivRight_rename_finSuccEquivLast_coeff_coeff`).
 This is the form used for Lazard evaluation, where the base variables are eliminated first and
-the last variable is kept.
+the last variable is kept. Specializing the base variables in this form gives the ordinary fibre
+`(optionEquivLeft R (Fin n) (rename finSuccEquivLast f)).map (eval α)`
+(`MvPolynomial.eval_optionEquivRight`), whose value at `β` is the value of `f` at `Fin.snoc α β`
+(`MvPolynomial.polynomial_eval_map_optionEquivLeft_rename_finSuccEquivLast`).
 
 -/
 
@@ -150,6 +158,20 @@ theorem finSuccEquiv'_pderiv (f : MvPolynomial (Fin (n + 1)) R) (p : Fin (n + 1)
       simp [Derivation.leibniz, smul_eq_mul, pderiv_X, hf, Polynomial.derivative_mul,
         mul_comm]
 
+/-- In one variable, `uniqueAlgEquiv` takes the partial derivative to the univariate polynomial
+derivative. -/
+theorem uniqueAlgEquiv_pderiv {σ : Type*} [Unique σ] (i : σ) (f : MvPolynomial σ R) :
+    uniqueAlgEquiv R σ (pderiv i f) = (uniqueAlgEquiv R σ f).derivative := by
+  ext n
+  simp only [Polynomial.coeff_derivative, coeff_uniqueAlgEquiv, Unique.eq_default i, coeff_pderiv,
+    Finsupp.single_eq_same, ← Finsupp.single_add]
+
+/-- In one variable, evaluating `uniqueAlgEquiv R σ g` at `x default` equals evaluating `g` at
+`x`. -/
+theorem eval_uniqueAlgEquiv {σ : Type*} [Unique σ] (x : σ → R) (g : MvPolynomial σ R) :
+    Polynomial.eval (x default) (uniqueAlgEquiv R σ g) = eval x g := by
+  rw [← MvPolynomial.eval₂_id, ← Polynomial.eval₂_id, eval₂_uniqueAlgEquiv]
+
 section Map
 
 variable {S : Type*} [CommSemiring S]
@@ -199,6 +221,14 @@ theorem polynomial_eval_map_finSuccEquiv (φ : R →+* S) (s : Fin n → S) (y :
     polynomial_eval_map_finSuccEquiv' φ 0 s y f
 
 end Map
+
+/-- Specializing `X₀ = a` via `finSuccEquiv` bounds the degree in `Xⱼ` by `P.degreeOf j.succ`. -/
+theorem degreeOf_eval_C_finSuccEquiv_le (a : R) (P : MvPolynomial (Fin (n + 1)) R) (j : Fin n) :
+    ((finSuccEquiv R n P).eval (C a)).degreeOf j ≤ P.degreeOf j.succ := by
+  rw [Polynomial.eval_eq_sum_range]
+  refine (degreeOf_sum_le j _ _).trans (Finset.sup_le fun i _ ↦ ?_)
+  rw [← map_pow]
+  exact (degreeOf_mul_C_le _ j _).trans (degreeOf_coeff_finSuccEquiv P j i)
 
 /-- Rotating the last variable to coordinate zero before singling it out is the same as
 singling out the last variable directly. This identifies the coordinate-zero convention for
@@ -273,6 +303,14 @@ theorem map_constantCoeff_optionEquivRight_optionEquivLeft_symm {σ : Type*}
     · simp
   exact RingHom.congr_fun h p
 
+/-- Moving the variable `none` into the coefficients with `optionEquivRight` and specializing the
+other variables at `x` gives the same univariate polynomial as singling out `none` with
+`optionEquivLeft` and specializing the coefficients at `x`. -/
+theorem eval_optionEquivRight {σ : Type*} (x : σ → R) (g : MvPolynomial (Option σ) R) :
+    eval (Polynomial.C ∘ x) (optionEquivRight R σ g) = (optionEquivLeft R σ g).map (eval x) := by
+  have h := eval₂Hom_optionEquivRight_optionEquivLeft_symm (RingHom.id R) x (optionEquivLeft R σ g)
+  rwa [AlgEquiv.trans_apply, AlgEquiv.symm_apply_apply, Polynomial.mapRingHom_id] at h
+
 section Last
 
 open Finsupp
@@ -299,8 +337,18 @@ theorem optionEquivRight_rename_finSuccEquivLast_coeff_coeff (f : MvPolynomial (
       ite_and]
     split_ifs <;> simp [Polynomial.coeff_monomial, *]
   | add p q hp hq =>
-    simp only [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, Polynomial.coeff_add, hp,
-      hq]
+    simp only [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hp, hq]
+
+/-- Singling out the last variable, specializing the variables `X₀, …, Xₙ₋₁` at `α` and then
+evaluating the polynomial variable at `β` is evaluating at the point `Fin.snoc α β`. -/
+theorem polynomial_eval_map_optionEquivLeft_rename_finSuccEquivLast (α : Fin n → R) (β : R)
+    (f : MvPolynomial (Fin (n + 1)) R) :
+    ((optionEquivLeft R (Fin n) (rename finSuccEquivLast f)).map (eval α)).eval β =
+      eval (Fin.snoc α β) f := by
+  rw [← optionEquivLeft_elim_eval, eval_rename]
+  congr 2
+  funext i
+  cases i using Fin.lastCases <;> simp
 
 end Last
 

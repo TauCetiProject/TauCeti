@@ -9,7 +9,7 @@ public import Mathlib.CategoryTheory.Abelian.Exact
 public import Mathlib.RingTheory.Finiteness.Projective
 public import TauCeti.Algebra.Category.GradedModuleCat.Abelian
 public import TauCeti.Algebra.Category.GradedModuleCat.BimoduleTensor.Basic
-import TauCeti.LinearAlgebra.Dual.Opposite
+import TauCeti.LinearAlgebra.Dual.Opposite.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.DualHom
 
 /-!
@@ -40,7 +40,7 @@ universe vM vN uk uA uB
 
 variable {k : Type uk} {A : Type uA} {B : Type uB}
   [CommRing k] [Ring A] [Ring B] [Algebra k A] [Algebra k B]
-  (Γ : InternalGrading k A) (Δ : InternalGrading k B)
+  (Γ : InternalGrading k A ℤ) (Δ : InternalGrading k B ℤ)
 
 attribute [local instance] instModuleMulOppositeCarrierTensorProduct
   instIsScalarTowerMulOppositeCarrierTensorProduct

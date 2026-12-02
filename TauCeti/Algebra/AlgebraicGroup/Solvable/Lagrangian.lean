@@ -7,11 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.InvariantForm
 public import TauCeti.Algebra.AlgebraicGroup.Solvable.LieKolchin
-import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
-import TauCeti.Algebra.Coalgebra.Subcomodule.Quotient
-import TauCeti.Algebra.Coalgebra.Comodule.Weight.Vector
-import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
-import TauCeti.LinearAlgebra.Submodule.Quotient
+import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Subcomodule
 
 /-!
 # Invariant Lagrangians for connected solvable groups
@@ -57,62 +53,13 @@ private theorem exists_isotropic_extension {B : BilinForm k M} (hB : B.IsAlt)
     (heq : N.toSubmodule ≠ B.orthogonal N.toSubmodule) :
     ∃ U : Subcomodule k H M, N.toSubmodule < U.toSubmodule ∧
       U.toSubmodule ≤ B.orthogonal U.toSubmodule := by
-  classical
-  -- Form the nonzero orthogonal subquotient on which Lie--Kolchin supplies an eigenline.
   let O := N.orthogonal B hinv
   have hO : O.toSubmodule = B.orthogonal N.toSubmodule :=
     Subcomodule.orthogonal_toSubmodule N B hinv
-  let _ : AddCommGroup O := Module.addCommMonoidToAddCommGroup k
-  have : Module.Finite k O := O.finite
-  let K := N.comap O.subtype
-  let Q := O ⧸ K.toSubmodule
-  have hK : K.toSubmodule ≠ ⊤ := by
-    intro htop
-    apply heq
-    apply le_antisymm hN
-    intro m hm
-    have hmO : m ∈ O := by
-      rwa [← Subcomodule.mem_toSubmodule, Subcomodule.orthogonal_toSubmodule]
-    have : (⟨m, hmO⟩ : O) ∈ K.toSubmodule := htop ▸ Submodule.mem_top
-    simpa only [K, Subcomodule.mem_toSubmodule, Subcomodule.mem_comap,
-      Subcomodule.subtype_apply] using this
-  have : Nontrivial Q := Submodule.Quotient.nontrivial_iff.mpr hK
-  -- Pull the eigenline back, then include it in the original representation.
-  obtain ⟨q, c, hq, -, hcoact⟩ :=
-    (Comodule.hasNonzeroWeightVector_iff (k := k) (C := H)).mp
-      (Comodule.hasNonzeroWeightVector_of_isSolvable (k := k) (H := H) (M := Q))
-  obtain ⟨v, hv⟩ := K.mkQ_surjective q
-  let L : Subcomodule k H Q := Subcomodule.ofSubmodule (k ∙ q) fun x hx ↦ by
-    rw [Comodule.coact_eq_tmul_of_mem_span hcoact hx]
-    exact ⟨⟨x, hx⟩ ⊗ₜ[k] c, by simp⟩
-  let U := (L.comap K.mkQ).map O.subtype
-  have hU : U.toSubmodule = N.toSubmodule ⊔ k ∙ (v : M) := by
-    have hv' : K.toSubmodule.mkQ v = q := by
-      simpa only [Subcomodule.mkQ_apply, Submodule.mkQ_apply] using hv
-    have hL : L.toSubmodule = k ∙ K.toSubmodule.mkQ v := by
-      rw [hv']
-      rfl
-    rw [Subcomodule.map_toSubmodule, Subcomodule.comap_toSubmodule, hL,
-      Subcomodule.mkQ_toLinearMap, Submodule.map_comap_mkQ_span_singleton]
-    have hKN : K.toSubmodule.map O.subtype.toLinearMap = N.toSubmodule := by
-      rw [Subcomodule.comap_toSubmodule, Subcomodule.subtype_toLinearMap]
-      exact (Submodule.map_comap_subtype O.toSubmodule N.toSubmodule).trans
-        (inf_eq_right.mpr (hO.symm ▸ hN))
-    rw [hKN]
-    simp only [Comodule.Hom.coe_toLinearMap, Subcomodule.subtype_apply]
-  have hiso : U.toSubmodule ≤ B.orthogonal U.toSubmodule := by
-    rw [hU]
-    apply hB.sup_span_singleton_le_orthogonal hN
-    simpa only [← Subcomodule.mem_toSubmodule, hO] using v.property
-  have hle : N.toSubmodule ≤ U.toSubmodule := by rw [hU]; exact le_sup_left
-  -- The lifted vector cannot lie in N, since its class is nonzero.
-  refine ⟨U, lt_of_le_not_ge hle ?_, hiso⟩
-  intro hback
-  have hvN : (v : M) ∈ N := hback (hU ▸ Submodule.mem_sup_right
-    (Submodule.mem_span_singleton_self (v : M)))
-  have hvK : v ∈ K := by
-    simpa only [K, Subcomodule.mem_comap, Subcomodule.subtype_apply] using hvN
-  exact (hq (hv ▸ (K.mkQ_eq_zero_iff v).mpr hvK)).elim
+  -- Lie--Kolchin on `Nᗮ / N` gives a vector moved to a multiple of itself modulo `N`.
+  obtain ⟨v, hvO, hvN, c, -, hv⟩ :=
+    Comodule.exists_weightVector_mod_of_isSolvable N O (hO ▸ lt_of_le_of_ne hN heq)
+  exact hB.isRefl.exists_subcomodule_gt_le_orthogonal N hN (hO ▸ hvO) hvN (hB v) hv
 
 /-- An invariant alternating form on a representation of a connected solvable affine group
 admits a subrepresentation equal to its orthogonal complement. The form may be degenerate. -/

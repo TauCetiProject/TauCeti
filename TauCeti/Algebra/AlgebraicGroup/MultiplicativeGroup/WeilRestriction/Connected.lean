@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Connected.AlgebraicallyClosed
 import Mathlib.RingTheory.HopfAlgebra.TensorProduct
 import Mathlib.RingTheory.Localization.Away.Basic
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
-import TauCeti.Algebra.Polynomial.Homogenize
+import TauCeti.Algebra.Polynomial.Homogenize.Substitution
 import TauCeti.FieldTheory.Minpoly
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 
@@ -73,18 +73,19 @@ variable {K : Type*} [CommRing K]
 homogenization of `p` of degree `n = natDegree p`. When `p` annihilates `u`, it is divisible by
 `1 - s + s u`. -/
 private noncomputable def pathPolynomial (p : K[X]) : K[X] :=
-  MvPolynomial.aeval ![X - 1, X] (p.homogenize p.natDegree)
+  p.homogSubst p.natDegree !![1, -1; 1, 0]
 
 private theorem eval₂_pathPolynomial {S : Type*} [CommRing S] (κ : K →+* S) (p : K[X]) (s : S) :
     (pathPolynomial p).eval₂ κ s =
       MvPolynomial.eval ![s - 1, s] ((p.map κ).homogenize p.natDegree) := by
-  simp only [pathPolynomial, homogenize_map, MvPolynomial.eval_map, MvPolynomial.aeval_def,
+  simp only [pathPolynomial, homogSubst_eq_aeval, homogenize_map,
+    MvPolynomial.eval_map, MvPolynomial.aeval_def,
     ← coe_eval₂RingHom, MvPolynomial.eval₂_comp_left]
   congr 1
   · ext a
     simp
   · ext i
-    fin_cases i <;> simp
+    fin_cases i <;> simp [sub_eq_add_neg]
 
 /-- If `p` annihilates `u`, then `1 - s + s u` divides `ρ(s)`. -/
 private theorem dvd_eval₂_pathPolynomial {S : Type*} [CommRing S] (κ : K →+* S) (p : K[X])
@@ -188,7 +189,8 @@ private theorem rightTranslationAlgHom_eq_self {K : Type u} [Field K] [Algebra k
   let p := minpoly K v
   have hρ1 : IsUnit ((pathPolynomial p).eval 1) := by
     rw [eval_one_pathPolynomial, isUnit_iff_ne_zero]
-    exact minpoly.coeff_zero_ne_zero_of_isUnit hv (u.isUnit.map (Algebra.TensorProduct.comm k B K))
+    exact minpoly.coeff_zero_ne_zero_of_mem_nonZeroDivisors hv
+      (u.isUnit.map (Algebra.TensorProduct.comm k B K)).mem_nonZeroDivisors
   have hρ0 : IsUnit ((pathPolynomial p).eval 0) := by
     rw [eval_zero_pathPolynomial, isUnit_iff_ne_zero]
     exact mul_ne_zero (pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero))

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.KnotTheory.Jimbo.Basic
+public import TauCeti.LinearAlgebra.Finsupp.ProductDensity
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Tactic.Ring
@@ -71,51 +72,73 @@ theorem jimboWeight_mul_inv (q : Rˣ) (a : Fin N) :
     jimboWeight q a * jimboWeight q⁻¹ a = 1 := by
   simp only [jimboWeight_def, ← Units.val_mul, inv_zpow, mul_inv_cancel, Units.val_one]
 
+/-- Monoid homomorphisms commute with the Jimbo enhancement weights along `Units.map`. -/
+@[simp]
+theorem _root_.MonoidHom.map_jimboWeight {S : Type*} [Monoid S]
+    (f : R →* S) (q : Rˣ) (a : Fin N) :
+    f (jimboWeight q a) = jimboWeight (Units.map f q) a := by
+  simp only [jimboWeight_def, ← map_zpow, Units.coe_map]
+
+/-- For any involutive unit `q` (`q ^ 2 = 1`), every `N`-colour enhancement weight equals
+`q ^ (N - 1)`. -/
+theorem jimboWeight_of_sq_eq_one {q : Rˣ} (hq : q ^ 2 = 1) (a : Fin N) :
+    jimboWeight q a = ↑(q ^ (N - 1)) := by
+  have he : (N : ℤ) - 1 - 2 * (a : ℕ) = ((N - 1 : ℕ) : ℤ) - 2 * (a : ℤ) := by
+    have := a.isLt
+    omega
+  have hsq : q ^ (2 : ℤ) = 1 := by simpa using hq
+  rw [jimboWeight_def, he, zpow_sub, zpow_mul, hsq, one_zpow, inv_one, mul_one, zpow_natCast]
+
 end Monoid
+
+section Semiring
+
+variable [Semiring R]
+
+/-- Ring homomorphisms commute with the Jimbo enhancement weights along `Units.map`. -/
+@[simp]
+theorem _root_.RingHom.map_jimboWeight {S : Type*} [Semiring S]
+    (f : R →+* S) (q : Rˣ) (a : Fin N) :
+    f (jimboWeight q a) = jimboWeight (Units.map (f : R →* S) q) a := by
+  simpa only [MonoidHom.coe_ofClass] using (f : R →* S).map_jimboWeight q a
+
+end Semiring
 
 section CommSemiring
 
 variable [CommSemiring R]
 
-/-- The tensor power of the diagonal enhancement: a basis word is multiplied by the
-product of the weights of its colours. -/
+/-- The tensor power of the diagonal enhancement: the product density of the enhancement
+weights, which multiplies a basis word by the product of the weights of its colours. -/
 noncomputable def jimboEnhancement (q : Rˣ) : Module.End R ((Fin n → Fin N) →₀ R) :=
-  linearCombination R fun w ↦ (∏ i, jimboWeight q (w i)) • single w 1
+  productDensity (jimboWeight q)
 
 /-- The enhancement acts diagonally in the canonical word basis. -/
 @[simp]
 theorem jimboEnhancement_single_one (q : Rˣ) (w : Fin n → Fin N) :
-    jimboEnhancement q (single w 1) = (∏ i, jimboWeight q (w i)) • single w 1 := by
-  simp [jimboEnhancement]
+    jimboEnhancement q (single w 1) = (∏ i, jimboWeight q (w i)) • single w 1 :=
+  productDensity_single_one _ w
 
 /-- The coefficient of a word after applying the tensor-power enhancement is its original
 coefficient multiplied by the product of the colour weights. -/
 @[simp]
 theorem jimboEnhancement_apply (q : Rˣ) (v : (Fin n → Fin N) →₀ R) (w : Fin n → Fin N) :
-    jimboEnhancement q v w = (∏ i, jimboWeight q (w i)) * v w := by
-  classical
-  induction v using Finsupp.induction_linear with
-  | zero => simp
-  | add v₁ v₂ h₁ h₂ => simp [h₁, h₂, mul_add]
-  | single u r =>
-    rw [← smul_single_one, map_smul, jimboEnhancement_single_one]
-    by_cases h : u = w
-    · subst w
-      simp [mul_comm]
-    · simp [h]
+    jimboEnhancement q v w = (∏ i, jimboWeight q (w i)) * v w :=
+  productDensity_apply _ v w
 
 /-- At `q = 1` the enhancement is the identity. -/
 @[simp]
 theorem jimboEnhancement_one : jimboEnhancement (N := N) (n := n) (1 : Rˣ) = 1 := by
-  refine LinearMap.ext fun v ↦ Finsupp.ext fun w ↦ ?_
-  simp
+  rw [jimboEnhancement, show jimboWeight (1 : Rˣ) = (1 : Fin N → R) from funext jimboWeight_one,
+    productDensity_one]
 
 /-- The tensor-power enhancement is inverted by replacing the parameter with its inverse. -/
 @[simp]
 theorem jimboEnhancement_mul_inv (q : Rˣ) :
     jimboEnhancement (N := N) (n := n) q * jimboEnhancement q⁻¹ = 1 := by
-  refine LinearMap.ext fun v ↦ Finsupp.ext fun w ↦ ?_
-  simp [mul_apply_eq_comp, ← mul_assoc, ← Finset.prod_mul_distrib]
+  rw [jimboEnhancement, jimboEnhancement, productDensity_mul,
+    show jimboWeight q * jimboWeight q⁻¹ = (1 : Fin N → R) from funext (jimboWeight_mul_inv q),
+    productDensity_one]
 
 /-- The enhancement is an invertible operator. -/
 theorem isUnit_jimboEnhancement (q : Rˣ) :
@@ -162,6 +185,12 @@ end CommRing
 section Ring
 
 variable [Ring R]
+
+/-- At `q = -1`, every enhancement weight equals `(-1) ^ (N - 1)`. -/
+@[simp]
+theorem jimboWeight_neg_one (a : Fin N) :
+    jimboWeight (-1 : Rˣ) a = (-1 : R) ^ (N - 1) := by
+  simpa using jimboWeight_of_sq_eq_one (Units.ext (by simp) : (-1 : Rˣ) ^ 2 = 1) a
 
 private theorem weight_step (q : Rˣ) (a : ℕ) :
     ((q : R) - ↑(q⁻¹)) * ↑(q ^ ((N : ℤ) - 1 - 2 * a)) =

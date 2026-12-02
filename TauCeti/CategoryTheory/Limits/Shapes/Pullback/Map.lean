@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Adjunction.Limits
+public import Mathlib.CategoryTheory.Comma.Over.Pullback
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Pasting
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 
 /-!
 # Base change of a fibre product
@@ -15,7 +18,11 @@ Let `X ⟶ S` and `Y ⟶ S` be two objects over `S`, and let `X' ⟶ S'` and `Y'
 changes along `f : S' ⟶ S`. Then the fibre product `X' ×_{S'} Y'` is the base change of
 `X ×_S Y` along `f`, through the morphism `pullback.map` induced by `X' ⟶ X` and `Y' ⟶ Y`
 (`CategoryTheory.IsPullback.pullback_map`). In other words, base change preserves fibre
-products over the base.
+products over the base. The first step needs only `Y' ⟶ S'` to be a base change: for any
+`X' ⟶ X` over `f`, `X' ×_{S'} Y'` is the base change of the first projection `X ×_S Y ⟶ X` along
+`X' ⟶ X` (`CategoryTheory.IsPullback.pullback_map_fst`). The canonical comparison isomorphism
+`CategoryTheory.Limits.pullbackBaseChangeIso` has explicit projection formulas and is natural
+in both objects over the base.
 
 Fibre products over a common base also commute with each other: if `T` is the fibre product of
 `T₁` and `T₂` over `S`, and `X` that of `X₁` and `X₂`, then `T ×_S X` is the fibre product of
@@ -24,9 +31,15 @@ projections (`CategoryTheory.IsPullback.pullback_map_pullback_map`). This is the
 middle-four interchange of fibre products,
 `(T₁ ×_S T₂) ×_S (X₁ ×_S X₂) ≅ (T₁ ×_S X₁) ×_S (T₂ ×_S X₂)`.
 
-The canonical identification of an iterated fibre product with a direct fibre product commutes
+The canonical identifications of an iterated fibre product with a direct fibre product commute
 with maps in the first factor
-(`CategoryTheory.Limits.pullbackLeftPullbackSndIso_inv_naturality`).
+(`CategoryTheory.Limits.pullbackLeftPullbackSndIso_inv_naturality`) and in the second factor
+(`CategoryTheory.Limits.pullbackRightPullbackFstIso_hom_naturality`).
+
+Pullback squares are transported along an equivalence of categories `e : D ≌ D'`: a square in
+`D` with a side `F.map snd` is a pullback square exactly when its image under `e.functor` is,
+with `F ⋙ e.functor` replaced by an isomorphic functor `F'`
+(`CategoryTheory.isPullback_equivalence_map_iff`).
 -/
 
 public section
@@ -38,20 +51,25 @@ open Limits
 variable {C : Type*} [Category* C] {S S' X Y X' Y' : C} {f : S' ⟶ S} {pX : X ⟶ S} {pY : Y ⟶ S}
   {pX' : X' ⟶ S'} {pY' : Y' ⟶ S'} {iX : X' ⟶ X} {iY : Y' ⟶ Y}
 
+/-- If `Y' ⟶ S'` is the base change of `Y ⟶ S` along `f : S' ⟶ S`, then for any `X' ⟶ X` over
+`f`, the morphism `X' ×_{S'} Y' ⟶ X ×_S Y` induced by `X' ⟶ X` and `Y' ⟶ Y` is the base change of
+`X' ⟶ X` along the first projection `X ×_S Y ⟶ X`. -/
+theorem pullback_map_fst [HasPullback pX pY] [HasPullback pX' pY'] (wX : pX' ≫ f = iX ≫ pX)
+    (hY : IsPullback pY' iY f pY) :
+    IsPullback (pullback.map pX' pY' pX pY iX iY f wX hY.w)
+      (pullback.fst pX' pY') (pullback.fst pX pY) iX := by
+  refine .of_right (h₁₂ := pullback.snd pX pY) ?_ (by simp)
+    (IsPullback.of_hasPullback pX pY).flip
+  simpa [wX] using (IsPullback.of_hasPullback pX' pY').flip.paste_horiz hY.flip
+
 /-- **Base change preserves fibre products.** If `X' ⟶ S'` and `Y' ⟶ S'` are the base changes of
 `X ⟶ S` and `Y ⟶ S` along `f : S' ⟶ S`, then `X' ×_{S'} Y'`, as an object over `S'`, is the base
 change of `X ×_S Y` along `f`. -/
 theorem pullback_map [HasPullback pX pY] [HasPullback pX' pY']
     (hX : IsPullback pX' iX f pX) (hY : IsPullback pY' iY f pY) :
     IsPullback (pullback.fst pX' pY' ≫ pX')
-      (pullback.map pX' pY' pX pY iX iY f hX.w hY.w) f (pullback.fst pX pY ≫ pX) := by
-  -- `X' ×_{S'} Y'` is the base change of `X ×_S Y ⟶ X` along `X' ⟶ X`
-  have top : IsPullback (pullback.map pX' pY' pX pY iX iY f hX.w hY.w)
-      (pullback.fst pX' pY') (pullback.fst pX pY) iX := by
-    refine .of_right (h₁₂ := pullback.snd pX pY) ?_ (by simp)
-      (IsPullback.of_hasPullback pX pY).flip
-    simpa [hX.w] using (IsPullback.of_hasPullback pX' pY').flip.paste_horiz hY.flip
-  exact (top.paste_vert hX.flip).flip
+      (pullback.map pX' pY' pX pY iX iY f hX.w hY.w) f (pullback.fst pX pY ≫ pX) :=
+  ((pullback_map_fst hX.w hY).paste_vert hX.flip).flip
 
 section Interchange
 
@@ -64,27 +82,21 @@ product of `T₁ ×_S X₁` and `T₂ ×_S X₂` over `S`, with the projections 
 `X`. -/
 theorem pullback_map_pullback_map [HasPullback t x] [HasPullback t₁ x₁] [HasPullback t₂ x₂]
     (hT : IsPullback p₁ p₂ t₁ t₂) (hX : IsPullback q₁ q₂ x₁ x₂)
-    (ht₁ : p₁ ≫ t₁ = t) (ht₂ : p₂ ≫ t₂ = t) (hx₁ : q₁ ≫ x₁ = x) (hx₂ : q₂ ≫ x₂ = x) :
+    (ht₁ : p₁ ≫ t₁ = t) (hx₁ : q₁ ≫ x₁ = x) :
     IsPullback (pullback.map t x t₁ x₁ p₁ q₁ (𝟙 S) (by simp [ht₁]) (by simp [hx₁]))
-      (pullback.map t x t₂ x₂ p₂ q₂ (𝟙 S) (by simp [ht₂]) (by simp [hx₂]))
+      (pullback.map t x t₂ x₂ p₂ q₂ (𝟙 S) (by simp [← hT.w, ht₁]) (by simp [← hX.w, hx₁]))
       (pullback.snd t₁ x₁ ≫ x₁) (pullback.snd t₂ x₂ ≫ x₂) := by
-  have hc₁ {W : C} (a : W ⟶ pullback t₁ x₁) :
-      a ≫ pullback.fst t₁ x₁ ≫ t₁ = a ≫ pullback.snd t₁ x₁ ≫ x₁ := by
-    rw [pullback.condition]
-  have hc₂ {W : C} (b : W ⟶ pullback t₂ x₂) :
-      b ≫ pullback.fst t₂ x₂ ≫ t₂ = b ≫ pullback.snd t₂ x₂ ≫ x₂ := by
-    rw [pullback.condition]
+  have hx₂ : q₂ ≫ x₂ = x := hX.w.symm.trans hx₁
   -- A cone over the two factor fibre products gives compatible maps to `T` and to `X`.
   let lT (c : PullbackCone (pullback.snd t₁ x₁ ≫ x₁) (pullback.snd t₂ x₂ ≫ x₂)) : c.pt ⟶ T :=
     hT.lift (c.fst ≫ pullback.fst _ _) (c.snd ≫ pullback.fst _ _) <| by
-      simpa only [Category.assoc, hc₁, hc₂] using c.condition
+      simpa only [Category.assoc, pullback.condition] using c.condition
   let lX (c : PullbackCone (pullback.snd t₁ x₁ ≫ x₁) (pullback.snd t₂ x₂ ≫ x₂)) : c.pt ⟶ X :=
     hX.lift (c.fst ≫ pullback.snd _ _) (c.snd ≫ pullback.snd _ _) <| by
       simpa only [Category.assoc] using c.condition
   refine ⟨⟨by simp [hx₁, hx₂]⟩, ⟨PullbackCone.IsLimit.mk _
     (fun c ↦ pullback.lift (lT c) (lX c) ?_) (fun c ↦ ?_) (fun c ↦ ?_) (fun c m h₁ h₂ ↦ ?_)⟩⟩
-  · rw [← ht₁, ← hx₁, hT.lift_fst_assoc, hX.lift_fst_assoc, Category.assoc, Category.assoc,
-      pullback.condition]
+  · simp [lT, lX, ← ht₁, ← hx₁, pullback.condition]
   · apply pullback.hom_ext <;> simp [lT, lX]
   · apply pullback.hom_ext <;> simp [lT, lX]
   · apply pullback.hom_ext
@@ -100,6 +112,105 @@ end Interchange
 end CategoryTheory.IsPullback
 
 namespace CategoryTheory.Limits
+
+section MapSnd
+
+variable {C : Type*} [Category* C] {X Y S : C} (i : X ⟶ Y) (f : Y ⟶ S)
+
+/-- The morphism induced by changing the second factor is the base change of that change
+along the second projection. -/
+theorem isPullback_mapSnd_snd {T : C} (π : T ⟶ S)
+    [HasPullback π f] [HasPullback π (i ≫ f)] :
+    IsPullback (pullback.mapSnd π f (i ≫ f) i rfl) (pullback.snd π (i ≫ f))
+      (pullback.snd π f) i := by
+  refine IsPullback.of_right ?_ (pullback.mapSnd_snd π f (i ≫ f) i rfl)
+    (IsPullback.of_hasPullback π f)
+  simpa only [pullback.mapSnd_fst, Category.assoc] using
+    (IsPullback.of_hasPullback π (i ≫ f))
+
+/-- Changing the first factor over the base gives a pullback square between the
+morphisms induced by changing the second factor. -/
+theorem isPullback_pullbackMap_left_mapSnd [HasPullbacksAlong f] [HasPullbacksAlong (i ≫ f)]
+    {T W : Over S} (a : W ⟶ T) :
+    IsPullback ((Over.pullback (i ≫ f)).map a).left (pullback.mapSnd W.hom f (i ≫ f) i rfl)
+      (pullback.mapSnd T.hom f (i ≫ f) i rfl) ((Over.pullback f).map a).left := by
+  refine (IsPullback.of_bot ?_ ?_ (isPullback_mapSnd_snd i f T.hom)).flip
+  · simpa only [Over.pullback_map_left, pullback.lift_snd] using isPullback_mapSnd_snd i f W.hom
+  · apply pullback.hom_ext <;> simp [Over.pullback_map_left]
+
+end MapSnd
+
+section BaseChange
+
+variable {C : Type*} [Category* C] {X Y S S' : C}
+  (f : X ⟶ S) (g : Y ⟶ S) (φ : S' ⟶ S) [HasPullback f g] [HasPullback f φ] [HasPullback g φ]
+  [HasPullback (pullback.fst f g ≫ f) φ] [HasPullback (pullback.snd f φ) (pullback.snd g φ)]
+
+/-- Base change of a fibre product is the fibre product of the base changes, with both
+base-changed factors regarded as objects over `S'` through their second projections. -/
+noncomputable def pullbackBaseChangeIso :
+    pullback (pullback.fst f g ≫ f) φ ≅
+      pullback (pullback.snd f φ) (pullback.snd g φ) :=
+  (((IsPullback.of_hasPullback f φ).flip.pullback_map
+    (IsPullback.of_hasPullback g φ).flip).flip.isoPullback).symm
+
+/-- The first projection of the base-change comparison is the base change of the first
+projection. -/
+@[reassoc (attr := simp)]
+theorem pullbackBaseChangeIso_hom_fst :
+    (pullbackBaseChangeIso f g φ).hom ≫ pullback.fst _ _ =
+      pullback.map (pullback.fst f g ≫ f) φ f φ (pullback.fst f g) (𝟙 S') (𝟙 S)
+        (by simp) (by simp) := by
+  apply (cancel_epi (pullbackBaseChangeIso f g φ).inv).mp
+  apply pullback.hom_ext <;> simp [pullbackBaseChangeIso]
+
+/-- The second projection of the base-change comparison is the base change of the second
+projection. -/
+@[reassoc (attr := simp)]
+theorem pullbackBaseChangeIso_hom_snd :
+    (pullbackBaseChangeIso f g φ).hom ≫ pullback.snd _ _ =
+      pullback.map (pullback.fst f g ≫ f) φ g φ (pullback.snd f g) (𝟙 S') (𝟙 S)
+        (by simp [pullback.condition]) (by simp) := by
+  apply (cancel_epi (pullbackBaseChangeIso f g φ).inv).mp
+  apply pullback.hom_ext <;> simp [pullbackBaseChangeIso, pullback.condition]
+
+/-- The inverse base-change comparison projects to the original fibre product by the
+projections from both base changes. -/
+@[reassoc (attr := simp)]
+theorem pullbackBaseChangeIso_inv_fst :
+    (pullbackBaseChangeIso f g φ).inv ≫ pullback.fst _ _ =
+      pullback.map _ _ f g (pullback.fst f φ) (pullback.fst g φ)
+        φ pullback.condition.symm pullback.condition.symm := by
+  simp [pullbackBaseChangeIso]
+
+/-- The inverse base-change comparison commutes with the structure morphisms to the new base
+`S'`, so the comparison is an isomorphism over `S'`. -/
+@[reassoc (attr := simp)]
+theorem pullbackBaseChangeIso_inv_snd :
+    (pullbackBaseChangeIso f g φ).inv ≫ pullback.snd _ _ =
+      pullback.fst _ _ ≫ pullback.snd f φ := by
+  simp [pullbackBaseChangeIso]
+
+/-- The base-change comparison is natural in both objects over the base. -/
+@[reassoc]
+theorem pullbackBaseChangeIso_naturality {X' Y' : C}
+    (f' : X' ⟶ S) (g' : Y' ⟶ S) [HasPullback f' g'] [HasPullback f' φ] [HasPullback g' φ]
+    [HasPullback (pullback.fst f' g' ≫ f') φ] [HasPullback (pullback.snd f' φ) (pullback.snd g' φ)]
+    (a : X ⟶ X') (b : Y ⟶ Y')
+    (ha : a ≫ f' = f) (hb : b ≫ g' = g) :
+    pullback.map (pullback.fst f g ≫ f) φ (pullback.fst f' g' ≫ f') φ
+        (pullback.map f g f' g' a b (𝟙 S) (by simp [ha]) (by simp [hb]))
+        (𝟙 S') (𝟙 S) (by simp [ha]) (by simp) ≫
+        (pullbackBaseChangeIso f' g' φ).hom =
+      (pullbackBaseChangeIso f g φ).hom ≫
+        pullback.map (pullback.snd f φ) (pullback.snd g φ)
+          (pullback.snd f' φ) (pullback.snd g' φ)
+          (pullback.map f φ f' φ a (𝟙 S') (𝟙 S) (by simp [ha]) (by simp))
+          (pullback.map g φ g' φ b (𝟙 S') (𝟙 S) (by simp [hb]) (by simp))
+          (𝟙 S') (by simp) (by simp) := by
+  ext <;> simp
+
+end BaseChange
 
 /-- The inverse canonical isomorphism between a direct and an iterated pullback is natural in
 morphisms of the first factor over the common base. -/
@@ -118,4 +229,54 @@ theorem pullbackLeftPullbackSndIso_inv_naturality
           (by simp) (by simp) := by
   ext <;> simp
 
+/-- The canonical isomorphism between an iterated and a direct pullback is natural in morphisms
+of the second factor over the common base: base change in two stages, along `g` and then along
+`h`, agrees with base change along `h ≫ g`. -/
+@[reassoc]
+theorem pullbackRightPullbackFstIso_hom_naturality
+    {C : Type*} [Category* C] {S T U X Y : C}
+    (a : X ⟶ S) (b : Y ⟶ S) (g : T ⟶ S) (h : U ⟶ T)
+    [HasPullback g a] [HasPullback g b]
+    [HasPullback h (pullback.fst g a)] [HasPullback h (pullback.fst g b)]
+    (φ : X ⟶ Y) (hφ : φ ≫ b = a) :
+    pullback.map h (pullback.fst g a) h (pullback.fst g b) (𝟙 U)
+        (pullback.map g a g b (𝟙 T) φ (𝟙 S) (by simp) (by simp [hφ])) (𝟙 T)
+        (by simp) (by simp) ≫
+        (pullbackRightPullbackFstIso g b h).hom =
+      (pullbackRightPullbackFstIso g a h).hom ≫
+        pullback.map (h ≫ g) a (h ≫ g) b (𝟙 U) φ (𝟙 S) (by simp) (by simp [hφ]) := by
+  ext <;> simp
+
 end CategoryTheory.Limits
+
+namespace CategoryTheory
+
+section Equivalence
+
+variable {C : Type*} [Category* C] {D : Type*} [Category* D] {D' : Type*} [Category* D']
+  {F : C ⥤ D} {F' : C ⥤ D'} {e : D ≌ D'}
+  (i : F ⋙ e.functor ≅ F')
+
+/-- A square with a side `F.map snd` is a pullback square exactly when its image under the
+equivalence `e`, with `F ⋙ e.functor` replaced by `F'` through `i`, is a pullback square. -/
+lemma isPullback_equivalence_map_iff {X Y : D} {f : X ⟶ Y} {a b : C} {g : F.obj a ⟶ Y}
+    {fst : F.obj b ⟶ X} {snd : b ⟶ a} :
+    IsPullback (i.inv.app b ≫ e.functor.map fst) (F'.map snd) (e.functor.map f)
+      (i.inv.app a ≫ e.functor.map g) ↔ IsPullback fst (F.map snd) f g := by
+  have hsnd : F'.map snd ≫ i.inv.app a = i.inv.app b ≫ e.functor.map (F.map snd) :=
+    i.inv.naturality snd
+  constructor
+  · intro h
+    refine IsPullback.of_map e.functor (e.functor.map_injective ?_) ?_
+    · have := h.w
+      simp only [Category.assoc, reassoc_of% hsnd, cancel_epi] at this
+      simpa only [Functor.map_comp] using this
+    · exact h.of_iso (i.app b).symm (Iso.refl _) (i.app a).symm (Iso.refl _) (by simp) hsnd
+        (by simp) (by simp)
+  · intro h
+    exact (h.map e.functor).of_iso (i.app b) (Iso.refl _) (i.app a) (Iso.refl _)
+      (by simp) (i.hom.naturality snd) (by simp) (by simp)
+
+end Equivalence
+
+end CategoryTheory

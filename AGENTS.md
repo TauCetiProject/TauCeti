@@ -39,22 +39,31 @@ needs no fresh roadmap claim but should name the one roadmap chiefly motivating 
 Do not infer the association from a `TauCeti/` directory name; code organization and roadmap
 scope do not coincide.
 
+Every pull request description must also carry a completed quality pass: the `Quality pass:`
+block of [`.github/pull_request_template.md`](.github/pull_request_template.md), one line per
+check, after running the checks that the template explains over every declaration the PR adds or
+changes. GitHub fills the template in only for PRs opened in the browser or interactively;
+`gh pr create --body` and the API do not, so read it and copy the block into your description
+yourself. When later commits add or change declarations, for instance to answer review findings,
+run the checks again over those and update the block (`gh pr edit <number> --body-file <file>`).
+The `quality-pass` review angle checks it.
+
 ## The rules of the repo
 
 - `main` is always green. CI builds against pinned Mathlib and enforces: no `sorry`, no
   axioms beyond `propext`, `Classical.choice`, `Quot.sound` (so no `native_decide`), no
   `meta import`, and the Mathlib linter set (style, file length, no `maxHeartbeats`
   overrides). Do not try to disable these.
-- Content CI verifies the mathematics. Regression tests of CI tooling belong in
-  independent workflows triggered by changes under `scripts/` or `.github/`
-  (the general suite is `Infrastructure tests`). Never make content builds, audits, lint,
+- Content CI verifies the mathematics. Regression tests of CI tooling belong with the
+  shared tooling in TauCetiTools and run in its CI. Never make content builds, audits, lint,
   merge statuses, or cache
   publication depend on infrastructure test suites. Runtime checks needed to establish
   a safe sandbox and validate the actual candidate remain part of content CI.
 - Prefer named definitions, abbreviations, and lemmas to custom term syntax. Local tactic
   macros should remove substantial repeated proof machinery, rather than just shorten a
   couple of small proofs. Keep macro hygiene enabled: `set_option`, including
-  `set_option hygiene false`, is forbidden anywhere in library code. Heartbeat-measurement
+  `set_option hygiene false`, is forbidden anywhere in library code, except for the whole-line
+  `set_option doc.verso true` described under Verso docstrings below. Heartbeat-measurement
   syntax (`guard_min_heartbeats`, `#count_heartbeats`, and `#count_heartbeats!`) belongs in
   tooling rather than library code; some command forms disable limits internally. The source
   guard conservatively includes strings, qualified/quoted names, and comments containing
@@ -71,12 +80,21 @@ scope do not coincide.
   source text inside comments, literals, or longer identifiers cannot supply this exception.
   The import-header guard also rejects direct Lean, Lake, and Mathlib.Lean implementation imports;
   use mathematical modules and Mathlib tactic imports instead. Neither guard loads candidate code.
+- Verso docstrings: modules are being converted one at a time. A converted module has the line
+  `set_option doc.verso true` at column 0, after its imports and before its module docstring
+  (the source guard allows exactly this line, never the `... in` form). In such a module every
+  code span in a docstring needs a role, or the build fails: `{name}` for a constant,
+  `{lean}` for a term (declaration variables are in scope), `{tactic}`, `{module}`, or
+  `{lit}` for literal text. Maths is `` $`x^2` `` inline and `` $$`\sum_i i` `` displayed.
+  Emphasis is `_italic_` and `*bold*` (Markdown's `*italic*` and `**bold**` change meaning).
+  A module docstring is elaborated before the file's declarations exist, so refer to them
+  there with `{lit}`.
 - One topic per PR. Ship a prerequisite refactor as its own PR.
 - Stacked PRs are prohibited, including drafts and PRs labelled keep/hold/human.
   Wait for each prerequisite to land on main before opening its dependent PR;
   then rebase onto current main and include only the new work. Targeting main
   while carrying another unmerged PR's commits or content is still stacking.
-  The trusted [no-stacking policy](scripts/stack-policy.md) comments and closes
+  The trusted [no-stacking policy](https://github.com/TauCetiProject/TauCetiTools/blob/main/tauceti_tools/assets/scripts/stack-policy.md) comments and closes
   confirmed stacks without deleting their branches. Ordinary independent PRs
   may touch the same files or share roadmap areas.
 - Tau Ceti does not preserve backwards compatibility. When declarations or modules are moved,

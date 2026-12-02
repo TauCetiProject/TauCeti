@@ -10,6 +10,9 @@ import TauCeti.ModelTheory.RelationalConfiguration.Topology
 import TauCeti.ModelTheory.RelationalConfiguration.ModelsOf
 import TauCeti.ModelTheory.Infinitary.Infinite
 import Mathlib.ModelTheory.Order
+import Mathlib.ModelTheory.Graph
+import TauCeti.MeasureTheory.Constructions.Cylinder.FullShift
+import TauCeti.Dynamics.SymbolicDynamics.Basic
 
 /-!
 # Spaces of structures on finite, infinite and empty carriers
@@ -17,7 +20,7 @@ import Mathlib.ModelTheory.Order
 The order on `ℕ` survives encoding and decoding, and its atom `0 ≤ 1` gives a clopen cylinder.
 The finite and infinite coding spaces have the advertised standard Borel structures. Empty
 carriers still retain nullary relations, and transport to a different universe preserves
-infinitary sentences.
+infinitary sentences. The coding space of graphs on `ℕ` has continuum many points.
 -/
 
 open FirstOrder FirstOrder.Language TauCeti RelationalConfiguration
@@ -50,15 +53,30 @@ example {L : Language} [L.IsRelational] {M : Type*} [L.Structure M] (φ : L.Sent
 
 -- No configuration on a finite carrier models the infinitude sentence, and every one on `ℕ` does.
 example {L : Language} [L.IsRelational] (n : ℕ) :
-    (modelsOf L.infiniteSentence : Set (RelationalConfiguration L (Fin n))) = ∅ := by
-  ext c
-  simpa [not_infinite_iff_finite] using Finite.of_fintype (Fin n)
+    (modelsOf L.infiniteSentence : Set (RelationalConfiguration L (Fin n))) = ∅ :=
+  modelsOf_infiniteSentence_of_finite
 
 example {L : Language} [L.IsRelational] :
-    (modelsOf L.infiniteSentence : Set (RelationalConfiguration L ℕ)) = Set.univ := by
-  ext c
-  simpa using (inferInstance : Infinite ℕ)
+    (modelsOf L.infiniteSentence : Set (RelationalConfiguration L ℕ)) = Set.univ :=
+  modelsOf_infiniteSentence_of_infinite
 
 -- Model classes of `L_{ω₁ω}` sentences on countable carriers are standard Borel spaces.
 example {L : Language} [L.IsRelational] [∀ n, Countable (L.Relations n)] (φ : L.Sentenceω) :
     StandardBorelSpace (modelsOf φ : Set (RelationalConfiguration L ℕ)) := inferInstance
+
+-- The coding space of graphs on `ℕ` has continuum many points.
+example : Cardinal.mk (RelationalConfiguration Language.graph ℕ) = Cardinal.continuum :=
+  mk_eq_continuum _ _ two_ne_zero Language.adj
+
+-- Finite cylinders of configurations are measurable.
+example {L : Language} {V : Type*} (s : Finset (Atom L V)) (f : Atom L V → Bool) :
+    MeasurableSet
+      (SymbolicDynamics.FullShift.cylinder s f : Set (RelationalConfiguration L V)) :=
+  SymbolicDynamics.FullShift.measurableSet_cylinder s f
+
+-- The finite cylinders form a basis of the topology of the coding space.
+example {L : Language} {V : Type*} :
+    TopologicalSpace.IsTopologicalBasis
+      (Set.range fun p : Finset (Atom L V) × (Atom L V → Bool) =>
+        (SymbolicDynamics.FullShift.cylinder p.1 p.2 : Set (RelationalConfiguration L V))) :=
+  SymbolicDynamics.FullShift.isTopologicalBasis_cylinders

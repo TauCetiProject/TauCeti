@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.Semisimple.Defs
+public import TauCeti.Algebra.Lie.Basic
 public import TauCeti.Algebra.Lie.Sl2.Basic
+public import TauCeti.LinearAlgebra.End.LocallyNilpotent
+import Mathlib.Data.Nat.Factorial.BigOperators
 
 /-!
 # The weight string of a primitive vector for an `sl₂` triple
@@ -27,15 +30,24 @@ multiple of a string vector. The string vectors lie in distinct `h`-eigenspaces,
 linearly independent; as soon as `M` is irreducible over that subalgebra the string is therefore a
 basis, and `M` is the standard `(n+1)`-dimensional irreducible `V(n)`. The span is a Lie submodule
 over any commutative coefficient ring. Over a domain of characteristic zero the string of a
-torsion-free module is linearly independent; the end of the string, the ladder basis, and the
-dimension and classification read off from that basis ask in addition, exactly as Mathlib's
-endpoint statements do, that the module be Noetherian — for the classification, both modules.
+torsion-free module is linearly independent. Mathlib's endpoint statements ask the module to be
+Noetherian for the string to stop; in a module irreducible over the subalgebra of the triple the
+string stops by irreducibility alone
+(`IsSl2Triple.HasPrimitiveVectorWith.pow_toEnd_f_add_one_eq_zero_of_isIrreducible`), so
+the ladder basis, the dimension and the classification need no Noetherian hypothesis: the finite
+dimension of `V(n)` is a conclusion, not an assumption.
 
 Irreducibility over `t.toLieSubalgebra K` — not over the ambient `L` — is the correct hypothesis:
 the adjoint module of `sl₃` is irreducible over `sl₃` and contains a primitive vector of weight `1`
 for the `sl₂` triple of a simple root, yet has dimension `8`, not `2`. The two hypotheses agree
 when `t.toLieSubalgebra K = ⊤`, which `TauCeti.toLieSubalgebra_isSl2Triple_single_eq_top`
 verifies for the standard triple of `sl (Fin 2) K`.
+
+The lowest-weight calculus also allows zero vectors: `IsSl2Triple.lie_f_pow_succ_toEnd_e`
+gives the lowering coefficient on any raising string, and
+`IsSl2Triple.pow_ad_apply_eq_zero_of_weight_neg_nat` gives its endpoint when the raising adjoint
+is nilpotent, without a finite-dimensionality assumption. The coefficient induction follows
+Mathlib's `IsSl2Triple.HasPrimitiveVectorWith.lie_e_pow_succ_toEnd_f`.
 
 ## Main definitions
 
@@ -51,6 +63,9 @@ verifies for the standard triple of `sl (Fin 2) K`.
 * `TauCeti.hasPrimitiveVectorWith_symm_of_ne_zero_of_lie_h_eq_smul_of_lie_f_eq_zero`: a nonzero
   weight vector killed by the lowering element is primitive for the symmetric triple, at the
   negated scalar weight.
+* `IsSl2Triple.exists_hasPrimitiveVectorWith_pow_toEnd_e`: raising a nonzero `h`-eigenvector in a
+  torsion-free Noetherian module over a characteristic-zero domain produces a primitive vector
+  (adapting Mathlib's `IsSl2Triple.exists_hasPrimitiveVectorWith`).
 * `TauCeti.pow_toEnd_f_toNat_add_one_eq_zero_of_hasPrimitiveVectorWith`: the endpoint of an
   integral-weight string in a torsion-free Noetherian module, with
   `TauCeti.ad_pow_lie_eq_zero_of_isSl2Triple_of_lie_h_eq_smul_of_lie_f_eq_zero` as the
@@ -60,6 +75,9 @@ verifies for the standard triple of `sl (Fin 2) K`.
 * `TauCeti.linearIndependent_pow_toEnd_f`: the `n + 1` vectors of the string are linearly
   independent, being eigenvectors of `h` for the distinct eigenvalues `n, n - 2, …, -n`.
 * `TauCeti.weightStringSubmodule_eq_top`: a primitive vector of an irreducible module generates it.
+* `IsSl2Triple.HasPrimitiveVectorWith.pow_toEnd_f_add_one_eq_zero_of_isIrreducible`: in an
+  irreducible module the string of a primitive vector of weight `n : ℕ` stops at step `n + 1`
+  without any Noetherian hypothesis, which gives the finite ladder basis.
 * `TauCeti.pow_toEnd_e_pow_toEnd_f_self` and `TauCeti.pow_toEnd_e_pow_toEnd_f_eq_zero`: raising a
   string vector back up returns a multiple of the primitive vector, with the explicit ladder
   coefficient, and raising it further gives zero.
@@ -67,20 +85,73 @@ verifies for the standard triple of `sl (Fin 2) K`.
   with the action of the triple on it read off in `TauCeti.lie_h_basisOfHasPrimitiveVectorWith`,
   `TauCeti.lie_f_basisOfHasPrimitiveVectorWith` and
   `TauCeti.lie_e_basisOfHasPrimitiveVectorWith`.
-* `TauCeti.finrank_eq_of_hasPrimitiveVectorWith`: **the dimension of `V(n)`.** A Noetherian module
-  irreducible over the subalgebra of the triple, with a primitive vector of weight `n`, has rank
-  `n + 1`.
+* `TauCeti.finrank_eq_of_hasPrimitiveVectorWith`: **the dimension of `V(n)`.** A module irreducible
+  over the subalgebra of the triple, with a primitive vector of weight `n`, has rank `n + 1`.
 
 ## References
-
-This is Layer 0 of `TauCetiRoadmap/RepresentationTheory/LieHighestWeight/README.md`, whose
-`sl2_finrank_of_hasPrimitiveVector` is `TauCeti.finrank_eq_of_hasPrimitiveVectorWith`.
 
 * [J. E. Humphreys, *Introduction to Lie Algebras and Representation Theory*][humphreys1972],
   §7.2.
 -/
 
 public section
+
+namespace IsSl2Triple
+
+section StringCoefficients
+
+variable {R L M : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
+  [AddCommGroup M] [Module R M] [LieRingModule L M] [LieModule R L M]
+  {h e f : L} {y : M} {μ : R}
+
+/-- Lowering a raised lowest-weight vector gives the usual string coefficient, without any
+nonvanishing assumption on the vector. -/
+lemma lie_f_pow_succ_toEnd_e (t : IsSl2Triple h e f)
+    (hyh : ⁅h, y⁆ = μ • y) (hyf : ⁅f, y⁆ = 0) (n : ℕ) :
+    ⁅f, (LieModule.toEnd R L M e ^ (n + 1)) y⁆ =
+      ((n + 1) * (-μ - n)) • (LieModule.toEnd R L M e ^ n) y := by
+  induction n with
+  | zero =>
+    simp [leibniz_lie, ← lie_skew f e, t.lie_e_f, hyh, hyf]
+  | succ n ih =>
+    rw [pow_succ', mul_apply_eq_comp, LieModule.toEnd_apply_apply, leibniz_lie, ih]
+    simp [← lie_skew f e, t.lie_e_f, t.lie_h_pow_toEnd_e hyh, lie_e_pow_toEnd_e]
+    module
+
+end StringCoefficients
+
+open LieAlgebra
+
+/-- A lowest-weight vector of weight minus `n` is killed by `n + 1` raising operations
+when the raising adjoint is nilpotent. -/
+lemma pow_ad_apply_eq_zero_of_weight_neg_nat
+    {K L : Type*} [CommRing K] [LieRing L] [LieAlgebra K L] [LieAlgebra ℚ L]
+    {h e f : L} (t : IsSl2Triple h e f)
+    (he : IsNilpotent (ad K L e)) {y : L} (n : ℕ)
+    (hyh : ⁅h, y⁆ = -(n : ℚ) • y) (hyf : ⁅f, y⁆ = 0) :
+    (ad K L e ^ (n + 1)) y = 0 := by
+  -- Both powers iterate the same bracket function, independently of the scalar ring.
+  have powers (m : ℕ) : (LieModule.toEnd ℚ L L e ^ m) y = (ad K L e ^ m) y := by
+    rw [← ad_eq_toEnd, TauCeti.ad_pow_apply_eq_ad_pow_apply ℚ K]
+  obtain ⟨N, hN⟩ := he
+  have top : (ad K L e ^ (N + (n + 1))) y = 0 := by
+    simp [pow_add, hN]
+  have step (k : ℕ) (_ : k < N)
+      (hk : (ad K L e ^ (k + 1 + (n + 1))) y = 0) :
+      (ad K L e ^ (k + (n + 1))) y = 0 := by
+    have coeff := t.lie_f_pow_succ_toEnd_e hyh hyf (k + (n + 1))
+    rw [powers, powers, show k + (n + 1) + 1 = k + 1 + (n + 1) by omega,
+      hk, lie_zero] at coeff
+    have hc : (((k + (n + 1) : ℕ) : ℚ) + 1) *
+        (-(-(n : ℚ)) - (k + (n + 1) : ℕ)) ≠ 0 := by
+      push_cast
+      nlinarith [sq_nonneg (k : ℚ)]
+    exact (smul_eq_zero.mp coeff.symm).resolve_left hc
+  simpa using Nat.decreasingInduction
+    (motive := fun k _ => (ad K L e ^ (k + (n + 1))) y = 0)
+    step top (Nat.zero_le N)
+
+end IsSl2Triple
 
 namespace TauCeti
 
@@ -184,6 +255,27 @@ theorem pow_toEnd_e_pow_toEnd_f_self (P : t.HasPrimitiveVectorWith m μ) (j : �
     congr 1
     ring
 
+/-- **Raising the bottom of an integral-weight string back to the top.** Applying the raising
+operator `N` times to `fᴺ • m`, where `m` is primitive of natural weight `N`, returns
+`(N! * N!) • m` over any commutative ring. -/
+theorem pow_toEnd_e_pow_toEnd_f_self_nat {N : ℕ} (P : t.HasPrimitiveVectorWith m (N : K)) :
+    (toEnd K L M e ^ N) ((toEnd K L M f ^ N) m) = (N.factorial * N.factorial) • m := by
+  rw [pow_toEnd_e_pow_toEnd_f_self P N, Finset.prod_mul_distrib]
+  have h1 : (∏ i ∈ Finset.range N, ((i : K) + 1)) = (N.factorial : K) := by
+    rw [← Finset.prod_range_add_one_eq_factorial N, Nat.cast_prod]
+    simp
+  have h2 : (∏ i ∈ Finset.range N, ((N : K) - i)) = (N.factorial : K) := by
+    have hnat : (∏ i ∈ Finset.range N, (N - i)) = N.factorial := by
+      rw [← Nat.descFactorial_eq_prod_range, Nat.descFactorial_self]
+    calc
+      (∏ i ∈ Finset.range N, ((N : K) - i))
+          = ∏ i ∈ Finset.range N, ((N - i : ℕ) : K) := by
+        refine Finset.prod_congr rfl fun i hi ↦ ?_
+        rw [Nat.cast_sub (Finset.mem_range.mp hi).le]
+      _ = ((∏ i ∈ Finset.range N, (N - i) : ℕ) : K) := by rw [Nat.cast_prod]
+      _ = (N.factorial : K) := by rw [hnat]
+  rw [h1, h2, ← Nat.cast_mul, Nat.cast_smul_eq_nsmul]
+
 /-- **Raising past the top of the string gives zero.** Applying the raising operator more times
 than the string vector has been lowered lands above the primitive vector, which the raising
 operator kills. -/
@@ -216,6 +308,27 @@ theorem pow_toEnd_f_toNat_add_one_eq_zero_of_hasPrimitiveVectorWith
   have htn : n.toNat = k := by omega
   rw [htn]
   exact P.pow_toEnd_f_eq_zero_of_eq_nat hk
+
+/-- **Raising an eigenvector to a primitive vector.** In a torsion-free Noetherian module over a
+characteristic-zero domain, if `m ≠ 0` is an `h`-eigenvector of weight `μ`, then some power `eᵏ • m`
+is a primitive vector of weight `μ + 2k` (adapting Mathlib's
+`IsSl2Triple.exists_hasPrimitiveVectorWith` to a caller-supplied eigenvector). -/
+theorem _root_.IsSl2Triple.exists_hasPrimitiveVectorWith_pow_toEnd_e {μ : K}
+    (t : IsSl2Triple h e f) (hm : ⁅h, m⁆ = μ • m) (hm0 : m ≠ 0) :
+    ∃ k : ℕ, t.HasPrimitiveVectorWith ((toEnd K L M e ^ k) m) (μ + 2 * k) := by
+  have hlie (n : ℕ) : ⁅h, (toEnd K L M e ^ n) m⁆ = (μ + 2 * (n : K)) • (toEnd K L M e ^ n) m :=
+    t.lie_h_pow_toEnd_e hm n
+  have hzero : ∃ k : ℕ, (toEnd K L M e ^ k) m = 0 := by
+    by_contra! hne
+    have hinj : Function.Injective fun n : ℕ ↦ μ + 2 * (n : K) := fun a b hab ↦ by
+      simpa [add_right_inj, mul_eq_mul_left_iff, Nat.cast_inj] using hab
+    have haux (n : ℕ) :
+        (toEnd K L M h).HasEigenvector (μ + 2 * (n : K)) ((toEnd K L M e ^ n) m) :=
+      ⟨Module.End.mem_eigenspace_iff.2 (by simpa using hlie n), hne n⟩
+    have := ((toEnd K L M h).eigenvectors_linearIndependent' _ hinj _ haux).finite
+    exact not_finite ℕ
+  obtain ⟨k, hk_ne, hk_zero⟩ := Nat.exists_not_and_succ_of_not_zero_of_exists hm0 hzero
+  exact ⟨k, ⟨hk_ne, hlie k, by rw [IsSl2Triple.lie_e_pow_toEnd_e k]; exact hk_zero⟩⟩
 
 end FiniteString
 
@@ -258,20 +371,6 @@ theorem pow_toEnd_f_eq_zero_of_lt [IsNoetherian K M] (P : t.HasPrimitiveVectorWi
     {i : ℕ} (hi : n < i) : (toEnd K L M f ^ i) m = 0 :=
   Module.End.pow_map_zero_of_le hi (P.pow_toEnd_f_eq_zero_of_eq_nat rfl)
 
-/-- The weight string of a primitive vector of weight `n : ℕ` may be truncated to its `n + 1`
-nonzero positions without changing its span: everything past step `n` is zero. -/
-theorem span_range_pow_toEnd_f_eq_span_range_fin [IsNoetherian K M]
-    (P : t.HasPrimitiveVectorWith m (n : K)) :
-    Submodule.span K (Set.range fun i : ℕ ↦ (toEnd K L M f ^ i) m) =
-      Submodule.span K (Set.range fun i : Fin (n + 1) ↦ (toEnd K L M f ^ (i : ℕ)) m) := by
-  refine le_antisymm (Submodule.span_le.2 ?_) (Submodule.span_le.2 ?_)
-  · rintro _ ⟨i, rfl⟩
-    rcases le_or_gt i n with hi | hi
-    · exact Submodule.subset_span ⟨⟨i, by omega⟩, rfl⟩
-    · simp [pow_toEnd_f_eq_zero_of_lt P hi]
-  · rintro _ ⟨i, rfl⟩
-    exact Submodule.subset_span ⟨(i : ℕ), rfl⟩
-
 /-! ### Linear independence of the string -/
 
 /-- The `n + 1` vectors of the weight string of a primitive vector of weight `n` are linearly
@@ -288,26 +387,71 @@ theorem linearIndependent_pow_toEnd_f (P : t.HasPrimitiveVectorWith m (n : K)) :
     exact P.lie_h_pow_toEnd_f i
   · exact P.pow_toEnd_f_ne_zero_of_eq_nat rfl (Nat.lt_succ_iff.1 i.isLt)
 
+/-! ### The end of the string in an irreducible module -/
+
+variable [LieModule.IsIrreducible K (t.toLieSubalgebra K) M]
+
+/-- **Irreducibility ends the string.** In a module irreducible over the subalgebra of the triple,
+the weight string of a primitive vector of weight `n : ℕ` vanishes at step `n + 1`, with no
+Noetherian hypothesis. This gives the finite ladder basis, and hence the dimension of `V(n)`,
+without assuming that the module is Noetherian. -/
+theorem _root_.IsSl2Triple.HasPrimitiveVectorWith.pow_toEnd_f_add_one_eq_zero_of_isIrreducible
+    (P : t.HasPrimitiveVectorWith m (n : K)) : (toEnd K L M f ^ (n + 1)) m = 0 := by
+  -- A nonzero `fⁿ⁺¹ • m` would itself be primitive, of weight `-n - 2`, so by irreducibility its
+  -- own string would span `M` and contain `m`. But `m` is an eigenvector of `h` for the
+  -- eigenvalue `n`, while that string lies in the eigenspaces of the eigenvalues
+  -- `-n - 2, -n - 4, …`, and eigenspaces for distinct eigenvalues are independent.
+  by_contra hy
+  set y := (toEnd K L M f ^ (n + 1)) m with hy_def
+  have Py : t.HasPrimitiveVectorWith y ((n : K) - 2 * ((n + 1 : ℕ) : K)) :=
+    { ne_zero := hy
+      lie_h := P.lie_h_pow_toEnd_f (n + 1)
+      lie_e := by simp [hy_def, P.lie_e_pow_succ_toEnd_f] }
+  have hm : m ∈ Submodule.span K (Set.range fun i : ℕ ↦ (toEnd K L M f ^ i) y) := by
+    rw [← weightStringSubmodule_toSubmodule Py, weightStringSubmodule_eq_top Py]
+    simp
+  have hle : Submodule.span K (Set.range fun i : ℕ ↦ (toEnd K L M f ^ i) y) ≤
+      ⨆ (μ : K) (_ : μ ≠ n), (toEnd K L M h).eigenspace μ := by
+    refine Submodule.span_le.2 ?_
+    rintro _ ⟨i, rfl⟩
+    refine Submodule.mem_iSup_of_mem ((n : K) - 2 * ((n + 1 : ℕ) : K) - 2 * (i : ℕ))
+      (Submodule.mem_iSup_of_mem (fun heq ↦ ?_) ?_)
+    · have h2 : ((2 * (n + 1) + 2 * i : ℕ) : K) = 0 := by
+        push_cast at heq ⊢
+        linear_combination -heq
+      exact absurd (Nat.cast_eq_zero.1 h2) (by omega)
+    · rw [Module.End.mem_eigenspace_iff, toEnd_apply_apply]
+      exact Py.lie_h_pow_toEnd_f i
+  have hmn : m ∈ (toEnd K L M h).eigenspace n := by
+    rw [Module.End.mem_eigenspace_iff, toEnd_apply_apply]
+    exact P.lie_h
+  exact P.ne_zero (Submodule.disjoint_def.1
+    (iSupIndep_def.1 (toEnd K L M h).eigenspaces_iSupIndep (n : K)) m hmn (hle hm))
+
+/-- The weight string of a primitive vector of weight `n : ℕ` in an irreducible module stops after
+`n` steps. This is `TauCeti.pow_toEnd_f_eq_zero_of_lt` with irreducibility over the subalgebra of
+the triple in place of the Noetherian hypothesis. -/
+theorem _root_.IsSl2Triple.HasPrimitiveVectorWith.pow_toEnd_f_eq_zero_of_lt_of_isIrreducible
+    (P : t.HasPrimitiveVectorWith m (n : K)) {i : ℕ} (hi : n < i) :
+    (toEnd K L M f ^ i) m = 0 :=
+  Module.End.pow_map_zero_of_le hi P.pow_toEnd_f_add_one_eq_zero_of_isIrreducible
+
 /-! ### The ladder basis and the dimension of `V(n)` -/
 
 /-- The weight string of a primitive vector of weight `n` in an irreducible module spans it, as a
 family indexed by the `n + 1` positions of the string. -/
-theorem span_range_pow_toEnd_f_eq_top [IsNoetherian K M]
-    [LieModule.IsIrreducible K (t.toLieSubalgebra K) M]
-    (P : t.HasPrimitiveVectorWith m (n : K)) :
+theorem span_range_pow_toEnd_f_eq_top (P : t.HasPrimitiveVectorWith m (n : K)) :
     Submodule.span K (Set.range fun i : Fin (n + 1) ↦ (toEnd K L M f ^ (i : ℕ)) m) = ⊤ := by
-  rw [← span_range_pow_toEnd_f_eq_span_range_fin P, ← weightStringSubmodule_toSubmodule P,
-    weightStringSubmodule_eq_top P]
+  rw [← Module.End.span_range_pow_apply_eq_span_range_fin _
+      P.pow_toEnd_f_add_one_eq_zero_of_isIrreducible,
+    ← weightStringSubmodule_toSubmodule P, weightStringSubmodule_eq_top P]
   simp
 
 /-- **The ladder basis.** A module irreducible over the subalgebra of an `sl₂` triple, with a
 primitive vector `m` of weight `n : ℕ`, has the weight string `m, f • m, …, fⁿ • m` as a basis. -/
-noncomputable def basisOfHasPrimitiveVectorWith [IsNoetherian K M]
-    [LieModule.IsIrreducible K (t.toLieSubalgebra K) M]
-    (P : t.HasPrimitiveVectorWith m (n : K)) : Basis (Fin (n + 1)) K M :=
+noncomputable def basisOfHasPrimitiveVectorWith (P : t.HasPrimitiveVectorWith m (n : K)) :
+    Basis (Fin (n + 1)) K M :=
   Basis.mk (linearIndependent_pow_toEnd_f P) (span_range_pow_toEnd_f_eq_top P).ge
-
-variable [IsNoetherian K M] [LieModule.IsIrreducible K (t.toLieSubalgebra K) M]
 
 @[simp]
 theorem basisOfHasPrimitiveVectorWith_apply (P : t.HasPrimitiveVectorWith m (n : K))
@@ -319,8 +463,9 @@ theorem basisOfHasPrimitiveVectorWith_zero (P : t.HasPrimitiveVectorWith m (n : 
     basisOfHasPrimitiveVectorWith P 0 = m := by
   simp
 
-/-- **The dimension of `V(n)`.** A Noetherian module irreducible over the subalgebra of an `sl₂`
-triple, carrying a primitive vector of weight `n`, has rank `n + 1`. -/
+/-- **The dimension of `V(n)`.** A module irreducible over the subalgebra of an `sl₂` triple,
+carrying a primitive vector of weight `n`, has rank `n + 1`; in particular it is finite
+dimensional. -/
 theorem finrank_eq_of_hasPrimitiveVectorWith (P : t.HasPrimitiveVectorWith m (n : K)) :
     finrank K M = n + 1 := by
   rw [finrank_eq_card_basis (basisOfHasPrimitiveVectorWith P), Fintype.card_fin]
@@ -343,7 +488,7 @@ theorem lie_f_basisOfHasPrimitiveVectorWith (P : t.HasPrimitiveVectorWith m (n :
 theorem lie_f_basisOfHasPrimitiveVectorWith_last (P : t.HasPrimitiveVectorWith m (n : K)) :
     ⁅f, basisOfHasPrimitiveVectorWith P (Fin.last n)⁆ = 0 := by
   rw [basisOfHasPrimitiveVectorWith_apply, P.lie_f_pow_toEnd_f]
-  exact pow_toEnd_f_eq_zero_of_lt P (by simp)
+  exact P.pow_toEnd_f_eq_zero_of_lt_of_isIrreducible (by simp)
 
 /-- On the ladder basis, `e` is the raising operator, moving one step up the string with the
 Casimir-type coefficient `(i + 1)(n - i)`. -/
@@ -364,8 +509,7 @@ theorem lie_e_basisOfHasPrimitiveVectorWith_zero (P : t.HasPrimitiveVectorWith m
 section Classification
 
 variable {M' : Type*} [AddCommGroup M'] [Module K M'] [LieRingModule L M'] [LieModule K L M']
-  {m' : M'} [IsTorsionFree K M'] [IsNoetherian K M']
-  [LieModule.IsIrreducible K (t.toLieSubalgebra K) M']
+  {m' : M'} [IsTorsionFree K M'] [LieModule.IsIrreducible K (t.toLieSubalgebra K) M']
 
 /-- The linear equivalence matching the two ladder bases position by position. This is an
 implementation detail of the classifying equivalence
@@ -390,7 +534,8 @@ private theorem linearEquivOfHasPrimitiveVectorWith_apply_pow_toEnd_f
   · simpa [linearEquivOfHasPrimitiveVectorWith] using
       Basis.equiv_apply (basisOfHasPrimitiveVectorWith P) ⟨i, by omega⟩
         (basisOfHasPrimitiveVectorWith P') (Equiv.refl (Fin (n + 1)))
-  · rw [pow_toEnd_f_eq_zero_of_lt P hi, pow_toEnd_f_eq_zero_of_lt P' hi, map_zero]
+  · rw [P.pow_toEnd_f_eq_zero_of_lt_of_isIrreducible hi,
+      P'.pow_toEnd_f_eq_zero_of_lt_of_isIrreducible hi, map_zero]
 
 /-- **The highest weight determines the irreducible.** Two modules irreducible over the subalgebra
 of an `sl₂` triple, each carrying a primitive vector of the same weight `n`, are equivalent as
@@ -430,7 +575,7 @@ noncomputable def lieModuleEquivOfHasPrimitiveVectorWith
             map_zero]
         · rw [P.lie_e_pow_succ_toEnd_f, P'.lie_e_pow_succ_toEnd_f, map_smul, hψ]
       intro x y
-      obtain ⟨c₁, c₂, c₃, hx⟩ := IsSl2Triple.mem_toLieSubalgebra_iff.1 x.2
+      obtain ⟨c₁, c₂, c₃, hx⟩ := IsSl2Triple.mem_toLieSubalgebra_iff.1 x.property
       -- The action of the subalgebra is the ambient action of the underlying element of `L`,
       -- which is a linear combination of `e`, `f` and `h`.
       -- The `map_lie'` goal is phrased with the anonymous constructor's `toFun`, which is the

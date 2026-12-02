@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Quaternion.SplittingCriterion
-public import TauCeti.FieldTheory.SquareClassGroup.Basic
+public import TauCeti.FieldTheory.SquareClassGroup.Multiplicative
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Ring.Hom
 
 /-!
 # The norm-equation Hilbert symbol
@@ -102,6 +103,29 @@ theorem hilbertSymbol_eq_one_of_isSquare_right (a : Kˣ) {b : Kˣ} (hb : IsSquar
 @[simp] theorem hilbertSymbol_neg_self (a : Kˣ) : hilbertSymbol a (-a) = 1 :=
   (hilbertSymbol_eq_one_iff _ _).mpr ⟨0, 1, by simp⟩
 
+/-- `(a, ab)_K = (a, -b)_K`: the two second arguments differ by the norm `-a` from `K(√a)`. This
+holds over every field, since both norm equations are solvable together. -/
+theorem hilbertSymbol_self_mul (a b : Kˣ) :
+    hilbertSymbol a (a * b) = hilbertSymbol a (-b) := by
+  have h : hilbertSymbol a (a * b) = 1 ↔ hilbertSymbol a (-b) = 1 := by
+    simp only [hilbertSymbol_eq_one_iff, Units.val_mul, Units.val_neg]
+    have ha : (a : K) ≠ 0 := a.ne_zero
+    constructor
+    · rintro ⟨x, y, hx⟩
+      refine ⟨y, x / a, ?_⟩
+      field_simp
+      linear_combination -hx
+    · rintro ⟨x, y, hx⟩
+      exact ⟨a * y, x, by linear_combination (-(a : K)) * hx⟩
+  by_cases h1 : hilbertSymbol a (a * b) = 1
+  · rw [h1, h.1 h1]
+  · rw [Int.units_ne_iff_eq_neg.mp h1, Int.units_ne_iff_eq_neg.mp (mt h.2 h1)]
+
+/-- `(a, -ab)_K = (a, b)_K`: the two second arguments differ by the norm `-a` from `K(√a)`. -/
+theorem hilbertSymbol_neg_self_mul (a b : Kˣ) :
+    hilbertSymbol a (-(a * b)) = hilbertSymbol a b := by
+  rw [← mul_neg, hilbertSymbol_self_mul, neg_neg]
+
 /-- The Steinberg relation follows from the norm of `1 + √a`. -/
 @[simp] theorem hilbertSymbol_one_sub (a : Kˣ) (h : (1 : K) - a ≠ 0) :
     hilbertSymbol a (Units.mk0 (1 - a) h) = 1 :=
@@ -179,16 +203,7 @@ theorem hilbertSymbol_inv_right (a b : Kˣ) :
 theorem hilbertSymbol_units_map_ringEquiv {L : Type*} [Field L] (e : K ≃+* L) (a b : Kˣ) :
     hilbertSymbol (Units.map (e : K →* L) a) (Units.map (e : K →* L) b) = hilbertSymbol a b := by
   classical
-  have he : (∃ x y : L, ((Units.map (e : K →* L) b : Lˣ) : L) =
-      x ^ 2 - (Units.map (e : K →* L) a : Lˣ) * y ^ 2) ↔
-      ∃ x y : K, (b : K) = x ^ 2 - a * y ^ 2 := by
-    simp only [Units.coe_map, MonoidHom.coe_ofClass]
-    constructor
-    · rintro ⟨x, y, h⟩
-      exact ⟨e.symm x, e.symm y, e.injective (by simpa using h)⟩
-    · rintro ⟨x, y, h⟩
-      exact ⟨e x, e y, by simp [h]⟩
-  simp only [hilbertSymbol_def, he]
+  simp [hilbertSymbol_def, e.exists_eq_sq_sub_mul_sq_map_iff]
 
 -- The quotient-representative construction follows
 -- `TauCeti.BrauerGroup.quaternionClassOnSquareClasses`.
@@ -273,3 +288,22 @@ theorem hilbertSymbol_eq_one_of_isSquare_left {a : Kˣ} (ha : IsSquare a) (b : K
   hilbertSymbol_eq_one_of_isSquare_left (by simp) b
 
 end TauCeti
+
+namespace RingEquiv
+
+open TauCeti
+
+/-- Pushing square classes forward along a ring isomorphism of fields leaves the square-class
+Hilbert symbol unchanged. -/
+@[simp↓]
+theorem hilbertSymbolOnSquareClasses_squareClassMap {K L : Type*} [Field K] [Field L]
+    (e : K ≃+* L) (x y : SquareClassGroup K) :
+    hilbertSymbolOnSquareClasses ((e : K →+* L).squareClassMap x) ((e : K →+* L).squareClassMap y) =
+      hilbertSymbolOnSquareClasses x y := by
+  have hmap : (e : K →+* L).toMonoidHom = (e : K →* L) := MonoidHom.ext fun _ ↦ by simp
+  rw [← squareClass_toMul_out x, ← squareClass_toMul_out y, RingHom.squareClassMap_apply,
+    RingHom.squareClassMap_apply, hilbertSymbolOnSquareClasses_squareClass,
+    hilbertSymbolOnSquareClasses_squareClass, hmap]
+  exact hilbertSymbol_units_map_ringEquiv e _ _
+
+end RingEquiv

@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Group.Finsupp
 public import Mathlib.Algebra.Order.Group.Nat
 public import Mathlib.Data.Fin.Basic
+public import Mathlib.Order.Preorder.Finsupp
+import TauCeti.Data.Nat.ModEq
 
 /-!
 # Entrywise division with remainder of exponents
@@ -23,9 +25,14 @@ remainders. For `0 < p` the pair of remainders, valued in `Fin p`, and quotients
 
 ## Main results
 
+* `Finsupp.equivFunOnFinite_symm_sub_one_lt`, `Finsupp.mapRange_finVal_le_sub_one`: the constant
+  exponent vector at `p - 1` is below `p` and bounds all residue exponent vectors.
 * `Finsupp.nsmul_mapRange_div_add_mapRange_mod`: `p • (α / p) + α % p = α` entrywise.
 * `Finsupp.modDivEquiv_nsmul_add`: adding `p • γ` keeps the remainders and adds `γ` to the
   quotients.
+* `Finsupp.nsmul_add_eq_nsmul_add_iff`: `p • μ + ν` determines `μ` and `ν` when the entries of `ν`
+  are below `p`.
+* `Finsupp.nsmul_add_injective`: for `p ≠ 0`, `μ ↦ p • μ + ν` is injective.
 -/
 
 public section
@@ -34,15 +41,38 @@ namespace Finsupp
 
 variable {σ : Type*} (p : ℕ)
 
+/-- Each coordinate of the constant exponent vector at `n - 1` is below the positive modulus. -/
+theorem equivFunOnFinite_symm_sub_one_lt {n : ℕ} [Finite σ] (hn : n ≠ 0) (i : σ) :
+    (equivFunOnFinite.symm fun _ : σ ↦ n - 1) i < n := by
+  simpa using Nat.sub_one_lt hn
+
+/-- A residue exponent vector is coordinatewise at most the constant vector at `n - 1`. -/
+theorem mapRange_finVal_le_sub_one {n : ℕ} [NeZero n] [Finite σ] (β : σ →₀ Fin n) :
+    β.mapRange Fin.val (Fin.val_zero n) ≤ (equivFunOnFinite.symm fun _ : σ ↦ n - 1) :=
+  fun i ↦ by simpa using Nat.le_sub_one_of_lt (β i).isLt
+
 /-- Every exponent is `p • μ + ν` for its entrywise quotients `μ` and remainders `ν` by `p`. -/
 theorem nsmul_mapRange_div_add_mapRange_mod (α : σ →₀ ℕ) :
     p • α.mapRange (· / p) (Nat.zero_div p) + α.mapRange (· % p) (Nat.zero_mod p) = α := by
   ext i
   simp [Nat.div_add_mod]
 
+/-- An exponent `p • μ + ν` whose entries of `ν` are all below `p` determines its entrywise
+quotient `μ` and remainder `ν` by `p`. -/
+theorem nsmul_add_eq_nsmul_add_iff {μ μ' ν ν' : σ →₀ ℕ} (hν : ∀ i, ν i < p) (hν' : ∀ i, ν' i < p) :
+    p • μ + ν = p • μ' + ν' ↔ μ = μ' ∧ ν = ν' := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h.1, h.2]⟩
+  have hi (i : σ) := Nat.eq_and_eq_of_mul_add_eq (hν i) (hν' i)
+    (by simpa using DFunLike.congr_fun h i)
+  exact ⟨Finsupp.ext fun i ↦ (hi i).1, Finsupp.ext fun i ↦ (hi i).2⟩
+
 section ModDivEquiv
 
 variable [NeZero p]
+
+/-- Adding a fixed exponent after scaling by `p ≠ 0` is injective on exponents. -/
+theorem nsmul_add_injective (ν : σ →₀ ℕ) : Function.Injective fun μ : σ →₀ ℕ ↦ p • μ + ν :=
+  (add_left_injective ν).comp (nsmul_right_injective (NeZero.ne p))
 
 /-- For `0 < p`, an exponent `α` is determined by its entrywise remainders by `p`, valued in
 `Fin p`, and its entrywise quotients by `p`: `α = p • (α / p) + α % p`. -/

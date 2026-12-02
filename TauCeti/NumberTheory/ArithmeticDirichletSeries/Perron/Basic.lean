@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.Complex.RemovableSingularity
+import TauCeti.Analysis.Complex.Coordinates
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arctan
 import TauCeti.Topology.Order.OrderClosed
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
@@ -49,6 +50,8 @@ residue is what produces the step.
   `TauCeti.norm_truncatedPerronKernel_sub_one_le_of_one_lt`.
 * `TauCeti.norm_truncatedPerronKernel_one_le` and `TauCeti.norm_perronStep_le_one`: the kernel at
   the endpoint and the sharp step are each bounded by one in modulus, uniformly in the height.
+* `TauCeti.norm_truncatedPerronKernel_one_sub_half_le`: at the endpoint the kernel differs from
+  the half-weight by at most `1 / 2`, uniformly in the height.
 * `TauCeti.tendsto_truncatedPerronKernel`: consequently the kernel tends to the sharp step
   `TauCeti.perronStep`, which carries the customary half-weight at the endpoint, as the height
   tends to infinity, at every positive `x`.
@@ -74,11 +77,6 @@ variable {x c : ℝ}
 `s = c + i t` of the vertical line `Re s = c`. -/
 noncomputable def perronIntegrand (x c t : ℝ) : ℂ :=
   (x : ℂ) ^ ((c : ℂ) + t * I) / ((c : ℂ) + t * I)
-
-/-- A point of the vertical line `Re s = c` is nonzero as soon as `c` is.  Mathlib's
-`Complex.ne_zero_of_re_pos` covers only the positive-real-part case. -/
-private theorem ofReal_add_mul_I_ne_zero_of_re (hc : c ≠ 0) (t : ℝ) : (c : ℂ) + t * I ≠ 0 :=
-  fun h => hc (by simpa using congrArg Complex.re h)
 
 /-- At the endpoint `x = 1` the Perron integrand is the reciprocal of the point of the line. -/
 @[simp]
@@ -115,7 +113,16 @@ theorem continuous_perronIntegrand (hx : x ≠ 0) (hc : c ≠ 0) :
     continuous_const.add (Complex.continuous_ofReal.mul continuous_const)
   have hcpow : Continuous fun s : ℂ => (x : ℂ) ^ s :=
     continuous_iff_continuousAt.2 fun _ => continuousAt_const_cpow (mod_cast hx)
-  exact (hcpow.comp hline).div hline fun t => ofReal_add_mul_I_ne_zero_of_re hc t
+  exact (hcpow.comp hline).div hline fun t => Complex.ofReal_add_mul_I_ne_zero hc t
+
+/-- Differentiation in the nonzero cutoff `x` cancels the denominator of the Perron integrand
+at any nonzero point `s = c + it`, leaving `x ^ (s - 1)`. -/
+theorem hasDerivAt_perronIntegrand {t : ℝ} (hx : x ≠ 0) (hs : (c : ℂ) + t * I ≠ 0) :
+    HasDerivAt (fun y ↦ perronIntegrand y c t) ((x : ℂ) ^ ((c : ℂ) + t * I - 1)) x := by
+  simp_rw [perronIntegrand_def]
+  simpa [sub_add_cancel] using
+    (hasDerivAt_ofReal_cpow_const' (r := (c : ℂ) + t * I - 1) hx
+      (by rwa [ne_eq, sub_eq_neg_self]))
 
 /-- The Perron integrand is integrable over every bounded piece of a vertical line off the
 imaginary axis. -/
@@ -580,9 +587,9 @@ private theorem norm_integral_perronFn_sub_two_pi_le_of_le (hx1 : 1 < x) (hc : 0
     integral_perronDslope_comp hx (continuous_horizontalLine T)
       (ofReal_add_mul_I_ne_zero_of_im hT.ne'),
     integral_perronDslope_comp hx (continuous_verticalLine c)
-      (ofReal_add_mul_I_ne_zero_of_re hc.ne'),
+      (Complex.ofReal_add_mul_I_ne_zero hc.ne'),
     integral_perronDslope_comp hx (continuous_verticalLine (-B))
-      (ofReal_add_mul_I_ne_zero_of_re (neg_ne_zero.2 hB0.ne'))] at hcauchy
+      (Complex.ofReal_add_mul_I_ne_zero (neg_ne_zero.2 hB0.ne'))] at hcauchy
   -- The four sides of the integrand at `1` contribute the residue `2 π i`.
   have e₁ := integral_perronFn_one_horizontal_diff hT.ne' (-B) c
   have e₂ := integral_perronFn_one_vertical hc.ne' T
@@ -703,6 +710,23 @@ theorem norm_truncatedPerronKernel_one_le (hc : c ≠ 0) (T : ℝ) :
   have hpi : (0 : ℝ) < π := Real.pi_pos
   rw [inv_mul_le_iff₀ hpi]
   linarith
+
+/-- At the endpoint the kernel `π⁻¹ arctan (T / c)` lies in `[0, 1 / 2)` for `c > 0` and `T ≥ 0`,
+so it differs from the half-weight `perronStep 1 = 1 / 2` by at most `1 / 2`, uniformly in the
+height. -/
+theorem norm_truncatedPerronKernel_one_sub_half_le (hc : 0 < c) (hT : 0 ≤ T) :
+    ‖truncatedPerronKernel 1 c T - 1 / 2‖ ≤ 1 / 2 := by
+  have h : truncatedPerronKernel 1 c T - 1 / 2 = ((π⁻¹ * Real.arctan (T / c) - 1 / 2 : ℝ) : ℂ) := by
+    rw [truncatedPerronKernel_one hc.ne']
+    push_cast
+    ring
+  have h₀ : 0 ≤ π⁻¹ * Real.arctan (T / c) :=
+    mul_nonneg (inv_nonneg.mpr Real.pi_pos.le) (Real.arctan_nonneg.mpr (div_nonneg hT hc.le))
+  have h₁ : π⁻¹ * Real.arctan (T / c) ≤ 1 / 2 := by
+    rw [inv_mul_le_iff₀ Real.pi_pos]
+    linarith [Real.arctan_lt_pi_div_two (T / c)]
+  rw [h, Complex.norm_real, Real.norm_eq_abs, abs_sub_le_iff]
+  constructor <;> linarith
 
 /-- The sharp step never exceeds one in modulus. -/
 theorem norm_perronStep_le_one (y : ℝ) : ‖perronStep y‖ ≤ 1 := by

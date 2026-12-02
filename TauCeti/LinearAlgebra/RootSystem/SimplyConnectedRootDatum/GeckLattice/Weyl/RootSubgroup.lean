@@ -50,10 +50,15 @@ comparison between different presentations is made here.
   node, with `TauCeti.DynkinType.root_geckWeylRootIndex` identifying the root.
 * `TauCeti.DynkinType.geckWeightTorusPoints_conj_geckWeylRootSubgroupPoints`: the weight torus
   rescales the parameter of `x_{l,i}` through the root at `geckWeylRootIndex l i`.
-* `TauCeti.DynkinType.geckWeylRootSubgroupPoints_nil` and
-  `TauCeti.DynkinType.geckWeylRootSubgroupPoints_singleton_self`: the empty word gives the raising
-  subgroup at node `i`, and the word `[i]` gives the lowering subgroup at node `i` with negated
-  parameter, at the root `-α_i` by `TauCeti.DynkinType.root_geckWeylRootIndex_singleton_self`.
+* `TauCeti.DynkinType.geckWeylRootSubgroupPoints_nil`,
+  `TauCeti.DynkinType.geckWeylRootSubgroupPoints_singleton_self`, and
+  `TauCeti.DynkinType.geckWeylRootSubgroupPoints_append_singleton_self`: the empty word gives the
+  raising subgroup at node `i`, the word `[i]` gives the lowering subgroup at node `i` with negated
+  parameter (at the root `-α_i` by `TauCeti.DynkinType.root_geckWeylRootIndex_singleton_self`), and
+  `l ++ [i]` conjugates that lowering subgroup to the opposite root
+  (`TauCeti.DynkinType.root_geckWeylRootIndex_append_singleton_self`).
+* `TauCeti.DynkinType.geckWeylWordTorusAction_mulSingle`: a Weyl word `l` maps `Pi.mulSingle i u`
+  to the coroot torus point at `geckWeylRootIndex l i`.
 * `TauCeti.DynkinType.geckWeylRootSubgroupPoints_injective` and
   `TauCeti.DynkinType.map_geckWeylRootSubgroupPoints`: each `x_{l,i}` is injective and natural in
   the value ring.
@@ -87,23 +92,35 @@ variable (t : DynkinType) (ht : t.Valid)
 Weyl-group element spelled by `l` and `α_i` the simple root at the Bourbaki node `i` of the pinned
 simply connected root datum. -/
 def geckWeylRootIndex (l : List (Fin t.rank)) (i : Fin t.rank) : Fin t.numRoots :=
-  (t.simplyConnectedRootDatum ht).weylGroupToPerm (t.geckWeylWordProd ht l) (t.simpleIndex ht i)
+  (t.simplyConnectedRootDatum ht).weylGroupToPerm (t.simplyConnectedWeylWordProd ht l)
+    (t.simpleIndex ht i)
 
 /-- The root at `geckWeylRootIndex l i` is the image of the simple root `α_i` under the Weyl-group
 element spelled by `l`. -/
 theorem root_geckWeylRootIndex (l : List (Fin t.rank)) (i : Fin t.rank) :
     (t.simplyConnectedRootDatum ht).root (t.geckWeylRootIndex ht l i) =
-      t.geckWeylWordProd ht l • (t.simplyConnectedRootDatum ht).root (t.simpleIndex ht i) :=
+      t.simplyConnectedWeylWordProd ht l •
+        (t.simplyConnectedRootDatum ht).root (t.simpleIndex ht i) :=
   (RootPairing.weylGroup_apply_root _ _ _).symm
 
 /-- The simple root at `i`, evaluated on the inverse Weyl translate of `s`, is the root at
 `geckWeylRootIndex l i` evaluated on `s`. -/
 theorem torusCharacter_geckWeylTorusAction_inv_root_simpleIndex (l : List (Fin t.rank))
     (i : Fin t.rank) (A : Type v) [CommRing A] (s : Fin t.rank → Aˣ) :
-    torusCharacter (t.geckWeylTorusAction ht A (t.geckWeylWordProd ht l)⁻¹ s)
+    torusCharacter (t.geckWeylTorusAction ht A (t.simplyConnectedWeylWordProd ht l)⁻¹ s)
         ((t.simplyConnectedRootDatum ht).root (t.simpleIndex ht i)) =
       torusCharacter s ((t.simplyConnectedRootDatum ht).root (t.geckWeylRootIndex ht l i)) := by
   rw [torusCharacter_geckWeylTorusAction, inv_inv, root_geckWeylRootIndex]
+
+/-- **Weyl-word transport of a simple-coroot torus point.** Acting on `Pi.mulSingle i u` by a Weyl
+word `l` yields the cocharacter torus point of the coroot at `geckWeylRootIndex l i`; in
+particular, it depends on `(l, i)` only through the attached root index. -/
+theorem geckWeylWordTorusAction_mulSingle (l : List (Fin t.rank)) (i : Fin t.rank)
+    (A : Type v) [CommRing A] (u : Aˣ) :
+    t.geckWeylWordTorusAction ht l A (Pi.mulSingle i u) =
+      fun k ↦ u ^ ((t.simplyConnectedRootDatum ht).coroot (t.geckWeylRootIndex ht l i) k) := by
+  rw [← t.geckWeylTorusAction_apply_eq_word ht rfl, geckWeylRootIndex]
+  exact t.geckWeylTorusAction_mulSingle ht (t.simplyConnectedWeylWordProd ht l) i A u
 
 /-- The empty word attaches the simple root itself. -/
 @[simp]
@@ -116,17 +133,26 @@ theorem geckWeylRootIndex_cons (j : Fin t.rank) (l : List (Fin t.rank)) (i : Fin
     t.geckWeylRootIndex ht (j :: l) i =
       (t.simplyConnectedRootDatum ht).reflectionPerm (t.simpleIndex ht j)
         (t.geckWeylRootIndex ht l i) := by
-  rw [geckWeylRootIndex, geckWeylWordProd_cons, RootPairing.weylGroupToPerm_ofIdx_mul_apply,
-    geckWeylRootIndex]
+  rw [geckWeylRootIndex, simplyConnectedWeylWordProd_cons,
+    RootPairing.weylGroupToPerm_ofIdx_mul_apply, geckWeylRootIndex]
 
 /-- The one-letter word `[i]` attaches to the node `i` the negative of the simple root `α_i`. -/
 @[simp]
 theorem root_geckWeylRootIndex_singleton_self (i : Fin t.rank) :
     (t.simplyConnectedRootDatum ht).root (t.geckWeylRootIndex ht [i] i) =
       -(t.simplyConnectedRootDatum ht).root (t.simpleIndex ht i) := by
-  rw [root_geckWeylRootIndex, geckWeylWordProd_cons, geckWeylWordProd_nil, mul_one,
-    RootPairing.weylGroup.ofIdx_smul, RootPairing.Equiv.reflection_smul,
+  rw [root_geckWeylRootIndex, simplyConnectedWeylWordProd_cons, simplyConnectedWeylWordProd_nil,
+    mul_one, RootPairing.weylGroup.ofIdx_smul, RootPairing.Equiv.reflection_smul,
     RootPairing.reflection_apply_self]
+
+/-- Appending `[i]` to a Weyl word `l` negates the root attached at node `i`. -/
+@[simp]
+theorem root_geckWeylRootIndex_append_singleton_self (l : List (Fin t.rank)) (i : Fin t.rank) :
+    (t.simplyConnectedRootDatum ht).root (t.geckWeylRootIndex ht (l ++ [i]) i) =
+      -(t.simplyConnectedRootDatum ht).root (t.geckWeylRootIndex ht l i) := by
+  rw [root_geckWeylRootIndex, simplyConnectedWeylWordProd_append, mul_smul,
+    ← root_geckWeylRootIndex, root_geckWeylRootIndex_singleton_self, smul_neg,
+    ← root_geckWeylRootIndex]
 
 /-- **Every root is attached to some word and node**: each root index of the pinned simply
 connected root datum is `w α_i` for a Weyl word spelling `w` and a Bourbaki node `i`. -/
@@ -134,9 +160,9 @@ theorem exists_geckWeylRootIndex_eq (k : Fin t.numRoots) :
     ∃ (l : List (Fin t.rank)) (i : Fin t.rank), t.geckWeylRootIndex ht l i = k := by
   let _ := t.isReduced_simplyConnectedRootDatum ht
   obtain ⟨j, hj, w, hw⟩ := exists_mem_support_weylGroupToPerm_eq (t.simplyConnectedBase ht) k
-  obtain ⟨l, rfl⟩ := t.geckWeylWordProd_surjective ht w
+  obtain ⟨l, rfl⟩ := t.simplyConnectedWeylWordProd_surjective ht w
   refine ⟨l, (t.simpleSupportEquivSimplyConnectedBase ht).symm ⟨j, hj⟩, ?_⟩
-  rw [geckWeylRootIndex, ← coe_simpleSupportEquivSimplyConnectedBase, Equiv.apply_symm_apply]
+  rw [geckWeylRootIndex, ← coe_simpleSupportEquivSimplyConnectedBase_apply, Equiv.apply_symm_apply]
   exact hw
 
 /-- The map sending a Weyl word and a node to their root index is surjective. -/
@@ -172,7 +198,7 @@ theorem geckWeylRootIndex_geckRootSubgroupPresentation (k : Fin t.numRoots) :
   split_ifs with hk
   · rw [geckWeylRootIndex_nil]
     apply Fin.ext
-    exact t.simpleIndex_val ht ⟨k, hk⟩
+    exact t.val_simpleIndex ht ⟨k, hk⟩
   · exact Function.surjInv_eq (t.geckWeylRootIndex_surjective ht) k
 
 /-! ## The root subgroup attached to a word and a node -/
@@ -221,6 +247,26 @@ theorem geckWeylRootSubgroupPoints_singleton_self (i : Fin t.rank) (A : Type v) 
   rw [geckWeylRootSubgroupPoints_cons, geckWeylRootSubgroupPoints_nil,
     geckSimpleWeylPoint_conj_geckRootSubgroupPoints]
 
+/-- Appending `[i]` to a Weyl word `l` conjugates the lowering root subgroup at node `i` with
+negated parameter. -/
+theorem geckWeylRootSubgroupPoints_append_singleton_self (l : List (Fin t.rank))
+    (i : Fin t.rank) (A : Type v) [CommRing A] (b : A) :
+    t.geckWeylRootSubgroupPoints ht (l ++ [i]) i A (Multiplicative.ofAdd b) =
+      t.geckWeylWordPoint ht l A *
+        t.geckRootSubgroupPoints ht (.inr i) A (Multiplicative.ofAdd (-b)) *
+        (t.geckWeylWordPoint ht l A)⁻¹ := by
+  calc
+    t.geckWeylRootSubgroupPoints ht (l ++ [i]) i A (Multiplicative.ofAdd b)
+      = t.geckWeylWordPoint ht l A *
+          t.geckWeylRootSubgroupPoints ht [i] i A (Multiplicative.ofAdd b) *
+          (t.geckWeylWordPoint ht l A)⁻¹ := by
+        simp only [geckWeylRootSubgroupPoints_apply, geckWeylWordPoint_append]
+        group
+    _ = t.geckWeylWordPoint ht l A *
+          t.geckRootSubgroupPoints ht (.inr i) A (Multiplicative.ofAdd (-b)) *
+          (t.geckWeylWordPoint ht l A)⁻¹ := by
+        rw [geckWeylRootSubgroupPoints_singleton_self]
+
 /-- Each root subgroup attached to a word is injective on parameters. -/
 theorem geckWeylRootSubgroupPoints_injective (l : List (Fin t.rank)) (i : Fin t.rank)
     (A : Type v) [CommRing A] : Function.Injective (t.geckWeylRootSubgroupPoints ht l i A) :=
@@ -260,7 +306,7 @@ theorem conj_conj_eq_torusCharacter_root_geckWeylRootIndex {G : Type*} [Group G]
           Multiplicative.toAdd u)) * W⁻¹ := by
   -- Write `s` as the word's action on `s' = w⁻¹ • s`, so that `T s` is the conjugate of `T s'`
   -- by `W`.
-  set s' := t.geckWeylTorusAction ht A (t.geckWeylWordProd ht l)⁻¹ s
+  set s' := t.geckWeylTorusAction ht A (t.simplyConnectedWeylWordProd ht l)⁻¹ s
   have hT : W * T s' * W⁻¹ = T s :=
     (hW s').trans (congrArg T (t.geckWeylWordTorusAction_geckWeylTorusAction_inv ht l A s))
   rw [← t.torusCharacter_geckWeylTorusAction_inv_root_simpleIndex ht l i A s, ← hx s' u, ← hT]

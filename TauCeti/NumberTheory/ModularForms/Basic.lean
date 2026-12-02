@@ -8,6 +8,8 @@ module
 public import Mathlib.NumberTheory.ModularForms.Basic
 public import Mathlib.NumberTheory.ModularForms.NormTrace
 public import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
+import Mathlib.Analysis.Calculus.FDeriv.Star
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
 # Modular-forms basics: extensions of Mathlib's API
@@ -55,8 +57,16 @@ AINTLIB `LeanModularForms` project
 
 ## Main results
 
+* `Matrix.SpecialLinearGroup.slash_mapGL_inv_apply_smul`: the slash by `s⁻¹ ∈ SL(2, ℝ)`, read
+  at `s • τ`, is `denom s τ ^ k * f τ`.
+* `MDifferentiableAt.slash`: the slash preserves holomorphy at a point.
+* `ModularForm.slash_comp_ofComplex_eventuallyEq`: for `det g > 0`, read through
+  `UpperHalfPlane.ofComplex`, the slash `f ∣[k] g` is locally the automorphy factor times
+  `f ∘ ofComplex` composed with the Möbius transformation.
 * `ModularForm.slash_scalar`: a real scalar matrix acts by its scalar to the power `k - 2`
   under the weight-`k` slash action.
+* `SlashAction.slash_eq_of_rightCoset_eq`: slashing a `H₁`-invariant element by `x` depends
+  only on the right coset `H₁ x`, for any slash action.
 * `SlashInvariantFormClass.SL_slash_eq`: a form invariant under the image of `Γ ≤ SL(2, ℤ)`
   is fixed by the slash action of every element of `Γ`.
 * `SlashInvariantForm.slash_action_eqn_of_det_pos`: the transformation law
@@ -65,6 +75,13 @@ AINTLIB `LeanModularForms` project
 * `slash_zpow_eq_self_of_slash_eq`, `slash_zpow_mul_mul_zpow_eq_smul`: slash
   invariance passes to integer powers, and an eigenvalue law survives multiplication on both
   sides by powers of an invariance.
+* `TauCeti.ModularForm.SL_slash_neg`, `TauCeti.ModularForm.SL_slash_zpow_eq_self_of_slash_eq`:
+  for `A ∈ SL(2, ℤ)`, `f ∣[k] (-A) = (-1)^k • f ∣[k] A`, and invariance under `A` passes to
+  every integer power of `A`.
+* `TauCeti.ModularForm.eq_zero_of_slash_neg_one_eq`: in odd weight, a function invariant under the
+  slash action of `-1` vanishes.
+* `TauCeti.ModularForm.SL_slash_S_slash_S`: `(f ∣[k] S) ∣[k] S = (-1)^k • f`, the action of
+  `S² = -I`.
 * `Subgroup.IsArithmetic.isCusp_of_isCusp`: any two arithmetic groups have the same cusps.
 * `TauCeti.ModularForm.eq_zero_of_eq_const`: a constant slash-invariant form of nonzero weight
   vanishes when its group has finite-index intersection with the modular group.
@@ -80,7 +97,7 @@ public section
 
 open Matrix Matrix.SpecialLinearGroup UpperHalfPlane
 
-open scoped MatrixGroups ModularForm Pointwise
+open scoped Manifold MatrixGroups ModularForm Pointwise
 
 /-- **Every element of `𝒮ℒ` has positive determinant**: it is the image of a matrix of
 determinant `1`.
@@ -166,6 +183,75 @@ analogue of Mathlib's `ModularForm.mcast_apply`, which Mathlib does not yet prov
 lemma _root_.CuspForm.mcast_apply {a b : ℤ} {Γ Γ' : Subgroup (GL (Fin 2) ℝ)} (h : a = b)
     (f : CuspForm Γ a) (hΓ : Γ' = Γ := by rfl) (z : ℍ) : CuspForm.mcast h f hΓ z = f z := (rfl)
 
+namespace SlashAction
+
+/-- **Slashing a `H₁`-invariant element depends only on the right coset.** If `H₁ x = H₁ y`
+then `f ∣[k] x = f ∣[k] y`, because `y = (y x⁻¹) x` with `y x⁻¹ ∈ H₁` and the slash by that
+factor is trivial on `f`.
+
+It is used in `HeckeSlash/Independence.lean` to show that Hecke slash sums do not depend on the
+choice of right-coset representatives. -/
+lemma slash_eq_of_rightCoset_eq {β H A : Type*} [Group H] [AddMonoid A] [SlashAction β H A]
+    {H₁ : Subgroup H} (k : β) {f : A} (hf : ∀ γ ∈ H₁, f ∣[k] γ = f) {x y : H}
+    (h : MulOpposite.op x • (H₁ : Set H) = MulOpposite.op y • (H₁ : Set H)) :
+    f ∣[k] x = f ∣[k] y := by
+  have hγ : y * x⁻¹ ∈ H₁ := (rightCoset_eq_iff H₁).mp h
+  calc f ∣[k] x = (f ∣[k] (y * x⁻¹)) ∣[k] x := by rw [hf _ hγ]
+    _ = f ∣[k] (y * x⁻¹ * x) := (SlashAction.slash_mul k (y * x⁻¹) x f).symm
+    _ = f ∣[k] y := by rw [inv_mul_cancel_right]
+
+end SlashAction
+
+namespace TauCeti.ModularForm
+
+variable {k : ℤ} {f : ℍ → ℂ}
+
+/-- Negating a matrix of `SL(2, ℤ)` multiplies its weight-`k` slash action by `(-1)^k`, the
+scalar by which the central element `-I` acts. -/
+@[simp]
+theorem SL_slash_neg (k : ℤ) (f : ℍ → ℂ) (A : SL(2, ℤ)) :
+    f ∣[k] (-A) = (-1 : ℂ) ^ k • f ∣[k] A := by
+  -- `ModularForm.SL_slash` exposes the image of `-I` in `GL (Fin 2) ℝ` through `toGL ∘ map`,
+  -- which is `mapGL` unfolded.
+  have hGL : toGL (map (Int.castRingHom ℝ) (-1 : SL(2, ℤ))) = -1 := mapGL_neg_one
+  rw [← neg_one_mul, SlashAction.slash_mul, ModularForm.SL_slash f (-1), hGL,
+    _root_.ModularForm.slash_neg_one]
+  -- Mathlib states the `-I` law with the constant function `(-1) ^ k`; as a scalar it is `•`.
+  exact ModularForm.SL_smul_slash k A f ((-1 : ℂ) ^ k)
+
+/-- At weight `0` the slash action of `SL(2, ℤ)` is composition with the Möbius action. -/
+theorem SL_slash_zero (f : ℍ → ℂ) (A : SL(2, ℤ)) : f ∣[(0 : ℤ)] A = fun τ ↦ f (A • τ) := by
+  funext τ
+  rw [_root_.ModularForm.SL_slash_apply, neg_zero, zpow_zero, mul_one]
+
+/-- In odd weight, a function invariant under the weight-`k` slash action of `-1` vanishes,
+because `f ∣[k] (-1) = -f`. -/
+theorem eq_zero_of_slash_neg_one_eq (h : f ∣[k] (-1 : SL(2, ℤ)) = f) (hk : Odd k) : f = 0 := by
+  funext τ
+  have hneg : f ∣[k] (-1 : SL(2, ℤ)) = -f := by
+    rw [SL_slash_neg k f 1, SlashAction.slash_one, hk.neg_one_zpow, neg_one_smul]
+  have hτ : -f τ = f τ := congr_fun (hneg.symm.trans h) τ
+  simpa using (by linear_combination -hτ : (2 : ℂ) * f τ = 0)
+
+/-- The inversion `S` of `SL(2, ℤ)` acts twice by `S² = -I`, hence on the weight-`k` slash action
+by the scalar `(-1)^k`. -/
+@[simp]
+theorem SL_slash_S_slash_S (k : ℤ) (f : ℍ → ℂ) :
+    (f ∣[k] ModularGroup.S) ∣[k] ModularGroup.S = (-1 : ℂ) ^ k • f := by
+  rw [← SlashAction.slash_mul, ModularGroup.S_mul_S_eq, SL_slash_neg, SlashAction.slash_one]
+
+/-- Invariance under an element of `SL(2, ℤ)` passes to all its integer powers: the
+`SL(2, ℤ)` form of `slash_zpow_eq_self_of_slash_eq`. -/
+theorem SL_slash_zpow_eq_self_of_slash_eq {A : SL(2, ℤ)} (hA : f ∣[k] A = f) (j : ℤ) :
+    f ∣[k] (A ^ j) = f := by
+  have hGL : toGL (map (Int.castRingHom ℝ) (A ^ j)) = toGL (map (Int.castRingHom ℝ) A) ^ j :=
+    map_zpow (mapGL ℝ) A j
+  rw [ModularForm.SL_slash] at hA ⊢
+  rw [hGL]
+  exact slash_zpow_eq_self_of_slash_eq k f hA j
+
+end TauCeti.ModularForm
+
 /-- **The weight-`k` slash formula at a positive-determinant matrix**, free of the `σ` twist:
 
 `f ∣[k] g = fun τ ↦ f (g • τ) * |det g| ^ (k - 1) * denom g τ ^ (-k)`.
@@ -185,6 +271,89 @@ theorem _root_.ModularForm.slash_apply_of_det_pos (k : ℤ) {g : GL (Fin 2) ℝ}
     (hg : 0 < (g : Matrix (Fin 2) (Fin 2) ℝ).det) (f : ℍ → ℂ) (τ : ℍ) :
     (f ∣[k] g) τ = f (g • τ) * |(g.det : ℝ)| ^ (k - 1) * denom g τ ^ (-k) :=
   congrFun (ModularForm.slash_def_of_det_pos k hg f) τ
+
+/-- The slash of `f` by the inverse of `s ∈ SL(2, ℝ)`, read at `s • τ`, is
+`denom s τ ^ k * f τ`. -/
+theorem _root_.Matrix.SpecialLinearGroup.slash_mapGL_inv_apply_smul (s : SL(2, ℝ)) (k : ℤ)
+    (f : ℍ → ℂ) (τ : ℍ) :
+    (f ∣[k] Matrix.SpecialLinearGroup.mapGL ℝ s⁻¹) (s • τ) =
+      denom (Matrix.SpecialLinearGroup.mapGL ℝ s) τ ^ k * f τ := by
+  have h1 := Matrix.SpecialLinearGroup.denom_mapGL_mul s⁻¹ s τ
+  rw [inv_mul_cancel, map_one, denom_one] at h1
+  have h2 : denom (Matrix.SpecialLinearGroup.mapGL ℝ s⁻¹) ((s • τ : ℍ) : ℂ) =
+      (denom (Matrix.SpecialLinearGroup.mapGL ℝ s) τ)⁻¹ :=
+    eq_inv_of_mul_eq_one_left h1.symm
+  rw [ModularForm.slash_apply, σ_eq_refl_of_det_pos (by simp),
+    Matrix.SpecialLinearGroup.mapGL_smul, inv_smul_smul, h2]
+  simp [mul_comm]
+
+/-- A function is invariant under the weight-`k` slash action of `h ∈ SL(2, ℝ)` exactly when it
+satisfies the weight-`k` transformation law `f (h • τ) = denom h τ ^ k * f τ`. -/
+theorem _root_.Matrix.SpecialLinearGroup.slash_mapGL_eq_self_iff (h : SL(2, ℝ)) (k : ℤ)
+    (f : ℍ → ℂ) :
+    f ∣[k] Matrix.SpecialLinearGroup.mapGL ℝ h = f ↔
+      ∀ τ : ℍ, f (h • τ) = denom (Matrix.SpecialLinearGroup.mapGL ℝ h) τ ^ k * f τ := by
+  have hslash (τ : ℍ) : (f ∣[k] Matrix.SpecialLinearGroup.mapGL ℝ h) τ =
+      denom (Matrix.SpecialLinearGroup.mapGL ℝ h) τ ^ (-k) * f (h • τ) := by
+    rw [ModularForm.slash_apply_of_det_pos k (by simp), Matrix.SpecialLinearGroup.mapGL_smul]
+    simp [mul_comm]
+  have hd (τ : ℍ) := denom_ne_zero (Matrix.SpecialLinearGroup.mapGL ℝ h) τ
+  refine ⟨fun hf τ ↦ ?_, fun hf ↦ funext fun τ ↦ ?_⟩
+  · rw [← congrFun hf τ, hslash, ← mul_assoc, ← zpow_add₀ (hd τ), add_neg_cancel, zpow_zero,
+      one_mul]
+  · rw [hslash, hf, ← mul_assoc, zpow_neg_mul_zpow_self k (hd τ), one_mul]
+
+/-- The slash of a positive-determinant matrix preserves holomorphy at a point. -/
+private theorem mdifferentiableAt_slash_of_det_pos (k : ℤ) {g : GL (Fin 2) ℝ}
+    (hg : 0 < (g : Matrix (Fin 2) (Fin 2) ℝ).det) {f : ℍ → ℂ} {τ : ℍ}
+    (hf : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) f (g • τ)) :
+    MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (f ∣[k] g) τ := by
+  rw [ModularForm.slash_def_of_det_pos k hg]
+  exact ((hf.comp τ (mdifferentiable_smul hg τ)).mul mdifferentiableAt_const).mul
+    (mdifferentiable_denom_zpow g _ τ)
+
+/-- The slash of the negative-determinant matrix `J` preserves holomorphy at a point: near `τ` it
+is `z ↦ conj (f (-conj z))`. -/
+private theorem mdifferentiableAt_slash_J (k : ℤ) {f : ℍ → ℂ} {τ : ℍ}
+    (hf : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) f (J • τ)) :
+    MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (f ∣[k] J) τ := by
+  rw [mdifferentiableAt_iff, coe_J_smul] at hf
+  rw [mdifferentiableAt_iff]
+  have h := (hf.comp _ differentiable_neg.differentiableAt).star_star
+  simp only [starRingEnd_apply, star_star] at h
+  refine h.congr_of_eventuallyEq ?_
+  filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds τ.im_pos] with x hx
+  simp [ModularForm.slash_def, J_smul, ofComplex_apply_of_im_pos hx]
+
+/-- **The slash preserves holomorphy at a point**: `f ∣[k] g` is holomorphic at `τ` if `f` is
+holomorphic at `g • τ`. This is the pointwise form of Mathlib's `MDifferentiable.slash`. -/
+theorem _root_.MDifferentiableAt.slash {f : ℍ → ℂ} {g : GL (Fin 2) ℝ} {τ : ℍ}
+    (hf : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) f (g • τ)) (k : ℤ) :
+    MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (f ∣[k] g) τ := by
+  rcases g.det_ne_zero.lt_or_gt with hg | hg
+  · -- Factor through `J` so that the remaining matrix `J * g` has positive determinant.
+    have hJg : g = J * (J * g) := by simp [← mul_assoc, ← sq]
+    rw [hJg, SlashAction.slash_mul]
+    refine mdifferentiableAt_slash_of_det_pos k ?_ (mdifferentiableAt_slash_J k ?_)
+    · rw [← Matrix.GeneralLinearGroup.val_det_apply, map_mul, Units.val_mul, det_J]
+      simpa using hg
+    · rwa [← mul_smul, ← mul_assoc, ← sq, J_sq, one_mul]
+  · exact mdifferentiableAt_slash_of_det_pos k hg hf
+
+/-- **The slash read through `ofComplex`**: near each point of `ℍ`, `(f ∣[k] g) ∘ ofComplex` is the
+product of the automorphy factor `|det g|^(k - 1) (cw + d)^(-k)` and `f ∘ ofComplex` composed with
+the Möbius transformation `w ↦ g • ofComplex w`, for `g` of positive determinant. This is the
+germ formula through which regularity of `f ∘ ofComplex` passes to the slash. -/
+theorem _root_.ModularForm.slash_comp_ofComplex_eventuallyEq {g : GL (Fin 2) ℝ}
+    (hg : 0 < (g : Matrix (Fin 2) (Fin 2) ℝ).det) (k : ℤ) (f : ℍ → ℂ) (z : ℍ) :
+    (f ∣[k] g) ∘ ofComplex =ᶠ[nhds (z : ℂ)] fun w ↦
+      ((|g.det.val| : ℝ) : ℂ) ^ (k - 1) * denom g w ^ (-k) *
+        ((f ∘ ofComplex) ∘ fun w ↦ ((g • ofComplex w : ℍ) : ℂ)) w := by
+  rw [← isOpenEmbedding_coe.map_nhds_eq, Filter.eventuallyEq_map]
+  filter_upwards with τ
+  simp only [Function.comp_apply, ofComplex_apply, ModularForm.slash_apply,
+    σ_eq_refl_of_det_pos hg, ContinuousAlgEquiv.refl_apply]
+  ring
 
 /-- **Scalars pass through the slash of a positive-determinant matrix.** Mathlib's
 `ModularForm.smul_slash` carries the twist `σ A c`, which is complex conjugation when the
@@ -449,7 +618,7 @@ lemma SlashInvariantForm.restrict_trace (hΓ' : Γ' ≤ Γ)
   have he : Function.Bijective e := by
     refine ⟨e.injective, fun q ↦ ?_⟩
     induction q using QuotientGroup.induction_on with | H h => ?_
-    obtain ⟨x, hx, g, hg, hxg⟩ := hmul h h.2
+    obtain ⟨x, hx, g, hg, hxg⟩ := hmul h h.property
     refine ⟨QuotientGroup.mk ⟨x, hx⟩, Quotient.sound' ?_⟩
     rw [QuotientGroup.leftRel_apply, Subgroup.mem_subgroupOf]
     simpa [← hxg] using hg
@@ -532,7 +701,7 @@ theorem exists_mem_lowerLeft_ne_zero [Subgroup.IsFiniteRelIndex Γ 𝒮ℒ] :
     simp only [coe_mul, ModularGroup.S_inv, coe_neg, coe_S, coe_T_zpow]
     norm_num [Matrix.mul_apply, Fin.sum_univ_two]
   rw [← map_pow, mapGL_coe_matrix, map_apply_coe]
-  simp only [RingHom.mapMatrix_apply, Matrix.map_apply, he]
+  simp only [Matrix.map_apply, he]
   simp [algebraMap_int_eq, hn.ne']
 
 /-- A slash-invariant form of nonzero weight whose group has finite-index intersection with the

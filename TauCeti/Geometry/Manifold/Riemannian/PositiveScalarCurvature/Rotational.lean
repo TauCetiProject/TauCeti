@@ -8,13 +8,14 @@ module
 public import TauCeti.Geometry.Manifold.Instances.Cylinder
 public import TauCeti.Geometry.Manifold.Riemannian.PositiveScalarCurvature.Concordance
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Conformal
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Conformal.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Pullback
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Restriction
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Radial
+import TauCeti.Analysis.Normed.MulAction
 
 /-!
 # Rotationally symmetric metrics and the Gromov–Lawson bending term
@@ -135,8 +136,8 @@ theorem scalarCurvature_rotationalMetric {w : ℝ → ℝ} (hw : ContDiff ℝ �
     (contDiff_const.mul hφ).exp.contMDiff fun _ ↦ exp_pos _
   set P : sphere (0 : V) 1 × ℝ → V := fun q ↦ exp q.2 • (q.1 : V)
   have hP : ContMDiff ((𝓡 n).prod 𝓘(ℝ)) 𝓘(ℝ, V) (∞ + 1) P := contMDiff_exp_smul_coe_sphere
-  have hnorm (q : sphere (0 : V) 1 × ℝ) : ‖P q‖ = exp q.2 := by
-    simp only [P, norm_smul, norm_eq_of_mem_sphere q.1, mul_one, norm_of_nonneg (exp_pos _).le]
+  have hnorm (q : sphere (0 : V) 1 × ℝ) : ‖P q‖ = exp q.2 :=
+    norm_smul_of_mem_sphere (exp_pos _).le q.1
   have hloc : ∀ᶠ q in 𝓝 p, (rotationalMetric (n := n) V hw).inner q =
       (G.pullback P hP fun q ↦ (isInvertible_mfderiv_exp_smul_coe_sphere q).injective).inner q := by
     filter_upwards [(continuous_snd.isOpen_preimage _ isOpen_Ioi).mem_nhds
@@ -160,9 +161,8 @@ theorem scalarCurvature_rotationalMetric {w : ℝ → ℝ} (hw : ContDiff ℝ �
   have heq : φ =ᶠ[𝓝 (P p)] fun z ↦ w (log ‖z‖) - log ‖z‖ := by
     filter_upwards [(isOpen_lt continuous_const continuous_norm).mem_nhds (show exp (p.2 - 1) <
       ‖P p‖ by rw [hnorm]; exact exp_lt_exp.2 (by linarith))] with z hz using hφw z hz
-  rw [scalarCurvature_rescale_exp_radial hφ (norm_pos_iff.1 (hnorm p ▸ exp_pos _))
-      (by rw [hnorm, log_exp]; exact (hw.of_le (by simp)).contDiffAt) heq, hnorm, log_exp,
-    (Fact.out : finrank ℝ V = n + 1)]
+  rw [scalarCurvature_rescale_exp_radial hφ (norm_pos_iff.1 (hnorm p ▸ exp_pos _)) heq, hnorm,
+    log_exp, (Fact.out : finrank ℝ V = n + 1)]
   push_cast
   ring
 

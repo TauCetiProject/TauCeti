@@ -9,6 +9,8 @@ public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.Normed.Module.Ray
 public import Mathlib.Order.Interval.Set.ProjIcc
+import Mathlib.Analysis.Normed.Affine.Convex
+import Mathlib.Analysis.Normed.Module.Convex
 
 /-!
 # Affine segments and membership criteria
@@ -37,7 +39,16 @@ The clamped affine segment `Set.convexSegment` joins two points of any convex se
 topology or norm required. It agrees with the affine line map on `[0, 1]` and is constant outside
 that interval. Its smoothness in convex open subsets is developed in
 `TauCeti/Geometry/Manifold/ContMDiff/Subtype.lean`, and its Riemannian length in
-`TauCeti/Geometry/Manifold/Riemannian/Convex.lean`.
+`TauCeti/Geometry/Manifold/Riemannian/Convex.lean`. With the same clamped parameter, the point
+`x + projIcc 0 1 t • (y - x)` lies on the segment between `x` and `y` for every `t`; this keeps the
+members of a segment of maps, reparametrized over all of `ℝ`, on the pointwise segments.
+
+In a linear ordered field, Mathlib identifies the segment between `a` and `b` with the unordered
+interval `[[a, b]]` (`segment_eq_uIcc`) and places the affine line map at times in `[0, 1]` on that
+segment (`lineMap_mem_segment`). The resulting membership statement is recorded here in the
+explicit affine form `t ↦ (b - a) * t + a`, which is how the oriented time reparametrization of
+the cylinder homotopy operator over `[[a, b]]` is written in
+`TauCeti/Analysis/Distribution/TestFunction/CylinderHomotopy.lean`.
 
 The affine half-open segment result is also recorded here: in an additive commutative group with a
 module structure over a linear ordered field, it identifies the image of a scalar interval under
@@ -46,14 +57,38 @@ an affine parametrization with a segment whose terminal endpoint is removed.
 ## Main results
 
 * `Set.convexSegment` — an affine segment in a convex set, clamped to `[0, 1]`.
+* `Set.add_projIcc_smul_sub_mem_segment` — `x + projIcc 0 1 t • (y - x)` lies on the segment
+  between `x` and `y`.
+* `Set.sub_mul_add_mem_uIcc` — `(b - a) * t + a ∈ [[a, b]]` for `t ∈ [0, 1]`, in a linear
+  ordered field.
+* `Set.image_comp_lineMap_uIcc_zero_one` — reparametrizing a function on `[a, b]` by `lineMap a b`
+  from `[0, 1]` does not change its image, in a linear ordered field.
+* `TauCeti.lineMap_div_mem_segment` and `TauCeti.lineMap_div_mem_uIcc` — for `0 ≤ x ≤ y`, the
+  affine point `AffineMap.lineMap a b (x / y)` lies in `segment 𝕜 a b` and `uIcc a b`.
+* `TauCeti.segment_zero_left_eq_image`: `[0 -[𝕜] y]` is the image of `[0, 1]` under
+  `t ↦ t • y`.
 * `TauCeti.mem_segment_zero_left_iff_sameRay_and_norm_le` —
   `m ∈ [0 -[ℝ] w] ↔ SameRay ℝ m w ∧ ‖m‖ ≤ ‖w‖`. Both conjuncts are needed.
+* `TauCeti.zero_notMem_segment_of_norm_sub_smul_lt` — the segment from `c` to a point of the open
+  ball of radius `μ ‖c‖` about `μ • c`, for some `μ > 0`, avoids the origin.
 * `TauCeti.eq_of_mem_segment_zero_left_of_norm_eq` — the norm separates the points of `[0, w]`.
+* `TauCeti.norm_mem_Icc_of_mem_segment` — a chord of length at most `r` between two vectors of
+  norm `r` stays in the annulus `r / 2 ≤ ‖z‖ ≤ r`.
+* `TauCeti.norm_lineMap_le_of_norm_le` — the segment between two points of the closed ball of
+  radius `r` about the origin stays in that ball.
 * `TauCeti.mem_segment_zero_left_iff_real_inner_eq_norm_mul_and_norm_le` and
   `TauCeti.zero_mem_segment_iff_real_inner_eq_neg_norm_mul` — the two criteria in a real inner
   product space.
+* `TauCeti.add_smul_mem_segment` — a point `p + t • v` with `t` between `t₀` and `t₁` lies on
+  the segment from `p + t₀ • v` to `p + t₁ • v`.
 * `TauCeti.image_add_smul_Ico` — the affine image of `Ico 0 D` is a segment with its terminal
   endpoint removed.
+* `TauCeti.image_eq_segment_sdiff_of_forall_eq_add_smul` — a map equal to `c + d x • u` on a set
+  where `d` takes exactly the values in `Ico 0 D` has the half-open segment as its image.
+* `TauCeti.ne_neg_of_zero_notMem_segment_smul` — if the segment from `x` to `c • y` with `c > 0`
+  misses the origin, then `x ≠ -y`.
+* `TauCeti.zero_notMem_segment_smul` — the segment from a nonzero vector `v` to a positive
+  multiple `c • v` misses the origin.
 * `TauCeti.mem_segment_lineMap_of_one_le` — a point `x` lies on the segment from `a` to any point
   `lineMap a x T` with `1 ≤ T`, at or beyond `x` on the ray from `a` through `x`.
 * `TauCeti.exists_lineMap_endpoint` — the overlap of `[0, 1]` with its image under an affine map
@@ -120,7 +155,32 @@ theorem convexSegment_one (hs : Convex 𝕜 s) (x y : s) :
   apply Subtype.ext
   simp
 
+/-- The point `x + c(t) (y - x)`, with the parameter clamped to `[0, 1]` by `c = projIcc 0 1`,
+lies on the segment between `x` and `y`. -/
+theorem add_projIcc_smul_sub_mem_segment (x y : E) (t : 𝕜) :
+    x + (projIcc 0 1 zero_le_one t : 𝕜) • (y - x) ∈ segment 𝕜 x y :=
+  (convex_segment x y).add_smul_sub_mem (left_mem_segment 𝕜 x y) (right_mem_segment 𝕜 x y)
+    (projIcc 0 1 zero_le_one t).prop
+
 end ClampedSegment
+
+section UIcc
+
+variable {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+
+/-- The affine map `t ↦ (b - a) * t + a` sends `[0, 1]` into the unordered interval `[[a, b]]`,
+whichever of `a` and `b` is larger. -/
+theorem sub_mul_add_mem_uIcc {a b t : 𝕜} (ht : t ∈ Icc (0 : 𝕜) 1) : (b - a) * t + a ∈ uIcc a b := by
+  simpa [← segment_eq_uIcc, AffineMap.lineMap_apply_ring', mul_comm] using
+    lineMap_mem_segment 𝕜 a b ht
+
+/-- Reparametrizing a function on `[a, b]` by `lineMap a b` from `[0, 1]` does not change the
+image. -/
+theorem image_comp_lineMap_uIcc_zero_one {α : Type*} (f : 𝕜 → α) (a b : 𝕜) :
+    (f ∘ AffineMap.lineMap a b) '' uIcc (0 : 𝕜) 1 = f '' uIcc a b := by
+  rw [image_comp, uIcc_of_le zero_le_one, ← segment_eq_image_lineMap, segment_eq_uIcc]
+
+end UIcc
 
 end Set
 
@@ -128,6 +188,24 @@ namespace TauCeti
 
 open RealInnerProductSpace Set
 open scoped Convex
+
+/-- For `0 ≤ x ≤ y`, the affine point `AffineMap.lineMap a b (x / y)` lies in `segment 𝕜 a b`. -/
+theorem lineMap_div_mem_segment {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+    [AddCommGroup E] [Module 𝕜 E] {a b : E} {x y : 𝕜} (hx : 0 ≤ x) (hxy : x ≤ y) :
+    AffineMap.lineMap (k := 𝕜) a b (x / y) ∈ segment 𝕜 a b :=
+  lineMap_mem_segment 𝕜 a b ⟨div_nonneg hx (hx.trans hxy), div_le_one_of_le₀ hxy (hx.trans hxy)⟩
+
+/-- For `0 ≤ x ≤ y`, the affine point `AffineMap.lineMap a b (x / y)` lies in `uIcc a b`. -/
+theorem lineMap_div_mem_uIcc {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+    {a b x y : 𝕜} (hx : 0 ≤ x) (hxy : x ≤ y) :
+    AffineMap.lineMap a b (x / y) ∈ uIcc a b := by
+  simpa only [segment_eq_uIcc] using lineMap_div_mem_segment (𝕜 := 𝕜) (a := a) (b := b) hx hxy
+
+/-- The segment from the origin to `y` is the image of `[0, 1]` under `t ↦ t • y`. -/
+theorem segment_zero_left_eq_image (𝕜 : Type*) {E : Type*} [Ring 𝕜] [PartialOrder 𝕜]
+    [AddRightMono 𝕜] [AddCommGroup E] [Module 𝕜 E] (y : E) :
+    [0 -[𝕜] y] = (fun t : 𝕜 ↦ t • y) '' Icc 0 1 := by
+  simp [segment_eq_image']
 
 /-! ### Segments and rays -/
 
@@ -171,6 +249,59 @@ theorem eq_of_mem_segment_zero_left_of_norm_eq {m₁ m₂ : E} (h₁ : m₁ ∈ 
   · exact norm_injOn_ray_right hw (mem_segment_zero_left_iff_sameRay_and_norm_le.mp h₁).1
       (mem_segment_zero_left_iff_sameRay_and_norm_le.mp h₂).1 h
 
+/-- The broken path from `x` to `y'` through the meeting point of the segments `[x, x']` and
+`[y, y']` at time `t` is at most as long as the two pieces:
+`‖x - y'‖ ≤ t ‖x - x'‖ + (1 - t) ‖y - y'‖`. -/
+theorem norm_sub_le_of_smul_add_smul_eq {t : ℝ} (ht₀ : 0 ≤ t) (ht₁ : 0 ≤ 1 - t) {x x' y y' : E}
+    (he : (1 - t) • x + t • x' = (1 - t) • y + t • y') :
+    ‖x - y'‖ ≤ t * ‖x - x'‖ + (1 - t) * ‖y - y'‖ := by
+  have h₁ : x - ((1 - t) • x + t • x') = t • (x - x') := by module
+  have h₂ : ((1 - t) • x + t • x') - y' = (1 - t) • (y - y') := by rw [he]; module
+  calc ‖x - y'‖ = ‖(x - ((1 - t) • x + t • x')) + (((1 - t) • x + t • x') - y')‖ := by
+        rw [sub_add_sub_cancel]
+    _ ≤ ‖x - ((1 - t) • x + t • x')‖ + ‖((1 - t) • x + t • x') - y'‖ := norm_add_le _ _
+    _ = t * ‖x - x'‖ + (1 - t) * ‖y - y'‖ := by
+      rw [h₁, h₂, norm_smul, norm_smul, Real.norm_of_nonneg ht₀, Real.norm_of_nonneg ht₁]
+
+/-- **Short chords stay in an annulus.** The points of a chord of length at most `r` between two
+vectors of norm `r` have norm between `r / 2` and `r`: the two pieces of the chord add up to its
+length (`dist_add_dist_of_mem_segment`), and closed balls are convex. -/
+theorem norm_mem_Icc_of_mem_segment {r : ℝ} {p q z : E} (hp : ‖p‖ = r) (hq : ‖q‖ = r)
+    (hpq : ‖p - q‖ ≤ r) (hz : z ∈ [p -[ℝ] q]) : r / 2 ≤ ‖z‖ ∧ ‖z‖ ≤ r := by
+  have hd := dist_add_dist_of_mem_segment hz
+  rw [dist_eq_norm, dist_eq_norm, dist_eq_norm] at hd
+  refine ⟨by linarith [norm_sub_norm_le p z, norm_sub_norm_le q z, norm_sub_rev z q], ?_⟩
+  exact mem_closedBall_zero_iff.1 ((convex_closedBall (0 : E) r).segment_subset
+    (mem_closedBall_zero_iff.2 hp.le) (mem_closedBall_zero_iff.2 hq.le) hz)
+
+/-- **Segments stay in a centred closed ball.** If `‖x‖ ≤ r` and `‖y‖ ≤ r`, then every point
+`AffineMap.lineMap x y t` with `t ∈ [0, 1]` has norm at most `r`, since closed balls are convex. -/
+theorem norm_lineMap_le_of_norm_le {x y : E} {r t : ℝ} (hx : ‖x‖ ≤ r) (hy : ‖y‖ ≤ r)
+    (ht : t ∈ Icc (0 : ℝ) 1) : ‖AffineMap.lineMap x y t‖ ≤ r :=
+  mem_closedBall_zero_iff.1 ((convex_closedBall (0 : E) r).lineMap_mem
+    (mem_closedBall_zero_iff.2 hx) (mem_closedBall_zero_iff.2 hy) ht)
+
+/-- The segment from a point `T` of the open ball of radius `μ ‖c‖` about `μ • c`, for some
+`μ > 0`, to `c` avoids the origin: such points lie in the open cone of positive multiples of the
+ball of radius `‖c‖` about `c`, which is convex and does not contain `0`. -/
+theorem zero_notMem_segment_of_norm_sub_smul_lt {T c : E} {μ : ℝ} (hμ : 0 < μ)
+    (hT : ‖T - μ • c‖ < μ * ‖c‖) : (0 : E) ∉ segment ℝ T c := by
+  rintro ⟨a, b, ha, hb, hab, h⟩
+  have hc : 0 < ‖c‖ := pos_of_mul_pos_right ((norm_nonneg _).trans_lt hT) hμ.le
+  -- The point is `(a μ + b) c` plus `a` times the deviation `T - μ c`.
+  have h' : (a * μ + b) • c = -(a • (T - μ • c)) := by
+    rw [← sub_eq_zero, sub_neg_eq_add, smul_sub, ← h]
+    module
+  have hn := congrArg norm h'
+  rw [norm_neg, norm_smul, norm_smul, Real.norm_of_nonneg (by positivity),
+    Real.norm_of_nonneg ha] at hn
+  -- So `b ‖c‖ ≤ 0`, hence `b = 0` and `a = 1`, and then `μ ‖c‖ = ‖T - μ c‖ < μ ‖c‖`.
+  have h₁ : b * ‖c‖ ≤ 0 := by nlinarith [mul_le_mul_of_nonneg_left hT.le ha]
+  obtain rfl : b = 0 := le_antisymm (by nlinarith) hb
+  obtain rfl : a = 1 := by linarith
+  simp only [one_mul, add_zero] at hn
+  linarith
+
 end Normed
 
 /-! ### Half-open affine segments -/
@@ -179,6 +310,15 @@ section HalfOpen
 
 variable {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
   [AddCommGroup E] [Module 𝕜 E]
+
+/-- A point `p + t • v` of an affine line lies on the segment between its points of parameters
+`t₀` and `t₁` whenever `t` lies between `t₀` and `t₁`. -/
+theorem add_smul_mem_segment {p v : E} {t t₀ t₁ : 𝕜} (ht : t ∈ uIcc t₀ t₁) :
+    p + t • v ∈ segment 𝕜 (p + t₀ • v) (p + t₁ • v) := by
+  refine (mem_segment_translate 𝕜 p).2 ?_
+  rw [← segment_eq_uIcc] at ht
+  simpa using image_segment 𝕜 (LinearMap.toSpanSingleton 𝕜 E v).toAffineMap t₀ t₁ ▸
+    mem_image_of_mem _ ht
 
 /-- **A nonzero affine ray parametrizes a half-open segment.** If `y - x = D • u` with `D > 0`,
 then the points `x + t • u` for `0 ≤ t < D` are exactly the segment from `x` to `y` with `y`
@@ -214,6 +354,16 @@ theorem image_add_smul_Ico {x y u : E} {D : 𝕜} (hDpos : 0 < D) (hu : u ≠ 0)
     · nlinarith [ht.2, hDpos]
     · rw [hdir]
       simp only [smul_smul]
+
+/-- **A map running along a nonzero ray is a half-open segment.** If `B x = c + d x • u` on `s` with
+`u ≠ 0`, where `d` maps `s` onto `Ico 0 D` with `0 < D` and `V - c = D • u`, then `B` maps `s` onto
+the segment from `c` to `V` with its endpoint `V` removed. -/
+theorem image_eq_segment_sdiff_of_forall_eq_add_smul {α : Type*} {s : Set α} {B : α → E}
+    {d : α → 𝕜} {D : 𝕜} {c u V : E} (hD : 0 < D) (hu : u ≠ 0) (hdimage : d '' s = Ico 0 D)
+    (hB : ∀ x ∈ s, B x = c + d x • u) (hV : V - c = D • u) :
+    B '' s = segment 𝕜 c V \ {V} := by
+  rw [← image_add_smul_Ico hD hu hV, ← hdimage, image_image]
+  exact image_congr hB
 
 /-- A point `x` lies on the segment from `a` to any point `lineMap a x T` with `1 ≤ T`, that is,
 to any point at or beyond `x` on the ray from `a` through `x`. -/
@@ -311,5 +461,37 @@ theorem zero_mem_segment_iff_real_inner_eq_neg_norm_mul :
     eq_comm, ← inner_eq_norm_mul_iff_real, inner_neg_right, norm_neg, neg_eq_iff_eq_neg]
 
 end InnerProduct
+
+/-! ### The antipode of a direction -/
+
+section Antipode
+
+variable {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup E]
+  [Module 𝕜 E] {x y : E} {c : 𝕜}
+
+/-- If the segment from `x` to a positive multiple `c • y` of `y` misses the origin, then `x` is
+not the antipode of `y`: the point of the segment with weights `c / (1 + c)` and `1 / (1 + c)`
+would be `0`. -/
+theorem ne_neg_of_zero_notMem_segment_smul (hc : 0 < c) (h : (0 : E) ∉ [x -[𝕜] c • y]) :
+    x ≠ -y := by
+  rintro rfl
+  refine h ⟨c / (1 + c), 1 / (1 + c), by positivity, by positivity, ?_, ?_⟩
+  · field_simp
+    ring
+  · rw [smul_neg, smul_smul, div_mul_eq_mul_div, one_mul, neg_add_cancel]
+
+/-- The segment from a nonzero vector `v` to a positive multiple `c • v` misses the origin: every
+point of it is a positive multiple of `v`. -/
+theorem zero_notMem_segment_smul {V : Type*} [AddCommMonoid V] [Module 𝕜 V] {v : V} (hv : v ≠ 0)
+    (hc : 0 < c) : (0 : V) ∉ [v -[𝕜] c • v] := by
+  rintro ⟨a, d, ha, hd, had, h0⟩
+  rw [smul_smul, ← add_smul] at h0
+  have hpos : 0 < a + d * c := by
+    rcases hd.eq_or_lt with rfl | hd
+    · linarith
+    · exact add_pos_of_nonneg_of_pos ha (mul_pos hd hc)
+  exact (smul_eq_zero.1 h0).elim hpos.ne' hv
+
+end Antipode
 
 end TauCeti

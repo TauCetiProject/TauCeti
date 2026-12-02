@@ -6,8 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Polynomial.Norm
+public import Mathlib.Algebra.Polynomial.Expand
 public import Mathlib.Algebra.Polynomial.HasseDeriv
+public import Mathlib.Algebra.Polynomial.Homogenize
 public import TauCeti.Analysis.SpecialFunctions.Pow.Real
+public import TauCeti.Analysis.MvPolynomial.L1Norm
+import TauCeti.Algebra.Polynomial.Homogenize.Basic
+import TauCeti.Algebra.Polynomial.Coeff.ToMvPolynomial
+import TauCeti.Algebra.Polynomial.Expand
 
 /-!
 # The coefficient l¹-norm of a polynomial
@@ -24,17 +30,26 @@ coefficients.
 
 ## Main results
 
-* `Polynomial.l1Norm_add_le` and `Polynomial.l1Norm_mul_le`: the triangle and product bounds.
+* `Polynomial.l1Norm_add_le`, `Polynomial.l1Norm_mul_le` and `Polynomial.l1Norm_prod_le`: the
+  triangle and product bounds.
 * `Polynomial.norm_eval_le_l1Norm_mul`: the evaluation bound, and
   `Polynomial.norm_eval_le_add_one_mul_supNorm_mul`: its form in terms of the sup norm.
+* `Polynomial.norm_eval_le_add_one_mul_mul_pow`: the evaluation bound `(n + 1) c Aⁿ` on the disc
+  of radius `A` under the homogeneous coefficient bounds `‖cᵢ‖ ≤ c Aⁿ⁻ⁱ`.
 * `Polynomial.l1Norm_comp_le` and `Polynomial.l1Norm_comp_X_add_C_le`: the composition and
   translation bounds.
 * `Polynomial.l1Norm_hasseDeriv_le` and `Polynomial.l1Norm_hasseDeriv_le_pow`: Hasse derivative
   bounds in terms of the degree and coefficient length.
-* `Polynomial.l1Norm_mul_X_pow` and `Polynomial.l1Norm_map`: invariance under shifts and
-  norm-preserving coefficient maps.
+* `Polynomial.l1Norm_expand`, `Polynomial.l1Norm_mul_X_pow` and `Polynomial.l1Norm_map`:
+  invariance under expansion, shifts and norm-preserving coefficient maps.
+* `Polynomial.norm_coeff_divByMonic_X_sub_C_le_l1Norm`: the quotient coefficient bound from
+  Mathlib's synthetic-division formula.
 * `Polynomial.norm_eval_le_l1Norm_mul_of_mul_X_sub_C_pow_eq`: the values near `a` of the
   quotient of a polynomial by a power of `X - a`.
+* `Polynomial.l1Norm_aeval_homogenize_le`: the bound `‖p‖∞ (‖g‖₁ + ‖h‖₁) ^ n` after substituting
+  `g` and `h` into the homogenization of degree `n` of `p`.
+* `Polynomial.l1Norm_toMvPolynomial`: embedding a polynomial as a polynomial in one variable of
+  a multivariate polynomial ring preserves its coefficient l¹-norm.
 
 ## References
 
@@ -66,6 +81,12 @@ theorem l1Norm_eq_sum_range (P : R[X]) :
     P.l1Norm = ∑ i ∈ Finset.range (P.natDegree + 1), ‖P.coeff i‖ :=
   P.l1Norm_eq_sum_of_support_subset fun i hi ↦
     Finset.mem_range.2 (Nat.lt_succ_iff.2 (le_natDegree_of_mem_supp i hi))
+
+/-- Substituting a positive power of `X` leaves the coefficient l¹-norm unchanged. -/
+@[simp] theorem l1Norm_expand {S : Type*} [SeminormedCommRing S] (P : S[X]) {m : ℕ} (hm : 0 < m) :
+    (expand S m P).l1Norm = P.l1Norm := by
+  rw [l1Norm_eq_sum_support, P.support_expand hm, Finset.sum_map, l1Norm_eq_sum_support]
+  exact Finset.sum_congr rfl fun n _ ↦ congrArg norm (coeff_expand_mul' hm P n)
 
 /-- A sum over the support of coefficient norms weighted by factors bounded by `c` is at most
 `c` times the coefficient l¹-norm. -/
@@ -111,6 +132,13 @@ theorem l1Norm_X [NormOneClass R] : (X : R[X]).l1Norm = 1 := by
 theorem l1Norm_X_pow [NormOneClass R] (n : ℕ) : (X ^ n : R[X]).l1Norm = 1 := by
   rw [← monomial_one_right_eq_X_pow, l1Norm_monomial, norm_one]
 
+/-- The linear polynomial `X - C a` has coefficient l¹-norm `1 + ‖a‖` when the coefficient norm
+preserves one. -/
+@[simp]
+theorem l1Norm_X_sub_C [NormOneClass R] (a : R) : (X - C a).l1Norm = 1 + ‖a‖ := by
+  have : Nontrivial R := NormOneClass.nontrivial
+  simp [l1Norm_eq_sum_range, Finset.sum_range_succ, coeff_X, coeff_C, add_comm]
+
 /-- Negating a polynomial does not change its coefficient l¹-norm. -/
 @[simp]
 theorem l1Norm_neg (P : R[X]) : (-P).l1Norm = P.l1Norm := by
@@ -144,6 +172,22 @@ theorem norm_coeff_le_l1Norm (P : R[X]) (i : ℕ) : ‖P.coeff i‖ ≤ P.l1Norm
   · rw [notMem_support_iff.mp hi, norm_zero]
     exact P.l1Norm_nonneg
 
+/-- Dividing by `X - C z` with `‖z‖ ≤ 1` bounds each quotient coefficient by the coefficient
+l¹-norm of the dividend. The estimate also applies when the remainder is nonzero. -/
+theorem norm_coeff_divByMonic_X_sub_C_le_l1Norm (p : R[X])
+    {z : R} (hz : ‖z‖ ≤ 1) (i : ℕ) : ‖(p /ₘ (X - C z)).coeff i‖ ≤ p.l1Norm := by
+  rw [coeff_divByMonic_X_sub_C, l1Norm_eq_sum_range]
+  calc
+    _ ≤ ∑ j ∈ Finset.Icc (i + 1) p.natDegree, ‖p.coeff j‖ := by
+      refine norm_sum_le_of_le _ fun j _ ↦ ?_
+      rcases Nat.eq_zero_or_pos (j - (i + 1)) with he | he
+      · rw [he, pow_zero, one_mul]
+      · exact (norm_mul_le _ _).trans (mul_le_of_le_one_left (norm_nonneg _)
+          ((norm_pow_le' z he).trans (pow_le_one₀ (norm_nonneg _) hz)))
+    _ ≤ _ := Finset.sum_le_sum_of_subset_of_nonneg
+      (fun j hj ↦ Finset.mem_range.mpr (Nat.lt_succ_of_le (Finset.mem_Icc.mp hj).2))
+      (fun j _ _ ↦ norm_nonneg _)
+
 /-- The coefficient sup norm is at most the coefficient l¹-norm. -/
 theorem supNorm_le_l1Norm (P : R[X]) : P.supNorm ≤ P.l1Norm := by
   obtain ⟨i, hi⟩ := P.exists_eq_supNorm
@@ -165,7 +209,7 @@ theorem l1Norm_le_natDegree_add_one_mul_supNorm (P : R[X]) :
 theorem l1Norm_eq_zero_iff {A : Type*} [NormedRing A] (P : A[X]) : P.l1Norm = 0 ↔ P = 0 := by
   constructor
   · intro hP
-    exact ext fun i ↦ norm_eq_zero.mp <|
+    exact AddMonoidAlgebra.ext <| Finsupp.ext fun i ↦ norm_eq_zero.mp <|
       le_antisymm (hP ▸ P.norm_coeff_le_l1Norm i) (norm_nonneg _)
   · rintro rfl
     exact l1Norm_zero
@@ -197,7 +241,7 @@ theorem l1Norm_mul_le (P Q : R[X]) : (P * Q).l1Norm ≤ P.l1Norm * Q.l1Norm := b
         ≤ ∑ i ∈ P.support, (Q.sum fun j a ↦ monomial (i + j) (P.coeff i * a)).l1Norm :=
       l1Norm_sum_le P.support _
     _ ≤ ∑ i ∈ P.support, ‖P.coeff i‖ * Q.l1Norm := by
-      gcongr with i hi
+      gcongr with i _
       rw [sum_def]
       calc
         (∑ j ∈ Q.support, monomial (i + j) (P.coeff i * Q.coeff j)).l1Norm
@@ -205,7 +249,7 @@ theorem l1Norm_mul_le (P Q : R[X]) : (P * Q).l1Norm ≤ P.l1Norm * Q.l1Norm := b
                 (monomial (i + j) (P.coeff i * Q.coeff j)).l1Norm :=
           l1Norm_sum_le Q.support _
         _ ≤ ∑ j ∈ Q.support, ‖P.coeff i‖ * ‖Q.coeff j‖ := by
-          gcongr with j hj
+          gcongr with j _
           simpa only [l1Norm_monomial] using norm_mul_le (P.coeff i) (Q.coeff j)
         _ = ‖P.coeff i‖ * Q.l1Norm := by
           rw [l1Norm_eq_sum_support, Finset.mul_sum]
@@ -214,7 +258,7 @@ theorem l1Norm_mul_le (P Q : R[X]) : (P * Q).l1Norm ≤ P.l1Norm * Q.l1Norm := b
 
 /-- Evaluation is controlled by coefficient length and the largest power of the evaluation
 point permitted by the degree. -/
-theorem norm_eval_le_l1Norm_mul [NormOneClass R] (P : R[X]) (z : R) :
+theorem norm_eval_le_l1Norm_mul (P : R[X]) (z : R) :
     ‖P.eval z‖ ≤ P.l1Norm * max 1 ‖z‖ ^ P.natDegree := by
   rw [eval_eq_sum, sum_def]
   calc
@@ -222,7 +266,9 @@ theorem norm_eval_le_l1Norm_mul [NormOneClass R] (P : R[X]) (z : R) :
       norm_sum_le _ _
     _ ≤ ∑ i ∈ P.support, ‖P.coeff i‖ * ‖z‖ ^ i := by
       gcongr with i
-      exact (norm_mul_le _ _).trans (by gcongr; exact norm_pow_le z i)
+      rcases i.eq_zero_or_pos with rfl | hi
+      · simp
+      · exact (norm_mul_le _ _).trans (by gcongr; exact norm_pow_le' z hi)
     _ ≤ P.l1Norm * max 1 ‖z‖ ^ P.natDegree :=
       P.sum_support_norm_coeff_mul_le _ fun i hi ↦
         (pow_le_pow_left₀ (norm_nonneg z) (le_max_right 1 ‖z‖) i).trans
@@ -230,7 +276,7 @@ theorem norm_eval_le_l1Norm_mul [NormOneClass R] (P : R[X]) (z : R) :
 
 /-- Evaluation is controlled by the coefficient sup norm: for `P` of degree at most `n`,
 `‖P(z)‖ ≤ (n + 1) ‖P‖_∞ max(1, ‖z‖) ^ n`. -/
-theorem norm_eval_le_add_one_mul_supNorm_mul [NormOneClass R] {P : R[X]} {n : ℕ}
+theorem norm_eval_le_add_one_mul_supNorm_mul {P : R[X]} {n : ℕ}
     (hP : P.natDegree ≤ n) (z : R) :
     ‖P.eval z‖ ≤ (n + 1) * P.supNorm * max 1 ‖z‖ ^ n := by
   refine (norm_eval_le_l1Norm_mul P z).trans ?_
@@ -239,19 +285,65 @@ theorem norm_eval_le_add_one_mul_supNorm_mul [NormOneClass R] {P : R[X]} {n : �
   · exact P.l1Norm_le_natDegree_add_one_mul_supNorm.trans (by gcongr)
   · exact le_max_left _ _
 
+/-- **Evaluation on a disc under homogeneous coefficient bounds.** If `P` has degree at most `n`
+and its coefficient of `Xⁱ` has norm at most `c Aⁿ⁻ⁱ` for every `i ≤ n`, then
+`‖P(z)‖ ≤ (n + 1) c Aⁿ` whenever `‖z‖ ≤ A`. This is the bound for the coefficients of a monic
+polynomial whose roots lie in a disc of radius proportional to `A`. -/
+theorem norm_eval_le_add_one_mul_mul_pow {P : R[X]} {n : ℕ} (hP : P.natDegree ≤ n) {c A : ℝ}
+    (hc : ∀ i ≤ n, ‖P.coeff i‖ ≤ c * A ^ (n - i)) {z : R} (hz : ‖z‖ ≤ A) :
+    ‖P.eval z‖ ≤ (n + 1) * c * A ^ n := by
+  rw [eval_eq_sum_range' (Nat.lt_succ_of_le hP)]
+  calc
+    ‖∑ i ∈ Finset.range (n + 1), P.coeff i * z ^ i‖ ≤
+        ∑ i ∈ Finset.range (n + 1), ‖P.coeff i * z ^ i‖ := norm_sum_le _ _
+    _ ≤ ∑ _i ∈ Finset.range (n + 1), c * A ^ n := by
+      refine Finset.sum_le_sum fun i hi ↦ ?_
+      have hi : i ≤ n := Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)
+      have hle : ‖P.coeff i * z ^ i‖ ≤ ‖P.coeff i‖ * ‖z‖ ^ i := by
+        rcases i.eq_zero_or_pos with rfl | hi₀
+        · simp
+        · exact (norm_mul_le _ _).trans (by gcongr; exact norm_pow_le' z hi₀)
+      calc
+        ‖P.coeff i * z ^ i‖ ≤ c * A ^ (n - i) * A ^ i :=
+          hle.trans (mul_le_mul (hc i hi) (pow_le_pow_left₀ (norm_nonneg z) hz i)
+            (pow_nonneg (norm_nonneg z) i) ((norm_nonneg _).trans (hc i hi)))
+        _ = c * A ^ n := by rw [mul_assoc, ← pow_add, Nat.sub_add_cancel hi]
+    _ = (n + 1) * c * A ^ n := by
+      rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, Nat.cast_succ, mul_assoc]
+
+/-- Taking a positive power raises the coefficient l¹-norm by at most the same power. -/
+theorem l1Norm_pow_le_of_ne_zero (P : R[X]) {n : ℕ} (hn : n ≠ 0) :
+    (P ^ n).l1Norm ≤ P.l1Norm ^ n := by
+  induction n with
+  | zero => exact absurd rfl hn
+  | succ n ih =>
+      rcases eq_or_ne n 0 with rfl | h0
+      · simp only [zero_add, pow_one, le_refl]
+      · rw [pow_succ, pow_succ]
+        exact (l1Norm_mul_le _ _).trans
+          (mul_le_mul (ih h0) le_rfl P.l1Norm_nonneg (pow_nonneg P.l1Norm_nonneg n))
+
 /-- Taking a power raises the coefficient l¹-norm by at most the same power. -/
 theorem l1Norm_pow_le [NormOneClass R] (P : R[X]) (n : ℕ) :
     (P ^ n).l1Norm ≤ P.l1Norm ^ n := by
-  induction n with
-  | zero => simp only [pow_zero, l1Norm_one, le_refl]
-  | succ n ih =>
-      rw [pow_succ, pow_succ]
-      exact (l1Norm_mul_le _ _).trans
-        (mul_le_mul ih le_rfl P.l1Norm_nonneg (pow_nonneg P.l1Norm_nonneg n))
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp only [pow_zero, l1Norm_one, le_refl]
+  · exact P.l1Norm_pow_le_of_ne_zero hn
+
+/-- The coefficient l¹-norm of a finite product is at most the product of the coefficient
+l¹-norms. -/
+theorem l1Norm_prod_le {A : Type*} [SeminormedCommRing A] [NormOneClass A] {ι : Type*}
+    (s : Finset ι) (P : ι → A[X]) : (∏ i ∈ s, P i).l1Norm ≤ ∏ i ∈ s, (P i).l1Norm := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih =>
+    rw [Finset.prod_insert ha, Finset.prod_insert ha]
+    exact (l1Norm_mul_le _ _).trans (mul_le_mul_of_nonneg_left ih (l1Norm_nonneg _))
 
 /-- The coefficient l¹-norm of a composition `P.comp Q` is at most that of `P` times
 `max 1 Q.l1Norm ^ P.natDegree`. -/
-theorem l1Norm_comp_le [NormOneClass R] (P Q : R[X]) :
+theorem l1Norm_comp_le (P Q : R[X]) :
     (P.comp Q).l1Norm ≤ P.l1Norm * max 1 Q.l1Norm ^ P.natDegree := by
   rw [comp_eq_sum_left, sum_def]
   calc
@@ -260,10 +352,12 @@ theorem l1Norm_comp_le [NormOneClass R] (P Q : R[X]) :
       l1Norm_sum_le P.support _
     _ ≤ ∑ i ∈ P.support, ‖P.coeff i‖ * Q.l1Norm ^ i := by
       gcongr with i
-      exact (l1Norm_mul_le _ _).trans <| by
-        rw [l1Norm_C]
-        gcongr
-        exact l1Norm_pow_le Q i
+      rcases i.eq_zero_or_pos with rfl | hi
+      · simp [l1Norm_C]
+      · exact (l1Norm_mul_le _ _).trans <| by
+          rw [l1Norm_C]
+          gcongr
+          exact Q.l1Norm_pow_le_of_ne_zero hi.ne'
     _ ≤ P.l1Norm * max 1 Q.l1Norm ^ P.natDegree :=
       P.sum_support_norm_coeff_mul_le _ fun i hi ↦
         (pow_le_pow_left₀ Q.l1Norm_nonneg (le_max_right 1 Q.l1Norm) i).trans
@@ -275,22 +369,43 @@ theorem l1Norm_C_mul_X_add_C_le (c d : R) : (C c * X + C d).l1Norm ≤ ‖c‖ +
   rw [C_mul_X_eq_monomial]
   simpa only [l1Norm_monomial, l1Norm_C] using l1Norm_add_le (monomial 1 c) (C d)
 
-/-- The coefficient l¹-norm of `X + C a` is at most `1 + ‖a‖`. -/
-theorem l1Norm_X_add_C_le [NormOneClass R] (a : R) : (X + C a : R[X]).l1Norm ≤ 1 + ‖a‖ := by
-  simpa only [l1Norm_X, l1Norm_C] using l1Norm_add_le (X : R[X]) (C a)
+/-- Multiplying by `X + C a` multiplies the coefficient l¹-norm by at most `1 + ‖a‖`. -/
+theorem l1Norm_mul_X_add_C_le (Q : R[X]) (a : R) :
+    (Q * (X + C a)).l1Norm ≤ Q.l1Norm * (1 + ‖a‖) := by
+  calc
+    (Q * (X + C a)).l1Norm = (Q * X + Q * C a).l1Norm := by rw [mul_add]
+    _ ≤ (Q * X).l1Norm + (Q * C a).l1Norm := l1Norm_add_le _ _
+    _ ≤ Q.l1Norm + Q.l1Norm * ‖a‖ := by
+      gcongr
+      · simpa only [pow_one] using (Q.l1Norm_mul_X_pow 1).le
+      · simpa only [l1Norm_C] using l1Norm_mul_le Q (C a)
+    _ = Q.l1Norm * (1 + ‖a‖) := by ring
 
 /-- The coefficient l¹-norm of the translate `P.comp (X + C a)` is at most
 `(1 + ‖a‖) ^ natDegree` times that of `P`. -/
-theorem l1Norm_comp_X_add_C_le [NormOneClass R] (P : R[X]) (a : R) :
-    (P.comp (X + C a)).l1Norm ≤ P.l1Norm * (1 + ‖a‖) ^ P.natDegree :=
-  (P.l1Norm_comp_le _).trans <| by
-    gcongr
-    · exact P.l1Norm_nonneg
-    · exact max_le (le_add_of_nonneg_right (norm_nonneg a)) (l1Norm_X_add_C_le a)
+theorem l1Norm_comp_X_add_C_le (P : R[X]) (a : R) :
+    (P.comp (X + C a)).l1Norm ≤ P.l1Norm * (1 + ‖a‖) ^ P.natDegree := by
+  have hpow (Q : R[X]) (i : ℕ) : (Q * (X + C a) ^ i).l1Norm ≤ Q.l1Norm * (1 + ‖a‖) ^ i := by
+    induction i with
+    | zero => simp
+    | succ i ih =>
+      rw [pow_succ, ← mul_assoc, pow_succ, ← mul_assoc]
+      exact (l1Norm_mul_X_add_C_le _ a).trans (by gcongr)
+  rw [comp_eq_sum_left, sum_def]
+  calc
+    (∑ i ∈ P.support, C (P.coeff i) * (X + C a) ^ i).l1Norm ≤
+        ∑ i ∈ P.support, (C (P.coeff i) * (X + C a) ^ i).l1Norm :=
+      l1Norm_sum_le P.support _
+    _ ≤ ∑ i ∈ P.support, ‖P.coeff i‖ * (1 + ‖a‖) ^ i := by
+      gcongr with i
+      simpa only [l1Norm_C] using hpow (C (P.coeff i)) i
+    _ ≤ P.l1Norm * (1 + ‖a‖) ^ P.natDegree :=
+      P.sum_support_norm_coeff_mul_le _ fun i hi ↦
+        pow_le_pow_right₀ (le_add_of_nonneg_right (norm_nonneg a)) (le_natDegree_of_mem_supp i hi)
 
 /-- The coefficient l¹-norm of the `k`-th Hasse derivative is at most `2 ^ natDegree` times
 that of `P`. -/
-theorem l1Norm_hasseDeriv_le [NormOneClass R] (P : R[X]) (k : ℕ) :
+theorem l1Norm_hasseDeriv_le (P : R[X]) (k : ℕ) :
     (hasseDeriv k P).l1Norm ≤ 2 ^ P.natDegree * P.l1Norm := by
   rw [hasseDeriv_apply, sum_def, mul_comm]
   calc
@@ -299,10 +414,8 @@ theorem l1Norm_hasseDeriv_le [NormOneClass R] (P : R[X]) (k : ℕ) :
       l1Norm_sum_le P.support _
     _ ≤ ∑ i ∈ P.support, ‖P.coeff i‖ * (i.choose k : ℝ) := by
       gcongr with i
-      rw [l1Norm_monomial, mul_comm]
-      refine (norm_mul_le _ _).trans ?_
-      gcongr
-      simpa only [norm_one, mul_one] using (Nat.norm_cast_le (α := R) (i.choose k))
+      rw [l1Norm_monomial, ← nsmul_eq_mul, mul_comm]
+      exact norm_nsmul_le
     _ ≤ P.l1Norm * 2 ^ P.natDegree :=
       P.sum_support_norm_coeff_mul_le _ fun i hi ↦ by
         exact_mod_cast (Nat.choose_le_two_pow i k).trans
@@ -310,7 +423,7 @@ theorem l1Norm_hasseDeriv_le [NormOneClass R] (P : R[X]) (k : ℕ) :
 
 /-- The coefficient length of a Hasse derivative of `P` is at most `(2 ^ δ) ^ r C₁ ^ r` when
 `P` has degree at most `δ r` and coefficient length at most `C₁ ^ r`. -/
-theorem l1Norm_hasseDeriv_le_pow [NormOneClass R] {P : R[X]} {k r : ℕ} {δ C₁ : ℝ}
+theorem l1Norm_hasseDeriv_le_pow {P : R[X]} {k r : ℕ} {δ C₁ : ℝ}
     (hP : (P.natDegree : ℝ) ≤ δ * r) (hPC : P.l1Norm ≤ C₁ ^ r) :
     (hasseDeriv k P).l1Norm ≤ (2 ^ δ) ^ r * C₁ ^ r :=
   (P.l1Norm_hasseDeriv_le k).trans <|
@@ -318,7 +431,7 @@ theorem l1Norm_hasseDeriv_le_pow [NormOneClass R] {P : R[X]} {k r : ℕ} {δ C�
 
 section CommRing
 
-variable {A : Type*} [SeminormedCommRing A] [NormOneClass A]
+variable {A : Type*} [SeminormedCommRing A]
 
 /-- If `V * (X - a) ^ m = W`, then `V` is bounded on the closed unit ball around `a` by the
 coefficient l¹-norm of `W` times `(1 + ‖a‖) ^ natDegree W`. -/
@@ -335,6 +448,53 @@ theorem norm_eval_le_l1Norm_mul_of_mul_X_sub_C_pow_eq {V W : A[X]} {a z : A} {m 
     _ = (W.comp (X + C a)).l1Norm := by
       rw [max_eq_left hz, one_pow, mul_one, ← hshift, l1Norm_mul_X_pow]
     _ ≤ W.l1Norm * (1 + ‖a‖) ^ W.natDegree := l1Norm_comp_X_add_C_le W a
+
+/-- Substituting `g` and `h` for the two variables of the homogenization of degree `n` of `p`
+gives a polynomial of coefficient l¹-norm at most `‖p‖∞ (‖g‖₁ + ‖h‖₁) ^ n`, where `‖p‖∞` is the
+coefficient sup norm of `p`. -/
+theorem l1Norm_aeval_homogenize_le (p : A[X]) (n : ℕ) (g h : A[X]) :
+    (MvPolynomial.aeval ![g, h] (p.homogenize n)).l1Norm ≤
+      p.supNorm * (g.l1Norm + h.l1Norm) ^ n := by
+  have hg := g.l1Norm_nonneg
+  have hh := h.l1Norm_nonneg
+  rw [aeval_homogenize_eq_sum]
+  refine (l1Norm_sum_le _ _).trans ?_
+  calc ∑ kl ∈ Finset.antidiagonal n,
+        (algebraMap A A[X] (p.coeff kl.1) * (g ^ kl.1 * h ^ kl.2)).l1Norm
+      ≤ ∑ kl ∈ Finset.antidiagonal n, p.supNorm * (g.l1Norm ^ kl.1 * h.l1Norm ^ kl.2) := by
+        refine Finset.sum_le_sum fun kl _ ↦ ?_
+        rw [algebraMap_eq]
+        by_cases h0 : kl.1 = 0 ∧ kl.2 = 0
+        · simpa [h0.1, h0.2, l1Norm_C] using p.le_supNorm kl.1
+        · have hkl : (g ^ kl.1 * h ^ kl.2).l1Norm ≤ g.l1Norm ^ kl.1 * h.l1Norm ^ kl.2 := by
+            rcases eq_or_ne kl.1 0 with h1 | h1
+            · simpa [h1] using h.l1Norm_pow_le_of_ne_zero (fun h2 ↦ h0 ⟨h1, h2⟩)
+            · rcases eq_or_ne kl.2 0 with h2 | h2
+              · simpa [h2] using g.l1Norm_pow_le_of_ne_zero h1
+              · exact (l1Norm_mul_le _ _).trans (mul_le_mul (g.l1Norm_pow_le_of_ne_zero h1)
+                  (h.l1Norm_pow_le_of_ne_zero h2) (l1Norm_nonneg _) (by positivity))
+          refine (l1Norm_mul_le _ _).trans ?_
+          rw [l1Norm_C]
+          exact mul_le_mul (p.le_supNorm _) hkl (l1Norm_nonneg _) p.supNorm_nonneg
+    _ ≤ p.supNorm * (g.l1Norm + h.l1Norm) ^ n := by
+        -- Each term `‖g‖₁ ^ k ‖h‖₁ ^ (n - k)` occurs in the binomial expansion.
+        rw [← Finset.mul_sum, add_pow, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+        refine mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun k hk ↦ ?_) p.supNorm_nonneg
+        have h1 : (1 : ℝ) ≤ n.choose k := by
+          exact_mod_cast Nat.choose_pos (Nat.lt_succ_iff.mp (Finset.mem_range.mp hk))
+        exact le_mul_of_one_le_right (by positivity) h1
+
+/-- Embedding a polynomial as a polynomial in the variable `Xᵢ` of a multivariate polynomial ring
+preserves its coefficient l¹-norm. -/
+@[simp]
+theorem l1Norm_toMvPolynomial {σ : Type*} (i : σ) (p : A[X]) :
+    (p.toMvPolynomial i).l1Norm = p.l1Norm := by
+  -- Both sums run over the supports of the coefficient vectors, which the placement reindexes
+  -- along `Finsupp.single i`.
+  rw [MvPolynomial.l1Norm_def, l1Norm_eq_sum_support, Polynomial.support,
+    ← MvPolynomial.finsupp_support_eq_support, coeff_toMvPolynomial_eq_embDomain,
+    Finsupp.support_embDomain, Finset.sum_map]
+  simp only [Finsupp.embDomain_apply_self]
 
 end CommRing
 

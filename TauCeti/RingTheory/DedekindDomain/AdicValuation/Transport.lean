@@ -37,11 +37,15 @@ how an automorphism permuting the places above a given place acts on their compl
 * `IsDedekindDomain.HeightOneSpectrum.intValuation_ringEquiv` and
   `IsDedekindDomain.HeightOneSpectrum.valuation_ringEquivOfRingEquiv`: the integer-valued and the
   fraction-field adic valuations transport.
+* `IsDedekindDomain.HeightOneSpectrum.valuation_equivOfRingEquiv` and
+  `IsDedekindDomain.HeightOneSpectrum.eq_equivOfRingEquiv_iff`: the transport `e v` of `v` carries
+  the `v`-adic valuation along `σ`, and is the only height one prime of `R'` doing so.
 * `IsDedekindDomain.HeightOneSpectrum.adicCompletionCongr`: the induced isomorphism of adic
   completions, with `adicCompletionCongr_algebraMap` (it extends `σ`),
   `continuous_adicCompletionCongr`, its universal property `eq_adicCompletionCongr_of_continuous`,
-  its identity, composition, and inverse laws, and `valued_adicCompletionCongr` (it preserves the
-  valuations).
+  its identity, composition, and inverse laws, `valued_adicCompletionCongr` (it preserves the
+  valuations) and `adicCompletionCongr_mem_adicCompletionIntegers_iff` (so it carries the local
+  integers onto the local integers).
 
 The ideal-level input this rests on — that `Ideal.map e` preserves divisibility and
 factorisation multiplicities, and that Mathlib's `equivOfRingEquiv` is `Ideal.map e` on
@@ -96,8 +100,7 @@ theorem intValuation_ringEquiv (e : R ≃+* R') {v : HeightOneSpectrum R} {w : H
     have hspan : Ideal.span {e r} = Ideal.map e (Ideal.span {r}) := by
       rw [Ideal.map_span, Set.image_singleton]
     rw [w.intValuation_if_neg her, v.intValuation_if_neg hr, hvw, hspan,
-      Ideal.count_factors_map_of_ringEquiv e ((Ideal.prime_iff_isPrime v.ne_bot).mpr v.isPrime)
-        (by simpa only [ne_eq, Ideal.span_singleton_eq_bot] using hr)]
+      Ideal.count_factors_map_of_ringEquiv e]
 
 variable {K K' : Type*} [Field K] [Field K'] [Algebra R K] [IsFractionRing R K] [Algebra R' K']
   [IsFractionRing R' K']
@@ -123,6 +126,27 @@ theorem valuation_ringEquivOfRingEquiv (e : R ≃+* R') {v : HeightOneSpectrum R
   rw [map_div₀, Valuation.map_div, Valuation.map_div,
     valuation_ringEquivOfRingEquiv_algebraMap e hvw a,
     valuation_ringEquivOfRingEquiv_algebraMap e hvw b]
+
+/-- **The image of a height one prime.** The transport `e v = equivOfRingEquiv e v` of a height
+one prime `v` of `R` carries the `v`-adic valuation along the induced isomorphism
+`σ = IsFractionRing.ringEquivOfRingEquiv e` of fraction fields: `|σ f|_{e v} = |f|_v`. -/
+theorem valuation_equivOfRingEquiv (e : R ≃+* R') (v : HeightOneSpectrum R) (f : K) :
+    (equivOfRingEquiv e v).valuation K' (IsFractionRing.ringEquivOfRingEquiv e f) =
+      v.valuation K f :=
+  valuation_ringEquivOfRingEquiv e (asIdeal_equivOfRingEquiv e v) f
+
+/-- **The image of a height one prime is characterised by its valuation**: a height one prime `w`
+of `R'` satisfies `|σ f|_w = |f|_v` for all `f : K`, where
+`σ = IsFractionRing.ringEquivOfRingEquiv e`, exactly when it is the transport
+`equivOfRingEquiv e v` of `v`. -/
+theorem eq_equivOfRingEquiv_iff (e : R ≃+* R') {v : HeightOneSpectrum R}
+    {w : HeightOneSpectrum R'} :
+    w = equivOfRingEquiv e v ↔
+      ∀ f : K, w.valuation K' (IsFractionRing.ringEquivOfRingEquiv e f) = v.valuation K f := by
+  refine ⟨fun h ↦ h ▸ valuation_equivOfRingEquiv e v, fun hw ↦ ?_⟩
+  refine valuation_injective K' (Valuation.ext fun y ↦ ?_)
+  obtain ⟨f, rfl⟩ := (IsFractionRing.ringEquivOfRingEquiv e : K ≃+* K').surjective y
+  rw [hw, valuation_equivOfRingEquiv]
 
 end DedekindDomain
 
@@ -215,6 +239,13 @@ theorem valued_adicCompletionCongr (x : v.adicCompletion K) :
   rw [← adicCompletion.valued_toCompletion_apply, toCompletion_adicCompletionCongr,
     Valuation.Completion.valued_congr (v.valuation_surjective K),
     adicCompletion.valued_toCompletion_apply]
+
+/-- `adicCompletionCongr` carries the local integers `𝒪_v` onto the local integers `𝒪'_w`. -/
+@[simp]
+theorem adicCompletionCongr_mem_adicCompletionIntegers_iff {x : v.adicCompletion K} :
+    adicCompletionCongr v w σ hσ x ∈ w.adicCompletionIntegers K' ↔
+      x ∈ v.adicCompletionIntegers K := by
+  rw [mem_adicCompletionIntegers, mem_adicCompletionIntegers, valued_adicCompletionCongr]
 
 end Completion
 

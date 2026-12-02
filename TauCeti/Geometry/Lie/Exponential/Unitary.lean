@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import TauCeti.Geometry.Lie.Exponential.OneParameter
+import TauCeti.Topology.Algebra.Star.RealModule
 
 /-!
 # Unitary exponentials and exponential lines
@@ -17,10 +18,10 @@ inverse of `exp y`, while Mathlib's exponential-inverse API makes `exp (-y)` a r
 Uniqueness of inverses identifies them. This identity requires no additive or continuous star
 structure, and no real scalar action.
 
-For a complete normed real star algebra `R` with continuous star compatible with real scalar
-multiplication, the exponential line `t ↦ exp (t • x)` is the one-parameter subgroup of `Rˣ`
-that `x` generates. Its whole line stays inside the unitary group exactly when `x` is
-skew-adjoint, `star x = -x`.
+For a complete normed real star algebra `R` with continuous star (which makes the star
+compatible with real scalar multiplication), the exponential line `t ↦ exp (t • x)` is the
+one-parameter subgroup of `Rˣ` that `x` generates. Its whole line stays inside the unitary group
+exactly when `x` is skew-adjoint, `star x = -x`.
 
 For this line characterization, one direction is Mathlib's
 `exp_mem_unitary_of_mem_skewAdjoint`, applied at every `t • x`. The converse uses the pointwise
@@ -32,7 +33,7 @@ of the single exponential `exp x` would not be enough: `exp` is not injective, s
 the generator, and it is the whole line that pins `x` down.
 
 The line characterization is the algebra-side input for computing the Lie algebra of the unitary
-group; the geometric statement is in `TauCeti/Geometry/Lie/Subgroup/Unitary.lean`.
+group; the geometric statement is in `TauCeti/Geometry/Lie/Subgroup/Unitary/Basic.lean`.
 
 ## Main results
 
@@ -63,7 +64,7 @@ theorem star_exp_eq_exp_neg_of_exp_mem_unitary {y : R} (h : exp y ∈ unitary R)
 end Rat
 
 variable {R : Type*} [NormedRing R] [NormedAlgebra ℝ R] [CompleteSpace R] [StarRing R]
-  [ContinuousStar R] [StarModule ℝ R]
+  [ContinuousStar R]
 
 attribute [local instance] TauCeti.normedAlgebraRatOfReal
 
@@ -73,6 +74,7 @@ elements": the left-hand side is the condition defining the Lie algebra of a sub
 through the exponential, and the right-hand side is `star x = -x`. -/
 theorem forall_exp_smul_mem_unitary_iff_mem_skewAdjoint (x : R) :
     (∀ t : ℝ, exp (t • x) ∈ unitary R) ↔ x ∈ skewAdjoint R := by
+  have : StarModule ℝ R := ContinuousStar.starModule_real
   refine ⟨fun h => ?_, fun hx t => exp_mem_unitary_of_mem_skewAdjoint (skewAdjoint.smul_mem t hx)⟩
   rw [skewAdjoint.mem_iff]
   refine eq_of_forall_exp_smul_eq fun t => ?_

@@ -35,9 +35,12 @@ regular measures follows from `MeasureTheory.Measure.OuterRegular.ext_isOpen`.
 * `TauCeti.forall_isCompact_exists_totalVariationOn_ne_top_iff`: along an exhaustion of `Ω` by
   relatively compact open sets, the variation is locally finite on `Ω` exactly when it is finite
   on each of them.
+* `TauCeti.forall_isCompact_exists_totalVariationOn_ne_top`: finite variation on `Ω` is locally
+  finite.
 * `TauCeti.variationMeasure μ Ω u`: the variation measure `|Du|` on `Ω`, a regular measure.
 * `TauCeti.variationMeasure_preimage_coe`: `|Du|(U) = totalVariationOn μ U u` for every open
   `U ⊆ Ω`, and `TauCeti.variationMeasure_univ`: `|Du|(Ω) = totalVariationOn μ Ω u`.
+* `TauCeti.isFiniteMeasure_variationMeasure`: `|Du|` is a finite measure when `|Du|(Ω) < ∞`.
 * `TauCeti.forall_isCompact_exists_totalVariationOn_ne_top_of_tendsto_integral`: distributional
   limits of locally BV functions with eventually bounded variation measures on compact subsets
   have locally finite variation.
@@ -121,6 +124,11 @@ theorem forall_isCompact_exists_totalVariationOn_ne_top_iff {V : ℕ → Opens E
       (hVU ▸ hKΩ) fun i j => ⟨max i j, hVmono (le_max_left i j), hVmono (le_max_right i j)⟩
     exact ⟨V j, hj, h j⟩
 
+/-- A function of finite total variation on `Ω` has locally finite variation on `Ω`. -/
+theorem forall_isCompact_exists_totalVariationOn_ne_top (hfin : totalVariationOn μ Ω u ≠ ∞) :
+    ∀ K, IsCompact K → K ⊆ Ω → ∃ U : Opens E, K ⊆ (U : Set E) ∧ totalVariationOn μ U u ≠ ∞ :=
+  fun _ _ hK => ⟨Ω, hK, hfin⟩
+
 /-! ### The variation measure -/
 
 section Measure
@@ -187,15 +195,20 @@ theorem forall_isCompact_exists_totalVariationOn_ne_top_of_tendsto_integral
   simpa only [monoCLM_apply, le_refl, hUΩ, and_self, ite_true] using
     hconv (monoCLM ℝ ψ : 𝓓(Ω, ℝ))
 
-/-- A test vector field on `Ω` supported in an open set `U ⊆ Ω` with norm at most one pairs with
+/-- A test vector field on `Ω` supported in an open set `U` with norm at most one pairs with
 `u` to at most `|Du|(U)`. -/
 theorem enorm_integral_divergenceCLM_mul_le_variationMeasure (hu : LocallyIntegrableOn u Ω μ)
     (hfin : ∀ K, IsCompact K → K ⊆ Ω → ∃ U : Opens E, K ⊆ (U : Set E) ∧ totalVariationOn μ U u ≠ ∞)
-    (hU : U ≤ Ω) (φ : 𝓓(Ω, E)) (hφU : tsupport φ ⊆ U) (hφ : ∀ x, ‖φ x‖ ≤ 1) :
+    (φ : 𝓓(Ω, E)) (hφU : tsupport φ ⊆ U) (hφ : ∀ x, ‖φ x‖ ≤ 1) :
     ‖∫ x, divergenceCLM φ x * u x ∂μ‖ₑ ≤ variationMeasure μ Ω u ((↑) ⁻¹' (U : Set E)) := by
-  let φU : 𝓓(U, E) := ⟨φ, φ.contDiff, φ.hasCompactSupport, hφU⟩
+  -- Replace `U` by `U ⊓ Ω`, which lies in `Ω` and has the same preimage in `Ω`.
+  have hφU' : tsupport φ ⊆ ((U ⊓ Ω : Opens E) : Set E) := fun x hx => ⟨hφU hx, φ.tsupport_subset hx⟩
+  have hpre : (((↑) : Ω → E) ⁻¹' (U : Set E)) = ((↑) : Ω → E) ⁻¹' ((U ⊓ Ω : Opens E) : Set E) := by
+    ext x
+    simp
+  let φU : 𝓓((U ⊓ Ω : Opens E), E) := ⟨φ, φ.contDiff, φ.hasCompactSupport, hφU'⟩
   have hdiv (x : E) : divergenceCLM φU x = divergenceCLM φ x := by simp [φU]
-  rw [variationMeasure_preimage_coe hu hfin hU, Real.enorm_eq_ofReal_abs]
+  rw [hpre, variationMeasure_preimage_coe hu hfin inf_le_right, Real.eNorm_eq_ofReal_abs]
   simpa only [hdiv] using ofReal_abs_integral_le_totalVariationOn (μ := μ) (u := u) φU hφ
 
 /-- The total mass of the variation measure of a function of locally finite variation on `Ω` is
@@ -205,7 +218,7 @@ theorem variationMeasure_univ (hu : LocallyIntegrableOn u Ω μ)
       ∃ U : Opens E, K ⊆ (U : Set E) ∧ totalVariationOn μ U u ≠ ∞) :
     variationMeasure μ Ω u univ = totalVariationOn μ Ω u := by
   rw [← variationMeasure_preimage_coe hu hfin le_rfl]
-  exact congrArg _ (eq_univ_of_forall fun x => x.2).symm
+  exact congrArg _ (eq_univ_of_forall fun x => x.property).symm
 
 /-- The variation measure is `0` for a function which is not locally integrable on `Ω` or does
 not have locally finite variation there. -/
@@ -213,6 +226,16 @@ theorem variationMeasure_eq_zero_of_not (h : ¬(LocallyIntegrableOn u Ω μ ∧
     ∀ K, IsCompact K → K ⊆ Ω → ∃ U : Opens E, K ⊆ (U : Set E) ∧ totalVariationOn μ U u ≠ ∞)) :
     variationMeasure μ Ω u = 0 :=
   dite_eq_right h
+
+/-- A function of finite total variation on `Ω` has a finite variation measure. -/
+theorem isFiniteMeasure_variationMeasure (hfin : totalVariationOn μ Ω u ≠ ∞) :
+    IsFiniteMeasure (variationMeasure μ Ω u) := by
+  by_cases hu : LocallyIntegrableOn u Ω μ
+  · exact ⟨by
+      rw [variationMeasure_univ hu (forall_isCompact_exists_totalVariationOn_ne_top hfin)]
+      exact hfin.lt_top⟩
+  · rw [variationMeasure_eq_zero_of_not fun h => hu h.1]
+    infer_instance
 
 /-- **Uniqueness of the variation measure.** An outer regular measure on `Ω` which gives every
 open set `U ⊆ Ω` the total variation `|Du|(U)` is the variation measure. -/

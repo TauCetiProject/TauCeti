@@ -10,6 +10,8 @@ public import TauCeti.Geometry.Manifold.SmoothEmbedding.Extension
 public import TauCeti.Geometry.Manifold.Immersion.LocalDiffeomorph
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
+import TauCeti.Topology.Compactness.LocallyCompact
+import TauCeti.Geometry.Manifold.MFDeriv.Parametric.Basic
 public import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 public import Mathlib.Geometry.Manifold.Instances.Icc
 
@@ -62,67 +64,47 @@ tangent bundle of `ℝ × N`. Its spatial part at a point `(t, G (t, x))` of tha
 the time derivative of `s ↦ G (s, x)` at `t`. -/
 private theorem exists_section_eq_velocity {n m : ℕ∞} [IsManifold I n M] {G : ℝ × M → N}
     (hG : ContMDiff (𝓘(ℝ, ℝ).prod I) J n G)
-    (hslice : ∀ t, IsSmoothEmbedding I J n fun x => G (t, x)) (hm : 1 ≤ m) (hmn : m + 1 ≤ n)
+    (hslice : ∀ t, IsSmoothEmbedding I J n fun x => G (t, x)) (hmn : m + 1 ≤ n)
     {A : Set M} (hA : IsCompact A) (c d : ℝ) :
     ∃ Y : Cₛ^m⟮𝓘(ℝ, ℝ).prod J; ℝ × E', TangentSpace (𝓘(ℝ, ℝ).prod J)⟯, ∃ U : Set (ℝ × N),
       IsCompact (closure U) ∧ (∀ p ∉ U, Y p = 0) ∧
       ∀ t ∈ Icc c d, ∀ x ∈ A, (Y (t, G (t, x))).2 = mfderiv 𝓘(ℝ, ℝ) J (fun s => G (s, x)) t 1 := by
   have hmn' : (m : ℕ∞ω) ≤ n := by exact_mod_cast le_trans le_self_add hmn
-  have hm' : (1 : ℕ∞ω) ≤ m := by exact_mod_cast hm
-  have hn0 : (n : ℕ∞ω) ≠ 0 := fun h => absurd (hm'.trans hmn') (by simp [h])
+  have hn1 : (1 : ℕ∞ω) ≤ n := by exact_mod_cast le_add_self.trans hmn
+  have hn0 : (n : ℕ∞ω) ≠ 0 := fun h => absurd hn1 (by simp [h])
   have : IsManifold I m M := .of_le hmn'
-  have : IsManifold I 1 M := .of_le (hm'.trans hmn')
-  rcases isEmpty_or_nonempty M with hM | hM
-  · have := hM
-    exact ⟨0, ∅, by simp, fun _ _ => rfl, fun _ _ x _ => isEmptyElim x⟩
-  obtain ⟨x₀⟩ := hM
+  have : IsManifold I 1 M := .of_le hn1
+  rcases isEmpty_or_nonempty M with hM | ⟨⟨x₀⟩⟩
+  · exact ⟨0, ∅, by simp, fun _ _ => rfl, fun _ _ x _ => isEmptyElim x⟩
   have : FiniteDimensional ℝ E := FiniteDimensional.of_injective
     (mfderiv I J (fun x => G (0, x)) x₀).toLinearMap
     (((hslice 0).isImmersion.isImmersionAt x₀).isDiffImmersionAt hn0).mfderiv_injective
-  have : CompleteSpace E := FiniteDimensional.complete ℝ E
   have : LocallyCompactSpace H := I.locallyCompactSpace
   have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
   have : T2Space M := (hslice 0).isEmbedding.t2Space
   -- Restrict the injective track to a precompact open neighbourhood of the compact portion.
   let Γ : ℝ × M → ℝ × N := fun q => (q.1, G q)
   have hΓ : ContMDiff (𝓘(ℝ, ℝ).prod I) (𝓘(ℝ, ℝ).prod J) n Γ := contMDiff_fst.prodMk hG
-  have hΓinj : Injective Γ := by
-    rintro ⟨t, x⟩ ⟨s, y⟩ h
+  have hΓinj : Injective Γ := fun ⟨t, x⟩ ⟨s, y⟩ h => by
     obtain rfl : t = s := congrArg Prod.fst h
     exact Prod.ext rfl ((hslice t).isEmbedding.injective (congrArg Prod.snd h))
-  obtain ⟨W₀, hW₀, hAW, -, hcW⟩ := exists_open_between_and_isCompact_closure
-    (isCompact_Icc.prod hA : IsCompact (Icc c d ×ˢ A)) isOpen_univ (subset_univ _)
-  let W : TopologicalSpace.Opens (ℝ × M) := ⟨W₀, hW₀⟩
-  have : CompactSpace (closure W₀) := isCompact_iff_compactSpace.mp hcW
-  have hΓcl : IsEmbedding (fun q : closure W₀ => Γ q) :=
-    ((hΓ.continuous.comp continuous_subtype_val).isClosedEmbedding
-      (hΓinj.comp Subtype.val_injective)).isEmbedding
-  have hΓW : IsEmbedding (fun q : W => Γ q) :=
-    hΓcl.comp (IsEmbedding.inclusion (subset_closure : W₀ ⊆ closure W₀))
-  have hΓimm : ∀ q, IsImmersionAt (𝓘(ℝ, ℝ).prod I) (𝓘(ℝ, ℝ).prod J) m Γ q := fun q => by
-    have hq := ((hslice q.1).isImmersion.isImmersionAt q.2).isDiffImmersionAt hn0
-    exact (hG.of_le hmn').isImmersionAt_fst_prod hm' hq
+  obtain ⟨W, hAW, hΓW⟩ :=
+    hΓ.continuous.exists_opens_isEmbedding_restrict hΓinj (isCompact_Icc.prod hA)
+  -- The track is an immersion of order `n`, hence of the order `m` of the extended section.
+  have hΓimm : ∀ q, IsImmersionAt (𝓘(ℝ, ℝ).prod I) (𝓘(ℝ, ℝ).prod J) m Γ q := fun q =>
+    (hG.isImmersionAt_fst_prod hn1
+      (((hslice q.1).isImmersion.isImmersionAt q.2).isDiffImmersionAt hn0)).of_le hmn'
   -- The velocity of the track: the image of the unit time vector under its differential.
   let v : (q : ℝ × M) → TangentSpace (𝓘(ℝ, ℝ).prod J) (Γ q) := fun q =>
     mfderiv (𝓘(ℝ, ℝ).prod I) (𝓘(ℝ, ℝ).prod J) Γ q ((1 : ℝ), (0 : E))
-  have hclock : ContMDiff 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ).tangent m
-      (fun s : ℝ => (⟨s, (1 : ℝ)⟩ : TangentBundle 𝓘(ℝ, ℝ) ℝ)) :=
-    contMDiff_vectorSpace_iff_contDiff.2 contDiff_const
-  have hunit : ContMDiff (𝓘(ℝ, ℝ).prod I) (𝓘(ℝ, ℝ).prod I).tangent m
-      (fun q : ℝ × M => (⟨q, ((1 : ℝ), (0 : E))⟩ : TangentBundle (𝓘(ℝ, ℝ).prod I) (ℝ × M))) :=
-    (contMDiff_equivTangentBundleProd_symm (I := 𝓘(ℝ, ℝ)) (M := ℝ) (I' := I) (M' := M)).comp
-      ((hclock.comp contMDiff_fst).prodMk
-        ((Bundle.contMDiff_zeroSection ℝ (TangentSpace I : M → Type _)).comp contMDiff_snd))
-  have hv : ContMDiff (𝓘(ℝ, ℝ).prod I) ((𝓘(ℝ, ℝ).prod J).prod 𝓘(ℝ, ℝ × E')) m
-      (fun q => TotalSpace.mk' (ℝ × E') (Γ q) (v q)) :=
-    (hΓ.contMDiff_tangentMap (by exact_mod_cast hmn)).comp hunit
+  have hv := TauCeti.Manifold.contMDiff_mfderiv_apply_one_zero (J := 𝓘(ℝ, ℝ).prod J) (m := m) hΓ
+    (by exact_mod_cast hmn)
   -- Extend the velocity from the compact part of the track over `[c, d]`.
-  have hK : IsCompact (Γ '' (Icc c d ×ˢ A)) :=
-    (isCompact_Icc.prod hA).image hΓ.continuous
+  have hK : IsCompact (Γ '' (Icc c d ×ˢ A)) := (isCompact_Icc.prod hA).image hΓ.continuous
   have himage : (fun q : W => Γ q) '' (Subtype.val ⁻¹' (Icc c d ×ˢ A)) =
       Γ '' (Icc c d ×ˢ A) := by
     rw [← image_image]
-    exact congrArg (image Γ) (image_preimage_eq_of_subset (by simpa [W] using hAW))
+    exact congrArg (image Γ) (image_preimage_eq_of_subset (by simpa using hAW))
   have : LocallyCompactSpace H' := J.locallyCompactSpace
   have : LocallyCompactSpace N := ChartedSpace.locallyCompactSpace H' N
   obtain ⟨U, hU, hKU, -, hcU⟩ :=
@@ -132,14 +114,14 @@ private theorem exists_section_eq_velocity {n m : ℕ∞} [IsManifold I n M] {G 
     (fun q _ => isImmersionAt_comp_isLocalDiffeomorphAt
       (isLocalDiffeomorph_subtype_val q) (hΓimm q))
     (himage.symm ▸ hK.isClosed) hU (himage.symm ▸ hKU)
-    (fun q : W => v q) (hv.comp contMDiff_subtype_val)
+    (fun q : W => v q) (hv.comp contMDiff_subtypeVal)
   refine ⟨Y, U, hcU, hYU, fun t ht x hx => ?_⟩
   -- The spatial part of the track velocity is the time derivative of the motion.
   have hGd : MDifferentiable (𝓘(ℝ, ℝ).prod I) J G := hG.mdifferentiable hn0
   have hpath : MDifferentiableAt 𝓘(ℝ, ℝ) (𝓘(ℝ, ℝ).prod I) (fun s : ℝ => (s, x)) t :=
     mdifferentiableAt_id.prodMk mdifferentiableAt_const
-  have hcomp : (fun s => G (s, x)) = G ∘ fun s => (s, x) := rfl
-  rw [hYK ⟨(t, x), hAW ⟨ht, hx⟩⟩ ⟨ht, hx⟩, hcomp, mfderiv_comp t (hGd _) hpath, mfderiv_prod_left]
+  rw [hYK ⟨(t, x), hAW ⟨ht, hx⟩⟩ ⟨ht, hx⟩, show (fun s => G (s, x)) = G ∘ fun s => (s, x) from rfl,
+    mfderiv_comp t (hGd _) hpath, mfderiv_prod_left]
   simp only [v, Γ, mfderiv_prodMk mdifferentiableAt_fst (hGd _)]
   -- Both sides are `mfderiv G (t, x) (1, 0)`: `ContinuousLinearMap.prod_apply` and
   -- `ContinuousLinearMap.inl_apply` hold by `rfl`, but do not fire through the instances of the
@@ -149,21 +131,21 @@ private theorem exists_section_eq_velocity {n m : ℕ∞} [IsManifold I n M] {G 
 /-- A compact part of a motion through smooth embeddings moves along a compactly supported
 smooth ambient vector field. The source need not be compact, and stationarity outside the time
 interval `[a, b]` is required only on `A`. The field is jointly `C^m` in time and space when the
-motion is `C^n`, with `1 ≤ m` and `m + 1 ≤ n`. -/
+motion is `C^n`, for every `m` with `m + 1 ≤ n`. -/
 theorem exists_ambientVelocityField {n m : ℕ∞} [IsManifold I n M] {G : ℝ × M → N}
     (hG : ContMDiff (𝓘(ℝ, ℝ).prod I) J n G)
     (hslice : ∀ t, IsSmoothEmbedding I J n fun x => G (t, x))
     {A : Set M} (hA : IsCompact A) {a b : ℝ}
     (ha : ∀ t ≤ a, ∀ x ∈ A, G (t, x) = G (a, x))
     (hb : ∀ t, b ≤ t → ∀ x ∈ A, G (t, x) = G (b, x))
-    (hm : 1 ≤ m) (hmn : m + 1 ≤ n) :
+    (hmn : m + 1 ≤ n) :
     ∃ X : ℝ → (y : N) → TangentSpace J y, ∃ K : Set N, IsCompact K ∧
       (∀ t, ∀ y ∉ K, X t y = 0) ∧
       ContMDiff (𝓘(ℝ, ℝ).prod J) J.tangent m
         (fun p : ℝ × N => (⟨p.2, X p.1 p.2⟩ : TangentBundle J N)) ∧
       ∀ t, ∀ x ∈ A, HasMFDerivAt 𝓘(ℝ, ℝ) J (fun s => G (s, x)) t
         ((1 : ℝ →L[ℝ] ℝ).smulRight (X t (G (t, x)))) := by
-  obtain ⟨Y, U, hcU, hYU, hY⟩ := exists_section_eq_velocity hG hslice hm hmn hA (a - 1) (b + 1)
+  obtain ⟨Y, U, hcU, hYU, hY⟩ := exists_section_eq_velocity hG hslice hmn hA (a - 1) (b + 1)
   -- A time cutoff equal to `1` on `[a, b]` and vanishing outside `(a - 1, b + 1)`.
   let χ : ℝ → ℝ := fun t =>
     Real.smoothTransition (t - (a - 1)) * Real.smoothTransition (b + 1 - t)
@@ -181,9 +163,7 @@ theorem exists_ambientVelocityField {n m : ℕ∞} [IsManifold I n M] {G : ℝ �
       (hχ.contMDiff.comp contMDiff_fst).smul_section Y.contMDiff
     exact contMDiff_snd.comp ((contMDiff_equivTangentBundleProd (I := 𝓘(ℝ, ℝ)) (M := ℝ)
       (I' := J) (M' := N)).comp hZ)
-  have hmn' : (m : ℕ∞ω) ≤ n := by exact_mod_cast le_trans le_self_add hmn
-  have hm' : (1 : ℕ∞ω) ≤ m := by exact_mod_cast hm
-  have hn0 : (n : ℕ∞ω) ≠ 0 := fun h => absurd (hm'.trans hmn') (by simp [h])
+  have hn0 : (n : ℕ∞ω) ≠ 0 := by exact_mod_cast (one_pos.trans_le (le_add_self.trans hmn)).ne'
   have hc : MDifferentiableAt 𝓘(ℝ, ℝ) J (fun s => G (s, x)) t :=
     (hG.mdifferentiable hn0 (t, x)).comp t (mdifferentiableAt_id.prodMk mdifferentiableAt_const)
   suffices key : mfderiv 𝓘(ℝ, ℝ) J (fun s => G (s, x)) t 1 = X t (G (t, x)) by

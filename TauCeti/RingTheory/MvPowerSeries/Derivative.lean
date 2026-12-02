@@ -5,10 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.LinearMap.Polynomial
 public import Mathlib.RingTheory.MvPowerSeries.Derivative
 public import Mathlib.RingTheory.MvPowerSeries.Order
+public import Mathlib.RingTheory.MvPowerSeries.Rename
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Substitution
+import TauCeti.RingTheory.MvPolynomial.LinearSubst
+import TauCeti.RingTheory.MvPowerSeries.Substitution
 
 /-!
 # Partial derivatives of multivariate power series: order and the chain rule
@@ -32,16 +36,36 @@ series only; here the substituted series may have any number of variables.
 
 ## Main results
 
+* `Matrix.pderiv_subst_toMvPolynomial`: for a matrix substitution, the derivative is the sum of
+  the substituted derivatives weighted by a column of the matrix, by `MvPowerSeries.pderiv_subst`
+  and `Matrix.pderiv_toMvPolynomial`.
 * `MvPowerSeries.le_order_pderiv`: if `n + 1 ≤ f.order` then `n ≤ (pderiv i f).order`.
+* `MvPowerSeries.pderiv_map`: partial differentiation commutes with a change of coefficients.
+* `MvPowerSeries.killCompl_pderiv`: setting the variables outside the range of an embedding `e` to
+  zero commutes with the partial derivative in a variable `e i` of that range.
+* `MvPowerSeries.coeff_pderiv_mem`: partial derivatives keep the coefficients in an additive
+  submonoid, such as a subring.
 * `MvPowerSeries.succ_le_order_iff`: `n + 1 ≤ f.order` if and only if the constant coefficient of
   `f` vanishes and `n ≤ (pderiv i f).order` for every `i`.
 * `MvPowerSeries.eq_zero_of_pderiv_eq_zero_of_subst_eq_zero`: over a ring without additive
   torsion, a series vanishes if its partial derivative in `X i` and its value at `X i = 0` do.
+* `MvPowerSeries.eq_zero_of_pderiv_eq_pderiv_of_subst_eq_zero`: over a ring without additive
+  torsion, a series vanishes if its partial derivatives in `X i` and `X j ≠ X i` agree and its
+  value at `X i = 0` vanishes.
 * `MvPowerSeries.WithPiTopology.continuous_pderiv`: a partial derivative is continuous for the
   coefficientwise topology.
 * `MvPowerSeries.pderiv_subst`: the chain rule for substitution into a multivariate power series.
+* `MvPowerSeries.pderiv_substAlgHom`: the chain rule for substitution over a coefficient algebra.
 * `PowerSeries.pderiv_subst`: the chain rule for substitution of a multivariate power series into
   a one-variable power series.
+
+## Implementation notes
+
+The uniqueness of solutions of the transport equation,
+`MvPowerSeries.eq_zero_of_pderiv_eq_pderiv_of_subst_eq_zero`, follows
+`New.CMLattice.eq_of_pderiv_sub_eq_of_rescale_eq` in `grh/src/Lib/CM/Integrality/LogTheta.lean`
+of [lsernau/grh-lean](https://github.com/lsernau/grh-lean), revision
+`72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -60,7 +84,39 @@ theorem le_order_pderiv [CommSemiring R] {f : MvPowerSeries σ R} {n : ℕ∞}
   simpa only [map_add, degree_single, Nat.cast_add, Nat.cast_one] using
     (ENat.add_lt_add_iff_right ENat.one_ne_top).mpr hd
 
+/-- Partial differentiation keeps the coefficients in an additive submonoid of the coefficient
+ring, such as a subring. -/
+theorem coeff_pderiv_mem [CommSemiring R] {S : Type*} [SetLike S R] [AddSubmonoidClass S R]
+    {s : S} {f : MvPowerSeries σ R} (hf : ∀ m, coeff m f ∈ s) (i : σ) (m : σ →₀ ℕ) :
+    coeff m (pderiv i f) ∈ s := by
+  rw [coeff_pderiv, ← Nat.cast_succ, mul_comm, ← nsmul_eq_mul]
+  exact nsmul_mem (hf _) _
+
+/-- Partial differentiation commutes with a change of coefficients. -/
+@[simp]
+theorem pderiv_map {S : Type*} [CommSemiring R] [CommSemiring S]
+    (φ : R →+* S) (i : σ) (f : MvPowerSeries σ R) :
+    pderiv i (f.map φ) = (pderiv i f).map φ := by
+  ext n
+  simp only [coeff_pderiv, coeff_map, map_mul, map_add, map_natCast, map_one]
+
+/-- Setting the variables outside the range of an embedding `e` to zero commutes with the partial
+derivative in a variable `e i` of that range. -/
+theorem killCompl_pderiv [CommSemiring R] {τ : Type*} (e : τ ↪ σ) (i : τ)
+    (f : MvPowerSeries σ R) : killCompl e (pderiv (e i) f) = pderiv i (killCompl e f) := by
+  ext n
+  simp [coeff_killCompl, coeff_pderiv, Finsupp.embDomain_add, Finsupp.embDomain_single]
+
 variable [CommSemiring R] [IsAddTorsionFree R]
+
+/-- Over a commutative semiring without additive torsion, a coefficient of the partial derivative
+in `X i` vanishes exactly when the corresponding coefficient of `f`, with the exponent of `X i`
+raised by one, does. -/
+@[simp]
+theorem coeff_pderiv_eq_zero_iff {f : MvPowerSeries σ R} {i : σ} {d : σ →₀ ℕ} :
+    coeff d (pderiv i f) = 0 ↔ coeff (d + single i 1) f = 0 := by
+  rw [coeff_pderiv, mul_comm, ← Nat.cast_succ, ← nsmul_eq_mul, nsmul_eq_zero_iff,
+    or_iff_left (Nat.succ_ne_zero _)]
 
 /-- Over a commutative semiring without additive torsion, `f` has order at least `n + 1` if and
 only if its constant coefficient vanishes and each partial derivative has order at least `n`. -/
@@ -78,9 +134,7 @@ theorem succ_le_order_iff {f : MvPowerSeries σ R} {n : ℕ∞} :
   have he : (e.degree : ℕ∞) < n := by
     simpa only [map_add, degree_single, Nat.cast_add, Nat.cast_one,
       ENat.add_lt_add_iff_right ENat.one_ne_top] using hd
-  have := coeff_of_lt_order (lt_of_lt_of_le he (h i))
-  rw [coeff_pderiv, mul_comm, ← Nat.cast_succ, ← nsmul_eq_mul] at this
-  exact (nsmul_eq_zero_iff.mp this).resolve_right (Nat.succ_ne_zero _)
+  exact coeff_pderiv_eq_zero_iff.mp (coeff_of_lt_order (lt_of_lt_of_le he (h i)))
 
 end MvPowerSeries
 
@@ -95,25 +149,33 @@ variable {σ R : Type*} [CommRing R] [IsAddTorsionFree R]
 theorem eq_zero_of_pderiv_eq_zero_of_subst_eq_zero [DecidableEq σ] {i : σ}
     {f : MvPowerSeries σ R} (h₀ : pderiv i f = 0)
     (h₁ : subst (Function.update (X : σ → MvPowerSeries σ R) i 0) f = 0) : f = 0 := by
-  -- the coefficients of `f` without `X i` are those of `f` at `X i = 0`
-  have hr : rescale (Function.update (1 : σ → R) i 0) f = 0 := by
-    rw [rescale_eq_subst, ← h₁]
-    congr 1
-    funext s
-    by_cases hs : s = i <;> simp [Function.update, hs]
   ext n
   by_cases hn : n i = 0
-  · have := congrArg (coeff n) hr
-    rw [coeff_rescale, Finsupp.prod, Finset.prod_eq_one fun s hs ↦ ?_, one_mul] at this
-    · simpa using this
-    · rw [Function.update_of_ne (by rintro rfl; simp_all), Pi.one_apply, one_pow]
+  · simpa [coeff_subst_update_X_zero f hn] using congrArg (coeff n) h₁
   -- the others are read off the vanishing derivative, since `n i` is nonzero
-  · have hle : single i 1 ≤ n := by
-      rw [single_le_iff]; omega
-    have := congrArg (coeff (n - single i 1)) h₀
-    rw [coeff_pderiv, tsub_add_cancel_of_le hle, map_zero, mul_comm, ← Nat.cast_succ,
-      ← nsmul_eq_mul] at this
-    exact (nsmul_eq_zero_iff.mp this).resolve_right (Nat.succ_ne_zero _)
+  · have := congrArg (coeff (n - single i 1)) h₀
+    rwa [map_zero, coeff_pderiv_eq_zero_iff, sub_add_single_one_cancel hn] at this
+
+/-- Over a ring without additive torsion, a solution of the transport equation
+`∂ᵢ f = ∂ⱼ f`, for `i ≠ j`, that vanishes at `X i = 0` vanishes. -/
+theorem eq_zero_of_pderiv_eq_pderiv_of_subst_eq_zero [DecidableEq σ] {i j : σ} (hij : i ≠ j)
+    {f : MvPowerSeries σ R} (h₀ : pderiv i f = pderiv j f)
+    (h₁ : subst (Function.update (X : σ → MvPowerSeries σ R) i 0) f = 0) : f = 0 := by
+  ext n
+  -- induction on the exponent of `X i`, which the transport equation lowers by one
+  induction hk : n i generalizing n with
+  | zero => simpa [coeff_subst_update_X_zero f hk] using congrArg (coeff n) h₁
+  | succ k ih =>
+    have hn : n i ≠ 0 := by lia
+    set d := n - single i 1
+    have hd : d + single i 1 = n := sub_add_single_one_cancel hn
+    have hj : coeff (d + single j 1) f = 0 :=
+      ih _ (by simp [d, hij.symm, hk])
+    have hdi : d i = k := by simp [d, hk]
+    have h : (k + 1) • coeff n f = 0 := by
+      simpa [coeff_pderiv, hd, hj, hdi, nsmul_eq_mul, mul_comm] using congrArg (coeff d) h₀
+    -- `(k + 1) • coeff n f = 0`, so `coeff n f = 0` by torsion-freeness
+    simpa using (nsmul_eq_zero_iff_right k.succ_ne_zero).mp h
 
 end MvPowerSeries
 
@@ -127,15 +189,11 @@ namespace WithPiTopology
 
 /-- **A partial derivative is continuous** for the coefficientwise topology: each coefficient of
 `pderiv i f` is a coefficient of `f` times a constant. -/
-theorem continuous_pderiv [CommSemiring R] [TopologicalSpace R] [ContinuousMul R] (i : σ) :
-    Continuous (pderiv (R := R) i : MvPowerSeries σ R → MvPowerSeries σ R) := by
+theorem continuous_pderiv [CommSemiring R] [TopologicalSpace R] [SeparatelyContinuousMul R]
+    (i : σ) : Continuous (pderiv (R := R) i : MvPowerSeries σ R → MvPowerSeries σ R) :=
   -- the coefficientwise topology is the product topology, so continuity is coefficientwise
-  refine continuous_pi fun n ↦ ?_
-  have : (fun f : MvPowerSeries σ R ↦ pderiv i f n) =
-      fun f ↦ coeff (n + Finsupp.single i 1) f * ((n i : R) + 1) :=
-    funext fun f ↦ coeff_pderiv (i := i) f n
-  rw [this]
-  exact (continuous_coeff R _).mul continuous_const
+  continuous_pi fun n ↦ by
+    simpa only [← coeff_apply, coeff_pderiv] using (continuous_coeff R _).mul_const _
 
 end WithPiTopology
 
@@ -162,18 +220,36 @@ theorem pderiv_subst [CommRing R] [Fintype σ] {a : σ → MvPowerSeries τ R} (
   | C r => simp [h0]
   | add p q hp hq =>
     simp only [MvPolynomial.coe_add, map_add, subst_add ha] at hp hq ⊢
-    rw [hp, hq, ← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun j _ ↦ by rw [add_mul]
+    simp [hp, hq, add_mul, Finset.sum_add_distrib]
   | mul_X p n hp =>
     simp only [MvPolynomial.coe_mul, MvPolynomial.coe_X, subst_mul ha, subst_X ha,
       Derivation.leibniz, smul_eq_mul, subst_add ha] at hp ⊢
-    rw [hp]
-    simp only [pderiv_X, add_mul, Finset.sum_add_distrib, mul_assoc, ← Finset.mul_sum]
-    congr 2
-    rw [Finset.sum_eq_single n (fun j _ hj ↦ by rw [Pi.single_eq_of_ne hj.symm, h0, zero_mul])
-      (by simp), Pi.single_eq_same, h1, one_mul]
+    simp [hp, pderiv_X, add_mul, Finset.sum_add_distrib, mul_assoc, ← Finset.mul_sum,
+      Pi.single_apply, apply_ite (subst a), h0, h1]
+
+/-- The chain rule for a substitution into series over a coefficient algebra. -/
+theorem pderiv_substAlgHom {S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    [Fintype σ] {a : σ → MvPowerSeries τ S} (ha : HasSubst a) (f : MvPowerSeries σ R) (i : τ) :
+    pderiv i (substAlgHom ha f) = ∑ j, substAlgHom ha (pderiv j f) * pderiv i (a j) := by
+  simp only [substAlgHom_apply_eq_subst_map, pderiv_subst ha, pderiv_map]
 
 end MvPowerSeries
+
+namespace Matrix
+
+/-- The chain rule for linear substitution by `A`: the partial derivative in variable `j`
+is the sum of the substituted partial derivatives weighted by column `j` of `A`. -/
+theorem pderiv_subst_toMvPolynomial {σ τ R : Type*} [CommRing R] [Fintype σ] [Fintype τ]
+    (A : Matrix σ τ R) (f : MvPowerSeries σ R) (j : τ) :
+    MvPowerSeries.pderiv j
+        (MvPowerSeries.subst (fun i ↦ (A.toMvPolynomial i : MvPowerSeries τ R)) f) =
+      ∑ i, A i j •
+        MvPowerSeries.subst (fun k ↦ (A.toMvPolynomial k : MvPowerSeries τ R))
+          (MvPowerSeries.pderiv i f) := by
+  simp only [MvPowerSeries.pderiv_subst A.hasSubst_toMvPolynomial, MvPowerSeries.pderiv_coe,
+    A.pderiv_toMvPolynomial, MvPolynomial.coe_C, MvPowerSeries.smul_eq_C_mul, mul_comm]
+
+end Matrix
 
 namespace PowerSeries
 
@@ -182,8 +258,7 @@ power series `f`: `∂ᵢ (f ∘ g) = (f' ∘ g) · ∂ᵢ g`. -/
 theorem pderiv_subst {τ R : Type*} [CommRing R] {g : MvPowerSeries τ R} (hg : HasSubst g)
     (f : PowerSeries R) (i : τ) :
     MvPowerSeries.pderiv i (subst g f) = subst g (derivative f) * MvPowerSeries.pderiv i g := by
-  rw [subst_def, MvPowerSeries.pderiv_subst hg.const, Fintype.sum_unique]
   -- `PowerSeries.derivative` is by definition the partial derivative in the unique variable
-  rfl
+  rw [subst_def, MvPowerSeries.pderiv_subst hg.const, Fintype.sum_unique, derivative, subst_def]
 
 end PowerSeries

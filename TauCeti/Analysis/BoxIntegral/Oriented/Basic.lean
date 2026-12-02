@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.BoxIntegral.Basic
 public import TauCeti.Analysis.BoxIntegral.IntervalIntegral
 public import TauCeti.Analysis.BoxIntegral.HenstockPartition
 public import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Analysis.Normed.Module.Completion
 
 /-!
 # Oriented Henstock integrals on real intervals
@@ -242,6 +244,65 @@ theorem hasHenstockIntervalIntegral_zero (a b : ℝ) :
     HasHenstockIntervalIntegral (0 : ℝ → E) a b 0 := by
   simpa only [Pi.zero_def, smul_zero] using hasHenstockIntervalIntegral_const (0 : E) a b
 
+private theorem norm_le_of_norm_le_const_ae_of_lt {C : ℝ} (hab : a < b)
+    (h : HasHenstockIntervalIntegral f a b y) (hC : ∀ᵐ x, x ∈ uIoc a b → ‖f x‖ ≤ C) :
+    ‖y‖ ≤ C * |b - a| := by
+  rw [uIoc_of_le hab.le, ← ae_restrict_iff' measurableSet_Ioc] at hC
+  have : (ae (volume.restrict (Ioc a b))).NeBot := ae_restrict_neBot.2 (by simp [hab])
+  have hC0 : 0 ≤ C := by
+    obtain ⟨x, hx⟩ := hC.exists
+    exact (norm_nonneg _).trans hx
+  -- Changing `f` on a null set makes the bound hold at every point of the closed box.
+  set S := {x | x ∈ Ioc a b ∧ ‖f x‖ ≤ C}
+  have hg : HasHenstockIntervalIntegral (S.indicator f) a b y := by
+    refine h.congr_ae ?_
+    rw [uIoc_of_le hab.le]
+    filter_upwards [hC, ae_restrict_mem measurableSet_Ioc] with x hx hxs
+    exact (indicator_of_mem (s := S) ⟨hxs, hx⟩ f).symm
+  have hle (x : Fin 1 → ℝ) : ‖S.indicator f (x 0)‖ ≤ C := by
+    by_cases hx : x 0 ∈ S
+    · simpa only [indicator_of_mem hx] using hx.2
+    · simpa only [indicator_of_notMem hx, norm_zero] using hC0
+  have hbox := (hasHenstockIntervalIntegral_iff_of_lt hab).mp hg
+  have hnorm : ‖integral (intervalBox a b hab) IntegrationParams.Henstock
+      (fun x ↦ S.indicator f (x 0)) BoxAdditiveMap.volume‖ ≤
+        volume.real (intervalBox a b hab : Set (Fin 1 → ℝ)) * C :=
+    norm_integral_le_of_le_const (fun x _ ↦ hle x) volume
+  rwa [hbox.integral_eq, volume_real_intervalBox, mul_comm, ← abs_of_pos (sub_pos.2 hab)] at hnorm
+
+/-- An almost everywhere bound on the norm of the integrand on the interval bounds the norm of
+its oriented Henstock integral. The integrand need not be Bochner integrable. -/
+theorem HasHenstockIntervalIntegral.norm_le_of_norm_le_const_ae {C : ℝ}
+    (h : HasHenstockIntervalIntegral f a b y) (hC : ∀ᵐ x, x ∈ uIoc a b → ‖f x‖ ≤ C) :
+    ‖y‖ ≤ C * |b - a| := by
+  rcases lt_trichotomy a b with hab | rfl | hba
+  · exact norm_le_of_norm_le_const_ae_of_lt hab h hC
+  · simp [hasHenstockIntervalIntegral_same.mp h]
+  · simpa only [norm_neg, abs_sub_comm] using
+      norm_le_of_norm_le_const_ae_of_lt hba h.symm (by simpa only [uIoc_comm] using hC)
+
+/-- A bound on the norm of the integrand on the interval bounds the norm of its oriented Henstock
+integral. The integrand need not be Bochner integrable. -/
+theorem HasHenstockIntervalIntegral.norm_le_of_norm_le_const {C : ℝ}
+    (h : HasHenstockIntervalIntegral f a b y) (hC : ∀ x ∈ uIoc a b, ‖f x‖ ≤ C) :
+    ‖y‖ ≤ C * |b - a| :=
+  h.norm_le_of_norm_le_const_ae (Filter.Eventually.of_forall hC)
+
+/-- A linear isometry `e : E →ₗᵢ[ℝ] F` preserves and reflects the oriented Henstock integral with a
+prescribed value: `e ∘ f` has integral `e y` if and only if `f` has integral `y`. This does not
+assert that every integral of `e ∘ f` is of this form, since an integral in `F` need not lie in the
+range of `e`. -/
+protected theorem _root_.LinearIsometry.hasHenstockIntervalIntegral_comp_iff {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] (e : E →ₗᵢ[ℝ] F) :
+    HasHenstockIntervalIntegral (fun t ↦ e (f t)) a b (e y) ↔
+      HasHenstockIntervalIntegral f a b y := by
+  rcases lt_trichotomy a b with hab | rfl | hba
+  · simp only [hasHenstockIntervalIntegral_iff_of_lt hab,
+      LinearIsometry.hasIntegral_volume_comp_iff]
+  · simp only [hasHenstockIntervalIntegral_same, map_eq_zero_iff e e.injective]
+  · simp only [hasHenstockIntervalIntegral_iff_of_gt hba, ← map_neg,
+      LinearIsometry.hasIntegral_volume_comp_iff]
+
 variable [CompleteSpace E]
 
 /-- Bochner integrability supplies the genuine oriented Henstock value, including zero and
@@ -374,10 +435,8 @@ private theorem trans_of_le (h₁ : HasHenstockIntervalIntegral f a c y)
       exact ((hasHenstockIntervalIntegral_iff_of_lt hac).mp h₁).integrable
     · cases WithBot.coe_injective hJ
       exact ((hasHenstockIntervalIntegral_iff_of_lt hcb).mp h₂).integrable
-  have hg := hasIntegral_Henstock_of_partition (Prepartition.split I 0 c)
-    (Prepartition.isPartitionSplit I 0 c)
-    (fun J ↦ integral J IntegrationParams.Henstock (fun x ↦ f (x 0)) BoxAdditiveMap.volume)
-    (fun J hJ ↦ (hi J hJ).hasIntegral)
+  have hg := (Prepartition.isPartitionSplit I 0 c).hasIntegral_sum rfl rfl
+    fun J hJ ↦ (hi J hJ).hasIntegral
   have hg' := (hasHenstockIntervalIntegral_iff_of_lt (hac.trans hcb)).mpr hg
   rwa [← add_eq_of_mem hg' (by rw [uIcc_of_le (hac.trans hcb).le]; exact ⟨hac.le, hcb.le⟩) h₁ h₂]
     at hg'
@@ -399,14 +458,23 @@ private theorem trans_forward (h₁ : HasHenstockIntervalIntegral f a c y)
     have hv' : v = y + z := by rw [hu'] at huv; exact eq_add_of_neg_add_eq huv
     simpa only [hv'] using hv
 
-/-- Local conditional Henstock integrals glue across any intermediate parameter, including
-backtracking beyond either endpoint. No integrability on the whole interval is assumed. -/
-theorem HasHenstockIntervalIntegral.trans (h₁ : HasHenstockIntervalIntegral f a c y)
+private theorem trans_of_completeSpace (h₁ : HasHenstockIntervalIntegral f a c y)
     (h₂ : HasHenstockIntervalIntegral f c b z) : HasHenstockIntervalIntegral f a b (y + z) := by
   rcases le_total a b with hab | hba
   · exact trans_forward h₁ h₂ hab
   · simpa only [neg_add, neg_neg, add_comm] using
       (trans_forward h₂.symm h₁.symm hba).symm
+
+omit [CompleteSpace E] in
+/-- Local conditional Henstock integrals glue across any intermediate parameter, including
+backtracking beyond either endpoint. No integrability on the whole interval is assumed, and the
+space need not be complete. -/
+theorem HasHenstockIntervalIntegral.trans (h₁ : HasHenstockIntervalIntegral f a c y)
+    (h₂ : HasHenstockIntervalIntegral f c b z) : HasHenstockIntervalIntegral f a b (y + z) := by
+  let e := UniformSpace.Completion.toComplₗᵢ (𝕜 := ℝ) (E := E)
+  have h := trans_of_completeSpace (e.hasHenstockIntervalIntegral_comp_iff.2 h₁)
+    (e.hasHenstockIntervalIntegral_comp_iff.2 h₂)
+  rwa [← map_add, e.hasHenstockIntervalIntegral_comp_iff] at h
 
 
 /-- Any finite subdivision whose nodes lie in the endpoint interval admits actual gauge values
@@ -430,6 +498,7 @@ theorem HasHenstockIntervalIntegral.split_fin {N : ℕ} {s : Fin (N + 1) → ℝ
         simpa only [hIic, Fin.succ_last] using Fin.sum_Iic_sub (Fin.last n) F
     rw [htel, (hF (Fin.last N)).unique h, hasHenstockIntervalIntegral_same.mp (hF 0), sub_zero]
 
+omit [CompleteSpace E] in
 /-- Gauge integrability on adjacent parameter intervals glues, including backtracking. -/
 theorem HenstockIntervalIntegrable.trans (h₁ : HenstockIntervalIntegrable f a c)
     (h₂ : HenstockIntervalIntegrable f c b) : HenstockIntervalIntegrable f a b := by
@@ -437,12 +506,14 @@ theorem HenstockIntervalIntegrable.trans (h₁ : HenstockIntervalIntegrable f a 
   obtain ⟨z, hz⟩ := henstockIntervalIntegrable_iff.mp h₂
   exact (hy.trans hz).henstockIntervalIntegrable
 
+omit [CompleteSpace E] in
 /-- The oriented additivity identity holds at any intermediate parameter, including backtracking. -/
 theorem HasHenstockIntervalIntegral.add_eq (h : HasHenstockIntervalIntegral f a b y)
     {y₁ y₂ : E} (h₁ : HasHenstockIntervalIntegral f a c y₁) (h₂ : HasHenstockIntervalIntegral f
       c b y₂) :
     y₁ + y₂ = y := (h₁.trans h₂).unique h
 
+omit [CompleteSpace E] in
 /-- Conditional Henstock integrals on a finite sequence of parameter intervals glue to the
 sum of their values. The nodes may repeat, reverse direction, and leave the endpoint interval. -/
 theorem hasHenstockIntervalIntegral_of_subdivision {N : ℕ} {s : Fin (N + 1) → ℝ} {v : Fin N → E}

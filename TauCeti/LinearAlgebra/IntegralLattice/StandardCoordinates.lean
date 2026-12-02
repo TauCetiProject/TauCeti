@@ -7,6 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.IntegralLattice.Dual.Basic
 public import TauCeti.LinearAlgebra.IntegralLattice.Norm
+import Mathlib.Algebra.BigOperators.Field
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 
 /-!
 # Gram-matrix lattices on the standard rational coordinate space
@@ -36,15 +38,55 @@ Cartan matrix computable from that matrix alone.
 * `TauCeti.IntegralLattice.form_ofGramMatrix_basisFun_basisFun`: the Gram matrix of the standard
   coordinate basis is `G`.
 * `TauCeti.IntegralLattice.mem_ofGramMatrix_basisFun_carrier_iff`: the carrier is `ℤⁿ`.
+* `TauCeti.IntegralLattice.eq_ofGramMatrix_basisFun`: a lattice with carrier `ℤⁿ` whose form pairs
+  the standard coordinate vectors by `G` is the lattice presented by `G`.
 * `TauCeti.IntegralLattice.mem_ofGramMatrix_basisFun_dualCarrier_iff`: the dual carrier consists of
   the vectors whose row combinations against `G` are integers.
-
-## References
-
-* `TauCetiRoadmap/IntegralLattices/README.md`, Layer 5.
+* `TauCeti.IntegralLattice.form_ofGramMatrix_basisFun_of_sum_eq_ite` and
+  `TauCeti.IntegralLattice.mem_ofGramMatrix_basisFun_dualCarrier_of_sum_eq_ite`: if the row
+  combinations of `G` against a rational vector `x` are `δ_{i, i₀}`, then `y` pairs with `x` to
+  `y i₀` for every `y`, and `x` is dual-integral. The hypothesis holds for `x = c / d` when
+  `G c = d • e_{i₀}` over `ℤ` (`Matrix.sum_mul_div_eq_ite`).
+* `TauCeti.IntegralLattice.apply_eq_sum_mul_form_ofGramMatrix_basisFun_div` and
+  `TauCeti.IntegralLattice.intCast_mul_form_ofGramMatrix_basisFun_self`: if `G M = d • 1` over
+  `ℤ`, a vector is recovered from its pairings `w` with the coordinate vectors as `M w / d`, and
+  `d` times its norm is the value of the integral quadratic form `M` on `w`. For a Cartan matrix
+  this computes in the weight lattice with an integral multiple of the inverse Cartan matrix.
+* `TauCeti.IntegralLattice.mem_ofGramMatrix_basisFun_dualCarrier_of_mul_eq_smul_one` and
+  `TauCeti.IntegralLattice.form_ofGramMatrix_basisFun_of_mul_eq_smul_one`: if `G M = d • 1` over
+  `ℤ` with `d ≠ 0`, the columns of `M / d` are the dual basis vectors.
 -/
 
 public section
+
+namespace Matrix
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] (G : Matrix ι ι ℤ) (c : ι → ℤ) (d : ℤ)
+  (hd : d ≠ 0) (i₀ : ι)
+include hd
+
+/-- If `G c = d • e_{i₀}` over `ℤ`, the rational vector `c / d` has row combinations
+`δ_{i, i₀}` against `G`. -/
+theorem sum_mul_div_eq_ite (h : ∀ i, ∑ j, G i j * c j = if i = i₀ then d else 0) (i : ι) :
+    ∑ j, ((G i j : ℤ) : ℚ) * ((c j : ℚ) / d) = if i = i₀ then 1 else 0 := by
+  have hcast := congrArg (fun z : ℤ => (z : ℚ)) (h i)
+  simp only [Int.cast_sum, Int.cast_mul] at hcast
+  have hd' : (d : ℚ) ≠ 0 := by exact_mod_cast hd
+  have hsum : ∑ j, ((G i j : ℤ) : ℚ) * ((c j : ℚ) / d) =
+      (∑ j, ((G i j : ℤ) : ℚ) * (c j : ℚ)) / d := by
+    rw [Finset.sum_div]
+    exact Finset.sum_congr rfl fun j _ ↦ by ring
+  rw [hsum, hcast]
+  split_ifs <;> simp [hd']
+
+/-- If `G M = d • 1` over `ℤ` with `d ≠ 0`, the rational `i`-th column of `M / d` has row
+combinations `δ_{k, i}` against `G`. -/
+theorem sum_mul_apply_div_eq_ite_of_mul_eq_smul_one {M : Matrix ι ι ℤ} (hM : G * M = d • 1)
+    (i k : ι) : ∑ j, ((G k j : ℤ) : ℚ) * ((M j i : ℚ) / d) = if k = i then 1 else 0 :=
+  sum_mul_div_eq_ite G (fun j ↦ M j i) d hd i
+    (fun k ↦ by simpa [Matrix.mul_apply, Matrix.one_apply] using congrFun₂ hM k i) k
+
+end Matrix
 
 namespace TauCeti
 
@@ -147,6 +189,18 @@ theorem mem_ofGramMatrix_basisFun_carrier_iff (x : ι → ℚ) :
   rw [ofGramMatrix_carrier, Module.Basis.mem_span_iff_repr_mem]
   simp [Pi.basisFun_repr]
 
+/-- **Characterization of a standard-coordinate Gram-matrix lattice**: an integral lattice on
+`ι → ℚ` whose carrier is the standard integral lattice `ι → ℤ`, and whose form pairs the standard
+coordinate vectors by the entries of `G`, is the lattice presented by `G`. -/
+theorem eq_ofGramMatrix_basisFun [DecidableEq ι] {L : IntegralLattice (ι → ℚ)}
+    (hcarrier : ∀ x, x ∈ L.carrier ↔ ∀ i, ∃ z : ℤ, (z : ℚ) = x i)
+    (hform : ∀ i j, L.form (Pi.single i 1) (Pi.single j 1) = ((G i j : ℤ) : ℚ)) :
+    L = ofGramMatrix (Pi.basisFun ℚ ι) G hG := by
+  refine IntegralLattice.ext (Submodule.ext fun x ↦
+    (hcarrier x).trans (mem_ofGramMatrix_basisFun_carrier_iff G hG x).symm) ?_
+  refine LinearMap.BilinForm.ext_basis (Pi.basisFun ℚ ι) fun i j ↦ ?_
+  rw [form_ofGramMatrix_basisFun_basisFun, Pi.basisFun_apply, Pi.basisFun_apply, hform]
+
 /-- A vector belongs to the dual of a Gram-matrix lattice exactly when every row combination of the
 Gram matrix against it is an integer. -/
 @[simp]
@@ -175,6 +229,102 @@ theorem mem_ofGramMatrix_basisFun_dualCarrier_iff (x : ι → ℚ) :
     | smul c a _ ha =>
         rw [map_zsmul]
         exact Submodule.smul_mem (1 : Submodule ℤ ℚ) c ha
+
+section Weight
+
+variable [DecidableEq ι] (x : ι → ℚ) (i₀ : ι)
+  (hx : ∀ i, ∑ j, ((G i j : ℤ) : ℚ) * x j = if i = i₀ then 1 else 0)
+include hx
+
+/-- If the row combinations of `G` against `x` are `δ_{i, i₀}`, then `x` is the dual vector of the
+`i₀`-th coordinate: `y` pairs with `x` to `y i₀`. -/
+theorem form_ofGramMatrix_basisFun_of_sum_eq_ite (y : ι → ℚ) :
+    (ofGramMatrix (Pi.basisFun ℚ ι) G hG).form y x = y i₀ := by
+  rw [form_ofGramMatrix_basisFun_apply]
+  simp_rw [hx]
+  simp
+
+/-- If the row combinations of `G` against `x` are `δ_{i, i₀}`, then `x` lies in the dual of the
+Gram-matrix lattice. -/
+theorem mem_ofGramMatrix_basisFun_dualCarrier_of_sum_eq_ite :
+    x ∈ (ofGramMatrix (Pi.basisFun ℚ ι) G hG).dualCarrier := by
+  rw [mem_ofGramMatrix_basisFun_dualCarrier_iff]
+  intro i
+  rw [hx i]
+  exact ⟨if i = i₀ then 1 else 0, by split_ifs <;> simp⟩
+
+end Weight
+
+section Inverse
+
+variable [DecidableEq ι] {M : Matrix ι ι ℤ} {d : ℤ} (hM : G * M = d • 1)
+include hM
+
+/-- If `G M = d • 1` over `ℤ` with `d ≠ 0`, a vector is recovered from its pairings with the
+standard coordinate vectors by applying `M / d`. -/
+theorem apply_eq_sum_mul_form_ofGramMatrix_basisFun_div (hd : d ≠ 0) (x : ι → ℚ) (j : ι) :
+    x j = (∑ i, (M j i : ℚ) *
+      (ofGramMatrix (Pi.basisFun ℚ ι) G hG).form x (Pi.basisFun ℚ ι i)) / d := by
+  have hd' : (d : ℚ) ≠ 0 := by exact_mod_cast hd
+  let f := Int.castRingHom ℚ
+  have hMG : M.map f * G.map f = (d : ℚ) • 1 := by
+    rw [← Matrix.map_mul, (Matrix.mul_eq_smul_one_comm (mem_nonZeroDivisors_of_ne_zero hd)).mp hM]
+    ext i k
+    by_cases hik : i = k <;> simp [Matrix.intCast_apply, hik, f]
+  have hjk (k : ι) : ∑ i, (M j i : ℚ) * (G i k : ℚ) = if j = k then (d : ℚ) else 0 := by
+    have h := congrFun (congrFun hMG j) k
+    simpa only [Matrix.mul_apply, Matrix.map_apply, Matrix.smul_apply, Matrix.one_apply,
+      smul_eq_mul, mul_ite, mul_one, mul_zero, f, eq_intCast] using h
+  simp_rw [form_ofGramMatrix_basisFun_right, Finset.mul_sum, ← mul_assoc]
+  rw [Finset.sum_comm]
+  simp_rw [← Finset.sum_mul, hjk, ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ,
+    ite_true]
+  field_simp
+
+/-- If `G M = d • 1` over `ℤ` with `d ≠ 0`, the `i`-th column of `M / d` lies in the dual of the
+Gram-matrix lattice. -/
+theorem mem_ofGramMatrix_basisFun_dualCarrier_of_mul_eq_smul_one (hd : d ≠ 0) (i : ι) :
+    (fun j ↦ (M j i : ℚ) / d) ∈ (ofGramMatrix (Pi.basisFun ℚ ι) G hG).dualCarrier :=
+  mem_ofGramMatrix_basisFun_dualCarrier_of_sum_eq_ite G hG _ i
+    (Matrix.sum_mul_apply_div_eq_ite_of_mul_eq_smul_one G d hd hM i)
+
+/-- If `G M = d • 1` over `ℤ` with `d ≠ 0`, the `i`-th column of `M / d` is the dual vector of the
+`i`-th coordinate: `y` pairs with it to `y i`. -/
+theorem form_ofGramMatrix_basisFun_of_mul_eq_smul_one (hd : d ≠ 0) (y : ι → ℚ) (i : ι) :
+    (ofGramMatrix (Pi.basisFun ℚ ι) G hG).form y (fun j ↦ (M j i : ℚ) / d) = y i :=
+  form_ofGramMatrix_basisFun_of_sum_eq_ite G hG _ i
+    (Matrix.sum_mul_apply_div_eq_ite_of_mul_eq_smul_one G d hd hM i) y
+
+open _root_.Matrix in
+/-- If `G M = d • 1` over `ℤ`, then `d` times the norm of a vector is the value of the
+quadratic form `M` on its pairings with the standard coordinate vectors. -/
+theorem intCast_mul_form_ofGramMatrix_basisFun_self (x : ι → ℚ) :
+    d * (ofGramMatrix (Pi.basisFun ℚ ι) G hG).form x x =
+      ∑ i, (∑ j, (M i j : ℚ) *
+        (ofGramMatrix (Pi.basisFun ℚ ι) G hG).form x (Pi.basisFun ℚ ι j)) *
+          (ofGramMatrix (Pi.basisFun ℚ ι) G hG).form x (Pi.basisFun ℚ ι i) := by
+  let f := Int.castRingHom ℚ
+  have hw (i : ι) :
+      (ofGramMatrix (Pi.basisFun ℚ ι) G hG).form x (Pi.basisFun ℚ ι i) = (G.map f *ᵥ x) i := by
+    rw [form_ofGramMatrix_basisFun_right]
+    simp [mulVec, dotProduct, f]
+  have hGM : G.map f * M.map f = (d : ℚ) • 1 := by
+    rw [← Matrix.map_mul, hM]
+    ext i k
+    by_cases hik : i = k <;> simp [Matrix.intCast_apply, hik, f]
+  -- The pairings are `w = G x`, and `(M w) ⬝ w = x ⬝ (G M G x) = d (x ⬝ G x)` by symmetry.
+  have hGMx : (G.map f *ᵥ x) ᵥ* M.map f = (d : ℚ) • x := by
+    rw [← vecMul_transpose, (hG.map f).eq, vecMul_vecMul, hGM, vecMul_smul, vecMul_one]
+  simp_rw [hw]
+  calc
+    _ = d * (x ⬝ᵥ (G.map f *ᵥ x)) := by
+      rw [form_ofGramMatrix_basisFun_apply]
+      simp [mulVec, dotProduct, f]
+    _ = (G.map f *ᵥ x) ⬝ᵥ (M.map f *ᵥ (G.map f *ᵥ x)) := by
+      rw [dotProduct_mulVec (G.map f *ᵥ x), hGMx, smul_dotProduct, smul_eq_mul]
+    _ = _ := by simp [mulVec, dotProduct, mul_comm]
+
+end Inverse
 
 end StandardCoordinates
 

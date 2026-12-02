@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.HighestWeight.Basic
 import TauCeti.Algebra.Lie.Submodule.Atom
+import TauCeti.Algebra.Lie.Weights.Basic
 
 /-!
 # Highest weight modules: the weight cone and the highest weight line
@@ -55,6 +56,8 @@ legitimate because a positive root is never cancelled inside the cone
   generates under all of `L`, so in a highest weight module it is the whole module.
 * `TauCeti.iSup_genWeightSpace_sub_posRootCone_eq_top_of_isHighestWeightVector_of_lieSpan_eq_top`:
   the weight spaces at the weights `lam - ν`, `ν ∈ Q⁺`, span a highest weight module.
+* `TauCeti.isTriangularizable_of_isHighestWeightVector_of_lieSpan_eq_top`: hence a highest weight
+  module is triangularizable for the Cartan subalgebra.
 * `TauCeti.exists_sub_eq_of_genWeightSpace_ne_bot_of_isHighestWeightVector_of_lieSpan_eq_top`: hence
   every weight of a highest weight module is of the form `lam - ν` with `ν ∈ Q⁺`;
   `TauCeti.sub_mem_posRootCone_of_genWeightSpace_ne_bot_of_isHighestWeightVector_of_lieSpan_eq_top`
@@ -169,7 +172,8 @@ theorem lieSpan_toSubmodule_le_of_isHighestWeightVector (hv : IsHighestWeightVec
     (hstab : ∀ x ∈ negativeNilradical H b, ∀ m ∈ N, ⁅x, m⁆ ∈ N) :
     (LieSubmodule.lieSpan K L {v} : Submodule K M) ≤ N := by
   refine (lieSpan_toSubmodule_le_lieSpan_negativeNilradical hv).trans fun m hm => ?_
-  exact (LieSubmodule.lieSpan_le (N := ({ __ := N, lie_mem := fun {x _} hm => hstab x x.2 _ hm } :
+  exact (LieSubmodule.lieSpan_le (N :=
+      ({ __ := N, lie_mem := fun {x _} hm => hstab x x.property _ hm } :
     LieSubmodule K ↥(negativeNilradical H b) M))).mpr (Set.singleton_subset_iff.mpr hvN) hm
 
 /-- **A highest weight module is exhausted by the negative nilradical acting on its generator.** A
@@ -191,7 +195,7 @@ private theorem lie_mem_genWeightSpaceSpan_of_mem_negativeNilradical {S T : Set 
     ⁅x, m⁆ ∈ genWeightSpaceSpan H M T := by
   rw [mem_negativeNilradical, rootSpaceSpan_eq_iSup] at hx
   exact LieSubmodule.iSup_induction _ (motive := fun x => ⁅x, m⁆ ∈ genWeightSpaceSpan H M T) hx
-    (fun gamma _ hy => lie_mem_genWeightSpaceSpan hy (hST gamma gamma.2) hm)
+    (fun gamma _ hy => lie_mem_genWeightSpaceSpan hy (hST gamma gamma.property) hm)
     (by simp) (fun y z hy hz => by rw [add_lie]; exact add_mem hy hz)
 
 variable (b) in
@@ -279,6 +283,18 @@ theorem iSup_genWeightSpace_sub_posRootCone_eq_top_of_isHighestWeightVector_of_l
   obtain ⟨nu, hnu, rfl⟩ := hchi
   exact le_iSup₂_of_le nu hnu le_rfl
 
+/-- **A highest weight module is triangularizable** for the Cartan subalgebra, finite-dimensional
+or not: its generalized weight spaces span it, so every element of `H` has generalized eigenspaces
+spanning it. In particular the weight-space machinery of Mathlib that assumes
+`LieModule.IsTriangularizable` applies to it over any field of characteristic zero over which `H`
+splits, with no algebraic closure needed. -/
+theorem isTriangularizable_of_isHighestWeightVector_of_lieSpan_eq_top
+    (hv : IsHighestWeightVector b lam v) (hgen : LieSubmodule.lieSpan K L {v} = ⊤) :
+    IsTriangularizable K H M :=
+  isTriangularizable_of_iSup_genWeightSpace_eq_top <| top_unique <|
+    (iSup_genWeightSpace_sub_posRootCone_eq_top_of_isHighestWeightVector_of_lieSpan_eq_top
+      hv hgen).ge.trans (iSup₂_le fun _ _ => le_iSup (genWeightSpace M) _)
+
 /-- **The weights of a highest weight module lie in `lam - Q⁺`.** A weight outside the cone would
 have its weight space disjoint from the ones that already exhaust the module.
 
@@ -365,8 +381,7 @@ theorem genWeightSpace_eq_span_singleton_of_isHighestWeightVector_of_lieSpan_eq_
   -- the `lam`-weight space meets those strictly lower weight spaces trivially
   have hdisj : Disjoint (genWeightSpace M ((lam : Dual K H) : H → K))
       (genWeightSpaceSpan H M (strictLowerSet b lam)) :=
-    (iSupIndep_genWeightSpace K H M ((lam : Dual K H) : H → K)).mono_right
-      (genWeightSpaceSpan_le_iff.mpr fun chi hchi => le_iSup₂_of_le chi hchi.2 le_rfl)
+    disjoint_genWeightSpace_genWeightSpaceSpan H M fun h => h.2 rfl
   have hdisj' : (genWeightSpace M ((lam : Dual K H) : H → K) : Submodule K M) ⊓
       (genWeightSpaceSpan H M (strictLowerSet b lam) : Submodule K M) = ⊥ := by
     rw [← LieSubmodule.inf_toSubmodule, disjoint_iff.mp hdisj, LieSubmodule.bot_toSubmodule]

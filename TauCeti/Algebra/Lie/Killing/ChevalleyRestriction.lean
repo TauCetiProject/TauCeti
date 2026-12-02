@@ -90,19 +90,19 @@ theorem map_coreflection_lieCartanRestriction (i : H.root) {p : _root_.Symmetric
         (lieCartanRestriction H p) =
       lieCartanRestriction H p := by
   let := ratLieAlgebra K L
-  have hα : (i : Weight K H L).IsNonZero := (Finset.mem_filter.mp i.2).2
+  have hα : (i : Weight K H L).IsNonZero := (Finset.mem_filter.mp i.property).2
   obtain ⟨h, e, f, t, heα, hfα⟩ := exists_isSl2Triple_of_weight_isNonZero hα
   have he := isNilpotent_ad_of_mem_rootSpace H (χ := ⇑(i : Weight K H L)) hα heα
   have hf := isNilpotent_ad_of_mem_rootSpace H (χ := ⇑(-(i : Weight K H L))) hα.neg hfα
-  set σ := weylAut t he hf
+  set σ := weylAut t he.exists_pow_apply_eq_zero hf.exists_pow_apply_eq_zero
   set s := (rootSystem H).coreflection i
   -- on `H`, the Weyl automorphism is the coreflection
   have hσ (y : H) : σ y = (s y : L) := by
     have hye : ⁅(y : L), e⁆ = (i : Weight K H L) y • e := lie_eq_smul_of_mem_rootSpace heα y
     have hyf : ⁅(y : L), f⁆ = -((i : Weight K H L) y • f) := by
       simpa using lie_eq_smul_of_mem_rootSpace hfα y
-    rw [weylAut_apply_of_lie_eq_smul he hf t hye hyf, t.h_eq_coroot hα heα hfα,
-      RootPairing.coreflection_apply]
+    rw [weylAut_apply_of_lie_eq_smul he.exists_pow_apply_eq_zero hf.exists_pow_apply_eq_zero t
+      hye hyf, t.h_eq_coroot hα heα hfα, RootPairing.coreflection_apply]
     simp
   -- `σ` preserves the Killing form, so it commutes with the Killing-orthogonal projection
   have hπ (x : L) : killingCartanProjection H (σ x) = s (killingCartanProjection H x) := by
@@ -143,10 +143,8 @@ theorem lieCartanRestriction_injOn_lieInvariants :
   refine eq_zero_of_mem_lieInvariants_of_lift_eval_eq_zero (H := H)
     ((killingSymmetricEquiv_mem_lieInvariants_iff K L).mpr (sub_mem hp hq)) fun h hh ↦ ?_
   -- evaluating at a point of `H` factors through restricting the polynomial function to `H`
-  have heval : lift (Dual.eval K L h) = (lift (Dual.eval K H ⟨h, hh⟩)).comp
-      (_root_.SymmetricAlgebra.map K H.incl.toLinearMap.dualMap) :=
-    algHom_ext (LinearMap.ext fun φ ↦ by simp)
-  rw [heval, AlgHom.comp_apply, map_dualMap_killingSymmetricEquiv, map_sub, hpq, sub_self,
+  have hincl : H.incl.toLinearMap ⟨h, hh⟩ = h := by simp
+  rw [← hincl, ← lift_eval_map_dualMap, map_dualMap_killingSymmetricEquiv, map_sub, hpq, sub_self,
     map_zero, map_zero]
 
 end LieSubalgebra

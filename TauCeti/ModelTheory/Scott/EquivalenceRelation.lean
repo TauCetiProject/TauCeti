@@ -14,6 +14,8 @@ public import TauCeti.ModelTheory.BackAndForth.Karp
 public import TauCeti.ModelTheory.Scott.ExtensionPair
 public import TauCeti.ModelTheory.Scott.PotentialIso
 
+import TauCeti.ModelTheory.BackAndForth.Countable
+
 /-!
 # Scott analysis of equivalence relations
 
@@ -215,23 +217,16 @@ private theorem potentialIso_fromRel_of_relIso (e : ⇑r ≃r ⇑s) :
     PotentialIso (L := Language.graph) V W :=
   letI := (fromRel r).structure
   letI := (fromRel s).structure
-  (Iso.toLanguageEquiv (G := fromRel r) (H := fromRel s) ⟨e.toEquiv, fun {_ _} => by
-    simp only [fromRel_adj, RelIso.coe_fn_toEquiv, ne_eq, e.injective.eq_iff,
-      e.map_rel_iff]⟩).potentialIso
+  ((nonempty_equiv_fromRel_iff r s).mpr ⟨e⟩).some.potentialIso
 
 /-- Countable equivalence relations whose graphs are potentially isomorphic are isomorphic. -/
 private theorem nonempty_relIso_of_potentialIso [Countable V] [Countable W]
     (h : letI := (fromRel r).structure; letI := (fromRel s).structure
       PotentialIso (L := Language.graph) V W) :
-    Nonempty (⇑r ≃r ⇑s) := by
-  let := (fromRel r).structure
-  let := (fromRel s).structure
-  obtain ⟨e⟩ := countable_potentialIso_iff_iso.mp h
-  refine ⟨⟨e.toEquiv, fun {x y} => ?_⟩⟩
-  -- The pair `![x, y]` and its image under `e` have the same atomic type.
-  obtain ⟨-, hrel⟩ := (sameAtomicType_fromRel_iff r s _ _).mp
-    (e.bfEquiv (0 : Ordinal.{0}) ![x, y]).sameAtomicType
-  exact (hrel 0 1).symm
+    Nonempty (⇑r ≃r ⇑s) :=
+  letI := (fromRel r).structure
+  letI := (fromRel s).structure
+  (nonempty_equiv_fromRel_iff r s).mp (countable_potentialIso_iff_iso.mp h)
 
 /-- Two countable equivalence relations with infinite classes and equally many classes are
 isomorphic. -/
@@ -332,7 +327,7 @@ private theorem encard_classes_le_of_isTupleBFSystem {S : Set (Σ n, (Fin n → 
   obtain ⟨t, ht, htm⟩ := Set.exists_subset_encard_eq hm
   obtain ⟨t, rfl⟩ := (Set.finite_of_encard_eq_coe htm).exists_finset_coe
   -- Pick one element of each class in `t`, and match the tuple of these elements.
-  choose x hx using fun c : t => (ht c.2).1
+  choose x hx using fun c : t => (ht c.property).1
   let a : Fin t.card → V := fun i => x (t.equivFin.symm i)
   obtain ⟨b, hab⟩ := hS.exists_snd_mem a
   obtain ⟨-, hrel⟩ := (sameAtomicType_fromRel_iff r s a b).mp (hS.sameAtomicType hab)
@@ -347,7 +342,7 @@ private theorem encard_classes_le_of_isTupleBFSystem {S : Set (Σ n, (Fin n → 
   rintro _ ⟨i, -, rfl⟩
   refine ⟨s.mem_classes (b i), ?_⟩
   rw [← encard_ofPred_rel_eq_of_isTupleBFSystem hS hab i, ha]
-  exact (ht (t.equivFin.symm i).2).2
+  exact (ht (t.equivFin.symm i).property).2
 
 /-- Potentially isomorphic equivalence relations have equally many classes in `ℕ∞`, whatever
 their cardinalities. -/

@@ -43,7 +43,8 @@ basis of the indecomposables of a connected graded ring generate it.
 
 ## Main definitions
 
-* `TauCeti.LazardRing.augmentation`: the augmentation `L →+* ℤ`, classifying `X + Y`.
+* `TauCeti.LazardRing.augmentation`: the augmentation `L →+* ℤ`, classifying `X + Y` (showing in
+  particular that `L` has characteristic zero).
 * `TauCeti.LazardRing.augmentationIdeal`: its kernel `I`.
 * `TauCeti.LazardRing.generator n`: the element `xₙ ∈ L₂ₙ`.
 * `TauCeti.LazardRing.cotangentBasis`: the basis `(xₙ mod I²)ₙ` of `Q(L) = I ⧸ I²` over `ℤ`.
@@ -57,6 +58,8 @@ basis of the indecomposables of a connected graded ring generate it.
 * `TauCeti.LazardRing.coeff_formalGroup_sub_nsmul_generator_mem_sq`: for `0 < i ≤ n`,
   `a_{i, n+1-i} ≡ ((n + 1).choose i / d_{n+1}) • xₙ` modulo `I²`.
 * `TauCeti.LazardRing.cotangentBasis_apply`: the basis vectors are the classes of the `xₙ`.
+* `TauCeti.LazardRing.sub_sum_generator_mem_sq`: modulo `I²`, an element of `I` is the
+  combination of the `xₙ` given by its coordinates in this basis.
 
 ## References
 
@@ -82,6 +85,11 @@ the universal formal group law to `0`. -/
 def augmentation : LazardRing →+* ℤ :=
   lift ⟨FormalGroup.𝔾ₐ, inferInstance⟩
 
+/-- The Lazard ring has characteristic zero, since the augmentation
+`TauCeti.LazardRing.augmentation` splits `ℤ →+* LazardRing`. -/
+instance : CharZero LazardRing :=
+  ⟨fun m n h ↦ Nat.cast_injective (R := ℤ) (by simpa using congrArg augmentation h)⟩
+
 /-- The augmentation sends a coefficient of the universal formal group law to the corresponding
 coefficient of `X + Y`. -/
 @[simp]
@@ -89,6 +97,11 @@ theorem augmentation_coeff_formalGroup (d : Fin 2 →₀ ℕ) :
     augmentation (coeff d formalGroup.toPowerSeries) = coeff d (X 0 + X 1 : MvPowerSeries _ ℤ) := by
   rw [← coeff_map, ← FormalGroup.map_toPowerSeries, augmentation, map_lift,
     FormalGroup.𝔾ₐ_toPowerSeries]
+
+/-- The augmentation classifies the additive formal group law. -/
+@[simp]
+theorem map_augmentation : formalGroup.map augmentation = FormalGroup.𝔾ₐ :=
+  map_lift _
 
 /-- On polynomials in the `aᵢⱼ`, the augmentation is the constant coefficient. -/
 @[simp]
@@ -171,7 +184,7 @@ theorem coeff_formalGroup_sub_mem_augmentationIdeal (d : Fin 2 →₀ ℕ) :
 /-- Integers `cᵢ` with `∑_{0 < i < n} cᵢ (n.choose i / d_n) = 1`, for `n ≥ 2`. -/
 private def bezout (n : ℕ) : ℕ → ℤ :=
   if h : 2 ≤ n then
-    (exists_sum_natCast_mul_eq_one_of_gcd_eq_one (gcd_choose_div_lazardGcd_eq_one h)).choose
+    (gcd_eq_one_iff_exists_sum_natCast_mul_eq_one.1 (gcd_choose_div_lazardGcd_eq_one h)).choose
   else 0
 
 private theorem sum_bezout (n : ℕ+) :
@@ -179,7 +192,7 @@ private theorem sum_bezout (n : ℕ+) :
       bezout (n + 1) i = 1 := by
   have hn : 2 ≤ (n : ℕ) + 1 := by have := n.pos; omega
   simp only [bezout, hn, ↓reduceDIte]
-  simpa only [Nat.add_sub_cancel] using (exists_sum_natCast_mul_eq_one_of_gcd_eq_one
+  simpa only [Nat.add_sub_cancel] using (gcd_eq_one_iff_exists_sum_natCast_mul_eq_one.1
     (gcd_choose_div_lazardGcd_eq_one hn)).choose_spec
 
 /-- The **generator** `xₙ` of the indecomposables of the Lazard ring in degree `2n`: the integral
@@ -258,7 +271,7 @@ private theorem constantCoeff_dualCocycle (n : ℕ+) :
 
 private theorem coeff_mul_coeff_dualCocycle (n : ℕ+) (d e : Fin 2 →₀ ℕ) :
     (dualCocycle n).coeff d * (dualCocycle n).coeff e = 0 := by
-  simp only [dualCocycle, MvPolynomial.coeff_smul, smul_eq_mul]
+  simp only [dualCocycle, AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul]
   rw [mul_mul_mul_comm, DualNumber.eps_mul_eps, zero_mul]
 
 /-- The homomorphism `L →+* ℤ[ε]` classifying the formal group law `X + Y + ε C_{n+1}(X, Y)`. -/
@@ -273,7 +286,7 @@ private theorem cocycleHom_coeff_formalGroup (n : ℕ+) (d : Fin 2 →₀ ℕ) :
         DualNumber.eps * (lazardCocycle ((n : ℕ) + 1) (DualNumber ℤ)).coeff d := by
   rw [← coeff_map, ← FormalGroup.map_toPowerSeries, cocycleHom, map_lift,
     MvPolynomial.IsAddCocycle₂.toPowerSeries_formalGroup, map_add, MvPolynomial.coeff_coe,
-    MvPolynomial.coeff_smul, smul_eq_mul]
+    AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul]
 
 /-- The first component of `cocycleHom n` is the augmentation. -/
 private theorem fst_cocycleHom (n : ℕ+) (x : LazardRing) :
@@ -312,17 +325,14 @@ private theorem snd_cocycleHom_generator (n m : ℕ+) :
       have h₁ : ¬(i = 1 ∧ (m : ℕ) + 1 - i = 0) := by omega
       have h₂ : ¬(i = 0 ∧ (m : ℕ) + 1 - i = 1) := by omega
       simp [h₁, h₂]
-    rw [map_zsmul, TrivSqZeroExt.snd_smul, cocycleHom_coeff_formalGroup, hX, zero_add,
-      coeff_lazardCocycle]
+    rw [map_zsmul, TrivSqZeroExt.snd_smul, cocycleHom_coeff_formalGroup, hX, zero_add]
     by_cases hmn : m = n
     · subst hmn
-      have hi₀ : i ≠ 0 := by omega
-      have hj₀ : (m : ℕ) + 1 - i ≠ 0 := by omega
-      have hsum : i + (m + 1 - i) = m + 1 := by omega
-      simp [hi₀, hj₀, hsum, mul_comm]
+      rw [coeff_single_add_single_lazardCocycle (by omega) (by omega)]
+      simp [mul_comm]
     · have hmn' : (m : ℕ) ≠ n := fun h ↦ hmn (PNat.coe_injective h)
       have hsum : i + (m + 1 - i) ≠ n + 1 := by omega
-      simp [hmn, hsum]
+      simp [coeff_lazardCocycle, hmn, hsum]
   rw [sum_congr rfl h]
   split_ifs with hmn
   · subst hmn
@@ -354,7 +364,7 @@ private theorem toCotangent_smul_eq_augmentation_smul (c : LazardRing) (y : augm
     augmentationIdeal.toCotangent (c • y) = augmentation c • augmentationIdeal.toCotangent y := by
   have hc : c - (augmentation c : LazardRing) ∈ augmentationIdeal := by simp
   rw [← map_zsmul, augmentationIdeal.toCotangent_eq, pow_two]
-  convert Ideal.mul_mem_mul hc y.2 using 1
+  convert Ideal.mul_mem_mul hc y.property using 1
   simp [sub_mul, zsmul_eq_mul]
 
 /-- The classes of the generators `xₙ` span `I ⧸ I²` over `ℤ`. -/
@@ -404,5 +414,16 @@ theorem cotangentBasis_apply (n : ℕ+) :
     cotangentBasis n =
       augmentationIdeal.toCotangent ⟨generator n, generator_mem_augmentationIdeal n⟩ :=
   Module.Basis.mk_apply _ _ n
+
+/-- Modulo the square of the augmentation ideal, an element `y` of the augmentation ideal is the
+combination `∑ cₙ xₙ` of the generators, where `(cₙ)ₙ` are the coordinates of the class of `y` in
+the basis `TauCeti.LazardRing.cotangentBasis` of `I ⧸ I²`. -/
+theorem sub_sum_generator_mem_sq {y : LazardRing} (hy : y ∈ augmentationIdeal) :
+    y - ↑((cotangentBasis.repr (augmentationIdeal.toCotangent ⟨y, hy⟩)).sum
+      fun n k ↦ k • (⟨generator n, generator_mem_augmentationIdeal n⟩ : augmentationIdeal)) ∈
+      augmentationIdeal ^ 2 := by
+  refine (augmentationIdeal.toCotangent_eq (x := ⟨y, hy⟩)).1 ?_
+  conv_lhs => rw [← cotangentBasis.linearCombination_repr (augmentationIdeal.toCotangent _)]
+  simp only [Finsupp.linearCombination_apply, map_finsuppSum, map_zsmul, cotangentBasis_apply]
 
 end TauCeti.LazardRing

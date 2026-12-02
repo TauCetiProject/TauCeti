@@ -8,15 +8,17 @@ module
 public import Mathlib.Data.Nat.Digits.Defs
 public import Mathlib.LinearAlgebra.SModEq.Basic
 public import Mathlib.NumberTheory.GaussSum
+public import Mathlib.NumberTheory.JacobiSum.Basic
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Valuation
 public import Mathlib.RingTheory.Trace.Defs
 import Mathlib.Data.Nat.Prime.Factorial
-import Mathlib.NumberTheory.JacobiSum.Basic
+import Mathlib.NumberTheory.AddCharacter.Trace
 import Mathlib.NumberTheory.Multiplicity
-import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import TauCeti.Data.Nat.Digits
 import TauCeti.FieldTheory.Finite.PowerSums
+import TauCeti.NumberTheory.AddCharacter.Trace
 import TauCeti.NumberTheory.GaussSum.Basic
+import TauCeti.NumberTheory.MulChar.Cyclic
 import TauCeti.RingTheory.Ideal.MaximalPow
 import TauCeti.RingTheory.RootsOfUnity.CyclotomicUnits
 
@@ -41,6 +43,18 @@ field; the statements here only use the congruence data above.
 
 The congruence determines the prime factorisation of Gauss sums, which is the input to
 Stickelberger's theorem on the annihilation of class groups and to the Gross–Koblitz formula.
+For `m ∣ q - 1` and the character `χ = ω^{-(q - 1) / m}` of order `m`, the digit sum of
+`(q - 1) / m * t` with `0 ≤ t < m` is `(p - 1) / m · ∑_{i < f} (p ^ i t mod m)`, where `q = p ^ f`
+(`Nat.sub_one_mul_sum_pow_mul_mod_eq_mul_sum_digits_div_mul`). So, normalised by `v(p) = 1`, the
+power `g(χ ^ t, ψ) ^ m` has valuation `∑_{i < f} (p ^ i t mod m)`: these are the exponents of
+Stickelberger's relation `(g(χ, ψ) ^ m) = P ^ (∑ t σ_t⁻¹)` in the `m`-th cyclotomic field.
+
+Write `s(n)` for the base-`p` digit sum of `n`. Let `R` be a Dedekind domain, `v` a height-one
+prime of `R` with ideal `P`, and `ζ ∈ R` with `ζ ^ p = 1` such that `ζ - 1` has additive valuation
+`1` at `v`. For `0 ≤ a, b < q - 1` with `q - 1 ∤ a + b`, put `c = (a + b) % (q - 1)`. Then
+`ω⁻ᵃ ω⁻ᵇ = ω⁻ᶜ` is nontrivial, and Mathlib's `jacobiSum_mul_nontrivial` gives
+`g(ω⁻ᶜ) J(ω⁻ᵃ, ω⁻ᵇ) = g(ω⁻ᵃ) g(ω⁻ᵇ)` with `ψ(x) = ζ ^ Tr(x)`. So the Jacobi sum has valuation
+`s(a) + s(b) - s(c)`, the digit-sum formula for Jacobi sums.
 
 ## Main results
 
@@ -50,6 +64,13 @@ Stickelberger's theorem on the annihilation of class groups and to the Gross–K
   `v(g(ω⁻ᵃ, ψ)) = s`.
 * `TauCeti.intValuation_gaussSum_inv_pow_pow_sub_one`: under the same hypotheses,
   `(p - 1) v(g(ω⁻ᵃ, ψ)) = s v(p)`.
+* `TauCeti.intValuation_gaussSum_inv_pow_div_mul_pow`: under the same hypotheses, for `m ∣ q - 1`
+  and every `t`, `v(g(ω^{-(q - 1) / m · t}, ψ) ^ m) = (∑_{i < f} (p ^ i t mod m)) v(p)`.
+* `TauCeti.intValuation_jacobiSum_inv_pow`: in a Dedekind domain, if `ζ ^ p = 1` and
+  `v(ζ - 1) = 1`, then `v(J(ω⁻ᵃ, ω⁻ᵇ)) = s(a) + s(b) - s(c)` for `a, b < q - 1` with
+  `q - 1 ∤ a + b`.
+* `TauCeti.intValuation_jacobiSum_inv_pow_pow_sub_one`: under the same hypotheses, for
+  `a, b < q - 1` with `q - 1 ∤ a + b`, `(p - 1) v(J(ω⁻ᵃ, ω⁻ᵇ)) + s(c) v(p) = (s(a) + s(b)) v(p)`.
 
 ## Implementation notes
 
@@ -66,6 +87,7 @@ tracked, so no multinomial congruence is needed.
 
 * K. Conrad, *Jacobi sums and Stickelberger's congruence*, Theorem 1.
 * L. C. Washington, *Introduction to Cyclotomic Fields*, 2nd ed., §6.2.
+* S. A. Katre, *Gauss–Jacobi sums and Stickelberger's theorem*, §3.
 -/
 
 public section
@@ -119,17 +141,6 @@ private theorem natCast_prod_factorial_digits_not_mem (n : ℕ) :
 
 variable {ζ : R} {ψ : AddChar F R}
 
-omit [Fintype F] [P.IsMaximal] in
-/-- `ζ` is a `p`-th root of unity, since `ψ` takes the value `ζ` where the trace is `1`. -/
-private theorem zeta_pow_eq_one [Finite F]
-    (hψ : ∀ x, ψ x = ζ ^ (Algebra.trace (ZMod p) F x).val) : ζ ^ p = 1 := by
-  have : CharP F p := charP_of_injective_algebraMap' (ZMod p) p
-  obtain ⟨x, hx⟩ := Algebra.trace_surjective (ZMod p) F 1
-  -- `ζ = ψ x` for an `x` of trace `1`, so `ζ ^ p = ψ (p • x) = ψ 0`.
-  have h : ψ x = ζ := by simp [hψ, hx, ZMod.val_one]
-  rw [← h, ← AddChar.map_nsmul_eq_pow]
-  simp
-
 omit [Fintype F] in
 include f in
 /-- `ζ - 1 ∈ P`, since `ζ ^ p = 1` and `R ⧸ P` has characteristic `p`. -/
@@ -138,7 +149,7 @@ private theorem sub_one_mem [Finite F]
   have : CharP F p := charP_of_injective_algebraMap' (ZMod p) p
   have := charP_of_injective_ringHom f.injective p
   rw [← Ideal.Quotient.eq_zero_iff_mem, ← pow_eq_zero_iff hp.out.ne_zero, map_sub, sub_pow_char,
-    ← map_pow, zeta_pow_eq_one hψ]
+    ← map_pow, AddChar.pow_eq_one_of_apply_eq_pow_trace hψ]
   simp
 
 omit [Fintype F] in
@@ -150,18 +161,6 @@ private theorem mk_apply [Finite F]
   have h := Ideal.Quotient.eq_zero_iff_mem.2 (sub_one_mem (f := f) hψ)
   rw [map_sub, map_one, sub_eq_zero] at h
   rw [hψ, map_pow, h, one_pow]
-
-/-- The characters `ω⁻ᵃ` are nontrivial for `0 < a < q - 1`. -/
-private theorem inv_pow_ne_one (hω : ∀ x, Ideal.Quotient.mk P (ω x) = f x) {a : ℕ} (ha0 : 0 < a)
-    (ha : a < Fintype.card F - 1) : ω⁻¹ ^ a ≠ 1 := by
-  intro h
-  -- Modulo `P`, `∑ ω⁻ᵃ = ∑ x ^ (q - 1 - a) = 0` while `∑ 1 = ∑ x ^ (q - 1) = -1`.
-  have h1 := congrArg (fun χ : MulChar F R ↦ ∑ x, Ideal.Quotient.mk P (χ x)) h
-  simp only [mk_inv_pow_apply hω ha, mk_one_apply hω, ← map_sum] at h1
-  have := Fintype.one_lt_card (α := F)
-  rw [FiniteField.sum_pow_lt_card_sub_one _ _ (by omega),
-    FiniteField.sum_pow_of_pos (by omega), ite_eq_left dvd_rfl] at h1
-  simp at h1
 
 omit [P.IsMaximal] in
 /-- `J(ω⁻¹, ω⁻ˣ) ≡ -(x + 1)` modulo `P` for `x < q - 1`. -/
@@ -202,7 +201,8 @@ private theorem neg_gaussSum_inv_sub_mem [IsDomain R] (hω : ∀ x, Ideal.Quotie
     rw [hψ, hζ, hc']
     exact Ideal.mul_mem_right _ _ (Ideal.pow_mem_pow hπ 2)
   have hsum : ∑ x, ω⁻¹ x = 0 :=
-    MulChar.sum_eq_zero_of_ne_one (by simpa using inv_pow_ne_one hω one_pos (by omega) (a := 1))
+    MulChar.sum_eq_zero_of_ne_one (by
+      simpa using MulChar.pow_ne_one_of_map_apply_eq (fun u ↦ hω u) one_ne_zero (a := 1) (by omega))
   have hval (z : ZMod p) : Ideal.Quotient.mk P (z.val : R) = f (algebraMap (ZMod p) F z) := by
     rw [map_natCast, ← map_natCast f, ← map_natCast (algebraMap (ZMod p) F), ZMod.natCast_zmod_val]
   have hmk : ∑ x, ω⁻¹ x * t x + 1 ∈ P := by
@@ -250,10 +250,10 @@ private theorem stickelberger_aux [IsDomain R] (hω : ∀ x, Ideal.Quotient.mk P
     | zero => simpa [mul_comm p] using hy
     | succ j ihj =>
       have hjp : j + 1 < p := lt_of_le_of_lt hj (Nat.mod_lt _ hp.out.pos)
-      have hxa : j + 1 + p * y ≤ a := by omega
       have hq : 2 < Fintype.card F := by omega
-      have hrel := jacobiSum_mul_nontrivial (χ := ω⁻¹) (φ := ω⁻¹ ^ (j + p * y))
-        (by rw [← pow_succ']; exact inv_pow_ne_one hω (by omega) (by omega)) ψ
+      have hrel := jacobiSum_mul_nontrivial (χ := ω⁻¹) (φ := ω⁻¹ ^ (j + p * y)) (by
+        rw [← pow_succ', inv_pow, inv_ne_one]
+        exact MulChar.pow_ne_one_of_map_apply_eq (fun u ↦ hω u) (by omega) (by omega)) ψ
       rw [← pow_succ'] at hrel
       -- `(j + p y + 1) - (j + 1) = p y` vanishes in `F`.
       have hJ : -(-(((j + p * y : ℕ) : F) + 1)) - ((j + 1 : ℕ) : F) = 0 := by
@@ -350,17 +350,134 @@ theorem intValuation_gaussSum_inv_pow_pow_sub_one {p : ℕ} [Fact p.Prime] {F : 
     (hζ : v.intValuation (ζ - 1) = WithZero.exp (-1)) {a : ℕ} (ha : a < Fintype.card F - 1) :
     v.intValuation (gaussSum (ω⁻¹ ^ a) ψ) ^ (p - 1) =
       v.intValuation (p : R) ^ (Nat.digits p a).sum := by
-  have hζ1 : ζ ≠ 1 := fun h ↦ by simpa [h] using hζ.symm
-  have hζp : IsPrimitiveRoot ζ p :=
-    IsPrimitiveRoot.iff_orderOf.2 (orderOf_eq_prime (zeta_pow_eq_one hψ) hζ1)
-  obtain ⟨u, hu⟩ := hζp.associated_sub_one_pow_prime
-  have hu1 : v.intValuation (u : R) = 1 := by
-    rw [HeightOneSpectrum.intValuation_eq_one_iff_mem_primeCompl, Ideal.mem_primeCompl_iff]
-    exact fun h ↦ v.isPrime.ne_top (Ideal.eq_top_of_isUnit_mem _ h u.isUnit)
-  rw [← hu, map_mul, hu1, mul_one, map_pow, hζ, intValuation_gaussSum_inv_pow hω hψ hζ ha]
+  rw [Valuation.map_natCast_eq_exp_of_pow_eq_one _
+    (AddChar.pow_eq_one_of_apply_eq_pow_trace hψ) hζ,
+    intValuation_gaussSum_inv_pow hω hψ hζ ha]
   -- Both sides are `exp (-(s (p - 1)))`.
-  simp only [← WithZero.exp_nsmul, smul_neg, nsmul_eq_mul, mul_one]
+  simp only [← WithZero.exp_nsmul, smul_neg, nsmul_eq_mul, mul_comm]
+
+open IsDedekindDomain in
+/-- **The valuation of the `m`-th power of a Gauss sum of order dividing `m`.** Let `q = p ^ f` be
+the size of `F` and `m ∣ q - 1`, so that `χ = ω^{-(q - 1) / m}` is a character of order `m`. Under
+the hypotheses of `intValuation_gaussSum_inv_pow`, for every `t`,
+`v(g(χ ^ t, ψ) ^ m) = v(p) ^ (∑_{i < f} (p ^ i t % m))`: for the valuation normalised by
+`v(p) = 1`, the Gauss sum power `g(χ ^ t, ψ) ^ m` has valuation `∑_{i < f} (p ^ i t mod m)`. -/
+theorem intValuation_gaussSum_inv_pow_div_mul_pow {p : ℕ} [Fact p.Prime] {F : Type*} [Field F]
+    [Fintype F] [Algebra (ZMod p) F] {R : Type*} [CommRing R] [IsDedekindDomain R]
+    {v : HeightOneSpectrum R} {f : F →+* R ⧸ v.asIdeal} {ω : MulChar F R} {ζ : R}
+    {ψ : AddChar F R} (hω : ∀ x, Ideal.Quotient.mk v.asIdeal (ω x) = f x)
+    (hψ : ∀ x, ψ x = ζ ^ (Algebra.trace (ZMod p) F x).val)
+    (hζ : v.intValuation (ζ - 1) = WithZero.exp (-1)) {m : ℕ}
+    (hm : m ∣ Fintype.card F - 1) (t : ℕ) :
+    v.intValuation (gaussSum (ω⁻¹ ^ ((Fintype.card F - 1) / m * t)) ψ ^ m) =
+      v.intValuation (p : R) ^ ∑ i ∈ range (Module.finrank (ZMod p) F), p ^ i * t % m := by
+  classical
+  have hq : 1 < Fintype.card F := Fintype.one_lt_card
+  have hm0 : 0 < m := Nat.pos_of_dvd_of_pos hm (by omega)
+  -- Only the residue of `t` modulo `m` matters on either side, since `ω ^ (q - 1) = 1`.
+  have hχ : ω⁻¹ ^ ((Fintype.card F - 1) / m * t) =
+      ω⁻¹ ^ ((Fintype.card F - 1) / m * (t % m)) := by
+    have h1 : (ω⁻¹ ^ ((Fintype.card F - 1) / m)) ^ m = 1 := by
+      rw [← pow_mul, Nat.div_mul_cancel hm, ← Fintype.card_units]
+      exact MulChar.pow_card_eq_one _
+    rw [pow_mul, pow_mul, pow_eq_pow_mod t h1]
+  rw [hχ, sum_congr rfl fun i _ ↦ (Nat.mul_mod_mod (p ^ i) t m).symm]
+  have ht : t % m < m := Nat.mod_lt _ hm0
+  generalize t % m = t at ht
+  have hcard : Fintype.card F = p ^ Module.finrank (ZMod p) F := by
+    rw [Module.card_eq_pow_finrank (K := ZMod p), ZMod.card]
+  have ha : (Fintype.card F - 1) / m * t < Fintype.card F - 1 := by
+    exact (Nat.mul_lt_mul_of_pos_left ht (Nat.div_pos (Nat.le_of_dvd (by omega) hm) hm0)).trans_eq
+      (Nat.div_mul_cancel hm)
+  -- The digit sum `s` of `(q - 1) / m * t` satisfies `m s = (p - 1) ∑_{i < f} (p ^ i t % m)`.
+  have key := Nat.sub_one_mul_sum_pow_mul_mod_eq_mul_sum_digits_div_mul (hcard ▸ hm) ht
+  rw [← hcard] at key
+  rw [map_pow, intValuation_gaussSum_inv_pow hω hψ hζ ha,
+    Valuation.map_natCast_eq_exp_of_pow_eq_one _
+      (AddChar.pow_eq_one_of_apply_eq_pow_trace hψ) hζ]
+  simp only [← WithZero.exp_nsmul, smul_neg, nsmul_eq_mul]
+  rw [← Nat.cast_mul, ← Nat.cast_mul, mul_comm _ (p - 1), key]
+
+open IsDedekindDomain in
+/-- **The valuation of a Jacobi sum.** Let `F` be a finite field with `q = #F` elements, `R` a
+Dedekind domain, `v` a height-one prime of `R`, and `ω` a multiplicative character that lifts
+`f : F →+* R ⧸ v.asIdeal`, that is `ω x ≡ f x (mod v)`. Let `ζ` be a `p`-th root of unity with
+`v(ζ - 1) = exp(-1)`; then `p` is the characteristic of `F`. Let `0 ≤ a, b < q - 1` with
+`q - 1 ∤ a + b`, and let `c = (a + b) % (q - 1)`. Then
+`v(J(ω⁻ᵃ, ω⁻ᵇ)) = exp(s(c) - s(a) - s(b))`, where `s` is the base-`p` digit sum:
+`J(ω⁻ᵃ, ω⁻ᵇ)` has valuation `s(a) + s(b) - s(c)`. -/
+theorem intValuation_jacobiSum_inv_pow {p : ℕ} [Fact p.Prime] {F : Type*} [Field F] [Fintype F]
+    {R : Type*} [CommRing R] [IsDedekindDomain R] {v : HeightOneSpectrum R}
+    {f : F →+* R ⧸ v.asIdeal} {ω : MulChar F R} {ζ : R}
+    (hω : ∀ x, Ideal.Quotient.mk v.asIdeal (ω x) = f x) (hζp : ζ ^ p = 1)
+    (hζ : v.intValuation (ζ - 1) = WithZero.exp (-1)) {a b : ℕ} (ha : a < Fintype.card F - 1)
+    (hb : b < Fintype.card F - 1) (hab : ¬Fintype.card F - 1 ∣ a + b) :
+    v.intValuation (jacobiSum (ω⁻¹ ^ a) (ω⁻¹ ^ b)) =
+      WithZero.exp ((Nat.digits p ((a + b) % (Fintype.card F - 1))).sum -
+        (Nat.digits p a).sum - (Nat.digits p b).sum : ℤ) := by
+  classical
+  have := v.isMaximal
+  have hprim := IsPrimitiveRoot.of_pow_eq_one_of_valuation_sub_one_ne_zero _ hζp
+    (hζ ▸ WithZero.exp_ne_zero)
+  -- `p ∈ v` because `v(p) < 1`, so `F`, which embeds in `R ⧸ v`, has characteristic `p`.
+  have hp : (p : R) ∈ v.asIdeal := by
+    rw [← v.intValuation_lt_one_iff_mem, Valuation.map_natCast_eq_exp_of_pow_eq_one _ hζp hζ,
+      WithZero.exp_lt_one_iff]
+    have := (Fact.out : p.Prime).one_lt
+    omega
+  have : CharP F p := (CharP.charP_iff_prime_eq_zero Fact.out).2 <| f.injective <| by
+    rw [map_natCast, map_zero, ← map_natCast (Ideal.Quotient.mk v.asIdeal),
+      Ideal.Quotient.eq_zero_iff_mem.2 hp]
+  -- The trace `F → ZMod p` gives the additive character `ψ(x) = ζ ^ Tr(x)` and the Gauss sums
+  -- of the three characters.
+  let := ZMod.algebra F p
+  have hψ := AddChar.traceChar_apply (A := F) hprim
+  have hq : 0 < Fintype.card F - 1 := by
+    have := Fintype.one_lt_card (α := F)
+    omega
+  have hc := Nat.mod_lt (a + b) hq
+  have hc0 : 0 < (a + b) % (Fintype.card F - 1) :=
+    Nat.pos_of_ne_zero fun h ↦ hab (Nat.dvd_of_mod_eq_zero h)
+  -- `ω⁻ᵃ ω⁻ᵇ = ω⁻ᶜ`, since `ω ^ (q - 1) = 1`.
+  have hmul : ω⁻¹ ^ a * ω⁻¹ ^ b = ω⁻¹ ^ ((a + b) % (Fintype.card F - 1)) := by
+    have h1 : ω⁻¹ ^ (Fintype.card F - 1) = 1 := by
+      rw [← Fintype.card_units]
+      exact MulChar.pow_card_eq_one _
+    rw [← pow_add, pow_eq_pow_mod (a + b) h1]
+  -- Apply `v` to `g(ω⁻ᶜ) J(ω⁻ᵃ, ω⁻ᵇ) = g(ω⁻ᵃ) g(ω⁻ᵇ)` and cancel `v(g(ω⁻ᶜ)) ≠ 0`.
+  have hrel := congrArg v.intValuation
+    (jacobiSum_mul_nontrivial (by
+      rw [hmul, inv_pow, inv_ne_one]
+      exact MulChar.pow_ne_one_of_map_apply_eq (fun u ↦ hω u) hc0.ne' hc)
+      (AddChar.traceChar F hprim))
+  rw [map_mul, map_mul, hmul, intValuation_gaussSum_inv_pow hω hψ hζ hc,
+    intValuation_gaussSum_inv_pow hω hψ hζ ha, intValuation_gaussSum_inv_pow hω hψ hζ hb] at hrel
+  refine mul_left_cancel₀ WithZero.exp_ne_zero (hrel.trans ?_)
+  rw [← WithZero.exp_add, ← WithZero.exp_add]
+  congr 1
+  ring
+
+open IsDedekindDomain in
+/-- **The Jacobi sum valuation normalised at `p`.** Under the hypotheses of
+`intValuation_jacobiSum_inv_pow` (`ω` lifts `f : F →+* R ⧸ v.asIdeal`, `ζ ^ p = 1`,
+`v(ζ - 1) = exp(-1)`, `a, b < q - 1` and `q - 1 ∤ a + b`, with `q = #F`),
+`v(J(ω⁻ᵃ, ω⁻ᵇ)) ^ (p - 1) v(p) ^ s(c) = v(p) ^ (s(a) + s(b))`:
+for the valuation normalised by `v(p) = 1`, the Jacobi sum has valuation
+`(s(a) + s(b) - s(c)) / (p - 1)`. -/
+theorem intValuation_jacobiSum_inv_pow_pow_sub_one {p : ℕ} [Fact p.Prime] {F : Type*} [Field F]
+    [Fintype F] {R : Type*} [CommRing R] [IsDedekindDomain R] {v : HeightOneSpectrum R}
+    {f : F →+* R ⧸ v.asIdeal} {ω : MulChar F R} {ζ : R}
+    (hω : ∀ x, Ideal.Quotient.mk v.asIdeal (ω x) = f x) (hζp : ζ ^ p = 1)
+    (hζ : v.intValuation (ζ - 1) = WithZero.exp (-1)) {a b : ℕ} (ha : a < Fintype.card F - 1)
+    (hb : b < Fintype.card F - 1) (hab : ¬Fintype.card F - 1 ∣ a + b) :
+    v.intValuation (jacobiSum (ω⁻¹ ^ a) (ω⁻¹ ^ b)) ^ (p - 1) *
+        v.intValuation (p : R) ^ (Nat.digits p ((a + b) % (Fintype.card F - 1))).sum =
+      v.intValuation (p : R) ^ ((Nat.digits p a).sum + (Nat.digits p b).sum) := by
+  rw [intValuation_jacobiSum_inv_pow hω hζp hζ ha hb hab,
+    Valuation.map_natCast_eq_exp_of_pow_eq_one _ hζp hζ]
+  simp only [← WithZero.exp_nsmul, ← WithZero.exp_add, nsmul_eq_mul]
+  congr 1
   push_cast
-  ring_nf
+  ring
 
 end TauCeti

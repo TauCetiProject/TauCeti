@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.TotalComplex
+public import TauCeti.Algebra.Homology.TotalComplex.Basic
 public import TauCeti.AlgebraicTopology.Singular.Cech.SmallChains
 public import TauCeti.AlgebraicTopology.Singular.Subdivision.Small.Equiv
 
@@ -79,6 +79,16 @@ def openCoverSingularTotalAugmentation :
   (openCoverSingularBicomplex U R).totalAugmentation
     ((openCoverSingularAugmentation U R).f 0 ≫ (HomologicalComplex.singleObjXSelf _ 0 _).hom)
     (HomologicalComplex₂.d_comp_f_zero_singleObjXSelf_hom _ (openCoverSingularAugmentation U R))
+
+/-- The total singular augmentation is induced by the degree-zero column of the
+bicomplex augmentation. -/
+theorem openCoverSingularTotalAugmentation_def :
+    openCoverSingularTotalAugmentation U R =
+      (openCoverSingularBicomplex U R).totalAugmentation
+        ((openCoverSingularAugmentation U R).f 0 ≫ (HomologicalComplex.singleObjXSelf _ 0 _).hom)
+        (HomologicalComplex₂.d_comp_f_zero_singleObjXSelf_hom _ (openCoverSingularAugmentation U R))
+      := by
+  rw [openCoverSingularTotalAugmentation]
 
 /-- On the summand of Čech degree zero, the augmentation of the total complex is the map of
 singular chains induced by the projection of the disjoint union of the family onto the ambient

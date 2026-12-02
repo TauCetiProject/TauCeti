@@ -10,7 +10,8 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Integrable
 
 import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.LinearAlgebra.Dual.Lemmas
-import TauCeti.Geometry.Symplectic.Manifold.Opens
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
+import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 
 /-!
 # Planar central forces are completely integrable
@@ -28,8 +29,11 @@ radial momentum vanishes, `⟪q, p⟫ = 0`, and `U'(‖q‖) = L² / (m ‖q‖�
 and `U_ℓ'(‖q‖) = 0` for `ℓ = L(q, p)`: the points of the circular orbits. At such a point the
 Hamiltonian vector field of `H` is `L / (m ‖q‖²)` times that of `L`
 (`TauCeti.stdSymplecticForm_hamiltonianVectorField_centralForceHamiltonian_eq_smul`), so circular
-orbits are relative equilibria of the rotational symmetry. The critical values of `F` are the pairs
-`(U_ℓ(r), ℓ)` with `r > 0` a critical point of `U_ℓ`
+orbits are relative equilibria of the rotational symmetry; equivalently `dH = (L / (m ‖q‖²)) dL`
+there (`TauCeti.fderiv_centralForceHamiltonian_eq_smul`), so the differential of `F` has rank one,
+with image the line spanned by `(L / (m ‖q‖²), 1)`
+(`TauCeti.range_fderiv_centralForceEnergyMomentum`). The critical values of `F` are the
+pairs `(U_ℓ(r), ℓ)` with `r > 0` a critical point of `U_ℓ`
 (`TauCeti.image_centralForceEnergyMomentum_setOf_not_isRegularPoint`).
 
 On the punctured phase space `{(q, p) | q ≠ 0}` (`TauCeti.puncturedPhaseSpace`), the cotangent
@@ -44,8 +48,19 @@ completely integrable system there (`TauCeti.isIntegrableSystem_centralForceEner
   `(q, p)` with `q ≠ 0` unless `⟪q, p⟫ = 0` and `U'(‖q‖) = L² / (m ‖q‖³)`.
 * `TauCeti.stdSymplecticForm_hamiltonianVectorField_centralForceHamiltonian_eq_smul`: on circular
   orbits `X_H = (L / (m ‖q‖²)) X_L`.
+* `TauCeti.fderiv_centralForceHamiltonian_eq_smul`: on circular orbits `dH = (L / (m ‖q‖²)) dL`.
+* `TauCeti.range_fderiv_centralForceEnergyMomentum`: at the critical points off the collision set
+  the differential of `(H, L)` has image the line spanned by `(L / (m ‖q‖²), 1)`.
 * `TauCeti.image_centralForceEnergyMomentum_setOf_not_isRegularPoint`: the critical values.
 * `TauCeti.puncturedPhaseSpace`: the open set `{(q, p) | q ≠ 0}`.
+* `TauCeti.contMDiff_centralForceHamiltonian_comp_subtypeVal`: a central-force Hamiltonian is as
+  smooth on the punctured phase space as its potential is on `r > 0`.
+* `TauCeti.coe_smul_puncturedPhaseSpace`: a group acting linearly on `V` acts on the punctured
+  phase space by acting on positions and momenta alike, smoothly if it acts smoothly on `V`.
+* `TauCeti.stdSymplecticForm_poissonBracket_comp_centralForceEnergyMomentum`: the functions
+  `ℓ ∘ (H, L)` pairwise Poisson-commute.
+* `TauCeti.poissonBracket_centralForceEnergyMomentum_comp_subtypeVal`: `H` and `L` Poisson-commute
+  on every open set avoiding the collision set.
 * `TauCeti.isIntegrableSystem_centralForceEnergyMomentum`: `(H, L)` is a completely integrable
   system on the punctured phase space.
 
@@ -77,6 +92,62 @@ def puncturedPhaseSpace : TopologicalSpace.Opens (V × V) :=
 theorem mem_puncturedPhaseSpace {x : V × V} : x ∈ puncturedPhaseSpace V ↔ x.1 ≠ 0 :=
   Iff.rfl
 
+/-! ### Linear group actions on the punctured phase space -/
+
+section PuncturedPhaseSpace
+
+variable {G : Type*} [Group G] [DistribMulAction G V]
+
+/-- A group acting linearly on `V` acts on the punctured phase space `{(q, p) | q ≠ 0}` by acting
+on positions and momenta alike: for instance, a rotation keeps the particle away from the centre
+of force. -/
+instance : MulAction G (puncturedPhaseSpace V) where
+  smul g x := ⟨g • (x : V × V), mem_puncturedPhaseSpace.2 <| by
+    simpa [smul_ne_zero_iff_ne] using mem_puncturedPhaseSpace.1 x.property⟩
+  one_smul x := Subtype.ext (one_smul G (x : V × V))
+  mul_smul g h x := Subtype.ext (mul_smul g h (x : V × V))
+
+@[simp]
+theorem coe_smul_puncturedPhaseSpace (g : G) (x : puncturedPhaseSpace V) :
+    ((g • x : puncturedPhaseSpace V) : V × V) = g • (x : V × V) :=
+  (rfl)
+
+/-- A group acting continuously and linearly on `V` acts continuously on the punctured phase
+space. -/
+instance [TopologicalSpace G] [ContinuousSMul G V] : ContinuousSMul G (puncturedPhaseSpace V) :=
+  ⟨(continuous_fst.smul (continuous_subtypeVal.comp continuous_snd)).subtype_mk _⟩
+
+variable [NormedSpace ℝ V] {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace G] [ChartedSpace H G]
+  {n : ℕ∞ω}
+
+/-- A group acting smoothly and linearly on `V` acts smoothly on the punctured phase space. -/
+instance [ContMDiffSMul I 𝓘(ℝ, V) n G V] :
+    ContMDiffSMul I 𝓘(ℝ, V × V) n G (puncturedPhaseSpace V) where
+  contMDiff_smul := by
+    have hx : ContMDiff (I.prod 𝓘(ℝ, V × V)) 𝓘(ℝ, V × V) n
+        fun p : G × puncturedPhaseSpace V ↦ (p.2 : V × V) :=
+      contMDiff_subtypeVal.comp contMDiff_snd
+    have hsmul := contMDiff_smul (I := I) (I' := 𝓘(ℝ, V)) (n := n) (G := G) (M := V)
+    have hfst : ContMDiff 𝓘(ℝ, V × V) 𝓘(ℝ, V) n Prod.fst := contDiff_fst.contMDiff
+    have hsnd : ContMDiff 𝓘(ℝ, V × V) 𝓘(ℝ, V) n Prod.snd := contDiff_snd.contMDiff
+    exact (ContMDiff.subtypeVal_comp_iff (puncturedPhaseSpace V) _).1 <|
+      (hsmul.comp (contMDiff_fst.prodMk (hfst.comp hx))).prodMk_space
+        (hsmul.comp (contMDiff_fst.prodMk (hsnd.comp hx)))
+
+/-- Each element of a group acting smoothly and linearly on `V` acts smoothly on the punctured
+phase space. -/
+instance [ContMDiffConstSMul 𝓘(ℝ, V) n G V] :
+    ContMDiffConstSMul 𝓘(ℝ, V × V) n G (puncturedPhaseSpace V) := by
+  refine ⟨fun g ↦ (ContMDiff.subtypeVal_comp_iff (puncturedPhaseSpace V) _).1 ?_⟩
+  have hsmul := ContMDiffConstSMul.contMDiff_const_smul (I := 𝓘(ℝ, V)) (n := n) (M := V) g
+  have hfst : ContMDiff 𝓘(ℝ, V × V) 𝓘(ℝ, V) n Prod.fst := contDiff_fst.contMDiff
+  have hsnd : ContMDiff 𝓘(ℝ, V × V) 𝓘(ℝ, V) n Prod.snd := contDiff_snd.contMDiff
+  exact (hsmul.comp (hfst.comp contMDiff_subtypeVal)).prodMk_space
+    (hsmul.comp (hsnd.comp contMDiff_subtypeVal))
+
+end PuncturedPhaseSpace
+
 variable [InnerProductSpace ℝ V] (b : OrthonormalBasis (Fin 2) ℝ V)
 
 
@@ -95,6 +166,14 @@ theorem centralForceEnergyMomentum_zero (m : ℝ) (U : ℝ → ℝ) (x : V × V)
 theorem centralForceEnergyMomentum_one (m : ℝ) (U : ℝ → ℝ) (x : V × V) :
     centralForceEnergyMomentum b m U x 1 = angularMomentum (b 0) (b 1) x :=
   (rfl)
+
+/-- Two states have the same image under the energy–momentum map exactly when they have the same
+energy and the same angular momentum. -/
+theorem centralForceEnergyMomentum_eq_iff {m : ℝ} {U : ℝ → ℝ} {x y : V × V} :
+    centralForceEnergyMomentum b m U x = centralForceEnergyMomentum b m U y ↔
+      centralForceHamiltonian m U x = centralForceHamiltonian m U y ∧
+        angularMomentum (b 0) (b 1) x = angularMomentum (b 0) (b 1) y := by
+  simp [funext_iff, Fin.forall_fin_two]
 
 /-- Away from the collision set, the derivative of the energy–momentum map has the two rows
 `dH = ((U'(‖q‖) / ‖q‖) q, p / m)` and `dL = (⟪p, b₁⟫ b₀ - ⟪p, b₀⟫ b₁, ⟪q, b₀⟫ b₁ - ⟪q, b₁⟫ b₀)`,
@@ -126,12 +205,9 @@ private theorem smul_eq_smul_of_circular {m U' : ℝ} {q p : V} (hq : q ≠ 0)
         (⟪q, b 0⟫_ℝ • b 1 - ⟪q, b 1⟫_ℝ • b 0) := by
   have hb : ∀ i j, ⟪b i, b j⟫_ℝ = if i = j then 1 else 0 := orthonormal_iff_ite.1 b.orthonormal
   have hr : ‖q‖ ≠ 0 := norm_ne_zero_iff.2 hq
-  have hc (q p : V) : ⟪q, p⟫_ℝ = ⟪q, b 0⟫_ℝ * ⟪p, b 0⟫_ℝ + ⟪q, b 1⟫_ℝ * ⟪p, b 1⟫_ℝ := by
-    rw [← b.sum_inner_mul_inner q p, Fin.sum_univ_two, real_inner_comm (b 0) p,
-      real_inner_comm (b 1) p]
-  have hqq := hc q q
+  have hqq := b.real_inner_fin_two q q
   rw [real_inner_self_eq_norm_sq] at hqq
-  have hqp := (hc q p).symm.trans h0
+  have hqp := (b.real_inner_fin_two q p).symm.trans h0
   set L := angularMomentum (b 0) (b 1) (q, p) with hL
   rw [angularMomentum_apply] at hL
   -- In the plane, `p ⊥ q` forces `‖q‖² p = L (-q₁, q₀)`.
@@ -146,6 +222,62 @@ private theorem smul_eq_smul_of_circular {m U' : ℝ} {q p : V} (hq : q ≠ 0)
   · linear_combination L * m⁻¹ * hp₀
   · linear_combination m⁻¹ * hp₀
   · linear_combination m⁻¹ * hp₁
+
+/-- The reverse direction of `isRegularPoint_centralForceEnergyMomentum_iff`: off the collision set,
+a vanishing combination `s dH + t dL` forces `s = t = 0` unless `⟪q, p⟫ = 0` and
+`U' = L² / (m ‖q‖³)`. -/
+private theorem eq_zero_of_smul_add_smul_eq_zero {m U' : ℝ} (hm : m ≠ 0) {q p : V} (hq : q ≠ 0)
+    (hnc : ¬(⟪q, p⟫_ℝ = 0 ∧ U' = angularMomentum (b 0) (b 1) (q, p) ^ 2 / (m * ‖q‖ ^ 3)))
+    {s t : ℝ}
+    (hst : s • ⇑((innerSL ℝ ((U' / ‖q‖) • q)).coprod (innerSL ℝ (m⁻¹ • p))) +
+      t • ⇑((innerSL ℝ (⟪p, b 1⟫_ℝ • b 0 - ⟪p, b 0⟫_ℝ • b 1)).coprod
+        (innerSL ℝ (⟪q, b 0⟫_ℝ • b 1 - ⟪q, b 1⟫_ℝ • b 0))) = 0) :
+    s = 0 ∧ t = 0 := by
+  have hb : ∀ i j, ⟪b i, b j⟫_ℝ = if i = j then 1 else 0 :=
+    orthonormal_iff_ite.1 b.orthonormal
+  have hr : ‖q‖ ≠ 0 := norm_ne_zero_iff.2 hq
+  have hqp := b.real_inner_fin_two q p
+  have hqq := b.real_inner_fin_two q q
+  rw [real_inner_self_eq_norm_sq] at hqq
+  set L := angularMomentum (b 0) (b 1) (q, p) with hL
+  rw [angularMomentum_apply] at hL
+  set q₀ := ⟪q, b 0⟫_ℝ with hq₀
+  set q₁ := ⟪q, b 1⟫_ℝ with hq₁
+  set p₀ := ⟪p, b 0⟫_ℝ with hp₀
+  set p₁ := ⟪p, b 1⟫_ℝ with hp₁
+  set r := ‖q‖
+  have e (v w : V) := congrFun hst (v, w)
+  have e₁ := e (b 0) 0
+  have e₂ := e (b 1) 0
+  have e₃ := e 0 (b 0)
+  have e₄ := e 0 (b 1)
+  simp [hb, ← hq₀, ← hq₁, ← hp₀, ← hp₁] at e₁ e₂ e₃ e₄
+  field_simp at e₁ e₂ e₃ e₄
+  rcases eq_or_ne s 0 with rfl | hs
+  · -- With `s = 0`, the last two equations say `t q = 0`.
+    have h : t ^ 2 * r ^ 2 * m = 0 := by
+      rw [hqq]
+      linear_combination (t * q₀) * e₄ - (t * q₁) * e₃
+    exact ⟨rfl, pow_eq_zero_iff two_ne_zero |>.1 <| (mul_eq_zero.1 <|
+      (mul_eq_zero.1 h).resolve_right hm).resolve_right (pow_ne_zero 2 hr)⟩
+  · -- With `s ≠ 0`, the momentum is perpendicular to `q` and `s r U' = -t L`,
+    -- `s L = -m t r²`, which together say `U'(r) = L² / (m r³)`.
+    refine (hnc ⟨?_, ?_⟩).elim
+    · have h : s * ⟪q, p⟫_ℝ = 0 := by
+        rw [hqp]
+        linear_combination q₀ * e₃ + q₁ * e₄
+      exact (mul_eq_zero.1 h).resolve_left hs
+    · have hA : s * r * U' + t * L = 0 := by
+        refine (mul_eq_zero.1 (?_ : r * (s * r * U' + t * L) = 0)).resolve_left hr
+        rw [hL]
+        linear_combination q₀ * e₁ + q₁ * e₂ + s * U' * hqq
+      have hB : s * L + m * t * r ^ 2 = 0 := by
+        rw [hL]
+        linear_combination q₀ * e₄ - q₁ * e₃ + m * t * hqq
+      rw [eq_div_iff (mul_ne_zero hm (pow_ne_zero 3 hr))]
+      have h : s ^ 2 * (U' * (m * r ^ 3) - L ^ 2) = 0 := by
+        linear_combination m * r ^ 2 * s * hA - s * L * hB
+      exact sub_eq_zero.1 ((mul_eq_zero.1 h).resolve_left (pow_ne_zero 2 hs))
 
 /-- **The critical points of a planar central force.** At a point `(q, p)` off the collision set
 `q = 0`, the differentials of the energy `H` and of the angular momentum `L` are linearly dependent
@@ -179,55 +311,7 @@ theorem isRegularPoint_centralForceEnergyMomentum_iff {m : ℝ} (hm : m ≠ 0) {
       simp
       ring
     exact one_ne_zero h1
-  · -- Evaluate a vanishing combination `s dH + t dL` on the four basis vectors.
-    have hb : ∀ i j, ⟪b i, b j⟫_ℝ = if i = j then 1 else 0 :=
-      orthonormal_iff_ite.1 b.orthonormal
-    have hr : ‖q‖ ≠ 0 := norm_ne_zero_iff.2 hq
-    have hc (q p : V) : ⟪q, p⟫_ℝ = ⟪q, b 0⟫_ℝ * ⟪p, b 0⟫_ℝ + ⟪q, b 1⟫_ℝ * ⟪p, b 1⟫_ℝ := by
-      rw [← b.sum_inner_mul_inner q p, Fin.sum_univ_two, real_inner_comm (b 0) p,
-        real_inner_comm (b 1) p]
-    have hqp := hc q p
-    have hqq := hc q q
-    rw [real_inner_self_eq_norm_sq] at hqq
-    set L := angularMomentum (b 0) (b 1) (q, p) with hL
-    rw [angularMomentum_apply] at hL
-    set q₀ := ⟪q, b 0⟫_ℝ with hq₀
-    set q₁ := ⟪q, b 1⟫_ℝ with hq₁
-    set p₀ := ⟪p, b 0⟫_ℝ with hp₀
-    set p₁ := ⟪p, b 1⟫_ℝ with hp₁
-    set r := ‖q‖
-    have e (v w : V) := congrFun hst (v, w)
-    have e₁ := e (b 0) 0
-    have e₂ := e (b 1) 0
-    have e₃ := e 0 (b 0)
-    have e₄ := e 0 (b 1)
-    simp [hb, ← hq₀, ← hq₁, ← hp₀, ← hp₁] at e₁ e₂ e₃ e₄
-    field_simp at e₁ e₂ e₃ e₄
-    rcases eq_or_ne s 0 with rfl | hs
-    · -- With `s = 0`, the last two equations say `t q = 0`.
-      have h : t ^ 2 * r ^ 2 * m = 0 := by
-        rw [hqq]
-        linear_combination (t * q₀) * e₄ - (t * q₁) * e₃
-      exact ⟨rfl, pow_eq_zero_iff two_ne_zero |>.1 <| (mul_eq_zero.1 <|
-        (mul_eq_zero.1 h).resolve_right hm).resolve_right (pow_ne_zero 2 hr)⟩
-    · -- With `s ≠ 0`, the momentum is perpendicular to `q` and `s r U' = -t L`,
-      -- `s L = -m t r²`, which together say `U'(r) = L² / (m r³)`.
-      refine (hnc ⟨?_, ?_⟩).elim
-      · have h : s * ⟪q, p⟫_ℝ = 0 := by
-          rw [hqp]
-          linear_combination q₀ * e₃ + q₁ * e₄
-        exact (mul_eq_zero.1 h).resolve_left hs
-      · have hA : s * r * U' + t * L = 0 := by
-          refine (mul_eq_zero.1 (?_ : r * (s * r * U' + t * L) = 0)).resolve_left hr
-          rw [hL]
-          linear_combination q₀ * e₁ + q₁ * e₂ + s * U' * hqq
-        have hB : s * L + m * t * r ^ 2 = 0 := by
-          rw [hL]
-          linear_combination q₀ * e₄ - q₁ * e₃ + m * t * hqq
-        rw [eq_div_iff (mul_ne_zero hm (pow_ne_zero 3 hr))]
-        have h : s ^ 2 * (U' * (m * r ^ 3) - L ^ 2) = 0 := by
-          linear_combination m * r ^ 2 * s * hA - s * L * hB
-        exact sub_eq_zero.1 ((mul_eq_zero.1 h).resolve_left (pow_ne_zero 2 hs))
+  · exact eq_zero_of_smul_add_smul_eq_zero b hm hq hnc hst
 
 /-- **Circular orbits are relative equilibria.** At a point `(q, p)` with `⟪q, p⟫ = 0` and
 `U'(‖q‖) = L² / (m ‖q‖³)`, the Hamiltonian vector field of the energy is the Hamiltonian vector
@@ -247,6 +331,73 @@ theorem stdSymplecticForm_hamiltonianVectorField_centralForceHamiltonian_eq_smul
     stdSymplecticForm_hamiltonianVectorField_angularMomentum]
   dsimp only
   rw [hvq, hvp, Prod.smul_mk, ← smul_neg, neg_sub]
+
+/-- **On circular orbits the energy is critical along the rotation.** At a point `(q, p)` with
+`⟪q, p⟫ = 0` and `U'(‖q‖) = L² / (m ‖q‖³)`, the differential of the energy is the angular velocity
+`Ω = L / (m ‖q‖²)` times the differential of the angular momentum, `dH = Ω dL`. -/
+theorem fderiv_centralForceHamiltonian_eq_smul [FiniteDimensional ℝ V] {m : ℝ} {U : ℝ → ℝ}
+    {U' : ℝ} {x : V × V} (hU : HasDerivAt U U' ‖x.1‖) (hq : x.1 ≠ 0) (h0 : ⟪x.1, x.2⟫_ℝ = 0)
+    (hU' : U' = angularMomentum (b 0) (b 1) x ^ 2 / (m * ‖x.1‖ ^ 3)) :
+    fderiv ℝ (centralForceHamiltonian m U) x =
+      (angularMomentum (b 0) (b 1) x / (m * ‖x.1‖ ^ 2)) •
+        fderiv ℝ (angularMomentum (b 0) (b 1)) x := by
+  refine ContinuousLinearMap.ext fun v ↦ ?_
+  rw [smul_apply, ← SymplecticForm.apply_hamiltonianVectorField (stdSymplecticForm (V := V)),
+    ← SymplecticForm.apply_hamiltonianVectorField (stdSymplecticForm (V := V)),
+    stdSymplecticForm_hamiltonianVectorField_centralForceHamiltonian_eq_smul b hU hq h0 hU']
+  simp
+
+/-- Away from the collision set, the differential of the energy–momentum map has the components
+`dH` and `dL`. -/
+theorem fderiv_centralForceEnergyMomentum_apply {m : ℝ} {U : ℝ → ℝ} {U' : ℝ} {x : V × V}
+    (hU : HasDerivAt U U' ‖x.1‖) (hq : x.1 ≠ 0) (v : V × V) :
+    fderiv ℝ (centralForceEnergyMomentum b m U) x v =
+      ![fderiv ℝ (centralForceHamiltonian m U) x v,
+        fderiv ℝ (angularMomentum (b 0) (b 1)) x v] := by
+  rw [(hasFDerivAt_centralForceEnergyMomentum b hU hq).fderiv,
+    (hasFDerivAt_centralForceHamiltonian hU hq).fderiv, (hasFDerivAt_angularMomentum _ _ x).fderiv]
+  ext i
+  fin_cases i <;> simp
+
+/-- On a circular orbit, the differential of the energy–momentum map sends `v` to
+`dL(v) (Ω, 1)`, for the angular velocity `Ω = L / (m ‖q‖²)`. -/
+theorem fderiv_centralForceEnergyMomentum_apply_eq_smul [FiniteDimensional ℝ V] {m : ℝ}
+    {U : ℝ → ℝ} {U' : ℝ} {x : V × V} (hU : HasDerivAt U U' ‖x.1‖) (hq : x.1 ≠ 0)
+    (h0 : ⟪x.1, x.2⟫_ℝ = 0) (hU' : U' = angularMomentum (b 0) (b 1) x ^ 2 / (m * ‖x.1‖ ^ 3))
+    (v : V × V) :
+    fderiv ℝ (centralForceEnergyMomentum b m U) x v = fderiv ℝ (angularMomentum (b 0) (b 1)) x v •
+      ![angularMomentum (b 0) (b 1) x / (m * ‖x.1‖ ^ 2), 1] := by
+  rw [fderiv_centralForceEnergyMomentum_apply b hU hq,
+    fderiv_centralForceHamiltonian_eq_smul b hU hq h0 hU']
+  ext i
+  fin_cases i <;> simp [mul_comm]
+
+/-- The angular momentum changes at the rate `‖q‖²` when the momentum moves along the rotated
+position `⟪q, b₀⟫ b₁ - ⟪q, b₁⟫ b₀`. -/
+private theorem fderiv_angularMomentum_apply_rotation (x : V × V) :
+    fderiv ℝ (angularMomentum (b 0) (b 1)) x
+        (0, ⟪x.1, b 0⟫_ℝ • b 1 - ⟪x.1, b 1⟫_ℝ • b 0) = ‖x.1‖ ^ 2 := by
+  have hb : ∀ i j, ⟪b i, b j⟫_ℝ = if i = j then 1 else 0 := orthonormal_iff_ite.1 b.orthonormal
+  rw [← real_inner_self_eq_norm_sq, b.real_inner_fin_two x.1 x.1]
+  simp [fderiv_angularMomentum_apply, angularMomentum_apply, inner_sub_right, inner_smul_right, hb,
+    real_inner_comm]
+
+/-- **The image of the differential on a circular orbit.** At a point `(q, p)` with
+`⟪q, p⟫ = 0` and `U'(‖q‖) = L² / (m ‖q‖³)`, the differential of the energy–momentum map has image
+the line spanned by `(Ω, 1)`, for the angular velocity `Ω = L / (m ‖q‖²)`. -/
+theorem range_fderiv_centralForceEnergyMomentum [FiniteDimensional ℝ V] {m : ℝ} {U : ℝ → ℝ}
+    {U' : ℝ} {x : V × V} (hU : HasDerivAt U U' ‖x.1‖) (hq : x.1 ≠ 0) (h0 : ⟪x.1, x.2⟫_ℝ = 0)
+    (hU' : U' = angularMomentum (b 0) (b 1) x ^ 2 / (m * ‖x.1‖ ^ 3)) :
+    (fderiv ℝ (centralForceEnergyMomentum b m U) x).range =
+      Submodule.span ℝ {![angularMomentum (b 0) (b 1) x / (m * ‖x.1‖ ^ 2), 1]} := by
+  have hT := fderiv_centralForceEnergyMomentum_apply_eq_smul b hU hq h0 hU'
+  refine le_antisymm ?_ ?_
+  · rintro _ ⟨v, rfl⟩
+    exact Submodule.mem_span_singleton.2 ⟨_, (hT v).symm⟩
+  · rw [Submodule.span_le, Set.singleton_subset_iff]
+    refine ⟨(‖x.1‖ ^ 2)⁻¹ • (0, ⟪x.1, b 0⟫_ℝ • b 1 - ⟪x.1, b 1⟫_ℝ • b 0), ?_⟩
+    rw [ContinuousLinearMap.coe_coe, hT, map_smul, fderiv_angularMomentum_apply_rotation,
+      smul_eq_mul, inv_mul_cancel₀ (pow_ne_zero 2 (norm_ne_zero_iff.2 hq)), one_smul]
 
 /-- **The critical values of a planar central force.** The images under the energy–momentum map
 of the critical points off the collision set are the pairs `(U_ℓ(r), ℓ)` of an effective energy
@@ -304,19 +455,24 @@ theorem contDiffAt_centralForceEnergyMomentum {m : ℝ} {U : ℝ → ℝ} {n : W
     ContDiffAt ℝ n (centralForceEnergyMomentum b m U) x := by
   refine contDiffAt_pi.2 fun i ↦ ?_
   fin_cases i
-  · have hn : ContDiffAt ℝ n (fun y : V × V ↦ U ‖y.1‖) x :=
-      hU.comp x ((contDiffAt_norm ℝ hq).comp x contDiffAt_fst)
-    have h : (fun y : V × V ↦ centralForceEnergyMomentum b m U y 0) =
-        fun y ↦ ‖y.2‖ ^ 2 / (2 * m) + U ‖y.1‖ :=
-      funext fun y ↦ centralForceHamiltonian_apply m U y.1 y.2
-    rw [Fin.zero_eta, h]
-    exact ((contDiff_norm_sq ℝ).comp contDiff_snd).contDiffAt.div_const _ |>.add hn
+  · simp only [Fin.zero_eta, centralForceEnergyMomentum_zero]
+    exact contDiffAt_centralForceHamiltonian hU hq
   · have h : (fun y : V × V ↦ centralForceEnergyMomentum b m U y 1) =
         fun y ↦ ⟪y.1, b 0⟫_ℝ * ⟪y.2, b 1⟫_ℝ - ⟪y.1, b 1⟫_ℝ * ⟪y.2, b 0⟫_ℝ :=
       funext fun y ↦ angularMomentum_apply (b 0) (b 1) y.1 y.2
     rw [Fin.mk_one, h]
     exact (((contDiff_fst.inner ℝ contDiff_const).mul (contDiff_snd.inner ℝ contDiff_const)).sub
       ((contDiff_fst.inner ℝ contDiff_const).mul (contDiff_snd.inner ℝ contDiff_const))).contDiffAt
+
+/-- A central-force Hamiltonian `‖p‖² / (2m) + U(‖q‖)` is `C^n` on the punctured phase space when
+the potential `U` is `C^n` on `r > 0`. -/
+theorem contMDiff_centralForceHamiltonian_comp_subtypeVal {m : ℝ} {U : ℝ → ℝ} {n : WithTop ℕ∞}
+    (hU : ∀ r, 0 < r → ContDiffAt ℝ n U r) :
+    ContMDiff 𝓘(ℝ, V × V) 𝓘(ℝ) n
+      (centralForceHamiltonian m U ∘ (Subtype.val : puncturedPhaseSpace V → V × V)) := fun x ↦
+  have hq := mem_puncturedPhaseSpace.1 x.property
+  (contDiffAt_centralForceHamiltonian (hU _ (norm_pos_iff.2 hq)) hq).contMDiffAt.comp x
+    (contMDiff_subtypeVal x)
 
 /-- The points of the punctured phase space with nonzero radial momentum, `⟪q, p⟫ ≠ 0`, are
 dense. -/
@@ -336,6 +492,52 @@ theorem dense_setOf_inner_ne_zero :
   filter_upwards [self_mem_nhdsWithin] with ε hε
   simpa [g, inner_add_right, inner_smul_right, h, hq'] using hε
 
+/-- The function `ℓ ∘ (H, L)` is the combination `ℓ(e₀) H + ℓ(e₁) L`. -/
+theorem comp_centralForceEnergyMomentum (m : ℝ) (U : ℝ → ℝ) (ℓ : (Fin 2 → ℝ) →L[ℝ] ℝ) :
+    ℓ ∘ centralForceEnergyMomentum b m U = fun y ↦ ℓ (Pi.single 0 1) *
+      centralForceHamiltonian m U y + ℓ (Pi.single 1 1) * angularMomentum (b 0) (b 1) y := by
+  funext y
+  have hv : centralForceEnergyMomentum b m U y = centralForceHamiltonian m U y • Pi.single 0 1 +
+      angularMomentum (b 0) (b 1) y • Pi.single 1 1 := by
+    ext i
+    fin_cases i <;> simp
+  simp [hv, mul_comm]
+
+/-- **The energy–momentum map is involutive.** For any two linear functionals `ℓ, ℓ'` on `ℝ²`,
+the functions `ℓ ∘ (H, L)` and `ℓ' ∘ (H, L)` Poisson-commute at every point, since `{H, L} = 0`. -/
+theorem stdSymplecticForm_poissonBracket_comp_centralForceEnergyMomentum
+    [FiniteDimensional ℝ V] (m : ℝ) (U : ℝ → ℝ) (ℓ ℓ' : (Fin 2 → ℝ) →L[ℝ] ℝ) (x : V × V) :
+    (stdSymplecticForm (V := V)).poissonBracket (ℓ ∘ centralForceEnergyMomentum b m U)
+      (ℓ' ∘ centralForceEnergyMomentum b m U) x = 0 := by
+  rw [comp_centralForceEnergyMomentum, comp_centralForceEnergyMomentum,
+    SymplecticForm.poissonBracket_comb,
+    stdSymplecticForm_poissonBracket_centralForceHamiltonian_angularMomentum, mul_zero]
+
+/-- **The energy and the angular momentum Poisson-commute on open sets.** On every open set of
+`V × V`, with the restriction of the standard symplectic form, the components of the
+energy–momentum map Poisson-commute. -/
+theorem poissonBracket_centralForceEnergyMomentum_comp_subtypeVal [FiniteDimensional ℝ V]
+    {m : ℝ} {U : ℝ → ℝ} {W : TopologicalSpace.Opens (V × V)} (i j : Fin 2) (x : W) :
+    SmoothTwoForm.poissonBracket
+      (SmoothForm.mpullback (Subtype.val : W → V × V) contMDiff_subtypeVal
+        (stdSymplecticForm (V := V)).constSmooth)
+      (fun y ↦ (centralForceEnergyMomentum b m U ∘ Subtype.val) y i)
+      (fun y ↦ (centralForceEnergyMomentum b m U ∘ Subtype.val) y j) x = 0 := by
+  -- Each component of `F ∘ Subtype.val` is the corresponding component of `F` composed with
+  -- `Subtype.val`, by definition of composition.
+  have hcomp (k : Fin 2) : (fun y : W ↦ (centralForceEnergyMomentum b m U ∘ Subtype.val) y k) =
+      (fun y ↦ centralForceEnergyMomentum b m U y k) ∘ Subtype.val := rfl
+  -- The bracket is computed on `V × V`, where `{H, L} = 0`.
+  rw [hcomp, hcomp, SmoothTwoForm.poissonBracket_comp_subtype_val,
+    SymplecticForm.poissonBracket_constSmooth]
+  have h := stdSymplecticForm_poissonBracket_centralForceHamiltonian_angularMomentum (m := m)
+    (U := U) (x := (x : V × V)) (b 0) (b 1)
+  fin_cases i <;> fin_cases j
+  · exact SymplecticForm.poissonBracket_self _ _ _
+  · exact h
+  · simpa [← SymplecticForm.neg_poissonBracket _ (centralForceHamiltonian m U)] using h
+  · exact SymplecticForm.poissonBracket_self _ _ _
+
 /-- **Planar central forces are completely integrable.** On the punctured phase space
 `{(q, p) | q ≠ 0}` of the plane, with the restriction of the standard symplectic form, the energy
 `H = ‖p‖² / (2m) + U(‖q‖)` of a potential `U` smooth on `(0, ∞)` and the angular momentum
@@ -344,51 +546,21 @@ independent away from the circular orbits, a nowhere dense set. -/
 theorem isIntegrableSystem_centralForceEnergyMomentum [FiniteDimensional ℝ V] {m : ℝ}
     (hm : m ≠ 0) {U : ℝ → ℝ} (hU : ContDiffOn ℝ ∞ U (Ioi 0)) :
     SmoothTwoForm.IsIntegrableSystem
-      (SmoothForm.mpullback (Subtype.val : puncturedPhaseSpace V → V × V) contMDiff_subtype_val
+      (SmoothForm.mpullback (Subtype.val : puncturedPhaseSpace V → V × V) contMDiff_subtypeVal
         (stdSymplecticForm (V := V)).constSmooth)
       (centralForceEnergyMomentum b m U ∘ Subtype.val) := by
   have hF (x : puncturedPhaseSpace V) := contDiffAt_centralForceEnergyMomentum b (m := m)
-    (hU.contDiffAt (Ioi_mem_nhds (norm_pos_iff.2 x.2))) x.2
-  have hval (x : puncturedPhaseSpace V) :
-      IsRegularPoint 𝓘(ℝ, V × V) 𝓘(ℝ, V × V) (Subtype.val : puncturedPhaseSpace V → V × V) x := by
-    rw [isRegularPoint_iff, Manifold.mfderiv_subtype_val]
-    exact (Manifold.tangentSpaceOpenEquiv x).surjective
-  have hFd (x : puncturedPhaseSpace V) :
-      MDifferentiableAt 𝓘(ℝ, V × V) 𝓘(ℝ, Fin 2 → ℝ) (centralForceEnergyMomentum b m U) x :=
-    ((hF x).differentiableAt (by simp)).mdifferentiableAt
-  have hdiff (x : puncturedPhaseSpace V) (i : Fin 2) :
-      MDifferentiableAt 𝓘(ℝ, V × V) 𝓘(ℝ) (fun y ↦ centralForceEnergyMomentum b m U y i) x :=
-    ((contDiffAt_pi.1 (hF x) i).differentiableAt (by simp)).mdifferentiableAt
-  refine ⟨fun x ↦ (hF x).contMDiffAt.comp x (contMDiff_subtype_val x), fun i j x ↦ ?_, ?_, ?_⟩
-  · -- The bracket is computed on `V × V`, where `{H, L} = 0`.
-    have hr : 0 < ‖(x : V × V).1‖ := norm_pos_iff.2 x.2
-    have hU' : HasDerivAt U (deriv U ‖(x : V × V).1‖) ‖(x : V × V).1‖ :=
-      ((hU.differentiableOn (by simp)).differentiableAt (Ioi_mem_nhds hr)).hasDerivAt
-    -- Each component of `F ∘ Subtype.val` is the corresponding component of `F` composed with
-    -- `Subtype.val`, by definition of composition.
-    have hcomp (k : Fin 2) : (fun y : puncturedPhaseSpace V ↦
-        (centralForceEnergyMomentum b m U ∘ Subtype.val) y k) =
-          (fun y ↦ centralForceEnergyMomentum b m U y k) ∘ Subtype.val := rfl
-    rw [hcomp, hcomp,
-      ((SymplecticForm.isNondegenerate_constSmooth _).mpullback_subtype_val _).poissonBracket_comp
-        (SymplecticForm.isNondegenerate_constSmooth _) contMDiff_subtype_val rfl
-        (isRegularPoint_iff.1 (hval x)) (hdiff x i) (hdiff x j),
-      SymplecticForm.poissonBracket_constSmooth]
-    have h := stdSymplecticForm_poissonBracket_centralForceHamiltonian_angularMomentum (m := m)
-      hU' x.2 (b 0) (b 1)
-    fin_cases i <;> fin_cases j
-    · exact SymplecticForm.poissonBracket_self _ _ _
-    · exact h
-    · simpa [← SymplecticForm.neg_poissonBracket _ (centralForceHamiltonian m U)] using h
-    · exact SymplecticForm.poissonBracket_self _ _ _
+    (hU.contDiffAt (Ioi_mem_nhds (norm_pos_iff.2 x.property))) x.property
+  refine ⟨fun x ↦ (hF x).contMDiffAt.comp x (contMDiff_subtypeVal x),
+    poissonBracket_centralForceEnergyMomentum_comp_subtypeVal b, ?_, ?_⟩
   · -- Points with nonzero radial momentum are regular, and they are dense.
     refine Dense.mono (s₁ := {x : puncturedPhaseSpace V | ⟪(x : V × V).1, (x : V × V).2⟫_ℝ ≠ 0})
       (fun x hx ↦ ?_) ?_
-    · have hr : 0 < ‖(x : V × V).1‖ := norm_pos_iff.2 x.2
+    · have hr : 0 < ‖(x : V × V).1‖ := norm_pos_iff.2 x.property
       have hU' : HasDerivAt U (deriv U ‖(x : V × V).1‖) ‖(x : V × V).1‖ :=
         ((hU.differentiableOn (by simp)).differentiableAt (Ioi_mem_nhds hr)).hasDerivAt
-      refine (isRegularPoint_centralForceEnergyMomentum_iff b hm hU' x.2).2 ?_ |>.comp (hval x)
-        (hFd x) (contMDiff_subtype_val.mdifferentiableAt one_ne_zero)
+      refine (isRegularPoint_centralForceEnergyMomentum_iff b hm hU' x.property).2 ?_ |>.comp
+        (isRegularPoint_subtype_val x)
       exact fun h ↦ hx h.1
     · exact dense_setOf_inner_ne_zero
   · rw [Module.finrank_prod, Module.finrank_eq_card_basis b.toBasis]

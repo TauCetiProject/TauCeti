@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.Circle
+public import TauCeti.Analysis.Complex.Circle.Basic
 public import TauCeti.Analysis.Complex.Euclidean.Four
 public import TauCeti.Analysis.Normed.Lp.ProdLp.Sphere
 public import TauCeti.Geometry.Sphere.LinearIsometry
@@ -50,6 +50,8 @@ slopes.
   `x₀² + x₁² ≤ x₂² + x₃²`.
 * `TauCeti.unknotExteriorHomeomorph_symm_boundaryInclusion`: on the boundary torus, the
   identification of the exterior with a solid torus exchanges meridian and longitude.
+* `TauCeti.unknotExteriorHomeomorph_exteriorBoundaryInclusion`: the boundary torus of the exterior
+  of the unknot is the boundary torus of `D² × S¹` with the circle factors exchanged.
 * `TauCeti.unknotExteriorHomeomorph_symm_notMem_range`: the exterior of the unknot misses the
   unknot.
 
@@ -97,7 +99,7 @@ private abbrev solidTorusSwap : SolidTorus ≃ₜ sphere (0 : ℂ) 1 × closedBa
 
 private theorem toComplexProd_unknotSolidTorus (p : SolidTorus) :
     toComplexProd (unknotSolidTorus p) =
-      ((sphereProdSndLeHomeomorph ℂ ℂ).symm (solidTorusSwap p)).1 := by
+      ((sphereProdSndLeHomeomorph ℂ ℂ).symm (solidTorusSwap p)).val := by
   ext1
   -- Keep `complexProdToEuclideanFour` folded so that it cancels against its inverse.
   simp [unknotSolidTorus, toComplexProd, -complexProdToEuclideanFour_apply]
@@ -229,10 +231,18 @@ theorem unknotExteriorHomeomorph_exteriorBoundaryInclusion (r : Circle × Circle
   rw [unknotExteriorHomeomorph_symm_boundaryInclusion, Prod.swap_swap,
     IsSolidTorusNeighborhood.coe_exteriorBoundaryInclusion_apply]
 
+/-- The identification `TauCeti.unknotExteriorHomeomorph` of the exterior of the unknot with the
+solid torus carries the boundary torus of the exterior into `∂D² × S¹`. -/
+theorem unknotExteriorHomeomorph_exteriorBoundaryInclusion_mem_range (r : Circle × Circle) :
+    unknotExteriorHomeomorph
+        (isSolidTorusNeighborhood_unknotSolidTorus.exteriorBoundaryInclusion r) ∈
+      range SolidTorus.boundaryInclusion :=
+  ⟨r.swap, (unknotExteriorHomeomorph_exteriorBoundaryInclusion r).symm⟩
+
 /-- The exterior of the unknot misses the unknot. -/
 theorem unknotExteriorHomeomorph_symm_notMem_range (p : SolidTorus) :
     (unknotExteriorHomeomorph.symm p : sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) ∉ range unknot :=
-  fun hp ↦ (mem_knotExterior.mp (unknotExteriorHomeomorph.symm p).2)
+  fun hp ↦ (mem_knotExterior.mp (unknotExteriorHomeomorph.symm p).property)
     (isSolidTorusNeighborhood_unknotSolidTorus.range_subset_image hp)
 
 end TauCeti

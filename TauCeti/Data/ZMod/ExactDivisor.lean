@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.ZMod.Units
-public import TauCeti.Algebra.Ring.IdempotentUnits
+public import TauCeti.Algebra.Ring.Idempotent.Units
+public import TauCeti.Data.ZMod.Divisibility
 public import TauCeti.Data.Nat.ExactDivisor
 public import Mathlib.Algebra.Group.Prod
 
@@ -50,6 +51,17 @@ moves the nebentypus of a modular form of level `N`. At `Q = N` it is inversion,
   its restrictions to the two Chinese remainder factors.
 * `TauCeti.Nat.IsExactDivisor.eq_of_castHom_eq`: an element of `ZMod N` is determined by its
   residues modulo `Q` and modulo `N / Q`.
+* `TauCeti.Nat.IsExactDivisor.unitsMap_unitsEquivProd_symm_of_dvd`,
+  `TauCeti.Nat.IsExactDivisor.unitsMap_unitsEquivProd_symm_of_dvd_div`: the reductions of a
+  Chinese remainder lift modulo divisors of the two factors.
+* `TauCeti.Nat.prod_unitsEquivProd_symm_primePow`: a unit modulo `N ≠ 0` is the product of its
+  prime-power components, the units that agree with it modulo one `p ^ v_p(N)` and are `1` modulo
+  the complementary divisor.
+* `ZMod.exists_unitsMap_eq_and_eq_ordCompl_iff`: for `M ∣ N`, a unit modulo `M` and a unit
+  modulo the prime-to-`p` part of `N` lift to a common unit modulo `N` exactly when they agree
+  modulo the prime-to-`p` part of `M`.
+* `ZMod.exists_comp_unitsMap_fiber_iff`: consequently a function of units modulo `M` has the same
+  image on a prime-to-`p` fiber at level `N` as on the corresponding fiber at level `M`.
 * `TauCeti.Nat.IsExactDivisor.eq_exactDivisorIdempotent_iff`: `e_Q` is the residue that is `1`
   modulo `Q` and `0` modulo `N / Q`; it is idempotent
   (`TauCeti.Nat.IsExactDivisor.isIdempotentElem_exactDivisorIdempotent`).
@@ -148,6 +160,40 @@ theorem eq_of_castHom_eq (h : Q ∥ N) {x y : ZMod N}
       ZMod.castHom (Nat.div_dvd_of_dvd h.dvd) (ZMod (N / Q)) y) : x = y :=
   h.ringEquivProd.injective <| by rw [ringEquivProd_apply, ringEquivProd_apply, hQ, hR]
 
+/-- **Reducing a Chinese remainder lift modulo a divisor of `Q`.** For `Q ∥ N` and `d ∣ Q`, the
+unit modulo `N` with residues `a` modulo `Q` and `b` modulo `N / Q` reduces modulo `d` to the
+reduction of `a`. -/
+theorem unitsMap_unitsEquivProd_symm_of_dvd {d : ℕ} (h : Q ∥ N) (hd : d ∣ Q)
+    (a : (ZMod Q)ˣ) (b : (ZMod (N / Q))ˣ) :
+    ZMod.unitsMap (hd.trans h.dvd) (h.unitsEquivProd.symm (a, b)) = ZMod.unitsMap hd a := by
+  rw [← ZMod.unitsMap_comp hd h.dvd, MonoidHom.comp_apply, ← h.unitsEquivProd_apply_fst,
+    MulEquiv.apply_symm_apply]
+
+/-- **Reducing a Chinese remainder lift modulo a divisor of `N / Q`.** For `Q ∥ N` and
+`d ∣ N / Q`, the unit modulo `N` with residues `a` modulo `Q` and `b` modulo `N / Q` reduces modulo
+`d` to the reduction of `b`. -/
+theorem unitsMap_unitsEquivProd_symm_of_dvd_div {d : ℕ} (h : Q ∥ N) (hd : d ∣ N / Q)
+    (a : (ZMod Q)ˣ) (b : (ZMod (N / Q))ˣ) :
+    ZMod.unitsMap (hd.trans (Nat.div_dvd_of_dvd h.dvd)) (h.unitsEquivProd.symm (a, b)) =
+      ZMod.unitsMap hd b := by
+  rw [← ZMod.unitsMap_comp hd (Nat.div_dvd_of_dvd h.dvd), MonoidHom.comp_apply,
+    ← h.unitsEquivProd_apply_snd, MulEquiv.apply_symm_apply]
+
+/-- A Chinese remainder lift reduces to the lift of the reduced pair when both target factors
+divide the corresponding source factors. -/
+theorem unitsMap_unitsEquivProd_symm {M P : ℕ} (hN : Q ∥ N) (hM : P ∥ M)
+    (hPQ : P ∣ Q) (hCompl : M / P ∣ N / Q) (a : (ZMod Q)ˣ) (b : (ZMod (N / Q))ˣ) :
+    ZMod.unitsMap (show M ∣ N by
+      simpa only [Nat.mul_div_cancel' hM.dvd, Nat.mul_div_cancel' hN.dvd] using
+        Nat.mul_dvd_mul hPQ hCompl) (hN.unitsEquivProd.symm (a, b)) =
+      hM.unitsEquivProd.symm (ZMod.unitsMap hPQ a, ZMod.unitsMap hCompl b) := by
+  rw [MulEquiv.eq_symm_apply]
+  refine Prod.ext ?_ ?_
+  · simp only [unitsEquivProd_apply_fst, ← MonoidHom.comp_apply, ZMod.unitsMap_comp,
+      hN.unitsMap_unitsEquivProd_symm_of_dvd hPQ]
+  · simp only [unitsEquivProd_apply_snd, ← MonoidHom.comp_apply, ZMod.unitsMap_comp,
+      hN.unitsMap_unitsEquivProd_symm_of_dvd_div hCompl]
+
 /-- `e_Q` is `1` modulo `Q`. -/
 theorem castHom_exactDivisorIdempotent_left (h : Q ∥ N) :
     ZMod.castHom h.dvd (ZMod Q) (exactDivisorIdempotent N Q) = 1 := by
@@ -187,10 +233,10 @@ def unitsInvPart (h : Q ∥ N) : (ZMod N)ˣ ≃* (ZMod N)ˣ :=
   h.isIdempotentElem_exactDivisorIdempotent.unitsInvPart
 
 /-- The value of `unitsInvPart` at a unit `u` is `e_Q u⁻¹ + (1 - e_Q) u`. -/
-theorem coe_unitsInvPart (h : Q ∥ N) (u : (ZMod N)ˣ) :
+theorem val_unitsInvPart (h : Q ∥ N) (u : (ZMod N)ˣ) :
     (h.unitsInvPart u : ZMod N) =
       exactDivisorIdempotent N Q * ↑u⁻¹ + (1 - exactDivisorIdempotent N Q) * u :=
-  IsIdempotentElem.coe_unitsInvPart _ u
+  IsIdempotentElem.val_unitsInvPart _ u
 
 /-- **`unitsInvPart` is an involution**: it is its own inverse. -/
 @[simp]
@@ -209,7 +255,7 @@ theorem unitsMap_unitsInvPart_left (h : Q ∥ N) (u : (ZMod N)ˣ) :
     ZMod.unitsMap h.dvd (h.unitsInvPart u) = (ZMod.unitsMap h.dvd u)⁻¹ := by
   refine Units.ext ?_
   rw [← map_inv, ZMod.unitsMap_val, ZMod.unitsMap_val, ← ZMod.castHom_apply (h := h.dvd),
-    ← ZMod.castHom_apply (h := h.dvd), coe_unitsInvPart, map_add, map_mul, map_mul, map_sub,
+    ← ZMod.castHom_apply (h := h.dvd), val_unitsInvPart, map_add, map_mul, map_mul, map_sub,
     map_one, h.castHom_exactDivisorIdempotent_left, sub_self, zero_mul, add_zero, one_mul]
 
 /-- **`unitsInvPart` fixes the residue modulo `N / Q`.** -/
@@ -219,7 +265,7 @@ theorem unitsMap_unitsInvPart_right (h : Q ∥ N) (u : (ZMod N)ˣ) :
       ZMod.unitsMap (Nat.div_dvd_of_dvd h.dvd) u := by
   refine Units.ext ?_
   rw [ZMod.unitsMap_val, ZMod.unitsMap_val, ← ZMod.castHom_apply (h := Nat.div_dvd_of_dvd h.dvd),
-    ← ZMod.castHom_apply (h := Nat.div_dvd_of_dvd h.dvd), coe_unitsInvPart, map_add, map_mul,
+    ← ZMod.castHom_apply (h := Nat.div_dvd_of_dvd h.dvd), val_unitsInvPart, map_add, map_mul,
     map_mul, map_sub, map_one, h.castHom_exactDivisorIdempotent_right, sub_zero, zero_mul,
     zero_add, one_mul]
 
@@ -263,4 +309,69 @@ theorem unitsInvPart_one (h : 1 ∥ N) : h.unitsInvPart = MulEquiv.refl (ZMod N)
 
 end Nat.IsExactDivisor
 
+/-! ### Splitting a unit into its prime-power components -/
+
+/-- **A unit is the product of its prime-power components.** For `N ≠ 0` and a unit `u` modulo
+`N`, let `u_p` be the unit modulo `N` that is `u` modulo `p ^ v_p(N)` and `1` modulo the
+complementary divisor. Then `u` is the product of the `u_p` over the primes `p` dividing `N`. -/
+theorem Nat.prod_unitsEquivProd_symm_primePow {N : ℕ} (hN : N ≠ 0) (u : (ZMod N)ˣ) :
+    ∏ p ∈ N.primeFactors, (isExactDivisor_primePow (N := N) (p := p)).unitsEquivProd.symm
+      (ZMod.unitsMap (Nat.ordProj_dvd N p) u, 1) = u := by
+  -- compare both sides modulo each `q ^ v_q(N)`, where only the factor at `q` survives
+  refine (ZMod.unitsEquivPi hN).injective (funext fun q ↦ ?_)
+  have hq := q.property
+  rw [ZMod.unitsEquivPi_apply, ZMod.unitsEquivPi_apply, map_prod, Finset.prod_eq_single q.val]
+  · rw [isExactDivisor_primePow.unitsMap_unitsEquivProd_symm_of_dvd dvd_rfl, ZMod.unitsMap_self,
+      MonoidHom.id_apply]
+  · intro p hp hpq
+    exact isExactDivisor_primePow.unitsMap_unitsEquivProd_symm_of_dvd_div
+      (ordProj_dvd_ordCompl_of_ne (Nat.prime_of_mem_primeFactors hp) hpq.symm) _ _ |>.trans
+        (map_one _)
+  · exact fun h ↦ (h hq).elim
+
 end TauCeti
+
+namespace ZMod
+
+open TauCeti
+
+/-- For `M ∣ N`, a unit `u` modulo `M` and a unit `v` modulo the prime-to-`p` part of `N`
+admit a common lift to a unit modulo `N` exactly when their reductions agree on the
+prime-to-`p` part of `M`. For nonprime `p`, `ordCompl[p]` leaves the modulus unchanged. -/
+theorem exists_unitsMap_eq_and_eq_ordCompl_iff {M N : ℕ} [NeZero N] (hMN : M ∣ N)
+    (p : ℕ) (u : (ZMod M)ˣ) (v : (ZMod (ordCompl[p] N))ˣ) :
+    (∃ w : (ZMod N)ˣ, unitsMap hMN w = u ∧ unitsMap (Nat.ordCompl_dvd N p) w = v) ↔
+      unitsMap (Nat.ordCompl_dvd M p) u =
+        unitsMap (Nat.ordCompl_dvd_ordCompl_of_dvd hMN p) v := by
+  constructor
+  · rintro ⟨w, rfl, rfl⟩
+    simp only [← MonoidHom.comp_apply, unitsMap_comp]
+  · intro h
+    have hproj := Nat.ordProj_dvd_ordProj_of_dvd (NeZero.ne N) hMN p
+    have hcompl := Nat.ordCompl_dvd_ordCompl_of_dvd hMN p
+    let : NeZero (ordProj[p] N) := ⟨(Nat.ordProj_pos N p).ne'⟩
+    obtain ⟨a, ha⟩ := unitsMap_surjective hproj (unitsMap (Nat.ordProj_dvd M p) u)
+    let eM := Nat.isExactDivisor_primePow (N := M) (p := p)
+    let eN := Nat.isExactDivisor_primePow (N := N) (p := p)
+    refine ⟨eN.unitsEquivProd.symm (a, v), ?_, ?_⟩
+    · rw [eN.unitsMap_unitsEquivProd_symm eM hproj hcompl, ha, ← h, MulEquiv.symm_apply_eq]
+      exact Prod.ext (eM.unitsEquivProd_apply_fst u).symm (eM.unitsEquivProd_apply_snd u).symm
+    · simpa only [unitsMap_self, MonoidHom.id_apply] using
+        eN.unitsMap_unitsEquivProd_symm_of_dvd_div dvd_rfl a v
+
+/-- For `M ∣ N` and a function `f` of units modulo `M`, the values of `f` on reductions of the
+units modulo `N` lying over a unit `v` modulo the prime-to-`p` part of `N` are exactly its
+values on the units modulo `M` lying over the reduction of `v` to the prime-to-`p` part of `M`. -/
+theorem exists_comp_unitsMap_fiber_iff {α : Type*} {M N : ℕ} [NeZero N] (hMN : M ∣ N)
+    (p : ℕ) (f : (ZMod M)ˣ → α) (v : (ZMod (ordCompl[p] N))ˣ) {g : α} :
+    (∃ w : (ZMod N)ˣ, unitsMap (Nat.ordCompl_dvd N p) w = v ∧ f (unitsMap hMN w) = g) ↔
+      ∃ u : (ZMod M)ˣ, unitsMap (Nat.ordCompl_dvd M p) u =
+        unitsMap (Nat.ordCompl_dvd_ordCompl_of_dvd hMN p) v ∧ f u = g := by
+  constructor
+  · rintro ⟨w, hw, rfl⟩
+    exact ⟨_, (exists_unitsMap_eq_and_eq_ordCompl_iff hMN p _ v).mp ⟨w, rfl, hw⟩, rfl⟩
+  · rintro ⟨u, hu, rfl⟩
+    obtain ⟨w, hw, hw'⟩ := (exists_unitsMap_eq_and_eq_ordCompl_iff hMN p u v).mpr hu
+    exact ⟨w, hw', congrArg f hw⟩
+
+end ZMod

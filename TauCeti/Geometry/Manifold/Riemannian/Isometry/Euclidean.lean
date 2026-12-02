@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Affine.MazurUlam
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Distance
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Action
+public import TauCeti.Analysis.Normed.Affine.Isometry.SemidirectProduct
 
 /-!
 # The isometry group of Euclidean space
@@ -37,6 +38,8 @@ geometry `(𝔼³, Isom(𝔼³))`, one of Thurston's eight three-dimensional geo
   isometry group of a real inner product space and its affine isometry group.
 * `TauCeti.RiemannianIsometry.stabilizerZeroMulEquiv`: the isomorphism between the isotropy group
   of the origin and the linear isometry group.
+* `TauCeti.RiemannianIsometry.semidirectProductMulEquiv`: the Euclidean group as the
+  semidirect product of translations and orthogonal transformations.
 
 ## Main results
 
@@ -139,13 +142,39 @@ theorem affineIsometryMulEquiv_apply (Φ : Isom 𝓘(ℝ, F) F) :
 theorem affineIsometryMulEquiv_symm_apply (f : F ≃ᵃⁱ[ℝ] F) :
     affineIsometryMulEquiv.symm f = f.toRiemannianIsometry := (rfl)
 
+/-- The full Riemannian isometry group of a real inner product space is the semidirect
+product of its translations and its orthogonal group. For `F = EuclideanSpace ℝ (Fin n)`
+this is the Euclidean group decomposition `E(n) = ℝⁿ ⋊ O(n)`. -/
+def semidirectProductMulEquiv : Isom 𝓘(ℝ, F) F ≃*
+    Multiplicative F ⋊[LinearIsometryEquiv.multiplicativeAutHom] (F ≃ₗᵢ[ℝ] F) :=
+  affineIsometryMulEquiv.trans AffineIsometryEquiv.semidirectProductMulEquiv
+
+/-- The translation coordinate of a Euclidean Riemannian isometry is its image of zero. -/
+@[simp]
+theorem semidirectProductMulEquiv_left (Φ : Isom 𝓘(ℝ, F) F) :
+    (semidirectProductMulEquiv Φ).left = Multiplicative.ofAdd (Φ 0) := by
+  simp [semidirectProductMulEquiv]
+
+/-- The orthogonal coordinate is the linear part of the canonical affine isometry. -/
+@[simp]
+theorem semidirectProductMulEquiv_right (Φ : Isom 𝓘(ℝ, F) F) :
+    (semidirectProductMulEquiv Φ).right = Φ.toAffineIsometryEquiv.linearIsometryEquiv := by
+  simp [semidirectProductMulEquiv]
+
+/-- The Riemannian isometry corresponding to `(v, L)` acts as `x ↦ v + L x`. -/
+@[simp]
+theorem semidirectProductMulEquiv_symm_apply
+    (p : Multiplicative F ⋊[LinearIsometryEquiv.multiplicativeAutHom] (F ≃ₗᵢ[ℝ] F)) (x : F) :
+    semidirectProductMulEquiv.symm p x = p.left.toAdd + p.right x := by
+  simp [semidirectProductMulEquiv]
+
 /-- The isotropy group of the origin in the isometry group of a real inner product space is its
 linear isometry group, the orthogonal group `O(F)`: an isometry fixing the origin is linear by the
 Mazur–Ulam theorem. -/
 def stabilizerZeroMulEquiv :
     MulAction.stabilizer (Isom 𝓘(ℝ, F) F) (0 : F) ≃* (F ≃ₗᵢ[ℝ] F) where
-  toFun Φ := (Φ.1 : F ≃ᵢ F).toRealLinearIsometryEquivOfMapZero
-    (by simpa using MulAction.mem_stabilizer_iff.mp Φ.2)
+  toFun Φ := (Φ.val : F ≃ᵢ F).toRealLinearIsometryEquivOfMapZero
+    (by simpa using MulAction.mem_stabilizer_iff.mp Φ.property)
   invFun L := ⟨L.toAffineIsometryEquiv.toRiemannianIsometry, by simp⟩
   left_inv Φ := by
     ext x
@@ -161,14 +190,14 @@ def stabilizerZeroMulEquiv :
 @[simp]
 theorem coe_stabilizerZeroMulEquiv
     (Φ : MulAction.stabilizer (Isom 𝓘(ℝ, F) F) (0 : F)) :
-    ⇑(stabilizerZeroMulEquiv Φ) = Φ.1 := by
+    ⇑(stabilizerZeroMulEquiv Φ) = Φ.val := by
   simp [stabilizerZeroMulEquiv]
 
 /-- A linear isometry, viewed as an isometry fixing the origin, has the same underlying function.
 -/
 @[simp]
 theorem coe_stabilizerZeroMulEquiv_symm (L : F ≃ₗᵢ[ℝ] F) :
-    ⇑(stabilizerZeroMulEquiv.symm L).1 = L := by
+    ⇑(stabilizerZeroMulEquiv.symm L).val = L := by
   simp [stabilizerZeroMulEquiv]
 
 /-- Euclidean space is a homogeneous Riemannian manifold: translations are isometries, so the

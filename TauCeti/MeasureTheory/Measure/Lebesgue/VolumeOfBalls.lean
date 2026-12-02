@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 
 /-!
 # The real volume of the unit ball
@@ -14,8 +16,14 @@ Mathlib computes the volume of a ball in a finite-dimensional real inner product
 extended nonnegative real (`InnerProductSpace.volume_ball`). This file records the real volume of
 the unit ball in the form `π ^ (d / 2) / Γ(d / 2 + 1)`, where `d` is the dimension, which is the
 form used in normalizing constants. It also shows that every finite-dimensional real inner
-product space has a closed ball of volume one about the origin, and that a closed ball of
-radius `r` in a one-dimensional space has volume `2 * r`.
+product space has a closed ball of volume one about the origin, that a ball of radius `r > 0` in
+a space of dimension `2 * g` has real volume `(π r²)^g / g!`, that a closed ball of
+radius `r` in a one-dimensional space has volume `2 * r` (in particular, balls and closed balls
+of radius `r` in `EuclideanSpace ℝ (Fin 1)` have volume `2 * r`), that a ball of radius `r` in a
+two-dimensional space has real volume `π * r ^ 2`, that a ball of radius `r` in
+`ℝ × ℝ`, a square of side `2 * r` for the sup norm, has real volume `(2 * r) ^ 2`, and that a disc
+of radius `r` in `ℂ` has real volume `π * r ^ 2`, so that a constant `c` on it has `L²` norm
+`‖c‖ₑ r √π`.
 -/
 
 public section
@@ -25,27 +33,33 @@ namespace TauCeti
 open MeasureTheory Metric Module Real Set
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
-  [MeasurableSpace V] [BorelSpace V] [Nontrivial V]
+  [MeasurableSpace V] [BorelSpace V]
 
-/-- The real volume of the unit ball of a nontrivial real inner product space of dimension `d` is
+/-- The real volume of the unit ball of a real inner product space of dimension `d` is
 `π ^ (d / 2) / Γ(d / 2 + 1)`. -/
 theorem volume_real_unitBall :
     volume.real (ball (0 : V) 1) =
       π ^ ((finrank ℝ V : ℝ) / 2) / Gamma (finrank ℝ V / 2 + 1) := by
+  rcases subsingleton_or_nontrivial V with hV | hV
+  · -- In the zero space the unit ball is the whole space.
+    simp [measureReal_def, volume_eq_one_of_subsingleton (nonempty_ball.2 one_pos :
+      (ball (0 : V) 1).Nonempty), finrank_zero_of_subsingleton]
   rw [measureReal_def, InnerProductSpace.volume_ball, ENNReal.ofReal_one, one_pow, one_mul,
-    ENNReal.toReal_ofReal (by positivity), Real.sqrt_eq_rpow, ← Real.rpow_natCast,
-    ← Real.rpow_mul pi_pos.le]
-  ring_nf
+    ENNReal.toReal_ofReal (by positivity), Real.pow_sqrt_eq_rpow pi_pos.le]
 
-omit [Nontrivial V] in
+/-- The Euclidean unit ball has positive real volume in every dimension. -/
+theorem volume_real_unitBall_pos (n : ℕ) :
+    0 < volume.real (ball (0 : EuclideanSpace ℝ (Fin n)) 1) :=
+  ENNReal.toReal_pos
+    (measure_ball_pos volume (0 : EuclideanSpace ℝ (Fin n)) zero_lt_one).ne'
+    measure_ball_lt_top.ne
+
 /-- There is a closed ball about the origin of volume one. -/
 theorem exists_volume_closedBall_eq_one : ∃ ρ : ℝ, 0 < ρ ∧ volume (closedBall (0 : V) ρ) = 1 := by
   rcases subsingleton_or_nontrivial V with hV | hV
   · -- In the zero space every closed ball is the whole space, the unit parallelepiped.
     refine ⟨1, one_pos, ?_⟩
-    have hpar := (stdOrthonormalBasis ℝ V).volume_parallelepiped
-    rwa [Subsingleton.eq_univ_of_nonempty ⟨0, (mem_parallelepiped_iff _ _).2 ⟨0, by simp, by simp⟩⟩,
-      ← Subsingleton.eq_univ_of_nonempty (nonempty_closedBall.2 zero_le_one)] at hpar
+    exact volume_eq_one_of_subsingleton (nonempty_closedBall.2 zero_le_one)
   -- Otherwise rescale the unit ball by `vol (ball 0 1) ^ (-1 / n)`.
   set n := finrank ℝ V
   set v := volume.real (ball (0 : V) 1)
@@ -59,7 +73,21 @@ theorem exists_volume_closedBall_eq_one : ∃ ρ : ℝ, 0 < ρ ∧ volume (close
   rw [Measure.addHaar_closedBall volume 0 (by positivity), hpow, hinv,
     ENNReal.inv_mul_cancel (measure_ball_pos volume 0 one_pos).ne' measure_ball_lt_top.ne]
 
-omit [Nontrivial V] in
+/-- In a real inner product space of dimension `2 * g`, such as `ℂ^g`, a ball of radius `r > 0`
+has real volume `(π r²)^g / g!`. Unlike `InnerProductSpace.volume_ball_of_dim_even`, this includes
+the zero space, where the ball is everything and has volume one. -/
+theorem volume_real_ball_of_finrank_eq_two_mul {g : ℕ} (h : finrank ℝ V = 2 * g) (x : V)
+    {r : ℝ} (hr : 0 < r) : volume.real (ball x r) = (π * r ^ 2) ^ g / (g.factorial : ℝ) := by
+  rcases subsingleton_or_nontrivial V with hV | hV
+  · obtain rfl : g = 0 := by rw [finrank_zero_of_subsingleton] at h; omega
+    simp [measureReal_def, volume_eq_one_of_subsingleton (nonempty_ball.2 hr : (ball x r).Nonempty)]
+  have hvol := InnerProductSpace.volume_ball_of_dim_even h x r
+  rw [h] at hvol
+  have hc : 0 ≤ π ^ g / (g.factorial : ℝ) := by positivity
+  simp only [measureReal_def, hvol, ENNReal.toReal_mul, ENNReal.toReal_pow,
+    ENNReal.toReal_ofReal hr.le, ENNReal.toReal_ofReal hc]
+  ring
+
 /-- In a one-dimensional real inner product space, a closed ball of radius `r ≥ 0` has volume
 `2 * r`. -/
 theorem volume_real_closedBall_of_finrank_eq_one (h : finrank ℝ V = 1) (x : V) {r : ℝ}
@@ -67,4 +95,72 @@ theorem volume_real_closedBall_of_finrank_eq_one (h : finrank ℝ V = 1) (x : V)
   rw [measureReal_def, InnerProductSpace.volume_closedBall_of_dim_odd (k := 0) h, h]
   simp [ENNReal.toReal_ofReal hr, mul_comm]
 
+/-- In a two-dimensional real inner product space, a ball of radius `r ≥ 0` has real volume
+`π * r ^ 2`. -/
+theorem volume_real_ball_of_finrank_eq_two (h : finrank ℝ V = 2) (x : V) {r : ℝ}
+    (hr : 0 ≤ r) : volume.real (ball x r) = π * r ^ 2 := by
+  have : Nontrivial V := nontrivial_of_finrank_eq_succ h
+  rw [measureReal_def, InnerProductSpace.volume_ball_of_dim_even (k := 1) h, h]
+  simp [ENNReal.toReal_ofReal hr, pi_nonneg, mul_comm]
+
 end TauCeti
+
+namespace EuclideanSpace
+
+open MeasureTheory Metric
+
+/-- The ball of radius `r` in `ℝ¹ = EuclideanSpace ℝ (Fin 1)` has length `2r` (and is empty for
+`r ≤ 0`). -/
+@[simp]
+theorem volume_ball_fin_one (x : EuclideanSpace ℝ (Fin 1)) (r : ℝ) :
+    volume (ball x r) = ENNReal.ofReal (2 * r) := by
+  rw [InnerProductSpace.volume_ball_of_dim_odd (k := 0) (by simp) x, ENNReal.ofReal_mul zero_le_two]
+  simp [mul_comm]
+
+/-- The closed ball of radius `r` in `ℝ¹ = EuclideanSpace ℝ (Fin 1)` has length `2r`. -/
+@[simp]
+theorem volume_closedBall_fin_one (x : EuclideanSpace ℝ (Fin 1)) (r : ℝ) :
+    volume (closedBall x r) = ENNReal.ofReal (2 * r) := by
+  rw [Measure.addHaar_closedBall_eq_addHaar_ball, volume_ball_fin_one]
+
+end EuclideanSpace
+
+namespace Real
+
+open MeasureTheory Metric
+
+/-- A ball of radius `r ≥ 0` in `ℝ × ℝ`, a square of side `2 * r` for the sup norm, has real volume
+`(2 * r) ^ 2`. -/
+theorem volume_real_ball_prod (z : ℝ × ℝ) {r : ℝ} (hr : 0 ≤ r) :
+    volume.real (ball z r) = (2 * r) ^ 2 := by
+  rw [← ball_prod_same, Measure.volume_eq_prod, measureReal_prod_prod]
+  simp [hr, sq]
+
+end Real
+
+namespace Complex
+
+open MeasureTheory Metric Real
+
+/-- A disc of radius `r ≥ 0` in `ℂ` has real volume `π * r ^ 2`. -/
+theorem volume_real_ball (a : ℂ) {r : ℝ} (hr : 0 ≤ r) : volume.real (ball a r) = π * r ^ 2 := by
+  simp [Measure.real, Complex.volume_ball, ENNReal.toReal_ofReal hr, mul_comm]
+
+/-- The `L²` norm of a constant `c` on the closed disc of radius `R` in `ℂ` is `‖c‖ₑ R √π`, the
+square root of the disc area `π R²` times `‖c‖ₑ`. For `R < 0` the disc is empty and both sides
+vanish. -/
+theorem eLpNorm_two_indicator_closedBall_const {E : Type*} [TopologicalSpace E]
+    [ESeminormedAddMonoid E] (a : ℂ) (c : E) (R : ℝ) :
+    eLpNorm ((closedBall a R).indicator fun _ ↦ c) 2 volume = ‖c‖ₑ * ENNReal.ofReal (R * √π) := by
+  rw [eLpNorm_indicator_const measurableSet_closedBall.nullMeasurableSet two_ne_zero
+    ENNReal.ofNat_ne_top, Complex.volume_closedBall]
+  congr 1
+  -- The area `R² π` is the square of `R √π`.
+  have harea : ENNReal.ofReal R ^ 2 * NNReal.pi = ENNReal.ofReal (R * √π) ^ 2 := by
+    rw [ENNReal.ofReal_mul' (Real.sqrt_nonneg π), mul_pow,
+      ← ENNReal.ofReal_pow (Real.sqrt_nonneg π), Real.sq_sqrt Real.pi_pos.le,
+      ← ENNReal.ofReal_coe_nnreal, NNReal.coe_real_pi]
+  rw [harea, ENNReal.toReal_ofNat, ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
+  norm_num
+
+end Complex

@@ -1,0 +1,430 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.CategoryTheory.Monoidal.Center.Induction.Basic
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Mate
+public import TauCeti.CategoryTheory.Semisimple.Multiplicity
+
+/-!
+# The universal end property of `Center.inductionObj`
+
+Let `C` be a finite semisimple right rigid `k`-linear monoidal category over an algebraically closed
+field `k`, with finitely many isomorphism classes of simple objects and finite-dimensional simple
+endomorphism spaces. For each `X : C`, the finite biproduct
+
+```text
+inductionObj X = ⨁ (S : SimpleClasses C), S.repr ⊗ X ⊗ S.reprᘁ
+```
+
+realizes the categorical end `∫_{Y ∈ C} Y ⊗ X ⊗ Yᘁ`: choosing a decomposition of any `Y : C` as a
+finite biproduct of simple objects produces a canonical projection
+`inductionEndπ X Y : inductionObj X ⟶ Y ⊗ X ⊗ Yᘁ` which is dinatural in `Y`
+(`g ▷ (X ⊗ Yᘁ)` against `Y' ◁ X ◁ gᘁ`) by Schur's lemma, independent of the chosen decomposition,
+and universal among dinatural wedges. Moreover, since every functor `F : C ⥤ D` preserving the
+relevant finite products preserves the limit projections, `F` preserves this universal end
+property.
+
+In `TauCeti.CategoryTheory.Monoidal.Center.Induction.Adjunction`, this universal property
+characterizes `Center.inductionβHom` on the dinatural end projections and constructs the right
+adjunction `Center.forget C ⊣ Center.induction k C`.
+
+## Main declarations
+
+* `CategoryTheory.Center.inductionSummandTransport`: the transport isomorphism
+  `Y ⊗ X ⊗ Yᘁ ≅ Z ⊗ X ⊗ Zᘁ` induced by an isomorphism `Y ≅ Z`;
+* `CategoryTheory.Center.inductionEndπ`: the canonical dinatural end projection
+  `inductionObj X ⟶ Y ⊗ X ⊗ Yᘁ`, with dinaturality
+  `CategoryTheory.Center.inductionEndπ_dinatural`, evaluation
+  `CategoryTheory.Center.inductionEndπ_of_simple` on simple objects and
+  `CategoryTheory.Center.inductionEndπ_repr` on simple representatives, dual-basis expansion
+  `CategoryTheory.Center.ι_comp_inductionEndπ` on summand inclusions, and naturality
+  `CategoryTheory.Center.inductionMap_comp_inductionEndπ` in `X`;
+* `CategoryTheory.Center.inductionMapLift`,
+  `CategoryTheory.Center.inductionMapLift_comp_map_π`,
+  `CategoryTheory.Center.inductionEndπ_comp_decompProj_whiskerRight`,
+  `CategoryTheory.Center.inductionMapLift_comp_map_endπ`,
+  `CategoryTheory.Center.inductionObj_map_hom_ext`, and
+  `CategoryTheory.Center.inductionObj_map_hom_ext_endπ`: simple-summand assembly into
+  `F.obj (inductionObj X)`, universal end factorization under a product-preserving functor
+  `F : C ⥤ D`, and uniqueness principles;
+* `CategoryTheory.Center.biproduct_lift_comp_inductionEndπ` and
+  `CategoryTheory.Center.inductionObj_hom_ext_endπ`: universal end factorization via
+  `biproduct.lift` and uniqueness principles in `C`.
+
+## References
+
+* P. Etingof, D. Nikshych, V. Ostrik, *On fusion categories*, Ann. of Math. **162** (2005), §§2, 8
+* M. Müger, *From subfactors to categories and topology II: The quantum double of tensor
+  categories and subfactors*, J. Pure Appl. Algebra **180** (2003), 159–219
+* [P. Etingof, S. Gelaki, D. Nikshych, V. Ostrik, *Tensor categories*][egno15], §§7.13, 9.3
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory CategoryTheory.Limits MonoidalCategory TauCeti
+
+universe w v u
+
+namespace CategoryTheory.Center
+
+attribute [local instance] Abelian.hasFiniteBiproducts
+
+section EndWedge
+
+variable (k : Type w) [Field k] [IsAlgClosed k]
+variable {C : Type u} [Category.{v} C] [Abelian C] [MonoidalCategory C] [MonoidalPreadditive C]
+  [Linear k C] [MonoidalLinear k C] [RightRigidCategory C]
+  [∀ S : SimpleClasses C, FiniteDimensional k (S.repr ⟶ S.repr)]
+
+include k in
+/-- On representatives of simple classes, the biproduct projections of `inductionSummand X` satisfy
+the end dinaturality condition by Schur's lemma. -/
+private theorem repr_dinatural [Finite (SimpleClasses C)] (X : C) {S T : SimpleClasses C}
+    (m : S.repr ⟶ T.repr) :
+    biproduct.π (inductionSummand X) S ≫ m ▷ (X ⊗ S.reprᘁ) =
+      biproduct.π (inductionSummand X) T ≫ T.repr ◁ X ◁ mᘁ := by
+  by_cases h : S = T
+  · subst h
+    obtain ⟨c, rfl⟩ := endomorphism_simple_eq_smul_id k m
+    simp [rightAdjointMate]
+  · rw [(SimpleClasses.homOrthogonal_repr h).elim m 0]
+    simp
+
+variable [Fintype (SimpleClasses C)]
+
+/-- Auxiliary projection from `inductionObj X` to `Y ⊗ X ⊗ Yᘁ` associated to a chosen simple
+biproduct decomposition of `Y`. -/
+private def endπAux {Y : C} {ι : Type*} [Fintype ι] (a : ι → C) [∀ i, Simple (a i)]
+    [HasBiproduct a] (e : Y ≅ ⨁ a) (X : C) : inductionObj X ⟶ Y ⊗ X ⊗ Yᘁ :=
+  ∑ i : ι,
+    biproduct.π (inductionSummand X) (SimpleClasses.classOf (a i)) ≫
+      SimpleClasses.decompIncl a e i ▷ (X ⊗ (SimpleClasses.classOf (a i)).reprᘁ) ≫
+      Y ◁ X ◁ (SimpleClasses.decompProj a e i)ᘁ
+
+include k in
+/-- `endπAux` is dinatural with respect to any morphism `g : Y ⟶ Y'`, regardless of which
+simple decompositions of `Y` and `Y'` are used. -/
+private theorem endπAux_dinatural {Y Y' : C} {ι ι' : Type*} [Fintype ι] [Fintype ι']
+    (a : ι → C) [∀ i, Simple (a i)] [HasBiproduct a] (e : Y ≅ ⨁ a)
+    (b : ι' → C) [∀ j, Simple (b j)] [HasBiproduct b] (e' : Y' ≅ ⨁ b)
+    (X : C) (g : Y ⟶ Y') :
+    endπAux a e X ≫ g ▷ (X ⊗ Yᘁ) = endπAux b e' X ≫ Y' ◁ X ◁ gᘁ := by
+  let p := SimpleClasses.decompProj a e
+  let q := SimpleClasses.decompIncl a e
+  let p' := SimpleClasses.decompProj b e'
+  let q' := SimpleClasses.decompIncl b e'
+  calc endπAux a e X ≫ g ▷ (X ⊗ Yᘁ)
+      = ∑ i, biproduct.π (inductionSummand X) (SimpleClasses.classOf (a i)) ≫
+          (q i ≫ g) ▷ (X ⊗ _) ≫ Y' ◁ X ◁ (p i)ᘁ := by
+          simp only [endπAux, Preadditive.sum_comp, Category.assoc, whisker_exchange,
+            ← comp_whiskerRight_assoc, p, q]
+    _ = ∑ i, ∑ j, (biproduct.π (inductionSummand X) (SimpleClasses.classOf (a i)) ≫
+          (q i ≫ g ≫ p' j) ▷ (X ⊗ _)) ≫ q' j ▷ (X ⊗ _) ≫ Y' ◁ X ◁ (p i)ᘁ := by
+          refine Finset.sum_congr rfl fun i _ ↦ ?_
+          rw [SimpleClasses.hom_eq_sum_comp_decompProj_comp_decompIncl b e' (q i ≫ g)]
+          simp only [sum_whiskerRight, Preadditive.comp_sum, Preadditive.sum_comp,
+            Category.assoc, comp_whiskerRight, p', q']
+    _ = ∑ i, ∑ j, biproduct.π (inductionSummand X) (SimpleClasses.classOf (b j)) ≫
+          q' j ▷ (X ⊗ _) ≫ Y' ◁ X ◁ ((q i ≫ g ≫ p' j)ᘁ ≫ (p i)ᘁ) := by
+          refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
+          rw [repr_dinatural k X (q i ≫ g ≫ p' j), Category.assoc, whisker_exchange_assoc,
+            ← whiskerLeft_comp, ← whiskerLeft_comp]
+    _ = ∑ j, biproduct.π (inductionSummand X) (SimpleClasses.classOf (b j)) ≫
+          q' j ▷ (X ⊗ _) ≫ Y' ◁ X ◁ (g ≫ p' j)ᘁ := by
+          rw [Finset.sum_comm]
+          refine Finset.sum_congr rfl fun j _ ↦ ?_
+          conv_rhs =>
+            rw [SimpleClasses.hom_eq_sum_decompProj_comp_decompIncl_comp a e (g ≫ p' j),
+              rightAdjointMate_sum]
+          simp only [comp_rightAdjointMate, whiskerLeft_sum, Preadditive.comp_sum, Category.assoc,
+            p, q]
+    _ = endπAux b e' X ≫ Y' ◁ X ◁ gᘁ := by
+          simp only [endπAux, Preadditive.sum_comp, Category.assoc, ← whiskerLeft_comp,
+            comp_rightAdjointMate, p', q']
+
+end EndWedge
+
+section SummandTransport
+
+variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C]
+
+/-- The transport isomorphism `Y ⊗ X ⊗ Yᘁ ≅ Z ⊗ X ⊗ Zᘁ` induced by an isomorphism `u : Y ≅ Z`. -/
+def inductionSummandTransport (X : C) {Y Z : C} (u : Y ≅ Z) :
+    Y ⊗ X ⊗ Yᘁ ≅ Z ⊗ X ⊗ Zᘁ :=
+  tensorIso u (whiskerLeftIso X u.rightAdjointMate.symm)
+
+/-- The forward morphism of `inductionSummandTransport X u`. -/
+@[simp]
+theorem inductionSummandTransport_hom (X : C) {Y Z : C} (u : Y ≅ Z) :
+    (inductionSummandTransport X u).hom = u.hom ▷ (X ⊗ Yᘁ) ≫ Z ◁ X ◁ (u.inv)ᘁ := by
+  simpa [inductionSummandTransport] using tensorHom_def u.hom (X ◁ (u.inv)ᘁ)
+
+/-- The inverse morphism of `inductionSummandTransport X u`. -/
+@[simp]
+theorem inductionSummandTransport_inv (X : C) {Y Z : C} (u : Y ≅ Z) :
+    (inductionSummandTransport X u).inv = u.inv ▷ (X ⊗ Zᘁ) ≫ Y ◁ X ◁ (u.hom)ᘁ := by
+  simpa [inductionSummandTransport] using tensorHom_def u.inv (X ◁ (u.hom)ᘁ)
+
+end SummandTransport
+
+section Endπ
+
+variable (k : Type w) [Field k] [IsAlgClosed k]
+variable {C : Type u} [Category.{v} C] [Abelian C] [MonoidalCategory C] [MonoidalPreadditive C]
+  [Linear k C] [MonoidalLinear k C] [RightRigidCategory C] [IsFiniteSemisimpleCategory C]
+  [Fintype (SimpleClasses C)] [∀ S : SimpleClasses C, FiniteDimensional k (S.repr ⟶ S.repr)]
+
+/-- The end projection `inductionObj X ⟶ Y ⊗ X ⊗ Yᘁ` constructed from the chosen simple
+decomposition of `Y`. See `CategoryTheory.Center.inductionEndπ_dinatural` for the hypotheses
+under which it is dinatural in `Y`. -/
+def inductionEndπ (X Y : C) : inductionObj X ⟶ Y ⊗ X ⊗ Yᘁ :=
+  endπAux (IsFiniteSemisimpleCategory.chosenSimpleFamily Y)
+    (IsFiniteSemisimpleCategory.chosenSimpleIso Y) X
+
+omit [MonoidalPreadditive C] in
+private theorem inductionEndπ_of_simple_chosen (X S : C) [Simple S] :
+    inductionEndπ X S =
+      biproduct.π (inductionSummand X)
+          (SimpleClasses.classOf (IsFiniteSemisimpleCategory.chosenSimpleFamily S default)) ≫
+        (inductionSummandTransport X (IsFiniteSemisimpleCategory.chosenSimpleDecompIso S)).inv := by
+  rw [inductionEndπ]
+  dsimp only [endπAux]
+  rw [Fintype.sum_unique, ← IsFiniteSemisimpleCategory.chosenSimpleDecompIso_hom,
+    ← IsFiniteSemisimpleCategory.chosenSimpleDecompIso_inv,
+    inductionSummandTransport_inv]
+
+include k in
+/-- Dinaturality of `inductionEndπ`: right-whiskering by `g : Y ⟶ Y'` on the first factor
+agrees with left-whiskering by `gᘁ : Y'ᘁ ⟶ Yᘁ` on the third factor. -/
+@[reassoc]
+theorem inductionEndπ_dinatural (X : C) {Y Y' : C} (g : Y ⟶ Y') :
+    inductionEndπ X Y ≫ g ▷ (X ⊗ Yᘁ) = inductionEndπ X Y' ≫ Y' ◁ X ◁ gᘁ :=
+  endπAux_dinatural k _ _ _ _ X g
+
+include k in
+/-- On the chosen representative `S.repr` of a simple class `S`, `inductionEndπ` is the
+biproduct projection onto the `S`-summand. -/
+@[reassoc] -- Not `@[simp]` because `k` cannot be inferred from the LHS.
+theorem inductionEndπ_repr (X : C) (S : SimpleClasses C) :
+    inductionEndπ X S.repr = biproduct.π (inductionSummand X) S := by
+  let u := IsFiniteSemisimpleCategory.chosenSimpleDecompIso S.repr
+  have hmate : S.repr ◁ X ◁ (u.inv)ᘁ ≫ S.repr ◁ X ◁ (u.hom)ᘁ = 𝟙 _ := by
+    simpa using (whiskerLeftIso S.repr (whiskerLeftIso X u.rightAdjointMate)).inv_hom_id
+  rw [inductionEndπ_of_simple_chosen X S.repr, inductionSummandTransport_inv, ← Category.assoc,
+    repr_dinatural k X u.inv, Category.assoc, hmate, Category.comp_id]
+
+include k in
+/-- On any simple object `S`, `inductionEndπ X S` is the summand projection onto
+`SimpleClasses.classOf S` followed by the transport isomorphism `inductionSummandTransport`
+induced by `SimpleClasses.classOfReprIso S`. -/
+@[reassoc]
+theorem inductionEndπ_of_simple (X S : C) [Simple S] :
+    inductionEndπ X S =
+      biproduct.π (inductionSummand X) (SimpleClasses.classOf S) ≫
+        (inductionSummandTransport X (SimpleClasses.classOfReprIso S)).hom := by
+  let u := SimpleClasses.classOfReprIso S
+  have hmate : S ◁ X ◁ (u.hom)ᘁ ≫ S ◁ X ◁ (u.inv)ᘁ = 𝟙 _ := by
+    simpa using (whiskerLeftIso S (whiskerLeftIso X u.rightAdjointMate)).hom_inv_id
+  rw [← inductionEndπ_repr k X (SimpleClasses.classOf S), inductionSummandTransport_hom,
+    ← Category.assoc, inductionEndπ_dinatural k X u.hom, Category.assoc, hmate, Category.comp_id]
+
+omit [MonoidalPreadditive C] in
+/-- Naturality of `inductionEndπ` in `X` with respect to `inductionMap f`. -/
+@[reassoc]
+theorem inductionMap_comp_inductionEndπ {X X' : C} (f : X ⟶ X') (Y : C) :
+    inductionMap f ≫ inductionEndπ X' Y = inductionEndπ X Y ≫ Y ◁ f ▷ Yᘁ := by
+  dsimp only [inductionEndπ, endπAux]
+  simp only [Preadditive.comp_sum, Preadditive.sum_comp, biproduct.map_π_assoc, Category.assoc]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  congr 1
+  rw [whisker_exchange_assoc, ← whiskerLeft_comp, ← whiskerLeft_comp, whisker_exchange]
+
+end Endπ
+
+section DualBasis
+
+variable (k : Type w) [Field k] [IsAlgClosed k]
+variable {C : Type u} [Category.{v} C] [Abelian C] [MonoidalCategory C] [MonoidalPreadditive C]
+  [Linear k C] [MonoidalLinear k C] [RightRigidCategory C] [IsFiniteSemisimpleCategory C]
+  [Fintype (SimpleClasses C)] [∀ X Y : C, FiniteDimensional k (X ⟶ Y)]
+
+/-- On the `S`-summand inclusion, `inductionEndπ X Y` expands over any `k`-basis `b` of
+`S.repr ⟶ Y` and its composition-dual basis `b.homDual`. -/
+@[reassoc]
+theorem ι_comp_inductionEndπ (X Y : C) (S : SimpleClasses C) {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (b : Module.Basis ι k (S.repr ⟶ Y)) :
+    biproduct.ι (inductionSummand X) S ≫ inductionEndπ X Y =
+      ∑ i, b i ▷ (X ⊗ S.reprᘁ) ≫ Y ◁ X ◁ (b.homDual i)ᘁ := by
+  classical
+  let c (R : SimpleClasses C) := Module.finBasis k (R.repr ⟶ Y)
+  have hbasis : ∑ j, c S j ▷ (X ⊗ S.reprᘁ) ≫ Y ◁ X ◁ ((c S).homDual j)ᘁ =
+      ∑ i, b i ▷ (X ⊗ S.reprᘁ) ≫ Y ◁ X ◁ (b.homDual i)ᘁ :=
+    (c S).sum_homDual_eq b (LinearMap.mk₂ k
+      (fun u v ↦ v ▷ (X ⊗ S.reprᘁ) ≫ Y ◁ X ◁ uᘁ)
+      (fun _ _ _ ↦ by simp) (fun _ _ _ ↦ by simp [rightAdjointMate])
+      (fun _ _ _ ↦ by simp) (fun _ _ _ ↦ by simp))
+  rw [← hbasis]
+  calc biproduct.ι (inductionSummand X) S ≫ inductionEndπ X Y
+      = biproduct.ι (inductionSummand X) S ≫ inductionEndπ X Y ≫
+          (∑ R : SimpleClasses C, ∑ j, (c R).homDual j ≫ c R j) ▷ (X ⊗ Yᘁ) := by
+          rw [sum_sum_homDual_comp_eq_id Y c, id_whiskerRight, Category.comp_id]
+    _ = ∑ R : SimpleClasses C, ∑ j, biproduct.ι (inductionSummand X) S ≫
+          (inductionEndπ X Y ≫ (c R).homDual j ▷ (X ⊗ Yᘁ)) ≫ c R j ▷ (X ⊗ Yᘁ) := by
+          simp only [sum_whiskerRight, Preadditive.comp_sum, comp_whiskerRight, Category.assoc]
+    _ = ∑ R : SimpleClasses C, ∑ j, (biproduct.ι (inductionSummand X) S ≫
+          biproduct.π (inductionSummand X) R) ≫ c R j ▷ (X ⊗ R.reprᘁ) ≫
+            Y ◁ X ◁ ((c R).homDual j)ᘁ := by
+          refine Finset.sum_congr rfl fun R _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
+          rw [inductionEndπ_dinatural k X ((c R).homDual j), inductionEndπ_repr k X R,
+            Category.assoc, Category.assoc, whisker_exchange]
+    _ = ∑ j, c S j ▷ (X ⊗ S.reprᘁ) ≫ Y ◁ X ◁ ((c S).homDual j)ᘁ := by
+          rw [Finset.sum_eq_single S]
+          · simp
+          · intro R _ hRS
+            simp [biproduct.ι_π_ne _ (Ne.symm hRS)]
+          · simp
+
+end DualBasis
+
+section UniversalEnd
+
+variable {C : Type u} [Category.{v} C] [Abelian C] [MonoidalCategory C] [RightRigidCategory C]
+  [Fintype (SimpleClasses C)]
+
+/-- Morphisms into `F.obj (inductionObj X)` for a functor `F : C ⥤ D` preserving the product
+of `inductionSummand X` agree once they agree after every summand projection
+`F.map (biproduct.π (inductionSummand X) S)`. -/
+theorem inductionObj_map_hom_ext {D : Type*} [Category* D]
+    {F : C ⥤ D} {W : D} {X : C}
+    [PreservesLimit (Discrete.functor (inductionSummand X)) F]
+    {f₁ f₂ : W ⟶ F.obj (inductionObj X)}
+    (h : ∀ S : SimpleClasses C,
+      f₁ ≫ F.map (biproduct.π (inductionSummand X) S) =
+        f₂ ≫ F.map (biproduct.π (inductionSummand X) S)) :
+    f₁ = f₂ :=
+  Fan.IsLimit.hom_ext
+    (isLimitFanMkObjOfIsLimit F _ _ (biproduct.isLimit (inductionSummand X))) _ _ h
+
+/-- Assemble a morphism `W ⟶ F.obj (inductionObj X)` from the components `w S` on the simple
+summands of `inductionObj X`, via the preserved product limit. See
+`CategoryTheory.Center.inductionMapLift_comp_map_endπ` for factorization of a dinatural family
+under a product-preserving functor `F : C ⥤ D` when `C` is finite semisimple and monoidal
+preadditive. -/
+def inductionMapLift {D : Type*} [Category* D]
+    {F : C ⥤ D} {W : D} {X : C}
+    [PreservesLimit (Discrete.functor (inductionSummand X)) F]
+    (w : ∀ S : SimpleClasses C, W ⟶ F.obj (S.repr ⊗ X ⊗ S.reprᘁ)) :
+    W ⟶ F.obj (inductionObj X) :=
+  Fan.IsLimit.lift (isLimitFanMkObjOfIsLimit F _ _ (biproduct.isLimit (inductionSummand X))) w
+
+/-- Evaluating `inductionMapLift w` at the `S`-summand projection recovers `w S`. -/
+@[reassoc (attr := simp)]
+theorem inductionMapLift_comp_map_π {D : Type*} [Category* D]
+    {F : C ⥤ D} {W : D} {X : C}
+    [PreservesLimit (Discrete.functor (inductionSummand X)) F]
+    (w : ∀ S : SimpleClasses C, W ⟶ F.obj (S.repr ⊗ X ⊗ S.reprᘁ)) (S : SimpleClasses C) :
+    inductionMapLift w ≫ F.map (biproduct.π (inductionSummand X) S) = w S :=
+  Fan.IsLimit.fac (isLimitFanMkObjOfIsLimit F _ _ (biproduct.isLimit (inductionSummand X))) w S
+
+variable [IsFiniteSemisimpleCategory C]
+
+/-- Morphisms into `F.obj (inductionObj X)` for a functor `F : C ⥤ D` preserving the product
+of `inductionSummand X` agree once they agree after every end projection
+`F.map (inductionEndπ X Y)`. -/
+theorem inductionObj_map_hom_ext_endπ {D : Type*} [Category* D]
+    {F : C ⥤ D} {W : D} {X : C}
+    [PreservesLimit (Discrete.functor (inductionSummand X)) F]
+    {f₁ f₂ : W ⟶ F.obj (inductionObj X)}
+    (h : ∀ Y : C, f₁ ≫ F.map (inductionEndπ X Y) = f₂ ≫ F.map (inductionEndπ X Y)) :
+    f₁ = f₂ := by
+  refine inductionObj_map_hom_ext fun S ↦ ?_
+  let u := IsFiniteSemisimpleCategory.chosenSimpleDecompIso S.repr
+  have hS := h S.repr
+  rw [inductionEndπ_of_simple_chosen X S.repr, F.map_comp, ← Category.assoc, ← Category.assoc] at hS
+  have hR := (cancel_mono (F.mapIso (inductionSummandTransport X u)).inv).1 hS
+  have hcls : SimpleClasses.classOf
+      (IsFiniteSemisimpleCategory.chosenSimpleFamily S.repr default) = S := by
+    simp
+  exact hcls ▸ hR
+
+/-- Two morphisms into `inductionObj X` agree once they agree after every end projection
+`inductionEndπ X Y`. -/
+theorem inductionObj_hom_ext_endπ {W X : C}
+    {f₁ f₂ : W ⟶ inductionObj X}
+    (h : ∀ Y : C, f₁ ≫ inductionEndπ X Y = f₂ ≫ inductionEndπ X Y) :
+    f₁ = f₂ :=
+  inductionObj_map_hom_ext_endπ (F := 𝟭 C) h
+
+variable [MonoidalPreadditive C]
+
+/-- Composing `inductionEndπ X Y` with the `i`-th decomposition projection of `Y` (whiskered on the
+right by `X ⊗ Yᘁ`) isolates the `classOf (chosenSimpleFamily Y i)` summand projection followed by
+its mate. -/
+@[reassoc]
+theorem inductionEndπ_comp_decompProj_whiskerRight (X Y : C)
+    (i : IsFiniteSemisimpleCategory.chosenSimpleIndex Y) :
+    inductionEndπ X Y ≫
+        SimpleClasses.decompProj (IsFiniteSemisimpleCategory.chosenSimpleFamily Y)
+          (IsFiniteSemisimpleCategory.chosenSimpleIso Y) i ▷ (X ⊗ Yᘁ) =
+      biproduct.π (inductionSummand X)
+          (SimpleClasses.classOf (IsFiniteSemisimpleCategory.chosenSimpleFamily Y i)) ≫
+        (SimpleClasses.classOf (IsFiniteSemisimpleCategory.chosenSimpleFamily Y i)).repr ◁ X ◁
+          (SimpleClasses.decompProj (IsFiniteSemisimpleCategory.chosenSimpleFamily Y)
+            (IsFiniteSemisimpleCategory.chosenSimpleIso Y) i)ᘁ := by
+  rw [inductionEndπ]
+  dsimp only [endπAux]
+  simp only [Preadditive.sum_comp, Category.assoc, whisker_exchange, ← comp_whiskerRight_assoc]
+  rw [Finset.sum_eq_single i]
+  · rw [SimpleClasses.decompIncl_comp_decompProj_self, id_whiskerRight, Category.id_comp]
+  · intro j _ hji
+    rw [SimpleClasses.decompIncl_comp_decompProj_ne _ _ hji,
+      MonoidalPreadditive.zero_whiskerRight, zero_comp, comp_zero]
+  · intro hi
+    exact absurd (Finset.mem_univ i) hi
+
+/-- Universal property of `inductionEndπ` under a finite-product-preserving functor `F : C ⥤ D`:
+any dinatural family `w : ∀ Y : C, W ⟶ F.obj (Y ⊗ X ⊗ Yᘁ)` factors through
+`inductionMapLift fun S ↦ w S.repr`. -/
+@[reassoc]
+theorem inductionMapLift_comp_map_endπ {D : Type*} [Category* D]
+    {F : C ⥤ D} {W : D} {X : C} [PreservesFiniteProducts F]
+    (w : ∀ Y : C, W ⟶ F.obj (Y ⊗ X ⊗ Yᘁ))
+    (hw : ∀ {Y Y' : C} (g : Y ⟶ Y'),
+      w Y ≫ F.map (g ▷ (X ⊗ Yᘁ)) = w Y' ≫ F.map (Y' ◁ X ◁ gᘁ))
+    (Y : C) :
+    inductionMapLift (fun S ↦ w S.repr) ≫ F.map (inductionEndπ X Y) = w Y := by
+  let a := IsFiniteSemisimpleCategory.chosenSimpleFamily Y
+  let e := IsFiniteSemisimpleCategory.chosenSimpleIso Y
+  let h1 := isLimitFanMkObjOfIsLimit (tensorRight (X ⊗ Yᘁ)) _ (SimpleClasses.decompProj a e)
+    (SimpleClasses.isBilimitDecompBicone a e).isLimit
+  let h2 := isLimitFanMkObjOfIsLimit F _ _ h1
+  refine Fan.IsLimit.hom_ext h2 _ _ fun i ↦ ?_
+  dsimp [Fan.proj]
+  rw [Category.assoc, ← F.map_comp, inductionEndπ_comp_decompProj_whiskerRight, F.map_comp,
+    inductionMapLift_comp_map_π_assoc, ← hw (SimpleClasses.decompProj a e i)]
+
+/-- Composing `biproduct.lift (f := inductionSummand X) fun S ↦ w S.repr` with `inductionEndπ X Y`
+recovers `w Y` whenever `w` is dinatural. -/
+@[reassoc]
+theorem biproduct_lift_comp_inductionEndπ {W X : C} (w : ∀ Y : C, W ⟶ Y ⊗ X ⊗ Yᘁ)
+    (hw : ∀ {Y Y' : C} (g : Y ⟶ Y'),
+      w Y ≫ g ▷ (X ⊗ Yᘁ) = w Y' ≫ Y' ◁ X ◁ gᘁ)
+    (Y : C) :
+    biproduct.lift (f := inductionSummand X) (fun S ↦ w S.repr) ≫ inductionEndπ X Y = w Y := by
+  have h : biproduct.lift (f := inductionSummand X) (fun S ↦ w S.repr) =
+      inductionMapLift (F := 𝟭 C) fun S ↦ w S.repr :=
+    biproduct.hom_ext _ _ fun S ↦ by
+      rw [biproduct.lift_π]
+      exact (inductionMapLift_comp_map_π (F := 𝟭 C) (fun S ↦ w S.repr) S).symm
+  rw [h]
+  exact inductionMapLift_comp_map_endπ (F := 𝟭 C) w hw Y
+
+end UniversalEnd
+
+end CategoryTheory.Center

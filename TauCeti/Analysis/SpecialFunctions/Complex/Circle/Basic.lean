@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.CharacterModule
+public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.Analysis.SpecialFunctions.Complex.Log
 public import Mathlib.RingTheory.RootsOfUnity.Complex
 
@@ -26,20 +27,41 @@ abelian group gives a complex character that is trivial exactly when the origina
 orthogonality relation for such characters is the basic input of Gauss sums of finite quadratic
 modules.
 
+The file also records a local property of the real exponential `Circle.exp` of Mathlib's unit
+circle: small nonzero rotations move every point, so the angular coordinate `t ↦ ω * Circle.exp t`
+around `ω` sends punctured neighbourhoods of `0` to punctured neighbourhoods of `ω`.
+It also records the kernel of the real Fourier character `Real.fourierChar`, `x ↦ e^{2πi x}`:
+the integers.
+
 ## Main declarations
 
 * `TauCeti.expCircle`: the additive character `r mod ℤ ↦ e^{2πi r}` of `AddCircle (1 : ℚ)`.
 * `TauCeti.expCircle_coe`: its value on the class of a rational number.
-* `TauCeti.expCircle_eq_one_iff`: it is faithful.
+* `TauCeti.expCircle_eq_one_iff` and `TauCeti.expCircle_injective`: it is faithful.
 * `TauCeti.expCircle_neg`: its value at `-x` is the complex conjugate of its value at `x`.
 * `TauCeti.norm_expCircle`: its values have norm one.
 * `TauCeti.expCircle_one_div_two` and `TauCeti.expCircle_one_div_four`: `e^{2πi/2} = -1` and
   `e^{2πi/4} = i`.
 * `TauCeti.isPrimitiveRoot_expCircle`: its value at the class of `1 / n` is a primitive `n`-th
-  root of unity.
+  root of unity; more generally, by `TauCeti.isPrimitiveRoot_expCircle_addOrderOf`, its value at
+  a class of additive order `n` is.
+* `TauCeti.mem_range_expCircle_iff`: its values are exactly the complex roots of unity.
 * `CharacterModule.sum_expCircle`: the orthogonality relation
   `∑ m, e^{2πi χ(m)} = if χ = 0 then #M else 0` for a `ℚ/ℤ`-valued character `χ` of a finite
   abelian group `M`.
+* `Circle.tendsto_mul_exp_nhdsNE`: moving a small nonzero angle `t` along the unit circle from `ω`
+  leaves `ω`, that is, `t ↦ ω * Circle.exp t` maps punctured neighbourhoods of `0` into punctured
+  neighbourhoods of `ω`.
+* `Real.fourierChar_eq_one_iff`: the real Fourier character `x ↦ e^{2πi x}` takes the value `1`
+  exactly at the integers.
+
+## References
+
+* grh-lean (https://github.com/lsernau/grh-lean at commit
+  72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic PBC):
+  `Real.fourierChar_eq_one_iff` has the statement of `New.fourierChar_eq_one_iff` in
+  `grh/src/Lib/Adelic/Adeles/AdditiveCharacter.lean`; its proof is the one formerly inlined in
+  `TauCeti.numberFieldTraceChar_apply_eq_one_iff`.
 -/
 
 public section
@@ -88,6 +110,10 @@ theorem expCircle_eq_one_iff {x : AddCircle (1 : ℚ)} : expCircle x = 1 ↔ x =
   · rw [← hn, zsmul_eq_mul, mul_one, Rat.cast_intCast]
     ring
 
+/-- `expCircle` is injective. -/
+theorem expCircle_injective : Function.Injective expCircle :=
+  AddChar.injective_iff.mpr fun _ ↦ expCircle_eq_one_iff.mp
+
 /-- `expCircle` takes values on the unit circle: its value at `-x` is the complex conjugate of its
 value at `x`. -/
 @[simp]
@@ -126,6 +152,28 @@ theorem isPrimitiveRoot_expCircle (n : ℕ) (hn : n ≠ 0) :
   push_cast
   ring
 
+/-- The value of `expCircle` at a class of additive order `n` is a primitive `n`-th root of
+unity. -/
+theorem isPrimitiveRoot_expCircle_addOrderOf (x : AddCircle (1 : ℚ)) :
+    IsPrimitiveRoot (expCircle x) (addOrderOf x) := by
+  induction x using QuotientAddGroup.induction_on with | H r =>
+  have h := AddCircle.addOrderOf_coe_rat (p := (1 : ℚ)) (q := r)
+  rw [Rat.cast_id, mul_one] at h
+  rw [expCircle_coe, h]
+  exact Complex.isPrimitiveRoot_exp_rat r
+
+/-- **The values of `expCircle` are the roots of unity**: a complex number is a value of
+`expCircle` exactly when some positive power of it is `1`. -/
+theorem mem_range_expCircle_iff {z : ℂ} : z ∈ Set.range expCircle ↔ ∃ n ≠ 0, z ^ n = 1 := by
+  refine ⟨?_, fun ⟨n, hn, hz⟩ ↦ ?_⟩
+  · rintro ⟨x, rfl⟩
+    induction x using QuotientAddGroup.induction_on with | H r =>
+    rw [expCircle_coe]
+    exact ⟨r.den, r.den_ne_zero, (Complex.isPrimitiveRoot_exp_rat r).pow_eq_one⟩
+  · have : NeZero n := ⟨hn⟩
+    obtain ⟨i, -, hi⟩ := (isPrimitiveRoot_expCircle n hn).eq_pow_of_pow_eq_one hz
+    exact ⟨i • ((1 / n : ℚ) : AddCircle (1 : ℚ)), by rw [AddChar.map_nsmul_eq_pow, hi]⟩
+
 end TauCeti
 
 namespace CharacterModule
@@ -147,3 +195,36 @@ theorem sum_expCircle {M : Type*} [AddCommGroup M] [Fintype M] (χ : CharacterMo
     _ = _ := if_congr hψ rfl rfl
 
 end CharacterModule
+
+namespace Circle
+
+open Filter Topology
+
+/-- **Small nonzero rotations move every point of the circle.** As `t → 0` with `t ≠ 0`, the point
+`ω * Circle.exp t` tends to `ω` without being equal to `ω`. -/
+theorem tendsto_mul_exp_nhdsNE (ω : Circle) :
+    Tendsto (fun t : ℝ => ω * Circle.exp t) (𝓝[≠] 0) (𝓝[≠] ω) := by
+  refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_
+  · exact tendsto_nhdsWithin_of_tendsto_nhds
+      ((continuous_const.mul Circle.exp.continuous).tendsto' 0 ω (by simp))
+  · have hpi := Real.pi_pos
+    filter_upwards [nhdsWithin_le_nhds (Ioo_mem_nhds (neg_neg_of_pos hpi) hpi),
+      self_mem_nhdsWithin] with t ht ht0
+    rw [Set.mem_compl_singleton_iff, Ne, mul_eq_left, ← Circle.exp_zero]
+    exact fun h => ht0 (Circle.exp_injOn_Ioc (a := -Real.pi) (b := Real.pi) (by linarith)
+      (Set.Ioo_subset_Ioc_self ht) ⟨neg_neg_of_pos hpi, hpi.le⟩ h)
+
+end Circle
+
+namespace Real
+
+/-- **The kernel of the real Fourier character**: `e^{2πi x} = 1` exactly when `x` is an
+integer. -/
+theorem fourierChar_eq_one_iff {x : ℝ} : fourierChar x = 1 ↔ ∃ n : ℤ, x = n := by
+  rw [fourierChar_apply', Circle.exp_eq_one]
+  refine exists_congr fun n ↦ ?_
+  constructor <;> intro h
+  · nlinarith [pi_pos]
+  · rw [h]; ring
+
+end Real

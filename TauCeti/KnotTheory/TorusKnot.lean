@@ -133,7 +133,7 @@ private theorem hasDerivAt_torusKnotMap_comp_circleExp (p q : ℤ) (t : ℝ) :
   have hfun : torusKnotMap p q ∘ Circle.exp = fun s : ℝ ↦
       cliffordScale (Complex.exp (p * (s * Complex.I)), Complex.exp (q * (s * Complex.I))) := by
     ext1 s
-    simp only [comp_apply, torusKnotMap, Circle.coe_zpow, Circle.coe_exp, Complex.exp_int_mul]
+    simp only [comp_apply, torusKnotMap, Circle.coe_zpow, Circle.coe_exp, Complex.exp_intCast_mul]
   rw [hfun]
   exact cliffordScale.hasFDerivAt.comp_hasDerivAt t ((hexp p).prodMk (hexp q))
 
@@ -159,11 +159,9 @@ private theorem isSmoothEmbedding_torusKnotSphereMap {p q : ℤ} (h : IsCoprime 
     (contMDiff_torusKnotMap p q).codRestrict_sphere _
   have hinj : Injective (torusKnotSphereMap p q) := fun z w hzw ↦
     torusKnotMap_injective h (congrArg Subtype.val hzw)
-  refine ⟨isImmersion_iff_forall_isImmersionAt.2 fun z ↦ ?_,
+  refine ⟨hsmooth.isImmersion_of_injective_mfderiv (by simp) fun z ↦ ?_,
     (hsmooth.continuous.isClosedEmbedding hinj).isEmbedding⟩
   obtain ⟨t, rfl⟩ := Circle.exp_surjective z
-  refine (hsmooth.contMDiffOn (s := univ).isImmersionAt_iff_injective_mfderiv isOpen_univ
-    (mem_univ _) (by simp)).2 ?_
   -- The derivative of the curve in `ℝ⁴` is that of the curve in the sphere followed by the
   -- injective derivative of the inclusion, so injectivity of the former suffices.
   have hcomp := mfderiv_comp (Circle.exp t)
@@ -171,7 +169,6 @@ private theorem isSmoothEmbedding_torusKnotSphereMap {p q : ℤ} (h : IsCoprime 
       one_ne_zero)
     (hsmooth.mdifferentiableAt (by simp))
   have hcurve := injective_mfderiv_of_deriv_comp_circleExp_ne_zero
-    ((contMDiff_torusKnotMap p q).mdifferentiableAt (by simp))
     (deriv_torusKnotMap_comp_circleExp_ne_zero h t)
   have hfun : torusKnotMap p q = Subtype.val ∘ torusKnotSphereMap p q := (rfl)
   rw [hfun, hcomp, ContinuousLinearMap.coe_comp] at hcurve

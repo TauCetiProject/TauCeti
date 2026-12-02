@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Combinatorics.Network.MinimumCut.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.EdgeSide
-import Mathlib.Combinatorics.SimpleGraph.Star
+public import TauCeti.Combinatorics.SimpleGraph.Walk.MinimumWeight
+import TauCeti.Combinatorics.SimpleGraph.Finite
 
 /-!
 # Flow-equivalent trees and cut trees
@@ -22,12 +23,19 @@ This file develops what these properties give, independently of how such a tree 
 
 * `IsFlowEquivalentTree.reachable_deleteEdges_iff`: the threshold partition. Deleting the tree
   edges of weight below `k` leaves `s` and `t` connected exactly when `s = t` or `k ≤ λ(s, t)`.
+* `IsFlowEquivalentTree.pairMinimumValue_comm`: a flow-equivalent tree makes the minimum cut
+  value symmetric.
 * `IsCutTree.isMinimum_edgeSide_of_mem_edges`: the query theorem. A minimum-weight edge on the tree
   path from `s` to `t` yields a minimum `s`–`t` cut by deleting that edge.
 * `IsCutTree.apply_edgeSide_le`: deleting a tree edge of minimum weight gives a side that
   minimizes `f` among all sets separating two vertices, with value that minimum weight.
 * `IsFlowEquivalentTree.card_image_pairMinimumValue_le`: the minimum cut values between distinct
   vertices take at most `|V| - 1` distinct values, since each is a tree-edge weight.
+* `IsFlowEquivalentTree.minEdgeWeight_eq_pairMinimumValue`: the minimum edge weight on every
+  nontrivial tree path is its pair minimum-cut value.
+* `IsFlowEquivalentTree.exists_edge_iInf_pairMinimumValue_eq_weight`: after applying an order
+  homomorphism into a complete lattice, the least pair minimum value over distinct vertices is a
+  minimum tree-edge weight, provided the tree has at least two vertices.
 * `IsCutTree.of_isMinimum_edgeSide`: a tree whose edges all leave minimum cuts between their ends
   is a cut tree for the weights given by those minimum cut values.
 
@@ -73,12 +81,21 @@ namespace IsFlowEquivalentTree
 
 variable {f : Finset V → K} {T : SimpleGraph V} {w : Sym2 V → K}
 
+/-- In a flow-equivalent tree, the minimum edge weight on every path between distinct vertices is
+their minimum cut value. -/
+theorem minEdgeWeight_eq_pairMinimumValue (hT : IsFlowEquivalentTree f T w) {s t : V}
+    (hst : s ≠ t) {p : T.Walk s t} (hp : p.IsPath) :
+    p.minEdgeWeight w (p.not_nil_of_ne hst) = pairMinimumValue f s t := by
+  apply le_antisymm
+  · obtain ⟨e, he, hwe⟩ := hT.exists_weight_eq hst hp
+    exact (p.minEdgeWeight_le w (p.not_nil_of_ne hst) he).trans_eq hwe
+  · rw [p.le_minEdgeWeight_iff]
+    exact fun e he ↦ hT.le_weight hp he
+
 /-- The weight of a tree edge is the minimum cut value between its ends. -/
 theorem weight_eq (hT : IsFlowEquivalentTree f T w) {u v : V} (huv : T.Adj u v) :
     w s(u, v) = pairMinimumValue f u v := by
-  obtain ⟨e, he, hwe⟩ := hT.exists_weight_eq huv.ne huv.isPath_toWalk
-  simp only [Walk.edges_cons, Walk.edges_nil, List.mem_singleton] at he
-  rwa [he] at hwe
+  simpa using hT.minEdgeWeight_eq_pairMinimumValue huv.ne huv.isPath_toWalk
 
 /-- **Threshold partition.** Deleting the tree edges of weight below `k` leaves two vertices
 connected exactly when they are equal or their minimum cut value is at least `k`. -/
@@ -99,6 +116,35 @@ theorem reachable_deleteEdges_iff (hT : IsFlowEquivalentTree f T w) (k : K) {s t
     obtain ⟨p, hp, -⟩ := hT.isTree.existsUnique_path s t
     exact ⟨p.toDeleteEdges _ fun e he ↦ not_lt.mpr (hk.trans (hT.le_weight hp he))⟩
 
+/-- A flow-equivalent tree makes the minimum cut value symmetric. -/
+theorem pairMinimumValue_comm (hT : IsFlowEquivalentTree f T w) :
+    ∀ s t, pairMinimumValue f s t = pairMinimumValue f t s := by
+  intro s t
+  by_cases hst : s = t
+  · subst t
+    rfl
+  · have hle : ∀ s t, s ≠ t → pairMinimumValue f s t ≤ pairMinimumValue f t s := by
+      intro s t hst
+      have hreach :
+          (T.deleteEdges {e | w e < pairMinimumValue f s t}).Reachable s t :=
+        (hT.reachable_deleteEdges_iff (pairMinimumValue f s t)).mpr (Or.inr le_rfl)
+      exact ((hT.reachable_deleteEdges_iff
+        (pairMinimumValue f s t)).mp hreach.symm).resolve_left (Ne.symm hst)
+    exact le_antisymm (hle s t hst) (hle t s (Ne.symm hst))
+
+/-- Deleting the edges below a natural threshold is governed by the pair minimum value extended
+to `ℕ∞`, with value `⊤` on the diagonal. -/
+theorem reachable_deleteEdges_iff_le_iInf_pairMinimumValue
+    {f : Finset V → ℕ} {T : SimpleGraph V} {w : Sym2 V → ℕ}
+    (hT : IsFlowEquivalentTree f T w) (k : ℕ) {s t : V} :
+    (T.deleteEdges {e | w e < k}).Reachable s t ↔
+      (k : ℕ∞) ≤ ⨅ (_ : s ≠ t), ((pairMinimumValue f s t : ℕ) : ℕ∞) := by
+  rw [hT.reachable_deleteEdges_iff]
+  by_cases hst : s = t
+  · subst t
+    simp
+  · simp [hst]
+
 /-- Any set separating two vertices has value at least the weight of some tree edge. -/
 theorem exists_weight_le (hT : IsFlowEquivalentTree f T w) {S : Finset V} {s t : V}
     (hs : s ∈ S) (ht : t ∉ S) : ∃ e ∈ T.edgeSet, w e ≤ f S := by
@@ -107,9 +153,53 @@ theorem exists_weight_le (hT : IsFlowEquivalentTree f T w) {S : Finset V} {s t :
   obtain ⟨e, he, hwe⟩ := hT.exists_weight_eq hst hp
   exact ⟨e, p.edges_subset_edgeSet he, hwe ▸ pairMinimumValue_le f hs ht⟩
 
+/-- Some minimum-weight tree edge has weight at most every minimum cut value between distinct
+vertices. -/
+theorem exists_edge_weight_le_pairMinimumValue [Nontrivial V]
+    (hT : IsFlowEquivalentTree f T w) :
+    ∃ u v, T.Adj u v ∧ (∀ e ∈ T.edgeSet, w s(u, v) ≤ w e) ∧
+      ∀ s t, s ≠ t → w s(u, v) ≤ pairMinimumValue f s t := by
+  have hTne : T ≠ ⊥ := by
+    intro h
+    rw [h] at hT
+    exact SimpleGraph.not_preconnected_bot hT.isTree.connected.preconnected
+  obtain ⟨u, v, huv, hmin⟩ := T.exists_minimum_weight_edge hTne w
+  refine ⟨u, v, huv, hmin, fun s t hst ↦ ?_⟩
+  obtain ⟨p, hp, -⟩ := hT.isTree.existsUnique_path s t
+  obtain ⟨e, he, hwe⟩ := hT.exists_weight_eq hst hp
+  exact (hmin e (p.edges_subset_edgeSet he)).trans_eq hwe
+
+/-- If the tree has at least two vertices, the least image of its pair minimum values under an
+order homomorphism into a complete lattice is the image of a minimum-weight tree edge. -/
+theorem exists_edge_iInf_pairMinimumValue_eq_weight {L : Type*} [CompleteLattice L]
+    [Nontrivial V] (hT : IsFlowEquivalentTree f T w) (phi : K →o L) :
+    ∃ u v, T.Adj u v ∧ (∀ e ∈ T.edgeSet, w s(u, v) ≤ w e) ∧
+      (⨅ s, ⨅ t, ⨅ (_ : s ≠ t), phi (pairMinimumValue f s t)) = phi (w s(u, v)) := by
+  obtain ⟨u, v, huv, hmin, hpair⟩ := hT.exists_edge_weight_le_pairMinimumValue
+  refine ⟨u, v, huv, hmin, le_antisymm ?_ ?_⟩
+  · calc
+      (⨅ s, ⨅ t, ⨅ (_ : s ≠ t), phi (pairMinimumValue f s t)) ≤
+          phi (pairMinimumValue f u v) :=
+        iInf_le_of_le u (iInf_le_of_le v (iInf_le_of_le huv.ne le_rfl))
+      _ = phi (w s(u, v)) := congrArg phi (hT.weight_eq huv).symm
+  · refine le_iInf fun s ↦ le_iInf fun t ↦ le_iInf fun hst ↦ ?_
+    exact phi.monotone (hpair s t hst)
+
+end IsFlowEquivalentTree
+
+end FlowEquivalent
+
+section CutTree
+
+variable [Fintype V] [Zero K] [LinearOrder K]
+
+namespace IsFlowEquivalentTree
+
+variable {f : Finset V → K} {T : SimpleGraph V} {w : Sym2 V → K}
+
 /-- The minimum cut values between distinct vertices take at most `|V| - 1` distinct values,
 since each is the weight of a tree edge. -/
-theorem card_image_pairMinimumValue_le [Fintype V] [DecidableEq V] [DecidableEq K]
+theorem card_image_pairMinimumValue_le [DecidableEq V] [DecidableEq K]
     (hT : IsFlowEquivalentTree f T w) :
     #((univ.filter fun p : V × V ↦ p.1 ≠ p.2).image fun p ↦ pairMinimumValue f p.1 p.2) ≤
       Fintype.card V - 1 := by
@@ -126,12 +216,6 @@ theorem card_image_pairMinimumValue_le [Fintype V] [DecidableEq V] [DecidableEq 
   exact (card_le_card hsub).trans (card_image_le.trans (by omega))
 
 end IsFlowEquivalentTree
-
-end FlowEquivalent
-
-section CutTree
-
-variable [Fintype V] [Zero K] [LinearOrder K]
 
 /-- A cut tree, or Gomory–Hu tree, for `f`: a flow-equivalent tree in which, for every tree edge
 `s(u, v)`, the side of `u` left by deleting that edge is a minimum `u`–`v` cut. -/
@@ -210,100 +294,22 @@ theorem apply_edgeSide_le (hT : IsCutTree f T w) {u v : V} (huv : T.Adj u v)
   rw [hT.apply_edgeSide huv]
   exact (hmin e he).trans hle
 
+/-- A minimum-weight edge of a cut tree leaves a side minimizing the set function among all
+nonempty proper vertex sets. -/
+theorem exists_edgeSide_apply_le (hT : IsCutTree f T w) [Nontrivial V] :
+    ∃ u v, T.Adj u v ∧ ∀ S : Finset V, S.Nonempty → S ≠ univ →
+      f (T.edgeSide u v) ≤ f S := by
+  obtain ⟨u, v, huv, hmin, -⟩ :=
+    hT.toIsFlowEquivalentTree.exists_edge_weight_le_pairMinimumValue
+  refine ⟨u, v, huv, fun S hS hSuniv ↦ ?_⟩
+  obtain ⟨s, hs⟩ := hS
+  obtain ⟨t, ht⟩ : ∃ t, t ∉ S := by
+    by_contra! h
+    exact hSuniv (eq_univ_iff_forall.mpr h)
+  exact hT.apply_edgeSide_le huv hmin hs ht
+
 end IsCutTree
 
 end CutTree
-
-/-!
-## Examples
-
-On four vertices, let `f S = min (|S|, 4 - |S|)`. Every two distinct vertices have minimum cut
-value one, so any tree with unit weights is flow-equivalent for `f`. The unit-weight star is a cut
-tree, but the unit-weight path is not: deleting its middle edge leaves a side of value two. Thus
-flow-equivalence records the numerical minimum cut values without their minimizing cuts.
--/
-
-/-- The balanced cut function on four vertices. -/
-private def balanced (S : Finset (Fin 4)) : ℕ := min #S (4 - #S)
-
-private theorem balanced_compl (S : Finset (Fin 4)) : balanced Sᶜ = balanced S := by
-  have h : #S ≤ 4 := by simpa using card_le_univ S
-  simp only [balanced, card_compl, Fintype.card_fin]
-  omega
-
-private theorem pairMinimumValue_balanced {s t : Fin 4} (hst : s ≠ t) :
-    pairMinimumValue balanced s t = 1 := by
-  obtain ⟨S, hS⟩ := exists_minimum balanced (disjoint_singleton.mpr hst)
-  obtain ⟨hs, ht⟩ := isAdmissible_singleton.mp hS.admissible
-  refine le_antisymm ((pairMinimumValue_le balanced (mem_singleton_self s)
-    (notMem_singleton.mpr hst.symm)).trans (by simp [balanced])) ?_
-  have h1 : 0 < #S := card_pos.mpr ⟨s, hs⟩
-  have h2 : #S < 4 := by simpa using card_lt_univ_of_notMem ht
-  rw [hS.pairMinimumValue_eq, balanced]
-  omega
-
-/-- Every unit-weight tree on four vertices is flow-equivalent for the balanced cut function. -/
-private theorem isFlowEquivalentTree_balanced {T : SimpleGraph (Fin 4)} (hT : T.IsTree) :
-    IsFlowEquivalentTree balanced T fun _ ↦ 1 where
-  isTree := hT
-  le_weight s t _ _ _ _ := by
-    rcases eq_or_ne s t with rfl | hst
-    · simp
-    · rw [pairMinimumValue_balanced hst]
-  exists_weight_eq s t hst p _ := by
-    obtain ⟨e, he⟩ := List.exists_mem_of_ne_nil p.edges
-      (by rw [Ne, Walk.edges_eq_nil]; exact Walk.not_nil_of_ne hst)
-    exact ⟨e, he, (pairMinimumValue_balanced hst).symm⟩
-
-/-- The unit-weight star is a cut tree for the balanced cut function. -/
-example : IsCutTree balanced (starGraph 0) fun _ ↦ 1 := by
-  refine ⟨isFlowEquivalentTree_balanced (isTree_starGraph 0), fun u v huv ↦ ?_⟩
-  have hbridge : (starGraph (0 : Fin 4)).IsBridge s(u, v) :=
-    isAcyclic_iff_forall_adj_isBridge.mp (isAcyclic_starGraph 0) huv
-  have hleaf : ∀ {a b : Fin 4}, a ≠ 0 → (starGraph 0).edgeSide a b = {a} ∨ b ≠ 0 := by
-    intro a b ha
-    by_cases hb : b = 0
-    · subst hb
-      exact .inl (edgeSide_eq_singleton fun y hy ↦ by simp_all [starGraph_adj])
-    · exact .inr hb
-  -- One end of a star edge is the centre; the side of the leaf is a singleton, and the side of
-  -- the centre is its complement.
-  have hval : balanced ((starGraph 0).edgeSide u v) = 1 := by
-    rw [starGraph_adj] at huv
-    rcases huv with ⟨hne, rfl | rfl⟩
-    · rw [← balanced_compl, hbridge.compl_edgeSide (connected_starGraph 0).preconnected,
-        (hleaf hne.symm).resolve_right (not_not.mpr rfl)]
-      rfl
-    · rw [(hleaf hne).resolve_right (not_not.mpr rfl)]
-      rfl
-  rw [isMinimum_singleton_iff_pairMinimumValue_eq, pairMinimumValue_balanced huv.ne]
-  exact ⟨self_mem_edgeSide _ u v, hbridge.notMem_edgeSide, hval⟩
-
-/-- The unit-weight path is flow-equivalent for the balanced cut function. -/
-example : IsFlowEquivalentTree balanced (pathGraph 4) fun _ ↦ 1 :=
-  isFlowEquivalentTree_balanced (isTree_pathGraph_add_one 3)
-
-/-- The unit-weight path is not a cut tree for the balanced cut function: deleting its middle edge
-leaves the side `{0, 1}`, of value two. -/
-example : ¬IsCutTree balanced (pathGraph 4) fun _ ↦ 1 := by
-  intro hT
-  have h12 : (pathGraph 4).Adj 1 2 := by simp [pathGraph_adj]
-  have hbridge : (pathGraph 4).IsBridge s(1, 2) :=
-    isAcyclic_iff_forall_adj_isBridge.mp (isAcyclic_pathGraph 4) h12
-  have hside : (pathGraph 4).edgeSide 1 2 = {0, 1} := by
-    have h0 : (0 : Fin 4) ∈ (pathGraph 4).edgeSide 1 2 :=
-      mem_edgeSide.mpr (deleteEdges_adj.mpr ⟨by simp [pathGraph_adj], by decide⟩).reachable
-    have h3 : (3 : Fin 4) ∈ (pathGraph 4).edgeSide 2 1 :=
-      mem_edgeSide.mpr (deleteEdges_adj.mpr ⟨by simp [pathGraph_adj], by decide⟩).reachable
-    have h2 := hbridge.notMem_edgeSide
-    ext x
-    fin_cases x
-    · simpa using h0
-    · simp
-    · simpa using h2
-    · simpa using fun h ↦ Finset.disjoint_left.mp hbridge.disjoint_edgeSide h h3
-  have := hT.apply_edgeSide h12
-  rw [hside] at this
-  exact absurd this (by decide)
 
 end TauCeti.TerminalCut

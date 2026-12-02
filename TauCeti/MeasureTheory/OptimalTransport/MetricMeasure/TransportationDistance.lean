@@ -58,9 +58,11 @@ measures on varying spaces, invariant under measure-preserving isometries.
 
 The measures are raw `MeasureTheory.Measure`s, as for `TauCeti.wassersteinEDist`, and measures with
 no coupling, such as finite measures of different total mass, are at distance `∞`. The metric
-couplings take values in `[0, ∞]`; on ordinary pseudometric spaces this changes nothing, since a
-metric coupling with a finite value is finite everywhere (`TauCeti.IsMetricCoupling.ne_top`) and
-the identically infinite one contributes only the value `∞` against a nonzero measure.
+couplings take values in `[0, ∞]`. For `p ≠ 0` on ordinary pseudometric spaces this gives the same
+distance as finite-valued metric couplings: a metric coupling with a finite value is finite
+everywhere (`TauCeti.IsMetricCoupling.ne_top_iff`), and the identically infinite one has infinite
+cost against every nonzero plan. At `p = 0` that constant coupling has zero cost against every
+plan, so the distance is zero whenever the measures admit a coupling.
 
 The objective is measurable without any hypothesis on the couplings: the cross distances of a
 metric coupling are jointly continuous (`TauCeti.IsMetricCoupling.continuous`), so they are
@@ -259,8 +261,8 @@ theorem sturmEDist_map_left [OpensMeasurableSpace (X × X')] [OpensMeasurableSpa
       rfl
     refine (sturmEDist_le hg hcoup p).trans ?_
     rw [eLpNorm_map_measure hg.continuous.aestronglyMeasurable hTπ]
-    exact eLpNorm_mono_enorm (hg.continuous.aestronglyMeasurable.comp_aemeasurable hTπ) fun z ↦ by
-      simpa only [Function.comp_apply, id_eq, edist_self, zero_add, enorm_eq_self] using
+    exact eLpNorm_mono_eNorm (hg.continuous.aestronglyMeasurable.comp_aemeasurable hTπ) fun z ↦ by
+      simpa only [Function.comp_apply, id_eq, edist_self, zero_add, eNorm_eq_self] using
         iInf_le (fun x ↦ edist (T z.1) (T x) + f x z.2) z.1
   · calc sturmEDist p μ ν ≤ sturmEDist p μ (μ.map T) + sturmEDist p (μ.map T) ν :=
           sturmEDist_triangle hp μ (μ.map T) ν

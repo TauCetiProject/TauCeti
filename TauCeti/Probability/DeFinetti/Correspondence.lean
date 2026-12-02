@@ -44,13 +44,11 @@ equivalence; and it takes the point masses of
 canonical decomposition of an exchangeable law over the extreme — equivalently the
 i.i.d. — exchangeable laws: the mixing law is unique, and the path laws it averages are extreme.
 
-This settles the Layer 8 bullet "the affine and ergodic decomposition of exchangeable laws" in
-`TauCetiRoadmap/Exchangeability/README.md`. Together with `exchangeableSigma_trivial_iff_iid`,
-`exchangeableSigma_trivial_iff_ergodicSMul` and `exchangeable_extreme_iff_iid`, this correspondence
-identifies the product — equivalently extreme — components with the ergodic components for the
-finitely supported permutation action, which that bullet sequences after the `ErgodicSMul` interface
-of Layer 6. Those equivalences compose directly; no additional correspondence declaration is
-required.
+Together with `exchangeableSigma_trivial_iff_iid`, `exchangeableSigma_trivial_iff_ergodicSMul` and
+`exchangeable_extreme_iff_iid`, this correspondence gives the affine and ergodic decomposition of
+exchangeable laws: it identifies the product — equivalently extreme — components with the ergodic
+components for the finitely supported permutation action. Those equivalences compose directly, so
+no separate declaration states the combination.
 
 ⚠ The action is the finitely supported permutations of the *time index*. Ergodicity for it is a
 different statement from ergodicity of the one-sided shift, which concerns the smaller σ-algebra of
@@ -59,6 +57,7 @@ shift-invariant events; see `PathSpace/Exchangeable/Ergodic.lean`.
 ## Main results
 
 * `deFinettiEquiv` — mixing laws correspond bijectively to exchangeable path laws.
+* `measurable_deFinettiEquiv` — the correspondence is measurable for the Giry measurable spaces.
 * `deFinettiEquiv_dirac`, `deFinettiEquiv_symm_eq_dirac` — a point mass corresponds to an
   i.i.d. law, in both directions.
 * `deFinettiEquiv_convexComb`, `deFinettiEquiv_symm_convexComb` — the correspondence and its
@@ -112,12 +111,12 @@ def deFinettiEquiv [StandardBorelSpace α] :
       have h' : Measure.deFinettiBarycenter π₁.toMeasure =
           Measure.deFinettiBarycenter π₂.toMeasure :=
         congrArg (fun r : {ρ : ProbabilityMeasure (ℕ → α) // ExchangeableLaw ρ.toMeasure} =>
-          ProbabilityMeasure.toMeasure r.1) h
+          ProbabilityMeasure.toMeasure r.val) h
       simp only [Measure.deFinettiBarycenter_def] at h'
       exact ProbabilityMeasure.toMeasure_injective
         (TauCeti.MeasureTheory.Measure.ext_of_bind_infinitePi_eq h'),
       fun ρ => by
-        obtain ⟨π, hπ, -⟩ := ρ.2.existsUnique_mixingLaw
+        obtain ⟨π, hπ, -⟩ := ρ.property.existsUnique_mixingLaw
         exact ⟨π, Subtype.ext (ProbabilityMeasure.toMeasure_injective hπ.symm)⟩⟩
 
 @[simp]
@@ -126,6 +125,13 @@ theorem deFinettiEquiv_apply_coe [StandardBorelSpace α]
     ((deFinettiEquiv π : ProbabilityMeasure (ℕ → α)) : Measure (ℕ → α)) =
       Measure.deFinettiBarycenter (π : Measure (ProbabilityMeasure α)) :=
   (rfl)
+
+/-- **De Finetti's correspondence is measurable** for the Giry measurable spaces, the exchangeable
+path laws carrying the subspace structure. -/
+@[fun_prop]
+theorem measurable_deFinettiEquiv [StandardBorelSpace α] :
+    Measurable (deFinettiEquiv (α := α)) :=
+  ((Measure.measurable_deFinettiBarycenter.comp measurable_subtypeVal).subtype_mk).subtype_mk
 
 /-- The inverse of the correspondence really is the mixing law: the barycenter of the mixing law
 of an exchangeable law recovers that law. -/
@@ -219,14 +225,17 @@ carried by the extreme — equivalently i.i.d. — exchangeable laws
 (`infinitePi_mem_extremePoints_exchangeable`), degenerating exactly on the extreme points
 themselves. -/
 theorem deFinettiBarycenter_mem_extremePoints_iff [StandardBorelSpace α]
-    {π : Measure (ProbabilityMeasure α)} [IsProbabilityMeasure π] :
+    {π : Measure (ProbabilityMeasure α)} :
     Measure.deFinettiBarycenter π ∈ extremePoints ℝ≥0∞ (exchangeableProbabilityMeasures α) ↔
       ∃ P : ProbabilityMeasure α, π = Measure.dirac P := by
-  rw [exchangeable_extreme_iff_iid]
-  refine ⟨fun ⟨P, hP⟩ => ⟨P, TauCeti.MeasureTheory.Measure.ext_of_bind_infinitePi_eq ?_⟩,
-    fun ⟨P, hP⟩ => ⟨P, ?_⟩⟩
-  · simp only [← Measure.deFinettiBarycenter_def, hP, Measure.deFinettiBarycenter_dirac]
+  refine ⟨fun h => ?_, fun ⟨P, hP⟩ => ?_⟩
+  · have hπ : IsProbabilityMeasure π := (Measure.isProbabilityMeasure_deFinettiBarycenter_iff π).1
+      (mem_exchangeableProbabilityMeasures_iff.1 h.1).2
+    obtain ⟨P, hP⟩ := exchangeable_extreme_iff_iid.1 h
+    exact ⟨P, TauCeti.MeasureTheory.Measure.ext_of_bind_infinitePi_eq (by
+      simp only [← Measure.deFinettiBarycenter_def, hP, Measure.deFinettiBarycenter_dirac])⟩
   · rw [hP, Measure.deFinettiBarycenter_dirac]
+    exact infinitePi_mem_extremePoints_exchangeable P
 
 end Probability
 

@@ -10,6 +10,10 @@ public import Mathlib.Analysis.InnerProductSpace.Harmonic.Basic
 public import TauCeti.Algebra.Order.Field.Basic
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.MaximumPrinciple
+public import Mathlib.Analysis.Complex.ReImTopology
+import TauCeti.Analysis.Complex.ReProdIm
+import TauCeti.Analysis.InnerProductSpace.Laplacian.LocalExtr
+import TauCeti.Analysis.InnerProductSpace.Laplacian.Projection
 
 /-!
 # The weak maximum principle for subharmonic functions
@@ -31,6 +35,13 @@ actually uses is the **weak maximum principle**, which relaxes `0 < Δ f` to the
   functions (`Δ f ≤ 0`).
 * `TauCeti.ge_of_laplacian_nonpos_of_lt_ge_frontier`: the dual of the bound above a level, for
   `f` only known to be `C²` and superharmonic at the interior points where it is below the bound.
+* `TauCeti.le_of_laplacian_nonneg_of_lt_le_strip`: the bound above a level on the closed strip
+  `ℝ × [0, 1]` of the complex plane, for a function bounded on the two boundary lines and on the
+  two ends of the strip.
+* `TauCeti.le_of_laplacian_nonneg_of_lt_le_cylinder`: the bound above a level on the cylinder
+  `ℝ × (ℝ ⧸ ℤ)`, read as functions on the complex plane periodic of period `I`, for a function
+  bounded on the two ends of the cylinder. The proof adds the barrier `ε (ℜ w)²`, which is constant
+  along the circles of the cylinder and strictly subharmonic.
 * `TauCeti.exists_mem_frontier_isMaxOn_of_laplacian_nonneg` /
   `TauCeti.exists_mem_frontier_isMinOn_of_laplacian_nonpos`: on a nonempty compact set in a
   nontrivial finite-dimensional real inner product space, a subharmonic (resp. superharmonic)
@@ -290,6 +301,117 @@ theorem eq_zero_of_tendsto_cocompact_of_mul_laplacian_nonneg {f : E → ℝ} (hf
   simpa using hneg
 
 end Nontrivial
+
+open Complex Set in
+/-- **The weak maximum principle on a strip, above a level.** Let `f` be continuous on the closed
+strip `ℝ × [0, 1]` of the complex plane and `C²` and subharmonic at the points of the open strip
+where it exceeds `m`. If `f ≤ m` on the two boundary lines `ℑ z = 0` and `ℑ z = 1`, and also on
+the two ends `|ℜ z| ≥ T` of the strip, then `f ≤ m` on the whole closed strip. The proof applies
+`TauCeti.le_of_laplacian_nonneg_of_lt_le_frontier` on rectangles `[-S, S] × [0, 1]`. -/
+theorem le_of_laplacian_nonneg_of_lt_le_strip {f : ℂ → ℝ} {m T : ℝ}
+    (hcont : ContinuousOn f (univ ×ℂ Icc 0 1))
+    (hcd : ∀ ⦃z : ℂ⦄, 0 < z.im → z.im < 1 → m < f z → ContDiffAt ℝ 2 f z)
+    (hlap : ∀ ⦃z : ℂ⦄, 0 < z.im → z.im < 1 → m < f z → 0 ≤ Δ f z)
+    (h₀ : ∀ z : ℂ, z.im = 0 → f z ≤ m) (h₁ : ∀ z : ℂ, z.im = 1 → f z ≤ m)
+    (hends : ∀ z : ℂ, T ≤ |z.re| → 0 ≤ z.im → z.im ≤ 1 → f z ≤ m) {z : ℂ} (hz₀ : 0 ≤ z.im)
+    (hz₁ : z.im ≤ 1) : f z ≤ m := by
+  -- Apply the maximum principle on a rectangle `[-S, S] × [0, 1]` containing `z`, with `S ≥ T`.
+  set S := max T |z.re|
+  have hS : 0 ≤ S := (abs_nonneg _).trans (le_max_right _ _)
+  have hsub : Icc (-S) S ×ℂ Icc 0 1 ⊆ univ ×ℂ Icc 0 1 := fun w hw ↦ ⟨mem_univ _, hw.2⟩
+  have hint : interior (Icc (-S) S ×ℂ Icc (0 : ℝ) 1) = Ioo (-S) S ×ℂ Ioo 0 1 := by
+    rw [interior_reProdIm, interior_Icc, interior_Icc]
+  refine le_of_laplacian_nonneg_of_lt_le_frontier (isCompact_Icc.reProdIm isCompact_Icc)
+    (hcont.mono hsub) (fun w hw ↦ ?_) (fun w hw ↦ ?_) (fun w hw ↦ ?_)
+    ⟨abs_le.mp (le_max_right _ _), hz₀, hz₁⟩
+  · rw [hint] at hw
+    exact hcd hw.2.1 hw.2.2
+  · rw [hint] at hw
+    exact hlap hw.2.1 hw.2.2
+  · rw [frontier_reProdIm, closure_Icc, closure_Icc, frontier_Icc zero_le_one,
+      frontier_Icc (by linarith)] at hw
+    rcases hw with ⟨-, hw | hw⟩ | ⟨hw, hw₀, hw₁⟩
+    · exact h₀ w hw
+    · exact h₁ w hw
+    · refine hends w ?_ hw₀ hw₁
+      rcases hw with hw | hw <;> rw [hw] <;> simp [S, abs_of_nonneg hS]
+
+open Complex Set in
+/-- A continuous function on the plane, periodic of period `I`, which on the two circles
+`|ℜ w| = S` is smaller than its value at a point `z` with `|ℜ z| ≤ S`, has a local maximum `z₁`
+with `|ℜ z₁| < S` and `g z ≤ g z₁`: it is maximized on the fundamental domain `[-S, S] × [0, 1]`,
+and by periodicity a maximizer off the two circles is a local maximum on the plane. -/
+private theorem exists_isLocalMax_of_periodic {g : ℂ → ℝ} (hgc : Continuous g)
+    (hper : Function.Periodic g I) {S : ℝ} {z : ℂ} (hz : |z.re| ≤ S)
+    (hS : ∀ w : ℂ, |w.re| = S → g w < g z) : ∃ z₁, g z ≤ g z₁ ∧ |z₁.re| < S ∧ IsLocalMax g z₁ := by
+  -- Every value of `g` on `|ℜ w| ≤ S` is taken on the fundamental domain `K = [-S, S] × [0, 1]`.
+  set K := Icc (-S) S ×ℂ Icc (0 : ℝ) 1
+  have hred (w : ℂ) (hw : |w.re| ≤ S) : ∃ w' ∈ K, g w' = g w := by
+    obtain ⟨w', hre, him, hw'⟩ := hper.exists_re_eq_and_im_mem_Ico_and_apply_eq w
+    refine ⟨w', ⟨?_, Ico_subset_Icc_self him⟩, hw'⟩
+    rw [mem_preimage, hre]
+    exact abs_le.1 hw
+  obtain ⟨z', hz'K, hz'⟩ := hred z hz
+  obtain ⟨z₁, hz₁K, hmax⟩ :=
+    (isCompact_Icc.reProdIm isCompact_Icc).exists_isMaxOn ⟨z', hz'K⟩ hgc.continuousOn
+  have hgz : g z ≤ g z₁ := hz' ▸ hmax hz'K
+  have hz₁S : |z₁.re| < S :=
+    (abs_le.2 hz₁K.1).lt_of_ne fun h ↦ (hS z₁ h).not_ge hgz
+  refine ⟨z₁, hgz, hz₁S, ?_⟩
+  filter_upwards [(isOpen_lt (continuous_abs.comp continuous_re) continuous_const).mem_nhds
+    hz₁S] with w hw
+  obtain ⟨w', hw'K, hw'⟩ := hred w hw.le
+  exact hw' ▸ hmax hw'K
+
+open Complex Set in
+/-- **The weak maximum principle on a cylinder, above a level.** Let `f` be a continuous function
+on the complex plane, periodic of period `I`, that is a function on the cylinder `ℝ × (ℝ ⧸ ℤ)`, and
+let `f` be `C²` and subharmonic at the points where it exceeds `m`. If `f ≤ m` on the two ends
+`|ℜ z| ≥ T` of the cylinder, then `f ≤ m` everywhere. Unlike on a strip, no boundary line has to
+be controlled. -/
+theorem le_of_laplacian_nonneg_of_lt_le_cylinder {f : ℂ → ℝ} {m T : ℝ} (hcont : Continuous f)
+    (hper : Function.Periodic f I) (hcd : ∀ ⦃z : ℂ⦄, m < f z → ContDiffAt ℝ 2 f z)
+    (hlap : ∀ ⦃z : ℂ⦄, m < f z → 0 ≤ Δ f z) (hends : ∀ z : ℂ, T ≤ |z.re| → f z ≤ m) (z : ℂ) :
+    f z ≤ m := by
+  by_contra! hz
+  -- Add the barrier `ε (ℜ w)²`, constant along the circles `ℜ w = s` and with Laplacian `2 ε`,
+  -- with `ε` so small that it stays below `f z - m` on `|ℜ w| ≤ S`.
+  set S := max T |z.re|
+  set ε := (f z - m) / (2 * (S ^ 2 + 1)) with hε_def
+  have hε : 0 < ε := div_pos (sub_pos.2 hz) (by positivity)
+  have hεS : ε * S ^ 2 < f z - m := by
+    rw [hε_def, div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
+    nlinarith [sub_pos.2 hz, sq_nonneg S]
+  set g : ℂ → ℝ := fun w ↦ f w + ε * w.re ^ 2
+  have hgc : Continuous g := hcont.add (continuous_const.mul (continuous_re.pow 2))
+  have hgper : Function.Periodic g I := fun w ↦ by simp [g, hper w]
+  -- On the circles `|ℜ w| = S`, `g ≤ m + ε S² < f z ≤ g z`, so `g` has a local maximum
+  -- `z₁` with `|ℜ z₁| < S` and `g z ≤ g z₁`.
+  obtain ⟨z₁, hgz, hz₁S, hloc⟩ := exists_isLocalMax_of_periodic hgc hgper
+    (le_max_right T |z.re|) fun w hw ↦ by
+      have hf₁ : f w ≤ m := hends w (hw ▸ le_max_left _ _)
+      have : g w = f w + ε * S ^ 2 := by
+        simp only [g]
+        rw [← sq_abs w.re, hw]
+      have : f z ≤ g z := le_add_of_nonneg_right (by positivity)
+      linarith
+  have hgz : f z ≤ g z₁ := (le_add_of_nonneg_right (by positivity)).trans hgz
+  -- At `z₁` the function `f` exceeds `m`, so `Δ g z₁ = Δ f z₁ + 2 ε > 0`.
+  have hf₁ : m < f z₁ := by
+    have hre : z₁.re ^ 2 ≤ S ^ 2 := sq_le_sq' (abs_le.1 hz₁S.le).1 (abs_le.1 hz₁S.le).2
+    have : g z₁ = f z₁ + ε * z₁.re ^ 2 := rfl
+    nlinarith
+  -- The barrier is `ε ⟪1, w⟫²`, whose Laplacian is `2 ε ‖1‖² = 2 ε`.
+  have hgf : g = f + ε • fun w : ℂ ↦ ⟪(1 : ℂ), w⟫ ^ 2 := by
+    funext w
+    simp [g, Complex.inner]
+  have hb : ContDiffAt ℝ 2 (ε • fun w : ℂ ↦ ⟪(1 : ℂ), w⟫ ^ 2) z₁ :=
+    (contDiff_inner_sq 1).contDiffAt.const_smul ε
+  have hgd : ContDiffAt ℝ 2 g z₁ := hgf ▸ (hcd hf₁).add hb
+  refine not_isLocalMax_of_laplacian_pos hgd ?_ hloc
+  rw [hgf, (hcd hf₁).laplacian_add hb, laplacian_smul _ (contDiff_inner_sq 1).contDiffAt,
+    laplacian_inner_sq, smul_eq_mul, norm_one]
+  linarith [hlap hf₁]
 
 end TauCeti
 

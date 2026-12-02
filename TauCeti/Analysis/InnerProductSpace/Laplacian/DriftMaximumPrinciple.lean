@@ -42,6 +42,9 @@ Gilbarg--Trudinger, *Elliptic Partial Differential Equations of Second Order*, C
   exponential barrier's Laplacian.
 * `TauCeti.fderiv_exp_inner_apply`, `TauCeti.fderiv_fderiv_exp_inner_apply`: the first and
   second derivatives of the same barrier.
+* `TauCeti.gradient_exp_inner`: the gradient of the same barrier.
+* `TauCeti.exists_barrier_laplacian_add_fderiv_pos`: a positive `C²` barrier that is a strict
+  subsolution of `Δ + b·∇` for every drift vector `‖b‖ ≤ β`.
 * `TauCeti.not_isLocalMax_of_laplacian_add_fderiv_pos` /
   `TauCeti.not_isLocalMin_of_laplacian_add_fderiv_neg`: a strict sign of `Δ u + ⟪b, ∇u⟫`
   forbids an interior local extremum, with no hypothesis on `b`.
@@ -102,6 +105,16 @@ form `α² ⟪u, v⟫ ⟪u, w⟫` scaled by the barrier itself. -/
   rw [funext fun y ↦ (hasFDerivAt_exp_inner α u y).fderiv,
     ((hasFDerivAt_exp_inner α u x).smul_const (α • innerSL ℝ u)).fderiv]
   simp only [ContinuousLinearMap.smulRight_apply, smul_apply, innerSL_apply_apply, smul_eq_mul]
+  ring
+
+/-- The gradient of the exponential barrier `y ↦ exp (α ⟪u, y⟫)` is `α exp (α ⟪u, x⟫) • u`. -/
+@[simp] theorem gradient_exp_inner [CompleteSpace E] (α : ℝ) (u x : E) :
+    gradient (fun y : E ↦ Real.exp (α * ⟪u, y⟫)) x = (α * Real.exp (α * ⟪u, x⟫)) • u := by
+  refine HasGradientAt.gradient (hasGradientAt_iff_hasFDerivAt.2 ?_)
+  refine (hasFDerivAt_exp_inner α u x).congr_fderiv ?_
+  ext v
+  rw [toDual_apply_apply, real_inner_smul_left, smul_apply, smul_apply, innerSL_apply_apply,
+    smul_eq_mul, smul_eq_mul]
   ring
 
 section FiniteDimensional
@@ -209,6 +222,18 @@ theorem laplacian_add_fderiv_exp_inner_pos_of_norm_le {u b : E} {β : ℝ}
   have : 0 < β + 1 + ⟪u, b⟫ := by linarith
   positivity
 
+/-- **The exponential barrier for a bounded drift.** On a nontrivial space there is a positive `C²`
+function `w` that is a strict subsolution of `Δ + b·∇` for every drift vector `b` with
+`‖b‖ ≤ β`: namely `w = exp ((β + 1) ⟪u, ·⟫)` for a unit vector `u`
+(`TauCeti.laplacian_add_fderiv_exp_inner_pos_of_norm_le`). -/
+theorem exists_barrier_laplacian_add_fderiv_pos (β : ℝ) :
+    ∃ w : E → ℝ, ContDiff ℝ 2 w ∧ (∀ y, 0 < w y) ∧
+      ∀ ⦃b : E⦄, ‖b‖ ≤ β → ∀ y, 0 < Δ w y + fderiv ℝ w y b := by
+  obtain ⟨v, hv⟩ := exists_ne (0 : E)
+  exact ⟨fun y ↦ Real.exp ((β + 1) * ⟪‖v‖⁻¹ • v, y⟫),
+    (contDiff_exp_inner (β + 1) _).of_le (by norm_cast), fun _ ↦ Real.exp_pos _,
+    fun _ hb ↦ laplacian_add_fderiv_exp_inner_pos_of_norm_le (norm_smul_inv_norm hv) hb⟩
+
 omit [Nontrivial E] in
 /-- The operator `Δ + b·∇` is linear under addition of a constant multiple. -/
 theorem laplacian_add_fderiv_add_const_smul (f w : E → ℝ) (b : E) (ε : ℝ) (x : E)
@@ -276,17 +301,9 @@ theorem le_of_laplacian_add_fderiv_nonneg_le_frontier {K : Set E} (hK : IsCompac
     (hlap : ∀ ⦃x⦄, x ∈ interior K → 0 ≤ Δ f x + fderiv ℝ f x (b x))
     (hbdry : ∀ ⦃x⦄, x ∈ frontier K → f x ≤ m) :
     ∀ ⦃x⦄, x ∈ K → f x ≤ m := by
-  -- Barrier: a unit vector `u` and `w = exp ((β + 1) ⟪u, ·⟫)`, which is a nonnegative `C²`
-  -- strict subsolution of `Δ + b·∇` by `laplacian_add_fderiv_exp_inner_pos_of_norm_le`.
-  obtain ⟨v₀, hv₀⟩ := exists_ne (0 : E)
-  set u : E := (‖v₀‖⁻¹ : ℝ) • v₀
-  have hunorm : ‖u‖ = 1 := norm_smul_inv_norm hv₀
-  set w : E → ℝ := fun y ↦ Real.exp ((β + 1) * ⟪u, y⟫) with hwdef
-  have hwCD : ContDiff ℝ 2 w :=
-    (hwdef ▸ contDiff_exp_inner (β + 1) u : ContDiff ℝ ∞ w).of_le (by norm_cast)
+  obtain ⟨w, hwCD, -, hw⟩ := exists_barrier_laplacian_add_fderiv_pos (E := E) β
   exact le_of_strict_subsolution_barrier hK hcont hcd hlap hbdry hwCD.continuous.continuousOn
-    (fun _ _ ↦ hwCD.contDiffAt)
-    fun y hy ↦ laplacian_add_fderiv_exp_inner_pos_of_norm_le hunorm (hb hy) y
+    (fun _ _ ↦ hwCD.contDiffAt) fun y hy ↦ hw (hb hy) y
 
 /-- **Weak minimum principle for `Δ + b·∇` with bounded drift.** The dual of
 `le_of_laplacian_add_fderiv_nonneg_le_frontier` for supersolutions

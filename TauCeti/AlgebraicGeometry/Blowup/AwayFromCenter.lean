@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import TauCeti.AlgebraicGeometry.Blowup.AffineCharts
+import Mathlib.AlgebraicGeometry.ProjectiveSpectrum.Proper
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Basic
-import TauCeti.AlgebraicGeometry.AffineScheme
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Restrict
+import TauCeti.RingTheory.GradedAlgebra.FiniteType
 
 /-!
 # The blowup of an affine scheme away from its center
@@ -25,7 +28,9 @@ localization of the intermediate algebra at `a` with `R_a`; the map from `R` nee
 For instance, if `π ∈ I`, this applies to `U = D(π)`: blowing up a center contained in `V(π)`
 changes nothing over `D(π)`. When `R` is an algebra over a discrete valuation ring with
 uniformizer `π`, the open `D(π)` is the generic fibre. The isomorphism over this open preserves
-the generic-fibre identification; no properness or flatness assertion is made here.
+the generic-fibre identification; no flatness assertion is made here.
+
+When `I` is finitely generated, the blowup is moreover proper over `Spec R`.
 
 ## Main results
 
@@ -38,6 +43,8 @@ All results are in the namespace `TauCeti.AlgebraicGeometry`.
 * `isIso_morphismRestrict_toSpecZero_reesAlgebra_of_disjoint_zeroLocus`: the blowup
   `Proj R[It] ⟶ Spec R` restricts to an isomorphism over every open subset of `Spec R` that is
   disjoint from `V(I)`.
+* `isProper_toSpecZero_reesAlgebra`: for finitely generated `I`, the blowup `Proj R[It] ⟶ Spec R`
+  is proper.
 
 ## References
 
@@ -78,19 +85,16 @@ private theorem preimage_basicOpen_le_basicOpen_monomialDegreeOne (ha : a ∈ I)
       Proj.basicOpen (grade I) (monomialDegreeOne ha) := by
   intro x hx
   -- A point over `D(a)` is a homogeneous prime not containing `a`.
-  rw [toSpecZero_reesAlgebra_preimage_basicOpen] at hx
+  rw [toSpecZero_reesAlgebra_preimage_basicOpen, gradeZeroEquiv_apply,
+    SetLike.GradeZero.coe_algebraMap] at hx
   -- It also avoids some `b t` with `b ∈ I`, since these generate the irrelevant ideal.
-  have hcover := Proj.iSup_basicOpen_eq_top (grade I) (fun b : I ↦ monomialDegreeOne b.2)
-    (irrelevant_eq_span_monomialDegreeOne (s := fun b : I ↦ (b : R)) (by simp)).le
+  have hcover := iSup_basicOpen_monomialDegreeOne_coe I
   obtain ⟨b, hxb⟩ := TopologicalSpace.Opens.mem_iSup.mp (hcover.ge (by trivial : x ∈ ⊤))
   -- Then `x` avoids `a · (b t) = b · (a t)`, hence `a t`.
-  have hab : ((gradeZeroEquiv I a : grade I 0) : reesAlgebra I) * monomialDegreeOne b.2 =
-      ((gradeZeroEquiv I b : grade I 0) : reesAlgebra I) * monomialDegreeOne ha := by
-    ext1
-    simp [Polynomial.C_mul_monomial, mul_comm]
   have hmem : x ∈ Proj.basicOpen (grade I)
-      (((gradeZeroEquiv I b : grade I 0) : reesAlgebra I) * monomialDegreeOne ha) :=
-    hab ▸ (Proj.basicOpen_mul _ _ _).ge ⟨hx, hxb⟩
+      (algebraMap R (reesAlgebra I) b * monomialDegreeOne ha) :=
+    (reesAlgebra.algebraMap_mul_monomialDegreeOne_eq b.property ha) ▸
+      (Proj.basicOpen_mul _ _ _).ge ⟨hx, hxb⟩
   exact ((Proj.basicOpen_mul _ _ _).le hmem).2
 
 variable (S : Type u) [CommRing S] [Algebra R S] [IsLocalization.Away a S]
@@ -152,7 +156,7 @@ theorem isIso_morphismRestrict_toSpecZero_reesAlgebra_of_disjoint_zeroLocus
   have hV : ⨆ b, V b = ⊤ := by
     refine top_le_iff.mp fun x _ ↦ TopologicalSpace.Opens.mem_iSup.mpr ?_
     -- a point of `U` is a prime not containing `I`
-    have hx : ¬(I : Set R) ⊆ (x.1 : PrimeSpectrum R).asIdeal := Set.disjoint_left.mp hU x.2
+    have hx : ¬(I : Set R) ⊆ (x.val : PrimeSpectrum R).asIdeal := Set.disjoint_left.mp hU x.property
     obtain ⟨b, hb, hbx⟩ := Set.not_subset.mp hx
     exact ⟨⟨b, hb⟩, hbx⟩
   rw [← MorphismProperty.isomorphisms.iff,
@@ -161,6 +165,18 @@ theorem isIso_morphismRestrict_toSpecZero_reesAlgebra_of_disjoint_zeroLocus
   refine ((MorphismProperty.isomorphisms Scheme).arrow_mk_iso_iff
     (morphismRestrictRestrict f U (V b))).mpr ?_
   exact (MorphismProperty.isomorphisms.iff _).mpr
-    (isIso_morphismRestrict_of_le_basicOpen b.2 (U.ι.image_preimage_le _))
+    (isIso_morphismRestrict_of_le_basicOpen b.property (U.ι.image_preimage_le _))
+
+/-- **The blowup along a finitely generated ideal is proper.** If `I` is finitely generated, the
+blowup `Proj R[It] ⟶ Spec R` of `Spec R` along `V(I)` is proper. -/
+theorem isProper_toSpecZero_reesAlgebra (hI : I.FG) :
+    IsProper (Proj.toSpecZero (grade I) ≫ Spec.map (gradeZeroEquiv I).toCommRingCatIso.hom) := by
+  -- The Rees algebra of a finitely generated ideal is of finite type, so the blowup `Proj` is
+  -- proper over its degree-zero part.
+  have := reesAlgebra.finiteType_of_fg hI
+  -- Instance search does not find `ContainsIdentities` through `IsMultiplicative` here.
+  have : MorphismProperty.ContainsIdentities @IsProper :=
+    MorphismProperty.IsMultiplicative.toContainsIdentities
+  exact MorphismProperty.comp_mem (W := @IsProper) _ _ inferInstance (MorphismProperty.of_isIso _ _)
 
 end TauCeti.AlgebraicGeometry

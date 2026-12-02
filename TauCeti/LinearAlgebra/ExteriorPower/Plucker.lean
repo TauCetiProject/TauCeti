@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.GCDMonoid.Finset
-public import TauCeti.LinearAlgebra.ExteriorPower.Basic
+public import Mathlib.LinearAlgebra.ExteriorPower.Basis
 
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.Determinant.SumElim
-import TauCeti.LinearAlgebra.Matrix.Gram
+import TauCeti.LinearAlgebra.Matrix.Gram.Basic
+import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.LinearAlgebra.Submodule.Primitive
 
 /-!
@@ -58,10 +59,11 @@ gcd. The empty family has a single Plücker coordinate, equal to `1`, and a fami
 * `TauCeti.plucker_sum_smul`: replacing the family by its product with a square matrix
   multiplies the Plücker coordinates by the determinant of that matrix.
 * `TauCeti.det_mul_transpose_eq_sum_plucker_mul`: the Cauchy–Binet formula.
+* `Matrix.det_submatrix_mul_eq_sum`: its form for a minor of a product of matrices.
 * `Matrix.det_mul_transpose_eq_sum_plucker_sq`: its Gram-determinant form for a matrix.
-* `Matrix.det_mul_transpose_nonneg` and `Matrix.det_mul_transpose_pos_iff`: over a linearly
-  ordered commutative ring, the Gram determinant of a matrix is nonnegative, and positive exactly
-  when the rows are linearly independent.
+* `Matrix.det_mul_transpose_nonneg` and `Matrix.det_mul_transpose_pos_iff`: over a commutative
+  ring with a compatible linear order, the Gram determinant of a matrix is nonnegative; over a
+  linearly ordered commutative ring, it is positive exactly when the rows are linearly independent.
 * `TauCeti.det_mul_conjTranspose_eq_sum_plucker_mul_star`: its Hermitian form.
 * `TauCeti.plucker_ne_zero_iff`: over an integral domain, the Plücker coordinates of a family are
   not all zero exactly when the family is linearly independent.
@@ -129,7 +131,7 @@ theorem _root_.Matrix.exists_det_submatrix_eq_sign_mul_plucker (A : Matrix (Fin 
 
 /-- The empty family has Plücker coordinate `1`. -/
 @[simp]
-theorem plucker_of_isEmpty (x : Fin 0 → ι → R) (s : powersetCard ι 0) : plucker x s = 1 :=
+theorem plucker_fin_zero (x : Fin 0 → ι → R) (s : powersetCard ι 0) : plucker x s = 1 :=
   Matrix.det_isEmpty
 
 /-- The Plücker coordinate of a single vector at the singleton `{i}` is its `i`-th coordinate. -/
@@ -151,12 +153,8 @@ theorem plucker_map (f : R →+* S) (x : Fin p → ι → R) (s : powersetCard �
 /-- The maximal minors of a matrix with a ring homomorphism applied to all entries are the
 images of the maximal minors of the matrix. -/
 theorem _root_.Matrix.plucker_row_map (f : R →+* S) (A : Matrix (Fin p) ι R) :
-    plucker (A.map f).row = f ∘ plucker A.row := by
-  have h : (A.map f).row = fun i k ↦ f (A.row i k) := by
-    ext i k
-    simp
-  ext s
-  rw [h, plucker_map, Function.comp_apply]
+    plucker (A.map f).row = f ∘ plucker A.row :=
+  funext fun s ↦ plucker_map f A.row s
 
 /-- Replacing a family by its product with a square matrix `A` multiplies its Plücker
 coordinates by `det A`. -/
@@ -167,6 +165,56 @@ theorem plucker_sum_smul (A : Matrix (Fin p) (Fin p) R) (x : Fin p → ι → R)
   congr 1
   ext i j
   simp [Matrix.mul_apply]
+
+/-- Applying row operations separately to two concatenated families scales their
+maximal minors by the product of the two determinants. -/
+theorem _root_.Matrix.plucker_append_mul {q : ℕ}
+    (A : Matrix (Fin p) (Fin p) R) (B : Matrix (Fin q) (Fin q) R)
+    (x : Matrix (Fin p) ι R) (y : Matrix (Fin q) ι R) (s) :
+    plucker (Fin.append (A * x).row (B * y).row) s =
+      A.det * B.det * plucker (Fin.append x.row y.row) s := by
+  let C := (Matrix.fromBlocks A 0 0 B).submatrix finSumFinEquiv.symm finSumFinEquiv.symm
+  have hC : C * Matrix.of (Fin.append x.row y.row) =
+      Matrix.of (Fin.append (A * x).row (B * y).row) := by
+    ext i j
+    obtain ⟨i, rfl⟩ := finSumFinEquiv.surjective i
+    rcases i with i | i <;>
+      simp [C, Matrix.mul_apply, ← Equiv.sum_comp finSumFinEquiv]
+  have hd : C.det = A.det * B.det := by
+    rw [Matrix.det_submatrix_equiv_self, Matrix.det_fromBlocks_zero₂₁]
+  have hf : (C * Matrix.of (Fin.append x.row y.row)).row =
+      fun i ↦ ∑ k, C i k • Fin.append x.row y.row k := by
+    ext i j
+    simp [Matrix.mul_apply]
+  have h := plucker_sum_smul C (Fin.append x.row y.row) s
+  rw [← hf, hC, hd] at h
+  exact h
+
+/-- Subtracting combinations of a first row block from a second block leaves
+all maximal minors of their concatenation unchanged. -/
+theorem _root_.Matrix.plucker_append_sub_mul {q : ℕ} (x : Matrix (Fin p) ι R)
+    (y : Matrix (Fin q) ι R) (C : Matrix (Fin q) (Fin p) R) (s) :
+    plucker (Fin.append x.row (y - C * x).row) s =
+      plucker (Fin.append x.row y.row) s := by
+  let L := (Matrix.fromBlocks (1 : Matrix (Fin p) (Fin p) R) 0 (-C)
+    (1 : Matrix (Fin q) (Fin q) R)).submatrix
+    finSumFinEquiv.symm finSumFinEquiv.symm
+  have hL : L * Matrix.of (Fin.append x.row y.row) =
+      Matrix.of (Fin.append x.row (y - C * x).row) := by
+    ext i j
+    obtain ⟨i, rfl⟩ := finSumFinEquiv.surjective i
+    rcases i with i | i <;>
+      simp [L, Matrix.mul_apply, Matrix.one_apply, ← Equiv.sum_comp finSumFinEquiv,
+        sub_eq_add_neg, add_comm]
+  have hd : L.det = 1 := by
+    rw [Matrix.det_submatrix_equiv_self, Matrix.det_fromBlocks_zero₁₂]
+    simp
+  have hf : (L * Matrix.of (Fin.append x.row y.row)).row =
+      fun i ↦ ∑ k, L i k • Fin.append x.row y.row k := by
+    ext i j
+    simp [Matrix.mul_apply]
+  have h := plucker_sum_smul L (Fin.append x.row y.row) s
+  rwa [← hf, hL, hd, one_mul] at h
 
 /-- The Plücker coordinates of `x` are the coordinates of the exterior product of `x` in the basis
 of `⋀[R]^p (ι → R)` induced by the standard basis of `ι → R`. -/
@@ -204,16 +252,38 @@ theorem det_mul_transpose_eq_sum_plucker_mul [Fintype ι] (x y : Fin p → ι �
   refine Finset.sum_congr rfl fun s _ ↦ ?_
   rw [map_smul, pairingDual_ιMulti_exteriorPower_basisFun, ← plucker_eq_repr_ιMulti, smul_eq_mul]
 
+/-- **The Cauchy–Binet formula for a minor of a product**: the minor of `A * B` on the rows `row`
+and the columns `col` is the sum, over the `r`-subsets `T` of the middle index type listed in
+increasing order, of the minor of `A` on the rows `row` and the columns `T` times the minor of `B`
+on the rows `T` and the columns `col`. -/
+theorem _root_.Matrix.det_submatrix_mul_eq_sum {α β : Type*} [Fintype ι] (A : Matrix α ι R)
+    (B : Matrix ι β R) {r : ℕ} (row : Fin r → α) (col : Fin r → β) :
+    ((A * B).submatrix row col).det = ∑ T : powersetCard ι r,
+      (A.submatrix row (ofFinEmbEquiv.symm T)).det *
+        (B.submatrix (ofFinEmbEquiv.symm T) col).det := by
+  -- The slices `A.submatrix row id` and `B.submatrix id col` are the families `x` and `yᵀ`.
+  let x : Fin r → ι → R := fun i k ↦ A (row i) k
+  let y : Fin r → ι → R := fun j k ↦ B k (col j)
+  have hAB : (A * B).submatrix row col = Matrix.of x * (Matrix.of y).transpose :=
+    Matrix.submatrix_mul A B row id col Function.bijective_id
+  rw [hAB, det_mul_transpose_eq_sum_plucker_mul]
+  refine Finset.sum_congr rfl fun T _ ↦ ?_
+  -- Both factors are the minors by definition, the second after transposing.
+  rw [plucker_apply, plucker_apply,
+    ← Matrix.det_transpose (Matrix.of fun j i ↦ y j (ofFinEmbEquiv.symm T i))]
+  rfl
+
 /-- **The Cauchy–Binet formula for a Gram determinant.** The determinant of `A Aᵀ` is the sum of
 the squares of the maximal minors of `A`, the Plücker coordinates of its rows. -/
 theorem _root_.Matrix.det_mul_transpose_eq_sum_plucker_sq [Fintype ι] (A : Matrix (Fin p) ι R) :
     (A * A.transpose).det = ∑ s, plucker A.row s ^ 2 := by
-  simpa [sq, Matrix.row_eq_self] using det_mul_transpose_eq_sum_plucker_mul A.row A.row
+  have hA : Matrix.of A.row = A := by ext; simp only [Matrix.of_apply, Matrix.row_apply]
+  simpa [sq, hA] using det_mul_transpose_eq_sum_plucker_mul A.row A.row
 
-/-- Over a linearly ordered commutative ring, the Gram determinant `det (A * Aᵀ)` of the rows of a
-matrix is nonnegative: by the Cauchy–Binet formula it is a sum of squares. -/
+/-- Over a commutative ring with a compatible linear order, the Gram determinant `det (A * Aᵀ)` of
+the rows of a matrix is nonnegative: by the Cauchy–Binet formula it is a sum of squares. -/
 theorem _root_.Matrix.det_mul_transpose_nonneg {R m n : Type*} [CommRing R] [LinearOrder R]
-    [IsStrictOrderedRing R] [Fintype m] [DecidableEq m] [Fintype n] (A : Matrix m n R) :
+    [IsOrderedRing R] [Fintype m] [DecidableEq m] [Fintype n] (A : Matrix m n R) :
     0 ≤ (A * A.transpose).det := by
   -- Reindex the rows and columns by `Fin`, where the Cauchy–Binet formula applies.
   set e := Fintype.equivFin m
@@ -279,7 +349,7 @@ private theorem plucker_eq_det_mul_transpose_single (y : Fin q → ι → K) (t 
   rw [plucker_apply]
   congr 1
   ext i j
-  simp [Matrix.mul_apply, Pi.single_apply]
+  simp [Matrix.mul_apply, Pi.single_apply, Function.swap]
 
 /-- Against any identification `e` of the index types, the determinant of `x` followed by the
 standard basis vectors at the elements of `t` is, up to sign, the Plücker coordinate of `x` at the
@@ -330,18 +400,9 @@ theorem exists_plucker_eq_mul_plucker_compl_or_eq_neg (hm : p + q = Fintype.card
   have hsurj : Function.Surjective (Matrix.of y).mulVec := hy.mulVec_surjective
   choose w hw using fun j ↦ hsurj (Pi.single j 1)
   -- The vectors orthogonal to every `y j` are the span of `x`, by counting dimensions.
-  have hker : LinearMap.ker (Matrix.of y).mulVecLin ≤ Submodule.span K (range x) := by
-    have hle : Submodule.span K (range x) ≤ LinearMap.ker (Matrix.of y).mulVecLin := by
-      rw [Submodule.span_le]
-      rintro _ ⟨i, rfl⟩
-      ext j
-      simp [Matrix.mulVec, dotProduct_comm, hxy]
-    refine (Submodule.eq_of_le_of_finrank_eq hle ?_).ge
-    have h := LinearMap.finrank_range_add_finrank_ker (Matrix.of y).mulVecLin
-    rw [LinearMap.range_eq_top.2 hsurj, finrank_top, Module.finrank_fin_fun,
-      Module.finrank_fintype_fun_eq_card] at h
-    rw [finrank_span_eq_card hx, Fintype.card_fin]
-    omega
+  have hker := (Matrix.ker_mulVecLin_eq_span_of_dotProduct_eq_zero (A := Matrix.of y)
+    (by simpa only [Fintype.card_fin] using hm) hx (by rwa [Matrix.row_of])
+    (by simpa only [Matrix.row_of] using hxy)).le
   obtain ⟨e⟩ : Nonempty (Fin p ⊕ Fin q ≃ ι) := ⟨Fintype.equivOfCardEq (by simp [hm])⟩
   set D := (Matrix.of fun a b ↦ Sum.elim x w a (e b)).det
   have key : ∀ t, ∃ ε : ℤˣ, plucker y t * D = ((ε : ℤ) : K) * plucker x (compl hm t) := by
@@ -379,7 +440,8 @@ theorem gcd_plucker_eq_one [IsDomain R] [IsPrincipalIdealRing R] [NormalizedGCDM
     Finset.univ.gcd (plucker fun i ↦ (b i : ι → R)) = 1 := by
   classical
   -- Saturation makes the finitely generated quotient torsion-free, hence free over the PID.
-  have : Module.IsTorsionFree R ((ι → R) ⧸ N) := N.isTorsionFree_quotient_of_smul_mem hN
+  have : Module.IsTorsionFree R ((ι → R) ⧸ N) :=
+    Submodule.isTorsionFree_quotient_iff.mpr fun c z hc ↦ hN c z hc.ne_zero
   obtain ⟨P, hP⟩ := N.exists_isCompl_iff_isTorsionFree_quotient.mpr inferInstance
   let π := b.repr.toLinearMap ∘ₗ N.projectionOnto P hP
   let y : Fin p → ι → R := fun i j ↦ π (Pi.single j 1) i

@@ -13,6 +13,9 @@ public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric
 public import Mathlib.Geometry.Manifold.VectorBundle.LocalFrame
 public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+public import TauCeti.Analysis.InnerProductSpace.Nondegenerate
+public import TauCeti.Analysis.InnerProductSpace.Trace.Basic
+import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 import TauCeti.Geometry.Manifold.MFDeriv.Det
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
 import TauCeti.LinearAlgebra.Matrix.Trace.NonsingularInverse
@@ -38,20 +41,45 @@ API replace them.
 * `Riemannian.Tensor.chartLocalFrame` and `Riemannian.Tensor.chartLocalFrame_def`: the frame
   induced by the tangent trivialization at a chart centre and `Module.finBasis`, and its
   identification with that trivialization's local frame.
+* `Riemannian.Tensor.coe_basisAt_reindex_eq_chartLocalFrame`: on the base set, the frame is the
+  basis of the tangent space given by the trivialization.
 * `Riemannian.Tensor.chartLocalFrame_eq_symmL`: the frame is the inverse trivialization applied to
   the basis of the model space.
+* `Riemannian.Tensor.mfderivWithin_extChartAt_symm_finBasis_reindex_eq_chartLocalFrame`: the
+  derivative of the inverse chart sends the reindexed basis of the model space to the frame.
 * `Riemannian.Tensor.mvfderiv_chartLocalFrame`: on a boundaryless manifold, differentiating along
   the frame is taking coordinate partial derivatives in the chart.
+* `Riemannian.Tensor.contMDiffAt_chartLocalFrame` and
+  `Riemannian.Tensor.mdifferentiableAt_chartLocalFrame`: smoothness and differentiability of the
+  frame.
 * `Riemannian.Tensor.chartGramMatrix`: the metric Gram matrix in this frame.
 * `Riemannian.Tensor.chartGramMatrix_eq_toMatrix`: on the base set, it is the matrix of the fiber
   inner product in the basis given by the trivialization.
 * `Riemannian.Tensor.gram_basisAt_finBasis_reindex`: it is the Gram matrix of the basis of the
   tangent space given by the trivialization and a reindexing of the basis of the model space.
+* `Riemannian.Tensor.chartMetricForm`, `Riemannian.Tensor.chartMetricForm_apply` and
+  `Riemannian.Tensor.toMatrix_chartMetricForm`: the
+  metric read in the chart as a bilinear form on the model space, whose matrix in
+  `Module.finBasis ℝ E` is the chart Gram matrix at every point.
 * `Riemannian.Tensor.posDef_chartGramMatrix`: positive-definiteness on the base set.
 * `Riemannian.Tensor.chartGramMatrix_det_pos`: strict positivity of its determinant there.
 * `Riemannian.Tensor.contMDiffOn_chartGramMatrix_entry`: smoothness of Gram-matrix entries.
 * `Riemannian.Tensor.chartInvGramMatrix`: the inverse Gram matrix.
 * `Riemannian.Tensor.contMDiffOn_chartInvGramMatrix_entry`: smoothness of inverse entries.
+* `Riemannian.Tensor.chartDualFrame`: the metric-dual chart frame, identified with the dual
+  basis on the chart domain by `Riemannian.Tensor.dualBasis_basisAt_eq_chartDualFrame`.
+* `Riemannian.Tensor.metricTrace_eq_sum_chartInvGramMatrix`: on the chart domain, the metric
+  trace of a (vector-valued) bilinear map is the contraction `gⁱʲ B(eᵢ, eⱼ)` in the chart-local
+  frame.
+* `Riemannian.Tensor.metricTrace_eq_sum_chartDualFrame` and
+  `Riemannian.Tensor.eventually_metricTrace_eq_sum_chartDualFrame`: equivalently, it is
+  `∑ᵢ B(Fᵢ, Dᵢ)`, the chart-local frame paired with its metric-dual frame, pointwise on the
+  chart domain and locally near any point of it.
+* `Riemannian.Tensor.inner_chartDualFrame` and
+  `Riemannian.Tensor.sum_inner_chartDualFrame_smul`: duality and vector expansion in the frames.
+* `Riemannian.Tensor.contMDiffAt_chartDualFrame` and
+  `Riemannian.Tensor.mdifferentiableAt_chartDualFrame`: regularity and differentiability of the
+  metric-dual frame.
 * `Riemannian.Tensor.mvfderiv_chartGramMatrix_apply`,
   `Riemannian.Tensor.mvfderiv_det_chartGramMatrix`: the derivatives of the Gram matrix and of its
   determinant for a metric-compatible connection, `dG = Pᵀ G + G P` and
@@ -59,8 +87,6 @@ API replace them.
 
 ## References
 
-* [Geodesics, the exponential map, and the Hopf--Rinow theorem roadmap](https://github.com/TauCetiProject/TauCetiRoadmap/blob/main/TauCetiRoadmap/HopfRinow/README.md),
-  Layer 1, "Regularity of the Levi-Civita connection".
 * M. P. do Carmo, *Riemannian Geometry*, Chapter 2.
 * Poincare-Conjecture, `DoCarmoLib/Riemannian/TensorBundle/MusicalIso.lean`, stages 1--5,
   revision `24f32e4d600878bfaac6bc2f2f9324175571c321` (Apache-2.0).
@@ -108,6 +134,16 @@ theorem chartLocalFrame_apply_of_mem_chart_source (α : M) {x : M}
       (Module.finBasis ℝ E) (i := i) (by
         simpa only [TangentBundle.trivializationAt_baseSet] using hx)
 
+/-- On the trivialization base set, the basis of the tangent space given by the trivialization at
+`α`, reindexed along `σ`, is the reindexed chart-local frame. -/
+theorem coe_basisAt_reindex_eq_chartLocalFrame {ι : Type*} (σ : Fin (Module.finrank ℝ E) ≃ ι)
+    (α : M) {x : M} (hx : x ∈ (trivializationAt E (TangentSpace I) α).baseSet) :
+    ⇑(((trivializationAt E (TangentSpace I) α).basisAt (Module.finBasis ℝ E) hx).reindex σ) =
+      fun i ↦ chartLocalFrame (I := I) α (σ.symm i) x := by
+  funext i
+  rw [Module.Basis.reindex_apply, chartLocalFrame_apply_of_mem_chart_source α
+    (by simpa only [TangentBundle.trivializationAt_baseSet] using hx)]
+
 /-- The chart-local frame is the inverse tangent trivialization at `α` applied to the
 `Module.finBasis` basis of the model space. Both sides vanish off the trivialization base set, so
 no membership hypothesis is needed. -/
@@ -119,27 +155,20 @@ theorem chartLocalFrame_eq_symmL (α x : M) (i : Fin (Module.finrank ℝ E)) :
   · rw [chartLocalFrame_def, Trivialization.localFrame_apply_of_notMem _ _ hx,
       Trivialization.symmL_apply_of_notMem _ hx]
 
-/-- On a boundaryless manifold, the derivative of a function along the chart-local frame at `α` is
-the partial derivative, along the corresponding basis vector of the model space, of the function
-read in the extended chart at `α`. -/
-theorem mvfderiv_chartLocalFrame [I.Boundaryless] (α : M) {y : M}
-    (hy : y ∈ (chartAt H α).source) {f : M → ℝ} (hf : MDifferentiableAt I 𝓘(ℝ) f y)
-    (k : Fin (Module.finrank ℝ E)) :
-    mvfderiv I f y (chartLocalFrame (I := I) α k y) =
-      fderiv ℝ (f ∘ (extChartAt I α).symm) (extChartAt I α y) (Module.finBasis ℝ E k) := by
-  have hz : extChartAt I α y ∈ (extChartAt I α).target :=
-    (extChartAt I α).map_source (by rwa [extChartAt_source])
-  have hsymm : MDifferentiableAt 𝓘(ℝ, E) I (extChartAt I α).symm (extChartAt I α y) := by
-    have := mdifferentiableWithinAt_extChartAt_symm (I := I) hz
-    rwa [I.range_eq_univ, mdifferentiableWithinAt_univ] at this
-  have hy' : (extChartAt I α).symm (extChartAt I α y) = y :=
-    (extChartAt I α).left_inv (by rwa [extChartAt_source])
-  have h := mvfderiv_comp_apply_of_eq (g := f) (extChartAt I α y) (hy'.symm ▸ hf) hsymm hy'
-    (Module.finBasis ℝ E k)
-  rw [mvfderiv_eq_fderiv] at h
-  rw [chartLocalFrame_eq_symmL, TangentBundle.symmL_trivializationAt hy, I.range_eq_univ,
-    mfderivWithin_univ]
-  exact h.symm
+/-- In the chart at `α`, the derivative of the inverse chart sends the reindexed
+`Module.finBasis` basis of the model space to the reindexed chart-local frame. -/
+theorem mfderivWithin_extChartAt_symm_finBasis_reindex_eq_chartLocalFrame {ι : Type*}
+    (σ : Fin (Module.finrank ℝ E) ≃ ι) (α : M) {y : E} (hy : y ∈ (extChartAt I α).target)
+    (i : ι) :
+    mfderivWithin 𝓘(ℝ, E) I (extChartAt I α).symm (range I) y
+        ((Module.finBasis ℝ E).reindex σ i) =
+      chartLocalFrame (I := I) α (σ.symm i) ((extChartAt I α).symm y) := by
+  have hx : (extChartAt I α).symm y ∈ (chartAt H α).source := by
+    simpa only [extChartAt_source] using (extChartAt I α).map_target hy
+  rw [chartLocalFrame_eq_symmL, TangentBundle.symmL_trivializationAt hx,
+    (extChartAt I α).right_inv hy, Module.Basis.reindex_apply]
+  -- The two sides differ only in the base point named in the type of the tangent space.
+  rfl
 
 /-- Each member of `chartLocalFrame` is `C^n` on the tangent-trivialization base set. -/
 theorem contMDiffOn_chartLocalFrame {n : ℕ∞ω} [IsManifold I (n + 1) M]
@@ -151,6 +180,14 @@ theorem contMDiffOn_chartLocalFrame {n : ℕ∞ω} [IsManifold I (n + 1) M]
     TangentBundle.contMDiffVectorBundle
   exact (trivializationAt E (TangentSpace I) α).contMDiffOn_localFrame_baseSet
     (n := n) (Module.finBasis ℝ E) i
+
+/-- Each member of `chartLocalFrame α` is `C^n` at the base point `α`. -/
+theorem contMDiffAt_chartLocalFrame {n : ℕ∞ω} [IsManifold I (n + 1) M]
+    (α : M) (i : Fin (Module.finrank ℝ E)) :
+    ContMDiffAt I (I.prod 𝓘(ℝ, E)) n
+      (fun x ↦ TotalSpace.mk' E x (chartLocalFrame (I := I) α i x)) α :=
+  (contMDiffOn_chartLocalFrame α i).contMDiffAt
+    ((trivializationAt E (TangentSpace I) α).open_baseSet.mem_nhds (by simp))
 
 variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
 
@@ -189,6 +226,30 @@ theorem chartGramMatrix_eq_toMatrix (α : M) {x : M}
     simpa only [TangentBundle.trivializationAt_baseSet] using hx
   simp only [chartGramMatrix_apply, chartLocalFrame_apply_of_mem_chart_source α hx',
     LinearMap.BilinForm.toMatrix_apply, innerₗ_apply_apply]
+
+/-- The metric at `x`, read in the coordinates of the tangent trivialization at `α`: the bilinear
+form on the model space `E` pulled back along the inverse trivialization at `x`. -/
+def chartMetricForm (α x : M) : LinearMap.BilinForm ℝ E :=
+  (innerₗ (TangentSpace I x)).compl₁₂
+    ((trivializationAt E (TangentSpace I) α).symmL ℝ x).toLinearMap
+    ((trivializationAt E (TangentSpace I) α).symmL ℝ x).toLinearMap
+
+omit [FiniteDimensional ℝ E] in
+/-- The metric read in the chart pairs two vectors of the model space through the inner product of
+their images under the inverse trivialization. -/
+@[simp]
+theorem chartMetricForm_apply (α x : M) (u v : E) :
+    chartMetricForm (I := I) α x u v =
+      inner ℝ ((trivializationAt E (TangentSpace I) α).symmL ℝ x u)
+        ((trivializationAt E (TangentSpace I) α).symmL ℝ x v) := (rfl)
+
+/-- At every point, including outside the chart domain, the chart Gram matrix is the matrix of
+the metric read in the chart, in the basis `Module.finBasis ℝ E`. -/
+theorem toMatrix_chartMetricForm (α x : M) :
+    LinearMap.BilinForm.toMatrix (Module.finBasis ℝ E) (chartMetricForm (I := I) α x) =
+      chartGramMatrix (I := I) α x := by
+  ext i j
+  simp [chartLocalFrame_eq_symmL, LinearMap.BilinForm.toMatrix_apply]
 
 /-- The Gram matrix of the chart-local frame is positive-definite on the tangent-trivialization
 base set. -/
@@ -293,6 +354,32 @@ unfolds `Riemannian.Tensor.chartInvGramMatrix` outside the module where it is de
 theorem chartInvGramMatrix_def (α x : M) :
     chartInvGramMatrix (I := I) α x = (chartGramMatrix (I := I) α x)⁻¹ := (rfl)
 
+/-- The frame metric-dual to the chart-local frame at `α`: `Dᵢ = ∑ⱼ (G⁻¹)ᵢⱼ Fⱼ`, where `G` is the
+Gram matrix of the chart-local frame `Fᵢ`. -/
+def chartDualFrame (α : M) (i : Fin (Module.finrank ℝ E)) :
+    (y : M) → TangentSpace I y :=
+  fun y ↦ ∑ j, chartInvGramMatrix (I := I) α y i j • chartLocalFrame (I := I) α j y
+
+/-- A metric-dual chart vector is the inverse-Gram linear combination of chart-frame vectors. -/
+theorem chartDualFrame_apply (α : M) (i : Fin (Module.finrank ℝ E)) (y : M) :
+    chartDualFrame (I := I) α i y =
+      ∑ j, chartInvGramMatrix (I := I) α y i j • chartLocalFrame (I := I) α j y := (rfl)
+
+/-- On the tangent-trivialization base set, the metric dual basis is the metric-dual chart frame. -/
+theorem dualBasis_basisAt_eq_chartDualFrame (α : M) {y : M}
+    (hy : y ∈ (trivializationAt E (TangentSpace I) α).baseSet)
+    (i : Fin (Module.finrank ℝ E)) :
+    LinearMap.BilinForm.dualBasis (innerₗ (TangentSpace I y)) TauCeti.nondegenerate_inner
+      ((trivializationAt E (TangentSpace I) α).basisAt (Module.finBasis ℝ E) hy) i =
+      chartDualFrame (I := I) α i y := by
+  have hgram : Matrix.gram ℝ
+      ((trivializationAt E (TangentSpace I) α).basisAt (Module.finBasis ℝ E) hy) =
+      chartGramMatrix (I := I) α y := by
+    simpa using gram_basisAt_finBasis_reindex (I := I) (Equiv.refl _) α hy
+  rw [Module.Basis.dualBasis_innerₗ_eq_sum, hgram, ← chartInvGramMatrix_def,
+    chartDualFrame_apply]
+  simp only [chartLocalFrame_eq_symmL, TauCeti.Manifold.basisAt_apply]
+
 /-- On the chart source, the inverse Gram matrix is a left inverse. -/
 @[simp]
 theorem chartInvGramMatrix_mul_chartGramMatrix (α : M) {x : M}
@@ -316,6 +403,82 @@ theorem chartGramMatrix_mul_chartInvGramMatrix (α : M) {x : M}
     isUnit_iff_ne_zero.mpr (ne_of_gt (chartGramMatrix_det_pos (I := I) α hx'))
   unfold chartInvGramMatrix
   exact Matrix.mul_nonsing_inv _ hdet_unit
+
+/-- On the chart domain, the metric trace of a bilinear map `B` with values in a real vector space
+`N` is `∑ᵢ B(Fᵢ, Dᵢ)`, where `Fᵢ` is the chart-local frame at `α` and `Dᵢ` its metric-dual frame. -/
+theorem metricTrace_eq_sum_chartDualFrame (α : M) {x : M}
+    (hx : x ∈ (chartAt H α).source) {N : Type*} [AddCommMonoid N] [Module ℝ N]
+    (B : LinearMap.BilinMap ℝ (TangentSpace I x) N) :
+    LinearMap.BilinMap.metricTrace B =
+      ∑ i, B (chartLocalFrame (I := I) α i x) (chartDualFrame (I := I) α i x) := by
+  have hx' : x ∈ (trivializationAt E (TangentSpace I) α).baseSet := by
+    simpa only [TangentBundle.trivializationAt_baseSet] using hx
+  rw [LinearMap.BilinMap.metricTrace_eq_sum_dualBasis _
+    ((trivializationAt E (TangentSpace I) α).basisAt (Module.finBasis ℝ E) hx')]
+  simp only [dualBasis_basisAt_eq_chartDualFrame, chartLocalFrame_apply_of_mem_chart_source α hx]
+
+/-- Near a point `x` of the chart domain, the metric trace of a family of bilinear maps `B` with
+values in a family of real vector spaces `N` is `∑ᵢ B(Fᵢ, Dᵢ)`, where `Fᵢ` is the chart-local
+frame at `α` and `Dᵢ` its metric-dual frame. -/
+theorem eventually_metricTrace_eq_sum_chartDualFrame (α : M) {x : M}
+    (hx : x ∈ (chartAt H α).source) {N : M → Type*}
+    [∀ y, AddCommMonoid (N y)] [∀ y, Module ℝ (N y)]
+    (B : Π y : M, LinearMap.BilinMap ℝ (TangentSpace I y) (N y)) :
+    ∀ᶠ y in 𝓝 x, LinearMap.BilinMap.metricTrace (B y) =
+      ∑ i, B y (chartLocalFrame (I := I) α i y) (chartDualFrame (I := I) α i y) := by
+  filter_upwards [(chartAt H α).open_source.mem_nhds hx] with y hy
+  exact metricTrace_eq_sum_chartDualFrame α hy (B y)
+
+/-- On the chart domain, the metric trace of a bilinear map `B` with values in a real vector space
+`N` is the contraction `gⁱʲ B(eᵢ, eⱼ)` of its coefficients in the chart-local frame `eᵢ` at `α`
+against the inverse Gram matrix. The frame need not be orthonormal. -/
+theorem metricTrace_eq_sum_chartInvGramMatrix (α : M) {x : M}
+    (hx : x ∈ (chartAt H α).source) {N : Type*} [AddCommMonoid N] [Module ℝ N]
+    (B : LinearMap.BilinMap ℝ (TangentSpace I x) N) :
+    LinearMap.BilinMap.metricTrace B = ∑ i, ∑ j, chartInvGramMatrix (I := I) α x i j •
+      B (chartLocalFrame (I := I) α i x) (chartLocalFrame (I := I) α j x) := by
+  rw [metricTrace_eq_sum_chartDualFrame α hx B]
+  simp only [chartDualFrame_apply, map_sum, map_smul]
+
+/-- On the chart domain, the dual frame pairs with the chart-local frame to the identity
+matrix. -/
+theorem inner_chartDualFrame (α : M) {y : M} (hy : y ∈ (chartAt H α).source)
+    (i j : Fin (Module.finrank ℝ E)) :
+    inner ℝ (chartDualFrame (I := I) α i y) (chartLocalFrame (I := I) α j y) =
+      if i = j then 1 else 0 := by
+  have h := congrFun (congrFun (chartInvGramMatrix_mul_chartGramMatrix (I := I) α hy) i) j
+  simp only [Matrix.mul_apply, chartGramMatrix_apply, Matrix.one_apply] at h
+  simp only [chartDualFrame_apply, sum_inner, real_inner_smul_left, h]
+
+/-- On the chart domain, every tangent vector expands in the chart-local frame with the dual
+frame giving its coefficients, and in the dual frame with the chart-local frame giving its
+coefficients. -/
+theorem sum_inner_chartDualFrame_smul (α : M) {y : M} (hy : y ∈ (chartAt H α).source)
+    (w : TangentSpace I y) :
+    ∑ j, inner ℝ (chartDualFrame (I := I) α j y) w • chartLocalFrame (I := I) α j y = w ∧
+      ∑ j, inner ℝ (chartLocalFrame (I := I) α j y) w • chartDualFrame (I := I) α j y = w := by
+  have hy' : y ∈ (trivializationAt E (TangentSpace I) α).baseSet := by
+    simpa only [TangentBundle.trivializationAt_baseSet] using hy
+  let b := (trivializationAt E (TangentSpace I) α).basisAt (Module.finBasis ℝ E) hy'
+  have hb (i : Fin (Module.finrank ℝ E)) : b i = chartLocalFrame (I := I) α i y :=
+    (chartLocalFrame_apply_of_mem_chart_source (I := I) α hy i).symm
+  have hdual (i j : Fin (Module.finrank ℝ E)) :
+      inner ℝ (chartDualFrame (I := I) α i y) (b j) = if i = j then 1 else 0 := by
+    rw [hb]
+    exact inner_chartDualFrame α hy i j
+  constructor
+  · -- Both sides have the same coefficients in the basis `b`.
+    conv_rhs => rw [← b.sum_repr w]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [← hb]
+    congr 1
+    conv_lhs => rw [← b.sum_repr w]
+    simp only [inner_sum, real_inner_smul_right, hdual, mul_ite, mul_one, mul_zero,
+      Finset.sum_ite_eq, Finset.mem_univ, ite_true]
+  · -- Both sides have the same inner products with the basis `b`.
+    refine InnerProductSpace.ext_inner_right_basis b fun k ↦ ?_
+    simp only [hb, sum_inner, real_inner_smul_left, inner_chartDualFrame α hy, mul_ite, mul_one,
+      mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true, real_inner_comm w]
 
 section Smooth
 
@@ -343,11 +506,58 @@ theorem contMDiffOn_chartInvGramMatrix_entry
     exact ne_of_gt (chartGramMatrix_det_pos (I := I) α hx)
   · exact contMDiffOn_adjugate_chartGramMatrix_entry (I := I) α i j
 
+/-- Each metric-dual chart vector is `C^n` at every point of the tangent-trivialization base set. -/
+theorem contMDiffAt_chartDualFrame (α : M) {y : M}
+    (hy : y ∈ (trivializationAt E (TangentSpace I) α).baseSet)
+    (i : Fin (Module.finrank ℝ E)) :
+    ContMDiffAt I (I.prod 𝓘(ℝ, E)) n
+      (fun z ↦ TotalSpace.mk' E z (chartDualFrame (I := I) α i z)) y := by
+  have hU := (trivializationAt E (TangentSpace I) α).open_baseSet.mem_nhds hy
+  simp only [chartDualFrame_apply]
+  exact ContMDiffAt.sum_section fun j _ ↦
+    ((contMDiffOn_chartInvGramMatrix_entry (I := I) (n := n) α i j).contMDiffAt hU).smul_section
+      ((contMDiffOn_chartLocalFrame (I := I) (n := n) α j).contMDiffAt hU)
+
 end Smooth
+
+end Tensor
+end Riemannian
+
+namespace Riemannian
+namespace Tensor
 
 section Derivative
 
-variable [IsManifold I 2 M] [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
+/-! The derivative formulas assume a `C²` manifold; the `C¹` structure that the chart frame and
+the Gram matrix ask for is derived from it. -/
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 2 M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
+
+omit [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] in
+/-- Each member of `chartLocalFrame α` is differentiable at every point of the
+tangent-trivialization base set. -/
+theorem mdifferentiableAt_chartLocalFrame (α : M) {y : M}
+    (hy : y ∈ (trivializationAt E (TangentSpace I) α).baseSet)
+    (i : Fin (Module.finrank ℝ E)) :
+    MDiffAt (T% (chartLocalFrame (I := I) α i)) y := by
+  have : IsManifold I (1 + 1) M := by norm_num; infer_instance
+  exact ((contMDiffOn_chartLocalFrame (n := 1) α i).contMDiffAt
+    ((trivializationAt E (TangentSpace I) α).open_baseSet.mem_nhds hy)).mdifferentiableAt
+      one_ne_zero
+
+/-- Each metric-dual chart vector is differentiable at every point of the tangent-trivialization
+base set. -/
+theorem mdifferentiableAt_chartDualFrame (α : M) {y : M}
+    (hy : y ∈ (trivializationAt E (TangentSpace I) α).baseSet)
+    (i : Fin (Module.finrank ℝ E)) :
+    MDiffAt (T% (chartDualFrame (I := I) α i)) y := by
+  have : IsManifold I (1 + 1) M := by norm_num; infer_instance
+  exact (contMDiffAt_chartDualFrame (n := 1) α hy i).mdifferentiableAt one_ne_zero
 
 /-- **The derivative of the chart metric.** For a connection `∇` compatible with the metric, the
 derivative along `v` of the metric coefficient `gᵢⱼ = ⟪eᵢ, eⱼ⟫` in the chart frame at `α` is
@@ -360,12 +570,9 @@ theorem mvfderiv_chartGramMatrix_apply
     mvfderiv I (fun z ↦ chartGramMatrix (I := I) α z i j) y v =
       inner ℝ (cov (chartLocalFrame (I := I) α i) y v) (chartLocalFrame (I := I) α j y) +
         inner ℝ (chartLocalFrame (I := I) α i y) (cov (chartLocalFrame (I := I) α j) y v) := by
-  have : IsManifold I (1 + 1) M := by norm_num; infer_instance
-  have hframe (k : Fin (Module.finrank ℝ E)) : MDiffAt (T% (chartLocalFrame (I := I) α k)) y :=
-    ((contMDiffOn_chartLocalFrame (n := 1) α k).contMDiffAt
-      ((trivializationAt E (TangentSpace I) α).open_baseSet.mem_nhds hy)).mdifferentiableAt
-        one_ne_zero
-  have := hcov.mvfderiv_inner_eq (extend E v) (hframe i) (hframe j)
+  have := hcov.mvfderiv_inner_eq (extend E v)
+    (mdifferentiableAt_chartLocalFrame (I := I) α hy i)
+    (mdifferentiableAt_chartLocalFrame (I := I) α hy j)
   simpa only [extend_apply_self, chartGramMatrix_apply] using this
 
 /-- **The derivative of the Gram determinant.** For a connection `∇` compatible with the metric,

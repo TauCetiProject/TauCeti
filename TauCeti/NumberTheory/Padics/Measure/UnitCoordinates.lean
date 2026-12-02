@@ -5,14 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Padics.Measure.FiniteProjection
+public import TauCeti.NumberTheory.Padics.Measure.JointFiniteProjection
 public import TauCeti.NumberTheory.Padics.CongruenceQuotients
 public import TauCeti.NumberTheory.Padics.PadicIntegers
 public import Mathlib.Topology.ContinuousMap.LocallyConstant
 public import Mathlib.Topology.ContinuousMap.Compact
-public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Extend
 import Mathlib.Analysis.Normed.Operator.ContinuousLinearMap
 import Mathlib.Analysis.Normed.Group.Ultra
+import TauCeti.Analysis.Normed.Operator.Extend
+import TauCeti.Topology.ContinuousMap.LocallyConstant
 
 /-!
 # Integral measures from finite coordinates on the p-adic units
@@ -32,6 +33,8 @@ The reconstruction API is in `TauCeti`. The measure lemmas
 `AbstractMeasure.finiteProjection_unitsToZModPow_ext` and
 `AbstractMeasure.mapDomain_finiteProjection_unitsToZModPow` prove uniqueness and compatibility,
 respectively; `TauCeti.ofUnitCoordinates_finiteProjection` reconstructs a measure.
+`AbstractMeasure.jointUnitCoordinates` records these coefficients modulo every power of the prime;
+its joint coordinates also determine the measure.
 
 ## References
 
@@ -82,6 +85,39 @@ theorem mapDomain_finiteProjection_unitsToZModPow {R : Type*} [TopologicalSpace 
     simp [t]
   simpa only [ht, t, ContinuousMap.equivFnOfDiscrete_symm_apply] using
     (finiteProjection_comp (↑(PadicInt.unitsToZModPow (p := p) n)) t μ).symm
+
+/-- Joint coordinates record finite unit coefficients at independent coefficient precision
+`r` and group depth `n`. Each target ring has its discrete topology. -/
+def jointUnitCoordinates : D(ℤ_[p]ˣ, ℤ_[p]) →+
+    ∀ r n : ℕ, (ZMod (p ^ n))ˣ → ZMod (p ^ r) where
+  toFun μ r n a := jointFiniteProjection r (↑(PadicInt.unitsToZModPow (p := p) n)) μ a
+  map_zero' := by ext r n a; simp
+  map_add' μ ν := by ext r n a; simp
+
+/-- A joint unit coordinate is the coefficient of the corresponding joint finite projection. -/
+theorem jointUnitCoordinates_apply_eq_jointFiniteProjection (μ : D(ℤ_[p]ˣ, ℤ_[p]))
+    (r n : ℕ) (a : (ZMod (p ^ n))ˣ) :
+    jointUnitCoordinates μ r n a =
+      jointFiniteProjection r (↑(PadicInt.unitsToZModPow (p := p) n)) μ a := (rfl)
+
+@[simp]
+theorem jointUnitCoordinates_apply (μ : D(ℤ_[p]ˣ, ℤ_[p])) (r n : ℕ)
+    (a : (ZMod (p ^ n))ˣ) :
+    jointUnitCoordinates μ r n a = PadicInt.toZModPow r
+      (finiteProjection (↑(PadicInt.unitsToZModPow (p := p) n)) μ a) := by
+  simp [jointUnitCoordinates_apply_eq_jointFiniteProjection, finiteProjection_apply]
+
+/-- Joint finite unit coordinates separate integral measures. -/
+theorem jointUnitCoordinates_injective :
+    Function.Injective (jointUnitCoordinates (p := p)) := by
+  intro μ ν h
+  apply finiteProjection_unitsToZModPow_ext
+  intro n
+  apply Finsupp.ext
+  intro a
+  apply PadicInt.ext_of_toZModPow.mp
+  intro r
+  simpa only [jointUnitCoordinates_apply] using congrArg (fun c ↦ c r n a) h
 
 end AbstractMeasure
 
@@ -188,68 +224,26 @@ theorem unitCoordinateIntegral_norm_le (f : LocallyConstant ℤ_[p]ˣ ℤ_[p]) :
       rw [hgu]
       exact f.toContinuousMap.norm_coe_le_norm u
 
-private abbrev unitTests := (LocallyConstant.toContinuousMapLinearMap ℤ_[p]
-  (X := ℤ_[p]ˣ) (Y := ℤ_[p])).range
-
-private theorem dense_unitTests :
-    DenseRange ((unitTests (p := p)).subtype : unitTests →ₗ[ℤ_[p]] C(ℤ_[p]ˣ, ℤ_[p])) := by
-  apply denseRange_subtype_val.mpr
-  apply (dense_setOf_comp_unitsToZModPow ℤ_[p]).mono
-  rintro f ⟨n, g, hg⟩
-  have hloc : IsLocallyConstant (f : ℤ_[p]ˣ → ℤ_[p]) := by
-    rw [← hg]
-    exact (IsLocallyConstant.of_discrete g).comp_continuous
-      (PadicInt.unitsToZModPow n).continuous
-  exact ⟨⟨f, hloc⟩, rfl⟩
-
-private def integralOnUnitTests : unitTests (p := p) →L[ℤ_[p]] ℤ_[p] :=
-  let e := LinearEquiv.ofInjective (LocallyConstant.toContinuousMapLinearMap ℤ_[p]
-    (X := ℤ_[p]ˣ) (Y := ℤ_[p])) LocallyConstant.toContinuousMap_injective
-  ((unitCoordinateIntegral c hc).comp e.symm.toLinearMap).mkContinuous 1 (by
-    intro f
-    -- Use the inverse equivalence's public evaluation lemma at the range-subtype boundary.
-    have he : (e.symm f).toContinuousMap = f.val := by
-      simpa only [LocallyConstant.toContinuousMapLinearMap_apply] using
-        LinearEquiv.ofInjective_symm_apply (LocallyConstant.toContinuousMapLinearMap ℤ_[p]) f
-    simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, one_mul, he,
-      Submodule.norm_coe] using unitCoordinateIntegral_norm_le c hc (e.symm f))
-
-private theorem integralOnUnitTests_apply (f : LocallyConstant ℤ_[p]ˣ ℤ_[p]) :
-    integralOnUnitTests c hc ⟨f.toContinuousMap, ⟨f, rfl⟩⟩ = unitCoordinateIntegral c hc f := by
-  let e := LinearEquiv.ofInjective (LocallyConstant.toContinuousMapLinearMap ℤ_[p]
-    (X := ℤ_[p]ˣ) (Y := ℤ_[p])) LocallyConstant.toContinuousMap_injective
-  -- Compare the underlying continuous maps using the public evaluation lemma;
-  -- subtype extensionality discards the choice of range-membership witness.
-  have he : (⟨f.toContinuousMap, ⟨f, rfl⟩⟩ : unitTests (p := p)) = e f := by
-    apply Subtype.ext
-    exact (LinearEquiv.ofInjective_apply (LocallyConstant.toContinuousMapLinearMap ℤ_[p]) f).symm
-  simp only [integralOnUnitTests, LinearMap.mkContinuous_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap]
-  exact congrArg (unitCoordinateIntegral c hc) (he ▸ e.symm_apply_apply f)
-
 /-- The unique measure with a given compatible family of integral unit coordinates.
 It is the continuous extension of finite summation on locally constant tests. -/
 def ofUnitCoordinates : D(ℤ_[p]ˣ, ℤ_[p]) :=
-  toCLMEquiv.symm ((integralOnUnitTests c hc).extend (unitTests (p := p)).subtypeL)
+  toCLMEquiv.symm <| (unitCoordinateIntegral c hc).extendOfBound
+    (LocallyConstant.toContinuousMapLinearMap ℤ_[p]) 1
+    (fun f ↦ by simpa only [one_mul, LocallyConstant.toContinuousMapLinearMap_apply] using
+      unitCoordinateIntegral_norm_le c hc f)
 
 /-- Reconstruction extends integration of locally constant tests. -/
 @[simp]
 theorem ofUnitCoordinates_apply_locallyConstant (f : LocallyConstant ℤ_[p]ˣ ℤ_[p]) :
     ofUnitCoordinates c hc f.toContinuousMap = unitCoordinateIntegral c hc f := by
-  have he := (integralOnUnitTests c hc).extend_eq
-    (e := (unitTests (p := p)).subtypeL) dense_unitTests
-    isUniformEmbedding_subtype_val.isUniformInducing
-    ⟨f.toContinuousMap, ⟨f, rfl⟩⟩
   rw [ofUnitCoordinates, coe_symm_toCLMEquiv]
-  exact he.trans (integralOnUnitTests_apply c hc f)
+  exact LinearMap.extendOfBound_apply _ _ _ _ LocallyConstant.denseRange_toContinuousMap f
 
 /-- The reconstructed measure contracts the supremum norm of every continuous test. -/
 theorem ofUnitCoordinates_norm_le (f : C(ℤ_[p]ˣ, ℤ_[p])) :
     ‖ofUnitCoordinates c hc f‖ ≤ ‖f‖ := by
-  refine dense_unitTests.induction_on (p := fun f ↦ ‖ofUnitCoordinates c hc f‖ ≤ ‖f‖) f ?_ ?_
-  · exact isClosed_le ((ofUnitCoordinates c hc).continuous.norm) continuous_norm
-  · rintro ⟨f, g, rfl⟩
-    simpa using unitCoordinateIntegral_norm_le c hc g
+  rw [← one_mul ‖f‖, ofUnitCoordinates, coe_symm_toCLMEquiv]
+  exact LinearMap.norm_extendOfBound_apply_le _ _ _ _ LocallyConstant.denseRange_toContinuousMap f
 
 /-- Reconstruction recovers every prescribed finite coordinate. -/
 @[simp]

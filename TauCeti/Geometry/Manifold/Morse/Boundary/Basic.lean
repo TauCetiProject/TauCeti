@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Morse.Stable.Breaking
 public import Mathlib.Data.Set.Card
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
+public import TauCeti.Geometry.Manifold.Morse.Stable.TrajectorySpace
 import TauCeti.Geometry.Manifold.Morse.Stable.LevelSlice
 
 /-!
@@ -41,8 +42,21 @@ hypothesis is needed.
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `morseTrajectorySlice`: the points of the trajectories from `p` to `q` on the middle level.
+* `neg_morseTrajectorySlice`: reversing the pseudo-gradient reverses the trajectories.
+* `morseTrajectorySlice_eq_image_of_stableSet_subset`: the trajectories into `q` read off a
+  decomposition of the stable set of `q` into orbits.
+* `ncard_morseTrajectorySlice_eq_one_of_unstableSet_inter_stableSet_eq_orbit`: a single orbit of
+  trajectories from `p` to `q` gives a single point of the slice.
 * `IsMorseSmale.finite_morseTrajectorySlice`: for consecutive indices it is finite.
+* `natCard_orbitQuotient_eq_ncard_morseTrajectorySlice`: the slice has as many points as there are
+  unparametrized trajectories from `p` to `q`.
+* `bijOn_levelPoint_morseTrajectorySlice_source` and
+  `bijOn_levelPoint_morseTrajectorySlice_target`: moving the trajectory of a configuration broken at
+  the source or at the target to a separating level identifies the configurations with their
+  records.
 * `IsMorseSmale.morseBoundaryCoeff`: the coefficient of `q` in the boundary of `p`.
+* `IsMorseSmale.morseBoundaryCoeff_eq_natCard`: it is the number of unparametrized trajectories
+  modulo two.
 * `IsMorseSmale.morseBoundary`: the mod-two Morse boundary, an endomorphism of the free
   `ZMod 2`-module on the critical points.
 * `IsMorseSmale.morseBoundary_single_apply`: the boundary of a critical point has the trajectory
@@ -83,13 +97,83 @@ theorem mem_morseTrajectorySlice {p q z : M} :
       z ∈ hX.flow.unstableSet p ∧ z ∈ hX.flow.stableSet q ∧ f z = (f p + f q) / 2 := by
   simp only [morseTrajectorySlice, mem_inter_iff, mem_ofPred_eq, and_assoc]
 
+/-- The points of the middle-level slice lie on trajectories from `p` to `q`. -/
+theorem morseTrajectorySlice_subset (p q : M) :
+    hX.morseTrajectorySlice p q ⊆ hX.flow.unstableSet p ∩ hX.flow.stableSet q :=
+  inter_subset_left
+
 /-- The middle-level slice of trajectories between distinct points is empty unless the value of
 `f` drops strictly from the source to the target. -/
-theorem value_lt_of_mem_morseTrajectorySlice (hf : MDifferentiable 𝓘(ℝ, E) 𝓘(ℝ) f) {p q z : M}
+theorem value_lt_of_mem_morseTrajectorySlice {p q z : M}
     (hpq : p ≠ q) (hz : z ∈ hX.morseTrajectorySlice p q) : f q < f p := by
   rw [mem_morseTrajectorySlice] at hz
-  have h := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hf hpq ⟨hz.1, hz.2.1⟩
+  have h := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hpq ⟨hz.1, hz.2.1⟩
   exact h.1.trans h.2
+
+/-- **Reversing the pseudo-gradient reverses the trajectories.** The middle-level slice of the
+trajectories of `-X` from `q` to `p` is the middle-level slice of the trajectories of `X` from `p`
+to `q`. -/
+theorem neg_morseTrajectorySlice (hf : IsMorse 𝓘(ℝ, E) f) (p q : M) :
+    (hX.neg hf).morseTrajectorySlice q p = hX.morseTrajectorySlice p q := by
+  ext z
+  simp only [mem_morseTrajectorySlice, hX.neg_flow hf, Flow.unstableSet_reverse,
+    Flow.stableSet_reverse, Pi.neg_apply]
+  exact ⟨fun ⟨h₁, h₂, _⟩ ↦ ⟨h₂, h₁, by linarith⟩, fun ⟨h₁, h₂, _⟩ ↦ ⟨h₂, h₁, by linarith⟩⟩
+
+/-- **Trajectories read off a decomposition of a stable set.** Suppose that, apart from `q` itself,
+the stable set of a point `q` is covered by the orbits of points `y i`, where `y i` flows
+from a point `a i` to `q` and crosses the middle level between `a i` and `q` at time `τ i`.
+Then the trajectories from a point `p ≠ q` to `q` are the crossings of the orbits starting at
+`p`. -/
+theorem morseTrajectorySlice_eq_image_of_stableSet_subset
+    {ι : Type*} {p q : M} {a y : ι → M} {τ : ι → ℝ}
+    (hpq : p ≠ q)
+    (hW : hX.flow.stableSet q ⊆ insert q (⋃ i, hX.flow.orbit (y i)))
+    (hy : ∀ i, y i ∈ hX.flow.unstableSet (a i) ∩ hX.flow.stableSet q)
+    (hτ : ∀ i, f (hX.flow (τ i) (y i)) = (f (a i) + f q) / 2) :
+    hX.morseTrajectorySlice p q = (fun i ↦ hX.flow (τ i) (y i)) '' {i | a i = p} := by
+  ext w
+  simp only [mem_morseTrajectorySlice, mem_image, mem_ofPred_eq]
+  constructor
+  · rintro ⟨hwu, hws, hwc⟩
+    -- The rest point `q` lies in no unstable set but its own, so `w` lies on some orbit `y i`.
+    have hwq : w ≠ q := by
+      rintro rfl
+      exact Flow.disjoint_unstableSet hpq |>.ne_of_mem hwu
+        (Flow.self_mem_unstableSet_iff.2 (Flow.fixed_of_mem_stableSet hws)) rfl
+    obtain ⟨i, t, rfl⟩ : ∃ i t, hX.flow t (y i) = w := by
+      simpa [hwq, Flow.mem_orbit_iff] using hW hws
+    have hai : a i = p := by
+      by_contra hne
+      exact Flow.disjoint_unstableSet hne |>.ne_of_mem
+        ((Flow.apply_mem_unstableSet_iff _ _).2 (hy i).1) hwu rfl
+    -- The orbit of `y i` crosses the middle level only once.
+    obtain ⟨s, -, hs⟩ :=
+      hX.existsUnique_flow_eq_midpoint_of_mem_unstableSet_inter_stableSet (hai ▸ hpq) (hy i)
+    refine ⟨i, hai, ?_⟩
+    rw [hs (τ i) (hτ i), hs t (hwc.trans (by rw [hai]))]
+  · rintro ⟨i, rfl, rfl⟩
+    exact ⟨(Flow.apply_mem_unstableSet_iff _ _).2 (hy i).1,
+      (Flow.apply_mem_stableSet_iff _ _).2 (hy i).2, hτ i⟩
+
+/-- **A single orbit of trajectories crosses the middle level once.** If the trajectories from `p`
+to a different point `q` form the single orbit of `z`, then the middle-level slice from `p` to `q`
+is a single point, where the orbit of `z` crosses the level. -/
+theorem ncard_morseTrajectorySlice_eq_one_of_unstableSet_inter_stableSet_eq_orbit {p q z : M}
+    (hpq : p ≠ q) (hz : hX.flow.unstableSet p ∩ hX.flow.stableSet q = hX.flow.orbit z) :
+    (hX.morseTrajectorySlice p q).ncard = 1 := by
+  have hzm : z ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q := hz ▸ Flow.mem_orbit_self _ z
+  obtain ⟨s, hs, huniq⟩ :=
+    hX.existsUnique_flow_eq_midpoint_of_mem_unstableSet_inter_stableSet hpq hzm
+  refine ncard_eq_one.2 ⟨hX.flow s z, Set.ext fun y ↦ ?_⟩
+  rw [mem_morseTrajectorySlice, mem_singleton_iff]
+  constructor
+  · rintro ⟨hyu, hys, hyc⟩
+    obtain ⟨s', rfl⟩ := (Flow.mem_orbit_iff _).1 (hz ▸ ⟨hyu, hys⟩ : y ∈ hX.flow.orbit z)
+    rw [huniq s' hyc]
+  · rintro rfl
+    exact ⟨(Flow.apply_mem_unstableSet_iff _ s).2 hzm.1, (Flow.apply_mem_stableSet_iff _ s).2 hzm.2,
+      hs⟩
 
 omit hX in
 /-- **Finitely many trajectories between critical points of consecutive index.** Under the
@@ -97,18 +181,124 @@ Morse–Smale condition, if `ind p = ind q + 1`, then the middle-level slice of 
 `p` to `q` is finite. -/
 theorem IsMorseSmale.finite_morseTrajectorySlice {hX : IsAdaptedPseudoGradient f X}
     (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f) {p q : M}
-    (hp : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0) (hq : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f q = 0)
     (hind : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1) :
-    (hX.morseTrajectorySlice p q).Finite := by
-  by_cases hqp : f q < f p
-  · rw [morseTrajectorySlice]
-    exact h.finite_unstableSet_inter_stableSet_inter_level hf hp hq hind
-      ⟨by linarith, by linarith⟩
-  · have hpq : p ≠ q := by
-      rintro rfl
-      omega
-    exact finite_empty.subset fun z hz ↦
-      hqp (hX.value_lt_of_mem_morseTrajectorySlice (hf.contMDiff.mdifferentiable (by simp)) hpq hz)
+    (hX.morseTrajectorySlice p q).Finite :=
+  h.finite_unstableSet_inter_stableSet_inter_level hf hind _
+
+/-- **Counting unparametrized trajectories.** For all points `p` and `q`, the unparametrized
+trajectories from `p` to `q` are as many as the points of the middle-level slice
+`TauCeti.IsAdaptedPseudoGradient.morseTrajectorySlice`. -/
+theorem natCard_orbitQuotient_eq_ncard_morseTrajectorySlice {p q : M} :
+    Nat.card (Quotient (Flow.connectingOrbitSetoid hX.flow p q)) =
+      (hX.morseTrajectorySlice p q).ncard := by
+  rw [morseTrajectorySlice]
+  by_cases hpq : p = q
+  · -- A trajectory from a point back to itself is constant, so there is at most one.
+    subst hpq
+    have hC : ∀ y ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet p, y = p := fun y hy ↦
+      hX.eq_of_mem_unstableSet_inter_stableSet hy
+    have : Subsingleton ↥(hX.flow.unstableSet p ∩ hX.flow.stableSet p) :=
+      ⟨fun a b ↦ Subtype.ext ((hC _ a.property).trans (hC _ b.property).symm)⟩
+    have hlevel : hX.flow.unstableSet p ∩ hX.flow.stableSet p ∩ {z | f z = (f p + f p) / 2} =
+        hX.flow.unstableSet p ∩ hX.flow.stableSet p :=
+      inter_eq_left.2 fun z hz ↦ by rw [mem_ofPred_eq, hC z hz]; ring
+    rw [hlevel, ← Nat.card_coe_set_eq]
+    exact (Nat.card_congr (Equiv.ofBijective (Quotient.mk (Flow.connectingOrbitSetoid hX.flow p p))
+      ⟨fun a b _ ↦ Subsingleton.elim a b, Quotient.mk_surjective⟩).symm)
+  by_cases hlt : f q < f p
+  · obtain ⟨e, -⟩ := hX.exists_orbitQuotient_homeomorph_levelSlice hpq
+      (c := (f p + f q) / 2) ⟨by linarith, by linarith⟩
+    exact (Nat.card_congr e.toEquiv).trans (Nat.card_coe_set_eq _)
+  · -- Without a drop in value there are no trajectories at all.
+    have hC : hX.flow.unstableSet p ∩ hX.flow.stableSet q = ∅ :=
+      eq_empty_of_forall_notMem fun y hy ↦
+        hlt ((hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hpq hy).1.trans
+          (hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hpq hy).2)
+    have : IsEmpty ↥(hX.flow.unstableSet p ∩ hX.flow.stableSet q) := by
+      rw [hC]
+      infer_instance
+    rw [Nat.card_of_isEmpty, hC, empty_inter, ncard_empty]
+
+/-- **Level points of trajectories broken at the source.** Let `c < f p` lie above every critical
+value of `f` below `f p`. Moving the point `z` of the middle-level slice of a trajectory from `p` to
+a critical point `a` with `ind p = ind a + 1` to the level `c` is a bijection from the triples
+`(a, z, y)` with `Q a` and `R a y` onto the pairs `(u, y)` of a point `u` on the level `c` of a
+trajectory from `p` to such an `a` and a point `y` with `R a y`. -/
+theorem bijOn_levelPoint_morseTrajectorySlice_source {α : Type*} (Q : M → Prop)
+    (R : M → α → Prop) {p : M} {c : ℝ} (hc : c < f p)
+    (hgap : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f, f x < f p → f x < c) :
+    BijOn (fun x : criticalPoints 𝓘(ℝ, E) f × M × α ↦ (hX.levelPoint c x.2.1, x.2.2))
+      {x | manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f x.1 + 1 ∧ Q x.1 ∧
+        x.2.1 ∈ hX.morseTrajectorySlice p x.1 ∧ R x.1 x.2.2}
+      {w | ∃ a, manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f a + 1 ∧ Q a ∧
+        w.1 ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet a ∧ f w.1 = c ∧ R a w.2} := by
+  refine ⟨?_, ?_, ?_⟩
+  · rintro ⟨a, z, y⟩ ⟨hpa, hQ, hz, hy⟩
+    rw [mem_morseTrajectorySlice] at hz
+    obtain ⟨hpa', hac⟩ :=
+      hX.ne_and_apply_lt_of_manifoldMorseIndex_eq_add_one hgap hpa ⟨hz.1, hz.2.1⟩
+    obtain ⟨hmem, hzc⟩ := hX.mapsTo_levelPoint hpa' hac hc ⟨hz.1, hz.2.1⟩
+    exact ⟨a, hpa, hQ, hmem, hzc, hy⟩
+  · rintro ⟨a, z, y⟩ ⟨hpa, -, hz, -⟩ ⟨a', z', y'⟩ ⟨hpa₂, -, hz', -⟩ heq
+    dsimp only at hpa hz hpa₂ hz'
+    simp only [Prod.mk.injEq] at heq
+    obtain ⟨heq, rfl⟩ := heq
+    rw [mem_morseTrajectorySlice] at hz hz'
+    obtain ⟨hpa', hac⟩ :=
+      hX.ne_and_apply_lt_of_manifoldMorseIndex_eq_add_one hgap hpa ⟨hz.1, hz.2.1⟩
+    obtain ⟨hpa₂', hac'⟩ :=
+      hX.ne_and_apply_lt_of_manifoldMorseIndex_eq_add_one hgap hpa₂ ⟨hz'.1, hz'.2.1⟩
+    obtain ⟨-, ha, rfl⟩ := hX.eq_of_levelPoint_eq_of_mem_midpoint hpa' hac hc hpa₂' hac' hc
+      ⟨⟨hz.1, hz.2.1⟩, hz.2.2⟩ ⟨⟨hz'.1, hz'.2.1⟩, hz'.2.2⟩ heq
+    rw [Subtype.ext ha]
+  · rintro ⟨u, y⟩ ⟨a, hpa, hQ, hu, huc, hy⟩
+    have ha := mem_criticalPoints_iff_mfderiv_eq_zero.2 (hX.mfderiv_eq_zero_of_mem_stableSet hu.2)
+    obtain ⟨hpa', hac⟩ := hX.ne_and_apply_lt_of_manifoldMorseIndex_eq_add_one hgap hpa hu
+    -- `u` is the level point of a point of the middle-level slice.
+    obtain ⟨z, hz, hzu⟩ := (hX.bijOn_levelPoint_midpoint hpa' hac hc).surjOn ⟨hu, huc⟩
+    exact ⟨(⟨a, ha⟩, z, y), ⟨hpa, hQ, (hX.mem_morseTrajectorySlice).2 ⟨hz.1.1, hz.1.2, hz.2⟩, hy⟩,
+      Prod.ext hzu rfl⟩
+
+/-- **Level points of trajectories broken at the target.** Let `f q < c` lie below every critical
+value of `f` above `f q`. Moving the point `z` of the middle-level slice of a trajectory from a
+critical point `b` with `ind b = ind q + 1` to `q` to the level `c` is a bijection from the triples
+`(b, y, z)` with `Q b` and `R b y` onto the pairs `(y, u)` of a point `y` with `R b y` and a point
+`u` on the level `c` of a trajectory from such a `b` to `q`. -/
+theorem bijOn_levelPoint_morseTrajectorySlice_target {α : Type*} (Q : M → Prop)
+    (R : M → α → Prop) {q : M} {c : ℝ} (hc : f q < c)
+    (hgap : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f, f q < f x → c < f x) :
+    BijOn (fun x : criticalPoints 𝓘(ℝ, E) f × α × M ↦ (x.2.1, hX.levelPoint c x.2.2))
+      {x | Q x.1 ∧ manifoldMorseIndex 𝓘(ℝ, E) f x.1 = manifoldMorseIndex 𝓘(ℝ, E) f q + 1 ∧
+        R x.1 x.2.1 ∧ x.2.2 ∈ hX.morseTrajectorySlice x.1 q}
+      {w | ∃ b, Q b ∧ manifoldMorseIndex 𝓘(ℝ, E) f b = manifoldMorseIndex 𝓘(ℝ, E) f q + 1 ∧
+        R b w.1 ∧ w.2 ∈ hX.flow.unstableSet b ∩ hX.flow.stableSet q ∧ f w.2 = c} := by
+  refine ⟨?_, ?_, ?_⟩
+  · rintro ⟨b, y, z⟩ ⟨hQ, hbq, hy, hz⟩
+    rw [mem_morseTrajectorySlice] at hz
+    obtain ⟨hbq', hcb⟩ :=
+      hX.ne_and_lt_apply_of_manifoldMorseIndex_eq_add_one hgap hbq ⟨hz.1, hz.2.1⟩
+    obtain ⟨hmem, hzc⟩ := hX.mapsTo_levelPoint hbq' hc hcb ⟨hz.1, hz.2.1⟩
+    exact ⟨b, hQ, hbq, hy, hmem, hzc⟩
+  · rintro ⟨b, y, z⟩ ⟨-, hbq, -, hz⟩ ⟨b', y', z'⟩ ⟨-, hbq₂, -, hz'⟩ heq
+    dsimp only at hbq hz hbq₂ hz'
+    simp only [Prod.mk.injEq] at heq
+    obtain ⟨rfl, heq⟩ := heq
+    rw [mem_morseTrajectorySlice] at hz hz'
+    obtain ⟨hbq', hcb⟩ :=
+      hX.ne_and_lt_apply_of_manifoldMorseIndex_eq_add_one hgap hbq ⟨hz.1, hz.2.1⟩
+    obtain ⟨hbq₂', hcb'⟩ :=
+      hX.ne_and_lt_apply_of_manifoldMorseIndex_eq_add_one hgap hbq₂ ⟨hz'.1, hz'.2.1⟩
+    obtain ⟨hb, -, rfl⟩ := hX.eq_of_levelPoint_eq_of_mem_midpoint hbq' hc hcb hbq₂' hc hcb'
+      ⟨⟨hz.1, hz.2.1⟩, hz.2.2⟩ ⟨⟨hz'.1, hz'.2.1⟩, hz'.2.2⟩ heq
+    rw [Subtype.ext hb]
+  · rintro ⟨y, u⟩ ⟨b, hQ, hbq, hy, hu, huc⟩
+    have hb := mem_criticalPoints_iff_mfderiv_eq_zero.2
+      (hX.mfderiv_eq_zero_of_mem_unstableSet hu.1)
+    obtain ⟨hbq', hcb⟩ := hX.ne_and_lt_apply_of_manifoldMorseIndex_eq_add_one hgap hbq hu
+    -- `u` is the level point of a point of the middle-level slice.
+    obtain ⟨z, hz, hzu⟩ := (hX.bijOn_levelPoint_midpoint hbq' hc hcb).surjOn ⟨hu, huc⟩
+    exact ⟨(⟨b, hb⟩, y, z), ⟨hQ, hbq, hy, (hX.mem_morseTrajectorySlice).2 ⟨hz.1.1, hz.1.2, hz.2⟩⟩,
+      Prod.ext rfl hzu⟩
 
 namespace IsMorseSmale
 
@@ -120,8 +310,7 @@ otherwise. The finiteness of the trajectory slice enters the definition, so no i
 silently counted as zero. -/
 noncomputable def morseBoundaryCoeff (p q : criticalPoints 𝓘(ℝ, E) f) : ZMod 2 :=
   if hind : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1 then
-    (h.finite_morseTrajectorySlice hf (mem_criticalPoints_iff_mfderiv_eq_zero.1 p.2)
-      (mem_criticalPoints_iff_mfderiv_eq_zero.1 q.2) hind).toFinset.card
+    (h.finite_morseTrajectorySlice hf hind).toFinset.card
   else 0
 
 /-- For critical points of consecutive index, the boundary coefficient is the number of
@@ -130,8 +319,16 @@ theorem morseBoundaryCoeff_eq_ncard {p q : criticalPoints 𝓘(ℝ, E) f}
     (hind : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1) :
     h.morseBoundaryCoeff hf p q = ((hX.morseTrajectorySlice p q).ncard : ZMod 2) := by
   rw [morseBoundaryCoeff, dite_eq_left hind, ncard_eq_toFinset_card _
-    (h.finite_morseTrajectorySlice hf (mem_criticalPoints_iff_mfderiv_eq_zero.1 p.2)
-      (mem_criticalPoints_iff_mfderiv_eq_zero.1 q.2) hind)]
+    (h.finite_morseTrajectorySlice hf hind)]
+
+/-- **The Morse boundary counts unparametrized trajectories.** For critical points of consecutive
+index, the coefficient of `q` in the mod-two Morse boundary of `p` is the number of unparametrized
+trajectories from `p` to `q`, modulo two. -/
+theorem morseBoundaryCoeff_eq_natCard {p q : criticalPoints 𝓘(ℝ, E) f}
+    (hind : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1) :
+    h.morseBoundaryCoeff hf p q =
+      (Nat.card (Quotient (Flow.connectingOrbitSetoid hX.flow p q)) : ZMod 2) := by
+  rw [h.morseBoundaryCoeff_eq_ncard hf hind, hX.natCard_orbitQuotient_eq_ncard_morseTrajectorySlice]
 
 /-- The boundary coefficient vanishes between critical points whose indices do not differ by
 one. -/
@@ -158,7 +355,7 @@ theorem value_lt_of_morseBoundaryCoeff_ne_zero {p q : criticalPoints 𝓘(ℝ, E
   have hne : (p : M) ≠ q := fun he ↦ by
     rw [he] at hind
     omega
-  exact hX.value_lt_of_mem_morseTrajectorySlice (hf.contMDiff.mdifferentiable (by simp)) hne hz
+  exact hX.value_lt_of_mem_morseTrajectorySlice hne hz
 
 /-- The boundary coefficient vanishes unless the critical value drops. -/
 theorem morseBoundaryCoeff_eq_zero_of_value_le {p q : criticalPoints 𝓘(ℝ, E) f}

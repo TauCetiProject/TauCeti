@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Homology.Opposite
 
 /-!
-# Naturality of the homology of an unopposite complex
+# Homology of opposite and unopposite complexes
 
 For a homological complex `K` in an opposite category `Vᵒᵖ`, Mathlib identifies the homology of
 the complex `K.unop` in `V` with the unopposite of the homology of `K`
@@ -24,11 +24,14 @@ Mathlib's computation of `Ext` from a projective resolution passes through `homo
 
 * `TauCeti.HomologicalComplex.homologyUnop_inv_naturality`: the inverse of `homologyUnop` is
   natural in the complex.
+* `HomologicalComplex.cyclesOpIso_inv_op_iCycles`: the identification of the cycles of
+  `K.op` with the opposite of the opcycles of `K` turns the inclusion of the cycles into the
+  opposite of the projection onto the opcycles.
 -/
 
 public section
 
-open CategoryTheory
+open CategoryTheory HomologicalComplex
 
 namespace TauCeti.HomologicalComplex
 
@@ -37,15 +40,29 @@ variable {V : Type*} [Category* V] [Limits.HasZeroMorphisms V] {ι : Type*} {c :
 /-- **`homologyUnop` is natural.** For a morphism `φ : K ⟶ L` of complexes in `Vᵒᵖ`, the square
 comparing the unopposite of `homologyMap φ` with the homology map of the unopposite morphism
 `L.unop ⟶ K.unop` commutes. -/
+@[reassoc]
 theorem homologyUnop_inv_naturality {K L : HomologicalComplex Vᵒᵖ c} (φ : K ⟶ L) (i : ι)
     [K.HasHomology i] [L.HasHomology i] :
-    (HomologicalComplex.homologyMap φ i).unop ≫ (K.homologyUnop i).inv =
-      (L.homologyUnop i).inv ≫ HomologicalComplex.homologyMap
-        ((HomologicalComplex.unopFunctor _ _).map φ.op) i := by
-  have h := (Iso.eq_comp_inv (L.unop.homologyOp i)).2
-    (HomologicalComplex.homologyOp_hom_naturality
-      ((HomologicalComplex.unopFunctor _ _).map φ.op) i)
-  exact congrArg Quiver.Hom.unop
-    ((Iso.inv_comp_eq (K.unop.homologyOp i)).2 (h.trans (Category.assoc _ _ _)))
+    (homologyMap φ i).unop ≫ (K.homologyUnop i).inv =
+      (L.homologyUnop i).inv ≫ homologyMap ((unopFunctor _ _).map φ.op) i := by
+  rw [Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp]
+  -- `homologyUnop` is by definition the unopposite of `homologyOp` of the unopposite complex, and
+  -- applying `opFunctor` to the unopposite of `φ` gives back `φ` definitionally.
+  exact congrArg Quiver.Hom.unop (homologyOp_hom_naturality ((unopFunctor _ _).map φ.op) i)
 
 end TauCeti.HomologicalComplex
+
+namespace HomologicalComplex
+
+variable {V : Type*} [Category* V] [Limits.HasZeroMorphisms V] {ι : Type*} {c : ComplexShape ι}
+
+/-- The inverse of the identification of the cycles of `K.op` with the opposite of the opcycles of
+`K`, followed by the inclusion of the cycles of `K.op`, is the opposite of the projection onto the
+opcycles. -/
+@[reassoc (attr := simp)]
+theorem cyclesOpIso_inv_op_iCycles (K : HomologicalComplex V c) (i : ι) [K.HasHomology i] :
+    (K.cyclesOpIso i).inv ≫ K.op.iCycles i = (K.pOpcycles i).op :=
+  -- `K.op.sc i` is `(K.sc i).op` by definition.
+  (K.sc i).cyclesOpIso_inv_op_iCycles
+
+end HomologicalComplex

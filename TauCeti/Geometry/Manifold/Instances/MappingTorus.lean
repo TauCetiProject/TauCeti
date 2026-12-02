@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Dynamics.Flow
+public import TauCeti.Dynamics.Flow.Diffeomorph
 public import TauCeti.Geometry.Diffeomorphism.Action
 public import TauCeti.Geometry.Manifold.Instances.AddCircle
 public import TauCeti.Geometry.Manifold.Quotient.Descent
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 public import TauCeti.Topology.MappingTorus.Basic
+import TauCeti.Topology.MappingTorus.LocalProduct
 
 /-!
 # The smooth mapping torus of a diffeomorphism
@@ -45,7 +47,9 @@ has least period `d`.
 Tau Ceti's topological mapping torus `TauCeti.MappingTorus` of a homeomorphism `ψ` identifies
 `(ψ x, t + 1)` with `(x, t)`. The smooth mapping torus of `φ` is homeomorphic to the topological
 mapping torus of `φ⁻¹` (`TauCeti.SmoothMappingTorus.homeomorphMappingTorus`), compatibly with the
-projections to the circle, so the topological results for `TauCeti.MappingTorus` apply to `Y_φ`.
+projections to the circle, so the topological results for `TauCeti.MappingTorus` apply to `Y_φ`;
+for instance, `Y_φ` is path-connected when `M` is
+(`TauCeti.SmoothMappingTorus.instPathConnectedSpace`).
 
 ## Main definitions
 
@@ -69,8 +73,15 @@ projections to the circle, so the topological results for `TauCeti.MappingTorus`
   `C^n` local diffeomorphism.
 * `TauCeti.SmoothMappingTorus.mk_eq_mk_iff`, `TauCeti.SmoothMappingTorus.mk_add_intCast`: when two
   points of `ℝ × M` have the same class.
+* `TauCeti.SmoothMappingTorus.uncurry_mk_image_Icc_prod_univ`: every point is the class of a point
+  of `[0, 1] × M`, so the mapping torus of a diffeomorphism of a compact manifold is compact.
 * `TauCeti.SmoothMappingTorus.contMDiff_proj`, `TauCeti.SmoothMappingTorus.range_mk`: the
-  projection is `C^n`, and its fibres are the images of the fibre inclusions.
+  projection is `C^n`, and its fibres are the images of the fibre inclusions. It is continuous
+  with no smoothness hypotheses (`TauCeti.SmoothMappingTorus.continuous_proj`).
+* `TauCeti.SmoothMappingTorus.isClosedEmbedding_mk`: each fibre inclusion `x ↦ [t, x]` is a closed
+  embedding onto the fibre over the class of `t`.
+* `TauCeti.SmoothMappingTorus.homotopic_fiberInclusion_comp`: the inclusion of the fibre at
+  height zero (`TauCeti.SmoothMappingTorus.fiberInclusion`) is homotopic to its composite with `φ`.
 * `TauCeti.SmoothMappingTorus.flow_one_mk`: the time-one map of the suspension flow is `φ` on
   each fibre.
 * `TauCeti.SmoothMappingTorus.isFixedPt_flow_mk_iff`: `[t, x]` is fixed by the time-`s` map
@@ -83,8 +94,15 @@ projections to the circle, so the topological results for `TauCeti.MappingTorus`
 * `TauCeti.SmoothMappingTorus.mfderiv_mk_apply`,
   `TauCeti.SmoothMappingTorus.mfderiv_proj_mfderiv_uncurry_mk`: the differential of a fibre
   inclusion, and of the projection, in the coordinates `(t, x)`.
+* `TauCeti.SmoothMappingTorus.injective_mfderiv_mk`: the differential of a fibre inclusion is
+  injective.
 * `TauCeti.SmoothMappingTorus.range_mfderiv_mk`: the tangent space of the fibre through `[t, x]`
   is the kernel of the differential of the projection.
+* `TauCeti.SmoothMappingTorus.mfderiv_mk_add_intCast`: the seam identity
+  `d(ι_(t + k)) = d(ι_t) ∘ dφ^k` for the differentials of the fibre inclusions `ι_t : x ↦ [t, x]`.
+  At a fixed point `x` of `φ`, where `[t + 1, x] = [t, x]`
+  (`TauCeti.SmoothMappingTorus.mk_add_one_eq_mk_iff`), it reads `d(ι_(t + 1))_x = d(ι_t)_x ∘ dφ_x`
+  (`TauCeti.SmoothMappingTorus.mfderiv_mk_add_one_of_apply_eq`).
 
 ## References
 
@@ -152,13 +170,31 @@ theorem contMDiff_ofProd_symm (m : ℕ∞ω) :
     ContMDiff (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) m (ofProd φ).symm :=
   contMDiff_id
 
+/-- The identification of `ℝ × M` with the cover, as a `C^m` diffeomorphism for every `m`. -/
+def ofProdDiffeomorph (m : ℕ∞ω) : (ℝ × M) ≃ₘ^m⟮𝓘(ℝ).prod I, 𝓘(ℝ).prod I⟯ Cover φ where
+  toEquiv := ofProd φ
+  contMDiff_toFun := contMDiff_ofProd φ m
+  contMDiff_invFun := contMDiff_ofProd_symm φ m
+
+/-- The diffeomorphism `ofProdDiffeomorph φ m` is the identification `ofProd φ`. -/
+@[simp]
+theorem coe_ofProdDiffeomorph (m : ℕ∞ω) : ⇑(ofProdDiffeomorph φ m) = ofProd φ := (rfl)
+
+/-- The inverse of the diffeomorphism `ofProdDiffeomorph φ m` is the identification
+`(ofProd φ).symm`. -/
+@[simp]
+theorem coe_ofProdDiffeomorph_symm (m : ℕ∞ω) :
+    ⇑(ofProdDiffeomorph φ m).symm = (ofProd φ).symm := (rfl)
+
 /-- The identification of `ℝ × M` with the cover is a local diffeomorphism. -/
 theorem isLocalDiffeomorph_ofProd (m : ℕ∞ω) :
     IsLocalDiffeomorph (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) m (ofProd φ) :=
-  Diffeomorph.isLocalDiffeomorph
-    { toEquiv := ofProd φ
-      contMDiff_toFun := contMDiff_ofProd φ m
-      contMDiff_invFun := contMDiff_ofProd_symm φ m }
+  (ofProdDiffeomorph φ m).isLocalDiffeomorph
+
+/-- The identification of the cover with `ℝ × M` is a local diffeomorphism. -/
+theorem isLocalDiffeomorph_ofProd_symm (m : ℕ∞ω) :
+    IsLocalDiffeomorph (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) m (ofProd φ).symm :=
+  (ofProdDiffeomorph φ m).symm.isLocalDiffeomorph
 
 /-! ### The action of `Multiplicative ℤ` -/
 
@@ -273,6 +309,12 @@ theorem uncurry_mk_surjective : Function.Surjective (Function.uncurry (mk φ)) :
 theorem continuous_uncurry_mk : Continuous (Function.uncurry (mk φ)) :=
   continuous_quot_mk.comp (continuous_ofProd φ)
 
+/-- The mapping torus of a diffeomorphism of a `σ`-compact manifold is `σ`-compact: it is the
+continuous image of `ℝ × M`. -/
+instance [SigmaCompactSpace M] : SigmaCompactSpace (SmoothMappingTorus φ) := by
+  rw [← isSigmaCompact_univ_iff, ← (uncurry_mk_surjective φ).range_eq]
+  exact isSigmaCompact_range (continuous_uncurry_mk φ)
+
 /-- Two points of `ℝ × M` have the same class in the mapping torus exactly when they differ by
 the action of an integer. -/
 theorem mk_eq_mk_iff {t s : ℝ} {x y : M} :
@@ -308,6 +350,26 @@ theorem mk_injective (t : ℝ) : Function.Injective (mk φ t) := fun x y h ↦ b
   obtain ⟨k, hk, rfl⟩ := (mk_eq_mk_iff φ).1 h
   obtain rfl : k = 0 := by exact_mod_cast (add_eq_left.mp hk.symm)
   simp
+
+/-- Going once around the circle returns `[t, x]` to itself exactly when `x` is a fixed point of
+`φ`. -/
+theorem mk_add_one_eq_mk_iff (t : ℝ) (x : M) : mk φ (t + 1) x = mk φ t x ↔ φ x = x := by
+  rw [mk_add_one, (mk_injective φ t).eq_iff]
+
+/-- Every point of the mapping torus is the class of a point of `[0, 1] × M`: shift the real
+coordinate by its integer part. -/
+theorem uncurry_mk_image_Icc_prod_univ :
+    Function.uncurry (mk φ) '' (Icc (0 : ℝ) 1 ×ˢ univ) = univ := by
+  refine eq_univ_of_forall fun z ↦ ?_
+  obtain ⟨⟨t, x⟩, rfl⟩ := uncurry_mk_surjective φ z
+  refine ⟨(Int.fract t, (φ ^ ⌊t⌋) x), ⟨⟨Int.fract_nonneg t, (Int.fract_lt_one t).le⟩, trivial⟩, ?_⟩
+  simp only [Function.uncurry_apply_pair]
+  rw [← mk_add_intCast, Int.fract_add_floor]
+
+/-- The mapping torus of a diffeomorphism of a compact manifold is compact. -/
+instance instCompactSpace [CompactSpace M] : CompactSpace (SmoothMappingTorus φ) :=
+  ⟨uncurry_mk_image_Icc_prod_univ φ ▸
+    (isCompact_Icc.prod isCompact_univ).image (continuous_uncurry_mk φ)⟩
 
 section Manifold
 
@@ -348,6 +410,12 @@ def proj : SmoothMappingTorus φ → UnitAddCircle :=
 @[simp]
 theorem proj_mk (t : ℝ) (x : M) : proj φ (mk φ t x) = t :=
   MulAction.orbitRelQuotientLift_mk _
+
+/-- In the coordinates `(t, x)`, the projection `[t, x] ↦ [t]` is the first projection followed by
+the quotient map `ℝ → ℝ / ℤ`. -/
+theorem proj_comp_uncurry_mk :
+    proj φ ∘ Function.uncurry (mk φ) = ((↑) : ℝ → UnitAddCircle) ∘ Prod.fst :=
+  funext fun p ↦ proj_mk φ p.1 p.2
 
 /-- The projection of the mapping torus of a diffeomorphism of a nonempty manifold to the circle
 is surjective. -/
@@ -420,6 +488,28 @@ theorem flow_mk (s t : ℝ) (x : M) : flow φ s (mk φ t x) = mk φ (t + s) x :=
 theorem proj_flow (s : ℝ) (z : SmoothMappingTorus φ) : proj φ (flow φ s z) = proj φ z + s := by
   obtain ⟨⟨t, x⟩, rfl⟩ := uncurry_mk_surjective φ z
   simp
+
+/-- In the coordinates `(t, x)`, the suspension flow lifts to the translation
+`(t, x) ↦ (t + s, x)` of `ℝ × M`. -/
+theorem flow_comp_uncurry_mk (s : ℝ) :
+    flow φ s ∘ Function.uncurry (mk φ) = Function.uncurry (mk φ) ∘ Prod.map (· + s) id :=
+  funext fun p ↦ flow_mk φ s p.1 p.2
+
+/-- The suspension flow covers the rotation of the circle by `s`. -/
+theorem proj_comp_flow (s : ℝ) : proj φ ∘ flow φ s = (· + (s : UnitAddCircle)) ∘ proj φ :=
+  funext fun z ↦ proj_flow φ s z
+
+/-- No point of the mapping torus is a rest point of the suspension flow: the time-`1 / 2` map
+moves the projection to the base circle by `1 / 2`. -/
+theorem exists_flow_ne {φ : M ≃ₘ^n⟮I, I⟯ M} (z : SmoothMappingTorus φ) : ∃ s, flow φ s z ≠ z := by
+  refine ⟨1 / 2, fun h ↦ ?_⟩
+  have hproj := congrArg (proj φ) h
+  rw [proj_flow, add_eq_left, AddCircle.coe_eq_zero_iff] at hproj
+  obtain ⟨k, hk⟩ := hproj
+  rw [zsmul_eq_mul, mul_one] at hk
+  have h2 : ((2 * k : ℤ) : ℝ) = 1 := by push_cast; rw [hk]; norm_num
+  have h2' : 2 * k = 1 := by exact_mod_cast h2
+  omega
 
 /-- The time-`k` map of the suspension flow, for an integer `k`, returns each fibre to itself
 by `φ ^ k`. -/
@@ -507,31 +597,30 @@ theorem contMDiff_uncurry_flow :
 
 /-- Each time-`s` map of the suspension flow is `C^n`. -/
 theorem contMDiff_flow (s : ℝ) : ContMDiff (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) n (flow φ s) :=
-  (contMDiff_uncurry_flow φ).comp (contMDiff_const.prodMk contMDiff_id)
+  (contMDiff_uncurry_flow φ).curry_right
 
 /-- The time-`s` map of the suspension flow, as a `C^n` diffeomorphism of the mapping torus with
 inverse the time-`(-s)` map. -/
 def flowDiffeomorph (s : ℝ) :
-    SmoothMappingTorus φ ≃ₘ^n⟮𝓘(ℝ).prod I, 𝓘(ℝ).prod I⟯ SmoothMappingTorus φ where
-  toEquiv := ((flow φ).toHomeomorph s).toEquiv
-  contMDiff_toFun := contMDiff_flow φ s
-  contMDiff_invFun := contMDiff_flow φ (-s)
+    SmoothMappingTorus φ ≃ₘ^n⟮𝓘(ℝ).prod I, 𝓘(ℝ).prod I⟯ SmoothMappingTorus φ :=
+  (flow φ).toDiffeomorph (contMDiff_flow φ) s
 
 /-- The diffeomorphism `flowDiffeomorph φ s` is the time-`s` map of the suspension flow. -/
 @[simp]
-theorem coe_flowDiffeomorph (s : ℝ) : ⇑(flowDiffeomorph φ s) = flow φ s := (rfl)
+theorem coe_flowDiffeomorph (s : ℝ) : ⇑(flowDiffeomorph φ s) = flow φ s :=
+  Flow.coe_toDiffeomorph _ s
 
 /-- The inverse of the time-`s` map of the suspension flow is its time-`(-s)` map. -/
 @[simp]
 theorem flowDiffeomorph_symm (s : ℝ) : (flowDiffeomorph φ s).symm = flowDiffeomorph φ (-s) :=
-  Diffeomorph.ext fun _ ↦ (rfl)
+  Flow.toDiffeomorph_symm _ s
 
 /-- Composing the time-`s` and time-`r` maps of the suspension flow gives its time-`(r + s)`
 map. -/
 @[simp]
 theorem flowDiffeomorph_trans (s r : ℝ) :
     (flowDiffeomorph φ s).trans (flowDiffeomorph φ r) = flowDiffeomorph φ (r + s) :=
-  Diffeomorph.ext fun z ↦ ((flow φ).map_add r s z).symm
+  Flow.toDiffeomorph_trans _ r s
 
 end Manifold
 
@@ -579,6 +668,67 @@ theorem proj_homeomorphMappingTorus (z : SmoothMappingTorus φ) :
   obtain ⟨⟨t, x⟩, rfl⟩ := uncurry_mk_surjective φ z
   simp
 
+/-- The mapping torus of a diffeomorphism of a path-connected manifold is path-connected. -/
+instance instPathConnectedSpace [PathConnectedSpace M] :
+    PathConnectedSpace (SmoothMappingTorus φ) :=
+  (homeomorphMappingTorus φ).symm.surjective.pathConnectedSpace
+    (homeomorphMappingTorus φ).symm.continuous
+
+/-- The projection of the mapping torus to the circle is continuous. -/
+theorem continuous_proj : Continuous (proj φ) := by
+  have h : proj φ = MappingTorus.proj _ ∘ homeomorphMappingTorus φ :=
+    funext fun z ↦ (proj_homeomorphMappingTorus φ z).symm
+  rw [h]
+  exact (MappingTorus.continuous_proj _).comp (homeomorphMappingTorus φ).continuous
+
+/-- The fibre inclusion at height zero is a topological embedding: through the homeomorphism with
+the topological mapping torus, it is the inclusion of the fibre over `0`. -/
+private theorem isEmbedding_mk_zero : IsEmbedding (mk φ 0) := by
+  have h : mk φ 0 = (homeomorphMappingTorus φ).symm ∘ MappingTorus.incl φ.toHomeomorph.symm :=
+    funext fun x ↦ by
+      rw [Function.comp_apply, MappingTorus.incl_apply, homeomorphMappingTorus_symm_mk]
+  rw [h]
+  exact (homeomorphMappingTorus φ).symm.isEmbedding.comp
+    (MappingTorus.isEmbedding_incl φ.toHomeomorph.symm)
+
+/-- For each real `t`, the fibre inclusion `x ↦ [t, x]` is a closed embedding of `M` onto the
+fibre over the class of `t`. -/
+theorem isClosedEmbedding_mk (t : ℝ) : IsClosedEmbedding (mk φ t) := by
+  refine ⟨?_, ?_⟩
+  · -- The fibre inclusion at height `t` is the one at height `0` followed by the time-`t` map.
+    have h : (flow φ).toHomeomorph t ∘ mk φ 0 = mk φ t :=
+      funext fun x ↦ by rw [Function.comp_apply, Flow.toHomeomorph_apply, flow_mk, zero_add]
+    rw [← h]
+    exact ((flow φ).toHomeomorph t).isEmbedding.comp (isEmbedding_mk_zero φ)
+  · rw [range_mk]
+    exact isClosed_singleton.preimage (continuous_proj φ)
+
+/-- The inclusion `y ↦ [0, y]` of the fibre at height zero, as a continuous map. -/
+def fiberInclusion : C(M, SmoothMappingTorus φ) :=
+  ⟨mk φ 0, (isClosedEmbedding_mk φ 0).continuous⟩
+
+variable {φ}
+
+@[simp]
+theorem fiberInclusion_apply (y : M) : fiberInclusion φ y = mk φ 0 y := (rfl)
+
+/-- Through the homeomorphism with the topological mapping torus of `φ⁻¹`, the inclusion of the
+fibre is the fibre inclusion `TauCeti.MappingTorus.incl` of the topological mapping torus. -/
+theorem homeomorphMappingTorus_comp_fiberInclusion :
+    (⟨homeomorphMappingTorus φ, (homeomorphMappingTorus φ).continuous⟩ :
+      C(SmoothMappingTorus φ, MappingTorus φ.toHomeomorph.symm)).comp (fiberInclusion φ) =
+      MappingTorus.incl φ.toHomeomorph.symm :=
+  ContinuousMap.ext fun y ↦ by simp [homeomorphMappingTorus_mk]
+
+/-- The inclusion of the fibre is homotopic to its composite with the monodromy, through
+`(s, y) ↦ [s, y]`, since `[1, y] = [0, φ y]`. -/
+theorem homotopic_fiberInclusion_comp :
+    (fiberInclusion φ).Homotopic ((fiberInclusion φ).comp ⟨φ, φ.continuous⟩) :=
+  ⟨{ toFun := fun z ↦ mk φ z.1 z.2
+     continuous_toFun := (continuous_uncurry_mk φ).comp
+       ((continuous_subtypeVal.comp continuous_fst).prodMk continuous_snd)
+     map_zero_left := fun y ↦ by simp
+     map_one_left := fun y ↦ by simpa using mk_add_one φ 0 y }⟩
 
 end SmoothMappingTorus
 
@@ -586,11 +736,13 @@ end SmoothMappingTorus
 
 namespace SmoothMappingTorus
 
-variable [T2Space M] [LocallyCompactSpace M] [IsManifold I ∞ M] (φ : M ≃ₘ⟮I, I⟯ M)
+section
+
+variable [T2Space M] [LocallyCompactSpace M] [IsManifold I n M] (φ : M ≃ₘ^n⟮I, I⟯ M)
 
 /-- The differential of the inclusion `x ↦ [t, x]` of a fibre is the differential of
 `(t, x) ↦ [t, x]` on the tangent vectors `(0, v)`. -/
-theorem mfderiv_mk_apply (t : ℝ) (x : M) (v : TangentSpace I x) :
+theorem mfderiv_mk_apply (hn : n ≠ 0) (t : ℝ) (x : M) (v : TangentSpace I x) :
     mfderiv I (𝓘(ℝ).prod I) (mk φ t) x v =
       mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (Function.uncurry (mk φ)) (t, x)
         ((Manifold.tangentSpaceProdEquiv (t, x)).symm (0, v)) := by
@@ -598,12 +750,63 @@ theorem mfderiv_mk_apply (t : ℝ) (x : M) (v : TangentSpace I x) :
       ((0 : TangentSpace I x →L[ℝ] ℝ).prod (ContinuousLinearMap.id ℝ (TangentSpace I x))) :=
     (hasMFDerivAt_const t x).prodMk (hasMFDerivAt_id x)
   have h := mfderiv_comp_apply_of_eq x
-    ((contMDiff_uncurry_mk φ (t, x)).mdifferentiableAt (by simp)) hincl.mdifferentiableAt rfl v
+    ((contMDiff_uncurry_mk φ (t, x)).mdifferentiableAt hn) hincl.mdifferentiableAt rfl v
   rw [hincl.mfderiv] at h
   rw [Manifold.tangentSpaceProdEquiv_symm_apply]
   -- `mk φ t` is `(t, x) ↦ [t, x]` composed with `x ↦ (t, x)`, whose differential sends `v` to
   -- `(0, v)`.
   exact h
+
+/-- The differential of the fibre inclusion `x ↦ [t, x]` is injective: it is `v ↦ (0, v)` followed
+by the invertible differential of the quotient map `(t, x) ↦ [t, x]`. -/
+theorem injective_mfderiv_mk (hn : n ≠ 0) (t : ℝ) (x : M) :
+    Function.Injective (mfderiv I (𝓘(ℝ).prod I) (mk φ t) x) := by
+  intro v w hvw
+  rw [mfderiv_mk_apply φ hn, mfderiv_mk_apply φ hn] at hvw
+  exact congrArg Prod.snd ((Manifold.tangentSpaceProdEquiv (t, x)).symm.injective
+    (((isLocalDiffeomorph_uncurry_mk φ).isInvertible_mfderiv hn (t, x)).injective hvw))
+
+/-- The seam identity `[t + k, x] = [t, φ^k x]` for the differentials of the fibre inclusions:
+`d(ι_(t + k))_x = d(ι_t)_(φ^k x) ∘ dφ^k_x`. -/
+@[simp]
+theorem mfderiv_mk_add_intCast (hn : n ≠ 0) (t : ℝ) (k : ℤ) (x : M) (v : TangentSpace I x) :
+    mfderiv I (𝓘(ℝ).prod I) (mk φ (t + k)) x v =
+      mfderiv I (𝓘(ℝ).prod I) (mk φ t) ((φ ^ k) x) (mfderiv I I (φ ^ k) x v) := by
+  have h : mk φ (t + k) = mk φ t ∘ (φ ^ k) := funext fun y ↦ mk_add_intCast φ t k y
+  rw [h]
+  exact mfderiv_comp_apply_of_eq x ((contMDiff_mk φ t _).mdifferentiableAt hn)
+    ((φ ^ k).mdifferentiable hn x) rfl v
+
+/-- The seam identity `[t + j, x] = [t, φ^[j] x]` for the differentials of the fibre inclusions,
+for a natural number `j`. -/
+@[simp]
+theorem mfderiv_mk_add_natCast (hn : n ≠ 0) (t : ℝ) (j : ℕ) (x : M) (v : TangentSpace I x) :
+    mfderiv I (𝓘(ℝ).prod I) (mk φ (t + j)) x v =
+      mfderiv I (𝓘(ℝ).prod I) (mk φ t) ((⇑φ)^[j] x) (mfderiv I I (⇑φ)^[j] x v) := by
+  have h := mfderiv_mk_add_intCast φ hn t j x v
+  rwa [Int.cast_natCast, zpow_natCast, Diffeomorph.coe_pow] at h
+
+/-- The seam identity `[t + 1, x] = [t, φ x]` for the differentials of the fibre inclusions:
+`d(ι_(t + 1))_x = d(ι_t)_(φ x) ∘ dφ_x`. -/
+@[simp]
+theorem mfderiv_mk_add_one (hn : n ≠ 0) (t : ℝ) (x : M) (v : TangentSpace I x) :
+    mfderiv I (𝓘(ℝ).prod I) (mk φ (t + 1)) x v =
+      mfderiv I (𝓘(ℝ).prod I) (mk φ t) (φ x) (mfderiv I I φ x v) := by
+  have h := mfderiv_mk_add_natCast φ hn t 1 x v
+  rwa [Nat.cast_one, Function.iterate_one] at h
+
+/-- The seam identity at a fixed point `x` of `φ`, where `[t + 1, x] = [t, x]`: the differentials
+of the fibre inclusions satisfy `d(ι_(t + 1))_x = d(ι_t)_x ∘ dφ_x`. -/
+theorem mfderiv_mk_add_one_of_apply_eq (hn : n ≠ 0) {x : M} (hx : φ x = x) (t : ℝ)
+    (v : TangentSpace I x) :
+    mfderiv I (𝓘(ℝ).prod I) (mk φ (t + 1)) x v =
+      mfderiv I (𝓘(ℝ).prod I) (mk φ t) x (mfderiv I I φ x v) :=
+  (mfderiv_mk_add_one φ hn t x v).trans
+    (congrArg (fun T : E →L[ℝ] ℝ × E ↦ T _) (mfderiv_congr_point hx))
+
+end
+
+variable [T2Space M] [LocallyCompactSpace M] [IsManifold I ∞ M] (φ : M ≃ₘ⟮I, I⟯ M)
 
 /-- Every tangent vector of the mapping torus at `[t, x]` is the image of a tangent vector `(b, v)`
 of `ℝ × M` under the differential of `(t, x) ↦ [t, x]`. -/
@@ -623,13 +826,11 @@ theorem mfderiv_proj_mfderiv_uncurry_mk (t : ℝ) (x : M) (b : ℝ) (v : Tangent
     mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) (mk φ t x)
         (mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (Function.uncurry (mk φ)) (t, x)
           ((Manifold.tangentSpaceProdEquiv (t, x)).symm (b, v))) = b := by
-  have hcomp : proj φ ∘ Function.uncurry (mk φ) = ((↑) : ℝ → UnitAddCircle) ∘ Prod.fst :=
-    funext fun p ↦ proj_mk φ p.1 p.2
   have h := mfderiv_comp_apply_of_eq (t, x)
     ((contMDiff_proj φ (mk φ t x)).mdifferentiableAt (by simp))
     ((contMDiff_uncurry_mk φ (t, x)).mdifferentiableAt (by simp)) rfl
     ((Manifold.tangentSpaceProdEquiv (t, x)).symm (b, v))
-  rw [hcomp, mfderiv_comp (t, x) (AddCircle.hasMFDerivAt_coe 1 t).mdifferentiableAt
+  rw [proj_comp_uncurry_mk, mfderiv_comp (t, x) (AddCircle.hasMFDerivAt_coe 1 t).mdifferentiableAt
     mdifferentiableAt_fst, AddCircle.mfderiv_coe, mfderiv_fst] at h
   -- The first projection sends `(b, v)` to `b`.
   exact h.symm.trans
@@ -645,14 +846,14 @@ theorem range_mfderiv_mk (t : ℝ) (x : M) :
   have hb := mfderiv_proj_mfderiv_uncurry_mk φ t x b v
   constructor
   · rintro ⟨v', hv'⟩
-    rw [ContinuousLinearMap.coe_coe, mfderiv_mk_apply] at hv'
+    rw [ContinuousLinearMap.coe_coe, mfderiv_mk_apply φ (by simp)] at hv'
     -- Comparing the real components of `(0, v')` and `(b, v)`, which have the same image.
     have h := congrArg Prod.fst ((Manifold.tangentSpaceProdEquiv (t, x)).symm.injective
       (((isLocalDiffeomorph_uncurry_mk φ).isInvertible_mfderiv (by simp) (t, x)).injective hv'))
     exact LinearMap.mem_ker.2 (hb.trans h.symm)
   · intro hw
     obtain rfl : b = 0 := hb.symm.trans (LinearMap.mem_ker.1 hw)
-    exact ⟨v, mfderiv_mk_apply φ t x v⟩
+    exact ⟨v, mfderiv_mk_apply φ (by simp) t x v⟩
 
 end SmoothMappingTorus
 

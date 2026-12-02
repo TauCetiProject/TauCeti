@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Huber.Restricted.GaussNorm
+public import TauCeti.RingTheory.Huber.Restricted.Gauss.Norm
 public import TauCeti.RingTheory.Huber.Restricted.OneVariable
 public import TauCeti.RingTheory.Huber.StronglyNoetherian
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Groebner
@@ -51,8 +51,7 @@ public section
 
 namespace TauCeti.Huber
 
-variable {K : Type*} [NormedField K] [IsUltrametricDist K] [NonarchimedeanRing K]
-  [CompleteSpace K]
+variable {K : Type*} [NormedField K] [IsUltrametricDist K] [CompleteSpace K]
 
 /-- **The completed one-variable Tate algebra over a complete nonarchimedean field is a principal
 ideal ring.** This is transported from the restricted univariate series ring, where Weierstrass
@@ -60,7 +59,6 @@ division shows that every ideal has a generator. -/
 theorem isPrincipalIdealRing_restrictedMvPowerSeriesCompletion_one :
     IsPrincipalIdealRing (restrictedMvPowerSeriesCompletion 1 K) := by
   have := TauCeti.PowerSeries.isPrincipalIdealRing_isRestricted_subring (K := K) (c := 1)
-    zero_lt_one
   exact IsPrincipalIdealRing.of_surjective _
     (restrictedMvPowerSeriesCompletionOneEquiv (R := K)).symm.surjective
 
@@ -87,11 +85,7 @@ over the Banach algebra `K⟨X₁, …, Xₙ⟩` of unit-radius restricted serie
 noetherian. -/
 instance IsStronglyNoetherian.isRestricted_subring (n : ℕ) :
     IsStronglyNoetherian (MvPowerSeries.IsRestricted.subring (R := K) fun _ : Fin n ↦ (1 : ℝ)) := by
-  -- `K` is Huber: discrete if its norm is trivial, and Tate if it is nontrivially normed
-  have : IsHuberRing K := by
-    rcases NormedField.discreteTopology_or_nontriviallyNormedField K with _ | ⟨_, rfl⟩
-    · infer_instance
-    · exact (IsTateRing.of_nontriviallyNormedField K).toIsHuberRing
+  have : IsHuberRing K := IsHuberRing.of_normedField K
   -- `K⟨X₁, …, Xₙ⟩` is the completed Huber algebra `restrictedMvPowerSeriesCompletion n K`, up to
   -- an isomorphism continuous in both directions, and that algebra is strongly noetherian
   exact (isStronglyNoetherian_congr restrictedMvPowerSeriesCompletionGaussEquiv

@@ -7,9 +7,11 @@ module
 
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basic
 public import Mathlib.LinearAlgebra.BilinearForm.Basic
+public import Mathlib.LinearAlgebra.Dual.Defs
+public import Mathlib.LinearAlgebra.TensorProduct.Associator
 
 /-!
-# Contracting two slots of an indexed tensor power
+# Contracting slots of an indexed tensor power
 
 A bilinear form contracts two distinct slots of a tensor power and leaves the other slots
 unchanged. The output is indexed by the complement of those two slots, avoiding a choice of
@@ -17,7 +19,7 @@ ordering on the remaining factors. For a finite index set of size `d`, this is a
 with `d - 2` factors.
 
 `LinearMap.contractTensorPair` is characterized on pure tensors and commutes with diagonal
-maps preserving the pairing. These are the trace maps used to define harmonic tensors for
+maps intertwining the pairings. These are the trace maps used to define harmonic tensors for
 orthogonal and symplectic representations.
 
 In the other direction, `PiTensorProduct.insertPair` raises the degree by two: it places two
@@ -26,6 +28,11 @@ afterwards multiplies by the pairing of the two inserted vectors
 (`LinearMap.contractTensorPair_comp_insertPair`). Inserting a copairing this way is how a cup
 re-expands two contracted slots, so a single arc of a Brauer diagram factors as an insertion after
 a contraction.
+
+For finite sets `S ⊆ T` of indices, `PiTensorProduct.contractMultilinear` contracts the slots of
+`T \ S` against linear forms and keeps the slots of `S`: a family `g` over `T` goes to the pure
+tensor of `g` on `S`, scaled by the product of the forms evaluated at `g` on `T \ S`
+(`PiTensorProduct.contractMultilinear_apply`).
 -/
 
 public section
@@ -42,55 +49,24 @@ variable {R : Type u} [CommSemiring R] {M : Type v} [AddCommMonoid M] [Module R 
 
 private noncomputable def contractTensorPairMultilinear (B : LinearMap.BilinForm R M)
     (i j : ι) (hij : i ≠ j) :
-    MultilinearMap R (fun _ : ι => M) (⨂[R] _ : {a : ι // a ≠ i ∧ a ≠ j}, M) := by
+    MultilinearMap (RingHom.id R) (fun _ : ι => M) (⨂[R] _ : {a : ι // a ≠ i ∧ a ≠ j}, M) := by
   classical
   refine MultilinearMap.mk'
     (fun v => B (v i) (v j) •
       PiTensorProduct.tprod R (fun a : {a : ι // a ≠ i ∧ a ≠ j} => v a.val)) ?_ ?_
-  · intro v a x y
-    by_cases hai : a = i
-    · subst a
-      have hup (z : M) :
-          (fun b : {b : ι // b ≠ i ∧ b ≠ j} => update v i z b.val) =
-            (fun b => v b.val) :=
-        update_comp_eq_of_forall_ne v z (fun b => b.property.1)
-      simp only [update_self, update_of_ne hij.symm, hup, map_add, LinearMap.add_apply, add_smul]
-    by_cases haj : a = j
-    · subst a
-      have hup (z : M) :
-          (fun b : {b : ι // b ≠ i ∧ b ≠ j} => update v j z b.val) =
-            (fun b => v b.val) :=
-        update_comp_eq_of_forall_ne v z (fun b => b.property.2)
-      simp only [update_self, update_of_ne hij, hup, map_add, add_smul]
-    let a' : {b : ι // b ≠ i ∧ b ≠ j} := ⟨a, hai, haj⟩
-    have hup (z : M) : (fun b : {b : ι // b ≠ i ∧ b ≠ j} => update v a z b.val) =
-        update (fun b => v b.val) a' z := by
-      exact update_comp_eq_of_injective v Subtype.val_injective a' z
-    simp only [update_of_ne (Ne.symm hai), update_of_ne (Ne.symm haj), hup,
-      (PiTensorProduct.tprod R).map_update_add, smul_add]
-  · intro v a c x
-    by_cases hai : a = i
-    · subst a
-      have hup (z : M) :
-          (fun b : {b : ι // b ≠ i ∧ b ≠ j} => update v i z b.val) =
-            (fun b => v b.val) :=
-        update_comp_eq_of_forall_ne v z (fun b => b.property.1)
-      simp only [LinearMap.smul_apply, smul_eq_mul, update_self, update_of_ne hij.symm, hup,
-        map_smul,
-        smul_smul]
-    by_cases haj : a = j
-    · subst a
-      have hup (z : M) :
-          (fun b : {b : ι // b ≠ i ∧ b ≠ j} => update v j z b.val) =
-            (fun b => v b.val) :=
-        update_comp_eq_of_forall_ne v z (fun b => b.property.2)
-      simp only [update_self, update_of_ne hij, hup, map_smul, smul_smul, smul_eq_mul]
-    let a' : {b : ι // b ≠ i ∧ b ≠ j} := ⟨a, hai, haj⟩
-    have hup (z : M) : (fun b : {b : ι // b ≠ i ∧ b ≠ j} => update v a z b.val) =
-        update (fun b => v b.val) a' z := by
-      exact update_comp_eq_of_injective v Subtype.val_injective a' z
-    simp only [update_of_ne (Ne.symm hai), update_of_ne (Ne.symm haj), hup,
-      (PiTensorProduct.tprod R).map_update_smul, smul_comm (B (v i) (v j)) c]
+  all_goals
+    intro v a
+    by_cases ha : a ≠ i ∧ a ≠ j
+    · have hup (z : M) : (fun b : {b : ι // b ≠ i ∧ b ≠ j} => update v a z b.val) =
+          update (fun b => v b.val) ⟨a, ha⟩ z :=
+        update_comp_eq_of_injective v Subtype.val_injective ⟨a, ha⟩ z
+      simp [hup, update_of_ne ha.1.symm, update_of_ne ha.2.symm, smul_comm (B (v i) (v j))]
+    · have hup (z : M) : (fun b : {b : ι // b ≠ i ∧ b ≠ j} => update v a z b.val) =
+          fun b => v b.val :=
+        funext fun b => update_of_ne (by rintro rfl; exact ha b.property) ..
+      obtain rfl | rfl : a = i ∨ a = j := by tauto
+      · simp [hup, update_of_ne hij.symm, add_smul, mul_smul]
+      · simp [hup, update_of_ne hij, add_smul, mul_smul]
 
 /-- Contract two distinct slots against a bilinear form. The remaining factors keep their
 original indices, restricted to the complement of the contracted pair. -/
@@ -107,10 +83,11 @@ theorem contractTensorPair_tprod (B : LinearMap.BilinForm R M) (i j : ι) (hij :
   rw [contractTensorPair, PiTensorProduct.lift.tprod]
   rfl
 
-/-- Contraction commutes with a diagonal linear map preserving the bilinear pairing. -/
-theorem contractTensorPair_comp_map (B : LinearMap.BilinForm R M) (i j : ι) (hij : i ≠ j)
-    (f : M →ₗ[R] M) (hf : ∀ x y, B (f x) (f y) = B x y) :
-    B.contractTensorPair i j hij ∘ₗ PiTensorProduct.map (fun _ : ι => f) =
+/-- Contraction commutes with a diagonal linear map intertwining the bilinear pairings. -/
+theorem contractTensorPair_comp_map {N : Type*} [AddCommMonoid N] [Module R N]
+    (B : LinearMap.BilinForm R M) (B' : LinearMap.BilinForm R N) (i j : ι) (hij : i ≠ j)
+    (f : M →ₗ[R] N) (hf : ∀ x y, B' (f x) (f y) = B x y) :
+    B'.contractTensorPair i j hij ∘ₗ PiTensorProduct.map (fun _ : ι => f) =
       PiTensorProduct.map (fun _ : {a : ι // a ≠ i ∧ a ≠ j} => f) ∘ₗ
         B.contractTensorPair i j hij := by
   apply PiTensorProduct.ext
@@ -120,19 +97,17 @@ theorem contractTensorPair_comp_map (B : LinearMap.BilinForm R M) (i j : ι) (hi
 /-- Renaming the slots renames a contracted pair and the complementary output slots. -/
 theorem contractTensorPair_reindex (B : LinearMap.BilinForm R M) (i j : ι) (hij : i ≠ j)
     {κ : Type*} (e : ι ≃ κ) (x : ⨂[R] _ : ι, M) :
-    let e' : {a : ι // a ≠ i ∧ a ≠ j} ≃ {a : κ // a ≠ e i ∧ a ≠ e j} :=
-      e.subtypeEquiv (fun a => by simp only [ne_eq, e.injective.eq_iff])
     B.contractTensorPair (e i) (e j) (e.injective.ne hij)
         (PiTensorProduct.reindex R (fun _ : ι => M) e x) =
-      PiTensorProduct.reindex R (fun _ : {a : ι // a ≠ i ∧ a ≠ j} => M) e'
+      PiTensorProduct.reindex R (fun _ : {a : ι // a ≠ i ∧ a ≠ j} => M)
+        (e.subtypeEquiv fun _ => (and_congr e.injective.ne_iff e.injective.ne_iff).symm)
         (B.contractTensorPair i j hij x) := by
-  dsimp only
   induction x using PiTensorProduct.induction_on with
   | smul_tprod c v =>
-    simp only [map_smul, PiTensorProduct.reindex_tprod, contractTensorPair_tprod]
-    simp only [Equiv.subtypeEquiv]
-    rw [e.symm_apply_apply i, e.symm_apply_apply j]
-    rfl
+    -- The induction principle hands over `v` at a dependent function type, under which
+    -- `simp` cannot rewrite its argument.
+    beta_reduce at v
+    simp
   | add x y hx hy => simp only [map_add, hx, hy]
 
 end LinearMap
@@ -176,12 +151,50 @@ theorem contractTensorPair_comp_insertPair (B : LinearMap.BilinForm R M) {i j : 
     (p q : M) :
     B.contractTensorPair i j hij ∘ₗ PiTensorProduct.insertPair R i j p q =
       B p q • LinearMap.id := by
-  refine PiTensorProduct.ext <| MultilinearMap.ext fun w => ?_
-  have hw : (fun a : {a : ι // a ≠ i ∧ a ≠ j} =>
-      if h : (a : ι) ≠ i ∧ (a : ι) ≠ j then w ⟨a, h⟩ else if (a : ι) = i then p else q) = w :=
-    funext fun a => dite_eq_left a.2
-  simp only [compMultilinearMap_apply, comp_apply, PiTensorProduct.insertPair_tprod,
-    contractTensorPair_tprod, hw, LinearMap.smul_apply, id_apply]
-  simp [hij.symm]
+  ext w
+  have hw (a : {a : ι // a ≠ i ∧ a ≠ j}) : ¬(a : ι) = i ∧ ¬(a : ι) = j := a.property
+  simp [hij.symm, hw]
 
 end LinearMap
+
+/-! ### Contracting a block of slots against linear forms -/
+
+namespace PiTensorProduct
+
+variable {ι : Type*} [DecidableEq ι] {W : ι → Type*} (R : Type*) [CommSemiring R]
+  [∀ i, AddCommMonoid (W i)] [∀ i, Module R (W i)] {S T : Finset ι} (h : S ⊆ T)
+
+/-- Contracting the places of `T \ S` against linear forms, as a multilinear map: the tensor
+product of the pure tensor over `S` with the product of the forms over `T \ S`, followed by
+`M ⊗ R ≃ M`. -/
+noncomputable def contractMultilinear (φ : ∀ i, Module.Dual R (W i)) :
+    (Π i : T, W i) →ₘₗ[R] ⨂[R] i : S, W i :=
+  (TensorProduct.rid R _).toLinearMap.compMultilinearMap <|
+    (MultilinearMap.domDomCongrLinearEquiv' R (RingHom.id R) (fun i : T ↦ W i) _
+      (Equiv.sumCompl fun i : T ↦ i.val ∈ S).symm).symm
+      (MultilinearMap.domCoprodDep
+        ((MultilinearMap.domDomCongrLinearEquiv' R (RingHom.id R)
+          (fun i : {a : T // a.val ∈ S} ↦ W i) _
+          (Equiv.subtypeSubtypeEquivSubtype (p := (· ∈ T)) (q := (· ∈ S)) (h ·))).symm
+          (tprod R (s := fun i : S ↦ W i)))
+        ((MultilinearMap.mkPiAlgebra R {i : T // i.val ∉ S} R).compLinearMap fun i ↦ φ i))
+
+variable {R}
+
+/-- The contraction on a family of vectors. -/
+@[simp]
+theorem contractMultilinear_apply (φ : ∀ i, Module.Dual R (W i)) (g : ∀ i : T, W i) :
+    contractMultilinear R h φ g = (∏ i : {i : T // i.val ∉ S}, φ i (g i)) •
+      tprod R (fun i : S ↦ g ⟨i.val, h i.property⟩) := by
+  rw [contractMultilinear, LinearMap.compMultilinearMap_apply,
+    MultilinearMap.domDomCongrLinearEquiv'_symm_apply]
+  -- The reindexed entries are `g` at the corresponding places by definition of
+  -- `Equiv.piCongrLeft'`, `Equiv.sumCompl` and `Equiv.subtypeSubtypeEquivSubtype`, so
+  -- `domCoprodDep` evaluates to this tensor. Rewriting with
+  -- `MultilinearMap.domCoprodDep_apply` instead fails: the reindexed `tprod` has the type
+  -- expected there only up to unfolding these equivalences.
+  change TensorProduct.rid R _ (tprod R (fun i : S ↦ g ⟨i.val, h i.property⟩) ⊗ₜ
+    ∏ i : {i : T // i.val ∉ S}, φ i (g i)) = _
+  exact TensorProduct.rid_tmul _ _
+
+end PiTensorProduct

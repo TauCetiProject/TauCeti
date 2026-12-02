@@ -9,6 +9,8 @@ public import Mathlib.Analysis.Normed.Group.Continuity
 public import Mathlib.Analysis.Normed.Ring.Basic
 public import TauCeti.Topology.ApproximateUnit
 public import TauCeti.Topology.MetricSpace.SimultaneousApproximation
+import Mathlib.Analysis.Normed.Ring.Lemmas
+import Mathlib.Topology.MetricSpace.Equicontinuity
 
 /-!
 # Bounded approximate identities in normed rings
@@ -26,7 +28,17 @@ We prove:
   form of a net indexed by `Finset A × ℕ`, all of whose terms have norm at most `C`;
 * Dixon's combination: if `(e)` is a left approximate identity bounded by `C` and `(f)` a right
   one bounded by `D`, then `e + f - f * e` is a two-sided approximate identity bounded by
-  `C + D + C * D`. In the unitization, `1 - (e + f - f * e) = (1 - f) * (1 - e)`.
+  `C + D + C * D`. In the unitization, `1 - (e + f - f * e) = (1 - f) * (1 - e)`;
+* transfer under continuous multiplicative maps with dense range, provided the image of the
+  approximate unit is eventually norm bounded. This allows a bounded approximate unit of a
+  dense subalgebra to serve in its completion;
+* squaring an eventually bounded two-sided approximate identity gives another two-sided
+  approximate identity (`Filter.IsApproximateUnit.map_mul_self`);
+* `TauCeti.tendsto_mul_of_mem_closure`: if `y * c i → L y` for every `y` in `s`, the `c i` are
+  eventually norm bounded and `L` is continuous, then the same holds on the closure of `s`;
+* `IsClosed.mem_of_tendsto_mul`: if an eventually norm-bounded filter of elements `e` is a
+  two-sided approximate unit for `x` and `e * x * e` eventually lies in a closed set `s`, then
+  `x ∈ s`.
 
 ## References
 
@@ -192,4 +204,148 @@ theorem exists_isApproximateUnit_of_left_of_right
   exact ⟨_, isApproximateUnit_map_add_sub_mul h₁ hC h₂ hD,
     eventually_map.2 (eventually_norm_add_sub_mul_le hC hD)⟩
 
+/-- If `u` is eventually norm bounded along `l`, `u i * a → a`, and `a * v i → a`, then the
+two-sided products `u i * a * v i` tend to `a`. -/
+theorem tendsto_mul_mul_of_isBoundedUnder {ι : Type*} {l : Filter ι} {u v : ι → A} {a : A}
+    (hu : l.IsBoundedUnder (· ≤ ·) (norm ∘ u))
+    (hleft : Tendsto (fun i => u i * a) l (𝓝 a))
+    (hright : Tendsto (fun i => a * v i) l (𝓝 a)) :
+    Tendsto (fun i => u i * a * v i) l (𝓝 a) := by
+  have hzero : Tendsto (fun i => u i * (a * v i - a)) l (𝓝 0) :=
+    Filter.isBoundedUnder_le_mul_tendsto_zero hu (by simpa using hright.sub_const a)
+  simpa only [mul_sub, ← mul_assoc, sub_add_cancel, zero_add] using hzero.add hleft
+
+/-- Right multiplication by an eventually norm-bounded family is equicontinuous, so convergence
+`y * c i → L y` for all `y` in `s` extends to the closure of `s`, for continuous `L`. -/
+theorem tendsto_mul_of_mem_closure {ι : Type*} {l : Filter ι} {c : ι → A}
+    (hc : ∀ᶠ i in l, ‖c i‖ ≤ C) {L : A → A} (hL : Continuous L) {s : Set A}
+    (hs : ∀ y ∈ s, Tendsto (fun i ↦ y * c i) l (𝓝 (L y))) {y : A} (hy : y ∈ closure s) :
+    Tendsto (fun i ↦ y * c i) l (𝓝 (L y)) := by
+  classical
+  -- Truncate `c` to a family bounded by `max C 0` at every index; it agrees with `c` eventually.
+  let c' : ι → A := fun i ↦ if ‖c i‖ ≤ C then c i else 0
+  have hcc' (z : A) : (fun i ↦ z * c' i) =ᶠ[l] fun i ↦ z * c i :=
+    hc.mono fun i hi ↦ by simp [c', hi]
+  have hc' (i : ι) : ‖c' i‖ ≤ max C 0 := by
+    by_cases hi : ‖c i‖ ≤ C <;> simp [c', hi]
+  have hF : EquicontinuousAt (fun i (z : A) ↦ z * c' i) y :=
+    Metric.equicontinuousAt_of_continuity_modulus (fun z ↦ ‖y - z‖ * max C 0)
+      (((continuous_const.sub continuous_id).norm.mul continuous_const).tendsto' y 0 (by simp))
+      _ (Eventually.of_forall fun z i ↦ by
+        rw [dist_eq_norm, ← sub_mul]
+        exact (norm_mul_le _ _).trans (by gcongr; exact hc' i))
+  exact (hF.tendsto_of_mem_closure ((hL.tendsto y).mono_left nhdsWithin_le_nhds)
+    (fun z hz ↦ (hs z hz).congr' (hcc' z).symm) hy).congr' (hcc' y)
+
 end TauCeti
+
+namespace Filter.IsApproximateUnit
+
+variable {A B F : Type*} [TopologicalSpace A] [Mul A] [NonUnitalSeminormedRing B]
+  [FunLike F A B] [MulHomClass F A B]
+
+/-- A continuous multiplicative map with dense range carries an approximate unit to an
+approximate unit of a seminormed ring, provided its image is eventually norm bounded. No norm
+or additive structure on the source is needed, and the target need not be complete. -/
+theorem map_of_denseRange {l : Filter A} (hl : l.IsApproximateUnit) (f : F)
+    (hf : Continuous f) (hd : DenseRange f) {C : ℝ} (hC : ∀ᶠ e in l, ‖f e‖ ≤ C) :
+    (l.map f).IsApproximateUnit := by
+  have := hl.neBot
+  have hC0 : 0 ≤ C := by
+    obtain ⟨e, he⟩ := hC.exists
+    exact (norm_nonneg _).trans he
+  have hconv (a : A) :
+      Tendsto (fun e => f e * f a) l (𝓝 (f a)) ∧
+        Tendsto (fun e => f a * f e) l (𝓝 (f a)) := by
+    constructor
+    · simpa only [Function.comp_def, map_mul] using (hf.tendsto a).comp (hl.tendsto_mul_right a)
+    · simpa only [Function.comp_def, map_mul] using (hf.tendsto a).comp (hl.tendsto_mul_left a)
+  -- Approximate a target by one element of the range; the uniform norm bound controls both
+  -- outer errors, while the approximate-unit laws control the middle errors.
+  have htarget (x : B) :
+      Tendsto (fun e => (f e * x, x * f e)) l (𝓝 (x, x)) := by
+    rw [Metric.tendsto_nhds]
+    intro ε hε
+    let δ := ε / (2 * (C + 1))
+    have hδ : 0 < δ := by positivity
+    obtain ⟨a, ha⟩ := hd.exists_dist_lt x hδ
+    have ha' : ‖x - f a‖ < δ := by simpa only [dist_eq_norm] using ha
+    have heps : (C + 1) * δ = ε / 2 := by
+      dsimp [δ]
+      field_simp
+    filter_upwards [hC,
+      (Metric.tendsto_nhds.1 (hconv a).1) (ε / 2) (half_pos hε),
+      (Metric.tendsto_nhds.1 (hconv a).2) (ε / 2) (half_pos hε)] with e he hl' hr'
+    rw [Prod.dist_eq, max_lt_iff]
+    have hleft : ‖f e * x - x‖ ≤
+        ‖f e‖ * ‖x - f a‖ + ‖f e * f a - f a‖ + ‖f a - x‖ := by
+      calc
+        _ = ‖f e * (x - f a) + (f e * f a - f a) + (f a - x)‖ := by
+          congr 1
+          simp only [mul_sub]
+          abel
+        _ ≤ _ := norm_add₃_le.trans (by gcongr; exact norm_mul_le _ _)
+    have hright : ‖x * f e - x‖ ≤
+        ‖x - f a‖ * ‖f e‖ + ‖f a * f e - f a‖ + ‖f a - x‖ := by
+      calc
+        _ = ‖(x - f a) * f e + (f a * f e - f a) + (f a - x)‖ := by
+          congr 1
+          simp only [sub_mul]
+          abel
+        _ ≤ _ := norm_add₃_le.trans (by gcongr; exact norm_mul_le _ _)
+    simp only [dist_eq_norm] at hl' hr' ⊢
+    have hax : ‖f a - x‖ < δ := by rwa [norm_sub_rev]
+    have hprod := mul_le_mul he ha'.le (norm_nonneg _) hC0
+    constructor <;> nlinarith
+  exact { tendsto_mul_left := fun x => tendsto_map'_iff.2 (by
+            simpa only [Function.comp_def] using (continuous_snd.tendsto (x, x)).comp (htarget x))
+          tendsto_mul_right := fun x => tendsto_map'_iff.2 (by
+            simpa only [Function.comp_def] using (continuous_fst.tendsto (x, x)).comp (htarget x)) }
+
+/-- Squaring an eventually bounded two-sided approximate identity of a seminormed ring produces
+another two-sided approximate identity. -/
+theorem map_mul_self {A : Type*} [NonUnitalSeminormedRing A] {l : Filter A}
+    (hl : l.IsApproximateUnit) {C : ℝ} (hC : ∀ᶠ e in l, ‖e‖ ≤ C) :
+    (l.map fun e ↦ e * e).IsApproximateUnit where
+  tendsto_mul_left a := by
+    refine tendsto_map'_iff.2 (tendsto_iff_norm_sub_tendsto_zero.2 ?_)
+    have h0 : Tendsto (fun e : A ↦ ‖a * e - a‖ * C + ‖a * e - a‖) l (𝓝 0) := by
+      simpa using ((tendsto_iff_norm_sub_tendsto_zero.1 (hl.tendsto_mul_left a)).mul_const C).add
+        (tendsto_iff_norm_sub_tendsto_zero.1 (hl.tendsto_mul_left a))
+    refine squeeze_zero' (.of_forall fun _ ↦ norm_nonneg _) ?_ h0
+    filter_upwards [hC] with e he
+    have hsub : a * (e * e) - a = (a * e - a) * e + (a * e - a) := by
+      simp only [sub_mul, mul_assoc]
+      abel
+    rw [Function.comp_apply, hsub]
+    exact (norm_add_le _ _).trans <| add_le_add
+      ((norm_mul_le _ _).trans (mul_le_mul_of_nonneg_left he (norm_nonneg _))) le_rfl
+  tendsto_mul_right a := by
+    refine tendsto_map'_iff.2 (tendsto_iff_norm_sub_tendsto_zero.2 ?_)
+    have h0 : Tendsto (fun e : A ↦ C * ‖e * a - a‖ + ‖e * a - a‖) l (𝓝 0) := by
+      simpa using ((tendsto_iff_norm_sub_tendsto_zero.1 (hl.tendsto_mul_right a)).const_mul C).add
+        (tendsto_iff_norm_sub_tendsto_zero.1 (hl.tendsto_mul_right a))
+    refine squeeze_zero' (.of_forall fun _ ↦ norm_nonneg _) ?_ h0
+    filter_upwards [hC] with e he
+    have hsub : e * e * a - a = e * (e * a - a) + (e * a - a) := by
+      simp only [mul_sub, mul_assoc]
+      abel
+    rw [Function.comp_apply, hsub]
+    exact (norm_add_le _ _).trans <| add_le_add
+      ((norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right he (norm_nonneg _))) le_rfl
+  neBot := have := hl.neBot; inferInstance
+
+end Filter.IsApproximateUnit
+
+namespace IsClosed
+
+variable {A : Type*} [NonUnitalSeminormedRing A]
+
+/-- If `x * e → x` and `e * x → x` along a proper filter of eventually norm-bounded `e` with
+`e * x * e` eventually in a closed set `s`, then `x ∈ s`. -/
+theorem mem_of_tendsto_mul {s : Set A} {x : A} (hs : IsClosed s) {l : Filter A} [l.NeBot]
+    (hmem : ∀ᶠ e in l, e * x * e ∈ s) (hbdd : IsBoundedUnder (· ≤ ·) l (‖·‖))
+    (hr : Tendsto (x * ·) l (𝓝 x)) (hl : Tendsto (· * x) l (𝓝 x)) : x ∈ s :=
+  hs.mem_of_tendsto (TauCeti.tendsto_mul_mul_of_isBoundedUnder (u := id) (v := id) hbdd hl hr) hmem
+
+end IsClosed

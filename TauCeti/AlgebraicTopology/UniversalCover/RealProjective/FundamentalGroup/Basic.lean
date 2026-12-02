@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.NotSimplyConnected
 public import TauCeti.AlgebraicTopology.Sphere.SimplyConnected
 public import TauCeti.AlgebraicTopology.UniversalCover.Deck.FundamentalGroup.Basic
 public import TauCeti.AlgebraicTopology.UniversalCover.RealProjective.Deck
+public import TauCeti.Topology.Homotopy.Monodromy.SignCharacter
 
 /-!
 # The fundamental group of real projective space
@@ -39,8 +40,16 @@ homeomorphic) to `ℝ`.
   monodromy.
 * `TauCeti.RealProjectiveSpace.fundamentalGroupMulEquiv_eq_one_iff`: loop class maps to `1`
   iff monodromy fixes lift.
+* `TauCeti.RealProjectiveSpace.signCharacter_coverHom_eq_neg_one_iff`: the sign character of the
+  antipodal cover is `-1` exactly on the nontrivial loop class.
+* `TauCeti.RealProjectiveSpace.antipodalLoop`: the image of a path in the sphere from a point to
+  its antipode, a loop in `RPⁿ`.
+* `TauCeti.RealProjectiveSpace.fundamentalGroupMulEquiv_fromPath_antipodalLoop`: its class is sent
+  to `-1`, so it generates the fundamental group.
 * `TauCeti.RealProjectiveSpace.fundamentalGroupMulEquivAt`: basepoint-unconscious version
   for any `x`.
+* `TauCeti.RealProjectiveSpace.isMulCommutative_fundamentalGroup`: the fundamental group is
+  commutative.
 * `TauCeti.RealProjectiveSpace.card_fundamentalGroup_of_two_le`:
   `Nat.card (FundamentalGroup (RealProjectiveSpace n) x) = 2`.
 * `TauCeti.RealProjectiveSpace.nontrivial_fundamentalGroup`: the fundamental group is nontrivial.
@@ -132,6 +141,69 @@ lemma fundamentalGroupMulEquiv_eq_one_iff (hn : 2 ≤ n)
         (e : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) ↔
       (isCoveringMap_mk n).monodromy γ.toPath e = e))
 
+/-- **The sign character of the antipodal cover.** For `2 ≤ n`, a loop class of `RPⁿ` has sign
+character `-1`, that is, its lifts exchange the two antipodal points over the basepoint, exactly
+when it is nontrivial. -/
+theorem signCharacter_coverHom_eq_neg_one_iff (hn : 2 ≤ n) {x : RealProjectiveSpace n}
+    (γ : FundamentalGroup (RealProjectiveSpace n) x) :
+    (isCoveringMap_coverHom n).signCharacter (Set.finite_coe_iff.1 (finite_preimage_coverHom n x))
+        γ = -1 ↔ γ ≠ 1 := by
+  -- `coverHom n` is `mk n` only propositionally, so argue for any covering map equal to `mk n`.
+  suffices h : ∀ (p : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 → RealProjectiveSpace n)
+      (hp : IsCoveringMap p) (hx : (p ⁻¹' {x}).Finite), p = mk n →
+        (hp.signCharacter hx γ = -1 ↔ γ ≠ 1) from
+    h _ _ _ (funext (coverHom_apply n))
+  rintro p hp hx rfl
+  obtain ⟨e, he⟩ := mk_surjective n x
+  refine (hp.signCharacter_eq_neg_one_iff (antipode_apply_ne n) (eq_or_eq_antipode_of_mk_eq n) _ γ
+    ⟨e, he⟩).trans ?_
+  rw [antipode_apply, ← Sphere.neg_one_smul]
+  refine (fundamentalGroupMulEquiv_apply_eq_iff n hn ⟨e, he⟩ γ (-1)).symm.trans ?_
+  rw [← Int.units_ne_iff_eq_neg, Ne, MulEquiv.map_eq_one_iff]
+
+/-- **The antipodal loop.** The image in `RPⁿ` of a path `γ` in the sphere from a unit vector `v`
+to its antipode `-v`. It is a loop at `mk n v`, since `mk n (-v) = mk n v`, and for `2 ≤ n` its
+class is the nontrivial element of `π₁(RPⁿ, mk n v)`
+(`TauCeti.RealProjectiveSpace.fundamentalGroupMulEquiv_fromPath_antipodalLoop`). -/
+def antipodalLoop {v : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1} (γ : Path v (-v)) :
+    Path (mk n v) (mk n v) :=
+  (γ.map (continuous_mk n)).cast rfl (mk_neg n v).symm
+
+@[simp]
+theorem antipodalLoop_apply {v : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1}
+    (γ : Path v (-v)) (t : unitInterval) : antipodalLoop n γ t = mk n (γ t) :=
+  (rfl)
+
+/-- **The antipodal loop generates `π₁(RPⁿ)`.** For `2 ≤ n` and a path `γ` in the sphere from `v`
+to `-v`, the class of the antipodal loop of `γ` is sent to `-1` by
+`π₁(RPⁿ, mk n v) ≃* ℤˣ` with the lift `v`: its lift from `v` is `γ` itself, which ends at `-v`. -/
+theorem fundamentalGroupMulEquiv_fromPath_antipodalLoop (hn : 2 ≤ n)
+    {v : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1} (γ : Path v (-v)) :
+    fundamentalGroupMulEquiv n hn ⟨v, rfl⟩
+        (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk (antipodalLoop n γ))) = -1 := by
+  rw [fundamentalGroupMulEquiv_apply_eq_iff, Sphere.neg_one_smul]
+  have h := (isCoveringMap_mk n).monodromy_eq_apply_one (γ := antipodalLoop n γ) (e := ⟨v, rfl⟩)
+    (Γ := γ.toContinuousMap) (funext fun t ↦ (antipodalLoop_apply n γ t).symm) γ.source
+  exact h.trans γ.target
+
+/-- For `2 ≤ n`, the antipodal loop of a path in the sphere from `v` to `-v` is not
+null-homotopic. -/
+theorem fromPath_antipodalLoop_ne_one (hn : 2 ≤ n)
+    {v : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1} (γ : Path v (-v)) :
+    FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk (antipodalLoop n γ)) ≠ 1 := by
+  rw [Ne, ← (fundamentalGroupMulEquiv n hn ⟨v, rfl⟩).injective.eq_iff, map_one,
+    fundamentalGroupMulEquiv_fromPath_antipodalLoop]
+  decide
+
+/-- For `2 ≤ n`, the square of the antipodal loop of a path in the sphere from `v` to `-v` is
+null-homotopic. -/
+theorem fromPath_antipodalLoop_sq (hn : 2 ≤ n)
+    {v : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1} (γ : Path v (-v)) :
+    FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk (antipodalLoop n γ)) ^ 2 = 1 := by
+  rw [← (fundamentalGroupMulEquiv n hn ⟨v, rfl⟩).injective.eq_iff, map_pow, map_one,
+    fundamentalGroupMulEquiv_fromPath_antipodalLoop]
+  decide
+
 /-- **The fundamental group of real projective space `RPⁿ` (for `2 ≤ n`) is isomorphic to `ℤˣ`
 for any basepoint `x`**: `FundamentalGroup (RealProjectiveSpace n) x ≃* ℤˣ`. -/
 def fundamentalGroupMulEquivAt (hn : 2 ≤ n)
@@ -139,6 +211,11 @@ def fundamentalGroupMulEquivAt (hn : 2 ≤ n)
     FundamentalGroup (RealProjectiveSpace n) x ≃* ℤˣ :=
   let h := mk_surjective n x
   fundamentalGroupMulEquiv n hn ⟨h.choose, Set.mem_singleton_iff.mpr h.choose_spec⟩
+
+/-- For `2 ≤ n`, the fundamental group of `RPⁿ` is commutative, since it is isomorphic to `ℤˣ`. -/
+theorem isMulCommutative_fundamentalGroup (hn : 2 ≤ n) (x : RealProjectiveSpace n) :
+    IsMulCommutative (FundamentalGroup (RealProjectiveSpace n) x) :=
+  (fundamentalGroupMulEquivAt n hn x).isMulCommutative.2 inferInstance
 
 /-- For `2 ≤ n`, the fundamental group of `RPⁿ` has
 exactly two elements. -/
@@ -160,7 +237,7 @@ theorem nontrivial_fundamentalGroup (hn : 2 ≤ n)
 theorem not_simplyConnectedSpace (hn : 2 ≤ n)
  :
     ¬ SimplyConnectedSpace (RealProjectiveSpace n) := by
-  let x : RealProjectiveSpace n := mk n (instNonemptySphere n).some
+  let x : RealProjectiveSpace n := Nonempty.some inferInstance
   have := nontrivial_fundamentalGroup n hn x
   exact not_simplyConnectedSpace_of_nontrivial_fundamentalGroup x
 

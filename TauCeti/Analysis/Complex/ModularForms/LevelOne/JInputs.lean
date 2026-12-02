@@ -57,6 +57,7 @@ of which vanishes because `Δ = (E₄³ - E₆²) / 1728` has no zeros.
 * `TauCeti.ModularForm.tendsto_qParam_mul_j_atImInfty`,
   `TauCeti.ModularForm.analyticAt_cuspFunction_qParam_mul_j`: `q j → 1` at `i∞`, and `q j` is
   analytic in `q` at the cusp.
+* `TauCeti.ModularForm.infinite_range_j`: `j` takes infinitely many values.
 * `TauCeti.ModularForm.meromorphicAt_cuspFunction_j`,
   `TauCeti.ModularForm.meromorphicOrderAt_cuspFunction_j`: `j` is meromorphic in its width-one
   q-coordinate, with a simple pole at zero.
@@ -67,9 +68,15 @@ of which vanishes because `Δ = (E₄³ - E₆²) / 1728` has no zeros.
 * `TauCeti.ModularForm.exists_qExpansion_qParam_mul_j_coeff_eq_intCast`,
   `TauCeti.ModularForm.exists_laurentQExpansion_j_coeff_eq_intCast`: these coefficients are
   integers.
-* `TauCeti.ModularForm.laurentQExpansion_j` and
-  `TauCeti.ModularForm.orderTop_laurentQExpansion_j`: the Laurent `q`-expansion of `j`, of
-  order `-1`, with first coefficients `TauCeti.ModularForm.laurentQExpansion_j_coeff_neg_one`,
+* `TauCeti.ModularForm.j_J_smul`: `j (-conj τ) = conj (j τ)`, from the integrality of these
+  coefficients; hence `j τ` is real whenever `2 * τ.re` is an integer
+  (`TauCeti.ModularForm.im_j_eq_zero_of_two_mul_re_eq_intCast`).
+* `TauCeti.ModularForm.laurentQExpansion_j`,
+  `TauCeti.ModularForm.orderTop_laurentQExpansion_j` and
+  `TauCeti.ModularForm.order_laurentQExpansion_j`: the Laurent `q`-expansion of `j`, of
+  order `-1` and leading coefficient `1`
+  (`TauCeti.ModularForm.leadingCoeff_laurentQExpansion_j`); its first coefficients are
+  `TauCeti.ModularForm.laurentQExpansion_j_coeff_neg_one`,
   `TauCeti.ModularForm.laurentQExpansion_j_coeff_zero` and
   `TauCeti.ModularForm.laurentQExpansion_j_coeff_one`.
 
@@ -125,13 +132,7 @@ theorem j_smul_SL2Z (γ : SL(2, ℤ)) (z : ℍ) : j (γ • z) = j z := by
 @[simp]
 theorem j_smul (γ : SL(2, ℤ)) (z : ℍ) :
     j ((map (Int.castRingHom ℝ) γ) • z) = j z := by
-  have hAction : (map (Int.castRingHom ℝ) γ) • z = γ • z := by
-    rw [MulAction.compHom_smul_def, MulAction.compHom_smul_def]
-    have hMap : mapGL ℝ (map (Int.castRingHom ℝ) γ) = mapGL ℝ γ := by
-      ext i j
-      simp [mapGL_coe_matrix]
-    exact congrArg (· • z) hMap
-  rw [hAction]
+  rw [map_intCastRingHom_smul]
   exact j_smul_SL2Z γ z
 
 /-- The identity `j - 1728 = E₆² / Δ`. -/
@@ -272,7 +273,7 @@ theorem periodic_j_comp_ofComplex : Function.Periodic (j ∘ ofComplex) 1 :=
 /-- The function `q j` is `1`-periodic, read on `ℂ` through `ofComplex`. -/
 theorem periodic_qParam_mul_j_comp_ofComplex :
     Function.Periodic ((fun τ : ℍ ↦ 𝕢 1 τ * j τ) ∘ ofComplex) 1 := by
-  simpa using (TauCeti.UpperHalfPlane.periodic_qParam_comp_ofComplex one_ne_zero).mul
+  simpa using (TauCeti.UpperHalfPlane.periodic_qParam_comp_ofComplex).mul
     periodic_j_comp_ofComplex
 
 /-- The function `q j` is holomorphic on the upper half-plane. -/
@@ -293,6 +294,18 @@ theorem tendsto_qParam_mul_j_atImInfty :
 /-- The function `q j` is bounded at `i∞`. -/
 theorem isBoundedAtImInfty_qParam_mul_j : IsBoundedAtImInfty (fun τ : ℍ ↦ 𝕢 1 τ * j τ) :=
   tendsto_qParam_mul_j_atImInfty.isBigO_one ℝ
+
+/-- The modular invariant takes infinitely many values: `q j → 1` at `i∞` while `q → 0`, so `j` is
+unbounded. -/
+theorem infinite_range_j : (Set.range j).Infinite := by
+  intro hfin
+  obtain ⟨B, hB⟩ := hfin.isBounded.exists_norm_le
+  have h0 : Tendsto (fun τ : ℍ ↦ 𝕢 1 τ * j τ) atImInfty (𝓝 0) :=
+    squeeze_zero_norm (a := fun τ : ℍ ↦ ‖𝕢 1 τ‖ * B) (fun τ ↦ by
+      rw [norm_mul]
+      exact mul_le_mul_of_nonneg_left (hB _ ⟨τ, rfl⟩) (norm_nonneg _))
+      (by simpa using (qParam_tendsto_atImInfty one_pos).norm.mul_const B)
+  exact one_ne_zero (tendsto_nhds_unique tendsto_qParam_mul_j_atImInfty h0)
 
 /-- The cusp function of `q j` is analytic at `q = 0`, so `j`, read in the coordinate `q`, is
 meromorphic at the cusp. -/
@@ -317,7 +330,7 @@ theorem qExpansion_qParam_mul_j_mul_qExpansion_discriminant :
     one_mem_strictPeriods_SL
   have hE := ModularFormClass.analyticAt_cuspFunction_zero (E₄.pow 3) one_pos
     one_mem_strictPeriods_SL
-  have hq := TauCeti.UpperHalfPlane.analyticAt_cuspFunction_qParam one_pos
+  have hq := TauCeti.UpperHalfPlane.analyticAt_cuspFunction_qParam 1
   have hfun : (fun τ : ℍ ↦ 𝕢 1 τ * j τ) * ⇑CuspForm.discriminant =
       (fun τ : ℍ ↦ 𝕢 1 τ) * ⇑(E₄.pow 3) := by
     rw [ModularForm.coe_pow]
@@ -435,7 +448,7 @@ theorem laurentQExpansion_j :
 /-- The Laurent `q`-expansion of `j` has order `-1`: `j` has a simple pole at `i∞`. -/
 @[simp]
 theorem orderTop_laurentQExpansion_j : (UpperHalfPlane.laurentQExpansion 1 j).orderTop = -1 := by
-  rw [UpperHalfPlane.orderTop_laurentQExpansion one_pos meromorphicAt_cuspFunction_j,
+  rw [UpperHalfPlane.orderTop_laurentQExpansion meromorphicAt_cuspFunction_j,
     meromorphicOrderAt_cuspFunction_j]
 
 /-- The Laurent `q`-coefficients of `j` are those of `q j`, shifted down by one. -/
@@ -450,6 +463,22 @@ theorem laurentQExpansion_j_coeff_natCast_sub_one (n : ℕ) :
 theorem laurentQExpansion_j_coeff_neg_one :
     (UpperHalfPlane.laurentQExpansion 1 j).coeff (-1) = 1 := by
   simpa [constantCoeff_qExpansion_qParam_mul_j] using laurentQExpansion_j_coeff_natCast_sub_one 0
+
+/-- The Laurent `q`-expansion of `j` has order `-1`. -/
+@[simp]
+theorem order_laurentQExpansion_j : (UpperHalfPlane.laurentQExpansion 1 j).order = -1 := by
+  have hne : UpperHalfPlane.laurentQExpansion 1 j ≠ 0 := by
+    rw [← HahnSeries.orderTop_ne_top, orderTop_laurentQExpansion_j]
+    exact WithTop.coe_ne_top
+  exact WithTop.coe_injective (by
+    rw [HahnSeries.order_eq_orderTop_of_ne_zero hne, orderTop_laurentQExpansion_j]
+    norm_num)
+
+/-- The Laurent `q`-expansion of `j` has leading coefficient `1`. -/
+@[simp]
+theorem leadingCoeff_laurentQExpansion_j :
+    (UpperHalfPlane.laurentQExpansion 1 j).leadingCoeff = 1 := by
+  rw [HahnSeries.leadingCoeff_eq, order_laurentQExpansion_j, laurentQExpansion_j_coeff_neg_one]
 
 /-- The constant Laurent `q`-coefficient of `j` is `744`. -/
 @[simp]
@@ -495,5 +524,36 @@ theorem exists_laurentQExpansion_j_coeff_eq_intCast (n : ℤ) :
   · obtain ⟨k, rfl⟩ : ∃ k : ℕ, n = k - 1 := ⟨(n + 1).toNat, by omega⟩
     rw [laurentQExpansion_j_coeff_natCast_sub_one]
     exact exists_qExpansion_qParam_mul_j_coeff_eq_intCast k
+
+/-- **`j` commutes with complex conjugation**: `j (-conj τ) = conj (j τ)`, where
+`J • τ = -conj τ` is the reflection in the imaginary axis. The `q`-parameter of `-conj τ` is the
+conjugate of that of `τ`, and the `q`-expansion of `j` has integer coefficients. -/
+@[simp]
+theorem j_J_smul (τ : ℍ) : j (J • τ) = starRingEnd ℂ (j τ) := by
+  have hq : 𝕢 1 ((J • τ : ℍ) : ℂ) = starRingEnd ℂ (𝕢 1 τ) := by
+    rw [Function.Periodic.qParam, Function.Periodic.qParam, coe_J_smul, ← Complex.exp_conj]
+    simp [map_ofNat]
+  have hc (m : ℕ) : starRingEnd ℂ ((qExpansion 1 (fun τ : ℍ ↦ 𝕢 1 τ * j τ)).coeff (m + 1)) =
+      (qExpansion 1 (fun τ : ℍ ↦ 𝕢 1 τ * j τ)).coeff (m + 1) := by
+    obtain ⟨k, hk⟩ := exists_qExpansion_qParam_mul_j_coeff_eq_intCast (m + 1)
+    rw [hk, map_intCast]
+  have h₁ := hasSum_j_sub_inv_qParam (J • τ)
+  have h₂ := Complex.hasSum_conj'.2 (hasSum_j_sub_inv_qParam τ)
+  rw [hq] at h₁
+  simp only [smul_eq_mul, map_mul, map_pow, hc] at h₂
+  have h := h₁.unique h₂
+  rw [map_sub, map_inv₀] at h
+  simpa using h
+
+/-- **`j(τ)` is real whenever `2 * τ.re` is an integer**: if `2 * τ.re = k` (`k ∈ ℤ`), then
+`-conj τ = τ - k = T ^ (-k) • τ`, so `conj (j τ) = j (J • τ) = j τ`. -/
+theorem im_j_eq_zero_of_two_mul_re_eq_intCast {τ : ℍ} {k : ℤ} (h : 2 * τ.re = k) :
+    (j τ).im = 0 := by
+  have hJT : J • τ = _root_.ModularGroup.T ^ (-k) • τ := by
+    apply UpperHalfPlane.ext
+    rw [coe_J_smul, modular_T_zpow_smul, coe_vadd]
+    apply Complex.ext <;> simp
+    linarith
+  exact Complex.conj_eq_iff_im.mp ((j_J_smul τ).symm.trans (by rw [hJT, j_smul_SL2Z]))
 
 end TauCeti.ModularForm

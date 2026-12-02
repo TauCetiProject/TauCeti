@@ -7,9 +7,16 @@ module
 
 public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.Algebra.Order.Antidiag.Finsupp
+public import Mathlib.Data.Finsupp.Fin
 public import Mathlib.Data.Finsupp.Multiset
 public import Mathlib.Data.Finsupp.Option
+public import Mathlib.Data.Set.Card
+public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Data.Finsupp.Order
+import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.BigOperators.Finsupp.Fin
+import Mathlib.Algebra.Order.Antidiag.FinsuppEquiv
+import Mathlib.Data.Nat.Choose.Sum
 
 /-!
 # Weights of finitely supported functions
@@ -28,6 +35,8 @@ lexicographic order and weighted degree.
 
 On a product `ι × κ` of blocks indexed by `ι`, the weight given by the indicator of block `b`
 sums the coefficients in that block. For natural-valued exponents, this is the degree in block `b`.
+All the blocks of the second factor of `ι × κ` are read off at once from the vector-valued weight
+`Pi.single l 1 : κ → R` of the coordinates in block `l`.
 More generally, for a block map `b : σ → τ`, the indicator weight of the fibre over `h` is the value
 at `h` of the pushforward `Finsupp.mapDomain b`.
 
@@ -35,7 +44,16 @@ at `h` of the pushforward `Finsupp.mapDomain b`.
 
 * `Finsupp.weight_toFinsupp`: multiset multiplicities recover the sum of entry weights.
 * `Finsupp.prod_pow_eq_pow_degree`: `∏ a ^ tᵢ = a ^ degree t`.
+* `Finsupp.prod_pow_eq_prod_sigma`, `Finsupp.sum_nsmul_eq_sum_sigma`: expanding `s.prod (f · ^ ·)`
+  (resp. `s.sum (· • f ·)`) over `s.support.sigma fun i ↦ Finset.range (s i)`.
+* `Finsupp.card_sigma_range_eq_degree`: `#(s.support.sigma fun i ↦ Finset.range (s i)) = s.degree`.
 * `Finsupp.degree_optionElim`: extending by `y` at `none` adds `y` to the degree.
+* `Finsupp.degree_eq_zero_add_tail`, `Finsupp.degree_tail_of_apply_zero`,
+  `Finsupp.unique_single_degree`: `degree α = α 0 + degree α.tail`, vanishing at `0` preserves
+  degree under `tail`, and in one variable `γ = single default γ.degree`.
+* `Finsupp.mapDomain_apply_eq_degree`: pushed forward to a type with a single element,
+  a finitely supported function takes its degree as value.
+* `Finsupp.prod_pow_sumElim`: splitting variables splits the weighted product into two factors.
 * `Finsupp.prod_pow_optionElim`, `Finsupp.sum_nsmul_optionElim`: extending by `n` at `none`
   splits off the factor `c none ^ n` from the weighted product `∏ c i ^ (f.optionElim n) i`, and
   the summand `n • c none` from the weighted sum.
@@ -46,10 +64,17 @@ at `h` of the pushforward `Finsupp.mapDomain b`.
   the variables `s` occurring in `f`.
 * `Finsupp.weight_le_degree_nsmul_of_monotone`: for monotone weights `w`, if every variable
   occurring in `f` is at most `i`, then `weight w f ≤ degree f • w i`.
+* `Finsupp.weight_mono_of_nonneg`: if `∀ s, 0 ≤ w s`, then `weight w : (σ →₀ ℕ) → M` is
+  monotone.
+* `Finsupp.weight_nonneg`: if `∀ s, 0 ≤ w s`, then `0 ≤ weight w f` for every `f : σ →₀ ℕ`.
 * `Finsupp.weight_filter_lt_add_smul_add_weight_filter_gt`: split a weight at a coordinate.
 * `Finsupp.weight_smul_left`: scaling the weight vector scales the weight.
+* `Finsupp.weight_comp_eq_apply_linearCombination`: the weight of `u` for the weights `f ∘ w` is
+  `f (∑ i, u i • w i)`, for an additive map `f`.
 * `Finsupp.weight_ite_fst_eq_sum`: the indicator weight of a block sums its coefficients; for
   natural-valued exponents, this is the degree in that block.
+* `Finsupp.weight_pi_single_snd_apply`: the same for the blocks of the second factor, read off
+  componentwise from the vector-valued weight `Pi.single l 1` of the coordinates in block `l`.
 * `Finsupp.weight_ite_eq_mapDomain_apply`: the indicator weight of a fibre of `b : σ → τ` is the
   corresponding value of `Finsupp.mapDomain b`.
 * `Finsupp.weight_ite_sumElim_eq_add_mapDomain_apply`: for the block map `Sum.elim id b` on
@@ -61,6 +86,19 @@ at `h` of the pushforward `Finsupp.mapDomain b`.
   finitely many exponent vectors of each degree, and of degree at most `n`.
 * `Finsupp.fintypeDegreeEq`: for a fintype of variables with decidable equality, the exponent
   vectors of degree `n` form a fintype, enumerated by `Finset.finsuppAntidiag`.
+* `Finsupp.ncard_setOf_degree_eq`: in `d` variables there are `d.multichoose n` exponent vectors
+  of degree `n`.
+* `Finsupp.card_degree_le_eq_choose`: there are `(m + d choose d)` exponent vectors of degree at
+  most `m` in `d` variables.
+* `Finsupp.weight_vecCons_one`, `Finsupp.injOn_weight_vecCons_one`: the weight `![1, B]` sends
+  `μ : Fin 2 →₀ ℕ` to `μ 0 + B * μ 1`, and is injective on the exponents with `μ 0 < B`.
+* `Finsupp.single_mod_add_single_div`: for `μ 0 < B`, division with remainder by `B` recovers `μ`
+  from `μ 0 + B * μ 1`.
+* `Finsupp.injOn_weight_pow`: uniqueness of base-`B` digits; the weight `i ↦ B ^ i` on `Fin m`,
+  `d ↦ ∑ i, d i * B ^ i`, is injective on the exponent vectors with entries `< B`.
+* `Finsupp.finite_weightedStrip`: the weighted strip `{μ | μ 0 < B ∧ weight ![1, B] μ < N}` is
+  finite. Polynomials in `Z = X 0` and `W = X 1` supported on it have `Z`-degree below `B`, which
+  is the condition under which the power substitution `Z ↦ X, W ↦ X ^ B` is injective.
 -/
 
 public section
@@ -80,10 +118,32 @@ theorem weight_toFinsupp {σ M : Type*} [DecidableEq σ] [AddCommMonoid M]
     simpa using congrArg (w i + ·) ih
 
 /-- A product of powers of one fixed element `a`, with exponents given by `t`, is `a` raised to
-the degree of `t`. -/
+the degree of `t`. It is a simp lemma, so that `simp` turns Mathlib's `MvPowerSeries.coeff_rescale`
+for a constant family into the total-degree form
+`coeff t (rescale (fun _ ↦ c) f) = c ^ t.degree * coeff t f`. -/
+@[simp]
 theorem prod_pow_eq_pow_degree {σ M : Type*} [CommMonoid M] (t : σ →₀ ℕ) (a : M) :
     (t.prod fun _ n ↦ a ^ n) = a ^ t.degree := by
   rw [Finsupp.prod, Finset.prod_pow_eq_pow_sum, degree_apply]
+
+/-- Expanding a product of powers `s.prod (fun i e ↦ f i ^ e)` as a product over the sigma finset
+`s.support.sigma fun i ↦ Finset.range (s i)` repeats each factor `f i` exactly `s i` times. -/
+@[to_additive
+  /-- Expanding a sum of multiples `s.sum (fun i e ↦ e • f i)` as a sum over the sigma finset
+  `s.support.sigma fun i ↦ Finset.range (s i)` repeats each term `f i` exactly `s i` times. -/]
+theorem prod_pow_eq_prod_sigma {σ M : Type*} [CommMonoid M] (s : σ →₀ ℕ) (f : σ → M) :
+    (s.prod fun i e ↦ f i ^ e) =
+      ∏ q ∈ s.support.sigma (fun i ↦ Finset.range (s i)), f q.1 := by
+  simp [Finset.prod_sigma, Finsupp.prod]
+
+/-- The cardinality of the sigma finset `s.support.sigma fun i ↦ Finset.range (s i)` is the degree
+of `s`. This is not a `simp` lemma: `Finset.card_sigma` and `Finset.card_range` already simplify
+the left-hand side to `∑ i ∈ s.support, s i`, so tagging it would leave it out of simp-normal
+form. -/
+theorem card_sigma_range_eq_degree {σ : Type*} (s : σ →₀ ℕ) :
+    (s.support.sigma fun i ↦ Finset.range (s i)).card = s.degree := by
+  rw [Finset.card_sigma, degree_apply]
+  simp_rw [Finset.card_range]
 
 /-- Extending `f` to `Option σ` by the value `y` at `none` adds `y` to the degree. -/
 @[simp]
@@ -92,6 +152,32 @@ theorem degree_optionElim {σ R : Type*} [AddCommMonoid R] (f : σ →₀ R) (y 
   have h (g : Option σ →₀ R) : g.degree = g.sum fun _ e ↦ e := degree_apply g
   rw [h, sum_option_index _ _ (fun _ ↦ rfl) fun _ _ _ ↦ rfl, optionElim_apply_none,
     some_optionElim, degree_apply, Finsupp.sum]
+
+/-- The degree of a finitely supported function on `Fin (n + 1)` splits into its head at `0`
+plus the degree of its tail. -/
+theorem degree_eq_zero_add_tail {n : ℕ} {M : Type*} [AddCommMonoid M] (γ : Fin (n + 1) →₀ M) :
+    γ.degree = γ 0 + γ.tail.degree := by
+  conv_lhs => rw [← cons_tail γ]
+  simpa only [degree_apply, Finsupp.sum] using Finsupp.sum_cons n γ.tail (γ 0)
+
+/-- If `α : Fin (n + 1) →₀ M` vanishes at coordinate `0`, then `α.tail` has the same degree as
+`α`. -/
+theorem degree_tail_of_apply_zero {n : ℕ} {M : Type*} [AddCommMonoid M] {α : Fin (n + 1) →₀ M}
+    (hα : α 0 = 0) : α.tail.degree = α.degree := by rw [degree_eq_zero_add_tail α, hα, zero_add]
+
+/-- In a single variable, any finitely supported function equals `single default γ.degree`. -/
+theorem unique_single_degree {σ M : Type*} [Unique σ] [AddCommMonoid M] (γ : σ →₀ M) :
+    γ = single default γ.degree := by
+  have h := congrArg degree (unique_single γ)
+  rw [degree_single] at h
+  rw [h]
+  exact unique_single γ
+
+/-- Pushed forward to a type with a single element, a finitely supported function takes its
+degree as value. -/
+theorem mapDomain_apply_eq_degree {σ τ M : Type*} [Unique τ] [AddCommMonoid M]
+    (f : σ → τ) (e : σ →₀ M) (a : τ) : e.mapDomain f a = e.degree := by
+  rw [Unique.eq_default a, ← degree_mapDomain f e, degree_eq_sum, Fintype.sum_unique]
 
 /-- The weighted product of `f.optionElim n` splits off the factor `c none ^ n`. This is the
 form of Mathlib's `Finsupp.prod_option_index` used to separate one variable from the monomial
@@ -102,6 +188,21 @@ theorem prod_pow_optionElim {α N : Type*} [CommMonoid N] (c : Option α → N) 
     (f.optionElim n).prod (c · ^ ·) = c none ^ n * f.prod (fun i k ↦ c (Option.some i) ^ k) := by
   rw [prod_option_index _ _ (fun _ ↦ pow_zero _) fun _ _ _ ↦ pow_add _ _ _,
     optionElim_apply_none, some_optionElim]
+
+/-- The weighted product on a disjoint union of variables is the product of the weights
+on each set of variables. -/
+theorem prod_pow_sumElim {α β N : Type*} [CommMonoid N] (a : α →₀ ℕ) (b : β →₀ ℕ)
+    (c : α → N) (d : β → N) :
+    (a.sumElim b).prod (Sum.elim c d · ^ ·) = a.prod (c · ^ ·) * b.prod (d · ^ ·) := by
+  simp only [prod_sumElim, Function.comp_def, Sum.elim_inl, Sum.elim_inr]
+
+/-- A weighted product on disjoint variables, multiplied by `x`, can be evaluated with the
+inner weight first and the outer weight last. -/
+theorem mul_prod_pow_sumElim {α β N : Type*} [CommMonoid N] (x : N)
+    (a : α →₀ ℕ) (b : β →₀ ℕ) (c : α → N) (d : β → N) :
+    x * (a.sumElim b).prod (Sum.elim c d · ^ ·) =
+      x * b.prod (d · ^ ·) * a.prod (c · ^ ·) := by
+  rw [prod_pow_sumElim, mul_comm (a.prod (c · ^ ·)) (b.prod (d · ^ ·)), ← mul_assoc]
 
 /-- A power `a ^ degree f` is bounded by the power `b ^ degree (f.optionElim m)` of a larger
 base `b ≥ 1`, for any value `m` at `none`. -/
@@ -138,6 +239,20 @@ theorem weight_le_degree_nsmul_of_monotone [Preorder σ] (f : σ →₀ ℕ) {w 
     (hw : Monotone w) {i : σ} (hf : ∀ s ∈ f.support, s ≤ i) : weight w f ≤ degree f • w i :=
   weight_le_degree_nsmul_of_mem_support f fun s hs ↦ hw (hf s hs)
 
+/-- A weight with nonnegative coordinates is monotone on `σ →₀ ℕ`. -/
+theorem weight_mono_of_nonneg {w : σ → M} (hw : ∀ s, 0 ≤ w s) :
+    Monotone (weight w : (σ →₀ ℕ) → M) := fun f g hfg ↦ by
+  classical
+  -- `Finsupp.sum_le_sum_index` expects `IsOrderedAddMonoid M`, derived here from `AddLeftMono M`.
+  have := IsOrderedAddMonoid.of_addLeftMono (α := M)
+  rw [weight_apply, weight_apply]
+  exact sum_le_sum_index hfg (fun s _ _ _ ↦ nsmul_le_nsmul_left (hw s)) fun _ _ ↦ zero_nsmul _
+
+/-- A weight with nonnegative coordinates takes nonnegative values on `σ →₀ ℕ`. -/
+theorem weight_nonneg {w : σ → M} (hw : ∀ s, 0 ≤ w s) (f : σ →₀ ℕ) :
+    0 ≤ weight w f := by
+  simpa using weight_mono_of_nonneg hw (zero_le (a := f))
+
 end Finsupp
 
 namespace Finsupp
@@ -159,9 +274,21 @@ theorem weight_smul_left {R S : Type*} [Semiring R] [AddCommMonoid M] [Module R 
   simp only [weight_apply, smul_sum, Pi.smul_apply]
   exact sum_congr fun _ _ ↦ smul_comm _ s _
 
+/-- The weight of `u` for the weights `f ∘ w` is the image under `f` of `∑ i, u i • w i`. -/
+theorem weight_comp_eq_apply_linearCombination {D : Type*} [AddCommMonoid M] [AddCommMonoid D]
+    (f : M →+ D) (w : σ → M) (u : σ →₀ ℕ) :
+    weight (f ∘ w) u = f (linearCombination ℕ w u) := by
+  simp [weight_apply, linearCombination_apply, map_finsuppSum]
+
 end Finsupp
 
 namespace Finsupp
+
+/-- A weight on a product of finite types can be summed over each block first. -/
+theorem weight_prod_eq_sum {κ ι R M : Type*} [Fintype κ] [Fintype ι] [Semiring R]
+    [AddCommMonoid M] [Module R M] (n : κ × ι →₀ R) (w : κ × ι → M) :
+    weight w n = ∑ h, ∑ i, n (h, i) • w (h, i) := by
+  rw [weight_eq_sum, Fintype.sum_prod_type]
 
 /-- The indicator weight of block `b` of a finitely supported function on `ι × κ` is the sum of
 its coefficients in block `b`. -/
@@ -178,6 +305,24 @@ theorem weight_ite_fst_eq_sum {ι κ R : Type*} [Fintype κ] [DecidableEq ι] [S
       classical
       simp [Finsupp.weight_single, Finsupp.single_apply]
     · simp [Finsupp.weight_single, hb]
+
+/-- For the vector-valued weight `Pi.single l 1` of the coordinate `(a, l)` of `ι × κ`, recording
+its block `l` of the second factor, the component at `l` of the weight of `e` is the sum of the
+coefficients of `e` in block `l`; for natural-valued exponents, this is the degree in that block. -/
+theorem weight_pi_single_snd_apply {ι κ R : Type*} [Fintype ι] [DecidableEq κ] [Semiring R]
+    (e : ι × κ →₀ R) (l : κ) :
+    weight (fun p : ι × κ ↦ (Pi.single p.2 1 : κ → R)) e l = ∑ a, e (a, l) := by
+  induction e using Finsupp.induction_linear with
+  | zero => simp
+  | add f g hf hg => simp only [map_add, Pi.add_apply, hf, hg, Finsupp.add_apply,
+      Finset.sum_add_distrib]
+  | single p n =>
+    obtain ⟨b, h⟩ := p
+    by_cases hl : h = l
+    · subst hl
+      classical
+      simp [Finsupp.weight_single, Finsupp.single_apply]
+    · simp [Finsupp.weight_single, Ne.symm hl]
 
 end Finsupp
 
@@ -247,5 +392,93 @@ instance fintypeDegreeEq {σ : Type*} [Fintype σ] [DecidableEq σ] (n : ℕ) :
     Fintype {s : σ →₀ ℕ // s.degree = n} :=
   Fintype.ofFinset (p := {s : σ →₀ ℕ | s.degree = n}) ((Finset.univ : Finset σ).finsuppAntidiag n)
     fun s ↦ by simp [Finset.mem_finsuppAntidiag, degree_eq_sum]
+
+/-- In `d = card σ` variables there are `d.multichoose n` exponent vectors of degree `n`. -/
+theorem ncard_setOf_degree_eq {σ : Type*} [Fintype σ] (n : ℕ) :
+    {s : σ →₀ ℕ | s.degree = n}.ncard = (Fintype.card σ).multichoose n := by
+  classical
+  have h : {s : σ →₀ ℕ | s.degree = n} =
+      ((Finset.univ : Finset σ).finsuppAntidiag n : Set (σ →₀ ℕ)) := by
+    ext s
+    simp [Finset.mem_finsuppAntidiag, degree_eq_sum]
+  rw [h, Set.ncard_coe_finset, Finset.card_finsuppAntidiag_nat_eq_multichoose, Finset.card_univ]
+
+/-- For a fintype of variables with decidable equality, the exponent vectors of degree at most `n`
+form a fintype, enumerated degree by degree by `Finset.finsuppAntidiag`. -/
+instance fintypeDegreeLe {σ : Type*} [Fintype σ] [DecidableEq σ] (n : ℕ) :
+    Fintype {s : σ →₀ ℕ // s.degree ≤ n} :=
+  Fintype.ofFinset (p := {s : σ →₀ ℕ | s.degree ≤ n})
+    ((Finset.range (n + 1)).biUnion fun m ↦ (Finset.univ : Finset σ).finsuppAntidiag m)
+    fun s ↦ by simp [Finset.mem_finsuppAntidiag, degree_eq_sum]
+
+/-- There are `(m + d choose d)` exponent vectors of degree at most `m` in `d = card σ`
+variables. -/
+theorem card_degree_le_eq_choose (σ : Type*) [Fintype σ] (m : ℕ) :
+    Nat.card {s : σ →₀ ℕ // s.degree ≤ m} = (m + Fintype.card σ).choose (Fintype.card σ) := by
+  classical
+  have hset : {s : σ →₀ ℕ | s.degree ≤ m} =
+      ↑((Finset.range (m + 1)).biUnion ((Finset.univ : Finset σ).finsuppAntidiag ·)) := by
+    ext s
+    simp [Finset.mem_finsuppAntidiag, degree_eq_sum]
+  rw [← Set.coe_ofPred, Nat.card_coe_set_eq, hset, Set.ncard_coe_finset, Finset.card_biUnion]
+  · simp [Finset.card_finsuppAntidiag_nat_eq_multichoose, Nat.sum_range_multichoose]
+  · intro k _ l _ hkl
+    refine Finset.disjoint_left.2 fun s hk hl ↦ hkl ?_
+    rw [Finset.mem_finsuppAntidiag] at hk hl
+    exact hk.1.symm.trans hl.1
+
+end Finsupp
+
+namespace Finsupp
+
+/-- The weight `![1, B]` sends the exponent `μ` of `Z ^ μ 0 W ^ μ 1` to `μ 0 + B * μ 1`. -/
+theorem weight_vecCons_one (B : ℕ) (μ : Fin 2 →₀ ℕ) : weight ![1, B] μ = μ 0 + B * μ 1 := by
+  simp [weight_apply, Finsupp.sum_fintype, mul_comm]
+
+/-- The weight `![1, B]` is injective on the exponents `μ` with `μ 0 < B`: `μ 0` and `μ 1` are the
+remainder and the quotient of `μ 0 + B * μ 1` on division by `B`. -/
+theorem injOn_weight_vecCons_one (B : ℕ) :
+    Set.InjOn (weight ![1, B]) {μ : Fin 2 →₀ ℕ | μ 0 < B} := by
+  intro μ hμ ν hν h
+  simp only [Set.mem_ofPred_eq] at hμ hν
+  rw [weight_vecCons_one, weight_vecCons_one] at h
+  have hB : 0 < B := (Nat.zero_le _).trans_lt hμ
+  have h0 : μ 0 = ν 0 := by
+    simpa [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hμ, Nat.mod_eq_of_lt hν] using
+      congrArg (· % B) h
+  have h1 : μ 1 = ν 1 := by
+    simpa [Nat.add_mul_div_left _ _ hB, Nat.div_eq_of_lt hμ, Nat.div_eq_of_lt hν] using
+      congrArg (· / B) h
+  exact Finsupp.ext (Fin.forall_fin_two.mpr ⟨h0, h1⟩)
+
+/-- Division with remainder by `B` recovers an exponent `μ` with `μ 0 < B` from its weight
+`μ 0 + B * μ 1`: the remainder is `μ 0` and the quotient is `μ 1`. -/
+theorem single_mod_add_single_div {B : ℕ} {μ : Fin 2 →₀ ℕ} (hμ : μ 0 < B) :
+    single 0 ((μ 0 + B * μ 1) % B) + single 1 ((μ 0 + B * μ 1) / B) = μ := by
+  refine Finsupp.ext (Fin.forall_fin_two.mpr ⟨?_, ?_⟩)
+  · simp [Nat.mod_eq_of_lt hμ]
+  · simp [Nat.add_mul_div_left _ _ ((Nat.zero_le _).trans_lt hμ), Nat.div_eq_of_lt hμ]
+
+/-- **Uniqueness of base-`B` digits.** The base-`B` weight `d ↦ ∑ i, d i * B ^ i` of exponent
+vectors in `m` variables is injective on the vectors all of whose entries are `< B`. For `B ≤ 1`
+this box has at most one element. -/
+theorem injOn_weight_pow (m B : ℕ) :
+    Set.InjOn (weight fun i : Fin m ↦ B ^ (i : ℕ)) {d | ∀ i, d i < B} := by
+  have key (d : Fin m →₀ ℕ) (hd : ∀ i, d i < B) :
+      weight (fun i : Fin m ↦ B ^ (i : ℕ)) d =
+        finFunctionFinEquiv fun i ↦ (⟨d i, hd i⟩ : Fin B) := by
+    simp [weight_eq_sum]
+  intro d hd d' hd' h
+  have := finFunctionFinEquiv.injective (Fin.ext ((key d hd).symm.trans (h.trans (key d' hd'))))
+  exact Finsupp.ext fun i ↦ congrArg Fin.val (congrFun this i)
+
+/-- The weighted strip `{μ | μ 0 < B ∧ weight ![1, B] μ < N}` of two-variable exponents is
+finite. It is empty when `B = 0`; otherwise both weights are nonzero. -/
+theorem finite_weightedStrip (B N : ℕ) :
+    {μ : Fin 2 →₀ ℕ | μ 0 < B ∧ weight ![1, B] μ < N}.Finite := by
+  rcases B.eq_zero_or_pos with rfl | hB
+  · simp
+  · exact (finite_of_nat_weight_lt ![1, B] (Fin.forall_fin_two.2 ⟨one_ne_zero, hB.ne'⟩) N).subset
+      fun _ h ↦ h.2
 
 end Finsupp

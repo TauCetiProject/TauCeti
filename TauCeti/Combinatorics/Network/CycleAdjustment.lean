@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Network.Decomposition
+import Mathlib.Algebra.BigOperators.Pi
 
 /-!
 # Residual cycle adjustments
@@ -173,9 +174,8 @@ cycles gives `g`. -/
 theorem cycleUpdate_length_residualDifference {f g : Assignment Q K}
     (hfg : ∀ v, excessAt f v = excessAt g v) (D : PathCycleDecomposition (residualDifference f g)) :
     D.cycleUpdate f D.cycles.length = g := by
-  have hpath : D.pathAssignment = 0 := by
-    rw [pathAssignment_def, D.paths_eq_nil (isCirculation_residualDifference hfg), List.map_nil,
-      List.sum_nil]
+  have hpath := D.pathAssignment_eq_zero_of_paths_eq_nil
+    (D.paths_eq_nil_iff.2 (isCirculation_residualDifference hfg))
   rw [D.cycleUpdate_of_length_le f le_rfl, ← zero_add D.cycleAssignment, ← hpath,
     pathAssignment_add_cycleAssignment, residualUpdate_residualDifference]
 

@@ -60,7 +60,7 @@ underlying `GL (Fin 2) ℝ` matrix is that map applied to `g` definitionally, so
 the two spellings closes by `rfl`. -/
 noncomputable def ratPosToRealPos : GL(2, ℚ)⁺ →* GL(2, ℝ)⁺ :=
   (Matrix.GeneralLinearGroup.map (algebraMap ℚ ℝ)).restrict fun _ ↦
-    Matrix.GeneralLinearGroup.map_mem_glpos Rat.cast_strictMono
+    (Matrix.GeneralLinearGroup.map_mem_glpos_iff Rat.cast_strictMono.monotone).mpr
 
 /-- The underlying `GL (Fin 2) ℝ` matrix of `ratPosToRealPos g` is the entrywise change of
 scalars `ℚ → ℝ` applied to `g`. -/
@@ -72,20 +72,20 @@ theorem coe_ratPosToRealPos (g : GL(2, ℚ)⁺) :
       Matrix.GeneralLinearGroup.map (algebraMap ℚ ℝ) (g : GL (Fin 2) ℚ) := by rfl
 
 /-- **The rational projective action.** `GL(2, ℚ)⁺` acts on `ℍ` through `PSL(2, ℝ)`: the change
-of scalars `ratPosToRealPos` followed by the projectivization `glPosToPSL2R`. Compute the
+of scalars `ratPosToRealPos` followed by the projectivization `Matrix.GLPos.toPSL`. Compute the
 action with `UpperHalfPlane.ratPosToPSL2R_smul`; unlike `ratPosToRealPos` this map is
 deliberately *not* injective, as it collapses the scalar matrices, which act trivially on `ℍ`. -/
-noncomputable def ratPosToPSL2R : GL(2, ℚ)⁺ →* PSL(2, ℝ) := glPosToPSL2R.comp ratPosToRealPos
+noncomputable def ratPosToPSL2R : GL(2, ℚ)⁺ →* PSL(2, ℝ) := Matrix.GLPos.toPSL.comp ratPosToRealPos
 
 /-- `ratPosToPSL2R g` acts on `ℍ` exactly as the real matrix `g` does. Rewriting with this
 turns a goal about the `PSL(2, ℝ)`-action into one about Mathlib's `GL(2, ℝ)`-action on `ℍ`;
-it is the `ℚ`-coefficient counterpart of `UpperHalfPlane.glPosToPSL2R_smul`. -/
+it is the `ℚ`-coefficient counterpart of `Matrix.GLPos.toPSL_smul`. -/
 @[simp]
 theorem _root_.UpperHalfPlane.ratPosToPSL2R_smul (g : GL(2, ℚ)⁺) (τ : ℍ) :
     ratPosToPSL2R g • τ =
       Matrix.GeneralLinearGroup.map (algebraMap ℚ ℝ) (g : GL (Fin 2) ℚ) • τ := by
   unfold ratPosToPSL2R
-  rw [MonoidHom.comp_apply, glPosToPSL2R_smul]
+  rw [MonoidHom.comp_apply, Matrix.GLPos.toPSL_smul]
   -- the last step is `coe_ratPosToRealPos` under the action, not a definitional unfolding
   exact congrArg (fun m : GL (Fin 2) ℝ ↦ m • τ) (coe_ratPosToRealPos g)
 

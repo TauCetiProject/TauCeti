@@ -8,6 +8,9 @@ module
 public import Mathlib.AlgebraicGeometry.EllipticCurve.LFunction
 public import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.PotentialGoodReduction
 public import TauCeti.AlgebraicGeometry.EllipticCurve.SingularPointCount
+import Mathlib.Tactic.ComputeDegree
+import TauCeti.AlgebraicGeometry.EllipticCurve.IntegralModel
+import TauCeti.AlgebraicGeometry.EllipticCurve.NodePolynomial
 import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 
 /-!
@@ -30,8 +33,15 @@ local polynomial is `1 − a T + q T²` at good reduction and `1 − a T` otherw
   `WeierstrassCurve.HasMultiplicativeReduction.reduction_c₆_ne_zero` and
   `WeierstrassCurve.HasAdditiveReduction.reduction_c₄_eq_zero`: the reduction types read on the
   invariants of the reduced model.
+* `WeierstrassCurve.HasMultiplicativeReduction.c₄_ne_zero` and
+  `WeierstrassCurve.HasMultiplicativeReduction.c₆_ne_zero`: hence `c₄` and `c₆` of a curve with
+  multiplicative reduction are nonzero, and so `j ∉ {0, 1728}`
+  (`WeierstrassCurve.HasMultiplicativeReduction.j_ne_zero`,
+  `WeierstrassCurve.HasMultiplicativeReduction.j_ne_1728`).
 * `WeierstrassCurve.HasMultiplicativeReduction.splits_nodePolynomial_reduction_iff`: a
   multiplicative reduction is split exactly when the reduced model's node polynomial splits.
+* `WeierstrassCurve.false_of_isRoot_nodeQuadratic`: at nonsplit multiplicative reduction the monic
+  node quadratic has no root in `K`.
 * `WeierstrassCurve.HasSplitMultiplicativeReduction.frobeniusTrace_reduction_eq_one`,
   `WeierstrassCurve.HasMultiplicativeReduction.frobeniusTrace_reduction_eq_neg_one` and
   `WeierstrassCurve.HasAdditiveReduction.frobeniusTrace_reduction_eq_zero`: the trace of the
@@ -88,6 +98,32 @@ theorem HasMultiplicativeReduction.reduction_c₆_ne_zero (h : W.HasMultiplicati
   exact h.reduction_c₄_ne_zero R (pow_eq_zero_iff (n := 3) (by norm_num) |>.mp
     (by linear_combination -hrel))
 
+/-- **A multiplicative reduction has `c₄ ≠ 0`** on the curve itself, since `c₄` reduces to the
+nonzero `c₄` of the reduced model. -/
+theorem HasMultiplicativeReduction.c₄_ne_zero (h : W.HasMultiplicativeReduction R) : W.c₄ ≠ 0 := by
+  rw [← integralModel_c₄_eq R W, map_ne_zero_iff _ (IsFractionRing.injective R K)]
+  intro h0
+  exact h.reduction_c₄_ne_zero R (by rw [reduction, map_c₄, h0, map_zero])
+
+/-- **A multiplicative reduction has `c₆ ≠ 0`** on the curve itself, since `c₆` reduces to the
+nonzero `c₆` of the reduced model. -/
+theorem HasMultiplicativeReduction.c₆_ne_zero (h : W.HasMultiplicativeReduction R) : W.c₆ ≠ 0 := by
+  rw [← integralModel_c₆_eq R W, map_ne_zero_iff _ (IsFractionRing.injective R K)]
+  intro h0
+  exact h.reduction_c₆_ne_zero R (by rw [reduction, map_c₆, h0, map_zero])
+
+/-- **A multiplicative reduction has `j ≠ 0`**, since `c₄ ≠ 0`. -/
+theorem HasMultiplicativeReduction.j_ne_zero [W.IsElliptic] (h : W.HasMultiplicativeReduction R) :
+    W.j ≠ 0 := by
+  rw [Ne, j_eq_zero_iff]
+  exact h.c₄_ne_zero R
+
+/-- **A multiplicative reduction has `j ≠ 1728`**, since `c₆ ≠ 0`. -/
+theorem HasMultiplicativeReduction.j_ne_1728 [W.IsElliptic]
+    (h : W.HasMultiplicativeReduction R) : W.j ≠ 1728 := by
+  rw [Ne, j_eq_1728_iff]
+  exact h.c₆_ne_zero R
+
 /-- **An additive reduction has `c₄ = 0`**: its singular point is a cusp. -/
 theorem HasAdditiveReduction.reduction_c₄_eq_zero (h : W.HasAdditiveReduction R) :
     (W.reduction R).c₄ = 0 := by
@@ -102,6 +138,31 @@ theorem HasMultiplicativeReduction.splits_nodePolynomial_reduction_iff
   rw [hasSplitMultiplicativeReduction_iff, reduction, map_nodePolynomial, nodePolynomial_def,
     IsLocalRing.ResidueField.algebraMap_eq]
   exact ⟨fun hs ↦ ⟨h, hs⟩, fun ⟨_, hs⟩ ↦ hs⟩
+
+/-- The node quadratic `T² + a₁ T + n` of a curve with multiplicative but nonsplit reduction has no
+root `x` in `K`: such a root is integral over `R`, hence in `R`, and would split the reduced node
+polynomial. Here `n₀ : R` is the integral model of the constant term `n`. -/
+theorem false_of_isRoot_nodeQuadratic [W.HasMultiplicativeReduction R]
+    (h : ¬ W.HasSplitMultiplicativeReduction R) {n₀ : R}
+    (hn₀ : (W.integralModel R).c₄ * n₀ = (W.integralModel R).nodePolynomial.coeff 0)
+    (hn₀K : algebraMap R K n₀ = W.nodePolynomial.coeff 0 / W.c₄) {x : K}
+    (hx' : x ^ 2 + W.a₁ * x + W.nodePolynomial.coeff 0 / W.c₄ = 0) : False := by
+  set I := W.integralModel R
+  have hxint : _root_.IsIntegral R x := by
+    refine ⟨X ^ 2 + C I.a₁ * X + C n₀, by monicity!, ?_⟩
+    simp [eval₂_add, ← hx', hn₀K, I, integralModel_a₁_eq]
+  obtain ⟨x₀, rfl⟩ := IsIntegrallyClosed.isIntegral_iff.mp hxint
+  have hx₀ : x₀ ^ 2 + I.a₁ * x₀ + n₀ = 0 := IsFractionRing.injective R K (by
+    rw [map_zero, ← hx']; simp [I, integralModel_a₁_eq, hn₀K])
+  -- A root of the reduced monic quadratic splits it, hence the reduced node polynomial.
+  refine h ((HasMultiplicativeReduction.splits_nodePolynomial_reduction_iff R
+    inferInstance).mp ?_)
+  rw [reduction, map_nodePolynomial, nodePolynomial_eq_C_mul I hn₀, Polynomial.map_mul,
+    Polynomial.map_C]
+  refine Splits.C_mul ?_ _
+  have hs := (splits_quadratic_iff_exists_root (one_ne_zero (α := IsLocalRing.ResidueField R))).2
+    ⟨IsLocalRing.residue R x₀, by simpa using congrArg (IsLocalRing.residue R) hx₀⟩
+  simpa using hs
 
 variable [Finite (IsLocalRing.ResidueField R)]
 
@@ -157,13 +218,15 @@ theorem localPolynomial_eq_of_not_hasGoodReduction (W : WeierstrassCurve K)
       C_0, zero_mul, sub_zero]
 
 omit [Finite (IsLocalRing.ResidueField R)] in
-/-- **The local factor at potentially good bad reduction is trivial**: if an elliptic curve has
-potential good reduction while its minimal equation has bad reduction, then its local polynomial
-(`WeierstrassCurve.localPolynomial`) is `1`, multiplicative reduction never being potentially
-good. Unlike `localPolynomial_eq_of_not_hasGoodReduction`, this needs no finite residue field. -/
-theorem localPolynomial_eq_one_of_hasPotentialGoodReduction_of_not_hasGoodReduction [W.IsElliptic]
+/-- **The local factor at potentially good bad reduction is trivial**: if a curve has potential
+good reduction (so is elliptic) while its minimal equation has bad reduction, then its local
+polynomial (`WeierstrassCurve.localPolynomial`) is `1`, multiplicative reduction never being
+potentially good. Unlike `localPolynomial_eq_of_not_hasGoodReduction`, this needs no finite
+residue field. -/
+theorem localPolynomial_eq_one_of_hasPotentialGoodReduction_of_not_hasGoodReduction
     (h : W.HasPotentialGoodReduction R) (hb : ¬ (W.minimal R).HasGoodReduction R) :
     W.localPolynomial R = 1 := by
+  have := h.isElliptic
   obtain ⟨C, hC⟩ := W.exists_smul_eq_minimal R
   -- multiplicative reduction is never potentially good
   have hm : ¬ (W.minimal R).HasMultiplicativeReduction R := fun hm ↦

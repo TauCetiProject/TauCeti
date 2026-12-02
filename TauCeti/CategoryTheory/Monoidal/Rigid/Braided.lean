@@ -35,6 +35,10 @@ braiding is its own mate with respect to tensor product pairings
 braidings are identities. This is the identity that computes the Drinfeld isomorphism
 `X ≅ Xᘁᘁ` of a tensor product.
 
+Contracting the first factor of `(β_ X X).hom` between the braided coevaluation
+`η_ X X' ≫ (β_ X X').hom` and the evaluation `ε_ X X'` of an exact pairing `(X, X')` yields the
+identity on `𝟙_ C ⊗ X` (`TauCeti.coevaluation_braiding_comp_braiding_comp_evaluation`).
+
 ## References
 
 * [P. Etingof, S. Gelaki, D. Nikshych, V. Ostrik, *Tensor categories*][egno15], §8.9
@@ -63,6 +67,17 @@ theorem exactPairing_swap_coevaluation (X Y : C) [ExactPairing X Y] :
     @ExactPairing.coevaluation C _ _ Y X (exactPairing_swap X Y) =
       η_ X Y ≫ (β_ Y X).inv :=
   (rfl)
+
+/-- Contracting the first factor of `(β_ X X).hom` between the braided coevaluation
+`η_ X X' ≫ (β_ X X').hom` and the evaluation `ε_ X X'` of an exact pairing `(X, X')` yields the
+identity on `𝟙_ C ⊗ X`. -/
+@[reassoc]
+theorem coevaluation_braiding_comp_braiding_comp_evaluation (X X' : C) [ExactPairing X X'] :
+    (η_ X X' ≫ (β_ X X').hom) ▷ X ≫ (α_ X' X X).hom ≫
+      X' ◁ (β_ X X).hom ≫ (α_ X' X X).inv ≫ ε_ X X' ▷ X = 𝟙 (𝟙_ C ⊗ X) := by
+  rw [whiskerLeft_braiding_comp_whiskerRight, braiding_tensorUnit_right, Iso.hom_inv_id_assoc,
+    ← comp_whiskerRight_assoc, Category.assoc, Iso.hom_inv_id, Category.comp_id,
+    ExactPairing.evaluation_coevaluation_assoc, Iso.inv_hom_id_assoc, Iso.hom_inv_id]
 
 end TauCeti
 
@@ -103,11 +118,11 @@ theorem whiskerLeft_braiding_comp_tensor_evaluation (X X' Y Y' : C) [ExactPairin
       monoidal
     _ = 𝟙 _ ⊗≫ Y' ◁ (β_ Y X').inv ▷ X ⊗≫ ((Y' ⊗ Y) ◁ ε_ X X' ≫ ε_ Y Y' ▷ 𝟙_ C) ⊗≫
           𝟙 (𝟙_ C) := by
-      rw [whiskerLeft_braiding_comp_whiskerRight]; monoidal
+      rw [whiskerLeft_braiding_comp_whiskerRight, braiding_tensorUnit_right]; monoidal
     _ = 𝟙 _ ⊗≫ (Y' ◁ (β_ Y X').inv ≫ (α_ Y' Y X').inv ≫ ε_ Y Y' ▷ X') ▷ X ⊗≫ ε_ X X' := by
       rw [whisker_exchange]; monoidal
     _ = 𝟙 _ ⊗≫ ((β_ Y' X').hom ▷ Y ≫ (α_ X' Y' Y).hom ≫ X' ◁ ε_ Y Y') ▷ X ⊗≫ ε_ X X' := by
-      rw [braiding_whiskerRight_comp_whiskerLeft]; monoidal
+      rw [braiding_whiskerRight_comp_whiskerLeft, braiding_tensorUnit_left]; monoidal
     _ = _ := by monoidal
 
 /-- The double braiding is its own mate with respect to tensor product pairings: precomposing
@@ -151,7 +166,7 @@ theorem braiding_comp_tensor_evaluation (X X' Y Y' : C) [ExactPairing X X']
         _ = _ := by rw [← whisker_exchange]; monoidal
     _ = 𝟙 _ ⊗≫ X ◁ ((β_ Y Y').hom ▷ X' ⊗≫ Y' ◁ (β_ Y X').hom ⊗≫ (β_ X' Y').inv ▷ Y) ⊗≫
           (((β_ X X').hom ≫ ε_ X X') ▷ (Y' ⊗ Y) ≫ 𝟙_ C ◁ ε_ Y Y') ⊗≫ 𝟙 (𝟙_ C) := by
-      rw [braiding_whiskerRight_comp_whiskerLeft]; monoidal
+      rw [braiding_whiskerRight_comp_whiskerLeft, braiding_tensorUnit_left]; monoidal
     _ = 𝟙 _ ⊗≫ X ◁ ((β_ Y (Y' ⊗ X')).hom ≫ (β_ X' Y').inv ▷ Y) ⊗≫
           ((X ⊗ X') ◁ ε_ Y Y' ≫ ((β_ X X').hom ≫ ε_ X X') ▷ 𝟙_ C) ⊗≫ 𝟙 (𝟙_ C) := by
       rw [← whisker_exchange, braiding_tensor_right_hom Y Y' X']; monoidal
@@ -159,7 +174,7 @@ theorem braiding_comp_tensor_evaluation (X X' Y Y' : C) [ExactPairing X X']
           ((β_ Y X').hom ▷ Y' ≫ (α_ X' Y Y').hom ≫ X' ◁ ((β_ Y Y').hom ≫ ε_ Y Y'))) ⊗≫
             ((β_ X X').hom ≫ ε_ X X') := by
       rw [← braiding_naturality_right, braiding_tensor_right_hom Y X' Y']; monoidal
-    _ = _ := by rw [braiding_whiskerRight_comp_whiskerLeft]; monoidal
+    _ = _ := by rw [braiding_whiskerRight_comp_whiskerLeft, braiding_tensorUnit_left]; monoidal
 
 /-- After the double braiding `β_{X,Y} ≫ β_{Y,X}` of `X ⊗ Y`, the braided evaluation of the tensor
 product pairing `(X ⊗ Y, Y' ⊗ X')` nests the braided evaluation of `(Y, Y')` inside that of

@@ -6,7 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
+public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Valuation
+public import Mathlib.RingTheory.Unramified.Locus
+import Mathlib.NumberTheory.NumberField.Cyclotomic.Ideal
+import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.RingTheory.DedekindDomain.Different.Derivative
+import TauCeti.RingTheory.RootsOfUnity.CyclotomicUnits
 
 /-!
 # The ramified primes of a cyclotomic extension of a number field
@@ -22,14 +27,21 @@ Neither statement constrains `m` against `K`. In that they differ from the degre
 `[M : K] = φ m` of `TauCeti.NumberTheory.NumberField.Cyclotomic.Finrank`, which needs `m` coprime
 to `discr K` and fails outright when `K` already contains a primitive `m`-th root of unity.
 
+Over `ℚ` the ramification at the level is explicit: in `ℚ(ζ_{p k})` with `p ∤ k` the prime `p`
+has ramification index `p - 1`, so `ζ_p - 1` is a uniformizer at every prime above `p`.
+
 ## Main results
 
 * `IsCyclotomicExtension.natCast_mem_differentIdeal`: the level `m` lies in the different ideal
   of `𝓞 M` over `𝓞 K`.
 * `IsCyclotomicExtension.isUnramifiedAt_of_natCast_notMem`: primes above an ideal not
   containing the level are unramified.
+* `Ideal.isUnramifiedAt_int_of_isCyclotomicExtension`: a prime away from the cyclotomic level
+  is unramified over `ℤ` if its contraction to the base number field is.
 * `IsCyclotomicExtension.prime_dvd_natAbs_discr_or_dvd_of_dvd_natAbs_discr`: a prime dividing
   `discr M` divides `discr K` or divides `m` — the extension ramifies only below or at the level.
+* `IsCyclotomicExtension.Rat.intValuation_sub_one_eq_exp_neg_one`: in `ℚ(ζ_{p k})` with `p ∤ k`,
+  a primitive `p`-th root of unity `ζ` has `v(ζ - 1) = 1` at every prime above `p`.
 
 ## Implementation notes
 
@@ -37,8 +49,12 @@ to `discr K` and fails outright when `K` already contains a primitive `m`-th roo
 `Ideal.span {(m : 𝓞 M)}`; `Ideal.span_singleton_le_iff_mem` gives the divisibility form where
 that is the one wanted.
 
-These results ask `M` to be a number field alongside `K`. That is no restriction, since a
-cyclotomic extension of a number field is one: `IsCyclotomicExtension.numberField {m} K M`.
+`natCast_mem_differentIdeal` and `prime_dvd_natAbs_discr_or_dvd_of_dvd_natAbs_discr` ask `M` to be
+a number field alongside `K`, because their statements mention `differentIdeal (𝓞 K) (𝓞 M)`
+(which needs `IsDedekindDomain (𝓞 M)`) and `NumberField.discr M`. That is no restriction, since a
+cyclotomic extension of a number field is one: `IsCyclotomicExtension.numberField {m} K M`, which
+`isUnramifiedAt_of_natCast_notMem`, whose statement needs neither, uses to supply the instance
+itself.
 
 -/
 
@@ -69,9 +85,10 @@ open NumberField in
 /-- In a cyclotomic extension of level `m`, every prime above an ideal not containing `m`
 is unramified. -/
 theorem isUnramifiedAt_of_natCast_notMem {K : Type*} [Field K] [NumberField K]
-    (F : Type*) [Field F] [NumberField F] [Algebra K F] (m : ℕ)
+    (F : Type*) [Field F] [Algebra K F] (m : ℕ)
     [IsCyclotomicExtension {m} K F] {p : Ideal (𝓞 K)} (hm : (m : 𝓞 K) ∉ p)
     (Q : Ideal (𝓞 F)) [Q.IsPrime] [Q.LiesOver p] : Algebra.IsUnramifiedAt (𝓞 K) Q := by
+  have : NumberField F := IsCyclotomicExtension.numberField {m} K F
   by_contra hQ
   refine hm ((Ideal.mem_of_liesOver Q p _).mpr ?_)
   simpa using Ideal.le_of_dvd (dvd_differentIdeal_iff.mpr hQ)
@@ -96,3 +113,45 @@ theorem prime_dvd_natAbs_discr_or_dvd_of_dvd_natAbs_discr (K M : Type*) [Field K
   · exact Or.inl (hp.dvd_of_dvd_pow h)
 
 end IsCyclotomicExtension
+
+namespace Ideal
+
+open NumberField
+
+/-- In a cyclotomic extension of level `m`, a prime not containing `m` is unramified over `ℤ`
+if its contraction to the base number field is unramified over `ℤ`. -/
+theorem isUnramifiedAt_int_of_isCyclotomicExtension {K E : Type*} [Field K] [NumberField K]
+    [Field E] [Algebra K E] {m : ℕ} [IsCyclotomicExtension {m} K E]
+    (Q : Ideal (𝓞 E)) [Q.IsPrime] [Algebra.IsUnramifiedAt ℤ (Q.under (𝓞 K))]
+    (hm : (m : 𝓞 E) ∉ Q) : Algebra.IsUnramifiedAt ℤ Q := by
+  have hmK : (m : 𝓞 K) ∉ Q.under (𝓞 K) := by
+    simpa only [mem_under, map_natCast] using hm
+  have := IsCyclotomicExtension.isUnramifiedAt_of_natCast_notMem E m hmK Q
+  exact Algebra.IsUnramifiedAt.comp (Q.under (𝓞 K)) Q
+
+end Ideal
+
+namespace IsCyclotomicExtension.Rat
+
+open IsDedekindDomain Ideal NumberField
+
+/-- **`ζ - 1` is a uniformizer above `p`.** Let `L` be the `p k`-th cyclotomic field with `p`
+prime and `p ∤ k`. At every prime `w` of `L` above `p`, a primitive `p`-th root of unity `ζ`
+satisfies `v_w(ζ - 1) = 1`, because `p` has ramification index `p - 1` in `L`. -/
+theorem intValuation_sub_one_eq_exp_neg_one {L : Type*} [Field L] [NumberField L] {p k : ℕ}
+    [Fact p.Prime] [IsCyclotomicExtension {p * k} ℚ L] (hpk : ¬ p ∣ k)
+    (w : HeightOneSpectrum (𝓞 L)) [w.asIdeal.LiesOver (span {(p : ℤ)})] {ζ : 𝓞 L}
+    (hζ : IsPrimitiveRoot ζ p) : w.intValuation (ζ - 1) = WithZero.exp (-1) := by
+  have hp := (Fact.out : p.Prime)
+  have he : w.asIdeal.ramificationIdx ℤ = p - 1 := by
+    have := ramificationIdx_eq (p * k) L w.asIdeal (k := 0) (by rw [zero_add, pow_one]) hpk
+    rwa [pow_zero, one_mul] at this
+  -- `v(p) = exp(-(p - 1))` and `v(p) = v(ζ - 1) ^ (p - 1)`.
+  have h := w.intValuation_natCast_eq_exp_neg_ramificationIdx (p := p)
+  rw [he, hζ.valuation_natCast_eq_valuation_sub_one_pow w.intValuation
+    w.intValuation_le_one] at h
+  refine (pow_left_inj₀ zero_le zero_le (Nat.sub_ne_zero_of_lt hp.one_lt)).1 (h.trans ?_)
+  rw [← WithZero.exp_nsmul, smul_neg, nsmul_one]
+
+end IsCyclotomicExtension.Rat
+

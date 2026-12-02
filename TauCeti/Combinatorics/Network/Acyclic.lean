@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Pi
 public import TauCeti.Combinatorics.Network.Decomposition
+public import TauCeti.Combinatorics.Network.SetFlow
 
 /-!
 # Acyclic assignments and acyclic flows
@@ -33,6 +34,8 @@ arrows of positive value contain the cycle `a → b → a`.
   additive subgroup containing the values of the original assignment.
 * `TauCeti.Flow.exists_isAcyclic_mem` and `TauCeti.Flow.exists_isAcyclic`: below every ordinary
   flow lies an acyclic flow of the same value.
+* `TauCeti.SetFlow.exists_isAcyclic`: below every set-to-set flow lies an acyclic flow of the same
+  value.
 * `TauCeti.PathCycleDecomposition.cycles_eq_nil_of_isAcyclic`: a path–cycle decomposition of an
   acyclic assignment has no cycles.
 * `TauCeti.Flow.toFun_le_val_of_isAcyclic`: an acyclic ordinary flow carries at most its value
@@ -148,7 +151,8 @@ theorem exists_isAcyclic_le (H : AddSubgroup K) {f : Assignment Q K} (hf : 0 ≤
     ih _ hcard _ hf'₀ hf'H rfl
   refine ⟨g, hg, hg₀, hgf.trans <| sub_le_self _ <|
     walkAssignment_nonneg c hq.le, fun v ↦ ?_, hgH⟩
-  rw [hexc, excessAt_sub, (isCirculation_iff _).1 (isCirculation_walkAssignment _ _), sub_zero]
+  rw [hexc, excessAt_sub_apply,
+    (isCirculation_iff _).1 (isCirculation_walkAssignment _ _), sub_zero]
 
 variable {cap : Assignment Q K} {s t : V}
 
@@ -174,6 +178,25 @@ theorem Flow.exists_isAcyclic (f : Flow cap s t) :
   let ⟨g, hg, hval, hle, _⟩ := f.exists_isAcyclic_mem ⊤ fun _ _ _ ↦ AddSubgroup.mem_top _
   ⟨g, hg, hval, hle⟩
 
+variable {A B : Finset V}
+
+/-- **Acyclic set-to-set flows.** Every `A`–`B` flow `f` has an acyclic `A`–`B` flow of the
+same value that is arrowwise at most `f`. -/
+theorem SetFlow.exists_isAcyclic (f : SetFlow cap A B) :
+    ∃ g : SetFlow cap A B, g.toFun.IsAcyclic ∧ g.val = f.val ∧ g.toFun ≤ f.toFun := by
+  obtain ⟨g, hg, hg₀, hgf, hexc, -⟩ :=
+    exists_isAcyclic_le (Q := Q) (⊤ : AddSubgroup K) (fun _ _ e ↦ f.nonneg e)
+      fun _ _ _ ↦ AddSubgroup.mem_top _
+  let g' : SetFlow cap A B :=
+    { toFun := g
+      mem_Icc := ⟨hg₀, hgf.trans f.mem_Icc.2⟩
+      conserve v hvA hvB := (hexc v).trans (f.conserve v hvA hvB)
+      excessAt_nonpos v hv := (hexc v).symm ▸ f.excessAt_nonpos v hv
+      excessAt_nonneg v hv := (hexc v).symm ▸ f.excessAt_nonneg v hv }
+  refine ⟨g', hg, ?_, hgf⟩
+  simp only [SetFlow.val_def, g']
+  exact sum_congr rfl fun v _ ↦ hexc v
+
 end CycleCancelling
 
 /-! ### Decompositions of acyclic assignments -/
@@ -192,8 +215,10 @@ theorem PathCycleDecomposition.cycles_eq_nil_of_isAcyclic (D : PathCycleDecompos
 /-- The paths of a path–cycle decomposition of an acyclic assignment add up to the assignment. -/
 theorem PathCycleDecomposition.pathAssignment_eq_of_isAcyclic (D : PathCycleDecomposition f)
     (hf : f.IsAcyclic) : D.pathAssignment = f := by
-  conv_rhs => rw [← D.pathAssignment_add_cycleAssignment]
-  simp [D.cycleAssignment_def, D.cycles_eq_nil_of_isAcyclic hf]
+  calc
+    D.pathAssignment = D.pathAssignment + D.cycleAssignment := by
+      rw [D.cycleAssignment_eq_zero_of_cycles_eq_nil (D.cycles_eq_nil_of_isAcyclic hf), add_zero]
+    _ = f := D.pathAssignment_add_cycleAssignment
 
 end Decomposition
 

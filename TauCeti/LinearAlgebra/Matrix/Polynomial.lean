@@ -10,12 +10,14 @@ public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Polynomial.Degree.Defs
 public import Mathlib.Algebra.Polynomial.Reverse
 public import Mathlib.Algebra.Polynomial.Laurent
+import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.Tactic.ComputeDegree
 import TauCeti.Algebra.Polynomial.BigOperators
 import TauCeti.Algebra.Polynomial.Reverse
+import TauCeti.LinearAlgebra.End.Aeval
 
 /-!
-# The top coefficient and the reflection of a determinant of polynomials
+# Coefficients and determinants of polynomial matrices
 
 Let `A` be a square matrix with polynomial entries whose `j`-th column has degree at most `e j`.
 Every term of the Leibniz expansion of `det A` then has degree at most `∑ j, e j`, so `det A` does
@@ -29,9 +31,18 @@ reciprocal variable `X ^ (∑ j, e j) * det A (1 / X)`, gives the determinant of
 when all entries have degree at most one, `det (X • Bᵀ + B)` is its own reflection at the
 dimension, being the determinant of the transpose (`Matrix.reflect_det_X_smul_transpose_add`).
 
+Taking entrywise coefficients commutes with multiplication by constant matrices on either side.
+In particular, linear coefficients of matrix-valued curves commute with constant conjugation.
+Right multiplication by a pencil `A + X B` sends coefficient `d + 1` to the combination of
+coefficients `d + 1` and `d` against `A` and `B` (`Matrix.map_coeff_mul_map_C_add_X_smul`).
+
 Evaluating a polynomial in a matrix commutes with applying a ring homomorphism to the coefficients
-and to the entries (`Matrix.aeval_map`). Natural matrix identities valid at unit parameters
-extend to all parameters by polynomial specialization (`Matrix.identity_of_units`).
+and to the entries (`Matrix.aeval_map`), and with conjugate transposition
+(`Matrix.conjTranspose_aeval`), and a rectangular matrix intertwining two square matrices
+intertwines every polynomial in them (`Matrix.aeval_mul_eq_mul_aeval`). A polynomial in a diagonal
+matrix is the diagonal matrix of its values (`Matrix.aeval_diagonal`). Natural matrix identities
+valid at unit parameters extend to all parameters by polynomial specialization
+(`Matrix.identity_of_units`).
 -/
 
 public section
@@ -74,6 +85,75 @@ theorem aeval_map {R S : Type*} [CommSemiring R] [CommSemiring S] (A : Matrix n 
     (ψ := φ.mapMatrix) (RingHom.ext fun r ↦ ?_) f A).symm
   ext i j
   by_cases h : i = j <;> simp [algebraMap_matrix_apply, h]
+
+/-- **Polynomials preserve intertwiners.** If a rectangular matrix `V` intertwines the square
+matrices `A` and `B`, that is `A * V = V * B`, then it intertwines every polynomial in them. -/
+theorem aeval_mul_eq_mul_aeval {m : Type*} [Fintype m] [DecidableEq m] [CommSemiring R]
+    {A : Matrix n n R} {B : Matrix m m R} {V : Matrix n m R} (h : A * V = V * B) (q : R[X]) :
+    aeval A q * V = V * aeval B q := by
+  have hA (C : Matrix n n R) : toLin' C = toLinAlgEquiv' C :=
+    LinearMap.ext fun v ↦ by rw [toLin'_apply, toLinAlgEquiv'_apply]
+  have hB (C : Matrix m m R) : toLin' C = toLinAlgEquiv' C :=
+    LinearMap.ext fun v ↦ by rw [toLin'_apply, toLinAlgEquiv'_apply]
+  have hAV := congr(toLin' $h)
+  rw [toLin'_mul, toLin'_mul, hA, hB] at hAV
+  apply toLin'.injective
+  rw [toLin'_mul, toLin'_mul, hA, hB, ← aeval_algHom_apply, ← aeval_algHom_apply]
+  exact Module.End.aeval_comp_of_comp_eq hAV q
+
+/-- The conjugate transpose of a polynomial `p` evaluated at a square matrix `A` is the polynomial
+with conjugated coefficients evaluated at the conjugate transpose of `A`. -/
+@[simp]
+theorem conjTranspose_aeval [CommSemiring R] [StarRing R] (A : Matrix n n R) (p : R[X]) :
+    (aeval A p)ᴴ = aeval Aᴴ (p.map (starRingEnd R)) := by
+  induction p using Polynomial.induction_on' with
+  | add p q hp hq => rw [map_add, conjTranspose_add, hp, hq, Polynomial.map_add, map_add]
+  | monomial k a =>
+    simp only [aeval_monomial, Polynomial.map_monomial, Algebra.algebraMap_eq_smul_one,
+      Matrix.smul_mul, Matrix.one_mul, conjTranspose_smul, conjTranspose_pow, starRingEnd_apply]
+
+/-- A polynomial evaluated at a diagonal matrix is the diagonal matrix of its values at the
+diagonal entries. -/
+@[simp]
+theorem aeval_diagonal [CommSemiring R] (d : n → R) (q : R[X]) :
+    aeval (diagonal d) q = diagonal fun i ↦ q.eval (d i) := by
+  rw [← diagonalAlgHom_apply R, aeval_algHom_apply, aeval_pi_apply, diagonalAlgHom_apply]
+  simp only [coe_aeval_eq_eval]
+
+omit [DecidableEq n] in
+/-- Taking an entrywise polynomial coefficient commutes with multiplication on the left by a
+constant matrix. -/
+@[simp]
+theorem map_coeff_map_C_mul [Semiring R] {m p : Type*}
+    (A : Matrix m n R) (P : Matrix n p R[X])
+    (d : ℕ) :
+    (A.map C * P).map (fun p ↦ p.coeff d) = A * P.map (fun p ↦ p.coeff d) := by
+  ext i j
+  simp [Matrix.mul_apply, coeff_C_mul]
+
+omit [DecidableEq n] in
+/-- Taking an entrywise polynomial coefficient commutes with multiplication on the right by a
+constant matrix. -/
+@[simp]
+theorem map_coeff_mul_map_C [Semiring R] {m p : Type*}
+    (P : Matrix m n R[X]) (A : Matrix n p R)
+    (d : ℕ) :
+    (P * A.map C).map (fun p ↦ p.coeff d) = P.map (fun p ↦ p.coeff d) * A := by
+  ext i j
+  simp [Matrix.mul_apply, coeff_mul_C]
+
+omit [DecidableEq n] in
+/-- Taking coefficient `d + 1` after right multiplication by the pencil `A + X B`
+combines coefficient `d + 1` of the input with `A` and coefficient `d` with `B`. -/
+@[simp]
+theorem map_coeff_mul_map_C_add_X_smul [Semiring R] {m p : Type*}
+    (P : Matrix m n R[X]) (A B : Matrix n p R) (d : ℕ) :
+    (P * (A.map C + (X : R[X]) • B.map C)).map (fun p ↦ p.coeff (d + 1)) =
+      P.map (fun p ↦ p.coeff (d + 1)) * A + P.map (fun p ↦ p.coeff d) * B := by
+  rw [Matrix.mul_add]
+  ext i j
+  simp only [Matrix.map_apply, Matrix.add_apply, Matrix.mul_apply, Matrix.smul_apply, smul_eq_mul,
+    coeff_add, finsetSum_coeff, ← mul_assoc, coeff_mul_C, coeff_mul_X]
 
 variable [CommRing R]
 

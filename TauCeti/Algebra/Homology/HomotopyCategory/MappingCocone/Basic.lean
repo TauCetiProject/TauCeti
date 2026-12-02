@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.HomologySequenceLemmas
+public import Mathlib.Algebra.Homology.Embedding.CochainComplex
 public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import Mathlib.Algebra.Homology.HomotopyCategory.MappingCocone
 public import Mathlib.CategoryTheory.Abelian.Refinements
 public import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone
 public import TauCeti.CategoryTheory.Shift.CommShift
+import Mathlib.Algebra.Homology.HomotopyCategory.Plus
 
 /-!
 # Projections of the mapping cocone and short exact sequences
@@ -18,8 +20,9 @@ public import TauCeti.CategoryTheory.Shift.CommShift
 The mapping cocone `mappingCocone φ` of a morphism `φ : K ⟶ L` of cochain complexes is
 `(mappingCone φ)⟦-1⟧`, and its projections `mappingCocone.fst φ : mappingCocone φ ⟶ K` and
 `mappingCocone.snd φ` are built from those of the mapping cone. This file records the components
-of these projections, the differential of the second projection, and their naturality
-with respect to the shifted mapping cone map induced by a commutative square.
+of these projections, the differential of the second projection and of the two inclusions, and
+the naturality of the projections with respect to the shifted mapping cone map induced by a
+commutative square.
 
 For a short exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` of cochain complexes in an abelian category,
 the first map lifts to the mapping cocone of the second, and this lift `X₁ ⟶ mappingCocone S.g`
@@ -33,6 +36,13 @@ compares the mapping cone of the first map with the third term.
 * `CochainComplex.mappingCocone.shiftFunctor_map_mappingCone_map_comp_fst` and
   `CochainComplex.mappingCocone.shiftFunctor_map_mappingCone_map_f_snd_v`: the projections of
   the mapping cocone are natural in commutative squares.
+* `CochainComplex.mappingCocone.inl_v_d`, `CochainComplex.mappingCocone.inr_v_d`: the
+  differential of the mapping cocone on the two inclusions; in particular `inr φ` sends cocycles
+  to cocycles (`CochainComplex.mappingCocone.comp_inr_v_d_eq_zero`).
+* `CochainComplex.mappingCocone.triangle_mor₃_f_shiftFunctorObjXIso_hom`: the connecting morphism
+  of `CochainComplex.mappingCocone.triangle` is, in components, `CochainComplex.mappingCocone.inr`.
+* `CochainComplex.mappingCocone.isStrictlyGE`: the mapping cocone of a morphism of complexes
+  strictly concentrated in degrees at least `n` is strictly concentrated in degrees at least `n`.
 * `CochainComplex.mappingCocone.quasiIso_lift_of_shortExact`: for a short exact sequence `S` of
   cochain complexes, the lift `S.X₁ ⟶ mappingCocone S.g` of `S.f` is a quasi-isomorphism.
 
@@ -46,6 +56,12 @@ shifts, so does this functor: the shift of mapping cones is composed with the co
 signs cancel on the first component, so that the first projections
 `mappingCocone (τ.app X) ⟶ F.obj X` form a natural transformation compatible with the shifts
 (`NatTrans.mappingCoconeFunctorFst`).
+
+When `τ` is induced by a natural transformation `α : F ⟶ G` of additive functors, the mapping
+cocone functor sends the mapping cone triangle of a morphism `φ` to the mapping cone triangle of its
+image (`NatTrans.mappingCoconeFunctorMapTriangleIso`). This combines the corresponding statement
+for the mapping cone functor with the comparison `TauCeti.shiftFunctorMapTriangleIso` for `⟦-1⟧`
+and Mathlib's `mappingCone.shiftTriangleIso`.
 -/
 
 public section
@@ -63,7 +79,7 @@ variable {C : Type*} [Category* C] [Preadditive C] [HasBinaryBiproducts C]
 /-- The components of the first projection of the mapping cocone are those of the first
 projection of the mapping cone. -/
 lemma fst_f {K L : CochainComplex C ℤ} (φ : K ⟶ L) (p : ℤ) :
-    (fst φ).f p = (mappingCone.fst φ).1.v (p + -1) p (by lia) := by
+    (fst φ).f p = (mappingCone.fst φ).val.v (p + -1) p (by lia) := by
   simp [fst, Cochain.leftShift_v (n := 1) _ _ _ _ _ p _ (p + -1) (by lia)]
   rfl
 
@@ -79,8 +95,8 @@ lemma shiftFunctor_map_mappingCone_map_comp_fst {K₁ L₁ K₂ L₂ : CochainCo
     (fst φ₁).f n ≫ a.f n
   rw [fst_f, fst_f, shiftFunctor_map_f']
   change (mappingCone.map φ₁ φ₂ a b comm).f (n + -1) ≫
-      (mappingCone.fst φ₂).1.v (n + -1) n (by lia) =
-    (mappingCone.fst φ₁).1.v (n + -1) n (by lia) ≫ a.f n
+      (mappingCone.fst φ₂).val.v (n + -1) n (by lia) =
+    (mappingCone.fst φ₁).val.v (n + -1) n (by lia) ≫ a.f n
   apply mappingCone.ext_from φ₁ n (n + -1) (by lia) <;> simp [mappingCone.map]
 
 /-- The components of the second projection of the mapping cocone are those of the second
@@ -137,6 +153,62 @@ lemma ext_to {K L : CochainComplex C ℤ} (φ : K ⟶ L) (p q : ℤ) (hpq : p + 
   rw [← Category.comp_id f, ← Category.comp_id g, ← id_X φ p q hpq, Preadditive.comp_add,
     Preadditive.comp_add, reassoc_of% h₁, reassoc_of% h₂]
 
+/-- The differential of the mapping cocone on the inclusion of `K`:
+`d (inl a) = inl (d a) - inr (φ a)`. -/
+@[reassoc]
+lemma inl_v_d {K L : CochainComplex C ℤ} (φ : K ⟶ L) (p q : ℤ) (hpq : p + 1 = q) :
+    (inl φ).v p p (add_zero p) ≫ (mappingCocone φ).d p q =
+      K.d p q ≫ (inl φ).v q q (add_zero q) - φ.f p ≫ (inr φ).val.v p q hpq := by
+  obtain rfl : q = p + 1 := hpq.symm
+  apply ext_to φ (p + 1) p (by lia)
+  · rw [Category.assoc, ← (fst φ).comm, inl_v_fst_f_assoc]
+    simp
+  · simp [d_snd_v]
+
+/-- The inclusion `inr φ` of `L` is a cocycle of degree `1`:
+`d (inr b) = -inr (d b)`. -/
+@[reassoc]
+lemma inr_v_d {K L : CochainComplex C ℤ} (φ : K ⟶ L) (p q r : ℤ) (hpq : p + 1 = q)
+    (hqr : q + 1 = r) :
+    (inr φ).val.v p q hpq ≫ (mappingCocone φ).d q r = -(L.d p q ≫ (inr φ).val.v q r hqr) := by
+  have h := δ_v 1 2 rfl (inr φ).val p r (by lia) q q (by lia) hpq
+  rw [Cocycle.δ_eq_zero, Cochain.zero_v, Int.negOnePow_even 2 ⟨1, rfl⟩, one_smul] at h
+  exact eq_neg_of_add_eq_zero_left h.symm
+
+/-- The inclusion `inr φ` sends cocycles of `L` to cocycles of the mapping cocone: if
+`x ≫ d = 0`, then `(x ≫ inr φ) ≫ d = 0`. -/
+lemma comp_inr_v_d_eq_zero {K L : CochainComplex C ℤ} (φ : K ⟶ L) {A : C} (p q r : ℤ)
+    (hpq : p + 1 = q) (hqr : q + 1 = r) (x : A ⟶ L.X p) (hx : x ≫ L.d p q = 0) :
+    (x ≫ (inr φ).val.v p q hpq) ≫ (mappingCocone φ).d q r = 0 := by
+  simp [inr_v_d φ p q r hpq hqr, reassoc_of% hx]
+
+/-- The connecting morphism `L ⟶ (mappingCocone φ)⟦1⟧` of the triangle `mappingCocone.triangle φ`
+is, in components, the inclusion `mappingCocone.inr φ` of `L` into the mapping cocone, without
+sign. -/
+@[reassoc]
+lemma triangle_mor₃_f_shiftFunctorObjXIso_hom {K L : CochainComplex C ℤ} (φ : K ⟶ L)
+    (p q : ℤ) (hpq : p + 1 = q) :
+    (triangle φ).mor₃.f p ≫ ((mappingCocone φ).shiftFunctorObjXIso 1 p q (by omega)).hom =
+      (inr φ).val.v p q hpq := by
+  subst hpq
+  -- `mappingCocone φ` is `(mappingCone φ)⟦-1⟧` only up to unfolding, so the components are
+  -- restated in matching types before `rightShift_v` applies.
+  change ((mappingCone.inr φ).f p ≫ ((shiftFunctorCompIsoId (CochainComplex C ℤ) (-1 : ℤ) 1
+      (by lia)).inv.app (mappingCone φ)).f p) ≫
+      (((mappingCone φ)⟦(-1 : ℤ)⟧).shiftFunctorObjXIso 1 p (p + 1) rfl).hom =
+    ((Cochain.ofHom (mappingCone.inr φ)).rightShift (-1) 1 (by lia)).v p (p + 1) rfl
+  rw [Cochain.rightShift_v _ _ _ _ p (p + 1) rfl p (add_zero p)]
+  simp [shiftFunctorCompIsoId, shiftFunctorAdd'_hom_app_f', shiftFunctorZero_inv_app_f,
+    shiftFunctorObjXIso]
+  rfl
+
+/-- The mapping cocone of a morphism of cochain complexes which are both strictly concentrated
+in degrees at least `n` is strictly concentrated in degrees at least `n`. -/
+instance isStrictlyGE {K L : CochainComplex C ℤ} (φ : K ⟶ L) (n : ℤ) [K.IsStrictlyGE n]
+    [L.IsStrictlyGE n] : (mappingCocone φ).IsStrictlyGE n := by
+  have := isStrictlyGE_mappingCone φ n n (n - 1)
+  exact (mappingCone φ).isStrictlyGE_shift (n - 1) (-1) n (by lia)
+
 end
 
 section Abelian
@@ -179,7 +251,7 @@ private lemma epi_toId_f (p : ℤ) [Epi (φ.f p)] : Epi ((toId φ).f p) := by
   obtain ⟨A', π, hπ, x, hx⟩ :=
     surjective_up_to_refinements_of_epi (φ.f p) (y ≫ (fst (𝟙 L)).f p)
   refine ⟨A', π, hπ, x ≫ (inl φ).v p p (add_zero p) +
-    π ≫ y ≫ (snd (𝟙 L)).v p (p + -1) rfl ≫ (inr φ).1.v (p + -1) p (by lia), ?_⟩
+    π ≫ y ≫ (snd (𝟙 L)).v p (p + -1) rfl ≫ (inr φ).val.v (p + -1) p (by lia), ?_⟩
   apply ext_to (𝟙 L) p (p + -1) rfl
   · simp [toId_f_fst_f, hx]
   · simp [toId_f_snd_v]
@@ -334,5 +406,99 @@ instance : NatTrans.CommShift (mappingCoconeFunctorFst τ) ℤ := ⟨fun a ↦ b
   exact (Category.assoc _ _ _).trans <| (congrArg (_ ≫ ·) ((Category.assoc _ _ _).trans
     (mappingCocone.shiftFunctor_map_shiftIso_inv_comp_fst _ _))).trans
       (mappingCocone.shiftFunctor_map_mappingCone_map_comp_fst _ _ _ _ _)⟩
+
+end CategoryTheory.NatTrans
+
+namespace CategoryTheory.NatTrans
+
+open CochainComplex TauCeti
+
+variable {A : Type*} [Category* A] [Preadditive A] [HasBinaryBiproducts A]
+  {C : Type*} [Category* C] [Preadditive C] [HasBinaryBiproducts C] {F G : A ⥤ C}
+  [F.Additive] [G.Additive] (α : F ⟶ G) {K L : CochainComplex A ℤ} (φ : K ⟶ L)
+
+/-- For a natural transformation `α : F ⟶ G` of additive functors, the mapping cocone functor
+`K ↦ mappingCocone (α.app K)` of the induced natural transformation of functors on cochain
+complexes sends the mapping cone triangle of `φ` to the mapping cone triangle of its image,
+compatibly with its commutation with the shifts. -/
+noncomputable def mappingCoconeFunctorMapTriangleIso :
+    (mappingCoconeFunctor (NatTrans.mapHomologicalComplex α (ComplexShape.up ℤ))).mapTriangle.obj
+        (mappingCone.triangle φ) ≅
+      mappingCone.triangle
+        ((mappingCoconeFunctor (NatTrans.mapHomologicalComplex α (ComplexShape.up ℤ))).map φ) :=
+  letI := shiftFunctorCommShift (CochainComplex C ℤ) (-1)
+  (Functor.mapTriangleCompIso _ (CategoryTheory.shiftFunctor _ (-1))).app _ ≪≫
+    (CategoryTheory.shiftFunctor _ (-1)).mapTriangle.mapIso
+      (mappingConeFunctorMapTriangleIso α φ) ≪≫
+    shiftFunctorMapTriangleIso _ (-1) _ ≪≫ mappingCone.shiftTriangleIso _ (-1)
+
+/-! The components of `mappingCoconeFunctorMapTriangleIso` are composites of the components of
+its four factors, whose objects agree only after unfolding `mappingCoconeFunctor`. The proofs
+below therefore split the composite with `change`, rewrite the factors by their component lemmas,
+and identify the remaining identities and signs. -/
+
+@[simp]
+lemma mappingCoconeFunctorMapTriangleIso_hom_hom₁ :
+    (mappingCoconeFunctorMapTriangleIso α φ).hom.hom₁ = 𝟙 _ := by
+  change _ ≫ _ ≫ _ ≫ (𝟙 _ : (_ : CochainComplex C ℤ) ⟶ _) = _
+  simp only [Iso.app_hom, Functor.mapTriangleCompIso_hom_app_hom₁, Functor.mapIso_hom,
+    Functor.mapTriangle_map_hom₁, mappingConeFunctorMapTriangleIso_hom_hom₁, Functor.map_id,
+    shiftFunctorMapTriangleIso_hom_hom₁]
+  exact (Category.id_comp _).trans ((Category.id_comp _).trans (Category.id_comp _))
+
+@[simp]
+lemma mappingCoconeFunctorMapTriangleIso_hom_hom₂ :
+    (mappingCoconeFunctorMapTriangleIso α φ).hom.hom₂ = 𝟙 _ := by
+  change _ ≫ _ ≫ _ ≫
+    ((-1 : ℤ).negOnePow • 𝟙 (mappingCocone ((NatTrans.mapHomologicalComplex α _).app L))) = _
+  simp only [Iso.app_hom, Functor.mapTriangleCompIso_hom_app_hom₂, Functor.mapIso_hom,
+    Functor.mapTriangle_map_hom₂, mappingConeFunctorMapTriangleIso_hom_hom₂, Functor.map_id,
+    shiftFunctorMapTriangleIso_hom_hom₂]
+  change 𝟙 (mappingCocone ((NatTrans.mapHomologicalComplex α _).app L)) ≫ 𝟙 _ ≫
+    ((-1 : ℤ).negOnePow • 𝟙 (mappingCocone ((NatTrans.mapHomologicalComplex α _).app L))) ≫
+      ((-1 : ℤ).negOnePow • 𝟙 _) = 𝟙 _
+  simp
+
+@[simp]
+lemma mappingCoconeFunctorMapTriangleIso_hom_hom₃ :
+    (mappingCoconeFunctorMapTriangleIso α φ).hom.hom₃ =
+      (mappingConeFunctorMapTriangleIso α φ).hom.hom₃⟦(-1 : ℤ)⟧' ≫
+        (mappingCone.shiftIso _ (-1)).hom := by
+  change _ ≫ _ ≫ _ ≫ (mappingCone.shiftIso _ (-1)).hom = _
+  simp only [Iso.app_hom, Functor.mapTriangleCompIso_hom_app_hom₃, Functor.mapIso_hom,
+    Functor.mapTriangle_map_hom₃, shiftFunctorMapTriangleIso_hom_hom₃]
+  exact (Category.id_comp _).trans (whisker_eq _ (Category.id_comp _))
+
+@[simp]
+lemma mappingCoconeFunctorMapTriangleIso_inv_hom₁ :
+    (mappingCoconeFunctorMapTriangleIso α φ).inv.hom₁ = 𝟙 _ := by
+  change (((𝟙 _ : (_ : CochainComplex C ℤ) ⟶ _) ≫ _) ≫ _) ≫ _ = _
+  simp only [Iso.app_inv, Functor.mapTriangleCompIso_inv_app_hom₁, Functor.mapIso_inv,
+    Functor.mapTriangle_map_hom₁, mappingConeFunctorMapTriangleIso_inv_hom₁, Functor.map_id,
+    shiftFunctorMapTriangleIso_inv_hom₁]
+  exact (Category.comp_id _).trans ((Category.comp_id _).trans (Category.comp_id _))
+
+@[simp]
+lemma mappingCoconeFunctorMapTriangleIso_inv_hom₂ :
+    (mappingCoconeFunctorMapTriangleIso α φ).inv.hom₂ = 𝟙 _ := by
+  change ((((-1 : ℤ).negOnePow⁻¹ •
+    𝟙 (mappingCocone ((NatTrans.mapHomologicalComplex α _).app L))) ≫ _) ≫ _) ≫ _ = _
+  simp only [Iso.app_inv, Functor.mapTriangleCompIso_inv_app_hom₂, Functor.mapIso_inv,
+    Functor.mapTriangle_map_hom₂, mappingConeFunctorMapTriangleIso_inv_hom₂, Functor.map_id,
+    shiftFunctorMapTriangleIso_inv_hom₂]
+  change ((((-1 : ℤ).negOnePow⁻¹ • 𝟙 (mappingCocone ((NatTrans.mapHomologicalComplex α _).app L))) ≫
+    ((-1 : ℤ).negOnePow • 𝟙 (mappingCocone ((NatTrans.mapHomologicalComplex α _).app L)))) ≫ 𝟙 _) ≫
+      𝟙 _ = 𝟙 _
+  simp
+
+@[simp]
+lemma mappingCoconeFunctorMapTriangleIso_inv_hom₃ :
+    (mappingCoconeFunctorMapTriangleIso α φ).inv.hom₃ =
+      (mappingCone.shiftIso _ (-1)).inv ≫
+        (mappingConeFunctorMapTriangleIso α φ).inv.hom₃⟦(-1 : ℤ)⟧' := by
+  change (((mappingCone.shiftIso _ (-1)).inv ≫ _) ≫ _) ≫ _ = _
+  simp only [Iso.app_inv, Functor.mapTriangleCompIso_inv_app_hom₃, Functor.mapIso_inv,
+    Functor.mapTriangle_map_hom₃, shiftFunctorMapTriangleIso_inv_hom₃]
+  exact (Category.comp_id _).trans (eq_whisker (Category.comp_id _) _)
 
 end CategoryTheory.NatTrans

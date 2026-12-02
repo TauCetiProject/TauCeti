@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 
+import Mathlib.RingTheory.Ideal.MinimalPrime.Localization
+import TauCeti.RingTheory.Ideal.MinimalPrime.Finite
 import TauCeti.Topology.Homeomorph.SetCongr
 
 /-!
@@ -24,13 +26,29 @@ homomorphism with nil kernel, and in particular along an injective one.
 
 A subset of the prime spectrum containing every minimal prime is dense. This is how
 generic properties, such as freeness of a module at the minimal primes of a reduced ring, are
-turned into dense subsets of the spectrum.
+turned into dense subsets of the spectrum. In particular the basic open set `D(a)` of a
+nonzerodivisor `a` is dense, since minimal primes consist of zero divisors. A basic open set
+`D(f)` is the whole spectrum exactly when `f` is a unit.
+
+An idempotent has empty basic open set exactly when it is zero
+(`PrimeSpectrum.basicOpen_eq_bot_iff_of_isIdempotentElem`), since an idempotent lying in every
+prime ideal is nilpotent. This is the prime-spectrum counterpart of
+`MaximalSpectrum.basicOpen_eq_bot_iff_of_isIdempotentElem`.
+
+When there are finitely many minimal primes, every dense open contains them all and remains
+nonempty after any nontrivial localization.
+
+A bijection on minimal primes induces a bijection on irreducible components by taking closures
+of images under the spectral map.
 
 An open subset of the prime spectrum of a commutative ring containing the zero locus of an ideal
 contained in the Jacobson radical is the whole spectrum: every prime ideal is contained in a
 maximal ideal, which is a point of that zero locus, and an open set contains every point that
 specializes to one of its points. For the maximal ideal of a local ring, whose zero locus is the
 closed point, this is Mathlib's `IsLocalRing.closedPoint_mem_iff`.
+
+For a localization away from `r`, `PrimeSpectrum` is preconnected precisely when the basic open
+set `D(r)` is preconnected.
 -/
 
 public section
@@ -72,9 +90,35 @@ theorem connectedSpace_primeSpectrum_of_injective [CommSemiring R] [CommSemiring
     rw [hf ((RingHom.mem_ker.mp hx).trans f.map_zero.symm)]
     exact zero_mem _
 
+open PrimeSpectrum in
+/-- A bijection on minimal primes gives a bijection on irreducible components, sending each
+component to the closure of its image under the spectral map. -/
+theorem bijOn_closure_image_comap_irreducibleComponents
+    {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
+    (h : Set.BijOn (Ideal.comap f) (minimalPrimes S) (minimalPrimes R)) :
+    Set.BijOn (fun Z ↦ closure (comap f '' Z))
+      (irreducibleComponents (PrimeSpectrum S)) (irreducibleComponents (PrimeSpectrum R)) := by
+  rw [← zeroLocus_minimalPrimes, ← zeroLocus_minimalPrimes]
+  refine ⟨?_, ?_, ?_⟩
+  · rintro _ ⟨P, hP, rfl⟩
+    refine ⟨P.comap f, h.mapsTo hP, ?_⟩
+    exact (closure_image_comap_zeroLocus f P).symm
+  · rintro _ ⟨P, hP, rfl⟩ _ ⟨Q, hQ, rfl⟩ heq
+    have : P.IsPrime := hP.isPrime
+    have : Q.IsPrime := hQ.isPrime
+    simp only [Function.comp_apply, closure_image_comap_zeroLocus, zeroLocus_eq_iff,
+      Ideal.IsPrime.isRadical, Ideal.IsRadical.radical] at heq
+    rw [h.injOn hP hQ heq]
+  · rintro _ ⟨P, hP, rfl⟩
+    obtain ⟨Q, hQ, rfl⟩ := h.surjOn hP
+    refine ⟨zeroLocus Q, Set.mem_image_of_mem _ hQ, ?_⟩
+    exact closure_image_comap_zeroLocus f Q
+
 end RingHom
 
 namespace PrimeSpectrum
+
+open TopologicalSpace
 
 section Quotient
 
@@ -108,6 +152,16 @@ end Quotient
 
 variable {R : Type*} [CommSemiring R]
 
+/-- The union of the basic opens indexed by an arbitrary set is the complement of its
+zero locus. This needs only a commutative semiring. -/
+theorem iSup_basicOpen_eq_compl_zeroLocus (s : Set R) :
+    (⨆ r : s, basicOpen r.val) =
+      (⟨(zeroLocus s)ᶜ, (isClosed_zeroLocus s).isOpen_compl⟩ : Opens (PrimeSpectrum R)) := by
+  rw [SetLike.ext'_iff, Opens.coe_iSup]
+  simp only [basicOpen_eq_zeroLocus_compl, ← Set.compl_iInter, ← zeroLocus_iUnion,
+    Set.iUnion_of_singleton_coe]
+  rfl
+
 /-- A subset of the prime spectrum containing every minimal prime is dense: every nonempty open
 set contains a minimal prime, namely a generization of any of its points. -/
 theorem dense_of_forall_mem_minimalPrimes {s : Set (PrimeSpectrum R)}
@@ -117,11 +171,51 @@ theorem dense_of_forall_mem_minimalPrimes {s : Set (PrimeSpectrum R)}
   have hspec : (⟨q, hq.1.1⟩ : PrimeSpectrum R) ⤳ x := (le_iff_specializes _ _).mp hqx
   exact ⟨_, hspec.mem_open hU hx, hs q hq⟩
 
+/-- If there are finitely many minimal primes, a dense open contains each of them. -/
+theorem mem_of_isOpen_of_dense_of_mem_minimalPrimes
+    (hfin : (minimalPrimes R).Finite) {s : Set (PrimeSpectrum R)} (hs : IsOpen s)
+    (hdense : Dense s) {p : PrimeSpectrum R} (hp : p.asIdeal ∈ minimalPrimes R) : p ∈ s := by
+  obtain ⟨g, hgp, hg⟩ :=
+    Ideal.exists_notMem_forall_le_of_mem_minimalPrimes (⊥ : Ideal R) hfin hp
+  obtain ⟨q, hqs, hqg⟩ := hdense.exists_mem_open (basicOpen g).isOpen ⟨p, hgp⟩
+  exact ((le_iff_specializes p q).mp (hg q.asIdeal q.isPrime bot_le hqg)).mem_open hs hqs
+
+/-- If there are finitely many minimal primes, a dense open has nonempty preimage in every
+nontrivial localization. -/
+theorem preimage_comap_nonempty_of_isOpen_of_dense (hfin : (minimalPrimes R).Finite)
+    {s : Set (PrimeSpectrum R)} (hs : IsOpen s) (hdense : Dense s)
+    (M : Submonoid R) (S : Type*) [CommSemiring S] [Nontrivial S] [Algebra R S]
+    [IsLocalization M S] : (comap (algebraMap R S) ⁻¹' s).Nonempty := by
+  obtain ⟨⟨p, hp⟩⟩ := Ideal.nonempty_minimalPrimes (R := S) (I := ⊥) bot_ne_top
+  have hp' : p.under R ∈ minimalPrimes R := by
+    rw [← Set.mem_preimage, ← IsLocalization.minimalPrimes_map M S (⊥ : Ideal R)]
+    simpa only [Ideal.map_bot] using hp
+  exact ⟨⟨p, hp.isPrime⟩, mem_of_isOpen_of_dense_of_mem_minimalPrimes hfin hs hdense hp'⟩
+
+/-- The basic open set `D(a)` of a nonzerodivisor `a` is dense: it contains every minimal prime,
+since minimal primes consist of zero divisors. -/
+theorem dense_basicOpen_of_mem_nonZeroDivisors {a : R} (ha : a ∈ nonZeroDivisors R) :
+    Dense (basicOpen a : Set (PrimeSpectrum R)) :=
+  dense_of_forall_mem_minimalPrimes fun _ hp ↦
+    Set.disjoint_right.mp (Ideal.disjoint_nonZeroDivisors_of_mem_minimalPrimes hp) ha
+
+/-- An idempotent has empty basic open set exactly when it is zero: an idempotent lying in every
+prime ideal is nilpotent, hence zero. -/
+theorem basicOpen_eq_bot_iff_of_isIdempotentElem {e : R} (he : IsIdempotentElem e) :
+    basicOpen e = ⊥ ↔ e = 0 :=
+  (basicOpen_eq_bot_iff e).trans ⟨he.eq_zero_of_isNilpotent, fun h ↦ h ▸ .zero⟩
+
+/-- A basic open set `D(f)` is the whole spectrum if and only if `f` is a unit. -/
+@[simp]
+theorem basicOpen_eq_top_iff (f : R) : basicOpen f = ⊤ ↔ IsUnit f := by
+  simpa only [ciSup_const, Set.range_const, Ideal.span_singleton_eq_top] using
+    iSup_basicOpen_eq_top_iff (f := fun _ : Unit ↦ f)
+
 /-- For an ideal `I` of a commutative ring `S` contained in the Jacobson radical of `S`, an open
 subset of the prime spectrum of `S` contains the zero locus of `I` exactly when it is the whole
 spectrum. -/
-theorem zeroLocus_subset_iff_eq_top_of_le_jacobson_bot {S : Type*} [CommRing S] {I : Ideal S}
-    (hI : I ≤ Ideal.jacobson ⊥) {U : TopologicalSpace.Opens (PrimeSpectrum S)} :
+theorem zeroLocus_subset_iff_eq_top_of_le_jacobson {S : Type*} [CommRing S] {I : Ideal S}
+    (hI : I ≤ Ring.jacobson S) {U : TopologicalSpace.Opens (PrimeSpectrum S)} :
     zeroLocus (I : Set S) ⊆ U ↔ U = ⊤ := by
   refine ⟨fun hU ↦ TopologicalSpace.Opens.coe_eq_univ.mp (Set.eq_univ_of_forall fun x ↦ ?_),
     fun hU ↦ ?_⟩
@@ -131,8 +225,17 @@ theorem zeroLocus_subset_iff_eq_top_of_le_jacobson_bot {S : Type*} [CommRing S] 
       U.isOpen (hU ?_)
     -- a maximal ideal contains the Jacobson radical, so `m` is a point of `V(I)`
     rw [mem_zeroLocus, SetLike.coe_subset_coe]
-    exact hI.trans (Ideal.jacobson_bot.trans_le (Ring.jacobson_le_of_isMaximal m))
+    exact hI.trans (Ring.jacobson_le_of_isMaximal m)
   · rw [hU, TopologicalSpace.Opens.coe_top]
     exact Set.subset_univ _
+
+/-- For any localization `S` away from `r`, `PrimeSpectrum S` is preconnected if and only if the
+basic open set `D(r)` in `PrimeSpectrum R` is preconnected. -/
+theorem preconnectedSpace_iff_isPreconnected_basicOpen (S : Type*) [CommSemiring S]
+    [Algebra R S] (r : R) [IsLocalization.Away r S] :
+    PreconnectedSpace (PrimeSpectrum S) ↔ IsPreconnected (basicOpen r : Set (PrimeSpectrum R)) := by
+  have hind := (localization_away_isOpenEmbedding S r).isInducing
+  rw [preconnectedSpace_iff_univ, ← hind.isPreconnected_image, Set.image_univ,
+    localization_away_comap_range S r]
 
 end PrimeSpectrum

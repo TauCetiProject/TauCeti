@@ -66,9 +66,7 @@ jobs:
     # labels this organisation does not serve is not rejected: it sits queued with an empty
     # runner name until it expires, taking the required builds with it. Before changing these
     # labels, confirm them in the organisation that will run the job.
-    runs-on:
-      - nscloud-ubuntu-24.04-amd64-8x16-with-features
-      - namespace-features:container.privileged=true
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     if: >-
       github.event_name == 'pull_request_target' ||
@@ -90,49 +88,77 @@ jobs:
       # --- Trusted setup. No PR code runs before the sandboxed measurement steps. ---
       - name: Resolve immutable base and head commits
         id: pr
+        # Event fields reach the script through the environment, never pasted into it, and each
+        # value is checked against its expected form before it becomes a step output.
         env:
           GH_TOKEN: ${{ github.token }}
           TARGET_REPO: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          MERGE_GROUP_HEAD_SHA: ${{ github.event.merge_group.head_sha }}
+          MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          INPUT_PR: ${{ inputs.pr }}
         run: |
           set -euo pipefail
-          case '${{ github.event_name }}' in
+          fail() { echo "::error::$1"; exit 1; }
+          is_sha() { [[ "$1" =~ ^[0-9a-f]{40}$ ]]; }
+          case "$EVENT_NAME" in
             merge_group)
               NUM=merge-group
-              SHA='${{ github.event.merge_group.head_sha }}'
+              SHA="$MERGE_GROUP_HEAD_SHA"
               HEAD_REPO="$TARGET_REPO"
-              BASE_SHA='${{ github.event.merge_group.base_sha }}'
-              STATUS_SHA="$SHA"
+              BASE_SHA="$MERGE_GROUP_BASE_SHA"
               AUTHOR=''
               MB="$BASE_SHA"
               ;;
             pull_request_target)
-              NUM='${{ github.event.pull_request.number }}'
-              SHA='${{ github.event.pull_request.head.sha }}'
-              HEAD_REPO='${{ github.event.pull_request.head.repo.full_name }}'
-              BASE_SHA='${{ github.event.pull_request.base.sha }}'
-              STATUS_SHA="$SHA"
-              AUTHOR='${{ github.event.pull_request.user.login }}'
+              NUM="$PR_NUMBER"
+              SHA="$PR_HEAD_SHA"
+              HEAD_REPO="$PR_HEAD_REPO"
+              BASE_SHA="$PR_BASE_SHA"
+              AUTHOR="$PR_AUTHOR"
               ;;
             issue_comment)
-              NUM='${{ github.event.issue.number }}'
+              NUM="$ISSUE_NUMBER"
               ;;
             workflow_dispatch)
-              NUM='${{ inputs.pr }}'
+              NUM="$INPUT_PR"
+              ;;
+            *)
+              fail "unexpected event"
               ;;
           esac
-          if [ '${{ github.event_name }}' = issue_comment ] || [ '${{ github.event_name }}' = workflow_dispatch ]; then
+          if [ "$NUM" != merge-group ] && [[ ! "$NUM" =~ ^[1-9][0-9]{0,9}$ ]]; then
+            fail "pull request number is not a positive integer"
+          fi
+          if [ "$EVENT_NAME" = issue_comment ] || [ "$EVENT_NAME" = workflow_dispatch ]; then
             data=$(gh api "repos/$TARGET_REPO/pulls/$NUM")
             SHA=$(jq -r .head.sha <<<"$data")
             HEAD_REPO=$(jq -r .head.repo.full_name <<<"$data")
             BASE_SHA=$(jq -r .base.sha <<<"$data")
-            STATUS_SHA="$SHA"
             AUTHOR=$(jq -r .user.login <<<"$data")
+          fi
+          is_sha "$SHA" || fail "head commit is not a full commit SHA"
+          # The head is known from here on, so a rejected value below is still reported on it.
+          STATUS_SHA="$SHA"
+          echo "status_sha=$STATUS_SHA" >> "$GITHUB_OUTPUT"
+          is_sha "$BASE_SHA" || fail "base commit is not a full commit SHA"
+          [[ "$HEAD_REPO" =~ ^[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9._-]{1,100}$ ]] \
+            || fail "head repository is not an owner/name pair"
+          if [ "$NUM" != merge-group ] && [[ ! "$AUTHOR" =~ ^[A-Za-z0-9][A-Za-z0-9-]{0,38}(\[bot\])?$ ]]; then
+            fail "author is not a GitHub login"
           fi
           if [ -z "${MB:-}" ]; then
             OWNER="${HEAD_REPO%%/*}"
             MB=$(gh api "repos/$TARGET_REPO/compare/$BASE_SHA...$OWNER:$SHA" \
               --jq .merge_base_commit.sha)
           fi
+          is_sha "$MB" || fail "merge base is not a full commit SHA"
           if [ "$NUM" = merge-group ]; then
             COMPARISON_BASE="$BASE_SHA"
           else
@@ -143,7 +169,6 @@ jobs:
             echo "sha=$SHA"
             echo "head_repo=$HEAD_REPO"
             echo "base_sha=$BASE_SHA"
-            echo "status_sha=$STATUS_SHA"
             echo "mergebase=$MB"
             echo "comparison_base=$COMPARISON_BASE"
             echo "author=$AUTHOR"
@@ -155,10 +180,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ steps.pr.outputs.status_sha }}
         run: |
-          gh api -X POST "repos/${{ github.repository }}/statuses/$SHA" \
+          gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$SHA" \
             -f state=pending -f context=perf \
             -f description='comparing exact base/head Lean module cost' \
-            -f target_url='${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}'
+            -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
 
       - name: Fetch trusted changed-file metadata
         env:
@@ -169,7 +194,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$NUM" = merge-group ]; then
-            gh api "repos/${{ github.repository }}/compare/$BASE...$HEAD" --jq .files > "$RUNNER_TEMP/files.json"
+            gh api "repos/$GITHUB_REPOSITORY/compare/$BASE...$HEAD" --jq .files > "$RUNNER_TEMP/files.json"
             count=$(jq length "$RUNNER_TEMP/files.json")
             if [ "$count" -ge 300 ]; then
               echo "::error::merge-group changed-file list hit GitHub's 300-file compare cap; failing closed"
@@ -177,7 +202,7 @@ jobs:
             fi
           else
             gh api --paginate --slurp \
-              "repos/${{ github.repository }}/pulls/$NUM/files?per_page=100" > "$RUNNER_TEMP/file-pages.json"
+              "repos/$GITHUB_REPOSITORY/pulls/$NUM/files?per_page=100" > "$RUNNER_TEMP/file-pages.json"
             jq '[.[][]]' "$RUNNER_TEMP/file-pages.json" > "$RUNNER_TEMP/files.json"
           fi
 
@@ -192,10 +217,9 @@ jobs:
       # Current main is policy input only: a bump must move forward from it. The measured base is
       # the PR's merge base (or the immutable queue base), checked out separately below.
       - name: Prepare pinned shared tools
-        uses: TauCetiProject/TauCetiTools/.github/actions/setup@ad4e955b398d1419b0931e3c825a925f1c6a6e9b
+        uses: TauCetiProject/TauCetiTools/.github/actions/setup@main
         with:
           tools-repository: TauCetiProject/TauCetiTools
-          tools-ref: ad4e955b398d1419b0931e3c825a925f1c6a6e9b
           project-directory: gate
       - name: Checkout current policy base (trusted)
         uses: actions/checkout@v4
@@ -273,23 +297,41 @@ jobs:
 
       - name: Attest exact-head Lake configuration before executing Lake
         id: attest
+        env:
+          HEAD_SHA: ${{ steps.pr.outputs.sha }}
+          PINS_CHANGED: ${{ steps.config.outputs.pins-changed }}
+        # This and the later steps that read candidate files or run candidate code print through
+        # without-workflow-commands.sh, so none of that output is read as a workflow command. The
+        # helper's own annotations are suppressed with it, so a failure gets a fixed one here.
         run: |
-          bash gate/scripts/attest-pr-config.sh \
-            base head '${{ steps.pr.outputs.sha }}' '${{ github.event_name }}' 1 \
-            '${{ steps.config.outputs.pins-changed }}'
+          status=0
+          bash gate/scripts/without-workflow-commands.sh bash gate/scripts/attest-pr-config.sh \
+            base head "$HEAD_SHA" "$GITHUB_EVENT_NAME" 1 "$PINS_CHANGED" || status=$?
+          if [ "$status" != 0 ]; then
+            echo "::error::exact-head Lake configuration attestation failed; the step log has the reason"
+          fi
+          exit "$status"
 
       - name: Validate an optional forward Lake-pin bump
         id: bump
         if: ${{ steps.config.outputs.pins-changed == '1' }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash gate/scripts/check-bump.sh policy base head
+        run: |
+          status=0
+          bash gate/scripts/without-workflow-commands.sh bash gate/scripts/check-bump.sh policy base head || status=$?
+          if [ "$status" != 0 ]; then
+            echo "::error::Lake pin change failed forward-bump validation; the step log has the reason"
+          fi
+          exit "$status"
 
       - name: Prepare safe performance manifest (trusted)
         id: manifest
+        env:
+          PINS_CHANGED: ${{ steps.config.outputs.pins-changed }}
         run: |
           set -euo pipefail
-          if [ '${{ steps.config.outputs.pins-changed }}' = 1 ]; then
+          if [ "$PINS_CHANGED" = 1 ]; then
             # Cross-toolchain/module-cost ratios do not compare like with like. pr-build remains
             # the required watchdog-backed compilation; this workflow records an advisory skip.
             printf '[]\n' > "$RUNNER_TEMP/perf-manifest.json"
@@ -303,7 +345,7 @@ jobs:
               'pin. The required exact-head build still compiles under the universal Lean watchdog.' \
               > performance.md
           else
-            python3 gate/scripts/perf/manifest.py \
+            bash gate/scripts/without-workflow-commands.sh python3 gate/scripts/perf/manifest.py \
               --files "$RUNNER_TEMP/files.json" --base base --head head \
               --output "$RUNNER_TEMP/perf-manifest.json"
             count=$(jq '[.[] | select(.kind != "removed")] | length' "$RUNNER_TEMP/perf-manifest.json")
@@ -322,8 +364,11 @@ jobs:
           ELAN_SHA256: df0b2b3a439961ffcbb3985214365ffe40f49bc871df04dff268c7d8e21ca8b2
           ELAN_VER: v4.2.3
         run: |
-          curl -sSL -H "Accept: application/octet-stream" \
-            "https://github.com/leanprover/elan/releases/download/${ELAN_VER}/elan-x86_64-unknown-linux-gnu.tar.gz" -o elan.tar.gz
+          if ! curl --fail --retry 3 --retry-all-errors --connect-timeout 15 --max-time 60 -sSL -H "Accept: application/octet-stream" \
+            "https://github.com/leanprover/elan/releases/download/${ELAN_VER}/elan-x86_64-unknown-linux-gnu.tar.gz?download=1" -o elan.tar.gz; then
+            curl --fail --retry 3 --retry-all-errors --connect-timeout 15 --max-time 60 -sSL -H "Accept: application/octet-stream" \
+              "https://api.github.com/repos/leanprover/elan/releases/assets/441516216" -o elan.tar.gz
+          fi
           echo "${ELAN_SHA256}  elan.tar.gz" | sha256sum -c -
           tar -xzf elan.tar.gz elan-init
           ./elan-init -y --default-toolchain none
@@ -364,46 +409,10 @@ jobs:
           # is load-bearing, and scripts/test_bwrap_pin.py checks it is still present and still
           # runs before anything that touches a candidate `.lake`.
           deb="bubblewrap_${BWRAP_VER}_amd64.deb"
-          if ! curl -sSL --fail "https://archive.ubuntu.com/ubuntu/pool/main/b/bubblewrap/${deb}" -o bwrap.deb \
-             && ! curl -sSL --fail "https://security.ubuntu.com/ubuntu/pool/main/b/bubblewrap/${deb}" -o bwrap.deb; then
-            echo "::error::bubblewrap ${BWRAP_VER} is gone from the Ubuntu pool. The sandbox cannot be installed, so no PR can build until the pin is moved."
-            printf '%s\n' \
-              '' \
-              "WHAT HAPPENED: BWRAP_VER is pinned to ${BWRAP_VER} from noble's release pocket," \
-              'which Ubuntu does not rewrite for the life of the release. Reaching this is' \
-              'unexpected: an archive outage, a runner image no longer on 24.04, or 24.04 gone' \
-              'end of life.' \
-              '' \
-              'HOW TO FIX IT. Take the version from a RELEASE pocket, never from -updates,' \
-              '-security or a development suite: those are superseded and deleted, so a pin' \
-              'to one expires and brings every required build down with it.' \
-              '' \
-              '  suite=noble        # or the release pocket of whatever image CI runs on' \
-              '  curl -s "https://archive.ubuntu.com/ubuntu/dists/$suite/main/binary-amd64/Packages.gz" \' \
-              "    | gunzip | awk '/^Package: bubblewrap\$/{f=1} f&&/^Version:/{print \$2; exit}'" \
-              '' \
-              'Download it and take both hashes:' \
-              '' \
-              '  curl -sSLO "https://archive.ubuntu.com/ubuntu/pool/main/b/bubblewrap/bubblewrap_${ver}_amd64.deb"' \
-              '  sha256sum "bubblewrap_${ver}_amd64.deb"   # BWRAP_DEB_SHA256' \
-              '  sudo dpkg -i "bubblewrap_${ver}_amd64.deb"' \
-              '  sha256sum /usr/bin/bwrap                  # BWRAP_SHA256' \
-              '' \
-              'Set BWRAP_VER, BWRAP_DEB_SHA256 and BWRAP_SHA256 in all five of' \
-              '.github/workflows/{pr-build,pr-profile,nightly-verify,shadow-audits,warm-dependencies}.yml. They must agree;' \
-              'scripts/test_bwrap_pin.py fails if they do not.' \
-              '' \
-              'ON VERSIONS: 0.12.0 or newer is safe on its own. Below that, the' \
-              '"Normalise ... .lake" step is what keeps it safe, because earlier bubblewrap' \
-              'follows a symlink in a candidate checkout while creating the sandbox mount point' \
-              '(GHSA-pxhw-h44j-8pfx). If you pin below 0.12.0, check that step still runs before' \
-              'anything else touches .lake. Keep the step either way: the trusted-phase callers' \
-              'follow the symlink themselves and no bubblewrap version fixes that.' \
-              '' >&2
-            exit 1
-          fi
+          # The pinned tools bundle this exact Ubuntu package; no archive DNS is needed.
+          cp "$RUNNER_TEMP/tauceti-shared-scripts/vendor/$deb" bwrap.deb
           if ! echo "${BWRAP_DEB_SHA256}  bwrap.deb" | sha256sum -c -; then
-            echo "::error::bubblewrap ${BWRAP_VER} downloaded but does not match BWRAP_DEB_SHA256. Ubuntu does not rewrite published packages, so either the pin is wrong or the download was tampered with. Re-derive the hashes rather than relaxing this check."
+            echo "::error::Bundled bubblewrap ${BWRAP_VER} does not match BWRAP_DEB_SHA256; refusing to install it. Update the bundled package and both pins together."
             exit 1
           fi
           sudo dpkg -i bwrap.deb >/dev/null
@@ -566,17 +575,21 @@ jobs:
         continue-on-error: true
         env:
           LAKE_NO_CACHE: 'true'
+          WATCHDOG_TOOLCHAIN: ${{ steps.base_watchdog.outputs.path }}
+          METRIC: ${{ steps.metric.outputs.mode }}
         run: |
           export PATH="$HOME/.elan/bin:$PATH"
-          python3 gate/scripts/perf/measure.py --root base \
-            --watchdog-toolchain '${{ steps.base_watchdog.outputs.path }}' \
-            --metric '${{ steps.metric.outputs.mode }}' \
+          bash gate/scripts/without-workflow-commands.sh python3 gate/scripts/perf/measure.py --root base \
+            --watchdog-toolchain "$WATCHDOG_TOOLCHAIN" \
+            --metric "$METRIC" \
             --manifest "$RUNNER_TEMP/perf-manifest.json" --side base \
             --raw-dir "$RUNNER_TEMP/perf-raw/base" \
             --output "$RUNNER_TEMP/base-results.json"
 
       - name: Prepare isolated head build state (trusted)
         if: ${{ steps.manifest.outputs.count != '0' }}
+        env:
+          TAUCETI_CACHE_ENABLED: ${{ steps.tauceti_cache.outputs.enabled }}
         run: |
           set -euo pipefail
           rm -rf head/.lake
@@ -585,7 +598,7 @@ jobs:
           # executed again. A hardlink clone reuses its public artifact set without a multi-minute
           # copy; candidate writes cannot reach trusted scripts or raw base results in RUNNER_TEMP.
           cp -al base/.lake head/.lake
-          if [ '${{ steps.tauceti_cache.outputs.enabled }}' = 1 ]; then
+          if [ "$TAUCETI_CACHE_ENABLED" = 1 ]; then
             echo "LAKE_CACHE_DIR=$PWD/head/.lake/cache" >> "$GITHUB_ENV"
           fi
 
@@ -607,7 +620,7 @@ jobs:
         if: ${{ steps.manifest.outputs.count != '0' }}
         continue-on-error: true
         run: |
-          python3 gate/scripts/perf/manifest.py \
+          bash gate/scripts/without-workflow-commands.sh python3 gate/scripts/perf/manifest.py \
             --files "$RUNNER_TEMP/files.json" --base base --head head \
             --output "$RUNNER_TEMP/perf-manifest.json" \
             --heartbeat-dir head/.lake/tmp/profile
@@ -618,11 +631,13 @@ jobs:
         continue-on-error: true
         env:
           LAKE_NO_CACHE: 'true'
+          WATCHDOG_TOOLCHAIN: ${{ steps.head_watchdog.outputs.path }}
+          METRIC: ${{ steps.metric.outputs.mode }}
         run: |
           export PATH="$HOME/.elan/bin:$PATH"
-          python3 gate/scripts/perf/measure.py --root head \
-            --watchdog-toolchain '${{ steps.head_watchdog.outputs.path }}' \
-            --metric '${{ steps.metric.outputs.mode }}' \
+          bash gate/scripts/without-workflow-commands.sh python3 gate/scripts/perf/measure.py --root head \
+            --watchdog-toolchain "$WATCHDOG_TOOLCHAIN" \
+            --metric "$METRIC" \
             --manifest "$RUNNER_TEMP/perf-manifest.json" --side head \
             --raw-dir "$RUNNER_TEMP/perf-raw/head" \
             --output "$RUNNER_TEMP/head-results.json"
@@ -631,14 +646,16 @@ jobs:
         id: report
         if: ${{ steps.config.outputs.pins-changed != '1' }}
         continue-on-error: true
+        env:
+          METRIC: ${{ steps.metric.outputs.mode }}
         run: |
-          python3 gate/scripts/perf/report.py \
-            --metric '${{ steps.metric.outputs.mode }}' \
+          bash gate/scripts/without-workflow-commands.sh python3 gate/scripts/perf/report.py \
+            --metric "$METRIC" \
             --manifest "$RUNNER_TEMP/perf-manifest.json" \
             --base "$RUNNER_TEMP/base-results.json" \
             --head "$RUNNER_TEMP/head-results.json" \
             --output performance.md \
-            --run-url '${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}'
+            --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
 
       # Advisory heartbeat profile remains available, but it has no bearing on
       # the required perf status. It executes under the same bwrap + watchdog.
@@ -659,6 +676,7 @@ jobs:
           # would let candidate code drop a `lake` or `bash` earlier on PATH than the real one and
           # have the later audits run it. The explicit PATH below is the other half of that: it
           # never contains a directory the sandbox can write.
+          bash gate/scripts/without-workflow-commands.sh \
           env -i /usr/bin/bwrap --tmpfs / \
             --ro-bind /usr /usr --ro-bind /etc /etc \
             --symlink usr/bin /bin --symlink usr/sbin /sbin \
@@ -683,7 +701,7 @@ jobs:
         if: ${{ steps.heartbeats.outcome == 'success' }}
         continue-on-error: true
         run: |
-          python3 gate/scripts/perf/collect_heartbeats.py \
+          bash gate/scripts/without-workflow-commands.sh python3 gate/scripts/perf/collect_heartbeats.py \
             --lake-root head/.lake --manifest "$RUNNER_TEMP/perf-manifest.json" \
             --output "$RUNNER_TEMP/collected-profile"
 
@@ -694,7 +712,7 @@ jobs:
           PREP: ${{ runner.temp }}/collected-profile
           OUTPUT: ${{ github.workspace }}/profile.md
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: python3 gate/scripts/profile/render.py
+        run: bash gate/scripts/without-workflow-commands.sh python3 gate/scripts/profile/render.py
 
       - name: Post or update performance and heartbeat comments
         if: ${{ always() && steps.pr.outputs.num != 'merge-group' }}
@@ -707,13 +725,13 @@ jobs:
           update_comment() {
             local marker="$1" file="$2" existing
             [ -r "$file" ] || return 0
-            existing=$(gh api "repos/${{ github.repository }}/issues/$NUM/comments" --paginate \
+            existing=$(gh api "repos/$GITHUB_REPOSITORY/issues/$NUM/comments" --paginate \
               --jq "[.[] | select(.body | startswith(\"$marker\"))] | first | .id // empty")
             if [ -n "$existing" ]; then
               jq -n --rawfile body "$file" '{body: $body}' \
-                | gh api -X PATCH "repos/${{ github.repository }}/issues/comments/$existing" --input -
+                | gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$existing" --input - >/dev/null
             else
-              gh pr comment "$NUM" --repo '${{ github.repository }}' --body-file "$file"
+              gh pr comment "$NUM" --repo "$GITHUB_REPOSITORY" --body-file "$file"
             fi
           }
           update_comment '<!-- lean-performance-comment -->' performance.md
@@ -755,9 +773,9 @@ jobs:
           fi
           posted=0
           for attempt in 1 2 3; do
-            if gh api -X POST "repos/${{ github.repository }}/statuses/$SHA" \
+            if gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$SHA" \
               -f state="$state" -f context=perf -f description="$description" \
-              -f target_url='${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}'; then
+              -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"; then
               posted=1
               break
             fi

@@ -6,6 +6,7 @@ Authors: Taylor Dupuy, Thomas Tucker, Zhuoran Wang
 module
 
 public import Mathlib.RingTheory.Discriminant
+public import TauCeti.LinearAlgebra.BilinearForm.Prod
 public import TauCeti.RingTheory.NormTrace.Pi
 
 /-!
@@ -26,6 +27,8 @@ for étaleness over a field to finite separable field extensions.
   a basis is nonzero iff the trace form is nondegenerate.
 * `TauCeti.Algebra.isReduced_of_traceForm_nondegenerate`: an algebra over a reduced ring with
   nondegenerate trace form is reduced.
+* `TauCeti.Algebra.finite_of_traceForm_nondegenerate`: an algebra over a commutative ring with
+  nondegenerate trace form is a finite module.
 
 ## References
 
@@ -71,34 +74,12 @@ theorem Algebra.traceForm_pi_nondegenerate_iff {ι : Type*} [Finite ι] (L : ι 
     [∀ i, Module.Finite K (L i)] :
     (Algebra.traceForm K (∀ i, L i)).Nondegenerate ↔
       ∀ i, (Algebra.traceForm K (L i)).Nondegenerate := by
-  classical
   have := Fintype.ofFinite ι
-  have hsum (x y : ∀ i, L i) :
-      Algebra.traceForm K (∀ i, L i) x y = ∑ i, Algebra.traceForm K (L i) (x i) (y i) := by
+  have h : Algebra.traceForm K (∀ i, L i) =
+      LinearMap.BilinForm.pi fun i ↦ Algebra.traceForm K (L i) := by
+    ext x y
     simp [Algebra.traceForm_apply, Algebra.trace_pi]
-  have hsingle (x : ∀ i, L i) (i : ι) (z : L i) :
-      Algebra.traceForm K (∀ i, L i) x (Pi.single i z) = Algebra.traceForm K (L i) (x i) z := by
-    rw [hsum, Finset.sum_eq_single i]
-    · simp
-    · intro j _ hj
-      simp [Pi.single_eq_of_ne hj]
-    · simp
-  have hleft (i : ι) : (Algebra.traceForm K (L i)).Nondegenerate ↔
-      (Algebra.traceForm K (L i)).SeparatingLeft :=
-    LinearMap.IsRefl.nondegenerate_iff_separatingLeft (Algebra.traceForm_isSymm K).isRefl
-  refine (LinearMap.IsRefl.nondegenerate_iff_separatingLeft
-    (Algebra.traceForm_isSymm (R := K) (S := ∀ i, L i)).isRefl).trans
-      ((Iff.trans ?_ (forall_congr' hleft).symm))
-  constructor
-  · intro h i z hz
-    have hzero : (Pi.single i z : ∀ i, L i) = 0 := by
-      refine h _ fun y ↦ ?_
-      rw [(Algebra.traceForm_isSymm K).eq, hsingle, (Algebra.traceForm_isSymm K).eq]
-      exact hz (y i)
-    simpa using congr_fun hzero i
-  · intro h x hx
-    funext i
-    exact h i (x i) fun z ↦ by rw [← hsingle]; exact hx _
+  rw [h, LinearMap.BilinForm.nondegenerate_pi_iff]
 
 /-- An algebra over a reduced ring with nondegenerate trace form is reduced. -/
 theorem Algebra.isReduced_of_traceForm_nondegenerate {B : Type*} [IsReduced K] [CommRing B]
@@ -107,6 +88,17 @@ theorem Algebra.isReduced_of_traceForm_nondegenerate {B : Type*} [IsReduced K] [
   rw [Algebra.traceForm_apply]
   exact (Algebra.isNilpotent_trace_of_isNilpotent
     ((Commute.all x y).isNilpotent_mul_right hx)).eq_zero
+
+/-- An algebra over a commutative ring with nondegenerate trace form is a finite module:
+otherwise the trace vanishes, so nondegeneracy forces the algebra to be trivial, hence finite. -/
+theorem Algebra.finite_of_traceForm_nondegenerate {F B : Type*} [CommRing F] [CommRing B]
+    [Algebra F B] (h : (Algebra.traceForm F B).Nondegenerate) : Module.Finite F B := by
+  by_contra hfd
+  have htr : Algebra.trace F B = 0 := Algebra.trace_eq_zero_of_not_exists_basis F
+    fun ⟨_, ⟨b⟩⟩ ↦ hfd (Module.Finite.of_basis b)
+  have : Subsingleton B := subsingleton_of_forall_eq 0 fun z ↦ h.1 z fun w ↦ by
+    simp [Algebra.traceForm_apply, htr]
+  exact hfd inferInstance
 
 /-- The discriminant of a basis of a finite free algebra over a domain is nonzero iff the trace
 form is nondegenerate. -/

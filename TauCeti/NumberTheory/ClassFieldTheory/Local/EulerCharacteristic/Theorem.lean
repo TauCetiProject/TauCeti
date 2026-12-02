@@ -69,7 +69,7 @@ theorem localEulerCharacteristic_eq_localCardNorm (n : ℕ) [NeZero n]
     ((QuotientGroup.mk' V.toSubgroup).subgroupComap C).comp
       (absoluteGaloisGroupExtendEquiv F L σ hσ : Field.absoluteGaloisGroup L →* _)
   have hf : Continuous f :=
-    ((QuotientGroup.continuous_mk.comp continuous_subtype_val).subtype_mk _).comp
+    ((QuotientGroup.continuous_mk.comp continuous_subtypeVal).subtype_mk _).comp
       (absoluteGaloisGroupExtendEquiv F L σ hσ).continuous_toFun
   -- This open kernel acts trivially, and its index divides the order of the coprime group C.
   let N : OpenNormalSubgroup (Field.absoluteGaloisGroup L) :=
@@ -104,6 +104,68 @@ theorem eulerCharacteristic_mixed (n : ℕ) (hn : n ≠ 0)
   have : NeZero n := ⟨hn⟩
   exact natCard_continuousCohomology_one_eq_mul_of_localEulerCharacteristic_eq_localCardNorm
     p n A (localEulerCharacteristic_eq_localCardNorm p F n A)
+
+/-- **Tate's local Euler characteristic formula for explicit cohomology.** For a finite
+discrete `G_F`-module `M` over a finite compatible extension of `ℚ_p`,
+`#H¹ = #H⁰ · #H² · p ^ ([F : ℚ_p] v_p(#M))`. -/
+theorem natCard_H1_eq_mul (M : Type) [AddCommGroup M] [TopologicalSpace M]
+    [DiscreteTopology M] [DistribMulAction (AbsoluteGaloisGroup F) M]
+    [ContinuousSMul (AbsoluteGaloisGroup F) M] [Finite M] :
+    Nat.card (ContCohomology.H1 (AbsoluteGaloisGroup F) M) =
+      Nat.card (ContCohomology.H0 (AbsoluteGaloisGroup F) M) *
+        Nat.card (ContCohomology.H2 (AbsoluteGaloisGroup F) M) *
+        p ^ (Module.finrank ℚ_[p] F * padicValNat p (Nat.card M)) := by
+  suffices h : ∀ [Module (ZMod (Nat.card M)) M],
+      Nat.card (ContCohomology.H1 (AbsoluteGaloisGroup F) M) =
+        Nat.card (ContCohomology.H0 (AbsoluteGaloisGroup F) M) *
+          Nat.card (ContCohomology.H2 (AbsoluteGaloisGroup F) M) *
+          p ^ (Module.finrank ℚ_[p] F * padicValNat p (Nat.card M)) by
+    let : Module (ZMod (Nat.card M)) M :=
+      AddCommGroup.zmodModule (fun (_ : M) ↦ card_nsmul_eq_zero')
+    exact h
+  intro _
+  let A := galRepOfModule (ZMod (Nat.card M)) F M
+  have h := eulerCharacteristic_mixed p F (Nat.card M) Nat.card_pos.ne' A inferInstance
+  rw [← Nat.card_congr (galRepOfModuleH0Equiv (ZMod (Nat.card M)) F M).toEquiv,
+    ← Nat.card_congr (galRepOfModuleH1Equiv (ZMod (Nat.card M)) F M).toEquiv,
+    ← Nat.card_congr (galRepOfModuleH2Equiv (ZMod (Nat.card M)) F M).toEquiv,
+    Nat.card_congr (galRepOfModuleEquiv (ZMod (Nat.card M)) F M).symm.toEquiv] at h
+  exact h
+
+section ExplicitPrimeToP
+
+open ContCohomology
+
+/-- **Prime-to-`p` local Euler characteristic on explicit cohomology (by order).** For any finite
+discrete `G_K`-module `M` over a finite extension `K` of `ℚ_p` with `p ∤ #M`,
+`#H¹(G_K, M) = #H⁰(G_K, M) · #H²(G_K, M)`. -/
+theorem natCard_H1_eq_natCard_H0_mul_natCard_H2_of_not_dvd
+    {K : Type} [Field K] [ValuativeRel K] [TopologicalSpace K]
+    [IsNonarchimedeanLocalField K] [FinitePadicExtension K p]
+    (M : Type) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
+    [DistribMulAction (AbsoluteGaloisGroup K) M] [ContinuousSMul (AbsoluteGaloisGroup K) M]
+    [Finite M] (hpM : ¬ p ∣ Nat.card M) :
+    Nat.card (H1 (AbsoluteGaloisGroup K) M) =
+      Nat.card (H0 (AbsoluteGaloisGroup K) M) * Nat.card (H2 (AbsoluteGaloisGroup K) M) := by
+  simp [natCard_H1_eq_mul p K M, Nat.padicValNat_def, multiplicity_eq_zero_of_not_dvd hpM]
+
+/-- **Prime-to-`p` local Euler characteristic on explicit cohomology (by exponent).** If `M` is a
+finite discrete `G_K`-module over a finite extension `K` of `ℚ_p` killed by `n` with `p ∤ n`, then
+`#H¹(G_K, M) = #H⁰(G_K, M) · #H²(G_K, M)`. -/
+theorem natCard_H1_eq_natCard_H0_mul_natCard_H2_of_not_dvd_of_nsmul_eq_zero
+    {K : Type} [Field K] [ValuativeRel K] [TopologicalSpace K]
+    [IsNonarchimedeanLocalField K] [FinitePadicExtension K p]
+    {n : ℕ} (hpn : ¬ p ∣ n)
+    (M : Type) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
+    [DistribMulAction (AbsoluteGaloisGroup K) M] [ContinuousSMul (AbsoluteGaloisGroup K) M]
+    [Finite M] (hM : ∀ x : M, n • x = 0) :
+    Nat.card (H1 (AbsoluteGaloisGroup K) M) =
+      Nat.card (H0 (AbsoluteGaloisGroup K) M) * Nat.card (H2 (AbsoluteGaloisGroup K) M) := by
+  refine natCard_H1_eq_natCard_H0_mul_natCard_H2_of_not_dvd p M fun hpM ↦ ?_
+  obtain ⟨x, hx⟩ := exists_prime_addOrderOf_dvd_card' p hpM
+  exact hpn (hx ▸ addOrderOf_dvd_of_nsmul_eq_zero (hM x))
+
+end ExplicitPrimeToP
 
 /-- **Dimension form of Tate's local Euler characteristic formula.** For a finite smooth
 discrete `𝔽_p`-module, `dim H¹ = dim H⁰ + dim H² + [F : ℚ_p] dim A`. -/

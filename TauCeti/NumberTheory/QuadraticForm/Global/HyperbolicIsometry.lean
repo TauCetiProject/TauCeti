@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.QuadraticForm.Global.FormInvariants
-public import TauCeti.NumberTheory.QuadraticForm.Global.TernaryObstruction
+public import TauCeti.NumberTheory.QuadraticForm.Global.Ternary.Obstruction
 import TauCeti.LinearAlgebra.QuadraticForm.Hyperbolic
 
 /-!
@@ -80,7 +80,7 @@ theorem equivalent_sumTwoSquaresSubSq_sqAddTwoSqSubTwoSq :
 /-- `⟨1, 2, -2⟩` is nondegenerate. -/
 theorem nondegenerate_sqAddTwoSqSubTwoSq : sqAddTwoSqSubTwoSq.Nondegenerate := by
   rw [sqAddTwoSqSubTwoSq_def]
-  exact nondegenerate_weightedSumSquares fun i =>
+  exact nondegenerate_weightedSumSquares_iff.mpr fun i =>
     isRegular_iff_ne_zero.mpr (by fin_cases i <;> simp)
 
 /-- The system of local invariants of `⟨1, 1, -1⟩`: rank `3`, discriminant the class of `-1`,
@@ -91,7 +91,7 @@ theorem globalInvariants_sumTwoSquaresSubSq :
         realPositiveIndex := fun _ => 2 } := by
   have hQ : sumTwoSquaresSubSq = weightedSumSquares ℚ ![1, ((1 : ℚˣ) : ℚ), -((1 : ℚˣ) : ℚ)] := by
     simp [sumTwoSquaresSubSq_def]
-  rw [← globalInvariants_weightedSumSquares_one_self_neg 1 (hQ ▸ nondegenerate_sumTwoSquaresSubSq)]
+  rw [← globalInvariants_weightedSumSquares_one_self_neg 1]
   congr
 
 /-- The system of local invariants of `⟨1, 2, -2⟩`: it is the same as that of `⟨1, 1, -1⟩`. -/
@@ -103,8 +103,7 @@ theorem globalInvariants_sqAddTwoSqSubTwoSq :
       weightedSumSquares ℚ ![1, ((Units.mk0 2 two_ne_zero : ℚˣ) : ℚ),
         -((Units.mk0 2 two_ne_zero : ℚˣ) : ℚ)] := by
     simp [sqAddTwoSqSubTwoSq_def]
-  rw [← globalInvariants_weightedSumSquares_one_self_neg _
-    (hQ ▸ nondegenerate_sqAddTwoSqSubTwoSq)]
+  rw [← globalInvariants_weightedSumSquares_one_self_neg _]
   congr
 
 end TauCeti.NumberField.QuadraticForm

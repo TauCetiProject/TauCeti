@@ -5,65 +5,83 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Analysis.Complex.RiemannSurface.IdentityTheorem
 import TauCeti.Analysis.Complex.RiemannSurface.OpenMapping
 import TauCeti.Geometry.Manifold.Complex.Analytic
+import TauCeti.Topology.OpenPartialHomeomorph.Continuity
 public import TauCeti.Analysis.Complex.RiemannSurface.LocalDegree
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import Mathlib.Order.Lattice.Nat
+public import Mathlib.Topology.Maps.Proper.Basic
 public import Mathlib.Topology.LocallyConstant.Basic
 
 /-!
-# The degree of a holomorphic map between compact Riemann surfaces
+# The degree of a proper holomorphic map between Riemann surfaces
 
 Let `f : X → Y` be a holomorphic map between Riemann surfaces which is constant near no point of
 `X`. Its **fibre sum** at `y : Y` is the number of preimages of `y` counted with local
 multiplicities, `TauCeti.RiemannSurface.fiberMultiplicitySum f y = ∑ᶠ x ∈ f ⁻¹' {y},
-localMultiplicity f x`. When `X` is compact every fibre is finite, and the fibre sum is a locally
-constant function of `y`: the local fibre count `exists_nhds_localMultiplicity_fiber_sum` gives,
-at each of the finitely many points of a fibre, a neighbourhood on which nearby fibres carry
-exactly the multiplicity of that point, while compactness of the complement of these
-neighbourhoods keeps nearby fibres from having any further points. Over a connected `Y` the fibre
-sum is therefore the same at every point, and this common value is the **degree**
-`TauCeti.RiemannSurface.degree f`. The degree dominates every local multiplicity and is
-multiplicative under composition; when `X` is nonempty (so that some fibre sum is nonzero) it is
-positive and forces `f` to be surjective. Nonconstancy of the composite of two such maps comes
-from the open mapping theorem for Riemann surfaces,
+localMultiplicity f x`. When `f` is proper, for instance when `X` is compact, every fibre is
+finite, and the fibre sum is a locally constant function of `y`: the local fibre count
+`exists_nhds_localMultiplicity_fiber_sum` gives, at each of the finitely many points of a fibre, a
+neighbourhood on which nearby fibres carry exactly the multiplicity of that point, while, since
+`f` is a closed map, nearby fibres stay inside these neighbourhoods and so have no further points.
+Over a connected `Y` the fibre sum is therefore the same at every point, and this common value is
+the **degree** `TauCeti.RiemannSurface.degree f`. Proper maps with noncompact source occur over
+the open strip as restrictions of branched covers of a strip by a punctured surface, the setting of
+the cylindrical formulation of Heegaard Floer homology. For a compact source, the degree dominates
+every local multiplicity and is multiplicative under composition of maps whose intermediate surface
+is connected; when `X` is nonempty (so that some fibre sum is nonzero) it is positive.
+Surjectivity of such a map onto a connected target, and nonconstancy of the composite of two such
+maps, come from the open mapping theorem for Riemann surfaces:
+`TauCeti.RiemannSurface.surjective_of_forall_not_eventuallyConst` and
 `TauCeti.RiemannSurface.not_eventuallyConst_comp` in
 `TauCeti.Analysis.Complex.RiemannSurface.OpenMapping`.
 
 Nonconstancy is spelled pointwise, as `∀ x, ¬ EventuallyConst f (𝓝 x)`, exactly as in the local
 fibre count: this is the hypothesis the arguments use. The degree is defined for every map
 `f : X → Y` as the supremum of its fibre sums, so that no point of `Y` needs to be chosen; for a
-map with constant fibre sums this is that constant, and for other maps the value is junk.
+map with constant fibre sums this is that constant. Whenever the fibre sums are bounded, as
+`TauCeti.RiemannSurface.bddAbove_range_fiberMultiplicitySum` gives for holomorphic maps from a
+compact surface which are constant near no point, the degree is the largest fibre sum, even over a
+disconnected target; the value is junk only when the fibre sums are unbounded.
 
 The bundled carrier `TauCeti.RiemannSurface.FiniteHolomorphicMap X Y` collects a holomorphic map
-which takes two distinct values and has finite fibres. On a connected `X` the identity theorem
-(`TauCeti.RiemannSurface.not_eventuallyConst_of_ne` in
-`TauCeti.Analysis.Complex.RiemannSurface.IdentityTheorem`) turns the two distinct values into
-pointwise nonconstancy, so the results above apply to a finite holomorphic map with no side
-hypotheses, and between compact connected Riemann surfaces every nonconstant holomorphic map is a
-finite holomorphic map.
+which takes two distinct values and has finite fibres. Finite fibres give pointwise nonconstancy,
+so the results above apply to a finite holomorphic map with no side hypotheses, and between compact
+connected Riemann surfaces every nonconstant holomorphic map is a finite holomorphic map, by the
+identity theorem (`TauCeti.RiemannSurface.not_eventuallyConst_of_ne` in
+`TauCeti.Analysis.Complex.RiemannSurface.IdentityTheorem`).
 
 ## Main declarations
 
-* `TauCeti.RiemannSurface.finite_preimage_singleton`: fibre finiteness over a compact source.
+* `TauCeti.RiemannSurface.finite_preimage_singleton_of_isCompact`: a compact fibre near whose
+  points the map is holomorphic and nonconstant is finite, and
+  `TauCeti.RiemannSurface.finite_preimage_singleton_of_isProperMap` and
+  `TauCeti.RiemannSurface.finite_preimage_singleton`: a proper holomorphic map, for instance one
+  from a compact surface, which is constant near no point has finite fibres.
 * `TauCeti.RiemannSurface.fiberMultiplicitySum`: the fibre sum of local multiplicities, and
-  `TauCeti.RiemannSurface.eventually_fiberMultiplicitySum_eq`, its local constancy.
+  `TauCeti.RiemannSurface.eventually_fiberMultiplicitySum_eq_of_isProperMap` and
+  `TauCeti.RiemannSurface.eventually_fiberMultiplicitySum_eq`, its local constancy for a proper map
+  and for a compact source.
 * `TauCeti.RiemannSurface.degree`: the degree, with
-  `TauCeti.RiemannSurface.fiberMultiplicitySum_eq_degree` saying that every fibre sum over a
-  connected target equals it, `TauCeti.RiemannSurface.degree_pos_of_forall_not_eventuallyConst`,
-  `TauCeti.RiemannSurface.surjective_of_forall_not_eventuallyConst` and
-  `TauCeti.RiemannSurface.degree_comp_of_forall_not_eventuallyConst`, for maps carrying the
+  `TauCeti.RiemannSurface.fiberMultiplicitySum_eq_degree_of_isProperMap` and
+  `TauCeti.RiemannSurface.fiberMultiplicitySum_eq_degree` saying that every fibre sum of a proper
+  map, or of a map from a compact surface, over a connected target equals it,
+  `TauCeti.RiemannSurface.degree_pos_of_forall_not_eventuallyConst`
+  and `TauCeti.RiemannSurface.degree_comp_of_forall_not_eventuallyConst`, for maps carrying the
   pointwise nonconstancy hypothesis.
 * `TauCeti.RiemannSurface.FiniteHolomorphicMap`: the bundled finite holomorphic maps, with
-  `TauCeti.RiemannSurface.FiniteHolomorphicMap.ofMDifferentiable` and
+  `TauCeti.RiemannSurface.FiniteHolomorphicMap.ofMDifferentiable`,
+  `TauCeti.RiemannSurface.FiniteHolomorphicMap.compactSpace_codomain` and
   `TauCeti.RiemannSurface.FiniteHolomorphicMap.comp`, and the degree API on them with no side
   hypotheses: `TauCeti.RiemannSurface.localMultiplicity_pos`,
   `TauCeti.RiemannSurface.degree_eq_fiber_sum`, `TauCeti.RiemannSurface.degree_pos`,
   `TauCeti.RiemannSurface.localMultiplicity_comp`, `TauCeti.RiemannSurface.degree_comp` and
   `TauCeti.RiemannSurface.biholomorphOfDegreeEqOne`, the biholomorphism constructed from a
-  degree-one map.
+  degree-one map, and `TauCeti.RiemannSurface.degree_eq_one_of_injOn`: a map injective near a
+  point which is alone in its fibre has degree one.
 
 ## References
 
@@ -91,10 +109,11 @@ variable {X Y Z : Type*} [TopologicalSpace X] [ChartedSpace ℂ X] [TopologicalS
 is a finite sum (`TauCeti.RiemannSurface.fiberMultiplicitySum_eq_sum`); by the convention for
 `finsum`, it is `0` when infinitely many points of the fibre have nonzero local multiplicity.
 
-For a holomorphic `f` on a compact Riemann surface which is constant near no point, this is a
-locally constant function of `y` (`TauCeti.RiemannSurface.eventually_fiberMultiplicitySum_eq`), and
+For a proper holomorphic `f`, for instance one on a compact Riemann surface, which is constant near
+no point, this is a locally constant function of `y`
+(`TauCeti.RiemannSurface.eventually_fiberMultiplicitySum_eq_of_isProperMap`), and
 over a connected target it is the degree of `f`
-(`TauCeti.RiemannSurface.fiberMultiplicitySum_eq_degree`). -/
+(`TauCeti.RiemannSurface.fiberMultiplicitySum_eq_degree_of_isProperMap`). -/
 def fiberMultiplicitySum (f : X → Y) (y : Y) : ℕ := ∑ᶠ x ∈ f ⁻¹' {y}, localMultiplicity f x
 
 theorem fiberMultiplicitySum_def (f : X → Y) (y : Y) :
@@ -105,6 +124,36 @@ theorem fiberMultiplicitySum_def (f : X → Y) (y : Y) :
 theorem fiberMultiplicitySum_eq_sum {y : Y} (hy : (f ⁻¹' {y}).Finite) :
     fiberMultiplicitySum f y = ∑ x ∈ hy.toFinset, localMultiplicity f x :=
   finsum_mem_eq_finite_toFinset_sum _ hy
+
+/-- The projection formula for a finitely supported semiring-valued weight: if every fibre is
+finite and has multiplicity sum `d`, summing the pulled-back weight with local-multiplicity
+weights multiplies its sum by `d`. -/
+theorem finsum_localMultiplicity_mul_comp {R : Type*} [NonAssocSemiring R]
+    (f : X → Y) {d : ℕ}
+    (hf : ∀ y, (f ⁻¹' {y}).Finite) (hd : ∀ y, fiberMultiplicitySum f y = d)
+    {g : Y → R} (hg : (support g).Finite) :
+    (∑ᶠ x, (localMultiplicity f x : R) * g (f x)) = d * ∑ᶠ y, g y := by
+  let w (x : X) : R := (localMultiplicity f x : R) * g (f x)
+  have hw : (support w).Finite := by
+    refine (hg.preimage' (fun y _ ↦ hf y)).subset ?_
+    intro x hx
+    simp only [w, mem_support, mem_preimage] at hx ⊢
+    exact right_ne_zero_of_mul hx
+  have hfiber (y : Y) : (∑ᶠ x : {x // f x = y}, w x) = d * g y := by
+    have : Finite {x // f x = y} := by
+      simpa only [Set.preimage_singleton, Set.coe_ofPred] using (hf y).to_subtype
+    have hy (x : {x // f x = y}) : f x = y := x.property
+    simp_rw [w, hy]
+    rw [← finsum_mul' _ _ (Set.toFinite _), ← Nat.cast_finsum]
+    have he := hd y
+    -- Convert the conditional fibre sum to the subtype sum used by fibrewise regrouping.
+    rw [fiberMultiplicitySum_def] at he
+    simp only [Set.mem_preimage, Set.mem_singleton_iff] at he
+    rw [← finsum_subtype_eq_finsum_cond] at he
+    rw [he]
+  rw [← TauCeti.finsum_fiberwise f w hw]
+  simp_rw [hfiber]
+  exact (mul_finsum' _ _ hg).symm
 
 /-- Each local multiplicity at a point of a finite fibre is at most the fibre sum. -/
 theorem localMultiplicity_le_fiberMultiplicitySum {x : X} {y : Y} (hy : (f ⁻¹' {y}).Finite)
@@ -117,19 +166,28 @@ theorem localMultiplicity_le_fiberMultiplicitySum {x : X} {y : Y} (hy : (f ⁻¹
 of a compact `X`, with `Y` connected, every fibre sum equals the degree
 (`TauCeti.RiemannSurface.fiberMultiplicitySum_eq_degree`): the degree is the number of preimages
 of any point, counted with local multiplicities. The supremum only avoids choosing a point of
-`Y`; for maps whose fibre sums are not constant the value is junk. -/
+`Y`. Over a disconnected target the degree of such a map is its largest fibre sum
+(`TauCeti.RiemannSurface.fiberMultiplicitySum_le_degree`), which still bounds the local
+multiplicities (and is multiplicative under composition when the intermediate surface is
+connected); the value is junk only when the fibre sums are unbounded. -/
 def degree (f : X → Y) : ℕ := ⨆ y, fiberMultiplicitySum f y
 
 theorem degree_def (f : X → Y) : degree f = ⨆ y, fiberMultiplicitySum f y :=
   (rfl)
 
+/-- A map from an empty Riemann surface has degree zero. -/
+@[simp]
+theorem degree_eq_zero_of_isEmpty [IsEmpty X] (f : X → Y) : degree f = 0 :=
+  Nat.eq_zero_of_le_zero (ciSup_le' fun y ↦ by
+    simp [fiberMultiplicitySum_def, eq_empty_of_isEmpty])
+
 /-! ### Finite holomorphic maps -/
 
 /-- A **finite holomorphic map** between Riemann surfaces: a holomorphic map which takes two
-distinct values and has finite fibres. On a connected source it is constant near no point by the
-identity theorem (`TauCeti.RiemannSurface.FiniteHolomorphicMap.not_eventuallyConst`), so the
-degree theory of this file applies to it with no side hypotheses; between compact connected Riemann
-surfaces every nonconstant holomorphic map is finite
+distinct values and has finite fibres. It is constant near no point
+(`TauCeti.RiemannSurface.FiniteHolomorphicMap.not_eventuallyConst`), so the degree theory of this
+file applies to it with no side hypotheses; between compact connected Riemann surfaces every
+nonconstant holomorphic map is finite
 (`TauCeti.RiemannSurface.FiniteHolomorphicMap.ofMDifferentiable`). -/
 structure FiniteHolomorphicMap (X Y : Type*) [TopologicalSpace X] [ChartedSpace ℂ X]
     [TopologicalSpace Y] [ChartedSpace ℂ Y] where
@@ -161,16 +219,16 @@ variable [IsManifold 𝓘(ℂ) 1 X] [IsManifold 𝓘(ℂ) 1 Y]
 
 /-! ### Fibre finiteness -/
 
-/-- **Finiteness of fibres.** A holomorphic map from a compact Riemann surface which is constant
-near no point has finite fibres: each fibre is compact, and each of its points has a neighbourhood
-containing no other point of the fibre. -/
-theorem finite_preimage_singleton [CompactSpace X] [T1Space Y]
-    (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) (hne : ∀ x, ¬ EventuallyConst f (𝓝 x)) (y : Y) :
+/-- **Finiteness of compact fibres.** A compact fibre of a map which is holomorphic and constant
+near none of its points is finite: each point of the fibre has a neighbourhood containing no other
+point of the fibre. -/
+theorem finite_preimage_singleton_of_isCompact {y : Y} (hc : IsCompact (f ⁻¹' {y}))
+    (hf : ∀ x ∈ f ⁻¹' {y}, ∀ᶠ z in 𝓝 x, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) f z)
+    (hne : ∀ x ∈ f ⁻¹' {y}, ¬ EventuallyConst f (𝓝 x)) :
     (f ⁻¹' {y}).Finite := by
-  refine (isClosed_singleton.preimage hf.continuous).isCompact.finite
-    (isDiscrete_iff_forall_mem_exists_isOpen.2 fun x hx ↦ ?_)
+  refine hc.finite (isDiscrete_iff_forall_mem_exists_isOpen.2 fun x hx ↦ ?_)
   obtain ⟨U, hU, -, V, -, hUx, -⟩ :=
-    exists_nhds_localMultiplicity_fiber_sum (.of_forall fun z ↦ hf z) (hne x) univ_mem
+    exists_nhds_localMultiplicity_fiber_sum (hf x hx) (hne x hx) univ_mem
   have hfx : f x = y := hx
   rw [hfx] at hUx
   refine ⟨interior U, isOpen_interior, subset_antisymm (fun x' hx' ↦ ?_)
@@ -178,15 +236,35 @@ theorem finite_preimage_singleton [CompactSpace X] [T1Space Y]
   rw [← hUx]
   exact ⟨hx'.2, interior_subset hx'.1⟩
 
+/-- **Finiteness of fibres.** A holomorphic map from a compact Riemann surface which is constant
+near no point has finite fibres. -/
+theorem finite_preimage_singleton [CompactSpace X]
+    (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) (hne : ∀ x, ¬ EventuallyConst f (𝓝 x)) (y : Y) :
+    (f ⁻¹' {y}).Finite :=
+  have : T1Space Y := 𝓘(ℂ).t1Space Y
+  finite_preimage_singleton_of_isCompact (isClosed_singleton.preimage hf.continuous).isCompact
+    (fun _ _ ↦ .of_forall hf) fun x _ ↦ hne x
+
+/-- **Finiteness of the fibres of a proper map.** A proper map which is holomorphic and constant
+near no point has finite fibres, since its fibres are compact. -/
+theorem finite_preimage_singleton_of_isProperMap (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f)
+    (hp : IsProperMap f) (hne : ∀ x, ¬ EventuallyConst f (𝓝 x)) (y : Y) :
+    (f ⁻¹' {y}).Finite :=
+  finite_preimage_singleton_of_isCompact (hp.isCompact_preimage isCompact_singleton)
+    (fun _ _ ↦ .of_forall hf) fun x _ ↦ hne x
+
 /-! ### Local constancy of the fibre sum -/
 
-/-- **Local constancy of the fibre sum.** For a holomorphic map from a compact Riemann surface
-which is constant near no point, the fibre sum of local multiplicities is the same at every point
-near `y` as at `y`. -/
-theorem eventually_fiberMultiplicitySum_eq [CompactSpace X] [T2Space X] [T2Space Y]
-    (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) (hne : ∀ x, ¬ EventuallyConst f (𝓝 x)) (y : Y) :
+/-- **Local constancy of the fibre sum for a proper map.** For a proper holomorphic map which is
+constant near no point, the fibre sum of local multiplicities is the same at every point near `y`
+as at `y`. The source need not be compact: for example, the branched covers of a strip by a
+punctured surface in the cylindrical formulation of Heegaard Floer homology are proper, and over
+the open strip their restriction is a proper map of Riemann surfaces without boundary. -/
+theorem eventually_fiberMultiplicitySum_eq_of_isProperMap [T2Space X]
+    (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) (hp : IsProperMap f)
+    (hne : ∀ x, ¬ EventuallyConst f (𝓝 x)) (y : Y) :
     ∀ᶠ y' in 𝓝 y, fiberMultiplicitySum f y' = fiberMultiplicitySum f y := by
-  have hS : (f ⁻¹' {y}).Finite := finite_preimage_singleton hf hne y
+  have hS : (f ⁻¹' {y}).Finite := finite_preimage_singleton_of_isProperMap hf hp hne y
   -- Pairwise disjoint open neighbourhoods of the finitely many points of the fibre of `y`.
   obtain ⟨O, hO, hOdisj⟩ := hS.t2_separation
   -- The local fibre count at each point of the fibre, inside those neighbourhoods.
@@ -199,25 +277,18 @@ theorem eventually_fiberMultiplicitySum_eq [CompactSpace X] [T2Space X] [T2Space
       (.of_forall fun z ↦ hf z) (hne x) ((hO x).2.mem_nhds (hO x).1)
     exact ⟨U, hU, hUO, V, hfx ▸ hV, fun y' hy' ↦ ⟨(hcount y' hy').2.1, (hcount y' hy').2.2⟩⟩
   choose! U hU hUO V hV hcount using hloc
-  -- Outside the interiors of the `U x` the map misses `y`, hence a whole neighbourhood of `y`.
-  have hK : IsCompact (⋃ x ∈ f ⁻¹' {y}, interior (U x))ᶜ :=
-    (isOpen_biUnion fun x _ ↦ isOpen_interior).isClosed_compl.isCompact
-  have hyK : y ∉ f '' (⋃ x ∈ f ⁻¹' {y}, interior (U x))ᶜ := by
-    rintro ⟨x, hxK, hfx⟩
-    exact hxK (mem_iUnion₂.2 ⟨x, hfx, mem_interior_iff_mem_nhds.2 (hU x hfx)⟩)
-  have hV₀ : (f '' (⋃ x ∈ f ⁻¹' {y}, interior (U x))ᶜ)ᶜ ∈ 𝓝 y :=
-    (hK.image hf.continuous).isClosed.isOpen_compl.mem_nhds hyK
+  -- Since `f` is a closed map, the fibres near `y` stay inside the `U x`.
+  have hV₀ : ∀ᶠ y' in 𝓝 y, ∀ x' ∈ f ⁻¹' {y'}, x' ∈ ⋃ x ∈ f ⁻¹' {y}, U x :=
+    hp.isClosedMap.eventually_nhds_fiber y fun x hx ↦
+      Filter.mem_of_superset (hU x hx) fun _ h ↦ mem_iUnion₂.2 ⟨x, hx, h⟩
   filter_upwards [hV₀, (biInter_mem hS).2 hV] with y' hy'₀ hy'V
   have hy'V' : ∀ x ∈ f ⁻¹' {y}, y' ∈ V x := mem_iInter₂.1 hy'V
   -- The fibre of `y'` is the disjoint union of its pieces inside the `U x`.
   have hfib : f ⁻¹' {y'} = ⋃ x ∈ f ⁻¹' {y}, (f ⁻¹' {y'} ∩ U x) := by
     ext x'
     refine ⟨fun hx' ↦ ?_, fun hx' ↦ ?_⟩
-    · have hx'U : x' ∈ ⋃ x ∈ f ⁻¹' {y}, interior (U x) := by
-        by_contra h
-        exact hy'₀ ⟨x', h, hx'⟩
-      obtain ⟨x, hx, hx'U⟩ := mem_iUnion₂.1 hx'U
-      exact mem_iUnion₂.2 ⟨x, hx, hx', interior_subset hx'U⟩
+    · obtain ⟨x, hx, hx'U⟩ := mem_iUnion₂.1 (hy'₀ x' hx')
+      exact mem_iUnion₂.2 ⟨x, hx, hx', hx'U⟩
     · obtain ⟨x, -, hx'⟩ := mem_iUnion₂.1 hx'
       exact hx'.1
   have hdisj : (f ⁻¹' {y}).PairwiseDisjoint fun x ↦ f ⁻¹' {y'} ∩ U x :=
@@ -226,12 +297,40 @@ theorem eventually_fiberMultiplicitySum_eq [CompactSpace X] [T2Space X] [T2Space
   rw [hfib, finsum_mem_biUnion hdisj hS fun x hx ↦ (hcount x hx y' (hy'V' x hx)).1]
   exact finsum_mem_congr rfl fun x hx ↦ (hcount x hx y' (hy'V' x hx)).2
 
+/-- **Local constancy of the fibre sum.** For a holomorphic map from a compact Riemann surface
+which is constant near no point, the fibre sum of local multiplicities is the same at every point
+near `y` as at `y`. -/
+theorem eventually_fiberMultiplicitySum_eq [CompactSpace X] [T2Space X] [T2Space Y]
+    (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) (hne : ∀ x, ¬ EventuallyConst f (𝓝 x)) (y : Y) :
+    ∀ᶠ y' in 𝓝 y, fiberMultiplicitySum f y' = fiberMultiplicitySum f y :=
+  eventually_fiberMultiplicitySum_eq_of_isProperMap hf hf.continuous.isProperMap hne y
+
+/-- For a proper holomorphic map which is constant near no point, the fibre sum of local
+multiplicities is a locally constant function on the target. -/
+theorem isLocallyConstant_fiberMultiplicitySum_of_isProperMap [T2Space X]
+    (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) (hp : IsProperMap f)
+    (hne : ∀ x, ¬ EventuallyConst f (𝓝 x)) :
+    IsLocallyConstant (fiberMultiplicitySum f) :=
+  (IsLocallyConstant.iff_eventually_eq _).2
+    (eventually_fiberMultiplicitySum_eq_of_isProperMap hf hp hne)
+
 /-- For a holomorphic map from a compact Riemann surface which is constant near no point, the
 fibre sum of local multiplicities is a locally constant function on the target. -/
 theorem isLocallyConstant_fiberMultiplicitySum [CompactSpace X] [T2Space X] [T2Space Y]
     (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) (hne : ∀ x, ¬ EventuallyConst f (𝓝 x)) :
     IsLocallyConstant (fiberMultiplicitySum f) :=
-  (IsLocallyConstant.iff_eventually_eq _).2 (eventually_fiberMultiplicitySum_eq hf hne)
+  isLocallyConstant_fiberMultiplicitySum_of_isProperMap hf hf.continuous.isProperMap hne
+
+/-- **Fibre independence of the degree of a proper map.** For a proper holomorphic map to a
+connected Riemann surface which is constant near no point, the number of preimages of any point
+counted with local multiplicities is the degree. -/
+theorem fiberMultiplicitySum_eq_degree_of_isProperMap [T2Space X] [PreconnectedSpace Y]
+    (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) (hp : IsProperMap f)
+    (hne : ∀ x, ¬ EventuallyConst f (𝓝 x)) (y : Y) : fiberMultiplicitySum f y = degree f := by
+  have h : fiberMultiplicitySum f = fun _ ↦ fiberMultiplicitySum f y :=
+    funext fun y' ↦ (isLocallyConstant_fiberMultiplicitySum_of_isProperMap hf hp hne
+      ).apply_eq_of_preconnectedSpace y' y
+  rw [degree_def, h, ciSup_const (hι := ⟨y⟩)]
 
 /-! ### The degree -/
 
@@ -241,39 +340,58 @@ variable [CompactSpace X] [T2Space X] [T2Space Y] [PreconnectedSpace Y]
   (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) (hne : ∀ x, ¬ EventuallyConst f (𝓝 x))
 include hf hne
 
+omit [PreconnectedSpace Y] in
+/-- The fibre sums of local multiplicities of a holomorphic map from a compact Riemann surface
+which is constant near no point are bounded: they are locally constant, vanish off the compact
+range of the map, and so take only finitely many values. -/
+theorem bddAbove_range_fiberMultiplicitySum : BddAbove (range (fiberMultiplicitySum f)) := by
+  have hfin : (range (fiberMultiplicitySum f ∘ f)).Finite :=
+    ((isLocallyConstant_fiberMultiplicitySum hf hne).comp_continuous hf.continuous).range_finite
+  refine (hfin.insert 0).bddAbove.mono ?_
+  rintro _ ⟨y, rfl⟩
+  by_cases hy : y ∈ range f
+  · obtain ⟨x, rfl⟩ := hy
+    exact Or.inr ⟨x, rfl⟩
+  · refine Or.inl ?_
+    have hemp : f ⁻¹' {y} = ∅ := preimage_singleton_eq_empty.2 hy
+    rw [fiberMultiplicitySum_def, hemp, finsum_mem_empty]
+
+omit [PreconnectedSpace Y] in
+/-- Every fibre sum of a holomorphic map from a compact Riemann surface which is constant near no
+point is at most the degree. -/
+theorem fiberMultiplicitySum_le_degree (y : Y) : fiberMultiplicitySum f y ≤ degree f := by
+  rw [degree_def]
+  exact le_ciSup (bddAbove_range_fiberMultiplicitySum hf hne) y
+
+omit [PreconnectedSpace Y] in
+/-- Some fibre sum of a holomorphic map from a compact Riemann surface to a nonempty target which
+is constant near no point equals the degree: the supremum of the bounded fibre sums is attained. -/
+theorem exists_fiberMultiplicitySum_eq_degree [Nonempty Y] :
+    ∃ y, fiberMultiplicitySum f y = degree f := by
+  obtain ⟨y, hy⟩ := Nat.sSup_mem (range_nonempty (fiberMultiplicitySum f))
+    (bddAbove_range_fiberMultiplicitySum hf hne)
+  exact ⟨y, by rw [degree_def, iSup]; exact hy⟩
+
 /-- **Fibre independence of the degree.** For a holomorphic map from a compact Riemann surface to
 a connected Riemann surface which is constant near no point, the number of preimages of any point
 counted with local multiplicities is the degree. -/
-theorem fiberMultiplicitySum_eq_degree (y : Y) : fiberMultiplicitySum f y = degree f := by
-  have : Nonempty Y := ⟨y⟩
-  have h : fiberMultiplicitySum f = fun _ ↦ fiberMultiplicitySum f y :=
-    funext fun y' ↦ (isLocallyConstant_fiberMultiplicitySum hf hne).apply_eq_of_preconnectedSpace
-      y' y
-  rw [degree_def, h, ciSup_const]
+theorem fiberMultiplicitySum_eq_degree (y : Y) : fiberMultiplicitySum f y = degree f :=
+  fiberMultiplicitySum_eq_degree_of_isProperMap hf hf.continuous.isProperMap hne y
 
-/-- Every local multiplicity of a holomorphic map from a compact Riemann surface to a connected
-Riemann surface which is constant near no point is at most the degree. -/
+omit [PreconnectedSpace Y] in
+/-- Every local multiplicity of a holomorphic map from a compact Riemann surface which is constant
+near no point is at most the degree. -/
 theorem localMultiplicity_le_degree_of_forall_not_eventuallyConst (x : X) :
     localMultiplicity f x ≤ degree f :=
   (localMultiplicity_le_fiberMultiplicitySum (finite_preimage_singleton hf hne (f x)) rfl).trans
-    (fiberMultiplicitySum_eq_degree hf hne (f x)).le
+    (fiberMultiplicitySum_le_degree hf hne (f x))
 
-/-- **Positivity of the degree.** A holomorphic map from a nonempty compact Riemann surface to a
-connected Riemann surface which is constant near no point has positive degree. -/
+omit [PreconnectedSpace Y] in
+/-- **Positivity of the degree.** A holomorphic map from a nonempty compact Riemann surface which
+is constant near no point has positive degree. -/
 theorem degree_pos_of_forall_not_eventuallyConst [Nonempty X] : 0 < degree f :=
   ((localMultiplicity_pos_iff (.of_forall fun z ↦ hf z)).2 (hne (Classical.arbitrary X))).trans_le
     (localMultiplicity_le_degree_of_forall_not_eventuallyConst hf hne _)
-
-/-- **Surjectivity.** A holomorphic map from a nonempty compact Riemann surface to a connected
-Riemann surface which is constant near no point is surjective: its positive degree is the fibre
-sum over every point, so no fibre is empty. -/
-theorem surjective_of_forall_not_eventuallyConst [Nonempty X] : Surjective f := fun y ↦ by
-  by_contra h
-  have hemp : f ⁻¹' {y} = ∅ := eq_empty_iff_forall_notMem.2 fun x hx ↦ h ⟨x, hx⟩
-  have h0 : fiberMultiplicitySum f y = 0 := by
-    rw [fiberMultiplicitySum_def, hemp, finsum_mem_empty]
-  exact (degree_pos_of_forall_not_eventuallyConst hf hne).ne'
-    ((fiberMultiplicitySum_eq_degree hf hne y).symm.trans h0)
 
 end Degree
 
@@ -281,56 +399,72 @@ end Degree
 
 variable [TopologicalSpace Z] [ChartedSpace ℂ Z]
 
-/-- **Multiplicativity of the degree.** For holomorphic maps `f : X → Y` and `g : Y → Z` of
-compact Riemann surfaces with connected targets, both constant near no point, the degree of
-`g ∘ f` is the product of the degrees: the fibre of `g ∘ f` over `z` is the disjoint union of the
-fibres of `f` over the points of the fibre of `g` over `z`, and the local multiplicities
-multiply. -/
-theorem degree_comp_of_forall_not_eventuallyConst [IsManifold 𝓘(ℂ) 1 Z] [CompactSpace X]
-    [T2Space X] [CompactSpace Y] [T2Space Y] [PreconnectedSpace Y] [T2Space Z]
-    [PreconnectedSpace Z] (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f)
-    (hne : ∀ x, ¬ EventuallyConst f (𝓝 x)) (hg : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) g)
-    (hneg : ∀ y, ¬ EventuallyConst g (𝓝 y)) : degree (g ∘ f) = degree g * degree f := by
-  classical
-  rcases isEmpty_or_nonempty Z with hZ | ⟨⟨z⟩⟩
-  · simp [degree_def]
-  have hgf : ∀ x, ¬ EventuallyConst (g ∘ f) (𝓝 x) := fun x ↦
-    not_eventuallyConst_comp (.of_forall fun w ↦ hf w) (hne x) (hneg (f x))
+/-- The fibre sum of a composite `g ∘ f` over `z` is the fibre sum of `g` over `z` times the degree
+of `f`: the fibre of `g ∘ f` over `z` is the disjoint union of the fibres of `f` over the points of
+the fibre of `g` over `z`, and the local multiplicities multiply. -/
+theorem fiberMultiplicitySum_comp [IsManifold 𝓘(ℂ) 1 Z] [CompactSpace X]
+    [T2Space X] [T2Space Y] [PreconnectedSpace Y]
+    (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) (hne : ∀ x, ¬ EventuallyConst f (𝓝 x))
+    (hg : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) g) (hneg : ∀ y, ¬ EventuallyConst g (𝓝 y)) (z : Z) :
+    fiberMultiplicitySum (g ∘ f) z = fiberMultiplicitySum g z * degree f := by
+  rcases isEmpty_or_nonempty X with hX | hX
+  · rw [degree_eq_zero_of_isEmpty f, mul_zero]
+    simp [fiberMultiplicitySum_def, eq_empty_of_isEmpty]
+  have := Function.Surjective.compactSpace hf.continuous
+    (surjective_of_forall_not_eventuallyConst hf hne)
   have hT : (g ⁻¹' {z}).Finite := finite_preimage_singleton hg hneg z
   -- The fibre of `g ∘ f` over `z` is the disjoint union of the fibres of `f` over `g ⁻¹' {z}`.
   have hfib : (g ∘ f) ⁻¹' {z} = ⋃ y ∈ g ⁻¹' {z}, f ⁻¹' {y} := by
-    ext x
-    simp
-  have hdisj : (g ⁻¹' {z}).PairwiseDisjoint fun y ↦ f ⁻¹' {y} := fun y _ y' _ hyy' ↦
-    disjoint_left.2 fun x hx hx' ↦ hyy' ((mem_singleton_iff.1 hx).symm.trans hx')
+    rw [Set.biUnion_preimage_singleton, Set.preimage_comp]
   -- Over each point `y` of the fibre of `g`, the fibre of `f` contributes `e_g(y) * deg f`.
   have hpiece : ∀ y ∈ g ⁻¹' {z},
       ∑ᶠ x ∈ f ⁻¹' {y}, localMultiplicity (g ∘ f) x = localMultiplicity g y * degree f := by
     intro y _
-    have hS : (f ⁻¹' {y}).Finite := finite_preimage_singleton hf hne y
     calc ∑ᶠ x ∈ f ⁻¹' {y}, localMultiplicity (g ∘ f) x
         = ∑ᶠ x ∈ f ⁻¹' {y}, localMultiplicity g y * localMultiplicity f x :=
           finsum_mem_congr rfl fun x hx ↦ by
             rw [localMultiplicity_comp_of_eventually_mdifferentiableAt (.of_forall fun w ↦ hg w)
               (.of_forall fun w ↦ hf w), mem_singleton_iff.1 (mem_preimage.1 hx)]
       _ = localMultiplicity g y * fiberMultiplicitySum f y := by
-          rw [fiberMultiplicitySum_eq_sum hS, finsum_mem_eq_finite_toFinset_sum _ hS,
-            Finset.mul_sum]
+          rw [fiberMultiplicitySum_def, mul_finsum_mem]
       _ = localMultiplicity g y * degree f := by rw [fiberMultiplicitySum_eq_degree hf hne y]
-  calc degree (g ∘ f)
-      = fiberMultiplicitySum (g ∘ f) z := (fiberMultiplicitySum_eq_degree (hg.comp hf) hgf z).symm
-    _ = ∑ᶠ y ∈ g ⁻¹' {z}, ∑ᶠ x ∈ f ⁻¹' {y}, localMultiplicity (g ∘ f) x := by
+  calc fiberMultiplicitySum (g ∘ f) z
+      = ∑ᶠ y ∈ g ⁻¹' {z}, ∑ᶠ x ∈ f ⁻¹' {y}, localMultiplicity (g ∘ f) x := by
         rw [fiberMultiplicitySum_def, hfib,
-          finsum_mem_biUnion hdisj hT fun y _ ↦ finite_preimage_singleton hf hne y]
+          finsum_mem_biUnion (Set.pairwiseDisjoint_fiber f (g ⁻¹' {z})) hT
+            fun y _ ↦ finite_preimage_singleton hf hne y]
     _ = ∑ᶠ y ∈ g ⁻¹' {z}, localMultiplicity g y * degree f := finsum_mem_congr rfl hpiece
-    _ = fiberMultiplicitySum g z * degree f := by
-        rw [fiberMultiplicitySum_eq_sum hT, finsum_mem_eq_finite_toFinset_sum _ hT, Finset.sum_mul]
-    _ = degree g * degree f := by rw [fiberMultiplicitySum_eq_degree hg hneg z]
+    _ = fiberMultiplicitySum g z * degree f := by rw [fiberMultiplicitySum_def, finsum_mem_mul]
+
+/-- **Multiplicativity of the degree.** For holomorphic maps `f : X → Y` and `g : Y → Z` with `X`
+compact and `Y` connected, both constant near no point, the degree of `g ∘ f` is the product of
+the degrees (`TauCeti.RiemannSurface.fiberMultiplicitySum_comp`). -/
+theorem degree_comp_of_forall_not_eventuallyConst [IsManifold 𝓘(ℂ) 1 Z] [CompactSpace X]
+    [T2Space X] [T2Space Y] [PreconnectedSpace Y] [T2Space Z] (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f)
+    (hne : ∀ x, ¬ EventuallyConst f (𝓝 x)) (hg : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) g)
+    (hneg : ∀ y, ¬ EventuallyConst g (𝓝 y)) : degree (g ∘ f) = degree g * degree f := by
+  classical
+  rcases isEmpty_or_nonempty Z with hZ | hZ
+  · simp [degree_def]
+  rcases isEmpty_or_nonempty X with hX | hX
+  · rw [degree_eq_zero_of_isEmpty f, degree_eq_zero_of_isEmpty (g ∘ f), mul_zero]
+  have := Function.Surjective.compactSpace hf.continuous
+    (surjective_of_forall_not_eventuallyConst hf hne)
+  have hgf : ∀ x, ¬ EventuallyConst (g ∘ f) (𝓝 x) := fun x ↦
+    not_eventuallyConst_comp (.of_forall fun w ↦ hf w) (hne x) (hneg (f x))
+  refine le_antisymm ?_ ?_
+  · rw [degree_def]
+    refine ciSup_le' fun z' ↦ ?_
+    rw [fiberMultiplicitySum_comp hf hne hg hneg]
+    exact Nat.mul_le_mul_right _ (fiberMultiplicitySum_le_degree hg hneg z')
+  · obtain ⟨z, hz⟩ := exists_fiberMultiplicitySum_eq_degree hg hneg
+    rw [← hz, ← fiberMultiplicitySum_comp hf hne hg hneg]
+    exact fiberMultiplicitySum_le_degree (hg.comp hf) hgf z
 
 /-! ### The degree of a finite holomorphic map
 
 The results above, restated on `TauCeti.RiemannSurface.FiniteHolomorphicMap` with no side
-hypotheses: on a connected source the identity theorem supplies the pointwise nonconstancy. The
+hypotheses: finiteness of the fibres supplies the pointwise nonconstancy. The
 statements about `degree` and `localMultiplicity` keep the names of the theorems they restate and
 live in the namespace of that head symbol; the theorems whose head symbol is generic
 (`Function.Surjective`, `Filter.EventuallyConst`, the composite) live in the carrier's namespace. -/
@@ -339,22 +473,25 @@ section FiniteHolomorphicMap
 
 variable (f : FiniteHolomorphicMap X Y)
 
-/-- A finite holomorphic map from a connected Riemann surface is constant near no point: this is
-the identity theorem. -/
-theorem FiniteHolomorphicMap.not_eventuallyConst [PreconnectedSpace X] (x : X) :
-    ¬ EventuallyConst f (𝓝 x) :=
-  let ⟨_, _, h⟩ := f.nonconstant
-  not_eventuallyConst_of_ne f.holomorphic h x
+omit [IsManifold 𝓘(ℂ) 1 X] [IsManifold 𝓘(ℂ) 1 Y] in
+/-- A finite holomorphic map is constant near no point: a map which is constant near `x` has a
+finite fibre containing a neighbourhood of `x`, which is impossible because neighbourhoods of
+points of a charted space modelled on `ℂ` are infinite. -/
+theorem FiniteHolomorphicMap.not_eventuallyConst (x : X) : ¬ EventuallyConst f (𝓝 x) := fun hx ↦ by
+  have : Nonempty Y := ⟨f x⟩
+  obtain ⟨c, hc⟩ := Filter.eventuallyConst_iff_exists_eventuallyEq.1 hx
+  have := ChartedSpace.t1Space ℂ X
+  have := (chartAt ℂ x).nhdsNE_neBot (mem_chart_source ℂ x)
+  exact infinite_of_mem_nhds x hc (f.finite_fiber c)
 
-/-- The local multiplicity of a finite holomorphic map from a connected Riemann surface is positive
-at every point. -/
-theorem localMultiplicity_pos [PreconnectedSpace X] (x : X) : 0 < localMultiplicity f x :=
+/-- The local multiplicity of a finite holomorphic map is positive at every point. -/
+theorem localMultiplicity_pos (x : X) : 0 < localMultiplicity f x :=
   (localMultiplicity_pos_iff (.of_forall fun z ↦ f.holomorphic z)).2 (f.not_eventuallyConst x)
 
 /-- A holomorphic map from a compact connected Riemann surface which takes two distinct values is
 a finite holomorphic map: its fibres are finite by
 `TauCeti.RiemannSurface.finite_preimage_singleton`. -/
-def FiniteHolomorphicMap.ofMDifferentiable [CompactSpace X] [PreconnectedSpace X] [T1Space Y]
+def FiniteHolomorphicMap.ofMDifferentiable [CompactSpace X] [PreconnectedSpace X]
     {f : X → Y} (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) (hne : ∃ x x', f x ≠ f x') :
     FiniteHolomorphicMap X Y where
   toFun := f
@@ -366,40 +503,68 @@ def FiniteHolomorphicMap.ofMDifferentiable [CompactSpace X] [PreconnectedSpace X
 
 @[simp]
 theorem FiniteHolomorphicMap.coe_ofMDifferentiable [CompactSpace X] [PreconnectedSpace X]
-    [T1Space Y] {f : X → Y} (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) (hne : ∃ x x', f x ≠ f x') :
+    {f : X → Y} (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) (hne : ∃ x x', f x ≠ f x') :
     ⇑(FiniteHolomorphicMap.ofMDifferentiable hf hne) = f :=
   (rfl)
 
 section Compact
 
-variable [CompactSpace X] [T2Space X] [PreconnectedSpace X] [T2Space Y] [PreconnectedSpace Y]
+variable [CompactSpace X] [T2Space X] [T2Space Y] [PreconnectedSpace Y]
 
-/-- A finite holomorphic map from a compact connected Riemann surface to a connected Riemann
-surface is surjective. -/
+omit [T2Space X] in
+/-- A finite holomorphic map from a compact Riemann surface to a connected Riemann surface is
+surjective. -/
 theorem FiniteHolomorphicMap.surjective : Surjective f :=
   have : Nonempty X := f.nonconstant.nonempty
   surjective_of_forall_not_eventuallyConst f.holomorphic f.not_eventuallyConst
 
-/-- **Fibre independence of the degree**, for a finite holomorphic map from a compact connected
-Riemann surface to a connected Riemann surface: the degree is the sum of the local multiplicities
+omit [T2Space X] in
+/-- The preconnected codomain of a finite holomorphic map from a compact Riemann surface is
+compact, by surjectivity. -/
+theorem FiniteHolomorphicMap.compactSpace_codomain (f : FiniteHolomorphicMap X Y) :
+    CompactSpace Y :=
+  Function.Surjective.compactSpace f.holomorphic.continuous f.surjective
+
+/-- **Fibre independence of the degree**, for a finite holomorphic map from a compact Riemann
+surface to a connected Riemann surface: the degree is the sum of the local multiplicities
 over any fibre. -/
 theorem degree_eq_fiber_sum (y : Y) :
     degree f = ∑ x ∈ (f.finite_fiber y).toFinset, localMultiplicity f x :=
   (fiberMultiplicitySum_eq_degree f.holomorphic f.not_eventuallyConst y).symm.trans
     (fiberMultiplicitySum_eq_sum _)
 
-/-- Every local multiplicity of a finite holomorphic map from a compact connected Riemann surface
-to a connected Riemann surface is at most its degree. -/
+/-- If a fibre of a finite holomorphic map from a compact Riemann surface to a connected
+Riemann surface is a singleton, its local multiplicity equals the degree. -/
+theorem degree_eq_localMultiplicity_of_preimage_eq_singleton {x : X} {y : Y}
+    (hfib : f ⁻¹' {y} = {x}) : degree f = localMultiplicity f x := by
+  rw [← fiberMultiplicitySum_eq_degree f.holomorphic f.not_eventuallyConst y,
+    fiberMultiplicitySum_def, hfib, finsum_mem_singleton]
+
+omit [PreconnectedSpace Y] in
+/-- Every local multiplicity of a finite holomorphic map from a compact Riemann surface
+is at most its degree. -/
 theorem localMultiplicity_le_degree (x : X) : localMultiplicity f x ≤ degree f :=
   localMultiplicity_le_degree_of_forall_not_eventuallyConst f.holomorphic f.not_eventuallyConst x
 
-/-- **Positivity of the degree** of a finite holomorphic map from a compact connected Riemann
-surface to a connected Riemann surface. -/
+omit [PreconnectedSpace Y] in
+/-- **Positivity of the degree** of a finite holomorphic map from a compact Riemann surface. -/
 theorem degree_pos : 0 < degree f :=
   have : Nonempty X := f.nonconstant.nonempty
   degree_pos_of_forall_not_eventuallyConst f.holomorphic f.not_eventuallyConst
 
-/-- The composite of finite holomorphic maps, for a compact connected source and a connected
+/-- **A finite holomorphic map with an injective point has degree one.** If a finite holomorphic map
+from a compact Riemann surface to a connected one is injective on a neighbourhood of `x`, and no
+other point has the image of `x`, then its degree is the local multiplicity at `x`, which is `1`. -/
+theorem degree_eq_one_of_injOn {x : X} {t : Set X} (ht : t ∈ 𝓝 x) (hinj : InjOn f t)
+    (hfib : ∀ x', f x' = f x → x' = x) : degree f = 1 := by
+  have hs : f ⁻¹' {f x} = {x} := by
+    ext x'
+    exact ⟨hfib x', fun h ↦ h ▸ rfl⟩
+  rw [degree_eq_localMultiplicity_of_preimage_eq_singleton f hs]
+  exact (localMultiplicity_eq_one_iff (.of_forall fun y ↦ f.holomorphic y)).2 ⟨t, ht, hinj⟩
+
+omit [T2Space X] in
+/-- The composite of finite holomorphic maps, for a compact source and a connected
 middle surface: the composite takes two distinct values because the first map is surjective, and
 its fibres are finite unions of finite fibres. -/
 def FiniteHolomorphicMap.comp (g : FiniteHolomorphicMap Y Z) (f : FiniteHolomorphicMap X Y) :
@@ -415,11 +580,13 @@ def FiniteHolomorphicMap.comp (g : FiniteHolomorphicMap Y Z) (f : FiniteHolomorp
     rw [preimage_comp, ← biUnion_preimage_singleton]
     exact (g.finite_fiber z).biUnion fun y _ ↦ f.finite_fiber y
 
+omit [T2Space X] in
 @[simp]
 theorem FiniteHolomorphicMap.coe_comp (g : FiniteHolomorphicMap Y Z)
     (f : FiniteHolomorphicMap X Y) : ⇑(g.comp f) = g ∘ f :=
   (rfl)
 
+omit [T2Space X] in
 /-- **Multiplicativity of the local multiplicity** for finite holomorphic maps: the local
 multiplicity of `g.comp f` at `x` is the product of that of `g` at `f x` and that of `f` at `x`.
 The statement for maps, with holomorphy near the two points as hypotheses, is
@@ -431,15 +598,15 @@ theorem localMultiplicity_comp [IsManifold 𝓘(ℂ) 1 Z]
     (.of_forall fun y ↦ f.holomorphic y)
 
 /-- **Multiplicativity of the degree** for finite holomorphic maps `f : X → Y` and `g : Y → Z`
-with `X` and `Y` compact and connected and `Z` connected. -/
-theorem degree_comp [IsManifold 𝓘(ℂ) 1 Z] [CompactSpace Y] [T2Space Z] [PreconnectedSpace Z]
+with `X` compact and `Y` connected. -/
+theorem degree_comp [IsManifold 𝓘(ℂ) 1 Z] [T2Space Z]
     (g : FiniteHolomorphicMap Y Z) (f : FiniteHolomorphicMap X Y) :
     degree (g.comp f) = degree g * degree f :=
   degree_comp_of_forall_not_eventuallyConst f.holomorphic f.not_eventuallyConst g.holomorphic
     g.not_eventuallyConst
 
 /-- **A degree-one map is a biholomorphism**: construct a biholomorphism from a finite holomorphic
-map of degree one between compact connected Riemann surfaces. -/
+map of degree one from a compact Riemann surface to a connected one. -/
 noncomputable def biholomorphOfDegreeEqOne (f : FiniteHolomorphicMap X Y) (hf : degree f = 1) :
     X ≃ₘ⟮𝓘(ℂ), 𝓘(ℂ)⟯ Y := by
   classical

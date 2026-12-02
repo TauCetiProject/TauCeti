@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.HomologicalComplexLimits
+public import Mathlib.Algebra.Homology.Double
 public import Mathlib.Algebra.Homology.HomotopyCategory.DegreewiseSplit
 public import Mathlib.Algebra.Homology.HomotopyCategory.KInjective
 public import TauCeti.Algebra.Homology.LinearHomComplex.Cohomology
@@ -15,7 +15,10 @@ public import TauCeti.Algebra.Homology.LinearHomComplex.Cohomology
 
 A cochain complex `L` in an abelian category is K-injective (Mathlib's
 `CochainComplex.IsKInjective`) if every morphism from an acyclic complex to `L` is null-homotopic.
-This file proves two closure properties of this class:
+This file proves that contractible complexes are K-injective
+(`CochainComplex.isKInjective_of_homotopy_id_zero`), that a right adjoint whose left adjoint is
+exact preserves K-injective complexes (`CochainComplex.isKInjective_map_of_adjunction`), and two
+closure properties of this class:
 
 * a product of K-injective complexes is K-injective (`CochainComplex.isKInjective_of_isLimit_fan`);
 * in a degreewise split short exact sequence `0 → X₁ → X₂ → X₃ → 0` of cochain complexes with
@@ -52,17 +55,26 @@ open CategoryTheory Limits
 
 variable {C : Type*} [Category* C] [Abelian C]
 
+/-- A contractible cochain complex, one whose identity is null-homotopic, is K-injective. -/
+theorem isKInjective_of_homotopy_id_zero {L : CochainComplex C ℤ} (h : Homotopy (𝟙 L) 0) :
+    L.IsKInjective where
+  nonempty_homotopy_zero f _ :=
+    ⟨(Homotopy.ofEq (Category.comp_id f).symm).trans ((h.compLeft f).trans (.ofEq (by simp)))⟩
+
 /-- **Products of K-injective complexes are K-injective.** If `c` is a product of a family of
 K-injective cochain complexes, then its cone point is K-injective. -/
-theorem isKInjective_of_isLimit_fan {J : Type*} [HasProductsOfShape J C]
+theorem isKInjective_of_isLimit_fan {J : Type*}
     {X : J → CochainComplex C ℤ} {c : Fan X} (hc : IsLimit c) [∀ j, (X j).IsKInjective] :
     c.pt.IsKInjective where
   nonempty_homotopy_zero {K} f hK := by
     -- Each component `f ≫ c.proj j` is null-homotopic, and the homotopies are assembled degreewise
     -- using that every term of `c.pt` is the product of the corresponding terms of the `X j`.
     let h (j : J) : Homotopy (f ≫ c.proj j) 0 := IsKInjective.homotopyZero _ hK
+    -- the evaluation functors preserve the limit, as each `eval q ⋙ coyoneda.obj (op Y)` is
+    -- corepresentable and the coyoneda functors preserve limits
     let hc' (q : ℤ) : IsLimit ((HomologicalComplex.eval C _ q).mapCone c) :=
-      isLimitOfPreserves _ hc
+      coyonedaJointlyReflectsLimits _ _ fun ⟨Y⟩ ↦
+        isLimitOfPreserves (HomologicalComplex.eval C _ q ⋙ coyoneda.obj ⟨Y⟩) hc
     let hom (p q : ℤ) : K.X p ⟶ c.pt.X q :=
       (hc' q).lift ⟨K.X p, Discrete.natTrans fun j ↦ (h j.as).hom p q⟩
     have hom_proj (p q : ℤ) (j : J) : hom p q ≫ (c.π.app ⟨j⟩).f q = (h j).hom p q :=
@@ -91,6 +103,43 @@ theorem isKInjective_X₁_of_degreewiseSplit (S : ShortComplex (CochainComplex C
   exact ObjectProperty.ext_of_isTriangulatedClosed₁ _ _
     (trianglehOfDegreewiseSplit_distinguished S σ) (IsKInjective.rightOrthogonal S.X₂)
     (IsKInjective.rightOrthogonal S.X₃)
+
+/-- **Right adjoints with exact left adjoints preserve K-injectivity**: if `G : C ⥤ D` is right
+adjoint to a functor `L` preserving finite limits, then `G` applied termwise to a K-injective
+complex gives a K-injective complex. A morphism `K ⟶ G(I)` from an acyclic complex corresponds
+termwise to a morphism `L(K) ⟶ I`, and `L(K)` is acyclic because `L` is exact. -/
+theorem isKInjective_map_of_adjunction {D : Type*} [Category* D] [Abelian D] {G : C ⥤ D}
+    {L : D ⥤ C} (adj : L ⊣ G) [G.PreservesZeroMorphisms] [PreservesFiniteLimits L]
+    (I : CochainComplex C ℤ) [I.IsKInjective] :
+    IsKInjective ((G.mapHomologicalComplex (.up ℤ)).obj I) where
+  nonempty_homotopy_zero {K} f hK := by
+    have : L.Additive := L.additive_of_preserves_binary_products
+    have := adj.rightAdjoint_preservesLimits
+    have : G.Additive := G.additive_of_preserves_binary_products
+    have : PreservesFiniteColimits L := by
+      have := adj.leftAdjoint_preservesColimits
+      exact PreservesColimitsOfSize.preservesFiniteColimits.{0, 0} L
+    have hLK : ((L.mapHomologicalComplex (.up ℤ)).obj K).Acyclic := fun j ↦ by
+      have h := hK j
+      rw [HomologicalComplex.exactAt_iff' _ (j - 1) j (j + 1) (by simp) (by simp)] at h ⊢
+      exact h.map L
+    -- The transpose `L(K) ⟶ I` of `f` and the unit `K ⟶ G(L(K))` of the adjunction.
+    let f' : (L.mapHomologicalComplex (.up ℤ)).obj K ⟶ I :=
+      { f n := (adj.homEquiv _ _).symm (f.f n)
+        comm' i j _ := by
+          dsimp
+          rw [← adj.homEquiv_naturality_left_symm, ← adj.homEquiv_naturality_right_symm,
+            ← HomologicalComplex.Hom.comm]
+          rfl }
+    let u : K ⟶ (G.mapHomologicalComplex (.up ℤ)).obj ((L.mapHomologicalComplex (.up ℤ)).obj K) :=
+      { f n := adj.unit.app (K.X n)
+        comm' i j _ := by simp }
+    have hf : f = u ≫ (G.mapHomologicalComplex (.up ℤ)).map f' := by
+      ext n
+      simp only [HomologicalComplex.comp_f, Functor.mapHomologicalComplex_map_f, u, f']
+      rw [← Adjunction.homEquiv_unit, Equiv.apply_symm_apply]
+    exact ⟨(Homotopy.ofEq hf).trans ((((G.mapHomotopy (IsKInjective.homotopyZero f' hLK)).compLeft
+      u)).trans (.ofEq (by simp)))⟩
 
 end CochainComplex
 

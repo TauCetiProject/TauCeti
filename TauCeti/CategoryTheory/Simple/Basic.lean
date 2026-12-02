@@ -6,19 +6,26 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Simple
+public import Mathlib.CategoryTheory.Subobject.Limits
 
 /-!
-# Witnesses of non-simplicity
+# Simple objects: non-simplicity witnesses and simple summands
 
 Mathlib's `CategoryTheory.Simple X` says that a monomorphism into `X` is an isomorphism exactly
 when it is nonzero. This file records the contrapositive used to split a non-simple object: a
 nonzero object which is not simple receives a nonzero monomorphism that is not an isomorphism,
-that is, it has a nonzero proper subobject.
+that is, it has a nonzero proper subobject. It also shows that a nonzero object decomposed as a
+coproduct of simple objects receives a nonzero morphism from one of the summands. Finally, the
+image subobject of a morphism from a simple object is an atom exactly when the morphism is nonzero.
 
 ## Main results
 
 * `TauCeti.exists_mono_ne_zero_not_isIso_of_not_simple`: a nonzero object which is not simple is
   the target of a nonzero monomorphism which is not an isomorphism.
+* `TauCeti.exists_simple_hom_ne_zero_of_iso_sigma`: a nonzero object that decomposes as a
+  coproduct of simple objects receives a nonzero morphism from a simple object.
+* `TauCeti.isAtom_imageSubobject_iff_ne_zero_from_simple`: the image of a morphism from a simple
+  object is an atom of the subobject lattice exactly when the morphism is nonzero.
 -/
 
 public section
@@ -34,9 +41,38 @@ nonzero monomorphism which is not an isomorphism. -/
 theorem exists_mono_ne_zero_not_isIso_of_not_simple {X : C} (hX : ¬IsZero X) (hs : ¬Simple X) :
     ∃ (Y : C) (f : Y ⟶ X), Mono f ∧ f ≠ 0 ∧ ¬IsIso f := by
   by_contra! h
-  refine hs ⟨fun {Y} f _ => ⟨fun _ hf => ?_, h Y f inferInstance⟩⟩
-  -- An isomorphism `0 : Y ⟶ X` would make the identity of `X` zero.
-  subst hf
-  exact hX ((IsZero.iff_id_eq_zero X).2 (by rw [← IsIso.inv_hom_id (0 : Y ⟶ X), comp_zero]))
+  -- A zero isomorphism into `X` is a zero epimorphism, which forces `X` to be a zero object.
+  exact hs ⟨fun f _ => ⟨fun _ hf => hX (.of_epi_eq_zero f hf), h _ f inferInstance⟩⟩
+
+/-- A nonzero object isomorphic to a coproduct of simple objects receives a nonzero morphism from
+a simple object: the inclusion of a summand. -/
+theorem exists_simple_hom_ne_zero_of_iso_sigma {Y : C} (hY : ¬IsZero Y) {ι : Type*}
+    {a : ι → C} [HasCoproduct a] (ha : ∀ i, Simple (a i)) (e : Y ≅ ∐ a) :
+    ∃ (S : C) (_ : Simple S) (f : S ⟶ Y), f ≠ 0 := by
+  classical
+  -- The decomposition of `Y` has a summand, since a coproduct over an empty type is zero.
+  obtain ⟨i⟩ : Nonempty ι := by
+    by_contra! h
+    exact hY (((IsZero.iff_id_eq_zero _).2 (Sigma.hom_ext _ _ isEmptyElim)).of_iso e)
+  -- The inclusion of a summand is nonzero: the projection `Sigma.π a i` is a retraction of it.
+  refine ⟨a i, ha i, Sigma.ι a i ≫ e.inv, fun h ↦ CategoryTheory.id_ne_zero (a i) ?_⟩
+  simpa using h =≫ (e.hom ≫ Sigma.π a i)
+
+section Preadditive
+
+variable {D : Type*} [Category* D] [Preadditive D] [HasZeroObject D]
+
+/-- The image of a morphism from a simple object is a simple subobject exactly when the morphism
+is nonzero. -/
+@[simp]
+theorem isAtom_imageSubobject_iff_ne_zero_from_simple {X Y : D} [Simple X] (f : X ⟶ Y)
+    [HasKernel f] [HasImage f] :
+    IsAtom (imageSubobject f) ↔ f ≠ 0 := by
+  refine ⟨fun h hf ↦ h.1 (by subst hf; exact imageSubobject_zero), fun hf ↦ ?_⟩
+  have : Mono f := Preadditive.mono_of_kernel_zero (kernel_zero_of_ne_zero_from_simple hf)
+  rw [imageSubobject_mono]
+  exact (subobject_simple_iff_isAtom _).1 (Simple.of_iso (Subobject.underlyingIso f))
+
+end Preadditive
 
 end TauCeti

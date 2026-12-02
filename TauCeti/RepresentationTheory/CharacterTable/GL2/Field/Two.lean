@@ -10,7 +10,8 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ConjugacyClasses
 
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NormalForm
 import TauCeti.FieldTheory.Quadratic
-import TauCeti.NumberTheory.LegendreSymbol.Complex
+import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
+import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
 # The character table of `GL₂(𝔽₂)`
@@ -159,9 +160,7 @@ private theorem fieldTwo_cuspidal_value (hF : Fintype.card F = 2) {u : Eˣ}
     rw [← Units.val_pow_eq_pow_val, ← map_pow, hu3, map_one, Units.val_one]
   have hprim := isPrimitiveRoot_of_mem_nthRootsFinset Nat.prime_three
     ((Polynomial.mem_nthRootsFinset (by norm_num) (1 : ℂ)).mpr hζ3) hne
-  have hz := hprim.geom_sum_eq_zero (by norm_num)
-  norm_num [Finset.sum_range_succ] at hz
-  linear_combination hz
+  linear_combination hprim.one_add_add_sq
 
 end Columns
 
@@ -199,7 +198,7 @@ private theorem exists_fieldTwo_row (hF : Fintype.card F = 2) (i : GL2CharacterP
     refine ⟨1, fun j => ?_⟩
     rw [GL2CharacterParam.coe_classFunction_cuspidal_mk,
       character_fieldTwoNormalForm hF hu hout, character_GL2Cuspidal]
-    have hψ := primitiveChar_to_Complex_ne_one F
+    have hψ := (AddChar.FiniteField.primitiveChar_to_Complex_isPrimitive F).ne_one
     fin_cases j <;> simp only [fieldTwoNormalForm, Fin.reduceFinMk, Matrix.cons_val,
       gl2FieldTwoCharacterTable_apply, Matrix.of_apply]
     · rw [GL2CuspidalVirtualCharacter_apply_scalar]
@@ -208,7 +207,7 @@ private theorem exists_fieldTwo_row (hF : Fintype.card F = 2) (i : GL2CharacterP
         map_one, map_one, Units.val_one]
     · rw [GL2CuspidalVirtualCharacter_apply_gl2NonSplitTorusHom _ _ hout]
       simp only [hF, map_pow, Units.val_pow_eq_pow_val,
-        fieldTwo_cuspidal_value hF hu hout θ.1 θ.2]
+        fieldTwo_cuspidal_value hF hu hout θ.val θ.property]
       norm_num
 
 /-- The full character table of `GL₂(𝔽₂)`: for any quadratic extension, an enumeration of

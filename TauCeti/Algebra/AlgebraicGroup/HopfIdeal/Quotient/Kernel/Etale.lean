@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Etale
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Tensor
 public import Mathlib.RingTheory.Etale.Descent
+import Mathlib.RingTheory.Unramified.Finite
 import TauCeti.Algebra.Lie.Submodule.Finrank
 
 /-!
@@ -94,6 +95,30 @@ theorem algebraEtale_quotient_kernelHopfIdeal_iff [Algebra.FiniteType k K] (f : 
   rw [HopfAlgebra.algebraEtale_iff_finrank_lie_eq_zero, finrank_kernelLie]
   rw [← LieSubmodule.finrank_toSubmodule, Submodule.finrank_eq_zero,
     LieSubmodule.toSubmodule_eq_bot, LieHom.ker_eq_bot]
+
+
+/-- A homomorphism with étale kernel and finite-type source has an injective differential on
+cotangent duals. -/
+theorem dualCotangentMap_injective_of_etaleKernel [Algebra.FiniteType k K] {f : H ⟶ K}
+    (hker : Algebra.Etale k (K ⧸ (kernelHopfIdeal f).toIdeal)) :
+    Function.Injective (Derivation.dualCotangentMap f.hom) := by
+  have hinj := (algebraEtale_quotient_kernelHopfIdeal_iff f).mp hker
+  intro x y hxy
+  apply (Derivation.cotangentLinearEquiv (R := k) (A := K) (B := k)).injective
+  apply hinj
+  rw [derivationCompLieHom_apply, derivationCompLieHom_apply]
+  simpa only [Derivation.cotangentLinearEquiv_dualCotangentMap] using
+    congrArg (Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k)) hxy
+
+/-- An affine group morphism from a finite-type source over a field with injective differential
+has a finite scheme-theoretic kernel. -/
+theorem moduleFinite_quotient_kernelHopfIdeal_of_derivationCompLieHom_injective
+    [Algebra.FiniteType k K] {f : H ⟶ K}
+    (hf : Function.Injective (derivationCompLieHom (B := k) f.hom)) :
+    Module.Finite k (K ⧸ (kernelHopfIdeal f).toIdeal) := by
+  have : Algebra.Etale k (K ⧸ (kernelHopfIdeal f).toIdeal) :=
+    (algebraEtale_quotient_kernelHopfIdeal_iff f).mpr hf
+  exact Algebra.FormallyUnramified.finite_of_free k _
 
 end TauCeti.CommHopfAlgCat
 

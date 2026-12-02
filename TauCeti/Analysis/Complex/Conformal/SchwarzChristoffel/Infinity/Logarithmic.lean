@@ -9,7 +9,9 @@ public import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.Boundary
 public import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.Infinity.Asymptotic
 public import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.Primitive
 import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.Infinity.Basic
+import TauCeti.Analysis.Complex.HasPrimitives.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
@@ -92,7 +94,8 @@ private theorem
       simp only [slope, hq0, sub_zero, smul_eq_mul, inv_neg, inv_inv, vsub_eq_sub]
       field_simp
       ring
-  obtain ⟨H, hH, heq⟩ := exists_hasDerivAt_eqOn_ball_inter_upperHalfPlane hds hderiv
+  obtain ⟨H, hH, heq⟩ := hds.exists_hasDerivAt_eqOn_ball_inter (convex_halfSpace_im_gt 0)
+    fun z hz ↦ (hderiv z hz).hasDerivWithinAt
   -- The derivative at zero records the first correction to the logarithmic leading term.
   have hq' : HasDerivAt q (∑ i, (e i : ℂ) * (a i : ℂ)) 0 := by
     simpa [q] using hasDerivAt_prod_one_sub_mul_cpow
@@ -309,24 +312,11 @@ theorem tendsto_schwarzChristoffelBoundary_sub_log_atTop_of_sum_eq_neg_one
     (a e : ι → ℝ) (z₀ : UpperHalfPlane) (hsum : ∑ i, e i = -1) :
     Tendsto (fun x : ℝ => schwarzChristoffelBoundary a e z₀ x - (Real.log x : ℂ))
       atTop (𝓝 (schwarzChristoffelLogConstantAtInfinity a e z₀)) := by
-  have hsmall : Tendsto (fun x : ℝ => (1 : ℂ) + Complex.I / (x : ℂ)) atTop (𝓝 1) := by
-    simpa [div_eq_mul_inv] using
-      (tendsto_inv_atTop_zero.ofReal.const_mul Complex.I).const_add (1 : ℂ)
-  have hlogSmall : Tendsto (fun x : ℝ => log ((1 : ℂ) + Complex.I / (x : ℂ)))
-      atTop (𝓝 0) := by
-    simpa only [Function.comp_def, Complex.log_one] using
-      (continuousAt_clog Complex.one_mem_slitPlane).tendsto.comp hsmall
   have hlog : Tendsto (fun x : ℝ => log ((x : ℂ) + Complex.I) - (Real.log x : ℂ))
       atTop (𝓝 0) := by
-    refine hlogSmall.congr' ?_
+    refine (tendsto_log_ofReal_add_sub_log_ofReal Complex.I).congr' ?_
     filter_upwards [eventually_gt_atTop (0 : ℝ)] with x hx
-    have hx0 : (x : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hx.ne'
-    have hq : (1 : ℂ) + Complex.I / (x : ℂ) ≠ 0 := fun h => by
-      simpa [div_im, hx.ne'] using congrArg Complex.im h
-    -- Factor out the positive real `x` so that `log_ofReal_mul` splits the logarithm.
-    have hfactor : (x : ℂ) + Complex.I = (x : ℂ) * (1 + Complex.I / (x : ℂ)) := by field_simp
-    rw [hfactor, log_ofReal_mul hx hq]
-    ring
+    rw [ofReal_log hx.le]
   simpa only [sub_add_sub_cancel, add_zero] using
     (tendsto_schwarzChristoffelBoundary_sub_log_add_I a e z₀ hsum tendsto_abs_atTop_atTop).add
       hlog

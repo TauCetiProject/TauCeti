@@ -37,11 +37,9 @@ is also given for the object properties
 ## Main declarations
 
 * `TauCeti.Comodule.exists_mem_ne_zero_coact_eq_tmul_one_of_forall_isUnipotentPoint`: every
-  nonzero subcomodule of a finite-dimensional comodule over a unipotent group has a nonzero fixed
-  vector.
+  nonzero subcomodule of a comodule over a unipotent group has a nonzero fixed vector.
 * `TauCeti.Comodule.coact_eq_tmul_one_of_isCompletelyReducible_of_forall_isUnipotentPoint`: a
-  unipotent group acts trivially on every completely reducible finite-dimensional
-  representation.
+  unipotent group acts trivially on every completely reducible representation.
 * `TauCeti.HopfAlgebra.comul_eq_tmul_one_of_isLinearlyReductive_of_forall_exists_fixed`: the
   regular comodule of a linearly reductive coalgebra with enough fixed vectors is trivial; this is
   the step of the argument that does not mention unipotence.
@@ -88,28 +86,27 @@ namespace Comodule
 variable {M : Type w} [AddCommGroup M] [Module k M] [Comodule k H M]
 
 /-- Kolchin's theorem, applied to a nonzero subcomodule: over a reduced finite-type commutative
-Hopf algebra with unipotent points, every nonzero subcomodule of a finite-dimensional comodule
-contains a nonzero vector fixed by the ambient coaction. -/
+Hopf algebra with unipotent points, every nonzero subcomodule of a comodule contains a nonzero
+vector fixed by the ambient coaction. -/
 theorem exists_mem_ne_zero_coact_eq_tmul_one_of_forall_isUnipotentPoint
-    [IsAlgClosed k] [Algebra.FiniteType k H] [IsReduced H] [FiniteDimensional k M]
+    [IsAlgClosed k] [Algebra.FiniteType k H] [IsReduced H]
     (hH : ∀ g : WithConv (H →ₐ[k] k), HopfAlgebra.IsUnipotentPoint g)
     (N : Subcomodule k H M) (hN : N ≠ ⊥) :
     ∃ v ∈ N, v ≠ 0 ∧ coact (R := k) (C := H) (M := M) v = v ⊗ₜ[k] (1 : H) := by
   obtain ⟨w, hwN, hw0⟩ := Subcomodule.ne_bot_iff.mp hN
   let _ : AddCommGroup N := Module.addCommMonoidToAddCommGroup k
-  -- `↥N` and `↥N.toSubmodule` subtype the same carrier, so finite-dimensionality transfers.
-  have _ : FiniteDimensional k N := inferInstanceAs (FiniteDimensional k N.toSubmodule)
   have _ : Nontrivial N := ⟨⟨⟨w, hwN⟩, 0, fun hc ↦ hw0 (congrArg Subtype.val hc)⟩⟩
-  obtain ⟨v, hv, hvc⟩ :=
-    (hasNonzeroFixedVector_iff (k := k) (H := H) (M := N)).mp
-      (hasNonzeroFixedVector_of_forall_isUnipotentPoint (M := N) hH)
-  exact ⟨v, v.2, fun hc ↦ hv (Subtype.ext hc), Subcomodule.coact_coe_eq_tmul_one N hvc⟩
+  -- Every finite-dimensional subcomodule of `N` has a fixed vector by Kolchin's theorem.
+  obtain ⟨v, hv, hvc⟩ := hasNonzeroFixedVector_iff.mp
+    (hasNonzeroFixedVector_of_forall_subcomodule (k := k) (H := H) (M := N)
+      fun P _ _ ↦ hasNonzeroFixedVector_of_forall_isUnipotentPoint (M := P) hH)
+  exact ⟨v.val, v.property, fun hc ↦ hv (Subtype.ext hc), Subcomodule.coact_coe_eq_tmul_one N hvc⟩
 
-/-- If a finite-dimensional comodule over a reduced finite-type commutative Hopf algebra with
+/-- If a comodule over a reduced finite-type commutative Hopf algebra with
 unipotent points is completely reducible, then the coaction is trivial on it: the represented
 unipotent group acts trivially on every completely reducible representation. -/
 theorem coact_eq_tmul_one_of_isCompletelyReducible_of_forall_isUnipotentPoint
-    [IsAlgClosed k] [Algebra.FiniteType k H] [IsReduced H] [FiniteDimensional k M]
+    [IsAlgClosed k] [Algebra.FiniteType k H] [IsReduced H]
     (hcr : IsCompletelyReducible k H M)
     (hH : ∀ g : WithConv (H →ₐ[k] k), HopfAlgebra.IsUnipotentPoint g) (m : M) :
     coact (R := k) (C := H) (M := M) m = m ⊗ₜ[k] (1 : H) :=

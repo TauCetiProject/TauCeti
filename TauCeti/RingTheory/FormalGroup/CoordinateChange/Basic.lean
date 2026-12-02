@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.FormalGroup.Basic
-public import TauCeti.RingTheory.FormalGroup.Hom
+public import TauCeti.RingTheory.FormalGroup.Hom.Basic
 public import TauCeti.RingTheory.FormalGroup.NSMul.Basic
 public import TauCeti.RingTheory.PowerSeries.Coordinate.Basic
 import TauCeti.Algebra.Ring.GeomSum
+import TauCeti.RingTheory.FormalGroup.BaseChange
 import TauCeti.RingTheory.FormalGroup.AddInv
+import TauCeti.RingTheory.FormalGroup.Basic
 import TauCeti.RingTheory.FormalGroup.ZSMul
+import TauCeti.RingTheory.MvPowerSeries.Order
 import TauCeti.RingTheory.MvPowerSeries.Substitution
 import TauCeti.RingTheory.PowerSeries.Substitution
 
@@ -46,16 +49,28 @@ representable by a polynomial ring over the Lazard ring.
   substitutable `x, y`.
 * `FormalGroup.subst_toPowerSeries_eq_subst_smul_toPowerSeries`: `φ` is a homomorphism from `F`
   to `φ • F`, that is `φ(F(X, Y)) = (φ • F)(φ(X), φ(Y))`.
+* `FormalGroup.subst_inv_smul_toPowerSeries` and `FormalGroup.subst_inv_smul_𝔾ₐ_toPowerSeries`:
+  `φ((φ⁻¹ • F)(X, Y)) = F(φ(X), φ(Y))`, and in particular `φ((φ⁻¹ • 𝔾ₐ)(X, Y)) = φ(X) + φ(Y)`.
+* `FormalGroup.le_order_inv_smul_sub`: if `f, g` and `F, G` agree below degree `M`, then `f⁻¹ • F`
+  and `g⁻¹ • G` agree below degree `M`.
 * `FormalGroup.isStrict_smulIso_iff`: the isomorphism `φ` is strict exactly when its linear
   coefficient is `1`.
 * `TauCeti.FormalGroupHom.smul_eq`: if `φ` is a homomorphism from `F` to `G`, then `φ • F = G`.
+* `TauCeti.FormalGroupIso.toFormalCoordinate_smul`: the coordinate `e.toFormalCoordinate` of an
+  isomorphism `e : F ≅ G` satisfies `e.toFormalCoordinate • F = G`.
+* `TauCeti.FormalGroupIso.linearCoeff_toFormalCoordinate`: the coordinate of a strict isomorphism
+  has linear coefficient `1`.
 * `FormalGroup.instIsCommSMul`: changing coordinates preserves commutativity.
 * `FormalGroup.map_smul`: changing coordinates commutes with base change.
+* `FormalGroup.map_ofStrictCoeffs_smul_𝔾ₐ`: the base change of the additive law transported along
+  `X + ∑ bᵢ X^(i + 1)` is transported along `X + ∑ f(bᵢ) X^(i + 1)`.
 * `FormalGroup.nsmulSeries_smul_eq_zero_iff`: changing coordinates preserves `[n](X) = 0`.
 * `FormalGroup.nsmulSeries_smul_𝔾ₐ_eq_zero`: if `n = 0` in `R`, then `[n](X) = 0` for every
   transport `φ • 𝔾ₐ` of the additive formal group law.
 * `FormalGroup.ofStrictCoeffs_single_smul_𝔾ₐ_toPowerSeries`: if `e² = 0`, transporting the
   additive law along `X + e X^(n + 1)` gives `X + Y + e ((X + Y)^(n + 1) - X^(n + 1) - Y^(n + 1))`.
+* `FormalGroup.nsmulSeries_ofStrictCoeffs_single_smul_𝔾ₐ`: if `e² = 0`, multiplication by `k` on
+  that law is `k X + e (k^(n + 1) - k) X^(n + 1)`.
 
 ## References
 
@@ -214,6 +229,76 @@ noncomputable instance instMulActionFormalCoordinate :
       FormalCoordinate.subst_toPowerSeries_mul _ _
         (F.hasSubst_subst_pair (ψ⁻¹.hasSubst_subst (hφ 0)) (ψ⁻¹.hasSubst_subst (hφ 1)))]
 
+/-- Applying `φ` to the transported formal group law `φ⁻¹ • F` recovers `F(φ(X), φ(Y))`. -/
+theorem subst_inv_smul_toPowerSeries (φ : FormalCoordinate R) (F : FormalGroup R) :
+    PowerSeries.subst (φ⁻¹ • F).toPowerSeries φ.toPowerSeries =
+      F.toPowerSeries.subst
+        ![PowerSeries.subst (X 0 : MvPowerSeries (Fin 2) R) φ.toPowerSeries,
+          PowerSeries.subst (X 1 : MvPowerSeries (Fin 2) R) φ.toPowerSeries] := by
+  rw [subst_toPowerSeries_eq_subst_smul_toPowerSeries, smul_inv_smul]
+
+/-- Applying `φ` to the transported additive law `φ⁻¹ • 𝔾ₐ` recovers `φ(X) + φ(Y)`. -/
+theorem subst_inv_smul_𝔾ₐ_toPowerSeries (φ : FormalCoordinate R) :
+    PowerSeries.subst (φ⁻¹ • (𝔾ₐ : FormalGroup R)).toPowerSeries φ.toPowerSeries =
+      PowerSeries.subst (X 0 : MvPowerSeries (Fin 2) R) φ.toPowerSeries +
+        PowerSeries.subst (X 1 : MvPowerSeries (Fin 2) R) φ.toPowerSeries := by
+  have hX : HasSubst
+      ![PowerSeries.subst (X 0 : MvPowerSeries (Fin 2) R) φ.toPowerSeries,
+        PowerSeries.subst (X 1 : MvPowerSeries (Fin 2) R) φ.toPowerSeries] :=
+    hasSubst_of_constantCoeff_zero <| Fin.forall_fin_two.mpr
+      ⟨PowerSeries.constantCoeff_subst_eq_zero (constantCoeff_X 0) _ φ.constantCoeff_toPowerSeries,
+       PowerSeries.constantCoeff_subst_eq_zero (constantCoeff_X 1) _ φ.constantCoeff_toPowerSeries⟩
+  rw [subst_inv_smul_toPowerSeries, 𝔾ₐ_toPowerSeries, subst_add hX, subst_X hX, subst_X hX]
+  simp
+
+/-- If formal coordinates `f` and `g` agree below degree `M`, and formal group laws `F` and `G`
+agree below degree `M`, then the transported laws `f⁻¹ • F` and `g⁻¹ • G` agree below degree
+`M`. -/
+theorem le_order_inv_smul_sub {f g : FormalCoordinate R} {F G : FormalGroup R} {M : ℕ}
+    (hfg : (M : ℕ∞) ≤ (f.toPowerSeries - g.toPowerSeries).order)
+    (hFG : (M : ℕ∞) ≤ (F.toPowerSeries - G.toPowerSeries).order) :
+    (M : ℕ∞) ≤ ((f⁻¹ • F).toPowerSeries - (g⁻¹ • G).toPowerSeries).order := by
+  set F' := f⁻¹ • F
+  set G' := g⁻¹ • G
+  have hsub (u : MvPowerSeries (Fin 2) R) (hu : constantCoeff u = 0) :
+      (M : ℕ∞) ≤
+        (PowerSeries.subst u f.toPowerSeries - PowerSeries.subst u g.toPowerSeries).order := by
+    rw [← PowerSeries.subst_sub (.of_constantCoeff_zero hu)]
+    exact hfg.trans (PowerSeries.le_order_subst_left hu)
+  have hsplit : PowerSeries.subst F'.toPowerSeries f.toPowerSeries -
+        PowerSeries.subst G'.toPowerSeries f.toPowerSeries =
+      (F.toPowerSeries.subst ![PowerSeries.subst (X 0 : MvPowerSeries (Fin 2) R) f.toPowerSeries,
+          PowerSeries.subst (X 1) f.toPowerSeries] -
+        G.toPowerSeries.subst ![PowerSeries.subst (X 0 : MvPowerSeries (Fin 2) R) g.toPowerSeries,
+          PowerSeries.subst (X 1) g.toPowerSeries]) -
+        (PowerSeries.subst G'.toPowerSeries f.toPowerSeries -
+          PowerSeries.subst G'.toPowerSeries g.toPowerSeries) := by
+    rw [subst_inv_smul_toPowerSeries f F, subst_inv_smul_toPowerSeries g G]
+    ring
+  have hord : (M : ℕ∞) ≤
+      (PowerSeries.subst F'.toPowerSeries f.toPowerSeries -
+        PowerSeries.subst G'.toPowerSeries f.toPowerSeries).order := by
+    rw [hsplit]
+    have hc (i : Fin 2) (φ : FormalCoordinate R) :=
+      PowerSeries.constantCoeff_subst_eq_zero (constantCoeff_X (R := R) i) _
+        φ.constantCoeff_toPowerSeries
+    exact le_order_sub
+      (le_order_subst_pair_sub hFG (hc 0 f) (hc 1 f) (hc 0 g) (hc 1 g)
+        (hsub (X 0) (constantCoeff_X 0)) (hsub (X 1) (constantCoeff_X 1)))
+      (hsub G'.toPowerSeries G'.zero_constantCoeff)
+  have hF₀ := PowerSeries.constantCoeff_subst_eq_zero F'.zero_constantCoeff _
+    f.constantCoeff_toPowerSeries
+  have hG₀ := PowerSeries.constantCoeff_subst_eq_zero G'.zero_constantCoeff _
+    f.constantCoeff_toPowerSeries
+  have hinv := MvPowerSeries.le_order_subst_sub_subst (H := f⁻¹.toPowerSeries) (k := 1)
+    (one_le_order_iff_constCoeff_eq_zero.mpr f⁻¹.constantCoeff_toPowerSeries)
+    (hasSubst_of_constantCoeff_zero fun _ : Unit ↦ hF₀)
+    (hasSubst_of_constantCoeff_zero fun _ : Unit ↦ hG₀)
+    (fun _ ↦ hF₀) (fun _ ↦ hG₀) (fun _ ↦ hord)
+  rwa [Nat.add_sub_cancel, ← PowerSeries.subst_def, ← PowerSeries.subst_def,
+    f.subst_inv_subst (.of_constantCoeff_zero F'.zero_constantCoeff),
+    f.subst_inv_subst (.of_constantCoeff_zero G'.zero_constantCoeff)] at hinv
+
 /-- **Changing coordinates preserves commutativity.** -/
 instance instIsCommSMul (φ : FormalCoordinate R) (F : FormalGroup R) [F.IsComm] :
     (φ • F).IsComm where
@@ -236,6 +321,14 @@ theorem map_smul (f : R →+* S) (φ : FormalCoordinate R) (F : FormalGroup R) :
   congr 2
   funext s
   fin_cases s <;> simp [PowerSeries.map_subst (hX _)]
+
+/-- The base change along `f : R →+* S` of the additive formal group law transported along the
+strict coordinate `X + ∑ bᵢ X^(i + 1)` is the additive law transported along
+`X + ∑ f(bᵢ) X^(i + 1)`. -/
+theorem map_ofStrictCoeffs_smul_𝔾ₐ (f : R →+* S) (b : ℕ+ → R) :
+    (FormalCoordinate.ofStrictCoeffs b • 𝔾ₐ).map f =
+      FormalCoordinate.ofStrictCoeffs (f ∘ b) • 𝔾ₐ := by
+  rw [map_smul, map_𝔾ₐ, FormalCoordinate.map_ofStrictCoeffs]
 
 /-- **Changing coordinates gives an isomorphic formal group law**: the formal coordinate `φ` is
 an isomorphism of formal group laws from `F` to `φ • F`, with inverse `φ⁻¹`. -/
@@ -278,6 +371,32 @@ theorem _root_.TauCeti.FormalGroupHom.smul_eq {F G : FormalGroup R} (f : FormalG
     fin_cases i <;> exact φ.subst_subst_inv (PowerSeries.HasSubst.X _)
   rw [smul_toPowerSeries, ← h, f.hom_subst (hasSubst_finTwo (hφ 0) (hφ 1)), h, hX, subst_self,
     id]
+
+/-- The formal coordinate given by the forward series of an isomorphism of formal group laws. -/
+def _root_.TauCeti.FormalGroupIso.toFormalCoordinate {F G : FormalGroup R}
+    (e : FormalGroupIso F G) : FormalCoordinate R where
+  toPowerSeries := e.toHom.toPowerSeries
+  constantCoeff_toPowerSeries := e.toHom.zero_constantCoeff
+  isUnit_coeff_one := e.isUnit_coeff_one
+
+@[simp]
+theorem _root_.TauCeti.FormalGroupIso.toFormalCoordinate_toPowerSeries {F G : FormalGroup R}
+    (e : FormalGroupIso F G) : e.toFormalCoordinate.toPowerSeries = e.toHom.toPowerSeries :=
+  (rfl)
+
+/-- The coordinate of an isomorphism `e : F ≅ G` changes `F` into `G`. -/
+@[simp]
+theorem _root_.TauCeti.FormalGroupIso.toFormalCoordinate_smul {F G : FormalGroup R}
+    (e : FormalGroupIso F G) : e.toFormalCoordinate • F = G :=
+  e.toHom.smul_eq rfl
+
+/-- The coordinate of a strict isomorphism has linear coefficient `1`. -/
+@[simp]
+theorem _root_.TauCeti.FormalGroupIso.linearCoeff_toFormalCoordinate {F G : FormalGroup R}
+    (e : FormalGroupIso F G) [e.IsStrict] : FormalCoordinate.linearCoeff e.toFormalCoordinate = 1 :=
+  Units.ext <| by
+    rw [FormalCoordinate.val_linearCoeff, e.toFormalCoordinate_toPowerSeries, Units.val_one]
+    exact FormalGroupIso.IsStrict.coeff_one
 
 /-- The isomorphism `φ` from `F` to `φ • F` is strict exactly when `φ` has linear coefficient
 `1`. -/
@@ -331,6 +450,40 @@ theorem ofStrictCoeffs_single_smul_𝔾ₐ_toPowerSeries (n : ℕ+) {e : R} (he 
       X 0 + X 1 + C (-e) * (X 0 ^ ((n : ℕ) + 1) + X 1 ^ ((n : ℕ) + 1)) := by
     ring
   rw [hsum, mul_add_mul_pow_of_mul_eq_zero hC, map_neg]
+  ring
+
+/-- If `e² = 0`, multiplication by `k` on the additive formal group law transported along
+`X + e X^(n + 1)` is `[k](X) = k X + e (k^(n + 1) - k) X^(n + 1)`. -/
+theorem nsmulSeries_ofStrictCoeffs_single_smul_𝔾ₐ (n : ℕ+) {e : R} (he : e * e = 0) (k : ℕ) :
+    (FormalCoordinate.ofStrictCoeffs (Pi.single n e) • 𝔾ₐ).nsmulSeries k =
+      PowerSeries.C (k : R) * PowerSeries.X +
+        PowerSeries.C (e * ((k : R) ^ ((n : ℕ) + 1) - k)) * PowerSeries.X ^ ((n : ℕ) + 1) := by
+  have hC : PowerSeries.C e * PowerSeries.C (-e) = 0 := by
+    rw [← map_mul, mul_neg, he, neg_zero, map_zero]
+  have hk : PowerSeries.HasSubst (PowerSeries.C (k : R) * PowerSeries.X) :=
+    .of_constantCoeff_zero' (by simp)
+  set ψ : PowerSeries R := PowerSeries.X + PowerSeries.C (-e) * PowerSeries.X ^ ((n : ℕ) + 1)
+  have hψ : PowerSeries.HasSubst ψ := .of_constantCoeff_zero' (by simp [ψ])
+  -- `[k]` is conjugated by the isomorphism `φ = X + e X^(n + 1)` from `[k](X) = k X` on `X + Y`,
+  -- and `φ⁻¹ = X - e X^(n + 1)`.
+  have hconj : (FormalCoordinate.ofStrictCoeffs (Pi.single n e) • 𝔾ₐ).nsmulSeries k =
+      (PowerSeries.C (k : R) * PowerSeries.X +
+        PowerSeries.C e * (PowerSeries.C (k : R) * PowerSeries.X) ^ ((n : ℕ) + 1)).subst ψ := by
+    rw [← zsmulSeries_natCast, (smulIso _ 𝔾ₐ).zsmulSeries_eq_subst, zsmulSeries_natCast]
+    simp only [smulIso_toHom_toPowerSeries, smulIso_invHom_toPowerSeries,
+      FormalCoordinate.inv_ofStrictCoeffs_single_of_mul_self_eq_zero n he,
+      FormalCoordinate.toPowerSeries_ofStrictCoeffs_single, nsmulSeries_𝔾ₐ]
+    rw [← map_natCast PowerSeries.C, PowerSeries.subst_X_add_C_mul_X_pow hk, ← PowerSeries.C_apply]
+  rw [hconj]
+  simp only [PowerSeries.subst_add hψ, PowerSeries.subst_mul hψ, PowerSeries.subst_pow hψ,
+    PowerSeries.subst_X hψ, PowerSeries.subst_C, ← PowerSeries.C_apply]
+  -- `e (k ψ)^(n + 1) = e (k X)^(n + 1)`, since `e · e = 0`.
+  have hkψ : PowerSeries.C (k : R) * ψ = PowerSeries.C (k : R) * PowerSeries.X +
+      PowerSeries.C (-e) * (PowerSeries.C (k : R) * PowerSeries.X ^ ((n : ℕ) + 1)) := by
+    simp only [ψ]
+    ring
+  rw [hkψ, mul_add_mul_pow_of_mul_eq_zero hC]
+  simp only [map_neg, map_mul, map_sub, map_pow]
   ring
 
 end FormalGroup

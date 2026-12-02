@@ -43,6 +43,9 @@ replaces the usual double complex argument by dimension shifting along the resol
   acyclic, when limits of that shape are exact.
 * `TauCeti.CategoryTheory.quasiIso_cechAugmentation_pi`: a product of acyclic presheaves is
   acyclic, when products of that shape are exact.
+* `TauCeti.CategoryTheory.quasiIso_cechAugmentation_of_retract_pi`: a presheaf which is a retract
+  of the product of its restrictions to the members of a family is acyclic for that family; this
+  is the Čech acyclicity of fine sheaves.
 * `TauCeti.CategoryTheory.quasiIso_cechAugmentation_iff_of_quasiIso_prod`: two families each
   acyclic on the finite products of members of the other are acyclic together.
 * `TauCeti.CategoryTheory.quasiIso_cechAugmentation_of_quasiIso_prod_of_hom`: in a thin category,
@@ -73,12 +76,6 @@ variable {C : Type u} [Category.{v} C] [HasFiniteProducts C]
 
 /-! ### Limits of acyclic presheaves -/
 
-/-- The augmentation of the Čech complex for `U`, as a natural transformation in the presheaf. -/
-private def cechAugmentationNatTrans :
-    (evaluation Cᵒᵖ A).obj (op T) ⋙ CochainComplex.single₀ A ⟶ cechComplexFunctor (A := A) U where
-  app Q := cechAugmentation U hT Q
-  naturality _ _ α := (cechAugmentation_naturality U hT _ α).symm
-
 /-- **Limits of acyclic presheaves are acyclic.** If limits of shape `J` are exact in `A`, a limit
 of a `J`-shaped diagram of presheaves whose augmented Čech complexes for `U` are exact has an exact
 augmented Čech complex for `U`. -/
@@ -92,11 +89,12 @@ theorem quasiIso_cechAugmentation_limit {J : Type*} [Category J] [HasLimitsOfSha
         limMap (Functor.whiskerLeft F (cechAugmentationNatTrans U hT)) := by
     refine limit.hom_ext fun j ↦ ?_
     rw [Category.assoc, Category.assoc, limit.post_π, limMap_π, limit.post_π_assoc,
-      Functor.whiskerLeft_app]
+      Functor.whiskerLeft_app, cechAugmentationNatTrans_app]
     exact cechAugmentation_naturality U hT _ (limit.π F j)
   rw [← quasiIso_iff_comp_right _ (limit.post F (cechComplexFunctor U)), h,
     quasiIso_iff_comp_left]
-  exact quasiIso_limMap _ hF
+  exact quasiIso_limMap _ fun j ↦ by
+    simpa only [Functor.whiskerLeft_app, cechAugmentationNatTrans_app] using hF j
 
 /-- **Products of acyclic presheaves are acyclic.** If products indexed by `J` are exact in `A`,
 a product of presheaves whose augmented Čech complexes for `U` are exact has an exact augmented
@@ -105,6 +103,23 @@ theorem quasiIso_cechAugmentation_pi {J : Type w} [HasExactLimitsOfShape (Discre
     (G : J → Cᵒᵖ ⥤ A) (hG : ∀ j, QuasiIso (cechAugmentation U hT (G j))) :
     QuasiIso (cechAugmentation U hT (∏ᶜ G)) :=
   quasiIso_cechAugmentation_limit U hT (Discrete.functor G) fun j ↦ hG j.as
+
+/-- **Retracts of products of restrictions are acyclic.** Let `C` be thin. If products indexed by
+`ι` are exact in `A` and `P` is a retract of the product `∏ᵢ P(U i × -)` of its restrictions to
+the members of `U`, then the augmented Čech complex of `P` for `U` is exact. Each `P(U i × -)` is
+acyclic for `U`, since `U i` is itself a member of `U` (`quasiIso_cechAugmentation_prod_of_hom`).
+
+This is the Čech form of the acyclicity of fine sheaves. For an open cover `U` of a space and a
+sheaf of modules over a sheaf of rings with a partition of unity `ψ i` subordinate to `U`, the
+restrictions `P ⟶ ∏ᵢ P(U i ∩ -)` and the map `∏ᵢ P(U i ∩ -) ⟶ P` sending `(sᵢ)ᵢ` to the locally
+finite sum `∑ᵢ ψ i • sᵢ`, each term extended by zero off the support of `ψ i`, exhibit such a
+retract. -/
+theorem quasiIso_cechAugmentation_of_retract_pi [Quiver.IsThin C]
+    [HasExactLimitsOfShape (Discrete ι) A]
+    (P : Cᵒᵖ ⥤ A) (h : Retract P (∏ᶜ fun i ↦ (prod.functor.obj (U i)).op ⋙ P)) :
+    QuasiIso (cechAugmentation U hT P) :=
+  quasiIso_cechAugmentation_of_retract U hT P h <| quasiIso_cechAugmentation_pi U hT _ fun i ↦
+    quasiIso_cechAugmentation_prod_of_hom U hT P (U i) (𝟙 _)
 
 /-! ### Comparing two families
 
@@ -182,9 +197,13 @@ private lemma quasiIso_cechAugmentation_of_quasiIso_prod
   -- resolve `P(- × T) ≅ P` by the Čech complexes of the presheaves `P(Y × -)` for `V`
   refine quasiIso_cechAugmentation_of_resolution U hT
     (P := restrictionFunctor P ⋙ (evaluation Cᵒᵖ A).obj (op T))
-    (Functor.whiskerLeft (restrictionFunctor P) (cechAugmentationNatTrans V hT)) ?_ hVU
+    (Functor.whiskerLeft (restrictionFunctor P) (cechAugmentationNatTrans V hT)) ?_
+    (fun n a ↦ by
+      rw [Functor.whiskerLeft_app, cechAugmentationNatTrans_app]
+      exact hVU n a)
     fun k ↦ ?_
-  · exact (quasiIso_cechAugmentation_iff_of_iso V hT _ (terminalRestrictionIso hT P)).2 hV
+  · rw [Functor.whiskerLeft_app, cechAugmentationNatTrans_app]
+    exact (quasiIso_cechAugmentation_iff_of_iso V hT _ (terminalRestrictionIso hT P)).2 hV
   · rw [quasiIso_cechAugmentation_iff_of_iso U hT _ (cechTermIso P V k)]
     exact quasiIso_cechAugmentation_pi U hT _ fun b ↦
       (quasiIso_cechAugmentation_iff_of_iso U hT _ (restrictionBraidingIso P _)).2 (hUV k b)

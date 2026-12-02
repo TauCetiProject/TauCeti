@@ -126,11 +126,10 @@ theorem dgTensorHom_smul (r : R) (f : DGHom R p X.1 Y.1) (g : DGHom R q X.2 Y.2)
 end Bilinear
 
 /-- **Induction on morphisms of a tensor product of differential graded categories**: a property
-of the morphisms of degree `n` which holds for `0` and for every tensor product of homogeneous
-morphisms, and is closed under addition, holds for every morphism of degree `n`. -/
+of the morphisms of degree `n` which holds for every tensor product of homogeneous morphisms and
+is closed under addition holds for every morphism of degree `n`. -/
 @[elab_as_elim]
 theorem dgTensorHom_induction {X Y : C × D} {n : ℤ} {motive : DGHom R n X Y → Prop}
-    (zero : motive 0)
     (tmul : ∀ (p q : ℤ) (h : p + q = n) (f : DGHom R p X.1 Y.1) (g : DGHom R q X.2 Y.2),
       motive (dgTensorHom R f g h))
     (add : ∀ x y, motive x → motive y → motive (x + y)) (x : DGHom R n X Y) : motive x := by
@@ -157,7 +156,7 @@ theorem dgTensorHom_induction {X Y : C × D} {n : ℤ} {motive : DGHom R n X Y �
     intro r
     rw [← smul_dgTensorHom]
     exact tmul p q h (r • f) g
-  | zero => exact fun _ ↦ by simpa using zero
+  | zero => exact fun _ ↦ by simpa using tmul n 0 (add_zero n) 0 0
   | add y z _ _ hy hz => exact fun r ↦ by simpa [smul_add] using add _ _ (hy r) (hz r)
   | smul s y _ hy => exact fun r ↦ by simpa [smul_smul] using hy (r * s)
 
@@ -169,10 +168,9 @@ theorem dgDifferential_dgTensorHom {X Y : C × D} {p q n : ℤ} (f : DGHom R p X
       dgTensorHom R (dgDifferential R p f) g (by omega) +
         p.negOnePow • dgTensorHom R f (dgDifferential R q g) (by omega) := by
   have key := LinearMap.congr_fun (congrArg ModuleCat.Hom.hom
-    (ι_tensorObj_d (dgHomComplex R X.1 Y.1) (dgHomComplex R X.2 Y.2) p q n h)) (f ⊗ₜ g)
+    (ιTensorObj_tensor_d (dgHomComplex R X.1 Y.1) (dgHomComplex R X.2 Y.2) p q n h)) (f ⊗ₜ g)
   simp only [ModuleCat.hom_comp, LinearMap.coe_comp, Function.comp_apply,
-    ModuleCat.hom_add, ModuleCat.hom_smul, LinearMap.add_apply, LinearMap.smul_apply,
-    curriedTensor_map_app, curriedTensor_obj_map] at key
+    ModuleCat.hom_add, ModuleCat.hom_smul, LinearMap.add_apply, LinearMap.smul_apply] at key
   rw [ModuleCat.MonoidalCategory.whiskerRight_apply,
     ModuleCat.MonoidalCategory.whiskerLeft_apply] at key
   exact key
@@ -225,7 +223,7 @@ tensor product of the identities of its two components. -/
 theorem dgId_tensor (X : C × D) :
     dgId R X = dgTensorHom R (dgId R X.1) (dgId R X.2) (add_zero 0) := by
   rw [dgId_def, eId_tensor_eq, HomologicalComplex.comp_f, leftUnitor_inv_f,
-    leftUnitor'_inv, Category.assoc, Category.assoc, tensorHom_eq_mapBifunctorMap,
+    Category.assoc, Category.assoc, tensorHom_eq_mapBifunctorMap,
     ι_mapBifunctorMap]
   simp only [ModuleCat.hom_comp, LinearMap.coe_comp, Function.comp_apply, curriedTensor_map_app,
     curriedTensor_obj_map, ModuleCat.MonoidalCategory.leftUnitor_inv_apply,

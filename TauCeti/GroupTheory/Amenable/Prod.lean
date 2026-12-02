@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Fintype.Option
 public import TauCeti.GroupTheory.Amenable.Finite
 public import TauCeti.Topology.Algebra.Group.UCB.Prod
+import TauCeti.Algebra.Group.Equiv.Pi
 
 /-!
 # Products of amenable groups
@@ -41,12 +42,14 @@ products of discrete groups.
 * `TauCeti.Mean.map_fst_prod`, `TauCeti.Mean.map_snd_prod`: the marginals of `m.prod n` are `m` and
   `n`.
 * `TauCeti.Mean.IsLeftInvariant.prod`: the iterated mean of left-invariant means is left invariant.
-* `TauCeti.Amenable.prod`: the product of two amenable topological groups is amenable.
-* `TauCeti.amenable_prod_iff`: a product of two topological groups is amenable exactly when both
-  factors are.
-* `TauCeti.Amenable.pi`: the product of a finite family of amenable topological groups is amenable.
-* `TauCeti.amenable_pi_iff`: a finite product of topological groups is amenable exactly when every
-  factor is.
+* `TauCeti.Amenable.prod`, `TauCeti.AddAmenable.prod`: the product of two amenable topological
+  groups is amenable.
+* `TauCeti.amenable_prod_iff`, `TauCeti.addAmenable_prod_iff`: a product of two topological groups
+  is amenable exactly when both factors are.
+* `TauCeti.Amenable.pi`, `TauCeti.AddAmenable.pi`: the product of a finite family of amenable
+  topological groups is amenable.
+* `TauCeti.amenable_pi_iff`, `TauCeti.addAmenable_pi_iff`: a finite product of topological groups
+  is amenable exactly when every factor is.
 
 ## References
 
@@ -115,8 +118,8 @@ instance Amenable.prod [Amenable G] [Amenable H] : Amenable (G × H) :=
 variable (G H) in
 /-- A product of two topological groups is amenable exactly when both factors are. -/
 theorem amenable_prod_iff : Amenable (G × H) ↔ Amenable G ∧ Amenable H :=
-  ⟨fun _ => ⟨.of_surjective (ContinuousMonoidHom.fst G H) Prod.fst_surjective,
-      .of_surjective (ContinuousMonoidHom.snd G H) Prod.snd_surjective⟩,
+  ⟨fun _ => ⟨.of_denseRange (ContinuousMonoidHom.fst G H) Prod.fst_surjective.denseRange,
+      .of_denseRange (ContinuousMonoidHom.snd G H) Prod.snd_surjective.denseRange⟩,
     fun ⟨_, _⟩ => inferInstance⟩
 
 /-- The product of a finite family of amenable topological groups is amenable. -/
@@ -130,15 +133,9 @@ instance Amenable.pi {ι : Type u} [Finite ι] {G : ι → Type v} [∀ i, Group
     intro α β e h G _ _ _ _
     have := h (fun a => G (e a))
     let φ : (∀ a, G (e a)) →ₜ* ∀ b, G b :=
-      { toFun := Equiv.piCongrLeft G e
-        map_one' := funext fun b => by
-          obtain ⟨a, rfl⟩ := e.surjective b
-          simp [Equiv.piCongrLeft_apply_apply]
-        map_mul' f f' := funext fun b => by
-          obtain ⟨a, rfl⟩ := e.surjective b
-          simp [Equiv.piCongrLeft_apply_apply]
-        continuous_toFun := (Homeomorph.piCongrLeft e).continuous }
-    exact .of_surjective φ (Equiv.piCongrLeft G e).surjective
+      { (MulEquiv.piCongrLeft G e).toMonoidHom with
+        continuous_toFun := by simpa using (Homeomorph.piCongrLeft e).continuous_toFun }
+    exact .of_denseRange φ (MulEquiv.piCongrLeft G e).surjective.denseRange
   · -- The empty product is the trivial group.
     intro G _ _ _ _
     infer_instance
@@ -156,15 +153,54 @@ instance Amenable.pi {ι : Type u} [Finite ι] {G : ι → Type v} [∀ i, Group
           exacts [continuous_fst,
             ((continuous_apply _).comp continuous_snd :
               Continuous fun p : G none × ∀ a, G (some a) => p.2 _)] }
-    exact .of_surjective φ Equiv.piOptionEquivProd.symm.surjective
+    exact .of_denseRange φ Equiv.piOptionEquivProd.symm.surjective.denseRange
 
 /-- A product of a finite family of topological groups is amenable exactly when every factor
 is. -/
 theorem amenable_pi_iff {ι : Type*} [Finite ι] {G : ι → Type*} [∀ i, Group (G i)]
     [∀ i, TopologicalSpace (G i)] [∀ i, IsTopologicalGroup (G i)] :
     Amenable (∀ i, G i) ↔ ∀ i, Amenable (G i) :=
-  ⟨fun _ i => .of_surjective ⟨Pi.evalMonoidHom G i, continuous_apply i⟩
-      (Function.surjective_eval i),
+  ⟨fun _ i => .of_denseRange ⟨Pi.evalMonoidHom G i, continuous_apply i⟩
+      (Function.surjective_eval i).denseRange,
     fun _ => inferInstance⟩
+
+section Additive
+
+variable {A B : Type*} [AddGroup A] [TopologicalSpace A] [IsTopologicalAddGroup A]
+  [AddGroup B] [TopologicalSpace B] [IsTopologicalAddGroup B]
+
+/-- The product of two amenable additive topological groups is amenable. -/
+instance AddAmenable.prod [AddAmenable A] [AddAmenable B] : AddAmenable (A × B) :=
+  ⟨(ContinuousMulEquiv.prodMultiplicative A B).amenable_iff.2 inferInstance⟩
+
+attribute [to_additive existing AddAmenable.prod] Amenable.prod
+
+variable (A B) in
+/-- A product of two additive topological groups is amenable exactly when both factors are. -/
+theorem addAmenable_prod_iff : AddAmenable (A × B) ↔ AddAmenable A ∧ AddAmenable B := by
+  rw [← amenable_multiplicative_iff, (ContinuousMulEquiv.prodMultiplicative A B).amenable_iff,
+    amenable_prod_iff, amenable_multiplicative_iff, amenable_multiplicative_iff]
+
+attribute [to_additive existing addAmenable_prod_iff] amenable_prod_iff
+
+/-- The product of a finite family of amenable additive topological groups is amenable. -/
+instance AddAmenable.pi {ι : Type*} [Finite ι] {A : ι → Type*} [∀ i, AddGroup (A i)]
+    [∀ i, TopologicalSpace (A i)] [∀ i, IsTopologicalAddGroup (A i)] [∀ i, AddAmenable (A i)] :
+    AddAmenable (∀ i, A i) :=
+  ⟨(ContinuousMulEquiv.piMultiplicative A).amenable_iff.2 inferInstance⟩
+
+attribute [to_additive existing] Amenable.pi
+
+/-- A product of a finite family of additive topological groups is amenable exactly when every
+factor is. -/
+theorem addAmenable_pi_iff {ι : Type*} [Finite ι] {A : ι → Type*} [∀ i, AddGroup (A i)]
+    [∀ i, TopologicalSpace (A i)] [∀ i, IsTopologicalAddGroup (A i)] :
+    AddAmenable (∀ i, A i) ↔ ∀ i, AddAmenable (A i) := by
+  simp_rw [← amenable_multiplicative_iff, (ContinuousMulEquiv.piMultiplicative A).amenable_iff,
+    amenable_pi_iff]
+
+attribute [to_additive existing addAmenable_pi_iff] amenable_pi_iff
+
+end Additive
 
 end TauCeti

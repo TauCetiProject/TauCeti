@@ -9,7 +9,7 @@ public import Mathlib.Geometry.Manifold.Algebra.SMul
 public import Mathlib.Geometry.Manifold.Instances.Quotient
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Topology.Algebra.GroupAction.FreeLocus
-public import TauCeti.Topology.IsLocalHomeomorph
+public import TauCeti.Topology.IsLocalHomeomorph.Basic
 
 /-!
 # Quotient manifolds of free properly discontinuous actions
@@ -38,6 +38,8 @@ an open invariant subset. The free locus inherits the charts of the ambient mani
   `IsLocalHomeomorph.isLocalDiffeomorph_chartedSpaceOfRightInverse`: the pushed-forward charts
   of a local homeomorphism with `C^n` local deck transformations form a `C^n` manifold, for which
   the map is a `C^n` local diffeomorphism.
+* `IsLocalHomeomorph.exists_trans_eq_of_mem_atlas_chartedSpaceOfRightInverse`: every
+  pushed-forward chart is a local section of the map followed by a chart of the source.
 * `TauCeti.instIsManifoldQuotient`: the orbit space of a free, properly discontinuous action by
   `C^n` maps on a `C^n` manifold is a `C^n` manifold.
 * `TauCeti.isLocalDiffeomorph_quotientMk`: the orbit projection is a `C^n` local
@@ -49,6 +51,18 @@ an open invariant subset. The free locus inherits the charts of the ambient mani
 * `TauCeti.exists_trans_eq_of_mem_atlas_quotient`,
   `TauCeti.exists_trans_eq_of_mem_atlas_addQuotient`: every chart of the orbit space is a local
   section of the orbit projection followed by a chart of `M`.
+* `TauCeti.exists_symm_eq_quotientMk_of_mem_atlas_quotient`,
+  `TauCeti.exists_symm_eq_addQuotientMk_of_mem_atlas_addQuotient`: so the inverse of every chart
+  of the orbit space is the inverse of a chart of `M` followed by the orbit projection.
+* `TauCeti.symm_eq_quotientMk_of_mem_atlas_quotient`,
+  `TauCeti.quotientMk_apply_of_mem_atlas_quotient`, `TauCeti.chartAt_quotient_symm_eq_quotientMk`,
+  `TauCeti.comp_chartAt_quotient_symm_eventuallyEq`, `TauCeti.eventuallyEq_comp_chartAt_quotient`
+  and their additive versions: for an action on the model space itself, the inverse of every chart
+  of the orbit space is the orbit projection, so a function on the orbit space read in a chart is
+  its pullback.
+* `TauCeti.hasMFDerivAt_quotientMk_chartAt_self`, `TauCeti.mfderiv_quotientMk_chartAt_self` and
+  their additive versions: for an action on the model vector space, the orbit projection has
+  derivative the identity at the coordinate of each point in its chart.
 * `TauCeti.freeLocus.instChartedSpace`, `TauCeti.freeLocus.instIsManifold` and
   `TauCeti.freeLocus.instContMDiffConstSMul`: the free locus of a properly discontinuous action
   is an open submanifold on which the group acts by `C^n` maps.
@@ -93,6 +107,15 @@ theorem atlas_chartedSpaceOfRightInverse :
     letI := hf.chartedSpaceOfRightInverse (H := H) hg
     atlas H M' = range fun q ↦ (hf.localInverseAt (g q)).trans (chartAt H (g q)) :=
   rfl
+
+/-- Every chart that `f` pushes forward from `M` is a local section of `f` followed by a chart
+of `M`. -/
+theorem exists_trans_eq_of_mem_atlas_chartedSpaceOfRightInverse :
+    letI := hf.chartedSpaceOfRightInverse (H := H) hg
+    ∀ e ∈ atlas H M', ∃ (s : OpenPartialHomeomorph M' M) (z : M),
+      s.trans (chartAt H z) = e ∧ ∀ q ∈ s.source, f (s q) = q := by
+  rintro _ ⟨q, rfl⟩
+  exact ⟨_, _, rfl, fun x hx ↦ hf.apply_localInverseAt_of_mem hx⟩
 
 /-- The charts that a local homeomorphism `f` with `C^n` local deck transformations pushes forward
 from a `C^n` manifold form a `C^n` manifold. -/
@@ -227,12 +250,28 @@ theorem exists_trans_eq_of_mem_atlas_quotient
     {e : OpenPartialHomeomorph (MulAction.orbitRel.Quotient G M) H}
     (he : e ∈ atlas H (MulAction.orbitRel.Quotient G M)) :
     ∃ (s : OpenPartialHomeomorph (MulAction.orbitRel.Quotient G M) M) (z : M),
-      s.trans (chartAt H z) = e ∧ ∀ x ∈ s.source, Quotient.mk _ (s x) = x := by
-  have hf := (isQuotientCoveringMap_quotientMk_of_properlyDiscontinuousSMul (G := G)
-    (E := M)).isCoveringMap.isLocalHomeomorph
-  rw [hf.atlas_chartedSpaceOfRightInverse Quotient.mk_surjective.hasRightInverse.choose_spec] at he
-  obtain ⟨q, rfl⟩ := he
-  exact ⟨_, _, rfl, fun x hx ↦ hf.apply_localInverseAt_of_mem hx⟩
+      s.trans (chartAt H z) = e ∧ ∀ x ∈ s.source, Quotient.mk _ (s x) = x :=
+  (isQuotientCoveringMap_quotientMk_of_properlyDiscontinuousSMul (G := G) (E := M)).isCoveringMap
+    |>.isLocalHomeomorph |>.exists_trans_eq_of_mem_atlas_chartedSpaceOfRightInverse
+      Quotient.mk_surjective.hasRightInverse.choose_spec e he
+
+/-- The inverse of a chart of the orbit space of a free, properly discontinuous action is the
+inverse of a chart of `M` followed by the orbit projection. -/
+@[to_additive exists_symm_eq_addQuotientMk_of_mem_atlas_addQuotient /-- The inverse of a chart of
+the orbit space of a free, properly discontinuous additive action is the inverse of a chart of `M`
+followed by the orbit projection. -/]
+theorem exists_symm_eq_quotientMk_of_mem_atlas_quotient
+    {e : OpenPartialHomeomorph (MulAction.orbitRel.Quotient G M) H}
+    (he : e ∈ atlas H (MulAction.orbitRel.Quotient G M)) :
+    ∃ z : M, ∀ w ∈ e.target, w ∈ (chartAt H z).target ∧
+      e.symm w = Quotient.mk _ ((chartAt H z).symm w) := by
+  obtain ⟨s, z, rfl, hs⟩ := exists_trans_eq_of_mem_atlas_quotient he
+  refine ⟨z, fun w hw ↦ ?_⟩
+  rw [OpenPartialHomeomorph.trans_target] at hw
+  refine ⟨hw.1, ?_⟩
+  -- The local section `s` is inverse to the orbit projection on its source.
+  rw [OpenPartialHomeomorph.trans_symm_eq_symm_trans_symm, OpenPartialHomeomorph.coe_trans,
+    Function.comp_apply, ← hs _ (s.map_target hw.2), s.right_inv hw.2]
 
 /-- The orbit space of a free, properly discontinuous action by `C^n` maps on a `C^n` manifold is a
 `C^n` manifold, for the charts pushed forward along the orbit projection. -/
@@ -256,6 +295,9 @@ theorem isLocalDiffeomorph_quotientMk [IsManifold I n M] :
     |>.isLocalHomeomorph |>.isLocalDiffeomorph_chartedSpaceOfRightInverse
       Quotient.mk_surjective.hasRightInverse.choose_spec (quotientMk_deck (G := G) (M := M))
 
+end Quotient
+
+variable [ContMDiffConstSMul I n G M] [ChartedSpace H (MulAction.orbitRel.Quotient G M)] in
 /-- The derivative of the orbit projection at `g • x`, applied to the derivative of `g • ·` at
 `x`, is the derivative of the orbit projection at `x`: the orbit projection is invariant. -/
 @[to_additive mfderiv_addQuotientMk_vadd_apply /-- The derivative of the additive orbit projection
@@ -275,7 +317,117 @@ theorem mfderiv_quotientMk_smul_apply (hn : n ≠ 0) {g : G} {x : M}
   -- The two sides differ only in how the tangent space at the orbit of `x` is written.
   rfl
 
-end Quotient
+section QuotientSelf
+
+/-! ### Orbit spaces of actions on the model space
+
+When the action is on the model space `H` itself, with its identity chart, the inverse of every
+chart of the orbit space is the orbit projection on the chart target. So a function on the orbit
+space, read in a chart, is its pullback to `H`. -/
+
+variable [MulAction G H] [ProperlyDiscontinuousSMul G H]
+  [ContinuousConstSMul G H] [IsCancelSMul G H] [T2Space H] [LocallyCompactSpace H]
+
+/-- The inverse of a chart of the orbit space of an action on the model space is the orbit
+projection on the chart target. -/
+@[to_additive symm_eq_addQuotientMk_of_mem_atlas_addQuotient /-- The inverse of a chart of the
+orbit space of an additive action on the model space is the orbit projection on the chart
+target. -/]
+theorem symm_eq_quotientMk_of_mem_atlas_quotient
+    {e : OpenPartialHomeomorph (MulAction.orbitRel.Quotient G H) H}
+    (he : e ∈ atlas H (MulAction.orbitRel.Quotient G H)) {w : H} (hw : w ∈ e.target) :
+    e.symm w = Quotient.mk (MulAction.orbitRel G H) w := by
+  obtain ⟨z, hz⟩ := exists_symm_eq_quotientMk_of_mem_atlas_quotient he
+  simpa [chartAt_self_eq] using (hz w hw).2
+
+/-- A chart of the orbit space of an action on the model space sends each point of its source to
+a representative of that point. -/
+@[to_additive addQuotientMk_apply_of_mem_atlas_addQuotient /-- A chart of the orbit space of an
+additive action on the model space sends each point of its source to a representative of that
+point. -/]
+theorem quotientMk_apply_of_mem_atlas_quotient
+    {e : OpenPartialHomeomorph (MulAction.orbitRel.Quotient G H) H}
+    (he : e ∈ atlas H (MulAction.orbitRel.Quotient G H)) {x : MulAction.orbitRel.Quotient G H}
+    (hx : x ∈ e.source) : Quotient.mk (MulAction.orbitRel G H) (e x) = x := by
+  rw [← symm_eq_quotientMk_of_mem_atlas_quotient he (e.map_source hx), e.left_inv hx]
+
+/-- The inverse of the chart at `x` of the orbit space of an action on the model space is the
+orbit projection on the chart target. -/
+@[to_additive chartAt_addQuotient_symm_eq_addQuotientMk /-- The inverse of the chart at `x` of
+the orbit space of an additive action on the model space is the orbit projection on the chart
+target. -/]
+theorem chartAt_quotient_symm_eq_quotientMk (x : MulAction.orbitRel.Quotient G H) {w : H}
+    (hw : w ∈ (chartAt H x).target) :
+    (chartAt H x).symm w = Quotient.mk (MulAction.orbitRel G H) w :=
+  symm_eq_quotientMk_of_mem_atlas_quotient (chart_mem_atlas H x) hw
+
+/-- The coordinate of `x` in its chart is a representative of `x`. -/
+@[to_additive (attr := simp) addQuotientMk_chartAt_self /-- The coordinate of `x` in its chart is
+a representative of `x`. -/]
+theorem quotientMk_chartAt_self (x : MulAction.orbitRel.Quotient G H) :
+    Quotient.mk (MulAction.orbitRel G H) (chartAt H x x) = x :=
+  quotientMk_apply_of_mem_atlas_quotient (chart_mem_atlas H x) (mem_chart_source H x)
+
+/-- Read in the chart at `x`, a function on the orbit space is its pullback to `H`. -/
+@[to_additive comp_chartAt_addQuotient_symm_eventuallyEq /-- Read in the chart at `x`, a function
+on the orbit space is its pullback to `H`. -/]
+theorem comp_chartAt_quotient_symm_eventuallyEq {F : Type*}
+    (f : MulAction.orbitRel.Quotient G H → F) (x : MulAction.orbitRel.Quotient G H) :
+    f ∘ (chartAt H x).symm =ᶠ[𝓝 (chartAt H x x)] f ∘ Quotient.mk (MulAction.orbitRel G H) := by
+  filter_upwards [(chartAt H x).open_target.mem_nhds
+    ((chartAt H x).map_source (mem_chart_source H x))] with w hw
+  simp [chartAt_quotient_symm_eq_quotientMk x hw]
+
+/-- Near `x`, a function on the orbit space is its pullback to `H` composed with the chart at
+`x`. -/
+@[to_additive eventuallyEq_comp_chartAt_addQuotient /-- Near `x`, a function on the orbit space is
+its pullback to `H` composed with the chart at `x`. -/]
+theorem eventuallyEq_comp_chartAt_quotient {F : Type*}
+    (f : MulAction.orbitRel.Quotient G H → F) (x : MulAction.orbitRel.Quotient G H) :
+    f =ᶠ[𝓝 x] (f ∘ Quotient.mk (MulAction.orbitRel G H)) ∘ chartAt H x := by
+  filter_upwards [(chartAt H x).open_source.mem_nhds (mem_chart_source H x)] with y hy
+  simp [quotientMk_apply_of_mem_atlas_quotient (chart_mem_atlas H x) hy]
+
+end QuotientSelf
+
+section QuotientModel
+
+/-! ### Orbit spaces of actions on a vector space
+
+For an action on the model vector space `E` itself, the orbit projection is the inverse of a chart
+near the coordinate of each point, so its derivative there is the identity. -/
+
+variable [MulAction G E] [ProperlyDiscontinuousSMul G E] [ContinuousConstSMul G E]
+  [IsCancelSMul G E] [LocallyCompactSpace E]
+
+/-- At the coordinate of `x` in its chart, the orbit projection of an action on the model vector
+space has derivative the identity. -/
+@[to_additive hasMFDerivAt_addQuotientMk_chartAt_self /-- At the coordinate of `x` in its chart,
+the orbit projection of an additive action on the model vector space has derivative the
+identity. -/]
+theorem hasMFDerivAt_quotientMk_chartAt_self (x : MulAction.orbitRel.Quotient G E) :
+    HasMFDerivAt 𝓘(𝕜, E) 𝓘(𝕜, E) (Quotient.mk (MulAction.orbitRel G E)) (chartAt E x x)
+      (ContinuousLinearMap.id 𝕜 E) := by
+  refine ⟨continuous_quotient_mk'.continuousAt, ?_⟩
+  simp only [writtenInExtChartAt, extChartAt_model_space_eq_id, PartialEquiv.refl_symm,
+    PartialEquiv.refl_coe, modelWithCornersSelf_coe, range_id, hasFDerivWithinAt_univ,
+    quotientMk_chartAt_self]
+  refine (hasFDerivAt_id _).congr_of_eventuallyEq ?_
+  filter_upwards [(chartAt E x).open_target.mem_nhds
+    ((chartAt E x).map_source (mem_chart_source E x))] with w hw
+  simp [extChartAt, ← chartAt_quotient_symm_eq_quotientMk x hw, (chartAt E x).right_inv hw]
+
+/-- At the coordinate of `x` in its chart, the derivative of the orbit projection of an action on
+the model vector space is the identity. -/
+@[to_additive (attr := simp) mfderiv_addQuotientMk_chartAt_self /-- At the coordinate of `x` in
+its chart, the derivative of the orbit projection of an additive action on the model vector space
+is the identity. -/]
+theorem mfderiv_quotientMk_chartAt_self (x : MulAction.orbitRel.Quotient G E) :
+    mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E) (Quotient.mk (MulAction.orbitRel G E)) (chartAt E x x) =
+      ContinuousLinearMap.id 𝕜 E :=
+  (hasMFDerivAt_quotientMk_chartAt_self x).mfderiv
+
+end QuotientModel
 
 /-! ### The free locus -/
 
@@ -299,8 +451,8 @@ instance instContMDiffConstSMul [ContMDiffConstSMul I n G M] :
   contMDiff_const_smul γ := by
     let U : TopologicalSpace.Opens M := ⟨_, isOpen_freeLocus G M⟩
     have h : ContMDiff I I n
-        (Subtype.val ∘ fun x : U ↦ (⟨γ • (x : M), (freeLocus G M).smul_mem γ x.2⟩ : U)) :=
-      (contMDiff_const_smul γ).comp contMDiff_subtype_val
+        (Subtype.val ∘ fun x : U ↦ (⟨γ • (x : M), (freeLocus G M).smul_mem γ x.property⟩ : U)) :=
+      (contMDiff_const_smul γ).comp contMDiff_subtypeVal
     exact fun x ↦ (ChartedSpace.liftPropWithinAt_subtypeVal_comp_iff _ _ _).1 (h x)
 
 end freeLocus

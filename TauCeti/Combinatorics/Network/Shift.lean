@@ -22,6 +22,9 @@ feasible reference instead reduces its prescribed-excess problem to a circulatio
 `BoundedFlow`; their extra constraint prescribes excess at every vertex. Excess is incoming minus
 outgoing, so the shifted demand is the original demand minus the reference excess.
 
+The abbreviations `Network.ExcessFlow` and `Network.ExcessIntervalFlow` specialize these types to
+the lower and upper bounds carried by a bundled network.
+
 ## References
 
 * D. P. Bertsekas, *Linear Network Optimization*, Section 1.1.3 and Exercises 2.4–2.6.
@@ -36,6 +39,7 @@ open Finset
 universe u v w
 
 variable {V : Type u} {Q : V → V → Type v} {K : Type w}
+
 variable [Fintype V] [∀ x y, Fintype (Q x y)] [AddCommGroup K]
 
 /-- Arrow assignments between `lo` and `hi` whose excess is the prescribed function `b`.
@@ -48,9 +52,48 @@ The vertex bounds constrain net excess, rather than total traffic through a vert
 abbrev ExcessIntervalFlow [Preorder K] (lo hi : Assignment Q K) (a b : V → K) :=
   {f : Assignment Q K // f ∈ Set.Icc lo hi ∧ excessAt f ∈ Set.Icc a b}
 
+namespace Network
+
+variable [Preorder K]
+
+/-- Assignments respecting a network's bounds whose excess is the prescribed function `b`. -/
+abbrev ExcessFlow (N : Network K V) [∀ x y, Fintype (N.Hom x y)] (b : V → K) :=
+  TauCeti.ExcessFlow N.lower N.upper b
+
+/-- Assignments respecting a network's bounds whose excess lies between `a` and `b`. -/
+abbrev ExcessIntervalFlow (N : Network K V) [∀ x y, Fintype (N.Hom x y)]
+    (a b : V → K) :=
+  TauCeti.ExcessIntervalFlow N.lower N.upper a b
+
+end Network
+
 namespace ExcessFlow
 
 variable [Preorder K] {lo hi : Assignment Q K} {b : V → K}
+
+/-- Reindex a prescribed-excess assignment along equalities of its bounds and excess. -/
+def congr {lo' hi' : Assignment Q K} {b' : V → K} (hlo : lo = lo') (hhi : hi = hi')
+    (hb : b = b') : ExcessFlow lo hi b ≃ ExcessFlow lo' hi' b' :=
+  Equiv.subtypeEquivRight fun _ ↦ by subst lo'; subst hi'; subst b'; rfl
+
+@[simp]
+theorem congr_apply_val {lo' hi' : Assignment Q K} {b' : V → K} (hlo : lo = lo')
+    (hhi : hi = hi') (hb : b = b') (f : ExcessFlow lo hi b) :
+    (congr hlo hhi hb f).val = f.val :=
+  (rfl)
+
+/-- Reversing a prescribed-excess reindexing reverses each equality. -/
+@[simp]
+theorem congr_symm {lo' hi' : Assignment Q K} {b' : V → K} (hlo : lo = lo')
+    (hhi : hi = hi') (hb : b = b') :
+    (congr hlo hhi hb).symm = congr hlo.symm hhi.symm hb.symm :=
+  (rfl)
+
+/-- Reindexing a prescribed-excess problem along reflexive equalities is the identity. -/
+@[simp]
+theorem congr_refl :
+    congr (lo := lo) (hi := hi) (b := b) rfl rfl rfl = Equiv.refl _ :=
+  (rfl)
 
 /-- A realizing assignment respects its arrow bounds. -/
 theorem mem_Icc (f : ExcessFlow lo hi b) : f.val ∈ Set.Icc lo hi := f.property.1
@@ -60,9 +103,15 @@ theorem mem_Icc (f : ExcessFlow lo hi b) : f.val ∈ Set.Icc lo hi := f.property
 theorem excessAt_eq (f : ExcessFlow lo hi b) (x : V) : excessAt f.val x = b x :=
   congrFun f.property.2 x
 
+/-- On a vertex set that no arrow enters or leaves, such as a weakly connected component, the
+prescribed excess of a feasible assignment has total zero. -/
+theorem sum_eq_zero_of_forall_mem_iff (f : ExcessFlow lo hi b) {S : Finset V}
+    (hS : ∀ ⦃x y⦄, Q x y → (x ∈ S ↔ y ∈ S)) : ∑ v ∈ S, b v = 0 := by
+  simpa only [f.excessAt_eq] using sum_excessAt_eq_zero_of_forall_mem_iff f.val hS
+
 /-- Prescribed excess of a feasible assignment has total zero. -/
-theorem sum_eq_zero (f : ExcessFlow lo hi b) : ∑ v, b v = 0 := by
-  simpa only [← f.property.2] using sum_excessAt f.val
+theorem sum_eq_zero (f : ExcessFlow lo hi b) : ∑ v, b v = 0 :=
+  f.sum_eq_zero_of_forall_mem_iff fun _ _ _ ↦ by simp
 
 end ExcessFlow
 
@@ -84,6 +133,31 @@ end ExcessFlow
 namespace ExcessIntervalFlow
 
 variable [Preorder K] {lo hi : Assignment Q K} {a b : V → K}
+
+/-- Reindex an interval-excess assignment along equalities of its arrow and vertex bounds. -/
+def congr {lo' hi' : Assignment Q K} {a' b' : V → K} (hlo : lo = lo') (hhi : hi = hi')
+    (ha : a = a') (hb : b = b') :
+    ExcessIntervalFlow lo hi a b ≃ ExcessIntervalFlow lo' hi' a' b' :=
+  Equiv.subtypeEquivRight fun _ ↦ by subst lo'; subst hi'; subst a'; subst b'; rfl
+
+@[simp]
+theorem congr_apply_val {lo' hi' : Assignment Q K} {a' b' : V → K} (hlo : lo = lo')
+    (hhi : hi = hi') (ha : a = a') (hb : b = b') (f : ExcessIntervalFlow lo hi a b) :
+    (congr hlo hhi ha hb f).val = f.val :=
+  (rfl)
+
+/-- Reversing an interval-excess reindexing reverses each equality. -/
+@[simp]
+theorem congr_symm {lo' hi' : Assignment Q K} {a' b' : V → K} (hlo : lo = lo')
+    (hhi : hi = hi') (ha : a = a') (hb : b = b') :
+    (congr hlo hhi ha hb).symm = congr hlo.symm hhi.symm ha.symm hb.symm :=
+  (rfl)
+
+/-- Reindexing an interval-excess problem along reflexive equalities is the identity. -/
+@[simp]
+theorem congr_refl :
+    congr (lo := lo) (hi := hi) (a := a) (b := b) rfl rfl rfl rfl = Equiv.refl _ :=
+  (rfl)
 
 /-- An interval-excess assignment respects its arrow bounds. -/
 theorem mem_Icc (f : ExcessIntervalFlow lo hi a b) : f.val ∈ Set.Icc lo hi := f.property.1
@@ -134,7 +208,7 @@ def shiftEquiv (lo hi h : Assignment Q K) (a b : V → K) :
     ExcessIntervalFlow lo hi a b ≃
       ExcessIntervalFlow (lo - h) (hi - h) (a - excessAt h) (b - excessAt h) :=
   (Equiv.subRight h).subtypeEquiv fun f ↦ by
-    have hex : excessAt (f - h) = excessAt f - excessAt h := funext (excessAt_sub f h)
+    have hex : excessAt (f - h) = excessAt f - excessAt h := excessAt_sub f h
     simp only [Equiv.subRight_apply, hex, Set.sub_mem_Icc_iff_left, sub_add_cancel]
 
 @[simp]
@@ -147,6 +221,32 @@ theorem shiftEquiv_symm_apply_val (lo hi h : Assignment Q K) (a b : V → K)
     (f : ExcessIntervalFlow (lo - h) (hi - h) (a - excessAt h) (b - excessAt h)) :
     ((shiftEquiv lo hi h a b).symm f).val = f.val + h :=
   (rfl)
+
+/-- Shifting interval excess by the zero assignment is the identity equivalence. -/
+theorem shiftEquiv_zero (lo hi : Assignment Q K) (a b : V → K) :
+    (shiftEquiv lo hi 0 a b).trans
+        (congr (sub_zero lo) (sub_zero hi)
+          (by simp only [excessAt_zero, sub_zero])
+          (by simp only [excessAt_zero, sub_zero])) =
+      Equiv.refl (ExcessIntervalFlow lo hi a b) := by
+  apply Equiv.ext
+  intro f
+  apply Subtype.ext
+  simp only [Equiv.trans_apply, congr_apply_val, shiftEquiv_apply_val, Equiv.refl_apply,
+    sub_zero]
+
+/-- Successive interval-excess shifts compose by adding their reference assignments. -/
+theorem shiftEquiv_add (lo hi h k : Assignment Q K) (a b : V → K) :
+    ((shiftEquiv lo hi h a b).trans
+        (shiftEquiv (lo - h) (hi - h) k (a - excessAt h) (b - excessAt h))).trans
+      (congr (sub_sub lo h k) (sub_sub hi h k)
+        (by simp only [excessAt_add, sub_sub])
+        (by simp only [excessAt_add, sub_sub])) =
+      shiftEquiv lo hi (h + k) a b := by
+  apply Equiv.ext
+  intro f
+  apply Subtype.ext
+  simp only [Equiv.trans_apply, congr_apply_val, shiftEquiv_apply_val, sub_sub]
 
 /-- Interval-excess shifts also preserve any additive subgroup containing the reference. -/
 theorem shiftEquiv_apply_mem_iff (lo hi h : Assignment Q K) (a b : V → K)
@@ -196,6 +296,30 @@ theorem shiftEquiv_symm_apply_val (lo hi h : Assignment Q K) (b : V → K)
     (f : ExcessFlow (lo - h) (hi - h) (b - excessAt h)) :
     ((shiftEquiv lo hi h b).symm f).val = f.val + h :=
   (rfl)
+
+/-- Shifting prescribed excess by the zero assignment is the identity equivalence. -/
+theorem shiftEquiv_zero (lo hi : Assignment Q K) (b : V → K) :
+    (shiftEquiv lo hi 0 b).trans
+        (congr (sub_zero lo) (sub_zero hi)
+          (by simp only [excessAt_zero, sub_zero])) =
+      Equiv.refl (ExcessFlow lo hi b) := by
+  apply Equiv.ext
+  intro f
+  apply Subtype.ext
+  simp only [Equiv.trans_apply, congr_apply_val, shiftEquiv_apply_val, Equiv.refl_apply,
+    sub_zero]
+
+/-- Successive prescribed-excess shifts compose by adding their reference assignments. -/
+theorem shiftEquiv_add (lo hi h k : Assignment Q K) (b : V → K) :
+    ((shiftEquiv lo hi h b).trans
+        (shiftEquiv (lo - h) (hi - h) k (b - excessAt h))).trans
+      (congr (sub_sub lo h k) (sub_sub hi h k)
+        (by simp only [excessAt_add, sub_sub])) =
+      shiftEquiv lo hi (h + k) b := by
+  apply Equiv.ext
+  intro f
+  apply Subtype.ext
+  simp only [Equiv.trans_apply, congr_apply_val, shiftEquiv_apply_val, sub_sub]
 
 /-- A shift by a subgroup-valued reference preserves subgroup membership arrowwise. -/
 theorem shiftEquiv_apply_mem_iff (lo hi h : Assignment Q K) (b : V → K)

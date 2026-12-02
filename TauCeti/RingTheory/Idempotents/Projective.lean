@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Projective
-public import TauCeti.RingTheory.Idempotents.Primitive.Basic
+public import Mathlib.RingTheory.Idempotents
+public import TauCeti.RingTheory.Idempotents.Quotient.Principal
 
 /-!
 # Projectivity of principal ideals of idempotents
@@ -16,6 +17,14 @@ module onto its principal left ideal `Re`. Thus `Re` is projective. This is the 
 input for constructing projective covers from primitive idempotents.
 If `R` is projective over a coefficient semiring `k` acting compatibly with multiplication
 (`IsScalarTower k R R`), the same retraction makes `Re` projective over those coefficients.
+
+For an idempotent `e` of an `R`-algebra `S` that is projective over a commutative semiring `R`, with
+`e S = R e`, the surjection `R → R e` splits, so some `c : R` acts as the identity on `e` and
+kills the annihilator of `e` (`IsIdempotentElem.exists_smul_eq_self_and_mul_eq_zero`).
+
+For an idempotent `e` of a ring `R`, the left-module quotient `R ⧸ (e)` is projective, being
+isomorphic to the principal left ideal `R(1 - e)`
+(`Module.Projective.quotient_span_singleton_of_isIdempotentElem`).
 
 ## References
 
@@ -44,4 +53,38 @@ theorem projective_span_singleton (he : IsIdempotentElem e) :
     Module.Projective R (Ideal.span {e} : Ideal R) :=
   he.projective_span_singleton_restrictScalars (k := R)
 
+/-- Let `e` be an idempotent of an `R`-algebra `S` that is projective as an `R`-module, with
+`e S = R e`. Then the surjection `R → R e` splits: some `c : R` has `c e = e` and kills the
+annihilator of `e`. -/
+theorem exists_smul_eq_self_and_mul_eq_zero {R S : Type*} [CommSemiring R] [Semiring S]
+    [Algebra R S]
+    [Module.Projective R S] {e : S} (he : IsIdempotentElem e)
+    (hσ : ∀ y : S, ∃ σ : R, σ • e = e * y) :
+    ∃ c : R, c • e = e ∧ ∀ r : R, r • e = 0 → r * c = 0 := by
+  -- The summand `e S` of `S` is projective, so `R → e S`, `r ↦ r e` has a section `τ`.
+  let L := LinearMap.mulLeft R e
+  have hL (y : S) : L y ∈ LinearMap.range L := LinearMap.mem_range_self L y
+  have : Module.Projective R (LinearMap.range L) :=
+    Module.Projective.of_split (LinearMap.range L).subtype (L.codRestrict _ hL) (by
+      ext ⟨_, y, rfl⟩
+      simp [L, ← mul_assoc, he.eq])
+  let e' : LinearMap.range L := ⟨e, by simpa [L] using hL 1⟩
+  have hρ : Function.Surjective (LinearMap.toSpanSingleton R (LinearMap.range L) e') := by
+    rintro ⟨_, y, rfl⟩
+    obtain ⟨σ, hσ⟩ := hσ y
+    exact ⟨σ, Subtype.ext hσ⟩
+  obtain ⟨τ, hτ⟩ := Module.projective_lifting_property _ LinearMap.id hρ
+  refine ⟨τ e', congrArg Subtype.val (LinearMap.congr_fun hτ e'), fun r hr ↦ ?_⟩
+  have hre : r • e' = 0 := Subtype.ext hr
+  rw [← smul_eq_mul, ← map_smul, hre, map_zero]
+
 end IsIdempotentElem
+
+/-- For an idempotent `e` of a ring `R`, the left-module quotient `R ⧸ (e)` is projective: it is
+linearly isomorphic to the principal left ideal `R(1 - e)`. -/
+theorem Module.Projective.quotient_span_singleton_of_isIdempotentElem {R : Type*} [Ring R]
+    {e : R} (he : IsIdempotentElem e) : Module.Projective R (R ⧸ Ideal.span {e}) :=
+  have := he.one_sub.projective_span_singleton
+  Module.Projective.of_equiv
+    (he.one_sub.spanSingletonEquivQuotientOneSub.trans
+      (Submodule.quotEquivOfEq _ _ (by rw [sub_sub_cancel])))

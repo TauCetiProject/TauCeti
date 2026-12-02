@@ -9,6 +9,7 @@ public import TauCeti.Analysis.CompletelyMonotone.Bernstein.LevyKhintchine.Basic
 import TauCeti.Analysis.CompletelyMonotone.Bernstein.OpenHalfLine
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Integral.Prod.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
@@ -35,8 +36,6 @@ truncated coordinate integrable against this weighted measure.
 
 * R. Schilling, R. Song, Z. Vondracek, *Bernstein Functions: Theory and Applications*
   (de Gruyter, 2nd ed. 2012), Theorem 3.2.
-* Roadmap: `TauCetiRoadmap/OneParameterSemigroups/README.md`, Part B (Levy--Khintchine
-  representation of Bernstein functions).
 -/
 
 public section
@@ -66,16 +65,21 @@ private lemma integrable_uncurry_exp_neg_mul_restrict_uIoc
     (hint : Integrable (fun x : ℝ≥0 => Real.exp (-(a * (x : ℝ)))) σ) :
     Integrable (Function.uncurry fun t (x : ℝ≥0) => Real.exp (-(t * (x : ℝ))))
       ((volume.restrict (uIoc a b)).prod σ) := by
-  have hvol : IsFiniteMeasure (volume.restrict (uIoc a b)) :=
-    isFiniteMeasure_restrict.mpr (by rw [Real.volume_uIoc]; exact ENNReal.ofReal_ne_top)
-  refine ((integrable_const (1 : ℝ)).mul_prod hint).mono' (by fun_prop) ?_
-  rw [MeasureTheory.Measure.ae_prod_iff_ae_ae (measurableSet_le (by fun_prop) (by fun_prop))]
-  filter_upwards [ae_restrict_mem measurableSet_uIoc] with t ht
-  rw [uIoc_of_le hab] at ht
-  filter_upwards with x
-  simp only [Function.uncurry_apply_pair, one_mul]
-  rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
-  exact Real.exp_le_exp.mpr (neg_le_neg (mul_le_mul_of_nonneg_right ht.1.le x.coe_nonneg))
+  -- Factor `exp (-(t x))` as the kernel `exp (-((t - a) x)) ≤ 1` times the integrable
+  -- `exp (-(a x))`.
+  have hP : ∀ t ∈ uIoc a b, ∀ x ∈ (univ : Set ℝ≥0), ‖Real.exp (-((t - a) * (x : ℝ)))‖ ≤ 1 := by
+    intro t ht x _
+    rw [uIoc_of_le hab] at ht
+    rw [Real.norm_of_nonneg (Real.exp_pos _).le]
+    exact exp_neg_mul_le_one (sub_nonneg.mpr ht.1.le) x
+  have h := integrable_uncurry_mul_of_norm_le (μ := volume) (ν := σ)
+    (h := fun x : ℝ≥0 ↦ Real.exp (-(a * (x : ℝ)))) measurableSet_uIoc MeasurableSet.univ
+    (by rw [Real.volume_uIoc]; exact ENNReal.ofReal_ne_top) (by fun_prop) hP hint.integrableOn
+  rw [Measure.restrict_univ] at h
+  refine h.congr (.of_forall fun ⟨t, x⟩ ↦ ?_)
+  simp only [Function.uncurry_apply_pair, ← Real.exp_add]
+  congr 1
+  ring
 
 private lemma integral_integratedLaplaceKernel_eq_sub
     {f : ℝ → ℝ} {σ : Measure ℝ≥0} (hσ : RepresentsLaplaceOnIoi σ (deriv f))
@@ -185,32 +189,12 @@ private lemma integrable_integratedLaplaceKernel_zero_one
     rw [hG_factor]
     exact mul_nonneg (Real.exp_nonneg _) (hq_nonneg x)
   -- Monotone convergence passes from the positive shifts to the endpoint kernel.
-  have hG_mono : ∀ x, Monotone fun n => ENNReal.ofReal (G n x) := by
-    intro x n m hnm
-    apply ENNReal.ofReal_le_ofReal
-    rw [hG_factor, hG_factor]
-    exact mul_le_mul_of_nonneg_right
-      (Real.exp_le_exp.mpr <| neg_le_neg <| mul_le_mul_of_nonneg_right
-        (antitone_levyApproximationParameter hnm) x.coe_nonneg)
-      (hq_nonneg x)
-  have hG_tendsto_real : ∀ x, Tendsto (fun n => G n x) atTop (𝓝 (q x)) := by
-    intro x
-    have hexp : Tendsto
-        (fun n => Real.exp (-(levyApproximationParameter n * (x : ℝ)))) atTop (𝓝 1) := by
-      have harg : Tendsto (fun n => -(levyApproximationParameter n * (x : ℝ))) atTop (𝓝 0) := by
-        simpa [mul_comm] using
-          tendsto_levyApproximationParameter.const_mul (-(x : ℝ))
-      simpa only [Real.exp_zero] using harg.rexp
-    simpa only [one_mul] using (hexp.mul_const (q x)).congr'
-      (Eventually.of_forall fun n => hG_factor n x |>.symm)
-  have hG_tendsto : ∀ x,
-      Tendsto (fun n => ENNReal.ofReal (G n x)) atTop (𝓝 (ENNReal.ofReal (q x))) :=
-    fun x => ENNReal.tendsto_ofReal (hG_tendsto_real x)
-  have hlin_tendsto := lintegral_tendsto_of_tendsto_of_monotone
-    (μ := σ) (f := fun n x => ENNReal.ofReal (G n x))
-    (F := fun x => ENNReal.ofReal (q x))
-    (fun n => (hG_int n).aestronglyMeasurable.aemeasurable.ennreal_ofReal)
-    (ae_of_all _ hG_mono) (ae_of_all _ hG_tendsto)
+  have hlin_tendsto : Tendsto (fun n => ∫⁻ x, ENNReal.ofReal (G n x) ∂σ) atTop
+      (𝓝 (∫⁻ x, ENNReal.ofReal (q x) ∂σ)) := by
+    simp_rw [hG_factor]
+    exact tendsto_lintegral_ofReal_exp_mul antitone_levyApproximationParameter
+      tendsto_levyApproximationParameter
+      (continuous_integratedLaplaceKernel 0 1).aemeasurable
   -- Continuity at zero identifies the limiting integral with `f 1 - f 0`.
   have hε_zero : Tendsto (fun n => f (levyApproximationParameter n)) atTop (𝓝 (f 0)) :=
     by simpa using tendsto_apply_levyApproximationParameter_add hf le_rfl

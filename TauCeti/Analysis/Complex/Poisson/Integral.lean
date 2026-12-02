@@ -8,7 +8,9 @@ module
 public import TauCeti.Analysis.Complex.Poisson.Basic
 public import Mathlib.Analysis.Complex.Harmonic.Poisson
 public import Mathlib.Analysis.InnerProductSpace.Harmonic.Constructions
+public import Mathlib.Analysis.Fourier.AddCircle
 import Mathlib.Analysis.Normed.Group.Bounded
+import TauCeti.MeasureTheory.Integral.Circle.Haar
 
 /-!
 # The planar Poisson integral: harmonicity and boundary values
@@ -17,7 +19,9 @@ The Poisson average of integrable real boundary data is harmonic in the disk. Fo
 boundary data, it converges to the prescribed value as the interior point approaches the boundary.
 Together these facts solve the planar Dirichlet problem on a disk.
 
-The Poisson integral is the real part of Mathlib's analytic Herglotz–Riesz integral.
+The Poisson integral is the real part of Mathlib's analytic Herglotz–Riesz integral. Parametrizing
+the unit circle by `AddCircle.toCircle`, the Poisson kernel of a pole inside the unit disk is a
+continuous function on the additive circle with normalized Haar integral one.
 See L. C. Evans, *Partial Differential Equations*, Section 2.2.4.
 -/
 
@@ -55,7 +59,7 @@ theorem planarPoissonIntegral_add {g₁ g₂ : ℂ → ℝ} {c : ℂ} {R : ℝ} 
     (hw : w ∉ sphere c |R|) :
     planarPoissonIntegral (g₁ + g₂) c R w =
       planarPoissonIntegral g₁ c R w + planarPoissonIntegral g₂ c R w := by
-  have hK := continuousOn_poissonKernel_sphere hw
+  have hK := continuousOn_poissonKernel (c := c) hw
   rw [planarPoissonIntegral_def, planarPoissonIntegral_def, planarPoissonIntegral_def]
   convert circleAverage_add (hg₁.continuousOn_smul hK) (hg₂.continuousOn_smul hK) using 1
   congr 1
@@ -136,13 +140,28 @@ particular, the Poisson kernel has circle average one there. -/
     simp
   simpa only [planarPoissonIntegral_def, hK] using planarPoissonIntegral_const hw 1
 
+/-- For a pole inside the unit disk, the Poisson kernel parametrized by `AddCircle.toCircle` is
+continuous on the additive circle. -/
+theorem continuous_poissonKernel_toCircle {T : ℝ} {w : ℂ} (hw : ‖w‖ < 1) :
+    Continuous fun t : AddCircle T ↦ poissonKernel 0 w (AddCircle.toCircle t) :=
+  (continuousOn_poissonKernel (s := sphere 0 1) (by simpa using hw.ne)).comp_continuous
+    (continuous_subtypeVal.comp AddCircle.continuous_toCircle) fun t ↦ by simp
+
+/-- For a pole inside the unit disk, the Poisson kernel parametrized by `AddCircle.toCircle` has
+normalized Haar integral one. -/
+theorem integral_poissonKernel_toCircle {T : ℝ} [Fact (0 < T)] {w : ℂ} (hw : ‖w‖ < 1) :
+    ∫ t : AddCircle T, poissonKernel 0 w (AddCircle.toCircle t) ∂AddCircle.haarAddCircle = 1 := by
+  have h := AddCircle.integral_haarAddCircle_comp_toCircle (T := T) (poissonKernel 0 w) 0 1
+  simp only [ofReal_one, one_mul, add_zero] at h
+  rw [h, circleAverage_poissonKernel (by simpa using hw)]
+
 /-- Inside the disk, subtracting a constant from the Poisson integral subtracts it from the
 boundary data under the kernel. -/
 theorem planarPoissonIntegral_sub_const {g : ℂ → ℝ} {c : ℂ} {R : ℝ} {w : ℂ}
     (hg : CircleIntegrable g c R) (hw : w ∈ ball c |R|) (a : ℝ) :
     planarPoissonIntegral g c R w - a =
       circleAverage (fun y ↦ poissonKernel c w y * (g y - a)) c R := by
-  have hK := continuousOn_poissonKernel_sphere (Set.disjoint_right.mp sphere_disjoint_ball hw)
+  have hK := continuousOn_poissonKernel (c := c) (Set.disjoint_right.mp sphere_disjoint_ball hw)
   have hgK : CircleIntegrable (poissonKernel c w • g) c R := hg.continuousOn_smul hK
   have haK : CircleIntegrable (poissonKernel c w • fun _ : ℂ ↦ a) c R :=
     continuousOn_const.circleIntegrable'.continuousOn_smul hK
@@ -158,12 +177,12 @@ theorem planarPoissonIntegral_mono {g₁ g₂ : ℂ → ℝ} {c : ℂ} {R : ℝ}
     (hw : w ∈ ball c |R|)
     (hle : ∀ z ∈ sphere c |R|, g₁ z ≤ g₂ z) :
     planarPoissonIntegral g₁ c R w ≤ planarPoissonIntegral g₂ c R w := by
-  have hK := continuousOn_poissonKernel_sphere (Set.disjoint_right.mp sphere_disjoint_ball hw)
+  have hK := continuousOn_poissonKernel (c := c) (Set.disjoint_right.mp sphere_disjoint_ball hw)
   have hpoint : ∀ z ∈ sphere c |R|,
       (poissonKernel c w • g₁) z ≤ (poissonKernel c w • g₂) z := by
     intro z hz
     exact mul_le_mul_of_nonneg_left (hle z hz)
-      (poissonKernel_nonneg_on_sphere hw hz)
+      (poissonKernel_nonneg ((mem_ball_iff_norm.1 hw).le.trans (mem_sphere_iff_norm.1 hz).ge))
   rw [planarPoissonIntegral_def, planarPoissonIntegral_def]
   exact circleAverage_mono (hg₁.continuousOn_smul hK) (hg₂.continuousOn_smul hK) hpoint
 
@@ -174,7 +193,7 @@ theorem planarPoissonIntegral_nonneg {g : ℂ → ℝ} {c : ℂ} {R : ℝ} {w : 
   have hpoint : ∀ z ∈ sphere c |R|, (0 : ℝ) ≤ (poissonKernel c w • g) z := by
     intro z hz
     exact mul_nonneg
-      (poissonKernel_nonneg_on_sphere hw hz)
+      (poissonKernel_nonneg ((mem_ball_iff_norm.1 hw).le.trans (mem_sphere_iff_norm.1 hz).ge))
       (hnonneg z hz)
   simpa [planarPoissonIntegral_def] using circleAverage_nonneg_of_nonneg hpoint
 
@@ -188,7 +207,8 @@ private theorem abs_poissonKernel_mul_sub_le {g : ℂ → ℝ} {c w y z : ℂ} {
     (hnear : dist y z < delta → |g y - g z| < eps) :
     |poissonKernel c w y * (g y - g z)| ≤
       eps * poissonKernel c w y + (R ^ 2 - ‖w - c‖ ^ 2) / (delta / 2) ^ 2 * C := by
-  have hK : 0 ≤ poissonKernel c w y := poissonKernel_nonneg_on_sphere hw hy
+  have hK : 0 ≤ poissonKernel c w y :=
+    poissonKernel_nonneg ((mem_ball_iff_norm.1 hw).le.trans (mem_sphere_iff_norm.1 hy).ge)
   have hB : 0 ≤ (R ^ 2 - ‖w - c‖ ^ 2) / (delta / 2) ^ 2 := by
     have hwc : ‖w - c‖ < |R| := mem_ball_iff_norm.mp hw
     exact div_nonneg (by nlinarith [norm_nonneg (w - c), sq_abs R]) (sq_nonneg _)
@@ -231,7 +251,7 @@ theorem tendsto_planarPoissonIntegral {g : ℂ → ℝ} {c z : ℂ} {R : ℝ}
   have hnear : ∀ᶠ w in nhdsWithin z (ball c |R|), dist w z ≤ delta / 2 :=
     eventually_nhdsWithin_of_eventually_nhds (closedBall_mem_nhds z (half_pos hdelta))
   filter_upwards [self_mem_nhdsWithin, hsmall, hnear] with w hw hwsmall hwnear
-  have hK := continuousOn_poissonKernel_sphere (Set.disjoint_right.mp sphere_disjoint_ball hw)
+  have hK := continuousOn_poissonKernel (c := c) (Set.disjoint_right.mp sphere_disjoint_ball hw)
   have hdiff_i : CircleIntegrable (fun y ↦ poissonKernel c w y * (g y - g z)) c R :=
     (hK.mul (hg.sub continuousOn_const)).circleIntegrable'
   -- Positivity and mass one turn the pointwise majorant into the required integral estimate.

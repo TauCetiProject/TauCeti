@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.LocalField.Norm.Basic
 /-!
 # Normalized absolute values under extension of adic completions
 
-Let `R ⊆ B` be infinite Dedekind domains with finite quotients and fraction fields `K ⊆ L`.
+Let `R ⊆ B` be Dedekind domains with finite quotients and fraction fields `K ⊆ L`.
 For height-one primes `w ∣ v`, the canonical map `K_v → L_w` raises the residue-cardinality
 normalized absolute value to the local degree `[L_w : K_v]`. In particular, this map need
 not preserve the norm.
@@ -25,6 +25,8 @@ related by
 
 * `IsDedekindDomain.HeightOneSpectrum.norm_adicCompletionExtension`: the normalized
   absolute value under the canonical extension of completions.
+* `IsDedekindDomain.HeightOneSpectrum.adicCompletionExtensionEquiv`: when the local degree is
+  `1`, the canonical map `K_v → L_w` is an isomorphism of topological `K_v`-algebras.
 * `IsDedekindDomain.HeightOneSpectrum.norm_norm_adicCompletion`: the field norm preserves
   normalized absolute values. This uses `TauCeti.normalizedValuationWithZero_norm` together
   with the residue-cardinality formula.
@@ -36,23 +38,23 @@ related by
 
 public section
 
-open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum NumberField
+open TauCeti IsDedekindDomain IsDedekindDomain.HeightOneSpectrum NumberField
 open scoped AdicCompletionExtension
 
-namespace TauCeti
+namespace IsDedekindDomain.HeightOneSpectrum
 
 variable {R : Type*} [CommRing R] [IsDedekindDomain R]
-  [Ring.HasFiniteQuotients R] [Infinite R]
+  [Ring.HasFiniteQuotients R]
   {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
   {B : Type*} [CommRing B] [IsDedekindDomain B] [Algebra R B]
-  [Ring.HasFiniteQuotients B] [Infinite B]
+  [Ring.HasFiniteQuotients B]
   {L : Type*} [Field L] [Algebra K L] [Algebra R L] [IsScalarTower R K L]
   [Algebra B L] [IsFractionRing B L] [IsScalarTower R B L]
 
 /-- The normalized absolute value of the image in `L_w` is the normalized absolute value in
 `K_v` raised to the local degree `[L_w : K_v]`. No Galois hypothesis is needed. -/
 @[simp]
-theorem _root_.IsDedekindDomain.HeightOneSpectrum.norm_adicCompletionExtension
+theorem norm_adicCompletionExtension
     (v : HeightOneSpectrum R) (w : HeightOneSpectrum B)
     [w.asIdeal.LiesOver v.asIdeal] (x : v.adicCompletion K) :
     ‖v.adicCompletionExtension K L w x‖ =
@@ -80,7 +82,7 @@ theorem _root_.IsDedekindDomain.HeightOneSpectrum.norm_adicCompletionExtension
 /-- The field norm between adic completions preserves the residue-cardinality normalized
 absolute value. This differs from extension of scalars, which raises it to the local degree. -/
 @[simp]
-theorem _root_.IsDedekindDomain.HeightOneSpectrum.norm_norm_adicCompletion
+theorem norm_norm_adicCompletion
     (v : HeightOneSpectrum R) (w : HeightOneSpectrum B)
     [w.asIdeal.LiesOver v.asIdeal] (x : w.adicCompletion L) :
     ‖Algebra.norm (v.adicCompletion K) x‖ = ‖x‖ := by
@@ -103,4 +105,42 @@ theorem _root_.IsDedekindDomain.HeightOneSpectrum.norm_norm_adicCompletion
   simp only [hcard, Nat.cast_pow, NNReal.coe_zpow,
     ← zpow_natCast, ← zpow_mul, mul_comm]
 
-end TauCeti
+/-- **Completions of local degree one.** When the local degree `[L_w : K_v]` is `1`, the canonical
+map `K_v → L_w` is an isomorphism of topological `K_v`-algebras, for the algebra structure of the
+`AdicCompletionExtension` scope. Its inverse is continuous because the map preserves the normalized
+absolute value (`norm_adicCompletionExtension` with exponent `1`). -/
+noncomputable def adicCompletionExtensionEquiv
+    (v : HeightOneSpectrum R) (w : HeightOneSpectrum B) [w.asIdeal.LiesOver v.asIdeal]
+    (h : Module.finrank (v.adicCompletion K) (w.adicCompletion L) = 1) :
+    v.adicCompletion K ≃A[v.adicCompletion K] w.adicCompletion L where
+  toAlgEquiv := AlgEquiv.ofRingEquiv
+    (f := .ofBijective _ (adicCompletionExtension_bijective_of_finrank_eq_one v w h))
+    fun x ↦ by simp
+  continuous_toFun := continuous_adicCompletionExtension K L v w
+  continuous_invFun := by
+    let f := RingEquiv.ofBijective _ (adicCompletionExtension_bijective_of_finrank_eq_one v w h)
+    have hiso : Isometry f := AddMonoidHomClass.isometry_of_norm f fun x ↦ by
+      rw [RingEquiv.ofBijective_apply, norm_adicCompletionExtension, h, pow_one]
+    exact (hiso.right_inv f.right_inv).continuous
+
+/-- `adicCompletionExtensionEquiv` is the canonical map `K_v → L_w`. -/
+@[simp]
+theorem coe_adicCompletionExtensionEquiv
+    (v : HeightOneSpectrum R) (w : HeightOneSpectrum B) [w.asIdeal.LiesOver v.asIdeal]
+    (h : Module.finrank (v.adicCompletion K) (w.adicCompletion L) = 1) :
+    ⇑(adicCompletionExtensionEquiv v w h) = v.adicCompletionExtension K L w := by
+  funext x
+  unfold adicCompletionExtensionEquiv
+  exact (congr_fun (ContinuousAlgEquiv.coe_mk _ _ _) x).trans <|
+    (AlgEquiv.ofRingEquiv_apply _ x).trans (RingEquiv.ofBijective_apply _ _ x)
+
+/-- The inverse of `adicCompletionExtensionEquiv` sends the image of `x ∈ K_v` under the
+canonical map `K_v → L_w` back to `x`. -/
+@[simp]
+theorem adicCompletionExtensionEquiv_symm_adicCompletionExtension
+    (v : HeightOneSpectrum R) (w : HeightOneSpectrum B) [w.asIdeal.LiesOver v.asIdeal]
+    (h : Module.finrank (v.adicCompletion K) (w.adicCompletion L) = 1) (x : v.adicCompletion K) :
+    (adicCompletionExtensionEquiv v w h).symm (v.adicCompletionExtension K L w x) = x := by
+  rw [← coe_adicCompletionExtensionEquiv v w h, ContinuousAlgEquiv.symm_apply_apply]
+
+end IsDedekindDomain.HeightOneSpectrum

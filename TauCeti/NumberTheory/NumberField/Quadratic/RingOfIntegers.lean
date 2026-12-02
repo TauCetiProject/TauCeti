@@ -8,12 +8,15 @@ module
 public import TauCeti.NumberTheory.NumberField.Quadratic.Basic
 public import TauCeti.NumberTheory.NumberField.Internal.QuadraticIntegralBasis
 public import TauCeti.NumberTheory.NumberField.Discriminant.OfIntegralBasis
+public import TauCeti.NumberTheory.NumberField.RingOfIntegers.QuadraticAlgebra
 public import Mathlib.NumberTheory.NumberField.Norm
 import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
+import Mathlib.NumberTheory.SumTwoSquares
 import TauCeti.NumberTheory.LegendreSymbol.NormForm
 import TauCeti.Algebra.Squarefree
 import TauCeti.RingTheory.Norm.Quadratic
 import TauCeti.NumberTheory.NumberField.IntegralSqrt
+import TauCeti.NumberTheory.NumberField.RingOfIntegers.Basic
 
 /-!
 # The ring of integers of a quadratic field
@@ -22,9 +25,10 @@ For a quadratic number field `K = ℚ(√d)` — presented by an algebraic integ
 `minpoly ℤ θ = X² - d` and `Algebra.adjoin ℚ {θ} = ⊤` — with `d` squarefree, the ring of integers
 depends on `d mod 4`:
 
-* `d ≢ 1 (mod 4)`: `𝓞 K = ℤ[θ]` and `NumberField.discr K = 4 * d`;
-* `d ≡ 1 (mod 4)`: `𝓞 K = ℤ[ω]` with `ω = (1+θ)/2 = NumberField.halfGen`, and
-  `NumberField.discr K = d`.
+* `d ≢ 1 (mod 4)`: `𝓞 K = ℤ[θ]`, `𝓞 K ≃ₐ[ℤ] QuadraticAlgebra ℤ d 0`, and
+  `NumberField.discr K = 4 * d`;
+* `d ≡ 1 (mod 4)`: `𝓞 K = ℤ[ω]` with `ω = (1+θ)/2 = NumberField.halfGen`,
+  `𝓞 K ≃ₐ[ℤ] QuadraticAlgebra ℤ ((d - 1) / 4) 1`, and `NumberField.discr K = d`.
 
 The content is the "no more integers" step: an algebraic integer `z` with `(z : K) = a + b·θ`
 (`a, b : ℚ`) has `2a ∈ ℤ` and `a² - d·b² ∈ ℤ` (its trace and norm), whence `2a, 2b ∈ ℤ` (using that
@@ -42,17 +46,26 @@ some prime `p ≡ 3 (mod 4)` divides `d`.
 ## Main results
 
 * `NumberField.adjoin_gen_eq_top_of_mod_four_ne_one`: `𝓞 K = ℤ[θ]` for `d % 4 ≠ 1`.
+* `TauCeti.NumberField.ringOfIntegersAlgEquivGen`: `𝓞 K ≃ₐ[ℤ] QuadraticAlgebra ℤ d 0` for
+  `d % 4 ≠ 1`.
 * `NumberField.discr_eq_four_mul_of_mod_four_ne_one`: `discr K = 4d` for `d % 4 ≠ 1`.
 * `NumberField.adjoin_halfGen_eq_top_of_mod_four_eq_one`: `𝓞 K = ℤ[(1+θ)/2]` for `d ≡ 1`.
+* `TauCeti.NumberField.ringOfIntegersAlgEquivHalfGen`:
+  `𝓞 K ≃ₐ[ℤ] QuadraticAlgebra ℤ ((d - 1) / 4) 1` for `d ≡ 1`.
 * `NumberField.minpoly_halfGen`: the minimal polynomial of `(1+θ)/2` is `X² - X + (1-d)/4`.
 * `NumberField.adjoin_rat_halfGen_eq_top`: `(1+θ)/2` generates `K` over `ℚ`.
 * `NumberField.discr_eq_of_squarefree_of_mod_four_eq_one`: `discr K = d` for `d ≡ 1`.
+* `TauCeti.NumberField.prod_dvd_natAbs_of_mod_four_eq_one` and
+  `TauCeti.NumberField.prod_dvd_two_mul_natAbs_of_mod_four_ne_one`: a finite set of primes
+  dividing the discriminant of `ℚ(√d)` has product dividing `|d|` (for `d ≡ 1`) or `2 |d|`
+  (otherwise).
 * `NumberField.exists_sq_sub_mul_sq_eq_four_mul_norm`: the norm form `4·N(z) = A² - d·B²`, and
   `NumberField.exists_sq_sub_mul_sq_eq_norm_of_mod_four_ne_one`: `N(z) = A² - d·B²` for `d ≢ 1`.
 * `TauCeti.NumberField.isSquare_neg_one_of_norm_eq_neg_one`: an algebraic integer of norm `-1`
   makes `-1` a square modulo every prime dividing `d`.
-* `TauCeti.NumberField.norm_ne_neg_one_of_prime_dvd`: if a prime `p ≡ 3 (mod 4)` divides `d`, no
-  algebraic integer has norm `-1`.
+* `TauCeti.NumberField.norm_ne_neg_one_of_mod_four_eq_three_of_dvd`: if a natural number
+  `p ≡ 3 (mod 4)` divides `d` (so some prime factor of `p` is `≡ 3 (mod 4)`), no algebraic
+  integer has norm `-1`.
 -/
 
 public section
@@ -62,17 +75,6 @@ open Polynomial NumberField Module
 namespace NumberField
 
 variable {K : Type*} [Field K] [NumberField K]
-
-/-- A rational number whose image in a number field is an algebraic integer is an integer. -/
-private theorem exists_intCast_eq_of_algebraMap_mem_range {q : ℚ}
-    (h : algebraMap ℚ K q ∈ (algebraMap (𝓞 K) K).range) : ∃ n : ℤ, (n : ℚ) = q := by
-  obtain ⟨w, hw⟩ := h
-  have hint : IsIntegral ℤ q := by
-    have hwint : IsIntegral ℤ (algebraMap ℚ K q) := by
-      rw [← hw]; exact (IsIntegralClosure.isIntegral ℤ K w).algebraMap
-    exact (isIntegral_algHom_iff (IsScalarTower.toAlgHom ℤ ℚ K)
-      (FaithfulSMul.algebraMap_injective ℚ K)).mp hwint
-  exact (IsIntegrallyClosed.isIntegral_iff).mp hint
 
 /-- If `d` is squarefree and `d · B²` is an integer for a rational `B`, then `B` is an integer:
 the reduced denominator squared divides `d`, so is a unit. -/
@@ -133,8 +135,9 @@ private theorem exists_intCast_coords (hmin : minpoly ℤ θ = X ^ 2 - C d)
       rw [this] at hroot; linear_combination hroot
     rw [heq, map_sub, map_mul, map_pow, ← IsScalarTower.algebraMap_apply ℤ (𝓞 K) K,
       RingOfIntegers.coe_eq_algebraMap]
-  obtain ⟨N, hN⟩ := exists_intCast_eq_of_algebraMap_mem_range hmem
-  exact ⟨N, hN⟩
+  obtain ⟨w, hw⟩ := hmem
+  obtain ⟨N, rfl⟩ := RingOfIntegers.exists_intCast_eq_of_coe_mem_range (y := w) ⟨_, hw.symm⟩
+  exact ⟨N, (algebraMap ℚ K).injective (by simpa using hw)⟩
 
 /-- **Parity from the norm residue.** If `A² - d·B² = 4N` with `d ≡ 2, 3 (mod 4)`, then `A` and
 `B` are both even: squares are `0, 1 (mod 4)`, so `A² ≡ d·B² (mod 4)` is impossible unless `B`
@@ -343,6 +346,53 @@ theorem adjoin_halfGen_eq_top_of_mod_four_eq_one (hmin : minpoly ℤ θ = X ^ 2 
   exact add_mem (zsmul_mem (one_mem _) k)
     (zsmul_mem (Algebra.subset_adjoin (Set.mem_singleton _)) l)
 
+end NumberField
+
+namespace TauCeti.NumberField
+
+variable {K : Type*} [Field K] [NumberField K] {θ : 𝓞 K} {d : ℤ}
+
+/-- **Quadratic-algebra presentation of `𝓞 K` when `d ≡ 1 (mod 4)`**: for squarefree `d` with
+`d % 4 = 1`, `𝓞 K` is isomorphic over `ℤ` to `QuadraticAlgebra ℤ ((d - 1) / 4) 1`, sending
+`halfGen hmin hd4` to `QuadraticAlgebra.omega`. -/
+noncomputable def ringOfIntegersAlgEquivHalfGen (hmin : minpoly ℤ θ = X ^ 2 - C d)
+    (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) (hsf : Squarefree d) (hd4 : d % 4 = 1) :
+    𝓞 K ≃ₐ[ℤ] QuadraticAlgebra ℤ ((d - 1) / 4) 1 :=
+  ringOfIntegersAlgEquivOfAdjoin
+    (by
+      have haeval := minpoly.aeval ℤ (halfGen hmin hd4)
+      rw [minpoly_halfGen hmin hd4, show (1 - d) / 4 = -((d - 1) / 4) by omega] at haeval
+      simp only [map_add, map_sub, map_pow, map_neg, map_intCast, aeval_X, zsmul_eq_mul,
+        eq_intCast, Int.cast_one, one_mul] at haeval ⊢
+      linear_combination haeval)
+    (adjoin_halfGen_eq_top_of_mod_four_eq_one hmin hgen hsf hd4)
+    (fun ⟨q, hq⟩ ↦ gen_notMem_range hmin ⟨2 * q - 1, by
+      rw [coe_halfGen] at hq; rw [map_sub, map_mul, map_one, map_ofNat, hq]; ring⟩)
+
+/-- The inverse of `ringOfIntegersAlgEquivHalfGen` sends `z` to
+`z.re • 1 + z.im • halfGen hmin hd4`. -/
+@[simp]
+theorem ringOfIntegersAlgEquivHalfGen_symm_apply (hmin : minpoly ℤ θ = X ^ 2 - C d)
+    (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) (hsf : Squarefree d) (hd4 : d % 4 = 1)
+    (z : QuadraticAlgebra ℤ ((d - 1) / 4) 1) :
+    (ringOfIntegersAlgEquivHalfGen hmin hgen hsf hd4).symm z =
+      z.re • 1 + z.im • halfGen hmin hd4 := by
+  simp [ringOfIntegersAlgEquivHalfGen]
+
+/-- `ringOfIntegersAlgEquivHalfGen` sends `halfGen hmin hd4` to `QuadraticAlgebra.omega`. -/
+@[simp]
+theorem ringOfIntegersAlgEquivHalfGen_apply_halfGen (hmin : minpoly ℤ θ = X ^ 2 - C d)
+    (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) (hsf : Squarefree d) (hd4 : d % 4 = 1) :
+    ringOfIntegersAlgEquivHalfGen hmin hgen hsf hd4 (halfGen hmin hd4) =
+      QuadraticAlgebra.omega := by
+  simp [ringOfIntegersAlgEquivHalfGen]
+
+end TauCeti.NumberField
+
+namespace NumberField
+
+variable {K : Type*} [Field K] [NumberField K] {θ : 𝓞 K} {d : ℤ}
+
 /-- **The discriminant of `ℚ(√d)` when `d ≡ 1 (mod 4)`.** For squarefree `d` with `d % 4 = 1`, the
 field discriminant is `disc K = d` (the ring of integers is `ℤ[(1+θ)/2]`, whose `{1, ω}` basis has
 discriminant `d`). -/
@@ -461,6 +511,65 @@ namespace TauCeti.NumberField
 
 variable {K : Type*} [Field K] [NumberField K] {θ : 𝓞 K} {d : ℤ}
 
+/-- **Quadratic-algebra presentation of `𝓞 K` when `d ≢ 1 (mod 4)`**: for squarefree `d` with
+`d % 4 ≠ 1`, `𝓞 K` is isomorphic over `ℤ` to `QuadraticAlgebra ℤ d 0`, sending `θ` to
+`QuadraticAlgebra.omega`. -/
+noncomputable def ringOfIntegersAlgEquivGen (hmin : minpoly ℤ θ = X ^ 2 - C d)
+    (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) (hsf : Squarefree d) (hd4 : d % 4 ≠ 1) :
+    𝓞 K ≃ₐ[ℤ] QuadraticAlgebra ℤ d 0 :=
+  ringOfIntegersAlgEquivOfAdjoin
+    (by
+      apply FaithfulSMul.algebraMap_injective (𝓞 K) K
+      simpa [sq, zsmul_eq_mul, RingOfIntegers.coe_eq_algebraMap] using coe_gen_sq hmin)
+    (adjoin_gen_eq_top_of_mod_four_ne_one hmin hgen hsf hd4)
+    (gen_notMem_range hmin)
+
+/-- The inverse of `ringOfIntegersAlgEquivGen` sends `z` to `z.re • 1 + z.im • θ`. -/
+@[simp]
+theorem ringOfIntegersAlgEquivGen_symm_apply (hmin : minpoly ℤ θ = X ^ 2 - C d)
+    (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) (hsf : Squarefree d) (hd4 : d % 4 ≠ 1)
+    (z : QuadraticAlgebra ℤ d 0) :
+    (ringOfIntegersAlgEquivGen hmin hgen hsf hd4).symm z = z.re • 1 + z.im • θ := by
+  simp [ringOfIntegersAlgEquivGen]
+
+/-- `ringOfIntegersAlgEquivGen` sends `θ` to `QuadraticAlgebra.omega`. -/
+@[simp]
+theorem ringOfIntegersAlgEquivGen_apply_gen (hmin : minpoly ℤ θ = X ^ 2 - C d)
+    (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) (hsf : Squarefree d) (hd4 : d % 4 ≠ 1) :
+    ringOfIntegersAlgEquivGen hmin hgen hsf hd4 θ = QuadraticAlgebra.omega := by
+  simp [ringOfIntegersAlgEquivGen]
+
+/-- If `d ≡ 1 (mod 4)`, then a finite set of primes dividing the discriminant of `ℚ(√d)` has
+product dividing `|d|`. -/
+theorem prod_dvd_natAbs_of_mod_four_eq_one
+    (hmin : minpoly ℤ θ = X ^ 2 - C d) (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤)
+    (hsf : Squarefree d) (hd4 : d % 4 = 1) {s : Finset ℕ}
+    (hpprime : ∀ p ∈ s, p.Prime) (hdvddiscr : ∀ p ∈ s, (p : ℤ) ∣ NumberField.discr K) :
+    (∏ p ∈ s, p) ∣ d.natAbs := by
+  have hdisc : NumberField.discr K = d :=
+    NumberField.discr_eq_of_squarefree_of_mod_four_eq_one hmin hgen hsf hd4
+  exact Finset.prod_primes_dvd d.natAbs (fun p hp => (hpprime p hp).prime) fun p hp => by
+    simpa [hdisc] using Int.natAbs_dvd_natAbs.mpr (hdvddiscr p hp)
+
+/-- If `d ≢ 1 (mod 4)`, then a finite set of primes dividing the discriminant of `ℚ(√d)` has
+product dividing `2 * |d|`. -/
+theorem prod_dvd_two_mul_natAbs_of_mod_four_ne_one
+    (hmin : minpoly ℤ θ = X ^ 2 - C d) (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤)
+    (hsf : Squarefree d) (hd4 : d % 4 ≠ 1) {s : Finset ℕ}
+    (hpprime : ∀ p ∈ s, p.Prime) (hdvddiscr : ∀ p ∈ s, (p : ℤ) ∣ NumberField.discr K) :
+    (∏ p ∈ s, p) ∣ 2 * d.natAbs := by
+  have hdisc : NumberField.discr K = 4 * d :=
+    NumberField.discr_eq_four_mul_of_mod_four_ne_one hmin hgen hsf hd4
+  exact Finset.prod_primes_dvd (2 * d.natAbs) (fun p hp => (hpprime p hp).prime)
+    fun p hp => by
+      have h4 : p ∣ 4 * d.natAbs := by
+        simpa [hdisc, Int.natAbs_mul] using Int.natAbs_dvd_natAbs.mpr (hdvddiscr p hp)
+      rcases ((hpprime p hp).dvd_mul).mp h4 with h' | h'
+      · -- `4 = 2 ^ 2` exposes the power that `dvd_of_dvd_pow` needs to conclude `p ∣ 2`
+        have h22 : p ∣ 2 ^ 2 := by simpa using h'
+        exact ((hpprime p hp).dvd_of_dvd_pow h22).mul_right _
+      · exact h'.mul_left 2
+
 /-- **An algebraic integer of norm `-1` makes `-1` a square modulo every prime dividing the
 radicand.** For `p ∣ d`, the norm `(A² - d B²) / 4` of an algebraic integer is congruent to the
 square `(A / 2)²` modulo an odd prime `p`. -/
@@ -468,24 +577,29 @@ theorem isSquare_neg_one_of_norm_eq_neg_one (hmin : minpoly ℤ θ = X ^ 2 - C d
     (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) (hsf : Squarefree d) {p : ℕ} [Fact p.Prime]
     (hpd : (p : ℤ) ∣ d) {z : 𝓞 K} (hz : Algebra.norm ℚ (z : K) = -1) :
     IsSquare (-1 : ZMod p) := by
-  by_cases hp2 : p = 2
-  · subst hp2
-    exact ⟨1, rfl⟩
   obtain ⟨A, B, hAB⟩ := exists_sq_sub_mul_sq_eq_four_mul_norm hmin hgen hsf z
   have hzℤ : Algebra.norm ℤ z = -1 := by exact_mod_cast (Algebra.coe_norm_int z).trans hz
-  have hp1 : ¬ (p : ℤ) ∣ -1 := by
-    rw [Int.dvd_neg, Int.natCast_dvd_ofNat, Nat.dvd_one]
-    exact (Fact.out : p.Prime).ne_one
-  have h := jacobiSym_eq_one_of_dvd_of_four_mul_eq_sq_sub_mul_sq Fact.out hp2 hpd hp1
+  have h := jacobiSym_eq_one_of_dvd_of_four_mul_eq_sq_sub_mul_sq (n := -1) hpd (by simp)
     (by rw [hAB, hzℤ])
   rw [← jacobiSym.legendreSym.to_jacobiSym, legendreSym.eq_one_iff p (by simp)] at h
   exact_mod_cast h
 
-/-- **No algebraic integer has norm `-1` when a prime `p ≡ 3 (mod 4)` divides the radicand**,
-since `-1` is not a square modulo such a prime. In particular no unit of `𝓞 K` has norm `-1`. -/
-theorem norm_ne_neg_one_of_prime_dvd (hmin : minpoly ℤ θ = X ^ 2 - C d)
-    (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) (hsf : Squarefree d) {p : ℕ} [Fact p.Prime]
-    (hp : p % 4 = 3) (hpd : (p : ℤ) ∣ d) (z : 𝓞 K) : Algebra.norm ℚ (z : K) ≠ -1 := fun hz =>
-  ZMod.exists_sq_eq_neg_one_iff.mp (isSquare_neg_one_of_norm_eq_neg_one hmin hgen hsf hpd hz) hp
+/-- **No algebraic integer has norm `-1` when a natural number `p ≡ 3 (mod 4)` divides the
+radicand**: such a `p` is squarefree, so it has a prime factor `q ≡ 3 (mod 4)`, and `-1` is not a
+square modulo `q`. In particular no unit of `𝓞 K` has norm `-1`. -/
+theorem norm_ne_neg_one_of_mod_four_eq_three_of_dvd (hmin : minpoly ℤ θ = X ^ 2 - C d)
+    (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) (hsf : Squarefree d) {p : ℕ}
+    (hp : p % 4 = 3) (hpd : (p : ℤ) ∣ d) (z : 𝓞 K) : Algebra.norm ℚ (z : K) ≠ -1 := fun hz => by
+  have hsqf : Squarefree p := Int.squarefree_natCast.mp (hsf.squarefree_of_dvd hpd)
+  obtain ⟨q, hq, hq3⟩ : ∃ q ∈ p.primeFactors, q % 4 = 3 := by
+    by_contra h
+    push Not at h
+    exact (ZMod.isSquare_neg_one_iff' hsqf).mp
+      ((ZMod.isSquare_neg_one_iff_forall_mem_primeFactors_mod_four_ne_three hsqf).mpr h) dvd_rfl hp
+  have : Fact q.Prime := ⟨Nat.prime_of_mem_primeFactors hq⟩
+  have hqd : (q : ℤ) ∣ d :=
+    (Int.natCast_dvd_natCast.mpr (Nat.dvd_of_mem_primeFactors hq)).trans hpd
+  exact ZMod.exists_sq_eq_neg_one_iff.mp (isSquare_neg_one_of_norm_eq_neg_one hmin hgen hsf hqd hz)
+    hq3
 
 end TauCeti.NumberField

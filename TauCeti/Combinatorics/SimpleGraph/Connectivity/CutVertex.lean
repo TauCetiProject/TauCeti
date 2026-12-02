@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Graph.Connectivity.CutVertex
 
 import TauCeti.Combinatorics.Graph.Connectivity.Walk.Maps
+import Mathlib.Data.Set.Finite.Lattice
 
 /-!
 # Cut vertices of simple graphs
@@ -16,7 +17,9 @@ A vertex of a simple graph is a cut vertex when deleting it separates two vertic
 previously connected. The predicate is defined through the native multigraph cut-vertex API for
 `Graph.ofSimpleGraph`, and `SimpleGraph.isCutVertex_iff_exists_forall_walk_mem_support` restates it
 with walks of the simple graph itself: a cut vertex lies on every walk between two other mutually
-reachable vertices.
+reachable vertices. Conversely, `Graph.isCutVertex_iff_toSimpleGraph_isCutVertex` identifies the
+cut vertices of a multigraph with those of its underlying simple graph on the actual vertices, so
+loops and parallel edges do not affect cut vertices.
 
 For a vertex set inducing a connected graph without cut vertices, any two of its vertices other
 than a given vertex are joined by a walk inside the set avoiding it
@@ -62,6 +65,36 @@ theorem isCutVertex_iff_exists_forall_walk_mem_support {G : SimpleGraph V} {v : 
     simpa using hz
   · exact ⟨v, by simpa using h p.toSimpleGraph, rfl⟩
 
+/-- Graph isomorphisms preserve cut vertices. -/
+theorem IsCutVertex.map {W : Type*} {G : SimpleGraph V} {H : SimpleGraph W} {v : V}
+    (h : G.IsCutVertex v) (e : G ≃g H) : H.IsCutVertex (e v) := by
+  obtain ⟨a, b, hav, hbv, hab, hall⟩ :=
+    isCutVertex_iff_exists_forall_walk_mem_support.mp h
+  refine isCutVertex_iff_exists_forall_walk_mem_support.mpr
+    ⟨e a, e b, e.injective.ne hav, e.injective.ne hbv, hab.map e.toHom, fun p ↦ ?_⟩
+  have hv := hall ((p.map e.symm.toHom).copy (e.symm_apply_apply a) (e.symm_apply_apply b))
+  simp only [Walk.support_copy, Walk.support_map, List.mem_map] at hv
+  obtain ⟨w, hw, hwv⟩ := hv
+  simpa [← hwv] using hw
+
+/-- A vertex is a cut vertex if and only if its image under a graph isomorphism is. -/
+@[simp]
+theorem Iso.isCutVertex_iff {W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
+    (e : G ≃g H) {v : V} : H.IsCutVertex (e v) ↔ G.IsCutVertex v := by
+  constructor
+  · intro h
+    simpa using h.map e.symm
+  · exact fun h ↦ h.map e
+
+/-- A cut vertex is not isolated. -/
+theorem IsCutVertex.not_isIsolated {G : SimpleGraph V} {v : V} (h : G.IsCutVertex v) :
+    ¬G.IsIsolated v := by
+  classical
+  intro hiso
+  obtain ⟨u, w, huv, -, ⟨p⟩, hp⟩ := isCutVertex_iff_exists_forall_walk_mem_support.1 h
+  exact not_reachable_of_neighborSet_right_eq_empty huv hiso.neighborSet_eq_empty
+    (p.takeUntil v (hp p)).reachable
+
 /-- If `x` is not a cut vertex, then two vertices other than `x` that are reachable from each other
 are joined by a walk avoiding `x`. -/
 theorem Reachable.exists_walk_notMem_support_of_not_isCutVertex {G : SimpleGraph V} {a z x : V}
@@ -76,7 +109,7 @@ theorem not_isCutVertex_induce_singleton (G : SimpleGraph V) (v : V)
     (w : ↑({v} : Set V)) :
     ¬(G.induce {v}).IsCutVertex w := by
   apply Graph.not_isCutVertex_of_compl_subsingleton
-  intro x hx y hy
+  intro x _ y _
   apply Subtype.ext
   have hxv := x.property
   have hyv := y.property
@@ -142,6 +175,46 @@ theorem not_isCutVertex_induce_of_exists_walk
   rw [Walk.support_induce, List.mem_attachWith] at hx
   exact (hp x hx).2 rfl
 
+/-- A vertex is not a cut vertex of a directed union if it is not a cut vertex of any member
+containing it. No connectedness or finiteness of the family or of the vertex sets is needed. -/
+theorem not_isCutVertex_induce_sUnion_of_directedOn {S : Set (Set V)}
+    (hS : DirectedOn (· ⊆ ·) S) {x : ↑(⋃₀ S)}
+    (hcut : ∀ B ∈ S, ∀ hx : (x : V) ∈ B, ¬(G.induce B).IsCutVertex ⟨(x : V), hx⟩) :
+    ¬(G.induce (⋃₀ S)).IsCutVertex x := by
+  rw [isCutVertex_iff_exists_forall_walk_mem_support]
+  rintro ⟨a, b, hax, hbx, ⟨p⟩, hall⟩
+  have hinduce (v : ↑(⋃₀ S)) : (Embedding.induce (⋃₀ S) (G := G)).toHom v = (v : V) := by
+    simp
+  set q : G.Walk a b := (p.map (Embedding.induce (⋃₀ S)).toHom).copy (hinduce a) (hinduce b)
+    with hq_def
+  have hq : ∀ y ∈ q.support, y ∈ ⋃₀ S := by
+    intro y hy
+    rw [hq_def, Walk.support_copy, Walk.support_map] at hy
+    obtain ⟨z, -, rfl⟩ := List.mem_map.mp hy
+    simp
+  obtain ⟨B, hB, -⟩ := Set.mem_sUnion.mp x.property
+  -- A single member contains the finite witness walk and the proposed cut vertex.
+  obtain ⟨D, hD, hsub⟩ := hS.exists_mem_subset_of_finite_of_subset_sUnion ⟨B, hB⟩
+    (q.support.finite_toSet.insert (x : V)) (by
+      intro y hy
+      rcases hy with rfl | hy
+      · exact x.property
+      · exact hq y hy)
+  let xD : D := ⟨x, hsub (Set.mem_insert _ _)⟩
+  have hcutD : ¬(G.induce D).IsCutVertex xD := hcut D hD xD.property
+  have hqD := (q.induce D fun y hy ↦ hsub (Set.mem_insert_of_mem _ hy)).reachable
+  obtain ⟨r, hr⟩ := hqD.exists_walk_notMem_support_of_not_isCutVertex hcutD
+    (fun h ↦ hax (Subtype.ext (congrArg (Subtype.val : D → V) h)))
+    (fun h ↦ hbx (Subtype.ext (congrArg (Subtype.val : D → V) h)))
+  have hval (v : D) : ((G.induceHomOfLE (Set.subset_sUnion_of_mem hD)).toHom v : V) = v := by
+    simp only [Embedding.coe_toHom, induceHomOfLE_apply, Set.coe_inclusion]
+  have hx := hall ((r.map (G.induceHomOfLE (Set.subset_sUnion_of_mem hD)).toHom).copy
+    (Subtype.ext (hval _)) (Subtype.ext (hval _)))
+  simp only [Walk.support_copy, Walk.support_map, List.mem_map] at hx
+  obtain ⟨y, hy, hyx⟩ := hx
+  have hyD : y = xD := Subtype.ext ((hval y).symm.trans (congrArg Subtype.val hyx))
+  exact hr (hyD ▸ hy)
+
 /-- **Adding an ear.** If a vertex set induces a connected graph without cut vertices, then adding
 the vertices of a path between two of its vertices gives a vertex set whose induced graph still
 has no cut vertex. -/
@@ -182,3 +255,27 @@ theorem Walk.IsPath.not_isCutVertex_induce_union_support (hconn : (G.induce B).C
 end Induce
 
 end SimpleGraph
+
+namespace Graph
+
+variable {α : Type*} {β : Type*} {G : Graph α β}
+
+/-- A native multigraph cut vertex is a cut vertex of the underlying simple graph on the actual
+vertices. -/
+theorem isCutVertex_iff_toSimpleGraph_isCutVertex {v : α} (hv : v ∈ V(G)) :
+    G.IsCutVertex v ↔ G.toSimpleGraph.IsCutVertex ⟨v, hv⟩ := by
+  rw [Graph.isCutVertex_def, SimpleGraph.isCutVertex_iff_exists_forall_walk_mem_support]
+  constructor
+  · rintro ⟨x, y, hxv, hyv, hxy, hdelete⟩
+    refine ⟨⟨x, hxy.left_mem⟩, ⟨y, hxy.right_mem⟩, fun h ↦ hxv (congrArg Subtype.val h),
+      fun h ↦ hyv (congrArg Subtype.val h), hxy.toSimpleGraph_reachable, fun p ↦ ?_⟩
+    by_contra hvp
+    refine hdelete (toSimpleGraph_reachable_deleteVerts_iff_exists_walk.mpr ⟨p, fun z hz hzv ↦ ?_⟩)
+    exact hvp ((Subtype.ext (Set.mem_singleton_iff.mp hzv) : z = ⟨v, hv⟩) ▸ hz)
+  · rintro ⟨x, y, hxv, hyv, hxy, hall⟩
+    refine ⟨x, y, fun h ↦ hxv (Subtype.ext h), fun h ↦ hyv (Subtype.ext h),
+      toSimpleGraph_reachable_iff.mp hxy, fun hdelete ↦ ?_⟩
+    obtain ⟨p, hp⟩ := toSimpleGraph_reachable_deleteVerts_iff_exists_walk.mp hdelete
+    exact hp _ (hall p) rfl
+
+end Graph

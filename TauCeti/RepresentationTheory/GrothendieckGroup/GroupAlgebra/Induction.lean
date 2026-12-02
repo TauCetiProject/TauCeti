@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Category.ModuleCat.CartanMap.CoextendScalars
 public import TauCeti.Algebra.MonoidAlgebra.CosetBasis
 public import TauCeti.Algebra.MonoidAlgebra.Finite
 public import TauCeti.RepresentationTheory.Coinduced
+public import TauCeti.RepresentationTheory.FiniteIndex
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Permutation.Basic
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Restriction
 public import TauCeti.RepresentationTheory.Induction.FiniteDimensional.Basic
@@ -128,7 +129,7 @@ theorem indK0_of_asModule_of_equiv {V W : Type u} [AddCommGroup V] [Module k V]
     ((AlgHom.finiteModulesCoextendScalarsCompιIso _ _ _).app _ ≪≫ LinearEquiv.toModuleIso
       ((Representation.coextendScalarsEquivCoind S.subtype ρ).trans
         ((Representation.asModuleLinearEquivOfEquiv
-          (Representation.equivOfIso (Rep.indCoindIso (Rep.of ρ)))).symm.trans
+          (Representation.indCoindEquiv ρ)).symm.trans
             (Representation.asModuleLinearEquivOfEquiv e)))))
 
 /-- **Induction of the trivial line.** Induction from `S` sends the class of the trivial
@@ -166,7 +167,7 @@ theorem indK0_comp_indK0 {T : Subgroup G} (h : S ≤ T) :
   -- Write `M` as the module of the representation `ρ` it defines.
   let := Module.restrictScalars k k[S.subgroupOf T] M.obj
   have := IsScalarTower.restrictScalars k k[S.subgroupOf T] M.obj
-  have : Module.Finite k[S.subgroupOf T] M.obj := M.2
+  have : Module.Finite k[S.subgroupOf T] M.obj := M.property
   have : Module.Finite k M.obj := Module.Finite.trans k[S.subgroupOf T] M.obj
   let ρ := Representation.ofModule' (k := k) (G := S.subgroupOf T) M.obj
   have : Module.Finite k[S.subgroupOf T] ρ.asModule :=

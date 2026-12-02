@@ -6,24 +6,77 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Basic
+public import Mathlib.Analysis.Convex.Intrinsic
 public import Mathlib.Analysis.InnerProductSpace.Basic
--- Proof-only: strict separation of a point from an open convex set, and the Riesz representation.
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+-- Proof-only: strict separation, Riesz representation, and affine-span interiority in finite
+-- dimension; a Euclidean model of a finite-dimensional normed space.
+import Mathlib.Analysis.Convex.Topology
 import Mathlib.Analysis.InnerProductSpace.Dual
+import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.LocallyConvex.Separation
+import Mathlib.Analysis.Normed.Affine.AddTorsorBases
+import TauCeti.Analysis.Convex.Intrinsic
+import TauCeti.Topology.Algebra.Affine.Span
 
 /-!
-# Separation of points from open convex sets by heights
+# Separation of points from open convex sets and supporting hyperplanes
 
 In a real Hilbert space, a point outside a nonempty open convex set `W` is strictly separated from
 `W` by a continuous linear functional (`geometric_hahn_banach_open_point`). By the Riesz
 representation, such a functional is a positive multiple of the height `x ↦ ⟪u, x⟫` along a unit
-vector `u`. Hence a set whose heights along every unit vector are heights of points of `W` is
-contained in `W`.
+vector `u`. Hence a point which, along every unit vector, is at most as high as some point of `W`
+lies in `W`.
+
+In finite dimension, every point `x ∉ interior C` outside the interior of a nonempty convex set
+`C` admits a hyperplane through `x` with `C` on one side
+(`Convex.exists_ne_zero_forall_closure_inner_sub_nonpos`); at a frontier point this is a
+supporting hyperplane (Rockafellar's Theorem 11.6). When `interior C` is nonempty this comes from
+separating `x` from `interior C`, and when `interior C` is empty `affineSpan ℝ C` is a proper
+closed affine subspace whose orthogonal complement supplies a nonzero normal, along which every
+point of `closure C` has the same height. The same holds with a nonzero continuous linear
+functional in place of a nonzero normal in any finite-dimensional real Hausdorff topological
+vector space (`Convex.exists_strongDual_ne_zero_forall_le_of_notMem_interior`), by a Euclidean
+model.
+
+A point `x` outside the intrinsic interior of a nonempty convex set `C` even admits a
+*nontrivial* such hyperplane, one that does not contain `C`: it separates `{x}` and `C` properly
+(`Convex.exists_forall_inner_le_and_exists_inner_lt_of_notMem_intrinsicInterior`; Rockafellar's
+Theorem 11.3 for `{x}` and `C`, and his Theorem 11.6, a nontrivial supporting hyperplane, for
+`x ∈ C`). A point outside `closure C` is strictly separated from `closure C`. For `x ∈ closure C`,
+inside the direction `V` of the affine span of `C`, the translate `C - x` is a convex set with `0`
+on its frontier, so the previous result gives a nonzero normal `y ∈ V`; a normal in `V` which is
+constant on `C` would be orthogonal to all of `V`, hence zero. The same holds with continuous
+linear functionals in place of inner products in any finite-dimensional real Hausdorff
+topological vector space
+(`Convex.exists_strongDual_forall_le_and_exists_lt_of_notMem_intrinsicInterior`), by a Euclidean
+model.
+Such a functional cuts out a proper exposed face of `C` through a point `x ∈ C`, which is how
+relative-frontier points reduce the dimension in the Minkowski–Carathéodory theorem.
 
 ## Main results
 
-* `Convex.subset_of_image_inner_subset`: a set whose heights along every unit vector are heights
-  of points of a nonempty open convex set `W` is contained in `W`.
+* `Convex.subset_of_forall_exists_inner_le`: if along every unit vector each point of a set `U` is
+  at most as high as some point of a nonempty open convex set `W`, then `U` is contained in `W`.
+* `Convex.exists_ne_zero_forall_closure_inner_sub_nonpos`: at every point `x` outside the interior
+  of a nonempty convex set `C` in a finite-dimensional real inner product space, there is a nonzero
+  vector `y` with `⟪z - x, y⟫ ≤ 0` for all `z ∈ closure C`.
+* `Convex.exists_forall_inner_le_and_exists_inner_lt_of_notMem_intrinsicInterior`: at every point
+  `x` outside the intrinsic interior of a nonempty convex set `C` in a finite-dimensional real
+  inner product space, there is a `y` with `⟪c, y⟫ ≤ ⟪x, y⟫` for all `c ∈ C`, strictly for some
+  `c ∈ C`.
+* `Convex.exists_strongDual_forall_le_and_exists_lt_of_notMem_intrinsicInterior`: the same with a
+  continuous linear functional, in a finite-dimensional real Hausdorff topological vector space.
+* `Convex.exists_strongDual_ne_zero_forall_le_of_notMem_interior`: at every point `x` outside the
+  interior of a nonempty convex set `C` in a finite-dimensional real Hausdorff topological vector
+  space, some nonzero continuous linear functional `l` has `l c ≤ l x` for all `c ∈ C`.
+
+## References
+
+* R. T. Rockafellar, *Convex Analysis*, Princeton Mathematical Series 28, 1970, Theorems 11.3
+  and 11.6.
+* J. M. Borwein and J. D. Vanderwerff, *Convex Functions: Constructions, Characterizations and
+  Counterexamples*, Cambridge University Press, 2010, Theorem 2.4.7.
 -/
 
 public section
@@ -31,14 +84,14 @@ public section
 open Set
 open scoped RealInnerProductSpace
 
-/-- **Containment in an open convex set from directional images.** If the heights `⟪u, x⟫` of the
-points of `U` along every unit vector `u` are heights of points of a nonempty open convex set `W`,
-then `U ⊆ W`: a point outside `W` is strictly separated from it by a continuous linear functional,
-which is a positive multiple of the height along a unit vector. -/
-theorem Convex.subset_of_image_inner_subset {E : Type*} [NormedAddCommGroup E]
+/-- **Containment in an open convex set from directional heights.** If along every unit vector `u`
+each point `x ∈ U` is at most as high as some point `a` of a nonempty open convex set `W`, that
+is `⟪u, x⟫ ≤ ⟪u, a⟫`, then `U ⊆ W`: a point outside `W` is strictly separated from it by a
+continuous linear functional, which is a positive multiple of the height along a unit vector. -/
+theorem Convex.subset_of_forall_exists_inner_le {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [CompleteSpace E] {U W : Set E} (hW : Convex ℝ W) (hWo : IsOpen W)
-    (hWn : W.Nonempty)
-    (hUW : ∀ u : E, ‖u‖ = 1 → (fun x ↦ ⟪u, x⟫) '' U ⊆ (fun x ↦ ⟪u, x⟫) '' W) : U ⊆ W := by
+    (hWn : W.Nonempty) (hUW : ∀ u : E, ‖u‖ = 1 → ∀ x ∈ U, ∃ a ∈ W, ⟪u, x⟫ ≤ ⟪u, a⟫) :
+    U ⊆ W := by
   intro x hx
   by_contra hxW
   obtain ⟨f, hf⟩ := geometric_hahn_banach_open_point hW hWo hxW
@@ -48,9 +101,147 @@ theorem Convex.subset_of_image_inner_subset {E : Type*} [NormedAddCommGroup E]
     rintro hw
     obtain ⟨a, ha⟩ := hWn
     simpa [hfw, hw] using hf a ha
-  obtain ⟨a, ha, hax⟩ : ⟪‖w‖⁻¹ • w, x⟫ ∈ (fun y ↦ ⟪‖w‖⁻¹ • w, y⟫) '' W :=
-    hUW _ (norm_smul_inv_norm (𝕜 := ℝ) hw) (mem_image_of_mem _ hx)
-  simp only [real_inner_smul_left] at hax
-  have := hf a ha
-  rw [hfw, hfw, ← mul_left_cancel₀ (inv_ne_zero (norm_ne_zero_iff.2 hw)) hax] at this
-  exact lt_irrefl _ this
+  obtain ⟨a, ha, hax⟩ := hUW _ (norm_smul_inv_norm (𝕜 := ℝ) hw) x hx
+  rw [real_inner_smul_left, real_inner_smul_left,
+    mul_le_mul_iff_of_pos_left (by simpa using hw), ← hfw, ← hfw] at hax
+  exact (hf a ha).not_ge hax
+
+/-- **A hyperplane through a point outside the interior with `C` on one side** (a supporting
+hyperplane at frontier points: Rockafellar, *Convex Analysis*, Theorem 11.6). Let `C` be a
+nonempty convex set in a finite-dimensional real inner product space `E`. At every point
+`x ∉ interior C` there is a nonzero vector `y` such that `⟪z - x, y⟫ ≤ 0` for all `z ∈ closure C`;
+at a frontier point of `C` this is a supporting hyperplane. No nonemptiness of `interior C` is
+required. -/
+theorem Convex.exists_ne_zero_forall_closure_inner_sub_nonpos {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {C : Set E} (hC : Convex ℝ C)
+    (hCne : C.Nonempty) {x : E} (hx : x ∉ interior C) :
+    ∃ y : E, y ≠ 0 ∧ ∀ z ∈ closure C, ⟪z - x, y⟫ ≤ 0 := by
+  rcases (interior C).eq_empty_or_nonempty with hint_empty | hint
+  · obtain ⟨c, hc⟩ := hCne
+    have haff_ne : affineSpan ℝ C ≠ ⊤ := fun htop =>
+      (Set.not_nonempty_iff_eq_empty.mpr hint_empty)
+        (hC.interior_nonempty_iff_affineSpan_eq_top.mpr htop)
+    have hdir_ne : vectorSpan ℝ C ≠ ⊤ := by
+      rw [← direction_affineSpan]
+      exact fun hdir => haff_ne
+        ((AffineSubspace.direction_eq_top_iff_of_nonempty ⟨c, subset_affineSpan ℝ C hc⟩).mp hdir)
+    obtain ⟨y, hy_mem, hy0⟩ :=
+      Submodule.exists_mem_ne_zero_of_ne_bot (mt Submodule.orthogonal_eq_bot_iff.mp hdir_ne)
+    -- the normal `y` has the same height on all of `closure C`
+    have hconst (z : E) (hz : z ∈ closure C) : ⟪z - x, y⟫ = ⟪c - x, y⟫ := by
+      have hsub_mem : z - c ∈ vectorSpan ℝ C := by
+        rw [← direction_affineSpan]
+        exact AffineSubspace.vsub_mem_direction (TauCeti.closure_subset_affineSpan C hz)
+          (subset_affineSpan ℝ C hc)
+      rw [← sub_add_sub_cancel z c x, inner_add_left,
+        Submodule.inner_right_of_mem_orthogonal hsub_mem hy_mem, zero_add]
+    rcases le_total ⟪c - x, y⟫ 0 with hle | hle
+    · exact ⟨y, hy0, fun z hz => (hconst z hz).trans_le hle⟩
+    · refine ⟨-y, neg_ne_zero.2 hy0, fun z hz => ?_⟩
+      rw [inner_neg_right, hconst z hz, neg_nonpos]
+      exact hle
+  · have hcl_int : interior (closure C) = interior C :=
+      hC.interior_closure_eq_interior_of_nonempty_interior hint
+    obtain ⟨L, hL0, hcl_le⟩ := geometric_hahn_banach_of_nonempty_interior_point hC.closure
+      (hcl_int ▸ hx) (hcl_int.symm ▸ hint)
+    refine ⟨(InnerProductSpace.toDual ℝ E).symm L, by simpa using hL0, fun z hz => ?_⟩
+    rw [real_inner_comm, ← InnerProductSpace.toDual_apply_apply,
+      LinearIsometryEquiv.apply_symm_apply, map_sub, sub_nonpos]
+    exact hcl_le z hz
+
+/-- **Proper separation of a point off the relative interior** (Rockafellar, *Convex Analysis*,
+Theorem 11.3 for `{x}` and `C`; a nontrivial supporting hyperplane for `x ∈ C`, Rockafellar,
+Theorem 11.6, and Borwein–Vanderwerff, Theorem 2.4.7). At a point `x` outside the intrinsic
+interior of a nonempty convex set `C` in a finite-dimensional real inner product space, there is a
+vector `y` with `⟪c, y⟫ ≤ ⟪x, y⟫` for all `c ∈ C` and `⟪c, y⟫ < ⟪x, y⟫` for some `c ∈ C`: the
+hyperplane through `x` with normal `y` has `C` on one side and does not contain `C`. -/
+theorem Convex.exists_forall_inner_le_and_exists_inner_lt_of_notMem_intrinsicInterior {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {C : Set E}
+    (hC : Convex ℝ C) (hCne : C.Nonempty) {x : E} (hxi : x ∉ intrinsicInterior ℝ C) :
+    ∃ y : E, (∀ c ∈ C, ⟪c, y⟫ ≤ ⟪x, y⟫) ∧ ∃ c ∈ C, ⟪c, y⟫ < ⟪x, y⟫ := by
+  obtain ⟨c₀, hc₀⟩ := hCne
+  by_cases hx : x ∉ closure C
+  · -- a point outside `closure C` is strictly separated from it
+    obtain ⟨f, u, hfC, hfx⟩ := geometric_hahn_banach_closed_point hC.closure isClosed_closure hx
+    set y := (InnerProductSpace.toDual ℝ E).symm f
+    have hlt (c : E) (hc : c ∈ C) : ⟪c, y⟫ < ⟪x, y⟫ := by
+      rw [real_inner_comm y c, real_inner_comm y x, InnerProductSpace.toDual_symm_apply,
+        InnerProductSpace.toDual_symm_apply]
+      exact (hfC c (subset_closure hc)).trans hfx
+    exact ⟨y, fun c hc => (hlt c hc).le, c₀, hc₀, hlt c₀ hc₀⟩
+  push Not at hx
+  -- translate `C` by `-x` into the direction `V` of its affine span, where `0` is a frontier point
+  have hxA : x ∈ affineSpan ℝ C := TauCeti.closure_subset_affineSpan C hx
+  set V := (affineSpan ℝ C).direction
+  set D : Set V := {v | x + (v : E) ∈ C}
+  have hmem (c : E) (hc : c ∈ C) : (⟨c - x, AffineSubspace.vsub_mem_direction
+      (subset_affineSpan ℝ C hc) hxA⟩ : V) ∈ D := by
+    simpa [D] using hc
+  have h0 : (0 : V) ∈ frontier D := (TauCeti.add_mem_intrinsicFrontier_iff (c := x) 0).1 (by
+    rw [Submodule.coe_zero, add_zero, ← closure_sdiff_intrinsicInterior]
+    exact ⟨hx, hxi⟩)
+  obtain ⟨w, hw0, hw⟩ :=
+    (TauCeti.convex_setOf_add_mem hC).exists_ne_zero_forall_closure_inner_sub_nonpos
+      ⟨_, hmem c₀ hc₀⟩ h0.2
+  have hle (c : E) (hc : c ∈ C) : ⟪c, (w : E)⟫ ≤ ⟪x, (w : E)⟫ := by
+    have := hw _ (subset_closure (hmem c hc))
+    rwa [sub_zero, Submodule.coe_inner, inner_sub_left, sub_nonpos] at this
+  refine ⟨w, hle, ?_⟩
+  by_contra! h
+  -- otherwise `w` is orthogonal to the direction `V`, which contains it
+  have hker : Submodule.span ℝ ((· -ᵥ c₀) '' C) ≤ LinearMap.ker (innerₗ E (w : E)) := by
+    rw [Submodule.span_le]
+    rintro _ ⟨c, hc, rfl⟩
+    simp [inner_sub_right, real_inner_comm, le_antisymm (hle c hc) (h c hc),
+      le_antisymm (hle c₀ hc₀) (h c₀ hc₀)]
+  have hwV : (w : E) ∈ Submodule.span ℝ ((· -ᵥ c₀) '' C) :=
+    vectorSpan_eq_span_vsub_set_right ℝ hc₀ ▸ direction_affineSpan ℝ C ▸ w.property
+  exact hw0 (Subtype.ext (inner_self_eq_zero.1 (hker hwV)))
+
+/-- **Proper separation of a point off the relative interior, by a continuous linear
+functional.** At a point `x` outside the intrinsic interior of a nonempty convex set `C` in a
+finite-dimensional real Hausdorff topological vector space, some continuous linear functional `l`
+has `l c ≤ l x` for all `c ∈ C` and `l c < l x` for some `c ∈ C`. -/
+theorem Convex.exists_strongDual_forall_le_and_exists_lt_of_notMem_intrinsicInterior {V : Type*}
+    [AddCommGroup V] [Module ℝ V] [TopologicalSpace V] [IsTopologicalAddGroup V]
+    [ContinuousSMul ℝ V] [T2Space V] [FiniteDimensional ℝ V] {C : Set V}
+    (hC : Convex ℝ C) (hCne : C.Nonempty) {x : V} (hxi : x ∉ intrinsicInterior ℝ C) :
+    ∃ l : StrongDual ℝ V, (∀ c ∈ C, l c ≤ l x) ∧ ∃ c ∈ C, l c < l x := by
+  -- transport `C` to a Euclidean space and pull back the inner-product support
+  let e : V ≃L[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ V)) :=
+    ContinuousLinearEquiv.ofFinrankEq finrank_euclideanSpace_fin.symm
+  have hxi' : e x ∉ intrinsicInterior ℝ (e '' C) := by
+    rw [← e.coe_toContinuousAffineEquiv, ContinuousAffineEquiv.intrinsicInterior_image]
+    rintro ⟨z, hz, hze⟩
+    exact hxi (e.injective hze ▸ hz)
+  obtain ⟨y, hle, c, ⟨c, hc, rfl⟩, hlt⟩ :=
+    Convex.exists_forall_inner_le_and_exists_inner_lt_of_notMem_intrinsicInterior
+      (hC.linear_image e.toLinearMap) (hCne.image e) hxi'
+  refine ⟨(innerSL ℝ y).comp e.toContinuousLinearMap, fun c' hc' => ?_, c, hc, ?_⟩
+  · simpa [real_inner_comm] using hle _ (mem_image_of_mem e hc')
+  · simpa [real_inner_comm] using hlt
+
+/-- **A hyperplane through a point off the interior, by a continuous linear functional.** At a
+point `x` outside the interior of a nonempty convex set `C` in a finite-dimensional real Hausdorff
+topological vector space, some nonzero continuous linear functional `l` has `l c ≤ l x` for all
+`c ∈ C`. -/
+theorem Convex.exists_strongDual_ne_zero_forall_le_of_notMem_interior {V : Type*}
+    [AddCommGroup V] [Module ℝ V] [TopologicalSpace V] [IsTopologicalAddGroup V]
+    [ContinuousSMul ℝ V] [T2Space V] [FiniteDimensional ℝ V] {C : Set V}
+    (hC : Convex ℝ C) (hCne : C.Nonempty) {x : V} (hxi : x ∉ interior C) :
+    ∃ l : StrongDual ℝ V, l ≠ 0 ∧ ∀ c ∈ C, l c ≤ l x := by
+  -- transport `C` to a Euclidean space and pull back the inner-product normal
+  let e : V ≃L[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ V)) :=
+    ContinuousLinearEquiv.ofFinrankEq finrank_euclideanSpace_fin.symm
+  have hxi' : e x ∉ interior (e '' C) := by
+    rw [← e.coe_toHomeomorph, ← e.toHomeomorph.image_interior]
+    rintro ⟨z, hz, hze⟩
+    exact hxi (e.injective hze ▸ hz)
+  obtain ⟨y, hy0, hle⟩ :=
+    (hC.linear_image e.toLinearMap).exists_ne_zero_forall_closure_inner_sub_nonpos
+      (hCne.image e) hxi'
+  refine ⟨(innerSL ℝ y).comp e.toContinuousLinearMap, fun hl => hy0 ?_, fun c hc => ?_⟩
+  · simpa using congrArg (fun l : StrongDual ℝ V => l (e.symm y)) hl
+  · have := hle _ (subset_closure (mem_image_of_mem e hc))
+    simp only [inner_sub_left, sub_nonpos] at this
+    simpa [real_inner_comm] using this

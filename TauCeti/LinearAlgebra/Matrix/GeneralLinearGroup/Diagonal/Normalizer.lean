@@ -30,10 +30,17 @@ Weyl group of the corresponding coordinate root datum with the same permutation 
   relabels both matrix indices.
 * `TauCeti.permutationGL_mul_mul_inv`: conjugation by a permutation matrix is reindexing along
   the permutation, `Equiv.reindexGL`.
+* `TauCeti.permutationGL_swap_inv` and `TauCeti.permutationGL_swap_mul_self`: the permutation
+  matrix of a transposition is its own inverse and squares to `1`.
 * `TauCeti.map_permutationGL`: a ring homomorphism maps permutation matrices to permutation
   matrices.
+* `TauCeti.det_permutationGL`: the determinant of a permutation matrix is the sign of the
+  permutation.
 * `TauCeti.diagGL_mul_permutationGL`: moving a permutation matrix past a diagonal one relabels
   the diagonal entries.
+* `TauCeti.diagGL_mul_permutationGL_injective` and `TauCeti.diagGL_mul_permutationGL_inj`: over a
+  nontrivial semiring both factors of a monomial matrix `diagGL d * permutationGL σ` are
+  determined by the product.
 * `TauCeti.exists_eq_diagGL_mul_permutationGL_of_forall_ne`: an invertible matrix whose
   conjugation keeps a coordinate-separating family of diagonal matrices diagonal is monomial.
 * `TauCeti.mem_normalizer_diagonalTorus_iff_exists`: normalizing matrices are precisely products
@@ -109,6 +116,18 @@ theorem permutationGL_mul_mul_inv {ι : Type*} [Fintype ι] [DecidableEq ι] (σ
     PEquiv.toMatrix_toPEquiv_mul, Equiv.coe_reindexGL]
   simp [Equiv.Perm.inv_def]
 
+/-- The permutation matrix of a transposition is its own inverse. -/
+@[simp]
+theorem permutationGL_swap_inv {ι : Type*} [Fintype ι] [DecidableEq ι] {a b : ι} :
+    (permutationGL (k := k) (Equiv.swap a b))⁻¹ = permutationGL (k := k) (Equiv.swap a b) := by
+  rw [← map_inv, Equiv.swap_inv]
+
+/-- The permutation matrix of a transposition squares to the identity. -/
+@[simp]
+theorem permutationGL_swap_mul_self {ι : Type*} [Fintype ι] [DecidableEq ι] {a b : ι} :
+    permutationGL (k := k) (Equiv.swap a b) * permutationGL (k := k) (Equiv.swap a b) = 1 := by
+  rw [← map_mul, Equiv.swap_mul_self, map_one]
+
 /-- Conjugating a diagonal matrix by a permutation matrix relabels its diagonal entries. -/
 @[simp]
 theorem permutationGL_mul_diagGL_mul_inv (σ : Equiv.Perm (Fin n)) (t : Fin n → kˣ) :
@@ -130,6 +149,26 @@ theorem diagGL_mul_permutationGL (σ : Equiv.Perm (Fin n)) (t : Fin n → kˣ) :
     funext i
     simp
   rw [← h, inv_mul_cancel_right]
+
+/-- **Uniqueness of the monomial factorization** over a nontrivial semiring: the diagonal and
+permutation factors of `diagGL d * permutationGL σ` are determined by the product. -/
+theorem diagGL_mul_permutationGL_injective [Nontrivial k] :
+    Function.Injective fun p : (Fin n → kˣ) × Equiv.Perm (Fin n) ↦
+      (diagGL p.1 * permutationGL (k := k) p.2 : GL (Fin n) k) := by
+  rintro ⟨d, σ⟩ ⟨d', σ'⟩ h
+  obtain rfl : σ = σ' := Equiv.ext fun j ↦ by
+    by_contra hne
+    have := congrArg (fun g : GL (Fin n) k ↦ (g : Matrix (Fin n) (Fin n) k) (σ j) j) h
+    simp [hne] at this
+  exact Prod.ext (diagGL_injective (mul_right_cancel h)) rfl
+
+/-- Two monomial factorizations `diagGL d * permutationGL σ` agree exactly when both their
+diagonal and their permutation factors agree, over a nontrivial semiring. -/
+@[simp]
+theorem diagGL_mul_permutationGL_inj [Nontrivial k] {d e : Fin n → kˣ}
+    {σ τ : Equiv.Perm (Fin n)} :
+    (diagGL d * permutationGL σ : GL (Fin n) k) = diagGL e * permutationGL τ ↔ d = e ∧ σ = τ :=
+  (diagGL_mul_permutationGL_injective.eq_iff (a := (d, σ)) (b := (e, τ))).trans Prod.ext_iff
 
 /-- Permutation matrices normalize the diagonal torus. -/
 theorem permutationGL_mem_normalizer (σ : Equiv.Perm (Fin n)) :
@@ -164,6 +203,28 @@ theorem map_permutationGL {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S
   ext i j
   simp [Equiv.Perm.permMatrix, PEquiv.toMatrix_apply, apply_ite f]
 
+/-- The determinant of the permutation matrix of `σ` is the sign of `σ`. -/
+@[simp]
+theorem det_permutationGL {R : Type*} [CommRing R] {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (σ : Equiv.Perm ι) :
+    Matrix.GeneralLinearGroup.det (permutationGL (k := R) σ) =
+      Units.map (Int.castRingHom R) (Equiv.Perm.sign σ) := by
+  ext
+  simp [permutationGL_coe, Matrix.det_permutation]
+
+/-- Conjugating a diagonal matrix by a monomial matrix `diagGL d * permutationGL σ` relabels its
+diagonal entries along `σ`: the diagonal factor commutes with the diagonal matrix. -/
+theorem diagGL_mul_permutationGL_mul_diagGL_mul_inv [CommSemiring k] (d : Fin n → kˣ)
+    (σ : Equiv.Perm (Fin n)) (t : Fin n → kˣ) :
+    diagGL d * permutationGL (k := k) σ * diagGL t * (diagGL d * permutationGL (k := k) σ)⁻¹ =
+      diagGL (fun i ↦ t (σ⁻¹ i)) := by
+  calc
+    _ = diagGL d * (permutationGL (k := k) σ * diagGL t * (permutationGL (k := k) σ)⁻¹) *
+          (diagGL d)⁻¹ := by group
+    _ = diagGL (fun i ↦ t (σ⁻¹ i)) := by
+      rw [permutationGL_mul_diagGL_mul_inv, ((Commute.all d _).map diagGL).eq,
+        mul_inv_cancel_right]
+
 /-- In dimensions zero and one, the diagonal normalizer quotient is trivial over any
 semiring. -/
 instance [Semiring k] [Subsingleton (Fin n)] :
@@ -172,6 +233,62 @@ instance [Semiring k] [Subsingleton (Fin n)] :
   apply top_unique
   intro g _
   exact mem_diagonalTorus_iff.mpr (Matrix.isDiag_of_subsingleton _)
+
+section Monomial
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] [Semiring k]
+
+/-- An invertible matrix over a semiring is monomial, a diagonal matrix followed by a permutation
+matrix, as soon as every row has at most one nonzero entry. -/
+theorem exists_eq_diagGL_mul_permutationGL_of_forall_eq_of_ne_zero_of_ne_zero {g : GL ι k}
+    (hrow : ∀ i j l, (g : Matrix ι ι k) i j ≠ 0 →
+      (g : Matrix ι ι k) i l ≠ 0 → j = l) :
+    ∃ d : ι → kˣ, ∃ σ : Equiv.Perm ι,
+      g = diagGL d * permutationGL (k := k) σ := by
+  rcases subsingleton_or_nontrivial k with _ | _
+  · exact ⟨fun _ ↦ 1, 1, Subsingleton.elim _ _⟩
+  let G : Matrix ι ι k := g
+  let Ginv : Matrix ι ι k := (g⁻¹ : GL ι k)
+  have hGGinv : G * Ginv = 1 := by
+    simpa only [G, Ginv, ← Units.inv_eq_val_inv] using g.mul_inv
+  have hGinvG : Ginv * G = 1 := by
+    simpa only [G, Ginv, ← Units.inv_eq_val_inv] using g.inv_mul
+  -- Every row of an invertible matrix has a nonzero entry.
+  have hex (i : ι) : ∃ j, G i j ≠ 0 := by
+    by_contra h
+    push Not at h
+    simpa [Matrix.mul_apply, h] using congr_fun₂ hGGinv i i
+  choose f hf using hex
+  have hf_iff (i j : ι) : G i j ≠ 0 ↔ j = f i :=
+    ⟨fun h ↦ hrow i j (f i) h (hf i), by rintro rfl; exact hf i⟩
+  have hzero (i j : ι) (hj : j ≠ f i) : G i j = 0 := not_not.mp (mt (hf_iff i j).mp hj)
+  -- A column missed by `f` would vanish, which is impossible for an invertible matrix.
+  have hsurj : Function.Surjective f := by
+    intro l
+    by_contra h
+    push Not at h
+    simpa [Matrix.mul_apply, fun r ↦ hzero r l (Ne.symm (h r))] using congr_fun₂ hGinvG l l
+  have hinj : Function.Injective f := Finite.injective_iff_surjective.mpr hsurj
+  let e : Equiv.Perm ι := Equiv.ofBijective f ⟨hinj, hsurj⟩
+  have he (i : ι) : e i = f i := Equiv.ofBijective_apply _ _ i
+  -- The sole nonzero entry of each row has its inverse in the inverse matrix.
+  have hunit (i : ι) : G i (f i) * Ginv (f i) i = 1 := by
+    simpa [Matrix.mul_apply, Fintype.sum_eq_single (f i) fun j hj ↦
+      mul_eq_zero_of_left (hzero i j hj) (Ginv j i)] using congr_fun₂ hGGinv i i
+  have hunit' (i : ι) : Ginv (f i) i * G i (f i) = 1 := by
+    simpa [Matrix.mul_apply, Fintype.sum_eq_single i fun r hr ↦
+      mul_eq_zero_of_right (Ginv (f i) r) (hzero r (f i) fun h ↦ hr (hinj h).symm)]
+      using congr_fun₂ hGinvG (f i) (f i)
+  refine ⟨fun i ↦ ⟨G i (f i), Ginv (f i) i, hunit i, hunit' i⟩, e.symm, ?_⟩
+  apply Units.ext
+  ext i j
+  simp only [Units.val_mul, diagGL_coe, permutationGL_coe, Matrix.diagonal_mul]
+  by_cases hj : j = f i
+  · subst j
+    simp [Equiv.Perm.permMatrix, PEquiv.toMatrix_apply, he, G]
+  · simpa [Equiv.Perm.permMatrix, PEquiv.toMatrix_apply, he, Ne.symm hj, G] using hzero i j hj
+
+end Monomial
 
 section IsCancelMulZero
 
@@ -204,67 +321,10 @@ theorem exists_eq_diagGL_mul_permutationGL_of_forall_ne {g : GL (Fin n) k}
       g * diagGL t * g⁻¹ ∈ diagonalTorus k n ∧ t i ≠ t j) :
     ∃ d : Fin n → kˣ, ∃ σ : Equiv.Perm (Fin n),
       g = diagGL d * permutationGL (k := k) σ := by
-  classical
-  by_cases hk : Subsingleton k
-  · let _ := hk
-    exact ⟨fun _ ↦ 1, 1, Subsingleton.elim _ _⟩
-  let _ : Nontrivial k := not_subsingleton_iff_nontrivial.mp hk
-  let G : Matrix (Fin n) (Fin n) k := g
-  let Ginv : Matrix (Fin n) (Fin n) k := (g⁻¹ : GL (Fin n) k)
-  have hrow (i j l : Fin n) (hj : G i j ≠ 0) (hl : G i l ≠ 0) : j = l := by
-    by_contra hjl
-    obtain ⟨t, ht, htjl⟩ := hsep j l hjl
-    exact htjl (apply_eq_apply_of_conj_mem_diagonalTorus ht hj hl)
-  have hGGinv : G * Ginv = 1 := by
-    simpa only [G, Ginv, ← Units.inv_eq_val_inv] using g.mul_inv
-  have hGinvG : Ginv * G = 1 := by
-    simpa only [G, Ginv, ← Units.inv_eq_val_inv] using g.inv_mul
-  -- Every row of an invertible matrix has a nonzero entry.
-  have hex : ∀ i, ∃ j, G i j ≠ 0 := by
-    intro i
-    by_contra h
-    push Not at h
-    have hii := congrArg (fun M : Matrix (Fin n) (Fin n) k ↦ M i i) hGGinv
-    simp [Matrix.mul_apply, h] at hii
-  choose f hf using hex
-  have hf_iff (i j : Fin n) : G i j ≠ 0 ↔ j = f i :=
-    ⟨fun h ↦ hrow i j (f i) h (hf i), by rintro rfl; exact hf i⟩
-  -- A column missed by `f` would vanish, which is impossible for an invertible matrix.
-  have hsurj : Function.Surjective f := by
-    intro l
-    by_contra h
-    push Not at h
-    have hcol (r : Fin n) : G r l = 0 := by
-      by_contra hne
-      exact h r ((hf_iff r l).mp hne).symm
-    have hll := congrArg (fun M : Matrix (Fin n) (Fin n) k ↦ M l l) hGinvG
-    simp [Matrix.mul_apply, hcol] at hll
-  let e : Equiv.Perm (Fin n) :=
-    Equiv.ofBijective f ⟨Finite.injective_iff_surjective.mpr hsurj, hsurj⟩
-  have he (i : Fin n) : e i = f i := Equiv.ofBijective_apply _ _ i
-  -- The sole nonzero entry of each row has its inverse in the inverse matrix.
-  have hunit (i : Fin n) : G i (f i) * Ginv (f i) i = 1 := by
-    have hii := congrArg (fun M : Matrix (Fin n) (Fin n) k ↦ M i i) hGGinv
-    rw [Matrix.mul_apply, Finset.sum_eq_single (f i)] at hii
-    · simpa using hii
-    · intro j _ hj
-      have hzero : G i j = 0 := by
-        by_contra h
-        exact hj ((hf_iff i j).mp h)
-      simp [hzero]
-    · simp
-  refine ⟨fun i ↦ Units.mkOfMulEqOne _ _ (hunit i), e.symm, ?_⟩
-  apply Units.ext
-  ext i j
-  simp only [Units.val_mul, diagGL_coe, permutationGL_coe, Matrix.diagonal_mul,
-    Units.val_mkOfMulEqOne]
-  by_cases hj : j = f i
-  · subst j
-    simp [Equiv.Perm.permMatrix, PEquiv.toMatrix_apply, he, G]
-  · have hzero : G i j = 0 := by
-      by_contra h
-      exact hj ((hf_iff i j).mp h)
-    simpa [Equiv.Perm.permMatrix, PEquiv.toMatrix_apply, he, Ne.symm hj, G] using hzero
+  refine exists_eq_diagGL_mul_permutationGL_of_forall_eq_of_ne_zero_of_ne_zero fun i j l hj hl ↦ ?_
+  by_contra hjl
+  obtain ⟨t, ht, htjl⟩ := hsep j l hjl
+  exact htjl (apply_eq_apply_of_conj_mem_diagonalTorus ht hj hl)
 
 variable [Nontrivial kˣ]
 
@@ -288,26 +348,6 @@ theorem mem_normalizer_diagonalTorus_iff_exists {g : GL (Fin n) k} :
         exact mem_diagonalTorus_iff_exists_diagGL.mpr ⟨d, rfl⟩))
       (permutationGL_mem_normalizer σ)
 
-omit [IsCancelMulZero k] in
-private theorem permutation_eq_of_diagGL_mul_permutationGL_eq
-    {d e : Fin n → kˣ} {σ τ : Equiv.Perm (Fin n)}
-    (h : diagGL d * permutationGL (k := k) σ =
-      diagGL e * permutationGL (k := k) τ) : σ = τ := by
-  let _ : Nontrivial k := Units.val_injective.nontrivial
-  apply Equiv.ext
-  intro j
-  by_contra hj
-  have hentry := congrArg
-    (fun x : GL (Fin n) k ↦ (x : Matrix (Fin n) (Fin n) k) (σ j) j) h
-  simp only [Units.val_mul, diagGL_coe, permutationGL_coe,
-    Matrix.diagonal_mul] at hentry
-  have hleft : (σ⁻¹.permMatrix k) (σ j) j = 1 := by
-    simp [Equiv.Perm.permMatrix]
-  have hright : (τ⁻¹.permMatrix k) (σ j) j = 0 := by
-    simp [Equiv.Perm.permMatrix, Equiv.symm_apply_eq, hj]
-  rw [hleft, hright, mul_one, mul_zero] at hentry
-  exact Units.ne_zero (d (σ j)) hentry
-
 /-- The diagonal factor in the chosen monomial factorization of a normalizer element. -/
 private noncomputable def diagonalNormalizerDiag
     (g : Subgroup.normalizer (diagonalTorus k n : Set (GL (Fin n) k))) : Fin n → kˣ :=
@@ -327,6 +367,15 @@ private theorem diagonalNormalizer_factor
   Classical.choose_spec (Classical.choose_spec
     (mem_normalizer_diagonalTorus_iff_exists.mp g.property))
 
+/-- Any monomial factorization of a normalizer element has the chosen permutation factor. -/
+private theorem diagonalNormalizerPermFun_eq_of_eq
+    (g : Subgroup.normalizer (diagonalTorus k n : Set (GL (Fin n) k)))
+    {d : Fin n → kˣ} {σ : Equiv.Perm (Fin n)}
+    (h : (g : GL (Fin n) k) = diagGL d * permutationGL (k := k) σ) :
+    diagonalNormalizerPermFun g = σ :=
+  let _ : Nontrivial k := Units.val_injective.nontrivial
+  (diagGL_mul_permutationGL_inj.1 ((diagonalNormalizer_factor g).symm.trans h)).2
+
 private theorem diagonalNormalizerPermFun_one :
     diagonalNormalizerPermFun
       (1 : Subgroup.normalizer (diagonalTorus k n : Set (GL (Fin n) k))) = 1 := by
@@ -335,8 +384,7 @@ private theorem diagonalNormalizerPermFun_one :
     -- Present both factors as images of the identity under their defining homomorphisms.
     change 1 = diagGL (1 : Fin n → kˣ) * permutationGL (k := k) 1
     rw [map_one, map_one, mul_one]
-  apply permutation_eq_of_diagGL_mul_permutationGL_eq (k := k)
-  exact (diagonalNormalizer_factor 1).symm.trans hone
+  exact diagonalNormalizerPermFun_eq_of_eq 1 hone
 
 private theorem diagonalNormalizerPermFun_mul
     (g h : Subgroup.normalizer (diagonalTorus k n : Set (GL (Fin n) k))) :
@@ -366,8 +414,7 @@ private theorem diagonalNormalizerPermFun_mul
       rfl
     rw [hdiag, map_mul (permutationGL (k := k)) σ τ]
     group
-  apply permutation_eq_of_diagGL_mul_permutationGL_eq (k := k)
-  exact (diagonalNormalizer_factor (g * h)).symm.trans hfactor
+  exact diagonalNormalizerPermFun_eq_of_eq (g * h) hfactor
 
 /-- The permutation of coordinate lines induced by a matrix normalizing the diagonal torus. -/
 noncomputable def diagonalNormalizerPerm :
@@ -383,9 +430,8 @@ theorem diagonalNormalizerPerm_eq_of_eq_diagGL_mul_permutationGL
     (g : Subgroup.normalizer (diagonalTorus k n : Set (GL (Fin n) k)))
     (d : Fin n → kˣ) (σ : Equiv.Perm (Fin n))
     (h : (g : GL (Fin n) k) = diagGL d * permutationGL (k := k) σ) :
-    diagonalNormalizerPerm (k := k) (n := n) g = σ := by
-  apply permutation_eq_of_diagGL_mul_permutationGL_eq (k := k)
-  exact (diagonalNormalizer_factor g).symm.trans h
+    diagonalNormalizerPerm (k := k) (n := n) g = σ :=
+  diagonalNormalizerPermFun_eq_of_eq g h
 
 /-- The coordinate permutation induced by a permutation matrix is the original permutation. -/
 @[simp]
@@ -410,20 +456,8 @@ theorem diagonalNormalizer_mul_diagGL_mul_inv
       diagGL (fun i ↦ t ((diagonalNormalizerPerm (k := k) (n := n) g).symm i)) := by
   obtain ⟨d, σ, hg⟩ := mem_normalizer_diagonalTorus_iff_exists.mp g.property
   have hσ := diagonalNormalizerPerm_eq_of_eq_diagGL_mul_permutationGL g d σ hg
-  rw [hσ, hg]
-  calc
-    (diagGL d * permutationGL (k := k) σ) * diagGL t *
-          (diagGL d * permutationGL (k := k) σ)⁻¹ =
-        diagGL d *
-          (permutationGL (k := k) σ * diagGL t *
-            (permutationGL (k := k) σ)⁻¹) * (diagGL d)⁻¹ := by group
-    _ = diagGL d * diagGL (fun i ↦ t (σ⁻¹ i)) * (diagGL d)⁻¹ := by
-      rw [permutationGL_mul_diagGL_mul_inv]
-    _ = diagGL (fun i ↦ t (σ⁻¹ i)) := by
-      have hcomm : Commute (diagGL d) (diagGL (fun i ↦ t (σ⁻¹ i))) :=
-        (Commute.all d (fun i ↦ t (σ⁻¹ i))).map diagGL
-      rw [hcomm.eq]
-      simp
+  rw [hσ, hg, diagGL_mul_permutationGL_mul_diagGL_mul_inv]
+  rfl
 
 /-- Every coordinate permutation is induced by a permutation matrix in the normalizer. -/
 theorem diagonalNormalizerPerm_surjective :
@@ -468,8 +502,8 @@ noncomputable def diagonalNormalizerQuotientMulEquivPerm :
   constructor
   · exact (Subgroup.normalizerQuotientLift_injective_iff
       (diagonalTorus k n) φ hkill).mpr diagonalNormalizerPerm_eq_one_iff
-  · exact Subgroup.normalizerQuotientLift_surjective_of_surjective
-      (diagonalTorus k n) φ hkill diagonalNormalizerPerm_surjective
+  · exact (Subgroup.normalizerQuotientLift_surjective_iff
+      (diagonalTorus k n) φ hkill).mpr diagonalNormalizerPerm_surjective
 
 /-- The quotient equivalence sends the class of a normalizer element to its coordinate
 permutation. -/

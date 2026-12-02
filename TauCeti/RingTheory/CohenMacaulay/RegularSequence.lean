@@ -15,6 +15,8 @@ import TauCeti.RingTheory.IntegralClosure.GoingDown
 import TauCeti.RingTheory.KrullDimension.Fiber
 import TauCeti.RingTheory.KrullDimension.Module
 import TauCeti.RingTheory.LocalRing.Quotient
+import TauCeti.RingTheory.QuasiFinite.Height
+import TauCeti.RingTheory.QuotSMulTop
 
 /-!
 # Regular sequences in Cohen–Macaulay modules
@@ -58,8 +60,8 @@ for regular local rings (Stacks, Lemma 58.21.3 (0BMA)).
 
 * `Module.IsCohenMacaulay.isSMulRegular_of_supportDim_quotSMulTop_lt`: an element `x` with
   `dim M ⧸ x M < dim M` is `M`-regular (Stacks, Lemma 10.103.3 (00N5), part (a)).
-* `Module.IsCohenMacaulay.isSMulRegular_iff_supportDim_quotSMulTop_lt`: for `x ∈ 𝔪` and `M ≠ 0`,
-  this is a characterization of `M`-regular elements.
+* `Module.IsCohenMacaulay.isSMulRegular_iff_supportDim_quotSMulTop_lt`: for `M ≠ 0`, this is a
+  characterization of `M`-regular elements.
 * `Module.IsCohenMacaulay.quotSMulTop`: under the same hypothesis `M ⧸ x M` is again
   Cohen–Macaulay (Stacks, Lemma 10.103.3 (00N5), part (b)).
 * `Module.IsCohenMacaulay.isRegular_iff_supportDim_add_length_eq_supportDim`: for `M ≠ 0`, a
@@ -129,26 +131,34 @@ theorem isSMulRegular_of_supportDim_quotSMulTop_lt (h : IsCohenMacaulay R M) {x 
   -- By unmixedness `dim R ⧸ p = dim M`, so the dimension does not drop.
   exact (h.ringKrullDim_quotient_eq_supportDim hp ▸ hle).not_gt hx
 
-/-- For `x` in the maximal ideal and a nonzero finite Cohen–Macaulay module `M` over a Noetherian
-local ring, `x` is `M`-regular if and only if `dim M ⧸ x M < dim M`; the drop is then exactly one
-(`Module.supportDim_quotSMulTop_succ_eq_supportDim`). -/
+/-- For a nonzero finite Cohen–Macaulay module `M` over a Noetherian local ring, `x` is
+`M`-regular if and only if `dim M ⧸ x M < dim M`; for `x` in the maximal ideal the drop is then
+exactly one (`Module.supportDim_quotSMulTop_succ_eq_supportDim`). -/
 theorem isSMulRegular_iff_supportDim_quotSMulTop_lt [Nontrivial M] (h : IsCohenMacaulay R M)
-    {x : R} (hx : x ∈ maximalIdeal R) :
-    IsSMulRegular M x ↔ supportDim R (QuotSMulTop x M) < supportDim R M := by
+    (x : R) : IsSMulRegular M x ↔ supportDim R (QuotSMulTop x M) < supportDim R M := by
   refine ⟨fun reg ↦ ?_, h.isSMulRegular_of_supportDim_quotSMulTop_lt⟩
+  by_cases hx : x ∈ maximalIdeal R
+  swap
+  · have := QuotSMulTop.subsingleton_of_isUnit (M := M) (notMem_maximalIdeal.mp hx)
+    rw [supportDim_eq_bot_of_subsingleton]
+    exact bot_lt_iff_ne_bot.2 (supportDim_ne_bot_of_nontrivial R M)
   obtain ⟨k, hk⟩ := exists_supportDim_eq_natCast (R := R) (M := M)
   rw [hk]
   exact ENat.WithBot.lt_natCast_of_add_one_eq
     (hk ▸ supportDim_quotSMulTop_succ_eq_supportDim reg hx)
 
-/-- If `x ∈ 𝔪` satisfies `dim M ⧸ x M < dim M` for a finite Cohen–Macaulay module `M` over a
+/-- If `x` satisfies `dim M ⧸ x M < dim M` for a finite Cohen–Macaulay module `M` over a
 Noetherian local ring, then `M ⧸ x M` is Cohen–Macaulay. Stacks, Lemma 10.103.3 (00N5),
 part (b). -/
 @[stacks 00N5 "(b)"]
-theorem quotSMulTop (h : IsCohenMacaulay R M) {x : R} (hx : x ∈ maximalIdeal R)
+theorem quotSMulTop (h : IsCohenMacaulay R M) {x : R}
     (hdim : supportDim R (QuotSMulTop x M) < supportDim R M) :
-    IsCohenMacaulay R (QuotSMulTop x M) :=
-  (isCohenMacaulay_quotSMulTop_iff (h.isSMulRegular_of_supportDim_quotSMulTop_lt hdim) hx).2 h
+    IsCohenMacaulay R (QuotSMulTop x M) := by
+  by_cases hx : x ∈ maximalIdeal R
+  · exact (isCohenMacaulay_quotSMulTop_iff (h.isSMulRegular_of_supportDim_quotSMulTop_lt hdim)
+      hx).2 h
+  · have := QuotSMulTop.subsingleton_of_isUnit (M := M) (notMem_maximalIdeal.mp hx)
+    exact isCohenMacaulay_of_subsingleton
 
 /-- **Regular sequences in a Cohen–Macaulay module.** For a nonzero finite Cohen–Macaulay module
 `M` over a Noetherian local ring, a sequence `r₁, …, rₙ` of elements of the maximal ideal is
@@ -177,17 +187,23 @@ theorem isRegular_iff_supportDim_add_length_eq_supportDim [Nontrivial M]
     have := nontrivial_quotSMulTop_of_mem_maximalIdeal M hx
     -- Now `dim N + 1 = dim M`, and the induction hypothesis applies to `N`.
     rw [← supportDim_quotSMulTop_succ_eq_supportDim reg hx, ENat.WithBot.add_one_cancel] at hdim
-    exact (isRegular_cons_iff M x rs).2 ⟨reg, ih (h.quotSMulTop hx hlt) hrs' hdim⟩
+    exact (isRegular_cons_iff M x rs).2 ⟨reg, ih (h.quotSMulTop hlt) hrs' hdim⟩
 
-/-- **Systems of parameters are regular sequences.** Let `M` be a nonzero finite Cohen–Macaulay
-module over a Noetherian local ring `(R, 𝔪)`. A sequence `r₁, …, rₙ` of `dim M` elements of `𝔪`
-such that `(r₁, …, rₙ) + Ann M` has radical `𝔪` is `M`-regular. This is the case of
+/-- **Systems of parameters are regular sequences.** Let `M` be a finite Cohen–Macaulay
+module over a Noetherian local ring `(R, 𝔪)`; it is nonzero since its dimension is a length. A
+sequence `r₁, …, rₙ` of `dim M` elements of `𝔪` such that `(r₁, …, rₙ) + Ann M` has radical `𝔪`
+is `M`-regular. This is the case of
 `isRegular_iff_supportDim_add_length_eq_supportDim` (Stacks, Proposition 10.103.4 (00N6)) in
 which `M ⧸ (r₁, …, rₙ) M` is supported at the closed point, hence has dimension zero. -/
-theorem isRegular_of_le_radical [Nontrivial M] (h : IsCohenMacaulay R M) {rs : List R}
+theorem isRegular_of_le_radical (h : IsCohenMacaulay R M) {rs : List R}
     (hrs : ∀ r ∈ rs, r ∈ maximalIdeal R)
     (hrad : maximalIdeal R ≤ (ofList rs ⊔ annihilator R M).radical)
     (hlen : (rs.length : WithBot ℕ∞) = supportDim R M) : IsRegular M rs := by
+  have : Nontrivial M := by
+    rw [← not_subsingleton_iff_nontrivial]
+    intro hM
+    rw [supportDim_eq_bot_of_subsingleton] at hlen
+    exact WithBot.coe_ne_bot (by exact_mod_cast hlen)
   refine (h.isRegular_iff_supportDim_add_length_eq_supportDim rs hrs).2 ?_
   set N := M ⧸ ofList rs • (⊤ : Submodule R M)
   have hle : ofList rs ≤ maximalIdeal R := span_le.2 hrs
@@ -238,17 +254,20 @@ end Module.IsCohenMacaulay
 
 namespace Module.IsCohenMacaulay
 
-variable {R : Type*} {S : Type u} [CommRing R] [IsLocalRing R] [IsNoetherianRing R] [CommRing S]
-  [IsLocalRing S] [IsNoetherianRing S] [Algebra R S] [IsLocalHom (algebraMap R S)]
+variable {R : Type*} {S : Type u} [CommRing R] [IsLocalRing R] [CommRing S] [IsLocalRing S]
+  [IsNoetherianRing S] [Algebra R S]
 
-/-- Let `R → S` be a local homomorphism of Noetherian local rings with `S` Cohen–Macaulay and
-`dim S = dim R + dim S ⧸ 𝔪_R S`. If `x ∈ R` satisfies `dim R ⧸ (x) + 1 = dim R`, for instance a
-nonzero element of the maximal ideal of a regular local ring, then its image in `S` is
-`S`-regular. -/
+/-- Let `R → S` be a homomorphism of local rings with `S` Noetherian and Cohen–Macaulay and
+`dim S = dim R + dim S ⧸ 𝔪_R S`, which forces `R → S` to be local. If `x ∈ R` satisfies
+`dim R ⧸ (x) + 1 = dim R`, for instance a nonzero element of the maximal ideal of a regular local
+ring, then its image in `S` is `S`-regular. -/
 theorem isSMulRegular_algebraMap (hS : IsCohenMacaulay S S) (hdim : ringKrullDim S =
       ringKrullDim R + ringKrullDim (S ⧸ (maximalIdeal R).map (algebraMap R S)))
     {x : R} (hx : ringKrullDim (R ⧸ span {x}) + 1 = ringKrullDim R) :
     IsSMulRegular S (algebraMap R S x) := by
+  have :=
+    TauCeti.isLocalHom_of_ringKrullDim_eq_ringKrullDim_add_ringKrullDim_quotient_map_maximalIdeal
+      hdim
   have hxm := TauCeti.mem_maximalIdeal_of_ringKrullDim_quotient_span_singleton_add_one_eq hx
   have hxS : algebraMap R S x ∈ maximalIdeal S := map_nonunit _ x hxm
   have : Nontrivial (R ⧸ span {x}) := Ideal.Quotient.nontrivial_iff.mpr
@@ -287,13 +306,16 @@ theorem quotient_map_span_singleton (hS : IsCohenMacaulay S S) (hdim : ringKrull
     [IsLocalRing (S ⧸ (span {x}).map (algebraMap R S))] :
     IsCohenMacaulay (S ⧸ (span {x}).map (algebraMap R S))
       (S ⧸ (span {x}).map (algebraMap R S)) := by
+  have :=
+    TauCeti.isLocalHom_of_ringKrullDim_eq_ringKrullDim_add_ringKrullDim_quotient_map_maximalIdeal
+      hdim
   have hxS : algebraMap R S x ∈ maximalIdeal S :=
     map_nonunit _ x (TauCeti.mem_maximalIdeal_of_ringKrullDim_quotient_span_singleton_add_one_eq hx)
   have h := (isCohenMacaulay_quotSMulTop_iff (isSMulRegular_algebraMap hS hdim hx) hxS).2 hS
   have hspan : algebraMap R S x • (⊤ : Ideal S) = (span {x}).map (algebraMap R S) := by
     simp [map_span, ← Submodule.ideal_span_singleton_smul]
   rw [(Submodule.quotEquivOfEq _ _ hspan).isCohenMacaulay_iff] at h
-  exact (isCohenMacaulay_iff_isCohenMacaulay_self_of_surjective Ideal.Quotient.mk_surjective).1 h
+  exact (isCohenMacaulay_iff_isCohenMacaulay_of_surjective Ideal.Quotient.mk_surjective).1 h
 
 /-- Under the hypotheses of `Module.IsCohenMacaulay.isSMulRegular_algebraMap`, the dimension
 formula `dim S = dim R + dim S ⧸ 𝔪_R S` passes to the local homomorphism `R ⧸ (x) → S ⧸ x S`.
@@ -309,6 +331,9 @@ theorem ringKrullDim_quotient_map_span_singleton_eq (hS : IsCohenMacaulay S S)
       ringKrullDim ((S ⧸ (span {x}).map (algebraMap R S)) ⧸
         (maximalIdeal (R ⧸ span {x})).map
           (algebraMap (R ⧸ span {x}) (S ⧸ (span {x}).map (algebraMap R S)))) := by
+  have :=
+    TauCeti.isLocalHom_of_ringKrullDim_eq_ringKrullDim_add_ringKrullDim_quotient_map_maximalIdeal
+      hdim
   have hxS : algebraMap R S x ∈ maximalIdeal S :=
     map_nonunit _ x (TauCeti.mem_maximalIdeal_of_ringKrullDim_quotient_span_singleton_add_one_eq hx)
   have h := ringKrullDim_quotient_span_singleton_succ_eq_ringKrullDim
@@ -339,6 +364,7 @@ theorem isRegular_map_algebraMap_localization {𝔮 : Ideal B} [𝔮.IsMaximal]
     rw [← under_def, ← under_under (B := B), Localization.AtPrime.under_maximalIdeal, hunder]
   have : IsLocalHom (algebraMap A (Localization.AtPrime 𝔮)) :=
     ((IsLocalRing.local_hom_tfae (algebraMap A (Localization.AtPrime 𝔮))).out 1 5).mpr hmax
+  have := Algebra.HasGoingDown.trans A B (Localization.AtPrime 𝔮)
   refine h.isRegular_map_algebraMap hrs ?_
   rw [ringKrullDim_localization_atPrime_quotient_map_eq_zero (maximalIdeal A) 𝔮, zero_add, hlen,
     ringKrullDim_localization_atPrime_eq_height_under A, hunder,
@@ -363,6 +389,7 @@ theorem isRegular_pair_localization_of_isIntegrallyClosed (hdim : ringKrullDim A
   have : IsNoetherianRing B := IsNoetherianRing.of_finite A B
   -- Going down gives `B_𝔮` the dimension two of `A`, so the normal domain `B_𝔮` is
   -- Cohen–Macaulay.
+  have := Algebra.HasGoingDown.trans A B (Localization.AtPrime 𝔮)
   have : Ring.KrullDimLE 2 (Localization.AtPrime 𝔮) := by
     rw [Ring.krullDimLE_iff, Ideal.ringKrullDim_localization_atPrime_eq_height_under A,
       eq_maximalIdeal (inferInstance : (𝔮.under A).IsMaximal),

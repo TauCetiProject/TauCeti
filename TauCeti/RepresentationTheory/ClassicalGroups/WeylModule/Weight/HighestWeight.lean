@@ -48,12 +48,15 @@ of irreducible representations, `TauCeti.SimpleFDRepClasses k (GL n k)`
   rational Weyl module of `λ`.**
 * `TauCeti.rationalWeylRep_apply_transvectionUnit_eq_self`: over `ℂ`, the vectors of weight `λ`
   in `V_λ` are fixed by every transvection `xᵢⱼ(c)` with `i < j`, so they are highest weight
-  vectors.
+  vectors; `TauCeti.weylRepOfShape_apply_transvectionUnit_eq_self` is the same for the vectors of
+  weight `μ` in the Weyl module `𝕊^μ(ℂⁿ)` of a Young diagram `μ`.
 * `TauCeti.nonempty_equiv_rationalWeylRep_iff` and `TauCeti.nonempty_iso_rationalWeylFDRep_iff`:
   **rational Weyl modules of distinct dominant weights are not isomorphic.**
 * `TauCeti.rationalWeylFDRepClass` and `TauCeti.rationalWeylFDRepClass_injective`: the
   isomorphism class of `V_λ` as a simple object, and **`λ ↦ V_λ` is injective on the isomorphism
   classes of irreducible representations.**
+* `TauCeti.finrank_hom_rationalWeylFDRep`: over an algebraically closed field of characteristic
+  zero, `Hom(V_γ, V_σ)` has dimension `1` when `γ = σ` and `0` otherwise.
 * `TauCeti.nonempty_equiv_weylRepOfShape_iff` and `TauCeti.nonempty_iso_weylFDRepOfShape_iff`:
   a Young diagram with at most `n` rows is recovered from its Weyl module.
 
@@ -81,8 +84,8 @@ moves the highest weight of the Weyl module of the polynomial part of `λ` back 
 theorem weightSpace_rationalWeylRep_self_ne_bot (k : Type u) [CommRing k] [Algebra ℚ k]
     [Nontrivial k] (l : DominantWeight n) :
     weightSpace (W := ↥(weylModuleOfShape k n l.detShiftShape).toSubmodule)
-      (rationalWeylRep k n l) l.1 ≠ ⊥ := by
-  have h : l.1 - (fun _ ↦ l.detShift) = (weightOfShape n l.detShiftShape).1 := by
+      (rationalWeylRep k n l) l.val ≠ ⊥ := by
+  have h : l.val - (fun _ ↦ l.detShift) = (weightOfShape n l.detShiftShape).val := by
     funext i
     rw [Pi.sub_apply, weightOfShape_apply, ← l.natCast_rowLen_detShiftShape_add_detShift i,
       add_sub_cancel_right]
@@ -97,11 +100,11 @@ theorem sum_le_sum_of_weightSpace_rationalWeylRep_ne_bot {k : Type u} [Field k] 
     (ha : weightSpace (W := ↥(weylModuleOfShape k n l.detShiftShape).toSubmodule)
       (rationalWeylRep k n l) a ≠ ⊥) (m : ℕ) :
     ∑ j ∈ Finset.univ.filter fun j : Fin n => (j : ℕ) < m, a j ≤
-      ∑ j ∈ Finset.univ.filter fun j : Fin n => (j : ℕ) < m, l.1 j := by
+      ∑ j ∈ Finset.univ.filter fun j : Fin n => (j : ℕ) < m, l.val j := by
   rw [weightSpace_rationalWeylRep] at ha
   have h := sum_le_sum_weightOfShape_of_weightSpace_weylRepOfShape_ne_bot ha m
   simp only [Pi.sub_apply, Finset.sum_sub_distrib, weightOfShape_apply] at h
-  have hl (j : Fin n) : (l.detShiftShape.rowLen j : ℤ) = l.1 j - l.detShift := by
+  have hl (j : Fin n) : (l.detShiftShape.rowLen j : ℤ) = l.val j - l.detShift := by
     rw [← l.natCast_rowLen_detShiftShape_add_detShift j, add_sub_cancel_right]
   simp only [hl, Finset.sum_sub_distrib] at h
   linarith
@@ -110,24 +113,19 @@ theorem sum_le_sum_of_weightSpace_rationalWeylRep_ne_bot {k : Type u} [Field k] 
 every transvection `xᵢⱼ(c)` with `i < j` fixes each vector of weight `λ`. -/
 theorem rationalWeylRep_apply_transvectionUnit_eq_self (l : DominantWeight n)
     {i j : Fin n} (hij : i < j) {v : (weylModuleOfShape ℂ n l.detShiftShape).toSubmodule}
-    (hv : v ∈ weightSpace (rationalWeylRep ℂ n l) l.1) (c : ℂ) :
-    rationalWeylRep ℂ n l (transvectionUnit hij.ne c) v = v := by
-  classical
-  refine (isRationalRep_rationalWeylRep n l).apply_transvectionUnit_eq_self hij.ne hv
-    (fun m hm ↦ ?_) c
-  by_contra hne
-  have h := sum_le_sum_of_weightSpace_rationalWeylRep_ne_bot hne ((i : ℕ) + 1)
-  have hsingle (a : Fin n) :
-      ∑ k ∈ Finset.univ.filter fun k : Fin n ↦ (k : ℕ) < (i : ℕ) + 1,
-        (Pi.single a (1 : ℤ) : Fin n → ℤ) k = if (a : ℕ) < (i : ℕ) + 1 then 1 else 0 := by
-    rw [Finset.sum_pi_single']
-    simp
-  have hj : ¬ (j : ℕ) < (i : ℕ) + 1 := by have := Fin.lt_def.mp hij; omega
-  simp only [Pi.add_apply, Pi.smul_apply, Pi.sub_apply, smul_sub, Finset.sum_add_distrib,
-    Finset.sum_sub_distrib, ← Finset.smul_sum, hsingle, Nat.lt_succ_self, ite_true, hj,
-    ite_false] at h
-  rw [nsmul_zero, sub_zero, Int.nsmul_eq_mul, mul_one] at h
-  omega
+    (hv : v ∈ weightSpace (rationalWeylRep ℂ n l) l.val) (c : ℂ) :
+    rationalWeylRep ℂ n l (transvectionUnit hij.ne c) v = v :=
+  (isRationalRep_rationalWeylRep n l).apply_transvectionUnit_eq_self_of_forall_sum_le
+    (fun _ ha ↦ sum_le_sum_of_weightSpace_rationalWeylRep_ne_bot ha) hij hv c
+
+/-- **The vectors of weight `μ` in the Weyl module `𝕊^μ(ℂⁿ)` are highest weight vectors**: every
+transvection `xᵢⱼ(c)` with `i < j` fixes each vector of the weight of the shape `μ`. -/
+theorem weylRepOfShape_apply_transvectionUnit_eq_self (μ : YoungDiagram)
+    {i j : Fin n} (hij : i < j) {v : (weylModuleOfShape ℂ n μ).toSubmodule}
+    (hv : v ∈ weightSpace (weylRepOfShape ℂ n μ) (weightOfShape n μ).val) (c : ℂ) :
+    weylRepOfShape ℂ n μ (transvectionUnit hij.ne c) v = v :=
+  (isPolynomialRep_weylRepOfShape n μ).isRationalRep.apply_transvectionUnit_eq_self_of_forall_sum_le
+    (fun _ ha ↦ sum_le_sum_weightOfShape_of_weightSpace_weylRepOfShape_ne_bot ha) hij hv c
 
 section Field
 
@@ -210,6 +208,14 @@ theorem rationalWeylFDRepClass_injective :
   rw [rationalWeylFDRepClass_def, rationalWeylFDRepClass_def,
     SimpleFDRepClasses.mk_eq_mk_iff] at hl
   exact (nonempty_iso_rationalWeylFDRep_iff k).mp hl
+
+/-- **Schur's lemma on rational Weyl modules**: over an algebraically closed characteristic-zero
+field, `Hom(V_γ, V_σ)` in `FDRep k (GL n k)` has dimension `1` if `γ = σ` and `0` otherwise. -/
+theorem finrank_hom_rationalWeylFDRep [IsAlgClosed k] (γ σ : DominantWeight n) :
+    Module.finrank k (rationalWeylFDRep k n γ ⟶ rationalWeylFDRep k n σ) =
+      if γ = σ then 1 else 0 := by
+  classical
+  rw [FDRep.finrank_hom_simple_simple, if_congr (nonempty_iso_rationalWeylFDRep_iff k) rfl rfl]
 
 end Classes
 

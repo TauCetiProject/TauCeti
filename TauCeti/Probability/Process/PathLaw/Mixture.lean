@@ -18,10 +18,11 @@ The de Finetti barycenter of a measure `π` on `ProbabilityMeasure α` is the pa
 measure. It is useful independently of any representation theorem: draw a probability measure,
 then draw an i.i.d. path from it.
 
-This file supplies evaluation on measurable events, the point-mass and zero cases, preservation
-of probability measures, additivity and homogeneity in the mixing measure, and compatibility with
-coordinatewise measurable pushforwards. The symmetry and uniqueness properties of the mixture
-belong in `TauCeti.Probability.DeFinetti.Barycenter`.
+This file supplies evaluation on measurable events, the point-mass and zero cases, the total mass
+and preservation of finite and probability measures, additivity and homogeneity in the mixing
+measure, measurability in the mixing measure, and compatibility with coordinatewise measurable
+pushforwards. The symmetry and uniqueness properties of the mixture belong in
+`TauCeti.Probability.DeFinetti.Barycenter`.
 
 ## References
 
@@ -84,6 +85,32 @@ instance isProbabilityMeasure_deFinettiBarycenter (π : Measure (ProbabilityMeas
   isProbabilityMeasure_bind TauCeti.MeasureTheory.measurable_infinitePi_const.aemeasurable
     (.of_forall fun _ => inferInstance)
 
+/-- The barycenter of a mixing law has the same total mass as the mixing law: every countable power
+of a probability measure has mass one. -/
+@[simp]
+theorem deFinettiBarycenter_univ (π : Measure (ProbabilityMeasure α)) :
+    deFinettiBarycenter π Set.univ = π Set.univ :=
+  π.bind_infinitePi_univ
+
+/-- The barycenter of a mixing law is a probability measure if and only if the mixing law is. -/
+@[simp]
+theorem isProbabilityMeasure_deFinettiBarycenter_iff (π : Measure (ProbabilityMeasure α)) :
+    IsProbabilityMeasure (deFinettiBarycenter π) ↔ IsProbabilityMeasure π :=
+  ⟨fun h => ⟨by rw [← deFinettiBarycenter_univ]; exact h.measure_univ⟩, fun _ => inferInstance⟩
+
+/-- The barycenter of a finite mixing law is a finite measure, since it has the same total mass
+as the mixing law. -/
+instance isFiniteMeasure_deFinettiBarycenter (π : Measure (ProbabilityMeasure α))
+    [IsFiniteMeasure π] : IsFiniteMeasure (deFinettiBarycenter π) :=
+  ⟨by rw [deFinettiBarycenter_univ]; exact measure_lt_top π _⟩
+
+/-- The barycenter of a mixing law is a finite measure if and only if the mixing law is. -/
+@[simp]
+theorem isFiniteMeasure_deFinettiBarycenter_iff (π : Measure (ProbabilityMeasure α)) :
+    IsFiniteMeasure (deFinettiBarycenter π) ↔ IsFiniteMeasure π :=
+  ⟨fun h => ⟨by rw [← deFinettiBarycenter_univ]; exact h.measure_univ_lt_top⟩,
+    fun _ => inferInstance⟩
+
 /-- **The zero mixing law has the zero barycenter.** -/
 @[simp]
 theorem deFinettiBarycenter_zero : deFinettiBarycenter (0 : Measure (ProbabilityMeasure α)) = 0 :=
@@ -104,6 +131,13 @@ theorem deFinettiBarycenter_add (π₁ π₂ : Measure (ProbabilityMeasure α)) 
 theorem deFinettiBarycenter_smul (c : ℝ≥0∞) (π : Measure (ProbabilityMeasure α)) :
     deFinettiBarycenter (c • π) = c • deFinettiBarycenter π :=
   Measure.bind_smul c π TauCeti.MeasureTheory.measurable_infinitePi_const.aemeasurable
+
+/-- **The barycenter is measurable in the mixing law**, for the Giry measurable spaces: it is the
+Giry bind with the measurable power kernel `P ↦ P^{⊗ℕ}`. -/
+@[fun_prop]
+theorem measurable_deFinettiBarycenter :
+    Measurable (deFinettiBarycenter : Measure (ProbabilityMeasure α) → Measure (ℕ → α)) :=
+  Measure.measurable_bind' TauCeti.MeasureTheory.measurable_infinitePi_const
 
 /-- **The barycenter is natural in the state space.** Pushing every coordinate of a barycenter
 forward by a measurable `f : α → β` gives the barycenter of the mixing law pushed forward by

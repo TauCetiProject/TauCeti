@@ -48,7 +48,7 @@ coordinate lattice reduces finite generation to Noetherianity of `ℤ`.
   the whole simple-generator Kostant form.
 * `TauCeti.DynkinType.geckOrbit_eq_geckCoordinateLattice`: the integral orbit of the standard
   coordinate vectors is exactly the coordinate lattice.
-* `TauCeti.DynkinType.instIsLatticeGeckOrbit`: the integral orbit is therefore a full lattice,
+* `TauCeti.DynkinType.instIsFullLatticeGeckOrbit`: the integral orbit is therefore a full lattice,
   finitely generated over `ℤ`.
 
 ## References
@@ -134,6 +134,21 @@ the Bourbaki numbering, while the coordinate argument uses the `Fintype.equivFin
 abbrev geckWeightFin : Fin (t.geckDim ht) → Fin t.rank → ℤ :=
   fun i => t.geckWeight ht ((Fintype.equivFin (t.GeckIndex ht)).symm i)
 
+/-- In finite-ordinal coordinates, a Cartan generator is diagonal with the integral Geck
+weights as its entries. -/
+theorem reindex_lieBasis_h (i : Fin t.rank) :
+    Matrix.reindex (Fintype.equivFin (t.GeckIndex ht)) (Fintype.equivFin (t.GeckIndex ht))
+        ((t.lieBasis ht).h i : Matrix (t.GeckIndex ht) (t.GeckIndex ht) ℚ) =
+      Matrix.diagonal (fun a ↦ (t.geckWeightFin ht a i : ℚ)) := by
+  classical
+  rw [coe_lieBasis_h, h_eq_diagonal, Matrix.reindex_apply, Matrix.submatrix_diagonal_equiv]
+  congr 1
+  funext a
+  simp only [Function.comp_apply, geckWeightFin]
+  cases (Fintype.equivFin (t.GeckIndex ht)).symm a <;>
+    simp only [Sum.elim_inl, Sum.elim_inr, Pi.zero_apply, geckWeight_inl, geckWeight_inr,
+      Int.cast_zero]
+
 /-- Every finite-ordinal coordinate basis vector is a Cartan weight vector. -/
 theorem isCartanWeightVector_geckCoordinateBasisFin (i : Fin (t.geckDim ht)) :
     TauCeti.UniversalEnvelopingAlgebra.IsCartanWeightVector (t.lieBasis ht).h
@@ -159,9 +174,9 @@ theorem geckCoordinateLattice_le_geckOrbit :
 
 /-- The coordinate lattice is finitely generated over `ℤ` and spans the ambient rational Geck
 module. -/
-instance instIsLatticeGeckCoordinateLattice :
-    Submodule.IsLattice ℚ (t.geckCoordinateLattice ht) where
-  __ := TauCeti.instIsLatticeCoordinateLattice (t.GeckIndex ht)
+instance instIsFullLatticeGeckCoordinateLattice :
+    Submodule.IsFullLattice ℚ (t.geckCoordinateLattice ht) where
+  __ := TauCeti.instIsFullLatticeCoordinateLattice (t.GeckIndex ht)
 
 /-! ## Stability under integral matrices -/
 
@@ -381,10 +396,10 @@ generated over `ℤ` and spanning the rational Geck module. This is the admissib
 in the sense of Humphreys §27, that the Chevalley--Demazure construction consumes; its finite
 generation needs no integral Poincaré--Birkhoff--Witt theorem, only containment in the finitely
 generated coordinate lattice. -/
-instance instIsLatticeGeckOrbit : Submodule.IsLattice ℚ (t.geckOrbit ht) where
-  fg := by
+instance instIsFullLatticeGeckOrbit : Submodule.IsFullLattice ℚ (t.geckOrbit ht) where
+  toIsLattice := Submodule.IsLattice.of_fg ℚ (M := t.geckOrbit ht) (by
     rw [geckOrbit_eq_geckCoordinateLattice]
-    exact (instIsLatticeGeckCoordinateLattice t ht).fg
+    exact Submodule.IsLattice.fg ℚ (t.geckCoordinateLattice ht))
   span_eq_top := t.span_geckOrbit_eq_top ht
 
 end

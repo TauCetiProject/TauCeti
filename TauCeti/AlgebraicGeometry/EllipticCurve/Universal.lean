@@ -9,6 +9,7 @@ public import Mathlib.Algebra.CharP.Algebra
 public import Mathlib.AlgebraicGeometry.EllipticCurve.Jacobian.Point
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Weierstrass
 import Mathlib.Tactic.DeriveFintype
+import TauCeti.RingTheory.Noetherian.ULift
 
 /-!
 # The universal elliptic curve
@@ -56,6 +57,10 @@ commutative ring is the base change of that curve.
   of `pointedCurve` — the universal curve really is pointed.
 * `WeierstrassCurve.map_specialize`: every Weierstrass curve is a specialization of the universal
   one.
+* `WeierstrassCurve.specialize_map`, `WeierstrassCurve.Universal.specialize_curve`: specialization
+  is natural in the base ring, and is the identity at the universal curve; so a homomorphism out of
+  `ℤ[A₁, ⋯, A₆]` is determined by the curve it classifies
+  (`WeierstrassCurve.Universal.map_curve_injective`).
 * `WeierstrassCurve.specialize_Δ`, `specialize_c₄`, `specialize_c₆`: `specialize` sends the
   discriminant and the invariants `c₄`, `c₆` of the universal curve to those of `W`.
 * `WeierstrassCurve.specialize_mk_smul`: the scaling `(u, 0, 0, 0)` multiplies the coordinate
@@ -302,7 +307,7 @@ lemma equation_point : pointedCurve.toAffine.Equation (polyToField (C X)) (polyT
     ((curve.map (algebraMap _ Universal.Field)).toAffine.polynomial) = 0
   have h : (evalEvalRingHom (polyToField (C X)) (polyToField Y)).comp
       (mapRingHom <| mapRingHom (algebraMap _ Universal.Field)) = polyToField := by
-    ext <;> simp [polyToField, algebraMap_field_eq_comp]
+    ext <;> simp [polyToField, algebraMap_field_eq_comp, single_eq_monomial]
   have : ∀ p, evalEval (polyToField (C X)) (polyToField Y)
       (p.map (mapRingHom (algebraMap _ Universal.Field))) = polyToField p :=
     fun p ↦ congr($h p)
@@ -401,6 +406,13 @@ open MvPolynomial in
 lemma Universal.specialize_curve : Universal.curve.specialize = RingHom.id _ :=
   ringHom_ext (fun n ↦ by rw [eq_intCast C, map_intCast, map_intCast]) fun i ↦ by cases i <;> simp
 
+/-- A homomorphism out of `ℤ[A₁, ⋯, A₆]` is determined by the Weierstrass curve it classifies:
+the specialization at that curve. -/
+lemma Universal.map_curve_injective :
+    Function.Injective fun f : MvPolynomial Coeff ℤ →+* R ↦
+      WeierstrassCurve.map Universal.curve f :=
+  fun f g h ↦ by simpa using congrArg specialize h
+
 /-- `specialize` sends the discriminant of the universal curve to the discriminant of `W`. -/
 @[simp]
 lemma specialize_Δ : W.specialize Universal.curve.Δ = W.Δ := by
@@ -485,7 +497,7 @@ lemma ringEval_root : ringEval eqn (AdjoinRoot.root _) = y := by
 point does not disturb the substitution of `W`'s coefficients. -/
 @[simp]
 lemma polyEval_comp_eq_specialize : (polyEval W x y).comp (algebraMap _ _) = W.specialize := by
-  ext <;> simp [polyEval]
+  ext <;> simp [polyEval, Polynomial.single_eq_monomial]
 
 /-- The `Universal.Ring` counterpart of `polyEval_comp_eq_specialize`: `ringEval eqn` also restricts
 to `W.specialize` on the coefficient ring. This is the compatibility that makes
@@ -646,7 +658,7 @@ theorem exists_map_eq_of_isElliptic :
   -- the copy `ULift.{u} Universal.EllipticRing` of the universal ring in `Type u`
   ⟨ULift.{u} Universal.EllipticRing, inferInstance,
     ULift.ringEquiv.toMulEquiv.isDomain Universal.EllipticRing,
-    isNoetherianRing_of_ringEquiv Universal.EllipticRing ULift.ringEquiv.symm,
+    inferInstance,
     Universal.ellipticCurve.map ULift.ringEquiv.symm.toRingHom, inferInstance,
     W.specializeElliptic.comp ULift.ringEquiv.toRingHom, by
       rw [map_map, RingHom.comp_assoc, RingEquiv.toRingHom_comp_symm_toRingHom, RingHom.comp_id,

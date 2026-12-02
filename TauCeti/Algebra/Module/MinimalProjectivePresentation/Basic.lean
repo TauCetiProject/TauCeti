@@ -16,7 +16,8 @@ A **projective presentation** of a module `M` is an exact sequence `P₁ → P�
 `P₁` projective. It is **minimal** when both of its maps are as small as they can be: `P₀ → M` is a
 projective cover (`TauCeti.IsProjectiveCover`) and `P₁` covers the syzygy `ker (P₀ → M)`, again as
 a projective cover. This file supplies the predicate `TauCeti.IsMinimalProjectivePresentation` and
-the comparison theorem that makes it useful.
+the comparison theorem that makes it useful. The dual notion of a minimal injective copresentation
+is in `TauCeti/Algebra/Module/Injective/Copresentation/Basic.lean`.
 
 The minimality is packaged as two superfluous kernels rather than as a nested
 `TauCeti.IsProjectiveCover`, because the second cover is a map into the submodule `ker p₀` and
@@ -96,14 +97,6 @@ submodule need not be closed under negation, as `ℕ ⊆ ℤ` shows — so over 
   term is noetherian has a finitely generated left-hand source.
 
 ## References
-
-This implements the projective half of sublayer 6B, "minimal projective/injective presentations",
-of Layer 6 of
-[the quiver-representations roadmap](https://github.com/TauCetiProject/TauCetiRoadmap/blob/main/TauCetiRoadmap/RepresentationTheory/QuiverRepresentations/README.md),
-the prerequisite it names for the transpose `Tr` and the Auslander-Reiten translate `τ = D Tr`
-("it is well-defined only up to projectives, through minimal presentations and duality on
-finite-dimensional modules"). The injective co-presentation is the remaining half, as the injective
-envelope is the remaining half of `TauCeti/Algebra/Module/ProjectiveCover/Basic.lean`.
 
 * M. Auslander, I. Reiten, S. O. Smalø, *Representation Theory of Artin Algebras*, Cambridge
   University Press (1995), Section I.2 and Section IV.1.
@@ -222,7 +215,7 @@ private theorem surjective_codRestrict_comp {A : Type*} {A₁ : Type*} {B : Type
   obtain ⟨u, hu⟩ := hf (y : B)
   have hu' : u ∈ LinearMap.range a₁ := by
     rw [ha]
-    have hzero : b₀ (f u) = 0 := by rw [hu]; exact y.2
+    have hzero : b₀ (f u) = 0 := by rw [hu]; exact y.property
     simpa [hbf] using hzero
   obtain ⟨z, hz⟩ := hu'
   exact ⟨z, Subtype.ext (by simp [hz, hu])⟩
@@ -236,6 +229,24 @@ variable {R : Type u} {M : Type v} {P₀ : Type w} {P₁ : Type w'}
   [AddCommMonoid P₁] [Module R P₁]
 
 namespace IsMinimalProjectivePresentation
+
+/-- The relation map of a minimal presentation is injective exactly when its syzygy
+is projective. -/
+theorem p₁_injective_iff_projective_ker {S U V W : Type*} [Ring S]
+    [AddCommGroup U] [Module S U] [AddCommGroup V] [Module S V]
+    [AddCommMonoid W] [Module S W] {p₁ : U →ₗ[S] V} {p₀ : V →ₗ[S] W}
+    (h : IsMinimalProjectivePresentation p₁ p₀) :
+    Function.Injective p₁ ↔ Module.Projective S (LinearMap.ker p₀) := by
+  let c := p₁.codRestrict (LinearMap.ker p₀) h.apply_mem_ker
+  have hc : IsProjectiveCover c := h.isProjectiveCover_codRestrict
+  constructor
+  · intro hp
+    let : Module.Projective S _ := h.projective
+    exact Module.Projective.of_equiv (LinearEquiv.ofBijective c
+      ⟨fun x y hxy ↦ hp (congrArg Subtype.val hxy), hc.surjective⟩)
+  · intro hker
+    let : Module.Projective S _ := hker
+    exact (LinearMap.ker p₀).injective_subtype.comp hc.bijective_of_projective.injective
 
 variable {p₁ : P₁ →ₗ[R] P₀} {p₀ : P₀ →ₗ[R] M} [Module.Projective R M]
 
@@ -263,7 +274,7 @@ theorem subsingleton_of_projective (h : IsMinimalProjectivePresentation p₁ p�
     exact LinearMap.ker_zero
   have hsup := h.isSuperfluous_ker
   rw [hker] at hsup
-  exact isSuperfluous_top_iff.mp hsup
+  exact (Submodule.subsingleton_iff R).mp (isSuperfluous_top_iff.mp hsup)
 
 end IsMinimalProjectivePresentation
 

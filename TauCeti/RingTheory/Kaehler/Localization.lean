@@ -6,25 +6,32 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Etale.Kaehler
-public import Mathlib.RingTheory.Flat.TorsionFree
 public import Mathlib.RingTheory.LocalProperties.Submodule
+import TauCeti.RingTheory.Finiteness.Nakayama.Basic
+import TauCeti.RingTheory.Localization.Module
 
 /-!
 # Localization of Kähler differentials
 
-Let `A` be a domain over a commutative ring `R`, with fraction field `F`. A rational
-differential in `Ω[F⁄R]` comes from `Ω[A⁄R]` if and only if it comes from the differentials
-of `A` localized at every maximal ideal. More generally, the image of the differentials of
-any localization of `A` is the localization of the image of `Ω[A⁄R]` in `Ω[F⁄R]`.
-This image equality and the maximal-local criterion hold for any commutative target
-algebra `F` receiving the localizations, not necessarily a fraction field.
+Let `A` be an `R`-algebra and `F` a commutative `A`-algebra. For a localization `B` of `A`
+receiving a compatible map to `F`, the image of `Ω[B⁄R]` in `Ω[F⁄R]` is the localization of
+the image of `Ω[A⁄R]`. Consequently, a differential in `Ω[F⁄R]` comes from `Ω[A⁄R]` if and
+only if it comes from the differentials of `A` localized at every maximal ideal. No
+domain, fraction-field, perfectness, finite type, or Noetherian hypothesis is needed.
 
-For a formally smooth domain `A` with fraction field `F`, the map `Ω[A⁄R] → Ω[F⁄R]` is
-injective. Thus regular differentials can be treated as rational differentials, and their
-regularity can be checked in the local rings. This is the affine-local input to identifying
-the differential sheaf of a smooth curve with a divisor sheaf in its rational differential space.
+The main application is to a domain `A` with fraction field `F`: there the criterion says that
+regularity of a rational differential can be checked in the local rings of `A`. When
+`Ω[A⁄R]` is torsion-free, for instance when `A` is formally smooth over `R`, the map
+`Ω[A⁄R] → Ω[F⁄R]` is injective, so regular differentials can be treated as rational
+differentials. This injectivity is not restated here: it follows from Mathlib's
+`IsLocalizedModule.injective_iff_isRegular`, applied to the instance
+`KaehlerDifferential.isLocalizedModule_map`, together with
+`Module.Flat.isSMulRegular_of_nonZeroDivisors` in the formally smooth case.
 
-No perfectness, finite type, or Noetherian hypothesis is needed for the local criterion.
+Differentials forming a basis along a closed subscheme `V(J)` form a basis on a neighbourhood
+of it: if `Ω[A⁄R]` is finite projective and the classes of `D xᵢ` form a basis of
+`Ω[A⁄R] ⧸ J • Ω[A⁄R]` over `A ⧸ J`, then the `D xᵢ` form a basis of `Ω[A[1/g]⁄R]` for some
+`g ≡ 1 (mod J)`. This is Nakayama's lemma for the map `Aⁿ → Ω[A⁄R]` they define.
 
 ## Main results
 
@@ -32,17 +39,18 @@ No perfectness, finite type, or Noetherian hypothesis is needed for the local cr
   localizes their image in the target differential module.
 * `TauCeti.KaehlerDifferential.mem_range_map_iff_forall_isMaximal`: membership in the global
   image can be checked using any family of maximal localizations.
-
-If `Ω[A⁄R]` is torsion-free and `F` is a fraction ring of `A`, the map
-`Ω[A⁄R] → Ω[F⁄R]` is injective. In this case, a rational differential has a unique
-preimage in `Ω[A⁄R]` exactly when it comes from the differentials of every maximal
-localization, using any compatible family of localization models.
+* `TauCeti.KaehlerDifferential.exists_sub_one_mem_and_basis_localizationAway`: if `Ω[A⁄R]` is
+  finite projective and differentials `D xᵢ` reduce to a basis of `Ω[A⁄R] ⧸ J • Ω[A⁄R]`, they
+  form a basis of `Ω[A[1/g]⁄R]` for some `g ≡ 1 (mod J)`.
 
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, Chapter II, Section 8.
 * The Stacks Project, Tag 00RM (localization of differentials) and Tag 031J
   (projectivity of differentials of a formally smooth algebra).
+* The Stacks Project, Lemma 15.9.14 (Tag 07M7): the proof of its free case contains the step
+  where a lifted basis of `Ω[A⁄R] ⧸ J • Ω[A⁄R]` becomes a basis after inverting some
+  `g ≡ 1 (mod J)`.
 -/
 
 public section
@@ -101,24 +109,81 @@ theorem mem_range_map_iff_forall_isMaximal (ω : Ω[F⁄R]) :
     ω ∈ (map R R A F).range ↔
       ∀ (P : Ideal A) [P.IsMaximal],
         ω ∈ ((map R R (Aₚ P) F).restrictScalars A).range := by
-  have hlocal : ∀ (P : Ideal A) [P.IsMaximal],
+  have hlocal (P : Ideal A) [P.IsMaximal] :
       IsLocalizedModule P.primeCompl (LinearMap.id : Ω[F⁄R] →ₗ[A] Ω[F⁄R]) :=
-    fun P _ ↦ isLocalizedModule_id P.primeCompl Ω[F⁄R] (Aₚ P)
-  constructor
-  · intro h P hP
-    rw [range_map_eq_localized₀_range R A (Aₚ P) F P.primeCompl]
+    isLocalizedModule_id P.primeCompl Ω[F⁄R] (Aₚ P)
+  refine ⟨fun h P _ ↦ ?_, fun h ↦ ?_⟩
+  · rw [range_map_eq_localized₀_range R A (Aₚ P) F P.primeCompl]
     exact ⟨ω, h, 1, by simp⟩
-  · intro h
-    -- Pass the localization family explicitly: instance synthesis does not recover this
+  · -- Pass the localization family explicitly: instance synthesis does not recover this
     -- higher-order family from `hlocal`. Name the module and map families to fix their roles.
     refine @Submodule.mem_of_localization_maximal (R := A) (M := Ω[F⁄R])
-      (Mₚ := fun _ _ ↦ Ω[F⁄R]) (f := fun _ _ ↦ LinearMap.id)
-      _ _ _ _ _ hlocal ω (map R R A F).range ?_
-    intro P hP
+      (Mₚ := fun _ _ ↦ Ω[F⁄R]) (f := fun _ _ ↦ LinearMap.id) _ _ _ _ _ hlocal ω _
+      fun P _ ↦ ?_
     rw [← range_map_eq_localized₀_range R A (Aₚ P) F P.primeCompl]
     exact h P
 
 end Maximal
+
+section Basis
+
+variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
+
+/-- **Differentials forming a basis along `V(J)` form a basis nearby.** Let `Ω[A⁄R]` be finite
+projective, as when `A` is smooth over `R`, and let `D xᵢ` be differentials whose classes form a
+basis of `Ω[A⁄R] ⧸ J • Ω[A⁄R]` over `A ⧸ J`. Then for some `g ≡ 1 (mod J)` the `D xᵢ` form a basis
+of `Ω[A[1/g]⁄R]`.
+
+This is a step of the proof of Stacks Lemma 15.9.14 (Tag 07M7). The proof is adapted from the end
+of Mathlib's `Algebra.IsSmoothAt.exists_notMem_isStandardSmooth`, with the prime replaced by the
+condition `g ≡ 1 (mod J)`. -/
+theorem exists_sub_one_mem_and_basis_localizationAway [Module.Finite A Ω[A⁄R]]
+    [Module.Projective A Ω[A⁄R]] (J : Ideal A) {ι : Type*} [Finite ι] {x : ι → A}
+    (b : Module.Basis ι (A ⧸ J) (Ω[A⁄R] ⧸ J • (⊤ : Submodule A Ω[A⁄R])))
+    (hb : ∀ i, b i = Submodule.Quotient.mk (D R A (x i))) :
+    ∃ g : A, g - 1 ∈ J ∧ ∃ b' : Module.Basis ι (Localization.Away g) Ω[Localization.Away g⁄R],
+      ∀ i, b' i = D R _ (algebraMap A _ (x i)) := by
+  classical
+  have := Fintype.ofFinite ι
+  let mkQ := (J • (⊤ : Submodule A Ω[A⁄R])).mkQ
+  let φ : (ι →₀ A) →ₗ[A] Ω[A⁄R] := Finsupp.linearCombination A fun i ↦ D R A (x i)
+  have hφ (v : ι →₀ A) : mkQ (φ v) = ∑ i, Ideal.Quotient.mk J (v i) • b i := by
+    simp [mkQ, φ, Finsupp.linearCombination_apply, Finsupp.sum_fintype, hb, map_sum]
+  -- `φ` is surjective modulo `J`, and its kernel lies in `J • Aⁿ` as `b` is linearly independent.
+  have hrange : LinearMap.range φ ⊔ J • ⊤ = ⊤ := by
+    refine eq_top_iff.mpr fun ω _ ↦ ?_
+    choose c hc using fun i ↦ Ideal.Quotient.mk_surjective (b.repr (mkQ ω) i)
+    let v : ι →₀ A := Finsupp.equivFunOnFinite.symm c
+    have hv : mkQ (ω - φ v) = 0 := by
+      rw [map_sub, hφ, sub_eq_zero]
+      simp [v, hc]
+    rw [← sub_add_cancel ω (φ v)]
+    exact add_mem (Submodule.mem_sup_right ((Submodule.Quotient.mk_eq_zero _).mp hv))
+      (Submodule.mem_sup_left ⟨v, rfl⟩)
+  have hker : LinearMap.ker φ ≤ J • ⊤ := fun v hv ↦ by
+    have hvi (i : ι) : v i ∈ J := by
+      have := hφ v
+      rw [LinearMap.mem_ker.mp hv, map_zero, eq_comm] at this
+      exact Ideal.Quotient.eq_zero_iff_mem.mp
+        (Fintype.linearIndependent_iff.mp b.linearIndependent _ this i)
+    rw [← Finsupp.sum_single v, Finsupp.sum]
+    exact sum_mem fun i _ ↦ by
+      simpa using
+        Submodule.smul_mem_smul (hvi i) (Submodule.mem_top (x := Finsupp.single i (1 : A)))
+  -- Nakayama's lemma gives `g ≡ 1 (mod J)` such that `φ` is bijective after inverting `g`.
+  obtain ⟨g, hgJ, hgr, hgk⟩ :=
+    φ.exists_sub_one_mem_and_smul_mem_range_and_smul_eq_zero J hrange hker
+  let W := Localization.Away g
+  let l₁ : (ι →₀ A) →ₗ[A] (ι →₀ W) := Finsupp.mapRange.linearMap (Algebra.linearMap A W)
+  let l₂ : Ω[A⁄R] →ₗ[A] Ω[W⁄R] := map R R A W
+  let φW : (ι →₀ W) →ₗ[W] Ω[W⁄R] := IsLocalizedModule.mapExtendScalars (.powers g) l₁ l₂ W φ
+  have hφW : Function.Bijective φW :=
+    (IsLocalizedModule.map_bijective_iff_localizedModuleMap_bijective l₁ l₂).mpr
+      (LocalizedModule.bijective_map_of_smul_mem_range (Submonoid.mem_powers g) hgr hgk)
+  refine ⟨g, hgJ, .ofRepr (LinearEquiv.ofBijective φW hφW).symm, fun i ↦ ?_⟩
+  simp [W, φW, l₁, l₂, IsLocalizedModule.map_linearCombination, φ]
+
+end Basis
 
 end KaehlerDifferential
 

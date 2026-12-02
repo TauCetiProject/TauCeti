@@ -87,6 +87,9 @@ biproduct, and degreewise-conflation formulas.
 * `TauCeti.ExactK0.fromSplitEquiv`: if every conflation splits, the canonical comparison from
   split `K₀` is an equivalence.
 * `TauCeti.ExactK0.map_comp_ofLE`: naturality of the comparison in a conflation-exact functor.
+* `TauCeti.ExactK0.map_surjective`: an essentially surjective conflation-exact functor induces a
+  surjection of exact `K₀`; `TauCeti.ExactK0.map_lift_surjective` is the version for the
+  restriction to extension-closed full subcategories.
 
 ## References
 
@@ -113,7 +116,7 @@ variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C] [EssentiallySmall.{w
 
 /-- The relation `[X₂] - [X₁] - [X₃]` attached to a short complex. Exact `K₀` imposes it for every
 conflation. -/
-noncomputable def conflationRelation (S : ShortComplex C) : FreeAbelianGroup (ObjectCode C) :=
+noncomputable def conflationRelation (S : ShortComplex C) : FreeAddCommGroup (ObjectCode C) :=
   freeOf S.X₂ - freeOf S.X₁ - freeOf S.X₃
 
 /-- The defining equation of `TauCeti.conflationRelation`. -/
@@ -125,7 +128,7 @@ lemma conflationRelation_def (S : ShortComplex C) :
 additive on that complex. This evaluates a conflation relation once and for all, for both the
 quotient map presenting exact `K₀` and the free extension of an invariant. -/
 lemma map_conflationRelation_eq_zero_iff {G : Type*} [AddGroup G]
-    (f : FreeAbelianGroup (ObjectCode C) →+ G) (S : ShortComplex C) :
+    (f : FreeAddCommGroup (ObjectCode C) →+ G) (S : ShortComplex C) :
     f (conflationRelation S) = 0 ↔ f (freeOf S.X₂) = f (freeOf S.X₁) + f (freeOf S.X₃) := by
   rw [conflationRelation_def, sub_sub, map_sub, map_add, sub_eq_zero]
 
@@ -146,14 +149,14 @@ section ExactRelations
 variable [EssentiallySmall.{w} C]
 
 /-- The family of conflation relations presenting the exact `K₀` of an exact structure. -/
-def exactRelations (E : ExactStructure C) : Set (FreeAbelianGroup (ObjectCode C)) :=
+def exactRelations (E : ExactStructure C) : Set (FreeAddCommGroup (ObjectCode C)) :=
   {r | ∃ S : ShortComplex C, E.Conflation S ∧ r = conflationRelation S}
 
 variable {E E' : ExactStructure C}
 
 /-- Membership in the family of conflation relations. -/
 @[simp]
-lemma mem_exactRelations_iff {r : FreeAbelianGroup (ObjectCode C)} :
+lemma mem_exactRelations_iff {r : FreeAddCommGroup (ObjectCode C)} :
     r ∈ exactRelations E ↔ ∃ S : ShortComplex C, E.Conflation S ∧ r = conflationRelation S :=
   (Iff.rfl)
 
@@ -401,8 +404,8 @@ theorem finiteEulerSum_eq_of_isZero (X : ℤ → C) {s t : Finset ℤ}
     (hs : ∀ n, n ∉ s → IsZero (X n)) (ht : ∀ n, n ∉ t → IsZero (X n)) :
     a.finiteEulerSum X s = a.finiteEulerSum X t :=
   TauCeti.finiteEulerSum_eq_of_eq_zero _
-    (fun n hn ↦ a.obj_eq_zero_of_isZero (hs n hn))
-    (fun n hn ↦ a.obj_eq_zero_of_isZero (ht n hn))
+    (fun n _ hn ↦ a.obj_eq_zero_of_isZero (hs n hn))
+    (fun n _ hn ↦ a.obj_eq_zero_of_isZero (ht n hn))
 
 /-- Pointwise isomorphic object families have the same Euler sum. -/
 theorem finiteEulerSum_iso {X Y : ℤ → C} {s : Finset ℤ}
@@ -576,6 +579,27 @@ theorem map_unique (hF : E.IsConflationExact E' F) (f : ExactK0 E →+ ExactK0 E
     (hf : ∀ X : C, f (of X) = (of (F.obj X) : ExactK0 E')) : f = map F hF :=
   hom_ext fun X => by rw [hf, map_of]
 
+/-- An essentially surjective conflation-exact functor induces a surjection of exact `K₀`. -/
+theorem map_surjective [F.EssSurj] (hF : E.IsConflationExact E' F) :
+    Function.Surjective (map F hF) :=
+  surjective_of_forall_of_mem_range fun Y =>
+    ⟨of (F.objPreimage Y), by rw [map_of, of_congr (F.objObjPreimageIso Y)]⟩
+
+omit [EssentiallySmall.{w} C] [EssentiallySmall.{w'} D] in
+/-- The restriction of a conflation-exact functor to extension-closed full subcategories induces a
+surjection of exact `K₀` when every object of the target property is isomorphic to the image of an
+object of the source property. -/
+theorem map_lift_surjective {P : ObjectProperty C} [EssentiallySmall.{w} P.FullSubcategory]
+    [P.ContainsZero] [P.IsClosedUnderBinaryProducts] (hP : E.IsExtensionClosed P)
+    {P' : ObjectProperty D} [EssentiallySmall.{w'} P'.FullSubcategory] [P'.ContainsZero]
+    [P'.IsClosedUnderBinaryProducts] (hP' : E'.IsExtensionClosed P')
+    (hF : E.IsConflationExact E' F) (hFP : ∀ X : P.FullSubcategory, P' (F.obj X.obj))
+    (hP'F : P' ≤ P.map F) :
+    Function.Surjective (map (P'.lift (P.ι ⋙ F) hFP) (E.isConflationExact_lift hP hP' F hF hFP)) :=
+  have : (P'.lift (P.ι ⋙ F) hFP).EssSurj := by
+    rwa [ObjectProperty.essSurj_lift_iff, Functor.essImage_ι_comp]
+  map_surjective _ _
+
 variable (E) in
 /-- The identity functor induces the identity of exact `K₀`. -/
 @[simp]
@@ -739,6 +763,27 @@ noncomputable def fromSplit : SplitK0 C →+ ExactK0 E :=
 lemma fromSplit_of (X : C) : fromSplit E (SplitK0.of X) = (of X : ExactK0 E) :=
   SplitK0.lift_of _ X
 
+/-- The class of a finite biproduct in exact `K₀` is the sum of the classes of its summands. -/
+@[simp]
+theorem of_biproduct {J : Type*} [Fintype J] (f : J → C) [HasBiproduct f] :
+    (of (⨁ f) : ExactK0 E) = ∑ j, of (f j) := by
+  rw [← fromSplit_of (E := E), SplitK0.of_biproduct, map_sum]
+  simp_rw [fromSplit_of]
+
+omit [EssentiallySmall.{w} C] in
+/-- The class of an explicitly presented ambient finite biproduct in the exact `K₀` of an induced
+full subcategory is the sum of the classes of its summands. -/
+theorem of_biproduct_fullSubcategory {P : ObjectProperty C}
+    [EssentiallySmall.{w} P.FullSubcategory] [P.ContainsZero] [P.IsClosedUnderBinaryProducts]
+    (hP : E.IsExtensionClosed P) {J : Type*} [Fintype J] (f : J → C) [HasBiproduct f]
+    (hf : ∀ j, P (f j)) (hPf : P (⨁ f)) :
+    (of ⟨⨁ f, hPf⟩ : ExactK0 (E.fullSubcategory P hP)) = ∑ j, of ⟨f j, hf j⟩ := by
+  have := hasFiniteBiproducts_of_hasBinaryBiproducts (C := P.FullSubcategory)
+  let g : J → P.FullSubcategory := fun j => ⟨f j, hf j⟩
+  have e : (⟨⨁ f, hPf⟩ : P.FullSubcategory) ≅ ⨁ g :=
+    P.fullyFaithfulι.preimageIso (P.ι.mapBiproduct g).symm
+  rw [of_congr e, of_biproduct]
+
 /-- The canonical comparison out of split `K₀` is the unique homomorphism preserving the classes
 of objects. -/
 theorem fromSplit_unique (f : SplitK0 C →+ ExactK0 E)
@@ -803,14 +848,14 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C] [HasBin
 combinations of objects of `C`, before passing to isomorphism classes. Their codes are the
 relations `TauCeti.exactRelations E`, so they present exact `K₀` over every model of the
 isomorphism classes of `C`. -/
-def exactObjectRelations (E : ExactStructure C) : Set (FreeAbelianGroup C) :=
+def exactObjectRelations (E : ExactStructure C) : Set (FreeAddCommGroup C) :=
   {r | ∃ S : ShortComplex C, E.Conflation S ∧ r = .of S.X₂ - .of S.X₁ - .of S.X₃}
 
 variable {E : ExactStructure C}
 
 /-- Membership in the family of object-level conflation relations. -/
 @[simp]
-lemma mem_exactObjectRelations_iff {r : FreeAbelianGroup C} :
+lemma mem_exactObjectRelations_iff {r : FreeAddCommGroup C} :
     r ∈ exactObjectRelations E ↔
       ∃ S : ShortComplex C, E.Conflation S ∧ r = .of S.X₂ - .of S.X₁ - .of S.X₃ :=
   (Iff.rfl)
@@ -820,7 +865,7 @@ variable [EssentiallySmall.{w} C]
 /-- The codes of the object-level conflation relations are the conflation relations presenting
 exact `K₀`. -/
 lemma image_exactObjectRelations :
-    FreeAbelianGroup.map objectCode '' exactObjectRelations E = exactRelations E := by
+    FreeAddCommGroup.map objectCode '' exactObjectRelations E = exactRelations E := by
   ext r
   simp [conflationRelation_def, freeOf_def, eq_comm]
 

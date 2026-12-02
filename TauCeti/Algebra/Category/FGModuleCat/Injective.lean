@@ -7,25 +7,31 @@ module
 
 public import Mathlib.Algebra.Category.FGModuleCat.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Injective
+public import Mathlib.RingTheory.Noetherian.Defs
+import Mathlib.Algebra.Module.Shrink
+import TauCeti.Algebra.Category.FGModuleCat.Basic
 
 /-!
 # Injective finitely generated modules
 
 A monomorphism of finitely generated modules is an injective linear map, so the inclusion of
 `FGModuleCat R` into `ModuleCat R` preserves monomorphisms. Consequently, a finitely generated
-module that is injective as a module is an injective object of `FGModuleCat R`.
+module that is injective as a module is an injective object of `FGModuleCat R`. Over a left
+Noetherian ring the converse holds by Baer's criterion, since the ideals are finitely generated.
 
 ## Main results
 
-* `FGModuleCat.forget₂_preservesMonomorphisms`: the inclusion of finitely generated modules into
-  all modules preserves monomorphisms.
 * `FGModuleCat.injective_of_moduleInjective`: an injective module that is finitely generated is an
   injective object of `FGModuleCat R`.
+* `FGModuleCat.moduleInjective_of_injective`: over a left Noetherian ring, an injective object of
+  `FGModuleCat R` is an injective module.
+* `FGModuleCat.injective_obj_iff`: over a left Noetherian ring, a finitely generated module is
+  injective in `ModuleCat R` exactly when it is injective in `FGModuleCat R`.
 -/
 
 public section
 
-namespace TauCeti
+namespace FGModuleCat
 
 open CategoryTheory
 
@@ -33,34 +39,38 @@ universe u v
 
 variable {R : Type u} [Ring R]
 
-/-- The inclusion of finitely generated modules into all modules preserves monomorphisms: a
-monomorphism of finitely generated modules is injective, as one sees by testing it on cyclic
-submodules. -/
-instance _root_.FGModuleCat.forget₂_preservesMonomorphisms :
-    (forget₂ (FGModuleCat.{v} R) (ModuleCat.{v} R)).PreservesMonomorphisms := by
-  refine ⟨fun {A B} f _ ↦ (ModuleCat.mono_iff_injective _).mpr ?_⟩
-  rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
-  intro (a : A) ha
-  have ha_zero : f.hom.hom a = 0 := ha
-  let C := FGModuleCat.of R (R ∙ a)
-  let i : C ⟶ A := FGModuleCat.ofHom (R ∙ a).subtype
-  have hi_comp : i ≫ f = 0 := by
-    apply FGModuleCat.hom_ext
-    apply LinearMap.ext
-    rintro ⟨x, hx⟩
-    obtain ⟨r, rfl⟩ := Submodule.mem_span_singleton.mp hx
-    calc
-      (i ≫ f).hom.hom ⟨r • a, hx⟩ = f.hom.hom (r • a) := rfl
-      _ = r • f.hom.hom a := map_smul f.hom.hom r a
-      _ = 0 := by rw [ha_zero, smul_zero]
-      _ = (0 : C ⟶ B).hom.hom ⟨r • a, hx⟩ := rfl
-  have hi : i = 0 := (cancel_mono f).mp (by simpa only [Limits.zero_comp] using hi_comp)
-  exact congrArg (fun g : C ⟶ A ↦ g.hom.hom ⟨a, Submodule.mem_span_singleton_self a⟩) hi
-
 /-- A finitely generated injective module is an injective object of `FGModuleCat R`. -/
-theorem _root_.FGModuleCat.injective_of_moduleInjective (X : FGModuleCat.{v} R)
+theorem injective_of_moduleInjective (X : FGModuleCat.{v} R)
     [Module.Injective R X] : Injective X :=
-  (forget₂ (FGModuleCat.{v} R) (ModuleCat.{v} R)).injective_of_map_injective
+  (ModuleCat.isFG.{v} R).ι.injective_of_map_injective
     ((Module.injective_iff_injective_object R X).mp inferInstance)
 
-end TauCeti
+/-- **Baer's criterion in `FGModuleCat R`.** Over a left Noetherian ring, an injective object among
+the finitely generated modules is an injective `R`-module: the ideals of `R` are finitely
+generated, so `FGModuleCat R` contains the inclusions that Baer's criterion tests. The smallness
+hypothesis holds automatically when the modules live in a universe containing `R`. -/
+theorem moduleInjective_of_injective [IsNoetherianRing R] [Small.{v} R] (X : FGModuleCat.{v} R)
+    [Injective X] : Module.Injective R X := by
+  refine Module.Baer.injective fun I g ↦ ?_
+  let eI := Shrink.linearEquiv.{v} R I
+  let eR := Shrink.linearEquiv.{v} R R
+  have : Module.Finite R (Shrink.{v} I) := Module.Finite.equiv eI.symm
+  have : Module.Finite R (Shrink.{v} R) := Module.Finite.equiv eR.symm
+  -- The inclusion of the ideal, between finitely generated modules in the universe of `X`.
+  let i : of R (Shrink.{v} I) ⟶ of R (Shrink.{v} R) :=
+    ofHom (eR.symm.toLinearMap ∘ₗ I.subtype ∘ₗ eI.toLinearMap)
+  have : Mono i := ConcreteCategory.mono_of_injective i
+    (eR.symm.injective.comp (Subtype.val_injective.comp eI.injective))
+  have h := Injective.comp_factorThru (ofHom (g ∘ₗ eI.toLinearMap)) i
+  refine ⟨(Injective.factorThru (ofHom (g ∘ₗ eI.toLinearMap)) i).hom.hom ∘ₗ eR.symm.toLinearMap,
+    fun x hx ↦ ?_⟩
+  simpa [i, -Injective.comp_factorThru] using congrArg (fun φ ↦ φ.hom.hom (eI.symm ⟨x, hx⟩)) h
+
+/-- Over a left Noetherian ring, a finitely generated module is injective among all modules exactly
+when it is an injective object of `FGModuleCat R`. -/
+theorem injective_obj_iff [IsNoetherianRing R] [Small.{v} R] (X : FGModuleCat.{v} R) :
+    Injective X.obj ↔ Injective X :=
+  (Module.injective_iff_injective_object R X).symm.trans
+    ⟨fun _ ↦ injective_of_moduleInjective X, fun _ ↦ moduleInjective_of_injective X⟩
+
+end FGModuleCat

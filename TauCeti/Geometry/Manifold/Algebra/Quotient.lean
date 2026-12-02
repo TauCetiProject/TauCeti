@@ -5,16 +5,56 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.ZLattice.Basic
 public import TauCeti.Algebra.Module.Submodule.OrbitRelQuotient
+public import TauCeti.Algebra.Module.ZLattice.Basic
+public import TauCeti.Algebra.Module.ZLattice.Quotient
 public import TauCeti.Geometry.Manifold.Algebra.LieGroup
 public import TauCeti.Geometry.Manifold.Algebra.SMul
+public import TauCeti.Geometry.Manifold.Algebra.Subgroup
+public import TauCeti.Geometry.Manifold.Immersion.LocalDiffeomorph
 public import TauCeti.Geometry.Manifold.Instances.Quotient
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 public import TauCeti.Topology.Algebra.Group.DiscontinuousSubgroup
 public import TauCeti.Topology.Algebra.Module.Submodule
+public import TauCeti.Topology.Covering.Quotient
+import Mathlib.Analysis.LocallyConvex.HahnBanach
+import TauCeti.Algebra.Module.ZLattice.Ker
+import TauCeti.Geometry.Manifold.Immersion.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Topology.Algebra.Module.DiscretePreimage
 
 /-!
-# Quotients of normed spaces by discrete submodules are Lie groups
+# Smooth quotients by discrete subgroups and submodules
+
+## Discrete subgroups of Lie groups
+
+For a discrete subgroup `N` of a Lie group `G`, the coset space `G ⧸ N` is a manifold
+with the same model as `G`, and the projection is a local diffeomorphism
+(`Subgroup.isLocalDiffeomorph_quotientMk`). Neither normality nor local compactness is needed.
+If `N` is normal, the quotient is a Lie group, and smooth homomorphisms trivial on `N`
+descend smoothly (`Subgroup.contMDiff_quotientGroup_lift`). These results apply to discrete
+normal subgroups, including finite central kernels of representations.
+
+The covering input is Mathlib's `Subgroup.isQuotientCoveringMap`. The charts and local
+diffeomorphism use `IsLocalHomeomorph.isManifold_chartedSpaceOfRightInverse` and
+`IsLocalHomeomorph.isLocalDiffeomorph_chartedSpaceOfRightInverse`. The Lie group structure
+and smooth descent criterion use `IsLocalDiffeomorph.lieGroup` and
+`IsLocalDiffeomorph.contMDiff_comp_iff`, respectively.
+
+## Discrete subgroups of normed spaces
+
+For a discrete subgroup `N` of a normed space `E`, the projection `E → E ⧸ N` read in any chart of
+the quotient is locally a translation by an element of `N`
+(`AddSubgroup.exists_eventuallyEq_sub_of_mem_atlas`), so its differential is the identity of `E`
+(`AddSubgroup.hasMFDerivAt_quotientMk`). The same holds for the orbit projection by a discrete
+submodule below. Both follow from two general facts: a map `f : E → Q` whose fibres are the cosets
+of an additive subgroup is locally a translation in every partial homeomorphism `Q → E` whose
+inverse is `f` on its target (`TauCeti.exists_eventuallyEq_sub_of_symm_eq`), and a map that is
+locally a translation in charts has differential the identity
+(`TauCeti.hasMFDerivAt_of_eventuallyEq_sub`).
+
+## Discrete submodules of normed spaces
 
 Let `L` be a discrete submodule of a locally compact normed space `E` over a nontrivially normed
 field `𝕜`. The translation action of `L` on `E` is free and properly discontinuous
@@ -50,22 +90,91 @@ For discrete submodules `L` of `E` and `L'` of `E'`, the quotient of `E × E'` b
 identifies the complex torus of the product lattice, a full lattice by
 `Submodule.instIsZLatticeProd`, with the product of the two complex tori.
 
+Immersions descend in the same way: a map of quotients induced by a `C^n` immersion of the
+ambient spaces is a `C^n` immersion, because the orbit projections are local diffeomorphisms. For
+a subspace `V` of `E` with a closed complement, the inclusion of `V` is an immersion, so the map
+`V / (L ∩ V) → E / L` it induces is an immersion. When moreover `V / (L ∩ V)` is compact, for
+instance when `L ∩ V` is a full lattice in `V`, this map is a `C^n` embedding. For a complex
+linear map `f : E → E'` carrying a full lattice `L` into a discrete subgroup `L'`, this embeds the
+complex torus `ker f / (L ∩ ker f)` holomorphically into `E / L`, with image the identity
+component of the kernel `f⁻¹(L') / L` of the induced homomorphism of complex Lie groups
+(`Submodule.range_orbitRelQuotientMap_ker_subtype`).
+
+That identity component is an open subgroup of the kernel, so the kernel is a union of
+translates of the torus `ker f / (L ∩ ker f)`. Translating the charts of this torus makes the
+kernel a `C^n` Lie group modelled on `ker f`
+(`AddSubgroup.lieAddGroup_chartedSpaceOfIsOpenEmbedding`) whose inclusion into `E / L` is a `C^n`
+embedding. For complex `f` the kernel is thus a closed
+complex Lie subgroup of `E / L`, and the torus `ker f / (L ∩ ker f)` is biholomorphic onto its
+identity component.
+
 ## Main results
+
+### Discrete subgroups
+
+Each of the following results also has an additive counterpart in the `AddSubgroup` namespace.
+
+* `Subgroup.isLocalDiffeomorph_quotientMk`: the coset projection by a discrete subgroup is a
+  local diffeomorphism.
+* `Subgroup.instLieGroupDiscreteQuotient`: the quotient by a discrete normal subgroup is a
+  Lie group.
+* `Subgroup.contMDiff_quotient_iff`: smoothness on the coset space is equivalent to smoothness
+  after composition with the projection.
+* `Subgroup.mdifferentiable_quotient_iff`: likewise for differentiability.
+* `Subgroup.contMDiff_quotientGroup_lift`: a smooth homomorphism killing a discrete normal
+  subgroup descends smoothly to the quotient group.
+
+### Discrete subgroups of normed spaces
+
+* `TauCeti.exists_eventuallyEq_sub_of_symm_eq`, `TauCeti.hasMFDerivAt_of_eventuallyEq_sub`: a map
+  whose fibres are the cosets of an additive subgroup is locally a translation in charts inverse to
+  it, and then its differential is the identity.
+* `AddSubgroup.exists_eventuallyEq_sub_of_mem_atlas`: the projection `E → E ⧸ N` read in a
+  quotient chart is locally a translation by an element of `N`.
+* `AddSubgroup.hasMFDerivAt_quotientMk`, `AddSubgroup.mfderiv_quotientMk`: the differential of
+  the projection is the identity in quotient coordinates.
+
+### Discrete submodules
 
 * `Submodule.instLieAddGroupOrbitRelQuotient`: the quotient of a locally compact normed space by a
   discrete submodule is a `C^n` additive Lie group; for `𝕜 = ℂ` and `n = ω` it is a complex Lie
   group.
+* `Submodule.exists_eventuallyEq_sub_of_mem_atlas_orbitRelQuotient`: the orbit projection
+  read in a quotient chart is locally a translation by a submodule element.
+* `Submodule.hasMFDerivAt_orbitRelQuotient_mk`, `Submodule.mfderiv_orbitRelQuotient_mk`: the
+  differential of the orbit projection is the identity in quotient coordinates.
+* `Submodule.mfderiv_orbitRelQuotient_mk_eq`: the derivative of the orbit projection is the same
+  at every representative of a class.
 * `Submodule.contMDiff_orbitRelQuotient_of_comp_mk`: a map of quotients by discrete submodules
   induced by a `C^n` map of the ambient spaces is `C^n`.
 * `Submodule.contMDiff_orbitRelQuotientMap`: a `C^n` semilinear map carrying `L` into `L'` induces
   a `C^n` map of quotients.
+* `Submodule.isImmersion_orbitRelQuotient_of_comp_mk`: a map of quotients by discrete submodules
+  induced by a `C^n` immersion of the ambient spaces is a `C^n` immersion.
 * `Submodule.orbitRelQuotientDiffeomorph`: a semilinear equivalence carrying `L` onto `L'` which is
   `C^n` in both directions induces a `C^n` diffeomorphism of quotients, which is additive.
 * `Submodule.orbitRelQuotientProdDiffeomorph`: the quotient of `E × E'` by `L.prod L'` is `C^n`
   diffeomorphic to the product of the quotients by `L` and by `L'`, by an additive equivalence.
+* `Submodule.isImmersion_orbitRelQuotientMap_subtype`: for a subspace `V` with a closed
+  complement, the map `V / (L ∩ V) → E / L` induced by the inclusion is a `C^n` immersion.
+* `Submodule.isSmoothEmbedding_orbitRelQuotientMap_subtype`: if moreover `V / (L ∩ V)` is
+  compact, this map is a `C^n` embedding.
+* `Submodule.isSmoothEmbedding_orbitRelQuotientMap_ker_subtype`: for a real or complex linear map
+  `f` carrying a full lattice `L` into a discrete subgroup, the torus `ker f / (L ∩ ker f)` embeds
+  into `E / L`; for complex `f` the embedding is holomorphic.
+* `Submodule.instLieAddGroupKerOrbitRelQuotientMap`: the kernel `f⁻¹(L') / L` of the induced map
+  `E / L → E' / L'` is a `C^n` additive Lie group modelled on `ker f`; for complex `f` it is a
+  complex Lie group.
+* `Submodule.isSmoothEmbedding_subtypeVal_ker_orbitRelQuotientMap`: the inclusion of that kernel
+  into `E / L` is a `C^n` embedding.
+* `Submodule.isOpenEmbedding_orbitRelQuotientToKerOrbitRelQuotientMap`,
+  `Submodule.isLocalDiffeomorph_orbitRelQuotientToKerOrbitRelQuotientMap`: the torus
+  `ker f / (L ∩ ker f)` is an open subgroup of the kernel, included by a `C^n` local
+  diffeomorphism.
 
 ## References
 
+* John M. Lee, *Introduction to Smooth Manifolds*, second edition, Chapter 21.
 * Christina Birkenhake and Herbert Lange, *Complex Abelian Varieties*, second edition,
   Grundlehren der mathematischen Wissenschaften 302, Springer, 2004, Chapter 1, Sections 1.1
   and 1.2.
@@ -74,6 +183,199 @@ identifies the complex torus of the product lattice, a full lattice by
 public section
 
 open scoped Manifold ContDiff
+
+noncomputable section
+
+open Topology
+
+namespace Subgroup
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H} {n : ℕ∞ω}
+  {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [ChartedSpace H G]
+  (N : Subgroup G) [DiscreteTopology N]
+
+/-- The charts on the native coset space are pushed forward from the Lie group along the
+covering projection. -/
+@[to_additive /-- The charts on the native additive coset space are pushed forward from the
+additive Lie group along the covering projection. -/]
+instance instChartedSpaceDiscreteQuotient : ChartedSpace H (G ⧸ N) :=
+  N.isLocalHomeomorph_quotientMk.chartedSpace QuotientGroup.mk_surjective
+
+variable [LieGroup I n G]
+
+omit [IsTopologicalGroup G] [DiscreteTopology N] in
+/-- Right multiplication by a subgroup element is a smooth deck transformation. -/
+@[to_additive /-- Translation by a subgroup element is a smooth deck transformation. -/]
+private theorem quotientMk_smooth_deck (z w : G)
+    (h : (QuotientGroup.mk z : G ⧸ N) = QuotientGroup.mk w) :
+    ∃ φ : G → G, ContMDiffAt I I n φ z ∧ φ z = w ∧
+      QuotientGroup.mk (s := N) ∘ φ =ᶠ[nhds z] QuotientGroup.mk (s := N) := by
+  have hn : z⁻¹ * w ∈ N := QuotientGroup.eq.mp h
+  refine ⟨fun x ↦ x * (z⁻¹ * w), (contMDiff_id.mul contMDiff_const).contMDiffAt,
+    by simp, Filter.Eventually.of_forall fun x ↦ ?_⟩
+  exact QuotientGroup.eq.mpr (by simpa using N.inv_mem hn)
+
+/-- A discrete subgroup's native coset space is a manifold, with the same model as the group. -/
+@[to_additive /-- A discrete additive subgroup's native coset space is a manifold, with the same
+model as the additive group. -/]
+instance instIsManifoldDiscreteQuotient : IsManifold I n (G ⧸ N) :=
+  (isLocalHomeomorph_quotientMk N).isManifold_chartedSpaceOfRightInverse (I := I) (n := n)
+    QuotientGroup.mk_surjective.hasRightInverse.choose_spec (quotientMk_smooth_deck N)
+
+/-- The native coset projection is a local diffeomorphism for the pushed-forward charts. -/
+@[to_additive /-- The native additive coset projection is a local diffeomorphism for the
+pushed-forward charts. -/]
+theorem isLocalDiffeomorph_quotientMk :
+    IsLocalDiffeomorph I I n (QuotientGroup.mk (s := N)) :=
+  (isLocalHomeomorph_quotientMk N).isLocalDiffeomorph_chartedSpaceOfRightInverse (I := I) (n := n)
+    QuotientGroup.mk_surjective.hasRightInverse.choose_spec (quotientMk_smooth_deck N)
+
+/-- Quotients by discrete normal subgroups are Lie groups for their native group structure
+and the covering charts. -/
+@[to_additive /-- Quotients by discrete normal additive subgroups are additive Lie groups for
+their native additive group structure and the covering charts. -/]
+instance instLieGroupDiscreteQuotient [N.Normal] : LieGroup I n (G ⧸ N) :=
+  (isLocalDiffeomorph_quotientMk (I := I) (n := n) N).lieGroup
+    (QuotientGroup.mk' N) QuotientGroup.mk_surjective
+
+variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners 𝕜 E' H'}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M]
+
+/-- A map out of the native coset space is smooth if and only if it is smooth on the covering
+group, for any differentiability order `m ≤ n`, where `n` is the regularity of the group. -/
+@[to_additive /-- A map out of the native additive coset space is smooth if and only if it is
+smooth on the covering additive group, for any differentiability order `m ≤ n`, where `n` is the
+regularity of the additive group. -/]
+theorem contMDiff_quotient_iff {m : ℕ∞ω} (hm : m ≤ n) (f : G ⧸ N → M) :
+    ContMDiff I I' m f ↔ ContMDiff I I' m (f ∘ QuotientGroup.mk (s := N)) :=
+  ((isLocalDiffeomorph_quotientMk (I := I) (n := n) N).contMDiff_comp_iff
+    QuotientGroup.mk_surjective hm).symm
+
+/-- A map out of the native coset space is differentiable if and only if it is differentiable on
+the covering group, when the group is at least `C¹`. -/
+@[to_additive /-- A map out of the native additive coset space is differentiable if and only if it
+is differentiable on the covering additive group, when the additive group is at least `C¹`. -/]
+theorem mdifferentiable_quotient_iff (hn : n ≠ 0) (f : G ⧸ N → M) :
+    MDifferentiable I I' f ↔ MDifferentiable I I' (f ∘ QuotientGroup.mk (s := N)) := by
+  refine ⟨fun h z ↦ ((isLocalDiffeomorph_quotientMk (I := I) N z).mdifferentiableAt_comp_iff
+    hn).2 (h z), fun h x ↦ ?_⟩
+  obtain ⟨z, rfl⟩ := QuotientGroup.mk_surjective x
+  exact ((isLocalDiffeomorph_quotientMk (I := I) N z).mdifferentiableAt_comp_iff hn).1 (h z)
+
+/-- A smooth homomorphism killing a discrete normal subgroup descends smoothly to the native
+quotient group. The target need only be a charted monoid, such as an endomorphism monoid;
+its operations need not be smooth. -/
+@[to_additive /-- A smooth additive homomorphism killing a discrete normal additive subgroup
+descends smoothly to the native quotient additive group. The target need only be a charted
+additive monoid; its operations need not be smooth. -/]
+theorem contMDiff_quotientGroup_lift [N.Normal] [Monoid M] (f : G →* M) (hN : N ≤ f.ker)
+    {m : ℕ∞ω} (hm : m ≤ n) (hf : ContMDiff I I' m f) :
+    ContMDiff I I' m (QuotientGroup.lift N f hN) := by
+  apply (N.contMDiff_quotient_iff (I := I) hm _).mpr
+  simpa only [Function.comp_def, QuotientGroup.lift_mk] using hf
+
+end Subgroup
+
+/-! ### Projections that are locally translations in charts -/
+
+namespace TauCeti
+
+open Filter
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E : Type*} [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E] {Q : Type*} [TopologicalSpace Q]
+
+/-- Let `f : E → Q` identify two points of `E` exactly when their difference lies in an additive
+subgroup `N`. If a partial homeomorphism `c : Q → E` has inverse `f` on its target, then near each
+point `x` with `f x` in its source, `c ∘ f` is a translation by an element of `N`. -/
+theorem exists_eventuallyEq_sub_of_symm_eq {f : E → Q} {N : AddSubgroup E}
+    (hf : ∀ y y', f y = f y' ↔ y - y' ∈ N) {c : OpenPartialHomeomorph Q E}
+    (hc : ∀ y ∈ c.target, c.symm y = f y) {x : E} (hx : f x ∈ c.source) :
+    ∃ l ∈ N, c ∘ f =ᶠ[𝓝 x] fun y ↦ y - l := by
+  have hmem : c (f x) ∈ c.target := c.map_source hx
+  have hrep : f (c (f x)) = f x := by rw [← hc _ hmem, c.left_inv hx]
+  set l := x - c (f x)
+  have hl : l ∈ N := (hf _ _).1 hrep.symm
+  have htend : Tendsto (fun y : E ↦ y - l) (𝓝 x) (𝓝 (c (f x))) := by
+    have h : Tendsto (fun y : E ↦ y - l) (𝓝 x) (𝓝 (x - l)) :=
+      (continuous_id.sub continuous_const).tendsto x
+    simpa only [l, sub_sub_cancel] using h
+  refine ⟨l, hl, ?_⟩
+  filter_upwards [htend (c.open_target.mem_nhds hmem)] with y hy
+  have hy' : f (y - l) = f y := by
+    rw [hf, sub_sub_cancel_left]
+    exact neg_mem hl
+  rw [Function.comp_apply, ← hy', ← hc _ hy]
+  exact c.right_inv hy
+
+/-- **A map that is locally a translation in charts has differential the identity.** If a map
+`f : E → Q` to a manifold modelled on `E`, continuous at `x`, read in the chart at `f x` is near `x`
+a translation, then its differential at `x` is the identity of `E`. -/
+theorem hasMFDerivAt_of_eventuallyEq_sub [ChartedSpace E Q] {f : E → Q} {x : E}
+    (hf : ContinuousAt f x) {l : E} (hl : chartAt E (f x) ∘ f =ᶠ[𝓝 x] fun y ↦ y - l) :
+    HasMFDerivAt 𝓘(𝕜, E) 𝓘(𝕜, E) f x (ContinuousLinearMap.id 𝕜 E) := by
+  refine ⟨hf, ?_⟩
+  simp only [writtenInExtChartAt, extChartAt_model_space_eq_id, modelWithCornersSelf_coe,
+    Set.range_id, hasFDerivWithinAt_univ, extChartAt_coe, PartialEquiv.refl_symm,
+    PartialEquiv.refl_coe, Function.id_comp, Function.comp_id, id_eq]
+  exact ((hasFDerivAt_id x).sub_const l).congr_of_eventuallyEq hl
+
+end TauCeti
+
+/-! ### Quotients of a normed space by a discrete subgroup -/
+
+namespace AddSubgroup
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E : Type*} [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E] (N : AddSubgroup E) [DiscreteTopology N]
+
+/-- In a chart of the quotient of a normed space by a discrete subgroup `N`, the projection is
+locally a translation by an element of `N`. -/
+theorem exists_eventuallyEq_sub_of_mem_atlas {c : OpenPartialHomeomorph (E ⧸ N) E}
+    (hc : c ∈ atlas E (E ⧸ N)) {x : E} (hx : (x : E ⧸ N) ∈ c.source) :
+    ∃ l ∈ N, c ∘ QuotientAddGroup.mk =ᶠ[𝓝 x] fun y ↦ y - l := by
+  have hf := N.isLocalHomeomorph_quotientMk
+  rw [hf.atlas_chartedSpaceOfRightInverse
+    QuotientAddGroup.mk_surjective.hasRightInverse.choose_spec] at hc
+  obtain ⟨p, rfl⟩ := hc
+  -- the chart is a local inverse of the projection followed by the identity chart of `E`
+  simp only [chartAt_self_eq, OpenPartialHomeomorph.trans_refl] at hx ⊢
+  refine TauCeti.exists_eventuallyEq_sub_of_symm_eq (fun _ _ ↦ QuotientAddGroup.eq_iff_sub_mem)
+    (fun y _ ↦ ?_) hx
+  rw [hf.localInverseAt_symm]
+
+/-- **The differential of the projection onto a quotient of a normed space is the identity.** For
+a discrete subgroup `N` of a normed space `E`, read in the charts of `E ⧸ N`, the projection is
+locally a translation by an element of `N`, so its differential is the identity of `E`. -/
+theorem hasMFDerivAt_quotientMk (x : E) :
+    HasMFDerivAt 𝓘(𝕜, E) 𝓘(𝕜, E) (QuotientAddGroup.mk : E → E ⧸ N) x
+      (ContinuousLinearMap.id 𝕜 E) := by
+  obtain ⟨l, -, hc⟩ :=
+    N.exists_eventuallyEq_sub_of_mem_atlas (chart_mem_atlas E (x : E ⧸ N)) (mem_chart_source _ _)
+  exact TauCeti.hasMFDerivAt_of_eventuallyEq_sub continuous_quotient_mk'.continuousAt hc
+
+/-- The manifold derivative of the projection onto a quotient of a normed space by a discrete
+subgroup is the identity. -/
+@[simp]
+theorem mfderiv_quotientMk (x : E) :
+    mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E) (QuotientAddGroup.mk : E → E ⧸ N) x = ContinuousLinearMap.id 𝕜 E :=
+  (N.hasMFDerivAt_quotientMk x).mfderiv
+
+/-- The differential of the projection onto a quotient of a normed space by a discrete subgroup
+fixes every tangent vector, the tangent spaces of `E` and of `E ⧸ N` both being `E` by definition.
+In particular the projection relates the lift `z ↦ V (π z)` of a vector field `V` on `E ⧸ N` to
+`V`. -/
+theorem mfderiv_quotientMk_apply (x v : E) :
+    mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E) (QuotientAddGroup.mk : E → E ⧸ N) x v = v := by
+  rw [N.mfderiv_quotientMk]
+  rfl
+
+end AddSubgroup
+
+end
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E : Type*} [NormedAddCommGroup E]
   [NormedSpace 𝕜 E] [LocallyCompactSpace E] {R : Type*} [Ring R] [Module R E] (L : Submodule R E)
@@ -89,6 +391,60 @@ instance Submodule.instLieAddGroupOrbitRelQuotient :
     (AddMonoidHom.mk' (_root_.Quotient.mk (AddAction.orbitRel L E)) L.orbitRelQuotient_mk_add)
     TauCeti.isLocalDiffeomorph_addQuotientMk _root_.Quotient.mk_surjective
 
+section Differential
+
+open Filter Function Set Topology
+
+/-- In a chart of a quotient by a discrete submodule, the orbit projection is locally a
+translation by a submodule element. -/
+theorem Submodule.exists_eventuallyEq_sub_of_mem_atlas_orbitRelQuotient
+    {c : OpenPartialHomeomorph (AddAction.orbitRel.Quotient L E) E}
+    (hc : c ∈ atlas E (AddAction.orbitRel.Quotient L E)) {x : E}
+    (hx : _root_.Quotient.mk (AddAction.orbitRel L E) x ∈ c.source) :
+    ∃ l ∈ L, (c ∘ _root_.Quotient.mk (AddAction.orbitRel L E)) =ᶠ[𝓝 x] fun y ↦ y - l :=
+  TauCeti.exists_eventuallyEq_sub_of_symm_eq (N := L.toAddSubgroup)
+    (fun _ _ ↦ L.orbitRelQuotient_mk_eq_mk_iff)
+    (fun _ hy ↦ TauCeti.symm_eq_addQuotientMk_of_mem_atlas_addQuotient hc hy) hx
+
+/-- The differential of the orbit projection by a discrete submodule is the identity,
+with tangent spaces read in the quotient charts. -/
+theorem Submodule.hasMFDerivAt_orbitRelQuotient_mk (x : E) :
+    HasMFDerivAt 𝓘(𝕜, E) 𝓘(𝕜, E) (_root_.Quotient.mk (AddAction.orbitRel L E)) x
+      (ContinuousLinearMap.id 𝕜 E) := by
+  obtain ⟨l, -, hc⟩ := L.exists_eventuallyEq_sub_of_mem_atlas_orbitRelQuotient
+    (chart_mem_atlas E (_root_.Quotient.mk (AddAction.orbitRel L E) x)) (mem_chart_source _ _)
+  exact TauCeti.hasMFDerivAt_of_eventuallyEq_sub continuous_quotient_mk'.continuousAt hc
+
+/-- The manifold derivative of the orbit projection by a discrete submodule is the identity. -/
+@[simp]
+theorem Submodule.mfderiv_orbitRelQuotient_mk (x : E) :
+    mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E) (_root_.Quotient.mk (AddAction.orbitRel L E)) x =
+      ContinuousLinearMap.id 𝕜 E :=
+  (L.hasMFDerivAt_orbitRelQuotient_mk x).mfderiv
+
+end Differential
+
+variable {L} in
+/-- The derivative of the orbit projection `E → E ⧸ L` is the same at every representative of a
+class: translations by `L` have derivative the identity. -/
+theorem Submodule.mfderiv_orbitRelQuotient_mk_eq {z w : E}
+    (h : _root_.Quotient.mk (AddAction.orbitRel L E) z =
+      _root_.Quotient.mk (AddAction.orbitRel L E) w) (v : E) :
+    mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E) (_root_.Quotient.mk (AddAction.orbitRel L E)) z v =
+      mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E) (_root_.Quotient.mk (AddAction.orbitRel L E)) w v := by
+  obtain ⟨l, rfl⟩ := _root_.Quotient.exact h.symm
+  have hd := TauCeti.mfderiv_addQuotientMk_vadd_apply (I := 𝓘(𝕜, E)) (n := 1) one_ne_zero
+    ((TauCeti.isLocalDiffeomorph_addQuotientMk (I := 𝓘(𝕜, E)) (n := 1)
+      (l +ᵥ z)).mdifferentiableAt one_ne_zero) v
+  rw [← hd]
+  congr 1
+  have ht : (fun u : E ↦ l +ᵥ u) = fun u ↦ (l : E) + u :=
+    funext fun u ↦ by rw [Submodule.vadd_def, vadd_eq_add]
+  rw [ht, mfderiv_eq_fderiv, fderiv_const_add, fderiv_fun_id]
+  rw [ContinuousLinearMap.id_comp]
+  -- `fromTangentSpace z` is the identity of `E`, read as the tangent space at `z`.
+  exact NormedSpace.fromTangentSpace_symm_apply (𝕜 := 𝕜) ((l : E) + z) v
+
 variable {L} in
 /-- A map `g` of quotients by discrete submodules that is induced by a `C^n` map `f` of the ambient
 spaces, in the sense that `g` sends the class of `x` to the class of `f x`, is `C^n`. -/
@@ -103,6 +459,28 @@ theorem Submodule.contMDiff_orbitRelQuotient_of_comp_mk {F : Type*} [NormedAddCo
   rw [← (TauCeti.isLocalDiffeomorph_addQuotientMk (I := 𝓘(𝕜, E)) (n := n)).contMDiff_comp_iff
     _root_.Quotient.mk_surjective le_rfl, hg]
   exact TauCeti.isLocalDiffeomorph_addQuotientMk.contMDiff.comp hf
+
+variable {L} in
+/-- A map `g` of quotients by discrete submodules that is induced by a `C^n` immersion `f` of the
+ambient spaces, in the sense that `g` sends the class of `x` to the class of `f x`, is a `C^n`
+immersion: near the class of `x`, `g` is `f` read through the orbit projections, which are local
+diffeomorphisms. -/
+theorem Submodule.isImmersion_orbitRelQuotient_of_comp_mk {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] [LocallyCompactSpace F] {S : Type*} [Ring S] [Module S F]
+    {P : Submodule S F} [DiscreteTopology P]
+    {g : AddAction.orbitRel.Quotient L E → AddAction.orbitRel.Quotient P F} {f : E → F}
+    (hf : Manifold.IsImmersion 𝓘(𝕜, E) 𝓘(𝕜, F) n f)
+    (hg : g ∘ _root_.Quotient.mk (AddAction.orbitRel L E) =
+      _root_.Quotient.mk (AddAction.orbitRel P F) ∘ f) :
+    Manifold.IsImmersion 𝓘(𝕜, E) 𝓘(𝕜, F) n g := by
+  refine Manifold.IsImmersionOfComplement.isImmersion (F := hf.complement) fun y ↦ ?_
+  induction y using _root_.Quotient.inductionOn with | h x => ?_
+  have h := TauCeti.isImmersionAtOfComplement_isLocalDiffeomorphAt_comp
+    (TauCeti.isLocalDiffeomorph_addQuotientMk (G := P) (f x))
+    (hf.isImmersionOfComplement_complement x)
+  rw [← hg] at h
+  exact (TauCeti.isImmersionAtOfComplement_comp_isLocalDiffeomorphAt_iff
+    (TauCeti.isLocalDiffeomorph_addQuotientMk (G := L) x)).1 h
 
 section Map
 
@@ -230,3 +608,155 @@ theorem Submodule.coe_orbitRelQuotientProdDiffeomorph_symm :
   (rfl)
 
 end Prod
+
+section Subtorus
+
+/-- For a subspace `V` of `E` with a closed complement and a discrete subgroup `L` of `E`, the map
+`V / (L ∩ V) → E / L` induced by the inclusion of `V` is a `C^n` immersion. It need not be an
+embedding: a line of irrational slope in `ℝ²` meets `ℤ²` only in `0`, and its image in `ℝ² / ℤ²` is
+dense. -/
+theorem Submodule.isImmersion_orbitRelQuotientMap_subtype (L : Submodule ℤ E) [DiscreteTopology L]
+    (V : Submodule 𝕜 E) [LocallyCompactSpace V] (hV : V.ClosedComplemented) :
+    Manifold.IsImmersion 𝓘(𝕜, V) 𝓘(𝕜, E) n
+      ((ZLattice.comap 𝕜 L V.subtype).orbitRelQuotientMap L (V.subtype.restrictScalars ℤ)
+        le_rfl) := by
+  obtain ⟨p, hp⟩ := hV
+  have hι : V.subtypeL.HasLeftInverse := ⟨p, fun x ↦ hp x⟩
+  exact Submodule.isImmersion_orbitRelQuotient_of_comp_mk hι.isImmersion <|
+    funext <| (ZLattice.comap 𝕜 L V.subtype).orbitRelQuotientMap_mk L _ le_rfl
+
+/-- For a subspace `V` of `E` with a closed complement and a discrete subgroup `L` of `E` such that
+`V / (L ∩ V)` is compact, the map `V / (L ∩ V) → E / L` induced by the inclusion of `V` is a `C^n`
+embedding, with closed image. Compactness holds when `L ∩ V` is a full lattice in a
+finite-dimensional real space `V`; for complex `V` and `n = ω`, this is a holomorphic embedding of
+the complex torus `V / (L ∩ V)` into `E / L`. -/
+theorem Submodule.isSmoothEmbedding_orbitRelQuotientMap_subtype (L : Submodule ℤ E)
+    [DiscreteTopology L] (V : Submodule 𝕜 E) [LocallyCompactSpace V]
+    [CompactSpace (AddAction.orbitRel.Quotient (ZLattice.comap 𝕜 L V.subtype) V)]
+    (hV : V.ClosedComplemented) :
+    Manifold.IsSmoothEmbedding 𝓘(𝕜, V) 𝓘(𝕜, E) n
+      ((ZLattice.comap 𝕜 L V.subtype).orbitRelQuotientMap L (V.subtype.restrictScalars ℤ)
+        le_rfl) := by
+  refine ⟨L.isImmersion_orbitRelQuotientMap_subtype V hV, ?_⟩
+  -- A continuous injection of a compact space into a Hausdorff space is an embedding.
+  refine (Continuous.isClosedEmbedding ?_ ?_).isEmbedding
+  · exact Submodule.continuous_orbitRelQuotientMap _ _ _ continuous_subtypeVal
+  · exact (Submodule.orbitRelQuotientMap_injective_iff _ _ _ _).2 le_rfl
+
+/-- Let a linear map `f : E → E'` over `𝕜 = ℝ` or `ℂ` carry a full lattice `L` into a discrete
+subgroup `L'`. Then the map of quotients `ker f / (L ∩ ker f) → E / L` induced by the inclusion of
+`ker f` is a `C^n` embedding of the torus `ker f / (L ∩ ker f)`, whose full lattice is
+`ZLattice.isZLattice_comap_ker_subtype`. Its image is the identity component of the kernel
+`f⁻¹(L') / L` of the map `E / L → E' / L'` induced by `f`
+(`Submodule.range_orbitRelQuotientMap_ker_subtype`). For `𝕜 = ℂ` and `n = ω`, this is a
+holomorphic embedding of complex tori. -/
+theorem Submodule.isSmoothEmbedding_orbitRelQuotientMap_ker_subtype {𝕜 : Type*} [RCLike 𝕜]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E] [IsScalarTower ℝ 𝕜 E]
+    [FiniteDimensional ℝ E] {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+    (L : Submodule ℤ E) [DiscreteTopology L] [IsZLattice ℝ L] {L' : Submodule ℤ E'}
+    [DiscreteTopology L'] (f : E →ₗ[𝕜] E') (hf : L.map (f.restrictScalars ℤ) ≤ L') :
+    Manifold.IsSmoothEmbedding 𝓘(𝕜, LinearMap.ker f) 𝓘(𝕜, E) n
+      ((ZLattice.comap 𝕜 L (LinearMap.ker f).subtype).orbitRelQuotientMap L
+        ((LinearMap.ker f).subtype.restrictScalars ℤ) le_rfl) := by
+  -- `ZLattice.isZLattice_comap_ker_subtype` counts ranks over `ℝ`; give `E'` the real structure
+  -- obtained by restricting scalars.
+  let : NormedSpace ℝ E' := NormedSpace.restrictScalars ℝ 𝕜 E'
+  have : IsScalarTower ℝ 𝕜 E' := Real.isScalarTower
+  have := ZLattice.isZLattice_comap_ker_subtype L f hf
+  have : FiniteDimensional ℝ (LinearMap.ker f) :=
+    .of_injective ((LinearMap.ker f).subtype.restrictScalars ℝ) (LinearMap.ker f).injective_subtype
+  have : FiniteDimensional 𝕜 (LinearMap.ker f) := .of_restrictScalars_finite ℝ 𝕜 _
+  exact L.isSmoothEmbedding_orbitRelQuotientMap_subtype _ (.of_finiteDimensional _)
+
+end Subtorus
+
+section Kernel
+
+open Topology
+
+variable {𝕜 : Type*} [RCLike 𝕜] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [NormedSpace 𝕜 E] [IsScalarTower ℝ 𝕜 E] [FiniteDimensional ℝ E] {E' : Type*}
+  [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] (L : Submodule ℤ E) [DiscreteTopology L]
+  [IsZLattice ℝ L] {L' : Submodule ℤ E'} [DiscreteTopology L'] (f : E →ₗ[𝕜] E')
+  (h : L ≤ L'.comap (f.restrictScalars ℤ))
+
+/-- The torus `ker f / (L ∩ ker f)` is an open subgroup of the kernel `f⁻¹(L') / L` of the map
+`E / L → E' / L'` induced by `f`. -/
+theorem Submodule.isOpenEmbedding_orbitRelQuotientToKerOrbitRelQuotientMap :
+    IsOpenEmbedding (L.orbitRelQuotientToKerOrbitRelQuotientMap f h) := by
+  set j := (ZLattice.comap 𝕜 L (LinearMap.ker f).subtype).orbitRelQuotientMap L
+    ((LinearMap.ker f).subtype.restrictScalars ℤ) le_rfl
+  have hemb := (Submodule.isSmoothEmbedding_orbitRelQuotientMap_ker_subtype (n := 0) L f
+    (Submodule.map_le_iff_le_comap.2 h)).isEmbedding
+  have hcoe : Subtype.val ∘ L.orbitRelQuotientToKerOrbitRelQuotientMap f h = j :=
+    funext (L.coe_orbitRelQuotientToKerOrbitRelQuotientMap f h)
+  refine ⟨IsEmbedding.subtypeVal.of_comp_iff.1 (hcoe ▸ hemb), ?_⟩
+  have : FiniteDimensional 𝕜 E := .of_restrictScalars_finite ℝ 𝕜 E
+  obtain ⟨U, hU, hUK⟩ := Submodule.exists_isOpen_inter_orbitRelQuotient_mk_image_preimage L f
+    (LinearMap.continuous_of_finiteDimensional f) (Submodule.map_le_iff_le_comap.2 h)
+  have hK : ((L.orbitRelQuotientMap L' (f.restrictScalars ℤ) h).ker :
+      Set (AddAction.orbitRel.Quotient L E)) =
+        _root_.Quotient.mk (AddAction.orbitRel L E) '' (f ⁻¹' L') := by
+    simp [Submodule.ker_orbitRelQuotientMap]
+  have hj : Set.range j = _root_.Quotient.mk (AddAction.orbitRel L E) '' (LinearMap.ker f) :=
+    (Submodule.range_orbitRelQuotientMap _ _ _ _).trans <| congrArg _ <| by ext; simp
+  -- The range is the trace of `U` on the kernel.
+  convert hU.preimage continuous_subtypeVal using 1
+  ext ⟨z, hz⟩
+  have hzK : z ∈ _root_.Quotient.mk (AddAction.orbitRel L E) '' (f ⁻¹' L') := hK ▸ hz
+  have hzU : z ∈ U ↔ z ∈ Set.range j := by
+    rw [hj, ← hUK, Set.mem_inter_iff, and_iff_left hzK]
+  rw [Set.mem_preimage, hzU]
+  exact ⟨fun ⟨t, ht⟩ ↦ ⟨t, (congrFun hcoe t).symm.trans (congrArg Subtype.val ht)⟩,
+    fun ⟨t, ht⟩ ↦ ⟨t, Subtype.ext ((congrFun hcoe t).trans ht)⟩⟩
+
+/-- The kernel `f⁻¹(L') / L` of the homomorphism `E / L → E' / L'` induced by `f` is charted on
+`ker f`: near each of its points it is a translate of the torus `ker f / (L ∩ ker f)`, which is an
+open subgroup of the kernel. -/
+noncomputable instance Submodule.instChartedSpaceKerOrbitRelQuotientMap :
+    ChartedSpace (LinearMap.ker f) (L.orbitRelQuotientMap L' (f.restrictScalars ℤ) h).ker :=
+  AddSubgroup.chartedSpaceOfIsOpenEmbedding _ (L.orbitRelQuotientToKerOrbitRelQuotientMap f h)
+    (Submodule.isOpenEmbedding_orbitRelQuotientToKerOrbitRelQuotientMap L f h)
+
+/-- For the charts `Submodule.instChartedSpaceKerOrbitRelQuotientMap`, the inclusion of the torus
+`ker f / (L ∩ ker f)` into the kernel `f⁻¹(L') / L` is a `C^n` local diffeomorphism. Since it is
+also an open embedding (`Submodule.isOpenEmbedding_orbitRelQuotientToKerOrbitRelQuotientMap`), it
+identifies the torus with the identity component of the kernel; for `𝕜 = ℂ` and `n = ω` this
+identification is biholomorphic. -/
+theorem Submodule.isLocalDiffeomorph_orbitRelQuotientToKerOrbitRelQuotientMap :
+    IsLocalDiffeomorph 𝓘(𝕜, LinearMap.ker f) 𝓘(𝕜, LinearMap.ker f) n
+      (L.orbitRelQuotientToKerOrbitRelQuotientMap f h) :=
+  AddSubgroup.isLocalDiffeomorph_chartedSpaceOfIsOpenEmbedding _
+
+private theorem isImmersion_coe_orbitRelQuotientToKerOrbitRelQuotientMap :
+    Manifold.IsImmersion 𝓘(𝕜, LinearMap.ker f) 𝓘(𝕜, E) n fun t ↦
+      (L.orbitRelQuotientToKerOrbitRelQuotientMap f h t : AddAction.orbitRel.Quotient L E) := by
+  -- Followed by the inclusion of the kernel, the codomain restriction is the map of quotients
+  -- induced by the inclusion of `ker f`.
+  simpa only [Submodule.coe_orbitRelQuotientToKerOrbitRelQuotientMap] using
+    (Submodule.isSmoothEmbedding_orbitRelQuotientMap_ker_subtype L f
+      (Submodule.map_le_iff_le_comap.2 h)).isImmersion
+
+/-- **The kernel of an induced homomorphism of tori is a Lie group.** Let a linear map
+`f : E → E'` over `𝕜 = ℝ` or `ℂ` carry a full lattice `L` into a discrete subgroup `L'`. The kernel
+`f⁻¹(L') / L` of the map `E / L → E' / L'` induced by `f`, with the charts
+`Submodule.instChartedSpaceKerOrbitRelQuotientMap` modelled on `ker f`, is a `C^n` additive Lie
+group. For `𝕜 = ℂ` and `n = ω` it is a complex Lie group. -/
+instance Submodule.instLieAddGroupKerOrbitRelQuotientMap :
+    LieAddGroup 𝓘(𝕜, LinearMap.ker f) n (L.orbitRelQuotientMap L' (f.restrictScalars ℤ) h).ker :=
+  AddSubgroup.lieAddGroup_chartedSpaceOfIsOpenEmbedding _
+    (isImmersion_coe_orbitRelQuotientToKerOrbitRelQuotientMap L f h)
+
+/-- **The kernel of an induced homomorphism of tori is an embedded Lie subgroup.** Let a linear
+map `f : E → E'` over `𝕜 = ℝ` or `ℂ` carry a full lattice `L` into a discrete subgroup `L'`. The
+inclusion into `E / L` of the kernel `f⁻¹(L') / L` of the induced map `E / L → E' / L'` is a `C^n`
+embedding. For `𝕜 = ℂ` and `n = ω` this makes the kernel a closed complex Lie subgroup of the
+complex torus `E / L`; it is closed by `Submodule.isClosed_orbitRelQuotient_mk_image_preimage`. -/
+theorem Submodule.isSmoothEmbedding_subtypeVal_ker_orbitRelQuotientMap :
+    Manifold.IsSmoothEmbedding 𝓘(𝕜, LinearMap.ker f) 𝓘(𝕜, E) n
+      (Subtype.val : (L.orbitRelQuotientMap L' (f.restrictScalars ℤ) h).ker →
+        AddAction.orbitRel.Quotient L E) :=
+  AddSubgroup.isSmoothEmbedding_subtypeVal_chartedSpaceOfIsOpenEmbedding _
+    (isImmersion_coe_orbitRelQuotientToKerOrbitRelQuotientMap L f h)
+
+end Kernel

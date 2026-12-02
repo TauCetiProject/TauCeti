@@ -6,9 +6,11 @@ Authors: Codex
 module
 
 public import TauCeti.Probability.Distributions.WrappedCauchy.Density
+public import TauCeti.Probability.Moments.IntegrableExpMul
 public import TauCeti.Probability.Quantile
 public import TauCeti.Probability.Distributions.Dirac
 import TauCeti.MeasureTheory.Measure.AddCircle
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
 # The wrapped Cauchy law in the fixed angle chart
@@ -17,7 +19,8 @@ import TauCeti.MeasureTheory.Measure.AddCircle
 scale its real density is the Haar Poisson kernel divided by `2π`. Its cdf is the integral
 of that density from `-π`, with zero and one extensions outside the chart. Interior quantiles
 are the unique roots of this integral, vary continuously and strictly increasingly with the
-probability level, and tend to the chart endpoints.
+probability level, and tend to the chart endpoints. Since the chart is bounded, every exponential
+moment of its real coordinate exists.
 
 At scale zero the angle law is the Dirac mass at the chosen representative of the location.
 The location parameter remains a circle point, so the formulas are independent of its real
@@ -45,6 +48,7 @@ namespace TauCeti.Probability
 local instance wrappedCauchyAnglePeriodPos : Fact (0 < 2 * π) := ⟨two_pi_pos⟩
 
 variable {m : AddCircle (2 * π)} {γ : ℝ≥0} {x u : ℝ}
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 
 /-- The real angle of a wrapped Cauchy point, chosen in `[-π, π)`. Zero scale gives the Dirac mass
 at the chosen representative of the location. -/
@@ -76,7 +80,7 @@ theorem wrappedCauchyAngleMeasure_eq_withDensity (hγ : 0 < γ) :
     wrappedCauchyAngleMeasure m γ = (volume.restrict (Ico (-π) π)).withDensity
       (fun t : ℝ ↦ ENNReal.ofReal (wrappedCauchyPDFReal m γ t / (2 * π))) := by
   rw [wrappedCauchyAngleMeasure_def, wrappedCauchyMeasure_eq_withDensity m hγ,
-    AddCircle.map_coe_equivIco_withDensity_haarAddCircle (-π) (measurable_wrappedCauchyPDF m γ)]
+    AddCircle.map_coe_equivIco_withDensity_haarAddCircle (-π)]
   have hπ : -π + 2 * π = π := by ring
   rw [hπ]
   congr 1
@@ -84,17 +88,119 @@ theorem wrappedCauchyAngleMeasure_eq_withDensity (hγ : 0 < γ) :
   simp only [wrappedCauchyPDF_apply]
   rw [ENNReal.ofReal_div_of_pos two_pi_pos, div_eq_mul_inv, mul_comm]
 
+/-- The Lebesgue density of the wrapped Cauchy angle in the fixed chart. It vanishes outside
+`[-π, π)`; at zero scale it is the zero function because the law is a point mass. -/
+def wrappedCauchyAnglePDFReal (m : AddCircle (2 * π)) (γ : ℝ≥0) (t : ℝ) : ℝ :=
+  (Ico (-π) π).indicator (fun s ↦ wrappedCauchyPDFReal m γ s / (2 * π)) t
+
+/-- The `ℝ≥0∞`-valued Lebesgue density of the wrapped Cauchy angle in the fixed chart. -/
+def wrappedCauchyAnglePDF (m : AddCircle (2 * π)) (γ : ℝ≥0) (t : ℝ) : ℝ≥0∞ :=
+  ENNReal.ofReal (wrappedCauchyAnglePDFReal m γ t)
+
+/-- The extended-real angle density is obtained by applying `ENNReal.ofReal`. -/
+theorem wrappedCauchyAnglePDF_def (m : AddCircle (2 * π)) (γ : ℝ≥0) (t : ℝ) :
+    wrappedCauchyAnglePDF m γ t = ENNReal.ofReal (wrappedCauchyAnglePDFReal m γ t) := by
+  rw [wrappedCauchyAnglePDF]
+
+/-- The value of the real wrapped Cauchy angle density inside the fixed chart. -/
+@[simp]
+theorem wrappedCauchyAnglePDFReal_of_mem (ht : t ∈ Ico (-π) π) :
+    wrappedCauchyAnglePDFReal m γ t = wrappedCauchyPDFReal m γ t / (2 * π) := by
+  simp [wrappedCauchyAnglePDFReal, ht]
+
+/-- The real wrapped Cauchy angle density vanishes outside the fixed chart. -/
+@[simp]
+theorem wrappedCauchyAnglePDFReal_of_notMem (ht : t ∉ Ico (-π) π) :
+    wrappedCauchyAnglePDFReal m γ t = 0 := by
+  simp [wrappedCauchyAnglePDFReal, ht]
+
+/-- At zero scale the real wrapped Cauchy angle density is the zero function. -/
+@[simp]
+theorem wrappedCauchyAnglePDFReal_zero_scale (m : AddCircle (2 * π)) :
+    wrappedCauchyAnglePDFReal m 0 = 0 := by
+  funext t
+  simp [wrappedCauchyAnglePDFReal, wrappedCauchyPDFReal_zero_scale]
+
+/-- The real fixed-chart wrapped Cauchy density is nonnegative. -/
+theorem wrappedCauchyAnglePDFReal_nonneg (m : AddCircle (2 * π)) (γ : ℝ≥0) (t : ℝ) :
+    0 ≤ wrappedCauchyAnglePDFReal m γ t := by
+  by_cases ht : t ∈ Ico (-π) π
+  · rw [wrappedCauchyAnglePDFReal_of_mem ht]
+    exact div_nonneg (wrappedCauchyPDFReal_nonneg m γ t) two_pi_pos.le
+  · rw [wrappedCauchyAnglePDFReal_of_notMem ht]
+
+/-- Converting the fixed-chart wrapped Cauchy density to `ℝ≥0∞` and back recovers its real
+value. -/
+@[simp]
+theorem toReal_wrappedCauchyAnglePDF (m : AddCircle (2 * π)) (γ : ℝ≥0) (t : ℝ) :
+    (wrappedCauchyAnglePDF m γ t).toReal = wrappedCauchyAnglePDFReal m γ t :=
+  ENNReal.toReal_ofReal (wrappedCauchyAnglePDFReal_nonneg m γ t)
+
+/-- The fixed-chart wrapped Cauchy density is measurable. -/
+theorem measurable_wrappedCauchyAnglePDFReal (m : AddCircle (2 * π)) (γ : ℝ≥0) :
+    Measurable (wrappedCauchyAnglePDFReal m γ) :=
+  (((continuous_wrappedCauchyPDFReal m γ).comp (AddCircle.continuous_mk' _)).measurable.div_const _)
+    |>.indicator measurableSet_Ico
+
+/-- The `ℝ≥0∞`-valued fixed-chart wrapped Cauchy density is measurable. -/
+theorem measurable_wrappedCauchyAnglePDF (m : AddCircle (2 * π)) (γ : ℝ≥0) :
+    Measurable (wrappedCauchyAnglePDF m γ) :=
+  ENNReal.measurable_ofReal.comp (measurable_wrappedCauchyAnglePDFReal m γ)
+
+/-- At positive scale the wrapped Cauchy angle law has its named density with respect to
+Lebesgue measure. -/
+theorem wrappedCauchyAngleMeasure_eq_withDensity_volume (m : AddCircle (2 * π))
+    {γ : ℝ≥0} (hγ : 0 < γ) :
+    wrappedCauchyAngleMeasure m γ = volume.withDensity (wrappedCauchyAnglePDF m γ) := by
+  rw [wrappedCauchyAngleMeasure_eq_withDensity hγ, ← withDensity_indicator measurableSet_Ico]
+  congr 1
+  funext t
+  by_cases ht : t ∈ Ico (-π) π <;>
+    simp [wrappedCauchyAnglePDF_def, wrappedCauchyAnglePDFReal_of_mem,
+      wrappedCauchyAnglePDFReal_of_notMem, ht]
+
+/-- The Radon–Nikodym derivative of a positive-scale wrapped Cauchy angle law is its fixed-chart
+density. -/
+theorem rnDeriv_wrappedCauchyAngleMeasure (m : AddCircle (2 * π)) {γ : ℝ≥0} (hγ : 0 < γ) :
+    (wrappedCauchyAngleMeasure m γ).rnDeriv volume =ᵐ[volume] wrappedCauchyAnglePDF m γ := by
+  rw [wrappedCauchyAngleMeasure_eq_withDensity_volume m hγ]
+  exact Measure.rnDeriv_withDensity volume (measurable_wrappedCauchyAnglePDF m γ)
+
+/-- A real random variable with a positive-scale wrapped Cauchy angle law has a Lebesgue
+density. -/
+theorem hasPDF_of_hasLaw_wrappedCauchyAngleMeasure {X : Ω → ℝ}
+    (hX : HasLaw X (wrappedCauchyAngleMeasure m γ) P) (hγ : 0 < γ) : HasPDF X P := by
+  rw [wrappedCauchyAngleMeasure_eq_withDensity_volume m hγ] at hX
+  exact hasPDF_of_hasLaw_withDensity (measurable_wrappedCauchyAnglePDF m γ).aemeasurable hX
+
+/-- The density of a real random variable with a positive-scale wrapped Cauchy angle law is the
+named fixed-chart density. -/
+theorem pdf_eq_wrappedCauchyAnglePDF_of_hasLaw_wrappedCauchyAngleMeasure {X : Ω → ℝ}
+    (hX : HasLaw X (wrappedCauchyAngleMeasure m γ) P) (hγ : 0 < γ) :
+    pdf X P =ᵐ[volume] wrappedCauchyAnglePDF m γ := by
+  rw [wrappedCauchyAngleMeasure_eq_withDensity_volume m hγ] at hX
+  exact pdf_eq_of_hasLaw_withDensity (measurable_wrappedCauchyAnglePDF m γ).aemeasurable hX
+
 /-- Every chosen angle lies in the half-open chart, including at the seam. -/
 theorem ae_mem_Ico_wrappedCauchyAngleMeasure (m : AddCircle (2 * π)) (γ : ℝ≥0) :
     ∀ᵐ t ∂wrappedCauchyAngleMeasure m γ, t ∈ Ico (-π) π := by
   rw [wrappedCauchyAngleMeasure_def]
   have hm : Measurable (fun θ : AddCircle (2 * π) ↦
       (AddCircle.equivIco (2 * π) (-π) θ : ℝ)) :=
-    measurable_subtype_coe.comp (AddCircle.measurableEquivIco (2 * π) (-π)).measurable
+    measurable_subtypeVal.comp (AddCircle.measurableEquivIco (2 * π) (-π)).measurable
   apply (ae_map_iff hm.aemeasurable measurableSet_Ico).2
   exact ae_of_all _ fun θ ↦ by
     have hπ : -π + 2 * π = π := by ring
     simpa only [mem_Ico, hπ] using (AddCircle.equivIco (2 * π) (-π) θ).property
+
+/-- Every exponential moment of the fixed-chart wrapped Cauchy angle exists. -/
+@[simp]
+theorem integrableExpSet_id_wrappedCauchyAngleMeasure
+    (m : AddCircle (2 * π)) (γ : ℝ≥0) :
+    integrableExpSet id (wrappedCauchyAngleMeasure m γ) = univ := by
+  apply TauCeti.integrableExpSet_eq_univ_of_mem_Icc measurable_id.aemeasurable
+  exact (ae_mem_Ico_wrappedCauchyAngleMeasure m γ).mono
+    fun _ hx ↦ Set.Ico_subset_Icc_self hx
 
 /-- At positive scale the angle law has no atoms. -/
 theorem nullSingletonClass_wrappedCauchyAngleMeasure (hγ : 0 < γ) :
@@ -139,9 +245,9 @@ theorem cdf_wrappedCauchyAngleMeasure_eq_integral (hγ : 0 < γ) (hx : x ∈ Icc
     ((continuous_wrappedCauchyPDFReal m γ).comp (AddCircle.continuous_mk' _)).div_const _
   rw [cdf_eq_real, wrappedCauchyAngleMeasure_eq_withDensity hγ,
     Measure.restrict_congr_set Ico_ae_eq_Ioc,
-    measureReal_withDensity_ofReal
+    MeasureTheory.measureReal_withDensity_ofReal
       (ae_of_all _ fun t ↦ (div_pos (wrappedCauchyPDFReal_pos _ hγ _) two_pi_pos).le)
-      measurableSet_Iic ((hf.integrableOn_Icc.mono_set Ioc_subset_Icc_self).integrableOn),
+      nullMeasurableSet_Iic hf.aemeasurable,
     Measure.restrict_restrict measurableSet_Iic, Iic_inter_Ioc_of_le hx.2,
     ← intervalIntegral.integral_of_le hx.1, intervalIntegral.integral_div]
 
@@ -255,7 +361,7 @@ theorem tendsto_quantile_wrappedCauchyAngleMeasure_nhdsLT_one (hγ : 0 < γ) :
 theorem measurable_wrappedCauchyAngleMeasure :
     Measurable fun p : AddCircle (2 * π) × ℝ≥0 ↦ wrappedCauchyAngleMeasure p.1 p.2 := by
   simp only [wrappedCauchyAngleMeasure_def]
-  exact (Measure.measurable_map _ (measurable_subtype_coe.comp
+  exact (Measure.measurable_map _ (measurable_subtypeVal.comp
     (AddCircle.measurableEquivIco (2 * π) (-π)).measurable)).comp measurable_wrappedCauchyMeasure
 
 end TauCeti.Probability
@@ -273,7 +379,7 @@ theorem HasLaw.angle_wrappedCauchyMeasure {Ω : Type*} [MeasurableSpace Ω] {P :
     HasLaw (fun ω ↦ (AddCircle.equivIco (2 * π) (-π) (X ω) : ℝ))
       (wrappedCauchyAngleMeasure m γ) P := by
   rw [wrappedCauchyAngleMeasure_def]
-  exact (hasLaw_map (measurable_subtype_coe.comp
+  exact (hasLaw_map (measurable_subtypeVal.comp
     (AddCircle.measurableEquivIco (2 * π) (-π)).measurable).aemeasurable).comp hX
 
 end ProbabilityTheory

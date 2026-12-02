@@ -36,6 +36,8 @@ restricted to the primes of residue degree one.
 * `NumberField.Set.hasDirichletDensity_iff_of_symmDiff`: sets whose symmetric difference has
   density zero have the same densities; `NumberField.Set.hasDirichletDensity_iff_of_finite_symmDiff`
   is the case of a finite symmetric difference.
+* `NumberField.Set.HasDirichletDensity.inter_of_hasDirichletDensity_one`: intersecting with a set
+  of density one does not change the Dirichlet density.
 * `NumberField.Set.isLowerDirichletDensityBound_iff_of_symmDiff` and
   `NumberField.Set.isUpperDirichletDensityBound_iff_of_symmDiff`: the same for one-sided bounds,
   assuming only an upper density bound of zero on the symmetric difference, with the finite cases
@@ -79,14 +81,14 @@ theorem hasDirichletDensity_zero_of_eventually_le {C : ℝ}
 then `S` has Dirichlet density zero: for `s ≥ 1` every term `N(𝔭) ^ (-s)` is at most `N(𝔭)⁻¹`,
 so the partial sums stay bounded as `s → 1⁺`. -/
 theorem hasDirichletDensity_zero_of_summable
-    (h : Summable fun 𝔭 : S ↦ (Ideal.absNorm 𝔭.1.asIdeal : ℝ) ^ (-1 : ℝ)) :
+    (h : Summable fun 𝔭 : S ↦ (Ideal.absNorm 𝔭.val.asIdeal : ℝ) ^ (-1 : ℝ)) :
     S.HasDirichletDensity 0 := by
   refine hasDirichletDensity_zero_of_eventually_le (C := S.primeIdealZetaSum 1) ?_
   filter_upwards [self_mem_nhdsWithin] with s (hs : 1 < s)
-  have hle : ∀ 𝔭 : S, (Ideal.absNorm 𝔭.1.asIdeal : ℝ) ^ (-s) ≤
-      (Ideal.absNorm 𝔭.1.asIdeal : ℝ) ^ (-1 : ℝ) := fun 𝔭 ↦
+  have hle : ∀ 𝔭 : S, (Ideal.absNorm 𝔭.val.asIdeal : ℝ) ^ (-s) ≤
+      (Ideal.absNorm 𝔭.val.asIdeal : ℝ) ^ (-1 : ℝ) := fun 𝔭 ↦
     Real.rpow_le_rpow_of_exponent_le (one_le_absNorm_real_of_nonZeroDivisors
-      ⟨𝔭.1.asIdeal, mem_nonZeroDivisors_of_ne_zero 𝔭.1.ne_bot⟩) (by linarith)
+      ⟨𝔭.val.asIdeal, mem_nonZeroDivisors_of_ne_zero 𝔭.val.ne_bot⟩) (by linarith)
   rw [primeIdealZetaSum_def, primeIdealZetaSum_def]
   exact (h.of_nonneg_of_le (fun _ ↦ by positivity) hle).tsum_le_tsum hle h
 
@@ -123,13 +125,11 @@ theorem HasDirichletDensity.of_symmDiff (hT : T.HasDirichletDensity δ)
     -- `P_T ≤ P_S + P_{S ∆ T}`, since `T ∆ S = S ∆ T`.
     have := primeIdealZetaSum_le_add_symmDiff (S := T) (T := S)
       (summable_absNorm_rpow_subtype_of_one_lt S hs)
-      (summable_absNorm_rpow_subtype_of_one_lt _ hs)
     rw [symmDiff_comm] at this
     exact div_le_div_of_nonneg_right (by linarith) (Set.univ.primeIdealZetaSum_nonneg s)
   · filter_upwards [self_mem_nhdsWithin] with s (hs : 1 < s)
     exact div_le_div_of_nonneg_right (primeIdealZetaSum_le_add_symmDiff
-      (summable_absNorm_rpow_subtype_of_one_lt T hs)
-      (summable_absNorm_rpow_subtype_of_one_lt _ hs)) (Set.univ.primeIdealZetaSum_nonneg s)
+      (summable_absNorm_rpow_subtype_of_one_lt T hs)) (Set.univ.primeIdealZetaSum_nonneg s)
 
 /-- Two sets of primes whose symmetric difference has Dirichlet density zero have the same
 Dirichlet densities. -/
@@ -155,6 +155,15 @@ theorem HasDirichletDensity.of_finite_symmDiff (hT : T.HasDirichletDensity δ)
     (hST : (S ∆ T).Finite) : S.HasDirichletDensity δ :=
   hT.of_symmDiff (hasDirichletDensity_of_finite hST)
 
+/-- **Intersecting with a set of density one preserves Dirichlet density.** If `S` has Dirichlet
+density `δ` and `T` has Dirichlet density one, then `S ∩ T` has Dirichlet density `δ`: it differs
+from `S` by a subset of the complement of `T`, which has density zero. -/
+theorem HasDirichletDensity.inter_of_hasDirichletDensity_one (hS : S.HasDirichletDensity δ)
+    (hT : T.HasDirichletDensity 1) : (S ∩ T).HasDirichletDensity δ :=
+  hS.of_symmDiff <| (sub_self (1 : ℝ) ▸ hT.compl).zero_of_subset fun _ h ↦ by
+    simp only [Set.mem_symmDiff, Set.mem_inter_iff] at h
+    tauto
+
 /-- Two sets of primes differing in finitely many primes have the same Dirichlet densities. -/
 theorem hasDirichletDensity_iff_of_finite_symmDiff (hST : (S ∆ T).Finite) :
     S.HasDirichletDensity δ ↔ T.HasDirichletDensity δ :=
@@ -172,7 +181,6 @@ theorem IsLowerDirichletDensityBound.of_symmDiff (hT : IsLowerDirichletDensityBo
   -- `P_T ≤ P_S + P_{S ∆ T}`, since `T ∆ S = S ∆ T`.
   have hle := primeIdealZetaSum_le_add_symmDiff (S := T) (T := S)
     (summable_absNorm_rpow_subtype_of_one_lt S hs)
-    (summable_absNorm_rpow_subtype_of_one_lt _ hs)
   rw [symmDiff_comm] at hle
   have := div_le_div_of_nonneg_right hle
     ((Set.univ : Set (HeightOneSpectrum (𝓞 K))).primeIdealZetaSum_nonneg s)
@@ -189,8 +197,7 @@ theorem IsUpperDirichletDensityBound.of_symmDiff (hT : IsUpperDirichletDensityBo
     isUpperDirichletDensityBound_iff.1 h (ε / 2) (half_pos hε),
     self_mem_nhdsWithin] with s hT hST (hs : 1 < s)
   have := div_le_div_of_nonneg_right (primeIdealZetaSum_le_add_symmDiff (S := S)
-    (summable_absNorm_rpow_subtype_of_one_lt T hs)
-    (summable_absNorm_rpow_subtype_of_one_lt _ hs))
+    (summable_absNorm_rpow_subtype_of_one_lt T hs))
     ((Set.univ : Set (HeightOneSpectrum (𝓞 K))).primeIdealZetaSum_nonneg s)
   rw [add_div] at this
   linarith

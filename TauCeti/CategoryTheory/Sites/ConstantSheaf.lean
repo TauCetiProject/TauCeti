@@ -6,11 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Sites.ConstantSheaf
+public import Mathlib.CategoryTheory.Sites.PreservesSheafification
 public import Mathlib.CategoryTheory.Sites.Pullback
 public import TauCeti.CategoryTheory.Limits.Final
 
 /-!
-# Pullback of constant sheaves
+# Constant sheaves: restriction, vanishing, pullback and change of coefficients
+
+On any site, the constant sheaf with value `A` is the sheafification of the constant presheaf,
+whose restriction maps are identities; so restricting the image of `A` in the sections over `U`
+gives its image over `V`.
 
 Let `u : C ⥤ D` be a continuous functor from a site `(C, J)` to a site `(D, K)`, whose sheaf
 pushforward `u_* : Sheaf K A ⥤ Sheaf J A` has the left adjoint `u^* = u.sheafPullback A J K`.
@@ -21,11 +26,27 @@ presheaves `X ⟶ (X_K)(u -)` induced by sheafification.
 When `u` is final, which holds for instance when `u` is representably flat
 (`CategoryTheory.Functor.final_of_representablyFlat`), so in particular for a morphism of sites,
 this comparison is an isomorphism: maps out of either side into a sheaf `F` on `(D, K)` are cones
-with apex `X` over `F`, restricted along `u` in the first case.
+with apex `X` over `F`, restricted along `u` in the first case. Its inverse is described by the
+unit of the adjunction `u^* ⊣ u_*`, on sections over the objects `u(U)` and, through the
+adjunctions between constant sheaves and sections over terminal objects, on global sections.
+
+For a functor `G : A ⥤ B` preserving sheafification, the sheafified composite with `G` sends the
+constant sheaf with value `X` to the constant sheaf with value `G X`, on any site.
+
+Separately, since the constant sheaf functor is left adjoint to sections over a terminal object
+`T`, a constant sheaf whose sections over `T` vanish is zero
+(`CategoryTheory.Sheaf.isZero_of_isConstant_of_isZero_obj`).
 
 ## Main declarations
 
+* `CategoryTheory.toSheafify_app_const_comp_map`: restricting the image of `A` in the sections
+  of the constant sheaf over `U` to `V` gives its image over `V`; its elementwise form is
+  `CategoryTheory.toSheafify_app_const_map_apply`.
+* `CategoryTheory.Sheaf.isZero_of_isConstant_of_isZero_obj`: a constant sheaf with vanishing
+  sections over a terminal object is zero.
 * `CategoryTheory.Functor.sheafPullbackConstantSheafHom`: the comparison `u^* (X_J) ⟶ X_K`.
+* `CategoryTheory.Functor.homEquiv_sheafPullbackConstantSheafHom`: the comparison is adjoint to
+  the canonical map into the sheafification.
 * `CategoryTheory.Functor.sheafPullbackConstantSheafHom_naturality`: the comparison is natural
   in `X`.
 * `CategoryTheory.Functor.sheafPullbackConstantSheafIso`: the comparison as an isomorphism, for
@@ -33,11 +54,48 @@ with apex `X` over `F`, restricted along `u` in the first case.
 * `CategoryTheory.Functor.whiskerLeft_toSheafify_comp_sheafPullbackConstantSheafIso_inv`: the
   inverse comparison `X_K ⟶ u^* (X_J)`, read on sections over objects `u(U)`, is the unit of the
   adjunction `u^* ⊣ u_*` on the constant section `X ⟶ X_J(U)`.
+* `CategoryTheory.Functor.constantSheafAdj_homEquiv_sheafPullbackConstantSheafIso_inv_comp_map`:
+  under the adjunctions `constantSheafAdj` at a terminal object `T` and at `u(T)`, precomposition
+  with the inverse comparison is the unit of `u^* ⊣ u_*` on sections over `T`.
+* `CategoryTheory.Sheaf.constantSheafCompComposeAndSheafifyIso`: `Sheaf.composeAndSheafify J G`
+  sends the constant sheaf with value `X` to the constant sheaf with value `G X`.
 -/
 
 public section
 
 open CategoryTheory Limits
+
+namespace CategoryTheory
+
+section ConstantPresheafRestriction
+
+variable {C : Type*} [Category* C] (J : GrothendieckTopology C) {D : Type*} [Category* D]
+  [HasWeakSheafify J D]
+
+/-- On any site, restricting the image of `A` in the sections of the constant sheaf over `U`
+along `i : U ⟶ V` gives the image of `A` over `V`, since the constant presheaf has identity
+restrictions. -/
+@[reassoc (attr := simp)]
+theorem toSheafify_app_const_comp_map (A : D) {U V : Cᵒᵖ} (i : U ⟶ V) :
+    (toSheafify J ((Functor.const _).obj A)).app U ≫ ((constantSheaf J D).obj A).obj.map i =
+      (toSheafify J ((Functor.const _).obj A)).app V :=
+  -- `((constantSheaf J D).obj A).obj` is by definition the sheafification of the constant
+  -- presheaf, whose restriction maps are identities.
+  ((toSheafify J ((Functor.const _).obj A)).naturality i).symm.trans (by simp)
+
+/-- The elementwise form of `toSheafify_app_const_comp_map`: restricting the image of `a : A` in
+the sections of the constant sheaf over `U` along `i : U ⟶ V` gives the image of `a` over `V`. -/
+@[simp]
+theorem toSheafify_app_const_map_apply {FD : D → D → Type*} {CD : D → Type*}
+    [∀ X Y, FunLike (FD X Y) (CD X) (CD Y)] [ConcreteCategory D FD]
+    (A : D) {U V : Cᵒᵖ} (i : U ⟶ V) (a : ToType A) :
+    ((constantSheaf J D).obj A).obj.map i ((toSheafify J ((Functor.const _).obj A)).app U a) =
+      (toSheafify J ((Functor.const _).obj A)).app V a := by
+  rw [← ConcreteCategory.comp_apply, toSheafify_app_const_comp_map]
+
+end ConstantPresheafRestriction
+
+end CategoryTheory
 
 namespace CategoryTheory.Functor
 
@@ -81,6 +139,16 @@ lemma homEquiv_sheafPullbackConstantSheafHom_comp (X : A) {F : Sheaf K A}
   -- The remaining identity is on the sections of the pushforward of the sheafification, whose
   -- type `simp` does not match against `Category.id_comp` syntactically.
   exact congrArg _ (Category.id_comp _)
+
+/-- The comparison `u^* (X_J) ⟶ X_K` corresponds, for the composite of sheafification and
+`u^* ⊣ u_*`, to the canonical map `X ⟶ (X_K)(u -)` into the sheafification. -/
+lemma homEquiv_sheafPullbackConstantSheafHom (X : A) :
+    ((sheafificationAdjunction J A).comp (u.sheafAdjunctionContinuous A J K)).homEquiv _ _
+      (u.sheafPullbackConstantSheafHom A J K X) =
+      Functor.whiskerLeft u.op (toSheafify K ((Functor.const Dᵒᵖ).obj X)) := by
+  have h := homEquiv_sheafPullbackConstantSheafHom_comp u A J K X (𝟙 _)
+  rw [Category.comp_id, Adjunction.homEquiv_id, sheafificationAdjunction_unit_app] at h
+  exact h
 
 /-- The comparison `u^* (X_J) ⟶ X_K` is natural in `X`. -/
 @[reassoc (attr := simp)]
@@ -160,3 +228,132 @@ lemma whiskerLeft_toSheafify_comp_sheafPullbackConstantSheafIso_inv [u.Final] (X
 end
 
 end CategoryTheory.Functor
+
+namespace CategoryTheory
+universe v u vA uA
+variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C)
+  {A : Type uA} [Category.{vA} A] [HasWeakSheafify J A]
+
+/-- The constant-sheaf adjunction evaluates the sheafification hom at a terminal object. -/
+lemma constantSheafAdj_homEquiv_apply {T : C} (hT : IsTerminal T) (M : A) (F : Sheaf J A)
+    (f : (constantSheaf J A).obj M ⟶ F) :
+    (constantSheafAdj J A hT).homEquiv M F f =
+      ((sheafificationAdjunction J A).homEquiv ((Functor.const Cᵒᵖ).obj M) F f).app
+        (Opposite.op T) := by
+  rw [constantSheafAdj, Adjunction.comp_homEquiv]
+  -- The constant-presheaf adjunction has identity unit; evaluation extracts this component.
+  change 𝟙 M ≫ _ = _
+  exact Category.id_comp _
+
+/-- The unit of the constant-sheaf adjunction at `M` is the sheafification map of the constant
+presheaf with value `M`, at the terminal object `T`. -/
+lemma constantSheafAdj_unit_app {T : C} (hT : IsTerminal T) (M : A) :
+    (constantSheafAdj J A hT).unit.app M =
+      (toSheafify J ((Functor.const Cᵒᵖ).obj M)).app (Opposite.op T) := by
+  rw [← Adjunction.homEquiv_id, constantSheafAdj_homEquiv_apply]
+  exact congrArg (NatTrans.app · _) (((sheafificationAdjunction J A).homEquiv_id _).trans
+    (sheafificationAdjunction_unit_app J _))
+
+/-- The constant-sheaf adjunction is compatible with a map of terminal objects. -/
+lemma constantSheafAdj_homEquiv_comp_map {S T : C} (hS : IsTerminal S) (hT : IsTerminal T)
+    (i : S ⟶ T) (M : A) (F : Sheaf J A) (f : (constantSheaf J A).obj M ⟶ F) :
+    (constantSheafAdj J A hT).homEquiv M F f ≫ F.obj.map i.op =
+      (constantSheafAdj J A hS).homEquiv M F f := by
+  simp only [constantSheafAdj_homEquiv_apply]
+  exact (((sheafificationAdjunction J A).homEquiv
+    ((Functor.const Cᵒᵖ).obj M) F f).naturality i.op).symm.trans (Category.id_comp _)
+
+end CategoryTheory
+
+namespace CategoryTheory.Functor
+
+open Opposite
+
+variable {C : Type*} [Category* C] {D : Type*} [Category* D] (u : C ⥤ D)
+  {A : Type*} [Category* A] {J : GrothendieckTopology C} (K : GrothendieckTopology D)
+  [u.IsContinuous J K] [(u.sheafPushforwardContinuous A J K).IsRightAdjoint]
+  [HasWeakSheafify J A] [HasWeakSheafify K A] [u.Final]
+
+/-- Under the adjunctions between constant sheaves and sections over a terminal object `T` of `C`
+and over its image `u(T)`, assumed terminal in `D`, precomposing with the inverse comparison
+`X_K ⟶ u^* (X_J)` of `sheafPullbackConstantSheafIso` corresponds to composing with the unit
+`F ⟶ u_* u^* F` of `u^* ⊣ u_*` on sections over `T`. -/
+lemma constantSheafAdj_homEquiv_sheafPullbackConstantSheafIso_inv_comp_map {T : C}
+    (hT : IsTerminal T) (huT : IsTerminal (u.obj T)) {X : A} {F : Sheaf J A}
+    (a : (constantSheaf J A).obj X ⟶ F) :
+    (constantSheafAdj K A huT).homEquiv _ _
+        ((u.sheafPullbackConstantSheafIso A J K X).inv ≫ (u.sheafPullback A J K).map a) =
+      (constantSheafAdj J A hT).homEquiv _ _ a ≫
+        ((u.sheafAdjunctionContinuous A J K).unit.app F).hom.app (op T) := by
+  rw [constantSheafAdj_homEquiv_apply, constantSheafAdj_homEquiv_apply]
+  simp only [Adjunction.homEquiv_unit, sheafificationAdjunction_unit_app]
+  have hu := congr_app (congrArg (·.hom)
+    ((u.sheafAdjunctionContinuous A J K).unit.naturality a)) (op T)
+  have hs := congr_app (u.whiskerLeft_toSheafify_comp_sheafPullbackConstantSheafIso_inv A J K X)
+    (op T)
+  simp only [NatTrans.comp_app, ObjectProperty.FullSubcategory.comp_hom, Functor.id_map,
+    Functor.comp_map, Functor.sheafPushforwardContinuous_map_hom_app, whiskerLeft_app,
+    Functor.op_obj] at hu hs
+  simp only [NatTrans.comp_app, ObjectProperty.ι_map, sheafToPresheaf,
+    ObjectProperty.FullSubcategory.comp_hom, reassoc_of% hs]
+  rw [Category.assoc, hu]
+  exact Category.assoc _ _ _
+
+end CategoryTheory.Functor
+
+namespace CategoryTheory.Sheaf
+
+section
+
+variable {C : Type*} [Category* C] (J : GrothendieckTopology C) {A B : Type*} [Category* A]
+  [Category* B] (G : A ⥤ B) [HasWeakSheafify J A] [HasWeakSheafify J B]
+  [J.PreservesSheafification G]
+
+/-- The sheafified composite with a functor `G` that preserves sheafification sends the constant
+sheaf with value `X` to the constant sheaf with value `G X`. -/
+noncomputable def constantSheafCompComposeAndSheafifyIso :
+    constantSheaf J A ⋙ composeAndSheafify J G ≅ G ⋙ constantSheaf J B :=
+  Functor.isoWhiskerLeft (Functor.const Cᵒᵖ) (presheafToSheafCompComposeAndSheafifyIso J G) ≪≫
+    Functor.isoWhiskerRight (Functor.compConstIso Cᵒᵖ G).symm (presheafToSheaf J B)
+
+/-- The component of `constantSheafCompComposeAndSheafifyIso` at `X` is the comparison
+`presheafToSheafCompComposeAndSheafifyIso` at the constant presheaf with value `X`, followed by
+the identification of the composite of that presheaf with `G` with the constant presheaf with
+value `G X`. -/
+@[simp, reassoc]
+lemma constantSheafCompComposeAndSheafifyIso_hom_app (X : A) :
+    (constantSheafCompComposeAndSheafifyIso J G).hom.app X =
+      (presheafToSheafCompComposeAndSheafifyIso J G).hom.app ((Functor.const Cᵒᵖ).obj X) ≫
+        (presheafToSheaf J B).map ((Functor.compConstIso Cᵒᵖ G).inv.app X) :=
+  (rfl)
+
+/-- The inverse component of `constantSheafCompComposeAndSheafifyIso` at `X`; see
+`constantSheafCompComposeAndSheafifyIso_hom_app`. -/
+@[simp, reassoc]
+lemma constantSheafCompComposeAndSheafifyIso_inv_app (X : A) :
+    (constantSheafCompComposeAndSheafifyIso J G).inv.app X =
+      (presheafToSheaf J B).map ((Functor.compConstIso Cᵒᵖ G).hom.app X) ≫
+        (presheafToSheafCompComposeAndSheafifyIso J G).inv.app ((Functor.const Cᵒᵖ).obj X) :=
+  (rfl)
+
+end
+
+section
+
+variable {C : Type*} [Category* C] (J : GrothendieckTopology C) {D : Type*} [Category* D]
+  [Preadditive D] [HasWeakSheafify J D]
+
+/-- A constant sheaf whose sections over a terminal object `T` vanish is zero: by the adjunction
+`constantSheafAdj`, endomorphisms of the constant sheaf on `N` are maps from `N` to its sections
+over `T`. -/
+theorem isZero_of_isConstant_of_isZero_obj {T : C} (hT : IsTerminal T) (F : Sheaf J D)
+    [F.IsConstant J] (hF : IsZero (F.obj.obj (Opposite.op T))) : IsZero F := by
+  obtain ⟨N, ⟨e⟩⟩ := F.mem_essImage_of_isConstant
+  refine (IsZero.iff_id_eq_zero F).2 ?_
+  have h := ((constantSheafAdj J D hT).homEquiv N F).injective
+    (a₁ := e.hom ≫ 𝟙 F) (a₂ := e.hom ≫ 0) (hF.eq_of_tgt _ _)
+  simpa using congr(e.inv ≫ $h)
+
+end
+
+end CategoryTheory.Sheaf

@@ -13,6 +13,8 @@ public import TauCeti.Probability.Distributions.Gamma.PDF
 public import Mathlib.Probability.Distributions.Exponential
 
 import TauCeti.MeasureTheory.Integral.Pi
+import TauCeti.Probability.HasLaw
+import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!
 # The chi-squared distribution
@@ -61,6 +63,9 @@ formulas rather than a density.
   `0 ≤ k`;
 * `TauCeti.Probability.charFun_chiSquaredMeasure` — the characteristic function is
   `(1 - 2 * I * t) ^ (-k / 2)`, for every real `t`;
+* the corresponding results in `ProbabilityTheory.HasLaw` transfer the almost-sure carrier,
+  real-power moments, mean, variance, exponential transforms, cdf, and characteristic function to
+  random variables with a chi-squared law;
 * `TauCeti.Probability.integral_id_chiSquaredMeasure_zero`,
   `TauCeti.Probability.variance_id_chiSquaredMeasure_zero` and
   `TauCeti.Probability.charFun_chiSquaredMeasure_zero` — at the Dirac boundary `k = 0` the mean
@@ -89,10 +94,6 @@ statement.
 
 ## References
 
-* Roadmap: `TauCetiRoadmap/StandardDistributions/README.md`, Layer 3, the **Chi-squared** target,
-  together with the chi-squared case of items 1–4 of "What every distribution must provide", and
-  the completion check `chiSquaredMeasure 2 = expMeasure (1 / 2)`.
-* Formal declaration scaffold: `TauCetiRoadmap/StandardDistributions/Suggested.lean`, Layer 3.
 * N. L. Johnson, S. Kotz, N. Balakrishnan, *Continuous Univariate Distributions*, vol. 1, 2nd ed.,
   Wiley (1994), ch. 18.
 -/
@@ -405,7 +406,7 @@ theorem integrable_prod_rpow_pi_chiSquaredMeasure_iff {ι : Type*} [Fintype ι]
           chiSquaredMeasure (k i) Set.univ :=
         measure_congr ((ae_pos_chiSquaredMeasure (hk i)).mono fun x hx ↦ by
           simp only [Function.mem_support, Set.mem_univ]
-          exact propext (iff_true_intro (ENNReal.ofReal_ne_zero_iff.mpr (rpow_pos_of_pos hx q))))
+          exact (iff_true_intro (ENNReal.ofReal_ne_zero_iff.mpr (rpow_pos_of_pos hx q))))
       _ = 1 := measure_univ
       _ > 0 := zero_lt_one
   classical
@@ -521,11 +522,18 @@ theorem chiSquaredMeasure_conv_chiSquaredMeasure (hk : 0 ≤ k) (hl : 0 ≤ l) :
 /-- A finite sum of independent chi-squared variables has the chi-squared law whose degrees of
 freedom are the sum of the individual degrees of freedom. -/
 theorem iIndepFun.hasLaw_sum_chiSquared {ι : Type*} [Fintype ι]
-    {Y : ι → Ω → ℝ} {k : ι → ℝ} (hindep : iIndepFun Y P) (hk : ∀ i, 0 ≤ k i)
+    {Y : ι → Ω → ℝ} {k : ι → ℝ} (hindep : iIndepFun Y P)
     (hlaw : ∀ i, HasLaw (Y i) (chiSquaredMeasure (k i)) P) :
     HasLaw (fun ω ↦ ∑ i, Y i ω) (chiSquaredMeasure (∑ i, k i)) P := by
   classical
   let _ : IsProbabilityMeasure P := hindep.isProbabilityMeasure
+  have hk (i : ι) : 0 ≤ k i := by
+    by_contra h
+    have hp : P.map (Y i) univ = 1 := by
+      rw [Measure.map_apply_of_aemeasurable (hlaw i).aemeasurable MeasurableSet.univ]
+      simp
+    rw [(hlaw i).map_eq, chiSquaredMeasure_of_neg (not_le.1 h)] at hp
+    simp at hp
   have hsum (s : Finset ι) :
       HasLaw (∑ i ∈ s, Y i) (chiSquaredMeasure (∑ i ∈ s, k i)) P := by
     induction s using Finset.induction_on with
@@ -559,3 +567,143 @@ theorem chiSquaredMeasure_two : chiSquaredMeasure 2 = expMeasure (1 / 2) := by
 end Probability
 
 end TauCeti
+
+namespace ProbabilityTheory.HasLaw
+
+open MeasureTheory TauCeti.Probability
+
+variable {k q t : ℝ} {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
+
+/-- A random variable with a positive-degree chi-squared law is positive almost surely. -/
+theorem ae_pos_chiSquaredMeasure (hX : HasLaw X (chiSquaredMeasure k) P) (hk : 0 < k) :
+    ∀ᵐ ω ∂P, 0 < X ω :=
+  hX.ae (TauCeti.Probability.ae_pos_chiSquaredMeasure hk)
+
+/-- Every random variable with a chi-squared law is nonnegative almost surely, including at zero
+and invalid degrees of freedom. -/
+theorem ae_nonneg_chiSquaredMeasure (hX : HasLaw X (chiSquaredMeasure k) P) :
+    ∀ᵐ ω ∂P, 0 ≤ X ω :=
+  hX.ae (TauCeti.Probability.ae_nonneg_chiSquaredMeasure k)
+
+/-- For positive degrees of freedom, a real power of a chi-squared random variable is integrable
+exactly when its exponent is greater than minus half the number of degrees of freedom. -/
+theorem integrable_rpow_chiSquaredMeasure_iff
+    (hX : HasLaw X (chiSquaredMeasure k) P) (hk : 0 < k) (q : ℝ) :
+    Integrable (fun ω ↦ X ω ^ q) P ↔ -(k / 2) < q := by
+  simpa only [Function.comp_def] using
+    (hX.integrable_comp_iff (f := fun x : ℝ ↦ x ^ q) (by fun_prop)).trans
+      (TauCeti.Probability.integrable_rpow_chiSquaredMeasure_iff hk q)
+
+/-- The real-power moment of a positive-degree chi-squared random variable, on its exact
+integrability domain. -/
+theorem integral_rpow_chiSquaredMeasure
+    (hX : HasLaw X (chiSquaredMeasure k) P) (hk : 0 < k) (hq : -(k / 2) < q) :
+    ∫ ω, X ω ^ q ∂P =
+      2 ^ q * Real.Gamma (k / 2 + q) / Real.Gamma (k / 2) := by
+  rw [← Function.comp_def (f := fun x : ℝ ↦ x ^ q), hX.integral_comp (by fun_prop),
+    TauCeti.Probability.integral_rpow_chiSquaredMeasure hk hq]
+
+/-- The expectation of a chi-squared random variable with nonnegative degrees of freedom is its
+number of degrees of freedom. -/
+theorem integral_chiSquaredMeasure
+    (hX : HasLaw X (chiSquaredMeasure k) P) (hk : 0 ≤ k) :
+    ∫ ω, X ω ∂P = k := by
+  rw [hX.integral_eq, TauCeti.Probability.integral_id_chiSquaredMeasure hk]
+
+/-- The variance of a chi-squared random variable with nonnegative degrees of freedom is twice its
+number of degrees of freedom. -/
+theorem variance_chiSquaredMeasure
+    (hX : HasLaw X (chiSquaredMeasure k) P) (hk : 0 ≤ k) :
+    variance X P = 2 * k := by
+  rw [hX.variance_eq, TauCeti.Probability.variance_id_chiSquaredMeasure hk]
+
+/-- The cdf of a positive-degree chi-squared random variable is the regularized lower incomplete
+gamma function `P (k / 2, x / 2)`. -/
+theorem measureReal_le_chiSquaredMeasure
+    (hX : HasLaw X (chiSquaredMeasure k) P) (hk : 0 < k) (x : ℝ) :
+    P.real {ω | X ω ≤ x} = TauCeti.regularizedGamma (k / 2) (x / 2) := by
+  have : IsProbabilityMeasure (chiSquaredMeasure k) :=
+    TauCeti.Probability.isProbabilityMeasure_chiSquaredMeasure hk.le
+  rw [hX.measureReal_eq (p := fun y : ℝ ↦ y ≤ x) measurableSet_Iic, Set.Iic_def,
+    ← cdf_eq_real, TauCeti.Probability.cdf_chiSquaredMeasure_eq hk]
+
+/-- At zero degrees of freedom, the cdf of a chi-squared random variable is the unit step at the
+origin. -/
+theorem measureReal_le_chiSquaredMeasure_zero
+    (hX : HasLaw X (chiSquaredMeasure 0) P) (x : ℝ) :
+    P.real {ω | X ω ≤ x} = if 0 ≤ x then 1 else 0 := by
+  have : IsProbabilityMeasure (chiSquaredMeasure 0) :=
+    TauCeti.Probability.isProbabilityMeasure_chiSquaredMeasure le_rfl
+  rw [hX.measureReal_eq (p := fun y : ℝ ↦ y ≤ x) measurableSet_Iic, Set.Iic_def,
+    ← cdf_eq_real, TauCeti.Probability.cdf_chiSquaredMeasure_zero]
+
+/-- A positive-degree chi-squared random variable has an exponential moment exactly at rates below
+`1 / 2`. -/
+theorem integrable_exp_mul_chiSquaredMeasure_iff
+    (hX : HasLaw X (chiSquaredMeasure k) P) (hk : 0 < k) (t : ℝ) :
+    Integrable (fun ω ↦ Real.exp (t * X ω)) P ↔ t < 1 / 2 := by
+  have hmem := Set.ext_iff.mp
+    (TauCeti.Probability.integrableExpSet_id_chiSquaredMeasure hk) t
+  have hmeasure : Integrable (fun x : ℝ ↦ Real.exp (t * x)) (chiSquaredMeasure k) ↔
+      t < 1 / 2 := by
+    simpa only [integrableExpSet, Set.mem_ofPred_eq, id_eq, Set.mem_Iio] using hmem
+  simpa only [Function.comp_def] using
+    (hX.integrable_comp_iff (f := fun x : ℝ ↦ Real.exp (t * x)) (by fun_prop)).trans hmeasure
+
+/-- The exact exponential-integrability domain of a positive-degree chi-squared random variable is
+`(-∞, 1 / 2)`. -/
+theorem integrableExpSet_chiSquaredMeasure
+    (hX : HasLaw X (chiSquaredMeasure k) P) (hk : 0 < k) :
+    integrableExpSet X P = Set.Iio (1 / 2) :=
+  hX.integrableExpSet_eq.trans
+    (TauCeti.Probability.integrableExpSet_id_chiSquaredMeasure hk)
+
+/-- The moment-generating function of a chi-squared random variable with nonnegative degrees of
+freedom, at a rate below `1 / 2`. -/
+theorem mgf_chiSquaredMeasure
+    (hX : HasLaw X (chiSquaredMeasure k) P) (hk : 0 ≤ k) (ht : t < 2⁻¹) :
+    mgf X P t = (1 - 2 * t) ^ (-(k / 2)) := by
+  rw [← mgf_id_map hX.aemeasurable, hX.map_eq,
+    TauCeti.Probability.mgf_id_chiSquaredMeasure hk ht]
+
+/-- The cumulant-generating function of a chi-squared random variable with nonnegative degrees of
+freedom, at a rate below `1 / 2`. -/
+theorem cgf_chiSquaredMeasure
+    (hX : HasLaw X (chiSquaredMeasure k) P) (hk : 0 ≤ k) (ht : t < 2⁻¹) :
+    cgf X P t = -(k / 2) * Real.log (1 - 2 * t) := by
+  calc
+    cgf X P t = cgf id (chiSquaredMeasure k) t := by
+      simp only [cgf]
+      rw [← mgf_id_map hX.aemeasurable, hX.map_eq]
+    _ = -(k / 2) * Real.log (1 - 2 * t) :=
+      TauCeti.Probability.cgf_id_chiSquaredMeasure hk ht
+
+/-- The characteristic function of a chi-squared random variable with nonnegative degrees of
+freedom. -/
+theorem charFun_map_chiSquaredMeasure
+    (hX : HasLaw X (chiSquaredMeasure k) P) (hk : 0 ≤ k) (t : ℝ) :
+    charFun (P.map X) t = (1 - 2 * Complex.I * t) ^ (-(k : ℂ) / 2) := by
+  rw [hX.map_eq, TauCeti.Probability.charFun_chiSquaredMeasure hk]
+
+/-- At zero degrees of freedom, every exponential moment of a chi-squared random variable
+exists. -/
+theorem integrableExpSet_chiSquaredMeasure_zero
+    (hX : HasLaw X (chiSquaredMeasure 0) P) :
+    integrableExpSet X P = Set.univ :=
+  hX.integrableExpSet_eq.trans
+    TauCeti.Probability.integrableExpSet_id_chiSquaredMeasure_zero
+
+/-- At zero degrees of freedom, the moment-generating function of a chi-squared random variable is
+identically one. -/
+theorem mgf_chiSquaredMeasure_zero
+    (hX : HasLaw X (chiSquaredMeasure 0) P) (t : ℝ) : mgf X P t = 1 := by
+  rw [← mgf_id_map hX.aemeasurable, hX.map_eq,
+    TauCeti.Probability.mgf_id_chiSquaredMeasure_zero]
+
+/-- At zero degrees of freedom, the cumulant-generating function of a chi-squared random variable
+is identically zero. -/
+theorem cgf_chiSquaredMeasure_zero
+    (hX : HasLaw X (chiSquaredMeasure 0) P) (t : ℝ) : cgf X P t = 0 := by
+  simp only [cgf, hX.mgf_chiSquaredMeasure_zero t, Real.log_one]
+
+end ProbabilityTheory.HasLaw

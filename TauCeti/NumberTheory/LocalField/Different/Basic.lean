@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LocalField.Unramified.Basic
 public import TauCeti.RingTheory.DedekindDomain.Different
+import TauCeti.FieldTheory.Separable.FractionRing.Basic
 
 /-!
 # The different exponent of an extension of local fields
@@ -72,16 +73,8 @@ attribute [local instance] FractionRing.liftAlgebra FractionRing.isScalarTower_l
 /-- Separability of `L / K` transported to the canonical fraction fields of `𝒪[K]` and `𝒪[L]`,
 which is the form of the hypothesis taken by Mathlib's theory of the different ideal. -/
 instance isSeparable_fractionRing_integerRing [Algebra.IsSeparable K L] :
-    Algebra.IsSeparable (FractionRing 𝒪[K]) (FractionRing 𝒪[L]) := by
-  have := isLocalization_integerRing K L
-  refine Algebra.IsSeparable.of_equiv_equiv (FractionRing.algEquiv 𝒪[K] K).symm.toRingEquiv
-    (FractionRing.algEquiv 𝒪[L] L).symm.toRingEquiv ?_
-  apply IsLocalization.ringHom_ext (nonZeroDivisors 𝒪[K])
-  ext a
-  simp only [RingHom.coe_comp, Function.comp_apply, RingHom.coe_coe, AlgEquiv.coe_toRingEquiv,
-    AlgEquiv.commutes, ← IsScalarTower.algebraMap_apply]
-  rw [IsScalarTower.algebraMap_apply 𝒪[K] 𝒪[L] L, AlgEquiv.commutes,
-    ← IsScalarTower.algebraMap_apply]
+    Algebra.IsSeparable (FractionRing 𝒪[K]) (FractionRing 𝒪[L]) :=
+  isSeparable_fractionRing_of_isFractionRing 𝒪[K] 𝒪[L] K L
 
 end FractionRing
 
@@ -104,7 +97,7 @@ ideal of `𝒪[L]` divides the different ideal exactly when `n ≤ d(L/K)`. -/
 @[simp]
 theorem pow_dvd_differentIdeal_iff_le_differentExponent {n : ℕ} :
     𝓂[L] ^ n ∣ differentIdeal 𝒪[K] 𝒪[L] ↔ n ≤ differentExponent K L :=
-  pow_dvd_differentIdeal_iff_le_multiplicity 𝒪[K] (IsDiscreteValuationRing.not_a_field 𝒪[L])
+  pow_dvd_differentIdeal_iff_le_multiplicity 𝒪[K] Ideal.IsPrime.ne_top'
 
 /-- The different ideal of a separable extension of nonarchimedean local fields is the
 `d(L/K)`-th power of the maximal ideal of `𝒪[L]`. -/
@@ -121,8 +114,7 @@ theorem differentIdeal_eq_maximalIdeal_pow :
 theorem ramificationIndex_sub_one_le_differentExponent :
     ramificationIndex K L - 1 ≤ differentExponent K L := by
   rw [ramificationIndex_eq_ramificationIdx]
-  exact ramificationIdx_sub_one_le_multiplicity_differentIdeal 𝒪[K]
-    (IsDiscreteValuationRing.not_a_field 𝒪[K]) 𝓂[L]
+  exact ramificationIdx_sub_one_le_multiplicity_differentIdeal 𝒪[K] 𝓂[L]
 
 attribute [local instance] Ideal.Quotient.field in
 /-- **The different exponent reaches the ramification index exactly in the wild case**:
@@ -131,8 +123,7 @@ attribute [local instance] Ideal.Quotient.field in
 theorem ramificationIndex_le_differentExponent_iff :
     ramificationIndex K L ≤ differentExponent K L ↔ IsWildlyRamified K L := by
   rw [isWildlyRamified_iff, ramificationIndex_eq_ramificationIdx, differentExponent_def,
-    ramificationIdx_le_multiplicity_differentIdeal_iff 𝒪[K]
-      (IsDiscreteValuationRing.not_a_field 𝒪[K])]
+    ramificationIdx_le_multiplicity_differentIdeal_iff 𝒪[K] (p := 𝓂[K]) 𝓂[L]]
   -- `𝓀[K]` is by definition the quotient `𝒪[K] ⧸ 𝓂[K]` of the Dedekind-domain statement, so that
   -- quotient is finite and has the characteristic of `𝓀[K]`. Finite residue fields are perfect,
   -- so the residue extension is separable.
@@ -148,8 +139,7 @@ tamely ramified. -/
 theorem differentExponent_eq_ramificationIndex_sub_one_iff :
     differentExponent K L = ramificationIndex K L - 1 ↔ IsTamelyRamified K L := by
   rw [isTamelyRamified_iff, ramificationIndex_eq_ramificationIdx, differentExponent_def,
-    multiplicity_differentIdeal_eq_ramificationIdx_sub_one_iff 𝒪[K]
-      (IsDiscreteValuationRing.not_a_field 𝒪[K])]
+    multiplicity_differentIdeal_eq_ramificationIdx_sub_one_iff 𝒪[K] (p := 𝓂[K]) 𝓂[L]]
   -- As in the wild case, the finite residue extension is separable.
   have : Finite (𝒪[K] ⧸ 𝓂[K]) := inferInstanceAs (Finite 𝓀[K])
   have : Algebra.IsSeparable (𝒪[K] ⧸ 𝓂[K]) (𝒪[L] ⧸ 𝓂[L]) := inferInstance

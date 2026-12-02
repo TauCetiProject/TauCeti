@@ -84,12 +84,6 @@ come from.
   endomorphism monoid API adapted here.
 * Schémas en groupes (SGA 3), Exposé XXI, 6.8.
 * R. Steinberg, *Endomorphisms of linear algebraic groups*, Memoirs AMS 80 (1968), §11.
-
-The odd powers of the special isogeny are what milestone L2 of
-`TauCetiRoadmap/CFSGStatement/README.md` asks for, "`steinberg(m) = τ_X ^ (2m + 1)`,
-`steinberg(m) ^ 2 = Frob_(p ^ (2m + 1))`", once the special isogeny itself has been lifted from
-root data to the pinned group schemes of Layer 9 of
-`TauCetiRoadmap/ReductiveGroups/README.md`.
 -/
 
 public section
@@ -110,8 +104,8 @@ instance : Monoid (RootPairingIsogeny P P) where
   one := id P
   mul f g := comp f g
   mul_assoc := comp_assoc
-  one_mul := comp_id
-  mul_one := id_comp
+  one_mul := id_comp
+  mul_one := comp_id
 
 theorem mul_def (f g : RootPairingIsogeny P P) : f * g = comp f g := (rfl)
 
@@ -156,6 +150,13 @@ def ofEquivHom (P : RootPairing ι R M N) : RootPairing.Aut P →* RootPairingIs
 @[simp] theorem ofEquiv_pow (f : RootPairing.Aut P) (n : ℕ) :
     ofEquiv (f ^ n) = ofEquiv f ^ n :=
   map_pow (ofEquivHom P) f n
+
+/-- Composing a reflection automorphism with itself as an endo-isogeny gives `1`. -/
+@[simp] theorem ofEquiv_reflection_mul_self (P : RootPairing ι R M N) (i : ι) :
+    ofEquiv (RootPairing.Equiv.reflection P i) *
+      ofEquiv (RootPairing.Equiv.reflection P i) = 1 := by
+  rw [← ofEquivHom_apply, ← map_mul,
+    mul_eq_one_iff_eq_inv.mpr (RootPairing.Equiv.reflection_inv P i).symm, map_one]
 
 /-! ## The multiplicative components -/
 
@@ -257,6 +258,17 @@ shadow of the `q`-power Frobenius, this is the root-datum form of the fact that 
 commutes with every endomorphism of the datum. -/
 theorem commute_smulId (f : RootPairingIsogeny P P) (c : ℕ+) : Commute (smulId P c) f :=
   (commute_iff_eq _ _).2 <| by rw [mul_def, mul_def, comp_smulId]
+
+/-- If an endo-isogeny `f` squares to `1`, then `f * smulId P c` squares to `smulId P (c ^ 2)`. -/
+theorem mul_smulId_mul_self {f : RootPairingIsogeny P P} (hf : f * f = 1) (c : ℕ+) :
+    (f * smulId P c) * (f * smulId P c) = smulId P (c ^ 2) := by
+  rw [← pow_two, (commute_smulId P f c).symm.mul_pow 2, pow_two f, hf, one_mul, smulId_pow]
+
+/-- Composing a reflection-times-scaling endo-isogeny with itself gives `smulId P (c ^ 2)`. -/
+@[simp] theorem ofEquiv_reflection_mul_smulId_mul_self (i : ι) (c : ℕ+) :
+    (ofEquiv (RootPairing.Equiv.reflection P i) * smulId P c) *
+      (ofEquiv (RootPairing.Equiv.reflection P i) * smulId P c) = smulId P (c ^ 2) :=
+  mul_smulId_mul_self P (ofEquiv_reflection_mul_self P i) c
 
 variable {f : RootPairingIsogeny P P} {c : ℕ+}
 

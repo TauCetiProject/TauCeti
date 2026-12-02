@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 public import TauCeti.LinearAlgebra.FiniteBilinearModule.Metabolic
 public import TauCeti.LinearAlgebra.FiniteBilinearModule.Pi
-public import TauCeti.LinearAlgebra.FiniteBilinearModule.ZModStandard
+public import TauCeti.LinearAlgebra.FiniteBilinearModule.ZMod.Standard
 import Mathlib.NumberTheory.SumFourSquares
 import TauCeti.LinearAlgebra.QuadraticForm.FourSquares
 
@@ -244,7 +244,7 @@ theorem IsNondegenerate.gaussSum_mul_conj (hA : A.IsNondegenerate) :
   · simp [Nat.card_eq_fintype_card]
   · intro c _ hc
     have hpc : A.toFiniteBilinearModule.pairing c ≠ 0 := fun h ↦
-      hc (FiniteBilinearModule.IsNondegenerate.injective _ hA (h.trans (map_zero _).symm))
+      hc (FiniteBilinearModule.IsNondegenerate.injective hA (h.trans (map_zero _).symm))
     simp [hpc]
   · simp
 
@@ -295,7 +295,7 @@ theorem gaussSum_restrict_orthogonalComplement {H : AddSubgroup A} (hH : A.IsIso
         refine Finset.sum_congr rfl fun a _ ↦ ?_
         rw [Finset.mul_sum]
         refine Finset.sum_congr rfl fun h _ ↦ ?_
-        rw [← AddChar.map_add_eq_mul, ← polar_eq_pairing, QuadraticMap.polar, hq h h.2]
+        rw [← AddChar.map_add_eq_mul, ← polar_eq_pairing, QuadraticMap.polar, hq h h.property]
         congr 1
         abel
     _ = (Nat.card H : ℂ) * (A.restrict
@@ -325,12 +325,12 @@ theorem gaussSum_eq_natCard_of_isLagrangian {H : AddSubgroup A} (hH : A.IsLagran
   classical
   obtain ⟨_⟩ := nonempty_fintype A
   let : Fintype (A.restrict H) := inferInstanceAs (Fintype H)
-  rw [← A.gaussSum_restrict_orthogonalComplement (IsLagrangian.isIsotropic A hH),
-    ← IsLagrangian.eq_orthogonalComplement A hH, gaussSum_eq_sum]
-  have hq := (A.isIsotropic_def).mp (IsLagrangian.isIsotropic A hH)
+  rw [← A.gaussSum_restrict_orthogonalComplement hH.isIsotropic,
+    ← hH.eq_orthogonalComplement, gaussSum_eq_sum]
+  have hq := (A.isIsotropic_def).mp hH.isIsotropic
   calc ∑ x : A.restrict H, expCircle ((A.restrict H).quadratic x)
       = ∑ _ : H, (1 : ℂ) := Fintype.sum_equiv (Equiv.refl _) _ _ fun x ↦ by
-        rw [A.restrict_quadratic H x, hq x.1 x.2, AddChar.map_zero_eq_one]
+        rw [A.restrict_quadratic H x, hq x.val x.property, AddChar.map_zero_eq_one]
     _ = Nat.card H := by simp [Nat.card_eq_fintype_card]
 
 end
@@ -342,8 +342,8 @@ theorem gaussSum_eq_sqrt_natCard_of_isMetabolic (hA : A.IsNondegenerate) (h : A.
     A.gaussSum = √(Nat.card A) := by
   obtain ⟨H, hH⟩ := (isMetabolic_def A).1 h
   rw [gaussSum_eq_natCard_of_isLagrangian hH,
-    ← FiniteBilinearModule.IsLagrangian.card_sq A.toFiniteBilinearModule
-      (IsLagrangian.toFiniteBilinearModule A hH) hA, Nat.cast_pow,
+    ← FiniteBilinearModule.IsLagrangian.card_sq
+      hH.toFiniteBilinearModule hA, Nat.cast_pow,
     Real.sqrt_sq (Nat.cast_nonneg _), ofReal_natCast]
 
 /-- Dividing by a subgroup in the quadratic radical divides the Gauss sum by its order.
@@ -369,7 +369,7 @@ theorem gaussSum_eq_card_mul_gaussSum_quotientOfLeQuadraticRadical
   have hvalue (x : {x : A // f x = q}) : expCircle (A.quadratic x) =
       expCircle (Q.quadratic q) := by
     exact congrArg expCircle ((A.quotientOfLeQuadraticRadical_quadratic_mk K hK x).symm.trans
-      (congrArg Q.quadratic x.2))
+      (congrArg Q.quadratic x.property))
   simp only [hvalue, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
     ← Nat.card_eq_fintype_card, hcard]
   rfl
@@ -399,7 +399,7 @@ theorem isLagrangian_zmultiples_and_not_isMetabolic_zmodStandard_two_prod :
     (isNondegenerate_prod _ _).2
       ⟨isNondegenerate_zmodStandard 2 even_two, isNondegenerate_zmodStandard 2 even_two⟩
   have hcardA : Nat.card (ZMod 2 × ZMod 2) = 4 := by simp
-  refine ⟨FiniteBilinearModule.IsIsotropic.isLagrangian_of_card_sq_eq _ ?_ hA ?_, fun h ↦ ?_⟩
+  refine ⟨FiniteBilinearModule.IsIsotropic.isLagrangian_of_card_sq_eq ?_ hA ?_, fun h ↦ ?_⟩
   · rw [FiniteBilinearModule.isIsotropic_zmultiples_iff, FiniteBilinearModule.isIsotropicElem_def]
     -- Both factors carry the standard pairing `b(x, y) = xy / 2`, reducibly.
     have h : (FiniteBilinearModule.zmodStandard 2).pairing 1 1 +
@@ -487,11 +487,6 @@ theorem IsNondegenerate.gaussSum_pow_eight (hA : A.IsNondegenerate) :
 private theorem sqrt_natCard_ne_zero : (√(Nat.card A) : ℂ) ≠ 0 :=
   ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2 (Nat.cast_pos.2 Nat.card_pos))
 
-/-- The generator of `ℤ/8` corresponds to `1/8` in `ℚ/ℤ`. -/
-private theorem toRatAddCircle_eight_one :
-    ZMod.toRatAddCircle 8 1 = ((1 / 8 : ℚ) : AddCircle (1 : ℚ)) := by
-  simpa using ZMod.toRatAddCircle_natCast 8 1
-
 variable {A} in
 /-- The normalized Gauss sum of a nondegenerate module is a power of `e^{2πi/8}`. -/
 private theorem IsNondegenerate.exists_gaussSum_eq (hA : A.IsNondegenerate) :
@@ -503,7 +498,7 @@ private theorem IsNondegenerate.exists_gaussSum_eq (hA : A.IsNondegenerate) :
   obtain ⟨i, -, hi⟩ := (isPrimitiveRoot_expCircle 8 (by norm_num)).eq_pow_of_pow_eq_one hpow
   refine ⟨i, ?_⟩
   rw [← nsmul_one (i : ℕ) (A := ZMod 8), map_nsmul, AddChar.map_nsmul_eq_pow,
-    toRatAddCircle_eight_one, ← Nat.cast_ofNat (R := ℚ) (n := 8), hi,
+    ZMod.toRatAddCircle_one, hi,
     mul_div_cancel₀ _ (sqrt_natCard_ne_zero A)]
 
 open Classical in
@@ -614,19 +609,28 @@ theorem gaussSign_eq_zero_of_subsingleton [Subsingleton A] : A.gaussSign = 0 := 
   simp
 
 variable {A} in
-/-- **The Gauss-sum invariant of a nondegenerate metabolic module vanishes.** -/
-theorem gaussSign_eq_zero_of_isMetabolic (hA : A.IsNondegenerate) (h : A.IsMetabolic) :
-    A.gaussSign = 0 := by
-  refine gaussSign_eq_of_gaussSum_eq A ?_
-  rw [map_zero, AddChar.map_zero_eq_one, mul_one]
-  exact gaussSum_eq_sqrt_natCard_of_isMetabolic hA h
+/-- **The Gauss-sum invariant of a metabolic module vanishes.** The Gauss sum of a module with a
+Lagrangian `H` is the positive real `#H`, so if it is `√#A` times a phase the phase is trivial;
+otherwise the invariant is `0` by definition. -/
+theorem gaussSign_eq_zero_of_isMetabolic (h : A.IsMetabolic) : A.gaussSign = 0 := by
+  obtain ⟨H, hH⟩ := (isMetabolic_def A).1 h
+  have hG := gaussSum_eq_natCard_of_isLagrangian hH
+  by_cases hex : ∃ k : ZMod 8, A.gaussSum = √(Nat.card A) * expCircle (ZMod.toRatAddCircle 8 k)
+  · obtain ⟨k, hk⟩ := hex
+    refine gaussSign_eq_of_gaussSum_eq A ?_
+    have hn := congrArg norm hk
+    rw [hG, norm_mul, Complex.norm_natCast, Complex.norm_real, norm_expCircle, mul_one,
+      Real.norm_of_nonneg (Real.sqrt_nonneg _)] at hn
+    rw [map_zero, AddChar.map_zero_eq_one, mul_one, hG, ← ofReal_natCast, hn]
+  · rw [gaussSign, dite_eq_right hex]
 
 /-- The discriminant form of `A₁`, the quadratic form `q(x) = x² / 4` on `ℤ/2`, has Gauss-sum
 invariant `1`, since `1 + i = √2 · e^{2πi/8}`. -/
 @[simp]
 theorem gaussSign_zmodStandard_two : (zmodStandard 2 even_two).gaussSign = 1 := by
   refine gaussSign_eq_of_gaussSum_eq _ ?_
-  rw [gaussSum_zmodStandard_two, toRatAddCircle_eight_one, expCircle_coe, Nat.card_zmod]
+  rw [gaussSum_zmodStandard_two, ZMod.toRatAddCircle_one, Nat.cast_ofNat, expCircle_coe,
+    Nat.card_zmod]
   have h : 2 * (π : ℂ) * I * ((1 / 8 : ℚ) : ℂ) = (π / 4 : ℝ) * I := by
     push_cast
     ring

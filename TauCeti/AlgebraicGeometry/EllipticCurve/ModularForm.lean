@@ -47,7 +47,7 @@ modular forms in `ℤ[c₄, c₆, Δ]` above, this determines the ring of
 integral modular forms of level one: an integral modular form of weight `k` is exactly a weighted
 homogeneous element of weight `k` of `ℤ[c₄, c₆, Δ]` (`WeierstrassCurve.isIntegralModularForm_iff`),
 and this subring is presented by the single relation `c₄³ - c₆² = 1728Δ`
-(`WeierstrassCurve.Universal.adjoinC₄C₆ΔEquiv`).
+(`WeierstrassCurve.adjoinC₄C₆ΔEquiv`).
 
 Deligne's theorem follows from the description after inverting `6`, because `ℤ[c₄, c₆, Δ]` is
 saturated with respect to `6`: every element of it is `α(c₄, Δ) + c₆ β(c₄, Δ)`, and reducing
@@ -59,6 +59,8 @@ and `β`.
 
 * `WeierstrassCurve.IsIntegralModularForm`: the predicate of being an integral modular form of
   weight `k`.
+* `TauCeti.WeierstrassCurve.integralModularFormSubmodule`: the `ℤ`-submodule of integral modular
+  forms of weight `k`, forming a graded monoid across weights.
 
 ## Main results
 
@@ -67,6 +69,8 @@ and `β`.
 * `WeierstrassCurve.isIntegralModularForm_c₄`, `isIntegralModularForm_c₆`,
   `isIntegralModularForm_Δ`: the invariants `c₄`, `c₆` and `Δ` of the universal curve are
   integral modular forms of weights `4`, `6` and `12`.
+* `WeierstrassCurve.isWeightedHomogeneous_iff_forall_specialize_mk_smul`: weighted homogeneity
+  of weight `k` is the transformation law `u⁻ᵏ` under the scalings `(u, 0, 0, 0)` alone.
 * `WeierstrassCurve.IsIntegralModularForm.isWeightedHomogeneous`: an integral modular form of
   weight `k` is weighted homogeneous of weight `k`; in particular a nonzero integral modular form
   has a unique weight (`WeierstrassCurve.IsIntegralModularForm.inj_right`).
@@ -74,6 +78,8 @@ and `β`.
   integral modular form of weight `k` exactly when it is weighted homogeneous of weight `k`.
 * `WeierstrassCurve.isIntegralModularForm_iff_universal`: the transformation law need only be
   checked for the universal curve and change of variables over `ℤ[u, u⁻¹, r, s, t][a₁, ⋯, a₆]`.
+* `WeierstrassCurve.isIntegralModularForm_iff_forall_isElliptic`: the transformation law need
+  only be checked on elliptic curves, still over every commutative ring.
 * `WeierstrassCurve.isIntegralModularForm_smul_iff`: for a nonzero integer `n`, `n • f` is an
   integral modular form of weight `k` exactly when `f` is.
 * `WeierstrassCurve.IsIntegralModularForm.six_pow_mul_eq_specialize_shortCurve`: an integral
@@ -154,28 +160,64 @@ lemma pow (hf : IsIntegralModularForm k f) (n : ℕ) : IsIntegralModularForm (k 
 
 end IsIntegralModularForm
 
-open TauCeti.WeierstrassChange.Universal (CoordinateRing change) in
+open TauCeti.WeierstrassChange.Universal (CoordinateRing) in
+open TauCeti.WeierstrassChange.ChangeRing (universalChange) in
 /-- **The universal transformation law.** It suffices to check the transformation law of an
 integral modular form once, for the universal Weierstrass curve and the universal change of
 variables over `Γ = ℤ[u, u⁻¹, r, s, t][a₁, ⋯, a₆]`, the polynomial ring in the Weierstrass
 coefficients over the coordinate ring `TauCeti.WeierstrassChange.Universal.CoordinateRing` of
 the changes of variables: every pair `(W, C)` is a specialization of that one. -/
 theorem isIntegralModularForm_iff_universal : IsIntegralModularForm k f ↔
-    (change.map (algebraMap CoordinateRing (MvPolynomial Coeff CoordinateRing)) •
+    ((universalChange ℤ).map (algebraMap CoordinateRing (MvPolynomial Coeff CoordinateRing)) •
         Universal.curve.map (MvPolynomial.map (Int.castRingHom CoordinateRing))).specialize f =
-      ↑(change.map (algebraMap CoordinateRing (MvPolynomial Coeff CoordinateRing))).u⁻¹ ^ k *
+      ↑((universalChange ℤ).map
+          (algebraMap CoordinateRing (MvPolynomial Coeff CoordinateRing))).u⁻¹ ^ k *
         (Universal.curve.map (MvPolynomial.map (Int.castRingHom CoordinateRing))).specialize f := by
   refine ⟨fun hf ↦ hf.specialize_smul _ _, fun h R _ W C ↦ ?_⟩
   -- Specialize `h` along the classifying homomorphism `ψ` of `(W, C)`.
   set ψ := eval₂Hom C.specialize (Coeff.rec W.a₁ W.a₂ W.a₃ W.a₄ W.a₆) with hψ
   have hW : (Universal.curve.map (MvPolynomial.map (Int.castRingHom _))).map ψ = W := by
     ext <;> simp [hψ]
-  have hC : (change.map (algebraMap _ _)).map ψ = C := by
-    ext <;> simp [hψ]
+  -- On the change-of-variables coordinates, `ψ` restricts to the classifying map of `C`.
+  have hψC : ψ.comp (algebraMap CoordinateRing _) = C.specialize :=
+    RingHom.ext fun _ ↦ by simp [hψ]
+  have hC : ((universalChange ℤ).map (algebraMap _ _)).map ψ = C := by
+    rw [VariableChange.map_map, hψC, VariableChange.map_specialize]
   clear_value ψ
   rw [← hW, ← hC, map_variableChange, specialize_map, specialize_map, RingHom.comp_apply, h,
     map_mul, map_pow]
   simp
+
+open TauCeti.WeierstrassChange.Universal (CoordinateRing) in
+/-- A coefficient polynomial satisfies the modular transformation law on all cubics if and
+only if it satisfies it on elliptic curves over every commutative ring. The reverse direction
+extends across the discriminant in the universal coefficient/change-of-variables domain. -/
+theorem isIntegralModularForm_iff_forall_isElliptic : IsIntegralModularForm k f ↔
+    ∀ (R : Type) [CommRing R] (W : WeierstrassCurve R) [W.IsElliptic]
+      (C : VariableChange R),
+      (C • W).specialize f = ↑C.u⁻¹ ^ k * W.specialize f := by
+  refine ⟨fun hf R _ W _ C ↦ hf.specialize_smul W C, fun h ↦ ?_⟩
+  apply isIntegralModularForm_iff_universal.mpr
+  let W := Universal.curve.map (MvPolynomial.map (Int.castRingHom CoordinateRing))
+  let C := (TauCeti.WeierstrassChange.ChangeRing.universalChange ℤ).map
+    (algebraMap CoordinateRing (MvPolynomial Coeff CoordinateRing))
+  have hΔ : W.Δ ≠ 0 := by
+    rw [map_Δ]
+    exact (map_ne_zero_iff _ (MvPolynomial.map_injective _ (Int.castRingHom _).injective_int)).mpr
+      Universal.curve_Δ_ne_zero
+  let S := Localization.Away W.Δ
+  let φ := algebraMap (MvPolynomial Coeff CoordinateRing) S
+  have hφ : Function.Injective φ :=
+    IsLocalization.injective _ (powers_le_nonZeroDivisors_of_noZeroDivisors hΔ)
+  have : (W.map φ).IsElliptic :=
+    ⟨(map_Δ W φ).symm ▸ IsLocalization.Away.algebraMap_isUnit W.Δ⟩
+  -- `W` and `C` name precisely the universal pair in the criterion above.
+  change (C • W).specialize f = ↑C.u⁻¹ ^ k * W.specialize f
+  apply hφ
+  have he := h S (W.map φ) (C.map φ)
+  simpa only [map_variableChange, specialize_map, RingHom.comp_apply,
+    map_mul, map_pow, VariableChange.map_u, Units.coe_map_inv,
+    MonoidHom.coe_ofClass] using he
 
 /-- Multiplying by a nonzero integer neither creates nor destroys integral modular forms. -/
 theorem isIntegralModularForm_smul_iff {n : ℤ} (hn : n ≠ 0) :
@@ -183,9 +225,6 @@ theorem isIntegralModularForm_smul_iff {n : ℤ} (hn : n ≠ 0) :
   refine ⟨fun h ↦ isIntegralModularForm_iff_universal.2 ?_, fun hf ↦ hf.smul n⟩
   -- The ring `Γ = ℤ[u, u⁻¹, r, s, t][a₁, ⋯, a₆]` has no additive torsion, so the universal
   -- transformation law of `n • f` can be divided by `n`.
-  have : CharZero TauCeti.WeierstrassChange.Universal.CoordinateRing :=
-    charZero_of_injective_algebraMap (IsLocalization.injective _
-      (powers_le_nonZeroDivisors_of_noZeroDivisors (X_ne_zero (R := ℤ) (σ := Fin 4) 0)))
   have := isIntegralModularForm_iff_universal.1 h
   rw [zsmul_eq_mul, map_mul, map_mul, map_intCast, map_intCast, mul_left_comm] at this
   exact mul_left_cancel₀ (Int.cast_ne_zero.mpr hn) this
@@ -222,11 +261,19 @@ theorem isIntegralModularForm_c₆ : IsIntegralModularForm 6 Universal.curve.c�
 theorem isIntegralModularForm_Δ : IsIntegralModularForm 12 Universal.curve.Δ :=
   fun R _ W C ↦ by rw [specialize_Δ, specialize_Δ, variableChange_Δ]
 
-/-- **The weight of an integral modular form.** An integral modular form of weight `k` is
-weighted homogeneous of weight `k` for the weights `coefficientWeight`. -/
-theorem IsIntegralModularForm.isWeightedHomogeneous (hf : IsIntegralModularForm k f) :
-    f.IsWeightedHomogeneous coefficientWeight k := by
-  -- Test `hf` on the universal curve over `ℚ[a₁, ⋯, a₆]` and the scaling with `u⁻¹ = 2`, which
+/-- **Weights from scalings.** A polynomial `f` in the Weierstrass coefficients is weighted
+homogeneous of weight `k` for the weights `coefficientWeight` exactly when every scaling
+`(u, 0, 0, 0)`, over every commutative ring, multiplies its value by `u⁻ᵏ`. Unlike the
+transformation law of an integral modular form, only the changes of variables with
+`r = s = t = 0` are tested. -/
+theorem isWeightedHomogeneous_iff_forall_specialize_mk_smul :
+    f.IsWeightedHomogeneous coefficientWeight k ↔
+      ∀ (R : Type) [CommRing R] (W : WeierstrassCurve R) (u : Rˣ),
+        ((⟨u, 0, 0, 0⟩ : VariableChange R) • W).specialize f = ↑u⁻¹ ^ k * W.specialize f := by
+  refine ⟨fun hk R _ W u ↦ ?_, fun h ↦ ?_⟩
+  · rw [specialize_mk_smul, hk.aeval_pow_mul]
+    exact congrArg _ (DFunLike.congr_fun (aeval_unique W.specialize.toIntAlgHom) f).symm
+  -- Test `h` on the universal curve over `ℚ[a₁, ⋯, a₆]` and the scaling with `u⁻¹ = 2`, which
   -- multiplies each monomial of weight `n` by `2 ^ n`; these powers are pairwise distinct.
   set φ := MvPolynomial.map (Int.castRingHom ℚ) f
   set W := Universal.curve.map (MvPolynomial.map (Int.castRingHom ℚ))
@@ -243,7 +290,7 @@ theorem IsIntegralModularForm.isWeightedHomogeneous (hf : IsIntegralModularForm 
       aeval_def, eval₂_map,
       RingHom.ext_int (algebraMap ℤ _) ((algebraMap ℚ _).comp (Int.castRingHom ℚ))]
     simp only [hW, map_X, map_pow]
-  have h := hf.specialize_smul W ⟨v⁻¹, 0, 0, 0⟩
+  have h := h _ W v⁻¹
   rw [hvW, hW, inv_inv, hv, ← map_pow] at h
   have hφ : φ.IsWeightedHomogeneous coefficientWeight k :=
     isWeightedHomogeneous_of_aeval_C_pow_mul_X_eq (t := (2 : ℚ))
@@ -251,6 +298,12 @@ theorem IsIntegralModularForm.isWeightedHomogeneous (hf : IsIntegralModularForm 
   intro d hd
   refine hφ ?_
   rwa [coeff_map, eq_intCast, Int.cast_ne_zero]
+
+/-- **The weight of an integral modular form.** An integral modular form of weight `k` is
+weighted homogeneous of weight `k` for the weights `coefficientWeight`. -/
+theorem IsIntegralModularForm.isWeightedHomogeneous (hf : IsIntegralModularForm k f) :
+    f.IsWeightedHomogeneous coefficientWeight k :=
+  isWeightedHomogeneous_iff_forall_specialize_mk_smul.2 fun _ _ W _ ↦ hf.specialize_smul W _
 
 /-- A nonzero integral modular form has a unique weight. -/
 theorem IsIntegralModularForm.inj_right (hf : f ≠ 0) (hk : IsIntegralModularForm k f)
@@ -270,8 +323,7 @@ theorem isIntegralModularForm_iff_of_mem_adjoin
       ((⟨C.u, 0, 0, 0⟩ : VariableChange R) • W).specialize.toIntAlgHom ?_ hf
     rintro _ (rfl | rfl | rfl) <;>
       simp [variableChange_c₄, variableChange_c₆, variableChange_Δ]
-  rw [h, specialize_mk_smul, hk.aeval_pow_mul]
-  exact congrArg _ (DFunLike.congr_fun (aeval_unique W.specialize.toIntAlgHom) f).symm
+  rw [h, isWeightedHomogeneous_iff_forall_specialize_mk_smul.1 hk]
 
 /-- **Integral modular forms after inverting `6`.** If `f` is an integral modular form of weight
 `k`, then `6ᵏ f` is the value of `f` at the short Weierstrass equation
@@ -514,3 +566,27 @@ theorem isIntegralModularForm_iff : IsIntegralModularForm k f ↔
     fun h ↦ (isIntegralModularForm_iff_of_mem_adjoin h.1).mpr h.2⟩
 
 end WeierstrassCurve
+
+namespace TauCeti.WeierstrassCurve
+
+open _root_.WeierstrassCurve
+
+/-- The `ℤ`-submodule of `ℤ[a₁, a₂, a₃, a₄, a₆]` consisting of integral modular forms of weight `k`
+for the Weierstrass coordinate-change action. -/
+def integralModularFormSubmodule (k : ℕ) : Submodule ℤ (MvPolynomial Coeff ℤ) where
+  carrier := {f | IsIntegralModularForm k f}
+  add_mem' hf hg := hf.add hg
+  zero_mem' := isIntegralModularForm_zero k
+  smul_mem' n _ hf := hf.smul n
+
+@[simp]
+theorem mem_integralModularFormSubmodule {k : ℕ} {f : MvPolynomial Coeff ℤ} :
+    f ∈ integralModularFormSubmodule k ↔ IsIntegralModularForm k f :=
+  (Iff.rfl)
+
+instance : SetLike.GradedMonoid integralModularFormSubmodule where
+  one_mem := mem_integralModularFormSubmodule.mpr isIntegralModularForm_one
+  mul_mem _ _ _ _ hf hg := mem_integralModularFormSubmodule.mpr
+    ((mem_integralModularFormSubmodule.mp hf).mul (mem_integralModularFormSubmodule.mp hg))
+
+end TauCeti.WeierstrassCurve

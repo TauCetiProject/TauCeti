@@ -23,6 +23,8 @@ and simple-coroot coordinates remain named after scalar extension.
 
 * `TauCeti.IsSl2System.rootSimpleCorootBasis`: the corresponding basis of the root--coroot
   lattice, indexed by `H.root ⊕ b.support`.
+* `TauCeti.IsSl2System.rootSimpleCorootFieldBasis`: the same vectors, as a basis of `L` over the
+  ground field.
 * `TauCeti.IsChevalleySystem.rootSimpleCorootBasis`: the transported basis of the Chevalley Lie
   lattice.
 
@@ -102,11 +104,7 @@ private theorem span_rootSimpleCorootFamily_eq_top :
     rintro _ ⟨_, ⟨i, hi, rfl⟩, rfl⟩
     let j : b.support := ⟨i, hi⟩
     refine ⟨Sum.inr j, ?_⟩
-    have hj : (rootSimpleCorootFamily (x := x) b (Sum.inr j) : L) =
-        H.incl ((rootSystem H).coroot i) := by
-      rw [coe_rootSimpleCorootFamily_inr, rootSystem_coroot_apply]
-      rfl
-    exact hj.symm
+    simp [j, rootSystem_coroot_apply]
 
 private theorem linearIndependent_rootSimpleCorootFamily_ambient :
     LinearIndependent K (fun i : H.root ⊕ b.support =>
@@ -114,6 +112,57 @@ private theorem linearIndependent_rootSimpleCorootFamily_ambient :
   linearIndependent_of_top_le_span_of_card_eq_finrank
     (by rw [hx.span_rootSimpleCorootFamily_eq_top b])
     (card_root_sum_support_eq_finrank H b)
+
+/-- The root vectors and the simple coroots of `b`, as a basis of `L` over the ground field. -/
+noncomputable def rootSimpleCorootFieldBasis : Basis (H.root ⊕ b.support) K L :=
+  Basis.mk (hx.linearIndependent_rootSimpleCorootFamily_ambient b)
+    (hx.span_rootSimpleCorootFamily_eq_top b).ge
+
+@[simp] theorem rootSimpleCorootFieldBasis_inl (alpha : H.root) :
+    hx.rootSimpleCorootFieldBasis b (Sum.inl alpha) = x alpha := by
+  rw [rootSimpleCorootFieldBasis, Basis.mk_apply]
+  exact coe_rootSimpleCorootFamily_inl (x := x) b alpha
+
+@[simp] theorem rootSimpleCorootFieldBasis_inr (i : b.support) :
+    hx.rootSimpleCorootFieldBasis b (Sum.inr i) = (coroot (i : Weight K H L) : L) := by
+  rw [rootSimpleCorootFieldBasis, Basis.mk_apply]
+  exact coe_rootSimpleCorootFamily_inr (x := x) b i
+
+omit hx in
+/-- Every coroot lies in the image in `L` of the integral span of the root vectors and simple
+coroots. -/
+private theorem coroot_mem_map_span_rootSimpleCorootFamily (alpha : Weight K H L) :
+    (coroot alpha : L) ∈
+      (Submodule.span ℤ (Set.range (rootSimpleCorootFamily (x := x) b))).map
+        (rootCorootSpan x).subtype := by
+  let Q := (Submodule.span ℤ (Set.range (rootSimpleCorootFamily (x := x) b))).map
+    (rootCorootSpan x).subtype
+  by_cases halpha : alpha.IsNonZero
+  · let a : H.root := ⟨alpha, by simpa⟩
+    have ha : (rootSystem H).coroot a ∈
+        Submodule.span ℤ ((rootSystem H).coroot '' b.support) :=
+      b.coroot_mem_span_int a
+    let inclℤ : H →ₗ[ℤ] L := H.incl.restrictScalars ℤ
+    have hmap : inclℤ ((rootSystem H).coroot a) ∈
+        Submodule.map inclℤ
+          (Submodule.span ℤ ((rootSystem H).coroot '' b.support)) :=
+      ⟨(rootSystem H).coroot a, ha, rfl⟩
+    rw [Submodule.map_span] at hmap
+    have hle : Submodule.span ℤ
+        (inclℤ '' ((rootSystem H).coroot '' b.support)) ≤ Q := by
+      rw [Submodule.span_le]
+      rintro _ ⟨_, ⟨i, hi, rfl⟩, rfl⟩
+      let j : b.support := ⟨i, hi⟩
+      refine ⟨rootSimpleCorootFamily (x := x) b (Sum.inr j),
+        Submodule.subset_span ⟨Sum.inr j, rfl⟩, ?_⟩
+      simp [inclℤ, j, rootSystem_coroot_apply]
+    have hm := hle hmap
+    have ha_coroot : inclℤ ((rootSystem H).coroot a) = (coroot alpha : L) := by
+      simp [inclℤ, a, rootSystem_coroot_apply]
+    rw [ha_coroot] at hm
+    exact hm
+  · rw [coroot_eq_zero_iff.2 (not_not.mp halpha)]
+    exact Submodule.zero_mem _
 
 private theorem span_rootSimpleCorootFamily_lattice_eq_top :
     Submodule.span ℤ (Set.range (rootSimpleCorootFamily (x := x) b)) = ⊤ := by
@@ -126,40 +175,7 @@ private theorem span_rootSimpleCorootFamily_lattice_eq_top :
         Submodule.subset_span ⟨Sum.inl a, rfl⟩, rfl⟩
     · rw [hx.eq_zero_of_isZero alpha (not_not.mp halpha)]
       exact Submodule.zero_mem _
-  have hcoroot (alpha : Weight K H L) : (coroot alpha : L) ∈ Q := by
-    by_cases halpha : alpha.IsNonZero
-    · let a : H.root := ⟨alpha, by simpa⟩
-      have ha : (rootSystem H).coroot a ∈
-          Submodule.span ℤ ((rootSystem H).coroot '' b.support) :=
-        b.coroot_mem_span_int a
-      let inclℤ : H →ₗ[ℤ] L := H.incl.restrictScalars ℤ
-      have hmap : inclℤ ((rootSystem H).coroot a) ∈
-          Submodule.map inclℤ
-            (Submodule.span ℤ ((rootSystem H).coroot '' b.support)) :=
-        ⟨(rootSystem H).coroot a, ha, rfl⟩
-      rw [Submodule.map_span] at hmap
-      have hle : Submodule.span ℤ
-          (inclℤ '' ((rootSystem H).coroot '' b.support)) ≤ Q := by
-        rw [Submodule.span_le]
-        rintro _ ⟨_, ⟨i, hi, rfl⟩, rfl⟩
-        let j : b.support := ⟨i, hi⟩
-        refine ⟨rootSimpleCorootFamily (x := x) b (Sum.inr j),
-          Submodule.subset_span ⟨Sum.inr j, rfl⟩, ?_⟩
-        have hj : (rootSimpleCorootFamily (x := x) b (Sum.inr j) : L) =
-            H.incl ((rootSystem H).coroot i) := by
-          rw [coe_rootSimpleCorootFamily_inr, rootSystem_coroot_apply]
-          rfl
-        exact hj
-      have hm := hle hmap
-      have ha_weight : (a : Weight K H L) = alpha := rfl
-      have ha_coroot : inclℤ ((rootSystem H).coroot a) = (coroot alpha : L) := by
-        dsimp only [inclℤ]
-        rw [rootSystem_coroot_apply, ha_weight]
-        rfl
-      rw [ha_coroot] at hm
-      exact hm
-    · rw [coroot_eq_zero_iff.2 (not_not.mp halpha)]
-      exact Submodule.zero_mem _
+  have hcoroot := coroot_mem_map_span_rootSimpleCorootFamily (x := x) b
   have hspan : rootCorootSpan x ≤ Q := by
     rw [rootCorootSpan_le_iff]
     exact ⟨hroot, hcoroot⟩
@@ -215,6 +231,12 @@ noncomputable def rootSimpleCorootBasis :
   rw [rootSimpleCorootBasis, Basis.map_apply]
   rw [LinearEquiv.coe_ofEq_apply]
   exact hx.toIsSl2System.coe_rootSimpleCorootBasis_inr b i
+
+/-- The integral basis of the Chevalley Lie lattice consists of the vectors of the field basis
+`TauCeti.IsSl2System.rootSimpleCorootFieldBasis`. -/
+theorem coe_rootSimpleCorootBasis (k : H.root ⊕ b.support) :
+    (hx.rootSimpleCorootBasis b k : L) = hx.toIsSl2System.rootSimpleCorootFieldBasis b k := by
+  cases k <;> simp
 
 end IsChevalleySystem
 

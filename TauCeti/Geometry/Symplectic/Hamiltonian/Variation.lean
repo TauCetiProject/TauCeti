@@ -7,6 +7,10 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Basic
 public import TauCeti.Analysis.Calculus.ParametricFDeriv
+public import Mathlib.Topology.EMetricSpace.Lipschitz
+import Mathlib.Analysis.Calculus.ContDiff.RCLike
+import TauCeti.Algebra.Order.Floor.Ring
+import TauCeti.Analysis.ODE.Regularity
 
 /-!
 # Variations of Hamiltonian vector fields
@@ -15,7 +19,9 @@ For a constant symplectic form, taking the Hamiltonian vector field commutes wit
 variation: `δX_H = X_(δH)`. Joint `C²` regularity of the Hamiltonians justifies exchanging the
 parameter and target derivatives. We also record joint regularity of the vector fields, with
 one derivative lost. These are the coefficient calculus needed to differentiate inhomogeneous
-Cauchy–Riemann equations in local coordinates.
+Cauchy–Riemann equations in local coordinates. For a jointly `C²`, `1`-periodic family the vector
+fields `X_{H_t}` are Lipschitz on each bounded set with a constant independent of `t`
+(`TauCeti.SymplecticForm.exists_forall_lipschitzOnWith_hamiltonianVectorField`).
 
 The contraction convention is `ω(X_H, ·) = dH`. See McDuff–Salamon, *Introduction to Symplectic
 Topology*, the discussion of Hamiltonian vector fields. Mixed derivatives use
@@ -42,6 +48,72 @@ theorem contDiffAt_hamiltonianVectorField_uncurry (ω : SymplecticForm V)
   simpa only [hamiltonianVectorField_def, Function.comp_def] using
     ω.toBilinForm.toContinuousBilinearMap.inverse.contDiff.contDiffAt.comp (p, x)
       (hK'.fderiv contDiffAt_snd le_rfl)
+
+/-- A jointly `C^(n+1)` Hamiltonian family has jointly `C^n` Hamiltonian vector fields. This is
+the global form of `contDiffAt_hamiltonianVectorField_uncurry`. -/
+theorem contDiff_hamiltonianVectorField_uncurry (ω : SymplecticForm V)
+    {K : P → V → ℝ} {n : WithTop ℕ∞} (hK : ContDiff ℝ (n + 1) (Function.uncurry K)) :
+    ContDiff ℝ n (fun w : P × V ↦ ω.hamiltonianVectorField (K w.1) w.2) :=
+  contDiff_iff_contDiffAt.2 fun _ ↦ ω.contDiffAt_hamiltonianVectorField_uncurry hK.contDiffAt
+
+/-- **A uniform Lipschitz bound.** For a jointly `C²`, `1`-periodic Hamiltonian family `H`, the
+vector fields `X_{H_t}` are Lipschitz on every bounded set `s`, with a constant independent of
+`t`. -/
+theorem exists_forall_lipschitzOnWith_hamiltonianVectorField (ω : SymplecticForm V)
+    {H : ℝ → V → ℝ} (hH : ContDiff ℝ 2 (Function.uncurry H)) (hHper : Function.Periodic H 1)
+    {s : Set V} (hs : Bornology.IsBounded s) :
+    ∃ L, ∀ t, LipschitzOnWith L (ω.hamiltonianVectorField (H t)) s := by
+  obtain ⟨R, hR⟩ := hs.subset_closedBall 0
+  obtain ⟨L, hL⟩ := (ω.contDiff_hamiltonianVectorField_uncurry (n := 1)
+    hH).contDiffOn.exists_lipschitzOnWith one_ne_zero
+    ((convex_Icc (0 : ℝ) 1).prod (convex_closedBall (0 : V) R))
+    (isCompact_Icc.prod (isCompact_closedBall (0 : V) R))
+  refine ⟨L, fun t ↦ ?_⟩
+  -- Reduce `t` to `fract t ∈ [0, 1]` and restrict to the slice `{fract t} × closedBall 0 R`.
+  have hft : Int.fract t ∈ Set.Icc (0 : ℝ) 1 := ⟨Int.fract_nonneg t, (Int.fract_lt_one t).le⟩
+  have h := (hL.comp (LipschitzWith.prodMk_left (Int.fract t)).lipschitzOnWith
+    fun y hy ↦ Set.mk_mem_prod hft hy).mono hR
+  rw [mul_one] at h
+  simpa only [Function.comp_def, hHper.apply_fract t] using h
+
+/-- Along a `C^n` path `x`, the linearized Hamiltonian vector fields `S_t = dX_{H_t}(x(t))` of a
+jointly `C^(n + 2)` Hamiltonian are `C^n` in `t`. -/
+theorem contDiff_fderiv_hamiltonianVectorField_comp (ω : SymplecticForm V) {n : WithTop ℕ∞}
+    {H : ℝ → V → ℝ} (hH : ContDiff ℝ (n + 2) (Function.uncurry H)) {x : ℝ → V}
+    (hx : ContDiff ℝ n x) :
+    ContDiff ℝ n fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t) :=
+  ContDiff.fderiv (f := fun t ↦ ω.hamiltonianVectorField (H t))
+    (ω.contDiff_hamiltonianVectorField_uncurry (n := n + 1)
+      (by rwa [add_assoc, one_add_one_eq_two])) hx le_rfl
+
+/-- Along a continuous path `x`, the linearized Hamiltonian vector fields
+`S_t = dX_{H_t}(x(t))` of a jointly `C²` Hamiltonian depend continuously on `t`. -/
+theorem continuous_fderiv_hamiltonianVectorField_comp (ω : SymplecticForm V) {H : ℝ → V → ℝ}
+    (hH : ContDiff ℝ 2 (Function.uncurry H)) {x : ℝ → V} (hx : Continuous x) :
+    Continuous fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t) :=
+  (ω.contDiff_fderiv_hamiltonianVectorField_comp (n := 0) (by simpa using hH)
+    (contDiff_zero.2 hx)).continuous
+
+/-- Along a `p`-periodic path `x`, the linearized Hamiltonian vector fields
+`S_t = dX_{H_t}(x(t))` of a `p`-periodic time-dependent Hamiltonian `H` are `p`-periodic in `t`. -/
+theorem periodic_fderiv_hamiltonianVectorField_comp (ω : SymplecticForm V) {H : ℝ → V → ℝ}
+    {p : ℝ} (hHp : Function.Periodic H p) {x : ℝ → V} (hxp : Function.Periodic x p) :
+    Function.Periodic (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t)) p :=
+  fun t ↦ by simp only [hHp t, hxp t]
+
+/-- An orbit `x' = X_{H_t}(x)` of a jointly `C^(n + 1)` time-dependent Hamiltonian `H` is
+`C^(n + 1)`: its right-hand side `X_{H_t}(x)` is jointly `C^n`. -/
+theorem contDiff_of_hasDerivAt_hamiltonianVectorField (ω : SymplecticForm V) {n : ℕ∞}
+    {H : ℝ → V → ℝ} (hH : ContDiff ℝ (n + 1) (Function.uncurry H)) {x : ℝ → V}
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) : ContDiff ℝ (n + 1) x :=
+  contDiff_succ_of_hasDerivAt (X := fun t ↦ ω.hamiltonianVectorField (H t))
+    (ω.contDiff_hamiltonianVectorField_uncurry (n := n) (mod_cast hH)) hx
+
+/-- An orbit `x' = X_{H_t}(x)` of a jointly `C¹` time-dependent Hamiltonian `H` is `C¹`. -/
+theorem contDiff_one_of_hasDerivAt_hamiltonianVectorField (ω : SymplecticForm V)
+    {H : ℝ → V → ℝ} (hH : ContDiff ℝ 1 (Function.uncurry H)) {x : ℝ → V}
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) : ContDiff ℝ 1 x := by
+  simpa using ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 0) (by simpa using hH) hx
 
 /-- Differentiating a Hamiltonian vector field in a parameter direction gives the Hamiltonian
 vector field of the actual parameter derivative of the Hamiltonian. -/

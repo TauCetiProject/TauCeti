@@ -11,6 +11,7 @@ public import TauCeti.Probability.Distributions.Uniform.Sphere.Basic
 public import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.MeasureTheory.Integral.OddSymmetric
+import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.Distributions.Beta.Cdf
 import TauCeti.Probability.Distributions.Beta.Quantile
@@ -131,6 +132,16 @@ theorem isProbabilityMeasure_uniformBallMeasure (hr : 0 ≤ r) :
   · rw [uniformBallMeasure_of_ne_zero hr.ne']
     exact cond_isProbabilityMeasure_of_finite (measure_ball_pos volume c hr).ne'
       measure_ball_lt_top.ne
+
+/-- In dimension zero every nonnegative-radius ball law is the point mass at its unique center;
+negative radii still give the zero measure. -/
+@[simp]
+theorem uniformBallMeasure_of_subsingleton [Subsingleton E] (c : E) (r : ℝ) :
+    uniformBallMeasure c r = if 0 ≤ r then Measure.dirac c else 0 := by
+  split_ifs with hr
+  · let _ := isProbabilityMeasure_uniformBallMeasure (c := c) hr
+    exact Measure.eq_dirac_of_subsingleton _ _
+  · exact uniformBallMeasure_of_neg (lt_of_not_ge hr)
 
 /-- The uniform law on a ball is a probability measure exactly when the radius is
 nonnegative. -/
@@ -308,8 +319,8 @@ theorem integral_id_uniformBallMeasure (c : E) (hr : 0 ≤ r) :
   rw [uniformBallMeasure_eq_map_const_add c, integral_map (by fun_prop) (by fun_prop),
     integral_add (g := fun x ↦ x) (integrable_const c)
       ((memLp_id_uniformBallMeasure 0 r 1).integrable le_rfl),
-    integral_eq_zero_of_odd (g := fun x : E ↦ x) fun _ ↦ rfl, integral_const, probReal_univ,
-    one_smul, add_zero]
+    integral_eq_zero_of_odd (g := fun x : E ↦ x) (Filter.Eventually.of_forall fun _ ↦ rfl),
+    integral_const, probReal_univ, one_smul, add_zero]
 
 end Moments
 
@@ -497,7 +508,6 @@ theorem HasLaw.indepFun_sphereDirection_norm_uniformBallMeasure
   have : Nontrivial E := ⟨⟨e, 0, ne_zero_of_mem_sphere one_ne_zero e⟩⟩
   have := isProbabilityMeasure_uniformBallMeasure (c := c) hr.le
   have := hX.isProbabilityMeasure
-  have hdir : Measurable (sphereDirection e) := measurable_sphereDirection e
   refine (indepFun_iff_hasLaw_prodMk_prod (hX.sphereDirection_uniformBallMeasure hr e)
     (hX.norm_sub_div_uniformBallMeasure hr)).2 ?_
   exact HasLaw.comp ⟨(by fun_prop), map_sphereDirection_prod_uniformBallMeasure e c hr⟩ hX

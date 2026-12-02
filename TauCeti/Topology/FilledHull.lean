@@ -9,7 +9,10 @@ public import Mathlib.Topology.Bornology.Basic
 public import Mathlib.Topology.Connected.Basic
 public import Mathlib.Topology.Connected.LocallyConnected
 public import Mathlib.Topology.Compactness.LocallyCompact
+public import Mathlib.Topology.Homeomorph.Defs
 public import Mathlib.Topology.Separation.Hausdorff
+import Mathlib.Topology.Homeomorph.Lemmas
+import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.ConnectedComponents
 import TauCeti.Topology.Frontier
 
@@ -34,11 +37,11 @@ a preconnected set disjoint from a bounded `K` that meets its filled hull has di
 
 A point lies outside the filled hull exactly when its component in the complement of `K` is
 unbounded. This is the hypothesis of
-`TauCeti.Contour.windingNumber_eq_zero_of_unbounded_component` in
-`TauCeti/Analysis/Contour/Winding/UnboundedComponent.lean` and of its cycle form
-`TauCeti.Contour.Cycle.windingNumber_eq_zero_of_unbounded_component` in
-`TauCeti/Analysis/Contour/Cycle/Winding.lean`: for a closed curve with the required regularity,
-or a contour cycle, the winding number vanishes outside the filled hull of its trace.
+`AbsolutelyContinuousOnInterval.windingNumber_eq_zero_of_unbounded_component` in
+`TauCeti/Analysis/Contour/Winding/AbsolutelyContinuous/UnboundedComponent.lean` and of its cycle
+form `TauCeti.Contour.Cycle.windingNumber_eq_zero_of_unbounded_component` in
+`TauCeti/Analysis/Contour/Cycle/Winding.lean`: for a closed absolutely continuous curve, or a
+contour cycle, the winding number vanishes outside the filled hull of its trace.
 
 Without additional hypotheses on `K`, the hull need not be closed or connected.
 
@@ -72,7 +75,9 @@ Carathéodory boundary correspondence in `TauCeti/Analysis/Complex/Conformal/Car
   changes nothing.
 * `IsClosed.isOpen_filledHull_sdiff`, `IsClosed.isClosed_filledHull`, and
   `IsClosed.frontier_filledHull_sdiff_subset` — for a closed set in a locally connected space,
-  the bounded complementary components form an open set whose frontier lies in that set.
+  the bounded complementary components form an open set whose frontier lies in that set;
+  `IsClosed.isOpen_filledHull_sdiff_biUnion` keeps openness after removing finitely many
+  closed filled hulls.
 * `TauCeti.filledHull_eq_self_of_isPreconnected_frontier` — an open set with preconnected frontier
   and unbounded complement has no holes: filling it changes nothing.
 * `IsPreconnected.subset_filledHull` — a preconnected set disjoint from `K` that meets the
@@ -83,6 +88,12 @@ Carathéodory boundary correspondence in `TauCeti/Analysis/Complex/Conformal/Car
   with the relatively compact components of its complement is compact.
 * `TauCeti.exists_mem_not_isCompact_closure_connectedComponentIn_compl` — a set with noncompact
   closure meets a component of the complement of a compact set which again has noncompact closure.
+* `TauCeti.exists_isCompact_finite_connectedComponents_compl` — in a preconnected, locally
+  connected, locally compact Hausdorff space, every compact set has a compact neighbourhood whose
+  complement has finitely many components, none of them with compact closure.
+* `Homeomorph.image_filledHull`, `Homeomorph.image_filledHull_sdiff`, and
+  `Homeomorph.image_subset_filledHull_sdiff_iff`: a boundedness-preserving homeomorphism commutes
+  with `TauCeti.filledHull` and preserves nesting inside `filledHull K \ K`.
 -/
 
 public section
@@ -144,6 +155,15 @@ theorem _root_.IsClosed.isClosed_filledHull [LocallyConnectedSpace E] (hK : IsCl
     ((hK.isOpen_compl.connectedComponentIn).mem_nhds (mem_connectedComponentIn hxK)) ?_
   exact fun y hy hyH => hx ((mem_filledHull_iff_of_mem_connectedComponentIn hy).mp hyH)
 
+/-- Removing the filled hulls of finitely many closed sets from the bounded complementary
+components of a closed set produces an open set in a locally connected space. -/
+theorem _root_.IsClosed.isOpen_filledHull_sdiff_biUnion [LocallyConnectedSpace E]
+    (hK : IsClosed K) {ι : Type*} (s : Finset ι) {C : ι → Set E}
+    (hC : ∀ i ∈ s, IsClosed (C i)) :
+    IsOpen ((filledHull K \ K) \ ⋃ i ∈ s, filledHull (C i)) :=
+  hK.isOpen_filledHull_sdiff.sdiff <|
+    s.finite_toSet.isClosed_biUnion fun i hi ↦ (hC i hi).isClosed_filledHull
+
 /-- The frontier of the bounded complementary components of a closed set lies in the set
 itself. In particular, filling introduces no new boundary points. -/
 theorem _root_.IsClosed.frontier_filledHull_sdiff_subset
@@ -165,14 +185,13 @@ theorem filledHull_eq_self
   exact hu ((mem_filledHull_iff.mp hx).subset
     (h.subset_connectedComponentIn (mem_compl hxK) subset_rfl))
 
-/-- **An open set with preconnected frontier has no holes**, in a preconnected, locally connected
-space: if the complement of `K` is unbounded, filling `K` changes nothing. The complement is then
-preconnected (`TauCeti.isPreconnected_compl_of_isPreconnected_frontier`), so this is
+/-- **An open set with preconnected frontier has no holes**, in a preconnected space: if the
+complement of `K` is unbounded, filling `K` changes nothing. The complement is then preconnected
+(`TauCeti.isPreconnected_compl_of_isPreconnected_frontier`), so this is
 `TauCeti.filledHull_eq_self`. A bounded open set of the plane whose frontier is a Jordan curve is
 the basic example. -/
-theorem filledHull_eq_self_of_isPreconnected_frontier [LocallyConnectedSpace E]
-    [PreconnectedSpace E] (hK : IsOpen K) (hf : IsPreconnected (frontier K))
-    (hu : ¬ IsBounded Kᶜ) : filledHull K = K :=
+theorem filledHull_eq_self_of_isPreconnected_frontier [PreconnectedSpace E] (hK : IsOpen K)
+    (hf : IsPreconnected (frontier K)) (hu : ¬ IsBounded Kᶜ) : filledHull K = K :=
   filledHull_eq_self (isPreconnected_compl_of_isPreconnected_frontier hK hf) hu
 
 /-- **A preconnected set that a set cuts off from infinity lies in its filled hull.** If `S` is
@@ -211,6 +230,34 @@ theorem subset_filledHull_of_frontier_subset (hSb : IsBounded S) (hfr : frontier
     exact connectedComponentIn_subset _ _ hz (hfr (frontier_interior_subset hzf))
   exact mem_filledHull_iff.mpr (hSb.subset (hcomp.trans interior_subset))
 
+/-- A homeomorphism preserving boundedness commutes with taking filled hulls. -/
+theorem _root_.Homeomorph.image_filledHull {F : Type*} [TopologicalSpace F] [Bornology F]
+    (e : E ≃ₜ F) (he : ∀ s : Set E, IsBounded (e '' s) ↔ IsBounded s) (K : Set E) :
+    e '' filledHull K = filledHull (e '' K) := by
+  ext y
+  obtain ⟨x, rfl⟩ := e.surjective y
+  rw [e.injective.mem_set_image, mem_filledHull_iff, mem_filledHull_iff]
+  by_cases hx : x ∈ K
+  · have h1 : e x ∉ (e '' K)ᶜ := fun h => h (mem_image_of_mem e hx)
+    have h2 : x ∉ Kᶜ := fun h => h hx
+    simp [connectedComponentIn_eq_empty h1, connectedComponentIn_eq_empty h2]
+  · have hxc : x ∈ Kᶜ := hx
+    rw [← e.image_compl, ← e.image_connectedComponentIn hxc, he]
+
+/-- A homeomorphism preserving boundedness commutes with taking the bounded complementary
+components `filledHull K \ K`. -/
+theorem _root_.Homeomorph.image_filledHull_sdiff {F : Type*} [TopologicalSpace F] [Bornology F]
+    (e : E ≃ₜ F) (he : ∀ s : Set E, IsBounded (e '' s) ↔ IsBounded s) (K : Set E) :
+    e '' (filledHull K \ K) = filledHull (e '' K) \ e '' K := by
+  rw [Set.image_sdiff e.injective, e.image_filledHull he]
+
+/-- Nesting inside `filledHull K \ K` is invariant under a boundedness-preserving homeomorphism. -/
+theorem _root_.Homeomorph.image_subset_filledHull_sdiff_iff {F : Type*} [TopologicalSpace F]
+    [Bornology F] (e : E ≃ₜ F) (he : ∀ s : Set E, IsBounded (e '' s) ↔ IsBounded s)
+    (S K : Set E) :
+    e '' S ⊆ filledHull (e '' K) \ e '' K ↔ S ⊆ filledHull K \ K := by
+  rw [← e.image_filledHull_sdiff he, Set.image_subset_image_iff e.injective]
+
 end TauCeti
 
 section Compact
@@ -237,11 +284,7 @@ theorem IsCompact.isCompact_setOf_isCompact_closure_connectedComponentIn_compl
     exact hBK ▸ hK.isClosed.isClosed_filledHull
   obtain ⟨L, hL, hKL⟩ := exists_compact_superset hK
   -- Finitely many components of `Kᶜ` cover the frontier of the compact neighbourhood `L`.
-  have hfrK : frontier L ⊆ Kᶜ := fun y hy hyK ↦ hy.2 (hKL hyK)
-  obtain ⟨F, hFL, hcover⟩ := (hL.of_isClosed_subset isClosed_frontier
-    hL.isClosed.frontier_subset).elim_nhds_subcover (connectedComponentIn Kᶜ)
-      fun y hy ↦ hK.isClosed.isOpen_compl.connectedComponentIn.mem_nhds
-        (mem_connectedComponentIn (hfrK hy))
+  obtain ⟨F, hF⟩ := TauCeti.exists_finset_connectedComponentIn_compl_eq hK.isClosed hL hKL
   classical
   refine (hL.union ((F.filter (· ∈ B)).isCompact_biUnion fun z hz ↦
     (Finset.mem_filter.1 hz).2)).of_isClosed_subset hB fun y hy ↦ ?_
@@ -252,28 +295,15 @@ theorem IsCompact.isCompact_setOf_isCompact_closure_connectedComponentIn_compl
   have hyC : y ∈ C := mem_connectedComponentIn fun hyK ↦ hyL (interior_subset (hKL hyK))
   by_cases hCfr : (C ∩ frontier L).Nonempty
   · -- A component meeting the frontier of `L` is one of the covering components.
-    obtain ⟨w, hwC, hwL⟩ := hCfr
-    obtain ⟨z, hzF, hwz⟩ := mem_iUnion₂.1 (hcover hwL)
-    have hCz : connectedComponentIn Kᶜ z = C :=
-      (connectedComponentIn_eq hwz).trans (connectedComponentIn_eq hwC).symm
+    obtain ⟨z, hzF, hCz⟩ := hF y hCfr
     refine mem_iUnion₂.2 ⟨z, Finset.mem_filter.2 ⟨hzF, ?_⟩, ?_⟩
     · simpa [B, hCz] using hy
     · exact subset_closure (hCz ▸ hyC)
   · -- Otherwise the component lies outside `L`, so it is clopen and contains a component of `X`.
     exfalso
-    have hCL : C ⊆ Lᶜ := isPreconnected_connectedComponentIn.subset_of_closure_inter_subset
-      hL.isClosed.isOpen_compl ⟨y, hyC, hyL⟩ fun w ⟨hw, hwC⟩ hwL ↦
-        hCfr ⟨w, hwC, subset_closure hwL, by rwa [← mem_compl_iff, ← closure_compl]⟩
-    have hfrC : frontier C = ∅ := by
-      refine eq_empty_of_forall_notMem fun w hw ↦ ?_
-      have hwK : w ∈ K := by
-        simpa using TauCeti.frontier_connectedComponentIn_subset_compl hK.isClosed.isOpen_compl
-          y hw
-      have hw' : w ∈ closure Lᶜ := closure_mono hCL (frontier_subset_closure hw)
-      rw [closure_compl] at hw'
-      exact hw' (hKL hwK)
     have hcomp : connectedComponent y ⊆ closure C :=
-      ((isClopen_iff_frontier_eq_empty.2 hfrC).connectedComponent_subset hyC).trans subset_closure
+      ((TauCeti.isClopen_connectedComponentIn_compl hK.isClosed hKL hyL
+        hCfr).connectedComponent_subset hyC).trans subset_closure
     exact hX y (hy.of_isClosed_subset isClosed_connectedComponent hcomp)
 
 namespace TauCeti
@@ -288,6 +318,75 @@ theorem exists_mem_not_isCompact_closure_connectedComponentIn_compl [LocallyConn
   by_contra! h
   have hB := hL.isCompact_setOf_isCompact_closure_connectedComponentIn_compl hX
   exact hS (hB.of_isClosed_subset isClosed_closure (closure_minimal h hB.isClosed))
+
+/-- **Nested escaping points.** In a locally compact Hausdorff, locally connected space with no
+compact connected component, let `K n` be compact sets and let the component of `y` in `X \ K 0`
+have noncompact closure. Then there are points `z n` starting at `y` such that the component of
+`z n` in `X \ K n` has noncompact closure and contains `z (n + 1)`. -/
+theorem exists_seq_not_isCompact_closure_connectedComponentIn_compl [LocallyConnectedSpace X]
+    (hX : ∀ x : X, ¬IsCompact (connectedComponent x)) {K : ℕ → Set X} (hK : ∀ n, IsCompact (K n))
+    {y : X} (hy : ¬IsCompact (closure (connectedComponentIn (K 0)ᶜ y))) :
+    ∃ z : ℕ → X, z 0 = y ∧ ∀ n, ¬IsCompact (closure (connectedComponentIn (K n)ᶜ (z n))) ∧
+      z (n + 1) ∈ connectedComponentIn (K n)ᶜ (z n) := by
+  let P (n : ℕ) (y : X) : Prop := ¬IsCompact (closure (connectedComponentIn (K n)ᶜ y))
+  have step (n : ℕ) (y : X) (hy : P n y) : ∃ y' ∈ connectedComponentIn (K n)ᶜ y, P (n + 1) y' :=
+    exists_mem_not_isCompact_closure_connectedComponentIn_compl hX hy (hK (n + 1))
+  choose! next hnext_mem hnext using step
+  let z : ℕ → X := fun n ↦ Nat.rec y (fun n zn ↦ next n zn) n
+  have hz (n : ℕ) : P n (z n) := by
+    induction n with
+    | zero => exact hy
+    | succ n ih => exact hnext n (z n) ih
+  exact ⟨z, rfl, fun n ↦ ⟨hz n, hnext_mem n (z n) (hz n)⟩⟩
+
+/-- **Compact neighbourhoods with finitely many unbounded complementary components.** In a
+preconnected, locally connected, locally compact Hausdorff space, every compact set `K` lies in the
+interior of a compact set `L` such that `X \ L` has only finitely many connected components, none
+of which has compact closure. -/
+theorem exists_isCompact_finite_connectedComponents_compl [LocallyConnectedSpace X]
+    [PreconnectedSpace X] {K : Set X} (hK : IsCompact K) :
+    ∃ L : Set X, IsCompact L ∧ K ⊆ interior L ∧ Finite (ConnectedComponents ↥Lᶜ) ∧
+      ∀ x ∈ Lᶜ, ¬IsCompact (closure (connectedComponentIn Lᶜ x)) := by
+  -- In a compact space the whole space works.
+  by_cases hc : CompactSpace X
+  · refine ⟨univ, isCompact_univ, by simp, ?_, fun x hx ↦ absurd (mem_univ x) hx⟩
+    have : IsEmpty ↥(univ : Set X)ᶜ := ⟨fun x ↦ x.property (mem_univ _)⟩
+    exact Finite.of_surjective _ ConnectedComponents.surjective_coe
+  have := not_compactSpace_iff.1 hc
+  -- Enlarge `K` by a point, so that the neighbourhood `L₀` below is nonempty.
+  obtain ⟨x₀⟩ := (Filter.cocompact X).nonempty_of_neBot
+  -- `L` is a compact neighbourhood `L₀` of `K` together with the components of `X \ L₀` with
+  -- compact closure. The other components of `X \ L₀` meet the compact frontier of a compact
+  -- neighbourhood `M` of `L₀`, which only finitely many components do.
+  obtain ⟨L₀, hL₀, hKL₀⟩ := exists_compact_superset (hK.insert x₀)
+  obtain ⟨M, hM, hL₀M⟩ := exists_compact_superset hL₀
+  set L := {x | IsCompact (closure (connectedComponentIn L₀ᶜ x))}
+  have hL : IsCompact L := hL₀.isCompact_setOf_isCompact_closure_connectedComponentIn_compl
+    not_isCompact_connectedComponent
+  have hL₀L : L₀ ⊆ L := fun _ ↦ isCompact_closure_connectedComponentIn_compl_of_mem
+  -- Outside `L`, the components of `X \ L` are the components of `X \ L₀`.
+  have hcomp (x : X) (hx : x ∈ Lᶜ) : connectedComponentIn Lᶜ x = connectedComponentIn L₀ᶜ x := by
+    refine (connectedComponentIn_mono x (compl_subset_compl.2 hL₀L)).antisymm
+      (isPreconnected_connectedComponentIn.subset_connectedComponentIn
+        (mem_connectedComponentIn fun h ↦ hx (hL₀L h)) fun y hy hyL ↦ hx ?_)
+    exact (congrArg (fun s ↦ IsCompact (closure s)) (connectedComponentIn_eq hy)).mpr hyL
+  refine ⟨L, hL, (subset_insert x₀ K).trans (hKL₀.trans (interior_mono hL₀L)), ?_,
+    fun x hx ↦ hcomp x hx ▸ hx⟩
+  -- Finitely many components of `X \ L₀` cover the frontier of `M`, and every component of
+  -- `X \ L` is one of them.
+  obtain ⟨F, hcover⟩ := exists_finset_connectedComponentIn_compl_eq hL₀.isClosed hM hL₀M
+  have hF (x : X) (hx : x ∈ Lᶜ) :
+      ∃ z ∈ F, connectedComponentIn L₀ᶜ z = connectedComponentIn L₀ᶜ x :=
+    hcover x (connectedComponentIn_compl_inter_frontier_nonempty hL₀.isClosed hM hL₀M
+      ⟨x₀, interior_subset (hKL₀ (mem_insert x₀ K))⟩ hx)
+  classical
+  refine Finite.of_surjective
+    (fun z : {z : F // (z : X) ∈ Lᶜ} ↦ ConnectedComponents.mk (⟨z.val, z.property⟩ : ↥Lᶜ)) ?_
+  rintro ⟨x, hx⟩
+  obtain ⟨z, hzF, hzx⟩ := hF x hx
+  have hzL : z ∈ Lᶜ := fun h ↦ hx ((congrArg (fun s ↦ IsCompact (closure s)) hzx).mp h)
+  exact ⟨⟨⟨z, hzF⟩, hzL⟩, (ConnectedComponents.coe_eq_coe_iff_connectedComponentIn_eq hzL hx).2
+    (by rw [hcomp z hzL, hcomp x hx, hzx])⟩
 
 end TauCeti
 

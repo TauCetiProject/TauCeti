@@ -5,127 +5,246 @@ Authors: Claude Fable 5, Claude Opus 4.8, Claude Opus 5
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
+import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.Analysis.Calculus.Deriv.Add
+import TauCeti.Analysis.Real.Sqrt
 
 /-!
-# Square-root displacement estimates and limits at zero
+# Weighted square-root bounds, derivatives and regularity
 
-Two estimates comparing the real square-root and inverse-square-root functions
-with the identity near `1`. These bounds control scalar spectral factors of
-positive operators close to the identity. The file also records that the square root is
-`1/2`-Hölder, `|√t - √s| ≤ √|t - s|`, and that `c √u` tends to `0` as `u → 0`, and through
-positive values as `u → 0⁺` when `c > 0`.
+This file records a weighted form `|√t - √s| max (√t) (√s) ^ γ ≤ |t - s| ^ ((1 + γ) / 2)` for
+`0 ≤ γ ≤ 1` of the `1/2`-Hölder bound for the square root, the derivatives of `x ↦ √(x² + p)`,
+`x ↦ β x + √(x² + p)`, `t ↦ t + √(t² + p)`, `y ↦ α / (β y + √(y² + c))` and `y ↦ √(a / y)`,
+that `1 / √(1 + f²)` is as smooth as `f`, that `t ↦ √(1 + t²)` is smooth with explicit first
+two derivatives and graph curvature, that `t ↦ δ √(1 + t²)` has slope at most `|δ|`, that the radial
+profile `t ↦ ψ (√t) / (√t) ^ n` of a `C^k` function supported in `(0, ∞)` is `C^k`, and the
+Gaussian normalization `√(4 / π) = 2 / √π`. The elementary square-root bounds, identities and
+limits that need no `rpow`, `π`, or calculus are in `TauCeti.Analysis.Real.Sqrt`.
 
 ## Main results
 
-* `Real.abs_sqrt_sub_one_le_abs_sub_one`: for every real `μ`,
-  `|√μ - 1| ≤ |μ - 1|`.
-* `Real.abs_one_sub_inv_sqrt_le`: if `|μ - 1| ≤ δ ≤ 1/2`,
-  `|1 - (√μ)⁻¹| ≤ δ`.
-* `Real.abs_sqrt_sub_sqrt_le`: for all reals `t` and `s`, `|√t - √s| ≤ √|t - s|`.
-* `Real.tendsto_mul_sqrt_nhds_zero`: `c √u → 0` as `u → 0`.
-* `Real.tendsto_mul_sqrt_nhdsGT_zero`, `Real.tendsto_sqrt_nhdsGT_zero`: for `c > 0`,
-  `c √u → 0⁺` as `u → 0⁺`.
+* `Real.abs_sqrt_sub_sqrt_mul_max_rpow_le`: for `0 ≤ γ ≤ 1`, the weighted bound
+  `|√t - √s| max (√t) (√s) ^ γ ≤ |t - s| ^ ((1 + γ) / 2)`.
+* `ContDiff.inv_sqrt_one_add_sq`: `x ↦ 1 / √(1 + f(x)²)` is as smooth as `f`.
+* `Real.contDiff_sqrt_one_add_sq`: `t ↦ √(1 + t²)` is smooth.
+* `Real.abs_deriv_mul_sqrt_one_add_sq_le`: the slope of `t ↦ δ √(1 + t²)` is at most `|δ|`.
+* `Real.contDiff_div_sqrt_pow`: if `ψ` is `C^k` with support in `(0, ∞)`, then
+  `t ↦ ψ (√t) / (√t) ^ n` is `C^k`.
+* `Real.hasDerivAt_sqrt_sq_add`, `Real.hasDerivAt_mul_add_sqrt_sq_add`: the derivatives of
+  `x ↦ √(x² + p)` and `x ↦ β x + √(x² + p)` wherever `t² + p ≠ 0`.
+* `Real.hasDerivAt_sqrt_one_add_sq`, `Real.iter_deriv_two_sqrt_one_add_sq`: the first and second
+  derivatives `x / √(1 + x²)` and `(1 + x²)^{-3/2}` of `x ↦ √(1 + x²)`.
+* `Real.curvature_sqrt_one_add_sq`: the curvature `w'' / (1 + w'²)^{3/2}` of the graph of
+  `w(x) = √(1 + x²)` is `(1 + 2x²)^{-3/2}`.
+* `Real.hasDerivAt_add_sqrt_sq_add`: the substitution `t ↦ t + √(t² + p)` has an explicit
+  derivative wherever `t² + p > 0`.
+* `Real.hasDerivAt_div_mul_add_sqrt_sq_add`: the function `y ↦ α / (β y + √(y² + c))` has an
+  explicit derivative where `y² + c` and the denominator do not vanish.
+* `Real.hasDerivAt_inv_sqrt_one_add`: the derivative of `r ↦ (√(1 + r))⁻¹` is
+  `-((√(1 + r))⁻¹ / (2 (1 + r)))` where `1 + r ≠ 0`.
+* `Real.hasDerivAt_sqrt_div`: the derivative of `y ↦ √(a / y)` wherever `y ≠ 0`.
+* `TauCeti.sqrt_four_div_pi`: `√(4/π) = 2/√π`.
 
 ## References
 
-[AIQ DKPS formalization](https://github.com/AIQ-Kitware/aiq-dkps-formalization),
-`ForTauCeti/Analysis/SpecialFunctions/Sqrt.lean`.
+`Real.hasDerivAt_add_sqrt_sq_add` is extracted from, and its proof adapted from, Jeremy Tan's
+[Mathlib PR #34397](https://github.com/leanprover-community/mathlib4/pull/34397), commit
+`376352b6e080265bc0380074baaf9aafa0b70a80`.
+
+`Real.hasDerivAt_div_mul_add_sqrt_sq_add` is adapted from the lean-DLMF project
+(<https://github.com/bjbraams/lean-DLMF>), file
+`DLMF/ErrorFunctions/BoundsAsymptotics/ContinuedFractions.lean`.
 -/
 
 public section
 
-open Filter
 open scoped Topology
 
 namespace Real
 
-/-- For every real `μ`, the square root is no farther from `1` than `μ` is:
-`|√μ - 1| ≤ |μ - 1|`. -/
-theorem abs_sqrt_sub_one_le_abs_sub_one {μ : ℝ} :
-    |Real.sqrt μ - 1| ≤ |μ - 1| := by
-  rcases le_total 0 μ with hμ | hμ
-  · have hs : 0 ≤ Real.sqrt μ := Real.sqrt_nonneg μ
-    have hsq : Real.sqrt μ * Real.sqrt μ = μ := Real.mul_self_sqrt hμ
-    have key : |Real.sqrt μ - 1| * (Real.sqrt μ + 1) = |μ - 1| := by
-      rw [← abs_of_nonneg (by linarith : (0 : ℝ) ≤ Real.sqrt μ + 1), ← abs_mul]
-      congr 1
-      nlinarith [hsq]
-    nlinarith [key, mul_nonneg (abs_nonneg (Real.sqrt μ - 1)) hs]
-  · have hsqrt : Real.sqrt μ = 0 := Real.sqrt_eq_zero_of_nonpos hμ
-    calc
-      |Real.sqrt μ - 1| = 1 := by rw [hsqrt]; norm_num
-      _ ≤ |μ - 1| := by
-        rw [abs_of_nonpos (by linarith : μ - 1 ≤ 0)]
-        linarith
+/-- **A weighted Hölder bound for the square root.** For all reals `t` and `s` and `0 ≤ γ ≤ 1`,
+`|√t - √s| max (√t) (√s) ^ γ ≤ |t - s| ^ ((1 + γ) / 2)`. At `γ = 0` this is the `1/2`-Hölder
+bound `Real.abs_sqrt_sub_sqrt_le`. It is the time increment of a parabolic rescaling `x - √t y`
+against a `γ`-Hölder modulus, as in the temporal Hölder estimate of heat potentials of `C^{1,γ}`
+data. -/
+theorem abs_sqrt_sub_sqrt_mul_max_rpow_le (t s : ℝ) {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ ≤ 1) :
+    |√t - √s| * max √t √s ^ γ ≤ |t - s| ^ ((1 + γ) / 2) := by
+  -- First the bound `|a - b| max a b ^ γ ≤ |a² - b²| ^ ((1 + γ) / 2)` for `a, b ≥ 0`.
+  have key : ∀ {a b : ℝ}, 0 ≤ a → 0 ≤ b →
+      |a - b| * max a b ^ γ ≤ |a ^ 2 - b ^ 2| ^ ((1 + γ) / 2) := by
+    intro a b ha hb
+    wlog hab : b ≤ a generalizing a b
+    · simpa [abs_sub_comm, max_comm] using this hb ha (le_of_not_ge hab)
+    rcases (add_nonneg ha hb).eq_or_lt with hs | hs
+    · obtain rfl : a = 0 := by linarith
+      obtain rfl : b = 0 := by linarith
+      simp only [sub_self, abs_zero, zero_mul]
+      positivity
+    have hd : 0 ≤ a - b := sub_nonneg.2 hab
+    rw [abs_of_nonneg hd, max_eq_left hab, show a ^ 2 - b ^ 2 = (a - b) * (a + b) by ring,
+      abs_of_nonneg (mul_nonneg hd hs.le), mul_rpow hd hs.le]
+    -- Split `a - b = (a - b) ^ ((1 + γ) / 2) (a - b) ^ ((1 - γ) / 2)` and use `a - b ≤ a + b`.
+    have he : (1 + γ) / 2 + (1 - γ) / 2 = 1 := by ring
+    have h₁ : a - b ≤ (a - b) ^ ((1 + γ) / 2) * (a + b) ^ ((1 - γ) / 2) := by
+      calc a - b = (a - b) ^ ((1 + γ) / 2) * (a - b) ^ ((1 - γ) / 2) := by
+            rw [← rpow_add' hd (by rw [he]; exact one_ne_zero), he, rpow_one]
+        _ ≤ _ := by gcongr; linarith
+    have h₂ : a ^ γ ≤ (a + b) ^ γ := by gcongr; linarith
+    calc (a - b) * a ^ γ
+        ≤ (a - b) ^ ((1 + γ) / 2) * (a + b) ^ ((1 - γ) / 2) * (a + b) ^ γ := by gcongr
+      _ = (a - b) ^ ((1 + γ) / 2) * (a + b) ^ ((1 + γ) / 2) := by
+          rw [mul_assoc, ← rpow_add hs, show (1 - γ) / 2 + γ = (1 + γ) / 2 by ring]
+  refine (key (sqrt_nonneg t) (sqrt_nonneg s)).trans
+    (rpow_le_rpow (abs_nonneg _) ?_ (by positivity))
+  rw [sq_sqrt', sq_sqrt']
+  exact abs_max_sub_max_le_abs t s 0
 
-/-- If `|μ - 1| ≤ δ ≤ 1 / 2`, then `|1 - (√μ)⁻¹| ≤ δ`.
+/-- The function `x ↦ 1 / √(1 + f(x)²)` is as smooth as `f`. -/
+theorem _root_.ContDiff.inv_sqrt_one_add_sq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {n : WithTop ℕ∞} {f : E → ℝ} (hf : ContDiff ℝ n f) :
+    ContDiff ℝ n fun x ↦ (√(1 + f x ^ 2))⁻¹ :=
+  ((contDiff_const.add (hf.pow 2)).sqrt fun _ ↦ by positivity).inv fun _ ↦ by positivity
 
-The hypotheses force `μ` to be positive and keep the inverse square root
-bounded near `1`. -/
-theorem abs_one_sub_inv_sqrt_le {μ δ : ℝ} (hδ : δ ≤ 1 / 2) (hμ : |μ - 1| ≤ δ) :
-    |1 - (Real.sqrt μ)⁻¹| ≤ δ := by
-  have hμlb : 1 - δ ≤ μ := by rw [abs_le] at hμ; linarith
-  have hμpos : (0 : ℝ) < μ := by linarith
-  set s := Real.sqrt μ
-  have hs0 : 0 < s := Real.sqrt_pos.mpr hμpos
-  have hssq : s ^ 2 = μ := Real.sq_sqrt (le_of_lt hμpos)
-  -- `s ≥ 1/2` (since `s² = μ ≥ 1/2`)
-  have hssqlb : (1 : ℝ) / 2 ≤ s ^ 2 := by rw [hssq]; linarith
-  have hsge : (1 : ℝ) / 2 ≤ s := by nlinarith [hs0, hssqlb]
-  have hδ0 : 0 ≤ δ := le_trans (abs_nonneg _) hμ
-  rw [abs_le] at hμ ⊢
-  obtain ⟨hμ1, hμ2⟩ := hμ
-  have hssq' : s * s = μ := by nlinarith [hssq]
-  -- Lower bound `1 ≤ (1 + δ) * s`: its square is `(1 + δ)² μ ≥ (1 + δ)² (1 - δ) ≥ 1`.
-  have hlow : 1 ≤ (1 + δ) * s := by
-    have hpos : 0 < (1 + δ) * s := by positivity
-    nlinarith [hpos, hssq', hμ1, hμ2, hδ0, hsge, mul_nonneg hδ0 hδ0,
-      mul_nonneg (mul_nonneg hδ0 hδ0) hδ0]
-  -- Upper bound `(1 - δ) * s ≤ 1`: equivalently `(1 - δ)² μ ≤ 1` when `1 - δ ≥ 0`.
-  have hhigh : (1 - δ) * s ≤ 1 := by
-    rcases le_or_gt (1 - δ) 0 with h | h
-    · nlinarith [hs0, h]
-    · nlinarith [hssq', hμ1, hμ2, hδ0, hsge, h, mul_nonneg hδ0 hδ0]
-  -- Translate the two multiplicative bounds into bounds on `s⁻¹`.
-  have hinv_le : s⁻¹ ≤ 1 + δ := by
-    rw [inv_eq_one_div, div_le_iff₀ hs0]; linarith [hlow]
-  have hle_inv : 1 - δ ≤ s⁻¹ := by
-    rw [inv_eq_one_div, le_div_iff₀ hs0]; linarith [hhigh]
-  exact ⟨by linarith [hinv_le], by linarith [hle_inv]⟩
+/-- The function `t ↦ √(1 + t²)` is smooth. -/
+theorem contDiff_sqrt_one_add_sq {n : WithTop ℕ∞} : ContDiff ℝ n fun t : ℝ ↦ √(1 + t ^ 2) :=
+  (contDiff_const.add (contDiff_id.pow 2)).sqrt fun t ↦ by positivity
 
-/-- For all reals `t` and `s`, `√t ≤ √s + √|t - s|`. -/
-theorem sqrt_le_sqrt_add_sqrt_abs_sub (t s : ℝ) : √t ≤ √s + √|t - s| := by
-  rw [sqrt_le_left (by positivity)]
-  have hts := sq_sqrt (abs_nonneg (t - s))
-  rcases le_total 0 s with hs | hs
-  · nlinarith [sq_sqrt hs, le_abs_self (t - s), mul_nonneg (sqrt_nonneg s) (sqrt_nonneg |t - s|)]
-  · rw [sqrt_eq_zero_of_nonpos hs]
-    nlinarith [le_abs_self (t - s)]
+/-- The slope of `t ↦ δ √(1 + t²)` has absolute value at most `|δ|`, since `t ↦ √(1 + t²)` is
+`1`-Lipschitz. For small `|δ|` this makes `e^{δ √(1 + t²)}` an admissible weight, comparable to
+`e^{δ |t|}`, in weighted estimates that require a bounded slope. -/
+theorem abs_deriv_mul_sqrt_one_add_sq_le (δ t : ℝ) :
+    |deriv (fun t ↦ δ * √(1 + t ^ 2)) t| ≤ |δ| := by
+  have h : LipschitzWith ‖δ‖₊ fun t : ℝ ↦ δ * √(1 + t ^ 2) :=
+    LipschitzWith.of_dist_le_mul fun a b ↦ by
+      rw [dist_eq, dist_eq, ← mul_sub, abs_mul, coe_nnNorm, norm_eq_abs]
+      exact mul_le_mul_of_nonneg_left (abs_sqrt_one_add_sq_sub_sqrt_one_add_sq_le_abs_sub a b)
+        (abs_nonneg δ)
+  simpa using norm_deriv_le_of_lipschitz (x₀ := t) h
 
-/-- **The square root is `1/2`-Hölder.** For all reals `t` and `s`, `|√t - √s| ≤ √|t - s|`. -/
-theorem abs_sqrt_sub_sqrt_le (t s : ℝ) : |√t - √s| ≤ √|t - s| := by
-  have h₁ := sqrt_le_sqrt_add_sqrt_abs_sub t s
-  have h₂ := sqrt_le_sqrt_add_sqrt_abs_sub s t
-  rw [abs_sub_comm s t] at h₂
-  exact abs_sub_le_iff.2 ⟨by linarith, by linarith⟩
+/-- The radial profile `t ↦ ψ (√t) / (√t) ^ n` of a `C^k` function `ψ` supported in `(0, ∞)` is
+`C^k`. -/
+lemma contDiff_div_sqrt_pow {k : WithTop ℕ∞} {ψ : ℝ → ℝ} (hψ : ContDiff ℝ k ψ)
+    (hψs : tsupport ψ ⊆ Set.Ioi 0) (n : ℕ) : ContDiff ℝ k fun t ↦ ψ (√t) / (√t) ^ n := by
+  rw [contDiff_iff_contDiffAt]
+  intro t
+  by_cases ht : √t ∈ tsupport ψ
+  · have ht0 : 0 < t := sqrt_pos.mp (hψs ht)
+    exact ((hψ.contDiffAt.comp t (contDiffAt_sqrt ht0.ne')).div
+      ((contDiffAt_sqrt ht0.ne').pow _) (pow_ne_zero _ (sqrt_pos.mpr ht0).ne'))
+  · have hev : ∀ᶠ s in 𝓝 t, ψ (√s) / (√s) ^ n = 0 := by
+      have : ∀ᶠ s in 𝓝 t, √s ∉ tsupport ψ :=
+        continuous_sqrt.continuousAt.preimage_mem_nhds
+          ((isClosed_tsupport ψ).isOpen_compl.mem_nhds ht)
+      filter_upwards [this] with s hs
+      simp [image_eq_zero_of_notMem_tsupport hs]
+    exact (contDiffAt_const (c := (0 : ℝ))).congr_of_eventuallyEq hev
 
-/-- For every `c`, `c √u` tends to `0` as `u → 0`. -/
-theorem tendsto_mul_sqrt_nhds_zero (c : ℝ) : Tendsto (fun u => c * √u) (𝓝 0) (𝓝 0) := by
-  have h : Continuous fun u => c * √u := by fun_prop
-  simpa using h.tendsto 0
+/-- The derivative of `x ↦ √(x² + p)` at a point `t` where `t² + p ≠ 0`. Where `t² + p < 0`
+the function vanishes near `t`, matching the junk value `t / √(t² + p) = 0`. -/
+theorem hasDerivAt_sqrt_sq_add {p : ℝ} (t : ℝ) (h : t ^ 2 + p ≠ 0) :
+    HasDerivAt (fun x : ℝ ↦ √(x ^ 2 + p)) (t / √(t ^ 2 + p)) t :=
+  (((hasDerivAt_pow 2 t).add_const p).sqrt h).congr_deriv
+    (by norm_num [mul_div_mul_left _ _ (two_ne_zero' ℝ)])
 
-/-- For `c > 0`, `c √u` tends to `0` through positive values as `u → 0⁺`. -/
-theorem tendsto_mul_sqrt_nhdsGT_zero {c : ℝ} (hc : 0 < c) :
-    Tendsto (fun u => c * √u) (𝓝[>] 0) (𝓝[>] 0) := by
-  refine tendsto_nhdsWithin_iff.2 ⟨(tendsto_mul_sqrt_nhds_zero c).mono_left nhdsWithin_le_nhds, ?_⟩
-  filter_upwards [self_mem_nhdsWithin] with u hu
-  exact mul_pos hc (sqrt_pos.2 hu)
+/-- The derivative of `x ↦ √(1 + x²)` is `x / √(1 + x²)`. -/
+theorem hasDerivAt_sqrt_one_add_sq (x : ℝ) :
+    HasDerivAt (fun x : ℝ ↦ √(1 + x ^ 2)) (x / √(1 + x ^ 2)) x := by
+  simpa only [add_comm] using hasDerivAt_sqrt_sq_add (p := 1) x (by positivity)
 
-/-- The square root tends to `0` through positive values as `u → 0⁺`. -/
-theorem tendsto_sqrt_nhdsGT_zero : Tendsto (√·) (𝓝[>] 0) (𝓝[>] (0 : ℝ)) := by
-  simpa using tendsto_mul_sqrt_nhdsGT_zero one_pos
+/-- The second derivative of `x ↦ √(1 + x²)` is `(1 + x²)^{-3/2}`. -/
+theorem iter_deriv_two_sqrt_one_add_sq (x : ℝ) :
+    deriv^[2] (fun x : ℝ ↦ √(1 + x ^ 2)) x = (√(1 + x ^ 2) ^ 3)⁻¹ := by
+  have hd : deriv (fun x : ℝ ↦ √(1 + x ^ 2)) = fun x ↦ x / √(1 + x ^ 2) :=
+    funext fun x ↦ (hasDerivAt_sqrt_one_add_sq x).deriv
+  have hpos : 0 < √(1 + x ^ 2) := sqrt_pos.2 (by positivity)
+  have h := (hasDerivAt_id' x).fun_div (hasDerivAt_sqrt_one_add_sq x) hpos.ne'
+  rw [Function.iterate_succ_apply, Function.iterate_one, hd, h.deriv]
+  have hs : √(1 + x ^ 2) ^ 2 = 1 + x ^ 2 := sq_sqrt (by positivity)
+  field_simp
+  linear_combination hs
+
+/-- The curvature `w'' / (1 + w'²)^{3/2}` of the graph of `w(x) = √(1 + x²)` at `x` is
+`(1 + 2x²)^{-3/2}`. -/
+theorem curvature_sqrt_one_add_sq (x : ℝ) :
+    deriv^[2] (fun x : ℝ ↦ √(1 + x ^ 2)) x /
+        √(1 + deriv (fun x : ℝ ↦ √(1 + x ^ 2)) x ^ 2) ^ 3 =
+      (√(1 + 2 * x ^ 2) ^ 3)⁻¹ := by
+  rw [iter_deriv_two_sqrt_one_add_sq, (hasDerivAt_sqrt_one_add_sq x).deriv]
+  have hpos : 0 < √(1 + x ^ 2) := sqrt_pos.2 (by positivity)
+  have hs : √(1 + x ^ 2) ^ 2 = 1 + x ^ 2 := sq_sqrt (by positivity)
+  have ht : √(1 + (x / √(1 + x ^ 2)) ^ 2) = √(1 + 2 * x ^ 2) / √(1 + x ^ 2) := by
+    have h2 : 1 + (x / √(1 + x ^ 2)) ^ 2 = (1 + 2 * x ^ 2) / √(1 + x ^ 2) ^ 2 := by
+      rw [div_pow, hs]
+      field_simp
+      ring
+    rw [h2, sqrt_div (by positivity), sqrt_sq hpos.le]
+  rw [ht]
+  field_simp
+
+/-- The derivative of `x ↦ β x + √(x² + p)` at a point `t` where `t² + p ≠ 0`. -/
+theorem hasDerivAt_mul_add_sqrt_sq_add (β : ℝ) {p : ℝ} (t : ℝ) (h : t ^ 2 + p ≠ 0) :
+    HasDerivAt (fun x : ℝ ↦ β * x + √(x ^ 2 + p)) (β + t / √(t ^ 2 + p)) t :=
+  (((hasDerivAt_id t).const_mul β).add (hasDerivAt_sqrt_sq_add t h)).congr_deriv (by simp)
+
+/-- The derivative of `t ↦ t + √(t² + p)` at a point `t` where `0 < t² + p`. -/
+theorem hasDerivAt_add_sqrt_sq_add {p : ℝ} (t : ℝ) (h : 0 < t ^ 2 + p) :
+    HasDerivAt (fun t : ℝ ↦ t + √(t ^ 2 + p)) ((t + √(t ^ 2 + p)) / √(t ^ 2 + p)) t := by
+  convert hasDerivAt_mul_add_sqrt_sq_add 1 t h.ne' using 1
+  · simp only [one_mul]
+  · rw [add_div, div_self (sqrt_pos.2 h).ne']
+    ring
+
+/-- The derivative of `y ↦ α / (β y + √(y² + c))` at a point where `y² + c` and the denominator
+do not vanish. -/
+theorem hasDerivAt_div_mul_add_sqrt_sq_add (α β c : ℝ) {y : ℝ} (hyc : y ^ 2 + c ≠ 0)
+    (hy : β * y + √(y ^ 2 + c) ≠ 0) :
+    HasDerivAt (fun y => α / (β * y + √(y ^ 2 + c)))
+      (-α * (β + y / √(y ^ 2 + c)) / (β * y + √(y ^ 2 + c)) ^ 2) y := by
+  have := (hasDerivAt_const y α).div (hasDerivAt_mul_add_sqrt_sq_add β y hyc) hy
+  refine this.congr_deriv ?_
+  ring
+
+/-- The derivative of `r ↦ (√(1 + r))⁻¹` at a point where `1 + r` does not vanish. For
+`1 + x < 0` both sides vanish, since the square root is `0` on nonpositive reals. -/
+theorem hasDerivAt_inv_sqrt_one_add {x : ℝ} (hx : 1 + x ≠ 0) :
+    HasDerivAt (fun r ↦ (√(1 + r))⁻¹) (-((√(1 + x))⁻¹ / (2 * (1 + x)))) x := by
+  rcases hx.lt_or_gt with hx | hx
+  · rw [sqrt_eq_zero'.2 hx.le, inv_zero, zero_div, neg_zero]
+    refine (hasDerivAt_const x (0 : ℝ)).congr_of_eventuallyEq ?_
+    filter_upwards [eventually_lt_nhds (show x < -1 by linarith)] with r hr
+    rw [sqrt_eq_zero'.2 (by linarith), inv_zero]
+  · have hs : 0 < √(1 + x) := sqrt_pos.2 hx
+    refine ((((hasDerivAt_id' x).const_add 1).sqrt hx.ne').inv hs.ne').congr_deriv ?_
+    field_simp
+    rw [sq_sqrt hx.le]
+
+/-- The derivative of `y ↦ √(a / y)` at a point `x ≠ 0` is `-√(a / x) / (2x)`. Where `a / x < 0`
+the function vanishes near `x`, matching the junk value `√(a / x) = 0`. -/
+theorem hasDerivAt_sqrt_div (a : ℝ) {x : ℝ} (hx : x ≠ 0) :
+    HasDerivAt (fun y ↦ √(a / y)) (-(√(a / x) / (2 * x))) x := by
+  by_cases ha : a = 0
+  · simpa [ha] using hasDerivAt_const x (0 : ℝ)
+  refine (((hasDerivAt_const x a).div (hasDerivAt_id' x) hx).sqrt
+    (div_ne_zero ha hx)).congr_deriv ?_
+  rw [Pi.div_apply]
+  -- Both sides are `-(a / x) / √(a / x) / (2x)`, and `(a / x) / √(a / x) = √(a / x)`.
+  conv_rhs => rw [← div_sqrt (x := a / x)]
+  field_simp
+  ring
 
 end Real
+
+namespace TauCeti
+
+/-- The Gaussian normalization `√(4/π) = 2/√π`. It relates the constant `4/π` in the Mills-ratio
+bounds of DLMF 7.8.2 to the prefactor `2/√π` of the error function. -/
+theorem sqrt_four_div_pi : √(4 / Real.pi) = 2 / √Real.pi := by
+  rw [Real.sqrt_div' _ Real.pi_pos.le,
+    (Real.sqrt_eq_iff_mul_self_eq_of_pos two_pos).2 (by norm_num)]
+
+end TauCeti
 
 end

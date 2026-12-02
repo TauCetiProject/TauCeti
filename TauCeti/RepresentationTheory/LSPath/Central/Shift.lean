@@ -155,12 +155,6 @@ theorem minHeight_ofSegments_shiftTimed {f : Module.Dual 𝕜 V} {χ : V} (hχ :
     rcases x with ⟨d, v⟩
     simp [listMinHeight_cons, ih, hχ]
 
-/-- The endpoint of the shifted path is the old endpoint plus the total linear displacement. -/
-theorem endpoint_ofSegments_shiftTimed (χ : V) (p : List (𝕜 × V)) :
-    (ofSegments 𝕜 ((shiftTimed χ p).map Prod.snd)).endpoint =
-      (ofSegments 𝕜 (p.map Prod.snd)).endpoint + duration p • χ := by
-  simp only [endpoint_ofSegments, sum_map_snd_shiftTimed]
-
 end OrderedField
 
 /-! ### Central shifts on time–weight graphs -/
@@ -169,6 +163,12 @@ section Graph
 
 variable {𝕜 V : Type*} [Field 𝕜] [PartialOrder 𝕜] [IsStrictOrderedRing 𝕜]
   [AddCommGroup V] [Module 𝕜 V]
+
+/-- The endpoint of the shifted path is the old endpoint plus the total linear displacement. -/
+theorem endpoint_ofSegments_shiftTimed (χ : V) (p : List (𝕜 × V)) :
+    (ofSegments 𝕜 ((shiftTimed χ p).map Prod.snd)).endpoint =
+      (ofSegments 𝕜 (p.map Prod.snd)).endpoint + duration p • χ := by
+  simp only [endpoint_ofSegments, sum_map_snd_shiftTimed]
 
 /-- Add the linear path of velocity `χ` while retaining time as the first coordinate.
 Unlike a shift on arbitrary paths in `V`, this is well-defined on reparametrization classes. -/
@@ -247,6 +247,16 @@ theorem lower_ofSegments_shiftTimed (p : List (𝕜 × V)) {f : Module.Dual 𝕜
     (lower_map ((ofSegments 𝕜 p).shiftGraph χ) rfl (0, x)).trans
       (congrArg (Option.map (fun q ↦ q.map (LinearMap.snd 𝕜 𝕜 V)))
         (lower_shiftGraph (ofSegments 𝕜 p) hχ x))
+
+/-- **The lowering operator may be computed on the time–weight graph.** Lowering the path
+presented by `p`, a list of `(duration, segment)` pairs, is lowering the path presented by `p` in
+`𝕜 × V` along the lifted root `(0, x)` and coroot form `f ∘ snd`, and then forgetting time. This
+is the case `χ = 0` of `TauCeti.PLPath.lower_ofSegments_shiftTimed`. -/
+theorem lower_ofSegments_map_snd (p : List (𝕜 × V)) {f : Module.Dual 𝕜 V} {x : V} :
+    lower f x (ofSegments 𝕜 (p.map Prod.snd)) =
+      (lower (f.comp (LinearMap.snd 𝕜 𝕜 V)) (0, x) (ofSegments 𝕜 p)).map
+        (·.map (LinearMap.snd 𝕜 𝕜 V)) := by
+  simpa using lower_ofSegments_shiftTimed p (map_zero f) x
 
 /-- The analogous computation for raising a shifted timed path, retaining time until after
 the root operation. -/

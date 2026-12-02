@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.SetTheory.Cardinal.Finite
 public import TauCeti.RepresentationTheory.CharacterTable.Pairing
 import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 import Mathlib.LinearAlgebra.Dimension.Finite
@@ -16,8 +17,7 @@ Let `G` be a finite group and `k` an algebraically closed field in which `|G|` i
 The characters of pairwise inequivalent irreducible representations of `G` are orthonormal for
 `TauCeti.ClassFunction.characterPairing`, by Mathlib's first orthogonality relation. A family
 that is orthogonal for a bilinear form and has nonzero self-pairings is linearly independent, so
-those characters are linearly independent over `k`, both as class functions and as functions
-on `G`.
+those characters are linearly independent over `k` as class functions.
 
 Two consequences follow at once. An irreducible representation is determined by its character:
 two irreducibles with the same character are equivalent, since otherwise a self pairing of `1`
@@ -36,11 +36,11 @@ below uses them.
 
 ## Main results
 
-* `TauCeti.ClassFunction.linearIndependent_ofCharacter` and
-  `TauCeti.ClassFunction.linearIndependent_character`: **the characters of pairwise inequivalent
-  irreducible representations are linearly independent**, as class functions and as functions
-  on `G`; `TauCeti.ClassFunction.linearIndependent_ofFDRep` and
-  `TauCeti.ClassFunction.linearIndependent_character_fdRep` are the `FDRep` mirrors.
+* `TauCeti.ClassFunction.linearIndependent_ofCharacter`: **the characters of pairwise
+  inequivalent irreducible representations are linearly independent** as class functions;
+  `TauCeti.ClassFunction.linearIndependent_ofFDRep` is the `FDRep` mirror. As functions on `G`
+  the characters are linearly independent in every characteristic
+  (`TauCeti.linearIndependent_character`, proved by a density argument).
 * `Representation.nonempty_equiv_of_character_eq_of_isIrreducible` and
   `FDRep.nonempty_iso_of_character_eq_of_simple`: **an irreducible representation is
   determined by its character**.
@@ -55,8 +55,9 @@ below uses them.
 ## Implementation notes
 
 The pairing enters only through the split orthonormality lemmas of
-`TauCeti/RepresentationTheory/CharacterTable/Pairing.lean`, so these statements ask for
-`Finite G` and produce the `Fintype` inside their proofs.
+`TauCeti/RepresentationTheory/CharacterTable/Pairing.lean`, so the proofs derive `Finite G` from
+the invertibility of `Nat.card G` (which is `0` for an infinite group) and produce the `Fintype`
+inside.
 
 ## References
 
@@ -80,7 +81,7 @@ variable {k : Type u} {G : Type v} [Field k] [Group G] [IsAlgClosed k]
 
 section Independence
 
-variable [Finite G] {ι : Type*} {V : ι → Type w} [∀ i, AddCommGroup (V i)]
+variable {ι : Type*} {V : ι → Type w} [∀ i, AddCommGroup (V i)]
   [∀ i, Module k (V i)]
 
 /-- **The characters of pairwise inequivalent irreducible representations are linearly
@@ -89,6 +90,8 @@ to `1` with itself. -/
 theorem linearIndependent_ofCharacter (ρ : ∀ i, Representation k G (V i))
     [∀ i, (ρ i).IsIrreducible] (h : Pairwise fun i j => IsEmpty ((ρ i).Equiv (ρ j))) :
     LinearIndependent k fun i => ofCharacter (ρ i) := by
+  have : Finite G :=
+    TauCeti.finite_of_natCast_card_ne_zero (Invertible.ne_zero (Nat.card G : k))
   let _ := Fintype.ofFinite G
   refine LinearMap.BilinForm.linearIndependent_of_iIsOrtho
     (LinearMap.BilinForm.iIsOrtho_def.mpr fun i j hij =>
@@ -96,43 +99,19 @@ theorem linearIndependent_ofCharacter (ρ : ∀ i, Representation k G (V i))
   rw [characterPairing_ofCharacter_self (ρ i)]
   exact one_ne_zero
 
-/-- The characters of pairwise inequivalent irreducible representations are linearly independent
-as functions on `G`. -/
-theorem linearIndependent_character (ρ : ∀ i, Representation k G (V i))
-    [∀ i, (ρ i).IsIrreducible] (h : Pairwise fun i j => IsEmpty ((ρ i).Equiv (ρ j))) :
-    LinearIndependent k fun i => (ρ i).character := by
-  have hmap := (linearIndependent_ofCharacter ρ h).map' (ClassFunction k G).subtype
-    (Submodule.ker_subtype _)
-  have hcoe : ⇑(ClassFunction k G).subtype ∘ (fun i => ofCharacter (ρ i)) =
-      fun i => (ρ i).character := by
-    funext i g
-    simp only [Function.comp_apply, Submodule.subtype_apply, ofCharacter_apply]
-  rwa [hcoe] at hmap
-
 /-- **The characters of pairwise non-isomorphic simple objects of `FDRep k G` are linearly
 independent** as class functions. -/
 theorem linearIndependent_ofFDRep (X : ι → FDRep k G) [∀ i, CategoryTheory.Simple (X i)]
     (h : Pairwise fun i j => IsEmpty (X i ≅ X j)) :
     LinearIndependent k fun i => ofFDRep (X i) := by
+  have : Finite G :=
+    TauCeti.finite_of_natCast_card_ne_zero (Invertible.ne_zero (Nat.card G : k))
   let _ := Fintype.ofFinite G
   refine LinearMap.BilinForm.linearIndependent_of_iIsOrtho
     (LinearMap.BilinForm.iIsOrtho_def.mpr fun i j hij =>
       characterPairing_ofFDRep_eq_zero (X i) (X j) (h hij)) fun i => ?_
   rw [characterPairing_ofFDRep_self (X i)]
   exact one_ne_zero
-
-/-- The characters of pairwise non-isomorphic simple objects of `FDRep k G` are linearly
-independent as functions on `G`. -/
-theorem linearIndependent_character_fdRep (X : ι → FDRep k G)
-    [∀ i, CategoryTheory.Simple (X i)] (h : Pairwise fun i j => IsEmpty (X i ≅ X j)) :
-    LinearIndependent k fun i => (X i).character := by
-  have hmap := (linearIndependent_ofFDRep X h).map' (ClassFunction k G).subtype
-    (Submodule.ker_subtype _)
-  have hcoe : ⇑(ClassFunction k G).subtype ∘ (fun i => ofFDRep (X i)) =
-      fun i => (X i).character := by
-    funext i g
-    simp only [Function.comp_apply, Submodule.subtype_apply, ofFDRep_apply]
-  rwa [hcoe] at hmap
 
 end Independence
 
@@ -142,7 +121,7 @@ end ClassFunction
 
 namespace Representation
 
-variable {k : Type u} {G : Type v} [Field k] [Group G] [Finite G] [IsAlgClosed k]
+variable {k : Type u} {G : Type v} [Field k] [Group G] [IsAlgClosed k]
   [Invertible (Nat.card G : k)] {V W : Type*} [AddCommGroup V] [Module k V]
   [AddCommGroup W] [Module k W]
 
@@ -152,6 +131,8 @@ theorem _root_.Representation.nonempty_equiv_of_character_eq_of_isIrreducible
     (ρ : Representation k G V) (σ : Representation k G W)
     [ρ.IsIrreducible] [σ.IsIrreducible] (h : ρ.character = σ.character) :
     Nonempty (σ.Equiv ρ) := by
+  have : Finite G :=
+    TauCeti.finite_of_natCast_card_ne_zero (Invertible.ne_zero (Nat.card G : k))
   let _ := Fintype.ofFinite G
   rw [← not_isEmpty_iff]
   intro hempty
@@ -187,7 +168,7 @@ section FDRep
 
 section Simple
 
-variable {k : Type u} {G : Type v} [Field k] [Group G] [Finite G] [IsAlgClosed k]
+variable {k : Type u} {G : Type v} [Field k] [Group G] [IsAlgClosed k]
   [Invertible (Nat.card G : k)]
 
 /-- **A simple object of `FDRep k G` is determined by its character**: two simple objects with
@@ -195,6 +176,8 @@ the same character are isomorphic. -/
 theorem _root_.FDRep.nonempty_iso_of_character_eq_of_simple (X Y : FDRep k G)
     [CategoryTheory.Simple X] [CategoryTheory.Simple Y]
     (h : X.character = Y.character) : Nonempty (X ≅ Y) := by
+  have : Finite G :=
+    TauCeti.finite_of_natCast_card_ne_zero (Invertible.ne_zero (Nat.card G : k))
   let _ := Fintype.ofFinite G
   rw [← not_isEmpty_iff]
   intro hempty
@@ -210,7 +193,7 @@ end FDRep
 
 namespace ClassFunction
 
-variable {k : Type u} {G : Type v} [Field k] [Group G] [Finite G] [IsAlgClosed k]
+variable {k : Type u} {G : Type v} [Field k] [Group G] [IsAlgClosed k]
   [Invertible (Nat.card G : k)] {ι : Type*} [Fintype ι] {V : ι → Type w}
   [∀ i, AddCommGroup (V i)] [∀ i, Module k (V i)]
 
@@ -224,6 +207,8 @@ whose dimension is the number of conjugacy classes. -/
 theorem card_le_card_conjClasses (ρ : ∀ i, Representation k G (V i))
     [∀ i, (ρ i).IsIrreducible] (h : Pairwise fun i j => IsEmpty ((ρ i).Equiv (ρ j))) :
     Fintype.card ι ≤ Nat.card (ConjClasses G) := by
+  have : Finite G :=
+    TauCeti.finite_of_natCast_card_ne_zero (Invertible.ne_zero (Nat.card G : k))
   let _ := Fintype.ofFinite G
   have hle := (linearIndependent_ofCharacter ρ h).fintype_card_le_finrank
   rwa [finrank_eq_card_conjClasses] at hle
@@ -233,6 +218,8 @@ conjugacy classes of `G`. -/
 theorem card_le_card_conjClasses_fdRep (X : ι → FDRep k G) [∀ i, CategoryTheory.Simple (X i)]
     (h : Pairwise fun i j => IsEmpty (X i ≅ X j)) :
     Fintype.card ι ≤ Nat.card (ConjClasses G) := by
+  have : Finite G :=
+    TauCeti.finite_of_natCast_card_ne_zero (Invertible.ne_zero (Nat.card G : k))
   let _ := Fintype.ofFinite G
   have hle := (linearIndependent_ofFDRep X h).fintype_card_le_finrank
   rwa [finrank_eq_card_conjClasses] at hle

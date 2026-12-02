@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.KyFan
+import TauCeti.Analysis.InnerProductSpace.Positive.Trace
 
 /-!
 # Ky Fan gauges of positive operators
@@ -40,6 +41,7 @@ operators, and hence Dixmier traces additive on the positive part of the logarit
   operators.
 * `ContinuousLinearMap.IsPositive.kyFanGauge_add_kyFanGauge_le`: `Kₖ(S) + Kₗ(T) ≤ Kₖ₊ₗ(S + T)`
   for positive `S` and `T`.
+* `ContinuousLinearMap.IsPositive.kyFanGauge_mono`: `Kₖ(S) ≤ Kₖ(T)` when `0 ≤ S ≤ T`.
 
 ## References
 
@@ -128,12 +130,16 @@ theorem IsPositive.kyFanGauge_add_kyFanGauge_le {S T : E →L[𝕜] E}
     (finrank_range_le_card (R := 𝕜) (Sum.elim v w)).trans (by simpa using add_le_add hm hm')
   -- The diagonal sums along `v` and `w` are bounded by the traces of the compressions to `U`.
   set comp : (E →L[𝕜] E) → U →L[𝕜] U := fun X ↦ U.orthogonalProjectionOnto ∘L X ∘L U.subtypeL
+  have hinner (X : E →L[𝕜] E) (x : U) :
+      ⟪x, (comp X : U →ₗ[𝕜] U) x⟫_𝕜 = ⟪(x : E), X x⟫_𝕜 := by
+    simp [comp]
   have hdiag {X : E →L[𝕜] E} (hX : X.IsPositive) {n : ℕ} {x : Fin n → E} (hx : Orthonormal 𝕜 x)
       (hxU : ∀ i, x i ∈ U) :
       ∑ i, RCLike.re ⟪x i, X (x i)⟫_𝕜 ≤ RCLike.re ((comp X : U →ₗ[𝕜] U).trace 𝕜 U) := by
-    have := (hX.orthogonalProjectionOnto_comp U).toLinearMap.sum_re_inner_le_re_trace
+    have := (comp X : U →ₗ[𝕜] U).sum_re_inner_le_re_trace_of_re_inner_nonneg
+      (hX.orthogonalProjectionOnto_comp U).toLinearMap.re_inner_nonneg_right
       (hx.codRestrict U hxU)
-    simpa [comp] using this
+    simpa only [hinner, Set.val_codRestrict_apply] using this
   have hvS := hdiag hS hv fun i ↦ Submodule.subset_span ⟨Sum.inl i, rfl⟩
   have hwT := hdiag hT hw fun i ↦ Submodule.subset_span ⟨Sum.inr i, rfl⟩
   -- The trace of the compression of `S + T` is a diagonal sum along an orthonormal basis of `U`.
@@ -142,9 +148,6 @@ theorem IsPositive.kyFanGauge_add_kyFanGauge_le {S T : E →L[𝕜] E}
       RCLike.re ((comp T : U →ₗ[𝕜] U).trace 𝕜 U) ≤ (S + T).kyFanGauge (k + l) := by
     rw [← map_add, ← map_add, ← toLinearMap_add]
     have hcomp : comp S + comp T = comp (S + T) := by simp [comp, add_comp, comp_add]
-    have hinner (X : E →L[𝕜] E) (x : U) :
-        ⟪x, (comp X : U →ₗ[𝕜] U) x⟫_𝕜 = ⟪(x : E), X x⟫_𝕜 := by
-      simp [comp]
     rw [hcomp, LinearMap.trace_eq_sum_inner _ b]
     simp only [hinner]
     calc RCLike.re (∑ i, ⟪(b i : E), (S + T) (b i)⟫_𝕜)
@@ -155,5 +158,16 @@ theorem IsPositive.kyFanGauge_add_kyFanGauge_le {S T : E →L[𝕜] E}
       _ ≤ (S + T).kyFanGauge (k + l) := by
           exact_mod_cast (S + T).monotone_kyFanGauge (by simpa using hU)
   linarith
+
+/-- **Loewner monotonicity of Ky Fan gauges.** If `0 ≤ S ≤ T`, then `Kₖ(S) ≤ Kₖ(T)`. -/
+theorem IsPositive.kyFanGauge_mono {S T : E →L[𝕜] E} (hS : S.IsPositive) (hST : S ≤ T) (k : ℕ) :
+    S.kyFanGauge k ≤ T.kyFanGauge k := by
+  have hT : T.IsPositive := by simpa using hS.add (le_def.1 hST)
+  rw [← NNReal.coe_le_coe, hS.kyFanGauge_le_iff]
+  intro m hm v hv
+  refine (Finset.sum_le_sum fun i _ ↦ ?_).trans ((hT.kyFanGauge_le_iff.1 le_rfl) m hm v hv)
+  have hsub := (le_def.1 hST).re_inner_nonneg_right (v i)
+  simp only [sub_apply, inner_sub_right, map_sub, sub_nonneg] at hsub
+  exact hsub
 
 end ContinuousLinearMap

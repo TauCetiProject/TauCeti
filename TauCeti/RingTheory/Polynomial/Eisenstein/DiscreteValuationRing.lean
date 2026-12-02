@@ -20,6 +20,8 @@ uniformizer. Conversely, `X ^ n` minus a uniformizer is Eisenstein for positive 
 
 * `Polynomial.IsEisensteinAt.irreducible_coeff_zero` identifies the constant coefficient as an
   irreducible element.
+* `Polynomial.IsEisensteinAt.one_le_addVal_coeff`: every coefficient strictly below the degree has
+  additive valuation at least `1`.
 * `Polynomial.IsEisensteinAt.exists_eq_X_pow_add_C_coeff_zero_mul` writes a monic Eisenstein
   polynomial `f` as `X ^ deg f + f(0) g` with `g(0) = 1`, and
   `Polynomial.IsEisensteinAt.exists_pow_natDegree_eq` gives the corresponding identity
@@ -92,18 +94,28 @@ theorem exists_eq_X_pow_add_C_coeff_zero_mul {f : R[X]} (hf : f.IsEisensteinAt (
     · simp [coeff_X_pow, hi.ne', coeff_eq_zero_of_natDegree_lt hi]
   obtain ⟨g, hg⟩ := hdvd
   refine ⟨g, ?_, by rw [← hg]; ring⟩
-  have := congrArg (coeff · 0) hg
+  have := congrArg (AddMonoidAlgebra.coeff · 0) hg
   simp only [coeff_sub, coeff_X_pow, hdeg.ne, ite_false, sub_zero, coeff_C_mul] at this
   exact (mul_eq_left₀ hirr.ne_zero).mp this.symm
+
+/-- Every coefficient of an Eisenstein polynomial strictly below its degree over a discrete
+valuation ring has additive valuation at least `1`. -/
+theorem one_le_addVal_coeff {f : R[X]} (hf : f.IsEisensteinAt (maximalIdeal R))
+    {k : ℕ} (hk : k < f.natDegree) :
+    1 ≤ IsDiscreteValuationRing.addVal R (f.coeff k) :=
+  (TauCeti.IsDiscreteValuationRing.mem_maximalIdeal_pow_iff_le_addVal (n := 1)).mp
+    ((pow_one (maximalIdeal R)).symm ▸ hf.mem hk)
 
 variable {S : Type*} [CommRing S] [Algebra R S] {f : R[X]} {x : S}
 
 /-- If `x` is a root of a monic polynomial `f` which is Eisenstein at the maximal ideal of a
 discrete valuation ring, then `x ^ deg f = -f(0) g(x)` for some `g` with `g(0) = 1`. -/
-theorem exists_pow_natDegree_eq [Nontrivial S] (hf : f.IsEisensteinAt (maximalIdeal R))
+theorem exists_pow_natDegree_eq (hf : f.IsEisensteinAt (maximalIdeal R))
     (hmo : f.Monic) (hx : aeval x f = 0) :
     ∃ g : R[X], g.coeff 0 = 1 ∧
       x ^ f.natDegree = -(algebraMap R S (f.coeff 0) * aeval x g) := by
+  obtain hS | _ := subsingleton_or_nontrivial S
+  · exact ⟨1, AddMonoidAlgebra.coeff_one_zero, Subsingleton.elim _ _⟩
   obtain ⟨g, hg0, hg⟩ := hf.exists_eq_X_pow_add_C_coeff_zero_mul hmo
     (hmo.natDegree_pos.mpr (by rintro rfl; simp at hx))
   refine ⟨g, hg0, eq_neg_of_add_eq_zero_left ?_⟩

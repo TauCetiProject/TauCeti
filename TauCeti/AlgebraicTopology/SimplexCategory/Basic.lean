@@ -1,0 +1,90 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.AlgebraicTopology.SimplexCategory.Basic
+
+/-!
+# Basic properties of the simplex category
+
+Every epimorphism `f : x ⟶ y` in `SimplexCategory` is surjective on vertices and monotone, so it
+fixes the initial vertex `0` (`SimplexCategory.toOrderHom_zero_of_epi`). This ensures that
+simplicial objects whose `n`-simplices are indexed by simplices via their initial vertex inherit
+degeneracy splittings along epimorphisms in `SimplexCategory`.
+
+The endpoint-gluing inclusions `SimplexCategory.gluingInl` and `SimplexCategory.gluingInr`
+identify the greatest vertex of `⦋n⦌` with the least vertex of `⦋m⦌` inside `⦋n + m⦌`.
+Their restrictions determine every map from the glued ordinal (`SimplexCategory.gluing_hom_ext`).
+These give the underlying ordinal construction for horizontal composition in the
+finite-ordinal models of the walking adjunction.
+
+## References
+
+* S. Schanuel and R. Street, *The free adjunction*, Cahiers de Topologie et
+  Géométrie Différentielle Catégoriques **27** (1986), 81–83.
+* E. Riehl and D. Verity, *Homotopy coherent adjunctions and the formal theory
+  of monads*, Advances in Mathematics **286** (2016), §3.3.
+-/
+
+public section
+
+open CategoryTheory Simplicial
+
+namespace SimplexCategory
+
+/-- Every epimorphism in `SimplexCategory` fixes the initial vertex `0`. -/
+@[simp]
+theorem toOrderHom_zero_of_epi {x y : SimplexCategory} (f : x ⟶ y) [Epi f] :
+    f.toOrderHom 0 = 0 := by
+  obtain ⟨k, hk⟩ := (epi_iff_surjective.mp ‹Epi f›) 0
+  exact le_antisymm (hk ▸ f.toOrderHom.monotone (Fin.zero_le k)) (Fin.zero_le _)
+
+/-- The inclusion of the first ordinal into their endpoint gluing. -/
+def gluingInl (X : SimplexCategory) (Y : SimplexCategory) :
+    X ⟶ ⦋X.len + Y.len⦌ :=
+  subinterval 0 X.len (by omega)
+
+/-- The inclusion of the second ordinal into their endpoint gluing. -/
+def gluingInr (X : SimplexCategory) (Y : SimplexCategory) :
+    Y ⟶ ⦋X.len + Y.len⦌ :=
+  subinterval X.len Y.len (by omega)
+
+@[simp]
+theorem gluingInl_apply (X : SimplexCategory) (Y : SimplexCategory) (i : Fin (X.len + 1)) :
+    (gluingInl X Y).toOrderHom i = ⟨i.val, by dsimp; omega⟩ := by
+  ext
+  simp [gluingInl, subinterval]
+
+@[simp]
+theorem gluingInr_apply (X : SimplexCategory) (Y : SimplexCategory) (i : Fin (Y.len + 1)) :
+    (gluingInr X Y).toOrderHom i = ⟨X.len + i.val, by dsimp; omega⟩ := by
+  ext
+  simp [gluingInr, subinterval, Nat.add_comm]
+
+/-- The last vertex of the first factor is the first vertex of the second. -/
+theorem gluingInl_last_eq_gluingInr_zero (X : SimplexCategory) (Y : SimplexCategory) :
+    (gluingInl X Y).toOrderHom (Fin.last _) = (gluingInr X Y).toOrderHom 0 := by
+  ext
+  simp
+
+/-- Maps out of the glued ordinal are determined by their two restrictions. -/
+theorem gluing_hom_ext {X : SimplexCategory} {Y : SimplexCategory} {Z : SimplexCategory}
+    {f g : ⦋X.len + Y.len⦌ ⟶ Z}
+    (hl : gluingInl X Y ≫ f = gluingInl X Y ≫ g)
+    (hr : gluingInr X Y ≫ f = gluingInr X Y ≫ g) : f = g := by
+  apply Hom.ext
+  apply DFunLike.ext
+  intro i
+  by_cases hi : i.val ≤ X.len
+  · have h := congrArg (fun k ↦ k.toOrderHom ⟨i.val, by omega⟩) hl
+    simpa using h
+  · have hi' := i.isLt
+    simp only [len_mk] at hi'
+    have h := congrArg (fun k ↦ k.toOrderHom ⟨i.val - X.len, by omega⟩) hr
+    have he : X.len + (i.val - X.len) = i.val := by omega
+    simpa [he] using h
+
+end SimplexCategory

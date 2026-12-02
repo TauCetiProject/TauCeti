@@ -9,15 +9,19 @@ public import TauCeti.Probability.Independence.ConvolutionPower
 public import TauCeti.Probability.Moments.Basic
 public import Mathlib.MeasureTheory.Integral.Pi
 public import Mathlib.Probability.Moments.Covariance
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import Mathlib.Analysis.MeanInequalities
+import Mathlib.Analysis.MeanInequalitiesPow
 
 /-!
 # Moments of convolution powers
 
 Finite convolution powers preserve finite moments. Their means and covariances of linear
-observables add, and their absolute moments of order `p ≥ 1` admit bounds of order `n ^ p`
-in the number `n` of summands. These bounds permit integration over a random number of summands,
-without requiring exponential moments of the base measure.
+observables add, as do the means of measurable additive observables in `ℝ` or `[0, ∞]` and the
+variances of measurable additive real observables, and their absolute moments of order `p ≥ 1`
+admit bounds of order `n ^ p` in the number `n` of summands. For `0 < p ≤ 1`, the bound is linear
+in `n`. These bounds permit integration over a random number of summands, without requiring
+exponential moments of the base measure.
 
 The moment-generating function of a measurable additive real observable under an `n`-fold
 convolution power of an s-finite measure is the `n`th power of its moment-generating function
@@ -79,13 +83,9 @@ theorem integral_norm_rpow_convolutionPower_le {p : ℝ} (hp : 1 ≤ p)
     ∫ x, ‖x‖ ^ p ∂μ.convolutionPower n ≤ (n : ℝ) ^ p * ∫ x, ‖x‖ ^ p ∂μ := by
   have hp0 : 0 ≤ p := le_trans zero_le_one hp
   have hlaw := μ.hasLaw_sum_pi_convolutionPower n
-  have hrpow_of_memLp {ν : Measure E} [IsFiniteMeasure ν] (hν : MemLp id (ENNReal.ofReal p) ν) :
-      Integrable (fun x : E ↦ ‖x‖ ^ p) ν := by
-    -- Apply the normed-target moment lemma to the real-valued norm.
-    simpa only [ENNReal.toReal_ofReal hp0, id_eq, norm_norm] using
-      (hν.of_le_enorm hν.aestronglyMeasurable.norm (by simp)).integrable_norm_rpow'
-  have hrpow := hrpow_of_memLp hμ
-  have hpow := hrpow_of_memLp (memLp_id_convolutionPower hμ n)
+  have hrpow := TauCeti.integrable_norm_rpow_of_memLp_id_ofReal hp0 hμ
+  have hpow := TauCeti.integrable_norm_rpow_of_memLp_id_ofReal hp0
+    (memLp_id_convolutionPower hμ n)
   have heval (i : Fin n) : Integrable (fun x : Fin n → E ↦ ‖x i‖ ^ p)
       (Measure.pi fun _ ↦ μ) := integrable_comp_eval (μ := fun _ : Fin n ↦ μ) hrpow
   rw [← hlaw.integral_comp (f := fun x ↦ ‖x‖ ^ p) hpow.aestronglyMeasurable]
@@ -112,6 +112,35 @@ theorem integral_norm_rpow_convolutionPower_le {p : ℝ} (hp : 1 ≤ p)
       congr 1
       simpa using (Real.rpow_add_one' (Nat.cast_nonneg n)
         (by linarith : p - 1 + 1 ≠ 0) : (n : ℝ) ^ (p - 1 + 1) = _).symm
+
+/-- For orders between zero and one, the absolute moment of a convolution power grows
+at most linearly in the number of summands. -/
+theorem integral_norm_rpow_convolutionPower_le_of_le_one {p : ℝ} (hp : 0 < p)
+    (hp1 : p ≤ 1) (hμ : MemLp id (ENNReal.ofReal p) μ) (n : ℕ) :
+    ∫ x, ‖x‖ ^ p ∂μ.convolutionPower n ≤ (n : ℝ) * ∫ x, ‖x‖ ^ p ∂μ := by
+  have hlaw := μ.hasLaw_sum_pi_convolutionPower n
+  have hi := TauCeti.integrable_norm_rpow_of_memLp_id_ofReal hp.le hμ
+  have hpow := TauCeti.integrable_norm_rpow_of_memLp_id_ofReal hp.le
+    (memLp_id_convolutionPower hμ n)
+  have heval (i : Fin n) : Integrable (fun x : Fin n → E ↦ ‖x i‖ ^ p)
+      (Measure.pi fun _ ↦ μ) := integrable_comp_eval (μ := fun _ : Fin n ↦ μ) hi
+  rw [← hlaw.integral_comp (f := fun x ↦ ‖x‖ ^ p)
+    hpow.aestronglyMeasurable]
+  calc
+    _ ≤ ∫ x : Fin n → E, ∑ i, ‖x i‖ ^ p ∂Measure.pi (fun _ ↦ μ) := by
+      apply integral_mono
+      · exact hlaw.integrable_comp hpow
+      · exact integrable_finsetSum _ (fun i _ ↦ heval i)
+      · intro x
+        exact Finset.le_sum_of_subadditive (fun y : E ↦ ‖y‖ ^ p)
+          (by simp [Real.zero_rpow hp.ne'])
+          (fun y z ↦ (Real.rpow_le_rpow (norm_nonneg _) (norm_add_le _ _) hp.le).trans
+            (Real.rpow_add_le_add_rpow (norm_nonneg _) (norm_nonneg _) hp.le hp1)) _ x
+    _ = _ := by
+      rw [integral_finsetSum _ (fun i _ ↦ heval i)]
+      simp_rw [integral_comp_eval (μ := fun _ : Fin n ↦ μ)
+        (f := fun x : E ↦ ‖x‖ ^ p) hi.aestronglyMeasurable]
+      simp
 
 end Seminormed
 
@@ -180,5 +209,59 @@ theorem covariance_convolutionPower (μ : Measure E) [IsProbabilityMeasure μ]
         exact (hindep.comp (by fun_prop) (by fun_prop)).covariance_eq_zero (hLeval i) (hMeval j)
       · simp
     _ = _ := by simp
+
+/-- The lower integral of a measurable additive observable with values in `[0, ∞]` under a
+convolution power is the number of summands times its lower integral under `μ`. -/
+theorem lintegral_addMonoidHom_convolutionPower (μ : Measure α) [IsProbabilityMeasure μ]
+    (f : α →+ ℝ≥0∞) (hf : Measurable f) (n : ℕ) :
+    ∫⁻ x, f x ∂μ.convolutionPower n = n * ∫⁻ x, f x ∂μ := by
+  induction n with
+  | zero => simp [lintegral_dirac' _ hf]
+  | succ n ih =>
+    have hx (x : α) : ∫⁻ y, f (x + y) ∂μ = f x + ∫⁻ y, f y ∂μ := by
+      simp only [map_add]
+      rw [lintegral_add_left measurable_const, lintegral_const, measure_univ, mul_one]
+    simp only [lintegral_convolutionPower_succ _ _ _ hf, hx]
+    rw [lintegral_add_right _ measurable_const, lintegral_const, measure_univ, mul_one, ih,
+      Nat.cast_succ, add_mul, one_mul]
+
+section AddMonoidHom
+
+variable {μ : Measure α} [IsProbabilityMeasure μ] (f : α →+ ℝ) (hf : Measurable f)
+
+include hf
+
+/-- Convolution powers preserve membership of a measurable additive real observable in every
+`Lᵖ` space. -/
+theorem memLp_addMonoidHom_convolutionPower {p : ℝ≥0∞} (hμ : MemLp f p μ) (n : ℕ) :
+    MemLp f p (μ.convolutionPower n) := by
+  have h := memLp_id_convolutionPower
+    ((memLp_map_measure_iff aestronglyMeasurable_id hf.aemeasurable).2 hμ) n
+  rw [← map_convolutionPower μ f hf] at h
+  exact (memLp_map_measure_iff aestronglyMeasurable_id hf.aemeasurable).1 h
+
+/-- The mean of a measurable additive real observable under a convolution power is the number of
+summands times its mean under `μ`. -/
+theorem integral_addMonoidHom_convolutionPower (hμ : Integrable f μ) (n : ℕ) :
+    ∫ x, f x ∂μ.convolutionPower n = n * ∫ x, f x ∂μ := by
+  have h : Integrable id (μ.map f) :=
+    (integrable_map_measure aestronglyMeasurable_id hf.aemeasurable).2 hμ
+  have hmap (ρ : Measure α) : ∫ x, f x ∂ρ = ∫ y, y ∂ρ.map f :=
+    (integral_map hf.aemeasurable aestronglyMeasurable_id).symm
+  rw [hmap, hmap, map_convolutionPower μ f hf, integral_id_convolutionPower h, nsmul_eq_mul]
+
+/-- The variance of a measurable additive real observable under a convolution power is the number
+of summands times its variance under `μ`. -/
+theorem variance_addMonoidHom_convolutionPower (hμ : MemLp f 2 μ) (n : ℕ) :
+    Var[f; μ.convolutionPower n] = n * Var[f; μ] := by
+  have h : MemLp id 2 (μ.map f) :=
+    (memLp_map_measure_iff aestronglyMeasurable_id hf.aemeasurable).2 hμ
+  rw [← variance_id_map hf.aemeasurable, ← variance_id_map hf.aemeasurable,
+    map_convolutionPower μ f hf, ← covariance_self aemeasurable_id,
+    ← covariance_self aemeasurable_id]
+  simpa using covariance_convolutionPower (μ.map f) (ContinuousLinearMap.id ℝ ℝ)
+    (ContinuousLinearMap.id ℝ ℝ) h h n
+
+end AddMonoidHom
 
 end MeasureTheory.Measure

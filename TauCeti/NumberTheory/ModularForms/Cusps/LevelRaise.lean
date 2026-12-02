@@ -41,10 +41,24 @@ open TauCeti
 
 namespace Matrix.SpecialLinearGroup
 
-/-- A representative of the scaled cusp with primitive first column. -/
-lemma exists_scaled_cusp_reduction (γ : SL(2, ℤ)) {t : ℕ} [NeZero t] :
+/-- **Factorization of the scaled first column.** Let `(a, c)` be the first column of `γ`. The
+scaled column `(t a, c)` is `gcd(c, t)` times the first column of some `δ ∈ SL(2, ℤ)`. When
+`(t a, c)` is nonzero, `δ` represents the scaled cusp `t a / c` with a primitive first column.
+When `t = 0` and `c = 0` the scaled column is zero, no cusp is defined, and the equations impose
+no constraint on `δ`. -/
+lemma exists_scaled_cusp_reduction (γ : SL(2, ℤ)) {t : ℕ} :
     ∃ δ : SL(2, ℤ), (t : ℤ) * γ 0 0 = δ 0 0 * Int.gcd (γ 1 0) t ∧
       γ 1 0 = δ 1 0 * Int.gcd (γ 1 0) t := by
+  rcases eq_or_ne t 0 with rfl | ht
+  · -- at `t = 0` the gcd is `|c|`, and the first column `(0, sign c)` of `δ` does the job
+    rcases lt_trichotomy (γ 1 0) 0 with hc | hc | hc
+    · obtain ⟨δ, h0, h1⟩ :=
+        (isCoprime_zero_left.mpr (isUnit_one.neg : IsUnit (-1 : ℤ))).exists_SL2_col 0
+      exact ⟨δ, by simp [h0], by simp only [h1, Nat.cast_zero, Int.gcd_zero_right]; omega⟩
+    · exact ⟨1, by simp [hc], by simp [hc]⟩
+    · obtain ⟨δ, h0, h1⟩ := (isCoprime_zero_left.mpr (isUnit_one : IsUnit (1 : ℤ))).exists_SL2_col 0
+      exact ⟨δ, by simp [h0], by simp only [h1, Nat.cast_zero, Int.gcd_zero_right]; omega⟩
+  have : NeZero t := ⟨ht⟩
   have hcop := Int.isCoprime_iff_gcd_eq_one.mp (γ.isCoprime_col 0)
   have hgcd : Int.gcd ((t : ℤ) * γ 0 0) (γ 1 0) = Int.gcd (γ 1 0) t := by
     rw [Int.gcd_mul_left_left_of_gcd_eq_one hcop, Int.gcd_comm]
@@ -55,13 +69,13 @@ lemma exists_scaled_cusp_reduction (γ : SL(2, ℤ)) {t : ℕ} [NeZero t] :
   obtain ⟨δ, hδa, hδc⟩ := (Int.isCoprime_iff_gcd_eq_one.mpr hac).exists_SL2_col 0
   exact ⟨δ, by simpa [hδa, hgcd] using ha, by simpa [hδc, hgcd] using hc⟩
 
-/-- Reducing the scaled cusp leaves an upper-triangular factor with lower-right entry
-`t / gcd(c,t)`. -/
+/-- Reducing the scaled cusp leaves an upper-triangular factor with diagonal
+`(gcd(c,t), t / gcd(c,t))`. -/
 lemma scaled_cusp_upperTriangular (γ δ : SL(2, ℤ)) {t : ℕ} [NeZero t]
     (ha : (t : ℤ) * γ 0 0 = δ 0 0 * Int.gcd (γ 1 0) t)
     (hc : γ 1 0 = δ 1 0 * Int.gcd (γ 1 0) t) :
     let β := (mapGL ℝ δ)⁻¹ * (scaleGL t * mapGL ℝ γ)
-    β 1 0 = 0 ∧ β 1 1 = (t : ℝ) / Int.gcd (γ 1 0) t := by
+    β 0 0 = Int.gcd (γ 1 0) t ∧ β 1 0 = 0 ∧ β 1 1 = (t : ℝ) / Int.gcd (γ 1 0) t := by
   intro β
   have ha' : (t : ℝ) * γ 0 0 = (δ 0 0 : ℝ) * Int.gcd (γ 1 0) t := by
     exact_mod_cast ha
@@ -86,7 +100,7 @@ lemma scaled_cusp_upperTriangular (γ δ : SL(2, ℤ)) {t : ℕ} [NeZero t]
   have hg : (Int.gcd (γ 1 0) t : ℝ) ≠ 0 := by
     exact_mod_cast (Int.gcd_pos_of_ne_zero_right (γ 1 0)
       (Nat.cast_ne_zero.mpr (NeZero.ne t))).ne'
-  exact ⟨h10, (eq_div_iff hg).mpr (by simpa [mul_comm] using hprod)⟩
+  exact ⟨h00, h10, (eq_div_iff hg).mpr (by simpa [mul_comm] using hprod)⟩
 
 end Matrix.SpecialLinearGroup
 
@@ -105,7 +119,7 @@ theorem constantTermAt_levelRaise (f : ModularForm Γ k)
     constantTermAt γ (TauCeti.ModularForm.levelRaise t h f) =
       ((Int.gcd (γ 1 0) t : ℂ) / t) ^ k * constantTermAt δ f := by
   let β := (mapGL ℝ δ)⁻¹ * (TauCeti.scaleGL t * mapGL ℝ γ)
-  obtain ⟨h10, h11⟩ := γ.scaled_cusp_upperTriangular δ ha hc
+  obtain ⟨-, h10, h11⟩ := γ.scaled_cusp_upperTriangular δ ha hc
   have hdet : (β.det : ℝ) = t := by simp [β]
   have hdetpos : 0 < (β : Matrix (Fin 2) (Fin 2) ℝ).det := by
     rw [← GeneralLinearGroup.val_det_apply, hdet]

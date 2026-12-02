@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 import Mathlib.RingTheory.DedekindDomain.Factorization
+import TauCeti.RingTheory.UniqueFactorizationDomain.FactorSet
 
 /-!
 # Complements on ideals of a Dedekind domain
@@ -35,6 +36,15 @@ The carrier `IsDedekindDomain.HeightOneSpectrum.primeIdealPow` represents prime 
 ideals over any integral domain, with injectivity in the exponent over a Dedekind domain.
 `Ideal.eventually_isPrimeTo_compl` records that a nonzero ideal is supported on every sufficiently
 large finite set of primes. These constructions use only ideal arithmetic, independently of norms.
+A nonzero ideal lies in only finitely many height-one primes (`Ideal.finite_heightOneSpectrum_le`),
+their intersection is its radical (`Ideal.iInf_heightOneSpectrum_eq_radical`, in any commutative
+ring), and a power of that intersection lies in the ideal
+(`Ideal.exists_iInf_heightOneSpectrum_pow_le`, in any Noetherian ring).
+`Ideal.span_singleton_sup_eq` computes `(y) + I = Q` for an element `y` of order one at a prime
+`Q ⊇ I` that avoids the other primes containing the nonzero ideal `I`.
+`Ideal.eq_of_forall_count_normalizedFactors_eq` recovers a nonzero ideal from the multiplicities
+of its prime factors: two nonzero ideals with the same multiplicity at every prime factor of
+either are equal.
 
 It also collects how an isomorphism `e : R ≃+* R'` moves ideals: `Ideal.map e` preserves
 divisibility (`Ideal.map_dvd_map_iff_of_ringEquiv`, `Ideal.map_pow_dvd_map_iff_of_ringEquiv`,
@@ -58,22 +68,21 @@ The file also identifies any height-one prime of a discrete valuation ring with 
 (`IsDedekindDomain.HeightOneSpectrum.eq_maximalIdeal`), which is what lets a condition stated at
 the height-one primes of such a ring be read as a condition on its valuation. It was split out of
 material adapted from Michael Stoll's elliptic-curves formalisation
-(`EllipticCurves/Mathlib/AdicCompletionExtension.lean` at the roadmap's pin `66889eada51a`,
+(`EllipticCurves/Mathlib/AdicCompletionExtension.lean` at commit `66889eada51a`,
 Apache 2.0, by Michael Stoll), where it is the step behind `valuation_adicCompletion_algebraMap`.
 
 The theorem `IsDedekindDomain.HeightOneSpectrum.exists_mem_notMem` was split out of material
 adapted from Michael Stoll's elliptic-curves formalisation
-(`github.com/MichaelStollBayreuth/EllipticCurves`, `EllipticCurves/Mathlib/SIntegers.lean` at the
-roadmap's pin `66889eada51a`, Apache 2.0, by Michael Stoll); following this repository's
-convention for adapted material, the upstream authorship is credited here rather than in the
-copyright header.
+(`github.com/MichaelStollBayreuth/EllipticCurves`, `EllipticCurves/Mathlib/SIntegers.lean` at
+commit `66889eada51a`, Apache 2.0, by Michael Stoll); following this repository's convention for
+adapted material, the upstream authorship is credited here rather than in the copyright header.
 
 `IsDedekindDomain.HeightOneSpectrum.comapOfNeBot` and its projection are likewise adapted from that
 formalisation (`github.com/MichaelStollBayreuth/EllipticCurves`, `EllipticCurves/Mathlib/Basic.lean`
-line 539, at the roadmap's pin `66889eada51a74c2f5dfb7fb5909b0b5a0a2d96e`, Apache 2.0, by Michael
-Stoll). The construction is the source's; what changed is the hypothesis — the source and this
-version take the nonvanishing of the contraction as a hypothesis, where Mathlib's
-`HeightOneSpectrum.comap` instead derives it from surjectivity of the map.
+line 539, at commit `66889eada51a74c2f5dfb7fb5909b0b5a0a2d96e`, Apache 2.0, by Michael Stoll).
+The construction is the source's; what changed is the hypothesis — the source and this version
+take the nonvanishing of the contraction as a hypothesis, where Mathlib's `HeightOneSpectrum.comap`
+instead derives it from surjectivity of the map.
 
 `Ideal.ne_bot_of_comap_ne_bot` plays the role of the source's
 `comap_ne_bot_of_comap_comap_ne_bot` (`EllipticCurves/Mathlib/Basic.lean` line 270): it is what
@@ -81,6 +90,11 @@ discharges that nonvanishing hypothesis when a prime is contracted through an in
 It is stated here in the general form — an arbitrary ideal and an injective ring homomorphism,
 with the map producing the ideal dropped, since it plays no role — and proved from Mathlib's
 `Ideal.comap_bot_of_injective`.
+
+In a ring where irreducible elements are prime, such as a principal ideal domain, an irreducible
+element `q` generates the height-one prime `IsDedekindDomain.HeightOneSpectrum.ofIrreducible`,
+and two irreducible elements generate the same prime exactly when they are associated
+(`IsDedekindDomain.HeightOneSpectrum.ofIrreducible_eq_ofIrreducible_iff`).
 -/
 
 public section
@@ -102,8 +116,7 @@ theorem map_dvd_map_iff_of_ringEquiv (e : R ≃+* R') (I J : Ideal R) :
   change Ideal.map (e : R →+* R') I ∣ Ideal.map (e : R →+* R') J ↔ I ∣ J
   refine ⟨fun h ↦ ?_, fun h ↦ by
     simpa only [mapHom_apply] using map_dvd (mapHom (e : R →+* R')) h⟩
-  have hcomp : (e.symm : R' →+* R).comp (e : R →+* R') = RingHom.id R := by ext x; simp
-  simpa only [mapHom_apply, Ideal.map_map, hcomp, Ideal.map_id] using
+  simpa only [mapHom_apply, Ideal.map_of_equiv] using
     map_dvd (mapHom (e.symm : R' →+* R)) h
 
 /-- The prime-power divisibility `p ^ n ∣ I` is unchanged by pushing forward along a ring
@@ -121,31 +134,44 @@ variable {R R' : Type*} [CommRing R] [IsDedekindDomain R] [CommRing R'] [IsDedek
 
 /-- Multiplicities in the factorisation of an ideal are unchanged by pushing forward along a ring
 isomorphism: the number of times `Ideal.map e p` divides `Ideal.map e I` is the number of times
-`p` divides `I`. -/
-theorem count_factors_map_of_ringEquiv (e : R ≃+* R') {p I : Ideal R} (hp : Prime p) (hI : I ≠ ⊥) :
+`p` divides `I`. The identity also holds, with both sides `0`, when `p` is not prime or `I = ⊥`. -/
+theorem count_factors_map_of_ringEquiv (e : R ≃+* R') {p I : Ideal R} :
     (Associates.mk (Ideal.map e p)).count (Associates.mk (Ideal.map e I)).factors =
       (Associates.mk p).count (Associates.mk I).factors := by
   classical
-  have hpb : p ≠ ⊥ := by simpa only [zero_eq_bot] using hp.ne_zero
-  have hpmapb : Ideal.map e p ≠ ⊥ := by
-    simpa only [ne_eq, map_eq_bot_iff_of_injective e.injective] using hpb
-  have hI0 : I ≠ 0 := by simpa only [zero_eq_bot] using hI
-  -- `map_isPrime_of_equiv` is an instance, so it fires once `p.IsPrime` is in the context.
-  have : p.IsPrime := (prime_iff_isPrime hpb).mp hp
-  have hpmap : Prime (Ideal.map e p) := (prime_iff_isPrime hpmapb).mpr (map_isPrime_of_equiv e)
-  have hmkImap : Associates.mk (Ideal.map e I) ≠ 0 := Associates.mk_ne_zero.mpr
-    (by simpa only [ne_eq, zero_eq_bot, map_eq_bot_iff_of_injective e.injective] using hI)
-  have hmkI : Associates.mk I ≠ 0 := Associates.mk_ne_zero.mpr hI0
-  -- Both counts are pinned by the same `n ≤ ·` characterisation, through `prime_pow_dvd_iff_le`.
-  have key : ∀ n : ℕ, n ≤ (Associates.mk (Ideal.map e p)).count
-        (Associates.mk (Ideal.map e I)).factors ↔
-      n ≤ (Associates.mk p).count (Associates.mk I).factors := fun n ↦ by
-    rw [← Associates.prime_pow_dvd_iff_le hmkImap (Associates.irreducible_mk.mpr hpmap.irreducible),
-      ← Associates.prime_pow_dvd_iff_le hmkI (Associates.irreducible_mk.mpr hp.irreducible),
-      ← Associates.mk_pow, ← Associates.mk_pow, Associates.mk_le_mk_iff_dvd,
-      Associates.mk_le_mk_iff_dvd]
-    exact map_pow_dvd_map_iff_of_ringEquiv e p I n
-  exact le_antisymm ((key _).mp le_rfl) ((key _).mpr le_rfl)
+  by_cases hI : I = ⊥
+  · subst hI
+    rw [Ideal.map_bot]
+    simp only [← zero_eq_bot, Associates.mk_zero, Associates.factors_zero, Associates.count_top]
+  by_cases hp : Prime p
+  · have hpmap := Ideal.map_prime_of_equiv e hp hp.ne_zero
+    have hI0 : I ≠ 0 := by simpa only [zero_eq_bot] using hI
+    have hmkImap : Associates.mk (Ideal.map e I) ≠ 0 := Associates.mk_ne_zero.mpr
+      (by simpa only [ne_eq, zero_eq_bot, map_eq_bot_iff_of_injective e.injective] using hI)
+    have hmkI : Associates.mk I ≠ 0 := Associates.mk_ne_zero.mpr hI0
+    -- Both counts are pinned by the same `n ≤ ·` characterisation, through
+    -- `prime_pow_dvd_iff_le`.
+    have key : ∀ n : ℕ, n ≤ (Associates.mk (Ideal.map e p)).count
+          (Associates.mk (Ideal.map e I)).factors ↔
+        n ≤ (Associates.mk p).count (Associates.mk I).factors := fun n ↦ by
+      rw [← Associates.prime_pow_dvd_iff_le hmkImap
+          (Associates.irreducible_mk.mpr hpmap.irreducible),
+        ← Associates.prime_pow_dvd_iff_le hmkI (Associates.irreducible_mk.mpr hp.irreducible),
+        ← Associates.mk_pow, ← Associates.mk_pow, Associates.mk_le_mk_iff_dvd,
+        Associates.mk_le_mk_iff_dvd]
+      exact map_pow_dvd_map_iff_of_ringEquiv e p I n
+    exact le_antisymm ((key _).mp le_rfl) ((key _).mpr le_rfl)
+  · -- Neither `p` nor `Ideal.map e p` is prime, so both counts are the junk value `0`.
+    have hp' : ¬ Prime (Ideal.map e p) := fun h ↦ hp <| by
+      have := Ideal.map_prime_of_equiv e.symm h h.ne_zero
+      -- `Ideal.map_prime_of_equiv` states `Ideal.map` through the isomorphism class coercion; read
+      -- it through `RingHom` coercions, as `Ideal.map_of_equiv` is stated.
+      change Prime (Ideal.map (e.symm : R' →+* R) (Ideal.map (e : R →+* R') p)) at this
+      rwa [Ideal.map_of_equiv] at this
+    rw [Associates.count_reducible (mt Associates.irreducible_mk.mp
+        (mt (irreducible_iff_prime.mp) hp')),
+      Associates.count_reducible (mt Associates.irreducible_mk.mp (mt irreducible_iff_prime.mp hp))]
+    rfl
 
 end RingEquivDedekind
 
@@ -177,6 +203,58 @@ theorem isMaximal_of_mem_normalizedFactors {P I : Ideal B} (hP : P ∈ normalize
     P.IsMaximal :=
   have hPp := prime_of_normalized_factor P hP
   (isPrime_of_prime hPp).isMaximal (by simpa using hPp.ne_zero)
+
+open UniqueFactorizationMonoid in
+/-- In a Dedekind domain, let `I ≠ 0` be an ideal contained in a prime `Q`. An element `y` of order
+one at `Q`, and outside every other prime containing `I`, generates `Q` together with `I`:
+`(y) + I = Q`. -/
+theorem span_singleton_sup_eq {I Q : Ideal B} (hI : I ≠ ⊥) [hQ : Q.IsPrime]
+    {y : B} (hyQ : y ∈ Q) (hyQ2 : y ∉ Q ^ 2) (hIQ : I ≤ Q)
+    (hy : ∀ P : Ideal B, P.IsPrime → I ≤ P → P ≠ Q → y ∉ P) :
+    Ideal.span {y} ⊔ I = Q := by
+  classical
+  have hy0 : Ideal.span {y} ≠ ⊥ := by
+    rw [Ne, Ideal.span_singleton_eq_bot]
+    rintro rfl
+    exact hyQ2 (zero_mem _)
+  have hQ0 : Q ≠ ⊥ := ne_bot_of_le_ne_bot hI hIQ
+  -- In a Dedekind domain the sup is the greatest common divisor, here `Q` with multiplicity one.
+  suffices normalizedFactors (Ideal.span {y}) ∩ normalizedFactors I = {Q} by
+    rw [Ideal.sup_eq_prod_inf_factors hy0 hI, this, Multiset.prod_singleton]
+  ext P
+  rw [Multiset.count_inter, Multiset.count_singleton]
+  by_cases hPQ : P = Q
+  · subst hPQ
+    have h1 : Multiset.count P (normalizedFactors (Ideal.span {y})) = 1 :=
+      UniqueFactorizationMonoid.count_normalizedFactors_eq (prime_of_isPrime hQ0 hQ).irreducible
+        (normalize_eq P) (by rwa [pow_one, Ideal.dvd_span_singleton])
+        (by rwa [Ideal.dvd_span_singleton])
+    have h2 : 1 ≤ Multiset.count P (normalizedFactors I) :=
+      Multiset.one_le_count_iff_mem.mpr ((Ideal.mem_normalizedFactors_iff hI).mpr ⟨hQ, hIQ⟩)
+    simp [h1, h2]
+  simp only [hPQ, ↓reduceIte]
+  by_cases hP : P ∈ normalizedFactors I
+  · obtain ⟨hPp, hle⟩ := (Ideal.mem_normalizedFactors_iff hI).mp hP
+    have : Multiset.count P (normalizedFactors (Ideal.span {y})) = 0 :=
+      Multiset.count_eq_zero.mpr fun h ↦ hy P hPp hle hPQ
+        (((Ideal.mem_normalizedFactors_iff hy0).mp h).2 (Ideal.mem_span_singleton_self y))
+    simp [this]
+  · simp [Multiset.count_eq_zero.mpr hP]
+
+open UniqueFactorizationMonoid in
+/-- Two nonzero ideals of a Dedekind domain are equal as soon as every prime factor of either of
+them has the same multiplicity in both. -/
+theorem eq_of_forall_count_normalizedFactors_eq [DecidableEq (Ideal B)] {I J : Ideal B}
+    (hI : I ≠ ⊥) (hJ : J ≠ ⊥)
+    (h : ∀ P, P ∈ normalizedFactors I ∨ P ∈ normalizedFactors J →
+      (normalizedFactors I).count P = (normalizedFactors J).count P) : I = J := by
+  rw [← prod_normalizedFactors_eq_self hI, ← prod_normalizedFactors_eq_self hJ]
+  congr 1
+  ext P
+  by_cases hP : P ∈ normalizedFactors I ∨ P ∈ normalizedFactors J
+  · exact h P hP
+  · rw [not_or] at hP
+    rw [Multiset.count_eq_zero_of_notMem hP.1, Multiset.count_eq_zero_of_notMem hP.2]
 
 end NormalizedFactors
 
@@ -252,8 +330,8 @@ apply, nor integral `Algebra` maps, so `HeightOneSpectrum.under` does not either
 flat, not integral.) The `ne_bot` hypothesis has to be supplied by hand.
 
 Adapted from Michael Stoll's `EllipticCurves` (`EllipticCurves/Mathlib/Basic.lean` line 539, Apache
-2.0, at the roadmap's pin `66889eada51a74c2f5dfb7fb5909b0b5a0a2d96e`); the `ne_bot`-as-hypothesis
-formulation is the source's. -/
+2.0, at commit `66889eada51a74c2f5dfb7fb5909b0b5a0a2d96e`); the `ne_bot`-as-hypothesis formulation
+is the source's. -/
 def comapOfNeBot (ψ : B →+* C) (w : HeightOneSpectrum C) (hne : w.asIdeal.comap ψ ≠ ⊥) :
     HeightOneSpectrum B where
   asIdeal := w.asIdeal.comap ψ
@@ -291,6 +369,35 @@ theorem asIdeal_equivOfRingEquiv_symm (e : R ≃+* R') (w : HeightOneSpectrum R'
     ((equivOfRingEquiv e).symm w).asIdeal = Ideal.comap e w.asIdeal := rfl
 
 end RingEquivTransport
+
+section OfIrreducible
+
+variable {R : Type*} [CommRing R] [DecompositionMonoid R]
+
+/-- The height-one prime `(q)` generated by an irreducible element `q` of a ring in which
+irreducible elements are prime, such as a principal ideal domain. For `R = K[X]` and `q = X` this
+is Mathlib's `Polynomial.idealX`. -/
+def ofIrreducible {q : R} (hq : Irreducible q) : HeightOneSpectrum R where
+  asIdeal := Ideal.span {q}
+  isPrime := (Ideal.span_singleton_prime hq.ne_zero).mpr hq.prime
+  ne_bot := Ideal.span_singleton_eq_bot.not.mpr hq.ne_zero
+
+-- `(rfl)` elaborates here, where the definition is visible.
+@[simp]
+theorem ofIrreducible_asIdeal {q : R} (hq : Irreducible q) :
+    (ofIrreducible hq).asIdeal = Ideal.span {q} :=
+  (rfl)
+
+/-- Two irreducible elements generate the same height-one prime exactly when they are
+associated. -/
+@[simp]
+theorem ofIrreducible_eq_ofIrreducible_iff {q r : R} (hq : Irreducible q)
+    (hr : Irreducible r) : ofIrreducible hq = ofIrreducible hr ↔ Associated q r := by
+  rw [HeightOneSpectrum.ext_iff, ofIrreducible_asIdeal, ofIrreducible_asIdeal, le_antisymm_iff,
+    Ideal.span_singleton_le_span_singleton, Ideal.span_singleton_le_span_singleton]
+  exact ⟨fun h => hq.associated_of_dvd hr h.2, fun h => ⟨h.symm.dvd, h.dvd⟩⟩
+
+end OfIrreducible
 
 variable {R : Type*} [CommRing R] [IsDedekindDomain R]
 
@@ -360,6 +467,22 @@ theorem isPrimeTo_comap_iff {A : Type*} [CommRing A] (e : R ≃+* A)
     rw [← Ideal.map_dvd_map_iff_of_ringEquiv e, ← HeightOneSpectrum.asIdeal_equivOfRingEquiv,
       Ideal.map_comap_of_surjective e e.surjective I]
   simp only [isPrimeTo_iff, ne_eq, hbot, Set.forall_mem_image, hdvd]
+
+/-- The intersection of the height-one primes containing a nonzero ideal `I` is the radical of
+`I`, since every prime containing `I` is nonzero. -/
+theorem iInf_heightOneSpectrum_eq_radical (hI : I ≠ ⊥) :
+    (⨅ v : {v : HeightOneSpectrum R // I ≤ v.asIdeal}, v.val.asIdeal) = I.radical := by
+  refine le_antisymm ?_ (le_iInf fun v ↦ v.val.isPrime.radical_le_iff.mpr v.property)
+  rw [radical_eq_sInf]
+  refine le_sInf fun P ⟨hIP, hP⟩ ↦ ?_
+  exact iInf_le_of_le ⟨⟨P, hP, ne_bot_of_le_ne_bot hI hIP⟩, hIP⟩ le_rfl
+
+/-- A power of the intersection of the height-one primes containing a nonzero ideal `I` of a
+Noetherian ring lies in `I`. -/
+theorem exists_iInf_heightOneSpectrum_pow_le [IsNoetherianRing R] (hI : I ≠ ⊥) :
+    ∃ k : ℕ, (⨅ v : {v : HeightOneSpectrum R // I ≤ v.asIdeal}, v.val.asIdeal) ^ k ≤ I := by
+  rw [iInf_heightOneSpectrum_eq_radical hI]
+  exact exists_radical_pow_le_of_fg _ (IsNoetherian.noetherian _)
 
 variable [IsDedekindDomain R]
 
@@ -523,6 +646,12 @@ theorem eq_and_eq_of_pow_mul_eq_pow_mul {p : Ideal R} (hp : p ≠ ⊥) {m n : �
   refine ⟨hmn, ?_⟩
   subst hmn
   exact mul_left_cancel₀ (pow_ne_zero _ (by simpa using hp)) h
+
+/-- A nonzero ideal of a Dedekind domain lies in only finitely many height-one primes. -/
+theorem finite_heightOneSpectrum_le (hI : I ≠ ⊥) :
+    Finite {v : HeightOneSpectrum R // I ≤ v.asIdeal} :=
+  ((finite_factors hI).subset (t := {v : HeightOneSpectrum R | I ≤ v.asIdeal})
+    fun _ hv ↦ dvd_iff_le.mpr hv).to_subtype
 
 end Ideal
 

@@ -6,6 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Analysis.SpecialFunctions.Beta.Basic
+import TauCeti.Analysis.SpecialFunctions.Integrals.MellinWeight
+import TauCeti.Analysis.SpecialFunctions.Pow.Deriv
+import TauCeti.MeasureTheory.Integral.RpowLaplace
+import TauCeti.Topology.Algebra.Order.Field
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-!
 # Improper-integral asymptotics and logarithmic decay
@@ -13,14 +20,40 @@ public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 This file extends Mathlib's improper-integral estimates with an asymptotic estimate for weighted
 integrals, an Abelian limit for the averages `ε ∫_1^∞ t ^ (-ε - 1) g t`, integrability of
 `(x ^ 2 + c ^ 2)⁻¹` for `c ≠ 0`, integrability at infinity of `(t (1 + log t) ^ 2)⁻¹`, and the
-closed form `∫_A^∞ dy / y² = 1 / A` as a Lebesgue integral.
+closed forms `∫_A^∞ dy / y² = 1 / A`, `∫_{-∞}^0 e^{a s} ds = ∫_0^∞ e^{-a s} ds = 1 / a`,
+`∫_c^∞ e^{a s} ds = -e^{a c} / a` and `∫_c^∞ t ^ a dt = -c ^ (a + 1) / (a + 1)` as Lebesgue
+integrals, and `∫_0^∞ e^{-a s} ds = 1 / a` and `∫_c^∞ dx / x^(k+1) = 1 / (k c^k)` as
+Bochner integrals.
+
+It also evaluates the power-weighted sine integral on the positive half-line for exponents between
+zero and one.
 
 ## Main declarations
 
 * `TauCeti.integrable_inv_sq_add_sq`: `(x ^ 2 + c ^ 2)⁻¹` is integrable for `c ≠ 0`.
+* `TauCeti.one_div_sqrt_mul_sqrt_le_inv_min_sq_add_sq` and
+  `TauCeti.integrable_one_div_sqrt_mul_sqrt`: the inverse product of two quadratic square
+  roots is dominated by a Cauchy integrand and is integrable for positive radii.
+
+* `TauCeti.integrableOn_rpow_mul_sin` and `TauCeti.integral_Ioi_rpow_mul_sin`: integrability
+  and the value of `∫ x in Ioi 0, x ^ (-(alpha + 1)) * sin x` for `0 < alpha < 1`.
 
 * `TauCeti.lintegral_Ioi_inv_sq`: `∫⁻ y in Ioi A, (1 / ‖y‖₊) ^ 2 = ofReal A⁻¹` for `0 < A`, the
   integrand being the density of the hyperbolic area measure.
+* `TauCeti.integral_Ioi_inv_pow_succ` and `TauCeti.integrableOn_Ioi_inv_pow_succ`:
+  `∫_c^∞ dx / x^(k+1) = 1 / (k c^k)`, and integrability, for `k ≥ 1` and `0 < c`.
+* `TauCeti.integrableOn_Ioi_inv_sq`, `TauCeti.integral_Ioi_inv_sq` and
+  `TauCeti.integral_Ioc_inv_sq`: the case `k = 1`, `∫_c^∞ dx / x ^ 2 = 1 / c` (for `0 ≤ c`),
+  and its windowed form `∫_a^b dx / x ^ 2 = 1 / a - 1 / b` for `0 < a ≤ b`.
+* `TauCeti.lintegral_Iic_ofReal_exp_mul`, `TauCeti.lintegral_Ioi_ofReal_exp_neg_mul`:
+  `∫⁻ s in Iic 0, ofReal (exp (a s)) = ∫⁻ s in Ioi 0, ofReal (exp (-a s)) = ofReal a⁻¹`
+  for `0 < a`.
+* `TauCeti.lintegral_Ioi_ofReal_exp_mul`: `∫⁻ s in Ioi c, ofReal (exp (a s)) =
+  ofReal (-exp (a c) / a)` for `a < 0`.
+* `TauCeti.lintegral_Ioi_ofReal_rpow_of_lt`: `∫⁻ t in Ioi c, ofReal (t ^ a) =
+  ofReal (-c ^ (a + 1) / (a + 1))` for `a < -1` and `0 < c`.
+* `TauCeti.integral_Ioi_exp_neg_mul`: the Bochner integral `∫ s in Ioi 0, exp (-a s) = a⁻¹`
+  for `0 < a`.
 
 * `TauCeti.integrableAtFilter_inv_mul_one_add_log_sq`: the function
   `t ↦ (t (1 + log t) ^ 2)⁻¹` is integrable at infinity.
@@ -29,14 +62,81 @@ closed form `∫_A^∞ dy / y² = 1 / A` as a Lebesgue integral.
 * `TauCeti.tendsto_smul_integral_Ioi_rpow_smul_nhdsGT_zero`: if `g t → L` as `t → ∞`, then
   `ε ∫_1^∞ t ^ (-ε - 1) g t → L` as `ε → 0⁺`. Through Mathlib's `LSeries_eq_mul_integral` this
   is the Abelian theorem for Dirichlet series.
+* `TauCeti.integrableOn_Ioi_rpow_mul_log_of_lt` and `TauCeti.integral_Ioi_rpow_mul_log_of_lt`:
+  integrability and the closed form `∫ t in Ioi c, t ^ a * log t =
+  c ^ (a + 1) * (1 - (a + 1) * log c) / (a + 1) ^ 2` for `a < -1` and `0 < c`.
+* `TauCeti.integrableOn_exp_neg_div_Ioi` and `TauCeti.integrableOn_exp_div_Iic`:
+  tail integrability of `exp (-t) / t` on `(a, ∞)` for `a > 0` and `exp u / u` on `(-∞, y]`
+  for `y < 0`.
 -/
 
 public section
 
 namespace TauCeti
 
-open Asymptotics Filter MeasureTheory Set
+open Asymptotics Filter MeasureTheory Real Set
 open scoped Topology
+
+/-- For `0 < alpha < 1`, the function `x ↦ x ^ (-(alpha + 1)) * sin x` is integrable on the
+positive half-line. -/
+theorem integrableOn_rpow_mul_sin {alpha : ℝ} (halpha : alpha ∈ Ioo 0 1) :
+    IntegrableOn (fun x : ℝ ↦ x ^ (-(alpha + 1)) • sin x) (Ioi 0) := by
+  have hzero_major : IntegrableOn (fun x : ℝ ↦ x ^ (-alpha)) (Ioo 0 1) :=
+    (intervalIntegral.integrableOn_Ioo_rpow_iff one_pos).2 (by linarith [halpha.2])
+  have hzero : IntegrableOn (fun x : ℝ ↦ x ^ (-(alpha + 1)) • sin x) (Ioo 0 1) := by
+    refine hzero_major.mono' (by fun_prop) ?_
+    filter_upwards [ae_restrict_mem measurableSet_Ioo] with x hx
+    simp only [norm_smul, Real.norm_eq_abs,
+      abs_of_nonneg (Real.rpow_nonneg hx.1.le _)]
+    calc
+      x ^ (-(alpha + 1)) * |sin x| ≤ x ^ (-(alpha + 1)) * |x| := by
+        exact mul_le_mul_of_nonneg_left Real.abs_sin_le_abs (Real.rpow_nonneg hx.1.le _)
+      _ = x ^ (-alpha) := by
+        rw [abs_of_pos hx.1]
+        calc
+          x ^ (-(alpha + 1)) * x = x ^ (-(alpha + 1)) * x ^ (1 : ℝ) := by
+            rw [Real.rpow_one]
+          _ = x ^ (-(alpha + 1) + 1) := (Real.rpow_add hx.1 _ _).symm
+          _ = x ^ (-alpha) := by congr 1; ring
+  have htop_major : IntegrableOn (fun x : ℝ ↦ x ^ (-(alpha + 1))) (Ioi 1) :=
+    integrableOn_Ioi_rpow_of_lt (by linarith [halpha.1]) one_pos
+  have htop_Ioi : IntegrableOn (fun x : ℝ ↦ x ^ (-(alpha + 1)) • sin x) (Ioi 1) := by
+    refine htop_major.mono' (by fun_prop) ?_
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
+    simp only [norm_smul, Real.norm_eq_abs,
+      abs_of_nonneg (Real.rpow_nonneg (zero_le_one.trans hx.le) _)]
+    exact mul_le_of_le_one_right (Real.rpow_nonneg (zero_le_one.trans hx.le) _) (abs_sin_le_one x)
+  have htop : IntegrableOn (fun x : ℝ ↦ x ^ (-(alpha + 1)) • sin x) (Ici 1) :=
+    (integrableOn_Ici_iff_integrableOn_Ioi
+      (f := fun x : ℝ ↦ x ^ (-(alpha + 1)) • sin x)).2 htop_Ioi
+  rw [← Ioo_union_Ici_eq_Ioi zero_lt_one]
+  exact hzero.union htop
+
+/-- For `0 < alpha < 1`, the power-weighted sine integral on the positive half-line is
+`Γ(alpha + 1)⁻¹ * (π / (2 * cos (π * alpha / 2)))`. -/
+theorem integral_Ioi_rpow_mul_sin {alpha : ℝ} (halpha : alpha ∈ Ioo 0 1) :
+    ∫ x in Ioi (0 : ℝ), x ^ (-(alpha + 1)) • sin x =
+      (Real.Gamma (alpha + 1))⁻¹ * (Real.pi / (2 * Real.cos (Real.pi * alpha / 2))) := by
+  have hint := integrableOn_rpow_mul_sin halpha
+  rw [TauCeti.integral_Ioi_rpow_neg_smul (E := ℝ) (by linarith [halpha.1]) hint]
+  simp only [smul_eq_mul]
+  have hlap : EqOn (fun s : ℝ ↦ s ^ alpha *
+      ∫ x in Ioi (0 : ℝ), Real.exp (-(x * s)) * Real.sin x)
+      (fun s ↦ s ^ alpha / (1 + s ^ 2)) (Ioi 0) := by
+    intro s (hs : 0 < s)
+    dsimp only
+    rw [TauCeti.integral_Ioi_exp_neg_mul_mul_sin hs]
+    ring
+  rw [setIntegral_congr_fun measurableSet_Ioi hlap]
+  have hbeta := TauCeti.integral_rpow_div_one_add_sq (s := alpha + 1)
+    (by linarith [halpha.1]) (by linarith [halpha.2])
+  have htrig : Real.sin (Real.pi * (alpha + 1) / 2) =
+      Real.cos (Real.pi * alpha / 2) := by
+    rw [show Real.pi * (alpha + 1) / 2 = Real.pi * alpha / 2 + Real.pi / 2 by ring,
+      Real.sin_add, Real.sin_pi_div_two, Real.cos_pi_div_two]
+    ring
+  simpa only [show alpha + 1 - 1 = alpha by ring, htrig] using
+    congrArg (fun z ↦ (Real.Gamma (alpha + 1))⁻¹ * z) hbeta
 
 /-- The inverse quadratic `x ↦ (x ^ 2 + c ^ 2)⁻¹` is integrable when `c ≠ 0`. -/
 theorem integrable_inv_sq_add_sq {c : ℝ} (hc : c ≠ 0) :
@@ -47,6 +147,77 @@ theorem integrable_inv_sq_add_sq {c : ℝ} (hc : c ≠ 0) :
   exact ((integrable_inv_one_add_sq.comp_div hc).const_mul (c ^ 2)⁻¹).congr
     (Eventually.of_forall hscale)
 
+/-- For positive radii, the inverse product of two quadratic square roots is bounded by the
+Cauchy integrand at their minimum radius. -/
+theorem one_div_sqrt_mul_sqrt_le_inv_min_sq_add_sq {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (t : ℝ) :
+    1 / (Real.sqrt (a ^ 2 + t ^ 2) * Real.sqrt (b ^ 2 + t ^ 2)) ≤
+      ((min a b) ^ 2 + t ^ 2)⁻¹ := by
+  have hd : 0 < min a b := lt_min ha hb
+  rw [one_div]
+  apply inv_anti₀ (add_pos_of_pos_of_nonneg (sq_pos_of_pos hd) (sq_nonneg t))
+  calc
+    (min a b) ^ 2 + t ^ 2 =
+        Real.sqrt ((min a b) ^ 2 + t ^ 2) * Real.sqrt ((min a b) ^ 2 + t ^ 2) :=
+      (Real.mul_self_sqrt (by positivity)).symm
+    _ ≤ _ := by
+      gcongr <;> nlinarith [min_le_left a b, min_le_right a b]
+
+/-- The inverse product of `sqrt (a² + t²)` and `sqrt (b² + t²)` is integrable on the whole
+real line when both radii are positive. -/
+theorem integrable_one_div_sqrt_mul_sqrt {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
+    Integrable (fun t : ℝ ↦ 1 /
+      (Real.sqrt (a ^ 2 + t ^ 2) * Real.sqrt (b ^ 2 + t ^ 2))) := by
+  have hdcont : Continuous (fun t : ℝ ↦
+      Real.sqrt (a ^ 2 + t ^ 2) * Real.sqrt (b ^ 2 + t ^ 2)) :=
+    (continuous_sqrt.comp (continuous_const.add (continuous_id.pow 2))).mul
+      (continuous_sqrt.comp (continuous_const.add (continuous_id.pow 2)))
+  have hcont : Continuous (fun t : ℝ ↦ 1 /
+      (Real.sqrt (a ^ 2 + t ^ 2) * Real.sqrt (b ^ 2 + t ^ 2))) :=
+    continuous_const.div hdcont (fun t ↦ by
+      exact (mul_pos (Real.sqrt_pos.2 (by positivity))
+        (Real.sqrt_pos.2 (by positivity))).ne')
+  have hC : Integrable (fun t : ℝ ↦ ((min a b) ^ 2 + t ^ 2)⁻¹) := by
+    simpa only [add_comm] using TauCeti.integrable_inv_sq_add_sq (lt_min ha hb).ne'
+  refine hC.mono' hcont.aestronglyMeasurable (Eventually.of_forall fun t ↦ ?_)
+  rw [Real.norm_of_nonneg (by positivity)]
+  exact one_div_sqrt_mul_sqrt_le_inv_min_sq_add_sq ha hb t
+
+/-- A remainder `E` that is interval integrable on `[a, b]` with `0 < a` makes `t ^ (τ - 1) * E t`
+interval integrable on `[a, b]`. -/
+lemma intervalIntegrable_rpow_sub_one_mul {E : ℝ → ℝ} (τ : ℝ) {a b : ℝ}
+    (hE : IntervalIntegrable E volume a b) (ha : 0 < a) (hab : a ≤ b) :
+    IntervalIntegrable (fun t ↦ t ^ (τ - 1) * E t) volume a b := by
+  refine hE.continuousOn_mul fun t ht ↦ ?_
+  rw [uIcc_of_le hab] at ht
+  exact (Real.continuousAt_rpow_const _ _ (Or.inl (by linarith [ht.1]))).continuousWithinAt
+
+/-- If `|E t| ≤ c * t` on `[T, x]` with `0 < T` and `τ ≠ -1`, then
+`∫ t in T..x, t ^ (τ - 1) * E t` is bounded in absolute value by `c * ∫ t in T..x, t ^ τ`,
+computed explicitly. -/
+lemma abs_integral_rpow_sub_one_mul_le {E : ℝ → ℝ} {τ c T x : ℝ} (hτ : τ ≠ -1)
+    (hT : 0 < T) (hx : T ≤ x)
+    (hint : IntervalIntegrable (fun t ↦ t ^ (τ - 1) * E t) volume T x)
+    (hbound : ∀ t ∈ Icc T x, |E t| ≤ c * t) :
+    |∫ t in T..x, t ^ (τ - 1) * E t| ≤ c * ((x ^ (τ + 1) - T ^ (τ + 1)) / (τ + 1)) := by
+  have h0 : (0 : ℝ) ∉ uIcc T x := by
+    rw [uIcc_of_le hx]
+    exact fun h ↦ hT.not_ge h.1
+  calc |∫ t in T..x, t ^ (τ - 1) * E t|
+      ≤ ∫ t in T..x, |t ^ (τ - 1) * E t| := intervalIntegral.abs_integral_le_integral_abs hx
+    _ ≤ ∫ t in T..x, c * t ^ τ := by
+        refine intervalIntegral.integral_mono_on hx hint.abs
+          ((intervalIntegral.intervalIntegrable_rpow (Or.inr h0)).const_mul c) fun t ht ↦ ?_
+        have ht0 : 0 < t := by linarith [ht.1]
+        rw [abs_mul, abs_of_pos (Real.rpow_pos_of_pos ht0 _)]
+        calc t ^ (τ - 1) * |E t| ≤ t ^ (τ - 1) * (c * t) := by
+              gcongr
+              exact hbound t ht
+          _ = c * t ^ τ := by
+              rw [Real.rpow_sub_one ht0.ne']
+              field_simp
+    _ = c * ((x ^ (τ + 1) - T ^ (τ + 1)) / (τ + 1)) := by
+        rw [intervalIntegral.integral_const_mul, integral_rpow (Or.inr ⟨hτ, h0⟩)]
+
 /-- **A remainder `o(t)` integrates to `o(x ^ (τ + 1))` against `t ^ (τ - 1)`.** If `E` is
 interval integrable above `1` and `E t = o(t)`, then for every exponent `τ > -1` the weighted
 integral `∫ t in 1..x, t ^ (τ - 1) * E t` is `o(x ^ (τ + 1))`. -/
@@ -54,14 +225,11 @@ theorem isLittleO_integral_rpow_sub_one_mul {E : ℝ → ℝ} {τ : ℝ} (hτ : 
     (hE_int : ∀ x, 1 ≤ x → IntervalIntegrable E volume 1 x) (hE : E =o[atTop] id) :
     (fun x : ℝ ↦ ∫ t in (1 : ℝ)..x, t ^ (τ - 1) * E t) =o[atTop] fun x ↦ x ^ (τ + 1) := by
   have hτ1 : 0 < τ + 1 := by linarith
-  have hint {a b : ℝ} (ha : 1 ≤ a) (hab : a ≤ b) :
-      IntervalIntegrable (fun t ↦ t ^ (τ - 1) * E t) volume a b := by
-    have hE' : IntervalIntegrable E volume a b := (hE_int b (ha.trans hab)).mono_set <| by
-      rw [uIcc_of_le (ha.trans hab), uIcc_of_le hab]
-      exact Icc_subset_Icc ha le_rfl
-    refine hE'.continuousOn_mul fun t ht ↦ ?_
-    rw [uIcc_of_le hab] at ht
-    exact (Real.continuousAt_rpow_const _ _ (Or.inl (by linarith [ht.1]))).continuousWithinAt
+  have hint {a b : ℝ} (ha : 1 ≤ a) (hab : a ≤ b) :=
+    intervalIntegrable_rpow_sub_one_mul τ
+      ((hE_int b (ha.trans hab)).mono_set <| by
+        rw [uIcc_of_le (ha.trans hab), uIcc_of_le hab]
+        exact Icc_subset_Icc ha le_rfl) (zero_lt_one.trans_le ha) hab
   rw [isLittleO_iff]
   intro ε hε
   -- Beyond a cutoff `T`, `|E t| ≤ ε' t` with `ε' = ε (τ + 1) / 2`.
@@ -81,23 +249,8 @@ theorem isLittleO_integral_rpow_sub_one_mul {E : ℝ → ℝ} {τ : ℝ} (hτ : 
   have hTpow : 0 ≤ T ^ (τ + 1) := Real.rpow_nonneg (by linarith) _
   rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg hxpow,
     ← intervalIntegral.integral_add_adjacent_intervals (hint le_rfl hT1) (hint hT1 hx)]
-  have htail : |∫ t in T..x, t ^ (τ - 1) * E t| ≤
-      ε' * ((x ^ (τ + 1) - T ^ (τ + 1)) / (τ + 1)) := by
-    calc |∫ t in T..x, t ^ (τ - 1) * E t|
-        ≤ ∫ t in T..x, |t ^ (τ - 1) * E t| := intervalIntegral.abs_integral_le_integral_abs hx
-      _ ≤ ∫ t in T..x, ε' * t ^ τ := by
-          refine intervalIntegral.integral_mono_on hx (hint hT1 hx).abs
-            ((intervalIntegral.intervalIntegrable_rpow' hτ).const_mul ε') fun t ht ↦ ?_
-          have ht0 : 0 < t := by linarith [ht.1]
-          rw [abs_mul, abs_of_pos (Real.rpow_pos_of_pos ht0 _)]
-          calc t ^ (τ - 1) * |E t| ≤ t ^ (τ - 1) * (ε' * t) := by
-                gcongr
-                exact hbound t ht.1
-            _ = ε' * t ^ τ := by
-                rw [Real.rpow_sub_one ht0.ne']
-                field_simp
-      _ = ε' * ((x ^ (τ + 1) - T ^ (τ + 1)) / (τ + 1)) := by
-          rw [intervalIntegral.integral_const_mul, integral_rpow (Or.inl hτ)]
+  have htail := abs_integral_rpow_sub_one_mul_le hτ.ne' (zero_lt_one.trans_le hT1) hx
+    (hint hT1 hx) fun t ht ↦ hbound t ht.1
   have hM : M ≤ ε / 2 * x ^ (τ + 1) := by
     rw [div_le_iff₀ hε] at hxM
     linarith
@@ -112,6 +265,57 @@ theorem isLittleO_integral_rpow_sub_one_mul {E : ℝ → ℝ} {τ : ℝ} (hτ : 
       ≤ M + |∫ t in T..x, t ^ (τ - 1) * E t| := abs_add_le _ _
     _ ≤ ε * x ^ (τ + 1) := by linarith
 
+/-- Let `ε > 0`, `c ≥ 0`, and let `g` be locally integrable on `[1, ∞)`. If `‖g t - L‖ ≤ c` for
+all `t > T`, then `t ^ (-ε - 1) • (g t - L)` is integrable on `(1, ∞)`
+and its integral has norm at most `∫ t in Ioc 1 T, ‖g t - L‖ + c * ∫ t in Ioi 1, t ^ (-ε - 1)`. -/
+lemma integrableOn_and_norm_integral_rpow_smul_sub_le {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {g : ℝ → E} {L : E}
+    {ε c T : ℝ} (hε : 0 < ε) (hc0 : 0 ≤ c)
+    (hg : LocallyIntegrableOn g (Ici 1))
+    (hc : ∀ t, T < t → ‖g t - L‖ ≤ c) :
+    IntegrableOn (fun t : ℝ ↦ t ^ (-ε - 1) • (g t - L)) (Ioi 1) ∧
+      ‖∫ t in Ioi 1, t ^ (-ε - 1) • (g t - L)‖ ≤
+        (∫ t in Ioc 1 T, ‖g t - L‖) + c * ∫ t in Ioi (1 : ℝ), t ^ (-ε - 1) := by
+  have hw : IntegrableOn (fun t : ℝ ↦ t ^ (-ε - 1)) (Ioi 1) :=
+    integrableOn_Ioi_rpow_of_lt (by linarith) zero_lt_one
+  have hgL : IntegrableOn (fun t ↦ g t - L) (Ioc 1 T) :=
+    ((hg.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc).mono_set
+      Ioc_subset_Icc_self).sub (integrableOn_const (by simp))
+  -- An integrable majorant `b` of `t ^ (-ε - 1) • (g t - L)` on `(1, ∞)`.
+  set b : ℝ → ℝ := fun t ↦ (Ioc 1 T).indicator (fun t ↦ ‖g t - L‖) t + c * t ^ (-ε - 1)
+  have hb_ind : IntegrableOn ((Ioc 1 T).indicator fun t ↦ ‖g t - L‖) (Ioi 1) :=
+    (IntegrableOn.integrable_indicator hgL.norm measurableSet_Ioc).integrableOn
+  have hb : IntegrableOn b (Ioi 1) := hb_ind.add (hw.const_mul _)
+  have hbound : ∀ t ∈ Ioi (1 : ℝ), ‖t ^ (-ε - 1) • (g t - L)‖ ≤ b t := by
+    intro t (ht : 1 < t)
+    have hw0 : 0 ≤ t ^ (-ε - 1) := Real.rpow_nonneg (by linarith) _
+    have hw1 : t ^ (-ε - 1) ≤ 1 := Real.rpow_le_one_of_one_le_of_nonpos ht.le (by linarith)
+    rw [norm_smul, Real.norm_of_nonneg hw0]
+    by_cases htT : t ≤ T
+    · have hmem : t ∈ Ioc 1 T := ⟨ht, htT⟩
+      have hbt : b t = ‖g t - L‖ + c * t ^ (-ε - 1) := by simp [b, indicator_of_mem hmem]
+      rw [hbt]
+      nlinarith [norm_nonneg (g t - L), mul_nonneg hc0 hw0]
+    · have hmem : t ∉ Ioc 1 T := fun h ↦ htT h.2
+      have hbt : b t = c * t ^ (-ε - 1) := by simp [b, indicator_of_notMem hmem]
+      rw [hbt]
+      have := hc t (not_le.mp htT)
+      nlinarith
+  have hbound_ae : ∀ᵐ t ∂(volume.restrict (Ioi (1 : ℝ))), ‖t ^ (-ε - 1) • (g t - L)‖ ≤ b t :=
+    (ae_restrict_iff' measurableSet_Ioi).mpr (ae_of_all _ hbound)
+  have hmeas : AEStronglyMeasurable (fun t : ℝ ↦ t ^ (-ε - 1) • (g t - L))
+      (volume.restrict (Ioi 1)) := by
+    refine AEStronglyMeasurable.smul ?_ ?_
+    · exact (ContinuousOn.rpow_const continuousOn_id fun t ht ↦
+        Or.inl (zero_lt_one.trans ht).ne').aestronglyMeasurable measurableSet_Ioi
+    · exact (hg.aestronglyMeasurable.mono_set Ioi_subset_Ici_self).sub
+        aestronglyMeasurable_const
+  have hb_eq : ∫ t in Ioi 1, b t =
+      (∫ t in Ioc 1 T, ‖g t - L‖) + c * ∫ t in Ioi (1 : ℝ), t ^ (-ε - 1) := by
+    rw [integral_add hb_ind (hw.const_mul _), integral_const_mul,
+      setIntegral_indicator measurableSet_Ioc, inter_eq_right.mpr Ioc_subset_Ioi_self]
+  exact ⟨hb.mono' hmeas hbound_ae, hb_eq ▸ norm_integral_le_of_norm_le hb hbound_ae⟩
+
 /-- **An Abelian limit for the weights `ε t ^ (-ε - 1)`.** If `g` is locally integrable on
 `[1, ∞)` and `g t → L` as `t → ∞`, then the averages `ε ∫_1^∞ t ^ (-ε - 1) g t` of `g` against
 the probability densities `ε t ^ (-ε - 1)` on `(1, ∞)` tend to `L` as `ε → 0⁺`. -/
@@ -119,8 +323,6 @@ theorem tendsto_smul_integral_Ioi_rpow_smul_nhdsGT_zero {E : Type*} [NormedAddCo
     [NormedSpace ℝ E] [CompleteSpace E] {g : ℝ → E} {L : E}
     (hg : LocallyIntegrableOn g (Ici 1)) (hlim : Tendsto g atTop (𝓝 L)) :
     Tendsto (fun ε : ℝ ↦ ε • ∫ t in Ioi 1, t ^ (-ε - 1) • g t) (𝓝[>] 0) (𝓝 L) := by
-  have hw {ε : ℝ} (hε : 0 < ε) : IntegrableOn (fun t : ℝ ↦ t ^ (-ε - 1)) (Ioi 1) :=
-    integrableOn_Ioi_rpow_of_lt (by linarith) zero_lt_one
   have hw_eq {ε : ℝ} (hε : 0 < ε) : ε * ∫ t in Ioi (1 : ℝ), t ^ (-ε - 1) = 1 := by
     rw [integral_Ioi_rpow_of_lt (by linarith) zero_lt_one, Real.one_rpow, sub_add_cancel]
     field_simp
@@ -132,46 +334,12 @@ theorem tendsto_smul_integral_Ioi_rpow_smul_nhdsGT_zero {E : Type*} [NormedAddCo
     (hlim.eventually (Metric.closedBall_mem_nhds L (half_pos hδ)))
   set T' := max T 1
   set K := ∫ t in Ioc 1 T', ‖g t - L‖
-  have hgL : IntegrableOn (fun t ↦ g t - L) (Ioc 1 T') :=
-    ((hg.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc).mono_set
-      Ioc_subset_Icc_self).sub (integrableOn_const (by simp))
-  have hsmall : ∀ᶠ ε : ℝ in 𝓝[>] 0, ε * K < δ / 2 := by
-    have : Tendsto (fun ε : ℝ ↦ ε * K) (𝓝[>] 0) (𝓝 (0 * K)) :=
-      (tendsto_nhdsWithin_of_tendsto_nhds tendsto_id).mul_const K
-    exact this.eventually_lt_const (by simpa using half_pos hδ)
+  have hsmall : ∀ᶠ ε : ℝ in 𝓝[>] 0, ε * K < δ / 2 :=
+    (tendsto_mul_const_nhdsGT_zero K).eventually_lt_const (half_pos hδ)
   filter_upwards [hsmall, self_mem_nhdsWithin] with ε hεK (hε : 0 < ε)
-  -- An integrable majorant `b` of `t ^ (-ε - 1) • (g t - L)` on `(1, ∞)`.
-  set b : ℝ → ℝ := fun t ↦ (Ioc 1 T').indicator (fun t ↦ ‖g t - L‖) t + δ / 2 * t ^ (-ε - 1)
-  have hb_ind : IntegrableOn ((Ioc 1 T').indicator fun t ↦ ‖g t - L‖) (Ioi 1) :=
-    (IntegrableOn.integrable_indicator hgL.norm measurableSet_Ioc).integrableOn
-  have hb : IntegrableOn b (Ioi 1) := hb_ind.add ((hw hε).const_mul _)
-  have hbound : ∀ t ∈ Ioi (1 : ℝ), ‖t ^ (-ε - 1) • (g t - L)‖ ≤ b t := by
-    intro t (ht : 1 < t)
-    have hw0 : 0 ≤ t ^ (-ε - 1) := Real.rpow_nonneg (by linarith) _
-    have hw1 : t ^ (-ε - 1) ≤ 1 := Real.rpow_le_one_of_one_le_of_nonpos ht.le (by linarith)
-    rw [norm_smul, Real.norm_of_nonneg hw0]
-    by_cases htT : t ≤ T'
-    · have hmem : t ∈ Ioc 1 T' := ⟨ht, htT⟩
-      have hbt : b t = ‖g t - L‖ + δ / 2 * t ^ (-ε - 1) := by simp [b, indicator_of_mem hmem]
-      rw [hbt]
-      nlinarith [norm_nonneg (g t - L)]
-    · have hmem : t ∉ Ioc 1 T' := fun h ↦ htT h.2
-      have hbt : b t = δ / 2 * t ^ (-ε - 1) := by simp [b, indicator_of_notMem hmem]
-      rw [hbt]
-      have : ‖g t - L‖ ≤ δ / 2 := by
-        simpa [dist_eq_norm] using hT t ((le_max_left T 1).trans (not_le.mp htT).le)
-      nlinarith
-  have hbound_ae : ∀ᵐ t ∂(volume.restrict (Ioi (1 : ℝ))), ‖t ^ (-ε - 1) • (g t - L)‖ ≤ b t :=
-    (ae_restrict_iff' measurableSet_Ioi).mpr (ae_of_all _ hbound)
-  have hmeas : AEStronglyMeasurable (fun t : ℝ ↦ t ^ (-ε - 1) • (g t - L))
-      (volume.restrict (Ioi 1)) := by
-    refine AEStronglyMeasurable.smul ?_ ?_
-    · exact (ContinuousOn.rpow_const continuousOn_id fun t ht ↦
-        Or.inl (zero_lt_one.trans ht).ne').aestronglyMeasurable measurableSet_Ioi
-    · exact (hg.aestronglyMeasurable.mono_set Ioi_subset_Ici_self).sub
-        aestronglyMeasurable_const
-  have hint : IntegrableOn (fun t : ℝ ↦ t ^ (-ε - 1) • (g t - L)) (Ioi 1) :=
-    hb.mono' hmeas hbound_ae
+  obtain ⟨hint, hnorm⟩ :=
+    integrableOn_and_norm_integral_rpow_smul_sub_le hε (half_pos hδ).le hg fun t ht ↦ by
+      simpa [dist_eq_norm] using hT t ((le_max_left T 1).trans ht.le)
   -- Since the weights have total mass one, subtracting `L` subtracts `L` from the average.
   have hsplit : ε • ∫ t in Ioi 1, t ^ (-ε - 1) • g t =
       ε • (∫ t in Ioi 1, t ^ (-ε - 1) • (g t - L)) + L := by
@@ -179,17 +347,14 @@ theorem tendsto_smul_integral_Ioi_rpow_smul_nhdsGT_zero {E : Type*} [NormedAddCo
         fun t ↦ t ^ (-ε - 1) • (g t - L) + t ^ (-ε - 1) • L := by
       ext t
       rw [← smul_add, sub_add_cancel]
-    rw [this, integral_add hint ((hw hε).smul_const L), integral_smul_const, smul_add,
-      smul_smul, hw_eq hε, one_smul]
-  have hb_eq : ∫ t in Ioi 1, b t = K + δ / 2 * ∫ t in Ioi (1 : ℝ), t ^ (-ε - 1) := by
-    rw [integral_add hb_ind ((hw hε).const_mul _), integral_const_mul,
-      setIntegral_indicator measurableSet_Ioc, inter_eq_right.mpr Ioc_subset_Ioi_self]
+    have hw : IntegrableOn (fun t : ℝ ↦ t ^ (-ε - 1)) (Ioi 1) :=
+      integrableOn_Ioi_rpow_of_lt (by linarith) zero_lt_one
+    rw [this, integral_add hint (hw.smul_const L), integral_smul_const,
+      smul_add, smul_smul, hw_eq hε, one_smul]
   rw [dist_eq_norm, hsplit, add_sub_cancel_right, norm_smul, Real.norm_of_nonneg hε.le]
   calc ε * ‖∫ t in Ioi 1, t ^ (-ε - 1) • (g t - L)‖
-      ≤ ε * ∫ t in Ioi 1, b t := by
-        gcongr
-        exact norm_integral_le_of_norm_le hb hbound_ae
-    _ = ε * K + δ / 2 := by rw [hb_eq, mul_add, mul_left_comm, hw_eq hε, mul_one]
+      ≤ ε * (K + δ / 2 * ∫ t in Ioi (1 : ℝ), t ^ (-ε - 1)) := by gcongr
+    _ = ε * K + δ / 2 := by rw [mul_add, mul_left_comm, hw_eq hε, mul_one]
     _ < δ := by linarith
 
 /-- The function `(t (1 + log t) ^ 2)⁻¹` is integrable at infinity. On `Ioi 1` it is dominated
@@ -223,6 +388,151 @@ theorem lintegral_Ioi_inv_sq {A : ℝ} (hA : 0 < A) :
   have hy : 0 < y := hA.trans hy
   rw [← ENNReal.ofReal_coe_nnreal]
   congr 1
-  simp [Real.rpow_neg hy.le, Real.nnnorm_of_nonneg hy.le]
+  simp [Real.rpow_neg hy.le, Real.nnNorm_of_nonneg hy.le]
+
+private theorem eqOn_rpow_neg_inv_pow (k : ℕ) {c : ℝ} (hc : 0 < c) :
+    EqOn (fun x : ℝ => x ^ (-(k + 1 : ℝ))) (fun x => (x ^ (k + 1))⁻¹) (Ioi c) :=
+  fun x (hx : c < x) => by
+    simp only
+    rw [Real.rpow_neg (hc.trans hx).le, ← Nat.cast_one, ← Nat.cast_add, Real.rpow_natCast]
+
+/-- **The improper integral of a natural inverse power**: `∫_c^∞ dx / x^(k+1) = 1 / (k c^k)` for
+`k ≥ 1` and `0 < c`, from Mathlib's `integral_Ioi_rpow_of_lt`. -/
+theorem integral_Ioi_inv_pow_succ {k : ℕ} (hk : 1 ≤ k) {c : ℝ} (hc : 0 < c) :
+    ∫ x in Ioi c, (x ^ (k + 1))⁻¹ = (k * c ^ k)⁻¹ := by
+  have hk' : (1 : ℝ) ≤ k := by exact_mod_cast hk
+  have h := integral_Ioi_rpow_of_lt (a := -(k + 1 : ℝ)) (by linarith) hc
+  rw [show -(k + 1 : ℝ) + 1 = -(k : ℝ) by ring, Real.rpow_neg hc.le, Real.rpow_natCast,
+    setIntegral_congr_fun measurableSet_Ioi (eqOn_rpow_neg_inv_pow k hc)] at h
+  rw [h]
+  field_simp
+
+/-- For `k ≥ 1` and `0 < c`, the function `x ↦ 1 / x^(k+1)` is integrable on `(c, ∞)`, from
+Mathlib's `integrableOn_Ioi_rpow_of_lt`. -/
+theorem integrableOn_Ioi_inv_pow_succ {k : ℕ} (hk : 1 ≤ k) {c : ℝ} (hc : 0 < c) :
+    IntegrableOn (fun x : ℝ => (x ^ (k + 1))⁻¹) (Ioi c) := by
+  have hk' : (1 : ℝ) ≤ k := by exact_mod_cast hk
+  exact (integrableOn_Ioi_rpow_of_lt (by linarith) hc).congr_fun (eqOn_rpow_neg_inv_pow k hc)
+    measurableSet_Ioi
+
+/-- For `0 < c`, the function `x ↦ 1 / x ^ 2` is integrable on `(c, ∞)`: the case `k = 1` of
+`TauCeti.integrableOn_Ioi_inv_pow_succ`. -/
+theorem integrableOn_Ioi_inv_sq {c : ℝ} (hc : 0 < c) :
+    IntegrableOn (fun x : ℝ => (x ^ 2)⁻¹) (Ioi c) := by
+  simpa using integrableOn_Ioi_inv_pow_succ le_rfl hc
+
+/-- **The improper integral of `1 / x ^ 2`**: `∫_c^∞ dx / x ^ 2 = 1 / c` for `0 ≤ c`, the case
+`k = 1` of `TauCeti.integral_Ioi_inv_pow_succ`. At `c = 0` both sides are `0`, the integrand
+not being integrable near `0`. -/
+theorem integral_Ioi_inv_sq {c : ℝ} (hc : 0 ≤ c) : ∫ x in Ioi c, (x ^ 2)⁻¹ = c⁻¹ := by
+  rcases hc.eq_or_lt with rfl | hc
+  · refine (integral_undef fun h ↦ not_integrableOn_Ioi_rpow (-2) ?_).trans inv_zero.symm
+    refine IntegrableOn.congr_fun h (fun x (hx : 0 < x) ↦ ?_) measurableSet_Ioi
+    simp [Real.rpow_neg hx.le]
+  · simpa using integral_Ioi_inv_pow_succ le_rfl hc
+
+/-- `∫_a^b dx / x ^ 2 = 1 / a - 1 / b` over `(a, b]` for `0 < a ≤ b`. -/
+theorem integral_Ioc_inv_sq {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
+    ∫ x in Ioc a b, (x ^ 2)⁻¹ = a⁻¹ - b⁻¹ := by
+  rw [← intervalIntegral.integral_of_le hab,
+    ← intervalIntegral.integral_Ioi_sub_Ioi (integrableOn_Ioi_inv_sq ha) hab,
+    integral_Ioi_inv_sq ha.le, integral_Ioi_inv_sq (ha.le.trans hab)]
+
+/-- `∫_{-∞}^0 e^{a s} ds = 1 / a` for `0 < a`, as a Lebesgue integral. -/
+theorem lintegral_Iic_ofReal_exp_mul {a : ℝ} (ha : 0 < a) :
+    ∫⁻ s in Iic 0, ENNReal.ofReal (Real.exp (a * s)) = ENNReal.ofReal a⁻¹ := by
+  rw [← ofReal_integral_eq_lintegral_ofReal (integrableOn_exp_mul_Iic ha 0)
+    (ae_of_all _ fun _ => (Real.exp_pos _).le), integral_exp_mul_Iic ha]
+  simp
+
+/-- `∫_c^∞ e^{a s} ds = -e^{a c} / a` for `a < 0`, as a Lebesgue integral. -/
+theorem lintegral_Ioi_ofReal_exp_mul {a : ℝ} (ha : a < 0) (c : ℝ) :
+    ∫⁻ s in Ioi c, ENNReal.ofReal (Real.exp (a * s)) =
+      ENNReal.ofReal (-Real.exp (a * c) / a) := by
+  rw [← ofReal_integral_eq_lintegral_ofReal (integrableOn_exp_mul_Ioi ha c)
+    (ae_of_all _ fun _ => (Real.exp_pos _).le), integral_exp_mul_Ioi ha]
+
+/-- `∫_0^∞ e^{-a s} ds = 1 / a` for `0 < a`, as a Lebesgue integral. -/
+theorem lintegral_Ioi_ofReal_exp_neg_mul {a : ℝ} (ha : 0 < a) :
+    ∫⁻ s in Ioi 0, ENNReal.ofReal (Real.exp (-a * s)) = ENNReal.ofReal a⁻¹ := by
+  rw [lintegral_Ioi_ofReal_exp_mul (neg_neg_of_pos ha)]
+  simp
+
+/-- `∫_0^∞ e^{-a s} ds = 1 / a` for `0 < a`, as a Bochner integral. -/
+theorem integral_Ioi_exp_neg_mul {a : ℝ} (ha : 0 < a) :
+    ∫ s in Ioi 0, Real.exp (-a * s) = a⁻¹ := by
+  rw [integral_exp_mul_Ioi (neg_neg_of_pos ha)]
+  simp
+
+/-- `∫_c^∞ t ^ a dt = -c ^ (a + 1) / (a + 1)` for `a < -1` and `0 < c`, as a Lebesgue
+integral. -/
+theorem lintegral_Ioi_ofReal_rpow_of_lt {a c : ℝ} (ha : a < -1) (hc : 0 < c) :
+    ∫⁻ t in Ioi c, ENNReal.ofReal (t ^ a) = ENNReal.ofReal (-c ^ (a + 1) / (a + 1)) := by
+  rw [← ofReal_integral_eq_lintegral_ofReal (integrableOn_Ioi_rpow_of_lt ha hc)
+    ((ae_restrict_iff' measurableSet_Ioi).2 (ae_of_all _ fun t ht =>
+      (Real.rpow_pos_of_pos (hc.trans ht) _).le)), integral_Ioi_rpow_of_lt ha hc]
+
+/-- For `a < -1` and `0 < c`, the function `t ↦ t ^ a * log t` is integrable on `(c, ∞)`. -/
+theorem integrableOn_Ioi_rpow_mul_log_of_lt {a c : ℝ} (ha : a < -1) (hc : 0 < c) :
+    IntegrableOn (fun t : ℝ ↦ t ^ a * Real.log t) (Ioi c) := by
+  set M := max c 1
+  have hM1 : 1 ≤ M := le_max_right c 1
+  have h_cpt : IntegrableOn (fun t : ℝ ↦ t ^ a * Real.log t) (Ioc c M) := by
+    refine (ContinuousOn.integrableOn_Icc (a := c) (b := M) ?_).mono_set Ioc_subset_Icc_self
+    exact (continuousOn_id.rpow_const fun t (ht : t ∈ Icc c M) ↦ Or.inl (hc.trans_le ht.1).ne').mul
+      (continuousOn_log.mono fun t (ht : t ∈ Icc c M) ↦ (hc.trans_le ht.1).ne')
+  have h_tail : IntegrableOn (fun t : ℝ ↦ t ^ a * Real.log t) (Ioi M) := by
+    simpa only [sub_sub_cancel] using
+      (integrableOn_rpow_mul_log (η := -1 - a) (by linarith)).mono_set (Ioi_subset_Ioi hM1)
+  rw [← Ioc_union_Ioi_eq_Ioi (le_max_left c 1)]
+  exact h_cpt.union h_tail
+
+/-- **The improper integral `∫_c^∞ t ^ a * log t dt`** for `a < -1` and `0 < c`. -/
+theorem integral_Ioi_rpow_mul_log_of_lt {a c : ℝ} (ha : a < -1) (hc : 0 < c) :
+    ∫ t in Ioi c, t ^ a * Real.log t =
+      c ^ (a + 1) * (1 - (a + 1) * Real.log c) / (a + 1) ^ 2 := by
+  have ha1 : a + 1 ≠ 0 := by linarith
+  have hd : ∀ t ∈ Ici c,
+      HasDerivAt (fun x : ℝ ↦ ((a + 1) * (x ^ (a + 1) * Real.log x) - x ^ (a + 1)) / (a + 1) ^ 2)
+        (t ^ a * Real.log t) t := fun t (ht : c ≤ t) ↦ by
+    have ht0 : t ≠ 0 := (hc.trans_le ht).ne'
+    refine ((((Real.hasDerivAt_rpow_mul_log (a + 1) ht0).const_mul (a + 1)).sub
+      (Real.hasDerivAt_rpow_const (p := a + 1) (Or.inl ht0))).div_const
+      ((a + 1) ^ 2)).congr_deriv ?_
+    rw [add_sub_cancel_right]
+    field_simp
+    ring
+  have hlim_log : Tendsto (fun t : ℝ ↦ t ^ (a + 1) * Real.log t) atTop (𝓝 0) := by
+    refine (isLittleO_log_rpow_atTop (by linarith : 0 < -(a + 1))).tendsto_div_nhds_zero.congr' ?_
+    filter_upwards [eventually_gt_atTop 0] with t ht
+    rw [div_eq_mul_inv, ← Real.rpow_neg ht.le, neg_neg, mul_comm]
+  have hlim_rpow : Tendsto (fun t : ℝ ↦ t ^ (a + 1)) atTop (𝓝 0) :=
+    by simpa only [neg_neg] using tendsto_rpow_neg_atTop (by linarith : 0 < -(a + 1))
+  have ht : Tendsto
+      (fun t : ℝ ↦ ((a + 1) * (t ^ (a + 1) * Real.log t) - t ^ (a + 1)) / (a + 1) ^ 2)
+      atTop (𝓝 0) := by
+    simpa using ((hlim_log.const_mul (a + 1)).sub hlim_rpow).div_const ((a + 1) ^ 2)
+  rw [integral_Ioi_of_hasDerivAt_of_tendsto' hd (integrableOn_Ioi_rpow_mul_log_of_lt ha hc) ht]
+  ring
+
+/-- `t ↦ exp (-t) / t` is integrable on `(a, ∞)` for every `a > 0`. -/
+theorem integrableOn_exp_neg_div_Ioi {a : ℝ} (ha : 0 < a) :
+    IntegrableOn (fun t : ℝ ↦ Real.exp (-t) / t) (Ioi a) := by
+  refine Integrable.mono' (g := fun t : ℝ ↦ Real.exp (-t) / a)
+    ((integrableOn_exp_neg_Ioi a).div_const a)
+    ((Real.continuous_exp.comp continuous_neg).measurable.div measurable_id).aestronglyMeasurable ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : a < t)
+  rw [Real.norm_eq_abs, abs_div, abs_of_pos (Real.exp_pos _), abs_of_pos (ha.trans ht)]
+  exact div_le_div_of_nonneg_left (Real.exp_pos _).le ha ht.le
+
+/-- `u ↦ exp u / u` is integrable on `(-∞, y]` whenever `y < 0`. -/
+theorem integrableOn_exp_div_Iic {y : ℝ} (hy : y < 0) :
+    IntegrableOn (fun u : ℝ ↦ Real.exp u / u) (Iic y) := by
+  have hcomp := (MeasurePreserving.integrableOn_comp_preimage (Measure.measurePreserving_neg _)
+    (Homeomorph.neg ℝ).measurableEmbedding).mpr (integrableOn_exp_neg_div_Ioi (neg_pos.mpr hy))
+  have hIio : IntegrableOn (fun u : ℝ ↦ Real.exp u / u) (Iio y) := by
+    simpa [Function.comp_def, div_neg] using hcomp.neg
+  rw [integrableOn_Iic_iff_integrableOn_Iio]
+  exact hIio
 
 end TauCeti

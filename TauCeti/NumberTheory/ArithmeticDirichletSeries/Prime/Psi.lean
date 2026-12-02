@@ -51,7 +51,7 @@ system does not get that hypothesis for free; what it has to supply is the domin
   from the estimate `ψ(x) - ϑ(x) = O(√x log² x)` of `HigherPrimePowers.lean`.
 * `TauCeti.primeTheta_asymptotic_of_primePsi` and
   `TauCeti.primePsi_asymptotic_of_primeTheta` transfer a linear asymptotic across that difference,
-  with `TauCeti.primeTheta_isEquivalent_of_primePsi` the equivalence form for a nonzero density.
+  with `TauCeti.primeTheta_isEquivalent_of_primePsi` the equivalence form.
 * `TauCeti.primePsi_eq_sum_range` presents `ψ(x)` as the inclusive partial sum
   `∑_{n ≤ ⌊x⌋₊} a n` of the coefficient system, whose coefficients are nonnegative
   (`TauCeti.primeVonMangoldtCoeff_nonneg`) and supported on the prime powers
@@ -61,6 +61,8 @@ system does not get that hypothesis for free; what it has to supply is the domin
 * `TauCeti.primeVonMangoldtCoeff_rat_natGenerator_pow` evaluates the coefficient system of any set
   of primes of `𝓞 ℚ` at a prime power, and `TauCeti.primeVonMangoldtCoeff_rat_le` bounds it by
   Mathlib's von Mangoldt function `Λ`.
+* `TauCeti.primeVonMangoldtCoeff_rat_univ`: for the set of all primes of `𝓞 ℚ` the coefficient
+  system is Mathlib's von Mangoldt function `Λ`.
 
 ## Use
 
@@ -301,29 +303,37 @@ theorem primePsi_isLittleO_of_finite (hS : S.Finite) :
     primePsi K S =o[atTop] fun x : ℝ ↦ x :=
   (primePsi_isBigO_log_of_finite hS).trans_isLittleO Real.isLittleO_log_id_atTop
 
-/-- **Transfer of a linear asymptotic from `ψ` to `ϑ`.**  If the higher prime powers of `S` are
-negligible and `ψ(x) = δ x + o(x)`, then `ϑ(x) = δ x + o(x)`. -/
-theorem primeTheta_asymptotic_of_primePsi (h : HasNegligibleHigherPrimePowers K S)
+/-- **Transfer of a linear asymptotic from `ψ` to `ϑ`.**  If `ψ(x) = δ x + o(x)`, then
+`ϑ(x) = δ x + o(x)`, since the higher prime powers of `S` are negligible
+(`TauCeti.standardPrimePowerRemoval`). -/
+theorem primeTheta_asymptotic_of_primePsi
     (hψ : (fun x ↦ primePsi K S x - δ * x) =o[atTop] fun x : ℝ ↦ x) :
     (fun x ↦ primeTheta K S x - δ * x) =o[atTop] fun x : ℝ ↦ x :=
-  (hψ.sub h).congr' (Eventually.of_forall fun x ↦ by ring) EventuallyEq.rfl
+  (hψ.sub (standardPrimePowerRemoval K S)).congr'
+    (Eventually.of_forall fun x ↦ by ring) EventuallyEq.rfl
 
 /-- **Transfer of a linear asymptotic from `ϑ` to `ψ`**, the converse direction. -/
-theorem primePsi_asymptotic_of_primeTheta (h : HasNegligibleHigherPrimePowers K S)
+theorem primePsi_asymptotic_of_primeTheta
     (hϑ : (fun x ↦ primeTheta K S x - δ * x) =o[atTop] fun x : ℝ ↦ x) :
     (fun x ↦ primePsi K S x - δ * x) =o[atTop] fun x : ℝ ↦ x :=
-  (hϑ.add h).congr' (Eventually.of_forall fun x ↦ by ring) EventuallyEq.rfl
+  (hϑ.add (standardPrimePowerRemoval K S)).congr'
+    (Eventually.of_forall fun x ↦ by ring) EventuallyEq.rfl
 
-/-- The asymptotic-equivalence form of `TauCeti.primeTheta_asymptotic_of_primePsi`, for a nonzero
-density `δ`.  At `δ = 0` an equivalence would force `ϑ` to vanish eventually, so the `o(x)` form
-above is the one that covers that case. -/
-theorem primeTheta_isEquivalent_of_primePsi (hδ : δ ≠ 0) (h : HasNegligibleHigherPrimePowers K S)
+/-- The asymptotic-equivalence form of `TauCeti.primeTheta_asymptotic_of_primePsi`.  At `δ = 0`
+an equivalence forces `ψ`, hence `ϑ ≤ ψ`, to vanish eventually. -/
+theorem primeTheta_isEquivalent_of_primePsi
     (hψ : primePsi K S ~[atTop] fun x ↦ δ * x) :
     primeTheta K S ~[atTop] fun x ↦ δ * x := by
+  rcases eq_or_ne δ 0 with rfl | hδ
+  · have h0 : (fun x : ℝ ↦ (0 : ℝ) * x) = 0 := funext (zero_mul ·)
+    rw [h0] at hψ ⊢
+    rw [Asymptotics.isEquivalent_zero_iff_eventually_zero] at hψ ⊢
+    filter_upwards [hψ] with x hx
+    exact le_antisymm (hx ▸ primeTheta_le_primePsi S x) (primeTheta_nonneg S x)
   have hψ' : (fun x ↦ primePsi K S x - δ * x) =o[atTop] fun x : ℝ ↦ x :=
     hψ.isLittleO.of_const_mul_right
   rw [Asymptotics.IsEquivalent]
-  exact ((primeTheta_asymptotic_of_primePsi h hψ').const_mul_right hδ).congr'
+  exact ((primeTheta_asymptotic_of_primePsi hψ').const_mul_right hδ).congr'
     (Eventually.of_forall fun x ↦ (Pi.sub_apply _ _ x).symm) EventuallyEq.rfl
 
 /-! ### The von Mangoldt coefficient system of a set of primes -/
@@ -384,14 +394,20 @@ theorem primeVonMangoldtWeight_of_pow_of_mem {𝔭 : HeightOneSpectrum (𝓞 K)}
     IdealArithmeticFunction.vonMangoldt_apply_of_eq_prime_pow
       (Ideal.prime_of_isPrime 𝔭.ne_bot 𝔭.isPrime) hk hA, Complex.ofReal_re]
 
-/-- The von Mangoldt weight of `S` vanishes at a positive power of a prime outside `S`. -/
+/-- The von Mangoldt weight of `S` vanishes at every power of a prime outside `S`, including the
+zeroth power. -/
 theorem primeVonMangoldtWeight_of_pow_of_notMem {𝔭 : HeightOneSpectrum (𝓞 K)} (h𝔭 : 𝔭 ∉ S) {k : ℕ}
-    (hk : 0 < k) {A : (Ideal (𝓞 K))⁰} (hA : 𝔭.asIdeal ^ k = (A : Ideal (𝓞 K))) :
+    {A : (Ideal (𝓞 K))⁰} (hA : 𝔭.asIdeal ^ k = (A : Ideal (𝓞 K))) :
     primeVonMangoldtWeight K S A = 0 := by
   have hprime : Prime 𝔭.asIdeal := Ideal.prime_of_isPrime 𝔭.ne_bot 𝔭.isPrime
   refine primeVonMangoldtWeight_of_not_exists_dvd ?_
   rintro ⟨𝔮, h𝔮, hdvd⟩
   refine h𝔭 ?_
+  rcases k.eq_zero_or_pos with rfl | hk
+  · -- `A = 1` has no prime divisor
+    rw [← hA, pow_zero, Ideal.one_eq_top] at hdvd
+    exact (𝔮.isPrime.ne_top
+      (Ideal.isUnit_iff.mp (isUnit_of_dvd_one (by rwa [Ideal.one_eq_top])))).elim
   have hbase : primePowerBase ⟨A, 𝔭.asIdeal, k, hprime, hk, hA⟩ = 𝔭 :=
     HeightOneSpectrum.ext (primePowerBase_asIdeal_eq hprime hA)
   rwa [← hbase, ← dvd_iff_eq_primePowerBase.mp hdvd]
@@ -445,12 +461,12 @@ This is the nonnegative arithmetic function whose inclusive partial sums are Che
 `TauCeti.primePsi_eq_sum_range`, and whose Dirichlet series is the one a Tauberian theorem sees. -/
 noncomputable def primeVonMangoldtCoeff (S : Set (HeightOneSpectrum (𝓞 K))) :
     ArithmeticFunction ℝ where
-  toFun n := ∑ I ∈ normFiber K n, primeVonMangoldtWeight K S I
-  map_zero' := by rw [normFiber_zero, Finset.sum_empty]
+  toFun n := ∑ I ∈ Ideal.absNormFiber (𝓞 K) n, primeVonMangoldtWeight K S I
+  map_zero' := by rw [Ideal.absNormFiber_zero, Finset.sum_empty]
 
 /-- The von Mangoldt coefficient at `n` is the total weight of the absolute-norm fibre at `n`. -/
 theorem primeVonMangoldtCoeff_apply (S : Set (HeightOneSpectrum (𝓞 K))) (n : ℕ) :
-    primeVonMangoldtCoeff K S n = ∑ I ∈ normFiber K n, primeVonMangoldtWeight K S I :=
+    primeVonMangoldtCoeff K S n = ∑ I ∈ Ideal.absNormFiber (𝓞 K) n, primeVonMangoldtWeight K S I :=
   (rfl)
 
 /-- The von Mangoldt coefficients are nonnegative, as the Tauberian input requires. -/
@@ -471,7 +487,7 @@ norm one, and it is not a prime power. -/
 @[simp]
 theorem primeVonMangoldtCoeff_apply_one (S : Set (HeightOneSpectrum (𝓞 K))) :
     primeVonMangoldtCoeff K S 1 = 0 := by
-  rw [primeVonMangoldtCoeff_apply, normFiber_one, Finset.sum_singleton]
+  rw [primeVonMangoldtCoeff_apply, Ideal.absNormFiber_one, Finset.sum_singleton]
   exact primeVonMangoldtWeight_eq_zero_of_not_isPrimePow
     (by simpa using (isUnit_one (M := Ideal (𝓞 K))).not_isPrimePow)
 
@@ -488,7 +504,7 @@ theorem primeVonMangoldtCoeff_eq_zero_of_not_isPrimePow (S : Set (HeightOneSpect
   rw [primeVonMangoldtCoeff_apply]
   refine Finset.sum_eq_zero fun I hI ↦
     primeVonMangoldtWeight_eq_zero_of_not_isPrimePow fun h ↦ hn ?_
-  rw [← (mem_normFiber K).mp hI]
+  rw [← Ideal.mem_absNormFiber.mp hI]
   exact isPrimePow_absNorm ⟨I, h⟩
 
 /-- **The coefficient system is the Layer 1 norm regrouping of the von Mangoldt weight of `S`**,
@@ -496,7 +512,7 @@ read in `ℂ`. -/
 theorem normCoeff_ofReal_primeVonMangoldtWeight (S : Set (HeightOneSpectrum (𝓞 K))) (n : ℕ) :
     normCoeff K (fun I ↦ ((primeVonMangoldtWeight K S I : ℝ) : ℂ)) n =
       ((primeVonMangoldtCoeff K S n : ℝ) : ℂ) := by
-  rw [normCoeff_eq_sum_normFiber, primeVonMangoldtCoeff_apply, Complex.ofReal_sum]
+  rw [normCoeff_eq_sum_absNormFiber, primeVonMangoldtCoeff_apply, Complex.ofReal_sum]
 
 /-- **Over all height-one primes the coefficient system regroups the ideal von Mangoldt function**
 of Layer 2 by absolute norm. -/
@@ -517,13 +533,20 @@ theorem primePsi_eq_sum_range (S : Set (HeightOneSpectrum (𝓞 K))) (x : ℝ) :
   rw [primePsi, ← idealSummatory_eq_primePowerSummatory K (primeVonMangoldtWeight K S) _
       (primeVonMangoldtWeight_idealPrimePower S)
       (fun _ hI ↦ primeVonMangoldtWeight_eq_zero_of_not_isPrimePow hI),
-    idealSummatory_eq_sum_range_normFiber]
+    idealSummatory_eq_sum_range_absNormFiber]
   exact Finset.sum_congr rfl fun n _ ↦ (primeVonMangoldtCoeff_apply S n).symm
 
 /-- Chebyshev's `ψ` at a natural cutoff, the form in which the coefficient system is summed. -/
 theorem primePsi_natCast_eq_sum_range (S : Set (HeightOneSpectrum (𝓞 K))) (n : ℕ) :
     primePsi K S (n : ℝ) = ∑ m ∈ Finset.range (n + 1), primeVonMangoldtCoeff K S m := by
   rw [primePsi_eq_sum_range, Nat.floor_natCast]
+
+/-- Chebyshev's `ψ` as the partial sum of the coefficient system over `1 ≤ n ≤ ⌊x⌋₊`, the
+indexing used by Mathlib's `LSeries` partial-summation API. The coefficient at `0` vanishes. -/
+theorem primePsi_eq_sum_Icc (S : Set (HeightOneSpectrum (𝓞 K))) (x : ℝ) :
+    primePsi K S x = ∑ n ∈ Finset.Icc 1 ⌊x⌋₊, primeVonMangoldtCoeff K S n := by
+  rw [primePsi_eq_sum_range, Finset.range_eq_Ico, Finset.sum_eq_sum_Ico_succ_bot (by omega),
+    ArithmeticFunction.map_zero, zero_add, Finset.Ico_add_one_right_eq_Icc]
 
 open scoped Classical in
 /-- Over `ℚ`, the coefficient at `p ^ k`, for `p` the rational prime under `v`, is `log p` if
@@ -535,11 +558,11 @@ theorem primeVonMangoldtCoeff_rat_natGenerator_pow (S : Set (HeightOneSpectrum (
       if v ∈ S then Real.log (Rat.HeightOneSpectrum.natGenerator v) else 0 := by
   -- over `ℚ` every norm fibre is a singleton, so this one is `{v ^ k}`
   rw [← Rat.HeightOneSpectrum.absNorm_asIdeal, ← map_pow, primeVonMangoldtCoeff_apply,
-    normFiber_rat_absNorm ⟨v.asIdeal ^ k, pow_mem (mem_nonZeroDivisors_of_ne_zero v.ne_bot) k⟩,
+    absNormFiber_rat_absNorm ⟨v.asIdeal ^ k, pow_mem (mem_nonZeroDivisors_of_ne_zero v.ne_bot) k⟩,
     Finset.sum_singleton]
   split_ifs with h
   · exact primeVonMangoldtWeight_of_pow_of_mem h hk rfl
-  · exact primeVonMangoldtWeight_of_pow_of_notMem h hk rfl
+  · exact primeVonMangoldtWeight_of_pow_of_notMem h rfl
 
 open ArithmeticFunction in
 /-- Over `ℚ`, the von Mangoldt coefficients of any set of primes are bounded by `Λ`. -/
@@ -555,5 +578,20 @@ theorem primeVonMangoldtCoeff_rat_le (S : Set (HeightOneSpectrum (𝓞 ℚ))) (n
     exacts [le_rfl, Real.log_nonneg (mod_cast hp.one_le)]
   · rw [primeVonMangoldtCoeff_eq_zero_of_not_isPrimePow S hn]
     exact vonMangoldt_nonneg
+
+open ArithmeticFunction in
+/-- The norm coefficients of the ideal von Mangoldt function over `ℚ` are the classical
+von Mangoldt coefficients. -/
+@[simp] theorem primeVonMangoldtCoeff_rat_univ (n : ℕ) :
+    primeVonMangoldtCoeff ℚ Set.univ n = Λ n := by
+  by_cases hn : IsPrimePow n
+  · obtain ⟨p, k, hp, hk, rfl⟩ := (isPrimePow_nat_iff n).mp hn
+    obtain ⟨v, hv⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq hp
+    rw [Rat.HeightOneSpectrum.absNorm_asIdeal] at hv
+    rw [← hv, primeVonMangoldtCoeff_rat_natGenerator_pow Set.univ v hk, hv,
+      vonMangoldt_apply_pow hk.ne', vonMangoldt_apply_prime hp]
+    simp
+  · rw [primeVonMangoldtCoeff_eq_zero_of_not_isPrimePow Set.univ hn,
+      vonMangoldt_eq_zero_iff.mpr hn]
 
 end TauCeti

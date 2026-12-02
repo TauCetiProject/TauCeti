@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
@@ -15,6 +15,7 @@ import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 import Mathlib.RingTheory.Localization.Finiteness
 import Mathlib.RingTheory.Regular.ProjectiveDimension
 import TauCeti.Algebra.Category.ModuleCat.Projective.Dimension
+import TauCeti.RingTheory.Flat.Noetherian
 import TauCeti.RingTheory.LocalRing.ProjectiveDimension
 import TauCeti.RingTheory.Regular.ProjectiveDimension
 import TauCeti.RingTheory.RegularLocalRing.Basic
@@ -36,8 +37,10 @@ ring is a regular ring in Mathlib's sense.
 
 ## Main results
 
-* `TauCeti.IsRegularLocalRing.hasProjectiveDimensionLE`: over a regular local ring of dimension
-  at most `n`, every module has projective dimension at most `n`.
+* `TauCeti.IsRegularLocalRing.hasProjectiveDimensionLE` and
+  `TauCeti.IsRegularLocalRing.hasProjectiveDimensionLE_spanFinrank_maximalIdeal`: over a regular
+  local ring of dimension at most `n` (in particular for `n = (maximalIdeal R).spanFinrank`), every
+  module has projective dimension at most `n`.
 * `TauCeti.IsRegularLocalRing.projectiveDimension_quotient_maximalIdeal_eq_ringKrullDim`: the
   residue field of a regular local ring has projective dimension exactly the dimension of the
   ring.
@@ -45,8 +48,11 @@ ring is a regular ring in Mathlib's sense.
   local ring is its Krull dimension.
 * `TauCeti.IsRegularRing.hasProjectiveDimensionLE`: over a regular ring of dimension at most `n`,
   every module has projective dimension at most `n`.
-* `ModuleCat.projectiveDimension_le_ringKrullDim`: over a regular ring, the
-  projective dimension of every module is at most the Krull dimension of the ring.
+* `ModuleCat.projectiveDimension_le_ringKrullDim` and
+  `TauCeti.IsRegularRing.globalDimension_le_ringKrullDim`: over a regular ring, the projective
+  dimension of every module, and hence the global dimension, is at most the Krull dimension of the
+  ring (`TauCeti.IsRegularRing.exists_hasProjectiveDimensionLE` extracts a uniform natural-number
+  bound when `ringKrullDim R < ⊤`).
 * `TauCeti.IsRegularLocalRing.of_hasProjectiveDimensionLE`: a Noetherian local ring whose residue
   field has finite projective dimension is regular.
 * `TauCeti.isRegularLocalRing_iff_projectiveDimension_ne_top`: a Noetherian local ring is regular
@@ -62,11 +68,11 @@ ring is a regular ring in Mathlib's sense.
   is a regular ring.
 * `TauCeti.isRegularRing_of_isRegularLocalRing`: a regular local ring is a regular ring, so its
   localizations at primes are regular local rings (an instance).
+* `TauCeti.IsRegularLocalRing.spanFinrank_maximalIdeal_localization_lt`: localization at a
+  nonmaximal prime strictly lowers the number of maximal-ideal generators.
 * `TauCeti.IsRegularRing.projectiveDimension_le_ringKrullDim_of_faithfullyFlat`: if a regular
-  ring `R` is faithfully flat over a Noetherian ring `A`, every finite `A`-module has projective
-  dimension at most `dim R`.
-* `TauCeti.IsRegularRing.of_faithfullyFlat`: a Noetherian ring over which a regular ring of finite
-  Krull dimension is faithfully flat is regular.
+  ring `R` is faithfully flat over a ring `A`, every finite `A`-module has projective dimension at
+  most `dim R`.
 
 ## Proof
 
@@ -89,13 +95,14 @@ field of `R ⧸ (x)` is a direct summand of `𝔪 ⧸ x 𝔪`, so `R ⧸ (x)` is
 regularity lifts along the nonzerodivisor `x`
 (`TauCeti.IsRegularLocalRing.of_quotient_nonZeroDivisor`).
 
-Along a faithfully flat map `A → R` from a Noetherian ring, base change preserves the projective
+Along a faithfully flat map `A → R`, base change preserves the projective
 dimension of finite modules (`ModuleCat.projectiveDimension_tensorProduct`), so the bound over a
 regular ring `R` also bounds the finite `A`-modules. For a flat local
 homomorphism of Noetherian local rings and the residue field of `A`, this is the finite projective
 dimension from which Serre's characterization of regular local rings deduces that `A` is regular
-(H. Matsumura, *Commutative Ring Theory*, Theorem 23.7 (i)). If moreover `R` has finite Krull
-dimension, this bound makes the global dimension of `A` finite, so `A` is a regular ring.
+(H. Matsumura, *Commutative Ring Theory*, Theorem 23.7 (i)); see
+`TauCeti.IsRegularLocalRing.of_faithfullyFlat` and
+`TauCeti.IsRegularLocalRing.of_flat_of_isLocalHom` in `Descent.lean`.
 
 ## References
 
@@ -199,6 +206,12 @@ theorem hasProjectiveDimensionLE {n : ℕ} (hn : ringKrullDim R ≤ n) (M : Modu
       Module.Finite.equiv (Shrink.linearEquiv R (R ⧸ I)).symm
     hasProjectiveDimensionLE_of_finite hn _) M
 
+/-- Over a regular local ring `R`, every `R`-module has projective dimension at most the minimal
+number of generators `(maximalIdeal R).spanFinrank` of the maximal ideal. -/
+theorem hasProjectiveDimensionLE_spanFinrank_maximalIdeal (M : ModuleCat.{v} R) :
+    HasProjectiveDimensionLE M (maximalIdeal R).spanFinrank :=
+  hasProjectiveDimensionLE (spanFinrank_maximalIdeal (R := R)).ge M
+
 /-- **The residue field of a regular local ring has projective dimension equal to the dimension
 of the ring.** A minimal generating family of the maximal ideal is a regular sequence, whose
 quotient has projective dimension its length. Together with
@@ -222,10 +235,10 @@ Stacks, Proposition 10.110.1 (00O7); the residue field attains it. -/
 theorem globalDimension_eq_ringKrullDim : globalDimension.{v} R = ringKrullDim R := by
   refine le_antisymm ?_ ?_
   · rw [← spanFinrank_maximalIdeal (R := R)]
-    exact (globalDimension_le_iff_hasProjectiveDimensionLE R _).mpr
-      (hasProjectiveDimensionLE (spanFinrank_maximalIdeal (R := R)).ge)
+    exact (Abelian.globalDimension_le_iff_hasProjectiveDimensionLE (ModuleCat R) _).mpr
+      hasProjectiveDimensionLE_spanFinrank_maximalIdeal
   · rw [← projectiveDimension_quotient_maximalIdeal_eq_ringKrullDim.{v}]
-    exact ModuleCat.projectiveDimension_le_globalDimension _
+    exact Abelian.projectiveDimension_le_globalDimension _
 
 end IsRegularLocalRing
 
@@ -243,15 +256,16 @@ theorem hasProjectiveDimensionLE {n : ℕ} (hn : ringKrullDim R ≤ n) (M : Modu
     Module.Finite.equiv (Shrink.linearEquiv R (R ⧸ I)).symm
   -- Test on the localizations at maximal ideals, which are regular local of dimension `≤ n`.
   refine (ModuleCat.hasProjectiveDimensionLE_iff_forall_maximalSpectrum n _).mpr fun m ↦ ?_
-  have : Small.{v} (Localization.AtPrime m.1) := small_of_surjective Localization.mkHom_surjective
-  have : Small.{v} (LocalizedModule m.1.primeCompl (Shrink.{v} (R ⧸ I))) :=
-    small_of_surjective (IsLocalizedModule.mk'_surjective m.1.primeCompl
-      (LocalizedModule.mkLinearMap m.1.primeCompl (Shrink.{v} (R ⧸ I))))
-  have : Module.Finite (Localization.AtPrime m.1)
-      ((ModuleCat.of R (Shrink.{v} (R ⧸ I))).localizedModule m.1.primeCompl) :=
-    Module.Finite.equiv (Shrink.linearEquiv (Localization.AtPrime m.1) _).symm
+  have : Small.{v} (Localization.AtPrime m.asIdeal)
+      := small_of_surjective Localization.mkHom_surjective
+  have : Small.{v} (LocalizedModule m.asIdeal.primeCompl (Shrink.{v} (R ⧸ I))) :=
+    small_of_surjective (IsLocalizedModule.mk'_surjective m.asIdeal.primeCompl
+      (LocalizedModule.mkLinearMap m.asIdeal.primeCompl (Shrink.{v} (R ⧸ I))))
+  have : Module.Finite (Localization.AtPrime m.asIdeal)
+      ((ModuleCat.of R (Shrink.{v} (R ⧸ I))).localizedModule m.asIdeal.primeCompl) :=
+    Module.Finite.equiv (Shrink.linearEquiv (Localization.AtPrime m.asIdeal) _).symm
   refine IsRegularLocalRing.hasProjectiveDimensionLE_of_finite ?_ _
-  rw [IsLocalization.AtPrime.ringKrullDim_eq_height m.1]
+  rw [IsLocalization.AtPrime.ringKrullDim_eq_height m.asIdeal]
   exact Ideal.height_le_ringKrullDim_of_isPrime.trans hn
 
 /-- Over a regular ring, the projective dimension of every module is at most the Krull dimension
@@ -269,6 +283,21 @@ theorem _root_.ModuleCat.projectiveDimension_le_ringKrullDim (M : ModuleCat.{v} 
     | top => exact le_top
     | coe n =>
       exact (projectiveDimension_le_iff M n).mpr (hasProjectiveDimensionLE (h ▸ le_rfl) M)
+
+/-- **The global dimension of a regular ring is at most its Krull dimension.** -/
+theorem globalDimension_le_ringKrullDim : globalDimension.{v} R ≤ ringKrullDim R :=
+  (Abelian.globalDimension_le_iff (ModuleCat R) _).mpr ModuleCat.projectiveDimension_le_ringKrullDim
+
+/-- Over a regular ring of finite Krull dimension (`ringKrullDim R < ⊤`), there is a uniform
+natural-number bound on the projective dimension of all modules. -/
+theorem exists_hasProjectiveDimensionLE (hdim : ringKrullDim R < ⊤) :
+    ∃ d : ℕ, ∀ M : ModuleCat.{v} R, HasProjectiveDimensionLE M d := by
+  induction h : ringKrullDim R with
+  | bot => exact ⟨0, hasProjectiveDimensionLE (h ▸ bot_le)⟩
+  | coe d =>
+    induction d with
+    | top => exact absurd h hdim.ne
+    | coe n => exact ⟨n, hasProjectiveDimensionLE (h ▸ le_rfl)⟩
 
 end IsRegularRing
 
@@ -365,7 +394,7 @@ is a regular local ring: its residue field has finite projective dimension. -/
 theorem of_globalDimension_lt_top {R : Type u} [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
     [Small.{v} R] (h : globalDimension.{v} R < ⊤) : IsRegularLocalRing R :=
   isRegularLocalRing_iff_projectiveDimension_ne_top.mpr
-    ((ModuleCat.projectiveDimension_le_globalDimension _).trans_lt h).ne
+    ((Abelian.projectiveDimension_le_globalDimension _).trans_lt h).ne
 
 end IsRegularLocalRing
 
@@ -442,12 +471,33 @@ instance isRegularRing_of_isRegularLocalRing {R : Type u} [CommRing R] [IsRegula
     IsRegularRing R :=
   isRegularRing_of_globalDimension_lt_top IsRegularLocalRing.globalDimension_lt_top.{u}
 
+/-- Localizing a regular local ring at a nonmaximal prime strictly lowers the number of
+generators needed for the maximal ideal. -/
+theorem IsRegularLocalRing.spanFinrank_maximalIdeal_localization_lt
+    {R : Type u} [CommRing R] [IsRegularLocalRing R] (p : Ideal R) [p.IsPrime]
+    (hp : p ≠ maximalIdeal R) :
+    (maximalIdeal (Localization.AtPrime p)).spanFinrank < (maximalIdeal R).spanFinrank := by
+  have hdim : ((maximalIdeal (Localization.AtPrime p)).spanFinrank : WithBot ℕ∞) =
+      ringKrullDim (Localization.AtPrime p) :=
+    _root_.IsRegularLocalRing.spanFinrank_maximalIdeal
+  rw [IsLocalization.AtPrime.ringKrullDim_eq_height p] at hdim
+  have hlt := Ideal.height_strict_mono_of_isPrime_of_isPrime
+    (lt_of_le_of_ne (le_maximalIdeal (Ideal.IsPrime.ne_top inferInstance)) hp)
+  have hmax := IsLocalRing.maximalIdeal_height_eq_ringKrullDim (R := R)
+  rw [← _root_.IsRegularLocalRing.spanFinrank_maximalIdeal] at hmax
+  have hpdim : ((maximalIdeal (Localization.AtPrime p)).spanFinrank : ℕ∞) = p.height := by
+    exact_mod_cast hdim
+  have hmax' : (maximalIdeal R).height = (maximalIdeal R).spanFinrank := by
+    exact_mod_cast hmax
+  rw [← hpdim, hmax'] at hlt
+  exact_mod_cast hlt
+
 section FaithfullyFlat
 
-variable {A : Type w} [CommRing A] [IsNoetherianRing A] {R : Type u} [CommRing R]
+variable {A : Type w} [CommRing A] {R : Type u} [CommRing R]
   [Algebra A R] [Module.FaithfullyFlat A R]
 
-/-- If a regular ring `R` is faithfully flat over a Noetherian ring `A`, every finite `A`-module
+/-- If a regular ring `R` is faithfully flat over a ring `A`, every finite `A`-module
 has projective dimension at most `dim R`. Since a regular local ring is a regular ring
 (`TauCeti.isRegularRing_of_isRegularLocalRing`), this applies to a flat local homomorphism
 `A → R` of Noetherian local rings with `R` regular (`Module.FaithfullyFlat.of_flat_of_isLocalHom`).
@@ -455,28 +505,10 @@ has projective dimension at most `dim R`. Since a regular local ring is a regula
 theorem IsRegularRing.projectiveDimension_le_ringKrullDim_of_faithfullyFlat [IsRegularRing R]
     [Small.{v} A] (M : Type v) [AddCommGroup M] [Module A M] [Module.Finite A M] :
     projectiveDimension (ModuleCat.of A M) ≤ ringKrullDim R := by
+  have : IsNoetherianRing A := .of_faithfullyFlat R
   have : Small.{max u v} R := small_max R
   rw [← ModuleCat.projectiveDimension_tensorProduct R M]
   exact ModuleCat.projectiveDimension_le_ringKrullDim _
-
-/-- **Regularity descends along faithfully flat extensions by regular rings of finite Krull
-dimension.** If a regular ring `R` of finite Krull dimension is faithfully flat over a Noetherian
-ring `A`, then `A` is a regular ring. -/
-theorem IsRegularRing.of_faithfullyFlat [IsRegularRing R] (hR : ringKrullDim R ≠ ⊤) :
-    IsRegularRing A := by
-  obtain ⟨n, hn⟩ : ∃ n : ℕ, ringKrullDim R ≤ n := by
-    induction h : ringKrullDim R using WithBot.recBotCoe with
-    | bot => exact ⟨0, bot_le⟩
-    | coe d =>
-      lift d to ℕ using by simpa [h] using hR
-      exact ⟨d, le_rfl⟩
-  have hA : globalDimension.{w} A ≤ n := by
-    refine ((globalDimension_le_tfae.{w} A n).out 2 1).mp ?_
-    intro M _
-    exact (projectiveDimension_le_iff _ n).mp
-      ((IsRegularRing.projectiveDimension_le_ringKrullDim_of_faithfullyFlat (R := R) M).trans hn)
-  exact isRegularRing_of_globalDimension_lt_top.{w, w}
-    (hA.trans_lt (WithBot.coe_lt_coe.mpr (ENat.natCast_lt_top n)))
 
 end FaithfullyFlat
 

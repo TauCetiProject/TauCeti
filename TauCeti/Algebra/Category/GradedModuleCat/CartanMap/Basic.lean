@@ -11,6 +11,8 @@ public import TauCeti.Algebra.Category.GradedModuleCat.Projective
 public import TauCeti.Algebra.Category.GradedModuleCat.Shift
 public import TauCeti.CategoryTheory.Exact.Projective
 public import TauCeti.CategoryTheory.GrothendieckGroup.Laurent.FullSubcategory
+import Mathlib.LinearAlgebra.DirectSum.Finite
+import TauCeti.Algebra.Category.GradedModuleCat.Coproducts.Basic
 
 /-!
 # The graded Cartan map
@@ -72,6 +74,8 @@ Grothendieck groups live in the same universe as the coefficient data.
   graded modules.
 * `TauCeti.laurentK0_projective_of_shiftObj`: `[P{d}] = qᵈ [P]` in the graded Grothendieck group
   of finite graded projectives.
+* `TauCeti.laurentK0_of_directSumObj` and `TauCeti.laurentK0_projective_of_directSumObj`:
+  additivity of graded `K₀` classes on finite degreewise direct sums.
 * `TauCeti.gradedFiniteProjectiveModulesExactStructure_eq_split`: the underlying exact structure
   on finite graded projectives is split when `𝒜` is a decomposition of `A`.
 * `TauCeti.gradedCartanMap_of`: the graded Cartan map sends the class of a projective to the class
@@ -97,7 +101,7 @@ namespace TauCeti
 
 open CategoryTheory CategoryTheory.Limits CategoryTheory.ObjectProperty ZeroObject
 
-universe uk uA
+universe v uk uA
 
 variable {k : Type uk} [CommRing k] {A : Type uA} [Ring A] [Algebra k A]
   (𝒜 : ℤ → Submodule k A)
@@ -187,7 +191,7 @@ private structure GradedFGModuleRepr where
   /-- The small representative of the underlying finitely generated module. -/
   moduleRepr : FGModuleRepr A
   /-- The internal grading on the representative. -/
-  grading : InternalGrading k moduleRepr
+  grading : InternalGrading k moduleRepr ℤ
   /-- Multiplication by a homogeneous algebra element shifts the degree as prescribed. -/
   [gradedSMul : SetLike.GradedSMul 𝒜 grading.piece]
 
@@ -212,21 +216,19 @@ private def embed (𝒜 : ℤ → Submodule k A) :
   (gradedFiniteModules 𝒜).lift (inducedFunctor toGradedModuleCat)
     (fun M => (inferInstance : Module.Finite A (toGradedModuleCat M)))
 
-private instance : (embed 𝒜).Faithful :=
-  by
-    let _ : (inducedFunctor (toGradedModuleCat (𝒜 := 𝒜))).Faithful :=
-      (fullyFaithfulInducedFunctor (toGradedModuleCat (𝒜 := 𝒜))).faithful
-    exact Functor.Faithful.of_comp_iso
-      ((gradedFiniteModules 𝒜).liftCompιIso
-        (inducedFunctor (toGradedModuleCat (𝒜 := 𝒜))) _)
+private instance : (embed 𝒜).Faithful := by
+  let _ : (inducedFunctor (toGradedModuleCat (𝒜 := 𝒜))).Faithful :=
+    (fullyFaithfulInducedFunctor (toGradedModuleCat (𝒜 := 𝒜))).faithful
+  exact Functor.Faithful.of_comp_iso
+    ((gradedFiniteModules 𝒜).liftCompιIso
+      (inducedFunctor (toGradedModuleCat (𝒜 := 𝒜))) _)
 
-private instance : (embed 𝒜).Full :=
-  by
-    let _ : (inducedFunctor (toGradedModuleCat (𝒜 := 𝒜))).Full :=
-      (fullyFaithfulInducedFunctor (toGradedModuleCat (𝒜 := 𝒜))).full
-    exact Functor.Full.of_comp_faithful_iso
-      ((gradedFiniteModules 𝒜).liftCompιIso
-        (inducedFunctor (toGradedModuleCat (𝒜 := 𝒜))) _)
+private instance : (embed 𝒜).Full := by
+  let _ : (inducedFunctor (toGradedModuleCat (𝒜 := 𝒜))).Full :=
+    (fullyFaithfulInducedFunctor (toGradedModuleCat (𝒜 := 𝒜))).full
+  exact Functor.Full.of_comp_faithful_iso
+    ((gradedFiniteModules 𝒜).liftCompιIso
+      (inducedFunctor (toGradedModuleCat (𝒜 := 𝒜))) _)
 
 variable (M : GradedModuleCat.{uA} 𝒜) [Module.Finite A M]
 
@@ -235,7 +237,7 @@ private noncomputable def moduleEquiv :
   FGModuleRepr.ofFiniteEquiv A M
 
 private noncomputable def smallGrading :
-    InternalGrading k (FGModuleRepr.ofFinite A M) :=
+    InternalGrading k (FGModuleRepr.ofFinite A M) ℤ :=
   M.grading.map ((moduleEquiv M).symm.restrictScalars k)
 
 private noncomputable instance smallGradedSMul :
@@ -286,11 +288,7 @@ private abbrev finiteZero : GradedModuleCat.{uA} 𝒜 where
   gradedSMul := ⟨fun _ _ => by simp⟩
 
 private theorem isZero_finiteZero : IsZero (finiteZero (𝒜 := 𝒜)) :=
-  (IsZero.iff_id_eq_zero _).2 (by
-    apply GradedModuleCat.hom_ext
-    apply LinearMap.ext
-    intro x
-    exact Subsingleton.elim (α := PUnit) _ _)
+  GradedModuleCat.isZero_of_subsingleton _
 
 private theorem finite_finiteZero : Module.Finite A (finiteZero (𝒜 := 𝒜)) :=
   inferInstance
@@ -332,7 +330,7 @@ theorem isExtensionClosed_gradedFiniteProjectiveModules :
     let _ : Module.Projective A S.X₃ := h₃.2
     obtain ⟨l, hl⟩ := Module.projective_lifting_property S.g.hom LinearMap.id
       ((GradedModuleCat.epi_iff_surjective S.g).1 hS.epi_g)
-    exact Module.Projective.of_equiv (hex.splitSurjectiveEquiv hf ⟨l, hl⟩).1.symm
+    exact Module.Projective.of_equiv (hex.splitSurjectiveEquiv hf ⟨l, hl⟩).val.symm
 
 instance : (gradedFiniteModules 𝒜).IsClosedUnderBinaryProducts :=
   (isExtensionClosed_gradedFiniteModules (𝒜 := 𝒜)).isClosedUnderBinaryProducts
@@ -340,9 +338,11 @@ instance : (gradedFiniteModules 𝒜).IsClosedUnderBinaryProducts :=
 instance : (gradedFiniteProjectiveModules 𝒜).IsClosedUnderBinaryProducts :=
   (isExtensionClosed_gradedFiniteProjectiveModules (𝒜 := 𝒜)).isClosedUnderBinaryProducts
 
-/-- The canonical exact structure on graded modules, graded by the internal shift. -/
+/-- The canonical exact structure on graded modules, graded by the internal shift. It exists in
+every module universe, like the abelian structure and the shift it is built from; the finite
+subcategories below live in the universe `uA` of the ring. -/
 noncomputable abbrev gradedModuleCanonicalExactStructure (𝒜 : ℤ → Submodule k A) :
-    GradedExactStructure (GradedModuleCat.{uA} 𝒜) :=
+    GradedExactStructure (GradedModuleCat.{v} 𝒜) :=
   GradedExactStructure.abelian _ (GradedModuleCat.shift 𝒜)
 
 /-- Finite graded modules are extension closed for the graded abelian exact structure of the
@@ -415,7 +415,7 @@ module. When `𝒜` is a decomposition of `A`, it is the split exact structure, 
 /-- The shift on finite graded modules agrees with the ambient grading shift after applying the
 full-subcategory inclusion. -/
 noncomputable def gradedFiniteModulesExactStructureShiftFunctorCompιIso :
-  (gradedFiniteModulesExactStructure 𝒜).shift.functor ⋙ (gradedFiniteModules 𝒜).ι ≅
+    (gradedFiniteModulesExactStructure 𝒜).shift.functor ⋙ (gradedFiniteModules 𝒜).ι ≅
       (gradedFiniteModules 𝒜).ι ⋙ (GradedModuleCat.shift 𝒜).functor := by
   rw [gradedFiniteModulesExactStructure, GradedExactStructure.fullSubcategory_shift]
   let e := (gradedModuleCanonicalExactStructure 𝒜).fullSubcategoryShiftFunctorCompιIso
@@ -462,6 +462,13 @@ theorem gradedFiniteProjectiveModulesExactStructure_conflation_iff
 theorem gradedFiniteModules_shiftObj {M : GradedModuleCat.{uA} 𝒜} (hM : gradedFiniteModules 𝒜 M)
     (d : ℤ) : gradedFiniteModules 𝒜 (M.shiftObj d) :=
   gradedFiniteModules_iff.2 (gradedFiniteModules_iff.1 hM)
+
+/-- Any integer power of `GradedModuleCat.shift 𝒜` preserves `gradedFiniteModules 𝒜`. -/
+theorem gradedFiniteModules_shiftPow {M : GradedModuleCat.{uA} 𝒜}
+    (hM : gradedFiniteModules 𝒜 M) (j : ℤ) :
+    gradedFiniteModules 𝒜 (((GradedModuleCat.shift 𝒜) ^ j).functor.obj M) :=
+  (gradedFiniteModules 𝒜).prop_of_iso (((GradedModuleCat.shiftPowIso 𝒜 j).app M).symm)
+    (gradedFiniteModules_shiftObj hM j)
 
 /-- In a full subcategory stable under internal shifts, whose exact-structure shift agrees with
 the ambient grading shift, the class of the explicit `d`-shift is `T d` times the original class. -/
@@ -541,6 +548,100 @@ theorem laurentK0_projective_of_shiftObj
     (fun hM d => gradedFiniteProjectiveModules_shiftObj hM d)
     gradedFiniteProjectiveModulesExactStructureShiftFunctorCompιIso P d
 
+/-! ### Classes of finite direct sums -/
+
+section DirectSum
+
+universe uJ
+
+omit A in
+/-- A finite degreewise direct sum of finite graded modules is a finite graded module. -/
+theorem gradedFiniteModules_directSumObj
+    {A : Type (max uJ v)} [Ring A] [Algebra k A] {𝒜 : ℤ → Submodule k A}
+    {J : Type uJ} [Finite J] (M : J → GradedModuleCat.{max uJ v} 𝒜)
+    (hM : ∀ j, gradedFiniteModules 𝒜 (M j)) :
+    gradedFiniteModules 𝒜 (GradedModuleCat.directSumObj M) := by
+  let _ (j : J) : Module.Finite A (M j) := gradedFiniteModules_iff.mp (hM j)
+  exact gradedFiniteModules_iff.mpr inferInstance
+
+omit A in
+/-- A finite degreewise direct sum of finite graded projectives is a finite graded projective. -/
+theorem gradedFiniteProjectiveModules_directSumObj
+    {A : Type (max uJ v)} [Ring A] [Algebra k A] {𝒜 : ℤ → Submodule k A}
+    {J : Type uJ} [Finite J] (M : J → GradedModuleCat.{max uJ v} 𝒜)
+    (hM : ∀ j, gradedFiniteProjectiveModules 𝒜 (M j)) :
+    gradedFiniteProjectiveModules 𝒜 (GradedModuleCat.directSumObj M) := by
+  refine gradedFiniteProjectiveModules_iff.mpr
+    ⟨gradedFiniteModules_iff.mp
+      (gradedFiniteModules_directSumObj M fun j => (gradedFiniteProjectiveModules_iff.mp (hM j)).1),
+      ?_⟩
+  let _ (j : J) : Module.Projective A (M j) := (gradedFiniteProjectiveModules_iff.mp (hM j)).2
+  infer_instance
+
+omit A in
+/-- In a full subcategory closed under extensions, internal shifts, and finite degreewise direct
+sums, the class of a finite degreewise direct sum in graded `K₀` is the sum of the classes of its
+summands. -/
+private theorem laurentK0_of_directSumObj_aux
+    {A : Type (max uJ v)} [Ring A] [Algebra k A] {𝒜 : ℤ → Submodule k A}
+    {P : ObjectProperty (GradedModuleCat.{max uJ v} 𝒜)}
+    [ObjectProperty.EssentiallySmall.{max uJ v} P]
+    [P.ContainsZero] [P.IsClosedUnderBinaryProducts]
+    (hPext : (GradedExactStructure.abelian (GradedModuleCat.{max uJ v} 𝒜)
+      (GradedModuleCat.shift 𝒜)).toExactStructure.IsExtensionClosed P)
+    (hPshift : P.inverseImage (GradedExactStructure.abelian (GradedModuleCat.{max uJ v} 𝒜)
+      (GradedModuleCat.shift 𝒜)).shift.functor = P)
+    (hPsum : ∀ {J : Type uJ} [Finite J] (M : J → GradedModuleCat.{max uJ v} 𝒜),
+      (∀ j, P (M j)) → P (GradedModuleCat.directSumObj M))
+    {J : Type uJ} [Fintype J] (M : J → GradedModuleCat.{max uJ v} 𝒜)
+    (hM : ∀ j, P (M j)) :
+    LaurentK0.of.{max uJ v}
+        ((GradedExactStructure.abelian (GradedModuleCat.{max uJ v} 𝒜)
+          (GradedModuleCat.shift 𝒜)).fullSubcategory P hPext hPshift)
+        ⟨GradedModuleCat.directSumObj M, hPsum M hM⟩ =
+      ∑ j : J, LaurentK0.of.{max uJ v}
+        ((GradedExactStructure.abelian (GradedModuleCat.{max uJ v} 𝒜)
+          (GradedModuleCat.shift 𝒜)).fullSubcategory P hPext hPshift)
+        ⟨M j, hM j⟩ := by
+  let _ := HasBiproduct.of_hasCoproduct M
+  let _ : P.IsClosedUnderIsomorphisms := ObjectProperty.isClosedUnderIsomorphisms_of_containsZero P
+  have hsum : P (⨁ M) := P.prop_of_iso (GradedModuleCat.directSumObjIsoBiproduct M) (hPsum M hM)
+  rw [LaurentK0.of_congr.{max uJ v} _
+      (ObjectProperty.isoMk P (GradedModuleCat.directSumObjIsoBiproduct M) :
+        (⟨GradedModuleCat.directSumObj M, hPsum M hM⟩ : P.FullSubcategory) ≅ ⟨⨁ M, hsum⟩)]
+  exact LaurentK0.of_biproduct_fullSubcategory.{max uJ v} hPext hPshift M hM hsum
+
+omit A in
+/-- **`[⨁ Mⱼ] = ∑ [Mⱼ]`** in the graded Grothendieck group of finite graded modules, for any
+finite degreewise direct sum. -/
+theorem laurentK0_of_directSumObj
+    {A : Type (max uJ v)} [Ring A] [Algebra k A] {𝒜 : ℤ → Submodule k A}
+    {J : Type uJ} [Fintype J] (M : J → GradedModuleCat.{max uJ v} 𝒜)
+    (hM : ∀ j, gradedFiniteModules 𝒜 (M j)) :
+    LaurentK0.of.{max uJ v} (gradedFiniteModulesExactStructure 𝒜)
+        ⟨GradedModuleCat.directSumObj M, gradedFiniteModules_directSumObj M hM⟩ =
+      ∑ j : J, LaurentK0.of.{max uJ v} (gradedFiniteModulesExactStructure 𝒜) ⟨M j, hM j⟩ :=
+  laurentK0_of_directSumObj_aux isExtensionClosed_gradedFiniteModules_gradedAbelian
+    gradedFiniteModules_gradedAbelian_shift (fun M hM => gradedFiniteModules_directSumObj M hM) M
+    hM
+
+omit A in
+/-- **`[⨁ Pⱼ] = ∑ [Pⱼ]`** in the Laurent Grothendieck group of finite graded projectives, for any
+finite degreewise direct sum. -/
+theorem laurentK0_projective_of_directSumObj
+    {A : Type (max uJ v)} [Ring A] [Algebra k A] {𝒜 : ℤ → Submodule k A}
+    {J : Type uJ} [Fintype J] (M : J → GradedModuleCat.{max uJ v} 𝒜)
+    (hM : ∀ j, gradedFiniteProjectiveModules 𝒜 (M j)) :
+    LaurentK0.of.{max uJ v} (gradedFiniteProjectiveModulesExactStructure 𝒜)
+        ⟨GradedModuleCat.directSumObj M, gradedFiniteProjectiveModules_directSumObj M hM⟩ =
+      ∑ j : J, LaurentK0.of.{max uJ v} (gradedFiniteProjectiveModulesExactStructure 𝒜)
+        ⟨M j, hM j⟩ :=
+  laurentK0_of_directSumObj_aux isExtensionClosed_gradedFiniteProjectiveModules_gradedAbelian
+    gradedFiniteProjectiveModules_gradedAbelian_shift
+    (fun M hM => gradedFiniteProjectiveModules_directSumObj M hM) M hM
+
+end DirectSum
+
 /-! ### The graded Cartan map -/
 
 /-- **The graded Cartan map** `c_A^gr`, induced by inclusion of finite graded modules with
@@ -552,22 +653,21 @@ decomposition of `A`, these are projective objects of the graded module category
 structure is split (`TauCeti.gradedFiniteProjectiveModulesExactStructure_eq_split`). -/
 noncomputable def gradedCartanMap (𝒜 : ℤ → Submodule k A) :
     LaurentK0.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜) →ₗ[LaurentPolynomial ℤ]
-      LaurentK0.{uA} (gradedFiniteModulesExactStructure 𝒜) :=
-  by
-    let h : GradedConflationExact
-        (gradedFiniteProjectiveModulesExactStructure 𝒜)
-        (gradedFiniteModulesExactStructure 𝒜)
-        (ObjectProperty.ιOfLE gradedFiniteProjectiveModules_le_finiteModules) := by
-      rw [gradedFiniteProjectiveModulesExactStructure,
-        gradedFiniteModulesExactStructure]
-      exact GradedConflationExact.ιOfLE (gradedModuleCanonicalExactStructure 𝒜)
-        (gradedFiniteProjectiveModules 𝒜)
-        isExtensionClosed_gradedFiniteProjectiveModules_gradedAbelian
-        isExtensionClosed_gradedFiniteModules_gradedAbelian
-        gradedFiniteProjectiveModules_gradedAbelian_shift
-        gradedFiniteModules_gradedAbelian_shift
-        gradedFiniteProjectiveModules_le_finiteModules
-    exact LaurentK0.map.{uA, uA} h
+      LaurentK0.{uA} (gradedFiniteModulesExactStructure 𝒜) := by
+  let h : GradedConflationExact
+      (gradedFiniteProjectiveModulesExactStructure 𝒜)
+      (gradedFiniteModulesExactStructure 𝒜)
+      (ObjectProperty.ιOfLE gradedFiniteProjectiveModules_le_finiteModules) := by
+    rw [gradedFiniteProjectiveModulesExactStructure,
+      gradedFiniteModulesExactStructure]
+    exact GradedConflationExact.ιOfLE (gradedModuleCanonicalExactStructure 𝒜)
+      (gradedFiniteProjectiveModules 𝒜)
+      isExtensionClosed_gradedFiniteProjectiveModules_gradedAbelian
+      isExtensionClosed_gradedFiniteModules_gradedAbelian
+      gradedFiniteProjectiveModules_gradedAbelian_shift
+      gradedFiniteModules_gradedAbelian_shift
+      gradedFiniteProjectiveModules_le_finiteModules
+  exact LaurentK0.map.{uA, uA} h
 
 /-- The graded Cartan map sends the class of a finite graded projective to the class of the same
 graded module in the finite-module category. -/

@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
 public import Mathlib.Algebra.Homology.DerivedCategory.KInjective
+public import Mathlib.CategoryTheory.Triangulated.Adjunction
+public import TauCeti.Algebra.Homology.EssentiallySmall
 
 /-!
 # K-injective replacements in the derived category
@@ -22,12 +24,22 @@ When every complex, bounded or not, has a K-injective replacement
 adjoint to the localization functor `DerivedCategory.Qh`
 (`TauCeti.kInjectiveReplacementAdjunction`) and fully faithful, its values are K-injective, its
 essential image consists exactly of the K-injective complexes, and the unit `K ⟶ I(K)` of the
-adjunction is a quasi-isomorphism, natural in `K` up to homotopy. Thus morphisms into an object
-of the derived category are computed as homotopy classes of chain maps into its replacement,
-which is how unbounded right derived functors and derived `Hom` are constructed.
+adjunction is a quasi-isomorphism, natural in `K` up to homotopy. As a right adjoint of the
+triangulated functor `DerivedCategory.Qh`, it commutes with shifts and is triangulated. Thus
+morphisms into an object of the derived category are computed as homotopy classes of chain maps
+into its replacement, which is how unbounded right derived functors and derived `Hom` are
+constructed.
+
+Since K-injective replacement is faithful, local smallness of `C` implies local smallness of
+any choice of its derived category (`DerivedCategory.locallySmall_of_hasKInjectiveResolutions`).
+The smallness universe can be smaller than the morphism universe of that choice.
 
 The adjunction is built from Mathlib's `CochainComplex.IsKInjective.Qh_map_bijective`: maps in
-the homotopy category into a K-injective complex are the maps in the derived category.
+the homotopy category into a K-injective complex are the maps in the derived category. In terms of
+chain maps, every map in the derived category into a K-injective complex comes from a chain map
+(`CochainComplex.IsKInjective.Q_map_surjective`), and a chain map into a K-injective complex
+vanishes in the derived category exactly when it is null-homotopic
+(`CochainComplex.IsKInjective.Q_map_eq_zero_iff`).
 
 ## References
 
@@ -81,6 +93,30 @@ theorem exists_homotopyEquiv {K I₁ I₂ : CochainComplex C ℤ} [I₁.IsKInjec
   refine ⟨e, ⟨HomotopyCategory.homotopyOfEq _ _ ((Qh_map_bijective _ I₂).injective ?_)⟩⟩
   rw [← cancel_mono ((quotientCompQhIso C).hom.app I₂)]
   simp [he, hQ]
+
+/-- A chain map into a K-injective complex vanishes in the derived category if and only if it is
+null-homotopic. -/
+theorem Q_map_eq_zero_iff [HasDerivedCategory.{w} C] {K L : CochainComplex C ℤ} [L.IsKInjective]
+    (χ : K ⟶ L) : Q.map χ = 0 ↔ Nonempty (Homotopy χ 0) := by
+  -- Transport along `quotientCompQhIso`, which identifies `Q` with `quotient ⋙ Qh`.
+  have hQ : Q.map χ = (quotientCompQhIso C).inv.app K ≫
+      Qh.map ((HomotopyCategory.quotient _ _).map χ) ≫ (quotientCompQhIso C).hom.app L :=
+    (NatIso.naturality_1 _ χ).symm
+  -- `Qh` is faithful on maps into the K-injective complex `L`.
+  rw [hQ, Preadditive.IsIso.comp_left_eq_zero, Preadditive.IsIso.comp_right_eq_zero,
+    ← HomotopyCategory.quotient_map_eq_zero_iff, ← (Qh_map_bijective _ L).1.eq_iff,
+    Functor.map_zero]
+
+/-- Every map in the derived category into a K-injective complex comes from a chain map. -/
+theorem Q_map_surjective [HasDerivedCategory.{w} C] (K L : CochainComplex C ℤ) [L.IsKInjective] :
+    Function.Surjective (Q.map : (K ⟶ L) → (Q.obj K ⟶ Q.obj L)) := by
+  intro ψ
+  obtain ⟨g, hg⟩ := (Qh_map_bijective ((HomotopyCategory.quotient _ _).obj K) L).2
+    ((quotientCompQhIso C).hom.app K ≫ ψ ≫ (quotientCompQhIso C).inv.app L)
+  obtain ⟨χ, rfl⟩ := (HomotopyCategory.quotient _ _).map_surjective g
+  refine ⟨χ, ?_⟩
+  rw [← cancel_epi ((quotientCompQhIso C).hom.app K), ← quotientCompQhIso_hom_naturality, hg]
+  simp
 
 end CochainComplex.IsKInjective
 
@@ -223,4 +259,36 @@ theorem mem_essImage_kInjectiveReplacement_iff (K : HomotopyCategory C (.up ℤ)
   rw [← hf]
   exact (HomotopyCategory.isoOfHomotopyEquiv e).isIso_hom
 
+/-- The unit `K ⟶ I(K)` of the adjunction is an isomorphism when `K` is already K-injective. -/
+instance (K : HomotopyCategory C (.up ℤ)) [CochainComplex.IsKInjective K.as] :
+    IsIso ((kInjectiveReplacementAdjunction C).unit.app K) :=
+  (kInjectiveReplacementAdjunction C).isIso_unit_app_iff_mem_essImage.2
+    ((mem_essImage_kInjectiveReplacement_iff K).2 inferInstance)
+
+/-- The K-injective replacement functor commutes with shifts: this is the structure induced by
+the adjunction `DerivedCategory.Qh ⊣ kInjectiveReplacement C` from that of `DerivedCategory.Qh`. -/
+noncomputable instance : (kInjectiveReplacement C).CommShift ℤ :=
+  (kInjectiveReplacementAdjunction C).rightAdjointCommShift ℤ
+
+instance : (kInjectiveReplacementAdjunction C).CommShift ℤ :=
+  (kInjectiveReplacementAdjunction C).commShift_of_leftAdjoint ℤ
+
+/-- The K-injective replacement functor is triangulated. -/
+instance : (kInjectiveReplacement C).IsTriangulated :=
+  (kInjectiveReplacementAdjunction C).isTriangulated_rightAdjoint
+
 end TauCeti
+
+namespace DerivedCategory
+
+universe w'
+
+/-- An abelian category with K-injective resolutions has a locally small unbounded derived
+category whenever the original category is locally small. This applies to any choice of
+the localization, including a choice with morphism types in a larger universe. -/
+instance locallySmall_of_hasKInjectiveResolutions [LocallySmall.{w} C]
+    [TauCeti.HasKInjectiveResolutions C] [HasDerivedCategory.{w'} C] :
+    LocallySmall.{w} (DerivedCategory C) :=
+  locallySmall_of_faithful (TauCeti.kInjectiveReplacement C)
+
+end DerivedCategory

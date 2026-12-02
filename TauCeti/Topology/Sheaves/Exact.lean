@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.Grp.Colimits
 import Mathlib.Algebra.Category.Grp.FilteredColimits
+import Mathlib.CategoryTheory.Sites.EpiMono
 public import Mathlib.Algebra.Homology.ShortComplex.Ab
 public import Mathlib.Topology.Sheaves.Abelian
 
@@ -24,6 +25,12 @@ This is how a sheaf defined as the homology of a complex of sheaves is shown to 
 instance a higher direct image computed from an injective resolution: it suffices that the
 complexes of sections are exact over a basis, where they compute sheaf cohomology.
 
+In the other direction, an epimorphism of sheaves is only locally surjective on sections: a section
+of the target over an open `Y` lifts near every point, on a member of any set of opens which
+contains a basis of the topology of `Y` (`TopCat.Sheaf.exists_mem_lift_of_epi`). This holds for
+sheaves valued in any concrete category satisfying the hypotheses of Mathlib's
+`CategoryTheory.Sheaf.isLocallySurjective_iff_epi'`, such as sets, abelian groups or modules.
+
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, GTM 52, Springer, 1977, Exercise II.1.2.
@@ -33,9 +40,11 @@ public section
 
 open CategoryTheory Limits Opposite TopologicalSpace
 
-universe u
+universe u u' v' w
 
 namespace TopCat.Sheaf
+
+section Abelian
 
 variable {X : TopCat.{u}}
   {S : ShortComplex (CategoryTheory.Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u})}
@@ -55,7 +64,7 @@ theorem exact_of_isBasis (hB : Opens.IsBasis B)
   change ∀ y, (Presheaf.stalkFunctor _ x).map S.g.hom y = 0 →
     ∃ z, (Presheaf.stalkFunctor _ x).map S.f.hom z = y
   intro y hy
-  obtain ⟨U, hxU, hU, s, rfl⟩ := Presheaf.exists_mem_germ_eq_of_isBasis hB S.X₂.obj x y
+  obtain ⟨U, hxU, _, s, rfl⟩ := Presheaf.exists_mem_germ_eq_of_isBasis hB S.X₂.obj x y
   -- the image of `s` in `F₃` has zero germ at `x`, so it vanishes on a basic neighbourhood `W`
   have hgs : Presheaf.germ S.X₃.obj U x hxU (S.g.hom.app (op U) s) =
       Presheaf.germ S.X₃.obj U x hxU 0 := by
@@ -68,5 +77,40 @@ theorem exact_of_isBasis (hB : Opens.IsBasis B)
       map_zero]
   refine ⟨Presheaf.germ S.X₁.obj W x hxW t, ?_⟩
   rw [Presheaf.stalkFunctor_map_germ_apply, ht, Presheaf.germ_res_apply]
+
+end Abelian
+
+section ConcreteCategory
+
+variable {X : TopCat.{u}} {B : Set (Opens X)}
+  {A : Type u'} [Category.{v'} A] {FA : A → A → Type*} {CA : A → Type w}
+  [∀ a b, FunLike (FA a b) (CA a) (CA b)] [ConcreteCategory.{w} A FA]
+  [ConcreteCategory.HasFunctorialSurjectiveInjectiveFactorization A]
+  [(Opens.grothendieckTopology X).WEqualsLocallyBijective A]
+  [HasSheafify (Opens.grothendieckTopology X) A]
+  [(Opens.grothendieckTopology X).HasSheafCompose (CategoryTheory.forget A)]
+  [Balanced (CategoryTheory.Sheaf (Opens.grothendieckTopology X) A)]
+
+/-- Let `B` be a set of opens containing a basis of the topology of an open `Y`. Along an
+epimorphism of sheaves `π : F ⟶ G` valued in a concrete category `A` satisfying the hypotheses of
+`CategoryTheory.Sheaf.isLocallySurjective_iff_epi'` (for instance sets, abelian groups or modules),
+a section of `G` over `Y` lifts, near every point of `Y`, on a member of `B` contained in `Y`. -/
+theorem exists_mem_lift_of_epi {Y : Opens X}
+    (hbasis : ∀ V : Opens X, V ≤ Y → ∀ x ∈ V, ∃ W ∈ B, x ∈ W ∧ W ≤ V)
+    {F G : CategoryTheory.Sheaf (Opens.grothendieckTopology X) A} (π : F ⟶ G) [Epi π]
+    (s : ToType (G.obj.obj (op Y))) (x : X) (hx : x ∈ Y) :
+    ∃ V ∈ B, x ∈ V ∧ ∃ h : V ≤ Y, ∃ t : ToType (F.obj.obj (op V)),
+      π.hom.app (op V) t = G.obj.map (homOfLE h).op s := by
+  have : CategoryTheory.Sheaf.IsLocallySurjective π :=
+    (CategoryTheory.Sheaf.isLocallySurjective_iff_epi' _ π).2 inferInstance
+  obtain ⟨V, f, ⟨t, ht⟩, hxV⟩ :=
+    CategoryTheory.Presheaf.imageSieve_mem (Opens.grothendieckTopology X) π.hom s x hx
+  obtain ⟨W, hW, hxW, hWV⟩ := hbasis V f.le x hxV
+  refine ⟨W, hW, hxW, hWV.trans f.le, F.obj.map (homOfLE hWV).op t, ?_⟩
+  rw [← ConcreteCategory.comp_apply, π.hom.naturality, ConcreteCategory.comp_apply, ht,
+    ← ConcreteCategory.comp_apply, ← G.obj.map_comp]
+  rfl
+
+end ConcreteCategory
 
 end TopCat.Sheaf

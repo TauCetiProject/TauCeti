@@ -6,16 +6,35 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Operator.NormedSpace
+public import Mathlib.Analysis.Real.Sqrt
+public import TauCeti.Topology.Algebra.Module.Equiv.Pi
 public import TauCeti.Topology.Algebra.Module.Equiv.SMul
+import TauCeti.Analysis.Normed.Operator.Basic
+import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # Normalizing continuous linear equivalences
 
+The file also bounds the inverse of a continuous linear equivalence from a quadratic lower
+bound on the equivalence itself.
+
 Rescaling a continuous linear equivalence `T` between normed spaces by a nonzero scalar does not
-change `‖T‖ * ‖T⁻¹‖`. Using Mathlib's `rescale_to_shell`, every equivalence from a nonzero space
+change `‖T‖ * ‖T⁻¹‖`. Using Mathlib's `rescale_to_shell`, every equivalence
 can be rescaled to have norm at most `1`, with its inverse then of norm at most
 `‖c‖ * ‖T‖ * ‖T⁻¹‖` for any scalar `c` with `1 < ‖c‖`. This bounds both operators at once, as
 needed in compactness arguments over the set of equivalences.
+
+For finite index types `S` and `T`, the splitting `ContinuousLinearEquiv.sumPiEquivProdPi` of a
+family indexed by `S ⊕ T` into its restrictions to `S` and to `T` preserves the sup norms
+(`ContinuousLinearEquiv.norm_sumPiEquivProdPi_apply`), so it and its inverse have operator norm
+at most `1`.
+
+For two continuous linear equivalences `e` and `e'`, the resolvent identity
+`e⁻¹ - e'⁻¹ = e⁻¹ (e' - e) e'⁻¹` bounds the difference of the inverses by `‖e⁻¹‖ ‖e' - e‖ ‖e'⁻¹‖`
+(`ContinuousLinearEquiv.norm_coe_symm_sub_coe_symm_le`, the equivalence form of
+`ContinuousLinearMap.IsInvertible.norm_inverse_sub_inverse_le`): under uniform bounds on the
+inverses, inversion is Lipschitz, as in the dependence of the solution operator of a linear problem
+on its coefficients.
 -/
 
 public section
@@ -25,15 +44,19 @@ namespace ContinuousLinearEquiv
 variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F]
 
-/-- Given a scalar with `1 < ‖c‖`, every continuous linear equivalence `T` from a nonzero space
-can be rescaled, without changing `‖T‖ * ‖T⁻¹‖`, to have norm at most `1` and inverse of norm at
-most `‖c‖ * ‖T‖ * ‖T⁻¹‖`. -/
-theorem exists_norm_le_one_and_norm_symm_le [Nontrivial E] {c : 𝕜} (hc : 1 < ‖c‖)
+/-- Given a scalar with `1 < ‖c‖`, every continuous linear equivalence `T` can be rescaled, without
+changing `‖T‖ * ‖T⁻¹‖`, to have norm at most `1` and inverse of norm at most
+`‖c‖ * ‖T‖ * ‖T⁻¹‖`. -/
+theorem exists_norm_le_one_and_norm_symm_le {c : 𝕜} (hc : 1 < ‖c‖)
     (T : E ≃L[𝕜] F) :
     ∃ U : E ≃L[𝕜] F, ‖(U : E →L[𝕜] F)‖ ≤ 1 ∧
       ‖(U.symm : F →L[𝕜] E)‖ ≤ ‖c‖ * (‖(T : E →L[𝕜] F)‖ * ‖(T.symm : F →L[𝕜] E)‖) ∧
       ‖(U : E →L[𝕜] F)‖ * ‖(U.symm : F →L[𝕜] E)‖ =
         ‖(T : E →L[𝕜] F)‖ * ‖(T.symm : F →L[𝕜] E)‖ := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · have : Subsingleton F := T.toEquiv.symm.subsingleton
+    refine ⟨T, ?_, ?_, ?_⟩ <;>
+      simp [ContinuousLinearMap.opNorm_subsingleton]
   have hT : (T : E →L[𝕜] F) ≠ 0 := fun h ↦ by
     obtain ⟨x, hx⟩ := exists_ne (0 : E)
     exact hx (T.injective (by simpa using congr($h x)))
@@ -50,5 +73,116 @@ theorem exists_norm_le_one_and_norm_symm_le [Nontrivial E] {c : 𝕜} (hc : 1 < 
       _ = _ := by ring
   · rw [hU, hUs, norm_smul, norm_smul, norm_inv]
     field_simp
+
+section SumPi
+
+variable {S T : Type*} [Fintype S] [Fintype T] {A : S ⊕ T → Type*}
+  [∀ st, SeminormedAddCommGroup (A st)]
+
+/-- Splitting a family indexed by `S ⊕ T` into its restrictions to `S` and to `T` preserves the
+sup norm. -/
+theorem norm_sumPiEquivProdPi_apply (R : Type*) [Semiring R] [∀ st, Module R (A st)]
+    (x : (st : S ⊕ T) → A st) : ‖sumPiEquivProdPi R S T A x‖ = ‖x‖ := by
+  rw [sumPiEquivProdPi_apply, Prod.norm_def]
+  refine le_antisymm (max_le ?_ ?_) ((pi_norm_le_iff_of_nonneg (by positivity)).2 fun st ↦ ?_)
+  · exact (pi_norm_le_iff_of_nonneg (norm_nonneg x)).2 fun s ↦ norm_le_pi_norm x _
+  · exact (pi_norm_le_iff_of_nonneg (norm_nonneg x)).2 fun t ↦ norm_le_pi_norm x _
+  · cases st with
+    | inl s => exact (norm_le_pi_norm (fun s ↦ x (.inl s)) s).trans (le_max_left _ _)
+    | inr t => exact (norm_le_pi_norm (fun t ↦ x (.inr t)) t).trans (le_max_right _ _)
+
+/-- Gluing a family on `S` and a family on `T` into a family on `S ⊕ T` preserves the sup norm. -/
+theorem norm_sumPiEquivProdPi_symm_apply (R : Type*) [Semiring R] [∀ st, Module R (A st)]
+    (p : ((s : S) → A (.inl s)) × ((t : T) → A (.inr t))) :
+    ‖(sumPiEquivProdPi R S T A).symm p‖ = ‖p‖ := by
+  rw [← norm_sumPiEquivProdPi_apply R, apply_symm_apply]
+
+variable [∀ st, NormedSpace 𝕜 (A st)]
+
+/-- The splitting `sumPiEquivProdPi` has operator norm at most `1`. -/
+theorem opNorm_sumPiEquivProdPi_le :
+    ‖(sumPiEquivProdPi 𝕜 S T A :
+      ((st : S ⊕ T) → A st) →L[𝕜] ((s : S) → A (.inl s)) × ((t : T) → A (.inr t)))‖ ≤ 1 :=
+  ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x ↦ by
+    rw [coe_coe, norm_sumPiEquivProdPi_apply, one_mul]
+
+/-- The inverse of the splitting `sumPiEquivProdPi` has operator norm at most `1`. -/
+theorem opNorm_sumPiEquivProdPi_symm_le :
+    ‖((sumPiEquivProdPi 𝕜 S T A).symm :
+      ((s : S) → A (.inl s)) × ((t : T) → A (.inr t)) →L[𝕜] (st : S ⊕ T) → A st)‖ ≤ 1 :=
+  ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun p ↦ by
+    rw [coe_coe, norm_sumPiEquivProdPi_symm_apply, one_mul]
+
+end SumPi
+
+end ContinuousLinearEquiv
+
+namespace ContinuousLinearEquiv
+
+variable {𝕜 E F : Type*} [Semiring 𝕜] [SeminormedAddCommGroup E] [Module 𝕜 E]
+  [SeminormedAddCommGroup F] [Module 𝕜 F]
+
+/-- A quadratic lower bound `λ ‖y‖ ^ 2 ≤ ‖e y‖ ^ 2` with `0 < λ` on a continuous linear
+equivalence `e` bounds its inverse: `‖e⁻¹ x‖ ≤ ‖x‖ / √λ`. -/
+theorem norm_symm_apply_le_inv_sqrt_mul_norm (e : E ≃L[𝕜] F) {lam : ℝ} (hlam : 0 < lam)
+    (h : ∀ y, lam * ‖y‖ ^ 2 ≤ ‖e y‖ ^ 2) (x : F) : ‖e.symm x‖ ≤ (√lam)⁻¹ * ‖x‖ := by
+  -- `√λ ‖y‖ ≤ ‖e y‖`, applied to `y = e⁻¹ x`.
+  have hx := h (e.symm x)
+  rw [e.apply_symm_apply] at hx
+  have hsq : ‖e.symm x‖ ^ 2 ≤ lam⁻¹ * ‖x‖ ^ 2 := by
+    rw [inv_mul_eq_div, le_div_iff₀ hlam, mul_comm]
+    exact hx
+  rw [← Real.sqrt_inv]
+  exact (Real.le_sqrt_of_sq_le hsq).trans_eq
+    (by rw [Real.sqrt_mul_sq, abs_norm])
+
+end ContinuousLinearEquiv
+
+namespace ContinuousLinearEquiv
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
+  [NormedSpace ℝ F]
+
+/-- The affine map `z ↦ x + L⁻¹ (t • z)` sends a subset of the unit ball into the ball of radius
+`R` around `x` as soon as `t ‖L⁻¹‖ < R`. -/
+theorem image_add_symm_smul_subset_ball (L : E ≃L[ℝ] F) (x : E) {t R : ℝ} (ht : 0 ≤ t)
+    (htR : t * ‖(L.symm : F →L[ℝ] E)‖ < R) {S : Set F} (hS : S ⊆ Metric.ball 0 1) :
+    (fun z ↦ x + L.symm (t • z)) '' S ⊆ Metric.ball x R := by
+  rintro _ ⟨z, hz, rfl⟩
+  have hz1 : ‖z‖ < 1 := mem_ball_zero_iff.1 (hS hz)
+  rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left]
+  calc ‖L.symm (t • z)‖
+      ≤ ‖(L.symm : F →L[ℝ] E)‖ * ‖t • z‖ := (L.symm : F →L[ℝ] E).le_opNorm _
+    _ = t * ‖(L.symm : F →L[ℝ] E)‖ * ‖z‖ := by rw [norm_smul, Real.norm_of_nonneg ht]; ring
+    _ ≤ t * ‖(L.symm : F →L[ℝ] E)‖ := mul_le_of_le_one_right (by positivity) hz1.le
+    _ < R := htR
+
+end ContinuousLinearEquiv
+
+namespace ContinuousLinearEquiv
+
+variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [SeminormedAddCommGroup E]
+  [NormedSpace 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- The inverses of two continuous linear equivalences differ in operator norm by at most
+`‖e⁻¹‖ ‖e' - e‖ ‖e'⁻¹‖`: the equivalence form of
+`ContinuousLinearMap.IsInvertible.norm_inverse_sub_inverse_le`. With uniform bounds on the
+inverses, inversion is thus Lipschitz on a family of equivalences. -/
+theorem norm_coe_symm_sub_coe_symm_le (e e' : E ≃L[𝕜] F) :
+    ‖(e.symm : F →L[𝕜] E) - e'.symm‖ ≤
+      ‖(e.symm : F →L[𝕜] E)‖ * ‖(e' : E →L[𝕜] F) - (e : E →L[𝕜] F)‖ * ‖(e'.symm : F →L[𝕜] E)‖ := by
+  simpa only [ContinuousLinearMap.inverse_equiv] using
+    ContinuousLinearMap.IsInvertible.norm_inverse_sub_inverse_le
+      (⟨e, rfl⟩ : (e : E →L[𝕜] F).IsInvertible) (⟨e', rfl⟩ : (e' : E →L[𝕜] F).IsInvertible)
+
+/-- Inverses bounded by `C` of two continuous linear equivalences at distance at most `D` are at
+distance at most `C D C`, by `ContinuousLinearEquiv.norm_coe_symm_sub_coe_symm_le`. -/
+theorem norm_coe_symm_sub_coe_symm_le_of_le {e e' : E ≃L[𝕜] F} {C D : ℝ}
+    (he : ‖(e.symm : F →L[𝕜] E)‖ ≤ C) (he' : ‖(e'.symm : F →L[𝕜] E)‖ ≤ C)
+    (hD : ‖(e' : E →L[𝕜] F) - (e : E →L[𝕜] F)‖ ≤ D) :
+    ‖(e.symm : F →L[𝕜] E) - e'.symm‖ ≤ C * D * C :=
+  (e.norm_coe_symm_sub_coe_symm_le e').trans <| mul_le_mul
+    (mul_le_mul he hD (norm_nonneg _) ((norm_nonneg _).trans he)) he' (norm_nonneg _)
+    (mul_nonneg ((norm_nonneg _).trans he) ((norm_nonneg _).trans hD))
 
 end ContinuousLinearEquiv

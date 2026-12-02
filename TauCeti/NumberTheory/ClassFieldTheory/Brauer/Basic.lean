@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.FiniteExtension
+public import TauCeti.FieldTheory.GaloisCohomology.DiscreteGalRep
 public import TauCeti.FieldTheory.GaloisCohomology.Hilbert90
 public import TauCeti.FieldTheory.GaloisCohomology.Inflation
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologyComparison
@@ -106,78 +107,37 @@ variable (F : Type u) [Field F]
 
 /-- **The units `(Fˢ)ˣ` of a separable closure, written additively, as a coefficient object.**
 An automorphism of the algebraic closure acts through its restriction to the separable closure,
-`TauCeti.absoluteGaloisGroupRestrictEquiv`; `unitsCoeffEquivUnitsRep` identifies the underlying
-module with `TauCeti.UnitsCoeff F`. -/
-def unitsRep : TopRep ℤ (Field.absoluteGaloisGroup F) :=
-  TopRep.res
-    (absoluteGaloisGroupRestrictEquiv F : Field.absoluteGaloisGroup F →* AbsoluteGaloisGroup F)
-    (ofDiscreteModule ℤ (AbsoluteGaloisGroup F) (UnitsCoeff F))
+`TauCeti.absoluteGaloisGroupRestrictEquiv`; `galRepOfModuleEquiv ℤ F (UnitsCoeff F)` identifies
+the underlying module with `TauCeti.UnitsCoeff F`. -/
+@[expose] def unitsRep : TopRep ℤ (Field.absoluteGaloisGroup F) :=
+  galRepOfModule ℤ F (UnitsCoeff F)
 
 /-- `(Fˢ)ˣ` carries the discrete topology. -/
 instance : DiscreteTopology (unitsRep F).V :=
-  inferInstanceAs (DiscreteTopology (UnitsCoeff F))
+  inferInstanceAs (DiscreteTopology (galRepOfModule ℤ F (UnitsCoeff F)).V)
 
-/-- **The coefficient dictionary** between `TauCeti.UnitsCoeff F`, a module for `Gal(Fˢ/F)`, and
-the underlying module of `unitsRep F`. It is equivariant along the restriction isomorphism by
-`unitsCoeffEquivUnitsRep_smul`. -/
-def unitsCoeffEquivUnitsRep : UnitsCoeff F ≃+ (unitsRep F).V :=
-  AddEquiv.refl _
+/-- `Fact` instance for `IsSmoothDiscrete ℤ (unitsRep F)`. -/
+instance : Fact (IsSmoothDiscrete ℤ (unitsRep F)) :=
+  inferInstanceAs (Fact (IsSmoothDiscrete ℤ (galRepOfModule ℤ F (UnitsCoeff F))))
 
-/-- **The coefficient dictionary is equivariant**: `σ ∈ G_F` acts on `unitsRep F` as its
-restriction to the separable closure acts on `TauCeti.UnitsCoeff F`. -/
-@[simp]
-theorem unitsCoeffEquivUnitsRep_smul (g : Field.absoluteGaloisGroup F) (x : UnitsCoeff F) :
-    unitsCoeffEquivUnitsRep F (absoluteGaloisGroupRestrictEquiv F g • x) =
-      (unitsRep F).ρ g (unitsCoeffEquivUnitsRep F x) :=
-  (ofDiscreteModule_ρ_apply_apply (R := ℤ) (absoluteGaloisGroupRestrictEquiv F g) x).symm.trans
-    (ContRepresentation.restrict_apply_apply
-      (ofDiscreteModule ℤ (AbsoluteGaloisGroup F) (UnitsCoeff F)).ρ
-      (absoluteGaloisGroupRestrictEquiv F : Field.absoluteGaloisGroup F →* AbsoluteGaloisGroup F)
-      g x).symm
-
-/-- **`(Fˢ)ˣ` is a smooth discrete coefficient object**: the stabilizer of a unit is the preimage,
-under the restriction isomorphism, of its open stabilizer in `Gal(Fˢ/F)`. -/
-theorem isSmoothDiscrete_unitsRep : IsSmoothDiscrete ℤ (unitsRep F) :=
-  (ofDiscreteModule_isSmoothDiscrete ℤ (AbsoluteGaloisGroup F) (UnitsCoeff F)).res
-    (absoluteGaloisGroupRestrictEquiv F).continuous
-
-attribute [local instance] TopRep.distribMulAction
-
+attribute [local instance] TopRep.distribMulAction in
 /-- The action of `G_F` on `(Fˢ)ˣ` is continuous, `(Fˢ)ˣ` being smooth discrete. -/
 instance : ContinuousSMul (Field.absoluteGaloisGroup F) (unitsRep F).V :=
-  (isSmoothDiscrete_unitsRep F).continuousSMul
+  inferInstanceAs (ContinuousSMul (Field.absoluteGaloisGroup F)
+    (galRepOfModule ℤ F (UnitsCoeff F)).V)
 
 /-- **The Brauer group** `Br F = H²(G_F, (Fˢ)ˣ)`, on Mathlib's continuous cohomology. -/
 abbrev Br : Type _ :=
   continuousCohomology 2 (unitsRep F)
 
-/-- **`H²` of `(Fˢ)ˣ` over `Gal(Fˢ/F)` is the Brauer group**: pullback along the restriction
-isomorphism `G_F ≃ Gal(Fˢ/F)` and the coefficient dictionary, followed by the degree-two
-comparison of explicit and canonical continuous cohomology for the discrete object
-`unitsRep F`. -/
+/-- **`H²` of `(Fˢ)ˣ` over `Gal(Fˢ/F)` is the Brauer group**: the degree-two comparison
+`galRepOfModuleH2Equiv ℤ F (UnitsCoeff F)` between explicit `H²(Gal(Fˢ/F), (Fˢ)ˣ)` and `Br F`. -/
 def unitsRepH2Equiv : H2 (AbsoluteGaloisGroup F) (UnitsCoeff F) ≃+ Br F :=
-  (explicitMap2Equiv (AbsoluteGaloisGroup F) (UnitsCoeff F) (Field.absoluteGaloisGroup F)
-      (unitsRep F).V (absoluteGaloisGroupRestrictEquiv F) (unitsCoeffEquivUnitsRep F)
-      continuous_of_discreteTopology continuous_of_discreteTopology
-      fun g x => (unitsCoeffEquivUnitsRep_smul F g x).trans
-        (TopRep.distribMulAction_smul _ g _).symm).trans <|
-    (unitsRep F).explicitH2AddEquivContinuousCohomologyOfDiscrete
+  galRepOfModuleH2Equiv ℤ F (UnitsCoeff F)
 
 /-- A separably closed field has trivial cohomological Brauer group. -/
 instance subsingleton_Br_of_isSepClosed [IsSepClosed F] : Subsingleton (Br F) :=
   (unitsRepH2Equiv F).symm.injective.subsingleton
-
-/-- `unitsRepH2Equiv` is the pullback along the restriction isomorphism and the coefficient
-dictionary, followed by the degree-two comparison for the discrete object `unitsRep F`. -/
-theorem unitsRepH2Equiv_apply (x : H2 (AbsoluteGaloisGroup F) (UnitsCoeff F)) :
-    unitsRepH2Equiv F x =
-      (unitsRep F).explicitH2AddEquivContinuousCohomologyOfDiscrete
-        (explicitMap2 (AbsoluteGaloisGroup F) (UnitsCoeff F) (Field.absoluteGaloisGroup F)
-          (unitsRep F).V (absoluteGaloisGroupRestrictEquiv F)
-          (unitsCoeffEquivUnitsRep F).toAddMonoidHom continuous_of_discreteTopology
-          (fun g x => (unitsCoeffEquivUnitsRep_smul F g x).trans
-            (TopRep.distribMulAction_smul _ g _).symm) x) := by
-  rw [unitsRepH2Equiv, AddEquiv.trans_apply, explicitMap2Equiv_apply]
 
 /-! ### Inflation from the finite levels -/
 
@@ -315,7 +275,7 @@ private def relBrLevelCocycle
 private theorem relBrLevelCocycle_apply
     (c : groupCohomology.cocycles₂ (Rep.ofMulDistribMulAction Gal(L/K) Lˣ))
     (g h : AbsoluteGaloisGroup K) :
-    ((relBrLevelCocycle K L σ c).1 (g, h) : UnitsCoeff K) =
+    ((relBrLevelCocycle K L σ c).val (g, h) : UnitsCoeff K) =
       embeddedUnitsEquivInvariants K L σ
         (Rep.toAdditive (c (σ.restrictNormalHom g, σ.restrictNormalHom h))) := by
   rw [relBrLevelCocycle]
@@ -352,7 +312,7 @@ the restrictions of the two absolute Galois elements. -/
 theorem relBrCocycle_apply
     (c : groupCohomology.cocycles₂ (Rep.ofMulDistribMulAction Gal(L/K) Lˣ))
     (g h : AbsoluteGaloisGroup K) :
-    ((relBrCocycle K L σ c).1 (g, h) : UnitsCoeff K) =
+    ((relBrCocycle K L σ c).val (g, h) : UnitsCoeff K) =
       embeddedUnitsEquivInvariants K L σ
         (Rep.toAdditive (c (σ.restrictNormalHom g, σ.restrictNormalHom h))) := by
   rw [relBrCocycle, cocyclesMap2_apply]
@@ -366,7 +326,7 @@ private theorem relBrLevelEquiv_H2π
     (c : groupCohomology.cocycles₂ (Rep.ofMulDistribMulAction Gal(L/K) Lˣ))
     (z : Z2 (AbsoluteGaloisGroup K ⧸ (galoisOpenNormalSubgroup K L σ).toSubgroup)
       (FixedPoints.addSubgroup (galoisOpenNormalSubgroup K L σ).toSubgroup (UnitsCoeff K)))
-    (hz : ∀ g h : AbsoluteGaloisGroup K, (z.1 (g, h) : UnitsCoeff K) =
+    (hz : ∀ g h : AbsoluteGaloisGroup K, (z.val (g, h) : UnitsCoeff K) =
       embeddedUnitsEquivInvariants K L σ
         (Rep.toAdditive (c (σ.restrictNormalHom g, σ.restrictNormalHom h)))) :
     relBrLevelEquiv K L σ (groupCohomology.H2π _ c) = (z : H2 _ _) := by
@@ -400,7 +360,7 @@ and `z = relBrCocycle K L σ c`, so that the class of `z` is `relBrInfl K L σ [
 (`relBrInfl_H2π`). -/
 theorem exists_relBrCocycle_eq (z : Z2 (AbsoluteGaloisGroup K) (UnitsCoeff K))
     (u : Gal(L/K) × Gal(L/K) → Lˣ)
-    (hz : ∀ g h : AbsoluteGaloisGroup K, (z.1 (g, h) : UnitsCoeff K) =
+    (hz : ∀ g h : AbsoluteGaloisGroup K, (z.val (g, h) : UnitsCoeff K) =
       embeddedUnitsEquivInvariants K L σ
         (.ofMul (u (σ.restrictNormalHom g, σ.restrictNormalHom h)))) :
     ∃ c : groupCohomology.cocycles₂ (Rep.ofMulDistribMulAction Gal(L/K) Lˣ),
@@ -422,14 +382,14 @@ theorem exists_relBrCocycle_eq (z : Z2 (AbsoluteGaloisGroup K) (UnitsCoeff K))
     obtain ⟨h, rfl⟩ := σ.restrictNormalHom_surjective t
     obtain ⟨j, rfl⟩ := σ.restrictNormalHom_surjective r
     have hΦf (a b : AbsoluteGaloisGroup K) :
-        Φ (f (σ.restrictNormalHom a, σ.restrictNormalHom b)) = z.1 (a, b) :=
+        Φ (f (σ.restrictNormalHom a, σ.restrictNormalHom b)) = z.val (a, b) :=
       (hz a b).symm
     have hΦρ (a : AbsoluteGaloisGroup K) (m : Rep.ofMulDistribMulAction Gal(L/K) Lˣ) :
         Φ ((Rep.ofMulDistribMulAction Gal(L/K) Lˣ).ρ (σ.restrictNormalHom a) m) = a • Φ m :=
       embeddedUnitsEquivInvariants_restrictNormalHom_smul K L σ a (Rep.toAdditive m)
     apply hΦ
     rw [← map_mul, ← map_mul, map_add, map_add, hΦρ, hΦf, hΦf, hΦf, hΦf]
-    exact (mem_Z2_iff.1 z.2).2 g h j
+    exact (mem_Z2_iff.1 z.property).2 g h j
   refine ⟨⟨f, hf⟩, fun _ ↦ rfl, Subtype.ext (funext fun ⟨g, h⟩ ↦ ?_)⟩
   exact (relBrCocycle_apply K L σ _ g h).trans (hz g h).symm
 
@@ -475,7 +435,7 @@ theorem relBrInfl_map (x : groupCohomology (Rep.ofMulDistribMulAction Gal(L/K) L
     (FixedPoints.addSubgroup (galoisOpenNormalSubgroup K M τ).toSubgroup (UnitsCoeff K))
     _ _ _ _ (relBrLevelCocycle K L σ c) g h)).trans ?_
   refine (coe_fixedPointsInclusion _ _).trans ?_
-  refine (congrArg₂ (fun a b => ((relBrLevelCocycle K L σ c).1 (a, b) : UnitsCoeff K))
+  refine (congrArg₂ (fun a b => ((relBrLevelCocycle K L σ c).val (a, b) : UnitsCoeff K))
     (continuousFiniteQuotientMap_mk _ hVU g) (continuousFiniteQuotientMap_mk _ hVU h)).trans ?_
   refine (relBrLevelCocycle_apply K L σ c g h).trans ?_
   rw [← hres g, ← hres h]

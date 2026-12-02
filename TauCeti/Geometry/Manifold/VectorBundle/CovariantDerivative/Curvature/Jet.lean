@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Coordinates
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Christoffel
 public import Mathlib.Topology.Instances.Matrix
+public import Mathlib.Analysis.Asymptotics.Defs
+import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Analysis.Calculus.FDeriv.Mul
+import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
-import TauCeti.Geometry.Manifold.MFDeriv.Chart
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Topology.Algebra.Module.BilinearForm
 import TauCeti.Topology.Instances.Matrix
@@ -51,6 +54,13 @@ point (`TauCeti.Manifold.continuousAt_scalarCurvature_of_continuousAt_chartMetri
 This is the input for the openness of positive scalar curvature under `C²` perturbations and for
 uniform scalar-curvature bounds over compact families of metrics.
 
+Near the Euclidean jet `(1, 0, 0)` the scalar curvature is linear up to quadratic terms: along any
+filter on which `g - 1 = O(a)`, `∂g = O(b)` and `∂²g = O(c)` with `g → 1` and the second
+derivatives symmetric in the two differentiation indices, the scalar curvature differs from its
+linearization `Σ_j Σ_i (∂_j ∂_i g_ij - ∂_j ∂_j g_ii)` by `O(|a| |c| + |b|²)`
+(`TauCeti.Manifold.isBigO_scalarCurvatureOfJet_sub`). For asymptotically Euclidean metrics this
+is the estimate by which integrability of the scalar curvature controls the ADM flux.
+
 The coordinate identifications hold at points of a chart domain whose chart image is an interior
 point of the model, hence everywhere on a manifold without boundary. Jets of fields of bilinear
 forms are taken through their scalar coefficients `z ↦ G z (b i) (b j)`, so that no iterated
@@ -84,12 +94,16 @@ J. M. Lee, *Introduction to Riemannian Manifolds*, 2nd ed., Springer GTM 176 (20
   of a smooth Riemannian metric in a chart.
 * `TauCeti.Manifold.continuousAt_scalarCurvature_of_continuousAt_chartMetric`: joint continuity
   of scalar curvature along a `C²`-continuous family of metrics.
+* `TauCeti.Manifold.isBigO_scalarCurvatureOfJet_sub`: the scalar curvature of a jet near the
+  Euclidean jet is its linearization up to quadratic terms.
 
 ## References
 
 * J. M. Lee, *Introduction to Riemannian Manifolds*, 2nd ed., Springer GTM 176 (2018),
   Chapters 5 and 7: the Christoffel symbols and the curvature of a metric in coordinates.
 * M. P. do Carmo, *Riemannian Geometry*, Birkhäuser (1992), Chapter 4.
+* J. M. Lee, T. H. Parker, *The Yamabe problem*, Bull. Amer. Math. Soc. 17 (1987), §9 (the
+  scalar curvature of an asymptotically flat metric as its linearization plus quadratic terms).
 -/
 
 public section
@@ -153,6 +167,13 @@ theorem riemannOfJet_def (g : Matrix ι ι ℝ) (dg : ι → ι → ι → ℝ) 
         ∑ m, (christoffelOfJet g dg j k m * christoffelOfJet g dg i m l -
           christoffelOfJet g dg i k m * christoffelOfJet g dg j m l) :=
   (rfl)
+
+/-- The curvature coefficients of a coordinate jet vanish when the two differentiation indices
+agree. -/
+@[simp]
+theorem riemannOfJet_self (g : Matrix ι ι ℝ) (dg : ι → ι → ι → ℝ) (ddg : ι → ι → ι → ι → ℝ)
+    (i k l : ι) : riemannOfJet g dg ddg i i k l = 0 := by
+  simp [riemannOfJet_def]
 
 /-- The **scalar curvature of a coordinate jet** `(g, ∂g, ∂²g)`: the contraction
 `Σⱼₖ g^(jk) Σᵢ Rⁱᵢⱼₖ` of the curvature coefficients `riemannOfJet` against the inverse of the
@@ -224,25 +245,170 @@ theorem ContinuousAt.scalarCurvatureOfJet (hg : ContinuousAt g x) (hdet : (g x).
 
 end Continuity
 
+/-! ### Linearization at the Euclidean jet -/
+
+namespace TauCeti.Manifold
+
+open Asymptotics
+
+section Linearization
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {α : Type*} {L : Filter α}
+  {g : α → Matrix ι ι ℝ} {dg : α → ι → ι → ι → ℝ} {ddg : α → ι → ι → ι → ι → ℝ} {a b c : α → ℝ}
+  {f h : α → ℝ}
+
+/-- The linear part `(∂ₘ∂ᵢ g_jk + ∂ₘ∂ⱼ g_ik - ∂ₘ∂ₖ g_ij) / 2` of `christoffelDerivOfJet` at the
+Euclidean jet. -/
+private def christoffelDerivLin (ddg : ι → ι → ι → ι → ℝ) (m i j k : ι) : ℝ :=
+  2⁻¹ * (ddg m i j k + ddg m j i k - ddg m k i j)
+
+/-- A product of a bounded function with a `O(φ)` function is `O(φ)`. -/
+private lemma isBigO_one_mul {φ : α → ℝ} (hf : f =O[L] fun _ ↦ (1 : ℝ)) (hh : h =O[L] φ) :
+    (fun x ↦ f x * h x) =O[L] φ := by
+  simpa using hf.mul hh
+
+/-- A product of `O(a)` and `O(c)` terms is `O(|a| |c| + |b|²)`. -/
+private lemma isBigO_mul_of_left (hf : f =O[L] a) (hh : h =O[L] c) :
+    (fun x ↦ f x * h x) =O[L] fun x ↦ ‖a x‖ * ‖c x‖ + ‖b x‖ ^ 2 :=
+  (hf.mul hh).trans <| isBigO_of_le L fun x ↦ by
+    rw [norm_mul]
+    exact (le_add_of_nonneg_right (by positivity)).trans (Real.le_norm_self _)
+
+/-- A product of two `O(b)` terms is `O(|a| |c| + |b|²)`. -/
+private lemma isBigO_mul_of_right (hf : f =O[L] b) (hh : h =O[L] b) :
+    (fun x ↦ f x * h x) =O[L] fun x ↦ ‖a x‖ * ‖c x‖ + ‖b x‖ ^ 2 :=
+  (hf.mul hh).trans <| isBigO_of_le L fun x ↦ by
+    rw [norm_mul, ← sq]
+    exact (le_add_of_nonneg_left (by positivity)).trans (Real.le_norm_self _)
+
+/-- The Christoffel symbols of jets with `g → 1` and `dg = O(b)` are `O(b)`. -/
+private lemma isBigO_christoffelOfJet (hg : Tendsto g L (𝓝 1))
+    (hdg : ∀ k i j, (fun x ↦ dg x k i j) =O[L] b) (i j k : ι) :
+    (fun x ↦ christoffelOfJet (g x) (dg x) i j k) =O[L] b := by
+  simp only [christoffelOfJet_def]
+  exact (IsBigO.fun_sum (s := .univ) fun l _ ↦
+    isBigO_one_mul (Matrix.isBigO_inv_apply_of_tendsto_one hg k l)
+      (((hdg i j l).add (hdg j i l)).sub (hdg l i j))).const_mul_left _
+
+omit [Fintype ι] [DecidableEq ι] in
+private lemma isBigO_christoffelDerivLin (hddg : ∀ m k i j, (fun x ↦ ddg x m k i j) =O[L] c)
+    (m i j k : ι) : (fun x ↦ christoffelDerivLin (ddg x) m i j k) =O[L] c :=
+  (((hddg m i j k).add (hddg m j i k)).sub (hddg m k i j)).const_mul_left _
+
+/-- The derivatives of the Christoffel symbols differ from their linear part by
+`O(|a| |c| + |b|²)`. -/
+private lemma isBigO_christoffelDerivOfJet_sub (hg : Tendsto g L (𝓝 1))
+    (hga : ∀ i j, (fun x ↦ (g x - 1) i j) =O[L] a) (hdg : ∀ k i j, (fun x ↦ dg x k i j) =O[L] b)
+    (hddg : ∀ m k i j, (fun x ↦ ddg x m k i j) =O[L] c) (m i j k : ι) :
+    (fun x ↦ christoffelDerivOfJet (g x) (dg x) (ddg x) m i j k -
+        christoffelDerivLin (ddg x) m i j k) =O[L] fun x ↦ ‖a x‖ * ‖c x‖ + ‖b x‖ ^ 2 := by
+  -- Split `g⁻¹ = 1 + (g⁻¹ - 1)` in the linear term; the other term is quadratic in `dg`.
+  refine ((IsBigO.fun_sum (s := .univ) fun l _ ↦
+    isBigO_mul_of_left (Matrix.isBigO_inv_sub_one_apply_of_tendsto_one hg hga k l)
+    (isBigO_christoffelDerivLin hddg m i j l)).sub
+      (IsBigO.fun_sum (s := .univ) fun l _ ↦
+        isBigO_one_mul (Matrix.isBigO_inv_apply_of_tendsto_one hg k l)
+          (IsBigO.fun_sum (s := .univ) fun q _ ↦ isBigO_mul_of_right (hdg m q l)
+            (isBigO_christoffelOfJet hg hdg i j q)))).congr_left fun x ↦ ?_
+  simp only [christoffelDerivOfJet_def, christoffelDerivLin, Matrix.sub_apply, Matrix.one_apply,
+    sub_mul, mul_sub, ite_mul, one_mul, zero_mul, Finset.sum_sub_distrib, Finset.sum_ite_eq,
+    Finset.mem_univ, ite_true]
+  ring
+
+/-- The contracted curvature coefficients `Σᵢ Rⁱᵢⱼₖ` differ from their linear part by
+`O(|a| |c| + |b|²)`. -/
+private lemma isBigO_sum_riemannOfJet_sub (hg : Tendsto g L (𝓝 1))
+    (hga : ∀ i j, (fun x ↦ (g x - 1) i j) =O[L] a) (hdg : ∀ k i j, (fun x ↦ dg x k i j) =O[L] b)
+    (hddg : ∀ m k i j, (fun x ↦ ddg x m k i j) =O[L] c) (j k : ι) :
+    (fun x ↦ ∑ i, riemannOfJet (g x) (dg x) (ddg x) i j k i -
+        ∑ i, (christoffelDerivLin (ddg x) i j k i - christoffelDerivLin (ddg x) j i k i)) =O[L]
+      fun x ↦ ‖a x‖ * ‖c x‖ + ‖b x‖ ^ 2 := by
+  have hΓ := isBigO_christoffelOfJet hg hdg
+  have hDΓ := isBigO_christoffelDerivOfJet_sub hg hga hdg hddg
+  simp only [← Finset.sum_sub_distrib, riemannOfJet_def]
+  exact IsBigO.fun_sum (s := .univ) fun i _ ↦ (((hDΓ i j k i).sub (hDΓ j i k i)).add
+    (IsBigO.fun_sum (s := .univ) fun m _ ↦ (isBigO_mul_of_right (hΓ j k m) (hΓ i m i)).sub
+      (isBigO_mul_of_right (hΓ i k m) (hΓ j m i)))).congr_left fun x ↦ by ring
+
+omit [DecidableEq ι] in
+/-- When the second derivatives are symmetric in the two differentiation indices, the trace of
+the linear part of the contracted curvature coefficients is the linearized scalar curvature
+`Σ_j Σ_i (∂_j ∂_i g_ij - ∂_j ∂_j g_ii)`. -/
+private lemma sum_sum_christoffelDerivLin_sub (ddg : ι → ι → ι → ι → ℝ)
+    (hsymm : ∀ m k i j, ddg m k i j = ddg k m i j) :
+    ∑ j, ∑ i, (christoffelDerivLin ddg i j j i - christoffelDerivLin ddg j i j i) =
+      ∑ j, ∑ i, (ddg j i i j - ddg j j i i) := by
+  have h₁ : ∑ j, ∑ i, ddg i j j i = ∑ j, ∑ i, ddg j i i j := Finset.sum_comm
+  have h₂ : ∑ j, ∑ i, ddg i i j j = ∑ j, ∑ i, ddg j j i i := Finset.sum_comm
+  have h₃ : ∑ j, ∑ i, ddg j i j i = ∑ j, ∑ i, ddg i j j i :=
+    Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun i _ ↦ hsymm j i j i
+  simp only [christoffelDerivLin, ← Finset.mul_sum, Finset.sum_sub_distrib,
+    Finset.sum_add_distrib] at h₁ h₂ h₃ ⊢
+  linarith
+
+/-- **The scalar curvature of a jet near the Euclidean jet is linear up to quadratic terms.**
+Along a filter, let `g` be Gram matrices tending to the identity, with `g - 1 = O(a)`, and let the
+first and second derivatives `dg` and `ddg` be `O(b)` and `O(c)`, the second derivatives symmetric
+in the two differentiation indices. Then the scalar curvature of the jet differs from its
+linearization `Σ_j Σ_i (∂_j ∂_i g_ij - ∂_j ∂_j g_ii)` at the Euclidean jet by
+`O(|a| |c| + |b|²)`. -/
+theorem isBigO_scalarCurvatureOfJet_sub (hg : Tendsto g L (𝓝 1))
+    (hga : ∀ i j, (fun x ↦ (g x - 1) i j) =O[L] a) (hdg : ∀ k i j, (fun x ↦ dg x k i j) =O[L] b)
+    (hddg : ∀ m k i j, (fun x ↦ ddg x m k i j) =O[L] c)
+    (hsymm : ∀ᶠ x in L, ∀ m k i j, ddg x m k i j = ddg x k m i j) :
+    (fun x ↦ scalarCurvatureOfJet (g x) (dg x) (ddg x) -
+        ∑ j, ∑ i, (ddg x j i i j - ddg x j j i i)) =O[L]
+      fun x ↦ ‖a x‖ * ‖c x‖ + ‖b x‖ ^ 2 := by
+  -- Contract the curvature coefficients with `g⁻¹ = 1 + (g⁻¹ - 1)`: the identity picks out the
+  -- trace of their linear part, and the other terms are quadratic.
+  refine (IsBigO.fun_sum (s := .univ) fun j _ ↦ IsBigO.fun_sum (s := .univ) fun k _ ↦
+    (isBigO_mul_of_left (Matrix.isBigO_inv_sub_one_apply_of_tendsto_one hg hga j k)
+      (IsBigO.fun_sum (s := .univ) fun i _ ↦ (isBigO_christoffelDerivLin hddg i j k i).sub
+        (isBigO_christoffelDerivLin hddg j i k i))).add
+    (isBigO_one_mul (Matrix.isBigO_inv_apply_of_tendsto_one hg j k)
+      (isBigO_sum_riemannOfJet_sub hg hga hdg hddg j k))).congr' ?_ .rfl
+  filter_upwards [hsymm] with x hx
+  rw [← sum_sum_christoffelDerivLin_sub (ddg x) hx]
+  simp only [scalarCurvatureOfJet_def, Matrix.sub_apply, Matrix.one_apply, sub_mul, mul_sub,
+    ite_mul, one_mul, zero_mul, Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.sum_ite_eq,
+    Finset.mem_univ, ite_true]
+  ring
+
+end Linearization
+
+end TauCeti.Manifold
+
 namespace TauCeti.Manifold
 
 /-! ### The jet of a field of bilinear forms on a vector space -/
 
 section VectorSpace
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {ι : Type*} [Fintype ι] [DecidableEq ι] {G : E → E →L[ℝ] E →L[ℝ] ℝ} {z : E}
 
 /-- In a basis, the Christoffel symbols of the second kind of a field `G` of symmetric
-nondegenerate bilinear forms are the Christoffel symbols of its coordinate jet. -/
+bilinear forms are the Christoffel symbols of its coordinate jet. If `G z` is degenerate, both
+sides vanish. -/
 theorem repr_christoffelSecondKind_eq_christoffelOfJet (b : Basis ι ℝ E)
     (hG : DifferentiableAt ℝ G z) (hsymm : LinearMap.IsSymm (G z).toBilinForm)
-    (hnd : (G z).toBilinForm.Nondegenerate) (i j k : ι) :
+    (i j k : ι) :
     b.repr (christoffelSecondKind G z (b i) (b j)) k =
       christoffelOfJet (LinearMap.toMatrix₂ b b (G z).toBilinForm)
         (fun k i j ↦ fderiv ℝ (fun y ↦ G y (b i) (b j)) z (b k)) i j k := by
-  rw [repr_christoffelSecondKind (LinearMap.BilinForm.isSymm_iff.mpr hsymm) hnd, christoffelOfJet]
-  simp only [← fderiv_clm_apply_const_apply₂ hG]
+  have : FiniteDimensional ℝ E := Module.Finite.of_basis b
+  by_cases hnd : (G z).toBilinForm.Nondegenerate
+  · rw [repr_christoffelSecondKind (LinearMap.BilinForm.isSymm_iff.mpr hsymm) hnd, christoffelOfJet]
+    simp only [← fderiv_clm_apply_const_apply₂ hG]
+  · have hinv : ¬ (G z).IsInvertible := by
+      rwa [ContinuousLinearMap.isInvertible_iff_nondegenerate_toBilinForm]
+    have hdet : ¬ IsUnit (LinearMap.toMatrix₂ b b (G z).toBilinForm).det := by
+      rw [isUnit_iff_ne_zero, ← Matrix.nondegenerate_iff_det_ne_zero,
+        LinearMap.nondegenerate_toMatrix₂_iff]
+      exact hnd
+    simp [christoffelSecondKind_def, christoffelOfJet,
+      Matrix.nonsing_inv_apply_not_isUnit _ hdet,
+      ContinuousLinearMap.inverse_of_not_isInvertible hinv]
 
 /-- **The derivatives of the Christoffel symbols in a basis.** For a field `G` of bilinear forms
 that is `C²` at `z`, nondegenerate and symmetric at `z`, the `k`-th coordinate of
@@ -256,36 +422,19 @@ theorem repr_fderiv_christoffelSecondKind_eq_christoffelDerivOfJet (b : Basis ι
         (fun k i j ↦ fderiv ℝ (fun y ↦ G y (b i) (b j)) z (b k))
         (fun m k i j ↦ fderiv ℝ (fun y ↦ fderiv ℝ (fun y' ↦ G y' (b i) (b j)) y (b k)) z (b m))
         m i j k := by
+  have : FiniteDimensional ℝ E := Module.Finite.of_basis b
   have hΓ : DifferentiableAt ℝ (christoffelSecondKind G) z :=
     (contDiffAt_christoffelSecondKind (n := 1) hG (by norm_num) hnd).differentiableAt one_ne_zero
-  -- Nondegeneracy is open: the Gram determinant is continuous and nonzero at `z`.
-  have hdet : ContinuousAt (fun y ↦ (LinearMap.toMatrix₂ b b (G y).toBilinForm).det) z := by
-    refine continuous_id.matrix_det.continuousAt.comp
-      (f := fun y ↦ LinearMap.toMatrix₂ b b (G y).toBilinForm)
-      (continuousAt_pi.2 fun p ↦ continuousAt_pi.2 fun q ↦ ?_)
-    simpa using (hG.continuousAt.clm_apply (continuousAt_const (y := b p))).clm_apply
-      (continuousAt_const (y := b q))
-  have hnd' : ∀ᶠ y in 𝓝 z, (G y).toBilinForm.Nondegenerate :=
-    (hdet.eventually_ne ((LinearMap.nondegenerate_iff_det_ne_zero b).1 hnd)).mono
-      fun _ ↦ (LinearMap.nondegenerate_iff_det_ne_zero b).2
-  -- On an open neighbourhood of `z`, `G` is `C²` and nondegenerate.
-  obtain ⟨U, hU, hUo, hzU⟩ := eventually_nhds_iff.1 ((hG.eventually (by simp)).and hnd')
   have hGd : DifferentiableAt ℝ G z := hG.differentiableAt (by norm_num)
   -- The coefficient derivatives `y ↦ ∂ₖ g_ij(y)` are differentiable at `z`.
   have hcoeff (u v w : E) : DifferentiableAt ℝ (fun y ↦ fderiv ℝ (fun y' ↦ G y' v w) y u) z :=
     ((((hG.clm_apply contDiffAt_const).clm_apply contDiffAt_const).fderiv_right
       (m := 1) (by norm_num)).differentiableAt one_ne_zero).clm_apply (differentiableAt_const u)
   -- Lowering the index of `Γ` gives the Christoffel symbols of the first kind near `z`.
-  have hlow (l : ι) : (fun y ↦ G y (christoffelSecondKind G y (b i) (b j)) (b l)) =ᶠ[𝓝 z]
-      fun y ↦ 2⁻¹ * (fderiv ℝ (fun y' ↦ G y' (b j) (b l)) y (b i) +
-        fderiv ℝ (fun y' ↦ G y' (b i) (b l)) y (b j) -
-        fderiv ℝ (fun y' ↦ G y' (b i) (b j)) y (b l)) := by
-    filter_upwards [hUo.mem_nhds hzU] with y hy
-    have hy' := (hU y hy).1.differentiableAt (by norm_num)
-    rw [apply_christoffelSecondKind (hU y hy).2, christoffelFirstKind_apply,
-      fderiv_clm_apply_const_apply₂ hy', fderiv_clm_apply_const_apply₂ hy',
-      fderiv_clm_apply_const_apply₂ hy']
-    ring
+  have hlow (l : ι) :=
+    eventuallyEq_apply_christoffelSecondKind
+      ((hG.eventually (by simp)).mono fun y hy ↦ hy.differentiableAt (by norm_num)) hnd
+      (b i) (b j) (b l)
   -- Differentiating that identity in the direction `b m` gives the pairings of `∂ₘ Γ(b i, b j)`.
   have hpair (l : ι) : G z (fderiv ℝ (christoffelSecondKind G) z (b m) (b i) (b j)) (b l) =
       2⁻¹ * (fderiv ℝ (fun y ↦ fderiv ℝ (fun y' ↦ G y' (b j) (b l)) y (b i)) z (b m) +
@@ -313,7 +462,7 @@ theorem repr_fderiv_christoffelSecondKind_eq_christoffelDerivOfJet (b : Basis ι
   congr 2
   conv_lhs => rw [← b.sum_repr (christoffelSecondKind G z (b i) (b j))]
   simp only [map_sum, map_smul, _root_.sum_apply, _root_.smul_apply,
-    smul_eq_mul, repr_christoffelSecondKind_eq_christoffelOfJet b hGd hsymm hnd,
+    smul_eq_mul, repr_christoffelSecondKind_eq_christoffelOfJet b hGd hsymm,
     ← fderiv_clm_apply_const_apply₂ hGd]
   exact Finset.sum_congr rfl fun q _ ↦ mul_comm _ _
 
@@ -329,6 +478,7 @@ theorem fderiv_repr_christoffelSecondKind_eq_christoffelDerivOfJet (b : Basis ι
         (fun k i j ↦ fderiv ℝ (fun y ↦ G y (b i) (b j)) z (b k))
         (fun m k i j ↦ fderiv ℝ (fun y ↦ fderiv ℝ (fun y' ↦ G y' (b i) (b j)) y (b k)) z (b m))
         m i j k := by
+  have : FiniteDimensional ℝ E := Module.Finite.of_basis b
   have hΓ : DifferentiableAt ℝ (christoffelSecondKind G) z :=
     (contDiffAt_christoffelSecondKind (n := 1) hG (by norm_num) hnd).differentiableAt one_ne_zero
   rw [(hasFDerivAt_repr_christoffelSecondKind b hG hnd i j k).fderiv,
@@ -363,8 +513,7 @@ theorem IsLeviCivitaConnection.christoffelSymbol_eq_christoffelOfJet
   rw [(h.christoffelSymbol_eventuallyEq b hy hint i j k).self_of_nhds]
   exact repr_christoffelSecondKind_eq_christoffelOfJet b
     ((g.contDiffAt_chartMetric hy hint).differentiableAt (by simp))
-    (g.isSymm_chartMetric ((extChartAt I x₀).map_source hy))
-    (g.nondegenerate_chartMetric ((extChartAt I x₀).map_source hy)) i j k
+    (g.isSymm_chartMetric ((extChartAt I x₀).map_source hy)) i j k
 
 /-- **The derivatives of the Christoffel symbols of a Levi-Civita connection in a chart.** At a
 point `y` of the chart domain at `x₀` whose chart image `z` is interior, the derivative of the
@@ -490,9 +639,9 @@ theorem scalarCurvature_eq_scalarCurvatureOfJet (hy : y ∈ (extChartAt I x₀).
     -- `T_y M` is `g.toRiemannianMetric` applied to the two vectors, by definition.
     rfl
   rw [scalarCurvature_def, CovariantDerivative.scalarCurvature_apply,
-    TauCeti.bilinFormTrace_eq_sum_inv_gram _ B, hgram, scalarCurvatureOfJet]
+    LinearMap.BilinMap.metricTrace_eq_sum_inv_gram _ B, hgram, scalarCurvatureOfJet]
   refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [CovariantDerivative.ricciTensor_eq_sum _ y B]
+  rw [smul_eq_mul, CovariantDerivative.ricciTensor_eq_sum _ y B]
   congr 1
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   have : IsManifold I (1 + 1) M := IsManifold.of_le (n := ∞) (by simp)

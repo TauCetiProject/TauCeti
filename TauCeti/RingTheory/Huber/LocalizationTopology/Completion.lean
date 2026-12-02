@@ -10,6 +10,8 @@ public import TauCeti.RingTheory.Huber.Completion.Basic
 public import TauCeti.RingTheory.Localization.Completion
 public import TauCeti.Topology.Algebra.UniformRing
 
+import Mathlib.Topology.Algebra.Algebra
+
 /-!
 # The completion `A⟨T/s⟩`
 
@@ -49,6 +51,8 @@ complete Hausdorff targets.
   concrete `D`, `J` and `locIdealImage`.
 * `toCompletionLoc_sub_mem_completionIdealImage`: an approximation of a point of `A⟨T/s⟩` from `Aₛ`
   can be corrected by an element of `locIdealImage` to one from `A`.
+* `map_divBy_mul_toCompletionLoc` and `map_divBy_eq_iff`: clearing and characterising the image
+  of a distinguished fraction `t/s` under a multiplicative or monoid homomorphism out of `A⟨T/s⟩`.
 * `continuous_toCompletionLoc`: the structure map `A → A⟨T/s⟩` is continuous.
 * `isOpen_map_toCompletionLoc`: the structure map carries open ideals to ideals generating open
   ideals.
@@ -58,6 +62,8 @@ complete Hausdorff targets.
   denominator becomes a pseudouniformiser, so the completed localization is Tate.
 * `isTateRing_completion_locTopology_of_isTateRing`: over a Tate base the completed localization
   is Tate for every denominator.
+* `subsingleton_completion_locTopology_of_eq_zero`: when the denominator is zero, the completed
+  localization is trivial (`Subsingleton`).
 * `existsUnique_continuous_ringHom_completion_locTopology_of_isBounded_submonoidClosure`: the
   universal property, for complete Hausdorff targets and an arbitrary numerator set.
 * `existsUnique_continuous_ringHom_completion_locTopology`: its form for a finite numerator set,
@@ -69,11 +75,11 @@ complete Hausdorff targets.
   Hausdorff topology.
 * `eq_id_of_comp_toCompletionLoc_eq_self` and `eq_comp_of_comp_toCompletionLoc_eq`: two
   corollaries of the previous item, saying that a continuous map compatible with the structure
-  maps is forced to be the identity, respectively the composite. These are **not** roadmap Layer
-  3.1's identity and composition laws for restriction maps: no restriction map is constructed
-  here, and these are conditional uniqueness statements about whatever compatible maps happen to
-  exist. They are what those laws will be proved *from* once the restriction maps themselves are
-  built.
+  maps is forced to be the identity, respectively the composite. These are **not** the identity
+  and composition laws for restriction maps: no restriction map is constructed here, and these
+  are conditional uniqueness statements about whatever compatible maps happen to exist. The
+  restriction maps and their laws are in
+  `TauCeti.RingTheory.Huber.LocalizationTopology.Restriction`.
 
 ## Provenance
 
@@ -262,6 +268,47 @@ theorem toCompletionLoc_apply [IsTopologicalRing A] (P : PairOfDefinition A) (T 
     letI := isTopologicalRing_locUniformSpace P T s S hden
     toCompletionLoc P T s S hden a = (algebraMap A S a : UniformSpace.Completion S) := (rfl)
 
+/-- Any multiplicative homomorphism out of `A⟨T/s⟩` sends the cleared fraction `(t/s) · s` to the
+image of `t`. -/
+theorem map_divBy_mul_toCompletionLoc [IsTopologicalRing A] (P : PairOfDefinition A) (T : Set A)
+    (s : A) (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
+    (hden : HasDenominatorPower P T s S) (t : A) {B F : Type*} [Mul B] :
+    letI := locUniformSpace P T s S hden
+    letI := isUniformAddGroup_locUniformSpace P T s S hden
+    letI := isTopologicalRing_locUniformSpace P T s S hden
+    ∀ [FunLike F (UniformSpace.Completion S) B] [MulHomClass F (UniformSpace.Completion S) B]
+      (φ : F),
+      φ ((divBy t s : S) : UniformSpace.Completion S) * φ (toCompletionLoc P T s S hden s) =
+        φ (toCompletionLoc P T s S hden t) := by
+  let _ := locUniformSpace P T s S hden
+  have _ := isUniformAddGroup_locUniformSpace P T s S hden
+  have _ := isTopologicalRing_locUniformSpace P T s S hden
+  intro _ _ φ
+  rw [← map_mul, toCompletionLoc_apply, toCompletionLoc_apply, ← UniformSpace.Completion.coe_mul,
+    divBy_mul_algebraMap]
+
+/-- Characterisation of the image of the distinguished fraction `t/s` under a monoid homomorphism
+out of `A⟨T/s⟩`: since `s` maps to a unit, `φ(t/s) = y` iff `y · φ(s) = φ(t)`. -/
+theorem map_divBy_eq_iff [IsTopologicalRing A] (P : PairOfDefinition A) (T : Set A) (s : A)
+    (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
+    (hden : HasDenominatorPower P T s S) (t : A) {B F : Type*} [Monoid B] :
+    letI := locUniformSpace P T s S hden
+    letI := isUniformAddGroup_locUniformSpace P T s S hden
+    letI := isTopologicalRing_locUniformSpace P T s S hden
+    ∀ [FunLike F (UniformSpace.Completion S) B] [MonoidHomClass F (UniformSpace.Completion S) B]
+      (φ : F) (y : B),
+      φ ((divBy t s : S) : UniformSpace.Completion S) = y ↔
+        y * φ (toCompletionLoc P T s S hden s) = φ (toCompletionLoc P T s S hden t) := by
+  let _ := locUniformSpace P T s S hden
+  have _ := isUniformAddGroup_locUniformSpace P T s S hden
+  have _ := isTopologicalRing_locUniformSpace P T s S hden
+  intro _ _ φ y
+  have hu : IsUnit (φ (toCompletionLoc P T s S hden s)) := by
+    rw [toCompletionLoc_apply]
+    exact ((IsLocalization.Away.algebraMap_isUnit (S := S) s).map
+      UniformSpace.Completion.coeRingHom).map φ
+  rw [← hu.mul_left_inj, map_divBy_mul_toCompletionLoc P T s S hden t φ, eq_comm]
+
 /-- **The structure map `A → A⟨T/s⟩` carries open ideals to ideals generating open ideals.** Under
 the induced map of adic spectra, preimages of rational subsets of `Spa(A, A⁺)` are therefore
 rational subsets again. -/
@@ -350,7 +397,7 @@ theorem mem_localizationUniform_idealOfDefinition [IsTopologicalRing A] (P : Pai
       (localizationUniform P T s S hden).ringOfDefinition} :
     letI := locUniformSpace P T s S hden
     x ∈ (localizationUniform P T s S hden).idealOfDefinition ↔
-      (⟨x, by rw [← localizationUniform_ringOfDefinition P T s S hden]; exact x.2⟩ :
+      (⟨x, by rw [← localizationUniform_ringOfDefinition P T s S hden]; exact x.property⟩ :
         locSubring P T s S) ∈ locIdeal P T s S :=
   mem_localization_idealOfDefinition P T s S hden
 
@@ -456,7 +503,7 @@ theorem mem_completionLocalization_idealOfDefinition [IsTopologicalRing A] (P : 
     ∀ {x : (completionLocalization P T s S hden).ringOfDefinition},
       x ∈ (completionLocalization P T s S hden).idealOfDefinition ↔
         (⟨x, by
-            rw [← completionLocalization_ringOfDefinition P T s S hden]; exact x.2⟩ :
+            rw [← completionLocalization_ringOfDefinition P T s S hden]; exact x.property⟩ :
           (localizationUniform P T s S hden).completionRingOfDefinition)
             ∈ (localizationUniform P T s S hden).completionIdeal := by
   let _ := locUniformSpace P T s S hden
@@ -499,6 +546,43 @@ theorem isHuberRing_completion_locTopology [IsTopologicalRing A] (P : PairOfDefi
   letI := isUniformAddGroup_locUniformSpace P T s S hden
   letI := isTopologicalRing_locUniformSpace P T s S hden
   ⟨⟨completionLocalization P T s S hden⟩⟩
+
+/-- The action of `A` on a localization piece `Aₛ` is continuous for the packaged uniformity
+`locUniformSpace`. -/
+theorem continuousSMul_locUniformSpace [IsTopologicalRing A] (P : PairOfDefinition A)
+    (T : Set A) (s : A) (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
+    (hden : HasDenominatorPower P T s S) :
+    letI := locUniformSpace P T s S hden
+    letI := isUniformAddGroup_locUniformSpace P T s S hden
+    letI := isTopologicalRing_locUniformSpace P T s S hden
+    ContinuousSMul A S := by
+  let _ := locUniformSpace P T s S hden
+  let _ := isUniformAddGroup_locUniformSpace P T s S hden
+  let _ := isTopologicalRing_locUniformSpace P T s S hden
+  exact continuousSMul_of_algebraMap A S (by
+    rw [locUniformSpace_toTopologicalSpace]
+    exact continuous_algebraMap_locTopology P T s S hden)
+
+/-- The action of `A` on the completion of a localization piece `Aₛ`, for the packaged uniformity
+`locUniformSpace`, is continuous. -/
+theorem continuousSMul_completion_locUniformSpace [IsTopologicalRing A] (P : PairOfDefinition A)
+    (T : Set A) (s : A) (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
+    (hden : HasDenominatorPower P T s S) :
+    letI := locUniformSpace P T s S hden
+    letI := isUniformAddGroup_locUniformSpace P T s S hden
+    letI := isTopologicalRing_locUniformSpace P T s S hden
+    letI := continuousSMul_locUniformSpace P T s S hden
+    letI := uniformContinuousConstSMul_of_continuousConstSMul A S
+    ContinuousSMul A (UniformSpace.Completion S) := by
+  let _ := locUniformSpace P T s S hden
+  let _ := isUniformAddGroup_locUniformSpace P T s S hden
+  let _ := isTopologicalRing_locUniformSpace P T s S hden
+  let _ := continuousSMul_locUniformSpace P T s S hden
+  let _ := uniformContinuousConstSMul_of_continuousConstSMul A S
+  exact continuousSMul_of_algebraMap A (UniformSpace.Completion S) <|
+    (continuous_toCompletionLoc P T s S hden).congr fun a ↦
+      (toCompletionLoc_apply P T s S hden a).trans
+        (UniformSpace.Completion.algebraMap_def S A a).symm
 
 /-- A topologically nilpotent denominator becomes a pseudouniformiser in the completed
 localization: it is inverted by localization and remains topologically nilpotent under the
@@ -553,6 +637,22 @@ theorem isTateRing_completion_locTopology_of_isTateRing [IsTopologicalRing A] [I
   have _ := isHuberRing_completion_locTopology P T s S hden
   -- the structure map is continuous, so `IsTateRing.of_continuous` carries the pseudouniformiser
   exact IsTateRing.of_continuous (A := A) (continuous_toCompletionLoc P T s S hden)
+
+/-- If the denominator `s` is zero, the completed rational localisation `A⟨T/s⟩` is trivial
+(`Subsingleton`). -/
+theorem subsingleton_completion_locTopology_of_eq_zero [IsTopologicalRing A]
+    (P : PairOfDefinition A) (T : Set A) (s : A) (S : Type*) [CommRing S] [Algebra A S]
+    [IsLocalization.Away s S] (hden : HasDenominatorPower P T s S) (hs : s = 0) :
+    letI := locUniformSpace P T s S hden
+    Subsingleton (UniformSpace.Completion S) := by
+  let _ := locUniformSpace P T s S hden
+  have _ := isUniformAddGroup_locUniformSpace P T s S hden
+  have _ := isTopologicalRing_locUniformSpace P T s S hden
+  have _ : Subsingleton S :=
+    IsLocalization.subsingleton (M := Submonoid.powers s) ⟨1, by simp [hs]⟩
+  exact subsingleton_of_zero_eq_one <| by
+    simpa only [UniformSpace.Completion.coe_zero, UniformSpace.Completion.coe_one] using
+      congrArg (fun x : S ↦ (x : UniformSpace.Completion S)) (Subsingleton.elim 0 1)
 
 /-- **Maps out of `A⟨T/s⟩` are determined on `A`.** Two continuous ring homomorphisms into a
 semiring carrying a Hausdorff topology that agree after composing with the structure map
@@ -671,10 +771,10 @@ carries `φ'` on to `φ''`, then any continuous `k` carrying the structure map t
 
 Only the *source* is a completed localisation — that is where extensionality is applied — so the
 middle and target objects are arbitrary topological semirings, with `φ'` and `φ''` the ring
-homomorphisms out of `A` they are equipped with. At the roadmap's intended instance these are the
-completed localisations of two further presentations and their structure maps, but nothing here
-requires that, and no restriction map is constructed: this is a uniqueness statement about maps
-compatible with the structure maps, not Layer 3.1's composition law for restriction maps. -/
+homomorphisms out of `A` they are equipped with. In the intended instance these are the completed
+localisations of two further presentations and their structure maps, but nothing here requires
+that, and no restriction map is constructed: this is a uniqueness statement about maps compatible
+with the structure maps, not the composition law for restriction maps. -/
 theorem eq_comp_of_comp_toCompletionLoc_eq [IsTopologicalRing A] (P : PairOfDefinition A)
     (T : Set A) (s : A) (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
     (hden : HasDenominatorPower P T s S)

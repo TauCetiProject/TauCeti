@@ -8,59 +8,33 @@ module
 public import Mathlib.RingTheory.Localization.LocalizationLocalization
 
 /-!
-# A fraction ring of a localization is a fraction ring of the base
+# Fraction rings of a localization and of the base ring
 
-Let `S` be the localization of a ring `R` at a submonoid `M` of non-zero-divisors. A total ring
-of fractions `T` of `S` is then a total ring of fractions of `R`
-(`TauCeti.IsFractionRing.of_isLocalization_of_isFractionRing`). Mathlib proves the converse
-direction, from a fraction ring of `R` to one of `S`, as
-`IsFractionRing.isFractionRing_of_isLocalization`.
-This lets a statement about the fraction field of a localization of a domain be reduced to the
-fraction field of the domain itself. The non-zero-divisor hypothesis holds whenever a domain is
-localized to a nontrivial ring (`TauCeti.IsLocalization.le_nonZeroDivisors_of_nontrivial`).
+Let `S` be the localization of `R` at a submonoid `M`, and let `T` receive compatible algebra maps
+from `R` and `S` (`IsScalarTower R S T`). This file compares total rings of fractions of `R` and
+of `S`, one direction per theorem.
 
-An injective ring homomorphism that carries non-zero-divisors to non-zero-divisors induces an
-injective map of total rings of fractions
-(`IsLocalization.map_injective_of_injective_of_le_nonZeroDivisors`), with no domain hypothesis.
+## Main results
 
-When every positive integer is a non-zero-divisor of `R`, every quotient of a total ring of
-fractions of `R` by a proper ideal has characteristic zero (`IsFractionRing.charZero_quotient`).
+* `TauCeti.IsFractionRing.of_isLocalization_of_isFractionRing`: for commutative rings and
+  `M ≤ nonZeroDivisors R`, a total ring of fractions of `S` is one of `R`. The bound on `M` is a
+  hypothesis here. The proof uses that `R → S` is injective, which needs commutative rings: in a
+  commutative semiring a non-zero-divisor need not be cancellative, so localizing at
+  non-zero-divisors need not be injective. This reduces a statement about the fraction field of a
+  localization of a domain to the fraction field of the domain itself; the bound on `M` holds
+  whenever a domain is localized to a nontrivial ring
+  (`TauCeti.IsLocalization.le_nonZeroDivisors_of_nontrivial`, in
+  `TauCeti.RingTheory.Localization.Defs`).
+* `Submonoid.isFractionRing_of_isLocalization`: for commutative semirings and any `M`, a total
+  ring of fractions of `R` is one of `S`. It needs no bound on `M`: `M ≤ nonZeroDivisors R`
+  follows from the other hypotheses, since the elements of `M` become units in `T`. It
+  generalizes Mathlib's `IsFractionRing.isFractionRing_of_isLocalization`, which is stated for
+  commutative rings and takes that bound as a hypothesis.
+* `TauCeti.IsFractionRing.surjective_smul_quotient_one`: a nonzero element of a domain acts
+  surjectively on the quotient `K/R` of its fraction field, by division on representatives.
 -/
 
 public section
-
-namespace TauCeti.IsLocalization
-
-/-- A submonoid of a ring without zero divisors along which the ring localizes to a nontrivial
-ring consists of non-zero-divisors. -/
-theorem le_nonZeroDivisors_of_nontrivial {R : Type*} [CommRing R] [NoZeroDivisors R]
-    (M : Submonoid R) (S : Type*) [CommRing S] [Nontrivial S] [Algebra R S] [IsLocalization M S] :
-    M ≤ nonZeroDivisors R :=
-  le_nonZeroDivisors_of_noZeroDivisors fun h ↦
-    not_subsingleton S (_root_.IsLocalization.subsingleton h)
-
-end TauCeti.IsLocalization
-
-namespace IsLocalization
-
-open scoped nonZeroDivisors
-
-/-- Let `f : R →+* S` be injective, carrying a submonoid `M` into a submonoid `T` of
-non-zero-divisors of `S`. Then the induced map from the localization of `R` at `M` to that of `S`
-at `T` is injective. Unlike `IsLocalization.map_injective_of_injective'`, `S` need not be a domain;
-the main case is the induced map of total quotient rings, `M = R⁰` and `T = S⁰`. -/
-theorem map_injective_of_injective_of_le_nonZeroDivisors {R S : Type*} [CommRing R] [CommRing S]
-    {M : Submonoid R} {T : Submonoid S} (Rₘ Sₘ : Type*) [CommRing Rₘ] [CommRing Sₘ]
-    [Algebra R Rₘ] [Algebra S Sₘ] [IsLocalization M Rₘ] [IsLocalization T Sₘ] {f : R →+* S}
-    (hf : Function.Injective f) (hMT : M ≤ T.comap f) (hT : T ≤ S⁰) :
-    Function.Injective (map Sₘ f hMT : Rₘ →+* Sₘ) := by
-  refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
-  obtain ⟨x, s, rfl⟩ := exists_mk'_eq M x
-  obtain ⟨t, ht⟩ := (mk'_eq_zero_iff _ _).1 (by rwa [map_mk'] at hx)
-  rw [(injective_iff_map_eq_zero f).1 hf _ (mem_nonZeroDivisors_iff_left.1 (hT t.2) _ ht),
-    mk'_zero]
-
-end IsLocalization
 
 namespace TauCeti.IsFractionRing
 
@@ -79,23 +53,49 @@ theorem of_isLocalization_of_isFractionRing [IsLocalization M S] [IsFractionRing
   rwa [le_antisymm (comap_nonZeroDivisors_le_of_injective (IsLocalization.injective S hM))
     (IsLocalization.nonZeroDivisors_le_comap M S)] at this
 
+/-- A nonzero element `a` of `R` acts surjectively on the quotient `K/R` of a fraction field `K`
+of `R`: a representative `v` is the image of `v / a`. -/
+theorem surjective_smul_quotient_one {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
+    {a : R} (ha : a ≠ 0) :
+    Function.Surjective fun x : K ⧸ (1 : Submodule R K) ↦ a • x := by
+  have ha' : algebraMap R K a ≠ 0 := (map_ne_zero_iff _ (IsFractionRing.injective R K)).mpr ha
+  intro x
+  obtain ⟨v, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  refine ⟨Submodule.Quotient.mk ((algebraMap R K a)⁻¹ * v), ?_⟩
+  dsimp only
+  rw [← Submodule.Quotient.mk_smul, Algebra.smul_def, ← mul_assoc, mul_inv_cancel₀ ha', one_mul]
+
 end TauCeti.IsFractionRing
 
-namespace IsFractionRing
+namespace Submonoid
 
-open scoped nonZeroDivisors
+variable {R : Type*} [CommSemiring R] (M : Submonoid R) (S T : Type*) [CommSemiring S]
+  [CommSemiring T] [Algebra R S] [Algebra R T] [Algebra S T] [IsScalarTower R S T]
 
-variable (A K : Type*) [CommRing A] [CommRing K] [Algebra A K] [IsFractionRing A K]
+/-- If `S` is the localization of a commutative semiring `R` at a submonoid `M`, then a total ring
+of fractions `T` of `R` receiving a compatible map from `S` is a total ring of fractions of `S`.
+This is Mathlib's `IsFractionRing.isFractionRing_of_isLocalization` for commutative semirings,
+without its hypothesis `M ≤ nonZeroDivisors R`, which follows from the others. -/
+theorem isFractionRing_of_isLocalization [IsLocalization M S] [IsFractionRing R T] :
+    IsFractionRing S T := by
+  -- `M` consists of non-zero-divisors, since its elements become units in `T`.
+  have hM : M ≤ nonZeroDivisors R := fun m hm ↦ mem_nonZeroDivisors_iff_right.mpr fun x hx ↦ by
+    apply (IsLocalization.to_map_eq_zero_iff T le_rfl).mp
+    apply ((IsLocalization.map_units S ⟨m, hm⟩).map (algebraMap S T)).mul_left_inj.mp
+    simp [← IsScalarTower.algebraMap_apply, ← map_mul, hx]
+  -- `T` localizes `S` at the image of `nonZeroDivisors R`; every non-zero-divisor `x` of `S`
+  -- divides an element of that image, the numerator `y` of `x = y / s`.
+  have := IsLocalization.isLocalization_of_submonoid_le S T M _ hM
+  refine IsLocalization.isLocalization_of_is_exists_mul_mem T _ _
+    (IsLocalization.map_nonZeroDivisors_le M S) fun ⟨x, hx⟩ ↦ ?_
+  obtain ⟨⟨y, s⟩, e⟩ := IsLocalization.surj M x
+  refine ⟨algebraMap R S s, y, ?_, by simp [mul_comm, e]⟩
+  -- `y` is a non-zero-divisor: `z * y = 0` gives `z * x = 0` in `S`, so `z` maps to zero there.
+  rw [SetLike.mem_coe, mem_nonZeroDivisors_iff_right]
+  intro z hz
+  apply (IsLocalization.to_map_eq_zero_iff S hM).mp
+  apply mem_nonZeroDivisors_iff_right.mp hx
+  apply (IsLocalization.map_units S s).mul_left_inj.mp
+  simp [mul_assoc, e, ← map_mul, hz]
 
-/-- If every positive integer is a non-zero-divisor of `A`, then every quotient of the total
-quotient ring of `A` by a proper ideal has characteristic zero. -/
-theorem charZero_quotient (h : ∀ n : ℕ, n ≠ 0 → (n : A) ∈ A⁰) {I : Ideal K} (hI : I ≠ ⊤) :
-    CharZero (K ⧸ I) := by
-  refine charZero_of_inj_zero fun n hn ↦ ?_
-  by_contra h0
-  have hu : IsUnit (n : K) := by
-    simpa using IsLocalization.map_units K ⟨(n : A), h n h0⟩
-  have := Ideal.Quotient.nontrivial_iff.mpr hI
-  exact (hu.map (Ideal.Quotient.mk I)).ne_zero (by simpa using hn)
-
-end IsFractionRing
+end Submonoid

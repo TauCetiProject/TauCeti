@@ -110,7 +110,7 @@ field with the Klein four-group. -/
 noncomputable def typeD4QuaternaryQuadraticMap (hF : Nat.card F = 4) :
     QuadraticMap ℤ F (AddCircle (1 : ℚ)) :=
   -- Transport the quadratic map on the Klein four-group along the chosen additive identification.
-  let hω := (exists_sq_add_self_add_one_eq_zero_of_card_eq_four hF).choose_spec
+  let hω := (exists_sq_add_self_add_one_eq_zero_of_natCard_eq_four hF).choose_spec
   (halfKleinFourMap.comp (zmodTwoProdAddEquiv hF hω).symm.toIntLinearEquiv.toLinearMap).copy
     (fun x ↦ if x = 0 then 0 else (((1 : ℚ) / 2 : ℚ) : AddCircle (1 : ℚ)))
     (funext fun x ↦ (halfKleinFourMap_symm_apply hF hω x).symm)
@@ -184,10 +184,9 @@ theorem typeD4QuaternaryQuadraticModule_pairing [Algebra (ZMod 2) F] (hF : Nat.c
         exact mul_ne_zero (mul_ne_zero hx hy) hxy' this.symm
       have hcases : ∀ c : ZMod 2, c = 0 ∨ c = 1 := by decide
       exact (hcases _).resolve_left hne
-    have hone : ZMod.toRatAddCircle 2 1 = (((1 : ℚ) / 2 : ℚ) : AddCircle (1 : ℚ)) := by
-      simpa using ZMod.toRatAddCircle_natCast 2 1
     simp only [hxy', ↓reduceIte]
-    rw [htr, hone, sub_self, zero_sub, neg_eq_iff_add_eq_zero, half_add_half]
+    rw [htr, ZMod.toRatAddCircle_one, Nat.cast_ofNat]
+    rw [sub_self, zero_sub, neg_eq_iff_add_eq_zero, half_add_half]
 
 /-! ## Identification with the discriminant module of `D₄` -/
 
@@ -284,8 +283,8 @@ theorem typeD4QuaternaryDiscriminantQuadraticIsometry_root_sq (hF : Nat.card F =
 theorem isNondegenerate_typeD4QuaternaryQuadraticModule (hF : Nat.card F = 4) :
     (typeD4QuaternaryQuadraticModule hF).IsNondegenerate :=
   (typeD4QuaternaryDiscriminantQuadraticIsometry hF
-      (exists_sq_add_self_add_one_eq_zero_of_card_eq_four hF).choose_spec).isNondegenerate_iff.mpr
-    (isNondegenerate_discriminantQuadraticModule _ _)
+      (exists_sq_add_self_add_one_eq_zero_of_natCard_eq_four hF).choose_spec).isNondegenerate_iff
+    |>.mpr (isNondegenerate_discriminantQuadraticModule _ _)
 
 /-- **Multiplication by a nonzero scalar is an isometry of the quaternary `D₄` alphabet**, since
 the quadratic value of an element only records whether it is zero. In particular it preserves the
@@ -386,7 +385,7 @@ theorem isIsotropic_codeInTypeD4Discriminant_iff (hF : Nat.card F = 4) {ω : F}
       (codeInTypeD4Discriminant hF hω C) ↔
     ((typeD4QuaternaryQuadraticModule hF).coordinatePower ι).IsIsotropic C := by
   rw [codeInTypeD4Discriminant]
-  exact FiniteQuadraticModule.Isometry.isIsotropic_map_iff _
+  exact FiniteQuadraticModule.Isometry.isIsotropic_map_iff
     ((typeD4QuaternaryDiscriminantQuadraticIsometry hF hω).coordinatePower ι) C
 
 /-- Transport to the `D₄` discriminant groups preserves and reflects the quadratic Lagrangian
@@ -399,7 +398,7 @@ theorem isLagrangian_codeInTypeD4Discriminant_iff (hF : Nat.card F = 4) {ω : F}
       (codeInTypeD4Discriminant hF hω C) ↔
     ((typeD4QuaternaryQuadraticModule hF).coordinatePower ι).IsLagrangian C := by
   rw [codeInTypeD4Discriminant]
-  exact FiniteQuadraticModule.Isometry.isLagrangian_map_iff _
+  exact FiniteQuadraticModule.Isometry.isLagrangian_map_iff
     ((typeD4QuaternaryDiscriminantQuadraticIsometry hF hω).coordinatePower ι) C
 
 end TauCeti

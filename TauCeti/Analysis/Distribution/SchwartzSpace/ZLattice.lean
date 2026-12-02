@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Module.ZLattice.Summable
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 public import TauCeti.Algebra.Module.ZLattice.Dual
+import TauCeti.Algebra.Module.ZLattice.Summable
+import TauCeti.Analysis.Distribution.SchwartzSpace.Decay
 
 /-!
 # Summing Schwartz functions over a lattice
@@ -32,8 +34,13 @@ the plain form for a complete codomain, so that each side can be manipulated on 
 
 ## Main statements
 
+* `SchwartzMap.summable_norm_apply_sum_intCast_smul` gives absolute summability in
+  orthonormal coordinates using `ZLattice.summable_norm_poisson_left`.
+* `SchwartzMap.summable_norm_apply_intCast` specializes this to integer samples on `ℝ`.
 * `ZLattice.summable_norm_poisson_left`, `ZLattice.summable_poisson_left`: the translates of a
   Schwartz function are (absolutely) summable over a discrete subgroup `L`.
+* `ZLattice.summable_one_add_norm_pow_mul_norm`: on `L`, a Schwartz function stays summable after
+  multiplication by any power of `1 + ‖ℓ‖`.
 * `ZLattice.exists_summable_forall_norm_poisson_left_le`: these translates are dominated by one
   summable family, uniformly for `x` in a ball.
 * `ZLattice.continuous_tsum_poisson_left`: hence the periodization `x ↦ ∑' ℓ : L, f (x + ℓ)` is
@@ -77,44 +84,30 @@ theorem summable_poisson_left [CompleteSpace F] (f : 𝓢(E, F)) (v : E) :
     Summable fun ℓ : L ↦ f (v + ℓ) :=
   (summable_norm_poisson_left L f v).of_norm
 
+/-- On a discrete subgroup `L` of a finite-dimensional real normed space, a Schwartz function
+decays faster than every power of `1 + ‖ℓ‖`: the family `ℓ ↦ (1 + ‖ℓ‖) ^ k * ‖f ℓ‖` is summable
+for every `k`. -/
+theorem summable_one_add_norm_pow_mul_norm (f : 𝓢(E, F)) (k : ℕ) :
+    Summable fun ℓ : L ↦ (1 + ‖(ℓ : E)‖) ^ k * ‖f ℓ‖ :=
+  summable_one_add_norm_pow_mul_norm_of_decay L (fun N ↦ ⟨_, fun y ↦ by
+    simpa using f.one_add_le_sup_seminorm_apply (𝕜 := ℝ) (m := (N, 0)) (k := N) (n := 0)
+      le_rfl le_rfl y⟩) k
+
 /-- The translates `ℓ ↦ f (x + ℓ)` of a Schwartz function are dominated, uniformly for `x` in a
 closed ball, by a single summable family over a discrete subgroup `L`. -/
 theorem exists_summable_forall_norm_poisson_left_le (f : 𝓢(E, F)) (R : ℝ) :
     ∃ u : L → ℝ, Summable u ∧
       ∀ ℓ : L, ∀ x ∈ Metric.closedBall (0 : E) R, ‖f (x + ℓ)‖ ≤ u ℓ := by
   set k := finrank ℤ L + 1
-  obtain ⟨C, hC⟩ : ∃ C, ∀ y, (1 + ‖y‖) ^ k * ‖f y‖ ≤ C :=
-    ⟨_, fun y ↦ by
-      simpa using f.one_add_le_sup_seminorm_apply (𝕜 := ℝ) (m := (k, 0)) (k := k) (n := 0)
-        le_rfl le_rfl y⟩
-  have hsum : Summable fun ℓ : L ↦ ((1 + ‖(ℓ : E)‖) ^ k)⁻¹ := by
-    refine Summable.of_norm_bounded_eventually (summable_norm_pow_inv L k (by omega)) ?_
-    -- Away from `0`, `(1 + ‖ℓ‖) ^ (-k) ≤ ‖ℓ‖ ^ (-k)`.
-    filter_upwards [Set.Finite.compl_mem_cofinite (Set.finite_singleton (0 : L))] with ℓ hℓ
-    have hℓ : 0 < ‖(ℓ : E)‖ := by simpa using hℓ
-    rw [norm_inv, norm_pow, Real.norm_of_nonneg (by positivity), ← inv_pow]
-    gcongr
-    simp
-  refine ⟨fun ℓ ↦ C * (1 + R) ^ k * ((1 + ‖(ℓ : E)‖) ^ k)⁻¹, hsum.mul_left _, ?_⟩
-  · intro ℓ x hx
-    rw [mem_closedBall_zero_iff] at hx
-    have hy := hC (x + ℓ)
-    -- Peetre's inequality: `1 + ‖ℓ‖ ≤ (1 + R) * (1 + ‖x + ℓ‖)` for `‖x‖ ≤ R`.
-    have hℓ : 1 + ‖(ℓ : E)‖ ≤ (1 + R) * (1 + ‖x + ℓ‖) := by
-      have := norm_sub_le (x + ℓ) x
-      rw [add_sub_cancel_left] at this
-      nlinarith [norm_nonneg x, norm_nonneg (x + ℓ)]
-    have hpos : 0 < (1 + ‖(ℓ : E)‖) ^ k := by positivity
-    have hRk : 0 ≤ (1 + R) ^ k := pow_nonneg (by linarith [norm_nonneg x]) k
-    dsimp only
-    rw [← div_eq_mul_inv, le_div_iff₀ hpos]
-    calc ‖f (x + ℓ)‖ * (1 + ‖(ℓ : E)‖) ^ k
-        ≤ ‖f (x + ℓ)‖ * ((1 + R) ^ k * (1 + ‖x + ℓ‖) ^ k) := by
-          rw [← mul_pow]
-          gcongr
-      _ = (1 + R) ^ k * ((1 + ‖x + ℓ‖) ^ k * ‖f (x + ℓ)‖) := by ring
-      _ ≤ (1 + R) ^ k * C := by gcongr
-      _ = C * (1 + R) ^ k := mul_comm _ _
+  obtain ⟨C, -, hC⟩ := f.exists_norm_le_mul_one_add_norm_pow_inv (E' := E) k
+  refine ⟨fun ℓ ↦ C * (1 + R) ^ k * ((1 + ‖(ℓ : E)‖) ^ k)⁻¹,
+    (summable_one_add_norm_pow_inv L (r := k) (by omega)).mul_left _, fun ℓ x hx ↦ ?_⟩
+  rw [mem_closedBall_zero_iff] at hx
+  refine hC (1 + R) (x + ℓ) (ℓ : E) ?_
+  -- Peetre's inequality: `1 + ‖ℓ‖ ≤ (1 + R) * (1 + ‖x + ℓ‖)` for `‖x‖ ≤ R`.
+  have := norm_sub_le (x + ℓ) x
+  rw [add_sub_cancel_left] at this
+  nlinarith [norm_nonneg x, norm_nonneg (x + ℓ)]
 
 /-- The periodization `x ↦ ∑' ℓ : L, f (x + ℓ)` of a Schwartz function over a discrete subgroup
 `L` is continuous. -/
@@ -171,3 +164,30 @@ theorem summable_poisson_right (f : 𝓢(E, ℂ)) (v : E) :
 end Right
 
 end ZLattice
+
+section
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {ι : Type*} [Fintype ι]
+
+/-- A Schwartz function is absolutely summable over the points `∑ i, n i • o i`, `n ∈ ℤ^ι`, of the
+lattice spanned by an orthonormal basis `o`. -/
+theorem SchwartzMap.summable_norm_apply_sum_intCast_smul {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (f : 𝓢(E, F)) (o : OrthonormalBasis ι ℝ E) :
+    Summable fun n : ι → ℤ ↦ ‖f (∑ i, (n i : ℝ) • o i)‖ := by
+  have : FiniteDimensional ℝ E := o.toBasis.finiteDimensional_of_finite
+  have h := ZLattice.summable_norm_poisson_left (Submodule.span ℤ (Set.range o.toBasis)) f 0
+  simp only [zero_add] at h
+  simpa only [Function.comp_def, LinearEquiv.coe_toEquiv, o.coe_latticeEquiv] using
+    o.latticeEquiv.toEquiv.summable_iff.2 h
+
+end
+
+/-- The integer samples of a Schwartz function on `ℝ` are absolutely summable. -/
+theorem SchwartzMap.summable_norm_apply_intCast {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] (f : 𝓢(ℝ, F)) :
+    Summable fun n : ℤ ↦ ‖f (n : ℝ)‖ := by
+  have h := f.summable_norm_apply_sum_intCast_smul (OrthonormalBasis.singleton Unit ℝ)
+  have hinj : Function.Injective (fun (n : ℤ) (_ : Unit) ↦ n) := fun _ _ hn ↦ congrFun hn ()
+  simpa only [Function.comp_def, Finset.univ_unique, OrthonormalBasis.singleton_apply,
+    smul_eq_mul, mul_one, Finset.sum_singleton] using h.comp_injective hinj

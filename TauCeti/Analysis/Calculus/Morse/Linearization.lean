@@ -7,13 +7,20 @@ module
 
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
-public import TauCeti.Analysis.Calculus.IteratedGradient
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import TauCeti.Analysis.Calculus.IteratedGradient.Basic
 public import TauCeti.Analysis.Calculus.Morse.Basic
 -- Private: symmetry of the second derivative, strict differentiability, and the
 -- gradient/Fréchet-derivative norm comparison are used only in proofs below.
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
+import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.Analysis.Matrix.Hermitian
+import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.Calculus.SecondDerivative
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
 # Linearization of the negative-gradient field at a Morse critical point
@@ -40,8 +47,18 @@ results that identify the operator as the derivative of the gradient and prove s
 
 * `TauCeti.hessianOperator`: the Riesz-represented Hessian as an endomorphism of the Hilbert space.
 * `TauCeti.hessianOperator_eq_continuousLinearMapOfBilin`: its Riesz formula.
+* `OrthonormalBasis.toMatrix_hessianOperator_apply` and `OrthonormalBasis.det_hessianOperator`:
+  its entries and its determinant in an orthonormal basis.
+* `OrthonormalBasis.isSymm_toMatrix_hessianOperator`: for a `C²` function its matrix in an
+  orthonormal basis is symmetric.
+* `TauCeti.hessianOperator_single_apply`: for a `C²` function on `ℝⁿ`, its entries in the
+  standard basis are the second partial derivatives.
+* `ContDiffAt.contDiffAt_hessianOperator`: pointwise regularity of the Hessian field.
+* `ContDiffAt.fderiv_hessianOperator_apply`: its directional derivative is the Hessian of the
+  directional derivative of the function.
 * `TauCeti.hessianOperator_congr_of_eventuallyEq`: the operator depends only on the germ of the
   function at the point.
+* `TauCeti.hessianOperator_neg`: the Hessian operator of `-f` is the negative of that of `f`.
 * `ContDiff.contDiff_hessianOperator`: the Hessian operator of a `C^{m+2}` function is `Cᵐ`.
 * `ContDiffAt.isSelfAdjoint_hessianOperator`: symmetry of the second derivative becomes
   self-adjointness of the Hessian operator.
@@ -64,6 +81,8 @@ results that identify the operator as the derivative of the gradient and prove s
   `TauCeti.IsNondegenerateCriticalPoint.exists_mul_abs_sub_le_norm_fderiv_sq` near a nondegenerate
   critical point, which hold on any normed space and are proved in
   `TauCeti.Analysis.Calculus.Morse.Basic`.
+* `TauCeti.exists_mul_abs_sub_le_norm_gradient_sq_neg`: Łojasiewicz's gradient inequality for
+  `f` at a point gives the same inequality for `-f`.
 * `TauCeti.isNondegenerateCriticalPoint_iff_neg_gradient_linearization`: nondegenerate critical
   points are exactly the equilibria with invertible negative-gradient linearization, under `C²`
   regularity.
@@ -101,19 +120,48 @@ both sides use Mathlib's totalized derivatives. -/
 theorem fderiv_gradient (f : E → ℝ) (x : E) : fderiv ℝ (∇ f) x = hessianOperator f x := by
   rw [hessianOperator, iteratedGradientChain_succ, iteratedGradientChain_zero]
 
-/-- The Riesz formula for the Hessian operator: it is the endomorphism that the inner product
-associates with the second derivative of `f`, viewed as a bilinear form. -/
-theorem hessianOperator_eq_continuousLinearMapOfBilin (f : E → ℝ) (x : E) :
-    hessianOperator f x = continuousLinearMapOfBilin (fderiv ℝ (fderiv ℝ f) x) := by
-  rw [← fderiv_gradient]
-  exact (toDual ℝ E).symm.toContinuousLinearEquiv.comp_fderiv (f := fderiv ℝ f) (x := x)
-
 /-- The inner-product characterization of the Hessian operator. -/
 @[simp]
 theorem inner_hessianOperator_left (f : E → ℝ) (x v w : E) :
-    ⟪hessianOperator f x v, w⟫_ℝ = fderiv ℝ (fderiv ℝ f) x v w := by
-  rw [hessianOperator_eq_continuousLinearMapOfBilin]
-  exact continuousLinearMapOfBilin_apply _ _ _
+    ⟪hessianOperator f x v, w⟫_ℝ = fderiv ℝ (fderiv ℝ f) x v w :=
+  inner_iteratedGradientChain_one_apply f x v w
+
+/-- The Riesz formula for the Hessian operator: it is the endomorphism that the inner product
+associates with the second derivative of `f`, viewed as a bilinear form. -/
+theorem hessianOperator_eq_continuousLinearMapOfBilin (f : E → ℝ) (x : E) :
+    hessianOperator f x = continuousLinearMapOfBilin (fderiv ℝ (fderiv ℝ f) x) :=
+  ContinuousLinearMap.ext fun v =>
+    unique_continuousLinearMapOfBilin _ (inner_hessianOperator_left f x v)
+
+/-- In an orthonormal basis, the entry of the Hessian operator in row `i` and column `j`
+is the second derivative with the input directions `b j` and `b i`. -/
+theorem _root_.OrthonormalBasis.toMatrix_hessianOperator_apply {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (b : OrthonormalBasis ι ℝ E) (f : E → ℝ) (x : E) (i j : ι) :
+    LinearMap.toMatrix b.toBasis b.toBasis (hessianOperator f x).toLinearMap i j =
+      fderiv ℝ (fderiv ℝ f) x (b j) (b i) := by
+  simp only [LinearMap.toMatrix_apply, b.coe_toBasis, b.coe_toBasis_repr_apply,
+    ContinuousLinearMap.coe_coe, b.repr_apply_apply]
+  rw [real_inner_comm, inner_hessianOperator_left]
+
+/-- In an orthonormal basis, the determinant of the Hessian operator is the determinant of the
+matrix whose entry in row `i` and column `j` is the second derivative with the input directions
+`b j` and `b i`. -/
+theorem _root_.OrthonormalBasis.det_hessianOperator {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (b : OrthonormalBasis ι ℝ E) (f : E → ℝ) (x : E) :
+    (hessianOperator f x).det = (Matrix.of fun i j => fderiv ℝ (fderiv ℝ f) x (b j) (b i)).det := by
+  rw [ContinuousLinearMap.det, ← LinearMap.det_toMatrix b.toBasis]
+  congr 1
+  ext i j
+  exact b.toMatrix_hessianOperator_apply f x i j
+
+/-- In the standard basis of `ℝⁿ`, the entries `(D²u(y) eⱼ)ᵢ` of the Hessian operator of a function
+`C²` at `y` are the second partial derivatives `∂ᵢ∂ⱼu(y)`. -/
+theorem hessianOperator_single_apply {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {u : EuclideanSpace ℝ ι → ℝ} {y : EuclideanSpace ℝ ι} (hu : ContDiffAt ℝ 2 u y) (i j : ι) :
+    hessianOperator u y (EuclideanSpace.single j 1) i =
+      fderiv ℝ (fderiv ℝ u) y (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) := by
+  rw [← hu.isSymmSndFDerivAt (by simp), ← inner_hessianOperator_left]
+  simp [EuclideanSpace.inner_single_right]
 
 /-- Applying the Riesz map to the Hessian operator recovers the dual-valued second derivative. -/
 @[simp]
@@ -129,24 +177,17 @@ theorem hessianOperator_congr_of_eventuallyEq (hfg : f =ᶠ[𝓝 x] g) :
   rw [hessianOperator_eq_continuousLinearMapOfBilin, hessianOperator_eq_continuousLinearMapOfBilin,
     hfg.fderiv.fderiv_eq]
 
+/-- The Hessian operator of `-f` is the negative of the Hessian operator of `f`, with no regularity
+assumption: both sides use Mathlib's totalized derivatives. -/
+@[simp]
+theorem hessianOperator_neg (f : E → ℝ) (x : E) :
+    hessianOperator (-f) x = -hessianOperator f x := by
+  have h : fderiv ℝ (-f) = -fderiv ℝ f := funext fun _ ↦ fderiv_neg
+  ext v
+  refine ext_inner_right ℝ fun w ↦ ?_
+  simp [h, fderiv_neg]
+
 end TauCeti
-
-namespace ContDiff
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
-  {f : E → ℝ}
-
-open TauCeti
-
-/-- The Hessian operator field of a `C^{m+2}` function is `Cᵐ`, being the derivative of its
-`C^{m+1}` gradient. -/
-theorem contDiff_hessianOperator {m n : WithTop ℕ∞} (hf : ContDiff ℝ n f) (hmn : m + 2 ≤ n) :
-    ContDiff ℝ m (hessianOperator f) := by
-  rw [show hessianOperator f = fderiv ℝ (∇ f) from funext fun x ↦ (fderiv_gradient f x).symm]
-  exact (hf.gradient_right (m := m + 1) (by rwa [add_assoc, one_add_one_eq_two])).fderiv_right
-    le_rfl
-
-end ContDiff
 
 namespace ContDiffAt
 
@@ -154,6 +195,41 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteS
   {f : E → ℝ} {x : E}
 
 open TauCeti
+
+/-- The Hessian operator field of a `C^{m+2}` function at `x` is `Cᵐ` at `x`. -/
+theorem contDiffAt_hessianOperator {m n : WithTop ℕ∞} (hf : ContDiffAt ℝ n f x)
+    (hmn : m + 2 ≤ n) : ContDiffAt ℝ m (hessianOperator f) x := by
+  rw [← funext (fderiv_gradient f)]
+  exact (hf.gradient_right (m := m + 1) (by rwa [add_assoc, one_add_one_eq_two])).fderiv_right
+    le_rfl
+
+/-- For a `C³` function, differentiating the Hessian operator field in direction `v` gives the
+Hessian operator of the directional derivative in direction `v`.
+
+The use of third-derivative symmetry is adapted from the
+[KLS formalization](https://github.com/human-ai-mathematics/kls-lean/blob/9cde7938fc09cd017519c7c8a498bee99c12f717/formalization/FunctionalInequalities/Analysis/BakryEmery/LinearizedEquation.lean). -/
+theorem fderiv_hessianOperator_apply (hf : ContDiffAt ℝ 3 f x) (v : E) :
+    fderiv ℝ (hessianOperator f) x v = hessianOperator (fun y ↦ fderiv ℝ f y v) x := by
+  have hDf : ContDiffAt ℝ 2 (fderiv ℝ f) x := hf.fderiv_right (by norm_num)
+  have hD2 : DifferentiableAt ℝ (fderiv ℝ (fderiv ℝ f)) x :=
+    (hDf.fderiv_right (m := 1) (by norm_num)).differentiableAt one_ne_zero
+  have hH := (hf.contDiffAt_hessianOperator (m := 1) (by norm_num)).differentiableAt one_ne_zero
+  apply ContinuousLinearMap.ext
+  intro a
+  apply ext_inner_right ℝ
+  intro w
+  rw [inner_hessianOperator_left, fderiv_fderiv_fderiv_apply hf]
+  calc
+    _ = fderiv ℝ (fun y ↦ ⟪hessianOperator f y a, w⟫_ℝ) x v := by
+      rw [fderiv_inner_apply ℝ (hH.clm_apply (differentiableAt_const a)) (differentiableAt_const w)]
+      simp only [fderiv_const_apply, zero_apply, inner_zero_right, zero_add,
+        fderiv_clm_apply_const_apply hH]
+    _ = fderiv ℝ (fderiv ℝ (fderiv ℝ f)) x v a w := by
+      simp only [inner_hessianOperator_left, fderiv_clm_apply_const_apply₂ hD2]
+    -- Schwarz symmetry moves `v` from the first slot of the third derivative to the last.
+    _ = fderiv ℝ (fderiv ℝ (fderiv ℝ f)) x a v w :=
+      congrArg (fun A : E →L[ℝ] ℝ ↦ A w) (hDf.isSymmSndFDerivAt (by norm_num) v a)
+    _ = _ := fderiv_fderiv_fderiv_apply_comm hf (by norm_num) a v w
 
 /-- Twice continuous differentiability makes the Hessian operator self-adjoint. This is the
 operator form of symmetry of the second Fréchet derivative. -/
@@ -169,21 +245,21 @@ theorem isSelfAdjoint_hessianOperator (hf : ContDiffAt ℝ 2 f x) :
       (inner_hessianOperator_left f x w v).symm
     _ = ⟪v, (hessianOperator f x : E → E) w⟫_ℝ := real_inner_comm _ _
 
+/-- In an orthonormal basis, the matrix of the Hessian operator of a function `C²` at `x` is
+symmetric, since the Hessian operator is self-adjoint. -/
+theorem _root_.OrthonormalBasis.isSymm_toMatrix_hessianOperator {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (b : OrthonormalBasis ι ℝ E) (hf : ContDiffAt ℝ 2 f x) :
+    (LinearMap.toMatrix b.toBasis b.toBasis (hessianOperator f x).toLinearMap).IsSymm :=
+  Matrix.isHermitian_iff_isSymm.1
+    ((LinearMap.isHermitian_toMatrix_iff b).2 hf.isSelfAdjoint_hessianOperator.isSymmetric)
+
 /-- The gradient is differentiable at a twice continuously differentiable point, with derivative
 the Hessian operator. -/
 theorem hasFDerivAt_gradient (hf : ContDiffAt ℝ 2 f x) :
     HasFDerivAt (∇ f) (hessianOperator f x) x := by
-  have h := (InnerProductSpace.toDual ℝ E).symm.toContinuousLinearEquiv.hasFDerivAt.comp x
-    (hf.hasFDerivAt_fderiv le_rfl)
-  -- The composed function is the gradient, by the defining property `toDual_gradient` of `∇ f`.
-  have hfun : ⇑(InnerProductSpace.toDual ℝ E).symm.toContinuousLinearEquiv ∘ fderiv ℝ f = ∇ f := by
-    funext y
-    simp only [Function.comp_apply, LinearIsometryEquiv.coe_toContinuousLinearEquiv]
-    exact ((InnerProductSpace.toDual ℝ E).eq_symm_apply.2 toDual_gradient).symm
-  rw [hfun] at h
   -- The derivative of the gradient is the Hessian operator by `fderiv_gradient`.
   rw [← fderiv_gradient]
-  exact h.differentiableAt.hasFDerivAt
+  exact ((hf.gradient_right (m := 1) le_rfl).differentiableAt one_ne_zero).hasFDerivAt
 
 /-- The negative-gradient vector field is differentiable at a twice continuously differentiable
 point, with derivative minus the Hessian operator. -/
@@ -199,6 +275,20 @@ theorem hasDerivAt_gradient_comp {γ : ℝ → E} {s : ℝ} {v : E} (hf : ContDi
   hf.hasFDerivAt_gradient.comp_hasDerivAt s hγ
 
 end ContDiffAt
+
+namespace ContDiff
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+  {f : E → ℝ}
+
+open TauCeti
+
+/-- The Hessian operator field of a `C^{m+2}` function is `Cᵐ`. -/
+theorem contDiff_hessianOperator {m n : WithTop ℕ∞} (hf : ContDiff ℝ n f) (hmn : m + 2 ≤ n) :
+    ContDiff ℝ m (hessianOperator f) :=
+  contDiff_iff_contDiffAt.2 fun x ↦ (hf.contDiffAt (x := x)).contDiffAt_hessianOperator hmn
+
+end ContDiff
 
 namespace TauCeti
 
@@ -285,7 +375,7 @@ theorem exists_lipschitzOnWith_negativeGradientRemainder (hf : ContDiffAt ℝ 2 
     (ε : ℝ≥0) (hε : 0 < ε) :
     ∃ r > 0, LipschitzOnWith ε (negativeGradientRemainder f x) (Metric.closedBall x r) := by
   obtain ⟨s, hs, hlip⟩ := hf.hasStrictFDerivAt_negativeGradientRemainder
-    |>.exists_lipschitzOnWith_of_nnnorm_lt ε (by simpa using hε)
+    |>.exists_lipschitzOnWith_of_nnNorm_lt ε (by simpa using hε)
   obtain ⟨r, hr, hrs⟩ := Metric.nhds_basis_closedBall.mem_iff.mp hs
   exact ⟨r, hr, hlip.mono hrs⟩
 
@@ -329,6 +419,14 @@ theorem IsNondegenerateCriticalPoint.isInvertible_hessianOperator
     (h : IsNondegenerateCriticalPoint f x) : (hessianOperator f x).IsInvertible :=
   isInvertible_hessianOperator_iff.2 h.isInvertible
 
+/-- At a nondegenerate critical point the Hessian operator is bounded below: `α ‖v‖ ≤ ‖Hess f(x) v‖`
+for some `α > 0` and every `v`. -/
+theorem IsNondegenerateCriticalPoint.exists_pos_mul_norm_le_hessianOperator
+    (h : IsNondegenerateCriticalPoint f x) : ∃ α > 0, ∀ v, α * ‖v‖ ≤ ‖hessianOperator f x v‖ := by
+  obtain ⟨e, he⟩ := h.isInvertible_hessianOperator
+  obtain ⟨c, hc, hce⟩ := antilipschitzWith_iff_exists_mul_le_norm.1 ⟨_, e.antilipschitzWith⟩
+  exact ⟨c, hc, fun v ↦ he ▸ hce v⟩
+
 /-- The gradient vanishes at a nondegenerate critical point. This translates the dual-valued
 criticality condition in `TauCeti.IsNondegenerateCriticalPoint` through the Riesz equivalence. -/
 theorem IsNondegenerateCriticalPoint.gradient_eq_zero
@@ -336,20 +434,11 @@ theorem IsNondegenerateCriticalPoint.gradient_eq_zero
   apply (InnerProductSpace.toDual ℝ E).injective
   simp [h.fderiv_eq_zero]
 
-/-- Negating a Hessian operator preserves and reflects invertibility. -/
-theorem isInvertible_neg_hessianOperator_iff :
-    (-hessianOperator f x).IsInvertible ↔ (hessianOperator f x).IsInvertible := by
-  have hneg : -hessianOperator f x =
-      (ContinuousLinearEquiv.neg ℝ : E ≃L[ℝ] E) ∘L hessianOperator f x := by
-    ext v
-    simp
-  rw [hneg, ContinuousLinearMap.isInvertible_equiv_comp]
-
 /-- The derivative of the negative-gradient field at a nondegenerate critical point is
 invertible. -/
 theorem IsNondegenerateCriticalPoint.isInvertible_neg_hessianOperator
     (h : IsNondegenerateCriticalPoint f x) : (-hessianOperator f x).IsInvertible :=
-  isInvertible_neg_hessianOperator_iff.2 h.isInvertible_hessianOperator
+  ContinuousLinearMap.isInvertible_neg_iff.2 h.isInvertible_hessianOperator
 
 /-- The nonlinear-remainder estimate at a nondegenerate critical point. -/
 theorem IsNondegenerateCriticalPoint.neg_gradient_sub_linearization_isLittleO
@@ -376,6 +465,14 @@ theorem IsNondegenerateCriticalPoint.exists_mul_abs_sub_le_norm_gradient_sq
     (h : IsNondegenerateCriticalPoint f x) :
     ∃ lam > 0, ∀ᶠ y in 𝓝 x, lam * |f y - f x| ≤ ‖∇ f y‖ ^ 2 := by
   simpa only [norm_gradient_eq_norm_fderiv] using h.exists_mul_abs_sub_le_norm_fderiv_sq
+
+/-- Łojasiewicz's gradient inequality at `p` for `f` is the same inequality for `-f`, with the same
+constant. This is what reversing time along a negative gradient trajectory needs. -/
+theorem exists_mul_abs_sub_le_norm_gradient_sq_neg {p : E}
+    (h : ∃ lam > 0, ∀ᶠ y in 𝓝 p, lam * |f y - f p| ≤ ‖∇ f y‖ ^ 2) :
+    ∃ lam > 0, ∀ᶠ y in 𝓝 p, lam * |(-f) y - (-f) p| ≤ ‖∇ (-f) y‖ ^ 2 := by
+  obtain ⟨lam, hlam, h⟩ := h
+  exact ⟨lam, hlam, h.mono fun y hy ↦ by simpa [neg_add_eq_sub, abs_sub_comm] using hy⟩
 
 /-- On a real Hilbert space, nondegeneracy can be read entirely from the gradient and its Hessian
 operator. -/
@@ -404,7 +501,7 @@ theorem isNondegenerateCriticalPoint_iff_neg_gradient_linearization :
     exact h.isInvertible_neg_hessianOperator
   · rintro ⟨hf, hzero, hinv⟩
     rw [fderiv_neg, fderiv_gradient,
-      isInvertible_neg_hessianOperator_iff] at hinv
+      ContinuousLinearMap.isInvertible_neg_iff] at hinv
     rw [isNondegenerateCriticalPoint_iff_gradient]
     refine ⟨hf, ?_, hinv⟩
     simpa only [Pi.neg_apply, neg_eq_zero] using hzero

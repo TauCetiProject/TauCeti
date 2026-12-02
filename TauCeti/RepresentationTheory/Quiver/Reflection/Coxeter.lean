@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Quiver.Reflection.DimensionVector
 public import TauCeti.RepresentationTheory.Quiver.Reflection.Iterate
+import TauCeti.LinearAlgebra.Reflection
 import TauCeti.RepresentationTheory.Quiver.Reflection.EulerForm
 
 /-!
@@ -237,18 +238,18 @@ dimension-vector lattice; over a repetition-free word running through all the ve
 Coxeter transformation. -/
 noncomputable def vertexReflectionList {l : List Q} (hl : ∀ i ∈ l, IsEmpty (i ⟶ i)) :
     (Q → ℤ) ≃ₗ[ℤ] (Q → ℤ) :=
-  ((l.attach.map fun i : {i // i ∈ l} ↦ vertexReflection Q (hl i.1 i.2)).reverse).prod
+  ((l.attach.map fun i : {i // i ∈ l} ↦ vertexReflection Q (hl i.val i.property)).reverse).prod
 
 private theorem map_vertexReflection_toLinearMap {l : List Q}
     (hl : ∀ i ∈ l, IsEmpty (i ⟶ i)) :
-    (l.attach.map fun i : {i // i ∈ l} ↦ vertexReflection Q (hl i.1 i.2)).map
+    (l.attach.map fun i : {i // i ∈ l} ↦ vertexReflection Q (hl i.val i.property)).map
         (fun e ↦ e.toLinearMap)
       = l.map (vertexPreReflection Q) := by
   rw [List.map_map, ← List.attach_map_val (f := vertexPreReflection Q)]
   apply List.map_congr_left
   intro i _
   apply LinearMap.coe_injective
-  exact coe_vertexReflection Q (hl i.1 i.2)
+  exact coe_vertexReflection Q (hl i.val i.property)
 
 omit [Quiver Q] [Fintype Q] [∀ a b : Q, Fintype (a ⟶ b)] [DecidableEq Q] in
 private theorem toLinearMap_list_prod
@@ -286,18 +287,18 @@ theorem vertexPreReflectionList_bijective {l : List Q} (hl : ∀ i ∈ l, IsEmpt
 theorem coe_vertexReflectionList_symm {l : List Q} (hl : ∀ i ∈ l, IsEmpty (i ⟶ i)) :
     ⇑(vertexReflectionList Q hl).symm = ⇑(vertexPreReflectionList Q l.reverse) := by
   have hinv : (vertexReflectionList Q hl).symm =
-      (l.attach.map fun i : {i // i ∈ l} ↦ vertexReflection Q (hl i.1 i.2)).prod := by
+      (l.attach.map fun i : {i // i ∈ l} ↦ vertexReflection Q (hl i.val i.property)).prod := by
     rw [vertexReflectionList]
     -- `LinearEquiv.automorphismGroup` defines group inversion as `LinearEquiv.symm`; exposing that
     -- operation lets `List.prod_reverse_noncomm` compute the inverse of the reversed product.
     change ((l.attach.map fun i : {i // i ∈ l} ↦
-      vertexReflection Q (hl i.1 i.2)).reverse.prod)⁻¹ = _
+      vertexReflection Q (hl i.val i.property)).reverse.prod)⁻¹ = _
     rw [List.prod_reverse_noncomm]
     simp only [inv_inv, List.map_map]
     congr 1
     apply List.map_congr_left
     intro i _
-    exact vertexReflection_symm Q (hl i.1 i.2)
+    exact vertexReflection_symm Q (hl i.val i.property)
   have h : (vertexReflectionList Q hl).symm.toLinearMap =
       vertexPreReflectionList Q l.reverse := by
     rw [hinv, vertexPreReflectionList, List.reverse_reverse, toLinearMap_list_prod,
@@ -382,27 +383,15 @@ polarized Tits form, to the simple dimension vector at every vertex of that word
 theorem titsPolarForm_single_eq_zero_of_vertexPreReflectionList_eq_self {l : List Q}
     (hnd : l.Nodup) {v : Q → ℤ} (hv : vertexPreReflectionList Q l v = v) {i : Q} (hi : i ∈ l) :
     titsPolarForm Q (Pi.single i 1) v = 0 := by
-  induction l with
-  | nil => simp at hi
-  | cons j l ih =>
-    obtain ⟨hjl, hnd'⟩ := List.nodup_cons.mp hnd
-    -- The head `j` occurs nowhere else in the word, so the remaining reflections leave the `j`-th
-    -- coordinate of `sⱼ v` untouched.
-    have hcoord : vertexPreReflectionList Q (j :: l) v j
-        = v j - titsPolarForm Q (Pi.single j 1) v := by
-      rw [vertexPreReflectionList_apply_cons,
-        vertexPreReflectionList_apply_of_notMem Q hjl, vertexPreReflection_apply]
-      simp
-    -- The `j`-th coordinate of the fixed-point equation therefore reads `vⱼ - ⟨αⱼ, v⟩ = vⱼ`.
-    rw [hv] at hcoord
-    have hj : titsPolarForm Q (Pi.single j 1) v = 0 := by omega
-    -- Then `sⱼ` fixes `v`, so the tail of the word fixes `v` as well.
-    have hfix : vertexPreReflection Q j v = v :=
-      vertexPreReflection_apply_of_titsPolarForm_eq_zero Q j hj
-    rw [vertexPreReflectionList_apply_cons, hfix] at hv
-    rcases List.mem_cons.mp hi with rfl | hi'
-    · exact hj
-    · exact ih hnd' hv hi'
+  -- The composite is a product of reflections along the standard basis vectors, which are
+  -- linearly independent.
+  have hpre : vertexPreReflection Q =
+      fun i ↦ Module.preReflection (Pi.single i 1) (titsPolarForm Q (Pi.single i 1)) :=
+    funext fun i ↦ LinearMap.ext fun d ↦ by
+      rw [vertexPreReflection_apply, Module.preReflection_apply]
+  rw [vertexPreReflectionList, hpre] at hv
+  exact (Module.list_prod_map_preReflection_apply_eq_self_iff (Pi.linearIndependent_single_one Q ℤ)
+    (List.nodup_reverse.mpr hnd)).mp hv i (List.mem_reverse.mpr hi)
 
 /-- A vector fixed by the reflection product along a repetition-free word in *all* the vertices
 lies in the radical of the polarized Tits form. -/

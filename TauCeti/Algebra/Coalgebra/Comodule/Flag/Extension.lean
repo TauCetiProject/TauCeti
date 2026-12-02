@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.ExtensionBasis
 public import TauCeti.Algebra.Coalgebra.Comodule.Flag.Basic
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Submodule
 
 /-!
 # Upper-triangular comodule structures and extensions
@@ -53,7 +54,7 @@ public section
 
 namespace TauCeti.Comodule
 
-open Module
+open _root_.Module
 
 universe u v w
 
@@ -84,24 +85,25 @@ theorem coefficientMatrix_castAdd_castAdd_of_castAdd_eq
     SMulMemClass.subtype_apply, ← hb, Basis.coord_apply, Basis.repr_self,
     Finsupp.single_apply, (Fin.castAdd_injective m n).eq_iff]
 
+omit [Module.Flat k C] in
 /-- If the first block of a basis of `M` is a basis of the subcomodule `N`, the lower-left block
 of its coefficient matrix vanishes. This is the matrix form of stability of the subcomodule. -/
 theorem coefficientMatrix_natAdd_castAdd_of_castAdd_eq
     (N : Subcomodule k C M) (bN : Basis (Fin m) k N) (b : Basis (Fin (m + n)) k M)
     (hb : ∀ j, b (Fin.castAdd n j) = bN j) (i : Fin n) (j : Fin m) :
     coefficientMatrix (C := C) b (Fin.natAdd m i) (Fin.castAdd n j) = 0 := by
-  rw [coefficientMatrix_apply, hb, ← N.subtype_apply (bN j), matrixCoefficient_map]
-  have hcoord : (b.coord (Fin.natAdd m i)).comp N.subtype.toLinearMap = 0 := by
+  have hcoord : (b.coord (Fin.natAdd m i)).comp (SMulMemClass.subtype N) = 0 := by
     refine bN.ext fun l ↦ ?_
-    simp only [LinearMap.comp_apply, Subcomodule.subtype_toLinearMap,
-      SMulMemClass.subtype_apply, ← hb, Basis.coord_apply, Basis.repr_self,
-      Finsupp.single_apply, LinearMap.zero_apply]
+    rw [LinearMap.comp_apply, SMulMemClass.subtype_apply, ← hb]
+    simp only [Basis.coord_apply, Basis.repr_self, Finsupp.single_apply, LinearMap.zero_apply]
     refine ite_eq_right fun h ↦ ?_
     have hval := congrArg Fin.val h
     simp only [Fin.val_castAdd, Fin.val_natAdd] at hval
     omega
-  rw [hcoord]
-  simp
+  rw [coefficientMatrix_apply, hb]
+  exact N.carrier.matrixCoefficient_eq_zero_of_mem_dualAnnihilator (N.coact_mem (bN j).property)
+    ((Submodule.mem_dualAnnihilator _).2 fun w hw ↦
+      LinearMap.congr_fun hcoord ⟨w, Subcomodule.mem_carrier.1 hw⟩)
 
 end Semiring
 
@@ -109,25 +111,15 @@ variable [Field k]
 variable [AddCommGroup C] [Module k C] [Coalgebra k C]
 variable [AddCommGroup M] [Module k M] [Comodule k C M]
 
-/-- The tautological linear equivalence between a subcomodule and the subtype of its exposed
-underlying submodule. -/
-private def toSubmoduleEquiv (N : Subcomodule k C M) : N ≃ₗ[k] N.toSubmodule where
-  toFun x := ⟨x, x.2⟩
-  invFun x := ⟨x, x.2⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-
 /-- A basis of a subcomodule, regarded as a basis of its exposed underlying submodule. -/
 private def toSubmoduleBasis (N : Subcomodule k C M) (bN : Basis (Fin m) k N) :
     Basis (Fin m) k N.toSubmodule :=
-  bN.map (toSubmoduleEquiv N)
+  bN.map N.toSubmoduleEquiv
 
 @[simp]
 private theorem toSubmoduleBasis_apply (N : Subcomodule k C M) (bN : Basis (Fin m) k N)
     (i : Fin m) : ((toSubmoduleBasis N bN i : N.toSubmodule) : M) = bN i := by
-  rfl
+  simp [toSubmoduleBasis]
 
 /-- The basis of a comodule obtained by putting a basis of a subcomodule before chosen lifts of a
 basis of the quotient. The construction is Mathlib's `Module.Basis.sumQuot`, reindexed by the
@@ -157,12 +149,9 @@ coordinates in the given subcomodule basis. -/
 theorem extensionBasis_repr_castAdd (N : Subcomodule k C M) (bN : Basis (Fin m) k N)
     (bQ : Basis (Fin n) k (M ⧸ N.toSubmodule)) (x : N) (i : Fin m) :
     (extensionBasis N bN bQ).repr x (Fin.castAdd n i) = bN.repr x i := by
-  -- `N` and the subtype of `N.toSubmodule` have different wrappers, so expose the tautological
-  -- equivalence before applying the module-level coordinate theorem.
-  change ((extensionBasis N bN bQ).repr
-    ((toSubmoduleEquiv N x : N.toSubmodule) : M)) (Fin.castAdd n i) = bN.repr x i
-  rw [extensionBasis, TauCeti.extensionBasis_repr_castAdd]
-  rfl
+  rw [← Subcomodule.coe_toSubmoduleEquiv_apply, extensionBasis,
+    TauCeti.extensionBasis_repr_castAdd, toSubmoduleBasis, Module.Basis.map_repr,
+    LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply]
 
 /-- The second-block coordinates in `extensionBasis` are the coordinates of the quotient class. -/
 @[simp]

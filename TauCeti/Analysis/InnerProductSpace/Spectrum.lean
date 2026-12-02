@@ -5,13 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.StrictPositivity
 public import Mathlib.Analysis.InnerProductSpace.Positive
 public import Mathlib.Analysis.InnerProductSpace.Spectrum
 public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
 public import TauCeti.Analysis.InnerProductSpace.BasisSpan
+public import TauCeti.Analysis.InnerProductSpace.Symmetric.Basic
 public import TauCeti.Data.Fin.Tuple.Sort
 public import TauCeti.LinearAlgebra.Eigenspace.Anticommute
 import Mathlib.LinearAlgebra.Eigenspace.ContinuousLinearMap
+import TauCeti.Analysis.InnerProductSpace.CourantFischer
+import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
+import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
 
 /-!
 # Spectral decompositions of self-adjoint operators
@@ -33,7 +38,9 @@ into a Hilbert basis of `E`.
 In finite dimensions, this file also packages Mathlib's ordered eigenbasis into the spans of
 any chosen set of its eigenvectors. In particular, the negative and positive spectral subspaces,
 spanned by the eigenvectors with negative and with positive eigenvalue, are disjoint, invariant
-under the operator, and together span the whole space when the operator is injective. Writing
+under the operator, and together span the whole space when the operator is injective; the
+quadratic form `re ⟪T v, v⟫` is coercive on the positive one and anticoercive on the negative one,
+with constant any lower bound for the absolute values of the nonzero eigenvalues. Writing
 the determinant as the product of the eigenvalues shows that a positive operator has nonnegative
 determinant, and its smallest eigenvalue, the infimum of the Rayleigh quotient, bounds an injective
 positive operator below. If an invertible operator anticommutes with the symmetric operator, as a
@@ -49,11 +56,15 @@ nonzero eigenvalue, which is the form the eigenvalue problem of an elliptic oper
 ## Main declarations
 
 * `ContinuousLinearMap.exists_hilbertBasis_forall_hasEigenvector_of_dense_eigenspaces`:
-  a symmetric operator whose eigenspaces have dense span admits a Hilbert basis of eigenvectors.
+  an operator whose eigenspaces are mutually orthogonal with dense span admits a Hilbert basis of
+  eigenvectors.
 * `ContinuousLinearMap.exists_hilbertBasis_forall_hasEigenvector`: the compact symmetric
   specialization of the preceding result.
 * `ContinuousLinearMap.exists_hilbertBasis_forall_hasEigenvector_ne_zero`: for an injective compact
   symmetric operator, every vector of that basis has a nonzero eigenvalue.
+* `ContinuousLinearMap.exists_hilbertBasis_apply_eq_smul_of_isCompactOperator`: an operator
+  `B : W → H` with a right inverse that is compact and symmetric into `H` has a Hilbert basis of
+  `H` of eigenvectors, with eigenvalues bounded away from `0`.
 * `ContinuousLinearMap.hasSum_smul_repr_of_apply_eq_smul`: an operator diagonal in a Hilbert
   basis is the sum of its eigencomponents, the spectral expansion such a basis is for.
 * `LinearMap.IsSymmetric.inner_sub_apply_of_apply_eq_smul_of_apply_eq_smul`: the cross term of
@@ -64,15 +75,26 @@ nonzero eigenvalue, which is the form the eigenvalue problem of an elliptic oper
 * `LinearMap.IsSymmetric.negativeSpectralSubspace` and
   `LinearMap.IsSymmetric.positiveSpectralSubspace`: the negative and positive halves of the
   finite-dimensional spectral splitting.
+* `LinearMap.IsSymmetric.mul_norm_sq_le_re_inner_of_mem_positiveSpectralSubspace` and
+  `LinearMap.IsSymmetric.re_inner_le_neg_mul_norm_sq_of_mem_negativeSpectralSubspace`: the
+  quadratic form is coercive on the positive spectral subspace and anticoercive on the negative
+  one, with the constant of `LinearMap.IsSymmetric.exists_pos_forall_le_abs_eigenvalues`.
 * `LinearMap.IsSymmetric.eigenvalues_rev_of_anticommute`: if an invertible operator anticommutes
   with `T`, the `i`-th largest eigenvalue of `T` is minus its `i`-th smallest.
 * `finrank_positiveSpectralSubspace_eq_finrank_negativeSpectralSubspace_of_anticommute`, in the
   same namespace: in that case the positive and negative spectral subspaces have the same
   dimension.
+* `LinearMap.IsSymmetric.eigenvalues_eq_of_eigenbasis`: an antitone list of eigenvalues on a basis
+  of eigenvectors, orthonormal or not, is the sorted eigenvalue list.
+* `LinearMap.IsSymmetric.eigenvalues_neg`: the ordered eigenvalues of `-T` are the negated
+  eigenvalues of `T` in reverse order.
 * `LinearMap.IsPositive.det_nonneg`: a positive operator on a finite-dimensional space has
   nonnegative determinant, the product of its eigenvalues.
+* `LinearMap.IsPositive.abs_det_neg`: on a real space, `|det (-S)| = det S` for positive `S`.
 * `LinearMap.IsPositive.det_pos`: an injective positive operator on a finite-dimensional space has
   positive determinant.
+* `IsStrictlyPositive.det_pos`: a strictly positive continuous linear operator on a
+  finite-dimensional inner product space has positive determinant.
 * `LinearMap.IsPositive.exists_pos_mul_norm_sq_le_re_inner`: an injective positive operator on a
   finite-dimensional space is coercive.
 * `ContinuousLinearMap.IsPositive.det_one_sub_smul_id_add_smul_pos`: interpolating the identity
@@ -103,11 +125,14 @@ namespace ContinuousLinearMap
 
 variable [CompleteSpace E] {T : E →L[𝕜] E}
 
-/-- **A symmetric operator whose eigenspaces have dense span has an orthonormal basis of
-eigenvectors.**  The basis is indexed by a set of vectors of `E`, as in `exists_hilbertBasis`,
-and no separability is assumed. -/
+/-- **An operator whose eigenspaces are mutually orthogonal and have dense span has an
+orthonormal basis of eigenvectors.**  The basis is indexed by a set of vectors of `E`, as in
+`exists_hilbertBasis`, and no separability is assumed. The orthogonality holds for symmetric
+operators (`LinearMap.IsSymmetric.orthogonalFamily_eigenspaces`) and, more generally, for normal
+ones. -/
 theorem exists_hilbertBasis_forall_hasEigenvector_of_dense_eigenspaces
-    (hT' : (T : E →ₗ[𝕜] E).IsSymmetric)
+    (hT' : OrthogonalFamily 𝕜 (fun mu ↦ eigenspace (T : Module.End 𝕜 E) mu)
+      fun mu ↦ (eigenspace (T : Module.End 𝕜 E) mu).subtypeₗᵢ)
     (hspan : (⨆ mu, eigenspace (T : Module.End 𝕜 E) mu)ᗮ = ⊥) :
     ∃ (s : Set E) (b : HilbertBasis s 𝕜 E) (nu : s → 𝕜), ⇑b = ((↑) : s → E) ∧
       ∀ x : s, HasEigenvector (T : Module.End 𝕜 E) (nu x) (x : E) := by
@@ -123,9 +148,9 @@ theorem exists_hilbertBasis_forall_hasEigenvector_of_dense_eigenspaces
   set v : (Σ mu : 𝕜, w mu) → E := fun p =>
     (eigenspace (T : Module.End 𝕜 E) p.1).subtypeₗᵢ (bw p.1 p.2)
   have hv : Orthonormal 𝕜 v :=
-    hT'.orthogonalFamily_eigenspaces.orthonormal_sigma_orthonormal fun mu => (bw mu).orthonormal
+    hT'.orthonormal_sigma_orthonormal fun mu => (bw mu).orthonormal
   have hinj : Function.Injective v := hv.linearIndependent.injective
-  have hmem : ∀ p, v p ∈ eigenspace (T : Module.End 𝕜 E) p.1 := fun p => (bw p.1 p.2).2
+  have hmem : ∀ p, v p ∈ eigenspace (T : Module.End 𝕜 E) p.1 := fun p => (bw p.1 p.2).property
   have hvspan : (Submodule.span 𝕜 (Set.range v))ᗮ = ⊥ := by
     refine le_antisymm ?_ bot_le
     rw [← hspan, ← Submodule.iInf_orthogonal]
@@ -153,13 +178,14 @@ theorem exists_hilbertBasis_forall_hasEigenvector (hT : IsCompactOperator T)
     (hT' : (T : E →ₗ[𝕜] E).IsSymmetric) :
     ∃ (s : Set E) (b : HilbertBasis s 𝕜 E) (nu : s → 𝕜), ⇑b = ((↑) : s → E) ∧
       ∀ x : s, HasEigenvector (T : Module.End 𝕜 E) (nu x) (x : E) :=
-  exists_hilbertBasis_forall_hasEigenvector_of_dense_eigenspaces hT'
+  exists_hilbertBasis_forall_hasEigenvector_of_dense_eigenspaces hT'.orthogonalFamily_eigenspaces
     (ContinuousLinearMap.orthogonalComplement_iSup_eigenspaces_eq_bot hT hT')
 
-/-- **An injective symmetric operator whose eigenspaces have dense span has an orthonormal basis
-of eigenvectors with nonzero eigenvalues.** -/
+/-- **An injective operator whose eigenspaces are mutually orthogonal and have dense span has an
+orthonormal basis of eigenvectors with nonzero eigenvalues.** -/
 theorem exists_hilbertBasis_forall_hasEigenvector_ne_zero_of_dense_eigenspaces
-    (hT' : (T : E →ₗ[𝕜] E).IsSymmetric)
+    (hT' : OrthogonalFamily 𝕜 (fun mu ↦ eigenspace (T : Module.End 𝕜 E) mu)
+      fun mu ↦ (eigenspace (T : Module.End 𝕜 E) mu).subtypeₗᵢ)
     (hspan : (⨆ mu, eigenspace (T : Module.End 𝕜 E) mu)ᗮ = ⊥)
     (hker : LinearMap.ker (T : E →ₗ[𝕜] E) = ⊥) :
     ∃ (s : Set E) (b : HilbertBasis s 𝕜 E) (nu : s → 𝕜), ⇑b = ((↑) : s → E) ∧
@@ -180,7 +206,41 @@ theorem exists_hilbertBasis_forall_hasEigenvector_ne_zero (hT : IsCompactOperato
     ∃ (s : Set E) (b : HilbertBasis s 𝕜 E) (nu : s → 𝕜), ⇑b = ((↑) : s → E) ∧
       (∀ x : s, nu x ≠ 0) ∧ ∀ x : s, HasEigenvector (T : Module.End 𝕜 E) (nu x) (x : E) :=
   exists_hilbertBasis_forall_hasEigenvector_ne_zero_of_dense_eigenspaces
-    hT' (ContinuousLinearMap.orthogonalComplement_iSup_eigenspaces_eq_bot hT hT') hker
+    hT'.orthogonalFamily_eigenspaces
+    (ContinuousLinearMap.orthogonalComplement_iSup_eigenspaces_eq_bot hT hT') hker
+
+/-- **An operator with a compact symmetric inverse has an orthonormal basis of eigenvectors.**
+Let `B : W →L[ℝ] H` have a right inverse `R`, and let `j : W →L[ℝ] H` be injective with `j ∘ R`
+compact and symmetric, as for an elliptic operator `B` on a Sobolev space `W` with compact
+inclusion `j` into `H`. Then `H` has a Hilbert basis `b` with `b i = j (x i)` and
+`B (x i) = λ i • b i`, for real eigenvalues with `c ≤ |λ i|` for a constant `c > 0`: an
+eigenvector `y` of `j ∘ R` for `μ ≠ 0` is the image of `x = μ⁻¹ R y`, and `|μ| ≤ ‖j ∘ R‖`. -/
+theorem exists_hilbertBasis_apply_eq_smul_of_isCompactOperator {W H : Type*}
+    [NormedAddCommGroup W] [NormedSpace ℝ W] [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+    [CompleteSpace H] (B j : W →L[ℝ] H) (R : H →L[ℝ] W) (hBR : ∀ y, B (R y) = y)
+    (hj : Function.Injective j) (hc : IsCompactOperator (j ∘L R))
+    (hs : ((j ∘L R : H →L[ℝ] H) : H →ₗ[ℝ] H).IsSymmetric) :
+    ∃ (s : Set H) (b : HilbertBasis s ℝ H) (x : s → W) (lam : s → ℝ) (c : ℝ), 0 < c ∧
+      ∀ i, j (x i) = b i ∧ c ≤ |lam i| ∧ B (x i) = lam i • b i := by
+  set K : H →L[ℝ] H := j ∘L R with hK
+  have hKi : LinearMap.ker (K : H →ₗ[ℝ] H) = ⊥ := by
+    refine LinearMap.ker_eq_bot'.2 fun y hy ↦ ?_
+    rw [← hBR y, show R y = 0 from hj (by simpa [hK] using hy), map_zero]
+  obtain ⟨s, b, nu, hb, hnu0, hev⟩ := exists_hilbertBasis_forall_hasEigenvector_ne_zero hc hs hKi
+  refine ⟨s, b, fun i ↦ (nu i)⁻¹ • R i, fun i ↦ (nu i)⁻¹, (‖K‖ + 1)⁻¹, by positivity,
+    fun i ↦ ⟨?_, ?_, ?_⟩⟩
+  · have h : K i = nu i • (i : H) := (hev i).apply_eq_smul
+    rw [hK, ContinuousLinearMap.comp_apply] at h
+    rw [hb, map_smul, h, smul_smul, inv_mul_cancel₀ (hnu0 i), one_smul]
+  · have h : K i = nu i • (i : H) := (hev i).apply_eq_smul
+    have hn : ‖(i : H)‖ = 1 := by
+      rw [← hb]
+      exact b.orthonormal.1 i
+    have hle : |nu i| ≤ ‖K‖ := by
+      simpa [h, norm_smul, hn] using K.le_opNorm i
+    rw [abs_inv]
+    exact inv_anti₀ (abs_pos.2 (hnu0 i)) (by linarith)
+  · rw [map_smul, hBR, hb]
 
 omit [CompleteSpace E] in
 /-- **The spectral expansion of an operator diagonal in a Hilbert basis.**  Applying `T` term by
@@ -221,6 +281,19 @@ theorem inner_sub_apply_of_apply_eq_smul_of_apply_eq_smul {T S : E →ₗ[𝕜] 
         rw [hx, hy, inner_smul_right, inner_smul_left, hlam, sub_mul]
 
 variable {n : ℕ} [FiniteDimensional 𝕜 E] {T : E →ₗ[𝕜] E}
+
+/-- On an eigenvector of the ordered eigenbasis, the diagonal pairing is its eigenvalue. -/
+theorem inner_apply_eigenvectorBasis (hT : T.IsSymmetric) (hn : Module.finrank 𝕜 E = n)
+    (j : Fin n) :
+    ⟪T (hT.eigenvectorBasis hn j), hT.eigenvectorBasis hn j⟫_𝕜 = hT.eigenvalues hn j := by
+  simp [hT.apply_eigenvectorBasis, inner_smul_left]
+
+/-- On an eigenvector of the ordered eigenbasis, the real part of the diagonal pairing is its
+eigenvalue. -/
+theorem re_inner_apply_eigenvectorBasis (hT : T.IsSymmetric) (hn : Module.finrank 𝕜 E = n)
+    (j : Fin n) :
+    RCLike.re ⟪T (hT.eigenvectorBasis hn j), hT.eigenvectorBasis hn j⟫_𝕜 = hT.eigenvalues hn j := by
+  rw [hT.inner_apply_eigenvectorBasis hn j, RCLike.ofReal_re]
 
 /-! ### Finite-dimensional eigenvector spans -/
 
@@ -301,16 +374,8 @@ theorem disjoint_eigenvectorSpan (hT : T.IsSymmetric) (hn : Module.finrank 𝕜 
 @[simp]
 theorem finrank_eigenvectorSpan (hT : T.IsSymmetric) (hn : Module.finrank 𝕜 E = n)
     (s : Set (Fin n)) :
-    Module.finrank 𝕜 (hT.eigenvectorSpan hn s) = s.ncard := by
-  classical
-  rw [eigenvectorSpan, ← OrthonormalBasis.coe_toBasis, finrank_span_set_eq_card
-    ((hT.eigenvectorBasis hn).toBasis.linearIndependent.linearIndepOn _ |>.id_image)]
-  calc
-    ((hT.eigenvectorBasis hn).toBasis '' s).toFinset.card =
-        ((hT.eigenvectorBasis hn).toBasis '' s).ncard :=
-      (Set.ncard_eq_toFinset_card' _).symm
-    _ = s.ncard :=
-      Set.ncard_image_of_injective s (hT.eigenvectorBasis hn).toBasis.injective
+    Module.finrank 𝕜 (hT.eigenvectorSpan hn s) = s.ncard :=
+  (hT.eigenvectorBasis hn).orthonormal.linearIndependent.finrank_span_image s
 
 /-- A symmetric operator preserves each of its eigenvector spans. -/
 theorem map_eigenvectorSpan_le (hT : T.IsSymmetric) (hn : Module.finrank 𝕜 E = n)
@@ -420,6 +485,50 @@ theorem isCompl_negativeSpectralSubspace_positiveSpectralSubspace_of_ker_eq_bot
     exact lt_or_gt_of_ne (hT.eigenvalues_ne_zero_of_ker_eq_bot hn hker i)
   rw [hindices, hT.eigenvectorSpan_univ hn]
 
+/-! ### The quadratic form on the spectral subspaces -/
+
+/-- **The quadratic form is coercive on the positive spectral subspace.** If `c` is at most every
+positive eigenvalue of a finite-dimensional symmetric operator `T`, then
+`c ‖v‖ ^ 2 ≤ re ⟪T v, v⟫` on the positive spectral subspace of `T`. -/
+theorem mul_norm_sq_le_re_inner_of_mem_positiveSpectralSubspace (hT : T.IsSymmetric)
+    (hn : Module.finrank 𝕜 E = n) {c : ℝ}
+    (hc : ∀ i, 0 < hT.eigenvalues hn i → c ≤ hT.eigenvalues hn i) {v : E}
+    (hv : v ∈ hT.positiveSpectralSubspace hn) :
+    c * ‖v‖ ^ 2 ≤ RCLike.re ⟪T v, v⟫_𝕜 := by
+  rw [positiveSpectralSubspace, eigenvectorSpan_eq_spanIndices] at hv
+  exact hT.le_re_inner_apply_self_of_mem_spanIndices hn hc hv
+
+/-- **The quadratic form is anticoercive on the negative spectral subspace.** If `c` is at most
+the absolute value of every negative eigenvalue of a finite-dimensional symmetric operator `T`,
+then `re ⟪T v, v⟫ ≤ -(c ‖v‖ ^ 2)` on the negative spectral subspace of `T`. -/
+theorem re_inner_le_neg_mul_norm_sq_of_mem_negativeSpectralSubspace (hT : T.IsSymmetric)
+    (hn : Module.finrank 𝕜 E = n) {c : ℝ}
+    (hc : ∀ i, hT.eigenvalues hn i < 0 → c ≤ -hT.eigenvalues hn i) {v : E}
+    (hv : v ∈ hT.negativeSpectralSubspace hn) :
+    RCLike.re ⟪T v, v⟫_𝕜 ≤ -(c * ‖v‖ ^ 2) := by
+  rw [negativeSpectralSubspace, eigenvectorSpan_eq_spanIndices] at hv
+  rw [← neg_mul]
+  exact hT.re_inner_apply_self_le_of_mem_spanIndices hn
+    (fun i hi ↦ le_neg_of_le_neg (hc i hi)) hv
+
+/-- A finite-dimensional symmetric operator has a positive lower bound `c` for the absolute
+values of its nonzero eigenvalues. Such a `c` is a coercivity constant for the quadratic form on
+both strict spectral subspaces
+(`LinearMap.IsSymmetric.mul_norm_sq_le_re_inner_of_mem_positiveSpectralSubspace`,
+`LinearMap.IsSymmetric.re_inner_le_neg_mul_norm_sq_of_mem_negativeSpectralSubspace`). -/
+theorem exists_pos_forall_le_abs_eigenvalues (hT : T.IsSymmetric)
+    (hn : Module.finrank 𝕜 E = n) :
+    ∃ c > 0, ∀ i, hT.eigenvalues hn i ≠ 0 → c ≤ |hT.eigenvalues hn i| := by
+  classical
+  let s := Finset.univ.filter fun i : Fin n ↦ hT.eigenvalues hn i ≠ 0
+  rcases s.eq_empty_or_nonempty with hs | hs
+  · refine ⟨1, one_pos, fun i hi ↦ ?_⟩
+    have : i ∈ s := Finset.mem_filter.2 ⟨Finset.mem_univ i, hi⟩
+    simp [hs] at this
+  obtain ⟨j, hj, hjmin⟩ := s.exists_min_image (fun i ↦ |hT.eigenvalues hn i|) hs
+  exact ⟨|hT.eigenvalues hn j|, abs_pos.2 (Finset.mem_filter.1 hj).2, fun i hi ↦
+    hjmin i (Finset.mem_filter.2 ⟨Finset.mem_univ i, hi⟩)⟩
+
 /-! ### Operators anticommuting with an invertible operator -/
 
 open Finset in
@@ -463,6 +572,46 @@ theorem finrank_positiveSpectralSubspace_eq_finrank_negativeSpectralSubspace_of_
     fun j hj ↦ ⟨j.rev, ?_, Fin.rev_rev j⟩
   · simpa [hT.eigenvalues_rev_of_anticommute hn e h] using hi
   · simpa [hT.eigenvalues_rev_of_anticommute hn e h] using hj
+
+/-! ### Sorted-eigenvalue uniqueness -/
+
+/-- **Sorted-eigenvalue uniqueness.**  If a basis `b`, not necessarily orthonormal,
+diagonalizes the symmetric operator `T` with an *antitone* value list `μ`,
+then `μ` is the sorted eigenvalue list: `hT.eigenvalues hn = μ`. -/
+theorem eigenvalues_eq_of_eigenbasis
+    (hT : T.IsSymmetric) (hn : Module.finrank 𝕜 E = n) (b : Module.Basis (Fin n) 𝕜 E)
+    {μ : Fin n → ℝ} (hμ : Antitone μ) (hb : ∀ i, T (b i) = (μ i : 𝕜) • b i) :
+    hT.eigenvalues hn = μ := by
+  classical
+  -- Both lists contain each value `ν` as often as the dimension of the `ν`-eigenspace.
+  refine (hT.eigenvalues_antitone hn).eq_of_card_filter_eq hμ fun ν ↦ ?_
+  have h₁ := hT.card_filter_eigenvalues_eq hn ν
+  have h₂ := b.finrank_eigenspace_eq_card hb (ν : 𝕜)
+  simp only [RCLike.ofReal_inj] at h₁ h₂
+  rw [h₁, h₂, Nat.card_eq_fintype_card, Fintype.card_subtype]
+
+/-! ### Eigenvalues of the negation -/
+
+/-- The decreasingly ordered eigenvalues of `-T` are the negatives of those of `T` in reverse
+order: the `i`-th largest eigenvalue of `-T` is minus the `i`-th smallest eigenvalue of `T`. -/
+theorem eigenvalues_neg (hT : T.IsSymmetric) (hn : Module.finrank 𝕜 E = n) (i : Fin n) :
+    hT.neg.eigenvalues hn i = -hT.eigenvalues hn i.rev :=
+  congrFun (hT.neg.eigenvalues_eq_of_eigenbasis hn
+    ((hT.eigenvectorBasis hn).reindex Fin.revPerm).toBasis
+    (fun _ _ hjk ↦ neg_le_neg (hT.eigenvalues_antitone hn (Fin.rev_le_rev.2 hjk)))
+    fun j ↦ by simp [hT.apply_eigenvectorBasis]) i
+
+/-! ### Determinant of an affine function of the operator -/
+
+/-- The determinant of `c·Id + d·T` for a symmetric `T` is `∏_i (c + d·λ_i(T))`, where `λ_i(T)`
+are the eigenvalues of `T`. -/
+theorem det_smul_id_add_smul (hT : T.IsSymmetric) (hn : Module.finrank 𝕜 E = n) (c d : 𝕜) :
+    LinearMap.det (c • LinearMap.id + d • T) = ∏ i, (c + d * (hT.eigenvalues hn i : 𝕜)) := by
+  let b := (hT.eigenvectorBasis hn).toBasis
+  rw [← LinearMap.det_toMatrix b, map_add, map_smul, map_smul, LinearMap.toMatrix_id,
+    hT.toMatrix_eigenvectorBasis hn, Matrix.smul_one_eq_diagonal, ← Matrix.diagonal_smul,
+    Matrix.diagonal_add, Matrix.det_diagonal]
+  simp [smul_eq_mul]
 
 end LinearMap.IsSymmetric
 
@@ -510,7 +659,30 @@ theorem exists_pos_mul_norm_sq_le_re_inner (hT : T.IsPositive) (hker : LinearMap
       exact div_nonneg (hT.re_inner_nonneg_left x) (by positivity)⟩ (⟨w, hw⟩ : {x : E // x ≠ 0})
   rwa [le_div_iff₀ (pow_pos (norm_pos_iff.2 hw) 2)] at hle
 
+omit [FiniteDimensional 𝕜 E] in
+/-- The determinant of a positive operator on a finite-dimensional real inner product space is the
+absolute value of the determinant of its negative. -/
+theorem abs_det_neg {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+    [FiniteDimensional ℝ F] {S : F →ₗ[ℝ] F} (hS : S.IsPositive) :
+    |LinearMap.det (-S)| = LinearMap.det S := by
+  rw [← neg_one_smul ℝ S, LinearMap.det_smul]
+  simp [abs_of_nonneg hS.det_nonneg]
+
 end LinearMap.IsPositive
+
+namespace IsStrictlyPositive
+
+open scoped ComplexOrder
+
+/-- A strictly positive operator on a finite-dimensional inner product space has positive
+determinant. -/
+theorem det_pos [FiniteDimensional 𝕜 E] {T : E →L[𝕜] E} (hT : IsStrictlyPositive T) :
+    0 < T.det :=
+  (ContinuousLinearMap.nonneg_iff_isPositive.mp hT.nonneg).toLinearMap.det_pos
+    ((T : E →ₗ[𝕜] E).isUnit_iff_ker_eq_bot.mp
+      (hT.isUnit.map ContinuousLinearMap.toLinearMapRingHom))
+
+end IsStrictlyPositive
 
 namespace ContinuousLinearMap.IsPositive
 

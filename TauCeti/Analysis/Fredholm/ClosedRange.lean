@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Operator.Banach
 public import Mathlib.Analysis.LocallyConvex.HahnBanach
 public import TauCeti.Analysis.Fredholm.Basic
+import TauCeti.Analysis.Fredholm.Parametric
 
 /-!
 # Closed range from a finite-dimensional cokernel
@@ -51,7 +52,7 @@ namespace TauCeti
 
 open Module
 
-variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜] [CompleteSpace 𝕜]
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
 variable {E F : Type*}
 variable [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
 variable [NormedAddCommGroup F] [NormedSpace 𝕜 F] [CompleteSpace F]
@@ -65,14 +66,14 @@ Closedness of the range is therefore not an independent hypothesis in the Banach
 forced by finite dimensionality of the cokernel. The proof runs the Banach open mapping theorem on
 the surjection `Φ(x, n) = T x + n` from `E × N`, where `N` is a finite-dimensional algebraic
 complement of `range T`. -/
-theorem _root_.ContinuousLinearMap.isClosed_range_of_finite_coker (T : E →L[𝕜] F)
-    [FiniteDimensional 𝕜 (F ⧸ LinearMap.range (T : E →ₗ[𝕜] F))] :
+theorem _root_.ContinuousLinearMap.isClosed_range_of_finite_coker [CompleteSpace 𝕜]
+    (T : E →L[𝕜] F) [FiniteDimensional 𝕜 (F ⧸ LinearMap.range (T : E →ₗ[𝕜] F))] :
     IsClosed (LinearMap.range (T : E →ₗ[𝕜] F) : Set F) := by
   set R := LinearMap.range (T : E →ₗ[𝕜] F) with hR
   -- A finite-dimensional algebraic complement `N` of `range T`.
   obtain ⟨N, hN⟩ := R.exists_isCompl
   have : FiniteDimensional 𝕜 N := (Submodule.quotientEquivOfIsCompl R N hN).finiteDimensional
-  have : CompleteSpace N := FiniteDimensional.complete 𝕜 N
+  have : CompleteSpace N := FiniteDimensional.completeSpace 𝕜 N
   -- The auxiliary map `Φ(x, n) = T x + n`, the coproduct of `T` and the inclusion of `N`,
   -- continuous linear from the Banach space `E × N`.
   set Φ : (E × N) →L[𝕜] F := T.coprod N.subtypeL with hΦdef
@@ -89,7 +90,7 @@ theorem _root_.ContinuousLinearMap.isClosed_range_of_finite_coker (T : E →L[�
     constructor
     · intro hmem
       have hb : (p.2 : F) ∈ R := by simpa using R.sub_mem hmem hTp
-      have hbot : (p.2 : F) ∈ R ⊓ N := ⟨hb, p.2.2⟩
+      have hbot : (p.2 : F) ∈ R ⊓ N := ⟨hb, p.2.property⟩
       rw [hN.inf_eq_bot] at hbot
       exact Submodule.coe_eq_zero.mp (by simpa using hbot)
     · intro h
@@ -110,6 +111,7 @@ theorem _root_.ContinuousLinearMap.IsFredholm.of_finite_ker_coker (T : E →L[�
     (hcoker : FiniteDimensional 𝕜 (F ⧸ LinearMap.range (T : E →ₗ[𝕜] F))) :
     ContinuousLinearMap.IsFredholm T where
   isStrictMap := by
+    have : CompleteSpace 𝕜 := by let := IsRCLikeNormedField.rclike 𝕜; infer_instance
     have hclosed := by
       have := hcoker
       exact ContinuousLinearMap.isClosed_range_of_finite_coker T
@@ -117,6 +119,7 @@ theorem _root_.ContinuousLinearMap.IsFredholm.of_finite_ker_coker (T : E →L[�
     rw [Topology.isStrictMap_iff_isQuotientMap_rangeFactorization]
     exact T.rangeRestrict.isQuotientMap Set.rangeFactorization_surjective
   isClosed_range := by
+    have : CompleteSpace 𝕜 := by let := IsRCLikeNormedField.rclike 𝕜; infer_instance
     have := hcoker
     exact ContinuousLinearMap.isClosed_range_of_finite_coker T
   finite_ker := hker
@@ -134,5 +137,17 @@ theorem isFredholm_iff_finite_ker_coker (T : E →L[𝕜] F) :
         FiniteDimensional 𝕜 (F ⧸ LinearMap.range (T : E →ₗ[𝕜] F)) :=
   ⟨fun h => ⟨h.finite_ker, h.finite_coker⟩,
     fun h => .of_finite_ker_coker T h.1 h.2⟩
+
+/-- **Fredholm operators from surjective stabilizations.** If adjoining finitely many domain
+directions `B : S → F` makes `T` surjective with a finite-dimensional kernel, then `T` is Fredholm:
+its kernel embeds into that of `T.coprod B`, and its cokernel is the image of `S`. -/
+theorem _root_.ContinuousLinearMap.IsFredholm.of_surjective_coprod {S : Type*}
+    [NormedAddCommGroup S] [NormedSpace 𝕜 S] [FiniteDimensional 𝕜 S] (T : E →L[𝕜] F)
+    (B : S →L[𝕜] F) (h : Function.Surjective (T.coprod B))
+    (hker : FiniteDimensional 𝕜 (T.coprod B).ker) : ContinuousLinearMap.IsFredholm T := by
+  refine ContinuousLinearMap.IsFredholm.of_finite_ker_coker T ?_ ?_
+  · exact ContinuousLinearMap.finiteDimensional_ker_of_finiteDimensional_ker_coprod T B
+  · exact Module.Finite.of_surjective _
+      ((ContinuousLinearMap.parameterToCoker_surjective_iff_coprod_surjective T B).2 h)
 
 end TauCeti

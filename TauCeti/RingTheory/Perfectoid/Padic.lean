@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Padics.Complex
+public import TauCeti.RingTheory.Perfectoid.Field
 public import TauCeti.RingTheory.Perfectoid.IsAlgClosed
 import TauCeti.NumberTheory.Padics.Complex.Basic
 
@@ -24,6 +25,7 @@ roots.
 * `TauCeti.Perfectoid.isPseudoUniformizer_natCast_padicComplex`: `p` is a pseudouniformiser of
   `ℂ_p`.
 * `TauCeti.Perfectoid.isPerfectoidTateRing_padicComplex`: `ℂ_p` is a perfectoid Tate ring.
+* `TauCeti.Perfectoid.isPerfectoidField_padicComplex`: hence `ℂ_p` is a perfectoid field.
 * `TauCeti.Perfectoid.not_pow_dvd_padic`: no pseudouniformiser `ϖ` of `ℚ_p` has `ϖ ^ p ∣ p` in
   `ℤ_p`.
 * `TauCeti.Perfectoid.not_isPerfectoidTateRing_padic`: `ℚ_p` is not perfectoid.
@@ -55,6 +57,10 @@ theorem isPseudoUniformizer_natCast_padicComplex : IsPseudoUniformizer (p : ℂ_
 instance isPerfectoidTateRing_padicComplex : IsPerfectoidTateRing p ℂ_[p] :=
   isPerfectoidTateRing_of_isAlgClosed (PadicComplex.norm_p_lt_one p)
 
+/-- **`ℂ_p` is a perfectoid field.** -/
+instance isPerfectoidField_padicComplex : IsPerfectoidField p ℂ_[p] :=
+  isPerfectoidField_iff_isPerfectoidTateRing.mpr inferInstance
+
 /-- **No pseudouniformiser `ϖ` of `ℚ_p` has `ϖ ^ p ∣ p` in `ℤ_p`**: a pseudouniformiser has
 `‖ϖ‖ ≤ p⁻¹`, so `‖ϖ ^ p‖ < ‖p‖` (Scholze, *Étale cohomology of diamonds*, Remark 3.3). -/
 theorem not_pow_dvd_padic (ϖ : powerBoundedSubring ℚ_[p]) (hϖ : IsPseudoUniformizer (ϖ : ℚ_[p])) :
@@ -65,7 +71,8 @@ theorem not_pow_dvd_padic (ϖ : powerBoundedSubring ℚ_[p]) (hϖ : IsPseudoUnif
     have := (Padic.norm_le_pow_iff_norm_lt_pow_add_one (ϖ : ℚ_[p]) (-1)).mpr
       (by simpa using (isPseudoUniformizer_iff_norm_lt_one.mp hϖ).2)
     simpa using this
-  have hc1 : ‖(c : ℚ_[p])‖ ≤ 1 := isPowerBounded_iff_norm_le_one.mp (mem_powerBoundedSubring.mp c.2)
+  have hc1 : ‖(c : ℚ_[p])‖ ≤ 1 := isPowerBounded_iff_norm_le_one.mp
+      (mem_powerBoundedSubring.mp c.property)
   have hceq : (p : ℚ_[p]) = (ϖ : ℚ_[p]) ^ p * c := by
     simpa using congrArg Subtype.val hc
   have : (p : ℝ)⁻¹ ≤ (p : ℝ)⁻¹ ^ p := by

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.DiscreteSubset
+public import Mathlib.Topology.OpenPartialHomeomorph.Defs
 public import TauCeti.Analysis.Calculus.Bilinear
 public import TauCeti.Analysis.Calculus.SecondDerivative
 public import TauCeti.Topology.Algebra.Module.BilinearForm
@@ -13,9 +14,16 @@ public import TauCeti.Topology.Algebra.Module.BilinearForm
 -- inside the proof of `TauCeti.IsNondegenerateCriticalPoint.neg`.
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.FDeriv.Add
--- Private: invariance of criticality is used only inside the proof of
--- `TauCeti.isNondegenerateCriticalPoint_comp_iff`.
+-- Private: invariance of criticality is used only inside the proofs of
+-- `TauCeti.isNondegenerateCriticalPoint_comp_iff` and
+-- `TauCeti.HasNondegenerateCriticalPointsOn.of_eqOn_comp_add_const`.
 import TauCeti.Analysis.Calculus.FDeriv.Comp
+-- Private: the comparison of Łojasiewicz inequalities is used only inside the proof of
+-- `TauCeti.IsNondegenerateCriticalPoint.exists_mul_abs_sub_le_norm_fderiv_sq`.
+import TauCeti.Analysis.Calculus.Lojasiewicz.Comparison
+-- Private: invertibility of a nonzero multiple is used only inside the proof of
+-- `TauCeti.isNondegenerateCriticalPoint_const_smul_iff`.
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
 # Nondegenerate critical points
@@ -74,8 +82,9 @@ the notion be read off in any chart.
 * `TauCeti.isNondegenerateCriticalPoint_iff_separatingLeft`: in finite dimensions the converse
   holds too, so nondegeneracy is twice continuous differentiability together with the classical
   condition that the Hessian bilinear form have trivial radical.
-* `TauCeti.IsNondegenerateCriticalPoint.congr_of_eventuallyEq`: nondegeneracy at a point depends
-  only on the germ of the function there.
+* `TauCeti.IsNondegenerateCriticalPoint.congr_of_eventuallyEq` and
+  `Filter.EventuallyEq.isNondegenerateCriticalPoint_iff`: nondegeneracy at a point depends only on
+  the germ of the function there.
 * `TauCeti.IsNondegenerateCriticalPoint.eventually_fderiv_ne_zero`: a nondegenerate critical point
   is isolated among critical points.
 * `TauCeti.HasNondegenerateCriticalPointsOn.isDiscrete_setOfPred_fderiv_eq_zero`: a critical
@@ -94,8 +103,13 @@ the notion be read off in any chart.
   nondegeneracy is invariant under a change of coordinates with invertible differential.
 * `TauCeti.IsNondegenerateCriticalPoint.neg` and `TauCeti.isNondegenerateCriticalPoint_neg`:
   nondegeneracy is invariant under negating the function.
+* `TauCeti.isNondegenerateCriticalPoint_const_smul_iff`: nondegeneracy is invariant under scaling
+  the function by a nonzero constant.
 * `TauCeti.isNondegenerateCriticalPoint_add_const_iff`: nondegeneracy is invariant under adding a
   constant.
+* `TauCeti.HasNondegenerateCriticalPointsOn.of_eqOn_comp_add_const`: a function equal to a function
+  with nondegenerate critical points composed with a `C²` chart of invertible differential, plus a
+  constant, has nondegenerate critical points on the source of the chart.
 * `ContinuousLinearMap.isNondegenerateCriticalPoint_apply_self`: the local model. A
   continuous bilinear form `B` whose polarization `B.flip + B` is invertible makes `z ↦ B z z` a
   function with a nondegenerate critical point at the origin.
@@ -115,8 +129,6 @@ twice differentiable point is `ContDiffAt.isSymmSndFDerivAt`.
   M. Schwarz, *Morse Homology*, Birkhäuser, 1993, Chapter 1, for the nondegeneracy condition in
   Banach and Hilbert generality used here, namely invertibility of the second derivative as a map
   into the dual space.
-* [Heegaard Floer homology roadmap](https://github.com/TauCetiProject/TauCetiRoadmap/blob/main/TauCetiRoadmap/HeegaardFloer/README.md),
-  Lane M, "Morse homology".
 -/
 
 public section
@@ -161,6 +173,16 @@ theorem hasNondegenerateCriticalPointsOn_iff {s : Set E} :
       ∀ ⦃x⦄, x ∈ s → fderiv ℝ f x = 0 → IsNondegenerateCriticalPoint f x :=
   Iff.rfl
 
+/-- A function with nondegenerate critical points on `s` is differentiable at every point of `s`:
+where it is not differentiable `fderiv` is `0` by convention, so the point would be a critical
+point, hence nondegenerate, hence a point of differentiability. -/
+theorem HasNondegenerateCriticalPointsOn.differentiableAt {s : Set E}
+    (hM : HasNondegenerateCriticalPointsOn f s) {x : E} (hx : x ∈ s) :
+    DifferentiableAt ℝ f x := by
+  by_contra hd
+  exact hd ((hasNondegenerateCriticalPointsOn_iff.1 hM hx
+    (fderiv_zero_of_not_differentiableAt hd)).contDiffAt.differentiableAt two_ne_zero)
+
 /-- Having nondegenerate critical points on `t` is inherited by every subset of `t`. -/
 theorem HasNondegenerateCriticalPointsOn.mono {s t : Set E}
     (hM : HasNondegenerateCriticalPointsOn f t) (hst : s ⊆ t) :
@@ -181,8 +203,18 @@ theorem isNondegenerateCriticalPoint_iff_separatingLeft [FiniteDimensional ℝ E
         (fderiv ℝ (fderiv ℝ f) x).toBilinForm.SeparatingLeft := by
   refine ⟨fun h ↦ ⟨h.contDiffAt, h.fderiv_eq_zero, h.separatingLeft⟩,
     fun ⟨hd, h0, hnd⟩ ↦ ⟨hd, h0, ?_⟩⟩
-  exact ContinuousLinearMap.isInvertible_of_injective
-    ((ContinuousLinearMap.separatingLeft_toBilinForm_iff_injective _).1 hnd)
+  exact ContinuousLinearMap.isInvertible_iff_separatingLeft.2 hnd
+
+/-- **On a zero space every point is a nondegenerate critical point.** A function on a
+zero-dimensional space is constant, its differential vanishes and its second derivative is the
+unique map between two zero spaces, which is invertible. -/
+theorem isNondegenerateCriticalPoint_of_subsingleton [Subsingleton E] (f : E → ℝ) (x : E) :
+    IsNondegenerateCriticalPoint f x :=
+  ⟨(contDiffAt_const (c := f x)).congr_of_eventuallyEq
+      (Eventually.of_forall fun y ↦ congrArg f (Subsingleton.elim y x)),
+    Subsingleton.elim _ _,
+    by rw [Subsingleton.elim (fderiv ℝ (fderiv ℝ f) x) 0]
+       exact ContinuousLinearMap.isInvertible_zero_iff.2 ⟨inferInstance, inferInstance⟩⟩
 
 /-- Nondegeneracy at a point depends only on the germ of the function there. -/
 theorem IsNondegenerateCriticalPoint.congr_of_eventuallyEq {g : E → ℝ}
@@ -190,6 +222,12 @@ theorem IsNondegenerateCriticalPoint.congr_of_eventuallyEq {g : E → ℝ}
     IsNondegenerateCriticalPoint g x :=
   ⟨h.contDiffAt.congr_of_eventuallyEq hg.symm, by rw [hg.symm.fderiv_eq, h.fderiv_eq_zero],
     by rw [hg.symm.fderiv.fderiv_eq]; exact h.isInvertible⟩
+
+/-- Whether `x` is a nondegenerate critical point depends only on the germ of the function at `x`.
+-/
+theorem _root_.Filter.EventuallyEq.isNondegenerateCriticalPoint_iff {g : E → ℝ}
+    (hfg : f =ᶠ[𝓝 x] g) : IsNondegenerateCriticalPoint f x ↔ IsNondegenerateCriticalPoint g x :=
+  ⟨fun h ↦ h.congr_of_eventuallyEq hfg, fun h ↦ h.congr_of_eventuallyEq hfg.symm⟩
 
 /-- **A nondegenerate critical point is isolated.** Near such a point the differential of `f`
 vanishes only at the point itself: the case `c = 0` of `TauCeti.eventually_fderiv_ne`, proved in
@@ -244,8 +282,7 @@ theorem isNondegenerateCriticalPoint_comp_iff {φ : F → E} {b : F} (hf : ContD
     (hφ : ContDiffAt ℝ 2 φ b) (hinv : (fderiv ℝ φ b).IsInvertible) :
     IsNondegenerateCriticalPoint (f ∘ φ) b ↔ IsNondegenerateCriticalPoint f (φ b) := by
   have hcrit : fderiv ℝ (f ∘ φ) b = 0 ↔ fderiv ℝ f (φ b) = 0 :=
-    fderiv_comp_eq_zero_iff_of_isInvertible (hf.differentiableAt (by norm_num))
-      (hφ.differentiableAt (by norm_num)) hinv
+    fderiv_comp_eq_zero_iff_of_isInvertible (hf.differentiableAt (by norm_num)) hinv
   obtain ⟨e, he⟩ := hinv
   -- The Hessian pulls back as `ψ ↦ ψ ∘ e` composed with the Hessian composed with `e`, and each of
   -- the three factors is invertible.
@@ -271,22 +308,27 @@ theorem IsNondegenerateCriticalPoint.comp {φ : F → E} {b : F}
     IsNondegenerateCriticalPoint (f ∘ φ) b :=
   (isNondegenerateCriticalPoint_comp_iff h.contDiffAt hφ hinv).2 h
 
-/-- Negating the function preserves nondegenerate critical points: the differential and the second
-derivative are both negated, and negation of the dual is a linear homeomorphism. This is the
-symmetry exchanging the forward and backward directions of a negative gradient trajectory. -/
+/-- **Nondegeneracy of a critical point is invariant under scaling the function** by a nonzero
+constant, which scales the differential and the second derivative. -/
+@[simp]
+theorem isNondegenerateCriticalPoint_const_smul_iff {c : ℝ} (hc : c ≠ 0) :
+    IsNondegenerateCriticalPoint (c • f) x ↔ IsNondegenerateCriticalPoint f x := by
+  -- One direction for every nonzero scalar; the other is the same one for `c⁻¹`.
+  have key : ∀ {c : ℝ} {g : E → ℝ}, c ≠ 0 → IsNondegenerateCriticalPoint g x →
+      IsNondegenerateCriticalPoint (c • g) x := fun {c g} hc h ↦
+    ⟨h.contDiffAt.const_smul c,
+      by rw [fderiv_const_smul_field, Pi.smul_apply, h.fderiv_eq_zero, smul_zero],
+      by rw [fderiv_fderiv_const_smul, ContinuousLinearMap.isInvertible_smul_iff hc]
+         exact h.isInvertible⟩
+  exact ⟨fun h ↦ by simpa [smul_smul, inv_mul_cancel₀ hc] using key (inv_ne_zero hc) h, key hc⟩
+
+/-- Negating the function preserves nondegenerate critical points: negation is scaling by `-1`
+(`TauCeti.isNondegenerateCriticalPoint_const_smul_iff`). This is the symmetry exchanging the
+forward and backward directions of a negative gradient trajectory. -/
 theorem IsNondegenerateCriticalPoint.neg (h : IsNondegenerateCriticalPoint f x) :
     IsNondegenerateCriticalPoint (-f) x := by
-  have hfun : fderiv ℝ (-f) = -fderiv ℝ f := funext fun _ ↦ fderiv_neg
-  refine ⟨ContDiffAt.neg h.contDiffAt, by rw [hfun]; simp [h.fderiv_eq_zero], ?_⟩
-  have hsnd : fderiv ℝ (fderiv ℝ (-f)) x = -fderiv ℝ (fderiv ℝ f) x := by
-    rw [hfun, fderiv_neg]
-  have hcomp : -fderiv ℝ (fderiv ℝ f) x =
-      (ContinuousLinearEquiv.neg ℝ : (E →L[ℝ] ℝ) ≃L[ℝ] (E →L[ℝ] ℝ)) ∘L
-        fderiv ℝ (fderiv ℝ f) x := by
-    ext v w
-    simp
-  rw [hsnd, hcomp]
-  exact ContinuousLinearMap.isInvertible_equiv.comp h.isInvertible
+  rw [← neg_one_smul ℝ f]
+  exact (isNondegenerateCriticalPoint_const_smul_iff (by norm_num)).2 h
 
 /-- **Nondegeneracy of a critical point is invariant under negating the function.** Negation is
 involutive, so the one-way implication `TauCeti.IsNondegenerateCriticalPoint.neg` applied twice
@@ -308,6 +350,31 @@ theorem isNondegenerateCriticalPoint_add_const_iff (c : ℝ) :
   · simpa [hfun] using h.isInvertible
   · simpa [hfun] using h.fderiv_eq_zero
   · simpa [hfun] using h.isInvertible
+
+/-- **Nondegenerate critical points pull back through a chart.** If `k` has nondegenerate critical
+points on the target of an open partial homeomorphism `Φ`, and `Φ` is `C²` with invertible
+differential on its source, then every function that equals `k ∘ Φ + r` on the source has
+nondegenerate critical points on the source. -/
+theorem HasNondegenerateCriticalPointsOn.of_eqOn_comp_add_const
+    {Φ : OpenPartialHomeomorph F E} {k : E → ℝ} {h : F → ℝ} {r : ℝ}
+    (hk : HasNondegenerateCriticalPointsOn k Φ.target)
+    (hΦ : ∀ u ∈ Φ.source, ContDiffAt ℝ 2 Φ u ∧ (fderiv ℝ Φ u).IsInvertible)
+    (hev : ∀ u ∈ Φ.source, h u = k (Φ u) + r) :
+    HasNondegenerateCriticalPointsOn h Φ.source := by
+  refine hasNondegenerateCriticalPointsOn_iff.2 fun u hu hcrit ↦ ?_
+  obtain ⟨hΦu, hinv⟩ := hΦ u hu
+  have hev' : h =ᶠ[𝓝 u] (fun w ↦ k w + r) ∘ Φ :=
+    eventually_of_mem (Φ.open_source.mem_nhds hu) hev
+  -- Criticality passes to `k` at `Φ u`, since the differential of `Φ` there is invertible.
+  have hkcrit : fderiv ℝ k (Φ u) = 0 := by
+    by_cases hd : DifferentiableAt ℝ k (Φ u)
+    · rw [hev'.fderiv_eq, fderiv_comp_eq_zero_iff_of_isInvertible (hd.add_const r) hinv] at hcrit
+      simpa [fderiv_add_const] using hcrit
+    · exact fderiv_zero_of_not_differentiableAt hd
+  have hnd : IsNondegenerateCriticalPoint (fun w ↦ k w + r) (Φ u) :=
+    (isNondegenerateCriticalPoint_add_const_iff _).2
+      (hasNondegenerateCriticalPointsOn_iff.1 hk (Φ.map_source hu) hkcrit)
+  exact (hnd.comp hΦu hinv).congr_of_eventuallyEq hev'.symm
 
 end Morse
 
@@ -435,14 +502,9 @@ theorem IsNondegenerateCriticalPoint.exists_mul_abs_sub_le_norm_fderiv_sq
     ∃ lam > 0, ∀ᶠ y in 𝓝 x, lam * |f y - f x| ≤ ‖fderiv ℝ f y‖ ^ 2 := by
   obtain ⟨c, hc, h1⟩ := h.exists_mul_norm_sub_le_norm_fderiv
   obtain ⟨C, hC, h2⟩ := h.contDiffAt.exists_abs_sub_le_mul_norm_sub_sq h.fderiv_eq_zero
-  refine ⟨c ^ 2 / C, by positivity, ?_⟩
-  filter_upwards [h1, h2] with y hy1 hy2
-  have h3 : (c * ‖y - x‖) ^ 2 ≤ ‖fderiv ℝ f y‖ ^ 2 :=
-    pow_le_pow_left₀ (by positivity) hy1 2
-  calc c ^ 2 / C * |f y - f x| ≤ c ^ 2 / C * (C * ‖y - x‖ ^ 2) :=
-        mul_le_mul_of_nonneg_left hy2 (by positivity)
-    _ = (c * ‖y - x‖) ^ 2 := by field_simp
-    _ ≤ ‖fderiv ℝ f y‖ ^ 2 := h3
+  exact exists_mul_le_sq_of_eventually_le_mul (g := fun y ↦ ‖y - x‖) (K := c⁻¹)
+    ⟨C⁻¹, by positivity, h2.mono fun _ hy ↦ by rwa [inv_mul_le_iff₀ hC]⟩
+    (.of_forall fun _ ↦ norm_nonneg _) (h1.mono fun _ hy ↦ by rwa [le_inv_mul_iff₀ hc])
 
 end NormedSpace
 

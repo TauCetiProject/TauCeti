@@ -12,8 +12,10 @@ public import Mathlib.FieldTheory.Separable
 public import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
 public import TauCeti.Algebra.MvPolynomial.Equiv
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous
+public import TauCeti.RingTheory.MvPowerSeries.Basic
 public import TauCeti.RingTheory.MvPowerSeries.Derivative
 public import TauCeti.RingTheory.MvPowerSeries.Order
+import TauCeti.Algebra.MvPolynomial.Degrees
 
 /-!
 # The order of vanishing of a multivariate polynomial at a point
@@ -41,6 +43,8 @@ The Taylor shift itself preserves the degree in each variable (`MvPolynomial.deg
 ## Main definitions
 
 * `MvPolynomial.taylor`: the Taylor shift `p ↦ p(X + a)`.
+* `MvPolynomial.taylorEquiv`: over a commutative ring, the Taylor shift as an algebra
+  automorphism, with inverse the Taylor shift at `-a`.
 * `MvPolynomial.orderAt`: the order of vanishing of `p` at `a`.
 
 ## Main results
@@ -74,7 +78,8 @@ The Taylor shift itself preserves the degree in each variable (`MvPolynomial.deg
 * `MvPolynomial.taylor_aeval`: the Taylor shift of a substitution `p(g)` at `b` substitutes the
   Taylor shifts of the `g i` at `b`, without their constant terms, into the Taylor shift of `p`
   at the image point `(g i (b))ᵢ`.
-* `MvPolynomial.orderAt_rename`: renaming along an injective map preserves the order.
+* `MvPolynomial.order_coe_rename`, `MvPolynomial.orderAt_rename`: renaming along an injective map
+  preserves the order, as a power series and at a point.
 * `MvPolynomial.finSuccEquiv_taylor`, `MvPolynomial.coeff_taylor_cons`: singling out the
   variable `X₀` turns the Taylor shift at `a` into the univariate Taylor shift at `a₀` followed by
   the Taylor shift at the remaining coordinates.
@@ -167,17 +172,9 @@ theorem taylor_rename (f : σ → τ) (b : τ → R) (p : MvPolynomial σ R) :
 /-- The Taylor shift does not increase the total degree. -/
 theorem totalDegree_taylor_le (a : σ → R) (p : MvPolynomial σ R) :
     (taylor a p).totalDegree ≤ p.totalDegree := by
-  conv_lhs => rw [p.as_sum, map_sum]
-  refine (totalDegree_finsetSum _ _).trans (Finset.sup_le fun d hd ↦ ?_)
-  rw [taylor_apply, aeval_monomial, algebraMap_eq]
-  refine (totalDegree_mul _ _).trans ?_
-  rw [totalDegree_C, zero_add]
-  refine (totalDegree_finsetProd _ _).trans (le_trans ?_ (le_totalDegree hd))
-  refine Finset.sum_le_sum fun i _ ↦ (totalDegree_pow _ _).trans ?_
-  refine (Nat.mul_le_mul_left _ ((totalDegree_add _ _).trans (max_le ?_ ?_))).trans_eq
-    (mul_one _)
-  · exact (totalDegree_monomial_le _ _).trans_eq (by simp)
-  · simp
+  rw [taylor_apply]
+  refine (totalDegree_aeval_le p fun i _ ↦ ?_).trans_eq (mul_one _)
+  exact (totalDegree_add _ _).trans (max_le (TauCeti.totalDegree_X_le i) (by simp))
 
 /-- Partial differentiation commutes with the Taylor shift. -/
 @[simp]
@@ -300,7 +297,8 @@ theorem taylor_eq_zero {a : σ → R} {p : MvPolynomial σ R} : taylor a p = 0 �
       intro q b hq
       apply (finSuccEquiv R n).injective
       rw [map_zero, ← Polynomial.taylor_eq_zero (C (b 0))]
-      apply Polynomial.ext
+      apply AddMonoidAlgebra.ext
+      apply Finsupp.ext
       intro k
       rw [Polynomial.coeff_zero]
       apply ih _ (Fin.tail b)
@@ -325,6 +323,22 @@ variable [CommRing R]
 @[simp]
 theorem taylor_neg_taylor (a : σ → R) (p : MvPolynomial σ R) : taylor (-a) (taylor a p) = p := by
   rw [taylor_taylor, neg_add_cancel, taylor_zero]
+
+/-- The Taylor shift `p ↦ p(X + a)` as an algebra automorphism, with inverse the Taylor shift
+at `-a`. -/
+noncomputable def taylorEquiv (a : σ → R) : MvPolynomial σ R ≃ₐ[R] MvPolynomial σ R :=
+  AlgEquiv.ofAlgHom (taylor a) (taylor (-a))
+    (AlgHom.ext fun _ ↦ by simp [taylor_taylor]) (AlgHom.ext fun _ ↦ taylor_neg_taylor a _)
+
+/-- The automorphism `taylorEquiv a` acts as the Taylor shift `taylor a`. -/
+@[simp]
+theorem coe_taylorEquiv (a : σ → R) : ⇑(taylorEquiv a) = taylor a :=
+  (rfl)
+
+/-- The inverse of `taylorEquiv a` is the Taylor shift at `-a`. -/
+@[simp]
+theorem taylorEquiv_symm (a : σ → R) : (taylorEquiv a).symm = taylorEquiv (-a) :=
+  AlgEquiv.ext fun _ ↦ rfl
 
 /-- The Taylor shift preserves the total degree. -/
 @[simp]
@@ -360,13 +374,6 @@ section Substitution
 
 variable [CommSemiring R]
 
-/-- The constant coefficient of a polynomial viewed as a power series is its constant
-coefficient as a polynomial. -/
-@[simp]
-theorem constantCoeff_coe (p : MvPolynomial σ R) :
-    MvPowerSeries.constantCoeff (p : MvPowerSeries σ R) = constantCoeff p :=
-  (rfl)
-
 /-- Substituting polynomials without constant terms into a polynomial does not decrease its
 order. -/
 theorem order_coe_le_order_coe_aeval {h : σ → MvPolynomial τ R}
@@ -395,6 +402,20 @@ theorem coe_homogeneousComponent (n : ℕ) (q : MvPolynomial σ R) :
   ext d
   simp [MvPowerSeries.coeff_homogeneousComponent, coeff_homogeneousComponent]
 
+/-- Renaming the variables of a polynomial along an injective map does not change its order as a
+power series. -/
+theorem order_coe_rename {f : σ → τ} (hf : Function.Injective f) (p : MvPolynomial σ R) :
+    ((rename f p : MvPolynomial τ R) : MvPowerSeries τ R).order =
+      (p : MvPowerSeries σ R).order := by
+  refine eq_of_forall_le_iff fun n ↦ ?_
+  rw [MvPowerSeries.le_order_iff, MvPowerSeries.le_order_iff]
+  refine ⟨fun h d hd ↦ ?_, fun h d hd ↦ ?_⟩
+  · simpa only [coeff_coe, coeff_rename_mapDomain f hf] using
+      h (d.mapDomain f) (by simpa only [degree_mapDomain] using hd)
+  · simp only [coeff_coe]
+    exact coeff_rename_eq_zero f _ d fun u hu ↦ by
+      simpa only [coeff_coe] using h u (by simpa only [← hu, degree_mapDomain] using hd)
+
 end Substitution
 
 section SubstitutionRing
@@ -409,11 +430,10 @@ theorem coe_aeval_eq_subst (h : σ → MvPolynomial τ R) (q : MvPolynomial σ R
   rw [MvPowerSeries.subst_coe]
   simpa using comp_aeval_apply (coeToMvPowerSeries.algHom R) q (f := h)
 
-/-- **The lowest-degree component of a substitution.** If `q` has order at least `n` and the
-polynomials `h i` have no constant terms, the degree-`n` component of `q(h)` is the degree-`n`
-component of `q` evaluated at the linear parts of the `h i`. -/
-theorem homogeneousComponent_aeval_of_le_order [Finite σ] {q : MvPolynomial σ R} {n : ℕ}
-    (hq : n ≤ (q : MvPowerSeries σ R).order) {h : σ → MvPolynomial τ R}
+/-- The case of finitely many variables of `homogeneousComponent_aeval_of_le_order`, by power-series
+substitution. -/
+private theorem homogeneousComponent_aeval_of_le_order_of_finite [Finite σ] {q : MvPolynomial σ R}
+    {n : ℕ} (hq : n ≤ (q : MvPowerSeries σ R).order) {h : σ → MvPolynomial τ R}
     (hh : ∀ i, constantCoeff (h i) = 0) :
     homogeneousComponent n (aeval h q) =
       aeval (fun i ↦ homogeneousComponent 1 (h i)) (homogeneousComponent n q) := by
@@ -422,6 +442,21 @@ theorem homogeneousComponent_aeval_of_le_order [Finite σ] {q : MvPolynomial σ 
     MvPowerSeries.homogeneousComponent_subst_of_le_order hq
       (MvPowerSeries.hasSubst_of_constantCoeff_zero fun i ↦ by simp [hh i]) fun i ↦ by simp [hh i]]
   simp only [coe_homogeneousComponent]
+
+/-- **The lowest-degree component of a substitution.** If `q` has order at least `n` and the
+polynomials `h i` have no constant terms, the degree-`n` component of `q(h)` is the degree-`n`
+component of `q` evaluated at the linear parts of the `h i`. -/
+theorem homogeneousComponent_aeval_of_le_order {q : MvPolynomial σ R} {n : ℕ}
+    (hq : n ≤ (q : MvPowerSeries σ R).order) {h : σ → MvPolynomial τ R}
+    (hh : ∀ i, constantCoeff (h i) = 0) :
+    homogeneousComponent n (aeval h q) =
+      aeval (fun i ↦ homogeneousComponent 1 (h i)) (homogeneousComponent n q) := by
+  -- `q` involves only finitely many variables: reduce to the finite case by renaming.
+  obtain ⟨s, q, rfl⟩ := exists_finset_rename q
+  have hq' : n ≤ (q : MvPowerSeries s R).order := by
+    rwa [order_coe_rename Subtype.val_injective] at hq
+  rw [aeval_rename, ← rename_homogeneousComponent, aeval_rename]
+  exact homogeneousComponent_aeval_of_le_order_of_finite hq' fun i ↦ hh i
 
 end SubstitutionRing
 
@@ -444,8 +479,7 @@ theorem orderAt_def (p : MvPolynomial σ R) (a : σ → R) :
 total degree less than `n` vanishes. -/
 theorem le_orderAt_iff {n : ℕ∞} :
     n ≤ p.orderAt a ↔ ∀ d : σ →₀ ℕ, (d.degree : ℕ∞) < n → (taylor a p).coeff d = 0 := by
-  refine ⟨fun h d hd ↦ ?_, fun h ↦ MvPowerSeries.le_order fun d hd ↦ by simpa using h d hd⟩
-  simpa using MvPowerSeries.coeff_of_lt_order (lt_of_lt_of_le hd h)
+  simp only [orderAt_def, MvPowerSeries.le_order_iff, coeff_coe]
 
 theorem orderAt_le {d : σ →₀ ℕ} (h : (taylor a p).coeff d ≠ 0) : p.orderAt a ≤ d.degree :=
   MvPowerSeries.order_le (by simpa using h)
@@ -560,13 +594,20 @@ theorem orderAt_prod [NoZeroDivisors R] [Nontrivial R] {ι : Type*}
 /-- Renaming the variables along an injective map does not change the order. -/
 theorem orderAt_rename {f : σ → τ} (hf : Function.Injective f) (p : MvPolynomial σ R)
     (b : τ → R) : (rename f p).orderAt b = p.orderAt (b ∘ f) := by
-  refine eq_of_forall_le_iff fun n ↦ ?_
-  rw [le_orderAt_iff, le_orderAt_iff, taylor_rename]
-  refine ⟨fun h d hd ↦ ?_, fun h d hd ↦ ?_⟩
-  · simpa only [coeff_rename_mapDomain f hf] using
-      h (d.mapDomain f) (by simpa only [degree_mapDomain] using hd)
-  · exact coeff_rename_eq_zero f _ d fun u hu ↦ h u (by
-      simpa only [← hu, degree_mapDomain] using hd)
+  rw [orderAt_def, orderAt_def, taylor_rename]
+  exact order_coe_rename hf _
+
+/-- Substituting `aᵢ + X (f i)` for the variable `Xᵢ`, along an injective map `f`, preserves the
+order: the order of the substituted polynomial at the origin is the order of `p` at `a`. -/
+theorem orderAt_aeval_C_add_X {f : σ → τ} (hf : Function.Injective f) (p : MvPolynomial σ R)
+    (a : σ → R) : (aeval (fun i ↦ C (a i) + X (f i)) p).orderAt (0 : τ → R) = p.orderAt a := by
+  have h : aeval (fun i ↦ C (a i) + X (f i)) p = rename f (taylor a p) := by
+    rw [taylor_apply, ← AlgHom.comp_apply]
+    congr 1
+    ext i
+    simp [add_comm]
+  rw [h, orderAt_rename hf, orderAt_taylor]
+  simp
 
 /-- A zero at which some partial derivative is nonzero has ambient order one. -/
 theorem orderAt_eq_one_of_eval_pderiv_ne_zero (hp : eval a p = 0) {i : σ}

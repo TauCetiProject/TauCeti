@@ -7,21 +7,21 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
-import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 public import Mathlib.Analysis.Normed.Module.Span
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.Analysis.Normed.Operator.LinearIsometry
-public import Mathlib.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Linear isometries, orthogonal complements, and product decompositions
 
-A linear isometry `f : E →ₗᵢ[ℝ] F` into a finite-dimensional inner product space identifies `F`
-with the product of `E` and the orthogonal complement of the range of `f`, by
-`(u, w) ↦ f u + w`. Read through this identification, `f` itself is the inclusion `u ↦ (u, 0)` of
-the first factor. This is the normal form in which Mathlib's `Manifold.IsImmersionAt` asks for a
-map to be written in charts, so this decomposition is what exhibits a linear isometry, and the maps
-of spheres and balls it induces, as immersions.
+A linear isometry `f : E →ₗᵢ[𝕜] F` out of a complete inner product space identifies `F` with the
+product of `E` and the orthogonal complement of the range of `f`, by `(u, w) ↦ f u + w`. Read
+through this identification, `f` itself is the inclusion `u ↦ (u, 0)` of the first factor. This is
+the normal form in which Mathlib's `Manifold.IsImmersionAt` asks for a map to be written in charts,
+so this decomposition is what exhibits a linear isometry, and the maps of spheres and balls it
+induces, as immersions.
 
 A linear isometry also carries the orthogonal complement of a vector into the orthogonal
 complement of its image; this is how it transports the stereographic charts of unit spheres. For
@@ -37,7 +37,7 @@ the product of its orthogonal hyperplane and the scalar line. The `L²` product 
 isometric; the ordinary product version is a continuous linear equivalence used for line
 sections and product integration.
 
-Along a smooth family of linear isometries of a finite-dimensional real inner product space, the
+Along a smooth family of linear isometries of a finite-dimensional inner product space, the
 inverses again depend smoothly on the parameter: expanding in an orthonormal basis `bᵢ`,
 `(R p)⁻¹ x = ∑ i, ⟪R p bᵢ, x⟫ bᵢ`. So a smooth path of linear isometries moves the unit sphere by
 diffeomorphisms.
@@ -45,10 +45,14 @@ diffeomorphisms.
 ## Main definitions
 
 * `TauCeti.orthogonalLineIsometry` and `TauCeti.orthogonalLineEquiv`: orthogonal line coordinates.
+* `TauCeti.lineOrthogonalIsometry`: isometric orthogonal line coordinates with the factors swapped,
+  the scalar line first.
+* `TauCeti.prodEuclideanIsometry`: a linear isometry of the `L²` product `ℝ × E` onto the Euclidean
+  space of dimension `dim E + 1`.
 * `LinearIsometry.prodOrthogonalRangeEquiv`: the continuous linear equivalence
-  `E × (range f)ᗮ ≃L[ℝ] F` given by `(u, w) ↦ f u + w`.
+  `E × (range f)ᗮ ≃L[𝕜] F` given by `(u, w) ↦ f u + w`.
 * `LinearIsometry.orthogonalComplementSingletonMap`: the restriction of a linear isometry to a map
-  `(ℝ ∙ v)ᗮ →ₗᵢ[ℝ] (ℝ ∙ w)ᗮ`, where `w` is the image of `v`.
+  `(𝕜 ∙ v)ᗮ →ₗᵢ[𝕜] (𝕜 ∙ w)ᗮ`, where `w` is the image of `v`.
 
 * `LinearIsometryEquiv.extendOrthogonalComplement`: extend an isometry of orthogonal
   complements by its prescribed action on the radial line.
@@ -58,12 +62,23 @@ diffeomorphisms.
 * `LinearIsometry.apply_eq_of_map_single`: a linear isometry of Euclidean spaces sending the `i`-th
   standard basis vector to the `j`-th one reads the `i`-th coordinate off as the `j`-th coordinate
   of the image.
+* `LinearIsometry.inner_apply_eq_zero_of_anticomm`: a map anticommuting with a linear
+  isometry sends its fixed vectors to vectors orthogonal to them.
 * `LinearMap.eq_of_apply_eq_of_eqOn_orthogonal`: linear maps agreeing on a vector and
   its orthogonal complement are equal, without a unit-norm assumption.
-* `LinearIsometryEquiv.eq_extendOrthogonalComplement`: a linear isometry equals the
-  extension if it agrees on the unit vector and its orthogonal complement.
-* `LinearIsometryEquiv.eq_refl_or_eq_neg`: the only real linear isometry equivalences of `ℝ`
-  are the identity and negation.
+* `LinearIsometryEquiv.eq_extendOrthogonalComplement_iff`: a linear isometry equals the
+  extension if and only if it agrees with it on the unit vector and its orthogonal complement.
+* `LinearIsometryEquiv.inner_toLinearEquiv_conj_apply`: the matrix entries of an operator
+  conjugated by a linear isometry equivalence.
+* `LinearIsometryEquiv.forall_orthonormal_iff`: a condition holds along all orthonormal families
+  in the target of a linear isometry equivalence exactly when it holds for the images of all
+  orthonormal families in its source.
+* `LinearIsometryEquiv.forall_orthonormal_sum_inner_conj_iff`,
+  `LinearIsometryEquiv.forall_orthonormal_sum_re_inner_conj_iff`: a condition on the diagonal sums
+  `∑ᵢ ⟪T wᵢ, wᵢ⟫` (resp. on their real parts `∑ᵢ re ⟪T wᵢ, wᵢ⟫`) of an operator along all
+  orthonormal families is invariant under conjugation by a linear isometry equivalence.
+* `LinearIsometryEquiv.inner_map_left_eq_of_involutive`: an involutive linear isometry equivalence
+  is self-adjoint.
 * `ContDiff.linearIsometryEquiv_symm_apply`: the inverses along a smooth family of linear
   isometries of a finite-dimensional space form a smooth family.
 -/
@@ -74,59 +89,73 @@ noncomputable section
 
 namespace LinearIsometry
 
-open Module
-
 open scoped InnerProductSpace
 
-variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [NormedAddCommGroup F]
-  [InnerProductSpace ℝ F]
+variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
+
+/-- A map anticommuting with a linear isometry `R` of `E` sends the fixed vectors of `R` to vectors
+orthogonal to them: `⟪v, T w⟫ = ⟪R v, R (T w)⟫ = -⟪v, T w⟫` for `v, w` fixed by `R`. For `R` the
+conjugation of `ℂⁿ` and `T = i`, this is the orthogonality of `ℝⁿ` and `iℝⁿ`. -/
+theorem inner_apply_eq_zero_of_anticomm (R : E →ₗᵢ[𝕜] E) {T : E → E}
+    (hT : ∀ v, R (T v) = -T (R v)) {v w : E} (hv : R v = v) (hw : R w = w) :
+    ⟪v, T w⟫_𝕜 = 0 := by
+  have h := R.inner_map_map v (T w)
+  rw [hv, hT, hw, inner_neg_right] at h
+  exact self_eq_neg.1 h.symm
 
 /-- A linear isometry `f` maps the orthogonal complement of `v` into the orthogonal complement of
 `f v`. -/
-theorem map_mem_orthogonal_singleton (f : E →ₗᵢ[ℝ] F) {v : E} {w : F} (hw : f v = w) {y : E}
-    (hy : y ∈ (ℝ ∙ v)ᗮ) : f y ∈ (ℝ ∙ w)ᗮ := by
+theorem map_mem_orthogonal_singleton (f : E →ₗᵢ[𝕜] F) {v : E} {w : F} (hw : f v = w) {y : E}
+    (hy : y ∈ (𝕜 ∙ v)ᗮ) : f y ∈ (𝕜 ∙ w)ᗮ := by
   subst hw
   rw [Submodule.mem_orthogonal_singleton_iff_inner_right] at hy ⊢
   rwa [f.inner_map_map]
 
 /-- The restriction of a linear isometry `f` to a linear isometry from the orthogonal complement
 of `v` to the orthogonal complement of its image `w`. -/
-def orthogonalComplementSingletonMap (f : E →ₗᵢ[ℝ] F) {v : E} {w : F} (hw : f v = w) :
-    (ℝ ∙ v)ᗮ →ₗᵢ[ℝ] (ℝ ∙ w)ᗮ where
-  toLinearMap := (f.toLinearMap.domRestrict (ℝ ∙ v)ᗮ).codRestrict (ℝ ∙ w)ᗮ fun y ↦
-    f.map_mem_orthogonal_singleton hw y.2
+def orthogonalComplementSingletonMap (f : E →ₗᵢ[𝕜] F) {v : E} {w : F} (hw : f v = w) :
+    (𝕜 ∙ v)ᗮ →ₗᵢ[𝕜] (𝕜 ∙ w)ᗮ where
+  toLinearMap := (f.toLinearMap.domRestrict (𝕜 ∙ v)ᗮ).codRestrict (𝕜 ∙ w)ᗮ fun y ↦
+    f.map_mem_orthogonal_singleton hw y.property
   norm_map' y := f.norm_map y
 
 @[simp]
-theorem coe_orthogonalComplementSingletonMap_apply (f : E →ₗᵢ[ℝ] F) {v : E} {w : F} (hw : f v = w)
-    (y : (ℝ ∙ v)ᗮ) : (f.orthogonalComplementSingletonMap hw y : F) = f y :=
+theorem coe_orthogonalComplementSingletonMap_apply (f : E →ₗᵢ[𝕜] F) {v : E} {w : F} (hw : f v = w)
+    (y : (𝕜 ∙ v)ᗮ) : (f.orthogonalComplementSingletonMap hw y : F) = f y :=
   (rfl)
 
-variable [FiniteDimensional ℝ F]
+section ProdOrthogonalRange
 
-/-- A linear isometry `f : E →ₗᵢ[ℝ] F` into a finite-dimensional space identifies the product of
-`E` with the orthogonal complement of the range of `f` with `F`, by `(u, w) ↦ f u + w`. -/
-def prodOrthogonalRangeEquiv (f : E →ₗᵢ[ℝ] F) :
-    (E × (LinearMap.range f.toLinearMap)ᗮ) ≃L[ℝ] F :=
-  haveI : FiniteDimensional ℝ E := FiniteDimensional.of_injective f.toLinearMap f.injective
-  ((f.equivRange.toLinearEquiv.prodCongr (LinearEquiv.refl ℝ _)).trans
-    (Submodule.prodEquivOfIsCompl _ _
-      (Submodule.isCompl_orthogonal _))).toContinuousLinearEquiv
+variable [CompleteSpace E]
+
+/-- A linear isometry `f : E →ₗᵢ[𝕜] F` out of a complete space identifies the product of `E` with
+the orthogonal complement of the range of `f` with `F`, by `(u, w) ↦ f u + w`. -/
+def prodOrthogonalRangeEquiv (f : E →ₗᵢ[𝕜] F) :
+    (E × (LinearMap.range f.toLinearMap)ᗮ) ≃L[𝕜] F :=
+  -- The range is complete, being isometric to `E`, so it has an orthogonal projection.
+  haveI : CompleteSpace (LinearMap.range f.toLinearMap) :=
+    f.equivRange.symm.toIsometryEquiv.completeSpace
+  ((f.equivRange.toContinuousLinearEquiv.prodCongr (.refl 𝕜 _)).trans
+    (WithLp.prodContinuousLinearEquiv 2 𝕜 _ _).symm).trans
+    (LinearMap.range f.toLinearMap).orthogonalDecomposition.symm.toContinuousLinearEquiv
 
 @[simp]
-theorem prodOrthogonalRangeEquiv_apply (f : E →ₗᵢ[ℝ] F) (u : E)
+theorem prodOrthogonalRangeEquiv_apply (f : E →ₗᵢ[𝕜] F) (u : E)
     (w : (LinearMap.range f.toLinearMap)ᗮ) : f.prodOrthogonalRangeEquiv (u, w) = f u + w := by
-  rfl
+  simp [prodOrthogonalRangeEquiv]
 
 /-- Through `LinearIsometry.prodOrthogonalRangeEquiv`, the linear isometry `f` is the inclusion of
 the first factor. -/
-theorem prodOrthogonalRangeEquiv_apply_zero (f : E →ₗᵢ[ℝ] F) (u : E) :
+theorem prodOrthogonalRangeEquiv_apply_zero (f : E →ₗᵢ[𝕜] F) (u : E) :
     f.prodOrthogonalRangeEquiv (u, 0) = f u := by
   simp
 
+end ProdOrthogonalRange
+
 section EuclideanSpace
 
-variable {𝕜 ι κ : Type*} [RCLike 𝕜] [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ]
+variable {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ]
 
 /-- A linear isometry of Euclidean spaces sending the `i`-th standard basis vector to the `j`-th
 one reads the `i`-th coordinate of its argument off as the `j`-th coordinate of the image. -/
@@ -183,15 +212,13 @@ theorem extendOrthogonalComplement_apply_smul_add
     (e : (𝕜 ∙ x)ᗮ ≃ₗᵢ[𝕜] (𝕜 ∙ y)ᗮ) (hx : ‖x‖ = 1) (hy : ‖y‖ = 1)
     (r : 𝕜) (v : (𝕜 ∙ x)ᗮ) :
     e.extendOrthogonalComplement hx hy (r • x + v) = r • y + e v := by
-  have h := (𝕜 ∙ x).orthogonalDecomposition.apply_symm_apply
-    (WithLp.toLp 2 (toSpanUnitSingleton x hx r, v))
-  conv_lhs at h =>
-    simp only [Submodule.orthogonalDecomposition_symm_apply, WithLp.toLp_fst,
-      WithLp.toLp_snd, toSpanUnitSingleton_apply]
-  simp only [extendOrthogonalComplement, trans_apply, h, withLpProdCongr_apply,
+  -- Write `r • x + v` as the image of its components under the orthogonal decomposition.
+  have h : r • x + (v : E) =
+      (𝕜 ∙ x).orthogonalDecomposition.symm (WithLp.toLp 2 (toSpanUnitSingleton x hx r, v)) := by
+    simp
+  simp only [h, extendOrthogonalComplement, trans_apply, apply_symm_apply, withLpProdCongr_apply,
     WithLp.toLp_fst, WithLp.toLp_snd, symm_apply_apply]
-  simp only [Submodule.orthogonalDecomposition_symm_apply, WithLp.toLp_fst,
-    WithLp.toLp_snd, toSpanUnitSingleton_apply]
+  simp
 
 /-- The extension sends the distinguished unit vector to the distinguished target vector. -/
 @[simp]
@@ -207,33 +234,114 @@ theorem extendOrthogonalComplement_apply_coe
     (v : (𝕜 ∙ x)ᗮ) : e.extendOrthogonalComplement hx hy v = e v := by
   simpa using e.extendOrthogonalComplement_apply_smul_add hx hy 0 v
 
-/-- An ambient linear isometry is uniquely determined by its value on a unit vector and
-its restriction to the orthogonal complement. -/
-theorem eq_extendOrthogonalComplement
-    (e : (𝕜 ∙ x)ᗮ ≃ₗᵢ[𝕜] (𝕜 ∙ y)ᗮ) (hx : ‖x‖ = 1) (hy : ‖y‖ = 1)
-    (f : E →ₗᵢ[𝕜] F) (hfx : f x = y)
-    (hf : ∀ v : (𝕜 ∙ x)ᗮ, f v = e v) :
-    f = (e.extendOrthogonalComplement hx hy).toLinearIsometry := by
-  apply LinearIsometry.toLinearMap_injective
+/-- An ambient linear isometry is the extension if and only if it agrees with it on the unit
+vector and on its orthogonal complement. -/
+theorem eq_extendOrthogonalComplement_iff
+    (e : (𝕜 ∙ x)ᗮ ≃ₗᵢ[𝕜] (𝕜 ∙ y)ᗮ) (hx : ‖x‖ = 1) (hy : ‖y‖ = 1) (f : E →ₗᵢ[𝕜] F) :
+    f = (e.extendOrthogonalComplement hx hy).toLinearIsometry ↔
+      f x = y ∧ ∀ v : (𝕜 ∙ x)ᗮ, f v = e v := by
+  refine ⟨?_, fun ⟨hfx, hf⟩ ↦ LinearIsometry.toLinearMap_injective ?_⟩
+  · rintro rfl
+    simp
   apply LinearMap.eq_of_apply_eq_of_eqOn_orthogonal (x := x)
-  · simpa only [LinearIsometry.coe_toLinearMap, coe_toLinearIsometry,
-      extendOrthogonalComplement_apply_self] using hfx
-  · intro v
-    simpa only [LinearIsometry.coe_toLinearMap, coe_toLinearIsometry,
-      extendOrthogonalComplement_apply_coe] using hf v
+  · simpa using hfx
+  · simpa using hf
 
-/-- The only real linear isometry equivalences of the real line are the identity and negation. -/
-theorem eq_refl_or_eq_neg (A : ℝ ≃ₗᵢ[ℝ] ℝ) : A = .refl ℝ ℝ ∨ A = .neg ℝ := by
-  have hsq : (A 1) ^ 2 = 1 := by
-    simpa only [RCLike.inner_apply, conj_trivial, mul_one, one_mul, pow_two]
-      using A.inner_map_map (1 : ℝ) 1
-  -- By linearity, `A` is multiplication by `A 1`.
-  have hA (x : ℝ) : A x = x * A 1 := by simpa using _root_.map_smul A x (1 : ℝ)
-  rcases sq_eq_one_iff.mp hsq with h | h
-  · exact .inl (ext fun x ↦ by simp [hA x, h])
-  · exact .inr (ext fun x ↦ by simp [hA x, h])
+/-- If `T` is injective and anticommutes with an involutive linear isometry equivalence `R`,
+then a vector `v` is fixed by `R` whenever `T v` is orthogonal to every fixed vector of `R`. -/
+theorem apply_eq_self_of_forall_inner_eq_zero_of_anticomm {R : E ≃ₗᵢ[𝕜] E}
+    (hR : Function.Involutive R) {T : E → E} (hT : Function.Injective T)
+    (hRT : ∀ w, R (T w) = -T (R w)) {v : E}
+    (horth : ∀ w, R w = w → ⟪w, T v⟫_𝕜 = 0) : R v = v := by
+  let w := T v + R (T v)
+  have hw : R w = w := by simp [w, hR (T v), add_comm]
+  have hleft : ⟪w, T v⟫_𝕜 = 0 := horth w hw
+  have hright : ⟪w, R (T v)⟫_𝕜 = 0 := by
+    simpa only [hw] using (R.inner_map_map w (T v)).trans hleft
+  have hww : ⟪w, w⟫_𝕜 = 0 := by
+    calc
+      _ = ⟪w, T v⟫_𝕜 + ⟪w, R (T v)⟫_𝕜 := inner_add_right _ _ _
+      _ = _ := by rw [hleft, hright, add_zero]
+  have hw0 : T v + R (T v) = 0 := inner_self_eq_zero.mp hww
+  rw [hRT, ← sub_eq_add_neg] at hw0
+  exact hT (sub_eq_zero.mp hw0).symm
 
 end LinearIsometryEquiv
+
+namespace LinearIsometryEquiv
+
+open scoped InnerProductSpace
+
+variable {𝕜 E F : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  [SeminormedAddCommGroup F] [InnerProductSpace 𝕜 F]
+
+/-- The matrix entries of an operator conjugated by a linear isometry equivalence `U` are the
+matrix entries of the operator at the pulled-back vectors. -/
+theorem inner_toLinearEquiv_conj_apply (U : E ≃ₗᵢ[𝕜] F) (T : E →ₗ[𝕜] E) (a b : F) :
+    ⟪U.toLinearEquiv.conj T a, b⟫_𝕜 = ⟪T (U.symm a), U.symm b⟫_𝕜 := by
+  simp [LinearEquiv.conj_apply_apply, U.inner_map_eq_flip]
+
+/-- A condition `P` holds along all orthonormal families in `F` exactly when it holds for the
+images under a linear isometry equivalence `U : E ≃ₗᵢ[𝕜] F` of all orthonormal families in `E`. -/
+theorem forall_orthonormal_iff (U : E ≃ₗᵢ[𝕜] F) {ι : Type*} (P : (ι → F) → Prop) :
+    (∀ w : ι → F, Orthonormal 𝕜 w → P w) ↔ ∀ w : ι → E, Orthonormal 𝕜 w → P (U ∘ w) := by
+  refine ⟨fun h w hw ↦ h _ (hw.comp_linearIsometryEquiv U), fun h w hw ↦ ?_⟩
+  simpa [Function.comp_def] using h _ (hw.comp_linearIsometryEquiv U.symm)
+
+/-- A condition on the diagonal sums `∑ᵢ ⟪T wᵢ, wᵢ⟫` along all orthonormal families indexed by `ι`
+holds for the conjugate of `T` by a linear isometry equivalence `U` exactly when it holds for
+`T`. -/
+theorem forall_orthonormal_sum_inner_conj_iff (U : E ≃ₗᵢ[𝕜] F) {T : E →ₗ[𝕜] E} {ι : Type*}
+    [Fintype ι] (P : 𝕜 → Prop) :
+    (∀ w : ι → F, Orthonormal 𝕜 w → P (∑ i, ⟪U.toLinearEquiv.conj T (w i), w i⟫_𝕜)) ↔
+      ∀ w : ι → E, Orthonormal 𝕜 w → P (∑ i, ⟪T (w i), w i⟫_𝕜) := by
+  refine (U.forall_orthonormal_iff fun w ↦ P (∑ i, ⟪U.toLinearEquiv.conj T (w i), w i⟫_𝕜)).trans ?_
+  simp
+
+/-- A condition on the real parts `∑ᵢ re ⟪T wᵢ, wᵢ⟫` of the diagonal sums along all orthonormal
+families indexed by `ι` holds for the conjugate of `T` by a linear isometry equivalence `U`
+exactly when it holds for `T`. -/
+theorem forall_orthonormal_sum_re_inner_conj_iff (U : E ≃ₗᵢ[𝕜] F) {T : E →ₗ[𝕜] E} {ι : Type*}
+    [Fintype ι] (P : ℝ → Prop) :
+    (∀ w : ι → F, Orthonormal 𝕜 w →
+        P (∑ i, RCLike.re ⟪U.toLinearEquiv.conj T (w i), w i⟫_𝕜)) ↔
+      ∀ w : ι → E, Orthonormal 𝕜 w → P (∑ i, RCLike.re ⟪T (w i), w i⟫_𝕜) := by
+  simpa only [map_sum] using U.forall_orthonormal_sum_inner_conj_iff fun z ↦ P (RCLike.re z)
+
+section Involutive
+
+variable {R : E ≃ₗᵢ[𝕜] E}
+
+/-- An involutive linear isometry equivalence is self-adjoint. -/
+theorem inner_map_left_eq_of_involutive (hR : Function.Involutive R) (v w : E) :
+    ⟪R v, w⟫_𝕜 = ⟪v, R w⟫_𝕜 := by
+  rw [R.inner_map_eq_flip, R.symm_apply_eq.2 (hR w).symm]
+
+end Involutive
+
+end LinearIsometryEquiv
+
+namespace Submodule
+
+open Module
+open scoped InnerProductSpace
+
+variable {𝕜 F : Type*} [RCLike 𝕜] [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] {e : F}
+
+/-- The orthogonal projection onto `e^⊥` removes the `e` component. -/
+theorem coe_orthogonalProjectionOnto_orthogonal_singleton (he : ‖e‖ = 1) (y : F) :
+    ((𝕜 ∙ e)ᗮ.orthogonalProjectionOnto y : F) = y - ⟪e, y⟫_𝕜 • e := by
+  rw [Submodule.coe_orthogonalProjectionOnto_apply, Submodule.starProjection_orthogonal_val,
+    Submodule.starProjection_unit_singleton 𝕜 he]
+
+/-- The projection of `k + c e` onto `e^⊥` is `k`, without a unit-norm assumption. -/
+@[simp]
+theorem orthogonalProjectionOnto_add_smul (k : (𝕜 ∙ e)ᗮ) (c : 𝕜) :
+    (𝕜 ∙ e)ᗮ.orthogonalProjectionOnto ((k : F) + c • e) = k := by
+  simp [map_add, map_smul, orthogonalProjectionOnto_mem_subspace_eq_self,
+    orthogonalProjectionOnto_orthogonalComplement_singleton_eq_zero]
+
+end Submodule
 
 namespace TauCeti
 
@@ -308,24 +416,74 @@ theorem inner_add_smul (e : E) (he : ‖e‖ = 1) (y : (ℝ ∙ e)ᗮ) (t : ℝ)
   rw [← orthogonalLineEquiv_apply e he, ← orthogonalLineEquiv_symm_snd e he,
     ContinuousLinearEquiv.symm_apply_apply]
 
+/-- Isometric orthogonal line coordinates with the factors swapped, the scalar line first:
+`(t, y) ↦ t • e + y`. This is `TauCeti.orthogonalLineIsometry` precomposed with the swap of the
+factors. -/
+def lineOrthogonalIsometry (e : E) (he : ‖e‖ = 1) :
+    WithLp 2 (ℝ × (ℝ ∙ e)ᗮ) ≃ₗᵢ[ℝ] E :=
+  (LinearIsometryEquiv.withLpProdComm 2 ℝ _ _).trans (orthogonalLineIsometry e he)
+
+@[simp]
+theorem lineOrthogonalIsometry_apply (e : E) (he : ‖e‖ = 1) (t : ℝ) (y : (ℝ ∙ e)ᗮ) :
+    lineOrthogonalIsometry e he (WithLp.toLp 2 (t, y)) = t • e + (y : E) := by
+  simp [lineOrthogonalIsometry, add_comm]
+
+/-- The first inverse coordinate of the swapped orthogonal line coordinates is the inner product
+with the unit direction. -/
+@[simp]
+theorem lineOrthogonalIsometry_symm_fst (e : E) (he : ‖e‖ = 1) (x : E) :
+    ((lineOrthogonalIsometry e he).symm x).fst = ⟪e, x⟫ := by
+  conv_rhs => rw [← (lineOrthogonalIsometry e he).apply_symm_apply x]
+  generalize (lineOrthogonalIsometry e he).symm x = z
+  obtain ⟨⟨t, y⟩⟩ := z
+  rw [lineOrthogonalIsometry_apply, add_comm, inner_add_smul e he, WithLp.toLp_fst]
+
+/-- A unit vector in dimension `n + 1` admits orthogonal coordinates with Euclidean
+transverse factor and with height along the given vector as the last coordinate. -/
+theorem exists_orthogonalLineEuclideanIsometry {n : ℕ}
+    (hE : Module.finrank ℝ E = n + 1) (e : E) (he : ‖e‖ = 1) :
+    ∃ f : WithLp 2 (EuclideanSpace ℝ (Fin n) × ℝ) ≃ₗᵢ[ℝ] E,
+      ∀ p : EuclideanSpace ℝ (Fin n) × ℝ, ⟪e, f (WithLp.toLp 2 p)⟫ = p.2 := by
+  have hne : e ≠ 0 := by
+    intro h
+    simp [h] at he
+  let : Fact (Module.finrank ℝ E = n + 1) := ⟨hE⟩
+  let b : OrthonormalBasis (Fin n) ℝ (ℝ ∙ e)ᗮ := .fromOrthogonalSpanSingleton n hne
+  let f := (LinearIsometryEquiv.withLpProdCongr 2 b.repr.symm (.refl ℝ ℝ)).trans
+    (orthogonalLineIsometry e he)
+  refine ⟨f, fun ⟨y, t⟩ ↦ ?_⟩
+  simp only [f, LinearIsometryEquiv.trans_apply, LinearIsometryEquiv.withLpProdCongr_apply,
+    WithLp.toLp_fst, WithLp.toLp_snd, LinearIsometryEquiv.coe_refl, id_eq]
+  rw [orthogonalLineIsometry_apply e he, inner_add_smul e he]
+
+/-- A linear isometry of the `L²` product `ℝ × E` onto the Euclidean space `ℝᵐ`, for
+`m = dim E + 1`: the coordinates in an orthonormal basis of the product. This identifies the model
+space `ℝ × E` of Lipschitz domains with a Euclidean space. -/
+def prodEuclideanIsometry [FiniteDimensional ℝ E] {m : ℕ} (hm : Module.finrank ℝ E + 1 = m) :
+    WithLp 2 (ℝ × E) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin m) :=
+  ((stdOrthonormalBasis ℝ (WithLp 2 (ℝ × E))).reindex (finCongr (by
+    rw [(WithLp.linearEquiv 2 ℝ (ℝ × E)).finrank_eq, Module.finrank_prod, Module.finrank_self,
+      add_comm, hm]))).repr
+
 end TauCeti
 
 /-! ### Smooth paths of linear isometries -/
 
 open scoped InnerProductSpace in
-/-- Along a smooth family of linear isometries of a finite-dimensional real inner product space,
-the inverses also depend smoothly on the parameter: expanding in an orthonormal basis `bᵢ`,
+/-- Along a smooth family of linear isometries of a finite-dimensional inner product space, the
+inverses also depend smoothly on the parameter: expanding in an orthonormal basis `bᵢ`,
 `(R p)⁻¹ x = ∑ i, ⟪R p bᵢ, x⟫ bᵢ`. -/
-theorem ContDiff.linearIsometryEquiv_symm_apply {F G : Type*} [NormedAddCommGroup F]
-    [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
-    {m : WithTop ℕ∞} {R : G → F ≃ₗᵢ[ℝ] F} (hR : ContDiff ℝ m fun p : G × F => R p.1 p.2) :
+theorem ContDiff.linearIsometryEquiv_symm_apply {𝕜 F G : Type*} [RCLike 𝕜] [NormedAddCommGroup F]
+    [InnerProductSpace 𝕜 F] [FiniteDimensional 𝕜 F] [NormedSpace ℝ F] [IsScalarTower ℝ 𝕜 F]
+    [NormedAddCommGroup G] [NormedSpace ℝ G] {m : WithTop ℕ∞} {R : G → F ≃ₗᵢ[𝕜] F}
+    (hR : ContDiff ℝ m fun p : G × F => R p.1 p.2) :
     ContDiff ℝ m fun p : G × F => (R p.1).symm p.2 := by
-  let b := stdOrthonormalBasis ℝ F
+  let b := stdOrthonormalBasis 𝕜 F
   have hexp : (fun p : G × F => (R p.1).symm p.2) =
-      fun p => ∑ i, ⟪R p.1 (b i), p.2⟫_ℝ • b i := by
+      fun p => ∑ i, ⟪R p.1 (b i), p.2⟫_𝕜 • b i := by
     funext p
     conv_lhs => rw [← b.sum_repr' ((R p.1).symm p.2)]
     simp only [LinearIsometryEquiv.inner_map_eq_flip]
   rw [hexp]
   exact ContDiff.sum fun i _ =>
-    ((hR.comp (contDiff_fst.prodMk contDiff_const)).inner ℝ contDiff_snd).smul contDiff_const
+    ((hR.comp (contDiff_fst.prodMk contDiff_const)).inner 𝕜 contDiff_snd).smul contDiff_const

@@ -13,8 +13,11 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular
 /-!
 # Upper-triangular general linear groups
 
-For a commutative ring `R`, the upper-triangular general linear group consists of the invertible
-upper-triangular matrices over `R`. Reading off the diagonal defines a group homomorphism
+For a commutative ring `R` and a ranking `b : m → α` of the indices by a linear order, the
+invertible matrices that are block upper triangular for `b` (`Matrix.BlockTriangular`) form a
+subgroup of `GL m R`. The upper-triangular general linear group is the case `b = id`: it consists
+of the invertible upper-triangular matrices over `R`. Reading off the diagonal defines a group
+homomorphism
 
 ```text
 B_m(R) → (m → Rˣ).
@@ -26,7 +29,10 @@ defined in `TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel`.
 
 ## Main declarations
 
-* `TauCeti.upperTriangularGroup`: the subgroup of upper-triangular elements of `GL m R`.
+* `TauCeti.blockTriangularGroup`: the subgroup of block upper triangular elements of `GL m R`
+  for a ranking `b : m → α`.
+* `TauCeti.upperTriangularGroup`: the subgroup of upper-triangular elements of `GL m R`, the
+  block triangular group of the identity ranking.
 * `TauCeti.UpperTriangularGroup.mem_comap_toGL_iff`: its preimage in `SL m R` consists of the
   upper-triangular determinant-one matrices.
 * `TauCeti.UpperTriangularGroup.diag`: the diagonal homomorphism to `m → Rˣ`.
@@ -34,6 +40,9 @@ defined in `TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel`.
 * `TauCeti.UpperTriangularGroup.exists_det_eq_one_map_inv_mul_mul_map_mem`:
   a triangularizing basis can be rescaled to have determinant one.
 * `TauCeti.UpperTriangularGroup.ker_diag`: identification of the diagonal kernel.
+* `Module.Basis.eq_one_of_toMatrix_mem_upperUnitriangularGroup_of_reindex_toDual`:
+  an automorphism that is upper unitriangular in an ordered basis and upper triangular in the
+  reversed order is the identity.
 
 ## References
 
@@ -49,19 +58,35 @@ open Matrix
 
 universe u v
 
-variable (m : Type*) [Fintype m] [LinearOrder m] (R : Type u) [CommRing R]
+section BlockTriangular
 
-/-- The upper-triangular subgroup of `GL_m(R)` for a finite linearly ordered index type `m`. -/
-def upperTriangularGroup : Subgroup (GL m R) where
-  carrier := {g | (g : Matrix m m R).IsUpperTriangular}
+variable {m α : Type*} [Fintype m] [DecidableEq m] [LinearOrder α] (R : Type*) [CommRing R]
+
+/-- The subgroup of `GL m R` of matrices that are block upper triangular for the ranking
+`b : m → α`: the `(i, j)` entry vanishes whenever `b j < b i`. -/
+def blockTriangularGroup (b : m → α) : Subgroup (GL m R) where
+  carrier := {g | (g : Matrix m m R).BlockTriangular b}
   one_mem' := Matrix.blockTriangular_one
-  mul_mem' := by
-    intro g h hg hh
-    simpa only [Set.mem_ofPred_eq, Units.val_mul] using hg.mul hh
-  inv_mem' := by
-    intro g hg
+  mul_mem' hg hh := hg.mul hh
+  inv_mem' {g} hg := by
     simpa only [Set.mem_ofPred_eq, Matrix.coe_units_inv] using
       Matrix.blockTriangular_inv_of_blockTriangular hg
+
+variable {R} in
+/-- Membership in the block triangular group: the matrix is block upper triangular. -/
+@[simp]
+theorem mem_blockTriangularGroup_iff {b : m → α} {g : GL m R} :
+    g ∈ blockTriangularGroup R b ↔ (g : Matrix m m R).BlockTriangular b :=
+  Iff.rfl
+
+end BlockTriangular
+
+variable (m : Type*) [Fintype m] [LinearOrder m] (R : Type u) [CommRing R]
+
+/-- The upper-triangular subgroup of `GL_m(R)` for a finite linearly ordered index type `m`: the
+block triangular group of the identity ranking. -/
+def upperTriangularGroup : Subgroup (GL m R) :=
+  blockTriangularGroup R (id : m → m)
 
 namespace UpperTriangularGroup
 
@@ -77,7 +102,7 @@ theorem mem_iff {g : GL m R} :
 /-- The matrix underlying an element of the upper-triangular group is upper triangular. -/
 theorem isUpperTriangular (g : upperTriangularGroup m R) :
     ((g : GL m R) : Matrix m m R).IsUpperTriangular :=
-  g.2
+  g.property
 
 /-- A determinant-one matrix lies in the preimage of the upper-triangular group exactly when it
 is upper triangular. -/
@@ -229,3 +254,36 @@ theorem mul_inv_diagGL_mem_upperUnitriangularGroup_iff (g : upperTriangularGroup
 end UpperTriangularGroup
 
 end TauCeti
+
+namespace Module.Basis
+
+open TauCeti
+
+variable {m : Type*} [Fintype m] [LinearOrder m] {R : Type*} [CommRing R]
+  {N : Type*} [AddCommGroup N] [Module R N]
+
+/-- A linear automorphism whose matrix is upper unitriangular in an ordered basis and upper
+triangular in the reversed order is the identity. -/
+theorem eq_one_of_toMatrix_mem_upperUnitriangularGroup_of_reindex_toDual
+    (b : Module.Basis m R N) {g : LinearMap.GeneralLinearGroup R N}
+    (hU : Units.map (LinearMap.toMatrixAlgEquiv b).toMulEquiv g ∈ upperUnitriangularGroup m R)
+    (hT : Units.map (LinearMap.toMatrixAlgEquiv (b.reindex OrderDual.toDual)).toMulEquiv g ∈
+      upperTriangularGroup mᵒᵈ R) :
+    g = 1 := by
+  rw [UpperUnitriangularGroup.mem_iff, Matrix.isUpperUnitriangular_def] at hU
+  rw [UpperTriangularGroup.mem_iff] at hT
+  simp only [Units.coe_map, MonoidHom.coe_ofClass, MulEquiv.coe_mk, AlgEquiv.toEquiv_eq_coe,
+    EquivLike.coe_coe] at hU hT
+  have hmat : LinearMap.toMatrixAlgEquiv b (g : LinearMap.GeneralLinearGroup R N) = 1 := by
+    ext r s
+    rcases lt_trichotomy r s with hrs | rfl | hrs
+    · have := @hT (OrderDual.toDual r) (OrderDual.toDual s) (OrderDual.toDual_lt_toDual.2 hrs)
+      rw [LinearMap.toMatrixAlgEquiv_apply, reindex_apply, repr_reindex_apply] at this
+      rw [LinearMap.toMatrixAlgEquiv_apply, Matrix.one_apply_ne hrs.ne]
+      simpa using this
+    · rw [hU.2 r, Matrix.one_apply_eq]
+    · rw [hU.1 hrs, Matrix.one_apply_ne hrs.ne']
+  refine Units.ext ?_
+  rw [Units.val_one, ← (LinearMap.toMatrixAlgEquiv b).injective.eq_iff, hmat, map_one]
+
+end Module.Basis

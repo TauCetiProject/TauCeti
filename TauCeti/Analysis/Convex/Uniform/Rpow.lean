@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Convex.Uniform
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.MeanInequalitiesPow
-import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import TauCeti.Analysis.MeanInequalities.Pow
 
 /-!
 # Uniform convexity of powers of the norm
@@ -65,11 +65,11 @@ theorem exists_forall_norm_add_rpow_le (hq : 1 < q) (hη : 0 < η) :
   obtain ⟨δ₁, hδ₁, hUC⟩ :=
     exists_forall_closed_ball_dist_add_le_two_sub E (Real.rpow_pos_of_pos hη q⁻¹)
   obtain ⟨κ, hκ, hreal⟩ :=
-    Real.exists_rpow_le_of_le_add_of_le_two_sub_mul hq (lt_min hδ₁ one_pos) (min_le_right δ₁ 1)
+    Real.exists_rpow_le_of_le_add_of_le_two_sub_mul hq hδ₁
   -- The case `‖b‖ ≤ ‖a‖`: rescale `a` to the unit sphere and apply uniform convexity.
   have key (a b : E) (hba : ‖b‖ ≤ ‖a‖) (hab : η * (‖a‖ ^ q + ‖b‖ ^ q) ≤ ‖a - b‖ ^ q) :
       ‖a + b‖ ^ q ≤ (1 - κ) * 2 ^ (q - 1) * (‖a‖ ^ q + ‖b‖ ^ q) := by
-    refine hreal _ _ _ (norm_nonneg b) hba (norm_nonneg _) (norm_add_le a b) ?_
+    refine hreal _ _ _ (norm_nonneg a) (norm_nonneg b) (norm_nonneg _) (norm_add_le a b) ?_
     rcases (norm_nonneg a).eq_or_lt with ha | ha
     · have hb : ‖b‖ = 0 := le_antisymm (ha ▸ hba) (norm_nonneg b)
       have := norm_add_le a b
@@ -95,7 +95,7 @@ theorem exists_forall_norm_add_rpow_le (hq : 1 < q) (hη : 0 < η) :
         _ = ‖a - b‖ := Real.rpow_rpow_inv (norm_nonneg _) hq0.ne'
     have h := hUC hx hy hsep
     rw [← smul_add, hnorm _ _ hinv, inv_mul_le_iff₀ ha] at h
-    nlinarith [min_le_left δ₁ 1]
+    nlinarith
   refine ⟨κ, hκ, fun a b hab ↦ ?_⟩
   rcases le_total ‖b‖ ‖a‖ with h | h
   · exact key a b h hab

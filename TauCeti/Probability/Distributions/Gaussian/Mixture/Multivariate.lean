@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Distributions.Categorical
+public import TauCeti.Probability.Distributions.Categorical.Basic
 public import TauCeti.Probability.Distributions.Gaussian.Density
 public import TauCeti.Probability.Moments.Covariance
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Probability.Distributions.Gaussian.Transforms
-import TauCeti.Probability.Distributions.Mixture
+import TauCeti.Probability.Distributions.Mixture.Basic
 import TauCeti.Probability.Moments.Mixture
 
 /-!
@@ -67,7 +67,7 @@ theorem multivariateGaussianMixtureMeasure_def (p : StdSimplex ℝ≥0 κ)
 instance isProbabilityMeasure_multivariateGaussianMixtureMeasure (p : StdSimplex ℝ≥0 κ)
     (m : κ → EuclideanSpace ℝ ι) (S : κ → Matrix ι ι ℝ) :
     IsProbabilityMeasure (multivariateGaussianMixtureMeasure p m S) := by
-  exact isProbabilityMeasure_finiteMixtureMeasure fun _ ↦ inferInstance
+  exact isProbabilityMeasure_finiteMixtureMeasure
 
 /-- The multivariate Gaussian mixture is the categorical mixture of its Gaussian components. -/
 theorem multivariateGaussianMixtureMeasure_eq_bind [MeasurableSpace κ]
@@ -431,8 +431,8 @@ theorem covMatrix_multivariateGaussianMixtureMeasure
     simpa only [id_eq, multivariateGaussianMixtureMeasure_eq_bind] using hmem.eval_piLp i
   ext i j
   rw [covMatrix_apply, multivariateGaussianMixtureMeasure_eq_bind,
-    covariance_bind Measurable.of_discrete (.of_forall fun _ ↦ inferInstance) (hcoord i)
-      (hcoord j), covariance, integral_categoricalMeasure, integral_categoricalMeasure]
+    covariance_bind Measurable.of_discrete.aemeasurable (.of_forall fun _ ↦ inferInstance)
+      (hcoord i) (hcoord j), covariance, integral_categoricalMeasure, integral_categoricalMeasure]
   simp only [integral_eval_multivariateGaussian, integral_categoricalMeasure, smul_eq_mul,
     ← Finset.sum_add_distrib, ← mul_add, Matrix.sum_apply, Matrix.smul_apply, Matrix.add_apply,
     Matrix.vecMulVec_apply, WithLp.ofLp_sub, WithLp.ofLp_sum, WithLp.ofLp_smul, Pi.sub_apply,

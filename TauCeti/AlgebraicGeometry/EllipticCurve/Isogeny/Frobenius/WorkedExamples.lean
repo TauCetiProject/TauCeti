@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.Endomorphism.Descent
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.Subring
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.ComplexMultiplication
 public import TauCeti.AlgebraicGeometry.EllipticCurve.CurveX3SubX
@@ -148,7 +149,7 @@ theorem finrank_adjoin_ofIsogeny_frobeniusIsogeny_baseChange_curveX3SubX (hK : N
 integer `-3`, and supersingularity is invariant under base change. -/
 theorem isSupersingular_curveX3SubX : (CurveX3SubX.curve (ZMod 3)).IsSupersingular 3 := by
   have hK : Nat.card (GaloisField 3 2) = 9 := GaloisField.card 3 2 two_ne_zero
-  refine (isSupersingular_baseChange_iff three_ne_zero (GaloisField 3 2)).1 <|
+  refine (isSupersingular_baseChange_iff (GaloisField 3 2)).1 <|
     isSupersingular_of_ofIsogeny_frobeniusIsogeny_mem_range_intCast 3 _ ⟨-3, ?_⟩
   rw [ofIsogeny_frobeniusIsogeny_baseChange_curveX3SubX _ hK, Int.cast_neg, Int.cast_ofNat]
 
@@ -294,6 +295,21 @@ noncomputable def gaussianIntRingEquivCurveX3AddX :
 theorem coe_gaussianIntRingEquivCurveX3AddX :
     ⇑gaussianIntRingEquivCurveX3AddX = gaussianIntCMActionCurveX3AddX :=
   RingEquiv.coe_ofBijective _ _
+
+/-- The Gaussian-integer action gives the full geometric endomorphism ring of
+`y² = x³ + x` over `𝔽₅` (Silverman V.3). -/
+noncomputable def gaussianIntGeometricEndEquivCurveX3AddX :
+    GaussianInt ≃+* curveX3AddX.GeometricEnd :=
+  gaussianIntRingEquivCurveX3AddX.trans
+    (curveX3AddX.geometricEndEquivOfIsOrdinary isOrdinary_curveX3AddX)
+
+/-- The geometric isomorphism acts by base change of the rational Gaussian-integer action. -/
+@[simp]
+theorem gaussianIntGeometricEndEquivCurveX3AddX_apply (z : GaussianInt) :
+    gaussianIntGeometricEndEquivCurveX3AddX z =
+      (gaussianIntCMActionCurveX3AddX z).map (algebraMap (ZMod 5) (SeparableClosure (ZMod 5))) := by
+  rw [gaussianIntGeometricEndEquivCurveX3AddX, RingEquiv.trans_apply,
+    baseChangeEndEquivOfIsOrdinary_apply, coe_gaussianIntRingEquivCurveX3AddX]
 
 /-- **`ℤ[π₅]` has index `2` in the endomorphism ring of `y² = x³ + x` over `𝔽₅`**: the
 endomorphism ring is `ℤ[i]` and `ℤ[π₅] = ℤ[2i]`. -/

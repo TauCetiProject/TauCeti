@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Distribution.Mass.Basic
+public import TauCeti.Analysis.Distribution.Mass.Measure
 public import TauCeti.Analysis.Distribution.TestFunction.SmulLeft
+public import Mathlib.Analysis.Distribution.Support
+import TauCeti.Analysis.Distribution.Mass.Support
+import TauCeti.Analysis.Normed.Module.Alternating.Uncurry.Fin
 
 /-!
 # Mass of smooth multiples and contractions of currents
@@ -29,6 +32,10 @@ how smooth cutoffs act on locally normal currents. Here the mass is taken with r
 operator norm on forms (`Distribution.mass`); the factor `k + 1` comes from the unnormalized
 alternatization defining the wedge with a one-form.
 
+When `f` vanishes on the support of such a current, `fT` and `f ∂T` vanish, so the Leibniz rule
+gives `T ⌞ df = 0`. In particular a current such that `T` and `∂T` have locally finite mass,
+supported in a hyperplane, is tangent to that hyperplane.
+
 ## Main declarations
 
 * `Distribution.localMass_comp_smulLeftCLM_le`, `Distribution.mass_comp_smulLeftCLM_le`: the mass
@@ -37,11 +44,18 @@ alternatization defining the wedge with a one-form.
   the mass of a contraction with a smooth one-form.
 * `Distribution.HasLocallyFiniteMass.comp_smulLeftCLM`,
   `Distribution.HasLocallyFiniteMass.comp_oneFormWedgeCLM`: preservation of locally finite mass.
+* `Distribution.mass_comp_oneFormWedgeCLM_le_lintegral`: the sharper bound
+  `M(T ⌞ α) ≤ (k + 1) ∫ ‖α‖ d‖T‖` against the mass measure of `T`.
 * `Distribution.localMass_comp_smulLeftCLM_comp_extDerivCLM_le`,
   `Distribution.mass_comp_smulLeftCLM_comp_extDerivCLM_le`: the mass of the boundary of a smooth
   multiple.
 * `Distribution.HasLocallyFiniteMass.comp_smulLeftCLM_comp_extDerivCLM`: if `T` and `∂T` have
   locally finite mass, so does `∂(fT)`.
+* `Distribution.HasLocallyFiniteMass.comp_oneFormWedgeCLM_eq_zero`: if `T` and `∂T` have locally
+  finite mass and `f` vanishes on the support of `T`, then `T ⌞ df = 0`.
+* `Distribution.HasLocallyFiniteMass.map_postcompCLM_compContinuousLinearMapCLM_id_sub_smulRight`:
+  such a current supported in a hyperplane `{l = c}` is unchanged by pulling its test forms back
+  along `id - l ⊗ e`; it is tangent to the hyperplane.
 
 ## References
 
@@ -70,7 +84,6 @@ theorem HasLocallyFiniteMass.comp_smulLeftCLM {T : 𝓓^{n}(Ω, F) → V}
     (hT : HasLocallyFiniteMass T) (hf : ContDiff ℝ n f) :
     HasLocallyFiniteMass (T ∘ smulLeftCLM hf) :=
   hT.comp_of_norm_apply_le
-    (fun ψ => (tsupport_smulLeftCLM_subset hf ψ).trans inter_subset_right)
     (continuous_norm.comp hf.continuous) fun ψ x => by simp [norm_smul]
 
 variable [NormedSpace ℝ V] {𝓕 : Type*} [FunLike 𝓕 𝓓^{n}(Ω, F) V]
@@ -83,7 +96,7 @@ theorem localMass_comp_smulLeftCLM_le (T : 𝓕) (hf : ContDiff ℝ n f)
     localMass (T ∘ smulLeftCLM hf) U ≤ c * localMass T U :=
   localMass_comp_le_of_enorm_apply_le T
     (fun ψ => (tsupport_smulLeftCLM_subset hf ψ).trans inter_subset_right)
-    (fun ψ x => by simp [enorm_smul]) hfc
+    (fun ψ x => by simp [eNorm_smul]) hfc
 
 /-- **Mass of a smooth multiple.** If `|f| ≤ c` on `Ω`, then `M(fT) ≤ c M(T)`. -/
 theorem mass_comp_smulLeftCLM_le (T : 𝓕) (hf : ContDiff ℝ n f) (hfc : ∀ x ∈ Ω, ‖f x‖ₑ ≤ c) :
@@ -100,7 +113,6 @@ theorem HasLocallyFiniteMass.comp_oneFormWedgeCLM
     (hα : ContDiff ℝ n α) :
     HasLocallyFiniteMass (T ∘ oneFormWedgeCLM (k := k) hα) :=
   hT.comp_of_norm_apply_le
-    (fun ω => (tsupport_oneFormWedgeCLM_subset hα ω).trans inter_subset_right)
     (continuous_const.mul (continuous_norm.comp hα.continuous))
     (norm_oneFormWedgeCLM_apply_le hα)
 
@@ -124,6 +136,31 @@ theorem mass_comp_oneFormWedgeCLM_le (T : 𝓕) (hα : ContDiff ℝ n α)
   simpa using localMass_comp_oneFormWedgeCLM_le (U := univ) T hα fun x hx => hαc x hx.2
 
 end OneFormWedge
+
+section MassMeasure
+
+open MeasureTheory
+
+variable [MeasurableSpace E] [BorelSpace E] {𝓕 : Type*}
+  [FunLike 𝓕 𝓓^{n}(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) ℝ]
+  [LinearMapClass 𝓕 ℝ 𝓓^{n}(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) ℝ]
+
+/-- **Mass of a contraction against the mass measure.** For `T` of locally finite mass,
+`M(T ⌞ α) ≤ (k + 1) ∫ ‖α‖ d‖T‖`. Unlike `Distribution.mass_comp_oneFormWedgeCLM_le`, the size of
+`α` is weighted by the mass measure `‖T‖` instead of bounded by its supremum. -/
+theorem mass_comp_oneFormWedgeCLM_le_lintegral {T : 𝓕} (hT : HasLocallyFiniteMass T)
+    (hα : ContDiff ℝ n α) :
+    mass (T ∘ oneFormWedgeCLM (k := k) hα) ≤ (k + 1) * ∫⁻ x, ‖α x‖ₑ ∂massMeasure T := by
+  refine mass_le_iff.2 fun ω hω => (enorm_apply_le_lintegral_massMeasure hT _).trans ?_
+  rw [← lintegral_const_mul' _ _ (by simp)]
+  refine lintegral_mono fun x => (enorm_oneFormWedgeCLM_apply_le hα ω x).trans ?_
+  have hωx : ‖ω x‖ₑ ≤ 1 := by
+    rw [← ofReal_norm]
+    exact ENNReal.ofReal_le_one.2 (hω x)
+  calc (k + 1 : ℝ≥0∞) * ‖α x‖ₑ * ‖ω x‖ₑ ≤ (k + 1) * ‖α x‖ₑ * 1 := by gcongr
+    _ = (k + 1) * ‖α x‖ₑ := mul_one _
+
+end MassMeasure
 
 section Boundary
 
@@ -161,5 +198,64 @@ theorem HasLocallyFiniteMass.comp_smulLeftCLM_comp_extDerivCLM (hT : HasLocallyF
   exact (hdT.comp_smulLeftCLM hf).sub (hT.comp_oneFormWedgeCLM _)
 
 end Boundary
+
+section Support
+
+variable {T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ}
+
+/-- **The contraction with the differential of a function vanishing on the support.** If a
+current `T` and its boundary `∂T` have locally finite mass and the smooth function `f` vanishes on
+the support of `T` in `Ω`, then `T ⌞ df = 0`. Indeed `fT = 0` and `f ∂T = 0`, since a current of
+locally finite mass only sees the values of a test form on its support, so the Leibniz rule
+`∂(fT) = f ∂T - T ⌞ df` leaves `T ⌞ df = 0`. -/
+theorem HasLocallyFiniteMass.comp_oneFormWedgeCLM_eq_zero (hT : HasLocallyFiniteMass T)
+    (hdT : HasLocallyFiniteMass (T ∘L extDerivCLM)) (hf : ContDiff ℝ (⊤ : ℕ∞) f)
+    (hf0 : EqOn f 0 ((Ω : Set E) ∩ dsupport T)) :
+    T ∘L oneFormWedgeCLM (k := k) (contDiff_infty_iff_fderiv.1 hf).2 = 0 := by
+  -- `f ω` vanishes on the support of every functional supported in that of `T`.
+  have hfω {m : ℕ} {S : 𝓓(Ω, E [⋀^Fin m]→L[ℝ] F) → ℝ} (hS : dsupport S ⊆ dsupport T)
+      (ω : 𝓓(Ω, E [⋀^Fin m]→L[ℝ] F)) :
+      EqOn (smulLeftCLM hf ω) (0 : 𝓓(Ω, E [⋀^Fin m]→L[ℝ] F)) ((Ω : Set E) ∩ dsupport S) :=
+    fun x hx ↦ by simp [hf0 ⟨hx.1, hS hx.2⟩]
+  have hfT : T ∘L smulLeftCLM hf = 0 := by
+    ext ω
+    simpa using hT.map_eq_map_of_eqOn_dsupport (hfω subset_rfl ω)
+  have hfdT : (T ∘L extDerivCLM) ∘L smulLeftCLM hf = 0 := by
+    ext ω
+    simpa using hdT.map_eq_map_of_eqOn_dsupport
+      (hfω (dsupport_comp_extDerivCLM_subset (T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) → ℝ)) ω)
+  have h := ContinuousLinearMap.comp_smulLeftCLM_comp_extDerivCLM T hf
+  rw [hfT, hfdT, ContinuousLinearMap.zero_comp, zero_sub, eq_comm, neg_eq_zero] at h
+  exact h
+
+/-- **Normal currents in a hyperplane are tangent to it.** Let `T` be a current such that `T` and
+`∂T` have locally finite mass, supported in `Ω` in the affine hyperplane `{l = c}`. Then `T` does
+not change when its test forms are pulled back by the linear map `P = id - l ⊗ e`, for any vector
+`e`. When `l e = 1`, `P` is the projection onto `ker l` along `e`, so `T` only sees the restriction
+of test forms to the directions of the hyperplane. -/
+theorem HasLocallyFiniteMass.map_postcompCLM_compContinuousLinearMapCLM_id_sub_smulRight
+    (hT : HasLocallyFiniteMass T) (hdT : HasLocallyFiniteMass (T ∘L extDerivCLM))
+    {l : StrongDual ℝ E} {c : ℝ} (hTl : (Ω : Set E) ∩ dsupport T ⊆ {x | l x = c}) (e : E)
+    (ω : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F)) :
+    T (postcompCLM
+        (ContinuousAlternatingMap.compContinuousLinearMapCLM (.id ℝ E - l.smulRight e)) ω) =
+      T ω := by
+  have hf : ContDiff ℝ (⊤ : ℕ∞) fun x ↦ l x - c := l.contDiff.sub contDiff_const
+  have hdf (x : E) : fderiv ℝ (fun x ↦ l x - c) x = l := by
+    simpa using (l.hasFDerivAt.sub_const c).fderiv
+  have hzero := hT.comp_oneFormWedgeCLM_eq_zero hdT hf fun x hx ↦ sub_eq_zero.2 (hTl hx)
+  -- Pointwise, `ω - ω ∘ P = l ∧ ((ι_e ω) ∘ P)`.
+  have hsplit : ω - postcompCLM
+      (ContinuousAlternatingMap.compContinuousLinearMapCLM (.id ℝ E - l.smulRight e)) ω =
+      oneFormWedgeCLM (contDiff_infty_iff_fderiv.1 hf).2 (postcompCLM
+        (ContinuousAlternatingMap.compContinuousLinearMapCLM (.id ℝ E - l.smulRight e) ∘L
+          ContinuousAlternatingMap.curryLeftFlipL e) ω) := by
+    ext x : 1
+    simp [hdf, ContinuousAlternatingMap.curryLeftFlipL_apply_apply,
+      ← ContinuousAlternatingMap.sub_compContinuousLinearMap_id_sub_smulRight]
+  rw [eq_comm, ← sub_eq_zero, ← map_sub, hsplit, ← ContinuousLinearMap.comp_apply, hzero,
+    zero_apply]
+
+end Support
 
 end Distribution

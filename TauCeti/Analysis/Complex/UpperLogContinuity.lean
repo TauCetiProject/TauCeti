@@ -21,6 +21,8 @@ touch the slit-plane boundary.
 
 * `TauCeti.continuousOn_arg_im_nonneg_ne_zero`.
 * `TauCeti.continuousOn_log_im_nonneg_ne_zero`.
+* `Filter.Tendsto.clog_of_im_nonneg`.
+* `TauCeti.continuousWithinAt_log_one_sub_ofReal_mul_im_nonpos`.
 * `TauCeti.continuousOn_cpow_const_im_nonneg`.
 
 ## References
@@ -33,63 +35,67 @@ touch the slit-plane boundary.
 public section
 
 open Complex Filter
+open scoped Topology
 
 namespace TauCeti
 
-/-- The principal argument is continuous on the punctured closed upper half-plane: the
-approach is confined to nonnegative imaginary parts, where `arg` is the `arccos` of the
-normalized real part. -/
+/-- The principal argument is continuous on the punctured closed upper half-plane, including
+one-sided continuity at the negative real axis. -/
 @[fun_prop]
 theorem continuousOn_arg_im_nonneg_ne_zero :
-    ContinuousOn Complex.arg {z : ℂ | 0 ≤ z.im ∧ z ≠ 0} := by
-  rintro z ⟨hz_im, hz_ne⟩
-  exact ContinuousWithinAt.congr
-    ((continuous_re.continuousWithinAt.div continuous_norm.continuousWithinAt
-      (norm_ne_zero_iff.mpr hz_ne)).arccos)
-    (fun w ⟨hw_im, hw_ne⟩ ↦ Complex.arg_of_im_nonneg_of_ne_zero hw_im hw_ne)
-    (Complex.arg_of_im_nonneg_of_ne_zero hz_im hz_ne)
+    ContinuousOn arg {z : ℂ | 0 ≤ z.im ∧ z ≠ 0} :=
+  -- On this set `arg` agrees with the continuous `arccos` formula.
+  ((continuous_re.continuousOn.div continuous_norm.continuousOn fun _ (hz : _ ∧ _) ↦
+    norm_ne_zero_iff.2 hz.2).arccos).congr fun _ hz ↦ arg_of_im_nonneg_of_ne_zero hz.1 hz.2
 
-/-- The principal logarithm is continuous on the punctured closed upper half-plane. -/
+/-- The principal logarithm is continuous on the punctured closed upper half-plane, including
+one-sided continuity at the negative real axis. -/
 @[fun_prop]
 theorem continuousOn_log_im_nonneg_ne_zero :
-    ContinuousOn Complex.log {z : ℂ | 0 ≤ z.im ∧ z ≠ 0} := by
-  have hlog : Complex.log = fun w ↦ ↑(Real.log ‖w‖) + ↑(Complex.arg w) * Complex.I :=
-    funext fun w ↦ Complex.ext (by simp [Complex.log_re]) (by simp [Complex.log_im])
-  rw [hlog]
-  rintro z ⟨hz_im, hz_ne⟩
-  refine ContinuousWithinAt.add ?_ ?_
-  · exact (continuous_ofReal.continuousAt.comp
-      ((Real.continuousAt_log (norm_ne_zero_iff.mpr hz_ne)).comp
-        continuous_norm.continuousAt)).continuousWithinAt
-  · exact (continuous_ofReal.continuousAt.comp_continuousWithinAt
-      (continuousOn_arg_im_nonneg_ne_zero z ⟨hz_im, hz_ne⟩)).mul continuousWithinAt_const
+    ContinuousOn log {z : ℂ | 0 ≤ z.im ∧ z ≠ 0} := by
+  unfold log
+  fun_prop (disch := exact fun _ hz ↦ norm_ne_zero_iff.2 hz.2)
+
+/-- Limit rule for `Complex.log` along a filter eventually mapped into the closed upper half-plane,
+when the limiting value is nonzero. -/
+theorem _root_.Filter.Tendsto.clog_of_im_nonneg {α : Type*} {l : Filter α} {f : α → ℂ} {z : ℂ}
+    (hf : Tendsto f l (𝓝 z)) (him : ∀ᶠ y in l, 0 ≤ (f y).im) (hne : z ≠ 0) :
+    Tendsto (fun y ↦ log (f y)) l (𝓝 (log z)) := by
+  rcases eq_or_neBot l with rfl | _
+  · exact tendsto_bot
+  have hz : 0 ≤ z.im := ge_of_tendsto (continuous_im.continuousAt.tendsto.comp hf) him
+  refine (continuousOn_log_im_nonneg_ne_zero z ⟨hz, hne⟩).tendsto.comp (tendsto_nhdsWithin_iff.mpr
+    ⟨hf, ?_⟩)
+  filter_upwards [him, hf.eventually_ne hne] with y hy hy0 using ⟨hy, hy0⟩
+
+/-- Continuity of `w ↦ Complex.log (1 - t * w)` within the closed lower half-plane when `t ≥ 0`
+and `1 - t * z ≠ 0`. -/
+theorem continuousWithinAt_log_one_sub_ofReal_mul_im_nonpos {t : ℝ} (ht : 0 ≤ t) {z : ℂ}
+    (htz : 1 - (t : ℂ) * z ≠ 0) :
+    ContinuousWithinAt (fun w : ℂ ↦ log (1 - (t : ℂ) * w)) {w : ℂ | w.im ≤ 0} z := by
+  have hlin : ContinuousWithinAt (fun w : ℂ ↦ 1 - (t : ℂ) * w) {w : ℂ | w.im ≤ 0} z :=
+    (by fun_prop : Continuous fun w : ℂ ↦ 1 - (t : ℂ) * w).continuousWithinAt
+  have him : ∀ᶠ w in 𝓝[{w : ℂ | w.im ≤ 0}] z, 0 ≤ (1 - (t : ℂ) * w).im := by
+    refine eventually_nhdsWithin_of_forall fun w (hw : w.im ≤ 0) ↦ ?_
+    simp only [sub_im, one_im, mul_im, ofReal_re, ofReal_im, zero_mul, add_zero, zero_sub]
+    nlinarith [ht, hw]
+  exact Filter.Tendsto.clog_of_im_nonneg hlin him htz
 
 /-- A complex power whose exponent has positive real part is continuous on the closed upper
 half-plane. Unlike continuity on the open slit plane, this includes one-sided continuity at the
 negative real axis; positivity of the exponent's real part also supplies continuity at zero. -/
 @[fun_prop]
 theorem continuousOn_cpow_const_im_nonneg {r : ℂ} (hr : 0 < r.re) :
-    ContinuousOn (fun z : ℂ => z ^ r) {z | 0 ≤ z.im} := by
+    ContinuousOn (fun z : ℂ ↦ z ^ r) {z | 0 ≤ z.im} := by
   intro z hz
-  by_cases hz0 : z = 0
-  · subst z
-    exact (Complex.continuousAt_cpow_const_of_re_pos (Or.inl (by simp))
-      hr).continuousWithinAt
-  · have hne : ∀ᶠ w in nhdsWithin z {z : ℂ | 0 ≤ z.im}, w ≠ 0 :=
-      nhdsWithin_le_nhds (eventually_ne_nhds hz0)
-    have hlog : ContinuousWithinAt Complex.log {z : ℂ | 0 ≤ z.im} z := by
-      -- Expose the source filter so it can be restricted to the punctured half-plane.
-      change Tendsto Complex.log (nhdsWithin z {z : ℂ | 0 ≤ z.im}) (nhds (Complex.log z))
-      rw [← nhdsWithin_inter_of_mem hne]
-      simpa only [ContinuousWithinAt, Set.ofPred_and, Set.inter_comm] using
-        continuousOn_log_im_nonneg_ne_zero z ⟨hz, hz0⟩
-    refine (continuous_exp.continuousAt.comp_continuousWithinAt
-      (hlog.mul (continuousWithinAt_const (b := r)))).congr_of_eventuallyEq ?_ ?_
-    · filter_upwards [hne] with w hw
-      simpa only [Function.comp_apply, Pi.mul_apply] using
-        Complex.cpow_def_of_ne_zero hw r
-    · simpa only [Function.comp_apply, Pi.mul_apply] using
-        Complex.cpow_def_of_ne_zero hz0 r
+  obtain rfl | hz0 := eq_or_ne z 0
+  · exact (continuousAt_cpow_const_of_re_pos (Or.inl zero_re.ge) hr).continuousWithinAt
+  · -- Away from zero, `z ^ r = exp (log z * r)` and the puncture is a neighbourhood of `z`.
+    refine ContinuousWithinAt.mono_of_mem_nhdsWithin (t := {z : ℂ | 0 ≤ z.im ∧ z ≠ 0}) ?_ ?_
+    · exact ((continuousOn_log_im_nonneg_ne_zero.mul continuousOn_const).cexp.congr
+        fun w hw ↦ cpow_def_of_ne_zero hw.2 r) z ⟨hz, hz0⟩
+    · filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (eventually_ne_nhds hz0)]
+        with w hw hw0 using ⟨hw, hw0⟩
 
 end TauCeti
 

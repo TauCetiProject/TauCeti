@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.D.TripledWeight
+public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.D.TripledWeight.Basic
 
 /-!
 # The spin indices in the tripled type-D4 weight table
@@ -115,9 +115,9 @@ private theorem d4SpinIndexSubtype_bijective : Function.Bijective d4SpinIndexSub
   · intro s t h
     exact d4SpinIndex_injective (congrArg Subtype.val h)
   · intro a
-    have ha : a.1 ∈ Set.range d4SpinIndex := by
+    have ha : a.val ∈ Set.range d4SpinIndex := by
       rw [range_d4SpinIndex]
-      exact a.2
+      exact a.property
     obtain ⟨s, hs⟩ := ha
     exact ⟨s, Subtype.ext hs⟩
 

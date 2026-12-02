@@ -22,7 +22,7 @@ coordinate by coordinate. To slice a function on a Euclidean space, first use
 coordinates and the remaining coordinate. The bounds here are uniform in the frozen
 coordinates, including when either factor has dimension zero.
 
-The derivative calculation uses `ContDiff.iteratedFDeriv_prod_right`: the derivatives of a slice
+The derivative calculation uses `ContDiffAt.iteratedFDeriv_prod_right`: the derivatives of a slice
 are restrictions of the total derivatives to directions in the second factor. The product norm
 dominates both coordinate norms, which gives the mixed decay estimate without a loss of constants.
 
@@ -32,6 +32,8 @@ dominates both coordinate norms, which gives the mixed decay estimate without a 
 * `SchwartzMap.seminorm_sliceRightCLM_le`: a bound uniform in the first variable.
 * `SchwartzMap.norm_pow_mul_seminorm_sliceRightCLM_le`: rapid decay of slice seminorms in the
   first variable.
+* `SchwartzMap.exists_norm_le_mul_one_add_norm_snd_rpow_neg`: rapid decay in the second variable,
+  uniformly in the first.
 -/
 
 public section
@@ -51,16 +53,12 @@ theorem norm_pow_mul_norm_iteratedFDeriv_prod_right_le (f : 𝓢(P × E, F))
     (l k n : ℕ) (p : P) (x : E) :
     ‖p‖ ^ l * (‖x‖ ^ k * ‖iteratedFDeriv ℝ n (fun y ↦ f (p, y)) x‖) ≤
       SchwartzMap.seminorm 𝕜 (l + k) n f := by
-  have hderiv : ‖iteratedFDeriv ℝ n (fun y ↦ f (p, y)) x‖ ≤
-      ‖iteratedFDeriv ℝ n f (p, x)‖ := by
-    rw [_root_.ContDiff.iteratedFDeriv_prod_right (f.smooth ⊤) n (by simp)]
-    exact (iteratedFDeriv ℝ n f (p, x)).norm_compContinuous_linearIsometry_le
-      (fun _ ↦ LinearIsometry.inr ℝ P E)
   calc
     _ ≤ ‖(p, x)‖ ^ l * (‖(p, x)‖ ^ k * ‖iteratedFDeriv ℝ n f (p, x)‖) := by
       gcongr
       · exact norm_fst_le (p, x)
       · exact norm_snd_le (p, x)
+      · exact (f.smooth ⊤).contDiffAt.norm_iteratedFDeriv_prod_right_le n (by simp)
     _ = ‖(p, x)‖ ^ (l + k) * ‖iteratedFDeriv ℝ n f (p, x)‖ := by rw [pow_add]; ring
     _ ≤ _ := f.le_seminorm 𝕜 (l + k) n (p, x)
 
@@ -90,7 +88,7 @@ theorem iteratedFDeriv_sliceRightCLM (f : 𝓢(P × E, F)) (p : P) (n : ℕ) (x 
       (iteratedFDeriv ℝ n f (p, x)).compContinuousLinearMap
         (fun _ ↦ ContinuousLinearMap.inr ℝ P E) := by
   rw [coe_sliceRightCLM]
-  exact _root_.ContDiff.iteratedFDeriv_prod_right (f.smooth ⊤) n (by simp) p x
+  exact (f.smooth ⊤).contDiffAt.iteratedFDeriv_prod_right n (by simp)
 
 /-- Every Schwartz seminorm of a coordinate slice decays faster than any power in the frozen
 variable. The bound uses a single seminorm of the original function. -/
@@ -111,5 +109,22 @@ theorem norm_pow_mul_seminorm_sliceRightCLM_le (f : 𝓢(P × E, F))
 theorem seminorm_sliceRightCLM_le (f : 𝓢(P × E, F)) (k n : ℕ) (p : P) :
     SchwartzMap.seminorm 𝕜 k n (sliceRightCLM 𝕜 p f) ≤ SchwartzMap.seminorm 𝕜 k n f := by
   simpa using norm_pow_mul_seminorm_sliceRightCLM_le f 0 k n p
+
+/-- A Schwartz function on a product decays faster than any power in the second variable,
+uniformly in the first. -/
+theorem exists_norm_le_mul_one_add_norm_snd_rpow_neg (f : 𝓢(P × E, F)) (k : ℕ) :
+    ∃ C, ∀ p x, ‖f (p, x)‖ ≤ C * (1 + ‖x‖) ^ (-(k : ℝ)) := by
+  refine ⟨2 ^ k * (Finset.Iic (k, 0)).sup (fun m ↦ SchwartzMap.seminorm ℝ m.1 m.2) f,
+    fun p x ↦ ?_⟩
+  have h := one_add_le_sup_seminorm_apply (𝕜 := ℝ) (m := (k, 0)) le_rfl le_rfl f (p, x)
+  rw [norm_iteratedFDeriv_zero] at h
+  have hx : (1 + ‖x‖) ^ k ≤ (1 + ‖(p, x)‖) ^ k := by
+    gcongr
+    exact norm_snd_le (p, x)
+  rw [Real.rpow_neg (by positivity), Real.rpow_natCast, ← div_eq_mul_inv,
+    le_div_iff₀ (by positivity)]
+  calc ‖f (p, x)‖ * (1 + ‖x‖) ^ k ≤ (1 + ‖(p, x)‖) ^ k * ‖f (p, x)‖ := by
+        rw [mul_comm]; gcongr
+    _ ≤ _ := h
 
 end SchwartzMap

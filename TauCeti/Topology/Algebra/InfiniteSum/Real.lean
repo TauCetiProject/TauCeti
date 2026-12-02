@@ -1,0 +1,411 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Topology.Algebra.InfiniteSum.Real
+import Mathlib.Algebra.Order.Ring.Pow
+import Mathlib.Analysis.Normed.Group.InfiniteSum
+import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.Topology.Algebra.InfiniteSum.NatInt
+
+/-!
+# Real summability, finite repetitions, unbounded weights, and tails of nonnegative series
+
+A summable real sequence `a` remains summable after multiplication by suitable weights
+`c n ≥ 1` tending to infinity: no summable sequence decays at a slowest possible rate. This is
+the standard device for rescaling an absolutely convergent series of products `x n * y n` so that
+one factor tends to zero while the other stays absolutely summable.
+
+The weights count the blocks into which the tails of `|a|` are cut: `c n` is one more than the
+number of indices `k` with `N k ≤ n`, where the tail of `|a|` beyond `N k` is at most `2⁻ᵏ`.
+
+Natural multiplicities can also be expressed by repeating each nonnegative real term
+through a finite fiber. Summability of the repeated family is equivalent to summability of
+the original family weighted by those multiplicities.
+
+A sum of two nonnegative real families is summable exactly when both are. A summable real
+family times a bounded one is summable. Mixing families `ν i`, each nonnegative
+and summing to one, with nonnegative weights `a i` summing to `A` gives a family summing to `A`.
+
+Capping a summable real family by eventually nonnegative values keeps it summable, and the
+positive parts of the differences sum to the uncapped sum minus the sum of the minima.
+
+A square-summable real family is eventually small: `b i * C ≤ 1` for all but finitely many
+`i`, for any fixed real `C`.
+
+The tails `∑_{m > n} a m` of a nonnegative summable sequence decrease, and satisfy a discrete
+analogue of the power-rule integral identity for tails.
+
+## Main results
+
+* `Summable.exists_tendsto_atTop_summable_mul`: weights `c n ≥ 1` with `c n → ∞` and
+  `∑ n, c n * a n` summable.
+* `Summable.mul_of_abs_le`: a summable family times a bounded family is summable.
+* `Summable.min_of_eventually_nonneg`, `Summable.tsum_max_sub_zero_eq`: capping a summable
+  family by eventually nonnegative values keeps it summable, and the positive parts of
+  `f i - c i` sum to `∑' i, f i - ∑' i, min (f i) (c i)`.
+* `Summable.prod_mul_of_hasSum_one`, `HasSum.tsum_mul_of_hasSum_one`: mixing nonnegative
+  families `ν i` summing to one with nonnegative summable weights `a i` gives a summable family
+  on the product, and the mixture `∑' i, a i * ν i m` sums to `∑' i, a i`.
+* `Summable.antitone_tsum_Ioi`: the tails `∑_{m > n} a m` of a nonnegative summable sequence
+  decrease with `n`.
+* `Summable.mul_pow_tsum_Ioi`: the sequence `a m * (∑_{j > m} a j) ^ k` is summable for a
+  nonnegative summable sequence `a`.
+* `Summable.tsum_Ioi_mul_pow_tsum_Ioi_le`: the estimate
+  `∑_{m > n} a m * (∑_{j > m} a j) ^ k ≤ (∑_{m > n} a m) ^ (k + 1) / (k + 1)` for a nonnegative
+  summable sequence `a`, the discrete counterpart of `∫_x^∞ a Ψ ^ k = Ψ x ^ (k + 1) / (k + 1)` for
+  `Ψ x = ∫_x^∞ a`.
+* `TauCeti.summable_add_iff_of_nonneg`: a sum of two nonnegative families is summable exactly
+  when both are.
+* `TauCeti.summable_mul_pow_of_le`: weighted powers with nonnegative real weights stay summable
+  when the nonnegative radius decreases.
+* `TauCeti.summable_sigma_fin_iff`: repeating each nonnegative term `m i` times is summable
+  exactly when `∑ i, m i * a i` is.
+* `TauCeti.eventually_mul_le_one_of_summable_sq`: a square-summable family eventually satisfies
+  `b i * C ≤ 1`.
+* `Filter.Tendsto.exists_summable_mul_div_pow`: if `r : ι → ℝ` tends to infinity along
+  `Filter.cofinite`, then for any natural multiplicities `m : ι → ℕ` there exist exponents
+  `p : ι → ℕ` such that `∑' i, m i * (R / r i) ^ (p i + 1) < ∞` for every `R > 0`.
+* `TauCeti.summable_pow_natAbs`, `TauCeti.tsum_pow_natAbs`,
+  `TauCeti.tsum_ite_eq_zero_pow_natAbs`, `TauCeti.tendsto_tsum_ite_eq_zero_pow_natAbs`: summability,
+  sum `(1 + r) * (1 - r)⁻¹`, nonzero-mode sum `2 * (r * (1 - r)⁻¹)`, and limit along `𝓝[≥] 0` of
+  the bilateral geometric series `r ^ k.natAbs` on `ℤ` for `0 ≤ r < 1`.
+* `TauCeti.cauchySeq_of_eventually_dist_le_of_summable`: a sequence whose steps are eventually
+  bounded by a summable sequence is Cauchy.
+* `TauCeti.summable_and_tsum_le_of_shell_bounds`: a nonnegative family whose shells have partial
+  sums bounded by a summable sequence is summable, with total at most the sum of the bounds.
+
+## References
+
+* W. Rudin, *Real and Complex Analysis*, 3rd ed., McGraw-Hill, 1987, Theorem 15.9 (indexed
+  geometric-tail exponent selection for Weierstrass canonical products).
+-/
+
+public section
+
+open Filter Finset
+open scoped Topology NNReal
+
+/-- The weights `1 + #{k ≤ n | N k ≤ n}` tend to infinity along a strictly increasing sequence
+of cut points `N`. -/
+private lemma tendsto_one_add_sum_ite {N : ℕ → ℕ} (hN : StrictMono N) :
+    Tendsto (fun n ↦ 1 + ∑ k ∈ range (n + 1), if N k ≤ n then (1 : ℝ) else 0) atTop atTop := by
+  refine tendsto_atTop_atTop.2 fun r ↦ ⟨N ⌈r⌉₊, fun n hn ↦ ?_⟩
+  have hsub : range (⌈r⌉₊ + 1) ⊆ range (n + 1) :=
+    Finset.range_subset_range.2 (Nat.succ_le_succ ((hN.id_le _).trans hn))
+  have hones : ∑ k ∈ range (⌈r⌉₊ + 1), (if N k ≤ n then (1 : ℝ) else 0) = ⌈r⌉₊ + 1 := by
+    rw [Finset.sum_ite_of_true fun k hk ↦
+      (hN.monotone (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk))).trans hn]
+    simp
+  have hle := Finset.sum_le_sum_of_subset_of_nonneg hsub
+    (f := fun k ↦ if N k ≤ n then (1 : ℝ) else 0) fun k _ _ ↦ by split_ifs <;> norm_num
+  rw [hones] at hle
+  linarith [Nat.le_ceil r]
+
+/-- Cutting a nonnegative summable sequence `b` off below the points `N k`, whose tails are at most
+`2⁻ᵏ`, gives column sums `∑' k, (if N k ≤ n then b n else 0)` that are summable in `n`. -/
+private lemma summable_tsum_ite_le {b : ℕ → ℝ} (hb : Summable b) (hb0 : ∀ n, 0 ≤ b n)
+    {N : ℕ → ℕ} (hNtail : ∀ k, ∑' m, b (m + N k) ≤ (1 / 2 : ℝ) ^ k) :
+    Summable fun n ↦ ∑' k, if N k ≤ n then b n else 0 := by
+  have hd0 (k n : ℕ) : 0 ≤ (if N k ≤ n then b n else 0) := by
+    split_ifs <;> simp [hb0]
+  have hdk (k : ℕ) : Summable fun n ↦ if N k ≤ n then b n else 0 :=
+    hb.of_nonneg_of_le (hd0 k) fun n ↦ by split_ifs <;> simp [hb0]
+  have htsum_d (k : ℕ) : ∑' n, (if N k ≤ n then b n else 0) ≤ (1 / 2 : ℝ) ^ k := by
+    rw [← (hdk k).sum_add_tsum_nat_add (N k), Finset.sum_eq_zero fun i hi ↦ by
+      simp [not_le.2 (Finset.mem_range.1 hi)]]
+    simpa using hNtail k
+  -- Summing over `k` first, then over `n`, is possible.
+  have hprod : Summable fun p : ℕ × ℕ ↦ if N p.1 ≤ p.2 then b p.2 else 0 :=
+    (summable_prod_of_nonneg fun p ↦ hd0 p.1 p.2).2 ⟨hdk, (summable_geometric_two).of_nonneg_of_le
+      (fun k ↦ tsum_nonneg (hd0 k)) htsum_d⟩
+  exact ((summable_prod_of_nonneg fun p : ℕ × ℕ ↦ hd0 p.2 p.1).1
+    ((Equiv.prodComm ℕ ℕ).summable_iff.2 hprod)).2
+
+/-- A summable real sequence remains summable after multiplication by suitable weights `c n ≥ 1`
+tending to infinity. -/
+theorem Summable.exists_tendsto_atTop_summable_mul {a : ℕ → ℝ} (ha : Summable a) :
+    ∃ c : ℕ → ℝ, (∀ n, 1 ≤ c n) ∧ Tendsto c atTop atTop ∧ Summable fun n ↦ c n * a n := by
+  set b : ℕ → ℝ := fun n ↦ |a n| with hb_def
+  have hb : Summable b := ha.abs
+  have hb0 (n : ℕ) : 0 ≤ b n := abs_nonneg _
+  -- A strictly increasing sequence of cut points `N k` beyond which the tail of `b` is `≤ 2⁻ᵏ`.
+  obtain ⟨N, hN, hNtail⟩ : ∃ N : ℕ → ℕ, StrictMono N ∧
+      ∀ k, ∑' m, b (m + N k) ≤ (1 / 2 : ℝ) ^ k :=
+    extraction_forall_of_eventually fun k ↦
+      (tendsto_sum_nat_add b).eventually (Iic_mem_nhds (by positivity))
+  have hcol := summable_tsum_ite_le hb hb0 hNtail
+  -- Only the indices `k ≤ n` contribute to the column `n`, since `k ≤ N k`.
+  have hcol_eq (n : ℕ) : ∑' k, (if N k ≤ n then b n else 0) =
+      ∑ k ∈ range (n + 1), if N k ≤ n then b n else 0 :=
+    tsum_eq_sum fun k hk ↦ by
+      have hk' : n + 1 ≤ k := by simpa using hk
+      have hNk : k ≤ N k := hN.id_le k
+      simp [show ¬N k ≤ n by omega]
+  -- The weight `c n` is one more than the number of cut points `N k ≤ n`.
+  set c : ℕ → ℝ := fun n ↦ 1 + ∑ k ∈ range (n + 1), if N k ≤ n then (1 : ℝ) else 0 with hc_def
+  have hc1 (n : ℕ) : 1 ≤ c n := by
+    have : 0 ≤ ∑ k ∈ range (n + 1), if N k ≤ n then (1 : ℝ) else 0 :=
+      Finset.sum_nonneg fun k _ ↦ by split_ifs <;> norm_num
+    simp only [hc_def]
+    linarith
+  refine ⟨c, hc1, tendsto_one_add_sum_ite hN, ?_⟩
+  · -- `|c n * a n| ≤ b n + ∑ k ≤ n, if N k ≤ n then b n else 0`, which is summable.
+    refine summable_abs_iff.1 ((hb.add hcol).of_nonneg_of_le (fun n ↦ abs_nonneg _) fun n ↦ ?_)
+    rw [abs_mul, abs_of_nonneg (zero_le_one.trans (hc1 n)), hcol_eq]
+    simp only [hc_def, add_mul, one_mul, Finset.sum_mul]
+    gcongr with k
+    simp only [hb_def]
+    split_ifs <;> simp
+
+/-- A summable real family times a bounded real family is summable. -/
+theorem Summable.mul_of_abs_le {ι : Type*} {f g : ι → ℝ} {C : ℝ} (hf : Summable f)
+    (hg : ∀ i, |g i| ≤ C) : Summable fun i ↦ f i * g i :=
+  summable_abs_iff.1 <| (hf.abs.mul_right C).of_nonneg_of_le (fun i ↦ abs_nonneg _) fun i ↦ by
+    rw [abs_mul]
+    exact mul_le_mul_of_nonneg_left (hg i) (abs_nonneg _)
+
+/-- Capping a summable real family by values that are nonnegative for all but finitely many
+indices keeps it summable. -/
+theorem Summable.min_of_eventually_nonneg {ι : Type*} {f c : ι → ℝ} (hf : Summable f)
+    (hc : ∀ᶠ i in cofinite, 0 ≤ c i) : Summable fun i ↦ min (f i) (c i) := by
+  refine hf.abs.of_norm_bounded_eventually ?_
+  filter_upwards [hc] with i hi
+  rw [Real.norm_eq_abs]
+  rcases le_total (f i) (c i) with h | h
+  · rw [min_eq_left h]
+  · rw [min_eq_right h, abs_of_nonneg hi]
+    exact h.trans (le_abs_self _)
+
+/-- The positive parts of `f i - c i` sum to `∑' i, f i` minus the sum of the minima
+`min (f i) (c i)`, for a summable real family `f` and caps `c` that are nonnegative for all but
+finitely many indices. -/
+theorem Summable.tsum_max_sub_zero_eq {ι : Type*} {f c : ι → ℝ} (hf : Summable f)
+    (hc : ∀ᶠ i in cofinite, 0 ≤ c i) :
+    ∑' i, max (f i - c i) 0 = ∑' i, f i - ∑' i, min (f i) (c i) := by
+  rw [← hf.tsum_sub (hf.min_of_eventually_nonneg hc)]
+  congr 1 with i
+  rcases le_total (f i) (c i) with h | h
+  · rw [max_eq_right (sub_nonpos.mpr h), min_eq_left h, sub_self]
+  · rw [max_eq_left (sub_nonneg.mpr h), min_eq_right h]
+
+/-- Mixing nonnegative families `ν i`, each summing to one, with nonnegative summable weights
+`a i` gives a summable family `a i * ν i m` on the product. -/
+theorem Summable.prod_mul_of_hasSum_one {ι κ : Type*} {a : ι → ℝ} (ha : Summable a)
+    (ha0 : ∀ i, 0 ≤ a i) {ν : ι → κ → ℝ} (hν0 : ∀ i m, 0 ≤ ν i m)
+    (hν : ∀ i, HasSum (ν i) 1) : Summable fun p : ι × κ ↦ a p.1 * ν p.1 p.2 :=
+  (summable_prod_of_nonneg fun p ↦ mul_nonneg (ha0 _) (hν0 _ _)).2
+    ⟨fun i ↦ (hν i).summable.mul_left (a i), by
+      simpa only [tsum_mul_left, fun i ↦ (hν i).tsum_eq, mul_one] using ha⟩
+
+/-- Mixing nonnegative families `ν i`, each summing to one, with nonnegative weights `a i`
+summing to `A` gives a family `∑' i, a i * ν i m` summing to `A`. -/
+theorem HasSum.tsum_mul_of_hasSum_one {ι κ : Type*} {a : ι → ℝ} {A : ℝ} (ha : HasSum a A)
+    (ha0 : ∀ i, 0 ≤ a i) {ν : ι → κ → ℝ} (hν0 : ∀ i m, 0 ≤ ν i m)
+    (hν : ∀ i, HasSum (ν i) 1) : HasSum (fun m ↦ ∑' i, a i * ν i m) A := by
+  have hh := ha.summable.prod_mul_of_hasSum_one ha0 hν0 hν
+  have hsw : Summable fun p : κ × ι ↦ a p.2 * ν p.2 p.1 := hh.prod_symm
+  -- Nonnegative Fubini: sum over `m` first, then exchange the order of summation.
+  refine ((summable_prod_of_nonneg fun p ↦ mul_nonneg (ha0 _) (hν0 _ _)).1 hsw).2.hasSum_iff.2 ?_
+  rw [Summable.tsum_comm' hh (fun i ↦ hh.prod_factor i) fun m ↦ hsw.prod_factor m, ← ha.tsum_eq]
+  exact tsum_congr fun i ↦ by simp only [tsum_mul_left, (hν i).tsum_eq, mul_one]
+
+section Tail
+
+variable {a : ℕ → ℝ}
+
+/-- The tails `∑_{m > n} a m` of a nonnegative summable sequence decrease with `n`. -/
+theorem Summable.antitone_tsum_Ioi (ha : Summable a) (ha0 : ∀ m, 0 ≤ a m) :
+    Antitone fun n : ℕ ↦ ∑' m : Set.Ioi n, a m := fun _ _ hnm ↦
+  have hsub := Set.Ioi_subset_Ioi hnm
+  (ha.subtype _).tsum_le_tsum_of_inj (Set.inclusion hsub) (Set.inclusion_injective hsub)
+    (fun j _ ↦ ha0 j) (fun _ ↦ le_rfl) (ha.subtype _)
+
+/-- For a nonnegative summable sequence `a` with tails `Ψ m = ∑_{j > m} a j`, the sequence
+`a m * Ψ m ^ k` is summable. -/
+theorem Summable.mul_pow_tsum_Ioi (ha : Summable a) (ha0 : ∀ m, 0 ≤ a m) (k : ℕ) :
+    Summable fun m ↦ a m * (∑' j : Set.Ioi m, a j) ^ k := by
+  have hΨ0 : ∀ m : ℕ, 0 ≤ ∑' j : Set.Ioi m, a j := fun m ↦ tsum_nonneg fun j ↦ ha0 j
+  refine (ha.mul_right ((∑' j : Set.Ioi 0, a j) ^ k)).of_nonneg_of_le
+    (fun m ↦ mul_nonneg (ha0 m) (pow_nonneg (hΨ0 m) k)) fun m ↦ ?_
+  have hle : ∑' j : Set.Ioi m, a j ≤ ∑' j : Set.Ioi 0, a j :=
+    ha.antitone_tsum_Ioi ha0 (Nat.zero_le m)
+  exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (hΨ0 m) hle k) (ha0 m)
+
+/-- For a nonnegative summable sequence `a` with tails `Ψ n = ∑_{m > n} a m`,
+`∑_{m > n} a m * Ψ m ^ k ≤ Ψ n ^ (k + 1) / (k + 1)`. This is the discrete counterpart of
+`∫_x^∞ a(v) Ψ(v)^k dv = Ψ(x)^(k+1)/(k+1)` for `Ψ(x) = ∫_x^∞ a`. -/
+theorem Summable.tsum_Ioi_mul_pow_tsum_Ioi_le (ha : Summable a) (ha0 : ∀ m, 0 ≤ a m)
+    (n k : ℕ) :
+    ∑' m : Set.Ioi n, a m * (∑' j : Set.Ioi (m : ℕ), a j) ^ k ≤
+      (∑' m : Set.Ioi n, a m) ^ (k + 1) / (k + 1) := by
+  obtain ⟨Ψ, hΨ⟩ : ∃ Ψ : ℕ → ℝ, ∀ n, ∑' m : Set.Ioi n, a m = Ψ n := ⟨_, fun _ ↦ rfl⟩
+  simp only [hΨ]
+  have hΨ0 : ∀ n, 0 ≤ Ψ n := fun n ↦ hΨ n ▸ tsum_nonneg fun m ↦ ha0 m
+  -- telescoping over the partial sums, using `Ψ (m - 1) = Ψ m + a m`
+  have hpartial : ∀ M, (k + 1) * ∑ j ∈ range M,
+      a (j + (n + 1)) * Ψ (j + (n + 1)) ^ k ≤ Ψ n ^ (k + 1) - Ψ (n + M) ^ (k + 1) := by
+    intro M
+    induction M with
+    | zero => simp
+    | succ M ih =>
+      have hsplit : Ψ (n + M) = Ψ (n + M + 1) + a (n + M + 1) := by
+        rw [← hΨ, ← hΨ, (ha.subtype _).tsum_Ioi_eq_add]
+        ring
+      -- Bernoulli's inequality `x ^ (k + 1) + (k + 1) x ^ k y ≤ (x + y) ^ (k + 1)`
+      have hstep := pow_add_mul_le_add_pow (hΨ0 (n + M + 1))
+        (by linarith [hΨ0 (n + M + 1), ha0 (n + M + 1)]) (k + 1)
+      rw [← hsplit, Nat.add_sub_cancel] at hstep
+      push_cast at hstep
+      rw [sum_range_succ, mul_add, show M + (n + 1) = n + M + 1 by omega,
+        show n + (M + 1) = n + M + 1 by omega]
+      linarith
+  have hk : (0 : ℝ) < k + 1 := by positivity
+  rw [TauCeti.tsum_Ioi_eq_tsum_nat_add (fun m ↦ a m * Ψ m ^ k)]
+  refine Real.tsum_le_of_sum_range_le (fun j ↦ mul_nonneg (ha0 _) (pow_nonneg (hΨ0 _) k))
+    fun M ↦ ?_
+  rw [le_div_iff₀ hk]
+  linarith [hpartial M, pow_nonneg (hΨ0 (n + M)) (k + 1)]
+
+end Tail
+
+namespace TauCeti
+
+/-- A sum of two nonnegative real families is summable exactly when both families are. -/
+theorem summable_add_iff_of_nonneg {ι : Type*} {f g : ι → ℝ} (hf : ∀ i, 0 ≤ f i)
+    (hg : ∀ i, 0 ≤ g i) : (Summable fun i ↦ f i + g i) ↔ Summable f ∧ Summable g :=
+  ⟨fun h ↦ ⟨h.of_nonneg_of_le hf fun i ↦ le_add_of_nonneg_right (hg i),
+    h.of_nonneg_of_le hg fun i ↦ le_add_of_nonneg_left (hf i)⟩, fun h ↦ h.1.add h.2⟩
+
+/-- Weighted powers with nonnegative weights that are summable at radius `s` are summable
+at every nonnegative radius `r ≤ s`, for any family of natural-number exponents. -/
+theorem summable_mul_pow_of_le {ι : Type*} {w : ι → ℝ} {degree : ι → ℕ}
+    {r s : ℝ≥0} (hw : ∀ i, 0 ≤ w i) (hrs : r ≤ s)
+    (h : Summable fun i ↦ w i * (s : ℝ) ^ degree i) :
+    Summable fun i ↦ w i * (r : ℝ) ^ degree i :=
+  h.of_nonneg_of_le (fun i ↦ mul_nonneg (hw i) (pow_nonneg r.coe_nonneg _)) fun i ↦
+    mul_le_mul_of_nonneg_left (pow_le_pow_left₀ r.coe_nonneg (NNReal.coe_le_coe.2 hrs) _) (hw i)
+
+/-- Repeating each nonnegative real term a finite natural number of times preserves
+summability exactly when the multiplicity-weighted family is summable. -/
+theorem summable_sigma_fin_iff {ι : Type*} {a : ι → ℝ} (ha : ∀ i, 0 ≤ a i) (m : ι → ℕ) :
+    Summable (fun p : Σ i, Fin (m i) ↦ a p.1) ↔
+      Summable (fun i ↦ (m i : ℝ) * a i) := by
+  rw [summable_sigma_of_nonneg (fun p ↦ ha p.1)]
+  constructor
+  · rintro ⟨_, h⟩
+    simpa using h
+  · intro h
+    refine ⟨fun _ ↦ Summable.of_finite, ?_⟩
+    simpa using h
+
+/-- A family with summable squares eventually satisfies `b i * C ≤ 1`, for any real `C`. -/
+theorem eventually_mul_le_one_of_summable_sq {ι : Type*} {b : ι → ℝ}
+    (hb : Summable (fun i ↦ b i ^ 2)) (C : ℝ) : ∀ᶠ i in cofinite, b i * C ≤ 1 := by
+  filter_upwards [hb.tendsto_cofinite_zero.eventually
+    (ge_mem_nhds (show (0 : ℝ) < (C ^ 2 + 1)⁻¹ by positivity))] with i hi
+  have hsq : (b i * C) ^ 2 ≤ 1 :=
+    calc
+      _ = b i ^ 2 * C ^ 2 := by ring
+      _ ≤ (C ^ 2 + 1)⁻¹ * C ^ 2 := by gcongr
+      _ ≤ 1 := by
+        rw [inv_mul_le_iff₀ (by positivity)]
+        linarith
+  nlinarith
+
+private lemma pow_neg_succ_natAbs (r : ℝ) :
+    (fun n : ℕ ↦ r ^ (-(n + 1 : ℤ)).natAbs) = fun n : ℕ ↦ r * r ^ n := by
+  ext n; rw [(by omega : (-(n + 1 : ℤ)).natAbs = n + 1), pow_succ']
+
+/-- For `0 ≤ r < 1`, the bilateral geometric series `k ↦ r ^ k.natAbs` on `ℤ` is summable. -/
+theorem summable_pow_natAbs {r : ℝ} (hr₀ : 0 ≤ r) (hr₁ : r < 1) :
+    Summable fun k : ℤ ↦ r ^ k.natAbs :=
+  Summable.of_nat_of_neg_add_one (summable_geometric_of_lt_one hr₀ hr₁)
+    (pow_neg_succ_natAbs r ▸ (summable_geometric_of_lt_one hr₀ hr₁).mul_left r)
+
+/-- For `0 ≤ r < 1`, `k ↦ r ^ k.natAbs` on `ℤ` sums to `(1 + r) * (1 - r)⁻¹`. -/
+theorem tsum_pow_natAbs {r : ℝ} (hr₀ : 0 ≤ r) (hr₁ : r < 1) :
+    (∑' k : ℤ, r ^ k.natAbs) = (1 + r) * (1 - r)⁻¹ := by
+  have h1 : (fun n : ℕ ↦ r ^ (n : ℤ).natAbs) = fun n : ℕ ↦ r ^ n := by ext n; simp
+  rw [tsum_of_nat_of_neg_add_one (h1 ▸ summable_geometric_of_lt_one hr₀ hr₁)
+    (pow_neg_succ_natAbs r ▸ (summable_geometric_of_lt_one hr₀ hr₁).mul_left r), h1,
+    pow_neg_succ_natAbs, tsum_mul_left, tsum_geometric_of_lt_one hr₀ hr₁]; ring
+
+/-- For `0 ≤ r < 1`, the nonzero modes of `r ^ k.natAbs` sum to `2 * (r * (1 - r)⁻¹)`. -/
+theorem tsum_ite_eq_zero_pow_natAbs {r : ℝ} (hr₀ : 0 ≤ r) (hr₁ : r < 1) :
+    (∑' k : ℤ, if k = 0 then (0 : ℝ) else r ^ k.natAbs) = 2 * (r * (1 - r)⁻¹) := by
+  have hite := (summable_pow_natAbs hr₀ hr₁).tsum_eq_add_tsum_ite (0 : ℤ)
+  rw [tsum_pow_natAbs hr₀ hr₁, Int.natAbs_zero, pow_zero] at hite
+  have : 1 - r ≠ 0 := sub_ne_zero.2 hr₁.ne'; field_simp at hite ⊢; linarith
+
+/-- Along `𝓝[≥] 0`, the nonzero-mode bilateral geometric sum `∑'_{k ≠ 0} r ^ |k|` tends to `0`. -/
+theorem tendsto_tsum_ite_eq_zero_pow_natAbs :
+    Tendsto (fun r : ℝ ↦ ∑' k : ℤ, if k = 0 then (0 : ℝ) else r ^ k.natAbs) (𝓝[≥] 0) (𝓝 0) :=
+  ((by simpa using (((tendsto_id (α := ℝ)).mul (((tendsto_const_nhds (x := (1 : ℝ))).sub
+      tendsto_id).inv₀ (by norm_num : (1 : ℝ) - 0 ≠ 0))).const_mul 2) :
+      Tendsto (fun r : ℝ ↦ 2 * (r * (1 - r)⁻¹)) (𝓝 0) (𝓝 0)).mono_left nhdsWithin_le_nhds).congr'
+    (eventually_of_mem (Ico_mem_nhdsGE zero_lt_one) fun _ hr ↦
+      (tsum_ite_eq_zero_pow_natAbs hr.1 hr.2).symm)
+
+/-- A sequence whose steps are eventually bounded by a summable sequence is Cauchy. -/
+theorem cauchySeq_of_eventually_dist_le_of_summable {α : Type*} [PseudoMetricSpace α]
+    {x : ℕ → α} {d : ℕ → ℝ} (hd : Summable d)
+    (h : ∀ᶠ m in atTop, dist (x m) (x (m + 1)) ≤ d m) : CauchySeq x := by
+  obtain ⟨n, hn⟩ := eventually_atTop.mp h
+  exact (cauchySeq_shift n).mp <| cauchySeq_of_dist_le_of_summable (fun k ↦ d (k + n))
+    (fun k ↦ by simpa only [Nat.succ_add] using hn (k + n) (Nat.le_add_left n k))
+    ((summable_nat_add_iff n).mpr hd)
+
+/-- A nonnegative family, split into shells by `shell : α → ℕ`, is summable with total at most
+`∑' j, bound j` if the finite partial sums over each shell are at most `bound j` and `bound` is
+summable. -/
+theorem summable_and_tsum_le_of_shell_bounds {α : Type*} (shell : α → ℕ)
+    {w : α → ℝ} {bound : ℕ → ℝ} (hw : ∀ γ, 0 ≤ w γ) (hsum : Summable bound)
+    (hshell : ∀ (t : Finset α) j, ∑ γ ∈ t with shell γ = j, w γ ≤ bound j) :
+    Summable w ∧ (∑' γ, w γ) ≤ ∑' j, bound j := by
+  classical
+  have hb (j : ℕ) : 0 ≤ bound j := by simpa using hshell ∅ j
+  have hpartial (t : Finset α) : ∑ γ ∈ t, w γ ≤ ∑' j, bound j := by
+    let J := t.image shell
+    rw [← Finset.sum_fiberwise_of_maps_to (t := J) (fun γ hγ ↦ Finset.mem_image_of_mem shell hγ) w]
+    exact (Finset.sum_le_sum fun j _ ↦ hshell t j).trans (hsum.sum_le_tsum J (fun j _ ↦ hb j))
+  exact ⟨summable_of_sum_le hw hpartial, Real.tsum_le_of_sum_le hw hpartial⟩
+
+end TauCeti
+
+/-- **Weierstrass genus selection** (Rudin, Theorem 15.9, with natural multiplicities). If
+`r : ι → ℝ` tends to infinity along the cofinite filter, then for any multiplicity function
+`m : ι → ℕ` there exist exponents `p : ι → ℕ` such that
+`∑' i, m i * (R / r i) ^ (p i + 1) < ∞` for every `R > 0`. -/
+theorem Filter.Tendsto.exists_summable_mul_div_pow {ι : Type*} {r : ι → ℝ}
+    (hr : Tendsto r cofinite atTop) (m : ι → ℕ) :
+    ∃ p : ι → ℕ, ∀ R : ℝ, 0 < R → Summable fun i ↦ (m i : ℝ) * (R / r i) ^ (p i + 1) := by
+  have hker : (atTop : Filter ℝ).ker = ∅ :=
+    le_cofinite_iff_ker.mp (Filter.atTop_le_cofinite : (atTop : Filter ℝ) ≤ cofinite)
+  have : Countable ι := Set.countable_univ_iff.mp <| by
+    simpa [hker] using hr.countable_compl_preimage_ker
+  obtain ⟨idx, hidx⟩ := Countable.exists_injective_nat ι
+  -- Rudin's exponent `idx i`, raised by `m i` so that `m i * (1 / 2) ^ m i ≤ 1` absorbs the
+  -- multiplicity and the tail is dominated by `∑' i, (1 / 2) ^ (idx i + 1)`.
+  refine ⟨fun i ↦ idx i + m i, fun R hR ↦ ?_⟩
+  have hgeom : Summable fun i ↦ (1 / 2 : ℝ) ^ (idx i + 1) :=
+    ((summable_nat_add_iff 1).mpr summable_geometric_two).comp_injective hidx
+  refine Summable.of_norm_bounded_eventually hgeom ?_
+  filter_upwards [hr.eventually_gt_atTop (2 * R)] with i hi
+  have hr_pos : 0 < r i := by linarith
+  have hhalf : R / r i ≤ 1 / 2 := (div_le_iff₀ hr_pos).mpr (by linarith)
+  have hm_two : (m i : ℝ) * (1 / 2 : ℝ) ^ m i ≤ 1 := by
+    have hlt : (m i : ℝ) ≤ (2 : ℝ) ^ m i := by exact_mod_cast (m i).lt_two_pow_self.le
+    calc (m i : ℝ) * (1 / 2 : ℝ) ^ m i ≤ (2 : ℝ) ^ m i * (1 / 2 : ℝ) ^ m i := by gcongr
+      _ = 1 := by rw [← mul_pow]; norm_num
+  rw [Real.norm_of_nonneg (by positivity)]
+  calc
+    (m i : ℝ) * (R / r i) ^ (idx i + m i + 1)
+      ≤ (m i : ℝ) * (1 / 2 : ℝ) ^ (idx i + m i + 1) := by gcongr
+    _ = ((m i : ℝ) * (1 / 2 : ℝ) ^ m i) * (1 / 2 : ℝ) ^ (idx i + 1) := by
+        rw [add_right_comm, add_assoc, pow_add]; ring
+    _ ≤ 1 * (1 / 2 : ℝ) ^ (idx i + 1) := by gcongr
+    _ = (1 / 2 : ℝ) ^ (idx i + 1) := one_mul _

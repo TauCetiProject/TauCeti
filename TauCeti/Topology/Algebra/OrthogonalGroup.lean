@@ -7,12 +7,16 @@ module
 
 public import TauCeti.Topology.Algebra.UnitaryGroup
 public import Mathlib.Topology.Connected.PathConnected
+public import TauCeti.Analysis.InnerProductSpace.PiL2
+public import TauCeti.Analysis.Normed.Group.BallSphere
 import Mathlib.LinearAlgebra.Matrix.DotProduct
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
+public import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.Centralizer
 import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.Generation
-import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.Reflection
+public import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.Reflection
 import TauCeti.LinearAlgebra.Matrix.ToQuadraticForm
+public import TauCeti.Analysis.Matrix.EuclideanLin
 
 /-!
 # Closedness and path components of matrix orthogonal groups
@@ -33,6 +37,10 @@ to `r_u r_u = 1` by moving `w` to `u`: along the segment from `w` to `u` when it
 and directly otherwise, since then `w` is a multiple of `u` and `r_w = r_u`. The products joined to
 the identity form a submonoid, which therefore contains every special orthogonal matrix.
 
+Read through the action of orthogonal matrices on Euclidean space, two linear isometries of
+`EuclideanSpace ℝ ι` with the same determinant are joined by a path of linear isometries,
+continuous in the operator-norm topology.
+
 ## Main results
 
 * `TauCeti.Matrix.isClosed_orthogonalGroup` and `TauCeti.Matrix.isClosed_specialOrthogonalGroup`:
@@ -40,8 +48,26 @@ the identity form a submonoid, which therefore contains every special orthogonal
   commutative ring.
 * `TauCeti.Matrix.instPathConnectedSpaceSpecialOrthogonalGroup`: the real special orthogonal
   group is path-connected.
+* `TauCeti.Matrix.not_isPreconnected_orthogonalGroup`,
+  `TauCeti.Matrix.not_connectedSpace_orthogonalGroup`,
+  `Matrix.GeneralLinearGroup.not_connectedSpace_unitarySubgroup`: the orthogonal group of a
+  nonempty index type is not connected, over a `T₁` topological commutative ring without zero
+  divisors in which `2 ≠ 0`, since its determinant takes the two values `±1`.
+* `Matrix.SpecialOrthogonalGroup.centralizerContinuousMulEquiv`,
+  `Matrix.SpecialOrthogonalGroup.not_isPreconnected_centralizer`: the centralizer of
+  `diag(1, -1, …, -1)` in `SO(m + 1)` is `O(m)` as a topological group, so it is not connected
+  for even `m ≥ 2`, which is exactly when `diag(1, -1, …, -1)` is special orthogonal; for
+  `m = 2` this is the centralizer of `diag(1, -1, -1)` in the connected group `SO(3)`.
 * `TauCeti.Matrix.joined_orthogonalGroup_iff_det_eq`: two real orthogonal matrices are joined by
   a path of orthogonal matrices exactly when they have the same determinant.
+* `TauCeti.Matrix.continuousOn_reflectionMatrix`: the reflection in a nonzero vector depends
+  continuously on the vector.
+* `TauCeti.sphereRotation`: for unit vectors `b` and `y ≠ -b` of `ℝᴺ`, the reflection in `b`
+  followed by the reflection in `b + y`, a rotation taking `b` to `y`
+  (`TauCeti.sphereRotation_mulVec`, `TauCeti.sphereRotation_smul`) that depends continuously
+  on `y` (`TauCeti.continuousOn_sphereRotation`).
+* `TauCeti.exists_path_linearIsometryEquiv_of_det_eq`: two linear isometries of Euclidean space
+  with the same determinant are joined by an operator-norm-continuous path of linear isometries.
 
 The closedness statements identify the topological input supplied by these carriers for later
 constructions of Lie-group structures and continuity arguments on the corresponding subgroups.
@@ -71,7 +97,129 @@ theorem isClosed_specialOrthogonalGroup [T1Space R] :
   simpa only [Matrix.specialOrthogonalGroup] using
     (TauCeti.Matrix.isClosed_specialUnitaryGroup (n := n) (𝕜 := R))
 
+/-! ### The orthogonal group is disconnected -/
+
+section Disconnected
+
+variable [T1Space R] [NoZeroDivisors R] [NeZero (2 : R)]
+
+/-- **The orthogonal group is not connected.** Over a `T₁` topological commutative ring without
+zero divisors in which `2 ≠ 0`, such as `ℝ`, the determinant is a continuous function on the
+orthogonal matrices with values in the discrete set `{1, -1}`, and for a nonempty index type it
+takes both values, at the identity and at a diagonal reflection. -/
+theorem not_isPreconnected_orthogonalGroup [Nonempty n] :
+    ¬IsPreconnected (Matrix.orthogonalGroup n R : Set (Matrix n n R)) := fun h ↦ by
+  have hmaps : Set.MapsTo Matrix.det (Matrix.orthogonalGroup n R : Set (Matrix n n R))
+      ({1, -1} : Set R) := fun _ hA ↦ det_eq_one_or_neg_one_of_mem_orthogonalGroup hA
+  have h1 := h.constant_of_mapsTo (isDiscrete_iff_discreteTopology.2 inferInstance)
+    (continuous_id (X := Matrix n n R)).matrix_det.continuousOn hmaps
+    (Matrix.orthogonalGroup n R).one_mem
+    (orthogonalDiagonalReflection R (Classical.arbitrary n)).property
+  rw [id_eq, id_eq, Matrix.det_one, det_orthogonalDiagonalReflection] at h1
+  exact two_ne_zero (by linear_combination h1 : (2 : R) = 0)
+
+/-- **The orthogonal group is not a connected space**, for a nonempty index type, over a `T₁`
+topological commutative ring without zero divisors in which `2 ≠ 0`. -/
+theorem not_connectedSpace_orthogonalGroup [Nonempty n] :
+    ¬ConnectedSpace (Matrix.orthogonalGroup n R) := fun h ↦
+  not_isPreconnected_orthogonalGroup (n := n) (R := R)
+    (isPreconnected_iff_preconnectedSpace.2 h.toPreconnectedSpace)
+
+end Disconnected
+
 end TauCeti.Matrix
+
+namespace Matrix.GeneralLinearGroup
+
+variable {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R] [StarRing R] [TrivialStar R]
+  [TopologicalSpace R] [IsTopologicalRing R] [T1Space R] [NoZeroDivisors R] [NeZero (2 : R)]
+
+/-- **The unitary subgroup of `GL n R` for a trivial star is not connected**, for a nonempty index
+type, over a `T₁` topological commutative ring without zero divisors in which `2 ≠ 0`. It is the
+orthogonal group `O(n)` read in the invertible matrices: taking underlying matrices is a continuous
+surjection onto `Matrix.orthogonalGroup n R`, which is not connected
+(`TauCeti.Matrix.not_connectedSpace_orthogonalGroup`). -/
+theorem not_connectedSpace_unitarySubgroup [Nonempty n] :
+    ¬ConnectedSpace (unitarySubgroup (GL n R)) := fun _ ↦ by
+  let f : unitarySubgroup (GL n R) → orthogonalGroup n R := fun g ↦
+    ⟨((g : GL n R) : Matrix n n R), mem_unitarySubgroup_iff_mem_orthogonalGroup.1 g.property⟩
+  have hf : Continuous f :=
+    (Units.continuous_val.comp continuous_subtypeVal).subtype_mk _
+  have hsurj : Function.Surjective f := fun A ↦ by
+    let M : GL n R := ⟨A, (A : Matrix n n R)ᵀ, (mem_orthogonalGroup_iff _ _).1 A.property,
+      (mem_orthogonalGroup_iff' _ _).1 A.property⟩
+    exact ⟨⟨M, mem_unitarySubgroup_iff_mem_orthogonalGroup.2 A.property⟩, rfl⟩
+  exact TauCeti.Matrix.not_connectedSpace_orthogonalGroup (hsurj.connectedSpace hf)
+
+end Matrix.GeneralLinearGroup
+
+/-! ### The centralizer of `diag(1, -1, …, -1)` -/
+
+namespace Matrix.SpecialOrthogonalGroup
+
+variable {R : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R] {m : ℕ}
+
+/-- **The centralizer of `diag(1, -1, …, -1)` in `SO(m + 1)` is `O(m)` as a topological group**,
+when two is a non-zero-divisor and `u = diag(1, -1, …, -1)` is special orthogonal. It sends a
+matrix of the centralizer to its lower-right block
+(`Matrix.SpecialOrthogonalGroup.coe_centralizerContinuousMulEquiv_apply`), and its inverse is
+`B ↦ diag(det B, B)`
+(`Matrix.SpecialOrthogonalGroup.coe_centralizerContinuousMulEquiv_symm_apply`). -/
+noncomputable def centralizerContinuousMulEquiv (h2 : IsRegular (2 : R))
+    {u : specialOrthogonalGroup (Fin (m + 1)) R}
+    (hu : (u : Matrix (Fin (m + 1)) (Fin (m + 1)) R) = diagonal (Fin.cons 1 fun _ ↦ -1)) :
+    Subgroup.centralizer {u} ≃ₜ* orthogonalGroup (Fin m) R where
+  toMulEquiv := centralizerMulEquiv h2 hu
+  continuous_toFun := continuous_induced_rng.2 <| by
+    simp only [Function.comp_def, MulEquiv.toEquiv_eq_coe, Equiv.toFun_as_coe,
+      MulEquiv.coe_toEquiv, coe_centralizerMulEquiv_apply]
+    exact (continuous_subtypeVal.comp continuous_subtypeVal).matrix_submatrix _ _
+  continuous_invFun := continuous_induced_rng.2 <| continuous_induced_rng.2 <| by
+    simp only [Function.comp_def, MulEquiv.toEquiv_eq_coe, Equiv.invFun_as_coe,
+      MulEquiv.coe_toEquiv_symm, coe_centralizerMulEquiv_symm_apply, coe_detBlockSucc]
+    exact (Continuous.matrix_fromBlocks
+      (continuous_pi fun _ ↦ continuous_subtypeVal.matrix_det).matrix_diagonal continuous_const
+      continuous_const continuous_subtypeVal).matrix_reindex _ _
+
+/-- `centralizerContinuousMulEquiv` sends a matrix of the centralizer to its lower-right block. -/
+@[simp]
+theorem coe_centralizerContinuousMulEquiv_apply (h2 : IsRegular (2 : R))
+    {u : specialOrthogonalGroup (Fin (m + 1)) R}
+    (hu : (u : Matrix (Fin (m + 1)) (Fin (m + 1)) R) = diagonal (Fin.cons 1 fun _ ↦ -1))
+    (g : Subgroup.centralizer {u}) :
+    (centralizerContinuousMulEquiv h2 hu g : Matrix (Fin m) (Fin m) R) =
+      ((g : specialOrthogonalGroup (Fin (m + 1)) R) :
+        Matrix (Fin (m + 1)) (Fin (m + 1)) R).submatrix Fin.succ Fin.succ :=
+  coe_centralizerMulEquiv_apply h2 hu g
+
+/-- The inverse of `centralizerContinuousMulEquiv` is `B ↦ diag(det B, B)`. -/
+@[simp]
+theorem coe_centralizerContinuousMulEquiv_symm_apply (h2 : IsRegular (2 : R))
+    {u : specialOrthogonalGroup (Fin (m + 1)) R}
+    (hu : (u : Matrix (Fin (m + 1)) (Fin (m + 1)) R) = diagonal (Fin.cons 1 fun _ ↦ -1))
+    (B : orthogonalGroup (Fin m) R) :
+    ((centralizerContinuousMulEquiv h2 hu).symm B : specialOrthogonalGroup (Fin (m + 1)) R) =
+      detBlockSucc R m B :=
+  coe_centralizerMulEquiv_symm_apply h2 hu B
+
+/-- **The centralizer of `diag(1, -1, …, -1)` in `SO(m + 1)` is disconnected** for even `m ≥ 2`
+(the hypothesis that `u = diag(1, -1, …, -1)` is special orthogonal fails for odd `m`), over
+a `T₁` topological commutative ring without zero divisors in which `2 ≠ 0`, such as `ℝ`: it is
+homeomorphic to the orthogonal group `O(m)`
+(`Matrix.SpecialOrthogonalGroup.centralizerContinuousMulEquiv`), which is not connected. For
+`m = 2` this is the centralizer of `diag(1, -1, -1)` in the connected group `SO(3)`. -/
+theorem not_isPreconnected_centralizer [T1Space R] [NoZeroDivisors R] [NeZero (2 : R)] [NeZero m]
+    {u : specialOrthogonalGroup (Fin (m + 1)) R}
+    (hu : (u : Matrix (Fin (m + 1)) (Fin (m + 1)) R) = diagonal (Fin.cons 1 fun _ ↦ -1)) :
+    ¬IsPreconnected (Subgroup.centralizer {u} : Set (specialOrthogonalGroup (Fin (m + 1)) R)) :=
+  fun h ↦ by
+    have : ConnectedSpace (Subgroup.centralizer {u}) :=
+      { toPreconnectedSpace := isPreconnected_iff_preconnectedSpace.1 h, toNonempty := ⟨1⟩ }
+    exact TauCeti.Matrix.not_connectedSpace_orthogonalGroup
+      ((centralizerContinuousMulEquiv (IsRegular.of_ne_zero two_ne_zero) hu).toHomeomorph
+        |>.connectedSpace_iff.1 this)
+
+end Matrix.SpecialOrthogonalGroup
 
 -- Reopened over `ℝ` without the local `starRingOfComm` instance of the section above.
 namespace TauCeti.Matrix
@@ -110,9 +258,11 @@ private lemma refl_mul_refl_mem {u w : ι → ℝ} (hu : u ≠ 0) (hw : w ≠ 0)
     TauCeti.det_reflectionMatrix (refl_hc hw)]
   norm_num
 
-private lemma continuousOn_refl : ContinuousOn (refl (ι := ι)) {u | u ≠ 0} := by
-  rw [show refl (ι := ι) = fun u ↦ 1 - vecMulVec ((2 / (u ⬝ᵥ u)) • u) u from
-    funext fun u ↦ TauCeti.reflectionMatrix_eq_one_sub_vecMulVec u _]
+/-- The reflection matrix `u ↦ 1 - (2 / (u ⬝ᵥ u)) • vecMulVec u u` in the hyperplane orthogonal to
+`u` depends continuously on the nonzero vector `u`. -/
+theorem continuousOn_reflectionMatrix :
+    ContinuousOn (fun u : ι → ℝ ↦ TauCeti.reflectionMatrix u (2 / (u ⬝ᵥ u))) {u | u ≠ 0} := by
+  simp only [TauCeti.reflectionMatrix_eq_one_sub_vecMulVec]
   have hc : ContinuousOn (fun u : ι → ℝ ↦ (2 / (u ⬝ᵥ u)) • u) {u | u ≠ 0} :=
     (continuousOn_const.div (continuous_id.dotProduct continuous_id).continuousOn
       fun u hu ↦ mt dotProduct_self_eq_zero.1 hu).smul continuousOn_id
@@ -145,7 +295,7 @@ private lemma joined_one_refl_mul_refl {u w : ι → ℝ} (hu : u ≠ 0) (hw : w
     field_simp
     linear_combination hi
   have hcont : Continuous fun t : I ↦ refl ((1 - (t : ℝ)) • w + (t : ℝ) • u) :=
-    continuousOn_refl.comp_continuous (by fun_prop) hσ
+    continuousOn_reflectionMatrix.comp_continuous (by fun_prop) hσ
   refine ⟨{
     toFun := fun t ↦ ⟨refl u * refl ((1 - (σ t : ℝ)) • w + (σ t : ℝ) • u),
       refl_mul_refl_mem hu (hσ (σ t))⟩
@@ -181,7 +331,7 @@ instance instPathConnectedSpaceSpecialOrthogonalGroup :
       mem_pathComponent_iff.2 (joined_one_refl_mul_refl hu0 hw0), ?_⟩
     simp only [Submonoid.coe_subtype, refl, TauCeti.toMatrix'_reflection, toQuadraticForm'_apply,
       one_mulVec, invOf_eq_inv, div_eq_mul_inv]
-  obtain ⟨B, hB, hBA⟩ := hle A.2
+  obtain ⟨B, hB, hBA⟩ := hle A.property
   obtain rfl : B = A := Subtype.ext hBA
   exact mem_pathComponent_iff.1 hB
 
@@ -193,11 +343,11 @@ theorem joined_orthogonalGroup_iff_det_eq {A B : orthogonalGroup ι ℝ} :
   · -- The determinant along a path takes only the values `±1`, so it cannot change sign.
     rintro ⟨γ⟩
     have hc : Continuous fun t ↦ ((γ t : orthogonalGroup ι ℝ) : _root_.Matrix ι ι ℝ).det :=
-      (continuous_subtype_val.comp γ.continuous).matrix_det
+      (continuous_subtypeVal.comp γ.continuous).matrix_det
     have h0 : ∀ t, ((γ t : orthogonalGroup ι ℝ) : _root_.Matrix ι ι ℝ).det ≠ 0 := fun t ↦ by
-      rcases det_eq_one_or_neg_one_of_mem_orthogonalGroup (γ t).2 with h | h <;> simp [h]
-    rcases det_eq_one_or_neg_one_of_mem_orthogonalGroup A.2 with hA | hA <;>
-      rcases det_eq_one_or_neg_one_of_mem_orthogonalGroup B.2 with hB | hB
+      rcases det_eq_one_or_neg_one_of_mem_orthogonalGroup (γ t).property with h | h <;> simp [h]
+    rcases det_eq_one_or_neg_one_of_mem_orthogonalGroup A.property with hA | hA <;>
+      rcases det_eq_one_or_neg_one_of_mem_orthogonalGroup B.property with hB | hB
     · rw [hA, hB]
     · obtain ⟨t, ht⟩ := intermediate_value_univ 1 0 hc (show (0 : ℝ) ∈ _ by simp [hA, hB])
       exact (h0 t ht).elim
@@ -208,11 +358,128 @@ theorem joined_orthogonalGroup_iff_det_eq {A B : orthogonalGroup ι ℝ} :
     intro h
     have hdet : ((A⁻¹ * B : orthogonalGroup ι ℝ) : _root_.Matrix ι ι ℝ).det = 1 := by
       simpa [star_eq_conjTranspose, det_conjTranspose, det_mul, h] using
-        congrArg det ((mem_orthogonalGroup_iff' _ _).1 A.2)
-    let C : specialOrthogonalGroup ι ℝ := ⟨A⁻¹ * B, (A⁻¹ * B).2, hdet⟩
+        congrArg det ((mem_orthogonalGroup_iff' _ _).1 A.property)
+    let C : specialOrthogonalGroup ι ℝ := ⟨A⁻¹ * B, (A⁻¹ * B).property, hdet⟩
     have hC : Joined (1 : orthogonalGroup ι ℝ) (A⁻¹ * B) :=
       (PathConnectedSpace.joined 1 C).map (f := fun D : specialOrthogonalGroup ι ℝ ↦
-        (⟨D, D.2.1⟩ : orthogonalGroup ι ℝ)) (continuous_subtype_val.subtype_mk _)
+        (⟨D, D.property.1⟩ : orthogonalGroup ι ℝ)) (continuous_subtypeVal.subtype_mk _)
     simpa using (Joined.refl A).mul hC
 
 end TauCeti.Matrix
+
+/-! ### Rotations taking one unit vector to another -/
+
+namespace TauCeti
+
+section Rotation
+
+open _root_.Matrix Metric
+
+variable {N : ℕ}
+
+/-- The rotation taking a unit vector `b` to a unit vector `y ≠ -b`: the reflection in `b`
+followed by the reflection in `b + y`. For `y = -b` it is defined to be the identity, which does
+not take `b` to `-b`. -/
+noncomputable def sphereRotation (b y : sphere (0 : EuclideanSpace ℝ (Fin N)) 1) :
+    specialOrthogonalGroup (Fin N) ℝ :=
+  if h : y = -b then 1 else
+    reflectionPair (WithLp.ofLp ((b : EuclideanSpace ℝ (Fin N)) + (y : EuclideanSpace ℝ (Fin N))))
+      (WithLp.ofLp (b : EuclideanSpace ℝ (Fin N)))
+      (2 / (WithLp.ofLp ((b : EuclideanSpace ℝ (Fin N)) + (y : EuclideanSpace ℝ (Fin N))) ⬝ᵥ
+        WithLp.ofLp ((b : EuclideanSpace ℝ (Fin N)) + (y : EuclideanSpace ℝ (Fin N))))) 2
+      (div_mul_cancel₀ _ <| by
+        rw [EuclideanSpace.dotProduct_ofLp_self]
+        exact pow_ne_zero 2 (norm_ne_zero_iff.2 (coe_add_coe_ne_zero h)))
+      (by rw [EuclideanSpace.dotProduct_ofLp_self, norm_eq_of_mem_sphere]; norm_num)
+
+/-- At the antipode `-b`, `sphereRotation b (-b)` is defined to be the identity as a fallback; it
+does not take `b` to `-b`. -/
+@[simp]
+theorem sphereRotation_neg_self (b : sphere (0 : EuclideanSpace ℝ (Fin N)) 1) :
+    sphereRotation b (-b) = 1 := by
+  simp [sphereRotation]
+
+/-- Away from the antipode of `b`, `sphereRotation b y` is the product of the reflections in
+`b + y` and in `b`. -/
+theorem coe_sphereRotation_of_ne {b y : sphere (0 : EuclideanSpace ℝ (Fin N)) 1} (h : y ≠ -b) :
+    (sphereRotation b y : Matrix (Fin N) (Fin N) ℝ) =
+      reflectionMatrix
+          (WithLp.ofLp ((b : EuclideanSpace ℝ (Fin N)) + (y : EuclideanSpace ℝ (Fin N))))
+          (2 / (WithLp.ofLp ((b : EuclideanSpace ℝ (Fin N)) + (y : EuclideanSpace ℝ (Fin N))) ⬝ᵥ
+            WithLp.ofLp ((b : EuclideanSpace ℝ (Fin N)) + (y : EuclideanSpace ℝ (Fin N))))) *
+        reflectionMatrix (WithLp.ofLp (b : EuclideanSpace ℝ (Fin N))) 2 := by
+  simp only [sphereRotation, h, ↓reduceDIte, coe_reflectionPair]
+
+/-- The rotation `sphereRotation b y` takes `b` to `y` when `y ≠ -b`. -/
+theorem sphereRotation_mulVec {b y : sphere (0 : EuclideanSpace ℝ (Fin N)) 1} (h : y ≠ -b) :
+    (sphereRotation b y : Matrix (Fin N) (Fin N) ℝ) *ᵥ WithLp.ofLp (b : EuclideanSpace ℝ (Fin N)) =
+      WithLp.ofLp (y : EuclideanSpace ℝ (Fin N)) := by
+  have hunit (x : sphere (0 : EuclideanSpace ℝ (Fin N)) 1) :
+      WithLp.ofLp (x : EuclideanSpace ℝ (Fin N)) ⬝ᵥ WithLp.ofLp (x : EuclideanSpace ℝ (Fin N)) =
+        1 := by
+    rw [EuclideanSpace.dotProduct_ofLp_self, norm_eq_of_mem_sphere, one_pow]
+  have hv : WithLp.ofLp ((b : EuclideanSpace ℝ (Fin N)) + (y : EuclideanSpace ℝ (Fin N))) ⬝ᵥ
+      WithLp.ofLp ((b : EuclideanSpace ℝ (Fin N)) + (y : EuclideanSpace ℝ (Fin N))) ≠ 0 := by
+    rw [EuclideanSpace.dotProduct_ofLp_self]
+    exact pow_ne_zero 2 (norm_ne_zero_iff.2 (coe_add_coe_ne_zero h))
+  rw [coe_sphereRotation_of_ne h, ← mulVec_mulVec]
+  rw [WithLp.ofLp_add] at hv ⊢
+  exact reflectionMatrix_add_mulVec_reflectionMatrix_mulVec (hunit b) (hunit y) hv
+
+/-- The rotation `sphereRotation b y` takes `b` to `y` when `y ≠ -b`, acting on the unit
+sphere. -/
+theorem sphereRotation_smul {b y : sphere (0 : EuclideanSpace ℝ (Fin N)) 1} (h : y ≠ -b) :
+    sphereRotation b y • b = y :=
+  Subtype.ext (by
+    rw [coe_specialUnitaryGroup_smul_unitSphere, sphereRotation_mulVec h, WithLp.toLp_ofLp])
+
+/-- The rotation `sphereRotation b y` depends continuously on `y` away from `-b`. -/
+theorem continuousOn_sphereRotation (b : sphere (0 : EuclideanSpace ℝ (Fin N)) 1) :
+    ContinuousOn (sphereRotation b) {-b}ᶜ := by
+  rw [Topology.IsInducing.subtypeVal.continuousOn_iff]
+  have hv : Continuous fun y : sphere (0 : EuclideanSpace ℝ (Fin N)) 1 ↦
+      WithLp.ofLp ((b : EuclideanSpace ℝ (Fin N)) + (y : EuclideanSpace ℝ (Fin N))) := by fun_prop
+  have hR : ContinuousOn (fun y : sphere (0 : EuclideanSpace ℝ (Fin N)) 1 ↦
+      reflectionMatrix
+        (WithLp.ofLp ((b : EuclideanSpace ℝ (Fin N)) + (y : EuclideanSpace ℝ (Fin N))))
+        (2 / (WithLp.ofLp ((b : EuclideanSpace ℝ (Fin N)) + (y : EuclideanSpace ℝ (Fin N))) ⬝ᵥ
+          WithLp.ofLp ((b : EuclideanSpace ℝ (Fin N)) + (y : EuclideanSpace ℝ (Fin N))))))
+      {-b}ᶜ :=
+    TauCeti.Matrix.continuousOn_reflectionMatrix.comp hv.continuousOn fun y hy h0 ↦
+      coe_add_coe_ne_zero hy (by simpa using congrArg (WithLp.toLp 2) h0)
+  have hM := (continuous_id.matrix_mul (continuous_const
+    (y := reflectionMatrix (WithLp.ofLp (b : EuclideanSpace ℝ (Fin N))) 2))).comp_continuousOn hR
+  exact hM.congr fun y hy ↦ coe_sphereRotation_of_ne hy
+
+end Rotation
+
+/-! ### Paths of linear isometries -/
+
+open unitInterval
+
+variable {ι : Type*} [Fintype ι]
+
+/-- **Linear isometries of Euclidean space with the same determinant are joined by a path.** Two
+linear isometries `g` and `g'` of `EuclideanSpace ℝ ι` with the same determinant are joined by a
+path of linear isometries, continuous in the operator-norm topology. -/
+theorem exists_path_linearIsometryEquiv_of_det_eq
+    {g g' : EuclideanSpace ℝ ι ≃ₗᵢ[ℝ] EuclideanSpace ℝ ι}
+    (h : LinearMap.det g.toLinearMap = LinearMap.det g'.toLinearMap) :
+    ∃ γ : I → (EuclideanSpace ℝ ι ≃ₗᵢ[ℝ] EuclideanSpace ℝ ι),
+      Continuous (fun t ↦ ((γ t).toContinuousLinearEquiv :
+        EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι)) ∧
+      γ 0 = g ∧ γ 1 = g' := by
+  classical
+  obtain ⟨A, rfl⟩ := Matrix.UnitaryGroup.toLinearIsometryEquiv.surjective g
+  obtain ⟨B, rfl⟩ := Matrix.UnitaryGroup.toLinearIsometryEquiv.surjective g'
+  have hAB : (A : _root_.Matrix ι ι ℝ).det = (B : _root_.Matrix ι ι ℝ).det := by
+    rw [← Matrix.UnitaryGroup.det_toLinearIsometryEquiv,
+      ← Matrix.UnitaryGroup.det_toLinearIsometryEquiv]
+    exact h
+  obtain ⟨p⟩ := Matrix.joined_orthogonalGroup_iff_det_eq.2 hAB
+  exact ⟨fun t ↦ Matrix.UnitaryGroup.toLinearIsometryEquiv (p t),
+    Matrix.UnitaryGroup.continuous_toLinearIsometryEquiv.comp p.continuous,
+    congrArg Matrix.UnitaryGroup.toLinearIsometryEquiv p.source,
+    congrArg Matrix.UnitaryGroup.toLinearIsometryEquiv p.target⟩
+
+end TauCeti

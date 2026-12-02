@@ -8,17 +8,24 @@ module
 public import Mathlib.Analysis.Normed.Ring.Units
 public import Mathlib.RingTheory.Ideal.Nonunits
 public import Mathlib.RingTheory.Jacobson.Radical
+public import Mathlib.Topology.Algebra.IsOpenUnits
+public import Mathlib.Topology.Algebra.Group.Units
+public import Mathlib.Analysis.LocallyConvex.WithSeminorms
+public import TauCeti.Topology.Algebra.Group.Connected
+public import TauCeti.Topology.Algebra.IsOpenUnits
+import Mathlib.Analysis.Normed.Module.Convex
 
 /-!
 # Units and the Jacobson radical of normed rings
 
-In a normed ring with summable geometric series, `Ring.inverse` is continuous at every unit
+In a normed ring with summable geometric series, the units form an open subspace with continuous
+inversion (`NormedRing.instIsOpenUnits`), so `Ring.inverse` is continuous at every unit
 (`NormedRing.inverse_continuousAt`), but it jumps to `0` at the boundary of the open set of units.
 When the nonunits also form an open set, as in a complete discretely valued ring such as `ℤ_p`,
 there is no such boundary and `Ring.inverse` is continuous everywhere.
 
 The Neumann series also gives explicit bounds: `‖(1 - x)⁻¹‖ ≤ ‖1‖ - 1 + (1 - ‖x‖)⁻¹` when
-`‖x‖ < 1`, and, when `‖1‖ = 1`, `‖(u + t)⁻¹‖ ≤ ‖u⁻¹‖ / (1 - ‖u⁻¹‖ * ‖t‖)` for a unit `u` with
+`‖x‖ < 1`, and `‖(u + t)⁻¹‖ ≤ ‖u⁻¹‖ / (1 - ‖u⁻¹‖ * ‖t‖)` for a unit `u` with
 `‖u⁻¹‖ * ‖t‖ < 1`; in particular `(1 - w) * u + d` is a unit with
 `‖((1 - w) * u + d)⁻¹‖ ≤ M / (1 - ‖w‖ - M * ‖d‖)` when `‖u⁻¹‖ ≤ M`, `‖w‖ < 1` and
 `M * ‖d‖ < 1 - ‖w‖`.
@@ -29,6 +36,14 @@ that perturb a unit infinitely often, such as Cohen–Hewitt factorization.
 The Jacobson radical is closed, as an intersection of maximal left ideals, using
 Mathlib's `Ring.jacobson_eq_sInf_isMaximal` and `Ideal.IsMaximal.isClosed`.
 See Dales, *Banach Algebras and Automatic Continuity*, §§1.3–1.5.
+
+When the ring is moreover a real normed space, its unit group is an open subset of a normed space,
+hence locally path connected (`Units.instLocallyPathConnectedSpace`), so the path component of `1`
+is the identity component `Subgroup.connectedComponentOfOne Rˣ`. Every `g` with `‖g - 1‖ < 1` is a
+unit and the segment from `1` to `g` stays in that ball, so these units form a connected
+neighbourhood of `1` (`TauCeti.isConnected_setOf_norm_sub_one_lt`), which therefore generates the
+identity component (`TauCeti.closure_setOf_norm_sub_one_lt_eq_connectedComponentOfOne`); see
+G. Horváth and T. Kania, *Twisting exponential spectra*, Lemma 2.1.
 -/
 
 public section
@@ -36,6 +51,11 @@ public section
 namespace NormedRing
 
 variable {R : Type*} [NormedRing R] [HasSummableGeomSeries R]
+
+/-- In a normed ring with summable geometric series, the units form an open subspace with
+continuous inversion. -/
+instance (priority := 100) instIsOpenUnits : IsOpenUnits R where
+  isOpenEmbedding_unitsVal := Units.isOpenEmbedding_val
 
 /-- If the nonunits of a normed ring with summable geometric series form an open set, then
 `Ring.inverse` is continuous: it is continuous at every unit, and locally zero at every nonunit. -/
@@ -56,43 +76,58 @@ theorem norm_inverse_one_sub_le {x : R} (hx : ‖x‖ < 1) :
   rw [inverse_one_sub x hx]
   exact tsum_geometric_le_of_norm_lt_one x hx
 
-/-- In a normed ring with `‖1‖ = 1` and summable geometric series, perturbing a unit `u` by `t`
-with `‖u⁻¹‖ * ‖t‖ < 1` gives an element whose inverse has norm at most
-`‖u⁻¹‖ / (1 - ‖u⁻¹‖ * ‖t‖)`. The perturbed element is a unit by `Units.add`. -/
-theorem norm_inverse_add_le [NormOneClass R] (u : Rˣ) {t : R}
+omit [HasSummableGeomSeries R] in
+/-- In a normed ring, perturbing a unit `u` by `t` with `‖u⁻¹‖ * ‖t‖ < 1` gives an element whose
+inverse has norm at most `‖u⁻¹‖ / (1 - ‖u⁻¹‖ * ‖t‖)`. No completeness or summability hypothesis is
+assumed: `u + t` need not be a unit, in which case `Ring.inverse (u + t) = 0`. -/
+theorem norm_inverse_add_le (u : Rˣ) {t : R}
     (ht : ‖(↑u⁻¹ : R)‖ * ‖t‖ < 1) :
     ‖Ring.inverse (↑u + t)‖ ≤ ‖(↑u⁻¹ : R)‖ / (1 - ‖(↑u⁻¹ : R)‖ * ‖t‖) := by
-  have hs : ‖-(↑u⁻¹ * t)‖ ≤ ‖(↑u⁻¹ : R)‖ * ‖t‖ := (norm_neg _).trans_le (norm_mul_le _ _)
-  have hs₁ : ‖-(↑u⁻¹ * t)‖ < 1 := hs.trans_lt ht
-  have hv : ‖Ring.inverse (1 - -(↑u⁻¹ * t))‖ ≤ (1 - ‖(↑u⁻¹ : R)‖ * ‖t‖)⁻¹ := by
-    refine (norm_inverse_one_sub_le hs₁).trans ?_
-    rw [norm_one, sub_self, zero_add]
-    gcongr
-  rw [inverse_one_sub _ hs₁] at hv
-  have key : (↑u + t : R) = ↑(u * Units.oneSub _ hs₁) := by simp [mul_add]
-  rw [key, Ring.inverse_unit, mul_inv_rev, Units.val_mul, div_eq_inv_mul]
-  exact (norm_mul_le _ _).trans (by gcongr)
+  -- a non-unit has inverse `0`; a unit `v` has inverse satisfying the resolvent identity
+  have hden : 0 < 1 - ‖(↑u⁻¹ : R)‖ * ‖t‖ := by linarith
+  by_cases hunit : IsUnit (↑u + t : R)
+  · obtain ⟨v, hv⟩ := hunit
+    have hy : (↑v⁻¹ : R) = ↑u⁻¹ - ↑u⁻¹ * t * ↑v⁻¹ := by
+      calc (↑v⁻¹ : R) = ↑u⁻¹ * ↑u * ↑v⁻¹ := by simp
+        _ = ↑u⁻¹ * (↑v - t) * ↑v⁻¹ := by rw [hv, add_sub_cancel_right]
+        _ = ↑u⁻¹ - ↑u⁻¹ * t * ↑v⁻¹ := by simp [mul_sub, sub_mul, mul_assoc]
+    have h1 : ‖(↑v⁻¹ : R)‖ ≤ ‖(↑u⁻¹ : R)‖ + ‖(↑u⁻¹ : R)‖ * ‖t‖ * ‖(↑v⁻¹ : R)‖ := by
+      conv_lhs => rw [hy]
+      refine (norm_sub_le _ _).trans ?_
+      gcongr
+      exact (norm_mul_le _ _).trans (by gcongr; exact norm_mul_le _ _)
+    rw [← hv, Ring.inverse_unit, le_div_iff₀ hden]
+    nlinarith
+  · rw [Ring.inverse_non_unit _ hunit, norm_zero]
+    exact div_nonneg (norm_nonneg _) hden.le
 
 /-- Perturbing a unit `a` with `‖a⁻¹‖ ≤ M` to `(1 - w) * a + d`, where `‖w‖ < 1` and
 `M * ‖d‖ < 1 - ‖w‖`, gives a unit whose inverse has norm at most `M / (1 - ‖w‖ - M * ‖d‖)`. -/
-theorem isUnit_one_sub_mul_add_and_norm_inverse_le [NormOneClass R] {a w d : R} {M : ℝ}
+theorem isUnit_one_sub_mul_add_and_norm_inverse_le {a w d : R} {M : ℝ}
     (ha : IsUnit a) (hM : ‖Ring.inverse a‖ ≤ M) (hw : ‖w‖ < 1) (hd : M * ‖d‖ < 1 - ‖w‖) :
     IsUnit ((1 - w) * a + d) ∧
       ‖Ring.inverse ((1 - w) * a + d)‖ ≤ M / (1 - ‖w‖ - M * ‖d‖) := by
-  have := NormOneClass.nontrivial (G := R)
   have hM0 : 0 ≤ M := (norm_nonneg _).trans hM
+  rcases subsingleton_or_nontrivial R with hR | hR
+  · exact ⟨isUnit_of_subsingleton _, by simpa [norm_of_subsingleton] using hM0⟩
   have hw₀ : 0 < 1 - ‖w‖ := by linarith
   obtain ⟨v, hv⟩ := IsUnit.one_sub_of_norm_lt_one hw
-  have hvn : ‖(↑v⁻¹ : R)‖ ≤ (1 - ‖w‖)⁻¹ := by
-    rw [← Ring.inverse_unit, hv]
-    refine (norm_inverse_one_sub_le hw).trans ?_
-    rw [norm_one, sub_self, zero_add]
   obtain ⟨u, rfl⟩ := ha
   rw [Ring.inverse_unit] at hM
   have hN : ‖(↑(v * u)⁻¹ : R)‖ * (1 - ‖w‖) ≤ M := by
+    set S := ∑' i : ℕ, (· * w)^[i] w
+    have hvS : (↑v⁻¹ : R) = 1 + S := by
+      rw [← Ring.inverse_unit, hv, ← geom_series_eq_inverse w hw,
+        (summable_geometric_of_norm_lt_one hw).tsum_eq_zero_add]
+      simp [S, mul_right_iterate_apply_self]
+    have hS : ‖S‖ ≤ ‖w‖ / (1 - ‖w‖) := tsum_iterate_mul_le_of_norm_lt_one w hw
     have h : ‖(↑(v * u)⁻¹ : R)‖ ≤ M * (1 - ‖w‖)⁻¹ := by
-      rw [mul_inv_rev, Units.val_mul]
-      exact (norm_mul_le _ _).trans (by gcongr)
+      rw [mul_inv_rev, Units.val_mul, hvS, mul_add, mul_one]
+      refine (norm_add_le _ _).trans ?_
+      calc _ ≤ M + M * (‖w‖ / (1 - ‖w‖)) := by
+            gcongr
+            exact (norm_mul_le _ _).trans (by gcongr)
+        _ = M * (1 - ‖w‖)⁻¹ := by field_simp; ring
     rwa [← div_eq_mul_inv, le_div_iff₀ hw₀] at h
   set N := ‖(↑(v * u)⁻¹ : R)‖
   have hNd : N * ‖d‖ < 1 := by nlinarith [norm_nonneg d, norm_nonneg w]
@@ -119,3 +154,39 @@ theorem isClosed_jacobson (A : Type*) [NormedRing A] [HasSummableGeomSeries A] :
     exact Ideal.IsMaximal.isClosed
 
 end TauCeti.Ring
+
+namespace TauCeti
+
+variable {A : Type*} [NormedRing A]
+
+private theorem one_mem_setOf_norm_sub_one_lt : (1 : Aˣ) ∈ {u : Aˣ | ‖(u : A) - 1‖ < 1} := by
+  simp only [Set.mem_ofPred_eq, Units.val_one, sub_self, norm_zero, zero_lt_one]
+
+variable [HasSummableGeomSeries A] [NormedSpace ℝ A]
+
+/-- The units at distance less than one from `1` in a real normed algebra with summable geometric
+series form a connected set. -/
+theorem isConnected_setOf_norm_sub_one_lt : IsConnected {u : Aˣ | ‖(u : A) - 1‖ < 1} := by
+  refine ⟨⟨1, one_mem_setOf_norm_sub_one_lt⟩, ?_⟩
+  -- The coercion is an embedding which maps this set onto the convex unit ball about `1`.
+  have himage : (Units.val : Aˣ → A) '' {u | ‖(u : A) - 1‖ < 1} = Metric.ball 1 1 := by
+    ext a
+    refine ⟨fun ⟨u, hu, hua⟩ ↦ by simpa [← hua, dist_eq_norm] using hu, fun ha ↦ ?_⟩
+    rw [Metric.mem_ball, dist_eq_norm] at ha
+    refine ⟨Units.oneSub (1 - a) (by simpa [norm_sub_rev] using ha), ?_, by simp⟩
+    simpa using ha
+  rw [← Units.isOpenEmbedding_val.isEmbedding.isInducing.isPreconnected_image, himage]
+  exact (convex_ball 1 1).isPreconnected
+
+/-- **The unit ball about `1` generates the identity component of the unit group of a Banach
+algebra.** More generally this holds for a real normed algebra with summable geometric series. -/
+theorem closure_setOf_norm_sub_one_lt_eq_connectedComponentOfOne :
+    Subgroup.closure {u : Aˣ | ‖(u : A) - 1‖ < 1} = Subgroup.connectedComponentOfOne Aˣ := by
+  refine Subgroup.closure_eq_connectedComponentOfOne_of_mem_nhds_one_of_subset ?_
+    (isConnected_setOf_norm_sub_one_lt.isPreconnected.subset_connectedComponent
+      one_mem_setOf_norm_sub_one_lt)
+  have hopen : IsOpen {u : Aˣ | ‖(u : A) - 1‖ < 1} :=
+    isOpen_lt (Units.continuous_val.sub continuous_const).norm continuous_const
+  exact hopen.mem_nhds one_mem_setOf_norm_sub_one_lt
+
+end TauCeti

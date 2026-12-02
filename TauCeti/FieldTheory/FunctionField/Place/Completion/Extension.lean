@@ -13,13 +13,19 @@ public import TauCeti.FieldTheory.FunctionField.Place.Extension.Tower
 
 If `P'` lies over `P` in an algebraic extension `F' / F`, the embedding of fields extends
 uniquely to a continuous ring homomorphism `P.Completion →+* P'.Completion`. The
-extended valuation is the original completed valuation raised to the ramification index.
-The induced algebra structure makes the completed extension available for local Galois theory.
+extended valuation is the original completed valuation raised to the ramification index
+(`valuation_completionExtension`, `ord_completionExtension`), so completion preserves the
+ramification index `e(P' ∣ P)` (`ramificationIdx_completionPlace`). The induced algebra structure
+makes the completed extension available for local Galois theory.
 
 The algebra structure is explicit, since choosing different places above `P` gives different
 completed extensions. Install `completionExtensionAlgebra` locally. When the constant fields
 agree, `isScalarTower_completionExtensionAlgebra` also identifies the original constant action
-through the completed extension.
+through the completed extension. The completed extension restricts to an injective local
+homomorphism `completionIntegersExtension` of completed valuation rings, whose algebra
+`completionIntegersExtensionAlgebra` is likewise installed locally and makes `𝒪̂_{P'}` a
+torsion-free `𝒪̂_P`-subalgebra of `F̂_{P'}` (`isScalarTower_completionIntegersExtensionAlgebra`,
+`isTorsionFree_completionIntegers`).
 No finiteness, separability, or residue-field assumptions are needed.
 
 The construction uses Mathlib's `UniformSpace.Completion.mapRingHom`. The valuation-extension
@@ -62,7 +68,7 @@ private theorem uniformContinuous_withValExtension :
       obtain ⟨x, hx⟩ := P.valuation_surjective γ
       exact ⟨WithVal.toVal P.valuation x, hx⟩
   have hcont := hc.pow (ramificationIdx F P')
-  have hγ : MonoidWithZeroHom.ValueGroup₀.embedding γ.1 ≠ 0 :=
+  have hγ : MonoidWithZeroHom.ValueGroup₀.embedding γ.val ≠ 0 :=
     (map_ne_zero_iff _ MonoidWithZeroHom.ValueGroup₀.embedding_injective).mpr γ.ne_zero
   filter_upwards [hcont.continuousAt.preimage_mem_nhds <| by
     simpa [(ramificationIdx_pos F P').ne'] using Iio_mem_nhds_zero hγ] with x hx
@@ -141,6 +147,27 @@ theorem algebraMap_completionExtensionAlgebra :
     algebraMap P.Completion P'.Completion = P.completionExtension P' hP :=
   RingHom.algebraMap_toAlgebra _
 
+/-- Completion preserves the ramification index, with no finiteness assumption on the residue
+extension. -/
+theorem ramificationIdx_completionPlace :
+    letI := P.completionExtensionAlgebra P' hP
+    ramificationIdx P.Completion P'.completionPlace = ramificationIdx F P' := by
+  let _ := P.completionExtensionAlgebra P' hP
+  rw [ramificationIdx_def,
+    Valuation.ordIndex_eq_mul_of_forall_ord_eq _ P.completionPlace.valuation (fun x ↦ by
+      rw [Valuation.ord_comap, ord_valuation, ord_valuation, algebraMap_completionExtensionAlgebra,
+        P.ord_completionExtension P' hP x]),
+    Valuation.ordIndex_eq_one_of_surjective _ P.completionPlace.valuation_surjective, mul_one]
+
+/-- Through the completed extension, the embedding of `F'` in its completion is semilinear over
+the embedding of `F` in its completion. -/
+theorem completionEmbedding_smul (c : F) (y : F') :
+    letI := P.completionExtensionAlgebra P' hP
+    P'.completionEmbedding (c • y) = P.completionEmbedding c • P'.completionEmbedding y := by
+  let _ := P.completionExtensionAlgebra P' hP
+  rw [Algebra.smul_def, Algebra.smul_def, map_mul, algebraMap_completionExtensionAlgebra,
+    completionExtension_completionEmbedding]
+
 /-- The extended embedding respects the original embeddings of the constant fields. -/
 theorem completionExtension_algebraMap (c : k) :
     P.completionExtension P' hP (algebraMap k P.Completion c) =
@@ -148,6 +175,103 @@ theorem completionExtension_algebraMap (c : k) :
   rw [← P.completionEmbedding.commutes c,
     completionExtension_completionEmbedding, ← IsScalarTower.algebraMap_apply k F F',
     IsScalarTower.algebraMap_apply k k' F', P'.completionEmbedding.commutes]
+
+section Integers
+
+/-- The completed extension carries the completed valuation ring of `P` into that of `P'`. -/
+theorem completionExtension_mem_integers {x : P.Completion}
+    (hx : x ∈ P.completionPlace.integers) :
+    P.completionExtension P' hP x ∈ P'.completionPlace.integers := by
+  rw [mem_integers_iff, completionPlace_valuation, valuation_completionExtension]
+  exact pow_le_one' (by simpa using P.completionPlace.mem_integers_iff.mp hx) _
+
+/-- The map of completed valuation rings induced by the completed extension. -/
+noncomputable def completionIntegersExtension :
+    P.completionPlace.integers →+* P'.completionPlace.integers :=
+  (P.completionExtension P' hP).restrict _ _ fun _ hx ↦
+    P.completionExtension_mem_integers P' hP hx
+
+@[simp]
+theorem coe_completionIntegersExtension (x : P.completionPlace.integers) :
+    (P.completionIntegersExtension P' hP x : P'.Completion) = P.completionExtension P' hP x :=
+  (rfl)
+
+/-- Completing the valuation-ring embedding agrees with first completing both rings
+and then applying the completed extension. -/
+@[simp]
+theorem completionIntegersExtension_completionIntegersEmbedding
+    (x : (P'.restrict k F).integers) :
+    (P'.restrict k F).completionIntegersExtension P' rfl
+        ((P'.restrict k F).completionIntegersEmbedding x) =
+      P'.completionIntegersEmbedding
+        (algebraMap (P'.restrict k F).integers P'.integers x) := by
+  apply Subtype.ext
+  simp only [coe_completionIntegersExtension, completionIntegersEmbedding_apply,
+    completionExtension_completionEmbedding, coe_algebraMap_integers]
+
+/-- The map of completed valuation rings is local. -/
+instance isLocalHom_completionIntegersExtension :
+    IsLocalHom (P.completionIntegersExtension P' hP) where
+  map_nonunit x hx := by
+    rw [P.completionPlace.isUnit_iff_valuation_eq_one, completionPlace_valuation]
+    rw [P'.completionPlace.isUnit_iff_valuation_eq_one, coe_completionIntegersExtension,
+      completionPlace_valuation, valuation_completionExtension] at hx
+    exact (pow_eq_one_iff_left (ramificationIdx_pos F P').ne').mp hx
+
+/-- The completed valuation ring of `P'` is an algebra over the completed valuation ring of `P`.
+Like `TauCeti.Place.completionExtensionAlgebra`, this structure depends on the chosen place over
+`P` and is installed locally. -/
+@[instance_reducible]
+noncomputable def completionIntegersExtensionAlgebra :
+    Algebra P.completionPlace.integers P'.completionPlace.integers :=
+  (P.completionIntegersExtension P' hP).toAlgebra
+
+/-- The chosen algebra map of completed valuation rings is `completionIntegersExtension`. -/
+theorem algebraMap_completionIntegersExtensionAlgebra :
+    letI := P.completionIntegersExtensionAlgebra P' hP
+    algebraMap P.completionPlace.integers P'.completionPlace.integers =
+      P.completionIntegersExtension P' hP :=
+  RingHom.algebraMap_toAlgebra _
+
+/-- The algebra map of the chosen completed valuation-ring extension is local, so
+it induces the canonical extension of completed residue fields. -/
+instance isLocalHom_algebraMap_completionIntegersExtensionAlgebra :
+    letI := P.completionIntegersExtensionAlgebra P' hP
+    IsLocalHom (algebraMap P.completionPlace.integers P'.completionPlace.integers) := by
+  rw [algebraMap_completionIntegersExtensionAlgebra]
+  infer_instance
+
+/-- The chosen algebra map of completed valuation rings is the completed extension. -/
+theorem coe_algebraMap_completionIntegersExtensionAlgebra (x : P.completionPlace.integers) :
+    letI := P.completionIntegersExtensionAlgebra P' hP
+    (algebraMap P.completionPlace.integers P'.completionPlace.integers x : P'.Completion) =
+      P.completionExtension P' hP x :=
+  (rfl)
+
+/-- The completed valuation-ring extension forms a scalar tower inside the completed upper field. -/
+instance isScalarTower_completionIntegersExtensionAlgebra :
+    letI := P.completionExtensionAlgebra P' hP
+    letI := P.completionIntegersExtensionAlgebra P' hP
+    IsScalarTower P.completionPlace.integers P'.completionPlace.integers P'.Completion := by
+  let _ := P.completionExtensionAlgebra P' hP
+  let _ := P.completionIntegersExtensionAlgebra P' hP
+  refine IsScalarTower.of_algebraMap_eq fun x ↦ ?_
+  rw [IsScalarTower.algebraMap_apply P.completionPlace.integers P.Completion P'.Completion,
+    P.algebraMap_completionExtensionAlgebra P' hP, ValuationSubring.algebraMap_apply,
+    ValuationSubring.algebraMap_apply, P.coe_algebraMap_completionIntegersExtensionAlgebra P' hP]
+
+/-- The completed valuation ring `𝒪̂_{P'}` is torsion-free over `𝒪̂_P`. -/
+instance isTorsionFree_completionIntegers :
+    letI := P.completionIntegersExtensionAlgebra P' hP
+    Module.IsTorsionFree P.completionPlace.integers P'.completionPlace.integers := by
+  let _ := P.completionIntegersExtensionAlgebra P' hP
+  refine Module.isTorsionFree_iff_algebraMap_injective.mpr fun a b hab ↦ Subtype.ext ?_
+  have hab' := congrArg Subtype.val hab
+  rw [P.coe_algebraMap_completionIntegersExtensionAlgebra P' hP,
+    P.coe_algebraMap_completionIntegersExtensionAlgebra P' hP] at hab'
+  exact (P.completionExtension P' hP).injective hab'
+
+end Integers
 
 section Tower
 

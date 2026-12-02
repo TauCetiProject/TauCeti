@@ -11,9 +11,12 @@ public import Mathlib.Probability.Moments.IntegrableExpMul
 public import Mathlib.Probability.Moments.Variance
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Probability.Distributions.Gamma.PDF
+import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Moments.Basic
 import TauCeti.Probability.Moments.Determinacy
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
 # Elementary theory of the gamma distribution
@@ -71,6 +74,11 @@ exactly the half-line on which the shifted rate is still positive.
   parameters;
 * `TauCeti.Probability.gammaMeasure_map_const_mul` — scaling by `c > 0` sends the rate `r` to
   `r / c`;
+* the results in `ProbabilityTheory.HasLaw` with the same moment or transform name transfer the
+  real-power and inverse moments, natural moments, mean, variance, exact exponential-moment
+  criterion, MGF, and CGF to every random variable with a gamma law;
+* `ProbabilityTheory.HasLaw.const_mul_gammaMeasure` — the corresponding transport theorem for a
+  gamma random variable;
 * `TauCeti.Probability.gammaMeasure_eq_withDensity_restrict_Ioi` — the law is its density against
   Lebesgue
   measure on `Ioi 0`;
@@ -80,17 +88,16 @@ The cumulative distribution function is computed in
 
 ## References
 
-* Tau Ceti roadmap, `StandardDistributions`, Layer 1, "Gamma".
 * N. L. Johnson, S. Kotz, N. Balakrishnan, *Continuous Univariate Distributions*, vol. 1,
   2nd ed., Wiley, 1994, ch. 17.
 -/
 
 public section
 
-namespace TauCeti.Probability
-
 open MeasureTheory ProbabilityTheory Real Set
 open scoped MeasureTheory Topology
+
+namespace TauCeti.Probability
 
 variable {a r : ℝ}
 
@@ -119,13 +126,9 @@ theorem gammaMeasure_eq_withDensity_restrict_Ioi (a r : ℝ) :
   rw [← restrict_withDensity measurableSet_Ioi, ← gammaMeasure,
     Measure.restrict_eq_self_of_ae_mem hae]
 
-/-- Almost every point of a product of two gamma laws with positive parameters lies in the
-open positive quadrant. -/
-theorem ae_mem_prod_Ioi_gammaMeasure {b s : ℝ} (ha : 0 < a) (hb : 0 < b) (hr : 0 < r)
-    (hs : 0 < s) :
+/-- Almost every point of a product of two gamma laws lies in the open positive quadrant. -/
+theorem ae_mem_prod_Ioi_gammaMeasure {b s : ℝ} :
     ∀ᵐ z ∂(gammaMeasure a r).prod (gammaMeasure b s), z ∈ Ioi (0 : ℝ) ×ˢ Ioi (0 : ℝ) := by
-  let _ := isProbabilityMeasure_gammaMeasure ha hr
-  let _ := isProbabilityMeasure_gammaMeasure hb hs
   rw [Measure.ae_prod_mem_iff_ae_ae_mem (measurableSet_Ioi.prod measurableSet_Ioi)]
   filter_upwards [ae_pos_gammaMeasure a r] with x hx
   filter_upwards [ae_pos_gammaMeasure b s] with y hy
@@ -156,7 +159,7 @@ and rate exactly when its density-weighted version is Lebesgue integrable. -/
 theorem integrable_gammaMeasure_iff (ha : 0 < a) (hr : 0 < r) {g : ℝ → E} :
     Integrable g (gammaMeasure a r) ↔ Integrable fun x ↦ gammaPDFReal a r x • g x := by
   rw [gammaMeasure_eq_withDensity_ofReal]
-  exact Probability.integrable_withDensity_ofReal_iff
+  exact MeasureTheory.integrable_withDensity_ofReal_iff
     (ProbabilityTheory.measurable_gammaPDFReal a r).aemeasurable
     (ae_of_all _ (gammaPDFReal_nonneg ha hr))
 
@@ -182,7 +185,7 @@ density-weighted Lebesgue integral. -/
 theorem integral_gammaMeasure_eq (ha : 0 < a) (hr : 0 < r) (g : ℝ → E) :
     ∫ x, g x ∂gammaMeasure a r = ∫ x, gammaPDFReal a r x • g x := by
   rw [gammaMeasure_eq_withDensity_ofReal]
-  exact Probability.integral_withDensity_ofReal
+  exact MeasureTheory.integral_withDensity_ofReal
     (ProbabilityTheory.measurable_gammaPDFReal a r).aemeasurable
     (ae_of_all _ (gammaPDFReal_nonneg ha hr)) g
 
@@ -232,7 +235,6 @@ theorem integrable_rpow_gammaMeasure_iff (ha : 0 < a) (hr : 0 < r) (q : ℝ) :
   constructor
   · intro hint
     by_contra hq
-    have haq : a + q ≤ 0 := by linarith
     have hsmall := hint.mono_set (Ioo_subset_Ioi_self : Ioo (0 : ℝ) 1 ⊆ Ioi 0)
     have hscaled : IntegrableOn
         (fun x : ℝ ↦ (r ^ a / Real.Gamma a * exp (-r)) * x ^ (a + q - 1))
@@ -287,7 +289,6 @@ theorem integral_rpow_gammaMeasure (ha : 0 < a) (hr : 0 < r) (hq : -a < q) :
 theorem integral_pow_gammaMeasure (ha : 0 < a) (hr : 0 < r) (n : ℕ) :
     ∫ x, x ^ n ∂gammaMeasure a r = Real.Gamma (a + n) / (Real.Gamma a * r ^ n) := by
   have h := integral_rpow_gammaMeasure ha hr (q := (n : ℝ)) (by
-    have hn : (0 : ℝ) ≤ n := Nat.cast_nonneg n
     linarith)
   simp only [Real.rpow_natCast] at h
   rw [h, Real.rpow_neg hr.le, Real.rpow_natCast]
@@ -487,23 +488,24 @@ theorem gammaMeasure_conv_gammaMeasure {b : ℝ} (ha : 0 < a) (hb : 0 < b) (hr :
 
 /-- Scaling a gamma density by `c > 0` divides its rate by `c`: the two densities differ by the
 Jacobian factor `c`. -/
-private lemma ofReal_mul_gammaPDF_const_mul (ha : 0 < a) (hr : 0 < r) {c : ℝ} (hc : 0 < c)
-    (x : ℝ) : ENNReal.ofReal c * gammaPDF a (r / c) (c * x) = gammaPDF a r x := by
+private lemma ofReal_mul_gammaPDF_const_mul {c : ℝ} (hc : 0 < c) (x : ℝ) :
+    ENNReal.ofReal c * gammaPDF a (r / c) (c * x) = gammaPDF a r x := by
   rcases le_or_gt 0 x with hx | hx
   · rw [gammaPDF_of_nonneg hx, gammaPDF_of_nonneg (by positivity : (0 : ℝ) ≤ c * x),
       ← ENNReal.ofReal_mul hc.le]
     congr 1
+    by_cases hGa : Real.Gamma a = 0
+    · simp [hGa]
     have hca := (Real.rpow_pos_of_pos hc a).ne'
-    have hGa := (Real.Gamma_pos_of_pos ha).ne'
     have hrate : r / c * (c * x) = r * x := by field_simp
-    rw [Real.mul_rpow hc.le hx, Real.div_rpow hr.le hc.le,
+    rw [Real.mul_rpow hc.le hx, Real.div_rpow_of_pos_right hc r a,
       hrate, Real.rpow_sub hc a 1, Real.rpow_one]
     field_simp
   · rw [gammaPDF_of_neg hx, gammaPDF_of_neg (mul_neg_of_pos_of_neg hc hx), mul_zero]
 
 /-- Scaling a gamma variable by `c > 0` divides its rate by `c`. -/
 @[simp]
-theorem gammaMeasure_map_const_mul (ha : 0 < a) (hr : 0 < r) {c : ℝ} (hc : 0 < c) :
+theorem gammaMeasure_map_const_mul {c : ℝ} (hc : 0 < c) :
     (gammaMeasure a r).map (c * ·) = gammaMeasure a (r / c) := by
   have hT : Measurable fun x : ℝ ↦ c * x := measurable_const_mul c
   ext s hs
@@ -511,7 +513,7 @@ theorem gammaMeasure_map_const_mul (ha : 0 < a) (hr : 0 < r) {c : ℝ} (hc : 0 <
     withDensity_apply _ hs]
   calc ∫⁻ x in (c * ·) ⁻¹' s, gammaPDF a r x
       = ∫⁻ x in (c * ·) ⁻¹' s, ENNReal.ofReal c * gammaPDF a (r / c) (c * x) := by
-        simp_rw [ofReal_mul_gammaPDF_const_mul ha hr hc]
+        simp_rw [ofReal_mul_gammaPDF_const_mul hc]
     _ = ENNReal.ofReal c * ∫⁻ x in (c * ·) ⁻¹' s, gammaPDF a (r / c) (c * x) :=
         lintegral_const_mul _ ((Probability.measurable_gammaPDF a (r / c)).comp hT)
     _ = ENNReal.ofReal c * ∫⁻ y in s, gammaPDF a (r / c) y ∂(volume.map (c * ·)) := by
@@ -522,3 +524,107 @@ theorem gammaMeasure_map_const_mul (ha : 0 < a) (hr : 0 < r) {c : ℝ} (hc : 0 <
           ENNReal.ofReal_one, one_mul]
 
 end TauCeti.Probability
+
+namespace ProbabilityTheory.HasLaw
+
+open MeasureTheory TauCeti.Probability
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ} {a r : ℝ}
+
+/-- A real power of a gamma random variable is integrable exactly when its exponent is greater
+than the negative shape parameter. -/
+theorem integrable_rpow_gammaMeasure_iff (hX : HasLaw X (gammaMeasure a r) P)
+    (ha : 0 < a) (hr : 0 < r) (q : ℝ) : Integrable (fun ω ↦ X ω ^ q) P ↔ -a < q := by
+  simpa only [Function.comp_def] using
+    (hX.integrable_comp_iff (f := fun x : ℝ ↦ x ^ q) (by fun_prop)).trans
+      (TauCeti.Probability.integrable_rpow_gammaMeasure_iff ha hr q)
+
+/-- The real-power moment of a gamma random variable, on its exact integrability domain. -/
+theorem integral_rpow_gammaMeasure (hX : HasLaw X (gammaMeasure a r) P)
+    (ha : 0 < a) (hr : 0 < r) {q : ℝ} (hq : -a < q) :
+    ∫ ω, X ω ^ q ∂P = r ^ (-q) * Real.Gamma (a + q) / Real.Gamma a := by
+  rw [← Function.comp_def (f := fun x : ℝ ↦ x ^ q), hX.integral_comp (by fun_prop),
+    TauCeti.Probability.integral_rpow_gammaMeasure ha hr hq]
+
+/-- Every natural power of a gamma random variable with positive shape and rate is integrable. -/
+theorem integrable_pow_gammaMeasure (hX : HasLaw X (gammaMeasure a r) P)
+    (ha : 0 < a) (hr : 0 < r) (n : ℕ) : Integrable (fun ω ↦ X ω ^ n) P :=
+  hX.integrable_fun_comp (TauCeti.Probability.integrable_pow_gammaMeasure ha hr n)
+
+/-- The natural raw moments of a gamma random variable. -/
+theorem integral_pow_gammaMeasure (hX : HasLaw X (gammaMeasure a r) P)
+    (ha : 0 < a) (hr : 0 < r) (n : ℕ) :
+    ∫ ω, X ω ^ n ∂P = Real.Gamma (a + n) / (Real.Gamma a * r ^ n) := by
+  rw [← Function.comp_def (f := fun x : ℝ ↦ x ^ n), hX.integral_comp (by fun_prop),
+    TauCeti.Probability.integral_pow_gammaMeasure ha hr]
+
+/-- An inverse natural power of a gamma random variable is integrable exactly when its exponent
+is below the shape parameter. -/
+theorem integrable_inv_pow_gammaMeasure_iff (hX : HasLaw X (gammaMeasure a r) P)
+    (ha : 0 < a) (hr : 0 < r) (n : ℕ) :
+    Integrable (fun ω ↦ (X ω ^ n)⁻¹) P ↔ (n : ℝ) < a := by
+  simpa only [Function.comp_def] using
+    (hX.integrable_comp_iff (f := fun x : ℝ ↦ (x ^ n)⁻¹) (by fun_prop)).trans
+      (TauCeti.Probability.integrable_inv_pow_gammaMeasure_iff ha hr n)
+
+/-- The inverse natural moments of a gamma random variable below the shape parameter. -/
+theorem integral_inv_pow_gammaMeasure (hX : HasLaw X (gammaMeasure a r) P)
+    (hr : 0 < r) (n : ℕ) (hn : (n : ℝ) < a) :
+    ∫ ω, (X ω ^ n)⁻¹ ∂P = r ^ n * Real.Gamma (a - n) / Real.Gamma a := by
+  rw [← Function.comp_def (f := fun x : ℝ ↦ (x ^ n)⁻¹), hX.integral_comp (by fun_prop),
+    TauCeti.Probability.integral_inv_pow_gammaMeasure hr n hn]
+
+/-- The expectation of a gamma random variable is its shape divided by its rate. -/
+theorem integral_gammaMeasure (hX : HasLaw X (gammaMeasure a r) P)
+    (ha : 0 < a) (hr : 0 < r) : ∫ ω, X ω ∂P = a / r := by
+  rw [hX.integral_eq, TauCeti.Probability.integral_id_gammaMeasure ha hr]
+
+/-- The variance of a gamma random variable is its shape divided by the square of its rate. -/
+theorem variance_gammaMeasure (hX : HasLaw X (gammaMeasure a r) P)
+    (ha : 0 < a) (hr : 0 < r) : variance X P = a / r ^ 2 := by
+  rw [hX.variance_eq, TauCeti.Probability.variance_id_gammaMeasure ha hr]
+
+/-- A gamma random variable has an exponential moment of rate `t` exactly when `t` is below its
+rate parameter. -/
+theorem integrable_exp_mul_gammaMeasure_iff (hX : HasLaw X (gammaMeasure a r) P)
+    (ha : 0 < a) (hr : 0 < r) (t : ℝ) :
+    Integrable (fun ω ↦ Real.exp (t * X ω)) P ↔ t < r := by
+  simpa only [Function.comp_def] using
+    (hX.integrable_comp_iff (f := fun x : ℝ ↦ Real.exp (t * x)) (by fun_prop)).trans
+      ⟨fun hint ↦ lt_of_not_ge fun ht ↦
+          TauCeti.Probability.not_integrable_exp_mul_id_gammaMeasure ha hr ht hint,
+        TauCeti.Probability.integrable_exp_mul_id_gammaMeasure ha hr⟩
+
+/-- The exponential-integrability domain of a gamma random variable is the interval below its
+rate parameter. -/
+theorem integrableExpSet_gammaMeasure (hX : HasLaw X (gammaMeasure a r) P)
+    (ha : 0 < a) (hr : 0 < r) : integrableExpSet X P = Set.Iio r := by
+  ext t
+  simpa only [integrableExpSet, Set.mem_ofPred_eq, Set.mem_Iio] using
+    hX.integrable_exp_mul_gammaMeasure_iff ha hr t
+
+/-- The moment-generating function of a gamma random variable on its integrability domain. -/
+theorem mgf_gammaMeasure (hX : HasLaw X (gammaMeasure a r) P)
+    (ha : 0 < a) (hr : 0 < r) {t : ℝ} (ht : t < r) :
+    mgf X P t = (1 - t / r) ^ (-a) := by
+  rw [← mgf_id_map hX.aemeasurable, hX.map_eq,
+    TauCeti.Probability.mgf_id_gammaMeasure ha hr ht]
+
+/-- The cumulant-generating function of a gamma random variable on its integrability domain. -/
+theorem cgf_gammaMeasure (hX : HasLaw X (gammaMeasure a r) P)
+    (ha : 0 < a) (hr : 0 < r) {t : ℝ} (ht : t < r) :
+    cgf X P t = -a * Real.log (1 - t / r) := by
+  have h : (0 : ℝ) < 1 - t / r := by
+    rw [sub_pos, div_lt_one hr]
+    exact ht
+  rw [cgf, hX.mgf_gammaMeasure ha hr ht, Real.log_rpow h]
+
+/-- Multiplying a gamma random variable by a positive constant divides its rate by that
+constant. -/
+theorem const_mul_gammaMeasure {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    {X : Ω → ℝ} {a r c : ℝ} (hX : HasLaw X (gammaMeasure a r) P) (hc : 0 < c) :
+    HasLaw (fun ω ↦ c * X ω) (gammaMeasure a (r / c)) P := by
+  rw [← gammaMeasure_map_const_mul hc]
+  exact (hasLaw_map (measurable_const_mul c).aemeasurable).fun_comp hX
+
+end ProbabilityTheory.HasLaw

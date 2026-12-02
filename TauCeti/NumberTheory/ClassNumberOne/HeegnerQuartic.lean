@@ -65,6 +65,22 @@ open Polynomial QuadraticAlgebra
 
 namespace TauCeti
 
+/-- In `ℤ[√-2]`, the element `1 + y √-2` is a cube only when `y = 0`. -/
+private theorem eq_zero_of_pow_three_eq_mk_one {y : ℤ} {ε : QuadraticAlgebra ℤ (-2) 0}
+    (h : ε ^ 3 = ⟨1, y⟩) : y = 0 := by
+  -- Write `ε = p + q √-2`; the real part of `ε³` is `p (p² - 6 q²) = 1`, so `p = ±1`.
+  obtain ⟨p, q⟩ := ε
+  have hre := congrArg QuadraticAlgebra.re h
+  have hy := congrArg QuadraticAlgebra.im h
+  simp only [pow_succ, pow_zero, one_mul, re_mul, im_mul] at hre hy
+  have hp : p * (p ^ 2 - 6 * q ^ 2) = 1 := by linear_combination hre
+  rcases Int.eq_one_or_neg_one_of_mul_eq_one hp with rfl | rfl
+  · have hq : q ^ 2 = 0 := by linarith
+    rw [pow_eq_zero_iff two_ne_zero] at hq
+    subst hq
+    linarith
+  · omega
+
 /-- **The equation `x³ = 2 y² + 1`.** Every integer solution has `y = 0`, so `(x, y) = (1, 0)` is
 the only one. -/
 theorem eq_zero_of_pow_three_eq_two_mul_sq_add_one {x y : ℤ} (h : x ^ 3 = 2 * y ^ 2 + 1) :
@@ -75,7 +91,7 @@ theorem eq_zero_of_pow_three_eq_two_mul_sq_add_one {x y : ℤ} (h : x ^ 3 = 2 * 
     ⟨fun ⟨r, hr⟩ ↦ by rw [discr_def] at hr; nlinarith [mul_self_nonneg r]⟩
   have : IsPrincipalIdealRing (QuadraticAlgebra ℤ (-2) 0) :=
     (classNumber_eq_one_iff_isPrincipalIdealRing_of_mod_four_ne_one hsf (by decide)).1
-      (classNumber_eq_one_of_mod_four_ne_one_of_natAbs_le_two hsf (by decide) (by decide))
+      (classNumber_eq_one_of_natAbs_le_two (by decide))
   -- Factor `x³ = (1 + y √-2)(1 - y √-2)` in the principal ideal domain `ℤ[√-2]`.
   set α : QuadraticAlgebra ℤ (-2) 0 := ⟨1, y⟩ with hα
   -- `α * star α = 1 + 2 y² = x³`, and `α + star α = 2` is coprime to `x³`, so `α` and `star α`
@@ -106,21 +122,10 @@ theorem eq_zero_of_pow_three_eq_two_mul_sq_add_one {x y : ℤ} (h : x ^ 3 = 2 * 
   have hu2 : (u : QuadraticAlgebra ℤ (-2) 0) ^ 2 = 1 := by
     simp only [him, mul_zero, sub_zero, add_zero] at hnorm
     ext <;> simp [sq, him, hnorm]
-  -- Write `α = (p + q √-2)³` and compare coordinates.
+  -- So `α = (δ u)³` is a cube.
   have hcube : (δ * u) ^ 3 = α := by
     rw [mul_pow, pow_succ (u : QuadraticAlgebra ℤ (-2) 0) 2, hu2, one_mul, hu]
-  generalize δ * (u : QuadraticAlgebra ℤ (-2) 0) = ε at hcube
-  obtain ⟨p, q⟩ := ε
-  have hre := congrArg QuadraticAlgebra.re hcube
-  have hy := congrArg QuadraticAlgebra.im hcube
-  simp only [pow_succ, pow_zero, one_mul, re_mul, im_mul, hα] at hre hy
-  have hp : p * (p ^ 2 - 6 * q ^ 2) = 1 := by linear_combination hre
-  rcases Int.eq_one_or_neg_one_of_mul_eq_one hp with rfl | rfl
-  · have hq : q ^ 2 = 0 := by linarith
-    rw [pow_eq_zero_iff two_ne_zero] at hq
-    subst hq
-    linarith
-  · omega
+  exact eq_zero_of_pow_three_eq_mk_one hcube
 
 /-- **The equation `m⁶ + 1 = 2 s²`.** Every integer solution has `m² = 1`. -/
 theorem sq_eq_one_of_pow_six_add_one_eq_two_mul_sq {m s : ℤ} (h : m ^ 6 + 1 = 2 * s ^ 2) :

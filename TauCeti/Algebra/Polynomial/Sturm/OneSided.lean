@@ -182,8 +182,8 @@ theorem signVariationsRight_append_cons_of_ne_zero (cs ds : List R[X]) {p : R[X]
     (a : R) :
     signVariationsRight (cs ++ p :: ds) a =
       signVariationsRight (cs ++ [p]) a + signVariationsRight (p :: ds) a := by
-  simpa only [signVariationsRight_def, List.map_append, List.map_cons, List.map_nil] using
-    List.signVariations_append_cons_of_ne_zero _ _ ((derivSignRight_eq_zero_iff p a).not.2 hp)
+  simpa [signVariationsRight_def] using
+    List.signVariations_append_cons_of_ne_zero _ _ (signRight_eq_zero_iff.not.2 hp)
 
 /-- The left-hand variations at `a` split at any nonzero entry. -/
 theorem signVariationsLeft_append_cons_of_ne_zero (cs ds : List R[X]) {p : R[X]} (hp : p ≠ 0)
@@ -213,9 +213,9 @@ theorem signVariationsLeft_filter_ne_zero (cs : List R[X]) (a : R) :
 variations at any point, even one where that polynomial vanishes. -/
 theorem signVariationsRight_map_mul (cs : List R[X]) {d : R[X]} (hd : d ≠ 0) (a : R) :
     signVariationsRight (cs.map (d * ·)) a = signVariationsRight cs a := by
-  simpa only [signVariationsRight_def, List.map_map, Function.comp_def, derivSignRight_mul] using
-    List.signVariations_map_signType_mul_left (cs.map (·.derivSignRight a))
-      ((derivSignRight_eq_zero_iff d a).not.2 hd)
+  simpa [signVariationsRight_def, Function.comp_def, signRight_mul] using
+    List.signVariations_map_signType_mul_left (cs.map (signRight a))
+      (signRight_eq_zero_iff.not.2 hd)
 
 /-- Multiplying every entry by a common nonzero polynomial does not change the left-hand
 variations at any point, even one where that polynomial vanishes. -/
@@ -338,7 +338,7 @@ theorem sum_sign_Ioc (h : IsSignedRemainderSeq (p :: cs))
       ∑ r ∈ p.roots.toFinset with a < r ∧ r ≤ b, (sign (f.eval r) : ℤ) := by
   rcases hab.lt_or_eq with hab | rfl
   · have hIoc (r : R) : a < r ∧ r ≤ b ↔ (a < r ∧ r < b) ∨ r = b := by
-      rw [← mem_Ioc, ← Ioo_insert_right hab, mem_insert_iff, mem_Ioo, or_comm]
+      rw [← mem_Ioc, ← insert_right_Ioo hab, mem_insert_iff, mem_Ioo, or_comm]
     rw [Finset.filter_congr fun r _ => hIoc r,
       Finset.sum_filter_or_eq_of_not _ _ _ fun h => h.2.false,
       sum_sign_Ioo h hseed hab]
@@ -356,7 +356,7 @@ theorem sum_sign_Ico (h : IsSignedRemainderSeq (p :: cs))
       ∑ r ∈ p.roots.toFinset with a ≤ r ∧ r < b, (sign (f.eval r) : ℤ) := by
   rcases hab.lt_or_eq with hab | rfl
   · have hIco (r : R) : a ≤ r ∧ r < b ↔ (a < r ∧ r < b) ∨ r = a := by
-      rw [← mem_Ico, ← Ioo_insert_left hab, mem_insert_iff, mem_Ioo, or_comm]
+      rw [← mem_Ico, ← insert_left_Ioo hab, mem_insert_iff, mem_Ioo, or_comm]
     rw [Finset.filter_congr fun r _ => hIco r,
       Finset.sum_filter_or_eq_of_not _ _ _ fun h => h.1.false,
       sum_sign_Ioo h hseed hab]
@@ -374,7 +374,7 @@ theorem sum_sign_Icc (h : IsSignedRemainderSeq (p :: cs))
         (if p.eval b = 0 then (sign (f.eval b) : ℤ) else 0) =
       ∑ r ∈ p.roots.toFinset with a ≤ r ∧ r ≤ b, (sign (f.eval r) : ℤ) := by
   have hIcc (r : R) : a ≤ r ∧ r ≤ b ↔ (a < r ∧ r ≤ b) ∨ r = a := by
-    rw [← mem_Icc, ← Ioc_insert_left hab, mem_insert_iff, mem_Ioc, or_comm]
+    rw [← mem_Icc, ← insert_left_Ioc hab, mem_insert_iff, mem_Ioc, or_comm]
   rw [Finset.filter_congr fun r _ => hIcc r,
     Finset.sum_filter_or_eq_of_not _ _ _ fun h => h.1.false, ← sum_sign_Ioc h hseed hab]
   simp [mem_roots (h.nonzero p (by simp))]

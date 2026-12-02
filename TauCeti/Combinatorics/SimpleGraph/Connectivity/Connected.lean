@@ -16,11 +16,21 @@ vertices of a diagram by `Fin n` so that every nonzero vertex has a neighbour wi
 number is what makes connectedness of the Dynkin diagrams, finite and affine alike, a short check.
 
 Graphs with the same reachability relation have canonically equivalent connected components.
+Every vertex of a connected component with at least two vertices has a neighbour inside it.
+Deleting any vertex leaves each connected component not containing it as a single component.
 
 ## Main results
 
+* `SimpleGraph.Reachable.apply_eq_apply`: a function constant along the edges is constant along
+  reachability.
 * `SimpleGraph.connected_of_exists_adj_lt`: a graph on a type with a well-founded `<`, in which
   every vertex other than `v₀` has an adjacent vertex below it, is connected.
+* `SimpleGraph.ConnectedComponent.exists_adj_toSimpleGraph`: in a nontrivial connected component,
+  every vertex is adjacent to another vertex of the component.
+* `SimpleGraph.ConnectedComponent.natCard_fiber_map_induce_compl_singleton_eq_one`: deleting a
+  vertex leaves each other connected component intact.
+* `SimpleGraph.connected_iff_forall_transGen_adj`: on at least two vertices, a graph is connected
+  exactly when every vertex reaches every vertex, itself included, by a nonempty chain of edges.
 -/
 
 public section
@@ -49,6 +59,66 @@ def connectedComponentEquivOfReachableEq {V : Type*} (G : SimpleGraph V)
     (G.connectedComponentEquivOfReachableEq h).symm (H.connectedComponentMk v) =
       G.connectedComponentMk v := (rfl)
 
+/-- **No vertex of a nontrivial connected component is isolated in it.** In a connected component
+with at least two vertices, every vertex is adjacent to another vertex of the component. -/
+theorem ConnectedComponent.exists_adj_toSimpleGraph {V : Type*} {G : SimpleGraph V}
+    (C : G.ConnectedComponent) [Nontrivial C] (i : C) : ∃ j, C.toSimpleGraph.Adj i j :=
+  C.connected_toSimpleGraph.preconnected.exists_adj_of_nontrivial i
+
+/-! ### Components after deleting a vertex -/
+
+/-- Deleting a vertex leaves every other connected component intact: exactly one component of the
+graph with `v` deleted maps onto each component not containing `v`. -/
+theorem ConnectedComponent.natCard_fiber_map_induce_compl_singleton_eq_one
+    {V : Type*} {G : SimpleGraph V} {v : V} {C : G.ConnectedComponent}
+    (hC : C ≠ G.connectedComponentMk v) :
+    Nat.card {D : (G.induce ({v}ᶜ : Set V)).ConnectedComponent //
+      D.map (Embedding.induce ({v}ᶜ : Set V)).toHom = C} = 1 := by
+  classical
+  rw [Nat.card_eq_one_iff_unique]
+  constructor
+  · constructor
+    intro D E
+    obtain ⟨x, hxD⟩ := D.val.exists_rep
+    obtain ⟨y, hyE⟩ := E.val.exists_rep
+    have hxC : G.connectedComponentMk (x : V) = C :=
+      (ConnectedComponent.map_mk (Embedding.induce ({v}ᶜ : Set V)).toHom x).symm.trans
+        ((congrArg (ConnectedComponent.map
+          (Embedding.induce ({v}ᶜ : Set V)).toHom) hxD).trans D.property)
+    have hyC : G.connectedComponentMk (y : V) = C :=
+      (ConnectedComponent.map_mk (Embedding.induce ({v}ᶜ : Set V)).toHom y).symm.trans
+        ((congrArg (ConnectedComponent.map
+          (Embedding.induce ({v}ᶜ : Set V)).toHom) hyE).trans E.property)
+    obtain ⟨p⟩ := ConnectedComponent.exact (hxC.trans hyC.symm)
+    have hvp : v ∉ p.support := by
+      intro hv
+      have hxv : G.connectedComponentMk (x : V) = G.connectedComponentMk v :=
+        ConnectedComponent.sound (p.takeUntil v hv).reachable
+      exact hC (hxC.symm.trans hxv)
+    have hxy : (G.induce ({v}ᶜ : Set V)).Reachable x y :=
+      (p.induce ({v}ᶜ : Set V) fun z hz ↦
+        Set.mem_compl_singleton_iff.mpr fun hzv ↦ hvp (hzv ▸ hz)).reachable
+    apply Subtype.ext
+    exact hxD.symm.trans ((ConnectedComponent.sound hxy).trans hyE)
+  · obtain ⟨x, hxC⟩ := C.exists_rep
+    have hxv : x ≠ v := by
+      intro h
+      subst x
+      exact hC hxC.symm
+    let x' : ↑({v}ᶜ : Set V) := ⟨x, Set.mem_compl_singleton_iff.mpr hxv⟩
+    refine ⟨⟨(G.induce ({v}ᶜ : Set V)).connectedComponentMk x', ?_⟩⟩
+    rw [ConnectedComponent.map_mk]
+    exact hxC
+
+/-- A function that is constant along the edges of a graph is constant along reachability. -/
+theorem Reachable.apply_eq_apply {V β : Type*} {G : SimpleGraph V} {f : V → β}
+    (hf : ∀ ⦃i j : V⦄, G.Adj i j → f i = f j) {i j : V} (h : G.Reachable i j) : f i = f j := by
+  obtain ⟨p⟩ := h
+  induction p with
+  | nil => rfl
+  | cons hadj _ ih => exact (hf hadj).trans ih
+section
+
 variable {V : Type*} [LT V] [WellFoundedLT V] {G : SimpleGraph V}
 
 /-- **A graph on a well-founded order in which every vertex other than `v₀` has a neighbour below
@@ -62,5 +132,21 @@ theorem connected_of_exists_adj_lt (v₀ : V) (h : ∀ v ≠ v₀, ∃ w < v, G.
     · rfl
     · obtain ⟨w, hwv, hadj⟩ := h v hv
       exact (ih w hwv).trans hadj.reachable
+
+end
+
+/-- **Connectedness through nonempty chains of edges.** On a vertex type with at least two
+elements, a graph is connected exactly when every vertex reaches every vertex, itself included,
+by a nonempty chain of edges. In a connected graph a vertex reaches itself through any neighbour,
+which exists because there is a second vertex. -/
+theorem connected_iff_forall_transGen_adj {V : Type*} [Nontrivial V] {G : SimpleGraph V} :
+    G.Connected ↔ ∀ u v, Relation.TransGen G.Adj u v := by
+  refine ⟨fun h u v ↦ ?_, fun h ↦ (connected_iff G).2
+    ⟨fun u v ↦ (reachable_iff_reflTransGen u v).2 (h u v).to_reflTransGen, inferInstance⟩⟩
+  rcases Relation.reflTransGen_iff_eq_or_transGen.1
+    ((reachable_iff_reflTransGen u v).1 (h.preconnected u v)) with rfl | huv
+  · obtain ⟨w, hvw⟩ := h.preconnected.exists_adj_of_nontrivial v
+    exact .head hvw (.single hvw.symm)
+  · exact huv
 
 end SimpleGraph

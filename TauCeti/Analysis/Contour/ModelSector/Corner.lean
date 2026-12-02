@@ -37,7 +37,7 @@ every `ε`, so the pair is packaged here as a single curve through the centre.
   existence form.
 * `TauCeti.Contour.windingNumber_eq_zero_twoRayCorner` — its generalized winding number vanishes.
 
-This is Layer 1 of the Hungerbühler–Wasem generalized residue theorem (HW Thm 3.3).
+This is an ingredient of the Hungerbühler–Wasem generalized residue theorem (HW Thm 3.3).
 
 ## References
 
@@ -161,7 +161,8 @@ private theorem integral_truncated_inv_twoRayCorner {z₀ u v : ℂ} (hu : u ≠
     (huv : ‖u‖ = ‖v‖) (R ε : ℝ) :
     ∫ t in (-R)..R, (if ‖twoRayCorner z₀ u v t - z₀‖ > ε then
       (twoRayCorner z₀ u v t - z₀)⁻¹ * deriv (twoRayCorner z₀ u v) t else 0) = 0 :=
-  intervalIntegral.integral_eq_zero_of_odd (truncated_inv_twoRayCorner_odd hu hv huv ε) R
+  intervalIntegral.integral_eq_zero_of_odd
+    (.of_forall fun t ↦ truncated_inv_twoRayCorner_odd hu hv huv ε t) R
 
 
 /-- The corner curve is measurable: it is affine on each ray. -/

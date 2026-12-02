@@ -7,9 +7,10 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Typeclasses.SFinite
 public import Mathlib.Topology.Compactness.SigmaCompact
+import TauCeti.MeasureTheory.Measure.Restrict
 
 /-!
-# σ-finiteness of restrictions to σ-compact sets
+# σ-finiteness of restrictions to countable unions, σ-compact sets and completions
 
 A measure that is finite on compact sets is σ-finite on a σ-compact space
 (`MeasureTheory.SigmaFinite.of_isFiniteMeasureOnCompacts`). This file records the relative
@@ -19,15 +20,101 @@ itself is not σ-finite. For instance, a Haar measure on a locally compact group
 theorem applies there. No separation or measurability assumptions on the space are needed:
 compact sets are replaced by their measurable envelopes.
 
+The file also reduces almost-everywhere statements for an s-finite measure to its finite summands
+`sfiniteSeq μ n`, the s-finite counterpart of `ae_of_forall_measure_lt_top_ae_restrict`.
+
 ## Main results
 
 * `IsSigmaCompact.sigmaFinite_restrict`: a measure that is finite on compact sets has σ-finite
   restriction to every σ-compact set.
+* `IsSigmaCompact.sigmaFinite_comap_subtype`: a measure that is finite on compact sets has σ-finite
+  pullback `μ.comap (↑)` to every measurable σ-compact set.
+* `Measure.sigmaFinite_restrict_iUnion`: the restriction to a countable union of finite-measure
+  sets is sigma-finite.
+* `Measure.sigmaFinite_restrict_iUnion_of_sigmaFinite`: the restriction to a countable union of
+  sets with sigma-finite restrictions is sigma-finite.
+* `sigmaFinite_iff_of_forall_apply_eq`: measures, possibly for different σ-algebras, with the same
+  value on every set are σ-finite together.
+* `Measure.sigmaFinite_completion_restrict_iff`: the completion of a measure has σ-finite
+  restriction to a set exactly when the measure does.
+* `Measure.ae_iff_forall_ae_sfiniteSeq`: a property holds almost everywhere for an s-finite measure
+  if and only if it does for each finite summand `sfiniteSeq μ n`.
+* `TauCeti.ae_eq_of_forall_measure_inter_eq`: for a σ-finite measure, null measurable sets with the
+  same intersections with all sets of finite measure are a.e. equal.
+* `TauCeti.measure_inter_eq_zero_of_forall_measure_eq_zero_or_top`: a purely infinite measurable
+  set, all of whose measurable subsets have measure zero or infinity, meets every set with
+  σ-finite restriction in a null set.
 -/
 
 public section
 
 open Set MeasureTheory
+open scoped ENNReal
+
+/-- Restriction to a countable union of finite-measure sets is sigma-finite. -/
+theorem MeasureTheory.Measure.sigmaFinite_restrict_iUnion {α ι : Type*} [MeasurableSpace α]
+    [Countable ι] (μ : Measure α) (s : ι → Set α) (hfin : ∀ i, μ (s i) < ∞) :
+    SigmaFinite (μ.restrict (⋃ i, s i)) := by
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · rw [iUnion_of_empty, Measure.restrict_empty]
+    infer_instance
+  -- Enumerate the sets, then cover them by measurable envelopes of the same finite measure.
+  obtain ⟨e, he⟩ := exists_surjective_nat ι
+  rw [← he.iUnion_comp]
+  let T := fun n ↦ toMeasurable μ (s (e n))
+  have hsT : ⋃ n, s (e n) ⊆ ⋃ n, T n := iUnion_mono fun n ↦ subset_toMeasurable μ (s (e n))
+  refine ⟨⟨⟨fun n ↦ T n ∪ (⋃ n, T n)ᶜ, fun _ ↦ trivial, fun n ↦ ?_, ?_⟩⟩⟩
+  · have hmeas : MeasurableSet (T n ∪ (⋃ n, T n)ᶜ) :=
+      (measurableSet_toMeasurable μ _).union (MeasurableSet.iUnion fun n ↦
+        measurableSet_toMeasurable μ _).compl
+    rw [Measure.restrict_apply hmeas, union_inter_distrib_right,
+      (disjoint_compl_left.mono_right hsT).inter_eq, union_empty]
+    exact (measure_mono inter_subset_left).trans_lt
+      ((measure_toMeasurable (s (e n))).trans_lt (hfin (e n)))
+  · rw [← iUnion_union, union_compl_self]
+
+/-- Restriction to a countable union of sets, on each of which the measure is sigma-finite, is
+sigma-finite. This extends Mathlib's instance for the union of two such sets. -/
+instance MeasureTheory.Measure.sigmaFinite_restrict_iUnion_of_sigmaFinite {α ι : Type*}
+    [MeasurableSpace α] [Countable ι] {μ : Measure α} {s : ι → Set α}
+    [∀ i, SigmaFinite (μ.restrict (s i))] : SigmaFinite (μ.restrict (⋃ i, s i)) := by
+  -- Cut each set along the spanning sets of its own restricted measure.
+  have hs : ⋃ i, s i = ⋃ p : ι × ℕ, s p.1 ∩ spanningSets (μ.restrict (s p.1)) p.2 := by
+    ext x
+    simp only [mem_iUnion, mem_inter_iff, Prod.exists]
+    exact ⟨fun ⟨i, hi⟩ ↦ ⟨i, _, hi, mem_spanningSetsIndex _ x⟩, fun ⟨i, _, hi, _⟩ ↦ ⟨i, hi⟩⟩
+  rw [hs]
+  refine μ.sigmaFinite_restrict_iUnion _ fun p ↦ ?_
+  rw [inter_comm, ← Measure.restrict_apply (measurableSet_spanningSets _ _)]
+  exact measure_spanningSets_lt_top _ _
+
+/-- Two measures, possibly for different σ-algebras, that take the same value on every set are
+σ-finite together: σ-finiteness only involves these values, since spanning sets need not be
+measurable. -/
+theorem MeasureTheory.sigmaFinite_iff_of_forall_apply_eq {α : Type*} {m₁ m₂ : MeasurableSpace α}
+    {ν₁ : Measure[m₁] α} {ν₂ : Measure[m₂] α} (h : ∀ t, ν₁ t = ν₂ t) :
+    SigmaFinite ν₁ ↔ SigmaFinite ν₂ := by
+  have transfer {m₁ m₂ : MeasurableSpace α} (ν₁ : Measure[m₁] α) (ν₂ : Measure[m₂] α)
+      (h : ∀ t, ν₁ t = ν₂ t) (_ : SigmaFinite ν₁) : SigmaFinite ν₂ :=
+    Measure.sigmaFinite_of_countable (countable_range (spanningSets ν₁))
+      (by rintro _ ⟨n, rfl⟩; rw [← h]; exact measure_spanningSets_lt_top ν₁ n) (by simp)
+  exact ⟨transfer _ _ h, transfer _ _ fun t ↦ (h t).symm⟩
+
+/-- The completion of `μ` has σ-finite restriction to a set exactly when `μ` does. The set need
+not be null measurable. -/
+@[simp]
+theorem MeasureTheory.Measure.sigmaFinite_completion_restrict_iff {α : Type*}
+    [MeasurableSpace α] {μ : Measure α} {s : Set α} :
+    SigmaFinite (μ.completion.restrict s) ↔ SigmaFinite (μ.restrict s) :=
+  sigmaFinite_iff_of_forall_apply_eq (μ.completion_restrict_apply s)
+
+/-- A property holds almost everywhere for an s-finite measure if and only if it holds almost
+everywhere for each of its finite summands `sfiniteSeq μ n`. -/
+theorem MeasureTheory.Measure.ae_iff_forall_ae_sfiniteSeq {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} [SFinite μ] {q : α → Prop} :
+    (∀ᵐ x ∂μ, q x) ↔ ∀ n, ∀ᵐ x ∂sfiniteSeq μ n, q x := by
+  conv_lhs => rw [← sum_sfiniteSeq μ]
+  exact Measure.ae_sum_iff
 
 variable {α : Type*} [MeasurableSpace α] [TopologicalSpace α] {μ : Measure α}
 
@@ -35,17 +122,69 @@ variable {α : Type*} [MeasurableSpace α] [TopologicalSpace α] {μ : Measure �
 theorem IsSigmaCompact.sigmaFinite_restrict [IsFiniteMeasureOnCompacts μ] {s : Set α}
     (hs : IsSigmaCompact s) : SigmaFinite (μ.restrict s) := by
   obtain ⟨K, hK, rfl⟩ := hs
-  -- Compact sets need not be measurable, so cover by their measurable envelopes `T n`.
-  set T := fun n ↦ toMeasurable μ (K n)
-  have hKT : ⋃ n, K n ⊆ ⋃ n, T n := iUnion_mono fun n ↦ subset_toMeasurable μ (K n)
-  -- The sets `T n ∪ (⋃ n, T n)ᶜ` cover the space, and each has finite measure for the
-  -- restriction, since its trace on `⋃ n, K n` lies in `T n`.
-  refine ⟨⟨⟨fun n ↦ T n ∪ (⋃ n, T n)ᶜ, fun _ ↦ trivial, fun n ↦ ?_, ?_⟩⟩⟩
-  · have hmeas : MeasurableSet (T n ∪ (⋃ n, T n)ᶜ) :=
-      (measurableSet_toMeasurable μ _).union (MeasurableSet.iUnion fun n ↦
-        measurableSet_toMeasurable μ _).compl
-    rw [Measure.restrict_apply hmeas, union_inter_distrib_right,
-      (disjoint_compl_left.mono_right hKT).inter_eq, union_empty]
-    exact (measure_mono inter_subset_left).trans_lt
-      ((measure_toMeasurable (K n)).trans_lt (hK n).measure_lt_top)
-  · rw [← iUnion_union, union_compl_self]
+  exact μ.sigmaFinite_restrict_iUnion K fun n ↦ (hK n).measure_lt_top
+
+/-- A measure that is finite on compact sets has σ-finite pullback `μ.comap (↑)` to every measurable
+σ-compact set. -/
+theorem IsSigmaCompact.sigmaFinite_comap_subtype [IsFiniteMeasureOnCompacts μ] {s : Set α}
+    (hs : IsSigmaCompact s) (hsm : MeasurableSet s) :
+    SigmaFinite (μ.comap ((↑) : s → α)) := by
+  have hσ : SigmaFinite (μ.restrict s) := hs.sigmaFinite_restrict
+  rw [← map_comap_subtypeVal hsm] at hσ
+  exact SigmaFinite.of_map _ measurable_subtypeVal.aemeasurable hσ
+
+namespace TauCeti
+
+/-- For a σ-finite measure, two null measurable sets that meet every null measurable set of finite
+measure in the same measure are almost everywhere equal. -/
+theorem ae_eq_of_forall_measure_inter_eq {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    [SigmaFinite μ] {u v : Set α} (hu : NullMeasurableSet u μ) (hv : NullMeasurableSet v μ)
+    (h : ∀ E, NullMeasurableSet E μ → μ E ≠ ∞ → μ (u ∩ E) = μ (v ∩ E)) : u =ᵐ[μ] v := by
+  -- Test `u \ v` against its own intersections with the finite-measure spanning sets.
+  have diff_null {u v : Set α} (hu : NullMeasurableSet u μ) (hv : NullMeasurableSet v μ)
+      (h : ∀ E, NullMeasurableSet E μ → μ E ≠ ∞ → μ (u ∩ E) = μ (v ∩ E)) : μ (u \ v) = 0 := by
+    refine (isCountablySpanning_spanningSets μ).null_of_forall_inter_null ?_
+    rintro _ ⟨n, rfl⟩
+    have hE : NullMeasurableSet ((u \ v) ∩ spanningSets μ n) μ :=
+      (hu.diff hv).inter (measurableSet_spanningSets μ n).nullMeasurableSet
+    have hμE : μ ((u \ v) ∩ spanningSets μ n) ≠ ∞ :=
+      ((measure_mono inter_subset_right).trans_lt (measure_spanningSets_lt_top μ n)).ne
+    rw [← inter_eq_right.2 (fun x hx ↦ hx.1.1 : (u \ v) ∩ spanningSets μ n ⊆ u), h _ hE hμE]
+    exact measure_mono_null (fun x hx ↦ (hx.2.1.2 hx.1).elim) measure_empty
+  exact ae_eq_set.2 ⟨diff_null hu hv h, diff_null hv hu fun E hE hμE ↦ (h E hE hμE).symm⟩
+
+/-- If every measurable subset of a measurable set `S₀` has measure zero or infinity, then so does
+every subset of `S₀`. -/
+theorem measure_eq_zero_or_top_of_subset {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    {S₀ s : Set α} (hS₀ : MeasurableSet S₀)
+    (h₀ : ∀ t ⊆ S₀, MeasurableSet t → μ t = 0 ∨ μ t = ∞) (hs : s ⊆ S₀) :
+    μ s = 0 ∨ μ s = ∞ := by
+  have hB : μ (toMeasurable μ s ∩ S₀) = μ s :=
+    le_antisymm ((measure_mono inter_subset_left).trans (measure_toMeasurable s).le)
+      (measure_mono (subset_inter (subset_toMeasurable μ s) hs))
+  rw [← hB]
+  exact h₀ _ inter_subset_right ((measurableSet_toMeasurable μ s).inter hS₀)
+
+/-- A measurable set all of whose measurable subsets have measure zero or infinity meets every set
+on which the measure restricts to a σ-finite measure in a null set. -/
+theorem measure_inter_eq_zero_of_forall_measure_eq_zero_or_top {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {S₀ t : Set α} (hS₀ : MeasurableSet S₀)
+    (h₀ : ∀ u ⊆ S₀, MeasurableSet u → μ u = 0 ∨ μ u = ∞) [SigmaFinite (μ.restrict t)] :
+    μ (S₀ ∩ t) = 0 := by
+  rw [← Measure.restrict_apply hS₀]
+  refine measure_mono_null (fun x hx ↦ ?_)
+    (measure_iUnion_null (μ := μ.restrict t) (s := fun n ↦ S₀ ∩ spanningSets (μ.restrict t) n)
+      fun n ↦ ?_)
+  · have hx' : x ∈ ⋃ n, spanningSets (μ.restrict t) n := by
+      rw [iUnion_spanningSets]
+      exact mem_univ x
+    obtain ⟨n, hn⟩ := mem_iUnion.1 hx'
+    exact mem_iUnion.2 ⟨n, hx, hn⟩
+  · have hA := hS₀.inter (measurableSet_spanningSets (μ.restrict t) n)
+    have hlt : μ.restrict t (S₀ ∩ spanningSets (μ.restrict t) n) < ∞ :=
+      (measure_mono inter_subset_right).trans_lt (measure_spanningSets_lt_top _ n)
+    rw [Measure.restrict_apply hA] at hlt ⊢
+    exact (measure_eq_zero_or_top_of_subset hS₀ h₀
+      (inter_subset_left.trans inter_subset_left)).resolve_right hlt.ne
+
+end TauCeti

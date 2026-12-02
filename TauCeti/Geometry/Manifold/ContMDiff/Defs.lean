@@ -16,21 +16,22 @@ is `C^n` is open. This file records that openness and that `C¹` regularity at a
 differentiability throughout a neighbourhood.
 
 It also records that the regularity indices `∞` and `ω` are nonzero, as `NeZero` instances, so
-that statements about `C^n` manifolds assuming `[NeZero n]` (that is, `1 ≤ n`) apply to smooth
+that statements about `C^n` manifolds assuming `[NeZero n]` (that is, `n ≠ 0`) apply to smooth
 and analytic manifolds.
 
 ## Main results
 
 * `TauCeti.isOpen_setOfPred_contMDiffAt`: for `n ≠ ∞`, the set of points where a map is `C^n` is
   open.
-* `ContMDiffAt.eventually_mdifferentiableAt`: `C^n` regularity at a point, with `1 ≤ n`,
+* `ContMDiffAt.eventually_mdifferentiableAt`: `C^n` regularity at a point, with `n ≠ 0`,
   implies differentiability throughout a neighbourhood.
 * The instances `NeZero (∞ : ℕ∞ω)` and `NeZero (ω : ℕ∞ω)`.
 -/
 
 public section
 
-open scoped ContDiff
+open Filter Set
+open scoped ContDiff Manifold Topology
 
 namespace TauCeti
 
@@ -58,14 +59,38 @@ theorem isOpen_setOfPred_contMDiffAt [IsManifold I n M] [IsManifold I' n M'] (hn
     IsOpen {x | ContMDiffAt I I' n f x} :=
   isOpen_iff_mem_nhds.2 fun _ hx ↦ (contMDiffAt_iff_contMDiffAt_nhds hn).1 hx
 
-/-- A map between `C¹` manifolds that is `C^n` at a point, with `1 ≤ n`, is differentiable
+/-- A map between `C¹` manifolds that is `C^n` at a point, with `n ≠ 0`, is differentiable
 throughout a neighbourhood of that point. -/
 theorem _root_.ContMDiffAt.eventually_mdifferentiableAt [IsManifold I 1 M] [IsManifold I' 1 M']
-    {x : M} (hf : ContMDiffAt I I' n f x) (hn : 1 ≤ n) :
-    ∀ᶠ y in nhds x, MDifferentiableAt I I' f y := by
-  filter_upwards [(contMDiffAt_iff_contMDiffAt_nhds (n := 1) (by simp)).1
-    (hf.of_le hn)] with y hy
-  exact hy.mdifferentiableAt one_ne_zero
+    {x : M} (hf : ContMDiffAt I I' n f x) (hn : n ≠ 0) :
+    ∀ᶠ y in 𝓝 x, MDifferentiableAt I I' f y :=
+  ((contMDiffAt_iff_contMDiffAt_nhds (n := 1) (by simp)).1
+    (hf.of_le (ENat.one_le_iff_ne_zero_withTop.2 hn))).mono fun _ hy ↦
+      hy.mdifferentiableAt one_ne_zero
+
+/-- A map differentiable at a point to finite or analytic order has a relative chart ball
+on which its representative is differentiable to that order and both charts are valid. -/
+theorem _root_.ContMDiffAt.exists_contDiffOn_chartBall {x : M}
+    (hf : ContMDiffAt I I' n f x) (hn : n ≠ ∞) :
+    ∃ R > 0,
+      let s := range I ∩ Metric.ball (extChartAt I x x) R
+      s ⊆ (extChartAt I x).target ∩
+        (extChartAt I x).symm ⁻¹' (f ⁻¹' (extChartAt I' (f x)).source) ∧
+      ContDiffOn 𝕜 n (writtenInExtChartAt I I' x f) s := by
+  let z := extChartAt I x x
+  have hz : z ∈ range I := extChartAt_target_subset_range x (mem_extChartAt_target x)
+  obtain ⟨hc, hd⟩ := contMDiffAt_iff.1 hf
+  obtain ⟨t, ht, htd⟩ := (contDiffWithinAt_iff_contDiffOn_nhds hn).1 hd
+  rw [insert_eq_of_mem hz] at ht
+  have hpre : (extChartAt I x).symm ⁻¹' (f ⁻¹' (extChartAt I' (f x)).source) ∈ 𝓝[range I] z := by
+    rw [← Set.preimage_comp, ← Filter.mem_map, ← Filter.map_map,
+      map_extChartAt_symm_nhdsWithin_range]
+    exact hc (extChartAt_source_mem_nhds (f x))
+  obtain ⟨R, hR, hsub⟩ := Metric.mem_nhdsWithin_iff.1
+    (inter_mem (extChartAt_target_mem_nhdsWithin x) (inter_mem hpre ht))
+  exact ⟨R, hR, (fun _ hy ↦
+    let h := hsub ⟨hy.2, hy.1⟩
+    ⟨h.1, h.2.1⟩), htd.mono fun _ hy ↦ (hsub ⟨hy.2, hy.1⟩).2.2⟩
 
 end TauCeti
 

@@ -36,7 +36,8 @@ compact Spin group `Spin(n)`. This is the frame identification of the Spin group
 ## Main results
 
 * `OrthonormalBasis.negRealCliffordFormIsometryEquiv_apply`: the isometry sends `x` to
-  `∑ i, x i • b i`.
+  `∑ i, x i • b i`, that is, to `b.repr.symm x`
+  (`OrthonormalBasis.negRealCliffordFormIsometryEquiv_apply_eq_repr_symm`).
 * `OrthonormalBasis.negRealCliffordFormIsometryEquiv_single`: it sends the `i`-th coordinate vector
   to `b i`.
 * `OrthonormalBasis.negRealCliffordFormIsometryEquiv_symm_apply`: its inverse takes coordinates in
@@ -64,6 +65,13 @@ namespace OrthonormalBasis
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] {Q : QuadraticForm ℝ V}
   {n : ℕ} (b : OrthonormalBasis (Fin n) ℝ V) (hQ : ∀ v, Q v = -‖v‖ ^ 2)
 
+include b hQ in
+/-- A negative norm-square form on a space with a nonempty orthonormal basis is nonzero. -/
+theorem ne_zero_of_neg_norm_sq [Nonempty (Fin n)] : Q ≠ 0 := by
+  intro hz
+  have hv := hQ (b (Classical.arbitrary (Fin n)))
+  simp [hz] at hv
+
 /-- The coordinates of an orthonormal basis `b`, `x ↦ ∑ i, x i • b i`, as an isometry from the
 negated positive-definite coordinate form `-realCliffordForm n 0` to a form `Q v = -‖v‖²`. -/
 def negRealCliffordFormIsometryEquiv : (-realCliffordForm n 0).IsometryEquiv Q where
@@ -77,6 +85,14 @@ def negRealCliffordFormIsometryEquiv : (-realCliffordForm n 0).IsometryEquiv Q w
 theorem negRealCliffordFormIsometryEquiv_apply (x : Fin (n + 0) → ℝ) :
     b.negRealCliffordFormIsometryEquiv hQ x = ∑ i, x i • b i :=
   (b.toBasis.equivFun_symm_apply x).trans (by simp)
+
+/-- `OrthonormalBasis.negRealCliffordFormIsometryEquiv` is the inverse `b.repr.symm` of the
+coordinates in `b`, read on `ℝⁿ`. -/
+theorem negRealCliffordFormIsometryEquiv_apply_eq_repr_symm (x : Fin (n + 0) → ℝ) :
+    b.negRealCliffordFormIsometryEquiv hQ x = b.repr.symm (WithLp.toLp 2 x) := by
+  rw [negRealCliffordFormIsometryEquiv_apply, ← b.sum_repr_symm]
+  -- The two sums differ only in their index types `Fin (n + 0)` and `Fin n`.
+  rfl
 
 /-- `OrthonormalBasis.negRealCliffordFormIsometryEquiv` sends the `i`-th coordinate vector to
 `b i`. -/

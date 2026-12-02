@@ -20,8 +20,8 @@ is even, so the lattice-homology weight
 
 `-(∑ v, k v * x v + P.intersectionForm x x) / 2`
 
-is an integer. This is the local `χ_k(x)` function used in the lattice-homology lane before the
-cube weights and `ℤ[U]` complexes are introduced.
+is an integer. This is the weight function `χ_k(x)` on lattice points from which Némethi builds
+the weights of lattice cubes and the `ℤ[U]`-complexes of lattice homology.
 
 The numerator is defined for arbitrary covectors, while the weight itself is restricted to
 characteristic covectors so that the division by `2` has the expected integer meaning.
@@ -39,16 +39,14 @@ characteristic covectors so that the division by `2` has the expected integer me
   numerator even.
 * `TauCeti.PlumbingGraph.two_mul_characteristicWeight`: the defining equation
   `2 * χ_k(x) = - (⟨k, x⟩ + x · x)`.
-* `TauCeti.PlumbingGraph.characteristicWeight_add_two_mul`: shifting a covector by `2l`
+* `TauCeti.PlumbingGraph.characteristicWeight_addTwoMul`: shifting a covector by `2l`
   subtracts `⟨l, x⟩` from the weight.
 * `TauCeti.PlumbingGraph.characteristicWeight_canonical_single`: the canonical characteristic
   covector gives weight `1` on each basis sphere.
 
 ## References
 
-This supplies a prerequisite for `TauCetiRoadmap/CombinatorialHeegaardFloer/README.md`, Lane L
-("lattice homology"), whose opening data asks for plumbing graphs, their lattices, characteristic
-covectors, and weight functions. The convention `χ_k(x) = -(k(x) + x · x) / 2` follows Némethi,
+The convention `χ_k(x) = -(k(x) + x · x) / 2` follows Némethi,
 [arXiv:0709.0841](https://arxiv.org/abs/0709.0841), after Ozsváth--Szabó,
 [arXiv:math/0203265](https://arxiv.org/abs/math/0203265).
 -/
@@ -154,10 +152,10 @@ theorem characteristicWeightNumerator_add_two_mul (k l x : V → ℤ) :
 
 /-- Shifting a covector by `2l` subtracts the linear pairing `⟨l, x⟩` from the
 characteristic weight. -/
-theorem characteristicWeight_add_two_mul (k : P.characteristicVectors) (l x : V → ℤ) :
-    P.characteristicWeight ⟨fun v => k.val v + 2 * l v, k.property.add_two_mul⟩ x =
+theorem characteristicWeight_addTwoMul (k : P.characteristicVectors) (l x : V → ℤ) :
+    P.characteristicWeight (P.addTwoMul k l) x =
       P.characteristicWeight k x - ∑ v, l v * x v := by
-  rw [characteristicWeight_def, characteristicWeight_def,
+  rw [characteristicWeight_def, characteristicWeight_def, addTwoMul_val,
     characteristicWeightNumerator_add_two_mul]
   rw [Int.add_mul_ediv_left _ _ (by norm_num : (2 : ℤ) ≠ 0)]
   ring

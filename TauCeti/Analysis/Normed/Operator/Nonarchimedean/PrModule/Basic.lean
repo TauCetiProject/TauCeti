@@ -53,6 +53,8 @@ finite projective module may vary over `Spec R`.
   space it is the principal-minor series of the matrix.
 * `ContinuousLinearMap.IsPrCompact.charPowerSeries_comp_comm`: cyclicity
   `det (1 - T (u ∘ v)) = det (1 - T (v ∘ u))`.
+* `ContinuousLinearMap.IsPrCompact.charPowerSeries_restrict_of_isTopCompl`: Fredholm series of
+  the restriction to an invariant topologically complemented submodule.
 * `ContinuousLinearMap.IsPrCompact.charPowerSeries_conj`: invariance under conjugation.
 * `ContinuousLinearMap.IsPrCompact.isEntire_charPowerSeries`: the series is entire.
 * `ContinuousLinearMap.charPowerSeries_eq_projectiveCharpolyRev`: comparison with the finite
@@ -103,6 +105,11 @@ theorem constantCoeff_charPowerSeries (u : M →L[R] M) :
     PowerSeries.constantCoeff u.charPowerSeries = 1 := by
   rw [charPowerSeries]
   split_ifs <;> simp
+
+/-- Over a nontrivial ring the Fredholm series is nonzero, since its constant coefficient is
+`1`. -/
+theorem charPowerSeries_ne_zero [Nontrivial R] (u : M →L[R] M) : u.charPowerSeries ≠ 0 :=
+  fun h ↦ (one_ne_zero : (1 : R) ≠ 0) (by simpa [h] using u.constantCoeff_charPowerSeries)
 
 /-- The Fredholm series of the zero endomorphism is `1`. -/
 @[simp]
@@ -169,6 +176,7 @@ theorem IsPrCompact.isEntire_charPowerSeries {u : M →L[R] M} (hu : u.IsPrCompa
   rw [hu.charPowerSeries_eq hM]
   exact (hu.isRowCompact_comp iM rM).isEntire_charPowerSeries
 
+omit [NormOneClass R] in
 /-- **Cyclicity of Fredholm series on (Pr) modules.** If `u : M →L[R] N` is row compact and
 `v : N →L[R] M` is any continuous linear map, the endomorphisms `u ∘ v` of `N` and `v ∘ u` of `M`
 have the same Fredholm series: `det (1 - T (u ∘ v)) = det (1 - T (v ∘ u))`. -/
@@ -187,6 +195,20 @@ theorem IsPrCompact.charPowerSeries_comp_comm {u : M →L[R] N} (hu : u.IsPrComp
     ext fun x ↦ by simp [hN']
   rw [h₁, h₂, h.charPowerSeries_matrixCoeff_comp_comm]
 
+omit [NormOneClass R] in
+/-- For a `(Pr)`-compact operator `u` preserving a submodule `p` with topological complement `q`
+(not necessarily `u`-invariant), the Fredholm series of the restriction `u|_{p}` equals that of
+`u * p.projectionL q h`. -/
+theorem IsPrCompact.charPowerSeries_restrict_of_isTopCompl {u : M →L[R] M} (hu : u.IsPrCompact)
+    {p q : Submodule R M} (h : p.IsTopCompl q) (hu_maps : ∀ x ∈ p, u x ∈ p) :
+    (u.restrict hu_maps).charPowerSeries = (u * p.projectionL q h).charPowerSeries := by
+  have hPr : HasPr R p := hu.hasPr_source.of_isTopCompl h
+  have hop : (u.comp p.subtypeL).comp (p.projectionOntoL q h) = u * p.projectionL q h :=
+    ext fun x ↦ by simp [mul_def, Submodule.projectionL_apply]
+  rw [u.restrict_eq_projectionOntoL_comp h hu_maps,
+    ← (hu.comp_clm p.subtypeL hPr).charPowerSeries_comp_comm, hop]
+
+omit [NormOneClass R] in
 /-- **Invariance under conjugation.** The Fredholm series of a row-compact endomorphism `u` of a
 module with property (Pr) is unchanged by conjugation `e ∘ u ∘ e⁻¹` by a continuous linear
 equivalence `e`, which need not be an isometry. -/
@@ -213,8 +235,8 @@ end RowCompact
 
 section Finite
 
-variable {R : Type w} [NormedCommRing R] [NormOneClass R] [IsUltrametricDist R] [CompleteSpace R]
-  [TauCeti.NormedRing.IsTate R] {M : Type u} [NormedAddCommGroup M] [Module R M]
+variable {R : Type w} [NormedCommRing R] [IsUltrametricDist R] [CompleteSpace R]
+  [TauCeti.NormedRing.IsTate R] {M : Type u} [SeminormedAddCommGroup M] [Module R M]
   [IsBoundedSMul R M]
 
 /-- **Comparison with the finite projective determinant.** On a finitely generated module with
@@ -225,6 +247,7 @@ theorem charPowerSeries_eq_projectiveCharpolyRev [Module.Finite R M] (hM : HasPr
     (u : M →L[R] M) :
     haveI := hM.projective
     u.charPowerSeries = ((u : M →ₗ[R] M).projectiveCharpolyRev : PowerSeries R) := by
+  let : NormedAddCommGroup M := NormedAddCommGroup.ofSeparation fun _ ↦ hM.eq_zero_of_norm_eq_zero
   have := hM.projective
   obtain ⟨n, i, r, hri⟩ := hM.exists_comp_eq_id_of_finite
   have h : ∀ x, r (i x) = x := fun x ↦ by simpa using DFunLike.congr_fun hri x

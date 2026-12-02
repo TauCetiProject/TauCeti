@@ -47,6 +47,8 @@ implies the other.
 * `LinearIndependent.exists_smul_eq`: the Jacobson-Chevalley form of density. Over a
   simple module, a single element of `R` carries any finite `D`-linearly independent family
   to an arbitrary family of targets.
+* `Algebra.lsmul_surjective_of_forall_end_eq_smul`: a finite semisimple module with scalar
+  commuting endomorphisms has full endomorphism algebra as the image of its action.
 * `TauCeti.algEquivEndEndOfIsSimpleRing`: the finite-dimensional-algebra form, where the finiteness
   hypothesis is supplied by finiteness over a commutative base ring acting compatibly.
 * `Subalgebra.centralizer_centralizer_of_isSemisimpleModule`: the **subalgebra form**. A subalgebra
@@ -68,6 +70,10 @@ surjectivity of the action needs. When a base ring `K` acts compatibly, its scal
 endomorphisms, so `Module.Finite K M` gives it by
 `Module.Finite.of_restrictScalars_finite`.
 
+The scalar-commutant form `Algebra.lsmul_surjective_of_forall_end_eq_smul` factors the density
+argument used for monoid representations in `TauCeti.RepresentationTheory.Irreducible`.
+It separates the density input from any particular version of Schur's lemma.
+
 A faithful simple module makes `R` a *primitive* ring, not necessarily a simple one, so
 `TauCeti.toModuleEnd_moduleEnd_bijective` is genuinely more general than its simple-ring corollary.
 It is also stated for a merely semisimple `M`, which is all that Mathlib's surjectivity needs.
@@ -83,9 +89,9 @@ See T. Y. Lam, *A First Course in Noncommutative Rings*, GTM 131, Chapter 4, and
 
 public section
 
-namespace TauCeti
-
 open Module
+
+namespace TauCeti
 
 variable {R : Type*} [Ring R] {M : Type*} [AddCommGroup M] [Module R M]
 
@@ -205,6 +211,27 @@ theorem _root_.LinearIndependent.exists_smul_eq [IsSimpleModule R M]
 
 /-! ### The finite-dimensional algebra case -/
 
+/-- **Density with scalar commutant.** If a finite semisimple module has only scalar commuting
+endomorphisms, its acting algebra realizes every linear endomorphism over the base ring.
+Neither algebraic closedness nor faithfulness of the action is required. -/
+theorem _root_.Algebra.lsmul_surjective_of_forall_end_eq_smul
+    {K : Type*} [CommSemiring K] [Algebra K R] [Module K M] [IsScalarTower K R M]
+    [Module.Finite K M] [IsSemisimpleModule R M]
+    (h : ∀ g : Module.End R M, ∃ c : K, ∀ m : M, g m = c • m) :
+    Function.Surjective (Algebra.lsmul K K M : R →ₐ[K] Module.End K M) := by
+  have : Module.Finite (Module.End R M) M :=
+    Module.Finite.of_restrictScalars_finite K (Module.End R M) M
+  intro f
+  -- Scalar commutants make every K-linear map linear over the whole commutant.
+  let f' : Module.End (Module.End R M) M :=
+    { toFun := f
+      map_add' := f.map_add
+      map_smul' := fun g m => by
+        obtain ⟨c, hc⟩ := h g
+        simpa only [Module.End.smul_def, RingHom.id_apply, hc] using f.map_smul c m }
+  obtain ⟨r, hr⟩ := Module.Finite.toModuleEnd_moduleEnd_surjective (R := R) (M := M) f'
+  exact ⟨r, LinearMap.ext fun m => LinearMap.congr_fun hr m⟩
+
 variable (R M)
 
 /-- **The double centralizer theorem for a finite module over a simple algebra.** If `R` is a
@@ -280,7 +307,7 @@ theorem _root_.Subalgebra.centralizer_centralizer_of_isSemisimpleModule
   have hx' : x = (a : Module.End K N) := by
     ext m
     exact (congrArg (fun t : Module.End (Module.End A N) N => t m) ha).symm
-  exact hx' ▸ a.2
+  exact hx' ▸ a.property
 
 /-- **The double centralizer theorem for the image of a semisimple algebra.** The image of a
 semisimple `K`-algebra `S` in `Module.End K N` is its own double centralizer when `N` is finite
@@ -315,7 +342,7 @@ theorem _root_.Subalgebra.exists_mem_centralizer_apply_eq_iff_of_isSemisimpleMod
     rw [← _root_.mul_apply_eq_comp, (Subalgebra.mem_centralizer_iff K).1 hf a ha,
       _root_.mul_apply_eq_comp, haw, map_zero]
   obtain ⟨f, hf⟩ := (IsSemisimpleModule.exists_apply_eq_iff (R := A)).mpr
-    fun a ha => h a a.2 ha
+    fun a ha => h a a.property ha
   exact ⟨f.restrictScalars K, A.restrictScalars_mem_centralizer f, hf⟩
 
 /-- **The centralizer of a semisimple image moves vectors as freely as annihilators allow.** For a

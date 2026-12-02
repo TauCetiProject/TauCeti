@@ -7,6 +7,8 @@ module
 
 public import TauCeti.MeasureTheory.Measure.ResolventTransform.Basic
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.MeasureTheory.Integral.Bochner.Fatou
+import TauCeti.MeasureTheory.Measure.ResolventTransform.Atoms
 import Mathlib.Analysis.SpecificLimits.Normed
 
 /-!
@@ -37,6 +39,10 @@ infinity, used when the moment method and the resolvent method are compared for 
 * `MeasureTheory.tendsto_mul_I_pow_mul_resolventTransform_add_sum`: the sharp asymptotic of the
   remainder along the imaginary axis.
 * `MeasureTheory.tendsto_mul_I_mul_resolventTransform`: the total-mass asymptotic.
+* `MeasureTheory.isProbabilityMeasure_of_tendsto_mul_im_resolventTransform`: mass-one
+  recovery from the positive imaginary axis, without assuming finite mass.
+* `MeasureTheory.integrable_sq_of_eventually_mul_sub_mul_im_resolventTransform_le`:
+  second-moment recovery from an eventually bounded rescaled remainder.
 
 ## References
 
@@ -67,7 +73,7 @@ theorem hasSum_resolvent_real {z c : ℂ} {x : ℝ} (h : ‖(x : ℂ) - c‖ < �
   · ext n
     rw [mul_pow, pow_succ]
     ring
-  · rw [resolvent, Ring.inverse_eq_inv', Complex.coe_algebraMap, hx, inv_neg, mul_inv, neg_mul]
+  · rw [resolvent_real_eq_inv, hx, inv_neg, mul_inv, neg_mul]
 
 end Complex
 
@@ -110,7 +116,7 @@ private lemma resolvent_add_sum_eq {z : ℂ} (hz : z.im ≠ 0) (x : ℝ) (r : �
   have hxz : (x : ℂ) - z ≠ 0 := fun h ↦ hz (by simpa using (congrArg Complex.im h).symm)
   have hg := geom_sum_mul ((x : ℂ) * z⁻¹) r
   simp_rw [pow_succ, ← mul_assoc, ← sum_mul, ← mul_pow]
-  rw [resolvent, Ring.inverse_eq_inv', coe_algebraMap]
+  rw [resolvent_real_eq_inv]
   field_simp at hg ⊢
   linear_combination hg
 
@@ -146,8 +152,8 @@ theorem norm_integral_pow_mul_resolvent_le {r : ℕ} (hr : Integrable (fun x : �
   have habs : Integrable (fun x : ℝ ↦ |x| ^ r) μ := by
     simpa only [Real.norm_eq_abs, abs_pow] using hr.norm
   refine norm_integral_le_of_norm_le (habs.div_const _) (ae_of_all _ fun x ↦ ?_)
-  rw [norm_mul, norm_pow, norm_real, Real.norm_eq_abs, div_eq_mul_inv, resolvent,
-    Ring.inverse_eq_inv', norm_inv]
+  rw [norm_mul, norm_pow, norm_real, Real.norm_eq_abs, div_eq_mul_inv, resolvent_real_eq_inv,
+    norm_inv]
   gcongr
   simpa using abs_im_le_norm ((x : ℂ) - z)
 
@@ -175,8 +181,7 @@ private lemma tendsto_mul_I_mul_resolvent (x : ℝ) :
   refine h.congr' ?_
   filter_upwards [eventually_ne_atTop 0] with y hy
   have hy' : (y : ℂ) ≠ 0 := ofReal_ne_zero.2 hy
-  have hxz : (x : ℂ) - y * I ≠ 0 := fun h ↦ hy (by simpa using (congrArg Complex.im h).symm)
-  rw [resolvent, Ring.inverse_eq_inv', coe_algebraMap]
+  rw [resolvent_real_eq_inv]
   field_simp
 
 /-- **Sharp remainder asymptotic along the imaginary axis.** If `μ` is a finite measure on `ℝ`
@@ -194,10 +199,10 @@ theorem tendsto_mul_I_pow_mul_resolventTransform_add_sum [IsFiniteMeasure μ] {r
       (Eventually.of_forall fun y ↦ by fun_prop) ?_
       (by simpa only [Real.norm_eq_abs, abs_pow] using hr.norm)
       (ae_of_all _ fun x ↦ tendsto_const_nhds.mul (tendsto_mul_I_mul_resolvent x))
-    filter_upwards [eventually_ne_atTop 0] with y hy
+    filter_upwards [eventually_ne_atTop 0] with y _
     refine ae_of_all _ fun x ↦ ?_
-    rw [norm_mul, norm_pow, norm_real, Real.norm_eq_abs, resolvent, Ring.inverse_eq_inv',
-      norm_mul, norm_inv, ← div_eq_mul_inv]
+    rw [norm_mul, norm_pow, norm_real, Real.norm_eq_abs, resolvent_real_eq_inv, norm_mul,
+      norm_inv, ← div_eq_mul_inv]
     refine mul_le_of_le_one_right (by positivity) (div_le_one_of_le₀ ?_ (norm_nonneg _))
     simpa using abs_im_le_norm ((x : ℂ) - y * I)
   have hval : ∫ x, (x : ℂ) ^ r * (-1) ∂μ = -((∫ x, x ^ r ∂μ : ℝ) : ℂ) := by
@@ -219,5 +224,61 @@ theorem tendsto_mul_I_mul_resolventTransform [IsFiniteMeasure μ] :
     Tendsto (fun y : ℝ ↦ y * I * resolventTransform μ (y * I)) atTop
       (𝓝 (-(μ.real Set.univ : ℂ))) := by
   simpa using tendsto_mul_I_pow_mul_resolventTransform_add_sum (μ := μ) (r := 0) (by simp)
+
+/-- If `t Im m_μ(it)` tends to one as `t → ∞`, then `μ` is a probability measure.
+No finiteness assumption is needed. -/
+theorem isProbabilityMeasure_of_tendsto_mul_im_resolventTransform
+    (h : Tendsto (fun t : ℝ ↦ t * (resolventTransform μ (t * I)).im) atTop (𝓝 1)) :
+    IsProbabilityMeasure μ := by
+  let K (t x : ℝ) := t ^ 2 / (x ^ 2 + t ^ 2)
+  have hkernel : (fun t : ℝ ↦ ∫ x, K t x ∂μ) =ᶠ[atTop]
+      (fun t : ℝ ↦ t * (resolventTransform μ (t * I)).im) := by
+    filter_upwards [h.eventually_const_lt zero_lt_one] with t ht
+    have hint : Integrable (resolvent (R := ℝ) (t * I)) μ := by
+      by_contra hn
+      simp [resolventTransform_apply, integral_undef hn] at ht
+    rw [im_resolventTransform_of_integrable hint, ← integral_const_mul]
+    simp [K, sq, mul_div_assoc]
+  have hlim : Tendsto (fun t : ℝ ↦ ∫ x, K t x ∂μ) atTop (𝓝 1) := h.congr' hkernel.symm
+  have hint : ∀ᶠ t : ℝ in atTop, Integrable (K t) μ := by
+    filter_upwards [hlim.eventually_const_lt zero_lt_one] with t ht
+    by_contra hn
+    rw [integral_undef hn] at ht
+    exact (lt_irrefl 0) ht
+  have hone : Integrable (fun _ : ℝ ↦ (1 : ℝ)) μ :=
+    TauCeti.integrable_of_tendsto_of_integral_le hint
+      (.of_forall fun t ↦ ae_of_all _ fun x ↦ by dsimp [K]; positivity)
+      (ae_of_all _ Real.tendsto_sq_div_sq_add_sq_atTop)
+      (hlim.eventually_le_const one_lt_two).frequently
+  have : IsFiniteMeasure μ := (integrable_const_iff_isFiniteMeasure one_ne_zero).mp hone
+  have hmass : Tendsto (fun t : ℝ ↦ t * (resolventTransform μ (t * I)).im)
+      atTop (𝓝 (μ.real Set.univ)) := by
+    have hcomplex := tendsto_mul_I_mul_resolventTransform (μ := μ)
+    simpa [Function.comp_def] using ((continuous_re.tendsto _).comp hcomplex).neg
+  exact isProbabilityMeasure_iff_real.mpr (tendsto_nhds_unique hmass h)
+
+/-- A finite real measure has finite second moment if
+`t² (μ(ℝ) - t Im m_μ(it))` is eventually bounded above as `t → ∞`. -/
+theorem integrable_sq_of_eventually_mul_sub_mul_im_resolventTransform_le [IsFiniteMeasure μ]
+    {C : ℝ} (h : ∀ᶠ t : ℝ in atTop,
+      t ^ 2 * (μ.real Set.univ - t * (resolventTransform μ (t * I)).im) ≤ C) :
+    Integrable (fun x : ℝ ↦ x ^ 2) μ := by
+  let G (t x : ℝ) := t ^ 2 * (x ^ 2 / (x ^ 2 + t ^ 2))
+  have hG₀ (t x : ℝ) : 0 ≤ G t x := by dsimp [G]; positivity
+  have hint (t : ℝ) : Integrable (G t) μ := by
+    refine Integrable.of_bound (Measurable.aestronglyMeasurable (by unfold G; fun_prop))
+      (t ^ 2) (ae_of_all _ fun x ↦ ?_)
+    rw [Real.norm_of_nonneg (hG₀ t x)]
+    exact mul_le_of_le_one_right (sq_nonneg _)
+      (div_le_one_of_le₀ (le_add_of_nonneg_right (sq_nonneg _)) (by positivity))
+  have hpoint (x : ℝ) : Tendsto (fun t ↦ G t x) atTop (𝓝 (x ^ 2)) := by
+    simpa only [G, one_mul, ← mul_div_assoc, div_mul_eq_mul_div₀] using
+      (Real.tendsto_sq_div_sq_add_sq_atTop x).mul_const (x ^ 2)
+  refine TauCeti.integrable_of_tendsto_of_integral_le (F := G) (D := C) (.of_forall hint)
+    (.of_forall fun t ↦ ae_of_all _ (hG₀ t)) (ae_of_all _ hpoint) ?_
+  refine Eventually.frequently ?_
+  filter_upwards [eventually_ne_atTop (0 : ℝ), h] with t ht hbound
+  simpa only [G, integral_const_mul,
+    integral_sq_div_sq_add_sq_eq_sub_mul_im_resolventTransform ht] using hbound
 
 end MeasureTheory

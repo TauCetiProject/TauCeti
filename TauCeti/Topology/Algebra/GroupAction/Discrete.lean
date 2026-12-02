@@ -10,6 +10,8 @@ public import Mathlib.GroupTheory.GroupAction.OfQuotient
 public import Mathlib.Topology.Algebra.ClopenNhdofOne
 public import Mathlib.Topology.Algebra.MulAction
 public import Mathlib.Topology.LocallyConstant.Basic
+public import TauCeti.Algebra.GroupAction.DiagonalOrbits
+public import TauCeti.GroupTheory.GroupAction.Effective
 
 /-!
 # Continuous actions on discrete spaces
@@ -33,6 +35,10 @@ subgroups exhaust the group; the additive group need not be commutative. These r
 the openness and exhaustion properties used by the finite-quotient system for continuous
 cohomology.
 
+When every point stabilizer is compact and open, every orbit of every point stabilizer is finite
+(`TauCeti.FiniteStabilizerOrbits.of_isCompact_of_isOpen`): it is the quotient of a compact group
+by an open subgroup.
+
 Mathlib supplies open point stabilizers, open normal subgroups inside clopen neighborhoods of
 the identity in compact groups, and the quotient action on fixed points of a normal subgroup.
 We use its fixed-point objects throughout.
@@ -53,16 +59,10 @@ variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Com
 single open normal subgroup. -/
 theorem _root_.Set.Finite.exists_openNormalSubgroup_smul_eq_self {s : Set M} (hs : s.Finite) :
     ∃ U : OpenNormalSubgroup G, ∀ u ∈ U, ∀ m ∈ s, u • m = m := by
-  let V : Set G := ⋂ m ∈ s, (MulAction.stabilizer G m : Set G)
-  have hClopen : IsClopen V :=
-    hs.isClopen_biInter fun m _ ↦
-      ⟨(MulAction.stabilizer G m).isClosed_of_isOpen (stabilizer_isOpen G m),
-        stabilizer_isOpen G m⟩
-  have hOne : (1 : G) ∈ V := by simp [V]
-  obtain ⟨U, hU⟩ :=
-    IsTopologicalGroup.exist_openNormalSubgroup_sub_clopen_nhds_of_one hClopen hOne
-  exact ⟨U, fun u hu m hm ↦
-    MulAction.mem_stabilizer_iff.mp (Set.mem_iInter₂.mp (hU hu) m hm)⟩
+  obtain ⟨U, hU⟩ := IsTopologicalGroup.exist_openNormalSubgroup_sub_clopen_nhds_of_one
+    (hs.isClopen_biInter fun m _ ↦ OpenSubgroup.isClopen ⟨_, stabilizer_isOpen G m⟩)
+    (Set.mem_iInter₂.2 fun m _ ↦ one_mem (MulAction.stabilizer G m))
+  exact ⟨U, fun u hu m hm ↦ MulAction.mem_stabilizer_iff.1 (Set.mem_iInter₂.1 (hU hu) m hm)⟩
 
 /-- Every element of a discrete continuous action of a compact group is fixed by an open
 normal subgroup. -/
@@ -85,7 +85,7 @@ theorem exists_orbitMap_quotient (m : M) :
     ∃ (U : OpenNormalSubgroup G) (f : G ⧸ U.toSubgroup → M),
       ∀ g : G, f (QuotientGroup.mk g) = g • m := by
   obtain ⟨U, hm⟩ := exists_openNormalSubgroup_smul_eq_self (G := G) m
-  let mU : MulAction.fixedPoints U.toSubgroup M := ⟨m, fun u ↦ hm u u.2⟩
+  let mU : MulAction.fixedPoints U.toSubgroup M := ⟨m, fun u ↦ hm u u.property⟩
   refine ⟨U, fun q ↦ (q • mU : MulAction.fixedPoints U.toSubgroup M), fun g ↦ ?_⟩
   exact congrArg Subtype.val (MulAction.coe_quotient_smul_fixedPoints g mU)
 
@@ -102,29 +102,18 @@ discrete space is locally constant: it is constant on the open neighbourhood `St
 of `g`. -/
 theorem isLocallyConstant_of_apply_mul (hU : IsOpen (U : Set G)) {k : G → M}
     (hk : ∀ (u : U) (g : G), k (u * g) = u • k g) : IsLocallyConstant k := by
-  rw [IsLocallyConstant.iff_eventually_eq]
-  intro g
-  let S : Set U := MulAction.stabilizer U (k g)
-  have hS : IsOpen S := stabilizer_isOpen U (k g)
-  have hopen : IsOpen ((fun u : U ↦ (u : G) * g) '' S) :=
-    ((isOpenMap_mul_right g).comp hU.isOpenMap_subtype_val) S hS
-  have hg : g ∈ (fun u : U ↦ (u : G) * g) '' S := ⟨1, by simp [S], by simp⟩
-  filter_upwards [hopen.mem_nhds hg] with x hx
-  obtain ⟨u, hu, rfl⟩ := hx
-  rw [hk]
-  exact hu
+  refine (IsLocallyConstant.iff_eventually_eq k).2 fun g ↦ ?_
+  have hopen : IsOpen ((fun u : U ↦ (u : G) * g) '' MulAction.stabilizer U (k g)) :=
+    (isOpenMap_mul_right g).comp hU.isOpenMap_subtypeVal _ (stabilizer_isOpen U (k g))
+  filter_upwards [hopen.mem_nhds ⟨1, one_mem _, one_mul g⟩]
+  rintro _ ⟨u, hu, rfl⟩
+  exact (hk u g).trans (MulAction.mem_stabilizer_iff.1 hu)
 
 end SubgroupEquivariant
 
 section Kernel
 
 variable (G : Type u) [Group G] (M : Type v) [MulAction G M]
-
-/-- The action kernel is the intersection of all point stabilizers. -/
-theorem ker_toPermHom_eq_iInf_stabilizer :
-    (MulAction.toPermHom G M).ker = ⨅ m : M, MulAction.stabilizer G m := by
-  ext
-  simp [Equiv.ext_iff]
 
 /-- The action kernel is the whole group exactly when the action is trivial. -/
 @[simp]
@@ -138,7 +127,7 @@ variable [TopologicalSpace G] [TopologicalSpace M] [DiscreteTopology M] [Continu
 theorem isOpen_ker_toPermHom [Finite M] :
     IsOpen ((MulAction.toPermHom G M).ker : Set G) := by
   rw [ker_toPermHom_eq_iInf_stabilizer, Subgroup.coe_iInf]
-  exact isOpen_iInter_of_finite fun m ↦ stabilizer_isOpen G m
+  exact isOpen_iInter_of_finite (stabilizer_isOpen G)
 
 /-- The open normal subgroup given by the kernel of a finite discrete action. -/
 def openActionKernel [Finite M] : OpenNormalSubgroup G where
@@ -156,7 +145,7 @@ theorem openActionKernel_toSubgroup [Finite M] :
 @[simp]
 theorem openActionKernel_smul_eq_self [Finite M] (g : openActionKernel G M) (m : M) :
     (g : G) • m = m :=
-  Equiv.congr_fun (MonoidHom.mem_ker.mp g.2) m
+  Equiv.congr_fun (MonoidHom.mem_ker.mp g.property) m
 
 end Kernel
 
@@ -185,12 +174,29 @@ variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Com
 discrete additive group with a continuous action. The additive group need not be commutative. -/
 theorem iSup_fixedPoints_openNormal_eq_top :
     (⨆ U : OpenNormalSubgroup G, FixedPoints.addSubgroup U.toSubgroup M) = ⊤ := by
-  rw [eq_top_iff]
-  intro m _
+  refine eq_top_iff.2 fun m _ ↦ ?_
   obtain ⟨U, hm⟩ := exists_openNormalSubgroup_smul_eq_self (G := G) m
-  apply (le_iSup (fun V : OpenNormalSubgroup G ↦ FixedPoints.addSubgroup V.toSubgroup M) U)
-  exact fun u ↦ hm u u.2
+  exact AddSubgroup.mem_iSup_of_mem U fun u ↦ hm u u.property
 
 end Exhaustion
+
+section StabilizerOrbits
+
+open _root_.MulAction
+
+/-- If every point stabilizer is compact and open, every orbit of every point stabilizer is
+finite. -/
+theorem FiniteStabilizerOrbits.of_isCompact_of_isOpen {G S : Type*} [Group G] [MulAction G S]
+    [TopologicalSpace G] [IsTopologicalGroup G]
+    (hc : ∀ x : S, IsCompact (stabilizer G x : Set G))
+    (ho : ∀ x : S, IsOpen (stabilizer G x : Set G)) : FiniteStabilizerOrbits G S where
+  finite_orbit x y := by
+    let K := stabilizer G x
+    have : CompactSpace K := isCompact_iff_compactSpace.mp (hc x)
+    have hopen : IsOpen (stabilizer K y : Set K) := (ho y).preimage continuous_subtypeVal
+    have : Finite (K ⧸ stabilizer K y) := (stabilizer K y).quotient_finite_of_isOpen hopen
+    exact Set.finite_coe_iff.mp (.of_equiv _ (orbitEquivQuotientStabilizer K y).symm)
+
+end StabilizerOrbits
 
 end TauCeti

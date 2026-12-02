@@ -40,14 +40,19 @@ holomorphic, and that a homeomorphism from an open subset of a complex curve ont
 
 * `TauCeti.analyticAt_symm_trans`: on a complex curve, the transition between two charts of the
   maximal atlas is analytic at the coordinates of every point of both chart sources.
+* `TauCeti.exists_pos_eventually_norm_sub_le_of_mem_maximalAtlas`: near a point in two chart
+  sources, the displacement in one chart is bounded by a constant times that in the other.
 * `TauCeti.deriv_symm_trans_ne_zero`: the derivative of such a transition vanishes nowhere.
 * `TauCeti.analyticAt_chart_comp_comp_symm`: a map holomorphic near `x` has an analytic
   representative in any charts of the maximal atlases at `x` and `f x`;
   `TauCeti.analyticAt_chartAt_comp_comp_chartAt_symm` is the case of the preferred charts.
-* `TauCeti.analyticAt_comp_chartAt_symm`: a function to a complete complex normed space that is
-  holomorphic near `x` has an analytic representative in the preferred chart at `x`.
-* `IsHomeomorph.mdifferentiable_symm`: the inverse of a holomorphic homeomorphism between complex
-  curves is holomorphic.
+* `TauCeti.mfderiv_eq_zero_iff_deriv_chartAt_comp_comp_chartAt_symm_eq_zero`: the derivative of
+  a map vanishes exactly when the derivative of its representative in the preferred charts does.
+* `TauCeti.analyticAt_comp_symm`: a function to a complete complex normed space that is
+  holomorphic near `x` has an analytic representative in any chart of the maximal atlas at `x`;
+  `TauCeti.analyticAt_comp_chartAt_symm` is the case of the preferred chart.
+* `IsHomeomorph.mdifferentiable_symm` and `Homeomorph.mdifferentiable_symm`: the inverse of a
+  holomorphic homeomorphism between complex curves is holomorphic.
 * `TauCeti.mdifferentiableAt_of_continuousAt_of_eventually_nhdsNE`: Riemann's removable singularity
   theorem on complex curves.
 * `TauCeti.mdifferentiableAt_of_comp_of_injOn`: a continuous lift through a locally injective
@@ -92,6 +97,19 @@ theorem analyticAt_symm_trans (he : e ∈ maximalAtlas 𝓘(ℂ) 1 X)
   (differentiableOn_symm_trans he he').analyticAt <|
     (e.symm ≫ₕ e').open_source.mem_nhds (e.toPartialEquiv.mem_symm_trans_source hx hx')
 
+/-- Near a point `x` in two holomorphic charts, the norm of the displacement from `x` in one
+chart is bounded by a positive constant times the norm of the displacement in the other. -/
+theorem exists_pos_eventually_norm_sub_le_of_mem_maximalAtlas
+    (he : e ∈ maximalAtlas 𝓘(ℂ) 1 X) (he' : e' ∈ maximalAtlas 𝓘(ℂ) 1 X)
+    (hx : x ∈ e.source) (hx' : x ∈ e'.source) :
+    ∃ C > 0, ∀ᶠ y in 𝓝 x, ‖e y - e x‖ ≤ C * ‖e' y - e' x‖ := by
+  have hd := (analyticAt_symm_trans he' he hx' hx).differentiableAt.isBigO_sub
+  obtain ⟨C, hC, hbound⟩ := Asymptotics.isBigO_iff'.1 hd
+  refine ⟨C, hC, ?_⟩
+  filter_upwards [(e'.continuousAt hx').tendsto.eventually hbound,
+    e'.open_source.mem_nhds hx'] with y hy hy'
+  simpa only [Function.comp_apply, e'.left_inv hy', e'.left_inv hx'] using hy
+
 /-- The derivative of a transition map between two charts of the maximal atlas vanishes nowhere:
 a transition map is a holomorphic injection of an open set. -/
 theorem deriv_symm_trans_ne_zero (he : e ∈ maximalAtlas 𝓘(ℂ) 1 X)
@@ -121,6 +139,29 @@ theorem analyticAt_chart_comp_comp_symm {e : OpenPartialHomeomorph X ℂ}
     (mdifferentiableWithinAt_univ.2 hfz)).2
   simpa [mfld_simps, differentiableWithinAt_univ, Function.comp_def, e.right_inv hz] using this
 
+/-- On complex curves, the derivative of a map `f` differentiable at `x` vanishes exactly when the
+derivative of its representative in the preferred charts at `x` and `f x` vanishes at the
+coordinate of `x`. -/
+theorem mfderiv_eq_zero_iff_deriv_chartAt_comp_comp_chartAt_symm_eq_zero
+    (hf : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) f x) :
+    mfderiv 𝓘(ℂ) 𝓘(ℂ) f x = 0 ↔
+      deriv (fun z ↦ chartAt ℂ (f x) (f ((chartAt ℂ x).symm z))) (chartAt ℂ x x) = 0 := by
+  -- In the model `𝓘(ℂ)`, the extended charts are the charts themselves.
+  have hw : writtenInExtChartAt 𝓘(ℂ) 𝓘(ℂ) x f =
+      fun z ↦ chartAt ℂ (f x) (f ((chartAt ℂ x).symm z)) := by
+    simp only [writtenInExtChartAt, extChartAt_coe, extChartAt_coe_symm, modelWithCornersSelf_coe,
+      modelWithCornersSelf_coe_symm, Function.comp_def, id_eq]
+  rw [hf.mfderiv, hw]
+  simp only [mfld_simps, fderivWithin_univ]
+  rw [← toSpanSingleton_deriv]
+  -- The identifications `tangentSpaceCastModel` of the tangent spaces with `ℂ` are linear
+  -- equivalences, so they do not affect vanishing.
+  refine ((tangentSpaceCastModel 𝓘(ℂ) x).arrowCongr
+    (tangentSpaceCastModel 𝓘(ℂ) (f x)).symm).map_eq_zero_iff.trans ?_
+  -- Read the zero map on the tangent space at `x` as the zero map on `ℂ`.
+  change ContinuousLinearMap.toSpanSingleton ℂ _ = (0 : ℂ →L[ℂ] ℂ) ↔ _
+  rw [← ContinuousLinearMap.toSpanSingleton_zero ℂ, ContinuousLinearMap.toSpanSingleton_inj]
+
 section PreferredCharts
 
 variable [IsManifold 𝓘(ℂ) 1 X] [IsManifold 𝓘(ℂ) 1 Y]
@@ -133,17 +174,26 @@ theorem analyticAt_chartAt_comp_comp_chartAt_symm
   analyticAt_chart_comp_comp_symm (chart_mem_maximalAtlas x) (chart_mem_maximalAtlas (f x))
     (mem_chart_source ℂ x) (mem_chart_source ℂ (f x)) hf
 
+omit [IsManifold 𝓘(ℂ) 1 X] in
+/-- A function to a complete complex normed space that is holomorphic near `x` has an analytic
+representative in any holomorphic chart about `x`. -/
+theorem analyticAt_comp_symm {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    [CompleteSpace E] {e : OpenPartialHomeomorph X ℂ}
+    (he : e ∈ maximalAtlas 𝓘(ℂ) 1 X) (hx : x ∈ e.source)
+    {g : X → E} (hg : ∀ᶠ y in 𝓝 x, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ, E) g y) :
+    AnalyticAt ℂ (g ∘ e.symm) (e x) := by
+  rw [Complex.analyticAt_iff_eventually_differentiableAt]
+  filter_upwards [e.open_target.mem_nhds (e.map_source hx), (e.tendsto_symm hx).eventually hg]
+    with z hz hgz
+  exact mdifferentiableAt_iff_differentiableAt.1
+    (hgz.comp z (mdifferentiableAt_symm_of_mem_maximalAtlas he hz))
+
 /-- A function to a complete complex normed space that is holomorphic near `x` has an analytic
 representative in the preferred chart at `x`. -/
 theorem analyticAt_comp_chartAt_symm {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     [CompleteSpace E] {g : X → E} (hg : ∀ᶠ y in 𝓝 x, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ, E) g y) :
-    AnalyticAt ℂ (g ∘ (chartAt ℂ x).symm) (chartAt ℂ x x) := by
-  have hcx := mem_chart_source ℂ x
-  rw [Complex.analyticAt_iff_eventually_differentiableAt]
-  filter_upwards [(chartAt ℂ x).open_target.mem_nhds ((chartAt ℂ x).map_source hcx),
-    ((chartAt ℂ x).tendsto_symm hcx).eventually hg] with z hz hgz
-  exact mdifferentiableAt_iff_differentiableAt.1
-    (hgz.comp z (mdifferentiableAt_atlas_symm (chart_mem_atlas ℂ x) hz))
+    AnalyticAt ℂ (g ∘ (chartAt ℂ x).symm) (chartAt ℂ x x) :=
+  analyticAt_comp_symm (chart_mem_maximalAtlas x) (mem_chart_source ℂ x) hg
 
 end PreferredCharts
 
@@ -190,23 +240,26 @@ theorem _root_.IsHomeomorph.mdifferentiable_symm [IsManifold 𝓘(ℂ) 1 X]
     rw [← hFcx]
     exact ((analyticAt_comp_iff_of_deriv_ne_zero hFa hFderiv).mp
       (analyticAt_id.congr hGleft.symm)).differentiableAt
-  have hGmd : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) G (c' y) := hGdiff.mdifferentiableAt
   have hinner : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (G ∘ c') y :=
-    hGmd.comp y (mdifferentiableAt_of_mem_maximalAtlas (chart_mem_maximalAtlas (f x))
-      (hfx ▸ hc'fx))
+    hGdiff.mdifferentiableAt.comp y (mdifferentiableAt_of_mem_maximalAtlas
+      (chart_mem_maximalAtlas (f x)) (hfx ▸ hc'fx))
   have hGcy : G (c' y) = c x := by simp only [G, c'.left_inv (hfx ▸ hc'fx), x]
-  have hcomp : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (c.symm ∘ G ∘ c') y := by
-    have hsymm : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) c.symm (G (c' y)) := by
-      simpa only [hGcy] using
-        mdifferentiableAt_symm_of_mem_maximalAtlas (chart_mem_maximalAtlas x)
-          (c.map_source hcx)
-    exact hsymm.comp y hinner
+  have hcomp : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (c.symm ∘ G ∘ c') y :=
+    (by simpa only [hGcy] using
+      mdifferentiableAt_symm_of_mem_maximalAtlas (chart_mem_maximalAtlas x) (c.map_source hcx) :
+      MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) c.symm (G (c' y))).comp y hinner
   refine hcomp.congr_of_eventuallyEq ?_
   filter_upwards [c'.open_source.mem_nhds (hfx ▸ hc'fx),
     (hhomeo.homeomorph f).symm.continuous.continuousAt.eventually
       (c.open_source.mem_nhds hcx)] with y' hy' hgy'
   simp only [Function.comp_apply, G, c'.left_inv hy']
   exact (c.left_inv hgy').symm
+
+/-- The inverse of a holomorphic homeomorphism between complex curves is holomorphic. -/
+theorem _root_.Homeomorph.mdifferentiable_symm [IsManifold 𝓘(ℂ) 1 X] [IsManifold 𝓘(ℂ) 1 Y]
+    (e : X ≃ₜ Y) (he : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) e) : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) e.symm := by
+  have h := e.isHomeomorph.mdifferentiable_symm he
+  rwa [show e.isHomeomorph.homeomorph e = e from Homeomorph.ext fun _ ↦ rfl] at h
 
 /-! ### Local criteria for holomorphy -/
 
@@ -274,9 +327,10 @@ theorem mdifferentiable_of_continuous_of_mdifferentiableOn_compl {s : Set X}
 
 /-- A continuous map between complex curves that is holomorphic off a finite set is
 holomorphic everywhere. -/
-theorem _root_.Set.Finite.mdifferentiable_of_continuous_of_compl [T1Space X] {s : Set X}
+theorem _root_.Set.Finite.mdifferentiable_of_continuous_of_compl {s : Set X}
     (hs : s.Finite) (hc : Continuous f) (hf : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) f sᶜ) :
     MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f :=
+  have := ChartedSpace.t1Space ℂ X
   mdifferentiable_of_continuous_of_mdifferentiableOn_compl hc hs.compl_mem_codiscrete hf
 
 /-- **A continuous lift of a holomorphic map through a local biholomorphism is holomorphic.** If
@@ -333,11 +387,13 @@ end LocalCriteria
 /-! ### Charts with holomorphic inverse -/
 
 /-- **A homeomorphism onto an open subset of `ℂ` with holomorphic inverse is a holomorphic chart.**
-On a complex curve, an open partial homeomorphism `e : X → ℂ` whose inverse is `C^n` on the target,
-for some `n ≠ 0`, belongs to the maximal `C^n` atlas. -/
-theorem _root_.OpenPartialHomeomorph.mem_maximalAtlas_of_contMDiffOn_symm {n : ℕ∞ω} (hn : n ≠ 0)
+On a complex curve, an open partial homeomorphism `e : X → ℂ` whose inverse is `C^n` on the target
+belongs to the maximal `C^n` atlas. -/
+theorem _root_.OpenPartialHomeomorph.mem_maximalAtlas_of_contMDiffOn_symm {n : ℕ∞ω}
     [IsManifold 𝓘(ℂ) n X] (e : OpenPartialHomeomorph X ℂ)
     (he : ContMDiffOn 𝓘(ℂ) 𝓘(ℂ) n e.symm e.target) : e ∈ maximalAtlas 𝓘(ℂ) n X := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · exact e.mem_maximalAtlas_of_contMDiffOn (contMDiffOn_zero_iff.2 e.continuousOn) he
   refine e.mem_maximalAtlas_of_contMDiffOn (fun x hx ↦ ?_) he
   let c := chartAt ℂ x
   have hc : c ∈ maximalAtlas 𝓘(ℂ) n X := chart_mem_maximalAtlas x

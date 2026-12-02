@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.Multiquadratic.Legendre.PrimeDiscriminant.Character
 public import TauCeti.NumberTheory.Multiquadratic.Quadratic.Discriminant
-import TauCeti.NumberTheory.LegendreSymbol.NormForm
 
 /-!
 # Genus characters of a quadratic discriminant
@@ -49,11 +48,10 @@ The genus characters and this relation are classical; see D. A. Cox, *Primes of 
 
 ## Main results
 
-* `TauCeti.Multiquadratic.primeDiscriminantCharFun_eq_one_of_four_mul_eq_sq_sub_mul_sq`: the
-  genus-character relation for a single prime discriminant `P` in a factorization `D = P * Q`.
 * `TauCeti.Multiquadratic.primeDiscriminantCharFun_eq_one_of_mem_of_four_mul_eq_sq_sub_mul_sq` and
-  `TauCeti.Multiquadratic.genusCharFun_eq_one_of_four_mul_eq_sq_sub_mul_sq`: the same relation for
-  a prime discriminant, and for a genus character, of a prime-discriminant factorization of `D`.
+  `TauCeti.Multiquadratic.genusCharFun_eq_one_of_four_mul_eq_sq_sub_mul_sq`: the genus-character
+  relation for a prime discriminant, and for a genus character, of a prime-discriminant
+  factorization of `D`.
 * `TauCeti.Multiquadratic.genusCharFun_mod_right'`: a genus character is a character modulo the
   absolute value of the product of its indices.
 * `TauCeti.Multiquadratic.genusCharFun_natCast_eq_legendreSym_prod` and
@@ -76,87 +74,7 @@ open scoped NumberField
 
 namespace TauCeti.Multiquadratic
 
-/-! ### Values of the character on the principal form -/
-
-/-- The base may be reduced modulo `m` before squaring. -/
-private theorem sq_emod (a m : ℤ) : a ^ 2 % m = (a % m) ^ 2 % m := by
-  rw [pow_two, pow_two, Int.mul_emod]
-
-/-- The squares modulo `8`. -/
-private theorem sq_emod_eight (a : ℤ) : a ^ 2 % 8 = 0 ∨ a ^ 2 % 8 = 1 ∨ a ^ 2 % 8 = 4 := by
-  have h : a % 8 = 0 ∨ a % 8 = 1 ∨ a % 8 = 2 ∨ a % 8 = 3 ∨ a % 8 = 4 ∨ a % 8 = 5 ∨
-      a % 8 = 6 ∨ a % 8 = 7 := by omega
-  rcases h with h | h | h | h | h | h | h | h <;> rw [sq_emod a 8, h] <;> norm_num
-
-/-- **The even half of the genus-character relation.** Let `P` be an even prime discriminant and
-`Q ≡ 1 (mod 4)`. If an odd integer `n` satisfies `4n = x² - P * Q * y²`, then the character of `P`
-is trivial at `n`.
-
-Halving `x` — which is even, because `4 ∣ P` — rewrites the hypothesis as
-`n = u² - (P / 4) * Q * y²`, and the value of `n` modulo `8` is then forced into the kernel of the
-corresponding character. -/
-theorem primeDiscriminantCharFun_eq_one_of_isEvenPrimeDiscriminant_of_four_mul_eq_sq_sub_mul_sq
-    {P Q n x y : ℤ} (hP : IsEvenPrimeDiscriminant P) (hQ : Q % 4 = 1) (hn : ¬ (2 ∣ n))
-    (h : 4 * n = x ^ 2 - P * Q * y ^ 2) : primeDiscriminantCharFun P n = 1 := by
-  obtain ⟨R, hR⟩ : (4 : ℤ) ∣ P := by rcases hP with rfl | rfl | rfl <;> norm_num
-  rw [hR] at h
-  have hx4 : (4 : ℤ) ∣ x ^ 2 := ⟨n + R * (Q * y ^ 2), by linear_combination -h⟩
-  have h24 : (2 : ℤ) ∣ 4 := by norm_num
-  obtain ⟨u, rfl⟩ := Int.prime_two.dvd_of_dvd_pow (h24.trans hx4)
-  have hn' : n = u ^ 2 - R * (Q * y ^ 2) :=
-    mul_left_cancel₀ (a := (4 : ℤ)) (by norm_num) (by linear_combination h)
-  have hQ8 : Q % 8 = 1 ∨ Q % 8 = 5 := by omega
-  have key : n % 8 = (u ^ 2 % 8 - R % 8 * ((Q % 8) * (y ^ 2 % 8) % 8) % 8) % 8 := by
-    rw [hn', Int.sub_emod, Int.mul_emod R (Q * y ^ 2) 8, Int.mul_emod Q (y ^ 2) 8]
-  rcases hP with rfl | rfl | rfl
-  · have hR1 : R = -1 := by omega
-    subst hR1
-    rw [primeDiscriminantCharFun_neg_four]
-    refine ZMod.χ₄_int_one_mod_four ?_
-    rcases sq_emod_eight u with hu | hu | hu <;> rcases sq_emod_eight y with hy | hy | hy <;>
-      rcases hQ8 with hq | hq <;> rw [hu, hy, hq] at key <;> omega
-  · have hR1 : R = 2 := by omega
-    subst hR1
-    rw [primeDiscriminantCharFun_eight, ZMod.χ₈_int_eq_if_mod_eight]
-    have hn8 : n % 8 = 1 ∨ n % 8 = 7 := by
-      rcases sq_emod_eight u with hu | hu | hu <;> rcases sq_emod_eight y with hy | hy | hy <;>
-        rcases hQ8 with hq | hq <;> rw [hu, hy, hq] at key <;> omega
-    rw [ite_eq_right (by omega), ite_eq_left hn8]
-  · have hR1 : R = -2 := by omega
-    subst hR1
-    rw [primeDiscriminantCharFun_neg_eight, ZMod.χ₈'_int_eq_if_mod_eight]
-    have hn8 : n % 8 = 1 ∨ n % 8 = 3 := by
-      rcases sq_emod_eight u with hu | hu | hu <;> rcases sq_emod_eight y with hy | hy | hy <;>
-        rcases hQ8 with hq | hq <;> rw [hu, hy, hq] at key <;> omega
-    rw [ite_eq_right (by omega), ite_eq_left hn8]
-
-/-- **The genus-character relation for a single prime discriminant.** Let `P` be a prime
-discriminant and `Q` an integer, congruent to `1` modulo `4` when `P` is even. An integer `n`
-coprime to `P` and satisfying `4n = x² - P * Q * y²` has trivial character at `P`. When `P * Q`
-is supplied as an actual discriminant factorization, this equation says that `n` is represented by
-the principal form of discriminant `P * Q`. -/
-theorem primeDiscriminantCharFun_eq_one_of_four_mul_eq_sq_sub_mul_sq {P Q n x y : ℤ}
-    (hP : IsPrimeDiscriminant P) (hQ : IsEvenPrimeDiscriminant P → Q % 4 = 1)
-    (hcop : IsCoprime n P) (h : 4 * n = x ^ 2 - P * Q * y ^ 2) :
-    primeDiscriminantCharFun P n = 1 := by
-  rcases isPrimeDiscriminant_iff.mp hP with hP | ⟨p, hp, hodd, rfl⟩
-  · exact primeDiscriminantCharFun_eq_one_of_isEvenPrimeDiscriminant_of_four_mul_eq_sq_sub_mul_sq
-      hP (hQ hP) ((isCoprime_evenPrimeDiscriminant_iff_not_two_dvd hP).mp hcop) h
-  · have hp2 : p ≠ 2 := by have := Nat.odd_iff.mp hodd; omega
-    have hpd : (p : ℤ) ∣ oddPrimeDiscriminant p * Q :=
-      (dvd_oddPrimeDiscriminant_iff.mpr dvd_rfl).mul_right Q
-    rw [primeDiscriminantCharFun_oddPrimeDiscriminant hodd]
-    exact jacobiSym_eq_one_of_dvd_of_four_mul_eq_sq_sub_mul_sq hp hp2 hpd
-      (oddPrimeDiscriminant_dvd_iff.mpr.mt
-        ((prime_oddPrimeDiscriminant hp).coprime_iff_not_dvd.mp hcop.symm)) h
-
 /-! ### The genus characters of a fundamental discriminant -/
-
-/-- A product of integers congruent to `1` modulo `4` is congruent to `1` modulo `4`. -/
-private theorem prod_emod_four_eq_one {s : Finset ℤ} (hs : ∀ P ∈ s, P % 4 = 1) :
-    (∏ P ∈ s, P) % 4 = 1 :=
-  Finset.prod_induction _ (fun z => z % 4 = 1)
-    (fun a b ha hb => by rw [Int.mul_emod, ha, hb]; norm_num) (by norm_num) hs
 
 /-- **The genus-character relation.** Let `D = ∏ P ∈ s, P` be a factorization of a discriminant
 into prime discriminants, at most one of them even, as produced by
@@ -178,11 +96,7 @@ theorem primeDiscriminantCharFun_eq_one_of_mem_of_four_mul_eq_sq_sub_mul_sq {s :
   refine primeDiscriminantCharFun_eq_one_of_four_mul_eq_sq_sub_mul_sq (hs P hP) ?_
     hcop h
   intro hPeven
-  refine prod_emod_four_eq_one fun P' hP' => ?_
-  have hmem : P' ∈ s := Finset.mem_of_mem_erase hP'
-  rcases isPrimeDiscriminant_iff.mp (hs P' hmem) with hev | ⟨p, _, hodd, rfl⟩
-  · exact absurd (heven P hP P' hmem hPeven hev).symm (Finset.ne_of_mem_erase hP')
-  · exact oddPrimeDiscriminant_mod_four_eq_one hodd
+  exact prod_erase_primeDiscriminant_mod_four_eq_one hs heven hP hPeven
 
 /-- The genus character indexed by a finite set `s` of prime discriminants: the product of the
 characters they carry. The genus characters of a fundamental discriminant `D` are those indexed by

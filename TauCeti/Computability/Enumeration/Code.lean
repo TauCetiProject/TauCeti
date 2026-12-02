@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.Colex
-public import Mathlib.Computability.RE
 public import TauCeti.Computability.Enumeration.Stage
+public import TauCeti.Computability.Partrec.FiniteSet
 import TauCeti.Computability.Primrec.FiniteSet
 
 /-!
@@ -38,12 +37,15 @@ same stage.
 
 * `Nat.Partrec.Code.domStage_zero`, `Nat.Partrec.Code.monotone_domStage`: the stages start empty
   and increase.
-* `Nat.Partrec.Code.stageLimit_domStage`: their limit is the domain of the code.
+* `Nat.Partrec.Code.stageLimit_domStage`, `Nat.Partrec.Code.exists_mem_domStage_iff`: their
+  limit is the domain of the code.
 * `Nat.Partrec.Code.primrec₂_evaln_isSome`: halting of step-bounded evaluation is primitive
   recursive in the code, the step bound and the input.
 * `Nat.Partrec.Code.primrecRel_mem_domStage`, `Nat.Partrec.Code.primrec_domStage`: membership in
   the stages and their binary codes are primitive recursive, uniformly in the code and the stage.
-  `Nat.Partrec.Code.primrecRel_mem_domStage_ofNat` indexes the codes by their numbers.
+  `Nat.Partrec.Code.primrec_domStage_apply` and `Nat.Partrec.Code.computable_domStage` specialize
+  to a fixed code, and `Nat.Partrec.Code.primrecRel_mem_domStage_ofNat` indexes the codes by their
+  numbers.
 * `TauCeti.Enumeration.rePred_mem_stageLimit`: the limit of finite stages with computable
   membership is c.e.
 * `TauCeti.Enumeration.rePred_iff_exists_stages`: a predicate on `ℕ` is c.e. if and only if it is
@@ -98,6 +100,11 @@ theorem stageLimit_domStage (c : Code) : stageLimit c.domStage = {x | (eval c x)
     Part.dom_iff_mem, evaln_complete]
   exact exists_comm
 
+/-- A number is in the domain `W_c` of a code exactly when it is in some stage of the domain. -/
+theorem exists_mem_domStage_iff {c : Code} {x : ℕ} :
+    (∃ s, x ∈ c.domStage s) ↔ (eval c x).Dom := by
+  rw [← mem_stageLimit, stageLimit_domStage, Set.mem_ofPred_eq]
+
 /-- Halting of step-bounded evaluation is primitive recursive in the code, the step bound and the
 input. -/
 theorem primrec₂_evaln_isSome :
@@ -122,13 +129,21 @@ theorem primrecRel_mem_domStage_ofNat :
 /-- The binary finite-set codes `∑ x ∈ W_{c,s}, 2 ^ x` of the stages of the domain of a code are
 primitive recursive, uniformly in the code and the stage. -/
 theorem primrec_domStage :
-    Primrec fun p : Code × ℕ => Finset.equivBitIndices.symm (p.1.domStage p.2) := by
-  refine (Primrec.nat_filterBitIndices (Primrec.nat_sub.comp
-    (Primrec.nat_pow.comp (_root_.Primrec.const 2) Primrec.snd) (_root_.Primrec.const 1))
-    Primrec.snd primrec₂_evaln_isSome).of_eq fun p => ?_
-  apply Finset.equivBitIndices.injective
-  ext x
-  simp [Nat.testBit_two_pow_sub_one, domStage]
+    Primrec fun p : Code × ℕ => Finset.equivBitIndices.symm (p.1.domStage p.2) :=
+  (Primrec.equivBitIndices_symm_filter_range Primrec.snd primrec₂_evaln_isSome).of_eq fun _ =>
+    rfl
+
+/-- For a fixed code `c`, the binary finite-set codes of the stages `W_{c,s}` are primitive
+recursive in `s`. -/
+theorem primrec_domStage_apply (c : Code) :
+    Primrec fun s => Finset.equivBitIndices.symm (c.domStage s) :=
+  primrec_domStage.comp ((_root_.Primrec.const c).pair _root_.Primrec.id)
+
+/-- For a fixed code `c`, the binary finite-set codes of the stages `W_{c,s}` are computable in
+`s`. -/
+theorem computable_domStage (c : Code) :
+    Computable fun s => Finset.equivBitIndices.symm (c.domStage s) :=
+  c.primrec_domStage_apply.to_comp
 
 end Nat.Partrec.Code
 
@@ -157,16 +172,13 @@ theorem rePred_iff_exists_stages {p : ℕ → Prop} :
   constructor
   · intro hp
     obtain ⟨c, hc⟩ := Code.exists_code.mp (Partrec.nat_iff.mp (hp.map (Computable.const 0).to₂))
-    refine ⟨c.domStage, c.monotone_domStage, c.domStage_zero,
-      (Code.primrec_domStage.comp ((Primrec.const c).pair Primrec.id)).to_comp, ?_⟩
+    refine ⟨c.domStage, c.monotone_domStage, c.domStage_zero, c.computable_domStage, ?_⟩
     rw [Code.stageLimit_domStage, hc]
     ext x
     simp [Part.dom_iff_mem, Part.mem_assert_iff]
   · rintro ⟨A, -, -, hA, hlim⟩
-    have hmem : ComputablePred fun q : ℕ × ℕ => q.2 ∈ A q.1 :=
-      (Primrec.mem_equivBitIndices.comp Primrec.fst Primrec.snd).decide.to_comp.comp
-        (hA.comp Computable.fst |>.pair Computable.snd) |>.computablePred.of_eq fun q => by simp
-    exact (rePred_mem_stageLimit hmem).of_eq fun x => by rw [hlim, Set.mem_ofPred_eq]
+    exact (rePred_mem_stageLimit (computablePred_mem_of_computable_equivBitIndices hA)).of_eq
+      fun x => by rw [hlim, Set.mem_ofPred_eq]
 
 end Enumeration
 

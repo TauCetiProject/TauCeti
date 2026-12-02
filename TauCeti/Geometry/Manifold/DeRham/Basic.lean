@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Squared
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
 
@@ -14,7 +15,8 @@ public import TauCeti.Algebra.Homology.ModuleCat.Basic
 The exterior derivative on smooth real-valued forms defines the nonnegative de Rham cochain
 complex. Its cohomology is Mathlib's categorical homology, with a concrete linear class map from
 closed forms, `HomologicalComplex.moduleCatHomologyClass` of their inclusion. This map is
-surjective and its kernel consists exactly of exact forms; exact forms in degree zero are zero.
+surjective and its kernel consists exactly of exact forms; exact forms in degree zero are zero,
+and exact one-forms are differentials of smooth real functions.
 On a manifold modelled on a finite-dimensional space every alternating form of degree above the
 dimension is zero, so de Rham cohomology vanishes there.
 
@@ -80,9 +82,21 @@ def closedForms (k : ℕ) : Submodule ℝ (SmoothForm I M ℝ k) :=
 /-- A smooth form is closed precisely when its exterior derivative vanishes. -/
 @[simp]
 theorem mem_closedForms {k : ℕ} (φ : SmoothForm I M ℝ k) :
-    φ ∈ closedForms I M k ↔ mextDeriv φ.1 = 0 := by
+    φ ∈ closedForms I M k ↔ mextDeriv φ.val = 0 := by
   simp only [closedForms, LinearMap.mem_ker, ← Subtype.val_inj, mextDerivₗ_apply,
     Submodule.coe_zero]
+
+variable {I} in
+/-- A smooth form lies in the submodule of closed forms precisely when it is closed. -/
+theorem SmoothForm.mem_closedForms_iff_isClosed {k : ℕ} {φ : SmoothForm I M ℝ k} :
+    φ ∈ closedForms I M k ↔ φ.IsClosed :=
+  (TauCeti.mem_closedForms I φ).trans (SmoothForm.isClosed_def φ).symm
+
+variable {I} in
+/-- A closed smooth form lies in the submodule of closed forms. -/
+theorem SmoothForm.IsClosed.mem_closedForms {k : ℕ} {φ : SmoothForm I M ℝ k} (hφ : φ.IsClosed) :
+    φ ∈ closedForms I M k :=
+  SmoothForm.mem_closedForms_iff_isClosed.2 hφ
 
 /-- A smooth form is closed precisely when its exterior derivative, as a smooth form, vanishes. -/
 theorem mem_closedForms_iff_mextDerivₗ_eq_zero {k : ℕ} (φ : SmoothForm I M ℝ k) :
@@ -104,6 +118,21 @@ theorem exactForms_zero : exactForms I M 0 = ⊥ := (rfl)
 @[simp]
 theorem exactForms_succ (k : ℕ) :
     exactForms I M (k + 1) = LinearMap.range (mextDerivₗ I (F := ℝ) k) := (rfl)
+
+/-- An exact smooth real one-form is the differential of a smooth real function.
+This identifies its smooth zero-form primitive with a function and requires no finite
+dimensionality, separation, connectedness, or completeness assumptions. -/
+theorem exists_contMDiff_mextDeriv_eq_of_mem_exactForms {φ : SmoothForm I M ℝ 1}
+    (hφ : φ ∈ exactForms I M 1) :
+    ∃ f : M → ℝ, ContMDiff I 𝓘(ℝ, ℝ) ∞ f ∧
+      mextDeriv (RoughForm.ofFunction I f) = (φ : RoughForm I M ℝ 1) := by
+  rw [exactForms_succ, LinearMap.mem_range] at hφ
+  obtain ⟨ψ, hψ⟩ := hφ
+  have hs := ψ.isSmoothForm
+  rw [RoughForm.eq_ofFunction (ψ : RoughForm I M ℝ 0), isSmoothForm_ofFunction_iff] at hs
+  refine ⟨fun x ↦ (ψ : RoughForm I M ℝ 0) x 0, hs, ?_⟩
+  rw [← RoughForm.eq_ofFunction]
+  simpa only [mextDerivₗ_apply] using congrArg Subtype.val hψ
 
 /-- An exact smooth form is closed. -/
 theorem exactForms_le_closedForms (k : ℕ) : exactForms I M k ≤ closedForms I M k := by
@@ -142,7 +171,7 @@ def mk (k : ℕ) : closedForms I M k →ₗ[ℝ] deRhamCohomology I M k :=
   (deRhamComplex I M).moduleCatHomologyClass (Z := closedForms I M k) (CochainComplex.next ℕ k)
     ((deRhamComplexXIso I k).inv.hom ∘ₗ (closedForms I M k).subtype) fun φ ↦ by
       rw [LinearMap.comp_apply]
-      exact deRhamComplex_d_eq_zero_of_mem_closedForms I k φ.2
+      exact deRhamComplex_d_eq_zero_of_mem_closedForms I k φ.property
 
 /-- The class map is the homology class map of the inclusion of closed forms into the de Rham
 complex. -/
@@ -152,7 +181,7 @@ theorem mk_eq_moduleCatHomologyClass (k : ℕ) :
         (CochainComplex.next ℕ k) ((deRhamComplexXIso I k).inv.hom ∘ₗ (closedForms I M k).subtype)
         fun φ ↦ by
           rw [LinearMap.comp_apply]
-          exact deRhamComplex_d_eq_zero_of_mem_closedForms I k φ.2 :=
+          exact deRhamComplex_d_eq_zero_of_mem_closedForms I k φ.property :=
   (rfl)
 
 /-- Every de Rham cohomology class is represented by a closed smooth form. -/
@@ -168,7 +197,7 @@ theorem mk_surjective (k : ℕ) : Function.Surjective (mk I (M := M) k) := by
 /-- A closed form represents zero precisely when it is exact. -/
 @[simp]
 theorem mk_eq_zero_iff (k : ℕ) (φ : closedForms I M k) :
-    mk I k φ = 0 ↔ φ.1 ∈ exactForms I M k := by
+    mk I k φ = 0 ↔ φ.val ∈ exactForms I M k := by
   cases k with
   | zero =>
     rw [mk, (deRhamComplex I M).moduleCatHomologyClass_eq_zero_iff _ _ _

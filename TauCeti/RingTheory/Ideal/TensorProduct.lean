@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.TensorProduct.Kernel
 public import TauCeti.LinearAlgebra.TensorProduct.Submodule
 public import TauCeti.LinearAlgebra.TensorProduct.Torsion
 public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.RingTheory.PicardGroup
 
 import TauCeti.RingTheory.Ideal.Operations
 
@@ -20,19 +21,32 @@ import TauCeti.RingTheory.Ideal.Operations
 The scalar multiplication equivalence `S ⊗[R] R ≃ₗ[S] S` identifies the base change of
 an ideal with its extension along `algebraMap R S`. This permits kernel computations
 on tensor products to be read as membership statements in extended ideals.
+A two-sided ideal with flat quotient is recovered by contracting its scalar extension along an
+injective scalar map (`Ideal.comap_map_includeRight_of_flat_quotient_of_injective`). In particular,
+a flat closed subscheme over a domain is the schematic closure of its generic fibre.
+Contraction of a two-sided ideal to the coefficients commutes with flat scalar extension
+(`Ideal.map_comap_algebraMap_eq_of_flat`).
 The extension of a module annihilator is contained in its annihilator after arbitrary
 scalar extension, without a flatness hypothesis. The coefficient algebra `S` need not be
 commutative; extended ideals are left ideals.
 
-For an ideal `I` and a module `M`, injectivity of `I ⊗ M → R ⊗ M` is the vanishing of
-`Tor₁(R ⧸ I, M)`. `Ideal.sup_subtype_rTensor_injective` propagates it from `I` and `J` to `I ⊔ J`,
-provided `I M ∩ J M = (I ⊓ J) M`.
+For an ideal `I` and a module `M` over a commutative ring `R`, injectivity of `I ⊗ M → R ⊗ M` is
+the vanishing of `Tor₁(R ⧸ I, M)`; over a commutative semiring only the injectivity is meaningful.
+`Ideal.sup_subtype_rTensor_injective` propagates it from `I` and `J` to `I ⊔ J`,
+provided `I M ∩ J M = (I ⊓ J) M`. For an `M`-regular element `x` it holds for the ideal `(x)`
+(`IsSMulRegular.span_singleton_subtype_rTensor_injective`).
 
-Along a flat ring map `R → S` the base change `S ⊗[R] I` is the extended ideal `I S`, so the
-fibres of `I` and `I S` at a field-valued point of `S` have the same dimension
-(`Ideal.finrank_tensor_map_of_flat`). Without flatness, over a commutative `S`, the map
-`S ⊗[R] I → I S` is still surjective (`Ideal.liftBaseChange_idealMap_surjective`) and its kernel
-is killed by `I S` (`Ideal.isTorsionBySet_ker_liftBaseChange_idealMap`). For an idempotent ideal
+Along a flat ring map `R → S` the base change `S ⊗[R] I` is the extended ideal `I S`
+(`Ideal.liftBaseChange_idealMap_bijective`), so the fibres of `I` and `I S` at a field-valued point
+of `S` have the same dimension (`Ideal.finrank_tensor_map_of_flat`). Without flatness, over a
+commutative `S`, the map `S ⊗[R] I → I S` is still surjective
+(`Ideal.liftBaseChange_idealMap_surjective`), hence bijective when `I` and `I S` are invertible
+(`Ideal.liftBaseChange_idealMap_bijective_of_invertible`), and its kernel
+is killed by `I S` (`Ideal.isTorsionBySet_ker_liftBaseChange_idealMap`). For an invertible ideal
+`I` over a commutative ring, `I S` is invertible exactly when `S` has no `I`-torsion
+(`Ideal.invertible_map_iff`). For an `S`-module `M`
+which is flat over `R`, it follows that `I S ⊗[S] M → M` is injective, that is
+`Tor₁ˢ(S ⧸ I S, M) = 0` (`Module.Flat.map_subtype_rTensor_injective`). For an idempotent ideal
 `I`, `I S • (S ⊗[R] I) = S ⊗[R] I` (`Ideal.smul_top_baseChange_eq_top`), and it follows that
 `S ⊗[R] (I ⊗[R] I) ≅ I S ⊗[S] I S` (`Ideal.baseChangeTensorSelfEquiv`), which is how basic
 setups of almost mathematics base change (Gabber–Ramero, *Almost ring theory*, Remark 2.1.4(ii)).
@@ -61,6 +75,27 @@ theorem map_eq_baseChange_map_rid (I : Ideal R) :
     AlgebraTensorModule.rid_tmul, Algebra.smul_def, mul_one]
   rfl
 
+/-- A two-sided ideal with flat quotient is recovered by contracting its scalar extension along an
+injective scalar map. The scalar extension need not be faithfully flat. -/
+theorem comap_map_includeRight_of_flat_quotient_of_injective {R A B : Type*} [CommRing R]
+    [Ring A] [Ring B] [Algebra R A] [Algebra R B] (I : Ideal B) [I.IsTwoSided]
+    [Module.Flat R (B ⧸ I)] (h : Function.Injective (algebraMap R A)) :
+    (I.map (Algebra.TensorProduct.includeRight : B →ₐ[R] A ⊗[R] B)).comap
+      (Algebra.TensorProduct.includeRight : B →ₐ[R] A ⊗[R] B) = I := by
+  have hker := Algebra.TensorProduct.lTensor_ker (A := A) (Ideal.Quotient.mkₐ R I)
+    (Ideal.Quotient.mkₐ_surjective R I)
+  rw [← RingHom.ker_coe_toRingHom (Ideal.Quotient.mkₐ R I), Ideal.Quotient.mkₐ_ker] at hker
+  refine le_antisymm ?_ Ideal.le_comap_map
+  intro b hb
+  have hb' : Algebra.TensorProduct.map (AlgHom.id R A) (Ideal.Quotient.mkₐ R I)
+      (1 ⊗ₜ[R] b) = 0 := by
+    exact RingHom.mem_ker.mp (hker.ge hb)
+  have hzero : Ideal.Quotient.mk I b = 0 := by
+    apply Algebra.TensorProduct.includeRight_injective (B := B ⧸ I) h
+    simpa only [Algebra.TensorProduct.includeRight_apply, Algebra.TensorProduct.map_tmul,
+      AlgHom.id_apply, Ideal.Quotient.mkₐ_eq_mk, TensorProduct.tmul_zero] using hb'
+  exact Ideal.Quotient.eq_zero_iff_mem.mp hzero
+
 end Ideal
 
 namespace LinearMap
@@ -75,6 +110,36 @@ theorem mem_map_ker_iff_of_flat [Module.Flat R S] (f : R →ₗ[R] M) (s : S) :
     Submodule.mem_map_equiv, AlgebraTensorModule.rid_symm_apply, mem_ker]
 
 end LinearMap
+
+namespace Ideal
+
+variable {R S T : Type*} [CommRing R] [Ring S] [Ring T]
+  [Algebra R S] [Algebra R T]
+
+/-- Extension along a flat coefficient algebra commutes with contracting a two-sided ideal to
+the coefficient ring. The ideal of `T` is extended along the right tensor inclusion and
+contracted along the left tensor inclusion. -/
+theorem map_comap_algebraMap_eq_of_flat [Module.Flat R S] (I : Ideal T) [I.IsTwoSided] :
+    (I.comap (algebraMap R T)).map (algebraMap R S) =
+      (I.map (Algebra.TensorProduct.includeRight : T →ₐ[R] S ⊗[R] T)).comap
+        (Algebra.TensorProduct.includeLeft : S →ₐ[R] S ⊗[R] T) := by
+  let f := (Algebra.ofId R (T ⧸ I)).toLinearMap
+  have hf : LinearMap.ker f = I.comap (algebraMap R T) := by
+    ext r
+    rw [LinearMap.mem_ker, Ideal.mem_comap]
+    exact Ideal.Quotient.eq_zero_iff_mem
+  let q := Ideal.Quotient.mkₐ R I
+  have hq : RingHom.ker (Algebra.TensorProduct.map (AlgHom.id R S) q) =
+      I.map (Algebra.TensorProduct.includeRight : T →ₐ[R] S ⊗[R] T) := by
+    simpa only [q, AlgHom.ker_coe, Ideal.Quotient.mkₐ_ker] using
+      Algebra.TensorProduct.lTensor_ker (A := S) q (Ideal.Quotient.mkₐ_surjective R I)
+  ext s
+  simp only [← hf, LinearMap.mem_map_ker_iff_of_flat, Ideal.mem_comap, ← hq,
+    RingHom.mem_ker, LinearMap.baseChange_tmul,
+    Algebra.TensorProduct.includeLeft_apply, Algebra.TensorProduct.map_tmul, AlgHom.id_apply,
+    f, AlgHom.toLinearMap_apply, map_one]
+
+end Ideal
 
 namespace TauCeti
 
@@ -133,6 +198,33 @@ theorem sup_subtype_rTensor_injective {I J : Ideal R}
 
 end Ideal
 
+section IsSMulRegular
+
+variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+
+/-- If `x` is `M`-regular, the map `(x) ⊗[R] M → R ⊗[R] M` is injective. For a commutative ring `R`
+and an `R`-module `M`, this says `Tor₁ᴿ(R ⧸ (x), M) = 0`. -/
+theorem IsSMulRegular.span_singleton_subtype_rTensor_injective {x : R}
+    (reg : IsSMulRegular M x) :
+    Function.Injective ((Ideal.span {x}).subtype.rTensor M) := by
+  let x' : Ideal.span {x} := ⟨x, Ideal.mem_span_singleton_self x⟩
+  have h (t : Ideal.span {x} ⊗[R] M) : ∃ m, t = x' ⊗ₜ m := by
+    induction t using TensorProduct.inductionOn with
+    | tmul y m =>
+      obtain ⟨a, ha⟩ := Ideal.mem_span_singleton'.mp y.property
+      exact ⟨a • m, by rw [← smul_tmul]; congr 1; ext; simp [x', ← ha]⟩
+    | add t u ht hu =>
+      obtain ⟨m, rfl⟩ := ht
+      obtain ⟨n, rfl⟩ := hu
+      exact ⟨m + n, (tmul_add _ _ _).symm⟩
+  intro t u htu
+  obtain ⟨m, rfl⟩ := h t
+  obtain ⟨n, rfl⟩ := h u
+  have : x • m = x • n := by simpa [x'] using congr(TensorProduct.lid R M $htu)
+  rw [reg this]
+
+end IsSMulRegular
+
 namespace Ideal
 
 variable {R S F : Type*} [CommRing R] [CommRing S] [Algebra R S] [Field F] [Algebra R F]
@@ -168,9 +260,16 @@ theorem liftBaseChange_idealMap_surjective :
     map_le_iff_le_comap.mpr fun a ha ↦
       ⟨⟨algebraMap R S a, mem_map_of_mem _ ha⟩, ⟨1 ⊗ₜ ⟨a, ha⟩, by ext; simp⟩, rfl⟩
   intro y
-  obtain ⟨z, hz, hzy⟩ := hle y.2
+  obtain ⟨z, hz, hzy⟩ := hle y.property
   obtain ⟨x, rfl⟩ := hz
   exact ⟨x, Subtype.ext hzy⟩
+
+/-- If an ideal `I` and its extension `I S` are invertible, the map `S ⊗[R] I → I S` induced by
+`I → I S` is bijective. -/
+theorem liftBaseChange_idealMap_bijective_of_invertible [Module.Invertible R I]
+    [Module.Invertible S (I.map (algebraMap R S))] :
+    Function.Bijective ((Algebra.idealMap S I).liftBaseChange S) :=
+  Module.Invertible.bijective_of_surjective (liftBaseChange_idealMap_surjective S I)
 
 /-- The kernel of the surjection `S ⊗[R] I → I S` is killed by the extended ideal `I S`. -/
 theorem isTorsionBySet_ker_liftBaseChange_idealMap :
@@ -216,9 +315,60 @@ theorem smul_top_baseChange_eq_top (hI : IsIdempotentElem I) :
 
 end Ideal
 
+namespace Module
+
+open LinearMap
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+
+/-- If an `S`-module `M` is flat over `R`, then `Tor₁ˢ(S ⧸ J S, M) = 0` for every ideal `J` of `R`:
+the map `J S ⊗[S] M → M` is injective. -/
+theorem Flat.map_subtype_rTensor_injective {S : Type*} [CommRing S] [Algebra R S] [Module S M]
+    [IsScalarTower R S M] [Flat R M] (J : Ideal R) :
+    Function.Injective ((J.map (algebraMap R S)).subtype.rTensor M) := by
+  rw [← lTensor_inj_iff_rTensor_inj]
+  -- `M ⊗[S] (S ⊗[R] J) → M ⊗[S] J S → M` is `M ⊗[R] J → M`, and `S ⊗[R] J → J S` is onto.
+  let ψ := (Algebra.idealMap S J).liftBaseChange S
+  let e := AlgebraTensorModule.cancelBaseChange R S S M J
+  have key (x : M ⊗[S] (S ⊗[R] J)) :
+      TensorProduct.rid S M ((J.map (algebraMap R S)).subtype.lTensor M (ψ.lTensor M x)) =
+        TensorProduct.rid R M (J.subtype.lTensor M (e x)) := by
+    induction x using TensorProduct.inductionOn with
+    | add x y hx hy => simp only [map_add, hx, hy]
+    | tmul m y =>
+      induction y using TensorProduct.inductionOn with
+      | add y z hy hz => simp only [tmul_add, map_add, hy, hz]
+      | tmul s j =>
+        simpa [ψ, e, algebraMap_smul] using smul_comm s (j : R) m
+  have hinj : Function.Injective
+      (TensorProduct.rid S M ∘ (J.map (algebraMap R S)).subtype.lTensor M ∘ ψ.lTensor M) := by
+    have : (TensorProduct.rid S M ∘ (J.map (algebraMap R S)).subtype.lTensor M ∘ ψ.lTensor M) =
+        TensorProduct.rid R M ∘ J.subtype.lTensor M ∘ e := funext key
+    rw [this]
+    exact (TensorProduct.rid R M).injective.comp
+      ((Flat.lTensor_preserves_injective_linearMap _ J.injective_subtype).comp e.injective)
+  exact (Function.Injective.of_comp hinj).of_comp_right
+    (lTensor_surjective M (Ideal.liftBaseChange_idealMap_surjective S J))
+
+end Module
+
 namespace Ideal
 
 variable {R : Type*} (S : Type*) [CommRing R] [CommRing S] [Algebra R S] {I : Ideal R}
+
+/-- Over a flat `R`-algebra `S`, the map `S ⊗[R] I → I S` induced by `I → I S` is bijective. -/
+theorem liftBaseChange_idealMap_bijective [Module.Flat R S] (I : Ideal R) :
+    Function.Bijective ((Algebra.idealMap S I).liftBaseChange S) := by
+  refine ⟨?_, liftBaseChange_idealMap_surjective S I⟩
+  have hcomp : (I.map (algebraMap R S)).subtype ∘ₗ (Algebra.idealMap S I).liftBaseChange S =
+      (AlgebraTensorModule.rid R S S).toLinearMap ∘ₗ I.subtype.baseChange S := by
+    apply LinearMap.restrictScalars_injective R
+    ext s x
+    simp [Algebra.smul_def, mul_comm]
+  exact Function.Injective.of_comp (f := (I.map (algebraMap R S)).subtype) <| by
+    rw [← LinearMap.coe_comp, hcomp]
+    exact (AlgebraTensorModule.rid R S S).injective.comp
+      (Module.Flat.lTensor_preserves_injective_linearMap _ I.injective_subtype)
 
 /-- For an idempotent ideal `I`, the square `π ⊗ π` of `π : S ⊗[R] I → I S` is bijective: its
 kernel is generated by `ker π ⊗ (S ⊗[R] I)` and `(S ⊗[R] I) ⊗ ker π`, which vanish since `I S`
@@ -256,9 +406,51 @@ theorem baseChangeTensorSelfEquiv_tmul (hI : IsIdempotentElem I) (s : S) (a b : 
       s • (Algebra.idealMap S I a ⊗ₜ[S] Algebra.idealMap S I b) := by
   simp [baseChangeTensorSelfEquiv, TensorProduct.smul_tmul']
 
+/-- For an invertible ideal `I`, if `S` has no `I`-torsion, then `S ⊗[R] I → I S` is injective. -/
+theorem liftBaseChange_idealMap_injective_of_invertible [Module.Invertible R I]
+    (h : ∀ s : S, (∀ a ∈ I, algebraMap R S a * s = 0) → s = 0) :
+    Function.Injective ((Algebra.idealMap S I).liftBaseChange S) := by
+  refine (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_
+  -- For a linear form `φ` and `a ∈ I`, `a φ(x) = φ(a x) = 0` since `I S` kills the kernel.
+  refine (Module.forall_dual_apply_eq_zero_iff S x).mp fun φ ↦ h _ fun a ha ↦ ?_
+  have key := congrArg (φ ∘ Subtype.val) (isTorsionBySet_ker_liftBaseChange_idealMap S I
+    (x := ⟨x, hx⟩) (a := ⟨algebraMap R S a, mem_map_of_mem _ ha⟩))
+  simpa [Algebra.smul_def] using key
+
+/-- **The extension of an invertible ideal is invertible exactly when there is no torsion**: for an
+invertible ideal `I` of `R`, the extended ideal `I S` is an invertible `S`-module if and only if no
+nonzero `s : S` is killed by `I`. -/
+theorem invertible_map_iff [Module.Invertible R I] :
+    Module.Invertible S (I.map (algebraMap R S)) ↔
+      ∀ s : S, (∀ a ∈ I, algebraMap R S a * s = 0) → s = 0 := by
+  refine ⟨fun _ s hs ↦ ?_, fun h ↦ ?_⟩
+  · have hle : I.map (algebraMap R S) ≤ LinearMap.ker (LinearMap.mulLeft S s) :=
+      Ideal.map_le_iff_le_comap.mpr fun a ha ↦ by simp [mul_comm s, hs a ha]
+    refine FaithfulSMul.eq_of_smul_eq_smul (M := S) (α := I.map (algebraMap R S))
+      (m₂ := 0) fun m ↦ Subtype.ext ?_
+    simpa using hle m.property
+  · exact .congr (.ofBijective _ ⟨liftBaseChange_idealMap_injective_of_invertible S h,
+      liftBaseChange_idealMap_surjective S I⟩)
+
 end Ideal
 
 namespace TensorProduct
+
+section Monoid
+
+variable {R S M : Type*} [CommSemiring R] [Semiring S] [Algebra R S] [AddCommMonoid M]
+  [Module R M]
+
+/-- If `m ∈ J M` for an ideal `J` of `R`, then `1 ⊗ m ∈ (J S) (S ⊗[R] M)`. -/
+theorem one_tmul_mem_map_smul_top {J : Ideal R} {m : M} (hm : m ∈ (J • ⊤ : Submodule R M)) :
+    (1 : S) ⊗ₜ[R] m ∈ (J.map (algebraMap R S) • ⊤ : Submodule S (S ⊗[R] M)) := by
+  refine Submodule.smul_induction_on hm (fun a ha y _ ↦ ?_) (fun x y hx hy ↦ ?_)
+  · rw [tmul_smul, ← algebraMap_smul S a]
+    exact Submodule.smul_mem_smul (Ideal.mem_map_of_mem _ ha) Submodule.mem_top
+  · rw [tmul_add]
+    exact add_mem hx hy
+
+end Monoid
 
 variable {R S M : Type*} [CommRing R] [CommRing S] [Algebra R S] [AddCommGroup M] [Module R M]
 
@@ -284,14 +476,5 @@ theorem exists_sub_one_tmul_mem_smul_top {J : Ideal S}
     rw [tmul_add]
     convert add_mem hm hm' using 1
     abel
-
-/-- If `m ∈ J M` for an ideal `J` of `R`, then `1 ⊗ m ∈ (J S) (S ⊗[R] M)`. -/
-theorem one_tmul_mem_map_smul_top {J : Ideal R} {m : M} (hm : m ∈ (J • ⊤ : Submodule R M)) :
-    (1 : S) ⊗ₜ[R] m ∈ (J.map (algebraMap R S) • ⊤ : Submodule S (S ⊗[R] M)) := by
-  refine Submodule.smul_induction_on hm (fun a ha y _ ↦ ?_) (fun x y hx hy ↦ ?_)
-  · rw [tmul_smul, ← algebraMap_smul S a]
-    exact Submodule.smul_mem_smul (Ideal.mem_map_of_mem _ ha) Submodule.mem_top
-  · rw [tmul_add]
-    exact add_mem hx hy
 
 end TensorProduct

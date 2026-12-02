@@ -6,6 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Dynamics.Flow
+public import Mathlib.Topology.Homotopy.Basic
+public import Mathlib.Topology.UniformSpace.UniformConvergence
+import Mathlib.Topology.Compactness.Compact
+import Mathlib.Topology.Maps.Proper.Basic
+import Mathlib.Topology.UniformSpace.CompactConvergence
 
 /-!
 # Invariant sets and basic flow lemmas
@@ -15,24 +20,50 @@ This file supplements Mathlib's `IsInvariant` predicate and `Flow` API from
 
 ## Main declarations
 
-* `IsInvariant.apply_mem_iff`: membership in a subset invariant under a family of maps with
-  inverses is unchanged by each map.
+* `IsInvariant.apply_mem_iff`: if some map of the family sends `ϕ g x` back to `x`, then `ϕ g x`
+  lies in an invariant subset exactly when `x` does.
 * `Flow.apply_comm`: the maps of a flow by a commutative time monoid commute.
+* `Flow.map_neg_apply_map`, `Flow.map_apply_map_neg`: the time-`(-t)` map undoes the time-`t` map
+  and conversely.
+* `Flow.apply_eq_self_of_forall_pos`: a point fixed at every positive time is fixed at every time.
 * `Flow.orbit_apply`: flowing a point does not change its orbit.
+* `Flow.orbit_eq_iff`: two points have the same orbit exactly when one lies on the orbit of the
+  other.
+* `Flow.orbit_union_orbit_eq`: two points on different orbits inside the union of two orbits
+  have these two orbits.
+* `Flow.orbit_reverse`: reversing time does not change the orbits.
+* `Flow.prod`: the product of two flows with the same time.
+* `Flow.continuous_eval_const`: the flow line `t ↦ ϕ t x` through a point is continuous.
+* `Flow.eq_id_of_discreteTopology`: a flow on a discrete space by a preconnected time is the
+  identity.
+* `Flow.tendstoUniformly_nhds`: on a compact uniform space, the time-`r` maps converge uniformly
+  to the time-`s` map as `r → s`.
+* `Flow.continuousVAdd`: the action `ϕ.toAddAction` of a flow is jointly continuous.
+* `Flow.map_nsmul`: the time-`(k • t)` map is the `k`-th iterate of the time-`t` map.
+* `Flow.coe_toHomeomorph`, `Flow.coe_toHomeomorph_symm`: the homeomorphism `ϕ.toHomeomorph t` is
+  the time-`t` map, with inverse the time-`(-t)` map.
+* `Flow.timeChange`: the time change `t ↦ ϕ (c * t)` of a flow by a factor `c`.
+* `Flow.reverse_eq_timeChange_neg_one`: the reversed flow is the time change by `-1`.
+* `IsInvariant.flow_reverse`, `IsInvariant.flow_timeChange`: a set invariant under a flow is
+  invariant under its reversal and under its time changes.
+* `Flow.exists_forall_exists_mem_Ioo_apply_mem`: if the forward orbits of the points of a compact
+  set all meet an open set, they all meet it before a common time.
+* `Flow.tendsto_abs_atTop_of_forall_apply_ne`: times between points converging to two points that
+  no time joins tend to infinity in absolute value.
+* `Flow.homotopic_of_eq_apply`: maps sending each point to two times of its flow line are homotopic.
+* `Flow.homotopic_id`: each time map of a flow of `ℝ` is homotopic to the identity.
+* `Flow.homotopic_id_restrict`: on a forward invariant set, each forward time map is homotopic to
+  the identity.
 -/
 
 public section
 
-namespace TauCeti
-
-/-- Membership in a subset invariant under a family of maps with inverses is unchanged by each
-map. -/
-theorem _root_.IsInvariant.apply_mem_iff {G X : Type*} [Inv G] {ϕ : G → X → X} {s : Set X}
-    (hs : IsInvariant ϕ s) (hϕ : ∀ g x, ϕ g⁻¹ (ϕ g x) = x) (g : G) (x : X) :
+/-- Let `s` be invariant under a family of maps `ϕ`. If a map `ϕ g'` of the family sends `ϕ g x`
+back to `x`, then `ϕ g x` lies in `s` exactly when `x` does. -/
+theorem IsInvariant.apply_mem_iff {G X : Type*} {ϕ : G → X → X} {s : Set X}
+    (hs : IsInvariant ϕ s) {g g' : G} {x : X} (h : ϕ g' (ϕ g x) = x) :
     ϕ g x ∈ s ↔ x ∈ s :=
-  ⟨fun h ↦ hϕ g x ▸ hs g⁻¹ h, fun h ↦ hs g h⟩
-
-end TauCeti
+  ⟨fun hx ↦ h ▸ hs g' hx, fun hx ↦ hs g hx⟩
 
 namespace Flow
 
@@ -43,9 +74,239 @@ theorem apply_comm [AddCommMonoid τ] (ϕ : Flow τ α) (s t : τ) (x : α) :
     ϕ s (ϕ t x) = ϕ t (ϕ s x) := by
   rw [← map_add, add_comm, map_add]
 
+/-- The time-`(-t)` map undoes the time-`t` map. -/
+@[simp]
+theorem map_neg_apply_map [AddGroup τ] (ϕ : Flow τ α) (t : τ) (x : α) : ϕ (-t) (ϕ t x) = x := by
+  rw [← ϕ.map_add, neg_add_cancel, ϕ.map_zero_apply]
+
+/-- The time-`t` map undoes the time-`(-t)` map. -/
+@[simp]
+theorem map_apply_map_neg [AddGroup τ] (ϕ : Flow τ α) (t : τ) (x : α) : ϕ t (ϕ (-t) x) = x := by
+  rw [← ϕ.map_add, add_neg_cancel, ϕ.map_zero_apply]
+
+/-- A point fixed by the flow at every positive time is fixed at every time. -/
+theorem apply_eq_self_of_forall_pos [AddCommGroup τ] [LinearOrder τ] [IsOrderedAddMonoid τ]
+    {ϕ : Flow τ α} {x : α} (h : ∀ t, 0 < t → ϕ t x = x) (t : τ) : ϕ t x = x := by
+  rcases lt_trichotomy t 0 with ht | rfl | ht
+  · conv_lhs => rw [← h (-t) (neg_pos.2 ht)]
+    exact map_apply_map_neg ϕ t x
+  · exact map_zero_apply ϕ x
+  · exact h t ht
+
 /-- All points of an orbit have the same orbit. -/
 @[simp]
 theorem orbit_apply [AddGroup τ] (ϕ : Flow τ α) (s : τ) (x : α) : orbit ϕ (ϕ s x) = orbit ϕ x :=
   @AddAction.orbit_vadd τ α _ ϕ.toAddAction s x
+
+/-- Two points have the same orbit exactly when the first lies on the orbit of the second. This is
+`AddAction.orbit_eq_iff` for the action of the flow. -/
+theorem orbit_eq_iff [AddGroup τ] (ϕ : Flow τ α) {x y : α} :
+    orbit ϕ x = orbit ϕ y ↔ x ∈ orbit ϕ y :=
+  @AddAction.orbit_eq_iff τ α _ ϕ.toAddAction x y
+
+/-- Two points on different orbits, both in the union of the orbits of `u₁` and `u₂`, have these
+two orbits. -/
+theorem orbit_union_orbit_eq [AddGroup τ] (ϕ : Flow τ α) {u₁ u₂ y₁ y₂ : α}
+    (h₁ : y₁ ∈ ϕ.orbit u₁ ∪ ϕ.orbit u₂) (h₂ : y₂ ∈ ϕ.orbit u₁ ∪ ϕ.orbit u₂)
+    (hne : y₂ ∉ ϕ.orbit y₁) : ϕ.orbit y₁ ∪ ϕ.orbit y₂ = ϕ.orbit u₁ ∪ ϕ.orbit u₂ := by
+  have key {y : α} (h : y ∈ ϕ.orbit u₁ ∪ ϕ.orbit u₂) :
+      ϕ.orbit y = ϕ.orbit u₁ ∨ ϕ.orbit y = ϕ.orbit u₂ :=
+    h.imp (ϕ.orbit_eq_iff).2 (ϕ.orbit_eq_iff).2
+  have hne' : ϕ.orbit y₂ ≠ ϕ.orbit y₁ := fun h ↦ hne ((ϕ.orbit_eq_iff).1 h)
+  rcases key h₁ with e₁ | e₁ <;> rcases key h₂ with e₂ | e₂
+  · exact (hne' (e₂.trans e₁.symm)).elim
+  · rw [e₁, e₂]
+  · rw [e₁, e₂, Set.union_comm]
+  · exact (hne' (e₂.trans e₁.symm)).elim
+
+/-- Reversing time does not change the orbits of a flow. -/
+@[simp]
+theorem orbit_reverse [SubtractionCommMonoid τ] [ContinuousNeg τ] (ϕ : Flow τ α) (x : α) :
+    ϕ.reverse.orbit x = ϕ.orbit x := by
+  ext y
+  simp only [Flow.mem_orbit_iff, Flow.reverse_apply]
+  exact ⟨fun ⟨t, ht⟩ ↦ ⟨-t, ht⟩, fun ⟨t, ht⟩ ↦ ⟨-t, by rwa [neg_neg]⟩⟩
+
+/-- The **product of two flows** with the same time: `(ϕ.prod ψ) t (x, y) = (ϕ t x, ψ t y)`. -/
+def prod {β : Type*} [TopologicalSpace β] [AddZero τ] (ϕ : Flow τ α) (ψ : Flow τ β) :
+    Flow τ (α × β) where
+  toFun t p := (ϕ t p.1, ψ t p.2)
+  cont' := by fun_prop
+  map_add' t₁ t₂ p := by
+    simp only [ϕ.map_add, ψ.map_add]
+  map_zero' p := by
+    simp only [ϕ.map_zero_apply, ψ.map_zero_apply]
+
+/-- A product of flows acts on each component by the corresponding flow. -/
+@[simp]
+theorem prod_apply {β : Type*} [TopologicalSpace β] [AddZero τ] (ϕ : Flow τ α) (ψ : Flow τ β)
+    (t : τ) (p : α × β) : ϕ.prod ψ t p = (ϕ t p.1, ψ t p.2) :=
+  (rfl)
+
+/-- The flow line `t ↦ ϕ t x` through a point `x` is continuous. -/
+theorem continuous_eval_const [AddZero τ] (ϕ : Flow τ α) (x : α) : Continuous fun t ↦ ϕ t x :=
+  ϕ.continuous continuous_id continuous_const
+
+/-- **A flow on a discrete space is the identity** when time is preconnected: each flow line
+`t ↦ ϕ t x` is a continuous map from a preconnected space to a discrete one, hence constant, and it
+passes through `x` at time `0`. -/
+theorem eq_id_of_discreteTopology [AddZero τ] [PreconnectedSpace τ] [DiscreteTopology α]
+    (ϕ : Flow τ α) : ϕ = Flow.id τ α :=
+  ext fun t x ↦
+    ((ϕ.continuous_eval_const x).isConst_of_preconnectedSpace t 0).trans (ϕ.map_zero_apply x)
+
+open scoped Topology in
+/-- On a compact uniform space, the time-`r` maps of a flow converge uniformly to the time-`s`
+map as `r → s`. -/
+theorem tendstoUniformly_nhds {X : Type*} [UniformSpace X] [CompactSpace X] [AddZero τ]
+    (ϕ : Flow τ X) (s : τ) : TendstoUniformly (fun r ↦ ϕ r) (ϕ s) (𝓝 s) :=
+  ContinuousMap.tendsto_iff_tendstoUniformly.1
+    ((ContinuousMap.curry ⟨_, ϕ.cont'⟩).continuous.tendsto s)
+
+/-- The action `ϕ.toAddAction` of a flow is jointly continuous, since `t +ᵥ x` is `ϕ t x` by
+definition of `Flow.toAddAction`. -/
+theorem continuousVAdd [AddMonoid τ] (ϕ : Flow τ α) :
+    @ContinuousVAdd τ α ϕ.toAddAction.toVAdd _ _ :=
+  letI := ϕ.toAddAction
+  ⟨ϕ.cont'⟩
+
+/-- The time-`(k • t)` map of a flow is the `k`-th iterate of its time-`t` map. -/
+theorem map_nsmul [AddMonoid τ] (ϕ : Flow τ α) (k : ℕ) (t : τ) : ϕ (k • t) = (ϕ t)^[k] := by
+  induction k with
+  | zero => simp [ϕ.map_zero]
+  | succ k ih =>
+    funext x
+    rw [succ_nsmul', ϕ.map_add, ih, Function.iterate_succ_apply']
+
+/-- The homeomorphism `ϕ.toHomeomorph t` is the time-`t` map. -/
+@[simp]
+theorem coe_toHomeomorph [AddGroup τ] (ϕ : Flow τ α) (t : τ) : ⇑(ϕ.toHomeomorph t) = ϕ t :=
+  (rfl)
+
+/-- The inverse of the homeomorphism `ϕ.toHomeomorph t` is the time-`(-t)` map. -/
+@[simp]
+theorem coe_toHomeomorph_symm [AddGroup τ] (ϕ : Flow τ α) (t : τ) :
+    ⇑(ϕ.toHomeomorph t).symm = ϕ (-t) :=
+  (rfl)
+
+/-- The **time change** of a flow by a factor `c`: the flow `t ↦ ϕ (c * t)`. -/
+def timeChange [NonUnitalNonAssocSemiring τ] [ContinuousMul τ] (ϕ : Flow τ α) (c : τ) :
+    Flow τ α where
+  toFun t := ϕ (c * t)
+  cont' := ϕ.continuous (continuous_const.mul continuous_fst) continuous_snd
+  map_add' t s x := by rw [mul_add, ϕ.map_add]
+  map_zero' x := by rw [mul_zero, ϕ.map_zero_apply]
+
+/-- The time-`t` map of the time change by `c` is the time-`(c * t)` map. -/
+@[simp]
+theorem timeChange_apply [NonUnitalNonAssocSemiring τ] [ContinuousMul τ] (ϕ : Flow τ α)
+    (c t : τ) : ϕ.timeChange c t = ϕ (c * t) :=
+  (rfl)
+
+/-- The time-`t` map of the reversed flow is the time-`(-t)` map. -/
+@[simp]
+theorem coe_reverse_apply [SubtractionCommMonoid τ] [ContinuousNeg τ] (ϕ : Flow τ α) (t : τ) :
+    ϕ.reverse t = ϕ (-t) :=
+  (rfl)
+
+/-- The reversed flow, as a function of time, is `t ↦ ϕ (-t)`. Unlike `coe_reverse_apply`, this
+rewrites the coerced flow as a whole, so `rw` can use it under a binder over the time. -/
+theorem coe_reverse [SubtractionCommMonoid τ] [ContinuousNeg τ] (ϕ : Flow τ α) :
+    ⇑ϕ.reverse = fun t ↦ ϕ (-t) :=
+  funext ϕ.coe_reverse_apply
+
+/-- The reversed flow is the time change by `-1`. -/
+theorem reverse_eq_timeChange_neg_one [Ring τ] [IsTopologicalRing τ] (ϕ : Flow τ α) :
+    ϕ.reverse = ϕ.timeChange (-1) :=
+  Flow.ext fun t x ↦ by rw [reverse_apply, timeChange_apply, neg_one_mul]
+
+/-- A set invariant under a flow is invariant under the reversed flow. -/
+theorem _root_.IsInvariant.flow_reverse [SubtractionCommMonoid τ] [ContinuousNeg τ]
+    {ϕ : Flow τ α} {s : Set α} (h : IsInvariant ϕ s) : IsInvariant ϕ.reverse s :=
+  fun t ↦ by rw [coe_reverse_apply]; exact h (-t)
+
+/-- A set invariant under a flow is invariant under every time change of it. -/
+theorem _root_.IsInvariant.flow_timeChange [NonUnitalNonAssocSemiring τ] [ContinuousMul τ]
+    {ϕ : Flow τ α} {s : Set α} (h : IsInvariant ϕ s) (c : τ) : IsInvariant (ϕ.timeChange c) s :=
+  fun t ↦ by rw [timeChange_apply]; exact h (c * t)
+
+/-- **A uniform time to reach an open set.** If the forward orbit of every point of a compact set
+`C` meets an open set `W` at some positive time, then there is one time `T` such that each of these
+orbits meets `W` at some time in `(0, T)`. -/
+theorem exists_forall_exists_mem_Ioo_apply_mem [AddZero τ] [Preorder τ] [IsDirectedOrder τ]
+    [NoMaxOrder τ] (ϕ : Flow τ α) {C W : Set α} (hC : IsCompact C) (hW : IsOpen W)
+    (h : ∀ x ∈ C, ∃ t > 0, ϕ t x ∈ W) : ∃ T, ∀ x ∈ C, ∃ σ ∈ Set.Ioo 0 T, ϕ σ x ∈ W := by
+  have hU : ∀ T : τ, IsOpen {x | ∃ σ ∈ Set.Ioo 0 T, ϕ σ x ∈ W} := fun T ↦ by
+    have hset : {x | ∃ σ ∈ Set.Ioo 0 T, ϕ σ x ∈ W} = ⋃ σ ∈ Set.Ioo 0 T, ϕ σ ⁻¹' W := by
+      ext
+      simp
+    rw [hset]
+    exact isOpen_biUnion fun σ _ ↦ hW.preimage (ϕ.continuous_toFun σ)
+  refine hC.elim_directed_cover _ hU (fun x hx ↦ ?_)
+    (Monotone.directed_le fun T T' hT x ⟨σ, hσ, hσW⟩ ↦ ⟨σ, ⟨hσ.1, hσ.2.trans_le hT⟩, hσW⟩)
+  obtain ⟨σ, hσ, hσW⟩ := h x hx
+  obtain ⟨T, hT⟩ := exists_gt σ
+  exact Set.mem_iUnion.2 ⟨T, σ, ⟨hσ, hT⟩, hσW⟩
+
+/-- **Times between converging points diverge when no time joins the limits.** Let `y n → y₀` and
+`ϕ (t n) (y n) → z₀` along a filter. If no time carries `y₀` to `z₀`, then `|t n| → ∞`. Indeed, the
+pairs of points joined by a time of a compact interval `[-K, K]` form a closed set, which would
+contain `(y₀, z₀)` if the times `t n` were frequently in `[-K, K]`. -/
+theorem tendsto_abs_atTop_of_forall_apply_ne [T2Space α] (ϕ : Flow ℝ α) {y₀ z₀ : α}
+    (h : ∀ t, ϕ t y₀ ≠ z₀) {ι : Type*} {l : Filter ι} {y : ι → α} {t : ι → ℝ}
+    (hy : Filter.Tendsto y l (nhds y₀))
+    (hz : Filter.Tendsto (fun n ↦ ϕ (t n) (y n)) l (nhds z₀)) :
+    Filter.Tendsto (fun n ↦ |t n|) l Filter.atTop := by
+  refine Filter.tendsto_atTop.2 fun K ↦ ?_
+  by_contra hK
+  -- The pairs joined by a time in `[-K, K]` are the projection of a closed subset of the product
+  -- with the compact interval.
+  have hS : IsClosed {w : α × α | ∃ s ∈ Set.Icc (-K) K, ϕ s w.1 = w.2} := by
+    have hC : IsClosed {sw : Set.Icc (-K) K × (α × α) | ϕ sw.1 sw.2.1 = sw.2.2} :=
+      isClosed_eq (ϕ.continuous (continuous_subtypeVal.comp continuous_fst)
+        (continuous_fst.comp continuous_snd)) (continuous_snd.comp continuous_snd)
+    convert isClosedMap_snd_of_compactSpace _ hC using 1
+    ext w
+    simp
+  obtain ⟨s, -, hs⟩ := hS.mem_of_frequently_of_tendsto
+    ((Filter.not_eventually.1 hK).mono fun n hn ↦ ⟨t n, abs_le.1 (not_le.1 hn).le, rfl⟩)
+    (hy.prodMk_nhds hz)
+  exact h s hs
+
+/-- **Homotopy along flow lines.** Two maps into a space `Z` embedded in `α` which send each `y` to
+the flow line of `p y` at the times `τ₀ y` and `τ₁ y` are homotopic, provided the flow line stays
+in `Z` at the times in between. -/
+theorem homotopic_of_eq_apply {Y Z : Type*} [TopologicalSpace Y] [TopologicalSpace Z]
+    (ϕ : Flow ℝ α) {ι : Z → α} (hι : Topology.IsEmbedding ι) {F₀ F₁ : C(Y, Z)} {p : Y → α}
+    (hp : Continuous p) {τ₀ τ₁ : Y → ℝ} (hτ₀ : Continuous τ₀) (hτ₁ : Continuous τ₁)
+    (hF₀ : ∀ y, ι (F₀ y) = ϕ (τ₀ y) (p y)) (hF₁ : ∀ y, ι (F₁ y) = ϕ (τ₁ y) (p y))
+    (hZ : ∀ y, ∀ t ∈ Set.Icc (0 : ℝ) 1, ϕ ((1 - t) * τ₀ y + t * τ₁ y) (p y) ∈ Set.range ι) :
+    F₀.Homotopic F₁ := by
+  choose G hG using fun q : unitInterval × Y ↦ hZ q.2 q.1 q.1.property
+  refine ⟨⟨⟨G, ?_⟩, fun y ↦ ?_, fun y ↦ ?_⟩⟩
+  · rw [hι.continuous_iff, Function.comp_def]
+    simp_rw [hG]
+    exact ϕ.continuous (by fun_prop) (hp.comp continuous_snd)
+  · exact hι.injective ((hG (0, y)).trans (by simp [hF₀]))
+  · exact hι.injective ((hG (1, y)).trans (by simp [hF₁]))
+
+/-- The time-`t` map of a flow of `ℝ` is homotopic to the identity, through the time-`u t` maps with
+`u ∈ [0, 1]`. -/
+theorem homotopic_id (ϕ : Flow ℝ α) (t : ℝ) :
+    (⟨ϕ t, ϕ.continuous_toFun t⟩ : C(α, α)).Homotopic (ContinuousMap.id α) :=
+  ϕ.homotopic_of_eq_apply Topology.IsEmbedding.id continuous_id continuous_const continuous_const
+    (τ₀ := fun _ ↦ t) (τ₁ := fun _ ↦ 0) (fun _ ↦ rfl) (fun x ↦ (map_zero_apply ϕ x).symm)
+    fun _ _ _ ↦ Set.mem_range_self _
+
+/-- On a forward invariant set, the time-`t` map of the flow with `t ≥ 0` is homotopic to the
+identity, through the time-`u t` maps with `u ∈ [0, 1]`. -/
+theorem homotopic_id_restrict {ϕ : Flow ℝ α} {s : Set α} (hs : IsForwardInvariant ϕ s) {t : ℝ}
+    (ht : 0 ≤ t) :
+    (ContinuousMap.id s).Homotopic
+      ⟨(hs ht).restrict (ϕ t) s s, (ϕ.continuous_toFun t).restrict (hs ht)⟩ :=
+  ϕ.homotopic_of_eq_apply Topology.IsEmbedding.subtypeVal continuous_subtypeVal
+    continuous_const continuous_const (τ₀ := fun _ ↦ 0) (τ₁ := fun _ ↦ t)
+    (fun x ↦ by simp) (fun _ ↦ rfl) fun x u hu ↦
+      ⟨⟨ϕ (u * t) x, hs (mul_nonneg hu.1 ht) x.property⟩, by simp⟩
 
 end Flow

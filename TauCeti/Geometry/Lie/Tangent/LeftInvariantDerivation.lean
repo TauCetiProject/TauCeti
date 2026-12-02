@@ -8,6 +8,8 @@ module
 public import Mathlib.Geometry.Manifold.Algebra.LeftInvariantDerivation
 public import TauCeti.Geometry.Manifold.DerivationBundle
 public import TauCeti.Geometry.Lie.InvariantVectorField.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Dual
+import TauCeti.Geometry.Manifold.VectorField.Derivation
 
 /-!
 # Evaluation of left-invariant derivations
@@ -19,6 +21,7 @@ The latter is the manifold model vector space, so this also determines the Lie a
 
 ## Main results
 
+* `LeftInvariantDerivation.map_algebraMap`: a left-invariant derivation kills the constants.
 * `LeftInvariantDerivation.evalAt_one_injective`: identity evaluation is injective for monoids.
 * `LeftInvariantDerivation.evalAt_injective`: evaluation at any point is injective.
 * `tangentToLeftInvariantDerivation`: the left-invariant derivation associated to a tangent vector
@@ -27,14 +30,11 @@ The latter is the manifold model vector space, so this also determines the Lie a
   left-invariant derivations and the tangent Lie algebra.
 * `leftInvariantDerivationLinearIsometryEquivModelVectorSpace`: the canonical isometric linear
   equivalence with the manifold model vector space.
-* `finiteDimensional_leftInvariantDerivation`: the Lie algebra is finite-dimensional.
+* `finiteDimensional_leftInvariantDerivation`: the Lie algebra is finite-dimensional, also
+  available as the instance `LeftInvariantDerivation.instFiniteDimensional` without boundary.
 * `finrank_leftInvariantDerivation_eq_modelVectorSpace`: its dimension equals that of the manifold
   model vector space.
-
-## References
-
-* [Lie groups and the Lie algebra correspondence roadmap](https://github.com/TauCetiProject/TauCetiRoadmap/blob/main/TauCetiRoadmap/RepresentationTheory/LieGroups/README.md),
-  Deliverable A, Layer 0, "The Lie algebra and the tangent space at `1`".
+* `subsingleton_leftInvariantDerivation`: it is zero when the model vector space is zero.
 -/
 
 public section
@@ -47,6 +47,12 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G]
+
+/-- A left-invariant derivation kills the constant functions. -/
+@[simp]
+theorem map_algebraMap [Monoid G] [ContMDiffMul I ∞ G] (X : LeftInvariantDerivation I G) (c : 𝕜) :
+    X (algebraMap 𝕜 C^∞⟮I, G; 𝕜⟯ c) = 0 :=
+  X.toDerivation.map_algebraMap c
 
 /-- A left-invariant derivation on a monoid is determined by its value at the identity. -/
 theorem evalAt_one_injective [Monoid G] [ContMDiffMul I ∞ G] :
@@ -102,44 +108,14 @@ theorem contMDiff_mvfderiv_mulInvariantVectorField
 field of a tangent vector `v` at the identity. -/
 private noncomputable def mulInvariantDerivation [ContMDiffMul I ∞ G]
     (v : GroupLieAlgebra I G) : Derivation 𝕜 C^∞⟮I, G; 𝕜⟯ C^∞⟮I, G; 𝕜⟯ :=
-  Derivation.mk'
-      { toFun := fun f ↦
-          ⟨fun g ↦ mvfderiv I f g (mulInvariantVectorField v g),
-            contMDiff_mvfderiv_mulInvariantVectorField v f⟩
-        map_add' := fun f g ↦ by
-          ext x
-          -- Unfold the smooth-function wrappers to use linearity of `mvfderiv`.
-          change mvfderiv I (⇑f + ⇑g) x (mulInvariantVectorField v x) =
-            mvfderiv I f x (mulInvariantVectorField v x) +
-              mvfderiv I g x (mulInvariantVectorField v x)
-          exact congr($(mvfderiv_add
-            (f.contMDiff.mdifferentiable (by simp)).mdifferentiableAt
-            (g.contMDiff.mdifferentiable (by simp)).mdifferentiableAt)
-            (mulInvariantVectorField v x))
-        map_smul' := fun c f ↦ by
-          ext x
-          have hc : MDiffAt (fun _ : G ↦ c) x := mdifferentiableAt_const
-          -- Unfold the smooth-function wrappers to use the product rule for `mvfderiv`.
-          change mvfderiv I ((fun _ : G ↦ c) • ⇑f) x (mulInvariantVectorField v x) =
-            c • mvfderiv I f x (mulInvariantVectorField v x)
-          have h := congr($(mvfderiv_smul hc
-            (f.contMDiff.mdifferentiable (by simp)).mdifferentiableAt)
-            (mulInvariantVectorField v x))
-          calc
-            _ = (c • mvfderiv I f x +
-                (mvfderiv I (fun _ : G ↦ c) x).smulRight (f x))
-                (mulInvariantVectorField v x) := h
-            _ = _ := by simp [mvfderiv_const] }
-      fun f g ↦ by
-        ext x
-        -- Unfold the smooth-function wrappers to use the product rule for `mvfderiv`.
-        change mvfderiv I (⇑f * ⇑g) x (mulInvariantVectorField v x) =
-          f x * mvfderiv I g x (mulInvariantVectorField v x) +
-            g x * mvfderiv I f x (mulInvariantVectorField v x)
-        exact congr($(mvfderiv_mul
-          (f.contMDiff.mdifferentiable (by simp)).mdifferentiableAt
-          (g.contMDiff.mdifferentiable (by simp)).mdifferentiableAt)
-          (mulInvariantVectorField v x))
+  TauCeti.vectorFieldDerivation
+    ⟨mulInvariantVectorField v, contMDiff_mulInvariantVectorField_infty v⟩
+
+/-- `mulInvariantDerivation v` differentiates along the left-invariant vector field of `v`. -/
+private theorem mulInvariantDerivation_apply [ContMDiffMul I ∞ G]
+    (v : GroupLieAlgebra I G) (f : C^∞⟮I, G; 𝕜⟯) (g : G) :
+    mulInvariantDerivation v f g = mvfderiv I f g (mulInvariantVectorField v g) :=
+  ContMDiffSection.vectorFieldDerivation_apply_apply _ f g
 
 /-- `mulInvariantDerivation v` is left invariant: differentiating along a left-invariant
 vector field commutes with left translation. -/
@@ -148,12 +124,14 @@ private theorem mulInvariantDerivation_left_invariant [ContMDiffMul I ∞ G]
     (𝒅ₕ (smoothLeftMul_one I g)) (Derivation.evalAt 1 (mulInvariantDerivation v)) =
       Derivation.evalAt g (mulInvariantDerivation v) := by
   ext f
-  -- The calculation endpoints unfold `hfdifferential`, `evalAt` and `mulInvariantDerivation`.
+  -- The calculation endpoints unfold `hfdifferential` and `evalAt`, then evaluate
+  -- `mulInvariantDerivation`.
   calc
     ((𝒅ₕ (smoothLeftMul_one I g))
         (Derivation.evalAt 1 (mulInvariantDerivation v))) f =
         mvfderiv I ((show C^∞⟮I, G; 𝕜⟯ from f).comp (smoothLeftMul I g)) 1
-          (mulInvariantVectorField v 1) := rfl
+          (mulInvariantVectorField v 1) :=
+      mulInvariantDerivation_apply v ((show C^∞⟮I, G; 𝕜⟯ from f).comp (smoothLeftMul I g)) 1
     _ = mvfderiv I ((show C^∞⟮I, G; 𝕜⟯ from f).comp (smoothLeftMul I g)) 1 v := by
       rw [mulInvariantVectorField_one]
     _ = mvfderiv I (show C^∞⟮I, G; 𝕜⟯ from f) g
@@ -170,7 +148,8 @@ private theorem mulInvariantDerivation_left_invariant [ContMDiffMul I ∞ G]
       change ((mfderiv I (modelWithCornersSelf 𝕜 𝕜)
         ((show G → 𝕜 from f) ∘ fun x ↦ g * x) 1) v) = _
       exact h
-    _ = (Derivation.evalAt g (mulInvariantDerivation v)) f := rfl
+    _ = (Derivation.evalAt g (mulInvariantDerivation v)) f :=
+      (mulInvariantDerivation_apply v f g).symm
 
 /-- The left-invariant derivation associated to a tangent vector at the identity. At every point it
 acts by differentiating along Mathlib's corresponding left-invariant vector field. -/
@@ -182,19 +161,17 @@ noncomputable def tangentToLeftInvariantDerivation
       left_invariant'' := mulInvariantDerivation_left_invariant v }
   map_add' v w := by
     apply LeftInvariantDerivation.evalAt_one_injective
-    ext f
-    -- Evaluation unfolds both constructed derivations to directional derivatives.
-    change mvfderiv I f 1 (mulInvariantVectorField (v + w) 1) =
-      mvfderiv I f 1 (mulInvariantVectorField v 1) +
-        mvfderiv I f 1 (mulInvariantVectorField w 1)
-    simp only [mulInvariantVectorField_add, Pi.add_apply, map_add]
+    ext (f : C^∞⟮I, G; 𝕜⟯)
+    -- Evaluation unfolds both constructed derivations to the underlying derivations at `1`.
+    change mulInvariantDerivation (v + w) f 1 =
+      mulInvariantDerivation v f 1 + mulInvariantDerivation w f 1
+    simp only [mulInvariantDerivation_apply, mulInvariantVectorField_add, Pi.add_apply, map_add]
   map_smul' c v := by
     apply LeftInvariantDerivation.evalAt_one_injective
-    ext f
-    -- Evaluation unfolds both constructed derivations to directional derivatives.
-    change mvfderiv I f 1 (mulInvariantVectorField (c • v) 1) =
-      c • mvfderiv I f 1 (mulInvariantVectorField v 1)
-    simp
+    ext (f : C^∞⟮I, G; 𝕜⟯)
+    -- Evaluation unfolds both constructed derivations to the underlying derivations at `1`.
+    change mulInvariantDerivation (c • v) f 1 = c • mulInvariantDerivation v f 1
+    simp [mulInvariantDerivation_apply]
 
 /-- The derivation built from a tangent vector acts pointwise along its invariant vector field. -/
 @[simp]
@@ -203,7 +180,7 @@ theorem tangentToLeftInvariantDerivation_apply
     (f : C^∞⟮I, G; 𝕜⟯) (g : G) :
     tangentToLeftInvariantDerivation v f g =
       mvfderiv I f g (mulInvariantVectorField v g) :=
-  by rfl
+  mulInvariantDerivation_apply v f g
 
 /-- Evaluating the derivation associated to `v` at the identity gives directional differentiation
 along `v`. -/
@@ -212,10 +189,9 @@ theorem LeftInvariantDerivation.evalAt_one_tangentToLeftInvariantDerivation
     [ContMDiffMul I ∞ G] (v : GroupLieAlgebra I G) :
     LeftInvariantDerivation.evalAt (I := I) (1 : G) (tangentToLeftInvariantDerivation v) =
       tangentToPointDerivation (1 : G) v := by
-  ext f
-  -- Unfold evaluation and the two directional-derivative constructors.
-  change mvfderiv I f 1 (mulInvariantVectorField v 1) = mvfderiv I f 1 v
-  rw [mulInvariantVectorField_one]
+  ext (f : C^∞⟮I, G; 𝕜⟯)
+  rw [LeftInvariantDerivation.evalAt_apply, tangentToLeftInvariantDerivation_apply,
+    tangentToPointDerivation_apply, mulInvariantVectorField_one]
 
 end Construction
 
@@ -348,6 +324,20 @@ theorem finiteDimensional_leftInvariantDerivation
     (groupLieAlgebraEquivModelVectorSpace (I := I) (G := G)).symm.finiteDimensional
   exact (leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
     h₁).symm.finiteDimensional
+
+/-- If the model vector space is trivial, so is the Lie algebra of left-invariant derivations of a
+finite-dimensional smooth real Lie group. -/
+theorem subsingleton_leftInvariantDerivation [Subsingleton E]
+    [FiniteDimensional ℝ E] [ContMDiffMul I ∞ G] [T2Space G]
+    (h₁ : I.IsInteriorPoint (1 : G)) : Subsingleton (LeftInvariantDerivation I G) :=
+  (leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G) h₁).injective.subsingleton
+
+/-- The Lie algebra of a finite-dimensional smooth real Lie group without boundary is
+finite-dimensional. -/
+instance LeftInvariantDerivation.instFiniteDimensional
+    [FiniteDimensional ℝ E] [ContMDiffMul I ∞ G] [T2Space G]
+    [BoundarylessManifold I G] : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
+  finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
 
 /-- The Lie algebra of a finite-dimensional smooth real Lie group has the dimension of the
 manifold model vector space. -/

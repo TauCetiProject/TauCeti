@@ -115,8 +115,7 @@ theorem rationalSubset_windowNumerators (hq : q ≠ 0) :
   have ha := NNRat.num_ne_zero.mpr hq
   -- a positive power of `x` has positive valuation exactly when `x` is off the support
   have hpos {x : WittVector p R} {k : ℕ} (hk : k ≠ 0) : 0 <ᵥ x ^ k ↔ x ∉ v.supp := by
-    rw [← ValuativeRel.not_vle, ← mem_supp_iff,
-      Ideal.IsPrime.pow_mem_iff_mem inferInstance k (Nat.pos_of_ne_zero hk)]
+    rw [← ValuativeRel.not_vle, vle_pow_zero_iff v x hk, mem_supp_iff]
   -- `s = p ^ a [ϖ] ^ b'` has positive valuation exactly when both factors do
   have hs : 0 <ᵥ windowDenominator p ϖ q q' ↔
       0 <ᵥ (p : WittVector p R) ^ q.num ∧ 0 <ᵥ teichmuller p ϖ ^ q'.den := by
@@ -387,7 +386,7 @@ theorem isSheafy_spaYPreAdicSpace_restrict {U : TopCat.{u}}
   let W : Opens (spaYPreAdicSpace P hI) :=
     ⟨spaYInclusion p ϖ ⁻¹' Set.range (spaComapLocHom P ⊤ (windowNumerators p ϖ q q')
       (windowDenominator p ϖ q q') _ hden), hj.isOpenMap.isOpen_range.preimage
-        (spaYInclusion p ϖ).hom.2⟩
+        (spaYInclusion p ϖ).hom.continuous_toFun⟩
   refine PreAdicSpace.isSheafy_restrict_of_range_subset hf W.isOpenEmbedding ?_
     (ObjectProperty.prop_of_iso PreAdicSpace.isSheafy
       (PreAdicSpace.restrictRestrictIso _ (isOpenEmbedding_spaYInclusion p ϖ) W).symm
@@ -400,7 +399,7 @@ theorem isSheafy_spaYPreAdicSpace_restrict {U : TopCat.{u}}
       -- `f x` is a point of `𝒴` only after unfolding `spaYPreAdicSpace`, which `simp` and `rw`
       -- do not see through, so the inclusion is removed by an explicit congruence
       exact (congrArg (· ∈ {v | v ∈ spaY p ϖ ∧ IsRadiusLowerBound p ϖ q v ∧
-        IsRadiusUpperBound p ϖ q' v}) (spaYInclusion_apply_val ϖ (f x))).mpr ⟨(f x).2, hfW x⟩
+        IsRadiusUpperBound p ϖ q' v}) (spaYInclusion_apply_val ϖ (f x))).mpr ⟨(f x).property, hfW x⟩
     exact hx
   · rw [Opens.set_range_inclusion']
     rintro _ ⟨y, hy, rfl⟩

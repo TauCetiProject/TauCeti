@@ -64,9 +64,9 @@ private theorem eqOn_inter_ball_of_forall_real {E : Type*} [NormedAddCommGroup E
   · simp [h]
   -- the real part of a common point is a common real point, where the identity theorem applies
   set w : ι → ℝ := fun i ↦ (z i).re
-  have hwa := Complex.pi_re_mem_ball hza
+  have hwa : w ∈ ball a r := by simpa using Complex.pi_re_mem_ball hza
   have hwa' := Complex.pi_ofReal_re_mem_ball hza
-  have hwb := Complex.pi_re_mem_ball hzb
+  have hwb : w ∈ ball b s := by simpa using Complex.pi_re_mem_ball hzb
   have hwb' := Complex.pi_ofReal_re_mem_ball hzb
   refine (hF.mono inter_subset_left).eqOn_of_preconnected_of_eventuallyEq
     (hG.mono inter_subset_right) ((convex_ball _ _).inter (convex_ball _ _)).isPreconnected
@@ -90,8 +90,8 @@ private theorem exists_complexification_of_local {E : Type*} [NormedAddCommGroup
       AnalyticOnNhd ℂ F (ball (fun i ↦ ((x : ι → ℝ) i : ℂ)) r) ∧
         (∀ y ∈ ball (x : ι → ℝ) r, F (fun i ↦ (y i : ℂ)) = g y) ∧
           ∀ z, F (star z) = star (F z) := by
-    obtain ⟨r, hr, F, hF, hFg, hFs⟩ := hloc x x.2
-    obtain ⟨ε, hε, hεU⟩ := Metric.isOpen_iff.1 hU x x.2
+    obtain ⟨r, hr, F, hF, hFg, hFs⟩ := hloc x x.property
+    obtain ⟨ε, hε, hεU⟩ := Metric.isOpen_iff.1 hU x x.property
     exact ⟨min r ε, lt_min hr hε, (ball_subset_ball (min_le_right _ _)).trans hεU, F,
       hF.mono (ball_subset_ball (min_le_left _ _)),
       fun y hy ↦ hFg y (ball_subset_ball (min_le_left _ _) hy), hFs⟩
@@ -101,7 +101,10 @@ private theorem exists_complexification_of_local {E : Type*} [NormedAddCommGroup
       (ball (fun i ↦ ((x : ι → ℝ) i : ℂ)) (r x) ∩ ball (fun i ↦ ((y : ι → ℝ) i : ℂ)) (r y)) :=
     eqOn_inter_ball_of_forall_real (hF x) (hF y) fun v hv ↦ by rw [hFg x v hv.1, hFg y v hv.2]
   set W := ⋃ x : U, ball (fun i ↦ ((x : ι → ℝ) i : ℂ)) (r x)
-  have hWstar (z : ι → ℂ) : star z ∈ W ↔ z ∈ W := Complex.pi_star_mem_iUnion_ball_iff
+  -- the polydiscs are centred at real points, which conjugation fixes
+  have hWstar (z : ι → ℂ) : star z ∈ W ↔ z ∈ W := by
+    rw [← mem_star]
+    simp only [W, iUnion_star, Metric.star_ball, Complex.pi_star_ofReal]
   -- the glued extension, using any polydisc containing the point
   let G : (ι → ℂ) → E := fun z ↦ if h : z ∈ W then F (mem_iUnion.1 h).choose z else 0
   have hG (x : U) {z : ι → ℂ} (hz : z ∈ ball (fun i ↦ ((x : ι → ℝ) i : ℂ)) (r x)) :
@@ -118,7 +121,9 @@ private theorem exists_complexification_of_local {E : Type*} [NormedAddCommGroup
   · rw [hG ⟨x, hx⟩ (mem_ball_self (hr _)), hFg ⟨x, hx⟩ x (mem_ball_self (hr _))]
   · by_cases hz : z ∈ W
     · obtain ⟨x, hx⟩ := mem_iUnion.1 hz
-      rw [hG x (Complex.pi_star_mem_ball_iff.2 hx), hG x hx, hFs]
+      have hx' : star z ∈ ball (fun i ↦ ((x : ι → ℝ) i : ℂ)) (r x) := by
+        rwa [← mem_star, Metric.star_ball, Complex.pi_star_ofReal]
+      rw [hG x hx', hG x hx, hFs]
     · have hz' : star z ∉ W := fun h ↦ hz ((hWstar z).1 h)
       simp only [G, hz, hz', ↓reduceDIte, star_zero]
 
@@ -165,14 +170,16 @@ theorem exists_eqOn_of_forall_real {E : Type*} [NormedAddCommGroup E] [NormedSpa
   -- polydiscs centred at the real points of `U`, contained in `W`, with real points in `U`
   have hball (x : U) : ∃ s > (0 : ℝ), ball (fun i ↦ ((x : ι → ℝ) i : ℂ)) s ⊆ W ∧
       ball (x : ι → ℝ) s ⊆ U := by
-    obtain ⟨ε, hε, hεW⟩ := Metric.isOpen_iff.1 hW _ (hUW x x.2)
-    obtain ⟨δ, hδ, hδU⟩ := Metric.isOpen_iff.1 hU x x.2
+    obtain ⟨ε, hε, hεW⟩ := Metric.isOpen_iff.1 hW _ (hUW x x.property)
+    obtain ⟨δ, hδ, hδU⟩ := Metric.isOpen_iff.1 hU x x.property
     exact ⟨min ε δ, lt_min hε hδ, (ball_subset_ball (min_le_left _ _)).trans hεW,
       (ball_subset_ball (min_le_right _ _)).trans hδU⟩
   choose s hs hsW hsU using hball
+  -- the polydiscs are centred at real points, which conjugation fixes
   refine ⟨_, iUnion_subset hsW, isOpen_iUnion fun _ ↦ isOpen_ball,
     fun _ ↦ Complex.pi_ofReal_mem_iUnion_ball_iff hs hsU,
-    fun _ ↦ Complex.pi_star_mem_iUnion_ball_iff, fun z hz ↦ ?_⟩
+    fun z ↦ by rw [← mem_star]; simp only [iUnion_star, Metric.star_ball, Complex.pi_star_ofReal],
+    fun z hz ↦ ?_⟩
   obtain ⟨x, hx⟩ := mem_iUnion.1 hz
   exact eqOn_inter_ball_of_forall_real (hF.mono (hsW x)) (hG.mono (hsW x))
     (fun y hy ↦ hFG y (hsU x hy.1)) ⟨hx, hx⟩

@@ -6,13 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.FiberBundle.Basic
+import TauCeti.Topology.Compactness.Lindelof
 
 /-!
 # Second countability of fibre bundles
 
 A fibre bundle with second-countable base and model fibre has second-countable total space.
 This allows metrizability results for manifolds to apply to finite-dimensional vector bundles,
-including normal bundles.
+including normal bundles. Over a second-countable base, countably many of the preferred
+trivializations `trivializationAt` cover the base
+(`TauCeti.FiberBundle.exists_iUnion_baseSet_trivializationAt_eq_univ`); this is how
+measurability of sections is tested chart by chart.
 -/
 
 public section
@@ -41,5 +45,14 @@ instance secondCountableTopology_totalSpace {B F : Type*} {V : B → Type*}
   intro p
   obtain ⟨b, hb, hpb⟩ := mem_iUnion₂.mp (hbase ▸ mem_univ p.proj)
   exact mem_iUnion.mpr ⟨⟨b, hb⟩, (trivializationAt F V b).mem_source.mpr hpb⟩
+
+variable (F : Type*) {B : Type*} (V : B → Type*) [TopologicalSpace B] [TopologicalSpace F]
+  [∀ b, TopologicalSpace (V b)] [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] in
+/-- Over a nonempty second-countable base, the base sets of countably many preferred
+trivializations `trivializationAt F V (p n)` cover the base. -/
+theorem exists_iUnion_baseSet_trivializationAt_eq_univ [SecondCountableTopology B] [Nonempty B] :
+    ∃ p : ℕ → B, ⋃ n, (trivializationAt F V (p n)).baseSet = univ :=
+  exists_seq_iUnion_eq_univ_of_mem_nhds fun b ↦
+    (trivializationAt F V b).open_baseSet.mem_nhds (mem_baseSet_trivializationAt F V b)
 
 end TauCeti.FiberBundle

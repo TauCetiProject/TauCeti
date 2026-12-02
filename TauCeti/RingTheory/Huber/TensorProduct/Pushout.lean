@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Huber.TensorProduct.Pair
+-- Proof-only: the completion of a Huber pair, used in the proof of `hom_ext`.
+import TauCeti.RingTheory.Huber.Completion.Basic
 
 /-!
 # Completed pushouts of Huber pairs
@@ -80,13 +82,38 @@ theorem desc_comp_right (a : Pair.Hom T V) (b : Pair.Hom U V) (hab : a.comp f = 
   (h.existsUnique_desc D V a b hab).choose_spec.1.2
 
 include h in
-/-- Morphisms from a completed pushout into a complete Hausdorff pair are determined by
+omit [CompleteSpace D] in
+/-- Morphisms from a completed pushout into a Hausdorff Huber pair are determined by
 their restrictions to the two factors. -/
 theorem hom_ext {a b : Pair.Hom W V} (hi : a.comp i = b.comp i)
     (hj : a.comp j = b.comp j) : a = b := by
-  have hab : (b.comp i).comp f = (b.comp j).comp g := by
+  have hab : ((V.completionHom.comp b).comp i).comp f =
+      ((V.completionHom.comp b).comp j).comp g := by
     simp only [Pair.Hom.comp_assoc, h.condition]
-  exact (h.existsUnique_desc D V (b.comp i) (b.comp j) hab).unique ⟨hi, hj⟩ ⟨rfl, rfl⟩
+  have key : V.completionHom.comp a = V.completionHom.comp b :=
+    (h.existsUnique_desc (UniformSpace.Completion D) V.completion _ _ hab).unique
+      ⟨by rw [Pair.Hom.comp_assoc, hi, Pair.Hom.comp_assoc],
+        by rw [Pair.Hom.comp_assoc, hj, Pair.Hom.comp_assoc]⟩ ⟨rfl, rfl⟩
+  exact Pair.Hom.ext_of_completionHom_comp key
+
+include h in
+/-- A completed pushout transfers along mutually inverse morphisms of Huber pairs. -/
+theorem of_iso {E' : Type u} [CommRing E'] [TopologicalSpace E'] [IsTopologicalRing E']
+    [IsHuberRing E'] {W' : Pair E'} (e : Pair.Hom W W') (e' : Pair.Hom W' W)
+    (he'e : e'.comp e = Pair.Hom.id W) (hee' : e.comp e' = Pair.Hom.id W') :
+    IsCompletedPushout f g (e.comp i) (e.comp j) := by
+  refine ⟨by rw [Pair.Hom.comp_assoc, h.condition, ← Pair.Hom.comp_assoc],
+    fun D' _ _ _ _ _ _ _ V' a b hab ↦ ?_⟩
+  obtain ⟨h₀, ⟨hh₀l, hh₀r⟩, hh₀uniq⟩ := h.existsUnique_desc D' V' a b hab
+  refine ⟨h₀.comp e',
+    ⟨by rw [Pair.Hom.comp_assoc, ← Pair.Hom.comp_assoc e' e, he'e, Pair.Hom.id_comp, hh₀l],
+      by rw [Pair.Hom.comp_assoc, ← Pair.Hom.comp_assoc e' e, he'e, Pair.Hom.id_comp, hh₀r]⟩,
+    fun k ⟨hkl, hkr⟩ ↦ ?_⟩
+  have hk : k.comp e = h₀ :=
+    hh₀uniq (k.comp e) ⟨by rwa [Pair.Hom.comp_assoc], by rwa [Pair.Hom.comp_assoc]⟩
+  calc k = k.comp (e.comp e') := by rw [hee', Pair.Hom.comp_id]
+    _ = (k.comp e).comp e' := (Pair.Hom.comp_assoc k e e').symm
+    _ = h₀.comp e' := by rw [hk]
 
 end IsCompletedPushout
 

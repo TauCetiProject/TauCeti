@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Isometry
-public import TauCeti.Geometry.Manifold.Riemannian.WithMetric
+public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Relative.Basic
+import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
 # The Riemannian volume of a metric-indexed copy
@@ -32,7 +34,7 @@ metrics on `M` without installing both on the same carrier.
 public section
 
 open Bundle MeasureTheory
-open scoped ContDiff InnerProductSpace Manifold
+open scoped ContDiff ENNReal InnerProductSpace Manifold
 
 noncomputable section
 
@@ -56,10 +58,8 @@ theorem measurePreserving_ofWithMetric :
   let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
   let _ : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
     instIsContinuousRiemannianBundle g.toContinuousRiemannianMetric
-  have h := (homeomorph g).measurePreserving_riemannianVolume (I := I) (I' := I) ?_ ?_
+  have h := (homeomorph g).measurePreserving_riemannianVolume (I := I) (I' := I) ?_
   · rwa [coe_homeomorph] at h
-  · rw [coe_homeomorph]
-    exact contMDiff_ofWithMetric.mdifferentiable one_ne_zero
   · intro x v w
     rw [coe_homeomorph]
     exact (inner_def x v w).symm
@@ -81,3 +81,37 @@ theorem integral_comp_ofWithMetric {F : Type*} [NormedAddCommGroup F] [NormedSpa
   exact (measurePreserving_ofWithMetric g).integral_comp hemb φ
 
 end TauCeti.WithMetric
+
+namespace Bundle.ContMDiffRiemannianMetric
+
+open TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {n n' : ℕ∞ω}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+  [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
+
+/-- On the common underlying manifold, changing the bundle metric multiplies Riemannian volume
+by the relative density of the new metric with respect to the old one. -/
+theorem riemannianVolume_eq_withDensity_relativeVolumeDensity
+    (g : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x))
+    (g' : ContMDiffRiemannianMetric I n' E (fun x : M ↦ TangentSpace I x)) :
+    (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g'.toRiemannianMetric⟩
+     letI : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+       instIsContinuousRiemannianBundle g'.toContinuousRiemannianMetric
+     riemannianVolume I M) =
+      (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
+       letI : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+         instIsContinuousRiemannianBundle g.toContinuousRiemannianMetric
+       (riemannianVolume I M).withDensity
+         fun x ↦ ENNReal.ofReal (relativeVolumeDensity g g' x)) := by
+  have h_old := WithMetric.measurePreserving_ofWithMetric g
+  have h_new := WithMetric.measurePreserving_ofWithMetric g'
+  have h_change := g.riemannianVolume_eq_map_withDensity_relativeVolumeDensity g'
+  have h_copy := (WithMetric.measurableEmbedding_toWithMetric_ofWithMetric g g').measurable
+  let w : M → ℝ≥0∞ := fun x ↦ ENNReal.ofReal (relativeVolumeDensity g g' x)
+  have hw : Measurable w := (continuous_relativeVolumeDensity g g').measurable.ennreal_ofReal
+  rw [← h_new.map_eq, ← h_old.map_eq, h_change, Measure.map_map h_new.measurable h_copy]
+  exact Measure.map_withDensity_comp h_old.measurable.aemeasurable hw.aemeasurable
+
+end Bundle.ContMDiffRiemannianMetric

@@ -7,8 +7,12 @@ module
 
 public import Mathlib.RingTheory.DedekindDomain.Factorization
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
+-- `Module.IsUnimodular` occurs in the statement of the count of unimodular vectors.
+public import Mathlib.LinearAlgebra.Unimodular
 import Mathlib.Algebra.Group.Pi.Units
-import Mathlib.RingTheory.Ideal.Quotient.Nilpotent
+import TauCeti.LinearAlgebra.Unimodular.Card
+import TauCeti.RingTheory.DedekindDomain.Factorization
+import TauCeti.RingTheory.Ideal.Quotient.Totient
 
 /-!
 # Euler's totient for ideals of a Dedekind domain
@@ -16,20 +20,28 @@ import Mathlib.RingTheory.Ideal.Quotient.Nilpotent
 For an ideal `I` of an infinite Dedekind domain `R` whose quotient `R ⧸ I` is finite, this file
 counts the units of `R ⧸ I` in terms of the absolute norm `N = Ideal.absNorm`:
 `#(R ⧸ I)ˣ = N I · ∏_{𝔭 ∣ I} (1 - (N 𝔭)⁻¹)`, the product running over the height-one primes
-dividing `I`. For `R = ℤ` this is Euler's product formula for the totient.
+dividing `I`. For `R = ℤ` this is Euler's product formula for the totient. More generally, the
+unimodular vectors of `(R ⧸ I)ⁿ`, which for `n = 1` are the units, number
+`N I ^ n · ∏_{𝔭 ∣ I} (1 - (N 𝔭)⁻ⁿ)`; for `n = 2` this is Jordan's totient `J₂` of `I`, the index of
+the congruence level `K₁(I)` in `GL₂(R)`.
 
 The set of primes dividing `I` is passed as a `Finset` `S` together with the characterisation
 `∀ v, v ∈ S ↔ v.asIdeal ∣ I`, so that any concrete description of the prime divisors of `I` can
 be used directly.
 
+The computation is local: by the Chinese remainder theorem `(R ⧸ I)ˣ` splits into the units of the
+quotients `R ⧸ 𝔭 ^ e`, which are counted by `Ideal.card_units_quotient_pow_mul_card_quotient`
+for a maximal ideal of an arbitrary commutative ring, and the unimodular vectors split in the same
+way (`Ideal.card_isUnimodular_quotient_pow_mul_card_quotient_pow`).
+
 ## Main results
 
-* `Ideal.card_units_quotient_pow_mul_absNorm`: `#(R ⧸ P ^ e)ˣ · N P = N (P ^ e) · (N P - 1)` for a
-  maximal ideal `P` and `e ≠ 0`.
 * `Ideal.card_units_quotient_mul_prod_absNorm`: `#(R ⧸ I)ˣ · ∏_{𝔭 ∈ S} N 𝔭 = N I · ∏_{𝔭 ∈ S}
   (N 𝔭 - 1)` in `ℕ`, the analogue of `Nat.totient_mul_prod_primeFactors`.
 * `Ideal.card_units_quotient_eq_absNorm_mul_prod`: `#(R ⧸ I)ˣ = N I · ∏_{𝔭 ∈ S} (1 - (N 𝔭)⁻¹)`
   in any field of characteristic zero, the analogue of `Nat.totient_eq_mul_prod_factors`.
+* `Ideal.card_isUnimodular_quotient_mul_prod_absNorm_pow`: `#{v ∈ (R ⧸ I)ⁿ unimodular} ·
+  ∏_{𝔭 ∈ S} N 𝔭 ^ n = N I ^ n · ∏_{𝔭 ∈ S} (N 𝔭 ^ n - 1)` in `ℕ`.
 -/
 
 public section
@@ -40,32 +52,7 @@ namespace Ideal
 
 variable {R : Type*} [CommRing R] [IsDedekindDomain R] [Infinite R]
 
-/-- **Units of the quotient by a prime power.** For a maximal ideal `P` and `e ≠ 0`,
-`#(R ⧸ P ^ e)ˣ · N P = N (P ^ e) · (N P - 1)` in `ℕ`: the non-units of the local ring `R ⧸ P ^ e`
-are the residues lying in `P`, which make up `1 / N P` of the quotient. -/
-theorem card_units_quotient_pow_mul_absNorm (P : Ideal R) [P.IsMaximal] {e : ℕ} (he : e ≠ 0)
-    [Finite (R ⧸ P ^ e)] :
-    Nat.card (R ⧸ P ^ e)ˣ * absNorm P = absNorm (P ^ e) * (absNorm P - 1) := by
-  classical
-  let f : R ⧸ P ^ e →+* R ⧸ P := Ideal.Quotient.factor (Ideal.pow_le_self he)
-  have hunit (x : R ⧸ P ^ e) : IsUnit x ↔ ¬ f x = 0 := by
-    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
-    rw [Ideal.Quotient.isUnit_mk_pow_iff_notMem P he]
-    simp [f, Ideal.Quotient.eq_zero_iff_mem]
-  have hA : Nat.card (R ⧸ P ^ e) = Nat.card (R ⧸ P) * Nat.card f.toAddMonoidHom.ker := by
-    rw [AddSubgroup.card_eq_card_quotient_mul_card_addSubgroup f.toAddMonoidHom.ker]
-    exact congrArg (· * _) (Nat.card_congr (QuotientAddGroup.quotientKerEquivOfSurjective
-      f.toAddMonoidHom (Ideal.Quotient.factor_surjective (pow_le_self he))).toEquiv)
-  have hU : Nat.card (R ⧸ P ^ e)ˣ + Nat.card f.toAddMonoidHom.ker = Nat.card (R ⧸ P ^ e) := by
-    rw [Nat.card_congr (Equiv.sumCompl fun x : R ⧸ P ^ e ↦ IsUnit x).symm, Nat.card_sum,
-      Nat.card_congr (Submonoid.unitsTypeEquivIsUnitSubmonoid (M := R ⧸ P ^ e)).toEquiv]
-    congr 1
-    exact Nat.card_congr (Equiv.subtypeEquivRight (p := (· ∈ f.toAddMonoidHom.ker))
-      (q := fun x ↦ ¬ IsUnit x) fun x ↦ by simp [hunit])
-  simp only [absNorm_apply, Submodule.cardQuot_apply, Nat.mul_sub_one]
-  exact Nat.eq_sub_of_add_eq (by nth_rw 2 [← hU]; rw [hA]; ring)
-
-private theorem card_units_quotient_mul_prod_absNorm_of_prod_eq (I : Ideal R) [Finite (R ⧸ I)]
+private theorem card_units_quotient_mul_prod_absNorm_of_prod_eq (I : Ideal R)
     {S : Finset (HeightOneSpectrum R)} {e : HeightOneSpectrum R → ℕ} (he : ∀ v ∈ S, e v ≠ 0)
     (hprod : ∏ v ∈ S, v.asIdeal ^ e v = I) : Nat.card (R ⧸ I)ˣ * ∏ v ∈ S, absNorm v.asIdeal =
       absNorm I * ∏ v ∈ S, (absNorm v.asIdeal - 1) := by
@@ -75,9 +62,8 @@ private theorem card_units_quotient_mul_prod_absNorm_of_prod_eq (I : Ideal R) [F
     Finset.prod_coe_sort S fun v ↦ Nat.card (R ⧸ v.asIdeal ^ e v)ˣ, ← hprod, map_prod,
     ← Finset.prod_mul_distrib, ← Finset.prod_mul_distrib]
   refine Finset.prod_congr rfl fun v hv ↦ ?_
-  have : Finite (R ⧸ v.asIdeal ^ e v) :=
-    Finite.of_surjective _ ((Function.surjective_eval (⟨v, hv⟩ : S)).comp φ.surjective)
-  exact card_units_quotient_pow_mul_absNorm v.asIdeal (he v hv)
+  simpa only [absNorm_eq_natCard] using
+    card_units_quotient_pow_mul_card_quotient v.asIdeal (he v hv)
 
 /-- **Euler's totient for ideals**, multiplicative form: if `S` is the set of height-one primes
 dividing `I` and `R ⧸ I` is finite, then `#(R ⧸ I)ˣ · ∏_{𝔭 ∈ S} N 𝔭 = N I · ∏_{𝔭 ∈ S} (N 𝔭 - 1)`.
@@ -87,15 +73,9 @@ theorem card_units_quotient_mul_prod_absNorm (I : Ideal R) [Finite (R ⧸ I)]
     {S : Finset (HeightOneSpectrum R)} (hS : ∀ v, v ∈ S ↔ v.asIdeal ∣ I) :
     Nat.card (R ⧸ I)ˣ * ∏ v ∈ S, absNorm v.asIdeal =
       absNorm I * ∏ v ∈ S, (absNorm v.asIdeal - 1) := by
-  have hI : I ≠ 0 := fun h ↦ (absNorm_ne_zero_iff I).mpr ‹_› (by rw [h, map_zero])
-  let e : HeightOneSpectrum R → ℕ := fun v ↦
-    (Associates.mk v.asIdeal).count (Associates.mk I).factors
-  have he (v : HeightOneSpectrum R) : e v ≠ 0 ↔ v ∈ S := by
-    rw [hS, Associates.count_ne_zero_iff_dvd hI v.irreducible]
-  refine card_units_quotient_mul_prod_absNorm_of_prod_eq I (fun v ↦ (he v).mpr) ?_
-  rw [← finprod_eq_finsetProd_of_mulSupport_subset (fun v ↦ v.asIdeal ^ e v) fun v hv ↦
-    (he v).mp fun h ↦ hv (by simp [h])]
-  exact Ideal.finprod_heightOneSpectrum_factorization hI
+  obtain ⟨e, he, hprod⟩ :=
+    exists_prod_asIdeal_pow_eq (fun h ↦ (absNorm_ne_zero_iff I).mpr ‹_› (by rw [h, map_zero])) hS
+  exact card_units_quotient_mul_prod_absNorm_of_prod_eq I he hprod
 
 /-- **Euler's totient for ideals**: if `S` is the set of height-one primes dividing `I` and
 `R ⧸ I` is finite, then `#(R ⧸ I)ˣ = N I · ∏_{𝔭 ∈ S} (1 - (N 𝔭)⁻¹)` in any field of
@@ -114,5 +94,30 @@ theorem card_units_quotient_eq_absNorm_mul_prod {F : Type*} [Field F] [CharZero 
   refine mul_right_cancel₀ (Finset.prod_ne_zero_iff.mpr hN') ?_
   rw [mul_assoc, ← Finset.prod_mul_distrib, Finset.prod_congr rfl key]
   exact_mod_cast card_units_quotient_mul_prod_absNorm I hS
+
+/-- **Unimodular vectors modulo an ideal**: if `S` is the set of height-one primes dividing `I`,
+`R ⧸ I` is finite and `ι` is a finite index type with `n` elements, then
+`#{v : ι → R ⧸ I | v unimodular} · ∏_{𝔭 ∈ S} N 𝔭 ^ n = N I ^ n · ∏_{𝔭 ∈ S} (N 𝔭 ^ n - 1)`.
+For `n = 1` the unimodular vectors are the units, and this is
+`Ideal.card_units_quotient_mul_prod_absNorm`; for `n = 2` they are the bottom rows of `GL₂(R ⧸ I)`.
+-/
+theorem card_isUnimodular_quotient_mul_prod_absNorm_pow (I : Ideal R) [Finite (R ⧸ I)]
+    {S : Finset (HeightOneSpectrum R)} (hS : ∀ v, v ∈ S ↔ v.asIdeal ∣ I) (ι : Type*)
+    [Fintype ι] :
+    Nat.card {x : ι → R ⧸ I // Module.IsUnimodular (R ⧸ I) x} *
+        ∏ v ∈ S, absNorm v.asIdeal ^ Fintype.card ι =
+      absNorm I ^ Fintype.card ι * ∏ v ∈ S, (absNorm v.asIdeal ^ Fintype.card ι - 1) := by
+  obtain ⟨e, he, hprod⟩ :=
+    exists_prod_asIdeal_pow_eq (fun h ↦ (absNorm_ne_zero_iff I).mpr ‹_› (by rw [h, map_zero])) hS
+  -- By the Chinese remainder theorem the count is the product of the counts modulo `𝔭 ^ e 𝔭`.
+  let φ := HeightOneSpectrum.quotientEquivPiOfProdEq I (fun v : S ↦ (v : HeightOneSpectrum R))
+    (fun v ↦ e v) Subtype.coe_injective.pairwise_ne ((Finset.prod_coe_sort S _).trans hprod)
+  rw [TauCeti.Module.card_isUnimodular_congr ι φ.symm, TauCeti.Module.card_isUnimodular_pi,
+    Finset.prod_coe_sort S fun v ↦
+      Nat.card {x : ι → R ⧸ v.asIdeal ^ e v // Module.IsUnimodular (R ⧸ v.asIdeal ^ e v) x},
+    ← hprod, map_prod, ← Finset.prod_pow, ← Finset.prod_mul_distrib, ← Finset.prod_mul_distrib]
+  refine Finset.prod_congr rfl fun v hv ↦ ?_
+  simpa only [absNorm_eq_natCard] using
+    card_isUnimodular_quotient_pow_mul_card_quotient_pow v.asIdeal (he v hv) ι
 
 end Ideal

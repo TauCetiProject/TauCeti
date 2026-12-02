@@ -37,12 +37,6 @@ noncomputable section
 
 variable {C : Type u} [SmallCategory C] [HasPullbacks C] [HasBinaryProducts C]
   {J : GrothendieckTopology C}
-  [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})]
-  [HasWeakSheafify J AddCommGrpCat.{u}]
-  [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
-  [HasSheafify J AddCommGrpCat.{u}]
-  [∀ X, HasSheafify (J.over X) AddCommGrpCat.{u}]
-  [∀ X, (J.over X).WEqualsLocallyBijective AddCommGrpCat.{u}]
   {R : Sheaf J CommRingCat.{u}}
 
 /-- Internal Hom out of a finite free sheaf preserves finite local freeness. -/
@@ -64,12 +58,10 @@ theorem isFiniteLocallyFree_ihom_of_iso_free (I : Type u) [Finite I]
     isFiniteLocallyFree (ringCatSheaf R) ((ihom M).obj N) := by
   have hfree : isFiniteLocallyFree (ringCatSheaf R) ((ihom (free I)).obj N) :=
     isFiniteLocallyFree_ihom_free I N hN
-  have : IsIso (MonoidalClosed.pre e.hom) := MonoidalClosed.pre_isIso e
   exact (isFiniteLocallyFree (ringCatSheaf R)).prop_of_iso
     (asIso ((MonoidalClosed.pre e.hom).app N)).symm hfree
 
-omit [HasBinaryProducts C] [HasWeakSheafify J AddCommGrpCat.{u}]
-  [J.WEqualsLocallyBijective AddCommGrpCat.{u}] [HasSheafify J AddCommGrpCat.{u}] in
+omit [HasBinaryProducts C] in
 /-- On a finite free chart of `M`, internal Hom from the restriction of `M` preserves finite
 local freeness. This is the chartwise input for descending internal Homs from a finite locally
 free source. -/

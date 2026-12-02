@@ -133,12 +133,7 @@ private theorem isBigO_sum_Icc_dedekindZetaCoeff_sub :
   -- The partial sums of the coefficients of `ζ_K` count the ideals of norm at most `n`.
   have hcount (n : ℕ) : ∑ k ∈ Finset.Icc 1 n, (dedekindZetaCoeff K k : ℂ) =
       ((idealsLE K n).card : ℂ) := by
-    have h := idealSummatory_eq_sum_Icc_normCoeff K 1 n
-    rw [idealSummatory_apply, Nat.floor_natCast] at h
-    simp only [Pi.one_apply, Finset.sum_const, nsmul_eq_mul, mul_one] at h
-    rw [h]
-    refine Finset.sum_congr rfl fun k hk ↦ ?_
-    rw [normCoeff_one_apply, ite_eq_right (Nat.one_le_iff_ne_zero.mp (Finset.mem_Icc.mp hk).1)]
+    rw [card_idealsLE_eq_sum_Icc_dedekindZetaCoeff, Nat.floor_natCast, Nat.cast_sum]
   have hsum (n : ℕ) : ∑ k ∈ Finset.Icc 1 n, (dedekindZetaCoeff K k : ℂ) -
       (dedekindZeta_residue K : ℂ) * n =
       (((idealsLE K n).card : ℝ) - dedekindZeta_residue K * n : ℝ) := by
@@ -154,10 +149,8 @@ single pole, simple with residue `ρ`, at `s = 1`. -/
 theorem exists_differentiableOn_eq_dedekindZeta_sub : ∃ G : ℂ → ℂ,
     DifferentiableOn ℂ G {s | 1 - 1 / (Module.finrank ℚ K : ℝ) < s.re} ∧
       ∀ s : ℂ, 1 < s.re → G s = dedekindZeta K s - dedekindZeta_residue K / (s - 1) := by
-  have hr : 0 ≤ 1 - 1 / (Module.finrank ℚ K : ℝ) :=
-    sub_nonneg.mpr (div_le_one_of_le₀ (Nat.one_le_cast.mpr Module.finrank_pos) (Nat.cast_nonneg _))
   obtain ⟨G, hG, hGζ⟩ := TauCeti.LSeries.exists_differentiableOn_eq_LSeries_sub_div_of_isBigO _ _
-    hr (sub_le_self _ (by positivity)) (isBigO_sum_Icc_dedekindZetaCoeff_sub K)
+    (isBigO_sum_Icc_dedekindZetaCoeff_sub K)
     fun s hs ↦ (LSeriesSummable_dedekindZetaCoeff_iff K).mpr hs
   exact ⟨G, hG, fun s hs ↦ by rw [hGζ s hs, dedekindZeta_eq_LSeries_dedekindZetaCoeff]⟩
 

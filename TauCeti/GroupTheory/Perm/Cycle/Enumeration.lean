@@ -6,9 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Fin
+public import TauCeti.Algebra.BigOperators.Finset.Range
 public import Mathlib.Dynamics.PeriodicPts.Lemmas
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
 public import Mathlib.Logic.Equiv.Fin.Rotate
+public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
+import TauCeti.GroupTheory.Perm.Basic
+import TauCeti.Data.Fin.Basic
 
 /-!
 # Enumerating a finite set along the cycles of a permutation
@@ -37,6 +41,9 @@ which `σ` is `finRotate`.
 ## Main definitions
 
 * `Equiv.Perm.sigmaCycleEquiv`: the enumeration of `α` along the cycles of `σ`.
+* `Equiv.Perm.orbitElemEquiv`: the enumeration along the `⟨σ⟩`-orbits with the representatives
+  `Quotient.out`, with fibres `Fin (minimalPeriod (σ • ·) ω.out)`
+  (`Equiv.Perm.orbitElemEquiv_apply`, `Equiv.Perm.orbitElemEquiv_succ`).
 
 ## Main results
 
@@ -48,11 +55,16 @@ which `σ` is `finRotate`.
 * `Equiv.Perm.sigmaCycleEquiv_symm_fst`: a point lies in the enumerated cycle it belongs to.
 * `Equiv.Perm.prod_range_minimalPeriod`: a product over the iterates of a point below the length
   of its cycle is the product over the points of that cycle.
+* `Equiv.Perm.prod_range_pow_eq_pow_prod_cycle`: a product over complete periods is a power
+  of the distinct-cycle product, with exponent the number of periods.
 * `Equiv.Perm.prod_fin_eq_prod_range_minimalPeriod`,
   `Equiv.Perm.prod_sigmaCycleEquiv_eq_prod_range`: a product along an enumerated cycle is the
   product over the iterates of its representative below the length of the cycle.
 * `Equiv.Perm.partialProd_init_sigmaCycleEquiv`: the prefix products along an enumerated cycle are
   the products over the first `i` iterates of its representative.
+* `Equiv.Perm.prod_quotient_sameCycle_prod_range`: a product over a finite type is the product
+  over the cycles of `σ` of the products along the cycles;
+  `Equiv.Perm.sum_quotient_sameCycle_sum_range` is the additive version.
 -/
 
 public section
@@ -159,6 +171,7 @@ theorem sigmaCycleEquiv_symm_fst {x : α} {j : J} (h : σ.SameCycle (rep j) x) :
   rw [Equiv.symm_apply_apply]
   exact (hrep _).unique (σ.sameCycle_sigmaCycleEquiv rep hrep k i) h
 
+omit [Finite α] in
 /-- A product over the iterates of a point below the length of its cycle is the product over the
 points of that cycle. -/
 @[to_additive /-- A sum over the iterates of a point below the length of its cycle is the sum over
@@ -176,6 +189,29 @@ theorem prod_range_minimalPeriod [Fintype α] [DecidableRel σ.SameCycle] {M : T
     have hpos := minimalPeriod_pos_of_mem_periodicPts (σ.injective.mem_periodicPts x)
     refine ⟨k % minimalPeriod σ x, Finset.mem_range.mpr (Nat.mod_lt k hpos), ?_⟩
     rw [coe_pow, coe_pow, iterate_mod_minimalPeriod_eq]
+
+omit [Finite α] in
+/-- A product over complete periods repeats the distinct-cycle product with multiplicity
+`k / minimalPeriod σ x`. Only the point `x` needs to be periodic with period `k`. -/
+@[to_additive sum_range_pow_eq_nsmul_sum_cycle
+  /-- A sum over complete periods repeats the distinct-cycle sum with multiplicity
+  `k / minimalPeriod σ x`. Only the point `x` needs to be periodic with period `k`. -/]
+theorem prod_range_pow_eq_pow_prod_cycle [Fintype α] [DecidableRel σ.SameCycle]
+    {M : Type*} [CommMonoid M] (f : α → M) {k : ℕ} (x : α) (hk : IsPeriodicPt σ k x) :
+    ∏ r ∈ Finset.range k, f ((σ ^ r) x) =
+      (∏ y with σ.SameCycle x y, f y) ^ (k / minimalPeriod σ x) := by
+  have hperiod : IsFixedPt (σ ^ minimalPeriod σ x) x := by
+    simpa only [coe_pow] using (isPeriodicPt_minimalPeriod σ x).isFixedPt
+  have hstep (j l : ℕ) :
+      (σ ^ (minimalPeriod σ x * j + l)) x = (σ ^ l) x := by
+    calc
+      (σ ^ (minimalPeriod σ x * j + l)) x =
+          (σ ^ l) (((σ ^ minimalPeriod σ x) ^ j) x) := by
+        rw [Nat.add_comm, pow_add, pow_mul, Perm.mul_apply]
+      _ = (σ ^ l) x := congrArg (σ ^ l) (hperiod.perm_pow j)
+  conv_lhs => rw [← Nat.mul_div_cancel' hk.minimalPeriod_dvd]
+  rw [Finset.prod_range_mul_eq_prod_prod]
+  simp only [hstep, Finset.prod_const, Finset.card_range, prod_range_minimalPeriod]
 
 /-- A product over the positions `Fin (minimalPeriod σ x - 1 + 1)` of the cycle of `x` is the
 product over the natural numbers below the length of that cycle. -/
@@ -206,5 +242,52 @@ theorem partialProd_init_sigmaCycleEquiv {M : Type*} [CommMonoid M] (f : α → 
   | succ l ih =>
     rw [Fin.partialProd_succ, ih, Fin.val_succ, Finset.prod_range_succ]
     simp [Fin.init]
+
+omit [Finite α] in
+/-- **Products over the cycles of a permutation.** For a permutation `σ` of a finite type, a
+product over the type is the product over the cycles `q` of `σ` of the products of the values at
+`(σ ^ i) q.out` for `i` below the length of the cycle of the representative `q.out`. -/
+@[to_additive /-- **Sums over the cycles of a permutation.** For a permutation `σ` of a finite
+type, a sum over the type is the sum over the cycles `q` of `σ` of the sums of the values at
+`(σ ^ i) q.out` for `i` below the length of the cycle of the representative `q.out`. -/]
+theorem prod_quotient_sameCycle_prod_range [Fintype α] [Fintype (Quotient (SameCycle.setoid σ))]
+    {M : Type*} [CommMonoid M] (f : α → M) :
+    ∏ q : Quotient (SameCycle.setoid σ), ∏ i ∈ Finset.range (minimalPeriod σ q.out),
+      f ((σ ^ i) q.out) = ∏ x, f x := by
+  rw [← (σ.sigmaCycleEquiv Quotient.out σ.existsUnique_sameCycle_out).prod_comp,
+    Fintype.prod_sigma]
+  exact Finset.prod_congr rfl fun q _ ↦
+    (σ.prod_sigmaCycleEquiv_eq_prod_range Quotient.out σ.existsUnique_sameCycle_out f q).symm
+
+section OrbitElem
+
+variable {ι : Type*} [Finite ι] (σ : Perm ι)
+
+/-- The enumeration `⟨ω, t⟩ ↦ (σ ^ t) ω.out` of `ι` along the `⟨σ⟩`-orbits, obtained from
+`Equiv.Perm.sigmaCycleEquiv` with the representatives `Quotient.out`. -/
+noncomputable def orbitElemEquiv :
+    (Σ ω : MulAction.orbitRel.Quotient (Subgroup.zpowers σ) ι,
+      Fin (Function.minimalPeriod (σ • ·) ω.out)) ≃ ι :=
+  (Equiv.sigmaCongrRight fun ω : MulAction.orbitRel.Quotient (Subgroup.zpowers σ) ι ↦
+      finCongr (σ.minimalPeriod_sub_one_add_one ω.out).symm).trans
+    (σ.sigmaCycleEquiv Quotient.out σ.existsUnique_sameCycle_orbitRel_out)
+
+/-- The enumeration along the `⟨σ⟩`-orbits sends `⟨ω, t⟩` to `(σ ^ t) ω.out`. -/
+theorem orbitElemEquiv_apply (ω : MulAction.orbitRel.Quotient (Subgroup.zpowers σ) ι)
+    (t : Fin (Function.minimalPeriod (σ • ·) ω.out)) :
+    σ.orbitElemEquiv ⟨ω, t⟩ = (σ ^ (t : ℕ)) ω.out :=
+  σ.sigmaCycleEquiv_apply Quotient.out σ.existsUnique_sameCycle_orbitRel_out ω _
+
+/-- `σ` acts as the cyclic shift `finRotate` on every fibre of the enumeration along the
+`⟨σ⟩`-orbits. -/
+theorem orbitElemEquiv_succ (ω : MulAction.orbitRel.Quotient (Subgroup.zpowers σ) ι)
+    (t : Fin (Function.minimalPeriod (σ • ·) ω.out)) :
+    σ (σ.orbitElemEquiv ⟨ω, t⟩) =
+      σ.orbitElemEquiv ⟨ω, finRotate (Function.minimalPeriod (σ • ·) ω.out) t⟩ :=
+  (σ.sigmaCycleEquiv_finRotate _ _ ω _).symm.trans
+    (congrArg (fun i ↦ σ.sigmaCycleEquiv _ σ.existsUnique_sameCycle_orbitRel_out ⟨ω, i⟩)
+      (Fin.finCongr_finRotate t (σ.minimalPeriod_sub_one_add_one ω.out).symm).symm)
+
+end OrbitElem
 
 end Equiv.Perm

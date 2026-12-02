@@ -5,9 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.ModuleCat.Monoidal.Unit
 public import TauCeti.Algebra.Category.ModuleCat.Projective.Dimension
-public import TauCeti.Algebra.Homology.Monoidal.Homology.Kunneth.Sequence
+public import TauCeti.Algebra.Homology.Monoidal.Homology.Kunneth.Sequence.Basic
 public import TauCeti.AlgebraicTopology.Singular.Kunneth.Basic
+import Mathlib.Algebra.Category.ModuleCat.Projective
+import TauCeti.Algebra.Category.ModuleCat.End
+import TauCeti.Algebra.Homology.ModuleCat.FlatCycles
+import TauCeti.Algebra.Homology.Monoidal.Homology.Kunneth.Sequence.Left
+import TauCeti.Algebra.Homology.ShortComplex.Splitting
+import TauCeti.AlgebraicTopology.Singular.Empty
+import TauCeti.AlgebraicTopology.Singular.Point
+import TauCeti.AlgebraicTopology.Singular.Reduced
+import TauCeti.CategoryTheory.GradedObject
+import TauCeti.CategoryTheory.Monoidal.Tor.Basic
 
 /-!
 # The Künneth short exact sequence for singular homology
@@ -57,6 +68,13 @@ coefficients in a hereditary commutative ring). The splitting is built from chos
 the cycles of the singular chain complexes and need not be natural in `X` and `Y`; that no natural
 splitting exists is not proved here.
 
+Through the splitting, a natural number `e` that kills the positive-degree homology of `X` and of
+`Y`, with coefficients in a hereditary commutative ring, also kills that of `X × Y`
+(`TopCat.nsmul_singularHomology_tensor_eq_zero`). Every tensor product summand has a factor of
+positive degree, and so does every `Tor₁` summand except `Tor₁(H₀(X; k), H_q(Y; k))`, which
+vanishes because `H₀(X; k)` is a free `k`-module. The same number `e` works for the product;
+without the splitting the extension would only show that `e²` kills it.
+
 ## Main definitions and results
 
 * `TopCat.singularHomologyToTor`: the map
@@ -65,7 +83,10 @@ splitting exists is not proved here.
   `TopCat.singularHomologyToTor_coefficient_naturality`: its naturality.
 * `TopCat.singularHomologyKunnethShortComplex` and
   `TopCat.singularHomologyKunnethShortComplex_shortExact`: **the Künneth short exact sequence**.
-* `TopCat.mono_singularHomologyKunneth`: the Künneth map is a monomorphism in every degree.
+* `TopCat.mono_singularHomologyKunneth`: the Künneth map is a monomorphism in every degree when
+  the quotients `C_q(Y; N) / Z_q(Y; N)` are flat.
+* `TopCat.isIso_singularHomologyKunneth_of_flat`: it is an isomorphism in every degree when
+  the homology of the first factor is flat, with no hypothesis on `Y` or `N`.
 * `TopCat.singularHomologyKunnethUnitShortComplex` and
   `TopCat.singularHomologyKunnethUnitShortComplex_shortExact`: its form with coefficients in a
   hereditary commutative ring.
@@ -74,6 +95,8 @@ splitting exists is not proved here.
   complexes induced by a pair of continuous maps and by a pair of maps of coefficient modules.
 * `TopCat.singularHomologyKunnethSplitting` and `TopCat.singularHomologyKunnethUnitSplitting`:
   **the splitting of the Künneth sequence**.
+* `TopCat.nsmul_singularHomology_tensor_eq_zero`: a number killing the positive-degree
+  homology of `X` and `Y` kills that of `X × Y`.
 
 ## References
 
@@ -87,12 +110,59 @@ public section
 noncomputable section
 
 open CategoryTheory Limits MonoidalCategory AlgebraicTopology HomologicalComplex
+open scoped Simplicial
 
 universe w
 
 namespace TopCat
 
 variable {k : Type w} [CommRing k]
+
+section Flat
+
+variable (X Y : TopCat.{w}) (M N : ModuleCat.{w} k)
+
+/-- **The Künneth map is a monomorphism** when the quotients `C_q(Y; N) / Z_q(Y; N)` are flat,
+for instance for any projective `N` over a principal ideal domain. The flatness of the cycles
+`Z_q(Y; N)` follows automatically because `C_q(Y; N)` is flat. -/
+theorem mono_singularHomologyKunneth
+    [∀ q, Module.Flat k (cokernel (((toSSet.obj Y).chainComplex N).iCycles q) : ModuleCat.{w} k)]
+    (n : ℕ) : Mono (singularHomologyKunneth X Y M N n) := by
+  have (q : ℕ) : Module.Flat k (((toSSet.obj Y).chainComplex N).X q) :=
+    flat_singularChainComplex_X Y N
+      (fun _ ↦ flat_of_flat_cokernel_iCycles_of_even Y N 2 (by decide) (by decide)) q
+  have (q : ℕ) : Module.Flat k (((toSSet.obj Y).chainComplex N).cycles q) :=
+    ((toSSet.obj Y).chainComplex N).flat_cycles_of_flat_X_of_flat_cokernel q
+  rw [singularHomologyKunneth_def, ← eilenbergZilberHomotopyEquiv_inv]
+  -- The shuffle map is a homotopy inverse of the Alexander–Whitney map.  The instances are passed
+  -- explicitly: instance search does not identify the homology instances of the general
+  -- `TopCat.singularHomologyKunneth` with those found in `ModuleCat`, which are only defeq.
+  exact @mono_comp _ _ _ _ _ _ (mono_homologyKunneth ((toSSet.obj X).chainComplex M)
+    ((toSSet.obj Y).chainComplex N) n) _ (@IsIso.mono_of_iso _ _ _ _ _
+    ((eilenbergZilberHomotopyEquiv X Y M N).toHomologyIso n).isIso_inv)
+
+/-- **The Künneth theorem when one factor has flat homology.** If every homology module
+`Hₚ(X; M)` is flat, then the Künneth map
+`⨁_{p + q = n} Hₚ(X; M) ⊗ H_q(Y; N) ⟶ Hₙ(X × Y; M ⊗ N)` is an isomorphism in every degree `n`.
+No hypothesis is placed on `Y` or `N`. -/
+theorem isIso_singularHomologyKunneth_of_flat
+    [hX : ∀ p, Module.Flat k (((singularHomologyFunctor (ModuleCat.{w} k) p).obj M).obj X)]
+    (n : ℕ) : IsIso (singularHomologyKunneth X Y M N n) := by
+  have (p : ℕ) : Module.Flat k (((toSSet.obj X).chainComplex M).X p) :=
+    flat_singularChainComplex_X X M (fun _ ↦ flat_of_flat_singularHomology_zero X M) p
+  -- `Hₚ(X; M)` is by definition the homology of the singular chain complex `C(X; M)`.
+  have (p : ℕ) : Module.Flat k (((toSSet.obj X).chainComplex M).homology p) := hX p
+  have (p : ℕ) : Module.Flat k
+      (cokernel (((toSSet.obj X).chainComplex M).iCycles p) : ModuleCat.{w} k) :=
+    ((toSSet.obj X).chainComplex M).flat_cokernel_iCycles_of_flat_homology p
+      (fun _ _ ↦ inferInstance) (fun _ _ ↦ inferInstance)
+  rw [singularHomologyKunneth_def, ← eilenbergZilberHomotopyEquiv_inv]
+  -- The instances are passed explicitly, as in `TopCat.mono_singularHomologyKunneth`.
+  exact @IsIso.comp_isIso _ _ _ _ _ _ _ (isIso_homologyKunneth_of_flat_homology_left
+    ((toSSet.obj X).chainComplex M) ((toSSet.obj Y).chainComplex N) n)
+    ((eilenbergZilberHomotopyEquiv X Y M N).toHomologyIso n).isIso_inv
+
+end Flat
 
 section Kunneth
 
@@ -125,7 +195,8 @@ lemma singularHomologyToTor_def (m : ℕ) :
 lemma singularHomologyKunneth_comp_singularHomologyToTor (m : ℕ) :
     singularHomologyKunneth X Y M N (m + 1) ≫ singularHomologyToTor X Y M N m = 0 :=
   (singularHomologyKunneth_comp_homologyMap_alexanderWhitney_assoc X Y M N (m + 1) _).trans
-    (homologyKunneth_comp_homologyToTor _ _ m)
+    (homologyKunneth_comp_homologyToTor ((toSSet.obj X).chainComplex M)
+      ((toSSet.obj Y).chainComplex N) m)
 
 variable {X Y M N} in
 /-- The square of `TopCat.singularHomologyToTor` for chain maps `α`, `β` and `γ` of singular chain
@@ -230,18 +301,8 @@ is exact, the first map being the Künneth map and the second `TopCat.singularHo
 theorem singularHomologyKunnethShortComplex_shortExact (m : ℕ) :
     (singularHomologyKunnethShortComplex X Y M N m).ShortExact :=
   ShortComplex.shortExact_of_iso (homologyKunnethShortComplexIso X Y M N m)
-    (homologyKunnethShortComplex_shortExact _ _ m)
-
-/-- **The Künneth map is a monomorphism** when the cycles `Z_q(Y; N)` and the quotients
-`C_q(Y; N) / Z_q(Y; N)` are projective, for instance for any projective `N` over a principal ideal
-domain. -/
-theorem mono_singularHomologyKunneth (n : ℕ) : Mono (singularHomologyKunneth X Y M N n) := by
-  rw [singularHomologyKunneth_def, ← eilenbergZilberHomotopyEquiv_inv]
-  -- The shuffle map is a homotopy inverse of the Alexander–Whitney map.  The instances are passed
-  -- explicitly: instance search does not identify the homology instances of the general
-  -- `TopCat.singularHomologyKunneth` with those found in `ModuleCat`, which are only defeq.
-  exact @mono_comp _ _ _ _ _ _ (mono_homologyKunneth _ _ n) _ (@IsIso.mono_of_iso _ _ _ _ _
-    ((eilenbergZilberHomotopyEquiv X Y M N).toHomologyIso n).isIso_inv)
+    (homologyKunnethShortComplex_shortExact ((toSSet.obj X).chainComplex M)
+      ((toSSet.obj Y).chainComplex N) m)
 
 /-- **The Künneth short exact sequence for singular homology splits** when, in addition, the
 cycles of the singular chain complex `C(X; M)` split off its terms; for instance for projective
@@ -380,8 +441,10 @@ variable (k) [∀ V : ModuleCat.{w} k, HasProjectiveDimensionLE V 1] (X Y : TopC
 formed by the Künneth map and `TopCat.singularHomologyToTor` through the unitor `k ⊗ k ≅ k`. -/
 abbrev singularHomologyKunnethUnitShortComplex (m : ℕ) : ShortComplex (ModuleCat.{w} k) :=
   -- The unit `𝟙_ (ModuleCat k)` is `k` itself, so the singular chain modules `C_q(Y; k)` are
-  -- projective and instance search finds the hypotheses of `TopCat.singularHomologyToTor`.
-  have : Module.Projective k (𝟙_ (ModuleCat.{w} k)) := inferInstanceAs (Module.Projective k k)
+  -- projective and instance search finds the hypotheses of `TopCat.singularHomologyToTor`. The
+  -- global instance alone is reached only after a detour through `Module.Projective.of_free` that
+  -- exhausts the heartbeat limit, so it is made a local instance here and below.
+  have := ModuleCat.projective_tensorUnit k
   ShortComplex.mk
     (singularHomologyKunneth X Y (𝟙_ _) (𝟙_ _) (m + 1) ≫
       ((singularHomologyFunctor _ (m + 1)).map (λ_ (𝟙_ (ModuleCat.{w} k))).hom).app (X ⊗ Y))
@@ -399,7 +462,7 @@ is exact, the first map being the Künneth map followed by the map induced by th
 `k ⊗ k ≅ k`. -/
 theorem singularHomologyKunnethUnitShortComplex_shortExact (m : ℕ) :
     (singularHomologyKunnethUnitShortComplex k X Y m).ShortExact := by
-  have : Module.Projective k (𝟙_ (ModuleCat.{w} k)) := inferInstanceAs (Module.Projective k k)
+  have := ModuleCat.projective_tensorUnit k
   refine ShortComplex.shortExact_of_iso ?_
     (singularHomologyKunnethShortComplex_shortExact X Y (𝟙_ (ModuleCat.{w} k)) (𝟙_ _) m)
   -- the middle terms are identified by the map induced by the unitor `k ⊗ k ≅ k`
@@ -415,7 +478,7 @@ The splitting depends on chosen splittings of the cycles of the singular chain c
 not be natural in `X` and `Y`. -/
 def singularHomologyKunnethUnitSplitting (m : ℕ) :
     (singularHomologyKunnethUnitShortComplex k X Y m).Splitting :=
-  have : Module.Projective k (𝟙_ (ModuleCat.{w} k)) := inferInstanceAs (Module.Projective k k)
+  have := ModuleCat.projective_tensorUnit k
   have := isSplitMono_singularHomologyKunneth X Y (𝟙_ (ModuleCat.{w} k)) (𝟙_ _) (m + 1)
   -- a retraction of the Künneth map, preceded by the map induced by the inverse unitor
   .ofExactOfRetraction _ (singularHomologyKunnethUnitShortComplex_shortExact k X Y m).exact
@@ -429,10 +492,61 @@ the Künneth map, preceded by the map induced by the inverse unitor. -/
     (singularHomologyKunnethUnitSplitting k X Y m).r =
       ((singularHomologyFunctor _ (m + 1)).map (λ_ (𝟙_ (ModuleCat.{w} k))).inv).app (X ⊗ Y) ≫
         retraction (singularHomologyKunneth X Y (𝟙_ _) (𝟙_ _) (m + 1))
-          (hf := have : Module.Projective k (𝟙_ (ModuleCat.{w} k)) :=
-            inferInstanceAs (Module.Projective k k)
+          (hf := have := ModuleCat.projective_tensorUnit k
           isSplitMono_singularHomologyKunneth X Y (𝟙_ _) (𝟙_ _) (m + 1)) :=
   (rfl)
+
+/-- A number killing the positive-degree homology of `X` and of `Y` kills the tensor product
+term `⨁_{p + q = n + 1} Hₚ(X; k) ⊗ H_q(Y; k)` of the Künneth sequence: each summand has a factor
+of positive degree. -/
+private lemma nsmul_id_singularHomologyKunnethUnitShortComplex_X₁_eq_zero {e : ℕ}
+    (hX : ∀ p,
+      e • 𝟙 (((singularHomologyFunctor _ (p + 1)).obj (𝟙_ (ModuleCat.{w} k))).obj X) = 0)
+    (hY : ∀ q,
+      e • 𝟙 (((singularHomologyFunctor _ (q + 1)).obj (𝟙_ (ModuleCat.{w} k))).obj Y) = 0)
+    (n : ℕ) : e • 𝟙 (singularHomologyKunnethUnitShortComplex k X Y n).X₁ = 0 := by
+  refine GradedObject.smul_id_mapObj_eq_zero fun ⟨p, q⟩ h ↦ ?_
+  rcases p with _ | p
+  · obtain rfl : q = n + 1 := by simpa using h
+    exact nsmul_id_tensor_eq_zero_of_right (hY n) _
+  · exact nsmul_id_tensor_eq_zero_of_left (hX p) _
+
+/-- A number killing the positive-degree homology of `X` kills the `Tor₁` term
+`⨁_{p + q = n} Tor₁(Hₚ(X; k), H_q(Y; k))` of the Künneth sequence. The summands with `p = 0`
+vanish because `H₀(X; k)` is a free, hence flat, `k`-module. -/
+private lemma nsmul_id_singularHomologyKunnethUnitShortComplex_X₃_eq_zero {e : ℕ}
+    (hX : ∀ p,
+      e • 𝟙 (((singularHomologyFunctor _ (p + 1)).obj (𝟙_ (ModuleCat.{w} k))).obj X) = 0)
+    (n : ℕ) : e • 𝟙 (singularHomologyKunnethUnitShortComplex k X Y n).X₃ = 0 := by
+  refine GradedObject.smul_id_mapObj_eq_zero fun ⟨p, q⟩ _ ↦ ?_
+  rcases p with _ | p
+  · -- Tensoring with the flat module `H₀(X; k)` is exact, so `Tor₁(H₀(X; k), -)` vanishes.
+    let H₀ := ((singularHomologyFunctor _ 0).obj (𝟙_ (ModuleCat.{w} k))).obj X
+    have : Projective H₀ := Projective.of_iso (X.singularHomology₀Iso _).symm inferInstance
+    have : Module.Projective k H₀ := (IsProjective.iff_projective H₀).2 this
+    have : ((tensoringLeft (ModuleCat.{w} k)).obj H₀).PreservesHomology :=
+      Functor.preservesHomology_of_map_exact _ fun S hS ↦
+        Module.Flat.lTensor_shortComplex_exact H₀ S hS
+    exact IsZero.eq_of_src (Functor.isZero_leftDerived_succ _ _ 0) _ _
+  · exact nsmul_id_Tor_eq_zero (hX p) _ 1
+
+/-- **A number killing the homology of two spaces kills that of their product.** Over a
+hereditary commutative ring `k`, if a natural number `e` kills the positive-degree homology of
+spaces `X` and `Y`, then it kills the positive-degree homology of `X × Y`. -/
+theorem nsmul_singularHomology_tensor_eq_zero {e : ℕ}
+    (hX : ∀ p (x : ((singularHomologyFunctor _ (p + 1)).obj (𝟙_ (ModuleCat.{w} k))).obj X),
+      e • x = 0)
+    (hY : ∀ q (y : ((singularHomologyFunctor _ (q + 1)).obj (𝟙_ (ModuleCat.{w} k))).obj Y),
+      e • y = 0)
+    (n : ℕ) (z : ((singularHomologyFunctor _ (n + 1)).obj (𝟙_ (ModuleCat.{w} k))).obj (X ⊗ Y)) :
+    e • z = 0 := by
+  -- Work with the endomorphisms `e • 𝟙` of the homology modules.
+  replace hX p := ModuleCat.nsmul_id_eq_zero_iff.2 (hX p)
+  replace hY q := ModuleCat.nsmul_id_eq_zero_iff.2 (hY q)
+  exact ModuleCat.nsmul_id_eq_zero_iff.1
+    ((singularHomologyKunnethUnitSplitting k X Y n).nsmul_id_X₂_eq_zero
+      (nsmul_id_singularHomologyKunnethUnitShortComplex_X₁_eq_zero k X Y hX hY n)
+      (nsmul_id_singularHomologyKunnethUnitShortComplex_X₃_eq_zero k X Y hX n)) z
 
 end Unit
 

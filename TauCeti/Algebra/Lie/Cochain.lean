@@ -55,7 +55,7 @@ variable {L' M' : Type*} [LieRing L'] [LieAlgebra R L'] [AddCommGroup M'] [Modul
 `e` of coefficients: `(x, y) ↦ e (c (φ x) (φ y))`. -/
 def twoCochainMap (e : M →ₗ[R] M') (φ : L' →ₗ⁅R⁆ L) :
     twoCochain R L M →ₗ[R] twoCochain R L' M' where
-  toFun c := ⟨(c.1.compl₁₂ φ.toLinearMap φ.toLinearMap).compr₂ e, fun x ↦ by simp⟩
+  toFun c := ⟨(c.val.compl₁₂ φ.toLinearMap φ.toLinearMap).compr₂ e, fun x ↦ by simp⟩
   map_add' _ _ := by ext; simp
   map_smul' _ _ := by ext; simp
 
@@ -63,6 +63,22 @@ def twoCochainMap (e : M →ₗ[R] M') (φ : L' →ₗ⁅R⁆ L) :
 lemma twoCochainMap_apply_apply (e : M →ₗ[R] M') (φ : L' →ₗ⁅R⁆ L) (c : twoCochain R L M)
     (x y : L') : twoCochainMap e φ c x y = e (c (φ x) (φ y)) :=
   (rfl)
+
+/-- Pullback and coefficient pushforward by identity maps leave two-cochains unchanged. -/
+@[simp]
+lemma twoCochainMap_id :
+    twoCochainMap (LinearMap.id : M →ₗ[R] M) (LieHom.id : L →ₗ⁅R⁆ L) = LinearMap.id := by
+  ext c x y
+  rfl
+
+/-- Coefficient pushforward composes covariantly and Lie algebra pullback contravariantly. -/
+lemma twoCochainMap_comp {L'' M'' : Type*} [LieRing L''] [LieAlgebra R L'']
+    [AddCommGroup M''] [Module R M''] (e : M →ₗ[R] M') (e' : M' →ₗ[R] M'')
+    (φ : L' →ₗ⁅R⁆ L) (ψ : L'' →ₗ⁅R⁆ L') :
+    (twoCochainMap e' ψ).comp (twoCochainMap e φ) =
+      twoCochainMap (e'.comp e) (φ.comp ψ) := by
+  ext c x y
+  rfl
 
 variable [LieRingModule L M] [LieModule R L M]
 
@@ -79,6 +95,14 @@ lemma d₁₂_comp_lieHom_apply_apply_ofTrivial [LieRingModule L' M'] [LieModule
     d₁₂ R L' M' (e ∘ₗ f ∘ₗ φ.toLinearMap) x y = e (d₁₂ R L M f (φ x) (φ y)) := by
   simp only [d₁₂_apply_apply_ofTrivial, LinearMap.comp_apply, LieHom.coe_toLinearMap,
     LieHom.map_lie, map_neg]
+
+/-- With trivial coefficients, pullback and coefficient pushforward commute with `d₁₂`. -/
+lemma twoCochainMap_d₁₂ [LieRingModule L' M'] [LieModule R L' M']
+    [LieModule.IsTrivial L M] [LieModule.IsTrivial L' M'] (e : M →ₗ[R] M')
+    (φ : L' →ₗ⁅R⁆ L) (f : oneCochain R L M) :
+    twoCochainMap e φ (d₁₂ R L M f) = d₁₂ R L' M' (e ∘ₗ f ∘ₗ φ.toLinearMap) := by
+  ext x y
+  exact (d₁₂_comp_lieHom_apply_apply_ofTrivial e φ f x y).symm
 
 /-- With trivial coefficients, pulling back along a Lie algebra morphism and pushing forward along
 a linear map sends 2-cocycles to 2-cocycles. -/
@@ -108,11 +132,11 @@ theorem exists_d₁₂_eq_of_forall_dual [LieModule.IsTrivial L M] [Module.Proje
       (by rintro _ ⟨x, y, rfl⟩; exact ⟨x ⊗ₜ y, hB_apply x y⟩)
       (TauCeti.LieAlgebra.mem_span_lie_of_derivedSeries_one_eq_top hL u)
   -- The kernel of the bracket is killed by every functional applied to `c`, hence by `c`.
-  have hker : LinearMap.ker B ≤ LinearMap.ker (TensorProduct.lift c.1) := by
+  have hker : LinearMap.ker B ≤ LinearMap.ker (TensorProduct.lift c.val) := by
     intro w hw
     refine LinearMap.mem_ker.mpr ((Module.forall_dual_apply_eq_zero_iff R _).mp fun φ ↦ ?_)
     obtain ⟨g, hg⟩ := hc φ
-    have hφ : φ ∘ₗ TensorProduct.lift c.1 = -(g ∘ₗ B) :=
+    have hφ : φ ∘ₗ TensorProduct.lift c.val = -(g ∘ₗ B) :=
       TensorProduct.ext' fun x y ↦ by simp [hB_apply, hg]
     simpa [LinearMap.mem_ker.mp hw] using LinearMap.congr_fun hφ w
   refine ⟨-B.liftOfSurjective hB ⟨_, hker⟩, Subtype.ext (LinearMap.ext₂ fun x y ↦ ?_)⟩

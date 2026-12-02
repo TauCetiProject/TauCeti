@@ -11,6 +11,10 @@ public import TauCeti.Analysis.InnerProductSpace.Spectrum
 public import TauCeti.Analysis.InnerProductSpace.Variational.Fredholm
 public import TauCeti.Analysis.Normed.Operator.Compact.Eigenspace
 public import TauCeti.Analysis.Normed.Operator.NormedAddGroupHom
+public import TauCeti.Analysis.Variational.QuadraticEnergy
+import TauCeti.Analysis.Normed.Operator.Coercive
+import TauCeti.Analysis.Normed.Operator.Compact.Orthonormal
+import TauCeti.Order.Northcott.Enumeration
 
 /-!
 # The spectrum of a coercive variational problem
@@ -27,7 +31,8 @@ Lax--Milgram produces the unique `u : V` with `B u v = ⟪h, J v⟫` for all `v`
 `IsCoercive.formSolutionOperator`, an operator `S : H →L[ℝ] H`. These constructions, their
 kernel and eigenvector correspondence, and their compactness, symmetry and positivity properties
 do not require `H` to be complete. Spectral existence and triviality of the orthogonal complement
-of the eigenspaces also hold without completeness; the Hilbert-basis theorem assumes it.
+of the eigenspaces also hold without completeness; the Hilbert-basis theorem, density of the range
+of `S` and invertibility of `I + S` assume it.
 
 `S` is the right object to spectralize.  It is compact as soon as `J` is, it is symmetric as
 soon as `B` is, and its nonzero eigenvalues are exactly the reciprocals of the variational
@@ -53,12 +58,18 @@ eigenfunction.
 ## Main declarations
 
 * `IsCoercive.formSolutionMap`: the Lax--Milgram solution map `H →L[ℝ] V` of the forcing
-  `v ↦ ⟪h, J v⟫`, characterized by `IsCoercive.apply_formSolutionMap`.
+  `v ↦ ⟪h, J v⟫`, characterized by `IsCoercive.apply_formSolutionMap`; for symmetric `B` it is
+  the global minimizer of the quadratic energy
+  (`IsCoercive.isMinOn_quadraticEnergy_iff_eq_formSolutionMap`).
 * `IsCoercive.formSolutionOperator`: the induced solution operator `S : H →L[ℝ] H`, with
   `IsCoercive.isCompactOperator_formSolutionOperator`,
   `IsCoercive.isSymmetric_formSolutionOperator` and
   `IsCoercive.inner_formSolutionOperator_self_nonneg`.
-* `IsCoercive.ker_formSolutionOperator`: the kernel of `S` is `(range J)ᗮ`.
+* `IsCoercive.ker_formSolutionOperator`: the kernel of `S` is `(range J)ᗮ`, and
+  `IsCoercive.formSolutionOperator_injective`: `S` is injective when `J` has dense range.
+* `IsCoercive.denseRange_formSolutionOperator`: `S` has dense range when `H` is complete and `J`
+  has dense range.
+* `IsCoercive.isUnit_one_add_formSolutionOperator`: `I + S` is invertible when `H` is complete.
 * `IsCoercive.hasEigenvalue_formSolutionOperator_iff`: the reciprocal correspondence between
   the nonzero eigenvalues of `S` and the variational eigenvalues.
 * `IsCoercive.exists_ne_zero_forall_apply_eq_smul_inner`: existence of a variational
@@ -74,6 +85,9 @@ eigenfunction.
   needed when `S` is injective.
 * `IsCoercive.exists_hilbertBasis_forall_apply_eq_smul_inner`: the variational eigenfunctions
   form an orthonormal basis of `H`.
+* `IsCoercive.exists_hilbertBasis_nat_monotone`: when `H` is infinite-dimensional, that basis is
+  indexed by `ℕ` with nondecreasing eigenvalues tending to infinity that exhaust the variational
+  spectrum.
 
 ## References
 
@@ -86,7 +100,7 @@ public section
 
 noncomputable section
 
-open Module.End UniformSpace
+open Filter Module.End UniformSpace
 open scoped InnerProductSpace
 
 namespace IsCoercive
@@ -101,12 +115,12 @@ variable {V H : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Complet
 `h : H` to the unique `u : V` solving `B u v = ⟪h, J v⟫` for every `v : V`.  It is characterized
 by `IsCoercive.apply_formSolutionMap` together with `IsCoercive.eq_formSolutionMap`. -/
 def formSolutionMap (hB : IsCoercive B) (J : V →L[ℝ] H) : H →L[ℝ] V :=
-  hB.solutionOfFunctionalCLM.comp (ContinuousLinearMap.toSesqForm J)
+  hB.solutionOfFunctional.comp (ContinuousLinearMap.toSesqForm J)
 
 /-- The solution map solves the forcing functional `v ↦ ⟪h, J v⟫`. -/
 theorem formSolutionMap_apply (hB : IsCoercive B) (J : V →L[ℝ] H) (h : H) :
     hB.formSolutionMap J h = hB.solutionOfFunctional (ContinuousLinearMap.toSesqForm J h) := by
-  simp only [formSolutionMap, ContinuousLinearMap.comp_apply, solutionOfFunctionalCLM_apply]
+  simp only [formSolutionMap, ContinuousLinearMap.comp_apply]
 
 /-- **The variational equation solved by the solution map.** -/
 @[simp]
@@ -122,6 +136,26 @@ theorem eq_formSolutionMap (hB : IsCoercive B) (J : V →L[ℝ] H) {h : H} {u : 
   apply eq_solutionOfFunctional hB
   simpa only [ContinuousLinearMap.toSesqForm_apply_coe, ContinuousLinearMap.comp_apply,
     innerSL_apply_apply] using hu
+
+/-- For a symmetric coercive form and the forcing `v ↦ ⟪h, J v⟫`, the global minimizer of the
+quadratic energy is the solution map's value `formSolutionMap J h`. -/
+theorem isMinOn_quadraticEnergy_iff_eq_formSolutionMap (hB : IsCoercive B)
+    (hsymm : ∀ u v, B u v = B v u) (J : V →L[ℝ] H) (h : H) {u : V} :
+    IsMinOn (B.quadraticEnergy (ContinuousLinearMap.toSesqForm J h)) Set.univ u ↔
+      u = hB.formSolutionMap J h := by
+  rw [formSolutionMap_apply]
+  exact hB.isMinOn_quadraticEnergy_iff_eq_solutionOfFunctional hsymm _
+
+/-- Value of `B.quadraticEnergy ((innerSL ℝ h).comp J)` at `hB.formSolutionMap J h` (its global
+minimum value when `B` is symmetric), stated in `simp`-normal form for
+`ContinuousLinearMap.toSesqForm J h` (`ContinuousLinearMap.toSesqForm_apply_coe`). -/
+@[simp]
+theorem quadraticEnergy_innerSL_comp_formSolutionMap (hB : IsCoercive B) (J : V →L[ℝ] H) (h : H) :
+    B.quadraticEnergy ((innerSL ℝ h).comp J) (hB.formSolutionMap J h) =
+      -⟪h, J (hB.formSolutionMap J h)⟫_ℝ := by
+  rw [ContinuousLinearMap.quadraticEnergy_real_apply, hB.apply_formSolutionMap]
+  simp only [ContinuousLinearMap.comp_apply, innerSL_apply_apply]
+  ring
 
 /-- The form perturbation operator on `V` is the solution map precomposed with `J`, where the
 solution operator on `H` is the same pair of maps composed in the other order. -/
@@ -286,6 +320,38 @@ theorem eigenspace_formSolutionOperator_zero_eq_bot (hB : IsCoercive B) {J : V �
     formSolutionOperator_apply_eq_zero_iff hB J h] at hh
   exact (Submodule.mem_bot ℝ).mpr (hJ.eq_zero_of_inner_left ℝ hh)
 
+/-- With `J` of dense range, the solution operator is injective. -/
+theorem formSolutionOperator_injective (hB : IsCoercive B) {J : V →L[ℝ] H} (hJ : DenseRange J) :
+    Function.Injective (hB.formSolutionOperator J) :=
+  LinearMap.ker_eq_bot.1 ((eigenspace_zero _).symm.trans
+    (hB.eigenspace_formSolutionOperator_zero_eq_bot hJ))
+
+/-- When `H` is complete and `J` has dense range, the solution operator has dense range. -/
+theorem denseRange_formSolutionOperator [CompleteSpace H] (hB : IsCoercive B) {J : V →L[ℝ] H}
+    (hJ : DenseRange J) : DenseRange (hB.formSolutionOperator J) := by
+  have horth : (LinearMap.range (hB.formSolutionOperator J : H →ₗ[ℝ] H))ᗮ = ⊥ := by
+    refine (Submodule.eq_bot_iff _).2 fun g hg => ?_
+    have hself : ⟪g, hB.formSolutionOperator J g⟫_ℝ = 0 := by
+      rw [real_inner_comm]
+      exact (Submodule.mem_orthogonal _ _).1 hg _ (LinearMap.mem_range_self _ g)
+    rw [inner_formSolutionOperator_self] at hself
+    have hw : hB.formSolutionMap J g = 0 := by
+      by_contra hne
+      exact (hB.apply_self_pos hne).ne' hself
+    refine (injective_iff_map_eq_zero _).1 (hB.formSolutionOperator_injective hJ) g ?_
+    rw [formSolutionOperator_apply, hw, map_zero]
+  simpa [DenseRange, LinearMap.coe_range] using Submodule.dense_iff_topologicalClosure_eq_top.2
+    (Submodule.topologicalClosure_eq_top_iff.2 horth)
+
+/-- When `H` is complete, `I + S` is invertible for the solution operator `S`. -/
+theorem isUnit_one_add_formSolutionOperator [CompleteSpace H] (hB : IsCoercive B)
+    (J : V →L[ℝ] H) : IsUnit (1 + hB.formSolutionOperator J) := by
+  refine ContinuousLinearMap.isUnit_of_forall_le_norm_inner_map _ one_pos fun h => ?_
+  have hS := hB.inner_formSolutionOperator_self_nonneg J h
+  simp only [NNReal.coe_one, mul_one, add_apply, one_apply_eq_self, inner_add_left,
+    real_inner_self_eq_norm_sq, real_inner_comm] at hS ⊢
+  exact (le_add_of_nonneg_right hS).trans (Real.le_norm_self _)
+
 /-! ### Variational eigenvalues -/
 
 variable {V H : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
@@ -296,9 +362,7 @@ variable {V H : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 below by a positive multiple of its squared norm. -/
 theorem pos_of_forall_apply_eq_smul_inner (hB : IsCoercive B) (J : V →L[ℝ] H) {kappa : ℝ}
     {u : V} (hu : u ≠ 0) (heq : ∀ v : V, B u v = kappa * ⟪J u, J v⟫_ℝ) : 0 < kappa := by
-  obtain ⟨C, hC, hle⟩ := id hB
-  have hpos : 0 < ‖u‖ := norm_pos_iff.mpr hu
-  have henergy : 0 < B u u := lt_of_lt_of_le (by positivity) (hle u)
+  have henergy := hB.apply_self_pos hu
   rw [heq u] at henergy
   exact pos_of_mul_pos_left henergy real_inner_self_nonneg
 
@@ -349,6 +413,17 @@ theorem hasEigenvector_formSolutionOperator (hB : IsCoercive B) (J : V →L[ℝ]
     smul_ne_zero hkappa (hB.apply_ne_zero_of_forall_apply_eq_smul_inner J hu heq)⟩
   rw [ContinuousLinearMap.coe_coe, formSolutionOperator_apply, ← hsol, smul_smul,
     inv_mul_cancel₀ hkappa, one_smul]
+
+/-- On a variational eigenfunction `u` with nonzero eigenvalue `κ`, the solution operator acts as
+`S (J u) = κ⁻¹ J u`. -/
+theorem formSolutionOperator_apply_eq_inv_smul (hB : IsCoercive B) {J : V →L[ℝ] H}
+    {u : V} {κ : ℝ} (hκ : κ ≠ 0) (heq : ∀ v, B u v = κ * ⟪J u, J v⟫_ℝ) :
+    hB.formSolutionOperator J (J u) = κ⁻¹ • J u := by
+  have hsol : κ⁻¹ • u = hB.formSolutionMap J (J u) :=
+    hB.eq_formSolutionMap J fun v ↦ by
+      rw [_root_.map_smul, _root_.smul_apply, heq, smul_eq_mul, ← mul_assoc, inv_mul_cancel₀ hκ,
+        one_mul]
+  rw [formSolutionOperator_apply, ← hsol, _root_.map_smul]
 
 /-- An eigenvector of the solution operator with nonzero eigenvalue produces a variational
 eigenfunction for the reciprocal eigenvalue. -/
@@ -585,5 +660,80 @@ theorem exists_hilbertBasis_forall_apply_eq_smul_inner [CompleteSpace H] (hB : I
     fun x => hB.pos_of_forall_apply_eq_smul_inner J (hune x) (heq x), hune, hJu, heq, fun h => ?_⟩
   simpa only [inv_inv] using
     (hB.formSolutionOperator J).hasSum_smul_repr_of_apply_eq_smul b nu hdiag h
+
+/-- **Finitely many variational eigenvalues below any bound.** For a compact `J` and an
+orthonormal family of images `J uᵢ` of variational eigenfunctions with positive eigenvalues `κᵢ`,
+only finitely many `κᵢ` lie below any given bound. -/
+theorem finite_setOf_le_of_orthonormal (hB : IsCoercive B) {J : V →L[ℝ] H}
+    (hJc : IsCompactOperator J) {ι : Type*} {v : ι → H} (hv : Orthonormal ℝ v) {κ : ι → ℝ}
+    (hκ : ∀ i, 0 < κ i) {u : ι → V} (hJu : ∀ i, J (u i) = v i)
+    (heq : ∀ i w, B (u i) w = κ i * ⟪J (u i), J w⟫_ℝ) (C : ℝ) :
+    {i : ι | κ i ≤ C}.Finite := by
+  rcases le_or_gt C 0 with hC | hC
+  · refine Set.finite_empty.subset fun i hi ↦ ?_
+    simp only [Set.mem_ofPred_eq] at hi
+    linarith [hκ i]
+  · have hS (i : ι) : hB.formSolutionOperator J (v i) = (κ i)⁻¹ • v i := by
+      simpa only [hJu] using hB.formSolutionOperator_apply_eq_inv_smul (hκ i).ne' (heq i)
+    have hfin := IsCompactOperator.finite_setOf_le_norm_of_orthonormal
+      (hB.isCompactOperator_formSolutionOperator hJc)
+      (T := (hB.formSolutionOperator J : H →ₗ[ℝ] H)) (μ := fun i ↦ (κ i)⁻¹)
+      hv hS (inv_pos.2 hC)
+    refine hfin.subset fun i hi ↦ ?_
+    simp only [Set.mem_ofPred_eq, Real.norm_eq_abs, abs_inv, abs_of_pos (hκ i)] at hi ⊢
+    exact inv_anti₀ (hκ i) hi
+
+/-- **The variational eigenvalues as a nondecreasing sequence.** For a symmetric form and a
+compact `J` of dense range into an infinite-dimensional Hilbert space `H`, there are a
+nondecreasing sequence `0 < κ₀ ≤ κ₁ ≤ ⋯ → ∞` and an orthonormal basis `(bₖ)` of `H` with
+`bₖ = J uₖ` and `B uₖ v = κₖ ⟪J uₖ, J v⟫` for every `v`. The sequence lists the variational
+spectrum with multiplicity: `B w v = κ ⟪J w, J v⟫` has a nonzero solution `w` exactly when
+`κ = κₖ` for some `k`. The solution operator is diagonal, `S h = ∑ₖ κₖ⁻¹ ⟪bₖ, h⟫ bₖ`. This lists
+the basis of `IsCoercive.exists_hilbertBasis_forall_apply_eq_smul_inner`, whose eigenvalues have
+finite sublevel sets (`IsCoercive.finite_setOf_le_of_orthonormal`), in nondecreasing order. -/
+theorem exists_hilbertBasis_nat_monotone [CompleteSpace H] (hB : IsCoercive B)
+    {J : V →L[ℝ] H} (hJ : IsCompactOperator J) (hJdense : DenseRange J)
+    (hsymm : ∀ u v : V, B u v = B v u) (hH : ¬ FiniteDimensional ℝ H) :
+    ∃ (b : HilbertBasis ℕ ℝ H) (kappa : ℕ → ℝ) (u : ℕ → V),
+      Monotone kappa ∧ Tendsto kappa atTop atTop ∧ (∀ k, 0 < kappa k) ∧
+      (∀ k, J (u k) = b k) ∧
+      (∀ (k : ℕ) (v : V), B (u k) v = kappa k * ⟪J (u k), J v⟫_ℝ) ∧
+      (∀ kappa' : ℝ, (∃ w : V, w ≠ 0 ∧ ∀ v : V, B w v = kappa' * ⟪J w, J v⟫_ℝ) ↔
+        ∃ k, kappa k = kappa') ∧
+      ∀ h : H, HasSum (fun k => (kappa k)⁻¹ • b.repr h k • b k) (hB.formSolutionOperator J h) := by
+  obtain ⟨s, B', kappa, u, hB', hpos, hune, hJu, heq, hsum⟩ :=
+    hB.exists_hilbertBasis_forall_apply_eq_smul_inner hJ hJdense hsymm
+  have hJu' (x : s) : J (u x) = B' x := by rw [hJu, hB']
+  have hfin (R : ℝ) : {x : s | kappa x ≤ R}.Finite :=
+    hB.finite_setOf_le_of_orthonormal hJ B'.orthonormal hpos hJu' heq R
+  -- The basis is infinite, since `H` is infinite-dimensional.
+  have : Infinite s := by
+    rw [← not_finite_iff_infinite]
+    intro hs
+    have := Fintype.ofFinite s
+    exact hH (Module.Finite.of_basis B'.toOrthonormalBasis.toBasis)
+  obtain ⟨e, he⟩ := TauCeti.exists_equiv_monotone_comp_of_finite_setOf_le kappa hfin
+  -- Reindex the eigenbasis along the nondecreasing enumeration `e`.
+  let b := B'.reindex e.symm
+  have hb (k : ℕ) : b k = B' (e k) := by simp [b]
+  -- A variational eigenvalue occurs in the sequence: otherwise its eigenfunction would be
+  -- orthogonal to the whole eigenbasis.
+  have hiff (kappa' : ℝ) :
+      (∃ w : V, w ≠ 0 ∧ ∀ v : V, B w v = kappa' * ⟪J w, J v⟫_ℝ) ↔ ∃ k, kappa (e k) = kappa' := by
+    refine ⟨fun ⟨w, hw, hweq⟩ ↦ ?_, fun ⟨k, hk⟩ ↦ ⟨u (e k), hune (e k), hk ▸ heq (e k)⟩⟩
+    by_contra! hne
+    refine hB.apply_ne_zero_of_forall_apply_eq_smul_inner J hw hweq
+      (B'.repr.map_eq_zero_iff.1 (lp.ext (funext fun x ↦ ?_)))
+    have h := hsymm w (u x)
+    rw [hweq, heq, hJu', real_inner_comm] at h
+    rw [HilbertBasis.repr_apply_apply, lp.coeFn_zero, Pi.zero_apply]
+    exact (mul_eq_mul_right_iff.1 h.symm).resolve_left (by simpa using hne (e.symm x))
+  refine ⟨b, kappa ∘ e, u ∘ e, he, TauCeti.tendsto_comp_atTop_of_finite_setOf_le hfin e.injective,
+    fun k ↦ hpos (e k), fun k ↦ by rw [hb]; exact hJu' (e k), fun k v ↦ heq (e k) v, hiff,
+    fun h ↦ ?_⟩
+  convert (e.hasSum_iff).2 (hsum h) using 1
+  funext k
+  simp only [Function.comp_apply, b, HilbertBasis.repr_reindex_apply, HilbertBasis.reindex_apply,
+    Equiv.symm_symm]
 
 end IsCoercive

@@ -28,6 +28,9 @@ input to a future derived construction using suitable resolutions and invariance
 
 * `TauCeti.DGRightModuleCat.tensorBimoduleObj`: the DG right module `M ⊗_B N`.
 * `TauCeti.DGRightModuleCat.tensorBimoduleFunctor`: the balanced tensor bifunctor.
+* `TauCeti.DGRightModuleCat.tensorBimoduleAct`: the map `M ⊗_B N → M`, `m ⊗ x ↦ m · ρ(x)`, for a
+  map `ρ : N → B` linear for the left action; `TauCeti.DGRightModuleCat.tmul_tensorBimoduleAct`
+  makes `M ⊗_B N` a homotopy retract of `M` when `x ↦ ρ(x) · p` is homotopic to the identity.
 
 ## References
 
@@ -75,6 +78,70 @@ theorem tmul_mem_tensorBimoduleObj_grading {p q : ℤ} {m : M} {n : N}
     (hm : m ∈ M.grading p) (hn : n ∈ N.grading q) :
     tmul R B m n ∈ (tensorBimoduleObj M N).grading (p + q) :=
   DGBimoduleCat.tmul_mem_tensorObj_grading hm hn
+
+section Retract
+
+variable (M N) (ρ : N →ₗ[R] B) (hρ : ∀ (b : B) (x : N), ρ (b • x) = b * ρ x)
+
+/-- The map `M ⊗_B N → M`, `m ⊗ x ↦ m · ρ(x)`, for a map `ρ : N → B` that is linear for the left
+action of `B`: tensoring `ρ` with `M`, followed by the right action. It is linear over the ground
+ring only. -/
+def tensorBimoduleAct : tensorBimoduleObj M N →ₗ[R] M :=
+  (rid R B M).toLinearMap ∘ₗ map LinearMap.id ρ (fun _ _ ↦ rfl) hρ
+
+/-- On pure tensors the map is `m ⊗ x ↦ m · ρ(x)`. -/
+@[simp]
+theorem tensorBimoduleAct_tmul (m : M) (x : N) :
+    tensorBimoduleAct M N ρ hρ (tmul R B m x) = op (ρ x) • m := by
+  rw [tensorBimoduleAct, LinearMap.comp_apply, map_tmul, LinearEquiv.coe_coe, rid_tmul,
+    LinearMap.id_apply]
+
+variable {M N ρ}
+
+/-- If `ρ` commutes with the differentials, then so does `m ⊗ x ↦ m · ρ(x)`. -/
+theorem differential_tensorBimoduleAct (hρd : ∀ x, ρ (N.differential x) = dB (ρ x))
+    (z : tensorBimoduleObj M N) :
+    M.differential (tensorBimoduleAct M N ρ hρ z) =
+      tensorBimoduleAct M N ρ hρ ((tensorBimoduleObj M N).differential z) := by
+  have h := LinearMap.congr_fun (rid_comp_differential hB M.isDGRightModule)
+    (map LinearMap.id ρ (fun _ _ ↦ rfl) hρ z)
+  have h' := LinearMap.congr_fun (differential_naturality M.isDGRightModule N.isDGLeftModule
+    M.isDGRightModule hB.isDGLeftModule LinearMap.id ρ (fun _ _ ↦ rfl) hρ
+    (LinearMap.isHomogeneous_id _) rfl (LinearMap.ext fun x ↦ (hρd x).symm)) z
+  simp only [LinearMap.comp_apply] at h h'
+  rw [tensorBimoduleAct, LinearMap.comp_apply, LinearMap.comp_apply, ← h, h']
+
+/-- **`M ⊗_B N` is a homotopy retract of `M`.** Let `p : N` and `ρ : N → B` be such that
+`x ↦ ρ(x) · p` is homotopic to the identity of `N` through an odd map `k` graded linear for the
+left action of `B`. Then following `m ⊗ x ↦ m · ρ(x)` by `m ↦ m ⊗ p` is homotopic to the identity
+of `M ⊗_B N`, through the Koszul-signed tensor `m ⊗ x ↦ (-1) ^ |m| m ⊗ k x` of `k`. -/
+theorem tmul_tensorBimoduleAct {p : N} {k : N →ₗ[R] N}
+    (hk : ∀ {i : ℤ} {b : B}, b ∈ Bₙ i → ∀ x : N, k (b • x) = i.negOnePow • (b • k x))
+    {g : N →ₗ[R] N} (hgk : ∀ x, g x - x = N.differential (k x) + k (N.differential x))
+    (hρp : ∀ x, ρ x • p = g x) (z : tensorBimoduleObj M N) :
+    tmul R B (tensorBimoduleAct M N ρ hρ z) p =
+      z + (tensorBimoduleObj M N).differential (koszulMapRight M.grading hk z) +
+        koszulMapRight M.grading hk ((tensorBimoduleObj M N).differential z) := by
+  induction z using BalancedTensorProduct.induction_on with
+  | ha z z' hz hz' =>
+    simp only [map_add, add_tmul, hz, hz']
+    abel
+  | ht m x =>
+    have h := tmul_sub_tmul_eq_add_koszulMapRight M.isDGRightModule.isHomogeneous hk
+      (g₂ := LinearMap.id) hgk (fun hm x ↦ tensorBimoduleObj_differential_tmul hm x)
+      (fun hm x ↦ tensorBimoduleObj_differential_tmul hm x) m x
+    rw [LinearMap.id_apply, sub_eq_iff_eq_add'] at h
+    rw [tensorBimoduleAct_tmul, balance, hρp, h, add_assoc]
+
+end Retract
+
+/-- Tensoring with the zero module gives the zero module. -/
+instance [Subsingleton M] : Subsingleton (tensorBimoduleObj M N) :=
+  inferInstanceAs (Subsingleton (BalancedTensorProduct R B M N))
+
+/-- Tensoring with the zero bimodule gives the zero module. -/
+instance [Subsingleton N] : Subsingleton (tensorBimoduleObj M N) :=
+  inferInstanceAs (Subsingleton (BalancedTensorProduct R B M N))
 
 /-- The tensor map induced by a right-module morphism and a bimodule morphism. -/
 abbrev tensorBimoduleMap (f : M ⟶ M') (g : N ⟶ N') :

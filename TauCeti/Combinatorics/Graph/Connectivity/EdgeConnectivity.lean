@@ -9,7 +9,7 @@ public import TauCeti.Combinatorics.SimpleGraph.Connectivity.EdgeConnectivity
 public import TauCeti.Combinatorics.Graph.Connectivity.Bridge.Basic
 public import TauCeti.Combinatorics.Graph.Connectivity.Component
 public import TauCeti.Combinatorics.Graph.Delete
-public import TauCeti.Combinatorics.Graph.Incidence
+public import TauCeti.Combinatorics.Graph.Incidence.Basic
 public import TauCeti.Data.ENat.Lattice
 
 /-!
@@ -48,11 +48,16 @@ actual vertex set.
   with the simple-graph predicates.
 * `Graph.isEdgeReachable_iff_le_edgeReachability`, `Graph.isEdgeConnected_iff_le_edgeConnectivity`:
   the numerical invariants record exactly the thresholds at which the predicates hold.
-* `Graph.edgeConnectivity_ofSimpleGraph`: agreement with the simple-graph edge connectivity.
+* `Graph.edgeReachability_ofSimpleGraph`, `Graph.edgeConnectivity_ofSimpleGraph`: agreement with
+  the simple-graph numerical edge invariants.
+* `Graph.edgeReachability_mono`, `Graph.edgeConnectivity_mono`: adding edges, without adding
+  actual vertices in the global case, does not decrease the numerical invariants.
 * `Graph.edgeConnectivity_eq_iInf_edgeReachability`: edge connectivity is the least local edge
   reachability between actual vertices.
 * `Graph.edgeReachability_le_nonloopIncidenceCount`: local edge reachability between distinct
   vertices is bounded by the number of nonloop edges at the first vertex.
+* `Graph.edgeReachability_eq_top_iff`: with finitely many nonloop edges at the first endpoint,
+  local edge reachability is `⊤` exactly on the actual diagonal.
 * `Graph.edgeConnectivity_eq_top_iff`: when the actual edge set is finite, edge connectivity is
   `⊤` exactly when there is at most one actual vertex.
 * `Graph.edgeReachability_banana`, `Graph.edgeConnectivity_banana`: two distinct vertices joined by
@@ -251,6 +256,25 @@ theorem isEdgeConnected_two_iff_connected_and_forall_not_isBridge (hV : V(G).Non
     connected_iff_forall_reachable, and_iff_right hV]
   exact and_congr_left' ⟨fun h _ _ hx hy ↦ h hx hy, fun h _ hx _ hy ↦ h hx hy⟩
 
+/-- The graph traced by a closed trail is `2`-edge-connected. -/
+theorem Walk.IsTrail.isEdgeConnected_two_walkGraph {p : G.Walk x x} (hp : p.IsTrail) :
+    (G.walkGraph p).IsEdgeConnected 2 := by
+  refine (isEdgeConnected_two_iff_connected_and_forall_not_isBridge
+    p.connected_walkGraph.nonempty).mpr ⟨p.connected_walkGraph, fun e he ↦ ?_⟩
+  have hep : e ∈ p.edges := (p.mem_edgeSet_walkGraph e).mp he.mem_edgeSet
+  have hpos : 0 < p.length := by
+    rw [← p.length_edges]
+    exact List.length_pos_of_mem hep
+  have hle : G.walkGraph p ≤ G := p.walkGraph_le_of_pos hpos
+  have hpG : ∀ f ∈ p.edges, f ∈ E(G.walkGraph p) := fun f hf ↦ (p.mem_edgeSet_walkGraph f).mpr hf
+  exact he.notMem_edges_of_isTrail ((Walk.isTrail_transfer hle p hpG).mpr hp)
+    (by simpa [Walk.edges_transfer] using hep)
+
+/-- The graph traced by a cycle is `2`-edge-connected. -/
+theorem Walk.IsCycle.isEdgeConnected_two_walkGraph {p : G.Walk x x} (hp : p.IsCycle) :
+    (G.walkGraph p).IsEdgeConnected 2 :=
+  hp.isTrail.isEdgeConnected_two_walkGraph
+
 /-! ### Graphs from simple graphs -/
 
 /-- Edge reachability in `Graph.ofSimpleGraph H` is simple-graph edge reachability in `H`. -/
@@ -301,6 +325,16 @@ theorem isEdgeConnected_iff_le_edgeConnectivity (k : ℕ) :
   (Antitone.natCast_le_iSup_iff (fun _ _ hkl (h : G.IsEdgeConnected _) ↦ h.anti hkl)
     IsEdgeConnected.zero).symm
 
+/-- The local edge reachability in `Graph.ofSimpleGraph H` is the local edge reachability in
+`H`. -/
+@[simp]
+theorem edgeReachability_ofSimpleGraph (H : SimpleGraph α) (x y : α) :
+    (Graph.ofSimpleGraph H).edgeReachability x y = H.edgeReachability x y :=
+  ENat.eq_of_forall_natCast_le_iff fun k ↦ by
+    rw [← isEdgeReachable_iff_le_edgeReachability,
+      ← SimpleGraph.isEdgeReachable_iff_le_edgeReachability,
+      isEdgeReachable_ofSimpleGraph_iff]
+
 /-- The edge connectivity of `Graph.ofSimpleGraph H` is the edge connectivity of `H`. -/
 @[simp]
 theorem edgeConnectivity_ofSimpleGraph (H : SimpleGraph α) :
@@ -308,6 +342,20 @@ theorem edgeConnectivity_ofSimpleGraph (H : SimpleGraph α) :
   ENat.eq_of_forall_natCast_le_iff fun k ↦ by
     rw [← isEdgeConnected_iff_le_edgeConnectivity,
       ← SimpleGraph.isEdgeConnected_iff_le_edgeConnectivity, isEdgeConnected_ofSimpleGraph_iff]
+
+/-- Local edge reachability is monotone under inclusion of multigraphs.
+This is the multigraph analogue of `SimpleGraph.edgeReachability_mono`. -/
+@[gcongr]
+theorem edgeReachability_mono (hGH : G ≤ H) (x y : α) :
+    G.edgeReachability x y ≤ H.edgeReachability x y :=
+  iSup_mono fun _ ↦ iSup_mono' fun hk ↦ ⟨hk.mono hGH, le_rfl⟩
+
+/-- Edge connectivity is monotone under inclusion of multigraphs with the same actual vertices.
+This is the multigraph analogue of `SimpleGraph.edgeConnectivity_mono`. -/
+@[gcongr]
+theorem edgeConnectivity_mono (hGH : G ≤ H) (hV : V(G) = V(H)) :
+    G.edgeConnectivity ≤ H.edgeConnectivity :=
+  iSup_mono fun _ ↦ iSup_mono' fun hk ↦ ⟨hk.mono hGH hV, le_rfl⟩
 
 theorem edgeReachability_comm (x y : α) : G.edgeReachability x y = G.edgeReachability y x :=
   ENat.eq_of_forall_natCast_le_iff fun k ↦ by
@@ -340,13 +388,13 @@ theorem edgeConnectivity_eq_top_of_subsingleton (hG : V(G).Subsingleton) :
 /-! ### Bounds by incident edges -/
 
 /-- If distinct points are `k`-edge-reachable, then the first one has at least `k` incident
-nonloop edges, provided it has finitely many incident edges. -/
+nonloop edges, provided it has finitely many nonloop incident edges. -/
 theorem IsEdgeReachable.le_nonloopIncidenceCount (h : G.IsEdgeReachable k x y) (hxy : x ≠ y)
-    (hfin : (G.incidenceSet x).Finite) : k ≤ G.nonloopIncidenceCount x := by
+    (hfin : (G.incidenceSet x \ G.loopSet x).Finite) : k ≤ G.nonloopIncidenceCount x := by
   by_contra! hlt
   set F := G.incidenceSet x \ G.loopSet x
   have hF : F.encard < k := by
-    rw [← (hfin.sdiff (t := G.loopSet x)).cast_ncard_eq, ← nonloopIncidenceCount_def]
+    rw [← hfin.cast_ncard_eq, ← nonloopIncidenceCount_def]
     exact Nat.cast_lt.mpr hlt
   obtain ⟨p, hp⟩ := (h hF).exists_isPath
   cases p with
@@ -359,17 +407,36 @@ theorem IsEdgeReachable.le_nonloopIncidenceCount (h : G.IsEdgeReachable k x y) (
     exact hp.2 ((hf.right_unique hloop) ▸ q.start_mem_support)
 
 /-- The local edge reachability between distinct points is at most the number of nonloop edges
-incident with the first, provided it has finitely many incident edges. -/
+incident with the first, provided it has finitely many nonloop incident edges. -/
 theorem edgeReachability_le_nonloopIncidenceCount (hxy : x ≠ y)
-    (hfin : (G.incidenceSet x).Finite) :
+    (hfin : (G.incidenceSet x \ G.loopSet x).Finite) :
     G.edgeReachability x y ≤ G.nonloopIncidenceCount x :=
   ENat.forall_natCast_le_iff_le.mp fun _ hk ↦ Nat.cast_le.mpr
     (((isEdgeReachable_iff_le_edgeReachability _).mpr hk).le_nonloopIncidenceCount hxy hfin)
 
+/-- When `x` has finitely many incident nonloop edges, its local edge reachability to `y` is `⊤`
+exactly when `x` and `y` are the same actual vertex. This is the multigraph counterpart of
+`SimpleGraph.edgeReachability_eq_top_iff`. The actual-vertex condition is needed because a
+multigraph's ambient vertex type may contain points outside its vertex set. -/
+@[simp]
+theorem edgeReachability_eq_top_iff
+    (hfin : (G.incidenceSet x \ G.loopSet x).Finite) :
+    G.edgeReachability x y = ⊤ ↔ x = y ∧ x ∈ V(G) := by
+  constructor
+  · intro htop
+    have hreach : G.IsEdgeReachable 1 x y :=
+      (isEdgeReachable_iff_le_edgeReachability 1).mpr (by rw [htop]; exact le_top)
+    refine ⟨?_, (isEdgeReachable_one.mp hreach).left_mem⟩
+    by_contra hxy
+    exact ENat.natCast_ne_top (G.nonloopIncidenceCount x)
+      (top_le_iff.mp (htop ▸ G.edgeReachability_le_nonloopIncidenceCount hxy hfin))
+  · rintro ⟨rfl, hx⟩
+    exact G.edgeReachability_self hx
+
 /-- The edge connectivity of a multigraph with two distinct actual vertices is at most the number
-of nonloop edges at the first, provided it has finitely many incident edges. -/
+of nonloop edges at the first, provided it has finitely many nonloop incident edges. -/
 theorem edgeConnectivity_le_nonloopIncidenceCount (hx : x ∈ V(G)) (hy : y ∈ V(G)) (hxy : x ≠ y)
-    (hfin : (G.incidenceSet x).Finite) :
+    (hfin : (G.incidenceSet x \ G.loopSet x).Finite) :
     G.edgeConnectivity ≤ G.nonloopIncidenceCount x :=
   (edgeConnectivity_le_edgeReachability hx hy).trans
     (edgeReachability_le_nonloopIncidenceCount hxy hfin)
@@ -380,7 +447,8 @@ theorem edgeConnectivity_eq_top_iff [Finite E(G)] :
     G.edgeConnectivity = ⊤ ↔ V(G).Subsingleton := by
   refine ⟨fun h x hx y hy ↦ ?_, edgeConnectivity_eq_top_of_subsingleton⟩
   by_contra hxy
-  have hle := edgeConnectivity_le_nonloopIncidenceCount hx hy hxy (G.finite_incidenceSet x)
+  have hle := edgeConnectivity_le_nonloopIncidenceCount hx hy hxy
+    ((G.finite_incidenceSet x).sdiff (t := G.loopSet x))
   rw [h, top_le_iff] at hle
   exact ENat.natCast_ne_top _ hle
 

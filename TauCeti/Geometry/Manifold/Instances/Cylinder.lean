@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.Instances.Sphere
+public import TauCeti.Analysis.Normed.Module.Ball.Radial.Equiv
 public import TauCeti.Geometry.Manifold.Orientation.Pullback
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import TauCeti.Geometry.Manifold.ContMDiff.Subtype
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
@@ -25,6 +28,10 @@ sends `v` to `(v / ‖v‖, log ‖v‖)`. Both maps are smooth, so this is a di
 `V ∖ {0}` of `V`, modelled on `V`. It is the smooth counterpart of Mathlib's
 `homeomorphUnitSphereProd`, with the radius read logarithmically.
 
+The exponential polar coordinates `TauCeti.polar`, `(u, t) ↦ exp (t - 1) • u`, which put time `1` on
+the unit sphere, are this diffeomorphism followed by the dilation by `exp (-1)`, so they are a local
+diffeomorphism of the cylinder into `V` (`TauCeti.isLocalDiffeomorph_polar`).
+
 Pulling back the orientation of `V` along it shows that the cylinder `Sⁿ × ℝ` is orientable,
 in particular the cylinder `S¹ × ℝ` over the unit circle of `ℂ`. Mathlib's atlas of the sphere
 consists of stereographic charts which are not coherently oriented, so this is not visible from the
@@ -32,13 +39,17 @@ charts of the sphere directly.
 
 ## Main definitions
 
-* `TauCeti.puncturedSpace V`: the punctured space `V ∖ {0}`, as an open subset of `V`.
+* `TauCeti.puncturedSpace V`: the punctured space `V ∖ {0}`, as an open subset of `V`. A group
+  acting linearly on `V` acts on it (`TauCeti.coe_smul_puncturedSpace`), smoothly when it acts
+  smoothly on `V`.
 * `TauCeti.sphereProdRealDiffeomorph`: polar coordinates, the diffeomorphism
   `Sⁿ × ℝ ≃ V ∖ {0}`, `(u, t) ↦ exp t • u`.
 
 ## Main results
 
 * `TauCeti.contMDiff_exp_smul_coe_sphere`: polar coordinates `(u, t) ↦ exp t • u` are smooth.
+* `TauCeti.isLocalDiffeomorph_polar`: exponential polar coordinates are a local diffeomorphism of
+  the cylinder into `V`.
 * `TauCeti.mvfderiv_smul_coe_sphere_apply`: the differential of `(u, t) ↦ f(t) u` sends `(v, a)`
   at `(u, t)` to `f(t) v + a f'(t) u`.
 * `TauCeti.inner_mvfderiv_smul_coe_sphere`: the map `(u, t) ↦ f(t) u` pulls the inner product of
@@ -76,6 +87,49 @@ theorem mem_puncturedSpace {v : V} : v ∈ puncturedSpace V ↔ v ≠ 0 :=
 
 end Punctured
 
+/-! ### Linear group actions on the punctured space -/
+
+section Action
+
+variable {V : Type*} [AddMonoid V] [TopologicalSpace V] [T1Space V] {G : Type*} [Group G]
+  [DistribMulAction G V]
+
+/-- A group acting linearly on `V` acts on the punctured space `V ∖ {0}`. -/
+instance : MulAction G (puncturedSpace V) where
+  smul g q := ⟨g • (q : V),
+    mem_puncturedSpace.2 ((smul_ne_zero_iff_ne g).2 (mem_puncturedSpace.1 q.property))⟩
+  one_smul q := Subtype.ext (one_smul G (q : V))
+  mul_smul g h q := Subtype.ext (mul_smul g h (q : V))
+
+@[simp]
+theorem coe_smul_puncturedSpace (g : G) (q : puncturedSpace V) :
+    ((g • q : puncturedSpace V) : V) = g • (q : V) :=
+  (rfl)
+
+end Action
+
+section SmoothAction
+
+variable {V : Type*} [NormedAddCommGroup V] {G : Type*} [Group G] [DistribMulAction G V]
+  {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 V] {E H : Type*}
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+  [TopologicalSpace G] [ChartedSpace H G] {n : ℕ∞ω}
+
+/-- A group acting smoothly and linearly on `V` acts smoothly on the punctured space. -/
+instance [ContMDiffSMul I 𝓘(𝕜, V) n G V] :
+    ContMDiffSMul I 𝓘(𝕜, V) n G (puncturedSpace V) where
+  contMDiff_smul := (ContMDiff.subtypeVal_comp_iff (puncturedSpace V) _).1 <|
+    contMDiff_smul.comp (contMDiff_fst.prodMk (contMDiff_subtypeVal.comp contMDiff_snd))
+
+/-- Each element of a group acting smoothly and linearly on `V` acts smoothly on the punctured
+space. -/
+instance [ContMDiffConstSMul 𝓘(𝕜, V) n G V] :
+    ContMDiffConstSMul 𝓘(𝕜, V) n G (puncturedSpace V) :=
+  ⟨fun g ↦ (ContMDiff.subtypeVal_comp_iff (puncturedSpace V) _).1 <|
+    (ContMDiffConstSMul.contMDiff_const_smul g).comp contMDiff_subtypeVal⟩
+
+end SmoothAction
+
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] {n : ℕ}
   [Fact (finrank ℝ V = n + 1)]
 
@@ -92,7 +146,7 @@ def sphereProdRealDiffeomorph :
   toFun p := ⟨Real.exp p.2 • (p.1 : V), by
     simp [ne_zero_of_mem_unit_sphere p.1, (Real.exp_pos p.2).ne']⟩
   invFun v := (⟨‖(v : V)‖⁻¹ • (v : V), by
-      simp [norm_smul, inv_mul_cancel₀ (norm_ne_zero_iff.2 (mem_puncturedSpace.1 v.2))]⟩,
+      simp [norm_smul, inv_mul_cancel₀ (norm_ne_zero_iff.2 (mem_puncturedSpace.1 v.property))]⟩,
     Real.log ‖(v : V)‖)
   left_inv p := by
     obtain ⟨u, t⟩ := p
@@ -101,7 +155,7 @@ def sphereProdRealDiffeomorph :
     · simp [norm_smul, hu, smul_smul, (Real.exp_pos t).ne']
     · simp [norm_smul, hu]
   right_inv v := by
-    have hv : ‖(v : V)‖ ≠ 0 := norm_ne_zero_iff.2 (mem_puncturedSpace.1 v.2)
+    have hv : ‖(v : V)‖ ≠ 0 := norm_ne_zero_iff.2 (mem_puncturedSpace.1 v.property)
     refine Subtype.ext ?_
     simp [Real.exp_log (lt_of_le_of_ne (norm_nonneg _) hv.symm), smul_smul, mul_inv_cancel₀ hv]
   contMDiff_toFun :=
@@ -110,10 +164,10 @@ def sphereProdRealDiffeomorph :
     refine ContMDiff.prodMk ?_ ?_
     · refine ContMDiff.codRestrict_sphere (f := fun v : puncturedSpace V => ‖(v : V)‖⁻¹ • (v : V))
         (fun v => (contMDiffAt_subtype_iff (f := fun x : V => ‖x‖⁻¹ • x)).2 ?_) _
-      have hv : (v : V) ≠ 0 := v.2
+      have hv : (v : V) ≠ 0 := v.property
       exact (((contDiffAt_norm ℝ hv).inv (norm_ne_zero_iff.2 hv)).smul contDiffAt_id).contMDiffAt
     · refine fun v => (contMDiffAt_subtype_iff (f := fun x : V => Real.log ‖x‖)).2 ?_
-      have hv : (v : V) ≠ 0 := v.2
+      have hv : (v : V) ≠ 0 := v.property
       exact ((contDiffAt_norm ℝ hv).log (norm_ne_zero_iff.2 hv)).contMDiffAt
 
 @[simp]
@@ -130,6 +184,30 @@ theorem coe_sphereProdRealDiffeomorph_symm_apply_fst (v : puncturedSpace V) :
 theorem sphereProdRealDiffeomorph_symm_apply_snd (v : puncturedSpace V) :
     (sphereProdRealDiffeomorph (n := n) |>.symm v).2 = Real.log ‖(v : V)‖ :=
   (rfl)
+
+/-- Exponential polar coordinates are polar coordinates followed by the dilation by `exp (-1)`. -/
+theorem polar_eq_exp_neg_one_smul_sphereProdRealDiffeomorph (p : sphere (0 : V) 1 × ℝ) :
+    polar p = Real.exp (-1) • (sphereProdRealDiffeomorph (n := n) p : V) := by
+  rw [polar_apply, coe_sphereProdRealDiffeomorph_apply, smul_smul, ← Real.exp_add, neg_add_eq_sub]
+
+/-- **Exponential polar coordinates are a local diffeomorphism**: `TauCeti.polar`,
+`(u, t) ↦ exp (t - 1) • u`, is a smooth local diffeomorphism from the cylinder `Sⁿ × ℝ` into `V`. -/
+theorem isLocalDiffeomorph_polar :
+    IsLocalDiffeomorph ((𝓡 n).prod 𝓘(ℝ)) 𝓘(ℝ, V) ∞ (polar (V := V)) := by
+  have : FiniteDimensional ℝ V := .of_fact_finrank_eq_succ n
+  let L : V ≃L[ℝ] V :=
+    (LinearEquiv.smulOfNeZero ℝ V _ (Real.exp_pos (-1)).ne').toContinuousLinearEquiv
+  have h : polar (V := V) = L ∘ Subtype.val ∘ sphereProdRealDiffeomorph (n := n) :=
+    funext fun p => by
+      rw [polar_eq_exp_neg_one_smul_sphereProdRealDiffeomorph (n := n), Function.comp_apply,
+        Function.comp_apply, LinearEquiv.coe_toContinuousLinearEquiv',
+        LinearEquiv.smulOfNeZero_apply]
+  rw [h]
+  -- `IsLocalDiffeomorphAt.comp` takes the target model of the outer map as its first explicit
+  -- argument, so the two local diffeomorphisms are passed by name.
+  exact fun p => IsLocalDiffeomorphAt.comp (hf := IsLocalDiffeomorphAt.comp
+    (hf := sphereProdRealDiffeomorph.isLocalDiffeomorph p) (hg := isLocalDiffeomorph_subtype_val _))
+    (hg := L.toDiffeomorph.isLocalDiffeomorph _)
 
 /-- The differential of the map `(u, t) ↦ f(t) u` from `Sⁿ × ℝ` to `V`: a tangent vector `(v, a)` at
 `(u, t)` is sent to `f(t) v + a f'(t) u`, where `v` is read in `V`. -/
@@ -219,7 +297,7 @@ instance orientable_sphere_prod_real :
   -- The constant orientation of `V`, restricted to the punctured space.
   let o : Manifold.Orientation 𝓘(ℝ, V) (puncturedSpace V) _ :=
     (Manifold.Orientation.model (I := 𝓘(ℝ, V)) (finBasisOfFinrankEq ℝ V hk).orientation hι).pullback
-      contMDiff_subtype_val (fun x => ⟨_, (Manifold.mfderiv_subtype_val x).symm⟩) hι
+      contMDiff_subtypeVal (fun x => ⟨_, (Manifold.mfderiv_subtype_val x).symm⟩) hι
   exact ⟨⟨o.pullback (sphereProdRealDiffeomorph.contMDiff.of_le (by simp))
     (fun x => sphereProdRealDiffeomorph.isInvertible_mfderiv (x := x) (by simp))
     (Fintype.card_fin _)⟩⟩

@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.Quasicategory.Nerve
+public import Mathlib.AlgebraicTopology.SimplicialSet.Boundary
 public import Mathlib.AlgebraicTopology.SimplicialSet.Homotopy
 public import Mathlib.AlgebraicTopology.SimplicialSet.PiZero
+public import Mathlib.Data.Finset.Sort
+import Mathlib.CategoryTheory.Functor.KanExtension.DenseAtYoneda
 
 /-!
 # Complements on standard simplices
@@ -18,22 +21,52 @@ simplices are nerves of finite linear orders, hence quasicategories. These facts
 maps from horns and simplices to `Δ[n]`, for instance to `Δ[1]` when splitting a simplex into
 an initial and a final segment.
 
+An injective `m`-simplex of `Δ[n]` is the increasing enumeration of its set of vertices, and the
+faces of the increasing enumeration of a set `J` enumerate the sets `J` with one element removed.
+
 ## Main results
 
 * `SSet.stdSimplex.hom_app_apply`: the vertices of the image of a simplex under a map of standard
   simplices.
 * `SSet.stdSimplex.const_app_apply`: the constant map at a vertex of `Δ[n]` sends every simplex
   to the constant simplex at that vertex.
+* `SSet.stdSimplex.map_const`: simplicial operators fix the constant simplices of `Δ[n]`.
+* `SSet.stdSimplex.asOrderHom_monotone_functor_eq_const`: a simplex of `Δ[n]` all of whose
+  vertices are `b` is, as a functor of finite linear orders, the constant functor at `b`.
+* `SSet.stdSimplex.δ_objMk_orderEmbOfFin`: the faces of the increasing enumeration of a set of
+  vertices.
+* `SSet.stdSimplex.objMk_orderEmbOfFin_image`: an injective simplex is the increasing enumeration
+  of its set of vertices.
+* `SSet.stdSimplex.subcomplex_hom_app_apply`: the vertices of the image of a simplex under a map
+  from a subcomplex of a standard simplex to a standard simplex.
+* `SSet.stdSimplex.hom_app_obj₀Equiv_symm`: a map `g` of standard simplices sends the vertex `j`
+  to the vertex `yonedaEquiv g j`.
+* `SSet.stdSimplex.yonedaEquiv_comp_apply`, `SSet.stdSimplex.yonedaEquiv_map_apply`: the vertices
+  of a composite of maps of standard simplices, and of `stdSimplex.map g`.
+* `SSet.stdSimplex.δ_comp_δ_zero`: the faces of the `0`th face, `δ j ≫ δ 0 = δ 0 ≫ δ j.succ`.
+* `SSet.stdSimplex.hom_ext`: maps from a simplicial set to `Δ[k]` are determined by their values
+  on vertices.
+* `SSet.stdSimplex.edge_edge_apply_zero`, `SSet.stdSimplex.edge_edge_apply_one`: the endpoints of an
+  edge of `Δ[n]` are its vertices `0` and `1`.
+* `SSet.stdSimplex.nonempty_edge_iff`: `Δ[n]` has an edge from `a` to `b` exactly when `a ≤ b`,
+  and it is then unique (`SSet.stdSimplex.subsingleton_edge`).
 * `SSet.stdSimplex.quasicategory`: standard simplices are quasicategories.
 * `SSet.stdSimplex.isConnected`: standard simplices are connected.
 * `SSet.stdSimplex.contraction`: the homotopy from the constant map at the initial vertex of
   `Δ[n]` to its identity.
 * `SSet.horn_one_ι_eq_const`: each horn `Λ[1, i]` of `Δ[1]` is the vertex `i`.
+* `SSet.Edge.yonedaEquiv_symm_edge_app_zero`, `SSet.Edge.yonedaEquiv_symm_edge_app_one`: the map
+  `Δ[1] ⟶ X` given by an edge sends the vertices `0` and `1` to its source and target.
+* `SSet.fstStdSimplexZeroIso`: the projection `K ⊗ Δ[0] ⟶ K` is an isomorphism.
+
+* `SSet.boundary.isConnected`: the boundary `∂Δ[n + 2]` is connected.
+* `SSet.boundary.edgeZero`: the degenerate edge at vertex `0` of `∂Δ[n + 1]`, whose underlying
+  simplex is constant (`SSet.boundary.edgeZero_val`).
 -/
 
 public section
 
-open CategoryTheory Simplicial
+open CategoryTheory Finset Opposite Simplicial MonoidalCategory CartesianMonoidalCategory
 
 universe u
 
@@ -52,6 +85,170 @@ vertices are `e`. -/
 lemma const_app_apply {X : SSet.{u}} {n d : ℕ} (e : Fin (n + 1)) (x : X _⦋d⦌)
     (j : Fin (d + 1)) : (SSet.const (stdSimplex.const n e _) : X ⟶ Δ[n]).app _ x j = e :=
   (rfl)
+
+/-- The vertex map `asOrderHom x` of a simplex `x` of `Δ[n]` evaluates like `x` itself: both are
+the vertex function of the morphism `objEquiv x : ⦋d⦌ ⟶ ⦋n⦌` of the simplex category. -/
+@[simp]
+lemma coe_asOrderHom {n d : ℕ} (x : (Δ[n] : SSet.{u}) _⦋d⦌) : ⇑(asOrderHom x) = ⇑x :=
+  rfl
+
+/-- A simplex `s` of `Δ[n]` all of whose vertices are `b`, seen through its vertex map as a functor
+`Fin (m + 1) ⥤ Fin (n + 1)`, is the constant functor at `b`. -/
+lemma asOrderHom_monotone_functor_eq_const {n : ℕ} {m : SimplexCategoryᵒᵖ}
+    (s : (Δ[n] : SSet.{u}).obj m) (b : Fin (n + 1)) (hs : ∀ k, asOrderHom s k = b) :
+    (asOrderHom s).monotone.functor = (Functor.const _).obj b :=
+  CategoryTheory.Functor.ext hs fun _ _ _ ↦ Subsingleton.elim _ _
+
+/-- The `i`-th face of the simplex of `Δ[n]` enumerating a set `J` of vertices in increasing order
+enumerates `J` with its `i`-th smallest element removed. -/
+lemma δ_objMk_orderEmbOfFin {n m : ℕ} (J : Finset (Fin (n + 1))) (h : #J = m + 2)
+    (i : Fin (m + 2)) :
+    (Δ[n] : SSet.{u}).δ i (objMk (m := op ⦋m + 1⦌) (J.orderEmbOfFin h).toOrderHom) =
+      objMk (m := op ⦋m⦌) ((J.erase (J.orderEmbOfFin h i)).orderEmbOfFin
+        (by rw [card_erase_of_mem (J.orderEmbOfFin_mem h i), h]; rfl)).toOrderHom := by
+  refine ext _ _ fun k ↦ ?_
+  rw [δ_apply, objMk_apply, objMk_apply]
+  exact congrFun (orderEmbOfFin_unique
+    (by rw [card_erase_of_mem (J.orderEmbOfFin_mem h i), h]; rfl)
+    (f := fun k ↦ J.orderEmbOfFin h (i.succAbove k))
+    (fun k ↦ mem_erase.2 ⟨fun hk ↦ i.succAbove_ne k ((J.orderEmbOfFin h).injective hk),
+      J.orderEmbOfFin_mem h _⟩)
+    ((J.orderEmbOfFin h).strictMono.comp (Fin.strictMono_succAbove i))) k
+
+/-- A simplex `x` of `Δ[n]` whose vertices are pairwise distinct, that is whose set of vertices has
+`m + 1` elements, enumerates its set of vertices in increasing order. -/
+lemma objMk_orderEmbOfFin_image {n m : ℕ} (x : (Δ[n] : SSet.{u}) _⦋m⦌)
+    (h : #(univ.image x) = m + 1) :
+    objMk (m := op ⦋m⦌) ((univ.image x).orderEmbOfFin h).toOrderHom = x := by
+  have hx : Function.Injective x :=
+    Set.injOn_univ.1 (by simpa using card_image_iff.1 (h.trans (by simp)))
+  refine ext _ _ fun k ↦ ?_
+  rw [objMk_apply]
+  exact (congrFun (orderEmbOfFin_unique h (f := x) (fun k ↦ mem_image_of_mem _ (mem_univ k))
+    ((monotone_apply x).strictMono_of_injective hx)) k).symm
+
+/-- The top simplex of `Δ[n]`, corresponding to its identity map, has `j` as its `j`-th vertex. -/
+@[simp]
+lemma yonedaEquiv_id_apply (n : ℕ) (j : Fin (n + 1)) : yonedaEquiv (𝟙 (Δ[n] : SSet.{u})) j = j :=
+  (rfl)
+
+/-- The constant simplex at the vertex `k` of `Δ[n]` has all its vertices equal to `k`. -/
+@[simp]
+lemma const_apply (n : ℕ) (k : Fin (n + 1)) (d : ℕ) (t : Fin (d + 1)) :
+    stdSimplex.const n k (op ⦋d⦌) t = k :=
+  (rfl)
+
+/-- Simplicial operators fix the constant simplices of `Δ[n]`: the image of the simplex
+concentrated in the vertex `k` is again concentrated in `k`. -/
+@[simp]
+lemma map_const (n : ℕ) (k : Fin (n + 1)) {m m' : SimplexCategoryᵒᵖ} (f : m ⟶ m') :
+    Δ[n].map f (stdSimplex.const n k m) = stdSimplex.const n k m' :=
+  -- `Δ[n].map f` precomposes with `f.unop`, and a constant map precomposed is constant.
+  (rfl)
+
+/-- The vertices of the image of a simplex `x` of `Δ[n]` under a simplicial operator `f` are the
+vertices of `x` indexed through `f`. -/
+@[simp]
+lemma obj_map_apply {n d d' : ℕ} (f : op ⦋d⦌ ⟶ op ⦋d'⦌) (x : Δ[n] _⦋d⦌) (j : Fin (d' + 1)) :
+    Δ[n].map f x j = x (f.unop.toOrderHom j) :=
+  (rfl)
+
+/-- The edge of `Δ[n]` from `a` to `b` starts at `a`. -/
+@[simp]
+lemma edge_apply_zero (n : ℕ) (a b : Fin (n + 1)) (hab : a ≤ b) : edge n a b hab 0 = a :=
+  (rfl)
+
+/-- The edge of `Δ[n]` from `a` to `b` ends at `b`. -/
+@[simp]
+lemma edge_apply_one (n : ℕ) (a b : Fin (n + 1)) (hab : a ≤ b) : edge n a b hab 1 = b :=
+  (rfl)
+
+/-- A map `g` from a subcomplex `S` of `Δ[d]` to `Δ[n]` acts on vertices: the `t`-th vertex of the
+image of a simplex `x` of `S` is the image of the `t`-th vertex of `x`. -/
+lemma subcomplex_hom_app_apply {d n a : ℕ} {S : (Δ[d] : SSet.{u}).Subcomplex}
+    (g : (S : SSet.{u}) ⟶ Δ[n]) (x : Δ[d] _⦋a⦌) (hx : x ∈ S.obj _) (t : Fin (a + 1))
+    (ht : obj₀Equiv.symm (x t) ∈ S.obj (op ⦋0⦌)) :
+    g.app _ ⟨x, hx⟩ t = g.app _ ⟨obj₀Equiv.symm (x t), ht⟩ 0 := by
+  have h : (⟨obj₀Equiv.symm (x t), ht⟩ : S.obj (op ⦋0⦌)) =
+      (S : SSet.{u}).map (SimplexCategory.const ⦋0⦌ ⦋a⦌ t).op ⟨x, hx⟩ :=
+    Subtype.ext (stdSimplex.ext _ _ fun _ ↦ by simp)
+  rw [h, NatTrans.naturality_apply, obj_map_apply]
+  simp
+
+/-- The simplex of `X` corresponding to a map `f : Δ[n] ⟶ X` is the image under `f` of the top
+simplex of `Δ[n]`. -/
+lemma yonedaEquiv_eq_app_id {X : SSet.{u}} {n : ℕ} (f : Δ[n] ⟶ X) :
+    yonedaEquiv f = f.app _ (yonedaEquiv (𝟙 Δ[n])) := by
+  rw [← yonedaEquiv_comp, Category.id_comp]
+
+/-- A map of standard simplices `g : Δ[d'] ⟶ Δ[d]` sends the vertex `j` of `Δ[d']` to the vertex
+`yonedaEquiv g j` of `Δ[d]`. -/
+lemma hom_app_obj₀Equiv_symm {d d' : ℕ} (g : (Δ[d'] : SSet.{u}) ⟶ Δ[d]) (j : Fin (d' + 1)) :
+    g.app _ (obj₀Equiv.symm j) = obj₀Equiv.symm (yonedaEquiv g j) :=
+  stdSimplex.ext _ _ fun t ↦ by
+    rw [hom_app_apply, obj₀Equiv_symm_apply, const_apply, obj₀Equiv_symm_apply, const_apply]
+
+/-- The vertex `j` of the composite of maps of standard simplices `F : Δ[d] ⟶ Δ[a]` and
+`G : Δ[a] ⟶ Δ[k]` is the vertex of `G` at the vertex `j` of `F`. -/
+@[simp]
+lemma yonedaEquiv_comp_apply {d a k : ℕ} (F : Δ[d] ⟶ (Δ[a] : SSet.{u}))
+    (G : Δ[a] ⟶ (Δ[k] : SSet.{u})) (j : Fin (d + 1)) :
+    yonedaEquiv (F ≫ G) j = yonedaEquiv G (yonedaEquiv F j) := by
+  rw [yonedaEquiv_comp, hom_app_apply]
+
+/-- The vertex `j` of `stdSimplex.map g : Δ[d] ⟶ Δ[a]` is the image of `j` under `g`. -/
+@[simp]
+lemma yonedaEquiv_map_apply {d a : ℕ} (g : ⦋d⦌ ⟶ ⦋a⦌) (j : Fin (d + 1)) :
+    yonedaEquiv.{u} (stdSimplex.map g) j = g.toOrderHom j := by
+  rw [yonedaEquiv_map, objEquiv_symm_apply]
+
+/-- The faces of a face: `δ j ≫ δ 0 = δ 0 ≫ δ j.succ`. -/
+@[reassoc]
+lemma δ_comp_δ_zero {n : ℕ} (j : Fin (n + 2)) :
+    stdSimplex.{u}.δ j ≫ stdSimplex.δ 0 = stdSimplex.δ 0 ≫ stdSimplex.δ j.succ := by
+  simpa using (stdSimplex.{u}.δ_comp_δ (Fin.zero_le j)).symm
+
+/-- Maps from a simplicial set to a standard simplex are determined by their values on vertices. -/
+lemma hom_ext {X : SSet.{u}} {k : ℕ} {σ σ' : X ⟶ Δ[k]}
+    (h : ∀ y : X _⦋0⦌, σ.app _ y = σ'.app _ y) : σ = σ' := by
+  ext ⟨n⟩ x
+  induction n using SimplexCategory.rec with | _ n
+  refine stdSimplex.ext _ _ fun i ↦ ?_
+  -- The vertex i of the image of x is the image of the vertex i of x.
+  have hσ := congrArg (· 0) (σ.naturality_apply (SimplexCategory.const ⦋0⦌ ⦋n⦌ i).op x)
+  have hσ' := congrArg (· 0) (σ'.naturality_apply (SimplexCategory.const ⦋0⦌ ⦋n⦌ i).op x)
+  rw [obj_map_apply, Quiver.Hom.unop_op, SimplexCategory.const_apply] at hσ hσ'
+  exact hσ.symm.trans ((congrArg (· 0) (h _)).trans hσ')
+
+/-- The vertex `0` of an edge of `Δ[n]` from `y` to `x` is the vertex `y`, the face `δ 1` of the
+edge. -/
+@[simp]
+lemma edge_edge_apply_zero {n : ℕ} {y x : (Δ[n] : SSet.{u}) _⦋0⦌} (e : Edge y x) :
+    e.edge 0 = y 0 :=
+  (δ_apply e.edge 1 0).symm.trans (congrArg (fun s : Δ[n] _⦋0⦌ ↦ s 0) e.src_eq)
+
+/-- The vertex `1` of an edge of `Δ[n]` from `y` to `x` is the vertex `x`, the face `δ 0` of the
+edge. -/
+@[simp]
+lemma edge_edge_apply_one {n : ℕ} {y x : (Δ[n] : SSet.{u}) _⦋0⦌} (e : Edge y x) :
+    e.edge 1 = x 0 :=
+  (δ_apply e.edge 0 0).symm.trans (congrArg (fun s : Δ[n] _⦋0⦌ ↦ s 0) e.tgt_eq)
+
+/-- A standard simplex has at most one edge between any two vertices: an edge of `Δ[n]` is
+determined by its endpoints. -/
+instance subsingleton_edge {n : ℕ} (y x : (Δ[n] : SSet.{u}) _⦋0⦌) : Subsingleton (Edge y x) where
+  allEq e e' := Edge.ext (stdSimplex.ext _ _ (Fin.forall_fin_two.2
+    ⟨(edge_edge_apply_zero e).trans (edge_edge_apply_zero e').symm,
+      (edge_edge_apply_one e).trans (edge_edge_apply_one e').symm⟩))
+
+/-- The standard simplex `Δ[n]` has an edge from the vertex `a` to the vertex `b` exactly when
+`a ≤ b`. -/
+lemma nonempty_edge_iff {n : ℕ} (a b : Fin (n + 1)) :
+    Nonempty (Edge (obj₀Equiv.{u}.symm a) (obj₀Equiv.symm b)) ↔ a ≤ b :=
+  ⟨fun ⟨e⟩ ↦ (edge_edge_apply_zero e).symm.trans_le
+      ((monotone_apply e.edge (by decide)).trans_eq (edge_edge_apply_one e)),
+    fun h ↦ ⟨Edge.mk (edge n a b h) (obj₀Equiv.injective (edge_apply_zero.{u} n a b h))
+      (obj₀Equiv.injective (edge_apply_one.{u} n a b h))⟩⟩
 
 /-- Standard simplices are quasicategories, being isomorphic to nerves of linear orders. -/
 instance quasicategory (n : ℕ) : Quasicategory (Δ[n] : SSet.{u}) where
@@ -99,6 +296,17 @@ noncomputable def contraction (n : ℕ) :
     rfl
   rel := by ext _ ⟨⟨_, ⟨⟩⟩, _⟩
 
+/-- The contraction replaces each vertex by zero when its interval coordinate is zero. -/
+@[simp]
+lemma contraction_h_app_apply {n d : ℕ}
+    (p : (Δ[n] : SSet.{u}) _⦋d⦌ × (Δ[1] : SSet.{u}) _⦋d⦌) (k : Fin (d + 1)) :
+    dsimp% (contraction n).h.app _ p k =
+      if p.2 k = 0 then 0 else p.1 k :=
+  (rfl)
+
+/-- The standard simplex functor `SimplexCategory ⥤ SSet` is dense. -/
+instance isDense : stdSimplex.{u}.IsDense := inferInstanceAs uliftYoneda.{u}.IsDense
+
 end SSet.stdSimplex
 
 namespace SSet
@@ -115,5 +323,73 @@ lemma horn_one_ι_eq_const (i : Fin 2) : Λ[1, i].ι = const (stdSimplex.obj₀E
   rw [stdSimplex.obj₀Equiv_symm_apply]
   -- The inclusion `Λ[1, i].ι` sends `⟨σ, hσ⟩` to `σ`.
   exact (by omega : σ k = i).trans (stdSimplex.const_app_apply i _ k).symm
+
+/-- The map `Δ[1] ⟶ X` given by an edge from `x₀` to `x₁` sends the vertex `0` to `x₀`. -/
+lemma Edge.yonedaEquiv_symm_edge_app_zero {X : SSet.{u}} {x₀ x₁ : X _⦋0⦌} (e : Edge x₀ x₁) :
+    (yonedaEquiv.symm e.edge).app _ (stdSimplex.obj₀Equiv.symm 0) = x₀ := by
+  have h : yonedaEquiv (stdSimplex.δ 1) = stdSimplex.obj₀Equiv.{u}.symm 0 := by
+    rw [stdSimplex.δ_one_eq_const]
+    rfl
+  rw [← h, ← yonedaEquiv_comp, stdSimplex.δ_comp_yonedaEquiv_symm, Equiv.apply_symm_apply,
+    e.src_eq]
+
+/-- The map `Δ[1] ⟶ X` given by an edge from `x₀` to `x₁` sends the vertex `1` to `x₁`. -/
+lemma Edge.yonedaEquiv_symm_edge_app_one {X : SSet.{u}} {x₀ x₁ : X _⦋0⦌} (e : Edge x₀ x₁) :
+    (yonedaEquiv.symm e.edge).app _ (stdSimplex.obj₀Equiv.symm 1) = x₁ := by
+  have h : yonedaEquiv (stdSimplex.δ 0) = stdSimplex.obj₀Equiv.{u}.symm 1 := by
+    rw [stdSimplex.δ_zero_eq_const]
+    rfl
+  rw [← h, ← yonedaEquiv_comp, stdSimplex.δ_comp_yonedaEquiv_symm, Equiv.apply_symm_apply,
+    e.tgt_eq]
+
+/-- The projection `K ⊗ Δ[0] ⟶ K` is an isomorphism, `Δ[0]` being terminal. -/
+def fstStdSimplexZeroIso (K : SSet.{u}) : K ⊗ Δ[0] ≅ K where
+  hom := fst K Δ[0]
+  inv := lift (𝟙 K) (stdSimplex.isTerminalObj₀.from K)
+  hom_inv_id :=
+    CartesianMonoidalCategory.hom_ext _ _ (by simp) (stdSimplex.isTerminalObj₀.hom_ext _ _)
+
+@[simp]
+lemma fstStdSimplexZeroIso_hom (K : SSet.{u}) : (fstStdSimplexZeroIso K).hom = fst K Δ[0] :=
+  (rfl)
+
+@[simp]
+lemma fstStdSimplexZeroIso_inv (K : SSet.{u}) :
+    (fstStdSimplexZeroIso K).inv = lift (𝟙 K) (stdSimplex.isTerminalObj₀.from K) :=
+  (rfl)
+
+/-- The projection `K ⊗ Δ[0] ⟶ K` is an isomorphism. -/
+instance (K : SSet.{u}) : IsIso (fst K Δ[0]) :=
+  (fstStdSimplexZeroIso K).isIso_hom
+
+/-- The boundary `∂Δ[n + 2]` is connected: it contains every edge of `Δ[n + 2]`, in particular
+the edge from `0` to each vertex. -/
+instance boundary.isConnected (n : ℕ) : (∂Δ[n + 2] : SSet.{u}).IsConnected where
+  nonempty := ⟨⟨stdSimplex.obj₀Equiv.symm 0, by simp [boundary_obj_eq_univ]⟩⟩
+  allEq := π₀.rec fun x ↦ π₀.rec fun y ↦ by
+    -- Every vertex and every edge of `Δ[n + 2]` lies in its boundary.
+    let v (k : Fin (n + 3)) : (∂Δ[n + 2] : SSet.{u}) _⦋0⦌ :=
+      ⟨stdSimplex.obj₀Equiv.symm k, by simp [boundary_obj_eq_univ]⟩
+    suffices h : ∀ k, π₀.mk (v k) = π₀.mk (v 0) by
+      have hv (z : (∂Δ[n + 2] : SSet.{u}) _⦋0⦌) : z = v (stdSimplex.obj₀Equiv z.val) :=
+        Subtype.ext (stdSimplex.obj₀Equiv.symm_apply_apply _).symm
+      rw [hv x, hv y]
+      exact (h _).trans (h _).symm
+    intro k
+    exact (π₀.sound (Edge.mk (x₀ := v 0) (x₁ := v k)
+      ⟨stdSimplex.edge.{u} _ 0 k (Fin.zero_le k), by simp [boundary_obj_eq_univ]⟩
+      (Subtype.ext (stdSimplex.ext _ _ fun i ↦ by fin_cases i; rfl))
+      (Subtype.ext (stdSimplex.ext _ _ fun i ↦ by fin_cases i; rfl)))).symm
+
+/-- The degenerate edge at vertex `0` of the boundary of a positive-dimensional simplex. -/
+noncomputable def boundary.edgeZero (n : ℕ) : (∂Δ[n + 1] : SSet.{u}) _⦋1⦌ :=
+  (∂Δ[n + 1] : SSet.{u}).σ 0
+    ⟨stdSimplex.obj₀Equiv.symm 0, by simp [boundary_obj_eq_univ]⟩
+
+/-- The underlying simplex of `boundary.edgeZero` is constant at vertex `0`. -/
+@[simp]
+lemma boundary.edgeZero_val (n : ℕ) :
+    (boundary.edgeZero.{u} n).val = stdSimplex.const (n + 1) 0 _ :=
+  stdSimplex.ext _ _ fun _ ↦ rfl
 
 end SSet

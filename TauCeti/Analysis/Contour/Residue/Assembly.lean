@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Contour.PolarPart.Decomposition
 public import TauCeti.Analysis.Contour.PwC1ImmersionOn
 public import TauCeti.Analysis.Contour.RegularityConditions
 public import TauCeti.Analysis.Contour.Winding.Number.Basic
+import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.PolarPart.CPV
 
 /-!
@@ -95,8 +96,8 @@ theorem hasCauchyPV_analyticRemainder_add_residue_sum {f : ℂ → ℂ} {S : Fin
       (2 * (Real.pi : ℂ) * Complex.I * windingNumber γ a b ↑s * residue f ↑s) := fun s _ =>
     (decomp.hasCauchyPVAt_polarPart s h_imm hab hclosed (h_interior s) (h_flat s)
       (h_B s)).hasCauchyPV
-  have h_sum := h_rem.add h_imm.continuousOn (HasCauchyPV.sum h_imm.continuousOn h_polar)
-  have h_total := h_sum.congr_along_curve_off h_imm.continuousOn S fun t ht h_off =>
+  have h_sum := h_rem.add (HasCauchyPV.sum h_polar)
+  have h_total := h_sum.congr_along_curve_off S fun t ht h_off =>
     (decomp.f_eq (γ t) ⟨hγU t (uIoo_subset_uIcc_self ht), h_off⟩).symm
   have h_val : (∫ t in a..b, deriv γ t • decomp.analyticRemainder (γ t)) + ∑ s ∈ S.attach,
       2 * (Real.pi : ℂ) * Complex.I * windingNumber γ a b ↑s * residue f ↑s
@@ -131,8 +132,8 @@ theorem hasCauchyPV_residue_sum {f : ℂ → ℂ} {S : Finset ℂ} {U : Set ℂ}
       (2 * (Real.pi : ℂ) * Complex.I * ∑ s ∈ S, windingNumber γ a b s * residue f s) := by
   have h := decomp.hasCauchyPV_analyticRemainder_add_residue_sum h_imm hab hclosed hγU
     h_interior h_flat h_B
-  rwa [decomp.intervalIntegral_deriv_smul_analyticRemainder_eq_zero hU h_imm.isPiecewiseC1On
-    hγU hclosed hnull, zero_add] at h
+  rwa [decomp.intervalIntegral_deriv_smul_analyticRemainder_eq_zero hU
+    h_imm.isPiecewiseC1On.absolutelyContinuousOnInterval hγU hclosed hnull, zero_add] at h
 
 end PolarPartDecomposition
 

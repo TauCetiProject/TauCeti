@@ -12,12 +12,13 @@ public import Mathlib.Probability.Martingale.Convergence
 import TauCeti.Probability.Martingale.AntitoneLimit
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
+import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 
 /-!
 # Martingale convergence theorems
 
 Lévy's downward theorem for conditional expectations along a decreasing filtration, and the `Lᵖ`
-forms of Lévy's upward and downward theorems.
+forms of Lévy's upward and downward theorems for functions with values in a real Banach space.
 
 This is the flagship of the reverse-martingale infrastructure: the finite-horizon reversal
 (`Martingale/Reverse.lean`), the pathwise crossing adapters (`Martingale/Crossings/`), the
@@ -32,17 +33,21 @@ result (`Martingale/AntitoneLimit.lean`) all feed into `tendsto_ae_condExp_iInf`
 - `tendsto_eLpNorm_condExp_iInf`: the L¹ form of the same theorem — the convergence also holds in
   `L¹`, i.e. `eLpNorm (μ[f | 𝔽 n] - μ[f | ⨅ n, 𝔽 n]) 1 μ → 0`, the form most downstream
   analytic uses want; it mirrors Mathlib's upward `MeasureTheory.tendsto_eLpNorm_condExp`.
-- `MemLp.tendsto_eLpNorm_condExp_iInf`: the `Lᵖ` form — for `f ∈ Lᵖ` with `p < ∞`, the
-  convergence holds in `Lᵖ`.
+- `MemLp.tendsto_eLpNorm_condExp_iInf`: the `Lᵖ` form — for `f ∈ Lᵖ` with values in a real
+  Banach space and `p < ∞`, the convergence holds in `Lᵖ`.
 - `MemLp.tendsto_eLpNorm_condExp`: Lévy's upward theorem in `Lᵖ` — for a filtration `ℱ` and
-  `f ∈ Lᵖ` with `p < ∞`, `μ[f | ℱ n]` converges in `Lᵖ` to `μ[f | ⨆ n, ℱ n]`, upgrading Mathlib's
-  `L¹` form `MeasureTheory.tendsto_eLpNorm_condExp`. Both `Lᵖ` forms reduce to the almost
-  everywhere and `L¹` forms by approximating `f` with simple functions.
+  `f ∈ Lᵖ` with values in a real Banach space and `p < ∞`, `μ[f | ℱ n]` converges in `Lᵖ` to
+  `μ[f | ⨆ n, ℱ n]`, upgrading Mathlib's real `L¹` form `MeasureTheory.tendsto_eLpNorm_condExp`.
+  Both `Lᵖ` forms reduce to the real `L¹` forms by approximating `f` with simple functions.
 - `MemLp.tendsto_eLpNorm_condExp_of_tendsto`: this common reduction, for any sequence of
-  sub-σ-algebras `𝔽 n` and limit `m` — if `μ[g | 𝔽 n] → μ[g | m]` almost everywhere and in `L¹`
-  for every real `g`, then `μ[f | 𝔽 n] → μ[f | m]` in `Lᵖ` for `f ∈ Lᵖ` with `p < ∞`. Its
-  bounded step `tendsto_eLpNorm_condExp_of_ae_bdd` upgrades almost-everywhere convergence to
-  `Lᵖ` convergence, for `1 ≤ p < ∞`, for an essentially bounded function.
+  sub-σ-algebras `𝔽 n` and limit `m` — if `μ[g | 𝔽 n] → μ[g | m]` in `L¹` for every real `g`,
+  then `μ[f | 𝔽 n] → μ[f | m]` in `Lᵖ` for every `f ∈ Lᵖ` with values in a real Banach space and
+  `p < ∞`. An indicator `𝟙_s c` reduces to the real indicator of `s`, and its bounded step
+  `tendsto_eLpNorm_condExp_of_ae_bdd` upgrades `L¹` convergence to `Lᵖ` convergence, for `p < ∞`,
+  for an essentially bounded real function.
+- `exists_forall_abs_measureReal_inter_sub_mul_le_of_forall_zero_or_one_iInf`: asymptotic
+  independence along a decreasing filtration with `μ`-trivial intersection — for a measurable
+  `A` and `ε > 0`, some `n` has `|μ (A ∩ B) - μ A * μ B| ≤ ε` for every `𝔽 n`-measurable `B`.
 - `measure_inter_eq_mul_of_forall_zero_or_one_iInf`: factorization along a decreasing filtration
   with `μ`-trivial intersection — if `B' n` is `𝔽 n`-measurable with `μ (B' n)` and `μ (A ∩ B' n)`
   independent of `n`, then `μ (A ∩ B) = μ A * μ B`.
@@ -195,16 +200,23 @@ theorem tendsto_eLpNorm_condExp_iInf [IsFiniteMeasure μ] {𝔽 : ℕ → Measur
   (tendsto_ae_and_eLpNorm_condExp_iInf h_filtration h_le0 f).2
 
 /-- `Lᵖ` convergence of the conditional expectations of an essentially bounded function, for
-`1 ≤ p < ∞`, given their almost-everywhere convergence. -/
+`p < ∞`, given their convergence in `L¹`. -/
 theorem tendsto_eLpNorm_condExp_of_ae_bdd [IsFiniteMeasure μ]
-    {𝔽 : ℕ → MeasurableSpace Ω} {m : MeasurableSpace Ω} {p : ℝ≥0∞} (hp : 1 ≤ p) (hp' : p ≠ ∞)
+    {𝔽 : ℕ → MeasurableSpace Ω} {m : MeasurableSpace Ω} {p : ℝ≥0∞} (hp' : p ≠ ∞)
     {g : Ω → ℝ} {R : ℝ} (hR : ∀ᵐ ω ∂μ, |g ω| ≤ R)
-    (h_ae : ∀ᵐ ω ∂μ, Tendsto (fun n => μ[g | 𝔽 n] ω) atTop (𝓝 (μ[g | m] ω))) :
+    (h_L1 : Tendsto (fun n => eLpNorm (μ[g | 𝔽 n] - μ[g | m]) 1 μ) atTop (𝓝 0)) :
     Tendsto (fun n => eLpNorm (μ[g | 𝔽 n] - μ[g | m]) p μ) atTop (𝓝 0) := by
+  -- The local `m` would otherwise be found as the measurable structure of `Ω`.
+  let _ : MeasurableSpace Ω := mΩ
+  rcases le_total p 1 with hp1 | hp
+  · exact tendsto_eLpNorm_of_tendsto_eLpNorm_one hp1 h_L1
   -- The conditional expectations of `g` inherit its essential bound, so they are uniformly
-  -- integrable in `Lᵖ`, and Vitali's theorem upgrades the a.e. convergence to `Lᵖ` convergence.
-  refine tendsto_Lp_finite_of_tendsto_ae hp hp' (fun _ => integrable_condExp.aestronglyMeasurable)
-    (MemLp.of_bound integrable_condExp.aestronglyMeasurable R ?_) ?_ h_ae
+  -- integrable in `Lᵖ`, and Vitali's theorem upgrades the convergence in measure, which follows
+  -- from the `L¹` convergence, to `Lᵖ` convergence.
+  refine tendsto_Lp_finite_of_tendstoInMeasure hp hp'
+    (fun _ => integrable_condExp.aestronglyMeasurable)
+    (MemLp.of_bound integrable_condExp.aestronglyMeasurable R ?_) ?_
+    (tendstoInMeasure_of_tendsto_eLpNorm one_ne_zero h_L1)
   · simpa only [Real.norm_eq_abs] using ae_bdd_abs_condExp_of_ae_bdd_abs hR
   -- Above the level `R + 1` every `μ[g | 𝔽 n]` vanishes a.e., which is uniform integrability.
   refine unifIntegrable_of hp hp' (fun _ => integrable_condExp.aestronglyMeasurable)
@@ -217,49 +229,82 @@ theorem tendsto_eLpNorm_condExp_of_ae_bdd [IsFiniteMeasure μ]
     linarith [Real.le_coe_toNNReal R]
   simp [eLpNorm_congr_ae h_zero]
 
-/-- `Lᵖ` convergence of conditional expectations from their convergence almost everywhere and
-in `L¹`: if, for every real function `g`, `μ[g | 𝔽 n]` converges to `μ[g | m]` both almost
-everywhere and in `L¹`, then for a finite exponent `p` and `f ∈ Lᵖ` the convergence holds in
-`Lᵖ`. This is the common step of Lévy's upward and downward theorems in `Lᵖ`. -/
-theorem MemLp.tendsto_eLpNorm_condExp_of_tendsto [IsFiniteMeasure μ]
+/-- `Lᵖ` convergence of the conditional expectations of a simple function with values in a real
+Banach space, for `1 ≤ p < ∞`, given the `L¹` convergence of those of every real function. -/
+private theorem tendsto_eLpNorm_condExp_simpleFunc_of_tendsto [IsFiniteMeasure μ]
     {𝔽 : ℕ → MeasurableSpace Ω} {m : MeasurableSpace Ω}
-    (h_ae : ∀ g : Ω → ℝ, ∀ᵐ ω ∂μ, Tendsto (fun n => μ[g | 𝔽 n] ω) atTop (𝓝 (μ[g | m] ω)))
     (h_L1 : ∀ g : Ω → ℝ, Tendsto (fun n => eLpNorm (μ[g | 𝔽 n] - μ[g | m]) 1 μ) atTop (𝓝 0))
-    {p : ℝ≥0∞} (hp : p ≠ ∞) {f : Ω → ℝ} (hf : MemLp f p μ) :
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hp : p ≠ ∞) (g : @SimpleFunc Ω mΩ E) :
+    Tendsto (fun n => eLpNorm (μ[⇑g | 𝔽 n] - μ[⇑g | m]) p μ) atTop (𝓝 0) := by
+  -- The local `m` would otherwise be found as the measurable structure of `Ω`.
+  let _ : MeasurableSpace Ω := mΩ
+  induction g using SimpleFunc.induction with
+  | @const c s hs =>
+    -- The indicator of `s` with value `c` is the real indicator of `s` times `c`, and conditional
+    -- expectation commutes with the bounded linear map `a ↦ a • c`. The real indicator is
+    -- bounded, so its conditional expectations converge in `Lᵖ`.
+    set φ : Ω → ℝ := s.indicator fun _ => 1
+    set T : ℝ →L[ℝ] E := ContinuousLinearMap.toSpanSingleton ℝ c
+    have hφ : Integrable φ μ := (integrable_const 1).indicator hs
+    have hφ_bdd : ∀ᵐ ω ∂μ, |φ ω| ≤ 1 := ae_of_all _ fun ω => by
+      by_cases hω : ω ∈ s <;> simp [φ, hω]
+    have hTφ : ⇑(SimpleFunc.piecewise s hs (SimpleFunc.const Ω c) (SimpleFunc.const Ω 0)) =
+        T ∘ φ := by
+      ext ω
+      by_cases hω : ω ∈ s <;> simp [φ, T, hω]
+    have hlim := ENNReal.Tendsto.const_mul (a := (‖c‖₊ : ℝ≥0∞))
+      (tendsto_eLpNorm_condExp_of_ae_bdd hp hφ_bdd (h_L1 φ)) (.inr ENNReal.coe_ne_top)
+    rw [mul_zero] at hlim
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim
+      (fun _ => zero_le) fun n => ?_
+    rw [hTφ]
+    refine (eLpNorm_congr_ae ((T.comp_condExp_comm (m := 𝔽 n) hφ).symm.sub
+      (T.comp_condExp_comm (m := m) hφ).symm)).le.trans ?_
+    have hm : AEStronglyMeasurable (T ∘ μ[φ | 𝔽 n] - T ∘ μ[φ | m]) μ :=
+      (T.continuous.comp_aestronglyMeasurable integrable_condExp.aestronglyMeasurable).sub
+        (T.continuous.comp_aestronglyMeasurable integrable_condExp.aestronglyMeasurable)
+    refine (eLpNorm_le_nnreal_smul_eLpNorm_of_ae_le_mul hm (ae_of_all _ fun ω => ?_) p).trans_eq
+      (ENNReal.smul_def _ _)
+    simp [T, ← sub_smul, nnNorm_smul, mul_comm]
+  | @add f g _ hf hg =>
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+      (by simpa using hf.add hg) (fun _ => zero_le) fun n => ?_
+    have hfi := SimpleFunc.integrable_of_isFiniteMeasure (μ := μ) f
+    have hgi := SimpleFunc.integrable_of_isFiniteMeasure (μ := μ) g
+    have h_split : μ[⇑(f + g) | 𝔽 n] - μ[⇑(f + g) | m] =ᵐ[μ]
+        (μ[⇑f | 𝔽 n] - μ[⇑f | m]) + (μ[⇑g | 𝔽 n] - μ[⇑g | m]) := by
+      rw [FunLike.coe_add]
+      filter_upwards [condExp_add hfi hgi (𝔽 n), condExp_add hfi hgi m] with ω h₁ h₂
+      simp only [Pi.add_apply, Pi.sub_apply, h₁, h₂]
+      abel
+    rw [eLpNorm_congr_ae h_split]
+    exact eLpNorm_add_le hp1
+
+/-- The case `1 ≤ p` of `MemLp.tendsto_eLpNorm_condExp_of_tendsto`. -/
+private theorem tendsto_eLpNorm_condExp_of_tendsto_of_one_le [IsFiniteMeasure μ]
+    {𝔽 : ℕ → MeasurableSpace Ω} {m : MeasurableSpace Ω}
+    (h_L1 : ∀ g : Ω → ℝ, Tendsto (fun n => eLpNorm (μ[g | 𝔽 n] - μ[g | m]) 1 μ) atTop (𝓝 0))
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hp : p ≠ ∞) {f : Ω → E} (hf : MemLp f p μ) :
     Tendsto (fun n => eLpNorm (μ[f | 𝔽 n] - μ[f | m]) p μ) atTop (𝓝 0) := by
-  rcases le_total p 1 with hp1 | hp1
-  · -- For `p ≤ 1` the `Lᵖ` seminorm is controlled by the `L¹` norm, as `μ` is finite.
-    rcases eq_or_ne p 0 with rfl | hp0
-    · exact tendsto_const_nhds.congr fun _ => (eLpNorm_exponent_zero
-        (integrable_condExp.sub integrable_condExp).aestronglyMeasurable).symm
-    have h_exp : 0 ≤ 1 / p.toReal - 1 / (1 : ℝ≥0∞).toReal := by
-      rw [ENNReal.toReal_one, div_one, sub_nonneg, one_le_div (ENNReal.toReal_pos hp0 hp)]
-      exact ENNReal.toReal_le_of_le_ofReal zero_le_one (by simpa using hp1)
-    have h_lim := ENNReal.Tendsto.mul_const (h_L1 f)
-      (Or.inr (ENNReal.rpow_ne_top_of_nonneg h_exp (measure_ne_top μ Set.univ)))
-    rw [zero_mul] at h_lim
-    exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h_lim (fun _ => zero_le)
-      fun _ => eLpNorm_le_eLpNorm_mul_rpow_measure_univ hp1
-        (integrable_condExp.sub integrable_condExp).aestronglyMeasurable
-  -- For `1 ≤ p`, approximate `f` by a simple, hence bounded, function `g` up to `ε / 3`. The
-  -- bounded case handles `g`, and `μ[· | m]` contracts the `Lᵖ` seminorm, so `f - g` contributes at
-  -- most `ε / 3` at each of the two levels.
+  -- The local `m` would otherwise be found as the measurable structure of `Ω`.
+  let _ : MeasurableSpace Ω := mΩ
+  -- Approximate `f` by a simple function `g` up to `ε / 3`. The simple case handles `g`, and
+  -- `μ[· | m]` contracts the `Lᵖ` seminorm, so `f - g` contributes at most `ε / 3` at each of the
+  -- two levels.
   have hfi : Integrable f μ := hf.integrable hp1
   refine ENNReal.tendsto_nhds_zero.2 fun ε hε => ?_
   have hε3 : 0 < ε / 3 := ENNReal.div_pos hε.ne' ENNReal.ofNat_ne_top
-  -- The local `m` would otherwise be found as the measurable structure of the simple function.
-  let _ : MeasurableSpace Ω := mΩ
-  obtain ⟨g, hfg, hg⟩ := hf.exists_simpleFunc_eLpNorm_sub_lt hp hε3.ne'
-  obtain ⟨C, hC⟩ := g.exists_forall_norm_le
-  have hgi : Integrable g μ := hg.integrable hp1
-  have hg_bdd : ∀ᵐ ω ∂μ, |g ω| ≤ C := ae_of_all _ fun ω => Real.norm_eq_abs (g ω) ▸ hC ω
+  obtain ⟨g, hfg, -⟩ := hf.exists_simpleFunc_eLpNorm_sub_lt hp hε3.ne'
+  have hgi : Integrable g μ := SimpleFunc.integrable_of_isFiniteMeasure g
   filter_upwards [ENNReal.tendsto_nhds_zero.1
-    (tendsto_eLpNorm_condExp_of_ae_bdd hp1 hp hg_bdd (h_ae g)) (ε / 3) hε3] with n hn
+    (tendsto_eLpNorm_condExp_simpleFunc_of_tendsto h_L1 hp1 hp g) (ε / 3) hε3] with n hn
   have h_split : μ[f | 𝔽 n] - μ[f | m] =ᵐ[μ]
       (μ[⇑g | 𝔽 n] - μ[⇑g | m]) + (μ[f - ⇑g | 𝔽 n] - μ[f - ⇑g | m]) := by
     filter_upwards [condExp_sub hfi hgi (𝔽 n), condExp_sub hfi hgi m] with ω h₁ h₂
     simp only [Pi.add_apply, Pi.sub_apply, h₁, h₂]
-    ring
+    abel
   have h_fg : ∀ m' : MeasurableSpace Ω, eLpNorm (μ[f - ⇑g | m']) p μ ≤ ε / 3 := fun m' =>
     (eLpNorm_condExp_le_eLpNorm _ hp1).trans hfg.le
   calc eLpNorm (μ[f | 𝔽 n] - μ[f | m]) p μ
@@ -272,30 +317,101 @@ theorem MemLp.tendsto_eLpNorm_condExp_of_tendsto [IsFiniteMeasure μ]
     _ ≤ ε / 3 + (ε / 3 + ε / 3) := by gcongr <;> apply h_fg
     _ = ε := by rw [← add_assoc, ENNReal.add_thirds]
 
+/-- `Lᵖ` convergence of conditional expectations from their convergence in `L¹`: if, for every
+real function `g`, `μ[g | 𝔽 n]` converges to `μ[g | m]` in `L¹`, then for a finite exponent `p`
+and every `f ∈ Lᵖ` with values in a real Banach space the convergence holds in `Lᵖ`. This is the
+common step of Lévy's upward and downward theorems in `Lᵖ`. -/
+theorem MemLp.tendsto_eLpNorm_condExp_of_tendsto [IsFiniteMeasure μ]
+    {𝔽 : ℕ → MeasurableSpace Ω} {m : MeasurableSpace Ω}
+    (h_L1 : ∀ g : Ω → ℝ, Tendsto (fun n => eLpNorm (μ[g | 𝔽 n] - μ[g | m]) 1 μ) atTop (𝓝 0))
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {p : ℝ≥0∞} (hp : p ≠ ∞) {f : Ω → E} (hf : MemLp f p μ) :
+    Tendsto (fun n => eLpNorm (μ[f | 𝔽 n] - μ[f | m]) p μ) atTop (𝓝 0) := by
+  -- Without integrability every conditional expectation of `f` vanishes.
+  by_cases hfi : Integrable f μ
+  swap
+  · simp [condExp_of_not_integrable hfi]
+  -- The local `m` would otherwise be found as the measurable structure of `Ω`.
+  let _ : MeasurableSpace Ω := mΩ
+  -- For `p ≤ 1` the `L¹` convergence suffices.
+  rcases le_total p 1 with hp1 | hp1
+  · exact tendsto_eLpNorm_of_tendsto_eLpNorm_one hp1
+      (tendsto_eLpNorm_condExp_of_tendsto_of_one_le h_L1 le_rfl ENNReal.one_ne_top
+        (memLp_one_iff_integrable.2 hfi))
+  · exact tendsto_eLpNorm_condExp_of_tendsto_of_one_le h_L1 hp1 hp hf
+
 /-- **Conditional expectation converges in `Lᵖ` along a decreasing filtration (Lévy's downward
 theorem, `Lᵖ` form).**
 
-For a decreasing filtration `𝔽ₙ`, a finite exponent `p` and `f ∈ Lᵖ`, the sequence `μ[f | 𝔽ₙ]`
-converges in `Lᵖ` to `μ[f | ⨅ₙ 𝔽ₙ]`. For `p = 1` the integrability hypothesis is superfluous; see
-`tendsto_eLpNorm_condExp_iInf`. -/
+For a decreasing filtration `𝔽ₙ`, a finite exponent `p` and `f ∈ Lᵖ` with values in a real
+Banach space, the sequence `μ[f | 𝔽ₙ]` converges in `Lᵖ` to `μ[f | ⨅ₙ 𝔽ₙ]`. For a real `f` and
+`p = 1` the integrability hypothesis is superfluous; see `tendsto_eLpNorm_condExp_iInf`. -/
 theorem MemLp.tendsto_eLpNorm_condExp_iInf [IsFiniteMeasure μ] {𝔽 : ℕ → MeasurableSpace Ω}
     (h_filtration : Antitone 𝔽) (h_le0 : 𝔽 0 ≤ (inferInstance : MeasurableSpace Ω))
-    {p : ℝ≥0∞} (hp : p ≠ ∞) {f : Ω → ℝ} (hf : MemLp f p μ) :
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {p : ℝ≥0∞} (hp : p ≠ ∞) {f : Ω → E} (hf : MemLp f p μ) :
     Tendsto (fun n => eLpNorm (μ[f | 𝔽 n] - μ[f | ⨅ n, 𝔽 n]) p μ) atTop (𝓝 0) :=
-  hf.tendsto_eLpNorm_condExp_of_tendsto (tendsto_ae_condExp_iInf h_filtration h_le0)
+  hf.tendsto_eLpNorm_condExp_of_tendsto
     (MeasureTheory.tendsto_eLpNorm_condExp_iInf h_filtration h_le0) hp
 
 /-- **Conditional expectation converges in `Lᵖ` along a filtration (Lévy's upward theorem, `Lᵖ`
 form).**
 
-For a filtration `ℱ`, a finite exponent `p` and `f ∈ Lᵖ`, the sequence `μ[f | ℱ n]` converges in
-`Lᵖ` to `μ[f | ⨆ n, ℱ n]`. This upgrades Mathlib's `L¹` form
-`MeasureTheory.tendsto_eLpNorm_condExp`, where no integrability hypothesis is needed. -/
+For a filtration `ℱ`, a finite exponent `p` and `f ∈ Lᵖ` with values in a real Banach space, the
+sequence `μ[f | ℱ n]` converges in `Lᵖ` to `μ[f | ⨆ n, ℱ n]`. This upgrades Mathlib's real `L¹`
+form `MeasureTheory.tendsto_eLpNorm_condExp`, where no integrability hypothesis is needed. -/
 theorem MemLp.tendsto_eLpNorm_condExp [IsFiniteMeasure μ] {ℱ : Filtration ℕ mΩ}
-    {p : ℝ≥0∞} (hp : p ≠ ∞) {f : Ω → ℝ} (hf : MemLp f p μ) :
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {p : ℝ≥0∞} (hp : p ≠ ∞) {f : Ω → E} (hf : MemLp f p μ) :
     Tendsto (fun n => eLpNorm (μ[f | ℱ n] - μ[f | ⨆ n, ℱ n]) p μ) atTop (𝓝 0) :=
-  hf.tendsto_eLpNorm_condExp_of_tendsto (fun g => tendsto_ae_condExp g)
+  hf.tendsto_eLpNorm_condExp_of_tendsto
     (fun g => MeasureTheory.tendsto_eLpNorm_condExp g) hp
+
+/-- **Asymptotic independence along a decreasing filtration with trivial tail.** If the
+intersection of an antitone sequence of sub-σ-algebras `𝔽 n` is `μ`-trivial, then every measurable
+event `A` is asymptotically independent of the `𝔽 n`: for every `ε > 0` some `n` has
+`|μ (A ∩ B) - μ A * μ B| ≤ ε` for every `𝔽 n`-measurable `B`. -/
+theorem exists_forall_abs_measureReal_inter_sub_mul_le_of_forall_zero_or_one_iInf
+    {𝔽 : ℕ → MeasurableSpace Ω} (hanti : Antitone 𝔽) (h𝔽 : 𝔽 0 ≤ ‹MeasurableSpace Ω›)
+    (htriv : ∀ s, MeasurableSet[⨅ n, 𝔽 n] s → μ s = 0 ∨ μ s = 1)
+    {A : Set Ω} (hA : MeasurableSet A) {ε : ℝ} (hε : 0 < ε) :
+    ∃ n, ∀ B, MeasurableSet[𝔽 n] B → |μ.real (A ∩ B) - μ.real A * μ.real B| ≤ ε := by
+  have : IsZeroOrProbabilityMeasure μ := ⟨htriv Set.univ MeasurableSet.univ⟩
+  rcases eq_zero_or_isProbabilityMeasure μ with rfl | _
+  · exact ⟨0, fun B _ => by simpa using hε.le⟩
+  have h𝔽' : ∀ n, 𝔽 n ≤ ‹MeasurableSpace Ω› := fun n => (hanti (Nat.zero_le n)).trans h𝔽
+  have hinf : (⨅ n, 𝔽 n) ≤ ‹MeasurableSpace Ω› := (iInf_le 𝔽 0).trans h𝔽
+  set f₀ : Ω → ℝ := A.indicator fun _ => 1 with hf₀def
+  have hf₀ : Integrable f₀ μ := (integrable_const 1).indicator hA
+  -- Given the trivial intersection, the conditional expectation of `1_A` is the constant `μ A`.
+  have hconst : μ[f₀|⨅ n, 𝔽 n] =ᵐ[μ] fun _ => μ.real A := by
+    refine (condExp_ae_eq_integral_of_forall_zero_or_one hinf htriv f₀).trans ?_
+    rw [hf₀def, integral_indicator_const (1 : ℝ) hA, smul_eq_mul, mul_one]
+  -- By Lévy's downward theorem, `μ[1_A | 𝔽 n]` is eventually `ε`-close to it in `L¹`.
+  obtain ⟨n, hn⟩ := ((tendsto_eLpNorm_condExp_iInf (μ := μ) hanti h𝔽 f₀).eventually
+    (gt_mem_nhds (ENNReal.ofReal_pos.2 hε))).exists
+  refine ⟨n, fun B hB => ?_⟩
+  have hBm : MeasurableSet B := h𝔽' n _ hB
+  have hg : Integrable (μ[f₀|𝔽 n] - μ[f₀|⨅ m, 𝔽 m]) μ :=
+    integrable_condExp.sub integrable_condExp
+  have h1 : ∫ x in B, (μ[f₀|𝔽 n]) x ∂μ = μ.real (A ∩ B) := by
+    rw [setIntegral_condExp (h𝔽' n) hf₀ hB, hf₀def, setIntegral_indicator hA,
+      setIntegral_const, smul_eq_mul, mul_one, Set.inter_comm]
+  have h2 : ∫ x in B, (μ[f₀|⨅ m, 𝔽 m]) x ∂μ = μ.real A * μ.real B := by
+    rw [setIntegral_congr_ae hBm (hconst.mono fun x hx _ => hx), setIntegral_const,
+      smul_eq_mul, mul_comm]
+  calc |μ.real (A ∩ B) - μ.real A * μ.real B|
+      = ‖∫ x in B, (μ[f₀|𝔽 n] - μ[f₀|⨅ m, 𝔽 m]) x ∂μ‖ := by
+        rw [Real.norm_eq_abs, ← h1, ← h2, ← integral_sub integrable_condExp.integrableOn
+          integrable_condExp.integrableOn]
+        simp only [Pi.sub_apply]
+    _ ≤ ∫ x in B, ‖(μ[f₀|𝔽 n] - μ[f₀|⨅ m, 𝔽 m]) x‖ ∂μ := norm_integral_le_integral_norm _
+    _ ≤ ∫ x, ‖(μ[f₀|𝔽 n] - μ[f₀|⨅ m, 𝔽 m]) x‖ ∂μ :=
+        setIntegral_le_integral hg.norm (Eventually.of_forall fun x => norm_nonneg _)
+    _ = (eLpNorm (μ[f₀|𝔽 n] - μ[f₀|⨅ m, 𝔽 m]) 1 μ).toReal := by
+        rw [integral_norm_eq_lintegral_eNorm hg.aestronglyMeasurable,
+          eLpNorm_one_eq_lintegral_eNorm hg.aestronglyMeasurable]
+    _ ≤ ε := ENNReal.toReal_le_of_le_ofReal hε.le hn.le
 
 /-- **Factorization along a decreasing filtration with trivial tail.** If `B' n` is `𝔽 n`-measurable
 along an antitone sequence of sub-σ-algebras whose intersection is `μ`-trivial, and neither
@@ -304,7 +420,7 @@ turns tail triviality into independence of events readable far apart. -/
 theorem measure_inter_eq_mul_of_forall_zero_or_one_iInf
     {𝔽 : ℕ → MeasurableSpace Ω} (hanti : Antitone 𝔽) (h𝔽 : 𝔽 0 ≤ ‹MeasurableSpace Ω›)
     (htriv : ∀ s, MeasurableSet[⨅ n, 𝔽 n] s → μ s = 0 ∨ μ s = 1)
-    {A B : Set Ω} (hA : MeasurableSet A) {B' : ℕ → Set Ω}
+    {A B : Set Ω} {B' : ℕ → Set Ω}
     (hB' : ∀ n, MeasurableSet[𝔽 n] (B' n)) (hBmass : ∀ n, μ (B' n) = μ B)
     (hjoint : ∀ n, μ (A ∩ B' n) = μ (A ∩ B)) :
     μ (A ∩ B) = μ A * μ B := by
@@ -312,50 +428,24 @@ theorem measure_inter_eq_mul_of_forall_zero_or_one_iInf
   rcases eq_zero_or_isProbabilityMeasure μ with rfl | _
   · simp
   have h𝔽' : ∀ n, 𝔽 n ≤ ‹MeasurableSpace Ω› := fun n => (hanti (Nat.zero_le n)).trans h𝔽
-  have hinf : (⨅ n, 𝔽 n) ≤ ‹MeasurableSpace Ω› := (iInf_le 𝔽 0).trans h𝔽
-  set f₀ : Ω → ℝ := A.indicator fun _ => 1 with hf₀def
-  have hf₀ : Integrable f₀ μ := (integrable_const 1).indicator hA
-  have hconst : μ[f₀|⨅ n, 𝔽 n] =ᵐ[μ] fun _ => ∫ x, f₀ x ∂μ :=
-    condExp_ae_eq_integral_of_forall_zero_or_one hinf htriv hf₀
-  have hc : ∫ x, f₀ x ∂μ = (μ A).toReal := by
-    rw [hf₀def, integral_indicator_const (1 : ℝ) hA, smul_eq_mul, mul_one, measureReal_def]
-  have hbound : ∀ n, |(μ (A ∩ B)).toReal - (μ A).toReal * (μ B).toReal| ≤
-      (eLpNorm (μ[f₀|𝔽 n] - μ[f₀|⨅ m, 𝔽 m]) 1 μ).toReal := by
-    intro n
-    have hBn : MeasurableSet (B' n) := h𝔽' n _ (hB' n)
-    have hg : Integrable (μ[f₀|𝔽 n] - μ[f₀|⨅ m, 𝔽 m]) μ :=
-      integrable_condExp.sub integrable_condExp
-    have h1 : ∫ x in B' n, (μ[f₀|𝔽 n]) x ∂μ = (μ (A ∩ B)).toReal := by
-      rw [setIntegral_condExp (h𝔽' n) hf₀ (hB' n), hf₀def, setIntegral_indicator hA,
-        setIntegral_const, smul_eq_mul, mul_one, Set.inter_comm (B' n) A, measureReal_def,
-        hjoint n]
-    have h2 : ∫ x in B' n, (μ[f₀|⨅ m, 𝔽 m]) x ∂μ = (μ A).toReal * (μ B).toReal := by
-      rw [setIntegral_congr_ae hBn (hconst.mono fun x hx _ => hx), setIntegral_const,
-        smul_eq_mul, hc, measureReal_def, hBmass n, mul_comm]
-    have hsplit : ∫ x in B' n, (μ[f₀|𝔽 n] - μ[f₀|⨅ m, 𝔽 m]) x ∂μ =
-        (μ (A ∩ B)).toReal - (μ A).toReal * (μ B).toReal := by
-      simp only [Pi.sub_apply]
-      rw [integral_sub integrable_condExp.integrableOn integrable_condExp.integrableOn, h1, h2]
-    calc |(μ (A ∩ B)).toReal - (μ A).toReal * (μ B).toReal|
-        = ‖∫ x in B' n, (μ[f₀|𝔽 n] - μ[f₀|⨅ m, 𝔽 m]) x ∂μ‖ := by
-          rw [hsplit, Real.norm_eq_abs]
-      _ ≤ ∫ x in B' n, ‖(μ[f₀|𝔽 n] - μ[f₀|⨅ m, 𝔽 m]) x‖ ∂μ :=
-          norm_integral_le_integral_norm _
-      _ ≤ ∫ x, ‖(μ[f₀|𝔽 n] - μ[f₀|⨅ m, 𝔽 m]) x‖ ∂μ :=
-          setIntegral_le_integral hg.norm (Eventually.of_forall fun x => norm_nonneg _)
-      _ = (eLpNorm (μ[f₀|𝔽 n] - μ[f₀|⨅ m, 𝔽 m]) 1 μ).toReal := by
-          rw [integral_norm_eq_lintegral_enorm hg.aestronglyMeasurable,
-            eLpNorm_one_eq_lintegral_enorm hg.aestronglyMeasurable]
-  have hLevyReal : Tendsto
-      (fun n => (eLpNorm (μ[f₀|𝔽 n] - μ[f₀|⨅ m, 𝔽 m]) 1 μ).toReal) atTop (𝓝 0) := by
-    simpa [Function.comp_def] using (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp
-      (tendsto_eLpNorm_condExp_iInf hanti h𝔽 f₀)
-  have habs0 : |(μ (A ∩ B)).toReal - (μ A).toReal * (μ B).toReal| = 0 :=
-    le_antisymm (ge_of_tendsto' hLevyReal hbound) (abs_nonneg _)
+  -- Work with a measurable hull of `A`, which has the same mass against every `B' n`.
+  have hA : MeasurableSet (toMeasurable μ A) := measurableSet_toMeasurable μ A
+  have hAmass : μ.real (toMeasurable μ A) = μ.real A := by
+    rw [measureReal_def, measure_toMeasurable, measureReal_def]
+  have hjoint' (n : ℕ) : μ.real (toMeasurable μ A ∩ B' n) = μ.real (A ∩ B) := by
+    rw [measureReal_def, Measure.measure_toMeasurable_inter (h𝔽' n _ (hB' n)) (measure_ne_top μ A),
+      hjoint n, measureReal_def]
+  -- The defect `μ (A ∩ B) - μ A * μ B` is at most every `ε > 0`.
+  have hdefect : |μ.real (A ∩ B) - μ.real A * μ.real B| ≤ 0 := by
+    refine le_of_forall_pos_le_add fun ε hε => ?_
+    obtain ⟨n, hn⟩ :=
+      exists_forall_abs_measureReal_inter_sub_mul_le_of_forall_zero_or_one_iInf hanti h𝔽 htriv hA hε
+    simpa [hjoint' n, hAmass, measureReal_def, hBmass n] using hn (B' n) (hB' n)
   refine (ENNReal.toReal_eq_toReal_iff' (measure_ne_top μ _)
     (ENNReal.mul_ne_top (measure_ne_top μ _) (measure_ne_top μ _))).mp ?_
   rw [ENNReal.toReal_mul]
-  have := abs_eq_zero.mp habs0
+  have := abs_nonpos_iff.mp hdefect
+  simp only [measureReal_def] at this
   linarith
 
 /-- **Conditional factorization along a decreasing filtration.** If `B' n` is `𝔽 n`-measurable

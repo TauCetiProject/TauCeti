@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NewtonPolygon.Mul
 public import TauCeti.RingTheory.HahnSeries.Multiplication
 public import TauCeti.RingTheory.LaurentSeries.Valuation.Basic
+import TauCeti.Algebra.Polynomial.Taylor
 import TauCeti.Analysis.Convex.Sequence.Vertex
 
 /-!
@@ -35,14 +36,35 @@ The main result is that taking initial polynomials is multiplicative,
 the initial polynomials of `P` and `Q`. This is the dominant-term identity behind the
 Minkowski-sum formula, refined from valuations to leading coefficients. No completeness and no
 characteristic hypothesis is used. The proof reads coefficients at the real exponents where
-supporting lines cross, through the embedding `HahnSeries.embDomainRingHom` of `R⸨X⸩` into the
+supporting lines cross, through the embedding `LaurentSeries.embReal` of `R⸨X⸩` into the
 Hahn series with real exponents.
+
+Initial polynomials also follow a translation `Y ↦ Y + c` of the unknown, the Taylor shift
+`Polynomial.taylor c`, when `ord(c) ≥ -σ`. A linear factor `Y - r` with `ord(r) = γ` has heights
+`γ` and `0` at the indices `0` and `1`, so a single face, of slope `-γ`: the face of slope `σ`
+accounts for the roots of order `-σ`. If `ord(c) = -σ`, the initial polynomial of `P (Y + c)` at
+`σ` is the initial polynomial of `P` translated by the leading coefficient of `c`; if
+`ord(c) > -σ`, it is unchanged. This is the step of the Newton–Puiseux algorithm that, having
+found a root `a` of the initial polynomial, passes to the next term of a root expansion by
+translating by `a t ^ (-σ)`.
 
 The initial polynomial at `σ` also records the face of slope `σ` of the Newton polygon. If that
 face runs from `l` to `u`, the initial polynomial has order of vanishing `l` at `Y = 0` and
 degree `u`, with extreme coefficients `lc(a_l)` and `lc(a_u)`. So the multiplicity of `σ` as a
 slope, which for a split polynomial counts its roots of order `-σ`, is the degree minus the
 order of vanishing of the initial polynomial at `σ`.
+
+At the slope `σ = -ord(c)`, the translation `Y ↦ Y + c` acts on the Newton polygon through the
+initial polynomial. The multiplicity of `σ` as a slope of `P (Y + c)` is the degree of `in_σ (P)`
+minus the multiplicity of `lc(c)` as a root of `in_σ (P)`, and the number of slopes of `P (Y + c)`
+below `σ` is that root multiplicity minus the multiplicity of `c` as a root of `P`. For a split
+polynomial, the roots `r` with `ord(r) > ord(c)` move up to the slope `σ`, while those with
+`ord(r) = ord(c)` and `lc(r) = lc(c)` leave it: for `r ≠ c` to slopes below `σ`, and `r = c` to
+the root `0` of `P (Y + c)`, which contributes no slope. In particular, the leading coefficient of
+a root `c` of `P` is a root of the initial polynomial at the slope `-c.order`, which is `-ord(c)`
+for `c ≠ 0`; for `c = 0` this slope is `0` and `lc(0) = 0`. The supporting values at slopes at
+least `-ord(c)` and the slopes above `-ord(c)` do not move; this holds for every real additive
+valuation (`TauCeti.NumberTheory.NewtonPolygon.Taylor`).
 
 ## Main definitions
 
@@ -53,10 +75,16 @@ order of vanishing of the initial polynomial at `σ`.
 ## Main results
 
 * `Polynomial.coeff_initialPolynomial`: the coefficients of the initial polynomial.
+* `Polynomial.natDegree_initialPolynomial_le`: the initial polynomial has degree at most that of
+  `P`.
 * `Polynomial.initialPolynomial_eq_zero_iff`: only the zero polynomial has initial polynomial
   zero, at any slope.
 * `Polynomial.initialPolynomial_monomial`: the initial polynomial of `a Yⁿ` is `lc(a) Yⁿ`.
 * `Polynomial.initialPolynomial_mul`: initial polynomials are multiplicative.
+* `Polynomial.initialPolynomial_taylor_of_realAddVal_eq`: if `ord(c) = -σ`, the initial
+  polynomial of `P (Y + c)` at `σ` is that of `P` translated by `lc(c)`.
+* `Polynomial.initialPolynomial_taylor_of_lt_realAddVal`: if `ord(c) > -σ`, translating the
+  unknown by `c` does not change the initial polynomial at `σ`.
 * `Polynomial.coeff_initialPolynomial_eq_ite_forall_le`: the coefficients of the initial
   polynomial in terms of the orders of the coefficients.
 * `Polynomial.newtonPolygon_map_expand` and `Polynomial.newtonSlopes_map_expand`: the
@@ -78,6 +106,14 @@ order of vanishing of the initial polynomial at `σ`.
 * `Polynomial.count_newtonSlopes_eq_natDegree_sub_natTrailingDegree_initialPolynomial`: the
   multiplicity of a slope `σ` is the degree minus the order of vanishing at `Y = 0` of the
   initial polynomial at `σ`.
+* `Polynomial.rootMultiplicity_le_rootMultiplicity_initialPolynomial`: if `ord(c) = -σ`, the
+  multiplicity of `c` as a root of `P` is at most that of `lc(c)` as a root of `in_σ (P)`.
+* `Polynomial.isRoot_initialPolynomial_leadingCoeff_of_isRoot`: the leading coefficient of a root
+  `c` of `P` is a root of the initial polynomial of `P` at the slope `-c.order`.
+* `Polynomial.count_newtonSlopes_taylor_of_realAddVal_eq` and
+  `Polynomial.rootMultiplicity_initialPolynomial_of_realAddVal_eq`: if `ord(c) = -σ`, the slopes of
+  `P (Y + c)` equal to `σ` and below `σ` are counted by the multiplicity of `lc(c)` as a root of
+  `in_σ (P)`.
 
 ## References
 
@@ -118,7 +154,7 @@ theorem coeff_initialPolynomial (P : R⸨X⸩[X]) (σ : ℝ) (n : ℕ) :
   rw [initialPolynomial, Finset.sum_filter, finsetSum_coeff, Finset.sum_eq_single n]
   · split_ifs <;> simp
   · intro m _ hmn
-    split_ifs <;> simp [coeff_monomial, hmn]
+    split_ifs <;> simp [hmn]
   · intro hn
     rw [notMem_support_iff.mp hn]
     split_ifs <;> simp
@@ -155,6 +191,13 @@ theorem coeff_initialPolynomial_eq_ite_forall_le (P : R⸨X⸩[X]) (σ : ℝ) (n
 theorem initialPolynomial_zero (σ : ℝ) : (0 : R⸨X⸩[X]).initialPolynomial σ = 0 := by
   simp [initialPolynomial]
 
+/-- The initial polynomial has degree at most the degree of the polynomial. -/
+theorem natDegree_initialPolynomial_le (P : R⸨X⸩[X]) (σ : ℝ) :
+    (P.initialPolynomial σ).natDegree ≤ P.natDegree :=
+  natDegree_le_iff_coeff_eq_zero.mpr fun N hN => by
+    rw [coeff_initialPolynomial, coeff_eq_zero_of_natDegree_lt hN, HahnSeries.leadingCoeff_zero,
+      ite_self]
+
 variable {P Q : R⸨X⸩[X]} {σ : ℝ}
 
 /-- The coefficient heights of a nonzero polynomial over Laurent series have a finite
@@ -164,7 +207,7 @@ private theorem supportingValue_ne_top_ne_bot (hP : P ≠ 0) :
       supportingValue (fun n => realAddVal R (P.coeff n)) σ ≠ ⊥ := by
   refine ⟨fun h => hP ?_, supportingValue_ne_bot_of_finite
     (finite_setOf_addValuation_coeff_ne_top P _) σ⟩
-  refine Polynomial.ext fun n => ?_
+  refine AddMonoidAlgebra.ext <| Finsupp.ext fun n => ?_
   simpa using congrFun (supportingValue_eq_top_iff.mp h) n
 
 /-- The real supporting value of the coefficient heights of `P` at slope `σ`. -/
@@ -196,19 +239,15 @@ private theorem sub_eq_supportingValue_iff (hP : P ≠ 0) (n : ℕ) :
 
 /-- On a supporting line of `P ≠ 0`, every exponent of a coefficient of `P`, read in the Hahn
 series with real exponents, lies above the line. -/
-private theorem le_of_mem_support_embDomainRingHom (hP : P ≠ 0) (i : ℕ) :
-    ∀ r ∈ (embDomainRingHom (Int.castAddHom ℝ) Int.cast_injective (fun _ _ => Int.cast_le)
-      (P.coeff i)).support, intercept P σ + σ * i ≤ r := fun _ hr => by
-  obtain ⟨k, hk, rfl⟩ := support_embDomain_subset hr
-  exact WithTop.coe_le_coe.mp ((isSupportingLine_iff_forall.mp (isSupportingLine_intercept hP)
-    i).trans (realAddVal_le_of_coeff_ne_zero hk))
+private theorem le_of_mem_support_embReal (hP : P ≠ 0) (i : ℕ) :
+    ∀ r ∈ (embReal R (P.coeff i)).support, intercept P σ + σ * i ≤ r :=
+  le_realAddVal_iff_forall_mem_support.mp
+    (isSupportingLine_iff_forall.mp (isSupportingLine_intercept hP) i)
 
 /-- For `P ≠ 0`, the `n`-th coefficient of the initial polynomial is the coefficient of `aₙ` at
 the real exponent where the supporting line meets the vertical line through `n`. -/
-private theorem coeff_initialPolynomial_eq_coeff_embDomainRingHom (hP : P ≠ 0) (n : ℕ) :
-    (P.initialPolynomial σ).coeff n =
-      (embDomainRingHom (Int.castAddHom ℝ) Int.cast_injective (fun _ _ => Int.cast_le)
-        (P.coeff n)).coeff (intercept P σ + σ * n) := by
+private theorem coeff_initialPolynomial_eq_coeff_embReal (hP : P ≠ 0) (n : ℕ) :
+    (P.initialPolynomial σ).coeff n = (embReal R (P.coeff n)).coeff (intercept P σ + σ * n) := by
   rw [coeff_initialPolynomial]
   split_ifs with h
   · rw [sub_eq_supportingValue_iff hP] at h
@@ -217,26 +256,45 @@ private theorem coeff_initialPolynomial_eq_coeff_embDomainRingHom (hP : P ≠ 0)
       rw [h0, AddValuation.map_zero] at h
       exact WithTop.top_ne_coe h
     rw [realAddVal_of_ne_zero hne, WithTop.coe_eq_coe] at h
-    rw [← h, leadingCoeff_eq]
-    exact embDomain_coeff.symm
+    rw [← h, coeff_embReal_intCast, leadingCoeff_eq]
   · rw [sub_eq_supportingValue_iff hP] at h
-    by_cases hk : ∃ k : ℤ, (k : ℝ) = intercept P σ + σ * n
-    · obtain ⟨k, hk⟩ := hk
-      rw [← hk]
-      refine (embDomain_coeff.trans ?_).symm
-      by_contra hc
-      refine h (le_antisymm ?_
-        (isSupportingLine_iff_forall.mp (isSupportingLine_intercept hP) n))
-      rw [← hk]
-      exact realAddVal_le_of_coeff_ne_zero hc
-    · exact (embDomain_of_notMem_range hk).symm
+    by_contra hc
+    exact h (le_antisymm (realAddVal_le_of_coeff_embReal_ne_zero (Ne.symm hc))
+      (isSupportingLine_iff_forall.mp (isSupportingLine_intercept hP) n))
+
+/-- A recognition criterion for initial polynomials: if every coefficient of `Q`, read in the Hahn
+series with real exponents, is supported on or above a line `μ + σ m`, with coefficients on the line
+those of a nonzero polynomial `F`, then this line is the supporting line of `Q` at `σ` and `F` is
+the initial polynomial of `Q` at `σ`. -/
+private theorem initialPolynomial_eq_of_forall_le {F : R[X]} {μ : ℝ}
+    (hle : ∀ m, ∀ r ∈ (embReal R (Q.coeff m)).support, μ + σ * m ≤ r)
+    (hcoeff : ∀ m, (embReal R (Q.coeff m)).coeff (μ + σ * m) = F.coeff m) (hF : F ≠ 0) :
+    Q.initialPolynomial σ = F := by
+  obtain ⟨m, hm⟩ : ∃ m, F.coeff m ≠ 0 := by
+    by_contra! h
+    exact hF (AddMonoidAlgebra.ext <| Finsupp.ext fun m => by simp [h m])
+  have hQ : Q ≠ 0 := by
+    rintro rfl
+    exact hm (by simpa using (hcoeff m).symm)
+  -- The line lies below every height, and touches the height at `m`.
+  have hline : IsSupportingLine (fun n => realAddVal R (Q.coeff n)) σ μ :=
+    isSupportingLine_iff_forall.mpr fun n => le_realAddVal_iff_forall_mem_support.mpr (hle n)
+  have hface : m ∈ supportingFace (fun n => realAddVal R (Q.coeff n)) σ μ := by
+    rw [mem_supportingFace]
+    refine le_antisymm (realAddVal_le_of_coeff_embReal_ne_zero ?_)
+      (isSupportingLine_iff_forall.mp hline m)
+    rwa [hcoeff]
+  have hμ : intercept Q σ = μ := EReal.coe_eq_coe_iff.mp
+    ((coe_intercept hQ).trans (supportingValue_eq_coe_of_mem_supportingFace hline hface))
+  refine AddMonoidAlgebra.ext <| Finsupp.ext fun n => ?_
+  rw [coeff_initialPolynomial_eq_coeff_embReal hQ, hμ, hcoeff]
 
 variable (σ) in
 /-- A nonzero polynomial has a nonzero initial polynomial at every slope: the coefficient
 heights touch each supporting line. -/
 theorem initialPolynomial_ne_zero (hP : P ≠ 0) : P.initialPolynomial σ ≠ 0 := by
   have hne : {n | realAddVal R (P.coeff n) ≠ ⊤}.Nonempty := by
-    obtain ⟨n, hn⟩ := not_forall.mp (mt Polynomial.ext hP)
+    obtain ⟨n, hn⟩ := not_forall.mp (fun h ↦ hP (AddMonoidAlgebra.ext (Finsupp.ext h)))
     exact ⟨n, by simpa using hn⟩
   obtain ⟨c, i, hc, hi⟩ := exists_isSupportingLine_isLeast_supportingFace
     (finite_setOf_addValuation_coeff_ne_top P _) hne σ
@@ -262,20 +320,20 @@ theorem initialPolynomial_monomial (n : ℕ) (a : R⸨X⸩) (σ : ℝ) :
   · simp
   have hface : n ∈ supportingFace (fun m => realAddVal R ((monomial n a).coeff m)) σ
       (a.order - σ * n) := by
-    rw [mem_supportingFace, coeff_monomial, ite_eq_left rfl, realAddVal_of_ne_zero ha,
+    rw [mem_supportingFace, coeff_monomial_apply, ite_eq_left rfl, realAddVal_of_ne_zero ha,
       sub_add_cancel]
   have hline : IsSupportingLine (fun m => realAddVal R ((monomial n a).coeff m)) σ
       (a.order - σ * n) := isSupportingLine_iff_forall.mpr fun m => by
     rcases eq_or_ne n m with rfl | hnm
     · exact (mem_supportingFace.mp hface).ge
-    · simp [coeff_monomial, hnm]
+    · simp [hnm]
   have hsv := supportingValue_eq_coe_of_mem_supportingFace hline hface
-  refine Polynomial.ext fun m => ?_
+  refine AddMonoidAlgebra.ext <| Finsupp.ext fun m => ?_
   rw [coeff_initialPolynomial, hsv]
   rcases eq_or_ne n m with rfl | hnm
-  · simp only [coeff_monomial, realAddVal_of_ne_zero ha, WithTop.toEReal_coe, ← EReal.coe_sub,
+  · simp only [coeff_monomial_apply, realAddVal_of_ne_zero ha, WithTop.toEReal_coe, ← EReal.coe_sub,
       ite_true]
-  · simp [coeff_monomial, hnm]
+  · simp [hnm]
 
 /-- The initial polynomial vanishes exactly for the zero polynomial. -/
 @[simp]
@@ -315,14 +373,14 @@ theorem initialPolynomial_mul (P Q : R⸨X⸩[X]) (σ : ℝ) :
     have := supportingValue_addValuation_coeff_mul P Q (realAddVal R) σ
     rw [← coe_intercept hPQ, ← coe_intercept hP, ← coe_intercept hQ, ← EReal.coe_add] at this
     exact EReal.coe_eq_coe_iff.mp this
-  refine Polynomial.ext fun n => ?_
-  rw [coeff_initialPolynomial_eq_coeff_embDomainRingHom hPQ, Polynomial.coeff_mul,
+  refine AddMonoidAlgebra.ext <| Finsupp.ext fun n => ?_
+  rw [coeff_initialPolynomial_eq_coeff_embReal hPQ, Polynomial.coeff_mul,
     Polynomial.coeff_mul, map_sum, HahnSeries.coeff_sum, hc]
   refine Finset.sum_congr rfl fun ij hij => ?_
-  rw [coeff_initialPolynomial_eq_coeff_embDomainRingHom hP,
-    coeff_initialPolynomial_eq_coeff_embDomainRingHom hQ,
-    ← coeff_mul_add_of_forall_le (le_of_mem_support_embDomainRingHom hP _)
-      (le_of_mem_support_embDomainRingHom hQ _), ← map_mul]
+  rw [coeff_initialPolynomial_eq_coeff_embReal hP,
+    coeff_initialPolynomial_eq_coeff_embReal hQ,
+    ← coeff_mul_add_of_forall_le (le_of_mem_support_embReal hP _)
+      (le_of_mem_support_embReal hQ _), ← map_mul]
   congr 1
   rw [← Finset.HasAntidiagonal.mem_antidiagonal.mp hij, Nat.cast_add]
   ring
@@ -345,6 +403,84 @@ theorem initialPolynomialHom_apply (P : R⸨X⸩[X]) (σ : ℝ) :
 theorem initialPolynomial_pow (P : R⸨X⸩[X]) (k : ℕ) (σ : ℝ) :
     (P ^ k).initialPolynomial σ = P.initialPolynomial σ ^ k :=
   map_pow (initialPolynomialHom R σ) P k
+
+/-! ### Translation of the unknown -/
+
+section Taylor
+
+/-- Translating the unknown by `c` with `ord(c) ≥ -σ` translates the initial polynomial at slope
+`σ` by the coefficient of `c` at `-σ`, read in the Hahn series with real exponents. -/
+private theorem initialPolynomial_taylor_of_le_realAddVal (P : R⸨X⸩[X]) {c : R⸨X⸩}
+    (hc : ((-σ : ℝ) : WithTop ℝ) ≤ realAddVal R c) :
+    (taylor c P).initialPolynomial σ =
+      taylor ((embReal R c).coeff (-σ)) (P.initialPolynomial σ) := by
+  rcases eq_or_ne P 0 with rfl | hP
+  · simp
+  set a := (embReal R c).coeff (-σ)
+  set μ := intercept P σ
+  have hcE := le_realAddVal_iff_forall_mem_support.mp hc
+  -- Each term `aₖ₊ₘ cᵏ` of the `m`-th coefficient of `P (Y + c)` lies above the supporting line
+  -- of `P` at `m`, with coefficient there the term `(in P)ₖ₊ₘ aᵏ` of `in P (Y + a)`.
+  have hshift (k m : ℕ) : μ + σ * ↑(k + m) + k • (-σ) = μ + σ * m := by
+    rw [nsmul_eq_mul]
+    push_cast
+    ring
+  have hterm_le (k m : ℕ) :
+      ∀ r ∈ (embReal R (P.coeff (k + m) * c ^ k)).support, μ + σ * m ≤ r := by
+    rw [map_mul, map_pow, ← hshift k m]
+    exact HahnSeries.add_le_of_mem_support_mul (le_of_mem_support_embReal hP _)
+      (HahnSeries.nsmul_le_of_mem_support_pow hcE k)
+  have hterm_coeff (k m : ℕ) :
+      (embReal R (P.coeff (k + m) * c ^ k)).coeff (μ + σ * m) =
+        (P.initialPolynomial σ).coeff (k + m) * a ^ k := by
+    rw [map_mul, map_pow, ← hshift k m, HahnSeries.coeff_mul_add_of_forall_le
+      (le_of_mem_support_embReal hP _) (HahnSeries.nsmul_le_of_mem_support_pow hcE k),
+      HahnSeries.coeff_pow_nsmul_of_forall_le hcE,
+      coeff_initialPolynomial_eq_coeff_embReal hP]
+  have hsum (m : ℕ) : embReal R ((taylor c P).coeff m) =
+      ∑ k ∈ Finset.range (P.natDegree + 1),
+        (k + m).choose m • embReal R (P.coeff (k + m) * c ^ k) := by
+    rw [coeff_taylor_eq_sum (Nat.lt_add_one _), map_sum]
+    simp only [map_nsmul]
+  -- So the `m`-th coefficient of `P (Y + c)` lies above the supporting line of `P` at `m`, with
+  -- coefficient there the `m`-th coefficient of the nonzero polynomial `in P (Y + a)`.
+  refine initialPolynomial_eq_of_forall_le (μ := μ) (fun m r hr => ?_) (fun m => ?_)
+    ((map_ne_zero_iff _ (taylor_injective a)).mpr (initialPolynomial_ne_zero σ hP))
+  · rw [HahnSeries.mem_support, hsum, HahnSeries.coeff_sum] at hr
+    obtain ⟨k, -, hk⟩ := Finset.exists_ne_zero_of_sum_ne_zero hr
+    rw [HahnSeries.coeff_nsmul, Pi.smul_apply] at hk
+    exact hterm_le k m r ((HahnSeries.mem_support _ _).mpr (right_ne_zero_of_smul hk))
+  · rw [hsum, HahnSeries.coeff_sum, coeff_taylor_eq_sum
+      ((natDegree_initialPolynomial_le P σ).trans_lt (Nat.lt_add_one _))]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    rw [HahnSeries.coeff_nsmul, Pi.smul_apply, hterm_coeff]
+
+/-- **Translation of the unknown, on the face.** If `c` has order `-σ`, translating the unknown
+by `c` translates the initial polynomial at slope `σ` by the leading coefficient of `c`:
+`in_σ (P (Y + c)) = in_σ (P) (Y + lc(c))`. -/
+theorem initialPolynomial_taylor_of_realAddVal_eq (P : R⸨X⸩[X]) {c : R⸨X⸩}
+    (hσ : realAddVal R c = ((-σ : ℝ) : WithTop ℝ)) :
+    (taylor c P).initialPolynomial σ = taylor c.leadingCoeff (P.initialPolynomial σ) := by
+  have hc0 : c ≠ 0 := by
+    rintro rfl
+    rw [AddValuation.map_zero] at hσ
+    exact WithTop.top_ne_coe hσ
+  rw [realAddVal_of_ne_zero hc0, WithTop.coe_eq_coe] at hσ
+  rw [initialPolynomial_taylor_of_le_realAddVal P (by rw [realAddVal_of_ne_zero hc0, hσ]), ← hσ,
+    coeff_embReal_intCast, HahnSeries.leadingCoeff_eq]
+
+/-- **Translation of the unknown, above the face.** If `ord(c) > -σ`, translating the unknown by
+`c` does not change the initial polynomial at slope `σ`: `in_σ (P (Y + c)) = in_σ (P)`. -/
+theorem initialPolynomial_taylor_of_lt_realAddVal (P : R⸨X⸩[X]) {c : R⸨X⸩}
+    (hσ : ((-σ : ℝ) : WithTop ℝ) < realAddVal R c) :
+    (taylor c P).initialPolynomial σ = P.initialPolynomial σ := by
+  -- The coefficient of `c` at `-σ`, below its order, vanishes.
+  have ha : (embReal R c).coeff (-σ) = 0 := by
+    rw [realAddVal_eq_orderTop_embReal] at hσ
+    exact coeff_eq_zero_of_lt_orderTop hσ
+  rw [initialPolynomial_taylor_of_le_realAddVal P hσ.le, ha, taylor_zero]
+
+end Taylor
 
 /-! ### Ramified substitution and rescaling -/
 
@@ -396,7 +532,7 @@ theorem initialPolynomial_comp_C_mul_X (P : R⸨X⸩[X]) {c : R⸨X⸩} (hc : c 
   · simp [hn]
   simp only [comp_C_mul_X_coeff, ite_mul, zero_mul]
   refine if_congr (forall_congr' fun m => ?_)
-    (by rw [HahnSeries.leadingCoeff_mul, TauCeti.hahnSeries_leadingCoeff_pow]) rfl
+    (by rw [HahnSeries.leadingCoeff_mul, HahnSeries.leadingCoeff_pow]) rfl
   by_cases hm : P.coeff m = 0
   · simp [hm]
   have hord {k : ℕ} (hk : P.coeff k ≠ 0) :
@@ -556,5 +692,75 @@ theorem count_newtonSlopes_eq_natDegree_sub_natTrailingDegree_initialPolynomial 
     natTrailingDegree_initialPolynomial_of_isFiniteFace hface]
 
 end Face
+
+/-! ### Translation of the slopes on the face -/
+
+section TaylorRoots
+
+/-- If `ord(c) = -σ`, the multiplicity of `c` as a root of `P` is at most the multiplicity of
+`lc(c)` as a root of the initial polynomial `in_σ (P)`: taking initial polynomials sends
+`(Y - c) ^ k` to `(Y - lc(c)) ^ k`. -/
+theorem rootMultiplicity_le_rootMultiplicity_initialPolynomial (P : R⸨X⸩[X]) {σ : ℝ}
+    {c : R⸨X⸩} (hσ : realAddVal R c = ((-σ : ℝ) : WithTop ℝ)) :
+    P.rootMultiplicity c ≤ (P.initialPolynomial σ).rootMultiplicity c.leadingCoeff := by
+  rcases eq_or_ne P 0 with rfl | hP
+  · simp
+  have hX : (X - C c).initialPolynomial σ = X - C c.leadingCoeff := by
+    simpa [HahnSeries.leadingCoeff_neg, sub_eq_add_neg] using
+      initialPolynomial_taylor_of_realAddVal_eq (X : R⸨X⸩[X]) (c := -c)
+        (by rwa [AddValuation.map_neg])
+  rw [le_rootMultiplicity_iff (initialPolynomial_ne_zero σ hP), ← hX, ← initialPolynomial_pow]
+  exact _root_.map_dvd (initialPolynomialHom R σ) (pow_rootMultiplicity_dvd P c)
+
+/-- **The leading coefficient of a root is a root of the initial polynomial.** If `c` is a root of
+`P`, then its leading coefficient `lc(c)` is a root of the initial polynomial of `P` at the slope
+`-c.order`, which is `-ord(c)` when `c ≠ 0`. This is the necessary condition behind the
+Newton–Puiseux algorithm: the leading terms `a t ^ γ` of the roots of `P` are read from the roots
+`a` of the initial polynomials. For `c = 0` the slope is `0` and `lc(0) = 0`. -/
+theorem isRoot_initialPolynomial_leadingCoeff_of_isRoot {P : R⸨X⸩[X]} {c : R⸨X⸩}
+    (h : P.IsRoot c) : (P.initialPolynomial (-c.order)).IsRoot c.leadingCoeff := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · -- The zero root: the constant coefficient of `P` vanishes, and so does that of `in P`.
+    rw [IsRoot, ← coeff_zero_eq_eval_zero] at h
+    simp [IsRoot, ← coeff_zero_eq_eval_zero, coeff_initialPolynomial, h]
+  have hσ : realAddVal R c = ((-(-c.order : ℝ) : ℝ) : WithTop ℝ) := by
+    rw [neg_neg, realAddVal_of_ne_zero hc]
+  -- The constant coefficient of `in P (Y + lc(c)) = in (P (Y + c))` is that of `P (Y + c)`, zero.
+  rw [IsRoot, ← taylor_coeff_zero, ← initialPolynomial_taylor_of_realAddVal_eq P hσ,
+    coeff_initialPolynomial, taylor_coeff_zero, h.eq_zero]
+  simp
+
+end TaylorRoots
+
+section TaylorSlopes
+
+variable {R : Type*} [CommRing R] [IsDomain R]
+
+/-- **Translation of the slopes, on the face.** If `ord(c) = -σ`, the multiplicity of `σ` as a
+slope of the Newton polygon of `P (Y + c)` is the degree of the initial polynomial `in_σ (P)` minus
+the multiplicity of `lc(c)` as a root of `in_σ (P)`. For a split polynomial, the translation moves
+the roots `r` with `ord(r) > ord(c)` up to the slope `σ`, and moves those with `ord(r) = ord(c)` and
+`lc(r) = lc(c)` off it: for `r ≠ c` to slopes below `σ`, and `r = c` to the root `0`, which
+contributes no slope. -/
+theorem count_newtonSlopes_taylor_of_realAddVal_eq (P : R⸨X⸩[X]) {σ : ℝ} {c : R⸨X⸩}
+    (hσ : realAddVal R c = ((-σ : ℝ) : WithTop ℝ)) :
+    ((taylor c P).newtonSlopes (realAddVal R)).count σ =
+      (P.initialPolynomial σ).natDegree -
+        (P.initialPolynomial σ).rootMultiplicity c.leadingCoeff := by
+  rw [count_newtonSlopes_eq_natDegree_sub_natTrailingDegree_initialPolynomial,
+    initialPolynomial_taylor_of_realAddVal_eq P hσ, natDegree_taylor, natTrailingDegree_taylor]
+
+/-- **Translation of the slopes, below the face.** If `ord(c) = -σ`, the multiplicity of `lc(c)`
+as a root of the initial polynomial `in_σ (P)` is the multiplicity of `c` as a root of `P` plus the
+number of slopes of the Newton polygon of `P (Y + c)` below `σ`, counted with multiplicity. For a
+split polynomial, these slopes are those of the roots `r ≠ c` of `P` with `ord(r - c) > ord(c)`. -/
+theorem rootMultiplicity_initialPolynomial_of_realAddVal_eq (P : R⸨X⸩[X]) {σ : ℝ} {c : R⸨X⸩}
+    (hσ : realAddVal R c = ((-σ : ℝ) : WithTop ℝ)) :
+    (P.initialPolynomial σ).rootMultiplicity c.leadingCoeff =
+      P.rootMultiplicity c + (((taylor c P).newtonSlopes (realAddVal R)).filter (· < σ)).card := by
+  rw [← natTrailingDegree_taylor, ← natTrailingDegree_taylor,
+    ← initialPolynomial_taylor_of_realAddVal_eq P hσ, natTrailingDegree_initialPolynomial]
+
+end TaylorSlopes
 
 end Polynomial

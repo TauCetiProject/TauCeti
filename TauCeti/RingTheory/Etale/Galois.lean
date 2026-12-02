@@ -9,7 +9,7 @@ public import Mathlib.CategoryTheory.Action.Concrete
 public import Mathlib.CategoryTheory.Galois.ContAction
 public import Mathlib.FieldTheory.KrullTopology
 public import Mathlib.RingTheory.Etale.Finite
-public import TauCeti.Algebra.GroupAction.AlgHom
+public import TauCeti.RingTheory.TotallySplit
 import Mathlib.FieldTheory.Galois.Infinite
 import TauCeti.Algebra.Algebra.Pi
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient
@@ -18,7 +18,6 @@ import TauCeti.FieldTheory.Normal.Embeddings
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.KrullTopology
 import TauCeti.RingTheory.Etale.Field
-import TauCeti.RingTheory.TotallySplit
 
 /-!
 # Finite étale algebras over a field as finite continuous Galois sets
@@ -42,10 +41,11 @@ splits: evaluation at the points of `A` is an isomorphism of `Ω`-algebras
 
 `Ω ⊗[K] A ≃ₐ[Ω] ((A →ₐ[K] Ω) → Ω)`
 
-(`Algebra.Etale.tensorProductEquivPi`), because `Ω ⊗[K] A` is a finite product of copies of `Ω`
-(Mathlib's `Algebra.IsFiniteSplit` instance) and a totally split algebra is the algebra of
-functions on its characters. Under this isomorphism the action of `Gal(Ω/K)` on the scalar factor
-becomes the conjugation action on functions, whose fixed points are the equivariant functions.
+(`TauCeti.Algebra.IsFiniteSplit.tensorProductEquivPi`), because `Ω ⊗[K] A` is a finite product of
+copies of `Ω` (Mathlib's `Algebra.IsFiniteSplit` instance) and a totally split algebra is the
+algebra of functions on its characters. Under this isomorphism the action of `Gal(Ω/K)` on
+the scalar factor becomes the conjugation action on functions, whose fixed points are the
+equivariant functions.
 The fixed tensors are those of `A` itself (`TauCeti.GaloisDescent`), so evaluation identifies `A`
 with the `Gal(Ω/K)`-equivariant functions `(A →ₐ[K] Ω) → Ω`
 (`Algebra.Etale.pi_id_injective`, `Algebra.Etale.mem_range_pi_id_iff`). An equivariant map of
@@ -67,11 +67,12 @@ theory, the `Ω`-valued points of a finite product of fields are the points of i
 
 ## Main definitions
 
-* `Algebra.Etale.tensorProductEquivPi K Ω A`: for an étale `K`-algebra `A` and a separably closed
-  field `Ω`, the splitting `Ω ⊗[K] A ≃ₐ[Ω] ((A →ₐ[K] Ω) → Ω)`.
 * `Algebra.Etale.algHomEquivMulActionHom Ω`: for a separable closure `Ω` of `K` and an étale
   `K`-algebra `B`, the identification of `A →ₐ[K] B` with the `Gal(Ω/K)`-equivariant maps
   `(B →ₐ[K] Ω) → (A →ₐ[K] Ω)`.
+* `Algebra.Etale.algEquivEquivEquivariant Ω`: for a separable closure `Ω` of `K` and étale
+  `K`-algebras `A` and `B`, the identification of `A ≃ₐ[K] B` with the `Gal(Ω/K)`-equivariant
+  bijections `(A →ₐ[K] Ω) ≃ (B →ₐ[K] Ω)`.
 * `TauCeti.galoisFiberAction K Ω`: the functor sending a finite étale `K`-algebra to the finite
   `Gal(Ω/K)`-set of its `Ω`-valued points.
 * `TauCeti.galoisFiber K Ω`: the functor sending a finite étale `K`-algebra to the finite
@@ -115,32 +116,9 @@ namespace Algebra.Etale
 
 section CommRing
 
-variable (K Ω A : Type*) [Field K] [Field Ω] [Algebra K Ω] [CommRing A] [Algebra K A]
+open TauCeti.Algebra.IsFiniteSplit
 
-/-- **An étale algebra splits over a separably closed field.** For an étale algebra `A` over a
-field `K` and a separably closed field `Ω` over `K`, evaluation at the `Ω`-valued points of `A`
-is an isomorphism of `Ω`-algebras `Ω ⊗[K] A ≃ₐ[Ω] ((A →ₐ[K] Ω) → Ω)`, sending `ω ⊗ a` to
-`φ ↦ ω * φ a` (`tensorProductEquivPi_tmul`). -/
-noncomputable def tensorProductEquivPi [IsSepClosed Ω] [Algebra.Etale K A] :
-    Ω ⊗[K] A ≃ₐ[Ω] ((A →ₐ[K] Ω) → Ω) :=
-  AlgEquiv.ofBijective (AlgHom.pi fun φ ↦ TensorProduct.liftEquivRight K Ω A Ω φ) <| by
-    -- Points of `A` with values in `Ω` are the characters of the totally split `Ω`-algebra
-    -- `Ω ⊗[K] A`, and evaluation at those characters is bijective.
-    have h : (AlgHom.pi fun φ ↦ TensorProduct.liftEquivRight K Ω A Ω φ : Ω ⊗[K] A → _) =
-        (TensorProduct.liftEquivRight K Ω A Ω).symm.arrowCongr (Equiv.refl Ω) ∘
-          (AlgHom.pi fun χ : Ω ⊗[K] A →ₐ[Ω] Ω ↦ χ) := by
-      ext t φ
-      simp
-    rw [h]
-    exact (Equiv.bijective _).comp IsFiniteSplit.pi_id_bijective
-
-variable {K Ω A}
-
-/-- The splitting sends `ω ⊗ a` to the function `φ ↦ ω * φ a`. -/
-@[simp]
-theorem tensorProductEquivPi_tmul [IsSepClosed Ω] [Algebra.Etale K A] (ω : Ω) (a : A)
-    (φ : A →ₐ[K] Ω) : tensorProductEquivPi K Ω A (ω ⊗ₜ a) φ = ω * φ a := by
-  simp [tensorProductEquivPi]
+variable {K Ω A : Type*} [Field K] [Field Ω] [Algebra K Ω] [CommRing A] [Algebra K A]
 
 variable (K Ω A) in
 /-- **The `Ω`-valued points of an étale algebra separate its elements**, for a separably closed
@@ -154,16 +132,6 @@ theorem pi_id_injective [IsSepClosed Ω] [Algebra.Etale K A] :
   rw [h]
   exact (tensorProductEquivPi K Ω A).injective.comp
     (TensorProduct.includeRight_injective (algebraMap K Ω).injective)
-
-/-- Under the splitting `tensorProductEquivPi`, the action of `σ ∈ Gal(Ω/K)` on the scalar factor
-of `Ω ⊗[K] A` becomes conjugation by `σ` on functions of the points of `A`. -/
-theorem tensorProductEquivPi_map [IsSepClosed Ω] [Algebra.Etale K A] (σ : Ω ≃ₐ[K] Ω)
-    (t : Ω ⊗[K] A) (φ : A →ₐ[K] Ω) :
-    tensorProductEquivPi K Ω A (_root_.TensorProduct.map σ.toLinearMap LinearMap.id t) φ =
-      σ (tensorProductEquivPi K Ω A t (σ⁻¹ • φ)) := by
-  induction t using _root_.TensorProduct.inductionOn with
-  | tmul ω a => simp
-  | add x y hx hy => simp [hx, hy]
 
 /-- **Galois descent for an étale algebra.** For an étale algebra `A` over a field `K` and a
 separable closure `Ω` of `K`, a function `h` on the `Ω`-valued points of `A` is evaluation at an
@@ -184,6 +152,8 @@ theorem mem_range_pi_id_iff [IsSepClosed Ω] [IsGalois K Ω] [Algebra.Etale K A]
     exact ⟨a, funext fun φ ↦ by simp⟩
 
 end CommRing
+
+section Semiring
 
 variable {K Ω A : Type*} [Field K] [Field Ω] [Algebra K Ω] [Semiring A] [Algebra K A]
 
@@ -222,6 +192,56 @@ theorem apply_algHomEquivMulActionHom_symm_apply [IsSepClosed Ω] [IsGalois K Ω
     (u : (B →ₐ[K] Ω) →[Gal(Ω/K)] (A →ₐ[K] Ω)) (ψ : B →ₐ[K] Ω) (a : A) :
     ψ ((algHomEquivMulActionHom Ω).symm u a) = u ψ a :=
   DFunLike.congr_fun (DFunLike.congr_fun ((algHomEquivMulActionHom Ω).apply_symm_apply u) ψ) a
+
+end Semiring
+
+section AlgEquiv
+
+variable {K Ω A B : Type*} [Field K] [Field Ω] [Algebra K Ω] [IsSepClosed Ω] [IsGalois K Ω]
+  [CommRing A] [Algebra K A] [Algebra.Etale K A] [CommRing B] [Algebra K B] [Algebra.Etale K B]
+
+variable (Ω) in
+/-- **Isomorphisms of étale algebras are equivariant bijections of points.** For a separable
+closure `Ω` of `K` and étale `K`-algebras `A` and `B`, transporting points along an isomorphism,
+`φ ↦ φ ∘ f⁻¹`, identifies the `K`-algebra isomorphisms `A ≃ₐ[K] B` with the
+`Gal(Ω/K)`-equivariant bijections `(A →ₐ[K] Ω) ≃ (B →ₐ[K] Ω)`
+(`algEquivEquivEquivariant_apply_coe_apply`). -/
+noncomputable def algEquivEquivEquivariant :
+    (A ≃ₐ[K] B) ≃ {e : (A →ₐ[K] Ω) ≃ (B →ₐ[K] Ω) //
+      ∀ (σ : Gal(Ω/K)) (φ : A →ₐ[K] Ω), e (σ • φ) = σ • e φ} where
+  toFun f := ⟨f.arrowCongr AlgEquiv.refl, fun _ _ ↦ AlgHom.ext fun _ ↦ rfl⟩
+  invFun e :=
+    -- The two algebra maps induced by the equivariant maps `e.symm` and `e` are mutually inverse,
+    -- because their points compose to the identity.
+    let u : (B →ₐ[K] Ω) →[Gal(Ω/K)] (A →ₐ[K] Ω) :=
+      ⟨e.val.symm, fun σ ψ ↦ e.val.injective (by simp [e.property])⟩
+    let v : (A →ₐ[K] Ω) →[Gal(Ω/K)] (B →ₐ[K] Ω) := ⟨e.val, e.property⟩
+    AlgEquiv.ofAlgHom ((algHomEquivMulActionHom Ω).symm u) ((algHomEquivMulActionHom Ω).symm v)
+      (AlgHom.ext fun b ↦ pi_id_injective K Ω B <| funext fun ψ ↦ by
+        simp only [AlgHom.comp_apply, AlgHom.id_apply, AlgHom.pi_apply,
+          apply_algHomEquivMulActionHom_symm_apply]
+        exact DFunLike.congr_fun (e.val.apply_symm_apply ψ) b)
+      (AlgHom.ext fun a ↦ pi_id_injective K Ω A <| funext fun φ ↦ by
+        simp only [AlgHom.comp_apply, AlgHom.id_apply, AlgHom.pi_apply,
+          apply_algHomEquivMulActionHom_symm_apply]
+        exact DFunLike.congr_fun (e.val.symm_apply_apply φ) a)
+  left_inv f := AlgEquiv.ext fun a ↦ pi_id_injective K Ω B <| funext fun ψ ↦ by
+    simp only [AlgEquiv.ofAlgHom_apply, AlgHom.pi_apply, apply_algHomEquivMulActionHom_symm_apply]
+    -- The inverse transport of `ψ` is `ψ ∘ f`.
+    rfl
+  right_inv e := Subtype.ext <| Equiv.ext fun φ ↦ AlgHom.ext fun a ↦ by
+    -- Transport along the inverse of the induced isomorphism is precomposition with the algebra
+    -- map induced by `e`.
+    exact apply_algHomEquivMulActionHom_symm_apply (⟨e.val, e.property⟩ :
+      (A →ₐ[K] Ω) →[Gal(Ω/K)] (B →ₐ[K] Ω)) φ a
+
+/-- The equivariant bijection of points induced by `f : A ≃ₐ[K] B` sends `φ` to `φ ∘ f⁻¹`. -/
+@[simp]
+theorem algEquivEquivEquivariant_apply_coe_apply (f : A ≃ₐ[K] B) (φ : A →ₐ[K] Ω) :
+    (algEquivEquivEquivariant Ω f).val φ = φ.comp f.symm.toAlgHom :=
+  (rfl)
+
+end AlgEquiv
 
 end Algebra.Etale
 

@@ -5,20 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Localization.LocalizationLocalization
+public import TauCeti.RingTheory.Localization.FractionRing
 
 /-!
-# The localization of a domain away from a nonzero element, inside a fraction field
+# The localization away from a non-zero-divisor, inside a fraction ring
 
-Let `R` be a domain with fraction field `K` and let `f` be a nonzero element of `R`. The
-localization `Localization.Away f` embeds in `K`, and `K` is again its fraction field. This is the
-analogue for `Localization.Away` of `TauCeti/RingTheory/Localization/AtPrime.lean`, built the same
-way from `IsLocalization.localizationAlgebraOfSubmonoidLe`, here for the inequality
-`powers_le_nonZeroDivisors_of_noZeroDivisors`.
+Let `R` be a commutative semiring with total ring of fractions `K` (any commutative semiring with
+`IsFractionRing R K`, as in Mathlib's `IsFractionRing` API) and let `f` be a non-zero-divisor of
+`R`; for a domain, any nonzero `f` (`mem_nonZeroDivisors_of_ne_zero`). The localization
+`Localization.Away f` maps to `K`, and `K` is again its fraction ring. This is the
+analogue for `Localization.Away` of `TauCeti/RingTheory/Localization/AtPrime/FractionRing.lean`,
+built the same way from `IsLocalization.localizationAlgebraOfSubmonoidLe`, here for the inequality
+`Submonoid.powers f ≤ nonZeroDivisors R` given by `Submonoid.powers_le`.
 
-Unlike the prime case, the construction needs the hypothesis `f ≠ 0` (for `f = 0` the
-localization is the zero ring, which has no map to a field), so the declarations below are a
-`def` and theorems about it rather than global instances. A consumer installs them locally.
+Unlike the prime case, the construction needs the hypothesis that `f` is a non-zero-divisor (for
+`f = 0` the localization is the zero ring, which has no map to a nontrivial `K`), so the
+declarations below are a `def` and theorems about it rather than global instances. A consumer
+installs them locally.
+
+`isFractionRing` applies `Submonoid.isFractionRing_of_isLocalization`, the semiring
+version of Mathlib's `IsFractionRing.isFractionRing_of_isLocalization`.
 
 ## Main declarations
 
@@ -33,32 +39,31 @@ public section
 
 namespace Localization.Away
 
-variable {R : Type*} [CommRing R] [IsDomain R] (K : Type*) [Field K] [Algebra R K]
+variable {R : Type*} [CommSemiring R] (K : Type*) [CommSemiring K] [Algebra R K]
   [IsFractionRing R K] {f : R}
 
-/-- For a nonzero `f` in a domain `R`, the localization `R_f` maps to any fraction field `K` of
+/-- For a non-zero-divisor `f` of `R`, the localization `R_f` maps to any fraction ring `K` of
 `R`: the `Algebra` structure lifting `algebraMap R K`, which inverts the powers of `f` because they
-are nonzero. -/
-noncomputable abbrev algebraOfIsFractionRing (hf : f ≠ 0) : Algebra (Localization.Away f) K :=
-  IsLocalization.localizationAlgebraOfSubmonoidLe _ _ _ _
-    (powers_le_nonZeroDivisors_of_noZeroDivisors hf)
+are non-zero-divisors. -/
+noncomputable abbrev algebraOfIsFractionRing (hf : f ∈ nonZeroDivisors R) :
+    Algebra (Localization.Away f) K :=
+  IsLocalization.localizationAlgebraOfSubmonoidLe _ _ _ _ (Submonoid.powers_le.mpr hf)
 
-/-- The map `algebraOfIsFractionRing` from `R_f` to a fraction field `K` of `R` extends
+/-- The map `algebraOfIsFractionRing` from `R_f` to a fraction ring `K` of `R` extends
 `algebraMap R K`. -/
-theorem isScalarTower_of_isFractionRing (hf : f ≠ 0) :
+theorem isScalarTower_of_isFractionRing (hf : f ∈ nonZeroDivisors R) :
     letI := algebraOfIsFractionRing K hf
     IsScalarTower R (Localization.Away f) K :=
   IsLocalization.localization_isScalarTower_of_submonoid_le _ _ _ _ _
 
-/-- Along `algebraOfIsFractionRing`, a fraction field `K` of a domain `R` is a fraction field of
-the localization `R_f` away from a nonzero `f`. -/
-theorem isFractionRing (hf : f ≠ 0) :
+/-- Along `algebraOfIsFractionRing`, a fraction ring `K` of a commutative semiring `R` is a
+fraction ring of the localization `R_f` away from a non-zero-divisor `f`. -/
+theorem isFractionRing (hf : f ∈ nonZeroDivisors R) :
     letI := algebraOfIsFractionRing K hf
     IsFractionRing (Localization.Away f) K :=
   letI := algebraOfIsFractionRing K hf
   haveI := isScalarTower_of_isFractionRing K hf
-  IsFractionRing.isFractionRing_of_isLocalization (.powers f) _ _
-    (powers_le_nonZeroDivisors_of_noZeroDivisors hf)
+  (Submonoid.powers f).isFractionRing_of_isLocalization _ _
 
 end Localization.Away
 

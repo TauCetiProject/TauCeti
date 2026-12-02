@@ -21,11 +21,8 @@ being only a morphism of the underlying schemes. The characteristic lemmas expos
 the unit, multiplication, and inverse, as well as the forgetful functors to schemes over `Spec K`
 and to schemes.
 
-This advances `TauCetiRoadmap/JacobianChallenge/README.md`, Layer E, "Abelian variety = smooth,
-proper, geometrically connected group scheme over `k`; basic API", and prepares Layer F's unique
-"homomorphism of abelian varieties". No external mathematics is vendored; the implementation
-reuses Mathlib's `CommGrp` category and its `IsMonHom` API for group objects in a cartesian
-monoidal category.
+No external mathematics is vendored; the implementation reuses Mathlib's `CommGrp` category and
+its `IsMonHom` API for group objects in a cartesian monoidal category.
 -/
 
 public section
@@ -80,6 +77,12 @@ induced categories, `CommGrp`, and `Grp`. -/
 private lemma Hom.toOverHom_def {A B : AbelianVariety K} (f : A ⟶ B) :
     Hom.toOverHom f = f.hom.hom.hom.hom :=
   rfl
+
+/-- The underlying morphism over `Spec K` of a homomorphism of abelian varieties is that of the
+underlying homomorphism of group objects, `(CommGrp.forget₂Grp _).map f.hom`. -/
+lemma toOverHom_eq_forget₂Grp_map {A B : AbelianVariety K} (f : A ⟶ B) :
+    Hom.toOverHom f = ((CommGrp.forget₂Grp _).map f.hom).hom.hom :=
+  (rfl)
 
 /-- The underlying morphism of an abelian-variety homomorphism preserves the group-object
 structure. -/
@@ -170,6 +173,13 @@ morphisms to `Spec K`. -/
 lemma Hom.toSchemeHom_comp_hom {A B : AbelianVariety K} (f : A ⟶ B) :
     Hom.toSchemeHom f ≫ B.toOver.hom = A.toOver.hom :=
   (Hom.toOverHom f).w
+
+/-- The underlying scheme morphism of any homomorphism of abelian varieties is proper. -/
+lemma isProper_toSchemeHom {A B : AbelianVariety K} (f : A ⟶ B) : IsProper (Hom.toSchemeHom f) := by
+  have : IsProper (Hom.toSchemeHom f ≫ B.toOver.hom) := by
+    rw [Hom.toSchemeHom_comp_hom]
+    infer_instance
+  exact IsProper.of_comp _ B.toOver.hom
 
 /-- Two homomorphisms of abelian varieties are equal when their underlying scheme morphisms are
 equal. -/

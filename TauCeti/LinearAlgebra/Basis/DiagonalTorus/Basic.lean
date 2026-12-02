@@ -12,6 +12,7 @@ public import Mathlib.Algebra.CharZero.Infinite
 -- Characteristic zero for a field that is a `ℚ`-algebra.
 public import Mathlib.Algebra.CharP.Algebra
 public import Mathlib.Algebra.Module.Equiv.Basic
+public import Mathlib.GroupTheory.Divisible
 public import Mathlib.LinearAlgebra.Basis.SMul
 public import Mathlib.LinearAlgebra.Matrix.Basis
 public import TauCeti.Algebra.BigOperators.ZPow
@@ -62,6 +63,8 @@ field distinct weights stay distinct (`TauCeti.weightChar_injective`).
   reflecting coordinate, with value there the root character.
 * `TauCeti.torusCharacter_weylReflectTorusPoint`: evaluation at a reflected point agrees with
   evaluation of the reflected character.
+* `TauCeti.torusCharacter_surjective`: every nonzero character is surjective on points when the
+  coefficient ring has divisible units, even when the character is not primitive.
 * `TauCeti.exists_torusCharacter_eq_of_sum_mul_eq_one`: a weight whose coordinates have a
   `ℤ`-linear combination equal to one takes every unit as a value.
 * `TauCeti.weightChar_injective`: over an infinite field, distinct weights give distinct
@@ -166,6 +169,12 @@ theorem torusCharacter_zsmul (s : κ → Rˣ) (μ : κ → ℤ) (z : ℤ) :
   refine prod_congr rfl fun j _ => ?_
   rw [mul_comm, _root_.zpow_mul]
 
+/-- Evaluating a character on a one-parameter subgroup pairs its exponents with those of the
+subgroup. -/
+theorem torusCharacter_zpow (a : Rˣ) (f μ : κ → ℤ) :
+    torusCharacter (fun j => a ^ f j) μ = a ^ ∑ j, f j * μ j := by
+  simp only [torusCharacter_def, ← _root_.zpow_mul, Finset.prod_zpow_eq_zpow_sum]
+
 /-- Every character takes the value one at the identity point. -/
 @[simp] theorem torusCharacter_one (μ : κ → ℤ) : torusCharacter (1 : κ → Rˣ) μ = 1 := by
   simp [torusCharacter]
@@ -174,6 +183,11 @@ theorem torusCharacter_zsmul (s : κ → Rˣ) (μ : κ → ℤ) (z : ℤ) :
 theorem torusCharacter_mul (s t : κ → Rˣ) (μ : κ → ℤ) :
     torusCharacter (s * t) μ = torusCharacter s μ * torusCharacter t μ := by
   simp [torusCharacter, mul_zpow, prod_mul_distrib]
+
+/-- A character takes inverse values at inverse points. -/
+theorem torusCharacter_inv (s : κ → Rˣ) (μ : κ → ℤ) :
+    torusCharacter s⁻¹ μ = (torusCharacter s μ)⁻¹ := by
+  simp [torusCharacter, prod_inv_distrib]
 
 /-- At a point supported on the single coordinate `c`, a character is the `μ c`-th power of the
 value there: the other coordinates contribute the factor `1`. -/
@@ -206,6 +220,19 @@ theorem exists_torusCharacter_eq_of_sum_mul_eq_one {μ m : κ → ℤ} (hm : ∑
     _ = u ^ ∑ j, m j * μ j := Finset.prod_zpow_eq_zpow_sum _ u _
     _ = u := by
         rw [Finset.sum_congr rfl fun j _ => mul_comm (m j) (μ j), hm, _root_.zpow_one]
+
+/-- A nonzero character of a split torus is surjective on points when the coefficient ring
+has divisible units. In particular, this applies over an algebraically closed field and
+does not require the character to be primitive. -/
+theorem torusCharacter_surjective [Fintype ι] [RootableBy Rˣ ℕ]
+    {α : ι → ℤ} (hα : α ≠ 0) :
+    Function.Surjective (fun s : ι → Rˣ => torusCharacter s α) := by
+  classical
+  obtain ⟨i, hi⟩ : ∃ i, α i ≠ 0 := Function.ne_iff.mp hα
+  let : RootableBy Rˣ ℤ := Group.rootableByIntOfRootableByNat Rˣ
+  intro u
+  obtain ⟨v, hv⟩ := RootableBy.surjective_pow Rˣ ℤ hi u
+  exact ⟨Pi.mulSingle i v, by simpa using hv⟩
 
 /-! ## Reflections of split-torus points -/
 
@@ -316,6 +343,10 @@ theorem weightChar_add (μ ν : κ → ℤ) :
     weightChar R (μ + ν) = weightChar R μ * weightChar R ν :=
   MonoidHom.ext fun s ↦ torusCharacter_add s μ ν
 
+/-- Negating a weight inverts its character. -/
+theorem weightChar_neg (μ : κ → ℤ) : weightChar R (-μ) = (weightChar R μ)⁻¹ :=
+  MonoidHom.ext fun s ↦ torusCharacter_neg s μ
+
 /-- The character of `Pi.single c 1` is the `c`-th coordinate: this is the weight carried by the
 `c`-th basis vector of a weight basis. -/
 @[simp]
@@ -327,6 +358,17 @@ theorem weightChar_single [DecidableEq κ] (c : κ) (s : κ → Rˣ) :
 theorem weightChar_const (z : ℤ) (s : κ → Rˣ) :
     weightChar R (fun _ ↦ z) s = (∏ j, s j) ^ z := by
   rw [weightChar_apply, torusCharacter_def, prod_zpow]
+
+/-- Negating one coordinate of a weight is inverting that coordinate of the torus point. -/
+theorem weightChar_update_neg [DecidableEq κ] (μ : κ → ℤ) (c : κ) (s : κ → Rˣ) :
+    weightChar R (Function.update μ c (-μ c)) s =
+      weightChar R μ (Function.update s c (s c)⁻¹) := by
+  rw [weightChar_apply, weightChar_apply, torusCharacter_def, torusCharacter_def]
+  refine Finset.prod_congr rfl fun j _ ↦ ?_
+  by_cases hjc : j = c
+  · subst hjc
+    simp [_root_.zpow_neg]
+  · simp [Function.update_of_ne hjc]
 
 end WeightChar
 
@@ -373,6 +415,42 @@ torus. This is `TauCeti.weightChar_injective` read pointwise. -/
 theorem exists_torusCharacter_ne {K : Type*} [Field K] [Infinite K] {μ ν : κ → ℤ}
     (h : μ ≠ ν) : ∃ s : κ → Kˣ, torusCharacter s μ ≠ torusCharacter s ν := by
   simpa only [weightChar_apply] using DFunLike.ne_iff.mp (weightChar_injective.ne h)
+
+/-- **Kernel inclusion between split-torus characters over an infinite field forces rational
+proportionality.** If every torus point killed by `ξ` is also killed by `η`, then `d • η = m • ξ`
+for some integer `m` and positive natural number `d`. -/
+theorem exists_nsmul_eq_zsmul_of_torusCharacter_eq_one_imp {K : Type*} [Field K] [Infinite K]
+    {ξ η : κ → ℤ} (hker : ∀ s : κ → Kˣ, torusCharacter s ξ = 1 → torusCharacter s η = 1) :
+    ∃ d : ℕ, 0 < d ∧ ∃ m : ℤ, d • η = m • ξ := by
+  classical
+  by_cases hξ : ξ = 0
+  · subst hξ
+    have hη : η = 0 := by_contra fun hη0 => by
+      obtain ⟨s, hs⟩ := exists_torusCharacter_ne (K := K) hη0
+      exact hs ((hker s (torusCharacter_zero s)).trans (torusCharacter_zero s).symm)
+    exact ⟨1, Nat.one_pos, 0, by simp [hη]⟩
+  obtain ⟨i₀, hi₀⟩ := Function.ne_iff.mp hξ
+  have hprop : ξ i₀ • η = η i₀ • ξ := by_contra fun hne => by
+    obtain ⟨i₁, hi₁⟩ := Function.ne_iff.mp hne
+    let δ : ℤ := ξ i₀ * η i₁ - η i₀ * ξ i₁
+    obtain ⟨t, ht⟩ := exists_torusCharacter_ne (K := K) (μ := Pi.single i₀ δ) (ν := 0) fun h0 =>
+      sub_ne_zero.mpr hi₁ (by simpa using congrFun h0 i₀)
+    simp only [torusCharacter_single, torusCharacter_zero] at ht
+    let s : κ → Kˣ := Pi.mulSingle i₀ (t i₀ ^ (-ξ i₁)) * Pi.mulSingle i₁ (t i₀ ^ (ξ i₀))
+    have hs (μ : κ → ℤ) : torusCharacter s μ = t i₀ ^ (-ξ i₁ * μ i₀ + ξ i₀ * μ i₁) := by
+      rw [torusCharacter_mul, torusCharacter_mulSingle, torusCharacter_mulSingle,
+        ← zpow_mul, ← zpow_mul, ← zpow_add]
+    have hξ0 : -ξ i₁ * ξ i₀ + ξ i₀ * ξ i₁ = 0 := by ring
+    have hsξ : torusCharacter s ξ = 1 := by rw [hs, hξ0, zpow_zero]
+    have hδ : -ξ i₁ * η i₀ + ξ i₀ * η i₁ = δ := by dsimp [δ]; ring
+    have hsη := hker s hsξ
+    rw [hs, hδ] at hsη
+    exact ht hsη
+  rcases lt_or_gt_of_ne hi₀ with hneg | hpos
+  · refine ⟨(-ξ i₀).toNat, Int.lt_toNat.mpr (neg_pos.mpr hneg), -η i₀, ?_⟩
+    rw [← natCast_zsmul, Int.toNat_of_nonneg (neg_nonneg.mpr hneg.le), neg_smul, hprop, neg_smul]
+  · refine ⟨(ξ i₀).toNat, Int.lt_toNat.mpr hpos, η i₀, ?_⟩
+    rw [← natCast_zsmul, Int.toNat_of_nonneg hpos.le, hprop]
 
 /-- The weight characters of a field that is a `ℚ`-algebra separate weights: such a field has
 characteristic zero, hence infinitely many elements. -/
@@ -479,7 +557,7 @@ theorem basisDiagonalHom_injective (b : Basis ι R M) :
 /-- A diagonal automorphism scales each coordinate by its corresponding unit. -/
 theorem repr_basisDiagonal (b : Basis ι R M) (w : ι → Rˣ) (m : M) (i : ι) :
     b.repr (basisDiagonal b w m) i = (w i : R) * b.repr m i :=
-  b.repr_apply_of_apply_basis (basisDiagonal_basis b w) m i
+  b.repr_apply_eq_mul_of_apply_eq_smul b (basisDiagonal_basis b w) m i
 
 /-- Inverting a diagonal automorphism inverts each of its diagonal entries. -/
 theorem basisDiagonal_inv (b : Basis ι R M) (w : ι → Rˣ) :

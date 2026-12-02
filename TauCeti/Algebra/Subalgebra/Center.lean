@@ -12,19 +12,21 @@ public import Mathlib.Algebra.Central.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.Noetherian.Basic
 
+import Mathlib.Algebra.Algebra.Subalgebra.Tower
+
 /-!
 # Transporting and decomposing the center of an algebra
 
-Constructions on `Subalgebra.center` that Mathlib states only for `Subring.center`, or only
-as an equality of subalgebras, and that are needed whenever a structure theorem presents an algebra
-up to an algebra equivalence, together with the criterion for a commutative algebra to be central
-and the ring of scalars a central subalgebra provides.
+Constructions on `Subalgebra.center` that Mathlib states only as an equality of subalgebras,
+and that are needed whenever a structure theorem presents an algebra up to an algebra equivalence,
+together with the criterion for a commutative algebra to be central and the ring of scalars a
+central subalgebra provides. Transport of the center along an algebra equivalence is Mathlib's
+`Subalgebra.centerCongr`.
 
 * `Subalgebra.map_center_val` identifies the center of a subalgebra with its intersection
   with its centralizer in the ambient algebra.
-* `TauCeti.centerCongr` transports the center along an algebra equivalence. It is the
-  `Subalgebra` counterpart of Mathlib's `Subring.centerCongr`, which sees only the ring
-  structure and therefore cannot record `R`-linearity.
+* `TauCeti.bijective_algebraMap_center_of_bijective`: an algebra whose structure map is bijective
+  has the same property for its center.
 * `TauCeti.centerPiAlgEquiv` splits the center of a product of algebras as the product of the
   centers, upgrading Mathlib's `Subalgebra.center_pi` from an equality of subalgebras of
   `Π i, S i` to an algebra equivalence with `Π i, Subalgebra.center R (S i)`.
@@ -32,22 +34,19 @@ and the ring of scalars a central subalgebra provides.
   `Subalgebra.center_prod`.
 * `TauCeti.centerAlgEquivOfIsCentral` identifies the center of a central algebra with its base
   semiring when the scalar action is faithful. Its dimension is therefore one
-  (`TauCeti.finrank_center_of_isCentral`). For a product of two such algebras the center is the
-  split algebra `K × K` (`TauCeti.centerProdAlgEquivOfIsCentral`).
+  (`TauCeti.finrank_center_of_isCentral`), and over any `k` below the base `Z` the center has
+  the dimension of `Z` (`TauCeti.finrank_center_eq_of_isCentral`). For a
+  product of two such algebras the center is the split algebra `K × K`
+  (`TauCeti.centerProdAlgEquivOfIsCentral`).
 * `TauCeti.isCentral_iff_surjective_algebraMap` records that a commutative algebra is central
   exactly when its structure map is surjective, the precise sense in which centrality is a strong
   condition on a field extension.
-* `Subalgebra.centralSubalgebraAlgebra` makes a subalgebra of the center into a ring of scalars
-  for the ambient algebra, so that finiteness and integrality over it can be stated. Its structure
-  map and action are `Subalgebra.centralSubalgebraAlgebra_algebraMap_apply` and
-  `Subalgebra.centralSubalgebraAlgebra_smul_def`, and
-  `Subalgebra.isScalarTower_centralSubalgebraAlgebra` records that the base ring, the subalgebra
-  and the ambient algebra form a scalar tower.
-* `Subalgebra.centerAlgebra` gives the whole center its canonical scalar action by inclusion.
-  `Subalgebra.isScalarTower_centerAlgebra` records compatibility with the original base action,
+* `Subalgebra.centerAlgebra` gives the whole center its canonical scalar action by inclusion,
   and `Subalgebra.centerAlgebraIsCentral` records that the resulting algebra is central.
   `Subalgebra.finite_centerAlgebra_of_finite` transfers module finiteness from the original base
-  ring to the center.
+  ring to the center. Through Mathlib's `Subalgebra.toAlgebra`, this instance also makes every
+  subalgebra of the center a ring of scalars for the ambient algebra, so that finiteness and
+  integrality over it can be stated.
   `Subalgebra.finite_over_center_of_finite` transfers module finiteness from a central
   subalgebra to the center. `Subalgebra.finite_center_of_isNoetherian` makes the center finite
   over that subalgebra when the ambient algebra is Noetherian as a module; together with
@@ -67,20 +66,15 @@ which centralize the whole subalgebra. -/
 theorem map_center_val (B : Subalgebra R A) :
     (center R B).map B.val = B ⊓ centralizer R (B : Set A) := by
   ext x
-  constructor
-  · rintro ⟨z, hz, rfl⟩
-    refine ⟨z.property, (mem_centralizer_iff R).mpr ?_⟩
-    intro b hb
-    exact congrArg Subtype.val ((mem_center_iff.mp hz) ⟨b, hb⟩)
-  · rintro ⟨hx, hcomm⟩
-    refine mem_map.mpr ⟨⟨x, hx⟩, mem_center_iff.mpr ?_, rfl⟩
-    intro b
-    exact Subtype.ext ((mem_centralizer_iff R).mp hcomm b b.property)
+  simp [mem_center_iff, mem_centralizer_iff, Subtype.ext_iff, and_comm]
 
-/-- The center of an algebra acts on the algebra by its inclusion. -/
-instance centerAlgebra : Algebra (center R A) A :=
-  (center R A).val.toRingHom.toAlgebra' fun z a =>
-    (mem_center_iff.mp z.property a).symm
+/-- The center of an algebra acts on the algebra by its inclusion. The scalar action is the one
+every subalgebra already has on the ambient algebra, so Mathlib's scalar-tower instances for
+subalgebras apply to it. -/
+instance centerAlgebra : Algebra (center R A) A where
+  algebraMap := (center R A).val.toRingHom
+  commutes' z a := (mem_center_iff.mp z.property a).symm
+  smul_def' _ _ := rfl
 
 /-- The structure map from the center to an algebra is inclusion. -/
 @[simp]
@@ -89,138 +83,47 @@ theorem centerAlgebra_algebraMap_apply (z : center R A) :
 
 /-- The structure map from the center is the inclusion homomorphism. -/
 theorem centerAlgebra_algebraMap :
-    algebraMap (center R A) A = (center R A).val.toRingHom := by
-  ext z
+    algebraMap (center R A) A = (center R A).val.toRingHom :=
   rfl
 
-/-- The original base ring, the center, and the ambient algebra form a scalar tower for the
-canonical action of the center by inclusion. -/
-theorem isScalarTower_centerAlgebra : IsScalarTower R (center R A) A := by
-  exact IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
-
 /-- Every algebra is central when regarded as an algebra over its full center. -/
-instance centerAlgebraIsCentral : Algebra.IsCentral (center R A) A := by
-  refine ⟨fun x hx ↦ Algebra.mem_bot.mpr ?_⟩
-  exact ⟨⟨x, hx⟩, rfl⟩
+instance centerAlgebraIsCentral : Algebra.IsCentral (center R A) A :=
+  ⟨fun x hx ↦ Algebra.mem_bot.mpr ⟨⟨x, hx⟩, rfl⟩⟩
 
 /-- An algebra finite as a module over its original base ring remains finite as a module over its
 center. -/
-theorem finite_centerAlgebra_of_finite [Module.Finite R A] : Module.Finite (center R A) A := by
-  let _ : IsScalarTower R (center R A) A := isScalarTower_centerAlgebra
-  exact Module.Finite.of_restrictScalars_finite R (center R A) A
+theorem finite_centerAlgebra_of_finite [Module.Finite R A] : Module.Finite (center R A) A :=
+  Module.Finite.of_restrictScalars_finite R (center R A) A
 
-variable (S : Subalgebra R (Subalgebra.center R A))
+section CentralSubalgebra
 
-/-- A subalgebra of the center of an algebra acts on the ambient algebra by multiplication. -/
-abbrev centralSubalgebraAlgebra : Algebra S A :=
-  (((center R A).val.comp S.val).toRingHom.toAlgebra' fun s a ↦
-    (mem_center_iff.mp s.1.property a).symm)
+/-! A subalgebra `S` of the center acts on the ambient algebra through Mathlib's
+`Subalgebra.toAlgebra` instance, applied to the instance `Subalgebra.centerAlgebra`. -/
 
-/-- The structure map of `Subalgebra.centralSubalgebraAlgebra` is the inclusion of `S` into the
-ambient algebra. -/
-@[simp]
-theorem centralSubalgebraAlgebra_algebraMap_apply (s : S) :
-    letI := centralSubalgebraAlgebra S
-    algebraMap S A s = ((s : center R A) : A) :=
-  rfl
-
-/-- `Subalgebra.centralSubalgebraAlgebra` makes `S` act by multiplication in the ambient
-algebra. -/
-@[simp]
-theorem centralSubalgebraAlgebra_smul_def (s : S) (a : A) :
-    letI := centralSubalgebraAlgebra S
-    s • a = ((s : center R A) : A) * a :=
-  rfl
-
-/-- `R`, a subalgebra `S` of the center, and the ambient algebra form a scalar tower: the two
-actions of `R` on the ambient algebra agree because `S` acts by multiplication. -/
-theorem isScalarTower_centralSubalgebraAlgebra :
-    letI := centralSubalgebraAlgebra S
-    IsScalarTower R S A := by
-  refine ⟨fun r s a ↦ ?_⟩
-  rw [centralSubalgebraAlgebra_smul_def, centralSubalgebraAlgebra_smul_def, ← smul_mul_assoc]
-  congr 1
-
-section FiniteOverCenter
-
-attribute [local instance] centralSubalgebraAlgebra
+variable (S : Subalgebra R (center R A))
 
 /-- Finiteness over a central subalgebra implies finiteness over the whole center. -/
 theorem finite_over_center_of_finite [Module.Finite S A] :
     Module.Finite (center R A) A :=
   Module.Finite.of_restrictScalars_finite S (center R A) A
 
-end FiniteOverCenter
-
-end Subalgebra
-
-namespace Subalgebra
-
-section FiniteOverCentralSubalgebra
-
-variable {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
-  (S : Subalgebra R (center R A))
-
-attribute [local instance] centralSubalgebraAlgebra
-
-/-- The center, regarded as a submodule over a central subalgebra. -/
-private def centerSubmodule : Submodule S A where
-  carrier := (center R A : Set A)
-  zero_mem' := (center R A).zero_mem
-  add_mem' := fun ha hb => (center R A).add_mem ha hb
-  smul_mem' := by
-    intro s a ha
-    exact (center R A).mul_mem s.val.property ha
-
-/-- The action on the submodule is multiplication in the ambient algebra. -/
-private theorem centerSubmodule_smul_coe (s : S) (x : centerSubmodule S) :
-    ((s • x : centerSubmodule S) : A) = ((s : center R A) : A) * (x : A) := by
-  rw [Submodule.coe_smul, centralSubalgebraAlgebra_smul_def]
-
-/-- The action on the center is multiplication by the included scalar. -/
-private theorem center_smul_coe (s : S) (x : center R A) :
-    ((s • x : center R A) : A) = ((s : center R A) : A) * (x : A) := by
-  have hmap : algebraMap S (center R A) s = (s : center R A) := rfl
-  have hsmul : s • x = algebraMap S (center R A) s * x := Algebra.smul_def s x
-  rw [hsmul, hmap, (center R A).coe_mul]
-
-/-- The submodule of central elements has the canonical center's `S`-module structure. -/
-private def centerSubmoduleEquiv : (centerSubmodule S) ≃ₗ[S] center R A where
-  toFun x := ⟨x.1, x.2⟩
-  invFun x := ⟨x.1, x.2⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-  map_add' _ _ := rfl
-  map_smul' s x := by
-    apply Subtype.ext
-    rw [center_smul_coe, centerSubmodule_smul_coe]
-    simp only [RingHom.id_apply]
-
 /-- If an algebra is Noetherian as a module over a central subalgebra, its center is
 finite over that subalgebra. -/
 theorem finite_center_of_isNoetherian [IsNoetherian S A] :
-    Module.Finite S (center R A) := by
-  have : Module.Finite S (centerSubmodule S) :=
-    Module.Finite.of_fg (IsNoetherian.noetherian (centerSubmodule S))
-  exact Module.Finite.equiv (centerSubmoduleEquiv S)
+    Module.Finite S (center R A) :=
+  -- The structure map of `Subalgebra.centerAlgebra` is the inclusion of the center.
+  have : IsNoetherian S (center R A) := isNoetherian_of_injective
+    (IsScalarTower.toAlgHom S (center R A) A).toLinearMap Subtype.val_injective
+  inferInstance
 
-end FiniteOverCentralSubalgebra
-
-section NoetherianCenter
-
-variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
-  (S : Subalgebra R (center R A))
-
-attribute [local instance] centralSubalgebraAlgebra
+end CentralSubalgebra
 
 /-- A finite algebra over a Noetherian central subalgebra has Noetherian center. -/
-theorem isNoetherianRing_center_of_finite [IsNoetherianRing S] [Module.Finite S A] :
-    IsNoetherianRing (center R A) := by
-  have hNoetherian : IsNoetherian S A := isNoetherian_of_isNoetherianRing_of_finite S A
-  exact @IsNoetherianRing.of_finite S (center R A) _ _ _ _ _
-    (@finite_center_of_isNoetherian R A _ _ _ S hNoetherian)
-
-end NoetherianCenter
+theorem isNoetherianRing_center_of_finite {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
+    (S : Subalgebra R (center R A)) [IsNoetherianRing S] [Module.Finite S A] :
+    IsNoetherianRing (center R A) :=
+  have := finite_center_of_isNoetherian S
+  IsNoetherianRing.of_finite S (center R A)
 
 end Subalgebra
 
@@ -228,22 +131,11 @@ namespace TauCeti
 
 variable {R A B : Type*} [CommSemiring R] [Semiring A] [Semiring B] [Algebra R A] [Algebra R B]
 
-/-- The center of an algebra, transported along an algebra equivalence. -/
-def centerCongr (e : A ≃ₐ[R] B) :
-    Subalgebra.center R A ≃ₐ[R] Subalgebra.center R B :=
-  (e.subalgebraMap _).trans (Subalgebra.equivOfEq _ _ (Subalgebra.map_center_eq e))
-
-@[simp]
-theorem centerCongr_apply_coe (e : A ≃ₐ[R] B) (x : Subalgebra.center R A) :
-    (centerCongr e x : B) = e (x : A) := by
-  simp [centerCongr]
-
-/-- The inverse of `centerCongr e` transports the center back along `e.symm`. -/
-@[simp]
-theorem centerCongr_symm_apply_coe (e : A ≃ₐ[R] B) (y : Subalgebra.center R B) :
-    ((centerCongr e).symm y : A) = e.symm (y : B) := by
-  apply e.injective
-  rw [e.apply_symm_apply, ← centerCongr_apply_coe e, (centerCongr e).apply_symm_apply]
+/-- If the structure map of an algebra is bijective, so is the structure map into its center. -/
+theorem bijective_algebraMap_center_of_bijective (h : Function.Bijective (algebraMap R A)) :
+    Function.Bijective (algebraMap R (Subalgebra.center R A)) :=
+  ⟨fun _ _ hab => h.1 (congrArg Subtype.val hab), fun z =>
+    (h.2 z).imp fun _ hc => Subtype.ext hc⟩
 
 section Pi
 
@@ -255,8 +147,8 @@ def centerPiAlgEquiv :
   have mem_iff : ∀ x : Π i, S i,
       x ∈ Subalgebra.center R (Π i, S i) ↔ ∀ i, x i ∈ Subalgebra.center R (S i) := fun _ => by
     rw [Subalgebra.center_pi]; simp
-  { toFun := fun x i => ⟨x.1 i, (mem_iff _).mp x.2 i⟩
-    invFun := fun y => ⟨fun i => (y i).1, (mem_iff _).mpr fun i => (y i).2⟩
+  { toFun := fun x i => ⟨x.val i, (mem_iff _).mp x.property i⟩
+    invFun := fun y => ⟨fun i => (y i).val, (mem_iff _).mpr fun i => (y i).property⟩
     left_inv := fun _ => rfl
     right_inv := fun _ => rfl
     map_mul' := fun _ _ => rfl
@@ -378,5 +270,27 @@ theorem isCentral_iff_surjective_algebraMap (K D : Type*) [CommSemiring K] [Comm
     exact ⟨a, ha.symm⟩
   · obtain ⟨a, rfl⟩ := h x
     exact Algebra.mem_bot.mpr ⟨a, rfl⟩
+
+/-- **Centrality transports along an algebra equivalence between algebras in different
+universes.** This is `Algebra.IsCentral.of_algEquiv` with the two algebras allowed to live in
+different universes, which that statement does not allow. -/
+theorem _root_.Algebra.IsCentral.of_algEquiv' (K : Type*) {D D' : Type*} [CommSemiring K]
+    [Semiring D] [Semiring D'] [Algebra K D] [Algebra K D'] [Algebra.IsCentral K D]
+    (e : D ≃ₐ[K] D') : Algebra.IsCentral K D' where
+  out x hx :=
+    have ⟨k, hk⟩ := Algebra.IsCentral.out (K := K)
+      ((MulEquivClass.apply_mem_center_iff e.symm).mpr hx)
+    ⟨k, by simpa [Algebra.ofId] using congr(e $hk)⟩
+
+/-- A central algebra `B` over `Z` with faithful scalar action has centre `Z`: for any `k` below
+`Z`, the centre of `B` over `k` has the dimension of `Z` over `k`. -/
+theorem finrank_center_eq_of_isCentral (k : Type*) [CommSemiring k] {B : Type*} [Semiring B]
+    [Algebra k B] (Z : Type*) [CommSemiring Z] [Algebra k Z] [Algebra Z B] [IsScalarTower k Z B]
+    [FaithfulSMul Z B] [Algebra.IsCentral Z B] :
+    Module.finrank k (Subalgebra.center k B) = Module.finrank k Z :=
+  ((Subalgebra.equivOfEq _ _ (SetLike.ext fun _ ↦ by
+      simp only [Subalgebra.mem_restrictScalars, Subalgebra.mem_center_iff] :
+      Subalgebra.center k B = (Subalgebra.center Z B).restrictScalars k)).toLinearEquiv.trans
+    ((centerAlgEquivOfIsCentral Z B).toLinearEquiv.restrictScalars k)).finrank_eq
 
 end TauCeti

@@ -8,14 +8,18 @@ module
 public import Mathlib.Probability.Moments.CovarianceBilin
 import Mathlib.Analysis.Matrix.Hermitian
 import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
 # Covariances and covariance matrices
 
-Covariance is unchanged by almost-everywhere changes to either observable. This file also
-packages the coordinate covariances of a measure on a finite-dimensional Euclidean space as a
-matrix and connects that matrix to Mathlib's basis-free `covarianceBilin`.
+Covariance is unchanged by almost-everywhere changes to either observable. For integrable
+observables with integrable product, for instance two square-integrable ones, under a finite
+measure of mass `m` it is `∫ XY + (m - 2) (∫ X) (∫ Y)`, which for a probability measure is
+Mathlib's `covariance_eq_sub`. This file also packages the coordinate
+covariances of a measure on a finite-dimensional Euclidean space as a matrix and connects that
+matrix to Mathlib's basis-free `covarianceBilin`.
 
 The `MemLp id 2 μ` hypothesis in the comparison theorem is essential. Mathlib deliberately sets
 `covarianceBilin μ` to zero when this hypothesis fails, whereas its scalar `covariance` is
@@ -26,18 +30,24 @@ totalized coordinate by coordinate.
 * `TauCeti.covMatrix` is the matrix of coordinate covariances of a measure.
 * `TauCeti.covarianceBilin_eq_covMatrix` identifies the matrix and bilinear-form views of
   covariance when the measure has a finite second moment.
-* `TauCeti.posSemidef_covMatrix` proves that covariance matrices are positive semidefinite under
-  the same moment hypotheses.
-* `TauCeti.integral_norm_sq_eq_norm_integral_sq_add_trace_covMatrix` decomposes the second
-  moment into the squared norm of the mean and the trace of the covariance matrix.
+* `TauCeti.posSemidef_covMatrix` and `TauCeti.posSemidef_covMatrix_map` prove that covariance
+  matrices of finite measures and laws of random vectors are positive semidefinite under the same
+  moment hypotheses.
+* `TauCeti.integral_inner_toEuclideanLin_sub_integral_eq_trace_mul_covMatrix` computes the mean
+  of a quadratic form of the centred variable as a trace against the covariance matrix.
+* `TauCeti.integral_inner_toEuclideanLin_sub_integral_eq_trace_mul_covMatrix_map` is the same
+  identity for a square-integrable random vector and the covariance matrix of its law.
+* `TauCeti.integral_norm_sub_sq_eq_norm_integral_sub_sq_add_trace_covMatrix` decomposes the
+  second moment about a point into the squared distance from the mean to that point and the trace
+  of the covariance matrix.
+* `TauCeti.covMatrix_map_smul_const` computes the rank-one covariance matrix of a pushforward
+  along scalar multiplication `u ↦ u • v`.
+* `TauCeti.covariance_inner_eq_inner_covMatrix` and `TauCeti.variance_inner_eq_inner_covMatrix`
+  (together with their `map` forms) express directional scalar covariances and variances as
+  quadratic forms of `covMatrix`.
 * `TauCeti.covarianceBilin_eq_smul_innerSL` shows that a law invariant under every linear
   isometry has covariance equal to its second moment divided by the dimension, times the inner
   product.
-
-## References
-
-* Roadmap: `TauCetiRoadmap/StandardDistributions/README.md`, Layer 5, item 1,
-  **Covariance matrices**.
 -/
 
 public section
@@ -58,6 +68,27 @@ theorem covariance_congr_ae {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
   apply integral_congr_ae
   filter_upwards [hX, hY] with x hx hy
   rw [hx, hy]
+
+/-- Mathlib's covariance of two integrable observables with integrable product under a finite
+measure, expanded in terms of the total mass: it is the integral of the product plus the mass
+minus `2`, times the product of the integrals. This covers two square-integrable observables, and
+an integrable observable paired with an essentially bounded one. For a probability measure this is
+`covariance_eq_sub`. -/
+theorem covariance_eq_integral_mul_add {Ω : Type*} [MeasurableSpace Ω] {ν : Measure Ω}
+    [IsFiniteMeasure ν] {X Y : Ω → ℝ} (hX : Integrable X ν) (hY : Integrable Y ν)
+    (hXY : Integrable (X * Y) ν) :
+    covariance X Y ν = ν[X * Y] + (ν.real Set.univ - 2) * (ν[X] * ν[Y]) := by
+  have hXY' : Integrable (fun ω ↦ X ω * Y ω) ν := hXY
+  have hXc : Integrable (fun ω ↦ X ω * ν[Y]) ν := hX.mul_const _
+  have hcY : Integrable (fun ω ↦ ν[X] * Y ω) ν := hY.const_mul _
+  have hc : Integrable (fun _ ↦ ν[X] * ν[Y]) ν := integrable_const _
+  have hl : Integrable (fun ω ↦ X ω * Y ω - X ω * ν[Y]) ν := hXY'.sub hXc
+  have hr : Integrable (fun ω ↦ ν[X] * Y ω - ν[X] * ν[Y]) ν := hcY.sub hc
+  simp_rw [covariance, sub_mul, mul_sub]
+  rw [integral_sub hl hr, integral_sub hXY' hXc, integral_sub hcY hc]
+  simp_rw [integral_mul_const, integral_const_mul, integral_const, smul_eq_mul]
+  simp only [Pi.mul_apply]
+  ring
 
 variable {ι : Type*}
 
@@ -121,31 +152,143 @@ theorem posSemidef_covMatrix [Fintype ι]
   rw [covarianceBilin_eq_covMatrix μ hμ x x] at hnonneg
   simpa only [RCLike.re_to_real, real_inner_comm] using hnonneg
 
-/-- The second moment of a Euclidean-valued probability measure is the squared norm of its mean
-plus the trace of its covariance matrix. -/
-theorem integral_norm_sq_eq_norm_integral_sq_add_trace_covMatrix [Fintype ι]
-    (μ : Measure (EuclideanSpace ℝ ι)) [IsProbabilityMeasure μ] (hμ : MemLp id 2 μ) :
-    ∫ x, ‖x‖ ^ 2 ∂μ = ‖∫ x, x ∂μ‖ ^ 2 + Matrix.trace (covMatrix μ) := by
-  classical
+/-- The covariance matrix of the law of a square-integrable random vector on a finite measure
+space is positive semidefinite. -/
+theorem posSemidef_covMatrix_map [Fintype ι] {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [IsFiniteMeasure P] {X : Ω → EuclideanSpace ℝ ι} (hX : MemLp X 2 P) :
+    (covMatrix (P.map X)).PosSemidef :=
+  posSemidef_covMatrix _ hX.id_map
+
+/-- Pushing forward a real measure along `u ↦ u • v` yields the rank-one covariance matrix
+`Var[id; μ] • Matrix.vecMulVec v v`. -/
+@[simp]
+theorem covMatrix_map_smul_const (μ : Measure ℝ) (v : EuclideanSpace ℝ ι) :
+    covMatrix (μ.map (fun u : ℝ ↦ u • v)) = Var[id; μ] • Matrix.vecMulVec v v := by
+  -- Without `[Fintype ι]`, `EuclideanSpace ℝ ι` lacks `BorelSpace`, `ContinuousSMul`, and
+  -- `MeasurableSMul`, so `fun_prop` needs the explicit `WithLp.toLp` representation.
+  have hm : Measurable (fun u : ℝ ↦ u • v) := by
+    simpa using (by fun_prop : Measurable fun u : ℝ ↦ WithLp.toLp 2 (u • v.ofLp))
+  ext i j
+  simp only [covMatrix_apply, Matrix.smul_apply, Matrix.vecMulVec_apply, smul_eq_mul]
+  rw [covariance_map_fun (by fun_prop) (by fun_prop) hm.aemeasurable]
+  simp only [PiLp.smul_apply, smul_eq_mul, covariance_mul_const_left, covariance_mul_const_right]
+  rw [← Function.id_def, covariance_self aemeasurable_id]
+  ring
+
+/-- For a finite measure on `EuclideanSpace ℝ ι` with finite second moment, the scalar covariance
+of two inner-product projections `z ↦ ⟪x, z⟫` and `z ↦ ⟪y, z⟫` equals the bilinear form of
+`covMatrix μ`. -/
+theorem covariance_inner_eq_inner_covMatrix [Fintype ι] [DecidableEq ι]
+    (μ : Measure (EuclideanSpace ℝ ι)) [IsFiniteMeasure μ] (hμ : MemLp id 2 μ)
+    (x y : EuclideanSpace ℝ ι) :
+    cov[fun z ↦ ⟪x, z⟫, fun z ↦ ⟪y, z⟫; μ] = ⟪x, (covMatrix μ).toEuclideanLin y⟫ := by
+  rw [← covarianceBilin_apply_eq_cov hμ, covarianceBilin_eq_covMatrix μ hμ]
+
+/-- For a finite measure on `EuclideanSpace ℝ ι` with finite second moment, the variance of the
+inner-product projection `z ↦ ⟪x, z⟫` equals `⟪x, (covMatrix μ).toEuclideanLin x⟫`. -/
+theorem variance_inner_eq_inner_covMatrix [Fintype ι] [DecidableEq ι]
+    (μ : Measure (EuclideanSpace ℝ ι)) [IsFiniteMeasure μ] (hμ : MemLp id 2 μ)
+    (x : EuclideanSpace ℝ ι) :
+    Var[fun z ↦ ⟪x, z⟫; μ] = ⟪x, (covMatrix μ).toEuclideanLin x⟫ := by
+  rw [← covariance_self (by fun_prop), covariance_inner_eq_inner_covMatrix μ hμ]
+
+/-- For a square-integrable random vector `X` on a finite measure space, the covariance of two
+scalar projections `ω ↦ ⟪x, X ω⟫` and `ω ↦ ⟪y, X ω⟫` is
+`⟪x, (covMatrix (P.map X)).toEuclideanLin y⟫`. -/
+theorem covariance_inner_eq_inner_covMatrix_map [Fintype ι] [DecidableEq ι]
+    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsFiniteMeasure P]
+    {X : Ω → EuclideanSpace ℝ ι} (hX : MemLp X 2 P) (x y : EuclideanSpace ℝ ι) :
+    cov[fun ω ↦ ⟪x, X ω⟫, fun ω ↦ ⟪y, X ω⟫; P] =
+      ⟪x, (covMatrix (P.map X)).toEuclideanLin y⟫ := by
+  rw [← covariance_inner_eq_inner_covMatrix _ hX.id_map,
+    covariance_map_fun (by fun_prop) (by fun_prop) hX.aestronglyMeasurable.aemeasurable]
+
+/-- For a square-integrable random vector `X` on a finite measure space, the variance of the
+scalar projection `ω ↦ ⟪x, X ω⟫` is `⟪x, (covMatrix (P.map X)).toEuclideanLin x⟫`. -/
+theorem variance_inner_eq_inner_covMatrix_map [Fintype ι] [DecidableEq ι]
+    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsFiniteMeasure P]
+    {X : Ω → EuclideanSpace ℝ ι} (hX : MemLp X 2 P) (x : EuclideanSpace ℝ ι) :
+    Var[fun ω ↦ ⟪x, X ω⟫; P] = ⟪x, (covMatrix (P.map X)).toEuclideanLin x⟫ := by
+  have hXm : AEMeasurable X P := hX.aestronglyMeasurable.aemeasurable
+  rw [← covariance_self (by fun_prop), covariance_inner_eq_inner_covMatrix_map hX]
+
+/-- The mean of the quadratic form of a matrix `B` on the centred variable of a Euclidean-valued
+probability measure with finite second moment is the trace of `B` times the covariance matrix. -/
+theorem integral_inner_toEuclideanLin_sub_integral_eq_trace_mul_covMatrix [Fintype ι]
+    [DecidableEq ι] (μ : Measure (EuclideanSpace ℝ ι)) [IsProbabilityMeasure μ]
+    (hμ : MemLp id 2 μ) (B : Matrix ι ι ℝ) :
+    ∫ x, ⟪B.toEuclideanLin (x - ∫ y, y ∂μ), x - ∫ y, y ∂μ⟫ ∂μ = (B * covMatrix μ).trace := by
+  set m := ∫ y, y ∂μ
   have hcoord (i : ι) : MemLp (fun x : EuclideanSpace ℝ ι => x i) 2 μ := by
     simpa only [id_eq, EuclideanSpace.coe_proj] using
       hμ.continuousLinearMap_comp (𝕜 := ℝ) (EuclideanSpace.proj i)
-  have hsq (i : ι) : Integrable (fun x : EuclideanSpace ℝ ι => (x i) ^ 2) μ := by
-    have h := (memLp_two_iff_integrable_sq_norm (hcoord i).aestronglyMeasurable).mp (hcoord i)
-    simpa only [Real.norm_eq_abs, sq_abs] using h
-  have hmean (i : ι) : (∫ x, x ∂μ) i = ∫ x, x i ∂μ := by
-    exact eval_integral_piLp (q := 2) (fun j => (hcoord j).integrable one_le_two) i
-  have hnorm : (fun x : EuclideanSpace ℝ ι => ‖x‖ ^ 2) = fun x => ∑ i, (x i) ^ 2 :=
-    funext EuclideanSpace.real_norm_sq_eq
-  rw [hnorm, integral_finsetSum Finset.univ (fun i _ => hsq i),
-    EuclideanSpace.real_norm_sq_eq, Matrix.trace]
-  rw [← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl
-  intro i _
-  rw [Matrix.diag_apply, covMatrix_apply,
-    covariance_self (hcoord i).aemeasurable, variance_eq_sub (hcoord i), hmean]
-  ring_nf
-  rfl
+  have hmean (i : ι) : m i = ∫ x, x i ∂μ :=
+    eval_integral_piLp (q := 2) (fun j => (hcoord j).integrable one_le_two) i
+  have hc (i : ι) : MemLp (fun x : EuclideanSpace ℝ ι => x i - m i) 2 μ :=
+    (hcoord i).sub (memLp_const _)
+  have hint (j k : ι) :
+      Integrable (fun x : EuclideanSpace ℝ ι => B j k * ((x k - m k) * (x j - m j))) μ :=
+    ((hc k).integrable_mul (hc j)).const_mul _
+  have hpt (x : EuclideanSpace ℝ ι) : ⟪B.toEuclideanLin (x - m), x - m⟫ =
+      ∑ j, ∑ k, B j k * ((x k - m k) * (x j - m j)) := by
+    simp only [PiLp.inner_apply, RCLike.inner_apply, conj_trivial, Matrix.toLpLin_apply,
+      Matrix.mulVec, dotProduct, PiLp.sub_apply, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun k _ => ?_
+    ring
+  simp_rw [hpt]
+  rw [integral_finsetSum _ fun j _ => integrable_finsetSum _ fun k _ => hint j k]
+  simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [integral_finsetSum _ fun k _ => hint j k]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [integral_const_mul, covMatrix_apply, covariance, hmean, hmean]
+
+/-- The mean of the quadratic form of a matrix `B` on the centred variable of a square-integrable
+Euclidean-valued random vector `X` is the trace of `B` times the covariance matrix of the law of
+`X`. -/
+theorem integral_inner_toEuclideanLin_sub_integral_eq_trace_mul_covMatrix_map [Fintype ι]
+    [DecidableEq ι] {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
+    {X : Ω → EuclideanSpace ℝ ι} (hX : MemLp X 2 P) (B : Matrix ι ι ℝ) :
+    ∫ ω, ⟪B.toEuclideanLin (X ω - ∫ ω', X ω' ∂P), X ω - ∫ ω', X ω' ∂P⟫ ∂P =
+      (B * covMatrix (P.map X)).trace := by
+  have hXm : AEMeasurable X P := hX.aestronglyMeasurable.aemeasurable
+  have hmean : ∫ y, y ∂(P.map X) = ∫ ω', X ω' ∂P := integral_map hXm aestronglyMeasurable_id
+  rw [← integral_inner_toEuclideanLin_sub_integral_eq_trace_mul_covMatrix _ hX.id_map,
+    hmean, integral_map hXm (by fun_prop)]
+
+/-- The second moment of a Euclidean-valued probability measure about a point `c` is the squared
+distance from its mean to `c` plus the trace of its covariance matrix. -/
+theorem integral_norm_sub_sq_eq_norm_integral_sub_sq_add_trace_covMatrix [Fintype ι]
+    (μ : Measure (EuclideanSpace ℝ ι)) [IsProbabilityMeasure μ] (hμ : MemLp id 2 μ)
+    (c : EuclideanSpace ℝ ι) :
+    ∫ x, ‖x - c‖ ^ 2 ∂μ = ‖∫ x, x ∂μ - c‖ ^ 2 + Matrix.trace (covMatrix μ) := by
+  classical
+  set m := ∫ x, x ∂μ
+  have hc : MemLp (fun x : EuclideanSpace ℝ ι => x - m) 2 μ := hμ.sub (memLp_const m)
+  have hsq : Integrable (fun x : EuclideanSpace ℝ ι => ‖x - m‖ ^ 2) μ :=
+    (memLp_two_iff_integrable_sq_norm hc.aestronglyMeasurable).1 hc
+  have hlin : Integrable (fun x : EuclideanSpace ℝ ι => 2 * ⟪x - m, m - c⟫) μ :=
+    ((hc.integrable one_le_two).inner_const (m - c)).const_mul 2
+  have hcov : ∫ x, ‖x - m‖ ^ 2 ∂μ = Matrix.trace (covMatrix μ) := by
+    simpa [real_inner_self_eq_norm_sq] using
+      integral_inner_toEuclideanLin_sub_integral_eq_trace_mul_covMatrix μ hμ 1
+  have hmean : ∫ x, ⟪x - m, m - c⟫ ∂μ = 0 := by
+    have h0 : ∫ x, x - m ∂μ = 0 := by
+      rw [integral_sub (f := fun x => x) (hμ.integrable one_le_two) (integrable_const m),
+        integral_const,
+        probReal_univ, one_smul]
+      exact sub_self m
+    simp_rw [real_inner_comm (m - c)]
+    rw [integral_inner (hc.integrable one_le_two), h0, inner_zero_right]
+  calc ∫ x, ‖x - c‖ ^ 2 ∂μ = ∫ x, ‖x - m‖ ^ 2 + 2 * ⟪x - m, m - c⟫ + ‖m - c‖ ^ 2 ∂μ := by
+        refine integral_congr_ae (.of_forall fun x => ?_)
+        dsimp only
+        rw [← norm_add_sq_real, sub_add_sub_cancel]
+    _ = ‖m - c‖ ^ 2 + Matrix.trace (covMatrix μ) := by
+        rw [integral_add (f := fun x => ‖x - m‖ ^ 2 + 2 * ⟪x - m, m - c⟫) (hsq.add hlin)
+          (integrable_const _), integral_add hsq hlin, integral_const_mul, hmean, hcov,
+          integral_const, probReal_univ, one_smul]
+        ring
 
 section IsometryInvariant
 
@@ -185,7 +328,7 @@ theorem covarianceBilin_eq_smul_innerSL [IsFiniteMeasure μ]
   -- Invariance under `-1` makes the mean vanish, so covariance is the second-moment form.
   have hm : ∫ x, x ∂μ = 0 := by
     have : μ.IsNegInvariant := ⟨hμ (LinearIsometryEquiv.neg ℝ)⟩
-    exact integral_eq_zero_of_odd fun x ↦ rfl
+    exact integral_eq_zero_of_odd (Filter.Eventually.of_forall fun _ ↦ rfl)
   set Q : E → ℝ := fun x ↦ covarianceBilin μ x x
   set d := Module.finrank ℝ E
   have hd : (d : ℝ) ≠ 0 := by exact_mod_cast Module.finrank_pos.ne'

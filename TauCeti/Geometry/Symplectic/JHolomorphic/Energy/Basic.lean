@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.Geometry.Symplectic.CompatibleMetric
+public import TauCeti.Geometry.Symplectic.Complex.Line
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Line
 public import TauCeti.Geometry.Symplectic.Prod.Basic
 
@@ -60,6 +61,9 @@ integrated over a measure space in
   `TauCeti.SymplecticForm.two_mul_symplecticForm_fderivWithin_le_stdComplexLineEnergyDensity`.
 * `TauCeti.SymplecticForm.stdComplexLineEnergyDensity_eq_two_mul_symplecticForm_iff`: equality
   holds exactly for complex-linear (constant-structure `J`-holomorphic) maps.
+* `TauCeti.stdComplexSymplecticForm_stdComplexLineEnergyDensity`: the energy density of a
+  real-linear map `F` out of the standard complex line for the standard triple is
+  `|F ∂s|² + |F ∂t|²`.
 
 The convention follows McDuff--Salamon, *J-holomorphic Curves and Symplectic Topology*,
 Section 2.1: for a compatible pair, `g(·, ·) = ω(·, J ·)` and `du(∂t) = J du(∂s)`.
@@ -113,16 +117,9 @@ lemma stdComplexLineEnergyDensity_zero (ω : SymplecticForm V) (J : AlmostComple
 lemma stdComplexLineEnergyDensity_nonneg (hω : ω.Tames J)
     (F : (ℝ × ℝ) →ₗ[ℝ] V) :
     0 ≤ ω.stdComplexLineEnergyDensity J F := by
+  have h := (ω.tames_iff_associated_pos J).mp hω
   rw [stdComplexLineEnergyDensity_def]
-  refine add_nonneg ?_ ?_
-  · rw [associatedBilinForm_apply]
-    by_cases h : F stdComplexLineReal = 0
-    · simp [h]
-    · exact (hω (F stdComplexLineReal) h).le
-  · rw [associatedBilinForm_apply]
-    by_cases h : F stdComplexLineImag = 0
-    · simp [h]
-    · exact (hω (F stdComplexLineImag) h).le
+  exact add_nonneg (associatedBilinForm_self_nonneg h _) (associatedBilinForm_self_nonneg h _)
 
 /-- Under tameness, the standard pointwise energy density of a nonzero real-linear map from the
 standard complex line is positive. -/
@@ -143,11 +140,7 @@ lemma stdComplexLineEnergyDensity_pos (hω : ω.Tames J) {F : (ℝ × ℝ) →�
       (by simpa [associatedBilinForm_apply] using hω (F stdComplexLineImag) himag)
   · exact add_pos_of_pos_of_nonneg
       (by simpa [associatedBilinForm_apply] using hω (F stdComplexLineReal) hreal)
-      (by
-        rw [associatedBilinForm_apply]
-        by_cases himag : F stdComplexLineImag = 0
-        · simp [himag]
-        · exact (hω (F stdComplexLineImag) himag).le)
+      (associatedBilinForm_self_nonneg ((ω.tames_iff_associated_pos J).mp hω) _)
 
 /-- Under tameness, standard pointwise energy density vanishes exactly for the zero real-linear
 map from the standard complex line. -/
@@ -158,28 +151,17 @@ lemma stdComplexLineEnergyDensity_eq_zero_iff (hω : ω.Tames J)
   constructor
   · intro henergy
     rw [stdComplexLineEnergyDensity_def] at henergy
-    have hreal_nonneg :
-        0 ≤ ω.associatedBilinForm J (F stdComplexLineReal) (F stdComplexLineReal) := by
-      rw [associatedBilinForm_apply]
-      by_cases hreal : F stdComplexLineReal = 0
-      · simp [hreal]
-      · exact (hω (F stdComplexLineReal) hreal).le
-    have himag_nonneg :
-        0 ≤ ω.associatedBilinForm J (F stdComplexLineImag) (F stdComplexLineImag) := by
-      rw [associatedBilinForm_apply]
-      by_cases himag : F stdComplexLineImag = 0
-      · simp [himag]
-      · exact (hω (F stdComplexLineImag) himag).le
+    have hpos := (ω.tames_iff_associated_pos J).mp hω
+    have hreal_nonneg := associatedBilinForm_self_nonneg hpos (F stdComplexLineReal)
+    have himag_nonneg := associatedBilinForm_self_nonneg hpos (F stdComplexLineImag)
     have hreal_zero :
         ω.associatedBilinForm J (F stdComplexLineReal) (F stdComplexLineReal) = 0 := by
       linarith
     have himag_zero :
         ω.associatedBilinForm J (F stdComplexLineImag) (F stdComplexLineImag) = 0 := by
       linarith
-    have hreal : F stdComplexLineReal = 0 :=
-      (associatedBilinForm_self_eq_zero ((ω.tames_iff_associated_pos J).mp hω)).mp hreal_zero
-    have himag : F stdComplexLineImag = 0 :=
-      (associatedBilinForm_self_eq_zero ((ω.tames_iff_associated_pos J).mp hω)).mp himag_zero
+    have hreal : F stdComplexLineReal = 0 := (associatedBilinForm_self_eq_zero hpos).mp hreal_zero
+    have himag : F stdComplexLineImag = 0 := (associatedBilinForm_self_eq_zero hpos).mp himag_zero
     apply LinearMap.ext
     intro z
     rw [LinearMap.apply_stdComplexLine F z, hreal, himag]
@@ -493,5 +475,16 @@ lemma two_mul_symplecticForm_fderivWithin_le_stdComplexLineEnergyDensity
 end Fderiv
 
 end SymplecticForm
+
+/-- For the standard triple on `ℂ`, the energy density of a real-linear map `F` out of the
+standard complex line is `|F ∂s|² + |F ∂t|²`. -/
+@[simp]
+lemma stdComplexSymplecticForm_stdComplexLineEnergyDensity (F : (ℝ × ℝ) →ₗ[ℝ] ℂ) :
+    stdComplexSymplecticForm.stdComplexLineEnergyDensity
+        (AlmostComplexStructure.ofComplexModule ℂ) F =
+      ‖F stdComplexLineReal‖ ^ 2 + ‖F stdComplexLineImag‖ ^ 2 := by
+  rw [SymplecticForm.stdComplexLineEnergyDensity_def, stdComplexSymplecticForm_associatedBilinForm,
+    stdComplexSymplecticForm_associatedBilinForm, Complex.sq_norm, Complex.sq_norm,
+    Complex.normSq_apply, Complex.normSq_apply]
 
 end TauCeti

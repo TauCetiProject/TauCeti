@@ -7,6 +7,8 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Braided
 public import TauCeti.AlgebraicGeometry.VectorBundle.Quasicoherent
+public import Mathlib.CategoryTheory.Adjunction.Limits
+public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 
 /-!
 # Duals of finite locally free sheaves
@@ -35,7 +37,9 @@ quasicoherent sheaf whose underlying module is finite locally free has the left 
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.freeIsoDual`: the free sheaf on a finite type
   is isomorphic to its dual;
 * `TauCeti.AlgebraicGeometry.QuasicoherentSheaf.nonempty_hasLeftDual_of_isFiniteLocallyFree`: a
-  finite locally free quasicoherent sheaf is dualizable in `QuasicoherentSheaf X`.
+  finite locally free quasicoherent sheaf is dualizable in `QuasicoherentSheaf X`;
+* `AlgebraicGeometry.Scheme.Modules.shortExact_map_tensorLeft`: tensoring with a finite locally
+  free sheaf preserves short exact sequences of sheaves of modules.
 -/
 
 public section
@@ -70,6 +74,33 @@ abbrev dual (E : FiniteLocallyFreeSheaf X) : FiniteLocallyFreeSheaf X :=
 theorem dual_obj (E : FiniteLocallyFreeSheaf X) :
     (dual E).obj = (ihom E.obj).obj (𝟙_ X.Modules) :=
   (rfl)
+
+/-! Instance search sees through the abbreviation `dual E` to the internal Hom, so the instances
+for the underlying sheaf of a finite locally free sheaf do not apply to `(dual E).obj`; they are
+restated for it here. -/
+
+/-- The dual of a finite locally free sheaf is locally free. -/
+instance (E : FiniteLocallyFreeSheaf X) : (dual E).obj.IsLocallyFree :=
+  (dual E).property.1
+
+/-- The dual of a finite locally free sheaf is of finite presentation. -/
+instance (E : FiniteLocallyFreeSheaf X) : (dual E).obj.IsFinitePresentation :=
+  (dual E).property.2
+
+/-- The dual of a finite locally free sheaf is of finite type. -/
+instance (E : FiniteLocallyFreeSheaf X) : (dual E).obj.IsFiniteType :=
+  -- As for any finite locally free sheaf, the underlying object is rebound with the type of
+  -- sheaves of modules so that finite type follows from finite presentation.
+  let F : _root_.SheafOfModules X.ringCatSheaf := (dual E).obj
+  inferInstanceAs F.IsFiniteType
+
+/-- The dual of a finite locally free sheaf is quasi-coherent. -/
+instance (E : FiniteLocallyFreeSheaf X) : (dual E).obj.IsQuasicoherent :=
+  -- As for any finite locally free sheaf, the underlying object is rebound with the type of
+  -- sheaves of modules so that quasi-coherence follows from local freeness.
+  let F : _root_.SheafOfModules X.ringCatSheaf := (dual E).obj
+  have : F.IsLocallyFree := (dual E).property.1
+  inferInstanceAs F.IsQuasicoherent
 
 /-- In the category of sheaves of modules, the underlying sheaf of a finite locally free sheaf
 `E` has left dual `𝓗om(E, 𝒪_X)`. The evaluation is the evaluation of the internal Hom, and the
@@ -168,3 +199,24 @@ end
 end AlgebraicGeometry
 
 end TauCeti
+
+namespace AlgebraicGeometry.Scheme.Modules
+
+universe u
+
+variable {X : Scheme.{u}}
+
+/-- Tensoring with a finite locally free sheaf `E` preserves short exact sequences of sheaves of
+modules: `E` is dualizable, so tensoring with it is right adjoint to tensoring with its dual, as
+well as a left adjoint. -/
+theorem shortExact_map_tensorLeft (E : X.Modules) [E.IsLocallyFree] [E.IsFiniteType]
+    {S : ShortComplex X.Modules} (hS : S.ShortExact) : (S.map (tensorLeft E)).ShortExact := by
+  let : ExactPairing ((ihom E).obj (𝟙_ X.Modules)) E :=
+    TauCeti.exactPairingOfIsIsoDualTensorIhom (Y := E)
+  let : ExactPairing E ((ihom E).obj (𝟙_ X.Modules)) :=
+    BraidedCategory.exactPairing_swap _ _
+  have : Limits.PreservesLimits (tensorLeft E) :=
+    (tensorLeftAdjunction E ((ihom E).obj (𝟙_ X.Modules))).rightAdjoint_preservesLimits
+  exact hS.map_of_exact (tensorLeft E)
+
+end AlgebraicGeometry.Scheme.Modules

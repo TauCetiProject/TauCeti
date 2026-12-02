@@ -27,6 +27,8 @@ exact category.
   resolution.
 * `TauCeti.LaurentK0.mapEquiv_congrFullSubcategory_of`: a graded exact equivalence restricted to
   full subcategories induces the isomorphism of graded Grothendieck groups `[X] ↦ [e X]`.
+* `TauCeti.LaurentK0.map_lift_surjective`: a graded conflation-exact functor whose images exhaust
+  the target full subcategory up to isomorphism induces a surjection of graded Grothendieck groups.
 -/
 
 public section
@@ -178,6 +180,32 @@ theorem mapEquiv_congrFullSubcategory_symm_of (Y : Q.FullSubcategory) :
   (mapEquiv_symm_of _ Y).trans <|
     congrArg (fun F ↦ of (E.fullSubcategory P hP hPshift) (F.inverse.obj Y))
       (GradedExactEquiv.congrFullSubcategory_equiv _ _ _ _ _ h)
+
+/-- The restriction of a graded conflation-exact functor to shift-stable, extension-closed full
+subcategories induces a surjection of graded Grothendieck groups when every object of the target
+property is isomorphic to the image of an object of the source property. -/
+theorem map_lift_surjective {F : C ⥤ D} [F.Additive] (hF : GradedConflationExact E E' F)
+    (hPQ : ∀ X : P.FullSubcategory, Q (F.obj X.obj)) (hQP : Q ≤ P.map F) :
+    Function.Surjective (map (hF.lift E P hP hQ hPshift hQshift hPQ)) :=
+  have : (Q.lift (P.ι ⋙ F) hPQ).EssSurj := by
+    rwa [ObjectProperty.essSurj_lift_iff, Functor.essImage_ι_comp]
+  map_surjective _
+
+/-- The class of an explicitly presented ambient finite biproduct in the graded `K₀` of an
+extension-closed, shift-stable full subcategory is the sum of the classes of its summands. -/
+theorem of_biproduct_fullSubcategory {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C]
+    [HasBinaryBiproducts C] {E : GradedExactStructure C} {R : ObjectProperty C}
+    [EssentiallySmall.{w} R.FullSubcategory] [R.ContainsZero] [R.IsClosedUnderBinaryProducts]
+    (hR : E.toExactStructure.IsExtensionClosed R) (hRshift : R.inverseImage E.shift.functor = R)
+    {J : Type*} [Fintype J] (f : J → C) [HasBiproduct f] (hf : ∀ j, R (f j)) (hRf : R (⨁ f)) :
+    of.{w} (E.fullSubcategory R hR hRshift) ⟨⨁ f, hRf⟩ =
+      ∑ j, of.{w} (E.fullSubcategory R hR hRshift) ⟨f j, hf j⟩ := by
+  rw [← ofExactK0_exactK0_of,
+    ← ExactK0.ofLE_of (E := E.toExactStructure.fullSubcategory R hR)
+      (E'' := (E.fullSubcategory R hR hRshift).toExactStructure)
+      (fun _ hS => by rw [GradedExactStructure.fullSubcategory_toExactStructure]; exact hS),
+    ExactK0.of_biproduct_fullSubcategory hR f hf hRf, map_sum, map_sum]
+  simp_rw [ExactK0.ofLE_of, ofExactK0_exactK0_of]
 
 end LaurentK0
 

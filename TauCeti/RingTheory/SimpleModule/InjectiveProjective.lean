@@ -6,38 +6,61 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Injective
+public import Mathlib.Algebra.Module.Projective
 public import Mathlib.RingTheory.SimpleModule.Basic
 
+import TauCeti.Algebra.Module.Projective.Complement
+import TauCeti.RingTheory.SimpleModule.Socle
+
 /-!
-# Modules over a semisimple ring satisfy Baer's criterion
+# Semisimple rings, Baer's criterion and projective simple quotients
 
 Mathlib proves that every module over a semisimple ring is injective
 (`Module.injective_of_isSemisimpleRing`). Converting that into Baer's criterion `Module.Baer R M`
 through `Module.Baer.of_injective` costs a smallness hypothesis on the ring, which the criterion
-does not need: an ideal of a semisimple ring is a direct summand of the ring, and a linear map on
-the ideal extends to the ring by composing with the projection onto that summand. This file records
-the criterion in that generality; it is what makes `Hom(-, M)` exact for every module `M` over a
-field, such as `H²(G, 𝔽_p)` over `𝔽_p`.
+does not need: the inclusion of an ideal into a semisimple ring has a complemented range, so
+`IsSemisimpleModule.extension_property` extends every linear map on the ideal to the ring. This
+file records the criterion in that generality; it is what makes `Hom(-, M)` exact for every module
+`M` over a field, such as `H²(G, 𝔽_p)` over `𝔽_p`.
+
+In the other direction, a ring is semisimple as soon as the quotient by each maximal left ideal is
+projective: such an ideal is a direct summand, so a maximal left ideal containing the socle would
+have a simple complement.
 
 ## Main results
 
 * `Module.Baer.of_isSemisimpleRing`: every module over a semisimple ring satisfies Baer's criterion.
+* `TauCeti.isSemisimpleRing_of_forall_isMaximal_projective_quotient`: a ring whose quotients by
+  maximal left ideals are projective is semisimple.
 -/
 
 public section
 
+namespace Module.Baer
+
+/-- **Every module over a semisimple ring satisfies Baer's criterion.** Unlike
+`Module.Baer.of_injective` applied to `Module.injective_of_isSemisimpleRing`, this needs no
+smallness hypothesis on `R`. -/
+theorem of_isSemisimpleRing (R M : Type*) [Ring R] [IsSemisimpleRing R] [AddCommGroup M]
+    [Module R M] : Module.Baer R M := fun I g ↦
+  have ⟨g', hg'⟩ := IsSemisimpleModule.extension_property I.subtype I.injective_subtype g
+  ⟨g', fun x hx ↦ LinearMap.congr_fun hg' ⟨x, hx⟩⟩
+
+end Module.Baer
+
 namespace TauCeti
 
-universe u v
-
-/-- **Every module over a semisimple ring satisfies Baer's criterion.** An ideal `I` of a
-semisimple ring `R` has a complement `J`, and a linear map `I → M` extends to `R` by composing with
-the projection `R → I` along `J`. Unlike `Module.Baer.of_injective` applied to
-`Module.injective_of_isSemisimpleRing`, this needs no smallness hypothesis on `R`. -/
-theorem _root_.Module.Baer.of_isSemisimpleRing (R : Type u) (M : Type v) [Ring R]
-    [IsSemisimpleRing R] [AddCommGroup M] [Module R M] : Module.Baer R M := fun I g ↦ by
-  obtain ⟨J, hJ⟩ := exists_isCompl I
-  exact ⟨g ∘ₗ Submodule.projectionOnto I J hJ, fun x hx ↦
-    congrArg g (Submodule.projectionOnto_apply_left hJ ⟨x, hx⟩)⟩
+/-- A ring is semisimple if the quotient by each maximal left ideal is a projective module. -/
+theorem isSemisimpleRing_of_forall_isMaximal_projective_quotient {A : Type*} [Ring A]
+    (h : ∀ I : Ideal A, I.IsMaximal → Module.Projective A (A ⧸ I)) : IsSemisimpleRing A := by
+  refine socle_eq_top_iff.mp ?_
+  -- A maximal left ideal containing the socle would have a simple complement.
+  rcases eq_top_or_exists_le_coatom (socle A A) with hS | ⟨I, hI, hSI⟩
+  · exact hS
+  have := h I (Ideal.isMaximal_def.mpr hI)
+  obtain ⟨N, hIN⟩ := I.isComplemented_of_projective_quotient
+  have hN : IsSimpleModule A N :=
+    isSimpleModule_iff_isAtom.mpr (hIN.symm.isAtom_iff_isCoatom.mpr hI)
+  exact (hI.ne_top ((sup_eq_left.mpr ((le_socle hN).trans hSI)).symm.trans hIN.sup_eq_top)).elim
 
 end TauCeti

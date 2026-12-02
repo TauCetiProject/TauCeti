@@ -59,7 +59,8 @@ extension to `B^I`. Hence the power-bounded elements of `B^I` are exactly its un
 * `TauCeti.WittVector.gaussValuationAway_algHom` : the extended Gauss valuations are preserved by
   `𝕎 O`-algebra homomorphisms between localisations away from `p [ϖ]`.
 * `TauCeti.WittVector.norm_algebraMap_intervalRing` : `‖x‖ = max(λ_{ρ₁}(x), λ_{ρ₂}(x))` for
-  `x ∈ 𝕎 O`.
+  `x ∈ 𝕎 O`; in particular `𝕎 O` lands in the unit ball `B^{I,+}`
+  (`TauCeti.WittVector.algebraMap_mem_powerBoundedSubring_intervalRing`).
 * `TauCeti.WittVector.isPseudoUniformizer_natCast_intervalRing` : `p` is a pseudouniformiser of
   `B^I`.
 * `TauCeti.WittVector.isPseudoUniformizer_teichmuller_intervalRing` : `[ϖ]` is a pseudouniformiser
@@ -138,6 +139,25 @@ theorem gaussValuationAway_mk' (hv : v.Integers O) (hϖ : ϖ ≠ 0) {ρ : ℝ≥
     gaussValuationAway p hv hϖ ρ hρ B (IsLocalization.mk' B x s) =
       gaussValuation p hv ρ hρ.2 x * (gaussValuation p hv ρ hρ.2 s)⁻¹ :=
   Valuation.extendToLocalization_mk' _ _ _ x s
+
+variable (B) in
+/-- The Gauss valuation at radius `ρ` of the numerator `y` of the fraction `y / (p [ϖ]) ^ m` is
+the norm of the fraction at radius `ρ`, times `(ρ v(ϖ)) ^ m`. -/
+theorem gaussValuation_eq_mul_gaussValuationAway_mk' (hv : v.Integers O) (hϖ : ϖ ≠ 0) {m : ℕ}
+    {s : Submonoid.powers ((p : 𝕎 O) * teichmuller p ϖ)}
+    (hm : ((p : 𝕎 O) * teichmuller p ϖ) ^ m = s) {ρ : ℝ≥0} (hρ : ρ ∈ Set.Ioo 0 1) (y : 𝕎 O) :
+    (gaussValuation p hv ρ hρ.2 y : ℝ) =
+      gaussValuationAway p hv hϖ ρ hρ B (IsLocalization.mk' B y s) *
+        (ρ ^ m * v (algebraMap O K ϖ) ^ m) := by
+  have := hv.isDomain
+  have hw : 0 < (v (algebraMap O K ϖ) : ℝ) :=
+    NNReal.coe_pos.mpr (hv.valuation_pos_iff_ne_zero.mpr hϖ)
+  have hρ0 : (0 : ℝ) < ρ := hρ.1
+  rw [gaussValuationAway_mk', ← hm]
+  simp only [map_pow, map_mul, gaussValuation_p, gaussValuation_teichmuller, NNReal.coe_mul,
+    NNReal.coe_inv, NNReal.coe_pow]
+  field_simp
+  ring
 
 /-- The extended Gauss valuation vanishes only at zero. -/
 @[simp]
@@ -321,6 +341,13 @@ theorem norm_algebraMap_intervalRing (x : 𝕎 O) :
       max (gaussValuation p hv ρ₁ hρ₁.2 x : ℝ) (gaussValuation p hv ρ₂ hρ₂.2 x) := by
   rw [Completion.algebraMap_def, Completion.norm_coe, IntervalLocalization.norm_algebraMap]
 
+/-- **`𝕎 O` lands in the unit ball of `B^I`**, since every Gauss valuation is at most `1` on
+`𝕎 O`. -/
+theorem norm_algebraMap_intervalRing_le_one (x : 𝕎 O) :
+    ‖algebraMap (𝕎 O) (IntervalRing p hv hϖ hϖ' hρ₁ hρ₂) x‖ ≤ 1 := by
+  rw [norm_algebraMap_intervalRing]
+  exact_mod_cast max_le (gaussValuation_le_one hv hρ₁.2 x) (gaussValuation_le_one hv hρ₂.2 x)
+
 /-- The map `𝕎 O → B^I` is injective. -/
 theorem algebraMap_intervalRing_injective :
     Function.Injective (algebraMap (𝕎 O) (IntervalRing p hv hϖ hϖ' hρ₁ hρ₂)) := by
@@ -407,6 +434,13 @@ theorem coe_powerBoundedSubring_intervalRing :
     (isPseudoUniformizer_natCast_intervalRing p hv hϖ hϖ' hρ₁ hρ₂)
     (isPowMul_norm_intervalRing p hv hϖ hϖ' hρ₁ hρ₂)
 
+/-- **`𝕎 O` lands in `B^{I,+}`**, the power-bounded subring of `B^I`. -/
+theorem algebraMap_mem_powerBoundedSubring_intervalRing (x : 𝕎 O) :
+    algebraMap (𝕎 O) (IntervalRing p hv hϖ hϖ' hρ₁ hρ₂) x ∈
+      powerBoundedSubring (IntervalRing p hv hϖ hϖ' hρ₁ hρ₂) := by
+  rw [← SetLike.mem_coe, coe_powerBoundedSubring_intervalRing, mem_closedBall_zero_iff]
+  exact norm_algebraMap_intervalRing_le_one p hv hϖ hϖ' hρ₁ hρ₂ x
+
 /-- **`B^I` is uniform**: its power-bounded subring, the unit ball, is bounded. -/
 instance isUniform_intervalRing : IsUniform (IntervalRing p hv hϖ hϖ' hρ₁ hρ₂) :=
   IsUniform.of_isPowMul (isPseudoUniformizer_natCast_intervalRing p hv hϖ hϖ' hρ₁ hρ₂)
@@ -416,8 +450,9 @@ instance isUniform_intervalRing : IsUniform (IntervalRing p hv hϖ hϖ' hρ₁ h
 `(p, [ϖ])`-adic topology: the Gauss valuations `λ_{ρ₁}` and `λ_{ρ₂}` are continuous valuations, so
 `λ_I = max(λ_{ρ₁}, λ_{ρ₂})` is small on a neighbourhood of `0`. -/
 theorem continuous_algebraMap_intervalLocalization [TopologicalSpace (𝕎 O)]
-    [IsTopologicalRing (𝕎 O)] (hI : IsAdic (Ideal.span {(p : 𝕎 O), teichmuller p ϖ})) :
+    (hI : IsAdic (Ideal.span {(p : 𝕎 O), teichmuller p ϖ})) :
     Continuous (algebraMap (𝕎 O) (IntervalLocalization p hv hϖ hϖ' hρ₁ hρ₂)) := by
+  have : IsTopologicalRing (𝕎 O) := hI ▸ (Ideal.span _).nonarchimedean.toIsTopologicalRing
   refine continuous_of_continuousAt_zero _ ?_
   rw [ContinuousAt, map_zero, Metric.nhds_basis_ball.tendsto_right_iff]
   intro ε hε
@@ -444,7 +479,6 @@ by the completion map. -/
 theorem continuous_algebraMap_intervalRing [TopologicalSpace (𝕎 O)]
     (hI : IsAdic (Ideal.span {(p : 𝕎 O), teichmuller p ϖ})) :
     Continuous (algebraMap (𝕎 O) (IntervalRing p hv hϖ hϖ' hρ₁ hρ₂)) := by
-  have : IsTopologicalRing (𝕎 O) := hI ▸ (Ideal.span _).nonarchimedean.toIsTopologicalRing
   exact Completion.continuous_coe _ |>.comp
     (continuous_algebraMap_intervalLocalization p hv hϖ hϖ' hρ₁ hρ₂ hI)
 

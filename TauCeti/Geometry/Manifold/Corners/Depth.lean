@@ -64,6 +64,10 @@ along `Sᵏ⁻¹ × Sⁿ⁻ᵏ⁻¹`, and `M × [0, 1]` along `∂M × {0, 1}`.
 * `ModelWithCorners.depthAt_eq_natCard_of_range_eq`: for a model whose range is cut out by the
   nonnegativity of some coordinates, the depth counts the vanishing ones among them.
 * `ModelWithCorners.depthAt_extend_eq_depth`: the depth does not depend on the chart.
+* `ModelWithCorners.depth_modelWithCornersEuclideanQuadrant`: on a manifold modelled on the
+  quadrant, the depth of a point counts the vanishing coordinates of its image in any chart.
+* `ModelWithCorners.depth_eq_card_filter_chartAt`: the same count in a preferred chart, as the
+  cardinality of a finset.
 * `MDifferentiableAt.finrank_sub_depth_le`: a map with injective differential does not decrease
   the dimension of the largest linear subspace in the cone.
 * `IsLocalDiffeomorphAt.depth_eq`, `Diffeomorph.depth_eq`: (local) diffeomorphisms preserve the
@@ -244,7 +248,7 @@ theorem depthAt_prod (hy : y ∈ range I) {y' : E'} (hy' : y' ∈ range I') :
   have hcone : posTangentConeAt (range (I.prod I')) (y, y') =
       posTangentConeAt (range I) y ×ˢ posTangentConeAt (range I') y' := by
     rw [range_prod]
-    exact I.convex_range.posTangentConeAt_prod I'.convex_range hy hy'
+    exact I.convex_range.posTangentConeAt_prod I'.convex_range
   have hfin (V : Submodule ℝ E) (V' : Submodule ℝ E') :
       finrank ℝ (V.prod V') = finrank ℝ V + finrank ℝ V' := by
     rw [(Submodule.prodEquiv V V').finrank_eq, finrank_prod]
@@ -272,6 +276,35 @@ section Coordinates
 
 variable {ι : Type*} [Fintype ι] {J : ModelWithCorners ℝ (EuclideanSpace ℝ ι) H} {S : Set ι}
 
+/-- For a region `{z | ∀ i ∈ S, 0 ≤ z i}`, the coordinates which are nonnegative on the whole
+region are exactly those of `S`. -/
+theorem forall_mem_range_nonneg_iff (hJ : range J = {z | ∀ i ∈ S, 0 ≤ z i}) {i : ι} :
+    (∀ z ∈ range J, 0 ≤ z i) ↔ i ∈ S := by
+  classical
+  refine ⟨fun h ↦ ?_, fun hi z hz ↦ by rw [hJ] at hz; exact hz i hi⟩
+  by_contra hiS
+  -- The point with `i`-th coordinate `-1` and all others `0` lies in the region.
+  set z : EuclideanSpace ℝ ι := WithLp.toLp 2 fun j ↦ if j = i then -1 else 0
+  have hz : z ∈ range J := by
+    rw [hJ]
+    intro k hk
+    have hki : k ≠ i := fun h ↦ hiS (h ▸ hk)
+    simp [z, hki]
+  have := h z hz
+  norm_num [z] at this
+
+/-- The quadrant is the region of `EuclideanSpace ℝ (Fin n)` cut out by the nonnegativity of
+every coordinate. -/
+theorem range_modelWithCornersEuclideanQuadrant_eq (n : ℕ) :
+    range (𝓡c n) = {z | ∀ i ∈ (univ : Set (Fin n)), 0 ≤ z i} := by
+  simp [range_modelWithCornersEuclideanQuadrant]
+
+/-- The half-space is the region of `EuclideanSpace ℝ (Fin n)` cut out by the nonnegativity of the
+coordinate `0`. -/
+theorem range_modelWithCornersEuclideanHalfSpace_eq (n : ℕ) [NeZero n] :
+    range (𝓡∂ n) = {z | ∀ i ∈ ({0} : Set (Fin n)), 0 ≤ z i} := by
+  simp [range_modelWithCornersEuclideanHalfSpace]
+
 /-- For a model with corners whose range is cut out by the nonnegativity of the coordinates
 indexed by `S`, the depth of a point of the range is the number of those coordinates that vanish
 there. -/
@@ -285,7 +318,7 @@ theorem depthAt_eq_natCard_of_range_eq (hJ : range J = {z | ∀ i ∈ S, 0 ≤ z
     LinearMap.pi fun j ↦ (EuclideanSpace.proj (j : ι) : EuclideanSpace ℝ ι →L[ℝ] ℝ)
   have hπ : Surjective π := fun w ↦
     ⟨(EuclideanSpace.equiv ι ℝ).symm fun i ↦ if h : i ∈ S ∧ y i = 0 then w ⟨i, h⟩ else 0, by
-      ext j; simp [π, j.2]⟩
+      ext j; simp [π, j.property]⟩
   have hK : finrank ℝ (LinearMap.ker π) + Nat.card {i // i ∈ S ∧ y i = 0} =
       finrank ℝ (EuclideanSpace ℝ ι) := by
     rw [← LinearMap.finrank_range_add_finrank_ker π, LinearMap.range_eq_top.mpr hπ,
@@ -321,8 +354,8 @@ theorem depthAt_eq_natCard_of_range_eq (hJ : range J = {z | ∀ i ∈ S, 0 ≤ z
   · -- A subspace in the cone contains `-v` with `v`, so it vanishes on those coordinates.
     have hVK : V ≤ LinearMap.ker π := fun v hv ↦ by
       refine LinearMap.mem_ker.mpr (funext fun j ↦ ?_)
-      have h₁ := hcone (hV hv) j.2.1 j.2.2
-      have h₂ := hcone (hV (V.neg_mem hv)) j.2.1 j.2.2
+      have h₁ := hcone (hV hv) j.property.1 j.property.2
+      have h₂ := hcone (hV (V.neg_mem hv)) j.property.1 j.property.2
       simp only [PiLp.neg_apply] at h₂
       simp [π]
       linarith
@@ -334,8 +367,7 @@ vanishing coordinates. -/
 @[simp]
 theorem depthAt_modelWithCornersEuclideanQuadrant {n : ℕ} {y : EuclideanSpace ℝ (Fin n)}
     (hy : y ∈ range (𝓡c n)) : (𝓡c n).depthAt y = Nat.card {i // y i = 0} := by
-  rw [depthAt_eq_natCard_of_range_eq (S := univ) (by simp [range_modelWithCornersEuclideanQuadrant])
-    hy]
+  rw [depthAt_eq_natCard_of_range_eq (range_modelWithCornersEuclideanQuadrant_eq n) hy]
   exact Nat.card_congr (Equiv.subtypeEquivRight fun i ↦ by simp)
 
 /-- In the half-space model `𝓡∂ n`, a point of the half-space has depth `1` on the boundary
@@ -344,11 +376,11 @@ hyperplane and depth `0` elsewhere. -/
 theorem depthAt_modelWithCornersEuclideanHalfSpace {n : ℕ} [NeZero n]
     {y : EuclideanSpace ℝ (Fin n)} (hy : y ∈ range (𝓡∂ n)) :
     (𝓡∂ n).depthAt y = if y 0 = 0 then 1 else 0 := by
-  rw [depthAt_eq_natCard_of_range_eq (S := {0})
-    (by simp [range_modelWithCornersEuclideanHalfSpace]) hy]
+  rw [depthAt_eq_natCard_of_range_eq (range_modelWithCornersEuclideanHalfSpace_eq n) hy]
   split_ifs with h
-  · exact Nat.card_eq_one_iff_exists.mpr ⟨⟨0, rfl, h⟩, fun j ↦ Subtype.ext j.2.1⟩
-  · have : IsEmpty {i // i ∈ ({0} : Set (Fin n)) ∧ y i = 0} := ⟨fun j ↦ h (j.2.1 ▸ j.2.2)⟩
+  · exact Nat.card_eq_one_iff_exists.mpr ⟨⟨0, rfl, h⟩, fun j ↦ Subtype.ext j.property.1⟩
+  · have : IsEmpty {i // i ∈ ({0} : Set (Fin n)) ∧ y i = 0} := ⟨fun j ↦ h
+      (j.property.1 ▸ j.property.2)⟩
     exact Nat.card_of_isEmpty
 
 end Coordinates
@@ -429,6 +461,33 @@ theorem depthAt_extend_eq_depth (hn : n ≠ 0) {e : OpenPartialHomeomorph M H}
   omega
 
 end Manifold
+
+section Quadrant
+
+variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (EuclideanQuadrant n) M]
+  {r : WithTop ℕ∞} [IsManifold (𝓡c n) r M]
+
+/-- On a `C^r` manifold modelled on the quadrant `𝓡c n`, `r ≠ 0`, the depth of a point is the
+number of vanishing coordinates of its image in any chart of the maximal atlas. -/
+theorem depth_modelWithCornersEuclideanQuadrant (hr : r ≠ 0)
+    {e : OpenPartialHomeomorph M (EuclideanQuadrant n)}
+    (he : e ∈ IsManifold.maximalAtlas (𝓡c n) r M) {x : M} (hx : x ∈ e.source) :
+    (𝓡c n).depth x = Nat.card {i // (e x).val i = 0} := by
+  rw [← depthAt_extend_eq_depth hr he hx, OpenPartialHomeomorph.extend_coe, Function.comp_apply,
+    depthAt_modelWithCornersEuclideanQuadrant (mem_range_self _),
+    modelWithCornersEuclideanQuadrant_apply]
+
+open scoped Finset in
+/-- On a `C^r` manifold modelled on the quadrant `𝓡c n`, `r ≠ 0`, the depth of a point `y` of the
+source of the preferred chart at `x` is the number of vanishing coordinates of its image in that
+chart. -/
+theorem depth_eq_card_filter_chartAt (hr : r ≠ 0) {x y : M}
+    (hy : y ∈ (chartAt (EuclideanQuadrant n) x).source) :
+    (𝓡c n).depth y = #{i | (chartAt (EuclideanQuadrant n) x y).val i = 0} := by
+  rw [depth_modelWithCornersEuclideanQuadrant hr (IsManifold.chart_mem_maximalAtlas x) hy,
+    Nat.card_eq_fintype_card, Fintype.card_subtype]
+
+end Quadrant
 
 section HalfSpace
 

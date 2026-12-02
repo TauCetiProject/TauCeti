@@ -7,7 +7,9 @@ module
 
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Conjugation
 public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basis
+public import Mathlib.LinearAlgebra.Projection
 import Mathlib.Tactic.LinearCombination
+import TauCeti.RingTheory.GradedAlgebra.Basic
 
 /-!
 # Reading the `ℤ/2`-grading: base cases, exterior bases, and ordered products
@@ -41,6 +43,11 @@ indexed by `s` has degree `s.card`, and — over a nontrivial ring, where a basi
 and the two graded pieces meet only in `0` — that degree is the *only* one it has. This statement
 belongs to the grading API independently of any spin representation.
 
+## Main definitions
+
+* `CliffordAlgebra.evenOddProdEquiv`: linear equivalence `(evenOdd Q 0 × evenOdd Q 1) ≃ₗ[R]
+  CliffordAlgebra Q` from the complementary `ℤ/2`-grading.
+
 ## Main results
 
 * `CliffordAlgebra.exists_algebraMap_of_mem_range_ι_pow_zero`: in the even base case the
@@ -52,12 +59,18 @@ belongs to the grading API independently of any spin representation.
   of degree `n`, and `CliffordAlgebra.prod_map_ι_mem_evenOdd_zero_of_even_length` and
   `CliffordAlgebra.prod_map_ι_mem_evenOdd_one_of_odd_length` read that off in the even and the odd
   case.
+* `CliffordAlgebra.evenOddProdEquiv_apply`,
+  `CliffordAlgebra.evenOddProdEquiv_symm_apply_of_mem_even`, and
+  `CliffordAlgebra.evenOddProdEquiv_symm_apply_of_mem_odd`: forward and homogeneous-summand
+  inverse evaluation of `evenOddProdEquiv`.
 * `CliffordAlgebra.involute_eq_uzpow_smul_of_mem_evenOdd`: the grade involution acts on the graded
   piece of parity `p` by `(-1) ^ p`.
 * `CliffordAlgebra.apply_smul_eq_involute_smul`: an operator on a Clifford module anticommuting
   with every vector intertwines Clifford multiplication with the grade involution.
 * `CliffordAlgebra.involute_eq_self_iff` and `CliffordAlgebra.involute_eq_neg_iff`: with `2`
   invertible, the even and odd parts are the `±1`-eigenspaces of the grade involution.
+* `CliffordAlgebra.mem_evenOdd_of_mul_eq_algebraMap`: an inverse up to a scalar of a homogeneous
+  element is homogeneous of the same parity.
 * `Module.Basis.exteriorAlgebra_mem_evenOdd_card`: an exterior coordinate-basis vector is
   homogeneous of degree given by the cardinality of its index set, and
   `Module.Basis.exteriorAlgebra_mem_evenOdd_iff` says that this is the only degree it has.
@@ -81,7 +94,7 @@ variable {R : Type u} {M : Type v} [CommRing R] [AddCommGroup M] [Module R M]
 theorem exists_algebraMap_of_mem_range_ι_pow_zero {v : CliffordAlgebra Q}
     (hv : v ∈ LinearMap.range (ι Q) ^ (0 : ZMod 2).val) :
     ∃ r : R, algebraMap R (CliffordAlgebra Q) r = v :=
-  Submodule.mem_one.mp (by simpa using hv)
+  Submodule.mem_one.mp hv
 
 /-- An element of the `(1 : ZMod 2).val`-th power of the range of `ι` is a vector. This is the
 `i = 1` half of the `range_ι_pow` hypothesis of `CliffordAlgebra.evenOdd_induction`. -/
@@ -116,6 +129,32 @@ theorem prod_map_ι_mem_evenOdd_one_of_odd_length {l : List M} (hlen : Odd l.len
   have h : (l.length : ZMod 2) = 1 := by
     rw [← ZMod.natCast_mod l.length 2, Nat.odd_iff.mp hlen, Nat.cast_one]
   exact h ▸ prod_map_ι_mem_evenOdd l
+
+/-- The canonical linear equivalence `(evenOdd Q 0 × evenOdd Q 1) ≃ₗ[R] CliffordAlgebra Q` from
+the complementary `ℤ/2`-grading of `CliffordAlgebra Q`. -/
+noncomputable def evenOddProdEquiv (Q : QuadraticForm R M) :
+    (evenOdd Q 0 × evenOdd Q 1) ≃ₗ[R] CliffordAlgebra Q :=
+  (evenOdd Q 0).prodEquivOfIsCompl (evenOdd Q 1) (evenOdd_isCompl Q)
+
+/-- `CliffordAlgebra.evenOddProdEquiv` sums the even and odd components. -/
+@[simp]
+theorem evenOddProdEquiv_apply (x : evenOdd Q 0 × evenOdd Q 1) :
+    evenOddProdEquiv Q x = (x.1 : CliffordAlgebra Q) + (x.2 : CliffordAlgebra Q) :=
+  Submodule.coe_prodEquivOfIsCompl' (evenOdd Q 0) (evenOdd Q 1) (evenOdd_isCompl Q) x
+
+/-- An even element maps under `(evenOddProdEquiv Q).symm` to `(⟨x, hx⟩, 0)`. -/
+@[simp]
+theorem evenOddProdEquiv_symm_apply_of_mem_even {x : CliffordAlgebra Q} (hx : x ∈ evenOdd Q 0) :
+    (evenOddProdEquiv Q).symm x = (⟨x, hx⟩, 0) :=
+  Submodule.prodEquivOfIsCompl_symm_apply_left (evenOdd Q 0) (evenOdd Q 1) (evenOdd_isCompl Q)
+    ⟨x, hx⟩
+
+/-- An odd element maps under `(evenOddProdEquiv Q).symm` to `(0, ⟨x, hx⟩)`. -/
+@[simp]
+theorem evenOddProdEquiv_symm_apply_of_mem_odd {x : CliffordAlgebra Q} (hx : x ∈ evenOdd Q 1) :
+    (evenOddProdEquiv Q).symm x = (0, ⟨x, hx⟩) :=
+  Submodule.prodEquivOfIsCompl_symm_apply_right (evenOdd Q 0) (evenOdd Q 1) (evenOdd_isCompl Q)
+    ⟨x, hx⟩
 
 /-! ### The graded pieces as eigenspaces of the grade involution -/
 
@@ -168,6 +207,17 @@ theorem involute_eq_neg_iff {x : CliffordAlgebra Q} : involute x = -x ↔ x ∈ 
 
 end Involute
 
+/-! ### Inverses of homogeneous elements -/
+
+/-- If `a ∈ evenOdd Q i` and `a * b = b * a = algebraMap f` for a scalar `f` with `f • b = b`,
+then `b ∈ evenOdd Q i`. This is `TauCeti.GradedAlgebra.mem_of_mul_eq_algebraMap` for the
+`ℤ/2`-grading, where `i + i = 0`. -/
+theorem mem_evenOdd_of_mul_eq_algebraMap {i : ZMod 2} {a b : CliffordAlgebra Q} {f : R}
+    (ha : a ∈ evenOdd Q i) (hb : f • b = b) (hab : a * b = algebraMap R _ f)
+    (hba : b * a = algebraMap R _ f) : b ∈ evenOdd Q i :=
+  TauCeti.GradedAlgebra.mem_of_mul_eq_algebraMap (evenOdd Q)
+    ((by decide : ∀ j : ZMod 2, j + j = 0) i) ha hb hab hba
+
 end CliffordAlgebra
 
 namespace Module.Basis
@@ -182,7 +232,7 @@ variable {R : Type u} {M : Type v} {I : Type w} [CommRing R] [AddCommGroup M] [M
   rw [CliffordAlgebra.evenOdd]
   refine Submodule.mem_iSup_of_mem ⟨s.card, rfl⟩ ?_
   have h := (b.exteriorPower s.card
-    (⟨s, rfl⟩ : Set.powersetCard I s.card)).2
+    (⟨s, rfl⟩ : Set.powersetCard I s.card)).property
   rw [← ExteriorAlgebra.basis_eq_coe_basis] at h
   exact h
 
@@ -208,6 +258,19 @@ theorem exteriorAlgebra_mem_evenOdd_iff [Nontrivial R] (b : Module.Basis I R M) 
     Submodule.mem_bot] at hbot
   exact b.ExteriorAlgebra.ne_zero s hbot
 
+/-- **An exterior element with no coordinates of the other parity is homogeneous**: if its
+coordinate in the exterior coordinate basis vanishes at every index set whose cardinality is not
+`j` modulo `2`, it lies in the parity-`j` part of the Clifford algebra of the zero form. -/
+private theorem mem_evenOdd_of_exteriorAlgebra_repr_eq_zero (b : Module.Basis I R M) {j : ZMod 2}
+    {y : _root_.ExteriorAlgebra R M}
+    (hy : ∀ t : Finset I, (t.card : ZMod 2) ≠ j → b.ExteriorAlgebra.repr y t = 0) :
+    y ∈ CliffordAlgebra.evenOdd (0 : QuadraticForm R M) j := by
+  classical
+  rw [← b.ExteriorAlgebra.linearCombination_repr y, Finsupp.linearCombination_apply]
+  refine Submodule.sum_mem _ fun s hs ↦ Submodule.smul_mem _ _ ?_
+  have hs' : (s.card : ZMod 2) = j := by_contra fun h ↦ Finsupp.mem_support_iff.1 hs (hy s h)
+  exact hs' ▸ b.exteriorAlgebra_mem_evenOdd_card s
+
 /-- **An exterior element is homogeneous of parity `i` exactly when it has no coordinates of the
 other parity**: its coordinate in the exterior coordinate basis vanishes at every index set whose
 cardinality has the other parity. -/
@@ -216,15 +279,7 @@ theorem mem_evenOdd_iff_exteriorAlgebra_repr_eq_zero (b : Module.Basis I R M) {i
     x ∈ CliffordAlgebra.evenOdd (0 : QuadraticForm R M) i ↔
       ∀ t : Finset I, (t.card : ZMod 2) ≠ i → b.ExteriorAlgebra.repr x t = 0 := by
   classical
-  have hsupp : ∀ (j : ZMod 2) (y : _root_.ExteriorAlgebra R M),
-      (∀ t : Finset I, (t.card : ZMod 2) ≠ j → b.ExteriorAlgebra.repr y t = 0) →
-        y ∈ CliffordAlgebra.evenOdd (0 : QuadraticForm R M) j := by
-    intro j y hy
-    rw [← b.ExteriorAlgebra.linearCombination_repr y, Finsupp.linearCombination_apply]
-    refine Submodule.sum_mem _ fun s hs ↦ Submodule.smul_mem _ _ ?_
-    have hs' : (s.card : ZMod 2) = j := by_contra fun h ↦ Finsupp.mem_support_iff.1 hs (hy s h)
-    exact hs' ▸ b.exteriorAlgebra_mem_evenOdd_card s
-  refine ⟨fun hx t ht ↦ ?_, hsupp i x⟩
+  refine ⟨fun hx t ht ↦ ?_, mem_evenOdd_of_exteriorAlgebra_repr_eq_zero b⟩
   -- `y` is the part of `x` of the parity opposite to `i`; it is homogeneous of both parities.
   let y := b.ExteriorAlgebra.repr.symm
     ((b.ExteriorAlgebra.repr x).filter fun s ↦ (s.card : ZMod 2) ≠ i)
@@ -233,10 +288,12 @@ theorem mem_evenOdd_iff_exteriorAlgebra_repr_eq_zero (b : Module.Basis I R M) {i
     simp only [y, LinearEquiv.apply_symm_apply, Finsupp.filter_apply]
   have hflip : ∀ c d : ZMod 2, c ≠ d + 1 → c = d := by decide
   have hy₁ : y ∈ CliffordAlgebra.evenOdd (0 : QuadraticForm R M) (i + 1) :=
-    hsupp _ y fun s hs ↦ by rw [hrepr, ite_eq_right (not_not.2 (hflip _ _ hs))]
+    mem_evenOdd_of_exteriorAlgebra_repr_eq_zero b fun s hs ↦ by
+      rw [hrepr, ite_eq_right (not_not.2 (hflip _ _ hs))]
   have hy₀ : y ∈ CliffordAlgebra.evenOdd (0 : QuadraticForm R M) i := by
     have hrest : x - y ∈ CliffordAlgebra.evenOdd (0 : QuadraticForm R M) i :=
-      hsupp i _ fun s hs ↦ by rw [map_sub, Finsupp.sub_apply, hrepr, ite_eq_left hs, sub_self]
+      mem_evenOdd_of_exteriorAlgebra_repr_eq_zero b fun s hs ↦ by
+        rw [map_sub, Finsupp.sub_apply, hrepr, ite_eq_left hs, sub_self]
     simpa using Submodule.sub_mem _ hx hrest
   have hdisj : Disjoint (CliffordAlgebra.evenOdd (0 : QuadraticForm R M) i)
       (CliffordAlgebra.evenOdd (0 : QuadraticForm R M) (i + 1)) := by

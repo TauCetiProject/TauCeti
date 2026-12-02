@@ -6,18 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.RingTheory.Valuation.SpanPow
-import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology
+import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Basic
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Localization.CompletedHomeomorph
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Basis
 public import TauCeti.RingTheory.Huber.AdicHom.Basic
+import TauCeti.RingTheory.Huber.AdicHom.Localization
 public import TauCeti.RingTheory.Huber.Continuous.Coarsen
 import TauCeti.RingTheory.Huber.Continuous.PowerBounded
+import TauCeti.RingTheory.Valuation.Continuous.TopologicallyNilpotent
 public import TauCeti.RingTheory.Huber.LocalizationTopology.Completion
 public import TauCeti.RingTheory.Huber.OpenIdeal
+import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.VerticalGeneralization
 public import TauCeti.RingTheory.Valuation.Microbial
-import TauCeti.RingTheory.Huber.LocalizationTopology.WeightedEvaluation
-import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Adic
 
 /-!
 # Analytic points and the analytic locus of `Spa(A, A⁺)`
@@ -46,16 +47,26 @@ This file formalizes the analytic locus of the adic spectrum `Spa(A, A⁺)`.
 * `TauCeti.ValuationSpectrum.isAnalyticPoint_iff_exists_isTopologicallyNilpotent_notMem_supp` :
   **Wedhorn Remark 7.40(1)**, over a Huber ring a point is analytic exactly when some
   topologically nilpotent element is outside its support.
+* `TauCeti.ValuationSpectrum.IsContinuous.supp_eq_of_specializes` : generizations of analytic
+  points are vertical: a continuous point that specializes to an analytic point has the same
+  support.
 * `TauCeti.ValuationSpectrum.isOpen_val_preimage_spaAnalytic` : the analytic locus is open.
 * `TauCeti.ValuationSpectrum.isCompact_val_preimage_spaAnalytic` : **Wedhorn Remark 7.40(2)**,
   the analytic locus is quasi-compact; with the previous result, open and quasi-compact.
 * `TauCeti.ValuationSpectrum.IsAnalyticPoint.isMicrobial` : **Wedhorn Remark 7.40(5)**, every
   continuous analytic point of a Huber ring is microbial.
+* `TauCeti.ValuationSpectrum.ofValuation_coarsenByUnits_restrict_mem_spa` : coarsening a point of
+  `Spa(A, A⁺)` by a proper convex subgroup stays in `Spa(A, A⁺)`.
+* `TauCeti.ValuationSpectrum.IsAnalyticPoint.exists_coarsenByUnits` : a continuous analytic point
+  has a vertical generization given by a coarsening with nontrivial archimedean quotient.
 * `TauCeti.ValuationSpectrum.IsAnalyticPoint.exists_coarsenByUnits_mem_spaAnalytic` :
   **Wedhorn Remark 7.42(2)**, an analytic point has a height-one vertical generization in every
   adic spectrum containing it.
 * `TauCeti.ValuationSpectrum.spaAnalytic_eq_biUnion_rationalSubset` : generators of an ideal of
   definition give a finite rational cover of the analytic locus.
+* `TauCeti.ValuationSpectrum.exists_mem_rationalSubset_isTopologicallyNilpotent_of_mem_spaAnalytic`:
+  every analytic point lies in a rational subset with open numerator ideal and topologically
+  nilpotent denominator.
 * `TauCeti.ValuationSpectrum.isTateRing_completion_locTopology_of_mem_generators` : the completed
   coordinate ring of each chart in that cover is Tate.
 * `TauCeti.ValuationSpectrum.IsAnalyticPoint.comap` : the pullback of an analytic point along an
@@ -94,6 +105,12 @@ def IsAnalyticPoint (v : Spv A) : Prop :=
 theorem isAnalyticPoint_def (v : Spv A) :
     IsAnalyticPoint v ↔ ¬ IsOpen (v.supp : Set A) :=
   Iff.rfl
+
+/-- The trivial valuation with the support of `v` lies in `Spa(A, A⁺)` exactly when `v` is not
+analytic. -/
+theorem trivialSection_suppFun_mem_spa_iff (Aplus : Subring A) (v : Spv A) :
+    trivialSection (suppFun v) ∈ spa Aplus ↔ ¬ IsAnalyticPoint v := by
+  rw [trivialSection_mem_spa_iff, suppFun_asIdeal, isAnalyticPoint_def, not_not]
 
 /-- **Wedhorn's Analytic Locus `Spa(A, A⁺)ᵃ`**: the subset of `spa Aplus` consisting of analytic
 points (Definition 7.39). -/
@@ -183,6 +200,34 @@ theorem isAnalyticPoint_iff_exists_isTopologicallyNilpotent_notMem_supp [IsHuber
       (inferInstance : v.supp.IsPrime).isRadical]
   exact Set.not_subset
 
+/-- **Generizations of analytic points are vertical.** A continuous point `x` of `Spv A` that
+specializes to an analytic point `x'` has the same support. -/
+theorem IsContinuous.supp_eq_of_specializes [IsHuberRing A] {x x' : Spv A} (hx : x.IsContinuous)
+    (hx' : IsAnalyticPoint x') (h : x ⤳ x') : x.supp = x'.supp := by
+  obtain ⟨t, ht, htx'⟩ :=
+    (isAnalyticPoint_iff_exists_isTopologicallyNilpotent_notMem_supp x').mp hx'
+  refine le_antisymm (fun a ha ↦ ?_) (fun a ha ↦ ?_)
+  · -- an element vanishing at `x` vanishes at its specialization
+    rw [mem_supp_iff] at ha ⊢
+    by_contra hax'
+    exact ((mem_basicOpen_iff _ _ _).mp (h.mem_open (isOpen_basicOpen a a)
+      ((mem_basicOpen_iff _ _ _).mpr ⟨x'.toValuativeRel.vle_refl a, hax'⟩))).2 ha
+  · -- `x'(a) = 0 ≤ x'(tⁿ) ≠ 0` gives `x(a) ≤ x(t)ⁿ` for all `n`, so `x(a) = 0` by continuity
+    rw [mem_supp_iff] at ha ⊢
+    by_contra hax
+    have hpos : x.valuation 0 < x.valuation a := by
+      rwa [valuation_lt_iff]
+    obtain ⟨n, hn⟩ := exists_pow_lt_of_isTopologicallyNilpotent (v := x.valuation)
+      ((Valuation.isContinuous_def.mp ((ValuationSpectrum.isContinuous_def x).mp hx) a).mem_nhds
+        hpos) ht
+    have htn : ¬ x'.toValuativeRel.vle (t ^ n) 0 := fun htn ↦
+      htx' ((inferInstance : x'.supp.IsPrime).mem_of_pow_mem n ((mem_supp_iff _ _).mpr htn))
+    have hle := ((mem_basicOpen_iff _ _ _).mp (h.mem_open (isOpen_basicOpen a (t ^ n))
+      ((mem_basicOpen_iff _ _ _).mpr
+        ⟨x'.toValuativeRel.vle_trans ha (@ValuativeRel.zero_vle A _ x'.toValuativeRel _), htn⟩))).1
+    rw [← valuation_le_iff, map_pow] at hle
+    exact hle.not_gt hn
+
 /-- An analytic point supplies an element of an ideal of definition which is outside its
 support. Unlike an arbitrary element of the extended ideal, this witness is topologically
 nilpotent because it comes from the ring of definition itself. -/
@@ -210,6 +255,41 @@ theorem IsAnalyticPoint.isMicrobial [IsHuberRing A] {v : Spv A} (hana : IsAnalyt
     (((isContinuous_def v).mp hcont).cofinalValue_of_isTopologicallyNilpotent
       (P.isTopologicallyNilpotent_of_mem_idealOfDefinition hbI))
 
+/-- **Coarsenings stay in the adic spectrum.** Coarsening a point of `Spa(A, A⁺)` by a proper
+convex subgroup of the units of its value monoid gives a point of `Spa(A, A⁺)`. -/
+theorem ofValuation_coarsenByUnits_restrict_mem_spa [IsHuberRing A] {Aplus : Subring A}
+    {v : Spv A} (hv : v ∈ spa Aplus) {H : TauCeti.ConvexSubgroup (v.valuation.ValueGroup₀)ˣ}
+    (hH : H ≠ ⊤) : ofValuation (v.valuation.restrict.coarsenByUnits H) ∈ spa Aplus := by
+  refine (mem_spa_iff _ _).mpr ⟨(isContinuous_ofValuation_iff _).mpr
+    (((isContinuous_def v).mp ((mem_spa_iff _ _).mp hv).1).coarsenByUnits_restrict hH),
+    fun b hb ↦ ?_⟩
+  rw [vle_ofValuation, coarsenByUnits_apply, coarsenByUnits_apply]
+  exact coarsenMapOfValueGroup_monotone H
+    (v.valuation.restrict_le_iff.mpr (by rw [map_one]; exact valuation_le_one_of_mem_spa hv hb))
+
+/-- **The height-one coarsening of an analytic point** (Wedhorn, Remark 7.42(2)). A continuous
+analytic point `v` of a Huber ring has a vertical generization obtained by coarsening `v` by a
+proper convex subgroup whose quotient is nontrivial and archimedean. -/
+theorem IsAnalyticPoint.exists_coarsenByUnits [IsHuberRing A] {v : Spv A}
+    (hana : IsAnalyticPoint v) (hcont : v.IsContinuous) :
+    ∃ H : TauCeti.ConvexSubgroup (v.valuation.ValueGroup₀)ˣ, H ≠ ⊤ ∧
+      Nontrivial ((v.valuation.ValueGroup₀)ˣ ⧸ H.toSubgroup) ∧
+      MulArchimedean ((v.valuation.ValueGroup₀)ˣ ⧸ H.toSubgroup) ∧
+      (ofValuation (v.valuation.restrict.coarsenByUnits H)).supp = v.supp ∧
+      ofValuation (v.valuation.restrict.coarsenByUnits H) ⤳ v := by
+  obtain ⟨H, hHnontrivial, hHarch⟩ := Valuation.isMicrobial_iff.mp (hana.isMicrobial hcont)
+  -- the convex subgroup is proper, as the quotient is nontrivial
+  have hH : H ≠ ⊤ := by
+    rintro rfl
+    apply QuotientGroup.nontrivial_iff.mp hHnontrivial
+    simp only [TauCeti.ConvexSubgroup.top_toSubgroup]
+  have hy : ofValuation v.valuation.restrict = v :=
+    (ofValuation_eq_of_isEquiv v.valuation.isEquiv_restrict.symm).trans (ofValuation_valuation v)
+  refine ⟨H, hH, hHnontrivial, hHarch, ?_, ?_⟩
+  · rw [supp_ofValuation, Valuation.coarsenByUnits_supp, ← supp_ofValuation, hy]
+  · have hspec := ofValuation_coarsenByUnits_specializes v.valuation.restrict H
+    rwa [hy] at hspec
+
 /-- **Wedhorn Remark 7.42(2).** A continuous analytic point has a height-one vertical
 generization in `Spa(A, A⁺)` whenever `A⁺` consists of power-bounded elements; in particular,
 this applies to every ring of integral elements. -/
@@ -224,22 +304,10 @@ theorem IsAnalyticPoint.exists_coarsenByUnits_mem_spaAnalytic [IsHuberRing A]
           ((v.valuation.ValueGroup₀)ˣ ⧸ H.toSubgroup) ∧
         ofValuation (v.valuation.restrict.coarsenByUnits H) ∈ spaAnalytic Aplus ∧
         (ofValuation (v.valuation.restrict.coarsenByUnits H)).supp = v.supp := by
-  obtain ⟨H, hHnontrivial, hHarch⟩ := Valuation.isMicrobial_iff.mp (hana.isMicrobial hcont)
-  have hH : H ≠ ⊤ := by
-    intro htop
-    apply QuotientGroup.nontrivial_iff.mp hHnontrivial
-    simpa only [TauCeti.ConvexSubgroup.top_toSubgroup] using
-      TauCeti.ConvexSubgroup.toSubgroup_inj.mpr htop
+  obtain ⟨H, hH, hHnontrivial, hHarch, hsupp, -⟩ := hana.exists_coarsenByUnits hcont
   let w := v.valuation.restrict.coarsenByUnits H
   have hwcont : w.IsContinuous :=
     ((isContinuous_def v).mp hcont).coarsenByUnits_restrict hH
-  have hsupp : (ofValuation w).supp = v.supp := by
-    rw [supp_ofValuation]
-    dsimp [w]
-    rw [Valuation.coarsenByUnits_supp]
-    ext a
-    rw [v.supp_eq_valuation_supp]
-    simp only [Valuation.mem_supp_iff, Valuation.restrict_eq_zero_iff]
   obtain ⟨P⟩ := IsHuberRing.nonempty_pairOfDefinition (A := A)
   obtain ⟨b, hbI, hbSupp⟩ := hana.exists_mem_idealOfDefinition_notMem_supp P
   have hwb0 : w (b : A) ≠ 0 := by
@@ -277,8 +345,9 @@ theorem isOpen_val_preimage_spaAnalytic (P : PairOfDefinition A) (Aplus : Subrin
     rw [isAnalyticPoint_iff_exists_mem_extendedIdealOfDefinition_notMem_supp P]
     simp only [mem_supp_iff]
   rw [hset]
-  exact isOpen_biUnion fun a _ ↦ (isOpen_basicOpen a a).preimage continuous_subtype_val
+  exact isOpen_biUnion fun a _ ↦ (isOpen_basicOpen a a).preimage continuous_subtypeVal
 
+omit [IsTopologicalRing A] in
 /-- A rational subset whose denominator belongs to the extended ideal of definition consists of
 analytic points. -/
 theorem rationalSubset_subset_spaAnalytic_of_mem_extendedIdealOfDefinition
@@ -287,9 +356,13 @@ theorem rationalSubset_subset_spaAnalytic_of_mem_extendedIdealOfDefinition
     rationalSubset Aplus T s ⊆ spaAnalytic Aplus := by
   intro v hv
   have hmem := (mem_rationalSubset_iff Aplus T s v).mp hv
-  refine (mem_spaAnalytic_iff Aplus v).mpr ⟨hmem.1, ?_⟩
-  rw [isAnalyticPoint_iff_exists_mem_extendedIdealOfDefinition_notMem_supp P]
-  exact ⟨s, hs, fun hsupp ↦ hmem.2.2 ((mem_supp_iff v s).mp hsupp)⟩
+  refine (mem_spaAnalytic_iff Aplus v).mpr ⟨hmem.1, fun hopen ↦ ?_⟩
+  obtain ⟨n, -, hn⟩ := P.hasBasis_nhds_zero.mem_iff.mp (hopen.mem_nhds v.supp.zero_mem)
+  have hle : P.extendedIdealOfDefinition ^ n ≤ v.supp := by
+    rw [P.extendedIdealOfDefinition_pow]
+    exact Ideal.span_le.mpr hn
+  exact hmem.2.2 ((mem_supp_iff v s).mp
+    ((inferInstance : v.supp.IsPrime).mem_of_pow_mem n (hle (Ideal.pow_mem_pow hs n))))
 
 open scoped Classical in
 /-- **A finite rational cover of the analytic locus.** If `T` generates the extended ideal of
@@ -350,6 +423,23 @@ theorem spaAnalytic_eq_biUnion_rationalSubset (P : PairOfDefinition A) (Aplus : 
     have hg' : (g : A) ∈ T := by
       simpa only [T] using Finset.mem_image.mpr ⟨g, hg, rfl⟩
     exact Set.subset_iUnion₂_of_subset (g : A) hg' Set.Subset.rfl
+
+/-- **Every analytic point lies in a rational subset with topologically nilpotent denominator**:
+from a finite generating set `G` of an ideal of definition, an analytic point `v ∈ Spa(A, A⁺)_a`
+lies in a chart `R(G/g)` with `g ∈ G`, whose numerator ideal is the open extended ideal of
+definition and whose denominator `g` is topologically nilpotent. -/
+theorem exists_mem_rationalSubset_isTopologicallyNilpotent_of_mem_spaAnalytic
+    (P : PairOfDefinition A) (Aplus : Subring A) {v : Spv A} (hv : v ∈ spaAnalytic Aplus) :
+    ∃ (T : Finset A) (g : A), IsOpen (Ideal.span (T : Set A) : Set A) ∧
+      v ∈ rationalSubset Aplus T g ∧ IsTopologicallyNilpotent g := by
+  classical
+  obtain ⟨G, hG⟩ := P.fg_idealOfDefinition
+  rw [spaAnalytic_eq_biUnion_rationalSubset P Aplus G hG] at hv
+  obtain ⟨g, hg, hvg⟩ := Set.mem_iUnion₂.mp hv
+  exact ⟨G.image ((↑) : P.ringOfDefinition → A), g,
+    P.span_image_eq_extendedIdealOfDefinition G hG ▸ P.isOpen_extendedIdealOfDefinition, hvg,
+    P.isTopologicallyNilpotent_of_mem_idealOfDefinition
+      (hG ▸ Ideal.subset_span (Finset.mem_coe.mpr hg))⟩
 
 open scoped Classical in
 /-- Every set in the standard analytic cover is a member of the rational basis: its numerator
@@ -443,8 +533,7 @@ rational subset of `Spa(A, A⁺)`, where `A⁺` contains the ring of definition 
 `isTateRing_completion_locTopology_of_mem_generators`. -/
 theorem rationalSubset_subset_spaAnalytic_of_isTateRing (P : PairOfDefinition A)
     {Aplus : Subring A} (hP : P.ringOfDefinition ≤ Aplus) (T : Finset A) (s : A) (S : Type*)
-    [CommRing S] [Algebra A S] [IsLocalization.Away s S] (hden : HasDenominatorPower P T s S)
-    (hT : IsOpen (Ideal.span (T : Set A) : Set A)) :
+    [CommRing S] [Algebra A S] [IsLocalization.Away s S] (hden : HasDenominatorPower P T s S) :
     letI := locUniformSpace P T s S hden
     letI := isUniformAddGroup_locUniformSpace P T s S hden
     letI := isTopologicalRing_locUniformSpace P T s S hden
@@ -458,17 +547,14 @@ theorem rationalSubset_subset_spaAnalytic_of_isTateRing (P : PairOfDefinition A)
   -- and `w` is analytic because `A⟨T/s⟩` is Tate
   have hvspa : v ∈ spa Aplus := ((mem_rationalSubset_iff Aplus T s v).mp hv).1
   set w := (spaCompletedLocalizationHomeomorph P Aplus hP T s S hden).symm ⟨⟨v, hvspa⟩, hv⟩
-  have hvw : v = comap (toCompletionLoc P T s S hden) w.1 := by
+  have hvw : v = comap (toCompletionLoc P T s S hden) w.val := by
     have h := congrFun (val_comp_spaCompletedLocalizationHomeomorph P Aplus hP T s S hden) w
     simp only [Function.comp_apply, w, Homeomorph.apply_symm_apply] at h
     rw [← spaComapLoc_val, ← h]
-  have hw : IsAnalyticPoint w.1 := isAnalyticPoint_of_isTateRing w.1
-  -- adding the denominator to the numerators keeps the ideal open
-  have hT' : IsOpen (Ideal.span (insert s (T : Set A)) : Set A) :=
-    Submodule.isOpen_mono (Ideal.span_mono (Set.subset_insert _ _)) hT
+  have hw : IsAnalyticPoint w.val := isAnalyticPoint_of_isTateRing w.val
   refine ⟨hvspa, ?_⟩
   rw [hvw]
-  exact hw.comap (isTopologicallyFiniteType_toCompletionLoc P T s S hden hT').isAdicHom
+  exact hw.comap (PairOfDefinition.isAdicHom_toCompletionLoc P T s S hden)
 
 end TopologicalRing
 

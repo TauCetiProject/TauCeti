@@ -8,7 +8,11 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.CentralForce
 public import Mathlib.Analysis.Calculus.Deriv.Prod
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 import TauCeti.Analysis.InnerProductSpace.QuadraticForm.TwoVector
+import Mathlib.Analysis.Calculus.Deriv.ZPow
+import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
+import Mathlib.Analysis.Calculus.MeanValue
 
 /-!
 # Radial reduction of central-force motion
@@ -21,7 +25,8 @@ Hamiltonian (`TauCeti.centralForceHamiltonian`). Away from the collision set `q 
 momentum bivector `q ∧ p`. In the plane `ℓ²` is the square of the angular momentum
 `L = q₁p₂ - q₂p₁` (`TauCeti.sq_angularMomentum`).
 
-The kinetic energy splits as `‖p‖² = p_r² + ℓ² / r²`, so
+The kinetic energy splits as `‖p‖² = p_r² + ℓ² / r²`; in particular `ℓ² = 0` exactly when the
+momentum is radial, `p = p_r (q / ‖q‖)` (`TauCeti.sq_sub_inner_sq_eq_zero_iff`). So
 
 `H(q, p) = p_r² / (2m) + U_ℓ(r)`, with the *effective potential* `U_ℓ(r) = ℓ² / (2 m r²) + U(r)`
 
@@ -62,6 +67,7 @@ Two consequences describe the qualitative radial motion:
 
 ## Main results
 
+* `TauCeti.sq_sub_inner_sq_eq_zero_iff`: zero angular momentum means radial momentum.
 * `TauCeti.centralForceHamiltonian_radialProjection`: `H(q, p) = H_ℓ(r, p_r)`.
 * `TauCeti.centralForceHamiltonian_eq_radialMomentum_sq_div_add_effectivePotential`:
   `H(q, p) = p_r² / (2m) + U_ℓ(‖q‖)`.
@@ -71,11 +77,15 @@ Two consequences describe the qualitative radial motion:
   projection carries `X_H` to `X_{H_ℓ}`.
 * `TauCeti.hasDerivAt_radialProjection_comp`: integral curves of `H` project to integral curves
   of `H_ℓ`.
+* `TauCeti.iteratedDeriv_two_effectivePotential`: `U_ℓ''(r) = 3 ℓ² / (m r⁴) + U''(r)`.
 * `TauCeti.effectivePotential_le_centralForceHamiltonian`,
   `TauCeti.centralForceHamiltonian_eq_effectivePotential_iff`: the effective potential bounds the
   energy, with equality exactly at the radial turning points.
 * `stdSymplecticForm_hamiltonianVectorField_centralForceHamiltonian_effectivePotential_eq_zero_iff`:
   the equilibria of the reduced system are the critical points of the effective potential.
+* `TauCeti.centralForceHamiltonian_effectivePotential_eq_of_hasDerivAt`,
+  `TauCeti.hasDerivAt_fst_of_hasDerivAt_hamiltonianVectorField_effectivePotential`: along the
+  reduced motion the energy `H_ℓ` is conserved and `r' = p_r / m`.
 * `TauCeti.forall_hasDerivAt_circularMotion_iff`: circular motions solve Hamilton's equations
   exactly at the critical points of the effective potential.
 
@@ -156,6 +166,66 @@ theorem hasDerivAt_effectivePotential {m ℓ : ℝ} {U : ℝ → ℝ} {U' r : �
     · field_simp
       ring
 
+/-- Away from `r = 0`, the second derivative of the effective potential is
+`U_ℓ''(r) = 3 ℓ² / (m r⁴) + U''(r)`. -/
+theorem iteratedDeriv_two_effectivePotential {m ℓ : ℝ} {U : ℝ → ℝ} {r : ℝ}
+    (hU : ContDiffAt ℝ 2 U r) (hr : r ≠ 0) :
+    iteratedDeriv 2 (effectivePotential m ℓ U) r =
+      3 * ℓ ^ 2 / (m * r ^ 4) + iteratedDeriv 2 U r := by
+  -- The centrifugal term is `ℓ² / (2m)` times `r⁻²`.
+  have h : effectivePotential m ℓ U = (fun s ↦ ℓ ^ 2 / (2 * m) * s ^ (-2 : ℤ)) + U := by
+    funext s
+    simp only [effectivePotential, Pi.add_apply, zpow_neg]
+    norm_cast
+    ring
+  have hc : ContDiffAt ℝ 2 (fun s : ℝ ↦ ℓ ^ 2 / (2 * m) * s ^ (-2 : ℤ)) r := by
+    simp only [zpow_neg]
+    norm_cast
+    exact contDiffAt_const.mul ((contDiffAt_id.pow 2).inv (pow_ne_zero 2 hr))
+  rw [h, iteratedDeriv_add hc hU, iteratedDeriv_const_mul_field, iteratedDeriv_eq_iterate,
+    iter_deriv_zpow]
+  simp [Finset.prod_range_succ, zpow_neg]
+  field_simp
+  ring
+
+open Topology in
+/-- Away from `r = 0`, if `U` is differentiable near `r` and its derivative has derivative `U''`
+at `r`, then the second derivative of the effective potential is
+`U_ℓ''(r) = 3 ℓ² / (m r⁴) + U''`. -/
+theorem hasDerivAt_deriv_effectivePotential {m ℓ : ℝ} {U : ℝ → ℝ} {U'' r : ℝ}
+    (hU : ∀ᶠ s in 𝓝 r, DifferentiableAt ℝ U s) (hU' : HasDerivAt (deriv U) U'' r) (hr : r ≠ 0) :
+    HasDerivAt (deriv (effectivePotential m ℓ U)) (3 * ℓ ^ 2 / (m * r ^ 4) + U'') r := by
+  -- Near `r`, the derivative is the formula of `hasDerivAt_effectivePotential`.
+  have hfun : (fun s ↦ deriv U s - ℓ ^ 2 / m * (s ^ 3)⁻¹) =ᶠ[𝓝 r]
+      deriv (effectivePotential m ℓ U) := by
+    filter_upwards [hU, eventually_ne_nhds hr] with s hs hs₀
+    rw [(hasDerivAt_effectivePotential hs.hasDerivAt hs₀).deriv]
+    ring
+  refine ((hU'.sub (((hasDerivAt_pow 3 r).inv (pow_ne_zero 3 hr)).const_mul
+    (ℓ ^ 2 / m))).congr_of_eventuallyEq hfun.symm).congr_deriv ?_
+  rcases eq_or_ne m 0 with rfl | hm
+  · simp
+  · field_simp
+    ring
+
+/-- Away from `r = 0`, the effective potential is continuous wherever `U` is. -/
+theorem continuousAt_effectivePotential {m ℓ : ℝ} {U : ℝ → ℝ} {r : ℝ} (hU : ContinuousAt U r)
+    (hr : r ≠ 0) :
+    ContinuousAt (effectivePotential m ℓ U) r := by
+  have hUℓ : effectivePotential m ℓ U = fun r ↦ ℓ ^ 2 / (2 * m) / r ^ 2 + U r :=
+    funext fun r ↦ by rw [effectivePotential_apply, div_div]
+  rw [hUℓ]
+  exact (continuousAt_const.div (continuousAt_id.pow 2) (pow_ne_zero 2 hr)).add hU
+
+/-- Away from `r = 0`, the effective potential is `Cⁿ` wherever `U` is. -/
+theorem contDiffAt_effectivePotential {m ℓ : ℝ} {U : ℝ → ℝ} {r : ℝ} {n : WithTop ℕ∞}
+    (hU : ContDiffAt ℝ n U r) (hr : r ≠ 0) :
+    ContDiffAt ℝ n (effectivePotential m ℓ U) r := by
+  have hUℓ : effectivePotential m ℓ U = fun r ↦ ℓ ^ 2 / (2 * m) * (r ^ 2)⁻¹ + U r :=
+    funext fun r ↦ by rw [effectivePotential_apply, ← div_eq_mul_inv, div_div]
+  rw [hUℓ]
+  exact (contDiffAt_const.mul ((contDiffAt_id.pow 2).inv (pow_ne_zero 2 hr))).add hU
+
 /-- Away from `r = 0`, `r` is a critical point of the effective potential exactly when
 `U'(r) = ℓ² / (m r³)`. -/
 theorem hasDerivAt_effectivePotential_zero_iff {m ℓ : ℝ} {U : ℝ → ℝ} {U' r : ℝ}
@@ -164,6 +234,14 @@ theorem hasDerivAt_effectivePotential_zero_iff {m ℓ : ℝ} {U : ℝ → ℝ} {
   have h := hasDerivAt_effectivePotential (m := m) (ℓ := ℓ) hU hr
   exact ⟨fun h' ↦ sub_eq_zero.1 (h.unique h'), fun h' ↦ by rwa [h', sub_self] at h⟩
 
+/-- Away from `r = 0`, at a point where `U` is differentiable, `r` is a critical point of the
+effective potential exactly when the force balances the centrifugal term,
+`U'(r) = ℓ² / (m r³)`. -/
+theorem deriv_effectivePotential_eq_zero_iff {m ℓ : ℝ} {U : ℝ → ℝ} {r : ℝ}
+    (hU : DifferentiableAt ℝ U r) (hr : r ≠ 0) :
+    deriv (effectivePotential m ℓ U) r = 0 ↔ deriv U r = ℓ ^ 2 / (m * r ^ 3) := by
+  rw [(hasDerivAt_effectivePotential (m := m) (ℓ := ℓ) hU.hasDerivAt hr).deriv, sub_eq_zero]
+
 /-- On the closed half-line `r ≥ 0`, the reduced Hamiltonian, the one-dimensional central-force
 Hamiltonian of the effective potential, is `H_ℓ(r, p_r) = p_r² / (2m) + ℓ² / (2 m r²) + U(r)`. -/
 theorem centralForceHamiltonian_effectivePotential_apply {m ℓ : ℝ} {U : ℝ → ℝ} {r : ℝ}
@@ -171,6 +249,26 @@ theorem centralForceHamiltonian_effectivePotential_apply {m ℓ : ℝ} {U : ℝ 
     centralForceHamiltonian m (effectivePotential m ℓ U) (r, p_r) =
       p_r ^ 2 / (2 * m) + ℓ ^ 2 / (2 * m * r ^ 2) + U r := by
   simp [Real.norm_of_nonneg hr, add_assoc]
+
+/-- On the half-line `r > 0`, the reduced Hamiltonian `H_ℓ(r, p_r) = p_r² / (2m) + U_ℓ(r)` is
+continuous wherever `U` is. -/
+theorem continuousAt_centralForceHamiltonian_effectivePotential {m ℓ : ℝ} {U : ℝ → ℝ} {r : ℝ}
+    (hr : 0 < r) (hU : ContinuousAt U r) (p_r : ℝ) :
+    ContinuousAt (centralForceHamiltonian m (effectivePotential m ℓ U)) (r, p_r) := by
+  refine continuousAt_centralForceHamiltonian ?_
+  rw [Real.norm_of_nonneg hr.le]
+  exact continuousAt_effectivePotential hU hr.ne'
+
+/-- On the half-line `r > 0`, the reduced Hamiltonian `H_ℓ(r, p_r) = p_r² / (2m) + U_ℓ(r)` is
+differentiable wherever `U` is. -/
+theorem differentiableAt_centralForceHamiltonian_effectivePotential {m ℓ : ℝ} {U : ℝ → ℝ} {r : ℝ}
+    (hr : 0 < r) (hU : DifferentiableAt ℝ U r) (p_r : ℝ) :
+    DifferentiableAt ℝ (centralForceHamiltonian m (effectivePotential m ℓ U)) (r, p_r) := by
+  have hV : HasDerivAt (effectivePotential m ℓ U) (deriv U r - ℓ ^ 2 / (m * r ^ 3))
+      ‖((r, p_r) : ℝ × ℝ).1‖ := by
+    rw [Real.norm_of_nonneg hr.le]
+    exact hasDerivAt_effectivePotential hU.hasDerivAt hr.ne'
+  exact (hasFDerivAt_centralForceHamiltonian hV hr.ne').differentiableAt
 
 /-! ### The energy in radial form -/
 
@@ -183,6 +281,26 @@ theorem norm_snd_sq_eq_radialMomentum_sq_add {x : V × V} (hq : x.1 ≠ 0) :
   rw [radialMomentum]
   field_simp
   ring
+
+/-- **Zero angular momentum means radial momentum.** Away from the collision set, the squared
+angular momentum `ℓ² = ‖q‖² ‖p‖² - ⟪q, p⟫²` vanishes exactly when the momentum is the radial
+momentum times the unit vector `q / ‖q‖`, `p = p_r (q / ‖q‖)`. -/
+theorem sq_sub_inner_sq_eq_zero_iff {x : V × V} (hq : x.1 ≠ 0) :
+    ‖x.1‖ ^ 2 * ‖x.2‖ ^ 2 - ⟪x.1, x.2⟫_ℝ ^ 2 = 0 ↔
+      x.2 = radialMomentum x • ‖x.1‖⁻¹ • x.1 := by
+  have hr : ‖x.1‖ ≠ 0 := norm_ne_zero_iff.2 hq
+  -- The tangential part `p - p_r (q / ‖q‖)` has squared length `‖p‖² - p_r² = ℓ² / ‖q‖²`.
+  have h : ‖x.2 - radialMomentum x • ‖x.1‖⁻¹ • x.1‖ ^ 2 =
+      (‖x.1‖ ^ 2 * ‖x.2‖ ^ 2 - ⟪x.1, x.2⟫_ℝ ^ 2) / ‖x.1‖ ^ 2 := by
+    rw [← sub_eq_iff_eq_add'.2 (norm_snd_sq_eq_radialMomentum_sq_add hq), norm_sub_sq_real]
+    simp only [norm_smul, norm_inv, Real.norm_eq_abs, abs_norm, mul_pow, sq_abs,
+      real_inner_smul_right, real_inner_comm, radialMomentum]
+    field_simp
+    ring
+  have h' : x.2 = radialMomentum x • ‖x.1‖⁻¹ • x.1 ↔
+      ‖x.2 - radialMomentum x • ‖x.1‖⁻¹ • x.1‖ ^ 2 = 0 := by
+    rw [pow_eq_zero_iff two_ne_zero, norm_eq_zero, sub_eq_zero]
+  rw [h', h, div_eq_zero_iff, or_iff_left (pow_ne_zero 2 hr)]
 
 /-- **The energy in radial form.** Away from the collision set, a central-force Hamiltonian is the
 reduced Hamiltonian `H_ℓ(r, p_r) = p_r² / (2m) + U_ℓ(r)` of the radial projection, for `ℓ²` the
@@ -212,12 +330,18 @@ theorem centralForceHamiltonian_eq_radialMomentum_sq_div_add_effectivePotential 
     centralForceHamiltonian_effectivePotential_apply (norm_nonneg _), effectivePotential_apply,
     add_assoc]
 
-/-- **The effective potential bounds the energy.** For a nonnegative mass, away from the collision
-set, `U_ℓ(‖q‖) ≤ H(q, p)` for the squared angular momentum `ℓ² = ‖q‖² ‖p‖² - ⟪q, p⟫²`. So a motion
-of energy `E` and angular momentum `ℓ` stays in the region `U_ℓ(r) ≤ E`. -/
+/-- **The effective potential bounds the energy.** For a nonnegative mass,
+`U_ℓ(‖q‖) ≤ H(q, p)` for the squared angular momentum `ℓ² = ‖q‖² ‖p‖² - ⟪q, p⟫²`. So a motion
+of energy `E` and angular momentum `ℓ` stays in the region `U_ℓ(r) ≤ E`. At the collision
+`q = 0` the squared angular momentum vanishes and the bound reads `U 0 ≤ ‖p‖² / (2m) + U 0`. -/
 theorem effectivePotential_le_centralForceHamiltonian {m ℓ : ℝ} (hm : 0 ≤ m) {U : ℝ → ℝ}
-    {x : V × V} (hq : x.1 ≠ 0) (hℓ : ℓ ^ 2 = ‖x.1‖ ^ 2 * ‖x.2‖ ^ 2 - ⟪x.1, x.2⟫_ℝ ^ 2) :
+    {x : V × V} (hℓ : ℓ ^ 2 = ‖x.1‖ ^ 2 * ‖x.2‖ ^ 2 - ⟪x.1, x.2⟫_ℝ ^ 2) :
     effectivePotential m ℓ U ‖x.1‖ ≤ centralForceHamiltonian m U x := by
+  rcases eq_or_ne x.1 0 with hq | hq
+  · have h0 : ℓ ^ 2 = 0 := by simpa [hq] using hℓ
+    rw [effectivePotential_apply, centralForceHamiltonian_apply, hq, h0]
+    have hk : 0 ≤ ‖x.2‖ ^ 2 / (2 * m) := by positivity
+    simpa using hk
   rw [centralForceHamiltonian_eq_radialMomentum_sq_div_add_effectivePotential hq hℓ]
   exact le_add_of_nonneg_left (div_nonneg (sq_nonneg _) (by linarith))
 
@@ -250,6 +374,11 @@ theorem hasFDerivAt_radialProjection {x : V × V} (hq : x.1 ≠ 0) :
   · simp [real_inner_comm]
     field_simp
     ring
+
+/-- The radial projection `(q, p) ↦ (‖q‖, p_r)` is continuous away from the collision set. -/
+theorem continuousAt_radialProjection {x : V × V} (hq : x.1 ≠ 0) :
+    ContinuousAt radialProjection x :=
+  (hasFDerivAt_radialProjection hq).continuousAt
 
 /-! ### Uniform circular motion -/
 
@@ -291,7 +420,7 @@ theorem radialProjection_circularMotion (m : ℝ) {r₀ : ℝ} (hr₀ : 0 ≤ r�
     (hu : ‖u‖ = 1) (hw : ‖w‖ = 1) (huw : ⟪u, w⟫_ℝ = 0) (t : ℝ) :
     radialProjection (circularMotion m r₀ ω u w t) = (r₀, 0) := by
   have h : ‖Real.cos (ω * t) • u + Real.sin (ω * t) • w‖ = 1 := by
-    simpa using norm_smul_add_smul_eq_one_of_sq_add_sq (𝕜 := ℝ) hu hw (by simpa using huw)
+    simpa using (norm_smul_add_smul_eq_one_iff (𝕜 := ℝ) hu hw (by simpa using huw)).2
       (Real.cos_sq_add_sin_sq (ω * t))
   simp only [circularMotion, radialProjection, radialMomentum, norm_smul, h, Real.norm_eq_abs,
     abs_of_nonneg hr₀, mul_one, Prod.mk.injEq, true_and]
@@ -307,11 +436,11 @@ theorem sq_sub_inner_sq_circularMotion (m r₀ ω : ℝ) {u w : V} (hu : ‖u‖
       (m * r₀ ^ 2 * ω) ^ 2 := by
   have huw' : RCLike.re ⟪u, w⟫_ℝ = 0 := by simpa using huw
   have h₁ : ‖Real.cos (ω * t) • u + Real.sin (ω * t) • w‖ = 1 := by
-    simpa using norm_smul_add_smul_eq_one_of_sq_add_sq (𝕜 := ℝ) hu hw huw'
+    simpa using (norm_smul_add_smul_eq_one_iff (𝕜 := ℝ) hu hw huw').2
       (Real.cos_sq_add_sin_sq (ω * t))
   have h₂ : ‖-Real.sin (ω * t) • u + Real.cos (ω * t) • w‖ = 1 := by
-    simpa using norm_smul_add_smul_eq_one_of_sq_add_sq (𝕜 := ℝ) hu hw huw'
-      (γ := -Real.sin (ω * t)) (σ := Real.cos (ω * t))
+    simpa using (norm_smul_add_smul_eq_one_iff (𝕜 := ℝ) hu hw huw'
+      (γ := -Real.sin (ω * t)) (σ := Real.cos (ω * t))).2
       (by rw [neg_sq]; exact Real.sin_sq_add_cos_sq (ω * t))
   simp only [circularMotion, norm_smul, h₁, h₂, Real.norm_eq_abs, mul_one, mul_pow, sq_abs,
     inner_smul_left, inner_smul_right, inner_add_left, inner_add_right, real_inner_self_eq_norm_sq,
@@ -353,6 +482,59 @@ theorem
     hasDerivAt_effectivePotential_zero_iff hU hr.ne']
   simp [hm, sub_eq_zero, eq_comm (a := U')]
 
+/-- **Energy conservation for the radial motion.** The reduced Hamiltonian
+`H_ℓ(r, p_r) = p_r² / (2m) + U_ℓ(r)` is constant along an integral curve of its Hamiltonian vector
+field on `[t₁, t₂]` in the half-line `r > 0`, with `U` differentiable along it. -/
+theorem centralForceHamiltonian_effectivePotential_eq_of_hasDerivAt {m ℓ : ℝ} {U : ℝ → ℝ}
+    {γ : ℝ → ℝ × ℝ} {t₁ t₂ : ℝ}
+    (hγ : ∀ t ∈ Set.Icc t₁ t₂, HasDerivAt γ ((stdSymplecticForm (V := ℝ)).hamiltonianVectorField
+      (centralForceHamiltonian m (effectivePotential m ℓ U)) (γ t)) t)
+    (hr : ∀ t ∈ Set.Icc t₁ t₂, 0 < (γ t).1)
+    (hU : ∀ t ∈ Set.Icc t₁ t₂, DifferentiableAt ℝ U (γ t).1) :
+    ∀ t ∈ Set.Icc t₁ t₂, centralForceHamiltonian m (effectivePotential m ℓ U) (γ t) =
+      centralForceHamiltonian m (effectivePotential m ℓ U) (γ t₁) := by
+  have hd (t : ℝ) (ht : t ∈ Set.Icc t₁ t₂) :
+      HasDerivAt (fun s ↦ centralForceHamiltonian m (effectivePotential m ℓ U) (γ s)) 0 t := by
+    have hU' : HasDerivAt (effectivePotential m ℓ U)
+        (deriv U (γ t).1 - ℓ ^ 2 / (m * (γ t).1 ^ 3)) ‖(γ t).1‖ := by
+      rw [Real.norm_of_nonneg (hr t ht).le]
+      exact hasDerivAt_effectivePotential (hU t ht).hasDerivAt (hr t ht).ne'
+    have hH := hasFDerivAt_centralForceHamiltonian (m := m) hU' (hr t ht).ne'
+    have h := hH.comp_hasDerivAt t (hγ t ht)
+    rwa [← hH.fderiv, SymplecticForm.fderiv_apply_hamiltonianVectorField] at h
+  exact constant_of_has_deriv_right_zero (fun t ht ↦ (hd t ht).continuousAt.continuousWithinAt)
+    fun t ht ↦ (hd t (Set.Ico_subset_Icc_self ht)).hasDerivWithinAt
+
+/-- **The radial velocity.** Along an integral curve of the reduced Hamiltonian vector field in
+the half-line `r > 0`, with `U` differentiable at the radius, the radius has derivative
+`r' = p_r / m`. -/
+theorem hasDerivAt_fst_of_hasDerivAt_hamiltonianVectorField_effectivePotential {m ℓ : ℝ}
+    {U : ℝ → ℝ} {γ : ℝ → ℝ × ℝ} {t : ℝ}
+    (hγ : HasDerivAt γ ((stdSymplecticForm (V := ℝ)).hamiltonianVectorField
+      (centralForceHamiltonian m (effectivePotential m ℓ U)) (γ t)) t)
+    (hr : 0 < (γ t).1) (hU : DifferentiableAt ℝ U (γ t).1) :
+    HasDerivAt (fun s ↦ (γ s).1) ((γ t).2 / m) t := by
+  rw [← Prod.mk.eta (p := γ t),
+    stdSymplecticForm_hamiltonianVectorField_centralForceHamiltonian_effectivePotential
+      hU.hasDerivAt hr] at hγ
+  convert (hasFDerivAt_fst (𝕜 := ℝ) (p := γ t)).comp_hasDerivAt t hγ using 1 <;>
+    simp [Function.comp_def]
+
+/-- **The radial force.** Along an integral curve of the reduced Hamiltonian vector field in the
+half-line `r > 0`, with `U` differentiable at the radius, the radial momentum has derivative
+`p_r' = ℓ² / (m r³) - U'(r)`, the negative of the derivative of the effective potential. -/
+theorem hasDerivAt_snd_of_hasDerivAt_hamiltonianVectorField_effectivePotential {m ℓ : ℝ}
+    {U : ℝ → ℝ} {γ : ℝ → ℝ × ℝ} {t : ℝ}
+    (hγ : HasDerivAt γ ((stdSymplecticForm (V := ℝ)).hamiltonianVectorField
+      (centralForceHamiltonian m (effectivePotential m ℓ U)) (γ t)) t)
+    (hr : 0 < (γ t).1) (hU : DifferentiableAt ℝ U (γ t).1) :
+    HasDerivAt (fun s ↦ (γ s).2) (ℓ ^ 2 / (m * (γ t).1 ^ 3) - deriv U (γ t).1) t := by
+  rw [← Prod.mk.eta (p := γ t),
+    stdSymplecticForm_hamiltonianVectorField_centralForceHamiltonian_effectivePotential
+      hU.hasDerivAt hr] at hγ
+  convert (hasFDerivAt_snd (𝕜 := ℝ) (p := γ t)).comp_hasDerivAt t hγ using 1 <;>
+    simp [Function.comp_def]
+
 /-! ### The radial projection of the Hamiltonian flow -/
 
 /-- **Radial reduction of the Hamiltonian vector field.** Away from the collision set, the radial
@@ -380,13 +562,13 @@ theorem fderiv_radialProjection_hamiltonianVectorField_centralForceHamiltonian {
     ring
 
 /-- **Radial reduction of central-force motion.** Let `γ` be an integral curve of the Hamiltonian
-vector field of a central-force Hamiltonian on a preconnected open set `s` of times, avoiding the
+vector field of a central-force Hamiltonian on a preconnected set `s` of times, avoiding the
 collision set, with `U` differentiable along it. If `ℓ²` is the squared angular momentum
 `‖q‖² ‖p‖² - ⟪q, p⟫²` of `γ` at one time `t₀ ∈ s`, then `t ↦ (‖q(t)‖, p_r(t))` is an integral curve
 on `s` of the Hamiltonian vector field of the reduced Hamiltonian
 `H_ℓ(r, p_r) = p_r² / (2m) + U_ℓ(r)`. -/
 theorem hasDerivAt_radialProjection_comp {m ℓ : ℝ} {U : ℝ → ℝ} {γ : ℝ → V × V} {s : Set ℝ}
-    (hs : IsOpen s) (hs' : IsPreconnected s)
+    (hs : IsPreconnected s)
     (hγ : ∀ t ∈ s, HasDerivAt γ
       ((stdSymplecticForm (V := V)).hamiltonianVectorField (centralForceHamiltonian m U) (γ t)) t)
     (hq : ∀ t ∈ s, (γ t).1 ≠ 0) (hU : ∀ t ∈ s, DifferentiableAt ℝ U ‖(γ t).1‖) {t₀ : ℝ}
@@ -399,7 +581,7 @@ theorem hasDerivAt_radialProjection_comp {m ℓ : ℝ} {U : ℝ → ℝ} {γ : �
   have h := ((hasFDerivAt_radialProjection (hq t ht)).comp_hasDerivAt t (hγ t ht))
   rwa [← (hasFDerivAt_radialProjection (hq t ht)).fderiv,
     fderiv_radialProjection_hamiltonianVectorField_centralForceHamiltonian (hU t ht).hasDerivAt
-      (hq t ht) (hℓ.trans (sq_sub_inner_sq_eq_of_hasDerivAt hs hs' hγ hq hU ht₀ ht).symm)] at h
+      (hq t ht) (hℓ.trans (sq_sub_inner_sq_eq_of_hasDerivAt hs hγ ht₀ ht).symm)] at h
 
 /-! ### Circular orbits -/
 

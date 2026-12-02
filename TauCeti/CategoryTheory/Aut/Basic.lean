@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Conj
 public import Mathlib.CategoryTheory.Endomorphism
+public import Mathlib.SetTheory.Cardinal.Finite
 
 /-!
 # Automorphisms in a category
@@ -14,40 +16,79 @@ This file contains general bookkeeping lemmas for automorphisms of objects in a 
 
 ## Main results
 
-* `TauCeti.CategoryTheory.comp_aut_pow_hom_of_comp`: iterating an automorphism that reindexes a
+* `CategoryTheory.Aut.comp_pow_hom_of_comp`: iterating an automorphism that reindexes a
   family of morphisms reindexes that family by the corresponding function iterate.
-* `TauCeti.CategoryTheory.autMulEquivOfIso_hom`: the forward component of an automorphism
-  transported along an isomorphism.
+* `CategoryTheory.Iso.conjAut_symm_apply`: the inverse of conjugation by `α` is conjugation by
+  `α.symm`.
+* `CategoryTheory.Iso.natCard_aut_eq`: isomorphic objects have automorphism groups of the same
+  cardinality.
+* `CategoryTheory.Functor.FullyFaithful.natCard_aut_obj`: a fully faithful functor preserves the
+  cardinality of automorphism groups.
+* `TauCeti.small_iso`, `TauCeti.small_aut`: if the morphisms `X ⟶ Y` form a `w`-small type, so do
+  the isomorphisms `X ≅ Y`; in particular `Aut X` is `w`-small when `X ⟶ X` is, for instance in a
+  `w`-locally small category.
 -/
 
 public section
 
-namespace TauCeti.CategoryTheory
-
-open _root_.CategoryTheory
+namespace CategoryTheory.Aut
 
 universe v u
 
-variable {C : Type u} [Category.{v} C] {X Y : C} {iota : Type*}
-
-/-- The forward component of an automorphism transported along an isomorphism is the conjugate of
-its forward component. -/
-@[simp]
-theorem autMulEquivOfIso_hom (h : X ≅ Y) (a : Aut X) :
-    (Aut.autMulEquivOfIso h a).asIso.hom = h.inv ≫ a.asIso.hom ≫ h.hom :=
-  rfl
+variable {C : Type u} [Category.{v} C] {X Y : C} {ι : Type*}
 
 /-- Iterating an automorphism which reindexes a family of morphisms reindexes that family by the
 corresponding function iterate. -/
-theorem comp_aut_pow_hom_of_comp (gamma : Aut X) (F : iota → (Y ⟶ X)) (s : iota → iota)
-    (h : ∀ i, F i ≫ gamma.asIso.hom = F (s i)) (m : ℕ) (i : iota) :
-    F i ≫ (gamma ^ m).asIso.hom = F ((s^[m]) i) := by
+theorem comp_pow_hom_of_comp (γ : Aut X) (F : ι → (Y ⟶ X)) (s : ι → ι)
+    (h : ∀ i, F i ≫ γ.asIso.hom = F (s i)) (m : ℕ) (i : ι) :
+    F i ≫ (γ ^ m).asIso.hom = F (s^[m] i) := by
   induction m generalizing i with
-  | zero =>
-      rw [pow_zero, Function.iterate_zero_apply]
-      rw [Aut.one_asIso, Iso.refl_hom, Category.comp_id]
-  | succ m ih =>
-      rw [pow_succ]
-      rw [Aut.mul_asIso, Iso.trans_hom, ← Category.assoc, h, ih, Function.iterate_succ_apply]
+  | zero => simp
+  | succ m ih => simp [pow_succ, reassoc_of% h, ih]
 
-end TauCeti.CategoryTheory
+end CategoryTheory.Aut
+
+namespace CategoryTheory
+
+universe v₁ v₂ u₁ u₂
+
+variable {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.{v₂} D]
+
+/-- The inverse of conjugation by `α` on automorphism groups is conjugation by `α.symm`. -/
+@[simp]
+lemma Iso.conjAut_symm_apply {X Y : C} (α : X ≅ Y) (f : Aut Y) :
+    α.conjAut.symm f = α.symm.conjAut f := by
+  rw [MulEquiv.symm_apply_eq]
+  ext1
+  simp [Iso.conjAut_apply]
+
+/-- Isomorphic objects have automorphism groups of the same cardinality: an isomorphism `x ≅ y`
+conjugates `Aut x` onto `Aut y`. -/
+theorem Iso.natCard_aut_eq {X Y : C} (e : X ≅ Y) : Nat.card (Aut X) = Nat.card (Aut Y) :=
+  Nat.card_congr (Aut.autMulEquivOfIso e).toEquiv
+
+/-- A fully faithful functor preserves the cardinality of automorphism groups. -/
+theorem Functor.FullyFaithful.natCard_aut_obj {F : C ⥤ D} (hF : F.FullyFaithful) (x : C) :
+    Nat.card (Aut (F.obj x)) = Nat.card (Aut x) :=
+  (Nat.card_congr (hF.autMulEquivOfFullyFaithful x).toEquiv).symm
+
+end CategoryTheory
+
+namespace TauCeti
+
+open CategoryTheory
+
+universe w v u
+
+variable {C : Type u} [Category.{v} C]
+
+/-- If the morphisms `X ⟶ Y` form a `w`-small type, so do the isomorphisms `X ≅ Y`. -/
+instance small_iso (X Y : C) [Small.{w} (X ⟶ Y)] : Small.{w} (X ≅ Y) :=
+  small_of_injective (f := Iso.hom) fun _ _ h ↦ Iso.ext h
+
+/-- If the endomorphisms of `X` form a `w`-small type, so does its automorphism group. In
+particular automorphism groups in a `w`-locally small category are `w`-small. -/
+instance small_aut (X : C) [Small.{w} (X ⟶ X)] : Small.{w} (Aut X) :=
+  small_map Aut.isoEquiv
+
+end TauCeti

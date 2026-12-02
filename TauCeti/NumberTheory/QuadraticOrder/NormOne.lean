@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.QuadraticOrder.Split.Basic
 public import TauCeti.RingTheory.Norm.Units
 public import Mathlib.NumberTheory.Pell
 import Mathlib.RingTheory.Norm.Basic
+import TauCeti.Algebra.QuadraticAlgebra.Discriminant
 
 /-!
 # Norm-one units of quadratic orders
@@ -129,17 +130,11 @@ theorem norm_coe (z : toSubalgebra D hD) :
 /-- For negative discriminant every unit has norm one. -/
 theorem norm_unit_eq_one_of_neg (hneg : D < 0) (u : (toSubalgebra D hD)ˣ) :
     _root_.Algebra.norm ℤ (u : toSubalgebra D hD) = 1 := by
-  rcases Int.isUnit_iff.mp
-      (u.isUnit.map (_root_.Algebra.norm ℤ : toSubalgebra D hD →* ℤ)) with h | h
-  · exact h
-  · have hn := norm_coe D hD (u : toSubalgebra D hD)
-    rw [h, QuadraticAlgebra.norm_def] at hn
-    norm_num only [Int.cast_neg, Int.cast_one, zero_mul, zero_add] at hn
-    have hd : (D : ℚ) < 0 := by exact_mod_cast hneg
-    have := mul_nonneg (neg_nonneg.mpr hd.le)
-      (sq_nonneg (u : QuadraticAlgebra ℚ (D : ℚ) 0).im)
-    exfalso
-    nlinarith only [hn, this, sq_nonneg (u : QuadraticAlgebra ℚ (D : ℚ) 0).re]
+  let z : (QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D)ˣ :=
+    Units.map (equivToSubalgebra D hD).symm.toRingHom.toMonoidHom u
+  have hz : QuadraticAlgebra.norm (z : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D) = 1 :=
+    QuadraticAlgebra.norm_eq_one_of_discr_nonpos (by rw [parameter_discr D hD]; omega) z
+  simpa [z] using (norm_equivToSubalgebra D hD z).trans hz
 
 /-- At negative discriminant the norm-one subgroup is the full unit group. -/
 theorem normOneUnits_eq_top_of_neg (hneg : D < 0) : normOneUnits D hD = ⊤ := by
@@ -153,164 +148,140 @@ theorem neg_one_mem_normOneUnits : (-1 : (toSubalgebra D hD)ˣ) ∈ normOneUnits
   simpa using norm_equivToSubalgebra D hD
     (-1 : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D)
 
-include hD in
-private theorem model_norm_one_equation
-    (z : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D) (hz : z.norm = 1) :
-    (2 * z.re + D * z.im) ^ 2 - D * z.im ^ 2 = 4 := by
-  have hp := parameter_discr D hD
-  rw [QuadraticAlgebra.discr_def] at hp
-  rw [QuadraticAlgebra.norm_def] at hz
-  linear_combination 4 * hz + z.im ^ 2 * hp
-
 /-- Away from discriminants minus three and minus four, a negative-discriminant order has
 only the units one and minus one. -/
 theorem units_eq_one_or_neg_one_of_neg (hneg : D < 0) (h₃ : D ≠ -3) (h₄ : D ≠ -4)
     (u : (toSubalgebra D hD)ˣ) : u = 1 ∨ u = -1 := by
-  let z := (equivToSubalgebra D hD).symm (u : toSubalgebra D hD)
-  have hz : z.norm = 1 := by
-    rw [← norm_equivToSubalgebra D hD z, AlgEquiv.apply_symm_apply]
-    exact norm_unit_eq_one_of_neg D hD hneg u
-  have he := model_norm_one_equation D hD z hz
-  have hd : D ≤ -5 := by omega
-  have him : z.im = 0 := by
-    have hn : z.im ^ 2 < 1 := by
-      nlinarith [sq_nonneg (2 * z.re + D * z.im), sq_nonneg z.im]
-    have hn₀ : z.im ^ 2 = 0 := by have := sq_nonneg z.im; omega
-    exact sq_eq_zero_iff.mp hn₀
-  rw [QuadraticAlgebra.norm_def, him] at hz
-  have hre : z.re ^ 2 = 1 := by nlinarith [hz]
-  rcases sq_eq_one_iff.mp hre with h | h
-  · left
-    apply Units.ext
-    apply (equivToSubalgebra D hD).symm.injective
-    ext <;> simp [z, h, him]
-  · right
-    apply Units.ext
-    apply (equivToSubalgebra D hD).symm.injective
-    ext <;> simp [z, h, him]
+  let e : (toSubalgebra D hD)ˣ ≃* (QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D)ˣ :=
+    Units.mapEquiv (equivToSubalgebra D hD).symm.toRingEquiv.toMulEquiv
+  rcases QuadraticAlgebra.units_eq_one_or_neg_one_of_discr_lt_neg_four
+      (by rw [parameter_discr D hD]; omega) (e u) with h | h
+  · exact .inl (e.injective (by simpa using h))
+  · exact .inr (e.injective (h.trans (Units.ext (by simp [e]))))
 
 /-- Apart from the two exceptional negative discriminants, the unit group has order two. -/
 theorem card_units_of_neg_of_ne (hneg : D < 0) (h₃ : D ≠ -3) (h₄ : D ≠ -4) :
     Nat.card (toSubalgebra D hD)ˣ = 2 := by
-  let f : Fin 2 → (toSubalgebra D hD)ˣ := ![1, -1]
-  have hf : Function.Bijective f := by
-    constructor
-    · intro i j hij
-      fin_cases i <;> fin_cases j <;> first | rfl |
-        (have h := congrArg (fun u : (toSubalgebra D hD)ˣ ↦
-          (((u : toSubalgebra D hD) : QuadraticAlgebra ℚ (D : ℚ) 0).re)) hij
-         norm_num [f] at h)
-    · intro u
-      rcases units_eq_one_or_neg_one_of_neg D hD hneg h₃ h₄ u with h | h
-      · exact ⟨0, h.symm⟩
-      · exact ⟨1, h.symm⟩
-  simpa using (Nat.card_eq_of_bijective f hf).symm
+  refine Nat.card_eq_two_iff.mpr ⟨1, -1, fun h ↦ ?_, Set.eq_univ_of_forall fun u ↦ ?_⟩
+  · have h := congrArg (fun u : (toSubalgebra D hD)ˣ ↦
+      (((u : toSubalgebra D hD) : QuadraticAlgebra ℚ (D : ℚ) 0).re)) h
+    norm_num at h
+  · rcases units_eq_one_or_neg_one_of_neg D hD hneg h₃ h₄ u with h | h <;> simp [h]
 
 private def negFourUnitary (i : Fin 4) : unitary (QuadraticAlgebra ℤ (-5) (-4)) :=
   ⟨![⟨1, 0⟩, ⟨-1, 0⟩, ⟨2, 1⟩, ⟨-2, -1⟩] i, by
     apply QuadraticAlgebra.norm_eq_one_iff_mem_unitary.mp
     fin_cases i <;> norm_num [QuadraticAlgebra.norm_def]⟩
 
-private theorem negFourUnitary_bijective : Function.Bijective negFourUnitary := by
-  constructor
-  · intro i j hij
-    fin_cases i <;> fin_cases j <;> first | rfl |
-      (have h := congrArg (fun z : unitary (QuadraticAlgebra ℤ (-5) (-4)) ↦
-        ((z : QuadraticAlgebra ℤ (-5) (-4)).re, (z : QuadraticAlgebra ℤ (-5) (-4)).im)) hij
-       norm_num [negFourUnitary] at h)
-  · intro z
-    have hz := QuadraticAlgebra.norm_eq_one_iff_mem_unitary.mpr z.property
-    norm_num [QuadraticAlgebra.norm_def] at hz
-    have hi : (z : QuadraticAlgebra ℤ (-5) (-4)).im ^ 2 ≤ 1 := by
-      nlinarith [sq_nonneg ((z : QuadraticAlgebra ℤ (-5) (-4)).re - 2 * z.val.im)]
-    have hb : -1 ≤ z.val.im ∧ z.val.im ≤ 1 := by constructor <;> nlinarith
-    have hc : z.val.im = -1 ∨ z.val.im = 0 ∨ z.val.im = 1 := by omega
-    rcases hc with h | h | h
-    · have hr : z.val.re = -2 := by rw [h] at hz; nlinarith [hz]
-      refine ⟨3, ?_⟩
+private theorem negFourUnitary_injective : Function.Injective negFourUnitary := by
+  intro i j hij
+  fin_cases i <;> fin_cases j <;> first | rfl |
+    (have h := congrArg (fun z : unitary (QuadraticAlgebra ℤ (-5) (-4)) ↦
+      ((z : QuadraticAlgebra ℤ (-5) (-4)).re, (z : QuadraticAlgebra ℤ (-5) (-4)).im)) hij
+     norm_num [negFourUnitary] at h)
+
+private theorem negFourUnitary_surjective : Function.Surjective negFourUnitary := by
+  intro z
+  have hz := QuadraticAlgebra.norm_eq_one_iff_mem_unitary.mpr z.property
+  norm_num [QuadraticAlgebra.norm_def] at hz
+  have hi : (z : QuadraticAlgebra ℤ (-5) (-4)).im ^ 2 ≤ 1 := by
+    nlinarith [sq_nonneg ((z : QuadraticAlgebra ℤ (-5) (-4)).re - 2 * z.val.im)]
+  have hb : -1 ≤ z.val.im ∧ z.val.im ≤ 1 := by constructor <;> nlinarith
+  have hc : z.val.im = -1 ∨ z.val.im = 0 ∨ z.val.im = 1 := by omega
+  rcases hc with h | h | h
+  · have hr : z.val.re = -2 := by rw [h] at hz; nlinarith [hz]
+    refine ⟨3, ?_⟩
+    apply Subtype.ext
+    ext <;> simp [negFourUnitary, h, hr]
+  · have hr : z.val.re = 1 ∨ z.val.re = -1 := by
+      rw [h] at hz
+      apply sq_eq_one_iff.mp
+      nlinarith [hz]
+    rcases hr with hr | hr
+    · refine ⟨0, ?_⟩
       apply Subtype.ext
       ext <;> simp [negFourUnitary, h, hr]
-    · have hr : z.val.re = 1 ∨ z.val.re = -1 := by
-        rw [h] at hz
-        apply sq_eq_one_iff.mp
-        nlinarith [hz]
-      rcases hr with hr | hr
-      · refine ⟨0, ?_⟩
-        apply Subtype.ext
-        ext <;> simp [negFourUnitary, h, hr]
-      · refine ⟨1, ?_⟩
-        apply Subtype.ext
-        ext <;> simp [negFourUnitary, h, hr]
-    · have hr : z.val.re = 2 := by rw [h] at hz; nlinarith [hz]
-      refine ⟨2, ?_⟩
+    · refine ⟨1, ?_⟩
       apply Subtype.ext
       ext <;> simp [negFourUnitary, h, hr]
+  · have hr : z.val.re = 2 := by rw [h] at hz; nlinarith [hz]
+    refine ⟨2, ?_⟩
+    apply Subtype.ext
+    ext <;> simp [negFourUnitary, h, hr]
 
 /-- The discriminant-minus-four order has four units. -/
 theorem card_units_neg_four : Nat.card (toSubalgebra (-4) (by decide))ˣ = 4 := by
   have h := Nat.card_congr (normOneUnitsEquivUnitary (-4) (by decide)).toEquiv
   rw [normOneUnits_eq_top_of_neg _ _ (by decide), Subgroup.card_top] at h
   exact h.trans (by
-    simpa using (Nat.card_eq_of_bijective negFourUnitary negFourUnitary_bijective).symm)
+    simpa using (Nat.card_eq_of_bijective negFourUnitary
+      ⟨negFourUnitary_injective, negFourUnitary_surjective⟩).symm)
 
 private def negThreeUnitary (i : Fin 6) : unitary (QuadraticAlgebra ℤ (-3) (-3)) :=
   ⟨![⟨1, 0⟩, ⟨-1, 0⟩, ⟨1, 1⟩, ⟨2, 1⟩, ⟨-1, -1⟩, ⟨-2, -1⟩] i, by
     apply QuadraticAlgebra.norm_eq_one_iff_mem_unitary.mp
     fin_cases i <;> norm_num [QuadraticAlgebra.norm_def]⟩
 
-private theorem negThreeUnitary_bijective : Function.Bijective negThreeUnitary := by
-  constructor
-  · intro i j hij
-    fin_cases i <;> fin_cases j <;> first | rfl |
-      (have h := congrArg (fun z : unitary (QuadraticAlgebra ℤ (-3) (-3)) ↦
-        ((z : QuadraticAlgebra ℤ (-3) (-3)).re, (z : QuadraticAlgebra ℤ (-3) (-3)).im)) hij
-       norm_num [negThreeUnitary] at h)
-  · intro z
-    have hz := QuadraticAlgebra.norm_eq_one_iff_mem_unitary.mpr z.property
-    norm_num [QuadraticAlgebra.norm_def] at hz
-    have hi : z.val.im ^ 2 ≤ 1 := by
-      nlinarith [sq_nonneg (2 * z.val.re - 3 * z.val.im)]
-    have hb : -1 ≤ z.val.im ∧ z.val.im ≤ 1 := by constructor <;> nlinarith
-    have hc : z.val.im = -1 ∨ z.val.im = 0 ∨ z.val.im = 1 := by omega
-    rcases hc with h | h | h
-    · have hr : (z.val.re + 1) * (z.val.re + 2) = 0 := by rw [h] at hz; nlinarith [hz]
-      rcases mul_eq_zero.mp hr with hr | hr
-      · have hr' : z.val.re = -1 := by omega
-        refine ⟨4, ?_⟩
-        apply Subtype.ext
-        ext <;> simp [negThreeUnitary, h, hr']
-      · have hr' : z.val.re = -2 := by omega
-        refine ⟨5, ?_⟩
-        apply Subtype.ext
-        ext <;> simp [negThreeUnitary, h, hr']
-    · have hr : z.val.re = 1 ∨ z.val.re = -1 := by
-        rw [h] at hz
-        apply sq_eq_one_iff.mp
-        nlinarith [hz]
-      rcases hr with hr | hr
-      · refine ⟨0, ?_⟩
-        apply Subtype.ext
-        ext <;> simp [negThreeUnitary, h, hr]
-      · refine ⟨1, ?_⟩
-        apply Subtype.ext
-        ext <;> simp [negThreeUnitary, h, hr]
-    · have hr : (z.val.re - 1) * (z.val.re - 2) = 0 := by rw [h] at hz; nlinarith [hz]
-      rcases mul_eq_zero.mp hr with hr | hr
-      · have hr' : z.val.re = 1 := by omega
-        refine ⟨2, ?_⟩
-        apply Subtype.ext
-        ext <;> simp [negThreeUnitary, h, hr']
-      · have hr' : z.val.re = 2 := by omega
-        refine ⟨3, ?_⟩
-        apply Subtype.ext
-        ext <;> simp [negThreeUnitary, h, hr']
+private theorem negThreeUnitary_injective : Function.Injective negThreeUnitary := by
+  intro i j hij
+  fin_cases i <;> fin_cases j <;> first | rfl |
+    (have h := congrArg (fun z : unitary (QuadraticAlgebra ℤ (-3) (-3)) ↦
+      ((z : QuadraticAlgebra ℤ (-3) (-3)).re, (z : QuadraticAlgebra ℤ (-3) (-3)).im)) hij
+     norm_num [negThreeUnitary] at h)
+
+private theorem neg_negThreeUnitary (i : Fin 6) :
+    -negThreeUnitary i = negThreeUnitary (![1, 0, 4, 5, 2, 3] i) := by
+  fin_cases i <;> exact Subtype.ext (by ext <;> simp [negThreeUnitary, Unitary.coe_neg])
+
+/-- Every unitary element of `QuadraticAlgebra ℤ (-3) (-3)` with imaginary part `1` lies in the
+range of `negThreeUnitary`. -/
+private theorem exists_negThreeUnitary_eq_of_im_eq_one
+    (z : unitary (QuadraticAlgebra ℤ (-3) (-3))) (h : z.val.im = 1) :
+    ∃ i, negThreeUnitary i = z := by
+  have hz := QuadraticAlgebra.norm_eq_one_iff_mem_unitary.mpr z.property
+  norm_num [QuadraticAlgebra.norm_def] at hz
+  have hr : (z.val.re - 1) * (z.val.re - 2) = 0 := by rw [h] at hz; nlinarith [hz]
+  rcases mul_eq_zero.mp hr with hr | hr
+  · have hr' : z.val.re = 1 := by omega
+    refine ⟨2, ?_⟩
+    apply Subtype.ext
+    ext <;> simp [negThreeUnitary, h, hr']
+  · have hr' : z.val.re = 2 := by omega
+    refine ⟨3, ?_⟩
+    apply Subtype.ext
+    ext <;> simp [negThreeUnitary, h, hr']
+
+private theorem negThreeUnitary_surjective : Function.Surjective negThreeUnitary := by
+  intro z
+  have hz := QuadraticAlgebra.norm_eq_one_iff_mem_unitary.mpr z.property
+  norm_num [QuadraticAlgebra.norm_def] at hz
+  have hi : z.val.im ^ 2 ≤ 1 := by
+    nlinarith [sq_nonneg (2 * z.val.re - 3 * z.val.im)]
+  have hb : -1 ≤ z.val.im ∧ z.val.im ≤ 1 := by constructor <;> nlinarith
+  have hc : z.val.im = -1 ∨ z.val.im = 0 ∨ z.val.im = 1 := by omega
+  rcases hc with h | h | h
+  · obtain ⟨i, hi⟩ := exists_negThreeUnitary_eq_of_im_eq_one (-z) (by simp [Unitary.coe_neg, h])
+    exact ⟨![1, 0, 4, 5, 2, 3] i, by rw [← neg_negThreeUnitary, hi, neg_neg]⟩
+  · have hr : z.val.re = 1 ∨ z.val.re = -1 := by
+      rw [h] at hz
+      apply sq_eq_one_iff.mp
+      nlinarith [hz]
+    rcases hr with hr | hr
+    · refine ⟨0, ?_⟩
+      apply Subtype.ext
+      ext <;> simp [negThreeUnitary, h, hr]
+    · refine ⟨1, ?_⟩
+      apply Subtype.ext
+      ext <;> simp [negThreeUnitary, h, hr]
+  · exact exists_negThreeUnitary_eq_of_im_eq_one z h
 
 /-- The discriminant-minus-three order has six units. -/
 theorem card_units_neg_three : Nat.card (toSubalgebra (-3) (by decide))ˣ = 6 := by
   have h := Nat.card_congr (normOneUnitsEquivUnitary (-3) (by decide)).toEquiv
   rw [normOneUnits_eq_top_of_neg _ _ (by decide), Subgroup.card_top] at h
   exact h.trans (by
-    simpa using (Nat.card_eq_of_bijective negThreeUnitary negThreeUnitary_bijective).symm)
+    simpa using (Nat.card_eq_of_bijective negThreeUnitary
+      ⟨negThreeUnitary_injective, negThreeUnitary_surjective⟩).symm)
 
 /-- The unit count for every negative quadratic discriminant, including the two exceptions. -/
 theorem card_units_of_neg (hneg : D < 0) :
@@ -381,22 +352,16 @@ theorem normOneUnits_eq_one_or_neg_one_of_sq (s : ℤ) (hs : s ≠ 0)
 /-- A nonzero square-discriminant order has two norm-one units, computed in the product order. -/
 theorem card_normOneUnits_sq (s : ℤ) (hs : s ≠ 0) :
     Nat.card (normOneUnits (s ^ 2) (by rw [Int.sq_emod_four]; omega)) = 2 := by
-  let U := normOneUnits (s ^ 2) (by rw [Int.sq_emod_four]; omega)
-  let f : Fin 2 → U := ![1, ⟨-1, neg_one_mem_normOneUnits _ _⟩]
-  have hf : Function.Bijective f := by
-    constructor
-    · intro i j hij
-      fin_cases i <;> fin_cases j <;> first | rfl |
-        (have h := congrArg (fun u : U ↦
-          ((((u : (toSubalgebra (s ^ 2) (by rw [Int.sq_emod_four]; omega))ˣ) :
-            toSubalgebra (s ^ 2) (by rw [Int.sq_emod_four]; omega)) :
-              QuadraticAlgebra ℚ ((s ^ 2 : ℤ) : ℚ) 0).re)) hij
-         norm_num [f] at h)
-    · intro u
-      rcases normOneUnits_eq_one_or_neg_one_of_sq s hs u with h | h
-      · exact ⟨0, Subtype.ext h.symm⟩
-      · exact ⟨1, Subtype.ext h.symm⟩
-  simpa only [U] using (Nat.card_eq_of_bijective f hf).symm.trans (Nat.card_fin _)
+  refine Nat.card_eq_two_iff.mpr ⟨1, ⟨-1, neg_one_mem_normOneUnits _ _⟩, fun h ↦ ?_,
+    Set.eq_univ_of_forall fun u ↦ ?_⟩
+  · have h := congrArg (fun u : normOneUnits (s ^ 2) (by rw [Int.sq_emod_four]; omega) ↦
+      ((((u : (toSubalgebra (s ^ 2) (by rw [Int.sq_emod_four]; omega))ˣ) :
+        toSubalgebra (s ^ 2) (by rw [Int.sq_emod_four]; omega)) :
+          QuadraticAlgebra ℚ ((s ^ 2 : ℤ) : ℚ) 0).re)) h
+    norm_num at h
+  · rcases normOneUnits_eq_one_or_neg_one_of_sq s hs u with h | h
+    · exact Or.inl (Subtype.ext h)
+    · exact Or.inr (Subtype.ext h)
 
 /-- Nonzero square-discriminant quadratic orders have finite norm-one unit groups. -/
 theorem finite_normOneUnits_sq (s : ℤ) (hs : s ≠ 0) :

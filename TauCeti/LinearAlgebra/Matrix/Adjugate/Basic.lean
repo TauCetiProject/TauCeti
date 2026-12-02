@@ -7,6 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.LinearAlgebra.Matrix.Trace
+public import TauCeti.LinearAlgebra.Matrix.Module
+import Mathlib.LinearAlgebra.Matrix.Block
 
 /-!
 # Matrix adjugation
@@ -14,94 +16,161 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 This file records dimension-independent consequences of the standard matrix adjugate identities.
 
 The adjugate identity `adj A * A = det A • 1` also acts on vectors with entries in a module: if a
-family `v` of elements of a `K`-module satisfies the linear relations `∑ⱼ A i j • v j = 0`, then
+family `v` of elements of an `R`-module satisfies the linear relations `∑ⱼ A i j • v j = 0`, then
 `det A` kills every `v k` (`Matrix.det_smul_eq_zero_of_sum_smul_eq_zero`). This is the
 determinant trick behind the Cayley–Hamilton and Nakayama arguments for finitely generated modules.
 
 It also identifies the adjugate of a matrix `A` with a right inverse `B` as `det A • B`
 (`Matrix.adjugate_eq_det_smul_of_mul_eq_one`); for a unitary matrix, `B` is the conjugate
-transpose.
+transpose. Consequently the adjugate commutes with conjugation by an invertible matrix:
+`adj (P * A * Q) = P * adj A * Q` when `P * Q = 1` (`Matrix.adjugate_mul_mul_of_mul_eq_one`).
 
-The same identity cancels a square matrix `A` with `A * B = c • 1` for a non-zero-divisor `c`, so
-that `B * A = c • 1` as well (`Matrix.mul_eq_smul_one_comm`). For `c = 1` this is
-`mul_eq_one_comm`; for general `c` it compares a form with its `c`-scaled dual, whose Gram matrix
-is `c` times the inverse Gram matrix.
+The same identity shows that if `A * B = c • 1` for a left-regular scalar `c`, then `det A` and
+`det B` are left-regular (`Matrix.isLeftRegular_det_left_of_mul_eq_smul_one`,
+`Matrix.isLeftRegular_det_right_of_mul_eq_smul_one`) and hence `A` and `B` are regular
+(`Matrix.isRegular_left_of_mul_eq_smul_one`, `Matrix.isRegular_right_of_mul_eq_smul_one`).
+In particular, such scalar quasi-inverses commute: `A * B = c • 1 ↔ B * A = c • 1`
+(`Matrix.mul_eq_smul_one_comm`). For `c = 1` this is `mul_eq_one_comm`; for general `c` it compares
+a form with its `c`-scaled dual, whose Gram matrix is `c` times the inverse Gram matrix. Such
+inverses up to `c` are transported by congruence: if `B₁ = Pᵀ * B₂ * P` where `P` has a right
+inverse `P'`, and `B₁ * D₁ = B₂ * D₂ = c • 1`, then `D₁ = P' * D₂ * P'ᵀ`
+(`Matrix.mul_mul_transpose_eq_of_mul_eq_smul_one`), and they transport along ring homomorphisms
+(`Matrix.map_mul_eq_smul_one`, `Matrix.map_mul_eq_smul_one_iff`).
 
 Cramer's rule expresses the determinant of `A` with one row or one column replaced through the
 adjugate. Summing over the replaced row, or over the replaced column, gives in both cases
 `trace (adj A * B)` (`Matrix.sum_det_updateRow_eq_trace_adjugate_mul` and
 `Matrix.sum_det_updateCol_eq_trace_adjugate_mul`): Jacobi's formula for the derivative of `det` at
 `A` in the direction `B`, read row by row or column by column.
+
+For a matrix indexed by `Fin (n + 1)`, the corner entry of the adjugate is the leading principal
+minor of order `n` (`Matrix.adjugate_last_last_eq_det_submatrix_castSucc`). Over any finite index
+type, a diagonal entry `adj A i i` is the principal minor of `A` away from `i`
+(`Matrix.adjugate_apply_self_eq_det_submatrix`). When the rows of `A` other than row `j` sum to
+`0`, column `j` of the adjugate is constant
+(`Matrix.adjugate_apply_eq_adjugate_apply_self_of_sum_eq_zero`); this is how the adjugate of a
+Laplacian is computed from its principal minors.
 -/
 
 public section
 
 namespace Matrix
 
-variable {K : Type*} [CommRing K]
+variable {R : Type*} [CommRing R]
 
-/-- For a square matrix with finite indices, the left adjugate equation is equivalent to
-determinant one. -/
+/-- The adjugate of a square matrix `A` is a left inverse of `A` exactly when `det A = 1`. -/
 @[simp]
 theorem adjugate_mul_self_eq_one_iff_det_eq_one {n : Type*} [Fintype n] [DecidableEq n]
-    (A : Matrix n n K) :
+    (A : Matrix n n R) :
     Matrix.adjugate A * A = 1 ↔ A.det = 1 := by
-  cases isEmpty_or_nonempty n with
-  | inl _ =>
-      constructor
-      · intro _
-        simp
-      · intro _
-        exact Subsingleton.elim _ _
-  | inr _ =>
-      constructor
-      · intro h
-        rw [Matrix.adjugate_mul] at h
-        let i : n := Classical.choice (inferInstance : Nonempty n)
-        have hii := congrArg (fun M : Matrix n n K ↦ M i i) h
-        simpa using hii
-      · intro h
-        rw [Matrix.adjugate_mul, h, one_smul]
+  rw [adjugate_mul]
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, one_smul]⟩
+  cases isEmpty_or_nonempty n
+  · simp
+  · inhabit n
+    simpa using congr($h default default)
 
 /-- The adjugate of a square matrix with a right inverse `B` is its determinant times `B`. -/
 theorem adjugate_eq_det_smul_of_mul_eq_one {n : Type*} [Fintype n] [DecidableEq n]
-    {A B : Matrix n n K} (h : A * B = 1) : A.adjugate = A.det • B := by
+    {A B : Matrix n n R} (h : A * B = 1) : A.adjugate = A.det • B := by
   rw [← Matrix.mul_one A.adjugate, ← h, ← Matrix.mul_assoc, adjugate_mul, Matrix.smul_mul,
     Matrix.one_mul]
+
+/-- **The adjugate commutes with conjugation.** If `P * Q = 1`, then the adjugate of `P * A * Q`
+is `P * adj A * Q`. For a unitary `P`, `Q` is the conjugate transpose. -/
+theorem adjugate_mul_mul_of_mul_eq_one {n : Type*} [Fintype n] [DecidableEq n]
+    {P Q : Matrix n n R} (h : P * Q = 1) (A : Matrix n n R) :
+    (P * A * Q).adjugate = P * A.adjugate * Q := by
+  have h' : Q * P = 1 := mul_eq_one_comm.1 h
+  -- `adj Q = det Q • P` and `adj P = det P • Q`, and `det Q * det P = det (Q * P) = 1`.
+  rw [adjugate_mul_distrib, adjugate_mul_distrib, adjugate_eq_det_smul_of_mul_eq_one h,
+    adjugate_eq_det_smul_of_mul_eq_one h', Matrix.smul_mul, Matrix.mul_smul, Matrix.mul_smul,
+    smul_smul, ← det_mul, h', det_one, one_smul, Matrix.mul_assoc]
 
 /-- **The determinant trick.** If a family `v` of elements of a module satisfies the linear
 relations `∑ⱼ A i j • v j = 0` for every `i`, then `det A` kills every member of the family. -/
 theorem det_smul_eq_zero_of_sum_smul_eq_zero {ι M : Type*} [Fintype ι] [DecidableEq ι]
-    [AddCommMonoid M] [Module K M] (A : Matrix ι ι K) {v : ι → M}
+    [AddCommMonoid M] [Module R M] (A : Matrix ι ι R) {v : ι → M}
     (hv : ∀ i, ∑ j, A i j • v j = 0) (k : ι) : A.det • v k = 0 := by
   calc A.det • v k = ∑ j, (A.adjugate * A) k j • v j := by
         simp [adjugate_mul, Matrix.smul_apply, Matrix.one_apply, ite_smul]
-    _ = ∑ i, A.adjugate k i • ∑ j, A i j • v j := by
-        simp only [Matrix.mul_apply, Finset.sum_smul, Finset.smul_sum, mul_smul]
-        exact Finset.sum_comm
+    _ = ∑ i, A.adjugate k i • ∑ j, A i j • v j := Matrix.sum_mul_apply_smul A.adjugate A v k
     _ = 0 := by simp [hv]
+
+/-- If `A * B = c • 1` over a commutative ring with `c` left-regular, then `det A` is
+left-regular. -/
+theorem isLeftRegular_det_left_of_mul_eq_smul_one {n : Type*} [Fintype n] [DecidableEq n]
+    {A B : Matrix n n R} {c : R} (hc : IsLeftRegular c) (h : A * B = c • 1) :
+    IsLeftRegular A.det := by
+  have hBA : B.det * A.det = c ^ Fintype.card n := by
+    rw [mul_comm, ← det_mul, h, det_smul, det_one, mul_one]
+  exact .of_mul (hBA ▸ hc.pow _)
+
+/-- If `A * B = c • 1` over a commutative ring with `c` left-regular, then `det B` is
+left-regular. -/
+theorem isLeftRegular_det_right_of_mul_eq_smul_one {n : Type*} [Fintype n] [DecidableEq n]
+    {A B : Matrix n n R} {c : R} (hc : IsLeftRegular c) (h : A * B = c • 1) :
+    IsLeftRegular B.det := by
+  have hAB : A.det * B.det = c ^ Fintype.card n := by
+    rw [← det_mul, h, det_smul, det_one, mul_one]
+  exact .of_mul (hAB ▸ hc.pow _)
+
+/-- If `A * B = c • 1` over a commutative ring with `c` left-regular, then `A` is regular. -/
+theorem isRegular_left_of_mul_eq_smul_one {n : Type*} [Fintype n] [DecidableEq n]
+    {A B : Matrix n n R} {c : R} (hc : IsLeftRegular c) (h : A * B = c • 1) :
+    IsRegular A :=
+  isRegular_of_isLeftRegular_det (isLeftRegular_det_left_of_mul_eq_smul_one hc h)
+
+/-- If `A * B = c • 1` over a commutative ring with `c` left-regular, then `B` is regular. -/
+theorem isRegular_right_of_mul_eq_smul_one {n : Type*} [Fintype n] [DecidableEq n]
+    {A B : Matrix n n R} {c : R} (hc : IsLeftRegular c) (h : A * B = c • 1) :
+    IsRegular B :=
+  isRegular_of_isLeftRegular_det (isLeftRegular_det_right_of_mul_eq_smul_one hc h)
 
 /-- **Inverses up to a scalar commute.** If `A * B = c • 1` for square matrices over a commutative
 ring and a non-zero-divisor `c`, then `B * A = c • 1`. -/
-theorem mul_eq_smul_one_comm {n : Type*} [Fintype n] [DecidableEq n] {A B : Matrix n n K} {c : K}
-    (hc : c ∈ nonZeroDivisors K) : A * B = c • 1 ↔ B * A = c • 1 := by
-  suffices key : ∀ A B : Matrix n n K, A * B = c • 1 → B * A = c • 1 from ⟨key A B, key B A⟩
+theorem mul_eq_smul_one_comm {n : Type*} [Fintype n] [DecidableEq n] {A B : Matrix n n R} {c : R}
+    (hc : c ∈ nonZeroDivisors R) : A * B = c • 1 ↔ B * A = c • 1 := by
+  suffices key : ∀ A B : Matrix n n R, A * B = c • 1 → B * A = c • 1 from ⟨key A B, key B A⟩
   intro A B h
-  -- `det A` divides a power of `c`, so it is a non-zero-divisor and cancels `A` on the left.
-  have hdet : A.det ∈ nonZeroDivisors K := by
-    have := congrArg det h
-    rw [det_mul, det_smul, det_one, mul_one] at this
-    exact (mul_mem_nonZeroDivisors.mp (this ▸ pow_mem hc _)).1
-  refine (isRegular_of_isLeftRegular_det
-    (isRegular_iff_mem_nonZeroDivisors.mpr hdet).left).left ?_
-  change A * (B * A) = A * (c • 1)
-  rw [← Matrix.mul_assoc, h, Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul, Matrix.mul_one]
+  apply (isRegular_left_of_mul_eq_smul_one (isRegular_iff_mem_nonZeroDivisors.mpr hc).left h).left
+  simp only [← Matrix.mul_assoc, h, Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul,
+    Matrix.mul_one]
+
+/-- **Congruence transports inverses up to a scalar.** If `P` has a right inverse `P'` and
+`B₁ = Pᵀ * B₂ * P`, and both `B₁ * D₁` and `B₂ * D₂` are the scalar matrix `c • 1` for a
+non-zero-divisor `c`, then `P' * D₂ * P'ᵀ = D₁`. The right inverse `P'` is then also a left
+inverse of `P`, since `D₁ * Pᵀ * B₂` is a left inverse of `P` up to `c`. -/
+theorem mul_mul_transpose_eq_of_mul_eq_smul_one {ι κ : Type*} [Fintype ι] [DecidableEq ι]
+    [Fintype κ] [DecidableEq κ] {c : R} (hc : c ∈ nonZeroDivisors R) {P : Matrix κ ι R}
+    {P' : Matrix ι κ R} {B₁ D₁ : Matrix ι ι R} {B₂ D₂ : Matrix κ κ R} (hPP' : P * P' = 1)
+    (hG : B₁ = Pᵀ * B₂ * P) (h₁ : B₁ * D₁ = c • 1) (h₂ : B₂ * D₂ = c • 1) :
+    P' * D₂ * P'ᵀ = D₁ := by
+  have hHG := (mul_eq_smul_one_comm hc).mp h₁
+  have hcancel {X Y : Matrix ι ι R} (h : c • X = c • Y) : X = Y :=
+    (isRegular_iff_mem_nonZeroDivisors.mpr hc).left.matrix h
+  -- `D₁ * Pᵀ * B₂` is `c • P'`, and it is a left inverse of `P` up to `c`, so `P' * P = 1`.
+  have hQ : D₁ * Pᵀ * B₂ = c • P' := by
+    calc D₁ * Pᵀ * B₂ = D₁ * Pᵀ * B₂ * (P * P') := by rw [hPP', Matrix.mul_one]
+      _ = D₁ * B₁ * P' := by rw [hG]; simp only [Matrix.mul_assoc]
+      _ = c • P' := by rw [hHG, Matrix.smul_mul, Matrix.one_mul]
+  have hP'P : P' * P = 1 := hcancel <| by
+    rw [← Matrix.smul_mul, ← hQ, ← hHG, hG]
+    simp only [Matrix.mul_assoc]
+  refine hcancel ?_
+  calc c • (P' * D₂ * P'ᵀ)
+      = D₁ * Pᵀ * (B₂ * D₂) * P'ᵀ := by
+        rw [← Matrix.smul_mul, ← Matrix.smul_mul, ← hQ]
+        simp only [Matrix.mul_assoc]
+    _ = c • D₁ := by
+        rw [h₂, Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul, Matrix.mul_assoc,
+          ← Matrix.transpose_mul, hP'P, Matrix.transpose_one, Matrix.mul_one]
 
 /-- **Jacobi's formula, by rows.** Replacing the `i`-th row of `A` by the `i`-th row of `B` and
 summing the determinants over `i` gives `trace (adj A * B)`, the derivative of `det` at `A` in the
 direction `B`. -/
 theorem sum_det_updateRow_eq_trace_adjugate_mul {n : Type*} [Fintype n] [DecidableEq n]
-    (A B : Matrix n n K) : ∑ i, (A.updateRow i (B i)).det = (adjugate A * B).trace := by
+    (A B : Matrix n n R) : ∑ i, (A.updateRow i (B i)).det = (adjugate A * B).trace := by
   simp only [← cramer_transpose_apply, cramer_eq_adjugate_mulVec, ← adjugate_transpose, trace,
     diag_apply, Matrix.mul_apply, mulVec, dotProduct, transpose_apply]
   exact Finset.sum_comm
@@ -110,8 +179,78 @@ theorem sum_det_updateRow_eq_trace_adjugate_mul {n : Type*} [Fintype n] [Decidab
 and summing the determinants over `j` gives `trace (adj A * B)`, the derivative of `det` at `A` in
 the direction `B`. -/
 theorem sum_det_updateCol_eq_trace_adjugate_mul {n : Type*} [Fintype n] [DecidableEq n]
-    (A B : Matrix n n K) : ∑ j, (A.updateCol j fun i ↦ B i j).det = (adjugate A * B).trace := by
+    (A B : Matrix n n R) : ∑ j, (A.updateCol j fun i ↦ B i j).det = (adjugate A * B).trace := by
   simp only [← cramer_apply, cramer_eq_adjugate_mulVec, trace, diag_apply, Matrix.mul_apply, mulVec,
     dotProduct]
+
+/-- The corner entry of the adjugate of a matrix indexed by `Fin (n + 1)` is its leading principal
+minor of order `n`. -/
+theorem adjugate_last_last_eq_det_submatrix_castSucc {n : ℕ}
+    (Z : Matrix (Fin (n + 1)) (Fin (n + 1)) R) :
+    Z.adjugate (Fin.last n) (Fin.last n) = (Z.submatrix Fin.castSucc Fin.castSucc).det := by
+  simp [adjugate_fin_succ_eq_det_submatrix, ← two_mul, pow_mul]
+
+/-- A diagonal entry `adj A i i` of the adjugate is the principal minor of `A` obtained by deleting
+the row and the column of `i`. -/
+theorem adjugate_apply_self_eq_det_submatrix {n : Type*} [Fintype n] [DecidableEq n]
+    (A : Matrix n n R) (i : n) :
+    A.adjugate i i = (A.submatrix ((↑) : {j // j ≠ i} → n) (↑)).det := by
+  rw [adjugate_apply, twoBlockTriangular_det _ (· ≠ i) fun k hk j hj ↦ by
+    simp [not_not.1 hk, hj]]
+  have hblock : toSquareBlockProp (A.updateRow i (Pi.single i 1)) (fun k ↦ ¬k ≠ i) = 1 := by
+    ext ⟨a, ha⟩ ⟨b, hb⟩
+    obtain rfl := not_not.1 ha
+    obtain rfl := not_not.1 hb
+    simp [toSquareBlockProp_def]
+  rw [hblock, det_one, mul_one]
+  congr 1
+  ext a b
+  simp [toSquareBlockProp_def, updateRow_ne a.property]
+
+/-- If every row of `A` other than row `j` sums to `0`, then column `j` of the adjugate is
+constant: `adj A i j = adj A j j` for every `i`. -/
+theorem adjugate_apply_eq_adjugate_apply_self_of_sum_eq_zero {n : Type*} [Fintype n]
+    [DecidableEq n] (A : Matrix n n R) {j : n} (hA : ∀ k, k ≠ j → ∑ l, A k l = 0) (i : n) :
+    A.adjugate i j = A.adjugate j j := by
+  set B := A.updateRow j (Pi.single i 1)
+  -- `B` sends the all-ones vector to `Pi.single j 1`.
+  have hB : B *ᵥ 1 = Pi.single j 1 := by
+    ext k
+    by_cases hk : k = j
+    · subst hk
+      simp [B, mulVec, dotProduct]
+    · simp [B, mulVec, dotProduct, hk, hA k hk]
+  -- Hence `det B = adj B j j`, from `adj B * B = det B • 1`.
+  have hdet : B.det = B.adjugate j j := by
+    simpa [mulVec_mulVec, adjugate_mul, smul_mulVec, mulVec_single] using
+      congr_fun (congr_arg (B.adjugate *ᵥ ·) hB) j
+  rw [adjugate_apply, hdet, adjugate_apply, updateRow_idem, ← adjugate_apply]
+
+end Matrix
+
+namespace Matrix
+
+/-- Mapping a scalar multiple of the identity matrix along a ring homomorphism `f : R →+* S`
+gives `(f a) • 1`. -/
+theorem map_smul_one {n R S : Type*} [DecidableEq n]
+    [NonAssocSemiring R] [NonAssocSemiring S] (f : R →+* S) (a : R) :
+    (a • (1 : Matrix n n R)).map f = f a • (1 : Matrix n n S) := by
+  rw [Matrix.map_smul' _ _ _ (map_mul f), Matrix.map_one _ (map_zero f) (map_one f)]
+
+/-- Mapping both factors of `M * J = a • 1` along a ring homomorphism `f : R →+* S` gives
+`M.map f * J.map f = f a • 1`. -/
+theorem map_mul_eq_smul_one {n R S : Type*} [Fintype n] [DecidableEq n]
+    [NonAssocSemiring R] [NonAssocSemiring S] (f : R →+* S) {M J : Matrix n n R} {a : R}
+    (h : M * J = a • 1) : M.map f * J.map f = f a • 1 := by
+  rw [← Matrix.map_mul, h, Matrix.map_smul_one]
+
+/-- Along an injective ring homomorphism `f : R →+* S`, `M * J = a • 1` is equivalent to
+`M.map f * J.map f = f a • 1`. -/
+theorem map_mul_eq_smul_one_iff {n R S : Type*} [Fintype n] [DecidableEq n]
+    [NonAssocSemiring R] [NonAssocSemiring S] {f : R →+* S} (hf : Function.Injective f)
+    (M J : Matrix n n R) (a : R) :
+    M.map f * J.map f = f a • 1 ↔ M * J = a • 1 :=
+  ⟨fun h ↦ Matrix.map_injective hf <| by dsimp only; rw [Matrix.map_mul, h, Matrix.map_smul_one],
+   map_mul_eq_smul_one f⟩
 
 end Matrix

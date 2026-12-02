@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Analytic.Constructions
 public import Mathlib.Topology.OpenPartialHomeomorph.IsImage
+public import Mathlib.Topology.LocallyClosed
 import Mathlib.Topology.Algebra.Group.Basic
 import Mathlib.Topology.OpenPartialHomeomorph.Continuity
 
@@ -45,6 +46,8 @@ defined without the hypothesis `d ≤ n`, so that charts and analytic functions 
 * `TauCeti.firstCoords 𝕜 m k`: the linear map `𝕜ᵐ → 𝕜ᵏ` copying the first `min m k`
   coordinates. It includes `𝕜ᵈ` in `𝕜ⁿ` as the first `d` coordinates and projects back.
 * `TauCeti.IsAnalyticChart d S e`: `e` is an analytic chart of `S` in dimension `d`.
+* `TauCeti.IsAnalyticChart.isOpenEmbedding_firstCoords`: through the first `d` coordinates of a
+  chart, the part of `S` in its source is homeomorphic to an open subset of `𝕜ᵈ`.
 * `TauCeti.IsAnalyticSubmanifold d S`: `S` is a `d`-dimensional analytic submanifold.
 * `TauCeti.AnalyticOnSubmanifold d f S`: `f` is analytic on `S` in dimension `d`.
 * `TauCeti.AnalyticOnSubmanifold.analyticAt_chart`: independence of the chart.
@@ -54,12 +57,17 @@ defined without the hypothesis `d ≤ n`, so that charts and analytic functions 
   `TauCeti.AnalyticOnSubmanifold.prod`, `TauCeti.AnalyticOnSubmanifold.comp`: ambient analytic
   functions, compositions and pairs.
 * `TauCeti.IsAnalyticSubmanifold.inter`, `TauCeti.AnalyticOnSubmanifold.inter`,
+  `TauCeti.isAnalyticSubmanifold_of_locally_isAnalyticSubmanifold`,
+  `TauCeti.isAnalyticSubmanifold_iff_exists_isOpen`,
   `TauCeti.analyticOnSubmanifold_of_locally_analyticOnSubmanifold`: restriction to relatively
   open subsets (nonempty ones, for submanifolds), and locality.
 * `TauCeti.AnalyticOnSubmanifold.exists_analyticAt_eqOn`,
   `TauCeti.AnalyticOnSubmanifold.exists_analyticOnNhd_eqOn`: local ambient analytic extensions.
 * `TauCeti.AnalyticOnSubmanifold.continuousOn`: intrinsic analytic functions are continuous.
+* `TauCeti.AnalyticOnSubmanifold.analyticOnNhd_of_isOpen`, `IsOpen.analyticOnSubmanifold_iff`: on
+  open sets, analyticity in charts is ambient analyticity.
 * `TauCeti.IsAnalyticSubmanifold.of_isOpen_preimage_val`: nonempty relatively open subsets.
+* `TauCeti.IsAnalyticSubmanifold.isLocallyClosed`: analytic submanifolds are locally closed.
 * `TauCeti.isAnalyticSubmanifold_coordSubspace`, `IsOpen.isAnalyticSubmanifold`,
   `TauCeti.isAnalyticSubmanifold_singleton`: coordinate subspaces, open sets and points.
 * `TauCeti.isConnected_coordSubspace`: coordinate subspaces are connected over a connected field.
@@ -212,6 +220,34 @@ theorem eventually_symm_firstCoords_mem :
   rw [e.right_inv hu]
   exact firstCoords_apply_of_le u hi
 
+omit hx hxS in
+/-- Through the first `d` coordinates of an analytic chart of `S` in dimension `d ≤ n`, the part of
+`S` in the source of the chart is homeomorphic to an open subset of `𝕜ᵈ`. -/
+theorem isOpenEmbedding_firstCoords (hd : d ≤ n) :
+    IsOpenEmbedding fun y : ↥(e.source ∩ S) ↦ firstCoords 𝕜 n d (e y) := by
+  -- `firstCoords 𝕜 d n` recovers the chart image of a point of `S` from its first coordinates.
+  have hleft (y : ↥(e.source ∩ S)) : firstCoords 𝕜 d n (firstCoords 𝕜 n d (e y)) = e y :=
+    he.firstCoords_firstCoords_apply y.property.1 y.property.2
+  have hemb : IsEmbedding fun y : ↥(e.source ∩ S) ↦ e y :=
+    e.isOpenEmbedding_restrict.isEmbedding.comp (IsEmbedding.inclusion inter_subset_left)
+  refine ⟨.of_comp ((firstCoords 𝕜 n d).continuous.comp hemb.continuous)
+    (firstCoords 𝕜 d n).continuous (by simpa only [Function.comp_def, hleft] using hemb), ?_⟩
+  -- The image is the open set of `u` with `(u, 0)` in the target of the chart.
+  suffices h : range (fun y : ↥(e.source ∩ S) ↦ firstCoords 𝕜 n d (e y)) =
+      firstCoords 𝕜 d n ⁻¹' e.target by
+    rw [h]
+    exact e.open_target.preimage (firstCoords 𝕜 d n).continuous
+  ext u
+  refine ⟨?_, fun hu ↦ ?_⟩
+  · rintro ⟨y, rfl⟩
+    rw [mem_preimage, hleft]
+    exact e.map_source y.property.1
+  · have hsource := e.map_target hu
+    refine ⟨⟨e.symm (firstCoords 𝕜 d n u), hsource, (he.mem_iff hsource).2 fun i hi ↦ ?_⟩, ?_⟩
+    · rw [e.right_inv hu]
+      exact firstCoords_apply_of_le u hi
+    · simp only [e.right_inv hu, firstCoords_firstCoords_of_le hd]
+
 end IsAnalyticChart
 
 /-- Let `e'` be an analytic chart of `T` in dimension `d'`. If `φ` is analytic at `u₀`, takes
@@ -267,6 +303,15 @@ theorem _root_.IsOpen.isAnalyticSubmanifold (hU : IsOpen U) (hne : U.Nonempty) :
     ⟨analyticOnNhd_id, analyticOnNhd_id, fun y hy ↦ ?_⟩⟩⟩
   simpa [fun i : Fin n ↦ i.isLt.not_ge] using hy.2
 
+/-- An analytic submanifold of `𝕜ⁿ` of full dimension `n` is open. -/
+theorem IsAnalyticSubmanifold.isOpen {S : Set (Fin n → 𝕜)} (hS : IsAnalyticSubmanifold n S) :
+    IsOpen S := by
+  -- An analytic chart of a full-dimensional submanifold imposes no condition on its source.
+  refine isOpen_iff_mem_nhds.2 fun x hx ↦ ?_
+  obtain ⟨e, hxe, he⟩ := hS.exists_isAnalyticChart x hx
+  exact mem_of_superset (e.open_source.mem_nhds hxe) fun y hy ↦
+    (he.mem_iff hy).2 fun i hi ↦ absurd i.isLt hi.not_gt
+
 /-- A point of `𝕜ⁿ` is a `0`-dimensional analytic submanifold. -/
 theorem isAnalyticSubmanifold_singleton (a : Fin n → 𝕜) : IsAnalyticSubmanifold 0 {a} := by
   refine ⟨singleton_nonempty a, n.zero_le, fun x _ ↦
@@ -297,6 +342,42 @@ theorem IsAnalyticSubmanifold.of_isOpen_preimage_val (hS : IsAnalyticSubmanifold
     · intro hxT
       exact ⟨hTS hxT, (Set.ext_iff.mp hUT ⟨x, hTS hxT⟩).mpr hxT⟩
   simpa only [h] using hS.inter hU (h.symm ▸ hne)
+
+/-- An analytic submanifold is locally closed in its ambient coordinate space. -/
+theorem IsAnalyticSubmanifold.isLocallyClosed (hS : IsAnalyticSubmanifold d S) :
+    IsLocallyClosed S := by
+  rw [isLocallyClosed_iff_isLocallyClosedAt]
+  intro x hx
+  obtain ⟨c, hxc, hc⟩ := hS.exists_isAnalyticChart x hx
+  refine isLocallyClosedAt_iff_exists_isClosed_preimage_val.2
+    ⟨c.source, c.open_source.mem_nhds hxc, ?_⟩
+  have hclosed : IsClosed {y : Fin n → 𝕜 | ∀ i : Fin n, d ≤ i.val → y i = 0} := by
+    simp_rw [ofPred_forall]
+    exact isClosed_iInter fun i ↦ isClosed_iInter fun _ ↦
+      isClosed_eq (continuous_apply i) continuous_const
+  convert hclosed.preimage c.continuousOn.domRestrict using 1
+  ext y
+  exact hc.mem_iff y.property
+
+/-- **Locality.** A nonempty set that is locally a `d`-dimensional analytic submanifold around each
+of its points is a `d`-dimensional analytic submanifold. -/
+theorem isAnalyticSubmanifold_of_locally_isAnalyticSubmanifold (hne : S.Nonempty)
+    (h : ∀ x ∈ S, ∃ U, IsOpen U ∧ x ∈ U ∧ IsAnalyticSubmanifold d (S ∩ U)) :
+    IsAnalyticSubmanifold d S := by
+  rcases hne with ⟨x₀, hx₀⟩
+  obtain ⟨_, _, _, h₀⟩ := h x₀ hx₀
+  refine ⟨⟨x₀, hx₀⟩, h₀.le, fun x hx ↦ ?_⟩
+  obtain ⟨U, hU, hxU, hSU⟩ := h x hx
+  obtain ⟨e, hxe, he⟩ := hSU.exists_isAnalyticChart x ⟨hx, hxU⟩
+  exact ⟨e.restrOpen U hU, ⟨hxe, hxU⟩, (he.restrOpen hU).of_inter inter_subset_right⟩
+
+/-- A set is a `d`-dimensional analytic submanifold if and only if it is nonempty and locally a
+`d`-dimensional analytic submanifold around each of its points. -/
+theorem isAnalyticSubmanifold_iff_exists_isOpen :
+    IsAnalyticSubmanifold d S ↔
+      S.Nonempty ∧ ∀ x ∈ S, ∃ U, IsOpen U ∧ x ∈ U ∧ IsAnalyticSubmanifold d (S ∩ U) :=
+  ⟨fun hS ↦ ⟨hS.nonempty, fun x _ ↦ ⟨univ, isOpen_univ, mem_univ x, by simpa using hS⟩⟩,
+    fun ⟨hne, h⟩ ↦ isAnalyticSubmanifold_of_locally_isAnalyticSubmanifold hne h⟩
 
 /-! ### Analytic functions on analytic submanifolds -/
 
@@ -482,6 +563,22 @@ theorem _root_.AnalyticOnNhd.analyticOnSubmanifold (hf : AnalyticOnNhd 𝕜 f S)
   obtain ⟨e, hxe, he⟩ := hS.exists_isAnalyticChart x hx
   exact ⟨e, hxe, he, (hf x hx).comp_of_eq (he.analyticAt_symm_firstCoords hxe hx)
     (he.symm_firstCoords_firstCoords_apply hxe hx)⟩
+
+/-- A function analytic in the charts of an open set is analytic there as a function on `𝕜ⁿ`. -/
+theorem AnalyticOnSubmanifold.analyticOnNhd_of_isOpen (hf : AnalyticOnSubmanifold d f U)
+    (hU : IsOpen U) : AnalyticOnNhd 𝕜 f U := by
+  intro x hx
+  obtain ⟨V, hV, hxV, g, hg, hfg⟩ := hf.exists_analyticAt_eqOn hx
+  exact hg.congr (eventuallyEq_of_mem ((hU.inter hV).mem_nhds ⟨hx, hxV⟩) hfg.symm)
+
+/-- On an open subset of `𝕜ⁿ`, analyticity in `n`-dimensional submanifold charts is ambient
+analyticity. -/
+theorem _root_.IsOpen.analyticOnSubmanifold_iff (hU : IsOpen U) :
+    AnalyticOnSubmanifold n f U ↔ AnalyticOnNhd 𝕜 f U := by
+  refine ⟨fun hf ↦ hf.analyticOnNhd_of_isOpen hU, fun hf ↦ ?_⟩
+  rcases U.eq_empty_or_nonempty with rfl | hne
+  · rintro _ ⟨⟩
+  · exact hf.analyticOnSubmanifold (hU.isAnalyticSubmanifold hne)
 
 /-- The composition of an analytic function on `S` with a function analytic on a set containing
 its values on `S` is analytic on `S`. -/

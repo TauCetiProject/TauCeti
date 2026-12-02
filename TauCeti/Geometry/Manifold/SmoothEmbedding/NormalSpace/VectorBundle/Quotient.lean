@@ -64,7 +64,7 @@ theorem contMDiff_normalQuotientMap (f : SmoothEmbedding I J n M N) (hn : n ≠ 
   let fc : C^m⟮I, M; J, N⟯ := ⟨f, f.contMDiff.of_le ((le_add_right le_rfl).trans hm)⟩
   let : ContMDiffVectorBundle m V ((f : M → N) *ᵖ (TangentSpace J)) I :=
     ContMDiffVectorBundle.pullback V (TangentSpace J) I fc
-  let : CompleteSpace V := FiniteDimensional.complete 𝕜 V
+  let : CompleteSpace V := FiniteDimensional.completeSpace 𝕜 V
   intro p
   let d := normalChartData f hn hdim p.proj
   let e := d.trivialization f hn
@@ -86,30 +86,27 @@ theorem contMDiff_normalQuotientMap (f : SmoothEmbedding I J n M N) (hn : n ≠ 
   have hc := (hq.comp p (contMDiffAt_proj ((f : M → N) *ᵖ (TangentSpace J)))).clm_apply
     ((a.contMDiffOn.contMDiffAt (a.open_source.mem_nhds hpa)).snd)
   apply hc.congr_of_eventuallyEq
-  have hbase : ∀ᶠ q : TotalSpace V ((f : M → N) *ᵖ (TangentSpace J)) in 𝓝 p,
-      q.proj ∈ d.baseSet :=
-    (FiberBundle.continuous_proj V ((f : M → N) *ᵖ (TangentSpace J))).continuousAt.preimage_mem_nhds
-      (d.isOpen_baseSet.mem_nhds d.mem_baseSet)
-  filter_upwards [hbase] with q hq
+  filter_upwards [d.eventually_mem_baseSet
+    (FiberBundle.continuous_proj V ((f : M → N) *ᵖ (TangentSpace J))) d.mem_baseSet] with q hq
   rw [normalQuotientMap_apply]
   simp only [e, NormalChartData.trivialization]
   rw [normalSpaceTrivializationOfComplement_apply _ _ _ _ _ _ _ _ _ _ hq]
   simpa only [a, Trivialization.pullback_apply, Pullback.lift,
     Function.comp_apply] using
     f.normalSpaceEquivOfComplement_normalClass hn
-      (d.subset_charts hq).1 (d.subset_charts hq).2 d.complement (d.invertible q.proj hq) q.2
+      (d.subset_charts hq).1 (d.subset_charts hq).2 d.complement (d.invertible q.proj hq) q.snd
 
 /-- Near each intrinsic normal vector there is a `C^m` choice of ambient tangent
 representatives. The right-inverse identity holds on a neighbourhood of that normal vector. -/
 theorem exists_contMDiffOn_normalQuotientMap_rightInverse
     (f : SmoothEmbedding I J n M N) (hn : n ≠ 0) (hm : m + 1 ≤ n)
     (hdim : Module.finrank 𝕜 P = Module.finrank 𝕜 V - Module.finrank 𝕜 E)
-    (p : TotalSpace P (fun x => f.NormalSpace x hn)) :
+    (p : TotalSpace P (fun x => f.isImmersion.NormalSpace x hn)) :
     haveI : IsManifold I 1 M := .of_le (n := m + 1) le_add_self
     haveI : IsManifold J 1 N := .of_le (n := m + 1) le_add_self
     letI := f.normalSpaceFiberBundle hn hdim
-    ∃ U : Set (TotalSpace P (fun x => f.NormalSpace x hn)), IsOpen U ∧ p ∈ U ∧
-      ∃ s : TotalSpace P (fun x => f.NormalSpace x hn) →
+    ∃ U : Set (TotalSpace P (fun x => f.isImmersion.NormalSpace x hn)), IsOpen U ∧ p ∈ U ∧
+      ∃ s : TotalSpace P (fun x => f.isImmersion.NormalSpace x hn) →
           TotalSpace V ((f : M → N) *ᵖ (TangentSpace J)),
         ContMDiffOn (I.prod 𝓘(𝕜, P)) (I.prod 𝓘(𝕜, V)) m s U ∧
           EqOn (f.normalQuotientMap hn ∘ s) _root_.id U := by
@@ -127,32 +124,26 @@ theorem exists_contMDiffOn_normalQuotientMap_rightInverse
   let a := (trivializationAt V (TangentSpace J) (f p.proj)).pullback f
   have he : MemTrivializationAtlas e := ⟨p.proj, rfl⟩
   have ha : MemTrivializationAtlas a := ⟨_, inferInstance, rfl⟩
-  let s : TotalSpace P (fun x => f.NormalSpace x hn) →
+  let s : TotalSpace P (fun x => f.isImmersion.NormalSpace x hn) →
       TotalSpace V ((f : M → N) *ᵖ (TangentSpace J)) := fun q =>
     ⟨q.proj, (trivializationAt V (TangentSpace J) (f p.proj)).symm
       (f q.proj) (d.complement (e q).2)⟩
   -- Lift a normal coordinate using the fixed complementary ambient tangent vector.
-  let U : Set (TotalSpace P (fun x => f.NormalSpace x hn)) := {q | q.proj ∈ d.baseSet}
-  have hU : IsOpen U := d.isOpen_baseSet.preimage (FiberBundle.continuous_proj P _)
-  refine ⟨U, hU, d.mem_baseSet, s, ?_, ?_⟩
+  refine ⟨{q | q.proj ∈ d.baseSet},
+    d.isOpen_baseSet.preimage (FiberBundle.continuous_proj P _), d.mem_baseSet, s, ?_, ?_⟩
   · intro q hq
     apply ContMDiffAt.contMDiffWithinAt
-    have hqe : q ∈ e.source := by
-      rw [e.mem_source, d.baseSet_trivialization]
-      exact hq
+    have hqe : q ∈ e.source := by rw [e.mem_source, d.baseSet_trivialization]; exact hq
     apply (a.contMDiffAt_iff ?_).mpr
-    · refine ⟨contMDiffAt_proj (fun x => f.NormalSpace x hn), ?_⟩
+    · refine ⟨contMDiffAt_proj (fun x => f.isImmersion.NormalSpace x hn), ?_⟩
       have hc : ContMDiffAt (I.prod 𝓘(𝕜, P)) 𝓘(𝕜, V) m
           (fun q => d.complement (e q).2) q :=
         d.complement.contDiff.comp_contMDiffAt
           ((e.contMDiffOn (IB := I) (n := m) |>.contMDiffAt
             (e.open_source.mem_nhds hqe)).snd)
       apply hc.congr_of_eventuallyEq
-      have hbase : ∀ᶠ y : TotalSpace P (fun x => f.NormalSpace x hn) in 𝓝 q,
-          y.proj ∈ d.baseSet :=
-        (FiberBundle.continuous_proj P _).continuousAt.preimage_mem_nhds
-          (d.isOpen_baseSet.mem_nhds hq)
-      filter_upwards [hbase] with y hy
+      filter_upwards [d.eventually_mem_baseSet (FiberBundle.continuous_proj P _) hq]
+        with y hy
       simp only [a, Trivialization.pullback_apply, s, Pullback.lift_mk]
       rw [(trivializationAt V (TangentSpace J) (f p.proj)).apply_mk_symm
         (d.subset_charts hy).2]
@@ -161,15 +152,7 @@ theorem exists_contMDiffOn_normalQuotientMap_rightInverse
   · intro q hq
     simp only [Function.comp_apply, normalQuotientMap_apply, s, id_eq]
     apply congrArg (TotalSpace.mk q.proj)
-    have heq := normalSpaceTrivializationOfComplement_apply f hn p.proj
-      d.baseSet d.isOpen_baseSet d.subset_charts d.complement d.invertible
-      (d.continuous_coordinate_apply f hn) q hq
-    have heq' : (e q).2 = f.normalSpaceEquivOfComplement hn
-        (d.subset_charts hq).1 (d.subset_charts hq).2 d.complement
-        (d.invertible q.proj hq) q.2 := congrArg Prod.snd heq
-    rw [heq', ← f.normalSpaceEquivOfComplement_symm_apply hn
-      (d.subset_charts hq).1 (d.subset_charts hq).2 d.complement (d.invertible q.proj hq),
-      ContinuousLinearEquiv.symm_apply_apply]
+    exact d.normalClass_symm_complement_trivialization f hn hq
 
 /-- A map out of an intrinsic normal bundle is `C^m` exactly when it is `C^m` on
 ambient tangent representatives. This is the smooth descent property of the normal quotient. -/
@@ -179,7 +162,7 @@ theorem contMDiff_normalBundle_iff
     {E' H' X : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
     [TopologicalSpace H'] {I' : ModelWithCorners 𝕜 E' H'}
     [TopologicalSpace X] [ChartedSpace H' X]
-    (q : TotalSpace P (fun x => f.NormalSpace x hn) → X) :
+    (q : TotalSpace P (fun x => f.isImmersion.NormalSpace x hn) → X) :
     haveI : IsManifold I 1 M := .of_le (n := m + 1) le_add_self
     haveI : IsManifold J 1 N := .of_le (n := m + 1) le_add_self
     letI := f.normalSpaceFiberBundle hn hdim

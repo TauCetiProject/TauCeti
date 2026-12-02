@@ -1,0 +1,81 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Topology.LocallyConstant.Basic
+
+/-!
+# Locally constant functions with discrete codomain
+
+For a discrete codomain, locally constant functions are exactly continuous maps:
+`LocallyConstant.equivContinuousMap`. More generally a continuous map to a `T₁` space whose range
+is finite is locally constant (`IsLocallyConstant.of_continuous_of_finite_range`), since its range
+is then a finite, hence discrete, subspace. A function on a subset that near each of its points
+agrees with its value there is locally constant (`IsLocallyConstant.of_eventually_subtype`).
+-/
+
+public section
+
+namespace LocallyConstant
+
+/-- For a discrete codomain, locally constant functions are the same as continuous maps. -/
+@[expose, simps apply]
+def equivContinuousMap (X Y : Type*) [TopologicalSpace X] [TopologicalSpace Y]
+    [DiscreteTopology Y] : LocallyConstant X Y ≃ C(X, Y) where
+  toFun := toContinuousMap
+  invFun f := ⟨f, (IsLocallyConstant.iff_continuous f).2 f.continuous⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+/-- Passing to a continuous map and back recovers the locally constant function. -/
+@[simp]
+theorem equivContinuousMap_symm_toContinuousMap {X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] [DiscreteTopology Y] (f : LocallyConstant X Y) :
+    (equivContinuousMap X Y).symm f.toContinuousMap = f :=
+  (rfl)
+
+/-- The locally constant function attached to a continuous map to a discrete space has the same
+underlying function. -/
+@[simp]
+theorem coe_equivContinuousMap_symm {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    [DiscreteTopology Y] (f : C(X, Y)) : ⇑((equivContinuousMap X Y).symm f) = f :=
+  (rfl)
+
+/-- The locally constant function attached to a continuous map to a discrete space is that map
+again as a continuous map. -/
+@[simp]
+theorem toContinuousMap_equivContinuousMap_symm {X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] [DiscreteTopology Y] (f : C(X, Y)) :
+    ((equivContinuousMap X Y).symm f).toContinuousMap = f :=
+  (rfl)
+
+end LocallyConstant
+
+namespace IsLocallyConstant
+
+/-- A continuous map to a `T₁` space with finite range is locally constant. -/
+theorem of_continuous_of_finite_range {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    [T1Space Y] {f : X → Y} (hf : Continuous f) (hfin : (Set.range f).Finite) :
+    IsLocallyConstant f := by
+  refine iff_isOpen_fiber.2 fun y ↦ ?_
+  -- The fibre over `y` is the complement of the preimage of the finite, hence closed, set
+  -- `range f \ {y}`.
+  have hfib : f ⁻¹' {y} = (f ⁻¹' (Set.range f \ {y}))ᶜ := by
+    ext x
+    simp
+  rw [hfib]
+  exact (hfin.sdiff.isClosed.preimage hf).isOpen_compl
+
+open scoped Topology in
+/-- A function on a subset `s` is locally constant when, near each point `x` of `s` in the ambient
+space, it takes the value it has at `x` at every point of `s`. -/
+theorem of_eventually_subtype {X Y : Type*} [TopologicalSpace X] {s : Set X} {g : s → Y}
+    (h : ∀ x : s, ∀ᶠ y in 𝓝 (x : X), ∀ hy : y ∈ s, g ⟨y, hy⟩ = g x) : IsLocallyConstant g :=
+  (iff_eventually_eq g).2 fun x ↦ by
+    rw [nhds_subtype]
+    exact ((h x).comap Subtype.val).mono fun y hy ↦ hy y.property
+
+end IsLocallyConstant

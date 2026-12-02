@@ -67,7 +67,7 @@ theorem inGeneralPosition_embeddingsMatrix_col
   classical
   -- Some `n` columns of the embeddings matrix have a nonzero minor.
   obtain ⟨e₀, he₀⟩ := Matrix.linearIndependent_row_iff_exists_det_submatrix_ne_zero.mp
-    (Algebra.linearIndependent_embeddingsMatrix_row hcard hα)
+    (Algebra.linearIndependent_embeddingsMatrix_row hcard.ge hα)
   rw [inGeneralPosition_iff_det_ne_zero]
   intro e he
   -- Any other `n` columns are obtained by applying an automorphism `τ` to those.
@@ -76,7 +76,7 @@ theorem inGeneralPosition_embeddingsMatrix_col
       (τ : Ω →+* Ω).mapMatrix ((Algebra.embeddingsMatrix F Ω α).submatrix id e₀).transpose := by
     ext k i
     have hk : e k = τ • e₀ k := by
-      simpa [Function.Embedding.smul_apply] using (DFunLike.congr_fun hτ k).symm
+      simpa [smul_apply] using (DFunLike.congr_fun hτ k).symm
     simp [hk, Matrix.col]
   rw [hminor, ← RingHom.map_det, Matrix.det_transpose]
   exact (map_ne_zero _).mpr he₀

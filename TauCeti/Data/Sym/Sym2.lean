@@ -11,14 +11,34 @@ public import Mathlib.Data.Sym.Sym2
 # Unordered-pair infrastructure
 
 This file supplies elementary lemmas for transporting endpoint properties across equality of
-unordered pairs and for distinguishing unordered pairs by membership.
+unordered pairs and for distinguishing unordered pairs by membership, and the equivalence of
+unordered pairs induced by an equivalence of their entries. It also lifts injectivity of a map on a
+set `s` to injectivity of `Sym2.map` on the set `s.sym2` of unordered pairs with entries in `s`
+(`Set.InjOn.sym2Map`).
 -/
 
 public section
 
 namespace Sym2
 
-variable {α : Type*}
+variable {α β : Type*}
+
+/-- An equivalence `α ≃ β` induces an equivalence `Sym2 α ≃ Sym2 β` by `Sym2.map` on both
+entries. This is the unordered-pair analogue of `Sym.equivCongr`. -/
+def equivCongr (e : α ≃ β) : Sym2 α ≃ Sym2 β where
+  toFun := map e
+  invFun := map e.symm
+  left_inv x := by simp [map_map]
+  right_inv x := by simp [map_map]
+
+@[simp]
+theorem equivCongr_apply (e : α ≃ β) (x : Sym2 α) : equivCongr e x = map e x :=
+  (rfl)
+
+@[simp]
+theorem equivCongr_symm_apply (e : α ≃ β) (x : Sym2 β) :
+    (equivCongr e).symm x = map e.symm x :=
+  (rfl)
 
 /-- A property holds equivalently at the two ends of an unordered pair independently of the
 chosen ordering of those ends. -/
@@ -30,5 +50,18 @@ theorem iff_iff_of_mk_eq {P : α → Prop} {a b c d : α} (h : s(a, b) = s(c, d)
 /-- Two unordered pairs differ if an element belongs to one but not the other. -/
 theorem ne_of_mem_notMem {x : α} {e e' : Sym2 α} (he : x ∈ e) (he' : x ∉ e') : e ≠ e' :=
   fun h ↦ he' (h ▸ he)
+
+/-- A map injective on a set `s` induces a map of unordered pairs that is injective on the set
+`s.sym2` of pairs with both entries in `s`. This is the `Set.InjOn` version of
+`Sym2.map.injective`. -/
+theorem _root_.Set.InjOn.sym2Map {f : α → β} {s : Set α} (hf : Set.InjOn f s) :
+    Set.InjOn (map f) s.sym2 := by
+  intro e he e' he' h
+  replace he : ∀ a ∈ e, a ∈ s := fun a ha ↦ Set.mem_sym2_iff_subset.1 he ha
+  replace he' : ∀ a ∈ e', a ∈ s := fun a ha ↦ Set.mem_sym2_iff_subset.1 he' ha
+  -- Lift both pairs to the subtype of `s`, where Mathlib's `Sym2.map.injective` applies to the
+  -- restriction of `f`, which is injective.
+  rw [← attachWith_map_subtypeVal he, ← attachWith_map_subtypeVal he', map_map, map_map] at h
+  exact attachWith_inj.1 (map.injective hf.injective h)
 
 end Sym2

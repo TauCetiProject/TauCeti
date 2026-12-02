@@ -8,8 +8,10 @@ module
 public import Mathlib.Topology.Algebra.Group.Units
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import Mathlib.Topology.Instances.Matrix
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Unitary
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Reindex
 public import TauCeti.Topology.Algebra.UnitaryGroup
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
+import TauCeti.Topology.Algebra.Star.Unitary
 
 /-!
 # Realification of matrices is a closed embedding
@@ -34,12 +36,22 @@ intersection of either of these groups with the realified `GL(n, ℂ)`.
 * `Matrix.isClosedEmbedding_realify`: realification of matrices is a closed embedding.
 * `Matrix.GeneralLinearGroup.isClosedEmbedding_realify`: realification of invertible matrices is a
   closed embedding.
+* `Matrix.GeneralLinearGroup.isClosed_range_realify`: its image is a closed subgroup.
+* `TauCeti.isClosed_realifyRangeFin`: so is its reindexing `TauCeti.realifyRangeFin` to
+  `Fin (n + n)`.
 * `Matrix.GeneralLinearGroup.realifyEquivRange`: realification is an isomorphism of topological
   groups from `GL n 𝕜` onto its image in `GL (n ⊕ n) ℝ`.
 * `Matrix.GeneralLinearGroup.isClosedEmbedding_realify_comp_toUnits`: realification of unitary
   matrices is a closed embedding into `GL (n ⊕ n) ℝ`.
 * `Matrix.unitaryGroupEquivSymplecticInfOrthogonal`: the realification isomorphism of topological
-  groups from `U(n)` onto the orthogonal symplectic matrices.
+  groups from `U(n)` onto the orthogonal symplectic matrices, and
+  `Matrix.unitarySubgroupEquivSymplecticInfOrthogonal`, the same isomorphism on the unitary
+  subgroup of `GL n ℂ`.
+* `Matrix.GeneralLinearGroup.realifyUnitaryHomeomorph`: realification is a homeomorphism from
+  `U(n)` onto the orthogonal matrices of any subgroup of `GL (n ⊕ n) ℝ` whose orthogonal elements
+  are the realified unitary matrices, such as the symplectic group and the realified `GL(n, ℂ)`.
+* `TauCeti.GLSymplectic.ofUnitary`: the realification `U(n) →* Sp(2n, ℝ)`, a continuous group
+  morphism (`TauCeti.GLSymplectic.continuous_ofUnitary`).
 
 ## References
 
@@ -75,6 +87,12 @@ theorem isClosedEmbedding_realify : IsClosedEmbedding (realify n 𝕜) := by
   exact funext realifyAlgHom_apply
 
 variable (n 𝕜) in
+/-- The realified `GL n 𝕜` is a closed subgroup of `GL (n ⊕ n) ℝ`. -/
+theorem isClosed_range_realify : IsClosed ((realify n 𝕜).range : Set (GL (n ⊕ n) ℝ)) := by
+  rw [MonoidHom.coe_range]
+  exact (isClosedEmbedding_realify n 𝕜).isClosed_range
+
+variable (n 𝕜) in
 /-- **`GL(n, 𝕜)` is isomorphic to its realification**: realification is an isomorphism of
 topological groups from `GL n 𝕜` onto its image in `GL (n ⊕ n) ℝ`. For `𝕜 = ℂ` the image is the
 subgroup of invertible real matrices commuting with `J`
@@ -104,11 +122,7 @@ theorem isClosedEmbedding_realify_comp_toUnits :
   -- The unitary group is compact, so a continuous injection into a Hausdorff space suffices.
   refine Continuous.isClosedEmbedding ?_
     ((realify_injective).comp Unitary.toUnits_injective)
-  refine (isClosedEmbedding_realify n 𝕜).continuous.comp (Units.continuous_iff.2
-    ⟨continuous_subtype_val, ?_⟩)
-  -- The inverse of the unit of a unitary matrix is its conjugate transpose, again unitary.
-  simp only [Unitary.val_inv_toUnits_apply, UnitaryGroup.inv_val, continuous_fun_star_iff]
-  exact continuous_subtype_val
+  exact (isClosedEmbedding_realify n 𝕜).continuous.comp Unitary.continuous_toUnits
 
 end GeneralLinearGroup
 
@@ -140,4 +154,129 @@ theorem realify_toUnits_unitaryGroupEquivSymplecticInfOrthogonal_symm_apply
       (Unitary.toUnits (unitaryGroupEquivSymplecticInfOrthogonal.symm M)) = M := by
   rw [← unitaryGroupEquivSymplecticInfOrthogonal_apply, ContinuousMulEquiv.apply_symm_apply]
 
+/-- **`U(n) ≃ₜ* Sp(2n, ℝ) ∩ O(2n)` on the unitary subgroup of `GL n ℂ`**: realification is an
+isomorphism of topological groups from the unitary subgroup of `GL n ℂ` onto the orthogonal
+elements of the real symplectic group. It is `Matrix.unitaryGroupEquivSymplecticInfOrthogonal`
+read through `TauCeti.unitarySubgroupUnitsContinuousMulEquiv`. -/
+noncomputable def unitarySubgroupEquivSymplecticInfOrthogonal :
+    unitarySubgroup (GL n ℂ) ≃ₜ* ↥(GLSymplectic n ℝ ⊓ unitarySubgroup (GL (n ⊕ n) ℝ)) :=
+  (unitarySubgroupUnitsContinuousMulEquiv (Matrix n n ℂ)).trans
+    unitaryGroupEquivSymplecticInfOrthogonal
+
+@[simp]
+theorem unitarySubgroupEquivSymplecticInfOrthogonal_apply (U : unitarySubgroup (GL n ℂ)) :
+    (unitarySubgroupEquivSymplecticInfOrthogonal U : GL (n ⊕ n) ℝ) =
+      GeneralLinearGroup.realify n ℂ U := by
+  rw [unitarySubgroupEquivSymplecticInfOrthogonal, ContinuousMulEquiv.trans_apply,
+    unitaryGroupEquivSymplecticInfOrthogonal_apply, unitarySubgroupUnitsContinuousMulEquiv_apply]
+  congr 1
+  exact Units.ext (by rw [Unitary.val_toUnits_apply, unitarySubgroupUnitsEquiv_apply_coe])
+
+@[simp]
+theorem realify_unitarySubgroupEquivSymplecticInfOrthogonal_symm_apply
+    (M : ↥(GLSymplectic n ℝ ⊓ unitarySubgroup (GL (n ⊕ n) ℝ))) :
+    GeneralLinearGroup.realify n ℂ (unitarySubgroupEquivSymplecticInfOrthogonal.symm M) = M := by
+  rw [← unitarySubgroupEquivSymplecticInfOrthogonal_apply, ContinuousMulEquiv.apply_symm_apply]
+
+namespace GeneralLinearGroup
+
+variable {G : Subgroup (GL (n ⊕ n) ℝ)}
+
+/-- If the orthogonal elements of a subgroup `G` of `GL (n ⊕ n) ℝ` are the realified unitary
+matrices, then realification is a homeomorphism from `U(n)` onto the orthogonal matrices whose
+units lie in `G`. This applies to the symplectic group (`TauCeti.GLSymplectic.inf_unitarySubgroup`)
+and to the realified `GL(n, ℂ)` (`Matrix.GeneralLinearGroup.unitarySubgroup_inf_range_realify`). -/
+noncomputable def realifyUnitaryHomeomorph
+    (hG : G ⊓ unitarySubgroup (GL (n ⊕ n) ℝ) = (unitarySubgroup (GL n ℂ)).map (realify n ℂ)) :
+    unitaryGroup n ℂ ≃ₜ {u : unitaryGroup (n ⊕ n) ℝ // Unitary.toUnits u ∈ G} :=
+  have hmem (U : unitaryGroup n ℂ) : (U : Matrix n n ℂ).realify ∈ unitaryGroup (n ⊕ n) ℝ :=
+    realify_mem_orthogonalGroup_iff.2 U.property
+  have hG' (U : unitaryGroup n ℂ) : Unitary.toUnits ⟨_, hmem U⟩ ∈ G := by
+    have hU : realify n ℂ (Unitary.toUnits U) ∈ G ⊓ unitarySubgroup (GL (n ⊕ n) ℝ) :=
+      hG ▸ Subgroup.mem_map_of_mem _ (by simp [mem_unitarySubgroup_iff, Units.unitary_eq])
+    have hUnits : Unitary.toUnits ⟨_, hmem U⟩ = realify n ℂ (Unitary.toUnits U) :=
+      Units.ext (by simp [coe_realify])
+    exact hUnits ▸ (Subgroup.mem_inf.1 hU).1
+  let f : unitaryGroup n ℂ → {u : unitaryGroup (n ⊕ n) ℝ // Unitary.toUnits u ∈ G} :=
+    fun U ↦ ⟨⟨_, hmem U⟩, hG' U⟩
+  have hf : Function.Bijective f := by
+    refine ⟨fun U V h ↦ Subtype.ext (Matrix.realify_injective ?_), fun u ↦ ?_⟩
+    · exact congrArg (fun u : {u : unitaryGroup (n ⊕ n) ℝ // Unitary.toUnits u ∈ G} ↦
+        ((u : unitaryGroup (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ)) h
+    have hu : Unitary.toUnits (u : unitaryGroup (n ⊕ n) ℝ) ∈
+        G ⊓ unitarySubgroup (GL (n ⊕ n) ℝ) :=
+      Subgroup.mem_inf.2 ⟨u.property, by simp [mem_unitarySubgroup_iff, Units.unitary_eq]⟩
+    rw [hG] at hu
+    obtain ⟨A, hA, hAu⟩ := hu
+    refine ⟨⟨A, by simpa [mem_unitarySubgroup_iff, Units.unitary_eq] using hA⟩, ?_⟩
+    refine Subtype.ext (Subtype.ext ?_)
+    simpa [f, coe_realify] using congrArg Units.val hAu
+  -- `U(n)` is compact, so a continuous bijection onto a Hausdorff space is a homeomorphism.
+  Continuous.homeoOfEquivCompactToT2 (f := Equiv.ofBijective f hf)
+    (((Matrix.isClosedEmbedding_realify (m := n) (n := n) (𝕜 := ℂ)).continuous.comp
+      continuous_subtypeVal).subtype_mk _ |>.subtype_mk _)
+
+/-- Realification identifies `U(n)` with the orthogonal matrices of `G`, as matrices. -/
+@[simp]
+theorem coe_realifyUnitaryHomeomorph_apply
+    (hG : G ⊓ unitarySubgroup (GL (n ⊕ n) ℝ) = (unitarySubgroup (GL n ℂ)).map (realify n ℂ))
+    (U : unitaryGroup n ℂ) :
+    ((realifyUnitaryHomeomorph hG U : unitaryGroup (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ) =
+      (U : Matrix n n ℂ).realify :=
+  (rfl)
+
+/-- The unitary matrix corresponding to an orthogonal matrix of `G` realifies to it. -/
+@[simp]
+theorem realify_realifyUnitaryHomeomorph_symm_apply
+    (hG : G ⊓ unitarySubgroup (GL (n ⊕ n) ℝ) = (unitarySubgroup (GL n ℂ)).map (realify n ℂ))
+    (u : {u : unitaryGroup (n ⊕ n) ℝ // Unitary.toUnits u ∈ G}) :
+    (((realifyUnitaryHomeomorph hG).symm u : unitaryGroup n ℂ) : Matrix n n ℂ).realify =
+      ((u : unitaryGroup (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ) := by
+  rw [← coe_realifyUnitaryHomeomorph_apply hG, Homeomorph.apply_symm_apply]
+
+end GeneralLinearGroup
+
 end Matrix
+
+open Matrix
+
+namespace TauCeti.GLSymplectic
+
+variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- Realification `U(n) → Sp(2n, ℝ)`, identifying complex unitary matrices with the orthogonal
+symplectic matrices. -/
+noncomputable def ofUnitary : unitaryGroup n ℂ →* GLSymplectic n ℝ :=
+  (Subgroup.inclusion inf_le_left).comp
+    (unitaryGroupEquivSymplecticInfOrthogonal (n := n)).toMulEquiv.toMonoidHom
+
+/-- `ofUnitary U` is the orthogonal symplectic matrix realifying `U`. -/
+theorem ofUnitary_apply (U : unitaryGroup n ℂ) :
+    ofUnitary U = Subgroup.inclusion inf_le_left (unitaryGroupEquivSymplecticInfOrthogonal U) :=
+  (rfl)
+
+/-- The underlying matrix of `ofUnitary U` is the realification of `U`. -/
+@[simp]
+theorem coe_ofUnitary (U : unitaryGroup n ℂ) :
+    ((ofUnitary U : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ) = (U : Matrix n n ℂ).realify := by
+  rw [ofUnitary_apply, Subgroup.coe_inclusion, unitaryGroupEquivSymplecticInfOrthogonal_apply]
+  simp
+
+/-- Realification of unitary matrices is continuous. -/
+theorem continuous_ofUnitary : Continuous (ofUnitary : unitaryGroup n ℂ → GLSymplectic n ℝ) := by
+  refine continuous_induced_rng.2 ((continuous_subtypeVal.comp
+    (map_continuous (unitaryGroupEquivSymplecticInfOrthogonal (n := n)))).congr fun U ↦ ?_)
+  rw [Function.comp_apply, Function.comp_apply, ofUnitary_apply, Subgroup.coe_inclusion]
+
+end TauCeti.GLSymplectic
+
+namespace TauCeti
+
+/-- The realified `GL(n, ℂ)` on `Fin (n + n)`, `TauCeti.realifyRangeFin`, is closed: it is the image
+of the closed realified `GL(n, ℂ)` under the reindexing homeomorphism. -/
+theorem isClosed_realifyRangeFin (n : ℕ) :
+    IsClosed (realifyRangeFin n : Set (GL (Fin (n + n)) ℝ)) := by
+  rw [realifyRangeFin_def]
+  exact Equiv.isClosed_map_reindexGL (Matrix.GeneralLinearGroup.isClosed_range_realify (Fin n) ℂ)
+
+end TauCeti

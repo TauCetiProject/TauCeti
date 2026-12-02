@@ -10,15 +10,10 @@ public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Pullback.Basic
 /-!
 # The canonical exterior-power comparison on affine spectra
 
-For an arbitrary ring map `φ : R ⟶ S`, the canonical comparison
-`(Spec φ)^* (⋀ⁿ M) ⟶ ⋀ⁿ ((Spec φ)^* M)` is invertible for every quasicoherent module
-sheaf `M` on `Spec R`. There are no flatness, finite-presentation or local-freeness hypotheses.
-
-The comparison is the mate of the pushforward map on sheafified wedges, not a separately
-chosen isomorphism. We identify it with `tildePullbackExteriorPowerIso`, obtained from the
-scalar-extension isomorphism for modules. The identification follows by evaluating the
-pullback and tilde adjunctions on decomposable wedges. It supplies the affine computation
-needed to check invertibility of the canonical comparison locally on schemes.
+For an arbitrary ring map `φ : R ⟶ S` and an associated sheaf `tilde M` on `Spec R`, the
+canonical exterior-power pullback comparison is the forward map of
+`tildePullbackExteriorPowerIso`, obtained from the scalar-extension isomorphism for modules.
+The identification follows by evaluating the pullback and tilde adjunctions on decomposable wedges.
 
 ## References
 
@@ -58,41 +53,27 @@ private lemma tilde_baseChange_wedge (n : ℕ) (M : ModuleCat.{u} R) (m : Fin n 
   exact congrArg (tilde.toOpen (((ModuleCat.extendScalars φ.hom).obj M).exteriorPower n) ⊤)
     ((TauCeti.extendScalarsExteriorPowerIso_hom_tmul_mk φ.hom n M 1 m).trans (one_smul _ _))
 
-/-- Under the affine tilde and pullback comparisons, the canonical exterior-power pullback map
-is the scalar-extension map for exterior powers. -/
-@[reassoc]
-theorem pullback_tildeExteriorPowerIso_hom (n : ℕ) (M : ModuleCat.{u} R) :
-    (Scheme.Modules.pullback (Spec.map φ)).map (tildeExteriorPowerIso n M).hom ≫
-        (Scheme.Modules.pullbackExteriorPowerComparison (Spec.map φ) n).app (tilde M) ≫
-        (SheafOfModules.exteriorPower (Spec S).sheaf n).map
-          ((tildeFunctorCompPullbackIso φ).hom.app M) =
-      (tildeFunctorCompPullbackIso φ).hom.app (M.exteriorPower n) ≫
-        tilde.map (TauCeti.extendScalarsExteriorPowerIso.{u, u, u} φ.hom n M).hom ≫
-        (tildeExteriorPowerIso n ((ModuleCat.extendScalars φ.hom).obj M)).hom := by
-  let P := Scheme.Modules.pullback (Spec.map φ)
-  let adj := Scheme.Modules.pullbackPushforwardAdjunction (Spec.map φ)
-  -- The two adjunctions reduce equality to decomposable wedges of module elements.
-  apply (adj.homEquiv _ _).injective
-  apply ((tilde.adjunction (R := R)).homEquiv _ _).injective
-  -- `erw` crosses the scheme-module and underlying sheaf-category presentations.
-  erw [Adjunction.homEquiv_unit, Adjunction.homEquiv_unit,
-    Adjunction.homEquiv_unit, Adjunction.homEquiv_unit]
-  apply ModuleCat.exteriorPower.hom_ext
-  ext m
-  simp only [ModuleCat.AlternatingMap.postcomp_apply]
-  -- Evaluate both adjunction transposes on the associated global section of a wedge;
-  -- the global-section functor and the pushforward retain the underlying functions.
-  change ((SheafOfModules.exteriorPower (Spec S).sheaf n).map
+/-- The elementwise form of `pullback_tildeExteriorPowerIso_hom`: both routes agree on the
+section of the pullback of an associated sheaf determined by a decomposable wedge. -/
+private lemma pullback_tildeExteriorPowerIso_hom_apply (n : ℕ) (M : ModuleCat.{u} R)
+    (m : Fin n → M) :
+    ((SheafOfModules.exteriorPower (Spec S).sheaf n).map
       ((tildeFunctorCompPullbackIso φ).hom.app M)).val.app (op ⊤)
       (((Scheme.Modules.pullbackExteriorPowerComparison (Spec.map φ) n).app (tilde M)).val.app
-        (op ⊤) ((P.map (tildeExteriorPowerIso n M).hom).val.app (op ⊤)
-          ((adj.unit.app (tilde (M.exteriorPower n))).val.app (op ⊤)
+        (op ⊤) (((Scheme.Modules.pullback (Spec.map φ)).map
+          (tildeExteriorPowerIso n M).hom).val.app (op ⊤)
+          (((Scheme.Modules.pullbackPushforwardAdjunction (Spec.map φ)).unit.app
+            (tilde (M.exteriorPower n))).val.app (op ⊤)
             (tilde.toOpen (M.exteriorPower n) ⊤ (ModuleCat.exteriorPower.mk m))))) =
     (tildeExteriorPowerIso n ((ModuleCat.extendScalars φ.hom).obj M)).hom.val.app (op ⊤)
-      ((tilde.map (TauCeti.extendScalarsExteriorPowerIso.{u, u, u} φ.hom n M).hom).val.app (op ⊤)
+      ((tilde.map (TauCeti.extendScalarsExteriorPowerIso.{u, u, u} φ.hom n M).hom).val.app
+        (op ⊤)
         (((tildeFunctorCompPullbackIso φ).hom.app (M.exteriorPower n)).val.app (op ⊤)
-          ((adj.unit.app (tilde (M.exteriorPower n))).val.app (op ⊤)
-            (tilde.toOpen (M.exteriorPower n) ⊤ (ModuleCat.exteriorPower.mk m)))))
+          (((Scheme.Modules.pullbackPushforwardAdjunction (Spec.map φ)).unit.app
+            (tilde (M.exteriorPower n))).val.app (op ⊤)
+            (tilde.toOpen (M.exteriorPower n) ⊤ (ModuleCat.exteriorPower.mk m))))) := by
+  let P := Scheme.Modules.pullback (Spec.map φ)
+  let adj := Scheme.Modules.pullbackPushforwardAdjunction (Spec.map φ)
   have hunit := ConcreteCategory.congr_hom (congrArg (fun f ↦ f.val.app (op ⊤))
     (adj.unit.naturality (tildeExteriorPowerIso n M).hom))
     (tilde.toOpen (M.exteriorPower n) ⊤ (ModuleCat.exteriorPower.mk m))
@@ -112,7 +93,7 @@ theorem pullback_tildeExteriorPowerIso_hom (n : ℕ) (M : ModuleCat.{u} R) :
   refine (congrArg (fun t ↦ C (K ((adj.unit.app
     ((SheafOfModules.exteriorPower (Spec R).sheaf n).obj (tilde M))).val.app (op ⊤) t)))
     (tildeExteriorPowerIso_hom_toOpen_mk n M ⊤ m)).trans ?_
-  have hw := TauCeti.SheafOfModules.pullbackExteriorPowerComparison_app_val_app_unit_mk
+  have hw := SheafOfModules.pullbackExteriorPowerComparison_app_val_app_unit_mk
     adj n (tilde M) (op ⊤) (fun i ↦ tilde.toOpen M ⊤ (m i))
   rw [← Scheme.Modules.pullbackExteriorPowerComparison_eq] at hw
   refine (congrArg C hw).trans ?_
@@ -129,6 +110,32 @@ theorem pullback_tildeExteriorPowerIso_hom (n : ℕ) (M : ModuleCat.{u} R) :
   congr 3
   funext i
   exact tildeFunctorCompPullbackIso_hom_app_unit_toOpen φ M (m i)
+
+/-- Under the affine tilde and pullback comparisons, the canonical exterior-power pullback map
+is the scalar-extension map for exterior powers. -/
+@[reassoc]
+theorem pullback_tildeExteriorPowerIso_hom (n : ℕ) (M : ModuleCat.{u} R) :
+    (Scheme.Modules.pullback (Spec.map φ)).map (tildeExteriorPowerIso n M).hom ≫
+        (Scheme.Modules.pullbackExteriorPowerComparison (Spec.map φ) n).app (tilde M) ≫
+        (SheafOfModules.exteriorPower (Spec S).sheaf n).map
+          ((tildeFunctorCompPullbackIso φ).hom.app M) =
+      (tildeFunctorCompPullbackIso φ).hom.app (M.exteriorPower n) ≫
+        tilde.map (TauCeti.extendScalarsExteriorPowerIso.{u, u, u} φ.hom n M).hom ≫
+        (tildeExteriorPowerIso n ((ModuleCat.extendScalars φ.hom).obj M)).hom := by
+  let adj := Scheme.Modules.pullbackPushforwardAdjunction (Spec.map φ)
+  -- The two adjunctions reduce equality to decomposable wedges of module elements.
+  apply (adj.homEquiv _ _).injective
+  apply ((tilde.adjunction (R := R)).homEquiv _ _).injective
+  -- `erw` crosses the scheme-module and underlying sheaf-category presentations.
+  erw [Adjunction.homEquiv_unit, Adjunction.homEquiv_unit,
+    Adjunction.homEquiv_unit, Adjunction.homEquiv_unit]
+  apply ModuleCat.exteriorPower.hom_ext
+  ext m
+  simp only [ModuleCat.AlternatingMap.postcomp_apply]
+  -- Both adjunction transposes evaluate on the associated global section of a wedge; the
+  -- global-section functor and the pushforward retain the underlying functions, so the goal is
+  -- the helper's statement up to unfolding.
+  exact pullback_tildeExteriorPowerIso_hom_apply φ n M m
 
 /-- The canonical exterior-power pullback map on an associated sheaf is exactly the forward
 map of the affine scalar-extension isomorphism. -/
@@ -147,35 +154,6 @@ theorem pullbackExteriorPowerComparison_tilde (n : ℕ) (M : ModuleCat.{u} R) :
     ((Category.assoc _ _ _).trans (pullback_tildeExteriorPowerIso_hom φ n M))
   exact h.trans ((Category.assoc _ _ _).trans
     (congrArg (_ ≫ ·) (Category.assoc _ _ _)))
-
-/-- The canonical exterior-power pullback comparison is invertible for every quasicoherent
-sheaf on an affine spectrum and every ring map, including nonflat maps. -/
-instance isIso_pullbackExteriorPowerComparison_of_spec (n : ℕ) (M : (Spec R).Modules)
-    [M.IsQuasicoherent] :
-    IsIso ((Scheme.Modules.pullbackExteriorPowerComparison (Spec.map φ) n).app M) := by
-  let e := @asIso _ _ _ _ M.fromTildeΓ
-    (Scheme.Modules.isIso_fromTildeΓ_of_isQuasicoherent (R := R) M)
-  apply (NatTrans.isIso_app_iff_of_iso
-    (Scheme.Modules.pullbackExteriorPowerComparison (Spec.map φ) n) e).mp
-  rw [pullbackExteriorPowerComparison_tilde]
-  exact inferInstanceAs (IsIso (((tildePullbackExteriorPowerIso φ n).app
-    (moduleSpecΓFunctor.obj M)).hom))
-
-/-- Exterior powers commute with pullback of a quasicoherent sheaf along a ring map. The
-forward map is the canonical mate of the pushforward comparison on sheafified wedges. -/
-def pullbackExteriorPowerIsoOfSpec (n : ℕ) (M : (Spec R).Modules) [M.IsQuasicoherent] :
-    (Scheme.Modules.pullback (Spec.map φ)).obj
-        ((SheafOfModules.exteriorPower (Spec R).sheaf n).obj M) ≅
-      (SheafOfModules.exteriorPower (Spec S).sheaf n).obj
-        ((Scheme.Modules.pullback (Spec.map φ)).obj M) :=
-  asIso ((Scheme.Modules.pullbackExteriorPowerComparison (Spec.map φ) n).app M)
-
-/-- The forward affine comparison is the canonical exterior-power pullback map. -/
-@[simp]
-theorem pullbackExteriorPowerIsoOfSpec_hom (n : ℕ) (M : (Spec R).Modules) [M.IsQuasicoherent] :
-    (pullbackExteriorPowerIsoOfSpec φ n M).hom =
-      (Scheme.Modules.pullbackExteriorPowerComparison (Spec.map φ) n).app M :=
-  (rfl)
 
 end
 

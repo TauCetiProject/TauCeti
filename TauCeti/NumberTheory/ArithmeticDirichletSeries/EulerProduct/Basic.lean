@@ -248,6 +248,14 @@ theorem localPowerSeries_delta (P : HeightOneSpectrum (𝓞 K)) :
               congrArg Subtype.val hpow) (Nat.succ_ne_zero n)
         exact P.isPrime.ne_top (Ideal.isUnit_iff.mp hunit)
 
+/-- The canonical local power series of the trivial ideal function `1` is the geometric series
+`∑ X ^ n`. -/
+@[simp]
+theorem localPowerSeries_one (P : HeightOneSpectrum (𝓞 K)) :
+    localPowerSeries (1 : IdealArithmeticFunction K) P = PowerSeries.mk 1 := by
+  ext n
+  simp
+
 section IsDedekindDomain
 
 variable [IsDedekindDomain (𝓞 K)]
@@ -434,19 +442,19 @@ theorem normCoeff_supportedPart_singleton (f : IdealArithmeticFunction K)
     normCoeff K (supportedPart f {P}) = localArithmeticFactor f P := by
   have h2 : 2 ≤ Ideal.absNorm P.asIdeal := NumberField.HeightOneSpectrum.one_lt_absNorm P
   ext n
-  rw [normCoeff_eq_sum_normFiber]
+  rw [normCoeff_eq_sum_absNormFiber]
   by_cases hn : ∃ k : ℕ, Ideal.absNorm P.asIdeal ^ k = n
   · obtain ⟨k, rfl⟩ := hn
-    have hCmem : P.primeIdealPow k ∈ normFiber K (Ideal.absNorm P.asIdeal ^ k) := by
-      rw [mem_normFiber, P.coe_primeIdealPow, map_pow]
-    have hother : ∀ I ∈ normFiber K (Ideal.absNorm P.asIdeal ^ k), I ≠ P.primeIdealPow k →
-        supportedPart f ({P} : Set (HeightOneSpectrum (𝓞 K))) I = 0 := by
+    have hCmem : P.primeIdealPow k ∈ Ideal.absNormFiber (𝓞 K) (Ideal.absNorm P.asIdeal ^ k) := by
+      rw [Ideal.mem_absNormFiber, P.coe_primeIdealPow, map_pow]
+    have hother : ∀ I ∈ Ideal.absNormFiber (𝓞 K) (Ideal.absNorm P.asIdeal ^ k),
+        I ≠ P.primeIdealPow k → supportedPart f ({P} : Set (HeightOneSpectrum (𝓞 K))) I = 0 := by
       intro I hI hIC
       by_contra hI0
       obtain ⟨j, hj⟩ := exists_eq_pow_of_supportedPart_singleton_apply_ne_zero hI0
       have hjk : Ideal.absNorm P.asIdeal ^ j = Ideal.absNorm P.asIdeal ^ k := by
         rw [← map_pow, ← hj]
-        exact (mem_normFiber K).mp hI
+        exact Ideal.mem_absNormFiber.mp hI
       exact hIC (Subtype.ext (by rw [hj, P.coe_primeIdealPow, Nat.pow_right_injective h2 hjk]))
     rw [Finset.sum_eq_single_of_mem (P.primeIdealPow k) hCmem hother,
       supportedPart_apply_of_isPrimeTo_compl
@@ -456,7 +464,7 @@ theorem normCoeff_supportedPart_singleton (f : IdealArithmeticFunction K)
     refine Finset.sum_eq_zero fun I hI ↦ ?_
     by_contra hI0
     obtain ⟨j, hj⟩ := exists_eq_pow_of_supportedPart_singleton_apply_ne_zero hI0
-    exact hn ⟨j, by rw [← map_pow, ← hj]; exact (mem_normFiber K).mp hI⟩
+    exact hn ⟨j, by rw [← map_pow, ← hj]; exact Ideal.mem_absNormFiber.mp hI⟩
 
 /-- **The finite Euler product.** For a multiplicative ideal arithmetic function, the norm
 coefficients of its restriction to the ideals supported on a finite set `S` of height-one primes
@@ -482,9 +490,9 @@ theorem eventually_normCoeff_supportedPart_eq (f : IdealArithmeticFunction K) (n
     ∀ᶠ S : Finset (HeightOneSpectrum (𝓞 K)) in Filter.atTop,
       normCoeff K (supportedPart f (S : Set (HeightOneSpectrum (𝓞 K)))) n =
         normCoeff K f n := by
-  filter_upwards [(Filter.eventually_all_finset (normFiber K n)).mpr
+  filter_upwards [(Filter.eventually_all_finset (Ideal.absNormFiber (𝓞 K) n)).mpr
     fun A _ ↦ Ideal.eventually_isPrimeTo_compl (nonZeroDivisors.coe_ne_zero A)] with S hS
-  rw [normCoeff_eq_sum_normFiber, normCoeff_eq_sum_normFiber]
+  rw [normCoeff_eq_sum_absNormFiber, normCoeff_eq_sum_absNormFiber]
   exact Finset.sum_congr rfl fun A hA ↦ supportedPart_apply_of_isPrimeTo_compl (hS A hA)
 
 /-- **The formal Euler product of norm coefficients.** The norm coefficients of a multiplicative
@@ -512,15 +520,12 @@ theorem normCoeff_apply_prime_pow_eq_prod_localArithmeticFactor (hf : f.IsMultip
     {p : ℕ} (hp : p.Prime) (S : Finset (HeightOneSpectrum (𝓞 K)))
     (hS : ∀ P : HeightOneSpectrum (𝓞 K), (p : 𝓞 K) ∈ P.asIdeal → P ∈ S) (k : ℕ) :
     normCoeff K f (p ^ k) = (∏ P ∈ S, localArithmeticFactor f P) (p ^ k) := by
-  rw [← normCoeff_supportedPart hf, normCoeff_eq_sum_normFiber, normCoeff_eq_sum_normFiber]
+  rw [← normCoeff_supportedPart hf, normCoeff_eq_sum_absNormFiber, normCoeff_eq_sum_absNormFiber]
   refine Finset.sum_congr rfl fun A hA ↦ (supportedPart_apply_of_isPrimeTo_compl ?_).symm
   refine Ideal.isPrimeTo_iff.mpr ⟨nonZeroDivisors.coe_ne_zero A, fun P hP hdvd ↦ hP (hS P ?_)⟩
   -- `N(P)` divides `N(A) = p ^ k`, so it is a positive power of `p`, and `p ∈ P`.
   obtain ⟨j, -, hj⟩ := (Nat.dvd_prime_pow hp).mp
-    ((mem_normFiber K).mp hA ▸ map_dvd Ideal.absNorm hdvd)
-  have hj0 : j ≠ 0 := by
-    rintro rfl
-    exact P.isPrime.ne_top (Ideal.absNorm_eq_one_iff.mp (by simpa using hj))
+    (Ideal.mem_absNormFiber.mp hA ▸ map_dvd Ideal.absNorm hdvd)
   have hmem := Ideal.absNorm_mem P.asIdeal
   rw [hj, Nat.cast_pow] at hmem
   exact P.isPrime.mem_of_pow_mem _ hmem
@@ -544,18 +549,15 @@ theorem localArithmeticFactor_one_apply_pow {P : HeightOneSpectrum (𝓞 K)} {q 
 
 /-- The local factors of the trivial function at two primes of norm `p` convolve to `k + 1` at
 `p ^ k`, the number of ways to write `p ^ k` as a product of two powers of `p`. -/
-theorem localArithmeticFactor_one_mul_apply_pow {p : ℕ} (hp : p.Prime)
+theorem localArithmeticFactor_one_mul_apply_pow {p : ℕ}
     {P Q : HeightOneSpectrum (𝓞 K)} (hP : Ideal.absNorm P.asIdeal = p)
     (hQ : Ideal.absNorm Q.asIdeal = p) (k : ℕ) :
     ((1 : IdealArithmeticFunction K).localArithmeticFactor P *
       (1 : IdealArithmeticFunction K).localArithmeticFactor Q) (p ^ k) = k + 1 := by
-  rw [ArithmeticFunction.mul_apply, Nat.sum_divisorsAntidiagonal
-    (fun a b ↦ (1 : IdealArithmeticFunction K).localArithmeticFactor P a *
-      (1 : IdealArithmeticFunction K).localArithmeticFactor Q b),
-    Nat.sum_divisors_prime_pow hp]
-  rw [Finset.sum_congr rfl fun i hi ↦ by
-    rw [Nat.pow_div (Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)) hp.pos,
-      localArithmeticFactor_one_apply_pow hP, localArithmeticFactor_one_apply_pow hQ, one_mul]]
+  have hp : 1 < p := hP ▸ NumberField.HeightOneSpectrum.one_lt_absNorm P
+  simp only [localArithmeticFactor, hP, hQ]
+  rw [← _root_.map_mul (ArithmeticFunction.ofPowerSeries p) (localPowerSeries 1 P)
+    (localPowerSeries 1 Q), ArithmeticFunction.ofPowerSeries_apply_pow hp, PowerSeries.coeff_mul]
   simp
 
 end IdealArithmeticFunction

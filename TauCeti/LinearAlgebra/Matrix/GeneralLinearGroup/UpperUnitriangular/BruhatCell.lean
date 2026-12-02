@@ -8,6 +8,7 @@ module
 public import TauCeti.Data.Finset.Inversions
 public import TauCeti.GroupTheory.Perm.Coxeter
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Bruhat
+public import TauCeti.LinearAlgebra.Matrix.RowCol
 
 /-!
 # Unitriangular coordinates on the Bruhat cells of `GLₙ`
@@ -35,7 +36,9 @@ These two subgroups meet trivially, and every upper-unitriangular matrix factors
 `j ∈ U_w` and `h ∈ U'_w`. It follows that every element of `B P_w B` is uniquely
 `j * P_w * b` with `j ∈ U_w` and `b ∈ B`, the **normal form** of the Bruhat cell. Consequently
 `j ↦ j P_w B` is a bijection from `U_w` onto the Bruhat cell, and reading off the entries at the
-inversions identifies `U_w` with `R ^ {inversions of w⁻¹}`. All of this holds over any
+inversions identifies `U_w` with `R ^ {inversions of w⁻¹}`; these coordinates are the instance
+`TauCeti.unitriangularGroupEquivFunOfSupported` of the coordinates on upper-unitriangular matrices
+supported on a set of pairs, for the inversions of `w⁻¹`. All of this holds over any
 commutative ring.
 
 For `ι = Fin n` the number of inversions is the Coxeter length of `w`
@@ -191,6 +194,32 @@ theorem unitriangularInversionGroup_inf_unitriangularStabilizerGroup (w : Equiv.
 
 /-! ### The factorization `U = U_w U'_w` -/
 
+omit [Fintype ι] in
+/-- Replacing the column `a` of a matrix of `U'_w`-shape by a column that is `1` at `a` and
+supported on the rows `l < a` with `w⁻¹ l < w⁻¹ a`, together with `a`, keeps the shape. -/
+private theorem updateCol_shape (w : Equiv.Perm ι) {H : Matrix ι ι R}
+    (hH : H.IsUpperUnitriangular) (hHw : ∀ i j, i < j → w.symm j < w.symm i → H i j = 0) (a : ι)
+    (y : ι → R) (S : Finset ι) (hS : ∀ l ∈ S, l < a ∧ w.symm l < w.symm a)
+    (hya : y a = 1) (hy : ∀ l, l ∉ S → l ≠ a → y l = 0) :
+    (H.updateCol a y).IsUpperUnitriangular ∧
+      ∀ i j, i < j → w.symm j < w.symm i → H.updateCol a y i j = 0 := by
+  refine ⟨(isUpperUnitriangular_def _).mpr ⟨fun i j hji ↦ ?_, fun i ↦ ?_⟩, fun i j hij hw ↦ ?_⟩
+  · have hji : j < i := hji
+    rw [updateCol_apply]
+    split_ifs with hja
+    · subst hja
+      exact hy _ (fun h ↦ (hS _ h).1.asymm hji) hji.ne'
+    · exact hH.isUpperTriangular hji
+  · rw [updateCol_apply]
+    split_ifs with hia
+    · rw [hia, hya]
+    · exact hH.apply_diag i
+  · rw [updateCol_apply]
+    split_ifs with hja
+    · subst hja
+      exact hy _ (fun h ↦ (hS _ h).2.asymm hw) hij.ne
+    · exact hHw i j hij hw
+
 /-- **The column step of the factorization.** Given factors `J` of `U_w`-shape and `H` of
 `U'_w`-shape, the column `a` of both can be replaced so that the shapes are kept and the column
 `a` of the product becomes the column `a` of any upper-unitriangular `u`. -/
@@ -209,47 +238,22 @@ private theorem exists_updateCol_mul_updateCol (w : Equiv.Perm ι) {u J H : Matr
   -- `S` is the set of rows where the new column of `H` may be nonzero above the diagonal.
   let S : Finset ι := {l | l < a ∧ w.symm l < w.symm a}
   have hS {l : ι} : l ∈ S ↔ l < a ∧ w.symm l < w.symm a := by simp [S]
-  -- On those rows the new column of `H` solves a unitriangular system, a principal submatrix
-  -- of `J`.
-  let M : Matrix S S R := J.submatrix (↑) (↑)
-  have hM : M.IsUpperUnitriangular := hJ.submatrix (Subtype.strictMono_coe _)
-  let z : S → R := M⁻¹ *ᵥ fun t : S ↦ u t a
-  -- The two `DecidableEq` instances on `S`, from `ι` and from the order of `S`, agree.
-  have hdet : IsUnit M.det := by convert hM.isUnit_det
-  have hz : M *ᵥ z = fun t : S ↦ u t a := by
-    simp only [z, mulVec_mulVec, mul_nonsing_inv _ hdet, one_mulVec]
-  let y : ι → R := fun l ↦ if h : l ∈ S then z ⟨l, h⟩ else if l = a then 1 else 0
+  have haS : a ∉ S := fun h ↦ (hS.mp h).1.false
+  obtain ⟨y, hya, hy', hyS⟩ :=
+    Matrix.exists_sum_mul_eq_of_isUpperUnitriangular hJ (fun i ↦ u i a) a S haS
   let σ : ι → R := fun i ↦ ∑ l ∈ S, J i l * y l
   -- The new column of `J` is then read off.
   let x : ι → R := fun i ↦ if i = a then 1 else if i ∈ S then 0 else u i a - σ i
-  have haS : a ∉ S := fun h ↦ (hS.mp h).1.false
-  have hya : y a = 1 := by simp [y, haS]
-  have hy {l : ι} (hl : l ∉ S) (hla : l ≠ a) : y l = 0 := by simp [y, hl, hla]
+  have hy {l : ι} (hl : l ∉ S) (hla : l ≠ a) : y l = 0 := hy' l hl hla
   have hσ {i : ι} (hai : a ≤ i) : σ i = 0 :=
     Finset.sum_eq_zero fun l hl ↦ by
       rw [hJ.isUpperTriangular ((hS.mp hl).1.trans_le hai), zero_mul]
-  have hσS {i : ι} (hi : i ∈ S) : σ i = u i a := by
-    have := congrFun hz ⟨i, hi⟩
-    simp only [M, mulVec, dotProduct, submatrix_apply] at this
-    simp only [σ]
-    rw [← this, ← Finset.sum_coe_sort S]
-    exact Finset.sum_congr rfl fun t _ ↦ by simp [y, t.2]
-  have hprod (i : ι) : (J.updateCol a x * H.updateCol a y) i a = x i + σ i := by
-    simp only [Matrix.mul_apply, updateCol_self, updateCol_apply]
-    have hterm (l : ι) : (if l = a then x i else J i l) * y l =
-        (if l = a then x i else 0) + if l ∈ S then J i l * y l else 0 := by
-      by_cases hla : l = a
-      · subst hla
-        simp [hya, haS]
-      · by_cases hl : l ∈ S
-        · simp [hla, hl]
-        · simp [hla, hl, hy hl hla]
-    rw [Finset.sum_congr rfl fun l _ ↦ hterm l, Finset.sum_add_distrib, Finset.sum_ite_eq',
-      ← Finset.sum_filter, Finset.filter_mem_eq_inter, Finset.univ_inter]
-    simp [σ]
+  have hσS {i : ι} (hi : i ∈ S) : σ i = u i a := hyS i hi
+  have hprod (i : ι) : (J.updateCol a x * H.updateCol a y) i a = x i + σ i :=
+    Matrix.updateCol_mul_updateCol_apply_self a x y S haS hya hy' i
+  obtain ⟨hH', hHw'⟩ := updateCol_shape w hH hHw a y S (fun l hl ↦ hS.mp hl) hya hy'
   refine ⟨x, y, (isUpperUnitriangular_def _).mpr ⟨fun i j hji ↦ ?_, fun i ↦ ?_⟩,
-    fun i j hij hw ↦ ?_, (isUpperUnitriangular_def _).mpr ⟨fun i j hji ↦ ?_, fun i ↦ ?_⟩,
-    fun i j hij hw ↦ ?_, fun i ↦ ?_⟩
+    fun i j hij hw ↦ ?_, hH', hHw', fun i ↦ ?_⟩
   · -- `J.updateCol a x` is upper triangular.
     have hji : j < i := hji
     rw [updateCol_apply]
@@ -267,22 +271,6 @@ private theorem exists_updateCol_mul_updateCol (w : Equiv.Perm ι) {u J H : Matr
     · subst hja
       simp [x, hij.ne, hS.mpr ⟨hij, hw⟩]
     · exact hJw i j hij hw
-  · -- `H.updateCol a y` is upper triangular.
-    have hji : j < i := hji
-    rw [updateCol_apply]
-    split_ifs with hja
-    · subst hja
-      exact hy (fun h ↦ (hS.mp h).1.asymm hji) hji.ne'
-    · exact hH.isUpperTriangular hji
-  · rw [updateCol_apply]
-    split_ifs with hia
-    · rw [hia, hya]
-    · exact hH.apply_diag i
-  · rw [updateCol_apply]
-    split_ifs with hja
-    · subst hja
-      exact hy (fun h ↦ (hS.mp h).2.asymm hw) hij.ne
-    · exact hHw i j hij hw
   · -- The column `a` of the product is the column `a` of `u`.
     rw [hprod]
     by_cases hia : i = a
@@ -435,8 +423,8 @@ def unitriangularInversionGroupEquivBruhatCell (w : Equiv.Perm ι) :
     unitriangularInversionGroup R w ≃ bruhatCell R w :=
   Equiv.ofBijective
     (fun j ↦ ⟨QuotientGroup.mk (j * permutationGL (k := R) w),
-      mk_mul_permutationGL_mem_bruhatCell j.2⟩)
-    ⟨fun j j' hjj' ↦ Subtype.ext (eq_and_eq_of_mul_permutationGL_mul_eq j.2 j'.2
+      mk_mul_permutationGL_mem_bruhatCell j.property⟩)
+    ⟨fun j j' hjj' ↦ Subtype.ext (eq_and_eq_of_mul_permutationGL_mul_eq j.property j'.property
         (QuotientGroup.eq.mp (congrArg Subtype.val hjj')) (one_mem _) (by group)).1,
       fun ⟨x, hx⟩ ↦ by
         obtain ⟨j, hj, rfl⟩ := mem_bruhatCell_iff.mp hx
@@ -450,54 +438,34 @@ theorem coe_unitriangularInversionGroupEquivBruhatCell_apply (w : Equiv.Perm ι)
       QuotientGroup.mk ((j : GL ι R) * permutationGL (k := R) w) :=
   (rfl)
 
-/-- The upper-unitriangular matrix with the prescribed entries `c` at the inversions of `w⁻¹`
-and zero entries elsewhere above the diagonal. -/
-private def inversionMatrix (w : Equiv.Perm ι) (c : Finset.univ.inversions ⇑w.symm → R) :
-    Matrix ι ι R :=
-  fun i j ↦ if i = j then 1 else if h : (i, j) ∈ Finset.univ.inversions ⇑w.symm then c ⟨_, h⟩
-    else 0
-
-private theorem isUpperUnitriangular_inversionMatrix (w : Equiv.Perm ι)
-    (c : Finset.univ.inversions ⇑w.symm → R) : (inversionMatrix w c).IsUpperUnitriangular := by
-  refine (isUpperUnitriangular_def _).mpr ⟨fun i j hji ↦ ?_, fun i ↦ by simp [inversionMatrix]⟩
-  have hji : j < i := hji
-  simp [inversionMatrix, hji.ne', hji.asymm]
-
-private theorem inversionMatrix_mem (w : Equiv.Perm ι) (c : Finset.univ.inversions ⇑w.symm → R) :
-    (isUpperUnitriangular_inversionMatrix w c).toGL ∈ unitriangularInversionGroup R w := by
-  refine mem_unitriangularInversionGroup_iff.mpr ⟨by
-    simpa using isUpperUnitriangular_inversionMatrix w c, fun i j hij hw ↦ ?_⟩
-  simpa [inversionMatrix, hij.ne] using fun _ hq ↦ absurd hq hw.asymm
+/-- The elements of `U_w` are exactly the upper-unitriangular matrices whose entries above the
+diagonal vanish off the inversions of `w⁻¹`. -/
+private theorem mem_unitriangularInversionGroup_iff_notMem_inversions (w : Equiv.Perm ι)
+    (g : GL ι R) :
+    g ∈ unitriangularInversionGroup R w ↔ (g : Matrix ι ι R).IsUpperUnitriangular ∧
+      ∀ i j, i < j → (i, j) ∉ Finset.univ.inversions ⇑w.symm → (g : Matrix ι ι R) i j = 0 := by
+  have h (i j : ι) (hij : i < j) : (i, j) ∉ Finset.univ.inversions ⇑w.symm ↔ w.symm i < w.symm j :=
+    Finset.notMem_inversions_iff w.symm.injective (Finset.mem_univ _) (Finset.mem_univ _) hij
+  rw [mem_unitriangularInversionGroup_iff]
+  exact ⟨fun hg => ⟨hg.1, fun i j hij hS => hg.2 i j hij ((h i j hij).mp hS)⟩,
+    fun hg => ⟨hg.1, fun i j hij hw => hg.2 i j hij ((h i j hij).mpr hw)⟩⟩
 
 variable (R) in
 /-- **The coordinates of `U_w`**: an element of `U_w` is determined by its entries at the
-inversions of `w⁻¹`, and these entries are arbitrary. -/
+inversions of `w⁻¹`, and these entries are arbitrary. This is
+`TauCeti.unitriangularGroupEquivFunOfSupported` for the inversions of `w⁻¹`. -/
 def unitriangularInversionGroupEquivFun (w : Equiv.Perm ι) :
-    unitriangularInversionGroup R w ≃ (Finset.univ.inversions ⇑w.symm → R) where
-  toFun j p := ((j : GL ι R) : Matrix ι ι R) p.1.1 p.1.2
-  invFun c := ⟨_, inversionMatrix_mem w c⟩
-  left_inv j := by
-    obtain ⟨hU, hw⟩ := mem_unitriangularInversionGroup_iff.mp j.2
-    refine Subtype.ext (Units.ext ?_)
-    simp only [IsUpperUnitriangular.coe_toGL]
-    refine (isUpperUnitriangular_inversionMatrix w _).ext hU fun a b hab ↦ ?_
-    by_cases hinv : (a, b) ∈ Finset.univ.inversions ⇑w.symm
-    · simp only [inversionMatrix, hab.ne, hinv, ↓reduceIte, ↓reduceDIte]
-    · have hlt : w.symm a < w.symm b := by
-        refine lt_of_le_of_ne (not_lt.mp fun h ↦ hinv ?_) (w.symm.injective.ne hab.ne)
-        simpa using ⟨hab, h⟩
-      simp only [inversionMatrix, hab.ne, hinv, ↓reduceIte, ↓reduceDIte, hw a b hab hlt]
-  right_inv c := by
-    funext p
-    have hp := (Finset.mem_inversions.mp p.2).2.2.1
-    simp [inversionMatrix, hp.ne]
+    unitriangularInversionGroup R w ≃ (Finset.univ.inversions ⇑w.symm → R) :=
+  unitriangularGroupEquivFunOfSupported _ (fun p => p ∈ Finset.univ.inversions ⇑w.symm)
+    (fun _ hp => (Finset.mem_inversions.mp hp).2.2.1)
+    (mem_unitriangularInversionGroup_iff_notMem_inversions w)
 
 /-- The coordinates of `j ∈ U_w` are its entries at the inversions of `w⁻¹`. -/
 @[simp]
 theorem unitriangularInversionGroupEquivFun_apply (w : Equiv.Perm ι)
     (j : unitriangularInversionGroup R w) (p : Finset.univ.inversions ⇑w.symm) :
-    unitriangularInversionGroupEquivFun R w j p = ((j : GL ι R) : Matrix ι ι R) p.1.1 p.1.2 :=
-  (rfl)
+    unitriangularInversionGroupEquivFun R w j p = ((j : GL ι R) : Matrix ι ι R) p.val.1 p.val.2 :=
+  unitriangularGroupEquivFunOfSupported_apply _ _ _ _ _ _
 
 /-- The element of `U_w` with coordinates `c` has the entry `c (i, j)` at an inversion `(i, j)` of
 `w⁻¹`. -/
@@ -507,15 +475,17 @@ theorem unitriangularInversionGroupEquivFun_symm_apply_of_mem_inversions (w : Eq
     (h : (i, j) ∈ Finset.univ.inversions ⇑w.symm) :
     (((unitriangularInversionGroupEquivFun R w).symm c : GL ι R) : Matrix ι ι R) i j =
       c ⟨(i, j), h⟩ := by
-  have hij : i ≠ j := (Finset.mem_inversions.mp h).2.2.1.ne
-  simp [unitriangularInversionGroupEquivFun, inversionMatrix, hij, h]
+  rw [unitriangularInversionGroupEquivFun, unitriangularGroupEquivFunOfSupported_symm_apply_coe]
+  exact unitDiagonalMatrixOfEntries_apply_of_mem _ c
+    (ne_of_lt (Finset.mem_inversions.mp h).2.2.1) h
 
 /-- The element of `U_w` with coordinates `c` has the diagonal entries `1`. -/
 @[simp]
 theorem unitriangularInversionGroupEquivFun_symm_apply_self (w : Equiv.Perm ι)
     (c : Finset.univ.inversions ⇑w.symm → R) (i : ι) :
     (((unitriangularInversionGroupEquivFun R w).symm c : GL ι R) : Matrix ι ι R) i i = 1 := by
-  simp [unitriangularInversionGroupEquivFun, inversionMatrix]
+  rw [unitriangularInversionGroupEquivFun, unitriangularGroupEquivFunOfSupported_symm_apply_coe,
+    unitDiagonalMatrixOfEntries_apply_self]
 
 /-- The element of `U_w` with coordinates `c` has the entry `0` off the diagonal and off the
 inversions of `w⁻¹`. -/
@@ -524,7 +494,8 @@ theorem unitriangularInversionGroupEquivFun_symm_apply_of_notMem_inversions (w :
     (c : Finset.univ.inversions ⇑w.symm → R) {i j : ι} (hij : i ≠ j)
     (h : (i, j) ∉ Finset.univ.inversions ⇑w.symm) :
     (((unitriangularInversionGroupEquivFun R w).symm c : GL ι R) : Matrix ι ι R) i j = 0 := by
-  simp [unitriangularInversionGroupEquivFun, inversionMatrix, hij, h]
+  rw [unitriangularInversionGroupEquivFun, unitriangularGroupEquivFunOfSupported_symm_apply_coe,
+    unitDiagonalMatrixOfEntries_apply_of_notMem _ _ hij h]
 
 /-- **The number of points of the Bruhat cell**: it is `|R| ^ N`, where `N` is the number of
 inversions of `w⁻¹`. Cardinalities are `Nat.card`, so for an infinite ring and `N > 0` both sides

@@ -9,6 +9,7 @@ public import TauCeti.Analysis.BoundedVariation.Space
 import TauCeti.Analysis.BoundedVariation.Convolution
 import TauCeti.Analysis.Calculus.FDeriv.NormComparison
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 
 /-!
 # Lipschitz composition of functions of bounded variation
@@ -64,16 +65,8 @@ private theorem totalVariationOn_comp_le_of_isCompact_closure
   obtain ⟨w, hw, hconv, hvar⟩ := exists_mollifier_seq_of_isCompact_closure hu hc hsub
   -- The Lipschitz estimate transports convergence in local `L¹` through `g`.
   have hlim (A : Set E) (hA : IsCompact A) (hAΩ' : A ⊆ Ω') :
-      Tendsto (fun n => ∫⁻ x in A, ‖(g ∘ w n) x - (g ∘ u) x‖ₑ ∂μ) atTop (𝓝 0) := by
-    have hlim := hconv A hA (hAΩ'.trans subset_closure)
-    have hscale := ENNReal.Tendsto.const_mul hlim (a := (C : ℝ≥0∞))
-      (Or.inr ENNReal.coe_ne_top)
-    rw [mul_zero] at hscale
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hscale
-      (fun _ => zero_le) fun n => ?_
-    rw [← lintegral_const_mul' _ _ ENNReal.coe_ne_top]
-    exact lintegral_mono fun x => by
-      simpa only [Function.comp_apply, ← edist_eq_enorm_sub] using hg (w n x) (u x)
+      Tendsto (fun n => ∫⁻ x in A, ‖(g ∘ w n) x - (g ∘ u) x‖ₑ ∂μ) atTop (𝓝 0) :=
+    hg.tendsto_lintegral_enorm_comp_sub (hconv A hA (hAΩ'.trans subset_closure))
   -- Lower semicontinuity passes the smooth-inner-function estimate to `u`.
   have hli (n : ℕ) : LocallyIntegrableOn (g ∘ w n) Ω' μ :=
     (hg.continuous.comp (hw n).continuous).locallyIntegrable.locallyIntegrableOn _
@@ -103,10 +96,9 @@ theorem totalVariationOn_comp_lipschitz_le (hu : LocallyIntegrableOn u Ω μ)
 /-- Lipschitz composition preserves BV provided the composite is integrable. This hypothesis
 allows scalar maps with arbitrary value at zero on domains of infinite volume. -/
 theorem MemBV.comp_lipschitz_of_integrable (hu : MemBV μ Ω u) (hg : LipschitzWith C g)
-    (hint : IntegrableOn (g ∘ u) Ω μ) : MemBV μ Ω (g ∘ u) := by
-  rcases memBV_iff.mp hu with ⟨hu, hvar⟩
-  exact memBV_iff.mpr ⟨hint, (totalVariationOn_comp_lipschitz_le hu.locallyIntegrableOn hg).trans_lt
-    (ENNReal.mul_lt_top ENNReal.coe_lt_top hvar)⟩
+    (hint : IntegrableOn (g ∘ u) Ω μ) : MemBV μ Ω (g ∘ u) :=
+  memBV_iff.mpr ⟨hint, (totalVariationOn_comp_lipschitz_le hu.integrableOn.locallyIntegrableOn
+    hg).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hu.totalVariationOn_lt_top)⟩
 
 /-- A Lipschitz scalar map vanishing at zero preserves BV, without a finite-volume assumption
 on the domain. -/
@@ -114,6 +106,6 @@ theorem MemBV.comp_lipschitz (hu : MemBV μ Ω u) (hg : LipschitzWith C g) (hg0 
     MemBV μ Ω (g ∘ u) := by
   exact hu.comp_lipschitz_of_integrable hg
     (memLp_one_iff_integrable.mp
-      (hg.comp_memLp hg0 (memLp_one_iff_integrable.mpr (memBV_iff.mp hu).1)))
+      (hg.comp_memLp hg0 (memLp_one_iff_integrable.mpr hu.integrableOn.integrable)))
 
 end TauCeti

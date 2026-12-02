@@ -89,6 +89,16 @@ theorem loweringMatrixBaseChange_apply (i : Fin 4) (a b : Fin 26) :
     loweringMatrixBaseChange R i a b = (loweringMatrix i a b : R) := by
   rw [loweringMatrixBaseChange, TauCeti.matrixIntCastLieHom_apply]
 
+/-- The base-changed raising matrix is obtained by casting each integral entry. -/
+theorem raisingMatrixBaseChange_eq_map (i : Fin 4) :
+    raisingMatrixBaseChange R i = (raisingMatrix i).map (Int.cast : ℤ → R) := by
+  rw [raisingMatrixBaseChange, TauCeti.matrixIntCastLieHom_eq_map]
+
+/-- The base-changed lowering matrix is obtained by casting each integral entry. -/
+theorem loweringMatrixBaseChange_eq_map (i : Fin 4) :
+    loweringMatrixBaseChange R i = (loweringMatrix i).map (Int.cast : ℤ → R) := by
+  rw [loweringMatrixBaseChange, TauCeti.matrixIntCastLieHom_eq_map]
+
 /-- The base-changed matrices satisfy the type-`F₄` Chevalley--Serre relations. -/
 theorem isSerreSystemBaseChange :
     IsSerreSystem R CartanMatrix.F₄ᵀ (cartanMatrixBaseChange R)
@@ -232,8 +242,8 @@ theorem representedSerreShortRootIdeal_le_iff (I : LieIdeal (ZMod 2) (represente
   · rintro ⟨hE, hF⟩
     rw [representedSerreShortRootIdeal, LieSubmodule.lieSpan_le]
     rintro _ (⟨i, rfl⟩ | ⟨i, rfl⟩)
-    · exact hE i.1 i.2
-    · exact hF i.1 i.2
+    · exact hE i.val i.property
+    · exact hF i.val i.property
 
 /-- A represented raising matrix at a short simple root belongs to the short-root ideal. -/
 theorem representedE_mem_representedSerreShortRootIdeal (i : Fin 4) (hi : ¬ F4.IsLongSimpleRoot i) :

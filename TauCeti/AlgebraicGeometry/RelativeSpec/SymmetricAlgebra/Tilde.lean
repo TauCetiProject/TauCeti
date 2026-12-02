@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.Algebra.Tilde
 public import TauCeti.AlgebraicGeometry.RelativeSpec.SymmetricAlgebra.Basic
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.Functoriality
 
 /-!
 # The relative spectrum of the symmetric algebra of `M~`
@@ -24,7 +25,8 @@ Both schemes represent `R`-linear maps from `M` to global functions. For a schem
   `~` and global sections (`Scheme.Hom.tildeHomPushforwardEquiv`), naturally in `T`
   (`Scheme.Hom.tildeHomPushforwardEquiv_comp`). Combined with the universal property of
   `Spec_X (Sym F)`, the points `T ⟶ Spec_{Spec R} (Sym M~)` over `Spec R` are these linear maps
-  (`relativeSpecSymmetricAlgebraTildeHomEquiv`);
+  (`relativeSpecSymmetricAlgebraTildeHomEquiv`), and the morphism induced by `f : N ⟶ M`
+  precomposes them with `f` (`relativeSpecSymmetricAlgebraTildeHomEquiv_comp_relativeSpec_map`);
 * morphisms `T ⟶ Spec (Sym_R M)` over `Spec R` are the `R`-algebra maps `Sym_R M → Γ(T, ⊤)`,
   hence again these linear maps, by the adjunction between `Spec` and global sections and the
   universal property of `Sym_R M`.
@@ -99,6 +101,23 @@ lemma relativeSpecSymmetricAlgebraTildeHomEquiv_comp {T' T : Over (Spec R)} (g :
   rw [relativeSpecSymmetricAlgebraTildeHomEquiv_apply, relativeSpecSymmetricAlgebraHomEquiv_comp]
   exact Scheme.Hom.tildeHomPushforwardEquiv_comp g.left (Over.w g) M _ m
 
+variable {M} in
+/-- The bijection `relativeSpecSymmetricAlgebraTildeHomEquiv` is natural in the module: composing
+a point with the morphism `Spec_{Spec R} (Sym M~) ⟶ Spec_{Spec R} (Sym N~)` induced by
+`f : N ⟶ M` precomposes its linear map with `f`. -/
+lemma relativeSpecSymmetricAlgebraTildeHomEquiv_comp_relativeSpec_map {N : ModuleCat.{u} R}
+    (f : N ⟶ M) (T : Over (Spec R))
+    (t : T ⟶ (MorphismProperty.Over.forget _ _ (Spec R)).obj ((relativeSpec (Spec R)).obj
+      (op ((symmetricAlgebra (Spec R)).obj ((tildeEquiv (R := R)).functor.obj M))))) (n : N) :
+    relativeSpecSymmetricAlgebraTildeHomEquiv N T (t ≫ (MorphismProperty.Over.forget _ _ _).map
+        ((relativeSpec (Spec R)).map
+          ((symmetricAlgebra (Spec R)).map ((tildeEquiv (R := R)).functor.map f)).op)) n =
+      relativeSpecSymmetricAlgebraTildeHomEquiv M T t (f n) := by
+  rw [relativeSpecSymmetricAlgebraTildeHomEquiv_apply,
+    relativeSpecSymmetricAlgebraTildeHomEquiv_apply,
+    relativeSpecSymmetricAlgebraHomEquiv_comp_relativeSpec_map]
+  exact T.hom.tildeHomPushforwardEquiv_tilde_map_comp f _ n
+
 -- The body is exposed so that the underlying scheme and structure morphism compute, as for
 -- `affineSpaceOver`.
 /-- The spectrum `Spec (Sym_R M)` of the symmetric algebra of an `R`-module `M`, as an affine
@@ -120,6 +139,85 @@ lemma specSymmetricAlgebraOver_hom :
     (specSymmetricAlgebraOver M).hom =
       Spec.map (CommRingCat.ofHom (algebraMap R (SymmetricAlgebra R M))) :=
   (rfl)
+
+variable {M} in
+/-- A linear equivalence `e : M ≃ N` of `R`-modules induces an isomorphism
+`Spec (Sym_R M) ≅ Spec (Sym_R N)` over `Spec R`: the spectrum of the inverse of the algebra
+equivalence `Sym_R M ≃ Sym_R N` induced by `e`. -/
+def specSymmetricAlgebraOverIso {N : ModuleCat.{u} R} (e : M ≃ₗ[R] N) :
+    specSymmetricAlgebraOver M ≅ specSymmetricAlgebraOver N :=
+  MorphismProperty.Over.isoMk
+    (Scheme.Spec.mapIso
+      (SymmetricAlgebra.mapEquiv R e).symm.toRingEquiv.toCommRingCatIso.op)
+    (by
+      -- The structure morphisms are `Spec` of the algebra maps, by `specSymmetricAlgebraOver_hom`;
+      -- the comma-category presentation of the goal hides them from `rw`.
+      change Spec.map
+            (CommRingCat.ofHom (SymmetricAlgebra.mapEquiv R e).symm.toRingEquiv.toRingHom) ≫
+          Spec.map (CommRingCat.ofHom (algebraMap R (SymmetricAlgebra R N))) =
+        Spec.map (CommRingCat.ofHom (algebraMap R (SymmetricAlgebra R M)))
+      rw [← Spec.map_comp]
+      congr 1
+      ext r
+      exact (SymmetricAlgebra.mapEquiv R e).symm.commutes r)
+
+variable {M} in
+/-- The isomorphism `specSymmetricAlgebraOverIso e` is the spectrum of the inverse of the algebra
+equivalence of symmetric algebras induced by `e`. -/
+@[simp]
+lemma specSymmetricAlgebraOverIso_hom_left {N : ModuleCat.{u} R} (e : M ≃ₗ[R] N) :
+    (specSymmetricAlgebraOverIso e).hom.left =
+      Spec.map (CommRingCat.ofHom (SymmetricAlgebra.mapEquiv R e).symm.toRingEquiv.toRingHom) :=
+  (rfl)
+
+variable {M} in
+/-- The inverse of `specSymmetricAlgebraOverIso e` is the spectrum of the algebra equivalence of
+symmetric algebras induced by `e`. -/
+@[simp]
+lemma specSymmetricAlgebraOverIso_inv_left {N : ModuleCat.{u} R} (e : M ≃ₗ[R] N) :
+    (specSymmetricAlgebraOverIso e).inv.left =
+      Spec.map (CommRingCat.ofHom (SymmetricAlgebra.mapEquiv R e).toRingEquiv.toRingHom) :=
+  (rfl)
+
+/-- The identity linear equivalence induces the identity of `Spec (Sym_R M)`. -/
+@[simp]
+lemma specSymmetricAlgebraOverIso_refl :
+    specSymmetricAlgebraOverIso (LinearEquiv.refl R M) = Iso.refl _ := by
+  ext : 1
+  apply MorphismProperty.Over.Hom.ext
+  rw [specSymmetricAlgebraOverIso_hom_left, SymmetricAlgebra.mapEquiv_refl]
+  exact Spec.map_id _
+
+variable {M} in
+/-- Composition of linear equivalences becomes composition of the induced isomorphisms of
+spectra of symmetric algebras. -/
+@[simp]
+lemma specSymmetricAlgebraOverIso_trans {N P : ModuleCat.{u} R} (e : M ≃ₗ[R] N)
+    (d : N ≃ₗ[R] P) :
+    specSymmetricAlgebraOverIso e ≪≫ specSymmetricAlgebraOverIso d =
+      specSymmetricAlgebraOverIso (e.trans d) := by
+  ext : 1
+  apply MorphismProperty.Over.Hom.ext
+  -- The underlying morphism of a composite in `AffineSchemeOver` is the composite of the
+  -- underlying morphisms by definition; `Comma.comp_left` does not rewrite through this
+  -- specialization of the morphism-property comma category.
+  exact ((Spec.map_comp
+      (CommRingCat.ofHom (SymmetricAlgebra.mapEquiv R d).symm.toRingEquiv.toRingHom)
+      (CommRingCat.ofHom (SymmetricAlgebra.mapEquiv R e).symm.toRingEquiv.toRingHom)).symm.trans
+    (congrArg (fun φ : SymmetricAlgebra R M ≃ₐ[R] SymmetricAlgebra R P ↦
+      Spec.map (CommRingCat.ofHom φ.symm.toRingEquiv.toRingHom))
+        (SymmetricAlgebra.mapEquiv_trans R e d)))
+
+variable {M} in
+/-- The inverse of the isomorphism induced by `e` is induced by the inverse linear
+equivalence. -/
+@[simp]
+lemma specSymmetricAlgebraOverIso_symm {N : ModuleCat.{u} R} (e : M ≃ₗ[R] N) :
+    (specSymmetricAlgebraOverIso e).symm = specSymmetricAlgebraOverIso e.symm := by
+  ext : 1
+  apply MorphismProperty.Over.Hom.ext
+  rw [Iso.symm_hom, specSymmetricAlgebraOverIso_hom_left, specSymmetricAlgebraOverIso_inv_left,
+    ← SymmetricAlgebra.mapEquiv_symm, AlgEquiv.symm_symm]
 
 /-- The relative spectrum `Spec_{Spec R} (Sym M~)`. -/
 private abbrev relSpec : AffineSchemeOver (Spec R) :=
@@ -265,6 +363,22 @@ lemma relativeSpecSymmetricAlgebraTildeIso_hom_left_appTop_ι (m : M) :
       relativeSpecSymmetricAlgebraTildeHomEquiv M _ (𝟙 _) m :=
   (ConcreteCategory.congr_hom (ΓSpecIso_inv_comp_toSpecLeft_appTop M)
     (SymmetricAlgebra.ι R M m)).trans (toSpecRingHom_ι M m)
+
+/-- The linear functional of a point of `Spec_{Spec R} (Sym M~)` is obtained by pulling back
+the generators of `Sym_R M` through the affine comparison. -/
+theorem relativeSpecSymmetricAlgebraTildeHomEquiv_eq_appTop {T : Over (Spec R)}
+    (t : T ⟶ (MorphismProperty.Over.forget _ _ _).obj ((relativeSpec (Spec R)).obj
+      (op ((symmetricAlgebra (Spec R)).obj ((tildeEquiv (R := R)).functor.obj M))))) (m : M) :
+    relativeSpecSymmetricAlgebraTildeHomEquiv M T t m =
+      (t.left ≫ (relativeSpecSymmetricAlgebraTildeIso M).hom.left).appTop
+        ((Scheme.ΓSpecIso _).inv (SymmetricAlgebra.ι R M m)) := by
+  have ht := relativeSpecSymmetricAlgebraTildeHomEquiv_comp M t (𝟙 _) m
+  have hi := congrArg (fun s ↦ relativeSpecSymmetricAlgebraTildeHomEquiv M T s m)
+    (Category.comp_id t)
+  exact hi.symm.trans (ht.trans ((congrArg t.left.appTop
+    (relativeSpecSymmetricAlgebraTildeIso_hom_left_appTop_ι M m)).symm.trans
+      (ConcreteCategory.congr_hom
+        (Scheme.Hom.comp_appTop t.left (relativeSpecSymmetricAlgebraTildeIso M).hom.left) _).symm))
 
 /-- The inverse isomorphism `Spec (Sym_R M) ⟶ Spec_{Spec R} (Sym M~)`, as a point of
 `Spec_{Spec R} (Sym M~)` over `Spec R`, is the linear map sending `m` to the generator `m` of

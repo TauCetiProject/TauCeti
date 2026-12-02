@@ -36,6 +36,8 @@ Particular cases are the divisor `[P] + [2P] + ⋯ + [NP]` of points of exact or
 
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.pointsDivisor E x`: the divisor `∑_a [x a]` of a
   finite family of `S`-points of `E`, as an ideal sheaf on `E`.
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.pointsDivisorSection E x`: the canonical lifts of the
+  `S`-points `x a` to sections of `V(E.pointsDivisor x) ⟶ S`.
 
 ## Main results
 
@@ -55,6 +57,10 @@ Particular cases are the divisor `[P] + [2P] + ⋯ + [NP]` of points of exact or
   commutes with base change.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.finrank_pointsDivisor`: its rank is the number
   of sections, counted with multiplicity.
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.pointsDivisor_const`: the divisor of a constant
+  family at a section is cut out by a power of its ideal sheaf. By
+  `TauCeti.AlgebraicGeometry.EllipticCurveGeom.finrank_ker_pow`, the rank of the
+  resulting subscheme over the base is the exponent.
 
 ## References
 
@@ -117,10 +123,33 @@ instance locallyOfFinitePresentation_pointsDivisor
 
 /-- Each of the points `x a` lies on the divisor `∑_a [x a]`. -/
 theorem pointsDivisor_le_ker (x : A → (𝟙_ (Over S) ⟶ Over.mk E.structureMap)) (a : A) :
-    E.pointsDivisor x ≤ (x a).left.ker := by
-  classical
-  rw [pointsDivisor, ← Finset.mul_prod_erase _ _ (Finset.mem_univ a)]
-  exact mul_le_of_le_one_right bot_le le_top
+    E.pointsDivisor x ≤ (x a).left.ker :=
+  prod_ker_le_ker (fun b ↦ (x b).left) a
+
+section PointsDivisorSection
+
+variable (E)
+
+/-- The canonical lift of `x a` in a finite family `x : A → E(S)` to a section of the closed
+subscheme `V(E.pointsDivisor x)`. -/
+noncomputable def pointsDivisorSection (x : A → (𝟙_ (Over S) ⟶ Over.mk E.structureMap)) (a : A) :
+    S ⟶ (E.pointsDivisor x).subscheme :=
+  prodKerSection (fun b ↦ (x b).left) a
+
+/-- Composing `E.pointsDivisorSection x a` with the closed immersion into `E` recovers
+`(x a).left`. -/
+@[reassoc (attr := simp)]
+theorem pointsDivisorSection_subschemeι (x : A → (𝟙_ (Over S) ⟶ Over.mk E.structureMap)) (a : A) :
+    E.pointsDivisorSection x a ≫ (E.pointsDivisor x).subschemeι = (x a).left :=
+  prodKerSection_subschemeι (fun b ↦ (x b).left) a
+
+/-- Each `E.pointsDivisorSection x a` is a section of `V(E.pointsDivisor x) ⟶ S`. -/
+@[reassoc]
+theorem pointsDivisorSection_comp (x : A → (𝟙_ (Over S) ⟶ Over.mk E.structureMap)) (a : A) :
+    E.pointsDivisorSection x a ≫ ((E.pointsDivisor x).subschemeι ≫ E.structureMap) = 𝟙 S :=
+  prodKerSection_comp (fun b ↦ left_comp_structureMap (x b)) a
+
+end PointsDivisorSection
 
 /-- The support of the ideal of a section is its image in the elliptic curve. -/
 theorem coe_support_ker_left (x : 𝟙_ (Over S) ⟶ Over.mk E.structureMap) :
@@ -169,6 +198,25 @@ theorem finrank_pointsDivisor (x : A → (𝟙_ (Over S) ⟶ Over.mk E.structure
   have hr (a : A) : ((x a).left.ker.subschemeι ≫ E.structureMap).finrank = 1 :=
     Scheme.Hom.finrank_ker_comp_eq_one_of_comp_eq_id (x a).left (left_comp_structureMap _)
   simp [hr]
+
+/-- The divisor of the constant family at `P` is cut out by the `Fintype.card A`-th
+power of the ideal sheaf of `P`. -/
+@[simp]
+theorem pointsDivisor_const (P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap) :
+    E.pointsDivisor (fun _ : A ↦ P) = P.left.ker ^ Fintype.card A := by
+  simp only [pointsDivisor_def, Finset.prod_const, Finset.card_univ]
+
+/-- The subscheme cut out by the `n`-th power of the ideal sheaf of `P` has rank `n`
+over every point of the base. -/
+@[simp]
+theorem finrank_ker_pow (P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap)
+    (n : ℕ) (s : S) :
+    ((P.left.ker ^ n).subschemeι ≫ E.structureMap).finrank s = n := by
+  have h : ((E.pointsDivisor (fun _ : Fin n ↦ P)).subschemeι ≫ E.structureMap).finrank s =
+      Fintype.card (Fin n) :=
+    finrank_pointsDivisor (fun _ : Fin n ↦ P) s
+  rw [pointsDivisor_const (A := Fin n) P, Fintype.card_fin] at h
+  exact h
 
 section BaseChange
 

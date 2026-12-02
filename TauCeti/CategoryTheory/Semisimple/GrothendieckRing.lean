@@ -171,7 +171,10 @@ generated. -/
 instance [Finite (SimpleClasses C)] : Module.Finite ℤ (SplitK0 C) :=
   .of_basis (simpleBasis C)
 
-/-- Split `K₀` of a finite semisimple category has rank the number of simple classes. -/
+/-- Split `K₀` of a finite semisimple category has rank the number of simple classes.
+
+This is the statement for `Module.finrank`, so with infinitely many simple classes both sides are
+`0`; the cardinal form `Module.Basis.mk_eq_rank''` applied to `simpleBasis C` holds in general. -/
 theorem finrank_eq_card : Module.finrank ℤ (SplitK0 C) = Nat.card (SimpleClasses C) :=
   Module.finrank_eq_nat_card_basis (simpleBasis C)
 
@@ -224,6 +227,14 @@ then a finitely generated abelian group. -/
 theorem isIntegral_ringHom_apply [Finite (SimpleClasses C)] {R : Type*} [Ring R]
     (ψ : SplitK0 C →+* R) (x : SplitK0 C) : IsIntegral ℤ (ψ x) :=
   (IsIntegral.of_finite ℤ x).map ψ.toIntAlgHom
+
+/-- A ring homomorphism out of the Grothendieck ring evaluates on the class of an object as the
+sum of its values on the simple classes weighted by their multiplicities in the object. -/
+theorem ringHom_apply_of [Fintype (SimpleClasses C)] {R : Type*} [NonAssocSemiring R]
+    (ψ : SplitK0 C →+* R) (X : C) :
+    ψ (of X) = ∑ S : SimpleClasses C, (simpleMultiplicities X S : R) * ψ (of S.repr) := by
+  rw [of_eq_sum, Finsupp.sum_fintype _ _ (by simp), map_sum]
+  simp [nsmul_eq_mul]
 
 end Mul
 

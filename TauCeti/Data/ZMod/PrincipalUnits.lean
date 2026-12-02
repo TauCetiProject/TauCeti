@@ -7,13 +7,14 @@ module
 
 public import Mathlib.Data.ZMod.Units
 public import Mathlib.Data.Nat.Totient
-import Mathlib.GroupTheory.Index
 import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.RingTheory.Artinian.Module
 -- Supplies completeness of Artinian local rings, needed by the Henselian instance.
 import Mathlib.RingTheory.AdicCompletion.Noetherian
 import Mathlib.RingTheory.ZMod.LocalRing
+import TauCeti.Data.ZMod.ExactDivisor
 import TauCeti.Data.ZMod.LocalRing
+import TauCeti.Data.ZMod.ReductionFiber
 import TauCeti.RingTheory.Henselian.Basic
 
 /-!
@@ -33,14 +34,14 @@ reduction differ by a principal unit whose `n`-th power is `1`.
 
 ## Main results
 
-* `ZMod.card_ker_unitsMap_mul_totient`: for `n ∣ m` with `m ≠ 0`, the kernel of
-  `(ZMod m)ˣ → (ZMod n)ˣ` has `φ m / φ n` elements.
 * `ZMod.card_ker_unitsMap_prime_pow`: the kernel of `(ZMod (p ^ (k + 1)))ˣ → (ZMod p)ˣ` has
   `p ^ k` elements.
 * `ZMod.existsUnique_pow_eq_of_unitsMap_eq_one`: for `n` coprime to `p`, a unit congruent to one
   modulo `p` has a unique `n`-th root among the units congruent to one modulo `p`.
 * `ZMod.isSquare_of_unitsMap_eq_one`: for an odd prime `p`, a unit of `ZMod (p ^ (k + 1))`
   congruent to one modulo `p` is a square.
+* `ZMod.isSquare_of_unitsMap_div_eq_one`: for an odd prime `p` with `p ^ 2 ∣ N`, every unit
+  modulo `N` that is `1` modulo `N / p` is a square.
 * `ZMod.natCard_nthRoots_prime_pow_eq_natCard_nthRoots`: for `n` coprime to `p`, a unit `a` has
   as many `n`-th roots modulo `p ^ k` as modulo `p`.
 
@@ -51,16 +52,9 @@ reduction differ by a principal unit whose `n`-th power is `1`.
 
 public section
 
-namespace ZMod
+open scoped TauCeti.ExactDivisor
 
-/-- The kernel of the reduction `(ZMod m)ˣ → (ZMod n)ˣ` along `n ∣ m` has `φ m / φ n` elements,
-stated without division. -/
-theorem card_ker_unitsMap_mul_totient {m n : ℕ} [NeZero m] (h : n ∣ m) :
-    Nat.card (unitsMap h).ker * n.totient = m.totient := by
-  have : NeZero n := ⟨fun hn ↦ NeZero.ne m (eq_zero_of_zero_dvd (hn ▸ h))⟩
-  have hcard := Subgroup.card_ker_mul_card_of_surjective (unitsMap_surjective h)
-  rwa [Nat.card_eq_fintype_card (α := (ZMod n)ˣ), Nat.card_eq_fintype_card (α := (ZMod m)ˣ),
-    card_units_eq_totient, card_units_eq_totient] at hcard
+namespace ZMod
 
 /-- The units of `ZMod (p ^ (k + 1))` congruent to one modulo the prime `p` form a subgroup
 with `p ^ k` elements. -/
@@ -93,6 +87,30 @@ theorem isSquare_of_unitsMap_eq_one {p k : ℕ} (hp : p.Prime) (hp2 : p ≠ 2)
   obtain ⟨v, ⟨-, hv⟩, -⟩ := existsUnique_pow_eq_of_unitsMap_eq_one hp hn hu
   exact ⟨v, by rw [← hv, sq]⟩
 
+/-- **Units that are `1` modulo `N / p` are squares, for an odd prime `p` with `p ^ 2 ∣ N`.**
+Modulo the exact power `p ^ k` of `p` in `N` such a unit is `1` modulo `p`, so it is a square
+there (`ZMod.isSquare_of_unitsMap_eq_one`); modulo the prime-to-`p` part it is `1`. The Chinese
+remainder theorem glues the two square roots. -/
+theorem isSquare_of_unitsMap_div_eq_one {N p : ℕ} [NeZero N] (hp : p.Prime) (hp2 : p ≠ 2)
+    (hN : p ^ 2 ∣ N) {h : N / p ∣ N} {u : (ZMod N)ˣ} (hu : unitsMap h u = 1) : IsSquare u := by
+  have hN0 : N ≠ 0 := NeZero.ne N
+  have hk : 2 ≤ N.factorization p := (hp.pow_dvd_iff_le_factorization hN0).mp hN
+  obtain ⟨k, hk'⟩ : ∃ k, N.factorization p = k + 1 := ⟨N.factorization p - 1, by omega⟩
+  have hQ : p ^ (k + 1) ∥ N := hk' ▸ TauCeti.Nat.isExactDivisor_primePow
+  -- Both `p` and the prime-to-`p` part `N / p ^ (k + 1)` divide `N / p`.
+  have hpN : p ∣ N := (dvd_pow_self p two_ne_zero).trans hN
+  have hpNp : p ∣ N / p := (Nat.dvd_div_iff_mul_dvd hpN).mpr (by rwa [← sq])
+  have hp1 : p ∣ p ^ (k + 1) := dvd_pow_self p k.succ_ne_zero
+  have hcomp : N / p ^ (k + 1) ∣ N / p := Nat.div_dvd_div_left hQ.dvd hp1
+  have h1 : unitsMap hp1 (hQ.unitsEquivProd u).1 = 1 := by
+    rw [hQ.unitsEquivProd_apply_fst, ← MonoidHom.comp_apply, unitsMap_comp,
+      ← unitsMap_comp hpNp h, MonoidHom.comp_apply, hu, map_one]
+  have h2 : (hQ.unitsEquivProd u).2 = 1 := by
+    rw [hQ.unitsEquivProd_apply_snd, ← unitsMap_comp hcomp h, MonoidHom.comp_apply, hu, map_one]
+  obtain ⟨v, hv⟩ := isSquare_of_unitsMap_eq_one hp hp2 h1
+  refine ⟨hQ.unitsEquivProd.symm (v, 1), hQ.unitsEquivProd.injective ?_⟩
+  rw [map_mul, MulEquiv.apply_symm_apply, Prod.mk_mul_mk, mul_one, ← hv, ← h2]
+
 /-- **Hensel's lemma for `n`-th roots, as a count.** For `n` coprime to the prime `p`, an integer
 `a` prime to `p` and `k ≠ 0`, reduction modulo `p` is a bijection from the `n`-th roots of `a`
 modulo `p ^ k` to those modulo `p`; so there are equally many. -/
@@ -106,7 +124,7 @@ theorem natCard_nthRoots_prime_pow_eq_natCard_nthRoots {p n k : ℕ} [Fact p.Pri
   have hdvd : p ∣ p ^ (k + 1) := dvd_pow_self p hk
   set π := castHom hdvd (ZMod p)
   have hunit (x : ZMod (p ^ (k + 1))) (hx : π x ^ n = a) : IsUnit x := by
-    refine (isUnit_prime_pow_iff_castHom_ne_zero p (k + 1) k.succ_pos x).mpr fun h0 ↦ ha ?_
+    refine (isUnit_prime_pow_iff_castHom_ne_zero p (k + 1) k.succ_ne_zero x).mpr fun h0 ↦ ha ?_
     rw [← hx, h0, zero_pow]
     rintro rfl
     exact (Fact.out : p.Prime).one_lt.ne' (Nat.coprime_zero_left p |>.mp hn)
@@ -139,10 +157,10 @@ theorem natCard_nthRoots_prime_pow_eq_natCard_nthRoots {p n k : ℕ} [Fact p.Pri
     obtain ⟨x, hx, hxx₀⟩ := TauCeti.HenselianLocalRing.exists_pow_eq_of_residue_pow_eq
       (u := (a : ZMod (p ^ (k + 1)))) ((isUnit_iff_coprime n _).mpr (hn.pow_right _))
       (hunit x₀ hπx₀)
-      (by rw [← map_pow, residue_eq_residue_iff_castHom_eq p (k + 1) k.succ_pos,
+      (by rw [← map_pow, residue_eq_residue_iff_castHom_eq p (k + 1),
         map_pow, hπx₀, map_intCast])
     exact ⟨x, by simpa using hx, by
-      rw [(residue_eq_residue_iff_castHom_eq p (k + 1) k.succ_pos x x₀).mp hxx₀,
+      rw [(residue_eq_residue_iff_castHom_eq p (k + 1) x x₀).mp hxx₀,
         map_natCast, natCast_zmod_val]⟩
 
 /-! Modulo `9`, the units `4` and `7` are `2 ^ 2` and `4 ^ 2`. The hypothesis that `p` is odd is

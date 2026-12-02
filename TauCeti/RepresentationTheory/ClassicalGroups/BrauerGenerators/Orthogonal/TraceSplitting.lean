@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import TauCeti.LinearAlgebra.Matrix.Rank
 public import TauCeti.RepresentationTheory.ClassicalGroups.BrauerGenerators.Orthogonal.Harmonic
 public import TauCeti.RepresentationTheory.Subrepresentation
+import TauCeti.Algebra.Module.LinearMap.UnitSMul
 
 /-!
 # The trace splitting of the orthogonal tensor powers
@@ -225,20 +226,13 @@ theorem orthogonalTraceProjection_apply_of_mem_orthogonalTraceLine (hn : IsUnit 
 
 /-- **The range of the projection is the trace line**, by
 `TauCeti.range_orthogonalCupCap`: the normalization `n⁻¹` is a unit, so it moves through the
-Brauer generator without changing its image. Each inclusion is an instance of
-`LinearMap.range_smul_le_range`, the one for `n⁻¹ • e` and the other for `n • (n⁻¹ • e) = e`. -/
+Brauer generator without changing its image. -/
 @[simp]
 theorem range_orthogonalTraceProjection (hn : IsUnit (n : k)) :
     LinearMap.range (orthogonalTraceProjection k n hn) =
       (orthogonalTraceLine k n).toSubmodule := by
-  have h : (n : k) • orthogonalTraceProjection k n hn = orthogonalCupCap k n := by
-    rw [orthogonalTraceProjection, smul_smul, hn.mul_val_inv, one_smul]
-  rw [orthogonalTraceLine_toSubmodule, ← range_orthogonalCupCap]
-  refine le_antisymm ?_ ?_
-  · rw [orthogonalTraceProjection]
-    exact LinearMap.range_smul_le_range _ _
-  · rw [← h]
-    exact LinearMap.range_smul_le_range _ _
+  rw [orthogonalTraceProjection, LinearMap.range_smul_of_isUnit _ (hn.unit⁻¹).isUnit,
+    range_orthogonalCupCap, orthogonalTraceLine_toSubmodule]
 
 /-- The projection lands in the trace line, the cup being what it ends with. -/
 theorem orthogonalTraceProjection_apply_mem_orthogonalTraceLine (hn : IsUnit (n : k))
@@ -387,8 +381,8 @@ theorem isCompl_harmonicTensors_iSup_range_orthogonalCupCapAt :
       (⨆ (i : Fin d) (j : Fin d) (_ : i ≠ j), LinearMap.range (orthogonalCupCapAt k n d i j)) := by
   have h := LinearMap.isCompl_iInf_ker_iSup_range_of_isHermitian_toMatrix
     (tensorPowerBasis k n d)
-    (fun p : {p : Fin d × Fin d // p.1 ≠ p.2} => orthogonalCupCapAt k n d p.1.1 p.1.2)
-    fun p => isHermitian_toMatrix_orthogonalCupCapAt p.2
+    (fun p : {p : Fin d × Fin d // p.1 ≠ p.2} => orthogonalCupCapAt k n d p.val.1 p.val.2)
+    fun _ => isHermitian_toMatrix_orthogonalCupCapAt
   simpa only [iInf_subtype, iSup_subtype, iInf_prod, iSup_prod, harmonicTensors_def] using h
 
 /-- **The trace splitting of the orthogonal tensor power.** Over a star-ordered field the harmonic

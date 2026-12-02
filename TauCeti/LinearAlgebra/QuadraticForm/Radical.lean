@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.CharP.Invertible
+public import Mathlib.FieldTheory.Perfect
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.Quotient.Basic
@@ -14,6 +15,7 @@ import Mathlib.LinearAlgebra.Isomorphisms
 import Mathlib.LinearAlgebra.Projection
 public import Mathlib.LinearAlgebra.QuadraticForm.Radical
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
+import TauCeti.LinearAlgebra.QuadraticForm.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.TotallyIsotropic
 
 /-!
@@ -38,7 +40,11 @@ regular case.
 * `QuadraticMap.nondegenerate_neg`: negating a quadratic map does not change its nondegeneracy.
 * `QuadraticMap.radical_smul`, `QuadraticMap.nondegenerate_smul_iff`: scaling a quadratic map by a
   unit does not change its radical or its nondegeneracy.
+* `QuadraticMap.radical_prod_radical_le_radical_prod`: the product of two radicals lies in the
+  radical of the orthogonal product, in every characteristic.
 * `QuadraticMap.radical_prod`: the radical of an orthogonal product is the product of the radicals.
+* `QuadraticMap.nondegenerate_prod_iff`: an orthogonal product is nondegenerate exactly when both
+  factors are.
 * `QuadraticMap.orthogonal_polarBilin_eq_radical_of_isCompl`: the polar orthogonal complement of
   a radical complement is the radical.
 * `QuadraticMap.nondegenerate_restrict_of_isCompl_radical`: a radical complement is regular.
@@ -49,9 +55,8 @@ regular case.
   into a zero map and a map with trivial radical has finrank equal to the radical.
 * `QuadraticMap.nondegenerate_of_ker_polarBilin_eq_bot`: a quadratic map whose polar form has
   trivial kernel is nondegenerate.
-* `QuadraticMap.nondegenerate_of_isCompl`: a quadratic map vanishing on two complementary
-  submodules which its polar form pairs perfectly is nondegenerate.
-* `QuadraticMap.isSymm_polarBilin`: the polar form is symmetric.
+* `QuadraticMap.nondegenerate_of_isCompl`: a quadratic map vanishing on a submodule complementary
+  to another, which its polar form pairs perfectly, is nondegenerate.
 * `QuadraticMap.polarBilin_restrict`: polarization commutes with restriction to a submodule.
 * `QuadraticMap.Nondegenerate.isCompl_orthogonal`: a finite-dimensional subspace on which the
   form restricts nondegenerately is complementary to its polar orthogonal complement.
@@ -82,20 +87,29 @@ regular case.
 * `QuadraticMap.Anisotropic.radical_eq_bot`: an anisotropic quadratic map has trivial radical.
 * `QuadraticMap.Anisotropic.nondegenerate`: an anisotropic quadratic map is nondegenerate when
   `2` is invertible.
+* `QuadraticForm.anisotropic_of_finrank_le_one`: a nondegenerate quadratic form on a space of
+  dimension at most one is anisotropic.
 * `LinearMap.BilinMap.polarBilin_toQuadraticMap_of_flip`: the polar form of the quadratic form of a
   symmetric bilinear form `B` is `2 • B`.
 * `LinearMap.BilinForm.radical_toQuadraticMap`: the radical of the quadratic form of a symmetric
   bilinear form `B` equals the kernel of `B`.
-* `LinearMap.BilinForm.Nondegenerate.toQuadraticMap`: over a ring in which `2` is invertible, the
-  quadratic form of a nondegenerate symmetric bilinear form is nondegenerate.
+* `LinearMap.BilinForm.nondegenerate_toQuadraticMap_iff`,
+  `LinearMap.BilinForm.Nondegenerate.toQuadraticMap`: over a ring in which `2` is invertible, a
+  symmetric bilinear form is nondegenerate exactly when its quadratic form is.
 * `QuadraticMap.radical_zero_prod`: the radical of the orthogonal sum of a zero form with `Q`.
 * `QuadraticMap.radical_lift_radical`, `QuadraticMap.nondegenerate_lift_radical`: the regular
   part has trivial radical, so it is nondegenerate when `2` is invertible.
+* `QuadraticMap.radical_lift`: on the quotient by a submodule of the radical, the radical is the
+  image of the radical.
 * `QuadraticMap.Equivalent.lift_radical`: isometric maps have isometric regular parts.
 * `QuadraticMap.equivalent_lift_radical_of_equivalent_zero_prod`,
   `QuadraticMap.nonempty_linearEquiv_radical_of_equivalent_zero_prod`: in any splitting
   `Q ≅ 0 ⊥ Q'` with `Q'` of trivial radical, `Q'` is the regular part and the zero summand lives
   on a copy of the radical.
+* `QuadraticMap.ker_polarBilin_le_radical_iff`, `QuadraticMap.radical_eq_ker_polarBilin_iff`,
+  `QuadraticMap.ker_polarBilin_lift`, `QuadraticMap.nondegenerate_polarBilin_lift_ker_polarBilin`,
+  `QuadraticMap.nondegenerate_of_nondegenerate_polarBilin`: characteristic-free descent of `Q` to
+  `M ⧸ Q.polarBilin.ker` with nondegenerate polar map when `Q` vanishes on `Q.polarBilin.ker`.
 -/
 
 public section
@@ -105,10 +119,10 @@ namespace QuadraticMap
 variable {R M P : Type*} [CommRing R] [AddCommGroup M] [AddCommGroup P]
   [Module R M] [Module R P]
 
-/-- The polar bilinear form of a scalar-valued quadratic map is symmetric. -/
-theorem isSymm_polarBilin (Q : QuadraticForm R M) :
-    LinearMap.BilinForm.IsSymm Q.polarBilin :=
-  ⟨fun x y => polar_comm Q x y⟩
+/-- A vector belongs to the radical precisely when the quadratic map vanishes on it and
+its polar pairing with every vector vanishes. -/
+theorem mem_radical_iff {Q : QuadraticMap R M P} {x : M} :
+    x ∈ Q.radical ↔ Q x = 0 ∧ Q.polarBilin x = 0 := (Iff.rfl)
 
 /-- Polarization commutes with restricting a quadratic map to a submodule. -/
 @[simp]
@@ -162,6 +176,16 @@ theorem nondegenerate_smul_iff {a : R} (ha : IsUnit a) (Q : QuadraticMap R M P) 
 
 variable {M' : Type*} [AddCommGroup M'] [Module R M']
 
+/-- The product of the radicals of two quadratic maps lies in the radical of their orthogonal
+product. The inclusion can be strict when two is not invertible: in characteristic two, `(1, 1)`
+lies in the radical of `x² + y²` although `1` does not lie in the radical of `x²`. -/
+theorem radical_prod_radical_le_radical_prod (Q : QuadraticMap R M P)
+    (Q' : QuadraticMap R M' P) : Q.radical.prod Q'.radical ≤ (Q.prod Q').radical := by
+  rintro ⟨x, y⟩ ⟨hx, hy⟩
+  rw [SetLike.mem_coe, mem_radical_iff'] at hx hy
+  rw [mem_radical_iff']
+  exact ⟨by simp [hx.1, hy.1], fun n ↦ by simp [hx.2, hy.2]⟩
+
 /-- The radical of an orthogonal product is the product of the two radicals when two is
 invertible. -/
 @[simp]
@@ -177,6 +201,14 @@ theorem radical_prod [Invertible (2 : R)] (Q : QuadraticMap R M P) (Q' : Quadrat
   · rintro ⟨hp, hp'⟩ x
     simpa using congrArg₂ (· + ·) (hp x.1) (hp' x.2)
 
+/-- An orthogonal product is nondegenerate exactly when both factors are, when two is
+invertible. -/
+@[simp]
+theorem nondegenerate_prod_iff [Invertible (2 : R)] {Q : QuadraticMap R M P}
+    {Q' : QuadraticMap R M' P} :
+    (Q.prod Q').Nondegenerate ↔ Q.Nondegenerate ∧ Q'.Nondegenerate := by
+  simp only [nondegenerate_iff_radical_eq_bot, radical_prod, Submodule.prod_eq_bot_iff]
+
 /-- A quadratic map whose polar form has trivial kernel is nondegenerate. -/
 theorem nondegenerate_of_ker_polarBilin_eq_bot {Q : QuadraticMap R M P}
     (hker : Q.polarBilin.ker = ⊥) : Q.Nondegenerate := by
@@ -185,12 +217,12 @@ theorem nondegenerate_of_ker_polarBilin_eq_bot {Q : QuadraticMap R M P}
   nontriviality R
   simp only [rank_subsingleton', zero_le]
 
-/-- A quadratic map vanishing on two complementary submodules `A` and `B` is nondegenerate when
-its polar form pairs them perfectly: no nonzero vector of `A` is polar orthogonal to all of `B`,
-and no nonzero vector of `B` is polar orthogonal to all of `A`. This holds in every
+/-- A quadratic map vanishing on a submodule `B` complementary to a submodule `A` is nondegenerate
+when its polar form pairs them perfectly: no nonzero vector of `A` is polar orthogonal to all of
+`B`, and no nonzero vector of `B` is polar orthogonal to all of `A`. This holds in every
 characteristic. -/
 theorem nondegenerate_of_isCompl {Q : QuadraticMap R M P} {A B : Submodule R M}
-    (hAB : IsCompl A B) (hA : Q.IsTotallyIsotropic A) (hB : Q.IsTotallyIsotropic B)
+    (hAB : IsCompl A B) (hB : Q.IsTotallyIsotropic B)
     (hAB_sep : ∀ a ∈ A, (∀ b ∈ B, polar Q a b = 0) → a = 0)
     (hBA_sep : ∀ b ∈ B, (∀ a ∈ A, polar Q a b = 0) → b = 0) : Q.Nondegenerate := by
   refine nondegenerate_of_ker_polarBilin_eq_bot (LinearMap.ker_eq_bot'.mpr fun x hx ↦ ?_)
@@ -199,8 +231,8 @@ theorem nondegenerate_of_isCompl {Q : QuadraticMap R M P} {A B : Submodule R M}
     simpa only [polarBilin_apply_apply, LinearMap.zero_apply] using LinearMap.congr_fun hx y
   have ha0 : a = 0 := hAB_sep a ha fun b' hb' ↦ by
     simpa only [polar_add_left, hB.polar_eq_zero hb hb', add_zero] using hx' b'
-  have hb0 : b = 0 := hBA_sep b hb fun a' ha' ↦ by
-    simpa only [polar_add_left, hA.polar_eq_zero ha ha', zero_add, polar_comm Q b a'] using hx' a'
+  have hb0 : b = 0 := hBA_sep b hb fun a' _ ↦ by
+    simpa only [ha0, zero_add, polar_comm Q b a', polar_zero_left] using hx' a'
   simp [ha0, hb0]
 
 /-- The polar orthogonal complement of a complement to the radical is the radical. -/
@@ -208,12 +240,7 @@ theorem orthogonal_polarBilin_eq_radical_of_isCompl [Invertible (2 : R)]
     (Q : QuadraticForm R M) {C : Submodule R M} (hC : IsCompl Q.radical C) :
     LinearMap.BilinForm.orthogonal Q.polarBilin C = Q.radical := by
   rw [radical_eq_ker_polarBilin] at hC ⊢
-  calc
-    LinearMap.BilinForm.orthogonal Q.polarBilin C =
-        LinearMap.BilinForm.orthogonal Q.polarBilin (C ⊔ Q.polarBilin.ker) :=
-      (Submodule.orthogonalBilin_sup_ker Q.polarBilin C).symm
-    _ = LinearMap.BilinForm.orthogonal Q.polarBilin ⊤ := by rw [hC.symm.sup_eq_top]
-    _ = Q.polarBilin.ker := LinearMap.BilinForm.orthogonal_top_eq_ker Q.isSymm_polarBilin.isRefl
+  exact Q.isSymm_polarBilin.isRefl.orthogonal_eq_ker_of_sup_eq_top hC.symm.sup_eq_top
 
 /-- Restricting a quadratic form to a complement of its radical gives a nondegenerate form. -/
 theorem nondegenerate_restrict_of_isCompl_radical [Invertible (2 : R)]
@@ -224,16 +251,29 @@ theorem nondegenerate_restrict_of_isCompl_radical [Invertible (2 : R)]
     (LinearMap.BilinForm.isSymm_iff.mp Q.isSymm_polarBilin)
   simpa only [← radical_eq_ker_polarBilin] using hC.symm
 
+/-- The radical of the quadratic map induced on the quotient by a submodule `N` of the radical is
+the image of the radical. -/
+theorem radical_lift (Q : QuadraticMap R M P) {N : Submodule R M} (hN : N ≤ Q.radical) :
+    (Q.lift N hN).radical = Q.radical.map N.mkQ := by
+  ext x
+  induction x using Submodule.Quotient.induction_on with
+  | H m =>
+    refine ⟨fun hx => ⟨m, ?_, rfl⟩, ?_⟩
+    · obtain ⟨h0, hadd⟩ := mem_radical_iff'.mp hx
+      exact mem_radical_iff'.mpr ⟨h0, fun n => by
+        simpa only [← Submodule.Quotient.mk_add, lift_mk] using hadd (Submodule.Quotient.mk n)⟩
+    · rintro ⟨m', hm', hmm'⟩
+      rw [← hmm']
+      obtain ⟨h0, hadd⟩ := mem_radical_iff'.mp hm'
+      refine mem_radical_iff'.mpr ⟨h0, fun n => ?_⟩
+      induction n using Submodule.Quotient.induction_on with
+      | H n => simpa only [Submodule.mkQ_apply, ← Submodule.Quotient.mk_add, lift_mk] using hadd n
+
 /-- The quadratic map that `Q` induces on the quotient by its radical has trivial radical. -/
 @[simp]
 theorem radical_lift_radical (Q : QuadraticMap R M P) :
     (Q.lift Q.radical le_rfl).radical = ⊥ := by
-  refine (Submodule.eq_bot_iff _).mpr fun x hx => ?_
-  induction x using Submodule.Quotient.induction_on with
-  | H m =>
-    obtain ⟨h0, hadd⟩ := mem_radical_iff'.mp hx
-    refine (Submodule.Quotient.mk_eq_zero _).mpr (mem_radical_iff'.mpr ⟨h0, fun n => ?_⟩)
-    simpa only [← Submodule.Quotient.mk_add, lift_mk] using hadd (Submodule.Quotient.mk n)
+  rw [radical_lift, Submodule.mkQ_map_self]
 
 /-- **The quotient by the radical is nondegenerate.** When two is invertible, the form induced
 on `M ⧸ Q.radical` has no radical: a class orthogonal to every class is represented by a vector
@@ -242,6 +282,65 @@ possibly degenerate form. -/
 theorem nondegenerate_lift_radical [Invertible (2 : R)] (Q : QuadraticMap R M P) :
     (Q.lift Q.radical le_rfl).Nondegenerate := by
   rw [nondegenerate_iff_radical_eq_bot, radical_lift_radical]
+
+/-- The polar kernel of `Q` lies in `Q.radical` if and only if `Q` vanishes on
+`Q.polarBilin.ker`. -/
+theorem ker_polarBilin_le_radical_iff {Q : QuadraticMap R M P} :
+    Q.polarBilin.ker ≤ Q.radical ↔ Q.IsTotallyIsotropic Q.polarBilin.ker := by
+  rw [isTotallyIsotropic_iff]
+  exact ⟨fun h _ hx ↦ (h hx).1, fun h _ hx ↦ ⟨h _ hx, hx⟩⟩
+
+/-- The radical of `Q` equals `Q.polarBilin.ker` if and only if `Q` vanishes on
+`Q.polarBilin.ker`. -/
+theorem radical_eq_ker_polarBilin_iff {Q : QuadraticMap R M P} :
+    Q.radical = Q.polarBilin.ker ↔ Q.IsTotallyIsotropic Q.polarBilin.ker :=
+  ⟨fun h ↦ ker_polarBilin_le_radical_iff.mp h.symm.le,
+    fun h ↦ le_antisymm Q.radical_le_ker_polarBilin (ker_polarBilin_le_radical_iff.mpr h)⟩
+
+/-- Polarization of `Q.lift N hN` on quotient classes agrees with polarization of `Q`. -/
+@[simp]
+theorem polar_lift_mk (Q : QuadraticMap R M P) {N : Submodule R M} (hN : N ≤ Q.radical)
+    (x y : M) :
+    polar (Q.lift N hN) (Submodule.Quotient.mk x) (Submodule.Quotient.mk y) = polar Q x y := by
+  rw [polar, ← Submodule.Quotient.mk_add, lift_mk, lift_mk, lift_mk, polar]
+
+/-- For any `N ≤ Q.radical`, the polar kernel of `Q.lift N hN` is the image of `Q.polarBilin.ker`
+under the quotient projection `N.mkQ`. -/
+theorem ker_polarBilin_lift (Q : QuadraticMap R M P) {N : Submodule R M} (hN : N ≤ Q.radical) :
+    (Q.lift N hN).polarBilin.ker = Q.polarBilin.ker.map N.mkQ := by
+  ext x
+  induction x using Submodule.Quotient.induction_on with
+  | H m =>
+    simp only [LinearMap.mem_ker, Submodule.mem_map, Submodule.mkQ_apply]
+    refine ⟨fun hx ↦ ⟨m, ?_, rfl⟩, fun ⟨m', hm', hmm'⟩ ↦ ?_⟩
+    · ext y
+      simpa [polarBilin_apply_apply] using LinearMap.congr_fun hx (Submodule.Quotient.mk y)
+    · rw [← hmm']
+      ext y
+      simpa [polarBilin_apply_apply] using LinearMap.congr_fun hm' y
+
+/-- When `Q.polarBilin.ker ≤ Q.radical`, the quadratic map descended to `M ⧸ Q.polarBilin.ker` has
+trivial polar kernel. -/
+@[simp]
+theorem ker_polarBilin_lift_ker_polarBilin (Q : QuadraticMap R M P)
+    (h : Q.polarBilin.ker ≤ Q.radical) :
+    (Q.lift Q.polarBilin.ker h).polarBilin.ker = ⊥ := by
+  rw [ker_polarBilin_lift, Submodule.mkQ_map_self]
+
+/-- When `Q` vanishes on `Q.polarBilin.ker`, the quadratic map descended to `M ⧸ Q.polarBilin.ker`
+has nondegenerate polar bilinear map. -/
+theorem nondegenerate_polarBilin_lift_ker_polarBilin {Q : QuadraticMap R M P}
+    (h : Q.polarBilin.ker ≤ Q.radical) :
+    (Q.lift Q.polarBilin.ker h).polarBilin.Nondegenerate := by
+  rw [LinearMap.IsRefl.nondegenerate_iff_separatingLeft
+      (Q.lift Q.polarBilin.ker h).isRefl_polarBilin,
+    LinearMap.separatingLeft_iff_ker_eq_bot, ker_polarBilin_lift_ker_polarBilin]
+
+/-- A quadratic map whose polar bilinear map is nondegenerate is itself nondegenerate. The
+converse fails in characteristic two on odd-dimensional spaces. -/
+theorem nondegenerate_of_nondegenerate_polarBilin {Q : QuadraticMap R M P}
+    (hQ : Q.polarBilin.Nondegenerate) : Q.Nondegenerate :=
+  nondegenerate_of_ker_polarBilin_eq_bot (LinearMap.separatingLeft_iff_ker_eq_bot.mp hQ.1)
 
 /-- **An isometry out of a quadratic map with trivial radical is injective.** Its kernel lies in the
 radical: an element `x` killed by `f` has `Q₁ x = Q₂ 0 = 0` and `Q₁ (x + n) = Q₂ (f n) = Q₁ n`. -/
@@ -362,7 +461,7 @@ noncomputable def IsometryEquiv.restrictProdRadicalOfIsCompl (Q : QuadraticMap R
     change Q (W.prodEquivOfIsCompl Q.radical hW.symm x) = _
     rw [Submodule.coe_prodEquivOfIsCompl', QuadraticMap.prod_apply,
       QuadraticMap.restrict_apply, add_comm,
-      (QuadraticMap.mem_radical_iff'.mp x.2.2).2]
+      (QuadraticMap.mem_radical_iff'.mp x.2.property).2]
     simp
 
 /-- The direct-sum isometry adds the complement and radical components. -/
@@ -512,9 +611,8 @@ theorem polarBilin_ne_zero [Invertible (2 : R)] {Q : QuadraticMap R M P} {u : M}
 /-- The orthogonal product of two nondegenerate quadratic maps is nondegenerate, when `2` is
 invertible in the coefficient ring. -/
 theorem prod [Invertible (2 : R)] {Q : QuadraticMap R M P} {Q' : QuadraticMap R M' P}
-    (hQ : Q.Nondegenerate) (hQ' : Q'.Nondegenerate) : (Q.prod Q').Nondegenerate := by
-  rw [QuadraticMap.nondegenerate_iff_radical_eq_bot, QuadraticMap.radical_prod,
-    hQ.radical_eq_bot, hQ'.radical_eq_bot, Submodule.prod_bot]
+    (hQ : Q.Nondegenerate) (hQ' : Q'.Nondegenerate) : (Q.prod Q').Nondegenerate :=
+  QuadraticMap.nondegenerate_prod_iff.2 ⟨hQ, hQ'⟩
 
 /-- A nondegenerate quadratic map on a nontrivial module is nonzero. -/
 theorem ne_zero [Nontrivial M] {Q : QuadraticMap R M P} (hQ : Q.Nondegenerate) : Q ≠ 0 := by
@@ -569,13 +667,14 @@ end QuadraticMap.Nondegenerate
 
 namespace QuadraticMap
 
-variable {K : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
+variable {K : Type*} [Field K] [AddCommGroup V] [Module K V]
 
 /-- A nondegenerate quadratic space of dimension at least two has an anisotropic vector
 orthogonal to any given anisotropic vector. -/
 theorem exists_orthogonal_anisotropic [NeZero (2 : K)]
     (Q : QuadraticForm K V) (hQ : Q.Nondegenerate) (hrank : 2 ≤ Module.finrank K V) {y : V}
     (hy : Q y ≠ 0) : ∃ z : V, Q.IsOrtho z y ∧ Q z ≠ 0 := by
+  have : FiniteDimensional K V := Module.finite_of_finrank_pos (by omega)
   let _ : Invertible (2 : K) := invertibleOfNonzero (NeZero.ne (2 : K))
   let B : LinearMap.BilinForm K V := Q.polarBilin
   let W : Submodule K V := B.orthogonal (K ∙ y)
@@ -597,11 +696,35 @@ theorem exists_orthogonal_anisotropic [NeZero (2 : K)]
   refine ⟨z, ?_, ?_⟩
   · apply QuadraticMap.isOrtho_polarBilin.mp
     simpa only [B, W, QuadraticMap.polarBilin_apply_apply, QuadraticMap.polar_comm] using
-      z.2 y (Submodule.mem_span_singleton_self y)
+      z.property y (Submodule.mem_span_singleton_self y)
   · have hz' : B (z : V) (z : V) ≠ 0 := by
       simpa only [LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply] using hz
     simpa only [B, QuadraticMap.polarBilin_apply_apply, QuadraticMap.polar_self, nsmul_eq_mul,
       Nat.cast_ofNat, mul_ne_zero_iff_left (NeZero.ne (2 : K))] using hz'
+
+/-- A nondegenerate quadratic space of dimension at least three has an anisotropic vector
+orthogonal to any given vector, isotropic or not. -/
+theorem exists_orthogonal_anisotropic_of_three_le_finrank [NeZero (2 : K)]
+    (Q : QuadraticForm K V) (hQ : Q.Nondegenerate) (hrank : 3 ≤ Module.finrank K V) (y : V) :
+    ∃ z : V, Q.IsOrtho z y ∧ Q z ≠ 0 := by
+  have : FiniteDimensional K V := Module.finite_of_finrank_pos (by omega)
+  let _ : Invertible (2 : K) := invertibleOfNonzero (NeZero.ne (2 : K))
+  let B : LinearMap.BilinForm K V := Q.polarBilin
+  have hB : B.Nondegenerate := (QuadraticMap.nondegenerate_polar_iff (Q := Q)).mpr hQ
+  by_contra! h
+  -- Otherwise the complement `y^⊥` is totally isotropic, so it lies in `y^⊥⊥ = K ∙ y`.
+  have hW : Q.IsTotallyIsotropic (B.orthogonal (K ∙ y)) :=
+    QuadraticMap.isTotallyIsotropic_iff.mpr fun w hw ↦ h w
+      (QuadraticMap.isOrtho_polarBilin.mp (hw y (Submodule.mem_span_singleton_self y))).symm
+  have hle : B.orthogonal (K ∙ y) ≤ K ∙ y := by
+    refine le_trans (fun w hw z hz ↦ ?_)
+      (B.orthogonal_orthogonal hB Q.isSymm_polarBilin.isRefl (K ∙ y)).le
+    exact hW.polar_eq_zero hz hw
+  have hy := finrank_span_le_card (R := K) ({y} : Set V)
+  have hmono := Submodule.finrank_mono hle
+  rw [B.finrank_orthogonal hB] at hmono
+  simp only [Set.toFinset_singleton, Finset.card_singleton] at hy
+  omega
 
 end QuadraticMap
 
@@ -623,6 +746,31 @@ theorem nondegenerate [Invertible (2 : R)] {Q : QuadraticMap R M P}
 
 end QuadraticMap.Anisotropic
 
+namespace QuadraticForm
+
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
+
+/-- A regular quadratic form on a space of dimension at most one is anisotropic. -/
+theorem anisotropic_of_finrank_le_one (Q : QuadraticForm K V)
+    (hQ : Q.Nondegenerate) (hV : Module.finrank K V ≤ 1) : Q.Anisotropic := by
+  obtain ⟨v, hv⟩ := finrank_le_one_iff.mp hV
+  intro x hx
+  obtain ⟨c, rfl⟩ := hv x
+  by_contra hc
+  have hc0 : c ≠ 0 := fun h => hc (by simp [h])
+  have hQv : Q v = 0 := by
+    rw [QuadraticMap.map_smul] at hx
+    simpa [hc0] using hx
+  have hrad : c • v ∈ Q.radical := by
+    rw [QuadraticMap.mem_radical_iff']
+    refine ⟨by simp [QuadraticMap.map_smul, hQv], fun n => ?_⟩
+    obtain ⟨d, rfl⟩ := hv n
+    simp [← add_smul, QuadraticMap.map_smul, hQv]
+  rw [hQ.radical_eq_bot, Submodule.mem_bot] at hrad
+  exact hc hrad
+
+end QuadraticForm
+
 namespace LinearMap
 
 variable {R M N : Type*} [CommRing R] [AddCommGroup M] [AddCommGroup N] [Module R M] [Module R N]
@@ -642,16 +790,23 @@ theorem BilinForm.radical_toQuadraticMap [Invertible (2 : R)] (B : LinearMap.Bil
   rw [QuadraticMap.radical_eq_ker_associated,
     QuadraticMap.associated_left_inverse (S := R) hB.eq]
 
+/-- Over a ring in which `2` is invertible, a symmetric bilinear form is nondegenerate exactly
+when its quadratic form is: the associated bilinear form of the quadratic form is the form itself.
+-/
+theorem BilinForm.nondegenerate_toQuadraticMap_iff [Invertible (2 : R)]
+    {B : LinearMap.BilinForm R M} (hB : B.IsSymm) :
+    B.toQuadraticMap.Nondegenerate ↔ B.Nondegenerate := by
+  rw [← QuadraticMap.nondegenerate_associated_iff,
+    QuadraticMap.associated_left_inverse' R (BilinForm.isSymm_iff_flip.1 hB)]
+
 /-- **Nondegeneracy passes from a symmetric bilinear form to its quadratic form** over a ring in
 which `2` is invertible. Some hypothesis on `2` is needed: a quadratic form is a finer invariant
 than its polar form, and it is the bilinear form, not the polar form `2 • B`, that is assumed
 nondegenerate here. -/
 theorem BilinForm.Nondegenerate.toQuadraticMap [Invertible (2 : R)] {B : LinearMap.BilinForm R M}
     (hB : B.Nondegenerate) (hflip : LinearMap.flip B = B) :
-    (BilinMap.toQuadraticMap B).Nondegenerate := by
-  rw [← QuadraticMap.nondegenerate_associated_iff,
-    QuadraticMap.associated_left_inverse' R hflip]
-  exact hB
+    (BilinMap.toQuadraticMap B).Nondegenerate :=
+  (nondegenerate_toQuadraticMap_iff (BilinForm.isSymm_iff_flip.2 hflip)).2 hB
 
 end LinearMap
 
@@ -673,10 +828,13 @@ theorem nondegenerate_of_span_singleton_eq_top {Q : QuadraticForm R V} {v : V}
   have hc : c = 0 := by simpa [(isUnit_of_invertible (2 : R)).ne_zero, hv] using hpolar
   rw [hc, zero_smul]
 
+omit [Invertible (2 : R)] in
 /-- The form `x ↦ a x²` on `R` is nondegenerate for `a ≠ 0`. -/
 theorem _root_.QuadraticMap.nondegenerate_smul_sq {a : R} (ha : a ≠ 0) :
-    (a • QuadraticMap.sq : QuadraticForm R R).Nondegenerate :=
-  nondegenerate_of_span_singleton_eq_top (v := 1) (by simp) (by simpa using ha)
+    (a • QuadraticMap.sq : QuadraticForm R R).Nondegenerate := by
+  refine ⟨eq_bot_iff.mpr fun x hx ↦ ?_, (Submodule.rank_le _).trans_eq (by simp)⟩
+  have h := hx.1
+  simpa [ha] using h
 
 end TauCeti
 
@@ -759,6 +917,39 @@ end RegularPart
 end QuadraticMap
 
 namespace QuadraticForm
+
+section PerfectField
+
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+
+/-- Over a perfect field the quadratic radical detects nondegeneracy, even in
+characteristic two and in odd dimension. -/
+theorem nondegenerate_iff_radical_eq_bot_of_perfectField [PerfectField K]
+    (Q : QuadraticForm K V) : Q.Nondegenerate ↔ Q.radical = ⊥ := by
+  by_cases h₂ : (2 : K) ≠ 0
+  · let := invertibleOfNonzero h₂
+    exact QuadraticMap.nondegenerate_iff_radical_eq_bot
+  let : CharP K 2 := CharTwo.of_one_ne_zero_of_two_eq_zero one_ne_zero (not_ne_iff.mp h₂)
+  refine ⟨fun h ↦ h.radical_eq_bot, fun h ↦ ⟨h, ?_⟩⟩
+  have hzero {v : V} (hv : v ∈ Q.polarBilin.ker) (hq : Q v = 0) : v = 0 :=
+    (Submodule.eq_bot_iff _).mp h v (QuadraticMap.mem_radical_iff.mpr ⟨hq, LinearMap.mem_ker.mp hv⟩)
+  by_cases hker : Q.polarBilin.ker = ⊥
+  · rw [hker, rank_bot]
+    exact zero_le_one
+  obtain ⟨v, hv, hv₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hker
+  have hqv : Q v ≠ 0 := fun h ↦ hv₀ (hzero hv h)
+  refine (rank_submodule_le_one_iff _).mpr ⟨v, hv, fun w hw ↦ ?_⟩
+  obtain ⟨c, hc⟩ := surjective_frobenius K 2 (-Q w / Q v)
+  have hc' : c * c * Q v = -Q w :=
+    (eq_div_iff hqv).mp (by simpa [frobenius_def, pow_two] using hc)
+  have hp : QuadraticMap.polar Q w (c • v) = 0 :=
+    DFunLike.congr_fun (LinearMap.mem_ker.mp hw) _
+  have hwc := hzero (Q.polarBilin.ker.add_mem hw (Q.polarBilin.ker.smul_mem c hv))
+  have heq : w + c • v = 0 := hwc (by
+    simp [QuadraticMap.map_add, QuadraticMap.map_smul, hp, hc'])
+  exact Submodule.mem_span_singleton.mpr ⟨-c, by simpa using (eq_neg_of_add_eq_zero_left heq).symm⟩
+
+end PerfectField
 
 universe u
 

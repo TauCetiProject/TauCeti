@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Module.LinearMap.FiniteRank
 public import TauCeti.Analysis.Normed.Operator.RingOpNorm
-import Mathlib.Algebra.Ring.GeomSum
 import TauCeti.Analysis.Normed.Operator.Surjective
 
 /-!
@@ -27,14 +26,22 @@ bounded. Over Tate scalars (`TauCeti.NormedRing.IsTate`), in particular over eve
 normed field, it is approximation in the operator norm `ContinuousLinearMap.ringOpNorm`
 (`ContinuousLinearMap.isCompletelyContinuous_iff_ringOpNorm`).
 
+Over Tate scalars complete continuity is also a condition on lattices rather than norms: for a
+bounded neighbourhood `M₀` of zero in the source, such as a bounded open lattice, `u` is
+completely continuous exactly when for every neighbourhood `V` of zero in the target some
+continuous map `g` of finite rank satisfies `(u - g)(M₀) ⊆ V`. This is the form in which complete
+continuity is stated for Banach modules given by lattices rather than by norms. The condition
+involves only the set `M₀` and the neighbourhoods of zero in the target, so different bounded open
+lattices give the same notion, and so do equivalent norms (complete continuity is invariant under
+continuous linear equivalences).
+
 Completely continuous maps are closed under addition, scalar multiplication and uniform
 approximation, under composition on either side with bounded continuous linear maps, and over
 Tate scalars under composition on either side with arbitrary continuous linear maps. The
 identity of a complete normed module is completely continuous exactly when the module is finitely
-generated: an approximant of finite rank within distance `1 / 2` of the identity is surjective
-(`TauCeti.surjective_of_norm_sub_apply_le`), so its range, which lies in a finitely generated
-submodule, is everything. Consequently a completely continuous `u` with `(1 - u) ^ n = 0` forces
-the module to be finitely generated.
+generated. More generally, a completely continuous endomorphism `u` with `(1 - u) ^ n = 0`
+forces finite generation over an arbitrary coefficient ring. Only the error in approximating
+`u` by a finite-rank map needs a uniform norm bound.
 
 ## Main definitions
 
@@ -50,8 +57,18 @@ the module to be finitely generated.
   `ContinuousLinearMap.isClosed_setOf_isCompletelyContinuous`: complete continuity is closed under
   uniform approximation, under operator-norm limits over Tate scalars, and is a closed condition
   over a nontrivially normed field.
+* `ContinuousLinearMap.isCompletelyContinuous_iff_forall_mapsTo`,
+  `Filter.HasBasis.isCompletelyContinuous_iff_forall_mapsTo`: the lattice
+  criterion over Tate scalars, for a bounded neighbourhood of zero in the source and all (or a
+  basis of) neighbourhoods of zero in the target.
+* `Filter.HasBasis.isCompletelyContinuous_iff_exists_fg_range_le_span`: in a scalar tower the
+  lattice criterion can use approximants taking values in the coefficient-ring span of finitely
+  many generators over the smaller ring.
 * `ContinuousLinearMap.IsCompletelyContinuous.clm_comp`,
-  `ContinuousLinearMap.IsCompletelyContinuous.comp_clm`: the ideal property over Tate scalars.
+  `ContinuousLinearMap.IsCompletelyContinuous.comp_clm`: the ideal property over Tate scalars,
+  and `ContinuousLinearEquiv.comp_isCompletelyContinuous_iff`,
+  `ContinuousLinearEquiv.isCompletelyContinuous_comp_iff`: invariance under continuous
+  linear equivalences, hence under equivalent norms.
 * `ContinuousLinearMap.IsCompletelyContinuous.clm_comp_of_bound`,
   `ContinuousLinearMap.IsCompletelyContinuous.comp_clm_of_bound`: composition on either side with
   a bounded continuous linear map, over any ring.
@@ -166,18 +183,38 @@ theorem IsCompletelyContinuous.smul {S : Type*} [SeminormedRing S] [DistribMulAc
         mul_le_mul (by linarith) (huv x) (norm_nonneg _) (by positivity)
     _ = ε * ‖x‖ := by field_simp
 
+/-- A completely continuous map is approximated on every bounded set `M₀` by continuous maps of
+finite rank, up to an arbitrary neighbourhood `V` of zero: some `g` of finite rank maps `M₀` into
+`V` after subtraction from `u`. -/
+theorem IsCompletelyContinuous.exists_isFiniteRank_mapsTo {u : M →L[R] N}
+    (hu : u.IsCompletelyContinuous) {M₀ : Set M} (hM₀ : Bornology.IsBounded M₀) {V : Set N}
+    (hV : V ∈ 𝓝 0) :
+    ∃ g : M →L[R] N, (g : M →ₗ[R] N).IsFiniteRank ∧ Set.MapsTo (u - g) M₀ V := by
+  obtain ⟨C, hC⟩ := hM₀.exists_norm_le
+  obtain ⟨δ, hδ, hδV⟩ := Metric.mem_nhds_iff.mp hV
+  have hD : 0 < |C| + 1 := by positivity
+  obtain ⟨g, hg, hug⟩ := hu (δ / (|C| + 1)) (div_pos hδ hD)
+  refine ⟨g, hg, fun x hx ↦ hδV ?_⟩
+  rw [mem_ball_zero_iff, sub_apply]
+  calc ‖u x - g x‖ ≤ δ / (|C| + 1) * ‖x‖ := hug x
+    _ < δ / (|C| + 1) * (|C| + 1) := by
+        gcongr
+        exact (hC x hx).trans_lt ((le_abs_self C).trans_lt (lt_add_one _))
+    _ = δ := div_mul_cancel₀ δ hD.ne'
+
 /-- Postcomposing a completely continuous map with a continuous linear map bounded by `C`, that is
 with `‖g y‖ ≤ C * ‖y‖`, gives a completely continuous map. Over Tate scalars every continuous
 linear map is bounded (`ContinuousLinearMap.IsCompletelyContinuous.clm_comp`). -/
 theorem IsCompletelyContinuous.clm_comp_of_bound {P : Type*} [SeminormedAddCommGroup P]
     [Module R P] {u : M →L[R] N} (hu : u.IsCompletelyContinuous) (g : N →L[R] P) {C : ℝ}
-    (hC : 0 < C) (hg : ∀ y, ‖g y‖ ≤ C * ‖y‖) : (g.comp u).IsCompletelyContinuous := by
+    (hg : ∀ y, ‖g y‖ ≤ C * ‖y‖) : (g.comp u).IsCompletelyContinuous := by
   intro ε hε
-  obtain ⟨v, hv, huv⟩ := hu (ε / C) (div_pos hε hC)
+  obtain ⟨D, hD, hg'⟩ := exists_pos_bound_of_bound C hg
+  obtain ⟨v, hv, huv⟩ := hu (ε / D) (div_pos hε hD)
   refine ⟨g.comp v, by simpa using hv.comp_left (g : N →ₗ[R] P), fun x ↦ ?_⟩
   calc ‖g.comp u x - g.comp v x‖ = ‖g (u x - v x)‖ := by rw [comp_apply, comp_apply, map_sub]
-    _ ≤ C * ‖u x - v x‖ := hg _
-    _ ≤ C * (ε / C * ‖x‖) := by gcongr; exact huv x
+    _ ≤ D * ‖u x - v x‖ := hg' _
+    _ ≤ D * (ε / D * ‖x‖) := by gcongr; exact huv x
     _ = ε * ‖x‖ := by field_simp
 
 /-- Precomposing a completely continuous map with a continuous linear map bounded by `C`, that is
@@ -185,12 +222,13 @@ with `‖f x‖ ≤ C * ‖x‖`, gives a completely continuous map. Over Tate s
 linear map is bounded (`ContinuousLinearMap.IsCompletelyContinuous.comp_clm`). -/
 theorem IsCompletelyContinuous.comp_clm_of_bound {L : Type*} [SeminormedAddCommGroup L]
     [Module R L] {u : M →L[R] N} (hu : u.IsCompletelyContinuous) (f : L →L[R] M) {C : ℝ}
-    (hC : 0 < C) (hf : ∀ x, ‖f x‖ ≤ C * ‖x‖) : (u.comp f).IsCompletelyContinuous := by
+    (hf : ∀ x, ‖f x‖ ≤ C * ‖x‖) : (u.comp f).IsCompletelyContinuous := by
   intro ε hε
-  obtain ⟨v, hv, huv⟩ := hu (ε / C) (div_pos hε hC)
+  obtain ⟨D, hD, hf'⟩ := exists_pos_bound_of_bound C hf
+  obtain ⟨v, hv, huv⟩ := hu (ε / D) (div_pos hε hD)
   refine ⟨v.comp f, by simpa using hv.comp_right (f : L →ₗ[R] M), fun x ↦ ?_⟩
-  calc ‖u.comp f x - v.comp f x‖ ≤ ε / C * ‖f x‖ := huv (f x)
-    _ ≤ ε / C * (C * ‖x‖) := by gcongr; exact hf x
+  calc ‖u.comp f x - v.comp f x‖ ≤ ε / D * ‖f x‖ := huv (f x)
+    _ ≤ ε / D * (D * ‖x‖) := by gcongr; exact hf' x
     _ = ε * ‖x‖ := by field_simp
 
 end Ring
@@ -226,21 +264,93 @@ theorem isCompletelyContinuous_of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot]
     have ⟨i, hvi, hi⟩ := (hv.and (h.eventually (gt_mem_nhds hε))).exists
     ⟨v i, hvi, fun x ↦ by simpa using le_of_ringOpNorm_le _ hi.le x⟩
 
+/-- **The lattice criterion for complete continuity.** Over Tate scalars, let `M₀` be a bounded
+neighbourhood of zero in `M`, such as a bounded open lattice. A continuous linear map `u` is
+completely continuous if and only if for every neighbourhood `V` of zero in `N` some continuous
+map `g` of finite rank satisfies `(u - g)(M₀) ⊆ V`.
+
+The condition only involves the neighbourhoods of zero in `N` and the set `M₀`, so replacing `M₀`
+by another bounded neighbourhood of zero does not change it. -/
+theorem isCompletelyContinuous_iff_forall_mapsTo {u : M →L[R] N} {M₀ : Set M} (hM₀ : M₀ ∈ 𝓝 0)
+    (hbdd : Bornology.IsBounded M₀) :
+    u.IsCompletelyContinuous ↔ ∀ V ∈ 𝓝 (0 : N),
+      ∃ g : M →L[R] N, (g : M →ₗ[R] N).IsFiniteRank ∧ Set.MapsTo (u - g) M₀ V := by
+  refine ⟨fun hu V hV ↦ hu.exists_isFiniteRank_mapsTo hbdd hV, fun h ↦ ?_⟩
+  obtain ⟨ϖ⟩ := TauCeti.NormedRing.IsTate.nonempty_pseudoUniformizer (R := R)
+  obtain ⟨r, hr, hrM₀⟩ := Metric.mem_nhds_iff.mp hM₀
+  obtain ⟨k, hk⟩ := exists_pow_lt_of_lt_one hr ϖ.norm_lt_one
+  have hϖ : 0 < ‖(ϖ.unit : R)‖ ^ ((k : ℤ) + 1) := zpow_pos ϖ.norm_pos _
+  refine isCompletelyContinuous_iff_ringOpNorm.mpr fun ε hε ↦ ?_
+  -- Approximate `u` within `ε / 2 * ‖ϖ‖ ^ (k + 1)` on the ball of radius `r > ‖ϖ‖ ^ k`; rescaling
+  -- by powers of `ϖ` turns this into the operator-norm bound `‖u - g‖ ≤ ε / 2`.
+  obtain ⟨g, hg, hug⟩ := h _ (Metric.ball_mem_nhds 0 (mul_pos (half_pos hε) hϖ))
+  refine ⟨g, hg, ?_⟩
+  have hle := ϖ.ringOpNorm_le_of_forall_norm_lt (u - g) k (by rwa [zpow_natCast])
+    fun x hx ↦
+      (mem_ball_zero_iff.mp (hug (hrM₀ (mem_ball_zero_iff.mpr hx)))).le
+  rw [mul_inv_cancel_right₀ hϖ.ne'] at hle
+  exact hle.trans_lt (half_lt_self hε)
+
+/-- The lattice criterion `ContinuousLinearMap.isCompletelyContinuous_iff_forall_mapsTo` with the
+neighbourhoods of zero in `N` restricted to a basis, such as a basis of open lattices. -/
+theorem _root_.Filter.HasBasis.isCompletelyContinuous_iff_forall_mapsTo {ι : Sort*} {p : ι → Prop}
+    {V : ι → Set N} (hV : (𝓝 (0 : N)).HasBasis p V) {u : M →L[R] N} {M₀ : Set M}
+    (hM₀ : M₀ ∈ 𝓝 0) (hbdd : Bornology.IsBounded M₀) :
+    u.IsCompletelyContinuous ↔ ∀ i, p i →
+      ∃ g : M →L[R] N, (g : M →ₗ[R] N).IsFiniteRank ∧ Set.MapsTo (u - g) M₀ (V i) := by
+  rw [ContinuousLinearMap.isCompletelyContinuous_iff_forall_mapsTo hM₀ hbdd]
+  exact hV.forall_iff fun _ _ hst ⟨g, hg, hug⟩ ↦ ⟨g, hg, hug.mono_right hst⟩
+
+/-- The lattice criterion in a scalar tower: a map is completely continuous if and only if on
+the bounded zero neighbourhood `M₀` it can be approximated, to each precision in the target
+basis, by a continuous map whose image lies in the `R`-span of a finitely generated
+`S`-submodule. In particular, `S` can be a ring of definition of the Tate coefficient ring `R`. -/
+theorem _root_.Filter.HasBasis.isCompletelyContinuous_iff_exists_fg_range_le_span
+    {ι : Sort*} {p : ι → Prop} {V : ι → Set N} (hV : (𝓝 (0 : N)).HasBasis p V)
+    (S : Type*) [Semiring S] [SMul S R] [Module S N] [IsScalarTower S R N]
+    {u : M →L[R] N} {M₀ : Set M} (hM₀ : M₀ ∈ 𝓝 0) (hbdd : Bornology.IsBounded M₀) :
+    u.IsCompletelyContinuous ↔ ∀ i, p i →
+      ∃ (g : M →L[R] N) (L : Submodule S N),
+        L.FG ∧ LinearMap.range (g : M →ₗ[R] N) ≤ Submodule.span R (L : Set N) ∧
+          Set.MapsTo (u - g) M₀ (V i) := by
+  rw [hV.isCompletelyContinuous_iff_forall_mapsTo hM₀ hbdd]
+  simp only [LinearMap.isFiniteRank_iff_exists_fg_range_le_span S, ← and_assoc, exists_and_right]
+
 omit [IsBoundedSMul R M] in
 /-- Over Tate scalars, postcomposing a completely continuous map with a continuous linear map
 gives a completely continuous map. -/
 theorem IsCompletelyContinuous.clm_comp {u : M →L[R] N} (hu : u.IsCompletelyContinuous)
     (g : N →L[R] P) : (g.comp u).IsCompletelyContinuous :=
-  have ⟨_, hC, hg⟩ := ringOpNorm_bound g
-  hu.clm_comp_of_bound g hC hg
+  have ⟨_, _, hg⟩ := ringOpNorm_bound g
+  hu.clm_comp_of_bound g hg
 
 omit [IsBoundedSMul R N] in
 /-- Over Tate scalars, precomposing a completely continuous map with a continuous linear map
 gives a completely continuous map. -/
 theorem IsCompletelyContinuous.comp_clm {u : M →L[R] N} (hu : u.IsCompletelyContinuous)
     (f : L →L[R] M) : (u.comp f).IsCompletelyContinuous :=
-  have ⟨_, hC, hf⟩ := ringOpNorm_bound f
-  hu.comp_clm_of_bound f hC hf
+  have ⟨_, _, hf⟩ := ringOpNorm_bound f
+  hu.comp_clm_of_bound f hf
+
+omit [IsBoundedSMul R M] in
+/-- Over Tate scalars, complete continuity is unchanged by postcomposition with a continuous linear
+equivalence; in particular it does not depend on the choice of an equivalent norm on the
+target. -/
+@[simp]
+theorem _root_.ContinuousLinearEquiv.comp_isCompletelyContinuous_iff (e : N ≃L[R] P)
+    {u : M →L[R] N} :
+    ((e : N →L[R] P).comp u).IsCompletelyContinuous ↔ u.IsCompletelyContinuous :=
+  ⟨fun h ↦ by simpa [← comp_assoc] using h.clm_comp (e.symm : P →L[R] N), fun h ↦ h.clm_comp _⟩
+
+omit [IsBoundedSMul R N] in
+/-- Over Tate scalars, complete continuity is unchanged by precomposition with a continuous linear
+equivalence; in particular it does not depend on the choice of an equivalent norm on the
+source. -/
+@[simp]
+theorem _root_.ContinuousLinearEquiv.isCompletelyContinuous_comp_iff (e : L ≃L[R] M)
+    {u : M →L[R] N} :
+    (u.comp (e : L →L[R] M)).IsCompletelyContinuous ↔ u.IsCompletelyContinuous :=
+  ⟨fun h ↦ by simpa [comp_assoc] using h.comp_clm (e.symm : M →L[R] L), fun h ↦ h.comp_clm _⟩
 
 end Tate
 
@@ -258,34 +368,30 @@ section Complete
 
 variable {R M : Type*} [Ring R] [NormedAddCommGroup M] [Module R M] [CompleteSpace M]
 
+/-- A complete normed module admitting a completely continuous endomorphism `u` with
+`(1 - u) ^ n = 0` is finitely generated. -/
+theorem IsCompletelyContinuous.finite_of_one_sub_pow_eq_zero {u : M →L[R] M}
+    (hu : u.IsCompletelyContinuous) {n : ℕ} (hn : (1 - u) ^ n = 0) : Module.Finite R M := by
+  obtain ⟨v, hv, huv⟩ := hu (1 / 2) one_half_pos
+  let a := (1 - u : M →L[R] M).toLinearMap
+  let b := a + v.toLinearMap
+  -- The finite-rank perturbation b of a is within 1/2 of the identity, hence surjective.
+  have hb : Function.Surjective b :=
+    TauCeti.surjective_of_norm_sub_apply_le one_half_lt_one fun x ↦ by
+      simpa [b, a, sub_add_eq_sub_sub] using huv x
+  -- The same power that kills a therefore gives a surjective finite-rank map.
+  have ha : a ^ n = 0 := by simp only [a, ← toLinearMap_pow, hn, toLinearMap_zero]
+  have hba : (b - a).IsFiniteRank := by simpa [b] using hv
+  have hbn : (b ^ n).IsFiniteRank := by simpa [ha] using hba.pow_sub_pow n
+  exact hbn.finite_of_surjective (by simpa only [FunLike.coe_pow_eq_iterate] using hb.iterate n)
+
 /-- **The identity criterion.** The identity of a complete normed module is completely continuous
 if and only if the module is finitely generated. -/
 theorem isCompletelyContinuous_id_iff :
-    (ContinuousLinearMap.id R M).IsCompletelyContinuous ↔ Module.Finite R M := by
-  refine ⟨fun h ↦ ?_, fun _ ↦ isCompletelyContinuous_of_finite _⟩
-  obtain ⟨v, hvQ, hv⟩ := h (1 / 2) one_half_pos
-  obtain ⟨Q, hQ, hvQ⟩ := LinearMap.isFiniteRank_iff.mp hvQ
-  have hrange : LinearMap.range (v : M →ₗ[R] M) = ⊤ :=
-    LinearMap.range_eq_top.mpr (TauCeti.surjective_of_norm_sub_apply_le one_half_lt_one hv)
-  exact ⟨eq_top_iff.mpr (hrange.ge.trans hvQ) ▸ hQ⟩
+    (ContinuousLinearMap.id R M).IsCompletelyContinuous ↔ Module.Finite R M :=
+  ⟨fun h ↦ h.finite_of_one_sub_pow_eq_zero (n := 1) (by simp [one_def]),
+    fun _ ↦ isCompletelyContinuous_of_finite _⟩
 
 end Complete
-
-section TateComplete
-
-variable {R M : Type*} [SeminormedRing R] [TauCeti.NormedRing.IsTate R]
-  [NormedAddCommGroup M] [Module R M] [IsBoundedSMul R M] [CompleteSpace M]
-
-/-- Over Tate scalars, a completely continuous endomorphism `u` of a complete normed module with
-`(1 - u) ^ n = 0` forces the module to be finitely generated, since `u` then has the right
-inverse `∑_{k < n} (1 - u) ^ k`. -/
-theorem IsCompletelyContinuous.finite_of_one_sub_pow_eq_zero {u : M →L[R] M}
-    (hu : u.IsCompletelyContinuous) {n : ℕ} (hn : (1 - u) ^ n = 0) : Module.Finite R M := by
-  have h : u * ∑ k ∈ Finset.range n, (1 - u) ^ k = 1 := by
-    simpa [hn] using mul_neg_geom_sum (1 - u) n
-  rw [← isCompletelyContinuous_id_iff, ← one_def, ← h]
-  exact hu.comp_clm _
-
-end TateComplete
 
 end ContinuousLinearMap

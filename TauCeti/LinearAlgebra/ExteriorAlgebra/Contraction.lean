@@ -9,8 +9,11 @@ public import Mathlib.LinearAlgebra.CliffordAlgebra.Contraction
 public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basis
 import Mathlib.GroupTheory.Perm.Fin
 import Mathlib.Order.Fin.Tuple
+import TauCeti.Data.Finset.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.Contraction
+import TauCeti.LinearAlgebra.CliffordAlgebra.VolumeElement.Reverse
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
+import TauCeti.Order.Hom.PowersetCard
 
 /-!
 # Coordinate projections on an exterior algebra
@@ -25,9 +28,20 @@ shuffle sign that carries the moved coordinate to the front: contraction erases 
 from the index set, and left multiplication inserts it, each vanishing when the index set is on
 the wrong side of that move. Creation after contraction at distinct coordinates therefore
 replaces an occupied coordinate with an unoccupied one, with the product of their shuffle signs.
+Two creations after contractions at distinct coordinates, in reverse order, project onto the
+exterior basis vectors containing both coordinates.
+Removing two distinct coordinates from an index set in the two possible orders gives opposite
+products of shuffle signs (`TauCeti.ExteriorAlgebra.basisEraseSign_mul_basisEraseSign_erase`).
 
 The grade involution is diagonal for the exterior basis as well: it multiplies an exterior
 monomial, and so the basis vector indexed by `s`, by the parity of its degree.
+Reversal is diagonal too, with the sign `(-1) ^ (s.card.choose 2)`
+(`ExteriorAlgebra.reverse_basis`). For a finite index set, the top-degree coefficient
+`b.ExteriorAlgebra.coord Finset.univ` therefore kills every contraction, and the grade involution
+and reversal multiply it by `(-1) ^ n` and `(-1) ^ (n.choose 2)` in rank `n`
+(`Module.Basis.exteriorAlgebra_coord_univ_contractLeft`,
+`Module.Basis.exteriorAlgebra_coord_univ_involute`,
+`Module.Basis.exteriorAlgebra_coord_univ_reverse`).
 
 Every basis vector is the product of the exterior-algebra generators of its index set, in
 increasing order; for index sets with one or two elements this is also recorded in the explicit
@@ -48,8 +62,12 @@ Koszul complex.
 In degree at least the rank, contraction loses no information: if `d m = 1` and
 `finrank R M ≤ n`, every `x ∈ ⋀ⁿ M` is `m ∧ (d ⌋ x)`. Hence two forms killed by `d` multiply to
 zero once their degrees add up to the rank, and in rank at most four a two-form `x` satisfies
-`x ∧ x = 2 x ∧ m ∧ (d ⌋ x)`. This is the algebra behind the splitting of a two-form on a product
-`ℝ × Y` along the unit normal of the factor `Y`.
+`x ∧ x = 2 x ∧ m ∧ (d ⌋ x)`. The decomposable two-forms `m ∧ a` square to zero
+(`TauCeti.ExteriorAlgebra.ι_mul_ι_mul_self_eq_zero`), and two-forms are central
+(`TauCeti.ExteriorAlgebra.mem_center_of_mem_of_even`), so for a two-form `b` with
+`d ⌋ b = 0`, `(m ∧ a + b) ∧ (m ∧ a + b) = 2 (m ∧ a) ∧ b`
+(`TauCeti.ExteriorAlgebra.ι_mul_ι_add_mul_self`). This is the algebra behind the splitting of a
+two-form on a product `ℝ × Y` along the unit normal of the factor `Y`.
 
 On `M × R`, with `e = (0, 1)`, every element `z` of the exterior algebra splits as `a + e ∧ b`,
 where `a` and `b` are the images in `⋀ M` of `z` and of its contraction by the second coordinate
@@ -142,104 +160,18 @@ private theorem basisEraseSign_eq_neg_one_pow_card_filter_lt_of_mem
   -- which the shuffle crosses when it moves the singleton `{i}` to the front.
   let e : Fin (n + 1) ↪o I := s.orderEmbOfFin hsCard
   let k : Fin (n + 1) := (s.orderIsoOfFin hsCard).symm ⟨i, hi⟩
-  have hek : e k = i := by
-    exact congrArg Subtype.val ((s.orderIsoOfFin hsCard).apply_symm_apply ⟨i, hi⟩)
-  have hremove : k.removeNth (fun j ↦ e j) =
-      (s.erase i).orderEmbOfFin (show (s.erase i).card = n from rfl) := by
-    apply Finset.orderEmbOfFin_unique
-    · intro j
-      exact Finset.mem_erase.mpr ⟨fun h ↦ k.succAbove_ne j (e.injective (h.trans hek.symm)),
-        Finset.orderEmbOfFin_mem s hsCard _⟩
-    · exact e.strictMono.comp (Fin.strictMono_succAbove k)
+  have hek : e k = i :=
+    congrArg Subtype.val ((s.orderIsoOfFin hsCard).apply_symm_apply ⟨i, hi⟩)
   let u : Set.powersetCard I 1 := ⟨{i}, Finset.card_singleton i⟩
   let t : Set.powersetCard I n := ⟨s.erase i, rfl⟩
   have hdisj : Disjoint u.val t.val := by simp [u, t]
-  have hsCard' : s.card = 1 + n := hsCard.trans (Nat.add_comm n 1)
-  have hunion : Set.powersetCard.disjUnion hdisj =
-      (Set.powersetCard.ofCard (s := s) hsCard' : Set.powersetCard I (1 + n)) := by
-    apply Subtype.ext
-    simp [u, t, hi]
   let p : Equiv.Perm (Fin (1 + n)) := Set.powersetCard.permOfDisjoint hdisj
-  let c : Fin (1 + n) ≃ Fin (n + 1) := finCongr (Nat.add_comm 1 n)
-  let p' : Equiv.Perm (Fin (n + 1)) := c.symm.trans (p.trans c)
   -- After reconciling the two cardinality presentations, this shuffle is the inverse cycle
   -- which moves position `k` to the front and shifts the preceding positions one step right.
-  have hec : (fun q ↦ e (c q)) =
-      (Set.powersetCard.disjUnion hdisj).val.orderEmbOfFin
-        (Set.powersetCard.disjUnion hdisj).prop := by
-    apply Finset.orderEmbOfFin_unique
-    · intro q
-      have hdval : (Set.powersetCard.disjUnion hdisj).val = s :=
-        congrArg Subtype.val hunion
-      rw [hdval]
-      exact Finset.orderEmbOfFin_mem s hsCard (c q)
-    · intro a b hab
-      apply e.strictMono
-      simpa [c, Fin.ext_iff] using hab
-  have hp : p' = k.cycleRange.symm := by
-    apply Equiv.ext
-    intro j
-    apply e.injective
-    -- Unfold the conjugated shuffle so both sides are compared in the increasing enumeration.
-    change e (c (p (c.symm j))) = e (k.cycleRange.symm j)
-    have hrhs : e (k.cycleRange.symm j) =
-        (Fin.cons (e k) (k.removeNth (fun q ↦ e q)) : Fin (n + 1) → I) j := by
-      simpa only [Function.comp_apply] using
-        congrFun (Fin.cons_removeNth_eq_comp_cycleRange_symm e k) j |>.symm
-    rw [hrhs, hek]
-    -- The disjoint-union permutation enumerates the singleton first and the erased set second.
-    change e (c (p (c.symm j))) =
-      (Fin.cons i (k.removeNth (fun q ↦ e q)) : Fin (n + 1) → I) j
-    rw [hremove]
-    -- Expose the function represented by the increasing enumeration before applying `hec`.
-    change (fun q ↦ e (c q)) (p (c.symm j)) = _
-    rw [hec]
-    let x : (Set.powersetCard.disjUnion hdisj).val :=
-      Equiv.Finset.disjUnionEquiv u.val t.val hdisj
-        (((Set.powersetCard.orderIsoOfFin u).sumCongr
-          (Set.powersetCard.orderIsoOfFin t)) (finSumFinEquiv.symm (c.symm j)))
-    have hx : (Set.powersetCard.disjUnion hdisj).val.orderEmbOfFin
-        (Set.powersetCard.disjUnion hdisj).prop (p (c.symm j)) = x := by
-      have hpApply : p (c.symm j) =
-          (Set.powersetCard.orderIsoOfFin (Set.powersetCard.disjUnion hdisj)).symm x := rfl
-      rw [hpApply]
-      exact congrArg Subtype.val
-        ((Set.powersetCard.orderIsoOfFin (Set.powersetCard.disjUnion hdisj)).apply_symm_apply x)
-    rw [hx]
-    cases j using Fin.cases with
-    | zero =>
-        have hzero : finSumFinEquiv.symm (c.symm 0) = Sum.inl (0 : Fin 1) := by
-          apply finSumFinEquiv.injective
-          apply Fin.ext
-          rfl
-        simp only [x, hzero, Fin.cons_zero]
-        -- Coercing the disjoint-union subtype reveals the singleton entry.
-        change ↑(Equiv.Finset.disjUnionEquiv u.val t.val hdisj
-          (Sum.inl ((Set.powersetCard.orderIsoOfFin u) 0))) = i
-        rw [Equiv.Finset.disjUnionEquiv_inl]
-        dsimp only [Set.powersetCard.orderIsoOfFin, u]
-        -- The unique increasing enumeration of a singleton is constant at its element.
-        change Finset.orderEmbOfFin {i} (Finset.card_singleton i) 0 = i
-        exact Finset.orderEmbOfFin_singleton i 0
-    | succ q =>
-        have hsucc : finSumFinEquiv.symm (c.symm q.succ) = Sum.inr q := by
-          apply finSumFinEquiv.injective
-          rw [finSumFinEquiv.apply_symm_apply]
-          apply Fin.ext
-          simp [c]
-          omega
-        simp only [x, hsucc, Fin.cons_succ]
-        -- Coercing the right summand reveals the increasing enumeration of `s.erase i`.
-        change ↑(Equiv.Finset.disjUnionEquiv u.val t.val hdisj
-          (Sum.inr ((Set.powersetCard.orderIsoOfFin t) q))) =
-            (s.erase i).orderEmbOfFin (show (s.erase i).card = n from rfl) q
-        rw [Equiv.Finset.disjUnionEquiv_inr]
-        dsimp only [Set.powersetCard.orderIsoOfFin, t]
-        change (s.erase i).orderEmbOfFin (show (s.erase i).card = n from rfl) q =
-          (s.erase i).orderEmbOfFin (show (s.erase i).card = n from rfl) q
-        rfl
-  have hsign : Equiv.Perm.sign p' = Equiv.Perm.sign p := by
-    simp [p']
+  have hp := Set.powersetCard.conj_permOfDisjoint_singleton_erase i s hi rfl hsCard hdisj
+  have hsign : Equiv.Perm.sign ((finCongr (Nat.add_comm 1 n)).symm.trans
+      (p.trans (finCongr (Nat.add_comm 1 n)))) = Equiv.Perm.sign p :=
+    Equiv.Perm.sign_symm_trans_trans p (finCongr (Nat.add_comm 1 n))
   rw [basisEraseSign]
   -- Unfolding the local permutation exposes the sign computed above.
   change Equiv.Perm.sign p = _
@@ -283,6 +215,15 @@ theorem basisEraseSign_eq_neg_one_pow_card_filter_lt {I : Type w} [LinearOrder I
     rw [← hsign, ← hfilter]
     exact basisEraseSign_eq_neg_one_pow_card_filter_lt_of_mem i (insert i s)
       (Finset.mem_insert_self i s)
+
+/-- The two orders of removing distinct indices `j` and `k` from `J` carry opposite products of
+shuffle signs. -/
+theorem basisEraseSign_mul_basisEraseSign_erase {I : Type w} [LinearOrder I] {J : Finset I}
+    {j k : I} (hj : j ∈ J) (hk : k ∈ J) (hjk : j ≠ k) :
+    basisEraseSign j J * basisEraseSign k (J.erase j) =
+      -(basisEraseSign k J * basisEraseSign j (J.erase k)) := by
+  simp only [basisEraseSign_eq_neg_one_pow_card_filter_lt]
+  exact Finset.neg_one_pow_card_filter_lt_mul_erase hj hk hjk
 
 /-- The exterior-basis vector indexed by a singleton is the image of the corresponding basis
 vector under the exterior-algebra generator. -/
@@ -403,6 +344,26 @@ theorem ι_mul_contractLeft_coord_basis {I : Type w} [LinearOrder I]
     rw [basisEraseSign_eq_neg_one_pow_card_filter_lt, smul_smul, hsignSq, one_smul]
   · rw [mul_zero]
 
+/-- Creation of two distinct basis coordinates after contracting them in the reverse order is the
+projection onto exterior basis vectors containing both coordinates. -/
+theorem ι_mul_ι_mul_contractLeft_contractLeft_coord_basis {I : Type w} [LinearOrder I]
+    (b : Module.Basis I R M) {i j : I} (hij : i ≠ j) (s : Finset I) :
+    ExteriorAlgebra.ι R (b j) *
+        (ExteriorAlgebra.ι R (b i) *
+          contractLeft (Q := (0 : QuadraticForm R M)) (b.coord i)
+            (contractLeft (Q := (0 : QuadraticForm R M)) (b.coord j) (b.ExteriorAlgebra s))) =
+      if i ∈ s ∧ j ∈ s then b.ExteriorAlgebra s else 0 := by
+  classical
+  by_cases hj : j ∈ s
+  · rw [contractLeft_coord_basis, ite_eq_left hj, map_zsmul_unit, mul_smul_comm, mul_smul_comm,
+      ι_mul_contractLeft_coord_basis]
+    by_cases hi : i ∈ s
+    · rw [ite_eq_left (Finset.mem_erase.mpr ⟨hij, hi⟩), ite_eq_left ⟨hi, hj⟩]
+      have h := ι_mul_contractLeft_coord_basis b j s
+      simpa only [contractLeft_coord_basis, ite_eq_left hj, mul_smul_comm] using h
+    · simp [hi]
+  · simp [hj]
+
 /-! ### Exterior powers under the grade involution and contraction -/
 
 /-- **The grade involution acts on the `n`-th exterior power by `(-1) ^ n`.** -/
@@ -411,7 +372,7 @@ theorem involute_of_mem_exteriorPower {n : ℕ} {x : ExteriorAlgebra R M} (hx : 
   induction hx using Submodule.pow_induction_on_left' with
   | algebraMap r => simp
   | add x y i hx hy ihx ihy => rw [map_add, ihx, ihy, smul_add]
-  | mem_mul m hm i x hx ih =>
+  | mem_mul m hm i x _ ih =>
     obtain ⟨v, rfl⟩ := hm
     rw [map_mul, ih, involute_ι, mul_smul_comm, neg_mul, smul_neg, pow_succ', mul_smul,
       neg_one_smul]
@@ -495,6 +456,95 @@ theorem ι_mul_eq_involute_mul (m : M) (x : ExteriorAlgebra R M) :
   | mul x y hx hy => rw [← mul_assoc, hx, mul_assoc, hy, map_mul, mul_assoc]
   | add x y hx hy => rw [mul_add, hx, hy, map_add, add_mul]
 
+/-- A vector graded-commutes with an element of the `n`-th exterior power with the sign
+`(-1) ^ n`. -/
+theorem ι_mul_eq_neg_one_pow_smul_mul {n : ℕ} {x : ExteriorAlgebra R M} (hx : x ∈ ⋀[R]^n M)
+    (m : M) : ExteriorAlgebra.ι R m * x = (-1 : R) ^ n • (x * ExteriorAlgebra.ι R m) := by
+  rw [ι_mul_eq_involute_mul, TauCeti.ExteriorAlgebra.involute_of_mem_exteriorPower hx,
+    smul_mul_assoc]
+
+/-- An element of an even exterior power commutes with every vector, in the form
+`x * ι m + involute (ι m) * x = 0` required of the degree-one part of a twisted derivation by
+`ExteriorAlgebra.liftTwistedDerivation`. -/
+theorem mul_ι_add_involute_ι_mul_of_mem_exteriorPower {n : ℕ} (hn : Even n)
+    {x : ExteriorAlgebra R M} (hx : x ∈ ⋀[R]^n M) (m : M) :
+    x * ExteriorAlgebra.ι R m +
+      involute (Q := (0 : QuadraticForm R M)) (ExteriorAlgebra.ι R m) * x = 0 := by
+  rw [involute_ι, neg_mul, ι_mul_eq_neg_one_pow_smul_mul hx, hn.neg_one_pow, one_smul,
+    add_neg_cancel]
+
+/-! ### Reversal and the top-degree coefficient of a basis -/
+
+section Basis
+
+open TauCeti.ExteriorAlgebra (contractLeft_coord_basis involute_basis)
+
+variable {I : Type*} [LinearOrder I] (b : Module.Basis I R M)
+
+/-- **Reversal acts on an exterior-basis vector by the sign `(-1) ^ (k.choose 2)`** of reversing
+its `k` generators. -/
+@[simp]
+theorem reverse_basis (s : Finset I) :
+    reverse (Q := (0 : QuadraticForm R M)) (b.ExteriorAlgebra s) =
+      (-1 : R) ^ s.card.choose 2 • b.ExteriorAlgebra s := by
+  -- For the zero form every pair of vectors is orthogonal.
+  rw [b.exteriorAlgebra_eq_prod_map_sort, CliffordAlgebra.reverse_prod_map_ι_of_pairwise_isOrtho
+    (List.pairwise_of_forall fun _ _ ↦ QuadraticMap.IsOrtho.all _ _), List.length_map,
+    Finset.length_sort]
+
+variable [Fintype I]
+
+/-- **The top-degree coefficient kills every contraction**: contraction lowers the degree. -/
+theorem _root_.Module.Basis.exteriorAlgebra_coord_univ_contractLeft (d : Module.Dual R M)
+    (x : ExteriorAlgebra R M) : b.ExteriorAlgebra.coord Finset.univ (contractLeft d x) = 0 := by
+  classical
+  -- Contraction by a coordinate functional erases its coordinate, so the result has no
+  -- component on the full index set.
+  have key (i : I) :
+      b.ExteriorAlgebra.coord Finset.univ ∘ₗ contractLeft (b.coord i) = 0 := by
+    refine b.ExteriorAlgebra.ext fun s ↦ ?_
+    rw [LinearMap.comp_apply, contractLeft_coord_basis, LinearMap.zero_apply]
+    split_ifs with hi
+    · have hs : s.erase i ≠ Finset.univ := fun h ↦ by
+        simpa using (h ▸ Finset.mem_univ i : i ∈ s.erase i)
+      rw [Units.smul_def, map_zsmul, Module.Basis.coord_apply, Module.Basis.repr_self_apply]
+      simp [hs]
+    · exact map_zero _
+  rw [← b.sum_dual_apply_smul_coord d]
+  simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul]
+  exact Finset.sum_eq_zero fun i _ ↦ by rw [← LinearMap.comp_apply, key, LinearMap.zero_apply,
+    mul_zero]
+
+/-- The grade involution multiplies the top-degree coefficient by `(-1) ^ n` in rank `n`. -/
+theorem _root_.Module.Basis.exteriorAlgebra_coord_univ_involute (x : ExteriorAlgebra R M) :
+    b.ExteriorAlgebra.coord Finset.univ (involute x) =
+      (-1 : R) ^ Fintype.card I * b.ExteriorAlgebra.coord Finset.univ x := by
+  have h : b.ExteriorAlgebra.coord Finset.univ ∘ₗ involute.toLinearMap =
+      ((-1 : R) ^ Fintype.card I) • b.ExteriorAlgebra.coord Finset.univ := by
+    refine b.ExteriorAlgebra.ext fun s ↦ ?_
+    rw [LinearMap.comp_apply, AlgHom.toLinearMap_apply, involute_basis, map_smul,
+      LinearMap.smul_apply, Module.Basis.coord_apply, Module.Basis.repr_self_apply]
+    split_ifs with hs
+    · rw [hs, Finset.card_univ]
+    · simp
+  simpa using LinearMap.congr_fun h x
+
+/-- Reversal multiplies the top-degree coefficient by `(-1) ^ (n.choose 2)` in rank `n`. -/
+theorem _root_.Module.Basis.exteriorAlgebra_coord_univ_reverse (x : ExteriorAlgebra R M) :
+    b.ExteriorAlgebra.coord Finset.univ (reverse x) =
+      (-1 : R) ^ (Fintype.card I).choose 2 * b.ExteriorAlgebra.coord Finset.univ x := by
+  have h : b.ExteriorAlgebra.coord Finset.univ ∘ₗ reverse =
+      ((-1 : R) ^ (Fintype.card I).choose 2) • b.ExteriorAlgebra.coord Finset.univ := by
+    refine b.ExteriorAlgebra.ext fun s ↦ ?_
+    rw [LinearMap.comp_apply, reverse_basis, map_smul, LinearMap.smul_apply,
+      Module.Basis.coord_apply, Module.Basis.repr_self_apply]
+    split_ifs with hs
+    · rw [hs, Finset.card_univ]
+    · simp
+  simpa using LinearMap.congr_fun h x
+
+end Basis
+
 end ExteriorAlgebra
 
 namespace TauCeti.ExteriorAlgebra
@@ -502,6 +552,17 @@ namespace TauCeti.ExteriorAlgebra
 open _root_.ExteriorAlgebra
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+
+/-! ### Decomposable two-forms -/
+
+/-- **The square of a decomposable two-form vanishes**: `(m ∧ a) ∧ (m ∧ a) = 0`. This is the
+case `Q = 0` of `CliffordAlgebra.ι_mul_ι_mul_self_of_isOrtho`, which is downstream of this file. -/
+theorem ι_mul_ι_mul_self_eq_zero (m a : M) : ι R m * ι R a * (ι R m * ι R a) = 0 := by
+  have h := ι_add_mul_swap (R := R) a m
+  rw [add_eq_zero_iff_eq_neg] at h
+  calc ι R m * ι R a * (ι R m * ι R a) = ι R m * (ι R a * ι R m) * ι R a := by
+        simp only [mul_assoc]
+    _ = 0 := by rw [h, mul_neg, ← mul_assoc, ι_sq_zero, zero_mul, neg_zero, zero_mul]
 
 /-! ### Contraction in degree at least the rank -/
 
@@ -530,46 +591,42 @@ theorem mul_eq_zero_of_contractLeft_eq_zero {d : Module.Dual R M} {m : M} (hdm :
   rw [eq_ι_mul_contractLeft_of_finrank_le hdm hkl (SetLike.mul_mem_graded hx hy), contractLeft_mul,
     hdx, hdy, zero_mul, mul_zero, add_zero, mul_zero]
 
+/-- **The square of a split two-form in rank at most four.** If `d m = 1`,
+`finrank R M ≤ 4` and `b` is a two-form with `d ⌋ b = 0`, then
+`(m ∧ a + b) ∧ (m ∧ a + b) = 2 (m ∧ a) ∧ b`. -/
+theorem ι_mul_ι_add_mul_self {d : Module.Dual R M} {m : M} (hdm : d m = 1)
+    (h4 : Module.finrank R M ≤ 4) (a : M) {b : _root_.ExteriorAlgebra R M} (hb : b ∈ ⋀[R]^2 M)
+    (hdb : contractLeft (Q := (0 : QuadraticForm R M)) d b = 0) :
+    (ι R m * ι R a + b) * (ι R m * ι R a + b) = 2 • (ι R m * ι R a * b) := by
+  -- The squares of `m ∧ a` and of `b` vanish, and the two-form `b` is central.
+  rw [add_mul, mul_add, mul_add, ι_mul_ι_mul_self_eq_zero,
+    mul_eq_zero_of_contractLeft_eq_zero hdm (by omega) hb hb hdb hdb,
+    Subalgebra.mem_center_iff.1 (mem_center_of_mem_of_even hb even_two) (ι R m * ι R a),
+    two_smul]
+  abel
+
 /-- **The square of a two-form in rank at most four.** If `d m = 1` and `finrank R M ≤ 4`, a
 two-form `x` satisfies `x ∧ x = 2 x ∧ m ∧ (d ⌋ x)`. -/
 theorem mul_self_eq_two_smul_mul_ι_mul_contractLeft {d : Module.Dual R M} {m : M}
     (hdm : d m = 1) (h4 : Module.finrank R M ≤ 4) {x : _root_.ExteriorAlgebra R M}
     (hx : x ∈ ⋀[R]^2 M) :
     x * x = 2 • (x * (ι R m * contractLeft (Q := (0 : QuadraticForm R M)) d x)) := by
-  -- Write `x = m ∧ a + b` with `a = d ⌋ x`. Then `d ⌋ b = 0`, so `b ∧ b = 0` in rank at most
-  -- four; also `(m ∧ a) ∧ (m ∧ a) = 0`, and the two-forms `m ∧ a` and `b` commute.
+  -- Write `x = m ∧ a + b` with `a = d ⌋ x`. Then `b` is a two-form with `d ⌋ b = 0`.
   -- The contraction `d ⌋ x` is a vector `a`.
   obtain ⟨a, ha⟩ : ∃ a, ι R a = contractLeft (Q := (0 : QuadraticForm R M)) d x :=
     ⟨_, ι_ιInv_of_mem_exteriorPower_one (contractLeft_mem_exteriorPower d (n := 1) hx)⟩
   rw [← ha]
-  set g := ι R m * ι R a with hg
-  have hgmem : g ∈ ⋀[R]^2 M :=
-    SetLike.mul_mem_graded (ι_mem_exteriorPower_one m) (ι_mem_exteriorPower_one a)
+  have hgmem : ι R m * ι R a ∈ ⋀[R]^2 M := ι_mul_ι_mem_exteriorPower_two m a
   -- The remainder `b = x - m ∧ a` is a two-form killed by `d`.
-  set b := x - g with hb
-  have hbmem : b ∈ ⋀[R]^2 M := sub_mem hx hgmem
-  have hdb : contractLeft (Q := (0 : QuadraticForm R M)) d b = 0 := by
+  have hbmem : x - ι R m * ι R a ∈ ⋀[R]^2 M := sub_mem hx hgmem
+  have hdb : contractLeft (Q := (0 : QuadraticForm R M)) d (x - ι R m * ι R a) = 0 := by
     have hda : contractLeft (Q := (0 : QuadraticForm R M)) d (ι R a) = 0 := by
       rw [ha, contractLeft_contractLeft]
-    rw [hb, map_sub, hg, contractLeft_ι_mul, hdm, one_smul, hda, mul_zero, sub_zero, ha,
-      sub_self]
-  have hbb : b * b = 0 :=
-    mul_eq_zero_of_contractLeft_eq_zero hdm (by omega) hbmem hbmem hdb hdb
-  have hgg : g * g = 0 := by
-    have h := ι_add_mul_swap (R := R) a m
-    rw [add_eq_zero_iff_eq_neg] at h
-    calc g * g = ι R m * (ι R a * ι R m) * ι R a := by simp only [hg, mul_assoc]
-      _ = 0 := by rw [h, mul_neg, ← mul_assoc, ι_sq_zero, zero_mul, neg_zero, zero_mul]
-  -- A two-form is fixed by the grade involution, so it commutes with the two-form `g`.
-  have hinv : involute (Q := (0 : QuadraticForm R M)) b = b := by
-    rw [involute_of_mem_exteriorPower hbmem]
-    simp
-  have hcomm : g * b = b * g := by
-    rw [hg, mul_assoc, ι_mul_eq_involute_mul a b, hinv, ← mul_assoc, ι_mul_eq_involute_mul m b,
-      hinv, mul_assoc]
-  have hx' : x = b + g := (sub_add_cancel x g).symm
-  rw [hx', add_mul, mul_add, mul_add, hbb, hgg, hcomm, add_mul, hgg, two_smul]
-  abel
+    rw [map_sub, contractLeft_ι_mul, hdm, one_smul, hda, mul_zero, sub_zero, ha, sub_self]
+  have h := ι_mul_ι_add_mul_self hdm h4 a hbmem hdb
+  rw [add_sub_cancel] at h
+  rw [h, Subalgebra.mem_center_iff.1 (mem_center_of_mem_of_even hbmem even_two) (ι R m * ι R a),
+    sub_mul, ι_mul_ι_mul_self_eq_zero, sub_zero]
 
 end TauCeti.ExteriorAlgebra
 

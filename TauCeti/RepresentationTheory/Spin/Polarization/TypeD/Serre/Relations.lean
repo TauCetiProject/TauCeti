@@ -122,12 +122,12 @@ theorem lie_typeDSimpleCorootBivector_typeDSimpleCorootBivector
 private theorem lie_diagonalProduct_typeDSimpleRootBivector
     (hn : 4 ≤ n) (i j : Fin n) :
     ⁅P.diagonalProduct b i, P.typeDSimpleRootBivector b (by omega) j⁆ =
-      algebraMap ℤ K (DynkinType.typeDSimpleRoot n hn j i) •
+      algebraMap ℤ K (DynkinType.typeDSimpleRoot n (by omega) j i) •
         P.typeDSimpleRootBivector b (by omega) j := by
   rw [diagonalProduct, P.typeDSimpleRootBivector_def b]
   split
   · rename_i h
-    rw [lie_ι_mul_ι_ι_mul_ι, DynkinType.typeDSimpleRoot_of_add_one_lt hn h]
+    rw [lie_ι_mul_ι_ι_mul_ι, DynkinType.typeDSimpleRoot_of_add_one_lt (by omega) h]
     simp only [P.polar_W_eq_zero, P.polar_W'_eq_zero, P.polar_dualVector,
       zero_smul, add_zero, sub_zero, Pi.sub_apply, Pi.single_apply]
     by_cases h1 : i = j
@@ -138,7 +138,7 @@ private theorem lie_diagonalProduct_typeDSimpleRootBivector
         simp [Fin.ext_iff, h1]
       · simp [h1, h2, Ne.symm h1]
   · rename_i h
-    rw [lie_ι_mul_ι_ι_mul_ι, DynkinType.typeDSimpleRoot_of_not_add_one_lt hn h]
+    rw [lie_ι_mul_ι_ι_mul_ι, DynkinType.typeDSimpleRoot_of_not_add_one_lt (by omega) h]
     simp only [P.polar_W_eq_zero, P.polar_dualVector,
       zero_smul, sub_zero, Pi.add_apply, Pi.single_apply]
     by_cases h1 : i = ⟨n - 2, by omega⟩
@@ -153,7 +153,7 @@ private theorem lie_diagonalProduct_typeDSimpleRootBivector
 private theorem lie_diagonalProduct_typeDSimpleNegativeRootBivector
     (hn : 4 ≤ n) (i j : Fin n) :
     ⁅P.diagonalProduct b i, P.typeDSimpleNegativeRootBivector b (by omega) j⁆ =
-      -algebraMap ℤ K (DynkinType.typeDSimpleRoot n hn j i) •
+      -algebraMap ℤ K (DynkinType.typeDSimpleRoot n (by omega) j i) •
         P.typeDSimpleNegativeRootBivector b (by omega) j := by
   have polar_dual_basis (k l : Fin n) :
       polar Q (P.dualVector b k : V) (b l : V) = if l = k then 1 else 0 := by
@@ -161,7 +161,7 @@ private theorem lie_diagonalProduct_typeDSimpleNegativeRootBivector
   rw [diagonalProduct, P.typeDSimpleNegativeRootBivector_def b]
   split
   · rename_i h
-    rw [lie_ι_mul_ι_ι_mul_ι, DynkinType.typeDSimpleRoot_of_add_one_lt hn h]
+    rw [lie_ι_mul_ι_ι_mul_ι, DynkinType.typeDSimpleRoot_of_add_one_lt (by omega) h]
     simp only [P.polar_W_eq_zero, P.polar_W'_eq_zero, P.polar_dualVector,
       zero_smul, add_zero, sub_zero, Pi.sub_apply, Pi.single_apply]
     by_cases h1 : i = ⟨(j : ℕ) + 1, h⟩
@@ -172,7 +172,7 @@ private theorem lie_diagonalProduct_typeDSimpleNegativeRootBivector
         simp [Fin.ext_iff, h1]
       · simp [h1, h2, Ne.symm h1]
   · rename_i h
-    rw [lie_ι_mul_ι_ι_mul_ι, DynkinType.typeDSimpleRoot_of_not_add_one_lt hn h]
+    rw [lie_ι_mul_ι_ι_mul_ι, DynkinType.typeDSimpleRoot_of_not_add_one_lt (by omega) h]
     simp only [P.polar_W'_eq_zero, P.polar_dualVector, polar_dual_basis,
       zero_smul, add_zero, Pi.add_apply, Pi.single_apply]
     by_cases h1 : i = ⟨n - 1, by omega⟩
@@ -198,8 +198,8 @@ theorem lie_typeDSimpleCorootBivector_typeDSimpleRootBivector
   · rw [dite_eq_left hi, sub_lie,
       P.lie_diagonalProduct_typeDSimpleRootBivector b hn,
       P.lie_diagonalProduct_typeDSimpleRootBivector b hn]
-    have hdot := DynkinType.typeDSimpleRoot_dotProduct_typeDSimpleRoot hn i j
-    rw [DynkinType.typeDSimpleRoot_of_add_one_lt hn hi, sub_dotProduct,
+    have hdot := DynkinType.typeDSimpleRoot_dotProduct_typeDSimpleRoot (by omega) i j
+    rw [DynkinType.typeDSimpleRoot_of_add_one_lt (by omega) hi, sub_dotProduct,
       single_dotProduct, single_dotProduct, one_mul] at hdot
     have hcoeff := congrArg (algebraMap ℤ K) hdot
     simp only [map_sub, one_mul] at hcoeff
@@ -210,8 +210,8 @@ theorem lie_typeDSimpleCorootBivector_typeDSimpleRootBivector
     have hone : ⁅(1 : CliffordAlgebra Q), P.typeDSimpleRootBivector b (by omega) j⁆ = 0 := by
       simp [Ring.lie_def]
     rw [hone, sub_zero]
-    have hdot := DynkinType.typeDSimpleRoot_dotProduct_typeDSimpleRoot hn i j
-    rw [DynkinType.typeDSimpleRoot_of_not_add_one_lt hn hi, add_dotProduct,
+    have hdot := DynkinType.typeDSimpleRoot_dotProduct_typeDSimpleRoot (by omega) i j
+    rw [DynkinType.typeDSimpleRoot_of_not_add_one_lt (by omega) hi, add_dotProduct,
       single_dotProduct, single_dotProduct, one_mul] at hdot
     have hcoeff := congrArg (algebraMap ℤ K) hdot
     simp only [map_add, one_mul] at hcoeff
@@ -231,8 +231,8 @@ theorem lie_typeDSimpleCorootBivector_typeDSimpleNegativeRootBivector
   · rw [dite_eq_left hi, sub_lie,
       P.lie_diagonalProduct_typeDSimpleNegativeRootBivector b hn,
       P.lie_diagonalProduct_typeDSimpleNegativeRootBivector b hn]
-    have hdot := DynkinType.typeDSimpleRoot_dotProduct_typeDSimpleRoot hn i j
-    rw [DynkinType.typeDSimpleRoot_of_add_one_lt hn hi, sub_dotProduct,
+    have hdot := DynkinType.typeDSimpleRoot_dotProduct_typeDSimpleRoot (by omega) i j
+    rw [DynkinType.typeDSimpleRoot_of_add_one_lt (by omega) hi, sub_dotProduct,
       single_dotProduct, single_dotProduct, one_mul] at hdot
     rw [← congrArg (algebraMap ℤ K) hdot]
     module
@@ -243,8 +243,8 @@ theorem lie_typeDSimpleCorootBivector_typeDSimpleNegativeRootBivector
         P.typeDSimpleNegativeRootBivector b (by omega) j⁆ = 0 := by
       simp [Ring.lie_def]
     rw [hone, sub_zero]
-    have hdot := DynkinType.typeDSimpleRoot_dotProduct_typeDSimpleRoot hn i j
-    rw [DynkinType.typeDSimpleRoot_of_not_add_one_lt hn hi, add_dotProduct,
+    have hdot := DynkinType.typeDSimpleRoot_dotProduct_typeDSimpleRoot (by omega) i j
+    rw [DynkinType.typeDSimpleRoot_of_not_add_one_lt (by omega) hi, add_dotProduct,
       single_dotProduct, single_dotProduct, one_mul] at hdot
     rw [← congrArg (algebraMap ℤ K) hdot]
     module
@@ -479,9 +479,9 @@ private theorem lie_typeDRootProduct_of_not_adjacent
   have hyx (k l : Fin n) :
       polar Q (y k) (x l) = if l = k then 1 else 0 := by
     rw [polar_comm, hxy]
-  have hx_mul_eq_zero (k l : Fin n) (hkl : k = l) :
+  have hx_mul_eq_zero (k l : Fin n) (hkl : (k : ℕ) = l) :
       ι Q (x k) * ι Q (x l) = 0 := by
-    subst l
+    obtain rfl : k = l := Fin.ext hkl
     exact hxSq k
   have hn1 : n - 1 + 1 = n := by omega
   have hn2 : n - 2 + 2 = n := by omega
@@ -494,26 +494,19 @@ private theorem lie_typeDRootProduct_of_not_adjacent
       have hindices := not_typeDAdjacent_index_cases i j hij
       rw [ite_eq_left hi, ite_eq_left hj] at hindices
       simp only [hxx, hyy, hxy, zero_smul, add_zero, sub_zero]
-      split_ifs with hforward hbackward
-      · simp only [Fin.ext_iff] at *
-        omega
-      · simp only [Fin.ext_iff] at *
-        omega
-      · simp only [Fin.ext_iff] at *
-        omega
-      · simp only [zero_smul, sub_self]
+      split_ifs <;> first
+        | (simp only [zero_smul, sub_self]; done)
+        | (simp only [Fin.ext_iff] at *; omega)
     · rename_i hj
       rw [lie_ι_mul_ι_ι_mul_ι]
       have hindices := not_typeDAdjacent_index_cases i j hij
       rw [ite_eq_left hi, ite_eq_right hj] at hindices
       simp only [hxx, hxy, zero_smul, sub_zero, Fin.mk.injEq]
-      split_ifs with hnextLast hnextPenultimate
-      · omega
-      · omega
-      · simp only [one_smul, zero_smul, zero_add]
-        apply hx_mul_eq_zero
-        exact Fin.ext_iff.mpr (by simp only; omega)
-      · simp only [zero_smul, add_zero]
+      split_ifs <;> first
+        | omega
+        | (simp only [zero_smul, add_zero]; done)
+        | (simp only [one_smul, zero_smul, zero_add]
+           exact hx_mul_eq_zero _ _ (by simp only; omega))
   · rename_i hi
     split
     · rename_i hj
@@ -522,13 +515,11 @@ private theorem lie_typeDRootProduct_of_not_adjacent
       rw [ite_eq_right hi, ite_eq_left hj] at hindices
       simp only [hxx, hxy, hyx,
         zero_smul, sub_zero, Fin.mk.injEq]
-      split_ifs with hnextLast hnextPenultimate
-      · omega
-      · simp only [one_smul, zero_smul, zero_add, sub_zero]
-        apply hx_mul_eq_zero
-        exact Fin.ext_iff.mpr (by simp only; omega)
-      · omega
-      · simp only [zero_smul, add_zero, sub_self]
+      split_ifs <;> first
+        | omega
+        | (simp only [zero_smul, add_zero, sub_self]; done)
+        | (simp only [one_smul, zero_smul, zero_add, sub_zero]
+           exact hx_mul_eq_zero _ _ (by simp only; omega))
     · rename_i hj
       rw [lie_ι_mul_ι_ι_mul_ι]
       simp only [hxx, zero_smul, add_zero, sub_self]

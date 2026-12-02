@@ -5,64 +5,197 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.Submodule.Map
-public import Mathlib.Algebra.Module.Submodule.Range
-public import Mathlib.Order.SupIndep
-public import Mathlib.LinearAlgebra.Basis.Basic
+public import Mathlib.Algebra.Algebra.Operations
 
 /-!
-# Finite families of submodules under a linear map
+# Submodules under a linear map
 
 `Submodule.map` preserves arbitrary suprema (`Submodule.map_iSup`), and along an injective map it
 also preserves infima (`Submodule.map_inf`) and hence disjointness (`Submodule.disjoint_map`).  This
 file records what those facts say about a family of submodules indexed by a `Finset`: pushing it
-forward along a linear map turns a spanning family into one spanning the range of the map, and along
-an injective map it leaves an independent family independent.
+forward along a (semi)linear map turns a spanning family into one spanning the range of the map,
+and along an injective map it leaves an independent family independent.
 
 The finite-set form is what a decomposition of a module into a `Finset` of submodules needs, as in
-`TauCeti/RingTheory/KrullSchmidt/Existence.lean`, when it is transported along a linear map.
+`TauCeti/RingTheory/KrullSchmidt/Existence.lean`, when it is transported along a linear map. An
+injective semilinear endomorphism mapping a finite submodule `N` into itself is surjective on `N`,
+so `N.map f = N`; this applies both to regular scalar actions on finite submodules and to
+regular-determinant matrix maps on finite product submodules `I^ι`.
+
+The file also describes two maps between submodule lattices: the inverse of the interval
+isomorphism `Submodule.mapIic` is the inverse image along the inclusion, and an injective map
+restricted to `B` carries the trace `A.comap B.subtype` of `A` in `B` onto the trace of `A.map f`
+in `B.map f`. The subquotient identifications in `TauCeti/Algebra/Module/Submodule/Quotient.lean`
+use both. For a surjective semilinear map, inverse image identifies the target's submodules
+with the source's submodules containing the kernel, including when the scalar homomorphism
+is a surjection rather than an isomorphism. For a scalar tower `k`-`A`-`M` and any `k`-submodule `I`
+of `A`, every `A`-linear map sends the scalar product `I • ⊤` into `I • ⊤`
+(`Submodule.map_mem_smul_top`).
 
 ## Main results
 
+* `LinearMap.submoduleComapOrderIsoOfSurjective`: submodule correspondence along a surjection.
 * `LinearMap.sup_image_map_eq_range_of_sup_eq_top`: a finite family of submodules spanning the
   whole module is carried to one spanning the range of the map.
 * `LinearMap.supIndep_image_map`: an injective linear map carries an independent finite
   family of submodules to an independent one.
-* `Submodule.map_eq_span_basis`: the image of a based submodule is spanned by the images of
-  its basis vectors.
+* `Submodule.map_eq_span_of_span_eq_top`: the image of a submodule spanned by a family of its
+  vectors (for instance a basis, via `Module.Basis.span_eq`) is spanned by the images of those
+  vectors.
+* `Submodule.map_eq_self_of_finite`: an injective semilinear endomorphism stabilizing a finite
+  submodule `N` maps `N` onto itself.
+* `Submodule.mapIic_symm_apply`: the inverse of `Submodule.mapIic` takes inverse images along the
+  inclusion.
+* `Submodule.map_equiv_eq_iff`: a semilinear equivalence carries `p` onto `q` exactly when it
+  maps a vector into `q` precisely when the vector lies in `p`.
+* `LinearEquiv.map_comap_subtype_ofSubmodules`: a semilinear equivalence restricted to `p` and
+  `e(p)` carries the trace of `W` in `p` onto the trace of `e(W)` in `e(p)`.
+* `LinearEquiv.ofSubmodules_ofBijective_apply`: the restriction to `p` and `q` of the equivalence
+  defined by a bijective map `f` agrees with `f.restrict`.
+* `Submodule.map_mem_smul_top`: every `A`-linear map sends `I • ⊤` into `I • ⊤` for any
+  `k`-submodule `I` of `A`.
+* `Submodule.inf_restrictScalars_eq_map_comap`: `P ⊓ W` is the image of the pullback of `P` to a
+  submodule `W` over a larger ring of scalars.
+* `LinearMap.map_equivMapOfInjective_comap_subtype`: the restriction of an injective map to `B`
+  carries the trace of `A` in `B` onto the trace of `A.map f` in `B.map f`.
 -/
 
 public section
 
 namespace Submodule
 
-/-- The image of a based submodule is spanned by the images of its basis vectors. -/
-theorem map_eq_span_basis
-    {R V W ι : Type*} [Semiring R] [AddCommMonoid V] [Module R V]
-    [AddCommMonoid W] [Module R W]
-    (p : Submodule R V) (b : Module.Basis ι R p) (f : V →ₗ[R] W) :
-    p.map f = Submodule.span R (Set.range fun i => f (b i : V)) := by
-  have h := congrArg (Submodule.map (f.comp p.subtype)) b.span_eq
-  rw [Submodule.map_span, Submodule.map_top, LinearMap.range_comp,
-    Submodule.range_subtype] at h
-  simpa only [← Set.range_comp, Function.comp_def, LinearMap.comp_apply,
-    Submodule.subtype_apply] using h.symm
+variable {R R₂ M M₂ ι : Type*} [Semiring R] [Semiring R₂]
+variable [AddCommMonoid M] [Module R M] [AddCommMonoid M₂] [Module R₂ M₂]
+variable {σ₁₂ : R →+* R₂} [RingHomSurjective σ₁₂]
+
+/-- The image of a submodule spanned by a family of its vectors is spanned by the images of those
+vectors. -/
+theorem map_eq_span_of_span_eq_top (p : Submodule R M) {v : ι → p}
+    (hv : span R (Set.range v) = ⊤) (f : M →ₛₗ[σ₁₂] M₂) :
+    p.map f = span R₂ (Set.range fun i ↦ f (v i)) := by
+  conv_lhs => rw [← (span_range_subtype_eq_top_iff p fun i ↦ (v i).property).1 hv]
+  rw [map_span, ← Set.range_comp, Function.comp_def]
+
+/-- The image of the line spanned by `x` is the line spanned by `f x`. -/
+theorem map_span_singleton (f : M →ₛₗ[σ₁₂] M₂) (x : M) : (R ∙ x).map f = R₂ ∙ f x := by
+  rw [map_span, Set.image_singleton]
+
+/-- An injective semilinear endomorphism mapping a finite submodule `N` into itself maps `N` onto
+itself. -/
+theorem map_eq_self_of_finite {σ : R →+* R} [RingHomSurjective σ] (N : Submodule R M) [Finite N]
+    {f : M →ₛₗ[σ] M} (hf : Function.Injective f) (hN : N.map f ≤ N) : N.map f = N := by
+  refine hN.antisymm fun y hy ↦ ?_
+  have hinj : Function.Injective (fun x : N ↦ (⟨f x.val, hN (mem_map_of_mem x.property)⟩ : N)) :=
+    fun x₁ x₂ h ↦ Subtype.ext (hf (congrArg Subtype.val h))
+  obtain ⟨x, hx⟩ := Finite.surjective_of_injective hinj ⟨y, hy⟩
+  exact ⟨x.val, x.property, congrArg Subtype.val hx⟩
+
+/-- The inverse of `Submodule.mapIic` takes the inverse image along the inclusion.  This is the
+`symm`-side counterpart of Mathlib's `Submodule.coe_mapIic_apply`.
+
+This is not a simp lemma: unfolding the inverse prevents simplification by the order
+isomorphism's round-trip laws. -/
+theorem mapIic_symm_apply (p : Submodule R M) (N : Set.Iic p) :
+    p.mapIic.symm N = (N : Submodule R M).comap p.subtype :=
+  rfl
+
+section Equiv
+
+variable {τ₁₂ : R →+* R₂} {τ₂₁ : R₂ →+* R} [RingHomInvPair τ₁₂ τ₂₁] [RingHomInvPair τ₂₁ τ₁₂]
+
+/-- A semilinear equivalence `e` carries `p` onto `q` exactly when `e x ∈ q ↔ x ∈ p` for
+every `x`. -/
+theorem map_equiv_eq_iff {e : M ≃ₛₗ[τ₁₂] M₂} {p : Submodule R M} {q : Submodule R₂ M₂} :
+    p.map (e : M →ₛₗ[τ₁₂] M₂) = q ↔ ∀ x, e x ∈ q ↔ x ∈ p := by
+  rw [SetLike.ext_iff, e.surjective.forall]
+  simp only [mem_map_equiv, LinearEquiv.symm_apply_apply]
+  exact forall_congr' fun _ ↦ Iff.comm
+
+/-- A semilinear equivalence `e` restricted to submodules `p` and `q = e(p)` carries the trace
+`W.comap p.subtype` of `W` in `p` onto the trace of `W' = e(W)` in `q`. -/
+theorem _root_.LinearEquiv.map_comap_subtype_ofSubmodules (e : M ≃ₛₗ[τ₁₂] M₂)
+    {p W : Submodule R M} {q W' : Submodule R₂ M₂} (hpq : p.map (e : M →ₛₗ[τ₁₂] M₂) = q)
+    (hW : W.map (e : M →ₛₗ[τ₁₂] M₂) = W') :
+    (W.comap p.subtype).map (e.ofSubmodules p q hpq : p →ₛₗ[τ₁₂] q) = W'.comap q.subtype := by
+  ext v
+  simp [← hW, map_equiv_eq_comap_symm]
+
+/-- The restriction to `p` and `q` of the equivalence defined by a bijective semilinear map `f`
+agrees with the restriction `f.restrict` of `f` to a map `p → q`. -/
+theorem _root_.LinearEquiv.ofSubmodules_ofBijective_apply (f : M →ₛₗ[τ₁₂] M₂)
+    (hf : Function.Bijective f) {p : Submodule R M} {q : Submodule R₂ M₂}
+    (hpq : p.map (LinearEquiv.ofBijective f hf : M →ₛₗ[τ₁₂] M₂) = q) (hf' : ∀ x ∈ p, f x ∈ q)
+    (x : p) : (LinearEquiv.ofBijective f hf).ofSubmodules p q hpq x = f.restrict hf' x :=
+  Subtype.ext (by simp)
+
+end Equiv
+
+/-- Every `A`-linear map sends `I • ⊤` into `I • ⊤` for any `k`-submodule `I` of `A`. -/
+theorem map_mem_smul_top {k : Type*} {A : Type*} [Semiring k] [Semiring A] [Module k A]
+    {M : Type*} [AddCommMonoid M] [Module k M] [Module A M] [IsScalarTower k A M]
+    {N : Type*} [AddCommMonoid N] [Module k N] [Module A N] [IsScalarTower k A N]
+    (I : Submodule k A) (g : M →ₗ[A] N) {x : M} (hx : x ∈ I • (⊤ : Submodule k M)) :
+    g x ∈ I • (⊤ : Submodule k N) := by
+  refine Submodule.smul_induction_on hx (fun a ha y _ ↦ ?_) (fun _ _ hx hy ↦ ?_)
+  · rw [g.map_smul]
+    exact Submodule.smul_mem_smul ha Submodule.mem_top
+  · rw [map_add]
+    exact add_mem hx hy
+
+/-- For an `S`-submodule `W` and an `R`-submodule `P`, viewing `W` as an `R`-submodule,
+`P ⊓ W` is the image of the pullback of `P` along the inclusion of `W`. -/
+theorem inf_restrictScalars_eq_map_comap {R S M : Type*} [Semiring R] [Semiring S]
+    [AddCommMonoid M] [Module R M] [Module S M] [SMul R S] [IsScalarTower R S M]
+    (P : Submodule R M) (W : Submodule S M) :
+    P ⊓ W.restrictScalars R =
+      (P.comap (W.subtype.restrictScalars R)).map (W.subtype.restrictScalars R) := by
+  rw [map_comap_eq, LinearMap.range_restrictScalars, range_subtype, inf_comm]
 
 end Submodule
 
 namespace LinearMap
 
-universe u v v'
+section Correspondence
 
-variable {R : Type u} [Semiring R]
-variable {M : Type v} [AddCommMonoid M] [Module R M]
-variable {M' : Type v'} [AddCommMonoid M'] [Module R M']
+variable {A B V W : Type*} [Semiring A] [Semiring B]
+    [AddCommGroup V] [Module A V] [AddCommGroup W] [Module B W]
+    {σ : A →+* B} [RingHomSurjective σ]
+
+/-- Inverse image along a surjective semilinear map identifies submodules of the target with
+submodules of the source containing the kernel. -/
+def submoduleComapOrderIsoOfSurjective (f : V →ₛₗ[σ] W) (hf : Function.Surjective f) :
+    Submodule B W ≃o Set.Ici (LinearMap.ker f) where
+  toFun Q := ⟨Q.comap f, f.ker_le_comap⟩
+  invFun P := P.val.map f
+  left_inv Q := Submodule.map_comap_eq_of_surjective hf Q
+  right_inv P := Subtype.ext (Submodule.comap_map_eq_self P.property)
+  map_rel_iff' := Submodule.comap_le_comap_iff_of_surjective hf
+
+/-- The correspondence along a surjection takes inverse images. -/
+@[simp]
+theorem coe_submoduleComapOrderIsoOfSurjective (f : V →ₛₗ[σ] W) (hf : Function.Surjective f)
+    (Q : Submodule B W) :
+    (submoduleComapOrderIsoOfSurjective f hf Q : Submodule A V) = Q.comap f :=
+  (rfl)
+
+/-- The inverse correspondence along a surjection takes images. -/
+@[simp]
+theorem submoduleComapOrderIsoOfSurjective_symm_apply (f : V →ₛₗ[σ] W) (hf : Function.Surjective f)
+    (P : Set.Ici (LinearMap.ker f)) :
+    (submoduleComapOrderIsoOfSurjective f hf).symm P = P.val.map f :=
+  (rfl)
+
+end Correspondence
+
+variable {R R₂ M M₂ : Type*} [Semiring R] [Semiring R₂]
+variable [AddCommMonoid M] [Module R M] [AddCommMonoid M₂] [Module R₂ M₂]
+variable {σ₁₂ : R →+* R₂} [RingHomSurjective σ₁₂]
 
 /-- **A linear map carries a spanning finite family of submodules to a family spanning its
 range**: the images of the members of a finite family with supremum `⊤` have supremum
 `LinearMap.range f`. -/
-theorem sup_image_map_eq_range_of_sup_eq_top [DecidableEq (Submodule R M')] (f : M →ₗ[R] M')
-    {s : Finset (Submodule R M)} (hs : s.sup _root_.id = ⊤) :
+theorem sup_image_map_eq_range_of_sup_eq_top [DecidableEq (Submodule R₂ M₂)]
+    (f : M →ₛₗ[σ₁₂] M₂) {s : Finset (Submodule R M)} (hs : s.sup _root_.id = ⊤) :
     (s.image (Submodule.map f)).sup _root_.id = LinearMap.range f := by
   rw [Finset.sup_image]
   simpa only [Function.comp_def, id_eq, Finset.sup_eq_iSup, Submodule.map_iSup,
@@ -70,12 +203,26 @@ theorem sup_image_map_eq_range_of_sup_eq_top [DecidableEq (Submodule R M')] (f :
 
 /-- **An injective linear map preserves independence of a finite family of submodules**: the images
 of the members are again independent. -/
-theorem supIndep_image_map [DecidableEq (Submodule R M')] (f : M →ₗ[R] M')
-    (hf : Function.Injective f) {s : Finset (Submodule R M)}
-    (hs : s.SupIndep _root_.id) :
+theorem supIndep_image_map [DecidableEq (Submodule R₂ M₂)] (f : M →ₛₗ[σ₁₂] M₂)
+    (hf : Function.Injective f) {s : Finset (Submodule R M)} (hs : s.SupIndep _root_.id) :
     (s.image (Submodule.map f)).SupIndep _root_.id := by
   refine Finset.SupIndep.image fun t hts P hP hPt ↦ ?_
   simpa only [Function.comp_def, id_eq, Finset.sup_eq_iSup, Submodule.map_iSup] using
     Submodule.disjoint_map hf (hs hts hP hPt)
+
+/-- An injective linear map carries the trace of `A` in `B` onto the trace of `A.map f` in
+`B.map f`, so it descends to the subquotients. -/
+@[simp]
+theorem map_equivMapOfInjective_comap_subtype {N : Type*} [AddCommMonoid N] [Module R N]
+    (f : M →ₗ[R] N) (hf : Function.Injective f) (A B : Submodule R M) :
+    Submodule.map (B.equivMapOfInjective f hf : ↥B →ₗ[R] ↥(B.map f))
+        (Submodule.comap B.subtype A) =
+      Submodule.comap (B.map f).subtype (A.map f) := by
+  refine Submodule.map_injective_of_injective (B.map f).injective_subtype ?_
+  have hcomp : (B.map f).subtype ∘ₗ (B.equivMapOfInjective f hf : ↥B →ₗ[R] ↥(B.map f)) =
+      f ∘ₗ B.subtype :=
+    LinearMap.ext fun x => Submodule.coe_equivMapOfInjective_apply f hf B x
+  rw [← Submodule.map_comp, hcomp, Submodule.map_comp, Submodule.map_comap_subtype,
+    Submodule.map_comap_subtype, Submodule.map_inf f hf]
 
 end LinearMap

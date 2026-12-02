@@ -5,14 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Adjunction.Unique
-public import Mathlib.CategoryTheory.Sites.ConstantSheaf
-public import Mathlib.CategoryTheory.Sites.Pullback
-public import Mathlib.Topology.Sheaves.AddCommGrpCat
 public import Mathlib.Topology.Sheaves.Functors
+public import TauCeti.CategoryTheory.Sites.ConstantSheaf
+public import TauCeti.CategoryTheory.Sites.Pullback
 
 /-!
-# The sheaf condition along a homeomorphism
+# Pushforward, pullback, and transport of sheaves on topological spaces
 
 Mathlib's `TopCat.Sheaf.pushforward_sheaf_of_sheaf` says that the pushforward of a sheaf along a
 continuous map is a sheaf. Along a homeomorphism the converse holds as well, since pushing forward
@@ -20,21 +18,45 @@ along the inverse undoes the pushforward. This file records the resulting criter
 isomorphic to the pushforward of another along a homeomorphism is a sheaf exactly when the other
 is.
 
+For `TopCat.Sheaf.pushforward`, an equality of a continuous map with an identity or a composite
+gives an equality on pushforward objects, and the resulting `eqToHom` transports commute with
+pushforward morphisms, evaluate componentwise as `eqToHom` on sections, and agree on underlying
+presheaves with right whiskering along `Opens.map`.
+
 It also records that the restriction maps of Mathlib's restriction of a sheaf along an open
 embedding, `Topology.IsOpenEmbedding.sheafPullback`, are restriction maps of the original sheaf
 between the image opens.
 
-Finally, it records that the inverse image functor `f⁻¹` of abelian sheaves along a continuous map
-`f` is exact and additive, and that it carries constant sheaves to constant sheaves.
+Finally, it records that the inverse image functor `f⁻¹` of sheaves along a continuous map `f` is
+left exact whenever both spaces have sheafification and left Kan extension of presheaves along
+`Opens.map f` exists and preserves finite limits (for instance for sheaves of abelian groups); this
+specializes Mathlib's `CategoryTheory.Functor.sheafPullbackConstruction.preservesFiniteLimits`.
+Since `Opens.map f` is final, `f⁻¹` carries constant sheaves to constant sheaves
+(`CategoryTheory.Functor.sheafPullbackConstantSheafIso`), and on global sections this
+identification is the unit of `f⁻¹ ⊣ f_*`. Its right exactness and additivity hold for the
+pullback along any continuous functor of sites (`TauCeti/CategoryTheory/Sites/Pullback.lean`).
 
 ## Main results
 
 * `TopCat.Presheaf.isSheaf_iff_of_iso_pushforward`: the sheaf condition transfers along an
   isomorphism with a pushforward along a homeomorphism, in both directions.
+* `TopCat.Sheaf.pushforward_obj_of_eq_id`, `TopCat.Sheaf.pushforward_obj_of_eq_comp`:
+  pushforward of a sheaf along a map equal to an identity or a composite.
+* `TopCat.Sheaf.eqToHom_hom_app`: sections of `eqToHom` between equal sheaves.
+* `TopCat.Sheaf.eqToHom_symm_comp_pushforward_map_of_eq_id`,
+  `TopCat.Sheaf.eqToHom_symm_comp_pushforward_map_of_eq_comp`: naturality of pushforward object
+  transport with respect to sheaf morphisms.
+* `TopCat.Sheaf.eqToHom_hom_comp_whiskerRight_of_eq_id`,
+  `TopCat.Sheaf.eqToHom_hom_eq_whiskerRight_of_eq_comp`: comparison of `eqToHom` on pushforward
+  sheaves with right whiskering along `Opens.map`.
 * `Topology.IsOpenEmbedding.sheafPullback_obj_obj_map`: the restriction maps of the restriction of
   a sheaf along an open embedding.
-* `TopCat.Hom.pullbackConstantSheafIso`: the inverse image of a constant abelian sheaf is
-  constant.
+* `TopCat.Hom.preservesFiniteLimits_sheafPullback`: the inverse image of sheaves along a
+  continuous map is left exact.
+* `TopCat.Hom.final_opensMap`: `Opens.map f` is final, so that the inverse image of a constant
+  sheaf is constant (`CategoryTheory.Functor.sheafPullbackConstantSheafIso`).
+* `TopCat.Hom.toSheafify_app_top_comp_sheafPullbackConstantSheafIso_inv_hom_app`: this
+  identification on global sections is the unit of the adjunction `f⁻¹ ⊣ f_*`.
 -/
 
 public section
@@ -59,6 +81,78 @@ theorem isSheaf_iff_of_iso_pushforward (h : Y ≅ X) {F : X.Presheaf C} {G : Y.P
 
 end TopCat.Presheaf
 
+namespace TopCat.Sheaf
+
+open Opposite
+
+variable {C : Type u} [Category.{v} C] {X Y Z : TopCat.{w}}
+
+/-- Pushing a sheaf forward along a continuous map equal to the identity returns the sheaf
+itself. -/
+theorem pushforward_obj_of_eq_id {f : X ⟶ X} (hf : f = 𝟙 X) (F : X.Sheaf C) :
+    (pushforward C f).obj F = F := by
+  rw [hf]
+  rfl
+
+/-- Pushing a sheaf forward along a continuous map equal to a composite agrees with the iterated
+pushforward. -/
+theorem pushforward_obj_of_eq_comp {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z} (hfg : h = f ≫ g)
+    (F : X.Sheaf C) :
+    (pushforward C h).obj F = (pushforward C g).obj ((pushforward C f).obj F) := by
+  rw [hfg]
+  rfl
+
+/-- On sections over `U`, `eqToHom` between equal sheaves is `eqToHom` of the induced equality of
+section objects. -/
+theorem eqToHom_hom_app {F G : X.Sheaf C} (h : F = G) (U : (Opens X)ᵒᵖ) :
+    (eqToHom h).hom.app U = eqToHom (congrArg (fun S ↦ S.obj.obj U) h) := by
+  subst h
+  rfl
+
+/-- Transporting along `pushforward_obj_of_eq_id` commutes with pushforward of a sheaf
+morphism. -/
+@[reassoc]
+theorem eqToHom_symm_comp_pushforward_map_of_eq_id {f : X ⟶ X} (hf : f = 𝟙 X)
+    {F G : X.Sheaf C} (α : F ⟶ G) :
+    eqToHom (pushforward_obj_of_eq_id hf F).symm ≫ (pushforward C f).map α =
+      α ≫ eqToHom (pushforward_obj_of_eq_id hf G).symm := by
+  subst hf
+  exact (Category.id_comp _).trans (Category.comp_id _).symm
+
+/-- Transporting along `pushforward_obj_of_eq_comp` intertwines pushforward of a sheaf morphism
+along the composite with iterated pushforward. -/
+@[reassoc]
+theorem eqToHom_symm_comp_pushforward_map_of_eq_comp {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z}
+    (hfg : h = f ≫ g) {F G : X.Sheaf C} (α : F ⟶ G) :
+    eqToHom (pushforward_obj_of_eq_comp hfg F).symm ≫ (pushforward C h).map α =
+      (pushforward C g).map ((pushforward C f).map α) ≫
+        eqToHom (pushforward_obj_of_eq_comp hfg G).symm := by
+  subst hfg
+  exact (Category.id_comp _).trans (Category.comp_id _).symm
+
+/-- For a continuous map equal to the identity, the underlying presheaf morphism of `eqToHom` into
+the pushforward cancels right whiskering along `Opens.map`. -/
+@[reassoc]
+theorem eqToHom_hom_comp_whiskerRight_of_eq_id {f : X ⟶ X} (hf : f = 𝟙 X) {F : X.Sheaf C}
+    (hobj : F = (pushforward C f).obj F) (hop : (Opens.map f).op = 𝟭 (Opens X)ᵒᵖ) :
+    (eqToHom hobj).hom ≫ Functor.whiskerRight (eqToHom hop) F.obj = 𝟙 F.obj := by
+  subst hf
+  ext U : 2
+  exact (Category.id_comp _).trans (F.obj.map_id U)
+
+/-- For a continuous map equal to a composite, the underlying presheaf morphism of `eqToHom`
+between the composite and iterated pushforwards is right whiskering along `Opens.map`. -/
+theorem eqToHom_hom_eq_whiskerRight_of_eq_comp {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z}
+    (hfg : h = f ≫ g) {F : X.Sheaf C}
+    (hobj : (pushforward C h).obj F = (pushforward C g).obj ((pushforward C f).obj F))
+    (hop : (Opens.map h).op = (Opens.map g).op ⋙ (Opens.map f).op) :
+    (eqToHom hobj).hom = Functor.whiskerRight (eqToHom hop) F.obj := by
+  subst hfg
+  ext U : 2
+  exact (F.obj.map_id _).symm
+
+end TopCat.Sheaf
+
 namespace Topology.IsOpenEmbedding
 
 open TopCat
@@ -78,76 +172,48 @@ open Limits Opposite
 
 noncomputable section
 
-variable {X Y : TopCat.{w}} (f : X ⟶ Y)
+variable {C : Type u} [Category.{v} C] {X Y : TopCat.{w}} (f : X ⟶ Y)
 
-/-- The inverse image of abelian sheaves along a continuous map is left exact. -/
-instance : PreservesFiniteLimits ((Opens.map f).sheafPullback AddCommGrpCat.{w}
-    (Opens.grothendieckTopology Y) (Opens.grothendieckTopology X)) :=
-  have : RepresentablyFlat (Opens.map f) := flat_of_preservesFiniteLimits _
-  Functor.sheafPullbackConstruction.preservesFiniteLimits (Opens.map f) AddCommGrpCat.{w} _ _
+/-- The inverse image of sheaves along a continuous map is left exact, whenever `C`-valued
+sheafification exists on both spaces and left Kan extension of presheaves along `Opens.map f`
+exists and preserves finite limits (for instance for sheaves of abelian groups). This is Mathlib's
+`Functor.sheafPullbackConstruction.preservesFiniteLimits` for `Opens.map f`, which instance search
+does not find on its own. -/
+instance preservesFiniteLimits_sheafPullback [HasSheafify (Opens.grothendieckTopology X) C]
+    [HasSheafify (Opens.grothendieckTopology Y) C]
+    [∀ F : (Opens Y)ᵒᵖ ⥤ C, (Opens.map f).op.HasLeftKanExtension F]
+    [PreservesFiniteLimits ((Opens.map f).op.lan : ((Opens Y)ᵒᵖ ⥤ C) ⥤ _)] :
+    PreservesFiniteLimits ((Opens.map f).sheafPullback C (Opens.grothendieckTopology Y)
+      (Opens.grothendieckTopology X)) :=
+  Functor.sheafPullbackConstruction.preservesFiniteLimits (Opens.map f) C _ _
 
-/-- The inverse image of abelian sheaves along a continuous map is right exact, being a left
-adjoint. -/
-instance : PreservesFiniteColimits ((Opens.map f).sheafPullback AddCommGrpCat.{w}
-    (Opens.grothendieckTopology Y) (Opens.grothendieckTopology X)) :=
-  have := ((Opens.map f).sheafAdjunctionContinuous AddCommGrpCat.{w}
-    (Opens.grothendieckTopology Y) (Opens.grothendieckTopology X)).isLeftAdjoint
-  inferInstance
+/-- `Opens.map f` is final, being representably flat. This is Mathlib's
+`final_of_representablyFlat` applied to Mathlib's instance `RepresentablyFlat (Opens.map f)`
+(in `Mathlib/Topology/Sheaves/SheafCondition/Sites.lean`). -/
+instance final_opensMap : (Opens.map f).Final :=
+  final_of_representablyFlat _
 
-/-- The inverse image of abelian sheaves along a continuous map is additive. -/
-instance : ((Opens.map f).sheafPullback AddCommGrpCat.{w}
-    (Opens.grothendieckTopology Y) (Opens.grothendieckTopology X)).Additive :=
-  Functor.additive_of_preserves_binary_products _
+variable [HasWeakSheafify (Opens.grothendieckTopology X) C]
+  [HasWeakSheafify (Opens.grothendieckTopology Y) C]
+  [((Opens.map f).sheafPushforwardContinuous C (Opens.grothendieckTopology Y)
+    (Opens.grothendieckTopology X)).IsRightAdjoint]
 
-/-- The inverse image of the constant sheaf with value `A` is the constant sheaf with value `A`.
-Both functors `A ↦ f⁻¹ A_Y` and `A ↦ A_X` are left adjoint to taking global sections, because
-global sections of `f_* G` are global sections of `G`. -/
-def pullbackConstantSheafIso (A : AddCommGrpCat.{w}) :
-    ((Opens.map f).sheafPullback AddCommGrpCat.{w} (Opens.grothendieckTopology Y)
-        (Opens.grothendieckTopology X)).obj
-        ((constantSheaf (Opens.grothendieckTopology Y) AddCommGrpCat.{w}).obj A) ≅
-      (constantSheaf (Opens.grothendieckTopology X) AddCommGrpCat.{w}).obj A :=
-  (((constantSheafAdj (Opens.grothendieckTopology Y) AddCommGrpCat.{w} isTerminalTop).comp
-    ((Opens.map f).sheafAdjunctionContinuous AddCommGrpCat.{w} _ _)).leftAdjointUniq
-      (constantSheafAdj (Opens.grothendieckTopology X) AddCommGrpCat.{w} isTerminalTop)).app A
-
-/-- Under the adjunctions between constant sheaves and global sections, precomposing with the
-inverse of `pullbackConstantSheafIso` corresponds to composing with the unit `F ⟶ f_* f⁻¹ F` on
-global sections. -/
-lemma constantSheafAdj_homEquiv_pullbackConstantSheafIso_inv
-    {A : AddCommGrpCat.{w}}
-    {F : CategoryTheory.Sheaf (Opens.grothendieckTopology Y) AddCommGrpCat.{w}}
-    (a : (constantSheaf (Opens.grothendieckTopology Y) AddCommGrpCat.{w}).obj A ⟶ F) :
-    (constantSheafAdj (Opens.grothendieckTopology X) AddCommGrpCat.{w} isTerminalTop).homEquiv _ _
-        ((f.pullbackConstantSheafIso A).inv ≫
-          ((Opens.map f).sheafPullback AddCommGrpCat.{w} _ _).map a) =
-      (constantSheafAdj (Opens.grothendieckTopology Y) AddCommGrpCat.{w} isTerminalTop).homEquiv _ _
-        a ≫ (((Opens.map f).sheafAdjunctionContinuous AddCommGrpCat.{w}
-          (Opens.grothendieckTopology Y) (Opens.grothendieckTopology X)).unit.app F).hom.app
-            (op ⊤) := by
-  let adj₁ := (constantSheafAdj (Opens.grothendieckTopology Y) AddCommGrpCat.{w}
-    isTerminalTop).comp ((Opens.map f).sheafAdjunctionContinuous AddCommGrpCat.{w}
-      (Opens.grothendieckTopology Y) (Opens.grothendieckTopology X))
-  let adj₂ := constantSheafAdj (Opens.grothendieckTopology X) AddCommGrpCat.{w} isTerminalTop
-  have e : (f.pullbackConstantSheafIso A).inv = (adj₂.leftAdjointUniq adj₁).hom.app A := rfl
-  rw [e, Adjunction.homEquiv_unit, Functor.map_comp, ← Category.assoc]
-  -- The two adjunctions have definitionally equal right adjoints, but not syntactically equal ones.
-  erw [Adjunction.unit_leftAdjointUniq_hom_app adj₂ adj₁ A]
-  -- The left side is the unit form of `adj₁.homEquiv`; `adj₁`'s right adjoint is only
-  -- definitionally the one of `adj₂`, so `Adjunction.homEquiv_unit` cannot fold it back.
-  change adj₁.homEquiv _ _ (((Opens.map f).sheafPullback AddCommGrpCat.{w}
-    (Opens.grothendieckTopology Y) (Opens.grothendieckTopology X)).map a) = _
-  rw [Adjunction.comp_homEquiv]
-  dsimp only [Equiv.trans_apply]
-  -- `(unit.app F).hom.app (op ⊤)` is the map on global sections of the unit, written as the
-  -- image of the unit under the global sections functor so that `homEquiv_naturality_right`
-  -- applies.
-  change _ = _ ≫ ((sheafSections (Opens.grothendieckTopology Y) AddCommGrpCat.{w}).obj (op ⊤)).map
-    (((Opens.map f).sheafAdjunctionContinuous AddCommGrpCat.{w} (Opens.grothendieckTopology Y)
-      (Opens.grothendieckTopology X)).unit.app F)
-  rw [← Adjunction.homEquiv_naturality_right]
-  congr 1
-  rw [Adjunction.homEquiv_unit, Adjunction.unit_naturality]
+/-- On global sections, the inverse of the identification `f⁻¹ A_Y ≅ A_X` of
+`Functor.sheafPullbackConstantSheafIso` sends the constant section to the image under the unit
+`A_Y ⟶ f_* f⁻¹ A_Y` of the constant section. This is
+`Functor.whiskerLeft_toSheafify_comp_sheafPullbackConstantSheafIso_inv` at the top open; it is
+stated over `⊤ : Opens X`, which is `(Opens.map f).obj ⊤` by definition, so that `simp` applies it
+to global sections. -/
+@[reassoc (attr := simp)]
+lemma toSheafify_app_top_comp_sheafPullbackConstantSheafIso_inv_hom_app (A : C) :
+    (toSheafify (Opens.grothendieckTopology X) ((Functor.const (Opens X)ᵒᵖ).obj A)).app (op ⊤) ≫
+      ((Opens.map f).sheafPullbackConstantSheafIso C _ _ A).inv.hom.app (op ⊤) =
+    (toSheafify (Opens.grothendieckTopology Y) ((Functor.const (Opens Y)ᵒᵖ).obj A)).app (op ⊤) ≫
+      (((Opens.map f).sheafAdjunctionContinuous C (Opens.grothendieckTopology Y)
+        (Opens.grothendieckTopology X)).unit.app
+          ((constantSheaf (Opens.grothendieckTopology Y) C).obj A)).hom.app (op ⊤) :=
+  congr_app (Functor.whiskerLeft_toSheafify_comp_sheafPullbackConstantSheafIso_inv
+    (Opens.map f) C (Opens.grothendieckTopology Y) (Opens.grothendieckTopology X) A) (op ⊤)
 
 end
 

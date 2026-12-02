@@ -10,6 +10,7 @@ public import TauCeti.KnotTheory.PDCode.ResolvedCircle.Adjacent
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 import TauCeti.GroupTheory.Perm.SigmaCongr
 import TauCeti.GroupTheory.Perm.SwapFactors
+import TauCeti.KnotTheory.PDCode.ResolvedCircle.Seifert
 
 /-!
 # Planar cube edges merge or split circles
@@ -32,6 +33,11 @@ These are the two kinds of edges carrying the merge and split maps of the Khovan
   cube of resolutions of a planar code is a merge or a split.
 * `TauCeti.PDCode.IsPlanar.stateLoopCount_eq_add_one_or_stateLoopCount_eq_add_one`: along every
   edge the number of circles changes by exactly one.
+* `TauCeti.OrientedPDCode.negativeCrossingCount_mod_two_congr_toPDCode`: two oriented PD-codes
+  sharing the same underlying planar PD-code have the same number of negative crossings modulo `2`.
+* `TauCeti.OrientedPDCode.card_false_add_negativeCrossingCount_add_stateLoopCount_mod_two` and
+  `TauCeti.OrientedPDCode.neg_one_pow_card_false_add_negativeCrossingCount`: parity of
+  `|S(s)| + n₋ + k(s)` and the resulting normalization-sign identity on a planar oriented PD-code.
 
 ## Implementation notes
 
@@ -150,6 +156,36 @@ private theorem mem_orbit_of_mk_eq_mk {s : Fin n → Bool} {H : Subgroup (Perm (
 
 /-! ### Joining two directed orbits of a circle is not planar -/
 
+/-- Let `σ` be an involution and `τ = σ * crossingRotation`. Take lists `LT`, `Lα`, `Lσ` of
+permutations with products `τ * swap x y`, the edge pairing `α` and `σ`. Then the entries of the
+three lists, together with `swap x y`, generate a subgroup containing the monodromy group of the
+underlying graph. The intended application takes `σ` to be the smoothing turn and the lists to be
+factorizations into transpositions. -/
+private theorem monodromyGroup_toPermutationTriple_le_closure {x y : Fin (4 * n)}
+    {σ τ : Perm (Fin (4 * n))} {LT Lα Lσ : List (Perm (Fin (4 * n)))}
+    (hLTprod : LT.prod = τ * swap x y) (hLαprod : Lα.prod = D.edgePair.val)
+    (hLσprod : Lσ.prod = σ) (hσσ : σ * σ = 1) (hτdef : τ = σ * D.crossingRotation) :
+    D.toPermutationTriple.monodromyGroup ≤
+      Subgroup.closure {g | g ∈ LT ++ swap x y :: (Lα ++ Lσ)} := by
+  have hsub {L : List (Perm (Fin (4 * n)))} (h : L ⊆ LT ++ swap x y :: (Lα ++ Lσ)) :
+      L.prod ∈ Subgroup.closure {g | g ∈ LT ++ swap x y :: (Lα ++ Lσ)} :=
+    Subgroup.list_prod_mem _ fun g hg ↦ Subgroup.subset_closure (h hg)
+  have hLTmem := hLTprod ▸ hsub (List.subset_append_left _ _)
+  have hswap : swap x y ∈ Subgroup.closure {g | g ∈ LT ++ swap x y :: (Lα ++ Lσ)} :=
+    Subgroup.subset_closure (List.mem_append_right _ List.mem_cons_self)
+  have hαmem := hLαprod ▸ hsub fun g hg ↦ List.mem_append_right _
+    (List.mem_cons_of_mem _ (List.mem_append_left _ hg))
+  have hσmem := hLσprod ▸ hsub fun g hg ↦ List.mem_append_right _
+    (List.mem_cons_of_mem _ (List.mem_append_right _ hg))
+  have hρ : D.crossingRotation = σ * ((τ * swap x y) * swap x y) := by
+    rw [mul_assoc τ, swap_mul_self, mul_one, hτdef, ← mul_assoc, hσσ, one_mul]
+  rw [← PermutationTriple.closure_pair_eq_monodromyGroup, Subgroup.closure_le]
+  rintro g (rfl | rfl)
+  · rw [toPermutationTriple_σ0, hρ]
+    exact mul_mem hσmem (mul_mem hLTmem hswap)
+  · rw [toPermutationTriple_σ1]
+    exact hαmem
+
 /-- If the two slots `x` and `y` exchanged at their crossing by turning to the next slot and then
 following the smoothing of `s` lie on one circle of `s`, but on different directed traversal
 orbits, then the code is not planar. -/
@@ -191,27 +227,8 @@ private theorem not_isPlanar_of_not_sameCycle {s : Fin n → Bool} {x y : Fin (4
   have hprod : (LT ++ swap x y :: (Lα ++ Lσ)).prod = τ * (α * σ) := by
     rw [List.prod_append, List.prod_cons, hLTprod, hMprod, mul_assoc, swap_mul_self_mul]
   -- The transpositions generate the monodromy group of the underlying graph.
-  have hmono : D.toPermutationTriple.monodromyGroup ≤
-      Subgroup.closure {g | g ∈ LT ++ swap x y :: (Lα ++ Lσ)} := by
-    rw [← PermutationTriple.closure_pair_eq_monodromyGroup, Subgroup.closure_le]
-    have hLTmem : τ * swap x y ∈ Subgroup.closure {g | g ∈ LT ++ swap x y :: (Lα ++ Lσ)} :=
-      hLTprod ▸ hsub (List.subset_append_left _ _)
-    have hswap : swap x y ∈ Subgroup.closure {g | g ∈ LT ++ swap x y :: (Lα ++ Lσ)} :=
-      Subgroup.subset_closure (List.mem_append_right _ List.mem_cons_self)
-    have hαmem : α ∈ Subgroup.closure {g | g ∈ LT ++ swap x y :: (Lα ++ Lσ)} :=
-      hLαprod ▸ hsub fun g hg ↦ List.mem_append_right _
-        (List.mem_cons_of_mem _ (List.mem_append_left _ hg))
-    have hσmem : σ ∈ Subgroup.closure {g | g ∈ LT ++ swap x y :: (Lα ++ Lσ)} :=
-      hLσprod ▸ hsub fun g hg ↦ List.mem_append_right _
-        (List.mem_cons_of_mem _ (List.mem_append_right _ hg))
-    have hρ : D.crossingRotation = σ * ((τ * swap x y) * swap x y) := by
-      rw [mul_assoc τ, swap_mul_self, mul_one, hτdef, ← mul_assoc, hσσ, one_mul]
-    rintro g (rfl | rfl)
-    · rw [toPermutationTriple_σ0, hρ]
-      exact mul_mem hσmem (mul_mem hLTmem hswap)
-    · rw [toPermutationTriple_σ1]
-      exact hαmem
-  have hcomp := MulAction.card_orbitRelQuotient_anti (X := Fin (4 * n)) hmono
+  have hcomp := MulAction.card_orbitRelQuotient_anti (X := Fin (4 * n))
+    (D.monodromyGroup_toPermutationTriple_le_closure hLTprod hLαprod hLσprod hσσ hτdef)
   -- Count the transpositions.
   have hτ : τ.SameCycle x y := ⟨1, by simpa using hxy⟩
   have horbT := orbitCount_mul_swap_of_sameCycle hne hτ
@@ -384,6 +401,72 @@ theorem IsPlanar.stateLoopCount_eq_add_one_or_stateLoopCount_eq_add_one (hD : D.
   have ht := D.card_circlesAt_le_two t c
   omega
 
+/-- For a planar diagram, the sum of the number of B-smoothings and the number of
+resolution circles has the same parity at every vertex of the resolution cube. -/
+theorem IsPlanar.card_false_add_stateLoopCount_mod_two_eq (hD : D.IsPlanar)
+    (s t : Fin n → Bool) :
+    (#{i | s i = false} + D.stateLoopCount s) % 2 =
+      (#{i | t i = false} + D.stateLoopCount t) % 2 := by
+  classical
+  have key (S : Finset (Fin n)) :
+      (#S + D.stateLoopCount (fun i ↦ decide (i ∉ S))) % 2 =
+        D.stateLoopCount (fun _ ↦ true) % 2 := by
+    induction S using Finset.induction_on with
+    | empty => simp
+    | @insert a S ha ih =>
+      have hedge := hD.stateLoopCount_eq_add_one_or_stateLoopCount_eq_add_one
+        (s := fun i ↦ decide (i ∉ S)) (t := fun i ↦ decide (i ∉ insert a S))
+        (c := a) (by intros; simp_all) (by simp [ha])
+      rw [card_insert_of_notMem ha]
+      rcases hedge with h | h <;> omega
+  have hs : (fun i ↦ decide (i ∉ ({i | s i = false} : Finset (Fin n)))) = s := by
+    funext i
+    cases hi : s i <;> simp [hi]
+  have ht : (fun i ↦ decide (i ∉ ({i | t i = false} : Finset (Fin n)))) = t := by
+    funext i
+    cases hi : t i <;> simp [hi]
+  simpa only [hs, ht] using (key {i | s i = false}).trans (key {i | t i = false}).symm
+
 end PDCode
+
+namespace OrientedPDCode
+
+/-- For a planar oriented PD-code `D`, the parity of `#{i | s i = false} + D.negativeCrossingCount +
+D.stateLoopCount s` equals that of `n + D.componentCount`, independently of the state `s`. -/
+theorem card_false_add_negativeCrossingCount_add_stateLoopCount_mod_two {n : ℕ}
+    (D : OrientedPDCode n) (hD : D.toPDCode.IsPlanar) (s : Fin n → Bool) :
+    (#{i | s i = false} + D.negativeCrossingCount + D.toPDCode.stateLoopCount s) % 2 =
+      (n + D.componentCount) % 2 := by
+  have hseif := Int.even_iff.mp D.even_seifertCircleCount_sub_crossingCount_add_componentCount
+  have hcube := hD.card_false_add_stateLoopCount_mod_two_eq s D.seifertState
+  have hneg : #{i | D.seifertState i = false} = D.negativeCrossingCount := by
+    simp [negativeCrossingCount_def]
+  rw [hneg] at hcube
+  omega
+
+/-- Two oriented PD-codes sharing the same underlying planar PD-code have the same number of
+negative crossings modulo `2`. -/
+theorem negativeCrossingCount_mod_two_congr_toPDCode {n : ℕ} {D₁ D₂ : OrientedPDCode n}
+    (hD₁ : D₁.toPDCode.IsPlanar) (h : D₁.toPDCode = D₂.toPDCode) :
+    D₁.negativeCrossingCount % 2 = D₂.negativeCrossingCount % 2 := by
+  have h₁ := D₁.card_false_add_negativeCrossingCount_add_stateLoopCount_mod_two hD₁ (fun _ ↦ true)
+  have h₂ := D₂.card_false_add_negativeCrossingCount_add_stateLoopCount_mod_two (h ▸ hD₁)
+    (fun _ ↦ true)
+  have hloop : D₁.toPDCode.stateLoopCount (fun _ ↦ true) =
+      D₂.toPDCode.stateLoopCount (fun _ ↦ true) := by rw [h]
+  have hcomp : D₁.componentCount = D₂.componentCount := congrArg PDCode.componentCount h
+  simp only [Bool.true_eq_false, filter_false, card_empty, zero_add] at h₁ h₂
+  omega
+
+/-- For a planar oriented PD-code `D`, the normalization sign `(-1) ^ (|S(s)| + n₋)` equals
+`(-1) ^ (n + D.componentCount + k(s))` over any monoid `R` with distributive negation. -/
+theorem neg_one_pow_card_false_add_negativeCrossingCount {n : ℕ} {R : Type*} [Monoid R]
+    [HasDistribNeg R] (D : OrientedPDCode n) (hD : D.toPDCode.IsPlanar) (s : Fin n → Bool) :
+    (-1 : R) ^ (#{i | s i = false} + D.negativeCrossingCount) =
+      (-1 : R) ^ (n + D.componentCount + D.toPDCode.stateLoopCount s) := by
+  have hmod := D.card_false_add_negativeCrossingCount_add_stateLoopCount_mod_two hD s
+  exact neg_one_pow_congr (by simp only [Nat.even_iff]; omega)
+
+end OrientedPDCode
 
 end TauCeti

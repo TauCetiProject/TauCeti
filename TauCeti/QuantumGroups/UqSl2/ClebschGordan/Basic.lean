@@ -46,6 +46,9 @@ to `(m + 1)(n + 1)`.
 * `TauCeti.UqSl2.e_smul_clebschGordanVector`: `E w_j = 0`.
 * `TauCeti.UqSl2.clebschGordanVector_mem_weightSpace`: `K w_j = εδ q^(m + n - 2j) w_j`.
 * `TauCeti.UqSl2.clebschGordanVector_ne_zero`: `w_j ≠ 0` for `j ≤ n`.
+* `TauCeti.UqSl2.clebschGordanInclusion_zero_left_vec`,
+  `TauCeti.UqSl2.clebschGordanInclusion_zero_right_vec`: explicit images of `v_k` when `m = 0` or
+  `n = 0`.
 * `TauCeti.UqSl2.iSupIndep_range_clebschGordanInclusion`: the summands are independent.
 * `TauCeti.UqSl2.clebschGordanEquiv_apply`, `TauCeti.UqSl2.clebschGordanEquiv_single`: the
   isomorphism is the sum of the inclusions.
@@ -91,6 +94,15 @@ theorem clebschGordanCoeff_succ (m n : ℕ) (δ : ℤˣ) (j i : ℕ) :
         quantumInteger q ((m : ℤ) - i) * clebschGordanCoeff q m n δ j i := by
   rw [clebschGordanCoeff]
 
+/-- Multiplying the right sign `δ` by `ζ` scales the `i`-th Clebsch–Gordan coefficient by `ζ^i`. -/
+theorem clebschGordanCoeff_mul_sign (m n : ℕ) (δ ζ : ℤˣ) (j i : ℕ) :
+    clebschGordanCoeff q m n (δ * ζ) j i = (ζ : ℂ) ^ i * clebschGordanCoeff q m n δ j i := by
+  induction i with
+  | zero => simp
+  | succ i ih =>
+    rw [clebschGordanCoeff_succ, clebschGordanCoeff_succ, ih, pow_succ, Units.val_mul,
+      Int.cast_mul]; ring
+
 /-- At a generic parameter and for `i < m`, the Clebsch–Gordan recurrence with its denominator
 cleared: `[m - i]_q α_(i+1) = -δ q^(m - 2i) [n - j + i + 1]_q α_i`. -/
 theorem quantumInteger_mul_clebschGordanCoeff_succ (hq : IsGenericQuantumParameter q)
@@ -121,6 +133,44 @@ theorem clebschGordanVector_def (j : ℕ) :
     clebschGordanVector q m ε n δ j = ∑ i ∈ Finset.range (j + 1), clebschGordanCoeff q m n δ j i •
       tmul ℂ (UqSl2 q) (vec q m ε i) (vec q n δ ((j : ℤ) - i)) := by
   rw [clebschGordanVector]
+
+/-- The leading Clebsch–Gordan highest vector `w₀` is the pure tensor `v₀ ⊗ v₀`. -/
+@[simp]
+theorem clebschGordanVector_zero (m : ℕ) (ε : ℤˣ) (n : ℕ) (δ : ℤˣ) :
+    clebschGordanVector q m ε n δ 0 = tmul ℂ (UqSl2 q) (vec q m ε 0) (vec q n δ 0) := by
+  simp [clebschGordanVector_def]
+
+/-- The subleading Clebsch–Gordan highest vector `w₁` is
+`v₀ ⊗ v₁ + (-δ q^m [n]_q / [m]_q) v₁ ⊗ v₀`. -/
+theorem clebschGordanVector_one (m : ℕ) (ε : ℤˣ) (n : ℕ) (δ : ℤˣ) :
+    clebschGordanVector q m ε n δ 1 =
+      tmul ℂ (UqSl2 q) (vec q m ε 0) (vec q n δ 1) +
+        (-(δ : ℂ) * q ^ (m : ℤ) * quantumInteger q n / quantumInteger q m) •
+          tmul ℂ (UqSl2 q) (vec q m ε 1) (vec q n δ 0) := by
+  rw [clebschGordanVector_def]
+  simp [Finset.sum_range_succ, clebschGordanCoeff_succ]
+
+/-- Reassociating `w_j ⊗ x` expands it into pure triple tensors `v_i ⊗ (v_(j - i) ⊗ x)`. -/
+theorem assoc_clebschGordanVector_tmul {P : Type*} [AddCommMonoid P] [Module ℂ P]
+    [Module (UqSl2 q) P] [IsScalarTower ℂ (UqSl2 q) P] (j : ℕ) (x : P) :
+    assoc ℂ (UqSl2 q) (LadderModule q m ε) (LadderModule q n δ) P
+      (tmul ℂ (UqSl2 q) (clebschGordanVector q m ε n δ j) x) =
+    ∑ i ∈ Finset.range (j + 1), clebschGordanCoeff q m n δ j i •
+      tmul ℂ (UqSl2 q) (vec q m ε i) (tmul ℂ (UqSl2 q) (vec q n δ ((j : ℤ) - i)) x) := by
+  rw [clebschGordanVector_def, sum_tmul, map_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [← smul_tmul', LinearMapClass.map_smul_of_tower, assoc_tmul]
+
+/-- Inverse-reassociating `x ⊗ w_j` expands it into pure triple tensors `(x ⊗ v_i) ⊗ v_(j - i)`. -/
+theorem assoc_symm_tmul_clebschGordanVector {M : Type*} [AddCommMonoid M] [Module ℂ M]
+    [Module (UqSl2 q) M] [IsScalarTower ℂ (UqSl2 q) M] (x : M) (j : ℕ) :
+    (assoc ℂ (UqSl2 q) M (LadderModule q m ε) (LadderModule q n δ)).symm
+      (tmul ℂ (UqSl2 q) x (clebschGordanVector q m ε n δ j)) =
+    ∑ i ∈ Finset.range (j + 1), clebschGordanCoeff q m n δ j i •
+      tmul ℂ (UqSl2 q) (tmul ℂ (UqSl2 q) x (vec q m ε i)) (vec q n δ ((j : ℤ) - i)) := by
+  rw [clebschGordanVector_def, tmul_sum, map_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [tmul_smul, LinearMapClass.map_smul_of_tower, assoc_symm_tmul]
 
 /-- The Clebsch–Gordan vector `w_j` has weight `εδ q^(m + n - 2j)`. -/
 theorem clebschGordanVector_mem_weightSpace (j : ℕ) :
@@ -191,11 +241,39 @@ private theorem clebschGordanVector_mem_weightSpace_natCast {j : ℕ} (hj : 2 * 
   have h := clebschGordanVector_mem_weightSpace (q := q) (m := m) (ε := ε) (n := n) (δ := δ) j
   rwa [show (m : ℤ) + n - 2 * j = ((m + n - 2 * j : ℕ) : ℤ) by omega, zpow_natCast] at h
 
-/-- For `j ≤ min m n`, the lowering string of `w_j` vanishes after `m + n - 2j + 1` steps. -/
-theorem f_pow_smul_clebschGordanVector (hq : IsGenericQuantumParameter q) {j : ℕ} (hjm : j ≤ m)
-    (hjn : j ≤ n) : f q ^ (m + n - 2 * j + 1) • clebschGordanVector q m ε n δ j = 0 :=
-  f_pow_succ_smul_eq_zero_of_highest_weight_vector hq
-    (clebschGordanVector_mem_weightSpace_natCast (by omega)) (e_smul_clebschGordanVector hq hjm)
+omit [Fact (q ≠ 0)] in
+/-- For `n < j`, the Clebsch–Gordan coefficients `α_i` vanish from `i = j - n` on. -/
+private theorem clebschGordanCoeff_eq_zero_of_le {j : ℕ} (hj : n < j) {i : ℕ} (hi : j - n ≤ i) :
+    clebschGordanCoeff q m n δ j i = 0 := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt hj
+  obtain ⟨t, rfl⟩ := Nat.exists_eq_add_of_le (show k + 1 ≤ i by omega)
+  induction t with
+  | zero =>
+    rw [clebschGordanCoeff_succ]
+    have : ((n : ℤ) - ((n + k + 1 : ℕ) : ℤ) + (k : ℕ) + 1) = 0 := by push_cast; ring
+    rw [this]
+    simp
+  | succ t ih =>
+    rw [← add_assoc, clebschGordanCoeff_succ, ih (by omega), mul_zero]
+
+/-- For `n < j`, the Clebsch–Gordan vector `w_j` is zero. -/
+@[simp]
+theorem clebschGordanVector_eq_zero_of_lt {j : ℕ} (hj : n < j) :
+    clebschGordanVector q m ε n δ j = 0 := by
+  rw [clebschGordanVector_def]
+  refine Finset.sum_eq_zero fun i _ => ?_
+  by_cases h : j - n ≤ i
+  · rw [clebschGordanCoeff_eq_zero_of_le hj h, zero_smul]
+  · rw [vec_eq_zero_of_lt (by omega : (n : ℤ) < j - i)]
+    simp
+
+/-- For `j ≤ m`, the lowering string of `w_j` vanishes after `m + n - 2j + 1` steps. -/
+theorem f_pow_smul_clebschGordanVector (hq : IsGenericQuantumParameter q) {j : ℕ} (hjm : j ≤ m) :
+    f q ^ (m + n - 2 * j + 1) • clebschGordanVector q m ε n δ j = 0 := by
+  rcases le_or_gt j n with hjn | hjn
+  · exact f_pow_succ_smul_eq_zero_of_highest_weight_vector hq
+      (clebschGordanVector_mem_weightSpace_natCast (by omega)) (e_smul_clebschGordanVector hq hjm)
+  · rw [clebschGordanVector_eq_zero_of_lt hjn, smul_zero]
 
 /-- The summand index `j ≤ min m n` is at most `m`. -/
 private theorem val_le_left (j : Fin (min m n + 1)) : (j : ℕ) ≤ m := by
@@ -214,7 +292,7 @@ def clebschGordanInclusion (hq : IsGenericQuantumParameter q) (j : Fin (min m n 
       Tensor ℂ (UqSl2 q) (LadderModule q m ε) (LadderModule q n δ) :=
   LadderModule.lift hq (clebschGordanVector_mem_weightSpace_natCast (by omega))
     (e_smul_clebschGordanVector hq (val_le_left j))
-    (f_pow_smul_clebschGordanVector hq (val_le_left j) (val_le_right j))
+    (f_pow_smul_clebschGordanVector hq (val_le_left j))
 
 /-- The Clebsch–Gordan inclusion sends `v₀` to the highest vector `w_j`. -/
 @[simp]
@@ -229,9 +307,35 @@ theorem clebschGordanInclusion_vec_zero (hq : IsGenericQuantumParameter q)
 theorem clebschGordanInclusion_vec (hq : IsGenericQuantumParameter q) (j : Fin (min m n + 1))
     (k : ℕ) :
     clebschGordanInclusion (ε := ε) (δ := δ) hq j (vec q _ _ k) =
-      (∏ i ∈ Finset.range k, quantumInteger q (i + 1))⁻¹ •
+      (quantumFactorial q k)⁻¹ •
         f q ^ k • clebschGordanVector q m ε n δ j :=
   lift_vec ..
+
+/-- Tensoring with `L_0^ε` on the left embeds `v_k` as `v₀ ⊗ v_k`. -/
+theorem clebschGordanInclusion_zero_left_vec (hq : IsGenericQuantumParameter q) (k : ℕ) :
+    clebschGordanInclusion (m := 0) (n := n) (ε := ε) (δ := δ) hq 0 (vec q _ _ k) =
+      tmul ℂ (UqSl2 q) (vec q 0 ε 0) (vec q n δ k) := by
+  induction k with
+  | zero => rw [Nat.cast_zero, clebschGordanInclusion_vec_zero]; simp
+  | succ k ih =>
+    apply smul_right_injective _ (quantumInteger_ne_zero hq (r := (k : ℤ) + 1) (by omega))
+    dsimp only
+    rw [Nat.cast_succ, ← LinearMapClass.map_smul_of_tower, ← f_smul_vec, map_smul, ih, f_smul_tmul]
+    simp [f_smul_vec]
+
+/-- Tensoring with `L_0^δ` on the right embeds `v_k` as `δ^k (v_k ⊗ v₀)`. -/
+theorem clebschGordanInclusion_zero_right_vec (hq : IsGenericQuantumParameter q) (k : ℕ) :
+    clebschGordanInclusion (m := m) (n := 0) (ε := ε) (δ := δ) hq 0 (vec q _ _ k) =
+      ((δ : ℂ) ^ k) • tmul ℂ (UqSl2 q) (vec q m ε k) (vec q 0 δ 0) := by
+  induction k with
+  | zero => rw [Nat.cast_zero, clebschGordanInclusion_vec_zero]; simp
+  | succ k ih =>
+    apply smul_right_injective _ (quantumInteger_ne_zero hq (r := (k : ℤ) + 1) (by omega))
+    dsimp only
+    rw [Nat.cast_succ, ← LinearMapClass.map_smul_of_tower, ← f_smul_vec, map_smul, ih, smul_comm,
+      f_smul_tmul]
+    simp [f_smul_vec, ← smul_tmul', tmul_smul, smul_smul, pow_succ]
+    congr 1; ring
 
 /-- The Clebsch–Gordan inclusions are injective. -/
 theorem clebschGordanInclusion_injective (hq : IsGenericQuantumParameter q)
@@ -341,5 +445,15 @@ theorem clebschGordanEquiv_single (hq : IsGenericQuantumParameter q) (j : Fin (m
     clebschGordanEquiv hq (Pi.single j x) = clebschGordanInclusion hq j x := by
   rw [clebschGordanEquiv, LinearEquiv.ofBijective_apply, clebschGordanSum,
     LinearMap.lsum_piSingle]
+
+/-- Composing the Clebsch–Gordan isomorphism with a coordinate inclusion gives the
+corresponding normalized Clebsch–Gordan inclusion. -/
+@[simp]
+theorem clebschGordanEquiv_comp_single (hq : IsGenericQuantumParameter q)
+    (j : Fin (min m n + 1)) :
+    (clebschGordanEquiv (m := m) (n := n) (ε := ε) (δ := δ) hq).toLinearMap.comp
+      (LinearMap.single _ _ j) = clebschGordanInclusion hq j := by
+  ext x
+  simp
 
 end TauCeti.UqSl2

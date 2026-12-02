@@ -9,9 +9,10 @@ public import TauCeti.MeasureTheory.Measure.ResolventTransform.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
-import TauCeti.Basic.Real.Sign
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arctan
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Measure.Interval
+import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.Complex.Convex
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Tactic.FieldSimp
@@ -30,9 +31,11 @@ mass of the corresponding interval, with half weight at the two endpoints:
 
 The proof integrates the Poisson kernel in `x` first, which gives a difference of arctangents
 (`Real.integral_div_sub_sq_add_sq`), and then applies dominated convergence in the measure
-variable, using the limits `Real.tendsto_arctan_div_nhdsGT_zero`. As a consequence a finite measure
-on `ℝ` is determined by the imaginary part of its resolvent transform on the upper half-plane.
-This uniqueness is what lets limits of resolvent transforms identify limiting spectral laws.
+variable, using `Real.tendsto_intervalIntegral_upperHalfPlanePoissonKernel`. A finite measure
+on `ℝ` is determined by the imaginary part of its resolvent transform on the upper half-plane,
+and, since the transform is analytic off the real axis, by its values on any set accumulating at a
+nonreal point. This uniqueness is what lets limits of resolvent transforms identify limiting
+spectral laws.
 
 We use Mathlib's `MeasureTheory.resolventTransform`, with sign `(x - z)⁻¹`, not
 `(z - x)⁻¹`. No moment assumptions are needed.
@@ -45,6 +48,9 @@ We use Mathlib's `MeasureTheory.resolventTransform`, with sign `(x - z)⁻¹`, n
 * `MeasureTheory.Measure.ext_of_im_resolventTransform` and
   `MeasureTheory.Measure.ext_of_resolventTransform`: a finite measure on `ℝ` is determined by its
   transform on the upper half-plane.
+* `MeasureTheory.Measure.ext_of_frequently_resolventTransform_eq`: a finite measure is determined
+  by its transform on any set accumulating at a nonreal point, such as the positive imaginary
+  axis (`MeasureTheory.Measure.ext_of_resolventTransform_mul_I`).
 
 ## References
 
@@ -92,21 +98,10 @@ theorem intervalIntegral_im_resolventTransform (a b η : ℝ) :
 theorem tendsto_intervalIntegral_im_resolventTransform {a b : ℝ} (hab : a < b) :
     Tendsto (fun η : ℝ => π⁻¹ * ∫ x in a..b, (resolventTransform μ (x + η * I)).im) (𝓝[>] 0)
       (𝓝 (μ.real (Ioo a b) + (μ.real {a} + μ.real {b}) / 2)) := by
-  have hlim : ∫ t, (Real.sign (b - t) - Real.sign (a - t)) / 2 ∂μ =
-      μ.real (Ioo a b) + (μ.real {a} + μ.real {b}) / 2 := by
-    simp_rw [Real.sign_sub_sub_sign_sub_div_two hab]
-    have hi (s : Set ℝ) (hs : MeasurableSet s) : Integrable (s.indicator (1 : ℝ → ℝ)) μ :=
-      (integrable_const 1).indicator hs
-    have ha := hi _ (measurableSet_singleton a)
-    have hb := hi _ (measurableSet_singleton b)
-    rw [integral_add (hi _ measurableSet_Ioo) ?_, integral_div, integral_add ha hb,
-      integral_indicator_one measurableSet_Ioo, integral_indicator_one (measurableSet_singleton a),
-      integral_indicator_one (measurableSet_singleton b)]
-    exact (ha.add hb).div_const 2
-  rw [← hlim]
+  rw [← μ.integral_sign_sub_sub_sign_sub_div_two hab (measure_ne_top μ _)]
   have heq : (fun η : ℝ => ∫ t, π⁻¹ * (Real.arctan ((b - t) / η) - Real.arctan ((a - t) / η)) ∂μ)
       =ᶠ[𝓝[>] 0] fun η => π⁻¹ * ∫ x in a..b, (resolventTransform μ (x + η * I)).im := by
-    filter_upwards [self_mem_nhdsWithin] with η hη
+    filter_upwards [self_mem_nhdsWithin] with η _
     rw [intervalIntegral_im_resolventTransform a b η, integral_const_mul]
   refine Tendsto.congr' heq
     (tendsto_integral_filter_of_dominated_convergence (fun _ => 1) ?_ ?_ (integrable_const 1) ?_)
@@ -118,10 +113,9 @@ theorem tendsto_intervalIntegral_im_resolventTransform {a b : ℝ} (hab : a < b)
     constructor <;> linarith [Real.arctan_lt_pi_div_two ((b - t) / η),
       Real.neg_pi_div_two_lt_arctan ((b - t) / η), Real.arctan_lt_pi_div_two ((a - t) / η),
       Real.neg_pi_div_two_lt_arctan ((a - t) / η)]
-  · refine ae_of_all _ fun t => ?_
-    convert ((Real.tendsto_arctan_div_nhdsGT_zero (b - t)).sub
-      (Real.tendsto_arctan_div_nhdsGT_zero (a - t))).const_mul π⁻¹ using 2
-    field_simp
+  · exact ae_of_all _ fun t ↦ by
+      simpa only [Real.integral_div_sub_sq_add_sq] using
+        Real.tendsto_intervalIntegral_upperHalfPlanePoissonKernel a b t
 
 namespace Measure
 
@@ -173,6 +167,40 @@ theorem ext_of_im_resolventTransform {ν : Measure ℝ} [IsFiniteMeasure ν]
 theorem ext_of_resolventTransform {ν : Measure ℝ} [IsFiniteMeasure ν]
     (h : ∀ z : ℂ, 0 < z.im → resolventTransform μ z = resolventTransform ν z) : μ = ν :=
   ext_of_im_resolventTransform fun z hz => congrArg Complex.im (h z hz)
+
+/-- **Identity theorem for resolvent transforms.** Finite measures on `ℝ` whose resolvent
+transforms agree at points accumulating at a nonreal point are equal. -/
+theorem ext_of_frequently_resolventTransform_eq {ν : Measure ℝ} [IsFiniteMeasure ν] {z₀ : ℂ}
+    (hz₀ : z₀.im ≠ 0)
+    (h : ∃ᶠ z in 𝓝[≠] z₀, resolventTransform μ z = resolventTransform ν z) : μ = ν := by
+  -- The transforms agree on the open half-plane containing `z₀`.
+  have heq {U : Set ℂ} (hU : IsPreconnected U) (hUim : U ⊆ {z | z.im ≠ 0}) (hz₀U : z₀ ∈ U) :
+      EqOn (resolventTransform μ) (resolventTransform ν) U :=
+    (analyticOnNhd_resolventTransform.mono hUim).eqOn_of_preconnected_of_frequently_eq
+      (analyticOnNhd_resolventTransform.mono hUim) hU hz₀U h
+  refine ext_of_resolventTransform fun z hz ↦ ?_
+  rcases hz₀.lt_or_gt with hz₀ | hz₀
+  · -- Below the real axis, conjugation carries the agreement to the upper half-plane.
+    refine (starRingEnd ℂ).injective ?_
+    simpa using heq (convex_halfSpace_im_lt 0).isPreconnected (fun _ hw ↦ ne_of_lt hw) hz₀
+      (show (starRingEnd ℂ z).im < 0 by simpa using hz)
+  · exact heq (convex_halfSpace_im_gt 0).isPreconnected (fun _ hw ↦ ne_of_gt hw) hz₀ hz
+
+/-- A finite measure on `ℝ` is determined by its resolvent transform on the positive imaginary
+axis. -/
+theorem ext_of_resolventTransform_mul_I {ν : Measure ℝ} [IsFiniteMeasure ν]
+    (h : ∀ η : ℝ, 0 < η → resolventTransform μ (η * I) = resolventTransform ν (η * I)) :
+    μ = ν := by
+  have hp : Tendsto (fun η : ℝ ↦ (η : ℂ) * I) (𝓝[≠] 1) (𝓝[≠] I) := by
+    refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_
+    · have hc : Continuous fun η : ℝ ↦ (η : ℂ) * I := by fun_prop
+      simpa using (hc.tendsto 1).mono_left nhdsWithin_le_nhds
+    · filter_upwards [self_mem_nhdsWithin] with η hη heq
+      exact hη (by simpa using congrArg im heq)
+  refine ext_of_frequently_resolventTransform_eq (z₀ := I) (by simp)
+    (hp.frequently (Eventually.frequently ?_))
+  filter_upwards [nhdsWithin_le_nhds (lt_mem_nhds one_pos)] with η hη
+  exact h η hη
 
 end Measure
 

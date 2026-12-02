@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Spin.Structure
 public import Mathlib.Algebra.Field.Defs
-public import Mathlib.RepresentationTheory.Intertwining
+public import TauCeti.LinearAlgebra.CliffordAlgebra.Reversal.Basic
 import TauCeti.Algebra.Algebra.Prod
 import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.LowRank.Six.GeneralLinear
 import TauCeti.LinearAlgebra.Dual.End
@@ -17,17 +17,22 @@ import Mathlib.LinearAlgebra.GeneralLinearGroup.AlgEquiv
 /-!
 # Duality of the half-spin representations in dimension six
 
-For a polarized six-dimensional quadratic space, reversal interchanges the two simple factors of
-the even Clifford algebra. Consequently the action on one half-spin module is contragredient to
-the action on the other. This file turns that observation into an equivalence between the odd
-half-spin representation and the dual of the even half-spin representation.
+For a polarized six-dimensional quadratic space over a field of characteristic not two, reversal
+interchanges the two simple factors of the even Clifford algebra. Consequently the action on one
+half-spin module is contragredient to the action on the other. This file turns that observation
+into an equivalence between the odd half-spin representation and the dual of the even half-spin
+representation.
 
 The equivalence is not canonical. Reversal gives an anti-isomorphism between the two endomorphism
 algebras, and Skolem--Noether identifies it, after linear duality, with conjugation by some linear
 equivalence. Restriction to the Spin group then supplies the desired intertwiner.
 
-## Main result
+## Main results
 
+* `TauCeti.exists_linearEquiv_intertwines_dual_spinPlusAction_spinMinusAction_reverseEven`: for a
+  polarization whose line vanishes, a linear equivalence from the dual of the even half-spin
+  module to the odd one intertwines the transposed action of each even Clifford element with the
+  action of its reversal.
 * `TauCeti.exists_spinMinusSubrep_equiv_dual_spinPlusSubrep_of_finrank_eq_six`: in dimension six,
   a polarization line vanishes and the odd half-spin representation is equivalent to the dual of
   the even half-spin representation.
@@ -74,7 +79,7 @@ private theorem evenCliffordEquivProdEnd_reverse_one_zero_of_finrank_eq_six
     P.finrank_W_eq_of_finrank_eq_two_mul (l := 3) (by omega)
   have hW : P.W ≠ ⊥ := Submodule.finrank_eq_zero.not.1 (by omega)
   have hplus : finrank K (spinPlus Q P) = 4 := by
-    rw [finrank_spinPlus P hW, hWfin]
+    rw [finrank_spinPlus P, hWfin]
     norm_num
   have hminus : finrank K (spinMinus Q P) = 4 := by
     rw [finrank_spinMinus P hW, hWfin]
@@ -209,6 +214,60 @@ private theorem reverseEvenFirstToSecondAlgEquiv_action
     (reverseEvenToSecondAlgHom_one_zero e hswap)
     (MulOpposite.op (e x).1, MulOpposite.op (e x).2)).symm
 
+/-- Reversal gives an anti-isomorphism between the endomorphism algebras of the two half-spin
+modules in dimension six, intertwining the two actions of the even Clifford algebra. -/
+private theorem exists_algEquiv_op_spinPlusAction_reverseEven [NeZero (2 : K)]
+    (P : SpinPolarizationData Q) (hline : P.line = ⊥) (hV : finrank K V = 6) :
+    ∃ a : (Module.End K (spinPlus Q P))ᵐᵒᵖ ≃ₐ[K] Module.End K (spinMinus Q P),
+      ∀ x : even Q, a (MulOpposite.op (spinPlusAction Q P hline x)) =
+        spinMinusAction Q P hline (reverseEven Q x) := by
+  let _ : FiniteDimensional K V := Module.finite_of_finrank_pos (by omega)
+  let _ : Invertible (2 : K) := invertibleOfNonzero (NeZero.ne (2 : K))
+  have hWfin : finrank K P.W = 3 :=
+    P.finrank_W_eq_of_finrank_eq_two_mul (l := 3) (by omega)
+  have hW : P.W ≠ ⊥ := Submodule.finrank_eq_zero.not.1 (by omega)
+  have hplus : finrank K (spinPlus Q P) = 4 := by
+    rw [finrank_spinPlus P, hWfin]
+    norm_num
+  have hminus : finrank K (spinMinus Q P) = 4 := by
+    rw [finrank_spinMinus P hW, hWfin]
+    norm_num
+  let ep := P.evenCliffordEquivProdEnd hline
+  have hswap : reverseEvenProdEquiv ep (MulOpposite.op (1, 0)) = (0, 1) := by
+    rw [reverseEvenProdEquiv_apply]
+    exact evenCliffordEquivProdEnd_reverse_one_zero_of_finrank_eq_six P hline hV
+  have hep (x : even Q) : ep x =
+      (spinPlusAction Q P hline x, spinMinusAction Q P hline x) := by
+    simpa only [ep, evenSpinActionProd_apply] using
+      P.evenCliffordEquivProdEnd_apply hline x
+  refine ⟨reverseEvenFirstToSecondAlgEquiv ep hswap (hplus.trans hminus.symm), fun x ↦ ?_⟩
+  simpa only [hep] using
+    reverseEvenFirstToSecondAlgEquiv_action ep hswap (hplus.trans hminus.symm) x
+
+/-- For a six-dimensional quadratic space over a field of characteristic not two with a
+polarization whose line vanishes, there is a linear equivalence `T` from the dual of the even
+half-spin module to the odd half-spin module that intertwines the dual of the even action of each
+even Clifford element `x` with the odd action of its reversal:
+`T ((spinPlusAction x).dualMap φ) = spinMinusAction (reverseEven x) (T φ)`.
+
+It comes from scalar duality and Skolem--Noether applied to reversal. -/
+theorem exists_linearEquiv_intertwines_dual_spinPlusAction_spinMinusAction_reverseEven
+    [NeZero (2 : K)] (P : SpinPolarizationData Q) (hline : P.line = ⊥) (hV : finrank K V = 6) :
+    ∃ T : Module.Dual K (spinPlus Q P) ≃ₗ[K] spinMinus Q P, ∀ (x : even Q)
+      (φ : Module.Dual K (spinPlus Q P)),
+      T ((spinPlusAction Q P hline x).dualMap φ) =
+        spinMinusAction Q P hline (reverseEven Q x) (T φ) := by
+  let _ : FiniteDimensional K V := Module.finite_of_finrank_pos (by omega)
+  obtain ⟨a, ha⟩ := exists_algEquiv_op_spinPlusAction_reverseEven P hline hV
+  obtain ⟨T, hT⟩ :=
+    ((Module.dualEndAlgEquiv K (spinPlus Q P)).symm.trans a).eq_linearEquivConjAlgEquiv
+  refine ⟨T, fun x φ ↦ ?_⟩
+  have h := LinearMap.congr_fun (AlgEquiv.congr_fun hT ((spinPlusAction Q P hline x).dualMap))
+    (T φ)
+  simp only [AlgEquiv.trans_apply, Module.dualEndAlgEquiv_symm_dualMap, ha,
+    LinearEquiv.conjAlgEquiv_apply] at h
+  simpa using h.symm
+
 /-- In a polarized six-dimensional quadratic space, the odd half-spin representation is
 equivalent to the dual of the even half-spin representation. The equivalence is noncanonical:
 it is obtained from the anti-isomorphism between the two simple factors of the even Clifford
@@ -222,119 +281,21 @@ theorem exists_spinMinusSubrep_equiv_dual_spinPlusSubrep_of_finrank_eq_six
   let _ : Invertible (2 : K) := invertibleOfNonzero (NeZero.ne (2 : K))
   have hline : P.line = ⊥ := P.line_eq_bot_of_even_finrank (hV ▸ by decide)
   refine ⟨hline, ?_⟩
-  -- First compute the half-spin dimensions and transport reversal to an anti-isomorphism between
-  -- the two endomorphism factors of the even Clifford algebra.
-  have hWfin : finrank K P.W = 3 :=
-    P.finrank_W_eq_of_finrank_eq_two_mul (l := 3) (by omega)
-  have hW : P.W ≠ ⊥ := Submodule.finrank_eq_zero.not.1 (by omega)
-  have hplus : finrank K (spinPlus Q P) = 4 := by
-    rw [finrank_spinPlus P hW, hWfin]
-    norm_num
-  have hminus : finrank K (spinMinus Q P) = 4 := by
-    rw [finrank_spinMinus P hW, hWfin]
-    norm_num
-  let ep := P.evenCliffordEquivProdEnd hline
-  have hswap : reverseEvenProdEquiv ep (MulOpposite.op (1, 0)) = (0, 1) := by
-    rw [reverseEvenProdEquiv_apply]
-    exact evenCliffordEquivProdEnd_reverse_one_zero_of_finrank_eq_six P hline hV
-  let a : (Module.End K (spinPlus Q P))ᵐᵒᵖ ≃ₐ[K]
-      Module.End K (spinMinus Q P) :=
-    reverseEvenFirstToSecondAlgEquiv ep hswap (hplus.trans hminus.symm)
-  have hep (x : even Q) : ep x =
-      (spinPlusAction Q P hline x, spinMinusAction Q P hline x) := by
-    simpa only [ep, evenSpinActionProd_apply] using
-      P.evenCliffordEquivProdEnd_apply hline x
-  have hep_fst (x : even Q) : (ep x).1 = spinPlusAction Q P hline x := by
-    exact congrArg Prod.fst (hep x)
-  have hep_snd (x : even Q) : (ep x).2 = spinMinusAction Q P hline x := by
-    exact congrArg Prod.snd (hep x)
-  have ha (x : even Q) :
-      a (MulOpposite.op (spinPlusAction Q P hline x)) =
-        spinMinusAction Q P hline (reverseEven Q x) := by
-    rw [← hep_fst x, ← hep_snd (reverseEven Q x)]
-    exact reverseEvenFirstToSecondAlgEquiv_action ep hswap
-      (hplus.trans hminus.symm) x
-  -- Scalar duality turns that anti-isomorphism into an isomorphism of endomorphism algebras;
-  -- Skolem--Noether then realizes it as conjugation by a linear equivalence.
-  let c : Module.End K (Module.Dual K (spinPlus Q P)) ≃ₐ[K]
-      Module.End K (spinMinus Q P) :=
-    (Module.dualEndAlgEquiv K (spinPlus Q P)).symm.trans a
-  obtain ⟨T, hT⟩ := c.eq_linearEquivConjAlgEquiv
-  let eplus : spinPlus Q P ≃ₗ[K] (spinPlusSubrep P hline).toSubmodule :=
-    LinearEquiv.ofEq _ _ (toSubmodule_spinPlusSubrep P hline).symm
-  let eminus : spinMinus Q P ≃ₗ[K] (spinMinusSubrep P hline).toSubmodule :=
-    LinearEquiv.ofEq _ _ (toSubmodule_spinMinusSubrep P hline).symm
-  let E : (spinMinusSubrep P hline).toSubmodule ≃ₗ[K]
-      Module.Dual K (spinPlusSubrep P hline).toSubmodule :=
-    eminus.symm.trans <| T.symm.trans eplus.symm.dualMap
-  -- It remains to show that the conjugating equivalence intertwines the two Spin actions.
-  refine ⟨Representation.Equiv.mk E ?_⟩
-  intro g
-  apply LinearMap.ext
-  intro s
-  apply eplus.dualMap.injective
-  apply LinearMap.ext
-  intro p
-  -- Reversal converts the inverse even-half-spin action into the odd-half-spin action.
-  have hcInv : c ((spinPlusAction Q P hline (spinGroupToEven Q g⁻¹)).dualMap) =
-      spinMinusAction Q P hline (spinGroupToEven Q g) := by
-    simp only [c, AlgEquiv.trans_apply, Module.dualEndAlgEquiv_symm_dualMap]
-    have hrevInv : reverseEven Q (spinGroupToEven Q g⁻¹) = spinGroupToEven Q g := by
-      apply Subtype.ext
-      rw [coe_reverseEven_apply, coe_spinGroupToEven_apply, coe_spinGroupToEven_apply]
-      calc
-        reverse ((g⁻¹ : spinGroup Q) : CliffordAlgebra Q) =
-            reverse (((spinGroupToEvenUnitary Q g⁻¹ : evenUnitaryGroup Q) :
-              (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) := by
-                rw [coe_spinGroupToEvenUnitary_apply]
-                rfl
-        _ = ((((spinGroupToEvenUnitary Q g⁻¹ : evenUnitaryGroup Q) :
-              (CliffordAlgebra Q)ˣ)⁻¹ : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) :=
-          evenUnitaryGroup.reverse_eq_inv Q (spinGroupToEvenUnitary Q g⁻¹)
-        _ = (g : CliffordAlgebra Q) := by simp
-    rw [ha, hrevInv]
-  have hconjInv := AlgEquiv.congr_fun hT
-    ((spinPlusAction Q P hline (spinGroupToEven Q g⁻¹)).dualMap)
-  rw [hcInv] at hconjInv
-  simp only [LinearEquiv.conjAlgEquiv_apply] at hconjInv
-  -- Apply the conjugacy equation to the chosen odd spinor.
-  have hintertwine :
-      T.symm (spinMinusAction Q P hline (spinGroupToEven Q g) (eminus.symm s)) =
-        (spinPlusAction Q P hline (spinGroupToEven Q g⁻¹)).dualMap
-          (T.symm (eminus.symm s)) := by
-    have h := congrArg T.symm <| LinearMap.congr_fun hconjInv (eminus.symm s)
-    simpa using h
-  -- Translate the ambient exterior-algebra actions to the two subrepresentation actions.
-  have hplusAction :
-      eplus.symm ((spinPlusSubrep P hline).toRepresentation g⁻¹ (eplus p)) =
-        spinPlusAction Q P hline (spinGroupToEven Q g⁻¹) p := by
-    apply Subtype.ext
-    -- Expose the exterior-algebra carriers so the established Spin action formula applies.
-    change (((spinPlusSubrep P hline).toRepresentation g⁻¹ (eplus p) :
-      (spinPlusSubrep P hline).toSubmodule) : ExteriorAlgebra K P.W) =
-        (spinPlusAction Q P hline (spinGroupToEven Q g⁻¹) p : ExteriorAlgebra K P.W)
-    have heplus : eplus p = ⟨p, (mem_spinPlusSubrep P hline).2 p.2⟩ := by
-      apply Subtype.ext
-      rfl
-    rw [heplus]
-    exact (coe_spinPlusAction_spinGroupToEven_apply P hline g⁻¹ p).symm
-  have hminusAction : eminus.symm ((spinMinusSubrep P hline).toRepresentation g s) =
-      spinMinusAction Q P hline (spinGroupToEven Q g) (eminus.symm s) := by
-    apply Subtype.ext
-    simpa [eminus] using
-      (coe_spinMinusAction_spinGroupToEven_apply P hline g (eminus.symm s)).symm
-  -- The remaining equality is the evaluation pairing for the transported dual action.
-  simp only [E, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.trans_apply,
-    LinearEquiv.dualMap_apply]
-  rw [hminusAction, hintertwine]
-  simp only [LinearMap.dualMap_apply]
-  rw [eplus.symm_apply_apply]
-  -- Expand the dual evaluation after transporting through the subtype equivalence.
-  change (T.symm (eminus.symm s))
-      (spinPlusAction Q P hline (spinGroupToEven Q g⁻¹) p) =
-    (eplus.symm.dualMap (T.symm (eminus.symm s)))
-      ((spinPlusSubrep P hline).toRepresentation g⁻¹ (eplus p))
-  rw [LinearEquiv.dualMap_apply, hplusAction]
+  obtain ⟨T, hT⟩ :=
+    exists_linearEquiv_intertwines_dual_spinPlusAction_spinMinusAction_reverseEven P hline hV
+  -- The duality on the restricted even Clifford actions, from the conjugacy equation at `g⁻¹`.
+  let E : Representation.Equiv
+      ((spinMinusAction Q P hline : even Q →* End K (spinMinus Q P)).comp (spinGroupToEven Q))
+      (Representation.dual
+        ((spinPlusAction Q P hline : even Q →* End K (spinPlus Q P)).comp (spinGroupToEven Q))) :=
+    .mk T.symm fun g ↦ LinearMap.ext fun s ↦ by
+      have h := hT (spinGroupToEven Q g⁻¹) (T.symm s)
+      rw [reverseEven_spinGroupToEven, inv_inv, LinearEquiv.apply_symm_apply] at h
+      -- Both restricted actions act through `spinGroupToEven Q`, and the dual one at `g⁻¹`.
+      simp only [MonoidHom.comp_apply, AlgHom.coe_toMonoidHom, LinearMap.comp_apply,
+        LinearEquiv.coe_coe, Representation.dual_apply, ← LinearMap.dualMap_def]
+      exact T.symm_apply_eq.2 h.symm
+  exact ⟨(spinMinusSubrepEquiv P hline).symm.trans (E.trans (spinPlusSubrepEquiv P hline).dual)⟩
 
 /-- Combine an equivalence of the even half-spin representation with the canonical duality of the
 odd and even half-spin representations in dimension six. -/

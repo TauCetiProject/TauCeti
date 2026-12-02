@@ -10,7 +10,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.KrullDimension.Basic
-public import TauCeti.AlgebraicGeometry.AffineScheme
+public import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 public import TauCeti.AlgebraicGeometry.Restrict
 public import TauCeti.RingTheory.Etale.Locus
@@ -18,7 +18,7 @@ public import TauCeti.RingTheory.QuasiFinite.Localization
 public import TauCeti.RingTheory.Unramified.LocalRing
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import Mathlib.RingTheory.Flat.TorsionFree
-import TauCeti.RingTheory.Flat.Tower
+import TauCeti.RingTheory.Flat.Noetherian
 import TauCeti.RingTheory.Unramified.Normal
 
 /-!
@@ -38,11 +38,24 @@ shows that both conditions only depend on the stalk map `f.stalkMap x`:
 
 Both stalk conditions descend along flat morphisms: for `g : X' ⟶ X` with flat stalk map at
 `x'`, if the stalk map of `g ≫ f` at `x'` is flat (resp. formally unramified, with `f` and
-`g ≫ f` locally of finite type), then so is the stalk map of `f` at `g x'`. Hence if `f` is locally
-of finite presentation, `g` is flat and surjective and `g ≫ f` is étale, then `f` is étale
-(`AlgebraicGeometry.Etale.of_comp_surjective`). For an étale surjective `g` this is the statement
-of Stacks, Lemma 35.31.1 (036W), that étaleness is étale local on the source, for `f` locally of
-finite presentation.
+`g ≫ f` locally of finite type), then so is the stalk map of `f` at `g x'`; the flat case is
+`AlgebraicGeometry.Scheme.Hom.flat_stalkMap_of_comp`. Hence if `f` is locally of finite
+presentation, `g` is flat and surjective and `g ≫ f` is étale, then `f` is étale
+(`AlgebraicGeometry.Etale.of_comp_surjective`), because a morphism étale on an open
+neighbourhood of every point is étale
+(`AlgebraicGeometry.IsZariskiLocalAtSource.of_forall_exists_ι_comp`). For
+an étale surjective `g` this is the statement of Stacks, Lemma 35.31.1 (036W), that étaleness is
+étale local on the source, for `f` locally of finite presentation.
+Similarly, if `g` is flat and surjective, `f` and `g ≫ f` are locally of finite type and `g ≫ f`
+is formally unramified, then `f` is formally unramified
+(`AlgebraicGeometry.FormallyUnramified.of_comp_surjective`). No quasi-compactness assumption on
+`g` is needed for either descent statement.
+
+In a commutative square with étale vertical maps, the horizontal maps are étale at
+corresponding points simultaneously, provided the bottom map is locally of finite presentation
+(`AlgebraicGeometry.Scheme.Hom.exists_etale_iff_of_etale_square`). Neither a cartesian square nor
+surjective vertical maps are needed. This permits passage to finite local models in purity of
+the branch locus (Stacks, Lemma 58.21.4 (0BMB)).
 
 When the local ring of `Y` at `f x` is a Dedekind domain, for instance a discrete valuation ring,
 and the local ring of `X` at `x` is a domain but not a field, flatness of the stalk map is
@@ -126,7 +139,7 @@ theorem formallyUnramified_stalkMap_iff {f : X ⟶ Y} {x : X} (U : Y.Opens) (hU 
   rw [RingHom.FormallyUnramified.respectsIso.arrow_mk_iso_iff
     (IsAffineOpen.arrowStalkMapIso f U hU V hV hVU hx)]
   exact Localization.formallyUnramified_localRingHom_iff _ _
-    congr($(IsAffineOpen.comap_primeIdealOf_appLE U hU V hV hVU hx).1).symm
+    congr($(IsAffineOpen.comap_primeIdealOf_appLE U hU V hV hVU hx).asIdeal).symm
 
 variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S]
 
@@ -179,7 +192,7 @@ theorem HasRingHomProperty.exists_ι_comp_of_away (P : MorphismProperty Scheme.{
     (r : Γ(X, V)) (hr : r ∉ (hV.primeIdealOf ⟨x, hx⟩).asIdeal)
     (H : Q ((algebraMap Γ(X, V) (Localization.Away r)).comp (f.appLE U V hVU).hom)) :
     ∃ W : X.Opens, x ∈ W ∧ P (W.ι ≫ f) := by
-  refine ⟨X.basicOpen r, (hV.mem_basicOpen_iff_notMem_primeIdealOf hx r).mpr hr, ?_⟩
+  refine ⟨X.basicOpen r, (hV.mem_basicOpen_iff_notMem_primeIdealOf ⟨x, hx⟩ r).mpr hr, ?_⟩
   rw [← f.resLE_comp_ι ((X.basicOpen_le r).trans hVU)]
   exact P.comp_mem _ _ (resLE_basicOpen P hU hV hVU r H)
     (IsZariskiLocalAtSource.of_isOpenImmersion _)
@@ -205,7 +218,7 @@ theorem unramifiedAt_iff_stalkMap (f : X ⟶ Y) [LocallyOfFiniteType f] (x : X) 
   obtain ⟨_, ⟨U, hU, rfl⟩, hxU, -⟩ :=
     Y.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ (f x)) isOpen_univ
   obtain ⟨_, ⟨V, hV, rfl⟩, hxV, hVU⟩ :=
-    X.isBasis_affineOpens.exists_subset_of_mem_open hxU (U.2.preimage f.continuous)
+    X.isBasis_affineOpens.exists_subset_of_mem_open hxU (U.is_open'.preimage f.continuous)
   have := f.finiteType_appLE hU hV hVU
   algebraize [(f.appLE U V hVU).hom]
   have := (formallyUnramified_stalkMap_iff U hU V hV hVU hxV).mp H
@@ -228,7 +241,7 @@ theorem etaleAt_iff_stalkMap (f : X ⟶ Y) [LocallyOfFinitePresentation f] (x : 
   obtain ⟨_, ⟨U, hU, rfl⟩, hxU, -⟩ :=
     Y.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ (f x)) isOpen_univ
   obtain ⟨_, ⟨V, hV, rfl⟩, hxV, hVU⟩ :=
-    X.isBasis_affineOpens.exists_subset_of_mem_open hxU (U.2.preimage f.continuous)
+    X.isBasis_affineOpens.exists_subset_of_mem_open hxU (U.is_open'.preimage f.continuous)
   have := f.finitePresentation_appLE hU hV hVU
   algebraize [(f.appLE U V hVU).hom]
   have : Algebra.IsEtaleAt Γ(Y, U) (hV.primeIdealOf ⟨x, hxV⟩).asIdeal :=
@@ -239,24 +252,6 @@ theorem etaleAt_iff_stalkMap (f : X ⟶ Y) [LocallyOfFinitePresentation f] (x : 
     (hV.primeIdealOf ⟨x, hxV⟩).asIdeal
   exact HasRingHomProperty.exists_ι_comp_of_away @Etale hU hV hVU hxV r hrx
     (RingHom.etale_algebraMap.mpr hr)
-
-/-- Flatness of stalk maps descends along flat morphisms: if `g` has flat stalk map at `x'` and
-`g ≫ f` has flat stalk map at `x'`, then `f` has flat stalk map at `g x'`. -/
-theorem flat_stalkMap_of_comp {X' : Scheme.{u}} (g : X' ⟶ X) (f : X ⟶ Y) (x' : X')
-    (hg : (g.stalkMap x').hom.Flat) (h : ((g ≫ f).stalkMap x').hom.Flat) :
-    (f.stalkMap (g x')).hom.Flat := by
-  have h' : ((g.stalkMap x').hom.comp (f.stalkMap (g x')).hom).Flat := by
-    rw [← CommRingCat.hom_comp, ← Scheme.Hom.stalkMap_comp]
-    -- The stalks at `(g ≫ f) x'` and `f (g x')` agree definitionally, but not reducibly.
-    exact h
-  algebraize [(f.stalkMap (g x')).hom, (g.stalkMap x').hom,
-    (g.stalkMap x').hom.comp (f.stalkMap (g x')).hom]
-  -- The algebra structure is that of the stalk map, which is a local homomorphism.
-  have : IsLocalHom (algebraMap (X.presheaf.stalk (g x')) (X'.presheaf.stalk x')) :=
-    inferInstanceAs (IsLocalHom (g.stalkMap x').hom)
-  have : Module.FaithfullyFlat (X.presheaf.stalk (g x')) (X'.presheaf.stalk x') :=
-    .of_flat_of_isLocalHom
-  exact Module.Flat.of_faithfullyFlat_of_flat _ _ (X'.presheaf.stalk x')
 
 /-- Formal unramifiedness of stalk maps descends along flat morphisms: for `f` and `g ≫ f` locally
 of finite type, if `g` has flat stalk map at `x'` and `g ≫ f` has formally unramified stalk map at
@@ -283,6 +278,31 @@ theorem formallyUnramified_stalkMap_of_comp {X' : Scheme.{u}} (g : X' ⟶ X) (f 
     inferInstanceAs (IsLocalHom (f.stalkMap (g x')).hom)
   exact Algebra.FormallyUnramified.of_flat_of_formallyUnramified (C := X'.presheaf.stalk x')
 
+/-- In a commutative square with flat, formally unramified source map and formally
+unramified target map, formal unramifiedness of the horizontal stalk maps is equivalent at
+corresponding points. The source map and bottom horizontal map are locally of finite type;
+no finite-type assumption is needed on the top horizontal map or the target map. -/
+theorem formallyUnramified_stalkMap_iff_of_flat_square {X' Y' : Scheme.{u}}
+    (f : X ⟶ Y) (f' : X' ⟶ Y') (e : X' ⟶ X) (b : Y' ⟶ Y)
+    [LocallyOfFiniteType f] [LocallyOfFiniteType e] [Flat e]
+    [FormallyUnramified e] [FormallyUnramified b]
+    (w : e ≫ f = f' ≫ b) (x' : X') :
+    (f'.stalkMap x').hom.FormallyUnramified ↔
+      (f.stalkMap (e x')).hom.FormallyUnramified := by
+  -- Transport the predicate, including its source stalk, along the equality of composites.
+  have hw := congrArg (fun k : X' ⟶ Y ↦ (k.stalkMap x').hom.FormallyUnramified) w
+  constructor
+  · intro h
+    have hc := (FormallyUnramified.stalkMap b (f' x')).comp h
+    rw [← CommRingCat.hom_comp, ← Scheme.Hom.stalkMap_comp] at hc
+    exact formallyUnramified_stalkMap_of_comp e f x' (Flat.stalkMap e x') (hw.mpr hc)
+  · intro h
+    have hc := h.comp (FormallyUnramified.stalkMap e x')
+    rw [← CommRingCat.hom_comp, ← Scheme.Hom.stalkMap_comp] at hc
+    have hc' := hw.mp hc
+    rw [Scheme.Hom.stalkMap_comp] at hc'
+    exact RingHom.FormallyUnramified.of_comp hc'
+
 /-- **Étaleness descends along flat morphisms.** Let `f` be locally of finite presentation and
 `g : X' ⟶ X` a morphism with flat stalk map at `x'` such that `g ≫ f` is étale. Then `f` is étale
 on an open neighbourhood of `g x'`. -/
@@ -292,6 +312,32 @@ theorem exists_etale_of_etale_comp {X' : Scheme.{u}} (g : X' ⟶ X) (f : X ⟶ Y
   (etaleAt_iff_stalkMap f (g x')).mpr
     ⟨flat_stalkMap_of_comp g f x' hg (Flat.stalkMap _ _),
       formallyUnramified_stalkMap_of_comp g f x' hg (FormallyUnramified.stalkMap _ _)⟩
+
+/-- In a commutative square with étale vertical maps, the horizontal maps are étale
+at corresponding points simultaneously. No cartesian or surjectivity hypothesis is needed. -/
+theorem exists_etale_iff_of_etale_square {X' Y' : Scheme.{u}}
+    (f : X ⟶ Y) (f' : X' ⟶ Y') (e : X' ⟶ X) (b : Y' ⟶ Y)
+    [LocallyOfFinitePresentation f] [Etale e] [Etale b]
+    (w : e ≫ f = f' ≫ b) (x' : X') :
+    (∃ U : X.Opens, e x' ∈ U ∧ Etale (U.ι ≫ f)) ↔
+      (∃ U' : X'.Opens, x' ∈ U' ∧ Etale (U'.ι ≫ f')) := by
+  constructor
+  · rintro ⟨U, hxU, _⟩
+    refine ⟨e ⁻¹ᵁ U, hxU, ?_⟩
+    have hcomp : ((e ⁻¹ᵁ U).ι ≫ f') ≫ b = (e ∣_ U) ≫ U.ι ≫ f := by
+      rw [Category.assoc, ← w, morphismRestrict_ι_assoc]
+    have : Etale (((e ⁻¹ᵁ U).ι ≫ f') ≫ b) := by
+      rw [hcomp]
+      infer_instance
+    exact Etale.of_comp _ b
+  · rintro ⟨U', hxU', _⟩
+    have hcomp : (U'.ι ≫ e) ≫ f = (U'.ι ≫ f') ≫ b := by
+      simp only [Category.assoc, w]
+    have : Etale ((U'.ι ≫ e) ≫ f) := by
+      rw [hcomp]
+      infer_instance
+    exact exists_etale_of_etale_comp (U'.ι ≫ e) f ⟨x', hxU'⟩
+      (Flat.stalkMap _ _)
 
 /-- **Purity in dimension one.** Let `f` be locally of finite presentation, for instance locally
 of finite type with `Y` locally Noetherian, and let `x : X` be a point at which the local ring of
@@ -329,7 +375,7 @@ theorem exists_etale_of_formallyUnramified_stalkMap_of_ringKrullDim_le (f : X �
   obtain ⟨_, ⟨U, hU, rfl⟩, hxU, -⟩ :=
     Y.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ (f x)) isOpen_univ
   obtain ⟨_, ⟨V, hV, rfl⟩, hxV, hVU⟩ :=
-    X.isBasis_affineOpens.exists_subset_of_mem_open hxU (U.2.preimage f.continuous)
+    X.isBasis_affineOpens.exists_subset_of_mem_open hxU (U.is_open'.preimage f.continuous)
   have : IsNoetherianRing Γ(Y, U) := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
   have := f.finiteType_appLE hU hV hVU
   have := f.finitePresentation_appLE hU hV hVU
@@ -393,7 +439,7 @@ theorem quasiFiniteAt_of_appLE {f : X ⟶ Y} {x : X} {V : X.Opens} (hV : IsAffin
   rw [QuasiFiniteAt, RingHom.QuasiFinite.respectsIso.arrow_mk_iso_iff
     (IsAffineOpen.arrowStalkMapIso f U hU V hV hVU hxV)]
   exact (Localization.quasiFinite_localRingHom_iff _ _
-    congr($(IsAffineOpen.comap_primeIdealOf_appLE U hU V hV hVU hxV).1).symm).mpr h
+    congr($(IsAffineOpen.comap_primeIdealOf_appLE U hU V hV hVU hxV).asIdeal).symm).mpr h
 
 /-- The morphism `Spec S ⟶ Spec R` is quasi-finite at `q` iff `S` is quasi-finite over `R` at
 `q` in Mathlib's sense `Algebra.QuasiFiniteAt`. -/
@@ -427,7 +473,7 @@ theorem exists_appLE_quasiFiniteAt_iff (f : X ⟶ Y) (x : X) :
   obtain ⟨_, ⟨U : Y.Opens, hU, rfl⟩, hxU, -⟩ :=
     Y.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ (f x)) isOpen_univ
   obtain ⟨_, ⟨V : X.Opens, hV, rfl⟩, hxV, hVWU⟩ := X.isBasis_affineOpens.exists_subset_of_mem_open
-    (Set.mem_inter hxW hxU) (W.2.inter (U.2.preimage f.continuous))
+    (Set.mem_inter hxW hxU) (W.is_open'.inter (U.is_open'.preimage f.continuous))
   have hVU : V ≤ f ⁻¹ᵁ U := fun _ hy ↦ (hVWU hy).2
   -- `V.ι ≫ f` factors through `W.ι ≫ f`, hence so does the restriction `V ⟶ U` of `f`.
   have : LocallyOfFiniteType (f.resLE U V hVU ≫ U.ι) := by
@@ -464,19 +510,14 @@ theorem isNoetherianRing_stalk_iff_of_flat_of_locallyOfFiniteType [Flat f]
     [LocallyOfFiniteType f] :
     IsNoetherianRing (Y.presheaf.stalk (f x)) ↔ IsNoetherianRing (X.presheaf.stalk x) := by
   let := (f.stalkMap x).hom.toAlgebra
-  have := isLocalHom_stalkMap_toAlgebra f x
-  have : Module.Flat (Y.presheaf.stalk (f x)) (X.presheaf.stalk x) := Flat.stalkMap f x
   have := essFiniteType_stalkMap_toAlgebra f x
   refine ⟨fun _ ↦
     Algebra.EssFiniteType.isNoetherianRing (Y.presheaf.stalk (f x)) (X.presheaf.stalk x),
     fun _ ↦ ?_⟩
   -- a flat local homomorphism is faithfully flat, and Noetherianity descends along it
   have : Module.FaithfullyFlat (Y.presheaf.stalk (f x)) (X.presheaf.stalk x) :=
-    .of_flat_of_isLocalHom
-  exact Submodule.IsNoetherian.of_isNoetherian_tensorProduct_of_faithfullyFlat
-    (A := X.presheaf.stalk x) <| isNoetherian_of_linearEquiv
-      (Algebra.TensorProduct.rid (Y.presheaf.stalk (f x)) (X.presheaf.stalk x)
-        (X.presheaf.stalk x)).toLinearEquiv.symm
+    f.faithfullyFlat_stalkMap x (Flat.stalkMap f x)
+  exact .of_faithfullyFlat (X.presheaf.stalk x)
 
 /-- The stalk map at `x` of a formally unramified morphism `f : X ⟶ Y`, as an algebra, is formally
 unramified. -/
@@ -510,13 +551,21 @@ is Stacks, Lemma 35.31.1 (036W) for `f` locally of finite presentation. -/
 @[stacks 036W "for `f` locally of finite presentation, with `g` flat and surjective"]
 theorem Etale.of_comp_surjective {X' : Scheme.{u}} (g : X' ⟶ X) (f : X ⟶ Y) [Flat g]
     [Surjective g] [LocallyOfFinitePresentation f] [Etale (g ≫ f)] : Etale f := by
-  have H (x : X) : ∃ U : X.Opens, x ∈ U ∧ Etale (U.ι ≫ f) := by
-    obtain ⟨x', rfl⟩ := g.surjective x
-    exact g.exists_etale_of_etale_comp f x' (Flat.stalkMap g x')
-  choose U hxU hU using H
   -- Instance search does not derive this from `HasRingHomProperty @Etale RingHom.Etale` by itself.
   have : IsZariskiLocalAtSource @Etale.{u} := HasRingHomProperty.instIsZariskiLocalAtSource
-  exact IsZariskiLocalAtSource.of_iSup_eq_top U
-    (eq_top_iff.mpr fun x _ ↦ TopologicalSpace.Opens.mem_iSup.mpr ⟨x, hxU x⟩) hU
+  refine IsZariskiLocalAtSource.of_forall_exists_ι_comp fun x ↦ ?_
+  obtain ⟨x', rfl⟩ := g.surjective x
+  exact g.exists_etale_of_etale_comp f x' (Flat.stalkMap g x')
+
+/-- Formal unramifiedness of a morphism locally of finite type descends along a flat
+surjection of its source. The composite is also assumed locally of finite type. -/
+theorem FormallyUnramified.of_comp_surjective {X' : Scheme.{u}} (g : X' ⟶ X) (f : X ⟶ Y)
+    [Flat g] [Surjective g] [LocallyOfFiniteType f] [LocallyOfFiniteType (g ≫ f)]
+    [FormallyUnramified (g ≫ f)] : FormallyUnramified f := by
+  apply HasRingHomProperty.of_stalkMap RingHom.FormallyUnramified.ofLocalizationPrime
+  intro x
+  obtain ⟨x', rfl⟩ := g.surjective x
+  exact g.formallyUnramified_stalkMap_of_comp f x' (Flat.stalkMap g x')
+    (FormallyUnramified.stalkMap (g ≫ f) x')
 
 end AlgebraicGeometry

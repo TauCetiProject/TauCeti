@@ -20,6 +20,8 @@ regularized-incomplete-beta convention of the beta API.
 ## Main results
 
 * `cdf_fisherSnedecorMeasure_eq` — the closed-form cumulative distribution function.
+* `measureReal_le_of_hasLaw_fisherSnedecorMeasure` — the corresponding event probability for a
+  random variable with the Fisher--Snedecor law.
 
 ## References
 
@@ -47,7 +49,6 @@ private theorem fisherSnedecorMap_preimage_Iic_ae (hm : 0 < m) (hn : 0 < n) {x :
       Iic (fisherSnedecorMapInv m n x) := by
   filter_upwards [ae_mem_Ioo_betaMeasure (m / 2) (n / 2)] with u hu
   simp only [mem_preimage, mem_Iic]
-  apply propext
   have hden : 0 < n + m * x := add_pos hn (mul_pos hm hx)
   have h_inv := fisherSnedecorMap_mapInv (x := x) (ne_of_gt hm) (ne_of_gt hn)
     (ne_of_gt hden)
@@ -71,7 +72,6 @@ theorem cdf_fisherSnedecorMeasure_eq (hm : 0 < m) (hn : 0 < n) (x : ℝ) :
     rw [cdf_eq_real]
     have hpre : (Iic x : Set ℝ) =ᵐ[fisherSnedecorMeasure m n] ∅ := by
       filter_upwards [ae_mem_Ioi_fisherSnedecorMeasure m n] with y hy
-      apply propext
       constructor
       · intro hyx
         exact (not_lt_of_ge (hyx.trans hx)) hy
@@ -86,6 +86,18 @@ theorem cdf_fisherSnedecorMeasure_eq (hm : 0 < m) (hn : 0 < n) (x : ℝ) :
     rw [← cdf_eq_real]
     simpa only [fisherSnedecorMapInv_def] using
       cdf_betaMeasure_eq (by linarith) (by linarith) _
+
+/-- A random variable with positive Fisher--Snedecor degrees of freedom has the
+regularized-incomplete-beta cumulative distribution function. -/
+theorem measureReal_le_of_hasLaw_fisherSnedecorMeasure {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {X : Ω → ℝ} (hm : 0 < m) (hn : 0 < n)
+    (hX : HasLaw X (fisherSnedecorMeasure m n) P) (x : ℝ) :
+    P.real {ω | X ω ≤ x} =
+      if x ≤ 0 then 0 else
+        regularizedIncompleteBeta (m / 2) (n / 2) (m * x / (n + m * x)) := by
+  let _ := isProbabilityMeasure_fisherSnedecorMeasure hm hn
+  rw [hX.measureReal_eq (p := fun y : ℝ ↦ y ≤ x) measurableSet_Iic, Set.Iic_def,
+    ← cdf_eq_real, cdf_fisherSnedecorMeasure_eq hm hn]
 
 end Probability
 

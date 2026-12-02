@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Basic
 public import Mathlib.RingTheory.Valuation.Basic
 public import Mathlib.Algebra.Order.GroupWithZero.Canonical
 public import Mathlib.Algebra.Order.Monoid.Prod
+public import TauCeti.RingTheory.PowerSeries.GaussNorm.FiniteSum
 public import TauCeti.RingTheory.PowerSeries.Restricted
 import Mathlib.Algebra.Order.GroupWithZero.Finset
 import Mathlib.Algebra.Order.Ring.IsNonarchimedean
@@ -30,11 +31,9 @@ nonarchimedean ring, a pair of distinguished degrees produces a dominant coeffic
 as soon as the two distinguished coefficients multiply without loss of norm; this is automatic
 when the norm is multiplicative, and the Gauss norm is then multiplicative on restricted series.
 
-The distinguished degree is the datum Weierstrass division and preparation for Tate algebras are
-organised around. Distinguishedness and its product law need only a seminormed coefficient ring;
-nonzero restricted series attain a distinguished degree over a normed ring. No completeness
-hypothesis is needed for these norm identities. The radius is any positive real number, including
-the unit radius of the usual Tate algebra.
+Distinguished degrees govern Weierstrass division and preparation for Tate algebras.
+Distinguishedness and its product law need only a seminormed ring; attainment for nonzero restricted
+series needs a normed ring. No completeness is needed, and any positive radius is allowed.
 
 Over a complete seminormed ring, summable Gauss norms ensure summability in every coefficient.
 Over any normed ring, the coefficientwise `tsum`s of such a family of restricted series form a
@@ -49,14 +48,11 @@ values in `ℝ≥0` on the ring of restricted series, `gaussValuation`, whose su
 Pulled back to the Tate algebra at radii at most one, these valuations give the Gauss points of the
 closed unit disc.
 
-At a positive radius, the Gauss norm of a nonzero restricted series is attained in a finite nonempty
-set of degrees. Its largest element is the distinguished degree, and its smallest is the *lowest
-dominant degree* (`IsLowestDominant`); both are additive on products. Recording one of them next to
-the Gauss norm refines `gaussValuation` to a valuation with values in the lexicographically ordered
-group `ℝ≥0ˣ ×ₗ ℤ`: `gaussValuationAbove` records the distinguished degree and `gaussValuationBelow`
-the negated lowest dominant degree. They are the Gauss norms at a radius infinitesimally above and
-infinitesimally below `c`, and pulled back to the Tate algebra they give refined points of the
-closed unit disc next to its Gauss points.
+At a positive radius, a nonzero restricted series has finitely many active degrees. Their maximum
+is the distinguished degree and their minimum the *lowest dominant degree* (`IsLowestDominant`);
+both are additive on products. Adjoining the former or the negated latter to `gaussValuation` gives
+`gaussValuationAbove` or `gaussValuationBelow`, valued in `ℝ≥0ˣ ×ₗ ℤ`. They represent radii
+infinitesimally above or below `c`, giving refined Tate-algebra points next to the Gauss points.
 
 ## Main definitions
 
@@ -75,7 +71,9 @@ closed unit disc next to its Gauss points.
   `TauCeti.PowerSeries.gaussNorm_mul_le`: boundedness and submultiplicativity at nonnegative radii
   over ultrametric seminormed rings.
 * `PowerSeries.HasGaussNorm.isRestricted_of_abs_lt`: boundedness gives restrictedness inside.
-* `TauCeti.PowerSeries.gaussNorm_eq_of_forall_le`: a dominating coefficient attains the norm.
+* `TauCeti.PowerSeries.gaussNorm_eq_of_forall_le`: a dominating coefficient attains the norm;
+  `PowerSeries.gaussNorm_zero_right`: at radius `0`, the Gauss norm is the norm of the
+  constant coefficient.
 * `TauCeti.PowerSeries.gaussNorm_le_gaussNorm_of_le`: monotonicity in the radius;
   `TauCeti.PowerSeries.tendsto_gaussNorm_of_isRestricted`: right continuity for restricted series.
 * `TauCeti.PowerSeries.exists_isDistinguished` and `TauCeti.PowerSeries.IsDistinguished.unique`:
@@ -166,14 +164,6 @@ section Ultrametric
 
 variable [IsUltrametricDist R]
 
-variable (f g) in
-/-- Over an ultrametric ring, each weighted coefficient norm of a sum is at most the larger of the
-two summands' weighted coefficient norms, at a nonnegative radius. -/
-theorem norm_coeff_add_mul_pow_le_max (hc : 0 ≤ c) (m : ℕ) :
-    ‖(f + g).coeff m‖ * c ^ m ≤ max (‖f.coeff m‖ * c ^ m) (‖g.coeff m‖ * c ^ m) := by
-  rw [map_add, ← max_mul_of_nonneg _ _ (pow_nonneg hc m)]
-  exact mul_le_mul_of_nonneg_right (IsUltrametricDist.isNonarchimedean_norm _ _) (pow_nonneg hc m)
-
 /-- The sum of two power series with bounded weighted coefficient norms again has bounded weighted
 coefficient norms at a nonnegative radius. -/
 theorem hasGaussNorm_add (hc : 0 ≤ c) (hf : f.HasGaussNorm norm c)
@@ -181,40 +171,31 @@ theorem hasGaussNorm_add (hc : 0 ≤ c) (hf : f.HasGaussNorm norm c)
   ⟨_, Set.forall_mem_range.mpr fun m ↦ (norm_coeff_add_mul_pow_le_max f g hc m).trans
     (max_le_max (PowerSeries.le_gaussNorm norm c _ hf m) (PowerSeries.le_gaussNorm norm c _ hg m))⟩
 
+/-- Over an ultrametric ring, a weighted coefficient norm of a product is bounded by the largest
+weighted norm of the antidiagonal products. -/
+private theorem norm_coeff_mul_mul_pow_le_sup' (hc : 0 ≤ c) {m : ℕ}
+    (hne : (Finset.antidiagonal m).Nonempty) :
+    ‖(f * g).coeff m‖ * c ^ m ≤ (Finset.antidiagonal m).sup' hne
+      (fun p : ℕ × ℕ ↦ ‖f.coeff p.1 * g.coeff p.2‖ * c ^ m) := by
+  rw [PowerSeries.coeff_mul, ← Finset.sup'_mul₀ (pow_nonneg hc m)]
+  exact mul_le_mul_of_nonneg_right (hne.norm_sum_le_sup'_norm _) (pow_nonneg hc m)
+
 /-- The product of two power series with bounded weighted coefficient norms again has bounded
 weighted coefficient norms at a nonnegative radius. -/
 theorem hasGaussNorm_mul (hc : 0 ≤ c) (hf : f.HasGaussNorm norm c)
     (hg : g.HasGaussNorm norm c) : (f * g).HasGaussNorm norm c := by
-  have key (m : ℕ) :
-      ‖(f * g).coeff m‖ * c ^ m ≤ f.gaussNorm norm c * g.gaussNorm norm c := by
-    rw [PowerSeries.coeff_mul]
-    have hne := Finset.HasAntidiagonal.nonempty_antidiagonal m
-    calc
-      ‖∑ p ∈ Finset.antidiagonal m, f.coeff p.1 * g.coeff p.2‖ * c ^ m
-          ≤ (Finset.antidiagonal m).sup' hne
-              (fun p : ℕ × ℕ ↦ ‖f.coeff p.1 * g.coeff p.2‖) * c ^ m :=
-        mul_le_mul_of_nonneg_right (hne.norm_sum_le_sup'_norm
-          (fun p : ℕ × ℕ ↦ f.coeff p.1 * g.coeff p.2)) (pow_nonneg hc m)
-      _ = (Finset.antidiagonal m).sup' hne
-          (fun p : ℕ × ℕ ↦ ‖f.coeff p.1 * g.coeff p.2‖ * c ^ m) :=
-        Finset.sup'_mul₀ (pow_nonneg hc m) _ _ _
-      _ ≤ f.gaussNorm norm c * g.gaussNorm norm c :=
-        (Finset.sup'_le_iff hne
-          (fun p : ℕ × ℕ ↦ ‖f.coeff p.1 * g.coeff p.2‖ * c ^ m)).2 fun p hp ↦ by
-          have hsum : p.1 + p.2 = m := Finset.mem_antidiagonal.mp hp
-          rw [← hsum, pow_add]
-          calc
-            ‖f.coeff p.1 * g.coeff p.2‖ * (c ^ p.1 * c ^ p.2)
-                ≤ ‖f.coeff p.1‖ * ‖g.coeff p.2‖ * (c ^ p.1 * c ^ p.2) :=
-              mul_le_mul_of_nonneg_right (norm_mul_le _ _)
-                (mul_nonneg (pow_nonneg hc _) (pow_nonneg hc _))
-            _ = (‖f.coeff p.1‖ * c ^ p.1) * (‖g.coeff p.2‖ * c ^ p.2) := by ring
-            _ ≤ f.gaussNorm norm c * g.gaussNorm norm c :=
-              mul_le_mul (PowerSeries.le_gaussNorm norm c f hf p.1)
-                (PowerSeries.le_gaussNorm norm c g hg p.2)
-                (mul_nonneg (norm_nonneg _) (pow_nonneg hc _))
-                (PowerSeries.gaussNorm_nonneg norm c f norm_nonneg)
-  exact ⟨_, Set.forall_mem_range.mpr key⟩
+  refine ⟨f.gaussNorm norm c * g.gaussNorm norm c, Set.forall_mem_range.mpr fun m ↦ ?_⟩
+  have hne := Finset.HasAntidiagonal.nonempty_antidiagonal m
+  refine (norm_coeff_mul_mul_pow_le_sup' hc hne).trans (Finset.sup'_le hne _ fun p hp ↦ ?_)
+  rw [← Finset.mem_antidiagonal.mp hp, pow_add]
+  calc ‖f.coeff p.1 * g.coeff p.2‖ * (c ^ p.1 * c ^ p.2)
+      ≤ ‖f.coeff p.1‖ * ‖g.coeff p.2‖ * (c ^ p.1 * c ^ p.2) :=
+        mul_le_mul_of_nonneg_right (norm_mul_le _ _) (by positivity)
+    _ = (‖f.coeff p.1‖ * c ^ p.1) * (‖g.coeff p.2‖ * c ^ p.2) := by ring
+    _ ≤ f.gaussNorm norm c * g.gaussNorm norm c :=
+        mul_le_mul (PowerSeries.le_gaussNorm norm c f hf p.1)
+          (PowerSeries.le_gaussNorm norm c g hg p.2) (by positivity)
+          (PowerSeries.gaussNorm_nonneg norm c f norm_nonneg)
 
 /-- The Gauss norm is submultiplicative on power series with bounded weighted coefficient norms
 over an ultrametric seminormed ring, at a nonnegative radius. -/
@@ -227,6 +208,11 @@ theorem gaussNorm_mul_le (hc : 0 ≤ c) (hf : f.HasGaussNorm norm c)
 
 end Ultrametric
 
+/-- A bound on the tail suffices for boundedness of all weighted coefficients. -/
+theorem hasGaussNorm_of_tail_le {S : Type*} [Semiring S] {v : S → ℝ} {a : PowerSeries S}
+    {N : ℕ} {δ : ℝ} (ha : ∀ n, N ≤ n → v (a.coeff n) * c ^ n ≤ δ) : a.HasGaussNorm v c :=
+  (isBoundedUnder_of_eventually_le (eventually_atTop.mpr ⟨N, ha⟩)).bddAbove_range
+
 /-- If the weighted coefficient in degree `s` dominates every other one, the Gauss norm is the
 value it takes there. -/
 theorem gaussNorm_eq_of_forall_le {S : Type*} [Semiring S] {v : S → ℝ} {a : PowerSeries S}
@@ -234,6 +220,20 @@ theorem gaussNorm_eq_of_forall_le {S : Type*} [Semiring S] {v : S → ℝ} {a : 
     a.gaussNorm v c = v (a.coeff s) * c ^ s :=
   le_antisymm ((PowerSeries.gaussNorm_eq v c a).trans_le (ciSup_le h))
     (PowerSeries.le_gaussNorm v c a ⟨_, Set.forall_mem_range.mpr h⟩ s)
+
+/-- At radius `0`, only the constant term contributes to the Gauss norm when its value is
+nonnegative. -/
+theorem _root_.PowerSeries.gaussNorm_zero_right_of_nonneg {S : Type*} [Semiring S] {v : S → ℝ}
+    (a : PowerSeries S) (hv : 0 ≤ v (_root_.PowerSeries.constantCoeff a)) :
+    a.gaussNorm v 0 = v (_root_.PowerSeries.constantCoeff a) := by
+  simpa using gaussNorm_eq_of_forall_le (s := 0) fun m ↦ by
+    cases m with | zero => rfl | succ m => simpa [zero_pow m.succ_ne_zero] using hv
+
+/-- At radius `0`, the Gauss norm of a power series is the norm of its constant coefficient. -/
+@[simp]
+theorem _root_.PowerSeries.gaussNorm_zero_right (a : PowerSeries R) :
+    a.gaussNorm norm 0 = ‖_root_.PowerSeries.constantCoeff a‖ :=
+  _root_.PowerSeries.gaussNorm_zero_right_of_nonneg a (norm_nonneg _)
 
 /-- Bounded nonnegative weighted coefficients at `s` remain bounded at every radius `0 ≤ r ≤ s`. -/
 theorem _root_.PowerSeries.HasGaussNorm.of_le {S : Type*} [Semiring S] {v : S → ℝ}
@@ -465,22 +465,17 @@ structure IsLowestDominant : Prop where
   norm_coeff_mul_pow_lt : ∀ m, m < s → ‖f.coeff m‖ * c ^ m < f.gaussNorm norm c
 
 /-- A series with a lowest dominant degree has bounded weighted coefficient norms. -/
-theorem IsLowestDominant.hasGaussNorm (hf : IsLowestDominant c s f) :
-    f.HasGaussNorm norm c := by
+theorem IsLowestDominant.hasGaussNorm (hf : IsLowestDominant c s f) : f.HasGaussNorm norm c := by
   by_contra h
   exact hf.gaussNorm_pos.ne' (by rw [PowerSeries.gaussNorm_eq, Real.iSup_of_not_bddAbove h])
 
 /-- The coefficient of a series in its lowest dominant degree is nonzero. -/
-theorem IsLowestDominant.coeff_ne_zero (hf : IsLowestDominant c s f) : f.coeff s ≠ 0 := by
-  intro h
-  have hpos := hf.gaussNorm_pos
-  rw [← hf.norm_coeff_mul_pow_eq, h, norm_zero, zero_mul] at hpos
-  exact hpos.false
+theorem IsLowestDominant.coeff_ne_zero (hf : IsLowestDominant c s f) : f.coeff s ≠ 0 := fun h ↦ by
+  simpa [← hf.norm_coeff_mul_pow_eq, h] using hf.gaussNorm_pos
 
 /-- A series with a lowest dominant degree is nonzero. -/
-theorem IsLowestDominant.ne_zero (hf : IsLowestDominant c s f) : f ≠ 0 := by
-  rintro rfl
-  exact hf.coeff_ne_zero (map_zero _)
+theorem IsLowestDominant.ne_zero (hf : IsLowestDominant c s f) : f ≠ 0 :=
+  fun h ↦ hf.coeff_ne_zero (by rw [h, map_zero])
 
 /-- The lowest dominant degree is unique. -/
 theorem IsLowestDominant.unique (hf : IsLowestDominant c s f) (hf' : IsLowestDominant c t f) :
@@ -495,6 +490,11 @@ norm is strictly below the Gauss norm. -/
 theorem IsLowestDominant.le_of_forall_lt (hf : IsLowestDominant c s f)
     (h : ∀ m, m < t → ‖f.coeff m‖ * c ^ m < f.gaussNorm norm c) : t ≤ s :=
   not_lt.mp fun hst ↦ (h s hst).ne hf.norm_coeff_mul_pow_eq
+
+/-- A series distinguished of degree `0` has lowest dominant degree `0`. -/
+theorem IsDistinguished.isLowestDominant_zero (hf : IsDistinguished c 0 f) :
+    IsLowestDominant c 0 f :=
+  ⟨hf.gaussNorm_pos, hf.norm_coeff_mul_pow_eq, fun m hm ↦ absurd hm m.not_lt_zero⟩
 
 end SeminormedRing
 
@@ -575,9 +575,9 @@ theorem isDistinguished_X_sub_C [NormOneClass R] (hc : 0 < c) {b : R} (hb : ‖b
 /-- A linear polynomial `X - b` whose root lies in the open disc of radius `c > 0` has lowest
 dominant degree `1` at `c`: its Gauss norm `c` is attained by the leading coefficient and not by
 the constant term `-b`. -/
-theorem isLowestDominant_X_sub_C [NormOneClass R] (hc : 0 < c) {b : R} (hb : ‖b‖ < c) :
+theorem isLowestDominant_X_sub_C [NormOneClass R] {b : R} (hb : ‖b‖ < c) :
     IsLowestDominant c 1 (PowerSeries.X - PowerSeries.C b) := by
-  have hf := isDistinguished_X_sub_C hc hb.le
+  have hf := isDistinguished_X_sub_C ((norm_nonneg b).trans_lt hb) hb.le
   have hnorm : (PowerSeries.X - PowerSeries.C b).gaussNorm norm c = c := by
     simpa using hf.norm_coeff_mul_pow_eq.symm
   refine ⟨hf.gaussNorm_pos, hf.norm_coeff_mul_pow_eq, fun m hm ↦ ?_⟩
@@ -682,16 +682,20 @@ section Recognition
 
 variable {R : Type*} [SeminormedRing R] [IsUltrametricDist R] {c : ℝ} {s : ℕ} {f : PowerSeries R}
 
-/-- **Recognising a distinguished series.** At a nonnegative radius, `f` is distinguished of degree
-`s` once its weighted coefficient in degree `s` is closer than the Gauss norm to an element `a`
-of weighted norm equal to the Gauss norm, and every later weighted coefficient norm is smaller
-than the Gauss norm. -/
-theorem isDistinguished_of_norm_coeff_sub_lt (hc : 0 ≤ c) {a : R}
-    (ha : ‖a‖ * c ^ s = f.gaussNorm norm c)
+/-- **Recognising a distinguished series.** `f` is distinguished of degree `s` once its weighted
+coefficient in degree `s` is closer than the Gauss norm to an element `a` of weighted norm equal to
+the Gauss norm, and every later weighted coefficient norm is smaller than the Gauss norm. -/
+theorem isDistinguished_of_norm_coeff_sub_lt {a : R} (ha : ‖a‖ * c ^ s = f.gaussNorm norm c)
     (hs : ‖f.coeff s - a‖ * c ^ s < f.gaussNorm norm c)
     (hm : ∀ m, s < m → ‖f.coeff m‖ * c ^ m < f.gaussNorm norm c) :
     IsDistinguished c s f := by
-  have hlt : ‖f.coeff s - a‖ < ‖a‖ := lt_of_mul_lt_mul_right (ha ▸ hs) (pow_nonneg hc s)
+  have hcs : 0 ≤ c ^ s := by -- else `c ^ (s + 1) > 0`, but `ha` gives Gauss norm `≤ 0`
+    refine le_of_not_gt fun h ↦ ?_
+    have hc : c < 0 := not_le.mp fun hc ↦ h.not_ge (pow_nonneg hc s)
+    have h1 : 0 ≤ c ^ (s + 1) := by rw [pow_succ]; exact mul_nonneg_of_nonpos_of_nonpos h.le hc.le
+    linarith [hm (s + 1) s.lt_succ_self, mul_nonpos_of_nonneg_of_nonpos (norm_nonneg a) h.le,
+      mul_nonneg (norm_nonneg (f.coeff (s + 1))) h1]
+  have hlt : ‖f.coeff s - a‖ < ‖a‖ := lt_of_mul_lt_mul_right (ha ▸ hs) hcs
   refine ⟨?_, hm⟩
   rw [← ha, ← sub_add_cancel (f.coeff s) a,
     IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm hlt.ne, max_eq_right hlt.le]
@@ -806,7 +810,7 @@ theorem isRestricted_mk_tsum_coeff_of_tendsto_gaussNorm_zero (hc : 0 < c)
     rw [PowerSeries.coeff_mk]
     exact hcoeff n
   rw [heq]
-  exact (∑' k, A k).2
+  exact (∑' k, A k).property
 
 end Summation
 
@@ -851,12 +855,10 @@ theorem IsDistinguished.norm_coeff_mul_mul_pow_lt (hf : IsDistinguished c i f)
 /-- A product term is strictly below the product of the Gauss norms when one of its
 coefficients lies before the corresponding lowest dominant degree. -/
 private theorem IsLowestDominant.norm_coeff_mul_mul_pow_lt (hf : IsLowestDominant c i f)
-    (hg : IsLowestDominant c j g) (hc : 0 < c) (hbf : f.HasGaussNorm norm c)
-    (hbg : g.HasGaussNorm norm c) {m n : ℕ} (h : m < i ∨ n < j) :
-    ‖f.coeff m * g.coeff n‖ * c ^ (m + n) <
-      f.gaussNorm norm c * g.gaussNorm norm c :=
-  norm_coeff_mul_mul_pow_lt_of_lt hc hbf hbg hf.gaussNorm_pos hg.gaussNorm_pos
-    (h.imp (hf.norm_coeff_mul_pow_lt _) (hg.norm_coeff_mul_pow_lt _))
+    (hg : IsLowestDominant c j g) (hc : 0 < c) {m n : ℕ} (h : m < i ∨ n < j) :
+    ‖f.coeff m * g.coeff n‖ * c ^ (m + n) < f.gaussNorm norm c * g.gaussNorm norm c :=
+  norm_coeff_mul_mul_pow_lt_of_lt hc hf.hasGaussNorm hg.hasGaussNorm hf.gaussNorm_pos
+    hg.gaussNorm_pos (h.imp (hf.norm_coeff_mul_pow_lt _) (hg.norm_coeff_mul_pow_lt _))
 
 variable [IsUltrametricDist R]
 
@@ -866,21 +868,11 @@ private theorem norm_coeff_mul_mul_pow_lt_of_forall_lt (hc : 0 ≤ c) {m : ℕ}
     (hlt : ∀ m₁ m₂, m₁ + m₂ = m →
       ‖f.coeff m₁ * g.coeff m₂‖ * c ^ (m₁ + m₂) < f.gaussNorm norm c * g.gaussNorm norm c) :
     ‖(f * g).coeff m‖ * c ^ m < f.gaussNorm norm c * g.gaussNorm norm c := by
-  rw [PowerSeries.coeff_mul]
   have hne := Finset.HasAntidiagonal.nonempty_antidiagonal m
-  calc
-    ‖∑ p ∈ Finset.antidiagonal m, f.coeff p.1 * g.coeff p.2‖ * c ^ m
-        ≤ (Finset.antidiagonal m).sup' hne
-            (fun p : ℕ × ℕ ↦ ‖f.coeff p.1 * g.coeff p.2‖) * c ^ m :=
-      mul_le_mul_of_nonneg_right (hne.norm_sum_le_sup'_norm
-        (fun p : ℕ × ℕ ↦ f.coeff p.1 * g.coeff p.2)) (pow_nonneg hc m)
-    _ = (Finset.antidiagonal m).sup' hne
-        (fun p : ℕ × ℕ ↦ ‖f.coeff p.1 * g.coeff p.2‖ * c ^ m) :=
-      Finset.sup'_mul₀ (pow_nonneg hc m) _ _ _
-    _ < f.gaussNorm norm c * g.gaussNorm norm c :=
-      (Finset.sup'_lt_iff hne).2 fun p hp ↦ by
-        have hsum : p.1 + p.2 = m := Finset.mem_antidiagonal.mp hp
-        simpa only [hsum] using hlt p.1 p.2 hsum
+  refine (norm_coeff_mul_mul_pow_le_sup' hc hne).trans_lt <|
+    (Finset.sup'_lt_iff hne).2 fun p hp ↦ by
+      have hsum : p.1 + p.2 = m := Finset.mem_antidiagonal.mp hp
+      simpa only [hsum] using hlt p.1 p.2 hsum
 
 /-- A degree in which the coefficient of `f * g` realises the product of the Gauss norms makes the
 Gauss norm of `f * g` that product. -/
@@ -957,21 +949,20 @@ theorem IsDistinguished.mul (hf : IsDistinguished c i f) (hg : IsDistinguished c
       fun m₁ m₂ hsum ↦ hf.norm_coeff_mul_mul_pow_lt hg hc (by omega)⟩
 
 /-- The product of series with lowest dominant degrees `i` and `j` has lowest dominant degree
-`i + j` at a positive radius, provided both have bounded weighted coefficient norms and the
-product of their lowest dominant coefficients has the product of their norms. -/
+`i + j` at a positive radius, provided the product of their lowest dominant coefficients has the
+product of their norms. -/
 theorem IsLowestDominant.mul (hf : IsLowestDominant c i f) (hg : IsLowestDominant c j g)
-    (hc : 0 < c) (hbf : f.HasGaussNorm norm c) (hbg : g.HasGaussNorm norm c)
-    (hij : ‖f.coeff i * g.coeff j‖ = ‖f.coeff i‖ * ‖g.coeff j‖) :
+    (hc : 0 < c) (hij : ‖f.coeff i * g.coeff j‖ = ‖f.coeff i‖ * ‖g.coeff j‖) :
     IsLowestDominant c (i + j) (f * g) := by
   have hdom : ‖(f * g).coeff (i + j)‖ * c ^ (i + j) = f.gaussNorm norm c * g.gaussNorm norm c :=
     norm_coeff_mul_mul_pow_eq_of_lt hc hf.norm_coeff_mul_pow_eq hg.norm_coeff_mul_pow_eq
-      hij fun m n hmn hne ↦ hf.norm_coeff_mul_mul_pow_lt hg hc hbf hbg <| by
+      hij fun m n hmn hne ↦ hf.norm_coeff_mul_mul_pow_lt hg hc <| by
         have : m ≠ i ∨ n ≠ j := by simpa only [Ne, Prod.ext_iff, not_and_or] using hne
         omega
-  have hmul := gaussNorm_mul_eq_of_norm_coeff_mul_pow_eq hc hbf hbg hdom
+  have hmul := gaussNorm_mul_eq_of_norm_coeff_mul_pow_eq hc hf.hasGaussNorm hg.hasGaussNorm hdom
   refine ⟨hmul ▸ mul_pos hf.gaussNorm_pos hg.gaussNorm_pos, hdom.trans hmul.symm,
     fun m hm ↦ hmul ▸ norm_coeff_mul_mul_pow_lt_of_forall_lt hc.le
-      fun m₁ m₂ hsum ↦ hf.norm_coeff_mul_mul_pow_lt hg hc hbf hbg (by omega)⟩
+      fun m₁ m₂ hsum ↦ hf.norm_coeff_mul_mul_pow_lt hg hc (by omega)⟩
 
 end Multiplication
 
@@ -1013,11 +1004,11 @@ noncomputable def gaussValuation (hc : 0 < c) :
     exact (PowerSeries.gaussNorm_C
       (v := (NormMulClass.isAbsoluteValue_norm (α := R)).toAbsoluteValue)
       (hc := hc.le) (r := (1 : R))).trans norm_one
-  map_mul' f g := NNReal.eq <| gaussNorm_mul_of_isRestricted hc f.2 g.2
+  map_mul' f g := NNReal.eq <| gaussNorm_mul_of_isRestricted hc f.property g.property
   map_add_le_max' f g :=
     PowerSeries.gaussNorm_add_le_max norm c _ _ hc.le norm_nonneg
       IsUltrametricDist.isNonarchimedean_norm
-      (hasGaussNorm_of_isRestricted f.2) (hasGaussNorm_of_isRestricted g.2)
+      (hasGaussNorm_of_isRestricted f.property) (hasGaussNorm_of_isRestricted g.property)
 
 /-- The Gauss valuation is the Gauss norm, read in `ℝ`. -/
 @[simp]
@@ -1063,7 +1054,7 @@ theorem gaussValuation_eq_zero_iff (hc : 0 < c)
     {f : PowerSeries.IsRestricted.subring (R := R) c} :
     gaussValuation hc f = 0 ↔ f = 0 := by
   rw [← NNReal.coe_eq_zero, coe_gaussValuation, PowerSeries.gaussNorm_eq_zero_iff norm c _
-    norm_zero norm_nonneg (fun _ ↦ norm_eq_zero.mp) hc (hasGaussNorm_of_isRestricted f.2),
+    norm_zero norm_nonneg (fun _ ↦ norm_eq_zero.mp) hc (hasGaussNorm_of_isRestricted f.property),
     ZeroMemClass.coe_eq_zero]
 
 end
@@ -1080,12 +1071,12 @@ variable {f g : PowerSeries.IsRestricted.subring (R := R) c}
 private noncomputable def distinguishedDegree (hc : 0 < c)
     (f : PowerSeries.IsRestricted.subring (R := R) c) : ℕ :=
   open Classical in
-  if hf : f = 0 then 0 else (exists_isDistinguished hc f.2 (by simpa using hf)).choose
+  if hf : f = 0 then 0 else (exists_isDistinguished hc f.property (by simpa using hf)).choose
 
 private theorem isDistinguished_distinguishedDegree (hc : 0 < c) (hf : f ≠ 0) :
     IsDistinguished c (distinguishedDegree hc f) (f : PowerSeries R) := by
   simp only [distinguishedDegree, hf, ↓reduceDIte]
-  exact (exists_isDistinguished hc f.2 (by simpa using hf)).choose_spec
+  exact (exists_isDistinguished hc f.property (by simpa using hf)).choose_spec
 
 private theorem distinguishedDegree_eq (hc : 0 < c) {s : ℕ}
     (hs : IsDistinguished c s (f : PowerSeries R)) : distinguishedDegree hc f = s :=
@@ -1096,12 +1087,12 @@ private theorem distinguishedDegree_eq (hc : 0 < c) {s : ℕ}
 private noncomputable def lowestDominantDegree (hc : 0 < c)
     (f : PowerSeries.IsRestricted.subring (R := R) c) : ℕ :=
   open Classical in
-  if hf : f = 0 then 0 else (exists_isLowestDominant hc f.2 (by simpa using hf)).choose
+  if hf : f = 0 then 0 else (exists_isLowestDominant hc f.property (by simpa using hf)).choose
 
 private theorem isLowestDominant_lowestDominantDegree (hc : 0 < c) (hf : f ≠ 0) :
     IsLowestDominant c (lowestDominantDegree hc f) (f : PowerSeries R) := by
   simp only [lowestDominantDegree, hf, ↓reduceDIte]
-  exact (exists_isLowestDominant hc f.2 (by simpa using hf)).choose_spec
+  exact (exists_isLowestDominant hc f.property (by simpa using hf)).choose_spec
 
 private theorem lowestDominantDegree_eq (hc : 0 < c) {s : ℕ}
     (hs : IsLowestDominant c s (f : PowerSeries R)) : lowestDominantDegree hc f = s :=
@@ -1145,8 +1136,7 @@ private theorem distinguishedDegree_mul (hc : 0 < c) (hf : f ≠ 0) (hg : g ≠ 
 private theorem lowestDominantDegree_mul (hc : 0 < c) (hf : f ≠ 0) (hg : g ≠ 0) :
     lowestDominantDegree hc (f * g) = lowestDominantDegree hc f + lowestDominantDegree hc g := by
   have h := (isLowestDominant_lowestDominantDegree hc hf).mul
-    (isLowestDominant_lowestDominantDegree hc hg) hc (hasGaussNorm_of_isRestricted f.2)
-    (hasGaussNorm_of_isRestricted g.2) (norm_mul _ _)
+    (isLowestDominant_lowestDominantDegree hc hg) hc (norm_mul _ _)
   rw [← MulMemClass.coe_mul] at h
   exact lowestDominantDegree_eq hc h
 
@@ -1246,7 +1236,7 @@ private noncomputable def lexValuation (hc : 0 < c)
     · rw [add_zero]
     rcases eq_or_ne f 0 with rfl | hf
     · rw [lexValue_zero] at hgf
-      refine absurd (le_zero_iff.mp hgf) ?_
+      refine absurd (nonpos_iff_eq_zero.mp hgf) ?_
       rw [lexValue_of_ne_zero hc d hg]
       exact WithZero.coe_ne_zero
     have hgf' := (lexValue_le_lexValue_iff hc d hg hf).mp hgf
@@ -1298,7 +1288,8 @@ private theorem norm_coeff_add_mul_pow_lt_of_isLowestDominant (hc : 0 < c)
   refine (norm_coeff_add_mul_pow_le_max _ _ hc.le m).trans_lt
     (max_lt (hs.norm_coeff_mul_pow_lt m hm) ?_)
   rcases hle.lt_or_eq with hlt | heq
-  · exact (PowerSeries.le_gaussNorm norm c _ (hasGaussNorm_of_isRestricted g.2) m).trans_lt hlt
+  · exact (PowerSeries.le_gaussNorm norm c _ (hasGaussNorm_of_isRestricted g.property) m).trans_lt
+      hlt
   · rw [← coe_gaussValuation hc, ← heq, coe_gaussValuation]
     exact ht.norm_coeff_mul_pow_lt m (hm.trans_le (hdeg heq))
 
@@ -1429,7 +1420,7 @@ theorem gaussValuationAbove_lt_of_lt (hc : 0 < c)
     (h : gaussValuation hc f < gaussValuation hc g) :
     gaussValuationAbove hc f < gaussValuationAbove hc g := by
   have hg : gaussValuation hc g ≠ 0 := (pos_of_gt h).ne'
-  obtain ⟨t, ht⟩ := exists_isDistinguished hc g.2
+  obtain ⟨t, ht⟩ := exists_isDistinguished hc g.property
     (by simpa using (gaussValuation_eq_zero_iff hc).not.mp hg)
   rw [gaussValuationAbove_eq_coe hc ht (u := Units.mk0 _ hg) rfl, gaussValuationAbove_eq_lexValue]
   exact lexValue_lt_coe hc _ h _
@@ -1440,7 +1431,7 @@ theorem gaussValuationBelow_lt_of_lt (hc : 0 < c)
     (h : gaussValuation hc f < gaussValuation hc g) :
     gaussValuationBelow hc f < gaussValuationBelow hc g := by
   have hg : gaussValuation hc g ≠ 0 := (pos_of_gt h).ne'
-  obtain ⟨t, ht⟩ := exists_isLowestDominant hc g.2
+  obtain ⟨t, ht⟩ := exists_isLowestDominant hc g.property
     (by simpa using (gaussValuation_eq_zero_iff hc).not.mp hg)
   rw [gaussValuationBelow_eq_coe hc ht (u := Units.mk0 _ hg) rfl, gaussValuationBelow_eq_lexValue]
   exact lexValue_lt_coe hc _ h _
@@ -1459,13 +1450,14 @@ theorem gaussValuationAbove_monomial_coeff_le (hc : 0 < c) (n : ℕ) :
       Subtype.ext (by simp [ha])
     rw [h0, map_zero]
     exact zero_le
-  obtain ⟨s, hs⟩ := exists_isDistinguished hc f.2 fun h ↦ ha (by simp [h])
+  obtain ⟨s, hs⟩ := exists_isDistinguished hc f.property fun h ↦ ha (by simp [h])
   have hm := isDistinguished_monomial hc ha n
   rw [gaussValuationAbove_le_iff hc hm hs, ← NNReal.coe_lt_coe, ← NNReal.coe_inj,
     coe_gaussValuation, coe_gaussValuation, ← hm.norm_coeff_mul_pow_eq,
     PowerSeries.coeff_monomial_same]
   -- the weighted coefficient `‖aₙ‖ cⁿ` attains the Gauss norm only up to the distinguished degree
-  exact (PowerSeries.le_gaussNorm norm c _ (hasGaussNorm_of_isRestricted f.2) n).lt_or_eq.imp_right
+  exact (PowerSeries.le_gaussNorm norm c _ (hasGaussNorm_of_isRestricted f.property)
+      n).lt_or_eq.imp_right
     fun heq ↦ ⟨heq, not_lt.mp fun hsn ↦ (hs.norm_coeff_mul_pow_lt n hsn).ne heq⟩
 
 /-- **Every monomial of `f` is at most `f` just below `c`.** The monomial `aₙ Xⁿ` of `f` has Gauss
@@ -1482,13 +1474,14 @@ theorem gaussValuationBelow_monomial_coeff_le (hc : 0 < c) (n : ℕ) :
       Subtype.ext (by simp [ha])
     rw [h0, map_zero]
     exact zero_le
-  obtain ⟨s, hs⟩ := exists_isLowestDominant hc f.2 fun h ↦ ha (by simp [h])
+  obtain ⟨s, hs⟩ := exists_isLowestDominant hc f.property fun h ↦ ha (by simp [h])
   have hm := isLowestDominant_monomial hc ha n
   rw [gaussValuationBelow_le_iff hc hm hs, ← NNReal.coe_lt_coe, ← NNReal.coe_inj,
     coe_gaussValuation, coe_gaussValuation, ← hm.norm_coeff_mul_pow_eq,
     PowerSeries.coeff_monomial_same]
   -- the weighted coefficient `‖aₙ‖ cⁿ` attains the Gauss norm only from the lowest dominant degree
-  exact (PowerSeries.le_gaussNorm norm c _ (hasGaussNorm_of_isRestricted f.2) n).lt_or_eq.imp_right
+  exact (PowerSeries.le_gaussNorm norm c _ (hasGaussNorm_of_isRestricted f.property)
+      n).lt_or_eq.imp_right
     fun heq ↦ ⟨heq, not_lt.mp fun hns ↦ (hs.norm_coeff_mul_pow_lt n hns).ne heq⟩
 
 end LexValuation
