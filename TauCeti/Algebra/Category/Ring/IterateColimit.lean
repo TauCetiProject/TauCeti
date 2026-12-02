@@ -36,6 +36,10 @@ vector Frobenius of the sheaf `WO_X`.
 
 * `CategoryTheory.Functor.isColimitIterateColimitCocone`: `P.iterateColimit φ` is the colimit of
   `P →φ P →φ ⋯`.
+* `CategoryTheory.Functor.map_iterate_app`: the maps of `P` intertwine the iterates of the
+  components of `φ`.
+* `RingHom.IterateColimit.eqToHom_mk`: equal endomorphisms of a commutative ring have the same
+  iterate colimit, and the identification is the identity on the stages.
 -/
 
 public noncomputable section
@@ -52,6 +56,11 @@ variable {C : Type v} [Category.{w} C] (P : C ⥤ CommRingCat.{u}) (φ : P ⟶ P
 theorem semiconj_map_app {U V : C} (i : U ⟶ V) :
     Function.Semiconj (P.map i).hom (φ.app U).hom (φ.app V).hom := fun x ↦
   (NatTrans.naturality_apply φ i x).symm
+
+/-- The maps of `P` intertwine the iterates of the components of `φ`. -/
+theorem map_iterate_app {U V : C} (i : U ⟶ V) (k : ℕ) (x : ToType (P.obj U)) :
+    P.map i ((φ.app U).hom^[k] x) = (φ.app V).hom^[k] (P.map i x) :=
+  (P.semiconj_map_app φ i).iterate_right k x
 
 -- This is reducible so that the values of `P.iterateColimit φ` are seen to be iterate colimits,
 -- also when elaborating maps out of them.
@@ -75,6 +84,8 @@ theorem iterateColimit_obj (U : C) :
     (P.iterateColimit φ).obj U = .of (φ.app U).hom.IterateColimit :=
   (rfl)
 
+-- Not `@[simp]`: `simp` already proves it by `ConcreteCategory.hom_ofHom` and
+-- `RingHom.IterateColimit.map_mk`, so the `simpNF` linter rejects the attribute.
 theorem iterateColimit_map_mk {U V : C} (i : U ⟶ V) (n : ℕ) (x : ToType (P.obj U)) :
     (P.iterateColimit φ).map i (RingHom.IterateColimit.mk _ n x) =
       RingHom.IterateColimit.mk _ n (P.map i x) :=
@@ -151,3 +162,15 @@ def isColimitIterateColimitCocone : IsColimit (P.iterateColimitCocone φ) where
     exact hm n
 
 end CategoryTheory.Functor
+
+namespace RingHom.IterateColimit
+
+/-- Equal endomorphisms of a commutative ring have the same iterate colimit; the identification is
+the identity on the stages. -/
+theorem eqToHom_mk {A : CommRingCat.{u}} {f g : A ⟶ A} (h : f = g) (n : ℕ) (x : ToType A) :
+    eqToHom (congrArg (fun f : A ⟶ A ↦ CommRingCat.of f.hom.IterateColimit) h)
+      (RingHom.IterateColimit.mk f.hom n x) = RingHom.IterateColimit.mk g.hom n x := by
+  subst h
+  rfl
+
+end RingHom.IterateColimit

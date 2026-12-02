@@ -102,15 +102,6 @@ theorem toFrobeniusInvertedWittVectorSheaf_eq :
         eqToHom (X.frobeniusInvertedWittVectorSheaf_eq p).symm :=
   (Category.comp_id _).symm
 
-/-- Equal endomorphisms have the same iterate colimit; the identification is the identity on
-the stages. -/
-private theorem eqToHom_mk {A : CommRingCat.{u}} {f g : A ⟶ A} (h : f = g) (n : ℕ)
-    (x : ToType A) :
-    eqToHom (congrArg (fun f : A ⟶ A ↦ CommRingCat.of f.hom.IterateColimit) h)
-      (RingHom.IterateColimit.mk f.hom n x) = RingHom.IterateColimit.mk g.hom n x := by
-  subst h
-  rfl
-
 -- The `eqToIso` identifies the iterate colimit along `(wittVectorFrobenius p).app Γ(X, U)` with
 -- `FrobeniusInverted p Γ(X, U)`, the iterate colimit along `WittVector.frobenius`; the two
 -- endomorphisms agree by `CommRingCat.wittVectorFrobenius_app` and `CommRingCat.hom_ofHom`.
@@ -139,7 +130,8 @@ theorem frobeniusInvertedWittVectorSheafAffineIso_hom_toFrobeniusInvertedWittVec
         (X.wittVectorSheafFrobenius p) 0 U) x).trans
       (Functor.toIterateColimit_app (X.wittVectorSheaf p).obj (X.wittVectorSheafFrobenius p).hom 0
         (op U.toOpens) x)
-  have h2 := eqToHom_mk (X.wittVectorSheafFrobenius_hom_app p U.toOpens) 0 x
+  have h2 :=
+    RingHom.IterateColimit.eqToHom_mk (X.wittVectorSheafFrobenius_hom_app p U.toOpens) 0 x
   -- Unfold `frobeniusInvertedWittVectorSheafAffineIso` into `iterateColimitAffineIso` followed by
   -- `eqToHom`, and evaluate the composition (`Iso.trans_hom`, `eqToIso.hom`,
   -- `CommRingCat.comp_apply`). As in `frobeniusInvertedWittVectorSheafAffineIso_hom_naturality`,
@@ -190,9 +182,11 @@ theorem frobeniusInvertedWittVectorSheafAffineIso_hom_naturality {U V : X.Affine
   obtain ⟨n, x, hx⟩ := RingHom.IterateColimit.exists_eq_mk (A U z)
   rw [h1, hx]
   refine (congrArg (fun y ↦ eqToHom (e V) y) (Functor.iterateColimit_map_mk _ _ res n x)).trans
-    ((eqToHom_mk (X.wittVectorSheafFrobenius_hom_app p V.toOpens) n _).trans
+    ((RingHom.IterateColimit.eqToHom_mk
+      (X.wittVectorSheafFrobenius_hom_app p V.toOpens) n _).trans
       (Eq.trans ?_ (congrArg (TauCeti.WittVector.FrobeniusInverted.map (X.presheaf.map res).hom)
-        (eqToHom_mk (X.wittVectorSheafFrobenius_hom_app p U.toOpens) n x)).symm))
+        (RingHom.IterateColimit.eqToHom_mk
+          (X.wittVectorSheafFrobenius_hom_app p U.toOpens) n x)).symm))
   exact (TauCeti.WittVector.FrobeniusInverted.map_mk _ n x).symm
 
 /-- On a perfect scheme, the Witt vector Frobenius `F : WO_X → WO_X` is an automorphism. -/

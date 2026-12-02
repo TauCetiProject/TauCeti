@@ -52,12 +52,6 @@ include hF
 open RingHom.IterateColimit
 
 omit hF in
-/-- Applying `φ` commutes with restriction, also after iterating. -/
-private theorem map_iterate {U V : (Opens X)ᵒᵖ} (i : U ⟶ V) (k : ℕ) (x : ToType (F.obj U)) :
-    F.map i ((φ.app U).hom^[k] x) = (φ.app V).hom^[k] (F.map i x) :=
-  ((Functor.semiconj_map_app F φ i).iterate_right k) x
-
-omit hF in
 /-- Restrictions that agree after `k` applications of `φ` agree after any `N ≥ k` applications of
 `φ` before restricting. -/
 private theorem map_iterate_eq_of_le {U U' V : (Opens X)ᵒᵖ} (i : U ⟶ V) (j : U' ⟶ V)
@@ -65,7 +59,7 @@ private theorem map_iterate_eq_of_le {U U' V : (Opens X)ᵒᵖ} (i : U ⟶ V) (j
     (h : (φ.app V).hom^[k] (F.map i x) = (φ.app V).hom^[k] (F.map j y)) :
     F.map i ((φ.app U).hom^[N] x) = F.map j ((φ.app U').hom^[N] y) := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hkN
-  rw [map_iterate, map_iterate, Nat.add_comm, Function.iterate_add_apply,
+  rw [Functor.map_iterate_app, Functor.map_iterate_app, Nat.add_comm, Function.iterate_add_apply,
     Function.iterate_add_apply, h]
 
 /-- **Separation over finite covers.** Two sections of the iterate colimit presheaf of a sheaf
