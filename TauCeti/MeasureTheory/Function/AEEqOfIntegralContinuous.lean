@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
 public import Mathlib.MeasureTheory.Measure.Regular
 public import Mathlib.Topology.UrysohnsLemma
+import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.Topology.UrysohnsLemma
 
 /-!
@@ -48,6 +50,9 @@ measure.
 * `MeasureTheory.Integrable.integral_smul_eq_zero_of_span_closure_eq_top`: on a compact space, if
   the integrals of an integrable function against a family of continuous scalar functions with
   dense span vanish, then its integrals against all continuous scalar functions vanish.
+* `MeasureTheory.Continuous.eq_zero_of_forall_integral_smul_eq_zero`: on a compact space with an
+  open-positive finite measure, a continuous scalar function whose integral against every
+  continuous function vanishes is identically zero.
 -/
 
 public section
@@ -201,6 +206,31 @@ theorem Integrable.integral_smul_eq_zero_of_span_closure_eq_top (hf : Integrable
     ContinuousLinearMap.ext_on (Submodule.dense_iff_topologicalClosure_eq_top.2 hS) fun ψ hψ ↦ by
       rw [hLc, h ψ hψ, zero_apply]
   rw [← hLc, hL0, zero_apply]
+
+/-- On a compact space with an open-positive finite measure, a continuous scalar function whose
+integral against every continuous function vanishes is identically zero. -/
+theorem Continuous.eq_zero_of_forall_integral_smul_eq_zero {X 𝕜 : Type*} [TopologicalSpace X]
+    [CompactSpace X] [MeasurableSpace X] [OpensMeasurableSpace X] {μ : Measure X}
+    [IsFiniteMeasure μ] [μ.IsOpenPosMeasure] [RCLike 𝕜] {g : X → 𝕜} (hg : Continuous g)
+    (h : ∀ φ : C(X, 𝕜), ∫ x, φ x • g x ∂μ = 0) : g = 0 := by
+  have htest : ∫ x, star (g x) * g x ∂μ = 0 := by
+    simpa only [ContinuousMap.coe_mk, smul_eq_mul] using
+      h ⟨fun x ↦ star (g x), continuous_star.comp hg⟩
+  have hint_sq : Integrable (fun x : X ↦ star (g x) * g x) μ :=
+    ((continuous_star.comp hg).mul hg).integrable_of_hasCompactSupport (.of_compactSpace _)
+  have hre_pt (x : X) : RCLike.re (star (g x) * g x) = ‖g x‖ ^ 2 := by
+    rw [RCLike.star_def, RCLike.conj_mul, ← RCLike.ofReal_pow, RCLike.ofReal_re]
+  have hsq : ∫ x : X, ‖g x‖ ^ 2 ∂μ = 0 := by
+    have hre : ∫ x : X, RCLike.re (star (g x) * g x) ∂μ = 0 := by
+      rw [integral_re hint_sq, htest, map_zero]
+    simpa only [hre_pt] using hre
+  have hae : (fun x : X ↦ ‖g x‖ ^ 2) =ᵐ[μ] 0 :=
+    (integral_eq_zero_iff_of_nonneg (fun _ ↦ sq_nonneg _)
+      ((hg.norm.pow 2).integrable_of_hasCompactSupport (.of_compactSpace _))).mp hsq
+  funext x
+  have h0 : ‖g x‖ ^ 2 = 0 :=
+    congrFun ((Continuous.ae_eq_iff_eq μ (hg.norm.pow 2) continuous_const).mp hae) x
+  exact norm_eq_zero.mp (sq_eq_zero_iff.mp h0)
 
 end DenseSpan
 

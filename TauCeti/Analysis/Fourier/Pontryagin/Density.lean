@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.Pontryagin.Uniqueness
 public import Mathlib.Analysis.CStarAlgebra.ContinuousMap
 public import Mathlib.Analysis.CStarAlgebra.Spectrum
-import TauCeti.Analysis.Fourier.CompactAbelian
+public import Mathlib.Topology.ContinuousMap.StoneWeierstrass
 
 /-!
 # Density of the evaluation characters on a compact Pontryagin dual
@@ -45,42 +45,16 @@ dense subspace of the continuous functions, by the Stone–Weierstrass theorem. 
 theorem dense_span_evalBoundedContinuous :
     Dense (Submodule.span ℂ (Set.range fun g : G => (evalBoundedContinuous g).toContinuousMap) :
       Set C(PontryaginDual (Multiplicative G), ℂ)) := by
-  let A := Additive (_root_.PontryaginDual (Multiplicative G))
-  let evalChar (g : G) : AddChar A Circle :=
-    { toFun := fun ψ ↦ (Additive.toMul ψ) (Multiplicative.ofAdd g)
-      map_zero_eq_one' := by simp [toMul_zero]
-      map_add_eq_mul' := fun ψ₁ ψ₂ ↦ by rw [toMul_add]; exact (rfl) }
-  have heval (g : G) (ψ : A) : evalChar g ψ = (Additive.toMul ψ) (Multiplicative.ofAdd g) := (rfl)
-  let χ : AddChar G (AddChar A Circle) :=
-    { toFun := evalChar
-      map_zero_eq_one' := by ext ψ; simp [heval]
-      map_add_eq_mul' := fun g₁ g₂ ↦ by ext ψ; simp [heval, ofAdd_add, _root_.map_mul] }
-  have hcont (g : G) : Continuous (χ g) :=
-    continuous_induced_rng.2 (TauCeti.PontryaginDual.continuous_coe_eval_const
-      (Multiplicative.ofAdd g))
-  have hsep : ∀ ψ : A, (∀ g : G, χ g ψ = 1) → ψ = 0 := fun ψ hψ ↦ by
-    apply Additive.toMul.injective
-    ext x
-    exact congrArg Subtype.val (hψ (Multiplicative.toAdd x))
-  -- `Additive` carries the identical topology as `PontryaginDual (Multiplicative G)`.
-  let e : C(_root_.PontryaginDual (Multiplicative G), A) := ⟨Additive.ofMul, continuous_id⟩
-  let Φ : C(A, ℂ) →ₗ[ℂ] C(_root_.PontryaginDual (Multiplicative G), ℂ) :=
-    { toFun := fun f ↦ f.comp e
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun _ _ ↦ rfl }
-  have hΦ_apply (f : C(A, ℂ)) (ψ : _root_.PontryaginDual (Multiplicative G)) :
-      Φ f ψ = f (Additive.ofMul ψ) := (rfl)
-  have hΦ_cont : Continuous Φ := ContinuousMap.continuous_precomp e
-  have hΦ_surj : Function.Surjective Φ := fun f ↦ ⟨f.comp ⟨Additive.toMul, continuous_id⟩, rfl⟩
-  have hdense := hΦ_surj.denseRange.dense_image hΦ_cont
-    (TauCeti.dense_span_range_addCharContinuousMap χ hcont hsep)
-  refine hdense.mono ?_
-  rw [← Submodule.map_coe, Submodule.map_span]
-  refine Submodule.span_mono ?_
-  rintro _ ⟨_, ⟨g, rfl⟩, rfl⟩
-  refine ⟨g, ?_⟩
-  ext ψ
-  simp [hΦ_apply, χ, heval]
+  let S := (evalPoly (G := G)).map (BoundedContinuousFunction.toContinuousMapStarₐ ℂ)
+  have hS : Dense (S : Set C(PontryaginDual (Multiplicative G), ℂ)) := by
+    rw [dense_iff_closure_eq, ← StarSubalgebra.topologicalClosure_coe,
+      ContinuousMap.starSubalgebra_topologicalClosure_eq_top_of_separatesPoints S
+        separatesPoints_evalPoly, StarSubalgebra.coe_top]
+  refine hS.mono ?_
+  rintro _ ⟨f, hf, rfl⟩
+  obtain ⟨a, rfl⟩ := (mem_evalPoly f).1 hf
+  simp only [Finsupp.sum, map_sum, SetLike.mem_coe]
+  exact Submodule.sum_mem _ fun g _ => Submodule.smul_mem _ _ (Submodule.subset_span ⟨g, rfl⟩)
 
 /-- A closed subspace of the continuous functions on the compact Pontryagin dual of a discrete
 abelian group which contains every evaluation character is the whole space. -/

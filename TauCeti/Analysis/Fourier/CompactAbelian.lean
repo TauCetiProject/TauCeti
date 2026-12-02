@@ -195,35 +195,6 @@ theorem dense_span_range_addCharContinuousMap [CompactSpace G] [AddGroup I]
 
 variable [MeasurableSpace G] (μ : Measure G)
 
-omit [TopologicalSpace G] in
-private theorem integral_addChar_smul_eq_zero_of_quasiPeriods [MeasurableAdd G]
-    [μ.IsAddRightInvariant] [AddGroup I] (χ : AddChar I (AddChar G Circle)) {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℂ E] {f : G → E} (i : I)
-    (hmean : (∀ (a : G) (c : ℂ), (∀ x : G, c • f (x + a) = f x) → (χ i a : ℂ) = c) →
-      ∫ y, (χ i y : ℂ) • f y ∂μ = 0) :
-    ∫ y, (χ i y : ℂ) • f y ∂μ = 0 := by
-  by_contra hne
-  refine hne (hmean fun a c hper ↦ ?_)
-  have hshift : (χ i a : ℂ) • ∫ y, (χ i y : ℂ) • f (y + a) ∂μ =
-      ∫ y, (χ i y : ℂ) • f y ∂μ := by
-    rw [← integral_smul, ← integral_add_right_eq_self (fun y : G ↦ (χ i y : ℂ) • f y) a]
-    congr 1
-    funext y
-    rw [AddChar.map_add_eq_mul, Circle.coe_mul, smul_smul, mul_comm]
-  have hcmul : (χ i a : ℂ) • ∫ y, (χ i y : ℂ) • f y ∂μ =
-      c • ∫ y, (χ i y : ℂ) • f y ∂μ := by
-    calc (χ i a : ℂ) • ∫ y, (χ i y : ℂ) • f y ∂μ
-        = (χ i a : ℂ) • ∫ y, c • ((χ i y : ℂ) • f (y + a)) ∂μ := by
-          congr 2
-          funext y
-          rw [smul_comm, hper y]
-      _ = c • ((χ i a : ℂ) • ∫ y, (χ i y : ℂ) • f (y + a) ∂μ) := by
-          rw [integral_smul, smul_comm]
-      _ = c • ∫ y, (χ i y : ℂ) • f y ∂μ := by rw [hshift]
-  have hsub : ((χ i a : ℂ) - c) • ∫ y, (χ i y : ℂ) • f y ∂μ = 0 := by
-    rw [sub_smul, hcmul, sub_self]
-  exact sub_eq_zero.mp ((smul_eq_zero.mp hsub).resolve_right hne)
-
 /-- **Quasi-period vanishing criterion.** Let `f : G → E` be a continuous function from a compact
 topological additive group `G` (with a nonzero finite right-invariant measure `μ`) into a complex
 Banach space `E`, and let `χ : AddChar I (AddChar G Circle)` be a separating family of continuous
@@ -239,8 +210,12 @@ theorem eq_zero_of_forall_integral_addChar_smul_eq_zero [CompactSpace G] [OpensM
     (hmean : ∀ i : I, (∀ (a : G) (c : ℂ), (∀ x : G, c • f (x + a) = f x) → (χ i a : ℂ) = c) →
       ∫ y, (χ i y : ℂ) • f y ∂μ = 0) :
     f = 0 := by
-  have hall (i : I) : ∫ y, (χ i y : ℂ) • f y ∂μ = 0 :=
-    integral_addChar_smul_eq_zero_of_quasiPeriods μ χ i (hmean i)
+  have hall (i : I) : ∫ y, (χ i y : ℂ) • f y ∂μ = 0 := by
+    by_cases hq : ∀ (a : G) (c : ℂ), (∀ x : G, c • f (x + a) = f x) → (χ i a : ℂ) = c
+    · exact hmean i hq
+    · push Not at hq
+      obtain ⟨a, c, hper, hne⟩ := hq
+      exact (χ i).integral_smul_eq_zero_of_smul_comp_add μ hper hne
   have htop : (span ℂ (range (addCharContinuousMap χ hcont))).topologicalClosure = ⊤ :=
     Submodule.dense_iff_topologicalClosure_eq_top.mp
       (dense_span_range_addCharContinuousMap χ hcont hsep)
@@ -258,23 +233,10 @@ theorem eq_zero_of_forall_integral_addChar_smul_eq_zero [CompactSpace G] [OpensM
     simp only [map_smul] at hL
     simp only [addCharContinuousMap_apply]
     rw [hL, hall i, map_zero]
-  have htest := hLf_int.integral_smul_eq_zero_of_span_closure_eq_top htop hLf_zero
-    ⟨fun y ↦ star (L (f y)), continuous_star.comp (L.continuous.comp hf)⟩
-  have hint_sq : Integrable (fun y : G ↦ star (L (f y)) * L (f y)) μ :=
-    ((continuous_star.comp (L.continuous.comp hf)).mul
-      (L.continuous.comp hf)).integrable_of_hasCompactSupport (.of_compactSpace _)
-  have hsq : ∫ y : G, ‖L (f y)‖ ^ 2 ∂μ = 0 := by
-    have hre := congrArg RCLike.re htest
-    simp only [ContinuousMap.coe_mk, smul_eq_mul, map_zero] at hre
-    rw [← integral_re hint_sq] at hre
-    simpa [RCLike.star_def, Complex.conj_mul', ← Complex.ofReal_pow] using hre
-  have hae : (fun y : G ↦ ‖L (f y)‖ ^ 2) =ᵐ[μ] 0 :=
-    (integral_eq_zero_iff_of_nonneg (fun _ ↦ sq_nonneg _)
-      (((L.continuous.comp hf).norm.pow 2).integrable_of_hasCompactSupport
-        (.of_compactSpace _))).mp hsq
-  have h0 : ‖L (f x)‖ ^ 2 = 0 := congrFun ((Continuous.ae_eq_iff_eq μ
-    ((L.continuous.comp hf).norm.pow 2) continuous_const).mp hae) x
-  rw [sq_eq_zero_iff, norm_eq_zero] at h0
+  have hLf_eq : (fun y : G ↦ L (f y)) = 0 :=
+    (L.continuous.comp hf).eq_zero_of_forall_integral_smul_eq_zero
+      (hLf_int.integral_smul_eq_zero_of_span_closure_eq_top htop hLf_zero)
+  have h0 : L (f x) = 0 := congrFun hLf_eq x
   rw [h0] at hLx
   exact norm_eq_zero.mp (Complex.ofReal_eq_zero.mp hLx.symm)
 

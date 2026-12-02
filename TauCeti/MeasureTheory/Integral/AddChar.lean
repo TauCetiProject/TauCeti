@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
+import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
 /-!
@@ -26,6 +27,8 @@ measure or integrability of `χ` is needed, because the Bochner integral is tota
   `Circle`-valued additive character against any right-invariant probability measure.
 * `AddChar.tsum_eq_integral_tsum_smul`: term-by-term extraction of the trivial-character sub-sum
   of an absolutely summable Banach-space series.
+* `AddChar.integral_smul_eq_zero_of_smul_comp_add`: vanishing of `∫ y, (ψ y : ℂ) • f y ∂μ` when
+  `f` has a quasi-period `c • f (x + a) = f x` with `(ψ a : ℂ) ≠ c`.
 
 ## References
 
@@ -126,5 +129,29 @@ theorem tsum_eq_integral_tsum_smul [IsProbabilityMeasure μ] {ι E : Type*}
         congr 1
         funext x
         exact tsum_subtype_eq_of_support_subset (hsupp_f x)
+
+/-- If `f : G → E` satisfies the quasi-periodicity relation `∀ x, c • f (x + a) = f x` and
+`(ψ a : ℂ) ≠ c`, then `∫ y, (ψ y : ℂ) • f y ∂μ = 0`. -/
+theorem integral_smul_eq_zero_of_smul_comp_add {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] (ψ : AddChar G Circle) {f : G → E} {a : G} {c : ℂ}
+    (hper : ∀ x : G, c • f (x + a) = f x) (hψ : (ψ a : ℂ) ≠ c) :
+    ∫ y, (ψ y : ℂ) • f y ∂μ = 0 := by
+  have hshift : (ψ a : ℂ) • ∫ y, (ψ y : ℂ) • f (y + a) ∂μ = ∫ y, (ψ y : ℂ) • f y ∂μ := by
+    rw [← integral_smul, ← integral_add_right_eq_self (fun y : G ↦ (ψ y : ℂ) • f y) a]
+    congr 1
+    funext y
+    rw [AddChar.map_add_eq_mul, Circle.coe_mul, smul_smul, mul_comm]
+  have hcmul : (ψ a : ℂ) • ∫ y, (ψ y : ℂ) • f y ∂μ = c • ∫ y, (ψ y : ℂ) • f y ∂μ := by
+    calc (ψ a : ℂ) • ∫ y, (ψ y : ℂ) • f y ∂μ
+        = (ψ a : ℂ) • ∫ y, c • ((ψ y : ℂ) • f (y + a)) ∂μ := by
+          congr 2
+          funext y
+          rw [smul_comm, hper y]
+      _ = c • ((ψ a : ℂ) • ∫ y, (ψ y : ℂ) • f (y + a) ∂μ) := by
+          rw [integral_smul, smul_comm]
+      _ = c • ∫ y, (ψ y : ℂ) • f y ∂μ := by rw [hshift]
+  have hsub : ((ψ a : ℂ) - c) • ∫ y, (ψ y : ℂ) • f y ∂μ = 0 := by
+    rw [sub_smul, hcmul, sub_self]
+  exact (smul_eq_zero.mp hsub).resolve_left (sub_ne_zero.mpr hψ)
 
 end AddChar
