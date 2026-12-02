@@ -10,8 +10,9 @@ public import Mathlib.Algebra.Order.Group.Pointwise.Interval
 /-!
 # Pointwise products and sums of closed intervals
 
-`Set.Icc_mul_Icc_of_le` and `Set.Icc_add_Icc_of_le` identify the pointwise product and sum
-of two nonempty closed intervals with the interval obtained by combining their endpoints.
+`Set.Icc_mul_Icc_of_semilatticeSup` and `Set.Icc_add_Icc_of_semilatticeSup` identify the
+pointwise product and sum of two nonempty closed intervals with the interval obtained by
+combining their endpoints.
 
 `Set.nsmul_Icc_subset` bounds the `k`-fold sumset of `[a, b]` by `[k • a, k • b]`,
 using only a preorder and monotonicity of addition on both sides.
@@ -39,7 +40,7 @@ closed interval with the products of the corresponding endpoints. -/
 @[to_additive /-- In a cancellative ordered additive commutative monoid with suprema and
 differences of comparable elements, the pointwise sum of two nonempty closed intervals
 is the closed interval with the sums of the corresponding endpoints. -/]
-theorem Icc_mul_Icc_of_le {α : Type*} [CommMonoid α] [SemilatticeSup α]
+theorem Icc_mul_Icc_of_semilatticeSup {α : Type*} [CommMonoid α] [SemilatticeSup α]
     [IsOrderedCancelMonoid α] [ExistsMulOfLE α] {a b c d : α} (hab : a ≤ b) (hcd : c ≤ d) :
     Icc a b * Icc c d = Icc (a * c) (b * d) := by
   refine (Icc_mul_Icc_subset' _ _ _ _).antisymm ?_
