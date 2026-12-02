@@ -1035,6 +1035,13 @@ theorem mixedDeriv_neg (α β : List (Fin n)) (x ξ : CoordinateSpace n) :
   simp only [mixedDeriv_def]
   rw [h, coordinateDeriv_neg α, Pi.neg_apply]
 
+/-- Mixed derivatives of a difference of smooth functions are the differences of their mixed
+derivatives. -/
+theorem mixedDeriv_sub (ha : ContDiff ℝ ∞ a) (hb : ContDiff ℝ ∞ b) (α β : List (Fin n))
+    (x ξ : CoordinateSpace n) :
+    mixedDeriv α β (a - b) x ξ = mixedDeriv α β a x ξ - mixedDeriv α β b x ξ := by
+  rw [sub_eq_add_neg, mixedDeriv_add (b := -b) ha hb.neg, mixedDeriv_neg, ← sub_eq_add_neg]
+
 @[simp]
 theorem mixedDeriv_zero (α β : List (Fin n)) (x ξ : CoordinateSpace n) :
     mixedDeriv α β (0 : CoordinateSpace n × CoordinateSpace n → A) x ξ = 0 := by

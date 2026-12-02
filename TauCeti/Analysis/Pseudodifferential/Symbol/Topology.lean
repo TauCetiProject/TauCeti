@@ -521,9 +521,8 @@ theorem tendsto_inclusion_of_continuousAt_mixedDeriv (h : m < m')
   rw [seminormFamily_apply]
   refine lt_of_le_of_lt (seminorm_le_bound K α β _ (half_pos hε).le fun x hx ξ ↦ ?_)
     (half_lt_self hε)
-  rw [coefficient_sub, coefficient_inclusion, coefficient_inclusion, sub_eq_add_neg,
-    mixedDeriv_add (b y).contDiff_coefficient (b := -(b y₀).coefficient)
-      (b y₀).contDiff_coefficient.neg, mixedDeriv_neg, ← sub_eq_add_neg]
+  rw [coefficient_sub, coefficient_inclusion, coefficient_inclusion,
+    mixedDeriv_sub (b y).contDiff_coefficient (b y₀).contDiff_coefficient]
   rcases le_or_gt R ‖ξ‖ with hξ | hξ
   exacts [hyR x hx ξ hξ, hy x hx ξ hξ.le]
 
