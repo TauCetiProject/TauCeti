@@ -136,9 +136,7 @@ theorem naturals_degreeIdeal_eq_lowerCentralSeries (S : Type*) (c : ℕ) :
         (_root_.FreeLieAlgebra R S) c := by
   apply LieSubmodule.toSubmodule_injective
   rw [PositiveDegrees.degreeIdeal_toSubmodule, PositiveDegrees.degreeSubmodule_eq_degreeTail,
-    show PositiveDegrees.naturals.degree = Nat.castAddMonoidHom ℤ from
-      AddMonoidHom.ext PositiveDegrees.naturals_degree,
-    degreeTail_eq_lowerCentralSeries]
+    PositiveDegrees.naturals_degree_eq, degreeTail_eq_lowerCentralSeries]
 
 section ClassTwo
 

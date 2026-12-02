@@ -104,13 +104,8 @@ theorem exists_exp_ι_eq_exp_mul_exp (c : ℕ) (x y : F) :
       (Nat.castAddMonoidHom ℤ)
       (fun n hn => absurd hn (not_lt.mpr (Int.natCast_nonneg n)))).ideal (c + 1) =
       J ^ (c + 1) := by
-    have htr : ∀ (d : ℕ →+ ℤ) (hneg : ∀ n, d n < 0 → homogeneousSubmodule ℚ S n = ⊥),
-        d = PositiveDegrees.naturals.degree →
-          (UniversalEnvelopingAlgebra.degreeFiltration (homogeneousSubmodule ℚ S) d hneg).ideal
-            (c + 1) = J ^ (c + 1) := by
-      rintro _ _ rfl
-      exact degreeFiltration_eq_augmentation_pow ℚ S (c + 1)
-    exact htr _ _ (AddMonoidHom.ext PositiveDegrees.naturals_degree).symm
+    simpa only [PositiveDegrees.naturals_degree_eq] using
+      degreeFiltration_eq_augmentation_pow ℚ S (c + 1)
   obtain ⟨b, hb⟩ := UniversalEnvelopingAlgebra.exists_exp_ι_eq_exp_mul_exp
     (homogeneousSubmodule ℚ S) (homogeneousSubmodule_zero ℚ S) c x y
   have he : ∀ z : F, IsNilpotent.exp (Ideal.Quotient.mk (J ^ (c + 1)) (ι z)) =
@@ -259,15 +254,6 @@ theorem quotEquivOfEq_completionProjection_bchCompleted (c : ℕ) :
         IsNilpotent.exp (Ideal.Quotient.mk (J ^ (c + 1)) (ι Y)) := by
         rw [bchEnvEquiv_projection_completedExp, bchEnvEquiv_projection_completedExp]
         simp [bchEnvEquiv]
-
-/-- The order-`c` projection of `bchCompleted` is `bchElement c` transported back along the
-identification of degree ideals with lower central terms. -/
-theorem completionProjection_bchCompleted (c : ℕ) :
-    LieIdeal.completionProjection (naturals.degreeIdeal 𝓛)
-        (naturals.degreeIdeal_antitone 𝓛) c bchCompleted =
-      ((naturals.degreeIdeal 𝓛 c).quotEquivOfEq _
-          (naturals_degreeIdeal_eq_lowerCentralSeries ℚ (Fin 2) c)).symm (bchElement c) := by
-  rw [← quotEquivOfEq_completionProjection_bchCompleted c, LieEquiv.symm_apply_apply]
 
 end Completed
 

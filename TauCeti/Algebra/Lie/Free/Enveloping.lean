@@ -119,9 +119,7 @@ theorem comap_augmentation_pow_ι
         (_root_.UniversalEnvelopingAlgebra.ι R : F →ₗ⁅R⁆ U).toLinearMap =
       (LieModule.lowerCentralSeries R F F c).toSubmodule := by
   rw [← degreeFiltration_eq_augmentation_pow,
-    UniversalEnvelopingAlgebra.comap_degreeFiltration_ι ℒ _ _ hι,
-    ← PositiveDegrees.degreeSubmodule_eq_degreeTail,
-    ← PositiveDegrees.degreeIdeal_toSubmodule,
+    UniversalEnvelopingAlgebra.comap_degreeFiltration_succ_ι PositiveDegrees.naturals ℒ hι c,
     naturals_degreeIdeal_eq_lowerCentralSeries]
 
 /-- If the canonical map into the enveloping algebra is injective, the free nilpotent Lie algebra

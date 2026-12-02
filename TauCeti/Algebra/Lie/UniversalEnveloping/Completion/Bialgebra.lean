@@ -83,6 +83,15 @@ theorem completedCoproduct_mem_completionIdeal (hneg : ∀ n, d n < 0 → ℒ n 
   | 0, _, _ => by simp
   | k + 1, _, hx => (𝓕 hneg).mapCompletionₐ_mem_completionIdeal _ _ id monotone_id _ k hx
 
+private theorem liftₐ_projectionₐ_zero_of_representative
+    {A B : Type*} [Ring A] [Algebra R A] [Semiring B] [Algebra R B]
+    (F : AlgFiltration A) (f : A →ₐ[R] B) (hf : ∀ a ∈ F.ideal 1, f a = 0)
+    (x : F.completion) (a : A)
+    (ha : Ideal.Quotient.mk (F.ideal 1) a = F.projection 0 x) :
+    ((Ideal.Quotient.liftₐ (F.ideal 1) f hf).comp (F.projectionₐ 0)) x = f a := by
+  rw [AlgHom.comp_apply, AlgFiltration.projectionₐ_apply, ← ha,
+    ← Ideal.Quotient.mkₐ_eq_mk R, ← AlgHom.comp_apply, Ideal.Quotient.liftₐ_comp]
+
 /-- The completed counit on `completedEnveloping`, factored through the order-zero projection. -/
 noncomputable def completedCounit (hneg : ∀ n, d n < 0 → ℒ n = ⊥) :
     completedEnveloping ℒ d hneg →ₐ[R] R :=
@@ -94,10 +103,8 @@ noncomputable def completedCounit (hneg : ∀ n, d n < 0 → ℒ n = ⊥) :
 theorem completedCounit_of_representative (hneg : ∀ n, d n < 0 → ℒ n = ⊥)
     (x : completedEnveloping ℒ d hneg) (a : U)
     (ha : Ideal.Quotient.mk ((𝓕 hneg).ideal 1) a = (𝓕 hneg).projection 0 x) :
-    completedCounit ℒ d hneg x = Coalgebra.counit (R := R) a := by
-  rw [completedCounit, AlgHom.comp_apply, AlgFiltration.projectionₐ_apply, ← ha,
-    ← Ideal.Quotient.mkₐ_eq_mk R, ← AlgHom.comp_apply, Ideal.Quotient.liftₐ_comp,
-    Bialgebra.counitAlgHom_apply]
+    completedCounit ℒ d hneg x = Coalgebra.counit (R := R) a :=
+  liftₐ_projectionₐ_zero_of_representative (𝓕 hneg) (Bialgebra.counitAlgHom R U) _ x a ha
 
 /-- `completedCounit` extends the ordinary counit along `toCompletion`. -/
 @[simp]
@@ -121,10 +128,9 @@ theorem completedTensorCounit_of_representative (hneg : ∀ n, d n < 0 → ℒ n
     (z : ((𝓕 hneg).tensorProduct R (𝓕 hneg)).completion) (t : U ⊗[R] U)
     (ht : Ideal.Quotient.mk (((𝓕 hneg).tensorProduct R (𝓕 hneg)).ideal 1) t =
       ((𝓕 hneg).tensorProduct R (𝓕 hneg)).projection 0 z) :
-    completedTensorCounit ℒ d hneg z = Coalgebra.counit (R := R) t := by
-  rw [completedTensorCounit, AlgHom.comp_apply, AlgFiltration.projectionₐ_apply, ← ht,
-    ← Ideal.Quotient.mkₐ_eq_mk R, ← AlgHom.comp_apply, Ideal.Quotient.liftₐ_comp,
-    Bialgebra.counitAlgHom_apply]
+    completedTensorCounit ℒ d hneg z = Coalgebra.counit (R := R) t :=
+  liftₐ_projectionₐ_zero_of_representative ((𝓕 hneg).tensorProduct R (𝓕 hneg))
+    (Bialgebra.counitAlgHom R (U ⊗[R] U)) _ z t ht
 
 /-- The completed tensor counit of a completed pure tensor is the product of the completed counits
 of its factors. -/

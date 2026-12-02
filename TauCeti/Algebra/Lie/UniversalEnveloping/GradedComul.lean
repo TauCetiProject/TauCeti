@@ -144,48 +144,64 @@ theorem comul_proj [Finset.HasAntidiagonal Γ] (n : Γ) (a : U) :
   refine Finset.sum_congr rfl fun p hp => ?_
   rw [map_proj_comul ℒ p.1 p.2 a, mem_antidiagonal.mp hp]
 
-private theorem eq_zero_of_forall_map_proj_eq_zero {z : U ⊗[R] U}
-    (hz : ∀ i j : Γ, TensorProduct.map (π i) (π j) z = 0) : z = 0 := by
-  let C : Γ × Γ → Submodule R (U ⊗[R] U) := fun p =>
-    Submodule.map₂ (TensorProduct.mk R U U) (𝒜 p.1) (𝒜 p.2)
-  let _ : _root_.DirectSum.Decomposition C :=
-    (_root_.DirectSum.IsInternal.tensorProduct 𝒜 𝒜
-      (isInternal_homogeneousSubmodule ℒ) (isInternal_homogeneousSubmodule ℒ)).chooseDecomposition
-  have hcomp (i j : Γ) :
-      (C (i, j)).subtype.comp
-          ((_root_.DirectSum.component R (Γ × Γ) (fun p => C p) (i, j)).comp
-            (_root_.DirectSum.decomposeLinearEquiv C).toLinearMap) =
+private theorem coe_decompose_tensorProductBidegreePiece
+    [_root_.DirectSum.Decomposition (InternalGrading.tensorProductBidegreePiece 𝒜 𝒜)]
+    (z : U ⊗[R] U) (i j : Γ) :
+    (_root_.DirectSum.decompose (InternalGrading.tensorProductBidegreePiece 𝒜 𝒜) z (i, j) :
+      U ⊗[R] U) = TensorProduct.map (π i) (π j) z := by
+  have hcomp :
+      (InternalGrading.tensorProductBidegreePiece 𝒜 𝒜 (i, j)).subtype.comp
+          ((_root_.DirectSum.component R (Γ × Γ)
+            (fun p => InternalGrading.tensorProductBidegreePiece 𝒜 𝒜 p) (i, j)).comp
+            (_root_.DirectSum.decomposeLinearEquiv
+              (InternalGrading.tensorProductBidegreePiece 𝒜 𝒜)).toLinearMap) =
         TensorProduct.map (π i) (π j) := by
-    refine _root_.DirectSum.decompose_lhom_ext C fun ⟨p, q⟩ => ?_
-    set f := (C (i, j)).subtype.comp
-      ((_root_.DirectSum.component R (Γ × Γ) (fun p => C p) (i, j)).comp
-        (_root_.DirectSum.decomposeLinearEquiv C).toLinearMap)
-    have hle : Submodule.map₂ (TensorProduct.mk R U U) (𝒜 p) (𝒜 q) ≤
-        LinearMap.eqLocus f (TensorProduct.map (π i) (π j)) :=
-      Submodule.map₂_le.2 fun x hx y hy => ?_
-    · exact LinearMap.ext fun ⟨w, hw⟩ => hle hw
-    · have hxy : x ⊗ₜ[R] y ∈ C (p, q) := Submodule.apply_mem_map₂ (TensorProduct.mk R U U) hx hy
+    refine _root_.DirectSum.decompose_lhom_ext
+      (InternalGrading.tensorProductBidegreePiece 𝒜 𝒜) fun ⟨p, q⟩ => ?_
+    set f := (InternalGrading.tensorProductBidegreePiece 𝒜 𝒜 (i, j)).subtype.comp
+      ((_root_.DirectSum.component R (Γ × Γ)
+        (fun p => InternalGrading.tensorProductBidegreePiece 𝒜 𝒜 p) (i, j)).comp
+        (_root_.DirectSum.decomposeLinearEquiv
+          (InternalGrading.tensorProductBidegreePiece 𝒜 𝒜)).toLinearMap)
+    have hle : InternalGrading.tensorProductBidegreePiece 𝒜 𝒜 (p, q) ≤
+        LinearMap.eqLocus f (TensorProduct.map (π i) (π j)) := by
+      rw [InternalGrading.tensorProductBidegreePiece_apply]
+      refine Submodule.map₂_le.2 fun x hx y hy => ?_
+      have hxy : x ⊗ₜ[R] y ∈ InternalGrading.tensorProductBidegreePiece 𝒜 𝒜 (p, q) := by
+        rw [InternalGrading.tensorProductBidegreePiece_apply]
+        exact Submodule.apply_mem_map₂ (TensorProduct.mk R U U) hx hy
       rw [LinearMap.mem_eqLocus, LinearMap.comp_apply, LinearMap.comp_apply,
         LinearEquiv.coe_coe, _root_.DirectSum.decomposeLinearEquiv_apply,
         ← _root_.DirectSum.apply_eq_component, Submodule.coe_subtype,
         TensorProduct.mk_apply, TensorProduct.map_tmul]
       by_cases hpq : (p, q) = (i, j)
       · obtain ⟨rfl, rfl⟩ := Prod.ext_iff.mp hpq
-        rw [_root_.DirectSum.decompose_of_mem_same C hxy,
+        rw [_root_.DirectSum.decompose_of_mem_same _ hxy,
           TauCeti.GradedAlgebra.proj_of_mem_same hx, TauCeti.GradedAlgebra.proj_of_mem_same hy]
-      · rw [_root_.DirectSum.decompose_of_mem_ne C hxy hpq]
+      · rw [_root_.DirectSum.decompose_of_mem_ne _ hxy hpq]
         rcases ne_or_eq p i with hpi | rfl
         · rw [TauCeti.GradedAlgebra.proj_of_mem_ne hx hpi, TensorProduct.zero_tmul]
         · rw [TauCeti.GradedAlgebra.proj_of_mem_ne hy fun h => hpq (Prod.ext rfl h),
             TensorProduct.tmul_zero]
-  apply (_root_.DirectSum.decomposeLinearEquiv C).injective
+    exact LinearMap.ext fun ⟨w, hw⟩ => hle hw
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+    _root_.DirectSum.decomposeLinearEquiv_apply, ← _root_.DirectSum.apply_eq_component,
+    Submodule.coe_subtype] using LinearMap.congr_fun hcomp z
+
+private theorem eq_zero_of_forall_map_proj_eq_zero {z : U ⊗[R] U}
+    (hz : ∀ i j : Γ, TensorProduct.map (π i) (π j) z = 0) : z = 0 := by
+  let _ : _root_.DirectSum.Decomposition (InternalGrading.tensorProductBidegreePiece 𝒜 𝒜) :=
+    (show _root_.DirectSum.IsInternal (InternalGrading.tensorProductBidegreePiece 𝒜 𝒜) from by
+      simpa only [funext (InternalGrading.tensorProductBidegreePiece_apply 𝒜 𝒜)] using
+        _root_.DirectSum.IsInternal.tensorProduct 𝒜 𝒜
+          (isInternal_homogeneousSubmodule ℒ)
+          (isInternal_homogeneousSubmodule ℒ)).chooseDecomposition
+  apply (_root_.DirectSum.decomposeLinearEquiv
+    (InternalGrading.tensorProductBidegreePiece 𝒜 𝒜)).injective
   rw [map_zero, _root_.DirectSum.decomposeLinearEquiv_apply]
   ext ⟨i, j⟩
-  have hc := LinearMap.congr_fun (hcomp i j) z
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
-    _root_.DirectSum.decomposeLinearEquiv_apply, ← _root_.DirectSum.apply_eq_component,
-    Submodule.coe_subtype, hz i j] at hc
-  exact hc
+  rw [coe_decompose_tensorProductBidegreePiece ℒ z i j, hz i j, _root_.DirectSum.zero_apply,
+    Submodule.coe_zero]
 
 /-- **Componentwise primitivity.** If the comultiplication of `a` agrees with
 `1 ⊗ a + a ⊗ 1` in every bidegree `(i, j)` with `i + j = n`, then the degree-`n` component of `a`

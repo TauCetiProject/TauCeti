@@ -218,6 +218,9 @@ def naturals : PositiveDegrees ℕ where
 @[simp]
 theorem mem_naturals_monoid {n : ℕ} : n ∈ naturals.monoid := trivial
 
+/-- The degree homomorphism of `naturals` is `Nat.castAddMonoidHom ℤ`. -/
+theorem naturals_degree_eq : naturals.degree = Nat.castAddMonoidHom ℤ := (rfl)
+
 /-- The degree of a natural number in `naturals` is its integer cast. -/
 @[simp]
 theorem naturals_degree (n : ℕ) : naturals.degree n = n := (rfl)
