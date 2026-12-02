@@ -253,7 +253,7 @@ theorem isGroupExtension (hS : S.ShortExact) :
     injective_abelianSheafToGrpSheaf_map_hom_app S.f U
   range_eq_ker U := by
     have := hS.mono_f
-    exact hS.exact.range_eq_ker U
+    exact hS.exact.abelianSheafToGrpSheaf_range_eq_ker U
   isLocallySurjective := by
     have := hS.epi_g
     have : Sheaf.IsLocallySurjective S.g :=

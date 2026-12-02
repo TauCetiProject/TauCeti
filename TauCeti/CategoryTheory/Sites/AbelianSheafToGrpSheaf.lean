@@ -28,8 +28,8 @@ sheaves only; torsors under abelian sheaves are in
   `CategoryTheory.abelianSheafToGrpSheafPushforwardIso` commuting it with pushforward.
 * `CategoryTheory.Sheaf.constIntHomMulEquivSections F`: morphisms from the constant integer
   presheaf to `F` are its global sections.
-* `CategoryTheory.ShortComplex.Exact.range_eq_ker`: a monic exact sequence of abelian sheaves is
-  exact on sections, written multiplicatively.
+* `CategoryTheory.ShortComplex.Exact.abelianSheafToGrpSheaf_range_eq_ker`: a monic exact
+  sequence of abelian sheaves is exact on sections, written multiplicatively.
 -/
 
 public noncomputable section
@@ -220,7 +220,7 @@ namespace ShortComplex.Exact
 
 /-- A monic exact sequence of abelian sheaves identifies its first term with the sectionwise
 kernel after writing the group laws multiplicatively. -/
-theorem range_eq_ker [HasSheafify J AddCommGrpCat.{w}]
+theorem abelianSheafToGrpSheaf_range_eq_ker [HasSheafify J AddCommGrpCat.{w}]
     {S : ShortComplex (Sheaf J AddCommGrpCat.{w})} [Mono S.f] (hS : S.Exact) (U : Cᵒᵖ) :
     (((abelianSheafToGrpSheaf J).map S.f).hom.app U).hom.range =
       (((abelianSheafToGrpSheaf J).map S.g).hom.app U).hom.ker := by

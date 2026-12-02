@@ -14,7 +14,7 @@ public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.LiftingGerbe.Ban
 For a monic exact sequence `0 → S.X₁ → S.X₂ → S.X₃` of abelian sheaves, the automorphism group of
 any lift to `S.X₂` of an `S.X₃`-torsor is the group of compatible global sections of `S.X₁`, acting
 by positive translation. This is the case of `Torsor.LiftingFiber.kernelTranslationEquiv` in which
-`ShortComplex.Exact.range_eq_ker` supplies the kernel calculation.
+`ShortComplex.Exact.abelianSheafToGrpSheaf_range_eq_ker` supplies the kernel calculation.
 
 ## References
 
@@ -41,12 +41,13 @@ variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
 compatible global sections of its kernel, written multiplicatively, acting positively. -/
 def abelianBandEquiv :
     (((abelianSheafToGrpSheaf J).obj S.X₁).obj ⋙ forget GrpCat).sections ≃* Aut L :=
-  kernelTranslationEquiv (injective_abelianSheafToGrpSheaf_map_hom_app S.f) hS.range_eq_ker L
+  kernelTranslationEquiv (injective_abelianSheafToGrpSheaf_map_hom_app S.f)
+    hS.abelianSheafToGrpSheaf_range_eq_ker L
 
 /-- The abelian band is the kernel band of the underlying sheaves of groups. -/
 lemma abelianBandEquiv_def :
     abelianBandEquiv hS L = kernelTranslationEquiv
-      (injective_abelianSheafToGrpSheaf_map_hom_app S.f) hS.range_eq_ker L :=
+      (injective_abelianSheafToGrpSheaf_map_hom_app S.f) hS.abelianSheafToGrpSheaf_range_eq_ker L :=
   (rfl)
 
 /-- The arrow underlying the automorphism attached to `a` is positive translation by `a`. -/
@@ -54,7 +55,7 @@ lemma abelianBandEquiv_def :
 lemma abelianBandEquiv_asIso_hom
     (a : (((abelianSheafToGrpSheaf J).obj S.X₁).obj ⋙ forget GrpCat).sections) :
     (abelianBandEquiv hS L a).asIso.hom =
-      kernelTranslationHom (fun U ↦ (hS.range_eq_ker U).le) L a := by
+      kernelTranslationHom (fun U ↦ (hS.abelianSheafToGrpSheaf_range_eq_ker U).le) L a := by
   rw [abelianBandEquiv_def, kernelTranslationEquiv_apply, kernelTranslation_asIso_hom]
 
 /-- The abelian band sends `a` to translation by its positive image under the kernel inclusion. -/

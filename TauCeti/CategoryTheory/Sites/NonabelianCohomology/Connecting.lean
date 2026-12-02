@@ -18,22 +18,20 @@ surjective. A global section `q` of `Q` has a sheaf of lifts `U ↦ {b ∈ B(U) 
 which `A` acts by left multiplication. It is an `A`-torsor, and its class is the value of the
 connecting map `Q(C) → H¹(A)` at `q`.
 
-This file constructs the connecting map and proves the exactness statements which do not involve
-`H¹(B)`:
+This file constructs the connecting map and proves two statements about it:
 
-* exactness at `A(C)` and `B(C)`: a global section of `B` maps to the unit section of `Q` if and
-  only if it comes from a global section of `A`, which is then unique;
 * exactness at `Q(C)`: the class of `q` is trivial if and only if `q` lifts to a global section
   of `B`;
 * its fibres are the orbits of the global sections of `B`, acting on those of `Q` by right
   multiplication through `B → Q`.
 
+Exactness at `A(C)` and `B(C)` is `GrpCat.existsUnique_sections_iff` in
+`TauCeti.Algebra.Category.Grp.Limits`.
+
 ## Main declarations
 
 * `CategoryTheory.Sheaf.IsGroupExtension i π`: the sequence `1 → A → B → Q → 1` given by
   `i : A ⟶ B` and `π : B ⟶ Q` is exact.
-* `GrpCat.existsUnique_sections_iff`: exactness at `A(C)` and `B(C)`, for any diagram of
-  groups.
 * `CategoryTheory.Sheaf.IsGroupExtension.lifts`: the `A`-torsor of local lifts of a global
   section of `Q`.
 * `CategoryTheory.Sheaf.IsGroupExtension.liftsObjEquiv`: the sections of the torsor of lifts are
