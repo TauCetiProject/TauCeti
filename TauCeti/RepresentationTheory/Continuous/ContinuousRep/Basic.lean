@@ -682,12 +682,8 @@ of the trivial line by itself. -/
 def characterExtension (ψ : Γ →ₜ* Multiplicative A) : ContinuousRep Γ A (A × A) where
   toRepresentation :=
     { toFun g := LinearMap.transvection (LinearMap.snd A A A) ((ψ g).toAdd, 0)
-      map_one' := by
-        rw [map_one, toAdd_one, Prod.mk_zero_zero, LinearMap.transvection.of_right_eq_zero,
-          Module.End.one_eq_id]
-      map_mul' g h := by
-        rw [Module.End.mul_eq_comp, LinearMap.transvection.comp_of_left_eq rfl, map_mul,
-          toAdd_mul, Prod.mk_add_mk, add_zero] }
+      map_one' := by ext <;> simp [LinearMap.transvection.apply]
+      map_mul' g h := by ext <;> simp [LinearMap.transvection.apply, add_comm] }
   continuous_action := by
     have hψ : Continuous fun g : Γ => (ψ g).toAdd := continuous_toAdd.comp ψ.continuous
     exact continuous_snd.add ((continuous_snd.comp continuous_snd).smul

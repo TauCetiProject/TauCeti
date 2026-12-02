@@ -106,10 +106,9 @@ noncomputable abbrev characterExtensionShortComplex : ShortComplex (BanachRep.{u
 /-- **`0 → 𝕜 → E(ψ) → 𝕜 → 0` is a conflation** of the strict exact structure. -/
 theorem characterExtensionShortComplex_conflation :
     exactStructure.Conflation (characterExtensionShortComplex ψ) := by
-  rw [exactStructure_conflation_iff, characterExtensionι_hom, characterExtensionπ_hom,
-    ← ContinuousLinearMap.coe_coe, ← ContinuousLinearMap.coe_coe (ContinuousLinearMap.snd 𝕜 𝕜 𝕜),
-    ContinuousLinearMap.coe_inl, ContinuousLinearMap.coe_snd]
-  exact ⟨LinearMap.inl_injective, LinearMap.snd_surjective, Function.Exact.inl_snd⟩
+  refine (exactStructure_conflation_iff _).mpr
+    ⟨fun _ _ h => by simpa using congr_arg Prod.fst h, fun y => ⟨(0, y), by simp⟩, fun y => ?_⟩
+  simp [Prod.ext_iff, eq_comm]
 
 /-- **The projection of `E(ψ)` has an equivariant section exactly when `ψ` is trivial.** -/
 theorem exists_comp_characterExtensionπ_eq_id_iff :
