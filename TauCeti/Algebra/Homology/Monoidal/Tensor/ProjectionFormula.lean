@@ -70,8 +70,7 @@ lemma hasTensor_of_projectionFormula :
   intro n
   let f := fun pq : { pq : I × I // pq.1 + pq.2 = n } ↦
     G.obj (K.X pq.val.1) ⊗ E.X pq.val.2
-  let : HasCoproduct f :=
-    (inferInstance : HasTensor ((G.mapHomologicalComplex c).obj K) E) n
+  have : HasCoproduct f := ((G.mapHomologicalComplex c).obj K).hasCoproduct_diagonal E n
   let : HasCoproduct (fun pq ↦ L.obj (f pq)) :=
     HasColimit.mk ⟨_, isColimitOfHasCoproductOfPreservesColimit L f⟩
   exact hasColimit_of_iso (F := Discrete.functor (fun pq ↦ L.obj (f pq)))
@@ -85,10 +84,8 @@ private def projectionFormulaHomologicalComplexXIso (n : I) :
     G.obj (K.X pq.val.1) ⊗ E.X pq.val.2
   let g := fun pq : { pq : I × I // pq.1 + pq.2 = n } ↦
     K.X pq.val.1 ⊗ L.obj (E.X pq.val.2)
-  letI : HasCoproduct f :=
-    (inferInstance : HasTensor ((G.mapHomologicalComplex c).obj K) E) n
-  letI : HasCoproduct g :=
-    (inferInstance : HasTensor K ((L.mapHomologicalComplex c).obj E)) n
+  have : HasCoproduct f := ((G.mapHomologicalComplex c).obj K).hasCoproduct_diagonal E n
+  have : HasCoproduct g := K.hasCoproduct_diagonal ((L.mapHomologicalComplex c).obj E) n
   exact IsColimit.coconePointsIsoOfNatIso
     (isColimitOfHasCoproductOfPreservesColimit L f) (colimit.isColimit (Discrete.functor g))
     (L.projectionFormulaDiagonalIso G e K E n)
@@ -150,7 +147,8 @@ private lemma projectionFormulaHomologicalComplexXIso_inv_comm (n m : I) :
 /-- A natural projection isomorphism lifts to homological complexes of any shape with tensor
 signs when both categories have biadditive tensors, `G` preserves zero morphisms, and `L`
 is additive and preserves the diagonal coproducts. Both tensor products must exist; the
-target existence can be obtained from `hasTensor_of_projectionFormula`. -/
+target existence can be obtained from `hasTensor_of_projectionFormula`. For identity functors
+it is computed by `HomologicalComplex.projectionFormulaHomologicalComplexIso_id_hom`. -/
 def projectionFormulaHomologicalComplexIso :
     (L.mapHomologicalComplex c).obj
         (tensorObj ((G.mapHomologicalComplex c).obj K) E) ≅
@@ -200,6 +198,8 @@ lemma projectionFormulaHomologicalComplexIso_inv_naturality (f : K ⟶ K') (g : 
   apply Hom.ext
   funext n
   refine mapBifunctor.hom_ext fun p q hpq ↦ ?_
+  -- `mapBifunctor.hom_ext` gives `ComplexShape.π c c c (p, q) = n`; for tensor signs the map
+  -- `ComplexShape.π c c c` is addition by definition, and the lemmas below use the sum.
   have hpq : p + q = n := hpq
   simp only [comp_f, ι_tensorHom_assoc, ι_projectionFormulaHomologicalComplexIso_inv_f,
     ι_projectionFormulaHomologicalComplexIso_inv_f_assoc, mapHomologicalComplex_map_f,
