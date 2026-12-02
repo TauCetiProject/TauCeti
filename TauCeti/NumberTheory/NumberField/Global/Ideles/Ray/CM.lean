@@ -55,8 +55,7 @@ theorem cmNormOneRaySubgroup_le_iff {𝔪 : Modulus E} {U : Subgroup (cmNormOneI
       (IdeleGroup.principalSubgroup (𝓞 E) E).subgroupOf (cmNormOneIdeles E) ≤ U :=
   sup_le_iff
 
-/-- The norm-one ray subgroup is open since it contains the restriction of the open
-idele congruence subgroup. -/
+/-- The norm-one ray subgroup is open. -/
 theorem isOpen_cmNormOneRaySubgroup (𝔪 : Modulus E) :
     IsOpen (cmNormOneRaySubgroup 𝔪 : Set (cmNormOneIdeles E)) :=
   Subgroup.isOpen_mono le_sup_left
@@ -65,8 +64,7 @@ theorem isOpen_cmNormOneRaySubgroup (𝔪 : Modulus E) :
 variable [IsCMField E]
 
 /-- An open subgroup of the CM norm-one ideles that contains the rational norm-one points
-has finite index. Its pullback under division by conjugation contains an ordinary ray
-congruence subgroup and all principal ideles. -/
+has finite index. -/
 theorem finiteIndex_cmNormOneIdeles_of_isOpen {U : Subgroup (cmNormOneIdeles E)}
     (hU : IsOpen (U : Set (cmNormOneIdeles E)))
     (hP : (IdeleGroup.principalSubgroup (𝓞 E) E).subgroupOf (cmNormOneIdeles E) ≤ U) :
