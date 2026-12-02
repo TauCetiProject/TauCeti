@@ -186,6 +186,17 @@ private theorem exists_top_characters [Finite G] (f : (ZMod N)ˣ →* G) (hf : F
     rw [← ht, hL _ (hKI hχ), he, one_apply, Units.val_one, one_apply]
 
 open scoped Classical in
+-- At most `|G / H|` characters of `G` are trivial on `H`, by duality.
+private theorem card_filter_le_ker_le [Finite G] (H : Subgroup G) :
+    (univ.filter fun χ : G →* ℂˣ ↦ H ≤ χ.ker).card ≤ Nat.card (G ⧸ H) := by
+  let P := (CommGroup.subgroupOrderIsoSubgroupMonoidHom G ℂ H).ofDual
+  have he : (univ.filter fun χ : G →* ℂˣ ↦ H ≤ χ.ker) = (P : Set (G →* ℂˣ)).toFinset := by
+    ext χ
+    simp [P, mem_ker, IsConcreteLE.le_iff]
+  rw [he, Set.toFinset_card, ← Nat.card_eq_fintype_card]
+  exact (CommGroup.card_subgroupOrderIsoSubgroupMonoidHom (M := ℂ) H).le
+
+open scoped Classical in
 private theorem cyclic_top_bound (ψ₀ : PrimitiveDirichletCharacter) {C ε : ℝ}
     (hε : -(1 / 2) < ε) :
     ∃ x₀ : ℝ, 3 ≤ x₀ ∧ ∀ x ≥ x₀, ∀ {N : ℕ} [NeZero N] {G : Type*} [CommGroup G] [Fintype G]
@@ -229,13 +240,7 @@ private theorem cyclic_top_bound (ψ₀ : PrimitiveDirichletCharacter) {C ε : �
     simpa only [U, ← hψ, K, mem_filter, mem_univ, true_and] using he
   have hcard : Fintype.card Q = U.card := by rwa [← Nat.card_eq_fintype_card]
   obtain ⟨hKI, L, hL, htriv⟩ := exists_top_characters f hf ψ A H hHψ hdetect
-  have hI : I.card ≤ 4 * U.card := by
-    let P := (CommGroup.subgroupOrderIsoSubgroupMonoidHom G ℂ H).ofDual
-    have he : I = (P : Set (G →* ℂˣ)).toFinset := by
-      ext χ
-      simp [I, P, mem_ker, IsConcreteLE.le_iff]
-    rw [he, Set.toFinset_card, ← Nat.card_eq_fintype_card]
-    exact (CommGroup.card_subgroupOrderIsoSubgroupMonoidHom (M := ℂ) H).le.trans hidx
+  have hI : I.card ≤ 4 * U.card := (card_filter_le_ker_le H).trans hidx
   have herr (χ : G →* ℂˣ) (hχ : χ ∈ I) {y : ℝ} (hy : |y - x| ≤ 1) :=
     hR (F χ) (by linarith) hy (fun hnot _ ↦
       hlog χ (mem_filter.mp hχ).2 (fun hpow ↦ hnot ((hK χ).mp (mem_filter.mpr ⟨mem_univ _, hpow⟩))))
@@ -245,15 +250,11 @@ private theorem cyclic_top_bound (ψ₀ : PrimitiveDirichletCharacter) {C ε : �
   have h := hcmp x hx (Q := Q) hcard.le S p I K hKI hI L
     (fun χ ↦ conj (χ σ : ℂ)) (fun χ ↦ (F χ).rieszRemainder x)
     (fun χ t ↦ (F χ).rieszRemainder (a t))
-    (by
-      intro r
+    (fun r ↦ by
+      -- The two profiles differ only in the `Decidable` instances for equality in `Q`;
+      -- `convert` identifies those instances.
       rw [hcard]
-      have hp := hprofile r
-      by_cases hr : r = 1
-      · simp only [ite_eq_left hr, p, U] at hp ⊢
-        convert hp using 5
-      · simp only [ite_eq_right hr, p, U] at hp ⊢
-        convert hp using 5)
+      convert hprofile r using 6)
     (fun χ _ ↦ by rw [Complex.norm_conj]; exact
       (((Units.coeHom ℂ).comp χ).isOfFinOrder (isOfFinOrder_of_finite σ)).norm_eq_one.le)
     hphase (fun χ hχ t ht ↦ by simpa only [abs_of_pos hD] using (herr χ hχ (hclose t ht)).1)
