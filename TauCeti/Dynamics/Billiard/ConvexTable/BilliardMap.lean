@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Billiard.ConvexTable.OrientedLine
+import Mathlib.Algebra.Order.Interval.Set.Group
 import TauCeti.Analysis.Calculus.Deriv.LevelCrossing
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Dynamics.Billiard.Inverse
@@ -47,7 +48,9 @@ Off the strip `0 < δ < π` the values of the lift and of the map carry no meani
 * time reversal: `I ∘ T` reverses the oriented line of a state,
   `Λ(I(T(s, δ))) = −Λ(s, δ)` (`TauCeti.ConvexTable.orientedLine_billiardLift_fst_pi_sub`), and on
   the strip `F(I(F(s, δ))) = (s + ℓ, π − δ)`
-  (`TauCeti.ConvexTable.billiardLift_billiardLift_fst_pi_sub`).
+  (`TauCeti.ConvexTable.billiardLift_billiardLift_fst_pi_sub`), so the lift is invertible on the
+  strip with inverse `(s, δ) ↦ (s₁ − ℓ, π − δ₁)`, `(s₁, δ₁) = F(s, π − δ)`
+  (`TauCeti.ConvexTable.billiardLiftInv`).
 
 Since the oriented line `Λ` of a state is a homeomorphism from `A` onto the oriented lines meeting
 the interior of the table (`TauCeti.ConvexTable.orientedLineHomeomorph`), and reversing the
@@ -274,6 +277,11 @@ theorem billiardLift_snd_mem_Ioo {s δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) :
   rw [T.billiardLift_of_mem_Ioo hδ, T.re_conj_mul_deriv_exitParam hδ]
   exact ⟨Real.arccos_pos.2 h.2, Real.arccos_lt_pi.2 h.1⟩
 
+/-- The lift maps the open strip `ℝ × (0, π)` to itself. -/
+theorem mapsTo_billiardLift :
+    MapsTo T.billiardLift (univ ×ˢ Ioo 0 Real.pi) (univ ×ˢ Ioo 0 Real.pi) :=
+  fun _ hx => ⟨mem_univ _, T.billiardLift_snd_mem_Ioo hx.2⟩
+
 /-- On the strip, the reversed outgoing angle `π − δ₁` lies in `(0, π)`. -/
 theorem pi_sub_billiardLift_snd_mem_Ioo {s δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) :
     Real.pi - (T.billiardLift (s, δ)).2 ∈ Ioo 0 Real.pi := by
@@ -392,6 +400,44 @@ theorem billiardLift_billiardLift_fst_pi_sub {s δ : ℝ} (hδ : δ ∈ Ioo 0 Re
     refine Real.injOn_cos ⟨h₂.1.le, h₂.2.le⟩ ⟨by linarith [hδ.2], by linarith [hδ.1]⟩ ?_
     rw [T.cos_billiardLift_snd hδ', hcos, hs,
       StrictConvexBilliardTable.nextTangential_nextParam_neg_nextTangential _ hv, Real.cos_pi_sub]
+
+/-- The inverse of the billiard lift on the open strip, `(s, δ) ↦ (s₁ − ℓ, π − δ₁)` with
+`(s₁, δ₁) = F(s, π − δ)`: by time reversal
+(`TauCeti.ConvexTable.billiardLift_billiardLift_fst_pi_sub`) it undoes the lift
+(`TauCeti.ConvexTable.billiardLiftInv_billiardLift`,
+`TauCeti.ConvexTable.billiardLift_billiardLiftInv`). Off the strip its values carry no
+meaning. -/
+def billiardLiftInv (p : ℝ × ℝ) : ℝ × ℝ :=
+  ((T.billiardLift (p.1, Real.pi - p.2)).1 - ℓ, Real.pi - (T.billiardLift (p.1, Real.pi - p.2)).2)
+
+theorem billiardLiftInv_def (p : ℝ × ℝ) :
+    T.billiardLiftInv p = ((T.billiardLift (p.1, Real.pi - p.2)).1 - ℓ,
+      Real.pi - (T.billiardLift (p.1, Real.pi - p.2)).2) :=
+  (rfl)
+
+/-- The inverse lift maps the open strip to itself. -/
+theorem mapsTo_billiardLiftInv :
+    MapsTo T.billiardLiftInv (univ ×ˢ Ioo 0 Real.pi) (univ ×ˢ Ioo 0 Real.pi) :=
+  fun _ hx => ⟨mem_univ _,
+    T.pi_sub_billiardLift_snd_mem_Ioo (sub_mem_Ioo_iff_right.2 (by simpa using hx.2))⟩
+
+/-- The inverse lift undoes the billiard lift on the open strip. -/
+theorem billiardLiftInv_billiardLift {p : ℝ × ℝ} (hp : p.2 ∈ Ioo 0 Real.pi) :
+    T.billiardLiftInv (T.billiardLift p) = p := by
+  obtain ⟨s, δ⟩ := p
+  rw [billiardLiftInv_def, T.billiardLift_billiardLift_fst_pi_sub hp]
+  exact Prod.ext (add_sub_cancel_right s ℓ) (sub_sub_cancel _ _)
+
+/-- The billiard lift undoes the inverse lift on the open strip. -/
+theorem billiardLift_billiardLiftInv {p : ℝ × ℝ} (hp : p.2 ∈ Ioo 0 Real.pi) :
+    T.billiardLift (T.billiardLiftInv p) = p := by
+  obtain ⟨s, δ⟩ := p
+  have hδ : Real.pi - δ ∈ Ioo 0 Real.pi := sub_mem_Ioo_iff_right.2 (by simpa using hp)
+  have hshift := T.billiardLift_add_zsmul (s := (T.billiardLift (s, Real.pi - δ)).1)
+    (T.pi_sub_billiardLift_snd_mem_Ioo (s := s) hδ) (-1)
+  rw [neg_one_zsmul, ← sub_eq_add_neg] at hshift
+  rw [billiardLiftInv_def, hshift, T.billiardLift_billiardLift_fst_pi_sub hδ]
+  exact Prod.ext (add_sub_cancel_right s ℓ) (sub_sub_cancel _ _)
 
 /-! ### The billiard ball map as a homeomorphism of the phase cylinder -/
 
