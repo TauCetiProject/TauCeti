@@ -34,7 +34,7 @@ of such models applies to it:
   (`TauCeti.GeneralLinear.hermitianLieSubmodule_hopfIdealPointsSubgroup`);
 * `G(ℝ) ⧸ K` is homeomorphic to `𝔭` (`TauCeti.FiniteCartanMatrixModel.quotientHomeomorph`), hence
   contractible, and `K` meets every connected component of `G(ℝ)`
-  (`TauCeti.FiniteCartanMatrixModel.bijective_connectedComponentsMap_subtypeVal`);
+  (`TauCeti.FiniteCartanMatrixModel.connectedComponentsMap_subtypeVal_bijective`);
 * the Cartan automorphism of the model is the inverse transpose `g ↦ (gᵀ)⁻¹`
   (`TauCeti.FiniteCartanMatrixModel.val_hopfIdealPoints_cartanInvolution_apply`), the real points
   of the algebraic Cartan involution `TauCeti.GeneralLinear.inverseTransposeQuotientIso`, whose

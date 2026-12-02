@@ -27,7 +27,7 @@ here.
   (`TauCeti.FiniteCartanMatrixModel.contractibleSpace_quotient`), hence path connected and simply
   connected.
 * **`K` meets every component of `G`.** The inclusion `K → G` induces a bijection on connected
-  components (`TauCeti.FiniteCartanMatrixModel.bijective_connectedComponentsMap_subtypeVal`):
+  components (`TauCeti.FiniteCartanMatrixModel.connectedComponentsMap_subtypeVal_bijective`):
   `g = k * exp~ X` is joined to `k` by the connected set `k * exp~ 𝔭_H`, and the Cartan
   projection `g ↦ k` is a continuous retraction of `G` onto `K`.
 
@@ -113,7 +113,7 @@ theorem contractibleSpace_quotient : ContractibleSpace (G ⧸ M.compactSubgroup)
 
 /-- **`K` meets every connected component of `G`**, and the inclusion `K → G` induces a
 bijection on connected components. -/
-theorem bijective_connectedComponentsMap_subtypeVal :
+theorem connectedComponentsMap_subtypeVal_bijective :
     Function.Bijective
       (continuous_subtypeVal (p := (· ∈ M.compactSubgroup))).connectedComponentsMap := by
   have hr : Continuous fun g ↦ (M.cartanHomeomorph.symm g).1 :=
