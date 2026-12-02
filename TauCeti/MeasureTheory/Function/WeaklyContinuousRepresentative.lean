@@ -71,10 +71,7 @@ theorem exists_ae_eq_forall_continuousOn_inner {u : ℝ → H} {a b C : ℝ}
     filter_upwards [ae_restrict_mem measurableSet_Ioo, hC, h1] with t h1 h2 h3 using
       ⟨h1, h2, h3⟩
   have hSI : S ⊆ Icc a b := fun t ht ↦ Ioo_subset_Icc_self ht.1
-  have hSc : Icc a b ⊆ closure S := by
-    rw [← closure_Ioo hab.ne]
-    exact closure_minimal (isOpen_Ioo.subset_closure_of_ae_le
-      ((ae_restrict_iff' measurableSet_Ioo).1 hS)) isClosed_closure
+  have hSc : Icc a b ⊆ closure S := Icc_subset_closure_of_ae_restrict_Ioo hab hS
   -- Every `G d` with `d ∈ D'` is the limit of `⟪u s, d⟫` within `S`.
   have hGlim (d : H) (hd : d ∈ D') (t : ℝ) (ht : t ∈ Icc a b) :
       Tendsto (fun s ↦ ⟪u s, d⟫) (𝓝[S] t) (𝓝 (G d t)) :=
@@ -97,14 +94,10 @@ theorem exists_ae_eq_forall_continuousOn_inner {u : ℝ → H} {a b C : ℝ}
     obtain ⟨ε, hε, hεV⟩ := Metric.mem_uniformity_dist.1 hV
     obtain ⟨d, hd, hgd⟩ := hD'd.exists_dist_lt g (by positivity : 0 < ε / (C + 1))
     refine ⟨G d, hGc d (hD'D hd), fun t ht ↦ hεV ?_⟩
-    rw [Real.dist_eq, ← hwG d hd t ht, ← inner_sub_right]
-    refine (abs_real_inner_le_norm _ _).trans_lt ?_
-    rw [← dist_eq_norm]
-    calc ‖w t‖ * dist g d ≤ C * (ε / (C + 1)) :=
-          mul_le_mul (hwC t ht) hgd.le dist_nonneg hC0
-      _ < ε := by
-          rw [mul_div_assoc', div_lt_iff₀ (by positivity)]
-          nlinarith
+    rw [Real.dist_eq, ← hwG d hd t ht]
+    refine (abs_inner_sub_inner_le_of_norm_le (hwC t ht) hgd.le).trans_lt ?_
+    rw [mul_div_assoc', div_lt_iff₀ (by positivity)]
+    nlinarith
   · -- On the good set, `w t` and `u t` have the same pairings with the dense set `D'`.
     filter_upwards [hS] with t ht
     refine (hD'd.eq_of_inner_left ℝ fun d hd ↦ ?_).symm
