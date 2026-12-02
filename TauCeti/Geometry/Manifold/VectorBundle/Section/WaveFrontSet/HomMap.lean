@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Map.Hom
 public import TauCeti.Geometry.Manifold.DifferentialOperator.WaveFrontSet
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 
 /-!
 # Bundle homomorphisms do not enlarge wave front sets

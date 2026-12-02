@@ -66,17 +66,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [∀ x, ContinuousSMul ℝ (L x)] [TopologicalSpace (TotalSpace G L)]
   [FiberBundle G L] [VectorBundle ℝ G L]
 
-/-- Precomposition with a smooth bundle homomorphism `A : W₁ → W₂` is smooth on the total spaces of
-the hom bundles `Hom(W₂, L)` and `Hom(W₁, L)`. -/
-theorem ContMDiffSection.contMDiff_precomp
-    (A : Cₛ^∞⟮I; F₁ →L[ℝ] F₂, fun x ↦ W₁ x →L[ℝ] W₂ x⟯) :
-    ContMDiff (I.prod 𝓘(ℝ, F₂ →L[ℝ] G)) (I.prod 𝓘(ℝ, F₁ →L[ℝ] G)) ∞
-      (fun p : TotalSpace (F₂ →L[ℝ] G) (fun x ↦ W₂ x →L[ℝ] L x) ↦
-        (⟨p.proj, (ContinuousLinearMap.precomp (L p.proj) (A p.proj)).toLinearMap p.snd⟩ :
-          TotalSpace (F₁ →L[ℝ] G) (fun x ↦ W₁ x →L[ℝ] L x))) :=
-  ContMDiff.clm_bundle_comp (V₂ := W₂) (V₃ := L) contMDiff_id
-    (A.contMDiff.comp (contMDiff_proj _))
-
 namespace TauCeti.BundleTest
 
 variable [IsManifold I ∞ M] [LocallyCompactSpace E] [ContMDiffVectorBundle ∞ F₁ W₁ I]

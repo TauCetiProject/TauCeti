@@ -121,18 +121,11 @@ private theorem precompHomCLM_toSpanSingleton_precompHomCLM_pullbackDual
       BundleTest.smulLeftCLM ((σ.dualPairing e).comp f) g := by
   refine BundleTest.ext fun x ↦ ContinuousLinearMap.ext fun r ↦ ?_
   simp only [BundleTest.precompHomCLM_apply, BundleTest.smulLeftCLM_apply,
-    ContMDiffSection.toSpanSingleton_apply, ContMDiffSection.pullbackDual_apply,
-    ContinuousLinearMap.comp_apply, ContinuousLinearMap.toSpanSingleton_apply, map_smul,
-    smul_apply]
-  -- A linear map out of the trivial line is determined by its value on `1`.
-  have hG : ∀ c : ℝ, g x c = c • g x 1 := fun c ↦ by
-    rw [← map_smul, smul_eq_mul, mul_one]
-  -- The fibres of `f*V` and of the trivial line at `x` are `V (f x)` and `ℝ` only after unfolding
-  -- `Bundle.Pullback` and `Bundle.Trivial`, so these rewrites go through `erw`.
-  erw [ContinuousLinearMap.comp_apply, ContMDiffSection.pullback_apply, hG, hG r]
-  simp only [smul_smul, ContMDiffMap.comp_apply, ContMDiffSection.dualPairing_apply]
-  -- The fibre of the trivial line at `x` is `ℝ`, with its own multiplication.
-  exact congrArg (· • g x 1) (mul_comm _ _)
+    ContinuousLinearMap.comp_apply, ContMDiffSection.toSpanSingleton_apply,
+    ContinuousLinearMap.toSpanSingleton_apply, map_smul, smul_apply, ContMDiffMap.comp_apply,
+    ContMDiffSection.pullbackDual_apply_pullback]
+  rw [Trivial.clm_apply_eq_smul_apply_one _ r,
+    Trivial.clm_apply_eq_smul_apply_one _ (σ.dualPairing e (f x)), smul_comm]
 
 omit [FiniteDimensional ℝ E'] [IsManifold 𝓘(ℝ, E') ∞ Y] [T2Space Y] in
 /-- **Tests in a cut-off frame.** If `∑ᵢ σᵢ(y)(v) eᵢ(y) = χ(y) v`, then every test `s` of the
@@ -149,19 +142,10 @@ private theorem sum_precompHomCLM_pullbackDual_precompHomCLM_toSpanSingleton {ι
       BundleTest.smulLeftCLM (χ.comp f) s := by
   refine BundleTest.ext fun x ↦ ContinuousLinearMap.ext fun w ↦ ?_
   simp only [BundleTest.sum_apply, sum_apply, BundleTest.precompHomCLM_apply,
-    BundleTest.smulLeftCLM_apply, smul_apply, ContMDiffMap.comp_apply]
-  -- Each term is `s x` applied to `σᵢ(f x)(w) eᵢ(f x)`. The fibre of `f*V` at `x` is `V (f x)` only
-  -- after unfolding `Bundle.Pullback`, so the rewrites go through `erw`.
-  have hterm : ∀ i, (((s x).comp (((e i).pullback f).toSpanSingleton x)).comp
-      ((σ i).pullbackDual f x)) w = s x (σ i (f x) w • e i (f x)) := fun i ↦ by
-    erw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-      ContMDiffSection.toSpanSingleton_apply, ContinuousLinearMap.toSpanSingleton_apply,
-      ContMDiffSection.pullback_apply, ContMDiffSection.pullbackDual_apply]
-    rfl
-  simp only [hterm]
-  refine (map_sum (s x) (fun i ↦ σ i (f x) w • e i (f x)) Finset.univ).symm.trans ?_
-  erw [he (f x) w]
-  exact map_smul (s x) (χ (f x)) w
+    BundleTest.smulLeftCLM_apply, smul_apply, ContMDiffMap.comp_apply,
+    ContinuousLinearMap.comp_apply, ContMDiffSection.toSpanSingleton_apply,
+    ContinuousLinearMap.toSpanSingleton_apply]
+  rw [← map_sum, ContMDiffSection.sum_pullbackDual_apply_smul_pullback he, map_smul]
 
 omit [T2Space Y] [FiniteDimensional ℝ F] [∀ y, IsTopologicalAddGroup (V y)]
   [∀ y, ContinuousSMul ℝ (V y)] in
@@ -186,15 +170,12 @@ private theorem sum_smulLeftDualCLM_pairing_precompHomDualCLM {ι : Type*} [Fint
   simp only [BundleTest.sum_apply, sum_apply, BundleTest.precompHomCLM_apply,
     BundleTest.smulLeftCLM_apply, ContinuousLinearMap.comp_apply, smul_apply,
     ContMDiffSection.dualPairing_apply]
-  -- A linear map out of the trivial line is determined by its value on `1`.
-  have hG : ∀ c : ℝ, g y c = c • g y 1 := fun c ↦ by
-    rw [← map_smul, smul_eq_mul, mul_one]
   have hsum : ∑ i, τ y (e i y) * σ i y v = χ y * τ y v := by
     rw [← smul_eq_mul (χ y), ← map_smul, ← he y v, map_sum]
     exact Finset.sum_congr rfl fun i _ ↦ by rw [map_smul, smul_eq_mul, mul_comm]
-  -- The arguments of `g y` lie in the trivial line `Trivial Y ℝ y`, which is `ℝ` only after
-  -- unfolding, so the rewrites go through `erw`.
-  erw [Finset.sum_congr rfl fun i _ ↦ congrArg (τ y (e i y) • ·) (hG (σ i y v)), hG (τ y v)]
+  rw [Finset.sum_congr rfl fun i _ ↦
+      congrArg (τ y (e i y) • ·) (Trivial.clm_apply_eq_smul_apply_one (g y) (σ i y v)),
+    Trivial.clm_apply_eq_smul_apply_one (g y) (τ y v)]
   simp only [smul_smul, ← Finset.sum_smul, hsum]
 
 variable [LindelofSpace Y] [MeasurableSpace E] [BorelSpace E] [MeasurableSpace E'] [BorelSpace E']
@@ -483,10 +464,10 @@ theorem bundlePullback_ofSection [SigmaCompactSpace X] [SigmaCompactSpace Y] {u 
       (by rw [← BundleTest.precompHomDualCLM_ofSection σ hu]
           exact comp_mfderiv_ne_zero_precompHomDualCLM h σ),
     pullback_ofSection hσu]
-  simp only [ContMDiffSection.pullbackDual_apply, Function.comp_def]
-  -- The two sides differ only in reading `σ (f x)` as a functional on the fibre of `f*V` at `x`
-  -- or on `V (f x)`, which agree after unfolding `Bundle.Pullback`.
-  rfl
+  simp only [Function.comp_def]
+  congr 1
+  funext x
+  exact σ.pullbackDual_apply_apply f x (u (f x))
 
 variable [LindelofSpace X]
 

@@ -21,12 +21,28 @@ bundles to and from the trivial line `Bundle.Trivial M ℝ`:
   of the dual of the pullback bundle `g*V` (`ContMDiffSection.pullbackDual`);
 * a section `σ` of the dual of `V` and a section `e` of `V` pair to the smooth function
   `x ↦ σ x (e x)` (`ContMDiffSection.dualPairing`).
+
+The fibre of `g*V` at `x` is the fibre of `V` at `g x` only after unfolding `Bundle.Pullback`, so
+the evaluations of pulled back sections and dual sections are stated here once
+(`ContMDiffSection.pullbackDual_apply_apply`, `ContMDiffSection.pullbackDual_apply_pullback`), and
+a reproducing identity `∑ᵢ σᵢ(y)(v) eᵢ(y) = χ(y) v` pulls back along `g`
+(`ContMDiffSection.sum_pullbackDual_apply_smul_pullback`). Likewise a continuous linear map out of
+a fibre of the trivial line is determined by its value on `1`
+(`Bundle.Trivial.clm_apply_eq_smul_apply_one`).
 -/
 
 public noncomputable section
 
 open Bundle
 open scoped ContDiff Manifold
+
+/-- A continuous linear map out of a fibre of the trivial line bundle is determined by its value
+on `1`. -/
+theorem Bundle.Trivial.clm_apply_eq_smul_apply_one {R B W : Type*} [Semiring R] [TopologicalSpace R]
+    [AddCommMonoid W] [Module R W] [TopologicalSpace W] {b : B} (φ : Trivial B R b →L[R] W)
+    (c : Trivial B R b) : φ c = (c : R) • φ (1 : R) := by
+  rw [← map_smul]
+  exact congrArg φ (mul_one c).symm
 
 namespace ContMDiffSection
 
@@ -87,5 +103,34 @@ theorem pullbackDual_apply (σ : Cₛ^∞⟮I; F →L[ℝ] ℝ, fun x ↦ V x �
     (g : C^∞⟮I', N; I, M⟯) (x : N) :
     σ.pullbackDual g x = σ (g x) :=
   (rfl)
+
+omit [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] [IsManifold I ∞ M] in
+/-- The pulled back dual section `g^* σ` evaluates a vector `w` of the fibre of `g*V` at `x`, which
+is the fibre of `V` at `g x`, by `σ (g x)`. -/
+theorem pullbackDual_apply_apply (σ : Cₛ^∞⟮I; F →L[ℝ] ℝ, fun x ↦ V x →L[ℝ] Trivial M ℝ x⟯)
+    (g : C^∞⟮I', N; I, M⟯) (x : N) (w : ((g : C(N, M)) *ᵖ V) x) :
+    σ.pullbackDual g x w = σ (g x) w :=
+  (rfl)
+
+omit [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] [IsManifold I ∞ M] in
+/-- The pulled back dual section `g^* σ` pairs with the pulled back section `g^* e` to the pairing
+of `σ` and `e` at `g x`. -/
+theorem pullbackDual_apply_pullback (σ : Cₛ^∞⟮I; F →L[ℝ] ℝ, fun x ↦ V x →L[ℝ] Trivial M ℝ x⟯)
+    (e : Cₛ^∞⟮I; F, V⟯) (g : C^∞⟮I', N; I, M⟯) (x : N) :
+    σ.pullbackDual g x (e.pullback g x) = σ.dualPairing e (g x) := by
+  rw [pullbackDual_apply_apply, dualPairing_apply]
+  exact congrArg (σ (g x)) (e.pullback_apply g x)
+
+omit [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] [IsManifold I ∞ M] in
+/-- A reproducing identity `∑ᵢ σᵢ(y)(v) eᵢ(y) = χ(y) v` for dual sections `σᵢ` and sections `eᵢ`
+pulls back along `g` to the same identity for `g^* σᵢ` and `g^* eᵢ` in the fibres of `g*V`. -/
+theorem sum_pullbackDual_apply_smul_pullback {ι : Type*} [Fintype ι] {χ : M → ℝ}
+    {σ : ι → Cₛ^∞⟮I; F →L[ℝ] ℝ, fun x ↦ V x →L[ℝ] Trivial M ℝ x⟯} {e : ι → Cₛ^∞⟮I; F, V⟯}
+    (he : ∀ y (v : V y), ∑ i, σ i y v • e i y = χ y • v) (g : C^∞⟮I', N; I, M⟯) (x : N)
+    (w : ((g : C(N, M)) *ᵖ V) x) :
+    ∑ i, (σ i).pullbackDual g x w • (e i).pullback g x = χ (g x) • w := by
+  simp only [pullbackDual_apply_apply]
+  -- The fibre of `g*V` at `x` is the fibre of `V` at `g x`, with the same module structure.
+  exact (Finset.sum_congr rfl fun i _ ↦ congrArg _ ((e i).pullback_apply g x)).trans (he (g x) w)
 
 end ContMDiffSection
