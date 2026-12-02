@@ -1,0 +1,52 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Order.Interval.Basic
+public import TauCeti.Algebra.Order.Group.Pointwise.Interval
+
+/-!
+# Exact pointwise operations on closed intervals
+
+The lemmas `NonemptyInterval.coe_mul`, `NonemptyInterval.coe_add`, `NonemptyInterval.coe_inv`,
+`NonemptyInterval.coe_neg`, and `NonemptyInterval.coe_sub` show that the intervals given by
+the endpoint formulas equal the corresponding pointwise sets. Products and sums use
+`Set.Icc_mul_Icc_of_le` and `Set.Icc_add_Icc_of_le`. For addition and subtraction in interval
+arithmetic, see S. M. Rump, *Verification methods*, Acta Numerica 19 (2010), §5.2.
+-/
+
+public section
+
+open scoped Pointwise
+
+namespace NonemptyInterval
+
+/-- The closed interval `X * Y` consists exactly of the products of an element of `X`
+and an element of `Y`. -/
+@[to_additive (attr := simp) /-- The closed interval `X + Y` consists exactly of the sums
+of an element of `X` and an element of `Y`. -/]
+theorem coe_mul {α : Type*} [CommMonoid α] [SemilatticeSup α] [IsOrderedCancelMonoid α]
+    [ExistsMulOfLE α] (X Y : NonemptyInterval α) :
+    ((X * Y : NonemptyInterval α) : Set α) = (X : Set α) * (Y : Set α) := by
+  simp only [coe_def, fst_mul, snd_mul]
+  exact (Set.Icc_mul_Icc_of_le X.fst_le_snd Y.fst_le_snd).symm
+
+/-- Inverting a nonempty closed interval inverts its underlying set pointwise. -/
+@[to_additive (attr := simp) /-- Negating a nonempty closed interval negates its underlying set. -/]
+theorem coe_inv {α : Type*} [CommGroup α] [PartialOrder α] [IsOrderedMonoid α]
+    (Y : NonemptyInterval α) :
+    ((Y⁻¹ : NonemptyInterval α) : Set α) = (Y : Set α)⁻¹ := by
+  rw [coe_def, coe_def, fst_inv, snd_inv, Set.inv_Icc]
+
+/-- The closed interval `X - Y` consists exactly of the differences of an element of `X`
+and an element of `Y`. -/
+@[simp]
+theorem coe_sub {α : Type*} [AddCommGroup α] [SemilatticeSup α] [IsOrderedAddMonoid α]
+    (X Y : NonemptyInterval α) :
+    ((X - Y : NonemptyInterval α) : Set α) = (X : Set α) - (Y : Set α) := by
+  rw [sub_eq_add_neg, coe_add, coe_neg, ← sub_eq_add_neg]
+
+end NonemptyInterval
