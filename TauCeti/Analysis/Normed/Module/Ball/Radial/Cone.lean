@@ -413,15 +413,26 @@ def sphereCone (u : C(sphere (0 : E) 1, sphere (0 : F) 1)) : C(E, F) :=
 variable (u : C(sphere (0 : E) 1, sphere (0 : F) 1))
 
 /-- The bundled cone is the cone `TauCeti.sphereCone` over `u`, read as a map into `F`. -/
-@[simp]
 theorem coe_sphereCone : ⇑u.sphereCone = TauCeti.sphereCone ((↑) ∘ u) :=
   (rfl)
 
+/-- The cone over a continuous map of unit spheres sends the origin to the origin. -/
+@[simp]
+theorem sphereCone_apply_zero : u.sphereCone 0 = 0 :=
+  TauCeti.sphereCone_zero _
+
+/-- The cone over a continuous map of unit spheres restricts to it on the unit sphere. -/
+@[simp]
+theorem sphereCone_apply_coe (v : sphere (0 : E) 1) : u.sphereCone v = u v :=
+  TauCeti.sphereCone_coe (f := Subtype.val ∘ u) v
+
 /-- The cone over a continuous map of unit spheres preserves norms. -/
+@[simp]
 theorem norm_sphereCone_apply (x : E) : ‖u.sphereCone x‖ = ‖x‖ :=
   norm_sphereCone (fun v => norm_eq_of_mem_sphere (u v)) x
 
 /-- The cone over a continuous map of unit spheres vanishes only at the origin. -/
+@[simp]
 theorem sphereCone_apply_eq_zero_iff {x : E} : u.sphereCone x = 0 ↔ x = 0 :=
   sphereCone_eq_zero_iff fun v => norm_eq_of_mem_sphere (u v)
 
