@@ -297,6 +297,11 @@ theorem UnitAddCircle.coe_eq_zero_iff {a : ℝ} :
   rw [AddCircle.coe_eq_zero_iff]
   simp only [zsmul_one, eq_comm]
 
+/-- Two real numbers are equal in `ℝ/ℤ` exactly when their difference is an integer. -/
+theorem UnitAddCircle.coe_eq_coe_iff {a b : ℝ} :
+    (a : UnitAddCircle) = b ↔ ∃ n : ℤ, a - b = n := by
+  rw [← sub_eq_zero, ← AddCircle.coe_sub, UnitAddCircle.coe_eq_zero_iff]
+
 namespace ContinuousMap
 
 open Set Filter

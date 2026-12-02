@@ -32,7 +32,8 @@ that the sequence is exact.
   `TauCeti.differentialCharacters.exists_cochain_lift`).
 * **The characteristic class.** For a real lift `T`, the real cochain `c ↦ ∫_c curv χ - T (∂c)`
   on `(k + 1)`-chains has integer values, as `χ (∂c) = ∫_c curv χ mod ℤ`, and it is a cocycle, as
-  the curvature is closed (`TauCeti.differentialCharacters.IsLiftCocycle`). Two lifts differ on
+  the curvature is closed (`TauCeti.differentialCharacters.IsLiftCocycle`,
+  `TauCeti.differentialCharacters.exists_isLiftCocycle`). Two lifts differ on
   cycles by an integral cochain, which extends to all chains since the cycles split off, so the
   class of this cocycle in the integral smooth singular cohomology `H^{k+1}_∞(M; ℤ)` does not
   depend on the lift. This is
@@ -167,14 +168,13 @@ private theorem exists_intCast_eq_sub (χ : differentialCharacters I M k)
     ∃ n : ℤ, (Int.castAddHom ℝ) n =
       (integrationCochain (curvature χ).val - (𝓒).d (k + 1) k ≫ T).hom c := by
   have h := apply_toCycles χ c
-  rw [← hT, moduleCat_iCycles_toCycles_apply, eq_comm, ← sub_eq_zero, ← AddCircle.coe_sub,
-    UnitAddCircle.coe_eq_zero_iff] at h
+  rw [← hT, moduleCat_iCycles_toCycles_apply, eq_comm, UnitAddCircle.coe_eq_coe_iff] at h
   obtain ⟨n, hn⟩ := h
   exact ⟨n, by simpa using hn.symm⟩
 
-/-- For a real lift `T` of a differential character `χ`, the integral cochain
-`c ↦ ∫_c curv χ - T (∂c)` is a cocycle. -/
-private theorem exists_cocycle (χ : differentialCharacters I M k)
+/-- **The cocycle of a real lift.** For a real lift `T` of a differential character `χ`, the real
+cochain `c ↦ ∫_c curv χ - T (∂c)` on the smooth singular `(k + 1)`-chains is an integral cocycle. -/
+theorem exists_isLiftCocycle (χ : differentialCharacters I M k)
     (T : (𝓒).X k ⟶ ModuleCat.of ℤ ℝ) (hT : IsRealLift χ T) :
     ∃ x : (𝓛).cycles (k + 1), IsLiftCocycle χ T x := by
   -- The integer values give an integral cochain `u`.
@@ -208,7 +208,7 @@ private theorem homologyπ_eq_of_lift (χ : differentialCharacters I M k)
     ((𝓒).iCycles k ≫ (T' - T)).hom.toAddMonoidHom (Int.castAddHom ℝ) Int.cast_injective).2
     fun z ↦ by
       have h := (hT' z).trans (hT z).symm
-      rw [← sub_eq_zero, ← AddCircle.coe_sub, UnitAddCircle.coe_eq_zero_iff] at h
+      rw [UnitAddCircle.coe_eq_coe_iff] at h
       obtain ⟨m, hm⟩ := h
       exact ⟨m, by simpa using hm.symm⟩
   -- Extended by a retraction onto the cycles, `n` gives an integral cochain `m` on all chains.
@@ -231,14 +231,14 @@ private theorem homologyπ_eq_of_lift (χ : differentialCharacters I M k)
 
 /-- The class of the cocycle `c ↦ ∫_c curv χ - T (∂c)` for a chosen real lift `T` of `χ`. -/
 private def characteristicClassAux (χ : differentialCharacters I M k) : (𝓛).homology (k + 1) :=
-  (𝓛).homologyπ (k + 1) (exists_cocycle χ _ (exists_cochain_lift χ).choose_spec).choose
+  (𝓛).homologyπ (k + 1) (exists_isLiftCocycle χ _ (exists_cochain_lift χ).choose_spec).choose
 
 private theorem characteristicClassAux_eq (χ : differentialCharacters I M k)
     (T : (𝓒).X k ⟶ ModuleCat.of ℤ ℝ) (hT : IsRealLift χ T) (x : (𝓛).cycles (k + 1))
     (hx : IsLiftCocycle χ T x) :
     characteristicClassAux χ = (𝓛).homologyπ (k + 1) x :=
   homologyπ_eq_of_lift χ (exists_cochain_lift χ).choose_spec hT
-    (exists_cocycle χ _ (exists_cochain_lift χ).choose_spec).choose_spec hx
+    (exists_isLiftCocycle χ _ (exists_cochain_lift χ).choose_spec).choose_spec hx
 
 /-- The **characteristic class** of a differential character `χ` of degree `k` on a boundaryless
 manifold, in the integral smooth singular cohomology `H^{k+1}_∞(M; ℤ)`: the class of the integral
@@ -248,8 +248,8 @@ def characteristicClass : differentialCharacters I M k →+ (𝓛).homology (k +
   AddMonoidHom.mk' characteristicClassAux fun χ ψ ↦ by
     obtain ⟨T, hT⟩ := exists_cochain_lift χ
     obtain ⟨T', hT'⟩ := exists_cochain_lift ψ
-    obtain ⟨x, hx⟩ := exists_cocycle χ T hT
-    obtain ⟨x', hx'⟩ := exists_cocycle ψ T' hT'
+    obtain ⟨x, hx⟩ := exists_isLiftCocycle χ T hT
+    obtain ⟨x', hx'⟩ := exists_isLiftCocycle ψ T' hT'
     rw [characteristicClassAux_eq χ T hT x hx, characteristicClassAux_eq ψ T' hT' x' hx',
       ← map_add]
     refine characteristicClassAux_eq (χ + ψ) (T + T') (fun z ↦ ?_) (x + x') fun c ↦ ?_
@@ -287,7 +287,7 @@ private theorem exists_cochain_lift_d_comp_eq (χ : differentialCharacters I M k
     ∃ T : (𝓒).X k ⟶ ModuleCat.of ℤ ℝ, IsRealLift χ T ∧
       integrationCochain (R := ℤ) (curvature χ).val = (𝓒).d (k + 1) k ≫ T := by
   obtain ⟨T, hT⟩ := exists_cochain_lift χ
-  obtain ⟨x, hx⟩ := exists_cocycle χ T hT
+  obtain ⟨x, hx⟩ := exists_isLiftCocycle χ T hT
   rw [characteristicClass_eq_homologyπ χ T hT x hx,
     moduleCat_homologyπ_eq_zero_iff 𝓛 (CochainComplex.prev_nat_succ k)] at h
   obtain ⟨n, hn⟩ := h
@@ -352,7 +352,7 @@ theorem characteristicClass_pullback (hf : ContMDiff I J ∞ f)
       homologyMap (SSet.cochainComplexMap (R := ModuleCat.of ℤ ℤ) (k := ℤ) (M := ModuleCat.of ℤ ℤ)
         (smoothSingularSubcomplexMap f hf)) (k + 1) (characteristicClass χ) := by
   obtain ⟨T, hT⟩ := exists_cochain_lift χ
-  obtain ⟨x, hx⟩ := exists_cocycle χ T hT
+  obtain ⟨x, hx⟩ := exists_isLiftCocycle χ T hT
   rw [characteristicClass_eq_homologyπ χ T hT x hx,
     ChainComplex.homologyMap_linearYonedaFunctor_map_homologyπ_apply]
   refine characteristicClass_eq_homologyπ (pullback hf χ)
