@@ -17,6 +17,8 @@ loss budget after taking the power corresponding to the length of the theta-lift
 
 The costs and ceiling are those of `New.Data.IsMarked.mul_sum_heckeScalingExponent_le_loss` in
 `grh/src/New/UpperBound/Divisibility/LocalDivisibility.lean` of lsernau/grh-lean (`72fead1`).
+The product-power colength bound is adapted from
+`New.Data.IsMarked.isOntoUpToColength_prod_scaledHeckeOperator_pow` in that same file.
 -/
 
 public section
