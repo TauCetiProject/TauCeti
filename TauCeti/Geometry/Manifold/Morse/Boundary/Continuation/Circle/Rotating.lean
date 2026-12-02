@@ -364,6 +364,31 @@ private theorem rotation_eq_of_ge {ρ : ℝ → ℝ} (h1 : ∀ t ≥ 2 / 3, ρ t
     r₀ + κ * ρ t = r₀ + κ := by
   rw [h1 t ht, mul_one]
 
+/-! ### The half-turn and the third-turn -/
+
+/-- The half-turn carries the maximum `p_j` to the maximum `p_{j + 1}` of the rotation by `π`,
+with no residual rotation. -/
+private theorem circleCosTwoMax_add_pi_shift (r₀ : ℝ) (j : Fin 2) :
+    circleCosTwoMax (r₀ + π) (j + 1) =
+      circleCosTwoMax r₀ j + ((r₀ + π - r₀ - ((1 : ℤ) : ℝ) * π : ℝ) : AddCircle (2 * π)) := by
+  rw [circleCosTwoMax_add_pi, add_assoc, show (1 : Fin 2) + 1 = 0 by decide, add_zero,
+    show r₀ + π - r₀ - ((1 : ℤ) : ℝ) * π = 0 by push_cast; ring, AddCircle.coe_zero, add_zero]
+
+/-- The half-turn carries the minimum `q_j` to the minimum `q_{j + 1}` of the rotation by `π`,
+with no residual rotation. -/
+private theorem circleCosTwoMin_add_pi_shift (r₀ : ℝ) (j : Fin 2) :
+    circleCosTwoMin (r₀ + π) (j + 1) =
+      circleCosTwoMin r₀ j + ((r₀ + π - r₀ - ((1 : ℤ) : ℝ) * π : ℝ) : AddCircle (2 * π)) := by
+  rw [circleCosTwoMin_add_pi, add_assoc, show (1 : Fin 2) + 1 = 0 by decide, add_zero,
+    show r₀ + π - r₀ - ((1 : ℤ) : ℝ) * π = 0 by push_cast; ring, AddCircle.coe_zero, add_zero]
+
+/-- The residual rotation `π / 3` of a third-turn is less than `π / 2` in absolute value. -/
+private theorem abs_pi_div_three_sub_lt (r₀ : ℝ) :
+    |r₀ + π / 3 - r₀ - ((0 : ℤ) : ℝ) * π| < π / 2 := by
+  rw [Int.cast_zero, zero_mul, sub_zero, add_sub_cancel_left,
+    abs_of_pos (div_pos Real.pi_pos three_pos)]
+  linarith [Real.pi_pos]
+
 /-! ### Two third-turns -/
 
 /-- The concatenation `r₀ + (π / 3) ρ (2 t) + (π / 3) ρ (2 t - 1)` of two third-turns is `r₀` up
@@ -441,8 +466,7 @@ theorem eventually_signedContinuationMap_single_circleCosTwoMaxCrit_add_pi
     (by norm_num) (fun t ht ↦ rotation_eq_of_le h0 ht)
     (fun t ht ↦ rotation_eq_of_ge h1 ht) hδ 𝔬₀ 𝔬₁ 1 (by simp [Real.pi_pos]) oM (i := j)
     (j := j + 1)
-    (by rw [circleCosTwoMax_add_pi, add_assoc, show (1 : Fin 2) + 1 = 0 by decide, add_zero,
-      show r₀ + π - r₀ - ((1 : ℤ) : ℝ) * π = 0 by push_cast; ring, AddCircle.coe_zero, add_zero])
+    (circleCosTwoMax_add_pi_shift r₀ j)
     R] with C hC a ha b hb
   rw [hC a ha b hb, h𝔬₀, h𝔬₁, mul_one, Int.cast_one]
 
@@ -470,8 +494,7 @@ theorem eventually_signedContinuationMap_single_circleCosTwoMinCrit_add_pi
     (by norm_num) (fun t ht ↦ rotation_eq_of_le h0 ht)
     (fun t ht ↦ rotation_eq_of_ge h1 ht) hδ 𝔬₀ 𝔬₁ 1 (by simp [Real.pi_pos]) (i := j)
     (j := j + 1)
-    (by rw [circleCosTwoMin_add_pi, add_assoc, show (1 : Fin 2) + 1 = 0 by decide, add_zero,
-      show r₀ + π - r₀ - ((1 : ℤ) : ℝ) * π = 0 by push_cast; ring, AddCircle.coe_zero, add_zero])
+    (circleCosTwoMin_add_pi_shift r₀ j)
     R] with C hC a ha b hb
   rw [hC a ha b hb, h𝔬₀, h𝔬₁]
   norm_num
@@ -502,8 +525,7 @@ theorem eventually_signedContinuationMap_single_circleCosTwoMaxCrit_add_pi_div_t
     (r := fun t ↦ r₀ + π / 3 * ρ t) (by fun_prop) (t₀ := 1 / 3) (t₁ := 2 / 3) (by norm_num)
     (by norm_num) (fun t ht ↦ rotation_eq_of_le h0 ht)
     (fun t ht ↦ rotation_eq_of_ge h1 ht) hδ 𝔬₀ 𝔬₁ 0
-    (by rw [Int.cast_zero, zero_mul, sub_zero, add_sub_cancel_left,
-      abs_of_pos (div_pos Real.pi_pos three_pos)]; linarith [Real.pi_pos]) oM (i := j) (j := j)
+    (abs_pi_div_three_sub_lt r₀) oM (i := j) (j := j)
     (by rw [Int.cast_zero, zero_mul, sub_zero, add_sub_cancel_left, circleCosTwoMax_add_coe]) R]
     with C hC a ha b hb
   rw [hC a ha b hb, h𝔬₀, h𝔬₁, mul_one, Int.cast_one]
@@ -531,8 +553,7 @@ theorem eventually_signedContinuationMap_single_circleCosTwoMinCrit_add_pi_div_t
     (r := fun t ↦ r₀ + π / 3 * ρ t) (by fun_prop) (t₀ := 1 / 3) (t₁ := 2 / 3) (by norm_num)
     (by norm_num) (fun t ht ↦ rotation_eq_of_le h0 ht)
     (fun t ht ↦ rotation_eq_of_ge h1 ht) hδ 𝔬₀ 𝔬₁ 0
-    (by rw [Int.cast_zero, zero_mul, sub_zero, add_sub_cancel_left,
-      abs_of_pos (div_pos Real.pi_pos three_pos)]; linarith [Real.pi_pos]) (i := j) (j := j)
+    (abs_pi_div_three_sub_lt r₀) (i := j) (j := j)
     (by rw [Int.cast_zero, zero_mul, sub_zero, add_sub_cancel_left, circleCosTwoMin_add_coe]) R]
     with C hC a ha b hb
   rw [hC a ha b hb, h𝔬₀, h𝔬₁]
