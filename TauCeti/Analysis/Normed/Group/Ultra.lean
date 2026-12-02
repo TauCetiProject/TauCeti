@@ -23,9 +23,9 @@ norms. Likewise `max ‖x‖ r = max ‖y‖ r` whenever `‖x - y‖ ≤ r`
 (`IsUltrametricDist.max_norm_eq_of_norm_sub_le`). In a commutative ultrametric group, a common
 weighted bound `‖f i‖ * w ≤ B` (`w, B ≥ 0`) passes to a finite product or sum without dividing by
 `w` (`IsUltrametricDist.norm_prod_mul_le_of_forall_le`, additively
-`IsUltrametricDist.norm_sum_mul_le_of_forall_le`). A convergent series whose terms after its
-leading term are bounded by a geometric sequence with ratio strictly below one has the norm of
-its leading term (`HasSum.norm_eq_of_geometric_tail`).
+`IsUltrametricDist.norm_sum_mul_le_of_forall_le`). A convergent series with constant term `0`
+and linear term `z` has sum of norm `‖z‖` if, for some `q < 1`, the term at index `n + 2`
+has norm at most `‖z‖ * q ^ (n + 1)` (`HasSum.norm_eq_of_geometric_tail`).
 
 A separable ultrametric additive group with a strictly decreasing sequence of norms `‖cₙ‖`
 bounded away from `0` is not spherically complete: there are decreasing closed balls of radii

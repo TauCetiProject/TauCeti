@@ -75,6 +75,8 @@ disc `‖x‖ ≤ p ^ (-i)` of the least depth `i` with `1 < (p - 1) i`
   functional equation for commuting elements, with the commutative forms
   `TauCeti.exp_add_of_norm_lt`, `TauCeti.exp_sum_of_norm_lt`.
 * `TauCeti.exp_nsmul_of_norm_lt`, `TauCeti.exp_zsmul_of_norm_lt`: `exp (n • x) = exp x ^ n`.
+* `TauCeti.norm_exp_sub_exp_of_norm_lt`: `‖exp x - exp y‖ = ‖x - y‖` on the disc, without
+  assuming that `x` and `y` commute.
 * `TauCeti.norm_exp_sub_one_of_norm_lt`: `‖exp x - 1‖ = ‖x‖`.
 * `TauCeti.norm_exp_of_norm_lt`: `‖exp x‖ = 1`.
 * `TauCeti.norm_neg_one_pow_div_natCast_smul_pow_le`: the corresponding bound for the logarithm
@@ -82,6 +84,8 @@ disc `‖x‖ ≤ p ^ (-i)` of the least depth `i` with `1 < (p - 1) i`
 * `TauCeti.norm_log_of_norm_sub_one_lt`: `‖log y‖ = ‖y - 1‖`.
 * `TauCeti.log_exp_of_norm_lt`, `TauCeti.exp_log_of_norm_sub_one_lt`: the exponential and the
   logarithm are inverse.
+* `TauCeti.expDiscIsometryEquiv`: the exponential and logarithm give an isometric equivalence
+  `ball 0 r₀ ≃ᵢ ball 1 r₀`.
 * `TauCeti.injOn_exp_ball`: the exponential is injective on the disc.
 * `TauCeti.log_mul_of_commute_of_norm_sub_one_lt`, `TauCeti.log_mul_of_norm_sub_one_lt`:
   `log (y * w) = log y + log w` for commuting `y` and `w`.
@@ -230,15 +234,40 @@ theorem exp_nsmul_of_norm_lt (n : ℕ) {x : A} (hx : ‖x‖ < amiceRadius p 0) 
 
 variable [IsUltrametricDist A]
 
-/-- **The `p`-adic exponential preserves norms on its disc.** For `‖x‖ < r₀`,
-`‖exp x - 1‖ = ‖x‖`: every term `xⁿ / n!` of degree `n ≥ 2` is strictly smaller than `x`. -/
+/-- On the open disc of radius `amiceRadius p 0`, the exponential preserves the distance
+between any two points, even when they do not commute. -/
+theorem norm_exp_sub_exp_of_norm_lt {x y : A} (hx : ‖x‖ < amiceRadius p 0)
+    (hy : ‖y‖ < amiceRadius p 0) : ‖exp x - exp y‖ = ‖x - y‖ := by
+  let ρ := amiceRadius p 0
+  have hρ : 0 < ρ := amiceRadius_pos 0
+  obtain ⟨r, hrmax, hrρ⟩ := exists_between (max_lt hx hy)
+  have hr : 0 < r := (norm_nonneg x).trans_lt ((le_max_left _ _).trans_lt hrmax)
+  have hs : HasSum (fun n ↦ (n ! : ℚ_[p])⁻¹ • (x ^ n - y ^ n)) (exp x - exp y) := by
+    simpa only [smul_sub] using
+      (expSeries_hasSum_exp_of_norm_lt hx).sub (expSeries_hasSum_exp_of_norm_lt hy)
+  refine hs.norm_eq_of_geometric_tail (by simp) (by simp) ((div_lt_one hρ).2 hrρ) fun n ↦ ?_
+  have hpow : ‖x ^ (n + 2) - y ^ (n + 2)‖ ≤ ‖x - y‖ / r * r ^ (n + 2) :=
+    norm_pow_sub_pow_le_mul_pow (by positivity) ((le_max_left _ _).trans hrmax.le)
+      ((le_max_right _ _).trans hrmax.le) (div_mul_cancel₀ _ hr.ne').symm.le (n + 2)
+  have hn : n + 2 ≠ 0 := by omega
+  have hindex : n + 2 - 1 = n + 1 := by omega
+  have hc : ‖(((n + 2) ! : ℚ_[p])⁻¹)‖ * ρ ^ (n + 1) ≤ 1 := by
+    simpa only [PowerSeries.coeff_exp_sub_one_of_ne_zero hn, hindex] using
+      norm_coeff_exp_sub_one_mul_le (p := p) (n + 2)
+  calc
+    ‖(((n + 2) ! : ℚ_[p])⁻¹) • (x ^ (n + 2) - y ^ (n + 2))‖
+        ≤ ‖(((n + 2) ! : ℚ_[p])⁻¹)‖ * (‖x - y‖ / r * r ^ (n + 2)) :=
+      (norm_smul_le _ _).trans (mul_le_mul_of_nonneg_left hpow (norm_nonneg _))
+    _ = (‖(((n + 2) ! : ℚ_[p])⁻¹)‖ * ρ ^ (n + 1)) * (‖x - y‖ * (r / ρ) ^ (n + 1)) := by
+      rw [pow_succ r (n + 1), div_pow r ρ]
+      field_simp [hr.ne', hρ.ne']
+    _ ≤ ‖x - y‖ * (r / ρ) ^ (n + 1) := mul_le_of_le_one_left (by positivity) hc
+
+/-- For `‖x‖ < r₀`, the distance from `exp x` to `1` is `‖x‖`. -/
 theorem norm_exp_sub_one_of_norm_lt {x : A} (hx : ‖x‖ < amiceRadius p 0) :
-    ‖exp x - 1‖ = ‖x‖ :=
-  (hasSum_exp_sub_one hx).norm_eq_of_geometric_tail (by simp)
-    (by simp [PowerSeries.coeff_exp_sub_one_of_ne_zero])
-    ((div_lt_one (amiceRadius_pos 0)).2 hx) fun n ↦ by
-      simpa using norm_smul_pow_le_of_norm_mul_le x (n := n + 2) (by omega)
-        (norm_coeff_exp_sub_one_mul_le (n + 2))
+    ‖exp x - 1‖ = ‖x‖ := by
+  have hzero : ‖(0 : A)‖ < amiceRadius p 0 := by simpa only [norm_zero] using amiceRadius_pos 0
+  simpa only [exp_zero, sub_zero] using norm_exp_sub_exp_of_norm_lt hx hzero
 
 /-- For `‖x‖ < r₀`, the exponential `exp x` has norm one. -/
 theorem norm_exp_of_norm_lt [NormOneClass A] {x : A} (hx : ‖x‖ < amiceRadius p 0) :
@@ -285,34 +314,6 @@ theorem exp_log_of_norm_sub_one_lt {y : A} (hy : ‖y - 1‖ < amiceRadius p 0) 
     norm_coeff_exp_sub_one_mul_le norm_coeff_log_mul_le hy
     (hasSum_coeff_log_smul_pow (p := p) (hy.trans (amiceRadius_lt_one 0))) (hasSum_exp_sub_one hl)
 
-/-- On the open disc of radius `amiceRadius p 0`, the exponential preserves the distance
-between any two points, even when they do not commute. -/
-theorem norm_exp_sub_exp_of_norm_lt {x y : A} (hx : ‖x‖ < amiceRadius p 0)
-    (hy : ‖y‖ < amiceRadius p 0) : ‖exp x - exp y‖ = ‖x - y‖ := by
-  let ρ := amiceRadius p 0
-  have hρ : 0 < ρ := amiceRadius_pos 0
-  obtain ⟨r, hrmax, hrρ⟩ := exists_between (max_lt hx hy)
-  have hr : 0 < r := (norm_nonneg x).trans_lt ((le_max_left _ _).trans_lt hrmax)
-  have hs : HasSum (fun n ↦ (n ! : ℚ_[p])⁻¹ • (x ^ n - y ^ n)) (exp x - exp y) := by
-    simpa only [smul_sub] using
-      (expSeries_hasSum_exp_of_norm_lt hx).sub (expSeries_hasSum_exp_of_norm_lt hy)
-  refine hs.norm_eq_of_geometric_tail (by simp) (by simp) ((div_lt_one hρ).2 hrρ) fun n ↦ ?_
-  have hpow : ‖x ^ (n + 2) - y ^ (n + 2)‖ ≤ ‖x - y‖ / r * r ^ (n + 2) :=
-    norm_pow_sub_pow_le_mul_pow (by positivity) ((le_max_left _ _).trans hrmax.le)
-      ((le_max_right _ _).trans hrmax.le) (div_mul_cancel₀ _ hr.ne').symm.le (n + 2)
-  have hn : n + 2 ≠ 0 := by omega
-  have hindex : n + 2 - 1 = n + 1 := by omega
-  have hc : ‖(((n + 2) ! : ℚ_[p])⁻¹)‖ * ρ ^ (n + 1) ≤ 1 := by
-    simpa only [PowerSeries.coeff_exp_sub_one_of_ne_zero hn, hindex] using
-      norm_coeff_exp_sub_one_mul_le (p := p) (n + 2)
-  calc
-    ‖(((n + 2) ! : ℚ_[p])⁻¹) • (x ^ (n + 2) - y ^ (n + 2))‖
-        ≤ ‖(((n + 2) ! : ℚ_[p])⁻¹)‖ * (‖x - y‖ / r * r ^ (n + 2)) :=
-      (norm_smul_le _ _).trans (mul_le_mul_of_nonneg_left hpow (norm_nonneg _))
-    _ = (‖(((n + 2) ! : ℚ_[p])⁻¹)‖ * ρ ^ (n + 1)) * (‖x - y‖ * (r / ρ) ^ (n + 1)) := by
-      rw [pow_succ r (n + 1), div_pow r ρ]
-      field_simp [hr.ne', hρ.ne']
-    _ ≤ ‖x - y‖ * (r / ρ) ^ (n + 1) := mul_le_of_le_one_left (by positivity) hc
 
 /-- The exponential is an isometry from the open disc of radius `amiceRadius p 0` about
 `0` onto the disc of the same radius about `1`. Its inverse is the logarithm. -/
@@ -335,12 +336,12 @@ noncomputable def expDiscIsometryEquiv (p : ℕ) [Fact p.Prime] (A : Type*)
       _ = dist (x : A) (y : A) := (dist_eq_norm _ _).symm
 
 /-- The forward map of `expDiscIsometryEquiv` is the exponential. -/
-@[simp] theorem _root_.Metric.ball.expDiscIsometryEquiv_apply_coe
+@[simp] theorem expDiscIsometryEquiv_apply_coe
     (x : Metric.ball (0 : A) (amiceRadius p 0)) :
     (expDiscIsometryEquiv p A x : A) = exp (x : A) := (rfl)
 
 /-- The inverse map of `expDiscIsometryEquiv` is the logarithm. -/
-@[simp] theorem _root_.Metric.ball.expDiscIsometryEquiv_symm_apply_coe
+@[simp] theorem expDiscIsometryEquiv_symm_apply_coe
     (y : Metric.ball (1 : A) (amiceRadius p 0)) :
     ((expDiscIsometryEquiv p A).symm y : A) = log (y : A) := (rfl)
 
