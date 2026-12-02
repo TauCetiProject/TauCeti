@@ -82,13 +82,6 @@ private theorem parahoricCol_mul {A n : Type*} [CommRing A] [IsLocalRing A] [Fin
   simp only [parahoricCol, Subgroup.coe_mul, map_mul, Units.val_mul, Matrix.mulVec, dotProduct,
     Matrix.col_apply, Matrix.mul_apply]
 
-private def mulVecEquiv {k n : Type*} [CommRing k] [Fintype n] [DecidableEq n] (g : GL n k) :
-    (n → k) ≃ (n → k) where
-  toFun := (g.val *ᵥ ·)
-  invFun := (g⁻¹.val *ᵥ ·)
-  left_inv c := by simp [Matrix.mulVec_mulVec]
-  right_inv c := by simp [Matrix.mulVec_mulVec]
-
 section Helpers
 
 variable {R A n V : Type*} [Semiring R] [CommRing A] [IsLocalRing A] [Fintype n] [LinearOrder n]
@@ -183,8 +176,13 @@ private theorem apply_sum_extendParahoricCol [Fintype (IsLocalRing.ResidueField 
     ρ g.val (∑ c : n → IsLocalRing.ResidueField A, extendParahoricCol ρ m x c) =
       ∑ c : n → IsLocalRing.ResidueField A, extendParahoricCol ρ m x c := by
   rw [map_sum]
-  exact Fintype.sum_equiv (mulVecEquiv (GeneralLinearGroup.map (IsLocalRing.residue A) g.val)) _ _
-    fun c ↦ apply_extendParahoricCol_mulVec ρ m x hx g c
+  exact Fintype.sum_equiv
+    (GeneralLinearGroup.toLin
+      (GeneralLinearGroup.map (IsLocalRing.residue A) g.val)).toLinearEquiv.toEquiv
+    _ _ fun c ↦ by
+      simpa only [LinearEquiv.coe_toEquiv, LinearMap.GeneralLinearGroup.coe_toLinearEquiv,
+        GeneralLinearGroup.toLin_apply, Matrix.mulVecLin_apply] using
+        apply_extendParahoricCol_mulVec ρ m x hx g c
 
 private theorem apply_sum_extendParahoricCol_ne_zero [Fintype (IsLocalRing.ResidueField A)]
     [DecidableEq (IsLocalRing.ResidueField A)] (ρ : Representation R (GL n A) V) (m : n) (x : V)
@@ -202,26 +200,16 @@ private theorem apply_sum_extendParahoricCol_ne_zero [Fintype (IsLocalRing.Resid
     rw [mulVec, dotProduct, sum_eq_single a (fun r _ hr ↦ by simp [red, hrow r hr])
       (fun h ↦ absurd (mem_univ a) h), mul_eq_zero, or_iff_right hne]
   rw [map_sum]
-  refine sum_equiv (mulVecEquiv red) (fun c ↦ ?_)
-    fun c _ ↦ apply_extendParahoricCol_mulVec ρ m x hx g c
-  simp only [mem_filter, mem_univ, true_and, mulVecEquiv, Equiv.coe_fn_mk, (hentry c).not]
+  refine sum_equiv (GeneralLinearGroup.toLin red).toLinearEquiv.toEquiv (fun c ↦ ?_)
+    fun c _ ↦ by
+      simpa only [LinearEquiv.coe_toEquiv, LinearMap.GeneralLinearGroup.coe_toLinearEquiv,
+        GeneralLinearGroup.toLin_apply, Matrix.mulVecLin_apply, red] using
+        apply_extendParahoricCol_mulVec ρ m x hx g c
+  simp only [mem_filter, mem_univ, true_and, LinearEquiv.coe_toEquiv,
+    LinearMap.GeneralLinearGroup.coe_toLinearEquiv, GeneralLinearGroup.toLin_apply,
+    Matrix.mulVecLin_apply, (hentry c).not]
 
 end Helpers
-
-private theorem swap_sum_coeff_mul_eq {n : Type*} [Fintype n] [LinearOrder n] (q : ℕ)
-    {i j : n} (hij : i < j) :
-    q * ((q - 1) ^ #(insert j ({i} : Finset n)) *
-        q ^ #{r : n | r < j ∧ r ∉ ({i} : Finset n)}) =
-      (q - 1) * ((q - 1) * q ^ #{r : n | r < j}) := by
-  have hsub : (univ.filter fun r : n ↦ r < j ∧ r ∉ ({i} : Finset n)) =
-      (univ.filter fun r : n ↦ r < j).erase i := by
-    ext r
-    simp only [mem_filter, mem_univ, true_and, mem_singleton, mem_erase, and_comm]
-  have hcard : #{r : n | r < j ∧ r ∉ ({i} : Finset n)} + 1 = #{r : n | r < j} := by
-    rw [hsub]
-    exact card_erase_add_one (mem_filter.mpr ⟨mem_univ i, hij⟩)
-  rw [card_pair hij.ne', ← hcard]
-  ring
 
 /-- Given an `R`-linear representation `ρ` of `GL_n(A)` over a commutative local ring `A` with
 residue field `k` of cardinality `q = Nat.card k`, an Iwahori-invariant `R`-linear map
@@ -295,7 +283,10 @@ theorem exists_parahoric_invariant_and_swap_sum {R A n V W : Type*} [CommRing R]
     rw [hswap, hφz, hind, sum_insert (by simp), smul_add, add_comm, smul_sum, smul_sum]
     refine congrArg₂ (· + ·) (sum_congr rfl fun j hj ↦ ?_) ?_
     · rw [smul_smul, smul_smul, Nat.card_eq_fintype_card]
-      exact congrArg (· • _) (swap_sum_coeff_mul_eq (Fintype.card k) (mem_filter.mp hj).right)
+      simpa only [card_singleton, pow_one] using congrArg (· • _)
+        (Fintype.pow_card_mul_pow_card_insert_mul_pow_card_filter_lt_notMem
+          (Fintype.card k) (Fintype.card k - 1) (I := {i})
+          (by simpa only [mem_singleton, forall_eq] using (mem_filter.mp hj).right))
     · simp only [hfilt, insert_eq_of_mem (mem_singleton_self i), card_singleton, pow_one,
         Nat.card_eq_fintype_card, k]
 

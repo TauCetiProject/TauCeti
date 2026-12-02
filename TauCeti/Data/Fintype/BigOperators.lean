@@ -67,7 +67,10 @@ zero.
 Summing a function of the last nonzero coordinate `j ≥ m` over all vectors `c : ι → k` that are
 nonzero on a finset `I` counts each `j ≥ m` bounding `I` from above
 `(|k| - 1) ^ #(insert j I) * |k| ^ #{r : ι | r < j ∧ r ∉ I}` times
-(`Fintype.sum_by_last_nonzero_coord`).
+(`Fintype.sum_by_last_nonzero_coord`), and
+`Fintype.pow_card_mul_pow_card_insert_mul_pow_card_filter_lt_notMem` relates these coefficients for
+a finset `I` strictly below `j` to the unconstrained coefficient
+`(|k| - 1) * |k| ^ #{r : ι | r < j}`.
 -/
 
 public section
@@ -501,5 +504,23 @@ theorem sum_by_last_nonzero_coord {k ι M : Type*} [Zero k] [Fintype k] [Decidab
               have hlt : r < j := (mem_filter.mp hr).right.left
               have hr1 : r ∉ insert j I := by grind
               simp only [allowed, ite_eq_right hr1, ite_eq_right (not_lt.mpr hlt.le), card_univ]
+
+/-- For a finset `I` of indices strictly below `j` in a finite preorder `ι`, multiplying the
+counting coefficient `b ^ #(insert j I) * a ^ #{r | r < j ∧ r ∉ I}` by `a ^ #I` recovers
+`b ^ #I * (b * a ^ #{r | r < j})`. -/
+theorem pow_card_mul_pow_card_insert_mul_pow_card_filter_lt_notMem {ι R : Type*} [Fintype ι]
+    [Preorder ι] [DecidableLT ι] [DecidableEq ι] [CommSemiring R] (a b : R) {I : Finset ι}
+    {j : ι} (hI : ∀ s ∈ I, s < j) :
+    a ^ #I * (b ^ #(insert j I) * a ^ #{r : ι | r < j ∧ r ∉ I}) =
+      b ^ #I * (b * a ^ #{r : ι | r < j}) := by
+  have hj : j ∉ I := fun h ↦ lt_irrefl j (hI j h)
+  have hsub : (univ.filter fun r : ι ↦ r < j ∧ r ∉ I) = (univ.filter fun r : ι ↦ r < j) \ I := by
+    ext r
+    simp only [mem_filter, mem_univ, true_and, mem_sdiff]
+  have hcard : #{r : ι | r < j ∧ r ∉ I} + #I = #{r : ι | r < j} := by
+    rw [hsub]
+    exact card_sdiff_add_card_eq_card fun s hs ↦ mem_filter.mpr ⟨mem_univ s, hI s hs⟩
+  rw [card_insert_of_notMem hj, pow_succ, ← hcard, pow_add]
+  ac_rfl
 
 end Fintype

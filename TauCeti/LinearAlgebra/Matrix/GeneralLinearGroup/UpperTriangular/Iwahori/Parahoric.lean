@@ -11,9 +11,9 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iw
 /-!
 # Parahoric and Iwahori column-lifting lemmas for `GL_n`
 
-This file collects matrix-subgroup lemmas for the Iwahori subgroup `iwahori n A` and the maximal
-parahoric subgroup `P_m := parahoricSubgroup (fun i ↦ OrderDual.toDual (min i m)) I` of `GL_n`,
-together with its refinement `P'_m` where row `m` also lies in `I` off the diagonal.
+This file collects matrix-subgroup lemmas for the Iwahori subgroup `iwahori n A` and the parahoric
+subgroup `P_m := parahoricSubgroup (fun i ↦ OrderDual.toDual (min i m)) I` of `GL_n`, together with
+its refinement `P'_m` where row `m` also lies in `I` off the diagonal.
 
 ## Main results
 
