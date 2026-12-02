@@ -11,7 +11,6 @@ public import TauCeti.Algebra.Homology.SpectralSequence.Degeneration
 public import TauCeti.Data.Int.Interval
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
 import TauCeti.Geometry.Manifold.Morse.Bott.HomologyFiltration
-import TauCeti.Geometry.Manifold.Morse.Bott.Examples.CircleMappingTorus.SpectralSequence
 
 /-!
 # The critical-value spectral sequence of the sheared torus
@@ -653,7 +652,10 @@ noncomputable def shearedTorusPolygonFirstPageEquiv (C i : Fin 2) (pq : ℤ × �
       (sphereCellGrading R (ZMod n → R) (ZMod n → R) 1 _).sub_mem
         (circlePolygonRotation_mem_sphereCellGrading k hx) hx)
     (monotone_intCast_sub 1) pq j (by subst hpq; ring) C
-    (fun D ↦ by subst hpq; exact circleMappingTorus_mem_band_iff_eq C D)).toLinearEquiv ≪≫ₗ
+    (fun D ↦ by
+      subst hpq
+      rw [intCast_mem_Ioc_sub_one_add_one_sub_one_iff, Nat.cast_inj,
+        Fin.val_inj])).toLinearEquiv ≪≫ₗ
     (ULift.moduleEquiv ≪≫ₗ shearedTorusPolygonComponentHomologyEquiv R n _ _ C i
       (by rw [hj, shearedTorus_rank]; exact (add_sub_cancel_right _ _).symm))
 
@@ -674,7 +676,10 @@ theorem shearedTorusPolygonFirstPageEquiv_def (C i : Fin 2) (pq : ℤ × ℤ) (j
           (sphereCellGrading R (ZMod n → R) (ZMod n → R) 1 _).sub_mem
             (circlePolygonRotation_mem_sphereCellGrading k hx) hx)
         (monotone_intCast_sub 1) pq j (by subst hpq; ring) C
-        (fun D ↦ by subst hpq; exact circleMappingTorus_mem_band_iff_eq C D)).toLinearEquiv ≪≫ₗ
+        (fun D ↦ by
+          subst hpq
+          rw [intCast_mem_Ioc_sub_one_add_one_sub_one_iff, Nat.cast_inj,
+            Fin.val_inj])).toLinearEquiv ≪≫ₗ
         (ULift.moduleEquiv ≪≫ₗ shearedTorusPolygonComponentHomologyEquiv R n _ _ C i
           (by rw [hj, shearedTorus_rank]; exact (add_sub_cancel_right _ _).symm)) :=
   (rfl)
