@@ -45,7 +45,9 @@ radial segments yields radial extended-distance estimates to spheres, which impl
 * `TauCeti.IsAsymptoticallyEuclideanEnd.exists_abs_norm_mfderiv_sub_norm_le`: the differential of
   an end of order `t` distorts lengths by at most `C ‖x‖ ^ (-t)`;
   `TauCeti.IsAsymptoticallyEuclideanEnd.eventually_abs_norm_mfderiv_sub_norm_le` is its
-  consequence for `t > 0`.
+  consequence for `t > 0`, and
+  `TauCeti.IsAsymptoticallyEuclideanEnd.exists_radius_mul_le_norm_mfderiv` chooses a radius `a ≥ R`
+  avoiding a given point `p` outside which the differential stretches vectors by at least `c < 1`.
 * `TauCeti.IsAsymptoticallyEuclideanEnd.ofReal_mul_sub_le_riemannianEDist`: if the differential
   stretches vectors by at least `c ≥ 0` outside the ball of radius `a`, then the Riemannian
   distance from `φ x` to a point outside the image of that exterior is at least `c (‖x‖ - a)`.
@@ -161,6 +163,24 @@ theorem eventually_abs_norm_mfderiv_sub_norm_le (h : IsAsymptoticallyEuclideanEn
   have hx : x ∈ (closedBall (0 : EuclideanSpace ℝ (Fin n)) R)ᶜ := by
     simpa using (lt_add_one R).trans_le hxR
   exact (hC x hx v).trans (mul_le_mul_of_nonneg_right hxε (norm_nonneg v))
+
+/-- On an asymptotically Euclidean end of positive order, for any `c < 1` and any point `p : M`,
+there exists a radius `a ≥ R` such that `p` lies outside the image of `(closedBall 0 a)ᶜ` and the
+differential stretches vectors by at least `c` on `(closedBall 0 a)ᶜ`. -/
+theorem exists_radius_mul_le_norm_mfderiv (h : IsAsymptoticallyEuclideanEnd I t R φ)
+    (ht : 0 < t) (p : M) {c : ℝ} (hc : c < 1) :
+    ∃ a, R ≤ a ∧ p ∉ φ '' (closedBall (0 : EuclideanSpace ℝ (Fin n)) a)ᶜ ∧
+      ∀ y ∈ (closedBall (0 : EuclideanSpace ℝ (Fin n)) a)ᶜ, ∀ v : EuclideanSpace ℝ (Fin n),
+        c * ‖v‖ ≤ ‖mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ y v‖ := by
+  obtain ⟨r, -, hr⟩ :=
+    (hasBasis_cobounded_compl_closedBall (0 : EuclideanSpace ℝ (Fin n))).eventually_iff.1
+      (h.eventually_abs_norm_mfderiv_sub_norm_le ht (sub_pos.2 hc))
+  obtain ⟨a, ha, hpa⟩ := ((eventually_ge_atTop (max r R)).and
+    (h.eventually_notMem_image_compl_closedBall p)).exists
+  refine ⟨a, (le_max_right r R).trans ha, hpa, fun y hy v ↦ ?_⟩
+  have hvy := hr (compl_subset_compl.2 (closedBall_subset_closedBall
+    ((le_max_left r R).trans ha)) hy) v
+  linarith [neg_abs_le (‖mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ y v‖ - ‖v‖)]
 
 /-! ### The lower bound -/
 
@@ -414,19 +434,9 @@ least `(1 - ε) ‖x‖` up to an additive constant. -/
 private theorem exists_sub_le_dist (h : IsAsymptoticallyEuclideanEnd I t R φ) (ht : 0 < t)
     (p : M) {ε : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1) :
     ∃ K, ∀ x, (1 - ε) * ‖x‖ - K ≤ dist p (φ x) := by
-  obtain ⟨r, -, hr⟩ :=
-    (hasBasis_cobounded_compl_closedBall (0 : EuclideanSpace ℝ (Fin n))).eventually_iff.1
-      (h.eventually_abs_norm_mfderiv_sub_norm_le ht hε)
-  obtain ⟨a, ha, hpa⟩ := ((eventually_ge_atTop (max r R)).and
-    (h.eventually_notMem_image_compl_closedBall p)).exists
+  obtain ⟨a, ha, hpa, hc⟩ := h.exists_radius_mul_le_norm_mfderiv ht p (sub_lt_self 1 hε)
   refine ⟨(1 - ε) * a, fun x ↦ ?_⟩
-  have hc (y) (hy : y ∈ (closedBall (0 : EuclideanSpace ℝ (Fin n)) a)ᶜ)
-      (v : EuclideanSpace ℝ (Fin n)) :
-      (1 - ε) * ‖v‖ ≤ ‖mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ y v‖ := by
-    have := hr (compl_subset_compl.2 (closedBall_subset_closedBall
-      ((le_max_left r R).trans ha)) hy) v
-    linarith [neg_abs_le (‖mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ y v‖ - ‖v‖)]
-  have := h.ofReal_mul_sub_le_riemannianEDist ((le_max_right r R).trans ha) (by linarith) hc hpa x
+  have := h.ofReal_mul_sub_le_riemannianEDist ha (by linarith) hc hpa x
   rw [← IsRiemannianManifold.out, edist_dist, ENNReal.ofReal_le_ofReal_iff dist_nonneg,
     dist_comm] at this
   linarith [mul_sub (1 - ε) ‖x‖ a]
@@ -460,15 +470,10 @@ private theorem exists_dist_le (h : IsAsymptoticallyEuclideanEnd I t R φ) (ht :
   have hx₀ : ‖x₀‖ = a := by
     rw [norm_smul, Real.norm_of_nonneg hq0, div_mul_cancel₀ _ hx0.ne']
   have hseg {z} (hz : z ∈ segment ℝ x₀ x) : a ≤ ‖z‖ := by
-    rw [segment_eq_image'] at hz
-    obtain ⟨θ, hθ, rfl⟩ := hz
-    have hz : x₀ + θ • (x - x₀) = (a / ‖x‖ + θ * (1 - a / ‖x‖)) • x := by
-      simp only [x₀]
-      module
-    have hθq : 0 ≤ θ * (1 - a / ‖x‖) := mul_nonneg hθ.1 (by linarith)
-    beta_reduce
-    rw [hz, norm_smul, Real.norm_of_nonneg (by linarith), add_mul, div_mul_cancel₀ _ hx0.ne']
-    nlinarith
+    have hx_eq : x = (‖x‖ / a) • x₀ := by
+      simp only [x₀, smul_smul, div_mul_div_cancel₀ ha0.ne', div_self hx0.ne', one_smul]
+    rw [hx_eq] at hz
+    exact hx₀ ▸ (norm_mem_Icc_of_mem_segment_smul ((one_le_div ha0).2 hx.le) hz).1
   have hnorm : ‖x - x₀‖ = ‖x‖ - a := by
     rw [show x - x₀ = (1 - a / ‖x‖) • x by simp only [x₀]; module, norm_smul,
       Real.norm_of_nonneg (by linarith), sub_mul, one_mul, div_mul_cancel₀ _ hx0.ne']

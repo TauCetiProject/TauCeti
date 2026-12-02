@@ -148,22 +148,13 @@ private theorem closure_image_compl_closedBall_succ_subset
   have : T2Space M := inferInstance
   intro p hp
   -- Choose `a ≥ r` so `‖dφ_z v‖ ≥ (1 / 2) ‖v‖` for `‖z‖ > a` and `p ∉ φ '' (closedBall 0 a)ᶜ`.
-  obtain ⟨r₀, -, hr₀⟩ :=
-    (hasBasis_cobounded_compl_closedBall (0 : EuclideanSpace ℝ (Fin n))).eventually_iff.1
-      (h.eventually_abs_norm_mfderiv_sub_norm_le ht (by norm_num : (0 : ℝ) < 1 / 2))
-  obtain ⟨a, ha, hpa⟩ := ((eventually_ge_atTop (max r₀ r)).and
-    (h.eventually_notMem_image_compl_closedBall p)).exists
-  have hc (z) (hz : z ∈ (closedBall (0 : EuclideanSpace ℝ (Fin n)) a)ᶜ)
-      (v : EuclideanSpace ℝ (Fin n)) :
-      (1 / 2 : ℝ) * ‖v‖ ≤ ‖mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ z v‖ := by
-    have hz₀ := hr₀ (compl_subset_compl.2 (closedBall_subset_closedBall
-      ((le_max_left r₀ r).trans ha)) hz) v
-    linarith [neg_abs_le (‖mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ z v‖ - ‖v‖)]
+  obtain ⟨a, ha, hpa, hc⟩ :=
+    h.exists_radius_mul_le_norm_mfderiv ht p (by norm_num : (1 / 2 : ℝ) < 1)
   -- By the extended-distance lower bound, any `φ z ∈ eball p 1` has `‖z‖ ≤ a + 2`.
   let R₀ : ℝ := a + 2
   have hR₀ {z : EuclideanSpace ℝ (Fin n)} (hzb : φ z ∈ eball p 1) : ‖z‖ ≤ R₀ := by
-    have hed := (h.ofReal_mul_sub_le_riemannianEDist ((le_max_right r₀ r).trans ha)
-      (by norm_num) hc hpa z).trans_eq (IsRiemannianManifold.out (I := I) (φ z) p).symm
+    have hed := (h.ofReal_mul_sub_le_riemannianEDist ha (by norm_num) hc hpa z).trans_eq
+      (IsRiemannianManifold.out (I := I) (φ z) p).symm
     have hlt : ENNReal.ofReal ((1 / 2 : ℝ) * (‖z‖ - a)) < ENNReal.ofReal 1 := by
       simpa only [ENNReal.ofReal_one] using hed.trans_lt (mem_eball.1 hzb)
     linarith [(ENNReal.ofReal_lt_ofReal_iff one_pos).1 hlt]
