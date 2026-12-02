@@ -214,6 +214,27 @@ theorem tensorCompound_transpose (g : Matrix (Fin N') (Fin N) R) :
   ext T S
   simp only [transpose_apply, tensorCompound_apply, ← compound_transpose g]
 
+/-- The tensor action commutes with conjugate transposition. -/
+@[simp] theorem tensorCompound_conjTranspose [StarRing R] (g : Matrix (Fin N') (Fin N) R) :
+    (tensorCompound μ g)ᴴ = tensorCompound μ gᴴ := by
+  unfold Matrix.conjTranspose
+  rw [tensorCompound_transpose]
+  exact (tensorCompound_map (starRingEnd R) gᵀ).symm
+
+/-- A diagonal matrix acts diagonally on the tensors, with one factor of the diagonal entry
+for each letter of the column-strict filling. -/
+@[simp] theorem tensorCompound_diagonal [DecidableEq (ColumnStrictFilling N μ)] (d : Fin N → R) :
+    tensorCompound μ (diagonal d) = diagonal fun S : ColumnStrictFilling N μ ↦
+      ∏ j : Fin (μ.rowLen 0), ∏ i ∈ (S j : Finset (Fin N)), d i := by
+  ext S T
+  simp only [tensorCompound_apply, compound_diagonal]
+  by_cases h : S = T
+  · subst T
+    simp
+  · rw [diagonal_apply_ne _ h]
+    obtain ⟨j, hj⟩ : ∃ j, S j ≠ T j := by simpa [funext_iff] using h
+    exact prod_eq_zero (mem_univ j) (diagonal_apply_ne _ hj)
+
 /-- **Substitution in the bideterminant of a column-strict filling.** For the `N × n` matrix of
 variables `y`, `n ≥ μ.colLen 0`: `Π_S(g * y) = ∑ T, Λ(g) S T • Π_T(y)`, by the Cauchy–Binet
 formula in each column. -/
