@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Logic.Equiv.Set
 public import Mathlib.Order.Hom.Basic
+import TauCeti.Logic.Equiv.Set
 
 /-!
 # Order embeddings and order isomorphisms
@@ -24,6 +26,12 @@ with values in `H` (`OrderEmbedding.exists_trans_eq_of_forall_mem_image`).
 as an order embedding preserves its underlying `Function.Embedding`, and
 `OrderIso.forall_inf_eq_bot_iff` transports bounded infimum-triviality conditions across an order
 isomorphism of semilattices with bottom.
+
+Order isomorphisms can be assembled piece by piece. If `p : α → ι` and `q : β → ι` are monotone
+maps from linear orders to a common partial order, their fibres are convex pieces laid out in the
+order of `ι`, so order isomorphisms between the fibres `p ⁻¹' {i}` and `q ⁻¹' {i}` glue to an order
+isomorphism `OrderIso.ofPreimageEquiv : α ≃o β` carrying each fibre onto the corresponding one.
+This is the order-isomorphism form of `Equiv.ofPreimageEquiv`.
 -/
 
 public section
@@ -105,5 +113,66 @@ theorem forall_inf_eq_bot_iff {α β : Type*} [SemilatticeInf α] [OrderBot α]
   · rw [map_bot]
     refine h (e.symm b) (hQP b hb) (e.injective ?_)
     rw [map_inf, e.apply_symm_apply, hxb, map_bot]
+
+section OfPreimageEquiv
+
+variable {α β ι : Type*} [LinearOrder α] [LinearOrder β] [PartialOrder ι] {p : α → ι} {q : β → ι}
+
+/-- The bijection glued from order isomorphisms between the fibres of two monotone maps is
+strictly monotone. -/
+private theorem strictMono_ofPreimageEquiv (hp : Monotone p) (hq : Monotone q)
+    (e : ∀ i, p ⁻¹' {i} ≃o q ⁻¹' {i}) :
+    StrictMono (Equiv.ofPreimageEquiv (f := p) (g := q) fun i => (e i).toEquiv) := by
+  intro a a' h
+  rcases (hp h.le).lt_or_eq with hlt | heq
+  · -- Points over distinct values of `p` land over the same distinct values of `q`.
+    refine lt_of_not_ge fun hge => hlt.not_ge ?_
+    rw [← Equiv.ofPreimageEquiv_map (fun i => (e i).toEquiv) a,
+      ← Equiv.ofPreimageEquiv_map (fun i => (e i).toEquiv) a']
+    exact hq hge
+  · -- Points over the same value are compared inside a single fibre.
+    rw [Equiv.ofPreimageEquiv_apply_of_eq _ rfl, Equiv.ofPreimageEquiv_apply_of_eq _ heq.symm]
+    exact (e (p a)).strictMono h
+
+/-- **Gluing order isomorphisms along fibres.** Let `p : α → ι` and `q : β → ι` be monotone maps
+from linear orders to a partial order. Order isomorphisms between the fibres `p ⁻¹' {i}` and
+`q ⁻¹' {i}`, for every `i`, glue to an order isomorphism `α ≃o β` that agrees with `e i` on the
+fibre of `p` over `i`. -/
+def ofPreimageEquiv (hp : Monotone p) (hq : Monotone q)
+    (e : ∀ i, p ⁻¹' {i} ≃o q ⁻¹' {i}) : α ≃o β where
+  toEquiv := Equiv.ofPreimageEquiv (f := p) (g := q) fun i => (e i).toEquiv
+  map_rel_iff' := (strictMono_ofPreimageEquiv hp hq e).le_iff_le
+
+variable (hp : Monotone p) (hq : Monotone q) (e : ∀ i, p ⁻¹' {i} ≃o q ⁻¹' {i})
+
+/-- The glued order isomorphism has the glued bijection `Equiv.ofPreimageEquiv` as its underlying
+equivalence. -/
+@[simp]
+theorem toEquiv_ofPreimageEquiv :
+    (ofPreimageEquiv hp hq e).toEquiv =
+      Equiv.ofPreimageEquiv (f := p) (g := q) fun i => (e i).toEquiv :=
+  (rfl)
+
+/-- On the fibre of `p` over `i`, the glued order isomorphism is `e i`. -/
+theorem ofPreimageEquiv_apply_of_eq {a : α} {i : ι} (h : p a = i) :
+    ofPreimageEquiv hp hq e a = e i ⟨a, h⟩ :=
+  Equiv.ofPreimageEquiv_apply_of_eq _ h
+
+/-- The glued order isomorphism carries the fibre of `p` over `i` into the fibre of `q` over
+`i`. -/
+theorem ofPreimageEquiv_map (a : α) : q (ofPreimageEquiv hp hq e a) = p a :=
+  Equiv.ofPreimageEquiv_map (fun i => (e i).toEquiv) a
+
+/-- The inverse of the glued order isomorphism is glued from the inverses of the fibrewise order
+isomorphisms. -/
+@[simp]
+theorem ofPreimageEquiv_symm :
+    (ofPreimageEquiv hp hq e).symm = ofPreimageEquiv hq hp fun i => (e i).symm := by
+  ext b
+  rw [symm_apply_eq, ofPreimageEquiv_apply_of_eq hq hp _ rfl,
+    ofPreimageEquiv_apply_of_eq hp hq e ((e (q b)).symm ⟨b, rfl⟩).property, Subtype.coe_eta,
+    apply_symm_apply]
+
+end OfPreimageEquiv
 
 end OrderIso
