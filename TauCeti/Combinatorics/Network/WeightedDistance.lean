@@ -58,10 +58,16 @@ repeated. No infimum is taken, so no junk value appears in that case.
   same ends weighs at most as much as the walk.
 * `TauCeti.ArrowWalk.finite_walkWeight_isPath`: finitely many arrows give finitely many path
   weights between any two vertices.
-* `TauCeti.exists_isPath_isShortest`: if a walk exists and all closed walks on routes between
-  its ends are nonnegative, there is a shortest path.
+* `TauCeti.exists_isPath_isShortest`: with finitely many arrows and linearly ordered weights
+  with monotone addition on both sides, if a walk exists and all closed walks on routes between
+  its ends have nonnegative weight, there is a shortest path.
 * `TauCeti.forall_exists_isDist_iff`: for finitely many arrows, distances exist for all pairs
   exactly when the weight is conservative.
+
+## References
+
+* [Schrijver2017] A. Schrijver, *A Course in Combinatorial Optimization*, lecture notes,
+  CWI/UvA, version of March 23, 2017, Theorem 1.9, pp. 12–13.
 -/
 
 public section
@@ -270,8 +276,12 @@ theorem IsConservative.exists_isPath_walkWeight_le {w : Assignment Q R} (hw : Is
 
 end Preorder
 
-/-- If `t` is reachable from `s` and every closed walk at a vertex on an `s`–`t` route has
-nonnegative weight, then there is a shortest path from `s` to `t`. -/
+/-- For an arrow family with finitely many arrows and linearly ordered weights with monotone
+addition on both sides, if `t` is reachable from `s` and every closed walk at a vertex on an
+`s`–`t` route has nonnegative weight, then there is a shortest path from `s` to `t`.
+
+The classical version in [Schrijver2017, Theorem 1.9] assumes real lengths and no negative
+directed circuit. -/
 theorem exists_isPath_isShortest [Finite (Σ x y, Q x y)] [LinearOrder R]
     [AddLeftMono R] [AddRightMono R] (w : Assignment Q R) {s t : V}
     (hst : Nonempty (ArrowWalk Q s t))
