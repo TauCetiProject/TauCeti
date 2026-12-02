@@ -33,6 +33,8 @@ equivalence and its compatibility with products are in
 
 ## Main definitions
 
+* `AdjoinRoot.equivPiOfPairwiseCoprime` gives the decomposition for arbitrary pairwise coprime
+  polynomial moduli over a commutative ring.
 * `AdjoinRoot.equivPiFactors`: `K[X] ⧸ (f) ≃ₐ[K] Π p, K[X] ⧸ (p)`.
 * `AdjoinRoot.projFactor`: the projection onto the factor `K[X] ⧸ (p)`, as a `K`-algebra map.
 * `AdjoinRoot.modPowEquivPiFactors`: the `n`-th power classes of units of `K[X] ⧸ (f)` are the
@@ -78,6 +80,25 @@ open Polynomial
 
 namespace AdjoinRoot
 
+/-- Chinese remainder decomposition for any finite family of pairwise coprime polynomial moduli. -/
+noncomputable def equivPiOfPairwiseCoprime {R ι : Type*} [CommRing R] [Fintype ι]
+    {p : ι → R[X]} {g : R[X]} (h : Pairwise (fun i j ↦ IsCoprime (p i) (p j)))
+    (hg : Associated g (∏ i, p i)) :
+    AdjoinRoot g ≃ₐ[R] ((i : ι) → AdjoinRoot (p i)) :=
+  have hspan : Ideal.span {g} = Ideal.span {∏ i, p i} := by
+    ext q
+    simpa only [Ideal.mem_span_singleton] using (hg.dvd_iff_dvd_left : g ∣ q ↔ _)
+  AlgEquiv.ofRingEquiv (f :=
+    (Ideal.quotEquivOfEq (hspan.trans (Ideal.iInf_span_singleton h).symm)).trans <|
+      Ideal.quotientInfRingEquivPiQuotient _ fun _ _ hij ↦
+        (Ideal.isCoprime_span_singleton_iff _ _).mpr (h hij)) fun _ ↦ rfl
+
+/-- The Chinese remainder map reduces a polynomial modulo each factor. -/
+@[simp] theorem equivPiOfPairwiseCoprime_mk {R ι : Type*} [CommRing R] [Fintype ι]
+    {p : ι → R[X]} {g : R[X]} (h : Pairwise (fun i j ↦ IsCoprime (p i) (p j)))
+    (hg : Associated g (∏ i, p i)) (q : R[X]) (i : ι) :
+    equivPiOfPairwiseCoprime h hg (mk g q) i = mk (p i) q := (rfl)
+
 variable {K : Type*} [Field K] {f : K[X]}
 
 instance instFactIrreducible (p : f.Factors) : Fact (Irreducible (p : K[X])) := ⟨p.irreducible⟩
@@ -107,11 +128,8 @@ lemma isSeparable_of_separable (hf : f.Separable) (p : f.Factors) :
 of `f`. -/
 noncomputable def equivPiFactors (hf : f ≠ 0) (hsq : Squarefree f) :
     AdjoinRoot f ≃ₐ[K] ((p : f.Factors) → AdjoinRoot (p : K[X])) :=
-  have : Finite f.Factors := Factors.finite hf
-  AlgEquiv.ofRingEquiv (f :=
-    (Ideal.quotEquivOfEq (Factors.span_eq_iInf_span hsq)).trans <|
-      Ideal.quotientInfRingEquivPiQuotient _ fun _ _ hpq ↦ Factors.isCoprime_span hpq)
-    fun _ ↦ rfl
+  let := @Fintype.ofFinite _ (Factors.finite hf)
+  equivPiOfPairwiseCoprime (fun _ _ hpq ↦ Factors.isCoprime hpq) (Factors.associated_prod hsq).symm
 
 @[simp]
 lemma equivPiFactors_mk (hf : f ≠ 0) (hsq : Squarefree f) (q : K[X]) (p : f.Factors) :

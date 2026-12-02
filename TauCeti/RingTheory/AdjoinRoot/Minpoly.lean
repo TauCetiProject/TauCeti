@@ -8,6 +8,9 @@ module
 public import Mathlib.FieldTheory.Minpoly.Field
 public import Mathlib.FieldTheory.Minpoly.Finite
 public import Mathlib.RingTheory.AdjoinRoot
+public import Mathlib.RingTheory.Norm.Defs
+import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
+import Mathlib.RingTheory.Norm.Transitivity
 
 /-!
 # Minimal polynomials of classes in `AdjoinRoot`
@@ -26,6 +29,8 @@ under `g` of the roots of `f` when `f` is irreducible: it divides `p` exactly wh
 * `AdjoinRoot.irreducible_minpoly_mk`: for `f` irreducible, the minimal polynomial is irreducible.
 * `AdjoinRoot.minpoly_root_of_monic`: over any commutative ring, the minimal polynomial of the
   adjoined root of a monic `f` is `f`.
+* `AdjoinRoot.norm_mk_minpoly_pow` computes the norm of a polynomial evaluated in any
+  extension from its norm modulo the minimal polynomial.
 -/
 
 public section
@@ -69,5 +74,30 @@ theorem minpoly_root_of_monic {R : Type*} [CommRing R] {f : R[X]} (hf : f.Monic)
     or_iff_not_imp_left.2 fun hq0 hroot ↦ ?_).symm
   exact (hq.trans_le degree_le_natDegree).not_ge
     ((powerBasis' hf).dim_le_degree_of_root hq0 hroot)
+
+open IntermediateField in
+open scoped IntermediateField in
+/-- The norm of `f(x)` over a field extension is the norm of `f` modulo the minimal
+polynomial of `x`, raised to the relative degree. -/
+theorem norm_mk_minpoly_pow {F E : Type*} [Field F] [Field E] [Algebra F E] (f : F[X]) (x : E) :
+    Algebra.norm F (mk (minpoly F x) f) ^ (Module.finrank F E / (minpoly F x).natDegree) =
+      Algebra.norm F (aeval x f) := by
+  by_cases h : FiniteDimensional F E
+  swap
+  · simp [Module.finrank_of_not_finite h, Algebra.norm_eq_one_of_not_module_finite h]
+  let e := IntermediateField.adjoinRootEquivAdjoin F (Algebra.IsIntegral.isIntegral x)
+  let y := aeval (AdjoinSimple.gen F x) f
+  have hey : e (AdjoinRoot.mk (minpoly F x) f) = y := by
+    rw [← AdjoinRoot.aeval_eq, ← aeval_algHom_apply,
+      IntermediateField.adjoinRootEquivAdjoin_apply_root]
+  have hy : algebraMap F⟮x⟯ E y = aeval x f :=
+    (aeval_algHom_apply F⟮x⟯.val (AdjoinSimple.gen F x) f).symm
+  have he := Algebra.norm_eq_of_algEquiv e (AdjoinRoot.mk (minpoly F x) f)
+  have hd : Module.finrank F E / (minpoly F x).natDegree = Module.finrank F⟮x⟯ E := by
+    rw [← IntermediateField.adjoin.finrank (Algebra.IsIntegral.isIntegral x),
+      ← Module.finrank_mul_finrank F F⟮x⟯ E, Nat.mul_div_cancel_left _ Module.finrank_pos]
+  rw [hd, ← hy,
+    ← Algebra.norm_norm (R := F) (S := F⟮x⟯) (a := algebraMap F⟮x⟯ E y),
+    Algebra.norm_algebraMap, map_pow (Algebra.norm F), ← hey, he]
 
 end AdjoinRoot
