@@ -36,6 +36,11 @@ finite expression in them. This file computes it exactly. With the convention he
   `‖ξ‖ ≤ φ.rIn`, has norm `1` for every `s`
   (`TauCeti.BesovSpace.norm_eq_one_of_toDistr_eq_fourierInv_delta_of_norm_le`).
 
+The annulus hypotheses ask the Fourier transform to vanish on the complement of the open annulus,
+boundary spheres included. A spectrum in the closed annulus would also do, since the neighbouring
+pieces vanish to infinite order on the boundary spheres, but that argument needs the finite order
+of tempered distributions and is not formalised here.
+
 The plane waves show that the inhomogeneous Besov norm is not homogeneous under dilation. Since
 `e_ξ(2 x) = e_{2ξ}(x)`, a dilation by `2` multiplies the norm of a high-frequency plane wave by
 `2^s`, the factor of the homogeneous norm on `L^∞`, while it leaves the norm `1` of a plane wave
@@ -79,6 +84,15 @@ theorem block_eq_zero_of_isVanishingOn_fourier {u : BesovSpace F φ s p q} {j n 
     simp only [coe_block, littlewoodPaleyBlock_eq_zero_of_isVanishingOn_norm_le_or_le_norm φ hu hk,
       Lp.toTemperedDistribution_zero]
 
+/-- For a spectrum in the open annulus `2^j φ.rOut < ‖ξ‖ < 2^{j+2} φ.rIn`, only the blocks
+`Δ_{j+1} u` and `Δ_{j+2} u` can be nonzero. -/
+private theorem block_eq_zero_of_notMem_pair {u : BesovSpace F φ s p q} {j : ℕ}
+    (hu : Distribution.IsVanishingOn (𝓕 u.toDistr : 𝓢'(E, F))
+      {ξ | ‖ξ‖ ≤ 2 ^ j * φ.rOut ∨ 2 ^ (j + 2) * φ.rIn ≤ ‖ξ‖})
+    (k : ℕ) (hk : k ∉ ({j + 1, j + 2} : Finset ℕ)) : u.block k = 0 := by
+  simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hk
+  exact block_eq_zero_of_isVanishingOn_fourier hu (by omega)
+
 variable [Fact (1 ≤ q)]
 
 /-- **A distribution with spectrum in one dyadic annulus is a single block.** If `u ∈ B^s_{p,q}`
@@ -110,10 +124,8 @@ theorem norm_rpow_eq_add_of_isVanishingOn_fourier (hq : q ≠ ∞) {u : BesovSpa
       {ξ | ‖ξ‖ ≤ 2 ^ j * φ.rOut ∨ 2 ^ (j + 2) * φ.rIn ≤ ‖ξ‖}) :
     ‖u‖ ^ q.toReal = (2 ^ (s * (j + 1 : ℕ)) * ‖u.block (j + 1)‖) ^ q.toReal +
       (2 ^ (s * (j + 2 : ℕ)) * ‖u.block (j + 2)‖) ^ q.toReal := by
-  have h0 (k : ℕ) (hk : k ∉ ({j + 1, j + 2} : Finset ℕ)) : u.block k = 0 := by
-    simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hk
-    exact block_eq_zero_of_isVanishingOn_fourier hu (by omega)
-  rw [norm_rpow_eq_sum_of_block_eq_zero hq h0, Finset.sum_pair (by omega)]
+  rw [norm_rpow_eq_sum_of_block_eq_zero hq (block_eq_zero_of_notMem_pair hu),
+    Finset.sum_pair (by omega)]
 
 /-- **A distribution with spectrum in a dyadic annulus has two blocks, `q = ∞`.** If the Fourier
 transform of `u ∈ B^s_{p,∞}` is carried by the open annulus `2^j φ.rOut < ‖ξ‖ < 2^{j+2} φ.rIn`,
@@ -123,11 +135,9 @@ theorem norm_eq_max_of_isVanishingOn_fourier {u : BesovSpace F φ s p ∞} {j : 
       {ξ | ‖ξ‖ ≤ 2 ^ j * φ.rOut ∨ 2 ^ (j + 2) * φ.rIn ≤ ‖ξ‖}) :
     ‖u‖ = max (2 ^ (s * (j + 1 : ℕ)) * ‖u.block (j + 1)‖)
       (2 ^ (s * (j + 2 : ℕ)) * ‖u.block (j + 2)‖) := by
-  have h0 (k : ℕ) (hk : k ∉ ({j + 1, j + 2} : Finset ℕ)) : u.block k = 0 := by
-    simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hk
-    exact block_eq_zero_of_isVanishingOn_fourier hu (by omega)
-  rw [norm_eq_sup'_of_block_eq_zero (Finset.insert_nonempty _ _) h0,
-    Finset.sup'_insert (H := Finset.singleton_nonempty _), Finset.sup'_singleton]
+  rw [norm_eq_sup'_of_block_eq_zero (Finset.insert_nonempty _ _)
+      (block_eq_zero_of_notMem_pair hu), Finset.sup'_insert (H := Finset.singleton_nonempty _),
+    Finset.sup'_singleton]
 
 /-- **The norm of a plane wave of dyadic frequency.** If `2^j φ.rOut ≤ ‖ξ‖ ≤ 2^{j+1} φ.rIn`, then
 the plane wave `e_ξ = 𝓕⁻ δ_ξ`, as an element of `B^s_{∞,q}`, has norm `2^{(j+1)s}`. -/
@@ -142,13 +152,7 @@ theorem norm_eq_of_toDistr_eq_fourierInv_delta {u : BesovSpace ℂ φ s ∞ q} {
 `e_ξ = 𝓕⁻ δ_ξ`, as an element of `B^s_{∞,q}`, has norm `1`, whatever `s`. -/
 theorem norm_eq_one_of_toDistr_eq_fourierInv_delta_of_norm_le {u : BesovSpace ℂ φ s ∞ q}
     {ξ : E} (hu : u.toDistr = 𝓕⁻ (delta ξ)) (hξ : ‖ξ‖ ≤ φ.rIn) : ‖u‖ = 1 := by
-  have hb (k : ℕ) :
-      u.block k = if k = 0 then (memLp_top_fourierChar_inner ξ).toLp _ else 0 :=
-    Lp.toTemperedDistribution_injective <| by
-      simp only [coe_block, hu, littlewoodPaleyBlock_fourierInv_delta_of_norm_le φ hξ]
-      split_ifs
-      · exact (toTemperedDistribution_toLp_fourierChar_inner ξ).symm
-      · simp
+  have hb := block_eq_ite_of_toDistr_eq_fourierInv_delta_of_norm_le hu hξ
   rw [norm_eq_of_block_eq_zero (m := 0) fun k hk ↦ by simp [hb, hk], hb]
   simp only [↓reduceIte, norm_toLp_fourierChar_inner, CharP.cast_eq_zero, mul_zero,
     Real.rpow_zero, mul_one]

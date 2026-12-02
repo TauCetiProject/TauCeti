@@ -108,10 +108,11 @@ blocks `Δⱼ u`.
   `TemperedDistribution.exists_littlewoodPaleyBlock_eq_zero_of_isVanishingOn_ball`,
   `TemperedDistribution.exists_littlewoodPaleyBlock_eq_zero_of_isVanishingOn_annulus`: the blocks
   away from the spectrum vanish, and
-  `TemperedDistribution.littlewoodPaleyBlock_eq_zero_of_isVanishingOn_norm_le_or_le_norm`: exactly
-  which ones do for a spectrum in an open annulus `2^j φ.rOut < ‖ξ‖ < 2^{j+n} φ.rIn`, all but
-  `Δ_{j+1}, …, Δ_{j+n}`; `TemperedDistribution.sum_littlewoodPaleyBlock_eq_self`: a distribution
-  with finitely many nonzero blocks is their sum.
+  `TemperedDistribution.littlewoodPaleyBlock_eq_zero_of_isVanishingOn_norm_le_or_le_norm`: for a
+  spectrum in the open annulus `2^j φ.rOut < ‖ξ‖ < 2^{j+n} φ.rIn`, every block outside the
+  explicit window `Δ_{j+1}, …, Δ_{j+n}` vanishes;
+  `TemperedDistribution.sum_littlewoodPaleyBlock_eq_self`: a distribution with finitely many
+  nonzero blocks is their sum.
 * `TemperedDistribution.littlewoodPaleyBlock_eq_sum_Ico_of_hasSum`: the block `Δₖ` of a series
   whose terms have `Δₖ uⱼ = 0` unless `k - L ≤ j < k + L` is the finite sum over that window.
 * `TemperedDistribution.exists_littlewoodPaleyBlock_compL_eq_zero`: almost orthogonality, also
@@ -738,9 +739,9 @@ theorem exists_littlewoodPaleyBlock_eq_zero_of_isVanishingOn_annulus {a : ℝ} (
   · exact hL₂ j k u hb (by omega)
 
 open Distribution in
-/-- **Blocks off a dyadic annulus vanish, exactly.** If the Fourier transform of `u` vanishes where
-`‖ξ‖ ≤ 2^j φ.rOut` and where `2^{j+n} φ.rIn ≤ ‖ξ‖`, so that it is carried by the open annulus
-`2^j φ.rOut < ‖ξ‖ < 2^{j+n} φ.rIn`, then `Δₖ u = 0` unless `j < k ≤ j + n`. -/
+/-- **Blocks off a dyadic annulus vanish, with an explicit window.** If the Fourier transform of
+`u` vanishes where `‖ξ‖ ≤ 2^j φ.rOut` and where `2^{j+n} φ.rIn ≤ ‖ξ‖`, so that it is carried by
+the open annulus `2^j φ.rOut < ‖ξ‖ < 2^{j+n} φ.rIn`, then `Δₖ u = 0` unless `j < k ≤ j + n`. -/
 theorem littlewoodPaleyBlock_eq_zero_of_isVanishingOn_norm_le_or_le_norm {u : 𝓢'(E, F)}
     {j n k : ℕ}
     (hu : IsVanishingOn (𝓕 u : 𝓢'(E, F))
