@@ -34,6 +34,12 @@ the module `k` and `u` the inverse left unitor, this is the identity
 `⟨ψ, x ⌢ φ⟩ = ⟨φ ⌣ ψ, x⟩` of Hatcher, Section 3.3, which makes the cap product the adjoint of
 the cup product under the Kronecker pairing.
 
+Applied twice, once to each order of the two classes, and combined with graded commutativity of the
+cup product (`TopCat.singularCup_gradedComm`), it exchanges the two classes of such a pairing: for
+`α ∈ Hᵖ(X; R, 𝟙)`, `β ∈ H^q(X; S, 𝟙)` and `x ∈ Hₙ(X; R ⊗ S)`,
+`⟨α, x ⌢ β⟩ = (-1)^(p q) ⟨β, x ⌢ α⟩`, the first cap product taken along the braiding
+`R ⊗ S ⟶ S ⊗ R` (`TopCat.singularCap_comp_singularKronecker_gradedComm`).
+
 For a class `μ ∈ Hₙ(X; k)`, evaluating cup products on `μ` is the bilinear cup pairing
 `TopCat.singularCupPairing`, `(α, β) ↦ ⟨α ⌣ β, μ⟩`, and the identity above says that it is
 `⟨β, μ ⌢ α⟩` (`TopCat.singularCupPairing_eq_singularKronecker_singularCapLinearMap`). The cup
@@ -164,6 +170,31 @@ theorem singularCap_comp_singularKronecker_of_isIso (X : TopCat.{w}) (k : Type*)
       X.singularKronecker k n (X.singularCup k u ν p q n h α β) := by
   rw [singularCap_def, singularKronecker_def, singularKronecker_def, TauCeti.singularCup_def]
   exact TauCeti.ChainComplex.cap_comp_kronecker_of_isIso _ _ ν p q n h α β
+
+section Braided
+
+variable [BraidedCategory C]
+  [∀ (X : C) (J : Type w), PreservesColimitsOfShape (Discrete J) (tensorLeft X)]
+  [∀ (X : C) (J : Type w), PreservesColimitsOfShape (Discrete J) (tensorRight X)]
+
+/-- **Exchanging the two classes of a cap–Kronecker pairing**,
+`⟨α, x ⌢ β⟩ = (-1)^(p q) ⟨β, x ⌢ α⟩`: for classes `α ∈ Hᵖ(X; R, 𝟙)` and `β ∈ H^q(X; S, 𝟙)` with
+values in the tensor unit and a class `x ∈ Hₙ(X; R ⊗ S)`, `n = p + q`, evaluating `α` on the cap
+product of `x` with `β`, taken along the braiding `R ⊗ S ⟶ S ⊗ R` and the left unitor of `R`, is
+`(-1)^(p q)` times evaluating `β` on the cap product of `x` with `α`, taken along the left unitor
+of `S`. -/
+theorem singularCap_comp_singularKronecker_gradedComm (X : TopCat.{w}) (k : Type*) [CommRing k]
+    [Linear k C] [MonoidalLinear k C] {p q n : ℕ} (h : p + q = n) (h' : q + p = n)
+    (α : X.singularCohomology R k (𝟙_ C) p) (β : X.singularCohomology S k (𝟙_ C) q) :
+    X.singularCap k (β_ R S).hom (λ_ R).hom q p n h' β ≫ X.singularKronecker k p α =
+      ((-1 : ℤ) ^ (p * q)) •
+        (X.singularCap k (𝟙 (R ⊗ S)) (λ_ S).hom p q n h α ≫ X.singularKronecker k q β) := by
+  rw [singularCap_comp_singularKronecker, singularCap_comp_singularKronecker,
+    singularCup_gradedComm X k (Category.id_comp _) (μ := (λ_ (𝟙_ C)).hom)
+      (μ' := (λ_ (𝟙_ C)).hom) (by rw [braiding_tensorUnit_left, unitors_equal]; simp) h α β,
+    map_zsmul]
+
+end Braided
 
 section ModuleCat
 
