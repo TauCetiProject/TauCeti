@@ -758,7 +758,8 @@ def quotientToCoinvariantsIndBotIso :
         fun s => LinearMap.ext fun a =>
           (hom_comm_apply (indBotToIndBotQuotient S X) (s : G) a).trans
             (by simp only [MonoidHom.coe_comp, QuotientGroup.coe_mk', Function.comp_apply,
-              (QuotientGroup.eq_one_iff (s : G)).2 s.property, map_one, one_apply_eq_self]; rfl)
+              (QuotientGroup.eq_one_iff (s : G)).2 s.property, map_one, one_apply_eq_self,
+              IntertwiningMap.toLinearMap_apply])
       isIntertwining' := fun q => by
         induction q using QuotientGroup.induction_on with | H g => ?_
         exact Coinvariants.hom_ext (LinearMap.ext fun a =>
