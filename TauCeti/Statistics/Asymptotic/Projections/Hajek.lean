@@ -32,8 +32,8 @@ projection statement needs a nonempty index type; the orthogonality holds in all
 
 * `TauCeti.hajekProjection`: the Hájek projection.
 * `TauCeti.hajekProjection_eq_integral_add_sum`: `T̂ x = ∫ T + ∑ᵢ (Tᵢ (xᵢ) - ∫ T)`.
-* `TauCeti.hajekProjection_const`, `TauCeti.hajekProjection_const_mul`: the projection of a
-  constant, and homogeneity in the statistic.
+* `TauCeti.hajekProjection_const`, `TauCeti.hajekProjection_const_mul`,
+  `TauCeti.hajekProjection_neg`: the projection of a constant, and homogeneity in the statistic.
 * `TauCeti.hajekProjection_add`, `TauCeti.hajekProjection_sub`, `TauCeti.hajekProjection_sub_const`:
   additivity on integrable statistics, almost everywhere (the partial integrals at a point are
   integrals of sections, which are integrable only almost everywhere).
@@ -108,6 +108,13 @@ theorem hajekProjection_const_mul (P : ∀ i, Measure (α i)) (c : ℝ) (T : (�
   simp only [hajekProjection_def, integral_const_mul, ← Finset.mul_sum]
   ring
 
+/-- The Hájek projection commutes with negation of the statistic. -/
+@[simp]
+theorem hajekProjection_neg (P : ∀ i, Measure (α i)) (T : (∀ i, α i) → ℝ) (x : ∀ i, α i) :
+    hajekProjection P (-T) x = -hajekProjection P T x := by
+  simp only [hajekProjection_def, Pi.neg_apply, integral_neg, Finset.sum_neg_distrib]
+  ring
+
 /-- The Hájek projection is additive, almost everywhere, on integrable statistics. -/
 theorem hajekProjection_add (P : ∀ i, Measure (α i)) [∀ i, IsFiniteMeasure (P i)]
     {T S : (∀ i, α i) → ℝ} (hT : Integrable T (Measure.pi P)) (hS : Integrable S (Measure.pi P)) :
@@ -122,13 +129,8 @@ theorem hajekProjection_add (P : ∀ i, Measure (α i)) [∀ i, IsFiniteMeasure 
 theorem hajekProjection_sub (P : ∀ i, Measure (α i)) [∀ i, IsFiniteMeasure (P i)]
     {T S : (∀ i, α i) → ℝ} (hT : Integrable T (Measure.pi P)) (hS : Integrable S (Measure.pi P)) :
     hajekProjection P (T - S) =ᵐ[Measure.pi P] hajekProjection P T - hajekProjection P S := by
-  -- `T - S = T + (-1) • S`, and the projection is homogeneous.
-  have hneg (x : ∀ i, α i) : hajekProjection P (-S) x = -hajekProjection P S x := by
-    have h := hajekProjection_const_mul P (-1) S x
-    simp only [neg_one_mul] at h
-    exact h
   filter_upwards [hajekProjection_add P hT hS.neg] with x hx
-  rw [sub_eq_add_neg T S, hx, Pi.add_apply, hneg, Pi.sub_apply, sub_eq_add_neg]
+  rw [sub_eq_add_neg T S, hx, Pi.add_apply, hajekProjection_neg, Pi.sub_apply, sub_eq_add_neg]
 
 /-- Centring an integrable statistic by a constant `c` centres its Hájek projection by `c`, almost
 everywhere: the Hájek projection of `Uₙ - θ` is that of `Uₙ`, minus `θ`. -/
