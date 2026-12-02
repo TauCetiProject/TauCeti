@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Regular.RegularSequence
 public import Mathlib.RingTheory.Ideal.Operations
 
-import TauCeti.RingTheory.Ideal.SpanPair
+import TauCeti.RingTheory.Ideal.Span.Pair
 
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
@@ -22,6 +22,18 @@ regular on `M`. Their powered scalar images intersect in `(aʳ bˢ)M`, without a
 assumption. For `M = R`, this gives the corresponding powered principal-ideal intersection.
 These results supply torsion-freeness of principal-adic completions, patching over
 `D(a) ∪ D(b)`, and powered principal intersections.
+
+This file also records `TauCeti.eq_zero_or_isSMulRegular_quotSMulTop_pow` (extending regularity
+of `p` on `M ⧸ zⁿ M` to include the degenerate case `p = 0`) and
+`TauCeti.comap_span_pow_pair_smul_top_le` (lifting `comap β ((a, t) • ⊤) ≤ (a, t) • ⊤` to
+`comap β ((tⁿ, a) • ⊤) ≤ (tⁿ, a) • ⊤` under regularity of `t` on `M ⧸ a M`), which supply
+`TauCeti.exists_adicBasis` in `TauCeti/RingTheory/AdicCompletion/TopologicalBasis.lean`.
+
+## Provenance
+
+`TauCeti.comap_span_pow_pair_smul_top_le` is adapted from `New.comap_span_pow_smul_le` in
+`src/Lib/General/Algebra/AdicCompletion.lean` of grh-lean
+(https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 
 ## References
 

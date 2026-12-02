@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.Dimension.RankNullity
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.RingTheory.AdicCompletion.Basic
@@ -14,7 +13,7 @@ public import Mathlib.RingTheory.Regular.RegularSequence
 import Mathlib.RingTheory.AdicCompletion.Functoriality
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 import TauCeti.RingTheory.AdicCompletion.Finite
-import TauCeti.RingTheory.Ideal.SpanPair
+import TauCeti.RingTheory.Ideal.Span.Pair
 import TauCeti.RingTheory.Regular.Pair
 
 /-!
@@ -66,8 +65,8 @@ separated and has rank `< ℵ₀` over `S`, then `M` is finite and free
 
 ## Provenance
 
-Adapted from `New.exists_adic_extension`, `New.comap_span_pow_smul_le`, `New.Lift.AdicBasis`,
-`New.Lift.exists_adicBasis`, `New.free_finite_of_rank_le`, `New.Lift.AdicBasis.coord_sub_mem_pow`,
+Adapted from `New.exists_adic_extension`, `New.Lift.AdicBasis`, `New.Lift.exists_adicBasis`,
+`New.free_finite_of_rank_le`, `New.Lift.AdicBasis.coord_sub_mem_pow`,
 `New.Lift.AdicBasis.eventually_sub_sum_mem`, `New.Lift.AdicBasis.mem_of_coord`, and
 `New.Lift.AdicBasis.eq_zero_of_coord` in `src/Lib/General/Algebra/AdicCompletion.lean` of
 grh-lean (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026
@@ -122,12 +121,11 @@ theorem exists_linearMap_comp_eq_of_comap_le {S F M C : Type*} [CommRing S]
 
 /-! ### `I`-adic topological bases -/
 
-/-- A topological basis of an `S`-module `M` for the `I`-adic topology indexed by `ι` over an
-`I`-adically separated ring `S`: vectors `b i` whose finite `S`-linear combinations are
-`I`-adically dense in `M`, together with coordinate functionals `coord i : M →ₗ[S] S` that read off
-the coefficients of any finite combination. Because `S` is `I`-adically separated, `coord` is
-uniquely determined by `b` (`AdicBasis.ext`). -/
-structure AdicBasis.{w, u, v} (ι : Type w) {S : Type u} [CommRing S] (I : Ideal S) [IsHausdorff I S]
+/-- A topological basis of an `S`-module `M` for the `I`-adic topology indexed by `ι`: vectors
+`b i` whose finite `S`-linear combinations are `I`-adically dense in `M`, together with coordinate
+functionals `coord i : M →ₗ[S] S` that read off the coefficients of any finite combination. When
+`S` is `I`-adically separated, `coord` is uniquely determined by `b` (`AdicBasis.ext`). -/
+structure AdicBasis.{w, u, v} (ι : Type w) {S : Type u} [CommRing S] (I : Ideal S)
     (M : Type v) [AddCommGroup M] [Module S M] where
   /-- The basis vectors in `M`. -/
   b : ι → M
@@ -144,7 +142,7 @@ attribute [simp] AdicBasis.dual
 namespace AdicBasis
 
 variable {ι S A : Type*} [CommRing S] [AddCommGroup A] [Module S A] {I : Ideal S}
-  [H_S : IsHausdorff I S] (c : AdicBasis ι I A)
+  (c : AdicBasis ι I A)
 
 /-- The `i`-th coordinate functional evaluates to `1` on the `i`-th basis vector. -/
 @[simp]
@@ -158,8 +156,7 @@ theorem coord_b_ne {i j : ι} (h : i ≠ j) : c.coord i (c.b j) = 0 := by
 
 /-- The vectors `c.b` of an `I`-adic topological basis are linearly independent over `S`. -/
 theorem linearIndependent : LinearIndependent S c.b :=
-  linearIndependent_iff.2 fun f hf ↦ f.ext fun i ↦ by
-    rw [← c.dual i f, hf, _root_.map_zero, Finsupp.zero_apply]
+  .of_pairwise_dual_eq_zero_one c.b c.coord (fun _ _ h ↦ c.coord_b_ne h) c.coord_b_self
 
 /-- If `y - ∑ f j • c.b j ∈ I ^ n • A`, then `c.coord i y - f i ∈ I ^ n` for every `i`. -/
 theorem coord_sub_mem_pow {n : ℕ} {y : A} {f : ι →₀ S}
@@ -205,9 +202,9 @@ theorem eq_of_forall_coord_eq [IsHausdorff I A] {x y : A}
     (h : ∀ i : ι, c.coord i x = c.coord i y) : x = y :=
   sub_eq_zero.1 <| c.eq_zero_of_forall_coord_eq_zero fun i ↦ by rw [map_sub, h, sub_self]
 
-/-- Any linear functional `φ : A →ₗ[S] S` agreeing with `c.coord i` on the basis vectors `c.b`
-equals `c.coord i`. -/
-theorem eq_coord_of_apply_b (i : ι) (φ : A →ₗ[S] S)
+/-- If `S` is `I`-adically separated, any linear functional `φ : A →ₗ[S] S` agreeing with
+`c.coord i` on the basis vectors `c.b` equals `c.coord i`. -/
+theorem eq_coord_of_apply_b [H_S : IsHausdorff I S] (i : ι) (φ : A →ₗ[S] S)
     (hφ : ∀ j : ι, φ (c.b j) = c.coord i (c.b j)) : φ = c.coord i := by
   ext y
   refine sub_eq_zero.1 (H_S.haus _ fun n ↦ SModEq.zero.2 ?_)
@@ -219,9 +216,10 @@ theorem eq_coord_of_apply_b (i : ι) (φ : A →ₗ[S] S)
     simp [map_sum, map_smul, hφ]
   simpa only [map_sub, hzero, sub_zero, LinearMap.sub_apply, smul_eq_mul, Ideal.mul_top] using hsub
 
-/-- Two `I`-adic topological bases with the same basis vectors are equal. -/
+/-- Over an `I`-adically separated ring `S`, two `I`-adic topological bases with the same basis
+vectors are equal. -/
 @[ext]
-theorem ext {c₁ c₂ : AdicBasis ι I A} (h : ∀ i : ι, c₁.b i = c₂.b i) :
+theorem ext [IsHausdorff I S] {c₁ c₂ : AdicBasis ι I A} (h : ∀ i : ι, c₁.b i = c₂.b i) :
     c₁ = c₂ := by
   have hb : c₁.b = c₂.b := funext h
   have hcoord : c₁.coord = c₂.coord := funext fun i ↦
@@ -234,30 +232,30 @@ theorem ext {c₁ c₂ : AdicBasis ι I A} (h : ∀ i : ι, c₁.b i = c₂.b i)
   simp only [mk.injEq]
   exact ⟨hb, hcoord⟩
 
-end AdicBasis
-
-namespace AdicBasis
-
-variable {ι S A : Type*} [CommRing S] [AddCommGroup A] [Module S A] {I : Ideal S}
-  [IsAdicComplete I S]
-
-/-- A finite `I`-adic topological basis of an `I`-adically separated module over an `I`-adically
-complete ring is an actual `Module.Basis`, with basis vectors `c.b` and coordinates `c.coord`. -/
-def toBasis [Finite ι] [IsHausdorff I A] (c : AdicBasis ι I A) : Module.Basis ι S A :=
-  have : IsPrecomplete I (ι →₀ S) := IsPrecomplete.of_finite I (ι →₀ S)
-  Module.Basis.mk c.linearIndependent <| by
-    rw [← Finsupp.range_linearCombination,
-      LinearMap.range_eq_top.2 (surjective_of_mkQ_comp_surjective c.dense)]
+/-- A finite `I`-adic topological basis of an `I`-adically separated module is an actual
+`Module.Basis`, with basis vectors `c.b` and coordinates `c.coord`. -/
+def toBasis [Finite ι] [IsHausdorff I A] : Module.Basis ι S A :=
+  letI : Fintype ι := Fintype.ofFinite ι
+  Module.Basis.mk c.linearIndependent fun y _ ↦ by
+    have hy : y = ∑ i : ι, c.coord i y • c.b i :=
+      c.eq_of_forall_coord_eq fun j ↦ by
+        rw [map_sum, Finset.sum_eq_single j]
+        · rw [map_smul, c.coord_b_self, smul_eq_mul, mul_one]
+        · intro i _ hij
+          rw [map_smul, c.coord_b_ne hij.symm, smul_zero]
+        · exact fun h ↦ absurd (Finset.mem_univ j) h
+    rw [hy]
+    exact sum_mem fun i _ ↦ smul_mem _ _ (subset_span ⟨i, rfl⟩)
 
 /-- The `i`-th basis vector of `c.toBasis` is `c.b i`. -/
 @[simp]
-theorem toBasis_apply [Finite ι] [IsHausdorff I A] (c : AdicBasis ι I A) (i : ι) :
+theorem toBasis_apply [Finite ι] [IsHausdorff I A] (i : ι) :
     c.toBasis i = c.b i := by
   simp [toBasis]
 
 /-- The `i`-th coordinate of `x` with respect to `c.toBasis` is `c.coord i x`. -/
 @[simp]
-theorem toBasis_repr_apply [Finite ι] [IsHausdorff I A] (c : AdicBasis ι I A) (x : A) (i : ι) :
+theorem toBasis_repr_apply [Finite ι] [IsHausdorff I A] (x : A) (i : ι) :
     c.toBasis.repr x i = c.coord i x := by
   have hb : (c.toBasis : ι → A) = c.b := funext c.toBasis_apply
   have hx : linearCombination S c.b (c.toBasis.repr x) = x := by
