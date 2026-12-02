@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.FiniteCompo
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Shift
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Estimates
 import TauCeti.NumberTheory.LocalField.Uniformizer
-import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 
 /-!
@@ -281,16 +280,8 @@ theorem toHeckeCharacter_primeIdele (χ : Grossencharacter K 𝔪) (v : HeightOn
     (hu : Valued.v (u : v.adicCompletion K) = WithZero.exp (-1)) :
     ((χ.toHeckeCharacter.finiteComponent v u : ℂˣ) : ℂ) =
       χ.unitaryWeight.val v.asIdeal * (v.asIdeal.absNorm : ℂ) ^ (χ.idealShift : ℂ) := by
-  -- Split `χ = χ_u ‖·‖ ^ shift`; a uniformizer idele has norm `N(v)⁻¹`.
-  rw [← χ.toHeckeCharacter.unitaryPart_mul_normPow_shift, HeckeCharacter.finiteComponent_mul,
-    ContinuousMonoidHom.mul_apply, Units.val_mul, ← χ.unitaryWeight_apply v hv u hu]
-  -- `N(v)` is a natural number, so its argument is `0 ≠ π` and `(N(v)⁻¹) ^ s = N(v) ^ (-s)`.
-  have harg : (v.asIdeal.absNorm : ℂ).arg ≠ Real.pi := by
-    rw [Complex.natCast_arg]
-    exact Real.pi_ne_zero.symm
-  simp [IdeleClassGroup.ofAdicCompletion_apply,
-    coe_ideleNorm_ofAdicCompletion_of_valued_eq_exp_neg_one v hu, idealShift_def,
-    Complex.inv_cpow _ _ harg, Complex.cpow_neg]
+  rw [HeckeCharacter.coe_finiteComponent_eq_unitaryPart_mul_cpow _ v hu,
+    ← χ.unitaryWeight_apply v hv u hu, idealShift_def, Complex.ofReal_neg]
 
 /-! ### The presentation of a ray class character -/
 
