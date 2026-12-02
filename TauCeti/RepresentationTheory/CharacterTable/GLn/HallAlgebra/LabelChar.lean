@@ -15,9 +15,10 @@ character. **Green's class function** `Ξ_c ∈ HallAlgebra k` of a polynomial `
 product, under parabolic induction, of Green's cuspidal functions `τ_P`
 (`TauCeti.HallAlgebra.greenTau`) over the monic irreducible factors `P` of `c`, counted with
 multiplicity, with `Ξ_0 = 0`. This is meaningful when `K` is algebraically closed so that each
-`τ_P` is well defined (`TauCeti.HallAlgebra.greenTau_eq`); `Ξ_c` is an irreducible character when
-`c` is a label. Since `τ_P` lives in dimension `deg P`, the function `Ξ_c` lives in dimension
-`deg c`.
+`τ_P` is well defined (`TauCeti.HallAlgebra.greenTau_eq`). When in addition `T` is injective on
+`Kˣ` and `c` is a label (a monic squarefree polynomial with nonzero constant term), the
+restriction of `Ξ_c` to `GL_{deg c}(k)` is an irreducible character. Since `τ_P` lives in
+dimension `deg P`, the function `Ξ_c` lives in dimension `deg c`.
 
 ## Main definitions
 
@@ -61,7 +62,8 @@ open scoped Classical in
 /-- Green's class function `Ξ_c` of a polynomial `c ∈ k[X]`: the product in `HallAlgebra k` of
 `greenTau T P` over the monic irreducible factors `P` of `c` with multiplicity, and `0` for
 `c = 0`. Meaningful when `K` is algebraically closed (so each `τ_P` is well defined by
-`greenTau_eq`); yields an irreducible character when `c` is a label. -/
+`greenTau_eq`); when `T` is also injective on `Kˣ` and `c` is a label (monic, squarefree, with
+nonzero constant term), its restriction to `GL_{deg c}(k)` is an irreducible character. -/
 noncomputable def labelChar (T : MulChar K ℂ) : k[X] →* HallAlgebra k where
   toFun c := if c = 0 then 0 else ((normalizedFactors c).map (greenTau T)).prod
   map_one' := by simp
