@@ -141,25 +141,29 @@ private lemma isZero_twistedHomology_of_isOpen_of_isCompact_closure (hn : finran
   have hW : IsOpen W := isClosed_closure.isOpen_compl
   have hVW : Disjoint V W := disjoint_compl_right.mono_left subset_closure
   have hWU : W ⊆ V ∪ W := subset_union_right
+  -- The triple `(M, V ∪ W, W)` is formed from subsets of `Set.univ`, so its outer and inner pairs
+  -- are by `rfl` the subset pairs `(univ, V ∪ W)` and `(V ∪ W, W)`
+  -- (`TopTriple.outerPair_obj_ofInclusions`, `TopTriple.innerPair_obj_ofInclusions`).
+  let T := TopTriple.ofInclusions hWU (subset_univ (V ∪ W))
+  let LT := (pullback (X := TopCat.of ↥(univ : Set (TopCat.of M)))
+    (ContinuousMap.subtypeVal univ)).obj L
   -- With `W = M ∖ closure V`, local homology of `M` along the compact sets `M ∖ (V ∪ W)` and
   -- `M ∖ W = closure V` vanishes above the dimension.
-  have hout (j : ℕ) (hj : n < j) := (isZero_twistedHomology_ofInclusion_iff_of_eq_univ L
-    (subset_univ (V ∪ W)) rfl (compl_compl (V ∪ W)).symm j).2
-      (isZero_twistedHomology_ofSubset_compl_of_isCompact L hn
-        (hVc.of_isClosed_subset (hV.union hW).isClosed_compl fun x hx ↦ by
-          by_contra h
-          exact hx (Or.inr h)) hj)
+  have hout (j : ℕ) (hj : n < j) : IsZero ((TopTriple.outerPair.obj T).twistedHomology LT j) :=
+    (isZero_twistedHomology_ofInclusion_iff_of_eq_univ L (subset_univ (V ∪ W)) rfl
+      (compl_compl (V ∪ W)).symm j).2 (isZero_twistedHomology_ofSubset_compl_of_isCompact L hn
+        (hVc.of_isClosed_subset (hV.union hW).isClosed_compl fun x hx ↦
+          of_not_not fun h ↦ hx (Or.inr h)) hj)
   have htot := (isZero_twistedHomology_ofInclusion_iff_of_eq_univ L
     (hWU.trans (subset_univ (V ∪ W))) rfl rfl k).2
       (isZero_twistedHomology_ofSubset_compl_of_isCompact L hn hVc hk)
-  -- The triple `(M, V ∪ W, W)` gives `Hₖ(V ∪ W, W; L) = 0`. The triple is formed from subsets
-  -- of `Set.univ`, so that its pairs are pairs of subsets.
-  let T := TopTriple.ofInclusions hWU (subset_univ (V ∪ W))
-  have hinner := htot.of_iso (@asIso _ _ _ _ _
-    (TopTriple.isIso_twistedHomologyMap_innerToTotal_of_isZero.{u, u, u} T
-      ((pullback (X := TopCat.of ↥(univ : Set (TopCat.of M)))
-        (ContinuousMap.subtypeVal univ)).obj L) k
-      (hout k hk) (hout (k + 1) (by lia))))
+  -- The triple gives `Hₖ(V ∪ W, W; L) = 0`. Instance search does not match `htot` with this
+  -- `IsIso` statement, which agree only after unfolding `T`, so the instance is passed explicitly.
+  have hinner : IsZero ((TopPair.ofInclusion hWU).twistedHomology
+      ((TopTriple.outerPair.obj T).subspaceSystem LT) k) :=
+    htot.of_iso (@asIso _ _ _ _ _
+      (TopTriple.isIso_twistedHomologyMap_innerToTotal_of_isZero.{u, u, u} T LT k (hout k hk)
+        (hout (k + 1) (by lia))))
   have hVW' : IsZero ((TopPair.ofInclusion (union_subset_union (empty_subset V)
       (subset_refl W))).twistedHomology
         ((pullback (X := TopCat.of ↥(V ∪ W)) (ContinuousMap.subtypeVal (V ∪ W))).obj L) k) :=
@@ -173,15 +177,17 @@ private lemma isZero_twistedHomology_of_isOpen_of_isCompact_closure (hn : finran
     (continuous_subtypeVal.isOpen_preimage _ hV) (continuous_subtypeVal.isOpen_preimage _ hW)
     (continuous_subtypeVal.isOpen_preimage _ isOpen_empty)
     (continuous_subtypeVal.isOpen_preimage _ hW) k
-  have := hex.mono_g ((isZero_twistedHomology_ofInclusion_of_isEmpty L _ k).eq_of_src _ _)
+  have hmono : Mono (pairTwistedMayerVietorisFromBiprod L (empty_subset V) (subset_refl W) k) :=
+    hex.mono_g ((isZero_twistedHomology_ofInclusion_of_isEmpty L _ k).eq_of_src _ _)
   have hV' := ((biprod_isZero_iff _ _).1 (IsZero.of_mono
     (pairTwistedMayerVietorisFromBiprod L (empty_subset V) (subset_refl W) k) hVW')).1
   -- With nothing removed, relative homology of `(V, ∅)` is the homology of `V`.
   have : IsEmpty (TopPair.ofInclusion (empty_subset V)).snd :=
     ⟨fun x ↦ (x : ↥(∅ : Set (TopCat.of M))).property⟩
-  exact hV'.of_iso (@asIso _ _ _ _ _
-    (TopPair.isIso_twistedHomologyπ_of_isEmpty.{u, u, u} (TopPair.ofInclusion (empty_subset V))
-      ((pullback (X := TopCat.of ↥V) (ContinuousMap.subtypeVal V)).obj L) k))
+  let LV := (pullback (X := TopCat.of ↥V) (ContinuousMap.subtypeVal V)).obj L
+  -- Instance search does not see `LV` as a system on the pair, so the instance is explicit.
+  exact hV'.of_iso (@asIso _ _ _ _ _ (TopPair.isIso_twistedHomologyπ_of_isEmpty.{u, u, u}
+    (TopPair.ofInclusion (empty_subset V)) LV k))
 
 /-- **Homology with local coefficients of a manifold vanishes above the dimension.** For a
 Hausdorff space `M` modelled on a real normed space of finite dimension `n` and a local
