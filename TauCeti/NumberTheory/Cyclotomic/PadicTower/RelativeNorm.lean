@@ -97,9 +97,8 @@ the norm of the unit `-1` is `(-1) ^ p`, which is `1` for `p = 2`. -/
 theorem integralNorm_algebraMap (n : ℕ) (a : ℤ_[p]) :
     integralNorm p Ω n (algebraMap ℤ_[p] _ a) = algebraMap ℤ_[p] _ a ^ p := by
   ext1
-  rw [coe_integralNorm, Subalgebra.coe_pow, Subalgebra.coe_algebraMap, Subalgebra.coe_algebraMap,
-    IsScalarTower.algebraMap_apply ℤ_[p] (padicCyclotomicField p Ω n), Algebra.norm_algebraMap,
-    finrank_succ]
+  simp [IsScalarTower.algebraMap_apply ℤ_[p] (padicCyclotomicField p Ω n)
+    (padicCyclotomicField p Ω (n + 1)), Algebra.norm_algebraMap, finrank_succ]
 
 /-- The relative norm `N(ζ (n + 1)) = (-1) ^ (p + 1) * ζ n` on the integers of the tower. -/
 theorem integralNorm_integralRoot (n : ℕ) :
@@ -122,26 +121,17 @@ unit. -/
 theorem reduction_integralNorm (n : ℕ)
     (x : integralClosure ℤ_[p] (padicCyclotomicField p Ω (n + 1))) :
     reduction p Ω n (integralNorm p Ω n x) = reduction p Ω (n + 1) x := by
-  -- The inclusion of the integers of `K n` into those of `K (n + 1)`, and the conjugations of the
-  -- integers of `K (n + 1)` over `K n`, all commute with reduction, ring maps to `ZMod p` from
-  -- these local rings being unique.
+  -- Read in `K (n + 1)`, the norm is the product of the conjugates of `x`, all of which have the
+  -- same reduction as `x`.
   let ι := (IsScalarTower.toAlgHom ℤ_[p] (padicCyclotomicField p Ω n)
     (padicCyclotomicField p Ω (n + 1))).mapIntegralClosure
   let c (σ : Gal(padicCyclotomicField p Ω (n + 1) / padicCyclotomicField p Ω n)) :=
     (σ.toAlgHom.restrictScalars ℤ_[p]).mapIntegralClosure
-  have hι : reduction p Ω n = (reduction p Ω (n + 1)).comp ι.toRingHom :=
-    (reduction_unique p Ω n _).symm
-  have hc (σ) : reduction p Ω (n + 1) (c σ x) = reduction p Ω (n + 1) x :=
-    RingHom.congr_fun (reduction_unique p Ω (n + 1) ((reduction p Ω (n + 1)).comp (c σ))) x
   have hprod : ι (integralNorm p Ω n x) = ∏ σ, c σ x := by
     ext1
-    rw [AlgHom.coe_mapIntegralClosure, IsScalarTower.coe_toAlgHom', coe_integralNorm,
-      Algebra.norm_eq_prod_automorphisms, SubmonoidClass.coe_finsetProd]
-    simp [c]
-  rw [hι, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, hprod, map_prod]
-  simp_rw [hc]
-  rw [Finset.prod_const, Finset.card_univ, ← Nat.card_eq_fintype_card,
-    IsGalois.card_aut_eq_finrank, finrank_succ, ZMod.pow_card]
+    simp [ι, c, Algebra.norm_eq_prod_automorphisms]
+  rw [← reduction_ringHom_apply p Ω ι, hprod, map_prod]
+  simp [← Nat.card_eq_fintype_card, IsGalois.card_aut_eq_finrank, finrank_succ, ZMod.pow_card]
 
 end Algebraic
 

@@ -49,7 +49,6 @@ topological vector space over a complete nontrivially normed field `𝕜` acting
 The base `R` need not be finite-dimensional over `𝕜`, and no topology on `S` over `R` is
 required: this applies to a finite extension of fields both containing `𝕜`, each with the
 topology induced from a common normed field. -/
-@[continuity, fun_prop]
 theorem continuous_algebraNorm_of_isScalarTower (𝕜 R S : Type*)
     [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [CommRing R] [Ring S] [Algebra R S]
     [Algebra 𝕜 R] [Algebra 𝕜 S] [IsScalarTower 𝕜 R S]
