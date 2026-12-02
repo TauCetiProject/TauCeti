@@ -14,8 +14,12 @@ public import TauCeti.NumberTheory.NumberField.Discriminant.TraceDual.Hermitian
 # Periods of cyclotomic frame forms
 
 On rational vectors the frame forms in complex place coordinates are scaled relative traces.
-Consequently a frame vector in the Weil lattice takes the scaled Weil period lattice into
-any module over the quadratic integers containing the chosen one-variable period.
+Suppose `I` times its conjugate contains the relative different. A frame form of scale `b`
+with frame vector in `I⁻¹` then sends rational vectors whose selected coordinate is in `I⁻¹`,
+diagonally embedded and scaled by `c`, into any module `Λ` over the quadratic integers
+containing `b * c`. The Weil ideal is the motivating case. Without any ideal membership
+conditions, the form still sends all scaled rational vectors to torsion points modulo `Λ`
+when `b * c ∈ Λ`.
 
 The period calculation is the trace step in
 `New.Parameters.exists_isResolutionProduct_of_isTightFrame`, in
@@ -25,34 +29,12 @@ at `72fead1`.
 
 public noncomputable section
 
-open Algebra IsCyclotomicExtension NumberField NumberField.IsCMField
+open Algebra NumberField NumberField.IsCMField
 open scoped BigOperators ComplexConjugate nonZeroDivisors
 
 namespace TauCeti.OneSidedBound.Parameters
 
 variable (P : Parameters) (s : ℕ)
-
-/-- The sum over the chosen complex place representatives is the relative trace to the
-quadratic base, evaluated in its fixed complex embedding. -/
-theorem sum_hostEmbedding_eq_trace (x : P.hostField s) :
-    ∑ τ : (ZMod (P.q₁ s))ˣ, P.hostEmbedding s τ x =
-      algebraMap P.baseField ℂ (trace P.baseField (P.hostField s) x) := by
-  classical
-  let e := (autEquivPow (P.hostField s) (P.irreducible_cyclotomic_baseField s)).symm.toEquiv.trans
-    (Normal.algHomEquivAut P.baseField ℂ (P.hostField s)).symm
-  rw [trace_eq_sum_embeddings]
-  refine Fintype.sum_equiv e _ _ fun τ ↦ ?_
-  suffices h : P.hostEmbedding s τ = e τ from DFunLike.congr_fun h x
-  have hz := P.isPrimitiveRoot_hostRoot s
-  apply (hz.powerBasis P.baseField).algHom_ext
-  rw [IsPrimitiveRoot.powerBasis_gen, hostEmbedding_hostRoot]
-  simp only [e, Equiv.trans_apply, MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv,
-    Normal.algHomEquivAut_symm_apply, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
-    IsScalarTower.coe_toAlgHom']
-  rw [autEquivPow_apply_of_pow_eq_one (P.hostField s) (P.irreducible_cyclotomic_baseField s)
-    ((autEquivPow (P.hostField s) (P.irreducible_cyclotomic_baseField s)).symm τ) hz.pow_eq_one,
-    MulEquiv.apply_symm_apply, map_pow]
-  rfl
 
 /-- In complex place coordinates, the linear form associated to a frame vector `w` in
 coordinate `i` is the row with coefficients `b * conj (τ w)`. -/
