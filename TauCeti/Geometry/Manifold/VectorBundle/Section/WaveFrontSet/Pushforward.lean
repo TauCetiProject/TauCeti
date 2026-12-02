@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.WaveFrontSet.Pushforward
+public import TauCeti.Geometry.Manifold.ContMDiffMap.ChartPreimage
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.BundlePushforward
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet
-import TauCeti.Geometry.Manifold.ContMDiffMap.ChartPreimage
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartLocalization
@@ -123,7 +123,7 @@ omit [T2Space X] [IsManifold I ∞ X] [FiniteDimensional ℝ E'] [T2Space Y] [Is
 include hcs in
 /-- The reading `z ↦ χ (c⁻¹ z)` of a cutoff `χ` supported in the source of `c` and over the source
 of `c'` is a test function on `f.chartPreimage c c'`, supported in `c (supp χ)`. -/
-private theorem exists_testFunction_eq_comp_symm {χ : C^∞⟮I, X; ℝ⟯} (hχ : HasCompactSupport χ)
+theorem exists_testFunction_eq_comp_symm {χ : C^∞⟮I, X; ℝ⟯} (hχ : HasCompactSupport χ)
     (hχc : tsupport χ ⊆ c.source ∩ f ⁻¹' c'.source) :
     ∃ χ' : 𝓓(f.chartPreimage c c', ℝ), (∀ z ∈ f.chartPreimage c c', χ' z = χ (c.symm z)) ∧
       tsupport χ' ⊆ c '' tsupport χ := by
@@ -220,7 +220,7 @@ include hcs in
 /-- For a cutoff `χ` supported in the source of `c` and over the source of `c'`, the components of
 `f_* (χ T)` in `c'` are the Euclidean pushforwards of the components of `T` in `c` along
 `c' ∘ f ∘ c⁻¹`, with the cutoff `χ ∘ c⁻¹`. -/
-private theorem chartComponent_cutoffPushforwardCLM_eq {χ : C^∞⟮I, X; ℝ⟯} (hχ : HasCompactSupport χ)
+theorem chartComponent_cutoffPushforwardCLM_eq {χ : C^∞⟮I, X; ℝ⟯} (hχ : HasCompactSupport χ)
     (hχc : tsupport χ ⊆ c.source ∩ f ⁻¹' c'.source) {χ' : 𝓓(f.chartPreimage c c', ℝ)}
     (hχ' : ∀ z ∈ f.chartPreimage c c', χ' z = χ (c.symm z))
     (T : BundleTest I G (Trivial X G) →L_c[ℝ] ℝ) (v : G) :
