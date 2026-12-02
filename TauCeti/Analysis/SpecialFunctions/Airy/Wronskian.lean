@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Airy.Equation
 import TauCeti.Analysis.Complex.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
@@ -72,43 +73,6 @@ theorem wronskian_airyAi_comp_mul_left {μ ν : ℂ} (hμ : μ ^ 3 = 1) (hν : �
     (airyAi_ode_comp_mul_left hν) z 0
   simp only [deriv_comp_mul_left, smul_eq_mul, mul_zero] at h ⊢
   linear_combination h + (ν - μ) * airyAi_zero_mul_deriv_airyAi_zero
-
-/-- `ω = e^{2πi/3} = −1/2 + (√3/2) i`. -/
-private theorem exp_two_pi_mul_I_div_three : cexp (2 * π * I / 3) = -1 / 2 + √3 / 2 * I := by
-  have h := exp_ofReal_mul_I (π - π / 3)
-  rw [Real.cos_pi_sub, Real.sin_pi_sub, Real.cos_pi_div_three, Real.sin_pi_div_three] at h
-  convert h using 2 <;> push_cast <;> ring
-
-/-- `ω^{−1} = e^{−2πi/3} = −1/2 − (√3/2) i`. -/
-private theorem exp_neg_two_pi_mul_I_div_three :
-    cexp (-(2 * π * I / 3)) = -1 / 2 - √3 / 2 * I := by
-  have h := exp_ofReal_mul_I (-(π - π / 3))
-  rw [Real.cos_neg, Real.sin_neg, Real.cos_pi_sub, Real.sin_pi_sub, Real.cos_pi_div_three,
-    Real.sin_pi_div_three] at h
-  convert h using 2 <;> push_cast <;> ring
-
-/-- `e^{πi/6} = √3/2 + i/2`. -/
-private theorem exp_pi_mul_I_div_six : cexp (π * I / 6) = √3 / 2 + 1 / 2 * I := by
-  have h := exp_ofReal_mul_I (π / 6)
-  rw [Real.cos_pi_div_six, Real.sin_pi_div_six] at h
-  convert h using 2 <;> push_cast <;> ring
-
-/-- `e^{−πi/6} = √3/2 − i/2`. -/
-private theorem exp_neg_pi_mul_I_div_six : cexp (-(π * I / 6)) = √3 / 2 - 1 / 2 * I := by
-  have h := exp_ofReal_mul_I (-(π / 6))
-  rw [Real.cos_neg, Real.sin_neg, Real.cos_pi_div_six, Real.sin_pi_div_six] at h
-  convert h using 2 <;> push_cast <;> ring
-
-/-- `ω³ = 1` for `ω = e^{2πi/3}`. -/
-private theorem exp_two_pi_mul_I_div_three_pow_three : cexp (2 * π * I / 3) ^ 3 = 1 := by
-  rw [← exp_natCast_mul]
-  convert exp_two_pi_mul_I using 2
-  push_cast
-  ring
-
-/-- `ω⁻³ = 1` for `ω = e^{2πi/3}`. -/
-private theorem exp_neg_two_pi_mul_I_div_three_pow_three : cexp (-(2 * π * I / 3)) ^ 3 = 1 := by
-  rw [exp_neg, inv_pow, exp_two_pi_mul_I_div_three_pow_three, inv_one]
 
 /-- `𝒲{Ai(z), Ai(zν)} = (1 − ν)/(2π√3)` for a cube root of unity `ν`. -/
 private theorem wronskian_airyAi_mul {ν : ℂ} (hν : ν ^ 3 = 1) (z : ℂ) :
