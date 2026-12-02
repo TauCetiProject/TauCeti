@@ -284,6 +284,7 @@ theorem continuous_intervalIntegral_iteratedFDeriv {k : ℕ}
   · filter_upwards [hub] with s hs hsI using hs hsI x
   · filter_upwards [hu] with s hs hsI using (hs hsI).continuous_iteratedFDeriv le_rfl
 
+omit [CompleteSpace F] in
 /-- **Iterated derivatives under an interval integral.** If, for almost every `s ∈ Ι a b`, `u s`
 is `C^N` and each derivative `D^k (u s) x` with `k ≤ N` is measurable in `s` and bounded uniformly
 in `x` by an integrable function of `s`, then for `k ≤ N` the `k`-th derivative of
@@ -301,8 +302,11 @@ theorem iteratedFDeriv_intervalIntegral {N : ℕ}
   | zero =>
     funext x
     simp_rw [iteratedFDeriv_zero_eq_comp, Function.comp_apply]
-    exact ((continuousMultilinearCurryFin0 ℝ E F).symm.toLinearIsometry.intervalIntegral_comp_comm
-      _).symm
+    have hcomm (ν : Measure ℝ) :=
+      (continuousMultilinearCurryFin0 ℝ E F).symm.toContinuousLinearEquiv.integral_comp_comm
+        (μ := ν) (fun s ↦ u s x)
+    simp only [LinearIsometryEquiv.coe_toContinuousLinearEquiv] at hcomm
+    simp only [intervalIntegral, map_sub, ← hcomm]
   | succ k ih =>
     funext x
     have hu' : ∀ᵐ s ∂μ.restrict (Ι a b), ContDiff ℝ (k + 1) (u s) :=
@@ -312,6 +316,7 @@ theorem iteratedFDeriv_intervalIntegral {N : ℕ}
         (hb k (by omega)) (hb (k + 1) hk) (hub k (by omega)) (hub (k + 1) hk) x).fderiv,
       LinearIsometryEquiv.symm_apply_apply]
 
+omit [CompleteSpace F] in
 /-- **Smoothness of an interval integral of a smooth family.** If, for almost every `s ∈ Ι a b`,
 `u s` is `C^N` and each derivative `D^k (u s) x` with `k ≤ N` is measurable in `s` and bounded
 uniformly in `x` by an integrable function of `s`, then `x ↦ ∫ s in a..b, u s x` is `C^N`. The
