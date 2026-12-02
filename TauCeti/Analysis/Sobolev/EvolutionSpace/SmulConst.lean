@@ -89,8 +89,8 @@ theorem timeDeriv_apply_value_smulConst_ae
       =ᵐ[volume.restrict (Ioo a b)] fun t ↦ f' t * f t * ‖ι v‖ ^ 2 := by
   filter_upwards [value_smulConst_ae (ι := ι) hf v, timeDeriv_smulConst_ae (ι := ι) hf v]
     with t hv hd
-  rw [hv, hd, smul_apply, map_smul, gelfandDual_apply, real_inner_self_eq_norm_sq,
-    smul_eq_mul, smul_eq_mul, mul_assoc]
+  simp [hv, hd, gelfandDual_apply]
+  ring
 
 variable [CompleteSpace V] [CompleteSpace H]
 
@@ -120,9 +120,8 @@ theorem sq_sub_sq_mul_eq_integral_smulConst (hab : a < b)
     (hF : (fun r ↦ f' r * f r) =ᵐ[volume.restrict (Ioo a b)] F) (s t : Icc a b) :
     (g t ^ 2 - g s ^ 2) * ‖ι v‖ ^ 2 = 2 * (∫ r in (s : ℝ)..t, F r) * ‖ι v‖ ^ 2 := by
   have h := norm_sq_sub_norm_sq_eq_integral hab (smulConst (ι := ι) hf v) s t
-  rw [toContinuousMap_smulConst_apply hab hf v hg hfg,
-    toContinuousMap_smulConst_apply hab hf v hg hfg, norm_smul, norm_smul, mul_pow, mul_pow,
-    Real.norm_eq_abs, Real.norm_eq_abs, sq_abs, sq_abs] at h
+  simp only [toContinuousMap_smulConst_apply hab hf v hg hfg, norm_smul, mul_pow, Real.norm_eq_abs,
+    sq_abs] at h
   rw [sub_mul, h, mul_assoc, ← intervalIntegral.integral_mul_const]
   have hrestr : volume.restrict (Ι (s : ℝ) t) ≤ volume.restrict (Ioo a b) := by
     rw [Measure.restrict_congr_set Ioo_ae_eq_Icc]

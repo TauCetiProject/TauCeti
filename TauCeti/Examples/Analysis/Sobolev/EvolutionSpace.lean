@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.EvolutionSpace.SmulConst
 public import TauCeti.Analysis.PDE.Spectrum.Interval
+import TauCeti.Analysis.Sobolev.W1p.Interval.Trace
 
 /-!
 # The energy identity of a Gelfand triple on explicit functions
@@ -54,7 +55,7 @@ namespace TauCeti.Examples.EnergyIdentity
 open MeasureTheory Set ContinuousLinearMap TauCeti.EvolutionSpace TauCeti.PDE
 open scoped InnerProductSpace Real
 
-/-! ### The functions `1` and `t` on an interval -/
+/-! ### The function `1` on an interval -/
 
 /-- The constant `1` has weak derivative `0`. -/
 private theorem hasWeakLineDerivOn_const_one (a b : ℝ) :
@@ -64,24 +65,6 @@ private theorem hasWeakLineDerivOn_const_one (a b : ℝ) :
   ((hasWeakLineDerivOn_const (1 : ℝ)).congr_ae
     (Lp.coeFn_const (μ := volume.restrict (Ioo a b)) (p := 2) (1 : ℝ)).symm).congr_ae_deriv
     (Lp.coeFn_zero (E := ℝ) (p := 2) (μ := volume.restrict (Ioo a b))).symm
-
-/-- The function `t ↦ t` is square integrable on a bounded interval. -/
-private theorem memLp_id (a b : ℝ) : MemLp (fun t : ℝ ↦ t) 2 (volume.restrict (Ioo a b)) :=
-  .of_bound measurable_id.aestronglyMeasurable (max |a| |b|) <| by
-    filter_upwards [ae_restrict_mem measurableSet_Ioo] with t ht
-    rw [Real.norm_eq_abs]
-    exact abs_le_max_abs_abs ht.1.le ht.2.le
-
-/-- The function `t ↦ t` has weak derivative `1`. -/
-private theorem hasWeakLineDerivOn_id (a b : ℝ) :
-    HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ ((memLp_id a b).toLp _)
-      (Lp.const 2 (volume.restrict (Ioo a b)) (1 : ℝ)) 1 := by
-  have h : HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ (fun t : ℝ ↦ t) (fun _ ↦ (1 : ℝ)) 1 :=
-    hasWeakLineDerivOn_of_hasLineDerivAt (continuous_id.locallyIntegrable.locallyIntegrableOn _)
-      (locallyIntegrableOn_const 1) fun x _ ↦ by
-        simpa using (hasDerivAt_id' x).hasFDerivAt.hasLineDerivAt (1 : ℝ)
-  exact (h.congr_ae (MemLp.coeFn_toLp _).symm).congr_ae_deriv
-    (Lp.coeFn_const (μ := volume.restrict (Ioo a b)) (p := 2) (1 : ℝ)).symm
 
 /-! ### `V = H = V* = ℝ` -/
 
@@ -125,13 +108,21 @@ theorem not_forall_sq_sub_sq_eq_mul_integral {c : ℝ} (hc : c ≠ 2) :
         f =ᵐ[volume.restrict (Ioo 0 1)] g →
           g 1 ^ 2 - g 0 ^ 2 = c * ∫ r in (0 : ℝ)..1, f' r * f r := by
   intro h
-  have hfg := MemLp.coeFn_toLp (memLp_id 0 1)
-  have h₁ := h _ _ _ (hasWeakLineDerivOn_id 0 1) (continuousOn_id' _) hfg
-  have h₂ := sq_sub_sq_eq_two_mul_integral one_pos (hasWeakLineDerivOn_id 0 1) (continuousOn_id' _)
-    hfg ⟨0, left_mem_Icc.2 zero_le_one⟩ ⟨1, right_mem_Icc.2 zero_le_one⟩
-  simp only [one_pow, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, sub_zero] at h₁ h₂
-  exact hc (mul_right_cancel₀ (right_ne_zero_of_mul (ne_of_eq_of_ne h₂.symm one_ne_zero))
-    (h₁.symm.trans h₂))
+  set u : W1p volume ⟨Ioo (0 : ℝ) 1, isOpen_Ioo⟩ 2 := W1p.intervalCoord
+  have hf : HasWeakLineDerivOn volume ⟨Ioo 0 1, isOpen_Ioo⟩ (W1p.value u) (W1p.gradient u) 1 := by
+    simpa using (W1p.hasWeakFDerivOn u).hasWeakLineDerivOn (1 : ℝ)
+  have hfg : W1p.value u =ᵐ[volume.restrict (Ioo 0 1)] fun t ↦ t := W1p.value_intervalCoord
+  -- The true identity for `f(t) = t` reads `1 = 2 ∫₀¹ f' f`, so the integral is `1 / 2`.
+  have hI : ∫ r in (0 : ℝ)..1, W1p.gradient u r * W1p.value u r = 1 / 2 := by
+    have h₂ := sq_sub_sq_eq_two_mul_integral one_pos hf (continuousOn_id' _) hfg
+      ⟨0, left_mem_Icc.2 zero_le_one⟩ ⟨1, right_mem_Icc.2 zero_le_one⟩
+    norm_num at h₂
+    linarith
+  -- The claimed identity then reads `1 = c / 2`, forcing `c = 2`.
+  have h₁ := h _ _ _ hf (continuousOn_id' _) hfg
+  rw [hI] at h₁
+  norm_num at h₁
+  exact hc (by linarith)
 
 end Real
 
@@ -202,20 +193,21 @@ theorem exists_timeDeriv_ae_eq_const (hT : 0 < T) (v : V) :
       timeDeriv u =ᵐ[volume.restrict (Ioo 0 T)] (fun _ ↦ ι.gelfandDual (ι v)) ∧
       (∀ t : Icc 0 T, toContinuousMap hT u t = (t : ℝ) • ι v) ∧
       ∀ t : Icc 0 T, (t : ℝ) ^ 2 * ‖ι v‖ ^ 2 = 2 * ∫ r in (0 : ℝ)..t, r * ‖ι v‖ ^ 2 := by
-  have hf := hasWeakLineDerivOn_id 0 T
-  have hfg := MemLp.coeFn_toLp (memLp_id 0 T)
+  set f : W1p volume ⟨Ioo 0 T, isOpen_Ioo⟩ 2 := W1p.intervalCoord
+  have hf : HasWeakLineDerivOn volume ⟨Ioo 0 T, isOpen_Ioo⟩ (W1p.value f) (W1p.gradient f) 1 := by
+    simpa using (W1p.hasWeakFDerivOn f).hasWeakLineDerivOn (1 : ℝ)
+  have hfg : W1p.value f =ᵐ[volume.restrict (Ioo 0 T)] fun t ↦ t := W1p.value_intervalCoord
+  have hf' : W1p.gradient f =ᵐ[volume.restrict (Ioo 0 T)] fun _ ↦ 1 := W1p.gradient_intervalCoord
   refine ⟨smulConst hf v, ?_, ?_, toContinuousMap_smulConst_apply hT hf v (continuousOn_id' _) hfg,
     fun t ↦ ?_⟩
   · filter_upwards [value_smulConst_ae (ι := ι) hf v, hfg] with r hr hr'
     rw [hr, hr']
-  · filter_upwards [timeDeriv_smulConst_ae (ι := ι) hf v,
-      Lp.coeFn_const (μ := volume.restrict (Ioo 0 T)) (p := 2) (1 : ℝ)] with r hr hr'
-    rw [hr, hr', Function.const_apply, one_smul]
-  · have hF : (fun r ↦ (Lp.const 2 (volume.restrict (Ioo 0 T)) (1 : ℝ)) r *
-        (memLp_id 0 T).toLp _ r) =ᵐ[volume.restrict (Ioo 0 T)] fun r ↦ r := by
-      filter_upwards [hfg, Lp.coeFn_const (μ := volume.restrict (Ioo 0 T)) (p := 2) (1 : ℝ)]
-        with r hr hr'
-      rw [hr, hr', Function.const_apply, one_mul]
+  · filter_upwards [timeDeriv_smulConst_ae (ι := ι) hf v, hf'] with r hr hr'
+    rw [hr, hr', one_smul]
+  · have hF : (fun r ↦ W1p.gradient f r * W1p.value f r) =ᵐ[volume.restrict (Ioo 0 T)]
+        fun r ↦ r := by
+      filter_upwards [hfg, hf'] with r hr hr'
+      rw [hr, hr', one_mul]
     have h := sq_sub_sq_mul_eq_integral_smulConst (ι := ι) hT hf v (continuousOn_id' _) hfg hF
       ⟨0, left_mem_Icc.2 hT.le⟩ t
     rw [intervalIntegral.integral_mul_const, ← mul_assoc, ← h]
