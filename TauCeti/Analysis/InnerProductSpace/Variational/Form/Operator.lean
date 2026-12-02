@@ -236,13 +236,16 @@ theorem mem_domain_formOperator_iff (hB : IsCoercive B) (hJ : DenseRange J)
 
 /-- **The eigenvectors of the form operator.** If `B(u, v) = Q(u, v) + c ⟪J u, J v⟫` for a
 symmetric `Q`, and `J` is compact with dense range, then `H` has a Hilbert basis of eigenvectors
-of the form operator. Its eigenvalues are greater than `-c`, and only finitely many basis
-vectors have eigenvalue below any given bound. -/
+of the form operator, with lifts to `V` satisfying the eigenvalue equation for `Q`.
+Its eigenvalues are greater than `-c`, and only finitely many basis vectors have eigenvalue
+below any given bound. -/
 theorem exists_hilbertBasis_formOperator [CompleteSpace H] (hB : IsCoercive B)
     (hJc : IsCompactOperator J) (hJ : DenseRange J)
     (hBQ : ∀ u v, B u v = Q u v + c * ⟪J u, J v⟫_ℝ) (hsymm : ∀ u v, Q u v = Q v u) :
-    ∃ (s : Set H) (b : HilbertBasis s ℝ H) (μ : s → ℝ), ⇑b = ((↑) : s → H) ∧
+    ∃ (s : Set H) (b : HilbertBasis s ℝ H) (μ : s → ℝ) (u : s → V), ⇑b = ((↑) : s → H) ∧
       (∀ x : s, -c < μ x) ∧
+      (∀ x, J (u x) = x) ∧
+      (∀ x v, Q (u x) v = μ x * ⟪J (u x), J v⟫_ℝ) ∧
       (∀ x : s, ∃ hx : (x : H) ∈ (hB.formOperator J c).domain,
         hB.formOperator J c ⟨x, hx⟩ = μ x • (x : H)) ∧
       ∀ C : ℝ, {x : s | μ x ≤ C}.Finite := by
@@ -250,7 +253,9 @@ theorem exists_hilbertBasis_formOperator [CompleteSpace H] (hB : IsCoercive B)
     rw [hBQ, hBQ, hsymm, real_inner_comm]
   obtain ⟨s, b, κ, u, hb, hκ, -, hJu, heq, -⟩ :=
     hB.exists_hilbertBasis_forall_apply_eq_smul_inner hJc hJ hsymmB
-  refine ⟨s, b, fun x ↦ κ x - c, hb, fun x ↦ by linarith [hκ x], fun x ↦ ?_, fun C ↦ ?_⟩
+  refine ⟨s, b, fun x ↦ κ x - c, u, hb, fun x ↦ by linarith [hκ x], hJu,
+    fun x v ↦ ?_, fun x ↦ ?_, fun C ↦ ?_⟩
+  · linarith [heq x v, hBQ (u x) v]
   · refine (hB.exists_formOperator_apply_eq_smul_iff hJ (by simpa using (hκ x).ne')).2 ?_
     simpa [hJu] using hB.formSolutionOperator_apply_eq_inv_smul (hκ x).ne' (heq x)
   · exact (hB.finite_setOf_le_of_orthonormal hJc b.orthonormal hκ
