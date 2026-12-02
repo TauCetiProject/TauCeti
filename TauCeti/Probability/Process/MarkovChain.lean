@@ -81,6 +81,8 @@ along it, so no canonical sample space is imposed on users.
   `MeasureTheory.Measure.markovChainLaw_deterministic` — for a deterministic kernel
   `deterministic f hf`, the path law pushes the initial law forward along the orbit map
   `a ↦ (n ↦ f^[n] a)`.
+* `TauCeti.Probability.markovChainLaw_dirac_of_apply_eq_dirac` — started at an absorbing
+  state `a`, that is `κ a = dirac a`, the path law is the point mass at the constant path.
 * `TauCeti.Probability.hasLaw_markovChainLaw_iff` — a process on an arbitrary measure space has
   path law `markovChainLaw ν κ` exactly when it starts from `ν` and its prefix laws satisfy the
   Markov recursion.
@@ -527,6 +529,24 @@ theorem markovChainLaw_dirac_deterministic {f : α → α} (hf : Measurable f) (
     have hstep_m : Measurable fun u : Fin (n + 1) → α => (u, f (u (Fin.last n))) := by fun_prop
     rw [hcomap, Measure.compProd_deterministic, Measure.map_dirac' hpair, Measure.map_dirac' hpre,
       Measure.map_dirac' hstep_m, Fin.val_last, Function.iterate_succ_apply']
+
+variable {κ} in
+/-- Started at an absorbing state, the chain stays there: if one step of `κ` keeps the state `a`
+fixed, the path law from `a` is the point mass at the constant path. -/
+@[simp]
+theorem markovChainLaw_dirac_of_apply_eq_dirac {a : α}
+    (ha : κ a = Measure.dirac a) :
+    markovChainLaw (Measure.dirac a) κ = Measure.dirac (fun _ => a) := by
+  symm
+  refine Measure.eq_markovChainLaw (Measure.dirac a) κ
+    (Measure.map_dirac' (measurable_pi_apply 0) _) fun n => ?_
+  rw [Measure.map_dirac' (by fun_prop), Measure.map_dirac' (by fun_prop)]
+  ext s hs
+  rw [Measure.compProd_apply hs, lintegral_dirac' _ (Kernel.measurable_kernel_prodMk_left hs),
+    Kernel.comap_apply, ha, Measure.dirac_apply' _ (measurable_prodMk_left hs),
+    Measure.dirac_apply' _ hs]
+  -- The constant `1` composed with `Prod.mk` is `1` by definition (`Pi.one_comp`).
+  exact (Set.indicator_comp_right _ (g := 1)).symm
 
 /-- The path-law kernel of `deterministic f hf` is the deterministic kernel sending each starting
 state `a` to its orbit `n ↦ f^[n] a`. -/

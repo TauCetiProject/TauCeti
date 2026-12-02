@@ -170,17 +170,10 @@ theorem ae_hittingAfter_true_absorbingChain (p : unitInterval) :
     ∀ᵐ ω ∂markovChainLaw (Measure.dirac true) (absorbingChain p),
       hittingAfter (fun n ω => ω n) {true} 0 ω = 0 ∧
       hittingAfter (fun n ω => ω n) {true} 1 ω = 1 := by
-  have h : ∀ n, ∀ᵐ ω ∂markovChainLaw (Measure.dirac true) (absorbingChain p), ω n = true := by
-    intro n
-    have heval : Measurable (fun ω : ℕ → Bool => ω n) := measurable_pi_apply n
-    apply (ae_map_iff heval.aemeasurable
-      (p := fun b : Bool => b = true) (measurableSet_singleton true)).1
-    rw [Measure.markovChainLaw_map_eval, Measure.dirac_bind (absorbingChain p ^ n).measurable,
-      absorbingChain_pow_true]
-    simp
-  filter_upwards [h 0, h 1] with ω h₀ h₁
-  exact ⟨le_antisymm (hittingAfter_le_of_mem le_rfl h₀) (le_hittingAfter ω),
-    le_antisymm (hittingAfter_le_of_mem le_rfl h₁) (le_hittingAfter ω)⟩
+  rw [markovChainLaw_dirac_of_apply_eq_dirac (absorbingChain_true p), ae_dirac_eq,
+    Filter.eventually_pure]
+  exact ⟨le_antisymm (hittingAfter_le_of_mem le_rfl rfl) (le_hittingAfter _),
+    le_antisymm (hittingAfter_le_of_mem le_rfl rfl) (le_hittingAfter _)⟩
 
 /-! ### Recurrence, visits and the Green function -/
 
