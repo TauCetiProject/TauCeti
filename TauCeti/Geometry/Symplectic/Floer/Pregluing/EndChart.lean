@@ -31,7 +31,9 @@ translate `v(s - 2R, t)` beyond `R + 1`.
   `t`, the integer ambiguity of the angular coordinate is absorbed, and for `R ≥ 1` the pre-glued
   map read in `φ` is `y ↦ preglue x (u ∘ φ) v R (y - (R, 0))`
   (`TauCeti.Floer.preglueEndChart_comp_chart`); beyond the height `R + 1` it is `v(s - 2R, t)`
-  (`TauCeti.Floer.preglueEndChart_chart_of_add_one_le`).
+  (`TauCeti.Floer.preglueEndChart_chart_of_add_one_le`), so near a point of height greater than
+  `R + 1` it is `y ↦ v(y - (2R, 0))` in `φ`
+  (`TauCeti.Floer.preglueEndChart_comp_chart_eventuallyEq`).
 * **It is smooth.** Where `φ` is smooth with invertible derivative and `u ∘ φ` is `Cⁿ`, the
   pre-glued map of `Cⁿ` data is `Cⁿ` (`TauCeti.Floer.contDiffAt_preglueEndChart`): it is the
   translated pre-glued cylinder composed with a local inverse of `φ`.
@@ -147,6 +149,17 @@ theorem preglueEndChart_chart_of_add_one_le (hφ : IsEndChart φ e) (hx : Period
     preglueEndChart φ e x u v R (φ (s, t)) = v (s - 2 * R, t) := by
   rw [preglueEndChart_chart hφ hx hv (by linarith) t, preglue_of_one_le (by dsimp only; linarith),
     Prod.mk_sub_mk, sub_zero, sub_sub, ← two_mul]
+
+/-- **Far out on the end the pre-glued map is locally the translated cylinder.** If the loop `x`
+and the map `v` have period one in `t` and `R ≥ 0`, then near a point `ζ = (s, t)` with
+`s > R + 1`, the pre-glued map read in the end chart is `y ↦ v(y - (2R, 0))`. -/
+theorem preglueEndChart_comp_chart_eventuallyEq (hφ : IsEndChart φ e) (hx : Periodic x 1)
+    (hv : ∀ s, Periodic (fun t ↦ v (s, t)) 1) (hR : 0 ≤ R) {ζ : ℝ × ℝ} (hζ : R + 1 < ζ.1) :
+    preglueEndChart φ e x u v R ∘ φ =ᶠ[𝓝 ζ] fun y ↦ v (y + (-(2 * R), 0)) := by
+  filter_upwards [continuousAt_const.eventually_lt continuous_fst.continuousAt hζ] with y hy
+  obtain ⟨s, t⟩ := y
+  rw [comp_apply, preglueEndChart_chart_of_add_one_le hφ hx hv hR hy.le, Prod.mk_add_mk, add_zero,
+    sub_eq_add_neg]
 
 /-- **The pre-glued map is smooth.** Let the end chart `φ` be smooth at `y` with invertible
 derivative there, `u ∘ φ` be `Cⁿ` at `y`, the loop `x` be `Cⁿ`, `x` and the map `v` have period

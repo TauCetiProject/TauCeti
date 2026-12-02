@@ -1352,7 +1352,7 @@ private theorem differentiableAt_perturbation_realChart
 
 /-- On the part `ε s ≥ T₀` of the end, the perturbed derivative of a map `v` for the cylindrical
 datum `H(t) dt` is its perturbed derivative for the pullback of `𝔎` along the end lift. -/
-private theorem perturbedFDeriv_comp_realChart_eq
+theorem perturbedFDeriv_eq_perturbationPullback_cylindricalEndLift
     (hKH : ∀ w x, w ≠ 0 → T₀ ≤ p.endSign * (p.endCoord w).re →
       𝔎 w x = H (p.endCoord w).im x • p.endAngularForm w)
     (hH : Periodic H 1) (v : ℝ × ℝ → V) {ζ : ℝ × ℝ} (hζ : T₀ ≤ p.endSign * ζ.1) :
@@ -1393,7 +1393,7 @@ theorem isComplexLinearMap_perturbedFDeriv_comp_realChart_cylindricalEndLift
     IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
       (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (u ∘ realChart p.cylindricalEndLift) ζ :
         ℝ × ℝ →ₗ[ℝ] V) := by
-  rw [perturbedFDeriv_comp_realChart_eq hKH hH _ hζ]
+  rw [perturbedFDeriv_eq_perturbationPullback_cylindricalEndLift hKH hH _ hζ]
   exact ω.isComplexLinearMap_perturbedFDeriv_perturbationPullback
     (Ks := fun z x ↦ 𝔎 (Complex.equivRealProdCLM.symm z) x 1)
     (Kt := fun z x ↦ 𝔎 (Complex.equivRealProdCLM.symm z) x Complex.I)
@@ -1416,7 +1416,8 @@ private theorem floerEnergyDensity_comp_realChart_cylindricalEndLift
         ω.floerEnergyDensity (fun z x ↦ 𝔎 (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ 𝔎 (Complex.equivRealProdCLM.symm z) x Complex.I) u
           (realChart p.cylindricalEndLift ζ) := by
-  rw [floerEnergyDensity_def, perturbedFDeriv_comp_realChart_eq hKH hH _ hζ,
+  rw [floerEnergyDensity_def,
+    perturbedFDeriv_eq_perturbationPullback_cylindricalEndLift hKH hH _ hζ,
     ← floerEnergyDensity_def]
   exact ω.floerEnergyDensity_perturbationPullback
     (Ks := fun z x ↦ 𝔎 (Complex.equivRealProdCLM.symm z) x 1)
