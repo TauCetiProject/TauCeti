@@ -115,21 +115,35 @@ private def fourierModeₗ (n : ℤ) : E →ₗ[ℂ] Lp E 2 (haarAddCircle (T :=
     rw [ContinuousMap.smul_apply, fourierModeFun_apply, fourierModeFun_apply]
     exact smul_comm (fourier n t) c x
 
+/-- The Fourier mode `e_n x` is, by definition, the `L²` class of `t ↦ fourier n t • x`. -/
+private theorem fourierModeₗ_apply (n : ℤ) (x : E) :
+    fourierModeₗ T n x = ContinuousMap.toLp (E := E) 2 haarAddCircle ℂ (fourierModeFun T n x) :=
+  rfl
+
 /-- **The vector-valued Fourier modes.** The isometric embedding `x ↦ e_n x` of `E` into
 `L²(AddCircle T, E)`, for normalized Haar measure, where `(e_n x)(t) = fourier n t • x`. -/
 def fourierModeₗᵢ (n : ℤ) : E →ₗᵢ[ℂ] Lp E 2 (haarAddCircle (T := T)) :=
-  (fourierModeₗ T n).isometryOfInner fun x y ↦
-    (inner_toLp_fourierModeFun T n n x y).trans (by simp)
+  (fourierModeₗ T n).isometryOfInner fun x y ↦ by
+    rw [fourierModeₗ_apply, fourierModeₗ_apply]
+    exact (inner_toLp_fourierModeFun T n n x y).trans (by simp)
+
+/-- The Fourier mode `e_n x` is the `L²` class of the continuous function
+`t ↦ fourier n t • x`. -/
+private theorem fourierModeₗᵢ_apply (n : ℤ) (x : E) :
+    fourierModeₗᵢ T n x = ContinuousMap.toLp (E := E) 2 haarAddCircle ℂ (fourierModeFun T n x) := by
+  rw [fourierModeₗᵢ, LinearMap.coe_isometryOfInner, fourierModeₗ_apply]
 
 /-- The Fourier mode `e_n x` is almost everywhere the function `t ↦ fourier n t • x`. -/
 theorem coeFn_fourierModeₗᵢ (n : ℤ) (x : E) :
-    fourierModeₗᵢ T n x =ᵐ[haarAddCircle] fun t ↦ fourier n t • x :=
-  ContinuousMap.coeFn_toLp (E := E) haarAddCircle (fourierModeFun T n x)
+    fourierModeₗᵢ T n x =ᵐ[haarAddCircle] fun t ↦ fourier n t • x := by
+  rw [fourierModeₗᵢ_apply]
+  exact ContinuousMap.coeFn_toLp (E := E) haarAddCircle (fourierModeFun T n x)
 
 /-- The Fourier modes are orthonormal in the sense that `⟪e_m x, e_n y⟫ = δ_{mn} ⟪x, y⟫`. -/
 theorem inner_fourierModeₗᵢ_fourierModeₗᵢ (m n : ℤ) (x y : E) :
-    ⟪fourierModeₗᵢ T m x, fourierModeₗᵢ T n y⟫_ℂ = (if m = n then 1 else 0) * ⟪x, y⟫_ℂ :=
-  inner_toLp_fourierModeFun T m n x y
+    ⟪fourierModeₗᵢ T m x, fourierModeₗᵢ T n y⟫_ℂ = (if m = n then 1 else 0) * ⟪x, y⟫_ℂ := by
+  rw [fourierModeₗᵢ_apply, fourierModeₗᵢ_apply]
+  exact inner_toLp_fourierModeFun T m n x y
 
 /-- The vector-valued Fourier modes form an orthogonal family. -/
 theorem orthogonalFamily_fourierModeₗᵢ :
