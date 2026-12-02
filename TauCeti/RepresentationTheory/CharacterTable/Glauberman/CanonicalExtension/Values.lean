@@ -34,10 +34,11 @@ power `j'` that is `1` modulo `|Γ|`, and `j'` fixes `χ`. The same holds on a p
 coprime to `|S|` (`TauCeti.IsCanonicalExtension.apply_inr_pow_mul_inl`). So `ψ ∘ inr` is a virtual
 character of `S` fixed by every power map, and `ψ(s)` is an integer
 (`TauCeti.IsCanonicalExtension.exists_int_eq_apply_inr`, through
-`TauCeti.exists_int_eq_of_forall_apply_pow_eq`). The Chinese remainder step
-stands in for Glauberman's Lemma 1 (`ℚ(ζ_m) ⊓ ℚ(ζ_n) = ℚ` for coprime `m`, `n`,
-`TauCeti.Cyclotomic.complexField_inf_eq_bot`): all power maps are read in the one cyclotomic field
-of order `|Γ ⋊ S|`. The two statements together are `TauCeti.canonicalExtension_values`.
+`TauCeti.exists_int_eq_of_forall_apply_pow_eq`). The Chinese remainder step, which lifts a power
+map coprime to `|S|` to a power map of `Γ ⋊ S` fixing `χ`, stands in for Glauberman's Lemma 1
+(`ℚ(ζ_m) ⊓ ℚ(ζ_n) = ℚ` for coprime `m`, `n`, `TauCeti.Cyclotomic.complexField_inf_eq_bot`):
+integrality only needs the cyclotomic field of order `|S|`, and no intersection of cyclotomic
+fields. The two statements together are `TauCeti.canonicalExtension_values`.
 
 ## Main results
 
