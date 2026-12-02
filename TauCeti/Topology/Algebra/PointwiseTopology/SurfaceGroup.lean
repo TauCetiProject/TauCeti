@@ -18,8 +18,9 @@ topology of pointwise convergence (`TauCeti.PointwiseTopology.topology`). Evalua
 generators identifies this space with the set of tuples `(α, β, γ)` in `H^g × H^g × H^m` whose
 surface word `[α₁, β₁] ⋯ [α_g, β_g] γ₁ ⋯ γ_m` is trivial: the bijection
 `TauCeti.SurfaceGroup.Orientable.homEquiv` is a homeomorphism
-(`TauCeti.SurfaceGroup.Orientable.homHomeomorph`), it commutes with conjugation by `H`, and its
-image is closed when `H` is Hausdorff. With a boundary component, `m + 1 ≥ 1`, the last peripheral
+(`TauCeti.SurfaceGroup.Orientable.homHomeomorph`), it commutes with conjugation by `H`
+(`TauCeti.SurfaceGroup.Orientable.homEquiv_conjAct_smul`), and its image is closed when `H` is
+Hausdorff. With a boundary component, `m + 1 ≥ 1`, the last peripheral
 element is determined by the others and the group is free, so evaluation at the other generators
 is a homeomorphism onto all of `H^g × H^g × H^m`
 (`TauCeti.SurfaceGroup.Orientable.isHomeomorph_eval_succ`).
@@ -38,8 +39,6 @@ commuting pairs, which form the image for `S⁺(1, 0) = ℤ²`, are neither empt
   relation form a closed set in a Hausdorff group.
 * `TauCeti.SurfaceGroup.Orientable.isClosedEmbedding_homEquiv`: evaluation at the generators is
   a closed embedding.
-* `TauCeti.SurfaceGroup.Orientable.homEquiv_conjAct_smul`: evaluation at the generators is
-  equivariant for conjugation.
 * `TauCeti.SurfaceGroup.Orientable.isHomeomorph_eval_succ`: with a boundary component the
   representation space is a power of `H`.
 
@@ -128,13 +127,6 @@ theorem isClosedEmbedding_homEquiv [T2Space H] :
       (homEquiv ρ : (Fin g → H) × (Fin g → H) × (Fin m → H)) :=
   isClosed_setOf_orientableWord_eq_one.isClosedEmbedding_subtypeVal.comp
     homHomeomorph.isClosedEmbedding
-
-omit [TopologicalSpace H] [IsTopologicalGroup H] in
-/-- Evaluation at the generators of `S⁺(g, m)` is equivariant for conjugation by `H`. -/
-theorem homEquiv_conjAct_smul (k : ConjAct H) (ρ : Orientable g m →* H) :
-    (homEquiv (k • ρ) : (Fin g → H) × (Fin g → H) × (Fin m → H)) =
-      k • (homEquiv ρ : (Fin g → H) × (Fin g → H) × (Fin m → H)) := by
-  ext <;> simp [MonoidHom.conjAct_smul_def, ConjAct.smul_def]
 
 /-- **Surfaces with boundary.** Evaluation at `a₁, b₁, …, a_g, b_g, p₁, …, p_m` is a homeomorphism
 from `S⁺(g, m + 1) →* H` onto `H^g × H^g × H^m`: the last peripheral element is determined by the

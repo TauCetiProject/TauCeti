@@ -28,7 +28,8 @@ homomorphism-valued map is continuous as soon as its values at the generators ar
 (`TauCeti.PointwiseTopology.continuous_iff_of_closure_eq_top`). For a free group the evaluation at
 a basis is a homeomorphism (`FreeGroupBasis.liftHomeomorph`). Both results come from the
 behaviour of precomposition: precomposition with a surjective homomorphism is an embedding, closed
-when the target is T1 (`MonoidHom.isClosedEmbedding_precomp_of_surjective`). These precomposition
+when the source monoids are groups and the target is T1
+(`MonoidHom.isClosedEmbedding_precomp_of_surjective`). These precomposition
 lemmas, and the layout of the induced topology with its `T2Space` and `CompactSpace` instances,
 adapt `CommRingCat.HomTopology.isEmbedding_precomp_of_surjective` and
 `CommRingCat.HomTopology.isClosedEmbedding_precomp_of_surjective` in
