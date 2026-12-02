@@ -85,65 +85,19 @@ variable (K : Type w) [Ring K]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [ChartedSpace F N]
   {n : ℕ} (hE : finrank ℝ E = n) (hF : finrank ℝ F = n)
 
-omit [T2Space N] in
-/-- Around a point `x` of a finite set `Z` at which `f` is a local homeomorphism there is an open
-set meeting `Z` only in `x` on which `f` is an open embedding. -/
-private theorem exists_isOpen_isOpenEmbedding_domRestrict {f : C(M, N)} {Z : Set M}
-    (hZ : Z.Finite) (hf : IsLocalHomeomorphOn f Z) {x : M} (hx : x ∈ Z) :
-    ∃ U : Set M, IsOpen U ∧ x ∈ U ∧ (∀ z ∈ U, z ∈ Z → z = x) ∧
-      IsOpenEmbedding (U.domRestrict f) := by
-  -- Keep the other points of `Z`, a finite and hence closed set, out of the source of a chart.
-  obtain ⟨e, hxe, hes, hfe⟩ := hf.exists_openPartialHomeomorph_source_subset
-    hZ.sdiff.isClosed.isOpen_compl hx fun h ↦ h.2 (mem_singleton x)
-  refine ⟨e.source, e.open_source, hxe, fun z hz hzZ ↦ by_contra fun hzx ↦ hes hz ⟨hzZ, hzx⟩, ?_⟩
-  rw [show e.source.domRestrict f = e.source.domRestrict e from funext fun z ↦ hfe z.property]
-  exact e.isOpenEmbedding_restrict
-
 section Sheet
 
 variable {Z U : Set M} (hU : IsOpen U) {x : M} (hx : x ∈ U) (hUZ : ∀ z ∈ U, z ∈ Z → z = x)
 
-/-- The sheet at `x` of a local class `a` at `x`: `a`, read in an open neighbourhood `U` of `x` by
-excision, pushed into the local homology `Hₙ(M, M ∖ Z; K)` along a set `Z` that meets `U` only in
-`x`. -/
-private def sheet (a : (localHomology (ModuleCat.of K K) ({x} : Set M) n : ModuleCat.{w} K)) :
-    (localHomology (ModuleCat.of K K) Z n : ModuleCat.{w} K) :=
-  localHomologyMap (ModuleCat.of K K) ⟨Subtype.val, continuous_subtypeVal⟩
-    (S := {(⟨x, hx⟩ : U)}) (fun z hz ↦ Subtype.ext (hUZ z.val z.property hz)) n
-    ((localHomologyIsoOfIsOpenEmbedding (ModuleCat.of K K) hU.isOpenEmbedding_subtypeVal
-      ⟨x, hx⟩ n).inv a)
-
-/-- The sheet of `a` at `x` restricts to `a` at `x`. -/
-private theorem localHomologyRestriction_sheet_self (hxZ : x ∈ Z)
-    (a : (localHomology (ModuleCat.of K K) ({x} : Set M) n : ModuleCat.{w} K)) :
-    localHomologyRestriction (ModuleCat.of K K) (singleton_subset_iff.2 hxZ) n
-      (sheet K hU hx hUZ a) = a := by
-  have h := localHomologyMap_comp_localHomologyRestriction (ModuleCat.of K K)
-    ⟨Subtype.val, continuous_subtypeVal⟩ (S := {(⟨x, hx⟩ : U)}) (singleton_subset_iff.2 hxZ)
-    (fun z hz ↦ Subtype.ext (hUZ z.val z.property hz)) n
-  rw [sheet, ← ConcreteCategory.comp_apply, h]
-  exact localHomologyIsoOfIsOpenEmbedding_inv_comp_localHomologyMap_apply (ModuleCat.of K K)
-    hU.isOpenEmbedding_subtypeVal ⟨x, hx⟩ _ n a
-
-/-- The sheet of `a` at `x` restricts to `0` at every other point of `Z`. -/
-private theorem localHomologyRestriction_sheet_of_ne {z : M} (hz : z ∈ Z) (hzx : z ≠ x)
-    (a : (localHomology (ModuleCat.of K K) ({x} : Set M) n : ModuleCat.{w} K)) :
-    localHomologyRestriction (ModuleCat.of K K) (singleton_subset_iff.2 hz) n
-      (sheet K hU hx hUZ a) = 0 := by
-  have h := localHomologyMap_comp_localHomologyRestriction_eq_zero_of_notMem_range
-    (ModuleCat.of K K) ⟨Subtype.val, continuous_subtypeVal⟩ (S := {(⟨x, hx⟩ : U)})
-    (fun z hz ↦ Subtype.ext (hUZ z.val z.property hz)) hz
-    (by rintro ⟨w, rfl⟩; exact hzx (hUZ w.val w.property hz)) n
-  rw [sheet, ← ConcreteCategory.comp_apply, h]
-  simp
-
 /-- If `f` is an open embedding on `U` and `x` is the only point of `U` over `f x`, then `f` carries
-the sheet of a generator `a` at `x` to a generator of the local homology at `f x`. -/
-private theorem span_localHomologyMap_sheet_eq_top {f : C(M, N)}
+the local class `a` at `x`, read along `Z` by `TauCeti.localHomologyAlong`, to a generator of the
+local homology at `f x` whenever `a` generates the local homology at `x`. -/
+private theorem span_localHomologyMap_localHomologyAlong_eq_top {f : C(M, N)}
     (hf : IsOpenEmbedding (U.domRestrict f)) (hZ : f ⁻¹' {f x} ⊆ Z)
     {a : (localHomology (ModuleCat.of K K) ({x} : Set M) n : ModuleCat.{w} K)}
     (ha : Submodule.span K {a} = ⊤) :
-    Submodule.span K {localHomologyMap (ModuleCat.of K K) f hZ n (sheet K hU hx hUZ a)} = ⊤ := by
+    Submodule.span K {(localHomologyMap (ModuleCat.of K K) f hZ n
+      (localHomologyAlong (ModuleCat.of K K) hU hx hUZ n a))} = ⊤ := by
   have hpre : (f.comp ⟨Subtype.val, continuous_subtypeVal⟩ : C(U, N)) ⁻¹' {f x} =
       {(⟨x, hx⟩ : U)} := by
     ext z
@@ -151,10 +105,10 @@ private theorem span_localHomologyMap_sheet_eq_top {f : C(M, N)}
     exact ⟨fun hz ↦ Subtype.ext (hUZ z.val z.property (hZ hz)), fun hz ↦ hz ▸ rfl⟩
   have := isIso_localHomologyMap (ModuleCat.of K K) _ hf hpre isClosed_singleton
     (singleton_subset_iff.2 ⟨⟨x, hx⟩, rfl⟩) n
-  -- On the sheet, `f` is the map induced by the open embedding `f|_U`, an isomorphism.
-  have h := localHomologyMap_comp (ModuleCat.of K K) ⟨Subtype.val, continuous_subtypeVal⟩ f
-    (S := {(⟨x, hx⟩ : U)}) (fun z hz ↦ Subtype.ext (hUZ z.val z.property hz)) hZ n
-  rw [sheet, ← ConcreteCategory.comp_apply, h, ModuleCat.span_singleton_apply_eq_top_iff,
+  -- Read along `Z`, `f` is the map induced by the open embedding `f|_U`, an isomorphism.
+  rw [← ConcreteCategory.comp_apply,
+    localHomologyAlong_comp_localHomologyMap _ _ _ _ f hZ hpre.subset, ConcreteCategory.comp_apply,
+    ModuleCat.span_singleton_apply_eq_top_iff,
     ModuleCat.span_singleton_apply_eq_top_iff]
   exact ha
 
@@ -179,29 +133,33 @@ theorem singularHomologyToLocalHomology_singularHomologyMap_eq_ncard_smul {f : C
       ((f ⁻¹' {y}).ncard : K) • b := by
   have := hfin.fintype
   choose U hUo hxU hUZ hUf using fun x : f ⁻¹' {y} ↦
-    exists_isOpen_isOpenEmbedding_domRestrict hfin hf x.property
-  -- The class of `μ` along the fibre is the sum of the sheets of its local classes, as both
-  -- restrict to the local class of `μ` at every point of the fibre.
+    hf.exists_isOpen_isOpenEmbedding_domRestrict hfin x.property
+  -- The class of `μ` along the fibre is the sum of its local classes read along the fibre, as
+  -- both restrict to the local class of `μ` at every point of the fibre.
   have hsplit :
       ((TopPair.ofSubset ((f ⁻¹' {y})ᶜ : Set (TopCat.of M))).singularHomologyπ
         (ModuleCat.of K K) n).hom μ =
-      ∑ x, sheet K (hUo x) (hxU x) (hUZ x)
+      ∑ x, localHomologyAlong (ModuleCat.of K K) (hUo x) (hxU x) (hUZ x) n
         (singularHomologyToLocalHomology (ModuleCat.of K K) x.val n μ) := by
     refine localHomology_ext_of_isCompact (ModuleCat.of K K) hE hfin.isCompact fun z hz ↦ ?_
     rw [← singularHomologyToLocalHomology_eq_localHomologyRestriction _ hz, map_sum,
-      Finset.sum_eq_single ⟨z, hz⟩ (fun x _ hxz ↦ localHomologyRestriction_sheet_of_ne K _ _ _ hz
-        (fun h ↦ hxz (Subtype.ext h.symm)) _) (by simp),
-      localHomologyRestriction_sheet_self K _ _ _ hz]
-  -- `f` carries each sheet to a generator of the local homology at `y`, which is `b`.
+      Finset.sum_eq_single ⟨z, hz⟩ (fun x _ hxz ↦ ?_) (by simp),
+      localHomologyAlong_comp_localHomologyRestriction_self_apply (hxZ := hz)]
+    rw [← ConcreteCategory.comp_apply,
+      localHomologyAlong_comp_localHomologyRestriction_of_ne _ _ _ _ hz
+        fun h ↦ hxz (Subtype.ext h.symm)]
+    simp
+  -- `f` carries each summand to a generator of the local homology at `y`, which is `b`.
   have hsheet (x : f ⁻¹' {y}) :
       localHomologyMap (ModuleCat.of K K) f (subset_refl _) n
-        (sheet K (hUo x) (hxU x) (hUZ x)
+        (localHomologyAlong (ModuleCat.of K K) (hUo x) (hxU x) (hUZ x) n
           (singularHomologyToLocalHomology (ModuleCat.of K K) x.val n μ)) = b := by
     obtain ⟨x, hx⟩ := x
     have hfx : f x = y := hx
     subst hfx
-    exact eq_of_span_localHomology_eq_top K hF (span_localHomologyMap_sheet_eq_top K _ _ _
-      (hUf _) (subset_refl _) ((isFundamentalClass_iff μ).1 hμ x)) hb
+    exact eq_of_span_localHomology_eq_top K hF
+      (span_localHomologyMap_localHomologyAlong_eq_top K _ _ _ (hUf _) (subset_refl _)
+        ((isFundamentalClass_iff μ).1 hμ x)) hb
   -- In the local homology at `y`, `f_* μ` is the image under `f` of the class of `μ` along the
   -- fibre.
   have hnat : ((TopPair.ofSubset ({y}ᶜ : Set (TopCat.of N))).singularHomologyπ
@@ -214,8 +172,8 @@ theorem singularHomologyToLocalHomology_singularHomologyMap_eq_ncard_smul {f : C
       (ModuleCat.of K K) f (subset_refl (f ⁻¹' {y})) n)
   rw [singularHomologyFunctor_obj_map_hom_apply,
     singularHomologyToLocalHomology_eq_singularHomologyπ, hnat, hsplit, map_sum,
-    Finset.sum_congr rfl fun x _ ↦ hsheet x, Finset.sum_const, Finset.card_univ,
-    ← Nat.cast_smul_eq_nsmul K, ← Nat.card_eq_fintype_card, Nat.card_coe_set_eq]
+    Finset.sum_congr rfl fun x _ ↦ hsheet x]
+  simp [Nat.cast_smul_eq_nsmul]
 
 include hE hF in
 /-- **The mod 2 degree counts preimages.** Let `μ` and `ν` be fundamental classes of `M` and of the
