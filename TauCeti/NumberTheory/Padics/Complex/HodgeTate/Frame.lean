@@ -10,7 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Jump
 import Mathlib.LinearAlgebra.Dual.Basis
 import TauCeti.LinearAlgebra.Basis.Semilinear
-import TauCeti.LinearAlgebra.Matrix.Pairing
+import TauCeti.LinearAlgebra.PerfectPairing.Basis
 import TauCeti.NumberTheory.Padics.Complex.FixedPoints
 
 /-!
@@ -120,7 +120,6 @@ def IsHodgeTateFrame (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p))
 
 /-- Characterization of `IsHodgeTateFrame` in terms of invertibility of `P` and the eventual
 column equation near `1`. -/
-@[simp]
 theorem isHodgeTateFrame_iff (e : Basis ι R T) (P : Matrix ι ι ℂ_[p]) (k : ι → ℤ) :
     IsHodgeTateFrame j ρ γ e P k ↔
       IsUnit P ∧ ∀ᶠ g in comap j (𝓝 1), ∀ i : ι,
@@ -362,6 +361,24 @@ private theorem mem_hodgeTateMaps_iff_repr {e : Basis ι R T}
         twist (-k i) (j g).toRingEquiv := by rw [← twist_add]; congr 1; ring
     linear_combination -(b.repr f i * j g • Q i l) * htw
 
+private noncomputable def hodgeTateMapsEquivPi {e : Basis ι R T}
+    (hγ : ∀ r : R, ∀ᶠ g in comap j (𝓝 1), j g • γ r = γ r)
+    {b : Basis ι ℂ_[p] (T →ₛₗ[γ] ℂ_[p])} {k : ι → ℤ} {Q : Matrix ι ι ℂ_[p]} (hQ : IsUnit Q)
+    (hb : ∀ i : ι, b i ∈ hodgeTateMaps j ρ γ (k i)) (hval : ∀ i l : ι, b i (e l) = Q i l)
+    (v : ℤ) :
+    hodgeTateMaps j ρ γ v ≃ₗ[PadicAlgCl p] ∀ i : ι, twistSpace j (v - k i) where
+  toFun f i := ⟨b.repr f.val i, (mem_hodgeTateMaps_iff_repr hγ hQ hb hval).mp f.property i⟩
+  invFun g := ⟨b.repr.symm (Finsupp.equivFunOnFinite.symm fun i ↦ (g i).val),
+    (mem_hodgeTateMaps_iff_repr hγ hQ hb hval).mpr fun i ↦ by simp [(g i).property]⟩
+  left_inv f := Subtype.ext (by simp)
+  right_inv g := by ext i; simp
+  map_add' f g := by ext i; simp
+  map_smul' a f := by
+    ext i
+    simp only [Pi.smul_apply, RingHom.id_apply, SetLike.val_smul]
+    rw [← algebraMap_smul ℂ_[p] a f.val, map_smul, Finsupp.coe_smul, Pi.smul_apply,
+      algebraMap_smul]
+
 /-- Twisted duality for individual Hodge–Tate jumps: under the hypotheses of
 `exists_basis_hodgeTateMaps_of_pairing`,
 `hodgeTateJump j σ γ u = hodgeTateJump j ρ γ (-u - c)`. -/
@@ -377,36 +394,9 @@ theorem hodgeTateJump_eq_of_pairing {e : Basis ι R T}
   obtain ⟨bρ, hbρ, hvalρ⟩ := exists_basis_hodgeTateMaps_of_cols hγ hP
   obtain ⟨bσ, hbσ, hvalσ⟩ := exists_basis_hodgeTateMaps_of_pairing hγ hP b h_char h_equiv
   let w : Basis ι R T' := e.dualBasis.map b.symm
-  let eρ : hodgeTateMaps j ρ γ (-u - c) ≃ₗ[PadicAlgCl p] ∀ i : ι, twistSpace j (-u - c - k i) :=
-    { toFun := fun f i ↦ ⟨bρ.repr f.val i,
-        (mem_hodgeTateMaps_iff_repr hγ (Matrix.isUnit_nonsing_inv_iff.mpr hPu) hbρ hvalρ).mp
-          f.property i⟩
-      invFun := fun g ↦ ⟨bρ.repr.symm (Finsupp.equivFunOnFinite.symm fun i ↦ (g i).val),
-        (mem_hodgeTateMaps_iff_repr hγ (Matrix.isUnit_nonsing_inv_iff.mpr hPu) hbρ hvalρ).mpr
-          fun i ↦ by simp [(g i).property]⟩
-      left_inv := fun f ↦ Subtype.ext (by simp)
-      right_inv := fun g ↦ by ext i; simp
-      map_add' := fun f g ↦ by ext i; simp
-      map_smul' := fun a f ↦ by
-        ext i
-        simp only [Pi.smul_apply, RingHom.id_apply, SetLike.val_smul]
-        rw [← algebraMap_smul ℂ_[p] a f.val, map_smul, Finsupp.coe_smul, Pi.smul_apply,
-          algebraMap_smul] }
-  let eσ : hodgeTateMaps j σ γ u ≃ₗ[PadicAlgCl p] ∀ i : ι, twistSpace j (u - (-c - k i)) :=
-    { toFun := fun f i ↦ ⟨bσ.repr f.val i,
-        (mem_hodgeTateMaps_iff_repr (e := w) hγ (P.isUnit_transpose.mpr hPu) hbσ
-          (fun i l ↦ by simpa [w] using hvalσ i l)).mp f.property i⟩
-      invFun := fun g ↦ ⟨bσ.repr.symm (Finsupp.equivFunOnFinite.symm fun i ↦ (g i).val),
-        (mem_hodgeTateMaps_iff_repr (e := w) hγ (P.isUnit_transpose.mpr hPu) hbσ
-          (fun i l ↦ by simpa [w] using hvalσ i l)).mpr fun i ↦ by simp [(g i).property]⟩
-      left_inv := fun f ↦ Subtype.ext (by simp)
-      right_inv := fun g ↦ by ext i; simp
-      map_add' := fun f g ↦ by ext i; simp
-      map_smul' := fun a f ↦ by
-        ext i
-        simp only [Pi.smul_apply, RingHom.id_apply, SetLike.val_smul]
-        rw [← algebraMap_smul ℂ_[p] a f.val, map_smul, Finsupp.coe_smul, Pi.smul_apply,
-          algebraMap_smul] }
+  let eρ := hodgeTateMapsEquivPi hγ (Matrix.isUnit_nonsing_inv_iff.mpr hPu) hbρ hvalρ (-u - c)
+  let eσ := hodgeTateMapsEquivPi (e := w) hγ (P.isUnit_transpose.mpr hPu) hbσ
+    (fun i l ↦ by simpa [w] using hvalσ i l) u
   let ecoord : (∀ i : ι, twistSpace j (u - (-c - k i))) ≃ₗ[PadicAlgCl p]
       ∀ i : ι, twistSpace j (-u - c - k i) :=
     LinearEquiv.piCongrRight fun i ↦ (twistSpaceEquivNeg j (u - (-c - k i))).trans
