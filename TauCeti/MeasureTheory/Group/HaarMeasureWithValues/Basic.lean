@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Set.Card
+public import TauCeti.MeasureTheory.Measure.CompactOpensAddContent.Basic
 public import TauCeti.Topology.Algebra.Group.CompactOpens
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import Mathlib.Algebra.Group.Pointwise.Set.Card
@@ -34,6 +35,8 @@ multiplied by its volume of `U₀`.
 
 * `TauCeti.HaarMeasureWithValues A G`: finitely additive, left-invariant `A`-valued functions on
   the compact open subsets of `G`.
+* `TauCeti.HaarMeasureWithValues.toCompactOpensAddContent`: the underlying finitely additive
+  function on compact open sets (`TauCeti.CompactOpensAddContent A G`).
 * `TauCeti.HaarMeasureWithValues.map`: pushing the values forward along an additive map.
 * `TauCeti.HaarMeasureWithValues.instSMul`: the rescaled Haar measure `c • μ : K ↦ c • μ(K)`.
 * `TauCeti.HaarMeasureWithValues.normalized`: the Haar measure normalised by `μ U₀ = 1` on a
@@ -140,19 +143,23 @@ theorem apply_sup {K L : CompactOpens G} (h : Disjoint (K : Set G) L) :
 theorem apply_smul (g : G) (K : CompactOpens G) : μ (g • K) = μ K :=
   μ.map_smul' g K
 
+/-- The underlying finitely additive function on the compact open sets, forgetting left
+invariance. -/
+def toCompactOpensAddContent : CompactOpensAddContent A G where
+  toFun := μ
+  map_bot' := μ.apply_bot
+  map_sup' _ _ := μ.apply_sup
+
+@[simp]
+theorem coe_toCompactOpensAddContent : ⇑μ.toCompactOpensAddContent = μ :=
+  (rfl)
+
 /-- Finite additivity: the volume of a finite union of pairwise disjoint compact open sets is the
 sum of their volumes. -/
 theorem apply_finsetSup {ι : Type*} {s : Finset ι} {f : ι → CompactOpens G}
     (hf : (s : Set ι).PairwiseDisjoint fun i ↦ (f i : Set G)) :
-    μ (s.sup f) = ∑ i ∈ s, μ (f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [Finset.sup_insert, μ.apply_sup, ih (hf.subset (by simp)), Finset.sum_insert ha]
-    rw [CompactOpens.coe_finsetSup]
-    refine Set.disjoint_iUnion₂_right.2 fun i hi ↦ ?_
-    exact hf (by simp) (by simp [hi]) (ne_of_mem_of_not_mem hi ha).symm
+    μ (s.sup f) = ∑ i ∈ s, μ (f i) :=
+  μ.toCompactOpensAddContent.apply_finsetSup hf
 
 instance : Zero (HaarMeasureWithValues A G) :=
   ⟨{ toFun := 0
@@ -210,6 +217,21 @@ end SMul
 @[simp]
 theorem map_id : μ.map (AddMonoidHom.id A) = μ :=
   ext fun _ ↦ rfl
+
+@[simp]
+theorem toCompactOpensAddContent_zero :
+    (0 : HaarMeasureWithValues A G).toCompactOpensAddContent = 0 :=
+  CompactOpensAddContent.ext fun _ ↦ rfl
+
+@[simp]
+theorem toCompactOpensAddContent_map {B : Type*} [AddCommMonoid B] (f : A →+ B) :
+    (μ.map f).toCompactOpensAddContent = μ.toCompactOpensAddContent.map f :=
+  CompactOpensAddContent.ext fun _ ↦ by simp
+
+@[simp]
+theorem toCompactOpensAddContent_smul {R : Type*} [DistribSMul R A] (c : R) :
+    (c • μ).toCompactOpensAddContent = c • μ.toCompactOpensAddContent :=
+  CompactOpensAddContent.ext fun _ ↦ by simp [CompactOpensAddContent.smul_apply]
 
 end AddCommMonoid
 
