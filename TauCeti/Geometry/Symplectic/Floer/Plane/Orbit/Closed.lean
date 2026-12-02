@@ -89,29 +89,6 @@ variable {E HM M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDime
   {H : ℝ → M → ℝ} {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {e : M → F}
 
-omit [I.Boundaryless] [CompactSpace M] in
-/-- Structures `J(z, x)` that are cylindrical on the end of the plane beyond the height `T₀`,
-`J(φ(s, t), x) = J_∞(t, x)` for `s ≥ T₀` where `φ` is the end lift of the positive plane, have
-structures at infinity `J_∞` that are as regular in the charts of `M` as `J`: they are the
-structures of the circle of height `T₀`. -/
-private theorem contDiffOn_almostComplexInChartAt_end {n : WithTop ℕ∞}
-    (hJ : ∀ α, ContDiffOn ℝ n (almostComplexInChartAt I α J) (univ ×ˢ (extChartAt I α).target))
-    {T₀ : ℝ} {Jend : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hJe : ∀ s t x, T₀ ≤ s → J (realChart positive.cylindricalEndLift (s, t)) x = Jend t x)
-    (α : M) :
-    ContDiffOn ℝ n (almostComplexInChartAt I α fun z : ℝ × ℝ ↦ Jend z.2)
-      (univ ×ˢ (extChartAt I α).target) := by
-  refine ((hJ α).comp (f := fun q : (ℝ × ℝ) × E ↦
-    (realChart positive.cylindricalEndLift (T₀, q.1.2), q.2))
-    (((contDiff_realChart positive.contDiff_cylindricalEndLift).comp
-      (contDiff_const.prodMk (contDiff_snd.comp contDiff_fst))).prodMk contDiff_snd).contDiffOn
-      fun q (hq : q ∈ univ ×ˢ (extChartAt I α).target) ↦ ⟨mem_univ _, hq.2⟩).congr
-    fun ⟨z, y⟩ _ ↦ ?_
-  have hz : J (realChart positive.cylindricalEndLift (T₀, z.2)) = Jend z.2 :=
-    funext fun x ↦ hJe _ _ x le_rfl
-  ext w
-  simp only [comp_apply, almostComplexInChartAt_apply, hz]
-
 /-- **A bounded derivative along the end of the positive plane.** Let `J(z, x)` be structures that
 are `C²` read in the charts of the closed manifold `M`, tamed by `ω` and cylindrical on the end
 beyond the height `T₀`, and let `G` be a period-one `C³` Hamiltonian. If `v` is `C³` on a part
@@ -183,7 +160,10 @@ private theorem exists_forall_norm_fderiv_comp_realChart_positive_le (hω : ω.I
       ((lintegral_mono_set hsub).trans_lt hE.lt_top)).ne
   -- No bubbling along a finite-energy end bounds the derivative.
   obtain ⟨C, hC⟩ := hω.exists_forall_norm_fderiv_comp_le_of_floer hG1 hG
-    (contDiffOn_almostComplexInChartAt_end hJ hJe) hXG he he_inj hde
+    (fun α ↦ ((contDiffOn_almostComplexInChartAt_end hJ hJe α).comp
+      ((contDiff_snd.comp contDiff_fst).prodMk contDiff_snd).contDiffOn
+      (s := univ ×ˢ (extChartAt I α).target) fun _ hq ↦ ⟨mem_univ _, hq.2⟩).congr fun q _ ↦
+        almostComplexInChartAt_comp _ q) hXG he he_inj hde
     hc hJendc hu (fun s _ ↦ periodic_comp_realChart_cylindricalEndLift _ v s) hfl hEu
     (lt_add_one a)
   exact ⟨a + 1, C, fun z hz ↦ hC z hz.le⟩
