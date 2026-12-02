@@ -14,6 +14,7 @@ import TauCeti.Algebra.Module.ZMod.TensorProduct
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.Units.Torsion
 import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
+import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
 # Odd unit classes of a CM number field
@@ -49,6 +50,9 @@ All in the namespace `NumberField.IsCMField`:
   `u ∈ Units.torsion K ⊔ (powMonoidHom n).range`.
 * `mem_range_powMonoidHom_of_mul_unitsComplexConj_mem_of_ne_modularCyclotomicCharacter`:
   anti-invariant unit classes outside `modularCyclotomicCharacter` are `p`-th powers.
+* `ker_id_add_unitPowerClassAction_complexConj_le_span_torsion`: for odd `p` and any commutative
+  ring `k`, the `-1`-eigenspace of complex conjugation lies in the `k`-span of the images of
+  `Units.torsion K`.
 * `ker_id_add_unitPowerClassAction_complexConj_eq_bot_of_not_exists_isPrimitiveRoot`:
   when `K` contains no primitive `p`-th root of unity, the `-1`-eigenspace of complex conjugation
   is `⊥`.
@@ -81,12 +85,6 @@ open NumberField.Units TauCeti.NumberField.Units
 section Units
 
 variable {K : Type*} [Field K]
-
-/-- A field of characteristic zero has the primitive square root of unity `-1`, so a prime `p`
-for which it has no primitive `p`-th root of unity is not `2`. -/
-private theorem ne_two_of_not_exists_isPrimitiveRoot [CharZero K] {p : ℕ}
-    (hno : ¬ ∃ ζ : K, IsPrimitiveRoot ζ p) : p ≠ 2 :=
-  fun h ↦ hno ⟨-1, h ▸ IsPrimitiveRoot.neg_one 0 (by norm_num)⟩
 
 /-- Every unit in `Units.torsion K ⊔ (powMonoidHom n).range` has `u * unitsComplexConj K u` in
 `(powMonoidHom n).range`, for every `n : ℕ`. -/
@@ -162,7 +160,7 @@ theorem mem_range_powMonoidHom_of_mul_unitsComplexConj_mem_of_not_exists_isPrimi
     (hu : u * unitsComplexConj K u ∈ (powMonoidHom p : (𝓞 K)ˣ →* (𝓞 K)ˣ).range) :
     u ∈ (powMonoidHom p : (𝓞 K)ˣ →* (𝓞 K)ˣ).range := by
   have hu' := mem_torsion_sup_range_powMonoidHom_of_mul_unitsComplexConj_mem
-    (hp.odd_of_ne_two (ne_two_of_not_exists_isPrimitiveRoot hno)) hu
+    (hp.odd_of_ne_two (TauCeti.ne_two_of_not_exists_isPrimitiveRoot (by simp) hno)) hu
   exact (sup_eq_right.2 ((torsion_le_range_powMonoidHom_iff hp).2 hno)) ▸ hu'
 
 /-- **Odd unit classes outside the cyclotomic character vanish.** Let `K` be a CM number field
@@ -219,10 +217,10 @@ section ReflectionModules
 
 variable {k K : Type*} [CommRing k] [Field K] [NumberField K] [IsCMField K]
 
-/-- For an odd prime `p` and any commutative ring `k`, `1 - c` sends every element of
+/-- For odd `p` and any commutative ring `k`, `1 - c` sends every element of
 `k ⊗[ℤ] QuotSMulTop (p : ℤ) (Additive (𝓞 K)ˣ)` into the `k`-span of `Units.torsion K`. -/
-private theorem sub_conj_mem_span_torsion {p : ℕ} (hp : p.Prime)
-    (hodd : p ≠ 2) (y : k ⊗[ℤ] QuotSMulTop (p : ℤ) (Additive (𝓞 K)ˣ)) :
+private theorem sub_conj_mem_span_torsion {p : ℕ} (hp : Odd p)
+    (y : k ⊗[ℤ] QuotSMulTop (p : ℤ) (Additive (𝓞 K)ˣ)) :
     y - unitPowerClassAction k K p (complexConj K).toRingEquiv y ∈
       Submodule.span k (Set.range fun ζ : torsion K ↦
         (1 : k) ⊗ₜ[ℤ] (Submodule.Quotient.mk (Additive.ofMul (ζ : (𝓞 K)ˣ)) :
@@ -242,8 +240,7 @@ private theorem sub_conj_mem_span_torsion {p : ℕ} (hp : p.Prime)
         rw [powMonoidHom_apply, one_pow, map_mul, map_inv, unitsComplexConj_apply_apply]
         group
       obtain ⟨ζ, hζ, -, ⟨b, rfl⟩, hζb⟩ := Subgroup.mem_sup.1
-        (mem_torsion_sup_range_powMonoidHom_of_mul_unitsComplexConj_mem
-          (hp.odd_of_ne_two hodd) hanti)
+        (mem_torsion_sup_range_powMonoidHom_of_mul_unitsComplexConj_mem hp hanti)
       have hb0 : (Submodule.Quotient.mk (Additive.ofMul (b ^ p)) :
           QuotSMulTop (p : ℤ) (Additive (𝓞 K)ˣ)) = 0 :=
         (TauCeti.quotSMulTop_mk_eq_zero_iff p (b ^ p)).2 ⟨b, rfl⟩
@@ -264,18 +261,19 @@ private theorem sub_conj_mem_span_torsion {p : ℕ} (hp : p.Prime)
     rw [map_add, add_sub_add_comm]
     exact T.add_mem hy₁ hy₂
 
-/-- For an odd prime `p` and any commutative ring `k`, the `-1`-eigenspace of complex conjugation
-on `k ⊗[ℤ] QuotSMulTop (p : ℤ) (Additive (𝓞 K)ˣ)` lies in the `k`-span of the images of
-`Units.torsion K`. The module is killed by the odd number `p`, so `2` acts invertibly on it, by
-`(p + 1) / 2`. -/
-private theorem mem_span_torsion_of_mem_ker_id_add {p : ℕ} (hp : p.Prime)
-    (hodd : p ≠ 2) {x : k ⊗[ℤ] QuotSMulTop (p : ℤ) (Additive (𝓞 K)ˣ)}
-    (hx : x ∈ LinearMap.ker
-      (LinearMap.id + unitPowerClassAction k K p (complexConj K).toRingEquiv)) :
-    x ∈ Submodule.span k (Set.range fun ζ : torsion K ↦
-      (1 : k) ⊗ₜ[ℤ] (Submodule.Quotient.mk (Additive.ofMul (ζ : (𝓞 K)ˣ)) :
-        QuotSMulTop (p : ℤ) (Additive (𝓞 K)ˣ))) := by
-  obtain ⟨m, hm⟩ := hp.odd_of_ne_two hodd
+/-- **The `-1`-eigenspace lies in the span of the roots of unity.** For odd `p` and any
+commutative ring `k`, the `-1`-eigenspace of complex conjugation on
+`k ⊗[ℤ] QuotSMulTop (p : ℤ) (Additive (𝓞 K)ˣ)` lies in the `k`-span of the images of
+`Units.torsion K`. -/
+theorem ker_id_add_unitPowerClassAction_complexConj_le_span_torsion {p : ℕ} (hp : Odd p) :
+    LinearMap.ker (LinearMap.id + unitPowerClassAction k K p (complexConj K).toRingEquiv) ≤
+      Submodule.span k (Set.range fun ζ : torsion K ↦
+        (1 : k) ⊗ₜ[ℤ] (Submodule.Quotient.mk (Additive.ofMul (ζ : (𝓞 K)ˣ)) :
+          QuotSMulTop (p : ℤ) (Additive (𝓞 K)ˣ))) := by
+  intro x hx
+  -- The module is killed by the odd number `p`, so `2` acts invertibly on it, by `(p + 1) / 2`,
+  -- and `x = ((p + 1) / 2) • (x - c x)` with `x - c x` in the span by `sub_conj_mem_span_torsion`.
+  obtain ⟨m, hm⟩ := hp
   have hp0 (y : k ⊗[ℤ] QuotSMulTop (p : ℤ) (Additive (𝓞 K)ˣ)) : (p : ℤ) • y = 0 := by
     induction y using TensorProduct.inductionOn with
     | tmul r y => rw [← TensorProduct.tmul_smul,
@@ -290,7 +288,7 @@ private theorem mem_span_torsion_of_mem_ker_id_add {p : ℕ} (hp : p.Prime)
     rw [hx', sub_neg_eq_add, ← two_zsmul, smul_smul,
       show ((m : ℤ) + 1) * 2 = p + 1 by rw [hm]; push_cast; ring, add_smul, hp0, zero_add,
       one_smul]
-  exact hx_eq ▸ zsmul_mem (sub_conj_mem_span_torsion hp hodd x) _
+  exact hx_eq ▸ zsmul_mem (sub_conj_mem_span_torsion ⟨m, hm⟩ x) _
 
 /-- **Vanishing of the `-1`-eigenspace without `p`-th roots of unity.** If `K` contains no
 primitive `p`-th root of unity (`p` prime), then for any commutative ring `k`, the `-1`-eigenspace
@@ -298,9 +296,6 @@ of complex conjugation on `k ⊗[ℤ] QuotSMulTop (p : ℤ) (Additive (𝓞 K)ˣ
 theorem ker_id_add_unitPowerClassAction_complexConj_eq_bot_of_not_exists_isPrimitiveRoot {p : ℕ}
     (hp : p.Prime) (hno : ¬ ∃ ζ : K, IsPrimitiveRoot ζ p) :
     LinearMap.ker (LinearMap.id + unitPowerClassAction k K p (complexConj K).toRingEquiv) = ⊥ := by
-  rw [eq_bot_iff]
-  intro x hx
-  have hxmem := mem_span_torsion_of_mem_ker_id_add hp (ne_two_of_not_exists_isPrimitiveRoot hno) hx
   have hle : torsion K ≤ (powMonoidHom p : (𝓞 K)ˣ →* (𝓞 K)ˣ).range :=
     (torsion_le_range_powMonoidHom_iff hp).2 hno
   have hspan : Submodule.span k (Set.range fun ζ : torsion K ↦
@@ -313,7 +308,8 @@ theorem ker_id_add_unitPowerClassAction_complexConj_eq_bot_of_not_exists_isPrimi
       (TauCeti.quotSMulTop_mk_eq_zero_iff p (ζ : (𝓞 K)ˣ)).2 (hle ζ.property)
     dsimp only
     rw [h0, TensorProduct.tmul_zero]
-  rwa [hspan] at hxmem
+  exact eq_bot_iff.2 (hspan ▸ ker_id_add_unitPowerClassAction_complexConj_le_span_torsion
+    (hp.odd_of_ne_two (TauCeti.ne_two_of_not_exists_isPrimitiveRoot (by simp) hno)))
 
 /-- **The `-1`-eigenspace transforms by `modularCyclotomicCharacter`.** For an odd prime `p`,
 a `ZMod p`-algebra `k`, and a CM field `K` containing `p` `p`-th roots of unity, every `f : K ≃+* K`
@@ -350,7 +346,8 @@ theorem unitPowerClassAction_apply_of_mem_ker_id_add {p : ℕ} [Fact p.Prime] [A
       exact hdiff
     rw [unitPowerClassAction_tmul, hq, TensorProduct.tmul_smul, ← Nat.cast_smul_eq_nsmul k,
       ← map_natCast (algebraMap (ZMod p) k), ZMod.natCast_zmod_val]
-  have hxmem := mem_span_torsion_of_mem_ker_id_add (Fact.out : p.Prime) hodd hx
+  have hxmem := ker_id_add_unitPowerClassAction_complexConj_le_span_torsion
+    ((Fact.out : p.Prime).odd_of_ne_two hodd) hx
   refine Submodule.span_induction (p := fun y _ ↦
     unitPowerClassAction k K p f y =
       algebraMap (ZMod p) k ((modularCyclotomicCharacter K hcard f : (ZMod p)ˣ) : ZMod p) • y)
@@ -406,7 +403,7 @@ theorem finrank_ker_id_add_unitPowerClassAction_complexConj_of_exists_isPrimitiv
       refine Submodule.span_induction (p := fun y _ ↦ y ∈ Submodule.span k₀ {v₀})
         ?_ (zero_mem _) (fun _ _ _ _ h1 h2 ↦ add_mem h1 h2)
         (fun r _ _ h1 ↦ Submodule.smul_mem _ r h1)
-        (mem_span_torsion_of_mem_ker_id_add hp hodd hx)
+        (ker_id_add_unitPowerClassAction_complexConj_le_span_torsion (hp.odd_of_ne_two hodd) hx)
       rintro _ ⟨ζ, rfl⟩
       obtain ⟨j, hj⟩ : ∃ j : ℤ, μ ^ j = ζ :=
         Subgroup.mem_zpowers_iff.1 (by rw [hμ]; exact ζ.property)
@@ -414,11 +411,10 @@ theorem finrank_ker_id_add_unitPowerClassAction_complexConj_of_exists_isPrimitiv
       rw [← hj, ofMul_zpow, Submodule.Quotient.mk_smul, TensorProduct.tmul_smul,
         ← Int.cast_smul_eq_zsmul k₀]
       exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)
-    · rw [Submodule.span_singleton_le_iff_mem, LinearMap.mem_ker, LinearMap.add_apply,
-        LinearMap.id_apply, hv₀, unitPowerClassAction_tmul, units_map_mapRingEquiv_complexConj,
-        MulEquiv.coe_toMonoidHom,
-        show unitsComplexConj K μ = μ⁻¹ from unitsComplexConj_torsion K ⟨μ, hμt⟩, ofMul_inv,
-        Submodule.Quotient.mk_neg, TensorProduct.tmul_neg, add_neg_cancel]
+    · have hμconj : unitsComplexConj K μ = μ⁻¹ := by
+        simpa using unitsComplexConj_torsion K ⟨μ, hμt⟩
+      rw [Submodule.span_singleton_le_iff_mem, LinearMap.mem_ker]
+      simp [hv₀, hμconj, TensorProduct.tmul_neg]
   rw [hker_eq, finrank_span_singleton hv₀ne]
 
 /-- **Dimension of the `-1`-eigenspace when `μ_p ⊄ K`.** Over any nontrivial commutative ring `k`
