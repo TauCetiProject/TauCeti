@@ -148,7 +148,7 @@ theorem ae_norm_le_of_forall_apply_indicatorConstLp_ae_eq [SigmaFinite μ]
       rw [hSs, mul_assoc, ← eLpNorm_indicator_const hs.nullMeasurableSet hp₀ hp,
         ← eLpNorm_congr_ae indicatorConstLp_coeFn, ← Lp.eNorm_def]
       exact S.le_opENorm _
-    have h := eLpNorm_top_le_of_forall_eLpNorm_indicator_le ha hp₀ hp hind
+    have h := eLpNorm_top_le_of_forall_eLpNorm_indicator_le ha hp₀ hind
     rw [eLpNorm_exponent_top ha] at h
     filter_upwards [ae_le_eLpNormEssSup (f := fun x ↦ m x v) (μ := μ)] with x hx
     exact hx.trans h
