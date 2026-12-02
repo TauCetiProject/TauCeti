@@ -28,6 +28,8 @@ is faithful, as recorded by `IsBaseChange.toDual_ne_zero`.
 * `TauCeti.Module.Dual.baseChangeEvaluation_one_tmul`: evaluation at a scalar-extended
   functional with coefficient one is its base change.
 * `TauCeti.Module.Dual.baseChangeEvaluation_tmul`: its value on two pure tensors.
+* `Module.Dual.exists_baseChangeEvaluation`: linear maps from the dual of a finite projective
+  module to a scalar algebra are given by evaluation.
 * `AlgHom.baseChangeEvaluation_rTensor`: naturality of evaluation in the scalar algebra.
 * `Module.Dual.baseChangeEvaluation_one_tmul_baseChange`: naturality of evaluation
   with respect to a base-changed linear map.
@@ -108,6 +110,23 @@ theorem baseChangeEvaluation_tmul (a b : A) (φ : Module.Dual R M) (m : M) :
     Module.Dual.baseChange_apply_tmul, Algebra.smul_def]
   rw [Algebra.algebraMap_self_apply]
   ac_rfl
+
+/-- A linear map from the dual of a finite projective module `M` to an `R`-algebra `A`
+is evaluation at an element of `A ⊗[R] M`. -/
+theorem _root_.Module.Dual.exists_baseChangeEvaluation [Module.Finite R M] [Module.Projective R M]
+    (x : Module.Dual R M →ₗ[R] A) :
+    ∃ z : A ⊗[R] M, ∀ ψ, x ψ = baseChangeEvaluation (1 ⊗ₜ[R] ψ) z := by
+  let e : A ⊗[R] M ≃ₗ[R] (Module.Dual R M →ₗ[R] A) :=
+    (TensorProduct.comm R A M).trans
+      ((TensorProduct.congr (Module.evalEquiv R M) (LinearEquiv.refl R A)).trans
+        (dualTensorHomEquiv R (Module.Dual R M) A))
+  have he (z : A ⊗[R] M) (ψ : Module.Dual R M) :
+      e z ψ = baseChangeEvaluation (1 ⊗ₜ[R] ψ) z := by
+    induction z using TensorProduct.inductionOn with
+    | tmul a m => simp [e, Algebra.smul_def, mul_comm]
+    | add z w hz hw => simp only [map_add, LinearMap.add_apply, hz, hw]
+  exact ⟨e.symm x, fun ψ ↦ (congrArg (fun f : Module.Dual R M →ₗ[R] A ↦ f ψ)
+    (e.apply_symm_apply x)).symm.trans (he _ ψ)⟩
 
 /-- Scalar-extended evaluation is natural in the scalar algebra: extending scalars along
 `f : A →ₐ[R] B` and then evaluating is `f` of the evaluation over `A`. -/
