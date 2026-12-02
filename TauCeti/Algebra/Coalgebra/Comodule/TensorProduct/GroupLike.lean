@@ -64,8 +64,6 @@ theorem tensor_lid_map_coact_iff (g h z : GroupLike R B) :
     have hc' := congrArg (fun f => TensorProduct.lid R B (f (1 ⊗ₜ[R] 1))) hc
     simpa [LinearMap.comp_apply] using hc'.symm
   · intro hz
-    apply TensorProduct.ext'
-    intro m n
-    simp [hz]
+    rw [← LinearMap.rTensor_def, LinearMap.rTensor_comp_flip_mk, groupLike_coact, hz]
 
 end GroupLike
