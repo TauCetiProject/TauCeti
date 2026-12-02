@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting
-import Mathlib.LinearAlgebra.Matrix.SemiringInverse
 
 /-!
 # Existence of isotropic splittings from orthogonal complements
@@ -24,6 +23,10 @@ span equals the orthogonal complement `(kᴴ A)⊥`.
   projectors sum to the identity `1`.
 * `TauCeti.IsotropicSplitting.card_eq_of_perp_subset`: under the same hypotheses over a nontrivial
   commutative ring, `Fintype.card n = Fintype.card n₀ + 2 * Fintype.card p`.
+* `TauCeti.IsotropicSplitting.exists_dual_isotropic`: over a commutative ring with `2` invertible,
+  for an invertible hermitian Gram matrix `A`, a left-invertible isotropic frame `k` and a core
+  embedding `ι` with invertible Gram matrix orthogonal to `k` admit a dual isotropic frame `l`
+  with `lᴴ A l = 0`, `lᴴ A k = 1` and `ιᴴ A l = 0`.
 * `TauCeti.IsotropicSplitting.exists_of_perp_eq`: over a nontrivial commutative ring with `2`
   invertible, for an invertible hermitian Gram matrix `A`, any left-invertible isotropic frame `k`
   and isometric core embedding `ι` with `(kᴴ A)⊥ = k R^p + ι R^{n₀}` extend to an
@@ -96,27 +99,43 @@ theorem projector_eq_one_of_perp_subset [DecidableEq n] {k l : Matrix n p R} {ι
   exact hy.symm
 
 /-- Under the hypotheses of `projector_eq_one_of_perp_subset` over a nontrivial commutative ring,
-the ambient rank equals the core rank plus twice the frame size. -/
+except that `l` need not be isotropic, the ambient rank equals the core rank plus twice the frame
+size. -/
 theorem card_eq_of_perp_subset [Nontrivial R] {k l : Matrix n p R} {ι : Matrix n n₀ R}
-    (hA : A.IsHermitian) (hA₀ : IsUnit A₀) (hkk : kᴴ * A * k = 0) (hll : lᴴ * A * l = 0)
+    (hA : A.IsHermitian) (hA₀ : IsUnit A₀) (hkk : kᴴ * A * k = 0)
     (hlk : lᴴ * A * k = 1) (hιι : ιᴴ * A * ι = A₀) (hιk : ιᴴ * A * k = 0) (hιl : ιᴴ * A * l = 0)
     (hperp : ∀ y : n → R,
       (kᴴ * A) *ᵥ y = 0 → ∃ (a : p → R) (b : n₀ → R), y = k *ᵥ a + ι *ᵥ b) :
     Fintype.card n = Fintype.card n₀ + 2 * Fintype.card p := by
   classical
   obtain ⟨hkl, hkι, hlι, hinv⟩ := perp_gram_relations hA hA₀ hlk hιk hιl
+  let l' : Matrix p n R := lᴴ * A - lᴴ * A * l * (kᴴ * A)
   let M : Matrix n ((p ⊕ p) ⊕ n₀) R := (l.fromCols k).fromCols ι
-  let N : Matrix ((p ⊕ p) ⊕ n₀) n R := (fromRows (kᴴ * A) (lᴴ * A)).fromRows (A₀⁻¹ * (ιᴴ * A))
+  let N : Matrix ((p ⊕ p) ⊕ n₀) n R := (fromRows (kᴴ * A) l').fromRows (A₀⁻¹ * (ιᴴ * A))
   have hNM : N * M = 1 := by
     have hιl' : A₀⁻¹ * (ιᴴ * A) * l = 0 := by rw [Matrix.mul_assoc, hιl, Matrix.mul_zero]
     have hιk' : A₀⁻¹ * (ιᴴ * A) * k = 0 := by rw [Matrix.mul_assoc, hιk, Matrix.mul_zero]
     have hιι' : A₀⁻¹ * (ιᴴ * A) * ι = 1 := by rw [Matrix.mul_assoc, hιι, hinv]
+    have hl'l : l' * l = 0 := by
+      rw [Matrix.sub_mul, Matrix.mul_assoc (lᴴ * A * l), hkl, Matrix.mul_one, sub_self]
+    have hl'k : l' * k = 1 := by
+      rw [Matrix.sub_mul, Matrix.mul_assoc (lᴴ * A * l), hkk, Matrix.mul_zero, sub_zero, hlk]
+    have hl'ι : l' * ι = 0 := by
+      rw [Matrix.sub_mul, Matrix.mul_assoc (lᴴ * A * l), hkι, Matrix.mul_zero, sub_zero, hlι]
     ext ((i | i) | i) ((j | j) | j) <;>
-      simp [M, N, fromRows_mul, mul_fromCols, Matrix.one_apply, hkl, hkk, hll, hlk, hkι, hlι,
+      simp [M, N, fromRows_mul, mul_fromCols, Matrix.one_apply, hkl, hkk, hkι, hl'l, hl'k, hl'ι,
         hιl', hιk', hιι']
   have hMN : M * N = 1 := by
-    have hP := projector_eq_one_of_perp_subset hA hA₀ hkk hll hlk hιι hιk hιl hperp
-    simpa [M, N, fromCols_mul_fromRows, add_comm, add_left_comm] using hP
+    refine Matrix.ext_iff_mulVec.mpr fun y ↦ ?_
+    have hperp' : (kᴴ * A) *ᵥ (y - l *ᵥ ((kᴴ * A) *ᵥ y)) = 0 := by
+      rw [mulVec_sub, mulVec_mulVec, hkl, one_mulVec, sub_self]
+    obtain ⟨a, b, hab⟩ := hperp _ hperp'
+    have hy : y = M *ᵥ Sum.elim (Sum.elim ((kᴴ * A) *ᵥ y) a) b := by
+      rw [fromCols_mulVec_sumElim, fromCols_mulVec_sumElim, add_assoc, ← hab, add_sub_cancel]
+    rw [one_mulVec]
+    conv_lhs => rw [hy]
+    rw [← mulVec_mulVec, mulVec_mulVec _ N, hNM, one_mulVec]
+    exact hy.symm
   let e : ((p ⊕ p) ⊕ n₀ → R) ≃ₗ[R] (n → R) :=
     LinearEquiv.ofLinearMap M.mulVecLin N.mulVecLin
       (by ext x; simp [← mulVecLin_mul, hMN]) (by ext x; simp [← mulVecLin_mul, hNM])
@@ -126,7 +145,11 @@ theorem card_eq_of_perp_subset [Nontrivial R] {k l : Matrix n p R} {ι : Matrix 
   omega
 
 omit [Fintype p] in
-private theorem exists_dual_isotropic [DecidableEq n] [Finite p] [Invertible (2 : R)]
+/-- Over a commutative ring with `2` invertible, for an invertible hermitian Gram matrix `A`, a
+left-invertible isotropic frame `k` and a core embedding `ι` with invertible Gram matrix
+`ιᴴ A ι = A₀` orthogonal to `k` admit a dual isotropic frame `l`: `lᴴ A l = 0`, `lᴴ A k = 1`
+and `ιᴴ A l = 0`. -/
+theorem exists_dual_isotropic [DecidableEq n] [Finite p] [Invertible (2 : R)]
     {k : Matrix n p R} {ι : Matrix n n₀ R} (hA : A.IsHermitian) (huA : IsUnit A) (huA₀ : IsUnit A₀)
     (hk : ∃ L : Matrix p n R, L * k = 1) (hkk : kᴴ * A * k = 0) (hιι : ιᴴ * A * ι = A₀)
     (hkι : kᴴ * A * ι = 0) :
@@ -177,7 +200,7 @@ theorem exists_of_perp_eq [DecidableEq n] [Nontrivial R] [Invertible (2 : R)] {k
   have hιk : ιᴴ * A * k = 0 := hA.conjTranspose_mul_mul_eq_zero_of_eq_zero hkι
   obtain ⟨l, hll, hlk, hιl⟩ := exists_dual_isotropic hA huA huA₀ hk hkk hιι hkι
   have hcard : Fintype.card n = Fintype.card n₀ + 2 * Fintype.card p :=
-    card_eq_of_perp_subset hA huA₀ hkk hll hlk hιι hιk hιl fun y ↦ (hperp y).mp
+    card_eq_of_perp_subset hA huA₀ hkk hlk hιι hιk hιl fun y ↦ (hperp y).mp
   exact ⟨⟨k, l, ι, hA, huA₀, hkk, hll, hlk, hιι, hιk, hιl, hcard⟩, rfl, rfl⟩
 
 end TauCeti.IsotropicSplitting

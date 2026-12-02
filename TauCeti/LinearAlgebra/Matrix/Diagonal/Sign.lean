@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.LinearAlgebra.Matrix.Rank
 
 /-!
@@ -24,11 +23,11 @@ least `Fintype.card p` times in `s`, `diag(s)` reindexes to the block-diagonal f
   isotropic for `diag(s)` is at most `Fintype.card (s ⁻¹' {ε})` for either sign `ε : ℤˣ`.
 * `TauCeti.card_le_card_preimage_of_leftInv_of_isotropic`: a left-invertible `n × p` isotropic
   matrix forces `Fintype.card p ≤ Fintype.card (s ⁻¹' {ε})` for both signs `ε : ℤˣ`.
-* `TauCeti.exists_equiv_comp_eq_elim_one_neg_one`: if each sign occurs at least `Fintype.card p`
-  times in `s : n → ℤˣ`, then `n` reindexes along `(p ⊕ p) ⊕ Fin m ≃ n` so that `s ∘ e` is `1` on
-  the first copy of `p`, `-1` on the second copy, and some `s₀` on `Fin m`.
-* `TauCeti.exists_reindex_diagonal_sign`: under the same multiplicity bound over any ring `R`,
-  `diag(s)` reindexes to `fromBlocks (fromBlocks 1 0 0 (-1)) 0 0 (diagonal s₀)`.
+* `TauCeti.exists_equiv_comp_eq_sumElim_one_neg_one`: if each sign occurs at least
+  `Fintype.card p` times in `s : n → ℤˣ`, then `n` reindexes along `(p ⊕ p) ⊕ Fin m ≃ n` so that
+  `s ∘ e` is `1` on the first copy of `p`, `-1` on the second copy, and some `s₀` on `Fin m`.
+* `TauCeti.exists_submatrix_diagonal_eq_fromBlocks`: under the same multiplicity bound over any
+  ring `R`, `diag(s)` reindexes to `fromBlocks (fromBlocks 1 0 0 (-1)) 0 0 (diagonal s₀)`.
 
 ## Provenance
 
@@ -90,8 +89,8 @@ open scoped Classical in
 /-- If each sign `ε : ℤˣ` occurs at least `Fintype.card p` times in `s : n → ℤˣ`, then `n` can be
 reindexed by `(p ⊕ p) ⊕ Fin m` so that `s` takes the value `1` on the first copy of `p`, `-1` on
 the second copy, and some sign function `s₀` on `Fin m`. -/
-theorem exists_equiv_comp_eq_elim_one_neg_one {n p : Type*} [Fintype n] [Fintype p] {s : n → ℤˣ}
-    (hcard : ∀ ε : ℤˣ, card p ≤ card (s ⁻¹' {ε})) :
+theorem exists_equiv_comp_eq_sumElim_one_neg_one {n p : Type*} [Fintype n] [Fintype p]
+    {s : n → ℤˣ} (hcard : ∀ ε : ℤˣ, card p ≤ card (s ⁻¹' {ε})) :
     ∃ (m : ℕ) (s₀ : Fin m → ℤˣ) (e : (p ⊕ p) ⊕ Fin m ≃ n),
       s ∘ e = Sum.elim (Sum.elim (fun _ ↦ 1) (fun _ ↦ -1)) s₀ := by
   obtain ⟨f⟩ : Nonempty (p ↪ s ⁻¹' {1}) := Function.Embedding.nonempty_of_card_le (hcard 1)
@@ -110,13 +109,13 @@ theorem exists_equiv_comp_eq_elim_one_neg_one {n p : Type*} [Fintype n] [Fintype
 open scoped Classical in
 /-- If each sign `ε : ℤˣ` occurs at least `Fintype.card p` times in `s : n → ℤˣ`, then the
 diagonal sign matrix `diag(s)` reindexes to the block-diagonal form `diag(1_p, -1_p) ⊕ diag(s₀)`. -/
-theorem exists_reindex_diagonal_sign {R : Type*} [Ring R] {n p : Type*} [Fintype n] [Fintype p]
-    [DecidableEq n] [DecidableEq p] {s : n → ℤˣ}
+theorem exists_submatrix_diagonal_eq_fromBlocks {R : Type*} [Ring R] {n p : Type*} [Fintype n]
+    [Fintype p] [DecidableEq n] [DecidableEq p] {s : n → ℤˣ}
     (hcard : ∀ ε : ℤˣ, card p ≤ card (s ⁻¹' {ε})) :
     ∃ (m : ℕ) (s₀ : Fin m → ℤˣ) (e : (p ⊕ p) ⊕ Fin m ≃ n),
       (diagonal (fun i ↦ (s i : R))).submatrix e e =
         fromBlocks (fromBlocks 1 0 0 (-1)) 0 0 (diagonal (fun i ↦ (s₀ i : R))) := by
-  obtain ⟨m, s₀, e, hs⟩ := exists_equiv_comp_eq_elim_one_neg_one hcard
+  obtain ⟨m, s₀, e, hs⟩ := exists_equiv_comp_eq_sumElim_one_neg_one hcard
   refine ⟨m, s₀, e, ?_⟩
   rw [← Matrix.diagonal_one (n := p), Matrix.diagonal_neg, Matrix.fromBlocks_diagonal,
     Matrix.fromBlocks_diagonal]
