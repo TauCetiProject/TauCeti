@@ -24,10 +24,9 @@ and counts the square roots of unity in a domain in which `2 ≠ 0`; in any doma
 of unity. It transfers `HasEnoughRootsOfUnity` along an injective homomorphism into a domain,
 and with it the nonemptiness of `primitiveRoots n R`. For a prime
 `p` it relates the triviality of the `p`th roots of unity to the absence of a primitive one. It
-also records that roots of unity, and hence the values of a character of a finite group, are
-integral over `ℤ`. It identifies the `n`-torsion of a unit group, written additively, and the
-kernel of the `n`-th power map of a commutative group with the `n`-th roots of unity, and shows
-that homomorphisms out of an `n`-torsion monoid into `Mˣ` factor uniquely through `μₙ(M)`.
+identifies the `n`-torsion of a unit group, written additively, and the kernel of the `n`-th
+power map of a commutative group with the `n`-th roots of unity, and shows that homomorphisms out
+of an `n`-torsion monoid into `Mˣ` factor uniquely through `μₙ(M)`.
 Finally, for `n ∣ m` it records the power map from the `m`-th to the `n`-th roots of unity.
 
 ## Main definitions
@@ -50,9 +49,6 @@ Finally, for `n ∣ m` it records the power map from the `m`-th to the `n`-th ro
 * `TauCeti.compHom_subtype_rootsOfUnity_bijective`: postcomposition with
   `(rootsOfUnity n M).subtype` is bijective on homomorphisms out of a monoid whose elements satisfy
   `g ^ n = 1`.
-* `IsOfFinOrder.isIntegral`: a finite-order element of a ring is integral over `ℤ`.
-* `MonoidHom.isIntegral_coe_apply`: the values of a homomorphism from a finite monoid to the units
-  of a ring are integral over `ℤ`.
 
 * `TauCeti.eq_one_of_pow_eq_one_of_sub_one_mem`: in a commutative ring without zero divisors, a
   root of unity that is congruent to `1` modulo an ideal not containing its order is `1`.
@@ -122,20 +118,6 @@ theorem compHom_subtype_rootsOfUnity_bijective {G M : Type*} [Monoid G] [CommMon
   MonoidHom.compHom_bijective_of_forall_pow_eq_one Subtype.val_injective hG
     fun y hy ↦ ⟨⟨y, (mem_rootsOfUnity n y).2 hy⟩, rfl⟩
 
-/-- Every finite-order element of a ring is integral over `ℤ`. -/
-theorem _root_.IsOfFinOrder.isIntegral {A : Type*} [Ring A] {x : A} (hx : IsOfFinOrder x) :
-    IsIntegral ℤ x :=
-  .of_pow hx.orderOf_pos (by simpa [pow_orderOf_eq_one] using isIntegral_one)
-
-/-- The values of a homomorphism from a finite monoid to the units of a ring are integral
-over `ℤ`. -/
-theorem _root_.MonoidHom.isIntegral_coe_apply {A G : Type*} [Ring A] [Monoid G] [Finite G]
-    (χ : G →* Aˣ) (g : G) : IsIntegral ℤ ((χ g : Aˣ) : A) :=
-  -- The powers of `χ g` lie in the finite range of `χ`, so `χ g` has finite order.
-  ((Units.coeHom A).isOfFinOrder <| finite_powers.1 <| (Set.finite_range χ).subset <| by
-    rintro _ ⟨k, rfl⟩
-    exact ⟨g ^ k, map_pow χ g k⟩).isIntegral
-
 variable {R : Type*} [CommRing R]
 
 /-- Multiplying by an `n`-th root of unity cannot turn an element whose `n`-th power
@@ -191,6 +173,7 @@ theorem _root_.rootsOfUnity.eq_one_or_eq_negOneRootsOfUnity [NoZeroDivisors R]
   · exact Or.inr (Subtype.ext (Units.ext h))
 
 /-- The square roots `-1` and `1` coincide exactly when `2 = 0`. -/
+@[simp]
 theorem negOneRootsOfUnity_eq_one_iff :
     (negOneRootsOfUnity : rootsOfUnity 2 R) = 1 ↔ (2 : R) = 0 := by
   rw [← Subtype.coe_inj, ← Units.val_inj, coe_negOneRootsOfUnity, Units.val_neg,
@@ -228,31 +211,21 @@ theorem exponent_pi_rootsOfUnity_cast_ne_zero {K ι : Type*} [CommRing K] [IsDom
     (n : ι → ℕ) (hn : ∀ i, n i ≠ 0) :
     (Monoid.exponent (∀ i, rootsOfUnity (n i) K) : K) ≠ 0 := by
   have := Fintype.ofFinite ι
-  obtain ⟨d, hd⟩ := (exponent_pi_rootsOfUnity_dvd_lcm (K := K) n).trans
-    (Finset.lcm_dvd fun i hi ↦ Finset.dvd_prod_of_mem n hi)
-  have he : Monoid.exponent (∀ i, rootsOfUnity (n i) K) ≠ 0 := fun h ↦
-    Finset.prod_ne_zero_iff.2 (fun i _ ↦ hn i) (by rw [hd, h, zero_mul])
-  intro hcast
-  -- The characteristic `p` of `K` divides the exponent `p * m`, so it is a prime.
-  obtain ⟨m, hm⟩ := ringChar.dvd hcast
-  have hp : (ringChar K).Prime := (CharP.char_is_prime_or_zero K _).resolve_right
-    fun h0 ↦ he (by rw [hm, h0, zero_mul])
-  have : Fact (ringChar K).Prime := ⟨hp⟩
-  have hm0 : m ≠ 0 := by rintro rfl; exact he (by rw [hm, mul_zero])
-  -- A domain of characteristic `p` has no nontrivial `p`-th root of unity, so an element whose
-  -- order is the exponent `p * m` would have order dividing `m`.
-  obtain ⟨g, hg⟩ := Monoid.exists_orderOf_eq_exponent (Monoid.exponent_ne_zero.1 he)
-  have hgm : g ^ m = 1 := by
-    have h1 : g ^ (ringChar K ^ 1 * m) = 1 := by
-      rw [pow_one, ← hm, Monoid.pow_exponent_eq_one]
-    refine funext fun i ↦ Subtype.ext <| Units.ext ?_
-    have h := congrArg (fun x : ∀ i, rootsOfUnity (n i) K ↦ ((x i : Kˣ) : K)) h1
-    simp only [Pi.pow_apply, SubgroupClass.coe_pow, Units.val_pow_eq_pow_val, Pi.one_apply,
-      OneMemClass.coe_one, Units.val_one] at h
-    simpa using (ExpChar.pow_prime_pow_mul_eq_one_iff (ringChar K) 1 m _).1 h
-  have hdvd := orderOf_dvd_of_pow_eq_one hgm
-  rw [hg, hm] at hdvd
-  nlinarith [Nat.le_of_dvd (Nat.pos_of_ne_zero hm0) hdvd, hp.two_le, Nat.pos_of_ne_zero hm0]
+  -- An element of `μ_{n i}` whose order is the exponent of `μ_{n i}` is a primitive root of unity
+  -- of that order in `K`, so that exponent is nonzero in `K`.
+  have he (i : ι) : (Monoid.exponent (rootsOfUnity (n i) K) : K) ≠ 0 := by
+    have : NeZero (n i) := ⟨hn i⟩
+    obtain ⟨g, hg⟩ := Monoid.exists_orderOf_eq_exponent (G := rootsOfUnity (n i) K)
+      (Monoid.exponent_ne_zero.1 Monoid.exponent_ne_zero_of_finite)
+    exact (IsPrimitiveRoot.coe_units_iff.2 <| IsPrimitiveRoot.coe_submonoidClass_iff.2 <|
+      IsPrimitiveRoot.iff_orderOf.2 hg).neZero'.out
+  -- The exponent of the product is the least common multiple of these exponents, which divides
+  -- their product.
+  rw [Monoid.exponent_pi]
+  refine ne_zero_of_dvd_ne_zero ?_
+    (Nat.cast_dvd_cast (Finset.lcm_dvd fun i hi ↦ Finset.dvd_prod_of_mem _ hi))
+  rw [Nat.cast_prod]
+  exact Finset.prod_ne_zero_iff.2 fun i _ ↦ he i
 
 /-- In a commutative ring in which `2 ≠ 0`, the negative of a primitive `n`-th root of unity of
 odd order `n` is a primitive `2n`-th root of unity. -/
