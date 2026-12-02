@@ -21,6 +21,8 @@ graded tensor can be checked in the underlying ungraded tensor product, over any
 ring, without flatness assumptions on the modules.
 
 The inverse uses the internal decompositions and Mathlib's `TensorProduct.directSum`.
+The square `tensorProductGradedObjectIso_natural` relates `tensorHom` to the restriction of
+`TensorProduct.map` for degree-zero maps.
 -/
 
 public section
@@ -159,5 +161,37 @@ theorem tensorProductGradedObjectIso_inv_tmul (G : InternalGrading R M ℤ)
     Subtype.ext (G.tensorProductGradedObjectIso_hom_tmul H h x y)
   simpa only [Iso.toLinearEquiv_apply, e, Functor.mapIso_hom, Functor.mapIso_inv,
     GradedObject.eval_map] using (ModuleCat.hom_inv_apply e _).trans hforward.symm
+
+/-- The comparison `tensorProductGradedObjectIso` intertwines the native tensor of two
+degree-zero maps with the degreewise restriction of `TensorProduct.map`. -/
+@[reassoc]
+theorem tensorProductGradedObjectIso_natural {M' N' : Type u}
+    [AddCommGroup M'] [Module R M'] [AddCommGroup N'] [Module R N']
+    (G : InternalGrading R M ℤ) (H : InternalGrading R N ℤ)
+    {G' : InternalGrading R M' ℤ} {H' : InternalGrading R N' ℤ}
+    {f : M →ₗ[R] M'} {g : N →ₗ[R] N'}
+    (hf : f.IsHomogeneous G.piece G'.piece 0) (hg : g.IsHomogeneous H.piece H'.piece 0) :
+    tensorHom
+        (fun i ↦ ModuleCat.ofHom (hf.restrict i) : G.toGradedObject ⟶ G'.toGradedObject)
+        (fun i ↦ ModuleCat.ofHom (hg.restrict i) : H.toGradedObject ⟶ H'.toGradedObject) ≫
+      (G'.tensorProductGradedObjectIso H').hom =
+    (G.tensorProductGradedObjectIso H).hom ≫
+      (fun i ↦ ModuleCat.ofHom ((hf.tensorProduct hg).restrict i) :
+        (G.tensorProduct H).toGradedObject ⟶ (G'.tensorProduct H').toGradedObject) := by
+  apply GradedObject.hom_ext
+  intro n
+  simp only [GradedObject.categoryOfGradedObjects_comp]
+  apply tensorObj_ext
+  intro p q hpq
+  rw [ι_tensorHom_assoc]
+  apply ModuleCat.MonoidalCategory.tensor_ext
+  intro x y
+  apply Subtype.ext
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_tensorHom,
+    ModuleCat.hom_ofHom, LinearMap.IsHomogeneous.coe_restrict_apply]
+  -- Evaluate the comparison on each side before forgetting the restricted factors.
+  rw [tensorProductGradedObjectIso_hom_tmul, TensorProduct.map_tmul,
+    tensorProductGradedObjectIso_hom_tmul]
+  simp only [TensorProduct.map_tmul, LinearMap.IsHomogeneous.coe_restrict_apply]
 
 end TauCeti.InternalGrading
