@@ -21,13 +21,36 @@ scalar `h` of an algebra, the binomial theorem expands the right-hand side in th
 * `TauCeti.Associative.pow_mul_pow_eq_pow_mul_add_nsmul_pow`: moving a power across a power.
 * `TauCeti.Associative.pow_mul_pow_eq_sum_smul`: the binomial expansion of `x ^ b * y ^ c` in
   ordered products when `x * y = y * (x + h)` for a scalar `h`.
+* `TauCeti.Associative.pow_mul_eq_sum_of_mul_eq_add`: the binomial expansion for a sequence
+  whose consecutive terms satisfy a commutation recurrence.
 -/
-
-public section
 
 open Finset
 
+public section
+
 namespace TauCeti.Associative
+
+theorem _root_.Commute.mul_pow_eq_add_of_mul_eq_add {A : Type*} [Semiring A]
+    {c x d : A} (hc : Commute c x) (h : d * x = x * d + c) (m : ℕ) :
+    d * x ^ m = x ^ m * d + m • (c * x ^ (m - 1)) := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+      have hshift : x * (m • (c * x ^ (m - 1))) = m • (c * x ^ m) := by
+        cases m with
+        | zero => simp
+        | succ m =>
+            rw [mul_smul_comm, Nat.add_sub_cancel]
+            rw [← mul_assoc x c, ← hc.eq, mul_assoc, ← pow_succ']
+      calc
+        d * x ^ (m + 1) = (x * d + c) * x ^ m := by rw [pow_succ', ← mul_assoc, h]
+        _ = x * (d * x ^ m) + c * x ^ m := by rw [add_mul, mul_assoc]
+        _ = (x * x ^ m) * d + (m • (c * x ^ m) + c * x ^ m) := by
+          rw [ih, mul_add, hshift, mul_assoc, add_assoc]
+        _ = x ^ (m + 1) * d + (m + 1) • (c * x ^ (m + 1 - 1)) := by
+          rw [pow_succ' x, Nat.add_sub_cancel, succ_nsmul]
+
 
 /-- **Moving a power across a power accumulates the additive shift.** If `a * x = x * (a + c)`
 and `c` commutes with `x`, then `a ^ m * x ^ n = x ^ n * (a + n • c) ^ m`. -/
@@ -53,5 +76,22 @@ theorem pow_mul_pow_eq_sum_smul {S A : Type*} [CommSemiring S] [Semiring A] [Alg
     mul_smul_comm, smul_smul, smul_pow]
   congr 1
   ring
+
+/-- If left multiplication by `d` sends each `f i` to `f i * d + f (i + 1)`,
+then left multiplication of `f 0` by `d ^ n` has the corresponding binomial expansion. -/
+theorem pow_mul_eq_sum_of_mul_eq_add {A : Type*} [Semiring A] {d : A} {f : ℕ → A}
+    (h : ∀ i, d * f i = f i * d + f (i + 1)) (n : ℕ) :
+    d ^ n * f 0 = ∑ ij ∈ antidiagonal n, n.choose ij.1 • (f ij.1 * d ^ ij.2) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+      rw [pow_succ', mul_assoc, ih,
+        sum_antidiagonal_choose_succ_nsmul (fun i j ↦ f i * d ^ j) n]
+      simp only [mul_sum, mul_smul_comm, ← mul_assoc d, h, add_mul, smul_add, sum_add_distrib,
+        pow_succ' d]
+      simp only [mul_assoc]
+      congr 1
+      exact sum_congr rfl fun ij hij ↦ by
+        rw [Nat.choose_symm_of_eq_add (mem_antidiagonal.1 hij).symm]
 
 end TauCeti.Associative
