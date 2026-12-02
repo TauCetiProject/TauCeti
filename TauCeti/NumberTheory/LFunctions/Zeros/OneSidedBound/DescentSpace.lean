@@ -49,6 +49,11 @@ theorem exists_integralIdele_star_mul_self_eq_neg_one :
 private def descentFrameUnit : (integralAdeles (𝓞 (P.hostField s)) (P.hostField s))ˣ :=
   (P.exists_integralIdele_star_mul_self_eq_neg_one s).choose
 
+private theorem star_descentFrameUnit_mul_self :
+    star (P.descentFrameUnit s) * P.descentFrameUnit s = -1 := by
+  rw [descentFrameUnit]
+  exact (P.exists_integralIdele_star_mul_self_eq_neg_one s).choose_spec
+
 end Parameters
 
 namespace AdmissibleData
@@ -63,7 +68,7 @@ def descentSpace (j : ℕ) : FramedHermitianSpace (P.hostField (22 * D.e))
   FramedHermitianSpace.signed _ _
     (coe_star_mul_self_eq_neg_one (E := P.hostField (22 * D.e))
       (ν := P.descentFrameUnit (22 * D.e))
-      (P.exists_integralIdele_star_mul_self_eq_neg_one (22 * D.e)).choose_spec) _
+      (P.star_descentFrameUnit_mul_self (22 * D.e))) _
 
 /-- The Gram matrix of the descent space is the diagonal matrix of its signs. -/
 theorem gram_descentSpace (j : ℕ) :
@@ -84,8 +89,7 @@ theorem exists_forall_val_frame_snd_descentSpace :
           diagonal fun i : Fin (3 ^ D.e') ↦
             if descentCutSign ((3 ^ D.e' + 1 - 2 ^ D.e) + j - 1) i = 1 then 1
             else ((ν : _) : 𝔸ᶠ[P.hostField (22 * D.e)]) := by
-  refine ⟨P.descentFrameUnit _, (P.exists_integralIdele_star_mul_self_eq_neg_one _).choose_spec,
-    fun j ↦ ?_⟩
+  refine ⟨P.descentFrameUnit _, P.star_descentFrameUnit_mul_self _, fun j ↦ ?_⟩
   rw [descentSpace, FramedHermitianSpace.val_frame_snd_signed]
 
 /-- The last descent space has the standard Gram matrix. -/

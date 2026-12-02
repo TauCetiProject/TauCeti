@@ -70,10 +70,23 @@ cut and negative from the cut onwards. -/
 def descentCutSign (c i : ℕ) : ℤˣ :=
   if i < c then 1 else -1
 
+/-- Coordinates strictly before the descent cut have positive sign. -/
+@[simp] theorem descentCutSign_of_lt {c i : ℕ} (h : i < c) : descentCutSign c i = 1 :=
+  ite_eq_left h
+
+/-- Coordinates at or beyond the descent cut have negative sign. -/
+@[simp] theorem descentCutSign_of_le {c i : ℕ} (h : c ≤ i) : descentCutSign c i = -1 :=
+  ite_eq_right (not_lt.mpr h)
+
+/-- A descent coordinate has positive sign exactly when it lies strictly before the cut. -/
+theorem descentCutSign_eq_one_iff {c i : ℕ} : descentCutSign c i = 1 ↔ i < c := by
+  have hne : (-1 : ℤˣ) ≠ 1 := by decide
+  simp only [descentCutSign, ite_eq_left_iff, hne, imp_false, not_not]
+
 /-- At stage `m` the cut `(r + 1 - m) + m - 1` covers all `r` coordinates. -/
 theorem descentCutSign_last (r m : ℕ) (i : Fin r) :
-    descentCutSign ((r + 1 - m) + m - 1) i = 1 := by
-  rw [descentCutSign, ite_eq_left (by omega)]
+    descentCutSign ((r + 1 - m) + m - 1) i = 1 :=
+  descentCutSign_of_lt (by omega)
 
 /-- The descent spaces assign positive signs up to a cut and negative signs thereafter. If the
 cut includes the stem, their doubled parameter has gap `2g`. -/
@@ -83,8 +96,6 @@ theorem hasGap_targetParameter_cut {r k κ g c : ℕ} (hr : Odd r) (hg : 0 < g)
       (fun i ↦ 2 * targetParameter k κ g i.val) := by
   apply hasGap_targetParameter hr hg hκ
   intro i j hi hj
-  have hic : i.val < c := by omega
-  have hjc : j.val < c := by omega
-  simp [descentCutSign, hic, hjc]
+  rw [descentCutSign_of_lt (by omega : i.val < c), descentCutSign_of_lt (by omega : j.val < c)]
 
 end TauCeti.OneSidedBound
