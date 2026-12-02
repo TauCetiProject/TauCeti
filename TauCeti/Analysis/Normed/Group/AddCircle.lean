@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.AddCircle
+import TauCeti.Analysis.Normed.Group.Basic
 
 /-!
 # Multiples of small points of the circle
@@ -47,15 +48,11 @@ representative of minimal absolute value by `n`. -/
 theorem exists_nsmul_eq_and_norm_eq_div (x : AddCircle p) {n : ℕ} (hn : n ≠ 0) :
     ∃ y : AddCircle p, n • y = x ∧ ‖y‖ = ‖x‖ / n := by
   obtain ⟨t, rfl, ht⟩ := x.exists_coe_eq_and_abs_eq_norm
-  have hn' : (0 : ℝ) < n := Nat.cast_pos.2 (Nat.pos_of_ne_zero hn)
   have hmul : n • ((t / n : ℝ) : AddCircle p) = t := by
-    rw [← coe_nsmul, nsmul_eq_mul, mul_div_cancel₀ _ hn'.ne']
-  refine ⟨_, hmul, le_antisymm ?_ ?_⟩
-  · refine QuotientAddGroup.norm_mk_le_norm.trans_eq ?_
-    rw [Real.norm_eq_abs, abs_div, Nat.abs_cast, ht]
-  · rw [div_le_iff₀ hn', mul_comm]
-    calc ‖(t : AddCircle p)‖ = ‖n • ((t / n : ℝ) : AddCircle p)‖ := by rw [hmul]
-      _ ≤ n * ‖((t / n : ℝ) : AddCircle p)‖ := norm_nsmul_le
+    rw [← coe_nsmul, nsmul_eq_mul, mul_div_cancel₀ _ (Nat.cast_ne_zero.2 hn)]
+  refine ⟨_, hmul, le_antisymm ?_ (TauCeti.norm_div_le_of_nsmul_eq hmul)⟩
+  refine QuotientAddGroup.norm_mk_le_norm.trans_eq ?_
+  rw [Real.norm_eq_abs, abs_div, Nat.abs_cast, ht]
 
 /-- Multiplying a point `x` of the circle by `n` multiplies its norm by `n`, as long as
 `n * ‖x‖` is at most half the period. -/

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Group.AddCircle
 public import Mathlib.Analysis.Normed.Group.Constructions
 import TauCeti.Analysis.Normed.Group.AddCircle
+import TauCeti.Analysis.Normed.Group.Basic
 
 /-!
 # Metric bounds and circular packing on `UnitAddCircle`
@@ -79,21 +80,16 @@ theorem exists_coe_pi_eq (d : UnitAddTorus ι) :
   have hcoe : (fun i ↦ (t i : UnitAddCircle)) = d := funext ht
   exact ⟨t, hcoe, habs, by rw [← norm_coe_pi_of_abs_le habs, hcoe]⟩
 
-
 /-- Every point `x` of the torus `(ℝ / ℤ)^ι` is `n` times a point of sup norm `‖x‖ / n`, for
 `n ≠ 0`. -/
 theorem exists_nsmul_eq_and_norm_eq_div (x : UnitAddTorus ι) {n : ℕ} (hn : n ≠ 0) :
     ∃ y : UnitAddTorus ι, n • y = x ∧ ‖y‖ = ‖x‖ / n := by
   choose y hy hny using fun i ↦ (x i).exists_nsmul_eq_and_norm_eq_div hn
-  have hn' : (0 : ℝ) < n := Nat.cast_pos.2 (Nat.pos_of_ne_zero hn)
   have hmul : n • (y : UnitAddTorus ι) = x := funext hy
-  refine ⟨y, hmul, le_antisymm ?_ ?_⟩
-  · refine (pi_norm_le_iff_of_nonneg (by positivity)).2 fun i ↦ ?_
-    rw [hny]
-    exact div_le_div_of_nonneg_right (norm_le_pi_norm x i) hn'.le
-  · rw [div_le_iff₀ hn', mul_comm]
-    calc ‖x‖ = ‖n • y‖ := by rw [hmul]
-      _ ≤ n * ‖y‖ := norm_nsmul_le
+  refine ⟨y, hmul, le_antisymm ?_ (TauCeti.norm_div_le_of_nsmul_eq hmul)⟩
+  refine (pi_norm_le_iff_of_nonneg (by positivity)).2 fun i ↦ ?_
+  rw [hny]
+  exact div_le_div_of_nonneg_right (norm_le_pi_norm x i) n.cast_nonneg
 
 end UnitAddTorus
 

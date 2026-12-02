@@ -20,6 +20,7 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.AeEq
 import TauCeti.MeasureTheory.Function.LpSeminorm.FDeriv
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.Basic.ENNReal.Real
+import TauCeti.Analysis.MeanInequalities
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 
 /-!
@@ -491,16 +492,12 @@ theorem eLpNorm_sum_comp_add_le {G F : Type*} [AddGroup G] [MeasurableSpace G] [
   have hρ : 0 < ρ := ENNReal.toReal_min_one_pos hp
   have hρ1 : ρ ≤ 1 := by simpa using ENNReal.toReal_mono ENNReal.one_ne_top (min_le_left 1 p)
   -- The multiplicities `n w` of the shifts `w` satisfy `∑ n w ^ ρ ≤ (N ^ (1/ρ - 1) ∑ n w) ^ ρ`,
-  -- Hölder's inequality for the `N` numbers `n w ^ ρ` and the exponent `1/ρ ≥ 1`.
+  -- and they add up to `#s`.
   have hcount : ∑ w ∈ s.image v, (#{i ∈ s | v i = w} : ℝ≥0∞) ^ ρ ≤
       ((#(s.image v) : ℝ≥0∞) ^ (ρ⁻¹ - 1) * #s) ^ ρ := by
-    have h := ENNReal.rpow_sum_le_const_mul_sum_rpow (s.image v)
-      (fun w ↦ (#{i ∈ s | v i = w} : ℝ≥0∞) ^ ρ) ((one_le_inv₀ hρ).2 hρ1)
-    simp only [← ENNReal.rpow_mul, mul_inv_cancel₀ hρ.ne', ENNReal.rpow_one] at h
-    rw [← Nat.cast_sum, ← card_eq_sum_card_image] at h
-    calc _ = ((∑ w ∈ s.image v, (#{i ∈ s | v i = w} : ℝ≥0∞) ^ ρ) ^ ρ⁻¹) ^ ρ := by
-          rw [← ENNReal.rpow_mul, inv_mul_cancel₀ hρ.ne', ENNReal.rpow_one]
-      _ ≤ _ := ENNReal.rpow_le_rpow h hρ.le
+    have h := ENNReal.sum_rpow_le_card_rpow_mul_sum_rpow (s.image v)
+      (fun w ↦ (#{i ∈ s | v i = w} : ℝ≥0∞)) hρ hρ1
+    rwa [← Nat.cast_sum, ← card_eq_sum_card_image] at h
   rw [← ENNReal.toReal_min_one_inv_sub_one hp, ← ENNReal.rpow_le_rpow_iff hρ,
     sum_comp (fun w x ↦ g (x + w)) v]
   calc eLpNorm (∑ w ∈ s.image v, #{i ∈ s | v i = w} • fun x ↦ g (x + w)) p μ ^ ρ

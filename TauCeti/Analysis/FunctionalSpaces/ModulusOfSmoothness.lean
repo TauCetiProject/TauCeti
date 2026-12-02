@@ -12,6 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 import TauCeti.Algebra.Group.ForwardDiff
 import TauCeti.Analysis.Normed.Group.AddCircle.Basic
+import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Basic.ENNReal.Real
 import TauCeti.MeasureTheory.Function.Lp.Translation
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
@@ -351,13 +352,6 @@ private theorem exists_nsmul_eq_of_norm_le_mul {m : ℕ} (hm : m ≠ 0) {t : ℝ
   have hm' : (0 : ℝ) < m := Nat.cast_pos.2 (Nat.pos_of_ne_zero hm)
   exact ⟨h', hh'.trans ((div_le_iff₀ hm').2 (by rwa [mul_comm])), rfl⟩
 
-omit [MeasurableSpace G] [MeasurableAdd G] in
-/-- On a real normed space every `h` is `n` times `n⁻¹ • h`, of norm `‖h‖ / n`, for `n ≠ 0`. -/
-private theorem exists_nsmul_eq_and_norm_le_div [NormedSpace ℝ G] {n : ℕ} (hn : n ≠ 0) (h : G) :
-    ∃ h' : G, n • h' = h ∧ ‖h'‖ ≤ ‖h‖ / n :=
-  ⟨(n : ℝ)⁻¹ • h, by simp [← Nat.cast_smul_eq_nsmul ℝ, smul_smul, hn],
-    by simp [norm_smul, div_eq_inv_mul]⟩
-
 variable (f) in
 /-- **The dilation bound** `ω_r(f, m t)_p ^ ρ ≤ m ^ r ω_r(f, t)_p ^ ρ`, `ρ = min 1 p`, for `m ≠ 0`
 and a translation-invariant measure, provided every `h` is `m` times an element of norm at most
@@ -380,8 +374,8 @@ theorem modulusOfSmoothness_mul_rpow_min_le [NormedSpace ℝ G] (r : ℕ) {m : �
     (t : ℝ) :
     μ.modulusOfSmoothness p r f (m * t) ^ (min 1 p).toReal ≤
       m ^ r * μ.modulusOfSmoothness p r f t ^ (min 1 p).toReal :=
-  modulusOfSmoothness_mul_rpow_min_le_of_forall_exists_nsmul_eq f r hm t
-    (exists_nsmul_eq_and_norm_le_div hm)
+  modulusOfSmoothness_mul_rpow_min_le_of_forall_exists_nsmul_eq f r hm t fun h ↦
+    (TauCeti.exists_nsmul_eq_and_norm_eq_div h hm).imp fun _ hh ↦ ⟨hh.1, hh.2.le⟩
 
 variable (f) in
 /-- **The dilation bound for integer factors**
@@ -454,8 +448,8 @@ theorem modulusOfSmoothness_mul_le [NormedSpace ℝ G] {r : ℕ} (hr : r ≠ 0) 
     μ.modulusOfSmoothness p r f (a * t) ≤
       (r : ℝ≥0∞) ^ (p⁻¹ - 1).toReal * (1 + (a : ℝ≥0∞)) ^ ((r : ℝ) + (p⁻¹ - 1).toReal) *
         μ.modulusOfSmoothness p r f t :=
-  modulusOfSmoothness_mul_le_of_forall_exists_nsmul_eq f hr a t fun _ hn ↦
-    exists_nsmul_eq_and_norm_le_div hn
+  modulusOfSmoothness_mul_le_of_forall_exists_nsmul_eq f hr a t fun _ hn h ↦
+    (TauCeti.exists_nsmul_eq_and_norm_eq_div h hn).imp fun _ hh ↦ ⟨hh.1, hh.2.le⟩
 
 /-- **The modulus tends to zero**: for `p < ∞`, `f ∈ Lᵖ` and an order `r ≠ 0`,
 `ω_r(f, t)_p → 0` as `t → 0`, for a translation-invariant, locally finite measure on a Borel space
