@@ -10,8 +10,8 @@ public import TauCeti.Geometry.MeasureTheory.Varifold.Bundle.Basic
 public import TauCeti.Geometry.MeasureTheory.Varifold.Convergence
 import TauCeti.Analysis.InnerProductSpace.Trace.Projection
 import TauCeti.Geometry.Manifold.Riemannian.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Topology.VectorBundle.GrassmannBundle.Degenerate
-import TauCeti.Topology.VectorBundle.Hom
 
 /-!
 # Tangential divergence and weak first variation on a Riemannian manifold
@@ -32,7 +32,7 @@ public section
 noncomputable section
 
 open Bundle Filter MeasureTheory Set
-open scoped CompactlySupported ContDiff InnerProductSpace Manifold Topology
+open scoped CompactlySupported ContDiff InnerProductSpace Manifold NNReal Topology
 
 namespace TauCeti.grassmannBundle
 
@@ -42,12 +42,22 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] {k : ℕ}
 
+local instance : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 1)
+    (F := E) (V := (TangentSpace I : M → Type _))
+
 local notation "G" => grassmannBundle E (TangentSpace I : M → Type _)
 
 /-- The tangential divergence of an ambient vector field at a point of the Grassmann bundle. -/
 def tangentialDivergence (X : (x : M) → TangentSpace I x) (p : G k) : ℝ :=
   LinearMap.trace ℝ (TangentSpace I p.val.proj)
     (p.val.snd.comp (CovariantDerivative.leviCivitaConnection I M X p.val.proj)).toLinearMap
+
+/-- Tangential divergence is the trace of the projected covariant derivative. -/
+theorem tangentialDivergence_def (X : (x : M) → TangentSpace I x) (p : G k) :
+    tangentialDivergence I X p = LinearMap.trace ℝ (TangentSpace I p.val.proj)
+      (p.val.snd.comp (CovariantDerivative.leviCivitaConnection I M X p.val.proj)).toLinearMap :=
+  (rfl)
 
 /-- Tangential divergence is the sum of the diagonal covariant derivatives in any
 orthonormal basis of the tangent plane. -/
@@ -65,9 +75,9 @@ theorem tangentialDivergence_eq_sum_inner {ι : Type*} [Fintype ι]
       W.subtype ∘ₗ ((W.orthogonalProjectionOnto : TangentSpace I p.val.proj →ₗ[ℝ] W)
         ∘ₗ A.toLinearMap) := by
     ext u
-    change p.val.snd (A u) = _
+    simp only [ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply, LinearMap.comp_apply]
     rw [hP]
-    rfl
+    exact Submodule.starProjection_apply W (A u)
   rw [tangentialDivergence, hfactor, LinearMap.trace_comp_comm']
   exact LinearMap.trace_orthogonalProjectionOnto_comp_comp_subtype_eq_sum_inner A.toLinearMap W b
 
@@ -89,7 +99,7 @@ theorem abs_tangentialDivergence_le (X : (x : M) → TangentSpace I x) (p : G k)
 
 /-- The tangential divergence along a zero-dimensional plane is zero. -/
 @[simp]
-theorem tangentialDivergence_rank_zero (X : (x : M) → TangentSpace I x) (p : G 0) :
+theorem tangentialDivergence_zero_dim (X : (x : M) → TangentSpace I x) (p : G 0) :
     tangentialDivergence I X p = 0 := by
   simpa using abs_tangentialDivergence_le I X p
 
@@ -100,8 +110,8 @@ theorem tangentialDivergence_finrank (X : (x : M) → TangentSpace I x)
   have hp : p.val.snd ∈ Euclidean.grassmannian ℝ (TangentSpace I p.val.proj)
       (Module.finrank ℝ (TangentSpace I p.val.proj)) := mem_grassmannBundle.mp p.property
   rw [Euclidean.grassmannian_finrank, mem_singleton_iff] at hp
-  rw [tangentialDivergence, Manifold.divergence_def, proj_apply, hp]
-  rfl
+  rw [tangentialDivergence, Manifold.divergence_def, proj_apply, hp,
+    ContinuousLinearMap.one_def, ContinuousLinearMap.id_comp]
 
 /-- A zero ambient field has zero tangential divergence. -/
 @[simp]
@@ -119,6 +129,24 @@ theorem tangentialDivergence_add {X Y : (x : M) → TangentSpace I x} (p : G k)
   simp only [tangentialDivergence,
     (CovariantDerivative.leviCivitaConnection I M).isCovariantDerivativeOnUniv.add hX hY,
     ContinuousLinearMap.comp_add, ContinuousLinearMap.toLinearMap_add, map_add]
+
+/-- Tangential divergence commutes with constant scalar multiplication at a point of
+differentiability of the vector field. -/
+@[simp]
+theorem tangentialDivergence_const_smul (c : ℝ) {X : (x : M) → TangentSpace I x} (p : G k)
+    (hX : MDifferentiableAt I I.tangent (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)) (proj p)) :
+    tangentialDivergence I (c • X) p = c * tangentialDivergence I X p := by
+  rw [proj_apply] at hX
+  simp only [tangentialDivergence,
+    (CovariantDerivative.leviCivitaConnection I M).isCovariantDerivativeOnUniv.smul_const c hX,
+    ContinuousLinearMap.comp_smul, ContinuousLinearMap.toLinearMap_smul, map_smul, smul_eq_mul]
+
+/-- Tangential divergence commutes with negation at a point of differentiability. -/
+@[simp]
+theorem tangentialDivergence_neg {X : (x : M) → TangentSpace I x} (p : G k)
+    (hX : MDifferentiableAt I I.tangent (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)) (proj p)) :
+    tangentialDivergence I (-X) p = -tangentialDivergence I X p := by
+  simpa only [neg_one_smul, neg_one_mul] using tangentialDivergence_const_smul I (-1) p hX
 
 /-- The product rule for tangential divergence projects the vector field in the scalar
 derivative term. -/
@@ -142,24 +170,6 @@ theorem tangentialDivergence_smul_function {f : M → ℝ} {X : (x : M) → Tang
     ContinuousLinearMap.toLinearMap_smul, map_add, map_smul, hrankOne, LinearMap.trace_smulRight,
     smul_eq_mul, ContinuousLinearMap.coe_coe]
 
-/-- In a tangent-bundle trivialization the tangential divergence is the trace of the product
-of the coordinate projector and the coordinate covariant derivative. -/
-theorem tangentialDivergence_eq_trace_inCoordinates
-    (X : (x : M) → TangentSpace I x) (p : G k) {a : M}
-    (hp : p.val.proj ∈ (trivializationAt E (TangentSpace I : M → Type _) a).baseSet) :
-    tangentialDivergence I X p =
-      TauCeti.traceCLM ℝ E
-        ((ContinuousLinearMap.inCoordinates E (TangentSpace I) E (TangentSpace I)
-          a p.val.proj a p.val.proj p.val.snd).comp
-          (ContinuousLinearMap.inCoordinates E (TangentSpace I) E (TangentSpace I)
-            a p.val.proj a p.val.proj
-            (CovariantDerivative.leviCivitaConnection I M X p.val.proj))) := by
-  rw [← ContinuousLinearMap.inCoordinates_comp _ _ hp,
-    ContinuousLinearMap.inCoordinates_eq_conjContinuousAlgEquiv hp,
-    TauCeti.traceCLM_apply]
-  let e := trivializationAt E (TangentSpace I : M → Type _) a
-  exact (LinearMap.trace_conj' _ (e.continuousLinearEquivAt ℝ p.val.proj hp).toLinearEquiv).symm
-
 /-- The tangential divergence of a continuously differentiable vector field is continuous on the
 Grassmann bundle. -/
 theorem continuous_tangentialDivergence {X : (x : M) → TangentSpace I x}
@@ -178,17 +188,11 @@ theorem continuous_tangentialDivergence {X : (x : M) → TangentSpace I x}
       TotalSpace.mk' (E →L[ℝ] E) (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
         p.val.proj (p.val.snd.comp (A p.val.proj))) :=
     hP.clm_bundle_comp (hA.comp hp)
-  refine continuous_iff_continuousAt.mpr fun p ↦ ?_
-  obtain ⟨hb, hcoord⟩ :=
-    (continuousAt_hom_bundle (RingHom.id ℝ) _).mp (hPA.continuousAt (x := p))
-  let e := trivializationAt E (TangentSpace I : M → Type _) p.val.proj
-  refine ((TauCeti.traceCLM ℝ E).continuous.continuousAt.comp hcoord).congr_of_eventuallyEq ?_
-  filter_upwards [hb.preimage_mem_nhds
-    (e.open_baseSet.mem_nhds (mem_baseSet_trivializationAt E (TangentSpace I) p.val.proj))]
-    with q hq
-  simp only [Function.comp_apply]
-  rw [ContinuousLinearMap.inCoordinates_comp _ _ hq]
-  exact tangentialDivergence_eq_trace_inCoordinates I X q hq
+  have htrace : Continuous (fun q : TotalSpace (E →L[ℝ] E)
+      (fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) ↦
+        LinearMap.trace ℝ (TangentSpace I q.proj) q.snd.toLinearMap) :=
+    (contMDiff_id (I := I.prod 𝓘(ℝ, E →L[ℝ] E)) (n := 0)).trace_clm_bundle.continuous
+  exact htrace.comp hPA
 
 /-- Tangential divergence vanishes over points outside the support of the vector field. -/
 theorem tangentialDivergence_eq_zero_of_notMem_tsupport {X : (x : M) → TangentSpace I x} (p : G k)
@@ -202,8 +206,6 @@ theorem tangentialDivergence_eq_zero_of_notMem_tsupport {X : (x : M) → Tangent
 theorem hasCompactSupport_tangentialDivergence {X : (x : M) → TangentSpace I x}
     (hX : HasCompactSupport (β := E) X) :
     HasCompactSupport (tangentialDivergence (k := k) I X) := by
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 1)
-    (F := E) (V := (TangentSpace I : M → Type _))
   exact HasCompactSupport.intro'
     ((isProperMap_proj E (TangentSpace I) k).isCompact_preimage hX)
     (isClosed_closure.preimage continuous_proj)
@@ -217,9 +219,48 @@ def tangentialDivergenceCc {X : (x : M) → TangentSpace I x}
   continuous_toFun := continuous_tangentialDivergence I hX
   hasCompactSupport' := hasCompactSupport_tangentialDivergence I hXc
 
+/-- The compactly supported test has tangential divergence as its underlying function. -/
+@[simp]
+theorem coe_tangentialDivergenceCc {X : (x : M) → TangentSpace I x}
+    (hX : ContMDiff I I.tangent 1 (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)))
+    (hXc : HasCompactSupport (β := E) X) :
+    ⇑(tangentialDivergenceCc (k := k) I hX hXc) = tangentialDivergence I X :=
+  (rfl)
+
 /-- The weak first variation of a Riemannian varifold is the integral of tangential divergence. -/
 def firstVariation (V : Measure (G k)) (X : (x : M) → TangentSpace I x) : ℝ :=
   ∫ p, tangentialDivergence I X p ∂V
+
+/-- First variation is evaluated by integrating tangential divergence. -/
+theorem firstVariation_def (V : Measure (G k)) (X : (x : M) → TangentSpace I x) :
+    firstVariation I V X = ∫ p, tangentialDivergence I X p ∂V :=
+  (rfl)
+
+/-- The zero field has zero first variation. -/
+@[simp]
+theorem firstVariation_zero (V : Measure (G k)) :
+    firstVariation I V (0 : (x : M) → TangentSpace I x) = 0 := by
+  simp [firstVariation]
+
+/-- The zero measure has zero first variation. -/
+@[simp]
+theorem firstVariation_zero_measure (X : (x : M) → TangentSpace I x) :
+    firstVariation I (0 : Measure (G k)) X = 0 := by
+  simp [firstVariation]
+
+/-- First variation is homogeneous in a differentiable ambient field. -/
+theorem firstVariation_const_smul (V : Measure (G k)) (c : ℝ)
+    {X : (x : M) → TangentSpace I x}
+    (hX : MDifferentiable I I.tangent (fun x ↦ (⟨x, X x⟩ : TangentBundle I M))) :
+    firstVariation I V (c • X) = c * firstVariation I V X := by
+  simp_rw [firstVariation, tangentialDivergence_const_smul I c _ (hX _)]
+  exact integral_const_mul c _
+
+/-- First variation is homogeneous in the measure under nonnegative scaling. -/
+theorem firstVariation_smul_measure (V : Measure (G k)) (c : ℝ≥0)
+    (X : (x : M) → TangentSpace I x) :
+    firstVariation I (c • V) X = c • firstVariation I V X := by
+  simp only [firstVariation, integral_smul_nnreal_measure]
 
 /-- Tangential divergence of a compactly supported `C¹` field is integrable against a varifold
 finite on compact sets. -/
@@ -231,15 +272,9 @@ theorem integrable_tangentialDivergence (V : Measure (G k)) [IsFiniteMeasureOnCo
   (continuous_tangentialDivergence I hX).integrable_of_hasCompactSupport
     (hasCompactSupport_tangentialDivergence I hXc)
 
-/-- Restriction to a set in the base restricts the integral to the planes above that set. -/
-theorem firstVariation_restrict (V : Measure (G k)) (X : (x : M) → TangentSpace I x) (s : Set M) :
-    firstVariation I (V.restrict (proj ⁻¹' s)) X =
-      ∫ p in proj ⁻¹' s, tangentialDivergence I X p ∂V := by
-  rw [firstVariation]
-
 /-- A zero-dimensional Riemannian varifold has zero first variation. -/
 @[simp]
-theorem firstVariation_rank_zero (V : Measure (G 0)) (X : (x : M) → TangentSpace I x) :
+theorem firstVariation_zero_dim (V : Measure (G 0)) (X : (x : M) → TangentSpace I x) :
     firstVariation I V X = 0 := by
   simp [firstVariation]
 
@@ -248,8 +283,6 @@ varifold weight. -/
 theorem firstVariation_finrank [MeasurableSpace M] [BorelSpace M]
     (V : Measure (G (Module.finrank ℝ E))) (X : (x : M) → TangentSpace I x) :
     firstVariation I V X = ∫ x, Manifold.divergence I X x ∂weight V := by
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 1)
-    (F := E) (V := (TangentSpace I : M → Type _))
   simp_rw [firstVariation, tangentialDivergence_finrank]
   simpa only [coe_projHomeomorphFinrank, weight_def] using
     ((projHomeomorphFinrank E (TangentSpace I : M → Type _)).measurableEmbedding.integral_map
@@ -267,6 +300,16 @@ theorem firstVariation_add (V : Measure (G k)) [IsFiniteMeasureOnCompacts V]
   exact integral_add (integrable_tangentialDivergence I V hX hXc)
     (integrable_tangentialDivergence I V hY hYc)
 
+/-- First variation is additive in measures finite on compact sets. -/
+theorem firstVariation_add_measure (V W : Measure (G k))
+    [IsFiniteMeasureOnCompacts V] [IsFiniteMeasureOnCompacts W]
+    {X : (x : M) → TangentSpace I x}
+    (hX : ContMDiff I I.tangent 1 (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)))
+    (hXc : HasCompactSupport (β := E) X) :
+    firstVariation I (V + W) X = firstVariation I V X + firstVariation I W X := by
+  exact integral_add_measure (integrable_tangentialDivergence I V hX hXc)
+    (integrable_tangentialDivergence I W hX hXc)
+
 /-- First variations against compactly supported `C¹` vector fields converge under vague
 convergence of Riemannian varifolds. -/
 theorem tendsto_firstVariation {V : ℕ → Measure (G k)} {W : Measure (G k)}
@@ -283,8 +326,31 @@ def IsStationary (V : Measure (G k)) : Prop :=
     ContMDiff I I.tangent 1 (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)) →
     HasCompactSupport (β := E) X → firstVariation I V X = 0
 
+/-- Stationarity means vanishing first variation on compactly supported `C¹` fields. -/
+theorem isStationary_iff (V : Measure (G k)) :
+    IsStationary I V ↔ ∀ (X : (x : M) → TangentSpace I x),
+      ContMDiff I I.tangent 1 (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)) →
+      HasCompactSupport (β := E) X → firstVariation I V X = 0 :=
+  (Iff.rfl)
+
+variable {I} in
+/-- The sum of stationary varifolds finite on compact sets is stationary. -/
+theorem IsStationary.add {V W : Measure (G k)}
+    [IsFiniteMeasureOnCompacts V] [IsFiniteMeasureOnCompacts W]
+    (hV : IsStationary I V) (hW : IsStationary I W) : IsStationary I (V + W) := by
+  intro X hX hXc
+  rw [firstVariation_add_measure I V W hX hXc, hV X hX hXc, hW X hX hXc, add_zero]
+
+variable {I} in
+/-- Nonnegative multiples of stationary varifolds are stationary. -/
+theorem IsStationary.smul {V : Measure (G k)} (hV : IsStationary I V) (c : ℝ≥0) :
+    IsStationary I (c • V) := by
+  intro X hX hXc
+  rw [firstVariation_smul_measure, hV X hX hXc, smul_zero]
+
+variable {I} in
 /-- The vague limit of stationary Riemannian varifolds is stationary. -/
-theorem isStationary_of_tendsto {V : ℕ → Measure (G k)} {W : Measure (G k)}
+theorem IsStationary.of_varifoldTendsto {V : ℕ → Measure (G k)} {W : Measure (G k)}
     (hVW : VarifoldTendsto V W) (hV : ∀ n, IsStationary I (V n)) :
     IsStationary I W := by
   intro X hX hXc
