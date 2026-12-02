@@ -314,6 +314,12 @@ theorem norm_toBoundedContinuousFunction_le (f : C1HolderSpace α E F) :
   simpa only [Submodule.norm_coe] using
     norm_fst_le (toJet f)
 
+/-- Pointwise evaluation is bounded by the `C^{1,α}` norm. -/
+theorem norm_apply_le (f : C1HolderSpace α E F) (x : E) : ‖f x‖ ≤ ‖f‖ := by
+  rw [← toBoundedContinuousFunction_apply]
+  exact (f.toBoundedContinuousFunction.norm_coe_le_norm x).trans
+    f.norm_toBoundedContinuousFunction_le
+
 /-- The Hölder-space norm of the derivative is controlled by the `C^{1,α}` norm. -/
 theorem norm_fderiv_le (f : C1HolderSpace α E F) : ‖fderiv f‖ ≤ ‖f‖ := by
   rw [← norm_toJet f]
