@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.ContDiff.FTaylorSeries
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.FDeriv.Remainder
+import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!
@@ -49,7 +50,9 @@ All constants are explicit and global. Coefficients known only near a bounded se
 multiplied by a cutoff, which makes every derivative bounded.
 
 The estimates are mean value inequalities for maps with Lipschitz derivatives
-(`LipschitzWith.norm_add_sub_sub_fderiv_le` and its companions). For the Hölder seminorm of the
+(`LipschitzWith.norm_add_sub_sub_fderiv_le` and its companions, the second-difference estimate
+`Convex.norm_image_sub_sub_sub_le_of_norm_fderiv_le` and the linearization bound
+`TauCeti.norm_sub_sub_le_of_holderOnWith`). For the Hölder seminorm of the
 remainder `R(x) = G(f x + v x) - G(f x) - DG(f x)(v x)` at two points `x`, `y` one writes
 `R(x) - R(y)` as `ψ(f x) - ψ(f y)`, with `ψ(p) = G(p + v x) - G(p) - DG(p)(v x)`, plus the
 remainder of the increment `v x - v y` at `f y`. The derivative of `ψ` is a first-order Taylor
@@ -152,18 +155,17 @@ theorem norm_compLeft_add_sub_compLeft_le {K L : ℝ≥0} {G : Y → Z} (hG : Li
     have hv := v.holderWith_nnnorm.dist_le x y
     rw [hw, hw]
     calc ‖G (f x + v x) - G (f x) - (G (f y + v y) - G (f y))‖
-        = ‖(G (f x + v x) - G (f x) - (G (f y + v x) - G (f y))) +
-            (G (f y + v x) - G (f y + v y))‖ := by congr 1; abel
-      _ ≤ L * ‖v x‖ * ‖f x - f y‖ + K * ‖v x - v y‖ := by
-          refine (norm_add_le _ _).trans (add_le_add
-            (hL.norm_add_sub_sub_add_sub_le hGd _ _ _) ?_)
-          simpa [dist_eq_norm] using hG.dist_le_mul (f y + v x) (f y + v y)
-      _ ≤ L * ‖v‖ * (‖f‖ * dist x y ^ (α : ℝ)) + K * (‖v‖ * dist x y ^ (α : ℝ)) := by
+        ≤ K * ‖v x - v y‖ + L * ‖v y‖ * ‖f x - f y‖ :=
+          convex_univ.norm_image_sub_sub_sub_le_of_norm_fderiv_le (fun z _ ↦ hGd z)
+            (fun z _ ↦ norm_fderiv_le_of_lipschitz ℝ hG)
+            (fun z _ w _ ↦ by simpa [dist_eq_norm] using hL.dist_le_mul z w)
+            (mem_univ _) (mem_univ _) (mem_univ _) (mem_univ _) (mem_univ _)
+      _ ≤ K * (‖v‖ * dist x y ^ (α : ℝ)) + L * ‖v‖ * (‖f‖ * dist x y ^ (α : ℝ)) := by
           rw [← dist_eq_norm, ← dist_eq_norm]
           gcongr
-          · exact v.norm_apply_le x
-          · simpa using hf
           · simpa using hv
+          · exact v.norm_apply_le y
+          · simpa using hf
       _ = _ := by ring
 
 /-- **Continuity of postcomposition.** Postcomposition by a `K`-Lipschitz differentiable map
@@ -200,6 +202,9 @@ theorem norm_compLeft_add_sub_compLeft_sub_le {K K' L : ℝ≥0} {G : Y → Z}
   · have hf := f.holderWith_nnnorm.dist_le x y
     have hv := v.holderWith_nnnorm.dist_le x y
     have hvx : ‖v x‖ ≤ ‖v‖ := v.norm_apply_le x
+    have hlin := norm_sub_sub_le_of_holderOnWith (x := f y) (R := ‖v‖) (u := f y + v x)
+      (v := f y + v y) (fun z _ ↦ (hGd z).hasFDerivAt.hasFDerivWithinAt)
+      (hG'.holderWith.holderOnWith _) (by simpa using hvx) (by simpa using v.norm_apply_le y)
     rw [hw, hw]
     calc ‖G (f x + v x) - G (f x) - fderiv ℝ G (f x) (v x) -
           (G (f y + v y) - G (f y) - fderiv ℝ G (f y) (v y))‖
@@ -212,7 +217,7 @@ theorem norm_compLeft_add_sub_compLeft_sub_le {K K' L : ℝ≥0} {G : Y → Z}
       _ ≤ L * ‖v x‖ * ‖v x‖ * ‖f x - f y‖ + K' * ‖v‖ * ‖v x - v y‖ :=
           (norm_add_le _ _).trans (add_le_add
             (hL.norm_add_sub_sub_fderiv_sub_add_sub_sub_fderiv_le hG2 _ _ _)
-            (hG'.norm_add_sub_add_sub_fderiv_le hGd _ hvx (v.norm_apply_le y)))
+            (by simpa [add_sub_add_left_eq_sub] using hlin))
       _ ≤ L * ‖v‖ * ‖v‖ * (‖f‖ * dist x y ^ (α : ℝ)) +
             K' * ‖v‖ * (‖v‖ * dist x y ^ (α : ℝ)) := by
           rw [← dist_eq_norm, ← dist_eq_norm]

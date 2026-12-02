@@ -51,15 +51,13 @@ which is where the mean value inequality is applied.
 If `g` has derivative `g'` within `s` and `g'` is `α`-Hölder with constant `H` on `s`, then along
 a segment from `x` to `x + w` in `s` the first-order remainder is at most `H ‖w‖^(1 + α)`
 (`HolderOnWith.norm_image_sub_sub_le_of_hasFDerivWithinAt`).
-For a map `g` whose derivative is `L`-Lipschitz on the whole space the remainders are bounded
-globally, with explicit constants: `‖g (a + b) - g a - Dg(a) b‖ ≤ L ‖b‖²`
-(`LipschitzWith.norm_add_sub_sub_fderiv_le`, the case `α = 1`, `s = univ`), the increment
-`p ↦ g (p + b) - g p` is `L ‖b‖`-Lipschitz (`LipschitzWith.norm_add_sub_sub_add_sub_le`), and
-`q ↦ g (a + q) - Dg(a) q` is `L r`-Lipschitz on the ball of radius `r`
-(`LipschitzWith.norm_add_sub_add_sub_fderiv_le`). A `C²` map with bounded second derivative has a
-Lipschitz derivative (`ContDiff.exists_lipschitzWith_fderiv`). If `g` is `C²` with `L`-Lipschitz
-second derivative, the remainder `p ↦ g (p + b) - g p - Dg(p) b` is `L ‖b‖²`-Lipschitz, because the
-second derivative is symmetric (`LipschitzWith.norm_add_sub_sub_fderiv_sub_add_sub_sub_fderiv_le`).
+For a map `g` whose derivative is `L`-Lipschitz on the whole space the remainder is bounded
+globally, with an explicit constant: `‖g (a + b) - g a - Dg(a) b‖ ≤ L ‖b‖²`
+(`LipschitzWith.norm_add_sub_sub_fderiv_le`, the case `α = 1`, `s = univ`). A `C²` map with
+bounded second derivative has a Lipschitz derivative (`ContDiff.exists_lipschitzWith_fderiv`). If
+`g` is `C²` with `L`-Lipschitz second derivative, the remainder `p ↦ g (p + b) - g p - Dg(p) b` is
+`L ‖b‖²`-Lipschitz, because the second derivative is symmetric
+(`LipschitzWith.norm_add_sub_sub_fderiv_sub_add_sub_sub_fderiv_le`).
 These are the estimates that make superposition operators differentiable on Hölder spaces.
 -/
 
@@ -315,36 +313,6 @@ theorem LipschitzWith.norm_add_sub_sub_fderiv_le (hL : LipschitzWith L (fderiv �
     (fun y _ ↦ (hg y).hasFDerivAt.hasFDerivWithinAt) (subset_univ (segment ℝ a (a + b)))
   rw [NNReal.coe_one, one_add_one_eq_two, Real.rpow_two, sq, ← mul_assoc] at h
   exact h
-
-/-- The increment `p ↦ g (p + b) - g p` of a map whose derivative is `L`-Lipschitz is
-`L ‖b‖`-Lipschitz. -/
-theorem LipschitzWith.norm_add_sub_sub_add_sub_le (hL : LipschitzWith L (fderiv ℝ g))
-    (hg : Differentiable ℝ g) (a a' b : E) :
-    ‖g (a + b) - g a - (g (a' + b) - g a')‖ ≤ L * ‖b‖ * ‖a - a'‖ := by
-  have hd : ∀ p, HasFDerivAt (fun p ↦ g (p + b) - g p)
-      (fderiv ℝ g (p + b) - fderiv ℝ g p) p := fun p ↦ by
-    exact (((hg (p + b)).hasFDerivAt.comp (f := fun x ↦ x + b) p
-      ((hasFDerivAt_id p).add_const b)).sub (hg p).hasFDerivAt).congr_fderiv (by simp)
-  have h := convex_univ.norm_image_sub_le_of_norm_hasFDerivWithin_le (C := L * ‖b‖)
-    (fun p _ ↦ (hd p).hasFDerivWithinAt) (fun p _ ↦ ?_) (mem_univ a') (mem_univ a)
-  · simpa using h
-  · simpa [dist_eq_norm] using hL.dist_le_mul (p + b) p
-
-/-- On the ball of radius `r`, the map `q ↦ g (a + q) - Dg(a) q` is `L r`-Lipschitz when the
-derivative of `g` is `L`-Lipschitz. -/
-theorem LipschitzWith.norm_add_sub_add_sub_fderiv_le (hL : LipschitzWith L (fderiv ℝ g))
-    (hg : Differentiable ℝ g) (a : E) {b b' : E} {r : ℝ} (hb : ‖b‖ ≤ r) (hb' : ‖b'‖ ≤ r) :
-    ‖g (a + b) - g (a + b') - fderiv ℝ g a (b - b')‖ ≤ L * r * ‖b - b'‖ := by
-  have hd : ∀ q, HasFDerivAt (fun q ↦ g (a + q)) (fderiv ℝ g (a + q)) q := fun q ↦ by
-    exact ((hg (a + q)).hasFDerivAt.comp (f := fun x ↦ a + x) q
-      ((hasFDerivAt_id q).const_add a)).congr_fderiv (by simp)
-  have h := (convex_closedBall (0 : E) r).norm_image_sub_le_of_norm_hasFDerivWithin_le'
-    (φ := fderiv ℝ g a) (C := L * r) (fun q _ ↦ (hd q).hasFDerivWithinAt) (fun q hq ↦ ?_)
-    (by simpa using hb') (by simpa using hb)
-  · simpa using h
-  · calc ‖fderiv ℝ g (a + q) - fderiv ℝ g a‖ ≤ L * ‖q‖ := by
-          simpa [dist_eq_norm] using hL.dist_le_mul (a + q) a
-      _ ≤ L * r := by gcongr; simpa using hq
 
 /-- A `C²` map whose second iterated derivative is bounded has a Lipschitz derivative. -/
 theorem ContDiff.exists_lipschitzWith_fderiv (hg : ContDiff ℝ 2 g)
