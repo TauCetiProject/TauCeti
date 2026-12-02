@@ -44,12 +44,19 @@ while the one-forms `Σₖ ρₖ c k i` live on the `U i` and need not extend to
 coefficient sheaf `Z¹` is treated: modulo a nonzero family of subgroups `Λ`, as for the period
 lattices of a Lagrangian torus fibration, a cocycle of `Z¹/Λ` need not come from a two-form.
 
+Some shrinking is needed. Cover the sphere `S²` by the complements `U₁` and `U₂` of the two
+poles. If a global one-form `α` has `dα = η` on the dense set `U₁`, then `dα = η` on all of `S²` by
+continuity, so `η` is exact. On this cover only exact two-forms have primitive cocycles, while
+`H¹(U; Z¹)` contains the nonzero class of the angular form `dθ` on `U₁ ∩ U₂`.
+
 ## Main results
 
 * `TauCeti.exists_primitiveCochain_eq_cochainsMap₁`: a one-cocycle of `Z¹` on an open cover is,
   on a shrinking of the cover, the primitive cocycle of a closed two-form.
 * `TauCeti.exists_toHomology_primitiveCocycle_eq_toHomology_cocyclesMap₁`: the same statement for
   classes in degree one Čech cohomology, the surjectivity half of `H²_dR(B) ≅ H¹(B; Z¹)`.
+* `TauCeti.exists_toHomology_primitiveCocycle_eq_homologyMap`: the same statement with the
+  refinement applied to the class of `c`, through the map `H¹(U; Z¹) → H¹(V; Z¹)`.
 
 ## References
 
@@ -296,5 +303,28 @@ theorem exists_toHomology_primitiveCocycle_eq_toHomology_cocyclesMap₁ {ι : Ty
   refine ⟨V, hVU, η, α, hα, hV, hη, congrArg _ (Subtype.ext ?_)⟩
   rw [coe_primitiveCocycle, Topology.CechOne.cocyclesMap₁_apply_coe]
   exact h
+
+/-- **Surjectivity of the Čech–de Rham map in degree two, on classes.** For every class in the
+degree one Čech cohomology `H¹(U; Z¹)` of an open cover `U` of `B` with values in the sheaf of
+closed one-forms, there are a shrinking `V i ⊆ U i` of the cover, still covering `B`, and a closed
+two-form `η` with local primitives `α i` on the `V i`, such that the class of the primitive cocycle
+of `η` on `V` is the image of the given class under the refinement map `H¹(U; Z¹) → H¹(V; Z¹)`. -/
+theorem exists_toHomology_primitiveCocycle_eq_homologyMap {ι : Type u}
+    {U : ι → Opens (TopCat.of B)} (hU : ∀ b, ∃ i, b ∈ U i)
+    (c : Topology.CechOne.cocycles₁
+      (closedFormModPresheaf J fun b ↦ (⊥ : AddSubgroup (TangentSpace J b →L[ℝ] ℝ))) U) :
+    ∃ (V : ι → Opens (TopCat.of B)) (hVU : ∀ i, V i ≤ U i) (η : SmoothForm J B ℝ 2)
+      (α : ι → SmoothForm J B ℝ 1)
+      (hα : ∀ i, ∀ y ∈ V i, (mextDerivₗ J 1 (α i)).val y = η.val y),
+      (∀ b, ∃ i, b ∈ V i) ∧ η.IsClosed ∧
+        Topology.CechOne.toHomology (closedFormModPresheaf J fun _ ↦ ⊥) V
+            (primitiveCocycle (fun _ ↦ ⊥) hα) =
+          HomologicalComplex.homologyMap (TauCeti.CategoryTheory.cechComplexMap
+            (closedFormModPresheaf J fun _ ↦ ⊥)
+            (⟨id, fun i ↦ homOfLE (hVU i)⟩ : FormalCoproduct.mk _ V ⟶ FormalCoproduct.mk _ U)) 1
+            (Topology.CechOne.toHomology (closedFormModPresheaf J fun _ ↦ ⊥) U c) := by
+  obtain ⟨V, hVU, η, α, hα, hV, hη, h⟩ :=
+    exists_toHomology_primitiveCocycle_eq_toHomology_cocyclesMap₁ hU c
+  exact ⟨V, hVU, η, α, hα, hV, hη, h.trans (Topology.CechOne.toHomology_cocyclesMap₁ _ c)⟩
 
 end TauCeti
