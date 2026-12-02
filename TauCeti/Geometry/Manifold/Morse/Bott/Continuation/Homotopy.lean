@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Homology.Homotopy
 public import Mathlib.Algebra.Homology.ShortComplex.Abelian
+public import TauCeti.Algebra.Homology.Homotopy
 public import TauCeti.Geometry.Manifold.Morse.Bott.Continuation.Basic
 
 /-!
@@ -728,17 +729,12 @@ private theorem chainMap_sub_chainMap :
 the homotopy map, from total degree `k` to total degree `k + 1`. -/
 noncomputable def chainHomotopy :
     _root_.Homotopy (Q₀.chainMap hboundary hpushforward hboundary' hpushforward' hQ₀)
-      (Q₁.chainMap hboundary hpushforward hboundary' hpushforward' hQ₁) where
-  hom i j := if hij : (ComplexShape.down ℤ).Rel j i then
-    K.chainHomotopyHom hboundary hpushforward hboundary' hpushforward' hK i j hij else 0
-  zero _ _ hij := dite_eq_right hij
-  comm k := by
-    have r₁₀ : (ComplexShape.down ℤ).Rel k (k - 1) := sub_add_cancel k 1
-    have r₂₁ : (ComplexShape.down ℤ).Rel (k + 1) k := rfl
-    rw [dNext_eq _ r₁₀, prevD_eq _ r₂₁, dite_eq_left r₁₀, dite_eq_left r₂₁,
-      ← sub_eq_iff_eq_add, ← HomologicalComplex.sub_f_apply,
-      K.chainMap_sub_chainMap hboundary hpushforward hboundary' hpushforward' hQ₀ hQ₁ hK,
-      _root_.Homotopy.nullHomotopicMap'_f r₂₁ r₁₀]
+      (Q₁.chainMap hboundary hpushforward hboundary' hpushforward' hQ₁) :=
+  _root_.Homotopy.equivSubZero.symm <|
+    (_root_.Homotopy.ofEq
+      (K.chainMap_sub_chainMap hboundary hpushforward hboundary' hpushforward' hQ₀ hQ₁ hK)).trans
+      (_root_.Homotopy.nullHomotopy'
+        (K.chainHomotopyHom hboundary hpushforward hboundary' hpushforward' hK))
 
 /-- The chain homotopy from total degree `i` to total degree `j = i + 1` is the homotopy map. -/
 theorem chainHomotopy_hom_apply {i j : ℤ} (hij : i + 1 = j)
@@ -746,8 +742,13 @@ theorem chainHomotopy_hom_apply {i j : ℤ} (hij : i + 1 = j)
     ((((K.chainHomotopy hboundary hpushforward hboundary' hpushforward' hQ₀ hQ₁ hK).hom i j).hom x :
         B'.totalDegree S' j)).val = K.map (x : B.totalDegree S i).val := by
   have h : (K.chainHomotopy hboundary hpushforward hboundary' hpushforward' hQ₀ hQ₁ hK).hom i j =
-      K.chainHomotopyHom hboundary hpushforward hboundary' hpushforward' hK i j hij :=
-    dite_eq_left hij
+      K.chainHomotopyHom hboundary hpushforward hboundary' hpushforward' hK i j hij := by
+    rw [chainHomotopy,
+      ← _root_.Homotopy.equivSubZero_apply_hom (_root_.Homotopy.equivSubZero.symm _),
+      Equiv.apply_symm_apply]
+    simp only [_root_.Homotopy.trans_hom, _root_.Homotopy.ofEq_hom,
+      _root_.Homotopy.nullHomotopy'_hom, Pi.zero_apply, ComplexShape.down_Rel, hij,
+      ↓reduceDIte, zero_add]
   rw [h]
   exact K.chainHomotopyHom_apply hboundary hpushforward hboundary' hpushforward' hK i j hij x
 
