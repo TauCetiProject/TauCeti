@@ -64,9 +64,7 @@ theorem subsingleton_tensorProduct_zmod_iff (n : ℕ) :
 
 /-- **Scalar extension of a group killed by `n` is faithful on elements.** If `G` is killed by
 `n ≠ 0` and `k` is a `ZMod n`-algebra whose structure map is injective, for instance a nonzero ring
-of prime characteristic `n`, then `1 ⊗ g` is nonzero in `k ⊗[ℤ] G` for every nonzero `g`. A
-homomorphism `φ : G →+ ZMod n` with `φ g ≠ 0` gives the additive map `r ⊗ x ↦ r * φ x`, which
-sends `1 ⊗ g` to the image of `φ g` in `k`. -/
+of prime characteristic `n`, then `1 ⊗ g` is nonzero in `k ⊗[ℤ] G` for every nonzero `g`. -/
 theorem one_tmul_ne_zero_of_nsmul_eq_zero {n : ℕ} [NeZero n] {k : Type*} [Ring k]
     [Algebra (ZMod n) k] [FaithfulSMul (ZMod n) k] (hG : ∀ x : G, n • x = 0) {g : G}
     (hg : g ≠ 0) : (1 : k) ⊗ₜ[ℤ] g ≠ 0 := by

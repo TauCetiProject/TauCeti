@@ -127,6 +127,13 @@ theorem units_map_mapRingEquiv_complexConj [CharZero K] [IsCMField K] [Algebra.I
   -- Mathlib defines `unitsComplexConj K` as `Units.mapEquiv` of this ring isomorphism.
   rfl
 
+/-- Complex conjugation on the units of `𝓞 K` is an involution. -/
+@[simp]
+theorem unitsComplexConj_unitsComplexConj [CharZero K] [IsCMField K] [Algebra.IsIntegral ℚ K]
+    (u : (𝓞 K)ˣ) : unitsComplexConj K (unitsComplexConj K u) = u := by
+  simp_rw [Units.ext_iff, RingOfIntegers.ext_iff, Units.coe_mapEquiv, RingEquiv.coe_toMulEquiv,
+    RingOfIntegers.mapRingEquiv_apply, AlgEquiv.coe_toRingEquiv, complexConj_apply_apply]
+
 /-- A field of characteristic zero has the primitive square root of unity `-1`, so a prime `p`
 for which it has no primitive `p`-th root of unity is not `2`. -/
 private theorem ne_two_of_not_exists_isPrimitiveRoot [CharZero K] {p : ℕ}
@@ -283,9 +290,7 @@ private theorem sub_conj_mem_span_torsion {p : ℕ} (hp : p.Prime)
           unitsComplexConj K (u * (unitsComplexConj K u)⁻¹) ∈
           (powMonoidHom p : (𝓞 K)ˣ →* (𝓞 K)ˣ).range := by
         refine ⟨1, ?_⟩
-        rw [powMonoidHom_apply, one_pow, map_mul, map_inv,
-          show unitsComplexConj K (unitsComplexConj K u) = u from
-            Units.ext (RingOfIntegers.ext (complexConj_apply_apply K u))]
+        rw [powMonoidHom_apply, one_pow, map_mul, map_inv, unitsComplexConj_unitsComplexConj]
         group
       obtain ⟨ζ, hζ, -, ⟨b, rfl⟩, hζb⟩ := Subgroup.mem_sup.1
         (mem_torsion_sup_range_pow_of_mul_unitsComplexConj_mem (hp.odd_of_ne_two hodd) hanti)

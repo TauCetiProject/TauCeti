@@ -132,9 +132,7 @@ theorem torsion_eq_one_or_neg_one_of_torsionOrder_eq_two (h : torsionOrder K = 2
   · exact .inr (Units.ext hx)
 
 /-- For a prime `p`, every torsion unit of `𝓞 K` is a `p`-th power in `(𝓞 K)ˣ` if and only if
-`K` contains no primitive `p`-th root of unity. A `p`-th root of a torsion unit is itself torsion,
-so the left side says that `p`-th powering maps the finite group `torsion K` onto itself, which
-happens exactly when `p` does not divide `torsionOrder K`. -/
+`K` contains no primitive `p`-th root of unity. -/
 theorem torsion_le_range_pow_iff {p : ℕ} (hp : p.Prime) :
     torsion K ≤ (powMonoidHom p : (𝓞 K)ˣ →* (𝓞 K)ˣ).range ↔
       ¬ ∃ ζ : K, IsPrimitiveRoot ζ p := by
@@ -157,9 +155,7 @@ theorem torsion_le_range_pow_iff {p : ℕ} (hp : p.Prime) :
 
 /-- When `K` contains `n` distinct `n`-th roots of unity, any ring automorphism `f : K ≃+* K` acts
 on every torsion unit `η` of `𝓞 K` modulo `n`-th powers by raising `η` to the modulo-`n`
-cyclotomic character `modularCyclotomicCharacter K hcard f`. On the cyclic group `torsion K` the
-automorphism is a power map `g ↦ g ^ a`, and comparing with the cyclotomic character on a primitive
-`n`-th root of unity shows that `a` agrees with it modulo `n`. -/
+cyclotomic character `modularCyclotomicCharacter K hcard f`. -/
 theorem mapRingEquiv_torsion_mul_inv_pow_mem_range_pow {n : ℕ} [NeZero n]
     (hcard : Nat.card {x // x ∈ rootsOfUnity n K} = n) (f : K ≃+* K) {η : (𝓞 K)ˣ}
     (hη : η ∈ torsion K) :
