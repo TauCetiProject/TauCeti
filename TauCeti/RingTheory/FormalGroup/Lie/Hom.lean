@@ -15,6 +15,9 @@ laws of two `FormalLieGroup`s. The coordinate variables give `FormalLieGroup.Hom
 and `MvPowerSeries.subst` gives `FormalLieGroup.Hom.comp`. Use `FormalLieGroup.Hom.ext`
 to compare maps coordinatewise. `FormalLieGroup.Hom.instAddCommMonoid` uses substitution
 into the codomain law for pointwise addition and the all-zero tuple for zero.
+Composition preserves both in each argument, as shown by `FormalLieGroup.Hom.add_comp`,
+`FormalLieGroup.Hom.comp_add`, `FormalLieGroup.Hom.zero_comp`, and
+`FormalLieGroup.Hom.comp_zero`.
 
 ## References
 
@@ -183,7 +186,7 @@ noncomputable instance : Add (Hom F G) where
             (Sum.comp_elim (rename e) f.toPowerSeries g.toPowerSeries)
         rw [subst_comp_subst_apply hsubst F.hasSubst_law, hfamily]
         simp only [f.map_law, g.map_law, hrename]
-        exact G.law_medial (f.hasSubst.rename Sum.inl) (f.hasSubst.rename Sum.inr)
+        exact G.law_law_law_comm' (f.hasSubst.rename Sum.inl) (f.hasSubst.rename Sum.inr)
           (g.hasSubst.rename Sum.inl) (g.hasSubst.rename Sum.inr) i }
 
 /-- Every coordinate of the zero homomorphism is the zero series. -/
@@ -209,6 +212,44 @@ noncomputable instance instAddCommMonoid : AddCommMonoid (Hom F G) where
   add_comm f g := ext fun i ↦ by
     simpa only [toPowerSeries_add] using G.law_comm' g.hasSubst f.hasSubst i
   nsmul := nsmulRec
+
+/-- Composition with the zero homomorphism on the target is zero. -/
+@[simp]
+theorem zero_comp {F G H : FormalLieGroup R} (f : Hom F G) : (0 : Hom G H).comp f = 0 := by
+  apply ext
+  intro i
+  simp only [comp_toPowerSeries, toPowerSeries_zero, ← coe_substAlgHom f.hasSubst, map_zero]
+
+/-- Composition distributes over addition in its outer homomorphism. -/
+theorem add_comp {F G H : FormalLieGroup R} (g₁ g₂ : Hom G H) (f : Hom F G) :
+    (g₁ + g₂).comp f = g₁.comp f + g₂.comp f := by
+  apply ext
+  intro i
+  simp only [comp_toPowerSeries, toPowerSeries_add]
+  rw [subst_comp_subst_apply (g₁.hasSubst.sumElim g₂.hasSubst) f.hasSubst]
+  exact congrArg (subst · (H.law i))
+    (Sum.comp_elim (subst f.toPowerSeries) g₁.toPowerSeries g₂.toPowerSeries)
+
+/-- Composition distributes over addition in its inner homomorphism. -/
+theorem comp_add {F G H : FormalLieGroup R} (h : Hom G H) (f₁ f₂ : Hom F G) :
+    h.comp (f₁ + f₂) = h.comp f₁ + h.comp f₂ := by
+  apply ext
+  intro i
+  simp only [comp_toPowerSeries, toPowerSeries_add]
+  let a := Sum.elim f₁.toPowerSeries f₂.toPowerSeries
+  have ha : HasSubst a := f₁.hasSubst.sumElim f₂.hasSubst
+  simpa only [a, Function.comp_def, Sum.elim_inl, Sum.elim_inr,
+    comp_toPowerSeries, toPowerSeries_add] using
+    h.map_law_subst ha i
+
+/-- Composition with the zero homomorphism on the source is zero. -/
+@[simp]
+theorem comp_zero {F G H : FormalLieGroup R} (h : Hom G H) : h.comp (0 : Hom F G) = 0 := by
+  apply ext
+  intro i
+  simp only [comp_toPowerSeries, toPowerSeries_zero, ← Pi.zero_def]
+  exact subst_zero_of_constantCoeff_zero (h.constantCoeff_eq_zero i)
+
 end Hom
 
 end TauCeti.FormalLieGroup

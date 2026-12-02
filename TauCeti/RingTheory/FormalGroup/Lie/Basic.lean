@@ -14,7 +14,7 @@ public import TauCeti.RingTheory.MvPowerSeries.Rename
 formal group law over a commutative ring. The axioms use `MvPowerSeries.subst`
 for composition and `MvPowerSeries.rename` to place the inner laws in the
 appropriate variable blocks for associativity. Use `FormalLieGroup.hasSubst_law` and
-`FormalLieGroup.law_assoc'` to compose laws, `FormalLieGroup.law_medial` to interchange
+`FormalLieGroup.law_assoc'` to compose laws, `FormalLieGroup.law_law_law_comm'` to interchange
 two pairs of inputs, and `FormalLieGroup.coeff_single_inl_law` and
 `FormalLieGroup.coeff_single_inr_law` to read off the linear part `X + Y`.
 
@@ -169,7 +169,7 @@ theorem law_assoc' {f g h : Fin F.dimension → MvPowerSeries σ R}
     using congrArg (subst a) hassoc
 
 /-- The interchange identity for `F.law` on four inputs satisfying `HasSubst`. -/
-theorem law_medial {f g h k : Fin F.dimension → MvPowerSeries σ R}
+theorem law_law_law_comm' {f g h k : Fin F.dimension → MvPowerSeries σ R}
     (hf : HasSubst f) (hg : HasSubst g) (hh : HasSubst h) (hk : HasSubst k)
     (i : Fin F.dimension) :
     (F.law i).subst (Sum.elim (fun j ↦ (F.law j).subst (Sum.elim f g))
