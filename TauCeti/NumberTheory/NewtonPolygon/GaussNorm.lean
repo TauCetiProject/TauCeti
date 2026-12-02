@@ -10,8 +10,6 @@ public import TauCeti.Analysis.Convex.Sequence.Face
 public import TauCeti.NumberTheory.NewtonPolygon.Slopes
 public import TauCeti.RingTheory.PowerSeries.GaussNorm
 
-import TauCeti.Analysis.Convex.Sequence.Regularity
-
 /-!
 # Gauss norms and Newton supporting values
 
