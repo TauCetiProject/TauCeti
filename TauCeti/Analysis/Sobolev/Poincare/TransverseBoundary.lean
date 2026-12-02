@@ -11,7 +11,6 @@ public import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.ContDiff
 import Mathlib.MeasureTheory.Measure.Support
 import TauCeti.Analysis.Sobolev.Trace.Cube
-import TauCeti.Data.ENNReal.Mul
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 
@@ -81,10 +80,9 @@ theorem ofReal_mul_eNorm_sq_le_lintegral_eNorm_sq_add_lintegral_eNorm_deriv_sq {
       2 * ‖v u‖ₑ ^ 2 + 2 * ENNReal.ofReal (b - a) ^ 2 * ‖deriv v u‖ₑ ^ 2 := by
     have hreal : (b - a) * (2 / (b - a) * (‖v u‖ ^ 2 + (b - a) ^ 2 * ‖deriv v u‖ ^ 2)) =
         2 * (‖v u‖ ^ 2 + (b - a) ^ 2 * ‖deriv v u‖ ^ 2) := by field_simp [hba.ne']
-    rw [← ENNReal.ofReal_mul hba.le, hreal,
-      ENNReal.ofReal_mul_add_mul zero_le_two (sq_nonneg _) (sq_nonneg _) (sq_nonneg _),
-      ENNReal.ofReal_ofNat, ENNReal.ofReal_pow hba.le, ENNReal.ofReal_pow (norm_nonneg _),
-      ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm, ofReal_norm]
+    rw [← ENNReal.ofReal_mul hba.le, hreal]
+    simp [ENNReal.ofReal_mul, ENNReal.ofReal_add, ENNReal.ofReal_pow, ofReal_norm, hba.le,
+      sq_nonneg, mul_nonneg]
     ring
   have hv_meas : AEMeasurable (fun u ↦ 2 * ‖v u‖ₑ ^ 2) (volume.restrict (Icc a b)) :=
     (((continuous_eNorm.comp_continuousOn hv.continuousOn).aemeasurable

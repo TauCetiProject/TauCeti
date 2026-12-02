@@ -202,6 +202,13 @@ theorem eNorm_sq_le_setLIntegral_sobolevTrace_Icc {E : Type*} [SeminormedAddComm
 
 /-! ### Parameterized 1D Sobolev trace -/
 
+private theorem lintegral_mul_add_mul {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    {c₁ c₂ : ℝ} {f g : α → ℝ≥0∞} (hf : Measurable f) :
+    ∫⁻ x, ENNReal.ofReal c₁ * (f x + ENNReal.ofReal c₂ * g x) ∂μ =
+      ENNReal.ofReal c₁ * ((∫⁻ x, f x ∂μ) + ENNReal.ofReal c₂ * ∫⁻ x, g x ∂μ) := by
+  rw [lintegral_const_mul' _ _ ofReal_ne_top, lintegral_add_left hf,
+    lintegral_const_mul' _ _ ofReal_ne_top]
+
 /-- **Parameterized 1D Sobolev trace inequality.** Let `(Ω, σ)` be an `SFinite` measure space, `E`
 a real seminormed space with `[OpensMeasurableSpace E]`, `a < b`, and `t ∈ [a, b]`. Assume that
 `↿g` and `↿B` are measurable, and that for `σ`-almost all `ω`, `s ↦ g s ω` is continuous on
@@ -246,8 +253,7 @@ theorem lintegral_eNorm_sq_le_setLIntegral_sobolevTrace {Ω E : Type*} [Measurab
         have hg_s : Measurable fun ω : Ω ↦ ‖g s ω‖ₑ ^ 2 := by
           have : Measurable fun ω : Ω ↦ g s ω := hg.comp measurable_prodMk_left
           fun_prop
-        rw [lintegral_const_mul' _ _ ofReal_ne_top, lintegral_add_left hg_s,
-          lintegral_const_mul' _ _ ofReal_ne_top]
+        exact lintegral_mul_add_mul hg_s
 
 /-! ### Iterated Sobolev trace on a cube -/
 
@@ -256,8 +262,7 @@ private theorem lintegral_mul_add_mul_sum {α L : Type*} [MeasurableSpace α] [F
     (hf : Measurable f) (hg : ∀ l : L, Measurable (g l)) :
     ∫⁻ x, ENNReal.ofReal c₁ * (f x + ENNReal.ofReal c₂ * ∑ l : L, g l x) ∂μ =
       ENNReal.ofReal c₁ * ((∫⁻ x, f x ∂μ) + ENNReal.ofReal c₂ * ∑ l : L, ∫⁻ x, g l x ∂μ) := by
-  rw [lintegral_const_mul' _ _ ofReal_ne_top, lintegral_add_left hf,
-    lintegral_const_mul' _ _ ofReal_ne_top, lintegral_finsetSum _ fun l _ ↦ hg l]
+  rw [lintegral_mul_add_mul hf, lintegral_finsetSum _ fun l _ ↦ hg l]
 
 private theorem lintegral_ofReal_sum_mul_norm_sq_le {Ω E L : Type*} [MeasurableSpace Ω]
     {σ : Measure Ω} [SeminormedAddCommGroup E] [MeasurableSpace E] [OpensMeasurableSpace E]
