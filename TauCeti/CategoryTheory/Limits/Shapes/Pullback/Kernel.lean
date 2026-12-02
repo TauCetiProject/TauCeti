@@ -17,7 +17,8 @@ of `f` along `0 ⟶ Y` (`CategoryTheory.IsPullback.kernel_ι`). Hence every clas
 stable under base change contains `kernel f ⟶ 0` whenever it contains `f`; for instance the
 kernel of a morphism with a right lifting property inherits that property. Conversely, a pullback
 of `f` along a morphism out of a zero object is a kernel of `f`
-(`CategoryTheory.IsPullback.isLimitKernelForkOfIsZero`); this needs no zero object to exist.
+(`CategoryTheory.IsPullback.isLimitKernelForkOfIsZero`). That source must itself be a zero
+object (an `IsZero` hypothesis), but no `HasZeroObject C` instance is required.
 -/
 
 public section
