@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Valuation.ValuationSubring
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Dominant
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 
@@ -31,8 +32,11 @@ transvection membership properties:
 * `ValuationSubring.exists_mem_upperUnitriangularGroup_isLowerTriangular_inv_mul` and
   `ValuationSubring.exists_map_iwahoriOne_split`: Iwahori factorization and uniform dominant
   splitting of elements of `I₁`.
-* `TauCeti.valuation_diag_eq_one_of_mem_map_iwahoriOne`: every diagonal entry of `g ∈ I₁`
-  has valuation `1`.
+* `TauCeti.valuation_diag_eq_one_of_mem_map_iwahoriOne` and
+  `TauCeti.valuation_eq_one_of_diagGL_mem_map_iwahoriOne`: every diagonal entry of `g ∈ I₁`
+  (in particular each entry `t i` of `diagGL t ∈ I₁`) has valuation `1`.
+* `TauCeti.diagGL_mem_dominantDiagSubmonoid_of_mem_map_iwahoriOne`: every diagonal matrix in `I₁`
+  lies in `A.valuation.dominantDiagSubmonoid m`.
 * `TauCeti.transvectionUnit_mem_map_iwahoriOne_iff`: a transvection `1 + c E_{ij}`
   (`i ≠ j`) lies in `I₁` iff `v(c) ≤ 1` when `i < j`, and `v(c) < 1` when `j < i`.
 * `TauCeti.transvectionUnit_mem_map_iwahoriOne`: the sufficient condition `v w < 1`, or
@@ -231,6 +235,22 @@ theorem valuation_diag_eq_one_of_mem_map_iwahoriOne {g : GL m K}
     A.valuation (g i i) = 1 := by
   obtain ⟨-, -, hdiag⟩ := (mem_map_iwahoriOne_iff A).mp hg
   simpa [add_sub_cancel] using A.valuation.map_one_add_of_lt (hdiag i)
+
+/-- Every entry `t i` of a diagonal matrix `diagGL t` in the pro-`p` Iwahori subgroup `I₁ ⊆ GL_m(K)`
+has valuation `1`. -/
+theorem valuation_eq_one_of_diagGL_mem_map_iwahoriOne {t : m → Kˣ}
+    (ht : diagGL t ∈ (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K))) (i : m) :
+    A.valuation (t i : K) = 1 := by
+  simpa [diagGL_coe] using valuation_diag_eq_one_of_mem_map_iwahoriOne ht i
+
+/-- A diagonal matrix lying in the pro-`p` Iwahori subgroup `I₁ ⊆ GL_m(K)` is dominant, since all
+its diagonal entries have valuation `1`. -/
+theorem diagGL_mem_dominantDiagSubmonoid_of_mem_map_iwahoriOne {t : m → Kˣ}
+    (ht : diagGL t ∈ (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K))) :
+    diagGL t ∈ A.valuation.dominantDiagSubmonoid m :=
+  (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr fun i j _ ↦
+    ((valuation_eq_one_of_diagGL_mem_map_iwahoriOne ht i).trans
+      (valuation_eq_one_of_diagGL_mem_map_iwahoriOne ht j).symm).le
 
 /-- A transvection `1 + c E_{ij}` (`i ≠ j`) lies in the pro-`p` Iwahori subgroup `I₁ ⊆ GL_m(K)`
 iff `A.valuation c ≤ 1` when `i < j` and `A.valuation c < 1` when `j < i`. -/
