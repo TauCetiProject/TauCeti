@@ -186,18 +186,6 @@ theorem diracWeylDisc_eq_closedBall (hq : IntegrableOn q (Icc 0 t)) (ht : 0 < t)
   · nlinarith
   · nlinarith
 
-/-- `|Y(s)|² = |Y₀(s)|² + |Y₁(s)|²` for a solution `Y(s) = M(s, z) v` is interval integrable on
-`[0, t]`. -/
-private theorem intervalIntegrable_norm_sq_diracFundamentalMatrix_mulVec
-    (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) (z : ℂ) (v : Fin 2 → ℂ) :
-    IntervalIntegrable (fun s ↦ ‖(diracFundamentalMatrix q s z *ᵥ v) 0‖ ^ 2 +
-      ‖(diracFundamentalMatrix q s z *ᵥ v) 1‖ ^ 2) volume 0 t := by
-  have hc (i : Fin 2) := (continuous_apply i).comp_continuousOn
-    (continuousOn_diracFundamentalMatrix_mulVec hq (left_mem_Icc.2 ht) z v)
-  refine ContinuousOn.intervalIntegrable ?_
-  rw [uIcc_of_le ht]
-  exact (((hc 0).norm).pow 2).add (((hc 1).norm).pow 2)
-
 /-- **The Weyl discs are nested.** In the closed upper half-plane, `D_t(z) ⊆ D_s(z)` for
 `0 ≤ s ≤ t`. -/
 theorem diracWeylDisc_subset_diracWeylDisc {s : ℝ} (hq : IntegrableOn q (Icc 0 t)) (hs : 0 ≤ s)
@@ -236,6 +224,27 @@ private theorem aestronglyMeasurable_norm_sq_diracFundamentalMatrix_mulVec
     (isDiracSolution_diracFundamentalMatrix_mulVec hq z v).continuousOn
   exact (((((hc 0).norm).pow 2).add (((hc 1).norm).pow 2)).mono Ioi_subset_Ici_self)
     |>.aestronglyMeasurable measurableSet_Ioi
+
+/-- If the solutions `M(·, z) v` and `M(·, z) v'` are square-integrable on `(0, ∞)`, so is
+`M(·, z) (a v + b v')`. -/
+private theorem integrableOn_norm_sq_diracFundamentalMatrix_mulVec_smul_add_smul
+    (hq : LocallyIntegrableOn q (Ici 0)) {v v' : Fin 2 → ℂ}
+    (hv : IntegrableOn (fun s ↦ ‖(diracFundamentalMatrix q s z *ᵥ v) 0‖ ^ 2 +
+      ‖(diracFundamentalMatrix q s z *ᵥ v) 1‖ ^ 2) (Ioi 0))
+    (hv' : IntegrableOn (fun s ↦ ‖(diracFundamentalMatrix q s z *ᵥ v') 0‖ ^ 2 +
+      ‖(diracFundamentalMatrix q s z *ᵥ v') 1‖ ^ 2) (Ioi 0)) (a b : ℂ) :
+    IntegrableOn (fun s ↦ ‖(diracFundamentalMatrix q s z *ᵥ (a • v + b • v')) 0‖ ^ 2 +
+      ‖(diracFundamentalMatrix q s z *ᵥ (a • v + b • v')) 1‖ ^ 2) (Ioi 0) := by
+  refine ((hv.const_mul (2 * ‖a‖ ^ 2)).add (hv'.const_mul (2 * ‖b‖ ^ 2))).mono'
+    (aestronglyMeasurable_norm_sq_diracFundamentalMatrix_mulVec hq z _)
+    (Eventually.of_forall fun s ↦ ?_)
+  rw [Real.norm_of_nonneg (by positivity)]
+  have h (i : Fin 2) := (pow_le_pow_left₀ (norm_nonneg _) (norm_add_le
+    (a * (diracFundamentalMatrix q s z *ᵥ v) i) (b * (diracFundamentalMatrix q s z *ᵥ v') i))
+    2).trans add_sq_le
+  simp only [mulVec_add, mulVec_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul, norm_mul,
+    mul_pow] at h ⊢
+  nlinarith [h 0, h 1]
 
 /-- If `w` lies in every Weyl disc `D_t(z)`, `Im z > 0`, then `Φ + wΘ` is square-integrable on
 `(0, ∞)`. -/
@@ -279,21 +288,15 @@ theorem not_integrableOn_norm_sq_diracFundamentalMatrix (hq : LocallyIntegrableO
     hq.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc
   obtain ⟨w, hw⟩ := exists_forall_mem_diracWeylDisc hq hz
   have hY := integrableOn_norm_sq_of_forall_mem_diracWeylDisc hq hz hw
-  simp only [mulVec, dotProduct, Fin.sum_univ_two, cons_val_zero, cons_val_one, mul_one] at hY
   -- `Φ = (Φ + wΘ) - wΘ` is square-integrable too.
-  have hΦ : IntegrableOn (fun s ↦ ‖diracFundamentalMatrix q s z 0 1‖ ^ 2 +
-      ‖diracFundamentalMatrix q s z 1 1‖ ^ 2) (Ioi 0) := by
-    refine ((hY.const_mul 2).add (hΘ.const_mul (2 * ‖w‖ ^ 2))).mono'
-      (by simpa [mulVec, dotProduct, Fin.sum_univ_two] using
-        aestronglyMeasurable_norm_sq_diracFundamentalMatrix_mulVec hq z ![0, 1])
-      (Eventually.of_forall fun s ↦ ?_)
-    simp only [Pi.add_apply]
-    rw [Real.norm_of_nonneg (by positivity)]
-    have h (i : Fin 2) := (pow_le_pow_left₀ (norm_nonneg _) (norm_sub_le
-      (diracFundamentalMatrix q s z i 0 * w + diracFundamentalMatrix q s z i 1)
-      (diracFundamentalMatrix q s z i 0 * w)) 2).trans add_sq_le
-    simp only [add_sub_cancel_left, norm_mul, mul_pow] at h
-    nlinarith [h 0, h 1]
+  have hΦ := integrableOn_norm_sq_diracFundamentalMatrix_mulVec_smul_add_smul hq hY
+    (v' := ![1, 0]) (by simpa [mulVec, dotProduct, Fin.sum_univ_two] using hΘ) 1 (-w)
+  have h01 : (1 : ℂ) • ![w, 1] + (-w) • ![1, 0] = ![0, 1] := by
+    ext i
+    fin_cases i <;> simp
+  rw [h01] at hΦ
+  simp only [mulVec, dotProduct, Fin.sum_univ_two, cons_val_zero, cons_val_one, mul_zero,
+    mul_one, zero_add] at hΦ
   -- But `|Θ|² + |Φ|² ≥ 2` at every time, by `det M = 1`.
   have h2 : IntegrableOn (fun _ ↦ (2 : ℝ)) (Ioi (0 : ℝ)) :=
     (hΘ.add hΦ).mono' aestronglyMeasurable_const <| (ae_restrict_iff' measurableSet_Ioi).2 <|
@@ -391,23 +394,18 @@ theorem integrableOn_norm_sq_diracFundamentalMatrix_mulVec_iff
   have hm := integrableOn_norm_sq_of_forall_mem_diracWeylDisc hq hz
     fun t ht ↦ diracWeylFunction_mem_diracWeylDisc hq hz ht
   set m := diracWeylFunction q z
-  simp only [mulVec, dotProduct, Fin.sum_univ_two, cons_val_zero, cons_val_one, mul_one] at hw hm
-  have hwm : 0 < ‖w - m‖ ^ 2 := by
-    have := norm_pos_iff.2 (sub_ne_zero.2 hne)
-    positivity
   -- `Θ = ((Φ + wΘ) - (Φ + mΘ)) / (w - m)` would be square-integrable.
-  refine not_integrableOn_norm_sq_diracFundamentalMatrix hq hz <|
-    ((hw.add hm).const_mul (2 / ‖w - m‖ ^ 2)).mono'
-      (by simpa [mulVec, dotProduct, Fin.sum_univ_two] using
-        aestronglyMeasurable_norm_sq_diracFundamentalMatrix_mulVec hq z ![1, 0])
-      (Eventually.of_forall fun s ↦ ?_)
-  simp only [Pi.add_apply]
-  rw [Real.norm_of_nonneg (by positivity), div_mul_eq_mul_div, le_div_iff₀ hwm]
-  have h (i : Fin 2) := (pow_le_pow_left₀ (norm_nonneg _) (norm_sub_le
-    (diracFundamentalMatrix q s z i 0 * w + diracFundamentalMatrix q s z i 1)
-    (diracFundamentalMatrix q s z i 0 * m + diracFundamentalMatrix q s z i 1)) 2).trans add_sq_le
-  simp only [add_sub_add_right_eq_sub, ← mul_sub, norm_mul, mul_pow] at h
-  nlinarith [h 0, h 1]
+  have hΘ := integrableOn_norm_sq_diracFundamentalMatrix_mulVec_smul_add_smul hq hw hm
+    (w - m)⁻¹ (-(w - m)⁻¹)
+  have h10 : (w - m)⁻¹ • ![w, 1] + (-(w - m)⁻¹) • ![m, 1] = ![1, 0] := by
+    have := sub_ne_zero.2 hne
+    ext i
+    fin_cases i
+    · simp [← sub_eq_add_neg, ← mul_sub, inv_mul_cancel₀ this]
+    · simp
+  rw [h10] at hΘ
+  exact not_integrableOn_norm_sq_diracFundamentalMatrix hq hz
+    (by simpa [mulVec, dotProduct, Fin.sum_univ_two] using hΘ)
 
 /-- The Weyl function lies in the upper half-plane. -/
 theorem im_diracWeylFunction_pos (hq : LocallyIntegrableOn q (Ici 0)) (hz : 0 < z.im) :
@@ -415,20 +413,8 @@ theorem im_diracWeylFunction_pos (hq : LocallyIntegrableOn q (Ici 0)) (hz : 0 < 
   have hq1 : IntegrableOn q (Icc 0 1) :=
     hq.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc
   refine lt_of_lt_of_le (mul_pos hz ?_) (diracWeylFunction_mem_diracWeylDisc hq hz zero_le_one)
-  refine intervalIntegral.intervalIntegral_pos_of_pos_on
-    (intervalIntegrable_norm_sq_diracFundamentalMatrix_mulVec hq1 zero_le_one z _)
-    (fun s hs ↦ ?_) one_pos
-  -- `M(s, z) (m, 1) ≠ 0` since `det M(s, z) = 1`.
-  have hY : diracFundamentalMatrix q s z *ᵥ ![diracWeylFunction q z, 1] ≠ 0 := fun h ↦ by
-    have hdet := det_diracFundamentalMatrix (q := q) (t := s) (hq1.mono_set (by
-      rw [uIcc_of_le hs.1.le]; exact Icc_subset_Icc_right hs.2.le)) z
-    have := congrFun (eq_zero_of_mulVec_eq_zero (by simp [hdet]) h) 1
-    simp at this
-  refine (add_nonneg (sq_nonneg _) (sq_nonneg _)).lt_of_ne fun h ↦ hY ?_
-  obtain ⟨h0, h1⟩ := (add_eq_zero_iff_of_nonneg (sq_nonneg _) (sq_nonneg _)).1 h.symm
-  rw [sq_eq_zero_iff, norm_eq_zero] at h0 h1
-  ext i
-  fin_cases i <;> assumption
+  exact integral_norm_sq_diracFundamentalMatrix_mulVec_pos hq1 one_pos z
+    fun h ↦ by simpa using congrFun h 1
 
 /-- **Approximation of the Weyl function.** For `t > 0` and `Im z > 0`, `-E~(t, z) / E(t, z)` is
 within the diameter `1 / (Im z ∫₀ᵗ |Θ(s, z)|² ds)` of the Weyl disc `D_t(z)` from `m(z)`. -/

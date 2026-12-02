@@ -230,7 +230,8 @@ theorem im_conj_mul_diracFundamentalMatrix_mulVec (hq : IntegrableOn q (uIcc 0 t
     have h01 := h 0 1
     have h10 := h 1 0
     have h11 := h 1 1
-    simp at h00 h01 h10 h11
+    simp only [of_apply, cons_val', cons_val_zero, cons_val_one, cons_val_fin_one, mul_zero,
+      mul_one, mul_neg, neg_mul, zero_add, add_zero, sub_zero, sub_neg_eq_add] at h00 h01 h10 h11
     linear_combination conj (y 0) * y 0 * h00 + conj (y 0) * y 1 * h01 +
       conj (y 1) * y 0 * h10 + conj (y 1) * y 1 * h11)
   have hc' (a b : ℂ) : conj b * a = conj (conj a * b) := by
