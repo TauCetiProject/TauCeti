@@ -174,6 +174,7 @@ private lemma const_last_comp_boundary_ι_comp_unionJoinIso_inv (n : ℕ) :
 problem glues, on `(∂Δ[n] ⋆ Δ[0]) ∪ (Δ[n] ⋆ ∂Δ[0]) ≅ ∂Δ[n + 1]`, to a map with last vertex `x`. -/
 private lemma hasLiftingProperty_π_of_isTerminalVertex {x : X _⦋0⦌} (hx : X.IsTerminalVertex x)
     (n : ℕ) : HasLiftingProperty ∂Δ[n].ι (slice.π (yonedaEquiv.symm x)) := by
+  -- The boundary-gluing argument follows `SSet.IsTerminalVertex.rlp_monomorphisms_comma_const`.
   have := join.isIso_inl (K := Δ[n]) not_nonempty_boundary_zero
   have := join.isIso_inl (K := ∂Δ[n]) not_nonempty_boundary_zero
   refine ⟨fun {a b} sq ↦ ?_⟩
@@ -240,9 +241,7 @@ private lemma isTerminalVertex_of_hasLiftingProperty_π {x : X _⦋0⦌}
 a trivial fibration**: it has the right lifting property with respect to all monomorphisms. Under
 `Δ[n] ⋆ Δ[0] ≅ Δ[n + 1]`, the boundary `∂Δ[n + 1]` is the union of `∂Δ[n] ⋆ Δ[0]` and
 `Δ[n] ≅ Δ[n] ⋆ ∂Δ[0]`, so that a map `∂Δ[n + 1] ⟶ X` with last vertex `x` is a lifting problem of
-`∂Δ[n] ⟶ Δ[n]` against the projection.
-The forward boundary-gluing proof and last-vertex calculation follow
-`SSet.IsTerminalVertex.rlp_monomorphisms_pullback_const`. -/
+`∂Δ[n] ⟶ Δ[n]` against the projection. -/
 theorem isTerminalVertex_iff_rlp_monomorphisms_π (x : X _⦋0⦌) :
     X.IsTerminalVertex x ↔
       (MorphismProperty.monomorphisms SSet.{u}).rlp (slice.π (yonedaEquiv.symm x)) := by
