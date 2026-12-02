@@ -36,8 +36,8 @@ or different-ideal hypotheses.
 ## Provenance
 
 `Polynomial.IsRoot.eval_derivative_cyclotomic_mul_prod` and
-`Polynomial.IsRoot.eval_derivative_cyclotomic_dvd` are salvaged and finalized from closed PR #48614
-authored by `sqrt-of-2` (Apache 2.0 license). The divisibility target and differentiation argument
+`Polynomial.IsRoot.eval_derivative_cyclotomic_dvd` are due to `sqrt-of-2` (Apache 2.0 license).
+The divisibility target and differentiation argument
 are adapted from `New.Parameters.relDifferent_spec` and
 `New.Parameters.eval_derivative_cyclotomic_dvd_q₁` in
 `grh/src/New/Derivatives/Field/PrimeDecomposition.lean` of lsernau/grh-lean
