@@ -295,6 +295,13 @@ that basis. -/
 noncomputable def mvPolynomialEquiv (b : Basis κ R L) : MvPolynomial κ R ≃ₐ[R] U :=
   (SymmetricAlgebra.equivMvPolynomial b).symm.trans (symmetricAlgebraEquiv R L)
 
+/-- The polynomial identification first passes to the symmetric algebra through the inverse of the
+polynomial equivalence induced by `b`. -/
+theorem mvPolynomialEquiv_apply (b : Basis κ R L) (p : MvPolynomial κ R) :
+    mvPolynomialEquiv R L b p =
+      symmetricAlgebraEquiv R L ((SymmetricAlgebra.equivMvPolynomial b).symm p) :=
+  (rfl)
+
 /-- The polynomial identification sends the variable `X i` to the canonical generator `ι R (b i)`
 of `U(L)`. -/
 @[simp]
@@ -327,9 +334,9 @@ polynomial homogeneous of degree `k` in the basis vectors lies in the `k`-th ste
 filtration. -/
 theorem mvPolynomialEquiv_mem_pbwFiltration (b : Basis κ R L) {k : ℕ} {p : MvPolynomial κ R}
     (hp : p.IsHomogeneous k) : mvPolynomialEquiv R L b p ∈ pbwFiltration R L k := by
-  rw [mvPolynomialEquiv, AlgEquiv.trans_apply, symmetricAlgebraEquiv_mem_pbwFiltration_iff]
-  refine TauCeti.Algebra.range_pow_le_wordFiltration _ k ?_
-  rwa [← SymmetricAlgebra.equivMvPolynomial_isHomogeneous_iff R L b, AlgEquiv.apply_symm_apply]
+  rw [mvPolynomialEquiv_apply, symmetricAlgebraEquiv_mem_pbwFiltration_iff]
+  exact TauCeti.Algebra.range_pow_le_wordFiltration _ k
+    (SymmetricAlgebra.equivMvPolynomial_symm_mem_homogeneousSubmodule b hp)
 
 /-- **A homogeneous polynomial of degree `k` has PBW filtration degree exactly `k`, unless it
 is zero**: under the polynomial identification of `U(L)` defined by a basis of the abelian Lie
@@ -339,13 +346,10 @@ theorem mvPolynomialEquiv_mem_pbwFiltrationPrevious_iff (b : Basis κ R L) {k : 
     {p : MvPolynomial κ R} (hp : p.IsHomogeneous k) :
     mvPolynomialEquiv R L b p ∈ pbwFiltrationPrevious R L k ↔ p = 0 := by
   refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, map_zero]; exact zero_mem _⟩
-  rw [mvPolynomialEquiv, AlgEquiv.trans_apply,
-    symmetricAlgebraEquiv_mem_pbwFiltrationPrevious_iff] at h
-  have hk : (SymmetricAlgebra.equivMvPolynomial b).symm p ∈
-      TauCeti.SymmetricAlgebra.homogeneousSubmodule R L k := by
-    rwa [← SymmetricAlgebra.equivMvPolynomial_isHomogeneous_iff R L b, AlgEquiv.apply_symm_apply]
+  rw [mvPolynomialEquiv_apply, symmetricAlgebraEquiv_mem_pbwFiltrationPrevious_iff] at h
   simpa using Submodule.disjoint_def.mp
-    (TauCeti.SymmetricAlgebra.disjoint_homogeneousSubmodule_wordFiltrationPrevious k) _ hk h
+    (TauCeti.SymmetricAlgebra.disjoint_homogeneousSubmodule_wordFiltrationPrevious k) _
+    (SymmetricAlgebra.equivMvPolynomial_symm_mem_homogeneousSubmodule b hp) h
 
 /-- The polynomial identification is evaluation of a polynomial at the canonical generators. -/
 theorem mvPolynomialEquiv_toAlgHom (b : Basis κ R L) :

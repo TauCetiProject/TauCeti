@@ -40,8 +40,8 @@ contains the holomorphic differential operators acting on holomorphic discrete s
 
 ## Main results
 
-* `TauCeti.mem_upperRightBlockSubalgebra_iff`: a matrix lies in the subalgebra exactly when its
-  three other blocks vanish.
+* `TauCeti.mem_upperRightBlockSubalgebra_iff_toBlocks_eq_zero`: a matrix lies in the subalgebra
+  exactly when its three other blocks vanish.
 * `TauCeti.mul_eq_zero_of_mem_upperRightBlockSubalgebra`: any two of its elements multiply to
   zero; hence the instance `IsLieAbelian`.
 
@@ -94,7 +94,7 @@ theorem fromBlocks_mem_upperRightBlockSubalgebra (X : Matrix m n R) :
 
 /-- A matrix lies in the upper right block subalgebra exactly when its upper left, lower left and
 lower right blocks vanish. -/
-theorem mem_upperRightBlockSubalgebra_iff {A : Matrix (m ⊕ n) (m ⊕ n) R} :
+theorem mem_upperRightBlockSubalgebra_iff_toBlocks_eq_zero {A : Matrix (m ⊕ n) (m ⊕ n) R} :
     A ∈ upperRightBlockSubalgebra R m n ↔
       A.toBlocks₁₁ = 0 ∧ A.toBlocks₂₁ = 0 ∧ A.toBlocks₂₂ = 0 := by
   refine ⟨?_, fun ⟨h₁₁, h₂₁, h₂₂⟩ ↦ ⟨A.toBlocks₁₂, ?_⟩⟩
@@ -162,5 +162,12 @@ theorem coe_upperRightBlockBasis_apply (i : m) (j : n) :
       fromBlocks 0 (single i j 1) 0 0 := by
   rw [upperRightBlockBasis, Module.Basis.map_apply, coe_upperRightBlockEquiv_apply,
     stdBasis_eq_single]
+
+/-- The coordinate at `(i, j)` of an element of the upper right block subalgebra in the basis of
+matrix units is the `(i, j)` entry of its upper right block. -/
+@[simp]
+theorem upperRightBlockBasis_repr_apply (A : upperRightBlockSubalgebra R m n) (i : m) (j : n) :
+    (upperRightBlockBasis R m n).repr A (i, j) = (A : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₁₂ i j := by
+  simp [upperRightBlockBasis, stdBasis]
 
 end TauCeti

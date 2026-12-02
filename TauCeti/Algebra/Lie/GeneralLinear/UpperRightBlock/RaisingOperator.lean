@@ -34,8 +34,8 @@ series of `U(n, n)`, to reach the highest weight vectors of its branching to `U(
 This file defines that operator, `TauCeti.leadingMinorRaisingOperator R r s`, and proves its
 algebraic properties: its symbol is `p_{r,s}`, it is multiplicative in the partitions, and it has
 PBW degree exactly `∑ᵢ rᵢ + ∑ⱼ sⱼ`. The symbol has integer coefficients
-(`TauCeti.map_diagonalBlocksLeadingMinorProd`), so the operator is defined over every coefficient
-ring, in particular over any number field containing the coefficients of the compact types.
+(`TauCeti.map_diagonalBlocksLeadingMinorProd`): it is the image of the polynomial over `ℤ`, so the
+operator is defined uniformly over every commutative coefficient ring.
 
 ## Main definitions
 
@@ -140,7 +140,7 @@ theorem leadingMinorRaisingOperator_notMem_pbwFiltrationPrevious [Nontrivial R] 
 
 /-- For the partition of `a` with all parts `1` and the zero partition of `b`, the raising operator
 is the determinant of the canonical generators `ι E_{ij}`, for `i, j : a`, of the upper left
-`a × a` block of `𝔭⁺`; it is not a power of the first generator. -/
+`a × a` block of `𝔭⁺`. -/
 theorem leadingMinorRaisingOperator_one_zero :
     leadingMinorRaisingOperator R (1 : a → ℕ) (0 : b → ℕ) =
       (Matrix.of fun i j : a ↦ _root_.UniversalEnvelopingAlgebra.ι R
