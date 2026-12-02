@@ -160,8 +160,8 @@ private theorem ae_sum_sub_lt_of_nonpos {ι : Type*} {X : ι → Ω → ℝ} {μ
 /-- Bennett's upper tail inequality. At `ε = 0` (for `b ≠ 0` and `v > 0`), `bennettH 0 = 0`
 yields `1` without division by zero; when `b = 0` or `v = 0`, division by zero makes the
 right-hand side degenerate to `1`. When `b < 0` and `1 + b * ε / v ≤ 0` with `v, ε > 0`, the tail
-evaluated outside `[-1, ∞)` using Mathlib's `Real.log` convention only when `1 + b * ε / v < 0`
-(where the right-hand side can exceed `1`). -/
+event is null; `Real.bennettH` is evaluated outside `[-1, ∞)` under Mathlib's `Real.log`
+convention only when `1 + b * ε / v < 0` (where the right-hand side can exceed `1`). -/
 theorem measureReal_sum_sub_ge_le_bennett {ι : Type*} {X : ι → Ω → ℝ} {μ : Measure Ω}
     (h_indep : iIndepFun X μ) {s : Finset ι} {b v : ℝ} (hX : ∀ i ∈ s, MemLp (X i) 2 μ)
     (hle : ∀ i ∈ s, ∀ᵐ ω ∂μ, X i ω ≤ b) (hv : ∑ i ∈ s, ∫ ω, X i ω ^ 2 ∂μ ≤ v) {ε : ℝ}
