@@ -18,7 +18,7 @@ Because `ENNReal.ofReal` vanishes on `(-∞, 0]`, it absorbs the positive part
 (`ENNReal.ofReal_div_sub_one`). For `0 ≤ q ≤ p`, `ENNReal.ofReal` splits `p` into `p - q` and `q`.
 With `p = 1` and `q = θ`, this says that the interpolation weights `1 - θ` and `θ` sum to one in
 `ℝ≥0∞`. In the other direction, `ENNReal.toReal` vanishes at `∞`, so an exponent `q` with
-`0 < a * q.toReal` is finite.
+`0 < a * q.toReal` is finite, and `ENNReal.toReal` of `min 1 p` is positive for `p ≠ 0`.
 
 For a class `P` of functions `α → ℝ`, the quantity
 `⨆ (F : α → ℝ) (_ : P F), ENNReal.ofReal (⨆ x, F x)` in `ℝ≥0∞` is the supremum of the maxima of
@@ -34,6 +34,7 @@ reparametrization of the class along surjections.
 * `ENNReal.ofReal_div_sub_one`:
   `ENNReal.ofReal (p / (p - 1)) = ENNReal.ofReal p / (ENNReal.ofReal p - 1)` for `1 < p`.
 * `ENNReal.ne_top_of_pos_mul_toReal`: `q ≠ ∞` whenever `0 < a * q.toReal`.
+* `ENNReal.toReal_min_one_pos`: `0 < (min 1 p).toReal` for `p ≠ 0`.
 * `ENNReal.iSup_ofReal_min_natCast`:
   `⨆ n : ℕ, ENNReal.ofReal (min x n) = ENNReal.ofReal x`.
 * `TauCeti.ofReal_sub_add_ofReal`: `ENNReal.ofReal (p - q) + ENNReal.ofReal q = ENNReal.ofReal p`
@@ -77,6 +78,12 @@ theorem ne_top_of_pos_mul_toReal {a : ℝ} {q : ℝ≥0∞} (h : 0 < a * q.toRea
   rintro rfl
   rw [toReal_top, mul_zero] at h
   exact h.false
+
+/-- The exponent `min 1 p` of the `ρ`-triangle inequality for the `Lᵖ` seminorm is positive in `ℝ`
+when `p ≠ 0`. -/
+theorem toReal_min_one_pos {p : ℝ≥0∞} (hp : p ≠ 0) : 0 < (min 1 p).toReal :=
+  toReal_pos (lt_min one_pos (pos_iff_ne_zero.2 hp)).ne'
+    ((min_le_left 1 p).trans_lt one_lt_top).ne
 
 /-- Truncating a real number `x` at `n : ℕ` and taking the supremum in `ℝ≥0∞` recovers
 `ENNReal.ofReal x`. -/

@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Int.Interval
 public import Mathlib.MeasureTheory.Integral.IntervalAverage
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.Topology.MetricSpace.Equicontinuity
 import TauCeti.Analysis.Convex.Segment
@@ -63,6 +64,8 @@ not belong to any particular application.
   for `f` commuting with conjugation, it commutes with conjugation in `z`.
 * `MeasureTheory.IntegrableOn.intervalIntegrable_of_mem_Icc`: a function integrable on `(a, b)`
   for a measure without mass at points is interval integrable between any two points of `[a, b]`.
+* `MeasureTheory.MemLp.intervalIntegrable_of_Icc`: an `Lᵖ` function with `1 ≤ p` on a finite
+  measure closed interval is interval integrable between its endpoints.
 * `MeasureTheory.IntegrableOn.intervalIntegrable_clm_comp`: for an operator field `P` integrable
   on `[a, b]` and an operator field `N` continuous on `[a, b]`, the composition `u ↦ P u ∘L N u`
   is interval integrable between any two points of `[a, b]`.
@@ -104,6 +107,16 @@ public section
 
 open MeasureTheory Set
 open scoped ComplexConjugate
+
+/-- An `Lᵖ` function for `1 ≤ p` on a finite measure closed interval is interval integrable
+between its endpoints. -/
+theorem MeasureTheory.MemLp.intervalIntegrable_of_Icc
+    {E : Type*} [NormedAddCommGroup E] {a b : ℝ} {μ : Measure ℝ}
+    [IsFiniteMeasure (μ.restrict (Icc a b))] {p : ENNReal} {f : ℝ → E}
+    (hf : MemLp f p (μ.restrict (Icc a b))) (hp : 1 ≤ p) (hab : a ≤ b) :
+    IntervalIntegrable f μ a b := by
+  have hi : IntegrableOn f (Icc a b) μ := hf.integrable hp
+  exact (intervalIntegrable_iff_integrableOn_Ioc_of_le hab).2 (hi.mono_set Ioc_subset_Icc_self)
 
 /-- Conjugating an interval-integrable real or complex scalar function preserves
 interval integrability for any measure on the real line. -/

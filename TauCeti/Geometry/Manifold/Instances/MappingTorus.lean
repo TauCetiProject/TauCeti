@@ -712,6 +712,14 @@ variable {φ}
 @[simp]
 theorem fiberInclusion_apply (y : M) : fiberInclusion φ y = mk φ 0 y := (rfl)
 
+/-- Through the homeomorphism with the topological mapping torus of `φ⁻¹`, the inclusion of the
+fibre is the fibre inclusion `TauCeti.MappingTorus.incl` of the topological mapping torus. -/
+theorem homeomorphMappingTorus_comp_fiberInclusion :
+    (⟨homeomorphMappingTorus φ, (homeomorphMappingTorus φ).continuous⟩ :
+      C(SmoothMappingTorus φ, MappingTorus φ.toHomeomorph.symm)).comp (fiberInclusion φ) =
+      MappingTorus.incl φ.toHomeomorph.symm :=
+  ContinuousMap.ext fun y ↦ by simp [homeomorphMappingTorus_mk]
+
 /-- The inclusion of the fibre is homotopic to its composite with the monodromy, through
 `(s, y) ↦ [s, y]`, since `[1, y] = [0, φ y]`. -/
 theorem homotopic_fiberInclusion_comp :
