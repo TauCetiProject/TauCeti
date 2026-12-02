@@ -16,7 +16,7 @@ import TauCeti.RingTheory.TensorProduct.Maps
 order-two mixed characteristic coefficient for two summands after scalar extension.
 It uses `TauCeti.Determinant.coeff_rid_toFun_of_truncated_factorization` to apply
 the determinant to the three elementary factors modulo `X^3`, using
-`Determinant.toFun_tmul_add_tmul_one` on each factor.
+`Determinant.rid_toFun_tmul_add_one` on each factor.
 This is the two-letter, total-degree-two case of
 [Chenevier, equations (1.4)–(1.5)](https://arxiv.org/abs/0809.0415).
 -/
@@ -24,6 +24,34 @@ This is the two-letter, total-degree-two case of
 public section
 
 open TensorProduct Polynomial
+
+/-- In the ordered product of `u + 1` and `v + 1`, the right factor `-(u * v) + 1`
+cancels the mixed term when both `u` and `v` annihilate `u * v` on the left. -/
+theorem TauCeti.mul_add_one_mul_add_one_mul_neg_mul_add_one_of_mul_eq_zero
+    {T : Type*} [Ring T] {u v : T} (hu : u * (u * v) = 0) (hv : v * (u * v) = 0) :
+    (u + 1) * (v + 1) * (-(u * v) + 1) = 1 + u + v := by
+  simp only [mul_add, add_mul, one_mul, mul_one, mul_neg, mul_assoc, hu, hv, mul_zero]
+  abel
+
+/-- For a scalar `p` with `p ^ 3 = 0`, the ordered elementary tensor factors
+with scalar weights `a * p`, `b * p`, and `-(a * b * p ^ 2)` multiply to the
+linear truncation of the two-summand expression. -/
+theorem Algebra.TensorProduct.tmul_add_one_mul_tmul_add_one_mul_tmul_add_one_of_cube_eq_zero
+    {A : Type*} [CommSemiring A] {R : Type*} [Semiring R] [Algebra A R]
+    {Q : Type*} [CommRing Q] [Algebra A Q] (a b : Q) (x y : R) {p : Q} (hp : p ^ 3 = 0) :
+    ((a * p) ⊗ₜ[A] x + 1) * ((b * p) ⊗ₜ[A] y + 1) *
+        ((-(a * b * p ^ 2)) ⊗ₜ[A] (x * y) + 1) =
+      1 + (a * p) ⊗ₜ[A] x + (b * p) ⊗ₜ[A] y := by
+  let u := (a * p) ⊗ₜ[A] x
+  let v := (b * p) ⊗ₜ[A] y
+  have huv : u * v = (a * b * p ^ 2) ⊗ₜ[A] (x * y) := by
+    rw [Algebra.TensorProduct.tmul_mul_tmul, mul_mul_mul_comm, ← pow_two]
+  have hkill (c : Q) (z : R) : ((c * p) ⊗ₜ[A] z) * (u * v) = 0 := by
+    rw [huv, Algebra.TensorProduct.tmul_mul_tmul]
+    have hc : c * p * (a * b * p ^ 2) = 0 := by rw [mul_mul_mul_comm, ← pow_succ', hp, mul_zero]
+    rw [hc, zero_tmul]
+  simpa only [huv, ← neg_tmul, u, v] using
+    TauCeti.mul_add_one_mul_add_one_mul_neg_mul_add_one_of_mul_eq_zero (hkill a x) (hkill b y)
 
 namespace TauCeti.Determinant
 
@@ -58,18 +86,14 @@ theorem coeff_rid_toFun_of_truncated_factorization
   rw [map_list_prod, List.map_map]
   congr 1
   refine List.map_congr_left fun (p, x) _ ↦ ?_
-  have hfactor :
-      Algebra.TensorProduct.rid A A S[X] (D.toLaw.toFun S[X] (p ⊗ₜ[A] x + 1)) =
-        ∑ i ∈ Finset.range (d + 1), C (algebraMap A S (D.charCoeff i x)) * p ^ i := by
-    rw [Algebra.TensorProduct.one_def, D.toFun_tmul_add_tmul_one, map_sum]
-    simp only [one_pow, mul_one, Algebra.TensorProduct.rid_tmul, Algebra.smul_def,
-      IsScalarTower.algebraMap_apply A S S[X], Polynomial.algebraMap_apply,
-      Algebra.algebraMap_self_apply, mul_comm]
-  exact hfactor
+  simp only [F, MonoidHom.coe_mk, OneHom.coe_mk, Function.comp_apply,
+    D.rid_toFun_tmul_add_one,
+    IsScalarTower.algebraMap_apply A S S[X], Polynomial.algebraMap_apply,
+    Algebra.algebraMap_self_apply]
 
-/-- For a factor with parameter `C s * X ^ e`, only multiples of `e` occur
-in its characteristic-coefficient polynomial. -/
-private theorem coeff_charCoeff_sum_C_mul_X_pow
+/-- For a factor with parameter `C s * X ^ e` and `0 < e`, its characteristic-coefficient
+polynomial has coefficient `Λᵢ(x) * s ^ i` at `k = e * i`, and zero otherwise. -/
+theorem coeff_charCoeff_sum_C_mul_X_pow
     {A : Type*} [CommSemiring A] {R : Type*} [Semiring R] [Algebra A R]
     {S : Type*} [CommSemiring S] [Algebra A S] {d : ℕ} (D : Determinant A R d)
     (s : S) (x : R) {e : ℕ} (he : 0 < e) (k : ℕ) :
@@ -115,42 +139,23 @@ theorem coeff_two_rid_toFun_one_add_tmul_add_tmul
   have hfactor :
       Algebra.TensorProduct.rTensor R q (1 + (C s * X) ⊗ₜ[A] x + (C t * X) ⊗ₜ[A] y) =
       Algebra.TensorProduct.rTensor R q ((factors.map fun (p, z) ↦ p ⊗ₜ[A] z + 1).prod) := by
-    simp only [factors, List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one,
-      Algebra.TensorProduct.rTensor]
-    simp only [map_add, _root_.map_one, _root_.map_mul, Algebra.TensorProduct.map_tmul,
-      AlgHom.id_apply, map_pow, map_neg, neg_mul]
-    simp only [mul_add, add_mul, one_mul, mul_one, Algebra.TensorProduct.tmul_mul_tmul,
-      mul_neg]
-    have hv (a : AdjoinRoot ((X : S[X]) ^ (2 : ℕ).succ)) : a * q X ^ 3 = 0 := by
-      rw [hX, mul_zero]
-    have h₁ : q (C t) * q X * (q (C s) * q (C t) * q X ^ 2) = 0 := by
-      convert hv (q (C s) * q (C t) ^ 2) using 1
-      ring
-    have h₂ : q (C s) * q X * (q (C s) * q (C t) * q X ^ 2) = 0 := by
-      convert hv (q (C s) ^ 2 * q (C t)) using 1
-      ring
-    have h₃ : q (C s) * q X * (q (C t) * q X) = q (C s) * q (C t) * q X ^ 2 := by
-      ring
-    simp only [h₁, h₂, h₃, neg_zero, mul_zero, zero_tmul, add_zero, neg_tmul]
-    abel
+    simpa only [factors, List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one,
+      Algebra.TensorProduct.rTensor, map_add, _root_.map_one, _root_.map_mul,
+      Algebra.TensorProduct.map_tmul, AlgHom.id_apply, map_pow, C_neg, map_neg,
+      neg_mul, mul_assoc] using
+      (Algebra.TensorProduct.tmul_add_one_mul_tmul_add_one_mul_tmul_add_one_of_cube_eq_zero
+        (A := A) (q (C s)) (q (C t)) x y hX).symm
   rw [D.coeff_rid_toFun_of_truncated_factorization factors hfactor]
   simp only [factors, List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one]
   have hlinear (a : S) (z : R) (n : ℕ) :=
     D.coeff_charCoeff_sum_C_mul_X_pow a z (e := 1) Nat.one_pos n
   simp only [pow_one] at hlinear
-  have hzero (p q : S[X]) : (p * q).coeff 0 = p.coeff 0 * q.coeff 0 := by
-    rw [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    simp
-  have hone (p q : S[X]) : (p * q).coeff 1 = p.coeff 0 * q.coeff 1 + p.coeff 1 * q.coeff 0 := by
-    rw [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ]
-  have htwo (p q : S[X]) : (p * q).coeff 2 = p.coeff 0 * q.coeff 2 + p.coeff 1 * q.coeff 1 +
-      p.coeff 2 * q.coeff 0 := by
-    rw [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ]
-  simp only [htwo, hone, hzero]
+  norm_num only [Polynomial.mul_coeff_zero, coeff_mul,
+    Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk, Finset.sum_range_succ _ 2,
+    Finset.sum_range_succ _ 1, Finset.sum_range_one]
   simp only [hlinear, D.coeff_charCoeff_sum_C_mul_X_pow _ _ (by decide : 0 < 2)]
-  norm_num [D.charCoeff_zero, D.trace_apply]
+  norm_num only [one_dvd, Nat.div_one, ite_true, ite_false, D.charCoeff_zero, D.trace_apply,
+    _root_.map_one]
   ring
 
 end TauCeti.Determinant

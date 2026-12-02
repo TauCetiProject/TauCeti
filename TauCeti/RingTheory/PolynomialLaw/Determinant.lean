@@ -47,7 +47,8 @@ to be a ring.
   a determinant of dimension zero is constantly `1`, and there is exactly one.
 * `TauCeti.Determinant.charCoeff`: the characteristic coefficients `Λᵢ`, with
   `TauCeti.Determinant.toFun_tmul_add_tmul_one` and `TauCeti.Determinant.map_smul_add_algebraMap`
-  computing `D(s x + t)` from them.
+  computing `D(s x + t)` from them, and `TauCeti.Determinant.rid_toFun_tmul_add_one`
+  giving the scalar-valued expansion of `D(t ⊗ₜ x + 1)`.
 * `TauCeti.Determinant.trace`: the trace `Λ₁` as an `A`-linear map, with `D.trace 1 = d`.
 * `TauCeti.Determinant.charCoeff_smul`, `TauCeti.Determinant.coeff_charpoly_smul`: the
   characteristic coefficients are homogeneous, `Λᵢ(a x) = aⁱ Λᵢ(x)`.
@@ -261,6 +262,15 @@ theorem toFun_tmul_add_tmul_one {S : Type*} [CommSemiring S] [Algebra A S] (s t 
     Finsupp.sum_of_support_subset _ hsupp _ (fun _ _ ↦ tmul_zero _ _), Finset.sum_image hK]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   simp [K, Fintype.prod_option, charCoeff]
+
+/-- After applying the right unitor, the determinant of `t ⊗ₜ x + 1` is the
+characteristic-coefficient polynomial evaluated at `t`. -/
+theorem rid_toFun_tmul_add_one {S : Type*} [CommSemiring S] [Algebra A S]
+    (D : Determinant A R d) (t : S) (x : R) :
+    Algebra.TensorProduct.rid A A S (D.toLaw.toFun S (t ⊗ₜ x + 1)) =
+      ∑ i ∈ Finset.range (d + 1), algebraMap A S (D.charCoeff i x) * t ^ i := by
+  rw [Algebra.TensorProduct.one_def, D.toFun_tmul_add_tmul_one, map_sum]
+  simp only [one_pow, mul_one, Algebra.TensorProduct.rid_tmul, Algebra.smul_def, mul_comm]
 
 /-- After scalar extension to any commutative `A`-algebra `S`, `D(s ⊗ 1) = sᵈ ⊗ 1`. -/
 @[simp]
