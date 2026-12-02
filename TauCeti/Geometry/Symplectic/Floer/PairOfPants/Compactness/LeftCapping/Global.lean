@@ -123,7 +123,7 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
 omit [I.Boundaryless] in
 /-- Over a compact window of parameters and a compact part of the capped domain, the pushforwards
 through `e` of the Hamiltonian vector fields of the components of the family are bounded. -/
-private theorem exists_forall_norm_mvfderiv_hamiltonianVectorField_cappedExchange_le
+theorem exists_forall_norm_mvfderiv_hamiltonianVectorField_cappedExchange_le
     (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H q))) (hL : 4 < L)
     {C : Set ℝ} {D : Set (ℝ × ℝ)} (hC : IsCompact C) (hD : IsCompact D)
