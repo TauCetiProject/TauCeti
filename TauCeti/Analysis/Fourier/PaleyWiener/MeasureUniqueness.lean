@@ -106,6 +106,13 @@ private theorem finite_weighted_spectral {μ : Measure ℝ} (hμ : IsPoissonFini
     IsFiniteMeasure (μ.withDensity spectralKernelWeight) :=
   isFiniteMeasure_withDensity_ofReal (sq_norm_kernel_integrable hμ).hasFiniteIntegral
 
+private theorem sq_norm_smul_cexp_eq_inner (a x : ℝ) :
+    ‖spectralTestKernel x‖ ^ 2 • cexp (a * x * I) =
+      ⟪spectralTestKernel x, spectralModulation a x⟫_ℂ := by
+  rw [RCLike.inner_apply, spectralModulation, Complex.real_smul, ofReal_pow,
+    ← Complex.mul_conj', show I * a * x = a * x * I by ring]
+  ring
+
 private theorem charFun_weighted_spectral {μ : Measure ℝ} (hμ : IsPoissonFinite μ) (a : ℝ) :
     charFun (μ.withDensity spectralKernelWeight) a =
       ⟪(memLp_spectralTestKernel hμ).toLp _, (memLp_spectralModulation hμ a).toLp _⟫_ℂ := by
@@ -116,9 +123,7 @@ private theorem charFun_weighted_spectral {μ : Measure ℝ} (hμ : IsPoissonFin
   apply integral_congr_ae
   filter_upwards [(memLp_spectralTestKernel hμ).coeFn_toLp,
     (memLp_spectralModulation hμ a).coeFn_toLp] with x hk hm
-  rw [hk, hm, spectralModulation, RCLike.inner_apply, Complex.real_smul, ofReal_pow,
-    ← Complex.mul_conj']
-  ring_nf
+  rw [hk, hm, sq_norm_smul_cexp_eq_inner]
 
 private theorem weighted_spectral_inj {μ ν : Measure ℝ}
     (h : μ.withDensity spectralKernelWeight = ν.withDensity spectralKernelWeight) : μ = ν := by
@@ -130,6 +135,17 @@ private theorem weighted_spectral_inj {μ ν : Measure ℝ}
     withDensity_inv_same measurable_spectralKernelWeight (.of_forall hn)
       (.of_forall fun _ ↦ ENNReal.ofReal_ne_top)
   rw [← hi μ, ← hi ν, h]
+
+private theorem memLp_I_smul_spectralModulation {μ : Measure ℝ} (hμ : IsPoissonFinite μ)
+    (a : ℝ) : MemLp (fun x : ℝ ↦ (I • spectralModulation a) x) 2 μ :=
+  ((memLp_spectralModulation hμ a).const_smul I).ae_eq
+    (.of_forall fun x ↦ by simp only [Pi.smul_apply])
+
+private theorem toLp_I_smul_spectralModulation {μ : Measure ℝ} (hμ : IsPoissonFinite μ)
+    (a : ℝ) : (memLp_I_smul_spectralModulation hμ a).toLp _ =
+      I • (memLp_spectralModulation hμ a).toLp _ := by
+  rw [← MemLp.toLp_const_smul]
+  exact MemLp.toLp_congr _ _ (.of_forall fun x ↦ by simp only [Pi.smul_apply])
 
 /-- Two Poisson-finite measures agreeing on all squared Paley–Wiener norms are equal. -/
 theorem IsPoissonFinite.eq_of_paleyWiener_integral_norm_sq_eq {μ ν : Measure ℝ}
@@ -170,13 +186,8 @@ theorem IsPoissonFinite.eq_of_paleyWiener_integral_norm_sq_eq {μ ν : Measure �
         ((memLp_spectralTestKernel hν).sub hGν)
   obtain ⟨hadd, hsub⟩ := polar hM (memLp_spectralModulation hμ a) (memLp_spectralModulation hν a)
   obtain ⟨hiadd, hisub⟩ := polar (Submodule.smul_mem _ I hM)
-    ((memLp_spectralModulation hμ a).const_smul I) ((memLp_spectralModulation hν a).const_smul I)
-  have hsmul (ρ : Measure ℝ) (hρ : IsPoissonFinite ρ) :
-      ((memLp_spectralModulation hρ a).const_smul I).toLp
-          (fun x : ℝ ↦ (I • spectralModulation a) x) =
-        I • (memLp_spectralModulation hρ a).toLp _ :=
-    MemLp.toLp_const_smul I (memLp_spectralModulation hρ a)
-  rw [hsmul μ hμ, hsmul ν hν] at hiadd hisub
+    (memLp_I_smul_spectralModulation hμ a) (memLp_I_smul_spectralModulation hν a)
+  rw [toLp_I_smul_spectralModulation hμ, toLp_I_smul_spectralModulation hν] at hiadd hisub
   rw [inner_eq_sum_norm_sq_div_four, inner_eq_sum_norm_sq_div_four]
   simp only [RCLike.I_to_complex, hadd, hsub, hiadd, hisub]
 
