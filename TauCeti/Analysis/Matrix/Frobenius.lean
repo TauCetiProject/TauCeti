@@ -76,6 +76,16 @@ and the inner product together.
   the squared norms of the entries.
 * `Matrix.frobenius_norm_sq_conj_unitary` — unitary conjugation preserves the squared norm.
 * `Matrix.frobenius_norm_sq_of_mem_unitaryGroup` — a unitary matrix has squared norm `card ι`.
+* `Matrix.frobenius_norm_toBlock_sq_eq_sum_ite` — the squared norm of a block is the sum of the
+  squared norms of the entries in its rows and columns.
+* `Matrix.frobenius_norm_lie_diagonal_sq_eq_sum_norm_sq` — the squared norm of the commutator
+  `⁅diagonal d, A⁆` is `∑ i, ∑ j, ‖d i * A i j - A i j * d j‖ ^ 2`. Over a commutative ring with
+  multiplicative norm it is `∑ i, ∑ j, ‖d i - d j‖ ^ 2 * ‖A i j‖ ^ 2`
+  (`Matrix.frobenius_norm_lie_diagonal_sq`); for the coordinate projection onto the indices
+  satisfying `p` it is the sum of the squared norms of the two off-diagonal blocks of `A`
+  (`Matrix.frobenius_norm_lie_diagonal_ite_sq`).
+* `Matrix.re_trace_toBlock_mul_conjTranspose_self` — the real trace of a diagonal block of the
+  Gram matrix `A * Aᴴ` is the sum of the squared norms of the blocks of `A` on the same rows.
 * `Matrix.frobenius_norm_sq_eq_card_add_of_conjTranspose_mul_self_eq` — if `Aᴴ * A = 1 + Bᴴ * B`,
   the squared Frobenius norm of `A` is its number of columns plus the squared Frobenius norm of `B`.
 * `Matrix.abs_apply_le_sqrt_trace_mul_transpose` — each entry of a real matrix is bounded in
@@ -468,6 +478,60 @@ theorem frobenius_norm_sq_of_mem_unitaryGroup {ι : Type*} [Fintype ι] [Decidab
   rw [frobenius_inner_eq_trace_conjTranspose_mul, ← star_eq_conjTranspose,
     mem_unitaryGroup_iff'.mp hU, trace_one] at h
   exact_mod_cast h.symm
+
+/-- The squared Frobenius norm of the commutator of a diagonal matrix `diagonal d` with `A` is
+the sum of the squared norms of its entries `d i * A i j - A i j * d j`. -/
+theorem frobenius_norm_lie_diagonal_sq_eq_sum_norm_sq {K : Type*} [SeminormedRing K]
+    [DecidableEq n] (d : n → K) (A : Matrix n n K) :
+    ‖⁅diagonal d, A⁆‖ ^ 2 = ∑ i, ∑ j, ‖d i * A i j - A i j * d j‖ ^ 2 := by
+  simp only [frobenius_norm_sq_eq_sum_norm_sq, Ring.lie_def, Matrix.sub_apply, diagonal_mul,
+    mul_diagonal]
+
+/-- The squared Frobenius norm of the commutator of a diagonal matrix `diagonal d` with `A` is
+the sum of `‖d i - d j‖ ^ 2 * ‖A i j‖ ^ 2`. -/
+theorem frobenius_norm_lie_diagonal_sq {K : Type*} [SeminormedCommRing K] [NormMulClass K]
+    [DecidableEq n] (d : n → K) (A : Matrix n n K) :
+    ‖⁅diagonal d, A⁆‖ ^ 2 = ∑ i, ∑ j, ‖d i - d j‖ ^ 2 * ‖A i j‖ ^ 2 := by
+  simp only [frobenius_norm_lie_diagonal_sq_eq_sum_norm_sq, mul_comm (A _ _), ← sub_mul,
+    norm_mul, mul_pow]
+
+/-- The squared Frobenius norm of the block of `A` on rows `p` and columns `q` is the sum of the
+squared norms of the entries of `A` in these rows and columns. -/
+theorem frobenius_norm_toBlock_sq_eq_sum_ite [SeminormedAddCommGroup E] (A : Matrix m n E)
+    (p : m → Prop) (q : n → Prop) [DecidablePred p] [DecidablePred q] :
+    ‖A.toBlock p q‖ ^ 2 = ∑ i, ∑ j, if p i ∧ q j then ‖A i j‖ ^ 2 else 0 := by
+  rw [frobenius_norm_sq_eq_sum_norm_sq]
+  -- Sums over the subtypes `{i // p i}` and `{j // q j}` as sums over all indices that vanish
+  -- off `p` and `q`.
+  refine (Finset.sum_congr_set {i | p i} _ _ (fun i hi ↦ ?_) fun i hi ↦ ?_).symm
+  · exact Finset.sum_congr_set {j | q j} _ _ (fun j hj ↦ by simp [hi.out, hj.out])
+      fun j hj ↦ by simp [hi.out, show ¬q j from hj]
+  · simp [show ¬p i from hi]
+
+/-- The squared Frobenius norm of the commutator of `A` with the coordinate projection onto the
+indices satisfying `p` is the sum of the squared Frobenius norms of the two off-diagonal blocks
+of `A`. -/
+theorem frobenius_norm_lie_diagonal_ite_sq {K : Type*} [SeminormedRing K] [DecidableEq n]
+    (A : Matrix n n K) (p : n → Prop) [DecidablePred p] :
+    ‖⁅diagonal fun i ↦ if p i then (1 : K) else 0, A⁆‖ ^ 2 =
+      ‖A.toBlock p fun i ↦ ¬p i‖ ^ 2 + ‖A.toBlock (fun i ↦ ¬p i) p‖ ^ 2 := by
+  rw [frobenius_norm_lie_diagonal_sq_eq_sum_norm_sq, frobenius_norm_toBlock_sq_eq_sum_ite,
+    frobenius_norm_toBlock_sq_eq_sum_ite, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  by_cases hi : p i <;> by_cases hj : p j <;> simp [hi, hj]
+
+/-- The real part of the trace of the diagonal block on the rows `p` of the Gram matrix `A * Aᴴ`
+is the sum of the squared Frobenius norms of the blocks of `A` on the rows `p` and the columns in
+`q` and not in `q`. -/
+theorem re_trace_toBlock_mul_conjTranspose_self (A : Matrix m n 𝕜) (p : m → Prop) (q : n → Prop)
+    [DecidablePred p] [DecidablePred q] :
+    RCLike.re ((A * Aᴴ).toBlock p p).trace =
+      ‖A.toBlock p q‖ ^ 2 + ‖A.toBlock p fun j ↦ ¬q j‖ ^ 2 := by
+  rw [toBlock_mul_eq_add p q p A Aᴴ]
+  simp only [toBlock, ← conjTranspose_submatrix, trace_add, map_add,
+    re_trace_mul_conjTranspose_self, ← frobenius_norm_sq_eq_sum_norm_sq]
 
 open scoped Matrix.Norms.Frobenius in
 /-- Each entry of a real matrix is bounded in absolute value by the square root of the trace of

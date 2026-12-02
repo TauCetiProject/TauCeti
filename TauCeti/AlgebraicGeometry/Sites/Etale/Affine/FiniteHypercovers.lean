@@ -9,7 +9,7 @@ public import Mathlib.AlgebraicGeometry.Sites.AffineEtale
 public import Mathlib.CategoryTheory.Sites.Hypercover.IsSheaf
 
 import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
-import TauCeti.AlgebraicGeometry.Sites.Etale.Localization
+import TauCeti.AlgebraicGeometry.Sites.Etale.Covering
 import TauCeti.CategoryTheory.Sites.Hypercover.One
 import TauCeti.CategoryTheory.Sites.Sieves.Basic
 

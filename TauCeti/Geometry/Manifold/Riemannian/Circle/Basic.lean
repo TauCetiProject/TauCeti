@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Radius
 
 import TauCeti.Geometry.Manifold.Riemannian.Sphere.Geodesic
 
@@ -20,10 +21,12 @@ its induced round metric and records its ambient-coordinate inner product formul
 The construction reuses `TauCeti.sphereRoundMetric`; the circle is definitionally the unit sphere
 of `ℂ`, so no second metric or auxiliary identification is introduced.
 
-Open the scope `TauCeti.RoundCircle` to use this metric and its continuity instance.
+Open the scope `TauCeti.RoundCircle` to use this metric with its sphere chart and continuity
+instances.
 `Circle.roundMetricCircle_inner` computes the metric in ambient coordinates, and
 `TauCeti.norm_curveVelocity_circleExp` gives unit speed by specializing
-`TauCeti.norm_curveVelocity_sphereGreatCircle`.
+`TauCeti.norm_curveVelocity_sphereGreatCircle`. The radius-scaled round metric gives the
+angular velocity squared norm `r²`.
 -/
 
 public section
@@ -31,15 +34,20 @@ public section
 open Bundle
 open scoped InnerProductSpace Manifold
 
-local instance circleFinrankFact : Fact (Module.finrank ℝ ℂ = 1 + 1) :=
-  ⟨by norm_num [Complex.finrank_real_complex]⟩
-
 namespace TauCeti
 
+scoped[TauCeti.RoundCircle] attribute [instance] finrank_real_complex_fact'
+
+namespace RoundCircle
+
 /-- The sphere chart structure made available through Circle's opaque type abbreviation. -/
-noncomputable local instance circleChartedSpace :
+noncomputable scoped instance circleChartedSpace :
     ChartedSpace (EuclideanSpace ℝ (Fin 1)) (Submonoid.unitSphere ℂ) :=
   instChartedSpaceEuclideanSpaceRealFinOfNatNatCircle
+
+end RoundCircle
+
+open scoped TauCeti.RoundCircle
 
 /-- The Riemannian bundle carrying the induced round metric on the complex unit circle. -/
 @[instance_reducible]
@@ -76,6 +84,19 @@ theorem norm_curveVelocity_circleExp (t : ℝ) : ‖Manifold.curveVelocity (𝓡
   have h := norm_curveVelocity_sphereGreatCircle (n := 1) p q hpq t
   rw [hexp] at h
   exact h
+
+/-- In the radius-scaled round metric, the angular velocity has squared norm `r²`. -/
+theorem sphereRoundMetricOfRadius_inner_curveVelocity_circleExp {r : ℝ} (hr : 0 < r) (t : ℝ) :
+    (sphereRoundMetricOfRadius (E := ℂ) (n := 1) r hr).inner (Circle.exp t)
+      (Manifold.curveVelocity (𝓡 1) Circle.exp t)
+      (Manifold.curveVelocity (𝓡 1) Circle.exp t) = r ^ 2 := by
+  let v := Manifold.curveVelocity (𝓡 1) Circle.exp t
+  calc
+    _ = r ^ 2 * inner ℝ v v :=
+      sphereRoundMetricOfRadius_inner (E := ℂ) (n := 1) hr (Circle.exp t) v v
+    _ = r ^ 2 := by
+      rw [real_inner_self_eq_norm_sq]
+      simp only [v, norm_curveVelocity_circleExp, one_pow, mul_one]
 
 end TauCeti
 

@@ -341,6 +341,40 @@ lemma smallEtalePullbackCongr_refl (f : X ⟶ Y) (A : Type*) [Category* A]
       ((pullback.congrHom_hom rfl rfl).trans pullback.map_id)
   rw [smallEtalePullbackCongr, h, Functor.sheafPullbackIso_refl]
 
+/-- `smallEtalePullbackCongr` sends a composite of equalities to the composite isomorphism. -/
+@[simp]
+theorem smallEtalePullbackCongr_trans {f f' f'' : X ⟶ Y} (h : f = f') (h' : f' = f'')
+    (A : Type*) [Category* A] [(f.smallEtalePushforward A).IsRightAdjoint]
+    [(f'.smallEtalePushforward A).IsRightAdjoint] [(f''.smallEtalePushforward A).IsRightAdjoint] :
+    smallEtalePullbackCongr h A ≪≫ smallEtalePullbackCongr h' A =
+      smallEtalePullbackCongr (h.trans h') A := by
+  subst h h'
+  simp
+
+/-- `smallEtalePullbackCongr` sends the reversed equality to the inverse isomorphism. -/
+@[simp]
+theorem smallEtalePullbackCongr_symm {f f' : X ⟶ Y} (h : f = f') (A : Type*) [Category* A]
+    [(f.smallEtalePushforward A).IsRightAdjoint] [(f'.smallEtalePushforward A).IsRightAdjoint] :
+    (smallEtalePullbackCongr h A).symm = smallEtalePullbackCongr h.symm A := by
+  subst h
+  simp
+
+/-- The morphism-level form of `smallEtalePullbackCongr_trans`. -/
+@[reassoc (attr := simp)]
+theorem smallEtalePullbackCongr_hom_comp_hom {f f' f'' : X ⟶ Y} (h : f = f') (h' : f' = f'')
+    (A : Type*) [Category* A] [(f.smallEtalePushforward A).IsRightAdjoint]
+    [(f'.smallEtalePushforward A).IsRightAdjoint] [(f''.smallEtalePushforward A).IsRightAdjoint] :
+    (smallEtalePullbackCongr h A).hom ≫ (smallEtalePullbackCongr h' A).hom =
+      (smallEtalePullbackCongr (h.trans h') A).hom := by
+  rw [← Iso.trans_hom, smallEtalePullbackCongr_trans]
+
+/-- The morphism-level form of `smallEtalePullbackCongr_symm`. -/
+@[simp]
+theorem smallEtalePullbackCongr_inv {f f' : X ⟶ Y} (h : f = f') (A : Type*) [Category* A]
+    [(f.smallEtalePushforward A).IsRightAdjoint] [(f'.smallEtalePushforward A).IsRightAdjoint] :
+    (smallEtalePullbackCongr h A).inv = (smallEtalePullbackCongr h.symm A).hom := by
+  rw [← Iso.symm_hom, smallEtalePullbackCongr_symm]
+
 section CommSq
 
 variable {X' Y' : Scheme.{u}}
@@ -402,6 +436,24 @@ noncomputable abbrev smallEtalePullbackConstantSheafIso (f : X ⟶ Y) (A : Type*
       (constantSheaf (smallEtaleTopology X) A).obj M :=
   f.smallEtaleBaseChange.sheafPullbackConstantSheafIso A
     (smallEtaleTopology Y) (smallEtaleTopology X) M
+
+/-- Along the identity of `X`, the constant-sheaf comparison is the identification
+`smallEtalePullbackId` of the inverse image along `𝟙 X` with the identity functor. -/
+theorem smallEtalePullbackId_hom_app_constantSheaf (X : Scheme.{u}) (A : Type*) [Category* A]
+    [HasWeakSheafify (smallEtaleTopology X) A] (M : A) :
+    (smallEtalePullbackId X A).hom.app ((constantSheaf (smallEtaleTopology X) A).obj M) =
+      (smallEtalePullbackConstantSheafIso (𝟙 X) A M).hom :=
+  (Functor.sheafPullbackId'_hom_app_constantSheaf (smallEtaleBaseChangeId X) A
+    (smallEtaleTopology X) M).trans
+      (Functor.sheafPullbackConstantSheafIso_hom _ A _ _ M).symm
+
+/-- Along the identity of `X`, the constant-sheaf comparison and `smallEtalePullbackId` agree as
+isomorphisms. -/
+theorem smallEtalePullbackConstantSheafIso_id (X : Scheme.{u}) (A : Type*) [Category* A]
+    [HasWeakSheafify (smallEtaleTopology X) A] (M : A) :
+    smallEtalePullbackConstantSheafIso (𝟙 X) A M =
+      (smallEtalePullbackId X A).app ((constantSheaf (smallEtaleTopology X) A).obj M) :=
+  Iso.ext (smallEtalePullbackId_hom_app_constantSheaf X A M).symm
 
 /-- When `j : X ⟶ Y` is étale, `j.smallEtalePullback A` identifies naturally with sheaf
 precomposition along `j.smallEtaleMap : X.Etale ⥤ Y.Etale`. -/

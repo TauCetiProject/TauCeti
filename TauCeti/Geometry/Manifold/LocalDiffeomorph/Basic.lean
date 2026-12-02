@@ -15,6 +15,7 @@ import TauCeti.Geometry.Manifold.IsManifold.Interior.Chart
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
@@ -68,6 +69,9 @@ diffeomorphism of the model space read through it has explicit source and forwar
   a chart of the maximal atlas, with the differential given by the chain rule.
 * `TauCeti.PartialDiffeomorph.ofOpenPartialHomeomorph`: an open partial homeomorphism between
   model spaces which is `C^n` in both directions, as a partial diffeomorphism.
+* `TauCeti.exists_norm_fderiv_comp_extend_symm_le_mul_norm_fderiv_comp_extChartAt_symm`: on a
+  boundaryless manifold, Fréchet derivative norms of a map into a normed space read in any
+  maximal-atlas chart are bounded by a multiple of those read in the preferred chart.
 * `TauCeti.isLocalDiffeomorphAt_of_mfderiv_eq`: the inverse function theorem for manifolds.
 * `TauCeti.isLocalDiffeomorphAt_iff_exists_mfderiv_eq`: the resulting characterisation of
   `IsLocalDiffeomorphAt` at an interior point, for a map which is `C^n` on an open set.
@@ -754,6 +758,32 @@ theorem _root_.PartialDiffeomorph.contDiffOn_comp_symm_of_contMDiffOn {m : WithT
   exact contMDiffAt_iff_contDiffAt.1 (hK'.comp (z, y) hpair)
 
 end CompSymm
+
+section ChartBound
+
+variable {I : ModelWithCorners 𝕂 E H} [IsManifold I 1 M] [I.Boundaryless] {f : M → F} {x : M}
+
+/-- **Bounds on the differential read in a chart do not depend on the chart.** On a boundaryless
+manifold, if `f` is `C¹` at `x` and `e` is a chart of the `C¹` maximal atlas whose source contains
+`x`, then near `x` the ordinary Fréchet derivative of the coordinate expression of `f` in `e` has
+norm at most a fixed multiple of that of its coordinate expression in the preferred extended chart
+at `x`. This is the special case of
+`PartialDiffeomorph.exists_norm_fderiv_comp_symm_le_mul_norm_fderiv_comp_extChartAt_symm` for the
+extended chart `e.toPartialDiffeomorphOfMemMaximalAtlas he`. -/
+theorem exists_norm_fderiv_comp_extend_symm_le_mul_norm_fderiv_comp_extChartAt_symm
+    {e : OpenPartialHomeomorph M H} (he : e ∈ IsManifold.maximalAtlas I 1 M)
+    (hx : x ∈ e.source) (hf : ContMDiffAt I 𝓘(𝕂, F) 1 f x) :
+    ∃ K > 0, ∀ᶠ y in 𝓝 x, ‖fderiv 𝕂 (f ∘ (e.extend I).symm) (e.extend I y)‖ ≤
+      K * ‖fderiv 𝕂 (f ∘ (extChartAt I x).symm) (extChartAt I x y)‖ := by
+  -- The extended chart, as a partial diffeomorphism, has the same inverse and forward map.
+  simpa only [OpenPartialHomeomorph.coe_toPartialDiffeomorphOfMemMaximalAtlas_symm,
+    OpenPartialHomeomorph.toPartialDiffeomorphOfMemMaximalAtlas_apply,
+    OpenPartialHomeomorph.extend_coe, Function.comp_apply] using
+    PartialDiffeomorph.exists_norm_fderiv_comp_symm_le_mul_norm_fderiv_comp_extChartAt_symm
+      (e.toPartialDiffeomorphOfMemMaximalAtlas he) one_ne_zero
+      (by rwa [OpenPartialHomeomorph.toPartialDiffeomorphOfMemMaximalAtlas_source]) hf
+
+end ChartBound
 
 end General
 

@@ -7,12 +7,11 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Fredholm
 public import TauCeti.Geometry.Manifold.Sobolev.Pairing
+import TauCeti.Analysis.Fredholm.Compatibility
 import TauCeti.Analysis.Normed.Operator.ClosedRange
 import TauCeti.Analysis.Pseudodifferential.Manifold.Rellich
 import TauCeti.LinearAlgebra.Projection
 import TauCeti.MeasureTheory.Integral.ContinuousMap
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.LeftInverse
-import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # The kernel projection of an elliptic operator on the Sobolev scale
@@ -34,10 +33,9 @@ Every smooth `v` pairs with `H^s(M)` through the continuous extension `⟨v, x�
 form a **topological complement of the kernel** of `P_s` in `H^s(M)`, for every real `s`
 (`TauCeti.IsClassicalElliptic.isTopCompl_ker_chartSobolevExtension`). Indeed, for a basis `bⱼ` of
 `ker P`, the pairings `x ↦ ⟨bⱼ, x⟩` restrict to an isomorphism of `ker P_s` onto `ℂᵈ`, since a
-smooth `u` with `∫ ⟪u, u⟫ dμ = 0` vanishes (`Continuous.eq_zero_of_integral_inner_self_eq_zero`),
-and the kernel of a continuous linear map which is invertible on a submodule complements that
-submodule (`ContinuousLinearMap.isTopCompl_range_ker_of_isInvertible_comp`, applied to the
-inclusion of the submodule).
+smooth `u` with `∫ ⟪u, u⟫ dμ = 0` vanishes (`Continuous.eq_zero_of_integral_inner_self_eq_zero`);
+so the image of `ker P` and the common kernel of these pairings are topological complements
+(`TauCeti.isTopCompl_map_iInf_ker`).
 
 So the `L²`-orthogonal projection onto the kernel extends to a continuous projection of every
 `H^s(M)` onto `ker P_s` along `ker P^⊥` (`Submodule.projectionL` of that complement): on a smooth
@@ -111,30 +109,7 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   (hψ : ∀ x, ∑ i, (c i).cutoffPullback (hc i) (ψ i) 1 x = 1)
   (hφ : ∀ x, ∑ j, (c' j).cutoffPullback (hc' j) (φ j) 1 x = 1)
 
-include hμ hψ
-
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
-/-- An element of `H^s(M)` pairing to zero with a basis `bⱼ` of `ker P` pairs to zero with all of
-`ker P`: the pairing is conjugate-linear in the smooth function, so for `v = ∑ⱼ vⱼ bⱼ`,
-`⟨v, x⟩ = ∑ⱼ conj (vⱼ) ⟨bⱼ, x⟩`. -/
-private theorem chartSobolevPairing_eq_zero_of_basis {d : Type*} [Finite d]
-    (b : Module.Basis d ℂ (LinearMap.ker P)) {s : ℝ} {x : chartSobolevSpace hc ψ s}
-    (hx : ∀ j, chartSobolevPairing μ hc ψ (b j) s x = 0) (v : LinearMap.ker P) :
-    chartSobolevPairing μ hc ψ v s x = 0 := by
-  have := Fintype.ofFinite d
-  let A : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →+ (chartSobolevSpace hc ψ s →L[ℂ] ℂ) :=
-    AddMonoidHom.mk' (chartSobolevPairing μ hc ψ · s) fun v w ↦ chartSobolevPairing_add hμ hψ v w s
-  have hv : (v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) =
-      ∑ j, b.repr v j • (b j : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) := by
-    have h := congrArg (LinearMap.ker P).subtype (b.sum_repr v)
-    rw [map_sum] at h
-    simp only [map_smul, Submodule.subtype_apply] at h
-    exact h.symm
-  have hA : chartSobolevPairing μ hc ψ v s = A v := by simp [A]
-  rw [hA, hv, map_sum]
-  simp [A, chartSobolevPairing_smul hμ hψ, hx]
-
-include hφ
+include hμ hψ hφ
 
 /-- **The kernel of an elliptic operator and its orthogonal complement.** On a compact manifold
 with a finite measure `μ` having a smooth positive density, let `P` be an elliptic classical
@@ -149,39 +124,16 @@ theorem IsClassicalElliptic.isTopCompl_ker_chartSobolevExtension (hPe : IsClassi
     (s : ℝ) :
     (chartSobolevExtension hc ψ hc' φ P s (s - m)).ker.IsTopCompl
       (⨅ v : LinearMap.ker P, (chartSobolevPairing μ hc ψ v s).ker) := by
-  set L := chartSobolevExtension hc ψ hc' φ P s (s - m)
-  -- The kernel of `P_s` is the image of the finite-dimensional smooth kernel.
-  have hker : L.ker = (LinearMap.ker P).map (toChartSobolevSpace hc ψ s) :=
-    hPe.ker_chartSobolevExtension hψ hφ s
+  -- The kernel of `P_s` is the image of the finite-dimensional smooth kernel, on which the pairing
+  -- of a function with itself vanishes only at zero.
   have := hPe.finiteDimensional_ker
-  -- The pairings with a basis `bⱼ` of the smooth kernel cut out the complement.
-  let b := Module.finBasis ℂ (LinearMap.ker P)
-  let Λ : chartSobolevSpace hc ψ s →L[ℂ] (Fin (Module.finrank ℂ (LinearMap.ker P)) → ℂ) :=
-    ContinuousLinearMap.pi fun j ↦ chartSobolevPairing μ hc ψ (b j) s
-  have hΛ : Λ.ker = ⨅ v : LinearMap.ker P, (chartSobolevPairing μ hc ψ v s).ker := by
-    ext x
-    simp only [LinearMap.mem_ker, Submodule.mem_iInf, ContinuousLinearMap.coe_coe]
-    refine ⟨fun hx ↦ chartSobolevPairing_eq_zero_of_basis hμ hψ b fun j ↦ congr_fun hx j,
-      fun hx ↦ funext fun j ↦ hx (b j)⟩
-  rw [← hΛ, ← Submodule.range_subtype L.ker]
-  refine ContinuousLinearMap.isTopCompl_range_ker_of_isInvertible_comp (L := L.ker.subtypeL)
-    ((ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq ?_).2 ?_)
-  · rw [Module.finrank_fin_fun]
-    exact hPe.finrank_ker_chartSobolevExtension hψ hφ s
-  -- On the kernel, `Λ k = 0` forces `k = u` smooth with `∫ ⟪u, u⟫ dμ = 0`, hence `k = 0`.
-  refine (injective_iff_map_eq_zero _).2 fun k hk ↦ ?_
-  have hk' : (k : chartSobolevSpace hc ψ s) ∈
-      (LinearMap.ker P).map (toChartSobolevSpace hc ψ s) := by
-    rw [← hker]
-    exact k.property
-  obtain ⟨u, hu, hku⟩ := hk'
-  have h0 : chartSobolevPairing μ hc ψ u s (k : chartSobolevSpace hc ψ s) = 0 :=
-    chartSobolevPairing_eq_zero_of_basis hμ hψ b (fun j ↦ congr_fun hk j) ⟨u, hu⟩
-  rw [← hku, chartSobolevPairing_toChartSobolevSpace hμ hψ] at h0
   have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-  have hu0 : u = 0 :=
-    DFunLike.coe_injective (u.contMDiff.continuous.eq_zero_of_integral_inner_self_eq_zero h0)
-  rw [Subtype.ext_iff, ← hku, hu0, map_zero, ZeroMemClass.coe_zero]
+  rw [hPe.ker_chartSobolevExtension hψ hφ s]
+  simpa using isTopCompl_map_iInf_ker (D := toChartSobolevSpace hc ψ s)
+    (B := chartSobolevPairingₛₗ hμ hψ s) fun u _ hu ↦ by
+      rw [chartSobolevPairingₛₗ_apply, chartSobolevPairing_toChartSobolevSpace hμ hψ] at hu
+      exact DFunLike.coe_injective
+        (u.contMDiff.continuous.eq_zero_of_integral_inner_self_eq_zero hu)
 
 /-- **The kernel projection on smooth functions is the `L²`-orthogonal projection.** On a compact
 manifold with a finite measure `μ` having a smooth positive density, let `P` be an elliptic

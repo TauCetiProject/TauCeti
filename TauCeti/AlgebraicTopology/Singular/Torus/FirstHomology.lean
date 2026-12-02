@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Module.Equiv.IntLinear
 public import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.One.Naturality
 public import TauCeti.AlgebraicTopology.UniversalCover.Torus.FundamentalGroup
 public import TauCeti.Topology.Circle.Loop
@@ -41,6 +42,7 @@ boundaries of solid tori `D² × S¹`.
 * `TauCeti.torusFirstHomologyEquiv`: the isomorphism `H₁(Tⁱ; ℤ) ≃ₗ[ℤ] (ι → ℤ)`.
 * `TauCeti.torusFirstHomologyEquiv_loopClass`, `TauCeti.torusFirstHomologyEquiv_symm_apply`: the
   class of the straight loop of `n` corresponds to `n`.
+* `TauCeti.free_torusFirstHomology`: `H₁(Tⁱ; ℤ)` is a free `ℤ`-module.
 * `TauCeti.loopClass_eq_loopClass_torusLoop_of_lift`: a loop at `0` lifting to a path in `ι → ℝ`
   from `0` to `fun i ↦ n i * p i` is homologous to the straight loop of `n`.
 * `TauCeti.loopClass_trans_symm_eq_loopClass_torusLoop`: the image of the segment from `0` to `u`
@@ -50,6 +52,9 @@ boundaries of solid tori `D² × S¹`.
 * `TauCeti.loopClass_graphCircleLoop`, `TauCeti.torusFirstHomologyEquiv_graphCircleLoop`: the graph
   `t ↦ (t, g t)` of a continuous function on the circle with `g 0 = 0` is homologous to the straight
   loop of direction `(1, 0)`, of class `(1, 0)`.
+* `TauCeti.torusFirstHomology_addMonoidHom_ext`, `TauCeti.torusFirstHomologyAddMonoidHomEquiv`:
+  a homomorphism out of `H₁(Tⁱ; ℤ)` is determined by its values on the classes of the coordinate
+  circles, and these values can be prescribed freely: `Hom(H₁(Tⁱ; ℤ), A) ≃ Aⁱ`.
 * `TauCeti.circleProdFirstHomologyEquiv`, `TauCeti.circleProdFirstHomologyEquiv_torusCurve`: the
   isomorphism `H₁(Y; ℤ) ≃ₗ[ℤ] ℤ²` of a space parametrized by `S¹ × S¹`, sending the class of the
   `(p, q)` curve `TauCeti.torusCurve p q` to `(p, q)`.
@@ -108,6 +113,11 @@ theorem torusFirstHomologyEquiv_symm_apply (n : ι → ℤ) :
       H₁AddEquivHomology ℤ _
         (loopClass ℤ (X := TopCat.of (∀ i, AddCircle (p i))) (torusLoop p n)) := by
   rw [LinearEquiv.symm_apply_eq, torusFirstHomologyEquiv_loopClass]
+
+/-- The first integral homology of a torus with positive periods is a free `ℤ`-module. -/
+instance free_torusFirstHomology [Finite ι] [∀ i, Fact (0 < p i)] :
+    Module.Free ℤ (((singularChains ℤ).obj (TopCat.of (∀ i, AddCircle (p i)))).homology 1) :=
+  .of_equiv (torusFirstHomologyEquiv p fun i ↦ (Fact.out : 0 < p i).ne').symm
 
 variable {p} in
 /-- **A loop of the torus is homologous to the straight loop with the same lift.** A loop of the
@@ -199,6 +209,60 @@ theorem torusFirstHomologyEquiv_graphCircleLoop (g : C(UnitAddCircle, ℝ)) (h0 
         (H₁AddEquivHomology ℤ _ (loopClass ℤ (X := TopCat.of (UnitAddTorus (Fin 2)))
           (graphCircleLoop g h0))) = ![1, 0] := by
   rw [loopClass_graphCircleLoop, torusFirstHomologyEquiv_loopClass]
+
+/-! ### Homomorphisms out of the first homology of a torus -/
+
+section AddMonoidHom
+
+variable [DecidableEq ι] {R A : Type*} [Semiring R] [AddCommGroup A] [Module R A]
+
+/-- **A homomorphism out of the first homology of a torus is determined by the coordinate
+circles.** Two homomorphisms `H₁(Tⁱ; ℤ) → A` agree as soon as they agree on the classes of the
+straight loops `TauCeti.torusLoop p (Pi.single i 1)` around the coordinate circles. -/
+theorem torusFirstHomology_addMonoidHom_ext [Finite ι]
+    {f g : ((singularChains ℤ).obj (TopCat.of (∀ i, AddCircle (p i)))).homology 1 →+ A}
+    (h : ∀ i, f ((torusFirstHomologyEquiv p hp).symm (Pi.single i 1)) =
+      g ((torusFirstHomologyEquiv p hp).symm (Pi.single i 1))) : f = g := by
+  -- Read `f` and `g` as `ℤ`-linear maps for the module structure of the homology group, and
+  -- compare them on the basis carried over from the standard basis of `ι → ℤ`.
+  exact intLinearMapAddEquivAddMonoidHom.symm.injective <|
+    ((Pi.basisFun ℤ ι).map (torusFirstHomologyEquiv p hp).symm).ext fun i ↦ by simpa using h i
+
+variable [Fintype ι]
+
+variable (R A) in
+/-- **The homomorphisms out of the first homology of a torus are the families of values on the
+coordinate circles**: `Hom(H₁(Tⁱ; ℤ), A) ≃ Aⁱ`, sending `f` to its values on the classes of the
+straight loops `TauCeti.torusLoop p (Pi.single i 1)`. It is `R`-linear for every `R`-module
+structure on `A`. -/
+def torusFirstHomologyAddMonoidHomEquiv :
+    (((singularChains ℤ).obj (TopCat.of (∀ i, AddCircle (p i)))).homology 1 →+ A) ≃ₗ[R]
+      (ι → A) where
+  toFun f i := f ((torusFirstHomologyEquiv p hp).symm (Pi.single i 1))
+  invFun v := ((Fintype.linearCombination ℤ v).comp
+    (torusFirstHomologyEquiv p hp).toLinearMap).toAddMonoidHom
+  left_inv f := torusFirstHomology_addMonoidHom_ext p hp fun i ↦ by simp
+  right_inv v := funext fun i ↦ by simp
+  map_add' _ _ := (rfl)
+  map_smul' _ _ := (rfl)
+
+@[simp]
+theorem torusFirstHomologyAddMonoidHomEquiv_apply
+    (f : ((singularChains ℤ).obj (TopCat.of (∀ i, AddCircle (p i)))).homology 1 →+ A) (i : ι) :
+    torusFirstHomologyAddMonoidHomEquiv p hp R A f i =
+      f ((torusFirstHomologyEquiv p hp).symm (Pi.single i 1)) :=
+  (rfl)
+
+/-- The homomorphism with values `v` on the coordinate circles sends the class of `n` to
+`∑ i, n i • v i`. -/
+@[simp]
+theorem torusFirstHomologyAddMonoidHomEquiv_symm_apply (v : ι → A)
+    (x : ((singularChains ℤ).obj (TopCat.of (∀ i, AddCircle (p i)))).homology 1) :
+    (torusFirstHomologyAddMonoidHomEquiv p hp R A).symm v x =
+      ∑ i, torusFirstHomologyEquiv p hp x i • v i :=
+  (rfl)
+
+end AddMonoidHom
 
 /-! ### Tori parametrized by `S¹ × S¹` -/
 

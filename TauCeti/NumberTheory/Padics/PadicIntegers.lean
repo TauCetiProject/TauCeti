@@ -386,6 +386,13 @@ theorem exists_apply_eq_one_and_eq_smul {ι : Type*} [Nonempty ι] (v : ι → �
     IsDiscreteValuationRing.addVal_le_iff_dvd.mp (hi₀.trans_le (iInf_le _ i))
   exact ⟨i₀, v i₀, w, hw, hv⟩
 
+/-- The unit of `ℤ_p` built from a `p`-adic number of norm one maps back to that number under
+`ℤ_p → ℚ_p`. -/
+@[simp]
+theorem units_map_coe_ringHom_mkUnits {a : ℚ_[p]ˣ} (ha : ‖(a : ℚ_[p])‖ = 1) :
+    Units.map (Coe.ringHom (p := p) : ℤ_[p] →* ℚ_[p]) (mkUnits ha) = a :=
+  Units.ext (mkUnits_eq ha)
+
 end PadicInt
 
 /-- Two integers are associated, that is, have equal absolute values, exactly when their images
