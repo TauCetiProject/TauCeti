@@ -8,10 +8,12 @@ module
 public import Mathlib.Probability.Moments.Basic
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
+import Mathlib.Analysis.Convex.Integral
 import Mathlib.Probability.Moments.Variance
 import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
 import TauCeti.MeasureTheory.Measure.Tail
 import TauCeti.Probability.Moments.Basic
+import TauCeti.Probability.Moments.MaximalInequality
 
 /-!
 # Bernstein's inequality
@@ -32,6 +34,8 @@ for large `ε` it decays exponentially at rate `3 / (2 b)`.
   with `E X²` replaced by `v`;
 * `ProbabilityTheory.iIndepFun.measureReal_sum_ge_le_of_ae_le`: **Bernstein's inequality** for the
   upper tail;
+* `ProbabilityTheory.iIndepFun.measureReal_exists_le_sum_ge_le_exp_of_ae_le`: **Bernstein's
+  maximal inequality** for partial sums of an independent sequence;
 * `ProbabilityTheory.iIndepFun.measureReal_abs_sum_ge_le_of_abs_le`: the two-sided form
   `P(|S| ≥ ε) ≤ 2 * exp (-ε ^ 2 / (2 * (v + b * ε / 3)))` when `|Xᵢ| ≤ b`;
 * `ProbabilityTheory.iIndepFun.measureReal_abs_sum_sub_sum_integral_ge_le_of_nonneg_of_le`:
@@ -161,6 +165,88 @@ theorem measureReal_sum_ge_le_of_ae_le {ι : Type*} {X : ι → Ω → ℝ} (h_i
           ring
         rw [h3]
         simp only [t]
+        field_simp
+        ring
+
+/-- **Bernstein's maximal inequality.** Let `X` be an independent sequence of real random
+variables such that for every `i < N`, `X i` has mean zero, finite second moment, and `X i ≤ b`
+almost surely, and let `v = ∑ i < N, E[X i ^ 2]`. Then for `0 ≤ t`,
+`P(∃ k ≤ N, t ≤ ∑ i < k, X i) ≤ exp (-t ^ 2 / (2 * (v + b * t / 3)))`. -/
+theorem measureReal_exists_le_sum_ge_le_exp_of_ae_le {X : ℕ → Ω → ℝ}
+    (h_indep : iIndepFun X μ) {N : ℕ} {b t : ℝ}
+    (hX : ∀ i < N, MemLp (X i) 2 μ) (hmean : ∀ i < N, μ[X i] = 0)
+    (hb : ∀ i < N, ∀ᵐ ω ∂μ, X i ω ≤ b) (ht : 0 ≤ t) :
+    μ.real {ω | ∃ k ≤ N, t ≤ ∑ i ∈ Finset.range k, X i ω} ≤
+      exp (-t ^ 2 / (2 * ((∑ i ∈ Finset.range N, ∫ ω, X i ω ^ 2 ∂μ) + b * t / 3))) := by
+  have : IsProbabilityMeasure μ := h_indep.isProbabilityMeasure
+  set v := ∑ i ∈ Finset.range N, ∫ ω, X i ω ^ 2 ∂μ
+  have hv0 : 0 ≤ v := Finset.sum_nonneg fun i _ ↦ integral_nonneg fun ω ↦ sq_nonneg _
+  rcases ht.eq_or_lt with rfl | ht_pos
+  · simp [measureReal_le_one]
+  rcases hv0.eq_or_lt with hv | hv_pos
+  · -- Zero variance: every `X i` (`i < N`) vanishes almost surely, so every prefix sum does too.
+    have hsq0 : ∀ i ∈ Finset.range N, ∫ ω, X i ω ^ 2 ∂μ = 0 :=
+      (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦
+        integral_nonneg fun ω ↦ sq_nonneg _).1 hv.symm
+    have hXi0 : ∀ i < N, ∀ᵐ ω ∂μ, X i ω = 0 := fun i hi ↦ by
+      have h := (integral_eq_zero_iff_of_nonneg_ae (ae_of_all _ fun ω ↦ sq_nonneg (X i ω))
+        (hX i hi).integrable_sq).1 (hsq0 i (Finset.mem_range.mpr hi))
+      filter_upwards [h] with ω hω
+      simpa using hω
+    have hall : ∀ᵐ ω ∂μ, ∀ i < N, X i ω = 0 := by
+      have h := (Filter.eventually_all_finset (Finset.range N)).2
+        fun i hi ↦ hXi0 i (Finset.mem_range.mp hi)
+      filter_upwards [h] with ω hω i hi
+      exact hω i (Finset.mem_range.mpr hi)
+    have hnull : μ.real {ω | ∃ k ≤ N, t ≤ ∑ i ∈ Finset.range k, X i ω} = 0 := by
+      rw [measureReal_eq_zero_iff]
+      refine measure_mono_null (fun ω hω ↦ ?_) (ae_iff.1 hall)
+      simp only [Set.mem_ofPred_eq, not_forall]
+      obtain ⟨k, hkN, hk⟩ := hω
+      by_contra! h0
+      have hsum0 : ∑ i ∈ Finset.range k, X i ω = 0 :=
+        Finset.sum_eq_zero fun i hi ↦ h0 i ((Finset.mem_range.mp hi).trans_le hkN)
+      linarith
+    rw [hnull]
+    positivity
+  -- Positive variance: `N ≥ 1`, so `0 ≤ b`; optimize `a = t / (v + b * t / 3)`.
+  have hN0 : 0 < N := by
+    by_contra h
+    have hN : N = 0 := Nat.eq_zero_of_not_pos h
+    subst hN
+    simp [v] at hv_pos
+  have hb0 : 0 ≤ b := by
+    simpa [hmean 0 hN0] using
+      integral_mono_ae ((hX 0 hN0).integrable one_le_two) (integrable_const b) (hb 0 hN0)
+  have hD : 0 < v + b * t / 3 := by positivity
+  set a := t / (v + b * t / 3)
+  have ha : 0 ≤ a := by positivity
+  have hab : a * b < 3 := by
+    rw [div_mul_eq_mul_div, div_lt_iff₀ hD]
+    nlinarith
+  have hexp : ∀ i < N, Integrable (fun ω ↦ exp (a * X i ω)) μ := fun i hi ↦
+    integrable_exp_mul_of_le a b ha (hX i hi).aestronglyMeasurable.aemeasurable (hb i hi)
+  have hmgf1 : ∀ i < N, 1 ≤ mgf (X i) μ a := fun i hi ↦ by
+    have hJ := convexOn_exp.map_integral_le continuous_exp.continuousOn isClosed_univ
+      (.of_forall fun _ ↦ Set.mem_univ _) (((hX i hi).integrable one_le_two).const_mul a)
+      (hexp i hi)
+    simpa only [mgf, integral_const_mul, hmean i hi, mul_zero, exp_zero] using hJ
+  have hmax := h_indep.measureReal_exists_le_sum_ge_le_exp_mul_mgf (t := t) hmgf1 ha
+  have hbern := h_indep.mgf_sum_le_exp_of_ae_le (s := Finset.range N) (b := b) (t := a)
+    (fun i hi ↦ hX i (Finset.mem_range.mp hi)) (fun i hi ↦ hmean i (Finset.mem_range.mp hi))
+    (fun i hi ↦ hb i (Finset.mem_range.mp hi)) ha hab
+  calc μ.real {ω | ∃ k ≤ N, t ≤ ∑ i ∈ Finset.range k, X i ω}
+      ≤ exp (-a * t) * mgf (fun ω ↦ ∑ i ∈ Finset.range N, X i ω) μ a := hmax
+    _ ≤ exp (-a * t) * exp (v * a ^ 2 / (2 * (1 - a * b / 3))) := by gcongr
+    _ = exp (-t ^ 2 / (2 * (v + b * t / 3))) := by
+        rw [← exp_add]
+        congr 1
+        have h3 : 1 - a * b / 3 = v / (v + b * t / 3) := by
+          simp only [a]
+          field_simp
+          ring
+        rw [h3]
+        simp only [a]
         field_simp
         ring
 
