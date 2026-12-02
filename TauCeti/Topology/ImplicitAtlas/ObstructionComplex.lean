@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.DualLine
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.InvariantChains
 public import TauCeti.SetTheory.Cardinal.Finite
 public import TauCeti.Topology.ImplicitAtlas.PartialComplex.Basic
@@ -50,9 +51,26 @@ top local homology `H_(m_B)(E_B, E_B ∖ 0; o_(E_B)^∨)` through the identifica
 `H^0(B_B)` with it
 (`homologyMap_invariantChainsFunctorReindexIso_hom_app_obstructionPair_comp_shiftIso_hom_app`).
 
-All of this holds for the empty set `B = ∅` too, where `E_B = 0`. The canonical identification
-`H^0(B_B) ≅ k` with its generator `[E_B]`, through the ordered pairing of `o_(E_B)` with its dual,
-is not constructed here.
+**The generator `[E_B]`.** The top local homology `H_(m_B)(E_B, E_B ∖ 0; o_(E_B)^∨)` has the
+canonical class `z ⊗ z^∨` of a local orientation `z` of `E_B` paired with its dual
+(`TauCeti.dualOrientationClass`), which does not depend on `z`: reversing `z` reverses both
+factors. Its preimage is the generator `[E_B]` of `H^0(B_B)`
+(`TauCeti.ImplicitAtlas.obstructionComplexGenerator`), and `H^0(B_B)` is canonically a copy of
+`k`, by the identification sending `[E_B]` to `1`
+(`TauCeti.ImplicitAtlas.obstructionComplexHomologyZeroEquivSelf`,
+`TauCeti.ImplicitAtlas.obstructionComplexHomologyZeroEquivSelf_obstructionComplexGenerator`). This
+is the evaluation `ε_B : H^0(B_B) ≅ k`, `[E_B] ↦ 1`, through which the virtual class of an atlas
+is read off its global obstruction trace. In terms of an orientation `ω` of `E_B`, the class
+`[E_B]` is the preimage, under the local homology isomorphism selected by `ω`, of the
+trivialization `Orientation.baseChangeOrientationModuleEquiv k ω` of `k ⊗ o_(E_B)`, for every `ω`
+(`TauCeti.ImplicitAtlas.obstructionComplexHomologyZeroIso_hom_obstructionComplexGenerator`).
+When `m_B > 0` this trivialization is the dual of the local orientation selected by `ω`
+(`Orientation.localHomologyIso_inv_one`). It is not an average: `Γ_B` acts trivially on
+`H^0(B_B)` because an element reversing the orientation of `E_B` acts by `-1` on the pair and on
+the dual coefficients.
+
+All of this holds for the empty set `B = ∅` too, where `E_B = 0`. Then `B_B^0 = C_0(0, ∅)` is
+`k`, and `[E_B]` is the class of the point with coefficient the dual of the point class of `o_0`.
 
 ## References
 
@@ -248,5 +266,65 @@ theorem homologyMap_invariantChainsFunctorReindexIso_hom_app_obstructionPair_com
   rw [invariantChainsFunctorObstructionPairHomologyIso_hom_assoc,
     invariantChainsFunctorObstructionPairHomologyIso_inv]
   exact congrArg _ (Iso.hom_inv_id_assoc _ _).symm
+
+/-! ### The generator `[E_B]` -/
+
+include hΓ in
+/-- **The generator `[E_B]` of the cohomology of the obstruction complex** (Pardon, Section 4.2):
+the class in `H^0(B_B)` of the canonical class `z ⊗ z^∨` of a local orientation `z` of `E_B` paired
+with its dual (`TauCeti.dualOrientationClass`), through the identification of `H^0(B_B)` with the
+top local homology `H_(m_B)(E_B, E_B ∖ 0; o_(E_B)^∨)`. It does not depend on `z`. -/
+def obstructionComplexGenerator (B : Finset A) : (obstructionComplex ρ k B).homology 0 :=
+  -- The coefficients `(partialVirtualCoefficients ρ k B).obj (SingleObj.star _)` of the top local
+  -- homology are by definition the dual orientation line `dualOrientationModule k E_B`
+  -- (`Representation.dualOrientationLine_obj`, proved by `rfl`), so the class typechecks there.
+  (obstructionComplexHomologyZeroIso ρ hΓ B).inv (dualOrientationClass k ((α : B) → E α))
+
+include hΓ in
+/-- **The cohomology of the obstruction complex in degree `0` is canonically `k`**: the
+evaluation `ε_B : H^0(B_B) ≅ k`, the identification of `H^0(B_B)` with the top local homology of
+`E_B` followed by the identification of the latter with `k` that sends the canonical class to `1`
+(`TauCeti.dualOrientationEquivSelf`). It sends the generator `[E_B]` to `1`
+(`TauCeti.ImplicitAtlas.obstructionComplexHomologyZeroEquivSelf_obstructionComplexGenerator`). -/
+def obstructionComplexHomologyZeroEquivSelf (B : Finset A) :
+    (obstructionComplex ρ k B).homology 0 ≃ₗ[k] k :=
+  -- The coefficients of the top local homology are by definition `dualOrientationModule k E_B`
+  -- (`Representation.dualOrientationLine_obj`, proved by `rfl`), so the two equivalences compose.
+  (obstructionComplexHomologyZeroIso ρ hΓ B).toLinearEquiv ≪≫ₗ
+    dualOrientationEquivSelf k ((α : B) → E α)
+
+/-- **`ε_B [E_B] = 1`.** -/
+@[simp]
+theorem obstructionComplexHomologyZeroEquivSelf_obstructionComplexGenerator (B : Finset A) :
+    obstructionComplexHomologyZeroEquivSelf ρ hΓ B (obstructionComplexGenerator ρ hΓ B) = 1 :=
+  -- The coefficients of the obstruction complex are by definition the dual orientation line of
+  -- `E_B` (`Representation.dualOrientationLine_obj`, proved by `rfl`), so the two identifications
+  -- compose.
+  (congrArg (dualOrientationEquivSelf k _)
+    (Iso.inv_hom_id_apply (obstructionComplexHomologyZeroIso ρ hΓ B) _)).trans
+      (dualOrientationEquivSelf_dualOrientationClass k _)
+
+/-- The generator `[E_B]` is the preimage of `1` under `ε_B`. -/
+@[simp]
+theorem obstructionComplexHomologyZeroEquivSelf_symm_one (B : Finset A) :
+    (obstructionComplexHomologyZeroEquivSelf ρ hΓ B).symm 1 =
+      obstructionComplexGenerator ρ hΓ B := by
+  rw [LinearEquiv.symm_apply_eq,
+    obstructionComplexHomologyZeroEquivSelf_obstructionComplexGenerator]
+
+/-- **The generator `[E_B]` through any orientation of `E_B`.** For every orientation `ω` of
+`E_B`, the image of `[E_B]` in the top local homology `H_(m_B)(E_B, E_B ∖ 0; o_(E_B)^∨)` is the
+preimage, under the local homology isomorphism selected by `ω`, of the trivialization of
+`k ⊗ o_(E_B)` selected by `ω`. -/
+theorem obstructionComplexHomologyZeroIso_hom_obstructionComplexGenerator (B : Finset A)
+    (ω : Orientation ℝ ((α : B) → E α) (Fin (finrank ℝ ((α : B) → E α)))) :
+    (obstructionComplexHomologyZeroIso ρ hΓ B).hom (obstructionComplexGenerator ρ hΓ B) =
+      (Orientation.localHomologyIso (dualOrientationModule k ((α : B) → E α)) ω rfl).inv
+        (Orientation.baseChangeOrientationModuleEquiv k ω).toLinearMap :=
+  -- The coefficients of the top local homology are by definition `dualOrientationModule k E_B`
+  -- (`Representation.dualOrientationLine_obj`, proved by `rfl`), so the local homology
+  -- isomorphism with these coefficients applies.
+  (Iso.inv_hom_id_apply (obstructionComplexHomologyZeroIso ρ hΓ B) _).trans
+    (dualOrientationClass_eq k _ ω)
 
 end TauCeti.ImplicitAtlas
