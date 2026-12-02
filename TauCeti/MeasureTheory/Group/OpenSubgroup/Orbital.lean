@@ -17,6 +17,9 @@ Let `G` be a separable group with separately continuous multiplication, an open 
 invariant functions `χ₁, χ₂ : G → A` supported in `(U : Set G) * K` (with values in a
 finite-dimensional real non-unital normed ring `A`) and `s ∈ Subgroup.normalizer (K : Set G)`:
 
+* `QuotientGroup.tsum_mul_inv_eq_tsum_prod`: reindexes the coset sum
+  `∑' q : G ⧸ K, χ₁ (q.out * s⁻¹) * χ₂ (x⁻¹ * q.out)` as the Kloosterman-type sum over
+  `(U ⧸ (K ∩ U)) × (U ⧸ (K ∩ U))`.
 * `MeasureTheory.integral_mul_inv_eq_measureReal_smul_tsum_quotientGroup_prod_of_isOpen`: the
   orbital integral `∫ y, χ₁ (y * s⁻¹) * χ₂ (x⁻¹ * y) ∂μ` equals `μ.real K` times the
   Kloosterman-type sum over `(w, w') ∈ (U ⧸ (K ∩ U)) × (U ⧸ (K ∩ U))` satisfying
@@ -41,6 +44,55 @@ public section
 
 open MeasureTheory Measure Set TopologicalSpace
 open scoped Pointwise
+
+namespace QuotientGroup
+
+/-- Reindexing of a coset sum `∑' q : G ⧸ K, χ₁ (q.out * s⁻¹) * χ₂ (x⁻¹ * q.out)` as a
+Kloosterman-type sum over `(U ⧸ (K ∩ U)) × (U ⧸ (K ∩ U))` when `χ₁, χ₂` are right-`K`-invariant
+and supported in `(U : Set G) * K`, and `s ∈ Subgroup.normalizer (K : Set G)`. -/
+theorem tsum_mul_inv_eq_tsum_prod {G A : Type*} [Group G]
+    [NonUnitalNonAssocSemiring A] [TopologicalSpace A] {K U : Subgroup G} {χ₁ χ₂ : G → A}
+    (hχ₁ : ∀ y : G, ∀ k ∈ K, χ₁ (y * k) = χ₁ y) (hχ₂ : ∀ y : G, ∀ k ∈ K, χ₂ (y * k) = χ₂ y)
+    (hsupp₁ : Function.support χ₁ ⊆ (U : Set G) * K)
+    (hsupp₂ : Function.support χ₂ ⊆ (U : Set G) * K)
+    (x : G) {s : G} (hs : s ∈ Subgroup.normalizer (K : Set G)) :
+    ∑' q : G ⧸ K, χ₁ (q.out * s⁻¹) * χ₂ (x⁻¹ * q.out) =
+      ∑' w : (U ⧸ K.subgroupOf U) × (U ⧸ K.subgroupOf U), (open scoped Classical in
+        if s⁻¹ * ((w.1.out : G)⁻¹ * x * (w.2.out : G)) ∈ K then
+          χ₁ (w.1.out : G) * χ₂ (w.2.out : G) else 0) := by
+  classical
+  refine tsum_eq_tsum_of_ne_zero_bij (fun w ↦ (x * (w.val.2.out : G) : G ⧸ K)) ?_ ?_ ?_
+  · rintro ⟨⟨w₁, w₁'⟩, hw₁⟩ ⟨⟨w₂, w₂'⟩, hw₂⟩ heq
+    have hw' : w₁' = w₂' :=
+      eq_of_out_inv_mul_out_mem (by simpa [mul_assoc] using QuotientGroup.eq.1 heq)
+    subst hw'
+    simp only [Function.mem_support, ite_ne_right_iff,
+      ← Subgroup.mul_inv_mem_iff_inv_mul_mem_of_mem_normalizer hs] at hw₁ hw₂
+    exact Subtype.ext (Prod.ext (eq_of_out_inv_mul_out_mem (by
+      simpa [mul_assoc] using K.mul_mem hw₁.1 (K.inv_mem hw₂.1))) (Eq.refl _))
+  · intro q hq
+    rw [Function.mem_support] at hq
+    obtain ⟨w, hleft⟩ :=
+      exists_out_inv_mul_mem (hsupp₁ (Function.mem_support.2 (left_ne_zero_of_mul hq)))
+    obtain ⟨w', hright⟩ :=
+      exists_out_inv_mul_mem (hsupp₂ (Function.mem_support.2 (right_ne_zero_of_mul hq)))
+    have hcond : s⁻¹ * ((w.out : G)⁻¹ * x * (w'.out : G)) ∈ K := by
+      rw [← mul_assoc, Subgroup.mul_inv_mem_iff_inv_mul_mem_of_mem_normalizer hs] at hleft
+      simpa [mul_assoc] using K.mul_mem hleft (K.inv_mem hright)
+    refine ⟨⟨(w, w'), ?_⟩,
+      (QuotientGroup.eq.2 (by simpa [mul_assoc] using hright)).trans q.out_eq'⟩
+    rwa [Function.mem_support, ite_eq_left hcond, ← eq_of_inv_mul_mem hχ₁ hleft,
+      ← eq_of_inv_mul_mem hχ₂ hright]
+  · rintro ⟨⟨w, w'⟩, hw⟩
+    have hcond : s⁻¹ * ((w.out : G)⁻¹ * x * (w'.out : G)) ∈ K := (ite_ne_right_iff.1 hw).1
+    have hright : (w'.out : G)⁻¹ * (x⁻¹ * ((x * (w'.out : G) : G) : G ⧸ K).out) ∈ K := by
+      simpa [mul_assoc] using QuotientGroup.eq.1 ((x * (w'.out : G) : G) : G ⧸ K).out_eq'.symm
+    have hleft : (w.out : G)⁻¹ * (((x * (w'.out : G) : G) : G ⧸ K).out * s⁻¹) ∈ K := by
+      rw [← mul_assoc, Subgroup.mul_inv_mem_iff_inv_mul_mem_of_mem_normalizer hs]
+      simpa [mul_assoc] using K.mul_mem hcond hright
+    rw [ite_eq_left hcond, eq_of_inv_mul_mem hχ₁ hleft, eq_of_inv_mul_mem hχ₂ hright]
+
+end QuotientGroup
 
 namespace MeasureTheory
 
@@ -73,14 +125,14 @@ theorem integral_mul_inv_eq_measureReal_smul_tsum_quotientGroup_prod_of_isOpen {
   have hinv : ∀ y : G, ∀ k ∈ K,
       χ₁ (y * k * s⁻¹) * χ₂ (x⁻¹ * (y * k)) = χ₁ (y * s⁻¹) * χ₂ (x⁻¹ * y) := by
     intro y k hk
-    have hk' : s * k * s⁻¹ ∈ K := (Subgroup.mem_normalizer_iff.mp hs k).1 hk
+    have hk' : s * k * s⁻¹ ∈ K := Subgroup.mul_mul_inv_mem_of_mem_normalizer hs hk
     have h1 : χ₁ (y * k * s⁻¹) = χ₁ (y * s⁻¹) := by
       simpa [mul_assoc] using hχ₁ (y * s⁻¹) (s * k * s⁻¹) hk'
     have h2 : χ₂ (x⁻¹ * (y * k)) = χ₂ (x⁻¹ * y) := by
       simpa [mul_assoc] using hχ₂ (x⁻¹ * y) k hk
     rw [h1, h2]
   rw [integral_eq_measureReal_smul_tsum_quotientGroup_of_isOpen hK hinv,
-    TauCeti.tsum_quotient_mul_inv_eq_tsum_prod hχ₁ hχ₂ hsupp₁ hsupp₂ x hs]
+    QuotientGroup.tsum_mul_inv_eq_tsum_prod hχ₁ hχ₂ hsupp₁ hsupp₂ x hs]
 
 /-- **Right-translated orbital integral as a Kloosterman-type sum.** When `μ` is also
 right-invariant and `s⁻¹ * a * b⁻¹ ∈ K` with `s ∈ Subgroup.normalizer (K : Set G)`, the translated
@@ -105,7 +157,7 @@ theorem integral_mul_inv_mul_inv_eq_measureReal_smul_tsum_quotientGroup_prod_of_
     simp only [mul_assoc, mul_inv_cancel, mul_one]
   have hcongr : ∀ y : G, χ₁ (y * b * a⁻¹) = χ₁ (y * s⁻¹) := fun y ↦ by
     have hk : s * (s⁻¹ * a * b⁻¹)⁻¹ * s⁻¹ ∈ K :=
-      (Subgroup.mem_normalizer_iff.mp hs _).1 (K.inv_mem hab)
+      Subgroup.mul_mul_inv_mem_of_mem_normalizer hs (K.inv_mem hab)
     simpa [mul_assoc] using hχ₁ (y * s⁻¹) _ hk
   rw [hshift]
   simp_rw [hcongr]

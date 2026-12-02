@@ -163,7 +163,7 @@ theorem integral_comp_quotientGroup_mk_eq_smul_integral_count [NormedSpace ℝ E
   have hmk : Measurable (QuotientGroup.mk : G → G ⧸ J) :=
     measurable_quotientGroup_mk_of_isOpen hJ
   rw [← integral_map hmk.aemeasurable StronglyMeasurable.of_discrete.aestronglyMeasurable,
-    μ.map_quotientGroup_mk_of_isOpen hJ, integral_smul_measure, Measure.real]
+    μ.map_quotientGroup_mk_of_isOpen hJ, integral_smul_measure, measureReal_def]
 
 /-- The Bochner integral over `G` of an absolutely summable function factoring through the discrete
 quotient `G ⧸ J` by an open subgroup `J` equals `μ.real J • ∑' q : G ⧸ J, f q`, for any real
@@ -189,14 +189,13 @@ equals `μ.real J • ∑' q : G ⧸ J, f q`. If the sum fails to converge or `�
 theorem integral_comp_quotientGroup_mk_of_isOpen [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     (hJ : IsOpen (J : Set G)) (f : G ⧸ J → E) :
     ∫ y : G, f (y : G ⧸ J) ∂μ = μ.real J • ∑' q : G ⧸ J, f q := by
-  let _ : MeasurableSpace (G ⧸ J) := ⊤
-  have : Countable (G ⧸ J) := QuotientGroup.countable_of_isOpen hJ
-  rw [integral_comp_quotientGroup_mk_eq_smul_integral_count hJ f]
-  congr 1
-  by_cases hf : Integrable f Measure.count
-  · simpa using integral_countable hf
-  · rw [integral_undef hf, tsum_eq_zero_of_not_summable]
-    rwa [← summable_norm_iff, ← integrable_count_iff]
+  by_cases hf : Summable fun q : G ⧸ J ↦ ‖f q‖
+  · exact integral_comp_quotientGroup_mk_of_summable_norm hJ hf
+  · let _ : MeasurableSpace (G ⧸ J) := ⊤
+    have : Countable (G ⧸ J) := QuotientGroup.countable_of_isOpen hJ
+    rw [integral_comp_quotientGroup_mk_eq_smul_integral_count hJ f,
+      integral_undef (mt integrable_count_iff.1 hf),
+      tsum_eq_zero_of_not_summable (mt summable_norm_iff.2 hf), smul_zero]
 
 /-- The Bochner integral over `G` of a right-`J`-invariant function `f : G → E` into a
 finite-dimensional real normed space `E` equals `μ.real J • ∑' q : G ⧸ J, f q.out`.
