@@ -103,30 +103,6 @@ section Fibre
 
 variable (o : Manifold.Orientation I M (Fin (2 + 2)))
 
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ M]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- On an orthonormal frame `T, e₁, …, eₖ` at `x`, the contraction `ι_T F` of a two-form is the
-metric dual of the vector `∑ᵢ F(T, eᵢ) eᵢ`. -/
-private theorem apply_eq_inner_sum {ι : Type*} [Fintype ι] {x : M}
-    {e : ι → Π y : M, TangentSpace I y} (b : OrthonormalBasis (Option ι) ℝ (TangentSpace I x))
-    (hb : b none = T x) (hbe : ∀ i, b (some i) = e i x) (F : RoughForm I M ℝ 2)
-    (u : TangentSpace I x) :
-    F x ![T x, u] = ⟪∑ i, F x ![T x, e i x] • e i x, u⟫ := by
-  -- `u ↦ F(T, u)` is the linear functional of the degree-one form `ι_T F` at `x`.
-  set L := (ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℝ (0 : Fin 1)).symm
-    ((F x).curryLeft (T x))
-  have hL (w : TangentSpace I x) : L w = F x ![T x, w] := by
-    have h := congrArg (fun f ↦ f ![w])
-      ((ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℝ (0 : Fin 1)).apply_symm_apply
-        ((F x).curryLeft (T x)))
-    simp only [ContinuousAlternatingMap.ofSubsingleton_apply_apply, Matrix.cons_val_fin_one,
-      ContinuousAlternatingMap.curryLeft_apply_apply] at h
-    exact h
-  have hTT : F x ![T x, T x] = 0 :=
-    (F x).map_eq_zero_of_eq ![T x, T x] (i := 0) (j := 1) rfl (by decide)
-  rw [← hL, ← b.sum_apply_mul_inner L u, Fintype.sum_option]
-  simp [hL, hb, hbe, hTT, sum_inner, real_inner_smul_left]
-
 /-- **The twisting term at a point of the curvature equation.** Let `T, e₁, …, eₖ` be an
 orthonormal frame at `x`, let `ι_T F = 2 ι_T dθ` along the frame, and let `σ` satisfy the
 curvature equation `⟪σ, c(T) c(v) J σ⟫ = 4 ⟨ds ∧ v♭, F⁺⟩` for `v ⊥ T`. Then the twisting term of
@@ -151,12 +127,16 @@ private theorem inner_clifford_sum_mextDeriv_eq {ι : Type*} [Fintype ι] {x : M
           (innerSL ℝ (T x))).wedge (RoughForm.interior T F.val x))
         ((SmoothForm.selfDualPart o F).val x) := by
   set v := ∑ i, F.val x ![T x, e i x] • e i x
+  -- The contraction `ι_T F` at `x` is the metric dual of `v`.
+  have hv (u : TangentSpace I x) : F.val x ![T x, u] = ⟪v, u⟫ := by
+    simpa only [hb, hbe, ContinuousAlternatingMap.coe_toAlternatingMap] using
+      (F.val x).toAlternatingMap.apply_vecCons_eq_inner_sum b u
   -- The twisting vector is half the metric dual `v` of `ι_T F`.
   have ha : ∑ i, mextDeriv θ.val x ![T x, e i x] • e i x = (2⁻¹ : ℝ) • v := by
     simp only [v, Finset.smul_sum, smul_smul, hθF]
     exact Finset.sum_congr rfl fun i _ ↦ by ring_nf
   have hvT : ⟪v, T x⟫ = 0 := by
-    rw [← apply_eq_inner_sum b hb hbe F.val (T x)]
+    rw [← hv]
     exact (F.val x).map_eq_zero_of_eq ![T x, T x] (i := 0) (j := 1) rfl (by decide)
   -- The metric dual of `v` is the contraction `ι_T F`.
   have hflat : ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℝ (0 : Fin 1)
@@ -168,7 +148,7 @@ private theorem inner_clifford_sum_mextDeriv_eq {ι : Type*} [Fintype ι] {x : M
       ext j
       fin_cases j <;> rfl
     rw [ContinuousAlternatingMap.ofSubsingleton_apply_apply, innerSL_apply_apply]
-    exact (apply_eq_inner_sum b hb hbe F.val (w 0)).symm.trans (congrArg (F.val x) hw.symm)
+    exact (hv (w 0)).symm.trans (congrArg (F.val x) hw.symm)
   simp only [ha, map_smul, FunLike.coe_smul, Pi.smul_apply, real_inner_smul_right,
     hq v hvT, hflat]
   ring
