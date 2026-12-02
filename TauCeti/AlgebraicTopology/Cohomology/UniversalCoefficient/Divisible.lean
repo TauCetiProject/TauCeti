@@ -61,6 +61,8 @@ generation the map need not be bijective: for `X` a discrete countably infinite 
 
 * `TopCat.singularCohomologyTensorMap_tmul`: `c ⊗ v` goes to the change of values of `c` along
   `1 ↦ v`.
+* `TopCat.singularCohomologyTensorMap_naturality`: naturality in the space `X`; likewise
+  `TopCat.singularCohomologyTensorEquiv_naturality`.
 * `TopCat.singularKroneckerEquiv_comp_singularCohomologyTensorMap`: for injective `V`, the map
   read through the Kronecker equivalence is the Kronecker map followed by `dualTensorHom`.
 * `TopCat.singularCohomologyTensorMap_bijective`: the map is bijective when `Hₙ(X; R)` and, for
@@ -107,10 +109,8 @@ def singularCohomologyTensorMap (n : ℕ) :
     { toFun v := (HomologicalComplex.homologyMap (((toSSet.obj X).chainComplex R).linearYonedaObjMap
         k (ModuleCat.ofHom (LinearMap.toSpanSingleton k V v))) n).hom
       map_add' v w := by
-        rw [LinearMap.toSpanSingleton_add, ModuleCat.ofHom_add, ← ModuleCat.hom_add,
-          ← HomologicalComplex.homologyMap_add]
-        congr 2
-        exact (((toSSet.obj X).chainComplex R).linearYonedaObjFunctor k).map_add
+        rw [LinearMap.toSpanSingleton_add, ModuleCat.ofHom_add, ChainComplex.linearYonedaObjMap_add,
+          HomologicalComplex.homologyMap_add, ModuleCat.hom_add]
       map_smul' a v := by
         have : ModuleCat.ofHom (LinearMap.toSpanSingleton k V (a • v)) =
             a • ModuleCat.ofHom (LinearMap.toSpanSingleton k V v) := by
@@ -128,6 +128,26 @@ theorem singularCohomologyTensorMap_tmul (n : ℕ)
       HomologicalComplex.homologyMap (((toSSet.obj X).chainComplex R).linearYonedaObjMap k
         (ModuleCat.ofHom (LinearMap.toSpanSingleton k V v))) n c :=
   (rfl)
+
+/-- **Naturality of `TopCat.singularCohomologyTensorMap` in the space**: for `f : X ⟶ Y`, extension
+of coefficients commutes with the pullbacks `f^*` on `Hⁿ(-; R, k) ⊗[k] V` and on `Hⁿ(-; R, V)`. -/
+theorem singularCohomologyTensorMap_naturality {X Y : TopCat.{w}} (f : X ⟶ Y) (n : ℕ)
+    (x : Y.singularCohomology R k (ModuleCat.of k k) n ⊗[k] V) :
+    X.singularCohomologyTensorMap R V n ((TopCat.singularCohomologyMap f n).hom.rTensor V x) =
+      TopCat.singularCohomologyMap f n (Y.singularCohomologyTensorMap R V n x) := by
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul c v =>
+    -- Postcomposition with `1 ↦ v` commutes with precomposition with the chain map of `f`.
+    have hc : singularCochainComplexMap f ≫ ((toSSet.obj X).chainComplex R).linearYonedaObjMap k
+          (ModuleCat.ofHom (LinearMap.toSpanSingleton k V v)) =
+        ((toSSet.obj Y).chainComplex R).linearYonedaObjMap k
+          (ModuleCat.ofHom (LinearMap.toSpanSingleton k V v)) ≫ singularCochainComplexMap f :=
+      (ChainComplex.linearYonedaObjMap_comp_linearYonedaFunctor_map k
+        (SSet.chainComplexMap (toSSet.map f) R) _).symm
+    rw [LinearMap.rTensor_tmul, singularCohomologyTensorMap_tmul, singularCohomologyTensorMap_tmul,
+      ← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply,
+      ← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp, hc]
 
 /-- For injective `V`, the Kronecker map turns `TopCat.singularCohomologyTensorMap` into the
 composite of the Kronecker map `Hⁿ(X; R, k) ⊗ V → Dual k (Hₙ(X; R)) ⊗ V` and of `dualTensorHom`
@@ -232,5 +252,21 @@ theorem singularCohomologyTensorEquiv_apply [Module.IsTorsionFree k V] (n : ℕ)
     (x : X.singularCohomology R k (ModuleCat.of k k) n ⊗[k] V) :
     X.singularCohomologyTensorEquiv R V n hfin x = X.singularCohomologyTensorMap R V n x :=
   (rfl)
+
+/-- **Naturality of `TopCat.singularCohomologyTensorEquiv` in the space**: for `f : X ⟶ Y`, the
+equivalence commutes with the pullbacks `f^*`. -/
+theorem singularCohomologyTensorEquiv_naturality [Module.IsTorsionFree k V] {X Y : TopCat.{w}}
+    (f : X ⟶ Y) (n : ℕ)
+    [Module.Finite k (((singularHomologyFunctor (ModuleCat.{w} k) n).obj R).obj X)]
+    [Module.Finite k (((singularHomologyFunctor (ModuleCat.{w} k) n).obj R).obj Y)]
+    (hfinX : ∀ j, j + 1 = n →
+      Module.Finite k (((singularHomologyFunctor (ModuleCat.{w} k) j).obj R).obj X))
+    (hfinY : ∀ j, j + 1 = n →
+      Module.Finite k (((singularHomologyFunctor (ModuleCat.{w} k) j).obj R).obj Y))
+    (x : Y.singularCohomology R k (ModuleCat.of k k) n ⊗[k] V) :
+    X.singularCohomologyTensorEquiv R V n hfinX
+        ((TopCat.singularCohomologyMap f n).hom.rTensor V x) =
+      TopCat.singularCohomologyMap f n (Y.singularCohomologyTensorEquiv R V n hfinY x) :=
+  singularCohomologyTensorMap_naturality R V f n x
 
 end TopCat

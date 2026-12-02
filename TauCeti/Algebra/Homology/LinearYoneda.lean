@@ -299,6 +299,15 @@ lemma _root_.ChainComplex.linearYonedaObjMap_smul {S : Type*} [CommRing S] [Line
   ext i (a : X.X i ⟶ Y)
   exact Linear.comp_smul _ _ _ a r g
 
+/-- Coefficient maps on cochain complexes are additive in the coefficient morphism: the coefficient
+map of `g + h` is the sum of the coefficient maps of `g` and `h`. -/
+@[simp]
+lemma _root_.ChainComplex.linearYonedaObjMap_add (X : ChainComplex C α) {Y Z : C} (g h : Y ⟶ Z) :
+    X.linearYonedaObjMap k (g + h) = X.linearYonedaObjMap k g + X.linearYonedaObjMap k h := by
+  -- The coefficient maps are postcomposition by definition (`linearYonedaObjMap_f_hom_apply`).
+  ext i (a : X.X i ⟶ Y)
+  exact Preadditive.comp_add _ _ _ a g h
+
 /-- Coefficient maps commute with the maps induced by chain maps: postcomposing with `g : Y ⟶ Z`
 and precomposing with `β : X ⟶ X'` can be done in either order. -/
 @[reassoc]
