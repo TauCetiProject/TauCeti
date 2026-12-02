@@ -39,7 +39,8 @@ apply to `e ∘ R`.
 * `IsLocalDiffeomorphAt.comp_contMDiffWithinAt_iff`, `IsLocalDiffeomorphAt.comp_contMDiffAt_iff`:
   pointwise-within and pointwise cancellation.
 * `IsLocalDiffeomorphOn.comp_contMDiffOn_iff`: on-set cancellation, for a map into a set on which
-  `p` is a local diffeomorphism.
+  `p` is a local diffeomorphism, and `IsLocalDiffeomorph.comp_contMDiffOn_iff` when `p` is one
+  everywhere.
 * `IsLocalDiffeomorph.comp_contMDiff_iff`: global cancellation.
 * `IsLocalDiffeomorphAt.contMDiffAt_comp_iff`: pointwise cancellation on the source side.
 * `IsLocalDiffeomorphAt.mdifferentiableAt_comp_iff`, `IsLocalDiffeomorphAt.mfderiv_comp`,
@@ -108,12 +109,19 @@ theorem _root_.IsLocalDiffeomorphOn.comp_contMDiffOn_iff {s : Set N} {t : Set M}
   forall₂_congr fun y hy ↦
     IsLocalDiffeomorphAt.comp_contMDiffWithinAt_iff (f := f) (hp ⟨f y, hst hy⟩) (hf y hy)
 
+/-- If `p` is a `C^n` local diffeomorphism and `f` is continuous on `s`, then `p ∘ f` is `C^n` on
+`s` exactly when `f` is. -/
+theorem _root_.IsLocalDiffeomorph.comp_contMDiffOn_iff {s : Set N}
+    (hp : IsLocalDiffeomorph I J n p) (hf : ContinuousOn f s) :
+    ContMDiffOn I' J n (p ∘ f) s ↔ ContMDiffOn I' I n f s :=
+  (hp.isLocalDiffeomorphOn univ).comp_contMDiffOn_iff (mapsTo_univ f s) hf
+
 /-- If `p` is a `C^n` local diffeomorphism and `f` is continuous, then `p ∘ f` is `C^n` exactly
 when `f` is. -/
 theorem _root_.IsLocalDiffeomorph.comp_contMDiff_iff (hp : IsLocalDiffeomorph I J n p)
     (hf : Continuous f) : ContMDiff I' J n (p ∘ f) ↔ ContMDiff I' I n f := by
   rw [← contMDiffOn_univ, ← contMDiffOn_univ]
-  exact (hp.isLocalDiffeomorphOn univ).comp_contMDiffOn_iff (mapsTo_univ f univ) hf.continuousOn
+  exact hp.comp_contMDiffOn_iff hf.continuousOn
 
 /-- If `p` is a `C^n` local diffeomorphism at `x` and `m ≤ n`, a map `g` is `C^m` at `p x`
 exactly when `g ∘ p` is `C^m` at `x`. -/
@@ -263,11 +271,13 @@ theorem _root_.IsLocalDiffeomorph.comp_continuousLinearEquiv {e : E → M}
   rw [ContinuousLinearEquiv.coe_toContDiffDiffeomorph] at hL
   exact hL.comp (hg := d (L v))
 
-/-- A map out of a normed space `E` which is an open embedding remains one when precomposed with
-a linear isometric equivalence `R : E' ≃ₗᵢ[𝕜] E`, stated for `e ∘ R` itself. -/
-theorem _root_.Topology.IsOpenEmbedding.comp_linearIsometryEquiv {X : Type*}
-    [TopologicalSpace X] {e : E → X} (h : Topology.IsOpenEmbedding e) (R : E' ≃ₗᵢ[𝕜] E) :
-    Topology.IsOpenEmbedding (e ∘ R) :=
+/-- A map out of a seminormed module `V` which is an open embedding remains one when precomposed
+with a semilinear isometric equivalence `R : V' ≃ₛₗᵢ[σ] V`, stated for `e ∘ R` itself. -/
+theorem _root_.Topology.IsOpenEmbedding.comp_linearIsometryEquiv {S S' : Type*} [Semiring S]
+    [Semiring S'] {σ : S' →+* S} {σ' : S →+* S'} [RingHomInvPair σ σ'] [RingHomInvPair σ' σ]
+    {V V' : Type*} [SeminormedAddCommGroup V] [SeminormedAddCommGroup V'] [Module S V]
+    [Module S' V'] {X : Type*} [TopologicalSpace X] {e : V → X} (h : Topology.IsOpenEmbedding e)
+    (R : V' ≃ₛₗᵢ[σ] V) : Topology.IsOpenEmbedding (e ∘ R) :=
   R.toHomeomorph.isOpenEmbedding_comp_iff.2 h
 
 /-- The special case of `IsLocalDiffeomorph.comp_continuousLinearEquiv` for a linear isometry `R`,

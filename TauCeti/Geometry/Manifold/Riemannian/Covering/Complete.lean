@@ -87,8 +87,7 @@ theorem exists_isGeodesicCurveOnFrom_of_isCoveringMap
   obtain ⟨Γ, hΓc, hΓ0, hΓγ⟩ := hcov.exists_continuousOn_lift_of_convex hs.convex
     hγ.isGeodesicCurveOn.continuousOn hγ.zero_mem hγ.base_eq.symm
   have hΓ2 : ContMDiffOn 𝓘(ℝ) I 2 Γ s :=
-    (((hf.isLocalDiffeomorph (n := 2) (by norm_num) (by simp)).isLocalDiffeomorphOn univ
-      ).comp_contMDiffOn_iff (mapsTo_univ _ _) hΓc).1
+    ((hf.isLocalDiffeomorph (n := 2) (by norm_num) (by simp)).comp_contMDiffOn_iff hΓc).1
       (hγ.isGeodesicCurveOn.contMDiffOn.congr hΓγ)
   exact ⟨Γ, (hf.isGeodesicCurveOnFrom_comp_iff hΓ2 hΓ0).mp (hγ.congr hΓγ), hΓγ⟩
 

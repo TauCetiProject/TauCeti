@@ -142,8 +142,8 @@ theorem exists_lift [CompleteSpace F] [BoundarylessManifold J N] [IsManifold J �
   obtain ⟨ψ, hcont, hψ₀, hψp⟩ := hcov.exists_continuousOn_lift h.contMDiffOn.continuousOn hx₀ hy₀
   -- The continuous lift is smooth, since `p` is a local diffeomorphism.
   have hsmooth : ContMDiffOn 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) J ∞ ψ (closedBall 0 R)ᶜ :=
-    (((hp.isLocalDiffeomorph (n := ∞) (by simp) le_rfl).isLocalDiffeomorphOn univ
-      ).comp_contMDiffOn_iff (mapsTo_univ _ _) hcont).1 (h.contMDiffOn.congr hψp)
+    ((hp.isLocalDiffeomorph (n := ∞) (by simp) le_rfl).comp_contMDiffOn_iff hcont).1
+      (h.contMDiffOn.congr hψp)
   exact ⟨ψ, (h.congr fun x hx ↦ (hψp hx).symm).of_comp hp hsmooth, hψ₀, hψp⟩
 
 end IsAsymptoticallyEuclideanEnd

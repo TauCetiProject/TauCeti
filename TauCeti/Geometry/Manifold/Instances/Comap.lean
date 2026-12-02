@@ -207,8 +207,7 @@ theorem compatible_chartedSpaceComap [IsManifold I n B] [c : ChartedSpace H M] [
     (contMDiffOn_chart_symm.mono hatarget).congr fun z hz ↦ by
       simpa [a] using hp.apply_localInverseAt_of_mem hz.2
   have ha_symm : ContMDiffOn I I n a.symm a.target :=
-    ((hpc.isLocalDiffeomorphOn univ).comp_contMDiffOn_iff (mapsTo_univ _ _)
-      a.symm.continuousOn).1 hcomp
+    (hpc.comp_contMDiffOn_iff a.symm.continuousOn).1 hcomp
   exact (a.mem_maximalAtlas_of_contMDiffOn ha ha_symm e he).2
 
 end IsLocalHomeomorph

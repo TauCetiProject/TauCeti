@@ -381,8 +381,8 @@ theorem mem_maximalAtlas_of_coe_apply {n : ℕ∞ω} {c : OpenPartialHomeomorph 
     (hc : ∀ x ∈ c.source, (c x : AddCircle p) = x) :
     c ∈ IsManifold.maximalAtlas 𝓘(ℝ) n (AddCircle p) := by
   rw [IsManifold.mem_maximalAtlas_iff_contMDiffOn]
-  exact ⟨(((isLocalDiffeomorph_coe p n).isLocalDiffeomorphOn univ).comp_contMDiffOn_iff
-      (mapsTo_univ _ _) c.continuousOn).1 (contMDiffOn_id.congr fun x hx ↦ hc x hx),
+  exact ⟨((isLocalDiffeomorph_coe p n).comp_contMDiffOn_iff c.continuousOn).1
+      (contMDiffOn_id.congr fun x hx ↦ hc x hx),
     (contMDiff_coe p n).contMDiffOn.congr fun _ hu ↦ symm_apply_of_coe_apply hc hu⟩
 
 omit [Fact (0 < p)] in

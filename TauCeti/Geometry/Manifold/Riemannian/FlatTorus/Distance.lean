@@ -76,8 +76,7 @@ private theorem exists_mk_eq_edist_le_pathELength {γ : ℝ → FlatTorus n} {x 
     (convex_Icc 0 1) hγ.continuousOn h0s h0.symm
   -- The lift is `C¹`, since the projection is a local diffeomorphism.
   have hΓ : ContDiffOn ℝ 1 Γ (Icc 0 1) := contMDiffOn_iff_contDiffOn.1
-    (((isLocalDiffeomorph_mk.isLocalDiffeomorphOn univ).comp_contMDiffOn_iff
-      (mapsTo_univ _ _) hΓc).1 (hγ.congr hΓγ))
+    ((isLocalDiffeomorph_mk.comp_contMDiffOn_iff hΓc).1 (hγ.congr hΓγ))
   refine ⟨Γ 1, hΓγ h1s, ?_⟩
   -- The projection preserves the norms of tangent vectors, so the length of `γ = π ∘ Γ` is at
   -- least the displacement of `Γ`.
