@@ -182,7 +182,8 @@ theorem e_mul_f_sub_f_mul_e [DecidableEq ι] (i j : ι) :
 /-! ### Universal property and generator induction -/
 
 /-- A tuple of elements `(e, f, k)` in a `K`-algebra `A` satisfying the torus and mixed relations,
-the defining relations of `WithoutSerre D q`. -/
+the defining relations of `WithoutSerre D q`. Extensional on `(e, f, k)`. -/
+@[ext]
 structure GeneratorTuple (A : Type*) [Ring A] [Algebra K A] where
   /-- Proposed images of the raising generators `Eᵢ`. -/
   e : ι → A

@@ -8,6 +8,8 @@ module
 public import TauCeti.QuantumGroups.HalfAlgebra.SkewDerivative
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.WithoutSerre
 
+import TauCeti.Algebra.MonoidAlgebra.TensorProduct
+
 /-!
 # The triangular decomposition of the quantized enveloping algebra without Serre relations
 
@@ -86,19 +88,6 @@ generators. -/
 abbrev TriangularModule (K ι Y : Type*) [CommSemiring K] : Type _ :=
   FreeAlgebra K ι ⊗[K] (AddMonoidAlgebra K Y ⊗[K] FreeAlgebra K ι)
 
-/-- Linear maps out of `T ⊗ K[Y] ⊗ T` agreeing on the vectors `x ⊗ e_w ⊗ z` are equal. -/
-theorem TriangularModule.hom_ext {R I G M : Type*} [CommSemiring R] [AddCommMonoid M]
-    [Module R M] {φ ψ : TriangularModule R I G →ₗ[R] M}
-    (h : ∀ x w z, φ (x ⊗ₜ (AddMonoidAlgebra.single w 1 ⊗ₜ z)) =
-      ψ (x ⊗ₜ (AddMonoidAlgebra.single w 1 ⊗ₜ z))) : φ = ψ := by
-  refine TensorProduct.ext_threefold' fun x a z => ?_
-  induction a using AddMonoidAlgebra.induction_linear with
-  | zero => simp
-  | add a b ha hb => simp only [add_tmul, tmul_add, map_add, ha, hb]
-  | single w c =>
-    have hc : AddMonoidAlgebra.single w c = c • AddMonoidAlgebra.single w (1 : R) := by simp
-    rw [hc, ← smul_tmul', tmul_smul, map_smul, map_smul, h]
-
 /-- The diagonal operator `e_w ↦ q^(-⟨αᵢ, w⟩) e_w` of `K[Y]`, by which `Eᵢ` moves past `K_w`. -/
 def torusTwist (i : ι) : AddMonoidAlgebra K Y →ₗ[K] AddMonoidAlgebra K Y :=
   Finsupp.linearCombination K
@@ -138,8 +127,9 @@ theorem triangularF_tmul (j : ι) (w : Y) (x z : FreeAlgebra K ι) :
 /-! ### The defining relations on `T ⊗ K[Y] ⊗ T` -/
 
 /-- `K_0 = 1` on `T ⊗ K[Y] ⊗ T`. -/
+@[simp]
 theorem triangularK_zero : triangularK D q 0 = (1 : Module.End K (TriangularModule K ι Y)) := by
-  refine TriangularModule.hom_ext fun x w z => ?_
+  refine AddMonoidAlgebra.ext_threefold' fun x w z => ?_
   simp
 
 variable {q} in
@@ -147,7 +137,7 @@ variable {q} in
 theorem triangularK_mul_triangularK (hq : q ≠ 0) (y z : Y) :
     triangularK D q y * triangularK D q z =
       (triangularK D q (y + z) : Module.End K (TriangularModule K ι Y)) := by
-  refine TriangularModule.hom_ext fun x w v => ?_
+  refine AddMonoidAlgebra.ext_threefold' fun x w v => ?_
   simp [torusScale_add D hq, add_assoc]
 
 variable {q} in
@@ -169,7 +159,7 @@ theorem triangularK_mul_triangularF_mul_triangularK_neg (hq : q ≠ 0) (y : Y) (
     triangularK D q y * triangularF j * triangularK D q (-y) =
       q ^ (-D.pairing (D.root j) y) •
         (triangularF j : Module.End K (TriangularModule K ι Y)) := by
-  refine TriangularModule.hom_ext fun x w z => ?_
+  refine AddMonoidAlgebra.ext_threefold' fun x w z => ?_
   simp [freeHalfScale_torusScale_neg D hq, smul_tmul']
 
 section Representation
@@ -211,7 +201,7 @@ theorem triangularK_mul_triangularE_mul_triangularK_neg (hq : q ≠ 0) (y : Y) (
     triangularK D q y * triangularE D q i * triangularK D q (-y) =
       q ^ D.pairing (D.root i) y •
         (triangularE D q i : Module.End K (TriangularModule K ι Y)) := by
-  refine TriangularModule.hom_ext fun x w z => ?_
+  refine AddMonoidAlgebra.ext_threefold' fun x w z => ?_
   have hw (a : Y) : y + (a + (-y + w)) = a + w := by abel
   have hq' (a b : ℤ) : q ^ (-(-a + b)) = q ^ a * q ^ (-b) := by
     rw [neg_add, neg_neg, zpow_add₀ hq]
@@ -231,14 +221,14 @@ theorem triangularE_mul_triangularF_sub_triangularF_mul_triangularE (i j : ι) :
           (triangularK D q (D.simpleTorus i) - triangularK D q (-D.simpleTorus i))
       else (0 : Module.End K (TriangularModule K ι Y)) := by
   rcases eq_or_ne q 0 with rfl | hq
-  · refine TriangularModule.hom_ext fun x w z => ?_
+  · refine AddMonoidAlgebra.ext_threefold' fun x w z => ?_
     simp [triangularE_tmul, zero_pow (D.symmetrizer_pos i).ne']
   have hχ : cartanBraiding D q i j * torusScale D q (D.simpleTorus i) j = 1 := by
     rw [← Pi.mul_apply _ _ j, cartanBraiding_mul_torusScale_simpleTorus D hq, Pi.one_apply]
   have hs : freeHalfScale (cartanBraiding D q i) =
       freeHalfScale (torusScale D q (-D.simpleTorus i)) := by
     rw [torusScale_neg_simpleTorus]
-  refine TriangularModule.hom_ext fun x w z => ?_
+  refine AddMonoidAlgebra.ext_threefold' fun x w z => ?_
   simp only [LinearMap.sub_apply, mul_apply_eq_comp, triangularF_tmul, triangularE_tmul,
     freeRemove_ι_mul, freeRemoveRight_mul, freeRemoveRight_ι, map_add, map_mul, freeHalfScale_ι,
     hs, map_smul, map_sub, add_tmul, smul_add, smul_sub, smul_mul_assoc, smul_smul, hχ, one_smul]
@@ -375,13 +365,13 @@ theorem triangularMap_triangularRep [DecidableEq ι] (hq : q ≠ 0) (u : Without
     triangularMap D q (triangularRep D hq u v) = u * triangularMap D q v := by
   induction u using WithoutSerre.induction generalizing v with
   | algebraMap' c => simp [Algebra.algebraMap_eq_smul_one]
-  | e i => simpa using LinearMap.congr_fun (TriangularModule.hom_ext
+  | e i => simpa using LinearMap.congr_fun (AddMonoidAlgebra.ext_threefold'
       (φ := triangularMap D q ∘ₗ _) (ψ := LinearMap.mulLeft K _ ∘ₗ triangularMap D q)
       (triangularMap_triangularRep_generator hq (.e i))) v
-  | f j => simpa using LinearMap.congr_fun (TriangularModule.hom_ext
+  | f j => simpa using LinearMap.congr_fun (AddMonoidAlgebra.ext_threefold'
       (φ := triangularMap D q ∘ₗ _) (ψ := LinearMap.mulLeft K _ ∘ₗ triangularMap D q)
       (triangularMap_triangularRep_generator hq (.f j))) v
-  | k y => simpa using LinearMap.congr_fun (TriangularModule.hom_ext
+  | k y => simpa using LinearMap.congr_fun (AddMonoidAlgebra.ext_threefold'
       (φ := triangularMap D q ∘ₗ _) (ψ := LinearMap.mulLeft K _ ∘ₗ triangularMap D q)
       (triangularMap_triangularRep_generator hq (.k y))) v
   | add a b ha hb => simp [ha, hb, add_mul]
@@ -395,7 +385,7 @@ theorem triangularMap_bijective (hq : q ≠ 0) : Function.Bijective (triangularM
   classical
   let v₀ : TriangularModule K ι Y := 1 ⊗ₜ (AddMonoidAlgebra.single 0 1 ⊗ₜ 1)
   have hleft : ∀ v, triangularRep D hq (triangularMap D q v) v₀ = v := by
-    refine LinearMap.congr_fun (TriangularModule.hom_ext (φ := LinearMap.applyₗ v₀ ∘ₗ
+    refine LinearMap.congr_fun (AddMonoidAlgebra.ext_threefold' (φ := LinearMap.applyₗ v₀ ∘ₗ
       (triangularRep D hq).toLinearMap ∘ₗ triangularMap D q) (ψ := LinearMap.id) fun x w z => ?_)
     simpa [v₀] using triangularRep_triangularMap D hq x w z
   refine ⟨Function.LeftInverse.injective (g := fun u => triangularRep D hq u v₀) hleft,
@@ -413,6 +403,7 @@ theorem triangularEquiv_apply (hq : q ≠ 0) (v : TriangularModule K ι Y) :
     triangularEquiv hq v = triangularMap D q v := (rfl)
 
 /-- The inverse of the triangular decomposition is the orbit map `u ↦ u · (1 ⊗ e_0 ⊗ 1)`. -/
+@[simp]
 theorem triangularEquiv_symm_apply [DecidableEq ι] (hq : q ≠ 0) (u : WithoutSerre D q) :
     (triangularEquiv hq).symm u =
       triangularRep D hq u (1 ⊗ₜ (AddMonoidAlgebra.single 0 1 ⊗ₜ 1)) := by
