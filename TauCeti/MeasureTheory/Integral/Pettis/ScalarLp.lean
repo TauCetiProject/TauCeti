@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.DoubleDual
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import TauCeti.MeasureTheory.Function.Holder
+public import TauCeti.MeasureTheory.Function.L1Space.WeaklyIntegrable
 public import TauCeti.MeasureTheory.Function.Lp.ScalarEvaluation
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.Lp.Indicator
@@ -28,13 +29,13 @@ The vector `x` depends linearly and boundedly on `φ`, and this file bundles it 
 linear operator `TauCeti.pettisIntegralCLM f hf hfp hq : Lp 𝕜 q μ →L[𝕜] X`. Its norm is at most
 the norm of the scalar-evaluation operator `T_f = TauCeti.scalarEvalLp`, `x' ↦ [x' ∘ f]`.
 
-Applied to `𝟙_A φ ∈ L^q(μ)` for a measurable set `A`, the operator gives the Pettis integral of
-`φ • f` over `A` (`TauCeti.exists_forall_strongDual_apply_eq_setIntegral_smul`). Since the scalar
-tests of `φ • f` are integrable by Hölder's inequality, `φ • f` is Pettis integrable: weakly
-integrable, with every measurable set integral represented by a vector of `X`. Applied to the
-indicator of a measurable set of finite measure, the operator gives the Pettis integral of `f`
-itself over that set (`TauCeti.exists_forall_strongDual_apply_eq_setIntegral`); on a finite
-measure space every measurable set qualifies, so `f` is Pettis integrable.
+For every scalar `φ ∈ L^q(μ)`, the function `φ • f` is Pettis integrable. Its scalar tests are
+integrable by Hölder's inequality, so it is weakly integrable
+(`TauCeti.weaklyIntegrable_smul_of_memLp`). Applied to `𝟙_A φ ∈ L^q(μ)` for a measurable set `A`,
+the operator represents the integral of `φ • f` over `A` by a vector of `X`
+(`TauCeti.exists_forall_strongDual_apply_eq_setIntegral_smul`). Applied to the indicator of a
+measurable set of finite measure, it represents the integral of `f` itself over that set
+(`TauCeti.exists_forall_strongDual_apply_eq_setIntegral`).
 
 The hypothesis `q < ∞` cannot be dropped: for `p = 1` the unit vectors `n ↦ eₙ` of `c₀`, on `ℕ`
 with counting measure, have integrable scalar tests, but the functional `x' ↦ ∑ₙ x' eₙ` given by
@@ -53,10 +54,12 @@ with counting measure, have integrable scalar tests, but the functional `x' ↦ 
 * `ContinuousLinearMap.pettisIntegralCLM_comp_comm`: bounded operators commute with it.
 * `TauCeti.pettisIntegralCLM_apply_eq_integral`: it agrees with the Bochner integral of `φ • f`
   whenever the latter is integrable.
-* `TauCeti.exists_forall_strongDual_apply_eq_setIntegral_smul`: Pettis integrals of `φ • f` over
-  measurable sets, for `φ ∈ L^q(μ)`.
-* `TauCeti.exists_forall_strongDual_apply_eq_setIntegral`: Pettis integrals of `f` over measurable
-  sets of finite measure.
+* `TauCeti.weaklyIntegrable_smul_of_memLp`: `φ • f` is weakly integrable for `φ ∈ L^q(μ)`.
+* `TauCeti.exists_forall_strongDual_apply_eq_setIntegral_smul`: the integrals of `φ • f` over
+  measurable sets are represented by vectors of `X`, for `φ ∈ L^q(μ)`. With the previous item,
+  `φ • f` is Pettis integrable.
+* `TauCeti.exists_forall_strongDual_apply_eq_setIntegral`: the integrals of `f` over measurable
+  sets of finite measure are represented by vectors of `X`.
 
 ## References
 
@@ -298,14 +301,27 @@ theorem pettisIntegralCLM_apply_eq_integral [NormedSpace ℝ X] (φ : Lp 𝕜 q 
 
 end Operator
 
-variable [CompleteSpace X] {f : S → X}
+variable {f : S → X}
+
+/-- If every scalar test `x' ∘ f` lies in `Lᵖ(μ)` and `φ ∈ L^q(μ)` for the conjugate exponent `q`,
+then `φ • f` is weakly integrable, by Hölder's inequality. This is the weak-integrability half of
+Pettis integrability of `φ • f`; the representation half is
+`TauCeti.exists_forall_strongDual_apply_eq_setIntegral_smul`. -/
+theorem weaklyIntegrable_smul_of_memLp [p.HolderConjugate q]
+    (hfp : ∀ x' : StrongDual 𝕜 X, MemLp (fun s ↦ x' (f s)) p μ) {φ : S → 𝕜} (hφ : MemLp φ q μ) :
+    WeaklyIntegrable 𝕜 (fun s ↦ φ s • f s) μ :=
+  weaklyIntegrable_iff.2 fun x' ↦ by
+    simp only [map_smul, smul_eq_mul]
+    exact hφ.integrable_mul (hfp x')
+
+variable [CompleteSpace X]
 
 /-- **Pettis integrability against `L^q` multipliers.** Let `f` be almost everywhere strongly
 measurable with every scalar test `x' ∘ f` in `Lᵖ(μ)`, for some `1 < p ≤ ∞`, and let `φ ∈ L^q(μ)`
-for the conjugate exponent `q`. Then `φ • f` has a Pettis integral over every measurable set `A`:
-some `x ∈ X` satisfies `x' x = ∫ s in A, x' (φ s • f s) ∂μ` for every `x' ∈ X*`. The scalar tests
-`x' ∘ (φ • f)` are integrable by Hölder's inequality (`MeasureTheory.MemLp.integrable_mul`), so
-`φ • f` is Pettis integrable. -/
+for the conjugate exponent `q`. Then the integral of `φ • f` over every measurable set `A` is
+represented by a vector of `X`: some `x ∈ X` satisfies `x' x = ∫ s in A, x' (φ s • f s) ∂μ` for
+every `x' ∈ X*`. Together with the weak integrability of `φ • f`
+(`TauCeti.weaklyIntegrable_smul_of_memLp`), this says that `φ • f` is Pettis integrable. -/
 theorem exists_forall_strongDual_apply_eq_setIntegral_smul [p.HolderConjugate q] (hp : 1 < p)
     (hf : AEStronglyMeasurable f μ) (hfp : ∀ x' : StrongDual 𝕜 X, MemLp (fun s ↦ x' (f s)) p μ)
     {φ : S → 𝕜} (hφ : MemLp φ q μ) {A : Set S} (hA : MeasurableSet A) :
@@ -320,9 +336,10 @@ theorem exists_forall_strongDual_apply_eq_setIntegral_smul [p.HolderConjugate q]
   rw [hs]
   by_cases hsA : s ∈ A <;> simp [hsA]
 
-/-- An almost everywhere strongly measurable function all of whose scalar tests lie in `Lᵖ(μ)` for
-some `1 < p ≤ ∞` has a Pettis integral over every measurable set of finite measure. On a finite
-measure space its scalar tests are moreover integrable, so it is Pettis integrable. -/
+/-- If `f` is almost everywhere strongly measurable and all of its scalar tests lie in `Lᵖ(μ)` for
+some `1 < p ≤ ∞`, then the integral of `f` over every measurable set `A` of finite measure is
+represented by a vector of `X`: some `x ∈ X` satisfies `x' x = ∫ s in A, x' (f s) ∂μ` for every
+`x' ∈ X*`. -/
 theorem exists_forall_strongDual_apply_eq_setIntegral (hp : 1 < p) (hf : AEStronglyMeasurable f μ)
     (hfp : ∀ x' : StrongDual 𝕜 X, MemLp (fun s ↦ x' (f s)) p μ) {A : Set S}
     (hA : MeasurableSet A) (hμA : μ A ≠ ∞) :
