@@ -5,9 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.PowerSeries.Basic
 public import TauCeti.Algebra.CharP.Frobenius.Fixed
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period
+import TauCeti.RingTheory.AdicCompletion.Perfection
+import TauCeti.RingTheory.AdicCompletion.Pow
+import TauCeti.RingTheory.WittVector.Complete
 import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
 
 
@@ -50,7 +54,12 @@ chart need not require `z` to be a nonunit, as this follows from the other condi
 * `TauCeti.Perfectoid.Chart.ker_fontaineThetaShifted_eq_span_frobeniusEquiv_pow_E`,
   `TauCeti.Perfectoid.Chart.frobeniusEquiv_pow_E_dvd_iff`: `φⁿ(E)` generates `ker θ_n`, so
   `φⁿ(E) ∣ a ↔ θ_n(a) = 0`.
-* `TauCeti.Perfectoid.Chart.untilt_pow_mul_fontaineTheta_unitSeries`: `θ(z) ^ e θ(A(z)) = -p`.
+* `TauCeti.Perfectoid.Chart.untilt_pow_mul_fontaineTheta_unitSeries`: `θ(z) ^ e θ(A(z)) = -p`,
+  so `p ∣ θ(z) ^ e` (`TauCeti.Perfectoid.Chart.natCast_dvd_untilt_uniformizer_pow`).
+* `TauCeti.Perfectoid.Chart.isAdicComplete_span_uniformizer`,
+  `TauCeti.Perfectoid.Chart.isHausdorff_span_z`: `A♭` is `ϖ♭`-adically complete and `W(A♭)` is
+  `z`-adically separated for every chart.
+* `TauCeti.Perfectoid.Chart.isUnit_unitSeriesS`: `A(z)` is a unit of `S`.
 * `TauCeti.Perfectoid.Chart.e_ne_zero`, `TauCeti.Perfectoid.Chart.not_isUnit_z`: `e ≠ 0` and `z`
   is not a unit.
 * `TauCeti.Perfectoid.Chart.uniformizer_ne_zero`, `TauCeti.Perfectoid.Chart.z_ne_zero`:
@@ -181,6 +190,20 @@ theorem seriesMap_mem_S (g : (WittVector p (frobeniusFixedSubring (PreTilt A p) 
     c.seriesMap g ∈ c.S :=
   c.mem_S.mpr ⟨g, rfl⟩
 
+/-- The unit power-series factor `A(z) = c.seriesMap c.unitSeries` as an element of `c.S`. -/
+noncomputable def unitSeriesS : c.S :=
+  ⟨c.seriesMap c.unitSeries, c.seriesMap_mem_S _⟩
+
+/-- Coercing `c.unitSeriesS` to `W(A♭)` equals `c.seriesMap c.unitSeries`. -/
+@[simp]
+theorem coe_unitSeriesS :
+    (c.unitSeriesS : WittVector p (PreTilt A p)) = c.seriesMap c.unitSeries := by
+  simp [unitSeriesS]
+
+/-- The factor `c.unitSeriesS = A(z)` is a unit in `c.S`. -/
+theorem isUnit_unitSeriesS : IsUnit c.unitSeriesS :=
+  c.unitSeries.isUnit.map (c.seriesMap.codRestrict c.S c.seriesMap_mem_S)
+
 /-- The constants `Λ` lie in the ring of the chart. -/
 theorem map_subtype_mem_S (a : WittVector p (frobeniusFixedSubring (PreTilt A p) p f)) :
     WittVector.map (frobeniusFixedSubring (PreTilt A p) p f).subtype a ∈ c.S :=
@@ -241,6 +264,21 @@ theorem untilt_pow_mul_fontaineTheta_unitSeries :
 theorem natCast_dvd_untilt_uniformizer_pow : (p : A) ∣ c.uniformizer.untilt ^ c.e :=
   c.isUnit_fontaineTheta_unitSeries.dvd_mul_right.mp
     ⟨-1, by simpa [mul_neg_one] using c.untilt_pow_mul_fontaineTheta_unitSeries⟩
+
+/-- Every chart makes the tilt `A♭` `ϖ♭`-adically complete, since `p ∣ ϖ♭♯ ^ e`. -/
+instance isAdicComplete_span_uniformizer :
+    IsAdicComplete (Ideal.span {c.uniformizer}) (PreTilt A p) :=
+  PreTilt.isAdicComplete_span_singleton_of_dvd_untilt_pow c.natCast_dvd_untilt_uniformizer_pow
+
+/-- Every chart makes `W(A♭)` `z`-adically separated: `A♭` is `ϖ♭`-adically separated, so
+`WittVector.isHausdorff_span_p_teichmuller` gives `(p, z)`-adic and hence `z`-adic
+separatedness. -/
+instance isHausdorff_span_z : IsHausdorff (Ideal.span {c.z}) (WittVector p (PreTilt A p)) := by
+  have := isHausdorff_span_p_teichmuller (p := p) c.uniformizer
+  have hle : Ideal.span {c.z} ≤
+      Ideal.span {(p : WittVector p (PreTilt A p)), teichmuller p c.uniformizer} :=
+    Ideal.span_le.mpr (Set.singleton_subset_iff.mpr (c.z_def ▸ Ideal.subset_span (by simp)))
+  exact IsHausdorff.of_le hle
 
 /-- The untilt of `ϖ♭` is not a unit of `A`: otherwise `-p = θ(z) ^ e θ(A(z))` would be one. -/
 theorem not_isUnit_untilt_uniformizer : ¬IsUnit c.uniformizer.untilt := fun h ↦
