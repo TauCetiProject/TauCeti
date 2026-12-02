@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.RingTheory.Polynomial.UniversalFactorizationRing
 
+import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.Lagrange
 import TauCeti.RingTheory.Polynomial.Resultant.FreeMonic
 
@@ -228,16 +229,16 @@ theorem sum_aeval_lagrangeBasis_mul_rootCoeffEval_monicAlternantQuotient {a : �
     rw [mul_right_comm, hreplace i, mul_comm,
       rootCoeffEval_monicAlternantQuotient_mul_det_vandermonde]
   rw [Finset.sum_mul, mul_right_comm, hschur, Finset.sum_congr rfl fun i _ ↦ hleft i]
-  have hterm (σ : Equiv.Perm (Fin a)) (i : Fin a) :
-      ∏ j : Fin a, ((if σ j = i then X else 1) * C (r (σ j))) ^ l j =
-        X ^ l (σ.symm i) * ∏ j : Fin a, C (r (σ j)) ^ l j := by
-    simp_rw [mul_pow, Finset.prod_mul_distrib]
-    simp [← Equiv.eq_symm_apply]
-  simp_rw [det_apply', Matrix.of_apply, hterm]
-  rw [Finset.sum_comm, Finset.sum_mul]
-  refine Finset.sum_congr rfl fun σ _ ↦ ?_
-  rw [← Finset.mul_sum, ← Finset.sum_mul, σ.symm.sum_comp fun j : Fin a ↦ X ^ l j]
-  ring
+  set A : Matrix (Fin a) (Fin a) K[X] := Matrix.of fun k j ↦ C (r k) ^ l j
+  have hrow (i : Fin a) :
+      Matrix.of (fun k j : Fin a ↦ ((if k = i then X else 1) * C (r k)) ^ l j) =
+        A.updateRow i fun j ↦ X ^ l j * A i j := by
+    ext k j : 1
+    by_cases hk : k = i
+    · subst hk; simp [A, mul_pow]; ring
+    · simp [A, hk]
+  simp_rw [hrow]
+  rw [Matrix.sum_det_updateRow_mul_row, mul_comm]
 
 end TauCeti
 
