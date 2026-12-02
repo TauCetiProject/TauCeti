@@ -76,6 +76,14 @@ cylinder laws of `TauCeti.Geometry.Symplectic.Floer.Cap.Cylinder`, and the topol
 depend on the caps (`TauCeti.Floer.CappedOrbit.action_sub_add_area_cylinderClass_eq`,
 `TauCeti.Floer.CappedOrbit.grading_sub_add_two_mul_chern_cylinderClass_eq`).
 
+**Cylinders glued into each other.** Two cylinders `F` from `x₁` to `x'` and `G` from `x'` to
+`x₀`, such as the two Floer cylinders into which a cylinder breaks at the orbit `x'`, glue into the
+cylinder `F.trans G`. Lifting caps along it is lifting them along `F` and then along `G`
+(`TauCeti.Floer.OrbitCapClass.transportAlong_trans`, from
+`TauCeti.Floer.SphericalCapClass.transportAlong_trans`), so its class is the class of `F` plus the
+class of `G`, whatever cap class is chosen at `x'`
+(`TauCeti.Floer.OrbitCapClass.cylinderClass_transportAlong_trans`).
+
 **Cylinders glued into an input.** A cylinder `F` from an orbit `x₁'` to the first input `x₁` of a
 seamed pair of pants `P`, such as a Floer cylinder breaking off at that input, glues to `P` into a
 seamed pair of pants with inputs `x₁'` and `x₂`: its first seam is the seam of `F` followed by
@@ -121,6 +129,9 @@ off at.
 * `TauCeti.Floer.OrbitCapClass.productClass_pantsGlue`: the class of a pair of pants relative to
   orbit cap classes, in terms of the cap classes of the loops.
 * `TauCeti.Floer.OrbitCapClass.transportAlong_vadd`: lifting caps along a cylinder is equivariant.
+* `TauCeti.Floer.OrbitCapClass.transportAlong_trans`,
+  `TauCeti.Floer.OrbitCapClass.cylinderClass_transportAlong_trans`: lifting caps along two
+  cylinders glued at an orbit is lifting them along each in turn, and their classes add.
 * `TauCeti.Floer.SphericalCapClass.pantsGlue_transport_transportAlong_left`,
   `TauCeti.Floer.SphericalCapClass.pantsGlue_transport_transportAlong_right`: for loops in any
   space, a free homotopy of loops glued into an input of a pair of pants with seams gives a pair of
@@ -411,6 +422,37 @@ theorem transportAlong_vadd (B : SphericalPeriodGroup ω c) (q : OrbitCapClass �
   toSphericalCapClass.injective (by simp)
 
 end Cylinder
+
+/-! ### Cylinders glued into each other -/
+
+section BrokenCylinder
+
+variable {X' : ℝ → (x : M) → TangentSpace I x} {x' : contractiblePeriodicSolutions X' 1}
+  (F : HomotopyWith (orbitLoop x₁ : C(unitInterval, M)) (orbitLoop x') fun g => g 0 = g 1)
+  (G : HomotopyWith (orbitLoop x' : C(unitInterval, M)) (orbitLoop x₀) fun g => g 0 = g 1)
+
+/-- **Lifting caps along two cylinders glued at an orbit** is lifting them along each in turn:
+for cylinders `F` from `x₁` to `x'` and `G` from `x'` to `x₀`, such as two Floer cylinders into
+which a cylinder breaks at `x'`, lifting a cap class of `x₁` along the glued cylinder `F.trans G`
+is lifting it along `F` and then along `G`. -/
+theorem transportAlong_trans (q : OrbitCapClass ω c x₁) :
+    transportAlong (F.trans G) q = transportAlong G (transportAlong F q) :=
+  toSphericalCapClass.injective (by simp [SphericalCapClass.transportAlong_trans])
+
+variable [PathConnectedSpace M]
+
+/-- **Classes add when a cylinder breaks into two cylinders.** The class of the cylinder glued
+from `F` and `G` at the orbit `x'`, relative to caps `q₁` of `x₁` and `q₀` of `x₀`, is the class
+of `F` plus the class of `G`, for any cap class `q'` of the intermediate orbit `x'`. -/
+theorem cylinderClass_transportAlong_trans (q₁ : OrbitCapClass ω c x₁)
+    (q' : OrbitCapClass ω c x') (q₀ : OrbitCapClass ω c x₀) :
+    cylinderClass (transportAlong (F.trans G)) q₁ q₀ =
+      cylinderClass (transportAlong F) q₁ q' + cylinderClass (transportAlong G) q' q₀ := by
+  rw [funext (transportAlong_trans (ω := ω) (c := c) F G)]
+  exact (cylinderClass_comp (transportAlong F) (transportAlong G) (transportAlong_vadd G) q₁ q'
+    q₀).trans (add_comm _ _)
+
+end BrokenCylinder
 
 /-! ### Cylinders glued into an input -/
 

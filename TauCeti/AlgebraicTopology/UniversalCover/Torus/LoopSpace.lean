@@ -46,7 +46,7 @@ In the fixed-interval loop space `Ω (E / L) x`, the path component `Ω₀(E / L
 loop is contractible (`AddSubgroup.contractibleSpace_pathComponent_refl_orbitRelQuotient`). The
 covering `E → E / L` identifies these contractible loops at `[e]` with the loops of `E` at `e`
 (`IsCoveringMap.loopSpaceHomeomorph`), which contract along straight lines
-(`GenLoop.contractibleSpace_loopSpace_of_module`). The same holds for the torus
+(`Path.contractibleSpace_of_module`). The same holds for the torus
 `(S¹)^ι = ι → Circle`, `ι` finite, covered by `ℝ^ι` through `t ↦ (exp (t i))ᵢ`
 (`Circle.contractibleSpace_pathComponent_refl_pi`), and for the circle itself. Since
 `(S¹)^ι` is a topological group, its contractible free loops split as `𝓛₀Tʳ ≅ Tʳ × Ω₀Tʳ`
