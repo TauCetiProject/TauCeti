@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.BesselPotential.One
 public import TauCeti.Analysis.Sobolev.BesselPotential.RealInterpolation
-import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+import Mathlib.Probability.Distributions.Gaussian.Real
 
 /-!
 # Checks for the real interpolation of `H^{0,p}(ℝ)` and `H^{2,p}(ℝ)` at `p = ∞` and `p = 1`
@@ -45,7 +45,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory Real BesselPotentialSpace TauCeti.CompatibleCouple
+open MeasureTheory Real BesselPotentialSpace TauCeti.CompatibleCouple ProbabilityTheory
 open scoped ENNReal BesselPotentialSpace
 
 namespace TauCeti.BesselPotentialCoupleExample
@@ -91,36 +91,40 @@ section One
 /-- The couple `(H^{0,1}(ℝ), H^{2,1}(ℝ))`. -/
 local notation "C¹" => besselPotentialSpace ℝ ℂ 0 1 2 1
 
-/-- The Gaussian `x ↦ π^{-1/2} e^{-x²}` is integrable on `ℝ`. -/
-theorem integrable_normalizedGaussian :
-    Integrable fun x : ℝ ↦ (((√π)⁻¹ * exp (-x ^ 2) : ℝ) : ℂ) := by
-  refine ((integrable_exp_neg_mul_sq one_pos).const_mul (√π)⁻¹).ofReal.congr (.of_forall fun x ↦ ?_)
-  simp
+/-- The complex-valued Gaussian density `gaussianPDFReal 0 (1 / 2)` is integrable on `ℝ`. -/
+private theorem integrable_gaussianPDFReal_ofReal :
+    Integrable fun x : ℝ ↦ (gaussianPDFReal 0 (1 / 2) x : ℂ) :=
+  (integrable_gaussianPDFReal 0 (1 / 2)).ofReal
 
 /-- The **normalized Gaussian** `g(x) = π^{-1/2} e^{-x²}` on `ℝ`, nonnegative with mass one, as an
-element of `L¹(ℝ)`. -/
+element of `L¹(ℝ)`. It is the density `ProbabilityTheory.gaussianPDFReal 0 (1 / 2)` of the centred
+Gaussian distribution with variance `1 / 2`. -/
 def normalizedGaussian : Lp ℂ 1 (volume : Measure ℝ) :=
-  integrable_normalizedGaussian.toL1 _
+  integrable_gaussianPDFReal_ofReal.toL1 _
+
+/-- The normalized Gaussian is almost everywhere the density `gaussianPDFReal 0 (1 / 2)`. -/
+private theorem coeFn_normalizedGaussian_eq_gaussianPDFReal :
+    ⇑normalizedGaussian =ᵐ[volume] fun x : ℝ ↦ (gaussianPDFReal 0 (1 / 2) x : ℂ) :=
+  integrable_gaussianPDFReal_ofReal.coeFn_toL1
 
 /-- The normalized Gaussian is almost everywhere the function `x ↦ π^{-1/2} e^{-x²}`. -/
 theorem coeFn_normalizedGaussian :
     ⇑normalizedGaussian =ᵐ[volume] fun x : ℝ ↦ (((√π)⁻¹ * exp (-x ^ 2) : ℝ) : ℂ) :=
-  integrable_normalizedGaussian.coeFn_toL1
-
-private theorem integral_exp_neg_sq : ∫ x : ℝ, exp (-x ^ 2) = √π := by
-  simpa using integral_gaussian 1
+  coeFn_normalizedGaussian_eq_gaussianPDFReal.mono fun x hx ↦ by
+    rw [hx, gaussianPDFReal_def]
+    norm_num
+    field_simp
 
 /-- The normalized Gaussian has mass one: `∫ g = 1`. -/
 theorem integral_normalizedGaussian : ∫ x, normalizedGaussian x = 1 := by
-  rw [integral_congr_ae coeFn_normalizedGaussian, integral_complex_ofReal, integral_const_mul,
-    integral_exp_neg_sq, inv_mul_cancel₀ (by positivity), Complex.ofReal_one]
+  rw [integral_congr_ae coeFn_normalizedGaussian_eq_gaussianPDFReal, integral_complex_ofReal,
+    integral_gaussianPDFReal_eq_one 0 (by norm_num), Complex.ofReal_one]
 
 /-- The normalized Gaussian has `L¹` norm one: `‖g‖₁ = 1`. -/
 theorem norm_normalizedGaussian : ‖normalizedGaussian‖ = 1 := by
-  rw [L1.norm_eq_integral_norm,
-    integral_congr_ae (coeFn_normalizedGaussian.mono fun x hx ↦ congrArg norm hx)]
-  simp_rw [Complex.norm_real, Real.norm_of_nonneg (by positivity : 0 ≤ (√π)⁻¹ * exp (-_ ^ 2))]
-  rw [integral_const_mul, integral_exp_neg_sq, inv_mul_cancel₀ (by positivity)]
+  rw [normalizedGaussian, L1.norm_of_fun_eq_integral_norm]
+  simp_rw [Complex.norm_real, Real.norm_of_nonneg (gaussianPDFReal_nonneg _ _ _)]
+  exact integral_gaussianPDFReal_eq_one 0 (by norm_num)
 
 /-- `‖J² u‖₁ = 1` for `u = J^{-2} g`: the element of `H^{2,1}(ℝ)` defined by the normalized
 Gaussian `g` has norm `‖g‖₁ = 1`. -/

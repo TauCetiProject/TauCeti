@@ -25,6 +25,7 @@ constant `1 ∈ L^∞` and norm `1`. This module records the `One` and `NormOneC
 * `TemperedDistribution.besselPotential_toTemperedDistribution_volume`: `J^s 1 = 1`.
 * `BesselPotentialSpace.toDistr_one`, `BesselPotentialSpace.toLp_one`: the tempered distribution
   of `1 ∈ H^{s,∞}(E)` is the volume, and its Bessel potential `J^s 1` is `1 ∈ L^∞`.
+* `BesselPotentialSpace.ofLp_one`: the constructor `ofLp` sends `1 ∈ L^∞` to `1`.
 * `NormOneClass (H^{s,∞}(E))`: the norm of `1` is `1`.
 * `BesselPotentialSpace.inclusion_one`, `BesselPotentialSpace.inclusionLp_one`: the inclusions
   send `1` to `1`.
@@ -70,6 +71,11 @@ theorem toDistr_one : (1 : H^{s, ∞}(E)).toDistr = (volume : Measure E).toTempe
 @[simp]
 theorem toLp_one : (1 : H^{s, ∞}(E)).toLp = 1 :=
   rfl
+
+/-- The element of `H^{s,∞}(E)` with Bessel potential `1 ∈ L^∞` is `1`. -/
+@[simp]
+theorem ofLp_one : ofLp s (1 : Lp ℂ ∞ (volume : Measure E)) = 1 := by
+  rw [← toLp_one (s := s), ofLp_toLp]
 
 /-- The norm of `1 ∈ H^{s,∞}(E)` is `1`. -/
 instance : NormOneClass H^{s, ∞}(E) where
