@@ -10,10 +10,10 @@ public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Order.Filter.AtTopBot.Defs
 
 import Mathlib.LinearAlgebra.PiTensorProduct.Finite
-import Mathlib.RingTheory.AdjoinRoot
 import Mathlib.RingTheory.Finiteness.Defs
 import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
 import Mathlib.RingTheory.PiTensorProduct
+import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Units
 
 /-!
@@ -76,17 +76,16 @@ theorem aeval_prod_X_sub_C_eq_zero_of_mul_pow {K Z ι : Type*} [CommRing K] [Rin
     aeval S (∏ i ∈ s, (X - C (α i))) = 0 := by
   obtain ⟨N, hN⟩ := Filter.eventually_atTop.1 hST
   set m : ℕ := max N 1
+  -- Build an integral unit in the tensor power of the root algebra.
   set q : K[X] := ∏ i ∈ s, (X - C (a i))
   have hq_monic : q.Monic := monic_prod_of_monic _ _ fun i _ ↦ monic_X_sub_C (a i)
   let R : Type _ := AdjoinRoot q
   have : Module.Finite K R := (AdjoinRoot.powerBasis' hq_monic).finite
   let ξ : R := AdjoinRoot.root q
   have hξ : IsUnit ξ := by
-    have hq0 : IsUnit (q.coeff 0) := coeff_zero_prod s (fun i ↦ X - C (a i)) ▸
+    apply AdjoinRoot.isUnit_root_of_isUnit_coeff_zero
+    exact coeff_zero_prod s (fun i ↦ X - C (a i)) ▸
       IsUnit.prod_iff.2 fun i hi ↦ by simpa using (ha i hi).neg
-    obtain ⟨r, hr⟩ := q.X_dvd_sub_C
-    exact isUnit_of_dvd_unit ⟨AdjoinRoot.mk q r, by simpa [ξ] using congrArg (AdjoinRoot.mk q) hr⟩
-      (hq0.map (AdjoinRoot.of q)).neg
   let e : Fin s.card ≃ s := s.equivFin.symm
   let y : PiTensorProduct K fun _ : Fin s.card ↦ R :=
     tprodMonoidHom K (Pi.constRingHom (Fin s.card) R ξ)
@@ -94,7 +93,7 @@ theorem aeval_prod_X_sub_C_eq_zero_of_mul_pow {K Z ι : Type*} [CommRing K] [Rin
     ((hξ.map (Pi.constRingHom (Fin s.card) R)).map (tprodMonoidHom K)).pow m
   obtain ⟨p, hp0, hp⟩ := hy.exists_coeff_zero_eq_one_and_aeval_eq_zero
     (Algebra.IsIntegral.isIntegral (R := K) _)
-  -- `AdjoinRoot.liftAlgHom` needs a commutative target, so lift from `K[X] ⧸ Ideal.span {q}`.
+  -- Evaluate via quotient lifts: `AdjoinRoot.liftAlgHom` requires a commutative target.
   let ev (j : Fin s.card) : R →ₐ[K] Z × K :=
     Ideal.Quotient.liftₐ (Ideal.span {q}) (aeval (T, a (e j))) fun r hr ↦
       aeval_eq_zero_of_dvd_aeval_eq_zero (Ideal.mem_span_singleton.1 hr) <| by
@@ -104,9 +103,10 @@ theorem aeval_prod_X_sub_C_eq_zero_of_mul_pow {K Z ι : Type*} [CommRing K] [Rin
       LinearMap.mulLeft K (S, -α (e j)) ∘ₗ (ev j).toLinearMap
   have hL (j : Fin s.card) (k : ℕ) :
       L j (ξ ^ k) = S * T ^ k - algebraMap K Z (α (e j) * a (e j) ^ k) := by
-    -- `ξ = AdjoinRoot.root q` is by definition the class of `X` in `K[X] ⧸ Ideal.span {q}`.
-    have hev : ev j ξ = (T, a (e j)) := (Ideal.Quotient.liftₐ_apply _ _ _ _).trans <|
-      (Ideal.Quotient.lift_mk _ _ _).trans (aeval_X _)
+    have hev : ev j ξ = (T, a (e j)) := by
+      simp only [ξ, ← AdjoinRoot.mk_X]
+      exact (Ideal.Quotient.liftₐ_apply _ _ _ _).trans <|
+        (Ideal.Quotient.lift_mk _ _ _).trans (aeval_X _)
     simp [L, hev, sub_eq_add_neg]
   have h_image (k : ℕ) :
       lift (MultilinearMap.mkPiAlgebraFin K s.card Z) (PiTensorProduct.map L (y ^ k)) =
@@ -116,13 +116,13 @@ theorem aeval_prod_X_sub_C_eq_zero_of_mul_pow {K Z ι : Type*} [CommRing K] [Rin
       (Finset.prod_coe_sort s _).symm.trans (Fintype.prod_equiv e _ _ fun _ ↦ rfl).symm
     simp_rw [y, ← map_pow, hprod]
     simp [hL, ← List.prod_ofFn, map_list_prod, Function.comp_def]
+  -- The eventual relations cancel the positive-degree terms of the annihilating polynomial.
   have hk (k : ℕ) : N ≤ (k + 1) * m := by nlinarith [show N ≤ m from le_max_left N 1]
   have hzero : lift (MultilinearMap.mkPiAlgebraFin K s.card Z)
       (PiTensorProduct.map L (aeval (y ^ m) p)) = 0 := by simp [hp]
   rw [aeval_eq_sum_range (p := p) (y ^ m), sum_range_succ'] at hzero
   simp only [map_add, map_sum, map_smul, ← pow_mul, mul_comm m, h_image,
-    hN _ (hk _),
-    smul_zero, sum_const_zero, zero_add, hp0, one_smul] at hzero
+    hN _ (hk _), smul_zero, sum_const_zero, zero_add, hp0, one_smul] at hzero
   simpa [h_image 0] using hzero
 
 /-- **Descent of polynomial relations from positive powers (`eval₂` form).** Let `g : K →+* A` be a
