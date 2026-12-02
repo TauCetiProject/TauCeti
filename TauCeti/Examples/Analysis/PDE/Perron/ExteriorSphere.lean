@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.PointReflection
 public import TauCeti.Analysis.PDE.Perron.Barrier
 
 /-!
@@ -14,7 +15,8 @@ Let `ξ` be a point of the unit sphere of a real inner product space and put `y 
 ball of radius `1` about `y` touches the closed unit ball only at `ξ`: `‖ξ - y‖ = 1`, while
 `‖x - y‖ > 1` for every other `x` with `‖x‖ ≤ 1`
 (`TauCeti.Examples.ExteriorSphereBarrier.one_lt_norm_sub_two_smul`). So the unit ball satisfies
-the exterior sphere condition at `ξ` with the pole `y`, and the exterior sphere barriers of
+the exterior sphere condition at `ξ` with the pole `y` (the case `c = 0`, `r = 1` of
+`TauCeti.dist_lt_dist_pointReflection`), and the exterior sphere barriers of
 `TauCeti.Analysis.PDE.Perron.Barrier` apply.
 
 * **In the plane.** The barrier is `w(x) = log ‖x - 2 ξ‖`
@@ -64,13 +66,10 @@ section Geometry
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {ξ x : E}
 
-/-- The reflection of the origin through `ξ` is `2 ξ`. -/
-private theorem pointReflection_zero (ξ : E) : Equiv.pointReflection ξ (0 : E) = (2 : ℝ) • ξ := by
-  rw [Equiv.pointReflection_apply, vsub_eq_sub, vadd_eq_add, sub_zero, two_smul]
-
 /-- The point `ξ` of the unit sphere is at distance `1` from the pole `2 ξ`. -/
 private theorem norm_sub_two_smul_self (hξ : ‖ξ‖ = 1) : ‖ξ - (2 : ℝ) • ξ‖ = 1 := by
-  rw [← dist_eq_norm, ← pointReflection_zero, dist_left_pointReflection, dist_zero_right, hξ]
+  rw [← dist_eq_norm, ← Equiv.pointReflection_zero_right, dist_left_pointReflection,
+    dist_zero_right, hξ]
 
 /-- **The exterior sphere condition for the unit ball.** For `ξ` on the unit sphere, every point
 `x ≠ ξ` of the closed unit ball is farther than `1` from `2 ξ`: the case `c = 0` of
@@ -78,13 +77,13 @@ private theorem norm_sub_two_smul_self (hξ : ‖ξ‖ = 1) : ‖ξ - (2 : ℝ) 
 theorem one_lt_norm_sub_two_smul (hξ : ‖ξ‖ = 1) (hx : ‖x‖ ≤ 1) (hxξ : x ≠ ξ) :
     1 < ‖x - (2 : ℝ) • ξ‖ := by
   have h := lt_dist_pointReflection (c := 0) (by rwa [dist_zero_right, dist_zero_right, hξ]) hxξ
-  rwa [pointReflection_zero, dist_zero_right, hξ, dist_eq_norm] at h
+  rwa [Equiv.pointReflection_zero_right (R := ℝ), dist_zero_right, hξ, dist_eq_norm] at h
 
 /-- For `ξ` on the unit sphere, every point `x ≠ ξ` of the closure of the unit ball is farther
 from `2 ξ` than `ξ` is: the hypothesis of the exterior sphere barriers. -/
 theorem dist_lt_dist_two_smul (hξ : ‖ξ‖ = 1) :
     ∀ x ∈ closure (ball (0 : E) 1), x ≠ ξ → dist ξ ((2 : ℝ) • ξ) < dist x ((2 : ℝ) • ξ) := by
-  rw [← pointReflection_zero]
+  rw [← Equiv.pointReflection_zero_right]
   exact dist_lt_dist_pointReflection (by rwa [mem_sphere_zero_iff_norm])
 
 /-- For `ξ` on the unit sphere, `ξ ≠ 2 ξ`. -/
