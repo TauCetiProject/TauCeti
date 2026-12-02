@@ -34,6 +34,10 @@ dilation.
 
 * `InnerProductSpace.HarmonicAt.analyticAt`, `InnerProductSpace.HarmonicOnNhd.analyticOnNhd`:
   harmonic functions are real analytic.
+* `InnerProductSpace.HarmonicOnNhd.contDiffOn_of_isOpen`: a function harmonic on an open set is
+  `C^n` there for any regularity order `n`.
+* `InnerProductSpace.HarmonicOnNhd.contDiffOn_comp_sub_left`: for `f` harmonic on an open set `s`,
+  `y ↦ f (x - y)` is `C^n` on `(x - ·) ⁻¹' s`.
 
 ## References
 
@@ -110,5 +114,20 @@ real analytic there. -/
 theorem HarmonicOnNhd.analyticOnNhd {s : Set E} (hf : HarmonicOnNhd f s) :
     AnalyticOnNhd ℝ f s :=
   fun x hx ↦ (hf x hx).analyticAt
+
+open scoped ContDiff in
+/-- A function harmonic on an open set is `C^n` there for any regularity order `n`. -/
+theorem HarmonicOnNhd.contDiffOn_of_isOpen {U : Set E} (hf : HarmonicOnNhd f U)
+    (hU : IsOpen U) {n : WithTop ℕ∞} : ContDiffOn ℝ n f U :=
+  (hf.analyticOnNhd.contDiffOn hU.uniqueDiffOn).of_le le_top
+
+open scoped ContDiff in
+/-- If `f` is harmonic on an open set `s`, then for any `x`, `y ↦ f (x - y)` is `C^n` on
+`(x - ·) ⁻¹' s`. -/
+theorem HarmonicOnNhd.contDiffOn_comp_sub_left {s : Set E} (hf : HarmonicOnNhd f s)
+    (hs : IsOpen s) (x : E) {n : WithTop ℕ∞} :
+    ContDiffOn ℝ n (fun y ↦ f (x - y)) ((x - ·) ⁻¹' s) :=
+  (hf.contDiffOn_of_isOpen hs).comp (contDiff_const.sub contDiff_id).contDiffOn
+    (mapsTo_preimage _ _)
 
 end InnerProductSpace

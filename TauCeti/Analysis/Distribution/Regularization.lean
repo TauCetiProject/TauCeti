@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Convolution
 public import Mathlib.Analysis.Distribution.Distribution
+public import TauCeti.Analysis.Calculus.IteratedFDeriv.DirectionList
 public import TauCeti.Analysis.Distribution.ComplexPairing
 public import TauCeti.Analysis.Distribution.TestFunction.Translation
 import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
@@ -20,6 +21,7 @@ import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.Calculus.IteratedFDeriv.FDerivApply
 import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
+import TauCeti.Analysis.Distribution.LineDeriv
 import TauCeti.Analysis.Distribution.Order
 import TauCeti.Analysis.Distribution.TestFunction.Convergence
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
@@ -64,6 +66,12 @@ derivatives are `o(‖h‖)` uniformly, so its image under `T` is `o(‖h‖)` a
 
 * `Distribution.translatePairing`: the regularization `x ↦ T (ρ (· - x))`.
 * `Distribution.fderiv_translatePairing_apply`: the derivative identity.
+* `Distribution.translatePairing_iteratedLineDerivOp`: moving iterated directional derivatives
+  from `T` onto the kernel `ρ`.
+* `Distribution.iteratedFDerivAlong_translatePairing`,
+  `Distribution.iteratedFDerivAlong_translatePairing_eq`: iterated directional derivatives of the
+  regularization are given by `(∂^{vs.get} T).translatePairing ρ`, equivalently by pairing `T` with
+  the derivatives of `z ↦ ρ (y - z)`.
 * `Distribution.contDiffOn_translatePairing`: the regularization is smooth.
 * `Distribution.translatePairing_eq_of_lineDerivOp_eq_zero`: if all derivatives of `T` vanish,
   the regularization is constant on preconnected open sets of admissible translations.
@@ -149,6 +157,31 @@ theorem translatePairing_zero_kernel (T : 𝓓'(Ω, F)) :
   · rw [translatePairing_eq T (φ := 0) fun y => by simp]
     simp
   · exact translatePairing_eq_zero_of_not_mapsTo T hx
+
+/-- Regularization commutes with scalar multiplication of the kernel. -/
+@[simp]
+theorem translatePairing_smul_kernel (T : 𝓓'(Ω, F)) (c : ℝ) (ρ : 𝓓(V, ℝ)) :
+    T.translatePairing (c • ρ) = c • T.translatePairing ρ := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp
+  ext x
+  have hsupp : tsupport ⇑(c • ρ) = tsupport ⇑ρ := by
+    rw [FunLike.coe_smul]
+    exact congrArg closure (Function.support_const_smul_of_ne_zero c (ρ : E → ℝ) hc)
+  by_cases hx : MapsTo (· + x) (tsupport ⇑ρ) Ω
+  · rw [Pi.smul_apply,
+      translatePairing_eq T (φ := c • translateOfMapsTo ρ hx) fun y => by
+        simp [translateOfMapsTo_apply],
+      translatePairing_eq T (translateOfMapsTo_apply ρ hx), map_smul]
+  · rw [Pi.smul_apply,
+      translatePairing_eq_zero_of_not_mapsTo T (by rwa [hsupp]),
+      translatePairing_eq_zero_of_not_mapsTo T hx, smul_zero]
+
+/-- Regularization commutes with negation of the kernel. -/
+@[simp]
+theorem translatePairing_neg_kernel (T : 𝓓'(Ω, F)) (ρ : 𝓓(V, ℝ)) :
+    T.translatePairing (-ρ) = -T.translatePairing ρ := by
+  simpa using T.translatePairing_smul_kernel (-1) ρ
 
 /-- Regularization is additive in the distribution. -/
 @[simp]
@@ -260,6 +293,56 @@ theorem fderiv_translatePairing_apply (T : 𝓓'(Ω, F)) (ρ : 𝓓(V, ℝ)) {x 
     fderiv ℝ (T.translatePairing ρ) x v = (∂_{v} T).translatePairing ρ x := by
   obtain ⟨L, hL, hLv⟩ := exists_hasFDerivAt_translatePairing T ρ hx
   rw [hL.fderiv, hLv]
+
+/-- On admissible translations, regularizing an iterated distributional derivative `∂^{m} T` by `ρ`
+moves the derivatives onto `ρ` with sign `(-1)^k`. -/
+theorem translatePairing_iteratedLineDerivOp (T : 𝓓'(Ω, F)) (ρ : 𝓓(V, ℝ)) {x : E}
+    (hx : MapsTo (· + x) (tsupport ρ) Ω) {k : ℕ} (m : Fin k → E) :
+    (∂^{m} T).translatePairing ρ x = (-1 : ℝ) ^ k • T.translatePairing (∂^{m} ρ) x := by
+  rw [translatePairing_eq _ (translateOfMapsTo_apply ρ hx), iteratedLineDerivOp_apply_apply,
+    TestFunction.iteratedLineDerivOp_comp_rev]
+  congr 1
+  symm
+  refine translatePairing_eq T fun y => ?_
+  rw [TestFunction.iteratedLineDerivOp_apply_eq_iteratedFDeriv,
+    TestFunction.iteratedLineDerivOp_apply_eq_iteratedFDeriv,
+    funext (translateOfMapsTo_apply ρ hx), iteratedFDeriv_comp_sub]
+
+/-- **Iterated directional derivatives of a regularization.** At an admissible translation `x`, the
+iterated directional derivative of `T.translatePairing ρ` along `vs` is the regularization of the
+iterated distributional derivative `∂^{vs.get} T`. -/
+theorem iteratedFDerivAlong_translatePairing (T : 𝓓'(Ω, F)) (ρ : 𝓓(V, ℝ)) {x : E}
+    (hx : MapsTo (· + x) (tsupport ρ) Ω) (vs : List E) :
+    TauCeti.iteratedFDerivAlong ℝ vs (T.translatePairing ρ) x =
+      (∂^{vs.get} T).translatePairing ρ x := by
+  have hU := ρ.hasCompactSupport.isCompact.isOpen_setOf_mapsTo_add Ω.isOpen
+  induction vs generalizing x with
+  | nil => simp
+  | cons v vs ih =>
+    have hev : TauCeti.iteratedFDerivAlong ℝ vs (T.translatePairing ρ) =ᶠ[𝓝 x]
+        (∂^{vs.get} T).translatePairing ρ := by
+      filter_upwards [hU.mem_nhds hx] with z hz using ih hz
+    have htail : Fin.tail (v :: vs).get = vs.get := by
+      ext i
+      simp [Fin.tail]
+    rw [TauCeti.iteratedFDerivAlong_cons_apply, hev.fderiv_eq,
+      fderiv_translatePairing_apply _ ρ hx v, iteratedLineDerivOp_succ_left, htail]
+    simp only [List.get_eq_getElem, Fin.val_zero, List.getElem_cons_zero]
+
+/-- **Iterated directional derivatives of a regularization.** At an admissible translation `x`, the
+iterated directional derivative of `T.translatePairing ρ` along `vs` is `T` applied to any test
+function on `Ω` agreeing with `y ↦ TauCeti.iteratedFDerivAlong ℝ vs (fun z => ρ (y - z)) x`. -/
+theorem iteratedFDerivAlong_translatePairing_eq (T : 𝓓'(Ω, F)) {ρ : 𝓓(V, ℝ)} {x : E}
+    (hx : MapsTo (· + x) (tsupport ρ) Ω) (vs : List E) {φ : 𝓓(Ω, ℝ)}
+    (hφ : ∀ y, φ y = TauCeti.iteratedFDerivAlong ℝ vs (fun z => ρ (y - z)) x) :
+    TauCeti.iteratedFDerivAlong ℝ vs (T.translatePairing ρ) x = T φ := by
+  rw [iteratedFDerivAlong_translatePairing T ρ hx vs,
+    translatePairing_iteratedLineDerivOp T ρ hx vs.get, ← Pi.smul_apply,
+    ← translatePairing_smul_kernel]
+  exact translatePairing_eq T fun y =>
+    (hφ y).trans <| by
+      simpa only [List.ofFn_get] using
+        (TestFunction.smul_neg_one_pow_iteratedLineDerivOp_sub_apply ρ vs.get y x).symm
 
 /-- **Regularizations are smooth.** The regularization `x ↦ T (ρ (· - x))` is smooth on the open
 set of translations for which `ρ (· - x)` is supported in `Ω`. -/
