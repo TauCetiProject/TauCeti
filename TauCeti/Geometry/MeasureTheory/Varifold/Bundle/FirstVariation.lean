@@ -333,6 +333,18 @@ theorem isStationary_iff (V : Measure (G k)) :
       HasCompactSupport (β := E) X → firstVariation I V X = 0 :=
   (Iff.rfl)
 
+/-- A Riemannian varifold of zero-dimensional planes is stationary. -/
+@[simp]
+theorem isStationary_zero_dim (V : Measure (G 0)) : IsStationary I V := by
+  intro X _ _
+  simp
+
+/-- The zero Riemannian varifold is stationary. -/
+@[simp]
+theorem isStationary_zero : IsStationary I (0 : Measure (G k)) := by
+  intro X _ _
+  simp
+
 variable {I} in
 /-- The sum of stationary varifolds finite on compact sets is stationary. -/
 theorem IsStationary.add {V W : Measure (G k)}
