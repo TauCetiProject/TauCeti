@@ -15,8 +15,9 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.P
 /-!
 # Parahoric-invariant vectors and swap sums over local rings
 
-Let `A` be a commutative local ring with maximal ideal `𝔪` and finite residue field `k` of
-cardinality `q`, and let `n` be a finite linearly ordered index type. For `m : n`, consider the
+Let `A` be a commutative local ring with maximal ideal `𝔪` and residue field `k`, set
+`q := Nat.card k` (which is `0` when `k` is infinite), and let `n` be a finite linearly ordered
+index type. For `m : n`, consider the
 parahoric subgroup `P_m := parahoricSubgroup (fun i ↦ OrderDual.toDual (min i m)) 𝔪` of `GL_n(A)`
 (matrices with `g i j ∈ 𝔪` whenever `j < i` and `j < m`) and its subgroup `P'_m` where row `m` also
 lies in `𝔪` off the diagonal (`parahoricSubgroup (Function.update (fun i ↦
@@ -32,10 +33,11 @@ values under `φ` (and its twists by the transpositions `(m i)`) are explicit we
 * `q • φ (ρ (permutationGL (Equiv.swap m i)) z) = (q - 1) • ∑ j : n with i < j, a j + q • a i`
   for every `i ≥ m`.
 
-These vectors are obtained by summing `ρ p x` over the residue-field columns `c : n → k` arising as
-column `m` mod `𝔪` of elements of `P_m` (all such columns for `y`, and those with `c m ≠ 0` for
-`z`), and counting the columns by their last nonzero coordinate
-(`Fintype.sum_by_last_nonzero_coord`).
+When `k` is finite, these vectors are obtained by summing `ρ p x` over the residue-field columns
+`c : n → k` arising as column `m` mod `𝔪` of elements of `P_m` (all such columns for `y`, and
+those with `c m ≠ 0` for `z`), and counting the columns by their last nonzero coordinate
+(`Fintype.sum_by_last_nonzero_coord`); when `k` is infinite, `q = 0` and `y = z = 0` works
+trivially.
 
 ## Main results
 
@@ -48,9 +50,9 @@ column `m` mod `𝔪` of elements of `P_m` (all such columns for `y`, and those 
   Compositio Math. **40** (1980), 387–406.
 * Adapted from `src/Lib/LocalGL/Iwahori/SphericalExponents.lean` in grh-lean
   (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC):
-  `New.exists_compactMean_and_swap_eq_sum`, generalized here to any commutative local ring with
-  finite residue field, any finite linearly ordered index type, and any `R`-linear representation
-  without smoothness or averaging hypotheses.
+  `New.exists_compactMean_and_swap_eq_sum`, generalized here to any commutative local ring, any
+  finite linearly ordered index type, and any `R`-linear representation without smoothness or
+  averaging hypotheses.
 -/
 
 public section
