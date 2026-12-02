@@ -48,6 +48,13 @@ that the hypotheses of its general statements cannot be dropped.
   `h ∘ φ = 0` has Hamiltonian vector field `0`, while `X_h = -∂_{p₂} ≠ 0`
   (`mfderiv_inl_hamiltonianVectorField_ne`): the invertibility hypothesis of
   `TauCeti.SmoothTwoForm.IsSymplecticMap.mfderiv_hamiltonianVectorField_comp` cannot be dropped.
+* **The coordinates of `ℝ⁴`.** The form `dq₁ ∧ dp₁ + dq₂ ∧ dp₂` is nondegenerate
+  (`isNondegenerate_prodStdSymplecticForm`), and the Hamiltonian vector field of a linear function
+  `ω(a, ·)` is the constant field `a` (`hamiltonianVectorField_prodStdSymplecticForm_apply_left`).
+  So `X_{q₁} = -∂_{p₁}` and `X_{p₁} = ∂_{q₁}`
+  (`hamiltonianVectorField_prodStdSymplecticForm_fst_comp_fst`,
+  `hamiltonianVectorField_prodStdSymplecticForm_snd_comp_fst`), and `{q₁, p₁} = 1`
+  (`poissonBracket_prodStdSymplecticForm_fst_comp_fst_snd_comp_fst`).
 * **The variational equation.** For the oscillator `H = (q² + p²) / 2`, with
   `X_H = p ∂_q - q ∂_p`, the flow `φ_t(q, p) = (q cos t + p sin t, -q sin t + p cos t)` is linear,
   so its differential is its own matrix `R(t)`, and `R' = A R` for
@@ -214,6 +221,59 @@ theorem hamiltonianVectorField_prodStdSymplecticForm_fst_comp_snd :
   -- Both sides are the coordinate `q₂` of `v`.
   rw [mvfderiv_eq_fderiv_apply, hd]
   obtain ⟨⟨q₁, p₁⟩, q₂, p₂⟩ := v
+  simp
+
+/-- The form `dq₁ ∧ dp₁ + dq₂ ∧ dp₂` on `ℝ⁴` is nondegenerate. -/
+theorem isNondegenerate_prodStdSymplecticForm : prodStdSymplecticForm.IsNondegenerate :=
+  SymplecticForm.isNondegenerate_constSmooth _
+
+/-- The Hamiltonian vector field of the linear function `ω(a, ·)` on `ℝ⁴` is the constant
+field `a`. -/
+theorem hamiltonianVectorField_prodStdSymplecticForm_apply_left (a : (ℝ × ℝ) × (ℝ × ℝ)) :
+    prodStdSymplecticForm.hamiltonianVectorField
+        (fun y ↦ (stdSymplecticForm (V := ℝ)).prod stdSymplecticForm a y) =
+      fun _ ↦ a := by
+  rw [SymplecticForm.hamiltonianVectorField_constSmooth]
+  exact funext (SymplecticForm.hamiltonianVectorField_apply_left _ a)
+
+/-- The Hamiltonian vector field of the position `q₁` on `ℝ⁴` is `X_{q₁} = -∂_{p₁}`. -/
+theorem hamiltonianVectorField_prodStdSymplecticForm_fst_comp_fst :
+    prodStdSymplecticForm.hamiltonianVectorField (fun y : (ℝ × ℝ) × (ℝ × ℝ) ↦ y.1.1) =
+      fun _ ↦ (((0 : ℝ), (-1 : ℝ)), ((0 : ℝ), (0 : ℝ))) := by
+  -- The position `q₁` is the linear function `ω(-∂_{p₁}, ·)`.
+  have h : (fun y : (ℝ × ℝ) × (ℝ × ℝ) ↦ y.1.1) = fun y ↦
+      (stdSymplecticForm (V := ℝ)).prod stdSymplecticForm
+        (((0 : ℝ), (-1 : ℝ)), ((0 : ℝ), (0 : ℝ))) y := by
+    funext y
+    simp
+  rw [h, hamiltonianVectorField_prodStdSymplecticForm_apply_left]
+
+/-- The Hamiltonian vector field of the momentum `p₁` on `ℝ⁴` is `X_{p₁} = ∂_{q₁}`. -/
+theorem hamiltonianVectorField_prodStdSymplecticForm_snd_comp_fst :
+    prodStdSymplecticForm.hamiltonianVectorField (fun y : (ℝ × ℝ) × (ℝ × ℝ) ↦ y.1.2) =
+      fun _ ↦ (((1 : ℝ), (0 : ℝ)), ((0 : ℝ), (0 : ℝ))) := by
+  -- The momentum `p₁` is the linear function `ω(∂_{q₁}, ·)`.
+  have h : (fun y : (ℝ × ℝ) × (ℝ × ℝ) ↦ y.1.2) = fun y ↦
+      (stdSymplecticForm (V := ℝ)).prod stdSymplecticForm
+        (((1 : ℝ), (0 : ℝ)), ((0 : ℝ), (0 : ℝ))) y := by
+    funext y
+    simp
+  rw [h, hamiltonianVectorField_prodStdSymplecticForm_apply_left]
+
+/-- **The canonical relation on `ℝ⁴`.** The Poisson bracket of the first position and momentum is
+`{q₁, p₁} = 1`. -/
+theorem poissonBracket_prodStdSymplecticForm_fst_comp_fst_snd_comp_fst
+    (x : (ℝ × ℝ) × (ℝ × ℝ)) :
+    prodStdSymplecticForm.poissonBracket (fun y : (ℝ × ℝ) × (ℝ × ℝ) ↦ y.1.1) (fun y ↦ y.1.2) x =
+      1 := by
+  have hd : fderiv ℝ (fun y : (ℝ × ℝ) × (ℝ × ℝ) ↦ y.1.1) x =
+      (fst ℝ ℝ ℝ).comp (fst ℝ (ℝ × ℝ) (ℝ × ℝ)) :=
+    ((fst ℝ ℝ ℝ).comp (fst ℝ (ℝ × ℝ) (ℝ × ℝ))).fderiv
+  rw [SmoothTwoForm.poissonBracket_eq_mvfderiv,
+    hamiltonianVectorField_prodStdSymplecticForm_snd_comp_fst]
+  -- `{q₁, p₁} = dq₁(X_{p₁}) = dq₁(∂_{q₁})`.
+  refine (mvfderiv_eq_fderiv_apply (fun y : (ℝ × ℝ) × (ℝ × ℝ) ↦ y.1.1) x _).trans ?_
+  rw [hd]
   simp
 
 /-- **Transport needs invertible differentials.** For `h = q₂` on `ℝ⁴`, the differential of the
