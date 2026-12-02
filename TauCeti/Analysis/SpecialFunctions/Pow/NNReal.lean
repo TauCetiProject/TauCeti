@@ -69,6 +69,8 @@ the corresponding bound in the limit of the `Lᵖ` seminorms. This is a case of 
 `ε → 0`, so that a constant factor does not change an exponential rate in large deviations.
 Dually, `ε⁻¹ ^ d → ∞` as `ε → 0⁺` for `d > 0`, so a finite constant factor in a power-law bound
 `c * ε⁻¹ ^ d` is absorbed by any larger exponent `d'`, as in box-counting estimates.
+A nonnegative real power, being monotone and continuous on `ℝ≥0∞`, commutes with lower limits
+along any nontrivial filter.
 
 A real power of `ENNReal.ofReal (a * r)` with `0 ≤ a` splits as `ofReal a ^ d * ofReal r ^ d`
 for every exponent `d`, since neither factor is `∞`. This rescales the gauge `(2 r) ^ d` of
@@ -144,6 +146,7 @@ On a seminormed group, `x ↦ c * ‖x‖₊ ^ a` tends to `0` at `0` for every 
 * `ENNReal.tendsto_rpow_one_div_atTop`: `c ^ (1 / p) → 1` as `p → ∞` for `c ∉ {0, ∞}`.
 * `ENNReal.tendsto_const_mul_rpow_one_div_atTop`: `M * c ^ (1 / p) → M` as `p → ∞` for
   `c ∉ {0, ∞}` and any `M : ℝ≥0∞`.
+* `ENNReal.liminf_rpow`: `(liminf u) ^ q = liminf (u ^ q)` for `0 ≤ q` along a nontrivial filter.
 * `ENNReal.tendsto_inv_rpow_nhdsGT_zero`: `ε⁻¹ ^ d → ∞` as `ε → 0⁺` in `ℝ≥0`, for `d > 0`.
 * `ENNReal.eventually_mul_inv_rpow_le`: `c * ε⁻¹ ^ d ≤ ε⁻¹ ^ d'` for small `ε > 0`, for finite `c`
   and `d < d'`.
@@ -306,6 +309,11 @@ theorem sq_rpow_one_half (x : ℝ≥0∞) : (x ^ 2) ^ (1 / 2 : ℝ) = x := by
   rw [← rpow_two, ← rpow_mul]
   norm_num
 
+/-- In `ℝ≥0∞`, `a ^ 2 ≤ b * c` if and only if `a ≤ b ^ (2 : ℝ)⁻¹ * c ^ (2 : ℝ)⁻¹`. -/
+theorem sq_le_mul_iff {a b c : ℝ≥0∞} :
+    a ^ 2 ≤ b * c ↔ a ≤ b ^ (2 : ℝ)⁻¹ * c ^ (2 : ℝ)⁻¹ := by
+  rw [← mul_rpow_of_nonneg _ _ (by positivity), ← rpow_two, le_rpow_inv_iff (by positivity)]
+
 /-- A real power of `ENNReal.ofReal (a * r)` with `0 ≤ a` splits as a product, for every
 exponent `d`. -/
 theorem ofReal_mul_rpow {a : ℝ} (ha : 0 ≤ a) (r d : ℝ) :
@@ -413,6 +421,12 @@ theorem tendsto_const_mul_rpow_one_div_atTop (M : ℝ≥0∞) {c : ℝ≥0∞} (
     Filter.Tendsto (fun p : ℝ ↦ M * c ^ (1 / p)) Filter.atTop (𝓝 M) := by
   simpa only [mul_one] using
     Tendsto.const_mul (tendsto_rpow_one_div_atTop hc0 hc) (.inl one_ne_zero)
+
+/-- A nonnegative real power, as a monotone continuous map of `ℝ≥0∞`, commutes with lower limits
+along a nontrivial filter. -/
+theorem liminf_rpow {ι : Type*} {l : Filter ι} [l.NeBot] (u : ι → ℝ≥0∞) {q : ℝ} (hq : 0 ≤ q) :
+    Filter.liminf u l ^ q = Filter.liminf (fun i ↦ u i ^ q) l :=
+  (monotone_rpow_of_nonneg hq).map_liminf_of_continuousAt u continuous_rpow_const.continuousAt
 
 /-- As `ε → 0⁺` in `ℝ≥0`, `ε⁻¹ ^ d → ∞` for every positive exponent `d`. -/
 theorem tendsto_inv_rpow_nhdsGT_zero {d : ℝ} (hd : 0 < d) :

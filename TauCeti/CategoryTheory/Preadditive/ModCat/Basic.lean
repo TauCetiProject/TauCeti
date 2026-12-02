@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Abelian.Subcategory
-public import Mathlib.CategoryTheory.Generator.Basic
+public import Mathlib.CategoryTheory.Generator.StrongGenerator
 public import TauCeti.CategoryTheory.FinitelyPresentedFunctor.Basic
 
 import TauCeti.CategoryTheory.Functor.LocallySmall
@@ -48,6 +48,8 @@ finitely presented functors are additive, so `mod C` is a full subcategory of `M
   where `v` is the universe of the morphisms of `C`, by the Yoneda equivalence
   `ModCat.yonedaHomEquiv`.
 * `Projective ((ModCat.yoneda C).obj X)`: representable modules are projective.
+* `ModCat.preservesColimitsOfSize_of_evaluation`: a functor into modules preserves colimits if
+  each of its evaluations does.
 * `ModCat.exists_retract_coproduct_yoneda` shows that over an essentially small preadditive
   category, every projective module is a retract of a small coproduct of representable modules.
 * `TauCeti.ModCat.linear`: the scoped instance `Linear R (D ⥤+ AddCommGrpCat)` for an `R`-linear
@@ -61,7 +63,7 @@ finitely presented functors are additive, so `mod C` is a full subcategory of `M
 
 public section
 
-universe w v u
+universe w v u w₁ w₂
 
 open CategoryTheory Limits Opposite
 
@@ -87,6 +89,18 @@ namespace ModCat
 /-- Finite products in the abelian category of additive modules are biproducts. -/
 instance hasFiniteBiproducts : HasFiniteBiproducts (ModCat.{w} C) :=
   HasFiniteBiproducts.of_hasFiniteProducts
+
+variable {C} in
+/-- A functor into modules preserves colimits if each of its evaluations does: colimits of
+additive functors are created by the inclusion into all functors, where they are computed
+objectwise. -/
+theorem preservesColimitsOfSize_of_evaluation {X : Type*} [Category* X] (G : X ⥤ ModCat.{w} C)
+    (h : ∀ c : C, PreservesColimitsOfSize.{w₁, w₂}
+      (G ⋙ (additiveFunctor Cᵒᵖ AddCommGrpCat.{w}).ι ⋙ (evaluation _ _).obj (op c))) :
+    PreservesColimitsOfSize.{w₁, w₂} G :=
+  have := preservesColimits_of_evaluation (G ⋙ (additiveFunctor Cᵒᵖ AddCommGrpCat.{w}).ι)
+    fun c ↦ h c.unop
+  preservesColimits_of_reflects_of_preserves G (additiveFunctor Cᵒᵖ AddCommGrpCat.{w}).ι
 
 /-- The Yoneda embedding `X ↦ Hom(-, X)` of `C` into `Mod C`: the lift of `preadditiveYoneda`
 through the full subcategory of additive functors. It is fully faithful by the `ObjectProperty.lift`
@@ -143,6 +157,30 @@ theorem isSeparating_yoneda :
     rw [yonedaHomEquiv_comp, AddEquiv.apply_symm_apply]
   rw [hc f, hc g, h _ ⟨X.unop⟩ (yonedaHomEquiv.symm x)]
 
+private theorem isSeparating_smallModel_yoneda [EssentiallySmall.{v} C] :
+    (ObjectProperty.ofObj ((equivSmallModel.{v} C).inverse ⋙ yoneda C).obj).IsSeparating := by
+  let e := equivSmallModel.{v} C
+  intro M N f g h
+  apply isSeparating_yoneda f g
+  rintro _ ⟨Y⟩ y
+  let k := (yoneda C).map (e.unitIso.app Y).inv
+  exact (cancel_epi k).mp (by
+    simpa only [Category.assoc] using h _ ⟨e.functor.obj Y⟩ (k ≫ y))
+
+/-- For an essentially small source, a small family of representable modules is a strong
+generator of the module category. -/
+theorem exists_small_strongGenerator_yoneda [EssentiallySmall.{v} C] :
+    ∃ (P : ObjectProperty (ModCat.{v} C)) (_ : ObjectProperty.Small.{v} P),
+      P.IsStrongGenerator ∧ P ≤ (yoneda C).essImage := by
+  let e := equivSmallModel.{v} C
+  let P := ObjectProperty.ofObj (e.inverse ⋙ yoneda C).obj
+  have hsep := isSeparating_smallModel_yoneda (C := C)
+  refine ⟨P, inferInstance, ObjectProperty.isStrongGenerator_iff.2 ⟨hsep, ?_⟩, ?_⟩
+  · intro X Y i hi hsurj
+    exact (hsep.isDetecting.isIso_iff_of_mono i).2 hsurj
+  · rintro _ ⟨X⟩
+    exact (yoneda C).obj_mem_essImage (e.inverse.obj X)
+
 variable (C)
 
 /-- **Representable modules are projective.** A morphism `Hom(-, X) ⟶ G` is an element of
@@ -161,13 +199,7 @@ theorem exists_retract_coproduct_yoneda [EssentiallySmall.{v} C] (P : ModCat.{v}
     ∃ (ι : Type v) (X : ι → C), Nonempty (Retract P (∐ fun i ↦ (yoneda C).obj (X i))) := by
   let e := equivSmallModel.{v} C
   let R := ObjectProperty.ofObj (e.inverse ⋙ yoneda C).obj
-  have hR : R.IsSeparating := by
-    intro M N f g h
-    apply isSeparating_yoneda f g
-    rintro _ ⟨Y⟩ y
-    let k := (yoneda C).map (e.unitIso.app Y).inv
-    exact (cancel_epi k).mp (by
-      simpa only [Category.assoc] using h _ ⟨e.functor.obj Y⟩ (k ≫ y))
+  have hR := isSeparating_smallModel_yoneda (C := C)
   let I := CostructuredArrow R.ι P
   have : ObjectProperty.Small.{v} R := by
     dsimp only [R]
