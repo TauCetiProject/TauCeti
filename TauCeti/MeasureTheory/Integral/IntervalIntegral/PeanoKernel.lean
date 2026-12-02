@@ -11,9 +11,9 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Algebra.Polynomial.BigOperators
 import Mathlib.Algebra.Polynomial.Degree.Lemmas
-import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Calculus.Taylor
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.MeanValue
 import Mathlib.MeasureTheory.Integral.Prod
@@ -94,6 +94,16 @@ private theorem intervalIntegrable_truncatedPow (m : ℕ) (y a b : ℝ) :
     IntervalIntegrable (fun t ↦ if t < y then (y - t) ^ m else 0) volume a b := by
   rw [truncatedPow_eq_indicator, intervalIntegrable_iff]
   exact ((continuous_const.sub continuous_id).pow m).integrableOn_uIoc.indicator measurableSet_Iio
+
+/-- The truncated power `y ↦ (y - t)₊ᵐ`, as a function of its left variable, is integrable on every
+interval. -/
+private theorem intervalIntegrable_truncatedPow_left (m : ℕ) (t c d : ℝ) :
+    IntervalIntegrable (fun y ↦ if t < y then (y - t) ^ m else 0) volume c d := by
+  have h : (fun y ↦ if t < y then (y - t) ^ m else 0) = (Ioi t).indicator fun y ↦ (y - t) ^ m := by
+    ext y
+    simp [indicator_apply]
+  rw [h, intervalIntegrable_iff]
+  exact ((continuous_id.sub continuous_const).pow m).integrableOn_uIoc.indicator measurableSet_Ioi
 
 /-- The product of a truncated power `t ↦ (y - t)₊ᵐ` and a function continuous on `[a, b]` is
 integrable on `[a, b]`. -/
@@ -220,17 +230,9 @@ theorem peanoKernel_of_mem_Icc {ι : Type*} [Fintype ι] {a b : ℝ} (w x : ι �
       (b - t) ^ (m + 1) / (m + 1) - ∑ i, w i * if t < x i then (x i - t) ^ m else 0 := by
   rw [peanoKernel_def]
   congr 1
-  have hint (c d : ℝ) :
-      IntervalIntegrable (fun y ↦ if t < y then (y - t) ^ m else 0) volume c d := by
-    have h : (fun y ↦ if t < y then (y - t) ^ m else 0) =
-        (Ioi t).indicator fun y ↦ (y - t) ^ m := by
-      ext y
-      simp [indicator_apply]
-    rw [h, intervalIntegrable_iff]
-    exact ((continuous_id.sub continuous_const).pow m).integrableOn_uIoc.indicator
-      measurableSet_Ioi
   -- The truncated power vanishes on `[a, t]` and is `(y - t) ^ m` on `(t, b]`.
-  rw [← integral_add_adjacent_intervals (hint a t) (hint t b)]
+  rw [← integral_add_adjacent_intervals (intervalIntegrable_truncatedPow_left m t a t)
+    (intervalIntegrable_truncatedPow_left m t t b)]
   have hleft : ∫ y in a..t, (if t < y then (y - t) ^ m else 0) = 0 := by
     refine (integral_congr fun y hy ↦ ?_).trans integral_zero
     rw [uIcc_of_le ht.1] at hy
@@ -238,13 +240,10 @@ theorem peanoKernel_of_mem_Icc {ι : Type*} [Fintype ι] {a b : ℝ} (w x : ι �
   have hright : ∫ y in t..b, (if t < y then (y - t) ^ m else 0) = ∫ y in t..b, (y - t) ^ m := by
     rw [integral_of_le ht.2, integral_of_le ht.2]
     exact setIntegral_congr_fun measurableSet_Ioc fun y hy ↦ by simp [hy.1]
-  -- Integrate `(y - t) ^ m` over `[t, b]` with the antiderivative `(y - t) ^ (m + 1) / (m + 1)`.
-  rw [hleft, zero_add, hright, integral_eq_sub_of_hasDerivAt
-    (f := fun y ↦ (y - t) ^ (m + 1) / (m + 1)) (fun y _ ↦ ?_)
-    ((by fun_prop : Continuous fun y : ℝ ↦ (y - t) ^ m).intervalIntegrable _ _)]
-  · simp
-  · have h := (((hasDerivAt_id' y).sub_const t).pow (m + 1)).div_const ((m : ℝ) + 1)
-    rwa [Nat.add_sub_cancel, mul_one, Nat.cast_succ, mul_div_cancel_left₀ _ (by positivity)] at h
+  -- Shift `[t, b]` to `[0, b - t]` and integrate `u ^ m` there.
+  rw [hleft, zero_add, hright, intervalIntegral.integral_comp_sub_right (fun u ↦ u ^ m) t,
+    sub_self, integral_pow]
+  simp
 
 /-- The error of the rule on the integral remainder `y ↦ ∫_a^b (y - t)₊ᵐ g t dt` is
 `∫_a^b K(t) g t dt`, `K = peanoKernel a b w x m`: the integral over `y` and the sum over the nodes
@@ -365,8 +364,8 @@ theorem exists_integral_sub_sum_eq_of_peanoKernel_sign {ι : Type*} [Fintype ι]
       iteratedDerivWithin (m + 1) (fun y ↦ y ^ (m + 1)) (Icc a b) t = (m + 1)! := by
     intro t ht
     rw [uIcc_of_le hab.le] at ht
-    rw [iteratedDerivWithin_pow ht (uniqueDiffOn_Icc hab), Nat.descFactorial_self, Nat.sub_self,
-      pow_zero, mul_one]
+    rw [iteratedDerivWithin_pow ht (uniqueDiffOn_Icc hab), Nat.descFactorial_self]
+    simp
   have hKpow : ∫ t in a..b, peanoKernel a b w x m t *
       iteratedDerivWithin (m + 1) (fun y ↦ y ^ (m + 1)) (Icc a b) t =
         (∫ t in a..b, peanoKernel a b w x m t) * (m + 1)! := by
