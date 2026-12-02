@@ -109,6 +109,16 @@ theorem restrict_pushforward (D : WeilDivisor (HeightOneSpectrum R)) :
     restrict R (WeilDivisor.pushforward (Place.ofPrime k F) D) = D :=
   WeilDivisor.pullback_pushforward _ D
 
+/-- Pushing forward along `Place.ofPrime` preserves the coefficient at the corresponding
+height-one prime. -/
+@[simp]
+theorem _root_.TauCeti.AlgebraicGeometry.WeilDivisor.coeff_pushforward_ofPrime
+    (D : WeilDivisor (HeightOneSpectrum R))
+    (𝔭 : HeightOneSpectrum R) :
+    (WeilDivisor.pushforward (Place.ofPrime k F) D).coeff (Place.ofPrime k F 𝔭) =
+      D.coeff 𝔭 := by
+  rw [← coeff_restrict, restrict_pushforward]
+
 variable (R) in
 /-- Divisors of `F / k` supported at places containing the Dedekind model `R` in their
 valuation rings correspond additively to invertible fractional ideals of `R`, whose fraction
@@ -122,20 +132,22 @@ noncomputable def finiteChartEquivFractionalIdeal :
 
 variable (R) in
 /-- The divisor of the associated fractional ideal is the restriction to the finite chart. -/
-@[simp↓]
-theorem fractionalIdealDivisorAddEquiv_finiteChartEquivFractionalIdeal
+@[simp]
+theorem fractionalIdealDivisor_finiteChartEquivFractionalIdeal
     (D : Finsupp.supported ℤ ℤ {P : Place k F | ∀ r : R, algebraMap R F r ∈ P.integers}) :
-    fractionalIdealDivisorAddEquiv R F (finiteChartEquivFractionalIdeal R D) =
+    fractionalIdealDivisor R F (finiteChartEquivFractionalIdeal R D) =
       restrict R (D : Divisor k F) := by
   apply WeilDivisor.ext
   intro 𝔭
-  rw [coeff_restrict, finiteChartEquivFractionalIdeal, AddEquiv.trans_apply,
-    AddEquiv.apply_symm_apply]
-  simp only [AddEquiv.trans_apply, LinearEquiv.coe_toAddEquiv, Finsupp.domCongr_apply,
-    Finsupp.equivMapDomain_apply, coeff]
-  exact (Finsupp.supportedEquivFinsupp_apply_apply _ D _).trans
-    (congrArg (fun P : Place k F ↦ D.val P)
-      (Place.coe_heightOneSpectrumEquiv_symm_apply k F 𝔭))
+  calc
+    (fractionalIdealDivisor R F (finiteChartEquivFractionalIdeal R D)).coeff 𝔭 =
+        coeff (D : Divisor k F) (Place.ofPrime k F 𝔭) := by
+      simp only [← fractionalIdealDivisorAddEquiv_apply, finiteChartEquivFractionalIdeal,
+        AddEquiv.trans_apply, AddEquiv.apply_symm_apply, coeff_eq_apply,
+        LinearEquiv.coe_toAddEquiv, LinearEquiv.coe_addEquiv_apply, Finsupp.domCongr_apply,
+        Finsupp.equivMapDomain_apply, Finsupp.supportedEquivFinsupp_apply_apply]
+      rw [Place.coe_heightOneSpectrumEquiv_symm_apply]
+    _ = (restrict R (D : Divisor k F)).coeff 𝔭 := (coeff_restrict _ _).symm
 
 variable (R) in
 /-- The divisor of an invertible fractional ideal on the full place set is the pushforward
@@ -143,18 +155,15 @@ of its divisor on the model along `Place.ofPrime`. -/
 @[simp]
 theorem coe_finiteChartEquivFractionalIdeal_symm_apply (I : Additive (FractionalIdeal R⁰ F)ˣ) :
     ((finiteChartEquivFractionalIdeal (k := k) R).symm I : Divisor k F) =
-      WeilDivisor.pushforward (Place.ofPrime k F) (fractionalIdealDivisorAddEquiv R F I) := by
+      WeilDivisor.pushforward (Place.ofPrime k F) (fractionalIdealDivisor R F I) := by
   have hI : restrict R ((finiteChartEquivFractionalIdeal (k := k) R).symm I : Divisor k F) =
-      fractionalIdealDivisorAddEquiv R F I := by
-    rw [← fractionalIdealDivisorAddEquiv_finiteChartEquivFractionalIdeal,
-      AddEquiv.apply_symm_apply]
-  rw [← hI, pushforward_apply, restrict, pullback]
+      fractionalIdealDivisor R F I := by
+    rw [← fractionalIdealDivisor_finiteChartEquivFractionalIdeal, AddEquiv.apply_symm_apply]
+  rw [← hI]
   symm
-  apply Finsupp.mapDomain_comapDomain _ (Place.ofPrime_injective k F)
-  intro P hP
-  have hR : ∀ r : R, algebraMap R F r ∈ P.integers :=
-    (Finsupp.mem_supported ℤ _).mp ((finiteChartEquivFractionalIdeal R).symm I).property hP
-  exact ⟨P.center hR, Place.ofPrime_center k F P hR⟩
+  apply pushforward_pullback_of_support_subset (Place.ofPrime_injective k F)
+  rw [Place.range_ofPrime]
+  exact (Finsupp.mem_supported ℤ _).mp ((finiteChartEquivFractionalIdeal R).symm I).property
 
 variable (R) in
 /-- At the height-one prime `𝔭`, the exponent of the associated fractional ideal is the
@@ -165,20 +174,18 @@ theorem count_finiteChartEquivFractionalIdeal
     (𝔭 : HeightOneSpectrum R) :
     FractionalIdeal.count F 𝔭 (Additive.toMul (finiteChartEquivFractionalIdeal R D)).val =
       coeff (D : Divisor k F) (Place.ofPrime k F 𝔭) := by
-  rw [← coeff_fractionalIdealDivisor, ← fractionalIdealDivisorAddEquiv_apply,
-    fractionalIdealDivisorAddEquiv_finiteChartEquivFractionalIdeal, coeff_restrict]
+  rw [← coeff_fractionalIdealDivisor, fractionalIdealDivisor_finiteChartEquivFractionalIdeal,
+    coeff_restrict]
 
 variable (R) in
 /-- The divisor of an invertible fractional ideal `I` on the finite chart has coefficient
 `FractionalIdeal.count` at each place `Place.ofPrime k F 𝔭`. -/
-@[simp↓]
 theorem coeff_finiteChartEquivFractionalIdeal_symm (I : Additive (FractionalIdeal R⁰ F)ˣ)
     (𝔭 : HeightOneSpectrum R) :
     coeff ((finiteChartEquivFractionalIdeal (k := k) R).symm I : Divisor k F)
         (Place.ofPrime k F 𝔭) =
       FractionalIdeal.count F 𝔭 (Additive.toMul I).val := by
-  rw [← count_finiteChartEquivFractionalIdeal R ((finiteChartEquivFractionalIdeal R).symm I),
-    AddEquiv.apply_symm_apply]
+  simp
 
 theorem restrict_surjective : Function.Surjective (restrict (k := k) (F := F) R) :=
   fun D => ⟨WeilDivisor.pushforward (Place.ofPrime k F) D, restrict_pushforward D⟩

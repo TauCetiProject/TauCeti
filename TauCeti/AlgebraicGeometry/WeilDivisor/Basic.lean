@@ -66,6 +66,11 @@ noncomputable section
 @[expose] def coeff (D : WeilDivisor X) (x : X) : ℤ :=
   D x
 
+/-- The coefficient of `x` is the underlying finitely supported function evaluated at `x`.
+Use this equation to transfer evaluation lemmas from `Finsupp`. -/
+lemma coeff_eq_apply (D : WeilDivisor X) (x : X) : D.coeff x = D x :=
+  (rfl)
+
 @[simp]
 lemma coeff_zero (x : X) : coeff (0 : WeilDivisor X) x = 0 :=
   rfl
@@ -245,6 +250,15 @@ lemma coeff_pullback {f : X → Y} (hf : Function.Injective f) (D : WeilDivisor 
 lemma pullback_pushforward {f : X → Y} (hf : Function.Injective f) (D : WeilDivisor X) :
     pullback hf (pushforward f D) = D := by
   simp [pullback, pushforward_apply, Finsupp.comapDomain_mapDomain f hf]
+
+/-- Pulling back along an injective map `f` and pushing forward recovers any divisor
+whose support lies in the range of `f`. -/
+lemma pushforward_pullback_of_support_subset {f : X → Y} (hf : Function.Injective f)
+    {D : WeilDivisor Y} (hD : ↑D.support ⊆ Set.range f) :
+    pushforward f (pullback hf D) = D := by
+  have hImage : pushforward f (Finsupp.comapDomain f D hf.injOn) = D := by
+    rw [pushforward_apply, Finsupp.mapDomain_comapDomain f hf D hD]
+  rw [← hImage, pullback_pushforward]
 
 @[simp]
 lemma pullback_ofPoint {f : X → Y} (hf : Function.Injective f) (x : X) :
