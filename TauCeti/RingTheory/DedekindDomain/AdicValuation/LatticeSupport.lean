@@ -16,7 +16,8 @@ import TauCeti.RingTheory.Support.BaseChange
 For finitely generated submodules `P` and `Q` over a Dedekind domain, the primes at which their
 completed lattices differ are exactly the prime divisors of `(Q : P) ∩ (P : Q)`. This
 specialises `Submodule.baseChange_le_iff_not_colon_le_comap`, the criterion for any flat local
-algebra, to the rings of integers of the completions.
+algebra, to the rings of integers of the completions. A containment on the generic fibre
+therefore holds after completion away from a finite set of primes.
 -/
 
 public section
@@ -48,5 +49,18 @@ theorem baseChange_adicCompletionIntegers_eq_iff_not_colon_inf_colon_le (hP : P.
       ¬ Q.colon (P : Set M) ⊓ P.colon (Q : Set M) ≤ v.asIdeal := by
   rw [le_antisymm_iff, baseChange_adicCompletionIntegers_le_iff_not_colon_le hP,
     baseChange_adicCompletionIntegers_le_iff_not_colon_le hQ, v.isPrime.inf_le, not_or]
+
+/-- A generic-fibre containment of finitely generated `P` in `Q` holds at all but finitely many
+completed local rings. Neither submodule needs to span the ambient module. -/
+theorem eventually_baseChange_adicCompletionIntegers_le (hP : P.FG)
+    (hle : P.baseChange K ≤ Q.baseChange K) :
+    ∀ᶠ v : HeightOneSpectrum R in Filter.cofinite,
+      P.baseChange (v.adicCompletionIntegers K) ≤ Q.baseChange (v.adicCompletionIntegers K) := by
+  have h := (baseChange_le_iff_not_colon_le_comap hP).mp hle
+  rw [IsLocalRing.maximalIdeal_eq_bot,
+    Ideal.comap_bot_of_injective _ (IsFractionRing.injective R K), le_bot_iff] at h
+  filter_upwards [(Ideal.finite_factors h).eventually_cofinite_notMem] with v hv
+  apply (baseChange_adicCompletionIntegers_le_iff_not_colon_le hP v).mpr
+  exact fun hle ↦ hv (Ideal.dvd_iff_le.mpr hle)
 
 end Submodule
