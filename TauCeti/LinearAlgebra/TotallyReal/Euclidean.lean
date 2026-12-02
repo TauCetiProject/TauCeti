@@ -764,6 +764,7 @@ variable [DecidableEq n]
 
 /-- The frames `x ↦ x + i A x` and `y ↦ y + i B y` of two graphs agree at `x` and `y` exactly when
 `x = y` and `A x = B y`. -/
+@[simp]
 theorem complexFrame_one_apply_eq_complexFrame_one_apply_iff {A B : Matrix n n ℝ}
     {x y : n → ℝ} : complexFrame 1 A x = complexFrame 1 B y ↔ x = y ∧ A *ᵥ x = B *ᵥ y := by
   refine ⟨fun h ↦ ?_, ?_⟩
@@ -786,10 +787,7 @@ theorem realImage_one_add_I_smul_eq_range_complexFrame (A : Matrix n n ℝ) :
   refine exists_congr fun x ↦ ?_
   suffices h : WithLp.toLp 2 ((1 + Complex.I • A.map ((↑) : ℝ → ℂ)) *ᵥ fun k ↦ (x k : ℂ)) =
       complexFrame 1 A x by rw [h]
-  have hA : A.map ((↑) : ℝ → ℂ) *ᵥ (fun k ↦ (x k : ℂ)) = fun i ↦ ((A *ᵥ x) i : ℂ) := by
-    ext i
-    simp [mulVec, dotProduct]
-  refine PiLp.ext fun i ↦ Complex.ext ?_ ?_ <;> simp [add_mulVec, smul_mulVec, hA]
+  refine PiLp.ext fun i ↦ Complex.ext ?_ ?_ <;> simp [add_mulVec, smul_mulVec]
 
 /-- **The intersection of two graphs.** The graphs `{x + i A x}` and `{x + i B x}` of real
 matrices meet in the image of the kernel of `A - B` under the frame `x ↦ x + i A x`. -/
