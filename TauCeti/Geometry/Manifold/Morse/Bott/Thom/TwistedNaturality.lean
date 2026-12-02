@@ -66,7 +66,8 @@ exhibits `f ∘ σ` as one (`TauCeti.IsMorseBottFamily.comp_diffeomorph`). Let `
 critical value of a compact band, and suppose given normal forms `Θ j` of `f` along the pieces on
 the level `c` and local frames, indexed by `κ j`, of the negative normal spaces of the pieces for
 `f`. Then the negative normal spaces of the pieces of `f ∘ σ` have frames indexed by the same
-`κ j`. For all small `ε > 0` the negative disc bundles lie in the sources of the `Θ j`, and their
+`κ j` (`TauCeti.IsMorseBottFamily.hasLocalSubbundleFrames_negativeNormalSpace_comp_diffeomorph`).
+For all small `ε > 0` the negative disc bundles lie in the sources of the `Θ j`, and their
 characteristic maps decompose the homology across the level
 (`exists_isIso_biproductDesc_singularHomologyMap_negativeDiscCharacteristicMap`). So the
 first-page square holds for the pieces on that level and all small `ε`
@@ -559,9 +560,9 @@ pieces smooth fibre metrics `g j` and `g' j` that correspond under the normal ma
 as `TauCeti.SmoothEmbedding.comapNormalContMDiffRiemannianMetric` pulls `g' j` back to one, and
 suppose that the negative normal spaces of the pieces for `f` have local frames indexed by finite
 types `κ j`. Then so do those for `f ∘ σ`, whose pieces have the same indices
-(`TauCeti.IsMorseBottFamily.index_comp_diffeomorph`), so that they form negative normal bundles
-`ν⁻ j` for `f ∘ σ` and `ν'⁻ j` for `f`, of rank `|κ j|`. Let
-`a : ℤ → ℝ` be monotone and let `a q < c < a (q + 1)`, where `q = pq.2`, be such that the band
+(`TauCeti.IsMorseBottFamily.hasLocalSubbundleFrames_negativeNormalSpace_comp_diffeomorph`), so
+that they form negative normal bundles `ν⁻ j` for `f ∘ σ` and `ν'⁻ j` for `f`, of rank `|κ j|`.
+Let `a : ℤ → ℝ` be monotone and let `a q < c < a (q + 1)`, where `q = pq.2`, be such that the band
 `f⁻¹[a q, a (q + 1)]` is compact and every critical point of `f` in it lies on the level `c`. Let
 `Θ j` be any Morse–Bott normal forms of `f` along the pieces on the level `c`. Fix a commutative
 ring `K`, `ℤ` included, and a degree `d` with `p + q = -d`, where `(p, q) = pq`.
@@ -641,15 +642,8 @@ theorem exists_filteredSpaceSpectralSequenceSublevelCompIso_hom_naturality [T2Sp
     have hV : ∀ j, HasLocalSubbundleFrames (P j) (κ j)
         (((h.comp_diffeomorph σ hm hn fun j ↦ (hi j).symm).isNondegenerateCriticalSubmanifold
           j).negativeNormalSpace hn (g j).toRiemannianMetric) := fun j ↦
-      ((h.comp_diffeomorph σ hm hn fun j ↦ (hi j).symm).isNondegenerateCriticalSubmanifold j
-        |>.hasLocalSubbundleFrames_negativeNormalSpace hn (h.contMDiff.comp (σ.contMDiff.of_le hm))
-          (hdim j) (g j) fun s ↦
-          ((h.comp_diffeomorph σ hm hn fun j ↦ (hi j).symm).manifoldMorseIndex_eq_index hn j
-            s).trans <| (h.index_comp_diffeomorph σ hm hn (fun j ↦ (hi j).symm) j).trans <|
-            (h.manifoldMorseIndex_eq_index hn j s).symm.trans <|
-            IsNondegenerateCriticalSubmanifold.manifoldMorseIndex_eq_card_of_hasLocalSubbundleFrames
-              hn (h.isNondegenerateCriticalSubmanifold j) _ (hV' j) s).of_equiv
-        (Fintype.equivFin (κ j)).symm
+      h.hasLocalSubbundleFrames_negativeNormalSpace_comp_diffeomorph hn σ hm
+        (fun j ↦ (hi j).symm) hdim g hdim' g' j (hV' j)
     letI : ∀ j, TopologicalSpace (TotalSpace (κ j → ℝ) fun s ↦
         ((h.comp_diffeomorph σ hm hn fun j ↦ (hi j).symm).isNondegenerateCriticalSubmanifold
           j).negativeNormalSpace hn (g j).toRiemannianMetric s) :=
