@@ -343,13 +343,20 @@ private theorem floerOperator_preglueEnd_eq_inv_smul_indicator (ω : SymplecticF
   -- Beyond the neck the Floer operator of the end data along `w_R ∘ φ'_q` is that of the
   -- translate of `v`, which vanishes; so does `λ F(w_R)`.
   have h' : R + 1 < ζ.1 := lt_of_not_ge fun h' ↦ hζN ⟨⟨h, h'⟩, hζ2⟩
+  -- Beyond the height `max R₁ 2`, `u ∘ φ'_q` solves the Floer equation of the end data.
+  have huF' (ζ' : ℝ × ℝ) (hζ' : max R₁ 2 ≤ ζ'.1) (_ : ζ'.2 ∈ Icc (0 : ℝ) 1) :
+      ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        (fun p ↦ positiveEndHamiltonian H q p.2) (u ∘ positiveEndChart q) ζ' = 0 := by
+    have hS := positiveEndChart_mem_thricePuncturedSphereReal (q := q)
+      (by linarith [le_max_right R₁ 2] : (0 : ℝ) < ζ'.1)
+    rw [floerOperator_comp_positiveEndChart_eq_of_le ω hH hHs hJeq hK hζ'
+      ((hu.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds hS)).differentiableAt
+        one_ne_zero), huF _ hS, smul_zero, map_zero, smul_zero, sub_zero]
   set Je' : ℝ → V → V →L[ℝ] V := fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap
   have hFc : ω.floerOperator (fun p ↦ Je' p.2) (fun _ _ ↦ 0)
-      (fun p ↦ positiveEndHamiltonian H q p.2) (preglueEnd q x u v R ∘ positiveEndChart q) ζ =
-        0 := by
-    rw [preglueEnd_comp_positiveEndChart hxp hvp hR1, floerOperator_comp_sub,
-      floerOperator_preglue_of_one_lt _ _ _ _ _ _ _ (by simp only [Prod.fst_sub]; linarith)]
-    exact hvF _
+      (fun p ↦ positiveEndHamiltonian H q p.2) (preglueEnd q x u v R ∘ positiveEndChart q) ζ = 0 :=
+    floerOperator_preglueEnd_comp_positiveEndChart_eq_zero ω hR1 hxp hvp huF' hvF
+      (by linarith) hζ2 fun h ↦ by linarith [h.2]
   have h0 := hΦ (by linarith)
   rw [scaledEndError, hFc, map_zero, smul_zero, smul_zero, add_zero, smul_zero,
     smul_eq_zero] at h0

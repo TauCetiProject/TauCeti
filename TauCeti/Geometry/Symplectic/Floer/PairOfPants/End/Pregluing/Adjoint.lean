@@ -656,37 +656,6 @@ private theorem norm_preglueEnd_positiveEndChart_sub_le {q : Puncture} {R₁ R S
   rw [dist_comm, dist_eq_norm] at h₁ h₂
   linarith
 
-/-- **The pre-gluing error vanishes off the neck.** For `R ≥ 1`, beyond the height `T₀` where
-`u ∘ φ'_q` solves the Floer equation of the end data, the Floer operator of the end data along the
-pre-glued pair of pants read in `φ'_q` vanishes off the neck `R - 1 ≤ ζ.1 ≤ R + 1`. -/
-private theorem floerOperator_preglueEnd_comp_positiveEndChart_eq_zero
-    (ω : SymplecticForm V) {q : Puncture} {H : ℝ → V → ℝ} {Je : ℝ → V → AlmostComplexStructure V}
-    {T₀ R : ℝ} (hR : 1 ≤ R) {x : ℝ → V} {u v : ℝ × ℝ → V} (hxp : Periodic x 1)
-    (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
-    (huF : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → ζ.2 ∈ Icc (0 : ℝ) 1 → ω.floerOperator
-      (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-      (fun p ↦ H p.2) (u ∘ positiveEndChart q) ζ = 0)
-    (hvF : ∀ z, ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun p ↦ H p.2) v z = 0)
-    {ζ : ℝ × ℝ} (hζ : T₀ ≤ ζ.1) (hζt : ζ.2 ∈ Icc (0 : ℝ) 1) (hN : ζ.1 ∉ Icc (R - 1) (R + 1)) :
-    ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun p ↦ H p.2) (preglueEnd q x u v R ∘ positiveEndChart q) ζ = 0 := by
-  -- In the chart the pre-glued pair of pants is the translated pre-glued cylinder.
-  have h : ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun p ↦ H p.2) (preglueEnd q x u v R ∘ positiveEndChart q) ζ =
-      ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
-        (fun _ _ ↦ 0) (fun p ↦ H p.2) (preglue x (u ∘ positiveEndChart q) v R) (ζ - (R, 0)) := by
-    rw [preglueEnd_comp_positiveEndChart hxp hvp hR]
-    exact ω.floerOperator_comp_sub (fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap) H _ R ζ
-  have e : (ζ - (R, 0)).1 = ζ.1 - R := by simp
-  rw [h]
-  refine ω.floerOperator_preglue_eq_zero (fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap)
-    H x R (fun _ ↦ ?_) (fun _ ↦ hvF _) fun h ↦ ?_
-  · rw [sub_add_cancel]
-    exact huF ζ hζ hζt
-  · rw [e] at h
-    exact hN ⟨by linarith [h.1], by linarith [h.2]⟩
-
 /-- **The defect along the pre-glued pair of pants tends to zero.** Under the hypotheses of the
 end estimate, beyond the height `T₀`, there is `δ R → 0` such that for all large `R`, at every
 point `ζ` of the end chart with `ζ.1 ≥ R / 2` and `ζ.2 ∈ [0, 1]`, the defect term of the change of
