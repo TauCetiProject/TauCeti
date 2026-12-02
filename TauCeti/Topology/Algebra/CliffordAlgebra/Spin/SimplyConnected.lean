@@ -22,7 +22,7 @@ import TauCeti.Topology.Algebra.CliffordAlgebra.Spin.Connected
 import TauCeti.Topology.Algebra.CliffordAlgebra.Spin.Polar
 import TauCeti.Topology.Algebra.CliffordAlgebra.Spin.Real.Orbit.Bundle
 import TauCeti.Topology.Algebra.CliffordAlgebra.Spin.Two
-import TauCeti.Topology.Homotopy.HomotopyEquiv
+import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 
 /-!
 # Simple-connectedness of compact and complex Spin groups

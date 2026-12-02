@@ -9,6 +9,7 @@ public import TauCeti.Topology.Homotopy.FiberHomotopyEquiv.Basic
 public import TauCeti.Topology.MappingSpace.FreeLoop
 public import TauCeti.Topology.PathSpace.Moore.Comparison.Basic
 public import TauCeti.Topology.PathSpace.Moore.FreeLoop
+public import TauCeti.Topology.Homotopy.HomotopyEquiv.PathComponent
 
 /-!
 # Comparing Moore and circle-mapping free loop spaces
@@ -37,6 +38,13 @@ Both comparison maps and `unitHomotopy` preserve the subspaces of contractible f
 `MooreFreeLoopSpace.contractibleLoops X` and `TauCeti.contractibleLoops X`, again compatible with
 constant sections (`toCircleMapContractible_constContractible`, `constContractibleHomotopy`).
 
+A homotopy equivalence restricts to path components
+(`ContinuousMap.HomotopyEquiv.pathComponent`), so each path component of `𝓛X` is homotopy
+equivalent to the corresponding path component of `C(Circle, X)`. For a path-connected
+topological group `G` whose contractible loops at `1` form a contractible space, such as the
+circle, every path component of `𝓛G` is therefore homotopy equivalent to `G` through evaluation at
+the base point (`MooreFreeLoopSpace.pathComponentGroupHomotopyEquiv`).
+
 ## Main declarations
 
 * `TauCeti.MooreFreeLoopSpace.toCircleMap`, `TauCeti.MooreFreeLoopSpace.ofCircleMap`: comparison
@@ -50,6 +58,9 @@ constant sections (`toCircleMapContractible_constContractible`, `constContractib
   `TauCeti.MooreFreeLoopSpace.homotopyEquivContractibleLoops`,
   `TauCeti.MooreFreeLoopSpace.constContractibleHomotopy`: restricted comparison on contractible
   free loops `𝓛₀X`.
+* `TauCeti.MooreFreeLoopSpace.pathComponentGroupHomotopyEquiv`: every path component of the free
+  Moore loop space of a path-connected topological group `G` with contractible `Ω₀G` is homotopy
+  equivalent to `G` through evaluation at the base point.
 
 ## References
 
@@ -462,6 +473,39 @@ def constContractibleHomotopy :
 theorem coe_constContractibleHomotopy (s : I) (x : X) :
     (constContractibleHomotopy (s, x) : MooreFreeLoopSpace X) = constCircleHomotopy (s, x) :=
   (rfl)
+
+/-! ### Path components of the free loop space of a topological group -/
+
+section TopologicalGroup
+
+variable {G : Type*} [TopologicalSpace G] [Group G] [IsTopologicalGroup G] [PathConnectedSpace G]
+  [ContractibleSpace (pathComponent (Path.refl (1 : G)))]
+
+/-- **Every path component of the free Moore loop space of a path-connected topological group `G`
+is homotopy equivalent to `G` when `Ω₀G` is contractible.** On the path component of a free Moore
+loop `γ`, evaluation at the base point is a homotopy equivalence onto `G`, with homotopy inverse
+sending `g` to the circle loop `t ↦ γ(t) g` read as a Moore loop of duration one. It is the
+comparison `𝓛G ≃ₕ C(S¹, G)` restricted to path components, followed by the circle-map statement
+`TauCeti.pathComponentGroupHomotopyEquiv`. -/
+def pathComponentGroupHomotopyEquiv (γ : MooreFreeLoopSpace G) : pathComponent γ ≃ₕ G :=
+  ((homotopyEquivCircleMap G).pathComponent (homotopyEquivCircleMap_apply γ)).trans
+    (TauCeti.pathComponentGroupHomotopyEquiv (toCircleMap γ))
+
+/-- `TauCeti.MooreFreeLoopSpace.pathComponentGroupHomotopyEquiv` is evaluation at the base point. -/
+@[simp]
+theorem pathComponentGroupHomotopyEquiv_apply (γ : MooreFreeLoopSpace G) (δ : pathComponent γ) :
+    pathComponentGroupHomotopyEquiv γ δ = (δ : MooreFreeLoopSpace G).basepoint := by
+  simp [pathComponentGroupHomotopyEquiv, toCircleMap_one]
+
+/-- The homotopy inverse of `TauCeti.MooreFreeLoopSpace.pathComponentGroupHomotopyEquiv` sends `g`
+to the circle loop `t ↦ γ(t) g`, read as a Moore loop of duration one. -/
+@[simp]
+theorem coe_pathComponentGroupHomotopyEquiv_symm_apply (γ : MooreFreeLoopSpace G) (g : G) :
+    ((pathComponentGroupHomotopyEquiv γ).symm g : MooreFreeLoopSpace G) =
+      ofCircleMap (toCircleMap γ * ContinuousMap.const Circle g) := by
+  simp [pathComponentGroupHomotopyEquiv]
+
+end TopologicalGroup
 
 end MooreFreeLoopSpace
 
