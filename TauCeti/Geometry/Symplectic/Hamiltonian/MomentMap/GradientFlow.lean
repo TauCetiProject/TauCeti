@@ -72,9 +72,10 @@ of the inequality near the compact level set `f⁻¹(b)`.
 At a critical point `q` near `x₀` the inequality reads `c |f q - f x₀| ^ (3 / 4) ≤ 0`, so `f` is
 locally constant on its critical set, hence constant on every connected component of it
 (`norm_apply_sq_eq_of_isPreconnected`). Let `C` be a compact set of critical points on which
-`f = b`, such as one of these components, and let `φ` be a flow of `-grad f`, for instance
-`TauCeti.globalFlow` on a compact manifold. The **stable stratum** of `C` is its stable set
-`⋃ p ∈ C, φ.stableSet p`, the points whose trajectories converge into `C`. By the results of
+`f = b`, such as one of these components when it is compact (as every component is when `M` is
+compact), and let `φ` be a flow of `-grad f`, for instance `TauCeti.globalFlow` on a compact
+manifold. The **stable stratum** of `C` is its stable set `⋃ p ∈ C, φ.stableSet p`, the points
+whose trajectories converge into `C`. By the results of
 `TauCeti.Geometry.Manifold.Morse.Stable.Lojasiewicz` for Łojasiewicz critical sets, which need
 neither compactness of `M` nor a manifold structure on `C`:
 
@@ -207,7 +208,7 @@ theorem exists_tendsto_maximalIntegralCurve_neg_mgradient (x : M) :
   have : IsContinuousRiemannianBundle E' (fun x : M ↦ TangentSpace I' x) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I') (n := 1)
   obtain ⟨p, hp, hconv⟩ := exists_tendsto_maximalIntegralCurve_neg_mgradient_of_lojasiewicz
-    ((h.contMDiff_norm_apply_sq T).of_le (by simp)) isCompact_univ (mapsTo_univ _ _)
+    (h.contMDiff_two_norm_apply_sq T) isCompact_univ (mapsTo_univ _ _)
     fun y _ ↦ ⟨3 / 4, by norm_num, h.exists_mul_abs_sub_rpow_le_norm_mgradient hσ hG T y⟩
   exact ⟨p, hp.1, hconv⟩
 
@@ -232,7 +233,7 @@ theorem exists_forall_eventually_pathELength_le_and_riemannianEDist_le (b : ℝ)
   have : IsContinuousRiemannianBundle E' (fun x : M ↦ TangentSpace I' x) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I') (n := 1)
   set f : M → ℝ := fun y ↦ ‖T (μ y)‖ ^ 2
-  have hf : ContMDiff I' 𝓘(ℝ) 2 f := (h.contMDiff_norm_apply_sq T).of_le (by simp)
+  have hf : ContMDiff I' 𝓘(ℝ) 2 f := h.contMDiff_two_norm_apply_sq T
   -- One Łojasiewicz constant serves the whole level set `f⁻¹(b)`, which is compact.
   obtain ⟨c, hc, hloj⟩ := h.exists_mul_abs_sub_rpow_le_norm_mgradient_nhdsSet hσ hG T
     ((isClosed_singleton.preimage hf.continuous).isCompact) (b := b) fun _ hx ↦ hx
@@ -289,7 +290,7 @@ theorem eventually_nhdsSet_forall_apply_mem {W : Set M} (hW : W ∈ 𝓝ˢ C) :
     ∀ᶠ y in 𝓝ˢ C, (∀ t, 0 ≤ t → b ≤ ‖T (μ (φ t y))‖ ^ 2) → ∀ t, 0 ≤ t → φ t y ∈ W := by
   obtain ⟨c, hc, hL⟩ := h.exists_lojasiewicz_nhdsSet hσ hG T hC hCb
   exact eventually_nhdsSet_forall_apply_mem_of_lojasiewicz
-    ((h.contMDiff_norm_apply_sq T).of_le (by simp)) hφ hC hCb hc (by norm_num) hL hW
+    (h.contMDiff_two_norm_apply_sq T) hφ hC hCb hc (by norm_num) hL hW
 
 variable [Nonempty M]
 
@@ -303,7 +304,7 @@ theorem eventually_riemannianEDist_limUnder_apply_lt {x : M}
       Manifold.riemannianEDist I' (limUnder atTop fun t ↦ φ t q.2) (φ q.1 q.2) < ε := by
   obtain ⟨c, hc, hL⟩ := h.exists_lojasiewicz_nhdsSet hσ hG T hC hCb
   exact eventually_riemannianEDist_limUnder_apply_lt_of_lojasiewicz
-    ((h.contMDiff_norm_apply_sq T).of_le (by simp)) hφ hC hCb hc (by norm_num) hL hx hε
+    (h.contMDiff_two_norm_apply_sq T) hφ hC hCb hc (by norm_num) hL hx hε
 
 /-- **The limit map of the negative gradient flow of the norm square of a torus moment map is
 continuous on a stable stratum.** In the setting of `eventually_nhdsSet_forall_apply_mem`, the map
@@ -312,30 +313,31 @@ continuous on that stable set. -/
 theorem continuousOn_limUnder :
     ContinuousOn (fun x ↦ limUnder atTop fun t ↦ φ t x) (⋃ p ∈ C, φ.stableSet p) := by
   obtain ⟨c, hc, hL⟩ := h.exists_lojasiewicz_nhdsSet hσ hG T hC hCb
-  exact continuousOn_limUnder_of_lojasiewicz ((h.contMDiff_norm_apply_sq T).of_le (by simp)) hφ
+  exact continuousOn_limUnder_of_lojasiewicz (h.contMDiff_two_norm_apply_sq T) hφ
     hC hCb hc (by norm_num) hL
 
 omit [Nonempty M]
 
 /-- **A stable stratum of the norm square of a torus moment map deformation retracts onto its
 critical set.** In the setting of `eventually_nhdsSet_forall_apply_mem`, let `C` be a compact set
-of critical points of `f = ‖T ∘ μ‖²` on which `f = b`, such as a connected component of the
-critical set (`norm_apply_sq_eq_of_isPreconnected`). Then the stable set
+of critical points of `f = ‖T ∘ μ‖²` on which `f = b`, such as a compact connected component of
+the critical set (`norm_apply_sq_eq_of_isPreconnected`), which every component is when the
+manifold is compact. Then the stable set
 `⋃ p ∈ C, φ.stableSet p` of `C`, the points whose orbits under the negative gradient flow converge
 into `C`, strong deformation retracts onto `C`. -/
 theorem exists_strong_deformation_retraction
     (hCcrit : C ⊆ criticalPoints I' fun y ↦ ‖T (μ y)‖ ^ 2) :
     ∃ r : C(↥(⋃ p ∈ C, φ.stableSet p), C),
       (∀ p, r (ContinuousMap.inclusion (Flow.subset_biUnion_stableSet fun _ hp ↦
-        apply_eq_self_of_mem_criticalPoints ((h.contMDiff_norm_apply_sq T).of_le (by simp)) hφ
-          (hCcrit hp)) p) = p) ∧
+        apply_eq_self_of_mem_criticalPoints_of_isMIntegralCurve_neg_mgradient
+          (h.contMDiff_two_norm_apply_sq T) hφ (hCcrit hp)) p) = p) ∧
       (ContinuousMap.id _).HomotopicRel
         ((ContinuousMap.inclusion (Flow.subset_biUnion_stableSet fun _ hp ↦
-          apply_eq_self_of_mem_criticalPoints ((h.contMDiff_norm_apply_sq T).of_le (by simp)) hφ
-            (hCcrit hp))).comp r) {x | (x : M) ∈ C} := by
+          apply_eq_self_of_mem_criticalPoints_of_isMIntegralCurve_neg_mgradient
+            (h.contMDiff_two_norm_apply_sq T) hφ (hCcrit hp))).comp r) {x | (x : M) ∈ C} := by
   obtain ⟨c, hc, hL⟩ := h.exists_lojasiewicz_nhdsSet hσ hG T hC hCb
   exact exists_strong_deformation_retraction_of_lojasiewicz
-    ((h.contMDiff_norm_apply_sq T).of_le (by simp)) hφ hC hCb hc (by norm_num) hL hCcrit
+    (h.contMDiff_two_norm_apply_sq T) hφ hC hCb hc (by norm_num) hL hCcrit
 
 end StableStratum
 

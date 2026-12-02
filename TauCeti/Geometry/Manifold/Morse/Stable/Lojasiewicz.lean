@@ -9,14 +9,17 @@ public import TauCeti.Dynamics.Flow.Stable.Retraction
 public import TauCeti.Geometry.Manifold.Morse.ExponentialConvergence
 import TauCeti.Analysis.Calculus.Lojasiewicz
 import TauCeti.Geometry.Manifold.Riemannian.Basic
-import TauCeti.Geometry.Manifold.Riemannian.Distance.Truncated
+import TauCeti.Topology.EMetricSpace.Truncated
 
 /-!
 # Stable sets of a Łojasiewicz critical set of a negative gradient flow on a manifold
 
 Let `f` be a `C²` function on a Hausdorff manifold `M` with a `C¹` Riemannian metric, and let `φ`
 be a flow of `-grad f`: a flow whose orbits `t ↦ φ t x` are integral curves of `-grad f`, such as
-`TauCeti.globalFlow` when `M` is compact. Let `C` be a compact set on which `f` takes the value
+`TauCeti.globalFlow` when `M` is compact. Its orbits are then the maximal integral curves of
+`-grad f` (`TauCeti.apply_eq_maximalIntegralCurve_neg_mgradient`), it fixes the critical points of
+`f` (`TauCeti.apply_eq_self_of_mem_criticalPoints_of_isMIntegralCurve_neg_mgradient`), and `f`
+decreases along its orbits. Let `C` be a compact set on which `f` takes the value
 `b`, and suppose that near `C` the function `f` satisfies a **Łojasiewicz gradient inequality**
 
 `‖grad f y‖ ≥ c (f y - b) ^ θ` wherever `f y ≥ b`, with `c > 0` and `θ < 1`.
@@ -41,7 +44,8 @@ proves the following.
 
 Moreover `f` is constant on every preconnected set of critical points near each of which a
 Łojasiewicz inequality holds (`IsPreconnected.constant_of_subset_criticalPoints`), so such a
-connected component of the critical set of `f` is a set `C` as above.
+connected component of the critical set of `f` is a set `C` as above when it is compact, as it is
+whenever `M` is compact.
 
 The input is Łojasiewicz's bound on the length of a trajectory
 (`TauCeti.pathELength_maximalIntegralCurve_neg_mgradient_le_of_lojasiewicz`): an orbit segment
@@ -49,7 +53,8 @@ near `C` along which `f ≥ b` has Riemannian length, hence moves by a Riemannia
 `(f x - b) ^ (1 - θ) / (c (1 - θ))`. The topological consequences of such a bound hold for every
 flow on a metric space with a Lyapunov function and are proved in
 `TauCeti.Dynamics.Flow.Stable.Retraction`. They are applied here in the truncated Riemannian
-distance `TauCeti.MetricSpace.ofTruncatedRiemannianEDist`, a metric inducing the topology of `M`
+distance `min 1 (riemannianEDist I x y)`, the metric
+`(EMetricSpace.ofRiemannianMetric I M).toTruncatedMetricSpace`, which induces the topology of `M`
 whether or not `M` is connected. This is the manifold counterpart of
 `TauCeti.Analysis.Calculus.Morse.Lojasiewicz.Retraction`, which treats Hilbert spaces.
 
@@ -68,40 +73,6 @@ open scoped ContDiff ENNReal Manifold
 
 namespace TauCeti
 
-/-! ### Constancy on critical sets -/
-
-section Constant
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)] {f : M → ℝ}
-
-/-- **A function is constant on a preconnected set of critical points at which it satisfies
-Łojasiewicz inequalities.** If near each point `p` of a preconnected set `K` of critical points of
-`f` there are `c > 0` and `θ` with `c |f y - f p| ^ θ ≤ ‖grad f y‖`, then `f` takes the same value
-at all points of `K`. In particular this applies to every connected component of the critical set
-of a function satisfying a Łojasiewicz inequality near each of its critical points. -/
-theorem _root_.IsPreconnected.constant_of_subset_criticalPoints {K : Set M} (hK : IsPreconnected K)
-    (hKc : K ⊆ criticalPoints I f)
-    (hL : ∀ p ∈ K, ∃ c > 0, ∃ θ : ℝ, ∀ᶠ y in 𝓝 p, c * |f y - f p| ^ θ ≤ ‖mgradient I f y‖)
-    {x y : M} (hx : x ∈ K) (hy : y ∈ K) : f x = f y := by
-  -- `f` is locally constant on `K`: near a point `p` of `K`, the inequality at another critical
-  -- point `q` reads `c |f q - f p| ^ θ ≤ 0`.
-  have hloc : IsLocallyConstant fun q : K ↦ f q := by
-    refine (IsLocallyConstant.iff_eventually_eq _).2 fun p ↦ ?_
-    obtain ⟨c, hc, θ, hp⟩ := hL p p.property
-    filter_upwards [(continuous_subtypeVal.tendsto p).eventually hp] with q hq
-    have h0 : mgradient I f q = 0 := by simpa [mgradient_eq_zero_iff] using hKc q.property
-    rw [h0, norm_zero] at hq
-    have hpow : |f q - f p| ^ θ = 0 :=
-      le_antisymm (nonpos_of_mul_nonpos_right hq hc) (Real.rpow_nonneg (abs_nonneg _) _)
-    exact sub_eq_zero.1 (abs_eq_zero.1 ((Real.rpow_eq_zero_iff_of_nonneg (abs_nonneg _)).1 hpow).1)
-  have := isPreconnected_iff_preconnectedSpace.1 hK
-  exact hloc.apply_eq_of_preconnectedSpace ⟨x, hx⟩ ⟨y, hy⟩
-
-end Constant
-
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I 2 M]
@@ -110,33 +81,12 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
   {f : M → ℝ} {φ : Flow ℝ M} {C : Set M} {b c θ : ℝ}
 
-/-! ### Orbits of a flow of `-grad f` -/
+/-! ### Displacement along orbits of a flow of `-grad f` -/
 
 section Orbit
 
 variable (hf : ContMDiff I 𝓘(ℝ) 2 f) (hφ : ∀ x, IsMIntegralCurve (fun t ↦ φ t x) (-mgradient I f))
 include hf hφ
-
-/-- The orbits of a flow of `-grad f` are the maximal integral curves of `-grad f`. -/
-private theorem apply_eq_maximalIntegralCurve (t : ℝ) (x : M) :
-    φ t x = maximalIntegralCurve (-mgradient I f) x t := by
-  have h := (hφ x).maximalIntegralCurve_eq (contMDiff_neg_mgradient_one hf) t
-  rw [Flow.map_zero_apply] at h
-  exact h.symm
-
-/-- **Critical points are rest points of a flow of `-grad f`.** -/
-theorem apply_eq_self_of_mem_criticalPoints {p : M} (hp : p ∈ criticalPoints I f) (t : ℝ) :
-    φ t p = p := by
-  have h0 : (-mgradient I f) p = 0 := by
-    simpa [mgradient_eq_zero_iff] using hp
-  rw [apply_eq_maximalIntegralCurve hf hφ]
-  exact (isMIntegralCurve_const h0).maximalIntegralCurve_eq (contMDiff_neg_mgradient_one hf) t
-
-/-- `f` decreases along the orbits of a flow of `-grad f`. -/
-private theorem antitone_apply (x : M) : Antitone fun t ↦ f (φ t x) := by
-  have h := antitoneOn_comp_maximalIntegralCurve_neg_mgradient (x := x) hf
-  rw [(hφ x).maximalIntegralCurveInterval_eq_univ (Flow.map_zero_apply φ x), antitoneOn_univ] at h
-  simpa only [apply_eq_maximalIntegralCurve hf hφ] using h
 
 /-- **Displacement of an orbit segment under a Łojasiewicz inequality.** If
 `‖grad f y‖ ≥ c (f y - b) ^ θ` on `U` wherever `f y ≥ b`, with `c > 0` and `θ < 1`, then an orbit
@@ -148,10 +98,11 @@ private theorem riemannianEDist_apply_le (hc : 0 < c) (hθ : θ < 1) {U : Set M}
     riemannianEDist I (φ T x) x ≤ ENNReal.ofReal ((f x - b) ^ (1 - θ) / (c * (1 - θ))) := by
   have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 1)
-  simp only [apply_eq_maximalIntegralCurve hf hφ] at hU hb ⊢
+  simp only [apply_eq_maximalIntegralCurve_neg_mgradient hf hφ] at hU hb ⊢
   have hint := (hφ x).maximalIntegralCurveInterval_eq_univ (Flow.map_zero_apply φ x)
   have hbt : ∀ t ∈ Icc 0 T, b ≤ f (maximalIntegralCurve (-mgradient I f) x t) := fun t ht ↦
-    hb.trans (by simpa only [apply_eq_maximalIntegralCurve hf hφ] using antitone_apply hf hφ x ht.2)
+    hb.trans (by simpa only [apply_eq_maximalIntegralCurve_neg_mgradient hf hφ] using
+      antitone_comp_apply_of_isMIntegralCurve_neg_mgradient hf hφ x ht.2)
   rw [riemannianEDist_comm]
   refine (riemannianEDist_le_pathELength
     ((contMDiffOn_maximalIntegralCurve_neg_mgradient hf).mono (by simp [hint]))
@@ -177,13 +128,14 @@ include hf hφ hc hθ
 on flows with a Lyapunov function, on the set where the Łojasiewicz inequality holds. -/
 private theorem forall_dist_apply_le
     [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] [T3Space M] :
-    let : MetricSpace M := MetricSpace.ofTruncatedRiemannianEDist I M
+    let : MetricSpace M := (EMetricSpace.ofRiemannianMetric I M).toTruncatedMetricSpace
     ∀ x T, 0 ≤ T →
       (∀ t ∈ Icc 0 T, φ t x ∈ {y | b ≤ f y → c * (f y - b) ^ θ ≤ ‖mgradient I f y‖}) →
         b ≤ f (φ T x) → dist (φ T x) x ≤ (f x - b) ^ (1 - θ) / (c * (1 - θ)) := by
   intro _ x T hT hU hb
-  have hbx : b ≤ f x := by simpa using hb.trans (antitone_apply hf hφ x hT)
-  exact MetricSpace.dist_ofTruncatedRiemannianEDist_le_of_riemannianEDist_le
+  have hbx : b ≤ f x := by
+    simpa using hb.trans (antitone_comp_apply_of_isMIntegralCurve_neg_mgradient hf hφ x hT)
+  exact ENNReal.truncateToReal_le_of_le_ofReal
     (div_nonneg (Real.rpow_nonneg (sub_nonneg.2 hbx) _)
       (mul_nonneg hc.le (sub_pos.2 hθ).le))
     (riemannianEDist_apply_le hf hφ hc hθ
@@ -210,7 +162,7 @@ theorem eventually_nhdsSet_forall_apply_mem_of_lojasiewicz {W : Set M} (hW : W �
   have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 1)
   have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
-  let : MetricSpace M := MetricSpace.ofTruncatedRiemannianEDist I M
+  let : MetricSpace M := (EMetricSpace.ofRiemannianMetric I M).toTruncatedMetricSpace
   rcases C.eq_empty_or_nonempty with rfl | hCne
   · simp
   -- A thickening of `C` lies in `W` and in the set where the Łojasiewicz inequality holds.
@@ -250,16 +202,16 @@ theorem eventually_riemannianEDist_limUnder_apply_lt_of_lojasiewicz {x : M}
   have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 1)
   have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
-  let : MetricSpace M := MetricSpace.ofTruncatedRiemannianEDist I M
+  let : MetricSpace M := (EMetricSpace.ofRiemannianMetric I M).toTruncatedMetricSpace
   have h := tendstoLocallyUniformlyOn_iff_filter.1
     (Flow.tendstoLocallyUniformlyOn_limUnder_biUnion_stableSet hf.continuous
-      (antitone_apply hf hφ) hC hCb (eventually_iff.1 hL) (tendsto_rpow_one_sub_div_nhdsGE_zero hθ)
-      (forall_dist_apply_le hf hφ hc hθ))
+      (antitone_comp_apply_of_isMIntegralCurve_neg_mgradient hf hφ) hC hCb (eventually_iff.1 hL)
+      (tendsto_rpow_one_sub_div_nhdsGE_zero hθ) (forall_dist_apply_le hf hφ hc hθ))
     x hx
   -- A truncated distance less than `min ε 1` is a Riemannian distance less than `ε`.
   have hε' : 0 < (min ε 1).toReal := ENNReal.toReal_pos (by simp [hε.ne']) (by simp)
   filter_upwards [h _ (dist_mem_uniformity hε')] with q hq
-  have := (MetricSpace.dist_ofTruncatedRiemannianEDist_lt_iff
+  have := (ENNReal.truncateToReal_lt_iff ENNReal.one_ne_top
     ((ENNReal.toReal_mono (by simp) (min_le_right _ _)).trans_eq ENNReal.toReal_one)).1 hq
   rw [ENNReal.ofReal_toReal (by simp)] at this
   exact this.trans_le (min_le_left _ _)
@@ -273,10 +225,10 @@ theorem continuousOn_limUnder_of_lojasiewicz :
   have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 1)
   have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
-  let : MetricSpace M := MetricSpace.ofTruncatedRiemannianEDist I M
-  exact Flow.continuousOn_limUnder_biUnion_stableSet hf.continuous (antitone_apply hf hφ) hC hCb
-    (eventually_iff.1 hL) (tendsto_rpow_one_sub_div_nhdsGE_zero hθ)
-    (forall_dist_apply_le hf hφ hc hθ)
+  let : MetricSpace M := (EMetricSpace.ofRiemannianMetric I M).toTruncatedMetricSpace
+  exact Flow.continuousOn_limUnder_biUnion_stableSet hf.continuous
+    (antitone_comp_apply_of_isMIntegralCurve_neg_mgradient hf hφ) hC hCb (eventually_iff.1 hL)
+    (tendsto_rpow_one_sub_div_nhdsGE_zero hθ) (forall_dist_apply_le hf hφ hc hθ)
 
 omit [Nonempty M]
 
@@ -287,14 +239,16 @@ flow of `-grad f` and `C` a compact set of critical points of `f`, on which `f =
 theorem exists_strong_deformation_retraction_of_lojasiewicz (hCcrit : C ⊆ criticalPoints I f) :
     ∃ r : C(↥(⋃ p ∈ C, φ.stableSet p), C),
       (∀ p, r (ContinuousMap.inclusion (Flow.subset_biUnion_stableSet fun _ hp ↦
-        apply_eq_self_of_mem_criticalPoints hf hφ (hCcrit hp)) p) = p) ∧
+        apply_eq_self_of_mem_criticalPoints_of_isMIntegralCurve_neg_mgradient hf hφ
+          (hCcrit hp)) p) = p) ∧
       (ContinuousMap.id _).HomotopicRel
         ((ContinuousMap.inclusion (Flow.subset_biUnion_stableSet fun _ hp ↦
-          apply_eq_self_of_mem_criticalPoints hf hφ (hCcrit hp))).comp r) {x | (x : M) ∈ C} := by
+          apply_eq_self_of_mem_criticalPoints_of_isMIntegralCurve_neg_mgradient hf hφ
+            (hCcrit hp))).comp r) {x | (x : M) ∈ C} := by
   have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 1)
   have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
-  let : MetricSpace M := MetricSpace.ofTruncatedRiemannianEDist I M
+  let : MetricSpace M := (EMetricSpace.ofRiemannianMetric I M).toTruncatedMetricSpace
   rcases isEmpty_or_nonempty M with hM | hM
   · -- On an empty manifold the stable set is empty, and every map out of it is the identity.
     refine ⟨⟨fun x ↦ isEmptyElim (x : M), continuous_of_discreteTopology⟩,
@@ -303,9 +257,10 @@ theorem exists_strong_deformation_retraction_of_lojasiewicz (hCcrit : C ⊆ crit
     convert ContinuousMap.HomotopicRel.refl _ using 2
     exact ContinuousMap.ext fun x ↦ isEmptyElim (x : M)
   exact Flow.exists_strong_deformation_retraction_biUnion_stableSet hf.continuous
-    (antitone_apply hf hφ) hC hCb (eventually_iff.1 hL) (tendsto_rpow_one_sub_div_nhdsGE_zero hθ)
-    (forall_dist_apply_le hf hφ hc hθ)
-    fun _ hp ↦ apply_eq_self_of_mem_criticalPoints hf hφ (hCcrit hp)
+    (antitone_comp_apply_of_isMIntegralCurve_neg_mgradient hf hφ) hC hCb (eventually_iff.1 hL)
+    (tendsto_rpow_one_sub_div_nhdsGE_zero hθ) (forall_dist_apply_le hf hφ hc hθ)
+    fun _ hp ↦
+      apply_eq_self_of_mem_criticalPoints_of_isMIntegralCurve_neg_mgradient hf hφ (hCcrit hp)
 
 end Retraction
 
