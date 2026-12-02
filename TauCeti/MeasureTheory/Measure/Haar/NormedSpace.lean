@@ -75,7 +75,8 @@ gives a set of measure one.
   function over a ball `B(x, r) ⊆ B(y, s)` is at most `(s / r)ⁿ` times its average over `B(y, s)`,
   and the same holds for nonnegative powers of both sides.
 * `MeasureTheory.Measure.addHaar_real_ball_rpow`: `μ (ball x r) ^ e = r ^ (n e) μ (ball 0 1) ^ e` in
-  dimension `n`.
+  dimension `n`, and `MeasureTheory.Measure.addHaar_real_ball_rpow_of_finrank_mul_eq`, the same
+  with the exponent `s = n e` of `r` given.
 * `MeasureTheory.Measure.addHaar_real_ball_div_rpow_le` and
   `MeasureTheory.Measure.addHaar_ball_div_rpow_le`: `μ (ball y (R / κ)) ^ e ≤ κⁿ μ (ball x R) ^ e`
   for `κ ≥ 1` and `e ≥ -1` in dimension `n`.
@@ -292,6 +293,16 @@ theorem addHaar_real_ball_rpow
     mu.real (ball x r) ^ e = r ^ ((finrank ℝ E : ℝ) * e) * mu.real (ball 0 1) ^ e := by
   rw [addHaar_real_ball_of_pos _ _ hr, Real.mul_rpow (by positivity) measureReal_nonneg,
     ← Real.rpow_natCast, ← Real.rpow_mul hr.le]
+
+/-- A real power `e` of the real measure of a ball of radius `r > 0` is `r ^ s` times the same
+power of the real measure of the unit ball, for the exponent `s = n e`, where `n` is the
+dimension. -/
+theorem addHaar_real_ball_rpow_of_finrank_mul_eq
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E] (mu : Measure E) [mu.IsAddHaarMeasure]
+    (x : E) {r : ℝ} (hr : 0 < r) {e s : ℝ} (hs : (finrank ℝ E : ℝ) * e = s) :
+    mu.real (ball x r) ^ e = r ^ s * mu.real (ball 0 1) ^ e := by
+  rw [addHaar_real_ball_rpow _ _ hr, hs]
 
 /-- Shrinking the radius of a ball by a factor `κ ≥ 1` divides its real measure by `κⁿ`, where `n`
 is the dimension, so `μ (ball y (R / κ)) ^ e ≤ κⁿ μ (ball x R) ^ e` for every exponent `e ≥ -1`,
