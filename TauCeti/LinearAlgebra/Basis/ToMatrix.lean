@@ -34,6 +34,8 @@ can be computed in the localized basis.
 * `Module.Basis.linearIndependent_row_toMatrix_iff`: over a field, its rows are linearly
   independent if and only if `y` spans `M`.
 * `Module.Basis.toMatrix_localizationLocalization`: coordinates in a localized basis.
+* `Module.Basis.exists_matrix_map_eq_toMatrix_of_mem_span`: if every vector of `b` lies in the
+  `O`-span of `b'`, then `b'.toMatrix b` has entries in `O`.
 -/
 
 public section
@@ -97,5 +99,22 @@ theorem linearIndependent_row_toMatrix_iff [Finite ι] [Finite κ] [Field R] [Ad
   -- Its range is the image of the span of `y` under the coordinate isomorphism.
   rw [← coe_mulVecLin, ← LinearMap.range_eq_top, range_mulVecLin_toMatrix]
   exact Submodule.map_eq_top_iff
+
+/-- If every vector of a `K`-basis `b` lies in the `O`-span of a `K`-basis `b'`, then the
+change-of-basis matrix `b'.toMatrix b` has entries in `O`. -/
+theorem exists_matrix_map_eq_toMatrix_of_mem_span {O K V : Type*} [CommRing O] [CommRing K]
+    [Algebra O K] [AddCommGroup V] [Module O V] [Module K V] [IsScalarTower O K V] [Finite κ]
+    (b : Basis ι K V) (b' : Basis κ K V) (h : ∀ j, b j ∈ Submodule.span O (Set.range b')) :
+    ∃ P : Matrix κ ι O, P.map (algebraMap O K) = b'.toMatrix b := by
+  have := Fintype.ofFinite κ
+  have hcol (j : ι) : ∃ col : κ → O, ∀ i, algebraMap O K (col i) = b'.toMatrix b i j := by
+    obtain ⟨col, hcol⟩ := (Submodule.mem_span_range_iff_exists_fun O).mp (h j)
+    refine ⟨col, fun i ↦ ?_⟩
+    have hsum : b j = ∑ k : κ, algebraMap O K (col k) • b' k := by
+      rw [← hcol]
+      exact Finset.sum_congr rfl fun k _ ↦ (algebraMap_smul K (col k) (b' k)).symm
+    rw [Basis.toMatrix_apply, hsum, b'.repr_sum_self]
+  choose P hP using hcol
+  exact ⟨Matrix.of fun i j ↦ P j i, Matrix.ext fun i j ↦ hP j i⟩
 
 end Module.Basis
