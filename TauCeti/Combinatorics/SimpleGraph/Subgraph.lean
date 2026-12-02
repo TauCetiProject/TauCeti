@@ -61,11 +61,10 @@ lying in exactly one of `M` and `N`, and its vertices are the vertices of those 
 spanning subgraph `G.toSubgraph (M.spanningCoe ∆ N.spanningCoe) _`, which Mathlib's proof of
 Tutte's theorem exchanges perfect matchings with, it has no isolated vertices, so exchanging an
 alternating path in a matching that is not perfect again gives a matching. -/
-@[expose]
 def symmDiffEdges (M N : G.Subgraph) : G.Subgraph where
   verts := {v | ∃ w, Xor (M.Adj v w) (N.Adj v w)}
   Adj v w := Xor (M.Adj v w) (N.Adj v w)
-  adj_sub h := h.elim (fun h ↦ h.1.adj_sub) (fun h ↦ h.1.adj_sub)
+  adj_sub h := (xor_def.mp h).elim (fun h ↦ h.1.adj_sub) (fun h ↦ h.1.adj_sub)
   edge_vert h := ⟨_, h⟩
   symm.symm _ _ h := by rwa [M.adj_comm, N.adj_comm]
 
@@ -88,7 +87,7 @@ theorem edgeSet_symmDiffEdges (M N : G.Subgraph) :
     (M.symmDiffEdges N).edgeSet = M.edgeSet ∆ N.edgeSet := by
   ext e
   induction e using Sym2.ind
-  simp [Set.mem_symmDiff, Xor]
+  simp [Set.mem_symmDiff, xor_def]
 
 /-- As a spanning graph, the edge symmetric difference is the symmetric difference of the spanning
 graphs. -/

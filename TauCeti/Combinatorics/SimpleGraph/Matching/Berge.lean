@@ -84,7 +84,7 @@ variable {M N : G.Subgraph} {u v w x : V}
 theorem IsMatching.isAlternating_symmDiffEdges (hM : M.IsMatching) (hN : N.IsMatching) :
     (M.symmDiffEdges N).spanningCoe.IsAlternating M.spanningCoe := by
   intro v w w' hww' hw hw'
-  simp only [spanningCoe_adj, symmDiffEdges_adj, Xor] at hw hw' ⊢
+  simp only [spanningCoe_adj, symmDiffEdges_adj, xor_def] at hw hw' ⊢
   refine ⟨fun h h' ↦ hww' (hM.eq_of_adj_left h h'), fun h ↦ ?_⟩
   by_contra h'
   exact hww' (hN.eq_of_adj_left (by tauto) (by tauto))
@@ -104,9 +104,10 @@ theorem IsMatching.symmDiffEdges (hM : M.IsMatching)
     simp only [spanningCoe_adj] at this
     have hMw'' : M.Adj v w'' := by tauto
     exact hNw (hM.eq_of_adj_left hMw'' hMw ▸ hNw'')
-  rintro v ⟨w, hw⟩
-  refine ⟨w, hw, fun w' hw' ↦ ?_⟩
-  simp only [symmDiffEdges_adj, Xor] at hw hw'
+  intro v hv
+  obtain ⟨w, hw⟩ := mem_verts_symmDiffEdges.mp hv
+  refine ⟨w, symmDiffEdges_adj.mpr hw, fun w' hw' ↦ ?_⟩
+  simp only [symmDiffEdges_adj, xor_def] at hw hw'
   rcases hw with ⟨hMw, hNw⟩ | ⟨hNw, hMw⟩ <;> rcases hw' with ⟨hMw', hNw'⟩ | ⟨hNw', hMw'⟩
   · exact hM.eq_of_adj_left hMw' hMw
   · exact (hmixed hMw hNw hNw' hMw').elim
@@ -120,6 +121,7 @@ theorem IsMatching.symmDiffEdges (hM : M.IsMatching)
 and `N` exactly when it is a vertex of `M`. -/
 theorem IsMatching.mem_verts_symmDiffEdges_of_forall_not_adj (hM : M.IsMatching)
     (hv : ∀ w, ¬N.Adj v w) : v ∈ (M.symmDiffEdges N).verts ↔ v ∈ M.verts := by
+  simp only [mem_verts_symmDiffEdges, xor_def]
   refine ⟨fun ⟨w, hw⟩ ↦ ?_, fun h ↦ ?_⟩
   · rcases hw with ⟨hw, _⟩ | ⟨hw, _⟩
     · exact hw.fst_mem
@@ -135,8 +137,9 @@ theorem mem_verts_and_mem_verts_symmDiffEdges_of_isAlternating
   have := halt hab (by simpa using ha) (by simpa using hb)
   simp only [spanningCoe_adj] at this
   by_cases hMa : M.Adj v a
-  · exact ⟨hMa.fst_mem, b, .inr ⟨hb, this.mp hMa⟩⟩
-  · exact ⟨(not_not.mp (mt this.mpr hMa)).fst_mem, a, .inr ⟨ha, hMa⟩⟩
+  · exact ⟨hMa.fst_mem, mem_verts_symmDiffEdges.mpr ⟨b, xor_def.mpr (.inr ⟨hb, this.mp hMa⟩)⟩⟩
+  · exact ⟨(not_not.mp (mt this.mpr hMa)).fst_mem,
+      mem_verts_symmDiffEdges.mpr ⟨a, xor_def.mpr (.inr ⟨ha, hMa⟩)⟩⟩
 
 /-- **Exchanging an alternating path.** If `M` is a matching and `p` is a path alternating with
 respect to `M` whose ends are each either missed by `M` or joined to the path by an edge of `M`,
@@ -175,6 +178,7 @@ theorem IsMatching.start_mem_verts_symmDiffEdges_toSubgraph_iff (hM : M.IsMatchi
     {p : G.Walk u v} (hp : p.IsPath) (huv : u ≠ v) :
     u ∈ (M.symmDiffEdges p.toSubgraph).verts ↔ ¬M.Adj u p.snd := by
   have hnil : ¬p.Nil := Walk.not_nil_of_ne huv
+  simp only [mem_verts_symmDiffEdges, xor_def]
   refine ⟨?_, fun h ↦ ⟨p.snd, .inr ⟨p.toSubgraph_adj_snd hnil, h⟩⟩⟩
   rintro ⟨w, ⟨hMw, hpw⟩ | ⟨hpw, hMw⟩⟩ hMs
   · exact hpw (hM.eq_of_adj_left hMs hMw ▸ p.toSubgraph_adj_snd hnil)
@@ -297,15 +301,6 @@ theorem IsAugmentingPath.odd_length {p : G.Walk u v} (hp : M.IsAugmentingPath p)
   rw [Nat.odd_sub hpos] at hodd
   simpa using hodd
 
-/-- Every vertex of an augmenting path other than its ends is matched by `M`, and stays matched
-after exchanging the path. -/
-theorem IsAugmentingPath.mem_verts_of_mem_support {p : G.Walk u v} (hp : M.IsAugmentingPath p)
-    (hx : x ∈ p.support) (hxu : x ≠ u) (hxv : x ≠ v) :
-    x ∈ M.verts ∧ x ∈ (M.symmDiffEdges p.toSubgraph).verts := by
-  obtain ⟨a, b, hab, ha, hb⟩ := hp.isPath.exists_ne_toSubgraph_adj hx hxu hxv
-  exact mem_verts_and_mem_verts_symmDiffEdges_of_isAlternating
-    hp.isAlternating hab ha hb
-
 /-- Exchanging the edges of an augmenting path in and out of a matching gives a matching. -/
 theorem IsAugmentingPath.isMatching_symmDiffEdges {p : G.Walk u v} (hM : M.IsMatching)
     (hp : M.IsAugmentingPath p) : (M.symmDiffEdges p.toSubgraph).IsMatching :=
@@ -354,7 +349,7 @@ matching `N`: its partner in `N`. -/
 theorem IsMatching.symmDiffEdges_adj_iff_of_notMem (hN : N.IsMatching) (hxM : x ∉ M.verts)
     {y : V} (hxy : N.Adj x y) : (M.symmDiffEdges N).Adj x w ↔ w = y := by
   have hMx : ¬M.Adj x w := fun h ↦ hxM h.fst_mem
-  simp only [symmDiffEdges_adj, Xor, hMx, false_and, not_false_eq_true, and_true, false_or]
+  simp only [symmDiffEdges_adj, xor_def, hMx, false_and, not_false_eq_true, and_true, false_or]
   exact ⟨fun h ↦ hN.eq_of_adj_left h hxy, by rintro rfl; exact hxy⟩
 
 /-- Let `q` be a path from `z` to `x ≠ z` with edges in the edge symmetric difference of two
@@ -407,13 +402,15 @@ private lemma exists_isAugmentingPath_or_exists_isMatching (hM : M.IsMatching)
     exact hxy.ne this.symm
   have hnil : ¬q.Nil := Walk.not_nil_of_ne hzx
   have huniq (w) := eq_snd_of_symmDiffEdges_adj (w := w) hM hN hxM hxy hq hqH hmax hzx
-  rcases hqH (q.toSubgraph_adj_snd hnil) with ⟨hMz, hNz⟩ | ⟨hNz, hMz⟩
+  rcases xor_def.mp (symmDiffEdges_adj.mp (hqH (q.toSubgraph_adj_snd hnil))) with
+    ⟨hMz, hNz⟩ | ⟨hNz, hMz⟩
   · -- The path ends at `z` with an edge of `M`: exchange it in `N`.
     have hzN : z ∉ N.verts := by
       intro hz
       obtain ⟨t, hzt, -⟩ := hN hz
       have hts : t ≠ q.snd := fun h ↦ hNz (h ▸ hzt)
-      exact hts (huniq t (.inr ⟨hzt, fun h ↦ hts (hM.eq_of_adj_left h hMz)⟩))
+      exact hts (huniq t (symmDiffEdges_adj.mpr
+        (xor_def.mpr (.inr ⟨hzt, fun h ↦ hts (hM.eq_of_adj_left h hMz)⟩))))
     have haltN : H.spanningCoe.IsAlternating N.spanningCoe := by
       rw [hH, symmDiffEdges_comm]
       exact hN.isAlternating_symmDiffEdges hM
@@ -428,7 +425,8 @@ private lemma exists_isAugmentingPath_or_exists_isMatching (hM : M.IsMatching)
       intro hz
       obtain ⟨t, hzt, -⟩ := hM hz
       have hts : t ≠ q.snd := fun h ↦ hMz (h ▸ hzt)
-      exact hts (huniq t (.inl ⟨hzt, fun h ↦ hts (hN.eq_of_adj_left h hNz)⟩))
+      exact hts (huniq t (symmDiffEdges_adj.mpr
+        (xor_def.mpr (.inl ⟨hzt, fun h ↦ hts (hN.eq_of_adj_left h hNz)⟩))))
     exact .inl ⟨z, x, q, isAugmentingPath_iff_isAlternating.mpr
       ⟨hq, hzx, hzM, hxM, (hM.isAlternating_symmDiffEdges hN).mono hle⟩⟩
 
