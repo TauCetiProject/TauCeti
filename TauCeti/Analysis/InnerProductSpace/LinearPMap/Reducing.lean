@@ -31,6 +31,15 @@ part: the projection onto `U` commutes with every resolvent of `A`, so each reso
 itself and its restriction to `U` is the resolvent of the reduced part, compact when the resolvent
 of `A` is.
 
+Reducing subspaces also govern eigenspaces. Let a linear isometry `J : E → F` identify `A` with
+the part of `B` over the range of `J`, in the sense that `(J u, J w)` lies on the graph of `B`
+exactly when `(u, w)` lies on the graph of `A`. Then `J` maps each eigenspace `ker (A - μ)` onto
+the part of `ker (B - μ)` in the range of `J`. If the range of `J` reduces `B`, the projection
+onto it maps `ker (B - μ)` into itself, so `ker (B - μ)` splits along the range of `J` and its
+orthogonal complement, and `J` intertwines the orthogonal projections onto the two eigenspaces.
+This is how spectral projections transplant along an isometric identification of `A` with the
+reduced part of `B`, for instance along the normalized pullback of a finite covering.
+
 ## Main definitions
 
 * `LinearPMap.IsReducing A U`: the subspace `U` reduces the partial linear map `A`.
@@ -52,6 +61,12 @@ of `A` is.
   self-adjoint.
 * `LinearPMap.IsReducing.hasCompactResolvent_restrict`: the reduced part of a map with compact
   resolvent has compact resolvent.
+* `LinearPMap.map_ker_subScalar_eq_ker_subScalar_inf_range`: a linear map `J` with
+  `(J u, J w) ∈ graph B ↔ (u, w) ∈ graph A` maps the eigenspace `ker (A - μ)` onto the part of
+  `ker (B - μ)` in its range.
+* `LinearPMap.IsReducing.apply_starProjection_ker_subScalar`: if moreover `J` is a linear isometry
+  whose range reduces `B`, then `J` intertwines the orthogonal projections onto the eigenspaces
+  `ker (A - μ)` and `ker (B - μ)`.
 
 ## References
 
@@ -237,5 +252,77 @@ theorem IsReducing.hasCompactResolvent_restrict (hR : A.IsReducing U)
   rw [resolvent_eq_of_isResolventAt hT]
   exact hc.restrict (fun _ ↦ hR.apply_mem_of_isResolventAt (isResolventAt_resolvent hz))
     U.isClosed_of_hasOrthogonalProjection
+
+end LinearPMap
+
+/-! ### Eigenspaces along a graph-preserving map -/
+
+namespace LinearPMap
+
+section Eigenspace
+
+variable {R X Y : Type*} [CommRing R] [AddCommGroup X] [Module R X] [AddCommGroup Y] [Module R Y]
+
+/-- A vector lies in the eigenspace `ker (A - μ I)` exactly when `(x, μ x)` lies on the graph. -/
+private theorem mem_ker_subScalar_iff_smul_mem_graph {A : X →ₗ.[R] X} {μ : R} {x : X} :
+    x ∈ (A.subScalar μ).ker ↔ (x, μ • x) ∈ A.graph := by
+  rw [mem_ker_subScalar_iff, mem_graph_iff]
+  refine ⟨fun ⟨hx, h⟩ ↦ ⟨⟨x, hx⟩, rfl, h⟩, ?_⟩
+  rintro ⟨⟨y, hy⟩, rfl, h⟩
+  exact ⟨hy, h⟩
+
+/-- **Eigenspaces along a graph-preserving map.** If a linear map `J : X → Y` identifies `A` with
+the part of `B` over its range, in the sense that `(J u, J w)` lies on the graph of `B` exactly when
+`(u, w)` lies on the graph of `A`, then `J` maps the eigenspace `ker (A - μ I)` onto the part of
+`ker (B - μ I)` in the range of `J`. -/
+theorem map_ker_subScalar_eq_ker_subScalar_inf_range {A : X →ₗ.[R] X} {B : Y →ₗ.[R] Y}
+    {J : X →ₗ[R] Y} (hJ : ∀ u w, (J u, J w) ∈ B.graph ↔ (u, w) ∈ A.graph) (μ : R) :
+    (A.subScalar μ).ker.map J = (B.subScalar μ).ker ⊓ LinearMap.range J := by
+  ext y
+  simp only [Submodule.mem_map, Submodule.mem_inf, LinearMap.mem_range,
+    mem_ker_subScalar_iff_smul_mem_graph]
+  constructor
+  · rintro ⟨x, hx, rfl⟩
+    exact ⟨J.map_smul μ x ▸ (hJ x (μ • x)).2 hx, x, rfl⟩
+  · rintro ⟨hy, x, rfl⟩
+    exact ⟨x, (hJ x (μ • x)).1 ((J.map_smul μ x).symm ▸ hy), rfl⟩
+
+end Eigenspace
+
+open scoped InnerProductSpace
+
+variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
+
+/-- **Eigenspace projections along a reduced isometric embedding.** Let a linear isometry
+`J : E → F` identify `A` with the part of `B` over its range, in the sense that `(J u, J w)` lies on
+the graph of `B` exactly when `(u, w)` lies on the graph of `A`, and let the range of `J` reduce
+`B`. Then `J` intertwines the orthogonal projections `Π^A_μ` and `Π^B_μ` onto the eigenspaces
+`ker (A - μ I)` and `ker (B - μ I)`: `J (Π^A_μ f) = Π^B_μ (J f)`. -/
+theorem IsReducing.apply_starProjection_ker_subScalar {A : E →ₗ.[𝕜] E} {B : F →ₗ.[𝕜] F}
+    {J : E →ₗᵢ[𝕜] F} [(LinearMap.range J.toLinearMap).HasOrthogonalProjection]
+    (hR : B.IsReducing (LinearMap.range J.toLinearMap))
+    (hJ : ∀ u w, (J u, J w) ∈ B.graph ↔ (u, w) ∈ A.graph) (μ : 𝕜)
+    [(A.subScalar μ).ker.HasOrthogonalProjection] [(B.subScalar μ).ker.HasOrthogonalProjection]
+    (f : E) :
+    J ((A.subScalar μ).ker.starProjection f) = (B.subScalar μ).ker.starProjection (J f) := by
+  set U := LinearMap.range J.toLinearMap
+  set K := (A.subScalar μ).ker
+  have hmap := map_ker_subScalar_eq_ker_subScalar_inf_range (J := J.toLinearMap) hJ μ
+  refine (Submodule.eq_starProjection_of_mem_of_inner_eq_zero
+    (hmap.le (Submodule.mem_map_of_mem (K.starProjection_apply_mem f))).1 fun e he ↦ ?_).symm
+  -- the projection of the eigenvector `e` onto the range of `J` is an eigenvector `J e'`
+  have hPe : U.starProjection e ∈ (B.subScalar μ).ker ⊓ U := by
+    refine Submodule.mem_inf.2 ⟨?_, U.starProjection_apply_mem e⟩
+    rw [mem_ker_subScalar_iff_smul_mem_graph] at he
+    rw [mem_ker_subScalar_iff_smul_mem_graph, ← U.starProjection.map_smul]
+    exact isReducing_iff_starProjection_mem_graph.1 hR _ _ he
+  obtain ⟨e', he', he'e⟩ := hmap.ge hPe
+  -- `J (f - Π f)` lies in the range of `J`, so only the component `J e'` of `e` contributes
+  have hJU : J (f - K.starProjection f) ∈ U := LinearMap.mem_range_self J.toLinearMap _
+  rw [LinearIsometry.coe_toLinearMap, ← J.map_sub, ← Submodule.starProjection_eq_self_iff.2 hJU,
+    Submodule.inner_starProjection_left_eq_right, ← he'e, LinearIsometry.coe_toLinearMap,
+    LinearIsometry.inner_map_map]
+  exact K.starProjection_inner_eq_zero f e' he'
 
 end LinearPMap
