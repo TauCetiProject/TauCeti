@@ -202,6 +202,15 @@ theorem gradedMatrixComplex_d_basis (a b : A) (i : {i // e i = a}) :
       ∑ k : {k // e k = b}, D i k • gradedMatrixComplexBasis e D hD hDD b k :=
   blockMap_basisFun e e a b D i
 
+/-- The differential of `gradedMatrixComplex e D` sends a vector `x` on the generators of degree
+`a` to the vector `k ↦ ∑ᵢ x i * D i k` on the generators of degree `b`: by definition it is the
+block of `D` acting on row vectors by `Matrix.vecMulLinear`. It is private because a public
+statement cannot see that the terms of the complex are function types. -/
+private theorem gradedMatrixComplex_d_apply (a b : A) (x : {i // e i = a} → R)
+    (k : {k // e k = b}) :
+    ((gradedMatrixComplex e D hD hDD).d a b).hom x k = ∑ i, x i * D i k :=
+  rfl
+
 /-- In the bases of generators, the matrix of the differential of `gradedMatrixComplex e D` from
 degree `a` to degree `b` is the transpose of the block of `D` with rows of degree `a` and columns
 of degree `b`. -/
@@ -521,8 +530,8 @@ end Finrank
 
 section Fold
 
-variable {R : Type u} [CommRing R] {A B : Type*} [AddCommGroup A] [One A] [DecidableEq A]
-  [AddCommGroup B] [One B] [DecidableEq B] {ι : Type v} [Fintype ι] {e : ι → A}
+variable {R : Type u} [CommRing R] {A B : Type*} [AddGroup A] [One A] [DecidableEq A]
+  [AddGroup B] [One B] [DecidableEq B] {ι : Type v} [Fintype ι] {e : ι → A}
   {D : Matrix ι ι R} {hD : ∀ i k, D i k ≠ 0 → e k = e i + 1} {hDD : D * D = 0}
 
 /-- A complex of a graded matrix over an additive group of degrees is exact in degree `a` exactly
@@ -534,13 +543,14 @@ theorem gradedMatrixComplex_exactAt_iff (a : A) :
         ∃ y : {i // e i = a - 1} → R, ∀ k : {k // e k = a}, ∑ i, y i * D i k = x k := by
   rw [HomologicalComplex.exactAt_iff' _ (a - 1) a (a + 1) (by simp) (by simp),
     ShortComplex.moduleCat_exact_iff]
+  have hd (b c : A) := gradedMatrixComplex_d_apply (hD := hD) (hDD := hDD) b c
   constructor
   · intro h x hx
-    obtain ⟨y, hy⟩ := h x (funext hx)
-    exact ⟨y, congrFun hy⟩
+    obtain ⟨y, hy⟩ := h x (funext fun k ↦ (hd _ _ x k).trans (hx k))
+    exact ⟨y, fun k ↦ (hd _ _ y k).symm.trans (congrFun hy k)⟩
   · intro h x hx
-    obtain ⟨y, hy⟩ := h x (congrFun hx)
-    exact ⟨y, funext hy⟩
+    obtain ⟨y, hy⟩ := h x fun k ↦ (hd _ _ x k).symm.trans (congrFun hx k)
+    exact ⟨y, funext fun k ↦ (hd _ _ y k).trans (hy k)⟩
 
 omit [One A] [One B] in
 /-- A sum over the generators of degree `c = φ a` whose terms vanish off the generators of degree
