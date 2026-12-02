@@ -34,6 +34,15 @@ namespace TauCeti.Multisegment
 def InWindow (m : Multisegment) (r : ℕ) : Prop :=
   ∀ s ∈ m, 1 ≤ s.fst ∧ s.snd ≤ r
 
+/-- The window predicate is characterized by bounds on every interval occurrence. -/
+theorem inWindow_iff {m : Multisegment} {r : ℕ} :
+    InWindow m r ↔ ∀ s ∈ m, 1 ≤ s.fst ∧ s.snd ≤ r := (Iff.rfl)
+
+/-- Every interval occurrence in a window satisfies both endpoint bounds. -/
+theorem InWindow.bounds {m : Multisegment} {r : ℕ} (hm : InWindow m r)
+    {s : IntInterval} (hs : s ∈ m) : 1 ≤ s.fst ∧ s.snd ≤ r :=
+  inWindow_iff.mp hm s hs
+
 /-- The multiplicity of `[i, j]`, with zero weight for reversed endpoint pairs. -/
 def intervalWeight (m : Multisegment) (i j : ℤ) : ℕ :=
   if h : i ≤ j then m.count ⟨(i, j), h⟩ else 0
@@ -78,6 +87,10 @@ theorem card_vertices (p : GridPath r a) : p.vertices.card = r + 1 := by
 /-- The weight of a path is the sum of the full interval multiplicities at its nodes. -/
 def weight (p : GridPath r a) (m : Multisegment) : ℕ :=
   ∑ v ∈ p.vertices, intervalWeight m v.2 v.1
+
+/-- Path weight is the vertex sum of interval multiplicities. -/
+theorem weight_def (p : GridPath r a) (m : Multisegment) :
+    p.weight m = ∑ v ∈ p.vertices, intervalWeight m v.2 v.1 := (rfl)
 
 @[simp]
 theorem weight_zero (p : GridPath r a) : p.weight 0 = 0 := by
@@ -150,16 +163,18 @@ theorem weight_eq_sum_count (p : GridPath r a) (m : Multisegment) :
     _ = ∑ s ∈ p.intervals, m.count s := by
         rw [intervals, Finset.sum_image fun _ _ _ _ h => vertexInterval_injective h]
 
+/-- Path weight can be computed using only the multiplicities retained at the cut. -/
+theorem weight_eq_sum_count_cutPart (p : GridPath r a) (m : Multisegment) :
+    p.weight m = ∑ s ∈ p.intervals, (cutPart m a).count s := by
+  rw [p.weight_eq_sum_count]
+  exact Finset.sum_congr rfl fun s hs =>
+    (count_cutPart_of_mem (p.bounds_of_mem_intervals hs).2.2).symm
+
 /-- The path weight is bounded by the weighted inclusion-chain maximum, even without a
 support-window hypothesis. -/
 theorem weight_bound (p : GridPath r a) (m : Multisegment) :
     p.weight m ≤ chainWeight m a := by
-  rw [p.weight_eq_sum_count]
-  have heq : (∑ s ∈ p.intervals, m.count s) = ∑ s ∈ p.intervals, (cutPart m a).count s := by
-    apply Finset.sum_congr rfl
-    intro s hs
-    exact (count_cutPart_of_mem (p.bounds_of_mem_intervals hs).2.2).symm
-  rw [heq]
+  rw [p.weight_eq_sum_count_cutPart]
   exact sum_count_le_chainWeight p.isInclusionChain_intervals
 
 end GridPath
@@ -170,34 +185,34 @@ private theorem exists_path_through_chain (A : Finset IntInterval)
       s.snd ≤ w) :
     ∃ p : TauCeti.GridPath u v w z,
       ∀ s ∈ A, (s.snd.toNat, s.fst.toNat) ∈ p.vertices := by
-  induction A using Finset.strongInductionOn generalizing u v w z
-  rename_i A ih
-  rcases A.eq_empty_or_nonempty with rfl | hne
-  · obtain ⟨p⟩ := TauCeti.GridPath.nonempty_of_le hu hv
-    exact ⟨p, by simp⟩
-  · obtain ⟨s, hs, hmax⟩ := hA.exists_isGreatest A.finite_toSet hne
-    have hsbound := hb s hs
-    have := s.fst_le_snd
-    have hsmall : IsInclusionChain (A.erase s) :=
-      hA.mono (Finset.coe_subset.mpr (Finset.erase_subset s A))
-    obtain ⟨p, hp⟩ := ih (A.erase s) (Finset.erase_ssubset hs) hsmall
-      (u := u) (v := v) (w := s.snd.toNat) (z := s.fst.toNat)
-      (by omega) (by omega) (by
-        intro t ht
-        have htA := Finset.mem_of_mem_erase ht
-        have := hb t htA
-        have := hmax htA
-        rw [NonemptyInterval.le_def] at this
-        exact ⟨by omega, by omega, by omega, by omega⟩)
-    obtain ⟨q⟩ := TauCeti.GridPath.nonempty_of_le
-      (a₀ := s.snd.toNat) (b₀ := s.fst.toNat) (a := w) (b := z)
-      (by omega) (by omega)
-    refine ⟨p.append q, fun t ht => ?_⟩
-    rw [TauCeti.GridPath.vertices_append]
-    by_cases hts : t = s
-    · subst t
-      exact Finset.mem_union_left _ p.end_mem_vertices
-    · exact Finset.mem_union_left _ (hp t (Finset.mem_erase.mpr ⟨hts, ht⟩))
+  induction A using Finset.strongInductionOn generalizing u v w z with
+  | _ A ih =>
+    rcases A.eq_empty_or_nonempty with rfl | hne
+    · obtain ⟨p⟩ := TauCeti.GridPath.nonempty_of_le hu hv
+      exact ⟨p, by simp⟩
+    · obtain ⟨s, hs, hmax⟩ := hA.exists_isGreatest A.finite_toSet hne
+      have hsbound := hb s hs
+      have := s.fst_le_snd
+      have hsmall : IsInclusionChain (A.erase s) :=
+        hA.mono (Finset.coe_subset.mpr (Finset.erase_subset s A))
+      obtain ⟨p, hp⟩ := ih (A.erase s) (Finset.erase_ssubset hs) hsmall
+        (u := u) (v := v) (w := s.snd.toNat) (z := s.fst.toNat)
+        (by omega) (by omega) (by
+          intro t ht
+          have htA := Finset.mem_of_mem_erase ht
+          have := hb t htA
+          have := hmax htA
+          rw [NonemptyInterval.le_def] at this
+          exact ⟨by omega, by omega, by omega, by omega⟩)
+      obtain ⟨q⟩ := TauCeti.GridPath.nonempty_of_le
+        (a₀ := s.snd.toNat) (b₀ := s.fst.toNat) (a := w) (b := z)
+        (by omega) (by omega)
+      refine ⟨p.append q, fun t ht => ?_⟩
+      rw [TauCeti.GridPath.vertices_append]
+      by_cases hts : t = s
+      · subst t
+        exact Finset.mem_union_left _ p.end_mem_vertices
+      · exact Finset.mem_union_left _ (hp t (Finset.mem_erase.mpr ⟨hts, ht⟩))
 
 /-- An inclusion chain meeting the cut inside a finite window extends to a cut path visiting
 all of its intervals. -/
@@ -223,14 +238,11 @@ theorem grid_path_chain_max {m : Multisegment} {r a : ℕ} (hm : InWindow m r) (
   obtain ⟨p, hp⟩ := exists_gridPath_visiting_chain ha hA (by
     intro s hs
     obtain ⟨hsm, hcut⟩ := mem_cutPart_iff.mp (Multiset.mem_toFinset.mp (hsub hs))
-    exact ⟨(hm s hsm).1, (hm s hsm).2, hcut⟩)
+    exact ⟨(hm.bounds hsm).1, (hm.bounds hsm).2, hcut⟩)
   refine ⟨p, le_antisymm (p.weight_bound m) ?_⟩
   calc chainWeight m a
       = ∑ s ∈ A, (cutPart m a).count s := hsum.symm
     _ ≤ ∑ s ∈ p.intervals, (cutPart m a).count s := Finset.sum_le_sum_of_subset hp
-    _ = p.weight m := by
-        rw [p.weight_eq_sum_count]
-        exact Finset.sum_congr rfl fun s hs =>
-          count_cutPart_of_mem (p.bounds_of_mem_intervals hs).2.2
+    _ = p.weight m := (p.weight_eq_sum_count_cutPart m).symm
 
 end TauCeti.Multisegment

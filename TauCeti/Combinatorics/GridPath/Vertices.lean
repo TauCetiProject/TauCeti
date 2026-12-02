@@ -55,13 +55,8 @@ theorem bounds_of_mem_vertices (p : GridPath a₀ b₀ a b) {v : ℕ × ℕ}
     (hv : v ∈ p.vertices) : a₀ ≤ v.1 ∧ v.1 ≤ a ∧ b ≤ v.2 ∧ v.2 ≤ b₀ := by
   induction p with
   | nil => simp_all
-  | down p ih =>
-    simp only [vertices_down, Finset.mem_insert] at hv
-    rcases hv with rfl | hv
-    · have := p.le_and_le; dsimp; omega
-    · have := ih hv; omega
-  | right p ih =>
-    simp only [vertices_right, Finset.mem_insert] at hv
+  | down p ih | right p ih =>
+    simp only [vertices_down, vertices_right, Finset.mem_insert] at hv
     rcases hv with rfl | hv
     · have := p.le_and_le; dsimp; omega
     · have := ih hv; omega
@@ -73,15 +68,8 @@ theorem comparable_of_mem_vertices (p : GridPath a₀ b₀ a b) {v w : ℕ × �
     (v.1 ≤ w.1 ∧ w.2 ≤ v.2) ∨ (w.1 ≤ v.1 ∧ v.2 ≤ w.2) := by
   induction p with
   | nil => simp_all
-  | down p ih =>
-    simp only [vertices_down, Finset.mem_insert] at hv hw
-    rcases hv with rfl | hv <;> rcases hw with rfl | hw
-    · exact .inl ⟨le_rfl, le_rfl⟩
-    · have := p.bounds_of_mem_vertices hw; exact .inr ⟨by omega, by omega⟩
-    · have := p.bounds_of_mem_vertices hv; exact .inl ⟨by omega, by omega⟩
-    · exact ih hv hw
-  | right p ih =>
-    simp only [vertices_right, Finset.mem_insert] at hv hw
+  | down p ih | right p ih =>
+    simp only [vertices_down, vertices_right, Finset.mem_insert] at hv hw
     rcases hv with rfl | hv <;> rcases hw with rfl | hw
     · exact .inl ⟨le_rfl, le_rfl⟩
     · have := p.bounds_of_mem_vertices hw; exact .inr ⟨by omega, by omega⟩
@@ -102,16 +90,14 @@ theorem card_vertices (p : GridPath a₀ b₀ a b) :
     p.vertices.card + a₀ + b = a + b₀ + 1 := by
   induction p with
   | nil => simp; omega
-  | @down a b p ih =>
-    have hn : (a, b) ∉ p.vertices := by
-      intro h; have := p.bounds_of_mem_vertices h; dsimp at this; omega
-    rw [vertices_down, Finset.card_insert_of_notMem hn]
-    omega
-  | @right a b p ih =>
-    have hn : (a + 1, b) ∉ p.vertices := by
-      intro h; have := p.bounds_of_mem_vertices h; dsimp at this; omega
-    rw [vertices_right, Finset.card_insert_of_notMem hn]
-    omega
+  | down p ih | right p ih =>
+    simp only [vertices_down, vertices_right]
+    rw [Finset.card_insert_of_notMem]
+    · omega
+    · intro h
+      have := p.bounds_of_mem_vertices h
+      dsimp at this
+      omega
 
 /-- Increasing the first coordinate and decreasing the second can always be done by unit
 steps, including when either coordinate stays fixed. -/
