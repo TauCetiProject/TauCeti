@@ -7,8 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 public import Mathlib.Algebra.Group.Fin.Basic
-public import Mathlib.Data.Int.WithZero
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.DominantTorus
+public import TauCeti.RingTheory.Valuation.Discrete.Order
 
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Algebra.Group.Pi.Lemmas
@@ -27,21 +26,18 @@ upper-triangular modulus shift for pro-`p` Iwahori exponents of `GL_m`.
 
 * `TauCeti.normalizedTorusChar`: `(m → G →* A) ≃ ((m → G) →* A)` twisted by
   `i ↦ δ ^ #(Finset.univ.filter (i < ·))`.
-* `TauCeti.valuationPowChar`: `Rˣ →* A` sending `x ↦ u ^ WithZero.log (v x)`.
 
 ## Main results
 
 * `TauCeti.normalizedTorusChar_apply`, `TauCeti.normalizedTorusChar_mulSingle`,
   `TauCeti.normalizedTorusChar_symm_apply`, `TauCeti.normalizedTorusChar_mulSingle_fin`,
   `TauCeti.normalizedTorusChar_comp_perm`, `TauCeti.normalizedTorusChar_comp_swap`.
-* `TauCeti.valuationPowChar_apply`,
-  `TauCeti.normalizedTorusChar_valuationPowChar_eq_prod_of_valuation_eq_one`,
-  `TauCeti.comp_swap_mem_dominantTorus_of_valuation_eq`.
+* `TauCeti.normalizedTorusChar_powChar_eq_prod_of_valuation_eq_one`.
 
 ## Provenance
 
 Adapted from grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic
-PBC): `New.normAbsChar`, `New.torusChar`, `New.torusChar_mulSingle`
+PBC): `New.torusChar`, `New.torusChar_mulSingle`
 (`src/Lib/LocalGL/Iwahori/ParahoricStructure.lean`) and `New.torusChar_comp_swap`
 (`src/Lib/LocalGL/Iwahori/SortedExponents.lean`).
 -/
@@ -128,49 +124,18 @@ theorem normalizedTorusChar_comp_swap (δ : G →* A) (θ : m → G →* A) {i j
 theorem normalizedTorusChar_mulSingle_fin {N : ℕ} (δ : G →* A) (θ : Fin N → G →* A)
     (i : Fin N) (x : G) :
     normalizedTorusChar δ θ (Pi.mulSingle i x) = θ i x * δ x ^ i.rev.val := by
-  have hIoi : Finset.univ.filter (i < ·) = Finset.Ioi i := by ext; simp
   have hcard : #(Finset.univ.filter (i < ·)) = i.rev.val := by
-    rw [hIoi, Fin.card_Ioi, Fin.val_rev]; omega
+    rw [Finset.filter_lt_eq_Ioi, Fin.card_Ioi, Fin.val_rev]; omega
   rw [normalizedTorusChar_mulSingle, hcard]
 
 end AdjacentSwap
 
-/-- The valuation-power character `Rˣ →* A` sending `x` to `u ^ WithZero.log (v x)`. -/
-def valuationPowChar {R A : Type*} [Ring R] [Group A]
-    (v : Valuation R (WithZero (Multiplicative ℤ))) (u : A) : Rˣ →* A where
-  toFun x := u ^ WithZero.log (v (x : R))
-  map_one' := by simp
-  map_mul' x y := by
-    have hne (z : Rˣ) : v (z : R) ≠ 0 := fun hz ↦ by
-      have h1 : v ((z : R) * (z⁻¹ : Rˣ)) = 0 := by rw [map_mul, hz, zero_mul]
-      rw [Units.mul_inv, map_one] at h1; exact one_ne_zero h1
-    rw [Units.val_mul, map_mul, WithZero.log_mul (hne x) (hne y), zpow_add]
-
-@[simp]
-theorem valuationPowChar_apply {R A : Type*} [Ring R] [Group A]
-    (v : Valuation R (WithZero (Multiplicative ℤ))) (u : A) (x : Rˣ) :
-    valuationPowChar v u x = u ^ WithZero.log (v (x : R)) := by rfl
-
 /-- On a tuple `t : m → Rˣ` of valuation-`1` units, the modulus twist drops out. -/
-theorem normalizedTorusChar_valuationPowChar_eq_prod_of_valuation_eq_one {m R A : Type*}
+theorem normalizedTorusChar_powChar_eq_prod_of_valuation_eq_one {m R A : Type*}
     [Fintype m] [Preorder m] [DecidableEq m] [DecidableLT m] [CommRing R] [CommGroup A]
     (v : Valuation R (WithZero (Multiplicative ℤ))) (u : A) (θ : m → Rˣ →* A) {t : m → Rˣ}
     (ht : ∀ i : m, v (t i : R) = 1) :
-    normalizedTorusChar (valuationPowChar v u) θ t = ∏ i : m, θ i (t i) := by
+    normalizedTorusChar (v.powChar u) θ t = ∏ i : m, θ i (t i) := by
   simp [ht]
-
-/-- Swapping two equal-valuation entries preserves membership in `dominantTorus m v`. -/
-theorem comp_swap_mem_dominantTorus_of_valuation_eq {m R Γ₀ : Type*} [Preorder m] [DecidableEq m]
-    [Ring R] [LinearOrderedCommMonoidWithZero Γ₀] {v : Valuation R Γ₀} {t : m → Rˣ}
-    (ht : t ∈ dominantTorus m v) {i j : m} (hv : v (t i : R) = v (t j : R)) :
-    t ∘ Equiv.swap i j ∈ dominantTorus m v := by
-  have hval (a : m) : v (t (Equiv.swap i j a) : R) = v (t a : R) := by
-    rcases eq_or_ne a i with rfl | hai
-    · simp [hv]
-    · rcases eq_or_ne a j with rfl | haj
-      · simp [hv]
-      · simp [Equiv.swap_apply_of_ne_of_ne hai haj]
-  rw [mem_dominantTorus_iff] at ht ⊢
-  exact fun a b hab ↦ by simpa [Function.comp_apply, hval] using ht hab
 
 end TauCeti
