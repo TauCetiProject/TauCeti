@@ -18,7 +18,7 @@ lies on a segment from `a` to a point of the convex hull of `s` (`TauCeti.mem_co
 Consequently, if `x ∈ t` and `t` is star-convex about every point of `s`, then
 `convexHull 𝕜 (insert x s) ⊆ t` (`TauCeti.convexHull_insert_subset_of_forall_starConvex`). No
 convexity of `s` is needed, because the points about which `t` is star-convex form a convex set
-(`TauCeti.convex_setOf_starConvex`).
+(`Set.convex_setOf_starConvex`).
 
 The convex join of a point `x` with any set is star-convex about `x`
 (`TauCeti.starConvex_convexJoin_singleton_left`), and it lies in every set star-convex about `x`
@@ -56,7 +56,7 @@ theorem convexHull_insert_subset_of_forall_starConvex (hx : x ∈ t)
   intro z hz
   rcases mem_convexHull_insert.1 hz with rfl | ⟨y, hy, hzy⟩
   · exact hx
-  · exact StarConvex.segment_subset ((convex_setOf_starConvex t).convexHull_subset_iff.2 h hy) hx
+  · exact StarConvex.segment_subset (t.convex_setOf_starConvex.convexHull_subset_iff.2 h hy) hx
       (segment_symm 𝕜 x y ▸ hzy)
 
 end LinearOrderedField

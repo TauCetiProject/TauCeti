@@ -30,7 +30,7 @@ positive multiple of any `v ∈ W` with `0 < φ v`
 
 If a nonempty set `t` is star-convex about every point of `s`, then `s ⊆ t`
 (`Set.Nonempty.subset_of_forall_starConvex`). The points about which a set is star-convex form a
-convex set (`TauCeti.convex_setOf_starConvex`).
+convex set (`Set.convex_setOf_starConvex`).
 
 ## References
 
@@ -126,9 +126,10 @@ theorem Set.Nonempty.subset_of_forall_starConvex {𝕜 E : Type*} [Semiring 𝕜
 
 /-- The points about which a set `t` is star-convex form a convex set: if `t` is star-convex about
 `y₁` and `y₂`, then it is star-convex about every point of the segment between them. -/
-theorem TauCeti.convex_setOf_starConvex {𝕜 E : Type*} [Semifield 𝕜] [LinearOrder 𝕜]
-    [IsStrictOrderedRing 𝕜] [AddCommMonoid E] [Module 𝕜 E] (t : Set E) :
+theorem Set.convex_setOf_starConvex {𝕜 E : Type*} [Semifield 𝕜] [LinearOrder 𝕜]
+    [IsOrderedRing 𝕜] [AddCommMonoid E] [Module 𝕜 E] (t : Set E) :
     Convex 𝕜 {y | StarConvex 𝕜 y t} := by
+  have := PosMulMono.toPosMulReflectLT (α := 𝕜)
   intro y₁ h₁ y₂ h₂ a b ha hb hab z hz c d hc hd hcd
   -- Write `c • (a • y₁ + b • y₂) + d • z` as `(c * a) • y₁ + β • w` with `β = c * b + d` and
   -- `w = (c * b / β) • y₂ + (d / β) • z`, a point of the segment from `y₂` to `z`.
