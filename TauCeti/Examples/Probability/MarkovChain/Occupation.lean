@@ -12,8 +12,9 @@ public import TauCeti.Probability.MarkovChain.Examples.Cycle
 # Examples: long-run occupation frequencies
 
 Worked values of the occupation limit
-`MeasureTheory.Measure.ae_tendsto_visitCount_div_markovChainLaw`. From any initial law, for almost
-every realization the fraction `V_y(n) / n` of the times `1, …, n` spent at a state `y` tends to
+`MeasureTheory.Measure.ae_tendsto_visitCount_div_markovChainLaw`. For a Markov kernel on a
+countable state space with measurable singletons, from any initial law, for almost every
+realization the fraction `V_y(n) / n` of the times `1, …, n` spent at a state `y` tends to
 `r_y = (m_y⁻¹).toReal` if the chain enters `y`, and to `0` if it does not, where `m_y` is the mean
 return time to `y`.
 

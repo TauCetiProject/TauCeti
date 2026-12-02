@@ -81,7 +81,7 @@ along it, so no canonical sample space is imposed on users.
   `MeasureTheory.Measure.markovChainLaw_deterministic` — for a deterministic kernel
   `deterministic f hf`, the path law pushes the initial law forward along the orbit map
   `a ↦ (n ↦ f^[n] a)`.
-* `ProbabilityTheory.Kernel.markovChainLaw_dirac_of_apply_eq_dirac` — started at an absorbing
+* `TauCeti.Probability.markovChainLaw_dirac_of_apply_eq_dirac` — started at an absorbing
   state `a`, that is `κ a = dirac a`, the path law is the point mass at the constant path.
 * `TauCeti.Probability.hasLaw_markovChainLaw_iff` — a process on an arbitrary measure space has
   path law `markovChainLaw ν κ` exactly when it starts from `ν` and its prefix laws satisfy the
@@ -534,7 +534,7 @@ variable {κ} in
 /-- Started at an absorbing state, the chain stays there: if one step of `κ` keeps the state `a`
 fixed, the path law from `a` is the point mass at the constant path. -/
 @[simp]
-theorem _root_.ProbabilityTheory.Kernel.markovChainLaw_dirac_of_apply_eq_dirac {a : α}
+theorem markovChainLaw_dirac_of_apply_eq_dirac {a : α}
     (ha : κ a = Measure.dirac a) :
     markovChainLaw (Measure.dirac a) κ = Measure.dirac (fun _ => a) := by
   symm

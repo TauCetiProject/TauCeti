@@ -170,7 +170,7 @@ theorem ae_hittingAfter_true_absorbingChain (p : unitInterval) :
     ∀ᵐ ω ∂markovChainLaw (Measure.dirac true) (absorbingChain p),
       hittingAfter (fun n ω => ω n) {true} 0 ω = 0 ∧
       hittingAfter (fun n ω => ω n) {true} 1 ω = 1 := by
-  rw [Kernel.markovChainLaw_dirac_of_apply_eq_dirac (absorbingChain_true p), ae_dirac_eq,
+  rw [markovChainLaw_dirac_of_apply_eq_dirac (absorbingChain_true p), ae_dirac_eq,
     Filter.eventually_pure]
   exact ⟨le_antisymm (hittingAfter_le_of_mem le_rfl rfl) (le_hittingAfter _),
     le_antisymm (hittingAfter_le_of_mem le_rfl rfl) (le_hittingAfter _)⟩
