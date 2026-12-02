@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Sobolev.W1p.Basic
 public import Mathlib.MeasureTheory.Integral.Average
 import TauCeti.Analysis.BoundedVariation.Poincare
 import TauCeti.Analysis.BoundedVariation.TotalVariation
-import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Sobolev.Embedding
 import TauCeti.Analysis.Sobolev.W1p.ChainRule
 import TauCeti.Analysis.Sobolev.W1p.Restriction
@@ -613,7 +612,7 @@ theorem W1p.eLpNorm_value_sub_setAverage_le_mul_eLpNorm_gradient_of_ball_subset
 
 section Sharpness
 
-open scoped Gradient InnerProductSpace Pointwise
+open scoped InnerProductSpace Pointwise
 
 /-- **Scaling of the two sides on `B(0, R)`.** For `R > 0` the linear function `x ↦ ⟪e, x⟫`, as an
 element `u` of `W^{1,p}(B(0, R))`, has `‖u - ⨍ u‖_{L^q}` equal to `R ^ (1 + n/q)` times the `L^q`
@@ -630,14 +629,12 @@ private theorem exists_w1p_eLpNorm_value_sub_setAverage_eq_and_eLpNorm_gradient_
         ENNReal.ofReal (R ^ ((finrank ℝ E : ℝ) / p.toReal)) *
           eLpNorm (fun _ : E ↦ e) p (mu.restrict (ball 0 1)) := by
   -- The linear function `⟪e, ·⟫` as an element of `W^{1,p}(B(0, R))`, with weak gradient `e`.
-  obtain ⟨u, hv, hg⟩ : ∃ u : W1p mu ⟨ball (0 : E) R, isOpen_ball⟩ p,
-      W1p.value u =ᵐ[mu.restrict (ball 0 R)] (fun x ↦ ⟪e, x⟫_ℝ) ∧
-        W1p.gradient u =ᵐ[mu.restrict (ball 0 R)] fun _ ↦ e := by
-    have h := W1p.exists_value_gradient_ae_eq_of_contDiffOn_of_isCompact (mu := mu)
-      (Omega := ⟨ball (0 : E) R, isOpen_ball⟩) (p := p) (u := fun x ↦ ⟪e, x⟫_ℝ) isOpen_univ
-      (innerSL ℝ e).contDiff.contDiffOn (isCompact_closedBall 0 R) ball_subset_closedBall
-      (subset_univ _)
-    rwa [show ∇ (fun x : E ↦ ⟪e, x⟫_ℝ) = fun _ ↦ e from funext (gradient_inner_const_left e)] at h
+  obtain ⟨u, hv, hg⟩ := W1p.exists_value_gradient_ae_eq_continuousLinearMap (mu := mu) (p := p)
+    (Omega := ⟨ball (0 : E) R, isOpen_ball⟩) isBounded_ball (InnerProductSpace.toDual ℝ E e)
+  replace hv : W1p.value u =ᵐ[mu.restrict (ball 0 R)] fun x ↦ ⟪e, x⟫_ℝ := hv
+  replace hg : W1p.gradient u =ᵐ[mu.restrict (ball 0 R)] fun _ ↦ e := by
+    rw [LinearIsometryEquiv.symm_apply_apply] at hg
+    exact hg
   have hball : R • ball (0 : E) 1 = ball 0 R := by
     rw [smul_unitBall hR.ne', Real.norm_of_nonneg hR.le]
   have hint : Integrable (fun x : E ↦ x) (mu.restrict (ball 0 R)) :=
@@ -730,15 +727,10 @@ theorem W1p.inv_add_inv_finrank_eq_inv_of_forall_eLpNorm_value_sub_setAverage_le
   -- Back in `ℝ≥0∞`: `1 / q + 1 / n = 1 / p`.
   have hp0 : p ≠ 0 := (lt_of_lt_of_le zero_lt_one (Fact.out : 1 ≤ p)).ne'
   have hn' : (finrank ℝ E : ℝ≥0∞) ≠ 0 := by exact_mod_cast (finrank_pos (R := ℝ) (M := E)).ne'
-  rw [← ENNReal.toReal_eq_toReal_iff' (ENNReal.add_ne_top.2 ⟨ENNReal.inv_ne_top.2 hq,
-    ENNReal.inv_ne_top.2 hn'⟩) (ENNReal.inv_ne_top.2 hp0), ENNReal.toReal_add
-    (ENNReal.inv_ne_top.2 hq) (ENNReal.inv_ne_top.2 hn'), ENNReal.toReal_inv, ENNReal.toReal_inv,
-    ENNReal.toReal_inv, ENNReal.toReal_natCast, ← hn_def]
-  rw [div_eq_mul_inv, div_eq_mul_inv] at hθ
-  have : n * (q.toReal⁻¹ + n⁻¹ - p.toReal⁻¹) = 0 := by
-    rw [mul_sub, mul_add, mul_inv_cancel₀ hn]
-    linarith
-  linarith [(mul_eq_zero.1 this).resolve_left hn]
+  rw [← ENNReal.toReal_eq_toReal_iff' (by simp [hq, hn']) (by simp [hp0])]
+  simp only [ne_eq, ENNReal.inv_eq_top, hq, hn', not_false_eq_true, ENNReal.toReal_add,
+    ENNReal.toReal_inv, ENNReal.toReal_natCast]
+  linear_combination n⁻¹ * hθ + (p.toReal⁻¹ - q.toReal⁻¹) * inv_mul_cancel₀ hn
 
 /-- **The Sobolev–Poincaré inequality holds uniformly on balls exactly at the Sobolev exponent.**
 Let `n ≥ 1` be the dimension, `1 ≤ p ≤ ∞` and `q ≠ 0, ∞`. There is a finite `C` such that
