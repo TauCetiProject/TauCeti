@@ -126,6 +126,7 @@ theorem dirichletForm_comp_le {φ : ℝ → ℝ} (hφ : LipschitzWith 1 φ) :
     measureReal_nonneg
 
 /-- The Dirichlet form is continuous in the function. -/
+@[fun_prop]
 theorem continuous_dirichletForm : Continuous (κ.dirichletForm π) := by
   simp only [funext (dirichletForm_def κ π)]
   fun_prop

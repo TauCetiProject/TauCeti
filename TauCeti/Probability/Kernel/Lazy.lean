@@ -71,6 +71,20 @@ theorem lazyKernel_apply_of_notMem (κ : Kernel α α) {x : α} {s : Set α} (hs
     (hx : x ∉ s) : lazyKernel κ x s = 2⁻¹ * κ x s := by
   simp [Measure.dirac_apply' x hs, hx]
 
+/-- On a set containing its starting point, the lazy kernel adds the holding weight `1 / 2` to half
+the weight of `κ`. In particular the holding probability `lazyKernel κ x {x}` is
+`2⁻¹ * (1 + κ x {x})`. -/
+theorem lazyKernel_apply_of_mem (κ : Kernel α α) {x : α} {s : Set α} (hx : x ∈ s) :
+    lazyKernel κ x s = 2⁻¹ * (1 + κ x s) := by
+  simp [Measure.dirac_apply_of_mem hx, mul_add]
+
+/-- The lazy kernel stays in every set containing its starting point, in particular at the
+starting point itself, with probability at least `1 / 2`. -/
+theorem inv_two_le_lazyKernel_apply_of_mem (κ : Kernel α α) {x : α} {s : Set α} (hx : x ∈ s) :
+    2⁻¹ ≤ lazyKernel κ x s := by
+  rw [lazyKernel_apply_of_mem κ hx]
+  exact le_mul_of_one_le_right' le_self_add
+
 /-- A finite measure is invariant for the lazy version of `κ` exactly when it is invariant
 for `κ`. -/
 theorem invariant_lazyKernel_iff {κ : Kernel α α} {μ : Measure α} [IsFiniteMeasure μ] :
