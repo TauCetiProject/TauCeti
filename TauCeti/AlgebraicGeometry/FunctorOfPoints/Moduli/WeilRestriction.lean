@@ -267,21 +267,25 @@ lemma dualNumberAffineLineHomEquiv_apply_X (T : Type*) [CommRing T] [Algebra A T
       (1 : A[ε]) ⊗ₜ g (MvPolynomial.X 0) + ε ⊗ₜ g (MvPolynomial.X 1) := by
   simp [dualNumberAffineLineHomEquiv]
 
-/-- Conversely, the first coordinate of a point `t = t₀ + t₁ε` of the Weil restriction of the
-affine line is `t₀`. -/
+/-- Conversely, the first coordinate `t₀` of the pair attached to a point `f` of the Weil
+restriction of the affine line is the constant term of `f X` under `A[ε] ⊗[A] T ≃ T[ε]`. -/
+@[simp]
 lemma dualNumberAffineLineHomEquiv_symm_apply_X_zero (T : Type*) [CommRing T] [Algebra A T]
-    {t₀ t₁ : T} {f : A[ε][X] →ₐ[A[ε]] A[ε] ⊗[A] T}
-    (hf : f Polynomial.X = (1 : A[ε]) ⊗ₜ t₀ + ε ⊗ₜ t₁) :
-    (dualNumberAffineLineHomEquiv A T).symm f (MvPolynomial.X 0) = t₀ := by
-  simp [dualNumberAffineLineHomEquiv, hf]
+    (f : A[ε][X] →ₐ[A[ε]] A[ε] ⊗[A] T) :
+    (dualNumberAffineLineHomEquiv A T).symm f (MvPolynomial.X 0) =
+      (TauCeti.dualNumberAlgebraTensorAlgEquiv A A T
+        (Algebra.TensorProduct.comm A A[ε] T (f Polynomial.X))).fst := by
+  simp [dualNumberAffineLineHomEquiv]
 
-/-- Conversely, the second coordinate of a point `t = t₀ + t₁ε` of the Weil restriction of the
-affine line is `t₁`. -/
+/-- Conversely, the second coordinate `t₁` of the pair attached to a point `f` of the Weil
+restriction of the affine line is the `ε`-coefficient of `f X` under `A[ε] ⊗[A] T ≃ T[ε]`. -/
+@[simp]
 lemma dualNumberAffineLineHomEquiv_symm_apply_X_one (T : Type*) [CommRing T] [Algebra A T]
-    {t₀ t₁ : T} {f : A[ε][X] →ₐ[A[ε]] A[ε] ⊗[A] T}
-    (hf : f Polynomial.X = (1 : A[ε]) ⊗ₜ t₀ + ε ⊗ₜ t₁) :
-    (dualNumberAffineLineHomEquiv A T).symm f (MvPolynomial.X 1) = t₁ := by
-  simp [dualNumberAffineLineHomEquiv, hf]
+    (f : A[ε][X] →ₐ[A[ε]] A[ε] ⊗[A] T) :
+    (dualNumberAffineLineHomEquiv A T).symm f (MvPolynomial.X 1) =
+      (TauCeti.dualNumberAlgebraTensorAlgEquiv A A T
+        (Algebra.TensorProduct.comm A A[ε] T (f Polynomial.X))).snd := by
+  simp [dualNumberAffineLineHomEquiv]
 
 variable {A} in
 /-- `dualNumberAffineLineHomEquiv` is natural in the `A`-algebra `T`. -/
