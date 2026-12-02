@@ -87,6 +87,22 @@ theorem hessian_const_sub (a : ℝ) {f : M → ℝ} {x : M} (hf : ContMDiffAt I 
   have h := hessian_comp (h := fun t : ℝ ↦ a - t) (contDiffAt_const.sub contDiffAt_id) hf v w
   rwa [hd, deriv_const, zero_mul, zero_mul, add_zero, neg_one_mul] at h
 
+/-- Adding a constant does not change the Hessian, without a differentiability assumption:
+`f` and `f + a` have the same gradient. -/
+@[simp]
+theorem hessian_add_const (f : M → ℝ) (a : ℝ) (x : M) (v w : TangentSpace I x) :
+    hessian I (fun y ↦ f y + a) x v w = hessian I f x v w := by
+  rw [I.hessian_eq_inner_leviCivitaConnection_mgradient, mgradient_add_const,
+    ← I.hessian_eq_inner_leviCivitaConnection_mgradient]
+
+/-- Subtracting a constant does not change the Hessian, without a differentiability assumption:
+`f` and `f - a` have the same gradient. -/
+@[simp]
+theorem hessian_sub_const (f : M → ℝ) (a : ℝ) (x : M) (v w : TangentSpace I x) :
+    hessian I (fun y ↦ f y - a) x v w = hessian I f x v w := by
+  rw [I.hessian_eq_inner_leviCivitaConnection_mgradient, mgradient_sub_const,
+    ← I.hessian_eq_inner_leviCivitaConnection_mgradient]
+
 /-- The Hessian of the square of a `C²` function. -/
 theorem hessian_sq {f : M → ℝ} {x : M} (hf : ContMDiffAt I 𝓘(ℝ) 2 f x)
     (v w : TangentSpace I x) :
