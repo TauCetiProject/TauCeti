@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import TauCeti.LinearAlgebra.Matrix.ColumnBasis
 import TauCeti.Analysis.Convex.Cone.Caratheodory
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyUnimodular
 import TauCeti.Logic.Function.Extend
 import TauCeti.LinearAlgebra.Matrix.MaximalMinor
 import TauCeti.LinearAlgebra.Matrix.MulVec
@@ -168,20 +169,10 @@ theorem exists_natCast_mulVec_eq_of_nonneg [Fintype κ] [DecidableEq κ] (A : Ma
   rw [hxb] at hzb
   -- The integer square submatrix `N` on the columns `e` has determinant `±1`.
   set N := A.submatrix id e
-  have hdet : IsUnit N.det := by
-    obtain ⟨s, hs⟩ : N.det ∈ Set.range SignType.cast := hunit e e.injective
-    have hne : N.det ≠ 0 := e.det_submatrix_ne_zero
-    rw [← hs] at hne ⊢
-    rcases s with _ | _ | _
-    · exact absurd rfl hne
-    · simp
-    · simp
+  have hdet : IsUnit N.det :=
+    isUnit_det_of_mem_range_signType_cast (hunit e e.injective) e.det_submatrix_ne_zero
   -- By Cramer's rule `z` is the integer vector `N⁻¹ *ᵥ b`, which is therefore nonnegative.
-  have hdetK : ((A.map (Int.cast : ℤ → K)).submatrix id e).det ≠ 0 := by
-    rw [submatrix_map]
-    exact (isUnit_det_map_intCast e.det_submatrix_ne_zero).ne_zero
-  have hzN : z = fun k => ((N⁻¹ *ᵥ b) k : K) := mulVec_injective_of_det_ne_zero hdetK
-    (hzb.trans (e.submatrix_mulVec_intCast_nonsing_inv_mulVec hdet b).symm)
+  have hzN : z = fun k => ((N⁻¹ *ᵥ b) k : K) := (map_intCast_mulVec_eq_intCast_iff hdet).1 hzb
   have hN : ∀ k, 0 ≤ (N⁻¹ *ᵥ b) k := fun k => by
     have := hz k
     rwa [hzN, Pi.zero_apply, Int.cast_nonneg_iff] at this

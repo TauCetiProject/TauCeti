@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Pointwise.Set.Scalar
 public import Mathlib.Data.Matrix.Basic
 public import Mathlib.LinearAlgebra.Matrix.DotProduct
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.Pi
 public import Mathlib.LinearAlgebra.Span.Basic
@@ -48,7 +49,9 @@ Since `1 - Aᵏ = (1 - A) (1 + A + ⋯ + Aᵏ⁻¹)`, the image of `1 - Aᵏ` li
 every power of `A` acts trivially on the quotient `Rⁿ / (1 - A) Rⁿ`.
 
 Casting the entries of an integer matrix and of an integer vector into a ring commutes with both
-matrix-vector and vector-matrix multiplication.
+matrix-vector and vector-matrix multiplication. Consequently, by Cramer's rule, if an integer
+square matrix `B` has determinant `±1`, the solution of `B z = v` for an integer vector `v` over
+any commutative ring is the integer vector `B⁻¹ v`.
 
 A matrix invariant under row and column reindexing sends vectors invariant under the column
 permutation to vectors invariant under the row map.
@@ -96,6 +99,8 @@ A `2 × 2` matrix acts linearly on pairs `K × K` by `Matrix.toLinProd` via
   the powers of `A` act trivially on `Rⁿ / (1 - A) Rⁿ`.
 * `Matrix.map_intCast_mulVec` and `Matrix.map_intCast_vecMul`: casting integer entries commutes
   with matrix-vector and vector-matrix multiplication.
+* `Matrix.map_intCast_mulVec_eq_intCast_iff`: Cramer's rule for an integer square matrix with
+  unit determinant and an integer right-hand side.
 * `Matrix.toLinProd_apply`: explicit coordinate formula for `Matrix.toLinProd M q`.
 * `Matrix.toLinProd_finTwoArrowEquiv`: transport of `Matrix.toLinProd` along
   `finTwoArrowEquiv`.
@@ -250,6 +255,19 @@ theorem map_intCast_mulVec_mul_const {R : Type*} [Ring R] (A : Matrix m n ℤ) (
     A.map (Int.cast : ℤ → R) *ᵥ (fun j => (v j : R) * p) = fun i => ((A *ᵥ v) i : R) * p := by
   funext i
   simp only [mulVec, dotProduct, map_apply, Int.cast_sum, Int.cast_mul, Finset.sum_mul, mul_assoc]
+
+/-- **Cramer's rule for unimodular integer matrices.** If an integer square matrix `B` has unit
+determinant and `v` is an integer vector, then over any commutative ring the solution of
+`B z = v` is the integer vector `B⁻¹ v`. -/
+theorem map_intCast_mulVec_eq_intCast_iff [DecidableEq n] {K : Type*} [CommRing K]
+    {B : Matrix n n ℤ} (hB : IsUnit B.det) {v : n → ℤ} {z : n → K} :
+    B.map (Int.cast : ℤ → K) *ᵥ z = (fun i => (v i : K)) ↔ z = fun j => ((B⁻¹ *ᵥ v) j : K) := by
+  have hBK : IsUnit (B.map (Int.cast : ℤ → K)) := by
+    rw [isUnit_iff_isUnit_det, ← Int.cast_det]
+    exact hB.map (Int.castRingHom K)
+  have hz : B.map (Int.cast : ℤ → K) *ᵥ (fun j => ((B⁻¹ *ᵥ v) j : K)) = fun i => (v i : K) := by
+    rw [map_intCast_mulVec, mulVec_mulVec, mul_nonsing_inv _ hB, one_mulVec]
+  rw [← hz, (mulVec_injective_of_isUnit hBK).eq_iff]
 
 omit [Fintype n] in
 /-- Casting an integer vector and an integer matrix entrywise commutes with vector-matrix

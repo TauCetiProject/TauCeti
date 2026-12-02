@@ -14,6 +14,8 @@ import Mathlib.Data.Matrix.ColumnRowPartitioned
 import Mathlib.LinearAlgebra.Matrix.Dual
 import TauCeti.Analysis.Convex.KreinMilman
 import TauCeti.Analysis.Convex.Polyhedron.Extreme
+import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyUnimodular
 import TauCeti.LinearAlgebra.Matrix.MulVec
 import TauCeti.LinearAlgebra.Matrix.Rank
 
@@ -31,8 +33,9 @@ points (`Set.extremePoints`). A row `i` is *tight* at a point `z` when `(A z) i 
   (`Matrix.IsTotallyUnimodular`: every square submatrix has determinant `0`, `1` or `-1`) and `b`
   is an integer vector, every vertex of `{x | A x ≤ b}` has integer coordinates. By the criterion,
   `|n|` of the rows tight at a vertex `z` form a nonsingular square submatrix `B`, whose
-  determinant is then `±1`; `z` solves `B z = b'` for the corresponding part `b'` of `b`, so by
-  Cramer's rule `z = B⁻¹ b'` is an integer vector.
+  determinant is then `±1` (`Matrix.IsTotallyUnimodular.isUnit_det_submatrix`); `z` solves
+  `B z = b'` for the corresponding part `b'` of `b`, so by Cramer's rule
+  (`Matrix.map_intCast_mulVec_eq_intCast_iff`) `z = B⁻¹ b'` is an integer vector.
 * **Integral optima.** If moreover a linear function `x ↦ c ⬝ᵥ x` attains its maximum over the
   real polyhedron, it attains it at an integer point. Cutting the polyhedron down by the box
   `⌊x₀⌋ ≤ x ≤ ⌈x₀⌉` around a maximiser `x₀` gives a compact polyhedron, still cut out by a totally
@@ -105,31 +108,22 @@ theorem IsTotallyUnimodular.integral_of_mem_extremePoints {A : Matrix m n ℤ}
     rw [row_transpose, ← mulVec_injective_iff]
     intro u v huv
     refine sub_eq_zero.1 (hker _ fun i hi => ?_)
-    have := congrFun huv ⟨i, hi⟩
-    simpa [mulVec, dotProduct, mul_sub, Finset.sum_sub_distrib, sub_eq_zero] using this
+    rw [mulVec_sub, Pi.sub_apply, sub_eq_zero]
+    exact congrFun huv ⟨i, hi⟩
   obtain ⟨e, he⟩ := linearIndependent_row_iff_exists_det_submatrix_ne_zero.1 hli
   -- The integer square submatrix `B` on these rows has determinant `±1`.
   set B := A.submatrix (fun k => (e k : m)) id
-  have hBdet : (B.map ((↑) : ℤ → 𝕜)).det ≠ 0 := by
-    have hT : (A'.submatrix ((↑) : T → m) id)ᵀ.submatrix id e = (B.map ((↑) : ℤ → 𝕜))ᵀ := by
-      ext; simp [A', B]
-    rwa [hT, det_transpose] at he
   have hunit : IsUnit B.det := by
-    have hB₀ : B.det ≠ 0 := fun h => hBdet (by rw [← Int.cast_det, h, Int.cast_zero])
-    obtain ⟨s, hs⟩ : B.det ∈ range SignType.cast :=
-      (isTotallyUnimodular_iff_fintype A).1 hA n _ id
-    rw [← hs] at hB₀ ⊢
-    rcases s with _ | _ | _
-    · exact absurd rfl hB₀
-    · simp
-    · simp
+    have hT : (A'.submatrix ((↑) : T → m) id)ᵀ.submatrix id e =
+        (A'.submatrix (fun k => (e k : m)) id)ᵀ := by
+      ext; simp
+    rw [hT, det_transpose] at he
+    exact hA.isUnit_det_submatrix (det_submatrix_ne_zero_of_map (Int.castRingHom 𝕜) he)
   -- On these rows `z` solves `B z = b`, so by Cramer's rule it is the integer vector `B⁻¹ b`.
   set v : n → ℤ := fun k => b (e k)
   have hBz : B.map ((↑) : ℤ → 𝕜) *ᵥ z = fun k => (v k : 𝕜) := funext fun k => by
     simpa [A', B, v, mulVec, dotProduct] using (e k).property
-  have hzB : z = fun j => ((B⁻¹ *ᵥ v) j : 𝕜) := by
-    refine mulVec_injective_of_det_ne_zero hBdet (hBz.trans ?_)
-    rw [map_intCast_mulVec, mulVec_mulVec, mul_nonsing_inv _ hunit, one_mulVec]
+  have hzB := (map_intCast_mulVec_eq_intCast_iff hunit).1 hBz
   exact fun j => ⟨(B⁻¹ *ᵥ v) j, congrFun hzB j⟩
 
 end Field
