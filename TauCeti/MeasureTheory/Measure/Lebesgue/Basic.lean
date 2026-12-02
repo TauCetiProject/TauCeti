@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-public import TauCeti.Analysis.Normed.Operator.LinearIsometryEquiv.Prod
 
 /-!
 # Lebesgue measure of intervals and centered interval differences
@@ -29,17 +28,10 @@ and the resulting finite-horizon measure has total mass `T`.
 
 On finite coordinate spaces, reindexing the coordinates and rescaling them by factors whose product
 has absolute value one, for instance changing their signs, preserves Lebesgue measure
-(`TauCeti.volume_preserving_mul_comp`). The reflection `(x, y) ↦ (-x, y)` of `E × F` preserves
-every product measure `μ.prod ν` with `μ` invariant under negation and `ν` s-finite, such as
-Lebesgue measure on the plane (`LinearIsometryEquiv.measurePreserving_negFst`).
+(`TauCeti.volume_preserving_mul_comp`).
 
 The Lebesgue measure of a finite union of pairwise disjoint intervals `Ι (a i) (b i)` is the sum of
 their lengths (`TauCeti.volume_biUnion_uIoc_eq_ofReal_sum`).
-
-Cutting a closed box `Set.Icc a b` in a product of partial orders along coordinate `k` at `t`
-produces two sub-boxes that are almost-everywhere disjoint for any product measure whose `k`-th
-factor has no atoms (`TauCeti.aeDisjoint_Icc_update`), as their intersection lies in a coordinate
-hyperplane of measure zero.
 
 Lebesgue measure on `[0, 1]` is a probability measure
 (`TauCeti.isProbabilityMeasure_restrict_Icc_zero_one`).
@@ -145,24 +137,6 @@ theorem volume_preserving_mul_comp {ι ι' : Type*} [Fintype ι] [Fintype ι'] (
   exact hmul.comp
     (volume_preserving_arrowCongr' e.symm (MeasurableEquiv.refl ℝ) (MeasurePreserving.id _))
 
-/-- The reflection `(x, y) ↦ (-x, y)` of `E × F` preserves a product measure `μ.prod ν` whose first
-factor is invariant under negation and whose second factor is s-finite. In particular it preserves
-Lebesgue measure on the plane. -/
-theorem _root_.LinearIsometryEquiv.measurePreserving_negFst {R E F : Type*} [Semiring R]
-    [SeminormedAddCommGroup E] [SeminormedAddCommGroup F] [Module R E] [Module R F]
-    [MeasurableSpace E] [MeasurableSpace F] [MeasurableNeg E] (μ : Measure E) (ν : Measure F)
-    [μ.IsNegInvariant] [SFinite ν] :
-    MeasurePreserving (LinearIsometryEquiv.negFst R E F) (μ.prod ν) (μ.prod ν) := by
-  have hm : Measurable (Prod.map (Neg.neg : E → E) (id : F → F)) :=
-    measurable_neg.prodMap measurable_id
-  rw [LinearIsometryEquiv.coe_negFst]
-  refine ⟨hm, Measure.ext fun s hs => ?_⟩
-  -- Sectionwise, `ν` measures the section of the reflected set at `x` as that of `s` at `-x`,
-  -- and integrating over `x` against the negation-invariant `μ` removes the sign.
-  rw [Measure.map_apply hm hs, Measure.prod_apply hs, Measure.prod_apply (hm hs)]
-  exact (Measure.measurePreserving_neg μ).lintegral_comp_emb
-    (MeasurableEquiv.neg E).measurableEmbedding fun x => ν (Prod.mk x ⁻¹' s)
-
 /-- The measure of a finite union of pairwise disjoint intervals `Ι (a i) (b i)` is the sum of their
 lengths `max (a i) (b i) - min (a i) (b i)`. -/
 theorem volume_biUnion_uIoc_eq_ofReal_sum {ι : Type*} (I : Finset ι) (a b : ι → ℝ)
@@ -173,16 +147,6 @@ theorem volume_biUnion_uIoc_eq_ofReal_sum {ι : Type*} (I : Finset ι) (a b : ι
     ENNReal.ofReal_sum_of_nonneg fun i _ ↦ sub_nonneg.2 min_le_max]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Real.volume_uIoc, ← max_sub_min_eq_abs', max_comm, min_comm]
-
-/-- The two sub-boxes obtained by splitting `Set.Icc a b` along coordinate `k` at `t` meet in the
-hyperplane slice `x k = t`, which is null for a product measure whose `k`-th factor has no atoms;
-hence they are almost-everywhere disjoint. -/
-theorem aeDisjoint_Icc_update {ι : Type*} [Fintype ι] [DecidableEq ι] {α : ι → Type*}
-    [∀ i, PartialOrder (α i)] [∀ i, MeasurableSpace (α i)] {μ : ∀ i, Measure (α i)}
-    [∀ i, SigmaFinite (μ i)] (a b : ∀ i, α i) (k : ι) [NullSingletonClass (μ k)] (t : α k) :
-    AEDisjoint (Measure.pi μ) (Icc a (Function.update b k t)) (Icc (Function.update a k t) b) :=
-  measure_mono_null (fun x ⟨⟨_, hx₁⟩, ⟨hx₂, _⟩⟩ =>
-    le_antisymm (by simpa using hx₁ k) (by simpa using hx₂ k)) (Measure.pi_hyperplane μ k t)
 
 open Metric in
 /-- If `ℓ ≤ r` and `ℓ ≤ b - a`, then the open interval `(a, b)` meets the interval of radius `r`
