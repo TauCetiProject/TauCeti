@@ -57,7 +57,7 @@ theorem card_le_prod_card_mul_card_of_forall_exists_scalar_smul
 at most `p i` on block `i`. A moment bounded pointwise by `2 D` contributes at most
 `2 (p 0 * p 1)^f (t.card * D)` on the scalar translates of `t`. In the Bessel application,
 `t.card * D` is the identity second moment and `t` enumerates the reduced Bessel subgroup. -/
-theorem sum_secondMoment_inScalarCoset_le {n : Type*} [Fintype n] [DecidableEq n]
+theorem sum_le_of_forall_exists_scalar_smul {n : Type*} [Fintype n] [DecidableEq n]
     {W : Fin 2 → Type*} [∀ i, Fintype (W i)]
     {F : (Σ i, W i) → Type*} [∀ w, Semiring (F w)] [∀ w, Fintype (F w)]
     {s t : Finset (∀ w, GL n (F w))} {p : Fin 2 → ℕ} {f D : ℕ}
