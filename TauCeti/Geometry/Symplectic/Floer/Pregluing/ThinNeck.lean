@@ -81,41 +81,6 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
   {ω : SymplecticForm V} {H : ℝ → V → ℝ} {J : ℝ → V → AlmostComplexStructure V}
   {W : Set (ℝ × V)} {K : Set V}
 
-/-- The actions of the loops of the translates `w_k(· ∓ R_k, ·)` converge to those of their
-`C¹` limit, slice by slice. -/
-private theorem tendsto_hamiltonianAction_comp_add {ι : Type*} {l : Filter ι}
-    [l.IsCountablyGenerated] (hH : Continuous (uncurry H)) {w : ι → ℝ × ℝ → V} {c : ι → ℝ}
-    {u : ℝ × ℝ → V} (hw : ∀ k, ContDiff ℝ 1 (w k)) (hu : ContDiff ℝ 1 u)
-    (hwu : TendstoLocallyUniformly (fun k z ↦ w k (z + (c k, 0))) u l)
-    (hdwu : TendstoLocallyUniformly (fun k z ↦ fderiv ℝ (w k) (z + (c k, 0))) (fderiv ℝ u) l)
-    (s : ℝ) :
-    Tendsto (fun k ↦ ω.hamiltonianAction H (fun t ↦ w k (s + c k, t))) l
-      (𝓝 (ω.hamiltonianAction H (fun t ↦ u (s, t)))) := by
-  have hd : (fun k ↦ fderiv ℝ (fun z ↦ w k (z + (c k, 0)))) =
-      fun k z ↦ fderiv ℝ (w k) (z + (c k, 0)) :=
-    funext fun k ↦ funext fun z ↦ fderiv_comp_add_right _
-  have h := ω.tendsto_hamiltonianAction_slice_of_tendstoLocallyUniformly hH
-    (v := fun k z ↦ w k (z + (c k, 0)))
-    (.of_forall fun k ↦ (hw k).comp (contDiff_id.add contDiff_const)) hu hwu (hd ▸ hdwu) s
-  simpa only [Prod.mk_add_mk, add_zero] using h
-
-/-- The energy of a Floer cylinder over a window `[a, b] × [0, 1]` is at most the increase of the
-action over any larger window `[a', b'] ⊇ [a, b]`. -/
-private theorem integral_floerEnergyDensity_le_hamiltonianAction_sub
-    (hH : ContDiff ℝ 1 (uncurry H)) (hJt : ∀ t, ∀ x ∈ K, ω.Tames (J t x))
-    {w : ℝ × ℝ → V} (hw : ContDiff ℝ 2 w) (hwper : ∀ s, Periodic (fun t ↦ w (s, t)) 1)
-    (hwK : ∀ s t, w (s, t) ∈ K)
-    (hwF : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      (J z.2 (w z)) (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun z ↦ H z.2) w z : ℝ × ℝ →ₗ[ℝ] V))
-    {a b a' b' : ℝ} (hab : a ≤ b) (ha : a' ≤ a) (hb : b ≤ b') :
-    ∫ z in Icc a b ×ˢ Icc 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) w z ≤
-      ω.hamiltonianAction H (fun t ↦ w (b', t)) - ω.hamiltonianAction H (fun t ↦ w (a', t)) := by
-  have hmono := ω.monotone_hamiltonianAction_of_floer (J := fun z ↦ J z.2 (w z)) hH hw hwper
-    (fun z _ ↦ hJt _ _ (hwK _ _)) hwF
-  rw [ω.integral_floerEnergyDensity_eq_hamiltonianAction_sub hH isOpen_univ hw.contDiffOn hab
-    (subset_univ _) fun s _ ↦ by simpa using hwper s 0]
-  linarith [hmono ha, hmono hb]
-
 /-- **A window of small action increase near an orbit at one point.** Let `y` be a one-periodic
 orbit in `K`, under the hypotheses of `exists_pos_forall_dist_lt_of_floer_of_dist_lt`. For every
 `ε > 0` there are `δ`, `ρ` and `η > 0` such that, for a Floer cylinder `w` on `ℝ × ℝ` with loops of
@@ -165,9 +130,10 @@ private theorem exists_pos_forall_norm_sub_le_and_integral_floerEnergyDensity_le
       (fun z hz ↦ hwF z ⟨mem_univ _, hz.2⟩) hE s₀ hs₀ h₀ z.1 ⟨hc.trans hz.1.1, hz.1.2.trans hd⟩
       z.2).le
   · rcases le_or_gt c d with hcd | hcd
-    · exact (integral_floerEnergyDensity_le_hamiltonianAction_sub (hH.of_le (by norm_num)) hJt
-        (hw.of_le (by norm_num)) hwper hwK hwF (a' := a) (b' := b) hcd (by linarith)
-        (by linarith)).trans (hA.le.trans (min_le_right _ _))
+    · exact (ω.integral_floerEnergyDensity_le_hamiltonianAction_sub (J := fun z ↦ J z.2 (w z))
+        (hH.of_le (by norm_num)) (hw.of_le (by norm_num)) hwper (fun z _ ↦ hJt _ _ (hwK _ _)) hwF
+        (a' := a) (b' := b) hcd (by linarith) (by linarith)).trans
+        (hA.le.trans (min_le_right _ _))
     · rw [Icc_eq_empty (not_le.2 hcd), empty_prod, Measure.restrict_empty, integral_zero_measure]
       exact hε.le
 
@@ -234,9 +200,9 @@ theorem exists_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_neck {�
   -- The actions of the loops of `w_k` at the two edges of the neck converge.
   have hsub (k : ι) (z : ℝ × ℝ) : z - (R k, 0) = z + (-R k, 0) := by
     rw [sub_eq_add_neg, Prod.neg_mk, neg_zero]
-  have hAwu := tendsto_hamiltonianAction_comp_add (ω := ω) hH.continuous hw1 hu
+  have hAwu := ω.tendsto_hamiltonianAction_comp_add hH.continuous hw1 hu
     (c := fun k ↦ -R k) (by simpa only [hsub] using hwu) (by simpa only [hsub] using hdwu) T
-  have hAwv := tendsto_hamiltonianAction_comp_add (ω := ω) hH.continuous hw1 hv hwv hdwv (-T)
+  have hAwv := ω.tendsto_hamiltonianAction_comp_add hH.continuous hw1 hv hwv hdwv (-T)
   have hwx : Tendsto (fun k ↦ w k ((T + ρ, 0) - (R k, 0))) l (𝓝 (u (T + ρ, 0))) :=
     (hwu.tendstoLocallyUniformlyOn (s := univ)).tendsto_at (mem_univ _)
   refine ⟨T + ρ, ?_⟩
@@ -308,7 +274,7 @@ theorem exists_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_negEnd 
   have hsub (k : ι) (z : ℝ × ℝ) : z - (R k, 0) = z + (-R k, 0) := by
     rw [sub_eq_add_neg, Prod.neg_mk, neg_zero]
   -- The action of the loop of `w_k` at `-(R_k + T)` converges to that of `u(-T, ·)`.
-  have hAwu := tendsto_hamiltonianAction_comp_add (ω := ω) hH.continuous hw1 hu
+  have hAwu := ω.tendsto_hamiltonianAction_comp_add hH.continuous hw1 hu
     (c := fun k ↦ -R k) (by simpa only [hsub] using hwu) (by simpa only [hsub] using hdwu) (-T)
   have hwx : Tendsto (fun k ↦ w k ((-(T + ρ), 0) - (R k, 0))) l (𝓝 (u (-(T + ρ), 0))) :=
     (hwu.tendstoLocallyUniformlyOn (s := univ)).tendsto_at (mem_univ _)
@@ -386,7 +352,7 @@ theorem exists_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_posEnd 
         (Metric.ball_mem_nhds _ (half_pos hη)))).exists
   have hw1 (k : ι) : ContDiff ℝ 1 (w k) := (hw k).of_le (by norm_num)
   -- The action of the loop of `w_k` at `R_k + T` converges to that of `v(T, ·)`.
-  have hAwv := tendsto_hamiltonianAction_comp_add (ω := ω) hH.continuous hw1 hv hwv hdwv T
+  have hAwv := ω.tendsto_hamiltonianAction_comp_add hH.continuous hw1 hv hwv hdwv T
   have hwx : Tendsto (fun k ↦ w k ((T + ρ, 0) + (R k, 0))) l (𝓝 (v (T + ρ, 0))) :=
     (hwv.tendstoLocallyUniformlyOn (s := univ)).tendsto_at (mem_univ _)
   refine ⟨T + ρ, ?_⟩
@@ -408,44 +374,6 @@ theorem exists_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_posEnd 
     (by linarith [le_max_left b (R k + T + ρ)])
   rw [show R k + T + ρ = T + ρ + R k by ring]
   exact (dist_triangle _ (v (T + ρ, 0)) _).trans_lt (by linarith)
-
-/-- The loops of a `C¹` map converging in `C¹` to the stationary cylinder over an orbit `y`, at a
-rate `f → 0`, converge at the time `0` to `y(0)`, and their actions converge to `A_H(y)`. -/
-private theorem tendsto_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le
-    {l : Filter ℝ} [l.IsCountablyGenerated] (hH : Continuous (uncurry H)) {u : ℝ × ℝ → V}
-    (hu : ContDiff ℝ 1 u) {y : ℝ → V}
-    (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) {f : ℝ → ℝ}
-    (hf : Tendsto f l (𝓝 0))
-    (hb : ∀ᶠ s in l, ∀ t ∈ Icc (0 : ℝ) 1, ‖u (s, t) - y t‖ +
-      ‖fderiv ℝ u (s, t) -
-        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (y t))‖ ≤
-          f s) :
-    Tendsto (fun s ↦ u (s, 0)) l (𝓝 (y 0)) ∧
-      Tendsto (fun s ↦ ω.hamiltonianAction H (fun t ↦ u (s, t))) l
-        (𝓝 (ω.hamiltonianAction H y)) := by
-  have hderiv (s t : ℝ) : deriv (fun t ↦ u (s, t)) t = fderiv ℝ u (s, t) (0, 1) :=
-    (hasDerivAt_slice_right ((hu.differentiable one_ne_zero) (s, t))).deriv
-  -- Both terms of the bound are at most `f s`, which is eventually below every `ε > 0`.
-  have hsmall {g : ℝ → ℝ → V} {g₀ : ℝ → V}
-      (hg : ∀ᶠ s in l, ∀ t ∈ Icc (0 : ℝ) 1, ‖g s t - g₀ t‖ ≤ f s) :
-      TendstoUniformlyOn g g₀ l (Icc 0 1) :=
-    Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ by
-      filter_upwards [hg, hf.eventually (Iio_mem_nhds hε)] with s hs hfs t ht
-      rw [dist_comm, dist_eq_norm]
-      exact (hs t ht).trans_lt hfs
-  have hloop : TendstoUniformlyOn (fun s t ↦ u (s, t)) y l (Icc 0 1) :=
-    hsmall (hb.mono fun s hs t ht ↦ (le_add_of_nonneg_right (norm_nonneg _)).trans (hs t ht))
-  refine ⟨hloop.tendsto_at (left_mem_Icc.2 zero_le_one), ω.tendsto_hamiltonianAction hH
-    (.of_forall fun s ↦ (hu.continuous.comp (continuous_const.prodMk continuous_id)).continuousOn)
-    (.of_forall fun s ↦ hu.contDiffOn.continuousOn_deriv_slice_right isOpen_univ
-      fun _ _ ↦ mem_univ _) hloop (hsmall (hb.mono fun s hs t ht ↦ ?_))⟩
-  -- The derivative of the loop is `du(s, t)(0, 1)`, and that of `y` is `X_{H_t}(y(t))`.
-  rw [hderiv, (hy t).deriv]
-  refine le_trans ?_ ((le_add_of_nonneg_left (norm_nonneg _)).trans (hs t ht))
-  have h := (fderiv ℝ u (s, t) -
-    (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (y t))).le_opNorm
-      ((0 : ℝ), (1 : ℝ))
-  simpa using h
 
 /-- **The a priori estimate for Floer cylinders converging to a broken trajectory.** Let `H` and
 `J` be as in `exists_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_neck`, with every
@@ -523,14 +451,15 @@ theorem eventually_exists_ae_eq_jet_sub_preglue_and_norm_le_of_tendsto_hamiltoni
   have hv1 : ContDiff ℝ 1 v := hv.of_le one_le_two
   -- The exponential convergence of `u` and `v` gives the convergence of their loops at `t = 0`
   -- and of their actions.
-  obtain ⟨hux₀, hAux⟩ := tendsto_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le
+  obtain ⟨hux₀, hAux⟩ := ω.tendsto_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le
     hHc hu1 hx (Real.tendsto_const_mul_exp_neg_mul_atTop C₀ hκ₀) hux
-  obtain ⟨hum₀, hAum⟩ := tendsto_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le
+  obtain ⟨hum₀, hAum⟩ := ω.tendsto_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le
     hHc hu1 hxm (Real.tendsto_const_mul_exp_mul_atBot C₀ hκ₀) hum
-  obtain ⟨-, hAvx⟩ := tendsto_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le
+  obtain ⟨-, hAvx⟩ := ω.tendsto_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le
     hHc hv1 hx (Real.tendsto_const_mul_exp_mul_atBot C₀ hκ₀) hvx
-  obtain ⟨hvxp₀, hAvxp⟩ := tendsto_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le
-    hHc hv1 hxp (Real.tendsto_const_mul_exp_neg_mul_atTop C₀ hκ₀) hvxp
+  obtain ⟨hvxp₀, hAvxp⟩ :=
+    ω.tendsto_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le hHc hv1 hxp
+      (Real.tendsto_const_mul_exp_neg_mul_atTop C₀ hκ₀) hvxp
   -- The return maps at the three orbits fix no nonzero vector.
   have hH2 : ContDiff ℝ 2 (uncurry H) := hH.of_le (by norm_num)
   refine eventually_exists_ae_eq_jet_sub_preglue_and_norm_le_of_neck hH hHper hW hJ hJper hK hKW
