@@ -611,13 +611,13 @@ theorem BlockTriangular.bijOn_range_blockDiagonalPart {R : Type*} [CommRing R] [
       rw [mul_sub, sub_mul, hM₀M₀.eq, hM₀M₀.eq]
     rw [this]
     exact isNilpotent_of_apply_eq_zero_of_le
-      (hM₀.mul_apply_eq_zero_of_le' (hM₀.mul_apply_eq_zero_of_le hN))
+      ((hM₀.mul_strictBlockTriangular hN).mul_blockTriangular hM₀)
   have hnil₂ : _root_.IsNilpotent (M * M₀ * M - M) := by
     have : M * M₀ * M - M = -(M * (M - M₀) * M) := by
       rw [mul_sub, sub_mul, hMM.eq, hMM.eq, neg_sub]
     rw [this]
     exact (isNilpotent_of_apply_eq_zero_of_le
-      (hM.mul_apply_eq_zero_of_le' (hM.mul_apply_eq_zero_of_le hN))).neg
+      ((hM.mul_strictBlockTriangular hN).mul_blockTriangular hM)).neg
   have hlin (N : Matrix m m R) : toLinAlgEquiv' N = N.mulVecLin :=
     LinearMap.ext fun v ↦ by rw [toLinAlgEquiv'_apply, mulVecLin_apply]
   rw [← hlin, ← hlin]
