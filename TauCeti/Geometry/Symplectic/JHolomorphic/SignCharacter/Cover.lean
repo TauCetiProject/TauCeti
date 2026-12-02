@@ -40,10 +40,11 @@ which is `+` when `φ` is not a restriction
 of the twisted normal operators of `C'` are these products is an analytic statement not proved
 here; at the level of kernels, the splitting is proved for double covers in
 `TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.DoubleCover`, and for covers of every
-finite degree its consequence modulo `2`, that the kernel dimension of a twist `φ` of the cover is
-the sum of those of the twists `χ` of `C` with `χ|H = φ`, in
-`TauCeti.finrank_signTwisted_domRestrict_inf_modEq_finsum` (in
-`TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.OddCover` for the normal operator).
+finite degree its consequence modulo `2`, for spaces of twisted maps, that the dimension for a
+twist `φ` of the cover is the sum of those for the twists `χ` of `C` with `χ|H = φ`, in
+`TauCeti.finrank_signTwisted_domRestrict_inf_modEq_finsum`. For the normal operator,
+`TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.OddCover` states it only for the untwisted
+operator of the cover (`φ = 0`).
 
 **Covers of odd degree.** If `[Λ : H]` is odd, restriction is a bijection of sign characters
 (`AddMonoidHom.domRestrictHom_zmod_bijective_of_coprime`), so `s' (χ|H) = s χ`

@@ -660,8 +660,8 @@ private theorem natCast_finrank_signTwisted_comp_inf_of_surjective {S : Submodul
     have hbot : signTwisted K (j.comp f) φ ⊓ S = ⊥ := by
       refine eq_bot_iff.2 fun v hv ↦ (Submodule.mem_bot K).2 (funext fun z ↦ ?_)
       have h := hv.1 g z
-      rw [AddMonoidHom.comp_apply, hg, map_zero, add_zero, hφg, hilbertSign_one, Units.neg_smul,
-        one_smul] at h
+      simp only [AddMonoidHom.comp_apply, hg, map_zero, add_zero, hφg, hilbertSign_one,
+        Units.neg_smul, one_smul] at h
       exact eq_zero_of_eq_neg_of_invertible_two (R := K) h
     rw [hset, finsum_mem_empty, hbot, finrank_bot, Nat.cast_zero]
 
@@ -779,9 +779,13 @@ theorem finrank_signTwisted_domRestrict_inf_modEq_finsum
       ∑ᶠ χ ∈ {χ : G →+ ZMod 2 | χ.domRestrict H = φ},
         finrank K ↥(signTwisted K j χ ⊓ S) [MOD 2] := by
   have : H.subtype.range.FiniteIndex := by rwa [AddSubgroup.range_subtype]
-  -- `j.domRestrict H` is `j.comp H.subtype` by definition.
-  have : FiniteDimensional K ↥(signTwisted K (j.comp H.subtype) φ ⊓ S) :=
-    ‹FiniteDimensional K ↥(signTwisted K (j.domRestrict H) φ ⊓ S)›
+  -- Restricting to `H` is composing with `H.subtype`.
+  have hj : j.domRestrict H = j.comp H.subtype := AddMonoidHom.ext fun _ ↦ rfl
+  have hχ : ∀ χ : G →+ ZMod 2, χ.domRestrict H = χ.comp H.subtype :=
+    fun _ ↦ AddMonoidHom.ext fun _ ↦ rfl
+  have : FiniteDimensional K ↥(signTwisted K (j.comp H.subtype) φ ⊓ S) := hj ▸ inferInstance
+  rw [hj]
+  simp_rw [hχ]
   exact finrank_signTwisted_comp_inf_modEq_finsum hS H.subtype φ
 
 end FiniteIndex
