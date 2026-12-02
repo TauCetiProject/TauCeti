@@ -43,7 +43,7 @@ with slope at most `1/4` (`TauCeti.Floer.exchangeMap`).
   `TauCeti.Floer.image_exchangeMap_thricePuncturedSphereReal_inter_pos_fst_positiveEndCoord_inf`);
   it fixes the circles `s = R` of the input ends and translates the circles `s = -R` of the
   output end by `c` (`TauCeti.Floer.exchangeMap_cylindricalEndLift`,
-  `TauCeti.Floer.exchangeMap_cylindricalEndLift_inf`, `TauCeti.Floer.exchangeMap_endChart`,
+  `TauCeti.Floer.exchangeMap_cylindricalEndLift_inf`,
   `TauCeti.Floer.eventually_exchangeMap_endChart`,
   `TauCeti.Floer.eventually_exchangeMap_endChart_inf`). So when the loops of a map `u` along the
   circles of the input ends and of the output end recentred at `c` converge, the loops of
@@ -496,19 +496,7 @@ theorem image_exchangeMap_thricePuncturedSphereReal_inter_pos_fst_positiveEndCoo
       mem_thricePuncturedSphereReal_inter_pos_fst_positiveEndCoord_inf_iff]
     rcases le_or_gt ‖Complex.equivRealProdCLM.symm y‖ 3 with h₃ | h₃
     · rw [exchangeMap_of_norm_le h₃]
-    · -- Off the disc `‖w‖ ≤ 3`, `Φ_c` moves points horizontally by at most `c ≤ 1`.
-      have he : Complex.equivRealProdCLM.symm (exchangeMap c y) -
-          Complex.equivRealProdCLM.symm y = (((exchangeMap c y).1 - y.1 : ℝ) : ℂ) := by
-        simp only [Complex.equivRealProdCLM_symm_apply, snd_exchangeMap]
-        push_cast
-        ring
-      have hd : ‖Complex.equivRealProdCLM.symm (exchangeMap c y) -
-          Complex.equivRealProdCLM.symm y‖ ≤ 1 := by
-        rw [he, Complex.norm_real, Real.norm_eq_abs, abs_le]
-        constructor <;> linarith [le_fst_exchangeMap hc₀ y, fst_exchangeMap_le hc₀ y]
-      have h₁ := norm_sub_norm_le (Complex.equivRealProdCLM.symm y)
-        (Complex.equivRealProdCLM.symm (exchangeMap c y))
-      rw [norm_sub_rev] at h₁
+    · obtain ⟨h₁, -, -⟩ := norm_exchangeMap_bounds hc₀ hc₁ y
       exact iff_of_true (by linarith) (by linarith)
   conv_lhs => rw [h]
   exact image_preimage_eq _ (surjective_exchangeMap (abs_le.2 ⟨by linarith, hc₁⟩))
@@ -539,17 +527,12 @@ theorem exchangeMap_cylindricalEndLift_inf (c : ℝ) {R : ℝ} (hR : 1 ≤ R) (t
     rw [mul_one] at h
     linarith [fourteen_le_two_mul_exp_two_pi]
 
-/-- On the circle `s = R ≥ 0` of an input end, `Φ_c` is the identity. -/
-theorem exchangeMap_endChart (c : ℝ) {q : Puncture} (hq : q ≠ inf) {R : ℝ} (hR : 0 ≤ R)
-    (t : ℝ) : exchangeMap c (endChart q (R, t)) = endChart q (R, t) := by
-  rw [endChart_mk, exchangeMap_cylindricalEndLift c hq hR]
-
 /-- Eventually in the height `R`, `Φ_c` fixes the circles of an input end. -/
 theorem eventually_exchangeMap_endChart (c : ℝ) {q : Puncture} (hq : q ≠ inf) :
     ∀ᶠ R : ℝ in atTop, ∀ t : ℝ, exchangeMap c (endChart q (q.endSign * R, t)) =
       Complex.equivRealProdCLM (q.cylindricalEndLift (↑R + ↑t * Complex.I)) := by
   filter_upwards [eventually_ge_atTop 0] with R hR t
-  rw [endSign_eq_one hq, one_mul, exchangeMap_endChart c hq hR, endChart_mk]
+  rw [endSign_eq_one hq, one_mul, endChart_mk, exchangeMap_cylindricalEndLift c hq hR]
 
 /-- Eventually in the height `R`, `Φ_c` maps the circles of the output end to those of the output
 end recentred at `c`. -/

@@ -227,9 +227,11 @@ theorem IsNondegenerate.integral_floerEnergyDensity_exchangePerturbation_eq_asym
       (mdifferentiableAt_exchangeMap hc₀ hc₁ hu hw)
   -- The input caps end at the loops of `u ∘ Φ_c`, which are those of `u` near the inputs.
   have h₀v (t : ℝ) : D₀ (1, t) = (u ∘ exchangeMap c) (endChart zero (0, t)) := by
-    rw [comp_apply, exchangeMap_endChart c (by decide) le_rfl, h₀]
+    rw [comp_apply, endChart_mk, exchangeMap_cylindricalEndLift c (by decide) le_rfl,
+      ← endChart_mk, h₀]
   have h₁v (t : ℝ) : D₁ (1, t) = (u ∘ exchangeMap c) (endChart one (0, t)) := by
-    rw [comp_apply, exchangeMap_endChart c (by decide) le_rfl, h₁]
+    rw [comp_apply, endChart_mk, exchangeMap_cylindricalEndLift c (by decide) le_rfl,
+      ← endChart_mk, h₁]
   have key := hω.integral_floerEnergyDensity_pairOfPantsPerturbation_eq_asymptoticCappedAction hH
     hHs hB hv hD₀ hD₁ h₀₁ h₁₀ h₀v h₁v (tendsto_comp_exchangeMap_endChart hx hxinf) hEv hAv
   rw [pairOfPantsGluedDisc_comp_exchangeMap, asymptoticCappedAction_comp_exchangeMap ω hc₀ hc₁ hu,
