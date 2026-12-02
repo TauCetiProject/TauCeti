@@ -99,9 +99,6 @@ state space with measurable singletons. -/
 theorem transitionMatrix_lazyKernel [DecidableEq S] (κ : Kernel S S) [IsFiniteKernel κ] :
     (lazyKernel κ).transitionMatrix = (2⁻¹ : ℝ) • (1 + κ.transitionMatrix) := by
   ext x y
-  rw [transitionMatrix_apply, lazyKernel_apply, Matrix.smul_apply, Matrix.add_apply,
-    transitionMatrix_apply, measureReal_ennreal_smul_apply, measureReal_add_apply,
-    Matrix.one_apply]
-  by_cases hxy : x = y <;> simp [hxy]
+  by_cases hxy : x = y <;> simp [measureReal_add_apply, hxy, -smul_add]
 
 end ProbabilityTheory.Kernel

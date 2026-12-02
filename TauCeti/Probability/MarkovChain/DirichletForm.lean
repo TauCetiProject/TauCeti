@@ -10,6 +10,8 @@ public import Mathlib.Probability.Moments.Variance
 public import Mathlib.Topology.MetricSpace.Lipschitz
 import Mathlib.Basic.Real.Pointwise
 import Mathlib.Topology.Order.Compact
+import TauCeti.Probability.Kernel.Invariance
+import TauCeti.Probability.Moments.Variance
 
 /-!
 # The Dirichlet form and the spectral gap of a finite Markov chain
@@ -96,6 +98,22 @@ theorem dirichletForm_add_const (c : ℝ) :
     κ.dirichletForm π (fun x => f x + c) = κ.dirichletForm π f := by
   simp [dirichletForm_def]
 
+/-- Subtracting a constant from `f` does not change its Dirichlet form. -/
+@[simp]
+theorem dirichletForm_sub_const (c : ℝ) :
+    κ.dirichletForm π (fun x => f x - c) = κ.dirichletForm π f := by
+  simp [dirichletForm_def]
+
+/-- A constant function has Dirichlet form `0`. -/
+@[simp]
+theorem dirichletForm_const (c : ℝ) : κ.dirichletForm π (fun _ => c) = 0 := by
+  simp [dirichletForm_def]
+
+/-- Negating `f` does not change its Dirichlet form. -/
+@[simp]
+theorem dirichletForm_neg : κ.dirichletForm π (-f) = κ.dirichletForm π f := by
+  simpa using dirichletForm_smul κ π f (-1)
+
 /-- A `1`-Lipschitz map `φ` does not increase the Dirichlet form: `E(φ ∘ f) ≤ E(f)`. -/
 theorem dirichletForm_comp_le {φ : ℝ → ℝ} (hφ : LipschitzWith 1 φ) :
     κ.dirichletForm π (φ ∘ f) ≤ κ.dirichletForm π f := by
@@ -140,16 +158,12 @@ transition matrix. -/
 theorem Invariant.dirichletForm_eq_sum_sub_sum_mulVec (hπ : κ.Invariant π) (f : S → ℝ) :
     κ.dirichletForm π f =
       ∑ x, f x * f x * π.real {x} - ∑ x, f x * (κ.transitionMatrix *ᵥ f) x * π.real {x} := by
-  have hrow (x : S) : ∑ y, (κ x).real {y} = 1 := by
-    simp
-  have hcol (y : S) : ∑ x, π.real {x} * (κ x).real {y} = π.real {y} := by
-    simpa using hπ.sum_measureReal_mul_transitionMatrix y
   -- Expand the square and sum the three terms using the row sums and the invariance of `π`.
   have h₁ : ∑ x, ∑ y, f x ^ 2 * π.real {x} * (κ x).real {y} = ∑ x, f x * f x * π.real {x} := by
-    simp [← Finset.mul_sum, hrow, sq]
+    simp [← Finset.mul_sum, sq]
   have h₂ : ∑ x, ∑ y, f y ^ 2 * π.real {x} * (κ x).real {y} = ∑ x, f x * f x * π.real {x} := by
     rw [Finset.sum_comm]
-    simp_rw [mul_assoc, ← Finset.mul_sum, hcol, sq, mul_assoc]
+    simp_rw [mul_assoc, ← Finset.mul_sum, hπ.sum_measureReal_mul_measureReal, sq, mul_assoc]
   have h₃ : ∑ x, ∑ y, f x * f y * π.real {x} * (κ x).real {y} =
       ∑ x, f x * (κ.transitionMatrix *ᵥ f) x * π.real {x} := by
     simp only [Matrix.mulVec, dotProduct, transitionMatrix_apply, Finset.mul_sum, Finset.sum_mul]
@@ -167,14 +181,9 @@ theorem Invariant.dirichletForm_eq_sum_sub_sum_mulVec (hπ : κ.Invariant π) (f
 the variance: `E(f) ≤ 2 Var_π f`. -/
 theorem Invariant.dirichletForm_le_two_mul_variance (hπ : κ.Invariant π) (f : S → ℝ) :
     κ.dirichletForm π f ≤ 2 * Var[f; π] := by
-  have hrow (x : S) : ∑ y, (κ x).real {y} = 1 := by
-    simp
-  have hcol (y : S) : ∑ x, π.real {x} * (κ x).real {y} = π.real {y} := by
-    simpa using hπ.sum_measureReal_mul_transitionMatrix y
+  rw [TauCeti.variance_fintype, dirichletForm_def]
   set m := ∫ x, f x ∂π
   set g : S → ℝ := fun x => (f x - m) ^ 2
-  rw [variance_eq_integral Measurable.of_discrete.aemeasurable,
-    integral_fintype Integrable.of_finite, dirichletForm_def]
   -- Bound `(f x - f y) ^ 2 ≤ 2 g x + 2 g y` and sum using the row sums and invariance of `π`.
   calc (∑ x, ∑ y, (f x - f y) ^ 2 * π.real {x} * (κ x).real {y}) / 2
       ≤ (∑ x, ∑ y, (2 * g x + 2 * g y) * π.real {x} * (κ x).real {y}) / 2 := by
@@ -190,8 +199,9 @@ theorem Invariant.dirichletForm_le_two_mul_variance (hπ : κ.Invariant π) (f :
         rw [hswap]
         simp only [Finset.mul_sum, ← Finset.sum_add_distrib, Finset.sum_div]
         exact Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => by ring
-    _ = 2 * ∑ x, π.real {x} • g x := by
-        simp only [hrow, hcol, mul_one, smul_eq_mul, Finset.mul_sum]
+    _ = 2 * ∑ x, π.real {x} * g x := by
+        simp only [sum_measureReal_singleton, Finset.coe_univ, probReal_univ,
+          hπ.sum_measureReal_mul_measureReal, mul_one, Finset.mul_sum]
         rw [← Finset.sum_add_distrib]
         exact Finset.sum_congr rfl fun x _ => by ring
 
@@ -273,19 +283,18 @@ private theorem exists_variance_eq_one_dirichletForm_le [MeasurableSingletonClas
   have hR₁ : 1 ≤ R := le_add_of_nonneg_right (Finset.sum_nonneg fun x _ => by positivity)
   have hgpos : 0 < Var[g; π] := (variance_nonneg g π).lt_of_ne' hg
   set m := ∫ x, g x ∂π
-  set u : S → ℝ := (√(Var[g; π]))⁻¹ • fun x => g x + -m with hu
+  set u : S → ℝ := (√(Var[g; π]))⁻¹ • fun x => g x - m with hu
   have hvaru : Var[u; π] = 1 := by
-    rw [hu, variance_smul, variance_add_const Measurable.of_discrete.aestronglyMeasurable,
+    rw [hu, variance_smul, variance_sub_const Measurable.of_discrete.aestronglyMeasurable,
       inv_pow, Real.sq_sqrt hgpos.le, inv_mul_cancel₀ hg]
   -- On an atom `x`, `π {x} u x ^ 2 ≤ Var_π u = 1`, so `|u x| ≤ 1 + u x ^ 2 ≤ R`.
   have hu_le (x : S) (hx : π {x} ≠ 0) : |u x| ≤ R := by
     have hxpos : 0 < π.real {x} := ENNReal.toReal_pos hx (measure_ne_top _ _)
     have hux : u x ^ 2 = (g x - m) ^ 2 / Var[g; π] := by
-      simp [hu, mul_pow, Real.sq_sqrt hgpos.le, div_eq_inv_mul, sub_eq_add_neg]
+      simp [hu, mul_pow, Real.sq_sqrt hgpos.le, div_eq_inv_mul]
     have hsq : π.real {x} * u x ^ 2 ≤ 1 := by
-      rw [hux, mul_div_assoc', div_le_one hgpos, variance_eq_integral
-        Measurable.of_discrete.aemeasurable, integral_fintype Integrable.of_finite]
-      exact Finset.single_le_sum (f := fun y => π.real {y} • (g y - m) ^ 2)
+      rw [hux, mul_div_assoc', div_le_one hgpos, TauCeti.variance_fintype]
+      exact Finset.single_le_sum (f := fun y => π.real {y} * (g y - m) ^ 2)
         (fun y _ => by positivity) (Finset.mem_univ x)
     have hinv : u x ^ 2 ≤ (π.real {x})⁻¹ := by
       rw [← one_div, le_div_iff₀ hxpos]
@@ -305,7 +314,7 @@ private theorem exists_variance_eq_one_dirichletForm_le [MeasurableSingletonClas
   · calc κ.dirichletForm π (clamp ∘ u) ≤ κ.dirichletForm π u :=
           dirichletForm_comp_le κ π u hclamp
       _ = κ.dirichletForm π g / Var[g; π] := by
-          rw [hu, dirichletForm_smul, dirichletForm_add_const, inv_pow,
+          rw [hu, dirichletForm_smul, dirichletForm_sub_const, inv_pow,
             Real.sq_sqrt hgpos.le, inv_mul_eq_div]
 
 /-- For a probability measure `π`, the infimum defining the spectral gap is attained as soon as
@@ -318,13 +327,7 @@ theorem exists_dirichletForm_div_variance_eq_spectralGap [MeasurableSingletonCla
   set K : Set (S → ℝ) := {f | Var[f; π] = 1} ∩ Set.Icc (fun _ => -R) (fun _ => R)
   have hK : IsCompact K := by
     refine isCompact_Icc.inter_left (isClosed_eq ?_ continuous_const)
-    have hvar : (fun f : S → ℝ => Var[f; π]) =
-        fun f => ∑ x, π.real {x} * (f x - ∑ y, π.real {y} * f y) ^ 2 := by
-      funext f
-      rw [variance_eq_integral Measurable.of_discrete.aemeasurable,
-        integral_fintype Integrable.of_finite, integral_fintype Integrable.of_finite]
-      simp only [smul_eq_mul]
-    rw [hvar]
+    simp only [TauCeti.variance_fintype, integral_fintype Integrable.of_finite, smul_eq_mul]
     fun_prop
   have key (g : S → ℝ) (hg : Var[g; π] ≠ 0) :
       ∃ u ∈ K, κ.dirichletForm π u ≤ κ.dirichletForm π g / Var[g; π] := by
@@ -388,8 +391,7 @@ theorem spectralGap_le_of_dirichletForm_le [MeasurableSingletonClass S] [IsMarko
       _ ≤ ∫ x, (f x - c) ^ 2 ∂π :=
           variance_le_expectation_sq Measurable.of_discrete.aestronglyMeasurable
       _ ≤ M * Var[f; π'] := by
-          rw [variance_eq_integral Measurable.of_discrete.aemeasurable, ← hc,
-            integral_fintype Integrable.of_finite, integral_fintype Integrable.of_finite,
+          rw [TauCeti.variance_fintype, ← hc, integral_fintype Integrable.of_finite,
             Finset.mul_sum]
           exact Finset.sum_le_sum fun x _ => by
             simpa only [smul_eq_mul, mul_assoc] using

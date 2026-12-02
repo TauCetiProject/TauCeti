@@ -64,6 +64,8 @@ measure is a probability measure) tends to zero in measure when the variances te
   L² convergence on a finite measure space.
 * `TauCeti.variance_eq_integral_sq_add`: the variance of a square-integrable function under a
   finite measure of mass `m` is `∫ X² + (m - 2) (∫ X)²`.
+* `TauCeti.variance_fintype`: on a finite space with measurable singletons, the variance under a
+  finite measure is `∑ x, μ {x} (X x - ∫ X dμ)²`.
 * `TauCeti.integral_eq_zero_of_evariance_ne_top` and `TauCeti.lintegral_enorm_sq_le_evariance`:
   under a measure of infinite mass, a function of finite extended variance has integral `0`, and
   the lower integral of `‖X‖ₑ ^ 2` is at most the extended variance of `X`.
@@ -255,6 +257,15 @@ theorem variance_eq_integral_sq_add {Ω : Type*} [MeasurableSpace Ω] {ν : Meas
   have hi := hX.integrable one_le_two
   rw [← covariance_self hX.aestronglyMeasurable.aemeasurable,
     covariance_eq_integral_mul_add hi hi (hX.integrable_mul hX), sq, sq]
+
+/-- On a finite space with measurable singletons, the variance of a real function under a finite
+measure is the weighted sum of its squared deviations from the integral over the states. -/
+theorem variance_fintype {Ω : Type*} [Fintype Ω] [MeasurableSpace Ω] [MeasurableSingletonClass Ω]
+    {ν : Measure Ω} [IsFiniteMeasure ν] (X : Ω → ℝ) :
+    variance X ν = ∑ x, ν.real {x} * (X x - ∫ y, X y ∂ν) ^ 2 := by
+  rw [variance_eq_integral Measurable.of_discrete.aemeasurable,
+    integral_fintype Integrable.of_finite]
+  simp only [smul_eq_mul]
 
 section EVarianceNeTop
 
