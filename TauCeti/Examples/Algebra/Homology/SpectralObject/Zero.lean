@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.Homology.SpectralObject.ConvergingSpectralSequence
 import TauCeti.Algebra.Homology.SpectralObject.Zero
 
 /-!

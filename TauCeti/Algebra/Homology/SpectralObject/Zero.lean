@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.ExactSequence
-public import TauCeti.Algebra.Homology.SpectralObject.ConvergingSpectralSequence
+public import TauCeti.Algebra.Homology.SpectralObject.ConvergenceBounds
 
 /-!
 # The zero spectral object
