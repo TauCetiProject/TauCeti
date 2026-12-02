@@ -239,6 +239,21 @@ theorem exists_forall_eventually_pathELength_le_and_riemannianEDist_le (b : ℝ)
 variable {C : Set M} {b : ℝ} (hC : IsCompact C) (hCb : ∀ p ∈ C, ‖T (μ p)‖ ^ 2 = b)
 include hC hCb
 
+/-- The hypotheses of the results on Łojasiewicz critical sets for `f = ‖T ∘ μ‖²` near `C`: `f` is
+`C²`, `-grad f` is complete, and `f` satisfies a Łojasiewicz inequality with exponent `3 / 4` near
+`C`. -/
+private theorem contMDiff_and_isCompleteVectorField_and_exists_lojasiewicz :
+    ContMDiff I' 𝓘(ℝ) 2 (fun y ↦ ‖T (μ y)‖ ^ 2) ∧
+      IsCompleteVectorField (-mgradient I' (fun y ↦ ‖T (μ y)‖ ^ 2)) ∧
+      ∃ c > 0, ∀ᶠ y in 𝓝ˢ C, c * |‖T (μ y)‖ ^ 2 - b| ^ (3 / 4 : ℝ) ≤
+        ‖mgradient I' (fun y ↦ ‖T (μ y)‖ ^ 2) y‖ := by
+  have : IsContinuousRiemannianBundle E' (fun x : M ↦ TangentSpace I' x) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I') (n := 1)
+  have hf : ContMDiff I' 𝓘(ℝ) 2 fun y ↦ ‖T (μ y)‖ ^ 2 :=
+    (h.contMDiff_norm_apply_sq T).of_le (by simp)
+  exact ⟨hf, isCompleteVectorField_of_compactSpace (contMDiff_neg_mgradient_one hf),
+    h.exists_mul_abs_sub_rpow_le_norm_mgradient_nhdsSet hσ hG T hC hCb⟩
+
 /-- **Trajectories of the norm square of a torus moment map converge locally uniformly on a
 stable stratum.** In the setting of `exists_tendsto_maximalIntegralCurve_neg_mgradient`, let `C`
 be a compact set on which `f = ‖T ∘ μ‖²` takes a single value, such as a compact connected
@@ -253,14 +268,10 @@ theorem exists_mem_nhdsWithin_eventually_forall_riemannianEDist_lt [Nonempty M] 
         (maximalIntegralCurve (-mgradient I' (fun y ↦ ‖T (μ y)‖ ^ 2)) y t)
         (limUnder atTop (maximalIntegralCurve (-mgradient I' (fun y ↦ ‖T (μ y)‖ ^ 2)) y)) <
         ENNReal.ofReal ε := by
-  have : IsContinuousRiemannianBundle E' (fun x : M ↦ TangentSpace I' x) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I') (n := 1)
-  have hf : ContMDiff I' 𝓘(ℝ) 2 fun y ↦ ‖T (μ y)‖ ^ 2 :=
-    (h.contMDiff_norm_apply_sq T).of_le (by simp)
-  obtain ⟨c, hc, hloj⟩ := h.exists_mul_abs_sub_rpow_le_norm_mgradient_nhdsSet hσ hG T hC hCb
+  obtain ⟨hf, hcomp, c, hc, hloj⟩ :=
+    contMDiff_and_isCompleteVectorField_and_exists_lojasiewicz h hσ hG T hC hCb
   exact exists_mem_nhdsWithin_eventually_forall_riemannianEDist_lt_of_lojasiewicz
-    hf (isCompleteVectorField_of_compactSpace (contMDiff_neg_mgradient_one hf)) hC hCb hc
-    (by norm_num) hloj hx hε
+    hf hcomp hC hCb hc (by norm_num) hloj hx hε
 
 /-- **Trajectories of the norm square of a torus moment map converge uniformly on compact subsets
 of a stable stratum.** In the setting of
@@ -274,14 +285,10 @@ theorem eventually_forall_riemannianEDist_lt [Nonempty M] {K : Set M} (hK : IsCo
         (maximalIntegralCurve (-mgradient I' (fun y ↦ ‖T (μ y)‖ ^ 2)) x t)
         (limUnder atTop (maximalIntegralCurve (-mgradient I' (fun y ↦ ‖T (μ y)‖ ^ 2)) x)) <
         ENNReal.ofReal ε := by
-  have : IsContinuousRiemannianBundle E' (fun x : M ↦ TangentSpace I' x) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I') (n := 1)
-  have hf : ContMDiff I' 𝓘(ℝ) 2 fun y ↦ ‖T (μ y)‖ ^ 2 :=
-    (h.contMDiff_norm_apply_sq T).of_le (by simp)
-  obtain ⟨c, hc, hloj⟩ := h.exists_mul_abs_sub_rpow_le_norm_mgradient_nhdsSet hσ hG T hC hCb
+  obtain ⟨hf, hcomp, c, hc, hloj⟩ :=
+    contMDiff_and_isCompleteVectorField_and_exists_lojasiewicz h hσ hG T hC hCb
   exact eventually_forall_riemannianEDist_lt_of_lojasiewicz
-    hf (isCompleteVectorField_of_compactSpace (contMDiff_neg_mgradient_one hf)) hC hCb hc
-    (by norm_num) hloj hK hKS hε
+    hf hcomp hC hCb hc (by norm_num) hloj hK hKS hε
 
 /-- **The limit map of the norm square of a torus moment map is continuous on a stable
 stratum.** In the setting of `exists_mem_nhdsWithin_eventually_forall_riemannianEDist_lt`, the map
@@ -291,14 +298,10 @@ theorem continuousOn_limUnder_negGradientStableSet [Nonempty M] :
     ContinuousOn
       (fun x ↦ limUnder atTop (maximalIntegralCurve (-mgradient I' (fun y ↦ ‖T (μ y)‖ ^ 2)) x))
       (negGradientStableSet I' (fun y ↦ ‖T (μ y)‖ ^ 2) C) := by
-  have : IsContinuousRiemannianBundle E' (fun x : M ↦ TangentSpace I' x) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I') (n := 1)
-  have hf : ContMDiff I' 𝓘(ℝ) 2 fun y ↦ ‖T (μ y)‖ ^ 2 :=
-    (h.contMDiff_norm_apply_sq T).of_le (by simp)
-  obtain ⟨c, hc, hloj⟩ := h.exists_mul_abs_sub_rpow_le_norm_mgradient_nhdsSet hσ hG T hC hCb
+  obtain ⟨hf, hcomp, c, hc, hloj⟩ :=
+    contMDiff_and_isCompleteVectorField_and_exists_lojasiewicz h hσ hG T hC hCb
   exact continuousOn_limUnder_negGradientStableSet_of_lojasiewicz
-    hf (isCompleteVectorField_of_compactSpace (contMDiff_neg_mgradient_one hf)) hC hCb hc
-    (by norm_num) hloj
+    hf hcomp hC hCb hc (by norm_num) hloj
 
 /-- **A stable stratum of the norm square of a torus moment map deformation retracts onto its
 critical set.** In the setting of `exists_mem_nhdsWithin_eventually_forall_riemannianEDist_lt`,
@@ -316,14 +319,10 @@ theorem exists_strong_deformation_retraction_negGradientStableSet
           (subset_negGradientStableSet ((h.contMDiff_norm_apply_sq T).of_le (by simp))
             hCcrit)).comp r)
         {x | (x : M) ∈ C} := by
-  have : IsContinuousRiemannianBundle E' (fun x : M ↦ TangentSpace I' x) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I') (n := 1)
-  have hf : ContMDiff I' 𝓘(ℝ) 2 fun y ↦ ‖T (μ y)‖ ^ 2 :=
-    (h.contMDiff_norm_apply_sq T).of_le (by simp)
-  obtain ⟨c, hc, hloj⟩ := h.exists_mul_abs_sub_rpow_le_norm_mgradient_nhdsSet hσ hG T hC hCb
+  obtain ⟨hf, hcomp, c, hc, hloj⟩ :=
+    contMDiff_and_isCompleteVectorField_and_exists_lojasiewicz h hσ hG T hC hCb
   exact exists_strong_deformation_retraction_negGradientStableSet_of_lojasiewicz
-    hf (isCompleteVectorField_of_compactSpace (contMDiff_neg_mgradient_one hf)) hC hCb hc
-    (by norm_num) hloj hCcrit
+    hf hcomp hC hCb hc (by norm_num) hloj hCcrit
 
 end Flow
 

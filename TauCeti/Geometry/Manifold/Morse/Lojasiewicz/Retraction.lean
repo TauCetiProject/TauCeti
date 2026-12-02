@@ -10,8 +10,9 @@ public import TauCeti.Geometry.Manifold.Flow.Complete
 public import TauCeti.Geometry.Manifold.Morse.ExponentialConvergence
 import Mathlib.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Geometry.Manifold.Riemannian.Basic
-import TauCeti.Topology.EMetricSpace.Truncated
+import TauCeti.Geometry.Manifold.Riemannian.Distance
 
 /-!
 # Stable sets of a Łojasiewicz critical set
@@ -48,7 +49,7 @@ near `C` along which `f ≥ b` has Riemannian length, hence Riemannian displacem
 flow on a metric space with a Lyapunov function, by
 `Flow.exists_strong_deformation_retraction_biUnion_stableSet` and its companions. They are applied
 to the negative gradient flow, which is a global flow because `-grad f` is complete, and to the
-Riemannian distance truncated at `1` (`TauCeti.PseudoEMetricSpace.truncatedPseudoMetricSpace`), a
+Riemannian distance truncated at `1` (`TauCeti.MetricSpace.ofTruncatedRiemannianMetric`), a
 metric inducing the topology of `M` that is finite even between different components of `M`.
 
 This is the manifold counterpart of the Hilbert-space statements of
@@ -75,20 +76,31 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 2 M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
   {f : M → ℝ} {C : Set M}
+
+omit [FiniteDimensional ℝ E] in
+/-- A `C¹` metric is continuous. -/
+private theorem isContinuousRiemannianBundle :
+    IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 1)
+
+-- `IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle` is not a global instance because the
+-- model and the smoothness do not appear in its conclusion. Both are fixed in this file, so the
+-- continuity of the metric is installed once here as a local instance.
+attribute [local instance] isContinuousRiemannianBundle
+
+variable [T2Space M] [BoundarylessManifold I M]
 
 /-! ### The complete negative gradient flow as a flow on a metric space -/
 
 section Flow
 
-variable [T2Space M] [BoundarylessManifold I M]
-  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
-  (hf : ContMDiff I 𝓘(ℝ) 2 f) (hcomp : IsCompleteVectorField (-mgradient I f))
+variable (hf : ContMDiff I 𝓘(ℝ) 2 f) (hcomp : IsCompleteVectorField (-mgradient I f))
 
 /-- The negative gradient flow of a `C²` function with complete negative gradient, as a global
 flow. -/
 private noncomputable def negGradientFlow : Flow ℝ M :=
-  haveI : IsManifold I 1 M := IsManifold.of_le one_le_two
   haveI : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
   globalFlow (-mgradient I f) (contMDiff_neg_mgradient_one hf) hcomp
 
@@ -127,9 +139,6 @@ private theorem riemannianEDist_negGradientFlow_le {b c θ : ℝ} (hc : 0 < c) (
     (hb : b ≤ f (negGradientFlow hf hcomp T x)) :
     Manifold.riemannianEDist I (negGradientFlow hf hcomp T x) x ≤
       ENNReal.ofReal ((f x - b) ^ (1 - θ) / (c * (1 - θ))) := by
-  have : IsManifold I 1 M := IsManifold.of_le one_le_two
-  have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 1)
   have huniv := hcomp.maximalIntegralCurveInterval_eq_univ x
   have hbt : ∀ t ∈ Icc 0 T, b ≤ f (negGradientFlow hf hcomp t x) := fun t ht ↦
     hb.trans (antitone_negGradientFlow hf hcomp x ht.2)
@@ -151,43 +160,6 @@ private theorem riemannianEDist_negGradientFlow_le {b c θ : ℝ} (hc : 0 < c) (
     _ ≤ _ := ENNReal.ofReal_le_ofReal (div_le_div_of_nonneg_right
       (sub_le_self _ (Real.rpow_nonneg (sub_nonneg.2 hb) _)) (mul_pos hc (sub_pos.2 hθ)).le)
 
-variable (I) in
-/-- The Riemannian distance truncated at `1`
-(`TauCeti.PseudoEMetricSpace.truncatedPseudoMetricSpace`), as a metric inducing the topology of
-`M`. It serves only to apply the results on flows on metric spaces to the negative gradient
-flow. -/
-@[instance_reducible]
-private noncomputable def truncatedRiemannianMetricSpace : MetricSpace M :=
-  haveI : IsManifold I 1 M := IsManifold.of_le one_le_two
-  haveI : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 1)
-  haveI : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
-  letI : PseudoEMetricSpace M := .ofRiemannianMetric I M
-  letI := PseudoEMetricSpace.truncatedPseudoMetricSpace M
-  MetricSpace.ofT0PseudoMetricSpace M
-
-omit [BoundarylessManifold I M] in
-/-- The distance of the truncated metric is the truncated Riemannian distance. -/
-private theorem truncatedRiemannianMetricSpace_dist (x y : M) :
-    @dist M (truncatedRiemannianMetricSpace I).toDist x y =
-      (min (Manifold.riemannianEDist I x y) 1).toReal :=
-  rfl
-
-omit [BoundarylessManifold I M] in
-/-- Points within distance `min ε 1` for the truncated metric are within Riemannian distance `ε`,
-in either order. -/
-private theorem riemannianEDist_lt_of_dist_lt {x y : M} {ε : ℝ}
-    (h : @dist M (truncatedRiemannianMetricSpace I).toDist x y < min ε 1) :
-    Manifold.riemannianEDist I y x < ENNReal.ofReal ε := by
-  have : IsManifold I 1 M := IsManifold.of_le one_le_two
-  have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 1)
-  have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
-  let _ : PseudoEMetricSpace M := .ofRiemannianMetric I M
-  rw [Manifold.riemannianEDist_comm]
-  exact (PseudoEMetricSpace.edist_lt_ofReal_of_truncatedPseudoMetricSpace_dist_lt
-    (min_le_right ε 1) h).trans_le (ENNReal.ofReal_le_ofReal (min_le_left _ _))
-
 variable {b c θ : ℝ} (hc : 0 < c) (hθ : θ < 1)
 
 include hc hθ in
@@ -206,12 +178,19 @@ private theorem forall_dist_negGradientFlow_le [MetricSpace M]
   have hbx : b ≤ f x := hb.trans (by simpa using antitone_negGradientFlow hf hcomp x hT)
   exact div_nonneg (Real.rpow_nonneg (sub_nonneg.2 hbx) _) (mul_pos hc (sub_pos.2 hθ)).le
 
-include hθ in
-/-- The length bound `e ↦ e ^ (1 - θ) / (c (1 - θ))` tends to `0` as `e → 0⁺`. -/
-private theorem tendsto_lengthBound :
-    Tendsto (fun e : ℝ ↦ e ^ (1 - θ) / (c * (1 - θ))) (𝓝[≥] 0) (𝓝 0) := by
-  simpa using ((tendsto_id.rpow_const_nhds_zero (sub_pos.2 hθ)).div_const (c * (1 - θ))).mono_left
-    nhdsWithin_le_nhds
+/-- A trajectory within distance `min ε 1` of its limit for
+`TauCeti.MetricSpace.ofTruncatedRiemannianMetric` is within Riemannian distance `ε` of it. -/
+private theorem riemannianEDist_lt_of_dist_negGradientFlow_lt [Nonempty M] [T3Space M] {y : M}
+    {t ε : ℝ}
+    (h : @dist M (MetricSpace.ofTruncatedRiemannianMetric I M).toDist
+      (limUnder atTop fun s ↦ negGradientFlow hf hcomp s y) (negGradientFlow hf hcomp t y) <
+        min ε 1) :
+    Manifold.riemannianEDist I (maximalIntegralCurve (-mgradient I f) y t)
+      (limUnder atTop (maximalIntegralCurve (-mgradient I f) y)) < ENNReal.ofReal ε := by
+  simp only [negGradientFlow_apply] at h
+  rw [Manifold.riemannianEDist_comm]
+  exact (Manifold.riemannianEDist_lt_ofReal_of_ofTruncatedRiemannianMetric_dist_lt
+    (min_le_right ε 1) h).trans_le (ENNReal.ofReal_le_ofReal (min_le_left _ _))
 
 end Flow
 
@@ -219,10 +198,8 @@ end Flow
 
 section Lojasiewicz
 
-variable [T2Space M] [BoundarylessManifold I M]
-  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
-  (hf : ContMDiff I 𝓘(ℝ) 2 f) (hcomp : IsCompleteVectorField (-mgradient I f)) (hC : IsCompact C)
-  {b c θ : ℝ} (hCb : ∀ p ∈ C, f p = b) (hc : 0 < c) (hθ : θ < 1)
+variable (hf : ContMDiff I 𝓘(ℝ) 2 f) (hcomp : IsCompleteVectorField (-mgradient I f))
+  (hC : IsCompact C) {b c θ : ℝ} (hCb : ∀ p ∈ C, f p = b) (hc : 0 < c) (hθ : θ < 1)
   (hloj : ∀ᶠ y in 𝓝ˢ C, c * |f y - b| ^ θ ≤ ‖mgradient I f y‖)
 include hf hcomp hC hCb hc hθ hloj
 
@@ -237,16 +214,17 @@ theorem exists_mem_nhdsWithin_eventually_forall_riemannianEDist_lt_of_lojasiewic
     ∃ V ∈ 𝓝[negGradientStableSet I f C] x, ∀ᶠ t in atTop, ∀ y ∈ V,
       Manifold.riemannianEDist I (maximalIntegralCurve (-mgradient I f) y t)
         (limUnder atTop (maximalIntegralCurve (-mgradient I f) y)) < ENNReal.ofReal ε := by
-  let _ : MetricSpace M := truncatedRiemannianMetricSpace I
+  have := Manifold.locallyCompact_of_finiteDimensional (M := M) I
+  let _ : MetricSpace M := MetricSpace.ofTruncatedRiemannianMetric I M
   have h := Flow.tendstoLocallyUniformlyOn_limUnder_biUnion_stableSet hf.continuous
-    (antitone_negGradientFlow hf hcomp) hC hCb (U := {y | c * |f y - b| ^ θ ≤ ‖mgradient I f y‖})
-    hloj (Ψ := fun e ↦ e ^ (1 - θ) / (c * (1 - θ))) (tendsto_lengthBound hθ)
-    (forall_dist_negGradientFlow_le hf hcomp hc hθ truncatedRiemannianMetricSpace_dist)
+    (antitone_negGradientFlow hf hcomp) hC hCb hloj
+    ((tendsto_rpow_div_const_nhds_zero (sub_pos.2 hθ) _).mono_left nhdsWithin_le_nhds)
+    (forall_dist_negGradientFlow_le hf hcomp hc hθ (MetricSpace.ofTruncatedRiemannianMetric_dist I))
   rw [← negGradientStableSet_eq_biUnion_stableSet hf hcomp,
     Metric.tendstoLocallyUniformlyOn_iff] at h
   obtain ⟨V, hV, hVt⟩ := h (min ε 1) (lt_min hε one_pos) x hx
-  refine ⟨V, hV, hVt.mono fun t ht y hy ↦ ?_⟩
-  simpa only [negGradientFlow_apply] using riemannianEDist_lt_of_dist_lt (ht y hy)
+  exact ⟨V, hV, hVt.mono fun t ht y hy ↦ riemannianEDist_lt_of_dist_negGradientFlow_lt hf hcomp
+    (ht y hy)⟩
 
 /-- **Trajectories converge uniformly on compact subsets of the stable set of a Łojasiewicz
 critical set.** In the setting of
@@ -258,15 +236,17 @@ theorem eventually_forall_riemannianEDist_lt_of_lojasiewicz [Nonempty M] {K : Se
     ∀ᶠ t in atTop, ∀ x ∈ K,
       Manifold.riemannianEDist I (maximalIntegralCurve (-mgradient I f) x t)
         (limUnder atTop (maximalIntegralCurve (-mgradient I f) x)) < ENNReal.ofReal ε := by
-  let _ : MetricSpace M := truncatedRiemannianMetricSpace I
+  have := Manifold.locallyCompact_of_finiteDimensional (M := M) I
+  let _ : MetricSpace M := MetricSpace.ofTruncatedRiemannianMetric I M
   rw [negGradientStableSet_eq_biUnion_stableSet hf hcomp] at hKS
   have h := Flow.tendstoUniformlyOn_limUnder_of_subset_biUnion_stableSet hf.continuous
-    (antitone_negGradientFlow hf hcomp) hC hCb (U := {y | c * |f y - b| ^ θ ≤ ‖mgradient I f y‖})
-    hloj (Ψ := fun e ↦ e ^ (1 - θ) / (c * (1 - θ))) (tendsto_lengthBound hθ)
-    (forall_dist_negGradientFlow_le hf hcomp hc hθ truncatedRiemannianMetricSpace_dist) hK hKS
+    (antitone_negGradientFlow hf hcomp) hC hCb hloj
+    ((tendsto_rpow_div_const_nhds_zero (sub_pos.2 hθ) _).mono_left nhdsWithin_le_nhds)
+    (forall_dist_negGradientFlow_le hf hcomp hc hθ (MetricSpace.ofTruncatedRiemannianMetric_dist I))
+    hK hKS
   rw [Metric.tendstoUniformlyOn_iff] at h
-  refine (h (min ε 1) (lt_min hε one_pos)).mono fun t ht x hx ↦ ?_
-  simpa only [negGradientFlow_apply] using riemannianEDist_lt_of_dist_lt (ht x hx)
+  exact (h (min ε 1) (lt_min hε one_pos)).mono fun t ht x hx ↦
+    riemannianEDist_lt_of_dist_negGradientFlow_lt hf hcomp (ht x hx)
 
 /-- **The limit map is continuous on the stable set of a Łojasiewicz critical set.** In the
 setting of `TauCeti.exists_mem_nhdsWithin_eventually_forall_riemannianEDist_lt_of_lojasiewicz`,
@@ -275,11 +255,12 @@ continuous on that stable set. -/
 theorem continuousOn_limUnder_negGradientStableSet_of_lojasiewicz [Nonempty M] :
     ContinuousOn (fun x ↦ limUnder atTop (maximalIntegralCurve (-mgradient I f) x))
       (negGradientStableSet I f C) := by
-  let _ : MetricSpace M := truncatedRiemannianMetricSpace I
+  have := Manifold.locallyCompact_of_finiteDimensional (M := M) I
+  let _ : MetricSpace M := MetricSpace.ofTruncatedRiemannianMetric I M
   have h := Flow.continuousOn_limUnder_biUnion_stableSet hf.continuous
-    (antitone_negGradientFlow hf hcomp) hC hCb (U := {y | c * |f y - b| ^ θ ≤ ‖mgradient I f y‖})
-    hloj (Ψ := fun e ↦ e ^ (1 - θ) / (c * (1 - θ))) (tendsto_lengthBound hθ)
-    (forall_dist_negGradientFlow_le hf hcomp hc hθ truncatedRiemannianMetricSpace_dist)
+    (antitone_negGradientFlow hf hcomp) hC hCb hloj
+    ((tendsto_rpow_div_const_nhds_zero (sub_pos.2 hθ) _).mono_left nhdsWithin_le_nhds)
+    (forall_dist_negGradientFlow_le hf hcomp hc hθ (MetricSpace.ofTruncatedRiemannianMetric_dist I))
   rw [← negGradientStableSet_eq_biUnion_stableSet hf hcomp] at h
   simpa only [negGradientFlow_apply] using h
 
@@ -301,18 +282,21 @@ theorem exists_strong_deformation_retraction_negGradientStableSet_of_lojasiewicz
     rw [Subsingleton.elim ((ContinuousMap.inclusion _).comp _) (ContinuousMap.id _)]
     exact ContinuousMap.HomotopicRel.refl _
   -- The stable set is the union of the stable sets of the points of `C` for the negative gradient
-  -- flow, to which the result on flows on metric spaces applies.
+  -- flow, to which the result on flows on metric spaces applies. The statement is generalized over
+  -- the set `S` because `rw` cannot replace the stable set under the inclusion proof
+  -- `subset_negGradientStableSet hf hCcrit`, whose type depends on it.
   suffices ∀ (S : Set M), S = ⋃ p ∈ C, (negGradientFlow hf hcomp).stableSet p → ∀ hCS : C ⊆ S,
       ∃ r : C(S, C), (∀ p, r (ContinuousMap.inclusion hCS p) = p) ∧
         (ContinuousMap.id _).HomotopicRel ((ContinuousMap.inclusion hCS).comp r)
           {x | (x : M) ∈ C} from
     this _ (negGradientStableSet_eq_biUnion_stableSet hf hcomp) _
   rintro S rfl _
-  let _ : MetricSpace M := truncatedRiemannianMetricSpace I
+  have := Manifold.locallyCompact_of_finiteDimensional (M := M) I
+  let _ : MetricSpace M := MetricSpace.ofTruncatedRiemannianMetric I M
   exact Flow.exists_strong_deformation_retraction_biUnion_stableSet hf.continuous
-    (antitone_negGradientFlow hf hcomp) hC hCb (U := {y | c * |f y - b| ^ θ ≤ ‖mgradient I f y‖})
-    hloj (Ψ := fun e ↦ e ^ (1 - θ) / (c * (1 - θ))) (tendsto_lengthBound hθ)
-    (forall_dist_negGradientFlow_le hf hcomp hc hθ truncatedRiemannianMetricSpace_dist)
+    (antitone_negGradientFlow hf hcomp) hC hCb hloj
+    ((tendsto_rpow_div_const_nhds_zero (sub_pos.2 hθ) _).mono_left nhdsWithin_le_nhds)
+    (forall_dist_negGradientFlow_le hf hcomp hc hθ (MetricSpace.ofTruncatedRiemannianMetric_dist I))
     fun p hp t ↦ negGradientFlow_eq_self hf hcomp (hCcrit hp) t
 
 end Lojasiewicz
