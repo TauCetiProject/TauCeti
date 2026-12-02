@@ -97,7 +97,7 @@ variable {p} (σ : k →+* R) (ϖ : R) [IsAdicComplete (span {ϖ}) R]
 
 /-- The Kisin map sends a constant `a ∈ W(k)` to `W(σ)(a)`. -/
 @[simp]
-theorem kisinMap_C (a : _root_.WittVector p k) :
+theorem kisinMap_C {a : _root_.WittVector p k} :
     kisinMap p σ ϖ (C a) = _root_.WittVector.map σ a :=
   adicEval₂Hom_C _ _ _ a
 
@@ -111,6 +111,7 @@ theorem kisinMap_X : kisinMap p σ ϖ X = teichmuller p ϖ :=
   adicEval₂Hom_X _ _ _
 
 /-- On polynomials, the Kisin map is evaluation at `[ϖ]` along `W(σ)`. -/
+@[simp]
 theorem kisinMap_coe (f : Polynomial (_root_.WittVector p k)) :
     kisinMap p σ ϖ (f : (_root_.WittVector p k)⟦X⟧) =
       f.eval₂ (_root_.WittVector.map σ) (teichmuller p ϖ) :=
@@ -130,16 +131,13 @@ vector Frobenius to the coefficients and sends `u` to `u ^ p`. The common compos
 theorem frobenius_kisinMap (f : (_root_.WittVector p k)⟦X⟧) :
     frobenius (kisinMap p σ ϖ f) =
       kisinMap p σ ϖ (PowerSeries.map frobenius (expand p hp.out.ne_zero f)) := by
-  have hX : frobenius (teichmuller p ϖ) = teichmuller p ϖ ^ p := by
-    rw [_root_.WittVector.frobenius_eq_map_frobenius, _root_.WittVector.map_teichmuller,
-      frobenius_def, map_pow]
   have h := ringHom_ext_of_mem (I := span {(p : _root_.WittVector p R), teichmuller p ϖ})
     (ψ := frobenius.comp (kisinMap p σ ϖ))
     (χ := (kisinMap p σ ϖ).comp ((PowerSeries.map frobenius).comp
       (expand p hp.out.ne_zero : (_root_.WittVector p k)⟦X⟧ →ₐ[_] _).toRingHom))
     (RingHom.ext fun a ↦ by simp [expand_C, _root_.WittVector.map_frobenius])
-    (by simp [hX]) (by
-      rw [RingHom.comp_apply, kisinMap_X, hX]
+    (by simp) (by
+      rw [RingHom.comp_apply, kisinMap_X, _root_.WittVector.frobenius_teichmuller]
       exact pow_mem_of_mem _ (subset_span (by simp)) p hp.out.pos)
   exact DFunLike.congr_fun h f
 

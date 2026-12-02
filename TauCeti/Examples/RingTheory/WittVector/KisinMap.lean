@@ -10,6 +10,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import Mathlib.NumberTheory.Padics.RingHoms
 public import TauCeti.RingTheory.Perfectoid.ShiftedFontaineTheta
 public import TauCeti.RingTheory.WittVector.KisinMap
+import TauCeti.FieldTheory.Finite.PowNeOne
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
 
 /-!
@@ -66,33 +67,20 @@ example {k A : Type*} [CommRing k] [CommRing A] [Fact ¬IsUnit (p : A)]
       fontaineTheta A p (kisinMap p σ ϖ f) :=
   TauCeti.WittVector.fontaineThetaShifted_one_frobenius _
 
-/-- `𝔽_{p²}` has an element `a` with `a ^ p ≠ a`: `X ^ p - X` has at most `p` roots. -/
-theorem exists_pow_ne_self_galoisField_two : ∃ a : GaloisField p 2, a ^ p ≠ a := by
-  classical
-  by_contra! h
-  have : Fintype (GaloisField p 2) := Fintype.ofFinite _
-  have hdeg : (Polynomial.X ^ p - Polynomial.X : Polynomial (GaloisField p 2)).natDegree = p :=
-    Polynomial.natDegree_X_pow_sub_X hp.out.one_lt
-  have hne : (Polynomial.X ^ p - Polynomial.X : Polynomial (GaloisField p 2)) ≠ 0 :=
-    Polynomial.ne_zero_of_natDegree_gt (hdeg ▸ hp.out.pos)
-  have hcard := Polynomial.card_le_degree_of_subset_roots
-      (p := (Polynomial.X ^ p - Polynomial.X : Polynomial (GaloisField p 2)))
-      (Z := Finset.univ) fun a _ ↦ by
-    simp [Polynomial.mem_roots hne, h a]
-  rw [hdeg, Finset.card_univ, ← Nat.card_eq_fintype_card, GaloisField.card p 2 two_ne_zero]
-    at hcard
-  have := hp.out.two_le
-  nlinarith
-
 /-- For `k = 𝔽_{p²}`, the specialization `ε₁ = F ∘ (u ↦ 0)` of `W(k)⟦u⟧` is not evaluation at
 `u = 0`: it moves the Teichmüller representative of some `a ∉ 𝔽_p`. -/
 example : ∃ a : GaloisField p 2, frobenius (constantCoeff
     (C (teichmuller p a) : (WittVector p (GaloisField p 2))⟦X⟧)) ≠ teichmuller p a := by
-  obtain ⟨a, ha⟩ := exists_pow_ne_self_galoisField_two (p := p)
+  obtain ⟨a, -, ha⟩ := TauCeti.FiniteField.exists_ne_zero_pow_ne_pow (F := GaloisField p 2)
+    (m := 1) (n := p) hp.out.one_lt (by
+      rw [GaloisField.card p 2 two_ne_zero]
+      have := hp.out.two_le
+      rw [Nat.sub_add_cancel hp.out.one_le]
+      nlinarith)
   refine ⟨a, fun h ↦ ha ?_⟩
   have h0 := congrArg (coeff · 0) h
-  rwa [constantCoeff_C, frobenius_eq_map_frobenius, map_teichmuller, teichmuller_coeff_zero,
-    teichmuller_coeff_zero, frobenius_def] at h0
+  simp only [constantCoeff_C, frobenius_teichmuller, ← map_pow, teichmuller_coeff_zero] at h0
+  rw [pow_one, h0]
 
 /-- **There is no ring homomorphism `W(𝔽_p^alg) → ℤ_p`.** Reducing modulo `p` and restricting to
 Teichmüller representatives would give a ring homomorphism from the infinite field `𝔽_p^alg` to
