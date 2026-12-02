@@ -30,6 +30,10 @@ Each is a substitution in Racah's sum: `z ↦ L - z` with `L = j₁ + j₂ - j` 
 
 * [Edmonds] A. R. Edmonds, *Angular Momentum in Quantum Mechanics*, Princeton University Press,
   1957, §3.5. Equation numbers and pages refer to the 1957 printing.
+
+The statements follow the prior formalization lean-SFVK of B. J. Braams
+(<https://github.com/bjbraams/lean-SFVK>, Apache-2.0), file `SFVK/ClebschGordan/Coefficients.lean`;
+the proofs go directly through Racah's sum.
 -/
 
 public section
