@@ -127,8 +127,7 @@ stated in degree `finrank ℝ F`, so `isThomClass_thomClass` transports it along
 * `TauCeti.VectorBundleOrientation.singularCohomologyMap_negThomPairMap_thomClass`: in odd rank,
   fibrewise negation carries it to the Thom class of the opposite orientation.
 * `TauCeti.VectorBundleOrientation.isThomClass_thomClass`: it is a Thom class.
-* `TauCeti.IsThomClass.map_coefficients`: postcomposition preserves Thom classes when it is
-  surjective on the cohomology in the Thom degree of each fibre pair.
+
 ## References
 
 * J. W. Milnor, J. D. Stasheff, *Characteristic Classes*, Annals of Mathematics Studies 76,
@@ -973,48 +972,3 @@ theorem isThomClass_thomClass :
 end ThomClass
 
 end TauCeti.VectorBundleOrientation
-
-namespace TauCeti
-
-open Limits
-
-variable {B : Type w} [TopologicalSpace B] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {E : B → Type w} [TopologicalSpace (TotalSpace F E)] [∀ b, TopologicalSpace (E b)]
-  [FiberBundle F E] [∀ b, Zero (E b)]
-  {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C]
-  {k : Type*} [Ring k] [Linear k C] {R M N : C}
-
-/-- Postcomposing the cochains of a Thom class `u` with `f` gives a Thom class if the induced
-cohomology map is surjective in degree `finrank ℝ F` on each fibre pair. The new fibre generators
-are the images of the original ones. -/
-theorem IsThomClass.map_coefficients
-    {u : (thomPair F E).singularCohomology R k M (finrank ℝ F)} (hu : IsThomClass F E u)
-    (f : M ⟶ N)
-    (hf : ∀ b : B, Function.Surjective (HomologicalComplex.homologyMap
-      (ChainComplex.linearYonedaObjMap k
-        ((TopPair.ofSubset (X := TopCat.of (E b)) ({0}ᶜ : Set (E b))).singularChainComplex R) f)
-      (finrank ℝ F))) :
-    IsThomClass F E
-      (HomologicalComplex.homologyMap (((thomPair F E).singularChainComplex R).linearYonedaObjMap
-        k f) (finrank ℝ F) u) := by
-  obtain ⟨hF, hgen⟩ := isThomClass_iff.1 hu
-  refine isThomClass_iff.2 ⟨hF, fun b ↦ ?_⟩
-  let i := fiberThomPairMap F E b
-  let g := HomologicalComplex.homologyMap
-    (ChainComplex.linearYonedaObjMap k
-      ((TopPair.ofSubset (X := TopCat.of (E b)) ({0}ᶜ : Set (E b))).singularChainComplex R) f)
-    (finrank ℝ F)
-  have hrestrict :
-      TopPair.singularCohomologyMap i (finrank ℝ F)
-          (HomologicalComplex.homologyMap
-            (((thomPair F E).singularChainComplex R).linearYonedaObjMap k f) (finrank ℝ F) u) =
-        g (TopPair.singularCohomologyMap i (finrank ℝ F) u) := by
-    rw [← ModuleCat.comp_apply, ← ModuleCat.comp_apply,
-      TopPair.singularCohomologyMap_comp_homologyMap_linearYonedaObjMap i f]
-  have hspan : Submodule.span k {g (TopPair.singularCohomologyMap i (finrank ℝ F) u)} = ⊤ := by
-    have hrange : LinearMap.range g.hom = ⊤ := LinearMap.range_eq_top.2 (hf b)
-    simpa only [Submodule.map_span, Set.image_singleton, Submodule.map_top, hrange] using
-      congrArg (Submodule.map g.hom) (hgen b)
-  exact hrestrict.symm ▸ hspan
-
-end TauCeti
