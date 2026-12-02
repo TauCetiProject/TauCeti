@@ -184,12 +184,16 @@ lemma vertexJoinDegeneracy_app_apply {n : ℕ} (x : X _⦋0⦌) :
 lemma joinVertexDegeneracy_evaluation :
     joinVertexDegeneracy X ≫ joinVertexEvaluation X = 𝟙 _ := by
   ext ⟨⟨n⟩⟩ x
-  change X.map (joinVertexInr ⦋n⦌).op
-    (X.map (SimplexCategory.const (joinVertex.obj ⦋n⦌) ⦋0⦌ 0).op x) = x
-  rw [← Functor.map_comp_apply, ← op_comp]
+  simp only [TypeCat.Fun.toFun_apply, NatTrans.comp_app_apply]
+  rw [joinVertexEvaluation_app_apply (X := X) (n := n)
+      ((joinVertexDegeneracy X).app (op ⦋n⦌) x),
+    joinVertexDegeneracy_app_apply (X := X) (n := n) x]
+  -- The component lemmas use ⦋n + 1⦌, while `joinVertexInr` uses `joinVertex.obj ⦋n⦌`;
+  -- matching the functoriality law requires unfolding that shifted ordinal.
+  erw [← Functor.map_comp_apply, ← op_comp]
   have h : joinVertexInr ⦋n⦌ ≫ SimplexCategory.const (joinVertex.obj ⦋n⦌) ⦋0⦌ 0 = 𝟙 _ :=
     Subsingleton.elim _ _
-  rw [h, op_id, CategoryTheory.Functor.map_id, types_id_apply]
+  erw [h, op_id, CategoryTheory.Functor.map_id, types_id_apply]
 
 /-- Total degeneracy is a section of distinguished initial-vertex evaluation. -/
 @[reassoc (attr := simp)]
