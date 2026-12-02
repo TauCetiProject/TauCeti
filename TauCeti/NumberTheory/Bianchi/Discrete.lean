@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import TauCeti.NumberTheory.Bianchi.Basic
 public import TauCeti.Topology.Algebra.Matrix.ProjectiveSpecialLinearGroup
 
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Projective
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
 import TauCeti.Topology.Algebra.Matrix.SpecialLinearGroup
@@ -20,9 +21,10 @@ import TauCeti.Topology.Algebra.Matrix.SpecialLinearGroup
 `discreteTopology_bianchi` proves discreteness of the integral projective image for a number field
 with one infinite place. `discreteTopology_bianchi_of_isTotallyComplex` specializes this to
 imaginary quadratic fields.
-`InfinitePlace.one_le_of_lt_one` gives a lower bound for the norm of every nonzero algebraic
-integer. The resulting discrete scalar range gives a discrete matrix range by
-`RingHom.discreteTopology_range_specialLinearGroup_map`, before passing to the projective quotient.
+When `F` has one infinite place, `InfinitePlace.one_le_of_lt_one` shows that every nonzero
+algebraic integer has norm at least one under `ι`. The resulting discrete scalar range gives a
+discrete matrix range by `RingHom.discreteTopology_range_specialLinearGroup_map`, before passing
+to the projective quotient.
 -/
 
 public section
@@ -57,9 +59,8 @@ theorem discreteTopology_bianchi {F : Type*} [Field F] [NumberField F]
     exact hnorm a hne
   have hdiscrete : DiscreteTopology m.range := f.discreteTopology_range_specialLinearGroup_map hf
   have hpre : (bianchi F ι).comap q = m.range := by
-    rw [bianchi_def, bianchiMap_def, MonoidHom.range_comp,
-      QuotientGroup.comap_map_mk', sup_eq_right]
-    exact SpecialLinearGroup.center_le_iff_neg_one_mem.mpr ⟨-1, SpecialLinearGroup.map_neg_one _⟩
+    rw [← Subgroup.liftSL_def, bianchi_def, bianchiMap_def, MonoidHom.range_comp]
+    exact SpecialLinearGroup.liftSL_map_of_neg_one_mem ⟨-1, SpecialLinearGroup.map_neg_one _⟩
   let : DiscreteTopology ((bianchi F ι).comap q) := hpre ▸ hdiscrete
   exact IsOpenMap.discreteTopology_of_subgroup_comap (f := q) QuotientGroup.isOpenMap_coe
 
