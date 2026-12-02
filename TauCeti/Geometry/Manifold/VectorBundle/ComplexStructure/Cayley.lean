@@ -64,6 +64,9 @@ no smoothness of `σ` is used.
 * `ContinuousAt.cayleyPathFormula_hom_bundle`, `ContMDiffAt.cayleyPathFormula_hom_bundle`: the
   Cayley path expression of two sections of an endomorphism bundle is continuous, respectively
   `C^n`, wherever its denominators are invertible.
+* `TauCeti.Bundle.ContinuousComplexStructure.cayley_almostComplexStructureAt_cayleyPath`: at each
+  point, the Cayley coordinate of `J_t` relative to `J₀` is `smoothTransition t` times that of
+  `J₁`.
 * `TauCeti.Bundle.ContinuousComplexStructure.tames_cayleyPath`,
   `TauCeti.Bundle.ContinuousComplexStructure.compatible_cayleyPath`: the path consists of tame
   structures, and of compatible ones for a compatible endpoint.
@@ -306,6 +309,29 @@ theorem transport_almostComplexStructureAt_cayleyPath (t : ℝ) (b : B) (K : V b
       ((h₀ b).transport K.toLinearEquiv).cayleyPath ((h₁ b).transport K.toLinearEquiv) t := by
   refine AlmostComplexStructure.ext fun w ↦ ?_
   simp [cayleyPathFormula_apply_eq K (h₀ b) (h₁ b)]
+
+/-- At every point, the Cayley coordinate of `J_t` relative to `J₀` is the Cayley coordinate of
+`J₁` scaled by `smoothTransition t`. Since tame structures are determined by their Cayley
+coordinate relative to a compatible structure, this characterizes the path. -/
+@[simp]
+theorem cayley_almostComplexStructureAt_cayleyPath (t : ℝ) (b : B) :
+    (J₀.almostComplexStructureAt b).cayley ((cayleyPath h₀ h₁ t).almostComplexStructureAt b) =
+      smoothTransition t •
+        (J₀.almostComplexStructureAt b).cayley (J₁.almostComplexStructureAt b) := by
+  -- Conjugation by the fibre identification is an algebra isomorphism, so it commutes with the
+  -- Cayley transform and reduces the claim to the linear Cayley path on the model fibre.
+  let K : V b ≃L[ℝ] F := fiberModelEquiv b
+  let e := K.toLinearEquiv.conjAlgEquiv ℝ
+  refine e.injective ?_
+  have hcayley (J : ContinuousComplexStructure F V) :
+      e ((J₀.almostComplexStructureAt b).cayley (J.almostComplexStructureAt b)) =
+        ((J₀.almostComplexStructureAt b).transport K.toLinearEquiv).cayley
+          ((J.almostComplexStructureAt b).transport K.toLinearEquiv) := by
+    simp only [AlmostComplexStructure.cayley_eq_cayleyFormula, map_cayleyFormula,
+      AlmostComplexStructure.transport_toLinearMap, LinearEquiv.conj_apply, e,
+      LinearEquiv.conjAlgEquiv_apply, LinearMap.comp_assoc]
+  rw [map_smul, hcayley, hcayley, transport_almostComplexStructureAt_cayleyPath]
+  exact SymplecticForm.Compatible.cayley_cayleyPath _ _ t
 
 /-- Every structure on the Cayley path is tamed by `σ`. -/
 theorem tames_cayleyPath (t : ℝ) (b : B) :
