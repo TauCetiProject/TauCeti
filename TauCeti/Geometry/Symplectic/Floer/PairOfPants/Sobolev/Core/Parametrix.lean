@@ -102,6 +102,7 @@ private theorem isCompactOperator_jetOperator_comp_endTransferCoeff_sub_smul (q 
       (M (positiveEndChart q ζ)).comp (endTransferCoeff q β ζ) -
         β (positiveEndChart q ζ) • G ζ).comp (CylinderSobolev.H1 V).subtypeL) := by
   refine CylinderSobolev.isCompactOperator_jetOperator_comp_subtypeL_of_eq_zero_of_le_or_le
+    ENNReal.ofNat_ne_top
     (((hM.comp_quasiMeasurePreserving_top (quasiMeasurePreserving_positiveEndChart q)).clm_comp ∞
       (memLp_endTransferCoeff q hβ hβS hB)).sub
       ((memLp_comp_positiveEndChart q hβ.continuous fun z hz ↦ (hB z hz).1).smul hG)) ?_

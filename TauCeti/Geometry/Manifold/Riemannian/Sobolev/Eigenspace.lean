@@ -44,7 +44,9 @@ from the `(-μ)`-eigenspace of the Laplace–Beltrami operator `Δ = div grad` o
 * `TauCeti.Manifold.SobolevH1.nonneg_of_mem_weakEigenspace_of_toLp_ne_zero`,
   `TauCeti.Manifold.SobolevH1.nonneg_of_mem_weakEigenspace`: weak eigenvalues are nonnegative.
 * `TauCeti.Manifold.SobolevH1.ofSmooth_mem_weakEigenspace_iff`: a smooth function is a weak
-  eigenfunction exactly when it is a classical one.
+  eigenfunction exactly when it is a classical one; in particular a smooth eigenfunction of the
+  Laplace–Beltrami operator is a weak eigenfunction
+  (`TauCeti.Manifold.SobolevH1.ofSmooth_mem_weakEigenspace_of_smoothLaplaceBeltrami_eq`).
 * `TauCeti.Manifold.SobolevH1.weakEigenspaceEquiv`: for a smooth metric, every weak eigenfunction
   is smooth, and the weak eigenspace is the smooth eigenspace.
 -/
@@ -187,6 +189,13 @@ theorem coe_weakEigenspaceEquiv_apply (μ : ℝ)
     (u : End.eigenspace (smoothLaplaceBeltrami I M) (-μ)) :
     (weakEigenspaceEquiv I M μ u : SobolevH1 I M) = ofSmooth (u : C^∞⟮I, M; ℝ⟯) :=
   (rfl)
+
+/-- **Smooth eigenfunctions are weak eigenfunctions.** A smooth function `u` with `Δu = -μ u`,
+where `Δ = div grad`, lies in the weak `μ`-eigenspace of `Δ⁺ = -Δ`. -/
+theorem ofSmooth_mem_weakEigenspace_of_smoothLaplaceBeltrami_eq {μ : ℝ} {u : C^∞⟮I, M; ℝ⟯}
+    (hu : smoothLaplaceBeltrami I M u = -μ • u) : ofSmooth u ∈ weakEigenspace I M μ := by
+  rw [← coe_weakEigenspaceEquiv_apply μ ⟨u, End.mem_eigenspace_iff.2 hu⟩]
+  exact Submodule.coe_mem _
 
 /-- **Weak eigenfunctions are smooth.** The smooth eigenfunction corresponding to a weak
 eigenfunction `w` under `weakEigenspaceEquiv` is `w` itself, viewed in `H¹(M)`. -/

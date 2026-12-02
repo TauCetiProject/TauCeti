@@ -13,6 +13,7 @@ import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 -- Supplies `CommSemiring.strongRankCondition_of_nontrivial` for `finrank_two`.
 import Mathlib.LinearAlgebra.Matrix.Nonsingular
 import Mathlib.Tactic.Module
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 
 /-!
 # The Temperley-Lieb algebra
@@ -225,8 +226,9 @@ theorem adjoin_range_e : Algebra.adjoin R (Set.range (e δ (n := n))) = ⊤ := b
   have hrange : Set.range (e δ (n := n))
       = mkAlgHom R δ n '' Set.range (FreeAlgebra.ι R (X := Fin (n - 1))) := by
     simp only [← Set.range_comp, Function.comp_def, mkAlgHom_ι]
-  rw [hrange, ← AlgHom.map_adjoin, FreeAlgebra.adjoin_range_ι, Algebra.map_top]
-  exact (AlgHom.range_eq_top _).2 mkAlgHom_surjective
+  rw [hrange, Algebra.adjoin_image_eq_range _ (FreeAlgebra.adjoin_range_ι R _),
+    AlgHom.range_eq_top]
+  exact mkAlgHom_surjective
 
 /-- Induction on Temperley–Lieb elements using generators, scalars, addition and multiplication. -/
 @[elab_as_elim]
@@ -264,7 +266,7 @@ theorem commute_e_last_strandIncl_strandIncl (x : TemperleyLieb R δ (n + 1)) :
     Commute (e δ (Fin.last (n + 1))) (strandIncl (strandIncl x)) := by
   have hx : strandIncl (strandIncl x) ∈ (strandIncl.comp (strandIncl (R := R) (δ := δ))).range :=
     ⟨x, rfl⟩
-  rw [← Algebra.map_top, ← adjoin_range_e, AlgHom.map_adjoin, ← Set.range_comp] at hx
+  rw [← Algebra.adjoin_image_eq_range _ adjoin_range_e, ← Set.range_comp] at hx
   apply Algebra.commute_of_mem_adjoin_of_forall_mem_commute hx
   rintro _ ⟨i, rfl⟩
   simp only [Function.comp_apply, AlgHom.comp_apply, strandIncl_e]

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Transition
 public import TauCeti.Geometry.Manifold.Morse.Boundary.DigonHomotopy
-public import TauCeti.Geometry.Manifold.Morse.Stable.ParametrizedPair
+public import TauCeti.Geometry.Manifold.Morse.Stable.ParametrizedPair.Basic
 
 /-!
 # Digon trajectories through the transition maps of the slab

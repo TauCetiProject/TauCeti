@@ -99,28 +99,14 @@ private theorem polylog_neg_nat_pow_of_isPrimitiveRoot (r : ℕ) {m : ℕ} {ζ z
             (m : ℂ) ^ (-(r : ℤ) - 1) * ∑ j ∈ Finset.range m, polylog (-(r : ℤ)) (ζ ^ j * w) :=
       Filter.eventuallyEq_of_mem (hU.mem_nhds hz) fun w hw => ih hw
     have hderiv := congrArg (z * ·) heq.deriv_eq
-    rw [mul_deriv_polylog_neg_nat_comp_pow r m hz] at hderiv
     have hζz_ne (j : ℕ) : ζ ^ j * z ≠ 1 :=
       sub_ne_zero.mp <| TauCeti.mul_sub_one_ne_zero_of_pow_eq_one
         (by simp [pow_right_comm ζ j m, hζ.pow_eq_one] : (ζ ^ j) ^ m = 1) hz
-    have hdiff (j : ℕ) : DifferentiableAt ℂ (fun w => polylog (-(r : ℤ)) (ζ ^ j * w)) z := by
-      simpa only [Function.comp_def] using
-        (analyticAt_polylog_neg_nat r (hζz_ne j)).differentiableAt.comp z
-          (differentiableAt_id.const_mul (ζ ^ j))
-    have hdiff_sum :
-        DifferentiableAt ℂ (fun w => ∑ j ∈ Finset.range m, polylog (-(r : ℤ)) (ζ ^ j * w)) z :=
-      DifferentiableAt.fun_sum fun j _ => hdiff j
-    rw [deriv_const_mul _ hdiff_sum, deriv_fun_sum fun j _ => hdiff j] at hderiv
-    have hrhs :
-        z * ((m : ℂ) ^ (-(r : ℤ) - 1) *
-            ∑ j ∈ Finset.range m, deriv (fun w => polylog (-(r : ℤ)) (ζ ^ j * w)) z) =
-          (m : ℂ) ^ (-(r : ℤ) - 1) *
-            ∑ j ∈ Finset.range m, polylog (-((r + 1 : ℕ) : ℤ)) (ζ ^ j * z) := by
-      rw [← mul_assoc, mul_comm z, mul_assoc, Finset.mul_sum]
-      congr 1
-      refine Finset.sum_congr rfl fun j _ => ?_
-      exact mul_deriv_polylog_neg_nat_comp_const_mul r (ζ ^ j) z
-    rw [hrhs] at hderiv
+    -- The Euler operator `z * d/dz` scales the left side by `m` and lowers the weight of each
+    -- rotated term on the right side.
+    rw [mul_deriv_polylog_neg_nat_comp_pow r m hz, deriv_const_mul_field, mul_left_comm z,
+      mul_deriv_sum_polylog_neg_nat_comp_const_mul r (Finset.range m) (fun j ↦ ζ ^ j)
+        fun j _ ↦ hζz_ne j] at hderiv
     have hexp :
         (m : ℂ)⁻¹ * (m : ℂ) ^ (-(r : ℤ) - 1) = (m : ℂ) ^ (-((r + 1 : ℕ) : ℤ) - 1) := by
       rw [← zpow_neg_one, ← zpow_add₀ hm_cast]

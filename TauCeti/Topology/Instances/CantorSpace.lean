@@ -264,6 +264,18 @@ theorem wordCylinder_reverse_res (x : ℕ → α) (n : ℕ) :
     mem_wordCylinder_iff.2 fun i hi => by simp [reverse_res]
   rw [← cylinder_eq_wordCylinder hx, List.length_reverse, res_length]
 
+/-- Points in the same cylinder of length `n` have the same word of their first `n` coordinates. -/
+theorem ofFn_eq_of_mem_cylinder (h : y ∈ cylinder x n) :
+    (List.ofFn fun i : Fin n => y i) = List.ofFn fun i : Fin n => x i :=
+  congrArg List.ofFn (funext fun i => h i i.isLt)
+
+/-- The word of the first `n` coordinates of `x`, followed by any point `y`, lies in the cylinder of
+length `n` around `x`. -/
+theorem prependWord_ofFn_mem_cylinder (x y : ℕ → α) (n : ℕ) :
+    prependWord (List.ofFn fun i : Fin n => x i) y ∈ cylinder x n := by
+  rw [← wordCylinder_reverse_res, reverse_res]
+  exact prependWord_mem_wordCylinder _ _
+
 /-- The first `w.length + n` coordinates of `prependWord w x`, newest first, are the first `n`
 coordinates of `x`, newest first, followed by the reversed word `w`. -/
 @[simp]

@@ -23,6 +23,8 @@ almost surely for a random measure.
 A sum of two locally finite measures is locally finite. Finiteness on compact sets passes to
 smaller measures, a sum of two measures is finite on compact sets exactly when both summands
 are, and multiplication by a nonzero nonnegative real both preserves and reflects it.
+Finiteness on compact sets is also local: it suffices to check it on the compact subsets of each
+set of an open cover.
 
 ## Main results
 
@@ -37,6 +39,8 @@ are, and multiplication by a nonzero nonnegative real both preserves and reflect
   if both summands are.
 * `MeasureTheory.isFiniteMeasureOnCompacts_smul_nnreal_iff`: scaling by a nonzero scalar
   preserves and reflects finiteness on compact sets.
+* `MeasureTheory.isFiniteMeasureOnCompacts_of_iUnion_eq_univ`: a measure finite on the compact
+  subsets of each set of an open cover is finite on compact sets.
 -/
 
 public section
@@ -123,6 +127,18 @@ theorem isFiniteMeasureOnCompacts_smul_nnreal_iff {α : Type*} [TopologicalSpace
     IsFiniteMeasureOnCompacts (c • μ) ↔ IsFiniteMeasureOnCompacts μ := by
   refine ⟨fun _ ↦ ?_, fun _ ↦ inferInstance⟩
   simpa [smul_smul, inv_mul_cancel₀ hc] using IsFiniteMeasureOnCompacts.smul_nnreal (c • μ) c⁻¹
+
+/-- A measure that is finite on the compact subsets of each set of an open cover is finite on
+compact sets. -/
+theorem isFiniteMeasureOnCompacts_of_iUnion_eq_univ {α ι : Type*} [TopologicalSpace α] [R1Space α]
+    [MeasurableSpace α] {μ : Measure α} {V : ι → Set α} (hVo : ∀ i, IsOpen (V i))
+    (hVu : ⋃ i, V i = univ) (hfin : ∀ i K, IsCompact K → K ⊆ V i → μ K < ∞) :
+    IsFiniteMeasureOnCompacts μ := by
+  refine ⟨fun K hK ↦ ?_⟩
+  obtain ⟨t, ht⟩ := hK.elim_finite_subcover V hVo (hVu ▸ subset_univ K)
+  obtain ⟨K', hK'c, hK'V, rfl⟩ := hK.finite_compact_cover t V (fun i _ ↦ hVo i) ht
+  exact (measure_biUnion_finset_le t K').trans_lt (ENNReal.sum_lt_top.2 fun i _ ↦
+    hfin i _ (hK'c i) (hK'V i))
 
 variable {α : Type*} [Preorder α] [TopologicalSpace α] [CompactIccSpace α]
   {m : MeasurableSpace α} {μ : Measure α} [IsLocallyFiniteMeasure μ] {a : α}

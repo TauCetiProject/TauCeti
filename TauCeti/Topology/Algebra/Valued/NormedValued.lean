@@ -70,6 +70,10 @@ this is the completeness input for the ring of integers `𝒪_F` required to mak
   `AbsoluteValue.toValuation` attached to the norm, viewed as a nonarchimedean absolute value.
 * `Valuation.isNonarchimedean_absoluteValue`: Mathlib's absolute value `Valuation.absoluteValue`
   of a valuation of rank at most one is nonarchimedean.
+* `Valuation.norm_le_norm_iff`, `Valuation.norm_mul`, `Valuation.norm_one`,
+  `Valuation.norm_pos_iff` and `Valuation.norm_eq_zero_iff`: Mathlib's norm `Valuation.norm` of a
+  valuation of rank at most one reflects the order of the valuation, is multiplicative, and
+  vanishes exactly where the valuation does.
 -/
 
 public section
@@ -264,3 +268,36 @@ theorem Valuation.isNonarchimedean_absoluteValue {K Γ₀ : Type*} [DivisionRing
     [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀) [RankLeOne v] :
     IsNonarchimedean v.absoluteValue := fun x y ↦ by
   simpa using v.norm_add_le x y
+
+namespace Valuation
+
+variable {R Γ₀ : Type*} [Ring R] [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation R Γ₀)
+  [RankLeOne v]
+
+/-- The norm attached to a valuation of rank at most one reflects the order of the valuation. -/
+theorem norm_le_norm_iff {x y : R} : v.norm x ≤ v.norm y ↔ v x ≤ v y := by
+  rw [norm_def, norm_def, NNReal.coe_le_coe, (RankLeOne.strictMono' (v := v)).le_iff_le,
+    restrict_le_iff]
+
+/-- The norm attached to a valuation of rank at most one is multiplicative. -/
+@[simp]
+theorem norm_mul (x y : R) : v.norm (x * y) = v.norm x * v.norm y := by
+  simp [norm_def]
+
+/-- The norm attached to a valuation of rank at most one takes the value one at one. -/
+@[simp]
+theorem norm_one : v.norm 1 = 1 := by
+  simp [norm_def]
+
+/-- The norm attached to a valuation of rank at most one is positive exactly where the valuation
+is nonzero. -/
+theorem norm_pos_iff {x : R} : 0 < v.norm x ↔ v x ≠ 0 :=
+  v.norm_pos_iff_valuation_pos.trans pos_iff_ne_zero
+
+/-- The norm attached to a valuation of rank at most one vanishes exactly where the valuation
+does. -/
+@[simp]
+theorem norm_eq_zero_iff {x : R} : v.norm x = 0 ↔ v x = 0 := by
+  rw [← not_iff_not, ← ne_eq, ← ne_eq, ← v.norm_pos_iff, (v.norm_nonneg x).lt_iff_ne']
+
+end Valuation

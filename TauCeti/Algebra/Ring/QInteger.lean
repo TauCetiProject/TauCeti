@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.GeomSum
+public import Mathlib.RingTheory.Ideal.Span
 
 import TauCeti.Algebra.Ring.FrobeniusLift
 import TauCeti.Algebra.Ring.GeomSum
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # The q-integers
@@ -22,7 +24,9 @@ every ring (`TauCeti.QCrys.qInteger_mul_sub_one`), and `[n]_1 = n`
 
 If a ring endomorphism `φ` sends `q` to `q ^ p`, as the Frobenius lift of the `q`-de Rham prism
 does, the product `[p]_q · φ([p]_q) ⋯ φ^(r - 1)([p]_q)` telescopes to `[p ^ r]_q`
-(`TauCeti.QCrys.prod_pow_apply_qInteger`).
+(`TauCeti.QCrys.prod_pow_apply_qInteger`). In every commutative ring
+`n ∈ ([n]_q, [n]_{q ^ n})` (`TauCeti.QCrys.natCast_mem_span_qInteger_qInteger_pow`), since
+`[n]_q` divides `[n]_{q ^ n} - n`.
 
 ## References
 
@@ -86,6 +90,14 @@ theorem prod_pow_apply_qInteger [CommSemiring R] {φ : R →+* R} {q : R} {p : �
 /-- `[n]_q * (q - 1) = q ^ n - 1`, in every ring. -/
 theorem qInteger_mul_sub_one [Ring R] (q : R) (n : ℕ) : qInteger q n * (q - 1) = q ^ n - 1 :=
   geom_sum_mul q n
+
+/-- `n ∈ ([n]_q, [n]_{q ^ n})` in every commutative ring. For `n = p` and `φ(q) = q ^ p` this is
+the condition `p ∈ I + φ(I) A` for the ideal `I = ([p]_q)` of the `q`-de Rham prism. -/
+theorem natCast_mem_span_qInteger_qInteger_pow [CommRing R] (q : R) (n : ℕ) :
+    (n : R) ∈ Ideal.span {qInteger q n, qInteger (q ^ n) n} := by
+  obtain ⟨c, hc⟩ := geom_sum_dvd_geom_sum_pow_sub q n n
+  simp only [← qInteger_eq_sum] at hc
+  exact Ideal.mem_span_pair.mpr ⟨-c, 1, by linear_combination hc⟩
 
 end QCrys
 

@@ -24,7 +24,8 @@ denominator dividing `c ^ T`.
 
 Over a commutative ring, evaluation also respects congruences modulo an element or an ideal: if
 `xᵢ - tᵢ` lies in an ideal `I` for every variable `Xᵢ` occurring in `p`, then `p(x) - p(t) ∈ I`;
-in particular, coordinatewise divisibility by `d` implies `d ∣ p(x) - p(t)`.
+in particular, coordinatewise divisibility by `d` implies `d ∣ p(x) - p(t)`. The same holds for
+the values at points of an algebra of a polynomial over the base ring.
 
 Over an ordered field, evaluating a polynomial at a coordinatewise rational map
 `x ↦ (a ↦ N_a(x) / D_a(x))` on a domain where the denominators appearing in `p` do not vanish can
@@ -34,6 +35,10 @@ positive on the domain (`MvPolynomial.exists_pos_eval_eq_mul_eval_div`).
 When the coordinates of an evaluation lie in the base semiring of an algebra, applying a
 base-linear functional to the resulting value is again polynomial in those coordinates.
 
+For a predicate on variables, `MvPolynomial.specializeExcept` keeps the variables satisfying it
+as polynomial variables and specializes the other variables and coefficients along a ring
+homomorphism.
+
 Evaluation at a family `x` is surjective exactly when `x` generates the algebra, and its
 bijectivity, which says that the `x i` are polynomial generators, is preserved by algebra
 isomorphisms and by reindexing.
@@ -41,6 +46,8 @@ isomorphisms and by reindexing.
 ## Main results
 
 * `MvPolynomial.exists_eval_eq_linearMap`: a base-linear image of an evaluation at base points.
+* `MvPolynomial.specializeExcept` keeps selected variables and specializes the rest;
+  `MvPolynomial.specializeExcept_injective` gives an injectivity criterion.
 * `MvPolynomial.pow_mul_eval_mem`: `c ^ T p(x)` lies in a subsemiring containing `c`, the
   coefficients of `p` and the `c xᵢ`, when `p` has total degree at most `T`.
 * `MvPolynomial.eval_sub_eval_mem`, `MvPolynomial.eval_sub_eval_mem_of_vars`: values at points
@@ -115,6 +122,13 @@ theorem eval_sub_eval_mem {R : Type*} [CommRing R] (p : MvPolynomial σ R) {I : 
       ring
     rw [hlin]
     exact I.add_mem (I.mul_mem_right _ hp) (I.mul_mem_left _ (h i))
+
+/-- The values of a polynomial over `R` at points of an `R`-algebra `S` that agree modulo an
+ideal `I` of `S` agree modulo `I`. -/
+theorem aeval_sub_aeval_mem {R S : Type*} [CommSemiring R] [CommRing S] [Algebra R S]
+    (p : MvPolynomial σ R) {I : Ideal S} {x t : σ → S} (h : ∀ i, x i - t i ∈ I) :
+    aeval x p - aeval t p ∈ I := by
+  simpa only [aeval_def, eval₂_eq_eval_map] using eval_sub_eval_mem (map (algebraMap R S) p) h
 
 /-- The values of a polynomial at points whose coordinates on `p.vars` agree modulo an ideal `I`
 agree modulo `I`. -/
@@ -226,5 +240,77 @@ theorem exists_eval_comp {σ τ R : Type*} [CommSemiring R] {Φ : (τ → R) →
   refine ⟨aeval Q P, fun w ↦ ?_⟩
   rw [hP (Ψ w), ← aeval_eq_eval, ← aeval_eq_eval, comp_aeval_apply, aeval_eq_eval, aeval_eq_eval]
   exact congrArg (fun x ↦ eval x P) (funext fun k ↦ hQ k w)
+
+section SpecializeExcept
+
+variable {R S : Type*} [CommSemiring R] [CommSemiring S] (p : σ → Prop) [DecidablePred p]
+
+/-- Keep the variables satisfying `p` and send the other variables and the coefficients into
+`S` via `x`. -/
+noncomputable def specializeExcept (x : MvPolynomial σ R →+* S) :
+    MvPolynomial σ R →+* MvPolynomial σ S :=
+  eval₂Hom (C.comp (x.comp C)) fun v ↦ if p v then X v else C (x (X v))
+
+/-- Specialization sends a coefficient to its image under `x`. -/
+@[simp]
+theorem specializeExcept_C (x : MvPolynomial σ R →+* S) (c : R) :
+    specializeExcept p x (C c) = C (x (C c)) := by
+  simp [specializeExcept]
+
+/-- Specialization keeps a variable satisfying `p` and evaluates the other variables. -/
+@[simp]
+theorem specializeExcept_X (x : MvPolynomial σ R →+* S) (v : σ) :
+    specializeExcept p x (X v) = if p v then X v else C (x (X v)) := by
+  simp [specializeExcept]
+
+/-- Specializing a monomial retains its exponents at the variables satisfying `p`. The remaining
+factor is evaluated by `x` and becomes the coefficient. -/
+theorem specializeExcept_monomial (x : MvPolynomial σ R →+* S) (β : σ →₀ ℕ) (c : R) :
+    specializeExcept p x (monomial β c) =
+      monomial (β.filter p) (x (monomial (β.filter fun v ↦ ¬p v) c)) := by
+  let f : σ → ℕ → MvPolynomial σ S := fun v d ↦ (if p v then X v else C (x (X v))) ^ d
+  rw [specializeExcept, eval₂Hom_monomial]
+  simp only [RingHom.comp_apply]
+  rw [← Finsupp.prod_filter_mul_prod_filter_not p β f]
+  have h_keep : (β.filter p).prod f = (β.filter p).prod fun v d ↦ (X v) ^ d := by
+    apply Finset.prod_congr rfl
+    intro v hv
+    simp [f, (Finset.mem_filter.mp (Finsupp.support_filter p β ▸ hv)).2]
+  have h_eval : (β.filter fun v ↦ ¬p v).prod f =
+      C (x ((β.filter fun v ↦ ¬p v).prod fun v d ↦ (X v) ^ d)) := by
+    simp only [Finsupp.prod, map_prod]
+    apply Finset.prod_congr rfl
+    intro v hv
+    simp [f, (Finset.mem_filter.mp (Finsupp.support_filter (fun v ↦ ¬p v) β ▸ hv)).2]
+  rw [h_keep, h_eval]
+  simp only [monomial_eq, map_mul]
+  ring
+
+/-- Each exponent in the support of the specialization comes from a supported exponent of the
+original polynomial by filtering its variables. -/
+theorem exists_of_mem_support_specializeExcept
+    {x : MvPolynomial σ R →+* S} {φ : MvPolynomial σ R} {α : σ →₀ ℕ}
+    (hα : α ∈ (specializeExcept p x φ).support) :
+    ∃ β ∈ φ.support, β.filter p = α := by
+  classical
+  rw [φ.as_sum, map_sum] at hα
+  obtain ⟨β, hβ, hαβ⟩ := Finset.mem_biUnion.mp (support_sum hα)
+  rw [specializeExcept_monomial] at hαβ
+  exact ⟨β, hβ, (Finset.mem_singleton.mp (support_monomial_subset hαβ)).symm⟩
+
+/-- Specialization along an injective map is injective. Evaluating the retained variables at
+their images under `x` recovers `x` on the original polynomial. -/
+theorem specializeExcept_injective {x : MvPolynomial σ R →+* S} (hx : Function.Injective x) :
+    Function.Injective (specializeExcept p x) := by
+  have h : (eval fun v ↦ x (X v)).comp (specializeExcept p x) = x := by
+    rw [specializeExcept, comp_eval₂Hom]
+    ext v
+    · simp
+    · by_cases hv : p v <;> simp [hv]
+  intro f g hfg
+  apply hx
+  rw [← h, RingHom.comp_apply, RingHom.comp_apply, hfg]
+
+end SpecializeExcept
 
 end MvPolynomial

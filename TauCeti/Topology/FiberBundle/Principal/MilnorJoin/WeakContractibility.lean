@@ -5,33 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.FiberBundle.Principal.MilnorJoin.Basic
-public import TauCeti.Topology.Homotopy.Extension.Ball
-public import TauCeti.Topology.Homotopy.HomotopyGroup.FundamentalGroupAction
-public import TauCeti.Topology.Homotopy.Path
+public import TauCeti.Topology.FiberBundle.Principal.MilnorJoin.Contractible
+public import TauCeti.Topology.Homotopy.HomotopyGroup.HomotopyEquiv
+public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 import Mathlib.Algebra.BigOperators.Field
 import TauCeti.Topology.Homotopy.HomotopyGroup.Basic
 
 /-!
-# Weak contractibility of the strong-coordinate Milnor join
+# Tail truncation and homotopy groups of the strong-coordinate Milnor join
 
 Following Milnor (*Construction of universal bundles, II*, §3) and tom Dieck (*Algebraic Topology*,
-§14.4.3), we prove weak contractibility of `TauCeti.MilnorTotalSpace G` directly from the strong
-coordinate topology: for any map `f : C(X, MilnorTotalSpace G)` with compact image, compactness
-selects a uniform cutoff `N` with `1 / 2 < S_N(f x)`, scaling the tail weights (`i ≥ N`) to zero
-while renormalizing the retained weights (`i < N`) deforms `f` to `tailTruncationMap`, and linear
-interpolation cones it to `vertex N a` at the fresh index.
+§14.4.3), we give the explicit tail truncation of a map into `TauCeti.MilnorTotalSpace G`.
+For a map with compact image, `exists_one_half_lt_partialWeightSum_of_isCompact_range`
+gives a uniform cutoff `N` with `1 / 2 < partialWeightSum G N (f x)` for all `x`.
+`tailTruncationHomotopy` deforms the map to `tailTruncationMap` by scaling the tail weights
+to zero and renormalizing. Its coordinate formulas are `weight_tailTruncationHomotopy` and
+`label_tailTruncationHomotopy`.
 
-## Main definitions and results
-
-* `TauCeti.MilnorTotalSpace.partialWeightSum`, `tailTruncationMap`, `tailTruncationHomotopy`,
-  `weight_tailTruncationHomotopy`, `label_tailTruncationHomotopy`,
-  `exists_one_half_lt_partialWeightSum_of_isCompact_range`.
-* `ContinuousMap.nullhomotopic_to_milnorTotalSpace_of_isCompact_range`,
-  `ContinuousMap.nullhomotopic_to_milnorTotalSpace`,
-  `TauCeti.instSubsingletonHomotopyGroupMilnorTotalSpace`,
-  `ContinuousMap.exists_extension_closedBall_milnorTotalSpace`,
-  `ContinuousMap.homotopicRel_const_singleton_sphere_milnorTotalSpace`.
+`TauCeti.instSubsingletonHomotopyGroupMilnorTotalSpace` gives trivial homotopy groups at any
+base point, using `HomotopyGroup.subsingleton_of_contractibleSpace` in finite dimensions and
+`HomotopyGroup.subsingleton_of_infinite` for infinite index types.
 
 ## References
 
@@ -262,84 +255,17 @@ end MilnorTotalSpace
 
 end TauCeti
 
-namespace ContinuousMap
-
-open TauCeti
-
-variable {X : Type v} [TopologicalSpace X] {G : Type u} [TopologicalSpace G]
-
-/-- **Every continuous map with compact image into `MilnorTotalSpace G` is null-homotopic** when
-`G` is nonempty. -/
-theorem nullhomotopic_to_milnorTotalSpace_of_isCompact_range [Nonempty G]
-    {f : C(X, MilnorTotalSpace G)} (hf : IsCompact (Set.range f)) : f.Nullhomotopic := by
-  obtain ⟨a⟩ := ‹Nonempty G›
-  obtain ⟨N, hN⟩ := MilnorTotalSpace.exists_one_half_lt_partialWeightSum_of_isCompact_range hf
-  have hN_pos (x) : 0 < MilnorTotalSpace.partialWeightSum G N (f x) := by linarith [hN x]
-  exact ⟨MilnorTotalSpace.vertex N a, ⟨(MilnorTotalSpace.tailTruncationHomotopy N f hN_pos).trans
-    (MilnorTotalSpace.coneAtFreshIndexHomotopy N a (MilnorTotalSpace.tailTruncationMap N f hN_pos)
-      fun x ↦ MilnorTotalSpace.weight_tailTruncationMap_eq_zero_of_le N f hN_pos le_rfl x)⟩⟩
-
-/-- Every continuous map from a compact space `X` into `MilnorTotalSpace G` is null-homotopic
-when `G` is nonempty. -/
-theorem nullhomotopic_to_milnorTotalSpace [CompactSpace X] [Nonempty G]
-    (f : C(X, MilnorTotalSpace G)) : f.Nullhomotopic :=
-  nullhomotopic_to_milnorTotalSpace_of_isCompact_range (isCompact_range f.continuous)
-
-end ContinuousMap
-
 namespace TauCeti
 
-section ConnectivityAndHomotopyGroups
-
-variable (G : Type u) [TopologicalSpace G]
-
-instance instSimplyConnectedSpaceMilnorTotalSpace [Nonempty G] :
-    SimplyConnectedSpace (MilnorTotalSpace G) :=
-  simplyConnectedSpace_of_compact_nullhomotopic fun f ↦ f.nullhomotopic_to_milnorTotalSpace
-
-/-- **Weak contractibility of `MilnorTotalSpace G`:** all homotopy groups and `π₀` vanish. -/
+/-- All homotopy groups of `MilnorTotalSpace G`, including `π₀`, are trivial at any base point. -/
 instance instSubsingletonHomotopyGroupMilnorTotalSpace
     {G : Type u} [TopologicalSpace G] (N : Type*) (x : MilnorTotalSpace G) :
     Subsingleton (HomotopyGroup N (MilnorTotalSpace G) x) := by
   classical
-  have : Nonempty G := MilnorTotalSpace.nonempty_of_milnorTotalSpace x
   by_cases hfin : Finite N
-  · by_cases hemp : IsEmpty N
-    · have : Subsingleton (ZerothHomotopy (MilnorTotalSpace G)) :=
-        (pathConnectedSpace_iff_zerothHomotopy.mp inferInstance).2
-      exact (homotopyGroupEquivZerothHomotopyOfIsEmpty N x).subsingleton
-    · have : Nonempty N := not_isEmpty_iff.mp hemp
-      exact subsingleton_homotopyGroup_of_compact_nullhomotopic N x
-        fun f ↦ f.nullhomotopic_to_milnorTotalSpace
-  · have : Infinite N := not_finite_iff_infinite.mp hfin; infer_instance
-
-end ConnectivityAndHomotopyGroups
+  · have : Nonempty G := MilnorTotalSpace.nonempty_of_milnorTotalSpace x
+    exact HomotopyGroup.subsingleton_of_contractibleSpace
+  · have : Infinite N := not_finite_iff_infinite.mp hfin
+    exact HomotopyGroup.subsingleton_of_infinite
 
 end TauCeti
-
-namespace ContinuousMap
-
-open TauCeti
-
-variable {E : Type v} [SeminormedAddCommGroup E] [NormedSpace ℝ E] [ProperSpace E]
-  {G : Type u} [TopologicalSpace G]
-
-/-- Every continuous map from the unit sphere of a proper real seminormed space `E` into
-`MilnorTotalSpace G` extends continuously over the closed unit ball when `G` is nonempty. -/
-theorem exists_extension_closedBall_milnorTotalSpace [Nonempty G]
-    (g : C(sphere (0 : E) 1, MilnorTotalSpace G)) :
-    ∃ G' : C(closedBall (0 : E) 1, MilnorTotalSpace G),
-      ∀ y : sphere (0 : E) 1, G' ⟨y, sphere_subset_closedBall y.property⟩ = g y :=
-  g.nullhomotopic_iff_exists_extension_closedBall.mp g.nullhomotopic_to_milnorTotalSpace
-
-/-- Every continuous map `g` from the unit sphere of a proper real seminormed space `E` into
-`MilnorTotalSpace G` is homotopic relative to a chosen base point `s₀` on the sphere to the
-constant map at `g s₀`. -/
-theorem homotopicRel_const_singleton_sphere_milnorTotalSpace
-    (g : C(sphere (0 : E) 1, MilnorTotalSpace G)) (s₀ : sphere (0 : E) 1) :
-    g.HomotopicRel (ContinuousMap.const _ (g s₀)) {s₀} :=
-  have := MilnorTotalSpace.nonempty_of_milnorTotalSpace (g s₀)
-  (g.homotopicRel_const_singleton_sphere_iff_nullhomotopic s₀).mpr
-    g.nullhomotopic_to_milnorTotalSpace
-
-end ContinuousMap

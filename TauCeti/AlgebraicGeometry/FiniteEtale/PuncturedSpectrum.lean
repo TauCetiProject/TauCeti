@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.FiniteEtale.Fiber
 public import TauCeti.AlgebraicGeometry.PuncturedSpectrum
 public import Mathlib.RingTheory.Depth.Basic
 public import Mathlib.AlgebraicGeometry.Restrict
-public import TauCeti.RingTheory.LocalRing.RingHom
+public import TauCeti.RingTheory.LocalRing.RingHom.Basic
 import TauCeti.Algebra.Algebra.Pi
 import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Pullback
 import TauCeti.AlgebraicGeometry.FiniteEtale.MorphismProperty
@@ -131,7 +131,7 @@ theorem restrictPunctured_faithful_iff :
   have h01 := congrArg (fun g : A ⟶ B ↦ g.hom.hom) (Quiver.Hom.op_inj
     (e.functor.map_injective ((restrictPunctured R).map_injective (hsub _ _)) :
       (f 0).op = (f 1).op))
-  exact zero_ne_one (Pi.evalAlgHom_injective R (Fin 2) h01)
+  exact zero_ne_one (Pi.evalAlgHom_injective R (Fin 2) R h01)
 
 /-- Restriction of finite étale schemes to the punctured spectrum is faithful for a Noetherian
 local ring of positive depth, including nonreduced rings. -/

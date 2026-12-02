@@ -48,14 +48,18 @@ reversal (`Polynomial.reverse_prod_of_domain`); these compute the reflection or 
 determinant of polynomials term by term. The reverse of a scalar multiple of a product of linear
 factors with nonzero roots is again such a product in the reciprocal roots
 (`Polynomial.reverse_C_mul_prod_X_sub_C`), unit-scalar multiplication preserves the leading-
-coefficient-normalised reversal (`Polynomial.C_inverse_leadingCoeff_mul_reverse_C_mul`), and
+coefficient-normalised reversal (`Polynomial.C_inverse_leadingCoeff_mul_reverse_C_mul`),
 evaluating a unit-rescaled reversal in an algebra scales the evaluation
-(`Polynomial.aeval_C_mul_reverse`). Reflection at a degree bound stays within that bound,
-also after a coefficient map, and its coefficient at the bound is the constant coefficient; when a
-coefficient map does not kill the leading coefficient, or when the leading coefficient is a unit, it
-commutes with reversal (`Polynomial.reverse_map_of_leadingCoeff_ne_zero`,
-`Polynomial.reverse_map_of_isUnit_leadingCoeff`).
-The reverse of
+(`Polynomial.aeval_C_mul_reverse`, `Polynomial.aeval_C_units_mul_reverse`), and evaluating the
+reversal of a degree-zero polynomial in an algebra yields the image of its leading coefficient
+(`Polynomial.aeval_reverse_eq_algebraMap_leadingCoeff`,
+`Polynomial.isUnit_aeval_reverse_of_natDegree_eq_zero`). Reflection at a degree bound stays within
+that bound, also after a coefficient map, and its coefficient at the bound is the constant
+coefficient; when a coefficient map preserves `natDegree p` (in particular, when it does not kill
+the leading coefficient, or when the leading coefficient is a unit and the target is nontrivial),
+it commutes with reversal (`Polynomial.reverse_map_of_natDegree_eq`,
+`Polynomial.reverse_map_of_leadingCoeff_ne_zero`); reversal also commutes with any coefficient map
+when `p.leadingCoeff` is a unit (`Polynomial.reverse_map_of_isUnit_leadingCoeff`). The reverse of
 `(X - C a) ^ n` is `(1 - C a * X) ^ n`, and over a nontrivial ring its factor `1 - X` (for `a = 1`)
 is nonzero.
 
@@ -70,7 +74,11 @@ coefficient past the degree drop is `natDegree p * a * leadingCoeff p`: the top 
 the subleading term is read off from the Taylor expansion of `p` at `-a`.
 
 Over a semifield, translating by `τ` and reflecting at a degree bound `d` sends the root `a⁻¹ + τ`
-of `p` to the root `a` of `(taylor τ p).reflect d` (`Polynomial.isRoot_reflect_taylor_iff`).
+of `p` to the root `a` of `(taylor τ p).reflect d` (`Polynomial.isRoot_reflect_taylor_iff`), and
+composing the degree-`d` reflection with `X - C a₀` evaluates to `(z - a₀) ^ d * P.eval (z - a₀)⁻¹`
+with degree at most `d` and degree-`d` coefficient `P.eval 0`
+(`Polynomial.eval_reflect_comp_X_sub_C`, `Polynomial.natDegree_reflect_comp_X_sub_C_le`,
+`Polynomial.coeff_reflect_comp_X_sub_C`).
 
 Over a field, reversal and reflection at a bound on the degree preserve splitting
 (`Polynomial.Splits.reverse`, `Polynomial.Splits.reflect`).
@@ -210,12 +218,19 @@ theorem coeff_reflect_self [Semiring R] (p : R[X]) (N : ℕ) :
     (p.reflect N).coeff N = p.coeff 0 := by
   rw [coeff_reflect, revAt_le le_rfl, Nat.sub_self]
 
+/-- When a ring homomorphism preserves `p.natDegree`, polynomial reversal commutes with
+`Polynomial.map f`. -/
+theorem reverse_map_of_natDegree_eq [Semiring R] [Semiring S] {p : R[X]}
+    (f : R →+* S) (hf : (p.map f).natDegree = p.natDegree) :
+    (p.map f).reverse = p.reverse.map f := by
+  rw [reverse, reverse, hf, reflect_map]
+
 /-- When a ring homomorphism does not kill `p.leadingCoeff`, polynomial reversal commutes with
 `Polynomial.map f`. -/
 theorem reverse_map_of_leadingCoeff_ne_zero [Semiring R] [Semiring S] {p : R[X]}
     (f : R →+* S) (hf : f p.leadingCoeff ≠ 0) :
-    (p.map f).reverse = p.reverse.map f := by
-  rw [reverse, reverse, natDegree_map_of_leadingCoeff_ne_zero f hf, reflect_map]
+    (p.map f).reverse = p.reverse.map f :=
+  reverse_map_of_natDegree_eq f (natDegree_map_of_leadingCoeff_ne_zero f hf)
 
 /-- When `p.leadingCoeff` is a unit, polynomial reversal commutes with `Polynomial.map f`. -/
 theorem reverse_map_of_isUnit_leadingCoeff [Semiring R] [Semiring S] {p : R[X]}
@@ -251,6 +266,28 @@ theorem aeval_C_mul_reverse [CommSemiring R] {A : Type*} [Semiring A] [Algebra R
     (x : A) {a : R} (ha : IsUnit a) (p : R[X]) :
     aeval x (C a * p).reverse = a • aeval x p.reverse := by
   rw [reverse_C_mul_of_isUnit ha, map_mul, aeval_C, Algebra.smul_def]
+
+/-- Evaluating the reversal of a `Units`-scalar multiple `C (c : R) * p` in an `R`-algebra scales
+the evaluation of `p.reverse` by `c : Rˣ`. -/
+theorem aeval_C_units_mul_reverse [CommSemiring R] {A : Type*} [Semiring A] [Algebra R A]
+    (x : A) (c : Rˣ) (p : R[X]) :
+    aeval x (C (c : R) * p).reverse = c • aeval x p.reverse := by
+  rw [aeval_C_mul_reverse x c.isUnit p, Units.smul_def]
+
+/-- Evaluating the reversal of a degree-zero polynomial in an `R`-algebra yields the image of its
+leading coefficient. -/
+theorem aeval_reverse_eq_algebraMap_leadingCoeff [CommSemiring R] {A : Type*} [Semiring A]
+    [Algebra R A] (x : A) {p : R[X]} (hp : p.natDegree = 0) :
+    aeval x p.reverse = algebraMap R A p.leadingCoeff := by
+  simpa [reverse_C, aeval_C, ← hp, coeff_natDegree] using
+    congrArg (fun q : R[X] ↦ aeval x q.reverse) (eq_C_of_natDegree_eq_zero hp)
+
+/-- Evaluating the reversal of a degree-zero polynomial with invertible leading coefficient in an
+`R`-algebra produces a unit. -/
+theorem isUnit_aeval_reverse_of_natDegree_eq_zero [CommSemiring R] {A : Type*} [Semiring A]
+    [Algebra R A] (x : A) {p : R[X]} (hp : p.natDegree = 0) (hu : IsUnit p.leadingCoeff) :
+    IsUnit (aeval x p.reverse) :=
+  aeval_reverse_eq_algebraMap_leadingCoeff x hp ▸ hu.map (algebraMap R A)
 
 /-- The reversal of `1` is `1`. -/
 @[simp]
@@ -508,6 +545,32 @@ theorem reverse_C_mul_prod_X_sub_C {K ι : Type*} [Field K] (s : Finset ι) (r :
   rw [Finset.prod_congr rfl hlin]
   simp only [Finset.prod_mul_distrib, ← map_prod]
   rw [← mul_assoc, ← C_mul]
+
+/-- Evaluating the translated reflection `(P.reflect d).comp (X - C a₀)` at `z ≠ a₀` gives
+`(z - a₀) ^ d * P.eval (z - a₀)⁻¹` whenever `P.natDegree ≤ d`. -/
+theorem eval_reflect_comp_X_sub_C {K : Type*} [Field K] {a₀ z : K} {d : ℕ} {P : K[X]}
+    (hP : P.natDegree ≤ d) (hz : z ≠ a₀) :
+    ((P.reflect d).comp (X - C a₀)).eval z = (z - a₀) ^ d * P.eval (z - a₀)⁻¹ := by
+  have h := (P.reflect d).eval₂_inv_reflect_mul_pow (RingHom.id K) (sub_ne_zero.mpr hz)
+    (natDegree_reflect_le_of_natDegree_le hP)
+  simp only [reflect_reflect, eval₂_id] at h
+  rw [eval_comp, eval_sub, eval_X, eval_C, ← h, mul_comm]
+
+/-- Reflecting at a degree bound `d` and translating by `X - C a₀` preserves the degree bound
+`d`. -/
+theorem natDegree_reflect_comp_X_sub_C_le [Ring R] (a₀ : R) {d : ℕ} {P : R[X]}
+    (hP : P.natDegree ≤ d) : ((P.reflect d).comp (X - C a₀)).natDegree ≤ d :=
+  natDegree_comp_le.trans <|
+    (Nat.mul_le_mul_left _ (natDegree_X_sub_C_le a₀)).trans <| by
+      simpa only [mul_one] using natDegree_reflect_le_of_natDegree_le hP
+
+/-- The degree-`d` coefficient of `(Q.reflect d).comp (X - C a₀)` equals `Q.eval 0` whenever
+`Q.natDegree ≤ d`. -/
+theorem coeff_reflect_comp_X_sub_C [Ring R] (a₀ : R) {d : ℕ} {Q : R[X]}
+    (hQ : Q.natDegree ≤ d) : ((Q.reflect d).comp (X - C a₀)).coeff d = Q.eval 0 := by
+  rw [sub_eq_add_neg, ← C_neg, ← taylor_apply,
+    coeff_taylor_eq_coeff_of_natDegree_le (natDegree_reflect_le_of_natDegree_le hQ),
+    coeff_reflect_self, coeff_zero_eq_eval_zero]
 
 /-- Over a field, the reverse of a split polynomial splits: each linear factor `X + C a` reverses
 to `1 + C a * X`, of degree at most one. -/
