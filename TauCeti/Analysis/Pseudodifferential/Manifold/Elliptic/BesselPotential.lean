@@ -113,7 +113,7 @@ theorem IsClassicalElliptic.exists_sum_norm_toBesselPotentialSpaceCLM_le_of_inte
         C * ∑ i, ‖SchwartzMap.toBesselPotentialSpaceCLM s p
           ((e' i).cutoffPushforwardSchwartz (he' i) (ψ i) (P u))‖ := by
   have := compactSpace_of_forall_sum_cutoffPullback_eq_one he' ψ hψ
-  obtain ⟨h₁, h₂⟩ := natCast_mul_inv_sub_inv_le_natCast (n := n) hp.le
+  obtain ⟨h₁, h₂⟩ := natCast_mul_inv_sub_inv_le_natCast n hp.le
   -- The elliptic estimate with lower-order term of order `r = s + m - 2n`.
   obtain ⟨A, hA⟩ := hPe.exists_sum_norm_toBesselPotentialSpaceCLM_le_add he φ he' ψ hψ hp hp_top
     s (s + m - n - n)
@@ -169,7 +169,7 @@ theorem IsClassicalElliptic.exists_projection_ker_sum_norm_toBesselPotentialSpac
         C * ∑ i, ‖SchwartzMap.toBesselPotentialSpaceCLM σ p
           ((e' i).cutoffPushforwardSchwartz (he' i) (ψ i) u)‖ := by
   have := compactSpace_of_forall_sum_cutoffPullback_eq_one he' ψ hψ
-  obtain ⟨h₁, h₂⟩ := natCast_mul_inv_sub_inv_le_natCast (n := n) hp.le
+  obtain ⟨h₁, h₂⟩ := natCast_mul_inv_sub_inv_le_natCast n hp.le
   -- On the kernel the elliptic estimate bounds the `H^{σ,p}` norm by the `H^{σ - 2n,p}` norm.
   obtain ⟨A, hA⟩ := hPe.exists_sum_norm_toBesselPotentialSpaceCLM_le_add he φ he' ψ hψ hp hp_top
     (σ - m) (σ - n - n)

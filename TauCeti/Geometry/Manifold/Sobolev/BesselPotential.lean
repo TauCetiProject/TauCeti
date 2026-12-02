@@ -71,7 +71,7 @@ theorem exists_norm_toBesselPotentialSpaceCLM_cutoffPushforwardSchwartz_le
 `n (1 / 2 - 1 / p)` and `n (1 / p - 1 / 2)` of the comparisons below are at most `n`, so the `L²`
 Sobolev norm and the `H^{σ,p}` norms of the chart readings control each other at a loss of `n`
 orders. -/
-theorem natCast_mul_inv_sub_inv_le_natCast {p : ℝ≥0∞} (hp : 1 ≤ p) :
+theorem natCast_mul_inv_sub_inv_le_natCast (n : ℕ) {p : ℝ≥0∞} (hp : 1 ≤ p) :
     (n : ℝ) * ((2 : ℝ≥0∞).toReal⁻¹ - p.toReal⁻¹) ≤ n ∧
       (n : ℝ) * (p.toReal⁻¹ - (2 : ℝ≥0∞).toReal⁻¹) ≤ n := by
   have hn : (0 : ℝ) ≤ n := Nat.cast_nonneg n

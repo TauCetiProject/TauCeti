@@ -153,7 +153,7 @@ theorem exists_sum_norm_toBesselPotentialSpaceCLM_le_of_integral_inner_eq_zero
         C * ∑ i, ∑ k, ‖SchwartzMap.toBesselPotentialSpaceCLM s p
           ((e' i).cutoffPushforwardSchwartz (he' i) (φ i)
             ((t' i).cutoffFrameCoeff (χ i) (hχ i) (b'.coord k).toContinuousLinearMap (P u)))‖ := by
-  obtain ⟨h₁, h₂⟩ := natCast_mul_inv_sub_inv_le_natCast (n := n) hp.le
+  obtain ⟨h₁, h₂⟩ := natCast_mul_inv_sub_inv_le_natCast n hp.le
   obtain ⟨Q, hQ, hQN⟩ := hPe.exists_comp_sub_id_mem_sectionClassicalPseudodifferentialOperators hP
   -- Chart and frame data of `E`, through which the lower-order term is read.
   obtain ⟨N, c, ψ, ρ, hψ, hρ, hρψ⟩ :=
@@ -232,7 +232,7 @@ theorem exists_projection_ker_sum_norm_toBesselPotentialSpaceCLM_le
         C * ∑ i, ∑ k, ‖SchwartzMap.toBesselPotentialSpaceCLM σ p
           ((e i).cutoffPushforwardSchwartz (he i) (ψ i)
             ((t i).cutoffFrameCoeff (ρ i) (hρ i) (b.coord k).toContinuousLinearMap u))‖ := by
-  obtain ⟨h₁, h₂⟩ := natCast_mul_inv_sub_inv_le_natCast (n := n) hp.le
+  obtain ⟨h₁, h₂⟩ := natCast_mul_inv_sub_inv_le_natCast n hp.le
   obtain ⟨Q, hQ, hQN⟩ := hPe.exists_comp_sub_id_mem_sectionClassicalPseudodifferentialOperators hP
   -- Chart and frame data of `F`, which the projection and the elliptic estimate are built from.
   obtain ⟨N', c', φ, χ, hφ, hχ, hχφ⟩ :=
