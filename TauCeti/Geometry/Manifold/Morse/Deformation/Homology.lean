@@ -42,7 +42,12 @@ abelian category with coproducts (`TauCeti.singularHomologySublevelPairIsoOfColl
 identifications are induced by inclusions of pairs
 (`TauCeti.singularHomologyMap_innerToTotal_comp_singularHomologySublevelPairIsoOfCollars_hom`), and
 the resulting isomorphism is compatible with the inclusion of any pair `(K, L)` with `K ⊆ {f ≤ t}`
-and `L ⊆ {f ≤ a}` (`TauCeti.singularHomologyMap_comp_singularHomologySublevelPairIsoOfCollars_hom`).
+and `L ⊆ {f ≤ a}` (`TauCeti.singularHomologyMap_comp_singularHomologySublevelPairIsoOfCollars_hom`)
+and with the inclusions into `({f ≤ b}, {f ≤ s})`
+(`TauCeti.singularHomologySublevelPairIsoOfCollars_hom_comp_singularHomologyMap_ofInclusionMap`).
+Enlarging `({f ≤ t}, {f ≤ s})` to `({f ≤ b}, {f ≤ s})` across a regular collar `f⁻¹[t, b]` is
+itself an isomorphism on homology
+(`TauCeti.isIso_singularHomologyMap_ofInclusionMap_sublevelPair_of_mfderiv_ne_zero`).
 
 In particular the relative homology of a band around an isolated critical value `c` depends only on
 `c`: if `c` is the only critical value of `f` in the compact bands `f⁻¹[s, t]` and `f⁻¹[s', t']`,
@@ -75,6 +80,8 @@ cut.
   band around an isolated critical value does not depend on the band; the identification is
   induced by inclusions of pairs
   (`TauCeti.singularHomologyMap_comp_singularHomologySublevelPairIsoOfCriticalValue_hom`).
+* `TauCeti.isIso_singularHomologyMap_ofInclusionMap_sublevelPair_of_mfderiv_ne_zero`: enlarging
+  a sublevel pair across a regular collar at the top is an isomorphism on homology.
 * `TauCeti.isIso_singularHomologyMap_ofInclusionMap_sublevelPair_iff`: an inclusion of pairs
   `(K, L) ⟶ ({f ≤ b}, {f ≤ a})` is an isomorphism on relative homology exactly when it is one
   after cutting off regular collars of the band.
@@ -514,6 +521,67 @@ theorem isIso_singularHomologyMap_ofInclusionMap_sublevelPair_iff (hf : ContMDif
       fun _ hx ↦ sublevel_mono f has (hL hx)) R n) := by
   rw [← singularHomologyMap_comp_singularHomologySublevelPairIsoOfCollars_hom hf has hst htb
     hcompact₁ hcompact₂ hreg₁ hreg₂ hLK hK hL R n, isIso_comp_right_iff]
+
+/-- **Enlarging a pair across a regular collar at the top.** If `s ≤ t ≤ b` and the band
+`f⁻¹[t, b]` is compact and contains no critical point of the smooth function `f`, then the
+inclusion `({f ≤ t}, {f ≤ s}) ⟶ ({f ≤ b}, {f ≤ s})` induces isomorphisms on relative singular
+homology: the relative homology of `({f ≤ b}, {f ≤ t})` vanishes
+(`TauCeti.isZero_singularHomology_sublevelPair_of_mfderiv_ne_zero`). -/
+theorem isIso_singularHomologyMap_ofInclusionMap_sublevelPair_of_mfderiv_ne_zero
+    (hf : ContMDiff I 𝓘(ℝ) ∞ f) {s t : ℝ} (hst : s ≤ t) (htb : t ≤ b)
+    (hcompact : IsCompact (f ⁻¹' Icc t b)) (hreg : ∀ x, t ≤ f x → f x ≤ b → mfderiv I 𝓘(ℝ) f x ≠ 0)
+    (R : A) (n : ℕ) :
+    IsIso (TopPair.singularHomologyMap (TopPair.ofInclusionMap (X := TopCat.of M)
+      (Y := TopCat.of M) (sublevel_mono f hst) (sublevel_mono f (hst.trans htb))
+      (ContinuousMap.inclusion (sublevel_mono f htb)) fun _ hx ↦ hx) R n) := by
+  let T := TopTriple.ofInclusions (X := TopCat.of M) (sublevel_mono f hst) (sublevel_mono f htb)
+  have e : TopPair.ofInclusionMap (X := TopCat.of M) (Y := TopCat.of M) (sublevel_mono f hst)
+      (sublevel_mono f (hst.trans htb)) (ContinuousMap.inclusion (sublevel_mono f htb))
+      (fun _ hx ↦ hx) = TopTriple.innerToTotal.app T :=
+    TopPair.hom_ext_of_fst _ (by ext x; exact (TopPair.ofInclusionMap_fst_apply _ _ x).trans rfl)
+  have h := isZero_singularHomology_sublevelPair_of_mfderiv_ne_zero hf htb hcompact hreg R
+  rw [e]
+  exact T.isIso_singularHomologyMap_innerToTotal_of_isZero R n (h n) (h (n + 1))
+
+/-- The identification `TauCeti.singularHomologySublevelPairIsoOfCollars` of
+`Hₙ({f ≤ b}, {f ≤ a})` with `Hₙ({f ≤ t}, {f ≤ s})` is compatible with the inclusions into
+`({f ≤ b}, {f ≤ s})`: followed by the map induced by `({f ≤ t}, {f ≤ s}) ⟶ ({f ≤ b}, {f ≤ s})`, it
+is the map induced by `({f ≤ b}, {f ≤ a}) ⟶ ({f ≤ b}, {f ≤ s})`. -/
+@[reassoc]
+lemma singularHomologySublevelPairIsoOfCollars_hom_comp_singularHomologyMap_ofInclusionMap
+    (hf : ContMDiff I 𝓘(ℝ) ∞ f) {s t : ℝ} (has : a ≤ s) (hst : s ≤ t) (htb : t ≤ b)
+    (hcompact₁ : IsCompact (f ⁻¹' Icc a s)) (hcompact₂ : IsCompact (f ⁻¹' Icc t b))
+    (hreg₁ : ∀ x, a ≤ f x → f x ≤ s → mfderiv I 𝓘(ℝ) f x ≠ 0)
+    (hreg₂ : ∀ x, t ≤ f x → f x ≤ b → mfderiv I 𝓘(ℝ) f x ≠ 0) (R : A) (n : ℕ) :
+    (singularHomologySublevelPairIsoOfCollars hf has hst htb hcompact₁ hcompact₂ hreg₁ hreg₂
+        R n).hom ≫
+      TopPair.singularHomologyMap (TopPair.ofInclusionMap (X := TopCat.of M) (Y := TopCat.of M)
+        (sublevel_mono f hst) (sublevel_mono f (hst.trans htb))
+        (ContinuousMap.inclusion (sublevel_mono f htb)) fun _ hx ↦ hx) R n =
+      TopPair.singularHomologyMap (TopPair.ofInclusionMap (X := TopCat.of M) (Y := TopCat.of M)
+        (sublevel_mono f (has.trans (hst.trans htb))) (sublevel_mono f (hst.trans htb))
+        (ContinuousMap.inclusion (sublevel_mono f le_rfl))
+        fun _ hx ↦ sublevel_mono f has hx) R n := by
+  -- Both sides are induced by inclusions after the inclusion of `({f ≤ t}, {f ≤ a})` into
+  -- `({f ≤ b}, {f ≤ a})`, which is an isomorphism on homology.
+  have := isIso_singularHomologyMap_ofInclusionMap_sublevelPair_of_mfderiv_ne_zero hf
+    (has.trans hst) htb hcompact₂ hreg₂ R n
+  refine (cancel_epi (TopPair.singularHomologyMap (TopPair.ofInclusionMap (X := TopCat.of M)
+    (Y := TopCat.of M) (sublevel_mono f (has.trans hst))
+    (sublevel_mono f (has.trans (hst.trans htb))) (ContinuousMap.inclusion (sublevel_mono f htb))
+    fun _ hx ↦ hx) R n)).1 ?_
+  rw [singularHomologyMap_comp_singularHomologySublevelPairIsoOfCollars_hom_assoc hf has hst htb
+      hcompact₁ hcompact₂ hreg₁ hreg₂ (sublevel_mono f (has.trans hst)) subset_rfl subset_rfl,
+    ← TopPair.singularHomologyMap_comp, ← TopPair.singularHomologyMap_comp]
+  congr 1
+  -- Both composites send a point of `{f ≤ t}` to itself, as a point of `{f ≤ b}`.
+  refine TopPair.hom_ext_of_fst _ (TopCat.ext fun x ↦ ?_)
+  simp only [TopPair.Hom.fst_comp, ConcreteCategory.comp_apply]
+  refine (TopPair.ofInclusionMap_fst_apply _ _ _).trans
+    (Eq.trans ?_ (TopPair.ofInclusionMap_fst_apply _ _ _).symm)
+  exact Subtype.ext ((congrArg Subtype.val (TopPair.ofInclusionMap_fst_apply _ _ x)).trans
+    (congrArg Subtype.val (TopPair.ofInclusionMap_fst_apply
+      (ContinuousMap.inclusion (sublevel_mono f htb)) _ x)).symm)
 
 /-! ### Naturality in maps which do not raise values -/
 
