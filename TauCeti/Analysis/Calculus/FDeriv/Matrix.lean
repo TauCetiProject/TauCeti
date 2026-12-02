@@ -42,8 +42,11 @@ differentiability of the induced continuous-linear-map family `x ↦ (M x).mulVe
 `Matrix.differentiableOn_mulVecCLM`, `Matrix.differentiable_mulVecCLM`), and hence of the
 matrix-vector product with a differentiable vector field (`Matrix.differentiableAt_mulVec`),
 whose derivative in any direction obeys the product rule (`Matrix.fderiv_mulVec_apply`).
-When `M x` is symmetric, the two vector-derivative terms in the directional derivative of the
-quadratic form `y ↦ ⟪u y, M y u y⟫` agree (`Matrix.IsSymm.fderiv_dotProduct_mulVec_self_apply`).
+Differentiability of a matrix-valued function of two variables at a point gives
+differentiability of its entries in each variable separately
+(`Matrix.differentiableAt_entry_fst`, `Matrix.differentiableAt_entry_snd`). When `M x` is
+symmetric, the two vector-derivative terms in the directional derivative of the quadratic form
+`y ↦ ⟪u y, M y u y⟫` agree (`Matrix.IsSymm.fderiv_dotProduct_mulVec_self_apply`).
 Over `RCLike 𝕜`, the real entrywise derivative of a family of Hermitian matrices is Hermitian in
 every direction (`Matrix.isHermitian_fderiv_apply`). For the elementwise norm, the entries of the
 self-adjoint part `(X + Xᴴ) / 2` of a matrix are smooth real-linear functions of `X`
@@ -204,6 +207,31 @@ theorem differentiable_mulVecCLM {κ : Type*} [Finite κ]
     (hM : ∀ i j, Differentiable 𝕜 (fun y ↦ M y i j)) :
     Differentiable 𝕜 (fun y ↦ (M y).mulVecCLM) :=
   fun x ↦ differentiableAt_mulVecCLM fun i j ↦ hM i j x
+
+end Matrix
+
+namespace Matrix
+
+variable {ι κ E F 𝕜 : Type*} [Finite κ] [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- If a matrix-valued function `M` of two variables is differentiable in `(x, y)` at `(x₀, y₀)`,
+each of its entries is differentiable in `x` at `x₀` with `y = y₀` fixed. -/
+theorem differentiableAt_entry_fst {M : E → F → Matrix ι κ 𝕜} {x₀ : E} {y₀ : F}
+    (hM : DifferentiableAt 𝕜 (fun p : E × F ↦ of.symm (M p.1 p.2)) (x₀, y₀)) (i : ι) (j : κ) :
+    DifferentiableAt 𝕜 (fun x ↦ M x y₀ i j) x₀ := by
+  cases nonempty_fintype κ
+  have hg : DifferentiableAt 𝕜 (fun x : E ↦ (x, y₀)) x₀ := by fun_prop
+  exact (differentiableAt_pi.1 (differentiableAt_pi.1 hM i) j).comp x₀ hg
+
+/-- If a matrix-valued function `M` of two variables is differentiable in `(x, y)` at `(x₀, y₀)`,
+each of its entries is differentiable in `y` at `y₀` with `x = x₀` fixed. -/
+theorem differentiableAt_entry_snd {M : E → F → Matrix ι κ 𝕜} {x₀ : E} {y₀ : F}
+    (hM : DifferentiableAt 𝕜 (fun p : E × F ↦ of.symm (M p.1 p.2)) (x₀, y₀)) (i : ι) (j : κ) :
+    DifferentiableAt 𝕜 (fun y ↦ M x₀ y i j) y₀ := by
+  cases nonempty_fintype κ
+  have hg : DifferentiableAt 𝕜 (fun y : F ↦ (x₀, y)) y₀ := by fun_prop
+  exact (differentiableAt_pi.1 (differentiableAt_pi.1 hM i) j).comp y₀ hg
 
 end Matrix
 

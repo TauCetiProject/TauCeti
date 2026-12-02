@@ -23,12 +23,9 @@ where `L u` is the differential expression `LinearSystem.apply` and `⟪v, w⟫ 
 * `LinearSystem.energyMatrix S t x` is the matrix `K`;
 * `LinearSystem.energy_identity` is the identity at a point where the coefficients `A⁰`, `Aʲ`
   and the unknown have the relevant partial derivatives and `A⁰`, `Aʲ` are symmetric;
-* `differentiableAt_entry_time_of_differentiableAt` and
-  `differentiableAt_entry_space_of_differentiableAt` turn differentiability of a matrix
-  coefficient in `(t, x)` into differentiability of its entries in `t` and in `x`;
 * `LinearSystem.IsClassicalSolution.energy_identity` is the identity with `L u = F` for a
-  classical solution of a symmetric hyperbolic system with differentiable `A⁰`, `Aʲ`, at every
-  point of the open slab.
+  classical solution, at a point of the open slab where `A⁰`, `Aʲ` are symmetric and
+  differentiable in `(t, x)`.
 
 Symmetry of `Aʲ` is used exactly in `∂ⱼ⟪Aʲu, u⟫ = ⟪(∂ⱼAʲ)u, u⟫ + 2⟪Aʲ∂ⱼu, u⟫`
 (`Matrix.IsSymm.fderiv_dotProduct_mulVec_self_apply`).
@@ -92,46 +89,23 @@ theorem LinearSystem.energy_identity (S : LinearSystem n N)
     dotProduct_sum, hBt, mul_add, Finset.mul_sum]
   ring
 
-/-- If a matrix-valued coefficient is differentiable in `(t, x)` at `(t₀, x₀)`, each of its
-entries is differentiable in `t` at `t₀` with `x = x₀` fixed. -/
-theorem differentiableAt_entry_time_of_differentiableAt
-    {M : ℝ → EuclideanSpace ℝ (Fin n) → Matrix (Fin N) (Fin N) ℝ} {t₀ : ℝ}
-    {x₀ : EuclideanSpace ℝ (Fin n)}
-    (hM : DifferentiableAt ℝ (fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ of.symm (M p.1 p.2))
-      (t₀, x₀))
-    (a b : Fin N) : DifferentiableAt ℝ (fun s ↦ M s x₀ a b) t₀ := by
-  have hg : DifferentiableAt ℝ (fun s : ℝ ↦ (s, x₀)) t₀ := by fun_prop
-  exact (differentiableAt_pi.1 (differentiableAt_pi.1 hM a) b).comp t₀ hg
-
-/-- If a matrix-valued coefficient is differentiable in `(t, x)` at `(t₀, x₀)`, each of its
-entries is differentiable in `x` at `x₀` with `t = t₀` fixed. -/
-theorem differentiableAt_entry_space_of_differentiableAt
-    {M : ℝ → EuclideanSpace ℝ (Fin n) → Matrix (Fin N) (Fin N) ℝ} {t₀ : ℝ}
-    {x₀ : EuclideanSpace ℝ (Fin n)}
-    (hM : DifferentiableAt ℝ (fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ of.symm (M p.1 p.2))
-      (t₀, x₀))
-    (a b : Fin N) : DifferentiableAt ℝ (fun y ↦ M t₀ y a b) x₀ := by
-  have hg : DifferentiableAt ℝ (fun y : EuclideanSpace ℝ (Fin n) ↦ (t₀, y)) x₀ := by fun_prop
-  exact (differentiableAt_pi.1 (differentiableAt_pi.1 hM a) b).comp x₀ hg
-
 /-- **The energy identity for classical solutions.** For a classical solution `u` with source
-`F` of a symmetric hyperbolic system whose coefficients `A⁰` and `Aʲ` are differentiable in
-`(t, x)`, at every point of the open slab `(0, T) × ℝⁿ`,
+`F`, at a point `(t, x)` of the open slab `(0, T) × ℝⁿ` where the coefficients `A⁰` and `Aʲ` are
+symmetric and differentiable in `(t, x)`,
 `∂ₜ⟪A⁰u, u⟫ + Σⱼ ∂ⱼ⟪Aʲu, u⟫ = ⟪K u, u⟫ + 2⟪F, u⟫`. -/
 theorem LinearSystem.IsClassicalSolution.energy_identity {S : LinearSystem n N}
-    {F u : ℝ → EuclideanSpace ℝ (Fin n) → (Fin N → ℝ)} {T lowerBound t : ℝ}
-    (hu : S.IsClassicalSolution F T u) (hS : S.IsSymmetricHyperbolic lowerBound)
-    (hA0 : Differentiable ℝ fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ of.symm (S.A0 p.1 p.2))
-    (hA : ∀ j, Differentiable ℝ fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦
-      of.symm (S.A j p.1 p.2))
-    (ht : t ∈ Ioo 0 T) (x : EuclideanSpace ℝ (Fin n)) :
+    {F u : ℝ → EuclideanSpace ℝ (Fin n) → (Fin N → ℝ)} {T t : ℝ} {x : EuclideanSpace ℝ (Fin n)}
+    (hu : S.IsClassicalSolution F T u) (ht : t ∈ Ioo 0 T)
+    (hA0 : DifferentiableAt ℝ (fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ of.symm (S.A0 p.1 p.2))
+      (t, x))
+    (hA : ∀ j, DifferentiableAt ℝ (fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦
+      of.symm (S.A j p.1 p.2)) (t, x))
+    (hS0 : (S.A0 t x).IsSymm) (hS : ∀ j, (S.A j t x).IsSymm) :
     deriv (fun s ↦ u s x ⬝ᵥ (S.A0 s x *ᵥ u s x)) t +
         ∑ j, fderiv ℝ (fun y ↦ u t y ⬝ᵥ (S.A j t y *ᵥ u t y)) x (EuclideanSpace.single j 1) =
       u t x ⬝ᵥ (S.energyMatrix t x *ᵥ u t x) + 2 * (u t x ⬝ᵥ F t x) := by
-  obtain ⟨-, hco⟩ := (S.isSymmetricHyperbolic_iff lowerBound).mp hS
-  rw [S.energy_identity (differentiableAt_entry_time_of_differentiableAt (hA0 (t, x)))
-    (fun j ↦ differentiableAt_entry_space_of_differentiableAt (hA j (t, x)))
-    (hu.differentiableAt_time ht x) (hu.differentiableAt_space ht x) (hco t x).1 (hco t x).2.1,
-    hu.apply_eq ht x]
+  rw [S.energy_identity (differentiableAt_entry_fst hA0)
+    (fun j ↦ differentiableAt_entry_snd (hA j))
+    (hu.differentiableAt_time ht x) (hu.differentiableAt_space ht x) hS0 hS, hu.apply_eq ht x]
 
 end TauCeti.SymmetricHyperbolic

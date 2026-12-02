@@ -43,8 +43,16 @@ example (a t : ℝ) (x : EuclideanSpace ℝ (Fin 1)) (u : ℝ → EuclideanSpace
   have h := (transportSystem a).energy_identity (u := u) (t := t) (x := x)
     (fun _ _ ↦ by simp [transportSystem]) (fun _ _ _ ↦ by simp [transportSystem]) hut hux
     (by simp [transportSystem, isSymm_one]) (fun _ ↦ (isSymm_one.smul a))
-  rw [transportSystem_energyMatrix, zero_mulVec, dotProduct_zero, zero_add] at h
-  simpa [transportSystem, LinearSystem.apply_def, smul_mulVec, dotProduct_smul] using h
+  have h0 : (fun s ↦ u s x ⬝ᵥ ((transportSystem a).A0 s x *ᵥ u s x)) =
+      fun s ↦ u s x ⬝ᵥ u s x :=
+    funext fun s ↦ by rw [transportSystem, one_mulVec]
+  have h1 : (fun y ↦ u t y ⬝ᵥ ((transportSystem a).A 0 t y *ᵥ u t y)) =
+      fun y ↦ a * (u t y ⬝ᵥ u t y) :=
+    funext fun y ↦ by rw [transportSystem, smul_mulVec, one_mulVec, dotProduct_smul, smul_eq_mul]
+  rw [Fin.sum_univ_one, h0, h1, transportSystem_energyMatrix, zero_mulVec, dotProduct_zero,
+    zero_add] at h
+  rw [h, LinearSystem.apply_def, Fin.sum_univ_one]
+  simp only [transportSystem, one_mulVec, smul_mulVec, zero_mulVec, add_zero]
 
 /-- The constant Jordan block `[[0, 1], [0, 0]]`. -/
 def jordanBlock : Matrix (Fin 2) (Fin 2) ℝ := !![0, 1; 0, 0]
@@ -69,14 +77,10 @@ example (x : EuclideanSpace ℝ (Fin 1)) :
       2 * (jordanField x ⬝ᵥ (jordanBlock *ᵥ
         fderiv ℝ jordanField x (EuclideanSpace.single 0 1))) = 2 := by
   have hq : (fun y ↦ jordanField y ⬝ᵥ (jordanBlock *ᵥ jordanField y)) =
-      fun y : EuclideanSpace ℝ (Fin 1) ↦ y 0 := by
+      ⇑(EuclideanSpace.proj (0 : Fin 1) : EuclideanSpace ℝ (Fin 1) →L[ℝ] ℝ) := by
     ext y
     simp [jordanField, jordanBlock, dotProduct, Fin.sum_univ_two, mulVec]
-  rw [hq, (hasFDerivAt_jordanField x).fderiv]
-  have hp : fderiv ℝ (fun y : EuclideanSpace ℝ (Fin 1) ↦ y 0) x =
-      EuclideanSpace.proj (0 : Fin 1) :=
-    (EuclideanSpace.proj (0 : Fin 1) : EuclideanSpace ℝ (Fin 1) →L[ℝ] ℝ).fderiv
-  rw [hp]
+  rw [hq, ContinuousLinearMap.fderiv, (hasFDerivAt_jordanField x).fderiv]
   constructor
   · simp
   · simp [jordanField, jordanBlock, dotProduct, Fin.sum_univ_two, mulVec]
