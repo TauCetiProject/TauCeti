@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Field.Basic
-public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import Mathlib.Topology.MetricSpace.Ultra.Basic
 public import TauCeti.RingTheory.Valuation.NormNormalization
 import TauCeti.RingTheory.RootsOfUnity.Ultrametric
