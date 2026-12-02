@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.AppellHumbert.Translation
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
+import TauCeti.Analysis.Complex.Circle.BigOperators
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.Prod
@@ -88,10 +89,8 @@ theorem prod_comp_mem_thetaSpace (D : AppellHumbertData L) (E : ∀ i, AppellHum
   · have hshift (i : ι) : f i (A i z + A i l) =
         (E i).factor ⟨A i l, hL i l⟩ (A i z) * f i (A i z) :=
       apply_add_of_mem_thetaSpace (hf i) ⟨A i l, hL i l⟩ (A i z)
-    have hcoe : (↑(∏ i, (E i).semichar ⟨A i l, hL i l⟩) : ℂ) =
-        ∏ i, ((E i).semichar ⟨A i l, hL i l⟩ : ℂ) := map_prod Circle.coeHom _ _
-    simp only [map_add, hshift, factor_def, hχ, hcoe, hform, Finset.sum_div, ← sum_add_distrib,
-      exp_sum, prod_mul_distrib, mul_assoc]
+    simp only [map_add, hshift, factor_def, hχ, Circle.coe_prod, hform, Finset.sum_div,
+      ← sum_add_distrib, exp_sum, prod_mul_distrib, mul_assoc]
 
 /-- If the pulled-back forms add and the maps intertwine the normalizing endomorphisms on the
 periods, then the product of pullbacks of sections has the canonical semicharacter of the sum.
@@ -109,13 +108,8 @@ theorem prod_comp_mem_thetaSpace_of_canonical (D : AppellHumbertData L)
   apply D.prod_comp_mem_thetaSpace E A hL hf hform
   intro l
   apply Subtype.ext
-  have hp := map_prod Circle.coeHom
-    (fun i ↦ (E i).semichar ⟨A i l, hL i l⟩) (univ : Finset ι)
   rw [hD, D.riemannForm_eq_sum_comp E A hform, mul_sum]
-  calc
-    _ = ∏ i, ((E i).semichar ⟨A i l, hL i l⟩ : ℂ) := by
-      simp only [hE, hb, Circle.coe_exp, ofReal_sum, sum_mul, exp_sum]
-    _ = _ := hp.symm
+  simp only [Circle.coe_prod, hE, hb, Circle.coe_exp, ofReal_sum, sum_mul, exp_sum]
 
 end Pullbacks
 
