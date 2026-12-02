@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Prod
 public import TauCeti.Geometry.Manifold.VectorBundle.ExternalTensor.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SmulLeft
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Map.CompactSupport
 public import TauCeti.Analysis.Distribution.TestFunction.Prod
 
 /-!
@@ -22,6 +23,11 @@ of the external tensor product bundle `V ⊠ W` over `M × N` (`TauCeti.BundleTe
 It is bilinear (`TauCeti.BundleTest.externalTensorₗ`), supported in the product of the supports
 (`TauCeti.BundleTest.tsupport_externalTensor_subset`), and multiplying it by `(x, y) ↦ f x * g y`
 multiplies the factors by `f` and `g` (`TauCeti.BundleTest.smulLeftCLM_mulProd_externalTensor`).
+It is continuous in each factor for the test topologies
+(`TauCeti.BundleTest.externalTensorRightCLM`, `TauCeti.BundleTest.externalTensorLeftCLM`): with
+`t` fixed, `s ↦ s ⊠ t` is the pullback of `s` along the first projection `M × N → M` followed by
+the smooth fibre maps `v ↦ v ⊗ t y`, and it sends the tests supported in a compact set `K` to tests
+supported in `K × supp t`.
 
 In a product chart `c × d` with the frame of `V ⊠ W` induced by frames `t` of `V` and `t'` of `W`
 (`Bundle.Trivialization.externalTensor`), extending the test function
@@ -38,6 +44,9 @@ coefficients in vector bundles is evaluated, as tensor products of scalar tests
 
 * `TauCeti.BundleTest.externalTensor`: the external tensor product `s ⊠ t` of bundle tests.
 * `TauCeti.BundleTest.externalTensor_apply`: its values `s x ⊗ t y`.
+* `TauCeti.BundleTest.externalTensorRightCLM`, `TauCeti.BundleTest.externalTensorLeftCLM`: the
+  external tensor product with a fixed test on the right or on the left, as continuous linear
+  maps.
 * `Bundle.Trivialization.chartTestCLM_externalTensor_prodSMulCLM`: chart extensions of tensor
   products of test functions in product charts.
 -/
@@ -151,6 +160,74 @@ theorem smulLeftCLM_mulProd_externalTensor (f : C^∞⟮I, M; ℝ⟯) (g : C^∞
   refine BundleTest.ext fun p ↦ ?_
   simp only [smulLeftCLM_apply, externalTensor_apply, ContMDiffMap.mulProd_apply]
   exact (ExternalTensor.smul_tmul_smul _ _ _ _).symm
+
+/-! ### Continuity in each factor -/
+
+omit [IsManifold I ∞ M] [IsManifold J ∞ N] [ContMDiffVectorBundle ∞ F V I]
+  [ContMDiffVectorBundle ∞ G W J] in
+/-- The fibre maps `v ↦ v ⊗ t y` from the pullback of `V` along the first projection to `V ⊠ W`,
+over `(x, y)`, form a smooth map of total spaces. -/
+private theorem contMDiff_totalSpace_tmul_right (t : BundleTest J G W) :
+    ContMDiff ((I.prod J).prod 𝓘(ℝ, F)) ((I.prod J).prod 𝓘(ℝ, ProjectiveTensor ℝ F G)) ∞
+      (fun p : TotalSpace F
+          (((ContMDiffMap.fst : C^∞⟮I.prod J, M × N; I, M⟯) : C(M × N, M)) *ᵖ V) ↦
+        (⟨p.proj, (p.snd ⊗ₜ[ℝ] (t p.proj.2 : W p.proj.2) : ExternalTensor ℝ V W p.proj)⟩ :
+          TotalSpace (ProjectiveTensor ℝ F G) (ExternalTensor ℝ V W))) := by
+  refine ContMDiff.tmul_section (b := TotalSpace.proj) contMDiff_id ?_
+  refine (Pullback.contMDiff_iff (ContinuousMap.snd : C(M × N, N)) contMDiff_snd).2
+    ⟨contMDiff_proj _, ?_⟩
+  exact t.contMDiff.comp (contMDiff_snd.comp (contMDiff_proj _))
+
+omit [IsManifold I ∞ M] [IsManifold J ∞ N] [ContMDiffVectorBundle ∞ F V I]
+  [ContMDiffVectorBundle ∞ G W J] in
+/-- The fibre maps `w ↦ s x ⊗ w` from the pullback of `W` along the second projection to
+`V ⊠ W`, over `(x, y)`, form a smooth map of total spaces. -/
+private theorem contMDiff_totalSpace_tmul_left (s : BundleTest I F V) :
+    ContMDiff ((I.prod J).prod 𝓘(ℝ, G)) ((I.prod J).prod 𝓘(ℝ, ProjectiveTensor ℝ F G)) ∞
+      (fun p : TotalSpace G
+          (((ContMDiffMap.snd : C^∞⟮I.prod J, M × N; J, N⟯) : C(M × N, N)) *ᵖ W) ↦
+        (⟨p.proj, ((s p.proj.1 : V p.proj.1) ⊗ₜ[ℝ] p.snd : ExternalTensor ℝ V W p.proj)⟩ :
+          TotalSpace (ProjectiveTensor ℝ F G) (ExternalTensor ℝ V W))) := by
+  refine ContMDiff.tmul_section (b := TotalSpace.proj) ?_ contMDiff_id
+  refine (Pullback.contMDiff_iff (ContinuousMap.fst : C(M × N, M)) contMDiff_fst).2
+    ⟨contMDiff_proj _, ?_⟩
+  exact s.contMDiff.comp (contMDiff_fst.comp (contMDiff_proj _))
+
+variable [LocallyCompactSpace EM] [LocallyCompactSpace EN]
+
+/-- The external tensor product `s ↦ s ⊠ t` with a fixed bundle test `t` of `W`, a continuous
+linear map from the bundle tests of `V` to those of `V ⊠ W`. -/
+def externalTensorRightCLM (t : BundleTest J G W) :
+    BundleTest I F V →L[ℝ] BundleTest (I.prod J) (ProjectiveTensor ℝ F G) (ExternalTensor ℝ V W)
+    where
+  toLinearMap := externalTensorₗ.flip t
+  cont := continuous_of_apply_eq_pullback ContMDiffMap.fst
+    (fun p v ↦ (v ⊗ₜ[ℝ] (t p.2 : W p.2) : ExternalTensor ℝ V W p))
+    (contMDiff_totalSpace_tmul_right t) _ (fun s p ↦ externalTensor_apply s t p) fun K ↦
+      ⟨⟨(K : Set M) ×ˢ closure {y | t y ≠ 0}, K.isCompact.prod t.isCompact_tsupport⟩,
+        fun s hs ↦ (tsupport_externalTensor_subset s t).trans (prod_mono hs subset_rfl)⟩
+
+@[simp]
+theorem externalTensorRightCLM_apply (t : BundleTest J G W) (s : BundleTest I F V) :
+    externalTensorRightCLM t s = s.externalTensor t :=
+  (rfl)
+
+/-- The external tensor product `t ↦ s ⊠ t` with a fixed bundle test `s` of `V`, a continuous
+linear map from the bundle tests of `W` to those of `V ⊠ W`. -/
+def externalTensorLeftCLM (s : BundleTest I F V) :
+    BundleTest J G W →L[ℝ] BundleTest (I.prod J) (ProjectiveTensor ℝ F G) (ExternalTensor ℝ V W)
+    where
+  toLinearMap := externalTensorₗ s
+  cont := continuous_of_apply_eq_pullback ContMDiffMap.snd
+    (fun p w ↦ ((s p.1 : V p.1) ⊗ₜ[ℝ] w : ExternalTensor ℝ V W p))
+    (contMDiff_totalSpace_tmul_left s) _ (fun t p ↦ externalTensor_apply s t p) fun K ↦
+      ⟨⟨closure {x | s x ≠ 0} ×ˢ (K : Set N), s.isCompact_tsupport.prod K.isCompact⟩,
+        fun t ht ↦ (tsupport_externalTensor_subset s t).trans (prod_mono subset_rfl ht)⟩
+
+@[simp]
+theorem externalTensorLeftCLM_apply (s : BundleTest I F V) (t : BundleTest J G W) :
+    externalTensorLeftCLM s t = s.externalTensor t :=
+  (rfl)
 
 end TauCeti.BundleTest
 
