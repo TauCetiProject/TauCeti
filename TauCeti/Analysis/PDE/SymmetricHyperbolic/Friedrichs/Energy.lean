@@ -22,9 +22,9 @@ For symmetric lattice coefficient fields `a i` (standing for `Aⁱ(t, x_j)`) and
 `μ = k/h`, the Friedrichs operator is a sum of the shifted states `v(j ± eᵢ)` with the matrix
 weights `(2n)⁻¹ ∓ (μ/2) aᵢ(j)`, which sum to `1`. Under the **CFL condition**
 `n μ |⟪aᵢ(j) ξ, ξ⟫| ≤ |ξ|²` they are positive semidefinite
-(`Matrix.IsSymm.posSemidef_inv_two_mul_smul_one_add_smul`), and the positive-weights inequality
-`TauCeti.star_sum_mulVec_dotProduct_self_le` gives the pointwise bound
-`friedrichsOp_apply_dotProduct_self_le`. Summing over the lattice and shifting:
+(`Matrix.IsSymm.posSemidef_smul_one_add`, `Matrix.IsSymm.posSemidef_smul_one_sub`), and the
+positive-weights inequality `TauCeti.star_sum_mulVec_dotProduct_self_le` gives the pointwise
+bound `friedrichsOp_apply_dotProduct_self_le`. Summing over the lattice and shifting:
 
 * `gridNormSq_friedrichsOp_le`: if `⟪(aᵢ(j + eᵢ) − aᵢ(j − eᵢ)) ξ, ξ⟫ ≤ ℓ |ξ|²`, then
   `‖P v‖²_h ≤ (1 + n (k/2h) ℓ) ‖v‖²_h`;
@@ -63,6 +63,17 @@ private theorem sum_inv_two_mul_smul_one_sub_add (hn : n ≠ 0)
   simp only [hterm, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
     ← Nat.cast_smul_eq_nsmul ℝ, smul_smul, mul_inv_cancel₀ hnR, one_smul]
 
+/-- The CFL condition `n μ |⟪A ξ, ξ⟫| ≤ |ξ|²` bounds the quadratic form of `(μ/2) A` by
+`(2n)⁻¹ |ξ|²`. -/
+private theorem abs_dotProduct_smul_mulVec_le_of_cfl {A : Matrix (Fin N) (Fin N) ℝ} {μ : ℝ}
+    (hn : n ≠ 0) (hμ : 0 ≤ μ) (hcfl : ∀ ξ : Fin N → ℝ, n * μ * |ξ ⬝ᵥ (A *ᵥ ξ)| ≤ ξ ⬝ᵥ ξ)
+    (ξ : Fin N → ℝ) : |ξ ⬝ᵥ (((μ / 2) • A) *ᵥ ξ)| ≤ (2 * n : ℝ)⁻¹ * (ξ ⬝ᵥ ξ) := by
+  have hnpos : (0 : ℝ) < 2 * n := by positivity
+  rw [smul_mulVec, dotProduct_smul, smul_eq_mul, abs_mul, abs_of_nonneg (by positivity),
+    le_inv_mul_iff₀ hnpos]
+  calc 2 * n * (μ / 2 * |ξ ⬝ᵥ (A *ᵥ ξ)|) = n * μ * |ξ ⬝ᵥ (A *ᵥ ξ)| := by ring
+    _ ≤ ξ ⬝ᵥ ξ := hcfl ξ
+
 /-- The Friedrichs operator at a lattice point as a sum of shifted values with the matrix
 weights `(2n)⁻¹ ∓ (k/2h) aᵢ(j)`. -/
 theorem friedrichsOp_apply_eq_sum_weights (h k : ℝ)
@@ -96,11 +107,11 @@ theorem friedrichsOp_apply_dotProduct_self_le {h k : ℝ} (hn : n ≠ 0) (hμ : 
   let w : Fin n ⊕ Fin n → Fin N → ℝ :=
     Sum.elim (fun i ↦ v (j + Pi.single i 1)) (fun i ↦ v (j - Pi.single i 1))
   have hW : ∀ p ∈ (Finset.univ : Finset (Fin n ⊕ Fin n)), (W p).PosSemidef := by
-    rintro (i | i) -
-    · simpa only [W, Sum.elim_inl, hk2] using
-        (hsymm i j).posSemidef_inv_two_mul_smul_one_sub_smul hμ hn (hcfl i j)
-    · simpa only [W, Sum.elim_inr, hk2] using
-        (hsymm i j).posSemidef_inv_two_mul_smul_one_add_smul hμ hn (hcfl i j)
+    rintro (i | i) - <;> have hb := abs_dotProduct_smul_mulVec_le_of_cfl hn hμ (hcfl i j)
+    · simpa only [W, Sum.elim_inl, hk2] using ((hsymm i j).smul (k / h / 2)).posSemidef_smul_one_sub
+        fun ξ ↦ (le_abs_self _).trans (hb ξ)
+    · simpa only [W, Sum.elim_inr, hk2] using ((hsymm i j).smul (k / h / 2)).posSemidef_smul_one_add
+        fun ξ ↦ (neg_le_abs _).trans (hb ξ)
   have hsum : ∑ p ∈ (Finset.univ : Finset (Fin n ⊕ Fin n)), W p = 1 := by
     simp only [W, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, ← Finset.sum_add_distrib,
       sum_inv_two_mul_smul_one_sub_add hn, sub_self, Finset.sum_const_zero, add_zero]

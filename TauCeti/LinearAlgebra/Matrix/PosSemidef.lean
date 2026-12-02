@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import TauCeti.LinearAlgebra.Matrix.Block
-import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -36,11 +35,9 @@ stability theorem (P. D. Lax,
 ## Main declarations
 
 * `TauCeti.star_sum_mulVec_dotProduct_self_le`: the positive-weights inequality.
-* `Matrix.IsSymm.posSemidef_smul_one_add`: `c + A` is positive semidefinite when the quadratic
-  form of the real symmetric matrix `A` is bounded below by `-c |ξ|²`.
-* `Matrix.IsSymm.posSemidef_inv_two_mul_smul_one_add_smul` and
-  `Matrix.IsSymm.posSemidef_inv_two_mul_smul_one_sub_smul`: in particular, the CFL weights
-  `(2n)⁻¹ ± (μ/2) A` are positive semidefinite.
+* `Matrix.IsSymm.posSemidef_smul_one_add` and `Matrix.IsSymm.posSemidef_smul_one_sub`:
+  `c ± A` is positive semidefinite when the quadratic form of the real symmetric matrix `A` is
+  bounded by `c |ξ|²` from the appropriate side.
 * `Matrix.posSemidef_vecMulVec_self`: the outer product `vecMulVec a a` over a ring with trivial
   star.
 * `TauCeti.posSemidef_const_one` and `TauCeti.posSemidef_const_of_nonneg`: constant matrices.
@@ -431,35 +428,13 @@ theorem posSemidef_smul_one_add {d : Type*} [Fintype d] [DecidableEq d] {A : Mat
     smul_eq_mul]
   linarith [h ξ]
 
-/-- **The CFL weights are positive semidefinite.** If `A` is symmetric, `0 ≤ μ`, `n ≠ 0` and
-`n μ |⟪A ξ, ξ⟫| ≤ |ξ|²` for all `ξ`, then `(2n)⁻¹ + (μ/2) A` is positive semidefinite. See
-`Matrix.IsSymm.posSemidef_inv_two_mul_smul_one_sub_smul` for `(2n)⁻¹ − (μ/2) A`. -/
-theorem posSemidef_inv_two_mul_smul_one_add_smul {d : Type*} [Fintype d] [DecidableEq d]
-    {A : Matrix d d ℝ} (hA : A.IsSymm) {n : ℕ} {μ : ℝ} (hμ : 0 ≤ μ) (hn : n ≠ 0)
-    (hcfl : ∀ ξ : d → ℝ, n * μ * |ξ ⬝ᵥ (A *ᵥ ξ)| ≤ ξ ⬝ᵥ ξ) :
-    ((2 * n : ℝ)⁻¹ • (1 : Matrix d d ℝ) + (μ / 2) • A).PosSemidef := by
-  refine (hA.smul (μ / 2)).posSemidef_smul_one_add fun ξ ↦ ?_
-  have hnpos : (0 : ℝ) < n := Nat.cast_pos.2 (Nat.pos_of_ne_zero hn)
-  rw [smul_mulVec, dotProduct_smul, smul_eq_mul, ← sub_nonneg]
-  have hq := mul_le_mul_of_nonneg_left (neg_abs_le (ξ ⬝ᵥ (A *ᵥ ξ)))
-    (mul_nonneg hnpos.le hμ)
-  have hsum : 0 ≤ ξ ⬝ᵥ ξ + n * μ * (ξ ⬝ᵥ (A *ᵥ ξ)) := by nlinarith [hcfl ξ]
-  have key : (2 * n : ℝ)⁻¹ * (ξ ⬝ᵥ ξ) - -(μ / 2 * (ξ ⬝ᵥ (A *ᵥ ξ))) =
-      (2 * n : ℝ)⁻¹ * (ξ ⬝ᵥ ξ + n * μ * (ξ ⬝ᵥ (A *ᵥ ξ))) := by
-    field_simp
-    ring
-  rw [key]
-  exact mul_nonneg (by positivity) hsum
-
-/-- **The CFL weights are positive semidefinite**, the `−` sign: if `A` is symmetric, `0 ≤ μ`,
-`n ≠ 0` and `n μ |⟪A ξ, ξ⟫| ≤ |ξ|²` for all `ξ`, then `(2n)⁻¹ − (μ/2) A` is positive
-semidefinite. -/
-theorem posSemidef_inv_two_mul_smul_one_sub_smul {d : Type*} [Fintype d] [DecidableEq d]
-    {A : Matrix d d ℝ} (hA : A.IsSymm) {n : ℕ} {μ : ℝ} (hμ : 0 ≤ μ) (hn : n ≠ 0)
-    (hcfl : ∀ ξ : d → ℝ, n * μ * |ξ ⬝ᵥ (A *ᵥ ξ)| ≤ ξ ⬝ᵥ ξ) :
-    ((2 * n : ℝ)⁻¹ • (1 : Matrix d d ℝ) - (μ / 2) • A).PosSemidef := by
-  simpa only [smul_neg, ← sub_eq_add_neg] using
-    hA.neg.posSemidef_inv_two_mul_smul_one_add_smul hμ hn fun ξ ↦ by
-      simpa only [neg_mulVec, dotProduct_neg, abs_neg] using hcfl ξ
+/-- If the quadratic form of a real symmetric matrix `A` is bounded above by `c |ξ|²`, then
+`c - A` is positive semidefinite. -/
+theorem posSemidef_smul_one_sub {d : Type*} [Fintype d] [DecidableEq d] {A : Matrix d d ℝ}
+    (hA : A.IsSymm) {c : ℝ} (h : ∀ ξ : d → ℝ, ξ ⬝ᵥ (A *ᵥ ξ) ≤ c * (ξ ⬝ᵥ ξ)) :
+    (c • (1 : Matrix d d ℝ) - A).PosSemidef := by
+  simpa only [← sub_eq_add_neg] using
+    hA.neg.posSemidef_smul_one_add fun ξ ↦ by
+      simpa only [neg_mulVec, dotProduct_neg, neg_neg] using h ξ
 
 end Matrix.IsSymm
