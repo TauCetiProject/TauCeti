@@ -51,7 +51,7 @@ eigenvalue computation rests on.
   eigenvalue itself is not formalized.
 * only finitely many integer pairs `(k, l)` have `1 + k² + l² ≤ R²`
   (`finite_setOf_one_add_sq_add_sq_le`), as `k ↦ 1 + k²` has finite sublevel sets
-  (`TauCeti.northcott_one_add_sq`, combined by `Northcott.prod_add`).
+  (`TauCeti.northcott_const_add_sq`, combined by `Northcott.prod_add`).
 
 The eigenvalues `1, 1/√2, 1/√5` of `L^(-1/2)` at `k = 0, 1, 2` are
 `TauCeti.CircleSobolev.negPow_one_half_oneAddLaplacian_two_pi_single_zero_one_two`.
@@ -192,8 +192,9 @@ eigenvalue of `1 + ∇*∇` at the mode `(k, l)`; that link to the product opera
 formalized here. -/
 theorem finite_setOf_one_add_sq_add_sq_le (R : ℝ) :
     {p : ℤ × ℤ | 1 + (p.1 : ℝ) ^ 2 + (p.2 : ℝ) ^ 2 ≤ R ^ 2}.Finite := by
-  refine ((@Northcott.prod_add _ _ _ _ _ _ (fun k : ℤ ↦ 1 + (k : ℝ) ^ 2)
-    (fun k : ℤ ↦ 1 + (k : ℝ) ^ 2) northcott_one_add_sq northcott_one_add_sq).finite_le
+  -- The `Northcott` instance that `Northcott.prod_add` takes for both factors.
+  have : Northcott fun k : ℤ ↦ 1 + (k : ℝ) ^ 2 := northcott_const_add_sq 1
+  refine ((Northcott.prod_add (fun k : ℤ ↦ 1 + (k : ℝ) ^ 2) (fun k : ℤ ↦ 1 + (k : ℝ) ^ 2)).finite_le
       (R ^ 2 + 1)).subset fun p hp ↦ ?_
   simp only [Set.mem_ofPred_eq] at hp ⊢
   linarith

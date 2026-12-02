@@ -31,8 +31,8 @@ above a cutoff as the total sum minus `summatory`. In addition, shifted natural 
 `(N i : ℝ) + c ≤ x` select finitely many indices (`finite_setOf_natCast_add_le`), and for any
 Northcott function `f` into a linearly ordered topological space with the order topology, the
 sublevel sets `{i | f i ≤ t}` are eventually constant as `t → r⁺`
-(`Northcott.eventuallyEq_setOf_le_nhdsGE`). Finally, `k ↦ 1 + k²` on `ℤ`, the eigenvalues of
-`1 - ∂²` on the circle of length `2π`, is Northcott (`TauCeti.northcott_one_add_sq`).
+(`Northcott.eventuallyEq_setOf_le_nhdsGE`). Finally, for every real `c`, the function
+`k ↦ c + k²` on `ℤ` is Northcott (`TauCeti.northcott_const_add_sq`).
 -/
 
 public section
@@ -54,15 +54,14 @@ instance instNorthcottId' {α : Type*} [Preorder α] [LocallyFiniteOrderBot α] 
     Northcott (fun a : α ↦ a) :=
   instNorthcottId
 
-/-- Only finitely many integers `k` have `1 + k² ≤ b`: the eigenvalues `1 + k²` of `1 - ∂²` on
-the circle of length `2π` have finite sublevel sets. -/
-theorem northcott_one_add_sq : Northcott fun k : ℤ ↦ 1 + (k : ℝ) ^ 2 where
+/-- For every real `c`, only finitely many integers `k` have `c + k² ≤ b`. -/
+theorem northcott_const_add_sq (c : ℝ) : Northcott fun k : ℤ ↦ c + (k : ℝ) ^ 2 where
   finite_le b := by
-    -- `|k| ≤ k² ≤ b`, so `k` lies in `[-⌈b⌉, ⌈b⌉]`.
-    refine (Set.finite_Icc (-⌈b⌉) ⌈b⌉).subset fun k (hk : 1 + (k : ℝ) ^ 2 ≤ b) ↦ ?_
+    -- `|k| ≤ k² ≤ b - c`, so `k` lies in `[-⌈b - c⌉, ⌈b - c⌉]`.
+    refine (Set.finite_Icc (-⌈b - c⌉) ⌈b - c⌉).subset fun k (hk : c + (k : ℝ) ^ 2 ≤ b) ↦ ?_
     have hsq : ((|k| : ℤ) : ℝ) ≤ (k : ℝ) ^ 2 := by
       exact_mod_cast Int.natCast_natAbs k ▸ Int.natAbs_le_self_sq k
-    have habs : ((|k| : ℤ) : ℝ) ≤ ⌈b⌉ := by linarith [Int.le_ceil b]
+    have habs : ((|k| : ℤ) : ℝ) ≤ ⌈b - c⌉ := by linarith [Int.le_ceil (b - c)]
     exact abs_le.1 (by exact_mod_cast habs)
 
 variable {ι : Type*} (N : ι → ℕ) [Northcott N]
