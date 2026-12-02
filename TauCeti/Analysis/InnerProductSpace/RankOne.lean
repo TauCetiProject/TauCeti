@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
+public import Mathlib.Analysis.InnerProductSpace.Orthonormal
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
+public import Mathlib.LinearAlgebra.Dimension.LinearMap
 import Mathlib.Analysis.RCLike.Lemmas
 
 /-!
@@ -27,7 +29,9 @@ Sandwiching any continuous linear map `T` with `T x ≠ 0` between `rankOneDivNo
 `rankOne 𝕜 x v` recovers `rankOne 𝕜 u v` (`TauCeti.rankOneDivNormSq_comp_comp_rankOne`,
 `TauCeti.rankOneDivNormSq_mul_mul_rankOne`). Both `rankOne` and `rankOneDivNormSq`
 are compact operators (`InnerProductSpace.isCompactOperator_rankOne`,
-`TauCeti.isCompactOperator_rankOneDivNormSq`).
+`TauCeti.isCompactOperator_rankOneDivNormSq`). A rank-one operator has rank at most one
+(`InnerProductSpace.rank_rankOne_le`), and for orthonormal families `(eᵢ)` and `(fᵢ)` the finite
+partial isometries `Σ_{i ∈ s} eᵢ ⊗ fᵢ*` are contractions (`Orthonormal.norm_sum_rankOne_le_one`).
 
 Over the reals, the symmetric operator `u ↦ ⟪a, u⟫ b + ⟪b, u⟫ a` sends a nonzero `a` to a vector
 pairing positively with a nonzero `b` (`TauCeti.inner_rankOne_add_rankOne_apply_pos`). This
@@ -119,7 +123,44 @@ theorem isCompactOperator_rankOne {𝕜 E F : Type*} [RCLike 𝕜]
   exact (isCompactOperator_of_locallyCompactSpace_rng
     (ContinuousLinearMap.toSpanSingleton 𝕜 x)).comp_clm _
 
+/-- A rank-one operator `x ⊗ y*` has rank at most one. -/
+theorem rank_rankOne_le {𝕜 E F : Type*} [RCLike 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [SeminormedAddCommGroup F] [InnerProductSpace 𝕜 F] (x : E) (y : F) :
+    (rankOne 𝕜 x y).rank ≤ 1 := by
+  calc _ ≤ Module.rank 𝕜 (Submodule.span 𝕜 ({x} : Set E)) :=
+        Submodule.rank_mono (by
+          rintro z ⟨w, rfl⟩
+          exact Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_singleton x)))
+    _ ≤ 1 := by simpa using rank_span_le ({x} : Set E)
+
 end InnerProductSpace
+
+namespace Orthonormal
+
+open InnerProductSpace
+open scoped InnerProductSpace
+
+/-- **Partial isometries from orthonormal families are contractions.** For orthonormal families
+`(eᵢ)` and `(fᵢ)` and a finite set `s`, `‖Σ_{i ∈ s} eᵢ ⊗ fᵢ*‖ ≤ 1`, by Bessel's inequality. -/
+theorem norm_sum_rankOne_le_one {𝕜 E F ι : Type*} [RCLike 𝕜]
+    [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+    [SeminormedAddCommGroup F] [InnerProductSpace 𝕜 F] {e : ι → F} {f : ι → E}
+    (he : Orthonormal 𝕜 e) (hf : Orthonormal 𝕜 f) (s : Finset ι) :
+    ‖∑ i ∈ s, rankOne 𝕜 (e i) (f i)‖ ≤ 1 := by
+  refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x ↦ ?_
+  have hY : (∑ i ∈ s, rankOne 𝕜 (e i) (f i)) x = ∑ i ∈ s, ⟪f i, x⟫_𝕜 • e i := by simp
+  have hsq : ‖(∑ i ∈ s, rankOne 𝕜 (e i) (f i)) x‖ ^ 2 = ∑ i ∈ s, ‖⟪f i, x⟫_𝕜‖ ^ 2 := by
+    rw [hY, ← RCLike.ofReal_inj (K := 𝕜), RCLike.ofReal_pow, ← inner_self_eq_norm_sq_to_K,
+      he.inner_sum, RCLike.ofReal_sum]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [RCLike.conj_mul]
+    simp
+  rw [one_mul]
+  exact (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1
+    (hsq ▸ hf.sum_inner_products_le x)
+
+end Orthonormal
 
 namespace TauCeti
 

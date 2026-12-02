@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Scale
 public import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.Trace
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.InnerProductSpace.RankOne
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Schmidt
 import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Compression
 import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Invariance
@@ -27,9 +28,10 @@ finite-rank operators recovers the extended trace norm and the operator norm:
 The upper bounds are `|Tr Y| ≤ ‖Y‖₁` with the ideal bounds `‖X B‖₁ ≤ ‖X‖₁ ‖B‖` and
 `‖X B‖₁ ≤ ‖X‖ ‖B‖₁` (`TauCeti.enorm_trace_comp_le_schattenGauge_one_mul`,
 `TauCeti.enorm_trace_comp_le_mul_schattenGauge_one`). For the operator norm the rank-one operators
-`x ⊗ v*` with `‖x‖ < 1` and `v = X x / ‖X x‖` give `Tr (X (x ⊗ v*)) = ‖X x‖`. For the trace norm,
-a compact `T` has a Schmidt decomposition `T = Σᵢ σᵢ fᵢ ⊗ eᵢ*`, and the partial isometries
-`Σ_{i ∈ s} eᵢ ⊗ fᵢ*` over finite sets `s` have norm at most `1` and pair with `T` to `Σ_{i ∈ s} σᵢ`,
+`x ⊗ v*` with `‖x‖ < 1` and `v = X x / ‖X x‖` give `Tr (X (x ⊗ v*)) = ‖X x‖`, so rank-one `B`
+already suffice. For the trace norm, a compact `T` has a Schmidt decomposition
+`T = Σᵢ σᵢ fᵢ ⊗ eᵢ*`, and the partial isometries `Σ_{i ∈ s} eᵢ ⊗ fᵢ*` over finite sets `s` have
+norm at most `1` (`Orthonormal.norm_sum_rankOne_le_one`) and pair with `T` to `Σ_{i ∈ s} σᵢ`,
 whose supremum bounds `‖T‖₁` (`TauCeti.nuclearENorm_le_iSup_trace_comp_of_isCompactOperator`).
 A general `X` is reduced to its compressions `P X P` to finite-dimensional subspaces by the
 compression bound `‖X‖₁ ≤ liminf ‖P X P‖₁`
@@ -38,13 +40,10 @@ compression bound `‖X‖₁ ≤ liminf ‖P X P‖₁`
 
 ## Main results
 
-* `TauCeti.schattenGauge_one`: the extended Schatten gauge at `p = 1` is the nuclear gauge.
 * `TauCeti.enorm_trace_comp_le_schattenGauge_one_mul`,
   `TauCeti.enorm_trace_comp_le_mul_schattenGauge_one`: `|Tr (X B)| ≤ ‖X‖₁ ‖B‖, ‖X‖ ‖B‖₁`.
-* `TauCeti.norm_sum_rankOne_le_one`: `Σ_{i ∈ s} eᵢ ⊗ fᵢ*` is a contraction for orthonormal
-  families.
-* `TauCeti.nuclearENorm_le_iSup_trace_comp_of_isCompactOperator`: norming of `‖T‖₁` for compact
-  `T`.
+* `TauCeti.nuclearENorm_le_iSup_trace_comp_of_isCompactOperator`: for compact `T`, `‖T‖₁` is at
+  most the supremum of `|Tr (T B)|` over finite-rank contractions `B`.
 * `TauCeti.schattenGauge_one_eq_iSup_trace_comp`: norming of `‖X‖₁`.
 * `TauCeti.enorm_eq_iSup_trace_comp`: norming of `‖X‖`.
 
@@ -66,50 +65,24 @@ variable {𝕜 : Type*} [RCLike 𝕜] {E F : Type*}
   [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
   [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
 
-/-- The extended Schatten gauge at `p = 1` is the nuclear gauge `Σ aₙ`. -/
-theorem schattenGauge_one (X : E →L[𝕜] F) : schattenGauge 1 X = X.nuclearENorm := by
-  rw [schattenGauge_eq_tsum_of_ne_top 1 ENNReal.one_ne_top, nuclearENorm_def]
-  simp
-
-omit [CompleteSpace E] [CompleteSpace F] in
-/-- A rank-one operator `x ⊗ y*` has rank at most one. -/
-theorem rank_rankOne_le (x : F) (y : E) : (rankOne 𝕜 x y).rank ≤ 1 := by
-  calc _ ≤ Module.rank 𝕜 (Submodule.span 𝕜 ({x} : Set F)) :=
-        Submodule.rank_mono (by
-          rintro z ⟨w, rfl⟩
-          exact Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_singleton x)))
-    _ ≤ 1 := by simpa using rank_span_le ({x} : Set F)
+/-- An element of norm at most `1` has extended norm at most `1`. -/
+private theorem eNorm_le_one_of_norm_le_one {G : Type*} [SeminormedAddCommGroup G] {x : G}
+    (h : ‖x‖ ≤ 1) : ‖x‖ₑ ≤ 1 := by
+  rw [← ofReal_norm]
+  exact ENNReal.ofReal_le_one.2 h
 
 /-- **Trace bound, trace norm on the left.** `|Tr (X B)| ≤ ‖X‖₁ ‖B‖`. -/
-theorem enorm_trace_comp_le_schattenGauge_one_mul (X B : E →L[𝕜] E) :
-    ‖(X ∘L B).trace‖ₑ ≤ schattenGauge 1 X * ‖B‖ₑ := by
-  refine (enorm_trace_le _).trans ?_
-  rw [schattenGauge_one]
-  calc (X ∘L B).nuclearENorm = (ContinuousLinearMap.id 𝕜 E ∘L X ∘L B).nuclearENorm := by
-        rw [id_comp]
-    _ ≤ ‖ContinuousLinearMap.id 𝕜 E‖ₑ * X.nuclearENorm * ‖B‖ₑ := nuclearENorm_comp_comp_le _ _ _
-    _ ≤ 1 * X.nuclearENorm * ‖B‖ₑ := by
-        gcongr
-        rw [eNorm_eq_nnNorm, ENNReal.coe_le_one_iff, ← NNReal.coe_le_one, coe_nnNorm]
-        exact norm_id_le
-    _ = X.nuclearENorm * ‖B‖ₑ := by rw [one_mul]
+theorem enorm_trace_comp_le_schattenGauge_one_mul (X : F →L[𝕜] E) (B : E →L[𝕜] F) :
+    ‖(X ∘L B).trace‖ₑ ≤ schattenGauge 1 X * ‖B‖ₑ :=
+  (enorm_trace_le _).trans (by rw [← schattenGauge_one]; exact schattenGauge_comp_le_right 1 X B)
 
 /-- **Trace bound, trace norm on the right.** `|Tr (X B)| ≤ ‖X‖ ‖B‖₁`. -/
-theorem enorm_trace_comp_le_mul_schattenGauge_one (X B : E →L[𝕜] E) :
-    ‖(X ∘L B).trace‖ₑ ≤ ‖X‖ₑ * schattenGauge 1 B := by
-  refine (enorm_trace_le _).trans ?_
-  rw [schattenGauge_one]
-  calc (X ∘L B).nuclearENorm = (X ∘L B ∘L ContinuousLinearMap.id 𝕜 E).nuclearENorm := by
-        rw [comp_id]
-    _ ≤ ‖X‖ₑ * B.nuclearENorm * ‖ContinuousLinearMap.id 𝕜 E‖ₑ := nuclearENorm_comp_comp_le _ _ _
-    _ ≤ ‖X‖ₑ * B.nuclearENorm * 1 := by
-        gcongr
-        rw [eNorm_eq_nnNorm, ENNReal.coe_le_one_iff, ← NNReal.coe_le_one, coe_nnNorm]
-        exact norm_id_le
-    _ = ‖X‖ₑ * B.nuclearENorm := by rw [mul_one]
+theorem enorm_trace_comp_le_mul_schattenGauge_one (X : F →L[𝕜] E) (B : E →L[𝕜] F) :
+    ‖(X ∘L B).trace‖ₑ ≤ ‖X‖ₑ * schattenGauge 1 B :=
+  (enorm_trace_le _).trans (by rw [← schattenGauge_one]; exact schattenGauge_comp_le_left 1 X B)
 
 /-- **Norming the operator norm.** For a bounded `X`,
-`‖X‖ = sup { |Tr (X B)| : B of finite rank, ‖B‖₁ ≤ 1 }`; rank-one `B` suffice. -/
+`‖X‖ = sup { |Tr (X B)| : B of finite rank, ‖B‖₁ ≤ 1 }`. -/
 theorem enorm_eq_iSup_trace_comp (X : E →L[𝕜] E) :
     ‖X‖ₑ = ⨆ (B : E →L[𝕜] E) (_ : ∃ k : ℕ, B.rank ≤ k) (_ : schattenGauge 1 B ≤ 1),
       ‖(X ∘L B).trace‖ₑ := by
@@ -131,12 +104,10 @@ theorem enorm_eq_iSup_trace_comp (X : E →L[𝕜] E) :
     simp only [map_inv₀, RCLike.conj_ofReal]
     field_simp
   have hB : schattenGauge 1 (rankOne 𝕜 x v) ≤ 1 := by
-    rw [schattenGauge_one, nuclearENorm_rankOne]
     have hv : ‖v‖ₑ = 1 := by
-      rw [eNorm_eq_nnNorm, ENNReal.coe_eq_one, ← NNReal.coe_inj, coe_nnNorm, norm_smul,
-        norm_inv, RCLike.norm_ofReal, abs_of_pos hXx, NNReal.coe_one, inv_mul_cancel₀ hXx.ne']
-    rw [hv, mul_one, eNorm_eq_nnNorm, ENNReal.coe_le_one_iff, ← NNReal.coe_le_one, coe_nnNorm]
-    exact hx.le
+      rw [← ofReal_norm, norm_smul_inv_norm (norm_pos_iff.1 hXx), ENNReal.ofReal_one]
+    rw [schattenGauge_one, nuclearENorm_rankOne, hv, mul_one]
+    exact eNorm_le_one_of_norm_le_one hx.le
   calc ‖X‖ₑ = ENNReal.ofReal ‖X‖ := (ofReal_norm X).symm
     _ ≤ ENNReal.ofReal (‖X x‖ + ε) := ENNReal.ofReal_le_ofReal (by linarith)
     _ = ‖(X ∘L rankOne 𝕜 x v).trace‖ₑ + ε := by
@@ -148,26 +119,8 @@ theorem enorm_eq_iSup_trace_comp (X : E →L[𝕜] E) :
         refine le_iSup_of_le (rankOne 𝕜 x v) (le_iSup_of_le ⟨1, ?_⟩ (le_iSup_of_le hB le_rfl))
         exact_mod_cast rank_rankOne_le x v
 
-omit [CompleteSpace E] in
-/-- **Partial isometries from orthonormal families are contractions.** For orthonormal families
-`(eᵢ)` and `(fᵢ)` and a finite set `s`, `‖Σ_{i ∈ s} eᵢ ⊗ fᵢ*‖ ≤ 1`, by Bessel's inequality. -/
-theorem norm_sum_rankOne_le_one {ι : Type*} {e f : ι → E} (he : Orthonormal 𝕜 e)
-    (hf : Orthonormal 𝕜 f) (s : Finset ι) : ‖∑ i ∈ s, rankOne 𝕜 (e i) (f i)‖ ≤ 1 := by
-  refine opNorm_le_bound _ zero_le_one fun x ↦ ?_
-  have hY : (∑ i ∈ s, rankOne 𝕜 (e i) (f i)) x = ∑ i ∈ s, ⟪f i, x⟫_𝕜 • e i := by simp
-  have hsq : ‖(∑ i ∈ s, rankOne 𝕜 (e i) (f i)) x‖ ^ 2 = ∑ i ∈ s, ‖⟪f i, x⟫_𝕜‖ ^ 2 := by
-    rw [hY, ← RCLike.ofReal_inj (K := 𝕜), RCLike.ofReal_pow, ← inner_self_eq_norm_sq_to_K,
-      he.inner_sum, RCLike.ofReal_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [RCLike.conj_mul]
-    simp
-  rw [one_mul]
-  exact (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1
-    (hsq ▸ hf.sum_inner_products_le x)
-
-/-- **The trace norm of a compact operator is normed by finite-rank contractions.** For a compact
-`T` with Schmidt decomposition `T = Σᵢ σᵢ fᵢ ⊗ eᵢ*`, the partial isometries `Σ_{i ∈ s} eᵢ ⊗ fᵢ*`
-pair with `T` to `Σ_{i ∈ s} σᵢ`, which exhaust `‖T‖₁ ≤ Σᵢ σᵢ`. -/
+/-- **Trace-norm bound for compact operators.** For a compact `T`, `‖T‖₁` is at most the
+supremum of `|Tr (T B)|` over finite-rank `B` with `‖B‖ ≤ 1`. -/
 theorem nuclearENorm_le_iSup_trace_comp_of_isCompactOperator {T : E →L[𝕜] E}
     (hT : IsCompactOperator T) :
     T.nuclearENorm ≤ ⨆ (B : E →L[𝕜] E) (_ : ∃ k : ℕ, B.rank ≤ k) (_ : ‖B‖ ≤ 1),
@@ -191,6 +144,7 @@ theorem nuclearENorm_le_iSup_trace_comp_of_isCompactOperator {T : E →L[𝕜] E
   rw [tsum_eq_iSup_sum]
   refine iSup_le fun s ↦ ?_
   set Y : E →L[𝕜] E := ∑ i ∈ s, rankOne 𝕜 (e i) (f i)
+  -- `Y = Σ_{i ∈ s} eᵢ ⊗ fᵢ*` pairs with `T = Σᵢ σᵢ fᵢ ⊗ eᵢ*` to `Σ_{i ∈ s} σᵢ`.
   -- `Y` has rank at most `|s|`.
   have hrank : Y.rank ≤ s.card := by
     rw [ContinuousLinearMap.toLinearMap_sum]
@@ -198,7 +152,7 @@ theorem nuclearENorm_le_iSup_trace_comp_of_isCompactOperator {T : E →L[𝕜] E
     calc ∑ i ∈ s, ((rankOne 𝕜 (e i) (f i) : E →L[𝕜] E) : E →ₗ[𝕜] E).rank
         ≤ ∑ _i ∈ s, (1 : Cardinal) := Finset.sum_le_sum fun i _ ↦ rank_rankOne_le _ _
       _ = s.card := by simp
-  have hnorm : ‖Y‖ ≤ 1 := norm_sum_rankOne_le_one he hf s
+  have hnorm : ‖Y‖ ≤ 1 := he.norm_sum_rankOne_le_one hf s
   -- `Tr (T Y) = Σ_{i ∈ s} σᵢ`.
   have htrace : (T ∘L Y).trace = ((∑ i ∈ s, σ i : ℝ) : 𝕜) := by
     have hTY : T ∘L Y = ∑ i : s, rankOne 𝕜 ((σ i : 𝕜) • f i) (f i) := by
@@ -215,8 +169,8 @@ theorem nuclearENorm_le_iSup_trace_comp_of_isCompactOperator {T : E →L[𝕜] E
     abs_of_nonneg (Finset.sum_nonneg fun i _ ↦ (hσ0 i).le),
     ENNReal.ofReal_sum_of_nonneg fun i _ ↦ (hσ0 i).le]
 
-/-- The trace norm of a compression `P X P` to a finite-dimensional subspace is normed by
-finite-rank contractions `P B P`, paired with `X`. -/
+/-- The trace norm of a compression `P X P` to a finite-dimensional subspace is at most the
+supremum of `|Tr (X B)|` over finite-rank contractions `B`. -/
 private theorem nuclearENorm_compression_le (X : E →L[𝕜] E) (U : Submodule 𝕜 E)
     [FiniteDimensional 𝕜 U] :
     (U.starProjection ∘L (X ∘L U.starProjection)).nuclearENorm ≤
@@ -261,10 +215,8 @@ theorem schattenGauge_one_eq_iSup_trace_comp (X : E →L[𝕜] E) :
     schattenGauge 1 X = ⨆ (B : E →L[𝕜] E) (_ : ∃ k : ℕ, B.rank ≤ k) (_ : ‖B‖ ≤ 1),
       ‖(X ∘L B).trace‖ₑ := by
   refine le_antisymm ?_ (iSup₂_le fun B _ ↦ iSup_le fun hB ↦
-    (enorm_trace_comp_le_schattenGauge_one_mul X B).trans (mul_le_of_le_one_right' ?_))
-  swap
-  · rw [eNorm_eq_nnNorm, ENNReal.coe_le_one_iff, ← NNReal.coe_le_one, coe_nnNorm]
-    exact hB
+    (enorm_trace_comp_le_schattenGauge_one_mul X B).trans
+      (mul_le_of_le_one_right' (eNorm_le_one_of_norm_le_one hB)))
   -- Compressions to the spans of finite sets of vectors.
   refine (schattenGauge_le_liminf_schattenGauge_comp_comp 1 ENNReal.one_ne_top (C := 1)
     (Eventually.of_forall fun s : Finset E ↦ Submodule.starProjection_norm_le
