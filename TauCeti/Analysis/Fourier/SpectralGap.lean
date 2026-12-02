@@ -59,8 +59,9 @@ theorem fourierCoeffOn_cos_smul_add_sin_smul (hab : a < b) (u v : ℂ) {n : ℤ}
       rw [AddCircle.coe_image_Ioc_eq]
       trivial
     rw [AddCircle.liftIoc_coe_apply ht]
-    simp only [G, ContinuousMap.add_apply, ContinuousMap.smul_apply, fourier_one_coe_apply,
-      fourier_neg_one_coe_apply, real_smul, smul_eq_mul]
+    simp only [G, ContinuousMap.add_apply, ContinuousMap.smul_apply,
+      fourier_neg_coe_apply_eq_cos_sub_sin]
+    simp only [fourier_coe_apply_eq_cos_add_sin, Int.cast_one, mul_one, real_smul, smul_eq_mul]
     linear_combination ((Real.sin (2 * π * t / (b - a)) : ℂ) * v) * I_sq
   have hint (k : ℤ) : Integrable (AddCircle.fourier k : AddCircle (b - a) → ℂ)
       AddCircle.haarAddCircle :=
@@ -105,7 +106,8 @@ theorem exists_cos_smul_add_sin_smul (hab : a < b) {g : ℝ → ℂ}
     · exact (AddCircle.liftIoc_coe_apply (by simp [hlt, ht.2])).symm
   refine ⟨AddCircle.fourierCoeffOn hab g 1 + AddCircle.fourierCoeffOn hab g (-1),
     I * (AddCircle.fourierCoeffOn hab g 1 - AddCircle.fourierCoeffOn hab g (-1)), fun t ht => ?_⟩
-  rw [hGg t ht, hrepr, fourier_one_coe_apply, fourier_neg_one_coe_apply, real_smul, real_smul]
+  rw [hGg t ht, hrepr, fourier_neg_coe_apply_eq_cos_sub_sin, fourier_coe_apply_eq_cos_add_sin,
+    Int.cast_one, mul_one, real_smul, real_smul]
   ring
 
 end Interval

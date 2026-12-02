@@ -396,9 +396,9 @@ private theorem sub_sum_range_toNat_sub_zpow_mul_conj_eq {G : ℂ → ℂ}
   obtain ⟨hc, hc'⟩ := continuous_comp_toCircle_and_fourier_mul_conj (k := k) hhd
   have hcφ : Continuous fun x : AddCircle (2 * π) ↦ φ (toCircle x) :=
     hφc.comp_continuous (continuous_subtypeVal.comp continuous_toCircle) coe_toCircle_mem_sphere
-  have hD := ContinuousMap.eq_zero_of_forall_fourierCoeff_eq_zero
+  have hD := (ContinuousMap.eq_zero_iff_forall_fourierCoeff_eq_zero
     ⟨fun x ↦ h (toCircle x) - AddCircle.fourier k x * conj (h (toCircle x)) - φ (toCircle x),
-      (hc.sub hc').sub hcφ⟩ fun n ↦ by
+      (hc.sub hc').sub hcφ⟩).2 fun n ↦ by
     simp only [ContinuousMap.coe_mk]
     rw [fourierCoeff_sub (f := fun x ↦ h (toCircle x) - AddCircle.fourier k x * conj (h (toCircle
         x)))
