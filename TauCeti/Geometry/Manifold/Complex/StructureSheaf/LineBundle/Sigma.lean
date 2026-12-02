@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.LineBundle.Cech
-public import TauCeti.Geometry.Manifold.VectorBundle.Pullback.Sigma
+public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Sigma
+public import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 public import TauCeti.Topology.Sheaves.Cech.DisjointUnion
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Opens
 
@@ -123,7 +124,8 @@ private theorem contMDiff_restrictValue {i : ι} {W : Opens (X i)}
   refine (contMDiffAt_mk_subtype_iff (V := (ContinuousMap.sigmaMk i : X i → Σ i, X i) *ᵖ V) _
     (fun z ↦ extendSectionByZero s ⟨i, z⟩)
     (fun z ↦ extendSectionByZero_apply_coe s (imageMk i W z)) x).2 ?_
-  refine contMDiffAt_section_sigma_iff_pullback.1 ?_
+  refine ((isLocalDiffeomorph_sigmaMk (I := I) (n := ω) i (x : X i))
+    |>.contMDiffAt_section_iff_pullback (f := ContinuousMap.sigmaMk i) le_rfl).1 ?_
   exact (contMDiffAt_mk_subtype_iff_extendSectionByZero s (imageMk i W x)).1 (contMDiff s _)
 
 /-- A section of `V` over `ι_i(W)` whose pullback along `ι_i` is holomorphic is holomorphic. -/
@@ -147,8 +149,11 @@ private theorem contMDiff_imageSection {i : ι} {W : Opens (X i)}
       rfl
   rintro ⟨_, x, hx, rfl⟩
   refine (contMDiffAt_mk_subtype_iff_extendSectionByZero _ _).2 ?_
-  refine contMDiffAt_section_sigma_iff_pullback.2 ?_
-  simp only [hext]
+  refine ((isLocalDiffeomorph_sigmaMk (I := I) (n := ω) i x).contMDiffAt_section_iff_pullback
+    (f := ContinuousMap.sigmaMk i) le_rfl).2 ?_
+  -- `ContinuousMap.sigmaMk i z` is `⟨i, z⟩` by definition
+  simp only [show ∀ z, extendSectionByZero (imageSection V t) (ContinuousMap.sigmaMk i z) =
+    extendSectionByZero t z from hext]
   exact (contMDiffAt_mk_subtype_iff_extendSectionByZero t ⟨x, hx⟩).1 (contMDiff t _)
 
 /-- The pullback along `ι_i` of holomorphic sections of `V` over `ι_i(W)`, as a linear
