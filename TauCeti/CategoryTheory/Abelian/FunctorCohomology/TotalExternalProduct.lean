@@ -121,6 +121,7 @@ lemma externalProduct_comp_mk₀_left_right [M.HasFlatValues] [G.HasFlatValues]
   rw [externalProduct_comp_mk₀_right, externalProduct_comp_mk₀_left, comp_assoc, mk₀_comp_mk₀]
 
 /-- External product with a degree-zero left factor `mk₀ f`. -/
+@[simp]
 lemma externalProduct_mk₀_left [M.HasFlatValues] [G.HasFlatValues]
     (f : M ⟶ F) (y : TotalExt.{t} N G) :
     externalProduct (mk₀ f) y = comp (map ((T).obj M) y) (mk₀ (((T).map f).app G)) := by
@@ -130,6 +131,7 @@ lemma externalProduct_mk₀_left [M.HasFlatValues] [G.HasFlatValues]
   rfl
 
 /-- External product with a degree-zero right factor `mk₀ f`. -/
+@[simp]
 lemma externalProduct_mk₀_right [M.HasFlatValues] [N.HasFlatValues] [G.HasFlatValues]
     (x : TotalExt.{t} M F) (f : N ⟶ G) :
     externalProduct x (mk₀ f) = comp (map ((T).flip.obj N) x) (mk₀ (((T).obj F).map f)) := by
