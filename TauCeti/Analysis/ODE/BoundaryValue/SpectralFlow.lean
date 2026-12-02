@@ -182,15 +182,22 @@ theorem exists_isInvertible_smul_valueL_sub_compLpL_comp_boundaryValueOperator
   rw [smul_valueL_sub_compLpL_comp_boundaryValueOperator hJinv.self_apply_inverse, neg_apply,
     neg_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, hxy]
 
-/-- At a nondegenerate chord, `Ψ(1) F₀ ∩ F₁ = 0`, the operator `J (d/dt - A)` of an invertible `J`
+/-- At a nondegenerate chord, `Ψ(1) F₀ ∩ F₁ = 0`, the operator `J (d/dt - A)` of an injective `J`
 is injective. -/
-theorem ker_compLpL_comp_boundaryValueOperator_eq_bot (hJinv : J.IsInvertible)
-    (hdim : Module.finrank ℝ F₀ + Module.finrank ℝ F₁ = Module.finrank ℝ X)
+theorem ker_compLpL_comp_boundaryValueOperator_eq_bot (hJ : Injective J)
     {A : Lp (X →L[ℝ] X) ∞ μ₁} {S : ℝ → X →L[ℝ] X} (hA : A =ᵐ[μ₁] S) (hS : Continuous S)
     (hP : Disjoint (F₀.map (↑(dysonSeriesLeft S 1) : X →ₗ[ℝ] X)) F₁) :
-    ((J.compLpL 2 μ₁).comp (boundaryValueOperator F₀ F₁ A)).ker = ⊥ :=
-  LinearMap.ker_eq_bot.2
-    ((hJinv.compLpL 2 μ₁).comp (isInvertible_boundaryValueOperator hA hS hP hdim)).injective
+    ((J.compLpL 2 μ₁).comp (boundaryValueOperator F₀ F₁ A)).ker = ⊥ := by
+  have := FiniteDimensional.completeSpace ℝ X
+  obtain ⟨C, -, hle⟩ := exists_forall_norm_le_mul_norm_boundaryValueOperator hA hS hP
+  refine LinearMap.ker_eq_bot'.2 fun x hx ↦ norm_le_zero_iff.1 ?_
+  -- Multiplication by an injective `J` is injective on `L²`.
+  have hy : boundaryValueOperator F₀ F₁ A x = 0 := by
+    refine Lp.eq_zero_iff_ae_eq_zero.2 ?_
+    filter_upwards [J.coeFn_compLpL (p := 2) (μ := μ₁) (boundaryValueOperator F₀ F₁ A x),
+      Lp.eq_zero_iff_ae_eq_zero.1 hx] with t h₁ h₂
+    exact hJ (by rw [Pi.zero_apply, map_zero, ← h₁]; exact h₂)
+  simpa [hy] using hle x
 
 /-! ### The kernel -/
 
@@ -479,8 +486,8 @@ theorem domainSpectralFlow_compLpL_comp_boundaryValueOperator_eq_finsum {ω : Sy
     (fun μ hμ ↦ inner_compLpL_comp_boundaryValueOperator_valueL hJ hF₀ hF₁ (hSymmA μ hμ))
     (fun μ hμ ↦ exists_isInvertible_smul_valueL_sub_compLpL_comp_boundaryValueOperator hJ hJinv
       hF₀ hF₁ hdim (hA μ) (hSμ μ) (hSymmA μ hμ))
-    (ker_compLpL_comp_boundaryValueOperator_eq_bot hJinv hdim (hA a) (hSμ a) ha)
-    (ker_compLpL_comp_boundaryValueOperator_eq_bot hJinv hdim (hA b) (hSμ b) hb)
+    (ker_compLpL_comp_boundaryValueOperator_eq_bot hJinv.injective (hA a) (hSμ a) ha)
+    (ker_compLpL_comp_boundaryValueOperator_eq_bot hJinv.injective (hA b) (hSμ b) hb)
     (fun μ hμ _ ↦ by
       -- The operators depend affinely on `A`, so their difference quotients are controlled by
       -- those of `A`: `‖B ν - B μ - (ν - μ) B'‖ ≤ ‖J‖ ‖ι‖ ‖A ν - A μ - (ν - μ) A'‖`.
