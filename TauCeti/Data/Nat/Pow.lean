@@ -8,7 +8,8 @@ module
 public import Mathlib.Data.Nat.Prime.Defs
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Data.Nat.Factors
-import Mathlib.Tactic.Linarith
+import Mathlib.Order.Filter.AtTopBot.Basic
+import TauCeti.Analysis.Polynomial.ExpGrowth
 
 /-!
 # Powers of natural numbers
@@ -141,12 +142,8 @@ Adapted from `New.Selmer.exists_mul_add_one_lt_pow_sub_one` in
 Apache 2.0, Copyright 2026 Anthropic, PBC), generalized to arbitrary offsets `b`. -/
 theorem exists_mul_add_lt_pow_sub_one {p : ℕ} (hp : 1 < p) (a b : ℕ) :
     ∃ k : ℕ, 0 < k ∧ a * k + b < p ^ k - 1 := by
-  let j : ℕ := 2 * a + b + 1
-  refine ⟨j * 2, by omega, Nat.lt_sub_of_add_lt ?_⟩
-  have hj : j + 1 ≤ p ^ j := Nat.succ_le_of_lt (Nat.lt_pow_self hp)
-  calc
-    a * (j * 2) + b + 1 < (j + 1) ^ 2 := by dsimp only [j]; nlinarith
-    _ ≤ (p ^ j) ^ 2 := Nat.pow_le_pow_left hj 2
-    _ = p ^ (j * 2) := (pow_mul p j 2).symm
+  obtain ⟨k, hk, h⟩ := ((Filter.eventually_gt_atTop 0).and
+    ((Polynomial.C a * Polynomial.X + Polynomial.C (b + 1)).eventually_eval_lt_pow hp)).exists
+  exact ⟨k, hk, Nat.lt_sub_of_add_lt (by simpa [add_assoc] using h)⟩
 
 end Nat
