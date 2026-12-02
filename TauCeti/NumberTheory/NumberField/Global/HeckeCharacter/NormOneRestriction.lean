@@ -33,20 +33,22 @@ open scoped AdeleGaloisAction
 
 namespace TauCeti.GlobalNumberFields.HeckeCharacter
 
-variable {E : Type} [Field E] [NumberField E]
+section Relative
+
+variable {K E : Type*} [Field K] [NumberField K] [Field E] [NumberField E] [Algebra K E]
 
 /-- A Hecke character takes values of absolute value one on the relative norm-one ideles. -/
-theorem norm_apply_cmNormOneIdeles (χ : HeckeCharacter E) (x : cmNormOneIdeles E) :
+theorem norm_apply_normOneIdeles (χ : HeckeCharacter E) (x : normOneIdeles K E) :
     ‖(χ (x.val : IdeleClassGroup (𝓞 E) E) : ℂ)‖ = 1 := by
-  have hx := mem_cmNormOneIdeles_iff_ideleNormMap_eq_one.mp x.property
+  have hx := mem_normOneIdeles_iff.mp x.property
   rw [χ.norm_apply_eq_rpow_shift, ideleClassNorm_mk,
-    ← ideleNorm_ideleNormMap (K := maximalRealSubfield E) x.val, hx, map_one]
+    ← ideleNorm_ideleNormMap (K := K) x.val, hx, map_one]
   simp
 
-/-- Restrict a Hecke character to the relative norm-one ideles of `E`, with values in the circle. -/
-noncomputable def normOneRestriction (χ : HeckeCharacter E) : cmNormOneIdeles E →ₜ* Circle where
+/-- Restrict a Hecke character to the norm-one ideles of `E/K`, with values in the circle. -/
+noncomputable def normOneRestriction (χ : HeckeCharacter E) : normOneIdeles K E →ₜ* Circle where
   toFun x := ⟨χ (x.val : IdeleClassGroup (𝓞 E) E),
-    mem_sphere_zero_iff_norm.mpr (χ.norm_apply_cmNormOneIdeles x)⟩
+    mem_sphere_zero_iff_norm.mpr (χ.norm_apply_normOneIdeles x)⟩
   map_one' := Circle.ext (by simp)
   map_mul' x y := Circle.ext (by simp; rfl)
   continuous_toFun :=
@@ -54,18 +56,20 @@ noncomputable def normOneRestriction (χ : HeckeCharacter E) : cmNormOneIdeles E
       (QuotientGroup.continuous_mk.comp continuous_subtypeVal)).subtype_mk _
 
 /-- Evaluation of the restriction agrees with the Hecke character on the underlying idele class. -/
-@[simp] theorem coe_normOneRestriction_apply (χ : HeckeCharacter E) (x : cmNormOneIdeles E) :
+@[simp] theorem coe_normOneRestriction_apply (χ : HeckeCharacter E) (x : normOneIdeles K E) :
     (χ.normOneRestriction x : ℂ) = χ (x.val : IdeleClassGroup (𝓞 E) E) := (rfl)
 
 /-- The restricted character is automorphic: it kills the principal norm-one ideles. -/
 theorem normOneRestriction_apply_of_mem_principalSubgroup (χ : HeckeCharacter E)
-    (x : cmNormOneIdeles E) (hx : x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E) :
+    (x : normOneIdeles K E) (hx : x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E) :
     χ.normOneRestriction x = 1 := by
   apply Circle.ext
   rw [coe_normOneRestriction_apply, (QuotientGroup.eq_one_iff _).2 hx, map_one]
   rfl
 
-variable [IsCMField E]
+end Relative
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E]
 
 /-- If conjugation inverts the value of a Hecke character at `x`, then the pullback of its
 norm-one restriction along division by conjugation takes the square of that value at `x`.
@@ -85,14 +89,14 @@ variable {υ : HeckeCharacter E} {Φ : CMType E}
 /-- On norm-one ideles with integral finite part, the restriction of a splitting character
 has weight one at every embedding of its CM type, with trivial tame part. -/
 theorem normOneRestriction_apply_of_mem_integralUnits (hυ : υ.IsSplitting Φ)
-    (x : cmNormOneIdeles E)
+    (x : normOneIdeles (maximalRealSubfield E) E)
     (hx : IdeleGroup.toFiniteIdele (𝓞 E) E x.val ∈ FiniteAdeleRing.integralUnits (𝓞 E) E) :
     (υ.normOneRestriction x : ℂ) =
       ∏ w : InfinitePlace E, Φ.completionEmbedding w (w.ideleInfiniteCoord x.val) := by
   rw [coe_normOneRestriction_apply, hυ.apply_of_mem_integralUnits _ hx]
   refine Finset.prod_congr rfl fun w _ ↦ ?_
   have hnorm := norm_extensionEmbedding_ideleInfiniteCoord w
-    ⟨x.val, mem_cmNormOneIdeles_iff_ideleNormMap_eq_one.mp x.property⟩
+    ⟨x.val, mem_normOneIdeles_iff.mp x.property⟩
   have h := (Completion.isometry_extensionEmbedding w).norm_map_of_map_zero (map_zero _)
     (w.ideleInfiniteCoord x.val : w.Completion)
   rw [← h, hnorm, Complex.ofReal_one, div_one]
