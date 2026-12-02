@@ -7,15 +7,13 @@ module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.Products
 public import Mathlib.CategoryTheory.Limits.Shapes.NormalMono.Basic
-public import Mathlib.CategoryTheory.Simple
 public import Mathlib.CategoryTheory.Subobject.Limits
 import TauCeti.CategoryTheory.Limits.Shapes.NormalMono.Basic
 
 /-!
 # Additional limit and colimit lemmas for subobjects
 
-Lemmas relating `Subobject` to kernels, cokernels, images, products, and coproducts. The image
-subobject of a morphism from a simple object is an atom exactly when the morphism is nonzero.
+Lemmas relating `Subobject` to kernels, cokernels, images, products, and coproducts.
 -/
 
 public section
@@ -46,17 +44,6 @@ theorem imageSubobject_eq_bot_iff [HasZeroMorphisms C] [HasZeroObject C] {X Y : 
     have harrow : (imageSubobject f).arrow = 0 := by rw [h, Subobject.bot_arrow]
     rw [← imageSubobject_arrow_comp f, harrow, comp_zero],
    fun h ↦ h ▸ imageSubobject_zero⟩
-
-/-- The image of a morphism from a simple object is a simple subobject exactly when the morphism
-is nonzero. -/
-@[simp]
-theorem isAtom_imageSubobject_iff_ne_zero_from_simple [Preadditive C] [HasZeroObject C]
-    {X Y : C} [Simple X] (f : X ⟶ Y) [HasKernel f] [HasImage f] :
-    IsAtom (imageSubobject f) ↔ f ≠ 0 := by
-  refine ⟨fun h hf ↦ h.1 (by subst hf; exact imageSubobject_zero), fun hf ↦ ?_⟩
-  have : Mono f := Preadditive.mono_of_kernel_zero (kernel_zero_of_ne_zero_from_simple hf)
-  rw [imageSubobject_mono]
-  exact (subobject_simple_iff_isAtom _).1 (Simple.of_iso (Subobject.underlyingIso f))
 
 /-- For a normal monomorphism `f`, the kernel subobject of `cokernel.π f` is `mk f`. -/
 @[simp]

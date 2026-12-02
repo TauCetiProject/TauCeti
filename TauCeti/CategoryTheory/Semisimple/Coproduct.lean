@@ -12,6 +12,7 @@ public import Mathlib.CategoryTheory.Subobject.Limits
 public import Mathlib.Order.CompactlyGenerated.Basic
 
 import TauCeti.CategoryTheory.Abelian.Subobject.Modular
+import TauCeti.CategoryTheory.Simple.Basic
 import TauCeti.CategoryTheory.Subobject.IndependentCoproduct
 import TauCeti.CategoryTheory.Subobject.Limits
 
@@ -23,7 +24,7 @@ coproduct of simple objects if and only if its subobject lattice is complemented
 supremum-independent family of subobjects embeds as a coproduct, by exactness of the
 filtered colimit of finite subsums.
 
-If the simple subobjects of each member of a separating family have least upper bound `⊤`,
+If the simple subobjects of each member of a detecting family have least upper bound `⊤`,
 then so do the simple subobjects of every object: pulling an upper bound of the simple
 subobjects back along a map from a member of the family gives an upper bound of the simple
 subobjects of that member. The statement uses `IsLUB` rather than `sSup`, so it needs no
@@ -46,15 +47,15 @@ open CategoryTheory.Subobject
 
 variable {D : Type u} [Category.{v} D] {X : D}
 
-/-- If the simple subobjects of each member of a separating family have least upper bound `⊤`,
+/-- If the simple subobjects of each member of a detecting family have least upper bound `⊤`,
 then the simple subobjects of every object have least upper bound `⊤`. -/
-theorem _root_.CategoryTheory.ObjectProperty.IsSeparating.isLUB_atoms
-    [Preadditive D] [HasZeroObject D] [HasKernels D] [HasImages D] [HasPullbacks D] [Balanced D]
-    {P : ObjectProperty D} (hP : P.IsSeparating)
+theorem _root_.CategoryTheory.ObjectProperty.IsDetecting.isLUB_atoms
+    [Preadditive D] [HasZeroObject D] [HasKernels D] [HasImages D] [HasPullbacks D]
+    {P : ObjectProperty D} (hP : P.IsDetecting)
     (hG : ∀ G : D, P G → IsLUB {A : Subobject G | IsAtom A} ⊤) :
     IsLUB {A : Subobject X | IsAtom A} ⊤ := by
   refine ⟨fun _ _ ↦ le_top, fun T hT ↦ ?_⟩
-  refine (eq_of_le_of_isDetecting hP.isDetecting T ⊤ le_top fun G hG' k _ ↦ ?_).ge
+  refine (eq_of_le_of_isDetecting hP T ⊤ le_top fun G hG' k _ ↦ ?_).ge
   have htop : (Subobject.pullback k).obj T = ⊤ := top_le_iff.1 <| (hG G hG').2 fun A hA ↦ by
     refine (existsPullbackAdj k).gc.le_iff_le.1 ?_
     rw [exists_eq_imageSubobject]

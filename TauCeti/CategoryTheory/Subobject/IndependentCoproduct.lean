@@ -88,13 +88,9 @@ theorem mono_sigmaDesc_of_forall_supIndep {ι : Type w} (S : ι → Subobject X)
       naturality J K g := by simpa using c.w_assoc g f }
   have hα (J : Finset (Discrete ι)) : Mono (α.app J) := by
     have he : α.app J = Sigma.desc (fun j : J ↦ (S j.val.as).arrow) := by
-      apply Sigma.hom_ext
-      intro j
-      -- Make the domain of the finite-stage leg explicit so the coproduct equations match.
-      change Sigma.ι (fun k : J ↦ A k.val.as) j ≫
-          Sigma.desc (fun k : J ↦ Sigma.ι A k.val.as) ≫ f =
-        Sigma.ι (fun k : J ↦ A k.val.as) j ≫ Sigma.desc (fun k : J ↦ (S k.val.as).arrow)
-      simp [f]
+      refine Sigma.hom_ext _ _ fun j ↦ ?_
+      rw [Sigma.ι_comp_desc]
+      exact (Sigma.ι_comp_desc_assoc _ _ _).trans (Sigma.ι_comp_desc _ _)
     rw [he]
     apply mono_sigmaDesc_of_supIndep_univ
     exact (Finset.supIndep_map.mp (h (J.map discreteEquiv.toEmbedding))).attach

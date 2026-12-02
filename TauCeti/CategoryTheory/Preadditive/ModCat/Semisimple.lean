@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Abelian.Semisimple
 public import TauCeti.CategoryTheory.Preadditive.ModCat.CompactSubobjects
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Grothendieck
+public import TauCeti.CategoryTheory.Semisimple.Coproduct
 
 import Mathlib.Order.Bounds.OrderIso
 
@@ -64,7 +64,7 @@ theorem isSemisimple_iff_isLUB_atoms (M : ModCat.{w} C) :
 theorem forall_isSemisimple_iff_yoneda :
     (∀ M : ModCat.{v} C, M.IsSemisimple) ↔ ∀ Y : C, ((yoneda C).obj Y).IsSemisimple := by
   refine ⟨fun h Y ↦ h _, fun h M ↦ (isSemisimple_iff_isLUB_atoms M).2 ?_⟩
-  exact isSeparating_yoneda.isLUB_atoms (X := M) fun _ ⟨Y⟩ ↦
+  exact (isSeparating_yoneda (C := C)).isDetecting.isLUB_atoms (X := M) fun _ ⟨Y⟩ ↦
     (isSemisimple_iff_isLUB_atoms _).1 (h Y)
 
 end TauCeti.ModCat
