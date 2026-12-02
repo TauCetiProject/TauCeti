@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.RootSystem.Defs
 import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.RingTheory.Finiteness.Basic
+import Mathlib.Tactic.FinCases
 
 /-!
 # Basic facts about root systems
@@ -27,6 +28,8 @@ theory.
   generated.
 * `RootPairing.not_isOfFinAddOrder_root`: in characteristic zero, a root has infinite additive
   order.
+* `RootPairing.eq_reflectionPerm_self_of_equiv_fin_two`: if there are exactly two roots, they are
+  opposite.
 * `RootPairing.reflection_apply_eq_self_of_mem_corootKer`: every root reflection fixes `P.corootKer`
   pointwise.
 * `RootPairing.reflection_apply_eq_self_iff`: when `2` is not a zero divisor, a root reflection
@@ -70,6 +73,15 @@ theorem not_isOfFinAddOrder_root [CharZero R] (P : RootPairing ι R M N) (i : ι
 section CorootKer
 
 variable (P : RootPairing ι R M N)
+
+/-- If a root pairing over a domain with `2 ≠ 0` has exactly two roots, they are opposite. -/
+theorem eq_reflectionPerm_self_of_equiv_fin_two [NeZero (2 : R)] [IsDomain R] (s : Fin 2 ≃ ι) :
+    s 0 = P.reflectionPerm (s 1) (s 1) := by
+  obtain ⟨j, hj⟩ := s.surjective (P.reflectionPerm (s 1) (s 1))
+  fin_cases j
+  · exact hj
+  · let _ := P.indexNeg
+    exact (P.ne_neg (s 1) hj).elim
 
 /-- The **central kernel** of a root pairing: the common kernel of all coroot functionals
 `P.coroot' i`. -/

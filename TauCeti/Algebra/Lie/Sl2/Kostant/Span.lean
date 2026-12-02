@@ -111,14 +111,14 @@ theorem dividedPower_mul_mul_dividedPower_mem_orderedKostantSpan (H E F : A) (a 
     {r : A} (hr : r ∈ ringChooseSpan H) :
     dividedPower a F * r * dividedPower c E ∈ orderedKostantSpan H E F := by
   rw [ringChooseSpan_def] at hr
-  induction hr using AddSubgroup.closure_induction with
-  | mem r hr =>
-      obtain ⟨b, rfl⟩ := hr
-      simpa only [orderedKostantMonomial_def] using
-        orderedKostantMonomial_mem_orderedKostantSpan H E F a b c
-  | zero => simp
-  | add x y _ _ hx hy => simpa [mul_add, add_mul] using add_mem hx hy
-  | neg x _ hx => simpa using neg_mem hx
+  refine ((AddSubgroup.closure_le
+    ((orderedKostantSpan H E F).comap
+      ((AddMonoidHom.mulRight (dividedPower c E)).comp
+        (AddMonoidHom.mulLeft (dividedPower a F))))).2 ?_) hr
+  rintro _ ⟨b, rfl⟩
+  simpa only [orderedKostantMonomial_def, SetLike.mem_coe, AddSubgroup.mem_comap,
+    AddMonoidHom.comp_apply, AddMonoidHom.coe_mulLeft, AddMonoidHom.coe_mulRight] using
+    orderedKostantMonomial_mem_orderedKostantSpan H E F a b c
 
 private theorem orderedKostantMonomial_mul_mem_orderedKostantSpan {H E F : A}
     (hef : E * F - F * E = H) (hhe : H * E - E * H = 2 • E)
