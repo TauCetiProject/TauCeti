@@ -286,6 +286,20 @@ theorem schurMatrix_mulVec_evalVector (hμ : μ.colLen 0 ≤ n) (z : Matrix (Fin
     map_sum]
   simp [mulVec, dotProduct, smul_eval]
 
+open Classical in
+/-- The product of standard bideterminants at `Z s * Y s` expands in products of standard
+bideterminants at `Y s`. Its coefficients are the corresponding products of Schur entries. -/
+theorem prod_evalVector_mul_eq_sum {R S : Type*} [CommRing R] [Fintype S]
+    {N N' n : ℕ} (μ : S → YoungDiagram) (hμ : ∀ s, (μ s).colLen 0 ≤ n)
+    (Z : S → Matrix (Fin N') (Fin N) R) (Y : S → Matrix (Fin N) (Fin n) R)
+    (T : ∀ s, BoundedSSYT N' (μ s)) :
+    ∏ s, evalVector (μ s) (hμ s) (Z s * Y s) (T s) =
+      ∑ U : ∀ s, BoundedSSYT N (μ s),
+        (∏ s, schurMatrix (μ s) (Z s) (T s) (U s)) *
+          ∏ s, evalVector (μ s) (hμ s) (Y s) (U s) := by
+  simp only [← schurMatrix_mulVec_evalVector, Matrix.mulVec, dotProduct,
+    Fintype.prod_sum, Finset.prod_mul_distrib]
+
 /-! ### Diagonal matrices and the character -/
 
 /-- **Diagonal matrices act diagonally.** The Schur matrix of `diagonal x` is diagonal, with entry
