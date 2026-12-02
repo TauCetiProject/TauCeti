@@ -27,14 +27,14 @@ on several.
 
 ## Main results
 
-* `RingEquiv.eq_of_ker_evalRingHom_comp_le`: a prime of a ring isomorphic to a product contains
-  the kernel of at most one projection.
+* `RingEquiv.eq_of_ker_evalRingHom_comp_le`: a proper ideal of a ring isomorphic to a product
+  contains the kernel of at most one projection.
 * `RingEquiv.exists_ker_evalRingHom_comp_le`: a prime of a ring isomorphic to a finite product
   contains the kernel of some projection.
 * `RingEquiv.minimalPrimes_eq_range_ker_evalRingHom_comp`: the minimal primes of a finite product
   of domains are the kernels of the projections.
 * `RingEquiv.eq_of_mem_minimalPrimes_of_le`: two minimal primes of a finite product of domains
-  contained in a common prime are equal.
+  contained in a common proper ideal are equal.
 * `RingEquiv.eq_of_mem_minimalPrimes_of_le_of_isLocalization`: if a localization `R[S⁻¹]` is a
   finite product of domains, two minimal primes of `R` contained in a common prime disjoint from
   `S` are equal.
@@ -46,9 +46,9 @@ namespace RingEquiv
 
 variable {A : Type*} [CommRing A] {ι : Type*} {D : ι → Type*} [∀ i, CommRing (D i)]
 
-/-- A prime of a ring isomorphic to a product contains the kernel of at most one of the
-projections. -/
-theorem eq_of_ker_evalRingHom_comp_le (e : A ≃+* Π i, D i) {P : Ideal A} [P.IsPrime]
+/-- A proper ideal of a ring isomorphic to a product contains the kernel of at most one of the
+projections, since distinct projection kernels are comaximal. -/
+theorem eq_of_ker_evalRingHom_comp_le (e : A ≃+* Π i, D i) {P : Ideal A} (hP : P ≠ ⊤)
     {i j : ι}
     (hi : RingHom.ker ((Pi.evalRingHom D i).comp (e : A →+* Π i, D i)) ≤ P)
     (hj : RingHom.ker ((Pi.evalRingHom D j).comp (e : A →+* Π i, D i)) ≤ P) : i = j := by
@@ -58,7 +58,7 @@ theorem eq_of_ker_evalRingHom_comp_le (e : A ≃+* Π i, D i) {P : Ideal A} [P.I
   have h₁ : e.symm (Pi.single i 1) ∈ P := hj <| RingHom.mem_ker.2 <| by
     simp [Ne.symm hij]
   have h₂ : 1 - e.symm (Pi.single i 1) ∈ P := hi <| RingHom.mem_ker.2 <| by simp
-  exact Ideal.IsPrime.ne_top ‹_› <| (Ideal.eq_top_iff_one P).2 <| by
+  exact hP <| (Ideal.eq_top_iff_one P).2 <| by
     simpa using P.add_mem h₁ h₂
 
 variable [Finite ι]
@@ -97,18 +97,19 @@ theorem minimalPrimes_eq_range_ker_evalRingHom_comp (e : A ≃+* Π i, D i) :
     have := hq.1
     have := RingHom.ker_isPrime ((Pi.evalRingHom D i).comp (e : A →+* Π i, D i))
     obtain ⟨j, hj⟩ := exists_ker_evalRingHom_comp_le e q
-    obtain rfl := eq_of_ker_evalRingHom_comp_le e (le_refl _) (hj.trans hqi)
+    obtain rfl := eq_of_ker_evalRingHom_comp_le e (Ideal.IsPrime.ne_top this) (le_refl _)
+      (hj.trans hqi)
     exact hj
 
 /-- In a ring isomorphic to a finite product of domains, two minimal primes contained in a common
-prime are equal: every point of the spectrum lies on exactly one irreducible component. -/
+proper ideal are equal: every point of the spectrum lies on exactly one irreducible component. -/
 theorem eq_of_mem_minimalPrimes_of_le (e : A ≃+* Π i, D i) {p q P : Ideal A}
-    [P.IsPrime] (hp : p ∈ minimalPrimes A) (hq : q ∈ minimalPrimes A) (hpP : p ≤ P)
+    (hP : P ≠ ⊤) (hp : p ∈ minimalPrimes A) (hq : q ∈ minimalPrimes A) (hpP : p ≤ P)
     (hqP : q ≤ P) : p = q := by
   rw [minimalPrimes_eq_range_ker_evalRingHom_comp e] at hp hq
   obtain ⟨i, rfl⟩ := hp
   obtain ⟨j, rfl⟩ := hq
-  rw [eq_of_ker_evalRingHom_comp_le e hpP hqP]
+  rw [eq_of_ker_evalRingHom_comp_le e hP hpP hqP]
 
 /-- If a localization `R[S⁻¹]` of `R` is isomorphic to a finite product of domains, two minimal
 primes of `R` contained in a common prime disjoint from `S` are equal. -/
@@ -132,6 +133,6 @@ theorem eq_of_mem_minimalPrimes_of_le_of_isLocalization {R : Type*} [CommSemirin
   obtain ⟨hqA, hqR⟩ := key q hq hqP
   have := IsLocalization.isPrime_of_isPrime_disjoint S A P ‹_› hPS
   rw [← hpR, ← hqR,
-    e.eq_of_mem_minimalPrimes_of_le hpA hqA (Ideal.map_mono hpP) (Ideal.map_mono hqP)]
+    e.eq_of_mem_minimalPrimes_of_le this.ne_top hpA hqA (Ideal.map_mono hpP) (Ideal.map_mono hqP)]
 
 end RingEquiv

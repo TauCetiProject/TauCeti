@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Torsion.Free
 public import Mathlib.RingTheory.Ideal.MinimalPrime.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+public import Mathlib.RingTheory.Nilpotent.Lemmas
 import Mathlib.Algebra.Algebra.Pi
 
 /-!
@@ -17,7 +18,8 @@ The zero ideal is the unique minimal prime of an integral domain. Since the mini
 ideal `I` intersect in `I.radical` (`Ideal.sInf_minimalPrimes`), an element lies outside
 `I.radical` if and only if it avoids some minimal prime over `I`. In particular, a reduced ring
 embeds into the product of its quotients by its minimal primes. No finiteness of the set of
-minimal primes is needed.
+minimal primes is needed. Likewise an ideal lies in the nilradical exactly when it lies in every
+minimal prime, and in a reduced ring such an ideal is zero.
 
 A reduced `P`-algebra `B` is torsion-free as soon as no nonzerodivisor of `P` vanishes in `B ⧸ p`
 for any minimal prime `p` of `B`: each quotient `B ⧸ p` is then a torsion-free domain, and `B`
@@ -30,6 +32,10 @@ embeds into their product.
   quotients by its minimal primes.
 * `Ideal.notMem_radical_iff_exists_mem_minimalPrimes_notMem`: an element lies outside `I.radical`
   if and only if some minimal prime over `I` does not contain it.
+* `Ideal.le_nilradical_iff_forall_mem_minimalPrimes`: an ideal lies in the nilradical if and only
+  if it lies in every minimal prime.
+* `Ideal.eq_bot_of_forall_mem_minimalPrimes`: in a reduced ring, an ideal contained in every
+  minimal prime is zero.
 * `TauCeti.isTorsionFree_of_algebraMap_quotient_minimalPrimes_ne_zero`: a reduced algebra in whose
   components no nonzerodivisor of `P` vanishes is torsion-free over `P`.
 -/
@@ -56,6 +62,18 @@ does not contain it. -/
 theorem notMem_radical_iff_exists_mem_minimalPrimes_notMem {A : Type*} [CommSemiring A]
     (I : Ideal A) {a : A} : a ∉ I.radical ↔ ∃ p ∈ I.minimalPrimes, a ∉ p := by
   simp only [← I.sInf_minimalPrimes, Ideal.mem_sInf, not_forall, exists_prop]
+
+/-- An ideal lies in the nilradical if and only if it lies in every minimal prime, since the
+minimal primes intersect in the nilradical. -/
+theorem le_nilradical_iff_forall_mem_minimalPrimes {A : Type*} [CommSemiring A] {J : Ideal A} :
+    J ≤ nilradical A ↔ ∀ p ∈ minimalPrimes A, J ≤ p := by
+  rw [nilradical, Ideal.zero_eq_bot, ← Ideal.sInf_minimalPrimes, le_sInf_iff, minimalPrimes]
+
+/-- In a reduced ring, an ideal contained in every minimal prime is zero. -/
+theorem eq_bot_of_forall_mem_minimalPrimes {A : Type*} [CommSemiring A] [IsReduced A]
+    {J : Ideal A} (h : ∀ p ∈ minimalPrimes A, J ≤ p) : J = ⊥ :=
+  le_bot_iff.1 <| (le_nilradical_iff_forall_mem_minimalPrimes.2 h).trans
+    (nilradical_eq_zero A).le
 
 end Ideal
 

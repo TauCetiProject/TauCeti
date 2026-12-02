@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Nilpotent.Lemmas
+public import TauCeti.RingTheory.Ideal.MinimalPrime.Basic
 public import TauCeti.RingTheory.Ideal.MinimalPrime.Pi
 
 /-!
@@ -16,8 +16,9 @@ Since `Ann_R M` is the contraction of `Ann_S M`, an element of `R` killing `M` l
 `q ∩ R` with `Ann_S M ⊆ q`. So if every irreducible component of `Spec R` lies under a point of
 the closed subset `V(Ann_S M)` of `Spec S`, in the sense that every minimal prime `𝔭` of `R`
 contains `q ∩ R` for such a prime `q`, then `Ann_R M` lies in the intersection of the minimal
-primes, the nilradical of `R`. When `R` is reduced, `Ann_R M = 0`. Nothing is claimed about
-`Ann_S M`: components of `Spec S` meeting no such `q` may lie outside `V(Ann_S M)`.
+primes, the nilradical of `R` (`Ideal.le_nilradical_iff_forall_mem_minimalPrimes`). When `R` is
+reduced, `Ann_R M = 0`. Nothing is claimed about `Ann_S M`: components of `Spec S` meeting no
+such `q` may lie outside `V(Ann_S M)`.
 
 The second half of the file finds these primes `q` from points of `V(Ann_S M)`. Suppose that
 every prime minimal over `Ann_S M` contracts to a minimal prime of `R`; this holds when
@@ -43,10 +44,6 @@ The conclusion is the faithfulness of the local deformation ring on the patched 
 
 ## Main results
 
-* `TauCeti.annihilator_le_nilradical_of_forall_mem_minimalPrimes`: if every minimal prime of `R`
-  contains `q ∩ R` for an ideal `q ⊇ Ann_S M`, then `Ann_R M` lies in the nilradical of `R`.
-* `TauCeti.annihilator_eq_bot_of_forall_mem_minimalPrimes`: the same for reduced `R` gives
-  `Ann_R M = 0`.
 * `TauCeti.exists_mem_minimalPrimes_le_and_comap_eq`: when every prime minimal over `I`
   contracts to a minimal prime of `R`, a point `y` of `V(I)` whose image in `Spec R` lies on no
   irreducible component other than `V(𝔭)` lies on an irreducible component of `V(I)` that
@@ -75,30 +72,6 @@ namespace TauCeti
 
 variable {R S M : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S] [AddCommMonoid M]
   [Module R M] [Module S M] [IsScalarTower R S M]
-
-/-- If every minimal prime of `R` contains the contraction of an ideal of `S` containing
-`Ann_S M`, then every element of `R` killing `M` is nilpotent. -/
-theorem annihilator_le_nilradical_of_forall_mem_minimalPrimes
-    (h : ∀ p ∈ minimalPrimes R, ∃ q : Ideal S,
-      Module.annihilator S M ≤ q ∧ q.comap (algebraMap R S) ≤ p) :
-    Module.annihilator R M ≤ nilradical R := by
-  intro a ha
-  suffices a ∈ sInf (minimalPrimes R) by
-    rw [nilradical, Ideal.zero_eq_bot]
-    rwa [minimalPrimes, Ideal.sInf_minimalPrimes] at this
-  refine Submodule.mem_sInf.2 fun p hp ↦ ?_
-  obtain ⟨q, hMq, hqp⟩ := h p hp
-  rw [← Module.comap_annihilator (R := S)] at ha
-  exact hqp (hMq ha)
-
-/-- If `R` is reduced and every minimal prime of `R` contains the contraction of an ideal of `S`
-containing `Ann_S M`, then no nonzero element of `R` kills `M`. -/
-theorem annihilator_eq_bot_of_forall_mem_minimalPrimes [IsReduced R]
-    (h : ∀ p ∈ minimalPrimes R, ∃ q : Ideal S,
-      Module.annihilator S M ≤ q ∧ q.comap (algebraMap R S) ≤ p) :
-    Module.annihilator R M = ⊥ :=
-  le_bot_iff.1 <| (annihilator_le_nilradical_of_forall_mem_minimalPrimes h).trans
-    (nilradical_eq_zero R).le
 
 omit [Module R M] [IsScalarTower R S M] in
 /-- Suppose every prime minimal over an ideal `I` of `S` contracts to a minimal prime of `R`. Then
@@ -140,10 +113,11 @@ theorem annihilator_eq_bot_of_forall_mem_minimalPrimes_exists_le [IsReduced R]
     (hpt : ∀ p ∈ minimalPrimes R, ∃ y : Ideal S, y.IsPrime ∧ Module.annihilator S M ≤ y ∧
       Disjoint (T : Set R) (y.comap (algebraMap R S)) ∧ p ≤ y.comap (algebraMap R S)) :
     Module.annihilator R M = ⊥ := by
-  refine annihilator_eq_bot_of_forall_mem_minimalPrimes (S := S) fun p hp ↦ ?_
+  refine Ideal.eq_bot_of_forall_mem_minimalPrimes fun p hp ↦ ?_
   obtain ⟨y, hy, hMy, hTy, hpy⟩ := hpt p hp
   obtain ⟨q, hq, -, hqp⟩ :=
     exists_mem_minimalPrimes_le_and_comap_eq_of_isLocalization T e hM hp hMy hTy hpy
-  exact ⟨q, Ideal.IsMinimalPrime.le hq, hqp.le⟩
+  rw [← Module.comap_annihilator (R := S), ← hqp]
+  exact Ideal.comap_mono (Ideal.IsMinimalPrime.le hq)
 
 end TauCeti
