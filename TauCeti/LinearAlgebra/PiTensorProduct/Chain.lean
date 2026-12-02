@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Multilinear.Comp.Basic
-public import TauCeti.LinearAlgebra.PiTensorProduct.Fin
+public import TauCeti.LinearAlgebra.PiTensorProduct.Pairs
 
 /-!
 # Linear lifts and pair-step composition on finite tensor chains
