@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.SpectralObject.ConvergenceBounds
 public import TauCeti.Algebra.Homology.SpectralObject.Naturality
-public import TauCeti.Algebra.Homology.SpectralSequence.Comparison
 
 /-!
 # The comparison theorem for spectral objects indexed by `EInt`
@@ -18,18 +16,13 @@ sequences `0 ⟶ opZ^n(f₁, f₂ ≫ f₃) ⟶ opZ^n(f₁ ≫ f₂, f₃) ⟶ E
 (`isIso_opcyclesMapOfHom_of_isIso`). For `EInt`, these are the extensions
 `0 ⟶ F_q H^n ⟶ F_{q+1} H^n ⟶ E∞ ⟶ 0` of the filtration of the abutment `H^n(⊥ ≤ ⊤)`; by induction on
 `q` and the three-lemma, an isomorphism on `E∞` gives one on the abutment when the filtration
-vanishes at `a` and is the whole abutment at `b`. Under convergence bounds `a, b` in degree `n`
-(`CategoryTheory.Abelian.SpectralObject.HasConvergenceBounds`), the objects of total degree `n` of
-the late pages are the graded pieces `E∞`
-(`HasConvergenceBounds.isIso_spectralSequencePageXToEInfty`), naturally in `φ`; by
-`CategoryTheory.SpectralSequence.Hom.isIso_hom_f_of_le`, an isomorphism on some page `r ≥ 2` is
-one on every later page, so it gives an isomorphism on the abutment.
+vanishes at `a` and is the whole abutment at `b`. The comparison theorem on a page, under
+convergence bounds, is `CategoryTheory.Abelian.SpectralObject.isIso_hom_app_abutment_of_isIso_page`
+in `TauCeti.Algebra.Homology.SpectralObject.ConvergingComparison`.
 
 ## Main results
 
 * `CategoryTheory.Abelian.SpectralObject.isIso_hom_app_abutment`: the comparison theorem on `E∞`.
-* `CategoryTheory.Abelian.SpectralObject.isIso_hom_app_abutment_of_isIso_page`: the
-  comparison theorem on a page, under convergence bounds.
 
 ## References
 
@@ -80,34 +73,6 @@ theorem isIso_hom_app_abutment {a b n : ℤ}
   rw [(IsIso.eq_inv_comp _).mpr
     (opcyclesMapOfHom_fromOpcycles φ (homOfLE (bot_le : (⊥ : EInt) ≤ b))
       (homOfLE (le_top : (b : EInt) ≤ ⊤)) n (homOfLE bot_le) (Subsingleton.elim _ _)).symm]
-  infer_instance
-
-/-- **The comparison theorem.** Let `φ : X ⟶ Y` be a morphism of spectral objects indexed by
-`EInt` such that `X` and `Y` have convergence bounds `a, b` in degree `n` (no inequality between
-`a` and `b` is needed; endpoint vanishing gives such bounds by `HasConvergenceBounds.of_isZero`).
-If the induced morphism of spectral sequences is an isomorphism on every object of some page
-`r ≥ 2`, then `φ` is an isomorphism on the abutments `H^n(⊥ ≤ ⊤)`. -/
-theorem isIso_hom_app_abutment_of_isIso_page {a b n : ℤ}
-    (hX : X.HasConvergenceBounds n a b) (hY : Y.HasConvergenceBounds n a b)
-    (r : ℤ) (hr : 2 ≤ r)
-    (h : ∀ pq, IsIso (((spectralSequenceMap coreE₂Cohomological φ).hom r hr).f pq)) :
-    IsIso ((φ.hom n).app (mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ ⊤)))) := by
-  refine isIso_hom_app_abutment φ (hX.isZero_abutmentFiltration le_rfl)
-    (hY.isZero_abutmentFiltration le_rfl) (hX.isIso_abutmentFiltrationι le_rfl)
-    (hY.isIso_abutmentFiltrationι le_rfl) (fun q haq hqb => ?_)
-  have hr' : r ≤ max r (b - a + 1) := le_max_left _ _
-  have hr'' : 2 ≤ max r (b - a + 1) := hr.trans hr'
-  have h' := SpectralSequence.Hom.isIso_hom_f_of_le _ r hr h _ hr' (n - q, q)
-  simp only [spectralSequenceMap_hom, spectralSequencePageMap_f] at h'
-  have hn : n = (n - q, q).1 + (n - q, q).2 := by simp
-  have hXi := hX.isIso_spectralSequencePageXToEInfty _ hr'' (n - q, q) hn
-    (by simp only; lia) (by simp only; lia)
-  have hYi := hY.isIso_spectralSequencePageXToEInfty _ hr'' (n - q, q) hn
-    (by simp only; lia) (by simp only; lia)
-  have e := spectralSequencePageXToEInfty_naturality φ _ hr'' (n - q, q) n hn
-    (hX.isZero_H_add_one _ (by simp only; lia)) (hY.isZero_H_add_one _ (by simp only; lia))
-  rw [← IsIso.inv_comp_eq] at e
-  rw [← e]
   infer_instance
 
 end CategoryTheory.Abelian.SpectralObject

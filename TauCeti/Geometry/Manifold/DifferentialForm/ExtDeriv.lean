@@ -123,7 +123,7 @@ theorem inChartAt_fun_smul (f : M → ℝ) (φ : RoughForm I M F k) (α : M) (y 
     inChartAt (I := I) (fun x ↦ f x • φ x) α y =
       f ((extChartAt I α).symm y) • φ.inChartAt α y := by
   ext v
-  simp only [inChartAt_apply, ContinuousAlternatingMap.smul_apply]
+  simp only [inChartAt_apply, smul_apply]
 
 /-- At the centre of its own chart, the coordinate expression of a form is its value there. -/
 theorem inChartAt_extChartAt_self [IsManifold I 1 M] (φ : RoughForm I M F k) (x : M) :
@@ -423,7 +423,7 @@ theorem mextDeriv_ofFunction_comp_of_hasDerivAt {f : M → ℝ} {g : ℝ → ℝ
   have hcomp := mvfderiv_comp_apply_of_differentiableAt hg.differentiableAt hf (v 0)
   simp only [Function.comp_def] at hcomp
   simp only [mextDeriv_ofFunction, ContinuousAlternatingMap.ofSubsingleton_apply_apply,
-    ContinuousAlternatingMap.smul_apply, mvfderiv_apply_eq_mfderiv_apply, hcomp,
+    smul_apply, mvfderiv_apply_eq_mfderiv_apply, hcomp,
     hg.hasFDerivAt.fderiv]
   -- The derivative of a real function acts on a real number by multiplication.
   exact (ContinuousLinearMap.toSpanSingleton_apply _ _ _).trans (mul_comm _ _)

@@ -50,6 +50,12 @@ variable {C : Type u} [Category.{v} C] [Preadditive C]
 abbrev bassDiagram : ℕ ⥤ ModCat.{v} C :=
   Functor.ofSequence f ⋙ yoneda C
 
+/-- The transition from a stage of the Bass diagram to its successor is the map of representable
+modules induced by the arrow of the sequence. -/
+theorem bassDiagram_map_homOfLE_succ (i : ℕ) :
+    (bassDiagram c f).map (homOfLE (Nat.le_succ i)) = (yoneda C).map (f i) := by
+  simp [Functor.ofSequence_map_homOfLE_succ]
+
 /-- The Bass module of a sequence is the colimit of its sequence of representable modules. -/
 noncomputable abbrev bassModule : ModCat.{v} C :=
   colimit (bassDiagram c f)

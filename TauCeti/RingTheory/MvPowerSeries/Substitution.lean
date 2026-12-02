@@ -619,8 +619,8 @@ theorem coeff_subst_mem_span {f : MvPowerSeries σ O} {a : σ → MvPowerSeries 
 
 /-- The coefficients of `H(a) - H(b)` are the sums of the coefficients of `H` times those of the
 differences `aᵈ - bᵈ` of monomials. -/
-theorem coeff_subst_sub_subst {H : MvPowerSeries σ O} {a b : σ → MvPowerSeries τ O}
-    (ha : HasSubst a) (hb : HasSubst b) (e : τ →₀ ℕ) :
+theorem coeff_subst_sub_subst {S : Type*} [CommRing S] [Algebra O S] {H : MvPowerSeries σ O}
+    {a b : σ → MvPowerSeries τ S} (ha : HasSubst a) (hb : HasSubst b) (e : τ →₀ ℕ) :
     coeff e (H.subst a - H.subst b) = ∑ᶠ d, coeff d H •
       coeff e ((d.prod fun i k ↦ a i ^ k) - d.prod fun i k ↦ b i ^ k) := by
   simp_rw [map_sub, smul_sub]

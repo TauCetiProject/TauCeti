@@ -102,7 +102,7 @@ theorem exists_improper_isometry_iff :
         bRev.toMatrix b' = LinearMap.toMatrix bRev bRev f.toLinearMap := by
           ext i j
           simp only [Basis.toMatrix_apply, b', Basis.map_apply, LinearMap.toMatrix_apply,
-            LinearEquiv.coe_coe]
+            LinearEquiv.coe_toLinearMap]
         _ = _ := by rw [hf, LinearMap.toMatrix_toLin]
     have hp : (L.binaryNormForm b').primPart = (L.binaryNormForm b).primPart := by
       rw [L.binaryNormForm_eq_inv_smul bRev b' γ⁻¹ hm,
@@ -136,7 +136,7 @@ private theorem toMatrix_mem_stabilizer (g : specialOrthogonalGroup L) :
     toMatrix b g ∈ stabilizer SL(2, ℤ) (L.binaryNormForm b) := by
   have h := L.binaryNormForm_eq_inv_smul b (b.map (g : Isometry L L).carrierEquiv) (toMatrix b g)
     (by rw [coe_toMatrix_apply, LinearMap.toMatrix_eq_basisToMatrix, Basis.coe_map,
-      LinearEquiv.coe_coe])
+      LinearEquiv.coe_toLinearMap])
   rw [← Isometry.carrierBasisEquiv_apply, binaryNormForm_map_isometry] at h
   exact (Subgroup.inv_mem_iff _).mp (mem_stabilizer_iff.mpr h.symm)
 

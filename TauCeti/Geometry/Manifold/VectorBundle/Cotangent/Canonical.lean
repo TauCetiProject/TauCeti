@@ -205,7 +205,7 @@ theorem eq_smul_coordForm (hx : x ∈ (chartAt H x₀).source) (ω : CanonicalBu
       fun i ↦ (trivializationAt E (TangentSpace I) x₀).continuousLinearMapAt 𝕜 x (v i)
   simp only [ContinuousAlternatingMap.compContinuousLinearMap_apply, Function.comp_def,
     Trivialization.symmL_continuousLinearMapAt _ hx'] at h
-  rw [ContinuousAlternatingMap.smul_apply, smul_eq_mul, coordForm_apply,
+  rw [smul_apply, smul_eq_mul, coordForm_apply,
     FiberBundle.trivializationAt_continuousAlternatingMap_apply_snd,
     ContinuousAlternatingMap.compContinuousLinearMap_apply, mul_comm]
   exact h

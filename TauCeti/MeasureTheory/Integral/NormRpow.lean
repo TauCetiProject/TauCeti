@@ -59,6 +59,9 @@ at most `|x - Re e| ^ s`.
 * `TauCeti.integral_norm_sub_rpow_ball`: the exact integral with any centre.
 * `TauCeti.integral_norm_sub_inv_ball`: the exact integral of `‖x - y‖⁻¹` over a ball centred
   at `x`, in dimension at least two.
+* `TauCeti.integrable_norm_sub_rpow_mul_norm_and_integral_le`: for `-d < s ≤ 0`, the potential
+  `∫ ‖x - t‖ ^ s ‖κ t‖ dt` of a bounded integrable function `κ` is bounded uniformly in the pole
+  `x`.
 * `TauCeti.integrableOn_annulus_norm_sub_rpow`: every power of the distance to the centre is
   integrable on an annulus.
 * `TauCeti.integral_annulus_norm_rpow_neg_finrank`,
@@ -365,6 +368,49 @@ theorem integral_norm_sub_inv_ball (hd : 1 < Module.finrank ℝ E) {R : ℝ} (hR
   have h := integral_norm_sub_rpow_ball (mu := mu) hs hR x
   simp only [Real.rpow_neg_one, ← sub_eq_add_neg] at h
   rw [h, ← Real.rpow_natCast, Nat.cast_sub hd.le, Nat.cast_one]
+
+omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- Where `‖κ t‖ ≤ A` and `s ≤ 0`, the integrand `‖x - t‖ ^ s * ‖κ t‖` is at most `A` times the
+kernel cut off to the unit ball about `x`, plus `‖κ t‖`. -/
+private theorem norm_sub_rpow_mul_norm_le_indicator_add {F : Type*} [NormedAddCommGroup F]
+    {κ : E → F} {A s : ℝ} (hs₀ : s ≤ 0) (x t : E) (hκ : ‖κ t‖ ≤ A) :
+    ‖x - t‖ ^ s * ‖κ t‖ ≤ A * (ball x 1).indicator (fun y ↦ ‖x - y‖ ^ s) t + ‖κ t‖ := by
+  by_cases ht : t ∈ ball x 1
+  · rw [indicator_of_mem ht]
+    nlinarith [Real.rpow_nonneg (norm_nonneg (x - t)) s, norm_nonneg (κ t)]
+  · rw [indicator_of_notMem ht, mul_zero, zero_add]
+    rw [mem_ball, dist_eq_norm, not_lt, norm_sub_rev] at ht
+    exact mul_le_of_le_one_left (norm_nonneg _) (Real.rpow_le_one_of_one_le_of_nonpos ht hs₀)
+
+/-- **The potential of a bounded integrable function against a singular power.** If `κ` is
+integrable and bounded by `A` almost everywhere, and `-dim E < s ≤ 0`, then for every pole `x` the
+function `t ↦ ‖x - t‖ ^ s * ‖κ t‖` is integrable, with integral at most
+`A * (d * μ.real (ball 0 1) / (d + s)) + ∫ ‖κ‖` in dimension `d`. The bound does not depend on
+the pole. -/
+theorem integrable_norm_sub_rpow_mul_norm_and_integral_le {F : Type*} [NormedAddCommGroup F]
+    {κ : E → F} (hκ : Integrable κ mu) {A : ℝ} (hA : ∀ᵐ t ∂mu, ‖κ t‖ ≤ A) {s : ℝ}
+    (hs₀ : s ≤ 0) (hs : -(Module.finrank ℝ E : ℝ) < s) (x : E) :
+    Integrable (fun t ↦ ‖x - t‖ ^ s * ‖κ t‖) mu ∧
+      ∫ t, ‖x - t‖ ^ s * ‖κ t‖ ∂mu ≤
+        A * ((Module.finrank ℝ E : ℝ) * mu.real (ball (0 : E) 1) /
+          ((Module.finrank ℝ E : ℝ) + s)) + ∫ t, ‖κ t‖ ∂mu := by
+  have hind : Integrable ((ball x 1).indicator fun y ↦ ‖x - y‖ ^ s) mu :=
+    (integrableOn_norm_sub_rpow_ball hs x).integrable_indicator measurableSet_ball
+  have hdom : Integrable
+      (fun t ↦ A * (ball x 1).indicator (fun y ↦ ‖x - y‖ ^ s) t + ‖κ t‖) mu :=
+    (hind.const_mul A).add hκ.norm
+  have hle : ∀ᵐ t ∂mu, ‖x - t‖ ^ s * ‖κ t‖ ≤
+      A * (ball x 1).indicator (fun y ↦ ‖x - y‖ ^ s) t + ‖κ t‖ :=
+    hA.mono fun t ht ↦ norm_sub_rpow_mul_norm_le_indicator_add hs₀ x t ht
+  have hint : Integrable (fun t ↦ ‖x - t‖ ^ s * ‖κ t‖) mu :=
+    hdom.mono' ((by fun_prop : Measurable fun t : E ↦ ‖x - t‖ ^ s).aestronglyMeasurable.mul
+      hκ.aestronglyMeasurable.norm) (hle.mono fun t ht ↦ by
+        rwa [Real.norm_of_nonneg (by positivity)])
+  refine ⟨hint, (integral_mono_ae hint hdom hle).trans_eq ?_⟩
+  rw [integral_add (hind.const_mul A) hκ.norm, integral_const_mul,
+    integral_indicator measurableSet_ball, integral_norm_sub_rpow_ball hs zero_le_one x,
+    Real.one_rpow]
+  ring
 
 /-- Every real power of the distance to `x` is integrable on the open annulus `a < ‖x - y‖ < b`
 around `x` with inner radius `a > 0`. -/

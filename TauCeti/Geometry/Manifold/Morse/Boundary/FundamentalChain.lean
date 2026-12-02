@@ -512,7 +512,7 @@ private theorem map_stableComparison_eq_neg {q : M} {φ : MorseChart E f q}
     simp only [B, LinearEquiv.trans_apply]
     rw [hsymm, map_smul, ha₂]
   have hdet : LinearMap.det B.toLinearMap < 0 := by
-    rw [LinearMap.det_eq_fst_of_snd_eq _ hB, LinearEquiv.coe_coe, hB₁, Prod.smul_fst,
+    rw [LinearMap.det_eq_fst_of_snd_eq _ hB, LinearEquiv.coe_toLinearMap, hB₁, Prod.smul_fst,
       smul_eq_mul]
     have : a₁ * a₂ < 0 := by nlinarith [mul_pos hab₁ hab₂]
     rw [show a₁⁻¹ * a₂ = a₁ * a₂ / (a₁ * a₁) by field_simp]

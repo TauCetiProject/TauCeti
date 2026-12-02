@@ -393,7 +393,7 @@ theorem inner_deformationTargetComplexStructure_left (J : SmoothAlmostComplexStr
     (deformationTargetComplexStructure o J hJo q) x
   rw [AlmostComplexStructure.apply_apply] at h
   simp only [Prod.fst_neg, Prod.snd_neg, Submodule.coe_neg, Pi.neg_apply,
-    ContinuousAlternatingMap.neg_apply, LinearMap.map_neg, mul_neg] at h
+    neg_apply, LinearMap.map_neg, mul_neg] at h
   linarith
 
 /-- `deformationTargetComplexStructure o J hJo` commutes with right multiplication by smooth
