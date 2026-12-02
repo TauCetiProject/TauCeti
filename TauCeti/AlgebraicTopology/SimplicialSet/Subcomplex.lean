@@ -33,6 +33,8 @@ coslices over a diagram restricted to `⊥` are the whole simplicial set.
   `W` of morphisms respecting isomorphisms, `W A.ι ↔ W B.ι`.
 * `SSet.Subcomplex.isoOfRangeEq`: for monomorphisms `f : X ⟶ Z` and `g : Y ⟶ Z` with the same
   range, the isomorphism `X ≅ Y` through which `f` factors as `g`.
+* `SSet.Subcomplex.exists_comp_eq_iff_range_le`: a map factors through a monomorphism `g` exactly
+  when its range is contained in that of `g`.
 * `SSet.Subcomplex.morphismProperty_iff_homOfLE_of_range_eq`: for monomorphisms `i : A ⟶ B` and
   `f : B ⟶ Z` and a class `W` of morphisms respecting isomorphisms, `W i` holds exactly when `W`
   holds for the inclusion of the range of `i ≫ f` into the range of `f`.
@@ -113,6 +115,17 @@ lemma isoOfRangeEq_inv_comp : (isoOfRangeEq f g h).inv ≫ f = g := by
   rw [Iso.inv_comp_eq, isoOfRangeEq_hom_comp]
 
 end range
+
+/-- A map `f` factors through a monomorphism `g` exactly when the range of `f` is contained in that
+of `g`. -/
+lemma exists_comp_eq_iff_range_le (f : X ⟶ Z) (g : Y ⟶ Z) [Mono g] :
+    (∃ a : X ⟶ Y, a ≫ g = f) ↔ range f ≤ range g := by
+  refine ⟨?_, fun h ↦ ⟨lift f h ≫ inv (toRange g), ?_⟩⟩
+  · rintro ⟨a, rfl⟩
+    exact Subfunctor.range_comp_le a g
+  · have hg : inv (toRange g) ≫ g = (range g).ι := by
+      rw [IsIso.inv_comp_eq, toRange_ι]
+    rw [Category.assoc, hg, lift_ι]
 
 /-- Let `i : A ⟶ B` and `f : B ⟶ Z` be monomorphisms of simplicial sets, and let `S ≤ T` be the
 ranges of `i ≫ f` and of `f`. Then a class of morphisms respecting isomorphisms contains `i`
