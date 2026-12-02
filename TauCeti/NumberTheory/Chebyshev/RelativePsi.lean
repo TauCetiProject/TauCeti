@@ -43,15 +43,9 @@ private theorem abs_psiAP_sub_exceptional_le_of_individual_errors {q : ℕ} [NeZ
       R + (∑ χ, Z χ) / (q.totient : ℝ) + 2 * log q * log x := by
   have hφ : 0 < (q.totient : ℝ) := Nat.cast_pos.mpr (Nat.totient_pos.mpr (NeZero.pos q))
   have hcard : (#q.primeFactors : ℝ) ≤ 2 * log q := by
-    have ht (p : ℕ) (hp : p ∈ q.primeFactors) : (2 : ℝ) ≤ p := by
-      exact_mod_cast (Nat.prime_of_mem_primeFactors hp).two_le
-    have hsum : (#q.primeFactors : ℝ) * log 2 ≤ log q := calc
-      _ = ∑ _p ∈ q.primeFactors, log 2 := by rw [sum_const, nsmul_eq_mul]
-      _ ≤ ∑ p ∈ q.primeFactors, log p :=
-        sum_le_sum fun p hp ↦ log_le_log zero_lt_two (ht p hp)
-      _ ≤ _ := Nat.sum_primeFactors_log_le q
     have hlog : (1 / 2 : ℝ) ≤ log 2 := by linarith [log_two_gt_d9]
-    linarith [mul_le_mul_of_nonneg_left hlog (Nat.cast_nonneg (#q.primeFactors))]
+    linarith [Nat.card_primeFactors_mul_log_two_le q,
+      mul_le_mul_of_nonneg_left hlog (Nat.cast_nonneg (#q.primeFactors))]
   refine (abs_psiAP_sub_exceptional_le_mean_primitiveCharacter_error_add ha x χ₁ E).trans ?_
   rw [max_eq_left hx]
   calc
@@ -59,9 +53,9 @@ private theorem abs_psiAP_sub_exceptional_le_of_individual_errors {q : ℕ} [NeZ
       add_le_add (div_le_div_of_nonneg_right (sum_le_sum fun χ _ ↦ h χ) hφ.le)
         (mul_le_mul_of_nonneg_right hcard (log_nonneg hx))
     _ = _ := by
-      rw [sum_add_distrib, sum_const, card_univ, ← Nat.card_eq_fintype_card,
-        DirichletCharacter.card_eq_totient_of_hasEnoughRootsOfUnity, nsmul_eq_mul, add_div]
-      rw [mul_div_cancel_left₀ _ hφ.ne']
+      have hcardχ : (Fintype.card (DirichletCharacter ℂ q) : ℝ) = q.totient := by
+        rw [← Nat.card_eq_fintype_card, DirichletCharacter.card_eq_totient_of_hasEnoughRootsOfUnity]
+      simp [sum_add_distrib, hcardχ, add_div, hφ.ne']
 
 -- The effective real-zero gap pays for the smaller Chebyshev main term, also when the
 -- character is imprimitive. The `none` branch uses a zero coefficient, not a zero of L.
