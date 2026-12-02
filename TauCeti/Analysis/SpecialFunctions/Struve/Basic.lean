@@ -36,6 +36,10 @@ This file defines `Complex.struveH` and `Complex.struveL` and proves:
   at order `0` the series `𝐇₀(z) = (2/π) ∑ₖ (−1)ᵏ z^{2k+1} / ((2k + 1)!!)²` and its `𝐋₀` form for
   every `z` (DLMF 11.2.3–11.2.4);
 * holomorphy on the slit plane, and in the whole plane for the orders `ν ∈ {−1, 0, 1, …}`;
+* the behaviour at the origin: `(z/2)^{−ν−1} 𝐇_ν(z)` is the entire function
+  `𝐅₁₂(3/2, ν + 3/2; −(z/2)²)` for `z ≠ 0` (`Complex.struveH_div_cpow`), with limit
+  `(Γ(3/2) Γ(ν + 3/2))⁻¹` at `0` (`Complex.tendsto_struveH_div_cpow`), and `𝐇_ν(0) = 0` for
+  `ν ≠ −1` (`Complex.struveH_zero_right`), and the same for `𝐋_ν`;
 * the rotation `𝐋_ν(z) = −i e^{−iνπ/2} 𝐇_ν(iz)` where `ph(iz) = ph z + π/2`
   (`Complex.struveL_eq_mul_struveH_I_mul`), and the reality of
   `𝐇_ν(x)` and `𝐋_ν(x)` for real `ν` and `x > 0`;
@@ -380,6 +384,56 @@ theorem analyticAt_struveL_natCast_sub_one (n : ℕ) (z : ℂ) :
   rw [struveL_eq_struveAux]
   exact analyticAt_struveAux_natCast_sub_one _ n z
 
+/-! ### Behaviour at the origin -/
+
+/-- Away from `0`, `(z/2)^{−ν−1} w_ν(z)` is the entire function `𝐅₁₂(3/2, ν + 3/2; σ (z/2)²)`. -/
+private theorem struveAux_div_cpow (σ ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
+    struveAux σ ν z / (z / 2) ^ (ν + 1) = (𝐅 ν) (σ * (z / 2) ^ 2) :=
+  mul_div_cancel_left₀ _ (cpow_ne_zero_iff.2 (Or.inl (div_ne_zero hz two_ne_zero)))
+
+private theorem tendsto_struveAux_div_cpow (σ ν : ℂ) :
+    Filter.Tendsto (fun z => struveAux σ ν z / (z / 2) ^ (ν + 1)) (𝓝[≠] 0)
+      (𝓝 (Gamma (3 / 2) * Gamma (ν + 3 / 2))⁻¹) := by
+  have hc : Continuous fun z : ℂ => (𝐅 ν) (σ * (z / 2) ^ 2) :=
+    (differentiable_struveSeries ν).continuous.comp (by fun_prop)
+  have h0 : (𝐅 ν) (σ * ((0 : ℂ) / 2) ^ 2) = (Gamma (3 / 2) * Gamma (ν + 3 / 2))⁻¹ := by
+    simp [regularizedHGFunCoeff_one_left]
+  refine (h0 ▸ (hc.tendsto 0).mono_left nhdsWithin_le_nhds).congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with z hz
+  exact (struveAux_div_cpow σ ν hz).symm
+
+/-- Away from `0`, `(z/2)^{−ν−1} 𝐇_ν(z)` is the entire function `𝐅₁₂(3/2, ν + 3/2; −(z/2)²)`. -/
+theorem struveH_div_cpow (ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
+    struveH ν z / (z / 2) ^ (ν + 1) = regularizedHGFun {1} {3 / 2, ν + 3 / 2} (-(z / 2) ^ 2) := by
+  rw [struveH_eq_struveAux, struveAux_div_cpow _ ν hz, neg_one_mul]
+
+/-- Away from `0`, `(z/2)^{−ν−1} 𝐋_ν(z)` is the entire function `𝐅₁₂(3/2, ν + 3/2; (z/2)²)`. -/
+theorem struveL_div_cpow (ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
+    struveL ν z / (z / 2) ^ (ν + 1) = regularizedHGFun {1} {3 / 2, ν + 3 / 2} ((z / 2) ^ 2) := by
+  rw [struveL_eq_struveAux, struveAux_div_cpow _ ν hz, one_mul]
+
+/-- Near the origin `𝐇_ν(z) ∼ (z/2)^{ν+1} / (Γ(3/2) Γ(ν + 3/2))`: the leading term of the series. -/
+theorem tendsto_struveH_div_cpow (ν : ℂ) :
+    Filter.Tendsto (fun z => struveH ν z / (z / 2) ^ (ν + 1)) (𝓝[≠] 0)
+      (𝓝 (Gamma (3 / 2) * Gamma (ν + 3 / 2))⁻¹) := by
+  rw [struveH_eq_struveAux]
+  exact tendsto_struveAux_div_cpow _ ν
+
+/-- Near the origin `𝐋_ν(z) ∼ (z/2)^{ν+1} / (Γ(3/2) Γ(ν + 3/2))`: the leading term of the series. -/
+theorem tendsto_struveL_div_cpow (ν : ℂ) :
+    Filter.Tendsto (fun z => struveL ν z / (z / 2) ^ (ν + 1)) (𝓝[≠] 0)
+      (𝓝 (Gamma (3 / 2) * Gamma (ν + 3 / 2))⁻¹) := by
+  rw [struveL_eq_struveAux]
+  exact tendsto_struveAux_div_cpow _ ν
+
+/-- The Struve function vanishes at the origin for `ν ≠ −1`. -/
+theorem struveH_zero_right {ν : ℂ} (hν : ν + 1 ≠ 0) : struveH ν 0 = 0 := by
+  rw [struveH_def, zero_div, zero_cpow hν, zero_mul]
+
+/-- The modified Struve function vanishes at the origin for `ν ≠ −1`. -/
+theorem struveL_zero_right {ν : ℂ} (hν : ν + 1 ≠ 0) : struveL ν 0 = 0 := by
+  rw [struveL_def, zero_div, zero_cpow hν, zero_mul]
+
 /-! ### The rotation `z ↦ iz` and reality -/
 
 /-- `𝐋_ν(z) = −i e^{−iνπ/2} 𝐇_ν(iz)` (Gradshteyn–Ryzhik 8.550.2), for `z` with
@@ -510,10 +564,7 @@ theorem struveH_sub_one_add_struveH_add_one (ν : ℂ) {z : ℂ} (hz : z ∈ sli
 theorem struveH_sub_one_sub_struveH_add_one (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
     struveH (ν - 1) z - struveH (ν + 1) z =
       2 * deriv (struveH ν) z - (z / 2) ^ ν / (√π * Gamma (ν + 3 / 2)) := by
-  rw [two_mul]
-  nth_rw 1 [(hasDerivAt_struveH' ν hz).deriv]
-  rw [(hasDerivAt_struveH ν hz).deriv]
-  ring
+  linear_combination -(hasDerivAt_struveH' ν hz).deriv - (hasDerivAt_struveH ν hz).deriv
 
 /-- The three-term recurrence of the modified Struve function on the slit plane (DLMF 11.4.25):
 `𝐋_{ν−1}(z) − 𝐋_{ν+1}(z) = (2ν/z) 𝐋_ν(z) + (z/2)^ν / (√π Γ(ν + 3/2))`. -/
@@ -528,10 +579,7 @@ theorem struveL_sub_one_sub_struveL_add_one (ν : ℂ) {z : ℂ} (hz : z ∈ sli
 theorem struveL_sub_one_add_struveL_add_one (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
     struveL (ν - 1) z + struveL (ν + 1) z =
       2 * deriv (struveL ν) z - (z / 2) ^ ν / (√π * Gamma (ν + 3 / 2)) := by
-  rw [two_mul]
-  nth_rw 1 [(hasDerivAt_struveL' ν hz).deriv]
-  rw [(hasDerivAt_struveL ν hz).deriv]
-  ring
+  linear_combination -(hasDerivAt_struveL' ν hz).deriv - (hasDerivAt_struveL ν hz).deriv
 
 /-- **Struve's equation** (DLMF 11.2.7): on the slit plane, for every order `ν`, the Struve
 function `𝐇_ν` solves the inhomogeneous Bessel equation
