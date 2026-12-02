@@ -14,6 +14,7 @@ import Mathlib.Analysis.SpecialFunctions.PolarCoord
 import TauCeti.Analysis.Calculus.FDeriv.Add
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 import TauCeti.Topology.Algebra.Module.Determinant
+import TauCeti.Topology.Instances.AddCircle.Annulus
 
 /-!
 # The area of a lift of an annulus map and the area-preserving correction of an isotopy
@@ -101,29 +102,11 @@ powers. -/
 private theorem apply_add_intCast
     (hdeck : ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, h (p + (1, 0)) = h p + (1, 0)) {p : ℝ × ℝ}
     (hp : p ∈ univ ×ˢ Icc (0 : ℝ) 1) (n : ℤ) : h (p + ((n : ℝ), 0)) = h p + ((n : ℝ), 0) := by
-  induction n using Int.induction_on with
-  | zero => simp [Prod.mk_zero_zero]
-  | succ n ih =>
-    have h₁ := hdeck _ (add_intCast_mem_strip hp n)
-    rw [show p + (((n + 1 : ℤ) : ℝ), (0 : ℝ)) = p + (((n : ℤ) : ℝ), (0 : ℝ)) + (1, 0) by
-      ext <;> simp [add_assoc], h₁, ih]
-    ext <;> simp [add_assoc]
-  | pred n ih =>
-    have h₁ := hdeck _ (add_intCast_mem_strip hp (-(n : ℤ) - 1))
-    have hshift : p + (((-(n : ℤ) - 1 : ℤ) : ℝ), (0 : ℝ)) + (1, 0) =
-        p + (((-(n : ℤ) : ℤ) : ℝ), (0 : ℝ)) := by
-      ext
-      · simp only [Prod.fst_add]
-        push_cast
-        ring
-      · simp
-    rw [hshift, ih] at h₁
-    rw [eq_sub_of_add_eq h₁.symm]
-    ext
-    · simp only [Prod.fst_add, Prod.fst_sub]
-      push_cast
-      ring
-    · simp
+  have := apply_add_int_mul_of_apply_add_on_line (ℓ := 1) (y := p.2)
+    (fun x ↦ by simpa [Prod.ext_iff] using hdeck (x, p.2) (by simpa using hp.2)) n p.1
+  rw [mul_one] at this
+  rw [show p + ((n : ℝ), 0) = (p.1 + n, p.2) by ext <;> simp, this]
+  ext <;> simp
 
 /-- The translations by elements of the deck group `ℤ (1, 0)` preserve the area of the strip. -/
 private theorem measurePreserving_vadd_restrict (g : AddSubgroup.zmultiples ((1, 0) : ℝ × ℝ)) :

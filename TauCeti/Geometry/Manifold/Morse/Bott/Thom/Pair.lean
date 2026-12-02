@@ -686,12 +686,12 @@ private theorem exists_isIso_negativeNormalGauge [T2Space M] [CompactSpace S]
     exists_isIso_biproductDesc_singularHomologyMap_negativeDiscCharacteristicMap (ι := Unit)
       (S := fun _ ↦ S) (P := fun _ ↦ P) (J := fun _ ↦ J) (i := fun _ ↦ i) hn (fun _ ↦ h) hfs
       Subsingleton.pairwise (fun _ ↦ hdim) (fun _ ↦ g) (r := fun _ ↦ r) (fun _ ↦ hr)
-      (fun _ ↦ Θ) (fun _ ↦ hΘz) (fun _ ↦ hΘi) (fun _ ↦ hΘf)
+      (fun _ ↦ Fin r → ℝ) (fun _ ↦ Θ) (fun _ ↦ hΘz) (fun _ ↦ hΘi) (fun _ ↦ hΘf)
   obtain ⟨ε₂, hε₂, hcohom⟩ :=
     exists_isIso_biproductLift_singularCohomologyMap_negativeDiscCharacteristicMap (ι := Unit)
       (S := fun _ ↦ S) (P := fun _ ↦ P) (J := fun _ ↦ J) (i := fun _ ↦ i) hn (fun _ ↦ h) hfs
       Subsingleton.pairwise (fun _ ↦ hdim) (fun _ ↦ g) (r := fun _ ↦ r) (fun _ ↦ hr)
-      (fun _ ↦ Θ) (fun _ ↦ hΘz) (fun _ ↦ hΘi) (fun _ ↦ hΘf)
+      (fun _ ↦ Fin r → ℝ) (fun _ ↦ Θ) (fun _ ↦ hΘz) (fun _ ↦ hΘi) (fun _ ↦ hΘf)
   refine ⟨min ε₁ ε₂, lt_min hε₁ hε₂, fun ε hε hεε₀ hcompact hcrit ↦ ?_⟩
   rw [← iUnion_const (ι := Unit) (range i)] at hcrit
   obtain ⟨hD, hhom⟩ := hhom ε hε (hεε₀.trans_le (min_le_left _ _)) hcompact hcrit
@@ -707,8 +707,9 @@ private theorem exists_isIso_negativeNormalGauge [T2Space M] [CompactSpace S]
 level of a compact Morse–Bott submanifold.** Let `i : S → M` be a nondegenerate critical
 submanifold of a smooth function `f` on a Hausdorff, finite-dimensional, boundaryless manifold,
 with `S` compact and Morse index `r` at every point of `i`, and let `g` be a smooth fibre metric on
-its normal bundle. Give the total space of the negative normal spaces relative to `g` the topology
-of a subspace of the normal bundle; with it they form a vector bundle `ν⁻` of rank `r` over `S`
+its normal bundle. Give the total space of the negative normal spaces relative to `g`, labelled by
+any model fibre `F'`, the topology of a subspace of the normal bundle; with the label `Fin r → ℝ`
+they form a vector bundle `ν⁻` of rank `r` over `S`
 (`hasLocalContMDiffSubbundleFrames_negativeNormalSpace`). Let `Θ` be any smooth partial
 diffeomorphism from the total space of the normal bundle to `M`, defined on the zero section and
 sending it to `i`, which puts `f` in the Morse–Bott normal form `f (Θ v) = c + ½ Hessₛ (v, v)` on
@@ -720,7 +721,9 @@ bundle `D_ε` lies in the source of `Θ`, and the characteristic map
 `(D_ρ(ν⁻), S_ρ(ν⁻)) ⟶ ({f ≤ c + ε}, {f ≤ c - ε})` of `Θ`, from the disc-sphere pair of the gauge
 `ρ = IsCriticalSubmanifold.negativeNormalGauge` of size `ε` on `ν⁻`
 (`IsCriticalSubmanifold.negativeDiscCharacteristicMap`), is an isomorphism on relative singular
-homology, with coefficients in any abelian category with coproducts, in every degree. -/
+homology, with coefficients in any abelian category with coproducts, in every degree. The label
+`F'` only names the total space, for instance `Fin r → ℝ`, or a model fibre in the universe of `M`
+as the orientation-twisted homology of disc-sphere pairs requires. -/
 theorem exists_isIso_singularHomologyMap_negativeDiscCharacteristicMap [T2Space M]
     [CompactSpace S] (h : i.IsNondegenerateCriticalSubmanifold f)
     (hfs : ContMDiff I 𝓘(ℝ) ∞ f) {c : ℝ}
@@ -728,7 +731,7 @@ theorem exists_isIso_singularHomologyMap_negativeDiscCharacteristicMap [T2Space 
     (g : letI := i.normalSpaceFiberBundle hn hdim
       letI := i.normalSpaceVectorBundle hn hdim
       ContMDiffRiemannianMetric J ∞ P fun s ↦ i.isImmersion.NormalSpace s hn) {r : ℕ}
-    (hr : ∀ s, manifoldMorseIndex I f (i s) = r)
+    (hr : ∀ s, manifoldMorseIndex I f (i s) = r) (F' : Type*)
     (Θ : letI := i.normalSpaceFiberBundle hn hdim
       PartialDiffeomorph (J.prod 𝓘(ℝ, P)) I
         (TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn) M ∞)
@@ -737,19 +740,30 @@ theorem exists_isIso_singularHomologyMap_negativeDiscCharacteristicMap [T2Space 
     (hΘf : ∀ x ∈ Θ.source, f (Θ x) = c + 2⁻¹ * h.normalHessian hn x.proj x.snd x.snd) :
     letI := i.normalSpaceFiberBundle hn hdim
     letI := i.normalSpaceVectorBundle hn hdim
-    letI := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
+    letI := subbundleTopology P (F' := F') (h.negativeNormalSpace hn g.toRiemannianMetric)
     ∃ ε₀ > 0, ∀ ε (hε : 0 < ε), ε < ε₀ → IsCompact (f ⁻¹' Icc (c - ε) (c + ε)) →
       criticalPoints I f ∩ f ⁻¹' Icc (c - ε) (c + ε) ⊆ range i →
       ∃ hD : h.negativeDiscBundle hn P g.toRiemannianMetric ε ⊆ Θ.source,
         ∀ {C : Type w} [Category.{v} C] [HasCoproducts.{u} C] [Abelian C] (R : C) (n : ℕ),
           IsIso (TopPair.singularHomologyMap
-            (h.negativeDiscCharacteristicMap hn g.toRiemannianMetric (Fin r → ℝ) hε
+            (h.negativeDiscCharacteristicMap hn g.toRiemannianMetric F' hε
               (Θ.contMDiffOn.continuousOn.mono hD) fun x hx ↦ hΘf x (hD hx)) R n) := by
+  let := i.normalSpaceFiberBundle hn hdim
+  let := i.normalSpaceVectorBundle hn hdim
+  let := subbundleTopology P (F' := F') (h.negativeNormalSpace hn g.toRiemannianMetric)
+  let := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
   -- The universe of the unused cohomology coefficient ring is irrelevant; take it to be `0`.
   obtain ⟨ε₀, hε₀, hmain⟩ :=
     h.exists_isIso_negativeNormalGauge.{u, v, w, _, _, _, _, 0} hn hfs hdim g hr Θ hΘz hΘi hΘf
-  exact ⟨ε₀, hε₀, fun ε hε hεε₀ hcompact hcrit ↦
-    (hmain ε hε hεε₀ hcompact hcrit).imp fun _ ↦ And.left⟩
+  refine ⟨ε₀, hε₀, fun ε hε hεε₀ hcompact hcrit ↦ ?_⟩
+  obtain ⟨hD, hhom, -⟩ := hmain ε hε hεε₀ hcompact hcrit
+  refine ⟨hD, fun R n ↦ ?_⟩
+  have := hhom R n
+  -- Relabelling the model fibre `Fin r → ℝ` as `F'` composes the characteristic map with an
+  -- isomorphism.
+  rw [IsCriticalSubmanifold.singularHomologyMap_negativeDiscCharacteristicMap_eq_comp
+    hn h.toIsCriticalSubmanifold g.toRiemannianMetric F' (Fin r → ℝ)]
+  infer_instance
 
 /-- **Every Morse–Bott normal form attaches the disc bundle of the negative normal bundle across the
 level of a compact Morse–Bott submanifold, in cohomology.** Under the hypotheses of
@@ -766,7 +780,7 @@ theorem exists_isIso_singularCohomologyMap_negativeDiscCharacteristicMap [T2Spac
     (g : letI := i.normalSpaceFiberBundle hn hdim
       letI := i.normalSpaceVectorBundle hn hdim
       ContMDiffRiemannianMetric J ∞ P fun s ↦ i.isImmersion.NormalSpace s hn) {r : ℕ}
-    (hr : ∀ s, manifoldMorseIndex I f (i s) = r)
+    (hr : ∀ s, manifoldMorseIndex I f (i s) = r) (F' : Type*)
     (Θ : letI := i.normalSpaceFiberBundle hn hdim
       PartialDiffeomorph (J.prod 𝓘(ℝ, P)) I
         (TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn) M ∞)
@@ -775,18 +789,29 @@ theorem exists_isIso_singularCohomologyMap_negativeDiscCharacteristicMap [T2Spac
     (hΘf : ∀ x ∈ Θ.source, f (Θ x) = c + 2⁻¹ * h.normalHessian hn x.proj x.snd x.snd) :
     letI := i.normalSpaceFiberBundle hn hdim
     letI := i.normalSpaceVectorBundle hn hdim
-    letI := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
+    letI := subbundleTopology P (F' := F') (h.negativeNormalSpace hn g.toRiemannianMetric)
     ∃ ε₀ > 0, ∀ ε (hε : 0 < ε), ε < ε₀ → IsCompact (f ⁻¹' Icc (c - ε) (c + ε)) →
       criticalPoints I f ∩ f ⁻¹' Icc (c - ε) (c + ε) ⊆ range i →
       ∃ hD : h.negativeDiscBundle hn P g.toRiemannianMetric ε ⊆ Θ.source,
         ∀ {C : Type w} [Category.{v} C] [HasCoproducts.{u} C] [Abelian C] (R : C)
           (k : Type*) [Ring k] [Linear k C] (N : C) (n : ℕ),
           IsIso (TopPair.singularCohomologyMap (R := R) (k := k) (M := N)
-            (h.negativeDiscCharacteristicMap hn g.toRiemannianMetric (Fin r → ℝ) hε
+            (h.negativeDiscCharacteristicMap hn g.toRiemannianMetric F' hε
               (Θ.contMDiffOn.continuousOn.mono hD) fun x hx ↦ hΘf x (hD hx)) n) := by
+  let := i.normalSpaceFiberBundle hn hdim
+  let := i.normalSpaceVectorBundle hn hdim
+  let := subbundleTopology P (F' := F') (h.negativeNormalSpace hn g.toRiemannianMetric)
+  let := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
   obtain ⟨ε₀, hε₀, hmain⟩ := h.exists_isIso_negativeNormalGauge hn hfs hdim g hr Θ hΘz hΘi hΘf
-  exact ⟨ε₀, hε₀, fun ε hε hεε₀ hcompact hcrit ↦
-    (hmain ε hε hεε₀ hcompact hcrit).imp fun _ ↦ And.right⟩
+  refine ⟨ε₀, hε₀, fun ε hε hεε₀ hcompact hcrit ↦ ?_⟩
+  obtain ⟨hD, -, hcohom⟩ := hmain ε hε hεε₀ hcompact hcrit
+  refine ⟨hD, fun R k _ _ N n ↦ ?_⟩
+  have := hcohom R k N n
+  -- Relabelling the model fibre `Fin r → ℝ` as `F'` composes the characteristic map with an
+  -- isomorphism.
+  rw [IsCriticalSubmanifold.singularCohomologyMap_negativeDiscCharacteristicMap_eq_comp
+    hn h.toIsCriticalSubmanifold g.toRiemannianMetric F' (Fin r → ℝ)]
+  infer_instance
 
 /-- A compact band `f⁻¹[a, b]` around the level `c` of a compact Morse–Bott submanifold, holding no
 other critical points, contains a narrow band `f⁻¹[c - ε, c + ε]` across which a Morse–Bott normal

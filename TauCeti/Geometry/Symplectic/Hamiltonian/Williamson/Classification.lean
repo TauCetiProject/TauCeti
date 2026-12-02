@@ -42,9 +42,13 @@ blocks, and the last `2 k_f` carry focus-focus pairs. Then:
   (`TauCeti.SymplecticForm.hasWilliamsonType_reduction_iff_of_eq_top`);
 * the Williamson blocks of a Darboux basis with `m + 2 f` planes and elliptic planes `u` have type
   `(|u|, m - |u|, f)` (`TauCeti.SymplecticForm.IsDarbouxBasis.hasWilliamsonType_williamsonBlocks`);
-  in particular the elliptic blocks of a Darboux basis with `n` planes have type `(n, 0, 0)`
-  (`TauCeti.SymplecticForm.IsDarbouxBasis.hasWilliamsonType_elliptic`), and the focus-focus block
-  of a Darboux basis with two planes has type `(0, 0, 1)`
+  in particular the elliptic–hyperbolic blocks of a Darboux basis with `n` planes and elliptic
+  planes `s` have type `(|s|, n - |s|, 0)`
+  (`TauCeti.SymplecticForm.IsDarbouxBasis.hasWilliamsonType_ellipticHyperbolic`), so its elliptic
+  blocks have type `(n, 0, 0)` (`TauCeti.SymplecticForm.IsDarbouxBasis.hasWilliamsonType_elliptic`)
+  and its hyperbolic blocks have type `(0, n, 0)`
+  (`TauCeti.SymplecticForm.IsDarbouxBasis.hasWilliamsonType_hyperbolic`); moreover the
+  focus-focus block of a Darboux basis with two planes has type `(0, 0, 1)`
   (`TauCeti.SymplecticForm.IsDarbouxBasis.hasWilliamsonType_focusFocus`).
 
 The type of a nondegenerate singular point of an integrable system is the type of its family of
@@ -109,24 +113,41 @@ theorem IsDarbouxBasis.hasWilliamsonType_williamsonBlocks {m f : ℕ}
     ω.HasWilliamsonType (williamsonBlocks b u) u.card (m - u.card) f :=
   ⟨m, b, u, hb, rfl, by have := (Finset.card_le_univ u).trans_eq (Fintype.card_fin m); omega, rfl⟩
 
-/-- **The elliptic type.** The elliptic blocks `(xₖ² + yₖ²) / 2` of a Darboux basis with `n`
-planes have Williamson type `(n, 0, 0)`. -/
-theorem IsDarbouxBasis.hasWilliamsonType_elliptic {n : ℕ} {b : Basis (Fin n × Fin 2) ℝ V}
-    (hb : ω.IsDarbouxBasis b) : ω.HasWilliamsonType (elliptic b) n 0 0 := by
-  have h := hb.hasWilliamsonType_williamsonBlocks (f := 0) Finset.univ
-  rw [Finset.card_univ, Fintype.card_fin, Nat.sub_self] at h
-  refine (hasWilliamsonType_iff_of_span_eq (congrArg _ ?_)).1 h
-  -- Every plane carries its elliptic block, and there are no focus-focus pairs.
-  have hk (k : Fin n) : williamsonBlocks (f := 0) b Finset.univ (.inl k) = elliptic b k := by
-    have hmem : Fin.castAdd (0 * 2) k ∈ Finset.univ.map (Fin.castAddEmb (0 * 2)) :=
-      Finset.mem_map_of_mem _ (Finset.mem_univ k)
-    rw [williamsonBlocks_inl, ellipticHyperbolic_of_mem hmem]
-    simp
+/-- **The elliptic–hyperbolic type.** The elliptic–hyperbolic blocks of a Darboux basis with `n`
+planes and elliptic planes `s` have Williamson type `(|s|, n - |s|, 0)`. -/
+theorem IsDarbouxBasis.hasWilliamsonType_ellipticHyperbolic {n : ℕ}
+    {b : Basis (Fin n × Fin 2) ℝ V} (hb : ω.IsDarbouxBasis b) (s : Finset (Fin n)) :
+    ω.HasWilliamsonType (ellipticHyperbolic b s) s.card (n - s.card) 0 := by
+  refine (hasWilliamsonType_iff_of_span_eq (congrArg _ ?_)).1
+    (hb.hasWilliamsonType_williamsonBlocks (f := 0) s)
+  -- Each plane carries its elliptic–hyperbolic block, and there are no focus-focus pairs.
+  have hk (k : Fin n) : williamsonBlocks (f := 0) b s (.inl k) = ellipticHyperbolic b s k := by
+    have hmem : Fin.castAdd (0 * 2) k ∈ s.map (Fin.castAddEmb (0 * 2)) ↔ k ∈ s :=
+      Finset.mem_map' _
+    by_cases hks : k ∈ s
+    · rw [williamsonBlocks_inl, ellipticHyperbolic_of_mem (hmem.2 hks),
+        ellipticHyperbolic_of_mem hks]
+      simp
+    · rw [williamsonBlocks_inl, ellipticHyperbolic_of_notMem (hmem.not.2 hks),
+        ellipticHyperbolic_of_notMem hks]
+      simp
   ext R
   refine ⟨?_, fun ⟨k, hR⟩ ↦ ⟨.inl k, hR ▸ hk k⟩⟩
   rintro ⟨k | ⟨j, -⟩, rfl⟩
   · exact ⟨k, (hk k).symm⟩
   · exact j.elim0
+
+/-- **The elliptic type.** The elliptic blocks `(xₖ² + yₖ²) / 2` of a Darboux basis with `n`
+planes have Williamson type `(n, 0, 0)`. -/
+theorem IsDarbouxBasis.hasWilliamsonType_elliptic {n : ℕ} {b : Basis (Fin n × Fin 2) ℝ V}
+    (hb : ω.IsDarbouxBasis b) : ω.HasWilliamsonType (elliptic b) n 0 0 := by
+  simpa using hb.hasWilliamsonType_ellipticHyperbolic Finset.univ
+
+/-- **The hyperbolic type.** The hyperbolic blocks `xₖ yₖ` of a Darboux basis with `n` planes have
+Williamson type `(0, n, 0)`. -/
+theorem IsDarbouxBasis.hasWilliamsonType_hyperbolic {n : ℕ} {b : Basis (Fin n × Fin 2) ℝ V}
+    (hb : ω.IsDarbouxBasis b) : ω.HasWilliamsonType (hyperbolic b) 0 n 0 := by
+  simpa using hb.hasWilliamsonType_ellipticHyperbolic ∅
 
 /-- **The focus-focus type.** The focus-focus block `q₁ p₁ + q₂ p₂`, `q₁ p₂ - q₂ p₁` of a Darboux
 basis with two planes has Williamson type `(0, 0, 1)`. -/

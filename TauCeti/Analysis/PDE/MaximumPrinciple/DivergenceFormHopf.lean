@@ -493,7 +493,8 @@ private theorem exists_correction (ν : E) (hν : ‖ν‖ = 1) {α : ℝ≥0} (
 /-- The exponent `q / 2` of the mass coefficient, for `q > max 2 (n + 1)`: it is finite, larger than
 one, and larger than the dual Sobolev exponent `2 (n + 1) / (n + 3)`, so that `L^{q/2}` functions
 act on `H¹₀`. -/
-private theorem half_exponent {q : ℝ≥0∞} (hq2 : 2 < q) (hqn : (n : ℝ) + 1 < q.toReal) :
+theorem coe_toNNReal_div_two_and_one_lt_and_finrank_mul_sub_lt {q : ℝ≥0∞} (hq2 : 2 < q)
+    (hqn : (n : ℝ) + 1 < q.toReal) :
     ((q / 2).toNNReal : ℝ≥0∞) = q / 2 ∧ 1 < (q / 2).toNNReal ∧
       (Module.finrank ℝ E : ℝ) * (2 - (q / 2).toNNReal) < 2 * (q / 2).toNNReal := by
   have hq0 : 0 < q.toReal := by linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
@@ -523,7 +524,7 @@ private theorem integrable_mul_mul_value {q : ℝ≥0∞} (hq2 : 2 < q) (hqn : (
     (v : W1p0 volume (unitAnnulus (n := n)) 2) :
     Integrable (fun z => c z * u z * W1p.value (v : W1p volume unitAnnulus 2) z)
       (volume.restrict (unitAnnulus (n := n) : Set E)) := by
-  obtain ⟨hr, hr1, hrn⟩ := half_exponent hq2 hqn
+  obtain ⟨hr, hr1, hrn⟩ := coe_toNNReal_div_two_and_one_lt_and_finrank_mul_sub_lt hq2 hqn
   have hcu : MemLp (fun z => c z * u z) ((q / 2).toNNReal)
       (volume.restrict (unitAnnulus (n := n) : Set E)) := by
     rw [hr]
@@ -542,7 +543,7 @@ private theorem exists_toReal_eLpNorm_add_le {q : ℝ≥0∞} (hq2 : 2 < q)
         V * (eLpNorm f q (volume.restrict (unitAnnulus (n := n) : Set E))).toReal +
           (eLpNorm h (q / 2) (volume.restrict (unitAnnulus (n := n) : Set E))).toReal := by
   have hq0 : 0 < q.toReal := by linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
-  obtain ⟨hr, hr1, -⟩ := half_exponent hq2 hqn
+  obtain ⟨hr, hr1, -⟩ := coe_toNNReal_div_two_and_one_lt_and_finrank_mul_sub_lt hq2 hqn
   have hq2le : (1 : ℝ≥0∞) ≤ q / 2 := by
     rw [← hr]
     exact_mod_cast hr1.le
@@ -592,7 +593,7 @@ private theorem exists_nonpos_solution {q : ℝ≥0∞} (hq2 : 2 < q) (hqn : (n 
           W1p.value (χ : W1p volume unitAnnulus 2) z ≤ 0) ∧
         ‖χ‖ ≤ C * ((eLpNorm f q (volume.restrict (unitAnnulus (n := n) : Set E))).toReal +
           (eLpNorm h (q / 2) (volume.restrict (unitAnnulus (n := n) : Set E))).toReal) := by
-  obtain ⟨hr, hr1, hrn⟩ := half_exponent hq2 hqn
+  obtain ⟨hr, hr1, hrn⟩ := coe_toNNReal_div_two_and_one_lt_and_finrank_mul_sub_lt hq2 hqn
   have hfin : volume (unitAnnulus (n := n) : Set E) ≠ ⊤ := volume_unitAnnulus_ne_top
   obtain ⟨CP, hCP, HP⟩ := W1p0.exists_norm_setIntegral_mul_value_le hfin hr1 hrn
   obtain ⟨V, hV, HV⟩ := exists_toReal_eLpNorm_add_le (n := n) hq2 hqn
@@ -699,7 +700,7 @@ private theorem exists_drift_correction (ν : E) (hν : ‖ν‖ = 1) {α : ℝ�
       simpa only [← SetLike.mem_coe, coe_unitAnnulus] using
         exists_affineIsometryEquiv_graph_of_mem_frontier_annulus (by norm_num) (by norm_num) hx
           hα1.le) lam Lam 1
-  obtain ⟨hr, hr1, hrn⟩ := half_exponent hq2 hqn
+  obtain ⟨hr, hr1, hrn⟩ := coe_toNNReal_div_two_and_one_lt_and_finrank_mul_sub_lt hq2 hqn
   have hfin : volume (unitAnnulus (n := n) : Set E) ≠ ⊤ := volume_unitAnnulus_ne_top
   obtain ⟨C₀, hC₀, H₀⟩ := exists_nonpos_solution (n := n) hq2 hqn hlam Lam
   set C₁ := κ' * (1 + C₀)

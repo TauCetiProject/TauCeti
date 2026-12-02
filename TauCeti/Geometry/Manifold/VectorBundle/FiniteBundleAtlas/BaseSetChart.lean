@@ -149,6 +149,23 @@ theorem dualDensitySquareChartPartition_cutoff :
     (A.dualDensitySquareChartPartition ρ hρ).cutoff = ρ.sqrtNormalized := by
   rw [dualDensitySquareChartPartition, SquareChartPartition.ofIsSubordinate_cutoff]
 
+/-- At a point of the target of the `i`-th chart of `A.dualDensitySquareChartPartition ρ hρ`
+outside the image of chart `i` of `A`, the `i`-th cutoff of the partition, read in the chart,
+vanishes: it is supported in the domain of chart `i`. -/
+theorem dualDensitySquareChartPartition_cutoff_symm_eq_zero {y : E}
+    (hyc : y ∈ ((A.dualDensitySquareChartPartition ρ hρ).chartData i).chart.target)
+    (hy : y ∉ A.image i) :
+    (A.dualDensitySquareChartPartition ρ hρ).cutoff i
+      (((A.dualDensitySquareChartPartition ρ hρ).chartData i).chart.symm y) = 0 := by
+  rw [dualDensitySquareChartPartition_chartData_chart] at hyc ⊢
+  rw [dualDensitySquareChartPartition_cutoff]
+  by_contra h
+  have hx := hρ.tsupport_sqrtNormalized_subset i (subset_tsupport (ρ.sqrtNormalized i) h)
+  have hc : A.chart i ((A.dualDensityCenterChart i).symm y) = y :=
+    (A.dualDensityCenterChart_apply_eq_chart i _).symm.trans
+      ((A.dualDensityCenterChart i).right_inv hyc)
+  exact hy (A.mem_image.2 ⟨_, hx, hc⟩)
+
 end DualDensitySquareChartPartition
 
 end TauCeti.FiniteBundleAtlas

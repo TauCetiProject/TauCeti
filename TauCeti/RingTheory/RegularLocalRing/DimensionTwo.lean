@@ -40,6 +40,9 @@ for instance over the Iwasawa algebra `O⟦T⟧`.
 
 * `TauCeti.IsRegularLocalRing.free_of_isWeaklyRegular`: a finite module on which a pair
   generating the maximal ideal is weakly regular is free.
+* `TauCeti.IsRegularLocalRing.free_of_ringKrullDim_le_two`: over a regular local ring of
+  dimension at most two, a finite torsion-free module on which weakly regular pairs stay weakly
+  regular is free.
 * `TauCeti.IsRegularLocalRing.free_dual`: over a regular local ring of dimension at most two, the
   dual of a finite module is free.
 * `TauCeti.IsRegularLocalRing.free_of_isReflexive`: over a regular local ring of dimension at most
@@ -132,11 +135,13 @@ theorem free_of_isWeaklyRegular {M : Type*} [AddCommGroup M] [Module A M] [Modul
   exact (Module.free_quotSMulTop_iff_free A M
     (by rwa [ringJacobson_eq_maximalIdeal A]) hxreg).mp inferInstance
 
-/-- Over a regular local ring of dimension at most two, the dual `Hom(N, A)` of a finite module `N`
-is free. In dimension two a regular system of parameters `x, y` is a regular sequence on `A`, so
-it is weakly regular on `Hom(N, A)`; in smaller dimension `A` is a principal ideal domain. -/
-theorem free_dual (hdim : ringKrullDim A ≤ 2) (N : Type*) [AddCommGroup N] [Module A N]
-    [Module.Finite A N] : Module.Free A (Dual A N) := by
+/-- Over a regular local ring of dimension at most two, a finite torsion-free module on which
+every weakly regular pair on `A` stays weakly regular is free. In dimension two a regular system
+of parameters `x, y` is a regular sequence on `A`, so it is weakly regular on the module; in
+smaller dimension `A` is a principal ideal domain. -/
+theorem free_of_ringKrullDim_le_two (hdim : ringKrullDim A ≤ 2) (M : Type*) [AddCommGroup M]
+    [Module A M] [Module.Finite A M] [Module.IsTorsionFree A M]
+    (hM : ∀ x y : A, IsWeaklyRegular A [x, y] → IsWeaklyRegular M [x, y]) : Module.Free A M := by
   rcases hdim.lt_or_eq with hlt | hdim
   · have := valuationRing_of_ringKrullDim_le_one (Order.le_of_lt_succ hlt)
     infer_instance
@@ -144,7 +149,13 @@ theorem free_dual (hdim : ringKrullDim A ≤ 2) (N : Type*) [AddCommGroup N] [Mo
   have hreg : IsRegular A [x, y] := isRegular_of_ofList_eq_maximalIdeal
     (by simpa [ofList_cons, ofList_singleton, ← span_insert] using hxy)
     (by simp [spanFinrank_maximalIdeal_eq_two hdim])
-  exact free_of_isWeaklyRegular hxy (hreg.toIsWeaklyRegular.linearMap (by simp))
+  exact free_of_isWeaklyRegular hxy (hM x y hreg.toIsWeaklyRegular)
+
+/-- Over a regular local ring of dimension at most two, the dual `Hom(N, A)` of a finite module `N`
+is free, since a weakly regular pair on `A` is weakly regular on `Hom(N, A)`. -/
+theorem free_dual (hdim : ringKrullDim A ≤ 2) (N : Type*) [AddCommGroup N] [Module A N]
+    [Module.Finite A N] : Module.Free A (Dual A N) :=
+  free_of_ringKrullDim_le_two hdim _ fun _ _ h ↦ h.linearMap (by simp)
 
 /-- **Reflexive modules are free in dimension two.** Over a regular local ring of dimension at
 most two, a finite reflexive module is free, being isomorphic to the dual of its dual. -/

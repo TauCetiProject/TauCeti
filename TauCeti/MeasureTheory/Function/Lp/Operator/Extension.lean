@@ -43,6 +43,11 @@ checked on simple functions in `Lʳ`: it then holds for every `f ∈ Lʳ ∩ L�
 converge to `f` in `Lʳ` and `Lᵖ` at once, and Fatou's lemma bounds `‖T f‖_q`. The operator norm
 bound itself reads `‖T f‖_s ≤ M ‖f‖_r` in `eLpNorm` form
 (`ContinuousLinearMap.eLpNorm_apply_le_of_norm_le`).
+
+The same argument applies to a map `S`, not necessarily linear, from integrable functions to
+functions, once `S gₙ → S f` almost everywhere for integrable simple `gₙ → f` in `L¹`, as for a
+Fourier transform: a bound `‖S g‖_q ≤ C ‖g‖_p` on integrable simple functions then holds for every
+integrable `f ∈ Lᵖ` (`MeasureTheory.Integrable.eLpNorm_le_of_forall_simpleFunc`).
 -/
 
 public section
@@ -616,3 +621,59 @@ theorem eLpNorm_apply_le_of_forall_simpleFunc [MeasurableSpace E] [BorelSpace E]
     _ = C * eLpNorm f p μ := by rw [hgp.liminf_eq, add_zero]
 
 end ContinuousLinearMap
+
+namespace MeasureTheory.Integrable
+
+open Filter
+open scoped ENNReal NNReal Topology
+
+variable {α β E F : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β} {μ : Measure α}
+  {ν : Measure β} [NormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E]
+  [NormedAddCommGroup F] {p q : ℝ≥0∞}
+
+/-- A bound `‖S g‖_q ≤ C ‖g‖_p`, `1 ≤ p < ∞`, on integrable simple functions passes to every
+integrable `f ∈ Lᵖ` for a map `S` that is continuous from `L¹` in the weak sense that
+`S gₙ → S f` almost everywhere whenever integrable simple `gₙ` converge to `f` in `L¹`. The
+simple approximants of `f` converge to `f` in `L¹` and `Lᵖ` at once, and Fatou's lemma bounds
+`‖S f‖_q`. -/
+theorem eLpNorm_le_of_forall_simpleFunc {f : α → E} (hf : Integrable f μ) (hfp : MemLp f p μ)
+    (hp1 : 1 ≤ p) (hp : p ≠ ∞) {S : (α → E) → β → F} {C : ℝ≥0}
+    (hSm : ∀ g : SimpleFunc α E, Integrable g μ → AEStronglyMeasurable (S g) ν)
+    (hS : ∀ g : SimpleFunc α E, Integrable g μ → eLpNorm (S g) q ν ≤ C * eLpNorm g p μ)
+    (hlim : ∀ g : ℕ → SimpleFunc α E, (∀ n, Integrable (g n) μ) →
+      Tendsto (fun n ↦ eLpNorm (⇑(g n) - f) 1 μ) atTop (𝓝 0) →
+      ∀ᵐ y ∂ν, Tendsto (fun n ↦ S (g n) y) atTop (𝓝 (S f y))) :
+    eLpNorm (S f) q ν ≤ C * eLpNorm f p μ := by
+  -- Approximate a strongly measurable representative `φ` of `f` by simple functions `gₙ`.
+  have hfm := hf.aestronglyMeasurable
+  set φ := hfm.mk f
+  have hφ : Measurable φ := hfm.stronglyMeasurable_mk.measurable
+  have := hfm.stronglyMeasurable_mk.separableSpace_range_union_singleton (b := 0)
+  have hfφ : f =ᵐ[μ] φ := hfm.ae_eq_mk
+  set g : ℕ → SimpleFunc α E := fun n ↦ SimpleFunc.approxOn φ hφ (Set.range φ ∪ {0}) 0
+    (by simp) n
+  have hg : ∀ n, Integrable (g n) μ := SimpleFunc.integrable_approxOn_range hφ (hf.congr hfφ)
+  have hsub (r : ℝ≥0∞) (n : ℕ) : eLpNorm (⇑(g n) - f) r μ = eLpNorm (⇑(g n) - φ) r μ :=
+    eLpNorm_congr_ae (hfφ.mono fun x hx ↦ by simp [hx])
+  have hg₁ : Tendsto (fun n ↦ eLpNorm (⇑(g n) - f) 1 μ) atTop (𝓝 0) := by
+    simpa only [hsub] using SimpleFunc.tendsto_approxOn_range_Lp_eLpNorm ENNReal.one_ne_top hφ
+      ((memLp_one_iff_integrable.2 (hf.congr hfφ)).eLpNorm_lt_top)
+  have hgp : Tendsto (fun n ↦ C * (eLpNorm f p μ + eLpNorm (⇑(g n) - f) p μ)) atTop
+      (𝓝 (C * (eLpNorm f p μ + 0))) := by
+    refine ENNReal.Tendsto.const_mul (tendsto_const_nhds.add ?_) (Or.inr ENNReal.coe_ne_top)
+    simpa only [hsub] using SimpleFunc.tendsto_approxOn_range_Lp_eLpNorm hp hφ
+      (hfp.ae_eq hfφ).eLpNorm_lt_top
+  have hae := hlim g hg hg₁
+  -- Fatou's lemma and the bound for the simple functions `gₙ`.
+  calc eLpNorm (S f) q ν
+      ≤ atTop.liminf fun n ↦ eLpNorm (S (g n)) q ν :=
+        Lp.eLpNorm_lim_le_liminf_eLpNorm (fun n ↦ hSm _ (hg n)) _
+          (aestronglyMeasurable_of_tendsto_ae _ (fun n ↦ hSm _ (hg n)) hae) hae
+    _ ≤ atTop.liminf fun n ↦ C * (eLpNorm f p μ + eLpNorm (⇑(g n) - f) p μ) := by
+        refine liminf_le_liminf (Eventually.of_forall fun n ↦ (hS _ (hg n)).trans ?_)
+        gcongr
+        calc eLpNorm (g n) p μ = eLpNorm (f + (⇑(g n) - f)) p μ := by rw [add_sub_cancel]
+          _ ≤ _ := eLpNorm_add_le hp1
+    _ = C * eLpNorm f p μ := by rw [hgp.liminf_eq, add_zero]
+
+end MeasureTheory.Integrable

@@ -15,6 +15,7 @@ import TauCeti.Analysis.PDE.Vortex.DerivativeDecay
 import TauCeti.Analysis.PDE.Vortex.ParameterDerivative.IteratedDeriv
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Exp
 import TauCeti.MeasureTheory.Function.L2Space.ExpWeight
+import TauCeti.MeasureTheory.Function.Lp.Adjoint
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
 import TauCeti.MeasureTheory.Function.Lp.PiLp
@@ -47,7 +48,9 @@ The second derivative `(Q†)''` along `w` of `p ↦ D(Q†)(p) v`, along a fami
 at `p₀`, is the adjoint of `Q''` (`inner_fderiv_fun_fderiv_adjoint_orthogonalRightInverse_apply`),
 so the weighted `L²` estimate for `Q''` at the rate `-c` gives
 `‖exp(c ρ) (Q†)'' g‖₂ ≤ K (‖a''‖∞ + ‖Da v‖∞ ‖Da w‖∞) ‖exp(c ρ) g‖₂` by duality
-(`exists_forall_eLpNorm_exp_mul_smul_fderiv_fun_fderiv_adjoint_orthogonalRightInverse_le`).
+(`exists_forall_eLpNorm_exp_mul_smul_fderiv_fun_fderiv_adjoint_orthogonalRightInverse_le`). The
+duality step holds for any weight
+(`eLpNorm_exp_mul_smul_fderiv_fun_fderiv_adjoint_orthogonalRightInverse_le`).
 Pairing with the splitting of `Q''` into its component `-Q (Z₂ (Q f) + Z_v (Q'_w f) + Z_w (Q'_v f))`
 orthogonal to the kernel and its kernel component expresses it through `Q`, `Q†` and the first
 derivatives:
@@ -704,6 +707,53 @@ theorem inner_fderiv_fun_fderiv_adjoint_orthogonalRightInverse_apply {m : ℕ}
   simpa only [Φ₁, Φ₂, ContinuousLinearMap.comp_apply, innerSL_apply_apply,
     ContinuousLinearMap.apply_apply] using h₁.symm
 
+/-- **Weighted estimates for the second parameter derivative pass to the adjoints, for any
+weight.** Let `x` be a smooth plane vortex with the degree-`m` end framing, `a` a family of `L∞`
+coefficients, `C²` at `p₀`, with `a p₀` the class of `x`, and `Q p` the right inverse of the
+realization `L_(a p)` with values `L²`-orthogonal to its kernel, read as an operator `ι ∘ Q p` on
+`L²(ℂ; ℝ⁴)` through the values `ι` of the fields. Write `(Q†)''` and `Q''` for the derivatives at
+`p₀` along `w` of `p ↦ D(Q†)(p) v` and `p ↦ DQ(p) v`. Let `φ` be an almost everywhere strongly
+measurable real function with `‖exp(-c φ) ι (Q'' f)‖₂ ≤ C ‖exp(-c φ) f‖₂` for every `f`. Then
+`‖exp(c φ) (Q†)'' g‖₂ ≤ C ‖exp(c φ) g‖₂` for every `g`, where either side may be infinite. -/
+theorem eLpNorm_exp_mul_smul_fderiv_fun_fderiv_adjoint_orthogonalRightInverse_le {m : ℕ}
+    {x : ℂ → EuclideanSpace ℝ (Fin 4)} (hx : ContDiff ℝ ∞ x) (hsol : ∀ z, equation x z = 0)
+    (hframe : Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1))
+    {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    {a : X → Lp (EuclideanSpace ℝ (Fin 4)) ∞ μ⊤} {p₀ : X} (hax : a p₀ =ᵐ[μ⊤] x)
+    (ha : ContDiffAt ℝ 2 a p₀) (v w : X) {φ : ℂ → ℝ} (hφ : AEStronglyMeasurable φ volume)
+    {c : ℝ} {C : ℝ≥0∞}
+    (hQ : ∀ f : Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤,
+      eLpNorm (fun z ↦ Real.exp (-c * φ z) •
+        sobolevFieldValues (fderiv ℝ (fun p ↦ fderiv ℝ (fun p ↦ orthogonalRightInverse
+          sobolevFieldValues (sobolevGaugeFixedOperator (a p))) p v f) p₀ w) z) 2 volume ≤
+        C * eLpNorm (fun z ↦ Real.exp (-c * φ z) • f z) 2 volume)
+    (g : Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤) :
+    eLpNorm (fun z ↦ Real.exp (c * φ z) •
+      fderiv ℝ (fun p ↦ fderiv ℝ (fun p ↦ ContinuousLinearMap.adjoint (sobolevFieldValues ∘L
+        orthogonalRightInverse sobolevFieldValues (sobolevGaugeFixedOperator (a p)))) p v g)
+          p₀ w z) 2 volume ≤
+      C * eLpNorm (fun z ↦ Real.exp (c * φ z) • g z) 2 volume := by
+  obtain ⟨-, hA2⟩ := contDiffAt_adjoint_orthogonalRightInverse hx hsol hframe hax ha
+  set A := fun p ↦ ContinuousLinearMap.adjoint (sobolevFieldValues ∘L
+    orthogonalRightInverse sobolevFieldValues (sobolevGaugeFixedOperator (a p)))
+  -- `(Q†)''` is the operator `P = (P†)†`, and `P† = ι ∘ Q''` is estimated at the rate `-c`.
+  set P := fderiv ℝ (fun p ↦ fderiv ℝ A p v) p₀ w
+  have hP (g' : Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤) :
+      fderiv ℝ (fun p ↦ fderiv ℝ A p v g') p₀ w = P g' :=
+    fderiv_clm_apply_const_apply ((((hA2.fderiv_right (m := 1) le_rfl).differentiableAt
+      one_ne_zero).clm_apply (differentiableAt_const v))) g' w
+  have hP' (f : Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤) : ContinuousLinearMap.adjoint P f =
+      sobolevFieldValues (fderiv ℝ (fun p ↦ fderiv ℝ (fun p ↦ orthogonalRightInverse
+        sobolevFieldValues (sobolevGaugeFixedOperator (a p))) p v f) p₀ w) :=
+    ext_inner_left ℝ fun g' ↦ by
+      rw [adjoint_inner_right, ← hP,
+        inner_fderiv_fun_fderiv_adjoint_orthogonalRightInverse_apply hx hsol hframe hax ha]
+  rw [hP, ← ContinuousLinearMap.adjoint_adjoint P]
+  simp only [← eLpNorm_restrict_coe_opens_top (volume : Measure ℂ)] at hQ ⊢
+  refine ContinuousLinearMap.eLpNorm_exp_mul_smul_adjoint_apply_le_of_aestronglyMeasurable
+    hφ.restrict _ (fun f ↦ ?_) g
+  simpa only [hP'] using hQ f
+
 /-- **The weighted estimate for the second parameter derivative of the adjoints of the orthogonal
 right inverses, uniformly over a window of divisors.** For every degree `m`, radius `R₀` and rate
 `|c| < 1/2` there is a constant `K` with the following property, where `ρ(z) = √(1 + |z|²)`. Let
@@ -736,27 +786,9 @@ theorem exists_forall_eLpNorm_exp_mul_smul_fderiv_fun_fderiv_adjoint_orthogonalR
             eLpNorm (fun z ↦ Real.exp (c * √(1 + ‖z‖ ^ 2)) • g z) 2 volume := by
   obtain ⟨K, hK⟩ := exists_forall_eLpNorm_exp_mul_smul_fderiv_fun_fderiv_orthogonalRightInverse_le
     m R₀ (c := -c) (by rwa [abs_neg])
-  refine ⟨K, fun x D hx hbound hsol hframe hD hD₀ X _ _ a p₀ hax ha v w g ↦ ?_⟩
-  obtain ⟨-, hA2⟩ := contDiffAt_adjoint_orthogonalRightInverse hx hsol hframe hax ha
-  set A := fun p ↦ ContinuousLinearMap.adjoint (sobolevFieldValues ∘L
-    orthogonalRightInverse sobolevFieldValues (sobolevGaugeFixedOperator (a p)))
-  -- `(Q†)''` is the operator `P = (P†)†`, and `P† = ι ∘ Q''` is estimated at the rate `-c`.
-  set P := fderiv ℝ (fun p ↦ fderiv ℝ A p v) p₀ w
-  have hP (g' : Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤) :
-      fderiv ℝ (fun p ↦ fderiv ℝ A p v g') p₀ w = P g' :=
-    fderiv_clm_apply_const_apply ((((hA2.fderiv_right (m := 1) le_rfl).differentiableAt
-      one_ne_zero).clm_apply (differentiableAt_const v))) g' w
-  have hP' (f : Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤) : ContinuousLinearMap.adjoint P f =
-      sobolevFieldValues (fderiv ℝ (fun p ↦ fderiv ℝ (fun p ↦ orthogonalRightInverse
-        sobolevFieldValues (sobolevGaugeFixedOperator (a p))) p v f) p₀ w) :=
-    ext_inner_left ℝ fun g' ↦ by
-      rw [adjoint_inner_right, ← hP,
-        inner_fderiv_fun_fderiv_adjoint_orthogonalRightInverse_apply hx hsol hframe hax ha]
-  rw [hP, ← ContinuousLinearMap.adjoint_adjoint P]
-  refine ContinuousLinearMap.eLpNorm_exp_mul_smul_adjoint_apply_le_restrict_coe_opens_top _
-    (fun f ↦ ?_) g
-  have h := hK x D hx hbound hsol hframe hD hD₀ hax ha v w f
-  simpa only [hP'] using h
+  exact ⟨K, fun x D hx hbound hsol hframe hD hD₀ X _ _ a p₀ hax ha v w g ↦
+    eLpNorm_exp_mul_smul_fderiv_fun_fderiv_adjoint_orthogonalRightInverse_le hx hsol hframe hax ha
+      v w (by fun_prop) (hK x D hx hbound hsol hframe hD hD₀ hax ha v w) g⟩
 
 /-- **The second derivative of the adjoints of the orthogonal right inverses.** Let `x` be a smooth
 plane vortex with the degree-`m` end framing, `a` a family of `L∞` coefficients, `C²` at `p₀`, with

@@ -121,7 +121,8 @@ private def negativeRescalePairMap (h : i.IsNondegenerateCriticalSubmanifold f)
     (IsCriticalSubmanifold.mem_negativeNormalSpace_of_mem_negativeDiscBundle hn hv)
   have hRc : ContinuousOn R D := h.continuousOn_negativeComponentRescale hn hfs hdim g
     hL.continuousOn fun v hv ↦
-      ⟨IsCriticalSubmanifold.mem_negativeNormalSpace_of_mem_negativeDiscBundle hn hv, hTD v hv⟩
+      ⟨h.normalHessian_apply_self_nonpos_of_mem_negativeNormalSpace hn g.toRiemannianMetric
+        (IsCriticalSubmanifold.mem_negativeNormalSpace_of_mem_negativeDiscBundle hn hv), hTD v hv⟩
   have hD (v : gaugeDiscBundle (h.negativeNormalGauge hn g.toRiemannianMetric F' ε)) :
       (⟨v.val.proj, v.val.snd⟩ : TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn) ∈ D :=
     (IsCriticalSubmanifold.mem_gaugeDiscBundle_negativeNormalGauge hn hε).1 v.property

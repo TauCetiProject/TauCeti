@@ -12,8 +12,9 @@ public import Mathlib.Logic.Function.Iterate
 
 This file records `Function.iterate_two`, which writes the second iterate `f^[2]` as `f ∘ f`, and a
 criterion for simulating the iterates of one function by another, and
-`Function.LeftInverse.iterate_iterate_of_le`, which cancels `j` steps of a left inverse against
-`n ≥ j` steps of the map it inverts.
+`Function.LeftInverse.iterate_iterate_of_le` and `Function.LeftInverse.iterate_iterate_of_ge`,
+which cancel `j` steps of a left inverse against `n ≥ j` steps of the map it inverts, and `j`
+steps of a map against `n ≥ j` steps of its left inverse.
 
 Read `f : α → α` and `g : β → β` as the one-step transitions of two discrete-time systems and
 `Φ : α → β` as a translation of the states of the first into states of the second. Say that `g`
@@ -32,6 +33,8 @@ single steps have to be inspected, and the lengths of the stretches never have t
   of iterates.
 * `Function.iterate_two`: the second iterate of a self-map is its composite with itself.
 * `Function.LeftInverse.iterate_iterate_of_le`: `f^[j] (g^[n] x) = g^[n - j] x` for `j ≤ n` when
+  `f` is a left inverse of `g`.
+* `Function.LeftInverse.iterate_iterate_of_ge`: `f^[n] (g^[j] x) = f^[n - j] x` for `j ≤ n` when
   `f` is a left inverse of `g`.
 -/
 
@@ -64,5 +67,11 @@ theorem LeftInverse.iterate_iterate_of_le {α : Type*} {f g : α → α} (h : Le
     {j n : ℕ} (hj : j ≤ n) (x : α) : f^[j] (g^[n] x) = g^[n - j] x := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hj
   rw [Nat.add_sub_cancel_left, iterate_add_apply, h.iterate j]
+
+/-- If `f` is a left inverse of `g`, then `j` of the `n ≥ j` steps of `f` undo `j` steps of `g`. -/
+theorem LeftInverse.iterate_iterate_of_ge {α : Type*} {f g : α → α} (h : LeftInverse f g)
+    {j n : ℕ} (hj : j ≤ n) (x : α) : f^[n] (g^[j] x) = f^[n - j] x := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hj
+  rw [Nat.add_sub_cancel_left, Nat.add_comm, iterate_add_apply, h.iterate j]
 
 end Function

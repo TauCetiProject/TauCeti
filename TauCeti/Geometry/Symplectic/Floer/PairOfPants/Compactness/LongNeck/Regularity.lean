@@ -344,12 +344,14 @@ it. Then along a single subsequence `φ`:
 
 * the maps `u_{φ n}` converge in `C¹` on `Ω` off a finite set `Z` to a map `v`, which solves there
   the Floer equation of the pair-of-pants perturbation `TauCeti.Floer.pairOfPantsPerturbation H`
-  for the capped structure with neck length `T`, the pair-of-pants structure on `S_T`;
+  for the capped structure with neck length `T`, the pair-of-pants structure on `S_T`, and every
+  disc about a point of `Z` eventually carries energy at least `δ` for these data;
 * for each end `q`, the translated maps `u_{φ n} ∘ χ_{q, φ n}`, for the translations
   `χ_{q,k} = TauCeti.ThricePuncturedSphere.Puncture.endShift q (Rₖ - 1)`, converge in `C¹` on
   `Ω'_q` off a finite set `Z'_q` to a map `v'_q`, which solves there the Floer equation of the
   datum `TauCeti.Floer.cappedPerturbation 1 0 H` with no neck, for the capped structure with no
-  neck.
+  neck, and every disc about a point of `Z'_q` eventually carries energy of the translated maps at
+  least `δ` for these data.
 
 Here `#Z * δ` and every `#Z'_q * δ` are at most `A + 2 (B₀ + B₁ + B_∞)`, the limits are `C¹` off
 the bubbling points, and convergence in `C¹` means: locally uniformly after applying `e`, pointwise
@@ -412,7 +414,11 @@ theorem
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ) ≤ A) →
       ∃ (φ : ℕ → ℕ) (Z : Finset (ℝ × ℝ)) (Z' : Puncture → Finset (ℝ × ℝ)) (v : ℝ × ℝ → M)
         (v' : Puncture → ℝ × ℝ → M), StrictMono φ ∧
-        ↑Z ⊆ Ω ∧ Z.card * δ ≤ A + 2 * ∑ q, B q ∧ ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v (Ω \ ↑Z) ∧
+        ↑Z ⊆ Ω ∧ Z.card * δ ≤ A + 2 * ∑ q, B q ∧
+        (∀ z ∈ Z, ∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ε ∩ Ω, ω.floerEnergyDensity
+          (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) (u (φ n)) y) ∧
+        ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v (Ω \ ↑Z) ∧
         TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ n)) (e ∘ v) atTop (Ω \ ↑Z) ∧
         (∀ z ∈ Ω \ ↑Z, Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z))) ∧
         (∀ α, TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (extChartAt I α ∘ u (φ n)))
@@ -424,6 +430,10 @@ theorem
             (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I)
             v y).toLinearMap) ∧
         ∀ q, ↑(Z' q) ⊆ Ω' q ∧ (Z' q).card * δ ≤ A + 2 * ∑ q, B q ∧
+          (∀ z ∈ Z' q, ∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ε ∩ Ω' q, ω.floerEnergyDensity
+            (fun z x ↦ cappedPerturbation 1 0 H (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ cappedPerturbation 1 0 H (equivRealProdCLM.symm z) x Complex.I)
+            (u (φ n) ∘ realChart (q.endShift (R (φ n) - 1))) y) ∧
           ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v' q) (Ω' q \ ↑(Z' q)) ∧
           TendstoLocallyUniformlyOn
             (fun n ↦ e ∘ (u (φ n) ∘ realChart (q.endShift (R (φ n) - 1)))) (e ∘ v' q) atTop
@@ -455,37 +465,44 @@ theorem
     (mul_le_mul_of_nonneg_left hδ' (Nat.cast_nonneg _)).trans h
   -- `C¹` convergence on the pair of pants, then on the caps of the three PSS planes along further
   -- subsequences.
-  obtain ⟨φ₀, hφ₀, Z, hZ, hZE, -, -, v, hvC, hv, hvp, hvd, hvfl⟩ :=
+  obtain ⟨φ₀, hφ₀, Z, hZ, hZE, hconc, -, v, hvC, hv, hvp, hvd, hvfl⟩ :=
     hcore hΩ hΩT hR2 hRT hu hfl hint hcurv harea
-  obtain ⟨φ₁, hφ₁, Z₀, hZ₀, hZ₀E, -, -, v₀, hv₀C, hv₀, hv₀p, hv₀d, hv₀fl⟩ :=
+  obtain ⟨φ₁, hφ₁, Z₀, hZ₀, hZ₀E, hconc₀, -, v₀, hv₀C, hv₀, hv₀p, hv₀d, hv₀fl⟩ :=
     hplane .zero (hΩ' .zero) (hΩ'D .zero) (hΩ'q .zero) (fun k ↦ hR2 (φ₀ k))
       (fun k ↦ hu (φ₀ k)) (fun k ↦ hfl (φ₀ k)) (fun k ↦ hint (φ₀ k)) (fun k ↦ hcurv (φ₀ k))
       (fun k ↦ harea (φ₀ k))
-  obtain ⟨φ₂, hφ₂, Z₁, hZ₁, hZ₁E, -, -, v₁, hv₁C, hv₁, hv₁p, hv₁d, hv₁fl⟩ :=
+  obtain ⟨φ₂, hφ₂, Z₁, hZ₁, hZ₁E, hconc₁, -, v₁, hv₁C, hv₁, hv₁p, hv₁d, hv₁fl⟩ :=
     hplane .one (hΩ' .one) (hΩ'D .one) (hΩ'q .one) (fun k ↦ hR2 (φ₀ (φ₁ k)))
       (fun k ↦ hu (φ₀ (φ₁ k))) (fun k ↦ hfl (φ₀ (φ₁ k))) (fun k ↦ hint (φ₀ (φ₁ k)))
       (fun k ↦ hcurv (φ₀ (φ₁ k))) (fun k ↦ harea (φ₀ (φ₁ k)))
-  obtain ⟨φ₃, hφ₃, Z₂, hZ₂, hZ₂E, -, -, v₂, hv₂C, hv₂, hv₂p, hv₂d, hv₂fl⟩ :=
+  obtain ⟨φ₃, hφ₃, Z₂, hZ₂, hZ₂E, hconc₂, -, v₂, hv₂C, hv₂, hv₂p, hv₂d, hv₂fl⟩ :=
     hplane .inf (hΩ' .inf) (hΩ'D .inf) (hΩ'q .inf) (fun k ↦ hR2 (φ₀ (φ₁ (φ₂ k))))
       (fun k ↦ hu (φ₀ (φ₁ (φ₂ k)))) (fun k ↦ hfl (φ₀ (φ₁ (φ₂ k))))
       (fun k ↦ hint (φ₀ (φ₁ (φ₂ k)))) (fun k ↦ hcurv (φ₀ (φ₁ (φ₂ k))))
       (fun k ↦ harea (φ₀ (φ₁ (φ₂ k))))
   have h₁₂₃ := (hφ₁.comp (hφ₂.comp hφ₃)).tendsto_atTop
   have h₂₃ := (hφ₂.comp hφ₃).tendsto_atTop
+  have hδ₀ : δ ≤ δp .zero := (min_le_right _ _).trans (min_le_left _ _)
+  have hδ₁ : δ ≤ δp .one := (min_le_right _ _).trans ((min_le_right _ _).trans (min_le_left _ _))
+  have hδ₂ : δ ≤ δp .inf := (min_le_right _ _).trans ((min_le_right _ _).trans (min_le_right _ _))
   refine ⟨φ₀ ∘ φ₁ ∘ φ₂ ∘ φ₃, Z, fun q ↦ match q with | .zero => Z₀ | .one => Z₁ | .inf => Z₂, v,
     fun q ↦ match q with | .zero => v₀ | .one => v₁ | .inf => v₂,
-    hφ₀.comp (hφ₁.comp (hφ₂.comp hφ₃)), hZ, hcard (min_le_left _ _) hZE, hvC,
-    (hv.comp_tendsto h₁₂₃ :), fun z hz ↦ (hvp z hz).comp h₁₂₃,
+    hφ₀.comp (hφ₁.comp (hφ₂.comp hφ₃)), hZ, hcard (min_le_left _ _) hZE,
+    fun z hz ε hε ↦ (h₁₂₃.eventually (hconc z hz ε hε)).mono fun _ hn ↦ (min_le_left _ _).trans hn,
+    hvC, (hv.comp_tendsto h₁₂₃ :), fun z hz ↦ (hvp z hz).comp h₁₂₃,
     fun α ↦ ((hvd α).comp_tendsto h₁₂₃ :), hvfl, ?_⟩
   rintro (_ | _ | _)
-  · exact ⟨hZ₀, hcard ((min_le_right _ _).trans (min_le_left _ _)) hZ₀E, hv₀C,
+  · exact ⟨hZ₀, hcard hδ₀ hZ₀E,
+      fun z hz ε hε ↦ (h₂₃.eventually (hconc₀ z hz ε hε)).mono fun _ hn ↦ hδ₀.trans hn, hv₀C,
       (hv₀.comp_tendsto h₂₃ :), fun z hz ↦ (hv₀p z hz).comp h₂₃,
       fun α ↦ ((hv₀d α).comp_tendsto h₂₃ :), hv₀fl⟩
-  · exact ⟨hZ₁, hcard ((min_le_right _ _).trans ((min_le_right _ _).trans (min_le_left _ _)))
-      hZ₁E, hv₁C, (hv₁.comp_tendsto hφ₃.tendsto_atTop :),
+  · exact ⟨hZ₁, hcard hδ₁ hZ₁E,
+      fun z hz ε hε ↦ (hφ₃.tendsto_atTop.eventually (hconc₁ z hz ε hε)).mono fun _ hn ↦
+        hδ₁.trans hn,
+      hv₁C, (hv₁.comp_tendsto hφ₃.tendsto_atTop :),
       fun z hz ↦ (hv₁p z hz).comp hφ₃.tendsto_atTop,
       fun α ↦ ((hv₁d α).comp_tendsto hφ₃.tendsto_atTop :), hv₁fl⟩
-  · exact ⟨hZ₂, hcard ((min_le_right _ _).trans ((min_le_right _ _).trans (min_le_right _ _)))
-      hZ₂E, hv₂C, hv₂, hv₂p, hv₂d, hv₂fl⟩
+  · exact ⟨hZ₂, hcard hδ₂ hZ₂E, fun z hz ε hε ↦ (hconc₂ z hz ε hε).mono fun _ hn ↦ hδ₂.trans hn,
+      hv₂C, hv₂, hv₂p, hv₂d, hv₂fl⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

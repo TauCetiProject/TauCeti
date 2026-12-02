@@ -145,7 +145,8 @@ theorem ncard_edgeSet_subgraphSumEquiv_symm {G : SimpleGraph V} {H : SimpleGraph
     rw [Subgraph.edgeSet_map]
     exact hB.image _
   rw [subgraphSumEquiv_symm_apply, Subgraph.edgeSet_sup, Set.ncard_union_eq ?_ hA' hB',
-    Subgraph.ncard_edgeSet_map _ Sum.inl_injective, Subgraph.ncard_edgeSet_map _ Sum.inr_injective]
+    Subgraph.ncard_edgeSet_map _ _ Sum.inl_injective.injOn,
+    Subgraph.ncard_edgeSet_map _ _ Sum.inr_injective.injOn]
   rw [Subgraph.edgeSet_map, Subgraph.edgeSet_map, Set.disjoint_left]
   rintro _ ⟨e, -, rfl⟩ ⟨f, -, h⟩
   induction e using Sym2.ind

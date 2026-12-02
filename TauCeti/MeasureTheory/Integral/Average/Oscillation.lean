@@ -7,7 +7,10 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 public import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.Analysis.MeanInequalities.Pow
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.Lp.Restriction
+import TauCeti.MeasureTheory.Integral.Average.Comparison
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -23,8 +26,10 @@ the case `γ = 1` of the latter. Divided by `μ s`, the same comparison holds fo
 
 `⨍_s ‖f - f_s‖ ^ γ ≤ 2 ^ γ ⨍_s ‖f - c‖ ^ γ`.
 
-These are the Bochner-integral forms of the `Lᵖ` comparison `TauCeti.eLpNorm_sub_setAverage_le`;
-the `L²` analogue, with factor `4`, is `TauCeti.setIntegral_norm_sub_setAverage_sq_le`. Jensen's
+These are the Bochner-integral forms of the `Lᵖ` comparison `TauCeti.eLpNorm_sub_setAverage_le`.
+Its lower-integral form `∫⁻_s ‖f - f_s‖^γ ≤ 2^γ ∫⁻_s ‖f - c‖^γ` needs only measurability of `f`,
+not integrability: if `f` is not integrable on `s`, its right side is infinite. The `L²`
+analogue, with factor `4`, is `TauCeti.setIntegral_norm_sub_setAverage_sq_le`. Jensen's
 inequality `(⨍_s ‖g‖) ^ γ ≤ ⨍_s ‖g‖ ^ γ` is recorded alongside. In a real inner product space the
 average is the best constant for the square deviation, with no loss, and this also holds for the
 averaged square deviation: `⨍_s ‖f - f_s‖² ≤ ⨍_s ‖f - c‖²`.
@@ -38,10 +43,15 @@ is at most the `L²` mass on `s`: `∫_t ‖f - f_t‖² ≤ ∫_s ‖f‖²`. O
 space with an additive Haar measure, the averaged form is
 `⨍_{B(c, t)} ‖g - g_{B(c, t)}‖² ≤ (R / t)^d ⨍_{B(c, R)} ‖g‖²` for `t ≤ R`, with `d` the dimension,
 and in any normed space of values the `γ`-th powers satisfy the same bound up to the factor `2^γ`.
+If `H = Hh + Hw` on `B(c, R)`, the `L^γ` mean oscillation of `H` on `B(c, t)` is controlled by
+that of `Hh` and by `(R / t)^d ⨍_{B(c, R)} ‖Hw‖^γ`.
 
 ## Main results
 
 * `TauCeti.setIntegral_norm_sub_setAverage_le_two_mul`: `∫_s ‖f - f_s‖ ≤ 2 ∫_s ‖f - c‖`.
+* `TauCeti.setLIntegral_enorm_sub_setAverage_rpow_le_two_rpow_mul`,
+  `TauCeti.setLIntegral_enorm_sub_setAverage_le_two_mul`:
+  `∫⁻_s ‖f - f_s‖^γ ≤ 2^γ ∫⁻_s ‖f - c‖^γ` for `1 ≤ γ`, and its case `γ = 1`, for measurable `f`.
 * `TauCeti.setIntegral_norm_sub_setAverage_rpow_le_two_rpow_mul`:
   `∫_s ‖f - f_s‖^γ ≤ 2^γ ∫_s ‖f - c‖^γ` for `1 ≤ γ`.
 * `TauCeti.setLIntegral_restrict_enorm_sub_setAverage_le_two_mul`: restricting the measure to any
@@ -61,6 +71,9 @@ and in any normed space of values the `γ`-th powers satisfy the same bound up t
   `⨍_{B(c, t)} ‖g - g_{B(c, t)}‖² ≤ (R / t)^d ⨍_{B(c, R)} ‖g‖²` for `g ∈ Lᵖ`, `2 ≤ p`, `t ≤ R`.
 * `TauCeti.setAverage_norm_sub_setAverage_rpow_le_mul`: for `1 ≤ γ ≤ p`,
   `⨍_{B(c, t)} ‖g - g_{B(c, t)}‖^γ ≤ 2^γ (R / t)^d ⨍_{B(c, R)} ‖g‖^γ`.
+* `TauCeti.setAverage_norm_sub_setAverage_rpow_le_of_ae_eq_add`: the `L^γ` mean oscillation of a
+  sum `H = Hh + Hw` on `B(c, t)` is at most `2^γ 2^(γ - 1)` times that of `Hh` plus
+  `(R / t)^d ⨍_{B(c, R)} ‖Hw‖^γ`.
 -/
 
 public section
@@ -105,6 +118,33 @@ theorem setIntegral_norm_sub_setAverage_rpow_le_two_rpow_mul (hs : μ s ≠ ⊤)
   refine (ENNReal.toReal_mono (ENNReal.mul_ne_top (by simp) hfin) h).trans_eq ?_
   rw [ENNReal.toReal_mul, ← ENNReal.toReal_rpow]
   simp
+
+/-- **The `L^γ` mean oscillation about the average, in lower integrals.** On a set `s` of finite
+measure, for `1 ≤ γ` and every constant `c`, `∫⁻_s ‖f - f_s‖^γ ≤ 2^γ ∫⁻_s ‖f - c‖^γ`, where `f_s`
+is the average of `f` over `s`. Only measurability of `f` is needed: when `f` is not integrable
+on `s`, the right side is infinite. -/
+theorem setLIntegral_enorm_sub_setAverage_rpow_le_two_rpow_mul (hs : μ s ≠ ⊤) {γ : ℝ}
+    (hγ : 1 ≤ γ) (hf : AEStronglyMeasurable f (μ.restrict s)) (c : F) :
+    ∫⁻ x in s, ‖f x - ⨍ y in s, f y ∂μ‖ₑ ^ γ ∂μ ≤ 2 ^ γ * ∫⁻ x in s, ‖f x - c‖ₑ ^ γ ∂μ := by
+  have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
+  -- `∫⁻_s ‖g‖^γ` is `‖g‖_{L^γ(s)}^γ`.
+  have hconv : ∀ g : X → F, AEStronglyMeasurable g (μ.restrict s) →
+      ∫⁻ x in s, ‖g x‖ₑ ^ γ ∂μ = eLpNorm g (ENNReal.ofReal γ) (μ.restrict s) ^ γ := fun g hg ↦ by
+    rw [eLpNorm_eq_eLpNorm' (ENNReal.ofReal_pos.2 hγ0).ne' ENNReal.ofReal_ne_top hg,
+      ENNReal.toReal_ofReal hγ0.le, lintegral_rpow_eNorm_eq_rpow_eLpNorm' hγ0]
+  rw [hconv (fun x ↦ f x - ⨍ y in s, f y ∂μ) (hf.sub aestronglyMeasurable_const),
+    hconv (fun x ↦ f x - c) (hf.sub aestronglyMeasurable_const),
+    ← ENNReal.mul_rpow_of_nonneg _ _ hγ0.le]
+  exact ENNReal.rpow_le_rpow (eLpNorm_sub_setAverage_le hs
+    (by simpa using ENNReal.ofReal_le_ofReal hγ) c) hγ0.le
+
+/-- **The `L¹` mean oscillation about the average, in lower integrals.** On a set `s` of finite
+measure, `∫⁻_s ‖f - f_s‖ ≤ 2 ∫⁻_s ‖f - c‖` for every constant `c`, where `f_s` is the average of
+`f` over `s`. Only measurability of `f` is needed. -/
+theorem setLIntegral_enorm_sub_setAverage_le_two_mul (hs : μ s ≠ ⊤)
+    (hf : AEStronglyMeasurable f (μ.restrict s)) (c : F) :
+    ∫⁻ x in s, ‖f x - ⨍ y in s, f y ∂μ‖ₑ ∂μ ≤ 2 * ∫⁻ x in s, ‖f x - c‖ₑ ∂μ := by
+  simpa using setLIntegral_enorm_sub_setAverage_rpow_le_two_rpow_mul hs le_rfl hf c
 
 /-- **The `L¹` mean oscillation about the average.** On a set `s` of finite measure,
 `∫_s ‖f - f_s‖ ≤ 2 ∫_s ‖f - c‖` for every constant `c`, where `f_s` is the average of `f` over
@@ -302,5 +342,59 @@ theorem setAverage_norm_sub_setAverage_rpow_le_mul {Y : Type*} [NormedAddCommGro
   gcongr
   exact μ.setAverage_ball_le_div_pow_mul_setAverage_ball (fun x ↦ by positivity) ht
     (ball_subset_ball htR) (hrpow R)
+
+open Metric Module in
+/-- **Comparison of mean oscillations in `L^γ` for a sum.** In a finite-dimensional real normed
+space with an additive Haar measure `μ`, let `H = Hh + Hw` almost everywhere on `B(c, r)`, with all
+three in `L^γ(B(c, r))` and `γ ≥ 1`. Then for `0 < ρ ≤ r` the mean oscillation of `H` in `L^γ` on
+`B(c, ρ)` is at most `2^γ 2^(γ - 1)` times the sum of that of `Hh` and of
+`(r / ρ)^d ⨍_{B(c, r)} ‖Hw‖^γ`, with `d` the dimension, and
+`⨍_{B(c, r)} ‖Hh‖^γ ≤ 2^(γ - 1) (⨍_{B(c, r)} ‖H‖^γ + ⨍_{B(c, r)} ‖Hw‖^γ)`. -/
+theorem setAverage_norm_sub_setAverage_rpow_le_of_ae_eq_add {Y : Type*} [NormedAddCommGroup Y]
+    [NormedSpace ℝ Y] [FiniteDimensional ℝ Y] [MeasurableSpace Y] [BorelSpace Y] {μ : Measure Y}
+    [μ.IsAddHaarMeasure] {γ : ℝ} (hγ : 1 ≤ γ) {c : Y} {ρ r : ℝ} (hρ : 0 < ρ) (hρr : ρ ≤ r)
+    {H Hh Hw : Y → F} (hH : MemLp H (ENNReal.ofReal γ) (μ.restrict (ball c r)))
+    (hHh : MemLp Hh (ENNReal.ofReal γ) (μ.restrict (ball c r)))
+    (hHw : MemLp Hw (ENNReal.ofReal γ) (μ.restrict (ball c r)))
+    (hsplit : ∀ᵐ x ∂μ.restrict (ball c r), H x = Hh x + Hw x) :
+    ⨍ y in ball c ρ, ‖H y - ⨍ z in ball c ρ, H z ∂μ‖ ^ γ ∂μ ≤
+        2 ^ γ * (2 ^ (γ - 1) * ((⨍ y in ball c ρ, ‖Hh y - ⨍ z in ball c ρ, Hh z ∂μ‖ ^ γ ∂μ) +
+          (r / ρ) ^ finrank ℝ Y * ⨍ y in ball c r, ‖Hw y‖ ^ γ ∂μ)) ∧
+      ⨍ y in ball c r, ‖Hh y‖ ^ γ ∂μ ≤
+        2 ^ (γ - 1) * ((⨍ y in ball c r, ‖H y‖ ^ γ ∂μ) + ⨍ y in ball c r, ‖Hw y‖ ^ γ ∂μ) := by
+  have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
+  have : IsFiniteMeasure (μ.restrict (ball c r)) :=
+    isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
+  have hrp : ∀ {g : Y → F}, MemLp g (ENNReal.ofReal γ) (μ.restrict (ball c r)) →
+      IntegrableOn (fun x => ‖g x‖ ^ γ) (ball c r) μ := fun hg =>
+    (memLp_ofReal_iff_integrable_norm_rpow hγ0 hg.aestronglyMeasurable).1 hg
+  have hρsub : ball c ρ ⊆ ball c r := ball_subset_ball hρr
+  set m := ⨍ y in ball c ρ, Hh y ∂μ
+  -- Compare with the constant `m`, then split `H - m = (Hh - m) + Hw`.
+  have hA1 := setAverage_norm_sub_setAverage_rpow_le (μ := μ) (s := ball c ρ)
+    (IntegrableOn.mono_set (hH.integrable (by simpa using hγ)) hρsub) hγ (c := m)
+    ((hrp (hH.sub (memLp_const m))).mono_set hρsub)
+  have hB1 : ⨍ y in ball c ρ, ‖H y - m‖ ^ γ ∂μ ≤
+      2 ^ (γ - 1) * ((⨍ y in ball c ρ, ‖Hh y - m‖ ^ γ ∂μ) + ⨍ y in ball c ρ, ‖Hw y‖ ^ γ ∂μ) :=
+    setAverage_le_mul_add_of_ae_le ((hrp (hHh.sub (memLp_const m))).mono_set hρsub)
+      ((hrp hHw).mono_set hρsub) (ae_of_all _ fun x => by positivity) (by
+        filter_upwards [ae_restrict_of_ae_restrict_of_subset hρsub hsplit] with x hx
+        have htri : ‖H x - m‖ ≤ ‖Hh x - m‖ + ‖Hw x‖ := by
+          rw [hx]
+          calc ‖Hh x + Hw x - m‖ = ‖(Hh x - m) + Hw x‖ := by congr 1; abel
+            _ ≤ _ := norm_add_le _ _
+        exact (Real.rpow_le_rpow (norm_nonneg _) htri hγ0.le).trans
+          (Real.rpow_add_le_mul_rpow_add_rpow (norm_nonneg _) (norm_nonneg _) hγ))
+  have hC1 := μ.setAverage_ball_le_div_pow_mul_setAverage_ball (fun x => by positivity) hρ hρsub
+    (hrp hHw)
+  refine ⟨hA1.trans (by gcongr; exact hB1.trans (by gcongr)),
+    setAverage_le_mul_add_of_ae_le (hrp hH) (hrp hHw) (ae_of_all _ fun x => by positivity) ?_⟩
+  filter_upwards [hsplit] with x hx
+  have htri : ‖Hh x‖ ≤ ‖H x‖ + ‖Hw x‖ := by
+    rw [hx]
+    calc ‖Hh x‖ = ‖(Hh x + Hw x) - Hw x‖ := by rw [add_sub_cancel_right]
+      _ ≤ _ := norm_sub_le _ _
+  exact (Real.rpow_le_rpow (norm_nonneg _) htri hγ0.le).trans
+    (Real.rpow_add_le_mul_rpow_add_rpow (norm_nonneg _) (norm_nonneg _) hγ)
 
 end TauCeti

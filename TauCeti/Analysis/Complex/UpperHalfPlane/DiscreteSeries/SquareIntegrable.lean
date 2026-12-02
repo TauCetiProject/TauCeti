@@ -40,6 +40,9 @@ turns `π_n(g⁻¹)` into `π_n(g)`.
 
 ## Main results
 
+* `TauCeti.inner_discreteSeriesKernelI_holomorphicDiscreteSeries`: the matrix coefficients of `K_i`
+  are `⟪K_i, π_n(g) x⟫ = j(g⁻¹, i) ^ (-n) x(g⁻¹ • i)`.
+* `TauCeti.discreteSeriesKernelI_eq_zero_iff`: `K_i = 0` if and only if `K(i, i) = 0`.
 * `TauCeti.lintegral_enorm_discreteSeriesFun_inv_I_sq`: for `f` continuous on `ℍ`,
   `∫ |(π_n(g⁻¹) f)(i)|² dg = ∫ |f|² y ^ (n - 2) dx dy`.
 * `TauCeti.lintegral_enorm_inner_discreteSeriesKernelI_sq` and
@@ -102,6 +105,21 @@ theorem inner_discreteSeriesKernelI (u : discreteSeriesSpace n) :
     ⟪discreteSeriesKernelI n, u⟫_ℂ = WeightedBergmanSpace.representative u Complex.I :=
   WeightedBergmanSpace.kerFun_one_inner _ u
 
+/-- `K_i` vanishes exactly when its value at `i` does. -/
+theorem discreteSeriesKernelI_eq_zero_iff :
+    discreteSeriesKernelI n = 0 ↔
+      WeightedBergmanSpace.representative (discreteSeriesKernelI n) Complex.I = 0 := by
+  rw [← inner_self_eq_zero (𝕜 := ℂ), inner_discreteSeriesKernelI]
+
+/-- The matrix coefficients of `K_i` are `⟪K_i, π_n(g) x⟫ = j(g⁻¹, i) ^ (-n) x(g⁻¹ • i)`. -/
+theorem inner_discreteSeriesKernelI_holomorphicDiscreteSeries (g : SL(2, ℝ))
+    (x : discreteSeriesSpace n) :
+    ⟪discreteSeriesKernelI n, holomorphicDiscreteSeries n g x⟫_ℂ =
+      (UpperHalfPlane.denom (mapGL ℝ g⁻¹) Complex.I ^ n)⁻¹ *
+        WeightedBergmanSpace.representative x (g⁻¹ • UpperHalfPlane.I : UpperHalfPlane) := by
+  rw [inner_discreteSeriesKernelI]
+  exact representative_holomorphicDiscreteSeries g x UpperHalfPlane.I
+
 /-- **Square integrability of the `K_i` matrix coefficients**, integral form: for the kernel
 vector `K_i` of the point `i`, `∫ |⟪K_i, π_n(g) u⟫|² dg = ∫ |u|² y ^ (n - 2) dx dy`. -/
 theorem lintegral_enorm_inner_discreteSeriesKernelI_sq (u : discreteSeriesSpace n) :
@@ -113,8 +131,8 @@ theorem lintegral_enorm_inner_discreteSeriesKernelI_sq (u : discreteSeriesSpace 
       ⟪discreteSeriesKernelI n, holomorphicDiscreteSeries n g u⟫_ℂ =
         discreteSeriesFun n g (WeightedBergmanSpace.representative u)
           (UpperHalfPlane.I : ℂ) := by
-    rw [inner_discreteSeriesKernelI, discreteSeriesFun_coe]
-    exact representative_holomorphicDiscreteSeries g u UpperHalfPlane.I
+    rw [inner_discreteSeriesKernelI_holomorphicDiscreteSeries, discreteSeriesFun_coe,
+      UpperHalfPlane.coe_I]
   simp_rw [hrep]
   rw [← lintegral_inv_eq_self]
   exact lintegral_enorm_discreteSeriesFun_inv_I_sq
@@ -133,11 +151,9 @@ theorem eLpNorm_inner_discreteSeriesKernelI (u : discreteSeriesSpace n) :
     (continuous_inner_holomorphicDiscreteSeries _ u).aestronglyMeasurable]
   simp only [ENNReal.toReal_ofNat, ENNReal.rpow_two]
   rw [lintegral_enorm_inner_discreteSeriesKernelI_sq,
-    ← WeightedBergmanSpace.eLpNorm_representative,
-    eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top
-      (aestronglyMeasurable_upperHalfPlaneWeightedMeasure
-        (WeightedBergmanSpace.differentiableOn_representative_upperHalfPlane u).continuousOn)]
-  simp only [ENNReal.toReal_ofNat, ENNReal.rpow_two]
+    WeightedBergmanSpace.lintegral_enorm_representative_sq, ENNReal.ofReal_pow (norm_nonneg u),
+    ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
+  norm_num
 
 /-- **Square integrability of the `K_i` matrix coefficients**, `MemLp` form: the matrix
 coefficient `g ↦ ⟪K_i, π_n(g) u⟫` lies in `L²(SL(2, ℝ))`. -/

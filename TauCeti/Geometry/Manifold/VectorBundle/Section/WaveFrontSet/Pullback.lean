@@ -12,7 +12,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Distribution.OfFun
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
-import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Basic
 
 /-!
 # Pulling scalar distributions back along smooth maps of manifolds
@@ -39,6 +38,12 @@ The pullback is functorial. Along the identity it is the identity
 whenever the three pullbacks are defined (`TauCeti.BundleDistribution.pullback_comp`, Hörmander I,
 Theorem 8.2.4). If `f` is a submersion, this holds for every `T` for which `g^* T` is defined
 (`TauCeti.BundleDistribution.pullback_comp_of_surjective`).
+
+The pullback commutes with multiplication by smooth functions `g` on `Y`,
+`f^* (g T) = (g ∘ f) f^* T` (`TauCeti.BundleDistribution.pullback_smulLeftDualCLM`), as the
+Euclidean pullback does (`Distribution.pullback_smulLeftCLMOfContDiffOn`) and the readings of
+`g T` are those of `T` multiplied by `g` read in the chart
+(`TauCeti.BundleDistribution.chartReading_smulLeftDualCLM`).
 
 ## The construction
 
@@ -82,6 +87,8 @@ pullback of the distribution of a function `g` is the distribution of `g ∘ f`.
 * `TauCeti.BundleDistribution.isMicrolocallySmoothAt_iff_chartReading`,
   `TauCeti.BundleTest.IsMicrolocallySmoothAt.chartReading`: microlocal smoothness of a scalar
   distribution is microlocal smoothness of its chart readings.
+* `TauCeti.BundleTest.mk_mem_waveFrontSet_of_mem_waveFrontSet_chartReading`: a covector of the
+  wave front set of a chart reading is read from a covector of the wave front set.
 * `TauCeti.BundleDistribution.adjoint_fderiv_apply_ne_zero_chartReading`: the wave front
   hypothesis for `f`, read in the preferred charts.
 * `TauCeti.BundleDistribution.comp_mfderiv_ne_zero_of_surjective`: submersions satisfy the wave
@@ -100,6 +107,8 @@ pullback of the distribution of a function `g` is the distribution of `g ∘ f`.
   `{(x, η ∘ D f(x)) | (f x, η) ∈ WF(T)}`.
 * `TauCeti.BundleDistribution.pullback_id`, `TauCeti.BundleDistribution.pullback_comp`: the
   pullback along the identity is the identity, and `(g ∘ f)^* T = f^* (g^* T)`.
+* `TauCeti.BundleDistribution.pullback_smulLeftDualCLM`: `f^* (g T) = (g ∘ f) f^* T` for a smooth
+  function `g` on `Y`.
 
 ## References
 
@@ -161,6 +170,26 @@ theorem IsMicrolocallySmoothAt.chartReading {T : BundleDistribution J Y ℝ (Tri
         (scalarDensityChart J α y))) :=
   (BundleDistribution.isMicrolocallySmoothAt_iff_chartReading T α hy ξ).1 h
 
+/-- **Covectors of the wave front set of a reading.** If `(c_α y, η)` lies in the wave front set of
+the reading of a scalar distribution `T` in the preferred chart `c_α`, then the covector
+`⟪η, ·⟫ ∘ D c_α(y)` at `y`, which the chart reads as `η`, lies in the wave front set of `T`. -/
+theorem mk_mem_waveFrontSet_of_mem_waveFrontSet_chartReading
+    {T : BundleDistribution J Y ℝ (Trivial Y ℝ)} {α y : Y}
+    (hy : y ∈ (scalarDensityChart J α).source) {η : E'}
+    (hη : (scalarDensityChart J α y, η) ∈ (T.chartReading α).waveFrontSet) :
+    TotalSpace.mk y (toDual ℝ E' η ∘L mfderiv J 𝓘(ℝ, E') (scalarDensityChart J α) y) ∈
+      waveFrontSet J T := by
+  have hread := (scalarDensityChart J α).toDual_symm_comp_mfderiv_symm_toDual_comp_mfderiv
+    (contMDiffOn_baseSetChart _ α) (contMDiffOn_baseSetChart_symm _ α) hy η
+  obtain ⟨-, hη0, hns⟩ := Distribution.mem_waveFrontSet_iff.1 hη
+  refine mem_waveFrontSet_iff.2 ⟨fun hξ ↦ hη0 ?_, fun hT ↦ hns ?_⟩
+  · -- `hξ` says that the covector of `TotalSpace.mk y _` is zero.
+    have hξ0 : toDual ℝ E' η ∘L mfderiv J 𝓘(ℝ, E') (scalarDensityChart J α) y = 0 := hξ
+    rw [← hread, hξ0]
+    exact (congrArg _ (zero_comp _)).trans (map_zero _)
+  · rw [← hread]
+    exact hT.chartReading hy
+
 end TauCeti.BundleTest
 
 namespace TauCeti.BundleDistribution
@@ -193,24 +222,10 @@ theorem adjoint_fderiv_apply_ne_zero_chartReading
   rw [c.left_inv hx] at hfz
   have hη' : (d (f x), η) ∈ (T.chartReading α).waveFrontSet := by
     simpa only [comp_apply, c.left_inv hx] using hη
-  -- The covector `ξ = ⟪η, ·⟫ ∘ D d(f x)` at `f x` is read in `d` as `η`.
-  set ξ : TangentSpace J (f x) →L[ℝ] ℝ := toDual ℝ E' η ∘L mfderiv J 𝓘(ℝ, E') d (f x)
-  have hread : (toDual ℝ E').symm (ξ ∘L mfderiv 𝓘(ℝ, E') J d.symm (d (f x))) = η := by
-    have hdiff : d.MDifferentiable J 𝓘(ℝ, E') :=
-      ⟨hd.mdifferentiableOn (by simp), hds.mdifferentiableOn (by simp)⟩
-    have key := hdiff.comp_mfderiv_comp_mfderiv_symm (d.map_source hfz) (toDual ℝ E' η)
-    rw [d.left_inv hfz] at key
-    exact (congrArg (toDual ℝ E').symm key).trans ((toDual ℝ E').symm_apply_apply η)
-  -- So `(f x, ξ)` lies in the wave front set of `T`.
-  obtain ⟨-, hη0, hns⟩ := Distribution.mem_waveFrontSet_iff.1 hη'
-  have hmem : TotalSpace.mk (f x) ξ ∈ BundleTest.waveFrontSet J T := by
-    refine BundleTest.mem_waveFrontSet_iff.2 ⟨fun hξ ↦ hη0 ?_, fun hT ↦ hns ?_⟩
-    · have hξ0 : ξ = 0 := hξ
-      rw [← hread, hξ0]
-      exact (congrArg _ (zero_comp _)).trans (map_zero _)
-    · convert hT.chartReading hfz using 1
-      exact hread.symm
-  have hne := h _ hmem x rfl
+  -- The covector `⟪η, ·⟫ ∘ D d(f x)` at `f x`, read in `d` as `η`, lies in the wave front set of
+  -- `T`.
+  have hread := d.toDual_symm_comp_mfderiv_symm_toDual_comp_mfderiv hd hds hfz η
+  have hne := h _ (BundleTest.mk_mem_waveFrontSet_of_mem_waveFrontSet_chartReading hfz hη') x rfl
   rw [← hread, OpenPartialHomeomorph.adjoint_fderiv_toDual_symm_comp_mfderiv_symm hx hfz
     ((hcs.contMDiffAt (c.open_target.mem_nhds (c.map_source hx))).mdifferentiableAt (by simp))
     (f.contMDiff.mdifferentiableAt (by simp))
@@ -594,6 +609,33 @@ theorem pullback_sub {S : BundleDistribution J Y ℝ (Trivial Y ℝ)}
     (Distribution.waveFrontSet_sub_subset _ _) hη)).elim
       (adjoint_fderiv_apply_ne_zero_chartReading hS x (f x) z hz η)
       (adjoint_fderiv_apply_ne_zero_chartReading hT x (f x) z hz η)
+
+/-- **The pullback commutes with multiplication by smooth functions**: for a smooth function `g`
+on `Y`, `f^* (g T) = (g ∘ f) f^* T`. -/
+theorem pullback_smulLeftDualCLM (g : C^∞⟮J, Y; ℝ⟯)
+    (hT : ∀ p ∈ BundleTest.waveFrontSet J T, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0) :
+    pullback (BundleTest.smulLeftDualCLM g T) f (fun p hp ↦
+      hT p (BundleTest.waveFrontSet_smulLeftDualCLM_subset g T hp).1) =
+      BundleTest.smulLeftDualCLM (g.comp f) (T.pullback f hT) := by
+  refine ((eq_pullback_iff _).2 fun x ↦ ?_).symm
+  -- In the charts at `x` and `f x`, `g ∘ f` reads as `g` read at `f x` composed with the
+  -- coordinate expression `κ = c_(f x) ∘ f ∘ c_x⁻¹` of `f`.
+  have hκ : ContDiffOn ℝ ∞ (scalarDensityChart J (f x) ∘ f ∘ (scalarDensityChart I x).symm)
+      (f.chartPreimage (scalarDensityChart I x) (scalarDensityChart J (f x))) :=
+    f.contDiffOn_chartPreimage (contMDiffOn_baseSetChart_symm _ x)
+      (contMDiffOn_baseSetChart _ (f x))
+  have hg : EqOn ((g.comp f) ∘ (scalarDensityChart I x).symm)
+      ((g ∘ (scalarDensityChart J (f x)).symm) ∘
+        (scalarDensityChart J (f x) ∘ f ∘ (scalarDensityChart I x).symm))
+      (f.chartPreimage (scalarDensityChart I x) (scalarDensityChart J (f x))) := fun z hz ↦ by
+    simp [(scalarDensityChart J (f x)).left_inv (f.mem_chartPreimage.1 hz).2]
+  rw [chartReading_smulLeftDualCLM, Distribution.restrictCLM_smulLeftCLMOfContDiffOn _
+    f.chartPreimage_le, restrictCLM_chartReading_pullback, smulLeftCLMOfContDiffOn_congr _
+    ((g.contDiffOn_comp_scalarDensityChart_symm (f x)).comp hκ f.mapsTo_chartPreimage) hg,
+    map_smul, ← Distribution.pullback_smulLeftCLMOfContDiffOn hκ f.mapsTo_chartPreimage
+      (g.contDiffOn_comp_scalarDensityChart_symm (f x))]
+  congr 2
+  exact (chartReading_smulLeftDualCLM g T (f x)).symm
 
 end Linear
 

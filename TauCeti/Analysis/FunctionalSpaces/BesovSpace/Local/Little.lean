@@ -11,6 +11,7 @@ public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.ChangeOfVariables
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Little
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Local
 import TauCeti.Analysis.Distribution.ChangeOfVariables.Tempered
+import TauCeti.Analysis.Distribution.OfFun
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Distribution.TestFunction.Schwartz
 import TauCeti.Analysis.Distribution.TestFunction.SmulLeft
@@ -52,7 +53,9 @@ that it can be read chart by chart on manifolds.
 Local `b^s_{p,∞}` regularity implies local `B^s_{p,∞}` regularity
 (`Distribution.IsLocallyMemLittleBesovAt.isLocallyMemBesovAt`), and for `p < ∞` it follows from
 local `B^s_{p,q}` regularity with `q < ∞`
-(`Distribution.IsLocallyMemBesovAt.isLocallyMemLittleBesovAt_of_ne_top`).
+(`Distribution.IsLocallyMemBesovAt.isLocallyMemLittleBesovAt_of_ne_top`). For a regular
+distribution it does not depend on the add Haar measure defining it
+(`Distribution.isLocallyMemLittleBesovAt_ofFun_iff_volume`).
 
 ## References
 
@@ -196,6 +199,16 @@ theorem isLocallyMemLittleBesovAt_smul_iff {c : ℂ} (hc : c ≠ 0) :
 theorem isLocallyMemLittleBesovAt_neg_iff :
     (-T).IsLocallyMemLittleBesovAt φ s p x ↔ T.IsLocallyMemLittleBesovAt φ s p x := by
   rw [← neg_one_smul ℂ T, isLocallyMemLittleBesovAt_smul_iff (neg_ne_zero.2 one_ne_zero)]
+
+/-- Local `b^s_{p,∞}` regularity of a regular distribution does not depend on the add Haar measure
+defining it. -/
+theorem isLocallyMemLittleBesovAt_ofFun_iff_volume (μ : Measure E) [μ.IsAddHaarMeasure]
+    {f : E → ℂ} :
+    (ofFun Ω f μ ⊤).IsLocallyMemLittleBesovAt φ s p x ↔
+      (ofFun Ω f volume ⊤).IsLocallyMemLittleBesovAt φ s p x := by
+  rw [ofFun_addHaar_eq_smul f μ volume, ← Complex.coe_smul]
+  exact isLocallyMemLittleBesovAt_smul_iff <| Complex.ofReal_ne_zero.2 <| NNReal.coe_ne_zero.2
+    (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure μ volume).ne'
 
 /-- The sum of two distributions `b^s_{p,∞}` near `x` is `b^s_{p,∞}` near `x`. -/
 theorem IsLocallyMemLittleBesovAt.add {S : 𝓓'(Ω, ℂ)} (hS : S.IsLocallyMemLittleBesovAt φ s p x)

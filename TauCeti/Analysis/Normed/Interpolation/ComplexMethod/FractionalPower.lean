@@ -73,6 +73,9 @@ place of the Fourier transform.
 * `LinearPMap.sumSpaceEmbed_toSum_mem_domain_posPow`: every element of `[H, dom A]_θ` lies in
   `dom A^θ`.
 * `LinearPMap.posPow_sumSpaceEmbed_toSum`: on `[H, dom A]_θ` the isometry is `A^θ`.
+* `LinearPMap.exists_continuousLinearEquiv_complexMethodSpace_eq_negPow`: for a couple
+  `(X₀, X₁)` identified with `(H, dom A)` by isomorphisms `H ≃ X₀` and `A^{-1} : H ≃ X₁`, `A^{-θ}`
+  is an isomorphism of `H` onto `[X₀, X₁]_θ`.
 
 ## References
 
@@ -565,5 +568,76 @@ theorem posPow_sumSpaceEmbed_toSum (hθ : θ ≤ 1)
       A.domainCoupleComplexMethodEquiv hA h hpos hker θ hθ u :=
   (posPow_apply_eq_iff hpos hker θ _ _).2
     (negPow_domainCoupleComplexMethodEquiv_apply hA h hpos hker θ hθ u).symm
+
+/-! ### Couples identified with `(H, dom A)` -/
+
+section Couple
+
+variable {X₀ X₁ V : Type*} [NormedAddCommGroup X₀] [NormedSpace ℂ X₀] [NormedAddCommGroup X₁]
+  [NormedSpace ℂ X₁] [AddCommGroup V] [Module ℂ V] [TopologicalSpace V] [ContinuousAdd V]
+  [T1Space V]
+
+variable {θ}
+
+include hpos hker in
+/-- **Interpolation spaces of a couple identified with `(H, dom A)`.** Let `(X₀, X₁)` be a
+compatible couple in `V`, read in `H` through an injective linear map `j : V → H`, and let
+`e₀ : H ≃ X₀` and `e₁ : H ≃ X₁` be isomorphisms through which `X₀` reads as `H`,
+`j (e₀ f) = f`, and `X₁` as `dom A`, `j (e₁ f) = A^{-1} f`. Then for `0 ≤ θ ≤ 1`, `A^{-θ}` is an
+isomorphism of `H` onto `[X₀, X₁]_θ`, read in `H` through `j`. For an elliptic operator of order
+`m` whose domain is `H^m`, with `(X₀, X₁) = (H⁰, H^m)`, this identifies the domain of `A^θ` with
+`[H⁰, H^m]_θ`. -/
+theorem exists_continuousLinearEquiv_complexMethodSpace_eq_negPow
+    (S : CompatibleCouple ℂ X₀ X₁ V) {j : V →ₗ[ℂ] H} (hj : Function.Injective j)
+    (e₀ : H ≃L[ℂ] X₀) (e₁ : H ≃L[ℂ] X₁) (h₀ : ∀ f, j (S.embed₀ (e₀ f)) = f)
+    (h₁ : ∀ f, j (S.embed₁ (e₁ f)) = A.negPow hA h 1 f) (hθ : θ ≤ 1) :
+    ∃ Φ : H ≃L[ℂ] S.ComplexMethodSpace θ, ∀ f,
+      j (S.sumSpaceEmbed (ComplexMethodSpace.toSum (Φ f))) = A.negPow hA h θ f := by
+  -- `e₀` and `e₁` identify the couple `(H, dom A)` with `(X₀, X₁)`.
+  have hD : ∀ x : (A.domainCouple hA h hpos hker).inter,
+      S.fstToSum (e₀ ((A.domainCouple hA h hpos hker).interFst x)) =
+        S.sndToSum (e₁ ((A.domainCouple hA h hpos hker).interSnd x)) := fun x ↦ by
+    have hx := (A.domainCouple hA h hpos hker).embed₀_interFst x
+    rw [domainCouple_embed₀, domainCouple_embed₁, ContinuousLinearMap.id_apply] at hx
+    refine S.sumSpace_ext (hj ?_)
+    rw [S.sumSpaceEmbed_fstToSum, S.sumSpaceEmbed_sndToSum, h₀, h₁, hx]
+  have hD' : ∀ x : (A.domainCouple hA h hpos hker).inter,
+      S.fstToSum.comp (e₀ : H →L[ℂ] X₀) ((A.domainCouple hA h hpos hker).interFst x) =
+        S.sndToSum.comp (e₁ : H →L[ℂ] X₁) ((A.domainCouple hA h hpos hker).interSnd x) :=
+    fun x ↦ by simpa only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe] using hD x
+  have hDsymm : ∀ y : S.inter,
+      (A.domainCouple hA h hpos hker).fstToSum (e₀.symm (S.interFst y)) =
+        (A.domainCouple hA h hpos hker).sndToSum (e₁.symm (S.interSnd y)) := fun y ↦ by
+    refine (A.domainCouple hA h hpos hker).sumSpace_ext ?_
+    rw [sumSpaceEmbed_fstToSum, sumSpaceEmbed_sndToSum, domainCouple_embed₀, domainCouple_embed₁,
+      ContinuousLinearMap.id_apply, ← h₀ (e₀.symm (S.interFst y)), ← h₁ (e₁.symm (S.interSnd y)),
+      e₀.apply_symm_apply, e₁.apply_symm_apply, S.embed₀_interFst]
+  -- `[H, dom A]_θ ≃ [X₀, X₁]_θ` lies over `e₀ + e₁`, which reads as the identity in `H`.
+  have hlift (w : (A.domainCouple hA h hpos hker).SumSpace) :
+      j (S.sumSpaceEmbed ((A.domainCouple hA h hpos hker).sumLift
+        (S.fstToSum.comp (e₀ : H →L[ℂ] X₀)) (S.sndToSum.comp (e₁ : H →L[ℂ] X₁)) hD' w)) =
+        (A.domainCouple hA h hpos hker).sumSpaceEmbed w := by
+    obtain ⟨a, b, rfl⟩ := (A.domainCouple hA h hpos hker).exists_fstToSum_add_sndToSum_eq w
+    -- These additions carry the instances of the couples, which the generic `map_add` does not
+    -- unify with, so `map_add` is instantiated with each map given explicitly.
+    rw [ContinuousLinearMap.map_add ((A.domainCouple hA h hpos hker).sumLift
+        (S.fstToSum.comp (e₀ : H →L[ℂ] X₀)) (S.sndToSum.comp (e₁ : H →L[ℂ] X₁)) hD'),
+      S.sumSpaceEmbed.map_add, (A.domainCouple hA h hpos hker).sumSpaceEmbed.map_add, j.map_add]
+    simp only [sumLift_fstToSum, sumLift_sndToSum, ContinuousLinearMap.comp_apply,
+      sumSpaceEmbed_fstToSum, sumSpaceEmbed_sndToSum, ContinuousLinearEquiv.coe_coe, h₀, h₁,
+      domainCouple_embed₀, domainCouple_embed₁, ContinuousLinearMap.id_apply]
+  have hmap (u : (A.domainCouple hA h hpos hker).ComplexMethodSpace θ) :
+      j (S.sumSpaceEmbed (ComplexMethodSpace.toSum
+        (ComplexMethodSpace.mapEquiv θ e₀ e₁ hD hDsymm u))) =
+        (A.domainCouple hA h hpos hker).sumSpaceEmbed (ComplexMethodSpace.toSum u) := by
+    rw [ComplexMethodSpace.toSum_mapEquiv]
+    exact hlift _
+  -- `H ≃ [H, dom A]_θ` is `A^{-θ}`.
+  refine ⟨(A.domainCoupleComplexMethodEquiv hA h hpos hker θ hθ).symm.toContinuousLinearEquiv.trans
+    (ComplexMethodSpace.mapEquiv θ e₀ e₁ hD hDsymm), fun f ↦ ?_⟩
+  rw [ContinuousLinearEquiv.trans_apply, hmap, LinearIsometryEquiv.coe_toContinuousLinearEquiv,
+    sumSpaceEmbed_toSum_domainCoupleComplexMethodEquiv_symm_apply]
+
+end Couple
 
 end LinearPMap

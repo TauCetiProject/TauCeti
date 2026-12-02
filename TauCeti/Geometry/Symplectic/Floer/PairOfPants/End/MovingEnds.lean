@@ -40,6 +40,10 @@ and the convergence of the end loops along the whole end, are not treated here.
 
 In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 
+* `exists_mem_periodicSolutions_tendstoUniformly_realChart_add_mul_endChart`: a finite-energy
+  solution defined along the end of a puncture `q` read through an affine map `A(w) = c + a w`,
+  `a ≠ 0`, in a closed manifold breaks off a `1`-periodic orbit there. Both theorems below are
+  instances of it, and so is the output end recentred at `c` (`a = 1`, `q = ∞`).
 * `exists_mem_periodicSolutions_tendstoUniformly_realChart_add_mul_cylindricalEndLift_of_floer` and
   `exists_mem_periodicSolutions_tendstoUniformly_endChart_inf_of_floer`: a finite-energy solution
   defined along an input end, respectively the output end, of a sphere with moving input ends in a
@@ -73,7 +77,7 @@ the Floer equation for `K` and `J` on `U`, of finite energy there, with `J` unif
 respect to `e` on compact subsets of `U`, and on the end read through `A` let `J` be a structure
 `J_q(t, x)` beyond `T`. Then there are a `1`-periodic orbit `y` of `H_q` and `σ_n → ∞` such that
 the loops `t ↦ v(A(φ_q(±σ_n, t)))` converge to `y`. -/
-private theorem exists_mem_periodicSolutions_tendstoUniformly_realChart_add_mul_endChart
+theorem exists_mem_periodicSolutions_tendstoUniformly_realChart_add_mul_endChart
     [FiniteDimensional ℝ F] (hω : ω.IsNondegenerate) {K : ℂ → M → ℂ →L[ℝ] ℝ}
     {H : Puncture → ℝ → M → ℝ} {q : Puncture} {c a : ℂ} (ha : a ≠ 0) {T : ℝ}
     (hKH : ∀ w x, T ≤ q.endSign * (q.endCoord w).re →
