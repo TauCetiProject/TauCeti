@@ -27,8 +27,8 @@ Let `a : E → A` and `b : E → B` be locally integrable functions with values 
 real spaces, read through their real components `ℓ ∘ a`, and let `g : E → A →L[ℝ] B →L[ℝ] ℝ` be a
 family of bilinear forms smooth on `Ω`. If the components of `a` are `L^p` near `x` and those of
 `b` are `L^q` near `x`, then `y ↦ g y (a y) (b y)` is `L^r` near `x` for `1 / r = 1 / p + 1 / q`
-(`Distribution.isLocallyMemSobolevAt_ofFun_bilin_zero`, Hölder's inequality). If `n < p` and the
-components of `a` and `b` are `H^{k,p}` near `x` for an integer `k ≥ 1`, then so is
+(`Distribution.isLocallyMemSobolevAt_ofFun_bilin_zero`, Hölder's inequality). If `k p > n` for an
+integer `k` and the components of `a` and `b` are `H^{k,p}` near `x`, then so is
 `y ↦ g y (a y) (b y)` (`Distribution.isLocallyMemSobolevAt_ofFun_bilin`): these spaces are
 algebras (`TemperedDistribution.MemSobolev.exists_memSobolev_bilin`).
 
@@ -169,12 +169,12 @@ theorem isLocallyMemSobolevAt_ofFun_bilin_zero {p q r : ℝ≥0∞} [Fact (1 ≤
   have h := (ContinuousLinearMap.mul ℝ ℂ).memLp_of_bilin r (Lp.memLp α) (Lp.memLp β)
   exact ⟨h.toLp _, h.coeFn_toLp, TemperedDistribution.memSobolev_zero_iff.2 ⟨_, rfl⟩⟩
 
-/-- **Products of locally `H^{k,p}` functions above the critical exponent.** Let `n < p`, where
-`n` is the dimension of `E`, `1 < p < ∞` and `k ≥ 1` an integer. If the real components of `a` and
-of `b` are `H^{k,p}` near `x`, then for a family `g` of bilinear forms smooth on `Ω` the function
-`y ↦ g y (a y) (b y)` is `H^{k,p}` near `x`. -/
+/-- **Products of locally `H^{k,p}` functions above the critical exponent.** Let `1 < p < ∞` and
+let `k` be an integer with `k p > n`, where `n` is the dimension of `E`. If the real components of
+`a` and of `b` are `H^{k,p}` near `x`, then for a family `g` of bilinear forms smooth on `Ω` the
+function `y ↦ g y (a y) (b y)` is `H^{k,p}` near `x`. -/
 theorem isLocallyMemSobolevAt_ofFun_bilin {p : ℝ≥0} [Fact (1 ≤ (p : ℝ≥0∞))] (hp : 1 < p)
-    (hpn : (finrank ℝ E : ℝ≥0) < p) {k : ℕ} (hk : k ≠ 0) {a : E → A} {b : E → B}
+    {k : ℕ} (hkp : (finrank ℝ E : ℝ) < k * p) {a : E → A} {b : E → B}
     {g : E → A →L[ℝ] B →L[ℝ] ℝ}
     (ha : LocallyIntegrableOn a Ω) (hb : LocallyIntegrableOn b Ω) (hg : ContDiffOn ℝ ∞ g Ω)
     (ha' : ∀ ℓ : A →L[ℝ] ℝ,
@@ -183,7 +183,7 @@ theorem isLocallyMemSobolevAt_ofFun_bilin {p : ℝ≥0} [Fact (1 ≤ (p : ℝ≥
       (ofFun Ω (fun y ↦ (ℓ (b y) : ℂ)) volume ⊤).IsLocallyMemSobolevAt k p x) :
     (ofFun Ω (fun y ↦ (g y (a y) (b y) : ℂ)) volume ⊤).IsLocallyMemSobolevAt k p x :=
   isLocallyMemSobolevAt_ofFun_bilin_of k.cast_nonneg
-    (fun α β hα hβ ↦ hα.exists_memSobolev_bilin hp hpn hk (ContinuousLinearMap.mul ℝ ℂ) hβ)
+    (fun α β hα hβ ↦ hα.exists_memSobolev_bilin hp hkp (ContinuousLinearMap.mul ℝ ℂ) hβ)
     (fun φ w v hw hv ↦ hv ▸ hw.smulLeftCLM_schwartzMap (by exact_mod_cast hp) ENNReal.coe_ne_top φ)
     ha hb hg ha' hb'
 
