@@ -125,13 +125,20 @@ namespace Circle
 (`Homeomorph.circleDegree_eq_one_or_eq_neg_one`, `ContinuousMap.circleDegree_comp`). -/
 noncomputable def homeomorphDegree : (Circle ≃ₜ Circle) →* ℤˣ where
   toFun f := (Int.isUnit_iff.2 (Homeomorph.circleDegree_eq_one_or_eq_neg_one f)).unit
-  map_one' := Units.ext ContinuousMap.circleDegree_id
-  map_mul' f g := Units.ext <| ContinuousMap.circleDegree_comp (f : C(Circle, Circle)) g
+  map_one' := Units.ext <| by
+    have h : ((1 : Circle ≃ₜ Circle) : C(Circle, Circle)) = ContinuousMap.id Circle :=
+      ContinuousMap.ext Homeomorph.one_apply
+    simp only [IsUnit.unit_spec, h, ContinuousMap.circleDegree_id, Units.val_one]
+  map_mul' f g := Units.ext <| by
+    have h : ((f * g : Circle ≃ₜ Circle) : C(Circle, Circle)) =
+        (f : C(Circle, Circle)).comp g :=
+      ContinuousMap.ext (Homeomorph.mul_apply f g)
+    simp only [IsUnit.unit_spec, h, ContinuousMap.circleDegree_comp, Units.val_mul]
 
 @[simp]
 theorem coe_homeomorphDegree (f : Circle ≃ₜ Circle) :
     (homeomorphDegree f : ℤ) = (f : C(Circle, Circle)).circleDegree :=
-  (rfl)
+  IsUnit.unit_spec _
 
 open AddCircle in
 /-- **Lifts of degree-one homeomorphisms of the circle are strictly increasing.** This is
