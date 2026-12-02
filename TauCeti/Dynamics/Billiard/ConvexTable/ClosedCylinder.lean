@@ -174,6 +174,9 @@ theorem closedBilliardHomeomorph_coe (s : ℝ) (δ : Icc 0 Real.pi) :
       (((T.closedBilliardLift (s, δ)).1 : AddCircle ℓ), (T.closedBilliardLift (s, δ)).2) := by
   -- The middle factor acts on `AddCircle T.toStrictConvexBilliardTable.period`, which is `ℓ` only
   -- up to unfolding the table, so `simp` cannot split the composite; `change` exposes it instead.
+  -- For the same reason `simp` cannot project out of the outer `Prod.map`, whose argument lives in
+  -- `AddCircle` of that period, so both coordinates close by unfolding the period to `ℓ`: `rfl` for
+  -- the class of the exit parameter and `coe_cosIccHomeomorph_symm_apply` for the angle.
   change ((Homeomorph.refl (AddCircle ℓ)).prodCongr cosIccHomeomorph).symm
     (T.toStrictConvexBilliardTable.closedBilliardHomeomorph (s, cosIccHomeomorph δ)) = _
   rw [StrictConvexBilliardTable.coe_closedBilliardHomeomorph,
@@ -193,6 +196,9 @@ theorem closedBilliardHomeomorph_symm_coe (s : ℝ) (δ : Icc 0 Real.pi) :
     T.closedBilliardHomeomorph.symm ((s : AddCircle ℓ), δ) =
       (((T.closedBilliardLift.symm (s, δ)).1 : AddCircle ℓ),
         (T.closedBilliardLift.symm (s, δ)).2) := by
+  -- As in `closedBilliardHomeomorph_coe`, the middle factor acts on `AddCircle` of the table's
+  -- period, which is `ℓ` only up to unfolding the table: `change` exposes the composite, and both
+  -- coordinates close by unfolding the period to `ℓ`, the first through `AddCircle.coe_period ℓ`.
   change ((Homeomorph.refl (AddCircle ℓ)).prodCongr cosIccHomeomorph).symm
     (T.toStrictConvexBilliardTable.closedBilliardHomeomorph.symm (s, cosIccHomeomorph δ)) = _
   rw [StrictConvexBilliardTable.coe_closedBilliardHomeomorph_symm,

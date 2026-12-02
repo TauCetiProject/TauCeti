@@ -261,8 +261,7 @@ theorem curvature_nonneg (s : ℝ) : 0 ≤ T.curvature s := by
       s < s + ℓ))).exists
   have hpos : 0 < φ (T t - T s) := by
     rw [hφ]
-    exact T.im_conj_deriv_mul_sub_pos fun h =>
-      ht.1.ne ((AddCircle.coe_eq_coe_iff_of_mem_Ico ⟨le_rfl, by linarith⟩ ⟨ht.1.le, ht.2⟩).1 h)
+    exact T.im_conj_deriv_mul_sub_pos_of_mem_Ioo ht
   simp only [sub_self, map_zero] at hts
   linarith
 
