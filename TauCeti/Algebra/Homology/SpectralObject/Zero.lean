@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.ExactSequence
-public import TauCeti.Algebra.Homology.SpectralObject.ConvergenceBounds
+public import Mathlib.Algebra.Homology.SpectralObject.Basic
 
 /-!
 # The zero spectral object
@@ -15,11 +15,7 @@ The zero spectral object (`CategoryTheory.Abelian.SpectralObject.zero`) has ever
 constant at `0` and every connecting morphism zero. Every spectral object has a unique morphism to
 it (`CategoryTheory.Abelian.SpectralObject.toZero`,
 `CategoryTheory.Abelian.SpectralObject.toZero_ext`), so it is a terminal object
-(`CategoryTheory.Abelian.SpectralObject.isTerminalZero`). Indexed by `EInt`, it has convergence
-bounds `a, b` in every degree for all `a` and `b`
-(`CategoryTheory.Abelian.SpectralObject.hasConvergenceBounds_zero`). So for a spectral object `X`
-with convergence bounds in degrees `I`, `weaklyConvergingSpectralSequenceMap (toZero X)` is a
-morphism from its weakly converging spectral sequence to that of the zero spectral object.
+(`CategoryTheory.Abelian.SpectralObject.isTerminalZero`).
 -/
 
 public section
@@ -78,10 +74,5 @@ noncomputable instance (X : SpectralObject C ι) : Unique (X ⟶ zero C ι) wher
 /-- The zero spectral object is a terminal object. -/
 noncomputable def isTerminalZero : IsTerminal (zero C ι) :=
   IsTerminal.ofUnique _
-
-/-- The zero spectral object indexed by `EInt` has convergence bounds `a, b` in every degree. -/
-lemma hasConvergenceBounds_zero (n a b : ℤ) : (zero C EInt).HasConvergenceBounds n a b :=
-  .of_isZero (fun _ _ ↦ isZero_zero_H _ _) (fun _ _ ↦ isZero_zero_H _ _)
-    (fun _ _ ↦ isZero_zero_H _ _) (fun _ _ ↦ isZero_zero_H _ _)
 
 end CategoryTheory.Abelian.SpectralObject
