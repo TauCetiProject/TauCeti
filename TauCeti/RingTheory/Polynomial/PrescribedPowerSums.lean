@@ -45,6 +45,7 @@ Each `b_k` is a polynomial in `M₁, …, M_k`, so it depends continuously on `M
   its first two steps.
 * `TauCeti.newtonCoeff_sum_map_pow`: the Newton coefficients of the power sums of a multiset are
   its elementary symmetric functions.
+* `TauCeti.newtonCoeff_pow_mul`: scaling `M k` by `cᵏ` scales `b_j` by `cʲ`.
 * `TauCeti.continuous_newtonCoeff`: `b_k` depends continuously on `M`.
 * `TauCeti.newtonCoeff_congr`, `TauCeti.newtonPolynomial_congr`: `b_k` depends only on
   `M 1, …, M k`, and `newtonPolynomial M m` only on `M 1, …, M m`.
@@ -207,6 +208,15 @@ theorem mul_newtonCoeff_eq_sum_Icc (M : ℕ → K) (k : ℕ) :
       simp
     rw [← hs]
     ring
+
+/-- **Homogeneity of the Newton coefficients.** Scaling the `k`-th power sum by `cᵏ` scales the
+`j`-th Newton coefficient by `cʲ`: under a change of coordinate `W ↦ c W`, the coefficients of the
+monic polynomial with these power sums are those of the polynomial with roots multiplied by
+`c`. -/
+theorem newtonCoeff_pow_mul (c : K) (M : ℕ → K) (j : ℕ) :
+    newtonCoeff (fun k ↦ c ^ k * M k) j = c ^ j * newtonCoeff M j :=
+  newton_eq_pow_mul c (newtonCoeff_zero M) (newtonCoeff_zero _)
+    (fun i _ ↦ mul_newtonCoeff_eq_sum_Icc M i) (fun i _ ↦ mul_newtonCoeff_eq_sum_Icc _ i)
 
 /-- Newton's recursion at `k = 2`: `2 b₂ = b₁ M₁ - M₂`. -/
 theorem two_mul_newtonCoeff_two (M : ℕ → K) :

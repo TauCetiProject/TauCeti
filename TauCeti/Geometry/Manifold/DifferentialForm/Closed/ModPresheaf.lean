@@ -290,6 +290,15 @@ theorem primitiveCochain_apply (i j : ι) (y : ((U i ⊓ U j : Opens (TopCat.of 
       QuotientAddGroup.mk (s := Λ y) (SmoothForm.degreeOneEquiv (α j - α i) y) :=
   (rfl)
 
+/-- The primitive cochain of a constant family of primitives `a` is zero, since `a - a = 0`. -/
+@[simp]
+theorem primitiveCochain_const (a : SmoothForm J B ℝ 1)
+    (ha : ∀ i, ∀ y ∈ U i, (mextDerivₗ J 1 a).val y = η.val y) :
+    primitiveCochain Λ U (fun _ ↦ a) η ha = 0 := by
+  funext i j
+  refine closedFormModPresheaf.ext fun y ↦ ?_
+  simp
+
 /-- **The primitive cochain is a Čech one-cocycle**: on `U i ∩ U j ∩ U k`,
 `[α k - α j] - [α k - α i] + [α j - α i] = 0`. -/
 theorem primitiveCochain_mem_cocycles₁ :

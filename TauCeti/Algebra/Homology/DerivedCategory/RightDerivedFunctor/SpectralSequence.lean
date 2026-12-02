@@ -19,7 +19,9 @@ spectral object is functorial in `X`. When `H` vanishes on `D^{≥1}` it is firs
 `RF(X[0])` lies in `D^{≥0}`, and its spectral sequence strongly converges to the filtration of
 the abutment defined by the truncations of `RF(X[0])`. Its page-two terms are
 `E₂^{p,q} = (H.shift p)(RᵠF(X)[0])`, which a given identification
-`singleFunctor D 0 ⋙ H.shift p ≅ Φ` turns into `Φ(RᵠF(X))`, naturally in `X`.
+`singleFunctor D 0 ⋙ H.shift p ≅ Φ` turns into `Φ(RᵠF(X))`, naturally in `X`. Its abutment in
+degree `n` is `(H.shift n)(RF(X[0]))`, which a given identification
+`singleFunctor C 0 ⋙ RF ⋙ H.shift n ≅ Ψ` turns into `Ψ(X)`, naturally in `X`.
 
 The Leray spectral sequence (`H` hypercohomology, `F` a direct image of sheaves) and the
 spectral sequence of a composite of right derived functors (`H = H⁰ ∘ RG`) are instances.
@@ -34,6 +36,8 @@ spectral sequence of a composite of right derived functors (`H = H⁰ ∘ RG`) a
   `rightDerivedSpectralSequenceStrongConvergence` when it is first quadrant.
 * `CategoryTheory.Functor.rightDerivedSpectralSequenceSecondPageXIso`: the page-two terms
   `Φ(RᵠF(X))`, with their naturality in `X`.
+* `CategoryTheory.Functor.rightDerivedSpectralObjectAbutmentIso`: the abutment in degree `n` is
+  `Ψ(X)`, with its naturality in `X`.
 -/
 
 public section
@@ -129,5 +133,41 @@ lemma rightDerivedSpectralSequenceSecondPageXIso_hom_naturality {X Y : C} (f : X
   simp only [rightDerivedSpectralSequenceSecondPageXIso_hom, rightDerivedSpectralObjectFunctor,
     Functor.comp_map, Category.assoc]
   rw [reassoc_of% hpage, reassoc_of% hcoh, he]
+
+variable {Ψ : C ⥤ A}
+
+/-- The abutment in degree `n` of the spectral object of the truncations of `RF(X[0])` under `H`
+is `Ψ(X)`, for an identification `e` of `X ↦ (H.shift n)(RF(X[0]))` with `Ψ`. -/
+noncomputable def rightDerivedSpectralObjectAbutmentIso (X : C) (n : ℕ)
+    (e : singleFunctor C 0 ⋙ F.rightDerivedFunctor ⋙ H.shift (n : ℤ) ≅ Ψ) :
+    (F.rightDerivedSpectralObject H X).abutment n ≅ Ψ.obj X :=
+  TStructure.t.abutmentMapHomologicalFunctorSpectralObjectIso H _ n ≪≫ e.app X
+
+omit [HasInjectiveResolutions C] in
+/-- The abutment identification is the identification of the abutment of the truncation spectral
+object with `(H.shift n)(RF(X[0]))`, followed by `e`. -/
+lemma rightDerivedSpectralObjectAbutmentIso_hom (X : C) (n : ℕ)
+    (e : singleFunctor C 0 ⋙ F.rightDerivedFunctor ⋙ H.shift (n : ℤ) ≅ Ψ) :
+    (F.rightDerivedSpectralObjectAbutmentIso X n e).hom =
+      (TStructure.t.abutmentMapHomologicalFunctorSpectralObjectIso H
+          (F.rightDerivedFunctor.obj ((singleFunctor C 0).obj X)) n).hom ≫ e.hom.app X := by
+  rfl
+
+omit [HasInjectiveResolutions C] in
+/-- The abutment identification commutes with morphisms in `C`. -/
+@[reassoc]
+lemma rightDerivedSpectralObjectAbutmentIso_hom_naturality {X Y : C} (f : X ⟶ Y) (n : ℕ)
+    (e : singleFunctor C 0 ⋙ F.rightDerivedFunctor ⋙ H.shift (n : ℤ) ≅ Ψ) :
+    (((F.rightDerivedSpectralObjectFunctor H).map f).hom (n : ℤ)).app
+        (ComposableArrows.mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ ⊤))) ≫
+      (F.rightDerivedSpectralObjectAbutmentIso Y n e).hom =
+    (F.rightDerivedSpectralObjectAbutmentIso X n e).hom ≫ Ψ.map f := by
+  have h₁ := TStructure.t.abutmentMapHomologicalFunctorSpectralObjectIso_hom_naturality H
+    (F.rightDerivedFunctor.map ((singleFunctor C 0).map f)) (n : ℤ)
+  have h₂ := e.hom.naturality f
+  simp only [Functor.comp_map] at h₂
+  simp only [rightDerivedSpectralObjectAbutmentIso_hom, rightDerivedSpectralObjectFunctor,
+    Functor.comp_map, Category.assoc]
+  rw [reassoc_of% h₁, h₂]
 
 end CategoryTheory.Functor

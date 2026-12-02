@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Holder.Iterated
 public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Topology.Sets.Opens
 import Mathlib.Analysis.Calculus.ContDiff.Comp
+import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.UniformLimitsDeriv
 import TauCeti.Analysis.Holder.IsBigO
@@ -82,6 +83,9 @@ domain `Ω`, shared with `TauCeti.CkHolderSpace`.
   controlled by the bound on the next derivative.
   `TauCeti.CkHolderSpaceOn.inclusionSuccLOfHolderOnWith` builds the inclusion on any open set from
   a uniform Hölder bound on the `k`-th derivative field of the elements of `C^{k+1,α}(Ω)`.
+* `TauCeti.CkHolderSpaceOn.iteratedFDerivHolderOfConvexL`: on a convex open set and for `α ≤ 1`,
+  the `i`-th derivative field for any `i ≤ k`, as a bounded map to the Hölder space `C^{0,α}(Ω)`
+  of bounded functions.
 
 * `TauCeti.CkHolderSpaceOn.topEquiv`: linear isometry identifying `C^{k,α}(⊤)` with
   `CkHolderSpace k α E F`.
@@ -779,9 +783,14 @@ def toBoundedContinuousFunctionCLM : CkHolderSpaceOn k α Ω F →L[ℝ] (Ω →
 theorem toBoundedContinuousFunctionCLM_apply (f : CkHolderSpaceOn k α Ω F) :
     toBoundedContinuousFunctionCLM f = f.toBoundedContinuousFunction := (rfl)
 
-/-- Evaluating the extension by zero at a point of `Ω` is continuous on `C^{k,α}(Ω)`. -/
-theorem continuous_extend_apply {x : E} (hx : x ∈ Ω) :
+/-- Evaluating the extension by zero at a point of `E` is continuous on `C^{k,α}(Ω)`: at a point
+outside `Ω` it is the constant `0`. -/
+theorem continuous_extend_apply (x : E) :
     Continuous fun f : CkHolderSpaceOn k α Ω F ↦ f.extend x := by
+  by_cases hx : x ∈ Ω
+  swap
+  · simp only [extend_apply_of_notMem _ hx]
+    exact continuous_const
   have h := (BoundedContinuousFunction.evalCLM ℝ (⟨x, hx⟩ : Ω)).continuous.comp
     (toBoundedContinuousFunctionCLM (k := k) (α := α) (F := F)).continuous
   convert h using 2 with f
@@ -1079,6 +1088,51 @@ theorem norm_inclusionSuccL_le (hconv : Convex ℝ (Ω : Set E)) (hα : α ≤ 1
 
 end inclusionSucc
 
+/-- On a convex open set and for `α ≤ 1`, the `i`-th derivative field of an element `f` of
+`C^{k,α}(Ω)` is `α`-Hölder on `Ω`, with constant `3 ‖f‖`. -/
+private theorem holderWith_iteratedFDeriv_of_convex (hconv : Convex ℝ (Ω : Set E))
+    (hα : α ≤ 1) (f : CkHolderSpaceOn k α Ω F) (i : Fin (k + 1)) :
+    HolderWith (3 * ‖f‖₊) α (f.iteratedFDeriv i : Ω → E [×i]→L[ℝ] F) := fun x y ↦ by
+  simpa [f.iteratedFDeriv_extend] using (f.holderOnWith_iteratedFDeriv_of_le f.extend_apply hconv
+    hα (Nat.lt_succ_iff.1 i.isLt)).holderWith x y
+
+/-- On a convex open set and for `α ≤ 1`, the `i`-th derivative field, for any `i ≤ k`, as a
+continuous linear map to the bounded Hölder space `C^{0,α}(Ω)`, of operator norm at most `4`
+(`TauCeti.CkHolderSpaceOn.norm_iteratedFDerivHolderOfConvexL_le`). For the top order `i = k` and
+any open set, `TauCeti.CkHolderSpaceOn.iteratedFDerivHolderL` is the corresponding map. -/
+def iteratedFDerivHolderOfConvexL (hconv : Convex ℝ (Ω : Set E)) (hα : α ≤ 1)
+    (i : Fin (k + 1)) : CkHolderSpaceOn k α Ω F →L[ℝ] HolderSpace α Ω (E [×i]→L[ℝ] F) :=
+  LinearMap.mkContinuous
+    { toFun f := HolderSpace.ofBoundedContinuousFunction (f.iteratedFDeriv i)
+        (holderWith_iteratedFDeriv_of_convex hconv hα f i).memHolder
+      map_add' f g := HolderSpace.ext fun x ↦ by
+        simp [HolderSpace.ofBoundedContinuousFunction_apply]
+      map_smul' c f := HolderSpace.ext fun x ↦ by
+        simp [HolderSpace.ofBoundedContinuousFunction_apply] }
+    4 fun f ↦ by
+      refine (HolderSpace.norm_le_of_norm_le_of_holderWith (M := ‖f‖) (K := 3 * ‖f‖₊)
+        (norm_nonneg f) (fun x ↦ ?_) fun x y ↦ ?_).trans_eq ?_
+      · simpa [HolderSpace.ofBoundedContinuousFunction_apply] using
+          ((f.iteratedFDeriv i).norm_coe_le_norm x).trans (f.norm_iteratedFDeriv_le i)
+      · simpa [HolderSpace.ofBoundedContinuousFunction_apply] using
+          holderWith_iteratedFDeriv_of_convex hconv hα f i x y
+      · push_cast
+        ring
+
+/-- The map `iteratedFDerivHolderOfConvexL hconv hα i` sends an element to its `i`-th derivative
+field. -/
+@[simp]
+theorem iteratedFDerivHolderOfConvexL_apply (hconv : Convex ℝ (Ω : Set E)) (hα : α ≤ 1)
+    (i : Fin (k + 1)) (f : CkHolderSpaceOn k α Ω F) (x : Ω) :
+    iteratedFDerivHolderOfConvexL hconv hα i f x = f.iteratedFDeriv i x := by
+  simp [iteratedFDerivHolderOfConvexL, HolderSpace.ofBoundedContinuousFunction_apply]
+
+/-- The `i`-th derivative map to the bounded Hölder space on a convex open set has operator norm at
+most `4`. -/
+theorem norm_iteratedFDerivHolderOfConvexL_le (hconv : Convex ℝ (Ω : Set E)) (hα : α ≤ 1)
+    (i : Fin (k + 1)) : ‖iteratedFDerivHolderOfConvexL (F := F) hconv hα i‖ ≤ 4 :=
+  LinearMap.mkContinuous_norm_le _ (by norm_num) _
+
 section isCompact
 
 /-- **`C^{k+1}` functions near a compact set are `C^{k,α}`.** For `α ≤ 1`, a function that is
@@ -1271,17 +1325,19 @@ theorem _root_.ContDiffOn.exists_ckHolderSpaceOn_ball
     {P : Type uP} {V : Type uV} [NormedAddCommGroup P] [NormedSpace ℝ P]
     [NormedAddCommGroup V] [NormedSpace ℝ V] {φ : P → V} {s : Set P} {a : P}
     {n : ℕ} {α C : ℝ≥0} (hf : ContDiffOn ℝ n φ s) (hs : s ∈ 𝓝 a)
-    (hα : α ≤ 1) (hH : HolderOnWith C α (_root_.iteratedFDeriv ℝ n φ) s) :
+    (hH : HolderOnWith C α (_root_.iteratedFDeriv ℝ n φ) s) :
     ∃ r > 0, ball a r ⊆ s ∧
       ∃ g : CkHolderSpaceOn n α ⟨ball a r, isOpen_ball⟩ V, ∀ x, g x = φ x := by
-  obtain ⟨ρ, hρ, hρs, M, _, hb, _⟩ :=
-    hf.exists_ball_bounds_and_holderOnWith_iteratedFDeriv hs hα hH
+  obtain ⟨r, hr, A, hA⟩ := ContDiffAt.exists_ball_bound_iteratedFDeriv (hf.contDiffAt hs)
+  obtain ⟨ρ, hρ, hρs⟩ := Metric.eventually_nhds_iff_ball.mp
+    (Filter.Eventually.and (ball_mem_nhds a hr) hs)
+  have hρs' : ball a ρ ⊆ s := fun x hx ↦ (hρs x hx).2
   let Ω : Opens P := ⟨ball a ρ, isOpen_ball⟩
   have hbound : ∀ j ≤ n, ∃ A, ∀ x : Ω, ‖_root_.iteratedFDeriv ℝ j φ x‖ ≤ A :=
-    fun j hj ↦ ⟨(M : ℝ), fun x ↦ hb j hj x x.property⟩
+    fun j hj ↦ ⟨A, fun x ↦ hA j hj x (hρs x x.property).1⟩
   have hholder : MemHolder α (fun x : Ω ↦ _root_.iteratedFDeriv ℝ n φ x) :=
-    ⟨C, fun x y ↦ hH x (hρs x.property) y (hρs y.property)⟩
-  exact ⟨ρ, hρ, hρs, CkHolderSpaceOn.ofContDiffOn φ (hf.mono hρs) hbound hholder,
-    fun x ↦ CkHolderSpaceOn.ofContDiffOn_apply φ (hf.mono hρs) hbound hholder x⟩
+    ⟨C, fun x y ↦ hH x (hρs' x.property) y (hρs' y.property)⟩
+  exact ⟨ρ, hρ, hρs', CkHolderSpaceOn.ofContDiffOn φ (hf.mono hρs') hbound hholder,
+    fun x ↦ CkHolderSpaceOn.ofContDiffOn_apply φ (hf.mono hρs') hbound hholder x⟩
 
 end TauCeti

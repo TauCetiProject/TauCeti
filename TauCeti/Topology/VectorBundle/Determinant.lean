@@ -326,6 +326,15 @@ def vectorPrebundle : VectorPrebundle 𝕜 𝕜 (DetBundle 𝕜 F E) where
     ext v : 1
     exact pretrivialization_apply_mk _ _ v
 
+/-- The atlas of the determinant prebundle consists of the pretrivializations induced by the
+trivializations in the atlas of `E`. -/
+theorem mem_pretrivializationAtlas_vectorPrebundle
+    {e' : Pretrivialization 𝕜 (π 𝕜 (DetBundle 𝕜 F E))} :
+    e' ∈ (vectorPrebundle 𝕜 F E).pretrivializationAtlas ↔
+      ∃ (e : Trivialization F (π F E)) (_ : MemTrivializationAtlas e),
+        e' = pretrivialization e :=
+  Iff.rfl
+
 /-- The topology of the determinant line bundle, for which the trivializations induced from those
 of `E` are local trivializations. -/
 instance topologicalSpaceTotalSpace : TopologicalSpace (TotalSpace 𝕜 (DetBundle 𝕜 F E)) :=

@@ -95,7 +95,9 @@ use.
 * `ContinuousLinearMap.apply_self_eq_norm_sq_mul_apply_inv_norm_smul`: the diagonal of a
   continuous bilinear form at `v` is `‖v‖²` times its value at the unit vector `‖v‖⁻¹ • v`.
 * `TauCeti.mul_norm_sq_le_of_forall_mem_sphere`: a lower bound `c` for the diagonal of a
-  continuous bilinear form on the unit sphere gives `c ‖v‖² ≤ b v v` for every `v`.
+  continuous bilinear form on the unit sphere gives `c ‖v‖² ≤ b v v` for every `v`;
+  `LinearMap.BilinForm.mul_norm_sq_le_of_forall_mem_sphere` is the same for a bilinear form on a
+  finite-dimensional space.
 * `IsCompact.exists_pos_forall_mul_norm_sq_le`: in finite dimensions, a family of continuous
   bilinear forms, continuous on a compact set and positive on nonzero diagonal vectors, is bounded
   below on the diagonal by one positive multiple of the squared norm.
@@ -462,6 +464,15 @@ theorem mul_norm_sq_le_of_forall_mem_sphere {E : Type*} [NormedAddCommGroup E]
   · simp
   rw [ContinuousLinearMap.apply_self_eq_norm_sq_mul_apply_inv_norm_smul, mul_comm]
   exact mul_le_mul_of_nonneg_left (h _ (by simp [norm_smul, hv])) (by positivity)
+
+/-- On a finite-dimensional real normed space, a bilinear form `B` with `c ≤ B u u` on the unit
+sphere satisfies `c ‖v‖² ≤ B v v` for every `v`. -/
+theorem _root_.LinearMap.BilinForm.mul_norm_sq_le_of_forall_mem_sphere {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    (B : LinearMap.BilinForm ℝ E) {c : ℝ} (h : ∀ u ∈ Metric.sphere (0 : E) 1, c ≤ B u u)
+    (v : E) : c * ‖v‖ ^ 2 ≤ B v v := by
+  simpa using TauCeti.mul_norm_sq_le_of_forall_mem_sphere (b := B.toContinuousBilinearMap)
+    (fun u hu ↦ by simpa using h u hu) v
 
 /-- **Uniform coercivity over a compact family.** On a finite-dimensional real normed space, let
 `b x` be a family of continuous bilinear forms, continuous on a compact set `K`, such that

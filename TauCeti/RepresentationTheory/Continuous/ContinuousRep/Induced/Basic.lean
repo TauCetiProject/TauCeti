@@ -45,6 +45,8 @@ coset of `H`.
   homeomorphism `indV H σ ≃L[A] (S → U)`.
 * `TauCeti.ContinuousRep.indInvariantsEquiv`: Shapiro's lemma on invariants,
   `(ind H σ)^Γ ≃ U^H` by evaluation at `1`.
+* `TauCeti.ContinuousRep.indTrivialEquiv`: the induction of the trivial representation on `U`
+  as the module of functions `H\Γ → U` on the right cosets.
 
 ## Main results
 
@@ -55,11 +57,17 @@ coset of `H`.
   Mathlib's `ContRepresentation.coind`.
 * `TauCeti.ContinuousRep.isModuleTopology_indV`: for a finite right transversal, the topology of
   the induced module is the module topology.
+* `TauCeti.ContinuousRep.moduleFinite_indV`,
+  `TauCeti.ContinuousRep.isModuleTopology_indV_of_finiteIndex`: for `H` of finite index, the
+  induced module of a finite module is finite, and carries the module topology when `U` does.
 * `TauCeti.ContinuousRep.finrank_indV`: the induced module has rank `[Γ : H] · rank U`.
 * `TauCeti.ContinuousRep.ind_apply_indSingle`: `h • e_u = e_{σ h u}` for `h ∈ H`.
 * `TauCeti.ContinuousRep.Hom.ind_indSingle`: naturality of `e_u`, `f.ind e_u = e_{f u}`.
 * `TauCeti.ContinuousRep.finsum_ind_indSingle`: every element of the induced module is the sum of
   its pieces on the cosets of `H`.
+* `TauCeti.ContinuousRep.indTrivialEquiv_ind`: `Ind 1` is the permutation representation on
+  `H\Γ`, with `g` acting by `Hx ↦ Hxg`; `TauCeti.ContinuousRep.finrank_indV_trivial`: for `H` of
+  finite index it has rank `[Γ : H]`.
 -/
 
 public section
@@ -449,7 +457,86 @@ theorem finrank_indV [StrongRankCondition A] [Module.Free A U] [Module.Finite A 
 
 end Transversal
 
+section FiniteIndex
+
+variable [H.FiniteIndex] (σ : ContinuousRep H A U) (hH : IsOpen (H : Set Γ))
+
+include hH in
+/-- **The induced module is finite.** For an open subgroup of finite index, the induced module of
+a finite module is finite. -/
+theorem moduleFinite_indV [Module.Finite A U] : Module.Finite A (indV H σ) :=
+  haveI hT := (default : H.RightTransversal).property
+  haveI := hT.finite_right_iff.2 ‹H.FiniteIndex›
+  .equiv (indVEquivPi σ hH hT).symm.toLinearEquiv
+
+include hH in
+/-- For an open subgroup of finite index, if `U` carries the module topology then so does the
+induced module. -/
+theorem isModuleTopology_indV_of_finiteIndex [IsModuleTopology A U] :
+    IsModuleTopology A (indV H σ) :=
+  haveI hT := (default : H.RightTransversal).property
+  haveI := hT.finite_right_iff.2 ‹H.FiniteIndex›
+  isModuleTopology_indV σ hH hT
+
+end FiniteIndex
+
 end Ring
+
+section Trivial
+
+variable {Γ A U : Type*} [Group Γ] [TopologicalSpace Γ] [IsTopologicalGroup Γ]
+  [Ring A] [TopologicalSpace A] [AddCommGroup U] [Module A U] [TopologicalSpace U]
+  [IsTopologicalAddGroup U] [ContinuousSMul A U] {H : Subgroup Γ} (hH : IsOpen (H : Set Γ))
+
+omit [IsTopologicalGroup Γ] in
+/-- An element of the induced module of the trivial representation is constant on right cosets
+of `H`. -/
+theorem indV_trivial_apply_eq_of_rightRel (f : indV H (trivial H A U)) {x y : Γ}
+    (hxy : QuotientGroup.rightRel H x y) : (f : C(Γ, U)) x = (f : C(Γ, U)) y := by
+  rw [QuotientGroup.rightRel_apply] at hxy
+  have h := (mem_indV _).1 f.property ⟨y * x⁻¹, hxy⟩ x
+  rw [inv_mul_cancel_right, trivial_apply] at h
+  exact h.symm
+
+/-- **`Ind 1` is the module of functions on the right cosets `H\Γ`.** More generally, the
+induction of the trivial representation on `U` is the module of functions `H\Γ → U`. -/
+noncomputable def indTrivialEquiv :
+    indV H (trivial H A U) ≃ₗ[A] (Quotient (QuotientGroup.rightRel H) → U) where
+  toFun f := Quotient.lift (f : C(Γ, U)) fun _ _ ↦ indV_trivial_apply_eq_of_rightRel f
+  invFun φ := indVMk (trivial H A U) hH (fun x ↦ φ (Quotient.mk _ x)) fun h x ↦ by
+    rw [trivial_apply]
+    exact congrArg φ (Quotient.sound (by simp [QuotientGroup.rightRel_apply]))
+  map_add' _ _ := funext fun q ↦ Quotient.inductionOn q fun _ ↦ by simp
+  map_smul' _ _ := funext fun q ↦ Quotient.inductionOn q fun _ ↦ by simp
+  left_inv f := Subtype.ext (ContinuousMap.ext fun x ↦ indVMk_apply _ hH _ _ x)
+  right_inv φ := funext fun q ↦ Quotient.inductionOn q fun x ↦ indVMk_apply _ hH _ _ x
+
+@[simp]
+theorem indTrivialEquiv_apply_mk (f : indV H (trivial H A U)) (x : Γ) :
+    indTrivialEquiv hH f (Quotient.mk _ x) = (f : C(Γ, U)) x :=
+  (rfl)
+
+@[simp]
+theorem indTrivialEquiv_symm_apply (φ : Quotient (QuotientGroup.rightRel H) → U) (x : Γ) :
+    ((indTrivialEquiv (A := A) hH).symm φ : C(Γ, U)) x = φ (Quotient.mk _ x) :=
+  (rfl)
+
+/-- **`Ind 1` is the permutation representation.** Under `indTrivialEquiv`, `g` acts by right
+translation of the right cosets, `Hx ↦ Hxg`. -/
+theorem indTrivialEquiv_ind [LocallyCompactSpace Γ] (g : Γ) (f : indV H (trivial H A U)) (x : Γ) :
+    indTrivialEquiv hH (ind H (trivial H A U) g f) (Quotient.mk _ x) =
+      indTrivialEquiv hH f (Quotient.mk _ (x * g)) := by
+  rw [indTrivialEquiv_apply_mk, indTrivialEquiv_apply_mk, ind_apply_apply]
+
+include hH in
+/-- For `H` of finite index, `Ind 1` has rank `[Γ : H]`. -/
+theorem finrank_indV_trivial [IsTopologicalRing A] [StrongRankCondition A] [H.FiniteIndex] :
+    Module.finrank A (indV H (trivial H A A)) = H.index := by
+  have := H.fintypeQuotientOfFiniteIndex
+  rw [(indTrivialEquiv hH).finrank_eq, Module.finrank_fintype_fun_eq_card,
+    QuotientGroup.card_quotient_rightRel, Subgroup.index_eq_card, Nat.card_eq_fintype_card]
+
+end Trivial
 
 section Invariants
 
