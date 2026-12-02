@@ -130,8 +130,8 @@ theorem strongLiar_of_prime {n a : ℕ} (hp : n.Prime) (hodd : Odd n) (ha : 0 < 
 /-- `3` is a strong liar for `7`: `6 = 2 * 3` and `3 ^ 3 = -1` in `ZMod 7`. -/
 example : StrongLiar 7 3 := by
   have h : (7 - 1).factorization 2 = 1 := by
-    rw [show 7 - 1 = 2 * 3 by norm_num]
-    exact Nat.prime_two.factorization_self_mul_of_not_dvd (by decide)
+    rw [show 7 - 1 = 2 ^ 1 * 3 by norm_num]
+    exact Nat.prime_two.factorization_pow_mul_of_not_dvd 1 (by decide)
   refine strongLiar_of_pow_eq_neg_one (j := 0) (by norm_num) (by decide) (by norm_num)
     (by norm_num) (by rw [h]; norm_num) ?_
   rw [h]
@@ -144,8 +144,8 @@ example (a : ℕ) : ¬ StrongLiar 1 a := fun h ↦ (lt_irrefl 1 h.one_lt).elim
 `2 ^ 1023 = 1` in `ZMod 2047`. -/
 example : ¬ Nat.Prime 2047 ∧ StrongLiar 2047 2 := by
   have h : (2047 - 1).factorization 2 = 1 := by
-    rw [show 2047 - 1 = 2 * 1023 by norm_num]
-    exact Nat.prime_two.factorization_self_mul_of_not_dvd (by decide)
+    rw [show 2047 - 1 = 2 ^ 1 * 1023 by norm_num]
+    exact Nat.prime_two.factorization_pow_mul_of_not_dvd 1 (by decide)
   refine ⟨by norm_num, strongLiar_of_pow_eq_one (by norm_num) (by decide) (by norm_num)
     (by norm_num) ?_⟩
   rw [h]
