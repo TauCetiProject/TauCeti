@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.LocalRing.RamificationGroup.Basic
 public import TauCeti.RingTheory.LocalRing.RingHom.Subalgebra
 import TauCeti.GroupTheory.Index.Basic
 import TauCeti.NumberTheory.RamificationInertia.SeparableDegree
+import TauCeti.RingTheory.LocalRing.FixedPoints.ResidueField
 
 /-!
 # Ramification groups and separable residue degrees
@@ -83,16 +84,8 @@ theorem index_ramificationGroup_zero_sup_eq_finSepDegree (H : Subgroup G) :
   have hH := natCard_eq_natCard_ramificationGroup_zero_mul_finSepDegree
     (FixedPoints.subalgebra A B H) H (B := B)
   -- The separable degree is multiplicative in the residue tower of `A ⊆ B^H ⊆ B`.
-  have := Algebra.IsInvariant.isIntegral (FixedPoints.subalgebra A B H) B H
-  have : Algebra.IsIntegral B (ResidueField B) :=
-    .of_surjective (Algebra.ofId B (ResidueField B)) residue_surjective
-  have : Algebra.IsIntegral (FixedPoints.subalgebra A B H) (ResidueField B) := .trans B
-  have : IsScalarTower (FixedPoints.subalgebra A B H) (ResidueField (FixedPoints.subalgebra A B H))
-      (ResidueField B) :=
-    -- Both maps into `ResidueField B` are the residue map of `B` after `B^H → B`, by definition.
-    .of_algebraMap_eq fun _ ↦ rfl
   have : Algebra.IsIntegral (ResidueField (FixedPoints.subalgebra A B H)) (ResidueField B) :=
-    .tower_top (FixedPoints.subalgebra A B H)
+    isIntegral_residueField_fixedPoints_subalgebra A B H
   have hmul := Field.finSepDegree_mul_finSepDegree_of_isAlgebraic (ResidueField A)
     (ResidueField (FixedPoints.subalgebra A B H)) (ResidueField B)
   -- Compare with the product formula `[G : G_0 H] · #G_0 · #H = #G · #H_0`.

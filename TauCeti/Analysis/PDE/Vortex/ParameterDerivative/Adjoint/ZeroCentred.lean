@@ -360,9 +360,10 @@ theorem exists_forall_norm_exp_mul_softMinDist_smul_iteratedDeriv_adjoint_orthog
     hKb (φ := softMinDist 1 D.toFinset) hx hsol hframe hax ha hb hβ hβb
       (hKAb x D hx hbound hxb hsol hframe hD (a t₀) hax)
       (hK₀b x D hx hbound hxb hsol hframe hD (a t₀) hax) fun j hj ↦
-        hKπb j x D hx hbound hxb hsol hframe hD a t₀ hax (ha.of_le (by exact_mod_cast hj)) β M
-          (fun i hi ↦ hb i (Finset.Icc_subset_Icc_right hj hi))
-          (fun i hi ↦ hβ i (Finset.Icc_subset_Icc_right hj hi))
-          (fun i hi ↦ hβb i (Finset.Icc_subset_Icc_right hj hi))⟩
+        have hjn := (Finset.mem_Icc.1 hj).2
+        hKπb j x D hx hbound hxb hsol hframe hD a t₀ hax (ha.of_le (by exact_mod_cast hjn)) β M
+          (fun i hi ↦ hb i (Finset.Icc_subset_Icc_right hjn hi))
+          (fun i hi ↦ hβ i (Finset.Icc_subset_Icc_right hjn hi))
+          (fun i hi ↦ hβb i (Finset.Icc_subset_Icc_right hjn hi))⟩
 
 end TauCeti.Vortex
