@@ -89,26 +89,26 @@ private theorem eqOn_invDedekindZetaCompletionFactor_mul_completedPartialZeta
   rw [Pi.mul_apply, completedPartialZeta_eq_mul_LSeries_rayClassCoeff_one I hs, ← mul_assoc,
     invDedekindZetaCompletionFactor_mul_eq_one K (zero_lt_one.trans hs), one_mul]
 
+/-- The reciprocal archimedean factor times a completed partial zeta function is analytic on
+`Re s > 1`. -/
+private theorem analyticOnNhd_invDedekindZetaCompletionFactor_mul_completedPartialZeta
+    (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
+    AnalyticOnNhd ℂ (invDedekindZetaCompletionFactor K * completedPartialZeta I)
+      {s | 1 < s.re} := fun s hs ↦ by
+  have h0 : s ≠ 0 := by rintro rfl; norm_num at hs
+  have h1 : s ≠ 1 := by rintro rfl; norm_num at hs
+  exact analyticAt_invDedekindZetaCompletionFactor_mul_completedPartialZeta I h0 h1
+
 /-- The partial zeta function of the class `[I]⁻¹` is the normal form of the reciprocal
 archimedean factor times `Z(I, ·)`. -/
 private theorem partialZeta_eq_toMeromorphicNFOn (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
     partialZeta (Modulus.one K) (oneEquivClassGroup.symm (ClassGroup.mk K I)⁻¹) =
       toMeromorphicNFOn (invDedekindZetaCompletionFactor K * completedPartialZeta I) univ := by
   rw [partialZeta_def]
-  refine meromorphicContinuation_eq_toMeromorphicNFOn
-    (meromorphic_invDedekindZetaCompletionFactor_mul_completedPartialZeta I) (fun s hs ↦ ?_)
+  exact meromorphicContinuation_eq_toMeromorphicNFOn
+    (meromorphic_invDedekindZetaCompletionFactor_mul_completedPartialZeta I)
+    (analyticOnNhd_invDedekindZetaCompletionFactor_mul_completedPartialZeta I)
     (eqOn_invDedekindZetaCompletionFactor_mul_completedPartialZeta I)
-  have h0 : s ≠ 0 := by rintro rfl; norm_num at hs
-  have h1 : s ≠ 1 := by rintro rfl; norm_num at hs
-  exact analyticAt_invDedekindZetaCompletionFactor_mul_completedPartialZeta I h0 h1
-
-/-- Every ideal class of the trivial modulus is the class `[I]⁻¹` of some invertible fractional
-ideal `I`. -/
-private theorem exists_oneEquivClassGroup_symm_eq (c : RayClassGroup (Modulus.one K)) :
-    ∃ I : (FractionalIdeal (𝓞 K)⁰ K)ˣ, oneEquivClassGroup.symm (ClassGroup.mk K I)⁻¹ = c := by
-  obtain ⟨J, hJ⟩ := ClassGroup.mk0_surjective (oneEquivClassGroup c)⁻¹
-  refine ⟨FractionalIdeal.mk0 K J, ?_⟩
-  rw [ClassGroup.mk_mk0, hJ, inv_inv, MulEquiv.symm_apply_apply]
 
 /-- **The partial zeta function of an ideal class and Hecke's completion, as germs.** At every
 complex number `s`, including the poles `0` and `1` of `Z(I, ·)`, the partial zeta function of the
@@ -118,9 +118,11 @@ theorem partialZeta_eventuallyEq_invDedekindZetaCompletionFactor_mul
     (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) (s : ℂ) :
     partialZeta (Modulus.one K) (oneEquivClassGroup.symm (ClassGroup.mk K I)⁻¹) =ᶠ[𝓝[≠] s]
       fun z ↦ invDedekindZetaCompletionFactor K z * completedPartialZeta I z := by
-  rw [partialZeta_eq_toMeromorphicNFOn]
-  exact (meromorphic_invDedekindZetaCompletionFactor_mul_completedPartialZeta I).meromorphicOn
-    |>.toMeromorphicNFOn_eq_self_on_nhdsNE (mem_univ s)
+  rw [partialZeta_def]
+  exact meromorphicContinuation_eventuallyEq
+    (meromorphic_invDedekindZetaCompletionFactor_mul_completedPartialZeta I)
+    (analyticOnNhd_invDedekindZetaCompletionFactor_mul_completedPartialZeta I)
+    (eqOn_invDedekindZetaCompletionFactor_mul_completedPartialZeta I) s
 
 /-- **The partial zeta function of an ideal class from Hecke's completion.** Away from `0` and `1`,
 the partial zeta function of the class `[I]⁻¹` is
@@ -129,9 +131,12 @@ theorem partialZeta_eq_invDedekindZetaCompletionFactor_mul (I : (FractionalIdeal
     {s : ℂ} (h0 : s ≠ 0) (h1 : s ≠ 1) :
     partialZeta (Modulus.one K) (oneEquivClassGroup.symm (ClassGroup.mk K I)⁻¹) s =
       invDedekindZetaCompletionFactor K s * completedPartialZeta I s := by
-  rw [partialZeta_eq_toMeromorphicNFOn, toMeromorphicNFOn_apply_of_analyticAt
+  rw [partialZeta_def]
+  exact meromorphicContinuation_apply
     (meromorphic_invDedekindZetaCompletionFactor_mul_completedPartialZeta I)
-    (analyticAt_invDedekindZetaCompletionFactor_mul_completedPartialZeta I h0 h1), Pi.mul_apply]
+    (analyticOnNhd_invDedekindZetaCompletionFactor_mul_completedPartialZeta I)
+    (eqOn_invDedekindZetaCompletionFactor_mul_completedPartialZeta I)
+    (analyticAt_invDedekindZetaCompletionFactor_mul_completedPartialZeta I h0 h1)
 
 /-- **Hecke's completed partial zeta function completes the partial zeta function**, Neukirch VII
 (5.4) and (5.9): on `Re s > 0`, `s ≠ 1`, the completed partial zeta function of `I` is
@@ -173,7 +178,7 @@ theorem analyticAt_partialZeta_of_modulus_one (c : RayClassGroup (Modulus.one K)
   by_cases h0 : s = 0
   · subst h0
     exact meromorphicOrderAt_invDedekindZetaCompletionFactor_mul_zero_nonneg K
-      (meromorphic_completedPartialZeta I 0) (meromorphicOrderAt_completedPartialZeta_zero I)
+      (meromorphic_completedPartialZeta I 0) (meromorphicOrderAt_completedPartialZeta_zero I).ge
   · exact (analyticAt_invDedekindZetaCompletionFactor_mul_completedPartialZeta I h0 hs)
       |>.meromorphicOrderAt_nonneg
 

@@ -12,7 +12,6 @@ public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Regroup
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Weight
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.Count.Basic
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.MainTerm
-import Mathlib.NumberTheory.LSeries.Deriv
 import Mathlib.NumberTheory.LSeries.Linearity
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Estimates
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.Restrict
@@ -448,10 +447,8 @@ theorem meromorphic_partialZeta (𝔪 : Modulus K) (c : RayClassGroup 𝔪) :
 
 /-- The partial zeta function of a ray class is holomorphic on `Re s > 1`. -/
 theorem analyticOnNhd_partialZeta (𝔪 : Modulus K) (c : RayClassGroup 𝔪) :
-    AnalyticOnNhd ℂ (partialZeta 𝔪 c) {s | 1 < s.re} := by
-  refine analyticOnNhd_meromorphicContinuation ((LSeries_analyticOnNhd _).mono fun s hs ↦ ?_)
-  exact (LSeries.abscissaOfAbsConv_le_of_forall_lt_LSeriesSummable fun y hy ↦
-    LSeriesSummable_rayClassCoeff 𝔪 c (by simpa using hy)).trans_lt
-      (EReal.coe_lt_coe_iff.mpr hs)
+    AnalyticOnNhd ℂ (partialZeta 𝔪 c) {s | 1 < s.re} :=
+  analyticOnNhd_meromorphicContinuation
+    (analyticOnNhd_LSeries_of_bounded (norm_rayClassCoeff_le_one 𝔪 c))
 
 end TauCeti.LFunctions
