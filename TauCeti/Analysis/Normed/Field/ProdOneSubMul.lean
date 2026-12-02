@@ -27,6 +27,7 @@ For reciprocal Artin local factors at `z = Nv⁻ˢ`, this is the local
 public section
 
 open scoped BigOperators
+open Metric
 
 namespace TauCeti
 
@@ -55,10 +56,13 @@ theorem norm_inv_prod_one_sub_mul_le {ι K : Type*} [NormedField K]
     (α : ι → K) (s : Finset ι) {d : ℕ} (hd : s.card ≤ d)
     (hα : ∀ i ∈ s, ‖α i‖ ≤ 1) {z : K} {θ : ℝ} (hz : ‖z‖ ≤ θ) (hθ : θ < 1) :
     ‖(∏ i ∈ s, (1 - α i * z))⁻¹‖ ≤ (1 - θ)⁻¹ ^ d := by
-  have hB : 1 ≤ (1 - θ)⁻¹ := le_of_max_le_left (max_one_norm_inv_one_sub_le hz hθ)
-  have hf (i : ι) (hi : i ∈ s) : ‖(1 - α i * z)⁻¹‖ ≤ (1 - θ)⁻¹ :=
-    le_of_max_le_right
-      (max_one_norm_inv_one_sub_le ((norm_mul_le_of_norm_le_one_left (hα i hi) z).trans hz) hθ)
+  have hB : 1 ≤ (1 - θ)⁻¹ :=
+    (one_le_inv₀ (sub_pos.mpr hθ)).2 (sub_le_self _ ((norm_nonneg z).trans hz))
+  have hr : θ < ‖(1 : K) - 0‖ := by simpa only [sub_zero, norm_one] using hθ
+  have hf (i : ι) (hi : i ∈ s) : ‖(1 - α i * z)⁻¹‖ ≤ (1 - θ)⁻¹ := by
+    have h : ‖α i * z‖ ≤ θ := (norm_mul_le_of_norm_le_one_left (hα i hi) z).trans hz
+    simpa only [sub_zero, norm_one] using
+      norm_inv_sub_le_of_mem_closedBall (mem_closedBall_zero_iff.mpr h) hr
   rw [← Finset.prod_inv_distrib, norm_prod]
   calc
     _ ≤ ∏ _i ∈ s, (1 - θ)⁻¹ := Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) hf
@@ -74,19 +78,22 @@ theorem norm_inv_prod_one_sub_mul_sub_one_le {ι K : Type*} [NormedField K]
   rw [← Finset.prod_inv_distrib]
   let B : ℝ := (1 - θ)⁻¹
   let f (i : ι) : K := (1 - α i * z)⁻¹
-  have hB : 1 ≤ B := le_of_max_le_left (max_one_norm_inv_one_sub_le hz hθ)
+  have hB : 1 ≤ B :=
+    (one_le_inv₀ (sub_pos.mpr hθ)).2 (sub_le_self _ ((norm_nonneg z).trans hz))
   have hsmall (i : ι) (hi : i ∈ s) : ‖α i * z‖ ≤ ‖z‖ :=
     norm_mul_le_of_norm_le_one_left (hα i hi) z
-  have hf (i : ι) (hi : i ∈ s) : ‖f i‖ ≤ B :=
-    le_of_max_le_right (max_one_norm_inv_one_sub_le ((hsmall i hi).trans hz) hθ)
+  have hr : θ < ‖(1 : K) - 0‖ := by simpa only [sub_zero, norm_one] using hθ
+  have hf (i : ι) (hi : i ∈ s) : ‖f i‖ ≤ B := by
+    simpa only [sub_zero, norm_one] using
+      norm_inv_sub_le_of_mem_closedBall (mem_closedBall_zero_iff.mpr ((hsmall i hi).trans hz)) hr
   have hdiff (i : ι) (hi : i ∈ s) : ‖f i - 1‖ ≤ B * ‖z‖ := by
     have hne : 1 - α i * z ≠ 0 :=
       Finset.prod_ne_zero_iff.mp (prod_one_sub_mul_ne_zero α s hα (hz.trans_lt hθ)) i hi
-    have hfactor : f i - 1 = f i * (α i * z) := by
-      have hcancel : f i * (1 - α i * z) = 1 := by simp only [f, inv_mul_cancel₀ hne]
-      simpa only [mul_sub, mul_one, sub_sub_cancel] using congrArg (f i - ·) hcancel.symm
-    simpa only [← norm_mul, ← hfactor] using
-      mul_le_mul (hf i hi) (hsmall i hi) (norm_nonneg _) (zero_le_one.trans hB)
+    have hfactor : ‖f i - 1‖ = ‖α i * z‖ * ‖f i‖ := by
+      simpa only [dist_eq_norm, inv_one, norm_one, sub_sub_cancel_left, norm_neg, mul_one,
+        div_eq_mul_inv, ← norm_inv] using dist_inv_inv₀ hne one_ne_zero
+    rw [hfactor, mul_comm B]
+    exact mul_le_mul (hsmall i hi) (hf i hi) (norm_nonneg _) (norm_nonneg z)
   calc
     ‖∏ i ∈ s, f i - 1‖ ≤ B ^ (s.card - 1) * ∑ i ∈ s, ‖f i - 1‖ := by
       simpa only [Finset.prod_const_one] using norm_prod_sub_prod_le_pow_mul_sum_norm_sub s
