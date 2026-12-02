@@ -37,6 +37,8 @@ line `Re s = 1`.
 
 * `TauCeti.sum_Ico_rpow_le`: `∑ j ∈ Ico 1 n, (j : ℝ) ^ α ≤ (n : ℝ) ^ (α + 1) / (α + 1)` for
   `-1 < α` and every `n : ℕ`.
+* `TauCeti.sum_range_add_one_rpow_le`: the sharper `∑_{j=1}^{n} j^α ≤ n^{α+1} / (α + 1)` in the
+  sublinear regime `-1 < α ≤ 0`, where `t ↦ t^α` is antitone.
 * `TauCeti.isBigO_sum_Ico_rpow_one_iff` and `TauCeti.isTheta_sum_Ico_rpow_one_iff`:
   `O(1)` and `Θ(1)` characterizations (`α < -1`).
 * `TauCeti.isBigO_sum_Ico_rpow_log_iff` and `TauCeti.isTheta_sum_Ico_rpow_log_iff`:
@@ -60,6 +62,21 @@ public section
 open Asymptotics Filter Finset Topology
 
 namespace TauCeti
+
+/-- **Sharp upper bound on partial sums of sublinear real powers.** For `-1 < α ≤ 0` and every
+natural number `n`, `∑_{j=1}^{n} j^α ≤ n^{α+1} / (α + 1)`: each term `j^α` is at most the
+backward difference of `t ↦ t^{α+1} / (α + 1)` at `j`, and these differences telescope. -/
+theorem sum_range_add_one_rpow_le {α : ℝ} (hα : -1 < α) (hα₀ : α ≤ 0) (n : ℕ) :
+    ∑ j ∈ range n, ((j : ℝ) + 1) ^ α ≤ (n : ℝ) ^ (α + 1) / (α + 1) := by
+  have hα₁ : 0 < α + 1 := by linarith
+  calc ∑ j ∈ range n, ((j : ℝ) + 1) ^ α
+      ≤ ∑ j ∈ range n, ((((j + 1 : ℕ) : ℝ)) ^ (α + 1) - ((j : ℕ) : ℝ) ^ (α + 1)) / (α + 1) :=
+        sum_le_sum fun j _ ↦ by
+          simpa [Nat.cast_add, Nat.cast_one] using Real.rpow_le_rpow_sub_sub_one_rpow_div hα hα₀
+            (le_add_of_nonneg_left (Nat.cast_nonneg j) : (1 : ℝ) ≤ j + 1)
+    _ = (n : ℝ) ^ (α + 1) / (α + 1) := by
+        rw [← sum_div, sum_range_sub (fun k : ℕ ↦ (k : ℝ) ^ (α + 1)) n, Nat.cast_zero,
+          Real.zero_rpow hα₁.ne', sub_zero]
 
 /-- **Explicit upper bound on partial sums of real powers.** For `-1 < α` and every natural number
 `n`, `∑ j ∈ Ico 1 n, (j : ℝ) ^ α ≤ (n : ℝ) ^ (α + 1) / (α + 1)`. -/

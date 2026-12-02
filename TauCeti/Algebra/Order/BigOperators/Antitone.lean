@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Order.BigOperators.GroupWithZero.Finset
 public import Mathlib.Data.Finset.Max
+public import Mathlib.Logic.Equiv.Defs
+import Mathlib.Algebra.Order.Chebyshev
 
 /-!
 # Products of antitone sequences over finite sets of indices
@@ -22,6 +24,16 @@ least `n + 1`, and its product is at most `(∏ i ∈ range n, f i) * f (n + 1)`
 right-hand side is strictly smaller than the product over `range (n + 1)`, which gives an explicit
 gap between the initial segment and every other set of the same size. This is how a dominant term
 is singled out among the products of `n` entries of a decreasing sequence of norms.
+
+The additive counterpart holds in any ordered additive commutative monoid, with no sign condition:
+the sum of an antitone sequence over `s` is at most its sum over `range #s`
+(`Finset.sum_le_sum_range_card`). Applied to the images of initial segments under a permutation `σ`
+of `ℕ`, it says that the partial sums of `w ∘ σ` are at most those of an antitone `w`. Abel's
+inequality then gives the **rearrangement inequality**
+`∑_{n < N} w (σ n) * a n ≤ ∑_{n < N} w n * a n` against every nonnegative antitone `a`
+(`Finset.sum_range_mul_comp_perm_le`). Unlike Mathlib's
+rearrangement inequality `Monovary.sum_mul_comp_perm_le_sum_mul`, the permutation need not
+preserve the index set `range N`.
 -/
 
 public section
@@ -113,5 +125,34 @@ theorem prod_le_prod_range_mul_of_not_subset (hf₀ : ∀ i, 0 ≤ f i) (hf : An
     exact hf hm
   · exact mul_le_mul herase (hf hm) (hf₀ m)
       (prod_nonneg_of_nonempty (nonempty_range_iff.2 hn.ne') fun i _ ↦ hf₀ i)
+
+/-- For an antitone sequence `f` in an ordered additive commutative monoid, the sum of `f` over a
+finite set `s` of indices is at most its sum over the initial segment `range #s` of the same size.
+No sign condition on `f` is needed. -/
+theorem sum_le_sum_range_card {M : Type*} [AddCommMonoid M] [PartialOrder M]
+    [IsOrderedAddMonoid M] {f : ℕ → M} (hf : Antitone f) (s : Finset ℕ) :
+    ∑ i ∈ s, f i ≤ ∑ i ∈ range #s, f i := by
+  induction s using Finset.induction_on_max with
+  | empty => simp
+  | insert a s ha ih =>
+    have has : a ∉ s := fun h ↦ lt_irrefl a (ha a h)
+    -- The new largest index `a` is at least the number of smaller indices.
+    have hcard : #s ≤ a := by
+      simpa using card_le_card (fun i hi ↦ mem_range.2 (ha i hi) : s ⊆ range a)
+    rw [sum_insert has, card_insert_of_notMem has, sum_range_succ, add_comm]
+    exact add_le_add ih (hf hcard)
+
+/-- **Rearrangement inequality for antitone sequences.** Let `w` be antitone and `a` antitone and
+nonnegative. For every permutation `σ` of `ℕ`, permuting the weights does not increase the weighted
+sum of the first `N` terms: `∑_{n < N} w (σ n) * a n ≤ ∑_{n < N} w n * a n`. The permutation may
+move indices below `N` to indices above it. -/
+theorem sum_range_mul_comp_perm_le {R : Type*} [Ring R] [PartialOrder R] [IsOrderedRing R]
+    {w a : ℕ → R} (hw : Antitone w) (ha : Antitone a) (ha₀ : ∀ n, 0 ≤ a n)
+    (σ : Equiv.Perm ℕ) (N : ℕ) :
+    ∑ n ∈ range N, w (σ n) * a n ≤ ∑ n ∈ range N, w n * a n :=
+  -- Abel's inequality with the weight `a`: the partial sums of `w ∘ σ` are at most those of `w`.
+  sum_mul_le_sum_mul_of_sum_range_le
+    (fun k _ ↦ by simpa using sum_le_sum_range_card hw ((range k).map σ.toEmbedding)) ha₀
+    (ha.antitoneOn _)
 
 end Finset
