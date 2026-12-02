@@ -27,9 +27,11 @@ In matrix entries the form is
 `ω_s([X], [Y]) = ∑ₐ ∑_b (sₐ - s_b) Im (X_(a b) Y_(b a))`
 (`TauCeti.kksForm_unitaryTorusDualInclusion_mk`). The stabilizer `𝔲(n)_s` consists of the
 `X ∈ 𝔲(n)` with `X_(j k) = 0` whenever `s_j ≠ s_k`
-(`TauCeti.mem_lieAnnihilator_unitaryTorusDualInclusion_iff`), so the tangent model is described
-by the entries `X_(j k)` over the pairs `(j, k)` with `s_k < s_j`. These entries are complex
-coordinates on it (`TauCeti.unitaryRootCoordinates s`), and in them
+(`TauCeti.mem_lieAnnihilator_unitaryTorusDualInclusion_iff`); the root plane of a pair `(j, k)`
+lies in it exactly when `s_j = s_k`
+(`TauCeti.unitaryRootVector_mem_lieAnnihilator_unitaryTorusDualInclusion_iff`). So the tangent
+model is described by the entries `X_(j k)` over the pairs `(j, k)` with `s_k < s_j`. These
+entries are complex coordinates on it (`TauCeti.unitaryRootCoordinates s`), and in them
 
 `ω_s(u, v) = ∑_(s_k < s_j) 2 (s_j - s_k) Im (conj (u_(j k)) v_(j k))`
 
@@ -152,6 +154,22 @@ theorem mem_lieAnnihilator_unitaryTorusDualInclusion_iff {s : ι → ℝ}
     by_cases hjk : s j = s k
     · rw [hjk, mul_comm]
     · rw [h j k hjk, zero_mul, mul_zero]
+
+/-- **A root plane lies in the stabilizer exactly when its root vanishes.** A nonzero root vector
+`z E_(j k) - conj z E_(k j)` stabilizes `⟨diag(s), ·⟩` exactly when `s_j = s_k`. -/
+theorem unitaryRootVector_mem_lieAnnihilator_unitaryTorusDualInclusion_iff {s : ι → ℝ} {j k : ι}
+    {z : ℂ} (hz : z ≠ 0) :
+    unitaryRootVector j k z ∈
+        lieAnnihilator ℝ (unitaryLieAlgebra ι) (unitaryTorusDualInclusion ι s) ↔ s j = s k := by
+  rw [mem_lieAnnihilator_unitaryTorusDualInclusion_iff]
+  refine ⟨fun h ↦ of_not_not fun hs ↦ hz ?_, fun hs a b hab ↦ ?_⟩
+  · have hjk : j ≠ k := fun hjk ↦ hs (congrArg s hjk)
+    simpa [coe_unitaryRootVector_apply_apply, hjk] using h j k hs
+  · rw [coe_unitaryRootVector_apply_apply]
+    -- The two nonzero entries sit at `(j, k)` and `(k, j)`, where `s` takes equal values.
+    have h₁ : ¬(j = a ∧ k = b) := by rintro ⟨rfl, rfl⟩; exact hab hs
+    have h₂ : ¬(k = a ∧ j = b) := by rintro ⟨rfl, rfl⟩; exact hab hs.symm
+    simp [h₁, h₂]
 
 /-! ### The Kirillov–Kostant–Souriau form in matrix entries -/
 

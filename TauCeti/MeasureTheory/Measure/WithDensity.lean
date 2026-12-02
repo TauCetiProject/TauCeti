@@ -78,6 +78,8 @@ requiring the reference measure itself to be sigma-finite.
   does not change the mass of that set.
 * `MeasureTheory.absolutelyContinuous_withDensity_ofReal`: a measure is absolutely continuous with
   respect to itself weighted by an almost-everywhere positive real density.
+* `MeasureTheory.absolutelyContinuous_withDensity_coe`: the same for an almost-everywhere positive
+  density in `ℝ≥0`.
 * `MeasureTheory.ae_of_forall_lintegral_ne_top_ae_restrict`: weighted σ-finite localization
   principle reducing a global a.e. goal to restrictions of finite weighted mass.
 * `MeasureTheory.withDensity_eq_iff_of_sigmaFinite_withDensity`: two a.e. measurable densities
@@ -108,7 +110,7 @@ public section
 
 open MeasureTheory
 
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace MeasurableEmbedding
 
@@ -371,6 +373,14 @@ theorem absolutelyContinuous_withDensity_ofReal {α : Type*} [MeasurableSpace α
     {w : α → ℝ} (hwm : AEMeasurable w μ) (hwpos : ∀ᵐ x ∂μ, 0 < w x) :
     μ ≪ μ.withDensity fun x => ENNReal.ofReal (w x) :=
   withDensity_absolutelyContinuous' hwm.ennreal_ofReal (by simpa using hwpos)
+
+/-- A measure is absolutely continuous with respect to itself weighted by an almost everywhere
+positive density in `ℝ≥0`. -/
+theorem absolutelyContinuous_withDensity_coe {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    {ρ : α → ℝ≥0} (hρ : AEMeasurable ρ μ) (hpos : ∀ᵐ x ∂μ, 0 < ρ x) :
+    μ ≪ μ.withDensity fun x ↦ (ρ x : ℝ≥0∞) :=
+  withDensity_absolutelyContinuous' hρ.coe_nnreal_ennreal
+    (hpos.mono fun _ hx ↦ ENNReal.coe_ne_zero.2 hx.ne')
 
 /-- **Weighted σ-finite localization principle.** To prove a property `p` holds `μ`-almost
 everywhere, it suffices to prove it on every measurable set `s` on which `w` has finite Lebesgue

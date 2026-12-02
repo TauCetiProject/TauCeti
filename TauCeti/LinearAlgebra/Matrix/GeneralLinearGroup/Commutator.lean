@@ -176,7 +176,7 @@ theorem _root_.Matrix.SpecialLinearGroup.toGL_mem_commutatorSet_pow_three (g : S
       ⁅diagGL (Pi.mulSingle (1 : Fin 2) u), transvectionUnit one_ne_zero (c * (a⁻¹ : Rˣ))⁆ *
         ⁅diagGL (Pi.mulSingle (0 : Fin 2) a), transvectionWeylElement zero_ne_one⁆ *
         ⁅diagGL (Pi.mulSingle (0 : Fin 2) u), transvectionUnit zero_ne_one ((a⁻¹ : Rˣ) * b)⁆ := by
-    conv_lhs => rw [← SpecialLinearGroup.upperLeftSection_mul_transvection_eq g a ha.symm]
+    conv_lhs => rw [← (SpecialLinearGroup.upperLeftSection_mul_transvection_eq_iff g a).2 ha.symm]
     rw [map_mul, SpecialLinearGroup.toGL_upperLeftSection, toGL_transvection_eq_transvectionUnit,
       commutatorElement_diagGL_mulSingle_transvectionUnit,
       commutatorElement_diagGL_mulSingle_transvectionUnit,

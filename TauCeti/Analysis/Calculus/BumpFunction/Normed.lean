@@ -239,8 +239,8 @@ theorem setIntegral_normed_halfSpace (f : ContDiffBump (0 : E)) (μ : Measure E)
     {L : E →L[ℝ] ℝ} (hL : L ≠ 0) :
     ∫ y in {y : E | 0 ≤ L y}, f.normed μ y ∂μ = (1 : ℝ) / 2 := by
   simpa [f.integral_normed, one_div] using
-    MeasureTheory.setIntegral_halfSpace_of_even (μ := μ) f.integrable_normed
-      (fun y ↦ f.normed_neg y) hL
+    MeasureTheory.setIntegral_halfSpace_of_even (μ := μ) (φ := f.normed μ)
+      (.of_forall fun y ↦ f.normed_neg y) hL
 
 /-- Explicit `O(f.rOut ^ (-finrank ℝ E))` pointwise bound on `f.normed μ` with respect to an
 additive Haar measure `μ` whenever `f.rOut ≤ K * f.rIn`. -/
