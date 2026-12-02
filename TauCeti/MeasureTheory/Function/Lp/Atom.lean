@@ -87,14 +87,10 @@ namespace MeasureTheory.MemLp
 vanishes almost everywhere on an atom of infinite measure. -/
 theorem ae_eq_zero_restrict_of_measure_eq_top_of_isAtom {f : S → X} (hf : MemLp f p μ)
     (hp0 : p ≠ 0) (hp : p ≠ ∞) {A : Set S} (hAinf : μ A = ∞) (hAatom : μ.IsAtom A) :
-    f =ᵐ[μ.restrict A] 0 := by
-  -- A nonzero `Lᵖ` function on `A` sees a subset of `A` of positive finite measure.
-  by_contra hne
-  obtain ⟨t, ht, ht0, htfin⟩ :=
-    ((hf.restrict A).aefinStronglyMeasurable hp0 hp).exists_measurableSet_measure_pos_lt_top hne
-  rw [restrict_apply ht] at ht0 htfin
-  exact htfin.ne (((hAatom.measure_eq_zero_or_eq inter_subset_right).resolve_left ht0.ne').trans
-    hAinf)
+    f =ᵐ[μ.restrict A] 0 :=
+  hf.ae_eq_zero_restrict_of_forall_measure_eq_zero_or_top hp0 hp
+    hAatom.measurableSet.nullMeasurableSet fun _ htA _ ↦
+      (hAatom.measure_eq_zero_or_eq htA).imp_right (·.trans hAinf)
 
 end MeasureTheory.MemLp
 

@@ -75,7 +75,7 @@ variable {Region κ : Type*} [Fintype κ] {ν : (Region → ℤ) →+ (κ → �
 injective on `S`. -/
 private theorem one_le_norm_of_mem (hν : ∀ P ∈ S, ν P = 0 → P = 0) {P : Region → ℤ}
     (hP : P ∈ S) (hne : P ≠ 0) : 1 ≤ ‖ν P‖ :=
-  one_le_pi_norm_of_ne_zero fun h ↦ hne (hν P hP h)
+  one_le_pi_norm_iff_ne_zero.2 fun h ↦ hne (hν P hP h)
 
 /-- **Nonnegative domains vanish under a detected norm.** If `ν` is injective on a subgroup `S` of
 domains and, for some `D > 0`, every `P ∈ S` has a region of multiplicity at least `D * ‖ν P‖`,
