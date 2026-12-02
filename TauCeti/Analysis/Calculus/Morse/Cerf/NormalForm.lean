@@ -77,20 +77,6 @@ namespace TauCeti
 
 /-! ### Division by `b² - τ` -/
 
-/-- **Hadamard division by `b² - τ`.** A function of `(τ, b)` that vanishes on the parabola
-`τ = b²` for `b` near `0` is `(b² - τ) Q(τ, b)` for `b` near `0`, with `Q` one derivative less
-regular. -/
-private theorem exists_contDiff_eq_sq_sub_mul {m : ℕ} {D : ℝ × ℝ → ℝ}
-    (hD : ContDiff ℝ (m + 1 : ℕ) D) (h0 : ∀ᶠ w in 𝓝 0, D (w ^ 2, w) = 0) :
-    ∃ Q : ℝ × ℝ → ℝ, ContDiff ℝ m Q ∧
-      ∀ᶠ b in 𝓝 0, ∀ τ, D (τ, b) = (b ^ 2 - τ) * Q (τ, b) := by
-  obtain ⟨K, hK, hKeq⟩ := ContDiff.exists_contDiff_sub_eq_smul (P := ℝ) (k := (m : ℕ))
-    (Φ := fun q : ℝ × ℝ ↦ D (q.1 ^ 2 - q.2, q.1)) (by exact_mod_cast hD.comp (by fun_prop))
-  refine ⟨fun p ↦ K (p.2, p.2 ^ 2 - p.1), hK.comp (by fun_prop), ?_⟩
-  filter_upwards [h0] with b hb τ
-  have h := hKeq b (b ^ 2 - τ)
-  simpa only [sub_zero, hb, sub_sub_cancel, smul_eq_mul] using h
-
 /-- **A first-order contact along the parabola.** Let `F` be a `C^{m + 2}` function of `(τ, b)`
 that agrees with the birth–death potential `b³ / 3 - τ b` on the parabola `τ = b²` of its critical
 points, and for which these points are critical as well, both for `b ≠ 0` near `0`. Then `F` is the
@@ -108,7 +94,8 @@ private theorem exists_contDiff_eq_birthDeathPotential_add_sq_mul {m : ℕ} {F :
     ((hD.continuous.comp (by fun_prop : Continuous fun w : ℝ ↦ (w ^ 2, w))).continuousAt
       |>.eventuallyEq_nhds_iff_eventuallyEq_nhdsNE continuousAt_const).1
         (hval.mono fun w hw ↦ by simp [D, hw])
-  obtain ⟨Q, hQ, hDQ⟩ := exists_contDiff_eq_sq_sub_mul (m := m + 1) hD hD0
+  obtain ⟨Q, hQ, hDQ⟩ := hD.exists_contDiff_eq_sq_sub_smul (m := m + 1) hD0
+  simp only [smul_eq_mul] at hDQ
   -- Since `F` is also critical on the parabola, `2 b Q(b², b) = ∂_b D (b², b) = 0` there.
   have hQ0 : ∀ᶠ w in 𝓝[≠] 0, Q (w ^ 2, w) = 0 := by
     have hQd : Differentiable ℝ Q := hQ.differentiable (by simp)
@@ -130,9 +117,10 @@ private theorem exists_contDiff_eq_birthDeathPotential_add_sq_mul {m : ℕ} {F :
     rw [heq.deriv_eq, hd.deriv] at hDd
     have hw0' : (2 : ℝ) * w ≠ 0 := mul_ne_zero two_ne_zero hw0
     simpa [hw0'] using hDd
-  obtain ⟨P, hP, hQP⟩ := exists_contDiff_eq_sq_sub_mul hQ
+  obtain ⟨P, hP, hQP⟩ := hQ.exists_contDiff_eq_sq_sub_smul
     (((hQ.continuous.comp (by fun_prop : Continuous fun w : ℝ ↦ (w ^ 2, w))).continuousAt
       |>.eventuallyEq_nhds_iff_eventuallyEq_nhdsNE continuousAt_const).1 hQ0)
+  simp only [smul_eq_mul] at hQP
   refine ⟨P, hP, ?_⟩
   filter_upwards [hDQ, hQP] with b hb hb' τ
   have h := hb τ
@@ -434,7 +422,7 @@ private theorem exists_contDiffAt_apply_eq_birthDeathPotential_add_zero {k : ℕ
   obtain ⟨σ, c, hσ, hc, hσ0, hσd, hev⟩ := exists_contDiff_birthDeathPotential_add_eq (k := k + 3)
     (t := 0) (x := 0) (hg.contDiffAt.of_le (by norm_cast)) h1 h2 h3 hμ
   obtain ⟨β, hβ, hβ0, hcurve⟩ := exists_contDiffAt_eventually_deriv_sq_mul_eq_zero (m := k + 2)
-    (hg.of_le (by norm_cast; omega)) h1 h2 h3 hμ
+    (hg.of_le (by norm_cast; omega)).contDiffAt h1 h2 h3 hμ
   obtain ⟨ς, ρ, hς, hρ, hρ0, hρneg, hσς, hςσ, hρev⟩ :=
     exists_contDiffAt_eventually_comp_sq_eq_mul_sq (k := k + 2) hσ hσ0 hσd
   -- In the new variable `χ`, the critical points of `g (ς (w²))` are `χ(±w)`.
@@ -497,32 +485,14 @@ theorem exists_contDiffAt_apply_eq_birthDeathPotential_add {k : ℕ} {t x : ℝ}
   -- Replace the family by a globally smooth one agreeing with it near `(t, x)`, and translate
   -- `(t, x)` to the origin.
   obtain ⟨G, hG, -, hGg⟩ := hg.exists_contDiff_eventuallyEq_of_finiteDimensional _
-  have hslice : ∀ᶠ s in 𝓝 (0 : ℝ),
-      (fun a ↦ G (t + s, x + a)) =ᶠ[𝓝 0] fun a ↦ g (t + s) (x + a) := by
-    have hT : Tendsto (fun s : ℝ ↦ (t + s, x)) (𝓝 0) (𝓝 (t, x)) :=
-      ((continuous_const.add continuous_id).prodMk continuous_const).tendsto' 0 _ (by simp)
-    filter_upwards [hT.eventually hGg.eventuallyEq_nhds] with s hs
-    exact hs.comp_tendsto ((continuous_const.prodMk (continuous_const.add continuous_id)).tendsto'
-      0 _ (by simp))
-  have hd : ∀ᶠ s in 𝓝 (0 : ℝ),
-      deriv (fun a ↦ G (t + s, x + a)) =ᶠ[𝓝 0] fun a ↦ deriv (g (t + s)) (x + a) :=
-    hslice.mono fun s hs ↦ hs.deriv.trans (.of_forall fun a ↦ deriv_comp_const_add ..)
-  have hd2 : deriv (deriv fun a ↦ G (t + 0, x + a)) =ᶠ[𝓝 0]
-      fun a ↦ deriv (deriv (g (t + 0))) (x + a) :=
-    hd.self_of_nhds.deriv.trans (.of_forall fun a ↦ deriv_comp_const_add ..)
-  have hμ' : (fun s ↦ deriv (fun a ↦ G (t + s, x + a)) 0) =ᶠ[𝓝 0]
-      fun s ↦ deriv (g (t + s)) x := hd.mono fun s hs ↦ by simpa using hs.eq_of_nhds
+  have hT : Tendsto (fun p : ℝ × ℝ ↦ (t + p.1, x + p.2)) (𝓝 (0, 0)) (𝓝 (t, x)) :=
+    ((continuous_const.add continuous_fst).prodMk (continuous_const.add continuous_snd)).tendsto'
+      _ _ (by simp)
+  obtain ⟨e1, e2, e3, e4⟩ := deriv_eq_of_eventually_eq_apply_add
+    (g' := fun s a ↦ G (t + s, x + a)) (hT.eventually hGg)
   obtain ⟨σ, c, φ, hσ, hc, hσ0, hσd, hφ, hφ0, hφd, hφeq⟩ :=
     exists_contDiffAt_apply_eq_birthDeathPotential_add_zero (g := fun s a ↦ G (t + s, x + a))
-      (hG.comp (by fun_prop))
-      (by rw [hslice.self_of_nhds.deriv_eq, deriv_comp_const_add]; simpa using h1)
-      (by rw [hd.self_of_nhds.deriv_eq, deriv_comp_const_add]; simpa using h2)
-      (by rw [hd2.deriv_eq, deriv_comp_const_add]; simpa using h3)
-      (by
-        have h := deriv_comp_const_add (f := fun s ↦ deriv (g s) x) (a := t) (x := 0)
-        beta_reduce at h ⊢
-        rw [hμ'.deriv_eq, h]
-        simpa using hμ)
+      (hG.comp (by fun_prop)) (e1.trans h1) (e2.trans h2) (e3 ▸ h3) (e4 ▸ hμ)
   refine ⟨fun s ↦ σ (s - t), fun s ↦ c (s - t), fun s y ↦ x + φ (s - t) y,
     hσ.comp (contDiff_id.sub contDiff_const), hc.comp (contDiff_id.sub contDiff_const),
     by simpa using hσ0, by simpa [deriv_comp_sub_const] using hσd, ?_, by simp [hφ0], ?_, ?_⟩
