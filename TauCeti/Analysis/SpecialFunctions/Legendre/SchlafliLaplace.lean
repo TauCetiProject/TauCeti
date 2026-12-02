@@ -127,7 +127,7 @@ private theorem circleIntegral_schlafli_eq (n : ℕ) {z w : ℂ} (hw : w ^ 2 = z
     convert hper.intervalIntegral_add_eq (0 - arg w) (-π) using 2 <;> ring
   rw [circleIntegral, intervalIntegral.integral_congr (fun θ _ => hpt θ),
     intervalIntegral.integral_const_mul, intervalIntegral.integral_comp_sub_right, h₁,
-    intervalIntegral.integral_eq_two_smul_of_even heven π, real_smul]
+    intervalIntegral.integral_eq_two_smul_of_even (.of_forall heven) π, real_smul]
   push_cast
   ring
 

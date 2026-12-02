@@ -86,6 +86,25 @@ theorem ExternalTensor.smul_tmul_smul {p : M × N} (a b : 𝕜) (v : V p.1) (w :
     _ = a • b • m v w := congrArg (a • ·) (map_smul (m v) b w)
     _ = (a * b) • (v ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) := smul_smul a b _
 
+variable {𝕜 V W} [∀ x, TopologicalSpace (V x)] [∀ y, TopologicalSpace (W y)]
+  {A : Type*} [Semiring A] [Algebra 𝕜 A] [TopologicalSpace A] [ContinuousAdd A]
+  [ContinuousSMul 𝕜 A]
+
+/-- The map `v ⊗ w ↦ ℓ v * ℓ' w` on the fibre `V x ⊗ W y` of `V ⊠ W` over `(x, y)`, for continuous
+linear maps `ℓ` on `V x` and `ℓ'` on `W y` with values in a topological algebra `A`. It is
+continuous because the fibres of `V ⊠ W` carry their module topology. -/
+def ExternalTensor.liftMul {x : M} {y : N} (ℓ : V x →L[𝕜] A) (ℓ' : W y →L[𝕜] A) :
+    ExternalTensor 𝕜 V W (x, y) →L[𝕜] A where
+  toLinearMap := TensorProduct.lift ((LinearMap.mul 𝕜 A).compl₁₂
+    (ℓ : V x →ₗ[𝕜] A) (ℓ' : W y →ₗ[𝕜] A))
+  cont := IsModuleTopology.continuous_of_linearMap _
+
+@[simp]
+theorem ExternalTensor.liftMul_tmul {x : M} {y : N} (ℓ : V x →L[𝕜] A) (ℓ' : W y →L[𝕜] A)
+    (v : V x) (w : W y) :
+    ExternalTensor.liftMul ℓ ℓ' (v ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W (x, y)) = ℓ v * ℓ' w :=
+  TensorProduct.lift.tmul _ _
+
 end Defs
 
 end TauCeti
