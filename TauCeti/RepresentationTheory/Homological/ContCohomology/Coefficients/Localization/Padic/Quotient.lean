@@ -166,7 +166,7 @@ private theorem coe_quotientPowSMulTopLinearEquiv_ρ_apply (n : ℕ) (g : G)
 /-- **`T/pⁿT ≅ (V/T)[pⁿ]`.** For an open `G`-stable `ℤ_[p]`-submodule `T` of a topological
 `ℚ_[p]`-module `V`, the map `t ↦ p⁻ⁿ t mod T` is an isomorphism of topological representations from
 `T/pⁿT` onto the `pⁿ`-torsion `(V/T)[pⁿ] = p⁻ⁿT/T` of `V/T`, both of which are discrete. -/
-noncomputable def quotientPowSMulTopIso [ContinuousSMul ℚ_[p] X.V] (n : ℕ) :
+noncomputable def quotientPowSMulTopIso [ContinuousConstSMul ℚ_[p] X.V] (n : ℕ) :
     quotientPowSMulTop X T hT n ≅ ((subrepresentationDiagram
       (quotientSmoothDiscrete X T hT hTo hρ)
       (powTorsionBy (quotientSmoothDiscrete X T hT hTo hρ)
@@ -188,7 +188,7 @@ noncomputable def quotientPowSMulTopIso [ContinuousSMul ℚ_[p] X.V] (n : ℕ) :
 
 /-- The isomorphism `T/pⁿT ≅ (V/T)[pⁿ]` sends the class of `t` to the class of `p⁻ⁿ t`. -/
 @[simp]
-theorem coe_quotientPowSMulTopIso_hom_apply_mk [ContinuousSMul ℚ_[p] X.V] (n : ℕ) (t : T) :
+theorem coe_quotientPowSMulTopIso_hom_apply_mk [ContinuousConstSMul ℚ_[p] X.V] (n : ℕ) (t : T) :
     ((quotientPowSMulTopIso X T hT hTo hρ n).hom.hom (Submodule.Quotient.mk t)).val =
       Submodule.Quotient.mk (((p : ℚ_[p]) ^ n)⁻¹ • (t : X.V)) :=
   -- the underlying map of `quotientPowSMulTopIso` is `quotientPowSMulTopLinearEquiv` by definition
@@ -197,7 +197,7 @@ theorem coe_quotientPowSMulTopIso_hom_apply_mk [ContinuousSMul ℚ_[p] X.V] (n :
 /-- The inverse of the isomorphism `T/pⁿT ≅ (V/T)[pⁿ]` sends the class of `v`, killed by `pⁿ` in
 `V/T`, to the class of `pⁿ v ∈ T`. -/
 @[simp]
-theorem quotientPowSMulTopIso_inv_hom_apply_mk [ContinuousSMul ℚ_[p] X.V] (n : ℕ) (v : X.V)
+theorem quotientPowSMulTopIso_inv_hom_apply_mk [ContinuousConstSMul ℚ_[p] X.V] (n : ℕ) (v : X.V)
     (hv : (Submodule.Quotient.mk v : X.V ⧸ T) ∈
       powTorsionBy (quotientSmoothDiscrete X T hT hTo hρ) (p : ℤ_[p]) n) :
     (quotientPowSMulTopIso X T hT hTo hρ n).inv.hom ⟨Submodule.Quotient.mk v, hv⟩ =
@@ -214,8 +214,8 @@ theorem quotientPowSMulTopIso_inv_hom_apply_mk [ContinuousSMul ℚ_[p] X.V] (n :
 /-- **The transition maps are multiplication by `p`.** Under the isomorphisms
 `T/pⁿT ≅ (V/T)[pⁿ]`, the inclusion `(V/T)[pⁿ] ⊆ (V/T)[pⁿ⁺¹]` is the map `T/pⁿT → T/pⁿ⁺¹T` induced
 by multiplication by `p`. -/
-theorem subrepresentationDiagram_map_quotientPowSMulTopIso_hom_apply_mk [ContinuousSMul ℚ_[p] X.V]
-    (n : ℕ) (t : T) :
+theorem subrepresentationDiagram_map_quotientPowSMulTopIso_hom_apply_mk
+    [ContinuousConstSMul ℚ_[p] X.V] (n : ℕ) (t : T) :
     ((subrepresentationDiagram (quotientSmoothDiscrete X T hT hTo hρ)
         (powTorsionBy (quotientSmoothDiscrete X T hT hTo hρ) (p : ℤ_[p]))).map
           (homOfLE n.le_succ)).hom.hom
