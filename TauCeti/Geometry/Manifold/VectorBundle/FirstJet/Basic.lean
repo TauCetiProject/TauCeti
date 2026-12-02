@@ -777,6 +777,14 @@ theorem trivializationAt_apply_snd (i : M)
     (trivializationAt (F × (E →L[𝕜] F)) (FirstJetBundle I F V) i p).2 =
       coordChange I F V p.proj i p.proj p.snd := (rfl)
 
+/-- The base set of the preferred trivialization of `J¹V` at `i` is the first-jet chart domain at
+`i`. -/
+@[simp]
+theorem baseSet_trivializationAt (i : M) :
+    (trivializationAt (F × (E →L[𝕜] F)) (FirstJetBundle I F V) i).baseSet =
+      baseSet (H := H) F V i :=
+  (rfl)
+
 /-- In the preferred trivialization of `J¹V` at `i`, the first jet of a section differentiable
 at `y` consists of the value and the chart derivative of its local representative at `i`. -/
 theorem trivializationAt_jet {s : ∀ x, V x} {y : M}
