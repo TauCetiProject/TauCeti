@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Module.ProjectiveLattice
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Filtration
 public import TauCeti.RingTheory.LaurentSeries.Basic
 public import TauCeti.RingTheory.LaurentSeries.Module.Lattice
-public import TauCeti.RingTheory.LaurentSeries.ModuleTopology
 public import TauCeti.RingTheory.PowerSeries.TorsionQuotient
 
 /-!
@@ -54,7 +53,7 @@ form a scalar tower `R → R⟦X⟧ → R⸨X⸩` by an instance of `TauCeti.Rin
 * `TauCeti.ProjectiveLattice.IsBounded N Λ`: `X ^ N R⟦X⟧^ι ⊆ Λ ⊆ X ^ (-N) R⟦X⟧^ι`.
 * `TauCeti.LaurentSeries.boundedLatticeQuotient R ι N`: the `R⟦X⟧`-module `M_N`.
 * `TauCeti.LaurentSeries.piLatticeQuotientHahnEquiv`: the power-series-linear comparison of
-  coordinate jets and vector-valued Hahn jets on any interval `[a,b)` for finite `ι`.
+  coordinate jets and vector-valued Hahn jets on any interval `[a,b)`.
 * `TauCeti.LaurentSeries.piLatticeQuotientEquiv`: coefficients of coordinate jets on `[a,b)`.
 * `TauCeti.ProjectiveLattice.boundedEquiv`: lattices bounded by `N` correspond to the
   `X`-stable `R`-submodules of `M_N` with finite projective quotient.
@@ -77,11 +76,6 @@ open HahnSeries
 namespace TauCeti.LaurentSeries
 
 variable {R : Type*} [CommRing R]
-
-/-- The unit `X` of `R⸨X⸩`, the localization of `R⟦X⟧` at the powers of `X`, is `unitX`. -/
-private theorem isUnit_unit_eq_unitX :
-    (IsLocalization.Away.algebraMap_isUnit (PowerSeries.X : R⟦X⟧) (S := R⸨X⸩)).unit = unitX :=
-  Units.ext (by simp)
 
 variable (ι : Type*)
 
@@ -170,6 +164,8 @@ private theorem latticeCoeff_surjective (a b : ℤ) :
   intro g
   obtain ⟨f, hf⟩ := h g
   refine ⟨⟨fun i ↦ f i, mem_piLattice_iff.mpr fun i ↦ (f i).property⟩, ?_⟩
+  -- `piMap` reads the same quotient classes as `latticeCoeff`; each coordinate subtype
+  -- retains its Laurent-series value, so the displayed representative is definitionally `f`.
   exact hf
 
 variable (R ι) in
@@ -202,41 +198,73 @@ private local instance hahnCoordinateAddCommGroup :
 private noncomputable local instance hahnCoordinateLatticeAddCommGroup (a : ℤ) :
     AddCommGroup (TauCeti.HahnModule.powerSeriesLattice R (ι → R) a) := inferInstance
 
-/-- For finite coordinate types, the vector-valued and coordinate lattices agree over
-`R⟦X⟧`. This comparison retains arbitrary pole orders. -/
-noncomputable def piLatticeHahnEquiv [Finite ι] (a : ℤ) :
+private theorem isPWO_support_piLattice (a : ℤ) (v : piLattice R ι a) :
+    (Function.support fun n i ↦ (v.val i).coeff n).IsPWO := by
+  have hbound : BddBelow (Set.Ici a) := bddBelow_Ici
+  refine (Set.IsWF.isPWO hbound.wellFoundedOn_lt).mono ?_
+  intro n hn
+  by_contra h
+  apply hn
+  funext i
+  exact mem_lattice_iff.mp (mem_piLattice_iff.mp v.property i) n (not_le.mp h)
+
+/-- The `R⟦X⟧`-linear identification of `X ^ a R⟦X⟧^ι` with the Hahn lattice of
+`ι → R`-valued series, matching coordinate coefficients. -/
+noncomputable def piLatticeHahnEquiv (a : ℤ) :
     piLattice R ι a ≃ₗ[R⟦X⟧] TauCeti.HahnModule.powerSeriesLattice R (ι → R) a := by
-  let b := Pi.basisFun R ι
-  let e := b.laurentSeriesEquiv
-  have he (f : _root_.HahnModule ℤ R (ι → R)) :
-      f ∈ TauCeti.HahnModule.powerSeriesLattice R (ι → R) a ↔ e f ∈ piLattice R ι a := by
-    rw [TauCeti.HahnModule.mem_powerSeriesLattice, mem_piLattice_iff]
-    exact b.mem_lattice_iff_laurentSeriesEquiv f a
-  let e' : _root_.HahnModule ℤ R (ι → R) ≃ₗ[R⟦X⟧] (ι → R⸨X⸩) :=
-    { e.toAddEquiv with
+  classical
+  let e : TauCeti.HahnModule.powerSeriesLattice R (ι → R) a ≃ₗ[R⟦X⟧]
+      piLattice R ι a :=
+    { toFun f := ⟨fun i ↦ HahnSeries.mapRingHom (Pi.evalRingHom (fun _ : ι ↦ R) i)
+          ((_root_.HahnModule.of R).symm f.val),
+        mem_piLattice_iff.mpr fun i ↦ mem_lattice_iff.mpr fun n hn ↦ by
+          simpa only [HahnSeries.coeff_mapRingHom, Pi.evalRingHom_apply, Pi.zero_apply] using
+            congrFun ((TauCeti.HahnModule.mem_lattice_iff R (ι → R)).mp
+              ((TauCeti.HahnModule.mem_powerSeriesLattice R (ι → R)).mp f.property) n hn) i⟩
+      invFun v := ⟨_root_.HahnModule.of R
+        { coeff n i := (v.val i).coeff n
+          isPWO_support' := isPWO_support_piLattice a v },
+        (TauCeti.HahnModule.mem_powerSeriesLattice R (ι → R)).mpr
+          ((TauCeti.HahnModule.mem_lattice_iff R (ι → R)).mpr fun n hn ↦
+            funext fun i ↦ mem_lattice_iff.mp (mem_piLattice_iff.mp v.property i) n hn)⟩
+      left_inv f := by apply Subtype.ext; ext n i; simp
+      right_inv v := by apply Subtype.ext; funext i; ext n; simp
+      map_add' f g := by
+        apply Subtype.ext
+        funext i
+        exact map_add (HahnSeries.mapRingHom (Pi.evalRingHom (fun _ : ι ↦ R) i)) _ _
       map_smul' p f := by
-        -- Expose the additive-equivalence coercion so the Laurent-linear map lemma applies.
-        change e ((p : R⸨X⸩) • f) = p • e f
-        rw [e.map_smul]
-        rfl }
-  exact e'.symm.ofSubmodules _ _ (by
-    rw [Submodule.map_equiv_eq_comap_symm]
-    exact Submodule.ext fun f ↦ (he f).symm)
+        apply Subtype.ext
+        funext i
+        ext n
+        -- Both convolutions can be summed over the support of the vector-valued series;
+        -- coordinate evaluation only shrinks that support.
+        simp only [Submodule.coe_smul, Pi.smul_apply, RingHom.id_apply,
+          HahnSeries.coeff_mapRingHom, Pi.evalRingHom_apply, _root_.HahnModule.powerSeries_smul,
+          Algebra.smul_def, LaurentSeries.coe_algebraMap]
+        rw [HahnSeries.mapRingHom_apply, _root_.HahnModule.coeff_smul,
+          HahnSeries.coeff_mul_right' (y := ((_root_.HahnModule.of R).symm f.val).map
+            (Pi.evalRingHom (fun _ : ι ↦ R) i))
+            ((_root_.HahnModule.of R).symm f.val).isPWO_support
+            (by intro n hn h; exact hn (by simp [HahnSeries.map_coeff, h]))]
+        simp only [Finset.sum_apply, Pi.smul_apply, HahnSeries.map_coeff,
+          Pi.evalRingHom_apply, smul_eq_mul]
+        apply Finset.sum_congr ?_ (fun _ _ ↦ rfl)
+        ext ij
+        simp [Finset.mem_vaddAntidiagonal, Finset.mem_antidiagonal, vadd_eq_add] }
+  exact e.symm
 
 /-- The coefficient of the vector-valued comparison is the corresponding coordinate
 coefficient. -/
 @[simp]
-theorem coeff_piLatticeHahnEquiv [Finite ι] (a : ℤ) (v : piLattice R ι a) (n : ℤ) (i : ι) :
+theorem coeff_piLatticeHahnEquiv (a : ℤ) (v : piLattice R ι a) (n : ℤ) (i : ι) :
     ((_root_.HahnModule.of R).symm (piLatticeHahnEquiv a v :
       _root_.HahnModule ℤ R (ι → R))).coeff n i = (v.val i).coeff n := by
-  -- Read the subtype comparison on its underlying Hahn series before using the basis API.
-  change ((_root_.HahnModule.of R).symm
-    ((Pi.basisFun R ι).laurentSeriesEquiv.symm v.val)).coeff n i = _
-  exact (Pi.basisFun_repr R ι _ i).symm.trans
-    ((Pi.basisFun R ι).repr_coeff_laurentSeriesEquiv_symm v.val i n)
+  rfl
 
-/-- For arbitrary endpoints, a coordinate jet is a vector-valued Hahn jet. -/
-noncomputable def piLatticeQuotientHahnEquiv [Finite ι] (a b : ℤ) :
+/-- The induced `R⟦X⟧`-linear identification of coordinate jets on `[a,b)` with
+`ι → R`-valued Hahn jets on the same interval. -/
+noncomputable def piLatticeQuotientHahnEquiv (a b : ℤ) :
     (piLattice R ι a ⧸ (piLattice R ι b).comap (piLattice R ι a).subtype) ≃ₗ[R⟦X⟧]
       TauCeti.HahnModule.latticeQuotient R (ι → R) a b :=
   -- The named comparison crosses the module boundary without exposing either lattice body;
@@ -266,7 +294,7 @@ noncomputable def piLatticeQuotientHahnEquiv [Finite ι] (a b : ℤ) :
 /-- The coordinate-to-Hahn comparison sends a coordinate representative to the corresponding
 vector-valued representative. -/
 @[simp]
-theorem piLatticeQuotientHahnEquiv_mk [Finite ι] (a b : ℤ) (v : piLattice R ι a) :
+theorem piLatticeQuotientHahnEquiv_mk (a b : ℤ) (v : piLattice R ι a) :
     piLatticeQuotientHahnEquiv a b (Submodule.Quotient.mk v) =
       Submodule.Quotient.mk
         (⟨(piLatticeHahnEquiv a v).val,
@@ -299,7 +327,7 @@ theorem X_pow_smul_mem_piLattice (a : ℤ) (m : ℕ) {v : ι → R⸨X⸩}
   simpa using hv
 
 /-- A coordinate jet on `[a,b)` is killed by `X ^ m` whenever `b ≤ a + m`. -/
-theorem X_pow_smul_piLatticeQuotient (a b : ℤ) (m : ℕ) (h : b ≤ a + m)
+theorem X_pow_smul_piLatticeQuotient_eq_zero (a b : ℤ) (m : ℕ) (h : b ≤ a + m)
     (q : piLattice R ι a ⧸ (piLattice R ι b).comap (piLattice R ι a).subtype) :
     (PowerSeries.X ^ m : R⟦X⟧) • q = 0 := by
   induction q using Submodule.Quotient.induction_on with
@@ -309,9 +337,15 @@ theorem X_pow_smul_piLatticeQuotient (a b : ℤ) (m : ℕ) (h : b ≤ a + m)
     exact piLattice_antitone h (X_pow_smul_mem_piLattice a m v.property)
 
 /-- `M_N` is killed by `X ^ (2 N)`. -/
-theorem X_pow_smul_boundedLatticeQuotient (N : ℕ) (q : boundedLatticeQuotient R ι N) :
+theorem X_pow_smul_boundedLatticeQuotient_eq_zero (N : ℕ) (q : boundedLatticeQuotient R ι N) :
     (PowerSeries.X ^ (2 * N) : R⟦X⟧) • q = 0 :=
-  X_pow_smul_piLatticeQuotient (-N : ℤ) N (2 * N) (by omega) q
+  X_pow_smul_piLatticeQuotient_eq_zero (-N : ℤ) N (2 * N) (by omega) q
+
+/-- Every element of a bounded jet is killed by a power of `X`. -/
+theorem boundedLatticeQuotient_exists_X_pow_smul_eq_zero (N : ℕ)
+    (w : boundedLatticeQuotient R ι N) :
+    ∃ k : ℕ, (PowerSeries.X ^ k : R⟦X⟧) • w = 0 :=
+  ⟨2 * N, X_pow_smul_boundedLatticeQuotient_eq_zero N w⟩
 
 variable (N : ℕ)
 
@@ -424,9 +458,8 @@ theorem fg_and_projective_iff_projective_quotient
   let e := quotientJetEquiv h₀
   let eΛ : Λ' ≃ₗ[R⟦X⟧] Λ := Submodule.comapSubtypeEquivOfLe h₁
   have hk (f : F) : (PowerSeries.X ^ (2 * N) : R⟦X⟧) • f ∈ Λ' :=
-    h₀ (by
-      convert X_pow_smul_mem_piLattice (-N : ℤ) (2 * N) f.property using 1 <;>
-        congr 1; omega)
+    h₀ (piLattice_antitone (by omega)
+      (X_pow_smul_mem_piLattice (-N : ℤ) (2 * N) f.property))
   have hW : W = Λ'.map Λ₀.mkQ := rfl
   constructor
   · rintro ⟨hfg, hproj⟩
@@ -439,7 +472,7 @@ theorem fg_and_projective_iff_projective_quotient
       Module.finitePresentation_of_free_of_surjective _ (W.restrictScalars R).mkQ_surjective
         (by rw [Submodule.ker_mkQ]
             exact PowerSeries.fg_restrictScalars_of_fg
-              (fun w _ ↦ ⟨2 * N, X_pow_smul_boundedLatticeQuotient N w⟩) hW')
+              (fun w _ ↦ boundedLatticeQuotient_exists_X_pow_smul_eq_zero N w) hW')
     have : Module.Flat R (boundedLatticeQuotient R ι N ⧸ W.restrictScalars R) :=
       Module.Flat.of_linearEquiv e
     exact Module.Flat.projective_of_finitePresentation
@@ -485,7 +518,22 @@ theorem isBounded_iff {N : ℕ} {Λ : ProjectiveLattice R⟦X⟧ R⸨X⸩ (ι �
       piLattice R ι (N : ℤ) ≤ Λ.toSubmodule ∧ Λ.toSubmodule ≤ piLattice R ι (-N : ℤ) :=
   Iff.rfl
 
+/-- Increasing the pole-order bound preserves boundedness. -/
+theorem IsBounded.mono {N M : ℕ} {Λ : ProjectiveLattice R⟦X⟧ R⸨X⸩ (ι → R⸨X⸩)}
+    (hΛ : Λ.IsBounded N) (h : N ≤ M) : Λ.IsBounded M :=
+  ⟨(piLattice_antitone (by omega : (N : ℤ) ≤ M)).trans hΛ.1,
+    hΛ.2.trans (piLattice_antitone (by omega : -(M : ℤ) ≤ -N))⟩
+
 variable [Finite ι] {N : ℕ}
+
+/-- The power-series submodule attached to an `X`-stable bounded jet. -/
+private noncomputable def jetPowerSeriesSubmodule {N : ℕ}
+    (W : {W : Submodule R (boundedLatticeQuotient R ι N) //
+      (∀ w ∈ W, (PowerSeries.X : R⟦X⟧) • w ∈ W) ∧
+        Module.Projective R (boundedLatticeQuotient R ι N ⧸ W)}) :
+    Submodule R⟦X⟧ (boundedLatticeQuotient R ι N) :=
+  PowerSeries.submoduleOfXSMulMem
+    (fun w _ ↦ boundedLatticeQuotient_exists_X_pow_smul_eq_zero N w) W.property.1
 
 /-- The lattice `jetPreimage N W` of an `X`-stable `R`-submodule `W ⊆ M_N` with finite projective
 quotient. -/
@@ -495,15 +543,13 @@ private noncomputable def ofJet
         Module.Projective R (boundedLatticeQuotient R ι N ⧸ W)}) :
     ProjectiveLattice R⟦X⟧ R⸨X⸩ (ι → R⸨X⸩) :=
   have key := (fg_and_projective_iff_projective_quotient (le_jetPreimage
-    (PowerSeries.submoduleOfXSMulMem (W := W.val)
-      (fun w _ ↦ ⟨2 * N, X_pow_smul_boundedLatticeQuotient N w⟩) W.property.1))
+    (jetPowerSeriesSubmodule W))
     (jetPreimage_le _)).mpr (by
-      rw [jetSubmodule_jetPreimage, PowerSeries.restrictScalars_submoduleOfXSMulMem]
+      rw [jetSubmodule_jetPreimage, jetPowerSeriesSubmodule,
+        PowerSeries.restrictScalars_submoduleOfXSMulMem]
       exact W.property.2)
   { toSubmodule :=
-      jetPreimage N (PowerSeries.submoduleOfXSMulMem (W := W.val)
-        (fun w _ ↦ ⟨2 * N, X_pow_smul_boundedLatticeQuotient N w⟩)
-        W.property.1)
+      jetPreimage N (jetPowerSeriesSubmodule W)
     fg := key.1
     projective := key.2
     span_eq_top := eq_top_iff.mpr <| (span_diagonalLattice _ _).ge.trans
@@ -528,12 +574,13 @@ noncomputable def boundedEquiv :
   left_inv Λ := Subtype.ext <| toSubmodule_injective <| by
     have h := PowerSeries.submoduleOfXSMulMem_restrictScalars
       (W := jetSubmodule N Λ.val.toSubmodule)
-      (fun w _ ↦ ⟨2 * N, X_pow_smul_boundedLatticeQuotient N w⟩)
+      (fun w _ ↦ boundedLatticeQuotient_exists_X_pow_smul_eq_zero N w)
       (fun _ hw ↦ (jetSubmodule N Λ.val.toSubmodule).smul_mem _ hw)
     exact (congrArg (jetPreimage N) h).trans
       (jetPreimage_jetSubmodule Λ.property.1 Λ.property.2)
   right_inv W := Subtype.ext <| by
-    simp only [ofJet, jetSubmodule_jetPreimage, PowerSeries.restrictScalars_submoduleOfXSMulMem]
+    simp only [ofJet, jetSubmodule_jetPreimage, jetPowerSeriesSubmodule,
+      PowerSeries.restrictScalars_submoduleOfXSMulMem]
 
 /-- The submodule of `M_N` of a bounded lattice is its image. -/
 @[simp]
@@ -557,7 +604,7 @@ theorem toSubmodule_boundedEquiv_symm_apply
         Module.Projective R (boundedLatticeQuotient R ι N ⧸ W)}) :
     ((boundedEquiv R ι N).symm W).val.toSubmodule =
       jetPreimage N (PowerSeries.submoduleOfXSMulMem (W := W.val)
-        (fun w _ ↦ ⟨2 * N, X_pow_smul_boundedLatticeQuotient N w⟩)
+        (fun w _ ↦ boundedLatticeQuotient_exists_X_pow_smul_eq_zero N w)
         W.property.1) :=
   (rfl)
 
@@ -595,9 +642,8 @@ theorem exists_isBounded (Λ : ProjectiveLattice R⟦X⟧ R⸨X⸩ (ι → R⸨X
     let u := hX.unit ^ b
     let w : ι → R⸨X⸩ := u⁻¹ • v
     have hw : (PowerSeries.X ^ b : R⟦X⟧) • w = v := by
-      rw [← algebraMap_smul R⸨X⸩, map_pow, ← hX.unit_spec, ← Units.val_pow_eq_pow_val,
-        ← Units.smul_def]
-      exact smul_inv_smul u v
+      simpa only [u, w, Units.smul_def, Units.val_pow_eq_pow_val, hX.unit_spec,
+        ← map_pow, algebraMap_smul] using smul_inv_smul u v
     rw [← hw]
     refine hb w (mem_toSubmodule.mp (hstd ▸ ?_))
     have hv' := piLattice_antitone hb' hv

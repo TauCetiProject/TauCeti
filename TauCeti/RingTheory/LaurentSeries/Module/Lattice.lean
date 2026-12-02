@@ -216,8 +216,8 @@ instance latticeQuotientPowerSeriesScalarTower (a b : ℤ) :
   inferInstanceAs (IsScalarTower R R⟦X⟧ (powerSeriesLattice R V a ⧸
     (powerSeriesLattice R V b).comap (powerSeriesLattice R V a).subtype))
 
-/-- The quotient of power-series lattices is the existing Hahn jet, with its
-power-series action. This identifies the two presentations without unfolding their lattices. -/
+/-- The identity `R⟦X⟧`-linear equivalence from the quotient of `powerSeriesLattice R V a`
+by `powerSeriesLattice R V b` to the coefficient-linear jet `latticeQuotient R V a b`. -/
 noncomputable def powerSeriesLatticeQuotientEquiv (a b : ℤ) :
     (powerSeriesLattice R V a ⧸
       (powerSeriesLattice R V b).comap (powerSeriesLattice R V a).subtype) ≃ₗ[R⟦X⟧]

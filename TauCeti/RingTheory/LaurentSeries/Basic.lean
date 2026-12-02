@@ -226,6 +226,11 @@ theorem val_unitX_zpow (n : ℤ) :
 
 end UnitX
 
+/-- The unit `X` of `R⸨X⸩`, the localization of `R⟦X⟧` at the powers of `X`, is `unitX`. -/
+theorem isUnit_unit_eq_unitX {R : Type*} [CommRing R] :
+    (IsLocalization.Away.algebraMap_isUnit (PowerSeries.X : R⟦X⟧) (S := R⸨X⸩)).unit = unitX :=
+  Units.ext (by simp)
+
 section Valuation
 
 open HahnSeries PowerSeries WithZero
