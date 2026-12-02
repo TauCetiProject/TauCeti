@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Determinant.RowCompletion
+import TauCeti.Data.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.Submatrix
 
 /-!
 # Complementary split frames
@@ -20,10 +22,21 @@ public section
 
 namespace Matrix
 
-variable {R b a : Type*} [CommRing R] [Fintype b] [Fintype a]
-  [DecidableEq b] [DecidableEq a]
+variable {R b a : Type*} [Fintype b] [Fintype a] [DecidableEq b] [DecidableEq a]
 
-/-- Split complementary column and row frames have a common invertible completion. -/
+/-- The last rows of `k⁻¹` annihilate the first columns of `k`. -/
+@[simp]
+theorem GeneralLinearGroup.toRows₂_inv_mul_toCols₁ [Semiring R] (k : GL (b ⊕ a) R) :
+    k⁻¹.val.toRows₂ * k.val.toCols₁ = 0 := by
+  calc
+    _ = (k⁻¹.val * k.val).toBlocks₂₁ :=
+      submatrix_mul_equiv _ _ Sum.inr (Equiv.refl _) Sum.inl
+    _ = 0 := by rw [Units.inv_mul, toBlocks₂₁_one]
+
+variable [CommRing R]
+
+/-- A split column frame and a split row frame that annihilates it have a common invertible
+completion: they are the first columns of `g` and the last rows of `g⁻¹`, respectively. -/
 theorem exists_toCols₁_eq_and_toRows₂_inv_eq (Y : Matrix (b ⊕ a) b R)
     (X : Matrix a (b ⊕ a) R) {L : Matrix b (b ⊕ a) R} {B : Matrix (b ⊕ a) a R}
     (hL : L * Y = 1) (hB : X * B = 1) (hXY : X * Y = 0) :
@@ -34,7 +47,8 @@ theorem exists_toCols₁_eq_and_toRows₂_inv_eq (Y : Matrix (b ⊕ a) b R)
   have hdet : (fromRows L X).det * (fromCols Y B).det = 1 := by
     rw [← det_mul, hblock, det_fromBlocks_zero₂₁, det_one, one_mul, det_one]
   let k := GeneralLinearGroup.mk'' (fromRows L X) (IsUnit.of_mul_eq_one _ hdet)
-  have hk : (k : Matrix (b ⊕ a) (b ⊕ a) R) = fromRows L X := rfl
+  have hk : (k : Matrix (b ⊕ a) (b ⊕ a) R) = fromRows L X :=
+    GeneralLinearGroup.val_mk'' _ _
   have hY : (k : Matrix (b ⊕ a) (b ⊕ a) R) * Y =
       (1 : Matrix (b ⊕ a) (b ⊕ a) R).toCols₁ := by
     rw [hk, fromRows_mul, hL, hXY]
@@ -48,7 +62,7 @@ theorem exists_toCols₁_eq_and_toRows₂_inv_eq (Y : Matrix (b ⊕ a) b R)
 
 /-- The determinant ratio of two invertible completions depends only on the changes of bases
 in their complementary columns and inverse rows. The changes need not be given as units. -/
-theorem GeneralLinearGroup.det_mul_eq_of_complementary_frame_changes
+theorem GeneralLinearGroup.det_mul_det_eq_det_mul_det_of_toCols₁_eq_mul_of_toRows₂_inv_eq_mul
     (g k : GL (b ⊕ a) R) (u : Matrix b b R) (v : Matrix a a R)
     (hY : (g : Matrix (b ⊕ a) (b ⊕ a) R).toCols₁ =
       (k : Matrix (b ⊕ a) (b ⊕ a) R).toCols₁ * u)
@@ -57,10 +71,8 @@ theorem GeneralLinearGroup.det_mul_eq_of_complementary_frame_changes
     v.det * (g : Matrix (b ⊕ a) (b ⊕ a) R).det =
       (k : Matrix (b ⊕ a) (b ⊕ a) R).det * u.det := by
   let S := (↑k⁻¹ : Matrix (b ⊕ a) (b ⊕ a) R).toRows₁
-  have hS : S * (k : Matrix (b ⊕ a) (b ⊕ a) R).toCols₁ = 1 := by
-    ext i j
-    simpa [S, Matrix.mul_apply, Matrix.one_apply] using congrArg
-      (fun M : Matrix (b ⊕ a) (b ⊕ a) R ↦ M (.inl i) (.inl j)) (Units.inv_mul k)
+  have hS : S * (k : Matrix (b ⊕ a) (b ⊕ a) R).toCols₁ = 1 :=
+    submatrix_mul_submatrix_eq_one Sum.inl_injective (Units.inv_mul k)
   have hstack : fromRows S (↑g⁻¹ : Matrix (b ⊕ a) (b ⊕ a) R).toRows₂ =
       fromBlocks (1 : Matrix b b R) 0 0 v * (↑k⁻¹ : Matrix (b ⊕ a) (b ⊕ a) R) := by
     have he := congrArg (fromBlocks (1 : Matrix b b R) 0 0 v * ·)

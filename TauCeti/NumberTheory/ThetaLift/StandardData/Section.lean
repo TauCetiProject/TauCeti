@@ -17,7 +17,7 @@ The determinant of that completion converts the integral matching equation into 
 ambient matching equation. These weighted evaluations are the terms used in the local sections
 of matched row and column data.
 
-The local-section identity is from `New.mem_sameSectionPairs` in
+The equality of weighted terms is a step in the proof of `New.mem_sameSectionPairs` in
 [lsernau/grh-lean, `New/Determinant/Exchange/MatchingPartners.lean` at `72fead1`][short-proof].
 
 [short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Determinant/Exchange/MatchingPartners.lean
@@ -32,7 +32,7 @@ namespace Subring.AreMatrixPartners
 /-- After independent changes of bases making both frames split over `O`, the weighted row
 and column values of matched data differ by the ambient determinant character. The changes
 act on the left of the row frame and on the right of the column frame. -/
-theorem weighted_complementary_frame_normalizations
+theorem mul_apply_map_eq_of_toCols₁_eq_mul_of_toRows₂_inv_eq_mul
     {A C b a : Type*} [CommRing A] [CommGroupWithZero C]
     [Fintype b] [Fintype a] [DecidableEq b] [DecidableEq a]
     {O : Subring A} {χ : MulChar A C} {Φ : Matrix a (b ⊕ a) A → C}
@@ -45,15 +45,11 @@ theorem weighted_complementary_frame_normalizations
     (hX : X.map O.subtype = v * (↑k⁻¹ : Matrix (b ⊕ a) (b ⊕ a) A).toRows₂) :
     χ v.det * Φ (X.map O.subtype) = χ (k : Matrix (b ⊕ a) (b ⊕ a) A).det *
       (χ u.det * Ψ (Y.map O.subtype)) := by
-  have hzero : (↑k⁻¹ : Matrix (b ⊕ a) (b ⊕ a) A).toRows₂ *
-      (k : Matrix (b ⊕ a) (b ⊕ a) A).toCols₁ = 0 := by
-    ext i j
-    simpa [Matrix.mul_apply, Matrix.one_apply] using congrArg
-      (fun M : Matrix (b ⊕ a) (b ⊕ a) A ↦ M (.inr i) (.inl j)) (Units.inv_mul k)
   have hXY : X * Y = 0 := by
     apply Matrix.map_injective O.subtype_injective
     simp only [Matrix.map_mul, hX, hY]
-    rw [Matrix.mul_assoc, ← Matrix.mul_assoc _ _ u, hzero, Matrix.zero_mul, Matrix.mul_zero]
+    rw [Matrix.mul_assoc, ← Matrix.mul_assoc _ _ u, k.toRows₂_inv_mul_toCols₁,
+      Matrix.zero_mul, Matrix.mul_zero]
     ext
     simp [Matrix.map_apply]
   obtain ⟨g, hgY, hgX⟩ := Y.exists_toCols₁_eq_and_toRows₂_inv_eq X hL hB hXY
@@ -66,7 +62,7 @@ theorem weighted_complementary_frame_normalizations
     ext i j
     simpa only [gA, ← map_inv, GeneralLinearGroup.map_apply, toRows₂_apply, Matrix.map_apply] using
       congrArg (fun M ↦ O.subtype (M i j)) hgX
-  have hdet := gA.det_mul_eq_of_complementary_frame_changes k u v
+  have hdet := gA.det_mul_det_eq_det_mul_det_of_toCols₁_eq_mul_of_toRows₂_inv_eq_mul k u v
     (hgAY.trans hY) (hgAX.trans hX)
   have hχ := congrArg χ hdet
   simp only [map_mul] at hχ
