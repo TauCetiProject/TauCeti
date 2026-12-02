@@ -74,9 +74,14 @@ example (x : C^∞⟮𝓘(ℝ, 𝕃), 𝕃; ℝ⟯) (hx : lineDerivation ℝ �
 example : ∂ ∈ Diff 1 :=
   (lineDerivation ℝ 𝐞).mem_differentialOperators_one
 
+/-- `∂ⁿ⁺¹` does not have order at most `n`: its `(n + 1)`-st commutator with `x` is `(n + 1)!`. -/
+private theorem pow_succ_notMem {x : C^∞⟮𝓘(ℝ, 𝕃), 𝕃; ℝ⟯} (hx : lineDerivation ℝ 𝐞 x = 1) (n : ℕ) :
+    ∂ ^ (n + 1) ∉ Diff n :=
+  (lineDerivation ℝ 𝐞).pow_succ_notMem_differentialOperators (a := x) (n := n)
+    (by simpa [hx] using nsmul_one_ne_zero (Nat.factorial_ne_zero (n + 1)))
+
 example (x : C^∞⟮𝓘(ℝ, 𝕃), 𝕃; ℝ⟯) (hx : lineDerivation ℝ 𝐞 x = 1) : ∂ ∉ Diff 0 := by
-  simpa using (lineDerivation ℝ 𝐞).pow_succ_notMem_differentialOperators (a := x) (n := 0)
-    (by simpa [hx] using nsmul_one_ne_zero (Nat.factorial_ne_zero 1))
+  simpa using pow_succ_notMem hx 0
 
 -- `[[∂², x], x] = 2 Id`.
 example (x : C^∞⟮𝓘(ℝ, 𝕃), 𝕃; ℝ⟯) (hx : lineDerivation ℝ 𝐞 x = 1) :
@@ -97,8 +102,7 @@ example : ∂ ^ 2 ∈ Diff 2 :=
   sq_mem_two
 
 example (x : C^∞⟮𝓘(ℝ, 𝕃), 𝕃; ℝ⟯) (hx : lineDerivation ℝ 𝐞 x = 1) : ∂ ^ 2 ∉ Diff 1 :=
-  (lineDerivation ℝ 𝐞).pow_succ_notMem_differentialOperators (a := x) (n := 1)
-    (by simpa [hx] using nsmul_one_ne_zero (Nat.factorial_ne_zero 2))
+  pow_succ_notMem hx 1
 
 -- The third commutator of `∂²` vanishes.
 example (f g h : C^∞⟮𝓘(ℝ, 𝕃), 𝕃; ℝ⟯) :
@@ -121,9 +125,7 @@ example (x : C^∞⟮𝓘(ℝ, 𝕃), 𝕃; ℝ⟯) (hx : lineDerivation ℝ �
   simpa [hx, Nat.factorial] using (lineDerivation ℝ 𝐞).smulCommutator_pow_pow_apply x 4 f
 
 example (x : C^∞⟮𝓘(ℝ, 𝕃), 𝕃; ℝ⟯) (hx : lineDerivation ℝ 𝐞 x = 1) : ∂ ^ 4 ∉ Diff 2 := fun h ↦
-  (lineDerivation ℝ 𝐞).pow_succ_notMem_differentialOperators (a := x) (n := 3)
-    (by simpa [hx] using nsmul_one_ne_zero (Nat.factorial_ne_zero 4))
-    (differentialOperators_mono (by norm_num) h)
+  pow_succ_notMem hx 3 (differentialOperators_mono (by norm_num) h)
 
 -- Multiplication by a smooth function `a` has order zero, and its value on `f` is `a f`.
 example (a f : C^∞⟮𝓘(ℝ, 𝕃), 𝕃; ℝ⟯) :
@@ -157,6 +159,27 @@ private theorem isLaplaceType_neg_sq : IsLaplaceType (⟨-∂ ^ 2, neg_sq_mem_tw
 example : IsLaplaceType (⟨-∂ ^ 2, neg_sq_mem_two⟩ : Diff 2) 1 :=
   isLaplaceType_neg_sq
 
+/-- On the line, a covector `ξ` at `y` has norm `|ξ 𝐞|`, reading the unit vector `𝐞` as a
+tangent vector through `NormedSpace.fromTangentSpace`. -/
+private theorem norm_covector_eq (y : 𝕃) (ξ : TangentSpace 𝓘(ℝ, 𝕃) y →L[ℝ] ℝ) :
+    ‖ξ‖ = ‖ξ ((NormedSpace.fromTangentSpace (𝕜 := ℝ) y).symm 𝐞)‖ := by
+  set e := (NormedSpace.fromTangentSpace (𝕜 := ℝ) y).symm 𝐞
+  have he : ‖e‖ = 1 := by simp [e, norm_tangentSpace_vectorSpace]
+  -- A tangent vector `v` of the line is `v₀ 𝐞`, with norm `|v₀|`.
+  have hv (v : TangentSpace 𝓘(ℝ, 𝕃) y) : ‖ξ v‖ = ‖ξ e‖ * ‖v‖ := by
+    set w := NormedSpace.fromTangentSpace (𝕜 := ℝ) y v
+    have hw : v = w 0 • e := by
+      rw [← map_smul, ← (NormedSpace.fromTangentSpace y).symm_apply_apply v]
+      congr 1
+      ext i
+      fin_cases i
+      simp [w]
+    rw [hw, map_smul, norm_smul, norm_smul, he]
+    ring
+  refine ContinuousLinearMap.opNorm_eq_of_bounds (norm_nonneg _) (fun v ↦ (hv v).le)
+    fun N _ hN ↦ ?_
+  simpa [he] using hN e
+
 -- Its Fourier principal symbol at the covector `ξ = 2 dx` is `‖ξ‖² = 4`. Replacing `-∂²` by
 -- `-2∂²` changes the constant from `1` to `2`, and not `1`, and this value from `4` to `8`.
 -- The covector `ξ` is read on the unit vector `𝐞` through the identification
@@ -171,26 +194,7 @@ example (y : 𝕃) (ξ : TangentSpace 𝓘(ℝ, 𝕃) y →L[ℝ] ℝ)
   have h2 : IsLaplaceType
       (⟨(2 : ℝ) • -∂ ^ 2, Submodule.smul_mem _ 2 neg_sq_mem_two⟩ : Diff 2) 2 := by
     simpa using h1.smul (t := 2) (by norm_num)
-  -- A tangent vector `v` of the line is `v₀ 𝐞`, with norm `|v₀|`, so `‖ξ‖ = |ξ 𝐞| = 2`.
-  have hξv (v : TangentSpace 𝓘(ℝ, 𝕃) y) : ‖ξ v‖ = 2 * ‖v‖ := by
-    set w := NormedSpace.fromTangentSpace (𝕜 := ℝ) y v
-    have hw : w = w 0 • 𝐞 := by
-      ext i
-      fin_cases i
-      simp
-    have hv : v = (NormedSpace.fromTangentSpace (𝕜 := ℝ) y).symm (w 0 • 𝐞) := by
-      rw [← hw]
-      exact ((NormedSpace.fromTangentSpace y).symm_apply_apply v).symm
-    rw [norm_tangentSpace_vectorSpace]
-    simp only [hv, map_smul, hξ, ContinuousLinearEquiv.apply_symm_apply, norm_smul,
-      PiLp.norm_single, norm_one, smul_eq_mul]
-    norm_num
-    ring
-  have hξn : ‖ξ‖ = 2 :=
-    ContinuousLinearMap.opNorm_eq_of_bounds (by norm_num) (fun v ↦ (hξv v).le) fun N _ hN ↦ by
-      have h1 := hN ((NormedSpace.fromTangentSpace (𝕜 := ℝ) y).symm 𝐞)
-      rw [hξv, norm_tangentSpace_vectorSpace, ContinuousLinearEquiv.apply_symm_apply] at h1
-      simpa using h1
+  have hξn : ‖ξ‖ = 2 := by norm_num [norm_covector_eq, hξ]
   refine ⟨?_, h2, fun h21 ↦ ?_, ?_⟩
   · refine (h1.classicalPrincipalSymbol_complexifyLinearMap y ξ).trans ?_
     rw [hξn]
@@ -205,8 +209,6 @@ example (y : 𝕃) (ξ : TangentSpace 𝓘(ℝ, 𝕃) y →L[ℝ] ℝ)
 -- no operator of order at most two equals it.
 example (x : C^∞⟮𝓘(ℝ, 𝕃), 𝕃; ℝ⟯) (hx : lineDerivation ℝ 𝐞 x = 1) (D : Diff 2) :
     (D : Module.End ℝ C^∞⟮𝓘(ℝ, 𝕃), 𝕃; ℝ⟯) ≠ -∂ ^ 4 := fun h ↦
-  (lineDerivation ℝ 𝐞).pow_succ_notMem_differentialOperators (a := x) (n := 3)
-    (by simpa [hx] using nsmul_one_ne_zero (Nat.factorial_ne_zero 4))
-    (differentialOperators_mono (by norm_num) (neg_mem_iff.1 (h ▸ D.property)))
+  pow_succ_notMem hx 3 (differentialOperators_mono (by norm_num) (neg_mem_iff.1 (h ▸ D.property)))
 
 end TauCeti.Examples.LaplaceTypeLine
