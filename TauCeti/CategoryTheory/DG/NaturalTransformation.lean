@@ -443,7 +443,10 @@ end DGNatTrans
 
 /-- Taking `H⁰` sends DG functors and DG natural transformations to ordinary functors and
 natural transformations. -/
-@[expose]
+-- Its values on objects must unfold at implicit transparency, so that the image of a DG natural
+-- isomorphism composes with the comparisons `mapDGHomotopyCategoryIdIso` and
+-- `mapDGHomotopyCategoryCompIso` of the induced functors.
+@[expose, implicit_reducible]
 noncomputable def mapDGHomotopyCategoryFunctor :
     DGFunctor R C D ⥤
       (TauCeti.DGHomotopyCategory R C ⥤ TauCeti.DGHomotopyCategory R D) where
@@ -463,29 +466,6 @@ theorem mapDGHomotopyCategoryFunctor_obj (F : DGFunctor R C D) :
 theorem mapDGHomotopyCategoryFunctor_map {F G : DGFunctor R C D} (α : F ⟶ G) :
     mapDGHomotopyCategoryFunctor.map α = DGNatTrans.mapDGHomotopyCategory α :=
   (rfl)
-
-namespace DGFunctor
-
-/-- A DG natural isomorphism induces a natural isomorphism of the induced functors on `H⁰`.
-This is the image of `e` under `TauCeti.mapDGHomotopyCategoryFunctor`, stated between the
-induced functors. -/
-noncomputable def mapDGHomotopyCategoryIso {F G : DGFunctor R C D} (e : F ≅ G) :
-    F.toEnrichedFunctor.mapDGHomotopyCategory ≅ G.toEnrichedFunctor.mapDGHomotopyCategory :=
-  mapDGHomotopyCategoryFunctor.mapIso e
-
-/-- The forward transformation of the induced isomorphism on `H⁰`. -/
-@[simp]
-theorem mapDGHomotopyCategoryIso_hom {F G : DGFunctor R C D} (e : F ≅ G) :
-    (mapDGHomotopyCategoryIso e).hom = DGNatTrans.mapDGHomotopyCategory e.hom :=
-  (rfl)
-
-/-- The inverse transformation of the induced isomorphism on `H⁰`. -/
-@[simp]
-theorem mapDGHomotopyCategoryIso_inv {F G : DGFunctor R C D} (e : F ≅ G) :
-    (mapDGHomotopyCategoryIso e).inv = DGNatTrans.mapDGHomotopyCategory e.inv :=
-  (rfl)
-
-end DGFunctor
 
 namespace DGFullSubcategory
 

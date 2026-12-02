@@ -100,6 +100,24 @@ theorem ofHom_mem_dgCycles {K L : CochainComplex C ℤ} [K.IsKInjective]
   rw [DGFullSubcategory.dgDifferential_eq, dgDifferential_linearHomComplex]
   exact CochainComplex.HomComplex.δ_ofHom f
 
+/-- The class in `H⁰` of a composite of chain maps between K-injective complexes is the composite
+of their classes. -/
+theorem homOf_ofHom_comp {K L M : CochainComplex C ℤ} [K.IsKInjective] [L.IsKInjective]
+    [M.IsKInjective] (f : K ⟶ L) (g : L ⟶ M) :
+    DGHomotopyCategory.homOf R _ (ofHom_mem_dgCycles R C (f ≫ g)) =
+      DGHomotopyCategory.homOf R _ (ofHom_mem_dgCycles R C f) ≫
+        DGHomotopyCategory.homOf R _ (ofHom_mem_dgCycles R C g) := by
+  rw [DGHomotopyCategory.homOf_comp]
+  refine DGHomotopyCategory.homOf_congr R _ _ ?_
+  rw [dgCompZero_def, DGFullSubcategory.dgComp_eq, ← dgCompZero_def, dgCompZero_ofHom]
+
+/-- The class in `H⁰` of the identity chain map of a K-injective complex is the identity. -/
+theorem homOf_ofHom_id (K : CochainComplex C ℤ) [K.IsKInjective] :
+    DGHomotopyCategory.homOf R _ (ofHom_mem_dgCycles R C (𝟙 K)) =
+      𝟙 (DGHomotopyCategory.of R (⟨K, ‹_›⟩ : KInjectiveDGCategory C)) := by
+  refine (DGHomotopyCategory.homOf_congr R _ _ ?_).trans (DGHomotopyCategory.homOf_dgId R _)
+  rw [DGFullSubcategory.dgId_eq, dgId_linearHomComplex]
+
 variable [HasDerivedCategory.{w} C]
 
 /-- The comparison functor from the homotopy category `H⁰` of the K-injective complexes to the

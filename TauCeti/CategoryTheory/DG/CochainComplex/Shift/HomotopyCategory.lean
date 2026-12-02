@@ -107,86 +107,65 @@ open DGHomotopyCategory
 
 variable {R}
 
-private theorem homOf_eq_homOf {X Y : KInjectiveDGCategory A} {f g : DGHom R 0 X Y}
-    (hf : f ∈ dgCycles R X Y) (hg : g ∈ dgCycles R X Y) (h : f = g) :
-    homOf R f hf = homOf R g hg := by
-  subst h
-  rfl
-
-/-- The class in `H⁰` of a chain map of K-injective complexes. -/
-private abbrev homOfHom {K L : CochainComplex A ℤ} [K.IsKInjective] [L.IsKInjective]
-    (f : K ⟶ L) : of R (⟨K, ‹_›⟩ : KInjectiveDGCategory A) ⟶ of R ⟨L, ‹_›⟩ :=
-  homOf R (Cochain.ofHom f) (ofHom_mem_dgCycles R A f)
-
-private theorem homOfHom_comp {K L M : CochainComplex A ℤ} [K.IsKInjective] [L.IsKInjective]
-    [M.IsKInjective] (f : K ⟶ L) (g : L ⟶ M) :
-    homOfHom (R := R) (f ≫ g) = homOfHom f ≫ homOfHom g := by
-  rw [homOf_comp]
-  refine homOf_eq_homOf _ _ ?_
-  rw [dgCompZero_def, DGFullSubcategory.dgComp_eq, ← dgCompZero_def, dgCompZero_ofHom]
-
-private theorem homOfHom_id (K : CochainComplex A ℤ) [K.IsKInjective] :
-    homOfHom (R := R) (𝟙 K) = 𝟙 (of R (⟨K, ‹_›⟩ : KInjectiveDGCategory A)) := by
-  refine (homOf_eq_homOf _ _ ?_).trans (homOf_dgId R _)
-  rw [DGFullSubcategory.dgId_eq, dgId_linearHomComplex]
-
 /-- An identity of shifts in `H⁰` is the class of the corresponding identity of complexes. -/
-private theorem eqToHom_eq_homOfHom (K : CochainComplex A ℤ) [K.IsKInjective] {n m : ℤ}
+private theorem eqToHom_eq_homOf (K : CochainComplex A ℤ) [K.IsKInjective] {n m : ℤ}
     (h : n = m)
     (h' : of R (⟨K⟦n⟧, inferInstance⟩ : KInjectiveDGCategory A) = of R ⟨K⟦m⟧, inferInstance⟩) :
-    eqToHom h' = homOfHom (eqToHom (congrArg (fun k : ℤ ↦ K⟦k⟧) h)) := by
+    eqToHom h' =
+      homOf R _ (ofHom_mem_dgCycles R A (eqToHom (congrArg (fun k : ℤ ↦ K⟦k⟧) h))) := by
   subst h
-  exact (homOfHom_id _).symm
+  exact (homOf_ofHom_id R A _).symm
 
-private theorem shiftFunctor_map_homOfHom (a : ℤ) {K L : CochainComplex A ℤ} [K.IsKInjective]
+private theorem shiftFunctor_map_homOf_ofHom (a : ℤ) {K L : CochainComplex A ℤ} [K.IsKInjective]
     [L.IsKInjective] (f : K ⟶ L) :
-    (shiftFunctor R a).mapDGHomotopyCategory.map (homOfHom f) = homOfHom (f⟦a⟧') := by
+    (shiftFunctor R a).mapDGHomotopyCategory.map (homOf R _ (ofHom_mem_dgCycles R A f)) =
+      homOf R _ (ofHom_mem_dgCycles R A (f⟦a⟧')) := by
   rw [EnrichedFunctor.mapDGHomotopyCategory_map_homOf]
-  refine homOf_eq_homOf _ _ ?_
+  refine homOf_congr R _ _ ?_
   rw [DGFullSubcategory.restrict_dgMap, CochainComplexDG.dgMap_shiftFunctor_ofHom]
 
 private theorem shiftZeroIso_hom_app (K : CochainComplex A ℤ) [K.IsKInjective] :
-    (DGFunctor.mapDGHomotopyCategoryIso (shiftZeroIso (A := A) R) ≪≫
+    (mapDGHomotopyCategoryFunctor.mapIso (shiftZeroIso (A := A) R) ≪≫
       EnrichedFunctor.mapDGHomotopyCategoryIdIso).hom.app (of R ⟨K, ‹_›⟩) =
-        homOfHom (K := K⟦(0 : ℤ)⟧) (L := K)
-          ((CategoryTheory.shiftFunctorZero (CochainComplex A ℤ) ℤ).hom.app K) := by
-  simp only [Iso.trans_hom, NatTrans.comp_app, DGFunctor.mapDGHomotopyCategoryIso_hom,
+        homOf R _ (ofHom_mem_dgCycles R A (K := K⟦(0 : ℤ)⟧) (L := K)
+          ((CategoryTheory.shiftFunctorZero (CochainComplex A ℤ) ℤ).hom.app K)) := by
+  simp only [Iso.trans_hom, NatTrans.comp_app, Functor.mapIso_hom, mapDGHomotopyCategoryFunctor_map,
     DGNatTrans.mapDGHomotopyCategory_app_eq_homOf_dgApp,
     EnrichedFunctor.mapDGHomotopyCategoryIdIso_hom_app]
-  refine (Category.comp_id _).trans (homOf_eq_homOf _ _ ?_)
+  refine (Category.comp_id _).trans (homOf_congr R _ _ ?_)
   rw [dgApp_shiftZeroIso_hom, CochainComplexDG.dgApp_shiftZeroIso_hom]
 
 private theorem shiftZeroIso_inv_app (K : CochainComplex A ℤ) [K.IsKInjective] :
-    (DGFunctor.mapDGHomotopyCategoryIso (shiftZeroIso (A := A) R) ≪≫
+    (mapDGHomotopyCategoryFunctor.mapIso (shiftZeroIso (A := A) R) ≪≫
       EnrichedFunctor.mapDGHomotopyCategoryIdIso).inv.app (of R ⟨K, ‹_›⟩) =
-        homOfHom (K := K) (L := K⟦(0 : ℤ)⟧)
-          ((CategoryTheory.shiftFunctorZero (CochainComplex A ℤ) ℤ).inv.app K) := by
-  simp only [Iso.trans_inv, NatTrans.comp_app, DGFunctor.mapDGHomotopyCategoryIso_inv,
+        homOf R _ (ofHom_mem_dgCycles R A (K := K) (L := K⟦(0 : ℤ)⟧)
+          ((CategoryTheory.shiftFunctorZero (CochainComplex A ℤ) ℤ).inv.app K)) := by
+  simp only [Iso.trans_inv, NatTrans.comp_app, Functor.mapIso_inv, mapDGHomotopyCategoryFunctor_map,
     DGNatTrans.mapDGHomotopyCategory_app_eq_homOf_dgApp,
     EnrichedFunctor.mapDGHomotopyCategoryIdIso_inv_app]
-  refine (Category.id_comp _).trans (homOf_eq_homOf _ _ ?_)
+  refine (Category.id_comp _).trans (homOf_congr R _ _ ?_)
   rw [dgApp_shiftZeroIso_inv, CochainComplexDG.dgApp_shiftZeroIso_inv]
 
 private theorem shiftAddIso_hom_app (a b : ℤ) (K : CochainComplex A ℤ) [K.IsKInjective] :
-    (DGFunctor.mapDGHomotopyCategoryIso (shiftAddIso (A := A) R a b) ≪≫
+    (mapDGHomotopyCategoryFunctor.mapIso (shiftAddIso (A := A) R a b) ≪≫
       EnrichedFunctor.mapDGHomotopyCategoryCompIso _ _).hom.app (of R ⟨K, ‹_›⟩) =
-        homOfHom (K := K⟦a + b⟧) (L := K⟦a⟧⟦b⟧)
-          ((CategoryTheory.shiftFunctorAdd (CochainComplex A ℤ) a b).hom.app K) := by
-  simp only [Iso.trans_hom, NatTrans.comp_app, DGFunctor.mapDGHomotopyCategoryIso_hom,
+        homOf R _ (ofHom_mem_dgCycles R A (K := K⟦a + b⟧) (L := K⟦a⟧⟦b⟧)
+          ((CategoryTheory.shiftFunctorAdd (CochainComplex A ℤ) a b).hom.app K)) := by
+  simp only [Iso.trans_hom, NatTrans.comp_app, Functor.mapIso_hom, mapDGHomotopyCategoryFunctor_map,
     DGNatTrans.mapDGHomotopyCategory_app_eq_homOf_dgApp,
     EnrichedFunctor.mapDGHomotopyCategoryCompIso_hom_app]
-  refine (Category.comp_id _).trans (homOf_eq_homOf _ _ ?_)
+  refine (Category.comp_id _).trans (homOf_congr R _ _ ?_)
   rw [dgApp_shiftAddIso_hom, CochainComplexDG.dgApp_shiftAddIso_hom]
 
 private theorem shiftAddIso_inv_app (a b : ℤ) (K : CochainComplex A ℤ) [K.IsKInjective] :
-    (DGFunctor.mapDGHomotopyCategoryIso (shiftAddIso (A := A) R a b) ≪≫
+    (mapDGHomotopyCategoryFunctor.mapIso (shiftAddIso (A := A) R a b) ≪≫
       EnrichedFunctor.mapDGHomotopyCategoryCompIso _ _).inv.app (of R ⟨K, ‹_›⟩) =
-        homOfHom (K := K⟦a⟧⟦b⟧) (L := K⟦a + b⟧)
-          ((CategoryTheory.shiftFunctorAdd (CochainComplex A ℤ) a b).inv.app K) := by
-  simp only [Iso.trans_inv, NatTrans.comp_app, DGFunctor.mapDGHomotopyCategoryIso_inv,
+        homOf R _ (ofHom_mem_dgCycles R A (K := K⟦a⟧⟦b⟧) (L := K⟦a + b⟧)
+          ((CategoryTheory.shiftFunctorAdd (CochainComplex A ℤ) a b).inv.app K)) := by
+  simp only [Iso.trans_inv, NatTrans.comp_app, Functor.mapIso_inv, mapDGHomotopyCategoryFunctor_map,
     DGNatTrans.mapDGHomotopyCategory_app_eq_homOf_dgApp,
     EnrichedFunctor.mapDGHomotopyCategoryCompIso_inv_app]
-  refine (Category.id_comp _).trans (homOf_eq_homOf _ _ ?_)
+  refine (Category.id_comp _).trans (homOf_congr R _ _ ?_)
   rw [dgApp_shiftAddIso_inv, CochainComplexDG.dgApp_shiftAddIso_inv]
 
 variable (R A) in
@@ -200,39 +179,42 @@ by the DG shift `TauCeti.KInjectiveDGCategory.shiftFunctor R a`, and the isomorp
 def homotopyCategoryShiftMkCore :
     ShiftMkCore (DGHomotopyCategory R (KInjectiveDGCategory A)) ℤ where
   F a := (shiftFunctor R a).mapDGHomotopyCategory
-  zero := DGFunctor.mapDGHomotopyCategoryIso (shiftZeroIso R) ≪≫
+  zero := mapDGHomotopyCategoryFunctor.mapIso (shiftZeroIso R) ≪≫
     EnrichedFunctor.mapDGHomotopyCategoryIdIso
-  add a b := DGFunctor.mapDGHomotopyCategoryIso (shiftAddIso R a b) ≪≫
+  add a b := mapDGHomotopyCategoryFunctor.mapIso (shiftAddIso R a b) ≪≫
     EnrichedFunctor.mapDGHomotopyCategoryCompIso _ _
   assoc_hom_app a b c X := by
     obtain ⟨⟨K, hK⟩, rfl⟩ := of_surjective R X
-    have key := congrArg (homOfHom (R := R) (K := K⟦a + b + c⟧) (L := K⟦a⟧⟦b⟧⟦c⟧))
+    have key := congrArg
+      (fun f ↦ homOf R _ (ofHom_mem_dgCycles R A (K := K⟦a + b + c⟧) (L := K⟦a⟧⟦b⟧⟦c⟧) f))
       (CategoryTheory.shiftFunctorAdd_assoc_hom_app a b c K)
     simp only [shiftFunctorAdd', Iso.trans_hom, NatTrans.comp_app, eqToIso.hom,
       eqToHom_app, Category.assoc] at key
-    rw [homOfHom_comp (L := K⟦a + b⟧⟦c⟧), homOfHom_comp (L := K⟦a + (b + c)⟧),
-      homOfHom_comp (L := K⟦a⟧⟦b + c⟧),
-      ← shiftFunctor_map_homOfHom c (K := K⟦a + b⟧) (L := K⟦a⟧⟦b⟧)
+    rw [homOf_ofHom_comp R A (L := K⟦a + b⟧⟦c⟧), homOf_ofHom_comp R A (L := K⟦a + (b + c)⟧),
+      homOf_ofHom_comp R A (L := K⟦a⟧⟦b + c⟧),
+      ← shiftFunctor_map_homOf_ofHom c (K := K⟦a + b⟧) (L := K⟦a⟧⟦b⟧)
         ((CategoryTheory.shiftFunctorAdd _ a b).hom.app K),
       ← shiftAddIso_hom_app (a + b) c K, ← shiftAddIso_hom_app a b K,
       ← shiftAddIso_hom_app a (b + c) K, ← shiftAddIso_hom_app b c (K⟦a⟧)] at key
-    exact key.trans (congrArg (· ≫ _) (eqToHom_eq_homOfHom K (add_assoc a b c) _).symm)
+    exact key.trans (congrArg (· ≫ _) (eqToHom_eq_homOf K (add_assoc a b c) _).symm)
   zero_add_hom_app n X := by
     obtain ⟨⟨K, hK⟩, rfl⟩ := of_surjective R X
-    have key := congrArg (homOfHom (R := R) (K := K⟦0 + n⟧) (L := K⟦(0 : ℤ)⟧⟦n⟧))
+    have key := congrArg
+      (fun f ↦ homOf R _ (ofHom_mem_dgCycles R A (K := K⟦0 + n⟧) (L := K⟦(0 : ℤ)⟧⟦n⟧) f))
       (CategoryTheory.shiftFunctorAdd_zero_add_hom_app n K)
-    rw [homOfHom_comp (L := K⟦n⟧),
-      ← shiftFunctor_map_homOfHom n (K := K) (L := K⟦(0 : ℤ)⟧)
+    rw [homOf_ofHom_comp R A (L := K⟦n⟧),
+      ← shiftFunctor_map_homOf_ofHom n (K := K) (L := K⟦(0 : ℤ)⟧)
         ((CategoryTheory.shiftFunctorZero _ ℤ).inv.app K),
       ← shiftAddIso_hom_app 0 n K, ← shiftZeroIso_inv_app K] at key
-    exact key.trans (congrArg (· ≫ _) (eqToHom_eq_homOfHom K (zero_add n) _).symm)
+    exact key.trans (congrArg (· ≫ _) (eqToHom_eq_homOf K (zero_add n) _).symm)
   add_zero_hom_app n X := by
     obtain ⟨⟨K, hK⟩, rfl⟩ := of_surjective R X
-    have key := congrArg (homOfHom (R := R) (K := K⟦n + 0⟧) (L := K⟦n⟧⟦(0 : ℤ)⟧))
+    have key := congrArg
+      (fun f ↦ homOf R _ (ofHom_mem_dgCycles R A (K := K⟦n + 0⟧) (L := K⟦n⟧⟦(0 : ℤ)⟧) f))
       (CategoryTheory.shiftFunctorAdd_add_zero_hom_app n K)
-    rw [homOfHom_comp (L := K⟦n⟧), ← shiftAddIso_hom_app n 0 K,
+    rw [homOf_ofHom_comp R A (L := K⟦n⟧), ← shiftAddIso_hom_app n 0 K,
       ← shiftZeroIso_inv_app (K⟦n⟧)] at key
-    exact key.trans (congrArg (· ≫ _) (eqToHom_eq_homOfHom K (add_zero n) _).symm)
+    exact key.trans (congrArg (· ≫ _) (eqToHom_eq_homOf K (add_zero n) _).symm)
 
 /-- **The homotopy category of K-injective complexes has a shift by `ℤ`**, induced by the DG
 shift functors `TauCeti.KInjectiveDGCategory.shiftFunctor`. -/
