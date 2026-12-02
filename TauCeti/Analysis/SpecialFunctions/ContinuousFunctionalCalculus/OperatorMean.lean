@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.GeometricMean
+import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Sqrt.Basic
 
 /-!
 # Operator means and the weighted geometric mean
@@ -29,7 +30,8 @@ The definition is phrased through Mathlib's `CFC.conjSqrt`, like `TauCeti.geomet
 * `TauCeti.opMean_eq_sqrt_mul_mul`: the explicit square-root formula.
 * `TauCeti.opMean_eq_cfc_sqrt_mul_mul`: for strictly positive `a`, the same formula with the
   square root and the inverse square root of `a` written through the real functional calculus.
-* `TauCeti.opMean_nonneg`, `TauCeti.isSelfAdjoint_opMean`: positivity and self-adjointness.
+* `TauCeti.opMean_nonneg`, `TauCeti.isSelfAdjoint_opMean`, `TauCeti.isStrictlyPositive_opMean`:
+  positivity, self-adjointness and strict positivity.
 * `TauCeti.opMean_const`, `TauCeti.opMean_id`, `TauCeti.opMean_zero_fun`: the operator means of
   a constant, the identity and the zero function; `TauCeti.opMean_congr_nonneg`: only the values
   of `f` on `[0, ∞)` matter for nonnegative `b`; `TauCeti.opMean_le_opMean`,
@@ -184,8 +186,7 @@ theorem one_opMean (f : ℝ → ℝ) (b : A) : opMean f 1 b = cfc f b := by
 /-- The operator mean for a constant function `r` is `r • a`. -/
 theorem opMean_const (r : ℝ) (ha : 0 ≤ a := by cfc_tac) (hb : IsSelfAdjoint b := by cfc_tac) :
     opMean (fun _ ↦ r) a b = r • a := by
-  rw [opMean_def, cfc_const r _ (isSelfAdjoint_conjSqrt a⁻¹ʳ hb), Algebra.algebraMap_eq_smul_one,
-    map_smul, conjSqrt_one a ha]
+  rw [opMean_def, cfc_const r _ (isSelfAdjoint_conjSqrt a⁻¹ʳ hb), conjSqrt_algebraMap ha]
 
 /-- The operator mean for the identity function is `b`. -/
 theorem opMean_id (ha : IsStrictlyPositive a := by cfc_tac) (hb : IsSelfAdjoint b := by cfc_tac) :
@@ -195,15 +196,14 @@ theorem opMean_id (ha : IsStrictlyPositive a := by cfc_tac) (hb : IsSelfAdjoint 
 
 /-- The operator mean of a nonnegative element and `0` is `f 0 • a`. -/
 theorem opMean_zero (f : ℝ → ℝ) (ha : 0 ≤ a := by cfc_tac) : opMean f a 0 = f 0 • a := by
-  rw [opMean_def, map_zero, cfc_apply_zero, Algebra.algebraMap_eq_smul_one, map_smul,
-    conjSqrt_one a ha]
+  rw [opMean_def, map_zero, cfc_apply_zero, conjSqrt_algebraMap ha]
 
 /-- The operator mean of a strictly positive element with itself is `f 1 • a`. -/
 @[simp]
 theorem opMean_self (f : ℝ → ℝ) (ha : IsStrictlyPositive a := by cfc_tac) :
     opMean f a a = f 1 • a := by
   rw [opMean_def, conjSqrt_ringInverse_self a ha, ← map_one (algebraMap ℝ A), cfc_algebraMap,
-    Algebra.algebraMap_eq_smul_one, map_smul, conjSqrt_one a ha.nonneg]
+    conjSqrt_algebraMap ha.nonneg]
 
 /-- The operator mean of the real square root is the geometric mean, for nonnegative `b`. -/
 theorem opMean_sqrt (a : A) (hb : 0 ≤ b := by cfc_tac) :
@@ -235,15 +235,23 @@ theorem wgm_zero_right {t : ℝ} (ht : t ≠ 0) (a : A) : wgm t a 0 = 0 := by
 theorem one_wgm (t : ℝ) (b : A) : wgm t 1 b = cfc (fun x : ℝ ↦ x ^ t) b :=
   one_opMean _ b
 
-/-- The weighted geometric mean of strictly positive elements is strictly positive. -/
-theorem isStrictlyPositive_wgm (t : ℝ) (ha : IsStrictlyPositive a := by cfc_tac)
-    (hb : IsStrictlyPositive b := by cfc_tac) : IsStrictlyPositive (wgm t a b) := by
+/-- The operator mean of strictly positive elements, for a function that is positive and
+continuous on `(0, ∞)`, is strictly positive. -/
+theorem isStrictlyPositive_opMean (hf : ∀ x, 0 < x → 0 < f x)
+    (hfc : ContinuousOn f (Set.Ioi 0)) (ha : IsStrictlyPositive a := by cfc_tac)
+    (hb : IsStrictlyPositive b := by cfc_tac) : IsStrictlyPositive (opMean f a b) := by
   have hc : IsStrictlyPositive (conjSqrt a⁻¹ʳ b) :=
     (isStrictlyPositive_conjSqrt_iff a⁻¹ʳ b ha.ringInverse).2 hb
-  rw [wgm_def, opMean_def, isStrictlyPositive_conjSqrt_iff a _ ha,
-    cfc_isStrictlyPositive_iff _ _ ?_ hc.isSelfAdjoint]
-  · exact fun x hx ↦ Real.rpow_pos_of_pos (hc.spectrum_pos hx) t
-  · exact ContinuousOn.rpow_const continuousOn_id fun x hx ↦ .inl (hc.spectrum_pos hx).ne'
+  rw [opMean_def, isStrictlyPositive_conjSqrt_iff a _ ha,
+    cfc_isStrictlyPositive_iff _ _ (hfc.mono fun _ hx ↦ Set.mem_Ioi.2 (hc.spectrum_pos hx))
+      hc.isSelfAdjoint]
+  exact fun x hx ↦ hf x (hc.spectrum_pos hx)
+
+/-- The weighted geometric mean of strictly positive elements is strictly positive. -/
+theorem isStrictlyPositive_wgm (t : ℝ) (ha : IsStrictlyPositive a := by cfc_tac)
+    (hb : IsStrictlyPositive b := by cfc_tac) : IsStrictlyPositive (wgm t a b) :=
+  isStrictlyPositive_opMean (fun _ hx ↦ Real.rpow_pos_of_pos hx t)
+    (continuousOn_id.rpow_const fun _ hx ↦ .inl (Set.mem_Ioi.1 hx).ne') ha hb
 
 /-- The weighted geometric mean of a strictly positive element with itself is that element, at
 every weight. -/
