@@ -46,6 +46,9 @@ with `2 * a = 0`, the form `(x, y) ↦ a * (x * y)` on `R` is skew-symmetric but
 (`LinearMap.BilinForm.smul_mul_mem_skewSubmodule`,
 `LinearMap.BilinForm.sub_flip_ne_smul_mul`).
 
+The symmetric counterpart, for the involution `B ↦ B.flip`, is
+`TauCeti.LinearAlgebra.BilinearForm.Tate.Symm`.
+
 ## Main definitions
 
 * `LinearMap.BilinForm.skewNorm`: the norm `C ↦ C - C.flip`, valued in skew-symmetric forms.
