@@ -36,7 +36,7 @@ namespace TauCeti.GlobalNumberFields.HeckeCharacter
 variable {E : Type} [Field E] [NumberField E]
 
 /-- A Hecke character takes values of absolute value one on the relative norm-one ideles. -/
-theorem norm_apply_cmNormOneIdeles (χ : HeckeCharacter E)
+theorem norm_apply_normOneIdeles (χ : HeckeCharacter E)
     (x : normOneIdeles (maximalRealSubfield E) E) :
     ‖(χ (x.val : IdeleClassGroup (𝓞 E) E) : ℂ)‖ = 1 := by
   have hx := mem_normOneIdeles_iff.mp x.property
@@ -48,7 +48,7 @@ theorem norm_apply_cmNormOneIdeles (χ : HeckeCharacter E)
 noncomputable def normOneRestriction (χ : HeckeCharacter E) :
     normOneIdeles (maximalRealSubfield E) E →ₜ* Circle where
   toFun x := ⟨χ (x.val : IdeleClassGroup (𝓞 E) E),
-    mem_sphere_zero_iff_norm.mpr (χ.norm_apply_cmNormOneIdeles x)⟩
+    mem_sphere_zero_iff_norm.mpr (χ.norm_apply_normOneIdeles x)⟩
   map_one' := Circle.ext (by simp)
   map_mul' x y := Circle.ext (by simp; rfl)
   continuous_toFun :=
