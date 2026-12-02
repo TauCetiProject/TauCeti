@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TargetParameter
 public import TauCeti.RepresentationTheory.DiscreteSeries.BlockRule
+public import Mathlib.Logic.Equiv.Fin.Basic
+import Mathlib.Data.Fintype.Fin
 
 /-!
 # The gap of the target discrete-series parameter
@@ -17,8 +19,9 @@ entry is at least `2g` below the stem, a choice of signs that is constant on the
 the base space and the single-cut signs of the descent spaces, so that the same row can be
 used for their discrete-series types.
 
-The two sign patterns and the gap assertion are those of `New.Data.hasGap_signsY_paramW` and
-`New.Data.hasGap_paramW` in `grh/src/New/UpperBound/Objects/Rows.lean` of
+The sign patterns, descent sign count and gap assertions follow `New.Data.signsW`,
+`New.Data.negCount_signsW`, `New.Data.hasGap_signsY_paramW` and `New.Data.hasGap_paramW` in
+`grh/src/New/UpperBound/Objects/{LabelsAndIndexTypes,Rows}.lean` of
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207).
 -/
 
@@ -26,7 +29,7 @@ public section
 
 namespace TauCeti.OneSidedBound
 
-open DiscreteSeries
+open DiscreteSeries Finset
 
 /-- In odd rank the doubled target row has gap `2g` for every choice of signs that is
 constant on the stem, provided the stem is separated from the tail. -/
@@ -87,6 +90,30 @@ theorem descentCutSign_eq_one_iff {c i : ℕ} : descentCutSign c i = 1 ↔ i < c
 theorem descentCutSign_last (r m : ℕ) (i : Fin r) :
     descentCutSign ((r + 1 - m) + m - 1) i = 1 :=
   descentCutSign_of_lt (by omega)
+
+/-- Reindexing the descent signs along `finSumFinEquiv` gives a positive block of length `c`
+followed by a negative block of length `n`, preserving the original coordinate order. -/
+theorem descent_cut_sign_comp_finSumFinEquiv (c n : ℕ) :
+    (fun i : Fin c ⊕ Fin n ↦ if (finSumFinEquiv i).val < c then (1 : ℤˣ) else -1) =
+      Sum.elim (fun _ ↦ 1) (fun _ ↦ -1) := by
+  funext i
+  cases i with
+  | inl i => simp only [finSumFinEquiv_apply_left, Fin.val_castAdd, i.isLt, ite_true, Sum.elim_inl]
+  | inr i =>
+      simp only [finSumFinEquiv_apply_right, Fin.val_natAdd, Sum.elim_inr]
+      exact ite_eq_right (by omega)
+
+/-- The number of negative signs after the descent cut is the rank minus the cut, truncated
+at zero. -/
+theorem card_filter_descent_cut_eq_neg_one (r c : ℕ) :
+    (univ.filter (fun i : Fin r ↦ (if i.val < c then (1 : ℤˣ) else -1) = -1)).card = r - c := by
+  have hneg (i : Fin r) : (if i.val < c then (1 : ℤˣ) else -1) = -1 ↔ ¬ i.val < c := by
+    by_cases hi : i.val < c <;> simp [hi, (by decide : (1 : ℤˣ) ≠ -1)]
+  simp_rw [hneg]
+  have h := card_filter_add_card_filter_not (s := (univ : Finset (Fin r)))
+    (fun i ↦ i.val < c)
+  rw [Fin.card_filter_val_lt, card_univ, Fintype.card_fin] at h
+  omega
 
 /-- The descent spaces assign positive signs up to a cut and negative signs thereafter. If the
 cut includes the stem, their doubled parameter has gap `2g`. -/
