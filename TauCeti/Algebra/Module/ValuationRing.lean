@@ -16,6 +16,7 @@ import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.LinearAlgebra.Dimension.Torsion.Finite
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.LinearAlgebra.Submodule.Fin
+import TauCeti.RingTheory.Valuation.ValuationRing.Free
 
 /-!
 # Finitely presented modules over a valuation ring
@@ -176,11 +177,7 @@ theorem IsQuadraticallyPresented.of_isTorsion [Module.FinitePresentation V M]
   -- hence free over the local Bézout domain `V`, of rank `n` since `M` has rank zero.
   obtain ⟨n, π, hπ⟩ := Module.Finite.exists_fin' V M
   have : Module.Finite V (ker π) := .of_fg (Module.FinitePresentation.fg_ker π hπ)
-  have : Module.Flat V (ker π) := by
-    rw [Module.Flat.flat_iff_torsion_eq_bot_of_isBezout,
-      ← Submodule.isTorsionFree_iff_torsion_eq_bot]
-    infer_instance
-  have : Module.Free V (ker π) := Module.free_of_flat_of_isLocalRing
+  have : Module.Free V (ker π) := Module.free_of_finite_of_isTorsionFree_of_valuationRing
   have hrank : finrank V (ker π) = n := by
     -- The quotient `V^n ⧸ ker π ≃ M` is torsion, so it has rank zero.
     have hQ : Module.IsTorsion V ((Fin n → V) ⧸ ker π) :=
