@@ -193,11 +193,8 @@ theorem HasWeakLineDerivOn.nonpos_of_gelfandDual (hP : Continuous P) (hPb : ∀ 
     (hw : ContinuousOn w (Icc a b)) (hae : (fun t ↦ ι (u t)) =ᵐ[volume.restrict (Ioo a b)] w)
     (h₀ : w a ≤ 0) {t : ℝ} (ht : t ∈ Icc a b) :
     w t ≤ 0 := by
-  -- At the level `0`, `f ≤ 0` in `L²` means `f ≤ 0` almost everywhere.
-  have hiff (f : Lp ℝ 2 ν) : f ≤ 0 ↔ ∀ᵐ x ∂ν, f x ≤ 0 := by
-    rw [← Lp.posPart_eq_zero_iff, ← Lp.posPartAbove_zero, Lp.posPartAbove_eq_zero_iff]
-  exact (hiff _).2 (h.ae_le_of_gelfandDual le_rfl hP hPb (by simpa only [Lp.posPartAbove_zero])
-    hu hu' hA hsub hw hae ((hiff _).1 h₀) ht)
+  exact (Lp.coeFn_nonpos _).1 (h.ae_le_of_gelfandDual le_rfl hP hPb
+    (by simpa only [Lp.posPartAbove_zero]) hu hu' hA hsub hw hae ((Lp.coeFn_nonpos _).2 h₀) ht)
 
 /-- **The weak comparison principle in a Gelfand triple over `L²`.** Under the hypotheses on
 `ι`, `P` and `A` of `TauCeti.HasWeakLineDerivOn.nonpos_of_gelfandDual`, let `u₁` be a weak

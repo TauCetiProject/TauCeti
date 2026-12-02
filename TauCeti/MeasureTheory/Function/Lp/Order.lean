@@ -12,11 +12,13 @@ import TauCeti.Topology.MetricSpace.Lipschitz.Basic
 /-!
 # `Lᵖ` is an ordered module
 
-Mathlib orders `Lᵖ` almost everywhere (`MeasureTheory.Lp.coeFn_le`). If scalar multiplication on
-the values is monotone, then so is scalar multiplication on `Lᵖ` classes, since it is computed
-almost everywhere pointwise. In particular real `Lᵖ` is an ordered real module, which is the
-hypothesis under which Mathlib's Bochner integral of almost everywhere nonnegative functions is
-nonnegative (`MeasureTheory.integral_nonneg_of_ae`), now applicable to `Lᵖ`-valued functions.
+Mathlib orders `Lᵖ` almost everywhere (`MeasureTheory.Lp.coeFn_le`); in particular a class is
+nonpositive exactly when it is nonpositive almost everywhere (`MeasureTheory.Lp.coeFn_nonpos`).
+If scalar multiplication on the values is monotone, then so is scalar multiplication on `Lᵖ`
+classes, since it is computed almost everywhere pointwise. In particular real `Lᵖ` is an ordered
+real module, which is the hypothesis under which Mathlib's Bochner integral of almost everywhere
+nonnegative functions is nonnegative (`MeasureTheory.integral_nonneg_of_ae`), now applicable to
+`Lᵖ`-valued functions.
 Finite running suprema and positive parts also preserve `MemLp`
 (`MeasureTheory.MemLp.partialSups`, `MeasureTheory.MemLp.posPart`).
 
@@ -66,6 +68,11 @@ namespace MeasureTheory.Lp
 
 variable {α 𝕜 E : Type*} {m : MeasurableSpace α} {μ : Measure α} {p : ℝ≥0∞} [NormedRing 𝕜]
   [PartialOrder 𝕜] [NormedAddCommGroup E] [PartialOrder E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
+
+/-- An `Lᵖ` class is nonpositive exactly when it is nonpositive almost everywhere. -/
+theorem coeFn_nonpos (f : Lp E p μ) : f ≤ᵐ[μ] 0 ↔ f ≤ 0 := by
+  rw [← coeFn_le]
+  exact ⟨fun h ↦ h.trans_eq (Lp.coeFn_zero E p μ).symm, fun h ↦ h.trans_eq (Lp.coeFn_zero E p μ)⟩
 
 /-- Multiplying an `Lᵖ` class by a nonnegative scalar is monotone if it is so on the values. -/
 instance [PosSMulMono 𝕜 E] : PosSMulMono 𝕜 (Lp E p μ) where
