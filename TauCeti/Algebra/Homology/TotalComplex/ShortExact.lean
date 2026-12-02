@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
-public import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 public import TauCeti.Algebra.Homology.TotalComplex.AcyclicAssembly
+public import TauCeti.CategoryTheory.GradedObject.Monoidal
 
 /-!
 # Short exact sequences of total complexes under exact coproducts
@@ -47,32 +46,12 @@ lemma totalShortComplex_shortExact_of_hasExactColimitsOfShape
     (totalShortComplex c₁₂ S).ShortExact := by
   refine HomologicalComplex.shortExact_of_degreewise_shortExact _ fun n ↦ ?_
   -- the degree `n` part is the coproduct over the antidiagonal `n` of the bidegree sequences
-  let π := ComplexShape.π c₁ c₂ c₁₂
-  let T : ShortComplex (Discrete (π ⁻¹' {n}) ⥤ C) :=
-    { X₁ := Discrete.functor (S.X₁.toGradedObject.mapObjFun π n)
-      X₂ := Discrete.functor (S.X₂.toGradedObject.mapObjFun π n)
-      X₃ := Discrete.functor (S.X₃.toGradedObject.mapObjFun π n)
-      f := Discrete.natTrans fun i ↦ (S.f.f i.as.val.fst).f i.as.val.snd
-      g := Discrete.natTrans fun i ↦ (S.g.f i.as.val.fst).f i.as.val.snd
-      zero := by
-        ext i
-        dsimp only [NatTrans.comp_app, Discrete.natTrans_app, NatTrans.app_zero]
-        rw [← HomologicalComplex.comp_f, ← HomologicalComplex.comp_f, S.zero]
-        rfl }
-  have hT : T.ShortExact :=
-    ShortComplex.shortExact_of_forall_evaluation _ fun i ↦ hS i.as.val.fst i.as.val.snd
-  refine ShortComplex.shortExact_of_iso ?_ (hT.map_of_exact colim)
-  -- the insertions of the total complex are the colimit insertions of the antidiagonal coproduct;
-  -- `(S.X₁.total c₁₂).X n` is `colimit (Discrete.functor _)` only after unfolding
-  -- `GradedObject.mapObj`, so the identities are removed by `erw`
-  refine ShortComplex.isoMk (Iso.refl _) (Iso.refl _) (Iso.refl _) ?_ ?_
-  · refine colimit.hom_ext fun i ↦ ?_
-    dsimp only [Iso.refl_hom, ShortComplex.map_f, ShortComplex.map_g, colim_map]
-    erw [Category.id_comp, Category.comp_id, ι_colimMap]
-    exact ιTotal_map _ _ S.f c₁₂ i.as.val.fst i.as.val.snd n i.as.property
-  · refine colimit.hom_ext fun i ↦ ?_
-    dsimp only [Iso.refl_hom, ShortComplex.map_f, ShortComplex.map_g, colim_map]
-    erw [Category.id_comp, Category.comp_id, ι_colimMap]
-    exact ιTotal_map _ _ S.g c₁₂ i.as.val.fst i.as.val.snd n i.as.property
+  let T : ShortComplex (GradedObject (I₁ × I₂) C) :=
+    ShortComplex.mk (toGradedObjectMap S.f) (toGradedObjectMap S.g) (by
+      ext ⟨i₁, i₂⟩
+      simp [← HomologicalComplex.comp_f, S.zero])
+  -- degree `n` of `total.map φ` is `GradedObject.mapMap (toGradedObjectMap φ) _ n` by definition
+  -- (Mathlib's `total.forget_map`)
+  exact GradedObject.shortExact_mapMap T (ComplexShape.π c₁ c₂ c₁₂) n fun ⟨i₁, i₂⟩ ↦ hS i₁ i₂
 
 end HomologicalComplex₂

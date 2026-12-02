@@ -152,6 +152,22 @@ private def cechHypercohomologyδDiagram (n₀ n₁ : ℤ) (h : n₀ + 1 = n₁)
       (cechTotalRefinementShortComplexHom (hE (leOfHom f)).some)
       (hS i) (hS j) n₀ n₁ h).symm
 
+/-- On the diagrams, the right map is followed by the fixed-family connecting maps with zero
+composite. -/
+private lemma cechHypercohomologyDiagram_map_g_comp_δDiagram (n₀ n₁ : ℤ) (h : n₀ + 1 = n₁) :
+    (cechHypercohomologyDiagram A E hE n₀).flip.map S.g ≫
+      cechHypercohomologyδDiagram E hE hS n₀ n₁ h = 0 := by
+  ext j
+  exact (hS j).comp_δ n₀ n₁ h
+
+/-- On the diagrams, the fixed-family connecting maps are followed by the left map with zero
+composite. -/
+private lemma cechHypercohomologyδDiagram_comp_map_f (n₀ n₁ : ℤ) (h : n₀ + 1 = n₁) :
+    cechHypercohomologyδDiagram E hE hS n₀ n₁ h ≫
+      (cechHypercohomologyDiagram A E hE n₁).flip.map S.f = 0 := by
+  ext j
+  exact (hS j).δ_comp n₀ n₁ h
+
 variable [HasColimitsOfShape J A]
 
 /-- The connecting map for a sequence of presheaves of complexes whose total Čech complexes on the
@@ -184,28 +200,25 @@ theorem cechHypercohomologyδ_naturality {T : ShortComplex (Cᵒᵖ ⥤ CochainC
     ext j
     exact HomologicalComplex.HomologySequence.δ_naturality
       ((cechTotalComplexFunctor (E j).obj).mapShortComplex.map φ) (hS j) (hT j) n₀ n₁ h
-  simpa only [cechHypercohomologyδ, cechHypercohomology, Functor.comp_map, Functor.map_comp]
-    using congrArg colim.map hφ
+  rw [cechHypercohomology_map, cechHypercohomology_map, cechHypercohomologyδ,
+    cechHypercohomologyδ]
+  exact (colim.map_comp _ _).symm.trans ((congrArg colim.map hφ).trans (colim.map_comp _ _))
 
 /-- Two successive arrows at the source of the connecting map compose to zero. -/
 @[reassoc (attr := simp)]
 theorem cechHypercohomology_comp_δ (n₀ n₁ : ℤ) (h : n₀ + 1 = n₁) :
     (cechHypercohomology A E hE n₀).map S.g ≫ cechHypercohomologyδ E hE hS n₀ n₁ h = 0 := by
-  have hD : (cechHypercohomologyDiagram A E hE n₀).flip.map S.g ≫
-      cechHypercohomologyδDiagram E hE hS n₀ n₁ h = 0 := by
-    ext j
-    exact (hS j).comp_δ n₀ n₁ h
-  exact (colim.map_comp _ _).symm.trans ((congrArg colim.map hD).trans (colim.map_zero _ _))
+  rw [cechHypercohomology_map, cechHypercohomologyδ]
+  exact (colim.map_comp _ _).symm.trans ((congrArg colim.map
+    (cechHypercohomologyDiagram_map_g_comp_δDiagram E hE hS n₀ n₁ h)).trans (colim.map_zero _ _))
 
 /-- Two successive arrows at the target of the connecting map compose to zero. -/
 @[reassoc (attr := simp)]
 theorem cechHypercohomologyδ_comp (n₀ n₁ : ℤ) (h : n₀ + 1 = n₁) :
     cechHypercohomologyδ E hE hS n₀ n₁ h ≫ (cechHypercohomology A E hE n₁).map S.f = 0 := by
-  have hD : cechHypercohomologyδDiagram E hE hS n₀ n₁ h ≫
-      (cechHypercohomologyDiagram A E hE n₁).flip.map S.f = 0 := by
-    ext j
-    exact (hS j).δ_comp n₀ n₁ h
-  exact (colim.map_comp _ _).symm.trans ((congrArg colim.map hD).trans (colim.map_zero _ _))
+  rw [cechHypercohomology_map, cechHypercohomologyδ]
+  exact (colim.map_comp _ _).symm.trans ((congrArg colim.map
+    (cechHypercohomologyδDiagram_comp_map_f E hE hS n₀ n₁ h)).trans (colim.map_zero _ _))
 
 variable [HasExactColimitsOfShape J A]
 
@@ -214,6 +227,8 @@ include hS in
 theorem cechHypercohomology_exact₂ (n : ℤ) : (S.map (cechHypercohomology A E hE n)).Exact := by
   have hD : (S.map (cechHypercohomologyDiagram A E hE n).flip).Exact :=
     ShortComplex.exact_of_forall_evaluation _ fun j ↦ (hS j).homology_exact₂ n
+  -- `cechHypercohomology_obj` and `cechHypercohomology_map` hold by `rfl`, so applying `colim`
+  -- to the short complex of diagrams gives this short complex definitionally
   exact hD.map colim
 
 /-- Exactness at the right coefficient, immediately before the connecting map. -/
@@ -223,11 +238,12 @@ theorem cechHypercohomology_exact₃ (n₀ n₁ : ℤ) (h : n₀ + 1 = n₁) :
       (cechHypercohomology_comp_δ E hE hS n₀ n₁ h)).Exact := by
   let D : ShortComplex (J ⥤ A) := ShortComplex.mk
     ((cechHypercohomologyDiagram A E hE n₀).flip.map S.g)
-    (cechHypercohomologyδDiagram E hE hS n₀ n₁ h) (by
-      ext j
-      exact (hS j).comp_δ n₀ n₁ h)
+    (cechHypercohomologyδDiagram E hE hS n₀ n₁ h)
+    (cechHypercohomologyDiagram_map_g_comp_δDiagram E hE hS n₀ n₁ h)
   have hD : D.Exact :=
     ShortComplex.exact_of_forall_evaluation _ fun j ↦ (hS j).homology_exact₃ n₀ n₁ h
+  -- `cechHypercohomology_obj` and `cechHypercohomology_map` hold by `rfl`, so applying `colim`
+  -- to the short complex of diagrams gives this short complex definitionally
   exact hD.map colim
 
 /-- Exactness at the left coefficient, immediately after the connecting map. -/
@@ -237,11 +253,12 @@ theorem cechHypercohomology_exact₁ (n₀ n₁ : ℤ) (h : n₀ + 1 = n₁) :
       (cechHypercohomologyδ_comp E hE hS n₀ n₁ h)).Exact := by
   let D : ShortComplex (J ⥤ A) := ShortComplex.mk
     (cechHypercohomologyδDiagram E hE hS n₀ n₁ h)
-    ((cechHypercohomologyDiagram A E hE n₁).flip.map S.f) (by
-      ext j
-      exact (hS j).δ_comp n₀ n₁ h)
+    ((cechHypercohomologyDiagram A E hE n₁).flip.map S.f)
+    (cechHypercohomologyδDiagram_comp_map_f E hE hS n₀ n₁ h)
   have hD : D.Exact :=
     ShortComplex.exact_of_forall_evaluation _ fun j ↦ (hS j).homology_exact₁ n₀ n₁ h
+  -- `cechHypercohomology_obj` and `cechHypercohomology_map` hold by `rfl`, so applying `colim`
+  -- to the short complex of diagrams gives this short complex definitionally
   exact hD.map colim
 
 include hS in
