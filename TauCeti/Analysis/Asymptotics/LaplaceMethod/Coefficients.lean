@@ -39,9 +39,10 @@ data.
   the explicit `b₀`, `b₁`, `b₂` of DLMF 2.3.17.
 * `Asymptotics.laplaceCoeff_add`, `Asymptotics.laplaceCoeff_smul`,
   `Asymptotics.laplaceCoeff_amplitude_zero`: `bₛ` is linear in the amplitude `Q`.
-* `Asymptotics.laplaceCoeff_C_cexp`, `Asymptotics.laplaceCoeff_zero_one`,
-  `Asymptotics.laplaceCoeff_one_one`: the case of a constant `P`; for `P = 1` and `ℓ = 0`,
-  `bₛ = μ⁻¹ qₛ`, and for `P = Q = 1` and `ℓ = 0`, `b₀ = μ⁻¹` and all other `bₛ` vanish.
+* `Asymptotics.laplaceCoeff_C_cexp`, `Asymptotics.laplaceCoeff_phase_one`,
+  `Asymptotics.laplaceCoeff_phase_one_amplitude_one`: the case of a constant phase series `P`;
+  for `P = 1` and `ℓ = 0`, `bₛ = μ⁻¹ qₛ`, and for `P = Q = 1` and `ℓ = 0`, `b₀ = μ⁻¹` and all
+  other `bₛ` vanish.
 
 ## Implementation notes
 
@@ -117,17 +118,18 @@ theorem laplaceCoeff_C_cexp (μ : ℝ) (lam ℓ : ℂ) (Q : ℂ⟦X⟧) (s : ℕ
   rw [laplaceCoeff_def, formalCpow_C_cexp, coeff_mul_C]
   ring
 
-/-- For `P = 1` and `ℓ = 0`, the Laplace coefficients are `bₛ = μ⁻¹ qₛ`. -/
+/-- For the phase series `P = 1` on the branch `ℓ = 0`, the Laplace coefficients are
+`bₛ = μ⁻¹ qₛ`. -/
 @[simp]
-theorem laplaceCoeff_zero_one (μ : ℝ) (lam : ℂ) (Q : ℂ⟦X⟧) (s : ℕ) :
+theorem laplaceCoeff_phase_one (μ : ℝ) (lam : ℂ) (Q : ℂ⟦X⟧) (s : ℕ) :
     laplaceCoeff μ lam 0 1 Q s = (μ : ℂ)⁻¹ * coeff s Q := by
   simpa using laplaceCoeff_C_cexp μ lam 0 Q s
 
-/-- For `P = Q = 1` and `ℓ = 0`, the Laplace coefficients are `b₀ = μ⁻¹` and `bₛ = 0` for
-`s ≥ 1`. -/
-theorem laplaceCoeff_one_one (μ : ℝ) (lam : ℂ) (s : ℕ) :
+/-- For the phase series `P = 1` on the branch `ℓ = 0` and the amplitude `Q = 1`, the Laplace
+coefficients are `b₀ = μ⁻¹` and `bₛ = 0` for `s ≥ 1`. -/
+theorem laplaceCoeff_phase_one_amplitude_one (μ : ℝ) (lam : ℂ) (s : ℕ) :
     laplaceCoeff μ lam 0 1 1 s = if s = 0 then (μ : ℂ)⁻¹ else 0 := by
-  rw [laplaceCoeff_zero_one, coeff_one]
+  rw [laplaceCoeff_phase_one, coeff_one]
   split_ifs <;> simp
 
 /-- **DLMF 2.3.17** for `b₀`: if `constantCoeff P = Complex.exp ℓ`, then
