@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Congruence
 
 import Mathlib.LinearAlgebra.Matrix.Block
 
@@ -19,20 +18,18 @@ ring `R`, and a family `χ : α → R →* A` into a commutative monoid `A`, the
 `TauCeti.blockTriangularGroup R b` carries the determinant-product character
 `g ↦ ∏ a : α, χ a (diagBlock b a g).val.det` (`TauCeti.BlockTriangularGroup.detProdChar`).
 
-We prove membership of diagonal and block-preserving permutation matrices in `leviSubgroup b R`,
-and evaluate `detProdChar b χ` on upper-triangular, upper-unitriangular, diagonal, and
-block-preserving permutation matrices, as well as on congruence subgroups modulo `RingHom.ker f`.
+We prove membership of block-preserving permutation matrices in `leviSubgroup b R`, and evaluate
+`detProdChar b χ` on upper-triangular, upper-unitriangular, diagonal, and block-preserving
+permutation matrices.
 
 ## Main declarations
 
-* `TauCeti.diagGL_mem_leviSubgroup`, `TauCeti.permutationGL_mem_leviSubgroup`.
+* `TauCeti.permutationGL_mem_leviSubgroup`.
 * `TauCeti.BlockTriangularGroup.detProdChar`,
   `TauCeti.BlockTriangularGroup.detProdChar_of_mem_upperTriangularGroup`,
   `TauCeti.BlockTriangularGroup.detProdChar_eq_one_of_mem_upperUnitriangularGroup`,
   `TauCeti.BlockTriangularGroup.detProdChar_diagGL`,
-  `TauCeti.BlockTriangularGroup.detProdChar_permutationGL`,
-  `TauCeti.BlockTriangularGroup.detProdChar_map_of_mem_upperTriangularCongruenceSubgroup`,
-  `TauCeti.BlockTriangularGroup.detProdChar_map_eq_one_of_mem_upperUnitriangularCongruenceSubgroup`.
+  `TauCeti.BlockTriangularGroup.detProdChar_permutationGL`.
 
 ## References
 
@@ -51,11 +48,6 @@ open Matrix
 namespace TauCeti
 
 variable {m α R : Type*} [Fintype m] [CommRing R]
-
-/-- Every invertible diagonal matrix lies in `leviSubgroup b R`. -/
-theorem diagGL_mem_leviSubgroup [DecidableEq m] (b : m → α) (t : m → Rˣ) :
-    diagGL t ∈ leviSubgroup b R :=
-  (mem_leviSubgroup b).mpr fun _ _ hij ↦ by simp [ne_of_apply_ne b hij]
 
 /-- A permutation matrix whose permutation preserves every fibre of `b` lies in
 `leviSubgroup b R`. -/
@@ -134,28 +126,6 @@ theorem detProdChar_permutationGL [DecidableEq m] {b : m → α} (χ : α → R 
     simp [Matrix.toSquareBlock_def, Equiv.Perm.permMatrix, PEquiv.toMatrix_apply, τ,
       Subtype.ext_iff]
   rw [coe_diagBlock, hblock, Matrix.det_permutation, map_inv, Int.units_inv_eq_self]
-
-/-- Pulling back `detProdChar b χ` along `f : R →+* S` evaluates on the upper-triangular congruence
-subgroup modulo `RingHom.ker f` to `∏ i, χ (b i) (f (g i i))`. -/
-theorem detProdChar_map_of_mem_upperTriangularCongruenceSubgroup [LinearOrder m] {S : Type*}
-    [CommRing S] (f : R →+* S) {b : m → α} (hb : Monotone b) (χ : α → S →* A) {g : GL m R}
-    (hg : g ∈ upperTriangularCongruenceSubgroup m (RingHom.ker f)) :
-    detProdChar b χ ⟨GeneralLinearGroup.map f g, upperTriangularGroup_le_blockTriangularGroup hb
-      ((comap_generalLinearGroupMap_upperTriangularGroup f).symm.le hg)⟩ =
-      ∏ i : m, χ (b i) (f (g.val i i)) := by
-  simpa [GeneralLinearGroup.map_apply] using detProdChar_of_mem_upperTriangularGroup hb χ
-    ((comap_generalLinearGroupMap_upperTriangularGroup f).symm.le hg)
-
-/-- Pulling back `detProdChar b χ` along `f : R →+* S` is trivial on the upper-unitriangular
-congruence subgroup modulo `RingHom.ker f`. -/
-theorem detProdChar_map_eq_one_of_mem_upperUnitriangularCongruenceSubgroup [LinearOrder m]
-    {S : Type*} [CommRing S] (f : R →+* S) {b : m → α} (hb : Monotone b) (χ : α → S →* A)
-    {g : GL m R} (hg : g ∈ upperUnitriangularCongruenceSubgroup m (RingHom.ker f)) :
-    detProdChar b χ ⟨GeneralLinearGroup.map f g, upperTriangularGroup_le_blockTriangularGroup hb
-      (UpperTriangularGroup.upperUnitriangularGroup_le_upperTriangularGroup
-        ((comap_generalLinearGroupMap_upperUnitriangularGroup f).symm.le hg))⟩ = 1 :=
-  detProdChar_eq_one_of_mem_upperUnitriangularGroup hb χ
-    ((comap_generalLinearGroupMap_upperUnitriangularGroup f).symm.le hg)
 
 end BlockTriangularGroup
 
