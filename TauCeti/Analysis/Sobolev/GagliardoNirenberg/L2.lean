@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Embedding
+import TauCeti.Analysis.Sobolev.GagliardoNirenberg.Parabolic
 import TauCeti.Data.ENNReal.InterpolatedExponent
+import TauCeti.MeasureTheory.Function.Lp.Curry
 import TauCeti.MeasureTheory.Function.Lp.Integral.Functional
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 
@@ -43,8 +45,10 @@ Integrating the inequality in time gives the parabolic interpolation inequality.
 
 and if `u ∈ L^∞(L²)` and `∇u ∈ L²(L²)` then the `L^q(Ω)`-valued family `u(t)` lies in `L^r`. These
 are the bounds through which the energy class `L^∞(0,T; L²) ∩ L²(0,T; H¹)` of the Navier–Stokes
-equations controls the convective term, for instance `L⁴(0,T; L³)` and `L^{10/3}` in dimension
-three.
+equations controls the convective term, for instance `L⁴(0,T; L³)` in dimension three. When
+`r = q = 2 + 4 / d`, the family is an `L^q` function of time and space, for instance in
+`L^{10/3}((0,T) × E)` in dimension three. Dimension two is treated in
+`TauCeti/Analysis/Sobolev/GagliardoNirenberg/Planar.lean`.
 
 ## The argument
 
@@ -67,6 +71,8 @@ norms (`MeasureTheory.eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow`) gives
   parabolic interpolation inequality, and `TauCeti.W1p0.memLp_lpEmbeddingL_comp` the membership of
   the `L^q(Ω)`-valued family in `L^r`, through the embedding `TauCeti.W1p0.lpEmbeddingL` of
   `W^{1,2}_0(Ω)` into `L^q(Ω)`.
+* `TauCeti.W1p0.exists_memLp_prod_ae_ae_eq_value`: the energy class lies in `L^{2 + 4 / d}` of time
+  and space.
 
 ## References
 
@@ -262,22 +268,13 @@ theorem W1p0.eLpNorm_eLpNorm_value_le_mul_eLpNorm_value_rpow_mul_eLpNorm_gradien
       (sobolevConst (finrank ℝ E) 2 : ℝ≥0∞) ^ θ *
         eLpNorm (fun t ↦ W1p.value (u t : W1p volume Ω 2)) ∞ ν ^ (1 - θ) *
         eLpNorm (fun t ↦ W1p.gradient (u t : W1p volume Ω 2)) 2 ν ^ θ := by
-  set C := sobolevConst (finrank ℝ E) 2
-  have hC : ‖(C : ℝ)‖ₑ = C := by rw [Real.eNorm_eq_ofReal C.coe_nonneg, ENNReal.ofReal_coe_nnreal]
-  have hval : AEStronglyMeasurable (fun t ↦ W1p.value (u t : W1p volume Ω 2)) ν := by
-    simpa only [W1p0.valueL_apply] using W1p0.valueL.continuous.comp_aestronglyMeasurable hu
-  have hgrad : AEStronglyMeasurable (fun t ↦ W1p.gradient (u t : W1p volume Ω 2)) ν := by
-    simpa only [Function.comp_apply, W1p.gradientL_apply] using
-      (W1p.gradientL.continuous.comp continuous_subtypeVal).comp_aestronglyMeasurable hu
-  -- Hölder's inequality for the pointwise Gagliardo–Nirenberg bound, with `L^∞` and `L²` in time.
-  have h := eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow_of_ae_le (p₀ := ∞) (p₁ := 2) (p := r) hθ
-    (by simpa [hr, div_eq_mul_inv] using ENNReal.ofReal_div_of_pos (x := θ) two_pos)
-    (hval.aemeasurable_eLpNorm_Lp .rfl (q : ℝ≥0∞)).aestronglyMeasurable hval
-    (hgrad.const_smul (C : ℝ)) (.of_forall fun t ↦ ?_)
-  · rwa [eLpNorm_const_smul, hC, mul_mul_rpow_eq hθ.1] at h
-  · rw [eNorm_eq_self, Pi.smul_apply, eNorm_smul, hC, mul_mul_rpow_eq hθ.1]
-    exact W1p.eLpNorm_value_le_mul_enorm_value_rpow_mul_enorm_gradient_rpow hd hθ hq
-      ((ClosedSubmodule.mem_toSubmodule_iff _ _).1 (u t).property)
+  rw [← ENNReal.coe_rpow_of_nonneg _ hθ.1]
+  refine W1p0.eLpNorm_le_mul_eLpNorm_value_rpow_mul_eLpNorm_gradient_rpow_of_ae_le hθ hr hu
+    ((W1p0.aestronglyMeasurable_value hu).aemeasurable_eLpNorm_Lp .rfl
+      (q : ℝ≥0∞)).aestronglyMeasurable (.of_forall fun t ↦ ?_)
+  rw [eNorm_eq_self, ENNReal.coe_rpow_of_nonneg _ hθ.1]
+  exact W1p.eLpNorm_value_le_mul_enorm_value_rpow_mul_enorm_gradient_rpow hd hθ hq
+    ((ClosedSubmodule.mem_toSubmodule_iff _ _).1 (u t).property)
 
 /-- **The energy class lies in `L^r(L^q)`** in dimension `d`. Let `2⋆ < ∞` be the Sobolev
 conjugate of `2`, `1 / 2⋆ + 1 / d = 1 / 2` (so `d ≥ 3`), let `0 ≤ θ ≤ 1`, `1 / q = 1 / 2 - θ / d`
@@ -295,20 +292,55 @@ theorem W1p0.memLp_lpEmbeddingL_comp {α : Type*} [MeasurableSpace α] {ν : Mea
     MemLp (fun t ↦ W1p0.lpEmbeddingL hs hexp (coe_mem_Icc_of_inv_eq_sub_div hs hexp hθ hq) (u t))
       r ν := by
   let _ := Fact.mk (one_le_two.trans (coe_mem_Icc_of_inv_eq_sub_div hs hexp hθ hq).1)
-  set S := W1p0.lpEmbeddingL hs hexp (coe_mem_Icc_of_inv_eq_sub_div hs hexp hθ hq)
-  have hf : (fun t ↦ ‖S (u t)‖ₑ) =
-      fun t ↦ eLpNorm (W1p.value (u t : W1p volume Ω 2) : E → ℝ) q (volume.restrict Ω) := by
-    ext t
-    rw [Lp.eNorm_def, eLpNorm_congr_ae (W1p0.coeFn_lpEmbeddingL hs hexp _ (u t))]
-  have hfin {x : ℝ≥0∞} {e : ℝ} (he : 0 ≤ e) (hx : 0 < e → x ≠ ∞) : x ^ e ≠ ∞ := by
-    rcases he.eq_or_lt with rfl | he'
-    · simp
-    · exact ENNReal.rpow_ne_top_of_nonneg he (hx he')
-  refine memLp_iff.mpr ?_
-  rw [← eLpNorm_eNorm _ (S.continuous.comp_aestronglyMeasurable hu), hf]
-  refine (W1p0.eLpNorm_eLpNorm_value_le_mul_eLpNorm_value_rpow_mul_eLpNorm_gradient_rpow
-    (three_le_of_inv_add_inv_eq_inv_two hs hexp) hθ hq hr hu).trans_lt ?_
-  exact ENNReal.mul_lt_top (ENNReal.mul_lt_top (hfin hθ.1 fun _ ↦ ENNReal.coe_ne_top).lt_top
-    (hfin (sub_nonneg.2 hθ.2) fun h ↦ hvalue (by linarith)).lt_top) (hfin hθ.1 hgradient).lt_top
+  refine W1p0.memLp_of_ae_le_mul_enorm_value_rpow_mul_enorm_gradient_rpow
+    (C := sobolevConst (finrank ℝ E) 2 ^ θ) hθ hr hu
+    ((W1p0.lpEmbeddingL hs hexp _).continuous.comp_aestronglyMeasurable hu)
+    (.of_forall fun t ↦ ?_) hvalue hgradient
+  rw [Lp.eNorm_def, eLpNorm_congr_ae (W1p0.coeFn_lpEmbeddingL hs hexp _ (u t)),
+    ENNReal.coe_rpow_of_nonneg _ hθ.1]
+  exact W1p.eLpNorm_value_le_mul_enorm_value_rpow_mul_enorm_gradient_rpow
+    (three_le_of_inv_add_inv_eq_inv_two hs hexp) hθ hq
+    ((ClosedSubmodule.mem_toSubmodule_iff _ _).1 (u t).property)
+
+/-- **The energy class lies in `L^{2 + 4 / d}` of space-time** in dimension `d ≥ 3`. Let `u` be an
+almost everywhere strongly measurable family in `W^{1,2}_0(Ω)`, indexed by a measure space `α`,
+with `u ∈ L^∞(L²)` and `∇u ∈ L²(L²)`, and let `q = 2 + 4 / d`. Then `u` is represented by a
+function `w ∈ L^q(α × Ω)`, and
+
+`‖w‖_q ≤ C(d) ^ (2 / q) ‖u‖_{L^∞(L²)} ^ (1 - 2 / q) ‖∇u‖_{L²(L²)} ^ (2 / q)`
+
+with `C(d) = TauCeti.sobolevConst d 2`. In dimension three `q = 10 / 3`. -/
+theorem W1p0.exists_memLp_prod_ae_ae_eq_value {α : Type*} [MeasurableSpace α] {ν : Measure α}
+    (hd : 3 ≤ finrank ℝ E) {q : ℝ≥0} (hq : (q : ℝ) = 2 + 4 / finrank ℝ E) {Ω : Opens E}
+    {u : α → W1p0 (volume : Measure E) Ω 2} (hu : AEStronglyMeasurable u ν)
+    (hvalue : eLpNorm (fun t ↦ W1p.value (u t : W1p volume Ω 2)) ∞ ν ≠ ∞)
+    (hgradient : eLpNorm (fun t ↦ W1p.gradient (u t : W1p volume Ω 2)) 2 ν ≠ ∞) :
+    ∃ w : α × E → ℝ, MemLp w q (ν.prod (volume.restrict Ω)) ∧
+      (∀ᵐ t ∂ν, (fun x ↦ w (t, x)) =ᵐ[volume.restrict Ω]
+        (W1p.value (u t : W1p volume Ω 2) : E → ℝ)) ∧
+      eLpNorm w q (ν.prod (volume.restrict Ω)) ≤
+        (sobolevConst (finrank ℝ E) 2 : ℝ≥0∞) ^ (2 / q : ℝ) *
+          eLpNorm (fun t ↦ W1p.value (u t : W1p volume Ω 2)) ∞ ν ^ (1 - 2 / q : ℝ) *
+          eLpNorm (fun t ↦ W1p.gradient (u t : W1p volume Ω 2)) 2 ν ^ (2 / q : ℝ) := by
+  obtain ⟨s, hs, hexp⟩ := exists_inv_add_inv_eq_inv_of_lt (p := 2) (n := finrank ℝ E)
+    (by exact_mod_cast (by omega : 2 < finrank ℝ E))
+  have hd0 : (0 : ℝ) < finrank ℝ E := by exact_mod_cast (by omega : 0 < finrank ℝ E)
+  have h2q : (2 : ℝ) ≤ q := by rw [hq]; linarith [div_pos four_pos hd0]
+  have hq0 : (0 : ℝ) < q := by linarith
+  have hθ : 2 / (q : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨by positivity, (div_le_one hq0).2 h2q⟩
+  have hqθ : (q : ℝ)⁻¹ = 2⁻¹ - 2 / q / finrank ℝ E := by
+    have : (2 + 4 / (finrank ℝ E : ℝ)) ≠ 0 := by positivity
+    rw [hq]
+    field_simp
+    ring
+  have hr : (q : ℝ≥0∞)⁻¹ = ENNReal.ofReal (2 / q / 2) := by
+    rw [div_div_cancel_left₀ two_ne_zero, ENNReal.ofReal_inv_of_pos hq0, ENNReal.ofReal_coe_nnreal]
+  have hmem := coe_mem_Icc_of_inv_eq_sub_div hs hexp hθ hqθ
+  let _ := Fact.mk (one_le_two.trans hmem.1)
+  have hT := W1p0.memLp_lpEmbeddingL_comp hs hexp hθ hqθ hr hu (fun _ ↦ hvalue) fun _ ↦ hgradient
+  obtain ⟨w, hw, hwu, hwnorm⟩ := hT.exists_memLp_prod_ae_ae_eq ENNReal.coe_ne_top
+    (.of_forall fun t ↦ W1p0.coeFn_lpEmbeddingL hs hexp hmem (u t))
+  exact ⟨w, hw, hwu, hwnorm.trans_le <|
+    W1p0.eLpNorm_eLpNorm_value_le_mul_eLpNorm_value_rpow_mul_eLpNorm_gradient_rpow hd hθ hqθ hr hu⟩
 
 end TauCeti
