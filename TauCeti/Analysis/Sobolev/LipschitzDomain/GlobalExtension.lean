@@ -108,8 +108,9 @@ of `Ω`, the `i`-th with coordinates `e i`, graph `φ i` of Lipschitz constant `
 `Ω`, all bounded together with their gradients on `Ω`, this is the operator
 `W^{1,p}(Ω) → W^{1,p}(ℝ × E)` sending `u` to the zero extension of `ψ₀ u` plus the sum of the
 reflection extensions of the `ψ i u` through their charts. When the cutoffs sum to one on `Ω` it
-is an extension operator (`TauCeti.W1p.restrictL_lipschitzChartCoverExtensionL`), with norm
-bounded in terms of the chart data alone (`TauCeti.W1p.norm_lipschitzChartCoverExtensionL_le`). -/
+is an extension operator (`TauCeti.W1p.restrictL_lipschitzChartCoverExtensionL`). Its norm is at
+most `2 M₀ + ∑ i, 4 M i (1 + K i)²`, in terms of the Lipschitz constants of the charts and the
+bounds of the cutoffs (`TauCeti.W1p.norm_lipschitzChartCoverExtensionL_le`). -/
 def W1p.lipschitzChartCoverExtensionL
     (h : ∀ i, (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzChartWith (K i) (e i) (φ i) (a i) (b i))
     (ψ₀ : WithLp 2 (ℝ × E) → ℝ) (hψ₀ : ContDiff ℝ ∞ ψ₀) (hM₀ : 0 ≤ M₀)
@@ -195,9 +196,10 @@ theorem W1p.value_lipschitzChartCoverExtensionL_ae_nonneg
   · simpa only [indicator_of_mem hxΩ, smul_eq_mul] using mul_nonneg (hψ₀0 x hxΩ) (hux hxΩ)
   · simp only [indicator_of_notMem hxΩ, le_refl]
 
-/-- **The norm of the extension of a chart cover depends only on the chart data:** it is at most
-`2 M₀ + ∑ i, 4 M i (1 + K i)²`, for every `1 ≤ p ≤ ∞`, where `M₀` and `M i` bound the cutoffs and
-their gradients on `Ω` and `K i` is the Lipschitz constant of the `i`-th chart. -/
+/-- **The norm of the extension of a chart cover is bounded by the chart Lipschitz constants and
+the cutoff bounds:** it is at most `2 M₀ + ∑ i, 4 M i (1 + K i)²`, for every `1 ≤ p ≤ ∞`, where
+`M₀` and `M i` bound the cutoffs and their gradients on `Ω` and `K i` is the Lipschitz constant of
+the `i`-th chart. -/
 theorem W1p.norm_lipschitzChartCoverExtensionL_le
     (h : ∀ i, (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzChartWith (K i) (e i) (φ i) (a i) (b i))
     (hψ₀ : ContDiff ℝ ∞ ψ₀) (hM₀ : 0 ≤ M₀)
