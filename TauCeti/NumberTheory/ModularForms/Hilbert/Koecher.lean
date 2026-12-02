@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecificLimits.Basic
-public import Mathlib.RingTheory.DedekindDomain.Different
 public import TauCeti.NumberTheory.NumberField.TotallyPositive
 public import TauCeti.NumberTheory.NumberField.Units.Dirichlet
-import TauCeti.NumberTheory.NumberField.InfinitePlace.Trace
 
 /-!
 # The Koecher support theorem for coefficient families at a Hilbert cusp
@@ -35,7 +33,8 @@ at `0` and `0` elsewhere, with trivial multipliers, satisfies every hypothesis.
 Two further facts describe what remains at the boundary. First, a totally positive `ξ` in the
 character lattice `A ⊆ F` of the cusp pairs to a positive integer with every nonzero element `v`
 of the cocharacter lattice, the trace dual of `A`, that is nonnegative at every real place: the
-pairing `Tr_{F/ℚ}(ξ v) = ∑_w τ_w(ξ) τ_w(v)` is positive and integral, so it is at least `1`.
+pairing `Tr_{F/ℚ}(ξ v) = ∑_w τ_w(ξ) τ_w(v)` is positive and integral, so it is at least `1`
+(`NumberField.IsTotallyPositive.one_le_trace_mul_of_mem_traceDual`).
 Second, the covariance at `ξ = 0` reads `a(0) = c(u, 0) a(0)`, since `u² · 0 = 0`; this gives
 `(c(u, 0) - 1) a(0) = 0`, and `a(0) = 0` once multiplication by some `c(u, 0) - 1` is injective.
 Over a ring with zero divisors a multiplier `c(u, 0) ≠ 1` is not enough.
@@ -49,8 +48,6 @@ Over a ring with zero divisors a multiplier `c(u, 0) ≠ 1` is not enough.
   consists of `0` and totally positive elements.
 * `TauCeti.HilbertCusp.bounded_cusp_support_is_positive`: the Koecher support theorem for
   unit-covariant coefficient families.
-* `TauCeti.HilbertCusp.one_le_trace_mul_of_mem_traceDual`: a totally positive element of a
-  lattice pairs to at least `1` with every nonzero, totally nonnegative element of its trace dual.
 * `TauCeti.HilbertCusp.sub_one_mul_apply_zero_eq_zero`: the constant coefficient satisfies
   `(c(u, 0) - 1) a(0) = 0`.
 * `TauCeti.HilbertCusp.apply_zero_eq_zero_of_isLeftRegular` and
@@ -146,30 +143,6 @@ theorem bounded_cusp_support_is_positive {R : Type*} [MonoidWithZero R] (hU : U.
     exact hξ
   · rintro _ ⟨ξ, hξ, rfl⟩
     exact hB ξ hξ
-
-/-! ### Positivity on boundary rays -/
-
-/-- **Totally positive characters are positive on integral boundary rays.** Let `A ⊆ F` be an
-additive subgroup, such as the character lattice of a cusp, and let `v ≠ 0` lie in its trace dual
-`{x | Tr_{F/ℚ}(x a) ∈ ℤ for all a ∈ A}`, such as the cocharacter lattice, with `v` nonnegative at
-every real place, as is the generator of a ray of a cusp fan. For every totally positive `ξ ∈ A`
-the trace pairing `Tr_{F/ℚ}(ξ v)` is a positive integer, so it is at least `1`. -/
-theorem one_le_trace_mul_of_mem_traceDual {A : Submodule ℤ F} {ξ v : F} (hξA : ξ ∈ A)
-    (hξ : IsTotallyPositive ξ) (hvA : v ∈ Submodule.traceDual ℤ ℚ A) (hv₀ : v ≠ 0)
-    (hv : ∀ w : InfinitePlace F, 0 ≤ embedding_of_isReal (IsTotallyReal.isReal w) v) :
-    1 ≤ Algebra.trace ℚ F (ξ * v) := by
-  obtain ⟨k, hk⟩ := Submodule.mem_traceDual.mp hvA ξ hξA
-  rw [algebraMap_int_eq, eq_intCast, Algebra.traceForm_apply, mul_comm] at hk
-  -- Over the real places the trace is the pairing of `ξ` with the weights `τ_w(v)`.
-  have hv' : (fun w : InfinitePlace F ↦ embedding_of_isReal (IsTotallyReal.isReal w) v) ≠ 0 := by
-    obtain ⟨w⟩ := (inferInstance : Nonempty (InfinitePlace F))
-    exact Function.ne_iff.mpr ⟨w, (map_ne_zero _).mpr hv₀⟩
-  have hpos := hξ.sum_mul_pos hv hv'
-  simp_rw [← map_mul, TauCeti.NumberField.InfinitePlace.sum_embedding_of_isReal_eq_trace,
-    ← hk] at hpos
-  have hk₀ : 0 < k := by exact_mod_cast hpos
-  rw [← hk]
-  exact_mod_cast (show 1 ≤ k by omega)
 
 end Support
 
