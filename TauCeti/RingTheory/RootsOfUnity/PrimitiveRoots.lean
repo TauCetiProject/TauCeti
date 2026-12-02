@@ -55,6 +55,8 @@ divisible by `p ^ r` as a product of differences with exponents prime to `p`.
 
 ## Main results
 
+* `IsPrimitiveRoot.zpow_intUnits_injective`: the two signs give different powers of a primitive
+  root of order greater than two.
 * `IsPrimitiveRoot.of_algebraMap_eq_pow`: if `ζ` is a primitive `m * ℓ`-th root of unity and `η`
   maps to `ζ ^ ℓ`, then `η` is a primitive `m`-th root of unity.
 * `IsPrimitiveRoot.autToPow_eq_one_iff`: the cyclotomic character kills an automorphism exactly
@@ -106,6 +108,19 @@ public section
 namespace TauCeti
 
 universe u
+
+/-- The two signs give different powers of a primitive root of order greater than two. -/
+theorem _root_.IsPrimitiveRoot.zpow_intUnits_injective {R : Type*} [CommGroupWithZero R] {r : R}
+    {m : ℕ} (hr : IsPrimitiveRoot r m) (hm : 2 < m) :
+    Function.Injective (fun s : ℤˣ ↦ r ^ (s : ℤ)) := by
+  have hne : r ≠ r⁻¹ := by
+    intro h
+    have hr₀ := hr.ne_zero (by omega)
+    have hsquare : r ^ 2 = 1 := by rwa [pow_two, mul_eq_one_iff_eq_inv₀ hr₀]
+    exact (not_le_of_gt hm) (Nat.le_of_dvd (by decide) ((hr.pow_eq_one_iff_dvd 2).1 hsquare))
+  intro u v huv
+  rcases Int.units_eq_one_or u with rfl | rfl <;>
+    rcases Int.units_eq_one_or v with rfl | rfl <;> simp_all [hne.symm]
 
 variable {R : Type u} [CommRing R] [IsDomain R]
 
