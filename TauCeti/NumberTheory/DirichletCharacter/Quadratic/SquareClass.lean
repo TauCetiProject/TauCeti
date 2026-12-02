@@ -8,6 +8,7 @@ module
 public import TauCeti.Data.Rat.SquarefreePart
 public import TauCeti.NumberTheory.DirichletCharacter.PrimeValues
 public import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Values
+import TauCeti.Data.Nat.Factorization.Basic
 import TauCeti.NumberTheory.MulChar.Basic
 import TauCeti.NumberTheory.Padics.PadicVal.Rat
 
@@ -95,6 +96,10 @@ theorem squareClassDiscr_eq_zero_iff {u : ℚ} : u.squareClassDiscr = 0 ↔ u = 
 theorem squareClassDiscr_ne_zero {u : ℚ} (hu : u ≠ 0) : u.squareClassDiscr ≠ 0 :=
   squareClassDiscr_eq_zero_iff.not.mpr hu
 
+/-- The level `|Rat.squareClassDiscr u|` of the character of a nonzero square class is nonzero. -/
+theorem natAbs_squareClassDiscr_ne_zero {u : ℚ} (hu : u ≠ 0) : u.squareClassDiscr.natAbs ≠ 0 :=
+  Int.natAbs_ne_zero.mpr (squareClassDiscr_ne_zero hu)
+
 /-- The discriminant depends only on the square class. -/
 @[simp]
 theorem squareClassDiscr_mul_sq (u : ℚ) {t : ℚ} (ht : t ≠ 0) :
@@ -138,7 +143,7 @@ theorem squareClassDiscr_intCast_of_squarefree {d : ℤ} (hd : Squarefree d) :
   rw [squareClassDiscr_def, squarefreePart_intCast_of_squarefree hd]
 
 /-- A fundamental discriminant is the discriminant of its own square class. -/
-theorem squareClassDiscr_intCast {D : ℤ} (hD : Int.IsFundamentalDiscr D) :
+theorem squareClassDiscr_intCast_of_isFundamentalDiscr {D : ℤ} (hD : Int.IsFundamentalDiscr D) :
     (D : ℚ).squareClassDiscr = D :=
   hD.fundamentalDiscriminant_squarefreePart
 
@@ -164,42 +169,27 @@ theorem prime_dvd_squareClassDiscr_iff {u : ℚ} (hu : u ≠ 0) {p : ℕ} [hp : 
     simpa using Nat.isCoprime_iff_coprime.mpr ((Nat.coprime_primes hp.out Nat.prime_two).mpr hp2)
   rw [squareClassDiscr_def, dvd_fundamentalDiscriminant_iff hcop, prime_dvd_squarefreePart_iff hu]
 
-/-- The `2`-adic valuation of `2 ^ k * m` with `m` odd is `k`. -/
-private theorem factorization_two_pow_mul_two {k m : ℕ} (hm : ¬ 2 ∣ m) :
-    (2 ^ k * m).factorization 2 = k := by
-  have hm0 : m ≠ 0 := by
-    rintro rfl
-    exact hm (dvd_zero 2)
-  rw [Nat.factorization_mul (by positivity) hm0, Finsupp.add_apply,
-    Nat.prime_two.factorization_pow, Finsupp.single_eq_same,
-    Nat.factorization_eq_zero_of_not_dvd hm, add_zero]
-
-/-- A squarefree integer is not divisible by `4`. -/
-private theorem emod_four_ne_zero_of_squarefree {d : ℤ} (hd : Squarefree d) : d % 4 ≠ 0 := by
-  intro h
-  obtain ⟨q, hq⟩ : (4 : ℤ) ∣ d := Int.dvd_of_emod_eq_zero h
-  exact absurd (hd 2 ⟨q, by rw [hq]; ring⟩) (by norm_num [Int.isUnit_iff])
-
 /-- **The `2`-adic valuation of the conductor.** For `u ≠ 0` with squarefree part `d`, the power of
 `2` in `|Rat.squareClassDiscr u|` is `0` when `d ≡ 1 (mod 4)`, `2` when `d ≡ 3 (mod 4)` and `3`
 when `d` is even. -/
 theorem factorization_natAbs_squareClassDiscr_two {u : ℚ} (hu : u ≠ 0) :
     u.squareClassDiscr.natAbs.factorization 2 =
       if u.squarefreePart % 4 = 1 then 0 else if u.squarefreePart % 2 = 1 then 2 else 3 := by
-  have h4 := emod_four_ne_zero_of_squarefree (squarefree_squarefreePart hu)
+  have h4 := TauCeti.Int.not_four_dvd_of_squarefree (squarefree_squarefreePart hu)
   rw [squareClassDiscr_def, fundamentalDiscriminant_def]
   obtain ⟨d, hd⟩ : ∃ d, d = u.squarefreePart := ⟨_, rfl⟩
   rw [← hd] at h4 ⊢
   split_ifs with h1 h2
-  · rw [← one_mul d.natAbs, ← pow_zero 2, factorization_two_pow_mul_two]
+  · rw [← one_mul d.natAbs, ← pow_zero 2, Nat.prime_two.factorization_pow_mul_of_not_dvd]
     rw [← Int.ofNat_dvd_left]
     omega
-  · rw [Int.natAbs_mul, show (4 : ℤ).natAbs = 2 ^ 2 from rfl, factorization_two_pow_mul_two]
+  · rw [Int.natAbs_mul, show (4 : ℤ).natAbs = 2 ^ 2 by norm_num,
+      Nat.prime_two.factorization_pow_mul_of_not_dvd]
     rw [← Int.ofNat_dvd_left]
     omega
   · obtain ⟨e, rfl⟩ : (2 : ℤ) ∣ d := by omega
-    rw [← mul_assoc, Int.natAbs_mul, show (4 * 2 : ℤ).natAbs = 2 ^ 3 from rfl,
-      factorization_two_pow_mul_two]
+    rw [← mul_assoc, Int.natAbs_mul, show (4 * 2 : ℤ).natAbs = 2 ^ 3 by norm_num,
+      Nat.prime_two.factorization_pow_mul_of_not_dvd]
     rw [← Int.ofNat_dvd_left]
     omega
 
@@ -210,7 +200,7 @@ theorem prime_dvd_ordCompl_two_natAbs_squareClassDiscr_iff {u : ℚ} (hu : u ≠
     (hp : p.Prime) :
     p ∣ ordCompl[2] u.squareClassDiscr.natAbs ↔ p ≠ 2 ∧ Odd (padicValRat p u) := by
   have := Fact.mk hp
-  have hD : u.squareClassDiscr.natAbs ≠ 0 := Int.natAbs_ne_zero.mpr (squareClassDiscr_ne_zero hu)
+  have hD := natAbs_squareClassDiscr_ne_zero hu
   refine ⟨fun h ↦ ?_, fun ⟨hp2, hodd⟩ ↦ ?_⟩
   · have hp2 : p ≠ 2 := by
       rintro rfl
@@ -232,7 +222,7 @@ theorem ordCompl_two_natAbs_squareClassDiscr_eq_one_iff {u : ℚ} :
     simp only [Finset.mem_insert, Finset.mem_singleton] at hω
     have hω0 : (ω : ℚ) ≠ 0 := by rcases hω with rfl | rfl | rfl | rfl <;> norm_num
     exact mul_ne_zero hω0 (pow_ne_zero 2 ht) h.symm
-  have h4 := emod_four_ne_zero_of_squarefree (squarefree_squarefreePart hu)
+  have h4 := TauCeti.Int.not_four_dvd_of_squarefree (squarefree_squarefreePart hu)
   -- The odd part is `1` exactly when `|Rat.squareClassDiscr u|` is its own `2`-part.
   have key : ordCompl[2] u.squareClassDiscr.natAbs = 1 ↔
       u.squarefreePart ∈ ({1, -1, 2, -2} : Finset ℤ) := by
@@ -306,8 +296,7 @@ theorem isQuadratic_squareClassCharacter (u : ℚ) : u.squareClassCharacter.IsQu
 /-- **The character of a nonzero square class is trivial exactly on the square class of `1`.** -/
 theorem squareClassCharacter_eq_one_iff {u : ℚ} (hu : u ≠ 0) :
     u.squareClassCharacter = 1 ↔ ∃ t : ℚ, t ≠ 0 ∧ u = t ^ 2 := by
-  have : NeZero u.squareClassDiscr.natAbs :=
-    ⟨Int.natAbs_ne_zero.mpr (squareClassDiscr_ne_zero hu)⟩
+  have : NeZero u.squareClassDiscr.natAbs := ⟨natAbs_squareClassDiscr_ne_zero hu⟩
   have h := (isFundamentalDiscr_squareClassDiscr hu).emod_four_eq_zero_or_one
   rw [eq_one_iff_conductor_eq_one, conductor_squareClassCharacter hu,
     ← squareClassDiscr_eq_one_iff]
@@ -331,15 +320,15 @@ theorem squareClassCharacter_neg_one {u : ℚ} (hu : u ≠ 0) :
 squarefree part, including the value `0` when `p` divides the squarefree part. -/
 theorem squareClassCharacter_natCast_eq_legendreSym {u : ℚ} (hu : u ≠ 0) {p : ℕ}
     [Fact p.Prime] (hp : p ≠ 2) : u.squareClassCharacter p = legendreSym p u.squarefreePart := by
-  have h := squareClassCharacter_intCast hu p
-  rw [Int.cast_natCast] at h
-  rw [h, kroneckerSym_eq_legendreSym _ _ hp, squareClassDiscr_def,
-    legendreSym_fundamentalDiscriminant _ hp]
+  rw [squareClassCharacter_of_ne_zero hu]
+  exact fundamentalDiscriminantChar_fundamentalDiscriminant_natCast
+    (squarefree_squarefreePart hu) hp
 
 /-- At an odd integer `n` the character of a nonzero square class is the Kronecker symbol of its
 squarefree part: the discriminant differs from the squarefree part by the square `1` or `4`, which
 is prime to `n`. -/
-theorem squareClassCharacter_intCast_of_odd {u : ℚ} (hu : u ≠ 0) {n : ℤ} (hn : Odd n) :
+theorem squareClassCharacter_intCast_eq_kroneckerSym_squarefreePart {u : ℚ} (hu : u ≠ 0) {n : ℤ}
+    (hn : Odd n) :
     u.squareClassCharacter n = kroneckerSym u.squarefreePart n := by
   obtain ⟨c, hc, hcd⟩ := exists_sq_mul_eq_fundamentalDiscriminant u.squarefreePart
   have hc0 : c ≠ 0 := by rcases hc with rfl | rfl <;> norm_num
@@ -356,13 +345,18 @@ Kronecker symbol `(num u * den u / n)`. -/
 theorem squareClassCharacter_intCast_eq_kroneckerSym_num_mul_den {u : ℚ} (hu : u ≠ 0) {n : ℤ}
     (hn : Odd n) (hcop : IsCoprime (u.num * u.den) n) :
     u.squareClassCharacter n = kroneckerSym (u.num * u.den) n := by
-  obtain ⟨b, hb, h⟩ := exists_intCast_eq_squarefreePart_mul_sq
-    (mul_ne_zero (num_ne_zero.mpr hu) (Int.natCast_ne_zero.mpr u.den_ne_zero))
+  obtain ⟨b, hb, h⟩ := exists_intCast_eq_squarefreePart_mul_sq (u.num * u.den)
   push_cast at h
   rw [squarefreePart_num_mul_den] at h
   have hbn : b.gcd n = 1 := Int.isCoprime_iff_gcd_eq_one.mp
     (hcop.of_isCoprime_of_dvd_left (h ▸ dvd_mul_of_dvd_right (dvd_pow_self b two_ne_zero) _))
-  rw [squareClassCharacter_intCast_of_odd hu hn, h, kroneckerSym_mul_sq hb hbn]
+  rw [squareClassCharacter_intCast_eq_kroneckerSym_squarefreePart hu hn, h,
+    kroneckerSym_mul_sq hb hbn]
+
+/-- A prime `p` not dividing `num u * den u` is coprime to it. -/
+private theorem isCoprime_num_mul_den_of_not_dvd {u : ℚ} {p : ℕ} (hp : p.Prime)
+    (h : ¬ (p : ℤ) ∣ u.num * u.den) : IsCoprime (u.num * u.den) p :=
+  ((Nat.prime_iff_prime_int.mp hp).coprime_iff_not_dvd.mpr h).symm
 
 /-- **The character of a square class at a good odd prime.** If `p` is an odd prime at which `u`
 is a `p`-adic unit, the character takes the value `(u / p) = legendreSym p (num u * den u)`. -/
@@ -371,8 +365,7 @@ theorem squareClassCharacter_natCast_eq_legendreSym_num_mul_den {u : ℚ} (hu : 
     u.squareClassCharacter p = legendreSym p (u.num * u.den) := by
   obtain ⟨hnum, hden⟩ := (padicValRat.eq_zero_iff hu).mp hv
   have hcop : IsCoprime (u.num * u.den) p := by
-    refine ((Nat.prime_iff_prime_int.mp hp.out).irreducible.coprime_iff_not_dvd.mpr ?_).symm
-    intro h
+    refine isCoprime_num_mul_den_of_not_dvd hp.out fun h ↦ ?_
     rcases (Nat.prime_iff_prime_int.mp hp.out).dvd_or_dvd h with h | h
     · exact hnum (Int.ofNat_dvd_left.mp h)
     · exact hden (Int.natCast_dvd_natCast.mp h)
@@ -389,13 +382,13 @@ theorem eventually_squareClassCharacter_natCast_eq_jacobiSym {u : ℚ} (hu : u �
   rw [Nat.cofinite_eq_atTop]
   filter_upwards [eventually_gt_atTop (max 2 (u.num * u.den).natAbs)] with p hpgt hp
   have hlt : (u.num * u.den).natAbs < p := (le_max_right _ _).trans_lt hpgt
-  have hcop : IsCoprime (u.num * u.den) p := by
-    refine ((Nat.prime_iff_prime_int.mp hp).irreducible.coprime_iff_not_dvd.mpr fun h ↦ ?_).symm
-    exact (Nat.le_of_dvd (Int.natAbs_pos.mpr hnd) (Int.ofNat_dvd_left.mp h)).not_gt hlt
-  have h := squareClassCharacter_intCast_eq_kroneckerSym_num_mul_den hu
-    (by exact_mod_cast hp.odd_of_ne_two ((le_max_left _ _).trans_lt hpgt).ne') hcop
+  have hcop : IsCoprime (u.num * u.den) p := isCoprime_num_mul_den_of_not_dvd hp fun h ↦
+    (Nat.le_of_dvd (Int.natAbs_pos.mpr hnd) (Int.ofNat_dvd_left.mp h)).not_gt hlt
+  have hodd : Odd p := hp.odd_of_ne_two ((le_max_left _ _).trans_lt hpgt).ne'
+  have h := squareClassCharacter_intCast_eq_kroneckerSym_num_mul_den hu (by exact_mod_cast hodd)
+    hcop
   rw [Int.cast_natCast] at h
-  rw [h, kroneckerSym_eq_jacobiSym _ (hp.odd_of_ne_two ((le_max_left _ _).trans_lt hpgt).ne')]
+  rw [h, kroneckerSym_eq_jacobiSym _ hodd]
 
 /-- **Multiplicativity in the square class.** At an odd integer `n` prime to the numerators and
 denominators of `u` and `v`, the character of `u * v` is the product of the characters of `u` and
@@ -405,11 +398,13 @@ theorem squareClassCharacter_mul_intCast {u v : ℚ} (hu : u ≠ 0) (hv : v ≠ 
     (u * v).squareClassCharacter n = u.squareClassCharacter n * v.squareClassCharacter n := by
   have hdu := squarefreePart_ne_zero hu
   have hdv := squarefreePart_ne_zero hv
-  rw [squareClassCharacter_intCast_of_odd (mul_ne_zero hu hv) hn,
-    squareClassCharacter_intCast_of_odd hu hn, squareClassCharacter_intCast_of_odd hv hn,
+  rw [squareClassCharacter_intCast_eq_kroneckerSym_squarefreePart (mul_ne_zero hu hv) hn,
+    squareClassCharacter_intCast_eq_kroneckerSym_squarefreePart hu hn,
+    squareClassCharacter_intCast_eq_kroneckerSym_squarefreePart hv hn,
     ← kroneckerSym_mul_left hdu hdv]
   -- The product of the two squarefree parts is that of `u * v` times an integral square `s ^ 2`.
-  obtain ⟨s, hs, h⟩ := exists_intCast_eq_squarefreePart_mul_sq (mul_ne_zero hdu hdv)
+  obtain ⟨s, hs, h⟩ :=
+    exists_intCast_eq_squarefreePart_mul_sq (u.squarefreePart * v.squarefreePart)
   have hsq : ((u.squarefreePart * v.squarefreePart : ℤ) : ℚ).squarefreePart =
       (u * v).squarefreePart := by
     obtain ⟨c, hc, hcu⟩ := exists_eq_squarefreePart_mul_sq hu
@@ -445,8 +440,7 @@ has level `|Rat.squareClassDiscr u|`. -/
 theorem level_eq_natAbs_squareClassDiscr (hχ : χ.IsPrimitive) (hu : u ≠ 0)
     (h : ∀ᶠ p : ℕ in cofinite, p.Prime → χ p = jacobiSym (u.num * u.den) p) :
     N = u.squareClassDiscr.natAbs := by
-  have : NeZero u.squareClassDiscr.natAbs :=
-    ⟨Int.natAbs_ne_zero.mpr (Rat.squareClassDiscr_ne_zero hu)⟩
+  have : NeZero u.squareClassDiscr.natAbs := ⟨Rat.natAbs_squareClassDiscr_ne_zero hu⟩
   refine hχ.level_eq_of_eventually_apply_prime_eq (Rat.isPrimitive_squareClassCharacter hu) ?_
   filter_upwards [h, Rat.eventually_squareClassCharacter_natCast_eq_jacobiSym hu] with p hχp hup hp
   rw [hχp hp, hup hp]
@@ -457,8 +451,7 @@ square class of `u`: the two agree at every integer. -/
 theorem apply_eq_squareClassCharacter (hχ : χ.IsPrimitive) (hu : u ≠ 0)
     (h : ∀ᶠ p : ℕ in cofinite, p.Prime → χ p = jacobiSym (u.num * u.den) p) (a : ℤ) :
     χ a = u.squareClassCharacter a := by
-  have : NeZero u.squareClassDiscr.natAbs :=
-    ⟨Int.natAbs_ne_zero.mpr (Rat.squareClassDiscr_ne_zero hu)⟩
+  have : NeZero u.squareClassDiscr.natAbs := ⟨Rat.natAbs_squareClassDiscr_ne_zero hu⟩
   refine hχ.apply_eq_of_eventually_apply_prime_eq (Rat.isPrimitive_squareClassCharacter hu) ?_ a
   filter_upwards [h, Rat.eventually_squareClassCharacter_natCast_eq_jacobiSym hu] with p hχp hup hp
   rw [hχp hp, hup hp]

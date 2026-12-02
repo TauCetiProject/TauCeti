@@ -104,21 +104,20 @@ theorem squarefreePart_intCast_of_squarefree {d : ℤ} (hd : Squarefree d) :
     (d : ℚ).squarefreePart = d :=
   (squarefreePart_eq_iff hd).mpr ⟨1, one_ne_zero, by simp⟩
 
-/-- The squarefree part of an integer divides it: the square factor removed from an integer is
-the square of an integer, not merely of a rational. -/
-theorem squarefreePart_intCast_dvd (n : ℤ) : (n : ℚ).squarefreePart ∣ n := by
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp
-  obtain ⟨a, b, ha, hb, rfl⟩ := Int.exists_squarefree_mul_sq hn
-  rw [(squarefreePart_eq_iff ha).mpr ⟨b, by exact_mod_cast hb, by push_cast; ring⟩]
-  exact dvd_mul_right a _
-
-/-- A nonzero integer is its squarefree part times the square of a nonzero *integer*. -/
-theorem exists_intCast_eq_squarefreePart_mul_sq {n : ℤ} (hn : n ≠ 0) :
+/-- An integer is its squarefree part times the square of a nonzero *integer*. -/
+theorem exists_intCast_eq_squarefreePart_mul_sq (n : ℤ) :
     ∃ b : ℤ, b ≠ 0 ∧ n = (n : ℚ).squarefreePart * b ^ 2 := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · exact ⟨1, one_ne_zero, by simp⟩
   obtain ⟨a, b, ha, hb, rfl⟩ := Int.exists_squarefree_mul_sq hn
   rw [(squarefreePart_eq_iff ha).mpr ⟨b, by exact_mod_cast hb, by push_cast; ring⟩]
   exact ⟨b, hb, rfl⟩
+
+/-- The squarefree part of an integer divides it: the square factor removed from an integer is
+the square of an integer, not merely of a rational. -/
+theorem squarefreePart_intCast_dvd (n : ℤ) : (n : ℚ).squarefreePart ∣ n := by
+  obtain ⟨b, -, h⟩ := exists_intCast_eq_squarefreePart_mul_sq n
+  exact ⟨b ^ 2, h⟩
 
 /-- The squarefree part of an integer is at most the integer in absolute value. -/
 theorem natAbs_squarefreePart_intCast_le (n : ℤ) :
