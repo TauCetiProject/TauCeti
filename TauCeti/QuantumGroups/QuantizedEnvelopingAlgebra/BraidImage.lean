@@ -33,8 +33,8 @@ quantum factorials up to the Serre length are nonzero.
   raising and lowering strings `xₙ` and `(-qᵢ)ⁿ yₙ` (`adStringE`, `adStringF`).
 * `braidImage_e_mem_gradedPiece`: `Tᵢ(Eⱼ)` has degree `sᵢαⱼ`.
 * `braidImage_k_mul_k`, `braidImage_conjugate_e`, `braidImage_conjugate_f`,
-  `braidImage_commutator_self`, `braidImage_commutator_ne`, `serreSum_braidImage_e`,
-  `serreSum_braidImage_f`: the relations.
+  `braidImage_commutator_self`, `braidImage_commutator_ne`, `serreSum_braidImage_e_eq_zero`,
+  `serreSum_braidImage_f_eq_zero`: the relations.
 
 ## References
 
@@ -340,7 +340,7 @@ theorem braidImage_commutator_ne (i : ι) {j l : ι} (hjl : j ≠ l)
 /-! ### The quantum Serre relations at the node `i` -/
 
 /-- `Tᵢ` respects the quantum Serre relation for the pair `(i, j)` among the `Eₗ`. -/
-theorem serreSum_braidImage_e {i j : ι} (hij : i ≠ j)
+theorem serreSum_braidImage_e_eq_zero {i j : ι} (hij : i ≠ j)
     (hfac : quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) :
     serreSum D q (fun l => braidImage D q i (.e l)) i j = 0 := by
   have hm := D.serreLength_eq_toNat_add_one hij
@@ -353,10 +353,11 @@ theorem serreSum_braidImage_e {i j : ι} (hij : i ≠ j)
   rw [h, smul_zero]
 
 /-- `Tᵢ` respects the quantum Serre relation for the pair `(i, j)` among the `Fₗ`. -/
-theorem serreSum_braidImage_f {i j : ι} (hij : i ≠ j)
+theorem serreSum_braidImage_f_eq_zero {i j : ι} (hij : i ≠ j)
     (hfac : quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) :
     serreSum D q (fun l => braidImage D q i (.f l)) i j = 0 := by
-  have h := congrArg (chevalleyInvolution D q) (serreSum_braidImage_e (D := D) (q := q) hij hfac)
+  have h := congrArg (chevalleyInvolution D q)
+    (serreSum_braidImage_e_eq_zero (D := D) (q := q) hij hfac)
   rw [map_serreSum, map_zero] at h
   rw [serreSum_congr D q (y := fun l => (if l = i then (q ^ D.symmetrizer i) ^ (-2 : ℤ) else
       (-q ^ D.symmetrizer i) ^ (-D.cartan i j).toNat) •
