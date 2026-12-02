@@ -20,6 +20,9 @@ compact connected parameter space.
 
 Restriction identifies the marked-set stabilizer with the homeomorphisms of the complement.
 This lets a homeomorphism of the complement induce a permutation of the punctures.
+
+In a connected space the complement of such a finite set of punctures is connected
+(`TauCeti.HasConnectedPunctureBasis.isConnected_compl`).
 -/
 
 public section
@@ -82,6 +85,72 @@ theorem HasConnectedPunctureBasis.dense_compl [T1Space X]
     obtain ⟨V, hV, hVU⟩ := (hasBasis_compl_punctures hP hloc hp).mem_iff.1 (hU.mem_nhds hpU)
     exact hV.2.nonempty.mono (inter_subset_inter_left _ hVU)
   · exact subset_closure hp
+
+/-- **The complement of finitely many punctures is preconnected.** In a preconnected space, a
+finite set `P` whose points have connected deleted neighbourhoods has preconnected complement:
+near each puncture the complement is connected, so a separation of `Pᶜ` extends across the
+punctures to a separation of the whole space. -/
+theorem HasConnectedPunctureBasis.isPreconnected_compl [T1Space X] [PreconnectedSpace X]
+    (hloc : HasConnectedPunctureBasis P) (hP : P.Finite) : IsPreconnected Pᶜ := by
+  have hU : ∀ p ∈ P, ∃ U ∈ 𝓝 p, U ∩ P ⊆ {p} ∧ IsConnected (U ∩ Pᶜ) := by
+    intro p hp
+    obtain ⟨V, hV, hVp⟩ := nhds_inter_eq_singleton_of_mem_discrete hP.isDiscrete hp
+    obtain ⟨U, ⟨hUn, hUc⟩, hUV⟩ := (hasBasis_compl_punctures hP hloc hp).mem_iff.1 hV
+    exact ⟨U, hUn, hVp ▸ inter_subset_inter_left _ hUV, hUc⟩
+  choose! U hUn hUP hUc using hU
+  rw [isPreconnected_iff_subset_of_disjoint]
+  intro u v hu hv hsuv huv
+  -- Each connected trace `U p ∩ Pᶜ` lies on one side of the separation.
+  have hside (p : X) (hp : p ∈ P) : U p ∩ Pᶜ ⊆ u ∨ U p ∩ Pᶜ ⊆ v :=
+    isPreconnected_iff_subset_of_disjoint.1 (hUc p hp).isPreconnected u v hu hv
+      (inter_subset_right.trans hsuv)
+      (subset_empty_iff.1 (huv ▸ inter_subset_inter_left _ inter_subset_right))
+  -- Extend each side across the punctures whose traces it contains.
+  let ext (w : Set X) : Set X := (w \ P) ∪ ⋃ p ∈ {p ∈ P | U p ∩ Pᶜ ⊆ w}, interior (U p)
+  have hext_open (w : Set X) (hw : IsOpen w) : IsOpen (ext w) :=
+    (hw.sdiff hP.isClosed).union (isOpen_biUnion fun _ _ ↦ isOpen_interior)
+  have hext_compl (w : Set X) : ext w ∩ Pᶜ ⊆ w := by
+    rintro y ⟨hy | hy, hyP⟩
+    · exact hy.1
+    · simp only [mem_iUnion, exists_prop, mem_ofPred_eq] at hy
+      obtain ⟨p, ⟨-, hpw⟩, hyp⟩ := hy
+      exact hpw ⟨interior_subset hyp, hyP⟩
+  have hext_mem (w : Set X) {y : X} (hyP : y ∈ P) (hy : y ∈ ext w) : U y ∩ Pᶜ ⊆ w := by
+    rcases hy with hy | hy
+    · exact absurd hyP hy.2
+    · simp only [mem_iUnion, exists_prop, mem_ofPred_eq] at hy
+      obtain ⟨p, ⟨hp, hpw⟩, hyp⟩ := hy
+      obtain rfl : y = p := hUP p hp ⟨interior_subset hyp, hyP⟩
+      exact hpw
+  have hcover : (univ : Set X) ⊆ ext u ∪ ext v := by
+    intro y _
+    by_cases hyP : y ∈ P
+    · have hy : y ∈ interior (U y) := mem_interior_iff_mem_nhds.2 (hUn y hyP)
+      rcases hside y hyP with h | h
+      · exact Or.inl (Or.inr (mem_biUnion (x := y) ⟨hyP, h⟩ hy))
+      · exact Or.inr (Or.inr (mem_biUnion (x := y) ⟨hyP, h⟩ hy))
+    · rcases hsuv hyP with h | h
+      · exact Or.inl (Or.inl ⟨h, hyP⟩)
+      · exact Or.inr (Or.inl ⟨h, hyP⟩)
+  have hdisj : (univ : Set X) ∩ (ext u ∩ ext v) = ∅ := by
+    refine eq_empty_of_forall_notMem fun y hy ↦ ?_
+    obtain ⟨-, hyu, hyv⟩ := hy
+    by_cases hyP : y ∈ P
+    · obtain ⟨z, hz⟩ := (hUc y hyP).nonempty
+      exact (eq_empty_iff_forall_notMem.1 huv) z
+        ⟨hz.2, hext_mem u hyP hyu hz, hext_mem v hyP hyv hz⟩
+    · exact (eq_empty_iff_forall_notMem.1 huv) y
+        ⟨hyP, hext_compl u ⟨hyu, hyP⟩, hext_compl v ⟨hyv, hyP⟩⟩
+  rcases isPreconnected_iff_subset_of_disjoint.1 isPreconnected_univ _ _
+      (hext_open u hu) (hext_open v hv) hcover hdisj with h | h
+  · exact Or.inl fun y hy ↦ hext_compl u ⟨h (mem_univ y), hy⟩
+  · exact Or.inr fun y hy ↦ hext_compl v ⟨h (mem_univ y), hy⟩
+
+/-- **The complement of finitely many punctures is connected.** In a connected space, a finite
+set `P` whose points have connected deleted neighbourhoods has connected complement. -/
+theorem HasConnectedPunctureBasis.isConnected_compl [T1Space X] [ConnectedSpace X]
+    (hloc : HasConnectedPunctureBasis P) (hP : P.Finite) : IsConnected Pᶜ :=
+  ⟨(hloc.dense_compl hP).nonempty, hloc.isPreconnected_compl hP⟩
 
 section Compact
 
