@@ -573,6 +573,25 @@ private theorem exists_pos_forall_mem_of_tendsto_diam {X Y W : Type*} [Topologic
           norm_sub_le_norm_sub_add_norm_sub _ _ _
       _ ≤ 3 * r / 8 := by linarith
 
+/-- **Elliptic regularity of `J₀`-holomorphic maps in a manifold.** A `C¹` map `u : ℝ × ℝ → M`
+into a boundaryless manifold that is `J₀`-holomorphic on an open set `U`, written as the Floer
+equation with zero perturbation for a smooth almost complex structure `J₀`, is `Cⁿ` on `U` for
+every `n ≤ ∞`. This is `TauCeti.SmoothTwoForm.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv`
+for the constant structures `J₀` and the zero Hamiltonian vector fields. -/
+theorem contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv_zero [I.Boundaryless]
+    (ω : SmoothTwoForm I M) (J₀ : SmoothAlmostComplexStructure I M) {n : ℕ∞} {U : Set (ℝ × ℝ)}
+    {u : ℝ × ℝ → M} (hU : IsOpen U) (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u U)
+    (hhol : ∀ z ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J₀.almostComplexStructureAt (u z))
+      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0) u z).toLinearMap) :
+    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n u U :=
+  ω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv
+    (J := fun _ x ↦ J₀.almostComplexStructureAt x) hU
+    (fun α ↦ (Floer.contDiffOn_almostComplexInChartAt_const J₀ α).mono
+      (prod_mono (subset_univ _) subset_rfl))
+    (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_zero ω α)
+    (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_zero ω α) hu hhol
+
 section Closed
 
 variable [I.Boundaryless] [CompactSpace M] [NormedAddCommGroup F] [NormedSpace ℝ F]
@@ -864,12 +883,8 @@ theorem IsNondegenerate.exists_contMDiffOn_update_of_finite_energy
     hint
   have hDo : IsOpen (ball z₀ R \ {z₀}) := isOpen_ball.sdiff isClosed_singleton
   exact ⟨q, hq, contMDiffOn_update_of_contMDiffOn_diff_singleton isOpen_ball
-    (ω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv
-      (J := fun _ x ↦ J₀.almostComplexStructureAt x) hDo
-      (fun α ↦ (Floer.contDiffOn_almostComplexInChartAt_const J₀ α).mono
-        (prod_mono (subset_univ _) subset_rfl))
-      (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_zero ω α)
-      (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_zero ω α) (hu.of_le (by norm_num)) hhol)
+    (ω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv_zero J₀ hDo (hu.of_le (by norm_num))
+      hhol)
     (hω.contMDiffAt_update_of_tendsto J₀ hJ₀ hR hn hu hhol hint hq)⟩
 
 end Closed

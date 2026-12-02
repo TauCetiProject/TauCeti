@@ -15,7 +15,6 @@ import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.Normed.Field.Inversion
 import TauCeti.Geometry.Manifold.ContMDiff.Defs
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Germ
-import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
 import TauCeti.Geometry.Symplectic.Floer.Pullback
 import TauCeti.Geometry.Symplectic.JHolomorphic.RemovableSingularity.Smooth
 import TauCeti.MeasureTheory.Function.Jacobian.Plane
@@ -734,13 +733,8 @@ theorem IsNondegenerate.exists_tendsto_cocompact_and_contMDiffOn_update_comp_inv
     (by norm_num) hu hhol hint
   -- Off `0`, `w` is `Cⁿ` by elliptic regularity in a manifold.
   have hwD : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n w (D \ {0}) :=
-    ω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv
-      (J := fun _ x ↦ J₀.almostComplexStructureAt x) (hDo.sdiff isClosed_singleton)
-      (fun α ↦ (Floer.contDiffOn_almostComplexInChartAt_const J₀ α).mono
-        (prod_mono (subset_univ _) subset_rfl))
-      (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_zero ω α)
-      (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_zero ω α) (hwD3.of_le (by norm_num))
-      hholw
+    ω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv_zero J₀ (hDo.sdiff isClosed_singleton)
+      (hwD3.of_le (by norm_num)) hholw
   -- On the sup-norm disc of radius `T⁻¹ / 2`, inside `D`, the removal of singularities in a closed
   -- manifold applies to `w`.
   have hρ : 0 < T⁻¹ / 2 := by positivity
