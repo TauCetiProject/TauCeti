@@ -15,72 +15,78 @@ import TauCeti.Analysis.Normed.Operator.FiniteDimensional
 
 For a finite-dimensional domain, the pointwise convergence criterion
 `ContinuousLinearMap.tendsto_pointwise_iff_tendsto_of_finiteDimensional` gives the equivalence
-`ContinuousLinearMap.toPointwiseConvergenceCLMOfFiniteDimensional` between the norm and strong
+`TauCeti.toPointwiseConvergenceCLMOfFiniteDimensional` between the norm and strong
 operator topologies. For a finite-dimensional intermediate space, joint continuity of
-composition is given by `PointwiseConvergenceCLM.continuous_comp_of_finiteDimensional`.
+composition is given by `TauCeti.continuous_comp_of_finiteDimensional`.
 -/
 
 public section
 
 open Filter Topology
 
-variable {𝕜 E F G : Type*} [NontriviallyNormedField 𝕜]
+section
+
+variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
   [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
   [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
-  [SeminormedAddCommGroup G] [NormedSpace 𝕜 G]
 
 /-- On a finite-dimensional domain, the operator-norm and strong operator topologies
 give continuously linearly equivalent copies of the space of continuous linear maps. -/
-def ContinuousLinearMap.toPointwiseConvergenceCLMOfFiniteDimensional [FiniteDimensional 𝕜 E] :
+def TauCeti.toPointwiseConvergenceCLMOfFiniteDimensional [FiniteDimensional 𝕜 E] :
     (E →L[𝕜] F) ≃L[𝕜] (E →Lₚₜ[𝕜] F) where
   __ := LinearEquiv.refl 𝕜 (E →L[𝕜] F)
   -- Both identifications are the identity on the underlying continuous linear maps.
   continuous_toFun :=
     (ContinuousLinearMap.toPointwiseConvergenceCLM 𝕜 (RingHom.id 𝕜) E F).continuous
   continuous_invFun := continuous_iff_continuousAt.mpr fun T ↦
-    have hx (x : E) : Tendsto (fun S : E →Lₚₜ[𝕜] F ↦ S x) (𝓝 T) (𝓝 (T x)) :=
-      (PointwiseConvergenceCLM.evalCLM (RingHom.id 𝕜) F x :
-        (E →Lₚₜ[𝕜] F) →L[𝕜] F).continuous.tendsto T
-    ContinuousLinearMap.tendsto_pointwise_iff_tendsto_of_finiteDimensional.mp hx
+    ContinuousLinearMap.tendsto_pointwise_iff_tendsto_of_finiteDimensional.mp
+      (PointwiseConvergenceCLM.tendsto_iff_forall_tendsto.mp (tendsto_id (x := 𝓝 T)))
 
 /-- The forward continuous linear map of the finite-dimensional equivalence is the
 canonical map into the pointwise convergence topology. -/
 @[simp]
-theorem ContinuousLinearMap.toContinuousLinearMap_toPointwiseConvergenceCLMOfFiniteDimensional
+theorem TauCeti.toContinuousLinearMap_toPointwiseConvergenceCLMOfFiniteDimensional
     [FiniteDimensional 𝕜 E] :
     (toPointwiseConvergenceCLMOfFiniteDimensional :
       (E →L[𝕜] F) ≃L[𝕜] (E →Lₚₜ[𝕜] F)).toContinuousLinearMap =
-      toPointwiseConvergenceCLM 𝕜 (RingHom.id 𝕜) E F := by
+      ContinuousLinearMap.toPointwiseConvergenceCLM 𝕜 (RingHom.id 𝕜) E F := by
   rfl
 
 /-- Evaluation of the finite-dimensional equivalence is pointwise evaluation. -/
 @[simp]
 theorem ContinuousLinearMap.toPointwiseConvergenceCLMOfFiniteDimensional_apply_apply
     [FiniteDimensional 𝕜 E] (T : E →L[𝕜] F) (x : E) :
-    toPointwiseConvergenceCLMOfFiniteDimensional T x = T x := by
+    TauCeti.toPointwiseConvergenceCLMOfFiniteDimensional T x = T x := by
   rfl
 
 /-- Evaluation of the inverse finite-dimensional equivalence is pointwise evaluation. -/
 @[simp]
-theorem ContinuousLinearMap.toPointwiseConvergenceCLMOfFiniteDimensional_symm_apply_apply
+theorem PointwiseConvergenceCLM.toPointwiseConvergenceCLMOfFiniteDimensional_symm_apply_apply
     [FiniteDimensional 𝕜 E] (T : E →Lₚₜ[𝕜] F) (x : E) :
-    toPointwiseConvergenceCLMOfFiniteDimensional.symm T x = T x := by
+    TauCeti.toPointwiseConvergenceCLMOfFiniteDimensional.symm T x = T x := by
   rfl
+
+end
+
+variable {𝕜 E F G : Type*} [NontriviallyNormedField 𝕜]
+  [AddCommGroup E] [TopologicalSpace E] [Module 𝕜 E]
+  [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+  [SeminormedAddCommGroup G] [NormedSpace 𝕜 G]
 
 /-- Composition is jointly continuous for the strong operator topologies when the
 intermediate space is finite-dimensional. -/
-theorem PointwiseConvergenceCLM.continuous_comp_of_finiteDimensional [FiniteDimensional 𝕜 F] :
+theorem TauCeti.continuous_comp_of_finiteDimensional [FiniteDimensional 𝕜 F] :
     Continuous (fun p : (F →Lₚₜ[𝕜] G) × (E →Lₚₜ[𝕜] F) ↦
-      PointwiseConvergenceCLM.postcomp E
-        (ContinuousLinearMap.toPointwiseConvergenceCLMOfFiniteDimensional.symm p.1) p.2) := by
+      PointwiseConvergenceCLM.postcomp E (p.1 : F →L[𝕜] G) p.2) := by
   apply PointwiseConvergenceCLM.continuous_of_continuous_eval
   intro x
   have hS : Continuous fun p : (F →Lₚₜ[𝕜] G) × (E →Lₚₜ[𝕜] F) ↦
-      ContinuousLinearMap.toPointwiseConvergenceCLMOfFiniteDimensional.symm p.1 :=
-    ContinuousLinearMap.toPointwiseConvergenceCLMOfFiniteDimensional.symm.continuous.comp
+      toPointwiseConvergenceCLMOfFiniteDimensional.symm p.1 :=
+    toPointwiseConvergenceCLMOfFiniteDimensional.symm.continuous.comp
       continuous_fst
   have hT : Continuous fun p : (F →Lₚₜ[𝕜] G) × (E →Lₚₜ[𝕜] F) ↦ p.2 x :=
     (PointwiseConvergenceCLM.evalCLM (RingHom.id 𝕜) F x).continuous.comp continuous_snd
   refine (hS.clm_apply hT).congr fun p ↦ ?_
-  simp only [PointwiseConvergenceCLM.postcomp_apply_apply,
-    ContinuousLinearMap.toPointwiseConvergenceCLMOfFiniteDimensional_symm_apply_apply]
+  rw [PointwiseConvergenceCLM.toPointwiseConvergenceCLMOfFiniteDimensional_symm_apply_apply]
+  exact (PointwiseConvergenceCLM.postcomp_apply_apply (σ := RingHom.id 𝕜)
+    (τ := RingHom.id 𝕜) (ρ := RingHom.id 𝕜) p.1 p.2 x).symm
