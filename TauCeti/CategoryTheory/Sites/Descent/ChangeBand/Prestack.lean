@@ -104,8 +104,9 @@ lemma pullbackHom_comp (f : V ⟶ U) {x y z : b.ChangeBandFiber φ U} (s : x ⟶
     pullbackHom f (s ≫ t) = pullbackHom f s ≫ pullbackHom f t := by
   apply (homEquiv b φ _ _).injective
   rw [homEquiv_comp, homEquiv_pullbackHom, homEquiv_pullbackHom, homEquiv_pullbackHom,
-    homEquiv_comp, b.changeBandComp_map]
-  exact b.changeBandHomRestrictionIso_hom_comp φ f _ _ _ _ _ _
+    homEquiv_comp]
+  exact (congrArg _ (NatTrans.naturality_apply (b.changeBandComp φ _ _ _).hom _ _).symm).trans
+    (b.changeBandHomRestrictionIso_hom_comp φ f _ _ _ _ _ _)
 
 /-- Pullback preserves the identities of the changed-band fibres. -/
 @[simp]
@@ -292,7 +293,7 @@ lemma toChangeBandFiber_map_comp_pullbackHom_sectionEquiv_comp {W : C}
   have hR := NatTrans.naturality_apply (b.changeBandHomRestrictionIso φ f x y).hom.hom m.op
     (E.obj.map (Over.mapObjMkIdHom (Over.mk f)).op t)
   have hC := ConcreteCategory.congr_hom (NatTrans.congr_app
-    (b.changeBandHomRestrictionIso_hom_hom_comp φ x y f g gf h) (op (Over.mk (𝟙 W))))
+    (b.changeBandHomRestrictionIso_hom_hom_mapComp' φ x y f g gf h) (op (Over.mk (𝟙 W))))
     (E.obj.map ((Over.map f).map m).op (E.obj.map (Over.mapObjMkIdHom (Over.mk f)).op t))
   apply (homEquiv b φ _ _).injective
   refine (homEquiv_toChangeBandFiber_map_comp_comp b φ _ _ _).trans ?_
@@ -313,7 +314,7 @@ lemma sectionEquiv_id {x y : b.ChangeBandFiber φ U} (s : x ⟶ y) :
         s ≫ (b.toChangeBandFiber φ).map
           ((F.mapId' (𝟙 U).op.toLoc (by simp)).inv.toNatTrans.app y.obj) := by
   have hC := ConcreteCategory.congr_hom (NatTrans.congr_app
-    (b.changeBandHomRestrictionIso_hom_hom_id φ x.obj y.obj) (op (Over.mk (𝟙 U))))
+    (b.changeBandHomRestrictionIso_hom_hom_mapId' φ x.obj y.obj) (op (Over.mk (𝟙 U))))
     (((b.changeBandHomFunctor φ U).obj (op x.obj, y.obj)).sheaf.obj.map
       (Over.mapObjMkIdHom (Over.mk (𝟙 U))).op (homEquiv b φ x y s))
   apply (homEquiv b φ _ _).injective
@@ -685,23 +686,8 @@ variable [IsIso φ]
 instance isIso_toChangeBandHom {U : C} [HasWeakSheafify (J.over U) (Type v')]
     [(J.over U).WEqualsLocallyBijective (Type v')] (x y : F.obj (.mk (op U))) :
     IsIso (b.toChangeBandHom φ x y) := by
-  let ψ := (abelianSheafToGrpSheaf (J.over U)).map ((J.overPullback AddCommGrpCat U).map φ)
-  let P := b.sheafHomTorsor x y (IsGerbe.exists_covering_iso x y)
-  have hψ (T : (Over U)ᵒᵖ) : Function.Bijective (ψ.hom.app T) :=
-    ConcreteCategory.bijective_of_isIso (ψ.hom.app T)
   rw [toChangeBandHom_def]
-  refine (Sheaf.isLocallyBijective_iff_isIso (A := Type v') (P.toMap ψ)).1
-    ⟨Presheaf.isLocallyInjective_of_injective _ _ fun T p q h ↦ ?_,
-      Sheaf.Torsor.isLocallySurjective_of_exists_eq_smul (P.toMap ψ) fun T p g ↦ ?_⟩
-  · obtain ⟨g, rfl⟩ := MulAction.exists_smul_eq (((abelianSheafToGrpSheaf (J.over U)).obj
-      ((J.overPullback AddCommGrpCat U).obj A)).obj.obj T) p q
-    rw [P.toMap_smul] at h
-    have hg : ψ.hom.app T g = 1 :=
-      (P.map ψ).smul_left_injective _ (h.symm.trans (one_smul _ _).symm)
-    obtain rfl : g = 1 := (hψ T).1 (hg.trans (map_one _).symm)
-    exact (one_smul _ _).symm
-  · obtain ⟨g, rfl⟩ := (hψ T).2 g
-    exact ⟨g • p, P.toMap_smul ψ g p⟩
+  exact Sheaf.Torsor.isIso_toMap _ _
 
 /-- Along an isomorphism of coefficient sheaves the comparison with the changed-band fibre is
 fully faithful. -/

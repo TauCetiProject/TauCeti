@@ -674,17 +674,6 @@ abbrev changeBandHomMap {x x' y y' : F.obj (.mk (op U))} (u : x' ⟶ x) (w : y �
       ((b.changeBandHomFunctor φ U).obj (op x', y')).sheaf :=
   ((b.changeBandHomFunctor φ U).map (X := (op x, y)) (Y := (op x', y')) (u.op, w)).hom
 
-/-- Composition of sections of the extended Hom sheaves commutes with restriction. -/
-lemma changeBandComp_map {x y z : F.obj (.mk (op U))} {T T' : (Over U)ᵒᵖ} (f : T ⟶ T')
-    (s : ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.obj T)
-    (t : ((b.changeBandHomFunctor φ U).obj (op y, z)).sheaf.obj.obj T) :
-    ((b.changeBandHomFunctor φ U).obj (op x, z)).sheaf.obj.map f
-        ((b.changeBandComp φ x y z).hom.app T (s, t)) =
-      (b.changeBandComp φ x y z).hom.app T'
-        (((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.map f s,
-          ((b.changeBandHomFunctor φ U).obj (op y, z)).sheaf.obj.map f t) :=
-  b.compSection_map φ f s t
-
 private lemma transport_naturality {x x' y y' : F.obj (.mk (op U))} (u : x' ⟶ x) (w : y ⟶ y')
     {T T' : (Over U)ᵒᵖ} (f : T ⟶ T')
     (s : ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.obj T) :
@@ -707,7 +696,9 @@ private lemma transport_naturality {x x' y y' : F.obj (.mk (op U))} (u : x' ⟶ 
     refine Eq.trans (congrArg _ ?_) (NatTrans.naturality_apply (b.toChangeBandHom φ z z').hom f _)
     exact (pullHom_map m _ _ _ (Over.w f.unop)).symm
   rw [h u, h w]
-  rw [b.changeBandComp_map, b.changeBandComp_map]
+  -- Sections of `changeBandComp` are composed by `compSection`.
+  exact (congrArg (b.compSection φ _) (b.compSection_map φ f _ _).symm).trans
+    (b.compSection_map φ f _ _).symm
 
 /-- Transport in the endpoints is composition, in the extended Hom sheaves, with the images of
 the transporting arrows. -/

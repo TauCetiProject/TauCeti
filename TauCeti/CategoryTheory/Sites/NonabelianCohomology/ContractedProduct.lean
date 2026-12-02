@@ -64,7 +64,8 @@ on `H¹` is in `NonabelianCohomology.Map`.
   `CategoryTheory.Sheaf.Torsor.contractedProductFunctor P`: `X ↦ P ×^G X` as a functor.
 * `CategoryTheory.Sheaf.Torsor.map φ P`: the `G'`-torsor `P ×^G G'` obtained by extending the
   structure group along `φ : G ⟶ G'`.
-* `CategoryTheory.Sheaf.Torsor.toMap φ P`: the `φ`-equivariant morphism `P → P ×^G G'`.
+* `CategoryTheory.Sheaf.Torsor.toMap φ P`: the `φ`-equivariant morphism `P → P ×^G G'`, an
+  isomorphism when `φ` is one (`Torsor.isIso_toMap`).
 * `CategoryTheory.Sheaf.Torsor.mapLift`: a `φ`-equivariant morphism `P → R` to a `G'`-torsor
   induces a morphism of `G'`-torsors `P ×^G G' ⟶ R`; `Torsor.map_hom_ext` is its uniqueness.
 * `CategoryTheory.Sheaf.Torsor.mapFunctor φ`: extension of the structure group as a functor
@@ -611,6 +612,18 @@ lemma toMap_smul {U : Cᵒᵖ} (g : G.obj.obj U) (p : P.sheaf.obj.obj U) :
     (P.toMap φ).hom.app U (g • p) = φ.hom.app U g • (P.toMap φ).hom.app U p :=
   (congrArg ((contracted φ P).toSheafify.app U) (toContracted_smul φ P g p)).trans
     ((contracted φ P).toSheafify_smul (φ.hom.app U g) _)
+
+/-- Extending the structure group along an isomorphism does not change the underlying sheaf: the
+morphism `P → P ×^G G'` is then an isomorphism. -/
+instance isIso_toMap [IsIso φ] : IsIso (P.toMap φ) := by
+  have hφ (U : Cᵒᵖ) : Function.Bijective (φ.hom.app U) :=
+    ConcreteCategory.bijective_of_isIso (φ.hom.app U)
+  refine (Sheaf.isLocallyBijective_iff_isIso (A := Type w) (P.toMap φ)).1
+    ⟨Presheaf.isLocallyInjective_of_injective _ _ fun U ↦
+      injective_app_of_map_smul φ (P.toMap φ) U (hφ U).1 (P.toMap_smul φ),
+      isLocallySurjective_of_exists_eq_smul (P.toMap φ) fun U p g ↦ ?_⟩
+  obtain ⟨g, rfl⟩ := (hφ U).2 g
+  exact ⟨g • p, P.toMap_smul φ g p⟩
 
 variable {φ P}
 

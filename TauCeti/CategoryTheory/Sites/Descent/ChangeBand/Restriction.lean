@@ -429,7 +429,7 @@ variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
 /-- The comparison of the restriction of an extended Hom sheaf along the identity with the
 extended Hom sheaf of the pulled-back objects is transport along the unit isomorphism of `F` at
 the endpoints. -/
-lemma changeBandHomRestrictionIso_hom_hom_id :
+lemma changeBandHomRestrictionIso_hom_hom_mapId' :
     (b.changeBandHomRestrictionIso φ (𝟙 U) x y).hom.hom =
       Functor.whiskerRight (NatTrans.op (Over.mapId U).inv)
           ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj ≫
@@ -491,7 +491,7 @@ private lemma changeBandHomRestriction_comp_hom_ext {V W : C} (f : V ⟶ U) (g :
 /-- Restricting an extended Hom sheaf along `f : V ⟶ U` and then along `g : W ⟶ V` is restricting it
 along their composite `gf`, up to transport along the composition isomorphisms of `F` at the
 endpoints. -/
-lemma changeBandHomRestrictionIso_hom_hom_comp {V W : C}
+lemma changeBandHomRestrictionIso_hom_hom_mapComp' {V W : C}
     [HasWeakSheafify (J.over V) (Type v')] [(J.over V).WEqualsLocallyBijective (Type v')]
     [HasWeakSheafify (J.over W) (Type v')] [(J.over W).WEqualsLocallyBijective (Type v')]
     (f : V ⟶ U) (g : W ⟶ V) (gf : W ⟶ U) (h : g ≫ f = gf) :
