@@ -248,9 +248,15 @@ class at the generator `1 ⊗ g` of `k ⊗ o_(E_B)` selected by the identity cha
 theorem obstructionComplexHomologyZeroEquiv_apply (B : Finset A)
     (x : (obstructionComplex ρ k B).homology 0) :
     obstructionComplexHomologyZeroEquiv ρ hΓ B x =
+      -- By definition of `Representation.dualOrientationLine`, the coefficients
+      -- `(partialVirtualCoefficients ρ k B).obj _` are the module `Dual k (k ⊗[ℤ] o_(E_B))`; the
+      -- ascription exposes this `Dual` type, so that the image of `x` applies to `1 ⊗ g`.
       (show Dual k (k ⊗[ℤ] orientationModule ((α : B) → E α)) from
         (obstructionComplexHomologyZeroIsoCoefficients ρ hΓ B).hom.hom x)
           (1 ⊗ₜ orientationModuleBasis ((α : B) → E α) ()) :=
+  -- `LinearEquiv.trans_apply` cannot be rewritten here, nor used by `simp`: the codomain of the
+  -- first factor is the coefficient module, which is `Dual k (k ⊗[ℤ] o_(E_B))` only up to
+  -- unfolding, so the motive is not type correct. The composite applies definitionally.
   dualOrientationModuleEquiv_apply _ k _
 
 /-- **The generator `[E_B]` of the obstruction complex** (Pardon, Section 4.2): the class of
