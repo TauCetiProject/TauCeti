@@ -43,6 +43,7 @@ are also those of the DG right modules of chains of a space with a right action 
 * `TauCeti.cubicalChainSumMap_cubicalChainPoint`: the push-forward sends `[x]` to `[f x]`.
 * `TauCeti.cubicalChain_isDGAlgebra`: `normalizedCubicalChainAlgebra G R` with this grading and
   differential is a differential graded algebra.
+* `TauCeti.algebraMap_mem_cubicalChainGrading_zero`: the scalars are chains of degree zero.
 * `TauCeti.exists_forall_mem_cubicalChainGrading_of_forall_exists`: families of chains of
   prescribed degrees are built one degree at a time, downwards from the largest.
 
@@ -505,6 +506,13 @@ theorem cubicalChain_isDGAlgebra :
     | add b b' hb hb' =>
       rw [mul_add, map_add, hb, hb', map_add, mul_add, mul_add, smul_add]
       abel
+
+variable {G R} in
+/-- The scalars of the ground ring are chains of degree zero. -/
+theorem algebraMap_mem_cubicalChainGrading_zero (r : R) :
+    algebraMap R (normalizedCubicalChainAlgebra G R) r ∈ cubicalChainGrading G R 0 := by
+  rw [Algebra.algebraMap_eq_smul_one]
+  exact Submodule.smul_mem _ r SetLike.GradedOne.one_mem
 
 variable {G R} in
 /-- The difference `[g] - 1` of a point chain and the unit is a cycle. -/

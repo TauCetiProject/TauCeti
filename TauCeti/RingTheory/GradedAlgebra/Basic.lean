@@ -40,7 +40,8 @@ sees, against an element of degree `l`, only the component of degree `i` with `i
   divisor and `a * b ∈ 𝒜 (i + j)`, then `b ∈ 𝒜 j`.
 * `TauCeti.GradedAlgebra.mem_of_mul_mul_eq_self`: if `a` has degree `i`, `a * b` and `b * a` have
   degree `0` and `b * a * b = b`, then `b` is homogeneous of every degree `j` with `i + j = 0`;
-  `TauCeti.GradedAlgebra.mem_of_mul_eq_algebraMap` is the case of an inverse up to a scalar.
+  `TauCeti.GradedAlgebra.mem_of_mul_eq_algebraMap` is the case of an inverse up to a scalar, and
+  `TauCeti.GradedAlgebra.val_inv_mem_zero` that of a unit of degree zero.
 * `TauCeti.GradedAlgebra.proj_mem`: the degree-`i` projection lands in the degree-`i` component.
 * `TauCeti.GradedAlgebra.proj_of_mem_same` and `TauCeti.GradedAlgebra.proj_of_mem_ne`: the
   degree-`j` projection fixes elements of degree `j` and kills elements of any other degree.
@@ -198,6 +199,11 @@ theorem mem_of_mul_eq_algebraMap {R : Type*} [CommSemiring R] [Algebra R A]
     (hba : b * a = algebraMap R A f) : b ∈ 𝒜 j :=
   mem_of_mul_mul_eq_self 𝒜 hij ha (hab ▸ SetLike.algebraMap_mem_graded 𝒜 f)
     (hba ▸ SetLike.algebraMap_mem_graded 𝒜 f) (by rw [hba, ← Algebra.smul_def, hb])
+
+/-- **The inverse of a unit of degree zero has degree zero.** -/
+theorem val_inv_mem_zero {u : Aˣ} (hu : (u : A) ∈ 𝒜 0) : ((u⁻¹ : Aˣ) : A) ∈ 𝒜 0 :=
+  mem_of_mul_mul_eq_self 𝒜 (add_zero 0) hu (by simpa using SetLike.GradedOne.one_mem)
+    (by simpa using SetLike.GradedOne.one_mem) (by simp)
 
 end Inverse
 
