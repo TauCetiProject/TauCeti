@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Affinoid.Continuity
-import TauCeti.Analysis.Normed.Space.ContinuousLinearEquiv
+import TauCeti.Analysis.Normed.Operator.ContinuousLinearEquiv
 
 /-!
 # Invariance of boundedness and power-boundedness under changes of affinoid norm
@@ -35,9 +35,9 @@ theorem isBounded_image_iff (hB : IsAffinoidAlgebra K B) (e : A ≃ₐ[K] B) {S 
 
 /-- An algebra isomorphism onto a completely normed affinoid algebra preserves and reflects
 power-bounded elements when the source is also complete and the norms are ultrametric. -/
--- Not @[simp] because the target affinoid witness cannot be inferred from the expression.
 theorem isPowerBounded_apply_iff (hB : IsAffinoidAlgebra K B) (e : A ≃ₐ[K] B) {a : A} :
     Huber.IsPowerBounded (e a) ↔ Huber.IsPowerBounded a := by
+  -- Not a simp lemma: the left-hand side does not determine the affinoid witness.
   simpa only [coe_toContinuousAlgEquiv] using
     (hB.toContinuousAlgEquiv e).isPowerBounded_apply_iff (a := a)
 
