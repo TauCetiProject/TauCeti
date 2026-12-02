@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Toric.Delzant.Face
 public import TauCeti.Geometry.Toric.Delzant.FacetRing.Vertex
 public import TauCeti.Geometry.Toric.Delzant.TangentCone
 import TauCeti.Algebra.MvPolynomial.Division
+import TauCeti.RingTheory.Ideal.Quotient.Operations
 
 /-!
 # The Stanley–Reisner ring of a Delzant polytope is free over the weights
@@ -136,32 +137,12 @@ open Classical in
 /-- The weight dual to the normal `u j` of a facet `j` through the smooth vertex `v`, with respect
 to the basis of normals at `v`; zero for the other facets. -/
 private def dualWeight (j : ι) : N →+ k :=
-  if hj : j ∈ activeSet (facetPairing i u) c v then
-    (Int.castAddHom k).comp (hv.basis.coord ⟨j, hj⟩).toAddMonoidHom
-  else 0
+  (hv.basis.constr ℤ fun l ↦ if (l : ι) = j then (1 : k) else 0).toAddMonoidHom
 
-private theorem dualWeight_apply_basis {j : ι} (hj : j ∈ activeSet (facetPairing i u) c v)
-    (l : activeSet (facetPairing i u) c v) :
-    hv.dualWeight (k := k) j (u l) = ((Finsupp.single l (1 : ℤ) ⟨j, hj⟩ : ℤ) : k) := by
-  have h : hv.dualWeight (k := k) j =
-      (Int.castAddHom k).comp (hv.basis.coord ⟨j, hj⟩).toAddMonoidHom := by
-    simp only [dualWeight, hj, ↓reduceDIte]
-  rw [h, AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe, ← hv.basis_apply l,
-    Module.Basis.coord_apply, Module.Basis.repr_self, Int.coe_castAddHom]
-
-private theorem dualWeight_apply_self {j : ι} (hj : j ∈ activeSet (facetPairing i u) c v) :
-    hv.dualWeight (k := k) j (u j) = 1 := by
-  rw [hv.dualWeight_apply_basis hj ⟨j, hj⟩, Finsupp.single_eq_same, Int.cast_one]
-
-private theorem dualWeight_apply_of_ne {j l : ι} (hj : j ∈ activeSet (facetPairing i u) c v)
-    (hl : l ∈ activeSet (facetPairing i u) c v) (hjl : j ≠ l) :
-    hv.dualWeight (k := k) j (u l) = 0 := by
-  rw [hv.dualWeight_apply_basis hj ⟨l, hl⟩,
-    Finsupp.single_eq_of_ne fun h ↦ hjl (congr_arg Subtype.val h), Int.cast_zero]
-
-private theorem dualWeight_of_notMem {j : ι} (hj : j ∉ activeSet (facetPairing i u) c v) :
-    hv.dualWeight (k := k) j = 0 := by
-  simp [dualWeight, hj]
+open Classical in
+private theorem dualWeight_apply (j : ι) (l : activeSet (facetPairing i u) c v) :
+    hv.dualWeight (k := k) j (u l) = if (l : ι) = j then 1 else 0 := by
+  rw [dualWeight, ← hv.basis_apply l, LinearMap.toAddMonoidHom_coe, Module.Basis.constr_basis]
 
 variable [Fintype ι]
 
@@ -170,15 +151,24 @@ variable [Fintype ι]
 private theorem sum_mul_dualWeight (φ : N →+ k) (n : N) :
     ∑ j, φ (u j) * hv.dualWeight j n = φ n := by
   have h : ∑ j, φ (u j) • (hv.dualWeight j).toIntLinearMap = φ.toIntLinearMap := by
+    classical
     refine hv.basis.ext fun l ↦ ?_
-    rw [LinearMap.sum_apply, Finset.sum_eq_single (l : ι) (fun j _ hjl ↦ ?_) (by simp)]
-    · rw [LinearMap.smul_apply, AddMonoidHom.coe_toIntLinearMap, AddMonoidHom.coe_toIntLinearMap,
-        hv.basis_apply, hv.dualWeight_apply_self l.property, smul_eq_mul, mul_one]
-    · rw [LinearMap.smul_apply, AddMonoidHom.coe_toIntLinearMap, hv.basis_apply]
-      by_cases hj : j ∈ activeSet (facetPairing i u) c v
-      · rw [hv.dualWeight_apply_of_ne hj l.property hjl, smul_zero]
-      · rw [hv.dualWeight_of_notMem hj, AddMonoidHom.zero_apply, smul_zero]
+    simp [hv.basis_apply, hv.dualWeight_apply, Finset.sum_ite_eq]
   simpa [LinearMap.sum_apply] using congr($h n)
+
+/-- The linear relation of the dual weight of `j` restricts at `v` to the generator `D j`. -/
+private theorem restrictVars_linearRelation_dualWeight (j : ι) :
+    restrictVars k (activeSet (facetPairing i u) c v) (linearRelation u k (hv.dualWeight j)) =
+      restrictVars k (activeSet (facetPairing i u) c v) (X j) := by
+  rw [linearRelation_def, map_sum, Finset.sum_eq_single j (fun l _ hlj ↦ ?_) (by simp), map_mul,
+    algHom_C]
+  · by_cases hj : j ∈ activeSet (facetPairing i u) c v
+    · simp [hv.dualWeight_apply j ⟨j, hj⟩]
+    · rw [restrictVars_X_of_notMem hj, mul_zero]
+  · rw [map_mul]
+    by_cases hl : l ∈ activeSet (facetPairing i u) c v
+    · simp [hv.dualWeight_apply j ⟨l, hl⟩, hlj]
+    · rw [restrictVars_X_of_notMem hl, mul_zero]
 
 end IsSmoothVertex
 
@@ -228,16 +218,7 @@ private theorem restrictVars_weightLift (p : MvPolynomial ι k) :
   suffices h : (restrictVars k (activeSet (facetPairing i u) c v)).comp hv.weightLift =
       restrictVars k (activeSet (facetPairing i u) c v) from congr($h p)
   refine algHom_ext fun j ↦ ?_
-  rw [AlgHom.comp_apply, weightLift, aeval_X]
-  by_cases hj : j ∈ activeSet (facetPairing i u) c v
-  · rw [restrictVars_X_of_mem hj, linearRelation_def, map_sum,
-      Finset.sum_eq_single j (fun l _ hlj ↦ ?_) (by simp)]
-    · rw [map_mul, algHom_C, restrictVars_X_of_mem hj, hv.dualWeight_apply_self hj, map_one,
-        one_mul]
-    · by_cases hl : l ∈ activeSet (facetPairing i u) c v
-      · rw [map_mul, hv.dualWeight_apply_of_ne hj hl (Ne.symm hlj), map_zero, map_zero, zero_mul]
-      · rw [map_mul, restrictVars_X_of_notMem hl, mul_zero]
-  · rw [hv.dualWeight_of_notMem hj, linearRelation_zero, map_zero, restrictVars_X_of_notMem hj]
+  rw [AlgHom.comp_apply, weightLift, aeval_X, hv.restrictVars_linearRelation_dualWeight]
 
 /-- On the weight subalgebra, the lift inverts the restriction to `v`. -/
 private theorem weightLift_restrictVars {a : MvPolynomial ι k} (ha : a ∈ weightSubalgebra u k) :
@@ -253,7 +234,9 @@ private theorem weightLift_restrictVars {a : MvPolynomial ι k} (ha : a ∈ weig
       linearRelation u k (hv.dualWeight l) := fun l ↦ by
     by_cases hl : l ∈ activeSet (facetPairing i u) c v
     · rw [restrictVars_X_of_mem hl, weightLift, aeval_X]
-    · rw [restrictVars_X_of_notMem hl, map_zero, hv.dualWeight_of_notMem hl, linearRelation_zero]
+    · have h0 : hv.dualWeight (k := k) l = 0 := hv.restrictVars_linearRelation_eq_zero_iff.1 (by
+        rw [hv.restrictVars_linearRelation_dualWeight, restrictVars_X_of_notMem hl])
+      rw [restrictVars_X_of_notMem hl, map_zero, h0, linearRelation_zero]
   simp only [map_mul, algHom_C, algebraMap_eq, hX, linearRelation_def, Finset.mul_sum]
   simp_rw [← mul_assoc, ← C_mul]
   rw [Finset.sum_comm]
@@ -346,12 +329,11 @@ theorem restrictVars_descendingMonomial_of_not_subset
   exact Finset.prod_eq_zero hj (restrictVars_X_of_notMem hjs)
 
 variable (hΔ hi) in
-/-- **Triangularity.** For a direction `x` on which no edge vector vanishes, if all the descending
-facets of a vertex `v` pass through a vertex `w`, then `w = v` or `w` is higher than `v`. -/
+/-- **Triangularity.** For a direction `x` on which no edge vector at a vertex `v` vanishes, if all
+the descending facets of `v` pass through a vertex `w`, then `w = v` or `w` is higher than `v`. -/
 theorem eq_or_lt_of_descendingFacets_subset
-    (hx : ∀ v (hv : v ∈ (facetPolyhedron i u c).extremePoints ℝ) j,
-      (hΔ.isSmoothVertex v hv).edgeBasis hi j x ≠ 0)
     {v w : (facetPolyhedron i u c).extremePoints ℝ}
+    (hx : ∀ j, (hΔ.isSmoothVertex v v.property).edgeBasis hi j x ≠ 0)
     (h : (hΔ.descendingFacets hi x v : Set ι) ⊆ activeSet (facetPairing i u) c w) :
     w = v ∨ (v : StrongDual ℝ V) x < (w : StrongDual ℝ V) x := by
   classical
@@ -381,14 +363,14 @@ theorem eq_or_lt_of_descendingFacets_subset
     have hzero := (Finset.sum_eq_zero_iff_of_nonneg fun j _ ↦ hterm j).1 heq.symm
     refine Subtype.ext (sub_eq_zero.1 (b.ext_elem fun j ↦ ?_))
     rw [hrepr, map_zero, Finsupp.coe_zero, Pi.zero_apply]
-    exact (mul_eq_zero.1 (hzero j (Finset.mem_univ _))).resolve_right (hx v v.property j)
+    exact (mul_eq_zero.1 (hzero j (Finset.mem_univ _))).resolve_right (hx j)
 
 variable (hΔ hi) in
 /-- The descending monomial of `v` restricts to zero at every other vertex no higher than `v`. -/
 theorem restrictVars_descendingMonomial_eq_zero
-    (hx : ∀ v (hv : v ∈ (facetPolyhedron i u c).extremePoints ℝ) j,
-      (hΔ.isSmoothVertex v hv).edgeBasis hi j x ≠ 0)
-    {v w : (facetPolyhedron i u c).extremePoints ℝ} (hne : w ≠ v)
+    {v w : (facetPolyhedron i u c).extremePoints ℝ}
+    (hx : ∀ j, (hΔ.isSmoothVertex v v.property).edgeBasis hi j x ≠ 0)
+    (hne : w ≠ v)
     (hle : (w : StrongDual ℝ V) x ≤ (v : StrongDual ℝ V) x) :
     restrictVars k (activeSet (facetPairing i u) c w) (hΔ.descendingMonomial k hi x v) = 0 := by
   refine restrictVars_descendingMonomial_of_not_subset fun h ↦ ?_
@@ -466,15 +448,6 @@ theorem descendingMonomial_dvd_restrictVars {p : MvPolynomial ι k}
 
 /-! ### The basis of the Stanley–Reisner ring -/
 
-omit [Fintype ι] in
-/-- The scalar action of a subalgebra on a quotient of `k[D]` is multiplication of
-representatives. -/
-private theorem subalgebra_smul_mk {S : Subalgebra k (MvPolynomial ι k)}
-    {I : Ideal (MvPolynomial ι k)} (a : S) (p : MvPolynomial ι k) :
-    a • Ideal.Quotient.mk I p = Ideal.Quotient.mk I (a * p) := by
-  rw [Subalgebra.smul_def, ← Ideal.Quotient.mk_eq_mk, ← Ideal.Quotient.mk_eq_mk,
-    ← Submodule.Quotient.mk_smul, smul_eq_mul]
-
 variable (hΔ hi) in
 /-- The descending monomials are linearly independent over the weight subalgebra in the
 Stanley–Reisner ring. -/
@@ -496,7 +469,7 @@ theorem linearIndependent_descendingMonomial
       stanleyReisnerIdeal i u c k := by
     rw [← Ideal.Quotient.eq_zero_iff_mem, map_sum, ← hg]
     refine Finset.sum_congr rfl fun w _ ↦ ?_
-    rw [subalgebra_smul_mk]
+    rw [Subalgebra.smul_def, Ideal.Quotient.smul_mk]
   have hres :=
     (mem_stanleyReisnerIdeal_iff_forall_mem_extremePoints hΔ.isCompact).1 hmem v v.property
   rw [map_sum, Finset.sum_eq_single v (fun w hws hwv ↦ ?_) (fun h ↦ absurd hvs h), map_mul,
@@ -509,7 +482,7 @@ theorem linearIndependent_descendingMonomial
       (g v).property (zero_mem _) h0))
   · by_cases hgw : g w = 0
     · rw [hgw, ZeroMemClass.coe_zero, zero_mul, map_zero]
-    · rw [map_mul, hΔ.restrictVars_descendingMonomial_eq_zero hi hx (Ne.symm hwv)
+    · rw [map_mul, hΔ.restrictVars_descendingMonomial_eq_zero hi (hx w w.property) (Ne.symm hwv)
         (hmin w (Finset.mem_filter.2 ⟨hws, hgw⟩)), mul_zero]
 
 variable (hΔ hi) in
@@ -518,9 +491,8 @@ than `v`, then for some `a` in the weight subalgebra, `p - a τ_v` restricts to 
 the restriction of `p` at every other vertex no higher than `v`, where `τ_v` is the descending
 monomial of `v`. -/
 theorem exists_mem_weightSubalgebra_restrictVars_sub_mul_descendingMonomial
-    (hx : ∀ v (hv : v ∈ (facetPolyhedron i u c).extremePoints ℝ) j,
-      (hΔ.isSmoothVertex v hv).edgeBasis hi j x ≠ 0)
     {p : MvPolynomial ι k} {v : (facetPolyhedron i u c).extremePoints ℝ}
+    (hx : ∀ j, (hΔ.isSmoothVertex v v.property).edgeBasis hi j x ≠ 0)
     (h : ∀ w : (facetPolyhedron i u c).extremePoints ℝ,
       (w : StrongDual ℝ V) x < (v : StrongDual ℝ V) x →
         restrictVars k (activeSet (facetPairing i u) c w) p = 0) :
@@ -608,7 +580,8 @@ theorem span_range_descendingMonomial
     by_contra hne
     exact (hmin w hne).not_gt hw
   obtain ⟨a, haA, hp'v, hp'w⟩ :=
-    hΔ.exists_mem_weightSubalgebra_restrictVars_sub_mul_descendingMonomial hi hx hbelow
+    hΔ.exists_mem_weightSubalgebra_restrictVars_sub_mul_descendingMonomial hi (hx v v.property)
+      hbelow
   set p' := p - a * hΔ.descendingMonomial k hi x v with hp'def
   have hU : U p' ⊂ U p :=
     setOf_exists_lt_or_eq_ssubset (fun w : (facetPolyhedron i u c).extremePoints ℝ ↦ w.val x)
@@ -619,7 +592,7 @@ theorem span_range_descendingMonomial
   have hdecomp : Ideal.Quotient.mk (stanleyReisnerIdeal i u c k) p =
       Ideal.Quotient.mk _ p' + (⟨a, haA⟩ : weightSubalgebra u k) •
         Ideal.Quotient.mk _ (hΔ.descendingMonomial k hi x v) := by
-    rw [subalgebra_smul_mk, ← map_add, hp'def, sub_add_cancel]
+    rw [Subalgebra.smul_def, Ideal.Quotient.smul_mk, ← map_add, hp'def, sub_add_cancel]
   rw [hdecomp]
   exact add_mem hp' (Submodule.smul_mem _ _ (Submodule.subset_span ⟨v, rfl⟩))
 
