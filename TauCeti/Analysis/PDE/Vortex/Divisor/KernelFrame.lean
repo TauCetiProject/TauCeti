@@ -310,10 +310,10 @@ end Projection
 /-! ### Smoothness of the kernel frame -/
 
 /-- **The kernel fields in divisor coordinates are smooth in the divisor.** For `m ≥ 1` and
-`v ∈ ℂᵐ`, the `L²` class of the element `E_c⁻¹ v` of the kernel of the gauge-fixed operator at the
-normalized vortex `y_c` whose divisor coordinates (`TauCeti.Vortex.normalizedVortexKernelEquiv`)
-are `v` is a smooth function of the symmetric coordinates `c ∈ ℂᵐ` of the divisor of `y_c`,
-collisions of zeros included. -/
+`v ∈ ℂᵐ`, the `L²` class of the kernel element `E_c⁻¹ v` of the gauge-fixed operator at the
+normalized vortex `y_c`, namely the kernel element with coordinates `v` under
+`E_c` (`TauCeti.Vortex.normalizedVortexKernelEquiv`), is a smooth function of the symmetric
+coordinates `c ∈ ℂᵐ` of the divisor of `y_c`, collisions of zeros included. -/
 theorem contDiff_gaugeFixedKernelToLp_normalizedVortexKernelEquiv_symm (hm : 0 < m)
     (v : Fin m → ℂ) :
     ContDiff ℝ ∞ fun c ↦
