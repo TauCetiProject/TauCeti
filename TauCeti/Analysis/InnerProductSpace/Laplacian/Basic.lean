@@ -58,8 +58,9 @@ The file also records the characterization `laplacian_eq_traceL` of the Laplacia
 `traceL` of the second Fréchet derivative and the base second-derivative computation
 `laplacian_norm_sq` (`Δ ‖x‖² = 2 · dim E`), a reusable characteristic value of the Laplacian on
 the squared norm, its chain-rule generalization `ContDiffAt.laplacian_comp_norm_sq` to radial
-functions `x ↦ ρ (‖x‖²)`, the Leibniz rules `ContDiffAt.laplacian_fun_mul` and
-`ContDiffAt.laplacian_fun_smul` for products with a scalar function, the chain rule
+functions `x ↦ ρ (‖x‖²)` and its product form `ContDiffAt.laplacian_mul_comp_norm_sq`, the
+Leibniz rules `ContDiffAt.laplacian_fun_mul` and `ContDiffAt.laplacian_fun_smul` for products
+with a scalar function, the chain rule
 `ContDiffAt.laplacian_comp` for a real function of a scalar function and its instance
 `ContDiffAt.laplacian_log` for the logarithm of a nonvanishing function, the companion rule
 `ContDiffAt.laplacian_norm_sq` for the squared norm of a vector-valued function, the commutation
@@ -110,6 +111,8 @@ statement `tsupport_laplacian_subset` that `Δ f` vanishes wherever `f` vanishes
   squared norm.
 * `ContDiffAt.laplacian_comp_norm_sq`: the Laplacian of a radial function `x ↦ ρ (‖x‖ ^ 2)` is
   `4 ‖x‖² ρ'' (‖x‖²) + 2 (dim E) ρ' (‖x‖²)`.
+* `ContDiffAt.laplacian_mul_comp_norm_sq`: the Laplacian of a product `h(x) ρ (‖x‖²)` of a scalar
+  function and a radial function.
 * `ContDiff.laplacian`: the Laplacian loses two derivatives at every regularity order.
 * `ContDiffAt.laplacian_fun_mul_complex`: the planar product rule in directions `1` and `I`,
   for functions with values in a normed commutative `ℝ`-algebra such as `ℝ` or `ℂ`.
@@ -616,6 +619,36 @@ theorem _root_.ContDiffAt.laplacian_comp_norm_sq {ρ : ℝ → ℝ} {x : E}
     (contDiff_norm_sq ℝ).contDiffAt
   simp only [Function.comp_def] at h
   rw [h, hgrad, laplacian_norm_sq, norm_smul, Real.norm_two]
+  ring
+
+open Gradient in
+/-- **The Laplacian of a function times a radial function.** For a scalar function `h` that is
+`C²` at `x` and a function `ρ : ℝ → ℝ` that is `C²` at `‖x‖²`, the Laplacian of
+`y ↦ h y ρ (‖y‖ ^ 2)` at `x` is
+`h (4 ‖x‖² ρ'' + 2 (dim E) ρ') + 4 ρ' Dh(x) x + ρ Δh`, with `ρ`, `ρ'`, `ρ''` evaluated at `‖x‖²`.
+When `h` is harmonic and homogeneous of degree `k`, so that `Dh(x) x = k h(x)`, this is
+`h (4 ‖x‖² ρ'' + (2 dim E + 4 k) ρ')`. -/
+theorem _root_.ContDiffAt.laplacian_mul_comp_norm_sq {h : E → ℝ} {ρ : ℝ → ℝ} {x : E}
+    (hh : ContDiffAt ℝ 2 h x) (hρ : ContDiffAt ℝ 2 ρ (‖x‖ ^ 2)) :
+    Δ (fun y : E ↦ h y * ρ (‖y‖ ^ 2)) x =
+      h x * (4 * ‖x‖ ^ 2 * deriv (deriv ρ) (‖x‖ ^ 2) +
+          2 * (Module.finrank ℝ E : ℝ) * deriv ρ (‖x‖ ^ 2)) +
+        4 * deriv ρ (‖x‖ ^ 2) * fderiv ℝ h x x + ρ (‖x‖ ^ 2) * Δ h x := by
+  have hR : ContDiffAt ℝ 2 (fun y : E ↦ ρ (‖y‖ ^ 2)) x :=
+    hρ.comp x (contDiff_norm_sq ℝ).contDiffAt
+  have hRd : HasFDerivAt (fun y : E ↦ ρ (‖y‖ ^ 2)) (deriv ρ (‖x‖ ^ 2) • (2 : ℝ) • innerSL ℝ x)
+      x := by
+    have hn := (hasStrictFDerivAt_norm_sq x).hasFDerivAt
+    rw [← ofNat_smul_eq_nsmul ℝ 2] at hn
+    exact (hρ.differentiableAt two_ne_zero).hasDerivAt.comp_hasFDerivAt x hn
+  -- The cross term `2 ⟪∇h, ∇(ρ ∘ ‖·‖²)⟫ = 4 ρ' ⟪∇h, x⟫`.
+  have hinner : ⟪∇ h x, ∇ (fun y : E ↦ ρ (‖y‖ ^ 2)) x⟫_ℝ =
+      2 * deriv ρ (‖x‖ ^ 2) * fderiv ℝ h x x := by
+    rw [real_inner_comm, inner_gradient_left, hRd.fderiv]
+    simp only [smul_apply, innerSL_apply_apply, smul_eq_mul]
+    rw [real_inner_comm, inner_gradient_left]
+    ring
+  rw [hh.laplacian_fun_mul hR, hρ.laplacian_comp_norm_sq, hinner]
   ring
 
 open Gradient in
