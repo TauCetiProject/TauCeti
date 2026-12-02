@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.Padics.ProperSpace
+public import TauCeti.NumberTheory.Padics.CompactOpens
 public import TauCeti.RepresentationTheory.Heisenberg.Schroedinger.CompactInduction
 public import TauCeti.Topology.Algebra.Group.Heisenberg.Bilinear
 public import TauCeti.Topology.LocallyConstant.CompactSupport
@@ -56,19 +56,10 @@ theorem continuous_B : Continuous fun q : ℚ_[p] × ℚ_[p] ↦ B p q.1 q.2 := 
 instance instIsTopologicalGroupH : IsTopologicalGroup (H p) :=
   LinearMap.isTopologicalGroup_extension_halfForm continuous_B
 
-/-- `ℤ_p`, the closed unit ball of `ℚ_p`, as a compact open set. -/
-def zp (p : ℕ) [Fact p.Prime] : TopologicalSpace.CompactOpens ℚ_[p] :=
-  ⟨⟨closedBall 0 1, isCompact_closedBall 0 1⟩, IsUltrametricDist.isOpen_closedBall 0 one_ne_zero⟩
-
-/-- The underlying set of `zp p` is the closed unit ball. -/
-@[simp]
-theorem coe_zp : (zp p : Set ℚ_[p]) = closedBall 0 1 := by
-  rw [zp, TopologicalSpace.CompactOpens.coe_mk, TopologicalSpace.Compacts.coe_mk]
-
 /-- The indicator `1_{ℤ_p}` as an element of the Schwartz–Bruhat space `S(ℚ_p)`. -/
-def indicatorZpS (p : ℕ) [Fact p.Prime] : LocallyConstant.compactlySupported ℂ ℚ_[p] ℂ :=
-  ⟨LocallyConstant.compactOpenIndicator (zp p) 1,
-    LocallyConstant.compactOpenIndicator_mem_compactlySupported (zp p) 1⟩
+def indicatorZp (p : ℕ) [Fact p.Prime] : LocallyConstant.compactlySupported ℂ ℚ_[p] ℂ :=
+  ⟨LocallyConstant.compactOpenIndicator (Padic.closedUnitBall p) 1,
+    LocallyConstant.compactOpenIndicator_mem_compactlySupported (Padic.closedUnitBall p) 1⟩
 
 variable (ψ : AddChar ℚ_[p] ℂ)
 
@@ -83,35 +74,29 @@ theorem inducedSchroedingerSubgroupEquiv_symm_apply_one (φ : ℚ_[p] → ℂ) :
 theorem compactInductionSchroedingerEquiv_symm_indicatorZp_apply (hψ : IsLocallyConstant ψ)
     (h : H p) :
     (((B p).compactInductionSchroedingerEquiv ψ ℂ hψ continuous_B).symm
-        (indicatorZpS p)).val.val h =
+        (indicatorZp p)).val.val h =
       ψ (h.left.toAdd + ⅟(2 : ℚ_[p]) * (h.right.toAdd.1 * h.right.toAdd.2)) *
         (closedBall (0 : ℚ_[p]) 1).indicator 1 h.right.toAdd.1 := by
-  rw [LinearMap.compactInductionSchroedingerEquiv_symm_apply, smul_eq_mul, smul_eq_mul,
-    LinearMap.mul_apply', indicatorZpS, Submodule.coe_mk, LocallyConstant.coe_compactOpenIndicator,
-    coe_zp, Pi.one_def]
+  simp [indicatorZp, Pi.one_def]
 
 /-- **Check: evaluation recovers the indicator.** Evaluating the covariant inverse of `1_{ℤ_p}`
 on the section `u ↦ (0, (u, 0))` gives back `1_{ℤ_p}`. -/
 theorem compactInductionSchroedingerEquiv_symm_indicatorZp_section (hψ : IsLocallyConstant ψ)
     (u : ℚ_[p]) :
-    (((B p).compactInductionSchroedingerEquiv ψ ℂ hψ continuous_B).symm (indicatorZpS p)).val.val
+    (((B p).compactInductionSchroedingerEquiv ψ ℂ hψ continuous_B).symm (indicatorZp p)).val.val
         ⟨1, ofAdd (u, 0)⟩ = (closedBall (0 : ℚ_[p]) 1).indicator 1 u := by
-  rw [← LinearMap.compactInductionSchroedingerEquiv_apply (hψ := hψ) (hB := continuous_B),
-    LinearEquiv.apply_symm_apply, indicatorZpS, Submodule.coe_mk,
-    LocallyConstant.coe_compactOpenIndicator, coe_zp, Pi.one_def]
+  simp [indicatorZp, Pi.one_def]
 
 /-- **Check: compact-open support.** The covariant function attached to `1_{ℤ_p}` lies in the
 compact induction from `(H(Y), ψ_Y)`: it is smooth, and its support modulo `H(Y)` is compact. -/
 theorem inducedSchroedingerSubgroupEquiv_symm_indicatorZp_mem_compactInduction
     (hψ : IsLocallyConstant ψ) :
-    ((B p).inducedSchroedingerSubgroupEquiv ψ ℂ).symm
-        (LocallyConstant.compactOpenIndicator (zp p) 1) ∈
+    ((B p).inducedSchroedingerSubgroupEquiv ψ ℂ).symm (indicatorZp p : LocallyConstant ℚ_[p] ℂ) ∈
       ((B p).heisenbergLagrangianCharacter ψ ℂ).compactInduction := by
   rw [LinearMap.mem_compactInduction_heisenbergLagrangian_iff hψ continuous_B,
     LinearEquiv.apply_symm_apply]
-  exact ⟨(LocallyConstant.compactOpenIndicator (zp p) 1).isLocallyConstant,
-    LocallyConstant.mem_compactlySupported.mp
-      (LocallyConstant.compactOpenIndicator_mem_compactlySupported (R := ℂ) (zp p) 1)⟩
+  exact ⟨(indicatorZp p : LocallyConstant ℚ_[p] ℂ).isLocallyConstant,
+    LocallyConstant.mem_compactlySupported.mp (indicatorZp p).property⟩
 
 end TauCeti.SchroedingerPadicExamples
 
