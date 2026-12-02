@@ -69,6 +69,13 @@ theorem mem_adicFiltration_iff {w : R} {t : ℝ} {x : R} :
     x ∈ adicFiltration w t ↔ w ^ ⌈t⌉₊ ∣ x :=
   Iff.rfl
 
+/-- Membership in the zero-adic filtration imposes vanishing precisely at positive levels. -/
+theorem mem_adicFiltration_zero_iff {t : ℝ} {x : R} :
+    x ∈ adicFiltration 0 t ↔ (0 < t → x = 0) := by
+  by_cases ht : 0 < t
+  · simp [ht, zero_pow (Nat.ceil_pos.mpr ht).ne']
+  · simp [ht, Nat.ceil_eq_zero.mpr (le_of_not_gt ht)]
+
 /-- The `w`-adic filtration is multiplicative. -/
 instance adicFiltration.gradedMonoid (w : R) : SetLike.GradedMonoid (adicFiltration w) where
   one_mem := by simp

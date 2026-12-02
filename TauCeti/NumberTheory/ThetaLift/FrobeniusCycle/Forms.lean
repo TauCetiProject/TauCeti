@@ -10,6 +10,8 @@ public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Basic
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
+import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Parahoric
+import TauCeti.RingTheory.MvPolynomial.GaussFiltration
 
 /-!
 # The twisted action of a Frobenius cycle on forms, and conditions on translates
@@ -43,6 +45,9 @@ forms are two instances.
 * `TauCeti.FrobeniusCycle.twistedAction_X`, `TauCeti.FrobeniusCycle.twistedAction_X_eq_sum_C_mul`:
   the action on a variable, the second through `g` at even and its inverse transpose at odd
   letters.
+* `TauCeti.FrobeniusCycle.coeff_twistedAction_eq_zero_of_depth_lt_of_mem_parahoric`,
+  `TauCeti.FrobeniusCycle.mem_deepForms_iff_of_coset_surjective`: when `p` vanishes, parahoric
+  substitution preserves depth, so inverse left coset representatives suffice to test deep forms.
 * `TauCeti.FrobeniusCycle.isWeightedHomogeneous_twistedAction`: the action preserves the degree
   in each letter.
 * `TauCeti.FrobeniusCycle.isWeightedHomogeneous_formToMvPolynomial`,
@@ -67,12 +72,14 @@ forms are two instances.
   `New.FrobeniusCycle.defectConditions` and `New.FrobeniusCycle.deepForms` there.
   `TauCeti.FrobeniusCycle.twistedAction_X_eq_sum_C_mul` is adapted from the file
   `New/UpperBound/ElementaryDivisors/RootLemma.lean` there (Apache 2.0, Copyright 2026 Anthropic,
-  PBC).
+  PBC). The inverse-coset reduction follows
+  `New.FrobeniusCycle.dvd_depthScaling_mulVec_of_dvd_edgeRestriction` in
+  `New/UpperBound/ElementaryDivisors/Edges.lean` at the same revision.
 -/
 
 public section
 
-open MvPolynomial Matrix TauCeti.GeneralLinear
+open IsLocalRing MvPolynomial Matrix TauCeti.GeneralLinear
 
 namespace TauCeti.FrobeniusCycle
 
@@ -129,6 +136,57 @@ theorem totalDegree_twistedAction_le (g : GL (Fin k) W) (f : MvPolynomial (Fin k
   have := T.neZero
   rw [twistedAction_apply]
   exact totalDegree_polynomialAction_le _ f
+
+/-- In characteristic `p`, a parahoric letter matrix has zero entries from deep variables to
+shallow variables. -/
+private theorem letterMatrix_eq_zero_of_isDeep_of_not_isDeep {r : ℕ}
+    (hp : (T.p : R) = 0) {g : GL (Fin k) W}
+    (hg : g ∈ parahoricSubgroup (twoBlockLabel r) (maximalIdeal W))
+    {i j : Fin k} {s : ZMod N} (hj : T.IsDeep r (j, s)) (hi : ¬ T.IsDeep r (i, s)) :
+    T.letterMatrix s g i j = 0 := by
+  have hd := T.p_dvd_letterMatrix_of_mem_parahoricSubgroup hg (i := i) (j := j) (s := s) (by
+    simp only [isDeep_iff] at hi hj
+    rw [twoBlockLabel_lt_iff, twoBlockLabel_lt_iff]
+    grind)
+  rwa [hp, zero_dvd_iff] at hd
+
+/-- When `p` vanishes, parahoric substitution preserves the condition that a polynomial
+has no terms of depth below `d`. -/
+theorem coeff_twistedAction_eq_zero_of_depth_lt_of_mem_parahoric {r : ℕ}
+    (hp : (T.p : R) = 0) {g : GL (Fin k) W}
+    (hg : g ∈ parahoricSubgroup (twoBlockLabel r) (maximalIdeal W))
+    {f : MvPolynomial (Fin k × ZMod N) R} {d : ℕ}
+    (hf : ∀ β, T.depth r β < d → f.coeff β = 0) {β : Fin k × ZMod N →₀ ℕ}
+    (hβ : T.depth r β < d) : (T.twistedAction g f).coeff β = 0 := by
+  let c : Fin k × ZMod N → ℝ := fun x ↦ if T.IsDeep r x then 1 else 0
+  let G := gaussFiltration (adicFiltration (0 : R)) c
+  have hweight (α : Fin k × ZMod N →₀ ℕ) : α.weight c = (T.depth r α : ℝ) := by
+    simp only [Finsupp.weight_apply, depth_apply, c, Finsupp.sum, Nat.cast_sum, nsmul_eq_mul]
+    exact Finset.sum_congr rfl fun x _ ↦ by split_ifs <;> simp
+  have hmem {P : MvPolynomial (Fin k × ZMod N) R} :
+      P ∈ G d ↔ ∀ α, T.depth r α < d → P.coeff α = 0 := by
+    simp only [G, mem_gaussFiltration_iff, mem_adicFiltration_zero_iff, hweight, sub_pos,
+      Nat.cast_lt]
+  have hX (x : Fin k × ZMod N) : T.twistedAction g (X x) ∈ G (c x) := by
+    obtain ⟨j, s⟩ := x
+    rw [twistedAction_X]
+    refine sum_mem fun i _ ↦ ?_
+    rw [smul_eq_C_mul, C_mul_X_eq_monomial]
+    apply monomial_mem_gaussFiltration
+    rw [mem_adicFiltration_zero_iff, Finsupp.weight_single, one_nsmul, sub_pos]
+    by_cases hj : T.IsDeep r (j, s) <;> by_cases hi : T.IsDeep r (i, s)
+    · simp only [c, ite_eq_left hi, ite_eq_left hj, lt_self_iff_false, false_implies]
+    · exact fun _ ↦ T.letterMatrix_eq_zero_of_isDeep_of_not_isDeep hp hg hj hi
+    · rw [show c (i, s) = 1 from ite_eq_left hi, show c (j, s) = 0 from ite_eq_right hj]
+      exact fun h ↦ (not_lt_of_ge zero_le_one h).elim
+    · simp only [c, ite_eq_right hi, ite_eq_right hj, lt_self_iff_false, false_implies]
+  have hC {a : ℝ} {z : R} (hz : z ∈ adicFiltration 0 a) :
+      algebraMap R (MvPolynomial (Fin k × ZMod N) R) z ∈ G a :=
+    C_mem_gaussFiltration hz
+  have hg' := (algHom_sub_mem_of_mem_gaussFiltration (T.twistedAction g) G
+    (antitone_gaussFiltration (antitone_adicFiltration 0)) (hmem.mpr hf) hX (T.twistedAction g)
+    (le_refl (0 : ℝ)) (fun x ↦ by rw [sub_self]; exact zero_mem _) hC).1
+  exact hmem.mp hg' β hβ
 
 /-! ### Forms of degree `n` in each letter -/
 
@@ -443,6 +501,31 @@ theorem mem_deepForms_iff {r d : ℕ} {F : Exponent N k n → R} :
     F ∈ T.deepForms k n r d ↔ ∀ g : GL (Fin k) W, ∀ β : Exponent N k n,
       T.depth r β.val < d → (T.letterRep n g *ᵥ F) β = 0 := by
   simp [deepForms, mem_translatesIn_iff]
+
+/-- When `p` vanishes, a form is deep precisely when its translates by inverse representatives
+of the left parahoric cosets have no coefficients below that depth. -/
+theorem mem_deepForms_iff_of_coset_surjective {r : ℕ} (hp : (T.p : R) = 0) {E : Type*}
+    (g : E → GL (Fin k) W)
+    (hg : Function.Surjective (fun e ↦ QuotientGroup.mk (g e)⁻¹ : E →
+      GL (Fin k) W ⧸ parahoricSubgroup (twoBlockLabel r) (maximalIdeal W)))
+    {F : Exponent N k n → R} {d : ℕ} : F ∈ T.deepForms k n r d ↔
+      ∀ e β, T.depth r β.val < d → (T.letterRep n (g e) *ᵥ F) β = 0 := by
+  rw [T.mem_deepForms_iff]
+  refine ⟨fun h e ↦ h (g e), fun h γ β hβ ↦ ?_⟩
+  -- Inverting left cosets lets the parahoric act after the chosen edge translate.
+  obtain ⟨e, he⟩ := hg (QuotientGroup.mk γ⁻¹)
+  have hpar : γ * (g e)⁻¹ ∈ parahoricSubgroup (twoBlockLabel r) (maximalIdeal W) := by
+    simpa only [inv_inv] using QuotientGroup.eq.mp he.symm
+  let G := T.letterRep n (g e) *ᵥ F
+  have hG (α : Fin k × ZMod N →₀ ℕ) (hα : T.depth r α < d) :
+      (formToMvPolynomial G).coeff α = 0 := by
+    by_cases ha : ∀ s, ∑ b, α (b, s) = n
+    · simpa only [coeff_formToMvPolynomial G (⟨α, ha⟩ : Exponent N k n)] using
+        h e ⟨α, ha⟩ hα
+    · exact coeff_formToMvPolynomial_eq_zero G ha
+  have hz := T.coeff_twistedAction_eq_zero_of_depth_lt_of_mem_parahoric hp hpar hG hβ
+  simpa only [twistedAction_formToMvPolynomial, coeff_formToMvPolynomial, G,
+    mulVec_mulVec, ← map_mul, inv_mul_cancel_right] using hz
 
 /-- Every form is deep to order `0`. -/
 @[simp]
