@@ -8,9 +8,8 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Dimension
 public import TauCeti.AlgebraicGeometry.AbelianVariety.MorphismGroup
+public import TauCeti.AlgebraicGeometry.GroupScheme.Degree
 import TauCeti.AlgebraicGeometry.AbelianVariety.DimensionZero
-import TauCeti.AlgebraicGeometry.GroupScheme.Degree
-import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
 
 /-!
 # The degree of a homomorphism of abelian varieties
@@ -21,6 +20,9 @@ otherwise. It is the rank of a finite locally free morphism, not the number of g
 the kernel, so it counts the inseparable degree. For an isogeny the rank is the same at every point
 of `B` (`AbelianVariety.IsIsogeny.finrank_eq_deg`), since `Spec K` has a single point and the rank
 of a finite flat surjective homomorphism of group schemes only depends on the image in the base.
+So the degree of an isogeny is the degree `TauCeti.GroupScheme.degree` of the underlying
+homomorphism of group schemes over `Spec K` (`AbelianVariety.IsIsogeny.deg_eq_degree`), and its
+basic properties are those of the group-scheme degree.
 
 The degree vanishes exactly on the homomorphisms that are not isogenies
 (`AbelianVariety.isIsogeny_iff_deg_ne_zero`), and it is `1` exactly on the isomorphisms
@@ -34,6 +36,8 @@ endomorphisms, which is the form used for characteristic polynomials of endomorp
 ## Main declarations
 
 * `AbelianVariety.deg`: the degree of a homomorphism of abelian varieties.
+* `AbelianVariety.IsIsogeny.deg_eq_degree`: the degree of an isogeny is the degree of the
+  underlying homomorphism of group schemes.
 * `AbelianVariety.isIsogeny_iff_deg_ne_zero`: the isogenies are the homomorphisms of nonzero
   degree.
 * `AbelianVariety.deg_comp_of_isIsogeny`: the degree of a composite of isogenies is the
@@ -82,6 +86,21 @@ theorem deg_of_isIsogeny {f : A ⟶ B} (hf : IsIsogeny f) :
 theorem deg_of_not_isIsogeny {f : A ⟶ B} (hf : ¬IsIsogeny f) : deg f = 0 := by
   simp only [deg, hf, ↓reduceIte]
 
+/-- **The degree is the group-scheme degree.** The degree of an isogeny `f` is the degree
+`TauCeti.GroupScheme.degree` of the underlying homomorphism of group schemes over `Spec K`, at the
+unique point of `Spec K`. -/
+theorem IsIsogeny.deg_eq_degree {f : A ⟶ B} (hf : IsIsogeny f) (s : Spec (.of K)) :
+    deg f = GroupScheme.degree ((CommGrp.forget₂Grp _).map f.hom) s := by
+  have hg := (isIsogeny_iff_groupScheme_isIsogeny f).mp hf
+  have := hg.isFinite
+  have := hg.flat
+  have := hg.surjective
+  -- The underlying scheme morphism is that of the homomorphism of group schemes over `Spec K`,
+  -- whose rank at a point only depends on the image of that point in `Spec K`.
+  rw [deg_of_isIsogeny hf]
+  exact (GroupScheme.finrank_hom_hom_left ((CommGrp.forget₂Grp _).map f.hom) B.zeroPoint).trans
+    (congrArg _ (Subsingleton.elim _ _))
+
 /-- **The rank of an isogeny is its degree at every point.** The rank of the underlying finite
 flat morphism of an isogeny `f : A ⟶ B` is `deg f` at every point of `B`, not only at the zero
 point. -/
@@ -91,20 +110,16 @@ theorem IsIsogeny.finrank_eq_deg {f : A ⟶ B} (hf : IsIsogeny f) (x : B.toSchem
   have := hg.isFinite
   have := hg.flat
   have := hg.surjective
-  -- The underlying scheme morphism is that of the homomorphism of group schemes over `Spec K`,
-  -- whose rank at a point only depends on the image of that point in `Spec K`.
-  have h (y : B.toScheme) : (Hom.toSchemeHom f).finrank y =
-      GroupScheme.degree ((CommGrp.forget₂Grp _).map f.hom) (B.toOver.hom y) :=
-    GroupScheme.finrank_hom_hom_left ((CommGrp.forget₂Grp (Over (Spec (.of K)))).map f.hom) y
-  rw [deg_of_isIsogeny hf, h, h]
-  exact congrArg _ (Subsingleton.elim _ _)
+  rw [hf.deg_eq_degree (B.toOver.hom x)]
+  exact GroupScheme.finrank_hom_hom_left ((CommGrp.forget₂Grp _).map f.hom) x
 
 /-- The degree of an isogeny is positive. -/
 theorem IsIsogeny.deg_pos {f : A ⟶ B} (hf : IsIsogeny f) : 0 < deg f := by
-  have := hf.isFinite
-  have := hf.flat
-  rw [← hf.finrank_eq_deg ((Hom.toSchemeHom f) A.zeroPoint)]
-  exact (Hom.toSchemeHom f).one_le_finrank_map A.zeroPoint
+  have hg := (isIsogeny_iff_groupScheme_isIsogeny f).mp hf
+  have := hg.isFinite
+  have := hg.flat
+  rw [hf.deg_eq_degree (B.toOver.hom B.zeroPoint)]
+  exact GroupScheme.degree_pos ((CommGrp.forget₂Grp _).map f.hom) _
 
 /-- **The isogenies are the homomorphisms of nonzero degree.** -/
 theorem isIsogeny_iff_deg_ne_zero (f : A ⟶ B) : IsIsogeny f ↔ deg f ≠ 0 :=
@@ -113,12 +128,16 @@ theorem isIsogeny_iff_deg_ne_zero (f : A ⟶ B) : IsIsogeny f ↔ deg f ≠ 0 :=
 /-- **The degree is multiplicative on isogenies.** -/
 theorem deg_comp_of_isIsogeny {f : A ⟶ B} {g : B ⟶ C} (hf : IsIsogeny f)
     (hg : IsIsogeny g) : deg (f ≫ g) = deg f * deg g := by
-  have := hf.isFinite
-  have := hf.flat
-  have := hg.isFinite
-  have := hg.flat
-  rw [deg_of_isIsogeny (hf.comp hg), Hom.toSchemeHom_comp,
-    Scheme.Hom.finrank_comp _ _ hf.finrank_eq_deg, hg.finrank_eq_deg]
+  have hf' := (isIsogeny_iff_groupScheme_isIsogeny f).mp hf
+  have hg' := (isIsogeny_iff_groupScheme_isIsogeny g).mp hg
+  have := hf'.isFinite
+  have := hf'.flat
+  have := hf'.surjective
+  have := hg'.isFinite
+  have := hg'.flat
+  let s := C.toOver.hom C.zeroPoint
+  rw [(hf.comp hg).deg_eq_degree s, hf.deg_eq_degree s, hg.deg_eq_degree s,
+    InducedCategory.comp_hom, Functor.map_comp, GroupScheme.degree_comp]
 
 /-- **The degree is multiplicative in equal dimensions.** For homomorphisms `f : A ⟶ B` and
 `g : B ⟶ C` with `B` and `C` of the same dimension, `deg (f ≫ g) = deg f * deg g`; both sides
@@ -135,13 +154,17 @@ theorem deg_comp (f : A ⟶ B) (g : B ⟶ C) (hBC : B.dim = C.dim) :
 
 /-- **The homomorphisms of degree one are the isomorphisms.** -/
 theorem deg_eq_one_iff (f : A ⟶ B) : deg f = 1 ↔ IsIso f := by
+  rw [isIso_iff_groupScheme_isIso]
   refine ⟨fun h ↦ ?_, fun _ ↦ ?_⟩
   · have hf := (isIsogeny_iff_deg_ne_zero f).mpr (h ▸ one_ne_zero)
-    have := hf.isFinite
-    have := hf.flat
-    exact (isIso_toSchemeHom_iff f).mp <| (Scheme.Hom.isIso_iff_finrank_eq _).mpr
-      (funext fun x ↦ (hf.finrank_eq_deg x).trans h)
-  · rw [deg_of_isIsogeny (isIsogeny_of_isIso f), Scheme.Hom.finrank_eq_one_of_isIso,
+    have hg := (isIsogeny_iff_groupScheme_isIsogeny f).mp hf
+    have := hg.isFinite
+    have := hg.flat
+    have := hg.surjective
+    exact (GroupScheme.isIso_iff_degree_eq_one _).mpr
+      (funext fun s ↦ (hf.deg_eq_degree s).symm.trans h)
+  · have hf := (isIsogeny_iff_groupScheme_isIsogeny f).mpr (GroupScheme.isIsogeny_of_isIso _)
+    rw [hf.deg_eq_degree (B.toOver.hom B.zeroPoint), GroupScheme.degree_eq_one_of_isIso,
       Pi.one_apply]
 
 /-- An isomorphism of abelian varieties has degree one. -/
@@ -175,9 +198,8 @@ theorem deg_comp_of_isIso_left (f : A ⟶ B) (g : B ⟶ C) [IsIso f] :
 automorphism `x ↦ x⁻¹` of the commutative target. -/
 @[simp]
 theorem deg_inv (f : A ⟶ B) : deg f⁻¹ = deg f := by
-  have hsq : (𝟙 B)⁻¹ ≫ (𝟙 B)⁻¹ = 𝟙 B := by rw [Hom.comp_inv, Category.comp_id, inv_inv]
-  have : IsIso (𝟙 B)⁻¹ := ⟨(𝟙 B)⁻¹, hsq, hsq⟩
-  calc deg f⁻¹ = deg (f ≫ (𝟙 B)⁻¹) := by rw [Hom.comp_inv, Category.comp_id]
+  calc deg f⁻¹ = deg (f ≫ mulBy B (-1)) := by
+        rw [mulBy_neg, mulBy_one, Hom.comp_inv, Category.comp_id]
     _ = deg f := deg_comp_of_isIso_right f _
 
 /-- **The zero homomorphism has degree zero** into an abelian variety of nonzero dimension. The

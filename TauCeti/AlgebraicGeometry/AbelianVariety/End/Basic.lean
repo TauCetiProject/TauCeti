@@ -32,8 +32,9 @@ conjugation by an isomorphism transports Mathlib's `CategoryTheory.Iso.conj`.
 * `AbelianVariety.End A`: the endomorphism ring, with `AbelianVariety.End.instRing`, and
   `AbelianVariety.End.instUnique` recognizing it as the zero ring when `A` has one endomorphism;
 * `AbelianVariety.mulBy A n`: the endomorphism `[n]`, with `AbelianVariety.mulBy_eq_zpow`
-  identifying it with the `n`-th power map and `AbelianVariety.mulBy_comp` recording that every
-  homomorphism of abelian varieties commutes with it;
+  identifying it with the `n`-th power map, `AbelianVariety.mulBy_comp` recording that every
+  homomorphism of abelian varieties commutes with it, and `AbelianVariety.isIso_mulBy_neg_one`
+  recording that `[-1]` is an isomorphism;
 * `AbelianVariety.End.congr`: an isomorphism of abelian varieties conjugates one endomorphism ring
   isomorphically onto the other.
 
@@ -273,6 +274,11 @@ group law. -/
 @[simp] lemma mulBy_mul (A : AbelianVariety K) (m n : ℤ) :
     mulBy A (m * n) = mulBy A n ≫ mulBy A m := by
   simp [mulBy]
+
+/-- `[-1]` is an isomorphism: it is its own inverse. -/
+instance isIso_mulBy_neg_one (A : AbelianVariety K) : IsIso (mulBy A (-1)) :=
+  have hsq : mulBy A (-1) ≫ mulBy A (-1) = 𝟙 A := by simp
+  ⟨mulBy A (-1), hsq, hsq⟩
 
 /-- Every homomorphism of abelian varieties commutes with multiplication by `n`. -/
 lemma mulBy_comp (n : ℤ) (f : A ⟶ B) : mulBy A n ≫ f = f ≫ mulBy B n := by

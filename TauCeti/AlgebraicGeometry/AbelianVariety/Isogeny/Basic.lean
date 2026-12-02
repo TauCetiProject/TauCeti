@@ -133,11 +133,8 @@ end IsIsogeny
 /-! ### A multiplication isogeny -/
 
 /-- Multiplication by negative one is an isogeny. -/
-lemma isIsogeny_mulBy_neg_one (A : AbelianVariety K) : IsIsogeny (mulBy A (-1)) := by
-  have hsq : mulBy A (-1) ≫ mulBy A (-1) = 𝟙 A := by
-    simpa using (mulBy_mul A (-1) (-1)).symm
-  let : IsIso (mulBy A (-1)) := IsIso.mk ⟨mulBy A (-1), hsq, hsq⟩
-  exact isIsogeny_of_isIso _
+lemma isIsogeny_mulBy_neg_one (A : AbelianVariety K) : IsIsogeny (mulBy A (-1)) :=
+  isIsogeny_of_isIso _
 
 end
 
