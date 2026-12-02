@@ -139,7 +139,10 @@ private noncomputable def isLimitMapProdFan (X Y : FanCat.{0, v}) :
     (X.fan.isPullback_fst_snd_algebraicMap_aux Y.fan).isLimit.pullbackConeEquivBinaryFanFunctor
     (BinaryFan.ext (Over.isoMk (Iso.refl _) ((Category.id_comp _).trans
       (FanHom.algebraicMap_comp_algebraicRealizationStructureMap _).symm))
-      (by ext; exact (Category.id_comp _).symm) (by ext; exact (Category.id_comp _).symm))
+      (by ext; exact ((Category.id_comp _).trans (overRealization_map_ofHom_left
+        (X := of (X.fan.prod Y.fan)) (FanHom.fst X.fan Y.fan))).symm)
+      (by ext; exact ((Category.id_comp _).trans (overRealization_map_ofHom_left
+        (X := of (X.fan.prod Y.fan)) (FanHom.snd X.fan Y.fan))).symm))
 
 /-- The toric scheme functor over `Spec ℂ` preserves binary products. -/
 instance preservesLimit_pair_overRealization (X Y : FanCat.{0, v}) :
@@ -164,6 +167,8 @@ theorem isPullback_fst_snd_algebraicMap :
   have h := IsPullback.of_isLimit (IsLimit.pullbackConeEquivBinaryFanInverse
     (mapIsLimitOfPreservesOfIsLimit FanCat.overRealization _ _
       (FanCat.isLimitProdFan (.of Φ) (.of Ψ))))
+  rw [← FanCat.overRealization_map_ofHom_left (X := .of (Φ.prod Ψ)) (Y := .of Φ),
+    ← FanCat.overRealization_map_ofHom_left (X := .of (Φ.prod Ψ)) (Y := .of Ψ)]
   exact h
 
 /-- The scheme of a product fan is the fibre product of the fan schemes over `Spec ℂ`. -/

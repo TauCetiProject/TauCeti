@@ -148,6 +148,13 @@ noncomputable def overRealization : FanCat.{0, v} ⥤ Over (Spec (.of ℂ)) wher
     ext1
     simp
 
+/-- On a fan morphism bundled with `FanCat.ofHom`, the toric scheme functor over `Spec ℂ` acts by
+its algebraic map. -/
+theorem overRealization_map_ofHom_left {X Y : FanCat.{0, v}} (f : FanHom X.fan Y.fan) :
+    (overRealization.map (ofHom f)).left = f.algebraicMap := by
+  change (ofHom f).hom.algebraicMap = _
+  rw [hom_ofHom]
+
 end FanCat
 
 end TauCeti.Toric

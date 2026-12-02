@@ -89,10 +89,10 @@ instance : Category FanCat.{u, v} where
 variable {X Y Z : FanCat.{u, v}}
 
 /-- The fan morphism underlying a categorical morphism. -/
-@[expose] def Hom.hom (f : X ⟶ Y) : FanHom X.fan Y.fan := Hom.hom' f
+def Hom.hom (f : X ⟶ Y) : FanHom X.fan Y.fan := Hom.hom' f
 
 /-- Regard a fan morphism as a categorical morphism. -/
-@[expose] def ofHom (f : FanHom X.fan Y.fan) : X ⟶ Y := ⟨f⟩
+def ofHom (f : FanHom X.fan Y.fan) : X ⟶ Y := ⟨f⟩
 
 /-- The underlying fan morphism of the identity is the identity. -/
 @[simp]
