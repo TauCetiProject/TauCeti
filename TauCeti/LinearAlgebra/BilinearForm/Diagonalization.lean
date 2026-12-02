@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.QuadraticForm.IsometryEquiv
 public import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Isometry
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
+import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 import TauCeti.RingTheory.LocalRing.Basic
 
 /-!
@@ -88,15 +89,14 @@ public section
 
 namespace LinearMap.BilinForm
 
-/-- The Gram matrix in an orthogonal basis is the diagonal matrix of the self-pairings. -/
+/-- The Gram matrix in an orthogonal basis is the diagonal matrix of the self-pairings. This is
+the bilinear case of `LinearMap.IsOrthoᵢ.toMatrix₂_eq_diagonal`, as `B.toMatrix b` is defined to be
+`LinearMap.toMatrix₂ b b B`. -/
 theorem iIsOrtho.toMatrix_eq_diagonal {R M ι : Type*} [CommSemiring R] [AddCommMonoid M]
     [Module R M] [Fintype ι] [DecidableEq ι] {B : LinearMap.BilinForm R M}
     {b : Module.Basis ι R M} (hb : B.iIsOrtho b) :
-    B.toMatrix b = Matrix.diagonal (fun i ↦ B (b i) (b i)) := by
-  ext i j
-  obtain rfl | hij := eq_or_ne i j
-  · simp [toMatrix_apply]
-  · simp [toMatrix_apply, iIsOrtho_def.mp hb i j hij, hij]
+    B.toMatrix b = Matrix.diagonal (fun i ↦ B (b i) (b i)) :=
+  LinearMap.IsOrthoᵢ.toMatrix₂_eq_diagonal hb
 
 /-- Along an orthogonal basis, a basis vector pairs with `x` through the coordinate of `x`. -/
 theorem iIsOrtho.apply_basis_left {R M ι : Type*} [CommSemiring R] [AddCommMonoid M]
