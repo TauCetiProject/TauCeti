@@ -273,7 +273,7 @@ order of the nondegenerate module of glue words. -/
 theorem isLagrangian_a11d7e6GlueSubgroup :
     (FiniteQuadraticModule.pi fun i ↦ (a11d7e6 i).glueAlphabet
       (isSimplyLaced_a11d7e6 i)).IsLagrangian a11d7e6GlueSubgroup :=
-  isIsotropic_a11d7e6GlueSubgroup.isLagrangian_of_card_sq_eq _
+  isIsotropic_a11d7e6GlueSubgroup.isLagrangian_of_card_sq_eq
     (isNondegenerate_pi_glueAlphabet _ _)
     (by rw [natCard_a11d7e6GlueSubgroup, natCard_pi_glueAlphabet_a11d7e6]; norm_num)
 

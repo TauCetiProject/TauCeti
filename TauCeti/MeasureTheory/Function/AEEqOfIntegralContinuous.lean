@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
 public import Mathlib.MeasureTheory.Measure.Regular
 public import Mathlib.Topology.UrysohnsLemma
+import TauCeti.Topology.UrysohnsLemma
 
 /-!
 # Integrable functions vanishing against continuous functions
@@ -150,21 +151,11 @@ theorem Integrable.ae_eq_zero_of_forall_integral_hasCompactSupport_smul_eq_zero
     _ ≤ ∫ x, (U \ K).indicator (fun x ↦ ‖f x‖) x ∂μ := by
         refine norm_integral_le_of_norm_le ((integrable_indicator_iff hUK).2 hf.norm.integrableOn)
           (ae_of_all _ fun x ↦ ?_)
-        rw [norm_smul]
-        by_cases hxK : x ∈ K
-        · simp [hKs hxK, hφK hxK, (U \ K).indicator_nonneg (fun _ _ ↦ norm_nonneg _)]
-        by_cases hxU : x ∈ U
-        · rw [Set.indicator_of_mem (Set.mem_sdiff_of_mem hxU hxK)]
-          refine mul_le_of_le_one_left (norm_nonneg _) ?_
-          have := hφ01 x
-          rw [Real.norm_eq_abs, abs_le]
-          by_cases hxs : x ∈ s
-          · simp only [hxs, Set.indicator_of_mem, Pi.one_apply, Set.mem_Icc] at this ⊢
-            constructor <;> linarith
-          · simp only [hxs, not_false_eq_true, Set.indicator_of_notMem, Set.mem_Icc] at this ⊢
-            constructor <;> linarith
-        · have hxs : x ∉ s := fun h ↦ hxU (hsU h)
-          simp [hxs, hxU, hφU hxU]
+        rw [norm_smul, Real.norm_eq_abs]
+        refine (mul_le_mul_of_nonneg_right
+          (TauCeti.abs_indicator_one_sub_le_indicator_sdiff hKs hsU hφK hφU hφ01 x)
+          (norm_nonneg _)).trans_eq ?_
+        by_cases hx : x ∈ U \ K <;> simp [hx]
     _ = ∫ x in U \ K, ‖f x‖ ∂μ := integral_indicator hUK
     _ ≤ 0 + ε := by
         rw [zero_add, integral_norm_eq_lintegral_eNorm hf.aestronglyMeasurable.restrict]

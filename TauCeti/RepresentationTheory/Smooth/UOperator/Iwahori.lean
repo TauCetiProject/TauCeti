@@ -9,6 +9,9 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Dominant
 public import TauCeti.RepresentationTheory.Smooth.UOperator.Basic
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Iwahori
 
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Degree
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
+
 /-!
 # Multiplicativity of the `U_t` operators at pro-`p` Iwahori level
 
@@ -36,6 +39,9 @@ particular `U_{diag t} (U_{diag t'} v) = U_{diag (t * t')} v` on `V^{I₁}`.
   `ρ.iwahoriUOperatorHom hI t` on an invariant vector with `ρ.uOperator _ hI t`.
 * `Representation.uOperator_diagGL_uOperator_diagGL_apply`:
   `U_{diag t} ∘ U_{diag t'} = U_{diag (t * t')}` on `I₁`-invariants for dominant `t`, `t'`.
+* `Representation.doubleCosetOperator_diagGL_apply_eq_prod_relIndex_smul_uOperator`: for dominant
+  `t`, the double coset operator `[I₁ t I₁]` is `deg(t) • U_t` on `I₁`-invariants, where
+  `deg(t) = ∏_{i < j} [𝒪 : {x | v x ≤ v (t i / t j)}]` is the number of cosets `h I₁` in `I₁ t I₁`.
 
 ## References
 
@@ -43,7 +49,9 @@ particular `U_{diag t} (U_{diag t'} v) = U_{diag (t * t')} v` on `V^{I₁}`.
   groups* (unpublished notes, 1995).
 * Adapted from `src/Lib/LocalGL/Iwahori/ParahoricStructure.lean` in grh-lean
   (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC):
-  `New.compactMean_diagGL_compactMean_diagGL`.
+  `New.compactMean_diagGL_compactMean_diagGL`; and, for the double coset operator, from
+  `src/Lib/LocalGL/Iwahori/HeckeDegrees.lean`:
+  `New.heckeFun_iwahoriDoubleCoset_eq_iwahoriDegree_smul`.
 -/
 
 public section
@@ -133,5 +141,36 @@ theorem uOperator_diagGL_uOperator_diagGL_apply (ρ : Representation R (GL m K) 
     obtain ⟨a, b, hcab, ha, hb⟩ :=
       (Valued.v (R := K)).valuationSubring.exists_map_iwahoriOne_split hc
     exact ⟨a, b, hcab, ha t ht, hb t' ht'⟩) hv
+
+open scoped Pointwise in
+/-- **The double coset operator of a dominant diagonal matrix.** For a smooth `R`-linear
+representation `ρ` of `GL_m(K)` such that the pro-`p` Iwahori subgroup `I₁` is compact with
+pro-order invertible in `R`, and a diagonal `t` with weakly increasing valuations along `m`, the
+double coset operator `[I₁ t I₁] v = ∑_{h I₁ ⊆ I₁ t I₁} ρ(h) v` on an `I₁`-invariant vector `v` is
+`deg(t) • U_t v`, where the degree `deg(t) = ∏_{i < j} [𝒪 : {x | v x ≤ v (t i / t j)}]` is the
+number of cosets `h I₁` in `I₁ t I₁`. -/
+theorem doubleCosetOperator_diagGL_apply_eq_prod_relIndex_smul_uOperator
+    (ρ : Representation R (GL m K) V) [IsSmooth ρ]
+    [CompactSpace ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
+      (GeneralLinearGroup.map (algebraMap _ K)))]
+    (hI : TauCeti.HasUnitProOrder R
+      ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
+        (GeneralLinearGroup.map (algebraMap _ K))))
+    {t : m → Kˣ}
+    (ht : Monotone fun i ↦ (Valued.v (R := K)).valuationSubring.valuation (t i : K))
+    {v : V} (hv : v ∈ invariants (ρ.comp
+      ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
+        (GeneralLinearGroup.map (algebraMap _ K))).subtype)) :
+    ρ.doubleCosetOperator ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
+        (GeneralLinearGroup.map (algebraMap _ K))) (TauCeti.diagGL t) v =
+      (∏ p : {p : m × m // p.1 < p.2},
+        ((Valued.v (R := K)).valuationSubring.valuation.leAddSubgroup
+          ((Valued.v (R := K)).valuationSubring.valuation
+            ((t p.val.1 : K) / t p.val.2))).relIndex
+          (Valued.v (R := K)).valuationSubring.toSubring.toAddSubgroup) •
+        ρ.uOperator _ hI (TauCeti.diagGL t) v := by
+  rw [ρ.doubleCosetOperator_apply_eq_relIndex_smul_uOperator _ hI
+      (Subgroup.isOpen_conjAct_smul_subgroupOf _ TauCeti.isOpen_map_iwahoriOne _) hv,
+    TauCeti.relIndex_toConjAct_diagGL_smul_map_iwahoriOne _ ht]
 
 end Representation
