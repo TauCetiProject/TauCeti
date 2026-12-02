@@ -26,8 +26,8 @@ interval from a point of an order-connected set to a nearby point of that set st
 about the first point.
 Two points of an order-connected set lie in a closed interval inside the set that is a
 neighbourhood of the second point within the set.
-Each point of the open interval between two endpoints that avoids a closed set is interior to a
-closed subinterval whose interior avoids that set.
+Each point of the open interval between two endpoints that avoids a closed set lies in an open
+interval `Ioo c d` avoiding that set, with `Icc c d` contained in the original closed interval.
 A nonempty compact subset of an open interval lies in the interior of a smaller closed interval.
 An open set containing a closed interval contains an open interval around it.
 Every closed unbounded order-connected set in a conditionally complete linear order is
@@ -68,8 +68,8 @@ A function continuous on `[a, b]` and strictly monotone or antitone on `(a, b)` 
 * `TauCeti.continuousOn_Ici_of_forall_Icc` — continuity on `Ici a` from continuity on `Icc a b`
   for every `b ≥ a`.
 * `TauCeti.exists_Icc_subset_uIcc_disjoint` — a point of the open interval between `a` and `b`
-  outside a closed set `s` lies in the interior of a closed subinterval of `[[a, b]]` whose
-  interior is disjoint from `s`.
+  outside a closed set `s` lies in an open interval `Ioo c d` disjoint from `s`, with
+  `Icc c d ⊆ [[a, b]]`.
 * `IsClosed.exists_Ioo_disjoint_and_lt_iff` — a point outside a closed set `s` lies in an open
   interval `Ioo a b` disjoint from `s` on which every element lies on the same side of every
   element of `s` as `x₀`.
@@ -268,7 +268,7 @@ theorem continuousOn_Ici_of_forall_Icc {α X : Type*} [LinearOrder α] [Topologi
       exact ⟨univ, isOpen_univ, trivial, (h t (mem_Ici.1 ht)).mono fun _ hr ↦ ⟨hr.1, hb _⟩⟩
 
 /-- Around any point `t` of the open interval between `a` and `b` outside a closed set `s` there
-is a closed subinterval of `[[a, b]]` whose interior contains `t` and is disjoint from `s`. -/
+are `c < t < d` with `Icc c d ⊆ [[a, b]]` and the open interval `Ioo c d` disjoint from `s`. -/
 theorem exists_Icc_subset_uIcc_disjoint {α : Type*} [LinearOrder α] [TopologicalSpace α]
     [OrderTopology α] {a b t : α} {s : Set α}
     (hs : IsClosed s) (ht : t ∈ Ioo (min a b) (max a b)) (hts : t ∉ s) :
