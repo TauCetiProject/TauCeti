@@ -30,8 +30,6 @@ below `Z`, by `Subobject.map Z.arrow` with inverse `Subobject.pullback Z.arrow` 
   `S ≤ f⁻¹ T` and `T ≤ g⁻¹ S` force `f⁻¹ T = S`.
 * `CategoryTheory.Subobject.isLimitKernelForkOfLE`: if the kernel of a morphism `g` out of `Z` is
   the pullback of `S ≤ Z`, then the inclusion `S ⟶ Z` is a kernel of `g`.
-* `CategoryTheory.Subobject.le_pullback_iff`: characterization of `X' ≤ (pullback f).obj Y'` via
-  factoring.
 -/
 
 public section
@@ -103,19 +101,5 @@ noncomputable def isLimitKernelForkOfLE :
       factorThru_arrow]⟩
 
 end Kernel
-
-section Pullback
-
-variable {X Y : C}
-
-/-- A subobject `X'` lies below the pullback of `Y'` along `f` if and only if `X'.arrow ≫ f`
-factors through `Y'`. -/
-lemma le_pullback_iff (f : X ⟶ Y) (X' : Subobject X) (Y' : Subobject Y) :
-    X' ≤ (pullback f).obj Y' ↔ Y'.Factors (X'.arrow ≫ f) := by
-  refine ⟨fun h ↦ (pullback_factors_iff f Y' X'.arrow).mp
-    (factors_of_le X'.arrow h (factors_self X')), fun h ↦ ?_⟩
-  exact le_pullback_of_comm f (Y'.factorThru (X'.arrow ≫ f) h) (Y'.factorThru_arrow _ h)
-
-end Pullback
 
 end CategoryTheory.Subobject

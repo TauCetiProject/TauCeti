@@ -20,12 +20,10 @@ tower `{B_r(pq) | r ≥ r₀}` has a least upper bound `B_∞(pq)` in `Subobject
 (`HasLimitPageAt`), we have `B_∞(pq) ≤ Z_∞(pq)` and define the **limit page**
 `E_∞(pq) = cokernel (Subobject.ofLE B_∞(pq) Z_∞(pq))` (`limitPage`, `limitPagePresentation`).
 
-* Existence at stabilising positions (`hasLimitPageAt_of_stabilisesAt`, whose result can be
-  installed as a local instance before applying the comparison `limitPageIsoPageX`), at zero
-  entries (`hasLimitPageAt_of_isZero_page_X`), and globally under
-  `[HasCountableProducts C] [HasCountableCoproducts C]`
+* Existence at stabilising positions (`hasLimitPageAt_of_stabilisesAt`, `limitPageIsoPageX`) and
+  globally under `[HasCountableProducts C] [HasCountableCoproducts C]`
   (`hasLimitPageAt_of_hasCountableProducts_of_hasCountableCoproducts`).
-* Functoriality (`Hom.limitPageMap`, `limitPageFunctor`, `limitPageIsoOfIso`), rebasing invariance
+* Functoriality (`Hom.limitPageMap`, `limitPageIsoOfIso`), rebasing invariance
   (`hasLimitPageAt_fromPage_iff`, `limitPageIsoFromPage`), and vanishing propagation
   (`isZero_limitPage_of_isZero_page_X`).
 
@@ -135,12 +133,6 @@ noncomputable def limitPage : C :=
   cokernel (Subobject.ofLE (E.infiniteBoundaries pq) (E.infiniteCycles pq)
     (E.infiniteBoundaries_le_infiniteCycles pq))
 
-/-- Definitional equation for `E.limitPage pq`. -/
-theorem limitPage_def :
-    E.limitPage pq =
-      cokernel (Subobject.ofLE (E.infiniteBoundaries pq) (E.infiniteCycles pq)
-        (E.infiniteBoundaries_le_infiniteCycles pq)) := (rfl)
-
 /-- The canonical subquotient presentation of `E.limitPage pq` inside `(E.page r₀).X pq`. -/
 noncomputable def limitPagePresentation :
     SubquotientPresentation ((E.page r₀).X pq) (E.limitPage pq) :=
@@ -154,23 +146,6 @@ theorem limitPagePresentation_B : (E.limitPagePresentation pq).B = E.infiniteBou
 @[simp]
 theorem limitPagePresentation_Z : (E.limitPagePresentation pq).Z = E.infiniteCycles pq := by
   rw [limitPagePresentation, SubquotientPresentation.quotient_Z]
-
-/-- The limit-page presentation projection composed with `eqToHom (E.limitPage_def pq)` is the
-canonical cokernel projection out of `Z_∞(pq)` precomposed with the inclusion from
-`(E.limitPagePresentation pq).Z` to `E.infiniteCycles pq`. -/
-@[reassoc (attr := simp)]
-theorem π_limitPagePresentation :
-    (E.limitPagePresentation pq).π ≫ eqToHom (E.limitPage_def pq) =
-      Subobject.ofLE _ _ (E.limitPagePresentation_Z pq).le ≫
-        cokernel.π (Subobject.ofLE (E.infiniteBoundaries pq) (E.infiniteCycles pq)
-          (E.infiniteBoundaries_le_infiniteCycles pq)) := by
-  have h1 : (E.limitPagePresentation pq).π ≫ eqToHom (E.limitPage_def pq) =
-      cokernel.π (Subobject.ofLE (E.infiniteBoundaries pq) (E.infiniteCycles pq)
-        (E.infiniteBoundaries_le_infiniteCycles pq)) :=
-    (congrArg ((E.limitPagePresentation pq).π ≫ ·)
-      (eqToHom_refl _ (E.limitPage_def pq))).trans
-      ((Category.comp_id _).trans (SubquotientPresentation.π_quotient _ _ _))
-  exact h1.trans (Subobject.ofLE_self_comp _ _).symm
 
 /-- The limit page `E_∞(pq)` vanishes if and only if `B_∞(pq) = Z_∞(pq)`. -/
 theorem isZero_limitPage_iff_infiniteBoundaries_eq_infiniteCycles :
@@ -244,11 +219,6 @@ theorem hasLimitPageAt_of_isRegularAt_of_isCoregularAt (hreg : E.IsRegularAt pq)
 theorem hasLimitPageAt_of_stabilisesAt {s : ℤ} (hs : r₀ ≤ s) (h : E.StabilisesAt pq s hs) :
     E.HasLimitPageAt pq :=
   E.hasLimitPageAt_of_isRegularAt_of_isCoregularAt pq h.isRegularAt h.isCoregularAt
-
-/-- If `(E.page r).X pq` is zero on some page `r ≥ r₀`, then `E` has a limit page at `pq`. -/
-theorem hasLimitPageAt_of_isZero_page_X (r : ℤ) (hr : r₀ ≤ r) (h : IsZero ((E.page r hr).X pq)) :
-    E.HasLimitPageAt pq :=
-  E.hasLimitPageAt_of_stabilisesAt pq hr (E.stabilisesAt_of_isZero_page_X pq r hr h)
 
 /-- If differentials leaving `pq` vanish from page `s` onward, `Z_∞(pq) = Z_s(pq)`. -/
 theorem infiniteCycles_eq_of_forall_dFrom_eq_zero {s : ℤ} (hs : r₀ ≤ s)
@@ -351,17 +321,6 @@ noncomputable def limitPageIsoPageX (s : ℤ) (hs : r₀ ≤ s) (h : E.Stabilise
     (E.limitPagePresentation_B_eq_pagePresentation_of_stabilisesAt pq hs h)
     (E.limitPagePresentation_Z_eq_pagePresentation_of_stabilisesAt pq hs h)
 
-/-- The limit-page presentation projection composed with `(limitPageIsoPageX ...).hom` is the
-page-`s` presentation projection precomposed with the canonical inclusion from the limit cycles to
-the page-`s` cycles. -/
-@[reassoc (attr := simp)]
-theorem π_limitPageIsoPageX_hom {s : ℤ} (hs : r₀ ≤ s) (h : E.StabilisesAt pq s hs) :
-    (E.limitPagePresentation pq).π ≫ (E.limitPageIsoPageX pq s hs h).hom =
-      Subobject.ofLE _ _
-          (E.limitPagePresentation_Z_eq_pagePresentation_of_stabilisesAt pq hs h).le ≫
-        (E.pagePresentation pq s hs).π :=
-  SubquotientPresentation.π_isoOfEq_hom _ _ _ _
-
 /-- Compatibility of `limitPageIsoPageX` with `pageXIsoOfStabilises`. -/
 theorem limitPageIsoPageX_trans_pageXIsoOfStabilises {s r : ℤ} (hs : r₀ ≤ s)
     (h : E.StabilisesAt pq s hs) (hsr : s ≤ r) :
@@ -454,16 +413,6 @@ theorem limitPageMap_comp {E E' E'' : SpectralSequence C c r₀} (f : E ⟶ E') 
     (f.exists_infiniteCycles_le pq) (f.exists_infiniteBoundaries_le pq)
     (g.exists_infiniteCycles_le pq) (g.exists_infiniteBoundaries_le pq)
 
-/-- The limit-page functor `E ↦ E.limitPage pq` on spectral sequences, assuming countable products
-and coproducts in `C`. -/
-@[expose, simps]
-noncomputable def limitPageFunctor [HasCountableProducts C] [HasCountableCoproducts C] (pq : κ) :
-    SpectralSequence C c r₀ ⥤ C where
-  obj E := E.limitPage pq
-  map f := f.limitPageMap pq
-  map_id E := limitPageMap_id E pq
-  map_comp f g := limitPageMap_comp f g pq
-
 section
 
 variable {E E' : SpectralSequence C c r₀} (e : E ≅ E') (pq : κ)
@@ -512,36 +461,6 @@ theorem hasInfiniteCyclesAt_iff_of_iso :
 theorem hasInfiniteBoundariesAt_iff_of_iso :
     E.HasInfiniteBoundariesAt pq ↔ E'.HasInfiniteBoundariesAt pq :=
   ⟨fun _ ↦ hasInfiniteBoundariesAt_of_iso e pq, fun _ ↦ hasInfiniteBoundariesAt_of_iso e.symm pq⟩
-
-/-- Under an isomorphism of spectral sequences, the infinite cycles of `E` are the pullback of
-the infinite cycles of `E'` along the first-page component. -/
-theorem pullback_infiniteCycles_of_iso [E.HasInfiniteCyclesAt pq] [E'.HasInfiniteCyclesAt pq] :
-    (Subobject.pullback ((e.hom.hom r₀).f pq)).obj (E'.infiniteCycles pq) =
-      E.infiniteCycles pq :=
-  Subobject.pullback_eq_of_comp_eq_id (hom_inv_id_hom_f e r₀ le_rfl pq)
-    (e.hom.infiniteCycles_le_pullback pq) (e.inv.infiniteCycles_le_pullback pq)
-
-/-- Under an isomorphism of spectral sequences, the infinite boundaries of `E` are the pullback
-of the infinite boundaries of `E'` along the first-page component. -/
-theorem pullback_infiniteBoundaries_of_iso
-    [E.HasInfiniteBoundariesAt pq] [E'.HasInfiniteBoundariesAt pq] :
-    (Subobject.pullback ((e.hom.hom r₀).f pq)).obj (E'.infiniteBoundaries pq) =
-      E.infiniteBoundaries pq :=
-  Subobject.pullback_eq_of_comp_eq_id (hom_inv_id_hom_f e r₀ le_rfl pq)
-    (e.hom.infiniteBoundaries_le_pullback pq) (e.inv.infiniteBoundaries_le_pullback pq)
-
-/-- An isomorphism `e : E ≅ E'` carries `Z_∞(E, pq)` onto `Z_∞(E', pq)`. -/
-theorem exists_infiniteCycles_eq_of_iso [E.HasInfiniteCyclesAt pq] [E'.HasInfiniteCyclesAt pq] :
-    (Subobject.exists ((e.hom.hom r₀).f pq)).obj (E.infiniteCycles pq) =
-      E'.infiniteCycles pq := by
-  rw [← pullback_infiniteCycles_of_iso e pq, Subobject.exists_pullback_eq_self_of_epi]
-
-/-- An isomorphism `e : E ≅ E'` carries `B_∞(E, pq)` onto `B_∞(E', pq)`. -/
-theorem exists_infiniteBoundaries_eq_of_iso
-    [E.HasInfiniteBoundariesAt pq] [E'.HasInfiniteBoundariesAt pq] :
-    (Subobject.exists ((e.hom.hom r₀).f pq)).obj (E.infiniteBoundaries pq) =
-      E'.infiniteBoundaries pq := by
-  rw [← pullback_infiniteBoundaries_of_iso e pq, Subobject.exists_pullback_eq_self_of_epi]
 
 /-- Existence of a limit page at `pq` is transported along isomorphisms of spectral sequences. -/
 theorem hasLimitPageAt_of_iso [E.HasLimitPageAt pq] : E'.HasLimitPageAt pq where
@@ -706,18 +625,6 @@ noncomputable def limitPageIsoFromPage (s : ℤ) (hs : r₀ ≤ s)
     ((E.pagePresentation pq s hs).trans ((E.fromPage s hs).limitPagePresentation pq))
     (E.limitPagePresentation_B_eq_trans_fromPage pq s hs)
     (E.limitPagePresentation_Z_eq_trans_fromPage pq s hs)
-
-/-- The limit-page presentation projection composed with `(limitPageIsoFromPage ...).hom` is the
-composite presentation's projection precomposed with the canonical inclusion from the limit cycles
-to the composite presentation's cycles. -/
-@[reassoc (attr := simp)]
-theorem π_limitPageIsoFromPage_hom (s : ℤ) (hs : r₀ ≤ s)
-    [E.HasInfiniteCyclesAt pq] [E.HasInfiniteBoundariesAt pq]
-    [(E.fromPage s hs).HasInfiniteCyclesAt pq] [(E.fromPage s hs).HasInfiniteBoundariesAt pq] :
-    (E.limitPagePresentation pq).π ≫ (E.limitPageIsoFromPage pq s hs).hom =
-      Subobject.ofLE _ _ (E.limitPagePresentation_Z_eq_trans_fromPage pq s hs).le ≫
-        ((E.pagePresentation pq s hs).trans ((E.fromPage s hs).limitPagePresentation pq)).π :=
-  SubquotientPresentation.π_isoOfEq_hom _ _ _ _
 
 @[simp]
 theorem limitPageIsoFromPage_self [E.HasInfiniteCyclesAt pq] [E.HasInfiniteBoundariesAt pq] :

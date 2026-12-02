@@ -45,7 +45,7 @@ pages.
 
 * `TauCeti.SubquotientPresentation A X`: a presentation of `X` as a subquotient of `A`.
 * `TauCeti.SubquotientPresentation.π`: the projection `Z ⟶ X`; `desc`: universal property out
-  of `Z`; `isColimit`: `P.π` exhibits `X` as the cokernel of `P.B ⟶ P.Z`.
+  of `Z`.
 * `TauCeti.SubquotientPresentation.ofEpi`: the presentation given by an epimorphism out of `Z`
   whose kernel is `B`.
 * `TauCeti.SubquotientPresentation.ofIsColimit`: the presentation given by a colimit cokernel
@@ -165,11 +165,17 @@ lemma π_desc (f : (P.Z : C) ⟶ Y) (hf : ofLE P.B P.Z P.le ≫ f = 0) :
 lemma hom_ext {g₁ g₂ : X ⟶ Y} (h : P.π ≫ g₁ = P.π ≫ g₂) : g₁ = g₂ :=
   (cancel_epi P.π).mp h
 
-/-- The projection `P.π` exhibits `X` as the cokernel of the inclusion `P.B ⟶ P.Z`. -/
-noncomputable def isColimit : IsColimit (CokernelCofork.ofπ P.π P.ofLE_π) :=
-  IsColimit.ofIsoColimit (cokernelIsCokernel (ofLE P.B P.Z P.le)) (Cofork.ext P.iso rfl)
-
 end Basic
+
+omit [Abelian C] in
+/-- Composing with the inclusion of a subobject into itself does nothing. The hypothesis `S ≤ S`
+is stated for a single `S`, so this applies wherever the source and target of `ofLE` agree only
+after unfolding a definition: the larger subobjects of `ofEpi`, `trans` and `mapIso` are, by
+definition, the subobjects they are built from, but cannot be rewritten in the source of a
+morphism. -/
+private lemma ofLE_self_comp {S : Subobject A} (h : S ≤ S) (f : (S : C) ⟶ X) :
+    ofLE S S h ≫ f = f := by
+  rw [ofLE_refl, Category.id_comp]
 
 /-- Two subquotient presentations are equal when they have the same subobjects and the same
 projection. -/
@@ -830,7 +836,7 @@ variable {A' A'' X' X'' : C} (P : SubquotientPresentation A X)
 /-- Lift a morphism `f : A ⟶ A'` to `P.Z ⟶ P'.Z` when `(Subobject.exists f).obj P.Z ≤ P'.Z`. -/
 noncomputable def liftZ (f : A ⟶ A') (hZ : (Subobject.exists f).obj P.Z ≤ P'.Z) :
     (P.Z : C) ⟶ (P'.Z : C) :=
-  P'.Z.factorThru (P.Z.arrow ≫ f) ((Subobject.exists_le_iff _ _ _).mp hZ)
+  P'.Z.factorThru (P.Z.arrow ≫ f) (Subobject.factors_of_exists_le hZ)
 
 @[reassoc (attr := simp)]
 lemma liftZ_arrow (f : A ⟶ A') (hZ : (Subobject.exists f).obj P.Z ≤ P'.Z) :
@@ -840,7 +846,7 @@ lemma liftZ_arrow (f : A ⟶ A') (hZ : (Subobject.exists f).obj P.Z ≤ P'.Z) :
 /-- Lift a morphism `f : A ⟶ A'` to `P.B ⟶ P'.B` when `(Subobject.exists f).obj P.B ≤ P'.B`. -/
 noncomputable def liftB (f : A ⟶ A') (hB : (Subobject.exists f).obj P.B ≤ P'.B) :
     (P.B : C) ⟶ (P'.B : C) :=
-  P'.B.factorThru (P.B.arrow ≫ f) ((Subobject.exists_le_iff _ _ _).mp hB)
+  P'.B.factorThru (P.B.arrow ≫ f) (Subobject.factors_of_exists_le hB)
 
 @[reassoc (attr := simp)]
 lemma liftB_arrow (f : A ⟶ A') (hB : (Subobject.exists f).obj P.B ≤ P'.B) :
@@ -920,12 +926,12 @@ lemma exists_preimage_le_preimage_iff (f : A ⟶ A')
     simp
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · have hfac : S'.Factors (S.arrow ≫ P.mapInduced P' f hZ hB) := by
-      have h1 := (Subobject.exists_le_iff _ _ _).mp h
+      have h1 := Subobject.factors_of_exists_le h
       rw [hLift, P'.factors_preimage_iff, hProj, Subobject.factors_comp_iff_of_epi] at h1
       exact h1
     exact Subobject.exists_le_of_comm _ (S'.factorThru _ hfac) (S'.factorThru_arrow _ _)
   · have hfac : (P'.preimage S').Factors ((P.preimage S).arrow ≫ f) := by
-      have h1 := (Subobject.exists_le_iff _ _ _).mp h
+      have h1 := Subobject.factors_of_exists_le h
       rw [hLift, P'.factors_preimage_iff, hProj]
       exact Subobject.factors_of_factors_right _ h1
     exact Subobject.exists_le_of_comm f ((P'.preimage S').factorThru _ hfac)

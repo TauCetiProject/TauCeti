@@ -505,21 +505,6 @@ lemma degeneratesAt_iff_forall_stabilisesAt (s : ℤ) (hs : r₀ ≤ s := by lia
     E.DegeneratesAt s hs ↔ ∀ pq : κ, E.StabilisesAt pq s hs :=
   ⟨fun h pq ↦ h.stabilisesAt pq, fun h _ hsr i j ↦ (h i).d_out hsr j⟩
 
-/-- If `(E.page s).X pq` is zero on some page `s ≥ r₀`, then `E` stabilises at `pq` from page `s`.
--/
-lemma stabilisesAt_of_isZero_page_X (s : ℤ) (hs : r₀ ≤ s) (hzero : IsZero ((E.page s hs).X pq)) :
-    E.StabilisesAt pq s hs := by
-  have hBZ : E.boundariesSubobject pq s hs = E.cyclesSubobject pq s hs :=
-    (E.isZero_page_X_iff pq s hs).mp hzero
-  intro r hsr
-  have hrZero : IsZero ((E.page r (hs.trans hsr)).X pq) :=
-    (E.isZero_page_X_iff pq r (hs.trans hsr)).mpr <| le_antisymm
-      (E.boundariesSubobject_le_cyclesSubobject_self pq r (hs.trans hsr))
-      ((E.cyclesSubobject_anti pq hs hsr).trans <|
-        hBZ.symm.trans_le (E.boundariesSubobject_mono pq hs hsr))
-  exact ⟨((E.page r (hs.trans hsr)).dFrom_eq_zero_iff pq).mpr (fun _ ↦ hrZero.eq_of_src _ _),
-    ((E.page r (hs.trans hsr)).dTo_eq_zero_iff pq).mpr (fun _ ↦ hrZero.eq_of_tgt _ _)⟩
-
 /-- `E` is regular at `pq` if and only if the cycle tower `r ↦ Z_r(pq)` is eventually constant. -/
 lemma isRegularAt_iff_eventually_const_cyclesSubobject :
     E.IsRegularAt pq ↔ ∃ (s : ℤ) (hs : r₀ ≤ s), ∀ (r : ℤ) (hsr : s ≤ r),
@@ -647,31 +632,6 @@ lemma StabilisesAt.boundariesSubobject_eq {pq : κ} {s : ℤ} {hs : r₀ ≤ s}
     (h : E.StabilisesAt pq s hs) (r : ℤ) (hsr : s ≤ r) :
     E.boundariesSubobject pq r (hs.trans hsr) = E.boundariesSubobject pq s hs :=
   ((E.stabilisesAt_iff_const_cyclesSubobject_and_boundariesSubobject pq s hs).mp h r hsr).2
-
-/-- When `E` stabilises at `pq` from page `s`, `pageXIsoOfStabilises` agrees with the canonical
-`SubquotientPresentation.isoOfEq` identification of the page-`s` and page-`r` presentations. -/
-lemma pageXIsoOfStabilises_eq_isoOfEq (E : SpectralSequence C c r₀) (pq : κ) (s : ℤ) (hs : r₀ ≤ s)
-    (h : E.StabilisesAt pq s hs) (r : ℤ) (hsr : s ≤ r) :
-    E.pageXIsoOfStabilises pq s hs h r hsr =
-      (E.pagePresentation pq s hs).isoOfEq (E.pagePresentation pq r (hs.trans hsr))
-        (by simpa only [pagePresentation_B] using (h.boundariesSubobject_eq r hsr).symm)
-        (by simpa only [pagePresentation_Z] using (h.cyclesSubobject_eq r hsr).symm) :=
-  (E.pagePresentation pq s hs).mapIso_injective <| by
-    rw [← E.pagePresentation_eq_mapIso_pageXIsoOfStabilises pq s hs h r hsr,
-      SubquotientPresentation.mapIso_isoOfEq]
-
-/-- The presentation projection at page `s` composed with `(pageXIsoOfStabilises ...).hom` is the
-presentation projection at page `r` precomposed with the canonical inclusion from the page-`s`
-cycles to the page-`r` cycles. -/
-@[reassoc (attr := simp)]
-lemma π_comp_pageXIsoOfStabilises_hom (E : SpectralSequence C c r₀) (pq : κ) (s : ℤ) (hs : r₀ ≤ s)
-    (h : E.StabilisesAt pq s hs) (r : ℤ) (hsr : s ≤ r) :
-    (E.pagePresentation pq s hs).π ≫ (E.pageXIsoOfStabilises pq s hs h r hsr).hom =
-      Subobject.ofLE _ _
-          (by simpa only [pagePresentation_Z] using (h.cyclesSubobject_eq r hsr).ge) ≫
-        (E.pagePresentation pq r (hs.trans hsr)).π := by
-  rw [E.pageXIsoOfStabilises_eq_isoOfEq pq s hs h r hsr,
-    SubquotientPresentation.π_isoOfEq_hom]
 
 lemma DegeneratesAt.cyclesSubobject_eq_top (h : E.DegeneratesAt r₀ le_rfl) (pq : κ) (r : ℤ)
     (hr : r₀ ≤ r := by lia) : E.cyclesSubobject pq r hr = ⊤ :=

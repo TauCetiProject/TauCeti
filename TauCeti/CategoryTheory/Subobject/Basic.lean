@@ -10,8 +10,7 @@ public import Mathlib.CategoryTheory.Subobject.Basic
 /-!
 # Additional basic lemmas for `Subobject.map` and `Subobject.exists`
 
-Congruence, `ofLE`-factorisation (`map_arrow_eq_map_ofLE`), composition with a self-inclusion
-(`ofLE_self_comp`), and identity lemmas for `Subobject.map` and `Subobject.exists`.
+Congruence, `ofLE`-factorisation, and identity lemmas for `Subobject.map` and `Subobject.exists`.
 -/
 
 public section
@@ -39,14 +38,6 @@ theorem map_arrow_eq_map_ofLE {A : C} {S T : Subobject A} (h : S ≤ T) (U : Sub
     (Subobject.map S.arrow).obj U =
       (Subobject.map T.arrow).obj ((Subobject.map (Subobject.ofLE S T h)).obj U) := by
   rw [← Subobject.map_comp]; exact map_congr (Subobject.ofLE_arrow h).symm U
-
-/-- Composing with the inclusion of a subobject into itself does nothing. The hypothesis `S ≤ S`
-is stated for a single `S`, so this applies wherever the source and target of `ofLE` agree only
-after unfolding a definition. -/
-@[reassoc]
-lemma ofLE_self_comp {A X : C} {S : Subobject A} (h : S ≤ S) (f : (S : C) ⟶ X) :
-    ofLE S S h ≫ f = f := by
-  rw [ofLE_refl, Category.id_comp]
 
 /-- The direct image functor along `𝟙 X` fixes every subobject. -/
 @[simp]
