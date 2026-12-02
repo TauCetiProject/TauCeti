@@ -402,7 +402,8 @@ theorem finite_iff_mu_lambda [Finite (ResidueField O)] [Module.Finite O⟦X⟧ M
     fun ⟨hmu, hlam⟩ ↦ (charIdeal_eq_top_iff hM).mp ?_⟩
   · rw [muInvariant_eq_charDivisor hM, h.charDivisor_eq_zero, Finsupp.zero_apply]
   · have hpoly : charPoly O M = 1 :=
-      (monic_charPoly (O := O) (M := M)).natDegree_eq_zero.mp hlam
+      (monic_charPoly (O := O) (M := M)).natDegree_eq_zero.mp
+        ((lambdaInvariant_def (O := O) (M := M)) ▸ hlam)
     obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible O
     simp [charIdeal_eq_span_C_pow_mul_charPoly hϖ hM, hmu, hpoly]
 
