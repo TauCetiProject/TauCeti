@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.RootSystem.Chain
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.G2.Length
+import TauCeti.LinearAlgebra.RootSystem.Finite.G2.RootString
 
 /-!
 # Root strings in the pinned `G₂` root datum
@@ -86,7 +87,7 @@ public section
 
 namespace TauCeti.DynkinType
 
-open Function Set
+open Function RootPairing Set
 
 /-- A long root of the pinned `G₂` datum pairs by a multiple of three with every short coroot.
 
@@ -301,22 +302,12 @@ theorem g2_chainBotCoeff_of_short_add_long_eq_root (i j k l o : Fin 12)
     simp only [g2SimplyConnectedRootDatum_root] at hk hl ho
     exact key i j ⟨k, hk⟩ ⟨l, by rw [hl, hk]⟩ ⟨o, by rw [ho, hl, hk]⟩
   have hroot : P.root i + P.root j ∈ Set.range P.root := ⟨k, hk⟩
-  have hlin := P.linearIndependent_of_add_mem_range_root' hroot
-  have hbot : P.chainBotCoeff i j = 0 :=
-    (g2_chainBotCoeff_eq_zero_and_chainTopCoeff_eq_three_of_short_long i j hi hj hroot).1
-  have hbotk : P.chainBotCoeff i k = 1 := by
-    rw [P.chainBotCoeff_of_add hlin (hk.trans (add_comm _ _)), hbot]
-  have hlin' := P.linearIndependent_of_add_mem_range_root' ⟨l, hl⟩
-  have hbotl : P.chainBotCoeff i l = 2 := by
-    rw [P.chainBotCoeff_of_add hlin' (hl.trans (add_comm _ _)), hbotk]
-  have hklen := g2Length_eq_one_of_long_add_short_eq_root j i k hj hi
-    (hk.trans (add_comm _ _))
-  have holen := g2Length_eq_three_of_three_smul_short_add_two_smul_long_eq_root i j o hj
-    (by rw [ho, hl, hk]; module)
-  have hbotlk : P.chainBotCoeff l k = 2 :=
-    g2_chainBotCoeff_eq_two_of_short_add_short_eq_long l k o hklen holen
-      (ho.trans (add_comm _ _))
-  exact ⟨hbot, hbotk, hbotl, hbotlk⟩
+  have htop : 3 ≤ P.chainTopCoeff i j :=
+    (g2_chainBotCoeff_eq_zero_and_chainTopCoeff_eq_three_of_short_long i j hi hj hroot).2.ge
+  exact ⟨chainBotCoeff_eq_zero_of_three_le_chainTopCoeff htop,
+    chainBotCoeff_eq_one_of_three_le_chainTopCoeff htop hk,
+    chainBotCoeff_eq_two_of_three_le_chainTopCoeff htop hk hl,
+    chainBotCoeff_eq_two_of_three_le_chainTopCoeff' htop hk hl⟩
 
 /-- A root obtained by adding two long roots in the pinned `G₂` datum is long: the long roots
 form a closed subsystem of type `A₂`. -/

@@ -15,7 +15,8 @@ public import Mathlib.Algebra.Ring.Opposite
 The canonical equivalence `RingEquiv.opOp A` identifies a semiring with its double opposite.
 The inverse-pair instances here allow semilinear maps along this equivalence to invert and compose.
 The lemma `RingHom.surjective_op_iff` transfers surjectivity between a ring homomorphism and its
-opposite.
+opposite. The lemma `MulOpposite.op_mul_op_eq_op_mul_op_add_neg_op` transfers a commutation relation
+`x * y = y * x + a` to the opposite ring, where the correction changes sign.
 -/
 
 public section
@@ -48,3 +49,12 @@ theorem surjective_op_iff {R S : Type*} [Semiring R] [Semiring S] (f : R →+* S
     fun h ↦ MulOpposite.op_surjective.comp (h.comp MulOpposite.unop_surjective)⟩
 
 end RingHom
+
+namespace MulOpposite
+
+/-- A commutation relation holds in the opposite ring with the negated correction. -/
+theorem op_mul_op_eq_op_mul_op_add_neg_op {A : Type*} [NonUnitalNonAssocRing A] {x y a : A}
+    (h : x * y = y * x + a) : op x * op y = op y * op x + -op a := by
+  rw [← op_mul, ← op_mul, h, op_add, add_neg_cancel_right]
+
+end MulOpposite

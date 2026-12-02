@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.Root.StructureConstant
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.Root.Subgroup
 import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Commutator.G2.Basic
+import TauCeti.LinearAlgebra.RootSystem.Finite.G2.RootString
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Reduced
 
 /-!
@@ -72,37 +73,13 @@ private theorem three_step_divisions {α β γ δ ε ζ : Fin t.numRoots}
     N α γ = 2 * (N α γ / 2) ∧
       N α δ = 3 * (N α δ / 3) ∧
       N δ γ = 3 * (N δ γ / 3) := by
-  let P := t.simplyConnectedRootDatum ht
-  let : P.IsReduced := t.isReduced_simplyConnectedRootDatum ht
-  have hadd : P.root α + P.root β ∈ Set.range P.root := ⟨γ, hγ⟩
-  have hli := P.linearIndependent_of_add_mem_range_root' hadd
-  have htop : 3 ≤ P.chainTopCoeff α β := by
-    apply (P.root_add_nsmul_mem_range_iff_le_chainTopCoeff hli).1
-    exact ⟨ε, by rw [hε, hδ, hγ]; abel⟩
-  have hlen := P.chainBotCoeff_add_chainTopCoeff_le_three (i := α) (j := β)
-  have hbot : P.chainBotCoeff α β = 0 := by omega
-  have hbotγ : P.chainBotCoeff α γ = 1 := by
-    rw [P.chainBotCoeff_of_add hli (hγ.trans (add_comm _ _)), hbot]
-  have haddγ : P.root α + P.root γ ∈ Set.range P.root := ⟨δ, hδ⟩
-  have hliγ := P.linearIndependent_of_add_mem_range_root' haddγ
-  have hbotδ : P.chainBotCoeff α δ = 2 := by
-    rw [P.chainBotCoeff_of_add hliγ (hδ.trans (add_comm _ _)), hbotγ]
-  have hliδγ := P.linearIndependent_of_add_mem_range_root' ⟨ζ, hζ⟩
-  have htwo : 2 ≤ P.chainBotCoeff δ γ := by
-    apply (P.root_sub_nsmul_mem_range_iff_le_chainBotCoeff hliδγ).1
-    refine ⟨P.reflectionPerm ε ε, ?_⟩
-    simp only [RootPairing.root_reflectionPerm, RootPairing.reflection_apply_self]
-    rw [hε, hδ, hγ]
-    abel
-  have htop' := P.one_le_chainTopCoeff_of_root_add_mem ⟨ζ, hζ⟩
-  have hlen' := P.chainBotCoeff_add_chainTopCoeff_le_three (i := δ) (j := γ)
-  have hbotδγ : P.chainBotCoeff δ γ = 2 := by omega
+  have htop := RootPairing.three_le_chainTopCoeff_of_root_eq_add hγ hδ hε
   have hc₂ := structureConstant_eq_natCast_or_eq_neg_natCast ⟨δ, hδ⟩
   have hc₃ := structureConstant_eq_natCast_or_eq_neg_natCast ⟨ε, hε⟩
   have hc₃' := structureConstant_eq_natCast_or_eq_neg_natCast ⟨ζ, hζ⟩
-  rw [hbotγ] at hc₂
-  rw [hbotδ] at hc₃
-  rw [hbotδγ] at hc₃'
+  rw [RootPairing.chainBotCoeff_eq_one_of_three_le_chainTopCoeff htop hγ] at hc₂
+  rw [RootPairing.chainBotCoeff_eq_two_of_three_le_chainTopCoeff htop hγ hδ] at hc₃
+  rw [RootPairing.chainBotCoeff_eq_two_of_three_le_chainTopCoeff' htop hγ hδ] at hc₃'
   rcases hc₂ with h | h <;> rcases hc₃ with h' | h' <;>
     rcases hc₃' with h'' | h'' <;> simp [h, h', h'']
 
