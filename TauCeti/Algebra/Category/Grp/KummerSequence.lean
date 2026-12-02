@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Category.Grp.FunctorTensor
 public import TauCeti.Algebra.Category.Ring.Units
 public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 
+import Mathlib.Algebra.Category.Grp.Kernels
 import Mathlib.Algebra.Module.End
 import Mathlib.Algebra.Order.Ring.Opposite
 import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
@@ -89,8 +90,8 @@ def evalOneNatTrans (G : C ⥤ AddCommGrpCat.{w}) : G.homRatFunctor ⟶ G where
 @[simp]
 theorem evalOneNatTrans_app (G : C ⥤ AddCommGrpCat.{w}) (c : C) :
     G.evalOneNatTrans.app c =
-      AddCommGrpCat.ofHom (AddMonoidHom.eval (1 : ℚ) : (ℚ →+ G.obj c) →+ G.obj c) := by
-  rfl
+      AddCommGrpCat.ofHom (AddMonoidHom.eval (1 : ℚ) : (ℚ →+ G.obj c) →+ G.obj c) :=
+  (rfl)
 
 /-- The integral Tate module functor of `G : C ⥤ AddCommGrpCat`: its value at `c` is the kernel
 of evaluation at `1 : ℚ` on `ℚ →+ G.obj c` (identifying `Hom(ℚ/ℤ, G.obj c)`). -/
@@ -120,7 +121,7 @@ theorem tateFunctor_map_apply_val (G : C ⥤ AddCommGrpCat.{w}) {c₁ c₂ : C} 
 
 /-- The Tate short complex `0 → G.tateFunctor → G.homRatFunctor → G → 0`, with the second map
 given by evaluation at `1 : ℚ`. -/
-@[expose] def tateShortComplex (G : C ⥤ AddCommGrpCat.{w}) :
+def tateShortComplex (G : C ⥤ AddCommGrpCat.{w}) :
     ShortComplex (C ⥤ AddCommGrpCat.{w}) where
   X₁ := G.tateFunctor
   X₂ := G.homRatFunctor
@@ -137,50 +138,39 @@ given by evaluation at `1 : ℚ`. -/
 @[simp]
 theorem tateShortComplex_X₁ (G : C ⥤ AddCommGrpCat.{w}) :
     G.tateShortComplex.X₁ = G.tateFunctor :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem tateShortComplex_X₂ (G : C ⥤ AddCommGrpCat.{w}) :
     G.tateShortComplex.X₂ = G.homRatFunctor :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem tateShortComplex_X₃ (G : C ⥤ AddCommGrpCat.{w}) :
     G.tateShortComplex.X₃ = G :=
-  rfl
+  (rfl)
 
-@[simp]
-theorem tateShortComplex_f_app_apply (G : C ⥤ AddCommGrpCat.{w}) (c : C)
-    (χ : G.tateFunctor.obj c) :
-    G.tateShortComplex.f.app c χ = χ.val :=
-  rfl
+theorem tateShortComplex_f_app (G : C ⥤ AddCommGrpCat.{w}) (c : C) :
+    G.tateShortComplex.f.app c =
+      eqToHom (congrArg (fun F ↦ F.obj c) (tateShortComplex_X₁ G)) ≫
+        AddCommGrpCat.ofHom
+          (AddMonoidHom.eval (1 : ℚ) : (ℚ →+ G.obj c) →+ G.obj c).ker.subtype ≫
+        eqToHom (congrArg (fun F ↦ F.obj c) (tateShortComplex_X₂ G)).symm :=
+  (rfl)
 
-@[simp]
 theorem tateShortComplex_g (G : C ⥤ AddCommGrpCat.{w}) :
-    G.tateShortComplex.g = G.evalOneNatTrans :=
-  rfl
+    G.tateShortComplex.g =
+      eqToHom (tateShortComplex_X₂ G) ≫ G.evalOneNatTrans ≫
+        eqToHom (tateShortComplex_X₃ G).symm :=
+  (rfl)
 
 /-- `G.tateFunctor` is unconditionally the kernel of `G.evalOneNatTrans : G.homRatFunctor ⟶ G`. -/
-def tateShortComplex_isLimitKernelFork (G : C ⥤ AddCommGrpCat.{w}) :
+noncomputable def tateShortComplex_isLimitKernelFork (G : C ⥤ AddCommGrpCat.{w}) :
     Limits.IsLimit (Limits.KernelFork.ofι G.tateShortComplex.f G.tateShortComplex.zero) :=
-  Limits.KernelFork.IsLimit.ofι _ _
-    (fun {F} k hk ↦
-      { app c :=
-          let kc : F.obj c →+ (ℚ →+ G.obj c) := (k.app c).hom
-          AddCommGrpCat.ofHom <| kc.codRestrict (AddMonoidHom.eval (1 : ℚ)).ker fun x ↦ by
-            rw [AddMonoidHom.mem_ker]
-            have h : G.evalOneNatTrans.app c (k.app c x) = 0 :=
-              congrArg (fun (η : F ⟶ G) ↦ η.app c x) hk
-            rw [evalOneNatTrans_app] at h
-            exact h
-        naturality c₁ c₂ u := AddCommGrpCat.hom_ext <| AddMonoidHom.ext fun x ↦ Subtype.ext <|
-          congrArg (fun (η : F.obj c₁ ⟶ G.homRatFunctor.obj c₂) ↦ η x) (k.naturality u) })
-    (fun _ _ ↦ NatTrans.ext <| funext fun _ ↦ AddCommGrpCat.hom_ext <|
-      AddMonoidHom.ext fun _ ↦ rfl)
-    (fun k hk m hm ↦ by
-      refine NatTrans.ext <| funext fun c ↦ AddCommGrpCat.hom_ext <| AddMonoidHom.ext fun x ↦
-        Subtype.ext ?_
-      exact congrArg (fun (η : _ ⟶ G.homRatFunctor) ↦ η.app c x) hm)
+  Limits.evaluationJointlyReflectsLimits _ fun c ↦
+    (Limits.KernelFork.isLimitMapConeEquiv _ _).symm <|
+      Limits.IsLimit.ofIsoLimit (AddCommGrpCat.kernelIsLimit (G.evalOneNatTrans.app c))
+        (Limits.Fork.ext (Iso.refl _) (by ext; rfl))
 
 /-- Every Tate module functor has flat values over `ℤ`, because `ℚ →+ G.obj c` is a
 `ℚ`-vector space and hence torsion-free over `ℤ`. -/
@@ -194,6 +184,7 @@ instance tateFunctor_hasFlatValues (G : C ⥤ AddCommGrpCat.{w}) :
 
 /-- Evaluating an element `χ` of `G.tateFunctor.obj c` at `(n : ℚ)⁻¹` produces an
 `n`-torsion element of `G.obj c`. -/
+@[simp]
 theorem tateFunctor_apply_inv_nsmul (G : C ⥤ AddCommGrpCat.{w}) {c : C}
     (χ : G.tateFunctor.obj c) (n : ℕ) :
     n • χ.val (n : ℚ)⁻¹ = 0 := by
