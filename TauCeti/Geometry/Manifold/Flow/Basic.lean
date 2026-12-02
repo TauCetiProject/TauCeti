@@ -50,7 +50,10 @@ compact set.
   time.
 * `TauCeti.flowOf_neg_flowOf`: flowing backwards undoes flowing forwards.
 * `TauCeti.mem_flowDomain_of_flowOf_eq_of_ne_zero`: a trajectory with a nonzero return time is
-  defined for all real time.
+  defined for all real time, and (`TauCeti.periodic_flowOf_of_flowOf_eq`) is periodic with that
+  period.
+* `TauCeti.exists_natCast_mul_eq_of_flowOf_eq`: the positive return times of a point of least
+  period `T₀` are the positive multiples of `T₀`.
 * `TauCeti.flowOf_ne_flowOf_of_lt`: a trajectory that does not return to its base point on
   `(0, T₀)` has no self-intersections on `(0, T₀]`.
 * `TauCeti.isOpen_flowDomain`: openness of the domain for complete model spaces.
@@ -398,6 +401,43 @@ theorem flowOf_flowOf_of_flowOf_eq
     · rw [flowOf_of_notMem ht]
       exact ⟨hs, flowOf_zero v x⟩
     · exact absurd (mem_flowDomain_of_flowOf_eq_of_ne_zero hv hs hx hs0 t) ht
+
+/-- If `x` returns to itself at a time `s` in its flow domain, its trajectory is `s`-periodic. -/
+theorem periodic_flowOf_of_flowOf_eq
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {s : ℝ} {x : M}
+    (hs : (s, x) ∈ flowDomain v) (hx : flowOf v s x = x) :
+    Periodic (fun t ↦ flowOf v t x) s := fun t ↦ by
+  dsimp only
+  by_cases ht : (t, x) ∈ flowDomain v
+  · obtain ⟨hs', heq⟩ := flowOf_flowOf_of_flowOf_eq (t := t) hv hs hx
+    rw [← (flowOf_add hv ht hs').2, heq]
+  · rcases eq_or_ne s 0 with rfl | hs0
+    · rw [add_zero]
+    · exact absurd (mem_flowDomain_of_flowOf_eq_of_ne_zero hv hs hx hs0 t) ht
+
+/-- **Return times of a point of least period.** If `x` returns to itself at time `T₀ > 0` and not
+at any time in `(0, T₀)`, then its returns to itself at positive times are at the multiples
+`k * T₀` with `k ≠ 0`. -/
+theorem exists_natCast_mul_eq_of_flowOf_eq
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {T₀ t : ℝ} {x : M}
+    (hT₀ : 0 < T₀) (hP : (T₀, x) ∈ flowDomain v) (hx : flowOf v T₀ x = x)
+    (hmin : ∀ r ∈ Ioo 0 T₀, flowOf v r x ≠ x) (ht : 0 < t) (htx : flowOf v t x = x) :
+    ∃ k : ℕ, k ≠ 0 ∧ t = k * T₀ := by
+  obtain ⟨k, hk, -⟩ := existsUnique_sub_zsmul_mem_Ico hT₀ t 0
+  rw [zero_add, zsmul_eq_mul] at hk
+  -- The remainder `t - k * T₀ ∈ [0, T₀)` is a return time of `x`, hence `0`.
+  have hr : flowOf v (t - k * T₀) x = x :=
+    ((periodic_flowOf_of_flowOf_eq hv hP hx).sub_int_mul_eq k).trans htx
+  have hr0 : t - k * T₀ = 0 := by
+    by_contra hne
+    exact hmin _ ⟨lt_of_le_of_ne hk.1 (Ne.symm hne), hk.2⟩ hr
+  have hk0 : 0 < k := by
+    by_contra hk0
+    have : (k : ℝ) ≤ 0 := by exact_mod_cast not_lt.1 hk0
+    nlinarith
+  refine ⟨k.toNat, by omega, ?_⟩
+  rw [← Int.cast_natCast, Int.toNat_of_nonneg hk0.le]
+  linarith
 
 /-- **A trajectory without early returns has no self-intersections.** If `flowOf v r x ≠ x` for
 every `r ∈ (0, T₀)`, then for `0 < s < t ≤ T₀` the points `flowOf v s x` and `flowOf v t x` are
