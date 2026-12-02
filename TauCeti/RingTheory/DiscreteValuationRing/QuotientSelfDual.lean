@@ -104,11 +104,9 @@ theorem map_factor_quotientEquivMatlisDual {b : O} (hab : a * b ≠ 0) (t : O) :
       quotientEquivMatlisDual hab (Ideal.Quotient.mk _ (b * t)) := by
   ext y
   obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective y
-  rw [MatlisDual.map_apply, quotientEquivMatlisDual_apply_apply,
-    quotientEquivMatlisDual_apply_apply, ← map_mul, mul_left_comm,
-    divQuotient_mul_mk_mul (right_ne_zero_of_mul hab), ← Ideal.Quotient.mk_eq_mk,
-    ← Submodule.mkQ_apply, Submodule.factor_mk, Submodule.mkQ_apply, Ideal.Quotient.mk_eq_mk,
-    ← map_mul]
+  simp only [MatlisDual.map_apply, quotientEquivMatlisDual_apply_apply, ← map_mul, mul_left_comm,
+    divQuotient_mul_mk_mul (right_ne_zero_of_mul hab)]
+  exact congrArg (divQuotient a <| · * _) (Submodule.factor_mk _ s)
 
 variable (N : Type w) [AddCommGroup N] [Module O N] [Module (O ⧸ Ideal.span {a}) N]
   [IsScalarTower O (O ⧸ Ideal.span {a}) N]
