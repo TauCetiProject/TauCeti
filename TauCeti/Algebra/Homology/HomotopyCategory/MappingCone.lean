@@ -43,6 +43,9 @@ whose cones are acyclic.
   homotopy equivalence is contractible.
 * `CochainComplex.quasiIso_iff_acyclic_mappingCone`: in an abelian category, a morphism is a
   quasi-isomorphism exactly when its mapping cone is acyclic.
+* `CochainComplex.mappingCone.isIso_inr_of_isZero` and
+  `CochainComplex.mappingCone.isIso_triangle_mor₃_of_isZero`: the mapping cone of `0 ⟶ L` is `L`,
+  and the mapping cone of `K ⟶ 0` is `K⟦1⟧`.
 * `CochainComplex.mappingCone.isIso_map_f`: the map of mapping cones induced by a commutative
   square is an isomorphism in each degree where the vertical maps are.
 * `CochainComplex.mappingCone.mapHomotopy`: homotopies of the vertical maps of a commutative
@@ -158,9 +161,43 @@ monomorphism: it is the inclusion `homotopyCofiber.inr f`. -/
 instance mono_inr : Mono (inr f) :=
   inferInstanceAs (Mono (homotopyCofiber.inr f))
 
+/-- The mapping cone of a morphism from a zero complex is its target, through the right
+inclusion. -/
+lemma isIso_inr_of_isZero (hK : IsZero K) : IsIso (inr f) := by
+  have (n : ℤ) : IsIso ((inr f).f n) := by
+    refine ⟨(snd f).v n n (add_zero n), by simp, ?_⟩
+    apply ext_from f (n + 1) n rfl
+    · exact ((HomologicalComplex.eval _ _ (n + 1)).map_isZero hK).eq_of_src _ _
+    · simp
+  exact HomologicalComplex.Hom.isIso_of_components _
+
 end HasHomotopyCofiber
 
 variable [HasBinaryBiproducts C]
+
+/-- The mapping cone of a morphism to a zero complex is the shift of its source, through the third
+morphism of the mapping cone triangle. -/
+lemma isIso_triangle_mor₃_of_isZero (hL : IsZero L) : IsIso (triangle f).mor₃ := by
+  have (n : ℤ) : IsIso ((triangle f).mor₃.f n) := by
+    refine ⟨-(K.shiftFunctorObjXIso 1 n (n + 1) rfl).hom ≫ (inl f).v (n + 1) n (by lia), ?_, ?_⟩
+    · apply ext_from f (n + 1) n rfl
+      · rw [inl_v_triangle_mor₃_f_assoc]
+        simp
+      · exact ((HomologicalComplex.eval _ _ n).map_isZero hL).eq_of_src _ _
+    · rw [Preadditive.neg_comp, Category.assoc, inl_v_triangle_mor₃_f, Preadditive.comp_neg,
+        neg_neg, Iso.hom_inv_id]
+  exact HomologicalComplex.Hom.isIso_of_components _
+
+open HomComplex in
+/-- The left inclusion of the mapping cone followed by the third morphism of the mapping cone
+triangle is minus the degree `-1` cochain from `K` to `K⟦1⟧` given by the identity. -/
+lemma inl_comp_triangle_mor₃ :
+    (inl f).comp (Cochain.ofHom (triangle f).mor₃) (add_zero (-1)) =
+      -(Cochain.ofHom (𝟙 K)).rightShift 1 (-1) (by lia) := by
+  ext p q hpq
+  rw [Cochain.comp_zero_cochain_v, Cochain.ofHom_v, inl_v_triangle_mor₃_f, Cochain.neg_v,
+    Cochain.rightShift_v _ 1 (-1) _ p q hpq p (add_zero p)]
+  simp
 
 section
 

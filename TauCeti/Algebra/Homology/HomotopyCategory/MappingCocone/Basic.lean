@@ -36,6 +36,14 @@ compares the mapping cone of the first map with the third term.
 * `CochainComplex.mappingCocone.shiftFunctor_map_mappingCone_map_comp_fst` and
   `CochainComplex.mappingCocone.shiftFunctor_map_mappingCone_map_f_snd_v`: the projections of
   the mapping cocone are natural in commutative squares.
+* `CochainComplex.mappingCocone.fstCompHomotopy`: the standard null-homotopy of `fst φ ≫ φ`, given
+  by minus the second projection.
+* `CochainComplex.mappingCocone.ext_cochain_to_iff` and
+  `CochainComplex.mappingCocone.ext_cochain_from_iff`: a cochain to or from the mapping cocone is
+  determined by its composites with the two projections, or with the two inclusions.
+* `CochainComplex.mappingCocone.inl_comp_ofHom_shiftFunctor_map_mappingCone_map` and
+  `CochainComplex.mappingCocone.inr_comp_ofHom_shiftFunctor_map_mappingCone_map`: the inclusions
+  in the mapping cocone are natural in commutative squares.
 * `CochainComplex.mappingCocone.inl_v_d`, `CochainComplex.mappingCocone.inr_v_d`: the
   differential of the mapping cocone on the two inclusions; in particular `inr φ` sends cocycles
   to cocycles (`CochainComplex.mappingCocone.comp_inr_v_d_eq_zero`).
@@ -148,6 +156,21 @@ lemma δ_snd {K L : CochainComplex C ℤ} (f : K ⟶ L) [HasHomotopyCofiber f] :
   rw [d_snd_v f p]
   simp [sub_eq_add_neg]
 
+omit [HasBinaryBiproducts C] in
+/-- The standard null-homotopy of the composite `Cocone(f) → K → L`, whose components are minus
+those of the second projection. -/
+noncomputable def fstCompHomotopy {K L : CochainComplex C ℤ} (f : K ⟶ L) [HasHomotopyCofiber f] :
+    Homotopy (fst f ≫ f) 0 :=
+  (Cochain.equivHomotopy _ _).symm ⟨-snd f, by simp⟩
+
+omit [HasBinaryBiproducts C] in
+/-- As a cochain, the standard null-homotopy of `Cocone(f) → K → L` is minus the second
+projection. -/
+@[simp]
+lemma ofHomotopy_fstCompHomotopy {K L : CochainComplex C ℤ} (f : K ⟶ L) [HasHomotopyCofiber f] :
+    Cochain.ofHomotopy (fstCompHomotopy f) = -snd f :=
+  congrArg Subtype.val ((Cochain.equivHomotopy _ _).apply_symm_apply ⟨-snd f, by simp⟩)
+
 /-- The second projection of the mapping cocone is natural in commutative squares. -/
 @[reassoc]
 lemma shiftFunctor_map_mappingCone_map_f_snd_v {K₁ L₁ K₂ L₂ : CochainComplex C ℤ}
@@ -163,14 +186,204 @@ lemma shiftFunctor_map_mappingCone_map_f_snd_v {K₁ L₁ K₂ L₂ : CochainCom
     (mappingCone.snd φ₁).v (p + -1) (p + -1) (add_zero _) ≫ b.f (p + -1)
   apply mappingCone.ext_from φ₁ p (p + -1) (by lia) <;> simp [mappingCone.map]
 
+omit [HasBinaryBiproducts C] in
 /-- Two morphisms to a term of the mapping cocone are equal if their compositions with both
 projections are. -/
-lemma ext_to {K L : CochainComplex C ℤ} (φ : K ⟶ L) (p q : ℤ) (hpq : p + -1 = q) {A : C}
+lemma ext_to {K L : CochainComplex C ℤ} (φ : K ⟶ L) [HasHomotopyCofiber φ] (p q : ℤ)
+    (hpq : p + -1 = q) {A : C}
     {f g : A ⟶ (mappingCocone φ).X p}
     (h₁ : f ≫ (fst φ).f p = g ≫ (fst φ).f p)
     (h₂ : f ≫ (snd φ).v p q hpq = g ≫ (snd φ).v p q hpq) : f = g := by
   rw [← Category.comp_id f, ← Category.comp_id g, ← id_X φ p q hpq, Preadditive.comp_add,
     Preadditive.comp_add, reassoc_of% h₁, reassoc_of% h₂]
+
+omit [HasBinaryBiproducts C] in
+/-- Two morphisms from a term of the mapping cocone are equal if their compositions with both
+inclusions are. -/
+lemma ext_from {K L : CochainComplex C ℤ} (φ : K ⟶ L) [HasHomotopyCofiber φ] (p q : ℤ)
+    (hpq : p + 1 = q) {A : C} {f g : (mappingCocone φ).X q ⟶ A}
+    (h₁ : (inl φ).v q q (add_zero q) ≫ f = (inl φ).v q q (add_zero q) ≫ g)
+    (h₂ : (inr φ).val.v p q hpq ≫ f = (inr φ).val.v p q hpq ≫ g) : f = g := by
+  rw [← Category.id_comp f, ← Category.id_comp g, ← id_X φ q p (by omega), Preadditive.add_comp,
+    Preadditive.add_comp, Category.assoc, Category.assoc, Category.assoc, Category.assoc, h₁, h₂]
+
+omit [HasBinaryBiproducts C] in
+/-- Two cochains to the mapping cocone are equal exactly when their compositions with both
+projections are. -/
+lemma ext_cochain_to_iff {K L M : CochainComplex C ℤ} (φ : K ⟶ L) [HasHomotopyCofiber φ]
+    (n m : ℤ) (hnm : n + -1 = m) {z z' : Cochain M (mappingCocone φ) n} :
+    z = z' ↔
+      z.comp (Cochain.ofHom (fst φ)) (add_zero n) = z'.comp (Cochain.ofHom (fst φ)) (add_zero n) ∧
+        z.comp (snd φ) hnm = z'.comp (snd φ) hnm := by
+  refine ⟨by rintro rfl; exact ⟨rfl, rfl⟩, fun ⟨h₁, h₂⟩ ↦ ?_⟩
+  ext p q hpq
+  apply ext_to φ q (q + -1) rfl
+  · simpa using Cochain.congr_v h₁ p q hpq
+  · simpa [Cochain.comp_v _ _ hnm p q (q + -1) hpq rfl] using
+      Cochain.congr_v h₂ p (q + -1) (by omega)
+
+omit [HasBinaryBiproducts C] in
+/-- Two cochains from the mapping cocone are equal exactly when their compositions with both
+inclusions are. -/
+lemma ext_cochain_from_iff {K L M : CochainComplex C ℤ} (φ : K ⟶ L) [HasHomotopyCofiber φ]
+    (n m : ℤ) (hnm : 1 + n = m) {z z' : Cochain (mappingCocone φ) M n} :
+    z = z' ↔
+      (inl φ).comp z (zero_add n) = (inl φ).comp z' (zero_add n) ∧
+        (inr φ).val.comp z hnm = (inr φ).val.comp z' hnm := by
+  refine ⟨by rintro rfl; exact ⟨rfl, rfl⟩, fun ⟨h₁, h₂⟩ ↦ ?_⟩
+  ext p q hpq
+  apply ext_from φ (p + -1) p (by omega)
+  · simpa using Cochain.congr_v h₁ p q hpq
+  · simpa [Cochain.comp_v _ _ hnm (p + -1) p q (by omega) hpq] using
+      Cochain.congr_v h₂ (p + -1) q (by omega)
+
+section
+
+variable {K L : CochainComplex C ℤ} (φ : K ⟶ L) [HasHomotopyCofiber φ]
+
+omit [HasBinaryBiproducts C] in
+/-- The inclusion of `K` followed by the projection to `K` is the identity. -/
+@[simp]
+lemma inl_comp_fst :
+    (inl φ).comp (Cochain.ofHom (fst φ)) (add_zero 0) = Cochain.ofHom (𝟙 K) := by
+  ext p
+  simp
+
+omit [HasBinaryBiproducts C] in
+/-- The inclusion of `K` followed by the projection to `L` is zero. -/
+@[simp]
+lemma inl_comp_snd : (inl φ).comp (snd φ) (zero_add (-1)) = 0 := by
+  ext p q hpq
+  simp
+
+omit [HasBinaryBiproducts C] in
+/-- The inclusion of `L` followed by the projection to `K` is zero. -/
+@[simp]
+lemma inr_comp_fst : (inr φ).val.comp (Cochain.ofHom (fst φ)) (add_zero 1) = 0 := by
+  ext p q hpq
+  simp
+
+omit [HasBinaryBiproducts C] in
+/-- The inclusion of `L` followed by the projection to `L` is the identity. -/
+@[simp]
+lemma inr_comp_snd :
+    (inr φ).val.comp (snd φ) (add_neg_cancel 1) = Cochain.ofHom (𝟙 L) := by
+  ext p
+  simp [Cochain.comp_v _ _ (add_neg_cancel 1) p (p + 1) p rfl (by omega)]
+
+variable {M : CochainComplex C ℤ} {d e : ℤ}
+
+omit [HasBinaryBiproducts C] in
+/-- A variant of `inl_comp_fst` followed by a further cochain. -/
+@[simp]
+lemma inl_comp_fst_assoc (γ : Cochain K M d) :
+    (inl φ).comp ((Cochain.ofHom (fst φ)).comp γ (zero_add d)) (zero_add d) = γ := by
+  rw [← Cochain.comp_assoc_of_first_is_zero_cochain, inl_comp_fst, Cochain.id_comp]
+
+omit [HasBinaryBiproducts C] in
+/-- A variant of `inl_comp_snd` followed by a further cochain. -/
+@[simp]
+lemma inl_comp_snd_assoc (γ : Cochain L M d) (he : -1 + d = e) :
+    (inl φ).comp ((snd φ).comp γ he) (zero_add e) = 0 := by
+  rw [← Cochain.comp_assoc_of_first_is_zero_cochain, inl_comp_snd, Cochain.zero_comp]
+
+omit [HasBinaryBiproducts C] in
+/-- A variant of `inr_comp_fst` followed by a further cochain. -/
+@[simp]
+lemma inr_comp_fst_assoc (γ : Cochain K M d) (he : 1 + d = e) :
+    (inr φ).val.comp ((Cochain.ofHom (fst φ)).comp γ (zero_add d)) he = 0 := by
+  rw [← Cochain.comp_assoc_of_second_is_zero_cochain, inr_comp_fst, Cochain.zero_comp]
+
+omit [HasBinaryBiproducts C] in
+/-- A variant of `inr_comp_snd` followed by a further cochain. -/
+@[simp]
+lemma inr_comp_snd_assoc (γ : Cochain L M d) (he : -1 + d = e) :
+    (inr φ).val.comp ((snd φ).comp γ he) (by omega) = γ := by
+  rw [← Cochain.comp_assoc _ _ _ (add_neg_cancel 1) he (by omega), inr_comp_snd, Cochain.id_comp]
+
+end
+
+section
+
+variable {K₁ L₁ K₂ L₂ : CochainComplex C ℤ} (φ₁ : K₁ ⟶ L₁) (φ₂ : K₂ ⟶ L₂) (a : K₁ ⟶ K₂)
+  (b : L₁ ⟶ L₂) (comm : φ₁ ≫ b = a ≫ φ₂)
+
+-- The shifted cone map is typed between shifted cones, which are the mapping cocones only up to
+-- unfolding. This statement and the next two are about maps typed between mapping cocones, so that
+-- the component lemmas for cochains apply; they are then used for the shifted cone map.
+omit [HasBinaryBiproducts C] in
+private lemma ofHom_comp_snd_of_f [HasHomotopyCofiber φ₁] [HasHomotopyCofiber φ₂]
+    (ψ : mappingCocone φ₁ ⟶ mappingCocone φ₂)
+    (h : ∀ p, ψ.f p ≫ (snd φ₂).v p (p + -1) rfl = (snd φ₁).v p (p + -1) rfl ≫ b.f (p + -1)) :
+    (Cochain.ofHom ψ).comp (snd φ₂) (zero_add (-1)) =
+      (snd φ₁).comp (Cochain.ofHom b) (add_zero (-1)) := by
+  ext p q hpq
+  obtain rfl : q = p + -1 := by omega
+  simpa using h p
+
+omit [HasBinaryBiproducts C] in
+/-- A map of mapping cocones compatible with the projections, in terms of two cochain maps `a` and
+`b`, is compatible with the inclusions of the sources. -/
+lemma inl_comp_ofHom_of_comm [HasHomotopyCofiber φ₁] [HasHomotopyCofiber φ₂]
+    (ψ : mappingCocone φ₁ ⟶ mappingCocone φ₂) (hfst : ψ ≫ fst φ₂ = fst φ₁ ≫ a)
+    (hsnd : (Cochain.ofHom ψ).comp (snd φ₂) (zero_add (-1)) =
+      (snd φ₁).comp (Cochain.ofHom b) (add_zero (-1))) :
+    (inl φ₁).comp (Cochain.ofHom ψ) (add_zero 0) =
+      (Cochain.ofHom a).comp (inl φ₂) (zero_add 0) := by
+  apply (ext_cochain_to_iff φ₂ 0 (-1) (by omega)).2
+  constructor
+  · rw [Cochain.comp_assoc_of_third_is_zero_cochain, ← Cochain.ofHom_comp, hfst,
+      Cochain.ofHom_comp, ← Cochain.comp_assoc_of_third_is_zero_cochain, inl_comp_fst,
+      Cochain.comp_assoc_of_third_is_zero_cochain, inl_comp_fst, Cochain.comp_id, Cochain.id_comp]
+  · rw [Cochain.comp_assoc_of_second_is_zero_cochain, hsnd,
+      ← Cochain.comp_assoc_of_third_is_zero_cochain, inl_comp_snd, Cochain.zero_comp,
+      Cochain.comp_assoc_of_second_is_zero_cochain, inl_comp_snd, Cochain.comp_zero]
+
+omit [HasBinaryBiproducts C] in
+/-- A map of mapping cocones compatible with the projections, in terms of two cochain maps `a` and
+`b`, is compatible with the degree-one inclusions of the targets. -/
+lemma inr_comp_ofHom_of_comm [HasHomotopyCofiber φ₁] [HasHomotopyCofiber φ₂]
+    (ψ : mappingCocone φ₁ ⟶ mappingCocone φ₂) (hfst : ψ ≫ fst φ₂ = fst φ₁ ≫ a)
+    (hsnd : (Cochain.ofHom ψ).comp (snd φ₂) (zero_add (-1)) =
+      (snd φ₁).comp (Cochain.ofHom b) (add_zero (-1))) :
+    (inr φ₁).val.comp (Cochain.ofHom ψ) (add_zero 1) =
+      (Cochain.ofHom b).comp (inr φ₂).val (zero_add 1) := by
+  apply (ext_cochain_to_iff φ₂ 1 0 (by omega)).2
+  constructor
+  · rw [Cochain.comp_assoc_of_third_is_zero_cochain, ← Cochain.ofHom_comp, hfst,
+      Cochain.ofHom_comp, ← Cochain.comp_assoc_of_third_is_zero_cochain, inr_comp_fst,
+      Cochain.zero_comp, Cochain.comp_assoc_of_third_is_zero_cochain, inr_comp_fst,
+      Cochain.comp_zero]
+  · rw [Cochain.comp_assoc_of_second_is_zero_cochain, hsnd,
+      ← Cochain.comp_assoc_of_third_is_zero_cochain, inr_comp_snd, Cochain.id_comp,
+      Cochain.comp_assoc_of_first_is_zero_cochain, inr_comp_snd, Cochain.comp_id]
+
+/-- The second projection of the mapping cocone is natural in commutative squares, as a cochain. -/
+lemma ofHom_shiftFunctor_map_mappingCone_map_comp_snd :
+    (Cochain.ofHom ((mappingCone.map φ₁ φ₂ a b comm)⟦(-1 : ℤ)⟧' :
+        mappingCocone φ₁ ⟶ mappingCocone φ₂)).comp (snd φ₂) (zero_add (-1)) =
+      (snd φ₁).comp (Cochain.ofHom b) (add_zero (-1)) :=
+  ofHom_comp_snd_of_f φ₁ φ₂ b _ (shiftFunctor_map_mappingCone_map_f_snd_v φ₁ φ₂ a b comm)
+
+/-- The inclusion of the source in the mapping cocone is natural in commutative squares. -/
+lemma inl_comp_ofHom_shiftFunctor_map_mappingCone_map :
+    (inl φ₁).comp (Cochain.ofHom ((mappingCone.map φ₁ φ₂ a b comm)⟦(-1 : ℤ)⟧' :
+        mappingCocone φ₁ ⟶ mappingCocone φ₂)) (add_zero 0) =
+      (Cochain.ofHom a).comp (inl φ₂) (zero_add 0) :=
+  inl_comp_ofHom_of_comm φ₁ φ₂ a b _
+    (shiftFunctor_map_mappingCone_map_comp_fst φ₁ φ₂ a b comm)
+    (ofHom_shiftFunctor_map_mappingCone_map_comp_snd φ₁ φ₂ a b comm)
+
+/-- The inclusion of the target in the mapping cocone is natural in commutative squares. -/
+lemma inr_comp_ofHom_shiftFunctor_map_mappingCone_map :
+    (inr φ₁).val.comp (Cochain.ofHom ((mappingCone.map φ₁ φ₂ a b comm)⟦(-1 : ℤ)⟧' :
+        mappingCocone φ₁ ⟶ mappingCocone φ₂)) (add_zero 1) =
+      (Cochain.ofHom b).comp (inr φ₂).val (zero_add 1) :=
+  inr_comp_ofHom_of_comm φ₁ φ₂ a b _
+    (shiftFunctor_map_mappingCone_map_comp_fst φ₁ φ₂ a b comm)
+    (ofHom_shiftFunctor_map_mappingCone_map_comp_snd φ₁ φ₂ a b comm)
+
+end
 
 /-- The differential of the mapping cocone on the inclusion of `K`:
 `d (inl a) = inl (d a) - inr (φ a)`. -/

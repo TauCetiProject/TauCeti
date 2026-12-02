@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicTopology.DGNerve.InitialVertex
 public import TauCeti.AlgebraicTopology.DGNerve.TerminalVertex
 public import TauCeti.AlgebraicTopology.Quasicategory.ZeroVertex
+public import TauCeti.Algebra.Homology.Homotopy
+public import TauCeti.Algebra.Homology.LinearHomComplex.Homotopy
 public import TauCeti.Algebra.Homology.LinearHomComplex.Zero
 public import TauCeti.CategoryTheory.DG.CochainComplex.Basic
 
@@ -22,7 +24,8 @@ vertex admit fillers. It supplies the zero objects needed for stability of the e
 The Hom complexes with a zero argument vanish in every degree, so the initial and terminal
 criteria apply directly. No abelian or boundedness hypothesis is needed. Consequently a zero
 complex is a zero vertex, and the dg nerve of complexes has a zero vertex (is pointed) whenever
-the underlying category has a zero object.
+the underlying category has a zero object. More generally, a contractible complex is a zero vertex,
+because its Hom complexes are contractible.
 
 ## References
 
@@ -31,7 +34,7 @@ the underlying category has a zero object.
 
 public section
 
-open CategoryTheory Limits
+open CategoryTheory Limits CochainComplex
 
 namespace TauCeti.dgNerve
 
@@ -59,6 +62,27 @@ theorem isZeroVertex_cochainComplex_of_isZero {K : CochainComplex C ℤ} (hK : I
       ((dgNerveEquiv R (CochainComplex C ℤ)).symm K) :=
   (SSet.isZeroVertex_iff _).2
     ⟨isInitialVertex_cochainComplex_of_isZero R hK, isTerminalVertex_cochainComplex_of_isZero R hK⟩
+
+/-- A contractible cochain complex is a zero vertex of the dg nerve of complexes. -/
+theorem isZeroVertex_cochainComplex_of_homotopy_id_zero {K : CochainComplex C ℤ}
+    (h : Homotopy (𝟙 K) 0) :
+    (dgNerve R (CochainComplex C ℤ)).IsZeroVertex
+      ((dgNerveEquiv R (CochainComplex C ℤ)).symm K) := by
+  -- The Hom complexes into and out of `K` are contractible, hence exact.
+  refine (SSet.isZeroVertex_iff _).2
+    ⟨isInitialVertex_of_exactAt fun L d _ ↦ Homotopy.acyclic (K := linearHomComplex R K L) ?_ d,
+      (isTerminalVertex_iff K).2 fun L d _ ↦
+        Homotopy.acyclic (K := linearHomComplex R L K) ?_ d⟩
+  · exact (Homotopy.ofEq (linearHomComplexPrecomp_id R K L).symm).trans
+      ((linearHomComplexPrecompHomotopy R h L).trans (Homotopy.ofEq (by
+        ext n (z : ModuleCat.of R (HomComplex.Cochain K L n))
+        rw [linearHomComplexPrecomp_f_apply]
+        simp)))
+  · exact (Homotopy.ofEq (linearHomComplexPostcomp_id R L K).symm).trans
+      ((linearHomComplexPostcompHomotopy R L h).trans (Homotopy.ofEq (by
+        ext n (z : ModuleCat.of R (HomComplex.Cochain L K n))
+        rw [linearHomComplexPostcomp_f_apply]
+        simp)))
 
 /-- The dg nerve of complexes in a linear category with a zero object has a zero vertex: it is
 pointed. -/
