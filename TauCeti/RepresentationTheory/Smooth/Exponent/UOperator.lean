@@ -22,13 +22,11 @@ This file records the interaction between exponents (`Representation.IsExponent`
 * Any exponent `ℓ` for `(T, ξ)` is a `ξ`-eigenfunctional for `U_t` on `V^C` (and after `e_C` on all
   of `V`).
 * **Kernel-shifted exponents**: if `S : V →ₗ[A] W'` satisfies the exponent identity for
-  `η : T →* A` on `ker ℓ` (which automatically implies `S (e_C v) = S v`), and `w ∈ T` satisfies
+  `η : T →* A` on `ker ℓ` (which implies `S (e_C v) = S v` via
+  `Representation.IsExponent.map_smoothAverage_of_ker`), and `w ∈ T` satisfies
   `U_w ∘ U_t = U_t ∘ U_w` on `V^C` for all `t ∈ T`, then `S ∘ (ρ w ∘ e_C - ξ w • id)` is an
   exponent for `(T, η)`. This is the step used when exchanging adjacent roots of an exponent via
   an intertwining operator on the kernel of `ℓ`.
-* **Eigenvalue compatibility under conjugation**: if `t ∈ T` normalises `C`, `t * g = g * s`, and
-  `ρ s v = a • v`, then `ξ t • ℓ (ρ g v) = a • ℓ (ρ g v)`, so `ξ t = a` or `ℓ (ρ g v) = 0`
-  whenever `NoZeroSMulDivisors A W`.
 
 ## Main results
 
@@ -41,10 +39,6 @@ This file records the interaction between exponents (`Representation.IsExponent`
 * `Representation.IsExponent.comp_sub_smul`:
   `S ∘ (ρ w ∘ e_C - ξ w • id)` is an exponent for `η` whenever `S` satisfies the `η`-exponent
   identity on `ker ℓ` and `U_w` commutes with `U_t` on `V^C` for all `t : T`.
-* `Representation.IsExponent.smul_map_apply_eq_of_conj_mem`:
-  `ξ t • ℓ (ρ g v) = a • ℓ (ρ g v)` when `t` normalises `C`, `t * g = g * s`, and `ρ s v = a • v`.
-* `Representation.IsExponent.apply_eq_or_map_apply_eq_zero_of_conj_mem`:
-  under `NoZeroSMulDivisors A W`, `ξ t = a ∨ ℓ (ρ g v) = 0`.
 
 ## References
 
@@ -55,11 +49,10 @@ This file records the interaction between exponents (`Representation.IsExponent`
 
 Adapted from `grh-lean` (https://github.com/lsernau/grh-lean at commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
-`src/Lib/LocalGL/Iwahori/SortedExponents.lean`
-(`New.IsExponent.apply_mulSingle_eq_or_apply_permGL_inv_eq_zero`, the kernel-shifted exponent
-construction in `New.IsExponent.exists_sorted`, and the `U`-operator eigenfunctional step in
-`New.exists_sorted_isIwahoriEigen_of_diagGL_smul`), generalised from pro-`p` Iwahori exponents
-of `GL_N(F)` to an arbitrary compact subgroup `C` of invertible pro-order and submonoid `T`.
+`src/Lib/LocalGL/Iwahori/SortedExponents.lean` (the kernel-shifted exponent construction in
+`New.IsExponent.exists_sorted` and the `U`-operator eigenfunctional step in
+`New.exists_sorted_isIwahoriEigen_of_diagGL_smul`), generalised from pro-`p` Iwahori exponents of
+`GL_N(F)` to an arbitrary compact subgroup `C` of invertible pro-order and submonoid `T`.
 -/
 
 public section
@@ -110,13 +103,8 @@ theorem IsExponent.comp_sub_smul (hℓ : IsExponent ρ C hC T ξ ℓ) {S : V →
   intro t v
   set eC := smoothAverage (ρ.comp C.subtype) hC
   let L : V →ₗ[A] V := ρ w ∘ₗ eC - ξ w • LinearMap.id
-  have hSC (u : V) : S (eC u) = S u := by
-    have hz : ℓ (u - eC u) = 0 := by simp [eC, hℓ.map_smoothAverage]
-    have he : eC (u - eC u) = 0 := by
-      rw [map_sub, smoothAverage_apply_of_mem_invariants (ρ.comp C.subtype) hC
-        (smoothAverage_apply_mem_invariants (ρ.comp C.subtype) hC u), sub_self]
-    have h0 : S u - S (eC u) = 0 := by simpa [he] using (hS 1 (u - eC u) hz).symm
-    exact (sub_eq_zero.mp h0).symm
+  have hSC : ∀ u : V, S (eC u) = S u :=
+    hℓ.map_smoothAverage_of_ker fun z hz ↦ by simpa using hS 1 z hz
   have hv : eC v ∈ invariants (ρ.comp C.subtype) :=
     smoothAverage_apply_mem_invariants (ρ.comp C.subtype) hC v
   have hker : ℓ (L v) = 0 := by
@@ -124,12 +112,14 @@ theorem IsExponent.comp_sub_smul (hℓ : IsExponent ρ C hC T ξ ℓ) {S : V →
   have hswap : S (ρ w (eC (ρ t (eC v)))) = S (ρ t (eC (ρ w (eC v)))) := by
     calc
       S (ρ w (eC (ρ t (eC v))))
-          = S (ρ.uOperator C hC w (ρ.uOperator C hC t (eC v))) := by
-            rw [← hSC, uOperator_apply, uOperator_apply]
+          = S (eC (ρ w (eC (ρ t (eC v))))) := (hSC _).symm
+      _ = S (ρ.uOperator C hC w (ρ.uOperator C hC t (eC v))) := by
+            rw [uOperator_apply, uOperator_apply]
       _ = S (ρ.uOperator C hC t (ρ.uOperator C hC w (eC v))) := by
             rw [hcomm t _ hv]
-      _ = S (ρ t (eC (ρ w (eC v)))) := by
-            rw [uOperator_apply, uOperator_apply, hSC]
+      _ = S (eC (ρ t (eC (ρ w (eC v))))) := by
+            rw [uOperator_apply, uOperator_apply]
+      _ = S (ρ t (eC (ρ w (eC v)))) := hSC _
   calc
     (S ∘ₗ L) (ρ t (eC v))
         = S (ρ w (eC (ρ t (eC v)))) - ξ w • S (ρ t (eC v)) := by
@@ -139,28 +129,5 @@ theorem IsExponent.comp_sub_smul (hℓ : IsExponent ρ C hC T ξ ℓ) {S : V →
           simp [L]
     _ = η t • (S ∘ₗ L) v :=
           hS t _ hker
-
-/-- If `ℓ` is an exponent for `(T, ξ)`, `t ∈ T` normalises `C`, `t * g = g * s`, and
-`ρ s v = a • v`, then `ξ t • ℓ (ρ g v) = a • ℓ (ρ g v)`. -/
-theorem IsExponent.smul_map_apply_eq_of_conj_mem (hℓ : IsExponent ρ C hC T ξ ℓ) {t : T}
-    (ht : ∀ c ∈ C, (t : G) * c * (t : G)⁻¹ ∈ C) {g s : G} (hgs : (t : G) * g = g * s)
-    {v : V} {a : A} (hv : ρ s v = a • v) :
-    ξ t • ℓ (ρ g v) = a • ℓ (ρ g v) := by
-  calc
-    ξ t • ℓ (ρ g v) = ℓ (ρ t (ρ g v)) := (hℓ.map_apply_of_conj_mem ht (ρ g v)).symm
-    _ = ℓ (ρ g (ρ s v)) := by
-          rw [← mul_apply_eq_comp, ← map_mul, hgs, map_mul, mul_apply_eq_comp]
-    _ = a • ℓ (ρ g v) := by rw [hv, map_smul, map_smul]
-
-/-- Under `NoZeroSMulDivisors A W`, if `ℓ` is an exponent for `(T, ξ)`, `t ∈ T` normalises `C`,
-`t * g = g * s`, and `ρ s v = a • v`, then either `ξ t = a` or `ℓ (ρ g v) = 0`. -/
-theorem IsExponent.apply_eq_or_map_apply_eq_zero_of_conj_mem [NoZeroSMulDivisors A W]
-    (hℓ : IsExponent ρ C hC T ξ ℓ) {t : T} (ht : ∀ c ∈ C, (t : G) * c * (t : G)⁻¹ ∈ C)
-    {g s : G} (hgs : (t : G) * g = g * s) {v : V} {a : A} (hv : ρ s v = a • v) :
-    ξ t = a ∨ ℓ (ρ g v) = 0 := by
-  have h : (ξ t - a) • ℓ (ρ g v) = 0 := by
-    rw [sub_smul, sub_eq_zero]
-    exact hℓ.smul_map_apply_eq_of_conj_mem ht hgs hv
-  exact (eq_zero_or_eq_zero_of_smul_eq_zero h).imp_left sub_eq_zero.mp
 
 end Representation
