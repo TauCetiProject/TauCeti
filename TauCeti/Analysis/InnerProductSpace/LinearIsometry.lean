@@ -81,6 +81,11 @@ diffeomorphisms.
   is self-adjoint.
 * `ContDiff.linearIsometryEquiv_symm_apply`: the inverses along a smooth family of linear
   isometries of a finite-dimensional space form a smooth family.
+* `TauCeti.orthogonalLineEquiv_symm_fst_eq_orthogonalProjectionOnto`: the transverse inverse
+  coordinate in `orthogonalLineEquiv` equals the orthogonal projection onto `(ℝ ∙ e)ᗮ`.
+* `HasCompactSupport.isCompact_fst_image_tsupport_orthogonalLineEquiv_symm_and_eq_zero_of_notMem`:
+  the transverse projection of the topological support of a compactly supported function is
+  compact, and the function vanishes along every line outside it.
 -/
 
 public section
@@ -403,6 +408,13 @@ theorem orthogonalLineEquiv_symm_fst (e : E) (he : ‖e‖ = 1) (x : E) :
     orthogonalLineEquiv_apply, orthogonalLineEquiv_symm_snd] at h
   exact eq_sub_iff_add_eq.mpr h
 
+/-- The transverse inverse coordinate along a unit vector is the orthogonal projection onto its
+orthogonal complement. -/
+theorem orthogonalLineEquiv_symm_fst_eq_orthogonalProjectionOnto (e : E) (he : ‖e‖ = 1) (x : E) :
+    ((orthogonalLineEquiv e he).symm x).1 = (ℝ ∙ e)ᗮ.orthogonalProjectionOnto x :=
+  Subtype.ext <| (orthogonalLineEquiv_symm_fst e he x).trans
+    (Submodule.coe_orthogonalProjectionOnto_orthogonal_singleton he x).symm
+
 /-- Pythagoras in orthogonal line coordinates. -/
 theorem norm_add_smul_sq (e : E) (he : ‖e‖ = 1) (y : (ℝ ∙ e)ᗮ) (t : ℝ) :
     ‖(y : E) + t • e‖ ^ 2 = ‖y‖ ^ 2 + t ^ 2 := by
@@ -466,6 +478,26 @@ def prodEuclideanIsometry [FiniteDimensional ℝ E] {m : ℕ} (hm : Module.finra
       add_comm, hm]))).repr
 
 end TauCeti
+
+namespace HasCompactSupport
+
+open TauCeti
+
+/-- For a compactly supported function `f : E → F`, the transverse projection of `tsupport f`
+under `orthogonalLineEquiv e he` is compact, and `f` vanishes uniformly along every line outside
+it. -/
+theorem isCompact_fst_image_tsupport_orthogonalLineEquiv_symm_and_eq_zero_of_notMem
+    {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Zero F]
+    {f : E → F} (hf : HasCompactSupport f) (e : E) (he : ‖e‖ = 1) :
+    IsCompact (Prod.fst '' ((orthogonalLineEquiv e he).symm '' tsupport f)) ∧
+      ∀ {y : (ℝ ∙ e)ᗮ},
+        y ∉ Prod.fst '' ((orthogonalLineEquiv e he).symm '' tsupport f) →
+        ∀ t : ℝ, f ((y : E) + t • e) = 0 :=
+  ⟨(hf.isCompact.image (orthogonalLineEquiv e he).symm.continuous).image continuous_fst,
+    fun hy t => image_eq_zero_of_notMem_tsupport fun h => hy ⟨_, ⟨_, h, rfl⟩, by
+      rw [← orthogonalLineEquiv_apply e he _ t, ContinuousLinearEquiv.symm_apply_apply]⟩⟩
+
+end HasCompactSupport
 
 /-! ### Smooth paths of linear isometries -/
 

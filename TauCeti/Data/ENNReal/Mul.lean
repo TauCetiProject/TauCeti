@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
+public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Basic.ENNReal.BigOperators
 public import Mathlib.Basic.ENNReal.Operations
 import Mathlib.Basic.ENNReal.Inv
 import Mathlib.Basic.ENNReal.Real
+import TauCeti.Algebra.Order.Field.Basic
 
 /-!
 # Bounds by products in `ℝ≥0∞`
@@ -34,6 +36,9 @@ This is the shape of estimates such as `‖B(f, g)‖ ≤ C ‖B‖ ‖f‖ ‖g
   extended reals, read in `ℝ≥0∞` with coefficients `ENNReal.ofReal c`.
 * `ENNReal.mul_ofReal_mul_add_ofReal_mul_le_ofReal`: conversely, a real upper bound for a finite
   multiple of such a linear combination, read in `ℝ≥0∞`.
+* `ENNReal.sq_add_four_mul_sq_le_of_forall_ofReal_mul_add_le`: a scaled family of bounds
+  `ofReal (1 - τ) * a + 2 * ofReal √(2 * τ - τ ^ 2) * b ≤ c` for `τ ∈ [0, 1]` yields
+  `a ^ 2 + 4 * b ^ 2 ≤ c ^ 2`.
 
 ## References
 
@@ -183,5 +188,31 @@ theorem mul_ofReal_mul_add_ofReal_mul_le_ofReal {k A B : ℝ≥0∞} {c₁ c₂ 
   rw [← toReal_ofReal_mul_add_ofReal_mul hA hB hc₁ hc₂, ← toReal_mul] at h
   exact (le_ofReal_iff_toReal_le (mul_ne_top hk (add_ne_top.2
     ⟨mul_ne_top ofReal_ne_top hA, mul_ne_top ofReal_ne_top hB⟩)) (toReal_nonneg.trans h)).2 h
+
+/-- Convert a scaled `ℝ≥0∞` excess family `(1 - τ) a + 2 √(2 τ - τ²) b ≤ c` for finite `a, b, c`
+into the Pythagorean inequality `a² + 4 b² ≤ c²`. -/
+theorem sq_add_four_mul_sq_le_of_forall_ofReal_mul_add_le {a b c : ℝ≥0∞}
+    (ha : a ≠ ⊤) (hb : b ≠ ⊤) (hc : c ≠ ⊤)
+    (h : ∀ {τ : ℝ}, 0 ≤ τ → τ ≤ 1 →
+      ENNReal.ofReal (1 - τ) * a + 2 * ENNReal.ofReal √(2 * τ - τ ^ 2) * b ≤ c) :
+    a ^ 2 + 4 * b ^ 2 ≤ c ^ 2 := by
+  lift a to NNReal using ha
+  lift b to NNReal using hb
+  lift c to NNReal using hc
+  have hreal : (a : ℝ) ^ 2 + 4 * (b : ℝ) ^ 2 ≤ (c : ℝ) ^ 2 := by
+    have hsq : (a : ℝ) ^ 2 + (2 * (b : ℝ)) ^ 2 ≤ (c : ℝ) ^ 2 := by
+      refine (TauCeti.sq_add_sq_le_sq_iff_forall_mul_add_mul_le a.coe_nonneg
+        (by positivity) c.coe_nonneg).2 fun c' s' hc0 hs'0 hcs ↦ ?_
+      have hc1 : c' ≤ 1 := by nlinarith [sq_nonneg s']
+      have hlt := h (sub_nonneg.2 hc1) (by linarith)
+      have h1 : 1 - (1 - c') = c' := by ring
+      have h2 : 2 * (1 - c') - (1 - c') ^ 2 = s' ^ 2 := by linarith
+      rw [h1, h2, Real.sqrt_sq hs'0, ENNReal.ofReal_eq_coe_nnreal hc0,
+        ENNReal.ofReal_eq_coe_nnreal hs'0] at hlt
+      norm_cast at hlt
+      have hltR : c' * (a : ℝ) + 2 * s' * (b : ℝ) ≤ (c : ℝ) := by exact_mod_cast hlt
+      linarith
+    linarith
+  norm_cast
 
 end ENNReal

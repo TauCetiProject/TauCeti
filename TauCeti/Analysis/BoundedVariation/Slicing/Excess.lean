@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Analysis.BoundedVariation.Slicing.Basic
 import TauCeti.Analysis.BoundedVariation.Real
+import TauCeti.Analysis.BoundedVariation.Slicing.Measurability
+import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Data.ENNReal.Mul
 
 /-!
 # Perimeter excess from noninterval line sections
@@ -21,10 +24,22 @@ Consequently, for any null-measurable family `A` of noninterval sections,
 `2 volume D + 2 volume A ≤ perimeter volume ⊤ s`.
 
 The weighted version retains the transverse divergence pairing in the joint slicing inequality.
-It localizes the extra cost to `A`. After importing
-`TauCeti.Analysis.BoundedVariation.Slicing.Measurability`, the full family of noninterval sections
-is null-measurable, so both bounds apply to it by taking
-`hA := nullMeasurableSet_noninterval_lineSection hs hfin e he` and `hbad := .of_forall fun _ ↦ id`.
+It localizes the extra cost to `A`, giving
+`(2 ∫⁻_{y ∈ D} ENNReal.ofReal √(1 - ‖φ y‖²) + 2 ∫⁻_{y ∈ A} ENNReal.ofReal √(1 - ‖φ y‖²)) +`
+`ENNReal.ofReal (∫ div φ · L) ≤ P(s)` for every transverse test vector field `φ` with `‖φ‖ ≤ 1`
+(`TauCeti.two_mul_setLIntegral_add_two_mul_setLIntegral_add_ofReal_integral_le_perimeter`).
+Taking `A = ∅` shows that the slicing supremum `TauCeti.slicingSup e s` — the supremum of
+`TauCeti.slicingFunctional e s φ` over such `φ` — is at most `P(s)`
+(`MeasureTheory.NullMeasurableSet.slicingSup_le_perimeter`).
+
+Replacing `φ` by `(1 - τ) • φ` with `0 ≤ τ ≤ 1` scales the divergence pairing `∫ div φ · L` by
+`1 - τ` while keeping the square-root weight `√(1 - ‖(1 - τ) • φ‖²)` bounded below by both
+`(1 - τ) √(1 - ‖φ‖²)` (on `D`) and `√(2 τ - τ²)` (on `A`), yielding
+`ENNReal.ofReal (1 - τ) * slicingSup e s + 2 * ENNReal.ofReal √(2 τ - τ²) * volume A ≤ P(s)`
+(`MeasureTheory.NullMeasurableSet.one_sub_mul_slicingSup_add_two_mul_sqrt_mul_volume_le_perimeter`).
+Optimizing over `τ ∈ [0, 1]` yields the Pythagorean noninterval excess inequality
+`(slicingSup e s)² + 4 |A|² ≤ P(s)²`
+(`MeasureTheory.NullMeasurableSet.slicingSup_sq_add_four_mul_volume_sq_le_perimeter_sq`).
 
 ## References
 
@@ -36,7 +51,7 @@ is null-measurable, so both bounds apply to it by taking
 
 public section
 
-open MeasureTheory Set TestFunction
+open MeasureTheory Set TestFunction TopologicalSpace
 open scoped ENNReal Distributions
 
 namespace TauCeti
@@ -121,3 +136,134 @@ theorem two_mul_volume_add_two_mul_volume_le_perimeter_of_noninterval_lineSectio
   simpa using h.trans (by simpa using lintegral_perimeter_lineSection_le hs hfin e he)
 
 end TauCeti
+
+section
+open TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+
+namespace MeasureTheory.NullMeasurableSet
+
+/-- **The slicing lower bound for perimeter, as a supremum.** For a null-measurable set `s` of
+finite volume and a unit vector `e`, `TauCeti.slicingSup e s ≤ P(s)`. -/
+theorem slicingSup_le_perimeter {s : Set E}
+    (hs : NullMeasurableSet s volume) (hfin : volume s ≠ ∞) (e : E) (he : ‖e‖ = 1) :
+    slicingSup e s ≤ perimeter volume ⊤ s :=
+  slicingSup_le fun φ hφ ↦ le_trans (by simp [slicingFunctional_def])
+    (two_mul_setLIntegral_add_two_mul_setLIntegral_add_ofReal_integral_le_perimeter hs hfin e he
+      (A := ∅) nullMeasurableSet_empty (.of_forall fun _ h ↦ h.elim) φ hφ)
+
+/-- The slicing bound at the shrunken field `(1 - τ) • φ`: for `0 ≤ τ ≤ 1`, any test field
+`φ` with `∀ y, ‖φ y‖ ≤ 1`, and any family `A` whose sections for almost every `y ∈ A` do not
+almost everywhere agree with any order-connected set, `(1 - τ)` times
+`TauCeti.slicingFunctional e s φ`, plus `2 √(2 τ - τ²) |A|`, is at most `P(s)`. -/
+theorem one_sub_mul_slicingFunctional_add_two_mul_sqrt_mul_volume_le_perimeter
+    {s : Set E} (hs : NullMeasurableSet s volume) (hfin : volume s ≠ ∞) (e : E) (he : ‖e‖ = 1)
+    {A : Set (ℝ ∙ e)ᗮ}
+    (hbad : ∀ᵐ y : (ℝ ∙ e)ᗮ ∂volume, y ∈ A →
+      ∀ I : Set ℝ, I.OrdConnected → ¬{t : ℝ | (y : E) + t • e ∈ s} =ᵐ[volume] I)
+    {τ : ℝ} (hτ₀ : 0 ≤ τ) (hτ₁ : τ ≤ 1) (φ : 𝓓(⊤, (ℝ ∙ e)ᗮ)) (hφ : ∀ y, ‖φ y‖ ≤ 1) :
+    ENNReal.ofReal (1 - τ) * slicingFunctional e s φ +
+      2 * ENNReal.ofReal √(2 * τ - τ ^ 2) * volume A ≤ perimeter volume ⊤ s := by
+  have hc₀ : 0 ≤ 1 - τ := by linarith
+  have hψ : ∀ y, ‖((1 - τ) • φ) y‖ ≤ 1 := fun y ↦ by
+    rw [smul_apply, norm_smul, Real.norm_of_nonneg hc₀]
+    nlinarith [norm_nonneg (φ y), hφ y]
+  have hw : ∀ y, ‖((1 - τ) • φ) y‖ = (1 - τ) * ‖φ y‖ := fun y ↦ by
+    rw [smul_apply, norm_smul, Real.norm_of_nonneg hc₀]
+  set B : Set (ℝ ∙ e)ᗮ := {y : (ℝ ∙ e)ᗮ |
+    ∀ I : Set ℝ, I.OrdConnected → ¬{t : ℝ | (y : E) + t • e ∈ s} =ᵐ[volume] I}
+  have hB : NullMeasurableSet B volume := nullMeasurableSet_noninterval_lineSection hs hfin e he
+  have hAB : volume A ≤ volume B := measure_mono_ae hbad
+  have h := two_mul_setLIntegral_add_two_mul_setLIntegral_add_ofReal_integral_le_perimeter
+    hs hfin e he hB (.of_forall fun _ ↦ id) ((1 - τ) • φ) hψ
+  have hD : ENNReal.ofReal (1 - τ) *
+      ∫⁻ y in {y : (ℝ ∙ e)ᗮ | 0 < volume {t : ℝ | (y : E) + t • e ∈ s}},
+        ENNReal.ofReal √(1 - ‖φ y‖ ^ 2) ≤
+      ∫⁻ y in {y : (ℝ ∙ e)ᗮ | 0 < volume {t : ℝ | (y : E) + t • e ∈ s}},
+        ENNReal.ofReal √(1 - ‖((1 - τ) • φ) y‖ ^ 2) := by
+    rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+    refine lintegral_mono fun y ↦ ?_
+    rw [← ENNReal.ofReal_mul hc₀, hw]
+    exact ENNReal.ofReal_le_ofReal (Real.le_sqrt_one_sub_mul_sq hτ₀ hτ₁ (norm_nonneg _) (hφ y)).1
+  have hB' : ENNReal.ofReal √(2 * τ - τ ^ 2) * volume B ≤
+      ∫⁻ y in B, ENNReal.ofReal √(1 - ‖((1 - τ) • φ) y‖ ^ 2) := by
+    rw [← setLIntegral_const]
+    refine lintegral_mono fun y ↦ ?_
+    rw [hw]
+    exact ENNReal.ofReal_le_ofReal (Real.le_sqrt_one_sub_mul_sq hτ₀ hτ₁ (norm_nonneg _) (hφ y)).2
+  have hdiv : ENNReal.ofReal (1 - τ) * ENNReal.ofReal (∫ y : (ℝ ∙ e)ᗮ, divergenceCLM φ y *
+      volume.real {t : ℝ | (y : E) + t • e ∈ s}) =
+      ENNReal.ofReal (∫ y : (ℝ ∙ e)ᗮ, divergenceCLM ((1 - τ) • φ) y *
+        volume.real {t : ℝ | (y : E) + t • e ∈ s}) := by
+    simp only [map_smul, smul_apply, smul_eq_mul, mul_assoc]
+    rw [integral_const_mul, ENNReal.ofReal_mul hc₀]
+  calc _ = 2 * (ENNReal.ofReal (1 - τ) *
+          ∫⁻ y in {y : (ℝ ∙ e)ᗮ | 0 < volume {t : ℝ | (y : E) + t • e ∈ s}},
+            ENNReal.ofReal √(1 - ‖φ y‖ ^ 2)) +
+        2 * (ENNReal.ofReal √(2 * τ - τ ^ 2) * volume A) +
+        ENNReal.ofReal (1 - τ) * ENNReal.ofReal (∫ y : (ℝ ∙ e)ᗮ, divergenceCLM φ y *
+          volume.real {t : ℝ | (y : E) + t • e ∈ s}) := by
+        rw [slicingFunctional_def]; ring
+    _ ≤ 2 * (ENNReal.ofReal (1 - τ) *
+          ∫⁻ y in {y : (ℝ ∙ e)ᗮ | 0 < volume {t : ℝ | (y : E) + t • e ∈ s}},
+            ENNReal.ofReal √(1 - ‖φ y‖ ^ 2)) +
+        2 * (ENNReal.ofReal √(2 * τ - τ ^ 2) * volume B) +
+        ENNReal.ofReal (1 - τ) * ENNReal.ofReal (∫ y : (ℝ ∙ e)ᗮ, divergenceCLM φ y *
+          volume.real {t : ℝ | (y : E) + t • e ∈ s}) := by gcongr
+    _ ≤ _ := by rw [hdiv]; gcongr
+    _ ≤ _ := h
+
+/-- The supremum slicing bound with noninterval excess: for `0 ≤ τ ≤ 1` and any family `A` whose
+sections for almost every `y ∈ A` do not almost everywhere agree with any order-connected set,
+`(1 - τ)` times `TauCeti.slicingSup e s` plus `2 √(2 τ - τ²) |A|` is at most `P(s)`. -/
+theorem one_sub_mul_slicingSup_add_two_mul_sqrt_mul_volume_le_perimeter
+    {s : Set E} (hs : NullMeasurableSet s volume) (hfin : volume s ≠ ∞) (e : E) (he : ‖e‖ = 1)
+    {A : Set (ℝ ∙ e)ᗮ}
+    (hbad : ∀ᵐ y : (ℝ ∙ e)ᗮ ∂volume, y ∈ A →
+      ∀ I : Set ℝ, I.OrdConnected → ¬{t : ℝ | (y : E) + t • e ∈ s} =ᵐ[volume] I)
+    {τ : ℝ} (hτ₀ : 0 ≤ τ) (hτ₁ : τ ≤ 1) :
+    ENNReal.ofReal (1 - τ) * slicingSup e s +
+      2 * ENNReal.ofReal √(2 * τ - τ ^ 2) * volume A ≤ perimeter volume ⊤ s := by
+  have : Nonempty {φ : 𝓓((⊤ : Opens (ℝ ∙ e)ᗮ), (ℝ ∙ e)ᗮ) // ∀ y, ‖φ y‖ ≤ 1} :=
+    ⟨⟨0, fun y ↦ by simp [zero_apply]⟩⟩
+  have hsup : slicingSup e s =
+      ⨆ φ : {φ : 𝓓((⊤ : Opens (ℝ ∙ e)ᗮ), (ℝ ∙ e)ᗮ) // ∀ y, ‖φ y‖ ≤ 1},
+        slicingFunctional e s φ.val := by
+    rw [slicingSup_def, iSup_subtype']
+  rw [hsup, ENNReal.mul_iSup, ENNReal.iSup_add]
+  exact iSup_le fun φ ↦
+    hs.one_sub_mul_slicingFunctional_add_two_mul_sqrt_mul_volume_le_perimeter
+      hfin e he hbad hτ₀ hτ₁ φ.val φ.property
+
+/-- **Pythagorean noninterval excess in the slicing supremum.** For any null-measurable set `s` of
+finite volume, a unit vector `e`, and any family `A ⊆ (ℝ ∙ e)ᗮ` of line sections of `s` along `e`
+that, for almost every `y ∈ A`, do not agree almost everywhere with any order-connected set,
+`TauCeti.slicingSup e s ^ 2 + 4 * volume A ^ 2 ≤ perimeter volume ⊤ s ^ 2`. -/
+theorem slicingSup_sq_add_four_mul_volume_sq_le_perimeter_sq
+    {s : Set E} (hs : NullMeasurableSet s volume) (hfin : volume s ≠ ∞) (e : E) (he : ‖e‖ = 1)
+    {A : Set (ℝ ∙ e)ᗮ}
+    (hbad : ∀ᵐ y : (ℝ ∙ e)ᗮ ∂volume, y ∈ A →
+      ∀ I : Set ℝ, I.OrdConnected → ¬{t : ℝ | (y : E) + t • e ∈ s} =ᵐ[volume] I) :
+    slicingSup e s ^ 2 + 4 * volume A ^ 2 ≤ perimeter volume ⊤ s ^ 2 := by
+  set P := perimeter volume ⊤ s
+  set P₀ := slicingSup e s
+  rcases eq_or_ne P ⊤ with hPtop | hPfin
+  · simp [hPtop]
+  have hP₀_le : P₀ ≤ P := hs.slicingSup_le_perimeter hfin e he
+  have hP₀_fin : P₀ ≠ ⊤ := ne_top_of_le_ne_top hPfin hP₀_le
+  have h2A : 2 * volume A ≤ P := by
+    have h1 := hs.one_sub_mul_slicingSup_add_two_mul_sqrt_mul_volume_le_perimeter hfin e he hbad
+      (τ := 1) zero_le_one le_rfl
+    norm_num at h1
+    simpa only [ENNReal.ofReal_zero, zero_mul, zero_add, Real.sqrt_one,
+      ENNReal.ofReal_one, mul_one] using h1
+  have hA_fin : volume A ≠ ⊤ := fun htop ↦
+    hPfin (top_unique (by rwa [htop, ENNReal.mul_top (by norm_num)] at h2A))
+  exact ENNReal.sq_add_four_mul_sq_le_of_forall_ofReal_mul_add_le hP₀_fin hA_fin hPfin
+    fun hτ0 hτ1 ↦ hs.one_sub_mul_slicingSup_add_two_mul_sqrt_mul_volume_le_perimeter hfin e he hbad
+      hτ0 hτ1
+
+end MeasureTheory.NullMeasurableSet
+end

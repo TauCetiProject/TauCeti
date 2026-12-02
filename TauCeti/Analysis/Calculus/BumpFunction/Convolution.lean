@@ -10,6 +10,7 @@ public import Mathlib.Topology.MetricSpace.Lipschitz
 public import TauCeti.Analysis.Calculus.ContDiff.Convolution
 
 import Mathlib.Analysis.Convex.Integral
+import Mathlib.Analysis.Normed.Lp.ProdLp
 import TauCeti.Analysis.Calculus.BumpFunction.Normed
 import TauCeti.Analysis.Calculus.BumpFunction.Rescale
 import TauCeti.Analysis.Convolution.Basic
@@ -28,8 +29,10 @@ simultaneous approximation of the derivatives of a compactly supported smooth fu
 Mollifying a locally integrable function by a normalized bump gives a smooth function
 (`ContDiffBump.contDiff_normed_convolution`).
 Normalized-bump convolution also preserves an almost-everywhere bound on a function
-(`ContDiffBump.norm_normed_convolution_le`) and its Lipschitz constant, since it averages the
-differences of translates (`ContDiffBump.dist_normed_convolution_le_of_dist_sub_le`).
+(`ContDiffBump.norm_normed_convolution_le`), a uniform `L²`-product bound on a pair of functions
+(`ContDiffBump.norm_normed_convolution_sq_add_norm_normed_convolution_sq_le`), and its Lipschitz
+constant, since it averages the differences of translates
+(`ContDiffBump.dist_normed_convolution_le_of_dist_sub_le`).
 For `K`-Lipschitz data, the pointwise approximation error is at most `K * ρ.rOut`
 (`LipschitzWith.dist_normed_convolution_le`).
 The convolution at a point only reads the function on the ball of radius `ρ.rOut` around it
@@ -471,6 +474,69 @@ theorem ContDiffBump.norm_normed_convolution_le {G F : Type*} [NormedAddCommGrou
     ρ.integral_normed, one_mul] using
     TauCeti.norm_integral_kernel_smul_sub_le (μ := μ) ρ.integrable_normed
       ((μ.measurePreserving_sub_left x).quasiMeasurePreserving.ae hM)
+
+private theorem normed_convolution_lsmul_eq_zero {G F' : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] [FiniteDimensional ℝ G] [MeasurableSpace G]
+    {μ : Measure G} [NormedAddCommGroup F'] [NormedSpace ℝ F']
+    (ρ : ContDiffBump (0 : G)) {f' : G → F'} {x : G}
+    (hn : ¬ (CompleteSpace F' ∧ ConvolutionExistsAt (ρ.normed μ) f' x (lsmul ℝ ℝ) μ)) :
+    (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] f') x = 0 := by
+  rw [not_and_or] at hn
+  rcases hn with hc | he
+  · simp [convolution_eq_zero_of_not_completeSpace hc]
+  · rw [convolution_def, integral_undef he]
+
+/-- Convolution with a nonnegative normalized bump preserves an almost-everywhere `L²`-product bound
+`‖f₁ y‖² + ‖f₂ y‖² ≤ M`. -/
+theorem ContDiffBump.norm_normed_convolution_sq_add_norm_normed_convolution_sq_le
+    {G F₁ F₂ : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
+    [MeasurableSpace G] [BorelSpace G] {μ : Measure G} [μ.IsAddHaarMeasure]
+    [NormedAddCommGroup F₁] [NormedSpace ℝ F₁] [NormedAddCommGroup F₂] [NormedSpace ℝ F₂]
+    {f₁ : G → F₁} {f₂ : G → F₂} (ρ : ContDiffBump (0 : G)) {M : ℝ}
+    (hM : ∀ᵐ y ∂μ, ‖f₁ y‖ ^ 2 + ‖f₂ y‖ ^ 2 ≤ M) (x : G) :
+    ‖(ρ.normed μ ⋆[lsmul ℝ ℝ, μ] f₁) x‖ ^ 2 + ‖(ρ.normed μ ⋆[lsmul ℝ ℝ, μ] f₂) x‖ ^ 2 ≤ M := by
+  obtain ⟨y₀, hy₀⟩ := hM.exists
+  have hM0 : 0 ≤ M := (add_nonneg (sq_nonneg _) (sq_nonneg _)).trans hy₀
+  have hf₁ : ∀ᵐ y ∂μ, ‖f₁ y‖ ≤ √M :=
+    hM.mono fun y hy => Real.le_sqrt_of_sq_le (by linarith [hy, sq_nonneg ‖f₂ y‖])
+  have hf₂ : ∀ᵐ y ∂μ, ‖f₂ y‖ ≤ √M :=
+    hM.mono fun y hy => Real.le_sqrt_of_sq_le (by linarith [hy, sq_nonneg ‖f₁ y‖])
+  have h1_le : ‖(ρ.normed μ ⋆[lsmul ℝ ℝ, μ] f₁) x‖ ^ 2 ≤ M :=
+    (pow_le_pow_left₀ (norm_nonneg _) (ρ.norm_normed_convolution_le hf₁ x) 2).trans_eq
+      (Real.sq_sqrt hM0)
+  have h2_le : ‖(ρ.normed μ ⋆[lsmul ℝ ℝ, μ] f₂) x‖ ^ 2 ≤ M :=
+    (pow_le_pow_left₀ (norm_nonneg _) (ρ.norm_normed_convolution_le hf₂ x) 2).trans_eq
+      (Real.sq_sqrt hM0)
+  by_cases h₁ : CompleteSpace F₁ ∧ ConvolutionExistsAt (ρ.normed μ) f₁ x (lsmul ℝ ℝ) μ
+  swap
+  · simpa [normed_convolution_lsmul_eq_zero ρ h₁] using h2_le
+  by_cases h₂ : CompleteSpace F₂ ∧ ConvolutionExistsAt (ρ.normed μ) f₂ x (lsmul ℝ ℝ) μ
+  swap
+  · simpa [normed_convolution_lsmul_eq_zero ρ h₂] using h1_le
+  rcases h₁ with ⟨_, hi₁⟩
+  rcases h₂ with ⟨_, hi₂⟩
+  let f : G → WithLp 2 (F₁ × F₂) := fun y => WithLp.toLp 2 (f₁ y, f₂ y)
+  have hf_ex : ConvolutionExistsAt (ρ.normed μ) f x (lsmul ℝ ℝ) μ := by
+    rw [ConvolutionExistsAt]
+    simpa only [lsmul_apply, map_smul, ← Prod.smul_mk, ContinuousLinearEquiv.coe_coe,
+      WithLp.prodContinuousLinearEquiv_symm_apply] using
+      ((WithLp.prodContinuousLinearEquiv 2 ℝ F₁ F₂).symm.toContinuousLinearMap
+        |>.integrable_comp (hi₁.prodMk hi₂))
+  have hf1_eq : (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] f₁) x =
+      WithLp.fstL 2 ℝ F₁ F₂ ((ρ.normed μ ⋆[lsmul ℝ ℝ, μ] f) x) := by
+    simpa [f] using (WithLp.fstL 2 ℝ F₁ F₂).convolution_lsmul_comp_comm hf_ex
+  have hf2_eq : (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] f₂) x =
+      WithLp.sndL 2 ℝ F₁ F₂ ((ρ.normed μ ⋆[lsmul ℝ ℝ, μ] f) x) := by
+    simpa [f] using (WithLp.sndL 2 ℝ F₁ F₂).convolution_lsmul_comp_comm hf_ex
+  have hfM : ∀ᵐ y ∂μ, ‖f y‖ ≤ √M := hM.mono fun y hy => Real.le_sqrt_of_sq_le <| by
+    simpa only [f, WithLp.prod_norm_sq_eq_of_L2, WithLp.toLp_fst, WithLp.toLp_snd] using hy
+  calc ‖(ρ.normed μ ⋆[lsmul ℝ ℝ, μ] f₁) x‖ ^ 2 +
+        ‖(ρ.normed μ ⋆[lsmul ℝ ℝ, μ] f₂) x‖ ^ 2
+      = ‖(ρ.normed μ ⋆[lsmul ℝ ℝ, μ] f) x‖ ^ 2 := by
+        rw [hf1_eq, hf2_eq]
+        exact (WithLp.prod_norm_sq_eq_of_L2 _).symm
+    _ ≤ (√M) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) (ρ.norm_normed_convolution_le hfM x) 2
+    _ = M := Real.sq_sqrt hM0
 
 /-- Convolution with a nonnegative normalized bump preserves the Lipschitz constant,
 including for Banach-valued functions. -/
