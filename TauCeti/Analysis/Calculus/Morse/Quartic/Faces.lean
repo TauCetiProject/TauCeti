@@ -253,14 +253,15 @@ omit [DecidableEq ι] in
 /-- **The dimension of a stratum.** For a chain `p ≺ r₁ ≺ ⋯ ≺ rₖ`, the dimensions of the spaces of
 unparametrized trajectories between consecutive critical points (the time shifts modulo constants,
 `TauCeti.quarticConnectingOrbitEquiv`), plus `k`, plus the index of `rₖ`, add up to the index of
-`p`. So the stratum `𝓜(p, r₁) × ⋯ × 𝓜(rₖ₋₁, rₖ) × Wᵘ(rₖ)` has codimension `k` in the unstable
-cell of `p`. -/
+`p`, its number of zero coordinates (`TauCeti.morseIndex_quarticWellSum_signType`). So the stratum
+`𝓜(p, r₁) × ⋯ × 𝓜(rₖ₋₁, rₖ) × Wᵘ(rₖ)` has codimension `k` in the unstable cell of `p`. -/
 theorem sum_finrank_add_length_add_morseIndex_quarticWellSum {p : ι → SignType}
     {l : List (ι → SignType)} (hl : (p :: l).IsChain QuarticDescends) :
     ((p :: l).zipWith (fun s r : ι → SignType ↦ finrank ℝ (({i // (s i : ℝ) ≠ r i} → ℝ) ⧸
         ℝ ∙ (1 : {i // (s i : ℝ) ≠ r i} → ℝ))) l).sum + l.length +
       morseIndex quarticWellSum (fun i ↦ ((p :: l).getLast (List.cons_ne_nil p l) i : ℝ)) =
-      morseIndex quarticWellSum fun i ↦ (p i : ℝ) := by
+      #{i | p i = 0} := by
+  rw [← morseIndex_quarticWellSum_signType]
   induction l generalizing p with
   | nil => simp
   | cons r l ih =>
