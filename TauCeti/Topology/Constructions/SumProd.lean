@@ -9,6 +9,7 @@ public import Mathlib.Topology.Constructions.SumProd
 public import Mathlib.Topology.ClusterPt
 public import Mathlib.Topology.Homeomorph.Lemmas
 public import Mathlib.Topology.Order.OrderClosed
+import Mathlib.Topology.LocalAtTarget
 
 /-!
 # Interiors and fibres in product spaces
@@ -133,20 +134,13 @@ theorem Homeomorph.sigmaCongrRight_trans {α : Type*} {β₁ β₂ β₃ : α �
 def Homeomorph.subtypeSum {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
     {p : X ⊕ Y → Prop} : {z // p z} ≃ₜ {x // p (.inl x)} ⊕ {y // p (.inr y)} :=
   -- Each summand is included by an open embedding, since `X` and `Y` are open in `X ⊕ Y`.
-  have hinl : IsOpenEmbedding fun x : {x // p (.inl x)} ↦ (⟨.inl x.val, x.property⟩ : {z // p z}) :=
-    ⟨.of_comp (by fun_prop) continuous_subtypeVal
-      (IsEmbedding.inl.comp IsEmbedding.subtypeVal),
-      by rw [show range (fun x : {x // p (.inl x)} ↦ (⟨.inl x.val, x.property⟩ : {z // p z})) =
-          Subtype.val ⁻¹' range Sum.inl by
-          ext ⟨z, hz⟩; cases z <;> simp [hz]]
-         exact isOpen_range_inl.preimage continuous_subtypeVal⟩
-  have hinr : IsOpenEmbedding fun y : {y // p (.inr y)} ↦ (⟨.inr y.val, y.property⟩ : {z // p z}) :=
-    ⟨.of_comp (by fun_prop) continuous_subtypeVal
-      (IsEmbedding.inr.comp IsEmbedding.subtypeVal),
-      by rw [show range (fun y : {y // p (.inr y)} ↦ (⟨.inr y.val, y.property⟩ : {z // p z})) =
-          Subtype.val ⁻¹' range Sum.inr by
-          ext ⟨z, hz⟩; cases z <;> simp [hz]]
-         exact isOpen_range_inr.preimage continuous_subtypeVal⟩
+  have hinl : IsOpenEmbedding (Subtype.map Sum.inl fun _ ↦ id : {x // p (.inl x)} → {z // p z}) :=
+    IsOpenEmbedding.inl.restrictPreimage {z | p z}
+  have hinr : IsOpenEmbedding (Subtype.map Sum.inr fun _ ↦ id : {y // p (.inr y)} → {z // p z}) :=
+    IsOpenEmbedding.inr.restrictPreimage {z | p z}
+  -- The inverse of `Equiv.subtypeSum` is, by its definition, the map that includes `x` and `y` as
+  -- `⟨.inl x.val, _⟩` and `⟨.inr y.val, _⟩`, so the `rfl`s below unfold `Equiv.subtypeSum`, which
+  -- has no evaluation lemmas in Mathlib.
   (Equiv.subtypeSum.symm.toHomeomorphOfIsInducing <| by
     convert (hinl.sumElim hinr ?_).isInducing using 1
     · ext (x | y) <;> rfl
@@ -163,6 +157,18 @@ theorem Homeomorph.subtypeSum_apply_inl {X Y : Type*} [TopologicalSpace X] [Topo
 theorem Homeomorph.subtypeSum_apply_inr {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
     {p : X ⊕ Y → Prop} (y : Y) (h : p (.inr y)) :
     Homeomorph.subtypeSum (p := p) ⟨.inr y, h⟩ = .inr ⟨y, h⟩ :=
+  (rfl)
+
+@[simp]
+theorem Homeomorph.subtypeSum_symm_apply_inl {X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] {p : X ⊕ Y → Prop} (x : {x // p (.inl x)}) :
+    (Homeomorph.subtypeSum (p := p)).symm (.inl x) = ⟨.inl x.val, x.property⟩ :=
+  (rfl)
+
+@[simp]
+theorem Homeomorph.subtypeSum_symm_apply_inr {X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] {p : X ⊕ Y → Prop} (y : {y // p (.inr y)}) :
+    (Homeomorph.subtypeSum (p := p)).symm (.inr y) = ⟨.inr y.val, y.property⟩ :=
   (rfl)
 
 /-- The underlying equivalence of `Homeomorph.subtypeSum` is `Equiv.subtypeSum`. -/

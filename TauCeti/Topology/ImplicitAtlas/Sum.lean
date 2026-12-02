@@ -194,6 +194,7 @@ variable [∀ a, NormedAddCommGroup (E₁ a)] [∀ b, NormedAddCommGroup (E₂ b
 
 /-- A point of the first summand lies in the zero set `Z_IJ` of the disjoint union exactly when it
 lies in the zero set `Z₁_(I₁J₁)` of the first atlas. -/
+@[simp high]
 theorem inl_mem_kuranishiZeroSet_sumKuranishi {I J : Finset (A₁ ⊕ A₂)}
     (x : {_x : T₁ J.toLeft // J.toRight = ∅}) :
     (.inl x : SumThickening T₁ T₂ J) ∈
@@ -207,6 +208,7 @@ theorem inl_mem_kuranishiZeroSet_sumKuranishi {I J : Finset (A₁ ⊕ A₂)}
 
 /-- A point of the second summand lies in the zero set `Z_IJ` of the disjoint union exactly when
 it lies in the zero set `Z₂_(I₂J₂)` of the second atlas. -/
+@[simp high]
 theorem inr_mem_kuranishiZeroSet_sumKuranishi {I J : Finset (A₁ ⊕ A₂)}
     (y : {_y : T₂ J.toRight // J.toLeft = ∅}) :
     (.inr y : SumThickening T₁ T₂ J) ∈
@@ -601,6 +603,16 @@ theorem baseHomeomorph_sum_inr
   (rfl)
 
 @[simp]
+theorem baseHomeomorph_sum_symm_inl (x : X₁) :
+    (𝒜₁.sum 𝒜₂).baseHomeomorph.symm (.inl x) = .inl ⟨𝒜₁.baseHomeomorph.symm x, rfl⟩ :=
+  (rfl)
+
+@[simp]
+theorem baseHomeomorph_sum_symm_inr (y : X₂) :
+    (𝒜₁.sum 𝒜₂).baseHomeomorph.symm (.inr y) = .inr ⟨𝒜₂.baseHomeomorph.symm y, rfl⟩ :=
+  (rfl)
+
+@[simp]
 theorem kuranishi_sum : (𝒜₁.sum 𝒜₂).kuranishi = sumKuranishi 𝒜₁.kuranishi 𝒜₂.kuranishi :=
   (rfl)
 
@@ -660,6 +672,7 @@ theorem footprintMap_sum_inr {I J : Finset (A₁ ⊕ A₂)} (h : I ⊆ J)
 
 /-- A point of the first summand of `X_I` lies in the image `U_IJ` of the footprint map of the
 disjoint union exactly when `J` has no right indices and the point lies in `U₁_(I₁J₁)`. -/
+@[simp high]
 theorem inl_mem_range_footprintMap_sum {I J : Finset (A₁ ⊕ A₂)} (h : I ⊆ J)
     (x : {_x : T₁ I.toLeft // I.toRight = ∅}) :
     .inl x ∈ range ((𝒜₁.sum 𝒜₂).footprintMap h) ↔
@@ -668,6 +681,7 @@ theorem inl_mem_range_footprintMap_sum {I J : Finset (A₁ ⊕ A₂)} (h : I ⊆
 
 /-- A point of the second summand of `X_I` lies in the image `U_IJ` of the footprint map of the
 disjoint union exactly when `J` has no left indices and the point lies in `U₂_(I₂J₂)`. -/
+@[simp high]
 theorem inr_mem_range_footprintMap_sum {I J : Finset (A₁ ⊕ A₂)} (h : I ⊆ J)
     (y : {_y : T₂ I.toRight // I.toLeft = ∅}) :
     .inr y ∈ range ((𝒜₁.sum 𝒜₂).footprintMap h) ↔
@@ -676,6 +690,7 @@ theorem inr_mem_range_footprintMap_sum {I J : Finset (A₁ ⊕ A₂)} (h : I ⊆
 
 /-- The regular footprint `V_I` of the disjoint union meets `X₁` in the regular footprint
 `V₁_(I₁)` of the first atlas when `I` has no right indices, and not at all otherwise. -/
+@[simp high]
 theorem inl_mem_footprint_sum {I : Finset (A₁ ⊕ A₂)} {y : X₁} :
     .inl y ∈ (𝒜₁.sum 𝒜₂).footprint I ↔ I.toRight = ∅ ∧ y ∈ 𝒜₁.footprint I.toLeft := by
   simp only [mem_footprint]
@@ -693,6 +708,7 @@ theorem inl_mem_footprint_sum {I : Finset (A₁ ⊕ A₂)} {y : X₁} :
 
 /-- The regular footprint `V_I` of the disjoint union meets `X₂` in the regular footprint
 `V₂_(I₂)` of the second atlas when `I` has no left indices, and not at all otherwise. -/
+@[simp high]
 theorem inr_mem_footprint_sum {I : Finset (A₁ ⊕ A₂)} {y : X₂} :
     .inr y ∈ (𝒜₁.sum 𝒜₂).footprint I ↔ I.toLeft = ∅ ∧ y ∈ 𝒜₂.footprint I.toRight := by
   simp only [mem_footprint]
@@ -756,9 +772,9 @@ theorem exists_openPartialHomeomorph_sum_inl {I J : Finset (A₁ ⊕ A₂)} (hJ 
     IsOpenEmbedding.inl.comp ι.isOpenEmbedding
   refine ⟨(e₁.transHomeomorph ((Homeomorph.refl M).prodCongr G)).lift_openEmbedding hι, rfl,
     fun y ↦ ?_, ?_⟩
-  · rw [show (.inl y : SumThickening T₁ T₂ J) = .inl ⟨y.val, hJ⟩ from rfl,
-      OpenPartialHomeomorph.lift_openEmbedding_apply]
-    rfl
+  · rw [← Subtype.coe_eta y hJ, OpenPartialHomeomorph.lift_openEmbedding_apply]
+    simp only [OpenPartialHomeomorph.transHomeomorph_apply, Function.comp_apply,
+      Homeomorph.coe_prodCongr, Prod.map_fst, Homeomorph.refl_apply, id_eq]
   · rintro _ ⟨y, hy, rfl⟩
     rw [OpenPartialHomeomorph.lift_openEmbedding_apply]
     refine funext fun ⟨α, hα⟩ ↦ ?_
@@ -814,9 +830,9 @@ theorem exists_openPartialHomeomorph_sum_inr {I J : Finset (A₁ ⊕ A₂)} (hJ 
     IsOpenEmbedding.inr.comp ι.isOpenEmbedding
   refine ⟨(e₂.transHomeomorph ((Homeomorph.refl M).prodCongr G)).lift_openEmbedding hι, rfl,
     fun y ↦ ?_, ?_⟩
-  · rw [show (.inr y : SumThickening T₁ T₂ J) = .inr ⟨y.val, hJ⟩ from rfl,
-      OpenPartialHomeomorph.lift_openEmbedding_apply]
-    rfl
+  · rw [← Subtype.coe_eta y hJ, OpenPartialHomeomorph.lift_openEmbedding_apply]
+    simp only [OpenPartialHomeomorph.transHomeomorph_apply, Function.comp_apply,
+      Homeomorph.coe_prodCongr, Prod.map_fst, Homeomorph.refl_apply, id_eq]
   · rintro _ ⟨y, hy, rfl⟩
     rw [OpenPartialHomeomorph.lift_openEmbedding_apply]
     refine funext fun ⟨α, hα⟩ ↦ ?_
