@@ -30,7 +30,8 @@ smooth cutoffs in the position, with `ψ₁` compactly supported and equal to `1
 
 `ψ · Op(a(z)) (ψ₁ · Op(Bₙ(z)) u) = ψ · u + Op(ψ rₙ(z)) u`
 
-(`TauCeti.ParameterSymbol.smul_quantizeSchwartzValue_rightParametrix_eq_add`), with an explicit
+(`TauCeti.ParameterSymbol.smul_quantizeSchwartzValue_eq_add_of_sum_sharpTerm_eq` applied to
+`TauCeti.ParameterSymbol.sum_coefficient_sharpTerm_rightParametrix`), with an explicit
 remainder symbol `rₙ` of order `-N` (`TauCeti.ParameterSymbol.rightParametrixRemainder`). If
 moreover `ψ` has compact support then, since `z` counts as two frequency orders, the remainder
 operators have norms
@@ -94,9 +95,8 @@ remainder is only bounded, not decaying, in the spectral parameter: away from th
 * `TauCeti.ParameterSymbol.sum_coefficient_sharpTerm_rightParametrix`: the symbol identity
   `∑_{k < d} sharpTerm a Bₙ k = 1 + rₙ`.
 * `TauCeti.ParameterSymbol.smul_quantizeSchwartzValue_eq_add_of_sum_sharpTerm_eq`: the operator
-  identity above, for every `B` and `r` satisfying the symbol identity;
-  `TauCeti.ParameterSymbol.smul_quantizeSchwartzValue_rightParametrix_eq_add` is its instance for
-  the truncated right parametrix.
+  identity above, for every `B` and `r` satisfying the symbol identity, such as the truncated
+  right parametrix.
 * `TauCeti.ParameterSymbol.exists_norm_quantizeSobolev_ofSpatial_comp_le`: the decay of the
   remainder operators in the spectral parameter.
 * `TauCeti.ParameterSymbol.exists_quantizeSchwartzValue_eq_add_of_sum_sharpTerm_eq`,
@@ -189,12 +189,14 @@ Then for every spectral parameter `z ∈ Λ` and every Schwartz function `u`, wi
 
 `ψ · Op(a(z)) w = ψ · u + Op(ψ r(z)) u`.
 
-The truncated right parametrix of a symbol elliptic with parameter is an example
-(`TauCeti.ParameterSymbol.smul_quantizeSchwartzValue_rightParametrix_eq_add`), and so are the
+The truncated right parametrix of a symbol elliptic with parameter is an example, by
+`TauCeti.ParameterSymbol.sum_coefficient_sharpTerm_rightParametrix`; its remainder operators have
+norms decaying like `‖z‖ ^ (-N / 2)` when `ψ` has compact support
+(`TauCeti.ParameterSymbol.exists_norm_quantizeSobolev_ofSpatial_comp_le`). So are the
 truncations of Seeley's resolvent parametrix of an operator of Laplace type, at every spectral
 parameter near the closed negative real axis, including `z = 0`
-(`smul_quantizeSchwartzValue_expansionRightParametrix_cutoffExpansion_eq_add` in the namespace
-`TauCeti.ParameterSymbol`). -/
+(`exists_smul_quantizeSchwartzValue_expansionRightParametrix_cutoffExpansion_eq_add` in the
+namespace `TauCeti.ParameterSymbol`). -/
 theorem smul_quantizeSchwartzValue_eq_add_of_sum_sharpTerm_eq [CompleteSpace W] {d : ℕ}
     (hd : ∀ x, ∀ z ∈ Λ, ∀ w : List (Fin n), w.length = d →
       coordinateDeriv w (fun η => a.coefficient ((x, η), z)) = 0)
@@ -254,35 +256,6 @@ theorem smul_quantizeSchwartzValue_eq_add_of_sum_sharpTerm_eq [CompleteSpace W] 
   exact Symbol.smul_quantizeSchwartzValue_sharp_eq_add hQ _ hψ u x fun ξ => by
     rw [coefficient_toSymbol]
     exact hsharp ξ
-
-/-- **The right parametrix of a differential operator with parameter.** Let `a` be a symbol of
-order `m` elliptic with parameter and polynomial of degree less than `d` in the frequency, such as
-the symbol of `A - z` for an elliptic differential operator `A` of order `2`, and `N ≥ 1`. Let `ψ`,
-`ψ₁` be smooth real functions of the position, `ψ₁` compactly supported and equal to `1` near the
-support of `ψ`. Then for every spectral parameter `z ∈ Λ` and every Schwartz function `u`, with
-`w = ψ₁ · Op(Bₙ(z)) u`, where `Bₙ = ∑_{j < N} bⱼ` is the truncated right parametrix,
-
-`ψ · Op(a(z)) w = ψ · u + Op(ψ rₙ(z)) u`,
-
-with the remainder symbol `rₙ` of order `-N`. If moreover `ψ` has compact support, the remainder
-operators have norms decaying like `‖z‖ ^ (-N / 2)`
-(`TauCeti.ParameterSymbol.exists_norm_quantizeSobolev_ofSpatial_comp_le`). -/
-theorem smul_quantizeSchwartzValue_rightParametrix_eq_add [CompleteSpace W] (ha : a.IsElliptic)
-    {d N : ℕ} (hN : N ≠ 0) (hd : ∀ x, ∀ z ∈ Λ, ∀ w : List (Fin n), w.length = d →
-      coordinateDeriv w (fun η => a.coefficient ((x, η), z)) = 0)
-    {ψ ψ₁ : CoordinateSpace n → ℝ} (hψ : ContDiff ℝ ∞ ψ) (hψ₁ : ContDiff ℝ ∞ ψ₁)
-    (hψ₁c : HasCompactSupport ψ₁) (hψψ₁ : ∀ᶠ x in 𝓝ˢ (tsupport ψ), ψ₁ x = 1) {z : ℂ}
-    (hz : z ∈ Λ) (u : 𝓢(CoordinateSpace n, W)) (w : 𝓢(CoordinateSpace n, V))
-    (hw : ⇑w = quantizeSchwartzValue
-      (((ofSpatial (fun x => ψ₁ x • ContinuousLinearMap.id ℂ V) (hψ₁.smul contDiff_const)).comp
-        (a.rightParametrix ha N)).toSymbol z).coefficient u)
-    (x : CoordinateSpace n) :
-    (ψ x : ℂ) • quantizeSchwartzValue (a.toSymbol z).coefficient w x =
-      (ψ x : ℂ) • u x + quantizeSchwartzValue
-        (((ofSpatial (fun x => ψ x • ContinuousLinearMap.id ℂ W) (hψ.smul contDiff_const)).comp
-          (a.rightParametrixRemainder ha d N)).toSymbol z).coefficient u x :=
-  smul_quantizeSchwartzValue_eq_add_of_sum_sharpTerm_eq hd
-    (sum_coefficient_sharpTerm_rightParametrix ha hN hd) hψ hψ₁ hψ₁c hψψ₁ hz u w hw x
 
 end Parametrix
 

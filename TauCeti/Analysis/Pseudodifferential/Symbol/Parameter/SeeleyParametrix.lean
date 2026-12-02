@@ -39,8 +39,8 @@ power of a realization of `P`.
 
   `ψ · (P - z) w = ψ · u + Op(ψ r(z)) u`
 
-  (`smul_quantizeSchwartzValue_expansionRightParametrix_cutoffExpansion_eq_add` in the namespace
-  `TauCeti.ParameterSymbol`). For compactly supported `ψ` the remainder operators
+  (`exists_smul_quantizeSchwartzValue_expansionRightParametrix_cutoffExpansion_eq_add` in the
+  namespace `TauCeti.ParameterSymbol`). For compactly supported `ψ` the remainder operators
   `Op(ψ r(z)) : H^s → H^s` have norms at most `C (1 + ‖z‖ ^ (1 / 2)) ^ (-N)` uniformly in
   `z ∈ Λ` (`TauCeti.ParameterSymbol.exists_norm_quantizeSobolev_ofSpatial_comp_le`): they are
   bounded near `z = 0` and decay at infinity.
@@ -104,7 +104,7 @@ terms of Seeley's parametrix,
 This holds at `z = 0` too when `0 ∈ Λ`. For compactly supported `ψ` the remainder operators
 `Op(ψ r(z))` are bounded on every `H^s` by `C (1 + ‖z‖ ^ (1 / 2)) ^ (-N)`, uniformly in `z ∈ Λ`
 (`TauCeti.ParameterSymbol.exists_norm_quantizeSobolev_ofSpatial_comp_le`). -/
-theorem smul_quantizeSchwartzValue_expansionRightParametrix_cutoffExpansion_eq_add
+theorem exists_smul_quantizeSchwartzValue_expansionRightParametrix_cutoffExpansion_eq_add
     (he : (cutoffExpansion (Λ := Λ) s v b hb hk 0).IsElliptic) (N : ℕ) :
     ∃ r : ParameterSymbol n Λ V V (-(N : ℝ)), ∀ {ψ ψ₁ : CoordinateSpace n → ℝ}
       (hψ : ContDiff ℝ ∞ ψ) (hψ₁ : ContDiff ℝ ∞ ψ₁), HasCompactSupport ψ₁ →
