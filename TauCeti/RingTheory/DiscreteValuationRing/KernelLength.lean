@@ -110,7 +110,9 @@ theorem length_ker_le_addVal_det (M : Matrix k k O) (a : O) :
         have hMu : M.mulVec (e ∘ u) = 0 := by
           ext r
           have h0 := congrArg e ((Matrix.mem_ker.1 hu) r)
-          simpa [Matrix.mulVec, dotProduct, Algebra.smul_def, map_sum, map_mul, e] using h0
+          rw [map_sum, map_zero] at h0
+          rw [Matrix.mulVec_eq_sum, Finset.sum_apply, Pi.zero_apply]
+          simpa [Algebra.smul_def, mul_comm, e] using h0
         have heu : e ∘ u = 0 := Matrix.eq_zero_of_mulVec_eq_zero hdet hMu
         ext j
         exact e.injective (by simpa using congrFun heu j)

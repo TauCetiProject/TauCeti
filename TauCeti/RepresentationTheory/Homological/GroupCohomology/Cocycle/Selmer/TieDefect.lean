@@ -30,8 +30,7 @@ then the quotient of the Selmer module by the submodule obeying all those tie re
 into `∏ i, LinearMap.ker (T i)`, bounding its length by `∑ i, Module.length O (LinearMap.ker (T i))`
 (`TauCeti.length_quotient_cocycleSelmerModule_tie_le`). Over a discrete valuation ring `O` with
 coefficients `(O ⧸ (a)) ^ n` and `T i` given by square matrices `M i`, combining with
-`Matrix.length_ker_le_addVal_det` bounds this colength by `∑ i, addVal O (M i).det` and by
-`addVal O (∏ i, (M i).det)`.
+`Matrix.length_ker_le_addVal_det` bounds this colength by `∑ i, addVal O (M i).det`.
 
 ## Main definitions
 
@@ -53,9 +52,8 @@ coefficients `(O ⧸ (a)) ^ n` and `T i` given by square matrices `M i`, combini
   a cocycle Selmer module with tie relations adjoined.
 * `TauCeti.length_quotient_cocycleSelmerModule_tie_le`: bounds the colength of imposing a finite
   family of tie relations by the sum of the kernel lengths of the annihilating operators.
-* `TauCeti.length_quotient_cocycleSelmerModule_tie_le_sum_addVal_det` and
-  `TauCeti.length_quotient_cocycleSelmerModule_tie_le_addVal_prod_det`: discrete valuation ring
-  matrix specializations over `(O ⧸ Ideal.span {a}) ^ n`.
+* `TauCeti.length_quotient_cocycleSelmerModule_tie_le_sum_addVal_det`: discrete valuation ring
+  matrix specialization over `(O ⧸ Ideal.span {a}) ^ n`.
 
 ## Provenance
 
@@ -251,26 +249,6 @@ theorem length_quotient_cocycleSelmerModule_tie_le_sum_addVal_det
     simp [T, funext_iff, Matrix.Module.smul_apply]
   rw [hker_eq]
   exact (M i).length_ker_le_addVal_det a
-
-/-- Product-determinant form of `length_quotient_cocycleSelmerModule_tie_le_sum_addVal_det`:
-the colength of imposing the tie relations is at most `addVal O (∏ i, (M i).det)`. -/
-theorem length_quotient_cocycleSelmerModule_tie_le_addVal_prod_det
-    (a : O) (ρ : G → Matrix n n O) (X : Set G) (L : Set (G →₀ Matrix n n O))
-    (γ φ : I → G) (s : I → O) (M : I → Matrix n n O)
-    (hM : ∀ c ∈ cocycleSelmerModule O (n → O ⧸ Ideal.span {a}) ρ X L, ∀ i : I,
-      M i • (c (γ i) - s i • c (φ i)) = 0) :
-    Module.length O (cocycleSelmerModule O (n → O ⧸ Ideal.span {a}) ρ X L ⧸
-      (cocycleSelmerModule O (n → O ⧸ Ideal.span {a}) ρ X
-        (L ∪ Set.range fun i : I ↦ cocycleTieRelation (Matrix n n O) (γ i) (φ i) (s i))).comap
-          (cocycleSelmerModule O (n → O ⧸ Ideal.span {a}) ρ X L).subtype) ≤
-      addVal O (∏ i : I, (M i).det) := by
-  have hprod : ∀ t : Finset I, addVal O (∏ i ∈ t, (M i).det) = ∑ i ∈ t, addVal O (M i).det := by
-    intro t
-    induction t using Finset.cons_induction with
-    | empty => simp
-    | cons i t hi ih => rw [Finset.prod_cons, Finset.sum_cons, (addVal O).map_mul, ih]
-  rw [hprod Finset.univ]
-  exact length_quotient_cocycleSelmerModule_tie_le_sum_addVal_det a ρ X L γ φ s M hM
 
 end DVR
 
