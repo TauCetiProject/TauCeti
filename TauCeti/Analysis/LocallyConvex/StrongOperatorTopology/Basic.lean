@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.Positive
+public import Mathlib.Analysis.LocallyConvex.WeakOperatorTopology
 public import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
 public import Mathlib.Topology.Algebra.Module.Spaces.PointwiseConvergenceCLM
 public import TauCeti.Analysis.Normed.Operator.Basic
+import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
 
 /-!
 # Bounded composition in the strong operator topology
@@ -17,6 +19,9 @@ public import TauCeti.Analysis.Normed.Operator.Basic
 Composition preserves pointwise convergence when the outer operators are uniformly bounded
 in operator norm. Only that family needs a bound, and neither space needs completeness.
 For sequences on a Banach space the bound follows automatically from Banach–Steinhaus.
+Over the real or complex numbers this also holds for weak operator convergence
+(`ContinuousLinearMap.norm_bounded_of_tendsto_wot`), since weakly bounded sets in the
+codomain are norm bounded.
 The operator norm is lower semicontinuous under strong convergence, `‖T₀‖ ≤ liminf ‖T_i‖`
 (`ContinuousLinearMap.enorm_le_liminf_enorm_of_tendsto`).
 
@@ -118,6 +123,30 @@ theorem enorm_le_liminf_enorm_of_tendsto {l : Filter ι} {T : ι → E →L[𝕜
     lt_of_mul_lt_mul_right (hi.trans_le ((T i).le_opNorm x)) (norm_nonneg x)
   rw [eNorm_eq_nnNorm]
   exact_mod_cast this.le
+
+end ContinuousLinearMap
+
+/-! ### Boundedness under weak operator convergence -/
+
+namespace ContinuousLinearMap
+
+/-- A weak-operator convergent sequence of operators from a real or complex Banach space
+is uniformly bounded in operator norm. The codomain need not be complete. -/
+theorem norm_bounded_of_tendsto_wot {𝕜 E F : Type*} [RCLike 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {T : ℕ → E →L[𝕜] F} {T₀ : E →L[𝕜] F}
+    (hT : Tendsto (fun n ↦ ContinuousLinearMapWOT.ofCLM (T n)) atTop
+      (𝓝 (ContinuousLinearMapWOT.ofCLM T₀))) :
+    ∃ C : ℝ, ∀ n, ‖T n‖ ≤ C := by
+  have hEval (x : E) (φ : StrongDual 𝕜 F) :
+      Tendsto (fun n ↦ φ (T n x)) atTop (𝓝 (φ (T₀ x))) :=
+    ContinuousLinearMapWOT.tendsto_iff_forall_dual_apply_tendsto.mp hT x φ
+  have hPointwise (x : E) : Bornology.IsBounded (Set.range fun n ↦ T n x) :=
+    TauCeti.isBounded_range_of_forall_cauchySeq (𝕜 := 𝕜) fun φ ↦ (hEval x φ).cauchySeq
+  refine banach_steinhaus (g := T) fun x ↦ ?_
+  obtain ⟨C, hC⟩ := (hPointwise x).exists_norm_le
+  exact ⟨C, fun n ↦ hC _ (Set.mem_range_self n)⟩
 
 end ContinuousLinearMap
 
