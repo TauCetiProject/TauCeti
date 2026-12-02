@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.Incompressible.MildSolution.Basic
 public import TauCeti.Analysis.PDE.HeatKernel.OffDiagonal
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.ODE.WeaklySingular.Quadratic
+import TauCeti.Analysis.ODE.WeaklySingular.Unweighted
 import TauCeti.Data.ENNReal.Holder
 
 /-!
@@ -286,6 +287,89 @@ private theorem isNavierStokesMildSolution_iff_eq_add_integral (hp : p ≠ ∞) 
           ((-tensorLpL p) (u s) (u s)) := by
   simp only [isNavierStokesMildSolution_iff_eq_sub_oseenDuhamel hp (ENNReal.HolderTriple.le r r p)
     hν, neg_apply, map_neg, intervalIntegral.integral_neg, ← oseenDuhamel_def, ← sub_eq_add_neg]
+
+/-! ### A quantitative lifespan for subcritical initial data -/
+
+variable (E p r) in
+/-- **Subcritical local existence with an explicit time bound.** For initial velocity in
+`L^{2d}`, a solution continuous up to time zero in that same space exists whenever
+`T^(1/4) ‖u₀‖_{2d} ≤ c ν^(3/4)`. Its norm is at most twice the initial norm on the interval. -/
+theorem exists_isNavierStokesMildSolution_of_time_norm_le
+    (hd : (Module.finrank ℝ E : ℝ≥0∞) = p) (hr : r ≠ ∞) :
+    ∃ c : ℝ, 0 < c ∧ ∀ {ν T : ℝ}, 0 < ν → 0 ≤ T →
+      ∀ u₀ : Lp E r (volume : Measure E), T ^ (1 / 4 : ℝ) * ‖u₀‖ ≤ c * ν ^ (3 / 4 : ℝ) →
+        ∃ u : ℝ → Lp E r (volume : Measure E),
+          IsNavierStokesMildSolution p hr ν T u₀ u ∧ ContinuousOn u (Icc 0 T) ∧
+          u 0 = u₀ ∧ ∀ t ∈ Icc 0 T, ‖u t‖ ≤ 2 * ‖u₀‖ := by
+  obtain ⟨C, hC, hS⟩ := exists_oseenConvolutionL_mul_bounds E p r hd
+  let b := beta (3 / 4) (1 - 3 / 4)
+  have hb : 0 < b := beta_pos (by norm_num) (by norm_num)
+  let c := (8 * (C * b + 1))⁻¹
+  have hc : 0 < c := by dsimp [c]; positivity
+  refine ⟨c, hc, ?_⟩
+  intro ν T hν hT u₀ htime
+  let U := fun t : ℝ ↦ (heatSemigroup hr).realOperator (ν * t) u₀
+  have hU : Continuous U := ((heatSemigroup hr).continuous_realOperator_apply u₀).comp (by fun_prop)
+  have hUM (t : ℝ) : ‖U t‖ ≤ ‖u₀‖ := by
+    exact (((heatSemigroup hr).realOperator _).le_opNorm _).trans
+      ((mul_le_mul_of_nonneg_right ((heatSemigroup hr).contracting_real _) (norm_nonneg _)).trans_eq
+        (one_mul _))
+  let B : Lp E r (volume : Measure E) →L[ℝ] Lp E r (volume : Measure E) →L[ℝ]
+      Lp (E →L[ℝ] E) p (volume : Measure E) := -tensorLpL p
+  obtain ⟨⟨hSr, hSCr⟩, -⟩ := hS hν
+  have hsmall : 4 * (C * ν ^ (-(3 / 4) : ℝ) * b * T ^ (1 - 3 / 4 : ℝ) * 1) * ‖u₀‖ < 1 := by
+    have hpos := Real.rpow_pos_of_pos hν (3 / 4 : ℝ)
+    rw [Real.rpow_neg hν.le, show (1 - 3 / 4 : ℝ) = 1 / 4 by norm_num]
+    calc
+      _ = (4 * (C * b) * (T ^ (1 / 4 : ℝ) * ‖u₀‖)) / ν ^ (3 / 4 : ℝ) := by ring
+      _ ≤ 4 * (C * b) * c := (div_le_iff₀ hpos).2 (by
+        calc
+          _ ≤ 4 * (C * b) * (c * ν ^ (3 / 4 : ℝ)) := by gcongr
+          _ = _ := by ring)
+      _ < 1 := by
+        dsimp [c]
+        rw [← div_eq_mul_inv, div_lt_one (by positivity)]
+        nlinarith [mul_nonneg hC hb.le]
+  obtain ⟨u, hu, hbound, heq⟩ := exists_continuousOn_eq_add_integral_clm_apply_bilin B
+    (a := 3 / 4) (C := C * ν ^ (-(3 / 4) : ℝ)) (by norm_num) (by norm_num) hT hSr
+    (by norm_num at hSCr ⊢; exact hSCr) zero_le_one norm_neg_tensorLpL_le
+    hU.continuousOn (fun t _ ↦ hUM t) hsmall
+  refine ⟨u, ?_, hu, ?_, hbound⟩
+  · rw [isNavierStokesMildSolution_iff]
+    intro t ht
+    have h := heq t (Ioc_subset_Icc_self ht)
+    simp only [B, neg_apply, map_neg, intervalIntegral.integral_neg, ← oseenDuhamel_def,
+      ← sub_eq_add_neg] at h
+    exact (Lp.ext_iff.mp h).trans (Lp.coeFn_sub _ _)
+  · simpa [U] using heq 0 (left_mem_Icc.mpr hT)
+
+variable (E p r) in
+/-- **Power-law lifespan in** `L^{2d}`. If `T ‖u₀‖⁴ ≤ c ν³`, the Navier–Stokes integral
+equation has a solution on `[0,T]` which attains its initial datum continuously in `L^{2d}`.
+For nonzero initial velocity this gives a lifespan of at least `c ν³ / ‖u₀‖⁴`. -/
+theorem exists_isNavierStokesMildSolution_of_time_mul_norm_pow_le
+    (hd : (Module.finrank ℝ E : ℝ≥0∞) = p) (hr : r ≠ ∞) :
+    ∃ c : ℝ, 0 < c ∧ ∀ {ν T : ℝ}, 0 < ν → 0 ≤ T →
+      ∀ u₀ : Lp E r (volume : Measure E), T * ‖u₀‖ ^ 4 ≤ c * ν ^ 3 →
+        ∃ u : ℝ → Lp E r (volume : Measure E),
+          IsNavierStokesMildSolution p hr ν T u₀ u ∧ ContinuousOn u (Icc 0 T) ∧
+          u 0 = u₀ ∧ ∀ t ∈ Icc 0 T, ‖u t‖ ≤ 2 * ‖u₀‖ := by
+  obtain ⟨c, hc, h⟩ := exists_isNavierStokesMildSolution_of_time_norm_le E p r hd hr
+  refine ⟨c ^ 4, by positivity, ?_⟩
+  intro ν T hν hT u₀ htime
+  apply h hν hT u₀
+  have hroot : (T ^ (1 / 4 : ℝ)) ^ 4 = T := by
+    rw [← Real.rpow_natCast, ← Real.rpow_mul hT]
+    norm_num
+  have hvis : (ν ^ (3 / 4 : ℝ)) ^ 4 = ν ^ 3 := by
+    rw [← Real.rpow_natCast, ← Real.rpow_mul hν.le]
+    norm_num
+  by_contra! hlt
+  have hpow : (c * ν ^ (3 / 4 : ℝ)) ^ 4 < (T ^ (1 / 4 : ℝ) * ‖u₀‖) ^ 4 := by
+    gcongr
+  rw [mul_pow, mul_pow, hroot, hvis] at hpow
+  exact (not_lt_of_ge htime) hpow
+
 
 /-! ### Existence and uniqueness -/
 
