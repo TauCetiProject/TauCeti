@@ -48,6 +48,8 @@ Hodge–Tate maps of weights `k i` computes the jumps: they form the multiset of
 
 ## Main definitions
 
+* `PadicComplex.twistSpace j m`: the `PadicAlgCl p`-subspace of elements `c : ℂ_[p]` satisfying
+  `j g • c = χ(j g) ^ m · c` near `1`, together with `PadicComplex.twistSpaceEquivNeg`.
 * `PadicComplex.hodgeTateMaps j ρ γ u`: the Hodge–Tate maps of weight `u` at `γ`.
 * `PadicComplex.hodgeTateMaps.pull`: pulling back Hodge–Tate maps along a `φ`-semilinear map
   `i : T' →ₛₗ[φ] T` that is eventually equivariant near `1` for compatible scalar maps
@@ -57,6 +59,8 @@ Hodge–Tate maps of weights `k i` computes the jumps: they form the multiset of
 
 ## Main results
 
+* `PadicComplex.mul_mem_twistSpace` and `PadicComplex.inv_mem_twistSpace`: weight additivity and
+  negation for `PadicComplex.twistSpace`.
 * `PadicComplex.mem_span_image_of_mem_hodgeTateMaps`: a Hodge–Tate map of weight `u` in the
   `ℂ_p`-span of Hodge–Tate maps lies in the `PadicAlgCl p`-span of those of weight `u`.
 * `PadicComplex.hodgeTateJump_eq_zero_iff`: when a weight space is finite-dimensional over
@@ -110,6 +114,90 @@ open Topology Filter Module
 
 namespace PadicComplex
 
+section TwistSpace
+
+variable {p : ℕ} [Fact p.Prime] {Γ : Type*} [Monoid Γ]
+
+private theorem eventually_smul_comm (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p))
+    (a : PadicAlgCl p) (c : ℂ_[p]) :
+    ∀ᶠ g in comap j (𝓝 1), j g • (a • c) = a • (j g • c) := by
+  filter_upwards [(mem_range_coe_iff_eventually_smul_eq.1 ⟨a, rfl⟩).comap j] with g ha
+  simp only [Algebra.smul_def, smul_mul', ← coe_eq, ha]
+
+/-- The `PadicAlgCl p`-subspace of elements `c : ℂ_[p]` transforming by the `m`-th power of the
+cyclotomic character near `1` along `j`: `j g • c = twist m (j g).toRingEquiv * c` for `g` in
+`comap j (𝓝 1)`. -/
+noncomputable def twistSpace (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) (m : ℤ) :
+    Submodule (PadicAlgCl p) ℂ_[p] where
+  carrier := {c | ∀ᶠ g in comap j (𝓝 1), j g • c = twist m (j g).toRingEquiv * c}
+  zero_mem' := by simp
+  add_mem' ha hb := by
+    simp only [Set.mem_ofPred_eq] at ha hb ⊢
+    filter_upwards [ha, hb] with g ha hb
+    simp [ha, hb, mul_add]
+  smul_mem' a x hx := by
+    simp only [Set.mem_ofPred_eq] at hx ⊢
+    filter_upwards [hx, eventually_smul_comm j a x] with g hx ha
+    rw [ha, hx, mul_smul_comm]
+
+/-- Membership characterization of `twistSpace j m`. -/
+theorem mem_twistSpace {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)} {m : ℤ} {c : ℂ_[p]} :
+    c ∈ twistSpace j m ↔ ∀ᶠ g in comap j (𝓝 1), j g • c = twist m (j g).toRingEquiv * c :=
+  Iff.rfl
+
+/-- The product of elements in `twistSpace j m` and `twistSpace j n` lies in
+`twistSpace j (m + n)`. -/
+theorem mul_mem_twistSpace {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)} {m n : ℤ}
+    {c d : ℂ_[p]} (hc : c ∈ twistSpace j m) (hd : d ∈ twistSpace j n) :
+    c * d ∈ twistSpace j (m + n) := by
+  rw [mem_twistSpace] at hc hd ⊢
+  filter_upwards [hc, hd] with g hgc hgd
+  rw [smul_mul', hgc, hgd, twist_add]
+  ring
+
+/-- The inverse of an element in `twistSpace j m` lies in `twistSpace j (-m)`. -/
+theorem inv_mem_twistSpace {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)} {m : ℤ} {c : ℂ_[p]}
+    (hc : c ∈ twistSpace j m) : c⁻¹ ∈ twistSpace j (-m) := by
+  rw [mem_twistSpace] at hc ⊢
+  filter_upwards [hc] with g hg
+  rw [smul_inv'', hg, mul_inv, ← twist_neg]
+
+/-- For every weight `m : ℤ`, `twistSpace j m` and `twistSpace j (-m)` are isomorphic as
+`PadicAlgCl p`-vector spaces: if some nonzero `c₀ ∈ twistSpace j m` exists, multiplication by
+`c₀⁻¹ * c₀⁻¹` gives an isomorphism with inverse multiplication by `c₀ * c₀`, and otherwise both
+spaces are `⊥`. -/
+noncomputable def twistSpaceEquivNeg
+    (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) (m : ℤ) :
+    twistSpace j m ≃ₗ[PadicAlgCl p] twistSpace j (-m) := by
+  classical
+  by_cases hne : ∃ c₀ : ℂ_[p], c₀ ≠ 0 ∧ c₀ ∈ twistSpace j m
+  · -- If `c₀ ≠ 0` has weight `m`, multiplying by `c₀⁻²` (weight `-2m`) maps weight `m` to `-m`,
+    -- with inverse given by multiplying by `c₀²` (weight `2m`).
+    let c₀ : ℂ_[p] := hne.choose
+    have hc₀ : c₀ ≠ 0 := hne.choose_spec.1
+    have hmem : c₀ ∈ twistSpace j m := hne.choose_spec.2
+    have hinv : c₀⁻¹ ∈ twistSpace j (-m) := inv_mem_twistSpace hmem
+    have hinv2 : c₀⁻¹ * c₀⁻¹ ∈ twistSpace j (-m + -m) := mul_mem_twistSpace hinv hinv
+    have hmem2 : c₀ * c₀ ∈ twistSpace j (m + m) := mul_mem_twistSpace hmem hmem
+    refine LinearEquiv.ofLinearMap
+      { toFun := fun x ↦ ⟨x.val * (c₀⁻¹ * c₀⁻¹),
+          by convert mul_mem_twistSpace x.property hinv2 using 2; ring⟩
+        map_add' := fun x y ↦ Subtype.ext (add_mul x.val y.val _)
+        map_smul' := fun a x ↦ Subtype.ext (by simp [Algebra.smul_def, mul_assoc]) }
+      { toFun := fun y ↦ ⟨y.val * (c₀ * c₀),
+          by convert mul_mem_twistSpace y.property hmem2 using 2; ring⟩
+        map_add' := fun x y ↦ Subtype.ext (add_mul x.val y.val _)
+        map_smul' := fun a x ↦ Subtype.ext (by simp [Algebra.smul_def, mul_assoc]) }
+      (by ext y; simp [mul_assoc, hc₀]) (by ext x; simp [mul_assoc, hc₀])
+  · have hbot1 : twistSpace j m = ⊥ :=
+      (Submodule.eq_bot_iff _).mpr fun c hc ↦ by_contra fun hne0 ↦ hne ⟨c, hne0, hc⟩
+    have hbot2 : twistSpace j (-m) = ⊥ :=
+      (Submodule.eq_bot_iff _).mpr fun c hc ↦ by_contra fun hne0 ↦
+        hne ⟨c⁻¹, inv_ne_zero hne0, by simpa only [neg_neg] using inv_mem_twistSpace hc⟩
+    exact (LinearEquiv.ofEq _ _ hbot1).trans (LinearEquiv.ofEq _ _ hbot2).symm
+
+end TwistSpace
+
 variable {p : ℕ} [Fact p.Prime] {Γ R T : Type*} [Monoid Γ] [CommSemiring R] [AddCommMonoid T]
   [Module R T] (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) (ρ : Representation R Γ T)
   (γ : R →+* ℂ_[p])
@@ -125,9 +213,8 @@ noncomputable def hodgeTateMaps (u : ℤ) : Submodule (PadicAlgCl p) (T →ₛ�
     filter_upwards [hf x, hf' x] with g h h'
     simp [h, h', mul_add, algEquiv_smul_add]
   smul_mem' a f hf x := by
-    filter_upwards [hf x, (mem_range_coe_iff_eventually_smul_eq.1 ⟨a, rfl⟩).comap j] with g h ha
-    simp only [LinearMap.smul_apply, Algebra.smul_def, algEquiv_smul_mul, h]
-    rw [← coe_eq, ha, mul_left_comm]
+    filter_upwards [hf x, eventually_smul_comm j a (f x)] with g h ha
+    rw [LinearMap.smul_apply, LinearMap.smul_apply, ha, h, mul_smul_comm a]
 
 variable {j ρ γ} in
 theorem mem_hodgeTateMaps {u : ℤ} {f : T →ₛₗ[γ] ℂ_[p]} :
