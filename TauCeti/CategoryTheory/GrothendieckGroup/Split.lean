@@ -307,18 +307,19 @@ variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C] [HasBinaryBiproducts
   {D : Type u'} [Category.{v'} D] [HasZeroMorphisms D] [HasBinaryBiproducts D]
   [EssentiallySmall.{w'} D]
 
-private lemma freeMap_splitRelation (F : C ⥤ D) [F.PreservesZeroMorphisms]
-    [PreservesBiproductsOfShape WalkingPair F] (X Y : C) :
+/-- A functor maps a split relation to the split relation of its images whenever it
+preserves the binary biproduct up to isomorphism of objects. -/
+lemma _root_.CategoryTheory.Functor.freeMap_splitRelation_of_iso (F : C ⥤ D) {X Y : C}
+    (e : F.obj (X ⊞ Y) ≅ F.obj X ⊞ F.obj Y) :
     freeMap F (splitRelation X Y) = splitRelation (F.obj X) (F.obj Y) := by
-  have : PreservesBinaryBiproducts F := preservesBinaryBiproducts_of_preservesBiproducts F
-  rw [splitRelation_def, map_sub, map_sub, freeMap_freeOf, freeMap_freeOf, freeMap_freeOf,
-    freeOf_congr (F.mapBiprod X Y), splitRelation_def]
+  simp only [splitRelation_def, map_sub, freeMap_freeOf, freeOf_congr e]
 
 private lemma freeMap_splitRelations_mem_closure (F : C ⥤ D) [F.PreservesZeroMorphisms]
     [PreservesBiproductsOfShape WalkingPair F] :
     ∀ r ∈ splitRelations C, freeMap F r ∈ AddSubgroup.closure (splitRelations D) := by
   rintro _ ⟨X, Y, rfl⟩
-  rw [freeMap_splitRelation]
+  have : PreservesBinaryBiproducts F := preservesBinaryBiproducts_of_preservesBiproducts F
+  rw [F.freeMap_splitRelation_of_iso (F.mapBiprod X Y)]
   exact AddSubgroup.subset_closure (splitRelation_mem_splitRelations _ _)
 
 namespace SplitK0
