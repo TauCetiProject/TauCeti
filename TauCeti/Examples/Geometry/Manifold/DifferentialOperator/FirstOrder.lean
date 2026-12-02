@@ -67,9 +67,19 @@ theorem coe_coord : ⇑coord = fun x ↦ x :=
 /-- The function `x²` on `ℝ`. -/
 def coordSq : C^∞⟮𝓘(ℝ), ℝ; ℝ⟯ := ⟨fun x ↦ x ^ 2, (contDiff_id.pow 2).contMDiff⟩
 
+/-- The function `coordSq` is `x ↦ x²`. -/
+@[simp]
+theorem coe_coordSq : ⇑coordSq = fun x ↦ x ^ 2 :=
+  funext fun _ ↦ rfl
+
 /-- The function `2 + x` on `ℝ`. -/
 def twoAddCoord : C^∞⟮𝓘(ℝ), ℝ; ℝ⟯ :=
   ⟨fun x ↦ 2 + x, (contDiff_const.add contDiff_id).contMDiff⟩
+
+/-- The function `twoAddCoord` is `x ↦ 2 + x`. -/
+@[simp]
+theorem coe_twoAddCoord : ⇑twoAddCoord = fun x ↦ 2 + x :=
+  funext fun _ ↦ rfl
 
 /-- The derivation `∂ = d/dx` of `C^∞(ℝ)`. -/
 noncomputable abbrev dx : Derivation ℝ C^∞⟮𝓘(ℝ), ℝ; ℝ⟯ C^∞⟮𝓘(ℝ), ℝ; ℝ⟯ :=
@@ -84,7 +94,6 @@ theorem dx_coord : dx coord = 1 := by
 /-- `(∂ x²)(3) = 6`. -/
 theorem dx_coordSq_three : dx coordSq 3 = 6 := by
   rw [lineDerivation_one_apply_eq_deriv]
-  simp [coordSq]
   norm_num
 
 /-! ### Real derivations and vector fields -/
@@ -96,12 +105,11 @@ example : mvfderiv 𝓘(ℝ) coordSq 3 (dx.vectorField 3) = 6 := by
 -- The vector field of `(2 + x) ∂` at `x = 3` is `5 ∂`.
 example : (twoAddCoord • dx).vectorField 3 = (5 : ℝ) • dx.vectorField 3 := by
   rw [Derivation.vectorField_smul]
-  norm_num [twoAddCoord]
+  norm_num
 
 -- The value of `(2 + x) ∂` on `x²` at `x = 3` is `30 = 5 · 6`.
 example : (twoAddCoord • dx) coordSq 3 = 30 := by
-  simp
-  norm_num [twoAddCoord, coordSq]
+  norm_num
 
 /-- The commutator `⁅x ∂, ∂⁆ = -∂`. -/
 theorem lie_coord_smul_dx : ⁅coord • dx, dx⁆ = -dx := by
@@ -146,10 +154,8 @@ example : dxAddIMulTwoDx coordSqAddIMulCoord 3 = 4 + 13 * Complex.I := by
     ext x
     simp [coordSqAddIMulCoord]
   have hY₁ : ((2 : ℝ) • dx) coord 3 = 2 := by
-    rw [smul_apply, ContMDiffMap.coe_smul, Pi.smul_apply, dx_coord]
-    norm_num
+    norm_num [dx_coord]
   have hY₂ : ((2 : ℝ) • dx) coordSq 3 = 12 := by
-    rw [smul_apply, ContMDiffMap.coe_smul, Pi.smul_apply, dx_coordSq_three]
     norm_num
   rw [dxAddIMulTwoDx, complexDerivationEquivComplexifiedVectorField_symm_apply_apply, hre, him]
   simp only [Derivation.derivationEquivSmoothVectorField_apply_apply,
@@ -176,7 +182,6 @@ theorem conj_I_smul_one_ne :
     ContMDiffMap.conj (Complex.I • (1 : C^∞⟮𝓘(ℝ), ℝ; 𝓘(ℝ, ℂ), ℂ⟯)) ≠
       Complex.I • ContMDiffMap.conj 1 := fun h ↦ by
   have := congr($h 0)
-  simp at this
   norm_num [Complex.ext_iff] at this
 
 -- Hence conjugation, which is real-linear, is not complex-linear.
@@ -219,7 +224,6 @@ theorem fst_firstOrderOperatorsEquivSmoothVectorFieldProd_dxAddThree (x : ℝ) :
 -- At `x = 2`, `D x² = 16`.
 example : dxAddThree.val coordSq 2 = 16 := by
   rw [dxAddThree_apply]
-  simp [coordSq]
   norm_num
 
 -- This is `4 + 12`: the derivative of `x²` along the vector field `∂`, plus `x² · D 1`.
