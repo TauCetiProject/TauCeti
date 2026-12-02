@@ -196,9 +196,9 @@ def inverseTranspose : unitaryGroup n R ≃* unitaryGroup n R where
 /-- The matrix underlying the inverse transpose of a unitary matrix `u` is `(star u)ᵀ`. -/
 @[simp] theorem coe_inverseTranspose (u : unitaryGroup n R) :
     ((inverseTranspose u : unitaryGroup n R) : Matrix n n R) = (star (u : Matrix n n R))ᵀ := by
-  change (GeneralLinearGroup.inverseTranspose (Unitary.toUnits u) : Matrix n n R) = _
-  rw [GeneralLinearGroup.coe_inverseTranspose]
-  rfl
+  simpa only [Unitary.val_toUnits_apply, GeneralLinearGroup.coe_inverseTranspose,
+    Unitary.val_inv_toUnits_apply, ← Unitary.star_eq_inv, Unitary.coe_star] using
+    congrArg Units.val (toUnits_inverseTranspose u)
 
 /-- Inverse transpose is an involution on the unitary group. -/
 @[simp] theorem inverseTranspose_inverseTranspose (u : unitaryGroup n R) :
