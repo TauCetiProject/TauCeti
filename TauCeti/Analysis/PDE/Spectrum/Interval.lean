@@ -881,28 +881,15 @@ theorem hasEigenvalue_mixedSolutionOperator_laplacian_empty_intervalDomain_iff (
         Lp ℝ 2 (volume.restrict (intervalDomain a b : Set (EuclideanSpace ℝ (Fin 1)))) →ₗ[ℝ]
           Lp ℝ 2 (volume.restrict (intervalDomain a b : Set (EuclideanSpace ℝ (Fin 1))))) μ ↔
       ∃ k : ℕ, μ = (1 + (k * π / (b - a)) ^ 2)⁻¹ := by
-  -- The eigenvalue `(κ + 1)⁻¹` of the solution operator is the Neumann eigenvalue `κ`.
-  have key : ∀ kappa : ℝ, kappa + 1 ≠ 0 →
-      (Module.End.HasEigenvalue (mixedSolutionOperator _ ∅ hB :
-          Lp ℝ 2 (volume.restrict (intervalDomain a b : Set (EuclideanSpace ℝ (Fin 1)))) →ₗ[ℝ]
-            Lp ℝ 2 (volume.restrict (intervalDomain a b : Set (EuclideanSpace ℝ (Fin 1)))))
-          (kappa + 1)⁻¹ ↔ ∃ k : ℕ, kappa = (k * π / (b - a)) ^ 2) := fun kappa hkappa ↦ by
-    rw [hasEigenvalue_mixedSolutionOperator_iff _ hB hkappa,
-      ← exists_ne_zero_forall_inner_gradient_eq_iff_intervalDomain_empty hab]
-    simp_rw [energyFormH1_one_zero_zero_eq_inner]
+  -- The eigenvalue `μ ≠ 0` of the solution operator is the Neumann eigenvalue `μ⁻¹ - 1`.
+  rw [hasEigenvalue_mixedSolutionOperator_iff_ne_zero _ (Set.empty_disjoint _) hB]
+  simp_rw [energyFormH1_one_zero_zero_eq_inner]
+  rw [exists_ne_zero_forall_inner_gradient_eq_iff_intervalDomain_empty hab]
   constructor
-  · intro hμ
-    -- `μ ≠ 0`, since the solution operator is injective.
-    have hμ0 : μ ≠ 0 := by
-      rintro rfl
-      obtain ⟨f, hf⟩ := hμ.exists_hasEigenvector
-      refine hf.2 (mixedSolutionOperator_injective _ (Set.empty_disjoint _) hB ?_)
-      simpa using hf.apply_eq_smul
-    obtain ⟨k, hk⟩ := (key (μ⁻¹ - 1) (by simpa using hμ0)).1 (by simpa using hμ)
+  · rintro ⟨-, k, hk⟩
     exact ⟨k, by rw [← hk, add_sub_cancel, inv_inv]⟩
   · rintro ⟨k, rfl⟩
-    rw [add_comm]
-    exact (key _ (by positivity)).2 ⟨k, rfl⟩
+    exact ⟨by positivity, k, by rw [inv_inv, add_sub_cancel_left]⟩
 
 /-! ### The second Neumann eigenvalue -/
 

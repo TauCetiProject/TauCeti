@@ -113,7 +113,8 @@ needed for `λ₁ > 0`.
   `TauCeti.PDE.resolvent_mixedOperator_neg`: the solution operator of the shifted mixed problem,
   which returns the weak solution, and is the resolvent at `-ω` up to sign; its spectral
   interface `TauCeti.PDE.hasEigenvalue_mixedSolutionOperator_iff` (eigenvalue `(κ + ω)⁻¹` for each
-  mixed eigenvalue `κ`), `TauCeti.PDE.isCompactOperator_mixedSolutionOperator`,
+  mixed eigenvalue `κ`; `TauCeti.PDE.hasEigenvalue_mixedSolutionOperator_iff_ne_zero` for every
+  eigenvalue), `TauCeti.PDE.isCompactOperator_mixedSolutionOperator`,
   `TauCeti.PDE.isSymmetric_mixedSolutionOperator`,
   `TauCeti.PDE.inner_mixedSolutionOperator_self_nonneg` and
   `TauCeti.PDE.mixedSolutionOperator_injective`.
@@ -579,6 +580,33 @@ theorem mixedSolutionOperator_injective
     (hΓ : Disjoint Γ Omega) (hB : IsCoercive (mixedForm hcoeff Γ omega)) :
     Function.Injective (mixedSolutionOperator hcoeff Γ hB) :=
   hB.formSolutionOperator_injective (W1pVanishingOn.denseRange_valueL_two hΓ)
+
+/-- **Every eigenvalue of the mixed solution operator is the reciprocal of a shifted mixed
+eigenvalue**: when `Γ` misses `Ω`, the mixed solution operator has eigenvalue `μ` exactly when
+`μ ≠ 0` and `a(u, v) = (μ⁻¹ - ω) ⟪u, v⟫_{L²(Ω)}` for some nonzero `u ∈ H¹_Γ(Ω)` and every
+`v ∈ H¹_Γ(Ω)`. The eigenvalue `0` is excluded by injectivity
+(`TauCeti.PDE.mixedSolutionOperator_injective`). -/
+theorem hasEigenvalue_mixedSolutionOperator_iff_ne_zero
+    (hcoeff : MemLp (fun x ↦ energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
+    (hΓ : Disjoint Γ Omega) (hB : IsCoercive (mixedForm hcoeff Γ omega)) {μ : ℝ} :
+    Module.End.HasEigenvalue (mixedSolutionOperator hcoeff Γ hB :
+        Lp ℝ 2 (mu.restrict Omega) →ₗ[ℝ] Lp ℝ 2 (mu.restrict Omega)) μ ↔
+      μ ≠ 0 ∧ ∃ u : W1pVanishingOn mu Omega 2 Γ, u ≠ 0 ∧
+        ∀ v : W1pVanishingOn mu Omega 2 Γ,
+          energyFormH1 a b c (u : W1p mu Omega 2) (v : W1p mu Omega 2) =
+            (μ⁻¹ - omega) * ⟪W1p.value (u : W1p mu Omega 2), W1p.value (v : W1p mu Omega 2)⟫_ℝ := by
+  by_cases hμ0 : μ = 0
+  · -- `S f = 0` forces `f = 0`, since `S` is injective.
+    subst hμ0
+    simp only [ne_eq, not_true_eq_false, false_and, iff_false]
+    intro hμ
+    obtain ⟨f, hf⟩ := hμ.exists_hasEigenvector
+    refine hf.2 (mixedSolutionOperator_injective hcoeff hΓ hB ?_)
+    simpa using hf.apply_eq_smul
+  · have h := hasEigenvalue_mixedSolutionOperator_iff hcoeff hB (kappa := μ⁻¹ - omega)
+      (by simpa using hμ0)
+    rw [sub_add_cancel, inv_inv] at h
+    exact h.trans (and_iff_right hμ0).symm
 
 /-- **`(A + ω)⁻¹ = S`.** The resolvent of the mixed realization at `-ω` is minus the mixed
 solution operator. -/
