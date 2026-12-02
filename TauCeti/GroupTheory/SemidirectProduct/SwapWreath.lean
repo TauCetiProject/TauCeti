@@ -26,8 +26,9 @@ Inside `W(G)` live the finite marked groups of Wood's table of reduced Schur mul
 * the **sum-kernel model** `TauCeti.sumKernelModel G`, the kernel of
   `((a, b), t) ↦ [a][b] ∈ Gᵃᵇ`. Its order is `2 |G| |[G, G]|` for finite `G`, it is all of `W(G)`
   exactly when `G` is perfect, and it is marked by its *outside involutions*
-  (`TauCeti.sumKernelMarking G`), the involutions over `σ`. An element `((a, b), σ)` of `W(G)` is an
-  involution exactly when `b = a⁻¹`, and every such element lies in the sum kernel.
+  (`TauCeti.sumKernelMarking G`), the involutions over `σ`, which generate it. An element
+  `((a, b), σ)` of `W(G)` is an involution exactly when `b = a⁻¹`, and every such element lies in
+  the sum kernel.
 * the **graph model**: for an action `φ` of `C₂` on `G` with `θ = φ σ`, the map
   `(g, t) ↦ ((g, θ g), t)` is an injective homomorphism `G ⋊[φ] C₂ → W(G)`
   (`TauCeti.SwapWreath.graphEmbedding`), with image of order `2 |G|`. In `G ⋊[φ] C₂` an element
@@ -248,6 +249,40 @@ theorem conj_mem_sumKernelMarking {x : sumKernelModel G} (hx : x ∈ sumKernelMa
   refine ⟨?_, by rw [conj_pow, hx.2, mul_one, mul_inv_cancel]⟩
   simpa [mul_right_comm, ← mul_assoc] using hx.1
 
+/-- The outside involutions generate the sum-kernel model. Products of the outside involutions
+`((a, a⁻¹), σ)` give the elements `((a, a⁻¹), 1)` and then `((1, ⁅a, b⁆), 1)`, so every element
+`((a, b), 1)` with `a b ∈ [G, G]` is reached as `((a, a⁻¹), 1) ((1, a b), 1)`, and the outside
+involution `((1, 1), σ)` reaches the elements over `σ`. -/
+theorem closure_sumKernelMarking : Subgroup.closure (sumKernelMarking G) = ⊤ := by
+  let K := (Subgroup.closure (sumKernelMarking G)).map (sumKernelModel G).subtype
+  have hσ (a : G) : (⟨(a, a⁻¹), .ofAdd 1⟩ : SwapWreath G) ∈ K := by
+    have hmem : (⟨(a, a⁻¹), .ofAdd 1⟩ : SwapWreath G) ∈ sumKernelModel G := by simp
+    have hmark : (⟨_, hmem⟩ : sumKernelModel G) ∈ sumKernelMarking G :=
+      mem_sumKernelMarking_iff.2 ⟨by simp, rfl⟩
+    exact Subgroup.mem_map_of_mem _ (Subgroup.subset_closure hmark)
+  have hdiag (a : G) : (inl (a, a⁻¹) : SwapWreath G) ∈ K := by
+    convert K.mul_mem (hσ a) (hσ 1) using 1
+    ext <;> simp [ofAdd_one_mul_ofAdd_one]
+  have hcomm : commutator G ≤ K.comap (inl.comp (MonoidHom.inr G G)) := by
+    rw [commutator, Subgroup.commutator_le]
+    intro a _ b _
+    rw [Subgroup.mem_comap]
+    convert K.mul_mem (K.mul_mem (hdiag a⁻¹) (hdiag b⁻¹)) (hdiag (b * a)) using 1
+    ext <;> simp [commutatorElement_def, mul_assoc]
+  refine Subgroup.eq_top_iff' _ |>.2 fun x ↦
+    (Subgroup.mem_map_iff_mem (sumKernelModel G).subtype_injective).1 ?_
+  have hx : (x : SwapWreath G).left.1 * (x : SwapWreath G).left.2 ∈ commutator G := by
+    rw [← Group.Abelianization.ker_of, MonoidHom.mem_ker, map_mul]
+    exact mem_sumKernelModel_iff.1 x.property
+  rw [Subgroup.coe_subtype, ← inl_left_mul_inr_right (x : SwapWreath G)]
+  refine K.mul_mem ?_ ?_
+  · convert K.mul_mem (hdiag (x : SwapWreath G).left.1) (hcomm hx) using 1
+    ext <;> simp
+  · rcases (x : SwapWreath G).right.eq_one_or_eq_ofAdd_one with h | h
+    · simp [h, K.one_mem]
+    · convert hσ 1 using 1
+      ext <;> simp [h]
+
 /-! ### The graph model -/
 
 section Graph
@@ -357,20 +392,6 @@ theorem mul_antidiagonalInclusion_mul_inv {x : sumKernelModel G}
 theorem card_sumKernelModel_of_commGroup [Finite G] :
     Nat.card (sumKernelModel G) = 2 * Nat.card G := by
   rw [card_sumKernelModel, commutator_eq_bot, Subgroup.card_bot, mul_one]
-
-/-- The outside involutions generate the anti-diagonal model: an element `((a, a⁻¹), 1)` is the
-product of the outside involutions `((a, a⁻¹), σ)` and `((1, 1), σ)`. -/
-theorem closure_sumKernelMarking : Subgroup.closure (sumKernelMarking G) = ⊤ := by
-  refine Subgroup.eq_top_iff' _ |>.2 fun x ↦ ?_
-  by_cases hx : (x : SwapWreath G).right = 1
-  · let s : sumKernelModel G := ⟨inr (.ofAdd 1), inr_mem_sumKernelModel G _⟩
-    have hs : s ∈ sumKernelMarking G :=
-      mem_sumKernelMarking_iff_of_commGroup.2 one_ne_ofAdd_one.symm
-    have hxs : x * s ∈ sumKernelMarking G := mem_sumKernelMarking_iff_of_commGroup.2 <| by
-      simp [s, hx]
-    simpa using Subgroup.mul_mem _ (Subgroup.subset_closure hxs)
-      (Subgroup.inv_mem _ (Subgroup.subset_closure hs))
-  · exact Subgroup.subset_closure (mem_sumKernelMarking_iff_of_commGroup.2 hx)
 
 /-- For a finite commutative group `G` of odd order, the outside involutions of the anti-diagonal
 model are a single conjugacy class: conjugating `((a, a⁻¹), σ)` by `((b, b⁻¹), 1)` gives
