@@ -32,7 +32,7 @@ Chern number of the product. Along the slice `P × {m}` the complex tangent bund
 bundle isomorphisms (`TauCeti.clutchingNumber_map_of_continuousLinearEquiv`), the Whitney sum
 formula (`TauCeti.clutchingNumber_prod`) and the vanishing on trivial bundles
 (`TauCeti.clutchingNumber_trivial`) give the formula. The swap of the factors, a symplectomorphism
-from `τ × σ` to `σ × τ` (`TauCeti.SmoothTwoForm.mpullback_swap_prod`), turns it into the formula
+from `τ × σ` to `σ × τ` (`TauCeti.SmoothTwoForm.mpullback_prodComm_prod`), turns it into the formula
 for spheres of the second factor.
 
 The ruling classes of `S² × S²`, and the class `[S² × pt]` of `S²(a) × T` in Gromov's proof of
@@ -173,7 +173,7 @@ theorem firstChernHom_prod_map_const_prodMk (hσ : σ.IsNondegenerate) (hτ : τ
   -- `z ↦ (z, m)` of the first factor to `z ↦ (m, z)`.
   rw [← hτ.firstChernHom_prod_map_prodMk_const hσ x m b,
     ← firstChernHom_map_of_mpullback_eq (hτ.prod hσ) (hσ.prod hτ) (Diffeomorph.prodComm I' I M P ∞)
-      (mpullback_swap_prod σ τ), HomotopyGroup.map_comp_apply]
+      (mpullback_prodComm_prod τ σ), HomotopyGroup.map_comp_apply]
   -- `Diffeomorph.prodComm` is `Prod.swap`, so both sides are the class of `z ↦ (m, z)`.
   rfl
 
