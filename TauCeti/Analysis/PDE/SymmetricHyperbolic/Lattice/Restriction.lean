@@ -82,9 +82,8 @@ noncomputable def gridPoint (h : ℝ) (j : Fin n → ℤ) : EuclideanSpace ℝ (
 theorem norm_gridPoint_add_single_sub_gridPoint_sub_single {h : ℝ} (hh : 0 ≤ h)
     (j : Fin n → ℤ) (i : Fin n) :
     ‖gridPoint h (j + Pi.single i 1) - gridPoint h (j - Pi.single i 1)‖ = 2 * h := by
-  rw [gridPoint_add, gridPoint_sub, gridPoint_single, add_sub_sub_cancel, ← two_smul ℝ,
-    norm_smul, PiLp.norm_single, Real.norm_eq_abs, Real.norm_eq_abs, abs_two,
-    abs_of_nonneg hh]
+  rw [gridPoint_add, gridPoint_sub, gridPoint_single, add_sub_sub_cancel, ← two_smul ℝ]
+  simp [norm_smul, abs_of_nonneg hh]
 
 /-- A lattice index whose grid point has `i`-th coordinate at most `R` in absolute value satisfies
 `|jᵢ| ≤ ⌊R/h⌋`. -/

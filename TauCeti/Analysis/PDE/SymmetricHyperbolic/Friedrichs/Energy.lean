@@ -88,35 +88,26 @@ theorem friedrichsOp_apply_dotProduct_self_le {h k : ℝ} (hn : n ≠ 0) (hμ : 
           (((2 * n : ℝ)⁻¹ • 1 - (k / (2 * h)) • a i j) *ᵥ v (j + Pi.single i 1)) +
         v (j - Pi.single i 1) ⬝ᵥ
           (((2 * n : ℝ)⁻¹ • 1 + (k / (2 * h)) • a i j) *ᵥ v (j - Pi.single i 1))) := by
-  classical
   have hk2 : k / (2 * h) = k / h / 2 := by ring
-  let W : Fin n × Bool → Matrix (Fin N) (Fin N) ℝ := fun p ↦
-    if p.2 then (2 * n : ℝ)⁻¹ • 1 - (k / (2 * h)) • a p.1 j
-    else (2 * n : ℝ)⁻¹ • 1 + (k / (2 * h)) • a p.1 j
-  let w : Fin n × Bool → Fin N → ℝ := fun p ↦
-    if p.2 then v (j + Pi.single p.1 1) else v (j - Pi.single p.1 1)
-  have hW : ∀ p ∈ (Finset.univ : Finset (Fin n × Bool)), (W p).PosSemidef := by
-    rintro ⟨i, _ | _⟩ -
-    · simpa only [W, hk2, Bool.false_eq_true, ite_false] using
+  -- index the weights and shifted states by `Fin n ⊕ Fin n`: `inl` for `j + eᵢ`, `inr` for `j − eᵢ`
+  let W : Fin n ⊕ Fin n → Matrix (Fin N) (Fin N) ℝ :=
+    Sum.elim (fun i ↦ (2 * n : ℝ)⁻¹ • 1 - (k / (2 * h)) • a i j)
+      (fun i ↦ (2 * n : ℝ)⁻¹ • 1 + (k / (2 * h)) • a i j)
+  let w : Fin n ⊕ Fin n → Fin N → ℝ :=
+    Sum.elim (fun i ↦ v (j + Pi.single i 1)) (fun i ↦ v (j - Pi.single i 1))
+  have hW : ∀ p ∈ (Finset.univ : Finset (Fin n ⊕ Fin n)), (W p).PosSemidef := by
+    rintro (i | i) -
+    · simpa only [W, Sum.elim_inl, hk2] using
+        TauCeti.posSemidef_inv_two_mul_smul_one_sub_smul (hsymm i j) hμ hn (hcfl i j)
+    · simpa only [W, Sum.elim_inr, hk2] using
         TauCeti.posSemidef_inv_two_mul_smul_one_add_smul (hsymm i j) hμ hn (hcfl i j)
-    · have hneg : ∀ ξ : Fin N → ℝ, n * (k / h) * |ξ ⬝ᵥ (-a i j *ᵥ ξ)| ≤ ξ ⬝ᵥ ξ := by
-        intro ξ
-        simpa only [neg_mulVec, dotProduct_neg, abs_neg] using hcfl i j ξ
-      simpa only [W, hk2, ite_true, smul_neg, ← sub_eq_add_neg] using
-        TauCeti.posSemidef_inv_two_mul_smul_one_add_smul (hsymm i j).neg hμ hn hneg
-  have hsum : ∑ p ∈ (Finset.univ : Finset (Fin n × Bool)), W p = 1 := by
-    rw [Fintype.sum_prod_type]
-    simp only [Fintype.sum_bool, W, ite_true, Bool.false_eq_true, ite_false]
-    rw [sum_inv_two_mul_smul_one_sub_add hn]
-    simp
-  have key := TauCeti.star_sum_mulVec_dotProduct_self_le Finset.univ W hW hsum w
-  have hPv : ∑ p ∈ (Finset.univ : Finset (Fin n × Bool)), W p *ᵥ w p =
-      friedrichsOp h k a v j := by
-    rw [friedrichsOp_apply_eq_sum_weights, Fintype.sum_prod_type]
-    simp only [Fintype.sum_bool, W, w, ite_true, Bool.false_eq_true, ite_false]
-  rw [hPv, Fintype.sum_prod_type] at key
-  simpa only [star_trivial, Fintype.sum_bool, W, w, ite_true, Bool.false_eq_true, ite_false]
-    using key
+  have hsum : ∑ p ∈ (Finset.univ : Finset (Fin n ⊕ Fin n)), W p = 1 := by
+    simp only [W, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, ← Finset.sum_add_distrib,
+      sum_inv_two_mul_smul_one_sub_add hn, sub_self, Finset.sum_const_zero, add_zero]
+  rw [friedrichsOp_apply_eq_sum_weights]
+  simpa only [W, w, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, star_trivial,
+    ← Finset.sum_add_distrib] using
+    TauCeti.star_sum_mulVec_dotProduct_self_le Finset.univ W hW hsum w
 
 /-- Summing the pointwise positive-weights bound over the lattice: `‖P v‖²_h` is at most the sum
 over `i` of the pairings of the shifted states `v(· ± eᵢ)` with the weights
@@ -197,8 +188,8 @@ theorem gridNormSq_friedrichsOp_le {h k ℓ : ℝ} (hh : 0 < h) (hk : 0 ≤ k) (
     -- apply the lattice bound `hℓ` pointwise
     _ ≤ h ^ n * ∑ y ∈ v.support, (1 + n * (k / (2 * h)) * ℓ) * (v y ⬝ᵥ v y) := by
         refine mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun y _ ↦ ?_) (pow_nonneg hh.le n)
-        rw [add_mulVec, one_mulVec, smul_mulVec, sum_mulVec, dotProduct_add, dotProduct_smul,
-          dotProduct_sum, smul_eq_mul]
+        simp only [add_mulVec, one_mulVec, smul_mulVec, sum_mulVec, dotProduct_add,
+          dotProduct_smul, dotProduct_sum, smul_eq_mul]
         have hb : ∑ i, v y ⬝ᵥ ((a i (y + Pi.single i 1) - a i (y - Pi.single i 1)) *ᵥ v y) ≤
             n * (ℓ * (v y ⬝ᵥ v y)) := by
           simpa only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] using

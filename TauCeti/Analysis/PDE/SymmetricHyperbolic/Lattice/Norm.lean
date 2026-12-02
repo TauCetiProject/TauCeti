@@ -144,9 +144,10 @@ theorem gridPairing_sq_le (h : ℝ) (v w : State n N) :
     gridPairing h v w ^ 2 ≤ gridNormSq h v * gridNormSq h w := by
   classical
   set s := v.support ∪ w.support
-  rw [gridPairing_eq_sum_of_subset h v w (Finset.subset_union_left (s₂ := w.support)),
-    gridNormSq_eq_sum_of_subset h v (Finset.subset_union_left (s₂ := w.support)),
-    gridNormSq_eq_sum_of_subset h w (Finset.subset_union_right (s₁ := v.support))]
+  have hv : v.support ⊆ s := Finset.subset_union_left
+  have hw : w.support ⊆ s := Finset.subset_union_right
+  rw [gridPairing_eq_sum_of_subset h v w hv, gridNormSq_eq_sum_of_subset h v hv,
+    gridNormSq_eq_sum_of_subset h w hw]
   have key : (∑ j ∈ s, v j ⬝ᵥ w j) ^ 2 ≤
       (∑ j ∈ s, v j ⬝ᵥ v j) * ∑ j ∈ s, w j ⬝ᵥ w j := by
     simp only [dotProduct, ← Finset.sum_product']

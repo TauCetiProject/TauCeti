@@ -36,7 +36,8 @@ stability theorem (P. D. Lax,
 ## Main declarations
 
 * `TauCeti.star_sum_mulVec_dotProduct_self_le`: the positive-weights inequality.
-* `TauCeti.posSemidef_inv_two_mul_smul_one_add_smul`: the CFL weights `(2n)⁻¹ + (μ/2) A` are
+* `TauCeti.posSemidef_inv_two_mul_smul_one_add_smul` and
+  `TauCeti.posSemidef_inv_two_mul_smul_one_sub_smul`: the CFL weights `(2n)⁻¹ ± (μ/2) A` are
   positive semidefinite.
 * `Matrix.posSemidef_vecMulVec_self`: the outer product `vecMulVec a a` over a ring with trivial
   star.
@@ -414,8 +415,8 @@ theorem star_sum_mulVec_dotProduct_self_le {I d R : Type*} [Fintype d] [Decidabl
   exact sub_nonneg.mp hnonneg
 
 /-- **The CFL weights are positive semidefinite.** If `A` is symmetric, `0 ≤ μ`, `n ≠ 0` and
-`n μ |⟪A ξ, ξ⟫| ≤ |ξ|²` for all `ξ`, then `(2n)⁻¹ + (μ/2) A` is positive semidefinite. Applied to
-`-A` this also gives `(2n)⁻¹ − (μ/2) A`. -/
+`n μ |⟪A ξ, ξ⟫| ≤ |ξ|²` for all `ξ`, then `(2n)⁻¹ + (μ/2) A` is positive semidefinite. See
+`TauCeti.posSemidef_inv_two_mul_smul_one_sub_smul` for `(2n)⁻¹ − (μ/2) A`. -/
 theorem posSemidef_inv_two_mul_smul_one_add_smul {d : Type*} [Fintype d] [DecidableEq d]
     {A : Matrix d d ℝ} (hA : A.IsSymm) {n : ℕ} {μ : ℝ} (hμ : 0 ≤ μ) (hn : n ≠ 0)
     (hcfl : ∀ ξ : d → ℝ, n * μ * |ξ ⬝ᵥ (A *ᵥ ξ)| ≤ ξ ⬝ᵥ ξ) :
@@ -423,8 +424,8 @@ theorem posSemidef_inv_two_mul_smul_one_add_smul {d : Type*} [Fintype d] [Decida
   refine Matrix.PosSemidef.of_dotProduct_mulVec_nonneg
     (isHermitian_iff_isSymm.mpr ((isSymm_one.smul _).add (hA.smul _))) fun ξ ↦ ?_
   have hnpos : (0 : ℝ) < n := Nat.cast_pos.2 (Nat.pos_of_ne_zero hn)
-  rw [star_trivial, add_mulVec, smul_mulVec, one_mulVec, smul_mulVec, dotProduct_add,
-    dotProduct_smul, dotProduct_smul, smul_eq_mul, smul_eq_mul]
+  simp only [star_trivial, add_mulVec, smul_mulVec, one_mulVec, dotProduct_add, dotProduct_smul,
+    smul_eq_mul]
   have hq := mul_le_mul_of_nonneg_left (neg_abs_le (ξ ⬝ᵥ (A *ᵥ ξ)))
     (mul_nonneg hnpos.le hμ)
   have hsum : 0 ≤ ξ ⬝ᵥ ξ + n * μ * (ξ ⬝ᵥ (A *ᵥ ξ)) := by nlinarith [hcfl ξ]
@@ -433,5 +434,16 @@ theorem posSemidef_inv_two_mul_smul_one_add_smul {d : Type*} [Fintype d] [Decida
     field_simp
   rw [key]
   exact mul_nonneg (by positivity) hsum
+
+/-- **The CFL weights are positive semidefinite**, the `−` sign: if `A` is symmetric, `0 ≤ μ`,
+`n ≠ 0` and `n μ |⟪A ξ, ξ⟫| ≤ |ξ|²` for all `ξ`, then `(2n)⁻¹ − (μ/2) A` is positive
+semidefinite. -/
+theorem posSemidef_inv_two_mul_smul_one_sub_smul {d : Type*} [Fintype d] [DecidableEq d]
+    {A : Matrix d d ℝ} (hA : A.IsSymm) {n : ℕ} {μ : ℝ} (hμ : 0 ≤ μ) (hn : n ≠ 0)
+    (hcfl : ∀ ξ : d → ℝ, n * μ * |ξ ⬝ᵥ (A *ᵥ ξ)| ≤ ξ ⬝ᵥ ξ) :
+    ((2 * n : ℝ)⁻¹ • (1 : Matrix d d ℝ) - (μ / 2) • A).PosSemidef := by
+  simpa only [smul_neg, ← sub_eq_add_neg] using
+    posSemidef_inv_two_mul_smul_one_add_smul hA.neg hμ hn fun ξ ↦ by
+      simpa only [neg_mulVec, dotProduct_neg, abs_neg] using hcfl ξ
 
 end TauCeti
