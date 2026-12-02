@@ -57,6 +57,8 @@ requiring the reference measure itself to be sigma-finite.
   weight is the image measure weighted by that weight.
 * `MeasurableEmbedding.map_withDensity_comp`: the same along a measurable embedding, with no
   measurability of the weight.
+* `MeasureTheory.Measure.quasiMeasurePreserving_of_map_eq_withDensity`: a map whose pushforward
+  has a density with respect to a target measure is quasi-measure-preserving.
 * `MeasureTheory.Measure.map_withDensity_of_involutive_map_eq_withDensity`: pushing a weighted
   measure forward along a measurable involution whose image of the reference measure has
   density `j`.
@@ -291,6 +293,13 @@ theorem map_withDensity_comp {μ : Measure α} {f : α → β} {g : β → ℝ�
     (μ.withDensity (g ∘ f)).map f = (μ.map f).withDensity g :=
   map_withDensity_eq_withDensity (jac := fun _ => 1) hf aemeasurable_const hg (by simp) (by simp)
 
+/-- If the pushforward `μ.map f` has a density with respect to `ν`, then an a.e.-measurable map
+`f` is quasi-measure-preserving from `μ` to `ν`. -/
+theorem quasiMeasurePreserving_of_map_eq_withDensity {μ : Measure α} {ν : Measure β} {f : α → β}
+    {j : β → ℝ≥0∞} (hf : AEMeasurable f μ) (hμ : μ.map f = ν.withDensity j) :
+    QuasiMeasurePreserving f μ ν :=
+  ⟨hf, hμ ▸ withDensity_absolutelyContinuous ν j⟩
+
 /-- **Change of density under an involution.** If `f` is a measurable involution satisfying
 `μ.map f = μ.withDensity j`, then pushing `μ.withDensity g` forward by `f` gives
 `μ.withDensity fun x ↦ g (f x) * j x`. -/
@@ -298,11 +307,13 @@ theorem map_withDensity_of_involutive_map_eq_withDensity {μ : Measure α} {f : 
     {j g : α → ℝ≥0∞} (hf : Measurable f) (hff : Function.Involutive f)
     (hj : AEMeasurable j μ) (hμ : μ.map f = μ.withDensity j) (hg : AEMeasurable g μ) :
     (μ.withDensity g).map f = μ.withDensity fun x ↦ g (f x) * j x := by
-  have h_ac : μ.map f ≪ μ := hμ ▸ withDensity_absolutelyContinuous _ _
-  have hgf : AEMeasurable (g ∘ f) μ := hg.comp_quasiMeasurePreserving ⟨hf.aemeasurable, h_ac⟩
+  have hf_qmp : QuasiMeasurePreserving f μ μ :=
+    quasiMeasurePreserving_of_map_eq_withDensity hf.aemeasurable hμ
+  have hgf : AEMeasurable (g ∘ f) μ := hg.comp_quasiMeasurePreserving hf_qmp
   have hg_eq : (g ∘ f) ∘ f = g := funext fun x ↦ by simp [hff x]
   conv_lhs => rw [← hg_eq]
-  rw [map_withDensity_comp hf.aemeasurable (hgf.mono_ac h_ac), hμ, ← withDensity_mul₀ hj hgf]
+  rw [map_withDensity_comp hf.aemeasurable (hgf.mono_ac hf_qmp.absolutelyContinuous), hμ,
+    ← withDensity_mul₀ hj hgf]
   congr 1
   ext x
   simp [mul_comm]
@@ -343,9 +354,9 @@ theorem exists_measurable_zero_or_top_partition_of_involutive_map_eq_withDensity
     (hj : AEMeasurable j μ) (hμ : μ.map f = μ.withDensity j) :
     ∃ E : Set α, MeasurableSet E ∧ (∀ᵐ x ∂(μ.restrict Eᶜ), j (f x) * j x = 1) ∧
       ∀ C, MeasurableSet C → C ⊆ E → μ C < ∞ → μ C = 0 := by
+  have hf_qmp : QuasiMeasurePreserving f μ μ :=
+    quasiMeasurePreserving_of_map_eq_withDensity hf.aemeasurable hμ
   have hμ_id : μ = μ.withDensity fun x ↦ hj.mk j (f x) * hj.mk j x := by
-    have hf_qmp : QuasiMeasurePreserving f μ μ :=
-      ⟨hf.aemeasurable, by rw [hμ]; exact withDensity_absolutelyContinuous _ _⟩
     calc
       μ = μ.map (f ∘ f) := by rw [hff.comp_self, Measure.map_id]
       _ = (μ.map f).map f := (Measure.map_map hf hf).symm
@@ -360,9 +371,7 @@ theorem exists_measurable_zero_or_top_partition_of_involutive_map_eq_withDensity
   have hE : MeasurableSet E :=
     (((hj.measurable_mk.comp hf).mul hj.measurable_mk).eq measurable_const).setOf.compl
   refine ⟨E, hE, ?_, fun C hC hCE hCtop ↦ ?_⟩
-  · have hf_qmp : QuasiMeasurePreserving f μ μ :=
-      ⟨hf.aemeasurable, by rw [hμ]; exact withDensity_absolutelyContinuous _ _⟩
-    filter_upwards [ae_restrict_mem hE.compl, ae_restrict_of_ae hj.ae_eq_mk,
+  · filter_upwards [ae_restrict_mem hE.compl, ae_restrict_of_ae hj.ae_eq_mk,
       ae_restrict_of_ae (hf_qmp.ae hj.ae_eq_mk)] with x hxE hx hfx
     rw [hx, hfx]
     exact not_not.mp hxE

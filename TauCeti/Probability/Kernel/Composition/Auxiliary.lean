@@ -92,29 +92,23 @@ theorem auxKernel_of_not_sfinite (K : Kernel (X × Y) (X × Y)) {ρ : Measure Y}
       hρ (by simpa using (inferInstance : SFinite ((Kernel.const X ρ) x)))
     rw [auxKernel, prod_of_not_isSFiniteKernel_right _ hconst, comp_zero]
 
-/-- For an s-finite auxiliary measure `ρ`, `K.auxKernel ρ x` pushes the auxiliary-augmented kernel
-slice `ρ.bind (fun y ↦ K (x, y))` forward to `X`. -/
-theorem auxKernel_apply (K : Kernel (X × Y) (X × Y)) (ρ : Measure Y) [SFinite ρ] (x : X) :
-    K.auxKernel ρ x = (ρ.bind fun y ↦ K (x, y)).map Prod.fst := by
-  ext B hB
-  rw [auxKernel, comp_apply, prod_apply, id_apply, const_apply, Measure.dirac_prod,
-    Measure.map_apply measurable_fst hB, Measure.bind_apply (measurable_fst hB) (by fun_prop),
-    Measure.bind_apply hB (Kernel.aemeasurable _),
-    MeasureTheory.lintegral_map (K.fst.measurable_coe hB) measurable_prodMk_left]
-  simp_rw [fst_apply' _ _ hB]
-  rfl
-
 /-- Evaluation of `K.auxKernel ρ x B` for a measurable set `B` and an s-finite auxiliary measure
 `ρ`. -/
 theorem auxKernel_apply' (K : Kernel (X × Y) (X × Y)) (ρ : Measure Y) [SFinite ρ] (x : X)
     {B : Set X} (hB : MeasurableSet B) :
     K.auxKernel ρ x B = ∫⁻ y, K (x, y) (B ×ˢ univ) ∂ρ := by
-  rw [auxKernel_apply, Measure.map_apply measurable_fst hB,
-    Measure.bind_apply (measurable_fst hB) (by fun_prop)]
-  have hpre : Prod.fst ⁻¹' B = B ×ˢ (univ : Set Y) := by
-    ext ⟨a, b⟩
-    simp
-  rw [hpre]
+  rw [auxKernel, comp_apply, prod_apply, id_apply, const_apply, Measure.dirac_prod,
+    Measure.bind_apply hB (Kernel.aemeasurable _),
+    MeasureTheory.lintegral_map (K.fst.measurable_coe hB) measurable_prodMk_left]
+  simp_rw [fst_apply, Measure.map_apply measurable_fst hB, ← Set.prod_univ]
+
+/-- For an s-finite auxiliary measure `ρ`, `K.auxKernel ρ x` pushes the auxiliary-augmented kernel
+slice `ρ.bind (fun y ↦ K (x, y))` forward to `X`. -/
+theorem auxKernel_apply (K : Kernel (X × Y) (X × Y)) (ρ : Measure Y) [SFinite ρ] (x : X) :
+    K.auxKernel ρ x = (ρ.bind fun y ↦ K (x, y)).map Prod.fst := by
+  ext B hB
+  rw [auxKernel_apply' _ _ _ hB, Measure.map_apply measurable_fst hB,
+    Measure.bind_apply (measurable_fst hB) (by fun_prop), Set.prod_univ]
 
 @[simp]
 theorem auxKernel_id (ρ : Measure Y) [IsProbabilityMeasure ρ] :

@@ -334,14 +334,13 @@ theorem metropolisHastingsKernel_eq_metropolisHastings {π : ι → ℝ} {q : Ma
       (measurable_of_countable _).aemeasurable hs]
     exact setLIntegral_congr_fun hs fun y _ ↦
       ofReal_mul_densityMetropolisAcceptance (hπ x) (hπ y).le (hq x y)
+  have hlint_sing (x y : ι) :
+      ∫⁻ z in {y}, a x z ∂Q x = ENNReal.ofReal (q x y * metropolisAcceptance π q x y) := by
+    simpa [Measure.restrict_singleton] using hlint_set x (measurableSet_singleton y)
+  have hlint_univ (x : ι) :
+      ∫⁻ y, a x y ∂Q x = ∑ y, ENNReal.ofReal (q x y * metropolisAcceptance π q x y) := by
+    simpa [lintegral_count, tsum_fintype] using hlint_set x MeasurableSet.univ
   refine ProbabilityTheory.Kernel.ext fun x ↦ Measure.ext_of_singleton fun y ↦ ?_
-  rw [metropolisHastingsKernel_apply_singleton,
-    ProbabilityTheory.Kernel.metropolisHastings_apply_of_measurable Q ha_meas x
-      (measurableSet_singleton y),
-    hlint_set x (measurableSet_singleton y), ← setLIntegral_univ (f := a x),
-    hlint_set x MeasurableSet.univ, Measure.restrict_univ, lintegral_count, tsum_fintype,
-    Measure.restrict_singleton, Measure.count_singleton y, one_smul,
-    lintegral_dirac' _ (measurable_of_countable _)]
   have hterm_nonneg (z : ι) : 0 ≤ q x z * metropolisAcceptance π q x z :=
     mul_nonneg (hq x z) (metropolisAcceptance_nonneg (hπ x).le (hπ z).le (hq x z) (hq z x))
   have hsum_le : ∑ z, q x z * metropolisAcceptance π q x z ≤ 1 :=
@@ -349,11 +348,14 @@ theorem metropolisHastingsKernel_eq_metropolisHastings {π : ι → ℝ} {q : Ma
       mul_le_of_le_one_right (hq x z) (metropolisAcceptance_le_one π q x z)).trans (hq₁ x)
   have hsum_nonneg : 0 ≤ ∑ z, q x z * metropolisAcceptance π q x z :=
     Finset.sum_nonneg fun z _ ↦ hterm_nonneg z
-  rw [← ENNReal.ofReal_sum_of_nonneg fun z _ ↦ hterm_nonneg z, ← ENNReal.ofReal_one,
-    ← ENNReal.ofReal_sub _ hsum_nonneg, metropolisHastingsMatrix_apply]
+  rw [metropolisHastingsKernel_apply_singleton,
+    ProbabilityTheory.Kernel.metropolisHastings_apply_of_measurable Q ha_meas x
+      (measurableSet_singleton y),
+    hlint_sing, hlint_univ, metropolisHastingsMatrix_apply]
   by_cases hxy : x = y
   · subst hxy
-    simp [← ENNReal.ofReal_add (hterm_nonneg x) (sub_nonneg.mpr hsum_le)]
+    simp [ENNReal.ofReal_add (hterm_nonneg x) (sub_nonneg.mpr hsum_le),
+      ENNReal.ofReal_sub _ hsum_nonneg, ENNReal.ofReal_sum_of_nonneg fun z _ ↦ hterm_nonneg z]
   · simp [hxy]
 
 end TauCeti

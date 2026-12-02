@@ -422,7 +422,7 @@ theorem isReversible_deterministicMetropolisHastings_of_map_eq_withDensity {lam 
     Measure.map_withDensity_of_involutive_map_eq_withDensity hf hff hj.aemeasurable hlam
       (hp.mul ha).aemeasurable]
   have hf_qmp : QuasiMeasurePreserving f lam lam :=
-    ⟨hf.aemeasurable, by rw [hlam]; exact MeasureTheory.withDensity_absolutelyContinuous _ _⟩
+    Measure.quasiMeasurePreserving_of_map_eq_withDensity hf.aemeasurable hlam
   have hj0 : ∀ᵐ x ∂lam, j x ≠ 0 :=
     Measure.ae_ne_zero_of_involutive_map_eq_withDensity hf hff hj.aemeasurable hlam
   obtain ⟨E, hE, hEc, hEzero⟩ :=
