@@ -113,14 +113,13 @@ variable {M : Type*} [MonoidWithZero M] [TopologicalSpace M] [SeparatelyContinuo
 `s` topologically nilpotent and `U` a neighbourhood of `0`, `a * s ^ n` lies in `U` for all large
 `n`; for instance, `U` may be an open subring.
 
-Multiplication by `a` is continuous, so `U` pulls back to a neighbourhood of `0`, and the powers of
-`s` converge to `0`. Neither commutativity nor continuity of addition is used — only
-`SeparatelyContinuousMul` — and no Huber structure enters, which is why this sits here rather than
-beside the ring-of-definition form it generalises,
-`TauCeti.Huber.PairOfDefinition.exists_pow_idealOfDefinition_mul_mem`. -/
+Neither commutativity nor continuity of addition is assumed — only `SeparatelyContinuousMul` — and
+no Huber structure enters, which is why this sits here rather than beside the ring-of-definition
+form it generalises, `TauCeti.Huber.PairOfDefinition.exists_pow_idealOfDefinition_mul_mem`. -/
 theorem eventually_mul_pow_mem_of_isTopologicallyNilpotent {s : M}
     (hs : IsTopologicallyNilpotent s) {U : Set M} (hU : U ∈ 𝓝 0) (a : M) :
     ∀ᶠ n : ℕ in atTop, a * s ^ n ∈ U :=
+  -- multiplication by `a` pulls `U` back to a neighbourhood of `0`, which the powers of `s` enter
   hs ((continuous_const_mul a).tendsto' 0 0 (mul_zero a) hU)
 
 /-- The existential form of `eventually_mul_pow_mem_of_isTopologicallyNilpotent`: some power of a
@@ -130,14 +129,15 @@ theorem exists_mul_pow_mem_of_isTopologicallyNilpotent {s : M}
     ∃ n : ℕ, a * s ^ n ∈ U :=
   (eventually_mul_pow_mem_of_isTopologicallyNilpotent hs hU a).exists
 
-/-- **A positive power of an element is topologically nilpotent exactly when the element is.** The
-forward direction writes `a ^ k = a ^ (k % m) * (a ^ m) ^ (k / m)` and absorbs the finitely many
-factors `a ^ r` with `r < m` by continuity of multiplication by a constant; the reverse direction
-is `IsTopologicallyNilpotent.pow`, which needs no continuity of multiplication. -/
+/-- **A positive power of an element is topologically nilpotent exactly when the element is.**
+Compare `isUnit_pow_iff`. The reverse direction alone is `IsTopologicallyNilpotent.pow`, which needs
+no continuity of multiplication. -/
+@[simp]
 theorem isTopologicallyNilpotent_pow_iff {a : M} {m : ℕ} (hm : m ≠ 0) :
     IsTopologicallyNilpotent (a ^ m) ↔ IsTopologicallyNilpotent a := by
   refine ⟨fun h U hU ↦ ?_, fun h ↦ h.pow hm⟩
-  -- eventually in `q`, every `a ^ r * (a ^ m) ^ q` with `r < m` lies in `U`
+  -- write `a ^ k = a ^ (k % m) * (a ^ m) ^ (k / m)` and absorb the finitely many factors `a ^ r`
+  -- with `r < m`: eventually in `q`, every `a ^ r * (a ^ m) ^ q` with `r < m` lies in `U`
   have hr : ∀ᶠ q : ℕ in atTop, ∀ r ∈ Set.Iio m, a ^ r * (a ^ m) ^ q ∈ U :=
     (eventually_all_finite (Set.finite_Iio m)).mpr fun r _ ↦
       eventually_mul_pow_mem_of_isTopologicallyNilpotent h hU (a ^ r)
@@ -172,11 +172,11 @@ variable {R : Type*} [CommRing R] [TopologicalSpace R]
 
 /-- **Topologically nilpotent elements lie in the Jacobson radical** as soon as some ideal `I`
 that is a neighbourhood of `0` does, for instance when `I` is open and `R` is `I`-adically
-complete (`IsAdicComplete.le_jacobson`): a power of a topologically nilpotent element lies in `I`,
-and the Jacobson radical is radical. -/
+complete (`IsAdicComplete.le_jacobson`). -/
 theorem IsTopologicallyNilpotent.mem_jacobson {I : Ideal R} (hI : (I : Set R) ∈ 𝓝 0)
     (hIJ : I ≤ Ring.jacobson R) {a : R} (ha : IsTopologicallyNilpotent a) :
     a ∈ Ring.jacobson R :=
+  -- a power of `a` lies in `I`, and the Jacobson radical is radical
   (Ring.isRadical_jacobson R).radical_le_iff.mpr hIJ (ha.exists_pow_mem_of_mem_nhds hI)
 
 /-- In a linearly topologized ring, the topological nilradical lies in the Jacobson radical as soon
