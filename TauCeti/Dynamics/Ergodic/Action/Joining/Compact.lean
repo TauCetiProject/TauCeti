@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Dynamics.Ergodic.Action.Joining
 public import Mathlib.MeasureTheory.Measure.Prokhorov
+public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Action
+public import TauCeti.MeasureTheory.OptimalTransport.Compactness
 
 /-!
 # The set of joinings of continuous actions
@@ -17,16 +19,15 @@ studies the set of all joinings of `μ` and `ν` for the two actions (`TauCeti.I
 The joinings form a convex subset of `Measure (X × Y)` over `ℝ≥0∞`, with no topological
 hypotheses. For continuous actions on Borel pseudometrizable spaces, one of them second-countable,
 the joinings form a closed subset of `ProbabilityMeasure (X × Y)` with its topology of
-convergence in distribution (the weak topology). On compact metrizable spaces they therefore form
-a compact set, and when `μ` and `ν` are invariant probability measures this set is nonempty: it
-contains the product joining.
+convergence in distribution (the weak topology): the intersection of the closed set of couplings
+(`TauCeti.isClosed_setOfPred_isCoupling`) with the closed set of invariant probability measures
+(`MeasureTheory.ProbabilityMeasure.isClosed_setOf_smulInvariantMeasure`). On compact metrizable
+spaces they therefore form a compact set, and when `μ` and `ν` are invariant probability measures
+this set is nonempty: it contains the product joining.
 
 ## Main results
 
 * `TauCeti.convex_setOf_isJoiningSMul`: the joinings of `μ` and `ν` form a convex set.
-* `TauCeti.isJoiningSMul_iff_map_eq`: for a probability measure on `X × Y`, being a joining is
-  the condition that its marginals are `μ` and `ν` and that it is fixed by the push-forward along
-  every `(m • ·)`.
 * `TauCeti.isClosed_setOf_isJoiningSMul`: for continuous actions on pseudometrizable spaces, one
   of them second-countable, the joinings form a closed set of probability measures.
 * `TauCeti.isCompact_setOf_isJoiningSMul`: on compact metrizable spaces they form a compact set.
@@ -36,10 +37,10 @@ contains the product joining.
 
 public section
 
-namespace TauCeti
-
 open MeasureTheory Set
 open scoped ENNReal
+
+namespace TauCeti
 
 variable {M X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y] {μ : Measure X} {ν : Measure Y}
 
@@ -57,26 +58,6 @@ theorem convex_setOf_isJoiningSMul [SMul M X] [SMul M Y] :
   rwa [← add_smul, ← add_smul, hab, one_smul, one_smul] at h
 
 variable {M μ ν}
-
-/-- For a probability measure `ξ` on `X × Y` and a measurable action, `ξ` is a joining of the
-probability measures `μ` and `ν` exactly when its marginals are `μ` and `ν` and it is fixed by
-the push-forward along each `(m • ·)`. -/
-@[to_additive /-- For a probability measure `ξ` on `X × Y` and a measurable additive action, `ξ`
-is a joining of the probability measures `μ` and `ν` exactly when its marginals are `μ` and `ν`
-and it is fixed by the push-forward along each `(m +ᵥ ·)`. -/]
-theorem isJoiningSMul_iff_map_eq [SMul M X] [SMul M Y] [MeasurableConstSMul M X]
-    [MeasurableConstSMul M Y] [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
-    (ξ : ProbabilityMeasure (X × Y)) :
-    IsJoiningSMul M μ ν ξ ↔ ξ.map Prod.fst = μ.toProbabilityMeasure ∧
-      ξ.map Prod.snd = ν.toProbabilityMeasure ∧ ∀ m : M, ξ.map (m • ·) = ξ := by
-  simp_rw [← ProbabilityMeasure.toMeasure_injective.eq_iff, ProbabilityMeasure.toMeasure_map,
-    Measure.coe_toProbabilityMeasure, ← Measure.fst.eq_1, ← Measure.snd.eq_1]
-  constructor
-  · rintro ⟨⟨h₁, h₂⟩, hξ⟩
-    exact ⟨h₁, h₂, fun m ↦ (measurePreserving_smul m _).map_eq⟩
-  · rintro ⟨h₁, h₂, h₃⟩
-    refine ⟨⟨h₁, h₂⟩, ⟨fun m s hs ↦ ?_⟩⟩
-    rw [← Measure.map_apply (measurable_const_smul m) hs, h₃ m]
 
 section Topology
 
@@ -96,11 +77,11 @@ theorem isClosed_setOf_isJoiningSMul [SecondCountableTopologyEither X Y] [SMul M
     IsClosed {ξ : ProbabilityMeasure (X × Y) | IsJoiningSMul M μ ν ξ} := by
   by_cases hμν : IsProbabilityMeasure μ ∧ IsProbabilityMeasure ν
   · obtain ⟨_, _⟩ := hμν
-    simp_rw [isJoiningSMul_iff_map_eq, ofPred_and, ofPred_forall]
-    refine .inter (isClosed_eq (ProbabilityMeasure.continuous_map continuous_fst)
-      continuous_const) (.inter (isClosed_eq (ProbabilityMeasure.continuous_map continuous_snd)
-      continuous_const) (isClosed_iInter fun m ↦ ?_))
-    exact isClosed_eq (ProbabilityMeasure.continuous_map (continuous_const_smul m)) continuous_id
+    have h := (isClosed_setOfPred_isCoupling μ.toProbabilityMeasure ν.toProbabilityMeasure).inter
+      (ProbabilityMeasure.isClosed_setOf_smulInvariantMeasure (M := M))
+    simp only [← ofPred_and, Measure.coe_toProbabilityMeasure] at h
+    convert h using 3 with ξ
+    exact ⟨fun hξ ↦ ⟨hξ.isCoupling, hξ.smulInvariantMeasure⟩, fun ⟨h₁, h₂⟩ ↦ ⟨h₁, h₂⟩⟩
   · have h : {ξ : ProbabilityMeasure (X × Y) | IsJoiningSMul M μ ν ξ} = ∅ :=
       eq_empty_of_forall_notMem fun ξ (hξ : IsJoiningSMul M μ ν ξ) ↦ hμν <| by
         rw [← hξ.isCoupling.fst_eq, ← hξ.isCoupling.snd_eq]
