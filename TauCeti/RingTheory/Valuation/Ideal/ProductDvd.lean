@@ -7,8 +7,8 @@ module
 
 public import Mathlib.RingTheory.Spectrum.Prime.Basic
 public import Mathlib.RingTheory.Valuation.ValuationRing
-import Mathlib.RingTheory.Ideal.Quotient.Noetherian
-import Mathlib.RingTheory.Ideal.Quotient.Operations
+
+import TauCeti.RingTheory.Spectrum.Prime.Basic
 
 /-!
 # Divisibility of ideal products in a valuation ring
@@ -17,22 +17,21 @@ Let `φ : T →+* V` map a commutative semiring `T` into a cancellative commutat
 with total divisibility (for instance, any valuation domain), and let `x : V` be a non-unit. If
 `∏ l ∈ s, q l ≤ α` and `x ^ (∑ l ∈ s, e l + 1)` divides `φ(α)`, then `x ^ e l` divides `φ(q l)`
 for some `l ∈ s`. Combining this with the Noetherian prime-product containment
-(`PrimeSpectrum.exists_primeSpectrum_prod_le_and_le`) yields a fixed finite multiset of primes `Z`
-above `α`, depending only on `(T, α)`, such that for every homomorphism `φ : T →+* V` into any
+(`Ideal.exists_primeSpectrum_prod_le_and_le`) yields a fixed finite multiset of primes `Z` above
+`α`, depending only on `(T, α)`, such that for every homomorphism `φ : T →+* V` into any
 valuation domain `V` and every non-unit `x : V`, divisibility of `φ(α)` by `x ^ (Z.card + 1)`
 forces divisibility of `φ(p)` by `x` for some `p ∈ Z`.
 
 ## Main results
 
-* `TauCeti.PreValuationRing.exists_mem_forall_pow_dvd`, `exists_mem_forall_dvd_of_prod_le`,
-  `exists_forall_dvd_of_prod_le`, `exists_mem_multiset_forall_dvd`: ideal-product divisibility in
-  a cancellative ring with total divisibility over `Finset`, `Fintype`, and `Multiset`.
-* `TauCeti.PreValuationRing.exists_mem_map_le_span_pow`: ideal-extension formulation for
+* `RingHom.exists_mem_forall_pow_dvd`, `RingHom.exists_mem_forall_dvd_of_prod_le`,
+  `RingHom.exists_forall_dvd_of_prod_le`, `RingHom.exists_mem_multiset_forall_dvd`: ideal-product
+  divisibility in a cancellative ring with total divisibility over `Finset`, `Fintype`, and
+  `Multiset`.
+* `RingHom.exists_mem_map_le_span_pow`: ideal-extension formulation for
   `α.map φ ≤ Ideal.span {x ^ (∑ l ∈ s, e l + 1)}`.
-* `PrimeSpectrum.exists_primeSpectrum_prod_le_and_le`: every ideal of a Noetherian commutative
-  ring contains a product of finitely many primes each containing it.
-* `TauCeti.PreValuationRing.exists_primeSpectrum_forall_dvd_of_isNoetherianRing`: uniform finite
-  prime-divisibility bound for maps from a Noetherian ring into arbitrary valuation rings.
+* `Ideal.exists_primeSpectrum_forall_dvd_of_isNoetherianRing`: uniform finite prime-divisibility
+  bound for maps from a Noetherian ring into arbitrary valuation rings.
 
 ## Provenance
 
@@ -43,7 +42,7 @@ Adapted and generalized from `New.Variety.exists_factor_forall_dvd` and
 
 public section
 
-namespace TauCeti.PreValuationRing
+namespace RingHom
 
 section ValuationDvd
 
@@ -79,24 +78,24 @@ theorem exists_mem_forall_pow_dvd (φ : T →+* V) {s : Finset J} {α : Ideal T}
       (hα _ h_prod_mem).trans h_prod_dvd
     exact Nat.not_succ_le_self _ ((pow_dvd_pow_iff hx_ne hx_nonunit).mp h_pow)
 
-/-- Unit-exponent specialization of `exists_mem_forall_pow_dvd`: if `∏ l ∈ s, q l ≤ α` and
+/-- Unit-exponent specialization of `RingHom.exists_mem_forall_pow_dvd`: if `∏ l ∈ s, q l ≤ α` and
 `x ^ (s.card + 1)` divides `φ(α)`, then `x` divides `φ(q l)` for some `l ∈ s`. -/
 theorem exists_mem_forall_dvd_of_prod_le (φ : T →+* V) {s : Finset J} {α : Ideal T}
     {q : J → Ideal T} (hq : ∏ l ∈ s, q l ≤ α) {x : V} (hx_nonunit : ¬IsUnit x)
     (hα : ∀ r ∈ α, x ^ (s.card + 1) ∣ φ r) :
     ∃ l ∈ s, ∀ r ∈ q l, x ∣ φ r := by
-  simpa using exists_mem_forall_pow_dvd φ hq hx_nonunit (fun _ ↦ 1) (by simpa using hα)
+  simpa using φ.exists_mem_forall_pow_dvd hq hx_nonunit (fun _ ↦ 1) (by simpa using hα)
 
-/-- `Fintype`-indexed version of `exists_mem_forall_dvd_of_prod_le`: if `∏ l : J, q l ≤ α` and
-`x ^ (Fintype.card J + 1)` divides `φ(α)`, then `x` divides `φ(q l)` for some `l : J`. -/
+/-- `Fintype`-indexed version of `RingHom.exists_mem_forall_dvd_of_prod_le`: if `∏ l : J, q l ≤ α`
+and `x ^ (Fintype.card J + 1)` divides `φ(α)`, then `x` divides `φ(q l)` for some `l : J`. -/
 theorem exists_forall_dvd_of_prod_le [Fintype J] (φ : T →+* V) {α : Ideal T} {q : J → Ideal T}
     (hq : ∏ l : J, q l ≤ α) {x : V} (hx_nonunit : ¬IsUnit x)
     (hα : ∀ r ∈ α, x ^ (Fintype.card J + 1) ∣ φ r) :
     ∃ l : J, ∀ r ∈ q l, x ∣ φ r := by
-  obtain ⟨l, -, hl⟩ := exists_mem_forall_dvd_of_prod_le φ hq hx_nonunit (by simpa using hα)
+  obtain ⟨l, -, hl⟩ := φ.exists_mem_forall_dvd_of_prod_le hq hx_nonunit (by simpa using hα)
   exact ⟨l, hl⟩
 
-/-- Ideal-extension form of `exists_mem_forall_pow_dvd`: if `∏ l ∈ s, q l ≤ α` and
+/-- Ideal-extension form of `RingHom.exists_mem_forall_pow_dvd`: if `∏ l ∈ s, q l ≤ α` and
 `α.map φ ≤ Ideal.span {x ^ (∑ l ∈ s, e l + 1)}`, then `(q l).map φ ≤ Ideal.span {x ^ e l}` for
 some `l ∈ s`. -/
 theorem exists_mem_map_le_span_pow (φ : T →+* V) {s : Finset J} {α : Ideal T} {q : J → Ideal T}
@@ -105,9 +104,9 @@ theorem exists_mem_map_le_span_pow (φ : T →+* V) {s : Finset J} {α : Ideal T
     ∃ l ∈ s, (q l).map φ ≤ Ideal.span {x ^ e l} := by
   simp_rw [Ideal.map_le_iff_le_comap, IsConcreteLE.le_iff, Ideal.mem_comap,
     Ideal.mem_span_singleton] at hα ⊢
-  exact exists_mem_forall_pow_dvd φ hq hx_nonunit e hα
+  exact φ.exists_mem_forall_pow_dvd hq hx_nonunit e hα
 
-/-- `Multiset`-indexed version of `exists_mem_forall_dvd_of_prod_le`: if `Z.prod ≤ α` and
+/-- `Multiset`-indexed version of `RingHom.exists_mem_forall_dvd_of_prod_le`: if `Z.prod ≤ α` and
 `x ^ (Z.card + 1)` divides `φ(α)`, then `x` divides `φ(q)` for some `q ∈ Z`. -/
 theorem exists_mem_multiset_forall_dvd (φ : T →+* V) {Z : Multiset (Ideal T)} {α : Ideal T}
     (hZ : Z.prod ≤ α) {x : V} (hx_nonunit : ¬IsUnit x)
@@ -119,41 +118,14 @@ theorem exists_mem_multiset_forall_dvd (φ : T →+* V) {Z : Multiset (Ideal T)}
       simpa [Fin.prod_univ_getElem] using hZ
     have hα' : ∀ r ∈ α, x ^ (Fintype.card (Fin L.length) + 1) ∣ φ r := by
       simpa using hα
-    obtain ⟨i, hi⟩ := exists_forall_dvd_of_prod_le φ hL hx_nonunit hα'
+    obtain ⟨i, hi⟩ := φ.exists_forall_dvd_of_prod_le hL hx_nonunit hα'
     exact ⟨L[i], Multiset.mem_coe.mpr (List.getElem_mem i.isLt), hi⟩
 
 end ValuationDvd
 
-end TauCeti.PreValuationRing
+end RingHom
 
-namespace PrimeSpectrum
-
-/-- In a Noetherian commutative ring, every ideal `α` contains a product of finitely many prime
-ideals each containing `α`. -/
-theorem exists_primeSpectrum_prod_le_and_le {T : Type*} [CommRing T] [IsNoetherianRing T]
-    (α : Ideal T) :
-    ∃ Z : Multiset (PrimeSpectrum T),
-      (∀ p ∈ Z, α ≤ p.asIdeal) ∧ (Z.map PrimeSpectrum.asIdeal).prod ≤ α := by
-  let f : T →+* T ⧸ α := Ideal.Quotient.mk α
-  obtain ⟨Z₀, hZ₀⟩ := PrimeSpectrum.exists_primeSpectrum_prod_le (T ⧸ α) ⊥
-  refine ⟨Z₀.map fun q ↦ ⟨q.asIdeal.comap f, inferInstance⟩, ?_, ?_⟩
-  · intro p hp
-    obtain ⟨q, -, rfl⟩ := Multiset.mem_map.mp hp
-    exact Ideal.mk_ker.ge.trans (Ideal.ker_le_comap f)
-  · refine le_trans (Ideal.le_comap_of_map_le ?_) ((Ideal.comap_mono hZ₀).trans Ideal.mk_ker.le)
-    rw [Multiset.map_map]
-    refine (map_multiset_prod (Ideal.mapHom f) _).trans_le ?_
-    rw [Multiset.map_map]
-    clear hZ₀
-    induction Z₀ using Multiset.induction_on with
-    | empty => simp
-    | cons q s ih =>
-      simpa only [Multiset.map_cons, Multiset.prod_cons, Function.comp_apply,
-        Ideal.mapHom_apply] using mul_le_mul' Ideal.map_comap_le ih
-
-end PrimeSpectrum
-
-namespace TauCeti.PreValuationRing
+namespace Ideal
 
 /-- Uniform prime-divisibility bound for maps from a Noetherian ring into arbitrary valuation
 rings: for any ideal `α` of a Noetherian commutative ring `T`, there is a finite multiset `Z` of
@@ -168,11 +140,11 @@ theorem exists_primeSpectrum_forall_dvd_of_isNoetherianRing {T : Type*} [CommRin
         (φ : T →+* V) {x : V}, ¬IsUnit x →
         (∀ r ∈ α, x ^ (Z.card + 1) ∣ φ r) →
         ∃ p ∈ Z, ∀ r ∈ p.asIdeal, x ∣ φ r := by
-  obtain ⟨Z, hle, hprod⟩ := PrimeSpectrum.exists_primeSpectrum_prod_le_and_le α
+  obtain ⟨Z, hle, hprod⟩ := α.exists_primeSpectrum_prod_le_and_le
   refine ⟨Z, hle, fun φ x hx_nonunit hα ↦ ?_⟩
   obtain ⟨q, hq, hdvd⟩ :=
-    exists_mem_multiset_forall_dvd φ hprod hx_nonunit (by simpa using hα)
+    φ.exists_mem_multiset_forall_dvd hprod hx_nonunit (by simpa using hα)
   obtain ⟨p, hp, rfl⟩ := Multiset.mem_map.mp hq
   exact ⟨p, hp, hdvd⟩
 
-end TauCeti.PreValuationRing
+end Ideal
