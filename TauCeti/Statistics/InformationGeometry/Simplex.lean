@@ -43,6 +43,8 @@ and every congruent self-embedding arises in this way (`CongruentEmbedding.exist
 
 * `TauCeti.fisherRao`, `TauCeti.amariChentsov`: the Fisher–Rao metric and the Amari–Chentsov
   tensor.
+* `TauCeti.fisherRaoForm`, `TauCeti.amariChentsovForm`: the two forms bundled as a bilinear and
+  a trilinear map, evaluating to `fisherRao` and `amariChentsov` (`@[simp]`).
 * `TauCeti.CongruentEmbedding`, `TauCeti.CongruentEmbedding.toLinearMap`: congruent embeddings of
   simplices and their linear maps; `TauCeti.CongruentEmbedding.mk'` builds one without the
   surjectivity field, which follows from the weight condition; `TauCeti.CongruentEmbedding.ofPerm`
@@ -70,7 +72,7 @@ and every congruent self-embedding arises in this way (`CongruentEmbedding.exist
   comap equality.
 * `TauCeti.fisherRao_congruentEmbedding`, `TauCeti.amariChentsov_congruentEmbedding`: the
   Fisher–Rao metric and the Amari–Chentsov tensor are invariant under congruent embeddings, at
-  every `p` and for all vectors `u`, `v`, `w`; both are `@[simp]` (Chentsov, proof of Thm 11.1,
+  every `p` and for all vectors `u`, `v`, `w`; both are `@[simp↓]` (Chentsov, proof of Thm 11.1,
   pp. 159–160, for the Fisher–Rao form on tangent vectors at points of the open simplex).
 
 ## Attribution
@@ -194,6 +196,35 @@ theorem amariChentsov_smul_right (p : ι → ℝ) (c : ℝ) (u v w : ι → ℝ)
     amariChentsov p u v (c • w) = c * amariChentsov p u v w := by
   simp only [amariChentsov_def, Pi.smul_apply, smul_eq_mul, mul_sum, mul_div_assoc]
   exact sum_congr rfl fun i _ ↦ by ring
+
+/-! #### The bundled forms -/
+
+/-- The Fisher–Rao metric at `p` as a bilinear form. -/
+def fisherRaoForm (p : ι → ℝ) : LinearMap.BilinForm ℝ (ι → ℝ) :=
+  LinearMap.mk₂ ℝ (fisherRao p) (fisherRao_add_left p) (fisherRao_smul_left p)
+    (fisherRao_add_right p) (fisherRao_smul_right p)
+
+/-- The bilinear form `fisherRaoForm p` evaluates to `fisherRao p`. -/
+@[simp]
+theorem fisherRaoForm_apply (p u v : ι → ℝ) : fisherRaoForm p u v = fisherRao p u v := (rfl)
+
+/-- The Amari–Chentsov tensor at `p` as a trilinear form. -/
+def amariChentsovForm (p : ι → ℝ) :
+    (ι → ℝ) →ₗ[ℝ] (ι → ℝ) →ₗ[ℝ] (ι → ℝ) →ₗ[ℝ] ℝ where
+  toFun u := LinearMap.mk₂ ℝ (amariChentsov p u) (amariChentsov_add_middle p u)
+    (fun c v w ↦ amariChentsov_smul_middle p c u v w) (amariChentsov_add_right p u)
+    (fun c v w ↦ amariChentsov_smul_right p c u v w)
+  map_add' u₁ u₂ := by
+    ext v w
+    exact amariChentsov_add_left p u₁ u₂ v w
+  map_smul' c u := by
+    ext v w
+    exact amariChentsov_smul_left p c u v w
+
+/-- The trilinear form `amariChentsovForm p` evaluates to `amariChentsov p`. -/
+@[simp]
+theorem amariChentsovForm_apply (p u v w : ι → ℝ) :
+    amariChentsovForm p u v w = amariChentsov p u v w := (rfl)
 
 /-! #### Symmetry and positivity -/
 
@@ -450,8 +481,9 @@ end CongruentEmbedding
 /-! ### Invariance -/
 
 /-- **Invariance of the Fisher–Rao metric** under congruent embeddings, at every `p` and for all
-`u`, `v`. -/
-@[simp]
+`u`, `v`. Tagged `simp↓` so that it fires before `toLinearMap_ofPerm_apply` rewrites the
+arguments of a permutation embedding. -/
+@[simp↓]
 theorem fisherRao_congruentEmbedding {m n : ℕ} (e : CongruentEmbedding m n) (p u v : Fin m → ℝ) :
     fisherRao (e.toLinearMap p) (e.toLinearMap u) (e.toLinearMap v) = fisherRao p u v := by
   -- The summand at `j` is the summand at `block j` times `q j`, also where `p (block j) = 0`.
@@ -464,8 +496,9 @@ theorem fisherRao_congruentEmbedding {m n : ℕ} (e : CongruentEmbedding m n) (p
   exact e.sum_comp_block_mul_q fun i ↦ u i * v i / p i
 
 /-- **Invariance of the Amari–Chentsov tensor** under congruent embeddings, at every `p` and for
-all `u`, `v`, `w`. -/
-@[simp]
+all `u`, `v`, `w`. Tagged `simp↓` so that it fires before `toLinearMap_ofPerm_apply` rewrites
+the arguments of a permutation embedding. -/
+@[simp↓]
 theorem amariChentsov_congruentEmbedding {m n : ℕ} (e : CongruentEmbedding m n)
     (p u v w : Fin m → ℝ) :
     amariChentsov (e.toLinearMap p) (e.toLinearMap u) (e.toLinearMap v) (e.toLinearMap w) =

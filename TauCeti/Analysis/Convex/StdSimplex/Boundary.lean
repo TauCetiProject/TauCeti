@@ -115,7 +115,9 @@ theorem openStdSimplex_subset [Preorder R] [AddCommMonoid R] [One R] :
   fun _ hx => (mem_openStdSimplex_iff.mp hx).1
 
 /-- For finitely many coordinates, a vector lies in the open standard simplex if and only if its
-coordinates are positive and sum to one. -/
+coordinates are positive and sum to one. For a finite index type, `simp` uses this form rather
+than the general `mem_openStdSimplex_iff`. -/
+@[simp high]
 theorem mem_openStdSimplex_iff_sum_eq_one [Fintype ι] [Preorder R] [AddCommMonoid R] [One R]
     {x : ι → R} : x ∈ openStdSimplex R ι ↔ (∀ i, 0 < x i) ∧ ∑ i, x i = 1 := by
   rw [mem_openStdSimplex_iff, StdSimplex.mem_range_toFun_comp_weights_iff]
