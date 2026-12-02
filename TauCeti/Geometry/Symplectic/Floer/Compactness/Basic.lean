@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.FDeriv.WithLp
 import TauCeti.Analysis.Complex.Basic
+import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Geometry.Symplectic.Floer.Graph.Basic
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Set
@@ -818,8 +819,7 @@ private theorem exists_pos_forall_pi_mul_sq_mul_norm_fderiv_sq_le_of_small_energ
     (e.toHomeomorph.isCompact_preimage.2 hD) hK (fun q hq ↦ hDKW ⟨hq.1, hq.2⟩)
     (fun y hy x hx v ↦ hJsq _ hy x hx v)
   refine ⟨δ, hδ, fun u z₀ r hr hrD hu hu' hfl huK hE ↦ ?_⟩
-  have hball : MapsTo e (ball (e.symm z₀) r) (ball z₀ r) := fun y hy ↦
-    (dist_equivRealProdCLM_le y z₀).trans_lt hy
+  have hball : MapsTo e (ball (e.symm z₀) r) (ball z₀ r) := mapsTo_equivRealProdCLM_ball z₀ r
   have hcball : MapsTo e (closedBall (e.symm z₀) r) (closedBall z₀ r) := fun y hy ↦
     (dist_equivRealProdCLM_le y z₀).trans hy
   have h := hmean (u := u ∘ e) (z₀ := e.symm z₀) hr (fun y hy ↦ hrD (hball hy))
@@ -979,8 +979,7 @@ private theorem setIntegral_ball_norm_fderiv_toEuclidean_comp_sq_le {u : ℝ × 
       ‖((toEuclidean : F ≃L[ℝ] _) : F →L[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ F)))‖ ^ 2 *
         ∫ y in ball z₀ r, ‖fderiv ℝ u y stdComplexLineReal‖ ^ 2 := by
   set f : ℝ × ℝ → ℝ := fun z ↦ ‖fderiv ℝ u z stdComplexLineReal‖ ^ 2
-  have hball : ∀ y ∈ ball (equivRealProdCLM.symm z₀) r, equivRealProdCLM y ∈ ball z₀ r :=
-    fun y hy ↦ (dist_equivRealProdCLM_le y z₀).trans_lt hy
+  have hball := mapsTo_equivRealProdCLM_ball z₀ r
   -- `equivRealProdCLM` preserves volume.
   have hint : IntegrableOn (f ∘ equivRealProdCLM) (equivRealProdCLM ⁻¹' ball z₀ r) :=
     (Complex.volume_preserving_equiv_real_prod.integrableOn_comp_preimage
@@ -990,11 +989,11 @@ private theorem setIntegral_ball_norm_fderiv_toEuclidean_comp_sq_le {u : ℝ × 
   rw [← Complex.volume_preserving_equiv_real_prod.setIntegral_preimage_emb
     equivRealProdCLM.toHomeomorph.measurableEmbedding f, ← integral_const_mul]
   refine (integral_mono_of_nonneg (Eventually.of_forall fun _ ↦ by positivity)
-    ((hint.mono_set fun y hy ↦ hball y hy).const_mul _)
+    ((hint.mono_set hball).const_mul _)
     ((ae_restrict_mem measurableSet_ball).mono fun y _ ↦ ?_)).trans <|
     setIntegral_mono_set (hint.const_mul _)
       (Eventually.of_forall fun _ ↦ mul_nonneg (sq_nonneg _) (sq_nonneg _))
-      (Eventually.of_forall fun y hy ↦ hball y hy)
+      (Eventually.of_forall hball)
   simp only [ContinuousLinearEquiv.comp_fderiv, ContinuousLinearMap.comp_apply, Function.comp_apply,
     f, ← mul_pow]
   gcongr
