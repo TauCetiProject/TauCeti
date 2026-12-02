@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Cohomology.DegreeZero
 public import TauCeti.AlgebraicTopology.Cohomology.GradedCommutativity
 public import TauCeti.AlgebraicTopology.Cohomology.Kronecker
 public import TauCeti.CategoryTheory.Monoidal.Preadditive
@@ -57,8 +58,9 @@ A basis or a cup product computed with unit coefficients can thus be read in int
 * `TopCat.integralCohomologyEquiv`: `Hⁿ(X; ℤ)` is the cohomology with chain coefficients and
   cochain values the unit object `ℤ` of `ModuleCat ℤ`, the convention of the cohomology of
   products with spheres and circles, with `TopCat.integralCohomologyEquiv_naturality` its
-  naturality, `TopCat.singularKronecker_integralCohomologyEquiv` its Kronecker pairings and
-  `TopCat.integralCohomologyEquiv_integralCup` its cup products.
+  naturality, `TopCat.singularKronecker_integralCohomologyEquiv` its Kronecker pairings,
+  `TopCat.integralCohomologyEquiv_integralCup` its cup products and
+  `TopCat.integralCohomologyEquiv_integralCohomologyOne` its value on the unit class.
 * `TauCeti.integralCoeffIso`: the isomorphism `ULift ℤ ≅ ℤ` of chain coefficients, through which
   the diagonal and the multiplication are the inverse left unitor and the left unitor of `ℤ`
   (`TauCeti.integralCoeffComul_comp_tensorHom`, `TauCeti.integralCoeffMul_eq_leftUnitor_hom`).
@@ -512,6 +514,20 @@ theorem integralCohomologyEquiv_integralCup (p q n : ℕ) (h : p + q = n)
   -- defines to be the unit object `𝟙_ (ModuleCat ℤ)` of the cup product on the right
   exact singularCup_eqToHom X ℤ Linear.preadditiveIntLinear ModuleCat.instLinear
     (Subsingleton.elim _ _) _ _ p q n h _ _
+
+/-- In unit coefficients, the unit class of integral cohomology is the unit class: both are units
+for the cup product, which `TopCat.integralCohomologyEquiv` preserves. -/
+@[simp]
+theorem integralCohomologyEquiv_integralCohomologyOne :
+    X.integralCohomologyEquiv 0 X.integralCohomologyOne = X.singularCohomologyZeroOne := by
+  obtain ⟨b, hb⟩ := (X.integralCohomologyEquiv 0).surjective X.singularCohomologyZeroOne
+  calc X.integralCohomologyEquiv 0 X.integralCohomologyOne
+      = X.singularCup ℤ (λ_ _).inv (λ_ _).hom 0 0 0 rfl
+          (X.integralCohomologyEquiv 0 X.integralCohomologyOne) X.singularCohomologyZeroOne :=
+        (X.singularCup_singularCohomologyZeroOne_right _ _).symm
+    _ = X.integralCohomologyEquiv 0 (X.integralCup 0 0 0 rfl X.integralCohomologyOne b) := by
+        rw [integralCohomologyEquiv_integralCup, hb]
+    _ = X.singularCohomologyZeroOne := by rw [integralCup_integralCohomologyOne, hb]
 
 end UnitCoefficients
 

@@ -30,8 +30,8 @@ Floer theory. The specified boundary is data: `[0, 1]` with `∂X = ∅` does no
 near `0`, although its topological frontier in itself is empty.
 
 * **Restriction to the boundary** (`TauCeti.ImplicitAtlasWithBoundary.boundaryAtlas`, Pardon,
-  Definition 3.2.3). The boundaries `∂X_I` are a closed subthickening
-  (`TauCeti.ImplicitAtlasWithBoundary.isClosedSubthickening_boundary`), and with the restricted
+  Definition 3.2.3). The boundaries `∂X_I` are a subthickening
+  (`TauCeti.ImplicitAtlasWithBoundary.isSubthickening_boundary`), and with the restricted
   actions, Kuranishi maps, regular loci and footprint maps
   (`TauCeti.ImplicitAtlas.Core.restrictThickening`) they form an implicit atlas of virtual
   dimension `d - 1` on `∂X`, with the same groups and obstruction spaces. The half-space charts
@@ -200,10 +200,10 @@ theorem eq_empty_of_forall_nonpos
 
 /-! ### Restriction to the boundary -/
 
-/-- The boundaries `∂X_I` form a closed subthickening of `𝒜`: they are closed, invariant and
-compatible with the footprint maps. -/
-theorem isClosedSubthickening_boundary : 𝒜.toCore.IsClosedSubthickening 𝒜.boundary :=
-  ⟨𝒜.isClosed_boundary, 𝒜.act_mem_boundary, 𝒜.footprintMap_mem_boundary_iff⟩
+/-- The boundaries `∂X_I` form a subthickening of `𝒜`: they are invariant and compatible with the
+footprint maps. -/
+theorem isSubthickening_boundary : 𝒜.toCore.IsSubthickening 𝒜.boundary :=
+  ⟨𝒜.act_mem_boundary, 𝒜.footprintMap_mem_boundary_iff⟩
 
 /-- **The restriction of an implicit atlas with boundary to its boundary** (Pardon,
 Definition 3.2.3). The boundaries `∂X_I` of the thickenings, with the restricted actions, Kuranishi
@@ -214,7 +214,7 @@ hyperplane `x₀ = 0`. -/
 noncomputable def boundaryAtlas :
     ImplicitAtlas Γ E ρ (fun I ↦ 𝒜.boundary I)
       (ImplicitAtlas.restrictAct act 𝒜.boundary 𝒜.act_mem_boundary) bd (d - 1) where
-  toCore := 𝒜.toCore.restrictThickening 𝒜.isClosedSubthickening_boundary bd 𝒜.boundary_empty
+  toCore := 𝒜.toCore.restrictThickening 𝒜.isSubthickening_boundary bd 𝒜.boundary_empty
   exists_openPartialHomeomorph I J h x hx := by
     simp only [ImplicitAtlas.Core.regLocus_restrictThickening, mem_preimage,
       ImplicitAtlas.Core.coe_footprintMap_restrictThickening] at hx

@@ -52,6 +52,8 @@ The explicit domain for `K = ℚ`, with `[0, 1)` in place of `F`, is
   has exactly one translate by an element of `K` in `F × Ô`.
 * `TauCeti.GlobalNumberFields.isAddFundamentalDomain_adeleFundamentalDomain`: `F × Ô` is a
   fundamental domain for the diagonal copy of `K`, for every measure on the adeles.
+* `MeasureTheory.IsAddFundamentalDomain.measure_eq_adeleFundamentalDomain`: for a
+  translation-invariant measure, every fundamental domain of `K` has the measure of `F × Ô`.
 * `TauCeti.GlobalNumberFields.isCompact_closure_adeleFundamentalDomain`: `F × Ô` is relatively
   compact.
 * `TauCeti.GlobalNumberFields.measure_adeleFundamentalDomain`,
@@ -206,6 +208,18 @@ theorem isAddFundamentalDomain_adeleFundamentalDomain (μ : Measure 𝔸[K]) :
   .of_existsUnique_sub (algebraMap K 𝔸[K]) (fun _ ↦ Iff.rfl)
     (measurableSet_adeleFundamentalDomain K).nullMeasurableSet
     (existsUnique_sub_algebraMap_mem_adeleFundamentalDomain K)
+
+variable {K} in
+/-- **`𝔸_K / K` has a well-defined volume**: for a translation-invariant measure on the adeles,
+every null-measurable fundamental domain of `K` acting on `𝔸_K` has the same measure as
+`F × Ô`. -/
+theorem _root_.MeasureTheory.IsAddFundamentalDomain.measure_eq_adeleFundamentalDomain
+    {μ : Measure 𝔸[K]} [μ.IsAddLeftInvariant] {s : Set 𝔸[K]}
+    (hs : IsAddFundamentalDomain (AdeleRing.principalSubgroup (𝓞 K) K) s μ) :
+    μ s = μ (adeleFundamentalDomain K) :=
+  have : Countable (AdeleRing.principalSubgroup (𝓞 K) K) :=
+    (Set.countable_range (algebraMap K 𝔸[K])).to_subtype
+  hs.measure_eq (isAddFundamentalDomain_adeleFundamentalDomain K μ)
 
 /-- The fundamental domain `F × Ô` is relatively compact: it lies in the product of the closed
 fundamental parallelepiped of `𝓞_K` with `Ô`, which is compact. -/

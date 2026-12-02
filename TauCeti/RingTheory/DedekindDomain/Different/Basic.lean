@@ -19,6 +19,7 @@ and transport it along automorphisms and compatible ring equivalences. The diffe
 extension is the unit ideal, which is used to compute the relative discriminant of the identity
 extension. The trace criterion `TauCeti.dvd_differentIdeal_iff_forall_intTrace_mem` decides when an
 `I * Q = p · B` divides the different ideal of an extension of Dedekind domains.
+The automorphisms of `L / K` preserve the different and the codifferent as fractional ideals of `L`.
 The multiplicity lemmas express divisibility by powers of an ideal and Dedekind's universal
 `e - 1` bound as bounds on the different exponent.
 For finite separable fraction-field extensions, the different is nonzero. When it is principal,
@@ -256,6 +257,31 @@ theorem galRestrict_apply_mem_differentIdeal_iff [IsDedekindDomain S] [IsTorsion
   refine Submodule.mem_one.mpr ⟨galRestrict R K L S τ b, ?_⟩
   rw [algebraMap_galRestrict_apply, hb, map_mul, AlgEquiv.apply_symm_apply,
     algebraMap_galRestrict_apply]
+
+omit [IsFractionRing S L] in
+/-- An automorphism of `L / K` preserves the different ideal of `S / R`, viewed as a fractional
+ideal of `L`. -/
+theorem _root_.AlgEquiv.apply_mem_coeIdeal_differentIdeal_iff [IsDedekindDomain S]
+    [IsTorsionFree R S] (σ : Gal(L/K)) {x : L} :
+    σ x ∈ (differentIdeal R S : FractionalIdeal S⁰ L) ↔
+      x ∈ (differentIdeal R S : FractionalIdeal S⁰ L) := by
+  suffices h : ∀ (τ : Gal(L/K)) (z : L), z ∈ (differentIdeal R S : FractionalIdeal S⁰ L) →
+      τ z ∈ (differentIdeal R S : FractionalIdeal S⁰ L) from
+    ⟨fun hx ↦ by simpa using h σ.symm _ hx, h σ x⟩
+  intro τ z hz
+  obtain ⟨r, hr, rfl⟩ := (FractionalIdeal.mem_coeIdeal _).mp hz
+  exact (FractionalIdeal.mem_coeIdeal _).mpr ⟨galRestrict R K L S τ r,
+    galRestrict_apply_mem_differentIdeal_iff.mpr hr, algebraMap_galRestrict_apply R τ r⟩
+
+/-- An automorphism of `L / K` preserves the codifferent of `S / R`, the inverse of the different
+ideal as a fractional ideal of `L`. -/
+theorem _root_.AlgEquiv.apply_mem_inv_coeIdeal_differentIdeal_iff [IsDedekindDomain S]
+    [IsTorsionFree R S] (σ : Gal(L/K)) {x : L} :
+    σ x ∈ (differentIdeal R S : FractionalIdeal S⁰ L)⁻¹ ↔
+      x ∈ (differentIdeal R S : FractionalIdeal S⁰ L)⁻¹ := by
+  rw [coeIdeal_differentIdeal R K L S, inv_inv, ← FractionalIdeal.mem_coeToSubmodule,
+    ← FractionalIdeal.mem_coeToSubmodule, FractionalIdeal.coeToSubmodule_dual_one]
+  exact apply_mem_traceDual_one_iff
 
 section Extension
 

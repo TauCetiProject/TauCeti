@@ -220,6 +220,25 @@ theorem norm_inv_diracScatteringALimit_le_one_of_memLp (hq : MemLp q 2 (volume.r
   norm_inv_diracScatteringALimit_le_one (hq.locallyIntegrableOn one_le_two)
     (integrableOn_mul_diracScatteringRiccati hq hz) (le_of_lt hz)
 
+/-- **Cauchy–Schwarz for the Riccati primitive.** For a potential square-integrable on the positive
+half-line, `Im z > 0` and a part `s` of the positive half-line,
+`‖∫_s q(u) r(u, z) du‖ ≤ ‖q‖_{L²(s)} ‖q‖_{L²(0, ∞)} / Im z`. -/
+theorem norm_setIntegral_mul_diracScatteringRiccati_le
+    (hq : MemLp q 2 (volume.restrict (Ici 0))) {s : Set ℝ} (hs : s ⊆ Ici 0) (hz : 0 < z.im) :
+    ‖∫ u in s, q u * diracScatteringRiccati q u z‖ ≤
+      lpNorm q 2 (volume.restrict s) * (lpNorm q 2 (volume.restrict (Ici 0)) / z.im) := by
+  have hle : volume.restrict s ≤ volume.restrict (Ici 0) := Measure.restrict_mono hs le_rfl
+  have hr := memLp_diracScatteringRiccati hq hz
+  calc ‖∫ u in s, q u * diracScatteringRiccati q u z‖
+      ≤ ∫ u in s, ‖q u‖ * ‖diracScatteringRiccati q u z‖ := by
+        simpa only [norm_mul] using
+          norm_integral_le_integral_norm (fun u ↦ q u * diracScatteringRiccati q u z)
+    _ ≤ lpNorm q 2 (volume.restrict s) *
+          lpNorm (fun u ↦ diracScatteringRiccati q u z) 2 (volume.restrict s) :=
+        (hq.mono_measure hle).integral_norm_mul_norm_le_lpNorm_mul_lpNorm (hr.mono_measure hle)
+    _ ≤ _ := mul_le_mul_of_nonneg_left
+        ((lpNorm_mono_measure hr hle).trans (lpNorm_diracScatteringRiccati_le hq hz)) lpNorm_nonneg
+
 /-- For a potential square-integrable on the positive half-line, the infinite-time transmission
 coefficient tends to `1` along any path whose imaginary part tends to infinity. -/
 theorem tendsto_diracScatteringALimit_of_tendsto_im {q : ℝ → ℂ}
@@ -233,14 +252,8 @@ theorem tendsto_diracScatteringALimit_of_tendsto_im {q : ℝ → ℂ}
   have hP : Tendsto (fun i ↦ ∫ s in Ioi 0, q s * diracScatteringRiccati q s (z i)) l (𝓝 0) := by
     refine squeeze_zero_norm' ?_ hb
     filter_upwards [hz.eventually_gt_atTop (0 : ℝ)] with i hi
-    let r := fun s ↦ diracScatteringRiccati q s (z i)
-    have hr := memLp_diracScatteringRiccati hq hi
     rw [← integral_Ici_eq_integral_Ioi]
-    calc
-      ‖∫ s, q s * r s ∂μ‖ ≤ ∫ s, ‖q s‖ * ‖r s‖ ∂μ := by
-        simpa only [norm_mul] using (norm_integral_le_integral_norm (fun s ↦ q s * r s) (μ := μ))
-      _ ≤ C * lpNorm r 2 μ := hq.integral_norm_mul_norm_le_lpNorm_mul_lpNorm hr
-      _ ≤ _ := mul_le_mul_of_nonneg_left (lpNorm_diracScatteringRiccati_le hq hi) lpNorm_nonneg
+    exact norm_setIntegral_mul_diracScatteringRiccati_le hq subset_rfl hi
   have h := continuous_exp.continuousAt.tendsto.comp hP
   simpa only [Function.comp_def, exp_zero, diracScatteringALimit_def] using h
 

@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric
 public import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
+import TauCeti.Geometry.Manifold.MFDeriv.Inner
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Dual
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
@@ -26,7 +27,8 @@ On the trivial line bundle, every connection is `d + ω` for the connection form
 `d + ⟪Y, ·⟫` (`CovariantDerivative.trivialAddInner`) has connection form metric-dual to a vector
 field `Y`; it is compatible with the standard fibre metric only for `Y = 0`
 (`CovariantDerivative.isMetricCompatible_trivialAddInner_iff`), where it is the flat connection
-`d`, which is metric (`CovariantDerivative.isMetricCompatible_trivial`).
+`d`, which is metric for any inner product on the fibre
+(`CovariantDerivative.isMetricCompatible_trivial`).
 
 ## References
 
@@ -111,18 +113,16 @@ theorem apply_eq_mvfderiv_add_smul_one (cov : CovariantDerivative I ℝ (Bundle.
   simp only [ContinuousLinearMap.smulRight_apply, Pi.one_apply, mvfderiv_apply_eq_mfderiv_apply]
   exact mul_one _
 
-/-- The canonical connection `d` on the trivial line bundle is compatible with its standard fibre
-metric: `d(στ) = (dσ) τ + σ dτ`. -/
-theorem isMetricCompatible_trivial [IsManifold I 1 M] :
-    (trivial (I := I) (M := M) ℝ).IsMetricCompatible := by
+/-- The canonical connection `d` on a trivial bundle whose fibre is a finite-dimensional real
+inner product space is compatible with the constant fibre metric:
+`d⟪σ, τ⟫ = ⟪dσ, τ⟫ + ⟪σ, dτ⟫`. -/
+theorem isMetricCompatible_trivial [IsManifold I 1 M] {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] :
+    (trivial (I := I) (M := M) F).IsMetricCompatible := by
   rw [isMetricCompatible_iff]
   rintro x X σ τ - hσ hτ
-  have hσ' := ((Trivial.mdifferentiableAt_mk_iff (b := id) (f := σ)).1 hσ).2
-  have hτ' := ((Trivial.mdifferentiableAt_mk_iff (b := id) (f := τ)).1 hτ).2
-  simp only [trivial_apply, Real.inner_apply]
-  rw [mvfderiv_fun_mul hσ' hτ']
-  simp only [add_apply, smul_apply, smul_eq_mul]
-  ring
+  simpa only [trivial_apply] using TauCeti.mvfderiv_inner_apply (𝕜 := ℝ)
+    (Trivial.mdifferentiableAt_section_iff.1 hσ) (Trivial.mdifferentiableAt_section_iff.1 hτ) (X x)
 
 variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
 

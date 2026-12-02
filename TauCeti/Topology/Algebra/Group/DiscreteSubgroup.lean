@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.LocalAtTarget
+import Mathlib.Topology.Algebra.OpenSubgroup
 
 /-!
 # Traces of discrete subgroups
@@ -14,6 +15,8 @@ public import Mathlib.Topology.LocalAtTarget
 The trace `Γ ∩ N` of a discrete subgroup `Γ` on a subgroup `N`, presented as `Γ.subgroupOf N`, is
 discrete in `N` (`Subgroup.discreteTopology_subgroupOf`). This is registered as an instance, so that
 instance search finds discreteness of `Γ ∩ N` for statements about the action of `Γ ∩ N` on `N`.
+In a σ-compact `T₁` topological group, every discrete subgroup is countable
+(`Subgroup.countable_of_discreteTopology`).
 
 Conversely, discreteness of a subgroup `K` of a group with separately continuous multiplication
 (for instance a topological group) can be read on an open piece:
@@ -38,6 +41,12 @@ variable {G : Type*} [Group G] [TopologicalSpace G] (Γ : Subgroup G) [DiscreteT
 /-- The trace `Γ ∩ N` of a discrete subgroup on a subgroup `N` is discrete in `N`. -/
 instance discreteTopology_subgroupOf (N : Subgroup G) : DiscreteTopology (Γ.subgroupOf N) :=
   .preimage_of_continuous_injective (Γ : Set G) continuous_subtypeVal Subtype.val_injective
+
+/-- A discrete subgroup of a σ-compact `T₁` topological group is countable. -/
+theorem countable_of_discreteTopology [IsTopologicalGroup G] [SigmaCompactSpace G] [T1Space G] :
+    Countable Γ :=
+  have : SigmaCompactSpace Γ := Γ.isClosed_of_discreteTopology.sigmaCompactSpace
+  countable_of_Lindelof_of_discrete
 
 end Trace
 
