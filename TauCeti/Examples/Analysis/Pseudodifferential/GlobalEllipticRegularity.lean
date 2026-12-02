@@ -120,13 +120,10 @@ theorem isEllipticAbove_decaySymbol (R : ℝ) : (decaySymbol n).IsEllipticAbove 
   rw [coefficient_decaySymbol, decayWeight]
   refine ⟨ContinuousLinearMap.isInvertible_smul_id_iff.2
     (Complex.ofReal_ne_zero.2 hpos.ne'), ?_⟩
-  rw [ContinuousLinearMap.inverse_smul, ContinuousLinearMap.inverse_id, norm_smul, norm_inv,
-    Complex.norm_real, Real.norm_of_nonneg hpos.le, Real.rpow_neg_one, inv_inv, neg_zero,
-    zero_div, Real.rpow_zero, mul_one]
-  have hxM : ‖x‖ ^ 2 ≤ M ^ 2 := pow_le_pow_left₀ (norm_nonneg x) (hM x hx) 2
-  calc (1 + ‖x‖ ^ 2) * ‖ContinuousLinearMap.id ℂ ℂ‖ ≤ (1 + ‖x‖ ^ 2) * 1 :=
-        mul_le_mul_of_nonneg_left ContinuousLinearMap.norm_id_le (by positivity)
-    _ ≤ 1 + M ^ 2 := by linarith
+  suffices ‖1 + (‖x‖ : ℂ) ^ 2‖ ≤ 1 + M ^ 2 by
+    simpa [ContinuousLinearMap.inverse_smul, Real.rpow_neg_one, norm_smul] using this
+  refine (norm_add_le _ _).trans ?_
+  simpa using pow_le_pow_left₀ (norm_nonneg x) (hM x hx) 2
 
 /-- The quantization of `decaySymbol n` is multiplication by the weight `(1 + ‖x‖²)⁻¹`. -/
 theorem quantizeUniformCLM_decaySymbol_apply (u : 𝓢(CoordinateSpace n, ℂ))
@@ -218,7 +215,8 @@ private theorem norm_toBesselPotentialSpaceCLM_zero_quantizeUniformCLM_testFamil
     apply h0
     rw [testFamily, SchwartzMap.compSubConstCLM_apply, fourierAtomMulSchwartzMap_apply,
       bumpTest_apply, hb, Complex.ofReal_zero, zero_mul]
-  have hx : x - (t + 2) • e ∈ Metric.ball (0 : CoordinateSpace n) 2 := (bump n).support_eq ▸ hb
+  have hx : x - (t + 2) • e ∈ Metric.ball (0 : CoordinateSpace n) 2 :=
+    (bump n).support_eq ▸ Function.mem_support.2 hb
   rw [mem_ball_zero_iff] at hx
   have hnorm : ‖(t + 2) • e‖ = t + 2 := by
     rw [norm_smul, he, mul_one, Real.norm_of_nonneg (by linarith)]
