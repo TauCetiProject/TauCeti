@@ -57,10 +57,10 @@ This file proves the parts of that comparison which take place on one cover.
   `[α j - α i] = c j - c i` for closed one-forms `c i` on the `U i`, the one-forms `α i - c i` glue
   to a global primitive of `η`.
 
-The surjectivity of the Čech–de Rham map onto `H¹(U; Z¹)`, which needs partitions of unity and
-holds after shrinking the cover, is proved in
-`TauCeti.Geometry.Manifold.DifferentialForm.Closed.CechDeRham`. The independence of the cover is
-not treated here.
+Every class in `H¹(U; Z¹)` becomes, after restriction to a shrinking `V i ⊆ U i` of the cover,
+the class of a closed two-form; this needs partitions of unity and is proved in
+`TauCeti.Geometry.Manifold.DifferentialForm.Closed.CechDeRham`. The comparison of classes across
+refinements and the independence of the cover are not treated here.
 
 ## Main definitions
 

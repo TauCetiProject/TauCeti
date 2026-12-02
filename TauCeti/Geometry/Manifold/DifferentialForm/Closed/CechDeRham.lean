@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
 public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.ModPresheaf
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.PartitionOfUnity
 
@@ -287,19 +288,13 @@ theorem exists_primitiveCochain_eq_cochainsMap₁ {ι : Type w} {U : ι → Open
           Topology.CechOne.cochainsMap₁
             (⟨id, fun i ↦ homOfLE (hVU i)⟩ : FormalCoproduct.mk _ V ⟶ FormalCoproduct.mk _ U)
             (c : ∀ i j, (closedFormModPresheaf J fun _ ↦ ⊥).obj (op (U i ⊓ U j))) := by
-  have : LocallyCompactSpace H := J.locallyCompactSpace
-  have : LocallyCompactSpace B := ChartedSpace.locallyCompactSpace H B
   obtain ⟨ρ, hρ⟩ := SmoothPartitionOfUnity.exists_isSubordinate J isClosed_univ
     (fun i ↦ (U i : Set B)) (fun i ↦ (U i).isOpen) fun b _ ↦ mem_iUnion.2 (hU b)
   -- Cutoff functions equal to `1` on the closed support of `ρ i` and supported in `U i`.
-  have hcut (i : ι) : ∃ g : B → ℝ, ContMDiff J 𝓘(ℝ) ∞ g ∧ tsupport g ⊆ U i ∧
-      ∀ y, ρ i y ≠ 0 → g y = 1 := by
-    obtain ⟨W, hWo, hsW, hWU⟩ :=
-      normal_exists_closure_subset (isClosed_tsupport (ρ i)) (U i).isOpen (hρ i)
-    obtain ⟨g, hg, -, hgW, hg1⟩ :=
-      exists_contMDiff_support_eq_eq_one_iff J (n := ⊤) hWo (isClosed_tsupport (ρ i)) hsW
-    exact ⟨g, hg, by rw [tsupport, hgW]; exact hWU, fun y hy ↦ (hg1 y).1 (subset_tsupport _ hy)⟩
-  choose f hf hfU hf1 using hcut
+  have hcut (i : ι) := (isClosed_tsupport (ρ i)).exists_contMDiff_tsupport_subset_eq_one_iff
+    (I := J) (U i).isOpen (hρ i)
+  choose f hf _ hfU hf1 using hcut
+  replace hf1 (i : ι) (y : B) (hy : ρ i y ≠ 0) : f i y = 1 := (hf1 i y).1 (subset_tsupport _ hy)
   -- The shrinking `V i = {ρ i ≠ 0}`.
   let V : ι → Opens (TopCat.of B) :=
     fun i ↦ ⟨Function.support (ρ i), (ρ i).contMDiff.continuous.isOpen_support⟩
