@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.AbsolutelyContinuous
+public import Mathlib.MeasureTheory.Measure.MutuallySingular
 public import Mathlib.MeasureTheory.Measure.Typeclasses.NoAtoms
 public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 
@@ -16,7 +17,8 @@ This file records closure of `MeasureTheory.NullSingletonClass` under the zero m
 addition, and scalar multiplication, characterizes when sums and scaled measures have null
 singletons, shows that Dirac measures never have null singletons, that measures without atoms on
 spaces with measurable singletons have null singletons, and that null singletons pass to absolutely
-continuous measures, and proves that removing
+continuous measures and that a measure carried by a countable set is mutually singular to every
+measure with null singletons, and proves that removing
 countably many inputs changes the image of an arbitrary map only on a null set. Dually, a map
 injective on a set meets a countable set at a null set of points of that set.
 
@@ -96,6 +98,12 @@ singletons. -/
 theorem NullSingletonClass.of_absolutelyContinuous {μ ν : Measure α} [NullSingletonClass μ]
     (h : ν ≪ μ) : NullSingletonClass ν :=
   ⟨fun x ↦ h (measure_singleton x)⟩
+
+/-- A measure carried by a countable set is mutually singular to every measure with null
+singletons. -/
+theorem Measure.MutuallySingular.of_countable {μ ν : Measure α} {S : Set α} (hS : S.Countable)
+    (hμ : μ Sᶜ = 0) [NullSingletonClass ν] : μ ⟂ₘ ν :=
+  .mk hμ (hS.measure_zero ν) (by simp)
 
 end MeasureTheory
 

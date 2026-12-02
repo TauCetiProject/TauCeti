@@ -133,6 +133,10 @@ theorem isSMulRegular_natCast_p {M : Type*} [AddCommMonoid M] [Module ℤ_[p] M]
     [Module.IsTorsionFree ℤ_[p] M] : IsSMulRegular M (p : ℤ_[p]) :=
   .of_ne_zero (NeZero.ne _)
 
+/-- `(p : ℤ_[p])` is a nonzerodivisor of `ℤ_p`. -/
+theorem isRegular_natCast_p : IsRegular (p : ℤ_[p]) :=
+  .of_ne_zero' (NeZero.ne _)
+
 /-- Any power of `(p : ℤ_[p])` is left-regular in `ℤ_[p]`. -/
 theorem isLeftRegular_p_pow (i : ℕ) : IsLeftRegular ((p : ℤ_[p]) ^ i) :=
   (isRegular_iff_mem_nonZeroDivisors.mpr
@@ -381,6 +385,13 @@ theorem exists_apply_eq_one_and_eq_smul {ι : Type*} [Nonempty ι] (v : ι → �
   obtain ⟨w, hw, hv⟩ := TauCeti.exists_eq_smul_of_forall_dvd (v := v) (x₀ := i₀) fun i ↦
     IsDiscreteValuationRing.addVal_le_iff_dvd.mp (hi₀.trans_le (iInf_le _ i))
   exact ⟨i₀, v i₀, w, hw, hv⟩
+
+/-- The unit of `ℤ_p` built from a `p`-adic number of norm one maps back to that number under
+`ℤ_p → ℚ_p`. -/
+@[simp]
+theorem units_map_coe_ringHom_mkUnits {a : ℚ_[p]ˣ} (ha : ‖(a : ℚ_[p])‖ = 1) :
+    Units.map (Coe.ringHom (p := p) : ℤ_[p] →* ℚ_[p]) (mkUnits ha) = a :=
+  Units.ext (mkUnits_eq ha)
 
 end PadicInt
 

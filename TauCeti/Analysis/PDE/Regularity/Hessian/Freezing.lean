@@ -20,7 +20,10 @@ localization of such an equation by `ζ`, with the coefficient frozen at an oper
 `Ω ∩ K` (Gilbarg–Trudinger, proofs of Theorem 9.11 and Lemma 9.16). They are shared by the
 interior and the flat-boundary forms of Lemma 9.16
 (`TauCeti.exists_wkp_value_ae_eq_of_trace_comp_iteratedGradient_eq_of_continuousOn` and
-`TauCeti.exists_wkp_value_ae_eq_of_traceCLM_comp_eq_of_continuousWithinAt_of_normalHalfSpace`).
+`TauCeti.exists_wkp_value_ae_eq_of_traceCLM_comp_eq_of_continuousWithinAt_of_normalHalfSpace`),
+and by its interior form for coefficients of vanishing mean oscillation, which keeps the
+coefficient unfrozen
+(`TauCeti.PDE.exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_memVMO_of_closure_subset`).
 
 * `TauCeti.exists_ball_subset_forall_norm_sub_le`: a coefficient continuous within `Ω` at `x`, and
   elliptic at `x` when `x` lies in the closure of `Ω`, stays within `δ λ` of an elliptic operator
@@ -31,8 +34,9 @@ interior and the flat-boundary forms of Lemma 9.16
 * `TauCeti.memLp_indicator_mul_add_traceCLM_comp_leibnizRemainder`: the forcing term
   `1_{Ω ∩ K} (ζ f + tr (A T))` of the localized equation lies in `L^q`, where
   `T = ∇ζ ⊗ ∇u + ∇u ⊗ ∇ζ + u D²ζ` is the Leibniz remainder of the cutoff `ζ u`.
-* `TauCeti.ae_traceCLM_add_indicator_sub_comp_eq_indicator`: if `D = 1_Ω (ζ D²u + T)`, then
-  `tr (Ã D) = 1_{Ω ∩ K} (ζ f + tr (A T))` for `Ã = A₀ + 1_{Ω ∩ K} (A - A₀)`.
+* `TauCeti.ae_traceCLM_comp_eq_indicator_of_eqOn`: if `D = 1_Ω (ζ D²u + T)`, then
+  `tr (B D) = 1_{Ω ∩ K} (ζ f + tr (A T))` for every coefficient `B` equal to `A` on `Ω ∩ K`, such as
+  `A` itself or the frozen coefficient `Ã = A₀ + 1_{Ω ∩ K} (A - A₀)`.
 
 ## References
 
@@ -165,10 +169,12 @@ theorem memLp_indicator_mul_add_traceCLM_comp_leibnizRemainder {K : Set E} (hK :
 /-- **The localized equation.** Let `ζ` vanish off `K`, let `u ∈ W^{2,p}(Ω)` solve
 `tr (A D²u) = f` at almost every point of `Ω`, and let `D = 1_Ω (ζ D²u + T)` almost everywhere,
 where `T` is the Leibniz remainder of the cutoff `ζ u`. Then almost everywhere
-`tr (Ã D) = 1_{Ω ∩ K} (ζ f + tr (A T))` for the frozen coefficient `Ã = A₀ + 1_{Ω ∩ K} (A - A₀)`,
-which is `A` on `Ω ∩ K` and `A₀` elsewhere. -/
-theorem ae_traceCLM_add_indicator_sub_comp_eq_indicator {μ : Measure E} {K : Set E}
-    {zeta : E → ℝ} (htsK : tsupport zeta ⊆ K) (A₀ : E →L[ℝ] E) {A : E → E →L[ℝ] E}
+`tr (B D) = 1_{Ω ∩ K} (ζ f + tr (A T))` for every coefficient `B` equal to `A` on `Ω ∩ K`, such as
+`A` itself or the frozen coefficient `A₀ + 1_{Ω ∩ K} (A - A₀)`, which is `A` on `Ω ∩ K` and `A₀`
+elsewhere. -/
+theorem ae_traceCLM_comp_eq_indicator_of_eqOn {μ : Measure E} {K : Set E}
+    {zeta : E → ℝ} (htsK : tsupport zeta ⊆ K) {A B : E → E →L[ℝ] E}
+    (hBA : EqOn B A ((Omega : Set E) ∩ K))
     {u : Wkp (volume : Measure E) Omega p 2} {f : E → ℝ}
     (htr : ∀ᵐ x ∂μ, x ∈ (Omega : Set E) →
       traceCLM ℝ E (A x ∘L Wkp.iteratedGradient 1 u x) = f x)
@@ -176,7 +182,7 @@ theorem ae_traceCLM_add_indicator_sub_comp_eq_indicator {μ : Measure E} {K : Se
     (hD : ∀ᵐ x ∂μ, D x = (Omega : Set E).indicator (fun x ↦
       zeta x • Wkp.iteratedGradient 1 u x + leibnizRemainder zeta
         (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) x) (Wkp.value 2 u x) x) x) :
-    ∀ᵐ x ∂μ, traceCLM ℝ E ((A₀ + ((Omega : Set E) ∩ K).indicator (fun y ↦ A y - A₀) x) ∘L D x) =
+    ∀ᵐ x ∂μ, traceCLM ℝ E (B x ∘L D x) =
       ((Omega : Set E) ∩ K).indicator (fun x ↦
         zeta x * f x + traceCLM ℝ E (A x ∘L leibnizRemainder zeta
           (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) x) (Wkp.value 2 u x) x)) x := by
@@ -186,7 +192,7 @@ theorem ae_traceCLM_add_indicator_sub_comp_eq_indicator {μ : Measure E} {K : Se
   · rw [indicator_of_mem hxΩ]
     by_cases hxK : x ∈ K
     · have hx : x ∈ (Omega : Set E) ∩ K := ⟨hxΩ, hxK⟩
-      rw [indicator_of_mem hx, indicator_of_mem hx, add_sub_cancel, ContinuousLinearMap.comp_add,
+      rw [indicator_of_mem hx, hBA hx, ContinuousLinearMap.comp_add,
         ContinuousLinearMap.comp_smul, map_add, map_smul, smul_eq_mul, h₂ hxΩ]
     · have hx : x ∉ (Omega : Set E) ∩ K := fun h ↦ hxK h.2
       rw [image_eq_zero_of_notMem_tsupport fun h ↦ hxK (htsK h), zero_smul, zero_add,

@@ -115,6 +115,8 @@ linear maps `X` and `Y` between two free modules of finite rank, possibly of dif
   rank whose determinant is a non-zero-divisor is injective.
 * `LinearMap.apply_eq_det_smul_of_finrank_eq_one`: on a free module of rank one, an endomorphism
   is multiplication by its determinant.
+* `LinearMap.det_conj'`: the conjugate `e.conj f` by a linear equivalence has the determinant of
+  `f`.
 * `LinearMap.det_eq_of_comp_eq`: endomorphisms intertwined by a linear equivalence have the same
   determinant.
 
@@ -440,6 +442,13 @@ theorem apply_eq_det_smul_of_finrank_eq_one [Module.Free R M] (hM : Module.finra
     exact Subsingleton.elim _ _
   obtain ⟨c, rfl, -⟩ := f.existsUnique_eq_smul_id_of_finrank_eq_one hM
   rw [det_smul, det_id, mul_one, hM, pow_one, LinearMap.smul_apply, id_apply]
+
+/-- **Conjugation by a linear isomorphism.** The conjugate `e.conj f` of an endomorphism `f` by a
+linear isomorphism `e : M ≃ N` has the same determinant as `f`. This is Mathlib's
+`LinearMap.det_conj` for `LinearEquiv.conj`, matching `LinearMap.trace_conj'`. -/
+@[simp]
+theorem det_conj' (f : M →ₗ[R] M) (e : M ≃ₗ[R] N) : LinearMap.det (e.conj f) = LinearMap.det f := by
+  rw [LinearEquiv.conj_apply, comp_assoc, det_conj]
 
 /-- **Intertwined endomorphisms have the same determinant.** If a linear equivalence `e`
 intertwines endomorphisms `f` and `g`, that is `e ∘ₗ f = g ∘ₗ e`, then `det f = det g`. This is

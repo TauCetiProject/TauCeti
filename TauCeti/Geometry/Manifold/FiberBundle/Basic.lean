@@ -248,6 +248,11 @@ theorem proj_homeomorph (b : B) (p : E b) : proj F E (homeomorph F E ⟨b, p⟩)
 
 end Proj
 
+variable (F E) in
+/-- For a nonempty model fibre, the projection of the charted total space is surjective. -/
+theorem proj_surjective [Nonempty F] : Function.Surjective (proj F E) :=
+  (FiberBundle.surjective_proj F E).comp (homeomorph F E).symm.surjective
+
 section FiberwiseMap
 
 omit [TopologicalSpace B] [∀ b, TopologicalSpace (E b)] [TopologicalSpace F] [FiberBundle F E]

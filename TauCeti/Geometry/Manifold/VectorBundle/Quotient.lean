@@ -42,7 +42,8 @@ that carry `V` into a `C^n` subbundle `V'` of `E'`, and whose map of total space
 `C^n` map `E ⧸ V → E' ⧸ V'`, `(x, [v]) ↦ (f x, [ϕ x v])`
 (`TauCeti.HasLocalContMDiffSubbundleFrames.contMDiff_totalSpace_mapQ`). Near a point, a class is
 the class of its lift `∑ⱼ cⱼ Yⱼ` along a `C^n` frame `Y` of `E ⧸ V`, with `C^n` coordinates `cⱼ`,
-so the induced map factors through `ϕ` and the `C^n` quotient map of `E'`.
+so the induced map factors through `ϕ` and the `C^n` quotient map of `E'`. The same lifts show that
+a map into `E ⧸ V` is `C^n` exactly when it is locally the class of a `C^n` map into `E`.
 
 The bundle is built with Mathlib's `VectorPrebundle`: its pretrivializations are those of all
 `C^n` local frames of `E ⧸ V` on open sets, and the topology on the total space is the one these
@@ -67,6 +68,10 @@ a linear isomorphism between finite-dimensional spaces is a homeomorphism.
   `E → E ⧸ V` is `C^n`.
 * `TauCeti.HasLocalContMDiffSubbundleFrames.exists_contMDiffOn_mk_eq`: a `C^n` section of `E ⧸ V`
   is locally the class of a `C^n` section of `E`.
+* `TauCeti.HasLocalContMDiffSubbundleFrames.exists_contMDiffAt_mk_eq`: near every point of
+  `E ⧸ V`, classes have representatives in `E` depending `C^n` on the class.
+* `TauCeti.HasLocalContMDiffSubbundleFrames.contMDiffAt_totalSpace_iff_exists_mk_eq`: a map into
+  `E ⧸ V` is `C^n` exactly when it is locally the class of a `C^n` map into `E`.
 * `TauCeti.HasLocalContMDiffSubbundleFrames.contMDiff_totalSpace_mapQ`: a `C^n` bundle map carrying
   `V` into `V'` induces a `C^n` map `E ⧸ V → E' ⧸ V'`.
 
@@ -477,6 +482,75 @@ theorem exists_contMDiffOn_mk_eq {W : Set B} (hW : IsOpen W) {s : Π x, E x ⧸ 
     rw [trivializationAt_quotientPrebundle_apply hV hκ (p := ⟨x, s x⟩) hx.1,
       ← hY.basis_equivFun_symm hx.1, LinearEquiv.symm_apply_apply]
 
+/-- **Local lifts of classes.** Near every point `p₀` of the quotient bundle `E ⧸ V`, every class
+`p` is the class of a vector `σ p` of `E` over the same base point, and `p ↦ σ p` is `C^n` at `p₀`
+as a map into the total space of `E`. Over the domain of a `C^n` frame `Y` of `E ⧸ V`, take
+`σ p = ∑ⱼ cⱼ Yⱼ` for the coordinates `cⱼ` of `p` in `Y`. -/
+theorem exists_contMDiffAt_mk_eq (p₀ : TotalSpace (κ → 𝕜) fun x ↦ E x ⧸ V x) :
+    letI := (hV.quotientPrebundle hκ).totalSpaceTopology
+    letI := (hV.quotientPrebundle hκ).toFiberBundle
+    ∃ σ : Π p : TotalSpace (κ → 𝕜) (fun x ↦ E x ⧸ V x), E p.proj,
+      ContMDiffAt (IB.prod 𝓘(𝕜, κ → 𝕜)) (IB.prod 𝓘(𝕜, F)) n
+        (fun p ↦ (⟨p.proj, σ p⟩ : TotalSpace F E)) p₀ ∧
+      ∀ᶠ p in 𝓝 p₀, Submodule.Quotient.mk (σ p) = p.snd := by
+  let := (hV.quotientPrebundle hκ).totalSpaceTopology
+  let := (hV.quotientPrebundle hκ).toFiberBundle
+  obtain ⟨hU, hp₀U, hY, hYn⟩ := hV.frame_spec hκ p₀.proj
+  set Y := hV.frame hκ p₀.proj
+  set e := trivializationAt (κ → 𝕜) (fun x ↦ E x ⧸ V x) p₀.proj
+  set eE := trivializationAt F E p₀.proj
+  have hproj : ContMDiffAt (IB.prod 𝓘(𝕜, κ → 𝕜)) IB n
+      (fun p : TotalSpace (κ → 𝕜) (fun x ↦ E x ⧸ V x) ↦ p.proj) p₀ :=
+    (Bundle.contMDiff_proj _).contMDiffAt
+  -- The coordinates of a class in the frame `Y` are `C^n` near `p₀`.
+  have hc : ContMDiffAt (IB.prod 𝓘(𝕜, κ → 𝕜)) 𝓘(𝕜, κ → 𝕜) n (fun p ↦ (e p).2) p₀ :=
+    (contMDiffAt_totalSpace_iff.1 contMDiffAt_id).2
+  refine ⟨fun p ↦ ∑ j, (e p).2 j • Y j p.proj, contMDiffAt_totalSpace_iff.2 ⟨hproj, ?_⟩, ?_⟩
+  · have hYj (j : κ) : ContMDiffAt IB 𝓘(𝕜, F) n (fun x ↦ (eE ⟨x, Y j x⟩).2) p₀.proj :=
+      (contMDiffAt_totalSpace_iff.1 ((hYn j).contMDiffAt (hU.mem_nhds hp₀U))).2
+    have hsum : ContMDiffAt (IB.prod 𝓘(𝕜, κ → 𝕜)) 𝓘(𝕜, F) n
+        (fun p ↦ ∑ j, (e p).2 j • (eE ⟨p.proj, Y j p.proj⟩).2) p₀ :=
+      ContMDiffAt.sum fun j _ ↦ (((ContinuousLinearMap.proj j :
+        (κ → 𝕜) →L[𝕜] 𝕜).contDiff.contMDiff.contMDiffAt).comp p₀ hc).smul
+          ((hYj j).comp p₀ hproj)
+    refine hsum.congr_of_eventuallyEq ?_
+    filter_upwards [hproj.continuousAt.preimage_mem_nhds
+      (eE.open_baseSet.mem_nhds (FiberBundle.mem_baseSet_trivializationAt' _))] with p hp
+    have hlin (y : E p.proj) : (eE ⟨p.proj, y⟩).2 = eE.linearMapAt 𝕜 p.proj y := by
+      rw [eE.coe_linearMapAt_of_mem hp]
+    exact (hlin _).trans (by simp only [hlin, map_sum, map_smul])
+  · filter_upwards [hproj.continuousAt.preimage_mem_nhds (hU.mem_nhds hp₀U)] with p hp
+    rw [trivializationAt_quotientPrebundle_apply hV hκ hp, ← hY.basis_equivFun_symm hp,
+      LinearEquiv.symm_apply_apply]
+
+section Lift
+
+variable {EN : Type*} [NormedAddCommGroup EN] [NormedSpace 𝕜 EN]
+  {HN : Type*} [TopologicalSpace HN] {J : ModelWithCorners 𝕜 EN HN}
+  {N : Type*} [TopologicalSpace N] [ChartedSpace HN N]
+
+/-- **`C^n` maps into a quotient bundle.** A map `f` into the quotient bundle `E ⧸ V` is `C^n` at
+`q` exactly when, near `q`, it is the class of a map into `E` over the same base points which is
+`C^n` at `q`. -/
+theorem contMDiffAt_totalSpace_iff_exists_mk_eq
+    {f : N → TotalSpace (κ → 𝕜) fun x ↦ E x ⧸ V x} {q : N} :
+    letI := (hV.quotientPrebundle hκ).totalSpaceTopology
+    letI := (hV.quotientPrebundle hκ).toFiberBundle
+    ContMDiffAt J (IB.prod 𝓘(𝕜, κ → 𝕜)) n f q ↔
+      ∃ g : Π q, E (f q).proj,
+        ContMDiffAt J (IB.prod 𝓘(𝕜, F)) n (fun q ↦ (⟨(f q).proj, g q⟩ : TotalSpace F E)) q ∧
+          ∀ᶠ q' in 𝓝 q, Submodule.Quotient.mk (g q') = (f q').snd := by
+  let := (hV.quotientPrebundle hκ).totalSpaceTopology
+  let := (hV.quotientPrebundle hκ).toFiberBundle
+  refine ⟨fun hf ↦ ?_, fun ⟨g, hg, hgf⟩ ↦ ?_⟩
+  · obtain ⟨σ, hσ, hσp⟩ := hV.exists_contMDiffAt_mk_eq hκ (f q)
+    exact ⟨fun q ↦ σ (f q), hσ.comp q hf, hf.continuousAt.eventually hσp⟩
+  · refine ((hV.contMDiff_totalSpace_mkQ hκ).contMDiffAt.comp q hg).congr_of_eventuallyEq ?_
+    filter_upwards [hgf] with q' hq'
+    simp only [Function.comp_apply, hq']
+
+end Lift
+
 section Map
 
 variable {EB' : Type*} [NormedAddCommGroup EB'] [NormedSpace 𝕜 EB']
@@ -511,41 +585,12 @@ theorem contMDiff_totalSpace_mapQ
   let := (hV'.quotientPrebundle hκ').totalSpaceTopology
   let := (hV'.quotientPrebundle hκ').toFiberBundle
   intro p₀
-  obtain ⟨hU, hp₀U, hY, hYn⟩ := hV.frame_spec hκ p₀.proj
-  set Y := hV.frame hκ p₀.proj
-  set e := trivializationAt (κ → 𝕜) (fun x ↦ E x ⧸ V x) p₀.proj
-  set eE := trivializationAt F E p₀.proj
-  have hproj : ContMDiffAt (IB.prod 𝓘(𝕜, κ → 𝕜)) IB n
-      (fun p : TotalSpace (κ → 𝕜) (fun x ↦ E x ⧸ V x) ↦ p.proj) p₀ :=
-    (Bundle.contMDiff_proj _).contMDiffAt
-  -- The coordinates of a class in the frame `Y` are `C^n` near `p₀`.
-  have hc : ContMDiffAt (IB.prod 𝓘(𝕜, κ → 𝕜)) 𝓘(𝕜, κ → 𝕜) n (fun p ↦ (e p).2) p₀ :=
-    (contMDiffAt_totalSpace_iff.1 contMDiffAt_id).2
-  -- Near `p₀`, the class `p` lifts to the vector `∑ j, (e p).2 j • Y j p.proj` of `E`.
-  have hs : ContMDiffAt (IB.prod 𝓘(𝕜, κ → 𝕜)) (IB.prod 𝓘(𝕜, F)) n
-      (fun p ↦ (⟨p.proj, ∑ j, (e p).2 j • Y j p.proj⟩ : TotalSpace F E)) p₀ := by
-    refine contMDiffAt_totalSpace_iff.2 ⟨hproj, ?_⟩
-    have hYj (j : κ) : ContMDiffAt IB 𝓘(𝕜, F) n (fun x ↦ (eE ⟨x, Y j x⟩).2) p₀.proj :=
-      (contMDiffAt_totalSpace_iff.1 ((hYn j).contMDiffAt (hU.mem_nhds hp₀U))).2
-    have hsum : ContMDiffAt (IB.prod 𝓘(𝕜, κ → 𝕜)) 𝓘(𝕜, F) n
-        (fun p ↦ ∑ j, (e p).2 j • (eE ⟨p.proj, Y j p.proj⟩).2) p₀ :=
-      ContMDiffAt.sum fun j _ ↦ (((ContinuousLinearMap.proj j :
-        (κ → 𝕜) →L[𝕜] 𝕜).contDiff.contMDiff.contMDiffAt).comp p₀ hc).smul
-          ((hYj j).comp p₀ hproj)
-    refine hsum.congr_of_eventuallyEq ?_
-    filter_upwards [hproj.continuousAt.preimage_mem_nhds
-      (eE.open_baseSet.mem_nhds (FiberBundle.mem_baseSet_trivializationAt' _))] with p hp
-    have hlin (y : E p.proj) : (eE ⟨p.proj, y⟩).2 = eE.linearMapAt 𝕜 p.proj y := by
-      rw [eE.coe_linearMapAt_of_mem hp]
-    exact (hlin _).trans (by simp only [hlin, map_sum, map_smul])
+  obtain ⟨σ, hσ, hσp⟩ := hV.exists_contMDiffAt_mk_eq hκ p₀
   refine (((hV'.contMDiff_totalSpace_mkQ hκ').contMDiffAt.comp p₀
-    (hϕ.contMDiffAt.comp p₀ hs))).congr_of_eventuallyEq ?_
-  filter_upwards [hproj.continuousAt.preimage_mem_nhds (hU.mem_nhds hp₀U)] with p hp
-  have hsnd : p.snd = Submodule.Quotient.mk (∑ j, (e p).2 j • Y j p.proj) := by
-    rw [trivializationAt_quotientPrebundle_apply hV hκ hp, ← hY.basis_equivFun_symm hp,
-      LinearEquiv.symm_apply_apply]
+    (hϕ.contMDiffAt.comp p₀ hσ))).congr_of_eventuallyEq ?_
+  filter_upwards [hσp] with p hp
   simp only [Function.comp_apply]
-  rw [hsnd, Submodule.mapQ_apply]
+  rw [← hp, Submodule.mapQ_apply]
 
 end Map
 

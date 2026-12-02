@@ -363,6 +363,34 @@ theorem mem_holomorphicTwistSections {k : ℤ} {s : OnePoint ℂ → ℂ} :
       (fun x ↦ TotalSpace.mk' ℂ (E := (twistCore k).Fiber) x (s x)) :=
   (Iff.rfl)
 
+/-- A holomorphic section is analytic in its affine coordinate away from `∞`, and its reading
+`twistTransition k x ∞ x * s x` in the frame at `∞` is analytic away from `0`. -/
+theorem contMDiffOn_coeffs_of_mem_holomorphicTwistSections {k : ℤ} {s : OnePoint ℂ → ℂ}
+    (hs : s ∈ holomorphicTwistSections k) :
+    ContMDiffOn 𝓘(ℂ) 𝓘(ℂ) ω s {(∞ : OnePoint ℂ)}ᶜ ∧
+      ContMDiffOn 𝓘(ℂ) 𝓘(ℂ) ω (fun x ↦ twistTransition k x (∞ : OnePoint ℂ) x * s x)
+        {((0 : ℂ) : OnePoint ℂ)}ᶜ :=
+  (contMDiff_section_twistCore_iff k s).1
+    ((contMDiff_section_twistCore_iff_mdifferentiable k (by simp) s).2
+      (mem_holomorphicTwistSections.1 hs))
+
+/-- A holomorphic section has an analytic coefficient throughout the inverted chart. -/
+theorem analyticAt_twistInvCoeff {k : ℤ} (s : holomorphicTwistSections k) (w : ℂ) :
+    AnalyticAt ℂ (twistInvCoeff k s.val) w := by
+  have hs := contMDiffOn_coeffs_of_mem_holomorphicTwistSections s.property
+  have hmem (z : ℂ) : z ∈ (invChart : OpenPartialHomeomorph (OnePoint ℂ) ℂ).target := by
+    simp [invChart_target]
+  have hx (z : ℂ) : invChart.symm z ∈ ({((0 : ℂ) : OnePoint ℂ)}ᶜ : Set (OnePoint ℂ)) := by
+    simpa only [invChart_source] using invChart.map_target (hmem z)
+  have heq : (fun x : OnePoint ℂ ↦ twistTransition k x ∞ x * s.val x) ∘ invChart.symm =
+      twistInvCoeff k s.val := by
+    funext z
+    rw [Function.comp_apply, twistTransition_mul_eq_twistInvCoeff k s.val (hx z),
+      invChart.right_inv (hmem z)]
+  rw [← heq]
+  exact ((hs.2.contMDiffAt (isClosed_singleton.isOpen_compl.mem_nhds (hx w))).comp w
+    (contMDiff_invChart_symm w)).contDiffAt.analyticAt
+
 /-- `H⁰(𝒪(k)) = 0` for `k < 0`. -/
 theorem holomorphicTwistSections_eq_bot {k : ℤ} (hk : k < 0) : holomorphicTwistSections k = ⊥ :=
   (Submodule.eq_bot_iff _).2 fun _ hs ↦ eq_zero_of_mdifferentiable_section_twistCore hk hs

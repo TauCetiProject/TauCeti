@@ -17,9 +17,9 @@ admitting a surjective `K`-algebra homomorphism `W_n ↠ A` from the Monsky–Wa
 spaces. Like `TauCeti.IsAffinoidAlgebra`, the predicate is algebraic: it fixes neither a norm nor
 a topology on `A`, and it includes nonreduced algebras and the zero algebra.
 
-Every element `a` of a dagger algebra over a complete field has bounded spectrum in the following
-sense: `1 + c • a` is a unit for every sufficiently small scalar `c`. Over a nontrivially normed
-field this rules out the polynomial ring `K[X]`, whose element `1 + c • X` is a unit only for
+Every element `a` of a dagger algebra over an ultrametric field has bounded spectrum in the
+following sense: `1 + c • a` is a unit for every sufficiently small scalar `c`. Over a nontrivially
+normed field this rules out the polynomial ring `K[X]`, whose element `1 + c • X` is a unit only for
 `c = 0`; so a dagger algebra is not merely a finitely generated `K`-algebra.
 
 ## Main definitions
@@ -39,10 +39,9 @@ field this rules out the polynomial ring `K[X]`, whose element `1 + c • X` is 
 * `TauCeti.Dagger.presentationDim_eq_zero_iff`: a dagger algebra has a presentation in zero
   variables iff it is spanned by the scalars; so `K` has presentation dimension `0` and `W_1` has
   presentation dimension `1`.
-* `TauCeti.Dagger.IsDaggerAlgebra.eventually_isUnit_one_add_smul`: in a dagger algebra over a
-  complete field, `1 + c • a` is a unit for all `c` near `0`, and
-  `TauCeti.Dagger.not_isDaggerAlgebra_polynomial`: over a complete nontrivially normed field,
-  `K[X]` is not a dagger algebra.
+* `TauCeti.Dagger.IsDaggerAlgebra.eventually_isUnit_one_add_smul`: in a dagger algebra,
+  `1 + c • a` is a unit for all `c` near `0`, and `TauCeti.Dagger.not_isDaggerAlgebra_polynomial`:
+  over a nontrivially normed field, `K[X]` is not a dagger algebra.
 
 ## References
 
@@ -185,15 +184,14 @@ end Presentation
 
 section Units
 
-variable {K : Type*} [NormedField K] [IsUltrametricDist K] [CompleteSpace K]
+variable {K : Type*} [NormedField K] [IsUltrametricDist K]
 
 namespace IsDaggerAlgebra
 
 variable {A : Type*} [CommRing A] [Algebra K A] [IsDaggerAlgebra K A]
 
-/-- **Elements of dagger algebras have bounded spectrum.** Over a complete ultrametric normed
-field, for every element `a` of a dagger algebra, `1 + c • a` is a unit for all scalars `c` near
-`0`. -/
+/-- **Elements of dagger algebras have bounded spectrum.** Over an ultrametric normed field, for
+every element `a` of a dagger algebra, `1 + c • a` is a unit for all scalars `c` near `0`. -/
 theorem eventually_isUnit_one_add_smul (a : A) : ∀ᶠ c in 𝓝 (0 : K), IsUnit (1 + c • a) := by
   obtain ⟨n, φ, hφ⟩ := exists_surjective (K := K) (A := A)
   obtain ⟨f, rfl⟩ := hφ a
@@ -204,11 +202,11 @@ end IsDaggerAlgebra
 
 end Units
 
-/-- **The polynomial ring is not a dagger algebra.** Over a complete nontrivially normed
-ultrametric field, `1 + c • X` is a unit of `K[X]` only for `c = 0`, so `K[X]` is not a quotient
+/-- **The polynomial ring is not a dagger algebra.** Over a nontrivially normed ultrametric
+field, `1 + c • X` is a unit of `K[X]` only for `c = 0`, so `K[X]` is not a quotient
 of any Monsky–Washnitzer algebra. -/
-theorem not_isDaggerAlgebra_polynomial {K : Type*} [NontriviallyNormedField K] [IsUltrametricDist K]
-    [CompleteSpace K] : ¬ IsDaggerAlgebra K (Polynomial K) := by
+theorem not_isDaggerAlgebra_polynomial {K : Type*} [NontriviallyNormedField K]
+    [IsUltrametricDist K] : ¬ IsDaggerAlgebra K (Polynomial K) := by
   intro h
   obtain ⟨c, hc, hc0⟩ := ((IsDaggerAlgebra.eventually_isUnit_one_add_smul (K := K)
     (Polynomial.X : Polynomial K)).filter_mono nhdsWithin_le_nhds |>.and

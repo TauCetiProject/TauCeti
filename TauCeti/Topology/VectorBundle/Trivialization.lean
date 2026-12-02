@@ -42,7 +42,11 @@ For scalar coordinates `q : F ≃L[𝕜] 𝕜` of a rank-one model,
 application, nonvanishing, identity and cocycle laws follow from the native linear changes.
 
 The fibre coordinate of a continuous section in any trivialization is continuous on its base set
-(`Bundle.Trivialization.continuousOn_snd_apply_mk`).
+(`Bundle.Trivialization.continuousOn_snd_apply_mk`). A vector in the source of a trivialization is
+recovered from its image (`Bundle.Trivialization.mk_symm_apply_self`), it depends continuously on
+its coordinates over the base set (`Bundle.Trivialization.continuousAt_mk_symm`), and there a
+linear trivialization sends the zero coordinate to the zero vector
+(`Bundle.Trivialization.mk_symm_zero`).
 
 Any linear trivialization sends a vector over its base set to a nonzero vector
 exactly when the vector is nonzero (`Bundle.Trivialization.snd_apply_ne_zero_iff`,
@@ -216,6 +220,18 @@ theorem continuousOn_snd_apply_mk {s : ∀ b, E b}
   continuous_snd.comp_continuousOn
     (e.continuousOn.comp hs.continuousOn fun _ hb ↦ e.mem_source.2 hb)
 
+/-- A vector in the source of a trivialization is the vector over the base point of its image
+whose fibre coordinate is the fibre coordinate of its image. -/
+theorem mk_symm_apply_self [∀ b, Zero (E b)] {v : TotalSpace F E} (hv : v ∈ e.source) :
+    (⟨(e v).1, e.symm (e v).1 (e v).2⟩ : TotalSpace F E) = v := by
+  rw [e.coe_fst hv, e.symm_apply_apply_mk (e.mem_source.1 hv)]
+
+/-- The vector of coordinates `(x, w)` in a trivialization depends continuously on `(x, w)` near
+every point over the base set. -/
+theorem continuousAt_mk_symm [∀ b, Zero (E b)] {b : B} (hb : b ∈ e.baseSet) (w : F) :
+    ContinuousAt (fun z : B × F ↦ (⟨z.1, e.symm z.1 z.2⟩ : TotalSpace F E)) (b, w) :=
+  e.continuousOn_symm.continuousAt ((e.open_baseSet.prod isOpen_univ).mem_nhds ⟨hb, trivial⟩)
+
 section Linear
 
 variable (R : Type*) [Semiring R] {F : Type*} [TopologicalSpace F] [AddCommMonoid F] [Module R F]
@@ -267,6 +283,14 @@ multiplication. -/
 theorem symm_apply_smul {b : B} (hb : b ∈ e.baseSet) (c : R) (w : F) :
     e.symm b (c • w) = c • e.symm b w := by
   simpa only [linearEquivAt_symm_apply] using (e.linearEquivAt R b hb).symm.map_smul c w
+
+include R in
+/-- Over its base set, the inverse of a linear trivialization sends the zero coordinate to the zero
+vector. -/
+theorem mk_symm_zero {b : B} (hb : b ∈ e.baseSet) :
+    (⟨b, e.symm b 0⟩ : TotalSpace F E) = zeroSection F E b := by
+  rw [← e.symmₗ_apply (R := R) hb, map_zero]
+  simp [zeroSection]
 
 /-- Over the base set, the fibrewise linear inverse of a linear trivialization is the inverse of
 its fibrewise linear equivalence. -/
@@ -684,6 +708,16 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {V : B → Type*} [TopologicalSpace (TotalSpace F V)]
   [∀ x, AddCommMonoid (V x)] [∀ x, Module 𝕜 (V x)]
   (e e' : Trivialization F (π F V)) [e.IsLinear 𝕜] [e'.IsLinear 𝕜]
+
+/-- Lifting continuous model vectors through a linear chart gives a continuous bundle map. -/
+theorem continuous_mk_symmL [∀ x, TopologicalSpace (V x)] [FiberBundle F V]
+    {X : Type*} [TopologicalSpace X] {b : X → B} {v : X → F}
+    (hb : Continuous b) (hv : Continuous v) (he : ∀ x, b x ∈ e.baseSet) :
+    Continuous (fun x ↦ (⟨b x, e.symmL 𝕜 (b x) (v x)⟩ : TotalSpace F V)) := by
+  refine (e.continuousOn_symm.comp_continuous (hb.prodMk hv) fun x ↦ ?_).congr ?_
+  · exact ⟨he x, Set.mem_univ _⟩
+  · intro x
+    simp only [Function.comp_apply, e.symmL_apply (he x)]
 
 /-- The scalar change from a rank-one coordinate of `e` to one of `e'`. The coordinate
 isomorphisms allow any one-dimensional normed model, with no normalization of its basis. -/

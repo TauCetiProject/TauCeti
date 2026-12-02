@@ -672,7 +672,7 @@ theorem isInvertible_endModelSobolevOperator_of_isNondegenerateFixedPt_of_frame
     (Floer.endModelSobolevOperator q (fun t ↦ J t (x t))
       fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t)).IsInvertible := by
   have hst := ω.isInvertible_floerSobolevOperator_of_isNondegenerateFixedPt_of_frame hX hH hHp hx
-    hxp hΦ hΦp hΦi hΦω hΦJ hnd
+    hxp hΦ hΦp hΦi hΦω hΦJ (p := 2) le_rfl ENNReal.ofNat_ne_top hnd
   rw [floerSobolevOperator_def, floerJetCoeff_eq_stationaryJetCoeff ω J H hx,
     ← Floer.stationarySobolevOperator_def] at hst
   exact (Floer.isInvertible_endModelSobolevOperator_iff q

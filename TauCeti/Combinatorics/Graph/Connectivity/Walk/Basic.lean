@@ -655,6 +655,13 @@ theorem internallyDisjoint_comm {p q : G.Walk x y} :
     p.InternallyDisjoint q ↔ q.InternallyDisjoint p :=
   ⟨.symm, .symm⟩
 
+/-- Reversing both walks preserves and reflects internal vertex-disjointness. -/
+@[simp]
+theorem internallyDisjoint_reverse_iff (p q : G.Walk x y) :
+    p.reverse.InternallyDisjoint q.reverse ↔ p.InternallyDisjoint q := by
+  simp only [internallyDisjoint_def, support_reverse, List.mem_reverse]
+  constructor <;> intro h a ha hb <;> simpa [or_comm] using h a ha hb
+
 end Walk
 
 /-- Two ambient points are reachable when the first is an actual vertex and an edge-labelled

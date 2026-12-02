@@ -74,6 +74,8 @@ via `TauCeti.Wkp.ofExponentLEL`, passing `q → ∞` with
   `IsChangeOfVariables.of_leftInvOn`.
 * `TauCeti.Wkp.compL`, `TauCeti.Wkp.compLEquiv`: bounded precomposition and diffeomorphism
   invariance on `W^{k,p}` for `1 ≤ p ≤ ∞`.
+* `TauCeti.Wkp.exists_value_ae_eq_comp_of_isCompact_closure`: a Sobolev representative pulls
+  back along a sufficiently smooth change of variables on a relatively compact patch.
 * `TauCeti.Wkp.IsChangeOfVariables.ofReal_pow_mul_eLpNorm_iteratedFDeriv_comp_le`: the Faà di
   Bruno bound in `Lᵖ` for derivatives of `f ∘ Φ` measured in units of a length scale `h`.
 * `TauCeti.Wkp.compOfLeftInvOnL`, `TauCeti.Wkp.exists_norm_comp_le`: precomposition and uniform
@@ -1007,6 +1009,20 @@ theorem compL_eq_iff (h : IsChangeOfVariables k U V Φ L c) (u : Wkp mu V p k)
     compL h u = w ↔ (value k w : E → ℝ) =ᵐ[mu.restrict U] fun x => value k u (Φ x) :=
   ⟨fun hw => hw ▸ value_compL_ae h u,
     fun hw => ext k (Lp.ext ((value_compL_ae h u).trans hw.symm))⟩
+
+/-- Pulling a Sobolev representative back along an injective `Cⁿ` map preserves its order `k`
+on a relatively compact patch, provided `k ≤ n`, `1 ≤ n` and the Jacobian determinant does not
+vanish on the patch closure. -/
+theorem exists_value_ae_eq_comp_of_isCompact_closure {n : WithTop ℕ∞} {S : Set E}
+    (hS : IsOpen S) (hΦ : ContDiffOn ℝ n Φ S) (hk : k ≤ n) (hn : 1 ≤ n) (hinj : InjOn Φ U)
+    (hdet : ∀ x ∈ closure (U : Set E), (fderiv ℝ Φ x).det ≠ 0)
+    (hUc : IsCompact (closure (U : Set E))) (hUS : closure (U : Set E) ⊆ S)
+    (hUV : MapsTo Φ U V) {f : E → ℝ} {w : Wkp mu V p k}
+    (hw : value k w =ᵐ[mu.restrict V] f) :
+    ∃ w' : Wkp mu U p k, value k w' =ᵐ[mu.restrict U] f ∘ Φ := by
+  obtain ⟨L, c, h⟩ := IsChangeOfVariables.exists_of_isCompact_closure
+    hS hΦ hk hn hinj hdet hUc hUS hUV
+  exact ⟨compL h w, (value_compL_ae h w).trans (h.ae_comp hw)⟩
 
 /-- `compL h` increases norms by at most the factor `compLBound p k L c`. -/
 theorem norm_compL_le (h : IsChangeOfVariables k U V Φ L c) (u : Wkp mu V p k) :

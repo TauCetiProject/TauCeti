@@ -51,9 +51,12 @@ The lifts of cocycles representing the twisted Thom classes are the deck-equivar
 which the Thom isomorphisms `Hₚ₊ᵣ(E, E₀; R) ≅ Hₚ(B; o(E) ⊗ R)` with coefficients in the
 orientation local systems are descended, over every commutative ring `R`, `ℤ` included
 (`thomPairSingularHomologyIsoTwistedHomologyOfClass`). So these statements relate the cocycles
-used for `E` and for `E'` along `Ψ`, as a comparison of the two Thom isomorphisms along `φ` needs,
-for instance for the negative normal bundles of a Morse–Bott critical submanifold built from two
-choices of data.
+used for `E` and for `E'` along `Ψ`, which is how the two Thom isomorphisms are compared along `φ`
+(`thomPairSingularHomologyIsoTwistedHomologyOfClass_thomPairMapOfFiberwise`, in
+`TauCeti.Topology.VectorBundle.Thom.Orientation.Cover.Naturality`), for instance for the negative
+normal bundles of a Morse–Bott critical submanifold built from two choices of data. Since `Ψ` is
+the linear isomorphism `φ b'` on each fibre, it also pulls Thom classes back to Thom classes
+(`TauCeti.IsThomClass.coverThomPairMapOfFiberwise`).
 
 ## Main definitions and results
 
@@ -61,7 +64,8 @@ In the namespace `TauCeti.VectorBundleOrientationCover`:
 
 * `coverThomPairMapOfFiberwise`: the map `Ψ` of Thom pairs of the pull-backs to the orientation
   covers.
-* `coverThomPairMapOfFiberwise_comp_coverThomPairMap`: `Ψ` lies over `Φ`.
+* `coverThomPairMapOfFiberwise_comp_coverThomPairMap`: `Ψ` lies over `Φ`, and
+  `coverThomPairMapOfFiberwise_fst_comp_thomPairProj`: it covers the map of orientation covers.
 * `deckThomPairMap_comp_coverThomPairMapOfFiberwise` and `coverThomPairMapOfFiberwise_fst_smul`:
   `Ψ` commutes with the lifted deck involutions, and so with the actions of `ℤˣ`.
 * `singularChainComplexMap_coverThomPairMapOfFiberwise_comp_thomPairSignChainMap`: naturality of
@@ -71,6 +75,7 @@ In the namespace `TauCeti.VectorBundleOrientationCover`:
   the lift of twisted cochains and of twisted cohomology.
 * `singularCohomologyMap_coverThomPairMapOfFiberwise_thomPairSignCohomologyMap_twistedThomClass`:
   `Ψ` pulls the lifted twisted Thom class of `E` back to that of `E'`.
+* `TauCeti.IsThomClass.coverThomPairMapOfFiberwise`: `Ψ` pulls Thom classes back to Thom classes.
 
 ## References
 
@@ -169,6 +174,16 @@ theorem coverThomPairMapOfFiberwise_fst_proj
   (congrArg TotalSpace.proj (thomPairMapOfFiberwise_fst_apply _ v)).trans
     (DFunLike.congr_fun (coverMap_eq hι hφ) v.proj)
 
+/-- The map `coverThomPairMapOfFiberwise` covers the map of orientation covers induced by `φ`
+(`TauCeti.VectorBundleOrientationCover.map`): followed by the projection to the orientation cover
+of `E`, it is the projection to the orientation cover of `E'` followed by that map. -/
+theorem coverThomPairMapOfFiberwise_fst_comp_thomPairProj :
+    TopPair.Hom.fst (coverThomPairMapOfFiberwise F E E' ι hι hφ) ≫
+        thomPairProj F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E) =
+      thomPairProj F' ((projection : C(VectorBundleOrientationCover F' E' ι, B')) *ᵖ E') ≫
+        TopCat.ofHom (map hι hφ) :=
+  ConcreteCategory.hom_ext _ _ (coverThomPairMapOfFiberwise_fst_proj hι hφ)
+
 /-- **The lift of `φ` covers the map of Thom pairs of `φ`.** Followed by the projection
 `(P, P₀) ⟶ (E, E₀)`, the map `coverThomPairMapOfFiberwise` is the projection
 `(P', P'₀) ⟶ (E', E'₀)` followed by the map of Thom pairs `TauCeti.thomPairMapOfFiberwise` of
@@ -200,11 +215,10 @@ theorem deckThomPairMap_comp_coverThomPairMapOfFiberwise :
 
 section UnitsAction
 
-/-- The action `thomPairFstMulAction` of `ℤˣ` on the total space of the Thom pair of the pull-back
-of a bundle to its orientation cover. -/
-local instance instMulActionUnitsIntCoverThomPairFst : MulAction ℤˣ
-    (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)).fst :=
-  thomPairFstMulAction
+-- The action `thomPairFstMulAction` of `ℤˣ` on the total space of the Thom pair of the pull-back
+-- of a bundle to its orientation cover, through which `isQuotientCoveringMap_coverThomPairMap_fst`
+-- is stated.
+attribute [local instance] instMulActionUnitsIntThomPairFst
 
 /-- The lift of `φ` is equivariant for the actions `thomPairFstMulAction` of `ℤˣ` on the total
 spaces of the Thom pairs of the pull-backs, in which `-1` acts by the lifted deck involution. -/
@@ -221,6 +235,35 @@ theorem coverThomPairMapOfFiberwise_fst_smul (u : ℤˣ)
 end UnitsAction
 
 end Lift
+
+section ThomClass
+
+variable {B : Type w} [TopologicalSpace B] {F : Type w} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {E : B → Type w}
+  [TopologicalSpace (TotalSpace F E)] [∀ b, AddCommMonoid (E b)] [∀ b, Module ℝ (E b)]
+  [∀ b, TopologicalSpace (E b)] [FiberBundle F E] [VectorBundle ℝ F E]
+  {B' : Type w} [TopologicalSpace B'] {E' : B' → Type w}
+  [TopologicalSpace (TotalSpace F E')] [∀ b, AddCommMonoid (E' b)] [∀ b, Module ℝ (E' b)]
+  [∀ b, TopologicalSpace (E' b)] [FiberBundle F E'] [VectorBundle ℝ F E']
+  {ι : Type} [Fintype ι] (hι : Fintype.card ι = finrank ℝ F) {g : C(B', B)}
+  {φ : ∀ b', E' b' ≃L[ℝ] E (g b')}
+  (hφ : Continuous fun v : TotalSpace F E' ↦ TotalSpace.mk' F (g v.proj) (φ v.proj v.snd))
+
+/-- **The lift of a fibrewise isomorphism pulls Thom classes back to Thom classes.** The pull-back
+of a Thom class of the pull-back of `E` to its orientation cover along the lift
+`coverThomPairMapOfFiberwise` of `φ` is a Thom class of the pull-back of `E'` to its orientation
+cover: on each fibre the lift is the linear isomorphism `φ b'`. -/
+theorem _root_.TauCeti.IsThomClass.coverThomPairMapOfFiberwise {C : Type*} [Category C]
+    [Limits.HasCoproducts.{w} C] [Abelian C] {R : C} {k : Type*} [Ring k] [Linear k C] {M : C}
+    {u : TopPair.singularCohomology
+      (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)) R k M
+      (finrank ℝ F)}
+    (hu : IsThomClass F _ u) :
+    IsThomClass F ((projection : C(VectorBundleOrientationCover F E' ι, B')) *ᵖ E')
+      (TopPair.singularCohomologyMap (coverThomPairMapOfFiberwise F E E' ι hι hφ) _ u) :=
+  hu.thomPairMapOfFiberwise (continuous_totalSpaceMk_coverMap hι hφ)
+
+end ThomClass
 
 section ChainMap
 

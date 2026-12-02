@@ -129,6 +129,15 @@ variable {K L : Type*} [Field K] [ValuativeRel K] [Field L] [ValuativeRel L]
 local notation "𝒪ᵥ[" K "]" => Valuation.integer (valuation K)
 local notation "𝓀ᵥ[" K "]" => IsLocalRing.ResidueField ↥𝒪ᵥ[K]
 
+/-- The canonical algebra structures on the valuation subrings of a compatible algebra tower
+form a scalar tower. -/
+theorem isScalarTower_integerRing (K L M : Type*) [CommRing K] [ValuativeRel K]
+    [CommRing L] [ValuativeRel L] [Ring M] [ValuativeRel M]
+    [Algebra K L] [Algebra L M] [Algebra K M] [IsScalarTower K L M]
+    [ValuativeExtension K L] [ValuativeExtension L M] [ValuativeExtension K M] :
+    IsScalarTower 𝒪ᵥ[K] 𝒪ᵥ[L] 𝒪ᵥ[M] :=
+  IsScalarTower.of_algebraMap_eq fun x ↦ Subtype.ext (IsScalarTower.algebraMap_apply K L M (x : K))
+
 /-- The local map on rings of integers induces the residue-field extension.
 
 This is Mathlib's `IsLocalRing.ResidueField.instAlgebra`, which would also be found directly.

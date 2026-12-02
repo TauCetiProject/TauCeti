@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Distribution.WaveFrontSet.Pushforward
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.BundlePushforward
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet
+import TauCeti.Geometry.Manifold.ContMDiffMap.ChartPreimage
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartLocalization
@@ -118,47 +119,24 @@ variable {c : OpenPartialHomeomorph X E} {c' : OpenPartialHomeomorph Y E'}
   (hcs' : ContMDiffOn 𝓘(ℝ, E') J ∞ c'.symm c'.target)
   (f : C^∞⟮I, X; J, Y⟯)
 
-/-- The open set of the points of the target of `c` that `f ∘ c⁻¹` maps into the source of
-`c'`. -/
-private def chartPreimage (c : OpenPartialHomeomorph X E) (c' : OpenPartialHomeomorph Y E')
-    (f : C^∞⟮I, X; J, Y⟯) : Opens E :=
-  ⟨c.target ∩ c.symm ⁻¹' (f ⁻¹' c'.source),
-    c.isOpen_inter_preimage_symm (c'.open_source.preimage f.contMDiff.continuous)⟩
-
-omit [FiniteDimensional ℝ E] [T2Space X] [IsManifold I ∞ X] [FiniteDimensional ℝ E'] [T2Space Y]
-  [IsManifold J ∞ Y] in
-private theorem chartPreimage_le : chartPreimage c c' f ≤ ⟨c.target, c.open_target⟩ :=
-  fun _ hz ↦ hz.1
-
-omit [FiniteDimensional ℝ E] [T2Space X] [IsManifold I ∞ X] [FiniteDimensional ℝ E'] [T2Space Y]
-  [IsManifold J ∞ Y] in
-include hcs hc' in
-/-- The reading `c' ∘ f ∘ c⁻¹` of `f` in the charts is smooth on `chartPreimage c c' f`. -/
-private theorem contDiffOn_chartPreimage :
-    ContDiffOn ℝ (⊤ : ℕ∞) (c' ∘ f ∘ c.symm) (chartPreimage c c' f) := by
-  rw [← contMDiffOn_iff_contDiffOn]
-  have hf : ContMDiffOn 𝓘(ℝ, E) J ∞ (f ∘ c.symm) (chartPreimage c c' f) :=
-    f.contMDiff.comp_contMDiffOn (hcs.mono fun z hz ↦ hz.1)
-  exact (hc'.comp hf fun z hz ↦ hz.2).of_le (by simp)
-
 omit [T2Space X] [IsManifold I ∞ X] [FiniteDimensional ℝ E'] [T2Space Y] [IsManifold J ∞ Y] in
 include hcs in
 /-- The reading `z ↦ χ (c⁻¹ z)` of a cutoff `χ` supported in the source of `c` and over the source
-of `c'` is a test function on `chartPreimage c c' f`, supported in `c (supp χ)`. -/
+of `c'` is a test function on `f.chartPreimage c c'`, supported in `c (supp χ)`. -/
 private theorem exists_testFunction_eq_comp_symm {χ : C^∞⟮I, X; ℝ⟯} (hχ : HasCompactSupport χ)
     (hχc : tsupport χ ⊆ c.source ∩ f ⁻¹' c'.source) :
-    ∃ χ' : 𝓓(chartPreimage c c' f, ℝ), (∀ z ∈ chartPreimage c c' f, χ' z = χ (c.symm z)) ∧
+    ∃ χ' : 𝓓(f.chartPreimage c c', ℝ), (∀ z ∈ f.chartPreimage c c', χ' z = χ (c.symm z)) ∧
       tsupport χ' ⊆ c '' tsupport χ := by
   set L := c '' tsupport χ
   have hL : IsCompact L := hχ.image_of_continuousOn (c.continuousOn.mono fun x hx ↦ (hχc hx).1)
-  have hLΩ : L ⊆ chartPreimage c c' f := by
+  have hLΩ : L ⊆ f.chartPreimage c c' := by
     rintro _ ⟨x, hx, rfl⟩
-    exact ⟨c.map_source (hχc hx).1, by simpa [c.left_inv (hχc hx).1] using (hχc hx).2⟩
+    exact f.map_mem_chartPreimage (hχc hx).1 (hχc hx).2
   obtain ⟨θ, hθ, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤) hL hLΩ
-  have hg : ContDiffOn ℝ (⊤ : ℕ∞) (χ ∘ c.symm) (chartPreimage c c' f) := by
+  have hg : ContDiffOn ℝ (⊤ : ℕ∞) (χ ∘ c.symm) (f.chartPreimage c c') := by
     rw [← contMDiffOn_iff_contDiffOn]
-    have hcs' : ContMDiffOn 𝓘(ℝ, E) I ∞ c.symm (chartPreimage c c' f) :=
-      hcs.mono fun z hz ↦ hz.1
+    have hcs' : ContMDiffOn 𝓘(ℝ, E) I ∞ c.symm (f.chartPreimage c c') :=
+      hcs.mono fun _ hz ↦ (f.mem_chartPreimage.1 hz).1
     exact (χ.contMDiff.comp_contMDiffOn hcs').of_le (by simp)
   obtain ⟨χ', hχ'⟩ := TestFunction.exists_coe_eq_smul_of_contDiffOn hg θ
   -- Off `L`, the reading of `χ` vanishes on the chart target.
@@ -168,14 +146,14 @@ private theorem exists_testFunction_eq_comp_symm {χ : C^∞⟮I, X; ℝ⟯} (h�
   · rw [hχ']
     by_cases hzL : z ∈ L
     · simp [hθ.self_of_nhdsSet z hzL]
-    · simp [hzero hz.1 hzL]
+    · simp [hzero (f.mem_chartPreimage.1 hz).1 hzL]
   · by_contra hzL
-    have hzΩ : z ∈ chartPreimage c c' f := by
+    have hzΩ : z ∈ f.chartPreimage c c' := by
       by_contra h
       exact hz (by
         rw [hχ']
         simp [image_eq_zero_of_notMem_tsupport fun h' ↦ h (θ.tsupport_subset h')])
-    exact hz (by rw [hχ']; simp [hzero hzΩ.1 hzL])
+    exact hz (by rw [hχ']; simp [hzero (f.mem_chartPreimage.1 hzΩ).1 hzL])
 
 include hc hcs hc' hcs' in
 /-- **Microlocal smoothness of a pushforward, in charts.** Let `χ` be a cutoff supported in the
@@ -196,11 +174,11 @@ private theorem isMicrolocallySmoothAt_of_forall_chartComponent_eq {F : Type*}
     {t : Trivialization F (π F V₁)} [MemTrivializationAtlas t]
     {t' : Trivialization F (π F V₂)} [MemTrivializationAtlas t']
     (hct : c.source ⊆ t.baseSet) (hct' : c'.source ⊆ t'.baseSet) {χ : C^∞⟮I, X; ℝ⟯}
-    (hχc : tsupport χ ⊆ c.source ∩ f ⁻¹' c'.source) {χ' : 𝓓(chartPreimage c c' f, ℝ)}
+    (hχc : tsupport χ ⊆ c.source ∩ f ⁻¹' c'.source) {χ' : 𝓓(f.chartPreimage c c', ℝ)}
     (hχ'L : tsupport χ' ⊆ c '' tsupport χ) {T : BundleTest I F V₁ →L_c[ℝ] ℝ}
     {S : BundleTest J F V₂ →L_c[ℝ] ℝ}
     (hS : ∀ v, t'.chartComponent c' hc' hct' S v =
-      Distribution.cutoffPushforwardCLM χ' (c' ∘ f ∘ c.symm) (contDiffOn_chartPreimage hcs hc' f)
+      Distribution.cutoffPushforwardCLM χ' (c' ∘ f ∘ c.symm) (f.contDiffOn_chartPreimage hcs hc')
         (restrictCLM (t.chartComponent c hc hct T v)))
     {y : Y} (hy : y ∈ c'.source) {η : TangentSpace J y →L[ℝ] ℝ}
     (h : ∀ x ∈ tsupport χ ∩ dsupport T, f x = y →
@@ -228,7 +206,7 @@ private theorem isMicrolocallySmoothAt_of_forall_chartComponent_eq {F : Type*}
     ((hcs'.contMDiffAt (c'.open_target.mem_nhds (c'.map_source hfx))).mdifferentiableAt
       (by simp)) η]
   refine ⟨mt (c.toDual_symm_comp_mfderiv_symm_eq_zero_iff hc hcs hxc).1 hne, ?_⟩
-  rw [isInvariantMicrolocalRegularity_isMicrolocallySmoothAt.restrictCLM_iff (chartPreimage_le f)
+  rw [isInvariantMicrolocalRegularity_isMicrolocallySmoothAt.restrictCLM_iff f.chartPreimage_le
     (χ'.tsupport_subset hz.1)]
   exact (isMicrolocallySmoothAt_iff T hc hcs hct hxc _).1 hT v
 
@@ -243,11 +221,11 @@ include hcs in
 `f_* (χ T)` in `c'` are the Euclidean pushforwards of the components of `T` in `c` along
 `c' ∘ f ∘ c⁻¹`, with the cutoff `χ ∘ c⁻¹`. -/
 private theorem chartComponent_cutoffPushforwardCLM_eq {χ : C^∞⟮I, X; ℝ⟯} (hχ : HasCompactSupport χ)
-    (hχc : tsupport χ ⊆ c.source ∩ f ⁻¹' c'.source) {χ' : 𝓓(chartPreimage c c' f, ℝ)}
-    (hχ' : ∀ z ∈ chartPreimage c c' f, χ' z = χ (c.symm z))
+    (hχc : tsupport χ ⊆ c.source ∩ f ⁻¹' c'.source) {χ' : 𝓓(f.chartPreimage c c', ℝ)}
+    (hχ' : ∀ z ∈ f.chartPreimage c c', χ' z = χ (c.symm z))
     (T : BundleTest I G (Trivial X G) →L_c[ℝ] ℝ) (v : G) :
     t'.chartComponent c' hc' hct' (cutoffPushforwardCLM χ hχ f T) v =
-      Distribution.cutoffPushforwardCLM χ' (c' ∘ f ∘ c.symm) (contDiffOn_chartPreimage hcs hc' f)
+      Distribution.cutoffPushforwardCLM χ' (c' ∘ f ∘ c.symm) (f.contDiffOn_chartPreimage hcs hc')
         (restrictCLM (t.chartComponent c hc hct T v)) := by
   obtain rfl := Bundle.Trivial.eq_trivialization X G t
   obtain rfl := Bundle.Trivial.eq_trivialization Y G t'
@@ -262,14 +240,14 @@ private theorem chartComponent_cutoffPushforwardCLM_eq {χ : C^∞⟮I, X; ℝ�
   by_cases hx : x ∈ c.source
   · rw [chartTestCLM_apply_of_mem _ _ _ _ _ hx]
     by_cases hfx : f x ∈ c'.source
-    · have hz : c x ∈ chartPreimage c c' f :=
-        ⟨c.map_source hx, by simpa [c.left_inv hx] using hfx⟩
+    · have hz : c x ∈ f.chartPreimage c c' := f.map_mem_chartPreimage hx hfx
       rw [chartTestCLM_apply_of_mem _ _ _ _ _ hfx]
-      simp [TestFunction.coe_monoCLM_of_le le_rfl (chartPreimage_le f),
+      simp [TestFunction.coe_monoCLM_of_le le_rfl f.chartPreimage_le,
         TestFunction.cutoffCompCLM_apply, hχ' _ hz, c.left_inv hx, smul_smul]
-    · have hz : c x ∉ chartPreimage c c' f := fun h ↦ hfx (by simpa [c.left_inv hx] using h.2)
+    · have hz : c x ∉ f.chartPreimage c c' := fun h ↦
+        hfx (by simpa [c.left_inv hx] using (f.mem_chartPreimage.1 h).2)
       rw [chartTestCLM_apply_of_notMem _ _ _ _ _ hfx]
-      simp [TestFunction.coe_monoCLM_of_le le_rfl (chartPreimage_le f),
+      simp [TestFunction.coe_monoCLM_of_le le_rfl f.chartPreimage_le,
         image_eq_zero_of_notMem_tsupport fun h ↦ hz (χ'.tsupport_subset h)]
   · rw [chartTestCLM_apply_of_notMem _ _ _ _ _ hx, hχx fun h ↦ hx h.1]
     simp
@@ -292,10 +270,10 @@ include hcs in
 components of `T` in `c` and the pulled-back frame `f*t'`. -/
 private theorem chartComponent_pullbackCutoffPushforwardCLM_eq {χ : C^∞⟮I, X; ℝ⟯}
     (hχ : HasCompactSupport χ) (hχc : tsupport χ ⊆ c.source ∩ f ⁻¹' c'.source)
-    {χ' : 𝓓(chartPreimage c c' f, ℝ)} (hχ' : ∀ z ∈ chartPreimage c c' f, χ' z = χ (c.symm z))
+    {χ' : 𝓓(f.chartPreimage c c', ℝ)} (hχ' : ∀ z ∈ f.chartPreimage c c', χ' z = χ (c.symm z))
     (T : BundleTest I F ((f : C(X, Y)) *ᵖ V) →L_c[ℝ] ℝ) (v : F) :
     t'.chartComponent c' hc' hct' (Pullback.cutoffPushforwardCLM χ hχ f T) v =
-      Distribution.cutoffPushforwardCLM χ' (c' ∘ f ∘ c.symm) (contDiffOn_chartPreimage hcs hc' f)
+      Distribution.cutoffPushforwardCLM χ' (c' ∘ f ∘ c.symm) (f.contDiffOn_chartPreimage hcs hc')
         (restrictCLM ((t'.pullback (f : C(X, Y))).chartComponent c hc hcf T v)) := by
   ext φ
   simp only [chartComponent_apply, Distribution.cutoffPushforwardCLM_apply, restrictCLM_apply]
@@ -307,17 +285,17 @@ private theorem chartComponent_pullbackCutoffPushforwardCLM_eq {χ : C^∞⟮I, 
   by_cases hx : x ∈ c.source
   · rw [chartTestCLM_apply_of_mem _ _ _ _ _ hx]
     by_cases hfx : f x ∈ c'.source
-    · have hz : c x ∈ chartPreimage c c' f :=
-        ⟨c.map_source hx, by simpa [c.left_inv hx] using hfx⟩
+    · have hz : c x ∈ f.chartPreimage c c' := f.map_mem_chartPreimage hx hfx
       rw [chartTestCLM_apply_of_mem _ _ _ _ _ hfx]
       rw [pullback_symmL_apply]
-      simp [TestFunction.coe_monoCLM_of_le le_rfl (chartPreimage_le f),
+      simp [TestFunction.coe_monoCLM_of_le le_rfl f.chartPreimage_le,
         TestFunction.cutoffCompCLM_apply, hχ' _ hz, c.left_inv hx, smul_smul]
       -- The two sides differ only in the fibre `(f*V) x = V (f x)` in which they are read.
       rfl
-    · have hz : c x ∉ chartPreimage c c' f := fun h ↦ hfx (by simpa [c.left_inv hx] using h.2)
+    · have hz : c x ∉ f.chartPreimage c c' := fun h ↦
+        hfx (by simpa [c.left_inv hx] using (f.mem_chartPreimage.1 h).2)
       rw [chartTestCLM_apply_of_notMem _ _ _ _ _ hfx]
-      simp [TestFunction.coe_monoCLM_of_le le_rfl (chartPreimage_le f),
+      simp [TestFunction.coe_monoCLM_of_le le_rfl f.chartPreimage_le,
         image_eq_zero_of_notMem_tsupport fun h ↦ hz (χ'.tsupport_subset h)]
       -- Both sides are zero; the zero of the fibre `(f*V) x` is the zero of `V (f x)`.
       rfl

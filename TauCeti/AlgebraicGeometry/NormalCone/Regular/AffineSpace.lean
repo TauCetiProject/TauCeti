@@ -53,7 +53,8 @@ theorem nonempty_normalConeOver_iso_affineSpaceOver [IsAffine X]
     (FiniteLocallyFreeSheaf.FixedRank.toFiniteLocallyFree X d).mapIso e ≪≫
       eqToIso (FiniteLocallyFreeSheaf.FixedRank.free_obj X d)
   exact ⟨h.normalConeOverIsoTotalSpaceScheme ≪≫
-    (totalSpaceScheme X).mapIso (FiniteLocallyFreeSheaf.dualIsoOfIso c.symm ≪≫
+    (totalSpaceScheme X).mapIso (eqToIso h.normalBundle_obj ≪≫
+      FiniteLocallyFreeSheaf.dualIsoOfIso c.symm ≪≫
       (FiniteLocallyFreeSheaf.freeIsoDual X _).symm) ≪≫
     totalSpaceFreeIso X _⟩
 

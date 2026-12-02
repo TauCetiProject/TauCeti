@@ -15,10 +15,10 @@ measurable embedding: every subset of the domain is countable, hence so is its i
 measurable.
 
 The two inclusions into a disjoint union are measurable embeddings, so pushing a measure forward
-along them preserves the measure of every set, measurable or not. A countable product of
-measurable embeddings is likewise a measurable embedding (`MeasurableEmbedding.piMap`), because
-coordinatewise pullbacks generate the product σ-algebra and the countable product of the factor
-ranges is measurable.
+along them preserves the measure of every set, measurable or not. A product of measurable
+embeddings, all but countably many of which are surjective, is likewise a measurable embedding
+(`MeasurableEmbedding.piMap`), because coordinatewise pullbacks generate the product σ-algebra
+and the product of the factor ranges then constrains only countably many coordinates.
 
 On measurable equivalences, function-coercion simp lemmas identify `MeasurableEquiv.refl`,
 `MeasurableEquiv.prodCongr`, and `MeasurableEquiv.prodComm` with `id`, `Prod.map`, and `Prod.swap`,
@@ -46,12 +46,14 @@ theorem MeasurableSpace.comap_piMap {ι : Type*} {α β : ι → Type*}
   simp_rw [MeasurableSpace.pi, MeasurableSpace.comap_iSup, MeasurableSpace.comap_comp]
   rfl
 
-/-- A countable product of measurable embeddings is a measurable embedding. Countability of the
-index type ensures that the product of the factor ranges is measurable in the product
-σ-algebra. -/
-protected theorem MeasurableEmbedding.piMap {ι : Type*} {α β : ι → Type*} [Countable ι]
+/-- A product of measurable embeddings is a measurable embedding as soon as all but countably
+many of the factors are surjective; in particular, any countable product of measurable embeddings
+is one. The countability condition means that the product of the factor ranges constrains only
+countably many coordinates, so it is measurable in the product σ-algebra. -/
+protected theorem MeasurableEmbedding.piMap {ι : Type*} {α β : ι → Type*}
     [mα : ∀ i, MeasurableSpace (α i)] [mβ : ∀ i, MeasurableSpace (β i)]
-    {f : ∀ i, α i → β i} (hf : ∀ i, MeasurableEmbedding (f i)) :
+    {f : ∀ i, α i → β i} (hf : ∀ i, MeasurableEmbedding (f i))
+    (hs : {i | ¬(f i).Surjective}.Countable) :
     MeasurableEmbedding (Pi.map f) := by
   rw [MeasurableEmbedding.iff_comap_eq]
   refine ⟨.piMap fun i => (hf i).injective, ?_, ?_⟩
@@ -59,8 +61,11 @@ protected theorem MeasurableEmbedding.piMap {ι : Type*} {α β : ι → Type*} 
     congr 1
     funext i
     exact (hf i).comap_eq
-  · rw [Set.range_piMap]
-    exact MeasurableSet.univ_pi fun i => (hf i).measurableSet_range
+  · -- Off the countable set of non-surjective factors, the factor ranges are all of `β i`.
+    rw [Set.range_piMap, ← Set.pi_inter_compl {i | ¬(f i).Surjective}]
+    refine (MeasurableSet.pi hs fun i _ => (hf i).measurableSet_range).inter ?_
+    rw [Set.pi_congr rfl fun i hi => (not_not.1 hi).range_eq, Set.pi_univ]
+    exact MeasurableSet.univ
 
 /-- An injective measurable map out of a countable type into a type with measurable singletons
 is a measurable embedding. -/

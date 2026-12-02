@@ -328,6 +328,23 @@ theorem stripMoserVectorField_snd (t : ℝ) (p : ℝ × ℝ) :
 theorem stripMoserVectorField_zero (t : ℝ) (p : ℝ × ℝ) : stripMoserVectorField 0 t p = 0 := by
   simp [stripMoserVectorField, stripMoserDyCoeff, stripMoserDxCoeff, stripRowMean]
 
+/-- The Moser vector field only reads `g` on the strip: if `g` vanishes on the strip
+`ℝ × [0, 1]`, then the Moser vector field vanishes there. -/
+theorem stripMoserVectorField_eq_zero_of_eqOn (hg : EqOn g 0 (univ ×ˢ Icc 0 1)) (t : ℝ)
+    {p : ℝ × ℝ} (hp : p.2 ∈ Icc (0 : ℝ) 1) : stripMoserVectorField g t p = 0 := by
+  have hrow {y : ℝ} (hy : y ∈ Icc (0 : ℝ) 1) : stripRowMean g y = 0 := by
+    rw [stripRowMean, intervalIntegral.integral_congr (g := 0) fun x _ ↦ hg ⟨mem_univ x, hy⟩]
+    simp
+  have hdx : stripMoserDxCoeff g p.2 = 0 := by
+    rw [stripMoserDxCoeff, intervalIntegral.integral_congr (g := 0) fun r hr ↦ ?_]
+    · simp
+    rw [uIcc_of_le hp.1] at hr
+    exact hrow ⟨hr.1, hr.2.trans hp.2⟩
+  have hcol (s : ℝ) : g (s, p.2) = 0 := hg ⟨mem_univ s, hp⟩
+  have hdy : stripMoserDyCoeff g p = 0 := by
+    simp [stripMoserDyCoeff, hrow hp, hcol]
+  simp [stripMoserVectorField, hdx, hdy]
+
 /-- The Moser vector field is tangent to the bottom boundary line `y = 0`. -/
 theorem stripMoserVectorField_snd_mk_zero (t x : ℝ) :
     (stripMoserVectorField g t (x, 0)).2 = 0 := by

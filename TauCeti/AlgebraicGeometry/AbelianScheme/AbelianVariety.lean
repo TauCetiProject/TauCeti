@@ -28,6 +28,9 @@ local rings is irreducible.
 * `AbelianScheme.toAbelianVariety`: an abelian scheme over `Spec K` as an abelian variety.
 * `AbelianScheme.equivAbelianVariety`: the two adapters are inverse bijections; both keep the
   underlying group scheme `toOver` and its group law.
+* `AbelianScheme.grpMk_toAbelianVariety_toOver` and
+  `AbelianVariety.grpMk_ofAbelianVariety_toOver`: the adapters preserve the bundled group objects,
+  including their units (the zero sections).
 * `AbelianScheme.ofAbelianVariety_baseChange`: the adapters commute with base change along a field
   extension.
 * `AbelianScheme.fieldEquivalence`: the adapters extend to an equivalence between the category of
@@ -106,6 +109,12 @@ lemma equivAbelianVariety_apply (A : AbelianScheme (Spec (.of K))) :
 @[simp]
 lemma equivAbelianVariety_symm_apply (A : AbelianVariety K) :
     equivAbelianVariety.symm A = ofAbelianVariety A :=
+  (rfl)
+
+/-- The adapter `toAbelianVariety` preserves the bundled group object, including its unit. -/
+@[simp]
+lemma grpMk_toAbelianVariety_toOver (A : AbelianScheme (Spec (.of K))) :
+    Grp.mk A.toAbelianVariety.toOver = Grp.mk A.toOver :=
   (rfl)
 
 /-- The adapter `ofAbelianVariety` commutes with base change along a field extension `L / K`. -/
@@ -228,6 +237,19 @@ lemma fieldEquivalence_inverse : fieldEquivalence.inverse = ofAbelianVarietyFunc
 end
 
 end AbelianScheme
+
+namespace AbelianVariety
+
+variable {K : Type u} [Field K]
+
+/-- The adapter `AbelianScheme.ofAbelianVariety` preserves the bundled group object, including
+its unit. -/
+@[simp]
+lemma grpMk_ofAbelianVariety_toOver (A : AbelianVariety K) :
+    Grp.mk (AbelianScheme.ofAbelianVariety A).toOver = Grp.mk A.toOver :=
+  (rfl)
+
+end AbelianVariety
 
 end AlgebraicGeometry
 

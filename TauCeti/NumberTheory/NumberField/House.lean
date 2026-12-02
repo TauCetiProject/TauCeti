@@ -43,6 +43,7 @@ theorem.
 * `NumberField.house_le_of_norm_embedding_eq`: if every complex conjugate of `γ` is, up to the
   factor `s ^ d`, the value of an integer polynomial `P` of degree `d` at the corresponding
   conjugate of `g`, then `house γ ≤ s ^ n * ((n + 1) * R ^ n) * H(P)`.
+* `NumberField.house_natCast`: the house of a natural number is itself.
 * `NumberField.house_prod_le_prod_house`: the house of a finite product is at most the product of
   the houses.
 * `NumberField.house_mul_le_of_le`, `NumberField.house_pow_le_of_le`: bounds on the houses of the
@@ -106,6 +107,11 @@ theorem house_le_of_norm_embedding_eq {F : Type*} [Field F] [NumberField F] {g �
 section Size
 
 variable {K : Type*} [Field K] [NumberField K]
+
+/-- The house of a natural number is itself. -/
+@[simp]
+theorem house_natCast (n : ℕ) : house (n : K) = n := by
+  simpa using house_intCast (K := K) n
 
 /-- The house of a product over a finite index set is at most the product of the houses. Mathlib's
 `NumberField.house_prod_le` is the case of the product of the elements of a finite subset of

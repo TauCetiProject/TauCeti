@@ -66,6 +66,15 @@ components of the kernel group algebra, on an exponent group with injective peri
 torsion of a based complex over `Nov(ℤ, H, N)` takes its values in this total ring of fractions,
 and the embedding reads it in Novikov fields, where every nonzero element has a least period.
 
+The splitting preserves the period filtrations
+(`TauCeti.NovikovSeries.splitRingEquiv_mem_periodFiltration`), and both the splitting and the
+reduction are continuous for the period topologies
+(`TauCeti.NovikovSeries.continuous_splitRingEquiv`,
+`TauCeti.NovikovSeries.continuous_minimalPrimeReduction`), so on series the embedding into the
+product of Novikov fields is continuous
+(`TauCeti.NovikovSeries.continuous_splitFractionReduction_comp_algebraMap`). This is how high-period
+changes of a series, and of the matrices of a based complex, are read in the Novikov fields.
+
 ## Main definitions
 
 * `TauCeti.NovikovSeries.splitPeriod N e`: the period map of the first factor of `e : H ≃+ F × T`.
@@ -94,6 +103,11 @@ and the embedding reads it in Novikov fields, where every nonzero element has a 
 * `TauCeti.NovikovSeries.splitFractionReduction_injective`: when `R[T]` is reduced with finitely
   many minimal primes and `N` is injective on `F`, the total ring of fractions embeds into a finite
   product of Novikov fields.
+* `TauCeti.NovikovSeries.continuous_splitRingEquiv`,
+  `TauCeti.NovikovSeries.continuous_minimalPrimeReduction`,
+  `TauCeti.NovikovSeries.continuous_splitFractionReduction_comp_algebraMap`: the splitting, the
+  reduction and, on series, the embedding into the product of Novikov fields are continuous for the
+  period topologies.
 
 ## References
 
@@ -408,6 +422,58 @@ theorem splitFractionReduction_injective : Injective (splitFractionReduction hN 
   (fractionReduction_injective hfin hinj _).comp (RingEquiv.injective _)
 
 end SplitFraction
+
+/-! ### Continuity for the period topologies -/
+
+section Continuity
+
+variable {R H F T : Type*} [CommRing R] [AddCommGroup H] [AddCommGroup F] [AddCommGroup T]
+  {N : H →+ ℝ} {e : H ≃+ F × T} (hN : ∀ t, N (e.symm (0, t)) = 0)
+
+/-- **The splitting preserves the period filtration**: a series on `H` vanishing below the period
+`C` becomes a series on `F` vanishing below `C`, since `e⁻¹ (x, t)` has the period of `x`. -/
+theorem splitRingEquiv_mem_periodFiltration {C : ℝ} {a : NovikovSeries R H N}
+    (ha : a ∈ periodFiltration R N C) :
+    splitRingEquiv e hN a ∈ periodFiltration (AddMonoidAlgebra R T) (splitPeriod N e) C :=
+  mem_periodFiltration.2 fun x hx => AddMonoidAlgebra.ext <| Finsupp.ext fun t => by
+    have h := mem_periodFiltration.1 ha (e.symm (x, t))
+      (by rwa [apply_eq_splitPeriod hN, AddEquiv.apply_symm_apply])
+    simpa using h
+
+/-- The splitting `Nov(R, H, N) ≃+* Nov(R[T], F, N|F)` is continuous for the period topologies. -/
+@[fun_prop]
+theorem continuous_splitRingEquiv : Continuous (splitRingEquiv (R := R) e hN) := by
+  refine continuous_of_continuousAt_zero (splitRingEquiv e hN) ?_
+  rw [ContinuousAt, map_zero]
+  exact (hasBasis_nhds_zero.tendsto_iff hasBasis_nhds_zero).2 fun C _ =>
+    ⟨C, trivial, fun a ha => splitRingEquiv_mem_periodFiltration hN ha⟩
+
+variable (A : Type*) [CommRing A] (N' : F →+ ℝ) in
+/-- The reduction modulo the minimal primes of the coefficients is continuous for the period
+topologies, with the product topology on its target. -/
+@[fun_prop]
+theorem continuous_minimalPrimeReduction : Continuous (minimalPrimeReduction A N') :=
+  continuous_pi fun _ => continuous_mapRingHom _ _ _
+
+variable [IsReduced (AddMonoidAlgebra R T)] (hfin : (minimalPrimes (AddMonoidAlgebra R T)).Finite)
+  (hinj : Injective (splitPeriod N e))
+  (Q : Type*) [CommRing Q] [Algebra (NovikovSeries R H N) Q]
+  [IsFractionRing (NovikovSeries R H N) Q]
+
+/-- On series, the extension of the splitting and the reduction to the total ring of fractions is
+continuous for the period topologies: it is the splitting followed by the reduction. -/
+theorem continuous_splitFractionReduction_comp_algebraMap :
+    Continuous
+      ((splitFractionReduction hN hfin hinj Q).comp (algebraMap (NovikovSeries R H N) Q)) := by
+  have h : ⇑((splitFractionReduction hN hfin hinj Q).comp
+      (algebraMap (NovikovSeries R H N) Q)) =
+      minimalPrimeReduction _ _ ∘ splitRingEquiv e hN := by
+    ext1 a
+    simp
+  rw [h]
+  exact (continuous_minimalPrimeReduction _ _).comp (continuous_splitRingEquiv hN)
+
+end Continuity
 
 end NovikovSeries
 

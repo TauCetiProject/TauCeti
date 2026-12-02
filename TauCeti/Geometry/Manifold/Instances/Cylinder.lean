@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
@@ -38,7 +39,9 @@ charts of the sphere directly.
 
 ## Main definitions
 
-* `TauCeti.puncturedSpace V`: the punctured space `V ∖ {0}`, as an open subset of `V`.
+* `TauCeti.puncturedSpace V`: the punctured space `V ∖ {0}`, as an open subset of `V`. A group
+  acting linearly on `V` acts on it (`TauCeti.coe_smul_puncturedSpace`), smoothly when it acts
+  smoothly on `V`.
 * `TauCeti.sphereProdRealDiffeomorph`: polar coordinates, the diffeomorphism
   `Sⁿ × ℝ ≃ V ∖ {0}`, `(u, t) ↦ exp t • u`.
 
@@ -83,6 +86,49 @@ theorem mem_puncturedSpace {v : V} : v ∈ puncturedSpace V ↔ v ≠ 0 :=
   Iff.rfl
 
 end Punctured
+
+/-! ### Linear group actions on the punctured space -/
+
+section Action
+
+variable {V : Type*} [AddMonoid V] [TopologicalSpace V] [T1Space V] {G : Type*} [Group G]
+  [DistribMulAction G V]
+
+/-- A group acting linearly on `V` acts on the punctured space `V ∖ {0}`. -/
+instance : MulAction G (puncturedSpace V) where
+  smul g q := ⟨g • (q : V),
+    mem_puncturedSpace.2 ((smul_ne_zero_iff_ne g).2 (mem_puncturedSpace.1 q.property))⟩
+  one_smul q := Subtype.ext (one_smul G (q : V))
+  mul_smul g h q := Subtype.ext (mul_smul g h (q : V))
+
+@[simp]
+theorem coe_smul_puncturedSpace (g : G) (q : puncturedSpace V) :
+    ((g • q : puncturedSpace V) : V) = g • (q : V) :=
+  (rfl)
+
+end Action
+
+section SmoothAction
+
+variable {V : Type*} [NormedAddCommGroup V] {G : Type*} [Group G] [DistribMulAction G V]
+  {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 V] {E H : Type*}
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+  [TopologicalSpace G] [ChartedSpace H G] {n : ℕ∞ω}
+
+/-- A group acting smoothly and linearly on `V` acts smoothly on the punctured space. -/
+instance [ContMDiffSMul I 𝓘(𝕜, V) n G V] :
+    ContMDiffSMul I 𝓘(𝕜, V) n G (puncturedSpace V) where
+  contMDiff_smul := (ContMDiff.subtypeVal_comp_iff (puncturedSpace V) _).1 <|
+    contMDiff_smul.comp (contMDiff_fst.prodMk (contMDiff_subtypeVal.comp contMDiff_snd))
+
+/-- Each element of a group acting smoothly and linearly on `V` acts smoothly on the punctured
+space. -/
+instance [ContMDiffConstSMul 𝓘(𝕜, V) n G V] :
+    ContMDiffConstSMul 𝓘(𝕜, V) n G (puncturedSpace V) :=
+  ⟨fun g ↦ (ContMDiff.subtypeVal_comp_iff (puncturedSpace V) _).1 <|
+    (ContMDiffConstSMul.contMDiff_const_smul g).comp contMDiff_subtypeVal⟩
+
+end SmoothAction
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] {n : ℕ}
   [Fact (finrank ℝ V = n + 1)]

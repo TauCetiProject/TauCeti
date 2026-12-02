@@ -120,14 +120,8 @@ theorem realImage_eq_realImage_iff_souriau_eq {U V : unitaryGroup n ℂ} :
       souriau_mul_of_mul_transpose_eq_one U _ (map_ofReal_mul_transpose_map_ofReal_eq_one hN)]
   · -- If `U Uᵀ = V Vᵀ`, then `V⁻¹ U` is a real orthogonal matrix.
     intro h
-    have hs : souriau (V⁻¹ * U) = 1 := by
-      refine Subtype.ext ?_
-      rw [coe_souriau_mul_left, h, ← coe_souriau_mul_left, inv_mul_cancel]
-      simp
-    have hO : ((V⁻¹ * U : unitaryGroup n ℂ) : Matrix n n ℂ) *
-        ((V⁻¹ * U : unitaryGroup n ℂ) : Matrix n n ℂ)ᵀ = 1 := by
-      simpa only [coe_souriau, OneMemClass.coe_one] using congrArg Subtype.val hs
-    obtain ⟨N, hN, hON⟩ := exists_mem_orthogonalGroup_map_eq_of_mul_transpose_eq_one _ hO
+    obtain ⟨N, hN, hON⟩ := exists_mem_orthogonalGroup_map_eq_of_mul_transpose_eq_one _
+      (inv_mul_mul_transpose_eq_one_of_souriau_eq h)
     rw [Complex.coe_algebraMap] at hON
     have hU : (U : Matrix n n ℂ) = V * N.map ((↑) : ℝ → ℂ) := by
       rw [hON, ← Submonoid.coe_mul, mul_inv_cancel_left]

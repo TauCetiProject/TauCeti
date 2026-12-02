@@ -41,7 +41,10 @@ form `n * (Re (det A * det B)) ^ (1 / n) ≤ Re tr (A * B)`, applied to `√A * 
 positive-definite `A` equality holds exactly when `B` is a real multiple of `A⁻¹`. The mixed
 bound turns a lower bound on `det A * det B` into a lower bound on the trace pairing
 `Re tr (A * B)`, as in the complex Hessian equation estimates. Determinants and traces of
-Hermitian matrices are real; the statements take their real parts. Over `ℝ` the power forms
+Hermitian matrices are real; the statements take their real parts. With
+`(1 + x / n) ^ n ≤ exp x`, the determinant–trace inequality gives the exponential form
+`Re det A ≤ exp (Re tr A - n)`
+(`Matrix.PosSemidef.re_det_le_exp_re_trace_sub_card`). Over `ℝ` the power forms
 `det A ≤ (tr A / n) ^ n` and `det A * det B ≤ (tr (A * B) / n) ^ n` follow; the latter is the
 pointwise step of the Aleksandrov–Bakelman–Pucci maximum principle. Read through the standard
 basis of `ℝⁿ`, it bounds `det T det A` by `(∑ᵢⱼ Aᵢⱼ (T eⱼ)ᵢ / n)ⁿ` for a positive operator `T`
@@ -288,6 +291,30 @@ theorem PosSemidef.card_mul_re_det_rpow_le_re_trace {N : Matrix n n 𝕜} (hN : 
   calc (Fintype.card n : ℝ) * (∏ i, μ i) ^ (Fintype.card n : ℝ)⁻¹
       ≤ Fintype.card n * ((Fintype.card n : ℝ)⁻¹ * ∑ i, μ i) := by gcongr
     _ = ∑ i, μ i := by field_simp
+
+/-- **The exponential determinant–trace inequality.** For a positive-semidefinite `n × n` matrix
+`N`, `Re det N ≤ exp (Re tr N - n)`. For `n = 0` both sides are `1`.
+
+It follows from the power form `Re det N ≤ (Re tr N / n) ^ n` of the determinant–trace
+inequality and `(1 + x / n) ^ n ≤ exp x`.
+
+This generalizes `New.DiscreteSeries.norm_det_sq_le_exp`, stated there for Gram matrices `Yᴴ * Y`
+over `ℂ` and proved through their eigenvalues, in the formal proof of the Riemann hypothesis for
+Dirichlet `L`-functions (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0,
+Copyright 2026 Anthropic, PBC), file
+https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Appendix/DiscreteSeries/OneMinor.lean -/
+theorem PosSemidef.re_det_le_exp_re_trace_sub_card {N : Matrix n n 𝕜} (hN : N.PosSemidef) :
+    RCLike.re N.det ≤ Real.exp (RCLike.re N.trace - Fintype.card n) := by
+  rcases isEmpty_or_nonempty n with hn | hn
+  · simp
+  have hcard : (Fintype.card n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
+  refine (Real.le_div_pow_of_mul_rpow_inv_le Fintype.card_ne_zero
+    (RCLike.nonneg_iff.mp hN.det_nonneg).1 hN.card_mul_re_det_rpow_le_re_trace).trans ?_
+  convert Real.one_add_div_pow_le_exp (m := Fintype.card n)
+    (x := RCLike.re N.trace - Fintype.card n) ?_ using 2
+  · field_simp
+    ring
+  · linarith [(RCLike.nonneg_iff.mp hN.trace_nonneg).1]
 
 /-- **The equality case of the determinant–trace inequality.** For a positive-semidefinite
 `n × n` matrix `N`, `n * (Re det N) ^ (1 / n) = Re tr N` exactly when `N` is a real multiple

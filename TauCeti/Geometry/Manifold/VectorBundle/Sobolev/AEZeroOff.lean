@@ -63,6 +63,8 @@ sets `Z i ⊆ E`, one per chart, on which the chart data are to vanish
   both subspaces are closed, hence complete.
 * `TauCeti.SobolevSection.mem_aeZeroOff_of_ae_eq_coord`: an element given by a section vanishing
   off `L` vanishes off `L`.
+* `TauCeti.SobolevSection.exists_ae_eq_coord_eq_zero_off`: an element vanishing almost everywhere
+  off `L` has a representative that vanishes pointwise off `L`.
 * `TauCeti.SobolevSection.contMDiffSMulL_mem_aeZeroOff`: `φ • w` vanishes off `tsupport φ`.
 * `TauCeti.SobolevSection.chartRestrictL_injective`: an element vanishing off a subset of the
   domain of chart `i` is determined by its chart-`i` components.
@@ -447,6 +449,26 @@ theorem mem_aeZeroOff_of_ae_eq_coord {L : Set M} {w : SobolevSection A μ p k} {
   filter_upwards [hs i, ae_restrict_mem (A.image i).isOpen.measurableSet] with y hy hyi hL
   rw [hy]
   exact A.coord_eq_zero hyi (hsL _ hL)
+
+/-- A Sobolev section vanishing almost everywhere off `L` has a representative that is zero
+pointwise off `L`. Its chart values still agree almost everywhere with the Sobolev section. -/
+theorem exists_ae_eq_coord_eq_zero_off {L : Set M} {w : SobolevSection A μ p k}
+    (hw : w ∈ aeZeroOff A μ p k L) :
+    ∃ s : ∀ x, V x,
+      (∀ i, A.sectionChartData.chartValueL μ p k i w =ᵐ[μ.restrict (A.image i)] A.coord i s) ∧
+      ∀ x ∉ L, s x = 0 := by
+  classical
+  obtain ⟨s, hs⟩ := exists_ae_eq_coord w
+  let t : ∀ x, V x := fun x ↦ if x ∈ L then s x else 0
+  refine ⟨t, fun i ↦ ?_, fun x hx ↦ ite_eq_right hx⟩
+  filter_upwards [hs i, mem_aeZeroOff.1 hw i, ae_restrict_mem (A.image i).isOpen.measurableSet]
+    with y hy hzero hyi
+  by_cases h : (A.chart i).symm y ∈ L
+  · refine hy.trans ?_
+    rw [A.coord_def i s y, A.coord_def i t y]
+    dsimp only [t]
+    rw [ite_eq_left h]
+  · exact (hzero h).trans (A.coord_eq_zero hyi (ite_eq_right h)).symm
 
 /-- The chart-`i` data of an element vanishing off the points read in chart `i` inside a subset `Q`
 of the chart image vanish almost everywhere on the chart image off `Q`. -/

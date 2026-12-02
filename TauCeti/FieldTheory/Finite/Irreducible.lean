@@ -29,6 +29,8 @@ when reading off cycle types of Galois groups by reduction modulo primes.
   of `X ^ q ^ n - X` are the monic irreducible polynomials whose degree divides `n`.
 * `Irreducible.exists_aeval_eq_zero_of_natDegree_dvd_finrank`: an irreducible polynomial over a
   field has a root in every finite field extension whose degree its degree divides.
+* `AdjoinRoot.finite_of_ne_zero`: for a nonzero polynomial `p` over a finite field, the quotient
+  `AdjoinRoot p` is finite.
 
 ## References
 
@@ -69,6 +71,13 @@ theorem Irreducible.exists_aeval_eq_zero_of_natDegree_dvd_finrank {K : Type*} [F
   obtain ⟨f⟩ := FiniteField.nonempty_algHom_of_finrank_dvd (F := K) (K := AdjoinRoot p) (L := L)
     (dvd_trans (dvd_of_eq finrank_quotient_span_eq_natDegree) h)
   exact ⟨f (AdjoinRoot.root p), AdjoinRoot.aeval_algHom_eq_zero p f⟩
+
+/-- For a nonzero polynomial `p` over a finite field `K`, the quotient `K[X] ⧸ (p)` is finite,
+being a finite-dimensional `K`-vector space. -/
+theorem AdjoinRoot.finite_of_ne_zero {K : Type*} [Field K] [Finite K] {p : K[X]} (hp : p ≠ 0) :
+    Finite (AdjoinRoot p) :=
+  have := (AdjoinRoot.powerBasis hp).finite
+  Module.finite_of_finite K
 
 namespace TauCeti
 

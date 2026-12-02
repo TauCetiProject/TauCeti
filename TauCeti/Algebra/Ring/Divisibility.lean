@@ -23,6 +23,12 @@ added to it and the result is multiplied by a unit. This combines `IsUnit.dvd_mu
 variables of a Weierstrass equation, where the new coefficient is a unit times the old one plus a
 correction term.
 
+## Divisibility by natural numbers under additive maps
+
+Divisibility by a natural number `M` is a statement about the additive group: `M ∣ a` says that
+`a = M • c` for some `c`. Hence every additive homomorphism preserves it, whereas `map_dvd` needs a
+multiplicative map.
+
 ## Divisibility of powers by successive integers
 
 If `p ∣ s ^ (p - 1)` for a prime `p` and every natural number prime to `p` is a unit, then
@@ -33,6 +39,8 @@ of a finite extension of `ℚ_p` with normalised valuation `v`, it asks `v(s) �
 ## Main results
 
 * `IsUnit.dvd_iff_of_eq_mul_add`: if `y = v * (x + a * z)` with `v` a unit, then `a ∣ y ↔ a ∣ x`.
+* `AddMonoidHom.natCast_dvd_map`: an additive homomorphism carries `M ∣ a` to `M ∣ f a` for
+  `M : ℕ`.
 * `TauCeti.natCast_add_one_dvd_pow`: a sufficient condition for `n + 1 ∣ sⁿ` for every `n`.
 -/
 
@@ -45,6 +53,13 @@ variable {R : Type*} [CommRing R]
 theorem IsUnit.dvd_iff_of_eq_mul_add {a x y v : R} (hv : IsUnit v) (z : R)
     (h : y = v * (x + a * z)) : a ∣ y ↔ a ∣ x := by
   rw [h, hv.dvd_mul_left, dvd_add_left (_root_.dvd_mul_right a z)]
+
+/-- An additive homomorphism carries divisibility by a natural number to divisibility by the same
+natural number. -/
+theorem AddMonoidHom.natCast_dvd_map {T U : Type*} [Semiring T] [Semiring U] (f : T →+ U)
+    {M : ℕ} {a : T} (h : (M : T) ∣ a) : (M : U) ∣ f a := by
+  obtain ⟨c, rfl⟩ := h
+  exact ⟨f c, by rw [← nsmul_eq_mul, map_nsmul, nsmul_eq_mul]⟩
 
 namespace TauCeti
 

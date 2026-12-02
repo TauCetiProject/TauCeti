@@ -13,6 +13,7 @@ import Mathlib.Algebra.Algebra.Basic
 import Mathlib.Algebra.Field.Basic
 import Mathlib.Algebra.Module.Torsion.Field
 import Mathlib.Data.Fintype.BigOperators
+import TauCeti.Algebra.Module.Equiv.Basic
 
 /-!
 # Finite spans and singleton spans
@@ -38,7 +39,8 @@ multiplication, the additive subgroup underlying its span equals the additive su
 generates (`Submodule.span_eq_addSubgroupClosure_of_smul_mem`). If `r ↦ r • x` is injective, then
 `r ↦ r • x` identifies `R` with the line `R ∙ x`
 (`LinearEquiv.toSpanSingletonOfInjective`); for instance a non-zero-divisor `x` of a commutative
-ring identifies the ring with the principal ideal it generates. Over a Dedekind-finite semiring,
+ring identifies the ring with the principal ideal it generates. Evaluation at `x` then identifies
+`Hom_R(R ∙ x, M)` with `M` (`Submodule.spanSingletonHomEquiv`). Over a Dedekind-finite semiring,
 scaling a vector with trivial scalar stabilizer preserves its singleton span iff the scalar is a
 unit (`Submodule.span_singleton_smul_eq_iff_isUnit`).
 -/
@@ -328,3 +330,49 @@ theorem toSpanSingletonOfInjective_symm_mk_smul (r : R) :
   (toSpanSingletonOfInjective x hx).symm_apply_apply r
 
 end LinearEquiv
+
+namespace Submodule
+
+variable {R N : Type*} [Semiring R] [AddCommMonoid N] [Module R N] {x : N} (S : Type*)
+  [Semiring S] {M : Type*} [AddCommMonoid M] [Module R M] [Module S M] [SMulCommClass R S M]
+
+/-- If `r ↦ r • x` is injective, the line `R ∙ x` is free of rank one on `x`, so evaluation at `x`
+identifies `Hom_R(R ∙ x, M)` with `M`, linearly over any `S` whose action on `M` commutes with
+that of `R`. For instance, for a right-regular element `π` of a semiring `R` it identifies
+`Hom_R(R π, M)` with `M`, where `R π` is the principal left ideal. -/
+noncomputable def spanSingletonHomEquiv (hx : Function.Injective fun r : R ↦ r • x) :
+    (R ∙ x →ₗ[R] M) ≃ₗ[S] M :=
+  -- Source: Mathlib's `LinearMap.ringLmapEquivSelf` (`Hom_R(R, M) ≃ M`, `f ↦ f 1`), transported
+  -- along `LinearEquiv.toSpanSingletonOfInjective` by Mathlib's `LinearEquiv.congrLeft` (both
+  -- from `Mathlib.Algebra.Module.Equiv.Basic`).
+  (LinearEquiv.congrLeft M S (LinearEquiv.toSpanSingletonOfInjective x hx)).symm.trans
+    (LinearMap.ringLmapEquivSelf R S M)
+
+/-- `Submodule.spanSingletonHomEquiv` sends a linear map to its value at the generator `x`. -/
+@[simp]
+theorem spanSingletonHomEquiv_apply (hx : Function.Injective fun r : R ↦ r • x)
+    (f : R ∙ x →ₗ[R] M) : spanSingletonHomEquiv S hx f = f ⟨x, mem_span_singleton_self x⟩ := by
+  have h : LinearEquiv.toSpanSingletonOfInjective x hx 1 = ⟨x, mem_span_singleton_self x⟩ :=
+    Subtype.ext (by simp)
+  rw [spanSingletonHomEquiv, LinearEquiv.trans_apply, LinearMap.ringLmapEquivSelf_apply,
+    LinearEquiv.congrLeft_symm_apply_apply, h]
+
+/-- The inverse of `Submodule.spanSingletonHomEquiv` sends `m` to the map `c • x ↦ c • m`. -/
+theorem spanSingletonHomEquiv_symm_apply_smul (hx : Function.Injective fun r : R ↦ r • x)
+    (m : M) (c : R) :
+    (spanSingletonHomEquiv S hx).symm m (c • ⟨x, mem_span_singleton_self x⟩) = c • m := by
+  rw [map_smul, ← spanSingletonHomEquiv_apply S hx, LinearEquiv.apply_symm_apply]
+
+/-- The inverse of `Submodule.spanSingletonHomEquiv` sends `m` to the map `y ↦ c • m`, where
+`c` is the coefficient of `y` on the generator `x`. -/
+@[simp]
+theorem spanSingletonHomEquiv_symm_apply (hx : Function.Injective fun r : R ↦ r • x) (m : M)
+    (y : R ∙ x) :
+    (spanSingletonHomEquiv S hx).symm m y =
+      (LinearEquiv.toSpanSingletonOfInjective x hx).symm y • m := by
+  obtain ⟨c, rfl⟩ := (LinearEquiv.toSpanSingletonOfInjective x hx).surjective y
+  have hc : LinearEquiv.toSpanSingletonOfInjective x hx c = c • ⟨x, mem_span_singleton_self x⟩ :=
+    Subtype.ext (by simp)
+  rw [LinearEquiv.symm_apply_apply, hc, spanSingletonHomEquiv_symm_apply_smul]
+
+end Submodule

@@ -24,10 +24,19 @@ Off the unit circle, `-log ‖1 - w‖` for complex `w` is at most the logarithm
 `log⁺ (1 / |1 - ‖w‖|)` of the modulus. Summed over the zeros of a product, this is the
 singularity that a choice of good radius has to control.
 
+For a fixed `y ≥ 0` the function `x ↦ x * (1 + log⁺ (y / x))` is nondecreasing on `[0, ∞)`,
+although `log⁺ (y / x)` is nonincreasing. This is the right-hand side of logarithmic interpolation
+inequalities, where `x` is a weak norm and `y` a strong norm, so both norms may be replaced there
+by upper bounds.
+
 ## Main results
 
 * `Real.posLog_le_exp_neg_one_mul`: `log⁺ x ≤ exp (-1) * x` for `0 ≤ x`.
 * `Real.lipschitzWith_posLog`: `|log⁺ x - log⁺ y| ≤ |x - y|`.
+* `Real.mul_one_add_posLog_div_mono`: `x * (1 + log⁺ (y / x)) ≤ x' * (1 + log⁺ (y' / x'))` for
+  `0 ≤ x ≤ x'` and `0 ≤ y ≤ y'`.
+* `Real.mul_one_add_posLog_div_le_one_add`: `x * (1 + log⁺ (y / x)) ≤ 1 + x * (1 + log⁺ y)` for
+  `0 ≤ x`.
 * `Complex.neg_log_norm_one_sub_le_posLog_one_div_abs_one_sub_norm`:
   `-log ‖1 - w‖ ≤ log⁺ (1 / |1 - ‖w‖|)` for `‖w‖ ≠ 1`.
 -/
@@ -54,6 +63,44 @@ theorem lipschitzWith_posLog : LipschitzWith 1 log⁺ := by
     rw [max_comm 1 |x|, max_comm 1 |y|]
     exact (abs_max_sub_max_le_abs _ _ _).trans (abs_abs_sub_abs_le _ _)
   exact (abs_log_sub_log_le (le_max_left _ _) (le_max_left _ _)).trans hmax
+
+/-- The function `(x, y) ↦ x * (1 + log⁺ (y / x))` is nondecreasing in both variables on
+`[0, ∞)`. At `x = 0` it is `0`. -/
+theorem mul_one_add_posLog_div_mono {x x' y y' : ℝ} (hx : 0 ≤ x) (hxx' : x ≤ x') (hy : 0 ≤ y)
+    (hyy' : y ≤ y') : x * (1 + log⁺ (y / x)) ≤ x' * (1 + log⁺ (y' / x')) := by
+  rcases hx.eq_or_lt with rfl | hx
+  · rw [zero_mul]
+    exact mul_nonneg hxx' (add_nonneg zero_le_one posLog_nonneg)
+  have hx' : 0 < x' := hx.trans_le hxx'
+  -- Replacing `x` by `x'` inside the logarithm costs `log (x' / x) ≤ x' / x - 1`.
+  have hlog : log⁺ (y / x) ≤ log⁺ (y' / x') + (x' / x - 1) := calc
+    log⁺ (y / x) ≤ log⁺ (y' / x' * (x' / x)) := by
+      refine posLog_le_posLog (neg_one_lt_zero.le.trans (by positivity)) ?_
+      rw [div_mul_div_cancel₀ hx'.ne']
+      gcongr
+    _ ≤ log⁺ (y' / x') + log⁺ (x' / x) := posLog_mul
+    _ ≤ _ := by
+      rw [posLog_eq_log (((one_le_div hx).2 hxx').trans (le_abs_self _))]
+      gcongr
+      exact log_le_sub_one_of_pos (by positivity)
+  calc x * (1 + log⁺ (y / x)) ≤ x * (1 + (log⁺ (y' / x') + (x' / x - 1))) := by gcongr
+    _ = x * log⁺ (y' / x') + x' := by field
+    _ ≤ x' * log⁺ (y' / x') + x' := by gcongr; exact posLog_nonneg
+    _ = x' * (1 + log⁺ (y' / x')) := by ring
+
+/-- Removing the denominator from the logarithm in `x * (1 + log⁺ (y / x))` costs at most `1`,
+since `x * log⁺ x⁻¹ ≤ 1`. -/
+theorem mul_one_add_posLog_div_le_one_add {x : ℝ} (hx : 0 ≤ x) (y : ℝ) :
+    x * (1 + log⁺ (y / x)) ≤ 1 + x * (1 + log⁺ y) := by
+  have hinv : x * log⁺ x⁻¹ ≤ 1 := calc
+    x * log⁺ x⁻¹ ≤ x * |x⁻¹| := by gcongr; exact posLog_le_abs _
+    _ = x * x⁻¹ := by rw [abs_of_nonneg (inv_nonneg.2 hx)]
+    _ ≤ 1 := mul_inv_le_one
+  have hmul : x * log⁺ (y / x) ≤ x * (log⁺ y + log⁺ x⁻¹) := by
+    rw [div_eq_mul_inv]
+    gcongr
+    exact posLog_mul
+  linarith
 
 end Real
 

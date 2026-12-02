@@ -1,0 +1,127 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Claude
+-/
+module
+
+public import Mathlib.MeasureTheory.Integral.Pi
+public import Mathlib.MeasureTheory.Integral.Prod
+public import TauCeti.Probability.Process.EmpiricalMeasure
+
+/-!
+# Risk and empirical risk of a loss indexed by hypotheses
+
+A loss `ℓ : Θ → Z → ℝ` assigns to each hypothesis `θ` and data point `z` a real number. Its
+*risk* at `θ` is the mean loss `∫ ℓ θ z dP(z)` under a data law `P`, and its *empirical risk*
+on a sample `S : Fin n → Z` is the sample mean `(∑ i, ℓ θ (S i)) / n`. PAC-Bayesian bounds
+compare the two, averaged over a distribution on hypotheses, so this file also records that
+they lie in `[0, 1]` for a loss with values there, that the empirical risk is an unbiased
+estimator of the risk under the product law `Measure.pi fun _ ↦ P`, that it is the risk under
+the empirical measure `TauCeti.Probability.empiricalFiniteMeasure` of the sample, and that both are
+measurable in the hypothesis (jointly with the sample, for the empirical risk) when the loss is
+jointly measurable.
+
+The definitions live in the namespace `TauCeti.PACBayes`. They are the plain mean and sample mean
+of a loss; the risk of a randomized decision rule, which integrates against the law of an action
+kernel, is `TauCeti.risk`.
+
+## References
+
+* P. Alquier, *User-friendly introduction to PAC-Bayes bounds*, Foundations and Trends in
+  Machine Learning 17 (2024), arXiv:2110.11216, §1.1.1.
+-/
+
+public section
+
+open MeasureTheory Finset Function
+
+namespace TauCeti.PACBayes
+
+variable {Θ Z : Type*}
+
+/-- The risk of the hypothesis `θ` for the loss `ℓ`: its mean loss `∫ ℓ θ z dP(z)` under the data
+law `P`. -/
+noncomputable def risk [MeasurableSpace Z] (P : Measure Z) (ℓ : Θ → Z → ℝ) (θ : Θ) : ℝ :=
+  ∫ z, ℓ θ z ∂P
+
+/-- The empirical risk of the hypothesis `θ` for the loss `ℓ` on the sample `S` of size `n`: the
+sample mean `(∑ i, ℓ θ (S i)) / n`. For `n = 0` it is the junk value `0`. -/
+noncomputable def empiricalRisk {n : ℕ} (ℓ : Θ → Z → ℝ) (S : Fin n → Z) (θ : Θ) : ℝ :=
+  (∑ i, ℓ θ (S i)) / n
+
+/-- The integral defining the risk. -/
+theorem risk_def [MeasurableSpace Z] (P : Measure Z) (ℓ : Θ → Z → ℝ) (θ : Θ) :
+    risk P ℓ θ = ∫ z, ℓ θ z ∂P := (rfl)
+
+/-- The sample mean defining the empirical risk. -/
+theorem empiricalRisk_def {n : ℕ} (ℓ : Θ → Z → ℝ) (S : Fin n → Z) (θ : Θ) :
+    empiricalRisk ℓ S θ = (∑ i, ℓ θ (S i)) / n := (rfl)
+
+/-- On the empty sample the empirical risk is the junk value `0`. -/
+@[simp]
+theorem empiricalRisk_fin_zero (ℓ : Θ → Z → ℝ) (S : Fin 0 → Z) (θ : Θ) :
+    empiricalRisk ℓ S θ = 0 := by
+  simp [empiricalRisk_def]
+
+variable {ℓ : Θ → Z → ℝ} {θ : Θ}
+
+/-- A loss that is nonnegative at `θ` has nonnegative empirical risk at `θ` on every sample. -/
+theorem empiricalRisk_nonneg {n : ℕ} (h : ∀ z, 0 ≤ ℓ θ z) (S : Fin n → Z) :
+    0 ≤ empiricalRisk ℓ S θ :=
+  div_nonneg (sum_nonneg fun i _ ↦ h (S i)) n.cast_nonneg
+
+/-- A loss that is at most `1` at `θ` has empirical risk at most `1` at `θ` on every sample. -/
+theorem empiricalRisk_le_one {n : ℕ} (h : ∀ z, ℓ θ z ≤ 1) (S : Fin n → Z) :
+    empiricalRisk ℓ S θ ≤ 1 := by
+  refine div_le_one_of_le₀ ?_ n.cast_nonneg
+  simpa using sum_le_sum fun i (_ : i ∈ Finset.univ) ↦ h (S i)
+
+variable [MeasurableSpace Z] {P : Measure Z}
+
+/-- A loss that is almost surely nonnegative at `θ` has nonnegative risk at `θ`. -/
+theorem risk_nonneg (h : ∀ᵐ z ∂P, 0 ≤ ℓ θ z) : 0 ≤ risk P ℓ θ := by
+  rw [risk_def]
+  exact integral_nonneg_of_ae h
+
+/-- Under a probability law (or the zero measure), a loss that is almost surely at most `1` at `θ`
+has risk at most `1` at `θ`. -/
+theorem risk_le_one [IsZeroOrProbabilityMeasure P] (h : ∀ᵐ z ∂P, ℓ θ z ≤ 1) :
+    risk P ℓ θ ≤ 1 := by
+  rw [risk_def]
+  by_cases hint : Integrable (ℓ θ) P
+  · exact (integral_mono_ae hint (integrable_const (1 : ℝ)) h).trans (by simp)
+  · simp [integral_undef hint]
+
+/-- The empirical risk is the risk under the empirical measure of the sample, for a measurable
+loss. -/
+theorem risk_empiricalFiniteMeasure {n : ℕ} (hℓ : Measurable (ℓ θ)) (S : Fin n → Z) :
+    risk (Probability.empiricalFiniteMeasure S : Measure Z) ℓ θ = empiricalRisk ℓ S θ := by
+  rw [risk_def, Probability.integral_empiricalFiniteMeasure hℓ.stronglyMeasurable,
+    empiricalRisk_def]
+  simp [div_eq_inv_mul]
+
+/-- **Unbiasedness of the empirical risk.** For a nonempty sample drawn from the product of a
+probability law `P`, the mean of the empirical risk at `θ` is the risk at `θ`. -/
+theorem integral_empiricalRisk [IsProbabilityMeasure P] {n : ℕ} (hn : n ≠ 0)
+    (hℓ : Integrable (ℓ θ) P) :
+    ∫ S, empiricalRisk ℓ S θ ∂(Measure.pi fun _ : Fin n ↦ P) = risk P ℓ θ := by
+  simp_rw [empiricalRisk_def]
+  rw [integral_div, integral_finsetSum _ fun i _ ↦ integrable_comp_eval (i := i) hℓ]
+  simp_rw [integral_comp_eval (μ := fun _ : Fin n ↦ P) hℓ.aestronglyMeasurable]
+  simp [risk_def, hn]
+
+/-- The risk of a jointly measurable loss is measurable in the hypothesis. -/
+theorem measurable_risk [MeasurableSpace Θ] [SFinite P] (hℓ : Measurable (uncurry ℓ)) :
+    Measurable (risk P ℓ) := by
+  simpa only [← risk_def] using hℓ.stronglyMeasurable.integral_prod_right.measurable
+
+/-- The empirical risk of a jointly measurable loss is jointly measurable in the hypothesis and
+the sample. -/
+theorem measurable_empiricalRisk [MeasurableSpace Θ] {n : ℕ} (hℓ : Measurable (uncurry ℓ)) :
+    Measurable (uncurry fun θ (S : Fin n → Z) ↦ empiricalRisk ℓ S θ) := by
+  simp_rw [uncurry_def, empiricalRisk_def]
+  refine Measurable.div_const (Finset.measurable_sum _ fun i _ ↦ ?_) _
+  exact hℓ.comp (measurable_fst.prodMk ((measurable_pi_apply i).comp measurable_snd))
+
+end TauCeti.PACBayes

@@ -68,6 +68,10 @@ compared with its real extension.
   linear maps on both sides.
 * `LinearMap.BilinForm.compl₁₂_baseChange_eq_smul`: a similitude `B.compl₁₂ f f = c • B`
   base-changes to a similitude of `B.baseChange A` with multiplier `algebraMap R A c`.
+* `LinearMap.BilinForm.baseChange_self_eq_compl₁₂_lid`: scalar extension from `R` to itself is
+  the pullback along `TensorProduct.lid R M : R ⊗[R] M ≃ M`.
+* `LinearMap.BilinForm.baseChange_one_tmul_one_tmul`: scalar extension carries a form along
+  `x ↦ 1 ⊗ₜ x`, with values mapped by `algebraMap`.
 * `LinearMap.BilinForm.IsAlt.baseChange`: scalar extension preserves alternating forms, using
   `LinearMap.BilinForm.IsSymm.tmul_isAlt` with the algebra's multiplication form.
 * `LinearMap.BilinForm.liftBaseChange`: lifting a form-preserving map preserves the
@@ -264,6 +268,28 @@ theorem compl₁₂_baseChange_eq_smul {B : LinearMap.BilinForm R M} {f : M →�
     (B.baseChange A).compl₁₂ (f.baseChange A) (f.baseChange A) =
       algebraMap R A c • B.baseChange A := by
   rw [← baseChange_compl₁₂, h, baseChange_smul]
+
+/-- Scalar extension from `R` to itself is the pullback of the form along the canonical
+isomorphism `R ⊗[R] M ≃ M`. -/
+theorem baseChange_self_eq_compl₁₂_lid (B : LinearMap.BilinForm R M) :
+    B.baseChange R = B.compl₁₂ (TensorProduct.lid R M).toLinearMap
+      (TensorProduct.lid R M).toLinearMap := by
+  refine TensorProduct.ext' fun a x ↦ TensorProduct.ext' fun b y ↦ ?_
+  simp only [baseChange_tmul, compl₁₂_apply, LinearEquiv.coe_coe, lid_tmul, map_smul,
+    LinearMap.smul_apply, smul_eq_mul]
+  ring
+
+/-- Scalar extension from `R` to itself evaluates the form through the canonical isomorphism
+`R ⊗[R] M ≃ M`. -/
+theorem baseChange_self_apply (B : LinearMap.BilinForm R M) (x y : R ⊗[R] M) :
+    B.baseChange R x y = B (TensorProduct.lid R M x) (TensorProduct.lid R M y) :=
+  congr($(baseChange_self_eq_compl₁₂_lid B) x y)
+
+/-- Scalar extension carries a bilinear form along `x ↦ 1 ⊗ₜ x`: its value on `1 ⊗ₜ x` and
+`1 ⊗ₜ y` is the image of `B x y` under the structure map. -/
+theorem baseChange_one_tmul_one_tmul (B : LinearMap.BilinForm R M) (x y : M) :
+    B.baseChange A ((1 : A) ⊗ₜ x) ((1 : A) ⊗ₜ y) = algebraMap R A (B x y) := by
+  rw [baseChange_tmul, mul_one, Algebra.algebraMap_eq_smul_one]
 
 end Arithmetic
 

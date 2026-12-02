@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.CharP.Lemmas
+public import Mathlib.Algebra.GroupWithZero.Idempotent
+public import Mathlib.Order.Filter.AtTopBot.Defs
 import Mathlib.Data.Nat.Choose.Dvd
 import Mathlib.Data.Nat.Choose.Sum
+import Mathlib.RingTheory.Nilpotent.Defs
 import Mathlib.RingTheory.Polynomial.Quotient
 import Mathlib.Tactic.Module
 import TauCeti.Algebra.Ring.GeomSum
@@ -33,6 +36,10 @@ the third-order expansion of `(1 + x) ^ p` gives `(1 + x) ^ p ≡ 1 + p x` modul
 expansion `(1 + x) ^ p ≡ 1 + p x` modulo `p ^ (k + 3)` holds for `p = 3` as well, since the cubic
 term `x³` is divisible by `p ^ (3k + 3)`, and for `p = 2` once `k ≥ 1`.
 
+Conversely, once `p` is nilpotent, every unipotent element `1 + N` has `p`-power order. Applied on
+the range of an idempotent power `x ^ A`, where `x ^ (q - 1)` is unipotent when `x ^ q - x` is
+nilpotent, this shows that the powers `x ^ (p ^ n * (q - 1))` eventually equal `x ^ A`.
+
 ## Main results
 
 * `Nat.Prime.dvd_sub_pow_iff_dvd_pow_sub_pow`: for commuting `x` and `y`,
@@ -46,6 +53,10 @@ term `x³` is divisible by `p ^ (3k + 3)`, and for `p = 2` once `k ≥ 1`.
   `(1 + a) ^ p ^ j = 1 + a ^ 2 ^ j * y` for some `y`.
 * `TauCeti.exists_one_add_pow_eq_one_of_natCast_eq_zero`: conversely, if `(p : A) = 0` for some `p`,
   not necessarily prime, then `(1 + N) ^ p ^ n = 1` for some `n` when `N` is nilpotent.
+* `IsIdempotentElem.eventually_pow_pow_mul_sub_one_eq`: in any ring, if `x ^ A` is idempotent
+  with `A ≠ 0`, and `p` and `x ^ q - x` are nilpotent with `p ≠ 0` and `q > 1`, then
+  `x ^ (p ^ n * (q - 1)) = x ^ A` for all large `n`, since `x ^ (q - 1)` is a unipotent unit
+  on the range of `x ^ A`.
 -/
 
 public section
@@ -155,3 +166,71 @@ theorem exists_one_add_pow_eq_one_of_natCast_eq_zero {A : Type*} [Ring A] {p : �
 end Nilpotent
 
 end TauCeti
+
+open Filter
+
+namespace IsIdempotentElem
+
+variable {Q : Type*} [Ring Q]
+
+/-- **Exponents `p ^ n * (q - 1)` reach an idempotent power.** Let `x` be an element of a ring
+such that `x ^ A` is idempotent for some `A ≠ 0`, and `x ^ q - x` is nilpotent for some `q > 1`.
+If `p ≠ 0` is a natural number whose image in the ring is nilpotent, then
+`x ^ (p ^ n * (q - 1)) = x ^ A` for all large `n`.
+
+In a finite ring, `x ^ A` is idempotent for `A = |Q|!`
+(`TauCeti.isIdempotentElem_pow_factorial_of_card_le`). -/
+theorem eventually_pow_pow_mul_sub_one_eq {x : Q} {A : ℕ} (hxA : IsIdempotentElem (x ^ A))
+    (hA : A ≠ 0) {p q : ℕ} (hp : p ≠ 0) (hq : 1 < q) (hpQ : IsNilpotent (p : Q))
+    (hx : IsNilpotent (x ^ q - x)) : ∀ᶠ n in atTop, x ^ (p ^ n * (q - 1)) = x ^ A := by
+  obtain rfl | hp1 := eq_or_ne p 1
+  · -- The image of `1` is nilpotent only in the zero ring.
+    obtain ⟨j, hj⟩ := hpQ
+    have : Subsingleton Q := subsingleton_of_zero_eq_one (by simpa using hj.symm)
+    exact .of_forall fun _ ↦ Subsingleton.elim _ _
+  -- On the range of the idempotent `x ^ A`, the element `x ^ (q - 1)` is `1 + w` with `w`
+  -- nilpotent, namely `w = x ^ A * (x ^ (q - 1) - 1) = x ^ (A - 1) * (x ^ q - x)`.
+  obtain ⟨w, hw_def⟩ : ∃ w, w = x ^ A * (x ^ (q - 1) - 1) := ⟨_, rfl⟩
+  have hw : IsNilpotent w := by
+    have hwx : w = x ^ (A - 1) * (x ^ q - x) := by
+      rw [hw_def, mul_sub, mul_sub, mul_one, ← pow_add, ← pow_add, ← pow_succ,
+        show A - 1 + q = A + (q - 1) by omega, Nat.sub_add_cancel (Nat.pos_of_ne_zero hA)]
+    rw [hwx]
+    exact Commute.isNilpotent_mul_left
+      (((Commute.refl x).pow_pow _ _).sub_right ((Commute.refl x).pow_left _)) hx
+  have hxw : Commute (x ^ A) (1 + w) := by
+    rw [hw_def]
+    exact (Commute.one_right _).add_right ((Commute.refl _).mul_right
+      (((Commute.refl x).pow_pow _ _).sub_right (Commute.one_right _)))
+  have hcomm : Commute (x ^ (q - 1)) (x ^ A) := (Commute.refl x).pow_pow _ _
+  have hEw : x ^ (q - 1) * x ^ A = x ^ A * (1 + w) := by
+    rw [hw_def, mul_add, mul_one, ← mul_assoc, hxA.eq, mul_sub, mul_one, hcomm.eq]
+    abel
+  -- Since `p` is nilpotent, `(1 + w) ^ p ^ n = 1` for all large `n`.
+  obtain ⟨a, ha⟩ := hpQ
+  obtain ⟨n₀, hn₀⟩ := TauCeti.exists_one_add_pow_eq_one_of_natCast_eq_zero (p := p ^ a)
+    (by rw [Nat.cast_pow, ha]) hw
+  filter_upwards [eventually_ge_atTop (a * n₀ + A)] with n hn
+  have hle : A ≤ p ^ n * (q - 1) := by
+    have := (Nat.lt_pow_self (n := n) (show 1 < p by omega)).le
+    have := Nat.le_mul_of_pos_right (p ^ n) (show 0 < q - 1 by omega)
+    omega
+  have hpn : p ^ n ≠ 0 := pow_ne_zero _ hp
+  have h1w : (1 + w) ^ p ^ n = 1 := by
+    obtain ⟨r, rfl⟩ : ∃ r, n = a * n₀ + r := ⟨n - a * n₀, by omega⟩
+    rw [pow_add, pow_mul (1 + w), pow_mul p a n₀, hn₀, one_pow]
+  -- On the range of `x ^ A` the power is `(x ^ A * (1 + w)) ^ p ^ n = x ^ A`; off it, it is `0`.
+  have hon : x ^ (p ^ n * (q - 1)) * x ^ A = x ^ A := by
+    calc x ^ (p ^ n * (q - 1)) * x ^ A = (x ^ (q - 1)) ^ p ^ n * (x ^ A) ^ p ^ n := by
+          rw [mul_comm (p ^ n), pow_mul, hxA.pow_eq hpn]
+      _ = x ^ A := by
+          rw [← hcomm.mul_pow, hEw, hxw.mul_pow, hxA.pow_eq hpn, h1w, mul_one]
+  have hoff : x ^ (p ^ n * (q - 1)) * (1 - x ^ A) = 0 := by
+    rw [← Nat.sub_add_cancel hle, pow_add, mul_assoc, mul_sub, mul_one, hxA.eq, sub_self,
+      mul_zero]
+  calc x ^ (p ^ n * (q - 1))
+      = x ^ (p ^ n * (q - 1)) * x ^ A + x ^ (p ^ n * (q - 1)) * (1 - x ^ A) := by
+        rw [mul_sub, mul_one, add_sub_cancel]
+    _ = x ^ A := by rw [hon, hoff, add_zero]
+
+end IsIdempotentElem

@@ -36,6 +36,8 @@ and conjugating by it carries the complex-linear operators on the functions on o
 those on the other (`Diffeomorph.pushforwardOperator`), functorially in the diffeomorphism. An
 operator is invariant under the pushforward along a self-diffeomorphism exactly when it commutes
 with precomposition by it (`Diffeomorph.pushforwardOperator_eq_self_iff`).
+The complexification of an operator that does not enlarge supports does not enlarge supports
+either (`ContMDiffMap.tsupport_complexifyLinearMap_apply_subset`).
 
 The constructions use Mathlib's pointwise smooth-function ring, `compLeftRingHom`, and
 its continuous real-linear maps `Complex.reCLM`, `Complex.imCLM`, `Complex.ofRealCLM`
@@ -178,6 +180,17 @@ def ofReal : C^n⟮I, M; ℝ⟯ →ₐ[ℝ] C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ w
 theorem ofReal_apply (f : C^n⟮I, M; ℝ⟯) (x : M) :
     ofReal f x = (f x : ℂ) := by
   rfl
+
+/-- The inclusion of real functions into complex ones does not change the support. -/
+@[simp]
+theorem support_ofReal (f : C^n⟮I, M; ℝ⟯) : Function.support (ofReal f) = Function.support f := by
+  ext x
+  simp
+
+/-- The inclusion of real functions into complex ones does not change the topological support. -/
+@[simp]
+theorem tsupport_ofReal (f : C^n⟮I, M; ℝ⟯) : tsupport (ofReal f) = tsupport f := by
+  rw [tsupport, support_ofReal, tsupport]
 
 @[simp]
 theorem ofReal_re (f : C^n⟮I, M; ℝ⟯) : (ofReal f).re = f := by
@@ -451,6 +464,17 @@ theorem complexifyLinearMap_apply_eq_zero {D : C^n⟮I, M; ℝ⟯ →ₗ[ℝ] C^
     {f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯} (hf : ∀ᶠ y in nhds x, f y = 0) :
     complexifyLinearMap D f x = 0 := by
   simp [hD f.re (hf.mono fun y hy ↦ by simp [hy]), hD f.im (hf.mono fun y hy ↦ by simp [hy])]
+
+/-- **The complexification of a support-preserving operator preserves supports.** If `D` does not
+enlarge the closed support of real-valued functions, as differential operators do, then neither
+does `complexifyLinearMap D` on complex-valued functions. -/
+theorem tsupport_complexifyLinearMap_apply_subset {D : C^n⟮I, M; ℝ⟯ →ₗ[ℝ] C^n⟮I, M; ℝ⟯}
+    (hD : ∀ g, tsupport (D g) ⊆ tsupport g) (f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    tsupport (complexifyLinearMap D f) ⊆ tsupport f := by
+  refine closure_minimal (fun x hx ↦ by_contra fun hf ↦ hx ?_) (isClosed_tsupport f)
+  refine complexifyLinearMap_apply_eq_zero (fun g hg ↦ ?_) (notMem_tsupport_iff_eventuallyEq.1 hf)
+  exact image_eq_zero_of_notMem_tsupport fun h ↦
+    notMem_tsupport_iff_eventuallyEq.2 hg (hD g h)
 
 /-- The **complex conjugate** `f ↦ conj (P (conj f))` of a complex-linear map `P` between
 complex-valued smooth functions, again complex-linear. This is the intrinsic star of linear maps

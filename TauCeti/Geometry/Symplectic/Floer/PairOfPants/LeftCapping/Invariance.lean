@@ -71,6 +71,11 @@ The proof has two steps.
   compact subset of `ℂ ∖ {1}`.
 * `TauCeti.SymplecticForm.index_floerConformalSobolevOperator_eq_of_cappedExchange_data`: nor does
   its index.
+* `TauCeti.SymplecticForm.exists_forall_endData_of_eqOn_cappedExchange`: data agreeing with the end
+  data off a compact subset of `ℂ ∖ {1}` are end data far out on both ends.
+* `TauCeti.SymplecticForm.memLp_floerConformalJetCoeff_of_cappedExchange_data`: the coefficient
+  field of such data on conformal jets is essentially bounded, so their realization represents the
+  linearized operator.
 
 ## References
 
@@ -101,6 +106,74 @@ open Floer ConformalSobolev
 section Path
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- **Data agreeing with the end data off a compact set are end data far out.** Let `J` be the
+end structures `J_q(t)` beyond the height `R₁` of the input end at `1` and of the output end of
+the capped surface `ℂ ∖ {1}` recentred at `c`, where `u` solves the Floer equation of `(J, K_c)`,
+and let `K` be a compact subset of `ℂ ∖ {1}`. Then there is a height `R₂` such that every family of
+structures `J'` agreeing with `J` off `K` is the end structure beyond `R₂` on both ends, where `u`
+solves the Floer equation of `(J', K_c)`. These are the end hypotheses of the semi-Fredholm
+theorems of the capped family
+(`finiteDimensional_ker_floerConformalSobolevOperator_cappedExchangePerturbation`) for `J'`. -/
+theorem exists_forall_endData_of_eqOn_cappedExchange (ω : SymplecticForm V)
+    {H : Puncture → ℝ → V → ℝ} {L c : ℝ} {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    {K : Set (ℝ × ℝ)} (hK : IsCompact K) (hKU : K ⊆ {z | Complex.equivRealProdCLM.symm z ≠ 1})
+    {Je : Puncture → ℝ → V → AlmostComplexStructure V} {R₁ : ℝ}
+    (hJeq : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart one ζ) = Je one ζ.2)
+    (hJeq_inf : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart inf ζ + (c, 0)) = Je inf ζ.2)
+    {u : ℝ × ℝ → V}
+    (hF : ∀ z ∈ thricePuncturedSphereReal, R₁ ≤ (positiveEndCoord one z).1 →
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z)) (ω.perturbedFDeriv
+        (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x
+          Complex.I)
+        u z : ℝ × ℝ →ₗ[ℝ] V))
+    (hF_inf : ∀ z : ℝ × ℝ, R₁ ≤ (positiveEndCoord inf z).1 →
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (z + (c, 0)) (u (z + (c, 0))))
+        (ω.perturbedFDeriv
+          (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x
+            Complex.I)
+          u (z + (c, 0)) : ℝ × ℝ →ₗ[ℝ] V)) :
+    ∃ R₂, ∀ J' : ℝ × ℝ → V → AlmostComplexStructure V,
+      EqOn J J' ({z | Complex.equivRealProdCLM.symm z ≠ 1} \ K) →
+      (∀ ζ : ℝ × ℝ, R₂ ≤ ζ.1 → J' (positiveEndChart one ζ) = Je one ζ.2) ∧
+      (∀ ζ : ℝ × ℝ, R₂ ≤ ζ.1 → J' (positiveEndChart inf ζ + (c, 0)) = Je inf ζ.2) ∧
+      (∀ z ∈ thricePuncturedSphereReal, R₂ ≤ (positiveEndCoord one z).1 →
+        IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J' z (u z)) (ω.perturbedFDeriv
+          (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x
+            Complex.I)
+          u z : ℝ × ℝ →ₗ[ℝ] V)) ∧
+      ∀ z : ℝ × ℝ, R₂ ≤ (positiveEndCoord inf z).1 →
+        IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J' (z + (c, 0)) (u (z + (c, 0))))
+          (ω.perturbedFDeriv
+            (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x
+              Complex.I)
+            u (z + (c, 0)) : ℝ × ℝ →ₗ[ℝ] V) := by
+  -- Beyond the height `R`, the two ends avoid `K`, so there `J'` is `J`.
+  obtain ⟨R, hR0, hR1, hRinf⟩ := exists_forall_notMem_of_isCompact_capped hK hKU c
+  have hone {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal)
+      (hzR : max R₁ R ≤ (positiveEndCoord one z).1) :
+      z ∈ {z | Complex.equivRealProdCLM.symm z ≠ 1} \ K :=
+    ⟨(mem_thricePuncturedSphereReal_iff.1 hz).2, hR1 z hz ((le_max_right _ _).trans hzR)⟩
+  have hinf {z : ℝ × ℝ} (hzR : max R₁ R ≤ (positiveEndCoord inf z).1) :
+      z + (c, 0) ∈ {z | Complex.equivRealProdCLM.symm z ≠ 1} \ K :=
+    hRinf z ((le_max_right _ _).trans hzR)
+  have hchart {q : Puncture} {ζ : ℝ × ℝ} (hζ : max R₁ R ≤ ζ.1) :
+      positiveEndChart q ζ ∈ thricePuncturedSphereReal ∧
+        max R₁ R ≤ (positiveEndCoord q (positiveEndChart q ζ)).1 :=
+    ⟨positiveEndChart_mem_thricePuncturedSphereReal (hR0.trans_le ((le_max_right _ _).trans hζ)),
+      by rwa [fst_positiveEndCoord_positiveEndChart]⟩
+  refine ⟨max R₁ R, fun J' hJJ' ↦ ⟨fun ζ hζ ↦ ?_, fun ζ hζ ↦ ?_, fun z hz hzR ↦ ?_,
+    fun z hzR ↦ ?_⟩⟩
+  · rw [← hJJ' (hone (hchart hζ).1 (hchart hζ).2), hJeq ζ ((le_max_left _ _).trans hζ)]
+  · rw [← hJJ' (hinf (hchart hζ).2), hJeq_inf ζ ((le_max_left _ _).trans hζ)]
+  · rw [← hJJ' (hone hz hzR)]
+    exact hF z hz ((le_max_left _ _).trans hzR)
+  · rw [← hJJ' (hinf hzR)]
+    exact hF_inf z ((le_max_left _ _).trans hzR)
 
 /-- **The members of the path of structures satisfy the hypotheses of the semi-Fredholm
 theorems.** Let `J'` agree with `J` off a compact subset `K` of the capped surface `ℂ ∖ {1}`, let
@@ -163,34 +236,17 @@ private theorem exists_pathAlmostComplex_cappedExchange_hypotheses (ω : Symplec
           (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x
             Complex.I)
           u (z + (c, 0)) : ℝ × ℝ →ₗ[ℝ] V) := by
-  -- Beyond the height `R`, the two ends avoid `K`, so there every member of the path is `J`.
-  obtain ⟨R, hR0, hR1, hRinf⟩ := exists_forall_notMem_of_isCompact_capped hK hKU c
+  obtain ⟨R₂, hR₂⟩ := exists_forall_endData_of_eqOn_cappedExchange ω hK hKU hJeq hJeq_inf hF hF_inf
   have hend := pathAlmostComplex_eq_of_eqOn (hJt := hJt) (hJ't := hJt') h₀ hJJ'
-  have hone {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal)
-      (hzR : max R₁ R ≤ (positiveEndCoord one z).1) :
-      z ∈ {z | Complex.equivRealProdCLM.symm z ≠ 1} \ K :=
-    ⟨(mem_thricePuncturedSphereReal_iff.1 hz).2, hR1 z hz ((le_max_right _ _).trans hzR)⟩
-  have hinf {z : ℝ × ℝ} (hzR : max R₁ R ≤ (positiveEndCoord inf z).1) :
-      z + (c, 0) ∈ {z | Complex.equivRealProdCLM.symm z ≠ 1} \ K :=
-    hRinf z ((le_max_right _ _).trans hzR)
-  have hchart {q : Puncture} {ζ : ℝ × ℝ} (hζ : max R₁ R ≤ ζ.1) :
-      positiveEndChart q ζ ∈ thricePuncturedSphereReal ∧
-        max R₁ R ≤ (positiveEndCoord q (positiveEndChart q ζ)).1 :=
-    ⟨positiveEndChart_mem_thricePuncturedSphereReal (hR0.trans_le ((le_max_right _ _).trans hζ)),
-      by rwa [fst_positiveEndCoord_positiveEndChart]⟩
-  refine ⟨max R₁ R, fun μ ↦ ⟨fun ζ hζ ↦ ?_, fun ζ hζ ↦ ?_, fun z hz ↦ ?_,
-    fun z hz ↦ compatible_pathAlmostComplex h₀ (p := (μ, z)) (hc z hz) (hc' z hz),
-    fun z hz hzR ↦ ?_, fun z hzR ↦ ?_⟩⟩
-  · rw [hend μ (hone (hchart hζ).1 (hchart hζ).2), hJeq ζ ((le_max_left _ _).trans hζ)]
-  · rw [hend μ (hinf (hchart hζ).2), hJeq_inf ζ ((le_max_left _ _).trans hζ)]
+  refine ⟨R₂, fun μ ↦ ?_⟩
+  obtain ⟨hJμ, hJμ_inf, hFμ, hFμ_inf⟩ :=
+    hR₂ (fun z ↦ pathAlmostComplex h₀ hJt hJt' (μ, z)) fun z hz ↦ (hend μ hz).symm
   -- At a fixed `μ` the path is composed with the slice `(z, y) ↦ ((μ, z), y)`; the ascription
   -- elaborates that composite before matching it.
-  · exact ((contDiffAt_pathAlmostComplex h₀ hJt hJt' (p := (μ, z)) (hJ z hz) (hJ' z hz)).comp
-      (z, u z) ((contDiff_const.prodMk contDiff_fst).prodMk contDiff_snd).contDiffAt :)
-  · rw [hend μ (hone hz hzR)]
-    exact hF z hz ((le_max_left _ _).trans hzR)
-  · rw [hend μ (hinf hzR)]
-    exact hF_inf z ((le_max_left _ _).trans hzR)
+  exact ⟨hJμ, hJμ_inf, fun z hz ↦ ((contDiffAt_pathAlmostComplex h₀ hJt hJt' (p := (μ, z))
+    (hJ z hz) (hJ' z hz)).comp (z, u z)
+      ((contDiff_const.prodMk contDiff_fst).prodMk contDiff_snd).contDiffAt :),
+    fun z hz ↦ compatible_pathAlmostComplex h₀ (p := (μ, z)) (hc z hz) (hc' z hz), hFμ, hFμ_inf⟩
 
 /-- **The operators along the path of structures depend continuously on the parameter.** For
 structures `J` and `J'` that agree off a compact subset `K` of `ℂ ∖ {1}` and are `C¹` along `u`, the
@@ -246,6 +302,76 @@ private theorem continuousOn_floerConformalSobolevOperator_pathAlmostComplex_cap
 end Path
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- **The coefficient field stays essentially bounded under a change of the core data.** Let
+`(J, K_c)` satisfy the end hypotheses of the member `c ∈ [0, 1]` of the capped exchange family
+(`memLp_floerConformalJetCoeff_cappedExchangePerturbation`): far out on the input end at `1` and on
+the output end recentred at `c`, `J` is a `C¹` family `J_q(t)` and `u` solves the Floer equation and
+converges to the loops `x_q`. Let `(J', K'_s, K'_t)` be Floer data agreeing with `(J, K_c)` off a
+compact subset `K` of `ℂ ∖ {1}`, with `J'` `C¹` and `K'_s`, `K'_t` `C²` along `u`, and let `u` be
+`C¹`. Then the coefficient field of the linearized operator of `(J', K'_s, K'_t)` on the conformal
+jets of the cylindrical weight of the capped surface is essentially bounded on `ℂ ∖ {1}`, so that
+its realization `TauCeti.SymplecticForm.floerConformalSobolevOperator` represents the operator. -/
+theorem memLp_floerConformalJetCoeff_of_cappedExchange_data (ω : SymplecticForm V)
+    {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContDiff ℝ 2 (uncurry (H q))) {L c : ℝ} (hL : 4 < L) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
+    {x : Puncture → ℝ → V} (hx : ∀ q, q ≠ zero → ContinuousOn (x q) (Icc 0 1))
+    {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    {Je : Puncture → ℝ → V → AlmostComplexStructure V} {R₁ : ℝ}
+    (hJe : ∀ q, q ≠ zero →
+      ContDiff ℝ 1 fun p : ℝ × V ↦ (Je q p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hJeq : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart one ζ) = Je one ζ.2)
+    (hJeq_inf : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart inf ζ + (c, 0)) = Je inf ζ.2)
+    {u : ℝ × ℝ → V}
+    (hu : ∀ z, Complex.equivRealProdCLM.symm z ≠ 1 → ContDiffAt ℝ 1 u z)
+    (hF : ∀ z ∈ thricePuncturedSphereReal, R₁ ≤ (positiveEndCoord one z).1 →
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z)) (ω.perturbedFDeriv
+        (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x
+          Complex.I)
+        u z : ℝ × ℝ →ₗ[ℝ] V))
+    (hF_inf : ∀ z : ℝ × ℝ, R₁ ≤ (positiveEndCoord inf z).1 →
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (z + (c, 0)) (u (z + (c, 0))))
+        (ω.perturbedFDeriv
+          (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x
+            Complex.I)
+          u (z + (c, 0)) : ℝ × ℝ →ₗ[ℝ] V))
+    (hux : TendstoUniformlyOn (fun s t ↦ u (positiveEndChart one (s, t))) (x one) atTop
+      (Icc 0 1))
+    (hux_inf : TendstoUniformlyOn (fun s t ↦ u (positiveEndChart inf (s, t) + (c, 0))) (x inf)
+      atTop (Icc 0 1))
+    (hδ : TendstoUniformlyOn (fun s t ↦ sliceDefect
+      (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H one t))
+        (u ∘ positiveEndChart one) (s, t)) 0 atTop (Icc 0 1))
+    (hδ_inf : TendstoUniformlyOn (fun s t ↦ sliceDefect
+      (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H inf t))
+        (fun ζ ↦ u (positiveEndChart inf ζ + (c, 0))) (s, t)) 0 atTop (Icc 0 1))
+    {J' : ℝ × ℝ → V → AlmostComplexStructure V} {Ks' Kt' : ℝ × ℝ → V → ℝ} {K : Set (ℝ × ℝ)}
+    (hK : IsCompact K) (hKU : K ⊆ {z | Complex.equivRealProdCLM.symm z ≠ 1})
+    (hJJ' : EqOn J J' ({z | Complex.equivRealProdCLM.symm z ≠ 1} \ K))
+    (hKs : EqOn (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
+      Ks' ({z | Complex.equivRealProdCLM.symm z ≠ 1} \ K))
+    (hKt : EqOn
+      (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x Complex.I)
+      Kt' ({z | Complex.equivRealProdCLM.symm z ≠ 1} \ K))
+    (hJ' : ∀ z, Complex.equivRealProdCLM.symm z ≠ 1 → ContDiffAt ℝ 1
+      (fun p : (ℝ × ℝ) × V ↦ (J' p.1 p.2).toLinearMap.toContinuousLinearMap) (z, u z))
+    (hKs' : ∀ z, Complex.equivRealProdCLM.symm z ≠ 1 → ContDiffAt ℝ 2 (uncurry Ks') (z, u z))
+    (hKt' : ∀ z, Complex.equivRealProdCLM.symm z ≠ 1 → ContDiffAt ℝ 2 (uncurry Kt') (z, u z)) :
+    MemLp (ω.floerConformalJetCoeff cappedCylindricalWeight
+      (fun z y ↦ (J' z y).toLinearMap.toContinuousLinearMap) Ks' Kt' u) ∞
+      (volume.restrict {z | Complex.equivRealProdCLM.symm z ≠ 1}) := by
+  -- With the perturbation `K_c`, `J'` satisfies the end hypotheses, so its coefficient field is
+  -- essentially bounded; changing the perturbation over `K` keeps it so.
+  obtain ⟨R₂, hR₂⟩ := exists_forall_endData_of_eqOn_cappedExchange ω hK hKU hJeq hJeq_inf hF hF_inf
+  obtain ⟨hJ'eq, hJ'eq_inf, hF', hF'_inf⟩ := hR₂ J' hJJ'
+  exact ω.memLp_floerConformalJetCoeff_of_eqOn
+    isWeight_cappedCylindricalWeight.isOpen.measurableSet
+    (ω.memLp_floerConformalJetCoeff_cappedExchangePerturbation hH hHs hL hc₀ hc₁ hx hJe hJ'eq
+      hJ'eq_inf hJ' hu hF' hF'_inf hux hux_inf hδ hδ_inf)
+    (ω.continuousOn_floerConformalJetCoeff isWeight_cappedCylindricalWeight hJ' hKs' hKt'
+      fun z hz ↦ (hu z hz).contDiffWithinAt) hK hKU hKs hKt
 
 /-- **The structure step.** Under the hypotheses of the semi-Fredholm theorems of the capped
 family for `(J, K_c)`, and for a structure `J'` agreeing with `J` off a compact subset of `ℂ ∖ {1}`,
@@ -472,11 +598,11 @@ private theorem isFredholm_iff_and_index_eq_of_cappedExchange_data (ω : Symplec
   obtain ⟨hiff, hindex, hM1⟩ := isFredholm_iff_and_index_eq_of_cappedExchange_almostComplex ω hH
     hHs hL hc₀ hc₁ hX hx hnd hJe hJex hJeq hJeq_inf hJ hu hc hF hF_inf hux hux_inf hδ hδ_inf hK hKU
     hJJ' hJt hJt' hJ' hc'
-  -- Changing the perturbation over `K` is a compact perturbation.
-  have hM' := ω.memLp_floerConformalJetCoeff_of_eqOn
-    isWeight_cappedCylindricalWeight.isOpen.measurableSet hM1
-    (ω.continuousOn_floerConformalJetCoeff isWeight_cappedCylindricalWeight hJ' hKs' hKt'
-      fun z hz ↦ (hu z hz).contDiffWithinAt) hK hKU hKs hKt
+  -- The coefficient field of `(J', K'_s, K'_t)` is essentially bounded, and changing the
+  -- perturbation over `K` is a compact perturbation.
+  have hM' := ω.memLp_floerConformalJetCoeff_of_cappedExchange_data hH hHs hL hc₀ hc₁
+    (fun q hq ↦ (continuous_iff_continuousAt.2 fun t ↦ (hx q hq t).continuousAt).continuousOn)
+    hJe hJeq hJeq_inf hu hF hF_inf hux hux_inf hδ hδ_inf hK hKU hJJ' hKs hKt hJ' hKs' hKt'
   refine ⟨(ω.isFredholm_floerConformalSobolevOperator_iff_of_eqOn
     isWeight_cappedCylindricalWeight hM1 hM' hK hKU hKs hKt).trans hiff, fun h ↦ ?_⟩
   rw [ω.index_floerConformalSobolevOperator_eq_of_eqOn isWeight_cappedCylindricalWeight hM1 hM'

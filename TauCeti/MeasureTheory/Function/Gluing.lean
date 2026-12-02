@@ -38,7 +38,7 @@ interior and up to the boundary, into global ones.
 
 * `TauCeti.exists_forall_ae_eq_restrict_of_ae_eq_restrict_inter`: functions on a sequence of
   measurable sets which agree almost everywhere on the pairwise intersections glue to a single
-  function.
+  function. The functions may be dependent, such as sections of a bundle.
 * `TauCeti.ae_restrict_of_subset_iUnion_isOpen`: almost-everywhere statements on the members of an
   open cover hold almost everywhere on the covered set.
 * `IsLindelof.exists_ae_eq_and_eqOn_of_forall_ae_eq_continuousOn`: continuous local
@@ -61,11 +61,12 @@ variable {X : Type*} [MeasurableSpace X] {μ : Measure X}
 
 /-- **Gluing along a sequence of sets.** If `L` is a sequence of measurable sets and the functions
 `a m` are compatible, in the sense that `a k = a m` almost everywhere on `L k ∩ L m`, then a single
-function agrees almost everywhere on each `L m` with `a m`. -/
-theorem exists_forall_ae_eq_restrict_of_ae_eq_restrict_inter {Y : Type*} {L : ℕ → Set X}
-    (hL : ∀ m, MeasurableSet (L m)) {a : ℕ → X → Y}
-    (ha : ∀ k m, a k =ᵐ[μ.restrict (L k ∩ L m)] a m) :
-    ∃ v : X → Y, ∀ m, v =ᵐ[μ.restrict (L m)] a m := by
+function agrees almost everywhere on each `L m` with `a m`. The functions may be dependent, such as
+sections of a bundle. -/
+theorem exists_forall_ae_eq_restrict_of_ae_eq_restrict_inter {Y : X → Type*} {L : ℕ → Set X}
+    (hL : ∀ m, MeasurableSet (L m)) {a : ℕ → ∀ x, Y x}
+    (ha : ∀ k m, ∀ᵐ x ∂μ.restrict (L k ∩ L m), a k x = a m x) :
+    ∃ v : ∀ x, Y x, ∀ m, ∀ᵐ x ∂μ.restrict (L m), v x = a m x := by
   classical
   -- On the points of `⋃ k, L k`, take `v = a k` for the least `k` with the point in `L k`.
   refine ⟨fun y => if h : ∃ m, y ∈ L m then a (Nat.find h) y else a 0 y, fun m => ?_⟩

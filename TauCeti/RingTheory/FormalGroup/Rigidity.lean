@@ -123,8 +123,8 @@ private theorem coeff_sub_mem_mul [G.IsComm] (f g : FormalGroupHom F G) {I J : I
     simp only [← coe_substAlgHom hg', map_mul, map_natCast]
     linear_combination substAlgHom hg' (V.map π) * hnd
   rw [hfπ, subst_add_of_sq_eq_zero hg'
-    (sq_map_mk_eq_zero_of_coeff_mem (Ideal.mul_mono_left hJI) hfg), hTaylor, add_zero,
-    sub_self] at hsubπ
+    (sq_map_eq_zero_of_coeff_mem π (Ideal.mk_ker.ge.trans' (Ideal.mul_mono_left hJI)) hfg),
+    hTaylor, add_zero, sub_self] at hsubπ
   -- The left side only sees `[n]_F` modulo `I`, where it is `u (X ^ q)`.
   have hu0 : constantCoeff (expand q hq u.toPowerSeries) = 0 := by
     rw [constantCoeff_expand, u.constantCoeff_toPowerSeries]

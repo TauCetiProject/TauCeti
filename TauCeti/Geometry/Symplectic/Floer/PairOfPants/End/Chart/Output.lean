@@ -30,6 +30,13 @@ file records its norm and direction, and how it moves under a translation of the
   (`TauCeti.Floer.equivRealProdCLM_symm_positiveEndChart_inf_eq_sub`).
 * `TauCeti.Floer.positiveEndChart_inf_add_mem_thricePuncturedSphereReal`: beyond the height `1`,
   the output end translated by `c` with `|c| ≤ 1` stays in `S`.
+* `TauCeti.Floer.exists_forall_positiveEndChart_inf_add_mem_sdiff`: far out, the output end
+  recentred at any real `c` avoids `0`, `1` and a finite set `Z`.
+* A point of `S` outside the truncation `S_{T+1}` lies beyond the height `T` of an input end or of
+  the output end recentred at `c`
+  (`exists_lt_fst_positiveEndCoord_or_eq_positiveEndChart_inf_add_of_notMem_truncation`).
+* `TauCeti.Floer.eq_zero_and_fderiv_eq_zero_of_lt_fst_positiveEndCoord_inf_add`: a map vanishing on
+  the output end recentred at `c` beyond some height vanishes there with its derivative.
 -/
 
 public section
@@ -139,5 +146,65 @@ theorem positiveEndChart_inf_add_mem_thricePuncturedSphereReal {c : ℝ} (hc : |
   have := norm_sub_norm_le Z (-(c : ℂ))
   rw [sub_neg_eq_add, norm_neg] at this
   linarith
+
+/-- Far out, the output end recentred at a real number `c` avoids `0`, `1` and a finite set `Z`:
+the point `φ'_∞(s, t)` has norm `2 exp (2πs)`, which exceeds `|c|` and the norms of the points of
+`Z` by more than `1` once `s` is large. -/
+theorem exists_forall_positiveEndChart_inf_add_mem_sdiff (c : ℝ) (Z : Finset (ℝ × ℝ)) :
+    ∃ T, ∀ ζ : ℝ × ℝ, T < ζ.1 →
+      positiveEndChart inf ζ + (c, 0) ∈ thricePuncturedSphereReal \ ↑Z := by
+  set S := ∑ z ∈ Z, ‖Complex.equivRealProdCLM.symm z‖
+  have hS : 0 ≤ S := Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
+  have hZ (z : ℝ × ℝ) (hz : z ∈ Z) : ‖Complex.equivRealProdCLM.symm z‖ ≤ S :=
+    Finset.single_le_sum (f := fun z ↦ ‖Complex.equivRealProdCLM.symm z‖)
+      (fun _ _ ↦ norm_nonneg _) hz
+  refine ⟨1 + |c| + S, fun ⟨s, t⟩ hs ↦ ?_⟩
+  -- The recentred point has norm more than `s + 1`.
+  have hfar : s + 1 < ‖Complex.equivRealProdCLM.symm (positiveEndChart inf (s, t) + (c, 0))‖ := by
+    have h1 : s + 1 + |c| < 2 * exp (2 * π * s) := by
+      nlinarith [add_one_le_exp (2 * π * s), two_le_pi, abs_nonneg c]
+    rw [TauCeti.Complex.equivRealProdCLM_symm_add_prodMk_zero]
+    have h2 := norm_sub_le (Complex.equivRealProdCLM.symm (positiveEndChart inf (s, t)) + c) (c : ℂ)
+    rw [add_sub_cancel_right, Complex.norm_real, Real.norm_eq_abs,
+      norm_equivRealProdCLM_symm_positiveEndChart_inf] at h2
+    linarith
+  refine ⟨⟨fun h0 ↦ ?_, fun h0 ↦ ?_⟩, fun hz ↦ ?_⟩
+  · rw [h0, norm_zero] at hfar
+    linarith [abs_nonneg c]
+  · rw [h0, norm_one] at hfar
+    linarith [abs_nonneg c]
+  · linarith [hZ _ hz, abs_nonneg c]
+
+/-- A point of the pair of pants `S` outside the truncation `S_{T+1}`, for `T ≥ 0`, lies beyond the
+height `T` of an input end, or beyond the height `T` of the end chart `c + φ'_∞` of the output end
+recentred at `c`, for `|c| ≤ 1`. -/
+theorem exists_lt_fst_positiveEndCoord_or_eq_positiveEndChart_inf_add_of_notMem_truncation {c : ℝ}
+    (hc : |c| ≤ 1) {T : ℝ} (hT : 0 ≤ T) {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal)
+    (hzT : Complex.equivRealProdCLM.symm z ∉ truncation (T + 1)) :
+    (∃ q, q ≠ inf ∧ T < (positiveEndCoord q z).1) ∨
+      ∃ ζ : ℝ × ℝ, T < ζ.1 ∧ z = positiveEndChart inf ζ + (c, 0) := by
+  obtain ⟨q, hq⟩ := exists_lt_fst_positiveEndCoord_of_notMem_truncation hz hzT
+  by_cases hqi : q = inf
+  · subst hqi
+    obtain ⟨ζ, hζ, -, hzζ⟩ := exists_positiveEndChart_inf_eq_add hc hT hq
+    refine .inr ⟨ζ, hζ, ?_⟩
+    rw [← hzζ, positiveEndChart_positiveEndCoord inf
+      (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) inf)]
+  · exact .inl ⟨q, hqi, by linarith⟩
+
+/-- If a map vanishes at `z + (c, 0)` for every `z` beyond the height `R₀` of the output end, it
+vanishes with its derivative at `z + (c, 0)` for every `z` strictly beyond the heights `R₀` and `0`
+of the output end. This is the counterpart, for the output end recentred at `c`, of
+`TauCeti.Floer.eq_zero_and_fderiv_eq_zero_of_lt_fst_positiveEndCoord`. -/
+theorem eq_zero_and_fderiv_eq_zero_of_lt_fst_positiveEndCoord_inf_add {V : Type*}
+    [NormedAddCommGroup V] [NormedSpace ℝ V] {d : ℝ × ℝ → V} {c R₀ : ℝ}
+    (hd₀ : ∀ z : ℝ × ℝ, R₀ ≤ (positiveEndCoord inf z).1 → d (z + (c, 0)) = 0) {z : ℝ × ℝ}
+    (hz : 0 < (positiveEndCoord inf z).1) (hR : R₀ < (positiveEndCoord inf z).1) :
+    d (z + (c, 0)) = 0 ∧ fderiv ℝ d (z + (c, 0)) = 0 := by
+  -- Apply the untranslated lemma to the translate `d (· + (c, 0))`.
+  obtain ⟨h₀, h₁⟩ := eq_zero_and_fderiv_eq_zero_of_lt_fst_positiveEndCoord
+    (d := fun w ↦ d (w + (c, 0))) (q := inf) (fun w _ hw ↦ hd₀ w hw)
+    (mem_thricePuncturedSphereReal_of_pos_fst_positiveEndCoord hz) hR
+  exact ⟨h₀, by rwa [fderiv_comp_add_right] at h₁⟩
 
 end TauCeti.Floer

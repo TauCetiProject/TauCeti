@@ -68,6 +68,10 @@ compares the homology sequences of these short exact sequences.
   augmentation of the total complex a quasi-isomorphism, and so does any augmentation through
   which such an augmentation factors by a quasi-isomorphism
   (`HomologicalComplex₂.quasiIso_totalAugmentation_of_rows_of_quasiIso`).
+* `HomologicalComplex₂.quasiIso_totalAugmentation_of_quasiIso_rows`: the same statement for an
+  augmentation `ε : K.X 0 ⟶ E` of the column `0`, asking that each row `q` resolve `E.X q` through
+  `ε.f q`; `HomologicalComplex₂.map_eval_toSingle₀Equiv_symm` identifies the rows of the induced
+  map to the single column `E`.
 
 ## References
 
@@ -277,6 +281,34 @@ namespace HomologicalComplex₂
 
 open HomologicalComplex
 open ComplexShape (embeddingDownNatAdd embeddingDownNatAdd_f)
+
+section AugmentationRows
+
+variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C]
+  (K : HomologicalComplex₂ C (ComplexShape.down ℕ) (ComplexShape.down ℕ))
+  {E : ChainComplex C ℕ} (ε : K.X 0 ⟶ E)
+
+/-- In each degree `q`, an augmentation `ε : K.X 0 ⟶ E` of the column `0` restricts to an
+augmentation `ε.f q : (K.X 0).X q ⟶ E.X q` of the row `q`. -/
+lemma row_d_comp_f_eq_zero (hε : K.d 1 0 ≫ ε = 0) (q : ℕ) :
+    (((eval C _ q).mapHomologicalComplex _).obj K).d 1 0 ≫ ε.f q = 0 := by
+  rw [Functor.mapHomologicalComplex_obj_d, eval_map, ← comp_f, hε, zero_f]
+
+/-- The row `q` of the map from `K` to the bicomplex with the single column `E` given by an
+augmentation `ε` is, up to the identification of the row `q` of that single column with
+`E.X q` in degree `0`, the augmentation `ε.f q` of the row `q`. -/
+lemma map_eval_toSingle₀Equiv_symm [HasZeroObject C] (hε : K.d 1 0 ≫ ε = 0) (q : ℕ) :
+    ((eval C _ q).mapHomologicalComplex _).map ((ChainComplex.toSingle₀Equiv K E).symm ⟨ε, hε⟩) ≫
+        (singleMapHomologicalComplex (eval C _ q) _ 0).hom.app E =
+      (ChainComplex.toSingle₀Equiv (((eval C _ q).mapHomologicalComplex _).obj K) (E.X q)).symm
+        ⟨ε.f q, row_d_comp_f_eq_zero K ε hε q⟩ := by
+  refine to_single_hom_ext ?_
+  rw [comp_f, Functor.mapHomologicalComplex_map_f, singleMapHomologicalComplex_hom_app_self,
+    ChainComplex.toSingle₀Equiv_symm_apply_f_zero, eval_map,
+    ChainComplex.toSingle₀Equiv_symm_apply_f_zero]
+  simp
+
+end AugmentationRows
 
 section Preadditive
 
@@ -725,5 +757,23 @@ theorem quasiIso_totalAugmentation_of_rows_of_quasiIso
   have := quasiIso_totalAugmentation_of_rows φ hφ
   rw [← totalAugmentation_comp _ _ (d_comp_f_zero_singleObjXSelf_hom K φ)]
   infer_instance
+
+variable (K) (ε : K.X 0 ⟶ E)
+
+/-- **Exact augmented rows, stated through the augmentation.** If for every `q` the augmented row
+`⋯ ⟶ (K.X 1).X q ⟶ (K.X 0).X q ⟶ E.X q ⟶ 0` is exact, that is the map of the row `q` to `E.X q`
+in degree `0` induced by `ε.f q` is a quasi-isomorphism, then the augmentation of the total complex
+induced by `ε` is a quasi-isomorphism. -/
+theorem quasiIso_totalAugmentation_of_quasiIso_rows (hε : K.d 1 0 ≫ ε = 0)
+    (h : ∀ q, QuasiIso ((ChainComplex.toSingle₀Equiv
+      (((eval C _ q).mapHomologicalComplex _).obj K) (E.X q)).symm
+      ⟨ε.f q, row_d_comp_f_eq_zero K ε hε q⟩)) :
+    QuasiIso (K.totalAugmentation ε hε) := by
+  let φ := (ChainComplex.toSingle₀Equiv K E).symm ⟨ε, hε⟩
+  refine quasiIso_totalAugmentation_of_rows_of_quasiIso φ (fun q ↦ ?_) (𝟙 E) hε ?_
+  · rw [← quasiIso_iff_comp_right _ ((singleMapHomologicalComplex (eval C _ q) _ 0).hom.app E),
+      map_eval_toSingle₀Equiv_symm]
+    exact h q
+  · simp [φ, ChainComplex.toSingle₀Equiv_symm_apply_f_zero]
 
 end HomologicalComplex₂

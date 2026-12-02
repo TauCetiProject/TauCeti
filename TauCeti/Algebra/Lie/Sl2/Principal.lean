@@ -13,7 +13,6 @@ import Mathlib.Algebra.CharZero.Infinite
 import TauCeti.Algebra.Lie.Killing.Regular
 import TauCeti.Algebra.Lie.Presentation.Serre.Killing
 import TauCeti.Algebra.Lie.Sl2.Centralizer
-import TauCeti.Algebra.Lie.Sl2.Spectrum
 import TauCeti.Algebra.Lie.Submodule.Finrank
 import TauCeti.Algebra.Lie.Weights.Eigenvector
 import TauCeti.Algebra.Lie.Weights.Killing
@@ -72,10 +71,9 @@ every simple root takes the value `2` at `h`, that is, when `h = 2ρ^∨`
 
 **The positive nilradical.** The principal grading puts the root space of a positive root `α` in
 degree `2 ht(α) > 0`, so the positive nilradical `n⁺` lies in positive degree
-(`TauCeti.positiveNilradical_le_iSup_eigenspace_ad_twoWeylVector_flip`). On every
-finite-dimensional module `2ρ^∨` acts with integer eigenvalues as the neutral element of an `sl₂`
-triple, and an element of positive degree raises the degree, so every element of `n⁺` acts
-nilpotently (`TauCeti.isNilpotent_toEnd_of_mem_positiveNilradical`). A sum of nonzero simple root
+(`TauCeti.positiveNilradical_le_iSup_eigenspace_ad_twoWeylVector_flip`). An element of positive
+degree acts nilpotently on every finite-dimensional module, so every element of `n⁺` does
+(`TauCeti.isNilpotent_toEnd_of_mem_positiveNilradical`). A sum of nonzero simple root
 vectors lies in `n⁺` and is principal, so `n⁺` contains a regular element
 (`TauCeti.exists_mem_positiveNilradical_isCentralizerRegular`).
 
@@ -436,14 +434,9 @@ its elements are `ad`-nilpotent. -/
 theorem isNilpotent_toEnd_of_mem_positiveNilradical {M : Type*} [AddCommGroup M] [Module K M]
     [LieRingModule L M] [LieModule K L M] [FiniteDimensional K M] {x : L}
     (hx : x ∈ positiveNilradical H b) : IsNilpotent (toEnd K L M x) := by
-  rcases isEmpty_or_nonempty H.root with hroot | hroot
-  · have := subsingleton_of_isEmpty_root (H := H)
-    rw [Subsingleton.elim x 0, map_zero]
-    exact IsNilpotent.zero
-  · -- `2ρ^∨` is the neutral element of a triple, so it acts with integer eigenvalues on `M`
-    obtain ⟨e, f, t⟩ := exists_isSl2Triple_twoWeylVector_flip b
-    exact isNilpotent_toEnd_of_mem_iSup_eigenspace_ad (iSup_eigenspace_toEnd_intCast_eq_top t)
-      (positiveNilradical_le_iSup_eigenspace_ad_twoWeylVector_flip b hx)
+  have := HasUniqueDiv.of_isTorsionFree K M
+  exact isNilpotent_toEnd_of_mem_iSup_eigenspace_ad
+    (positiveNilradical_le_iSup_eigenspace_ad_twoWeylVector_flip b hx)
 
 variable (b) in
 /-- **The positive nilradical contains a regular element.** A sum of nonzero simple root vectors is

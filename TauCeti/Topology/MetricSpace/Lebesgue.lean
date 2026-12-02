@@ -31,6 +31,9 @@ map continuous at its points admit a common positive radius.
   points whose images are at distance less than `m` from any given image `f z` lie in a common
   member of the cover.
 * `TauCeti.exists_pos_forall_dist_lt_exists_mem`: the same for two points at a time.
+* `TauCeti.exists_pos_forall_dist_lt_mem_of_subset`: for such a map, a closed set `S` and an open
+  set `O ⊇ S`, a positive `m` such that the points whose images are at distance less than `m` from
+  the image of a point of `S` lie in `O`.
 * `IsCompact.exists_pos_forall_mem_and_dist_lt`: for a compact set `L`, a neighbourhood `U` of
   `L`, a map `h` continuous at the points of `L` and `ε > 0`, a positive `η` such that the points
   within `η` of a point `y ∈ L` lie in `U` and are mapped within `ε` of `h y`.
@@ -80,6 +83,27 @@ theorem exists_pos_forall_dist_lt_exists_mem {X Y : Type*} [TopologicalSpace X] 
     ∃ m > 0, ∀ y z : X, dist (f y) (f z) < m → ∃ i, y ∈ W i ∧ z ∈ W i := by
   obtain ⟨m, hm, h⟩ := exists_pos_forall_exists_forall_dist_lt_mem hf hinj hWo ht
   exact ⟨m, hm, fun y z hyz => (h z).imp fun i hi => ⟨hi y hyz, hi z (by rwa [dist_self])⟩⟩
+
+/-- **Separation through an injective map.** For an injective continuous map `f` from a compact
+space to a metric space, a closed set `S` and an open set `O` containing `S`, there is `m > 0` such
+that every point whose image is at distance less than `m` from the image of a point of `S` lies
+in `O`. -/
+theorem exists_pos_forall_dist_lt_mem_of_subset {X Y : Type*} [TopologicalSpace X]
+    [CompactSpace X] [MetricSpace Y] {f : X → Y} (hf : Continuous f) (hinj : Injective f)
+    {S O : Set X} (hS : IsClosed S) (hO : IsOpen O) (hSO : S ⊆ O) :
+    ∃ m > 0, ∀ y z, z ∈ S → dist (f y) (f z) < m → y ∈ O := by
+  -- Apply the Lebesgue number of the open cover `{O, Sᶜ}`.
+  obtain ⟨m, hm, h⟩ := exists_pos_forall_dist_lt_exists_mem hf hinj
+    (W := fun b : Bool ↦ bif b then O else Sᶜ) (fun b ↦ by cases b <;> simp [hO, hS.isOpen_compl])
+    fun y _ ↦ by
+      by_cases hy : y ∈ S
+      · exact mem_iUnion.2 ⟨true, hSO hy⟩
+      · exact mem_iUnion.2 ⟨false, hy⟩
+  refine ⟨m, hm, fun y z hz hyz ↦ ?_⟩
+  obtain ⟨b, hyb, hzb⟩ := h y z hyz
+  cases b
+  · exact absurd hz hzb
+  · exact hyb
 
 end TauCeti
 

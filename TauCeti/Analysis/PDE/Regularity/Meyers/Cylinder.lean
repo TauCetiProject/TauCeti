@@ -45,6 +45,7 @@ infinity (`TauCeti.Analysis.PDE.Regularity.Meyers.Exponent`).
   is uniformly elliptic with constants `μ²` and `1`;
   `TauCeti.PDE.uniformlyEllipticOn_smul_cylindricalMeyersCoefficient`: for `μ² = λ / Λ`, the field
   `Λ a` has constants `λ` and `Λ`.
+* `TauCeti.PDE.ae_sq_add_sq_ne_zero`: the singular subspace `x₀ = x₁ = 0` is a null set.
 * `TauCeti.PDE.hasGradientAt_cylindricalMeyersSolution`,
   `TauCeti.PDE.gradient_cylindricalMeyersSolution`: the classical gradient off the subspace
   `x₀ = x₁ = 0`;
@@ -199,6 +200,12 @@ private theorem ae_proj_ne_zero :
     (measurableSet_singleton (0 : EuclideanSpace ℝ (Fin 2))).compl).2
       (compl_mem_ae_iff.2 (measure_singleton _))
   simpa using h
+
+/-- **The subspace `x₀ = x₁ = 0` is a null set**: almost every point of `ℝ^{n+2}` has
+`x₀² + x₁² ≠ 0`. -/
+theorem ae_sq_add_sq_ne_zero :
+    ∀ᵐ x : EuclideanSpace ℝ (Fin (n + 2)), x 0 ^ 2 + x 1 ^ 2 ≠ 0 :=
+  ae_proj_ne_zero.mono fun x hx h => hx (by rwa [← norm_eq_zero, ← sq_eq_zero_iff, norm_proj_sq])
 
 /-! ### The coefficient field -/
 

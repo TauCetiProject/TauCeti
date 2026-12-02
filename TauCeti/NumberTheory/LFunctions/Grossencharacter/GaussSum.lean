@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.NumberTheory.GaussSum
 public import Mathlib.RingTheory.DedekindDomain.Different
 public import TauCeti.NumberTheory.LFunctions.Grossencharacter.FiniteCharacter
-public import TauCeti.NumberTheory.NumberField.AddChar
+public import TauCeti.NumberTheory.NumberField.AddChar.Basic
 import Mathlib.NumberTheory.MulChar.Lemmas
 import TauCeti.NumberTheory.GaussSum.Basic
 import TauCeti.RingTheory.Ideal.Quotient.Coprime
@@ -50,7 +50,7 @@ the element `y = 1/25` does not give an additive character modulo `5` at all.
 ## Main definitions
 
 * `TauCeti.LFunctions.Grossencharacter.gaussSum`: the Gauss sum `τ(χ, y)`, built from the trace
-  character `Ideal.traceAddChar` of `TauCeti.NumberTheory.NumberField.AddChar`.
+  character `Ideal.traceAddChar` of `TauCeti.NumberTheory.NumberField.AddChar.Basic`.
 
 ## Main results
 
