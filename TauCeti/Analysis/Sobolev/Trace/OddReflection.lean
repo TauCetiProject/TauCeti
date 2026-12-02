@@ -696,8 +696,8 @@ theorem Wkp.value_restrictSubCompHyperplaneReflectionL_ae (k : ℕ) (ν : F) (c 
   rw [Measure.ae_restrict_coe_opens_top] at hs hc
   filter_upwards [Wkp.value_restrictL_ae (le_top : H ≤ ⊤) k (w - Wkp.compL (p := p) hΦ w),
     ae_restrict_of_ae hs, ae_restrict_of_ae hc] with x h1 h2 h3
-  rw [Wkp.restrictSubCompHyperplaneReflectionL, ContinuousLinearMap.comp_apply, _root_.sub_apply,
-    ContinuousLinearMap.id_apply, h1, h2, Pi.sub_apply, h3, Function.comp_apply, id]
+  simp only [Wkp.restrictSubCompHyperplaneReflectionL, ContinuousLinearMap.comp_apply, sub_apply,
+    ContinuousLinearMap.id_apply, h1, h2, Pi.sub_apply, h3, Function.comp_id]
 
 /-- Every `u ∈ W^{2,p}(H)` vanishing on the boundary of `H = {x | c < ⟪x, ν⟫}`, `ν ≠ 0`, is the
 odd part `(w - w ∘ ρ)|_H` of a whole-space function `w`, namely half of its odd reflection
@@ -719,8 +719,8 @@ theorem Wkp.exists_restrictSubCompHyperplaneReflectionL_eq {ν : F} (hν : ν �
   have hρx : ρ x ∉ (H : Set F) := fun h =>
     lt_asymm ((hH _).1 h) ((inner_hyperplaneReflection_lt_iff hν c).2 ((hH x).1 hx))
   simp only [Function.comp_apply] at h3 h5
-  rw [h1, h2, h3, Pi.smul_apply, Pi.smul_apply, h4, h5, hyperplaneReflection_hyperplaneReflection,
-    indicator_of_mem hx, indicator_of_notMem hρx, smul_eq_mul, smul_eq_mul]
+  rw [h1, h2, h3]
+  simp [h4, h5, ρ, hyperplaneReflection_hyperplaneReflection, hx, hρx]
   ring
 
 omit [Fact (1 ≤ p)] in

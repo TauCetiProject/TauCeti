@@ -356,6 +356,25 @@ private theorem memLp_mul_cos_and_lpNorm_le {f : ℝ → ℝ} (hf : MemLp f p vo
       ((by fun_prop : Continuous fun t => Real.cos (k * t + θ)).aestronglyMeasurable)
       (.of_forall fun t => (Real.norm_eq_abs _).trans_le (Real.abs_cos_le_one _))
 
+omit [Fact (1 ≤ p)] in
+/-- On the cylinder `S' = {y | x ∈ S}`, `y = (t, x)`, a function `g(x) h(t)` of separated
+variables with `g ∈ Lᵖ(S)` and `h ∈ Lᵖ(ℝ)` is in `Lᵖ(S')`, with norm `‖h‖ ‖g‖_{Lᵖ(S)}`. -/
+private theorem memLp_and_lpNorm_mul_comp_consEquivL_symm
+    {S : Set (EuclideanSpace ℝ (Fin m))} (hS : MeasurableSet S)
+    {S' : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin (m + 1)))}
+    (hS' : (S' : Set (EuclideanSpace ℝ (Fin (m + 1)))) =
+      (fun y => ((consEquivL ℝ m).symm y).2) ⁻¹' S)
+    {g : EuclideanSpace ℝ (Fin m) → ℝ} {h : ℝ → ℝ} (hg : MemLp g p (volume.restrict S))
+    (hh : MemLp h p volume) :
+    MemLp (fun y => g ((consEquivL ℝ m).symm y).2 * h ((consEquivL ℝ m).symm y).1) p
+        (volume.restrict S') ∧
+      lpNorm (fun y => g ((consEquivL ℝ m).symm y).2 * h ((consEquivL ℝ m).symm y).1) p
+        (volume.restrict S') = lpNorm h p volume * lpNorm g p (volume.restrict S) := by
+  rw [hS']
+  exact ⟨hg.smul_comp_consEquivL_symm_restrict_preimage hS hh,
+    lpNorm_smul_comp_consEquivL_symm_restrict_preimage hS hg.aestronglyMeasurable
+      hh.aestronglyMeasurable⟩
+
 /-- On the cylinder `S' = {y | x ∈ S}`, `y = (t, x)`, the weak Hessian of `V ∈ W^{2,p}(S')` with
 value `φ(x) η(t)`, for `C²` functions `φ` and `η` with compact support, has `Lᵖ(S')` norm at least
 `‖η''‖ ‖φ‖_{Lᵖ(S)}`, the norm of `∂ₜ²V = φ(x) η''(t)`. -/
@@ -382,10 +401,7 @@ private theorem lpNorm_iteratedDeriv_two_mul_lpNorm_le_norm_iteratedGradient
   have hφp : MemLp φ p (volume.restrict S) :=
     (hφ.continuous.memLp_of_hasCompactSupport hφc).restrict S
   have hη2p : MemLp (iteratedDeriv 2 η) p volume := memLp_iteratedDeriv_two hη hηc
-  have h3 := hφp.smul_comp_consEquivL_symm_restrict_preimage hS hη2p
-  have h3n := lpNorm_smul_comp_consEquivL_symm_restrict_preimage (p := p) hS
-    hφp.aestronglyMeasurable hη2p.aestronglyMeasurable
-  rw [← hS'] at h3 h3n
+  obtain ⟨h3, h3n⟩ := memLp_and_lpNorm_mul_comp_consEquivL_symm hS hS' hφp hη2p
   have h := lpNorm_le_mul_lpNorm_of_ae_le_mul h3.aestronglyMeasurable
     (Lp.memLp (Wkp.iteratedGradient 1 V)) hae
   rw [one_mul, ← Lp.norm_eq_lpNorm_of_ae_eq .rfl] at h
@@ -424,17 +440,6 @@ private theorem lpNorm_iteratedDeriv_two_mul_lpNorm_le {C r₀ μ : ℝ} (hC : 0
   set ρ := fun t => iteratedDeriv 2 η t + μ * η t
   have hS'm : MeasurableSet (S' : Set (EuclideanSpace ℝ (Fin (m + 1)))) :=
     S'.isOpen.measurableSet
-  -- Norms of functions of separated variables on `S'` factor.
-  have hsep {g' : EuclideanSpace ℝ (Fin m) → ℝ} {h' : ℝ → ℝ} (hg' : MemLp g' p (volume.restrict S))
-      (hh' : MemLp h' p volume) :
-      MemLp (fun y => g' ((consEquivL ℝ m).symm y).2 * h' ((consEquivL ℝ m).symm y).1) p
-          (volume.restrict S') ∧
-        lpNorm (fun y => g' ((consEquivL ℝ m).symm y).2 * h' ((consEquivL ℝ m).symm y).1) p
-          (volume.restrict S') = lpNorm h' p volume * lpNorm g' p (volume.restrict S) := by
-    rw [hS']
-    exact ⟨hg'.smul_comp_consEquivL_symm_restrict_preimage hS hh',
-      lpNorm_smul_comp_consEquivL_symm_restrict_preimage hS hg'.aestronglyMeasurable
-        hh'.aestronglyMeasurable⟩
   have hH := Wkp.iteratedGradient_one_single_apply_ae_eq_of_contDiffOn V
     (contDiff_tensor hφ hη).contDiffOn hV
   have hφp : MemLp φ p (volume.restrict S) :=
@@ -442,9 +447,10 @@ private theorem lpNorm_iteratedDeriv_two_mul_lpNorm_le {C r₀ μ : ℝ} (hC : 0
   have hηp : MemLp η p volume := hη.continuous.memLp_of_hasCompactSupport hηc
   have hη2p : MemLp (iteratedDeriv 2 η) p volume := memLp_iteratedDeriv_two hη hηc
   have hρp : MemLp ρ p volume := hη2p.add (hηp.const_mul μ)
-  obtain ⟨h1, h1n⟩ := hsep hg hηp
-  obtain ⟨h2, h2n⟩ := hsep hφp hρp
-  obtain ⟨-, hVn⟩ := hsep hφp hηp
+  -- Norms of functions of separated variables on `S'` factor.
+  obtain ⟨h1, h1n⟩ := memLp_and_lpNorm_mul_comp_consEquivL_symm hS hS' hg hηp
+  obtain ⟨h2, h2n⟩ := memLp_and_lpNorm_mul_comp_consEquivL_symm hS hS' hφp hρp
+  obtain ⟨-, hVn⟩ := memLp_and_lpNorm_mul_comp_consEquivL_symm hS hS' hφp hηp
   have hF := h1.add h2
   have heq : ∀ᵐ y ∂volume.restrict S', ∑ i, ∑ j, extCoeff a y i j * ⟪Wkp.iteratedGradient 1 V y
       (EuclideanSpace.single i 1), EuclideanSpace.single j 1⟫_ℝ = hF.toLp _ y := by

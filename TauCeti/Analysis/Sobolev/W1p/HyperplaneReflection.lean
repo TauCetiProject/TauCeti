@@ -403,10 +403,11 @@ theorem W1p.restrictL_mem_w1p0Submodule_of_odd (hp : p ≠ ⊤) (hH : ∀ x, x �
   have key := W1p.restrictL_sub_compHyperplaneReflectionL_mem_w1p0Submodule (H := H) hp hH hU
     (W1p.mem_w1p0Submodule_top hp w)
   rw [h2, map_smul] at key
+  -- `⊤ ⊓ H` also occurs in the proof `inf_le_left` inside `key`, so neither `rw` nor `simp` can
+  -- rewrite it to `H`; the cast `▸` transports `key` along `top_inf_eq H` as a whole.
   have key' : (2 : ℝ) • W1p.restrictL (le_top : H ≤ ⊤) w ∈ w1p0Submodule mu H p :=
     top_inf_eq H ▸ key
-  have := (w1p0Submodule mu H p).toSubmodule.smul_mem (1 / 2 : ℝ) key'
-  rwa [smul_smul, one_div, inv_mul_cancel₀ two_ne_zero, one_smul] at this
+  simpa using (w1p0Submodule mu H p).smul_mem (2⁻¹ : ℝ) key'
 
 /-- The bounded operator `φ ↦ (φ - φ ∘ ρ)|_{U ∩ H}` from `W^{1,p}_0(U)` to `W^{1,p}_0(U ∩ H)`,
 where `ρ` is the reflection in the boundary hyperplane of the half-space

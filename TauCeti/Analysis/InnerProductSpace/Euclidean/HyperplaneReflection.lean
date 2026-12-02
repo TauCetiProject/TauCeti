@@ -35,10 +35,7 @@ theorem hyperplaneReflection_consEquivL {m : ℕ} (ν : EuclideanSpace ℝ (Fin 
       EuclideanSpace.consEquivL ℝ m (z.1, hyperplaneReflection ν c z.2) := by
   have hn : ‖EuclideanSpace.consEquivL ℝ m (0, ν)‖ ^ 2 = ‖ν‖ ^ 2 := by
     simp [EuclideanSpace.norm_consEquivL_sq]
-  rw [hyperplaneReflection_apply, hyperplaneReflection_apply,
-    EuclideanSpace.inner_consEquivL_zero, hn, ContinuousLinearEquiv.symm_apply_apply, ← map_smul,
-    ← map_sub]
-  congr 1
-  ext <;> simp
+  apply (EuclideanSpace.consEquivL ℝ m).symm.injective
+  ext <;> simp [hyperplaneReflection_apply, EuclideanSpace.inner_consEquivL_zero, hn]
 
 end TauCeti
