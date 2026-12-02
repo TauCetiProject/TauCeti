@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Complex.VerticalStrip.Seminorm
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import TauCeti.Analysis.Complex.TransverseDivisor
-import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
 /-!
 # Dividing by an affine form without losing strip decay
