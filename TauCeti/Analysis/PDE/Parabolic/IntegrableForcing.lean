@@ -416,11 +416,7 @@ theorem exists_hasWeakLineDerivOn_gelfandDual_add (hι : DenseRange ι) (hab : a
   have hAv (v : Lp V 2 (volume.restrict (Ioo a b))) :
       MemLp (fun t ↦ f t - A t (v t)) 2 (volume.restrict (Ioo a b)) :=
     hf.sub ((Lp.memLp v).clm_apply_of_forall_aestronglyMeasurable hA hA_bound)
-  -- Gårding's inequality also holds with `max β 0` instead of `β`.
-  have hA' : ∀ᵐ t ∂volume.restrict (Ioo a b), ∀ v,
-      α * ‖v‖ ^ 2 - max β 0 * ‖ι v‖ ^ 2 ≤ A t v v := by
-    filter_upwards [hA_garding] with t ht v
-    exact (by gcongr; exact le_max_left _ _ : _ ≤ α * ‖v‖ ^ 2 - β * ‖ι v‖ ^ 2).trans (ht v)
+  have hA' := ae_garding_mono hA_garding (le_max_left β 0)
   obtain ⟨x, v, v₀, w, w₀, hx, hv, hw, h⟩ := exists_tendsto_solution hι hab (le_max_right β 0) hA
     hA_bound hα hA' hf hAv (hg.toL1 g) u₀
   have hw₀ : ContinuousOn w₀ (Icc a b) := hw.continuousOn (.of_forall fun n ↦ (h n).2.1)

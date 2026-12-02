@@ -90,20 +90,6 @@ variable {V H : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [CompleteSpace
   [NormedAddCommGroup H] [InnerProductSpace ℝ H] {ι : V →L[ℝ] H} {A : ℝ → V →L[ℝ] StrongDual ℝ V}
   {a b α β : ℝ}
 
-omit [CompleteSpace V] [InnerProductSpace ℝ H] in
-/-- If `N` is `K`-Lipschitz on a set that contains the values of `y` and `z` on `[a, t]`, then
-`∫ₐᵗ ‖N (y s) - N (z s)‖² ≤ K² ∫ₐᵗ ‖y s - z s‖²`. -/
-private theorem integral_norm_sub_sq_le_of_lipschitzOnWith {N : H → StrongDual ℝ V} {K : ℝ≥0}
-    {S : Set H} (hN : LipschitzOnWith K N S) {y z : ℝ → H} {t : ℝ} (ht : a ≤ t)
-    (hy : MapsTo y (Icc a t) S) (hz : MapsTo z (Icc a t) S)
-    (hNyz : IntervalIntegrable (fun s ↦ ‖N (y s) - N (z s)‖ ^ 2) volume a t)
-    (hyz : IntervalIntegrable (fun s ↦ ‖y s - z s‖ ^ 2) volume a t) :
-    ∫ s in a..t, ‖N (y s) - N (z s)‖ ^ 2 ≤ (K : ℝ) ^ 2 * ∫ s in a..t, ‖y s - z s‖ ^ 2 := by
-  rw [← intervalIntegral.integral_const_mul]
-  refine intervalIntegral.integral_mono_on ht hNyz (hyz.const_mul _) fun s hs ↦ ?_
-  rw [← mul_pow, ← dist_eq_norm, ← dist_eq_norm]
-  exact pow_le_pow_left₀ dist_nonneg (hN.dist_le_mul _ (hy hs) _ (hz hs)) 2
-
 /-- **Uniqueness for semilinear parabolic equations.** Let `A(t)` satisfy Gårding's inequality, and
 let `N : H → V*` be locally Lipschitz. If `u₁` and `u₂` are weak solutions of
 `u' + A(t) u = f + N(ι u)` on `(a, b)` whose continuous representatives agree at `a`, then these
@@ -147,7 +133,7 @@ theorem HasWeakLineDerivOn.eqOn_and_ae_eq_of_gelfandDual_of_locallyLipschitz
     simp only [add_sub_add_left_eq_sub]
     rw [zero_add, mul_assoc C]
     gcongr
-    exact integral_norm_sub_sq_le_of_lipschitzOnWith hK ht.1 (hmaps₁.mono_left hsub)
+    exact hK.integral_norm_sub_sq_le ht.1 (hmaps₁.mono_left hsub)
       (hmaps₂.mono_left hsub) (((hNw.norm.pow 2).mono hsub).intervalIntegrable_of_Icc ht.1)
       ((hdiff.mono hsub).intervalIntegrable_of_Icc ht.1)
   have heq : EqOn w₁ w₂ (Icc a b) := fun t ht ↦ by
@@ -169,15 +155,6 @@ variable {V H : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Complet
   [CompleteSpace H] {ι : V →L[ℝ] H} {A : ℝ → V →L[ℝ] StrongDual ℝ V} {f : ℝ → StrongDual ℝ V}
   {N : H → StrongDual ℝ V} {a b α β Λ : ℝ}
 
-omit [CompleteSpace V] [TopologicalSpace.SeparableSpace V] [CompleteSpace H] in
-/-- Gårding's inequality remains true if `β` is replaced by `max β 0`. -/
-private theorem ae_garding_max
-    (hA : ∀ᵐ t ∂volume.restrict (Ioo a b), ∀ v, α * ‖v‖ ^ 2 - β * ‖ι v‖ ^ 2 ≤ A t v v) :
-    ∀ᵐ t ∂volume.restrict (Ioo a b), ∀ v, α * ‖v‖ ^ 2 - max β 0 * ‖ι v‖ ^ 2 ≤ A t v v := by
-  filter_upwards [hA] with t ht v
-  exact (sub_le_sub_left (mul_le_mul_of_nonneg_right (le_max_left β 0) (sq_nonneg _)) _).trans
-    (ht v)
-
 /-- **Existence for semilinear parabolic equations with a Lipschitz nonlinearity.** Let `A(t)` be
 bounded and satisfy Gårding's inequality, let `f ∈ L²(a, b; V*)`, and let `N : H → V*` be Lipschitz.
 For every `u₀ ∈ H` there is `u ∈ L²(a, b; V)` with weak derivative
@@ -194,7 +171,7 @@ theorem exists_hasWeakLineDerivOn_gelfandDual_of_lipschitzWith (hι : DenseRange
         (fun t ↦ f t + N (w t) - A t (u t)) 1 ∧
       ContinuousOn w (Icc a b) ∧ (fun t ↦ ι (u t)) =ᵐ[volume.restrict (Ioo a b)] w ∧
       w a = u₀ := by
-  have hA' := ae_garding_max hA_garding
+  have hA' := ae_garding_mono hA_garding (le_max_left β 0)
   have hcont (y : C(Icc a b, H)) : Continuous (IccExtend hab y) := y.continuous.Icc_extend'
   have hNy (y z : C(Icc a b, H)) :
       Continuous fun t ↦ N (IccExtend hab y t) - N (IccExtend hab z t) :=
@@ -218,7 +195,7 @@ theorem exists_hasWeakLineDerivOn_gelfandDual_of_lipschitzWith (hι : DenseRange
       simp only [add_sub_add_left_eq_sub]
       rw [mul_assoc _ ((K : ℝ) ^ 2)]
       gcongr
-      exact integral_norm_sub_sq_le_of_lipschitzOnWith hN.lipschitzOnWith t.property.1
+      exact hN.lipschitzOnWith.integral_norm_sub_sq_le t.property.1
         (mapsTo_univ _ _) (mapsTo_univ _ _) (((hNy y z).norm.pow 2).intervalIntegrable _ _)
         ((((hcont y).sub (hcont z)).norm.pow 2).intervalIntegrable _ _)
   have hyW {t : ℝ} (ht : t ∈ Icc a b) : W y t = IccExtend hab y t := by
@@ -250,7 +227,7 @@ theorem exists_hasWeakLineDerivOn_gelfandDual_of_apply_nonpos (hι : DenseRange 
         (fun t ↦ f t + N (w t) - A t (u t)) 1 ∧
       ContinuousOn w (Icc a b) ∧ (fun t ↦ ι (u t)) =ᵐ[volume.restrict (Ioo a b)] w ∧
       w a = u₀ := by
-  have hA' := ae_garding_max hA_garding
+  have hA' := ae_garding_mono hA_garding (le_max_left β 0)
   -- Truncate `N` outside the ball of radius `M > 0`, where `M` is larger than the energy bound.
   set B := exp (2 * max β 0 * (b - a)) * (‖u₀‖ ^ 2 + α⁻¹ * ∫ s in a..b, ‖f s‖ ^ 2)
   set M := √B + 1

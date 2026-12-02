@@ -284,7 +284,7 @@ theorem HasWeakLineDerivOn.sq_mul_integral_norm_sub_sq_le_of_gelfandDual
   have hest := he.norm_sq_add_mul_integral_le_of_gelfandDual (A := A) (β := 0) (huh.sub hu)
     ((ι.gelfandDual.comp_memLp' (ι.comp_memLp' hDm)).sub hu') ((hF₁.add hF₂).add hF₃) hα le_rfl
     (by filter_upwards [ae_restrict_mem measurableSet_Ioo] with t ht v; simpa using hA t ht v)
-    (heq'.mono fun t ht ↦ by rw [← add_apply, ht]; rfl)
+    (heq'.mono fun t ht ↦ by rw [← add_apply, ht, Pi.add_apply, Pi.add_apply])
     (w := fun t ↦ ι (uh t) - w t) ((ι.continuous.comp_continuousOn huhc).sub hw)
     (by filter_upwards [hae] with t ht; simp [← ht]) (right_mem_Icc.2 hab)
   simp only [huh₀, h₀, sub_self, norm_zero, mul_zero, zero_mul, Real.exp_zero, one_mul,
