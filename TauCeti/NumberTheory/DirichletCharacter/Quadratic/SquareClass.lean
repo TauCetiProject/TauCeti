@@ -336,15 +336,8 @@ is prime to `n`. -/
 theorem squareClassCharacter_intCast_eq_kroneckerSym_squarefreePart {u : ℚ} (hu : u ≠ 0) {n : ℤ}
     (hn : Odd n) :
     u.squareClassCharacter n = kroneckerSym u.squarefreePart n := by
-  obtain ⟨c, hc, hcd⟩ := exists_sq_mul_eq_fundamentalDiscriminant u.squarefreePart
-  have hc0 : c ≠ 0 := by rcases hc with rfl | rfl <;> norm_num
-  have hcn : c.gcd n = 1 := by
-    rcases hc with rfl | rfl
-    · exact Int.gcd_one_left n
-    · obtain ⟨k, rfl⟩ := hn
-      exact Int.isCoprime_iff_gcd_eq_one.mp ⟨-k, 1, by ring⟩
-  rw [squareClassCharacter_intCast hu, squareClassDiscr_def, ← hcd, mul_comm,
-    kroneckerSym_mul_sq hc0 hcn]
+  rw [squareClassCharacter_intCast hu, squareClassDiscr_def,
+    kroneckerSym_fundamentalDiscriminant _ hn]
 
 /-- At an odd integer `n` prime to `num u * den u`, the character of a nonzero square class is the
 Kronecker symbol `(num u * den u / n)`. -/
