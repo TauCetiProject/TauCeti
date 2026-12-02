@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Lie.FundamentalVectorField
 import TauCeti.Analysis.InnerProductSpace.IsometricSMul
 import TauCeti.Geometry.Manifold.MFDeriv.ContinuousLinearMap
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
+import TauCeti.Geometry.Manifold.VectorField.LieBracket
 
 /-!
 # Fundamental vector fields of linear actions
@@ -206,6 +207,7 @@ theorem _root_.ContMDiffOn.fundamentalLinearMap_apply [CompleteSpace 𝕜] [Fini
     (hξ : ContMDiffOn IM 𝓘(𝕜, E) n ξ s) (hu : ContMDiffOn IM 𝓘(𝕜, V) n u s) :
     ContMDiffOn IM 𝓘(𝕜, V) n (fun y ↦ fundamentalLinearMap I G V (ξ y) (u y)) s :=
   ((fundamentalBilinearMap I G V).contMDiff.comp_contMDiffOn hu).clm_apply hξ
+    |>.congr fun _ _ ↦ (fundamentalBilinearMap_apply_apply _ _).symm
 
 /-- **The infinitesimal action is jointly differentiable.** For a linear action of `G` on a
 finite-dimensional space `V`, if `ξ : M → 𝔤` and `u : M → V` are differentiable at `x`, then so is
@@ -215,6 +217,7 @@ theorem _root_.MDifferentiableAt.fundamentalLinearMap_apply [CompleteSpace 𝕜]
     (hξ : MDifferentiableAt IM 𝓘(𝕜, E) ξ x) (hu : MDifferentiableAt IM 𝓘(𝕜, V) u x) :
     MDifferentiableAt IM 𝓘(𝕜, V) (fun y ↦ fundamentalLinearMap I G V (ξ y) (u y)) x :=
   ((fundamentalBilinearMap I G V).mdifferentiableAt.comp x hu).clm_apply hξ
+    |>.congr_of_eventuallyEq (.of_forall fun _ ↦ (fundamentalBilinearMap_apply_apply _ _).symm)
 
 /-- **The product rule for the infinitesimal action.** For a linear action of `G` on a
 finite-dimensional space `V`, if `ξ : M → 𝔤` and `u : M → V` are differentiable at `x`, then
@@ -281,17 +284,13 @@ theorem fundamentalLinearMap_lie (ξ η : GroupLieAlgebra I G) :
       (fundamentalVectorField 𝓘(ℝ, V) ζ : V → V) = L ζ := by
     funext w
     exact (fundamentalLinearMap_apply_eq_fundamentalVectorField ζ w).symm
-  have h : VectorField.lieBracket ℝ (L ξ) (L η) = -L ⁅ξ, η⁆ := by
-    have h := mlieBracket_fundamentalVectorField (M := V) (I' := 𝓘(ℝ, V)) ξ η
-    rw [← VectorField.mlieBracketWithin_univ,
-      VectorField.mlieBracketWithin_eq_lieBracketWithin] at h
-    rw [← VectorField.lieBracketWithin_univ]
-    simp only [hfield] at h
-    -- `h` is stated for fields with values in `TangentSpace 𝓘(ℝ, V) w`, which is `V`.
-    exact h
+  have h := mlieBracket_fundamentalVectorField (M := V) (I' := 𝓘(ℝ, V)) ξ η
+  simp only [hfield] at h
   ext v
-  have hv := congrFun h v
-  simp only [VectorField.lieBracket_eq, ContinuousLinearMap.fderiv, Pi.neg_apply] at hv
+  have hv : L η (L ξ v) - L ξ (L η v) = -L ⁅ξ, η⁆ v := by
+    rw [← VectorField.mlieBracket_continuousLinearMap_model_space]
+    -- `h` is stated for fields with values in `TangentSpace 𝓘(ℝ, V) w`, which is `V`.
+    exact congrFun h v
   simp only [hL, LinearMap.coe_toContinuousLinearMap'] at hv
   rw [LieRing.of_associative_ring_bracket, LinearMap.sub_apply, mul_apply_eq_comp,
     mul_apply_eq_comp, ← neg_sub, hv, neg_neg]
