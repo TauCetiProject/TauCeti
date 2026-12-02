@@ -740,6 +740,14 @@ end TauCeti
 
 namespace Complex
 
+/-- The map `Complex.ofReal` sends the right-hand neighborhood of `a` into the punctured
+neighborhood of `(a : ℂ)`. -/
+theorem tendsto_ofReal_nhdsGT_nhdsNE (a : ℝ) : Tendsto ofReal (𝓝[>] a) (𝓝[≠] (a : ℂ)) := by
+  refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_
+  · exact (continuous_ofReal.tendsto a).mono_left nhdsWithin_le_nhds
+  · filter_upwards [self_mem_nhdsWithin] with x hx
+    exact Set.mem_compl_singleton_iff.mpr (by exact_mod_cast (Set.mem_Ioi.mp hx).ne')
+
 /-- A real power of `normSq z = ‖z‖ ^ 2` is a real power of the norm:
 `normSq z ^ σ = ‖z‖ ^ (2 σ)`. -/
 theorem normSq_rpow (z : ℂ) (σ : ℝ) : normSq z ^ σ = ‖z‖ ^ (2 * σ) := by

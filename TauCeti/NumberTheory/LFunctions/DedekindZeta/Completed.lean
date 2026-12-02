@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Contour.Residue.Basic
 public import TauCeti.NumberTheory.LFunctions.DedekindZeta.Basic
 public import TauCeti.NumberTheory.LFunctions.DedekindZeta.CompletedPartialZeta
 public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.IdealLattice
 import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.Analysis.Meromorphic.RCLike
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
+import TauCeti.Analysis.Contour.Residue.SimplePole
 import TauCeti.Analysis.Meromorphic.Conj
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.NumberTheory.NumberField.Discriminant.Basic
@@ -85,7 +87,9 @@ pole of `Λ_K` there), and has a simple pole at `s = 1` whose residue is Mathlib
   a simple pole.
 * `TauCeti.LFunctions.meromorphicOrderAt_dedekindZetaC_ne_top`: `ζ_K` has finite order
   everywhere.
-* `TauCeti.LFunctions.tendsto_sub_one_mul_dedekindZetaC`: its residue at `s = 1` is
+* `TauCeti.LFunctions.dedekindZetaC_residue` identifies the complex residue at `s = 1`
+  by the real right-hand limit, and `TauCeti.LFunctions.tendsto_sub_one_mul_dedekindZetaC`
+  identifies the punctured complex limit of `(s - 1) ζ_K(s)`. Both are
   `NumberField.dedekindZeta_residue K = 2 ^ r₁ (2π) ^ r₂ h R / (w √|d_K|)`.
 
 ## References
@@ -586,36 +590,44 @@ theorem eqOn_dedekindZetaC_of_eqOn_dedekindZeta {Z : ℂ → ℂ}
     (by norm_num : 1 < (2 : ℂ).re)] with z hz
   exact (hseries hz).trans (dedekindZetaC_eq_dedekindZeta K hz).symm
 
+/-- `ζ_K` has a simple pole at `s = 1`. -/
+theorem meromorphicOrderAt_dedekindZetaC_one :
+    meromorphicOrderAt (dedekindZetaC K) 1 = (-1 : ℤ) := by
+  have hfactor : invDedekindZetaCompletionFactor K 1 ≠ 0 :=
+    left_ne_zero_of_mul_eq_one (invDedekindZetaCompletionFactor_mul_eq_one K
+      (s := 1) (by simp))
+  rw [dedekindZetaC_eq_toMeromorphicNFOn,
+    meromorphicOrderAt_toMeromorphicNFOn
+      (meromorphic_invDedekindZetaCompletionFactor_mul K).meromorphicOn (mem_univ 1),
+    meromorphicOrderAt_mul_of_ne_zero (analyticAt_invDedekindZetaCompletionFactor K 1) hfactor,
+    meromorphicOrderAt_completedDedekindZeta_one]
+
+/-- The complex residue of `dedekindZetaC K` at `1` is the complexification of
+`NumberField.dedekindZeta_residue K`, by comparison with the real right-hand limit. -/
+theorem dedekindZetaC_residue :
+    TauCeti.Contour.residue (dedekindZetaC K) 1 = (NumberField.dedekindZeta_residue K : ℂ) := by
+  have hofReal : Tendsto ofReal (𝓝[>] (1 : ℝ)) (𝓝[≠] (1 : ℂ)) :=
+    Complex.tendsto_ofReal_nhdsGT_nhdsNE 1
+  have hres : Tendsto (fun x : ℝ ↦ ((x : ℂ) - 1) * dedekindZetaC K x) (𝓝[>] 1)
+      (𝓝 (TauCeti.Contour.residue (dedekindZetaC K) 1)) :=
+    (TauCeti.Contour.tendsto_sub_mul_nhds_residue_of_order_eq_neg_one
+      (meromorphicOrderAt_dedekindZetaC_one K)).comp hofReal
+  have hreal : Tendsto (fun x : ℝ ↦ ((x : ℂ) - 1) * dedekindZetaC K x) (𝓝[>] 1)
+      (𝓝 (NumberField.dedekindZeta_residue K : ℂ)) := by
+    refine (NumberField.tendsto_sub_one_mul_dedekindZeta_nhdsGT K).congr' ?_
+    filter_upwards [self_mem_nhdsWithin] with x (hx : 1 < x)
+    rw [dedekindZetaC_eq_dedekindZeta K (by simpa only [ofReal_re] using hx)]
+  exact tendsto_nhds_unique hres hreal
+
 /-- **The analytic class number formula for the continued Dedekind zeta function**:
 `lim_{s → 1} (s - 1) ζ_K(s) = 2 ^ r₁ (2π) ^ r₂ h R / (w √|d_K|)`, Mathlib's
 `NumberField.dedekindZeta_residue K`. -/
 theorem tendsto_sub_one_mul_dedekindZetaC :
     Tendsto (fun s : ℂ ↦ (s - 1) * dedekindZetaC K s) (𝓝[≠] 1)
       (𝓝 (dedekindZeta_residue K : ℂ)) := by
-  have hlim := ((analyticAt_invDedekindZetaCompletionFactor K 1).continuousAt.tendsto.mono_left
-    nhdsWithin_le_nhds).mul (tendsto_sub_one_mul_completedDedekindZeta K)
-  have hres : invDedekindZetaCompletionFactor K 1 *
-      ((2 ^ (nrRealPlaces K + nrComplexPlaces K) * classNumber K * regulator K /
-        torsionOrder K : ℝ) : ℂ) = (dedekindZeta_residue K : ℂ) := by
-    have hd : ((|discr K| : ℤ) : ℂ) = ((|(discr K : ℝ)| : ℝ) : ℂ) := by
-      rw [← Int.cast_abs, ofReal_intCast]
-    rw [invDedekindZetaCompletionFactor, hd, ofReal_cpow_neg_one_half (abs_nonneg _),
-      Gammaℝ_one, Gammaℂ_one,
-      one_div, inv_inv, dedekindZeta_residue_def]
-    push_cast
-    ring
-  rw [← hres]
-  refine hlim.congr' ?_
-  filter_upwards [nhdsWithin_le_nhds (isOpen_ne.mem_nhds one_ne_zero), self_mem_nhdsWithin]
-    with s hs0 hs1
-  rw [dedekindZetaC_eq_mul_completedDedekindZeta K hs0 hs1, ← invDedekindZetaCompletionFactor]
-  ring
-
-/-- `ζ_K` has a simple pole at `s = 1`. -/
-theorem meromorphicOrderAt_dedekindZetaC_one :
-    meromorphicOrderAt (dedekindZetaC K) 1 = (-1 : ℤ) :=
-  (meromorphic_dedekindZetaC K 1).meromorphicOrderAt_eq_neg_one_of_tendsto_sub_smul
-    (ofReal_ne_zero.mpr (dedekindZeta_residue_pos K).ne') (tendsto_sub_one_mul_dedekindZetaC K)
+  rw [← dedekindZetaC_residue K]
+  exact TauCeti.Contour.tendsto_sub_mul_nhds_residue_of_order_eq_neg_one
+    (meromorphicOrderAt_dedekindZetaC_one K)
 
 /-- `ζ_K` has finite order at every point, since it has a simple pole at `1` and therefore is
 not the zero meromorphic function. -/
