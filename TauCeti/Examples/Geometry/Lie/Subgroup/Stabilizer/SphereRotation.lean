@@ -100,11 +100,8 @@ theorem coe_smul (θ : 𝕋) (x : sphere (0 : ℝ³) 1) :
 
 /-- The rotations about the first axis form an action of the circle on the sphere. -/
 local instance circleMulAction : MulAction 𝕋 (sphere (0 : ℝ³) 1) where
-  one_smul x := Subtype.ext <| by
-    rw [coe_smul, toAdd_one, AddCircle.toCircle_zero, Circle.coe_one, axisRotate_one]
-  mul_smul θ θ' x := Subtype.ext <| by
-    rw [coe_smul, coe_smul, coe_smul, toAdd_mul, AddCircle.toCircle_add, Circle.coe_mul,
-      axisRotate_mul]
+  one_smul x := Subtype.ext <| by simp [coe_smul]
+  mul_smul θ θ' x := Subtype.ext <| by simp [coe_smul, AddCircle.toCircle_add, axisRotate_mul]
 
 /-- The rotation `(θ, x) ↦ θ • x` of the sphere is jointly smooth. -/
 local instance circleContMDiffSMul : ContMDiffSMul 𝓘(ℝ) (𝓡 2) ∞ 𝕋 (sphere (0 : ℝ³) 1) where
@@ -166,9 +163,8 @@ theorem smul_eq_self_iff {θ : 𝕋} {x : sphere (0 : ℝ³) 1} : θ • x = x �
   · simp [hx, Complex.ext_iff]
   · have hz : (⟨(x : ℝ³) 1, (x : ℝ³) 2⟩ : ℂ) ≠ 0 := fun h ↦
       hx ⟨congr_arg Complex.re h, congr_arg Complex.im h⟩
-    rw [mul_eq_right₀ hz, Circle.coe_eq_one, ← AddCircle.toCircle_zero,
-      (AddCircle.injective_toCircle Real.two_pi_pos.ne').eq_iff, toAdd_eq_zero]
-    simp [hx]
+    simp [hx, mul_eq_right₀ hz, Circle.coe_eq_one,
+      (AddCircle.injective_toCircle Real.two_pi_pos.ne').eq_iff' AddCircle.toCircle_zero]
 
 /-- **The stabilizer of a point is the whole circle exactly at the poles.** -/
 theorem stabilizer_eq_top_iff {x : sphere (0 : ℝ³) 1} :
@@ -193,23 +189,11 @@ theorem iInf_stabilizer_eq_bot : ⨅ x : sphere (0 : ℝ³) 1, MulAction.stabili
 
 /-! ### Isotropy algebras and the ranks of the orbit maps -/
 
-/-- The whole Lie algebra of the circle is a line. -/
-private theorem finrank_top_lieSubalgebra :
-    finrank ℝ (⊤ : LieSubalgebra ℝ (GroupLieAlgebra 𝓘(ℝ) 𝕋)) = 1 := by
-  rw [← LieSubalgebra.finrank_toSubmodule, LieSubalgebra.top_toSubmodule, finrank_top,
-    AddCircle.finrank_groupLieAlgebra_multiplicative]
-
-/-- The zero subalgebra of the Lie algebra of the circle has dimension `0`. -/
-private theorem finrank_bot_lieSubalgebra :
-    finrank ℝ (⊥ : LieSubalgebra ℝ (GroupLieAlgebra 𝓘(ℝ) 𝕋)) = 0 := by
-  rw [← LieSubalgebra.finrank_toSubmodule, LieSubalgebra.bot_toSubmodule, finrank_bot]
-
 /-- The zero subalgebra of the Lie algebra of the circle is not the whole Lie algebra. -/
 private theorem bot_ne_top_lieSubalgebra :
     (⊥ : LieSubalgebra ℝ (GroupLieAlgebra 𝓘(ℝ) 𝕋)) ≠ ⊤ := fun h ↦ by
-  have h₁ := finrank_top_lieSubalgebra
-  rw [← h, finrank_bot_lieSubalgebra] at h₁
-  exact zero_ne_one h₁
+  simpa [AddCircle.finrank_groupLieAlgebra_multiplicative] using
+    congr_arg (fun K : LieSubalgebra ℝ (GroupLieAlgebra 𝓘(ℝ) 𝕋) ↦ finrank ℝ K) h
 
 /-- **The orbit map of a pole has rank `0`** at every point of the circle: it is constant. -/
 theorem finrank_range_mfderiv_smul_const_of_mem_poles {x : sphere (0 : ℝ³) 1} (hx : x ∈ poles)
@@ -240,7 +224,7 @@ theorem finrank_range_mfderiv_smul_const_of_notMem_poles {x : sphere (0 : ℝ³)
     (hx : x ∉ poles) (g : 𝕋) :
     finrank ℝ (LinearMap.range (mfderiv 𝓘(ℝ) (𝓡 2) (fun h : 𝕋 ↦ h • x) g).toLinearMap) = 1 := by
   have h := finrank_range_mfderiv_add_finrank_isotropy x g
-  rwa [isotropy_eq_bot_of_notMem_poles hx, finrank_bot_lieSubalgebra, add_zero] at h
+  rwa [isotropy_eq_bot_of_notMem_poles hx, LieSubalgebra.finrank_bot, add_zero] at h
 
 /-- The isotropy algebra of a pole is the whole Lie algebra `ℝ` of the circle. -/
 theorem isotropy_eq_top_of_mem_poles {x : sphere (0 : ℝ³) 1} (hx : x ∈ poles) :
@@ -273,7 +257,7 @@ theorem finrank_lieSubalgebraOfSubgroup_stabilizer_of_mem_poles {x : sphere (0 :
     finrank ℝ (Lie.lieSubalgebraOfSubgroup (I := 𝓘(ℝ)) (MulAction.stabilizer 𝕋 x)) = 1 := by
   rw [Lie.finrank_lieSubalgebraOfSubgroup_stabilizer (I' := 𝓡 2)
     BoundarylessManifold.isInteriorPoint, isotropy_eq_top_of_mem_poles hx,
-    finrank_top_lieSubalgebra]
+    LieSubalgebra.finrank_top, AddCircle.finrank_groupLieAlgebra_multiplicative]
 
 /-- **The Lie algebra of the stabilizer of a point other than the poles is zero.** -/
 theorem finrank_lieSubalgebraOfSubgroup_stabilizer_of_notMem_poles {x : sphere (0 : ℝ³) 1}
@@ -281,7 +265,7 @@ theorem finrank_lieSubalgebraOfSubgroup_stabilizer_of_notMem_poles {x : sphere (
     finrank ℝ (Lie.lieSubalgebraOfSubgroup (I := 𝓘(ℝ)) (MulAction.stabilizer 𝕋 x)) = 0 := by
   rw [Lie.finrank_lieSubalgebraOfSubgroup_stabilizer (I' := 𝓡 2)
     BoundarylessManifold.isInteriorPoint, isotropy_eq_bot_of_notMem_poles hx,
-    finrank_bot_lieSubalgebra]
+    LieSubalgebra.finrank_bot]
 
 /-- **The global isotropy algebra vanishes.** The Lie algebra elements `ξ` with `ξ_M = 0` on all
 of the sphere, the Lie algebra of the kernel of the action, form the zero subalgebra. -/

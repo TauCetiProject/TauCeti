@@ -341,7 +341,7 @@ theorem axisRotate_mul (w w' : ℂ) (x : ℝ³) :
 /-- A rotation by a unit complex number preserves the norm. -/
 theorem norm_axisRotate {w : ℂ} (hw : ‖w‖ = 1) (x : ℝ³) : ‖axisRotate w x‖ = ‖x‖ := by
   have hw' : w.re ^ 2 + w.im ^ 2 = 1 := by
-    rw [← Complex.normSq_add_mul_I, Complex.re_add_im, Complex.normSq_eq_norm_sq, hw, one_pow]
+    simpa [hw, Complex.normSq_apply, sq] using (Complex.sq_norm w).symm
   simp only [EuclideanSpace.norm_eq, Fin.sum_univ_three, Real.norm_eq_abs, sq_abs,
     axisRotate_apply_zero, axisRotate_apply_one, axisRotate_apply_two]
   congr 1
