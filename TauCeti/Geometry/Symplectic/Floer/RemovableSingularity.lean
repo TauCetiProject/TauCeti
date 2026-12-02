@@ -102,11 +102,7 @@ metric `ω(·, J₀ ·)`. Let `v` solve `∂ₜv - X(w, v) i = J(w, v) (∂ₛv 
 `(w, v w) ∈ K` at the points `w` of a set `P` in the punctured disc `B_R(w₀) \ {w₀}`, with
 `‖∂ₛv‖² ≤ g` there for `g` integrable on the disc and nonnegative on the punctured disc. If
 `‖w - w₀‖ ‖∂ₛv(w)‖` tends to `0` at `w₀` along `P`, then for every `ε > 0` every small enough
-annulus about `w₀` contained in `P` has image under `v` of diameter at most `ε`.
-
-The rescaled graph `w ↦ (μ w, v w)` is pseudoholomorphic for Gromov's structure, tamed by the
-split form `σ ⊕ ω` for a large scale `μ`, so the estimate for pseudoholomorphic maps
-(`TauCeti.SymplecticForm.eventually_norm_sub_le_annulus`) applies to it. -/
+annulus about `w₀` contained in `P` has image under `v` of diameter at most `ε`. -/
 theorem eventually_norm_sub_le_annulus (hω : ∀ x y, ω x (J₀ y) = inner ℝ x y)
     {S K : Set (ℂ × V)} (hS : IsOpen S) (hJ : ContDiffOn ℝ 2 J S) (hX : ContDiffOn ℝ 2 X S)
     (hK : IsCompact K) (hKS : K ⊆ S) (hJsq : ∀ p ∈ K, ∀ x, J p (J p x) = -x) (hc : 0 < c)
@@ -124,7 +120,11 @@ theorem eventually_norm_sub_le_annulus (hω : ∀ x y, ω x (J₀ y) = inner ℝ
     ∀ᶠ b in 𝓝[>] 0, ∀ a ρ, 0 < a → ρ < b → {z : ℂ | a ≤ ‖z - w₀‖ ∧ ‖z - w₀‖ ≤ ρ} ⊆ P →
       ∀ z ∈ {z : ℂ | a ≤ ‖z - w₀‖ ∧ ‖z - w₀‖ ≤ ρ}, ∀ z' ∈ {z : ℂ | a ≤ ‖z - w₀‖ ∧ ‖z - w₀‖ ≤ ρ},
         ‖v z - v z'‖ ≤ ε := by
-  /- Bounds for `J` and `X` on `K`, and Gromov's structure `J'` of the data rescaled by `μ` on the
+  /- The rescaled graph `w ↦ (μ w, v w)` is pseudoholomorphic for Gromov's structure, tamed by the
+  split form `σ ⊕ ω` for a large scale `μ`, so the estimate for pseudoholomorphic maps
+  (`TauCeti.SymplecticForm.eventually_norm_sub_le_annulus`) applies to it.
+
+  Bounds for `J` and `X` on `K`, and Gromov's structure `J'` of the data rescaled by `μ` on the
   image `K'` of `K` under `(w, y) ↦ (μ w, y)`. -/
   obtain ⟨B₀, hB₀⟩ := hK.exists_bound_of_continuousOn (hJ.continuousOn.mono hKS)
   obtain ⟨M₀, hM₀⟩ := hK.exists_bound_of_continuousOn (hX.continuousOn.mono hKS)

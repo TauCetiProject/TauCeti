@@ -609,11 +609,11 @@ theorem exists_pos_forall_mul_norm_sq_le_prodL2 (hg : ∀ v w, ω v (J₀ w) = i
   exact mul_le_mul_of_nonneg_left (hX.trans (le_abs_self M)) (inv_nonneg.2 hμ.le)
 
 open Set in
-/-- **Gromov's graph construction over a compact set.** Let `J(w, x)` and the one-form `X(w, x)`
-be `C²` on an open set `S` of `ℂ × V` containing a compact set `K`, with `J² = -1` on `K`. Then
-there are a scale `μ > 0`, the image `K'` of `K` under
-`(w, x) ↦ (μ w, x)` in `WithLp 2 (ℂ × V)`, and a structure `J'` (Gromov's structure of the
-rescaled data), `C²` on an open set `S' ⊇ K'` with `J'² = -1` on `K'`, such that
+/-- **Gromov's graph construction over a compact set.** Let the inner product of `V` be the metric
+`ω(·, J₀ ·)`, and let `J(w, x)` and the one-form `X(w, x)` be `C²` on an open set `S` of `ℂ × V`
+containing a compact set `K`, with `J² = -1` on `K`. Then there are a scale `μ > 0`, the image
+`K'` of `K` under `(w, x) ↦ (μ w, x)` in `WithLp 2 (ℂ × V)`, and a structure `J'` (Gromov's
+structure of the rescaled data), `C²` on an open set `S' ⊇ K'` with `J'² = -1` on `K'`, such that
 * at the image of every point of `K` where `ω` tames `J` with constant `c`, the split form
   `σ ⊕ ω` tames `J'` with constant `min 1 c / 4`, and
 * the rescaled graph `G(w) = (μ w, v w)` of a map `v` differentiable at `w` has
