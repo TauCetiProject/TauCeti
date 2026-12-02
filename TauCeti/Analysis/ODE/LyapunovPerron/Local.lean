@@ -261,7 +261,7 @@ theorem contDiffAt_localStableGraphMap_of_uniformContDiffOn (hN0 : N 0 = 0) {n :
     hN.comp_radialRetraction hr
   -- Inside the open ball the cut-off nonlinearity agrees with `N`.
   have hMn : TauCeti.UniformContDiffOn ℝ n (N ∘ TauCeti.radialRetraction r) (ball (0 : X) r) :=
-    hNn.congr isOpen_ball fun x hx ↦ by
+    hNn.congr <| eventuallyEq_of_mem isOpen_ball.mem_nhdsSet_self fun x hx ↦ by
       simp [TauCeti.radialRetraction_of_norm_le (mem_ball_zero_iff.1 hx).le]
   exact contDiffAt_lyapunovPerronGraphMap_of_uniformContDiffOn hs hu hα hMlip hsmall hMn
     (sub_pos.2 hξ₀) (ball_lyapunovPerronSolution_comp_radialRetraction_subset
@@ -279,7 +279,8 @@ theorem contDiffAt_localStableGraphMap (hN0 : N 0 = 0) {N' : X → X →L[ℝ] X
     (hξ₀ : (K : ℝ) / (1 - 2 * K * ((ε : ℝ) * 2) / α) * ‖ξ₀‖ < r) :
     ContDiffAt ℝ 1 (localStableGraphMap A P N r hs hu hr hN hsmall) ξ₀ :=
   contDiffAt_localStableGraphMap_of_uniformContDiffOn hs hu hr hN hsmall hN0
-    ((hN.mono ball_subset_closedBall).uniformContDiffOn_one isOpen_ball hNd hN') hξ₀
+    (hN.uniformContDiffOn_one (mem_of_superset isOpen_ball.mem_nhdsSet_self ball_subset_closedBall)
+      hNd hN') hξ₀
 
 omit [CompleteSpace X] in
 /-- **Cutting off is invisible to a confined solution.** A forward curve that never leaves the
