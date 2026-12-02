@@ -98,7 +98,7 @@ protected theorem inductionOn {motive : RealProjectiveSpace n → Prop}
     (x : RealProjectiveSpace n)
     (h : ∀ y : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1, motive (mk n y)) :
     motive x :=
-  Quotient.inductionOn' x h
+  Quotient.inductionOn x h
 
 /-- An antipodal-invariant function on the unit sphere descends to real projective space. -/
 protected def lift {α : Sort*}

@@ -121,7 +121,7 @@ lemma cohomologyMap_repartitionToRelativeDifferentialsCohomologyOne
   rw [← Scheme.Modules.coe_cohomologyMapBaseLinear k X,
     ← Scheme.Modules.cohomologyBaseLinearEquivOfIso_apply,
     repartitionToRelativeDifferentialsCohomologyOne, LinearMap.comp_apply,
-    LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
+    LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
 
 /-- Every first cohomology class of relative differentials has a repartition representative
 in the rational basis `dt`. -/
@@ -140,7 +140,7 @@ private lemma relativeDifferentialsTrace_repartitionToRelativeDifferentialsCohom
         (repartitionToRelativeDifferentialsCohomologyOne ht hF hk hex hdim K hK a) =
       (weilDifferentialOfSeparating hF ht :
         Module.Dual k (repartitionSpace k X.functionField)) a := by
-  simp only [relativeDifferentialsTrace, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [relativeDifferentialsTrace, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     Scheme.Modules.cohomologyBaseLinearEquivOfIso_apply,
     Scheme.Modules.coe_cohomologyMapBaseLinear,
     cohomologyMap_repartitionToRelativeDifferentialsCohomologyOne]
@@ -247,7 +247,7 @@ theorem repartitionToRelativeDifferentialsCohomologyOne_eq_repartitionMul
     ← relativeDifferentialsIsoDivisorSheaf_inv_hom_eq_sheafMul ht hF hk hdim K hK ht',
     Scheme.Modules.cohomologyMapBaseLinear_comp]
   simp only [repartitionToRelativeDifferentialsCohomologyOne, LinearMap.comp_apply,
-    LinearEquiv.coe_coe, Scheme.Modules.cohomologyBaseLinearEquivOfIso_symm_apply]
+    LinearEquiv.coe_toLinearMap, Scheme.Modules.cohomologyBaseLinearEquivOfIso_symm_apply]
   -- The left-hand divisor uses the local name `g` for the unit in the right-hand divisor.
   rfl
 

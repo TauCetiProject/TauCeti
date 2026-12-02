@@ -151,7 +151,8 @@ private theorem ramificationIdx_eq_and_inertiaDeg_eq :
     ((P.under 𝓞D).ramificationIdx_above_le P) (inertiaDeg_above_le (P.under 𝓞D) P) ?_
   have h := ncard_primesOver_mul_ramificationIdxIn_mul_inertiaDegIn
     (P.under 𝓞D) B (stabilizer Gal(L/K) P)
-  rw [_root_.IsDecompositionField.primesOver_eq_singleton K L P D 𝓞D (P.under 𝓞D),
+  have := Ideal.IsDecompositionRing.of_isFractionRing Gal(L/K) P 𝓞D L D
+  rw [_root_.Ideal.IsDecompositionRing.primesOver_eq_singleton Gal(L/K) P 𝓞D (P.under 𝓞D),
     Set.ncard_singleton, one_mul,
     ramificationIdxIn_eq_ramificationIdx (P.under 𝓞D) P (stabilizer Gal(L/K) P),
     inertiaDegIn_eq_inertiaDeg (P.under 𝓞D) P (stabilizer Gal(L/K) P),

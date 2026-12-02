@@ -475,7 +475,7 @@ def prodAlgEquiv : Unitization R A ≃ₐ[R] A × R where
   right_inv y := by ext <;> simp
   map_mul' x y := Prod.ext (map_mul (lift (NonUnitalAlgHom.id R A)) x y) (fst_mul x y)
   map_add' x y := Prod.ext (map_add (lift (NonUnitalAlgHom.id R A)) x y) (fst_add x y)
-  commutes' r := Prod.ext (by simp) (by simp)
+  map_smul' r x := Prod.ext (by simp) (by simp)
 
 variable {R A}
 

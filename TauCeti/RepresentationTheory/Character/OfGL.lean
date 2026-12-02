@@ -23,6 +23,6 @@ namespace Representation
 theorem character_ofGL_apply {k G n : Type*} [Field k] [Monoid G]
     [Fintype n] [DecidableEq n] (ρ : G →* Matrix.GeneralLinearGroup n k) (g : G) :
     (ofGL ρ).character g = (ρ g).val.trace := by
-  rw [character, ofGL_apply, Matrix.trace_toLin'_eq]
+  rw [character, ofGL_apply, Matrix.toLin'_apply', Matrix.trace_mulVecLin_eq]
 
 end Representation

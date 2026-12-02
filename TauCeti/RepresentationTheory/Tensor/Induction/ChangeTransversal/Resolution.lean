@@ -145,7 +145,7 @@ private noncomputable def resolutionChange (hA : ∀ a : A.obj.V, a + a = 0) :
       ContinuousLinearMap.comp_apply, ContIntertwiningMap.toContinuousLinearMap_apply,
       resolutionChangeTerm_apply,
       TopRep.gradedCochainComplex_d_apply]
-    exact resolutionChange_d U hU s t A x.val
+    exact (resolutionChange_d U hU s t A x.val).symm
 
 private theorem resolutionChange_f_apply (hA : ∀ a : A.obj.V, a + a = 0) (n : ℕ)
     (x : ((tensorResolutionComplex U hU t A hA).X n).V) :

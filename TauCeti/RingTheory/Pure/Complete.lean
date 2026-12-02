@@ -43,10 +43,10 @@ theorem exists_leftInverse_of_isAdicComplete
   obtain ⟨F, hF⟩ := Module.Injective.extension_property R E _ _
     (f.rTensor (M →ₗ[R] E)) (hf.rTensor_injective _) (TensorProduct.lift e.toLinearMap)
   refine ⟨e.symm.toLinearMap ∘ₗ TensorProduct.curry F, fun x ↦ e.injective ?_⟩
-  rw [comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
+  rw [comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
   apply LinearMap.ext
   intro φ
   simpa only [comp_apply, rTensor_tmul, TensorProduct.lift.tmul, TensorProduct.curry_apply,
-    LinearEquiv.coe_coe] using LinearMap.congr_fun hF (x ⊗ₜ[R] φ)
+    LinearEquiv.coe_toLinearMap] using LinearMap.congr_fun hF (x ⊗ₜ[R] φ)
 
 end LinearMap.IsPure

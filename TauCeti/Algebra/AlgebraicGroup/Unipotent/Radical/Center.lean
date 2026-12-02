@@ -146,7 +146,6 @@ theorem unipotentRadicalCenterConjLinearAut_apply
     exact congrArg m.ofConv (SymmetricAlgebra.liftBialgHom_ι (Coalgebra.skewPrimitive k
       (1 : G ⧸ (unipotentRadicalDefiningIdeal G).reducedConnectedCenter.toIdeal) 1).subtype
       (fun p ↦ p.property) p)
-  simp only [BialgEquiv.toBialgHom_eq_coe] at hlin
   rw [← hlin, ← hlin]
   exact hN.conjLinearAut_apply (centerVectorGroupEquiv G) A g n
 

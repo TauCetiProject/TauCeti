@@ -214,7 +214,7 @@ theorem measure_smul (c : ℝ) (φ : RoughForm I M ℝ k) :
     ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   refine setLIntegral_congr_fun (hs.image_extChartAt α hsub) fun y _ ↦ ?_
   rw [← ENNReal.ofReal_mul (abs_nonneg c), ← abs_mul, inChartAt_apply, inChartAt_apply,
-    Pi.smul_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+    Pi.smul_apply, _root_.smul_apply, smul_eq_mul]
 
 /-- A top form and its negative have the same measure. -/
 @[simp]
@@ -285,7 +285,7 @@ theorem isOpenPosMeasure_measure {φ : RoughForm I M ℝ k} (hφ : IsSmoothForm 
     have hz0 : φ.inChartAt x (e z) ≠ 0 := by
       have h0' : (0 : RoughForm I M ℝ k).inChartAt x (e z) = 0 := by
         ext v
-        simp only [inChartAt_apply, Pi.zero_apply, ContinuousAlternatingMap.coe_zero]
+        simp only [inChartAt_apply, Pi.zero_apply, FunLike.coe_zero]
       rw [← h0', Ne, inChartAt_chart_eq_iff (hVsub hz)]
       exact h0 z
     rw [Ne, ENNReal.ofReal_eq_zero, not_le, abs_pos]

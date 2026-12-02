@@ -92,7 +92,7 @@ noncomputable def isometryEquivWeightedSumSquaresOfPair (hij : i ≠ j)
     have hx : x ∘ ![i, j] = ![x i, x j] := (FinVec.map_eq x ![i, j]).symm
     simp only [weightedSumSquares_apply, Fin.sum_univ_two, Matrix.cons_val_zero,
       Matrix.cons_val_one] at he
-    simp only [LinearMap.toFun_eq_coe, LinearEquiv.coe_coe, weightedSumSquares_apply,
+    simp only [LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap, weightedSumSquares_apply,
       ← (Equiv.ofInjectiveSumCompl _ (Matrix.injective_pair_iff_ne.2 hij)).sum_comp,
       Fintype.sum_sum_type, Equiv.ofInjectiveSumCompl_apply_inl,
       Equiv.ofInjectiveSumCompl_apply_inr, LinearEquiv.piExtendOfInjective_apply_apply, hx,

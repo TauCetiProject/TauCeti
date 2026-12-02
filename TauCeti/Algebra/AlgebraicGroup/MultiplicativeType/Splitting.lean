@@ -120,8 +120,13 @@ theorem exists_finiteGalois_bialgEquiv_groupAlgebraInvariants
         (Representation.ofMulDistribMulAction (L ≃ₐ[k] L)
           (GroupLike L (CommHopfAlgCat.baseChange (K := L) H.obj)))) := by
   obtain ⟨L, hspan⟩ := exists_finiteGalois_groupLikeSpanned_baseChange hH
-  refine ⟨L, ⟨GaloisDescent.characterGroupAlgebraInvariantsEquiv k L H ?_⟩⟩
-  exact Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.mp
+  refine ⟨L, ?_⟩
+  have h := Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.mp
     ((DiagonalizableGroup.groupLikeSpannedProperty_iff L _).mp hspan)
+  -- The statement's `CommSemiring L` comes from `SubsemiringClass`, the reconstruction's from
+  -- the field structure. `exact` checks the whole equivalence type against the goal and runs out
+  -- of heartbeats; `convert` compares the instances directly.
+  convert (⟨GaloisDescent.characterGroupAlgebraInvariantsEquiv k L H h⟩ :
+    Nonempty (H ≃ₐc[k] _)) using 0
 
 end TauCeti.multiplicativeTypeCommHopfAlgProperty

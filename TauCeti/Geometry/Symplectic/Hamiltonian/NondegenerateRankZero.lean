@@ -254,7 +254,7 @@ theorem isNondegenerateQuadraticFamily_iff_forall_mem_span {Q : ι → Quadratic
           (LieAlgebra.ad ℝ _ (ω.hamiltonianEndEquiv R))) |>.2 ?_ hy
     rintro _ ⟨i, rfl⟩
     rw [SetLike.mem_coe, Submodule.mem_comap, LieAlgebra.ad_apply, Function.comp_apply,
-      LinearEquiv.coe_coe, ← hamiltonianEndEquiv_quadraticPoissonBracket, mem_toSubmodule]
+      LinearEquiv.coe_toLinearMap, ← hamiltonianEndEquiv_quadraticPoissonBracket, mem_toSubmodule]
     exact hamiltonianEndEquiv_mem_lieSpan_of_mem_span (hR i)
   rw [← mem_toSubmodule, hspan] at hmem
   simpa using (Submodule.mem_map_equiv _).1 hmem

@@ -484,6 +484,7 @@ theorem bijective_dualityMap_comap_iff_of_range_eq {U U' : Type} [TopologicalSpa
     rw [Function.comp_apply, ← hj'.isEmbedding.toHomeomorph_apply_coe]
     simp [e, Homeomorph.setCongr]
   let f : C(U, U') := ⟨e, e.continuous⟩
+  have hf : e.toContinuousMap = f := rfl
   have key := (o.comap hj').compactSupportCohomologyExtend_dualityMap hn L (j := f)
     e.isOpenEmbedding p q h
   rw [o.comap_comap_of_comp_eq hj' e.isOpenEmbedding hj he] at key
@@ -498,7 +499,7 @@ theorem bijective_dualityMap_comap_iff_of_range_eq {U U' : Type} [TopologicalSpa
   refine iff_of_eq (congrArg _ (funext fun x ↦ ?_))
   simpa only [ConcreteCategory.comp_apply, Function.comp_apply,
     TopCat.compactSupportCohomologyIsoOfHomeomorph_hom, Functor.mapIso_hom,
-    TopCat.isoOfHomeo_hom] using (ConcreteCategory.congr_hom key x).symm
+    TopCat.isoOfHomeo_hom, hf] using (ConcreteCategory.congr_hom key x).symm
 
 /-- The duality maps of open subsets `U ≤ V` of `M` commute with the extension
 `Hᵖ_c(U; L) ⟶ Hᵖ_c(V; L)` and the pushforward `H_q(U; L) ⟶ H_q(V; L)`. -/

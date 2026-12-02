@@ -113,8 +113,8 @@ instance : NormedSpace ℝ (FlatNormedCurrent Ω k) where
 /-- Flat norm bounds evaluation using the maximum of the sup norms of a test and its derivative. -/
 theorem norm_apply_le (T : FlatNormedCurrent Ω k)
     (ω : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ)) :
-    ‖T.toCurrent ω‖ ≤ ‖T‖ * max ‖(ω : E →ᵇ E [⋀^Fin k]→L[ℝ] ℝ)‖
-      ‖(extDerivCLM ω : E →ᵇ E [⋀^Fin (k + 1)]→L[ℝ] ℝ)‖ := by
+    ‖T.toCurrent ω‖ ≤ ‖T‖ * max ‖ω.toBoundedContinuousFunction‖
+      ‖(extDerivCLM ω).toBoundedContinuousFunction‖ := by
   have h := ENNReal.toReal_mono
     (ENNReal.mul_ne_top T.normalFlatMass_ne_top (by finiteness))
     (T.toCurrent.enorm_apply_le_normalFlatMass_mul ω)
@@ -124,8 +124,8 @@ theorem norm_apply_le (T : FlatNormedCurrent Ω k)
 def evalCLM (ω : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ)) : FlatNormedCurrent Ω k →L[ℝ] ℝ :=
   ({ toFun := fun T => T.toCurrent ω, map_add' := by simp, map_smul' := by simp } :
     FlatNormedCurrent Ω k →ₗ[ℝ] ℝ).mkContinuous
-      (max ‖(ω : E →ᵇ E [⋀^Fin k]→L[ℝ] ℝ)‖
-        ‖(extDerivCLM ω : E →ᵇ E [⋀^Fin (k + 1)]→L[ℝ] ℝ)‖)
+      (max ‖ω.toBoundedContinuousFunction‖
+        ‖(extDerivCLM ω).toBoundedContinuousFunction‖)
       (fun T => by simpa [mul_comm] using T.norm_apply_le ω)
 
 @[simp]
@@ -179,8 +179,8 @@ theorem evalCLM_coe (ω : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ)) (T : FlatNormedC
 /-- The test-form estimate persists in the completion. -/
 theorem norm_evalCLM_le (T : RealFlatChain Ω k)
     (ω : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ)) :
-    ‖evalCLM ω T‖ ≤ ‖T‖ * max ‖(ω : E →ᵇ E [⋀^Fin k]→L[ℝ] ℝ)‖
-      ‖(extDerivCLM ω : E →ᵇ E [⋀^Fin (k + 1)]→L[ℝ] ℝ)‖ := by
+    ‖evalCLM ω T‖ ≤ ‖T‖ * max ‖ω.toBoundedContinuousFunction‖
+      ‖(extDerivCLM ω).toBoundedContinuousFunction‖ := by
   induction T using Completion.induction_on with
   | hp => exact isClosed_le (by fun_prop) (by fun_prop)
   | ih T => simpa using T.norm_apply_le ω

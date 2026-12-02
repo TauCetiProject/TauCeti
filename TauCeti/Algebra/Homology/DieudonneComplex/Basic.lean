@@ -173,7 +173,7 @@ noncomputable def toNormalizedDecalage :
   CochainComplex.ofHom (toNormalizedDecalageF M hM) fun n ↦ by
     ext x
     rw [AddCommGrpCat.hom_comp, AddCommGrpCat.hom_comp, AddMonoidHom.comp_apply,
-      AddMonoidHom.comp_apply, normalizedDecalage_d_apply, decalageD_eq_iff]
+      AddMonoidHom.comp_apply, normalizedDecalage_d_apply, eq_comm, decalageD_eq_iff]
     exact (M.d_F n x).symm
 
 @[simp]

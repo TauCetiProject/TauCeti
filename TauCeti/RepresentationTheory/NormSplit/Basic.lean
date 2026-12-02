@@ -141,7 +141,7 @@ theorem moduleProjective_of_id_mem_range_norm_linHom {k G : Type u} [CommRing k]
   rw [LinearMap.sumOfConjugates_apply, map_sum]
   refine Fintype.sum_equiv (Equiv.inv G) _ _ fun g => ?_
   simp only [LinearMap.conjugate_apply, Representation.asModuleEquiv_map_smul,
-    Representation.asAlgebraHom_single_one, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    Representation.asAlgebraHom_single_one, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.apply_symm_apply, Equiv.inv_apply, inv_inv]
 
 /-- **A representation whose identity is a norm is projective.** If `A` is projective over `k` and

@@ -14,6 +14,7 @@ import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
 import TauCeti.Analysis.Normed.Module.Alternating.Uncurry.Fin
 import TauCeti.MeasureTheory.Constructions.UnitInterval
 import TauCeti.Topology.Algebra.Module.Alternating.Basic
+import Mathlib.Analysis.Calculus.TangentCone.Prod
 
 /-!
 # The homotopy operator on a cylinder over a subset of a normed space

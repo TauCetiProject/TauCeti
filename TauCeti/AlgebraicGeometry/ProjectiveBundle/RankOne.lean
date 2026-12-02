@@ -65,7 +65,8 @@ theorem isIso_projection_morphismRestrict_of_linearEquiv [E.IsQuasicoherent] {U 
   have hfR : ∀ r : Γ(S, U), f (algebraMap Γ(S, U) _ r) = algebraMap Γ(S, U) _ r := by
     rw [← GradedRingHom.coe_toRingHom, hf]
     exact c.commutes
-  have hc : IsBaseChange Γ(S, U) (AlgHom.mk f.toRingHom hfR).toLinearMap := by
+  have hc : IsBaseChange Γ(S, U) (AlgHom.mk f.toRingHom hfR
+      (map_smul_of_commutes _ (map_mul f.toRingHom) hfR)).toLinearMap := by
     apply IsBaseChange.of_surjective_algebraMap Function.surjective_id
     rw [AlgHom.coe_toLinearMap, AlgHom.coe_mk, hf]
     exact c.bijective

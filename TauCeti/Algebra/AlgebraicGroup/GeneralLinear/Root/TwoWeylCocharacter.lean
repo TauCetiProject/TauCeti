@@ -99,7 +99,7 @@ theorem lieSubalgebra_parabolicDefiningHopfIdeal_twoWeylCocharacter (n : ℕ) :
   · rw [Submodule.map_le_iff_le_comap]
     refine sup_le (fun x hx ↦ ?_) (iSup₂_le fun p hp x hx ↦ ?_)
     · -- The trivial weight space consists of diagonal matrices.
-      rw [Submodule.mem_comap, LieSubalgebra.mem_toSubmodule, LinearEquiv.coe_coe,
+      rw [Submodule.mem_comap, LieSubalgebra.mem_toSubmodule, LinearEquiv.coe_toLinearMap,
         UpperTriangular.mem_lieSubalgebra_definingHopfIdeal_iff, ← cotangentDualMatrixEquiv_apply,
         TauCeti.mem_upperTriangular_iff]
       exact fun i j hji ↦

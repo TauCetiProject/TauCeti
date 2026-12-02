@@ -334,7 +334,7 @@ theorem rootCharacter_map_apply {E' : Type*} [NormedAddCommGroup E'] [NormedSpac
   have key := (h.eq_rootCharacter_iff hT hconn hV
     (ψ := fun x ↦ h'.rootCharacter hT' hconn' hV' (ψ x))).2 fun X ↦ by
     rw [h'.rootCharacter_apply_of_lieExp_eq hT' hconn' hV' _ (e X) (hψ X _ rfl),
-      LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]
+      LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
   exact congrFun key x
 
 end Character

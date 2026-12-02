@@ -88,7 +88,7 @@ theorem exists_comoduleFactor_ofCoalgHom [Nonempty ι] [Module.FinitePresentatio
   refine ⟨j, ⟨(f i j hij : C i →ₗ[R] C j).lTensor M ∘ₗ ρ, ?_, ?_⟩, ?_⟩
   · ext m
     have hm := LinearMap.congr_fun hj m
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hm ⊢
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hm ⊢
     rw [LinearMap.assoc_rTensor_lTensor_comp, ← LinearMap.lTensor_def, hm,
       ← LinearMap.lTensor_comp_apply, CoalgHomClass.map_comp_comul, LinearMap.lTensor_comp_apply]
   · rw [← LinearMap.comp_assoc, ← LinearMap.lTensor_comp, CoalgHomClass.counit_comp]

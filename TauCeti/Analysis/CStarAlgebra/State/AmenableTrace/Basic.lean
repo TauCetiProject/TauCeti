@@ -342,7 +342,7 @@ private theorem exists_blockDiagonal_approximant {k₁ k₂ : ℕ}
       ρ (blockDiagonal φ b) = ρ (CStarMatrix.ofMatrix (Matrix.blockDiagonal' fun i =>
         CStarMatrix.ofMatrix.symm (φ i (a * b) - φ i a * φ i b))) := by
     rw [← map_mul, ← map_sub, blockDiagonal_map_mul_sub]
-  refine ⟨_, (CompletelyPositiveMapClass.toCompletelyPositiveLinearMap ρ).comp (blockDiagonal φ),
+  refine ⟨_, (CompletelyPositiveMap.ofClass ρ).comp (blockDiagonal φ),
     ?_, ?_, ?_, ?_⟩ <;>
     simp only [CompletelyPositiveMap.comp_apply,
       CompletelyPositiveMapClass.coe_toCompletelyPositiveLinearMap]
@@ -751,7 +751,8 @@ private theorem of_mem_closure_image_toWeakDual {d : ∀ k : ℕ, CStarMatrix (F
   refine (hP τ).2 fun F ε hε => ?_
   let U : Set (WeakDual ℂ A) := ⋂ a ∈ F, {y | ‖y a - τ a‖ < ε / 2}
   have hU : IsOpen U := isOpen_biInter_finset fun a _ =>
-    isOpen_lt (continuous_norm.comp ((eval_continuous a).sub continuous_const)) continuous_const
+    isOpen_lt (continuous_norm.comp ((continuous_eval continuous_id a).sub continuous_const))
+        continuous_const
   have hτU : StrongDual.toWeakDual (τ : A →L[ℂ] ℂ) ∈ U :=
     mem_iInter₂.2 fun a _ => by simpa using half_pos hε
   obtain ⟨_, hyU, σ, ⟨-, hσ⟩, rfl⟩ := mem_closure_iff.1 hτ U hU hτU

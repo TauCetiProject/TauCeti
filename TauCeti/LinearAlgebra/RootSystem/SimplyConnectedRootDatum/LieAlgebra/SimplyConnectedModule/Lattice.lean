@@ -94,7 +94,7 @@ theorem mem_scLattice_iff {x : t.scModule ht} :
   have h := congr_fun
     ((linearEquivFunOnFintype ℚ (Fin t.rank) (t.fundamentalModule ht)).apply_symm_apply y) i
   rw [linearEquivFunOnFintype_apply] at h
-  rw [LinearMap.coe_restrictScalars, LinearEquiv.coe_coe, h]
+  rw [LinearMap.coe_restrictScalars, LinearEquiv.coe_toLinearMap, h]
   exact hy i (Set.mem_univ i)
 
 variable {t ht} in

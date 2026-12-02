@@ -80,7 +80,6 @@ section LogMul
 
 variable {A : Type*} [NormedRing A] [StarRing A] [NormedAlgebra ℝ A] [CompleteSpace A]
   [ContinuousFunctionalCalculus ℝ A IsSelfAdjoint] [PartialOrder A] [StarOrderedRing A]
-  [NonnegSpectrumClass ℝ A]
 
 /-- The logarithm of a product of commuting strictly positive elements is the sum of their
 logarithms. -/
@@ -123,7 +122,7 @@ section Smooth
 
 variable {𝕂 A : Type*} [RCLike 𝕂] [NormedRing A] [StarRing A] [NormedAlgebra ℝ A]
   [NormedAlgebra 𝕂 A] [CompleteSpace A] [IsometricContinuousFunctionalCalculus ℝ A IsSelfAdjoint]
-  [ContinuousStar A] [PartialOrder A] [StarOrderedRing A] [NonnegSpectrumClass ℝ A]
+  [ContinuousStar A] [PartialOrder A] [StarOrderedRing A]
 
 /-- If the derivative of the exponential is invertible at a self-adjoint `a`, then `CFC.log` is
 `C^n` at `exp a` within the strictly positive elements: near `exp a` it agrees on them with the

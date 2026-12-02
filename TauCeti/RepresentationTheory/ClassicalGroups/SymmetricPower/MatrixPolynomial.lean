@@ -44,7 +44,7 @@ noncomputable def symmetricPowerExternalTensorStdEquivMatrixForms :
     ext ⟨i, j⟩ ⟨a, c⟩
     simp [b, LinearMap.toMatrix_apply, Basis.tensorProduct_apply, mul_comm]
   refine SymmetricPower.ext fun v ↦ Subtype.ext ?_
-  simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+  simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
     Representation.symmetricPower_apply_tprod, LinearEquiv.trans_apply,
     SymmetricAlgebra.coe_homogeneousSubmoduleEquivMvPolynomial_apply,
     SymmetricPower.coe_equivHomogeneous_apply, SymmetricPower.toSymmetricAlgebra_tprod,

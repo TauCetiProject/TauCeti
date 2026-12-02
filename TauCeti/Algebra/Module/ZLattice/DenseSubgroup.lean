@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.ZLattice.Basic
 import Mathlib.Topology.Baire.CompleteMetrizable
 import Mathlib.Topology.Baire.Lemmas
 import Mathlib.Topology.MetricSpace.Sequences
+import Mathlib.Algebra.Module.LinearMap.DivisionRing
 
 /-!
 # Dense additive subgroups of finite-dimensional real spaces

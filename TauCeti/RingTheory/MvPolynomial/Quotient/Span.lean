@@ -43,7 +43,8 @@ theorem _root_.RingHom.span_range_mk_map_eq_top_iff (φ : A →+* B) (I : Ideal 
   let e := I.tensorQuotientMvPolynomialEquiv (B := B)
   have hspan : (Submodule.span A (Set.range fun i ↦ Ideal.Quotient.mk I (v i))).baseChange B =
       (Submodule.span B (Set.range fun i ↦
-        Ideal.Quotient.mk (I.map (map φ)) (map φ (v i)))).map e.symm.toLinearMap := by
+        Ideal.Quotient.mk (I.map (map φ)) (map φ (v i)))).map
+          (AlgEquiv.toLinearMap (R := B) (A₂ := B ⊗[A] (MvPolynomial n A ⧸ I)) e.symm) := by
     rw [Submodule.baseChange_span, Submodule.map_span, ← Set.range_comp, ← Set.range_comp]
     congr 2
     ext i
@@ -52,7 +53,8 @@ theorem _root_.RingHom.span_range_mk_map_eq_top_iff (φ : A →+* B) (I : Ideal 
       e.apply_symm_apply]
     simpa only [e, one_smul, RingHom.algebraMap_toAlgebra] using
       I.tensorQuotientMvPolynomialEquiv_tmul (B := B) 1 (v i)
-  rw [← Submodule.map_eq_top_iff (e := e.symm.toLinearEquiv), ← hspan,
+  rw [← Submodule.map_eq_top_iff
+      (e := AlgEquiv.toLinearEquiv (R := B) (A₂ := B ⊗[A] (MvPolynomial n A ⧸ I)) e.symm), ← hspan,
     Submodule.baseChange_eq_top_iff_subsingleton]
   exact TauCeti.Module.annihilator_map_eq_top_iff_subsingleton_tensorProduct.symm
 

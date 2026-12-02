@@ -273,8 +273,8 @@ theorem circleBilliardTable_pullback_liouvilleForm_sub (o : Orientation ℝ E (F
       (x.1 + 2 * R * Real.arccos x.2, x.2) :=
     o.circleBilliardTable_nextCollision c e he hR (s := x.1) hx
   ext u
-  rw [ContinuousAlternatingMap.sub_apply, ContinuousAlternatingMap.compContinuousLinearMap_apply,
-    ContinuousAlternatingMap.smul_apply, ContinuousAlternatingMap.smul_apply,
+  rw [sub_apply, ContinuousAlternatingMap.compContinuousLinearMap_apply,
+    smul_apply, smul_apply,
     differentialOneForm_apply, hnext, hβ, hℓ]
   simp only [Prod.realPlaneDx_apply, Function.comp_apply, ContinuousLinearMap.prod_apply,
     FunLike.coe_sub, Pi.sub_apply, FunLike.coe_smul, Pi.smul_apply,

@@ -255,7 +255,7 @@ variable {A B : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRi
 /-- The extension `λ + a ↦ λ • 1 + φ a` of a completely positive contraction to the unitization
 of its domain, with values in its original unital target. -/
 noncomputable def unitalExtension (φ : A →CP B) (hφ : ∀ a, ‖φ a‖ ≤ ‖a‖) : A⁺¹ →CP B :=
-  (CompletelyPositiveMapClass.toCompletelyPositiveLinearMap
+  (CompletelyPositiveMap.ofClass
     (Unitization.starLift (NonUnitalStarAlgHom.id ℂ B))).comp (φ.unitization hφ)
 
 /-- The extension sends the scalar coordinate to a scalar multiple of the target unit. -/

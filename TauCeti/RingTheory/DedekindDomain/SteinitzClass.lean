@@ -132,7 +132,7 @@ private theorem exists_span_singleton_mul_prod_eq (hI : ∀ i, I i ≠ ⊥)
     let V : ι → (i : ι) → I i := fun l ↦ e.symm fun j ↦ ⟨M j l, hM j l⟩
     refine ⟨_, ⟨of fun i l ↦ (V l i : R), fun i l ↦ (V l i).property, rfl⟩, ?_⟩
     have h := prod_mul_det e.toLinearMap a' ha0 V
-    simp only [V, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply] at h
+    simp only [V, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply] at h
     exact h.symm
   · rintro ⟨_, ⟨M, hM, rfl⟩, rfl⟩
     let V : ι → (i : ι) → I i := fun l i ↦ ⟨M i l, hM i l⟩

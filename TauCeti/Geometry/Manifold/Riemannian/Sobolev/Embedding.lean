@@ -74,7 +74,7 @@ private theorem exists_norm_toLp_critical_le (hn : 2 < finrank ℝ E) :
       ⟨one_le_ofReal_critical hn⟩
     ∃ A : ℝ, ∀ u : C^∞⟮I, M; ℝ⟯,
       ‖ContinuousMap.toLp (ENNReal.ofReal (2 * finrank ℝ E / (finrank ℝ E - 2)))
-          (riemannianVolume I M) ℝ (u : C(M, ℝ))‖ ≤ A * ‖ofSmooth u‖ := by
+          (riemannianVolume I M) ℝ (ContinuousMap.ofClass u)‖ ≤ A * ‖ofSmooth u‖ := by
   have : Fact ((1 : ℝ≥0∞) ≤ ENNReal.ofReal (2 * finrank ℝ E / (finrank ℝ E - 2))) :=
     ⟨one_le_ofReal_critical hn⟩
   obtain ⟨C, hC⟩ := exists_eLpNorm_le_mul_eLpNorm_mgradient_two_add (I := I) (M := M) hn
@@ -92,7 +92,7 @@ private theorem exists_norm_toLp_critical_le (hn : 2 < finrank ℝ E) :
     rw [← eLpNorm_congr_ae hG, ← Lp.eNorm_def, ← ofReal_norm]
     exact ENNReal.ofReal_le_ofReal (norm_toLp_norm_mgradient_le u)
   rw [Lp.norm_def,
-    eLpNorm_congr_ae (ContinuousMap.coeFn_toLp (p := pstar) (𝕜 := ℝ) dV (u : C(M, ℝ)))]
+    eLpNorm_congr_ae (ContinuousMap.coeFn_toLp (p := pstar) (𝕜 := ℝ) dV (ContinuousMap.ofClass u))]
   refine ENNReal.toReal_le_of_le_ofReal (by positivity)
     ((hC u (u.contMDiff.of_le (by simp))).trans ?_)
   calc (C : ℝ≥0∞) * (eLpNorm (fun x ↦ ‖mgradient I u x‖) 2 dV + eLpNorm u 2 dV)
@@ -112,7 +112,8 @@ private def toCriticalLpAux (hn : 2 < finrank ℝ E) :
   liftSmooth
     ((ContinuousMap.toLp (ENNReal.ofReal (2 * finrank ℝ E / (finrank ℝ E - 2)))
         (riemannianVolume I M) ℝ).toLinearMap ∘ₗ
-      (⟨⟨fun u ↦ (u : C(M, ℝ)), fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩ : C^∞⟮I, M; ℝ⟯ →ₗ[ℝ] C(M, ℝ)))
+      (⟨⟨fun u ↦ (ContinuousMap.ofClass u), fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩ : C^∞⟮I,
+          M; ℝ⟯ →ₗ[ℝ] C(M, ℝ)))
     (exists_norm_toLp_critical_le hn)
 
 /-- **The Sobolev embedding on a closed Riemannian manifold.** On a compact manifold without
@@ -130,16 +131,17 @@ def toLpOfLE {q : ℝ≥0∞} [Fact (1 ≤ q)] (hn : 2 < finrank ℝ E)
 @[simp]
 theorem toLpOfLE_ofSmooth {q : ℝ≥0∞} [Fact (1 ≤ q)] (hn : 2 < finrank ℝ E)
     (hq : q ≤ ENNReal.ofReal (2 * finrank ℝ E / (finrank ℝ E - 2))) (u : C^∞⟮I, M; ℝ⟯) :
-    toLpOfLE hn hq (ofSmooth u) = ContinuousMap.toLp q (riemannianVolume I M) ℝ (u : C(M, ℝ)) := by
+    toLpOfLE hn hq (ofSmooth u) = ContinuousMap.toLp q (riemannianVolume I M) ℝ
+        (ContinuousMap.ofClass u) := by
   have : Fact ((1 : ℝ≥0∞) ≤ ENNReal.ofReal (2 * finrank ℝ E / (finrank ℝ E - 2))) :=
     ⟨one_le_ofReal_critical hn⟩
   rw [toLpOfLE, ContinuousLinearMap.comp_apply, toCriticalLpAux, liftSmooth_ofSmooth]
-  simp only [LinearMap.coe_comp, ContinuousLinearMap.coe_coe, Function.comp_apply,
-    LinearMap.coe_mk, AddHom.coe_mk]
+  simp only [LinearMap.coe_comp, ContinuousLinearMap.coe_coe, Function.comp_apply]
   refine Lp.ext ?_
   rw [Lp.coeFn_ofExponentLEL]
-  exact (ContinuousMap.coeFn_toLp _ (u : C(M, ℝ))).trans
-    (ContinuousMap.coeFn_toLp (p := q) (𝕜 := ℝ) (riemannianVolume I M) (u : C(M, ℝ))).symm
+  exact (ContinuousMap.coeFn_toLp _ (ContinuousMap.ofClass u)).trans
+    (ContinuousMap.coeFn_toLp (p := q) (𝕜 := ℝ) (riemannianVolume I M) (ContinuousMap.ofClass
+        u)).symm
 
 /-- Lowering the exponent commutes with `TauCeti.Manifold.SobolevH1.toLpOfLE`. -/
 @[simp]

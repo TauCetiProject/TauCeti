@@ -92,7 +92,7 @@ private theorem stdPrimitive_apply (w : V × V) (u : TangentSpace 𝓘(ℝ, V ×
       -⟪w.2, u.1⟫_ℝ := by
     obtain ⟨a, b⟩ := u
     exact (innerProductContactForm_apply V _ _).trans (by simp [zeroSectionCLM])
-  simp only [stdPrimitive, Submodule.coe_neg, Pi.neg_apply, ContinuousAlternatingMap.neg_apply,
+  simp only [stdPrimitive, Submodule.coe_neg, Pi.neg_apply, _root_.neg_apply,
     SmoothForm.mpullback_apply_one, ContinuousLinearMap.mfderiv_eq]
   rw [neg_eq_iff_eq_neg]
   exact key
@@ -131,7 +131,7 @@ private theorem mpullback_reassoc_contactization_stdPrimitive :
   have key : hL w - ⟪(ιL y).2, (ιL w).1⟫_ℝ = w.2.2 - ⟪y.2.1, w.1⟫_ℝ := by
     obtain ⟨a, -, c⟩ := w
     simp [ιL, hL]
-  rw [Pi.sub_apply, ContinuousAlternatingMap.sub_apply, mextDeriv_ofFunction_apply,
+  rw [Pi.sub_apply, _root_.sub_apply, mextDeriv_ofFunction_apply,
     SmoothForm.mpullback_apply_one, ContinuousLinearMap.mfderiv_eq, stdPrimitive_apply,
     innerProductContactForm_apply, ContinuousLinearMap.mfderiv_eq]
   exact key

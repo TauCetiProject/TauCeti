@@ -645,8 +645,8 @@ theorem HasLocallyFiniteMass.comp_pullbackCLM {T : 𝓓(Ω, E [⋀^Fin k]→L[�
   have hsupp : tsupport (pullbackCLM Φ hΦ hΦp ω) ⊆ (Ω : Set E) ∩ Φ ⁻¹' K :=
     (tsupport_pullbackCLM_subset ω).trans (inter_subset_inter_right _ (preimage_mono hω))
   -- On `Ω ∩ Φ ⁻¹' K` the derivative is bounded by `max M 0`; off it the pullback vanishes.
-  have hb : ‖(pullbackCLM Φ hΦ hΦp ω : E →ᵇ E [⋀^Fin k]→L[ℝ] F)‖ ≤
-      max M 0 ^ k * ‖(ω : E' →ᵇ E' [⋀^Fin k]→L[ℝ] F)‖ := by
+  have hb : ‖(pullbackCLM Φ hΦ hΦp ω).toBoundedContinuousFunction‖ ≤
+      max M 0 ^ k * ‖ω.toBoundedContinuousFunction‖ := by
     refine (BoundedContinuousFunction.norm_le (by positivity)).2 fun x ↦ ?_
     rw [coe_toBoundedContinuousFunction]
     by_cases hx : x ∈ (Ω : Set E) ∩ Φ ⁻¹' K
@@ -654,12 +654,12 @@ theorem HasLocallyFiniteMass.comp_pullbackCLM {T : 𝓓(Ω, E [⋀^Fin k]→L[�
       rw [mul_comm]
       gcongr
       · exact (hM x hx).trans (le_max_left _ _)
-      · exact BoundedContinuousFunction.norm_coe_le_norm (ω : E' →ᵇ E' [⋀^Fin k]→L[ℝ] F) (Φ x)
+      · exact BoundedContinuousFunction.norm_coe_le_norm ω.toBoundedContinuousFunction (Φ x)
     · rw [image_eq_zero_of_notMem_tsupport fun h ↦ hx (hsupp h), norm_zero]
       positivity
   calc ‖(T ∘ pullbackCLM Φ hΦ hΦp) ω‖
-      ≤ C * ‖(pullbackCLM Φ hΦ hΦp ω : E →ᵇ E [⋀^Fin k]→L[ℝ] F)‖ := hTC _ hsupp
-    _ ≤ C * (max M 0 ^ k * ‖(ω : E' →ᵇ E' [⋀^Fin k]→L[ℝ] F)‖) := by gcongr
-    _ = C * max M 0 ^ k * ‖(ω : E' →ᵇ E' [⋀^Fin k]→L[ℝ] F)‖ := (mul_assoc _ _ _).symm
+      ≤ C * ‖(pullbackCLM Φ hΦ hΦp ω).toBoundedContinuousFunction‖ := hTC _ hsupp
+    _ ≤ C * (max M 0 ^ k * ‖ω.toBoundedContinuousFunction‖) := by gcongr
+    _ = C * max M 0 ^ k * ‖ω.toBoundedContinuousFunction‖ := (mul_assoc _ _ _).symm
 
 end Distribution

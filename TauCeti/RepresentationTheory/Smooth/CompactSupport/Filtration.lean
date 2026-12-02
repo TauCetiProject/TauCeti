@@ -157,7 +157,7 @@ def compactlySupportedStratumEquiv (V W : SubMulAction G X) (hV : IsOpen (V : Se
   .mk (LocallyConstant.stratumEquiv R M hV hW (SubMulAction.coe_inf_compl W V)) fun g =>
     Submodule.linearMap_qext _ <| LinearMap.ext fun f =>
       LocallyConstant.compactlySupported.ext fun z => by
-        simp only [LinearMap.comp_apply, Submodule.mkQ_apply, LinearEquiv.coe_coe,
+        simp only [LinearMap.comp_apply, Submodule.mkQ_apply, LinearEquiv.coe_toLinearMap,
           compactlySupportedStratumRep_mk]
         rw [LocallyConstant.stratumEquiv_mk, LocallyConstant.stratumEquiv_mk]
         simp [LocallyConstant.restrictStratum_apply hV (SubMulAction.coe_inf_compl W V)]
