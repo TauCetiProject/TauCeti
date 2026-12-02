@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.DG.Twisted.Kunneth
 public import TauCeti.Algebra.Homology.Monoidal.Homology.Kunneth.Sequence.Cochain
 public import TauCeti.Algebra.Homology.PrincipalIdealRing
+public import TauCeti.Algebra.Homology.ShortComplex.Basic
 
 /-!
 # The Künneth sequence of a twisted complex over a principal ideal domain
@@ -110,37 +111,23 @@ theorem homologyMap_twistedCochainComplexMatrixTensorIso_hom_comp_twistedHomolog
     (hmc : ∀ x y (α : M), op (m.m x y) • α = c x y • α) (n : ℤ) :
     homologyMap (twistedCochainComplexMatrixTensorIso hM m c hc hcc hmc).hom n ≫
         twistedHomologyToTor hM m c hc hcc hmc n =
-      CochainComplex.homologyToTor 𝒞 𝒦 n := by
-  rw [twistedHomologyToTor, ← Category.assoc, ← homologyMap_comp, Iso.hom_inv_id, homologyMap_id,
-    Category.id_comp]
+      CochainComplex.homologyToTor 𝒞 𝒦 n :=
+  (homologyMapIso (twistedCochainComplexMatrixTensorIso hM m c hc hcc hmc) n).hom_inv_id_assoc _
 
 /-- The Künneth short complex of the twisted complex of a cocycle acting by scalars,
 
 `⨁_{p + q = n} Hᵖ(ℳ) ⊗ H^q(𝒦_c) ⟶ Hⁿ(ℳ ⊗ ⟨P⟩) ⟶ ⨁_{p + q = n + 1} Tor₁(Hᵖ(ℳ), H^q(𝒦_c))`.
 
-Its first map is the Künneth map `HomologicalComplex.homologyKunneth`, assembled from the cross
-products, followed by the map in homology of `twistedCochainComplexMatrixTensorIso`, and its second
-map is `twistedHomologyToTor`. -/
+It is the Künneth short complex of the cochain complexes `𝒞` and `𝒦_c` with its middle term
+replaced along the isomorphism induced in homology by `twistedCochainComplexMatrixTensorIso`
+(`CategoryTheory.ShortComplex.transportX₂`). Its first map is the Künneth map
+`HomologicalComplex.homologyKunneth`, assembled from the cross products, followed by the map in
+homology of `twistedCochainComplexMatrixTensorIso`, and its second map is, by definition,
+`twistedHomologyToTor`. -/
 abbrev twistedHomologyKunnethShortComplex (hmc : ∀ x y (α : M), op (m.m x y) • α = c x y • α)
     (n : ℤ) : ShortComplex (ModuleCat.{u} R) :=
-  ShortComplex.mk
-    (homologyKunneth 𝒞 𝒦 n ≫
-      homologyMap (twistedCochainComplexMatrixTensorIso hM m c hc hcc hmc).hom n)
-    (twistedHomologyToTor hM m c hc hcc hmc n) <| by
-      rw [Category.assoc,
-        homologyMap_twistedCochainComplexMatrixTensorIso_hom_comp_twistedHomologyToTor,
-        CochainComplex.homologyKunneth_comp_homologyToTor]
-
-/-- The Künneth short complex of the cochain complexes `𝒞` and `𝒦_c` is that of the twisted complex,
-through the isomorphism induced in homology by `twistedCochainComplexMatrixTensorIso`. -/
-private def kunnethShortComplexIso (hmc : ∀ x y (α : M), op (m.m x y) • α = c x y • α) (n : ℤ) :
-    CochainComplex.homologyKunnethShortComplex 𝒞 𝒦 n ≅
-      twistedHomologyKunnethShortComplex hM m c hc hcc hmc n :=
-  ShortComplex.isoMk (Iso.refl _)
-    (homologyMapIso (twistedCochainComplexMatrixTensorIso hM m c hc hcc hmc) n) (Iso.refl _)
-    (Category.id_comp _)
-    ((homologyMap_twistedCochainComplexMatrixTensorIso_hom_comp_twistedHomologyToTor
-      hM m c hc hcc hmc n).trans (Category.comp_id _).symm)
+  (CochainComplex.homologyKunnethShortComplex 𝒞 𝒦 n).transportX₂
+    (homologyMapIso (twistedCochainComplexMatrixTensorIso hM m c hc hcc hmc) n)
 
 /-- **The Künneth theorem for a twisted complex of a cocycle acting by scalars.** If every entry of
 the twisting cocycle `m` acts on the coefficients `(ℳ, dM)` by a scalar, `α · m x y = c x y • α`,
@@ -156,7 +143,7 @@ sequence of cochain complexes (`CochainComplex.homologyKunnethShortComplex_short
 theorem twistedHomologyKunnethShortComplex_shortExact
     (hmc : ∀ x y (α : M), op (m.m x y) • α = c x y • α) (n : ℤ) :
     (twistedHomologyKunnethShortComplex hM m c hc hcc hmc n).ShortExact :=
-  ShortComplex.shortExact_of_iso (kunnethShortComplexIso hM m c hc hcc hmc n)
+  ShortComplex.shortExact_of_iso (ShortComplex.transportX₂Iso _ _)
     (CochainComplex.homologyKunnethShortComplex_shortExact 𝒞 𝒦 n)
 
 /-- **The Künneth sequence of the twisted complex splits** when, in addition, the cycles of the
@@ -168,7 +155,7 @@ def twistedHomologyKunnethShortComplexSplitting [∀ p, IsSplitMono ((𝒞).iCyc
     (hmc : ∀ x y (α : M), op (m.m x y) • α = c x y • α) (n : ℤ) :
     (twistedHomologyKunnethShortComplex hM m c hc hcc hmc n).Splitting :=
   (CochainComplex.homologyKunnethShortComplexSplitting 𝒞 𝒦 n).ofIso
-    (kunnethShortComplexIso hM m c hc hcc hmc n)
+    (ShortComplex.transportX₂Iso _ _)
 
 end TwistingCocycle
 
