@@ -257,11 +257,8 @@ forward along `f` recovers the divisor. -/
 lemma pushforward_pullback_of_support_subset {f : X → Y} (hf : Function.Injective f)
     (D : WeilDivisor Y) (hD : ↑D.support ⊆ Set.range f) :
     pushforward f (pullback hf D) = D := by
-  have hPullback : pullback hf D = Finsupp.comapDomain f D hf.injOn := by
-    apply WeilDivisor.ext
-    intro x
-    rw [coeff_pullback, coeff_eq_apply, coeff_eq_apply, Finsupp.comapDomain_apply]
-  rw [pushforward_apply, hPullback, Finsupp.mapDomain_comapDomain f hf D hD]
+  rw [pushforward_apply, pullback, Finsupp.comapDomain.addMonoidHom_apply,
+    Finsupp.mapDomain_comapDomain f hf D hD]
 
 @[simp]
 lemma pullback_ofPoint {f : X → Y} (hf : Function.Injective f) (x : X) :

@@ -144,7 +144,7 @@ variable (R) in
 /-- The divisor of an invertible fractional ideal on the full place set is the pushforward
 of its divisor on the model along `Place.ofPrime`. -/
 @[simp]
-theorem coe_finiteChartEquivFractionalIdeal_symm_apply (I : Additive (FractionalIdeal R⁰ F)ˣ) :
+theorem finiteChartEquivFractionalIdeal_symm_apply_coe (I : Additive (FractionalIdeal R⁰ F)ˣ) :
     ((finiteChartEquivFractionalIdeal (k := k) R).symm I : Divisor k F) =
       WeilDivisor.pushforward (Place.ofPrime k F) (fractionalIdealDivisor R F I) := by
   have hI : restrict R ((finiteChartEquivFractionalIdeal (k := k) R).symm I : Divisor k F) =
