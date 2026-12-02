@@ -27,6 +27,9 @@ the latter computes the power classes of units of that algebra one field factor 
 
 ## Main results
 
+* `QuotientGroup.congrRangePowMonoidHom_refl`, `QuotientGroup.congrRangePowMonoidHom_trans`: the
+  induced equivalence of power classes sends the identity to the identity and composites to
+  composites.
 * `QuotientGroup.pow_eq_one_quotient_range_powMonoidHom`: every `n`-th power class is killed by
   `n`.
 
@@ -38,7 +41,9 @@ Adapted, with the author's proofs, from Michael Stoll's `EllipticCurves` project
 `Units.modPow` abbreviation. Mathlib's `QuotientGroup.mulEquivPiModRangePowMonoidHom` and
 `MulEquiv.piUnits` do the work of the source's `Units.modPow.piEquiv`; what is left here is the
 transport along an equivalence and the composition of those two.
-`QuotientGroup.pow_eq_one_quotient_range_powMonoidHom` is not from the source.
+`QuotientGroup.pow_eq_one_quotient_range_powMonoidHom`,
+`QuotientGroup.congrRangePowMonoidHom_refl` and `QuotientGroup.congrRangePowMonoidHom_trans` are
+not from the source.
 -/
 
 public section
@@ -63,6 +68,24 @@ lemma congrRangePowMonoidHom_mk (e : G ≃* H) (n : ℕ) (g : G) :
 lemma congrRangePowMonoidHom_symm (e : G ≃* H) (n : ℕ) :
     (congrRangePowMonoidHom e n).symm = congrRangePowMonoidHom e.symm n := by
   rw [congrRangePowMonoidHom, QuotientGroup.congr_symm, congrRangePowMonoidHom]
+
+/-- The identity equivalence induces the identity on power classes. -/
+@[simp]
+lemma congrRangePowMonoidHom_refl (n : ℕ) :
+    congrRangePowMonoidHom (MulEquiv.refl G) n = MulEquiv.refl _ :=
+  MulEquiv.ext fun x ↦ by
+    induction x using QuotientGroup.induction_on with
+    | H g => rw [congrRangePowMonoidHom_mk, MulEquiv.refl_apply, MulEquiv.refl_apply]
+
+/-- The equivalence of power classes induced by a composite is the composite of the induced
+equivalences. -/
+lemma congrRangePowMonoidHom_trans {I : Type*} [CommGroup I] (e : G ≃* H) (e' : H ≃* I) (n : ℕ) :
+    congrRangePowMonoidHom (e.trans e') n =
+      (congrRangePowMonoidHom e n).trans (congrRangePowMonoidHom e' n) :=
+  MulEquiv.ext fun x ↦ by
+    induction x using QuotientGroup.induction_on with
+    | H g => rw [MulEquiv.trans_apply, congrRangePowMonoidHom_mk, congrRangePowMonoidHom_mk,
+        congrRangePowMonoidHom_mk, MulEquiv.trans_apply]
 
 /-- Every class modulo the subgroup of `n`-th powers is killed by `n`. -/
 @[simp]
