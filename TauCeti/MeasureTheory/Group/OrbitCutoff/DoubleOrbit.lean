@@ -111,7 +111,7 @@ at `x` and `t⁻¹ x` by any weight normalized for simultaneous translation of `
 The kernel on the two arguments must be invariant under left translation of each argument
 by its corresponding subgroup. -/
 theorem hasSum_integral_withDensity_doubleOrbit {G E : Type*} [Group G] [MeasurableSpace G]
-    [MeasurableMul₂ G] [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
+    [MeasurableMul G] [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
     {Γ Λ : Subgroup G} [Countable Γ] [Countable Λ] [MeasurableSingletonClass Γ]
     [MeasurableSingletonClass Λ] {T : Set G} [Countable T] [MeasurableSingletonClass T]
     {μ : Measure G} [SFinite μ] [SMulInvariantMeasure Γ G μ] {β β' : G → ℝ≥0∞}
