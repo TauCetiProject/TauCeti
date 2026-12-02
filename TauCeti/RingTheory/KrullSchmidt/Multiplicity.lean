@@ -180,8 +180,7 @@ theorem decompositionMultiplicity_eq_indecomposableMultiplicity_of_supIndep
     (hsi : s.SupIndep id) (hsup : s.sup id = ⊤) :
     decompositionMultiplicity s N = indecomposableMultiplicity A M N :=
   decompositionMultiplicity_eq_indecomposableMultiplicity hs <|
-    (DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top _).mpr
-      ⟨hsi.independent, by simpa only [Finset.sup_eq_iSup, iSup_subtype, id_eq] using hsup⟩
+    (Finset.isInternal_iff_supIndep_and_sup_eq_top s id).mpr ⟨hsi, hsup⟩
 
 /-- **The multiplicity depends on the ambient module only through its isomorphism class.** -/
 theorem indecomposableMultiplicity_eq_of_linearEquiv (f : M ≃ₗ[A] M') :
@@ -256,11 +255,8 @@ private theorem indecomposableDecomposition_eq_singleton_top :
   classical
   let s := (exists_isInternal_isIndecomposableModule (A := A) (M := M)).choose
   have hs := (exists_isInternal_isIndecomposableModule (A := A) (M := M)).choose_spec.1
-  have hi := (DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top _).mp
+  obtain ⟨hind, hsup⟩ := (Finset.isInternal_iff_supIndep_and_sup_eq_top s id).mp
     (exists_isInternal_isIndecomposableModule (A := A) (M := M)).choose_spec.2
-  have hind : s.SupIndep id := hi.1.supIndep
-  have hsup : s.sup id = (⊤ : Submodule A M) := by
-    simpa only [Finset.sup_eq_iSup, iSup_subtype, id_eq] using hi.2
   have hPtop : ∀ P ∈ s, P = ⊤ := by
     intro P hP
     have hcompl : IsCompl P ((s.erase P).sup id) := hind.isCompl_sup_erase hsup hP
