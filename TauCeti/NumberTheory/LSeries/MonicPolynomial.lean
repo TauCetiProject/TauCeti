@@ -624,6 +624,7 @@ theorem extensionSum_congr (E : Type*) [Field E] [Finite E] [Algebra F E] {R : T
   rw [h _ (minpoly.monic hα) (minpoly.irreducible hα)]
 
 /-- Over the trivial extension `F / F`, `extensionSum F lam = ∑ α : F, lam (X - C α)`. -/
+@[simp]
 theorem extensionSum_self [Fintype F] {R : Type*} [Semiring R] (lam : F[X] → R) :
     extensionSum F lam = ∑ α : F, lam (X - C α) := by
   rw [extensionSum_def]

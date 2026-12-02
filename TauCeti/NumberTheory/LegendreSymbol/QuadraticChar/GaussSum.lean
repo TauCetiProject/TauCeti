@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.GaussSum
 public import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 public import TauCeti.NumberTheory.ExponentialSum.Quadratic
 public import TauCeti.NumberTheory.GaussSum.Canonical
+import TauCeti.Basic.Complex.Basic
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.NumberTheory.GaussSum.HasseDavenport
 import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
@@ -32,14 +33,10 @@ These identities, together with `∑_x χ(c - x²) = -χ(-1)` for `c ≠ 0`
 (`TauCeti.sum_quadraticChar_sub_sq`), are the inputs of Ghosh and Sarnak's point counts on
 Markoff surfaces over `𝔽_p`.
 
-Over a prime field `𝔽_p` (`p ≠ 2`), this expresses the canonical quadratic Gauss sum `g(η_{𝔽_p})`
-as `∑ r < p, exp(2πi r² / p)`, whose exact value `(1 + i) / 2 · (1 + (-i) ^ p) √p` is evaluated
-by `TauCeti.sum_range_cexp_two_pi_I_sq_div` (`TauCeti.gauss_quadraticChar_zmod`). Lifting from
-`𝔽_p` to a general finite field `F` of cardinality `q = p ^ f` via the Hasse–Davenport relation
-(`MulChar.gauss_liftNorm`) and `MulChar.liftNorm_quadraticChar` yields the explicit sign of the
-canonical quadratic Gauss sum over every finite field of odd characteristic:
-`g(η_F) = (-1) ^ (f - 1) · (ε_p √p) ^ f`, where `ε_p = 1` for `p ≡ 1 (mod 4)` and `ε_p = i` for
-`p ≡ 3 (mod 4)` (`TauCeti.gauss_quadraticChar`).
+For canonical quadratic Gauss sums over `ℂ`, `TauCeti.gauss_quadraticChar_zmod` evaluates
+`g(η_{ZMod p})` for every odd prime `p` as `ε_p √p`, where `ε_p = 1` for `p ≡ 1 (mod 4)` and
+`ε_p = i` for `p ≡ 3 (mod 4)`. Over an arbitrary finite field `F` of odd characteristic with
+`#F = p ^ f`, `TauCeti.gauss_quadraticChar` evaluates `g(η_F)` as `(-1) ^ (f - 1) · (ε_p √p) ^ f`.
 
 ## Main results
 
@@ -153,31 +150,6 @@ theorem sum_quadraticChar_mul_addChar_mul (hF : ringChar F ≠ 2) {ψ : AddChar 
 
 end QuadraticExpSum
 
-/-- Simplifies `(1 + i) / 2 * (1 + (-i) ^ p)` to `1` when `p ≡ 1 (mod 4)` and `i` when
-`p ≡ 3 (mod 4)` for an odd prime `p`. -/
-private theorem one_add_I_div_two_mul_one_add_neg_I_pow {p : ℕ} [Fact p.Prime] (hp : p ≠ 2) :
-    (1 + Complex.I) / 2 * (1 + (-Complex.I) ^ p) =
-      if p % 4 = 1 then (1 : ℂ) else Complex.I := by
-  have hodd : p % 2 = 1 := ((Fact.out : p.Prime).eq_two_or_odd.resolve_left hp)
-  have hp4 : p % 4 = 1 ∨ p % 4 = 3 := by omega
-  have hI4 : (-Complex.I) ^ 4 = 1 := by ring_nf; rw [Complex.I_pow_four]
-  have hpow : (-Complex.I) ^ p = (-Complex.I) ^ (p % 4) := by
-    conv_lhs => rw [← Nat.div_add_mod p 4, pow_add, pow_mul, hI4, one_pow, one_mul]
-  rw [hpow]
-  rcases hp4 with h | h <;> rw [h]
-  · simp only [↓reduceIte, pow_one]
-    ring_nf
-    simp [Complex.I_sq]
-    norm_num
-  · have hI3 : (-Complex.I) ^ 3 = Complex.I := by
-      ring_nf
-      rw [Complex.I_pow_three]
-      ring
-    simp only [OfNat.ofNat_ne_one, ↓reduceIte, hI3]
-    ring_nf
-    rw [Complex.I_sq]
-    norm_num
-
 /-- **The canonical quadratic Gauss sum over `ZMod p`.** For an odd prime `p`, the canonical Gauss
 sum of the quadratic character of `ZMod p` equals `√p` when `p ≡ 1 (mod 4)` and `i √p` when
 `p ≡ 3 (mod 4)`. -/
@@ -185,18 +157,13 @@ theorem gauss_quadraticChar_zmod (p : ℕ) [Fact p.Prime] (hp : p ≠ 2) :
     ((quadraticChar (ZMod p)).ringHomComp (Int.castRingHom ℂ)).gauss =
       (if p % 4 = 1 then (1 : ℂ) else Complex.I) * √p := by
   rw [MulChar.gauss_zmod]
-  have hZp : ringChar (ZMod p) ≠ 2 := by rwa [ZMod.ringChar_zmod_n]
   have : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
-  have hprim : (ZMod.stdAddChar (N := p)).IsPrimitive := ZMod.isPrimitive_stdAddChar p
-  have hsum : ∑ u : ZMod p, ZMod.stdAddChar u = 0 :=
-    AddChar.sum_eq_zero_of_ne_one fun h ↦ hprim one_ne_zero (by simp [h])
-  have hsq := sum_comp_mul_sq (F := ZMod p) (M := ℂ) hZp (a := 1) one_ne_zero ZMod.stdAddChar
-  simp only [one_mul, add_smul, one_smul, zsmul_eq_mul, sum_add_distrib, hsum, zero_add] at hsq
+  have hZp : ringChar (ZMod p) ≠ 2 := by rwa [ZMod.ringChar_zmod_n]
   have hgauss : gaussSum ((quadraticChar (ZMod p)).ringHomComp (Int.castRingHom ℂ))
       ZMod.stdAddChar = ∑ t : ZMod p, ZMod.stdAddChar (t ^ 2) := by
-    rw [gaussSum]
-    simp only [MulChar.ringHomComp_apply, Int.coe_castRingHom]
-    exact hsq.symm
+    rw [← FiniteField.stdAddChar_zmod p,
+      ← quadraticExpSum_one_eq_gaussSum hZp (FiniteField.stdAddChar_ne_one (ZMod p)),
+      quadraticExpSum_one]
   have hrange : ∑ t : ZMod p, ZMod.stdAddChar (t ^ 2) =
       ∑ r ∈ Finset.range p, Complex.exp (2 * Real.pi * Complex.I * (r : ℂ) ^ 2 / p) := by
     rw [← (ZMod.finEquiv p).toEquiv.sum_comp, ← Fin.sum_univ_eq_sum_range]
@@ -206,7 +173,7 @@ theorem gauss_quadraticChar_zmod (p : ℕ) [Fact p.Prime] (hp : p ≠ 2) :
     push_cast
     rfl
   rw [hgauss, hrange, sum_range_cexp_two_pi_I_sq_div p,
-    one_add_I_div_two_mul_one_add_neg_I_pow hp]
+    Complex.one_add_I_div_two_mul_one_add_neg_I_pow_of_odd ((Fact.out : p.Prime).odd_of_ne_two hp)]
 
 /-- **The sign of the quadratic Gauss sum over a finite field.** For a finite field `F` of odd
 characteristic with `#F = p ^ f` (`p` prime), the canonical Gauss sum of the quadratic character

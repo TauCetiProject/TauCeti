@@ -15,15 +15,13 @@ import TauCeti.RingTheory.Polynomial.Cyclotomic.Roots
 /-!
 # Lifting roots of unity to cyclotomic rings over `ℤ`
 
-Any `m`-th root of unity `u` in an integral domain `R` (`m ≠ 0`) has some positive order `d ∣ m`.
-Since the minimal polynomial of `ζ = exp(2πi / d)` over `ℤ` is the `d`-th cyclotomic polynomial
-`Φ_d(X)` (`Polynomial.cyclotomic_eq_minpoly`), which annihilates `u`
-(`IsPrimitiveRoot.eval₂_cyclotomic`), the cyclotomic ring `A = ℤ[X] / (Φ_d(X))` embeds into `ℂ`
-via `minpoly.equivAdjoin` and maps to `R` via `AdjoinRoot.lift`, sending the adjoined root `z` to
-`u`.
+Every `m`-th root of unity `u` (`m ≠ 0`) in an integral domain `R` lifts to an `m`-th root of
+unity `z` in an integral domain `A` equipped with an injective ring homomorphism `ι : A →+* ℂ` and
+a ring homomorphism `f : A →+* R` sending `z` to `u` (`TauCeti.exists_cyclotomic_lift`).
 
-This allows polynomial or character-sum identities proved over `ℂ` to be transferred to arbitrary
-integral domains `R` (`TauCeti.exists_cyclotomic_lift`).
+This provides a characteristic-zero witness over `ℂ` for finitely many roots of unity, allowing
+polynomial or character-sum identities proved over `ℂ`—such as the Hasse–Davenport lifting
+relation for Jacobi sums—to be transferred to arbitrary integral domains `R`.
 
 ## Main results
 

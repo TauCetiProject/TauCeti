@@ -25,12 +25,10 @@ Hasse–Davenport lifting relation for Jacobi sums states that
 lifted Jacobi sum has absolute value `1` when `χ * ψ = 1` and `√(#E)` when `χ * ψ ≠ 1`
 (`TauCeti.norm_jacobiSum_lift`).
 
-Over `ℂ` (`jacobiSum_lift_complex`), the case `χ * ψ ≠ 1` follows from the Gauss-sum factorization
-`jacobiSum_mul_nontrivial` against the canonical additive character `FiniteField.stdAddChar` and
-`MulChar.gauss_liftNorm` applied to `χ`, `ψ`, and `χ * ψ`; the case `χ * ψ = 1` reduces via
-`jacobiSum_nontrivial_inv` to `N_{E/F}(-1) = (-1) ^ n`. The general statement over any integral
-domain `R` transfers the identity from `ℂ` by lifting `χ` and `ψ` along
-`TauCeti.exists_cyclotomic_lift`.
+The hypothesis `χ ≠ 1 ∨ ψ ≠ 1` is sharp, since for trivial characters `J(1, 1) = #F - 2`. Together
+with the Gauss-sum lifting relation, these identities govern how Jacobi sums and their archimedean
+magnitudes behave under base-change of finite fields, as in zeta functions of diagonal
+hypersurfaces.
 
 ## Main results
 

@@ -25,22 +25,15 @@ canonical additive character `ψ_F` (`TauCeti.FiniteField.stdAddChar`), which is
 and lifts to `ψ_E`, this reads `-(χ.liftNorm E).gauss = (-χ.gauss) ^ [E : F]` for every
 multiplicative character `χ`, including the trivial one (`MulChar.gauss_liftNorm`).
 
-The proof is Ireland–Rosen's polynomial `L`-series argument. Define the monic-polynomial weight
-
-`λ(g) = χ((-1) ^ deg g · g(0)) · ψ(-nextCoeff g)`
-
-(`MulChar.hasseDavenportWeight`). Over any commutative ring `F`, `λ` is multiplicative on monic
-polynomials (`MulChar.isMonicMultiplicative_hasseDavenportWeight`). The degree-`1` coefficient of
-`L(λ, T)` is `g(χ, ψ)` (`MulChar.coeff_lSeries_hasseDavenportWeight_one`), and for `d ≥ 2` the
-degree-`d` coefficient factors as `(#F) ^ (d - 2) · (∑_a χ a) · (∑_b ψ b)`
-(`MulChar.coeff_lSeries_hasseDavenportWeight_of_two_le`), which vanishes over an integral domain `R`
-whenever `χ ≠ 1 ∨ ψ ≠ 1`. Thus `L(λ, T) = 1 + g(χ, ψ) T`
-(`TauCeti.lSeries_hasseDavenportWeight_eq`). On the other hand, for every `α ∈ E`, evaluating
-`λ(minpoly F α) ^ ([E : F] / deg(minpoly F α))` via `Algebra.norm_eq_norm_adjoin` and
-`trace_eq_finrank_mul_minpoly_nextCoeff` gives `(χ ∘ N_{E/F})(α) · (ψ ∘ Tr_{E/F})(α)`, so
-`extensionSum E λ = g(χ.liftNorm E, ψ.liftTrace E)` (`TauCeti.extensionSum_hasseDavenportWeight`).
-Comparing with the root-power identity (`TauCeti.Polynomial.extensionSum_eq_neg_sum_pow`) yields
-`TauCeti.hasseDavenport_lift`.
+The monic-polynomial weight `g ↦ χ((-1) ^ deg g · g(0)) · ψ(-nextCoeff g)`
+(`MulChar.hasseDavenportWeight`) is multiplicative on monic polynomials
+(`MulChar.isMonicMultiplicative_hasseDavenportWeight`), and when `χ ≠ 1 ∨ ψ ≠ 1` over an integral
+domain its `L`-series reduces to the linear polynomial `1 + g(χ, ψ) T`
+(`TauCeti.lSeries_hasseDavenportWeight_eq`) while its extension sum equals
+`g(χ.liftNorm E, ψ.liftTrace E)` (`TauCeti.extensionSum_hasseDavenportWeight`). These lifting
+relations reduce Gauss sums over finite-field extensions to base fields—for instance determining
+quadratic Gauss sums over arbitrary finite fields from prime fields—and underpin the Hasse–Davenport
+lifting relation for Jacobi sums.
 
 ## Main definitions
 
