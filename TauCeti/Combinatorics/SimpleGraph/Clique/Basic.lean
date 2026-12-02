@@ -17,7 +17,7 @@ A vertex lies in a triangle exactly when it has two adjacent neighbours, and a c
 (an injective homomorphism, such as an isomorphism) maps `n`-cliques to `n`-cliques, so that
 lying in an `n`-clique is an isomorphism invariant of a vertex. Such invariants let an isomorphism
 of graphs be recognised to respect a distinguished set of vertices, for instance the vertices of
-gadgets attached to a graph.
+gadgets attached to a graph. Dually, every graph homomorphism pulls cocliques back to cocliques.
 
 The range of an injective family of vertices is a clique exactly when the family is pairwise
 adjacent, which turns a statement about a clique enumerated by an index type into one about its
@@ -36,6 +36,8 @@ These are used to count the principal minors of an adjacency matrix.
   two adjacent neighbours.
 * `SimpleGraph.IsNClique.map_copy`: a copy of a graph, for instance a graph isomorphism, maps
   `n`-cliques to `n`-cliques.
+* `SimpleGraph.Hom.isIndepSet_preimage`: a graph homomorphism pulls cocliques (independent sets)
+  back to cocliques.
 * `SimpleGraph.Iso.exists_isNClique_mem_iff`: a graph isomorphism maps the vertices lying in an
   `n`-clique to the vertices lying in an `n`-clique.
 * `SimpleGraph.cliqueNum_congr`, `SimpleGraph.indepNum_congr`: isomorphic graphs have the same
@@ -75,6 +77,11 @@ theorem IsNClique.map_copy {n : ℕ} {s : Finset V} (hs : G.IsNClique n s) (f : 
   rw [Finset.coe_map]
   rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩ hab
   exact f.toHom.map_adj (hs.isClique ha hb (ne_of_apply_ne _ hab))
+
+/-- A graph homomorphism pulls cocliques back to cocliques. -/
+theorem Hom.isIndepSet_preimage (f : G →g G') {s : Set W} (hs : G'.IsIndepSet s) :
+    G.IsIndepSet (f ⁻¹' s) :=
+  fun _ hx _ hy _ hadj ↦ hs hx hy (f.map_adj hadj).ne (f.map_adj hadj)
 
 /-- A graph isomorphism maps the vertices lying in an `n`-clique to the vertices lying in an
 `n`-clique. -/
