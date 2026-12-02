@@ -41,6 +41,9 @@ The file also reduces almost-everywhere statements for an s-finite measure to it
   if and only if it does for each finite summand `sfiniteSeq μ n`.
 * `TauCeti.ae_eq_of_forall_measure_inter_eq`: for a σ-finite measure, null measurable sets with the
   same intersections with all sets of finite measure are a.e. equal.
+* `TauCeti.measure_inter_eq_zero_of_forall_measure_eq_zero_or_top`: a purely infinite measurable
+  set, all of whose measurable subsets have measure zero or infinity, meets every set with
+  σ-finite restriction in a null set.
 -/
 
 public section
@@ -149,5 +152,39 @@ theorem ae_eq_of_forall_measure_inter_eq {α : Type*} [MeasurableSpace α] {μ :
     rw [← inter_eq_right.2 (fun x hx ↦ hx.1.1 : (u \ v) ∩ spanningSets μ n ⊆ u), h _ hE hμE]
     exact measure_mono_null (fun x hx ↦ (hx.2.1.2 hx.1).elim) measure_empty
   exact ae_eq_set.2 ⟨diff_null hu hv h, diff_null hv hu fun E hE hμE ↦ (h E hE hμE).symm⟩
+
+/-- If every measurable subset of a measurable set `S₀` has measure zero or infinity, then so does
+every subset of `S₀`. -/
+theorem measure_eq_zero_or_top_of_subset {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    {S₀ s : Set α} (hS₀ : MeasurableSet S₀)
+    (h₀ : ∀ t ⊆ S₀, MeasurableSet t → μ t = 0 ∨ μ t = ∞) (hs : s ⊆ S₀) :
+    μ s = 0 ∨ μ s = ∞ := by
+  have hB : μ (toMeasurable μ s ∩ S₀) = μ s :=
+    le_antisymm ((measure_mono inter_subset_left).trans (measure_toMeasurable s).le)
+      (measure_mono (subset_inter (subset_toMeasurable μ s) hs))
+  rw [← hB]
+  exact h₀ _ inter_subset_right ((measurableSet_toMeasurable μ s).inter hS₀)
+
+/-- A measurable set all of whose measurable subsets have measure zero or infinity meets every set
+on which the measure restricts to a σ-finite measure in a null set. -/
+theorem measure_inter_eq_zero_of_forall_measure_eq_zero_or_top {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {S₀ t : Set α} (hS₀ : MeasurableSet S₀)
+    (h₀ : ∀ u ⊆ S₀, MeasurableSet u → μ u = 0 ∨ μ u = ∞) [SigmaFinite (μ.restrict t)] :
+    μ (S₀ ∩ t) = 0 := by
+  rw [← Measure.restrict_apply hS₀]
+  refine measure_mono_null (fun x hx ↦ ?_)
+    (measure_iUnion_null (μ := μ.restrict t) (s := fun n ↦ S₀ ∩ spanningSets (μ.restrict t) n)
+      fun n ↦ ?_)
+  · have hx' : x ∈ ⋃ n, spanningSets (μ.restrict t) n := by
+      rw [iUnion_spanningSets]
+      exact mem_univ x
+    obtain ⟨n, hn⟩ := mem_iUnion.1 hx'
+    exact mem_iUnion.2 ⟨n, hx, hn⟩
+  · have hA := hS₀.inter (measurableSet_spanningSets (μ.restrict t) n)
+    have hlt : μ.restrict t (S₀ ∩ spanningSets (μ.restrict t) n) < ∞ :=
+      (measure_mono inter_subset_right).trans_lt (measure_spanningSets_lt_top _ n)
+    rw [Measure.restrict_apply hA] at hlt ⊢
+    exact (measure_eq_zero_or_top_of_subset hS₀ h₀
+      (inter_subset_left.trans inter_subset_left)).resolve_right hlt.ne
 
 end TauCeti

@@ -223,7 +223,7 @@ noncomputable def twistedCochainComplexRestrictScalarsIso :
       apply Subtype.ext
       funext y
       simp only [ModuleCat.hom_comp, LinearMap.comp_apply, LinearEquiv.toModuleIso_hom,
-        ModuleCat.hom_ofHom, LinearEquiv.coe_coe]
+        ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap]
       rw [twistedCochainComplexXEquiv_restrictScalarsXEquiv, twistedCochainComplexXEquiv_d,
         twistedCochainComplexXEquiv_d, restrictScalarsPiEquiv_apply,
         val_twistedDifferential_restrictScalars, twistedCochainComplexXEquiv_restrictScalarsXEquiv]
@@ -238,7 +238,7 @@ theorem twistedCochainComplexRestrictScalarsIso_hom_f_apply (n : ℤ)
     ((m.twistedCochainComplexRestrictScalarsIso f hM).hom.f n).hom g =
       m.twistedCochainComplexRestrictScalarsXEquiv f hM n g := by
   simp only [twistedCochainComplexRestrictScalarsIso, HomologicalComplex.Hom.isoOfComponents_hom_f,
-    LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom, LinearEquiv.coe_coe]
+    LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap]
 
 /-- The inverse isomorphism of twisted complexes is the inverse degreewise identification. -/
 @[simp]
@@ -247,7 +247,7 @@ theorem twistedCochainComplexRestrictScalarsIso_inv_f_apply (n : ℤ)
     ((m.twistedCochainComplexRestrictScalarsIso f hM).inv.f n).hom g =
       (m.twistedCochainComplexRestrictScalarsXEquiv f hM n).symm g := by
   simp only [twistedCochainComplexRestrictScalarsIso, HomologicalComplex.Hom.isoOfComponents_inv_f,
-    LinearEquiv.toModuleIso_inv, ModuleCat.hom_ofHom, LinearEquiv.coe_coe]
+    LinearEquiv.toModuleIso_inv, ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap]
 
 end TwistingCocycle
 

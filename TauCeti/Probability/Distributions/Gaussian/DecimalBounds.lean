@@ -16,12 +16,16 @@ For `x² ≤ 2`, the standard Gaussian density `φ(x) = (2π)^{-1/2} e^{-x²/2}`
 sides by polynomials in `x²` with decimal coefficients, from the eight-decimal bounds
 `Real.inv_sqrt_two_mul_pi_gt_d8`, `Real.inv_sqrt_two_mul_pi_lt_d8` on `(2π)^{-1/2}` and Mathlib's
 eight-term bound `Real.exp_bound` on `e^{-x²/2}`. Evaluating these polynomials at a decimal point
-gives `φ` there to about seven decimal places.
+gives `φ` there to about seven decimal places. At `1` and `2`, the bounds on `(2π)^{-1/2}` and
+`e^{-1/2}` give `φ` to eight decimal places.
 
 ## Main statements
 
 * `TauCeti.Probability.gaussianPDFReal_zero_one_bounds` — two-sided polynomial bounds on
   `gaussianPDFReal 0 1 x` for `x² ≤ 2`.
+* `TauCeti.Probability.gaussianPDFReal_zero_one_one_mem_Ioo`,
+  `TauCeti.Probability.gaussianPDFReal_zero_one_two_mem_Ioo` — `φ(1)` and `φ(2)` to eight decimal
+  places, from the eight-decimal bounds on `(2π)^{-1/2}` and `e^{-1/2}`.
 -/
 
 open Finset ProbabilityTheory Real
@@ -47,5 +51,32 @@ theorem gaussianPDFReal_zero_one_bounds {x : ℝ} (hx : x ^ 2 ≤ 2) :
   have h3 := exp_pos (-(x ^ 2 / 2))
   rw [gaussianPDFReal_zero_one]
   constructor <;> nlinarith
+
+/-- `φ(1) ≈ 0.24197073`, from the decimal bounds on `(2π)^{-1/2}` and `e^{-1/2}`. -/
+theorem gaussianPDFReal_zero_one_one_mem_Ioo :
+    gaussianPDFReal 0 1 1 ∈ Set.Ioo 0.24197072 0.24197074 := by
+  rw [gaussianPDFReal_zero_one]
+  have h1 := inv_sqrt_two_mul_pi_gt_d8
+  have h2 := inv_sqrt_two_mul_pi_lt_d8
+  have h3 := exp_neg_half_gt_d8
+  have h4 := exp_neg_half_lt_d8
+  norm_num at h1 h2 h3 h4 ⊢
+  constructor <;> nlinarith
+
+/-- `φ(2) ≈ 0.05399097`, from the decimal bounds on `(2π)^{-1/2}` and `e^{-1/2}`. -/
+theorem gaussianPDFReal_zero_one_two_mem_Ioo :
+    gaussianPDFReal 0 1 2 ∈ Set.Ioo 0.05399096 0.05399098 := by
+  rw [gaussianPDFReal_zero_one]
+  have hsq : exp (-(2 ^ 2 / 2)) = exp (-(1 / 2)) ^ 4 := by
+    rw [← exp_natCast_mul]
+    norm_num
+  rw [hsq]
+  have h1 := inv_sqrt_two_mul_pi_gt_d8
+  have h2 := inv_sqrt_two_mul_pi_lt_d8
+  have h3 := exp_neg_half_gt_d8
+  have h4 := exp_neg_half_lt_d8
+  norm_num at h1 h2 h3 h4 ⊢
+  constructor <;> nlinarith [pow_lt_pow_left₀ h3 (by norm_num) (four_ne_zero),
+    pow_lt_pow_left₀ h4 (exp_pos _).le (four_ne_zero)]
 
 end TauCeti.Probability

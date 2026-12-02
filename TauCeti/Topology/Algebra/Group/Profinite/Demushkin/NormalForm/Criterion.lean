@@ -70,14 +70,14 @@ to the class of `x₁^p (x₁, x₂)(x₃, x₄) ⋯ (x_{n-1}, x_n)`: after a ch
 theorem IsDemushkin.exists_continuousMulEquiv_gradedMap_eq_gradedMk_demushkinWordNeTwo
     (halt : ∀ a : cohomFp p G 1, cupFp p G a a = 0) :
     Even n ∧ ∃ e' : freeProP p (Fin n) ≃ₜ* freeProP p (Fin n),
-      gradedMap p (e' : freeProP p (Fin n) →ₜ* freeProP p (Fin n)).toMonoidHom
-          (e' : freeProP p (Fin n) →ₜ* freeProP p (Fin n)).continuous 1
+      gradedMap p e'.toContinuousMonoidHom.toMonoidHom
+          e'.toContinuousMonoidHom.continuous 1
           (gradedMk p (freeProP p (Fin n)) 1
             ⟨r, (pLowerCentralSeries_one_eq_proPFrattini Fact.out).symm.le hr⟩) =
         gradedMk p (freeProP p (Fin n)) 1 ⟨demushkinWordNeTwo 0 n (freeProPGen p n),
           demushkinWordNeTwo_mem_pLowerCentralSeries_one (dvd_zero p) n _⟩ ∨
-      gradedMap p (e' : freeProP p (Fin n) →ₜ* freeProP p (Fin n)).toMonoidHom
-          (e' : freeProP p (Fin n) →ₜ* freeProP p (Fin n)).continuous 1
+      gradedMap p e'.toContinuousMonoidHom.toMonoidHom
+          e'.toContinuousMonoidHom.continuous 1
           (gradedMk p (freeProP p (Fin n)) 1
             ⟨r, (pLowerCentralSeries_one_eq_proPFrattini Fact.out).symm.le hr⟩) =
         gradedMk p (freeProP p (Fin n)) 1 ⟨demushkinWordNeTwo p n (freeProPGen p n),
@@ -105,8 +105,8 @@ automorphism of `F` carries the class of `r` in `gr_1(F)` to the class of
 theorem IsDemushkin.exists_continuousMulEquiv_gradedMap_eq_gradedMk_demushkinWordTwoOdd
     (hn : Odd n) {f : ℕ} (hf : 2 ≤ f) :
     ∃ e' : freeProP 2 (Fin n) ≃ₜ* freeProP 2 (Fin n),
-      gradedMap 2 (e' : freeProP 2 (Fin n) →ₜ* freeProP 2 (Fin n)).toMonoidHom
-          (e' : freeProP 2 (Fin n) →ₜ* freeProP 2 (Fin n)).continuous 1
+      gradedMap 2 e'.toContinuousMonoidHom.toMonoidHom
+          e'.toContinuousMonoidHom.continuous 1
           (gradedMk 2 (freeProP 2 (Fin n)) 1
             ⟨r, (pLowerCentralSeries_one_eq_proPFrattini Nat.prime_two).symm.le hr⟩) =
         gradedMk 2 (freeProP 2 (Fin n)) 1 ⟨demushkinWordTwoOdd f n (freeProPGen 2 n),
@@ -124,8 +124,8 @@ automorphism of `F` carries the class of `r` in `gr_1(F)` to the class of
 theorem IsDemushkin.exists_continuousMulEquiv_gradedMap_eq_gradedMk_demushkinWordTwoOddTop
     (hn : Odd n) :
     ∃ e' : freeProP 2 (Fin n) ≃ₜ* freeProP 2 (Fin n),
-      gradedMap 2 (e' : freeProP 2 (Fin n) →ₜ* freeProP 2 (Fin n)).toMonoidHom
-          (e' : freeProP 2 (Fin n) →ₜ* freeProP 2 (Fin n)).continuous 1
+      gradedMap 2 e'.toContinuousMonoidHom.toMonoidHom
+          e'.toContinuousMonoidHom.continuous 1
           (gradedMk 2 (freeProP 2 (Fin n)) 1
             ⟨r, (pLowerCentralSeries_one_eq_proPFrattini Nat.prime_two).symm.le hr⟩) =
         gradedMk 2 (freeProP 2 (Fin n)) 1 ⟨demushkinWordTwoOddTop n (freeProPGen 2 n),
@@ -142,8 +142,8 @@ cup square `a ⌣ a` does not vanish, with `n` even. Then for every `a` divisibl
 theorem IsDemushkin.exists_continuousMulEquiv_gradedMap_eq_gradedMk_demushkinWordTwoEven
     (hn : Even n) {a f : ℕ} (ha : 4 ∣ a) (hf : 2 ≤ f) :
     ∃ e' : freeProP 2 (Fin n) ≃ₜ* freeProP 2 (Fin n),
-      gradedMap 2 (e' : freeProP 2 (Fin n) →ₜ* freeProP 2 (Fin n)).toMonoidHom
-          (e' : freeProP 2 (Fin n) →ₜ* freeProP 2 (Fin n)).continuous 1
+      gradedMap 2 e'.toContinuousMonoidHom.toMonoidHom
+          e'.toContinuousMonoidHom.continuous 1
           (gradedMk 2 (freeProP 2 (Fin n)) 1
             ⟨r, (pLowerCentralSeries_one_eq_proPFrattini Nat.prime_two).symm.le hr⟩) =
         gradedMk 2 (freeProP 2 (Fin n)) 1 ⟨demushkinWordTwoEven a f n (freeProPGen 2 n),

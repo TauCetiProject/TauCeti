@@ -70,7 +70,7 @@ noncomputable def standardThreeSignQuotient :
     have hs := MonoidHom.apply_finRotate_three (signLinearCharacter k (Fin 3))
     rcases Equiv.Perm.fin_three_cases g with rfl | rfl | rfl | rfl | rfl | rfl <;>
       simp only [LinearMap.coe_comp, LinearMap.sub_apply, Function.comp_apply,
-        Finsupp.lapply_apply, LinearEquiv.coe_coe, MonoidAlgebra.coeffLinearEquiv_apply,
+        Finsupp.lapply_apply, LinearEquiv.coe_toLinearMap, MonoidAlgebra.coeffLinearEquiv_apply,
         Submodule.coe_subtype, coe_standardRepresentation_apply,
         Representation.ofLinearCharacter_apply]
     · simp

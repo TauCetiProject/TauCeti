@@ -229,6 +229,12 @@ theorem upperUnitriangularCongruenceSubgroup_bot :
   simp [Matrix.isUpperUnitriangular_def, Matrix.IsUpperTriangular, Matrix.BlockTriangular,
     sub_eq_zero]
 
+/-- Every upper-unitriangular matrix lies in `upperUnitriangularCongruenceSubgroup m I`. -/
+theorem upperUnitriangularGroup_le_upperUnitriangularCongruenceSubgroup :
+    upperUnitriangularGroup m R ≤ upperUnitriangularCongruenceSubgroup m I :=
+  upperUnitriangularCongruenceSubgroup_bot (m := m) (R := R) ▸
+    upperUnitriangularCongruenceSubgroup_mono bot_le
+
 /-- Modulo the unit ideal, every invertible matrix is upper triangular. -/
 @[simp]
 theorem upperTriangularCongruenceSubgroup_top :
@@ -389,11 +395,12 @@ theorem exists_mem_upperUnitriangularGroup_isLowerTriangular_inv_mul (hI : I ≤
   -- The trailing principal blocks of `g` have unit determinants: modulo `I` they are upper
   -- triangular, with the units `diag I g j` on the diagonal.
   have hblock (i : m) :
-      IsUnit ((g : Matrix m m R).toSquareBlockProp fun j ↦ toDual j < toDual i).det :=
+      IsUnit ((g : Matrix m m R).toBlock (fun j ↦ toDual j < toDual i)
+        (fun j ↦ toDual j < toDual i)).det :=
     isUnit_det_of_isUpperTriangular_map (f := Ideal.Quotient.mk I) (fun a b hab ↦ by
-      rw [map_apply, toSquareBlockProp_def, of_apply, Ideal.Quotient.eq_zero_iff_mem]
+      rw [map_apply, toBlock_apply, Ideal.Quotient.eq_zero_iff_mem]
       exact mem_upperTriangularCongruenceSubgroup_iff.mp hg hab) fun a ↦ by
-      rw [toSquareBlockProp_def, of_apply,
+      rw [toBlock_apply,
         ← UpperTriangularCongruenceSubgroup.diag_apply_val ⟨g, hg⟩]
       exact Units.isUnit _
   obtain ⟨P, hP, hPg⟩ :=

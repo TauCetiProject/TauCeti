@@ -239,11 +239,11 @@ noncomputable def doubleCosetQuotientEquivOrbitRelQuotient :
     (Quotient.lift (fun g ↦ Quotient.mk'' ((g⁻¹ : G) : G ⧸ Γ)) fun _ _ h ↦
       (orbitRel_mk_inv_eq_iff_doubleCoset_mk_eq Γ J).mpr (Quotient.sound h))
     ⟨fun p q ↦ by
-      induction p using Quotient.inductionOn' with | h g => ?_
-      induction q using Quotient.inductionOn' with | h h => ?_
+      induction p using Quotient.inductionOn with | h g => ?_
+      induction q using Quotient.inductionOn with | h h => ?_
       exact (orbitRel_mk_inv_eq_iff_doubleCoset_mk_eq Γ J).mp,
     fun p ↦ by
-      induction p using Quotient.inductionOn' with | h x => ?_
+      induction p using Quotient.inductionOn with | h x => ?_
       induction x using QuotientGroup.induction_on with | H g => ?_
       exact ⟨DoubleCoset.mk Γ J g⁻¹, by simp [DoubleCoset.mk]⟩⟩
 

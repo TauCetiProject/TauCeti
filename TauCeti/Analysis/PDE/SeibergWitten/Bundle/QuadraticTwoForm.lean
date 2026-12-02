@@ -156,7 +156,7 @@ private theorem exists_intertwiner (g : SpinC) :
   -- The rotation of `g` is the vector action of `s`.
   have hA (v : V) : f v = spinVectorAction Q s v := by
     simp only [f, coe_vectorRepresentationIsometryEquiv, vectorRepresentation_apply,
-      LinearEquiv.coe_coe, ← hx, spinCGroup.toSpecialOrthogonal_mk,
+      LinearEquiv.coe_toLinearMap, ← hx, spinCGroup.toSpecialOrthogonal_mk,
       coe_spinToSpecialOrthogonal_apply]
   -- `ρ(s)` is unitary, since `s* s = 1`.
   have hs (w : W) : ‖ρ s w‖ = ‖w‖ := by
@@ -340,7 +340,7 @@ theorem quadraticTwoForm_mk (s : SpinCStructure F E 4) {x : X} (p : s.P x)
   congr 2
   ext v
   -- `κ_{p₀}⁻¹ ∘ π(g) = κ_{p₀ • g}⁻¹`, since `κ_{p₀} = π(g) ∘ κ_{p₀ • g}`.
-  simp only [LinearMap.comp_apply, vectorRepresentation_apply, LinearEquiv.coe_coe,
+  simp only [LinearMap.comp_apply, vectorRepresentation_apply, LinearEquiv.coe_toLinearMap,
     LinearIsometryEquiv.coe_toLinearEquiv]
   rw [LinearIsometryEquiv.symm_apply_eq, vectorFrame_eq_toSpecialOrthogonal_vectorFrame_smul s p₀ g,
     LinearIsometryEquiv.apply_symm_apply]
@@ -461,7 +461,7 @@ theorem cliffordRestriction_ιMulti_apply_of_inner_eq_zero (s : SpinCStructure F
   apply Subtype.ext
   have h' : ⟪s.vectorFrame b p u, s.vectorFrame b p w⟫_ℝ = 0 := by
     rw [LinearIsometryEquiv.inner_map_map, h]
-  rw [LinearIsometryEquiv.apply_symm_apply, LinearEquiv.coe_coe,
+  rw [LinearIsometryEquiv.apply_symm_apply, LinearEquiv.coe_toLinearMap,
     LinearIsometryEquiv.coe_toLinearEquiv,
     SeibergWitten.coe_cliffordRestriction_ιMulti_apply_of_inner_eq_zero o ρ hQ h']
   simp [map_mul]

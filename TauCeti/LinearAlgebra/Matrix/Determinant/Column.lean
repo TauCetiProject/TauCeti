@@ -11,6 +11,7 @@ import Mathlib.Algebra.Ring.NegOnePow
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Data.List.ProdOfFn
 import TauCeti.GroupTheory.Perm.Basic
+import Mathlib.Algebra.Module.BigOperators
 
 /-!
 # The column determinant over a noncommutative ring

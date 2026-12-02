@@ -301,10 +301,10 @@ theorem coeff_untwistedEquiv (h : ∀ a b, u ^ (Λ a b) = 1)
       (untwistedEquiv u Λ h).toLinearMap = (basis u Λ).repr.toLinearMap := by
     apply (basis u Λ).ext
     intro b
-    simp only [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, LinearEquiv.coe_coe,
+    simp only [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, LinearEquiv.coe_toLinearMap,
       basis_apply, untwistedEquiv_monomial, AddMonoidAlgebra.coeffLinearEquiv_apply,
       AddMonoidAlgebra.coeff_single, basis_repr_monomial]
-  simpa only [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, LinearEquiv.coe_coe,
+  simpa only [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, LinearEquiv.coe_toLinearMap,
     AddMonoidAlgebra.coeffLinearEquiv_apply] using
       congrArg (fun c : L →₀ R ↦ c a) (LinearMap.congr_fun he f)
 

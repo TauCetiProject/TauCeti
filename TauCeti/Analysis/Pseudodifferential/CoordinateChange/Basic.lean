@@ -18,7 +18,7 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Fourier.Decay
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Affine
-import TauCeti.Analysis.Fourier.Parametric
+import TauCeti.Analysis.Fourier.Parametric.Basic
 
 /-!
 # Changes of coordinates for pseudodifferential operators

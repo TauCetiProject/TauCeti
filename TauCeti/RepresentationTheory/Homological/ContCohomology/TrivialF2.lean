@@ -412,7 +412,7 @@ continuous cohomology with trivial `𝔽₂` coefficients, in every degree: inne
 trivially on `Hⁿ(G, 𝔽₂)` (`TauCeti.ContinuousCohomology.map_eq_id_of_inner`). -/
 theorem trivialF2Map_eq_of_conj [LocallyCompactSpace G] (φ ψ : H →ₜ* G) (g : G)
     (h : ∀ x, ψ x = g * φ x * g⁻¹) (n : ℕ) : trivialF2Map ψ n = trivialF2Map φ n := by
-  let c : G →ₜ* G := ContinuousMonoidHom.toContinuousMonoidHom (ContinuousAut.conj g)
+  let c : G →ₜ* G := ContinuousMonoidHom.ofClass (ContinuousAut.conj g)
   have hψ : ψ = c.comp φ := ContinuousMonoidHom.ext fun x => by simp [c, h]
   have hc : trivialF2Map c n = 𝟙 _ := by
     rw [trivialF2Map_def]
@@ -437,8 +437,8 @@ theorem trivialF2ResMap_injective_of_index_eq_one {S : Subgroup G} (hS : S.index
 trivial `𝔽₂` coefficients. The cohomology map runs along the inverse group isomorphism. -/
 noncomputable def trivialF2Iso (e : G ≃ₜ* H) (n : ℕ) :
     continuousCohomology n (trivialF2 G) ≅ continuousCohomology n (trivialF2 H) := by
-  let f : H →ₜ* G := ContinuousMonoidHom.toContinuousMonoidHom e.symm
-  let g : G →ₜ* H := ContinuousMonoidHom.toContinuousMonoidHom e
+  let f : H →ₜ* G := ContinuousMonoidHom.ofClass e.symm
+  let g : G →ₜ* H := ContinuousMonoidHom.ofClass e
   have hfg : f.comp g = ContinuousMonoidHom.id G := by
     ext x
     exact e.symm_apply_apply x
@@ -455,14 +455,14 @@ noncomputable def trivialF2Iso (e : G ≃ₜ* H) (n : ℕ) :
 @[simp]
 theorem trivialF2Iso_hom (e : G ≃ₜ* H) (n : ℕ) :
     (trivialF2Iso e n).hom =
-      trivialF2Map (ContinuousMonoidHom.toContinuousMonoidHom e.symm) n :=
+      trivialF2Map (ContinuousMonoidHom.ofClass e.symm) n :=
   (rfl)
 
 /-- The inverse cohomology transport is pullback along the group isomorphism. -/
 @[simp]
 theorem trivialF2Iso_inv (e : G ≃ₜ* H) (n : ℕ) :
     (trivialF2Iso e n).inv =
-      trivialF2Map (ContinuousMonoidHom.toContinuousMonoidHom e) n :=
+      trivialF2Map (ContinuousMonoidHom.ofClass e) n :=
   (rfl)
 
 variable {M : Type u} [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]

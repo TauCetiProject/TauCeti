@@ -244,7 +244,7 @@ theorem tangentAd_transport_ofRestrictScalars
     (tangentAd (I := 𝓘(ℝ, E)) g).toLinearEquiv.toLinearMap
   intro x
   simpa only [LieEquiv.toRealLinearEquiv_apply, LieEquiv.coe_toLinearEquiv,
-    LinearEquiv.coe_coe] using (restrictScalarsLieEquiv_tangentAd ℝ g x).symm
+    LinearEquiv.coe_toLinearMap] using (restrictScalarsLieEquiv_tangentAd ℝ g x).symm
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
   {K : Type*} [Group K] [TopologicalSpace K] [ChartedSpace F K]

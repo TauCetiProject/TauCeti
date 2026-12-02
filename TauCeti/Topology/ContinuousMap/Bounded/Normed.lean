@@ -30,6 +30,9 @@ maps pointwise, `(φ, h) ↦ (t ↦ φ t (h t))`, as a continuous bilinear map, 
 by `‖φ‖`. `BoundedContinuousFunction.diagCLM` is the diagonal `F ↦ (t ↦ F t t)` of a bounded
 continuous family of bounded continuous functions on the same space, a continuous linear map of
 norm at most one (`BoundedContinuousFunction.norm_diagCLM_apply_le`).
+`BoundedContinuousFunction.constCLM` embeds constants as constant functions, and
+`BoundedContinuousFunction.constProdCLM` pairs a constant with a bounded continuous function,
+`(c, f) ↦ (t ↦ (c, f t))`; both are continuous linear maps.
 The derivative of a superposition operator `f ↦ G ∘ f` at `f` is `applyCLM` of the family
 `t ↦ G' (f t)` of derivatives of `G`; see
 `TauCeti.Analysis.Calculus.FDeriv.BoundedContinuousFunction`.
@@ -174,6 +177,32 @@ theorem diagCLM_apply (F : α →ᵇ (α →ᵇ Y)) (t : α) : diagCLM 𝕜 F t 
 theorem norm_diagCLM_apply_le (F : α →ᵇ (α →ᵇ Y)) : ‖diagCLM 𝕜 F‖ ≤ ‖F‖ :=
   (norm_le (norm_nonneg F)).2 fun t ↦ by
     simpa using ((F t).norm_coe_le_norm t).trans (F.norm_coe_le_norm t)
+
+variable (α 𝕜) in
+/-- The constant functions `c ↦ (t ↦ c)`, as a continuous linear map into bounded continuous
+functions. -/
+noncomputable def constCLM : X →L[𝕜] α →ᵇ X :=
+  LinearMap.mkContinuous
+    { toFun := const α
+      map_add' _ _ := by ext; simp
+      map_smul' _ _ := by ext; simp }
+    1 fun c ↦ by
+      rw [one_mul]
+      exact norm_const_le c
+
+@[simp]
+theorem constCLM_apply (c : X) (t : α) : constCLM α 𝕜 c t = c := by
+  simp [constCLM]
+
+variable (𝕜) in
+/-- Pairing a constant with a bounded continuous function, `(c, f) ↦ (t ↦ (c, f t))`, as a
+continuous linear map. -/
+noncomputable def constProdCLM : X × (α →ᵇ Y) →L[𝕜] α →ᵇ (X × Y) :=
+  (constCLM α 𝕜 ∘L .inl 𝕜 X Y).coprod ((ContinuousLinearMap.inr 𝕜 X Y).compLeftContinuousBounded α)
+
+@[simp]
+theorem constProdCLM_apply (p : X × (α →ᵇ Y)) (t : α) : constProdCLM 𝕜 p t = (p.1, p.2 t) := by
+  simp [constProdCLM]
 
 
 section PseudoMetricSpace
@@ -462,7 +491,8 @@ bounded continuous functions with values in a seminormed ring. -/
 theorem ringInverse_apply {α R : Type*} [TopologicalSpace α] [SeminormedRing R]
     {F : α →ᵇ R} (hF : IsUnit F) (x : α) : F⁻¹ʳ x = (F x)⁻¹ʳ := by
   simpa using
-    hF.map_ringInverse ((Pi.evalMonoidHom (fun _ ↦ R) x).comp (FunLike.coeMonoidHom (α →ᵇ R) α R))
+    hF.map_ringInverse
+      ((Pi.evalMonoidHom (fun _ ↦ R) x).comp (FunLike.coeMonoidHom (α →ᵇ R) α fun _ ↦ R))
 
 section Dilate
 
