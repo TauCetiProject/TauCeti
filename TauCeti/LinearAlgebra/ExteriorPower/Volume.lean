@@ -27,8 +27,8 @@ products of families this gives, for every pair of families `v, v'` of `n` vecto
   `σ (d (v₀ ∧ ⋯)) * d (v'₀ ∧ ⋯) * B.sesqVolume d = det (B (v i) (v' j))`,
 
 so for a basis `b` indexed by `Fin n`, with `c = d (b₀ ∧ ⋯ ∧ b_{n-1})`, the volume is the Gram
-determinant divided by the norm `σ c * c`. Over a field it therefore vanishes exactly when the
-Gram matrix is singular, and its class modulo norms `σ x * x` is that of the Gram determinant.
+determinant divided by the norm `σ c * c`. It therefore vanishes exactly when the Gram
+determinant does, and its class modulo norms `σ x * x` is that of the Gram determinant.
 Rescaling the trivialisation by `α` divides the volume by `σ α * α`, and for involutive `σ` a
 Hermitian form has a volume fixed by `σ`.
 
@@ -155,6 +155,14 @@ theorem isUnit_sesqVolume_iff (B : M →ₛₗ[σ] M →ₗ[R] R) (d : ⋀[R]^n 
     IsUnit.mul_iff]
   exact ⟨fun h ↦ ⟨⟨hc.map σ, hc⟩, h⟩, fun h ↦ h.2⟩
 
+/-- The volume is nonzero exactly when the Gram determinant of a basis indexed by `Fin n` is
+nonzero. -/
+theorem sesqVolume_ne_zero_iff (B : M →ₛₗ[σ] M →ₗ[R] R) (d : ⋀[R]^n M ≃ₗ[R] R)
+    (b : Module.Basis (Fin n) R M) :
+    B.sesqVolume d ≠ 0 ↔ (toMatrix₂ b b B).det ≠ 0 := by
+  have hc := b.isUnit_apply_ιMulti d
+  rw [not_iff_not, ← mul_sesqVolume_eq_det_toMatrix₂, ((hc.map σ).mul hc).mul_right_eq_zero]
+
 section Field
 
 variable {K V : Type*} [Field K] {σ : K →+* K} [AddCommGroup V] [Module K V]
@@ -177,14 +185,6 @@ theorem sesqVolume_eq_prod_div (B : V →ₛₗ[σ] V →ₗ[K] K) (d : ⋀[K]^n
   have hc := (b.isUnit_apply_ιMulti d).ne_zero
   rw [← mul_sesqVolume_eq_prod B d hb,
     mul_div_cancel_left₀ _ (mul_ne_zero ((map_ne_zero σ).mpr hc) hc)]
-
-/-- Over a field, the volume is nonzero exactly when the Gram matrix of a basis indexed by
-`Fin n` is nonsingular. -/
-theorem sesqVolume_ne_zero_iff (B : V →ₛₗ[σ] V →ₗ[K] K) (d : ⋀[K]^n V ≃ₗ[K] K)
-    (b : Module.Basis (Fin n) K V) :
-    B.sesqVolume d ≠ 0 ↔ (toMatrix₂ b b B).det ≠ 0 := by
-  rw [← isUnit_iff_ne_zero, isUnit_sesqVolume_iff B d b, Matrix.isUnit_iff_isUnit_det,
-    isUnit_iff_ne_zero]
 
 end Field
 
