@@ -257,7 +257,8 @@ theorem laurentEval_mul_toralBinomialPolynomial {u : K} {m : ℕ}
       simp only [A, B, δ, ← add_smul]
       congr 1
       have hp' : (m : ℤ) + 1 = p.1 + p.2 := by omega
-      rw [mul_sub, mul_sub, ← zpow_add₀ hu, ← zpow_add₀ hu, ← zpow_add₀ hu, ← zpow_add₀ hu, hp']
+      rw [hp']
+      simp only [mul_sub, ← zpow_add₀ hu]
       ring_nf
     rw [laurentEval_toralBinomialPolynomial_succ, ih fun s hs => hm s (by omega), mul_smul_comm,
       hstep, hA, hB, ← sum_add_distrib, hAB, inv_smul_smul₀ hd]

@@ -7,14 +7,12 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.ToralBinomial
 
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.Ring
-
 /-!
 # The coproduct of toral binomials
 
-For a parameter `u` in a field `K` with `u^s ≠ u^(-s)` for `1 ≤ s ≤ m`, this file proves the
-coproduct formula
+For a parameter `u` in a field `K` with `u^s ≠ u^(-s)` for `1 ≤ s ≤ m`, and a parameter `q` whose
+Serre quantum factorials are nonzero so that the coproduct `comulAlgHom D q hserre` is defined,
+this file proves the coproduct formula
 
 `Δ([K_y; c choose m]_u) =
   ∑_{a+b=m} u^(cb) [K_y; c choose a]_u K_y^b ⊗ K_y^(-a) [K_y; 0 choose b]_u`
@@ -90,8 +88,7 @@ theorem comulAlgHom_toralBinomial {u : K} {m : ℕ}
     Nat.sum_antidiagonal_eq_sum_range_succ_mk]
   refine sum_congr rfl fun a _ => ?_
   simp only [map_smul, map_mul, map_pow, hx, hx', h₁, h₂]
-  rw [Algebra.TensorProduct.map_tmul, Algebra.TensorProduct.map_tmul]
-  simp [Algebra.TensorProduct.tmul_pow, toralBinomial_def]
+  simp [φ, Algebra.TensorProduct.tmul_pow, toralBinomial_def]
 
 end Coproduct
 
