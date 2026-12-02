@@ -29,9 +29,9 @@ convention:
   `TauCeti.SignedHermitianSpace.IsometryEquiv.flip_form_map_app`,
   `TauCeti.SignedHermitianSpace.forall_flip_form_map_eq_iff`) and the same orthogonal
   complements (`TauCeti.SignedHermitianSpace.orthogonalBilin_flip_form`);
-* over a field, the adjoint `signedHermitianHomAdjoint` of the supplier, characterized by
-  `k(X v, w) = k(v, X^τ w)`, is also the adjoint for the linear-first forms, characterized by
-  `h(X v, w) = h(v, X^τ w)`: neither an inverse nor a sign enters
+* over a field, the adjoint `signedHermitianHomAdjoint` of signed hermitian spaces,
+  characterized by `k(X v, w) = k(v, X^τ w)`, is also the adjoint for the linear-first forms,
+  characterized by `h(X v, w) = h(v, X^τ w)`: neither an inverse nor a sign enters
   (`TauCeti.SignedHermitianSpace.signedHermitianHomAdjoint_eq_iff_isAdjointPair_flip`,
   `TauCeti.SignedHermitianSpace.signedHermitianAdjoint_eq_iff_isAdjointPair_flip`).
 
