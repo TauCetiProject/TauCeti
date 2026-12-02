@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.LinearPMap
 public import TauCeti.LinearAlgebra.LinearPMap.CommonDomain
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Fredholm
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.L2
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Pairing
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Compact
 import TauCeti.Analysis.InnerProductSpace.Complex
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.CommonDomain
@@ -16,7 +17,6 @@ import TauCeti.Analysis.InnerProductSpace.LinearPMap.Resolvent
 import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain
 import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain.Spectrum
 import TauCeti.Topology.Algebra.Module.LinearPMap.CommonDomain
-import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Pairing
 
 /-!
 # Pseudodifferential operators between bundles on a compact manifold as operators in `L²`
@@ -103,6 +103,9 @@ the Laplacians of elliptic complexes, are developed.
   realizations.
 * `TauCeti.IsSectionClassicalElliptic.isClosed_sectionChartSobolevRealization`: the realization of
   an elliptic operator is closed.
+* `TauCeti.sectionChartSobolevPairing_comp_sectionChartSobolevExtension`: pairing the extension
+  `H⁰(M; F) → H^{-m}(M; E)` of an operator with a smooth section `v` is the `L²` inner product with
+  its formal adjoint applied to `v`.
 * `TauCeti.IsSectionClassicalElliptic.exists_sectionChartSobolevToLpSection_eq_of_forall_inner_eq`:
   weak `L²` solutions of an elliptic equation lie in `H^m(M; F)`.
 * `TauCeti.IsSectionClassicalElliptic.sectionChartSobolevRealization_apply_mem_range_iff`: elliptic
@@ -116,6 +119,8 @@ the Laplacians of elliptic complexes, are developed.
   realization is the realization of the elliptic formal adjoint.
 * `TauCeti.IsSectionClassicalElliptic.isSelfAdjoint_sectionChartSobolevRealization`: a formally
   self-adjoint elliptic operator has a self-adjoint realization.
+* `TauCeti.sectionChartSobolevRealization_toLp_of_eq_smul`: smooth eigensections are eigenvectors
+  of the realization.
 * `TauCeti.hasCompactResolvent_sectionChartSobolevRealization_iff`,
   `TauCeti.finite_inter_spectrum_sectionChartSobolevRealization`: for `m > 0`, compact resolvent
   and discrete spectrum as soon as there is a resolvent point.
@@ -574,7 +579,7 @@ include hψ hρψ in
 classical pseudodifferential operator `Q : Γ(F) → Γ(E)` of order `m`, then pairing the extension
 `H⁰(M; F) → H^{-m}(M; E)` of `Q` with a smooth section `v` of `E` is the `L²` inner product with
 `P v`, read through `H⁰(M; F) = L²(F, μ)`. -/
-private theorem sectionChartSobolevPairing_comp_sectionChartSobolevExtension
+theorem sectionChartSobolevPairing_comp_sectionChartSobolevExtension
     (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
       IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
     (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m)
@@ -720,6 +725,21 @@ end SelfAdjoint
 /-! ### Compact resolvent -/
 
 section CompactResolvent
+
+/-- **Smooth eigensections are eigenvectors of the realization.** For a classical
+pseudodifferential operator `P : Γ(E) → Γ(E)` of order `m`, if a smooth section `u` satisfies
+`P u = z u`, then the realization of `P` sends the class of `u` in `L²(E, μ)` to `z` times that
+class. -/
+theorem sectionChartSobolevRealization_toLp_of_eq_smul
+    {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    {u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} {z : ℂ} (hPu : P u = z • u) :
+    sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm
+        ⟨ContMDiffSection.toLp 2 μ u, toLp_mem_domain_sectionChartSobolevRealization hμ he ψ t ρ hρ
+          b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm u⟩ =
+      z • ContMDiffSection.toLp 2 μ u := by
+  rw [sectionChartSobolevRealization_toLp hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm hP,
+    hPu, map_smul]
 
 /-- **Compact resolvent of a realization of positive order.** For `m > 0`, the realization in
 `L²(E, μ)` of an operator `P : Γ(E) → Γ(E)` with domain `H^m(M; E)` has compact resolvent exactly

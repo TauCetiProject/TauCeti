@@ -12,6 +12,7 @@ import TauCeti.Geometry.Manifold.DifferentialForm.Interior
 import TauCeti.Geometry.Manifold.DifferentialForm.ParametricPrimitive
 import TauCeti.Geometry.Manifold.Flow.Parametric
 import TauCeti.Geometry.Manifold.Instances.Icc
+import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
@@ -55,6 +56,8 @@ one smooth Hamiltonian.
   `(Φ^* σ)_(x, t)(∂ₜ, v)` is `σ_{φ_t x}(X_t (φ_t x), dφ_t v)`.
 * `TauCeti.Diffeotopy.HasHamiltonian.isHamiltonianVectorField_velocity`: a Hamiltonian `F` along
   the motion makes each velocity field `X_t` the Hamiltonian vector field of `F_t ∘ φ_t⁻¹`.
+* `TauCeti.Diffeotopy.HasHamiltonian.sub_apply_eq_sub_apply_of_isHamiltonianVectorField`: on a
+  connected manifold, a Hamiltonian along the motion is determined at each time up to a constant.
 * `TauCeti.Diffeotopy.exists_hasHamiltonian_iff`: a diffeotopy has a Hamiltonian, read along the
   motion, exactly when each of its velocity fields is a Hamiltonian vector field.
 * `TauCeti.Diffeotopy.isHamiltonian_iff_forall_isHamiltonianVectorField_velocity`: a diffeotopy
@@ -142,6 +145,25 @@ theorem HasHamiltonian.isHamiltonianVectorField_velocity {F : M × unitInterval 
           (v := (v, 0)) rfl))
   rw [h₁, ← h₂, hy]
   exact congrArg (SmoothBundleForm.eval₂ σ y (Φ.velocity t y)) hw.symm
+
+/-- **Hamiltonians are determined up to functions of time.** Let `F` be a Hamiltonian of `φ_t`,
+read along the motion, on a connected manifold. If at time `t` the velocity field `X_t` is also the
+Hamiltonian vector field of a differentiable function `G`, then `F_t - G ∘ φ_t` is constant: the
+functions `F_t ∘ φ_t⁻¹` and `G` are Hamiltonians of the same vector field, so their difference has
+zero differential. -/
+theorem HasHamiltonian.sub_apply_eq_sub_apply_of_isHamiltonianVectorField [PreconnectedSpace M]
+    {F : M × unitInterval → ℝ} (hF : Φ.HasHamiltonian σ F) {t : unitInterval} {G : M → ℝ}
+    (hG : MDifferentiable J 𝓘(ℝ) G) (hGX : σ.IsHamiltonianVectorField G (Φ.velocity t))
+    (x y : M) : F (x, t) - G (Φ (t, x)) = F (y, t) - G (Φ (t, y)) := by
+  have hFt : MDifferentiable J 𝓘(ℝ) ((fun z ↦ F (z, t)) ∘ (Φ.timeSlice t).symm) :=
+    ((hF.contMDiff.comp (contMDiff_id.prodMk contMDiff_const)).comp
+      (Φ.timeSlice t).symm.contMDiff).mdifferentiable (by simp)
+  have hdiff := (hF.isHamiltonianVectorField_velocity t).sub hGX hFt hG
+  rw [sub_self, SmoothTwoForm.isHamiltonianVectorField_zero_iff] at hdiff
+  have hconst := (hFt.sub hG).apply_eq_of_mfderiv_eq_zero
+    (fun z ↦ mvfderiv_eq_zero_iff.1 (hdiff z)) (Φ (t, x)) (Φ (t, y))
+  simpa only [Pi.sub_apply, Function.comp_apply, ← timeSlice_apply,
+    Diffeomorph.symm_apply_apply] using hconst
 
 /-- If the velocity field `X_t` is the Hamiltonian vector field of `H`, then `H ∘ φ_t` is a
 primitive of the slice at time `t` of the one-form `ι_{∂ₜ} Φ^* σ` on the cylinder. -/

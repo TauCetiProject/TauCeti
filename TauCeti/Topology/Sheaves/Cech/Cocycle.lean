@@ -12,7 +12,8 @@ public import Mathlib.Topology.Sheaves.Presheaf
 public import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Basic
-public import TauCeti.Topology.Sheaves.Presheaf
+public import TauCeti.CategoryTheory.Thin
+import Mathlib.CategoryTheory.Limits.Shapes.ConcreteCategory
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -189,7 +190,7 @@ theorem apply_self_eq_zero {c : ∀ i j, P.obj (op (U i ⊓ U j))} (hc : c ∈ c
     c i i = 0 := by
   have h := map_sub_map_add_map_eq_zero hc (i := i) (j := i) (k := i) (W := U i ⊓ U i)
     (le_inf le_rfl inf_le_left)
-  simpa only [TopCat.Presheaf.map_apply_eq_self, sub_self, zero_add] using h
+  simpa only [Functor.map_apply_eq_self, sub_self, zero_add] using h
 
 variable {P U} in
 /-- A cocycle is alternating. -/
@@ -197,7 +198,7 @@ theorem apply_swap {c : ∀ i j, P.obj (op (U i ⊓ U j))} (hc : c ∈ cocycles�
     c j i = -P.map (homOfLE (le_inf inf_le_right inf_le_left)).op (c i j) := by
   have h := map_sub_map_add_map_eq_zero hc (i := i) (j := j) (k := i) (W := U j ⊓ U i)
     (le_inf (le_inf inf_le_right inf_le_left) inf_le_right)
-  rw [TopCat.Presheaf.map_apply_eq_self, apply_self_eq_zero hc, map_zero, sub_zero] at h
+  rw [Functor.map_apply_eq_self, apply_self_eq_zero hc, map_zero, sub_zero] at h
   exact eq_neg_of_add_eq_zero_left h
 
 /-- The coboundary map, from zero-cochains to one-cocycles. -/
@@ -248,7 +249,7 @@ theorem cochainsMap₁_d₀₁ (b : ∀ i, P.obj (op (U i))) :
     cochainsMap₁ φ (d₀₁ P U b) = d₀₁ P V (cochainsMap₀ φ b) := by
   funext k l
   simp only [cochainsMap₁_apply, d₀₁_apply, cochainsMap₀_apply, map_sub]
-  congr 1 <;> exact TopCat.Presheaf.map_map_apply_eq_map_map_apply P _ _ _ _ _
+  congr 1 <;> exact Functor.map_map_apply_eq_map_map_apply P _ _ _ _ _
 
 theorem cochainsMap₁_mem_cocycles₁ {c : ∀ i j, P.obj (op (U i ⊓ U j))} (hc : c ∈ cocycles₁ P U) :
     cochainsMap₁ φ c ∈ cocycles₁ P V := by
@@ -257,7 +258,7 @@ theorem cochainsMap₁_mem_cocycles₁ {c : ∀ i j, P.obj (op (U i ⊓ U j))} (
   have h := map_sub_map_add_map_eq_zero hc (W := V k ⊓ V l ⊓ V m)
     (inf_le_inf (inf_le_inf (leOfHom (φ.φ k)) (leOfHom (φ.φ l))) (leOfHom (φ.φ m)))
   simp only [cochainsMap₁_apply]
-  convert h using 3 <;> exact TopCat.Presheaf.map_map_apply P _ _ _ _
+  convert h using 3 <;> exact Functor.map_map_apply P _ _ _ _
 
 /-- The map of cocycles induced by a refinement `φ`. -/
 def cocyclesMap₁ : cocycles₁ P U →ₗ[R] cocycles₁ P V :=
@@ -300,7 +301,7 @@ restrictions. -/
 theorem cochainsMap₀_comp : cochainsMap₀ (P := P) (ψ ≫ φ) = cochainsMap₀ ψ ∘ₗ cochainsMap₀ φ := by
   ext b m
   simp only [cochainsMap₀_apply, LinearMap.comp_apply]
-  exact (TopCat.Presheaf.map_map_apply P _ _ _ _).symm
+  exact (Functor.map_map_apply P _ _ _ _).symm
 
 /-- Restriction of one-cochains along a composite of refinements is the composite of the
 restrictions. -/
@@ -308,7 +309,7 @@ restrictions. -/
 theorem cochainsMap₁_comp : cochainsMap₁ (P := P) (ψ ≫ φ) = cochainsMap₁ ψ ∘ₗ cochainsMap₁ φ := by
   ext c m n
   simp only [cochainsMap₁_apply, LinearMap.comp_apply]
-  exact (TopCat.Presheaf.map_map_apply P _ _ _ _).symm
+  exact (Functor.map_map_apply P _ _ _ _).symm
 
 /-- The map of cocycles induced by a composite of refinements is the composite of the maps. -/
 @[simp]
@@ -524,11 +525,21 @@ private lemma coord_mk {n : ℕ} (f : ∀ a : Fin (n + 1) → ι, P.obj (op (∏
   congr($(ModuleCat.piIsoPi_inv_kernel_ι
     (fun a : Fin (n + 1) → ι ↦ P.obj (op (∏ᶜ fun j ↦ U (a j)))) a).hom f)
 
+/-- The coordinate of a Čech cochain is its product coordinate through `cechXIso`. -/
+private lemma coord_eq_π_cechXIso_hom {n : ℕ} (a : Fin (n + 1) → ι) (x : (K P U).X n) :
+    coord P U a x = Pi.π (fun a : Fin (n + 1) → ι ↦ P.obj (op (∏ᶜ fun j ↦ U (a j)))) a
+      ((CategoryTheory.cechXIso U P n).hom x) := by
+  rw [← ConcreteCategory.comp_apply, CategoryTheory.cechXIso_hom_π, coord]
+  -- Both sides apply the projection `Pi.π _ a`: as a linear map on the left, as a morphism of
+  -- `ModuleCat` on the right.
+  rfl
+
+/-- A Čech cochain is determined by its coordinates. -/
 private lemma ext_coord {n : ℕ} {x y : (K P U).X n} (h : ∀ a, coord P U a x = coord P U a y) :
     x = y :=
-  (Concrete.productEquiv fun a : Fin (n + 1) → ι ↦ P.obj (op (∏ᶜ fun j ↦ U (a j)))).injective
-    (funext fun a ↦ (Concrete.productEquiv_apply_apply _ x a).trans
-      ((h a).trans (Concrete.productEquiv_apply_apply _ y a).symm))
+  CategoryTheory.cechComplexFunctor_obj_X_ext U P fun a ↦ by
+    rw [← coord_eq_π_cechXIso_hom, ← coord_eq_π_cechXIso_hom]
+    exact h a
 
 /-- The morphism to a categorical product of members from an open contained in each of them. -/
 private def liftHom {n : ℕ} (a : Fin (n + 1) → ι) {W : Opens X} (h : ∀ j, W ≤ U (a j)) :
@@ -601,20 +612,20 @@ private lemma map_map_coord_eq_self {n : ℕ} {a b : Fin (n + 1) → ι} (h : b 
     (f : (∏ᶜ fun j ↦ U (a j)) ⟶ W) (g : W ⟶ ∏ᶜ fun j ↦ U (b j)) (x : (K P U).X n) :
     P.map f.op (P.map g.op (coord P U b x)) = coord P U a x := by
   subst h
-  rw [TopCat.Presheaf.map_map_apply P g.op f.op (𝟙 _), TopCat.Presheaf.map_apply_eq_self]
+  rw [Functor.map_map_apply P g.op f.op (𝟙 _), Functor.map_apply_eq_self]
 
 private lemma toCochains₀_ofCochains₀ (b : ∀ i, P.obj (op (U i))) :
     toCochains₀ P U (ofCochains₀ P U b) = b := by
   funext i
-  rw [toCochains₀_apply, coord_ofCochains₀, TopCat.Presheaf.map_map_apply P _ _ (𝟙 _),
-    TopCat.Presheaf.map_apply_eq_self]
+  rw [toCochains₀_apply, coord_ofCochains₀, Functor.map_map_apply P _ _ (𝟙 _),
+    Functor.map_apply_eq_self]
 
 private lemma toCochains₁_ofCochains₁ (c : ∀ i j, P.obj (op (U i ⊓ U j))) :
     toCochains₁ P U (ofCochains₁ P U c) = c := by
   funext i j
   rw [toCochains₁_apply, coord_ofCochains₁]
-  exact (TopCat.Presheaf.map_map_apply P _ _ (𝟙 _) _).trans
-    (TopCat.Presheaf.map_apply_eq_self P _ _)
+  exact (Functor.map_map_apply P _ _ (𝟙 _) _).trans
+    (Functor.map_apply_eq_self P _ _)
 
 private lemma ofCochains₁_toCochains₁ (x : (K P U).X 1) :
     ofCochains₁ P U (toCochains₁ P U x) = x := by
@@ -642,7 +653,7 @@ private lemma map_map_coord_eq {n : ℕ} {b b' : Fin (n + 1) → ι} (h : b = b'
     (x : (K P U).X n) :
     P.map f.op (P.map g.op (coord P U b x)) = P.map f'.op (P.map g'.op (coord P U b' x)) := by
   subst h
-  exact TopCat.Presheaf.map_map_apply_eq_map_map_apply P _ _ _ _ _
+  exact Functor.map_map_apply_eq_map_map_apply P _ _ _ _ _
 
 /-- The coordinates of the Čech differential, as an alternating sum of restrictions. -/
 private lemma coord_d {n : ℕ} (x : (K P U).X n) (k : Fin (n + 2) → ι) :
@@ -866,7 +877,7 @@ theorem subsingleton_homology_one_of_le (i₀ : ι) (h : ∀ i, U i ≤ U i₀) 
     ⟨fun i ↦ P.map (homOfLE (le_inf (h i) le_rfl)).op (c i₀ i), funext fun i ↦ funext fun j ↦ ?_⟩
   have hc' := map_sub_map_add_map_eq_zero hc (i := i₀) (j := i) (k := j) (W := U i ⊓ U j)
     (le_inf (le_inf (inf_le_left.trans (h i)) inf_le_left) inf_le_right)
-  rw [TopCat.Presheaf.map_apply_eq_self] at hc'
+  rw [Functor.map_apply_eq_self] at hc'
   rw [d₀₁_apply, ← Functor.map_comp_apply, ← Functor.map_comp_apply, ← op_comp, ← op_comp,
     homOfLE_comp, homOfLE_comp]
   rw [← sub_eq_zero, ← neg_eq_zero, ← hc']
