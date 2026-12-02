@@ -10,7 +10,7 @@ public import TauCeti.Topology.Algebra.Group.ContinuousAut.Characteristic
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 import Mathlib.Topology.Separation.Connected
 import TauCeti.Algebra.Group.Subgroup.ModularLaw
-import TauCeti.Topology.Algebra.Group.Generation
+import TauCeti.Topology.Algebra.Group.Generation.Basic
 
 /-!
 # The Frattini subgroup of a profinite group

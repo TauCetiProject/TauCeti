@@ -13,7 +13,7 @@ import TauCeti.Analysis.PDE.DirichletProblem.LpEstimate
 import TauCeti.Analysis.PDE.DirichletProblem.WholeSpace
 import TauCeti.Analysis.PDE.Ellipticity.Integral
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
-import TauCeti.Analysis.PDE.FundamentalSolution.Divergence
+import TauCeti.Analysis.PDE.FundamentalSolution.Divergence.Basic
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.Lp.Duality
 import TauCeti.MeasureTheory.Function.LpSeminorm.Ball

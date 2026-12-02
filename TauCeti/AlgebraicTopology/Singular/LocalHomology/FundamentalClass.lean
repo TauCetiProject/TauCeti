@@ -861,6 +861,13 @@ def uliftIntSingularHomologyIso (P : TopPair.{0}) (k : ℕ) :
     (((SSetPair.chainComplexFunctor (ModuleCat.{0} ℤ)).mapIso TauCeti.uliftIntIso).app
       (toSSetPair.obj P))
 
+/-- The change of coefficients from `ULift ℤ` to `ℤ` is the map of relative singular homology
+induced by the coefficient isomorphism `TauCeti.uliftIntIso`. -/
+lemma uliftIntSingularHomologyIso_hom (P : TopPair.{0}) (k : ℕ) :
+    (uliftIntSingularHomologyIso P k).hom =
+      P.singularHomologyCoefficientMap TauCeti.uliftIntIso.hom k :=
+  (singularHomologyCoefficientMap_def _ P k).symm
+
 /-- Changing coefficients from `ULift ℤ` to `ℤ` commutes with the maps induced by maps of pairs. -/
 @[reassoc]
 theorem singularHomologyMap_comp_uliftIntSingularHomologyIso_hom {P P' : TopPair.{0}} (f : P ⟶ P')
@@ -868,14 +875,30 @@ theorem singularHomologyMap_comp_uliftIntSingularHomologyIso_hom {P P' : TopPair
     P.singularHomologyMap f (ModuleCat.of ℤ (ULift.{0} ℤ)) k ≫
         (uliftIntSingularHomologyIso P' k).hom =
       (uliftIntSingularHomologyIso P k).hom ≫ P.singularHomologyMap f (ModuleCat.of ℤ ℤ) k := by
-  simp only [uliftIntSingularHomologyIso, Functor.mapIso_hom,
-    HomologicalComplex.homologyFunctor_map, Iso.app_hom, ← HomologicalComplex.homologyMap_comp]
-  -- The chain map induced by `f` with coefficients `R` is the value at `f` of the relative chain
-  -- functor `(SSetPair.chainComplexFunctor _).obj R`, so this is the naturality of the change of
-  -- coefficients.
-  exact congrArg (HomologicalComplex.homologyMap · k)
-    (((SSetPair.chainComplexFunctor (ModuleCat.{0} ℤ)).map TauCeti.uliftIntIso.hom).naturality
-      (toSSetPair.map f))
+  rw [uliftIntSingularHomologyIso_hom, uliftIntSingularHomologyIso_hom]
+  exact singularHomologyMap_singularHomologyCoefficientMap _ f k
+
+/-- Changing coefficients from `ULift ℤ` to `ℤ` commutes with the map from the singular homology of
+the ambient space to relative singular homology. On the ambient space it is the change of
+coefficients of absolute singular homology along `TauCeti.uliftIntIso`. -/
+@[reassoc]
+theorem singularHomologyπ_comp_uliftIntSingularHomologyIso_hom (P : TopPair.{0}) (k : ℕ) :
+    P.singularHomologyπ (ModuleCat.of ℤ (ULift.{0} ℤ)) k ≫ (uliftIntSingularHomologyIso P k).hom =
+      HomologicalComplex.homologyMap (((SSet.chainComplexFunctor (ModuleCat.{0} ℤ)).map
+          TauCeti.uliftIntIso.hom).app (toSSetPair.obj P).right) k ≫
+        P.singularHomologyπ (ModuleCat.of ℤ ℤ) k :=
+  ((toSSetPair.obj P).homologyπ_coefficient_naturality TauCeti.uliftIntIso.hom k).symm
+
+/-- Changing coefficients from `ULift ℤ` to `ℤ` commutes with the connecting morphism of a pair. On
+the subspace it is the change of coefficients of absolute singular homology along
+`TauCeti.uliftIntIso`. -/
+@[reassoc]
+theorem singularHomologyδ_comp_uliftInt (P : TopPair.{0}) (n m : ℕ) (h : m + 1 = n) :
+    P.singularHomologyδ (ModuleCat.of ℤ (ULift.{0} ℤ)) n m h ≫
+        HomologicalComplex.homologyMap (((SSet.chainComplexFunctor (ModuleCat.{0} ℤ)).map
+          TauCeti.uliftIntIso.hom).app (toSSetPair.obj P).left) m =
+      (uliftIntSingularHomologyIso P n).hom ≫ P.singularHomologyδ (ModuleCat.of ℤ ℤ) n m h :=
+  (toSSetPair.obj P).homologyδ_coefficient_naturality TauCeti.uliftIntIso.hom n m h
 
 end TopPair
 

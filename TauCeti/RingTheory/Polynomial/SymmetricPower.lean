@@ -227,40 +227,6 @@ end Basic
 
 /-! ### The chart over an algebraically closed field -/
 
-section Components
-
-variable {K : Type*} [Field K] {n : ℕ}
-
-/-! Mathlib builds `Polynomial.monicEquivDegreeLT` and `Polynomial.degreeLTEquiv` as anonymous
-structure instances and states no `apply` or `symm_apply` lemma for either — it unfolds their
-definitions where it needs them, as in `Mathlib/ModelTheory/Algebra/Field/IsAlgClosed.lean`. The
-four lemmas here supply those missing component lemmas once, so that the chart proofs below rewrite
-with named equations instead of reducing the composite equivalence. -/
-
-/-- `Polynomial.degreeLTEquiv` reads off coefficients. -/
-private theorem degreeLTEquiv_toEquiv_apply (p : degreeLT K n) (i : Fin n) :
-    (degreeLTEquiv K n).toEquiv p i = (p : K[X]).coeff (i : ℕ) :=
-  rfl
-
-/-- `Polynomial.monicEquivDegreeLT` removes the leading term. -/
-private theorem coe_monicEquivDegreeLT_apply (p : { p : K[X] // p.Monic ∧ p.natDegree = n }) :
-    ((monicEquivDegreeLT n p : degreeLT K n) : K[X]) = (p : K[X]).eraseLead :=
-  rfl
-
-/-- The inverse of `Polynomial.degreeLTEquiv` assembles a polynomial from its coefficients. -/
-private theorem coe_degreeLTEquiv_toEquiv_symm_apply (f : Fin n → K) :
-    (((degreeLTEquiv K n).toEquiv.symm f : degreeLT K n) : K[X]) =
-      ∑ i : Fin n, monomial (i : ℕ) (f i) :=
-  rfl
-
-/-- The inverse of `Polynomial.monicEquivDegreeLT` restores the leading term `X ^ n`. -/
-private theorem coe_monicEquivDegreeLT_symm_apply (p : degreeLT K n) :
-    (((monicEquivDegreeLT n).symm p : { p : K[X] // p.Monic ∧ p.natDegree = n }) : K[X]) =
-      X ^ n + (p : K[X]) :=
-  rfl
-
-end Components
-
 section AlgClosed
 
 variable (K : Type*) [Field K] [IsAlgClosed K] (n : ℕ)
@@ -306,7 +272,7 @@ theorem coeffEquiv_apply_eq_coeff (s : Sym K n) (i : Fin n) :
     rw [natDegree_toMonic]
     exact i.isLt.ne
   rw [coeffEquiv, Equiv.trans_apply, Equiv.trans_apply, monicEquiv_apply,
-    degreeLTEquiv_toEquiv_apply, coe_monicEquivDegreeLT_apply]
+    LinearEquiv.coe_toEquiv, degreeLTEquiv_apply, coe_monicEquivDegreeLT_apply]
   exact eraseLead_coeff_of_ne _ hne
 
 /-- The coordinates of the elementary symmetric chart are the elementary symmetric functions of the
