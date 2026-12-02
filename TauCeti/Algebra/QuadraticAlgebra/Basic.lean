@@ -9,16 +9,23 @@ public import Mathlib.Algebra.QuadraticAlgebra.Basic
 import Mathlib.Algebra.Ring.Parity
 
 /-!
-# Powers of the generator of a quadratic algebra
+# Basic facts about quadratic algebras
 
 For the quadratic algebra `R[√r]` over any commutative semiring, powers of the generator
 alternate between scalars at even exponents and scalar multiples of the generator at odd
 exponents. These formulas include exponent zero and do not require finite-field hypotheses.
+The real coordinate projection also transfers `NeZero (2)` from the base semiring to the
+quadratic algebra.
 -/
 
 public section
 
 namespace QuadraticAlgebra
+
+/-- Nonvanishing of `2` in the base semiring implies nonvanishing in the quadratic algebra. -/
+instance {R : Type*} [AddCommMonoidWithOne R] [NeZero (2 : R)] (a b : R) :
+    NeZero (2 : QuadraticAlgebra R a b) :=
+  ⟨fun h => NeZero.ne (2 : R) (by simpa using congrArg re h)⟩
 
 /-- For odd `n`, the `n`-th power of the generator of `R[√r]` is `r ^ (n / 2) • ω`. -/
 theorem omega_pow_of_odd {R : Type*} [CommSemiring R] {r : R} {n : ℕ} (hn : Odd n) :
