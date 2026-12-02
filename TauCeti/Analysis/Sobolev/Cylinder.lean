@@ -41,7 +41,7 @@ setting of the linearized operators of Floer theory along Floer cylinders.
   (`TauCeti.StripSobolev.memLp_stripMeasure_of_bound_of_eq_zero`), in particular a continuous
   section vanishing for `|s|` large (`TauCeti.StripSobolev.memLp_stripMeasure_of_continuous`)
   and a product section `φ(s) ψ(t)` with `φ` compactly supported
-  (`TauCeti.CylinderSobolev.memLp_smul_of_hasCompactSupport`). A section depending continuously
+  (`TauCeti.StripSobolev.memLp_smul_of_hasCompactSupport`). A section depending continuously
   on `t` alone is essentially bounded (`TauCeti.CylinderSobolev.memLp_top_comp_snd`,
   `TauCeti.CylinderSobolev.memLp_top_of_eq_comp_snd`), and multiplication by a continuous family
   of invertible maps depending on `t` alone is an isomorphism of `Lᵖ`
@@ -157,16 +157,6 @@ theorem toLp_eq_toLp_comp_snd {f : ℝ × ℝ → V} (hc : Continuous fun t ↦ 
     (hf : ∀ z, f z = f (0, z.2)) :
     (memLp_top_of_eq_comp_snd hc hf).toLp f = (memLp_top_comp_snd hc).toLp _ :=
   MemLp.toLp_congr _ _ (ae_of_all _ hf)
-
-/-- A product section `φ(s) ψ(t)`, with `φ` continuous of compact support and `ψ` continuous,
-lies in every `Lᵖ` of the strip. -/
-theorem memLp_smul_of_hasCompactSupport {φ : ℝ → ℝ} (hφ : Continuous φ)
-    (hφc : HasCompactSupport φ) {ψ : ℝ → V} (hψ : Continuous ψ) (p : ℝ≥0∞) :
-    MemLp (fun z : ℝ × ℝ ↦ φ z.1 • ψ z.2) p stripMeasure := by
-  obtain ⟨R, -, hR⟩ := hφc.exists_pos_le_norm
-  exact memLp_stripMeasure_of_continuous (u := fun z : ℝ × ℝ ↦ φ z.1 • ψ z.2)
-    ((hφ.comp continuous_fst).smul (hψ.comp continuous_snd)) (R := R)
-    (fun z hz ↦ by rw [hR z.1 (by rw [Real.norm_eq_abs]; exact hz.le), zero_smul]) p
 
 variable (V) in
 /-- The test sections of the trivial bundle with fibre `V` over the cylinder: `C²` maps

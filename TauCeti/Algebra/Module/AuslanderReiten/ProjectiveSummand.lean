@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.AuslanderReiten.Transpose
-public import TauCeti.LinearAlgebra.Dual.Opposite
+public import TauCeti.LinearAlgebra.Dual.Opposite.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Projective
 public import Mathlib.CategoryTheory.Retract
 import Mathlib.LinearAlgebra.Dual.Lemmas

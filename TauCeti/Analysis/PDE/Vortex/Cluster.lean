@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.Calculus.FDeriv.WithLp
 import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.MeasureTheory.Integral.Exp.Decay
+import TauCeti.Topology.Compactness.SigmaCompact
 
 /-!
 # Plane vortices with split divisors
@@ -580,9 +581,6 @@ private theorem tendsto_integral_one_sub_mul_one_sub_comp_add (hy₁ : ContDiff 
     (hy₂lim : Tendsto (fun z ↦ 4 * (y₂ z 2 ^ 2 + y₂ z 3 ^ 2)) (cocompact ℂ) (𝓝 1)) :
     Tendsto (fun a ↦ ∫ z, (1 - ‖sectionValue y₁ z‖ ^ 2) * (1 - ‖sectionValue y₂ (z + a)‖ ^ 2))
       (cocompact ℂ) (𝓝 0) := by
-  have : (cocompact ℂ).IsCountablyGenerated := by
-    rw [← Metric.cobounded_eq_cocompact, ← comap_norm_atTop]
-    infer_instance
   have hc₁ := continuous_sq_norm_sectionValue hy₁
   have hc₂ := continuous_sq_norm_sectionValue hy₂
   have hlim₂ : Tendsto (fun z ↦ ‖sectionValue y₂ z‖ ^ 2) (cocompact ℂ) (𝓝 1) := by

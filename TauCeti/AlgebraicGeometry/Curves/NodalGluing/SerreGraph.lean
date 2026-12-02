@@ -35,6 +35,8 @@ rational components, whose dual graph is a tree.
 
 ## Main results
 
+* `NodalGluing.Marking.encard_specialPoints_le_degree_add`: a component has at most as many special
+  points as its degree in the Serre graph plus the number of marks on it.
 * `NodalGluing.Marking.encard_specialPoints_le_degree`: a component carrying no mark has at most as
   many special points as its degree in the Serre graph.
 
@@ -86,24 +88,35 @@ theorem serreGraph_src (p : Flag × Bool) : (serreGraph d).src p = (flagPoint d 
 theorem serreGraph_rev (p : Flag × Bool) : (serreGraph d).rev p = (p.1, !p.2) :=
   (rfl)
 
+/-- **Marked components.** A component has at most as many special points as darts issuing from
+it in the Serre graph plus marks on it: its special points are flag points, each the flag point of
+one branch, and marks. -/
+theorem Marking.encard_specialPoints_le_degree_add {L : Type*} (m : Marking d L) (i : ι) :
+    (m.specialPoints i).encard ≤ (serreGraph d).degree i + {l | (m.point l).1 = i}.encard := by
+  have hsub : Sigma.mk i '' m.specialPoints i ⊆
+      flagPoint d '' {p | (serreGraph d).src p = i} ∪ m.point '' {l | (m.point l).1 = i} := by
+    rintro _ ⟨x, hx, rfl⟩
+    rcases Marking.mem_specialPoints_iff.mp hx with hx | ⟨l, hl⟩
+    · rw [flagPointSet_eq_range] at hx
+      obtain ⟨p, hp⟩ := hx
+      exact .inl ⟨p, congrArg Sigma.fst hp, hp⟩
+    · exact .inr ⟨l, congrArg Sigma.fst hl, hl⟩
+  calc (m.specialPoints i).encard = (Sigma.mk i '' m.specialPoints i).encard :=
+        (sigma_mk_injective.encard_image _).symm
+    _ ≤ (flagPoint d '' {p | (serreGraph d).src p = i}).encard +
+          (m.point '' {l | (m.point l).1 = i}).encard :=
+        (encard_le_encard hsub).trans (encard_union_le _ _)
+    _ = (serreGraph d).degree i + {l | (m.point l).1 = i}.encard := by
+      rw [(flagPoint_injective d).encard_image, m.point_injective.encard_image]
+      exact congrArg (· + _) (SerreGraph.degree_def (serreGraph d) i).symm
+
 /-- **Unmarked components.** A component carrying no mark has at most as many special points as
 darts issuing from it in the Serre graph: its special points are flag points, and each flag point
 is the flag point of one branch. -/
 theorem Marking.encard_specialPoints_le_degree {L : Type*} {m : Marking d L} {i : ι}
     (hm : ∀ l, (m.point l).1 ≠ i) : (m.specialPoints i).encard ≤ (serreGraph d).degree i := by
-  have hsub : Sigma.mk i '' m.specialPoints i ⊆
-      flagPoint d '' {p | (serreGraph d).src p = i} := by
-    rintro _ ⟨x, hx, rfl⟩
-    rcases Marking.mem_specialPoints_iff.mp hx with hx | ⟨l, hl⟩
-    · rw [flagPointSet_eq_range] at hx
-      obtain ⟨p, hp⟩ := hx
-      exact ⟨p, congrArg Sigma.fst hp, hp⟩
-    · exact (hm l (congrArg Sigma.fst hl)).elim
-  calc (m.specialPoints i).encard = (Sigma.mk i '' m.specialPoints i).encard :=
-        (sigma_mk_injective.encard_image _).symm
-    _ ≤ (flagPoint d '' {p | (serreGraph d).src p = i}).encard := encard_le_encard hsub
-    _ = (serreGraph d).degree i :=
-      ((flagPoint_injective d).encard_image _).trans (SerreGraph.degree_def (serreGraph d) i).symm
+  have h : {l | (m.point l).1 = i} = ∅ := eq_empty_of_forall_notMem hm
+  simpa [h] using m.encard_specialPoints_le_degree_add i
 
 /-! ### Automorphisms act on the Serre graph -/
 

@@ -19,6 +19,10 @@ injective morphism from a finite-type commutative Hopf algebra. A finite-dimensi
 subcomodule containing the subset gives a representation; the image of its coordinate
 morphism supplies the finite-type algebra.
 
+Equivalently, every finite subset lies in a finitely generated Hopf subalgebra, and a morphism
+of commutative Hopf algebras is approximated by morphisms between finitely generated Hopf
+subalgebras of its source and target.
+
 If a coordinate morphism lands in a Noetherian algebra, a finite-type part of its source
 already detects its entire scheme-theoretic kernel. When the codomain is geometrically reduced
 and finite type, the existing faithful-flatness theorem makes this finite-type approximation
@@ -72,6 +76,31 @@ theorem exists_finiteType_injective_range_contains
     Subcoalgebra.le_matrixCoefficientSubalgebra_toRegularSubcomodule D (hsD hx)
   obtain ⟨y, hy⟩ := Comodule.matrixCoefficientSubalgebra_le_coordinateBialgHom_range b hcoeff
   exact ⟨(mkImage f).hom y, (imageι_mkImage_apply f y).trans hy⟩
+
+/-- Every finite subset of a commutative Hopf algebra over a field lies in a finitely generated
+Hopf subalgebra. -/
+theorem exists_isHopfSubalgebra_fg_subset (H : _root_.CommHopfAlgCat.{u} k) {s : Set H}
+    (hs : s.Finite) : ∃ A : Subalgebra k H, A.IsHopfSubalgebra ∧ A.FG ∧ s ⊆ A := by
+  obtain ⟨L, hL, i, -, hsi⟩ := exists_finiteType_injective_range_contains H s hs
+  refine ⟨_, Subalgebra.IsHopfSubalgebra.range i.hom, ?_, hsi⟩
+  rw [← Algebra.map_top]
+  exact hL.out.map _
+
+/-- Finitely generated Hopf subalgebras approximate a morphism of commutative Hopf algebras:
+finite subsets `s` of the source and `t` of the target lie in finitely generated Hopf
+subalgebras `A ⊇ s` and `B ⊇ t` with `f(A) ⊆ B`. -/
+theorem exists_isHopfSubalgebra_fg_map_le {H K : _root_.CommHopfAlgCat.{u} k} (f : H ⟶ K)
+    {s : Set H} (hs : s.Finite) {t : Set K} (ht : t.Finite) :
+    ∃ (A : Subalgebra k H) (B : Subalgebra k K), A.IsHopfSubalgebra ∧ B.IsHopfSubalgebra ∧
+      A.FG ∧ B.FG ∧ s ⊆ A ∧ t ⊆ B ∧ A.map (f.hom : H →ₐ[k] K) ≤ B := by
+  obtain ⟨A, hA, ⟨g, rfl⟩, hsA⟩ := exists_isHopfSubalgebra_fg_subset H hs
+  -- Choose `B` containing `t` and the images of finitely many generators of `A`.
+  obtain ⟨B, hB, hBfg, htB⟩ :=
+    exists_isHopfSubalgebra_fg_subset K (ht.union (g.finite_toSet.image f.hom))
+  rw [Set.union_subset_iff] at htB
+  refine ⟨_, B, hA, hB, ⟨g, rfl⟩, hBfg, hsA, htB.1, ?_⟩
+  rw [AlgHom.map_adjoin, Algebra.adjoin_le_iff]
+  exact htB.2
 
 /-- A finite-type part of the target of a homomorphism from an affine group with Noetherian
 coordinate ring detects the entire scheme-theoretic kernel. In coordinates, precomposing with
