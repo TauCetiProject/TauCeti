@@ -20,6 +20,8 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
   logarithms.
 * `TauCeti.one_le_mul_abs_log_div_of_le_abs_sub`: a lower bound on `|log (x / y)|` when
   positive `x` and `y` are separated by at least `d > 0`.
+* `Real.inv_natCast_add_one_le_abs_log_sub_log`: a lower bound on spacing between logarithms
+  of distinct positive integers.
 * `Real.mul_log_sub_log_nonneg`: if `0 < a`, `0 < b`, and `0 ≤ c * (b - a)`, then
   `0 ≤ c * (log b - log a)`.
 
@@ -105,6 +107,27 @@ theorem one_le_mul_abs_log_div_of_le_abs_sub {x y d : ℝ} (hx : 0 < x) (hy : 0 
     exact div_le_div_of_nonneg_left hy.le (by positivity) (by linarith)
 
 end TauCeti
+
+namespace Real
+
+/-- The distance from `log n` to the logarithm of any other positive integer is at least
+`1 / (n + 1)`, independent of the other index. -/
+theorem inv_natCast_add_one_le_abs_log_sub_log {m n : ℕ} (hm : 0 < m) (hn : 0 < n)
+    (hne : m ≠ n) : ((n : ℝ) + 1)⁻¹ ≤ |log m - log n| := by
+  have hm₀ := Nat.cast_pos (α := ℝ).2 hm
+  have hn₀ := Nat.cast_pos (α := ℝ).2 hn
+  have hdist : (1 : ℝ) ≤ |(m : ℝ) - n| := by
+    rcases lt_or_gt_of_ne hne with h | h
+    · have h' : (m : ℝ) + 1 ≤ n := by exact_mod_cast h
+      exact (by linarith : 1 ≤ -((m : ℝ) - n)).trans (neg_le_abs _)
+    · have h' : (n : ℝ) + 1 ≤ m := by exact_mod_cast h
+      exact (by linarith : 1 ≤ (m : ℝ) - n).trans (le_abs_self _)
+  have h := TauCeti.one_le_mul_abs_log_div_of_le_abs_sub hm₀ hn₀ one_pos hdist
+  rw [log_div hm₀.ne' hn₀.ne', div_one, add_comm 1] at h
+  rw [inv_eq_one_div, div_le_iff₀ (by positivity)]
+  simpa only [mul_comm] using h
+
+end Real
 
 /-- For any bounded subset `s : Set ℝ`, the image `Real.log '' s` is bounded above (using
 `Real.log y = Real.log |y| ≤ |y|` across nonpositive values). -/
