@@ -42,7 +42,8 @@ differentiable family of maps into normed spaces with `Fin.snoc` gives a differe
   insertion.
 * `TauCeti.hasMFDerivAt_pi`, `TauCeti.mfderiv_pi`: the derivative of a map into a product.
 * `TauCeti.hasMFDerivAt_piMap`, `TauCeti.mfderiv_piMap`: the derivative of a product map.
-* `TauCeti.injective_mfderiv_piMap`: a product of immersions is an immersion.
+* `TauCeti.injective_mfderiv_piMap`: a product map whose factors have injective derivatives at a
+  point has injective derivative there.
 * `MDifferentiableAt.finSnoc`: appending a differentiable component with `Fin.snoc`.
 
 ## References
