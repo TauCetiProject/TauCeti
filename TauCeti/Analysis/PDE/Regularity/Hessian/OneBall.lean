@@ -36,9 +36,10 @@ in the whole space and up to a flat boundary. Neither needs the sharp function m
   (`TauCeti.PDE.setAverage_norm_contraction_rpow_le`).
 * **One ball for constant coefficients.** Let `A` be uniformly elliptic with constants `λ, Λ`,
   `κ ≥ 1`, and `u ∈ W^{2,s}(Ω)`, `γ ≤ s`, on an open set `Ω` containing `B_{κρ} = B(c, κ ρ)`.
-  With no equation assumed, there is `C = C(n, γ, λ, Λ)` such that
+  With no equation assumed, there is `C = C(n, γ, λ, Λ)` such that, for every constant
+  endomorphism `M`,
 
-  `⨍_{B_ρ} ‖D²u - (D²u)_{B_ρ}‖^γ ≤ C κ^(-γ) ⨍_{B_{κρ}} ‖D²u‖^γ`
+  `⨍_{B_ρ} ‖D²u - (D²u)_{B_ρ}‖^γ ≤ C κ^(-γ) ⨍_{B_{κρ}} ‖D²u - M‖^γ`
   `  + C κ^(n + 1) ⨍_{B_{κρ}} |∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼu|^γ`
 
   (`TauCeti.PDE.exists_setAverage_ball_norm_iteratedGradient_sub_setAverage_rpow_le_add`).

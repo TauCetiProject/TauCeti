@@ -68,7 +68,7 @@ No boundedness or boundary regularity of `Ω` is assumed.
 * `TauCeti.Wkp.norm_iteratedGradient_one_le_sum`: the `Lᵖ` norm of the weak Hessian is at most
   the sum of the `Lᵖ` norms of the derivatives `∂ᵢ ⟪∇u, eⱼ⟫`.
 * `TauCeti.Wkp.inner_iteratedGradient_one_apply_ae_eq`: the weak Hessian is symmetric.
-* `TauCeti.Wkp.inner_setAverage_iteratedGradient_apply_comm`: so is its average over any set on
+* `TauCeti.Wkp.inner_setAverage_iteratedGradient_one_apply_comm`: so is its average over any set on
   which it is integrable.
 * `TauCeti.Wkp.adjoint_iteratedGradient_one_ae_eq`: the weak Hessian is self-adjoint almost
   everywhere.
@@ -826,7 +826,7 @@ theorem Wkp.inner_iteratedGradient_one_apply_ae_eq (u : Wkp mu Omega p 2) (v w :
 /-- **The average of the weak Hessian is symmetric.** For `u ∈ W^{2,p}(Ω)` and a set `S ⊆ Ω` on
 which the weak Hessian `D²u` is integrable, its average `M = ⨍_S D²u` satisfies
 `⟪M v, w⟫ = ⟪M w, v⟫` for all directions `v` and `w`. -/
-theorem Wkp.inner_setAverage_iteratedGradient_apply_comm (u : Wkp mu Omega p 2) {S : Set E}
+theorem Wkp.inner_setAverage_iteratedGradient_one_apply_comm (u : Wkp mu Omega p 2) {S : Set E}
     (hSΩ : S ⊆ Omega) (hint : IntegrableOn (Wkp.iteratedGradient 1 u : E → E →L[ℝ] E) S mu)
     (v w : E) :
     ⟪(⨍ x in S, Wkp.iteratedGradient 1 u x ∂mu) v, w⟫_ℝ =

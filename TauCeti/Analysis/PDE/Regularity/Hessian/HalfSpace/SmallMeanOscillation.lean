@@ -71,9 +71,9 @@ tangential parts of the coordinate vectors.
   `(ρ / t)^γ ⨍_{B_t} ‖D²u - M‖^γ` for any constant `M`, plus the frozen right-hand side
   (`TauCeti.PDE.exists_setAverage_ball_norm_iteratedGradient_sub_setAverage_rpow_le_add`).
   Measured from the average `M` of `D²u` over `B_t`, which is symmetric
-  (`TauCeti.Wkp.inner_setAverage_iteratedGradient_apply_comm`), that deviation is controlled by the
-  oscillation of `g` and of the frozen right-hand side, again by recovering the normal-normal
-  entry.
+  (`TauCeti.Wkp.inner_setAverage_iteratedGradient_one_apply_comm`), that deviation is controlled
+  by the oscillation of `g` and of the frozen right-hand side, again by recovering the
+  normal-normal entry.
 * **The sharp function method.** The two families of mean oscillation estimates are the hypotheses
   of Krylov's sharp function method at a flat boundary
   (`TauCeti.PDE.exists_eLpNorm_le_of_forall_setAverage_ball_inter_norm_sub_rpow_le`), which bounds
@@ -399,7 +399,7 @@ private theorem setAverage_norm_iteratedGradient_sub_setAverage_rpow_le {s : ℝ
     have key := norm_le_mul_norm_columnsL_add hlam hAΛ hw hAw hτ
       (Wkp.iteratedGradient 1 u x - ⨍ y in S, Wkp.iteratedGradient 1 u y) fun j => by
         simp only [sub_apply, inner_sub_left]
-        rw [hxs j, Wkp.inner_setAverage_iteratedGradient_apply_comm u hSH hXint w (τ j)]
+        rw [hxs j, Wkp.inner_setAverage_iteratedGradient_one_apply_comm u hSH hXint w (τ j)]
     rw [map_sub, map_sub, ← hgH x (hSH hx), ← hgS, ← hFS, ← hκ, ← Real.norm_eq_abs,
       div_eq_inv_mul] at key
     exact Real.rpow_le_mul_rpow_add_rpow_of_le_add hγ (norm_nonneg _) hκ0 (inv_nonneg.2 hlam.le)
