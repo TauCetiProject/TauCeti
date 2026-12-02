@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Data.Int.WithZero
 public import Mathlib.Order.Cover
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.DominantTorus
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.DominantTorus.Basic
 
 /-!
 # Step cocharacters and adjacent-gap peeling for dominant diagonal tori
@@ -58,14 +58,14 @@ theorem stepTorus_apply_of_not_lt [One G] (u : G) {a j : m} (h : ¬ a < j) :
 theorem stepTorus_one [One G] (j : m) : stepTorus (1 : G) j = 1 := by ext a; simp [stepTorus]
 
 theorem stepTorus_mul [MulOneClass G] (u w : G) (j : m) :
-    stepTorus u j * stepTorus w j = stepTorus (u * w) j := by
+    stepTorus (u * w) j = stepTorus u j * stepTorus w j := by
   ext a; by_cases h : a < j <;> simp [stepTorus, h]
 
 theorem stepTorus_pow [Monoid G] (u : G) (j : m) (k : ℕ) :
-    stepTorus u j ^ k = stepTorus (u ^ k) j := by
+    stepTorus (u ^ k) j = stepTorus u j ^ k := by
   ext a; by_cases h : a < j <;> simp [stepTorus, h]
 
-theorem stepTorus_inv [Group G] (u : G) (j : m) : (stepTorus u j)⁻¹ = stepTorus u⁻¹ j := by
+theorem stepTorus_inv [Group G] (u : G) (j : m) : stepTorus u⁻¹ j = (stepTorus u j)⁻¹ := by
   ext a; by_cases h : a < j <;> simp [stepTorus, h]
 
 end Basic
@@ -96,6 +96,15 @@ theorem stepTorus_mem_dominantTorus {Γ₀ : Type*} [Preorder m]
   · simp [lt_of_le_of_lt hab hb, hb]
   · by_cases ha : a < j <;> simp [ha, hb, hu]
 
+/-- Evaluating a valuation at an entry of `t / stepTorus u j` multiplies by `v u⁻¹` below `j` and
+leaves entries at or above `j` unchanged. -/
+theorem valuation_div_stepTorus_apply {Γ₀ : Type*} [LT m]
+    [DecidableRel ((· < ·) : m → m → Prop)] [LinearOrderedCommMonoidWithZero Γ₀]
+    (v : Valuation R Γ₀) (u : Rˣ) (j : m) (t : m → Rˣ) (x : m) :
+    v ((t / stepTorus u j) x : R) =
+      if x < j then v (t x : R) * v ((u⁻¹ : Rˣ) : R) else v (t x : R) := by
+  by_cases hx : x < j <;> simp [div_eq_mul_inv, hx, map_mul]
+
 /-- Peeling a step cocharacter along an adjacent pair `i ⋖ j`: if `t ∈ dominantTorus m v` and
 `v (t i) ≤ v u * v (t j)`, then `t / stepTorus u j` remains in `dominantTorus m v`. -/
 theorem div_stepTorus_mem_dominantTorus {Γ₀ : Type*} [LinearOrder m]
@@ -104,10 +113,8 @@ theorem div_stepTorus_mem_dominantTorus {Γ₀ : Type*} [LinearOrder m]
     t / stepTorus u j ∈ dominantTorus m v := by
   rw [mem_dominantTorus_iff] at ht ⊢
   intro a b hab
-  have hval (x : m) : v ((t / stepTorus u j) x : R) =
-      if x < j then v (t x : R) * v ((u⁻¹ : Rˣ) : R) else v (t x : R) := by
-    by_cases hx : x < j <;> simp [div_eq_mul_inv, hx, map_mul]
-  dsimp only; rw [hval a, hval b]
+  dsimp only
+  rw [valuation_div_stepTorus_apply, valuation_div_stepTorus_apply]
   by_cases hb : b < j
   · simp only [hab.trans_lt hb, hb, ↓reduceIte]
     exact mul_le_mul_left (ht hab) (v ((u⁻¹ : Rˣ) : R))
@@ -115,10 +122,9 @@ theorem div_stepTorus_mem_dominantTorus {Γ₀ : Type*} [LinearOrder m]
     · simp only [ha, hb, ↓reduceIte]
       have hle : v (t a : R) ≤ v (u : R) * v (t b : R) :=
         (ht (hij.le_of_lt ha)).trans (h.trans (mul_le_mul_right (ht (not_lt.mp hb)) (v (u : R))))
-      have huv : v (u : R) * v ((u⁻¹ : Rˣ) : R) = 1 := by rw [← map_mul, Units.mul_inv, map_one]
       calc v (t a : R) * v ((u⁻¹ : Rˣ) : R)
           ≤ v (u : R) * v (t b : R) * v ((u⁻¹ : Rˣ) : R) := mul_le_mul_left hle _
-        _ = v (t b : R) := by rw [mul_right_comm, huv, one_mul]
+        _ = v (t b : R) := by rw [mul_right_comm, ← map_mul, Units.mul_inv, map_one, one_mul]
     · simp only [ha, hb, ↓reduceIte]; exact ht hab
 
 /-- Peeling a power of a step cocharacter along `i ⋖ j`: if `t ∈ dominantTorus m v` and
@@ -128,20 +134,19 @@ theorem div_stepTorus_pow_mem_dominantTorus {Γ₀ : Type*} [LinearOrder m]
     {u : Rˣ} {t : m → Rˣ} (k : ℕ) (ht : t ∈ dominantTorus m v)
     (h : v (t i : R) ≤ v (u : R) ^ k * v (t j : R)) :
     t / stepTorus u j ^ k ∈ dominantTorus m v := by
-  rw [stepTorus_pow]
+  rw [← stepTorus_pow]
   exact div_stepTorus_mem_dominantTorus v hij ht (by simpa [Units.val_pow_eq_pow_val] using h)
 
 /-- When `i < j` and `v (t i) = v u ^ k * v (t j)`, dividing `t` by `stepTorus u j ^ k` equalizes
 the valuations at `i` and `j`. -/
-theorem valuation_div_stepTorus_pow_eq {Γ₀ : Type*} [LinearOrder m]
-    [LinearOrderedCommMonoidWithZero Γ₀] (v : Valuation R Γ₀) {i j : m} (hij : i < j)
+theorem valuation_div_stepTorus_pow_eq {Γ₀ : Type*} [Preorder m]
+    [DecidableRel ((· < ·) : m → m → Prop)] [LinearOrderedCommMonoidWithZero Γ₀]
+    (v : Valuation R Γ₀) {i j : m} (hij : i < j)
     {u : Rˣ} {t : m → Rˣ} (k : ℕ) (h : v (t i : R) = v (u : R) ^ k * v (t j : R)) :
     v ((t / stepTorus u j ^ k) i : R) = v ((t / stepTorus u j ^ k) j : R) := by
-  have huv : v (u : R) ^ k * v (((u ^ k)⁻¹ : Rˣ) : R) = 1 := by
-    rw [← map_pow, ← Units.val_pow_eq_pow_val, ← map_mul, Units.mul_inv, map_one]
-  simp only [Pi.div_apply, Pi.pow_apply, div_eq_mul_inv, stepTorus_apply_of_lt _ hij,
-    stepTorus_apply_of_not_lt _ (lt_irrefl j), one_pow, inv_one, mul_one, Units.val_mul, map_mul, h]
-  rw [mul_right_comm, huv, one_mul]
+  rw [← stepTorus_pow, valuation_div_stepTorus_apply, valuation_div_stepTorus_apply]
+  simp only [hij, lt_irrefl, ↓reduceIte, h, ← map_pow, ← Units.val_pow_eq_pow_val]
+  rw [mul_right_comm, ← map_mul, Units.mul_inv, map_one, one_mul]
 
 /-- Over a `ℤᵐ⁰`-valued valuation with uniformizer `ϖ` (`v ϖ = exp (-1)`), every element
 `t ∈ dominantTorus m v` factors across an adjacent pair `i ⋖ j` as `t = t' * stepTorus ϖ j ^ k`
@@ -151,13 +156,10 @@ theorem exists_eq_mul_stepTorus_pow_of_covBy [LinearOrder m]
     (hϖ : v (ϖ : R) = WithZero.exp (-1)) {t : m → Rˣ} (ht : t ∈ dominantTorus m v) :
     ∃ (t' : m → Rˣ) (k : ℕ),
       t' ∈ dominantTorus m v ∧ t = t' * stepTorus ϖ j ^ k ∧ v (t' i : R) = v (t' j : R) := by
-  have hne (x : m) : v (t x : R) ≠ 0 := fun h0 ↦ by
-    have h1 : v (1 : R) = 0 := by rw [← (t x).mul_inv, map_mul, h0, zero_mul]
-    simp at h1
   set a : ℤ := WithZero.log (v (t i : R))
   set b : ℤ := WithZero.log (v (t j : R))
-  have ha : WithZero.exp a = v (t i : R) := WithZero.exp_log (hne i)
-  have hb : WithZero.exp b = v (t j : R) := WithZero.exp_log (hne j)
+  have ha : WithZero.exp a = v (t i : R) := WithZero.exp_log ((t i).isUnit.map v).ne_zero
+  have hb : WithZero.exp b = v (t j : R) := WithZero.exp_log ((t j).isUnit.map v).ne_zero
   have hab : a ≤ b :=
     WithZero.exp_le_exp.mp (by rw [ha, hb]; exact (mem_dominantTorus_iff m v).mp ht hij.le)
   have heq : v (t i : R) = v (ϖ : R) ^ (b - a).toNat * v (t j : R) := by
