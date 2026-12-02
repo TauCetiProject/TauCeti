@@ -229,6 +229,25 @@ theorem IsComplexLinearMap.restrictScalars_toComplexContinuousLinearMap [Topolog
   ext
   rfl
 
+/-- Forgetting a continuous `ℂ`-linear map down to the real scalars and repackaging recovers the
+original continuous `ℂ`-linear map. -/
+@[simp]
+theorem toComplexContinuousLinearMap_isComplexLinearMap_restrictScalars [TopologicalSpace V]
+    [TopologicalSpace W] (J : AlmostComplexStructure V) (J' : AlmostComplexStructure W)
+    (G : letI := J.complexModule; letI := J'.complexModule; V →L[ℂ] W) :
+    letI := J.complexModule
+    letI := J'.complexModule
+    letI := J.complexModule_isScalarTower
+    letI := J'.complexModule_isScalarTower
+    IsComplexLinearMap.toComplexContinuousLinearMap (F := G.restrictScalars ℝ)
+      (isComplexLinearMap_restrictScalars J J' (G : V →ₗ[ℂ] W)) = G := by
+  let := J.complexModule
+  let := J'.complexModule
+  let := J.complexModule_isScalarTower
+  let := J'.complexModule_isScalarTower
+  ext
+  rfl
+
 /-- The morphism-level form of the dictionary between almost complex structures and complex module
 structures: real-linear maps intertwining `J` and `J'` are in bijection with `ℂ`-linear maps for
 the induced complex module structures `J.complexModule` and `J'.complexModule`. -/
