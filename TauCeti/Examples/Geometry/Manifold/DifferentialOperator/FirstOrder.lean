@@ -60,13 +60,8 @@ namespace TauCeti.FirstOrderExample
 /-- The coordinate function `x` on `ℝ`, the identity map `ContMDiffMap.id`. -/
 noncomputable abbrev coord : C^∞⟮𝓘(ℝ), ℝ; ℝ⟯ := ContMDiffMap.id
 
-/-- The function `x²` on `ℝ`. -/
-def coordSq : C^∞⟮𝓘(ℝ), ℝ; ℝ⟯ := ⟨fun x ↦ x ^ 2, (contDiff_id.pow 2).contMDiff⟩
-
-/-- The function `coordSq` is `x ↦ x²`. -/
-@[simp]
-theorem coe_coordSq : ⇑coordSq = fun x ↦ x ^ 2 :=
-  funext fun _ ↦ rfl
+/-- The function `x²` on `ℝ`, the square `coord ^ 2` in the ring `C^∞(ℝ)`. -/
+noncomputable abbrev coordSq : C^∞⟮𝓘(ℝ), ℝ; ℝ⟯ := coord ^ 2
 
 /-- The function `2 + x` on `ℝ`. -/
 def twoAddCoord : C^∞⟮𝓘(ℝ), ℝ; ℝ⟯ :=
@@ -105,7 +100,7 @@ example : (twoAddCoord • dx).vectorField 3 = (5 : ℝ) • dx.vectorField 3 :=
 
 -- The value of `(2 + x) ∂` on `x²` at `x = 3` is `30 = 5 · 6`.
 example : (twoAddCoord • dx) coordSq 3 = 30 := by
-  norm_num
+  norm_num [dx_coordSq_three, -Derivation.leibniz_pow]
 
 /-- The commutator `⁅x ∂, ∂⁆ = -∂`. -/
 theorem lie_coord_smul_dx : ⁅coord • dx, dx⁆ = -dx := by
@@ -145,14 +140,14 @@ noncomputable def dxAddIMulTwoDx :
 example : dxAddIMulTwoDx coordSqAddIMulCoord 3 = 4 + 13 * Complex.I := by
   have hre : coordSqAddIMulCoord.re = coordSq := by
     ext x
-    simp [coordSqAddIMulCoord]
+    simp [coordSqAddIMulCoord, ← Complex.ofReal_pow]
   have him : coordSqAddIMulCoord.im = coord := by
     ext x
-    simp [coordSqAddIMulCoord]
+    simp [coordSqAddIMulCoord, ← Complex.ofReal_pow]
   have hY₁ : ((2 : ℝ) • dx) coord 3 = 2 := by
     norm_num [dx_coord]
   have hY₂ : ((2 : ℝ) • dx) coordSq 3 = 12 := by
-    norm_num
+    norm_num [dx_coordSq_three, -Derivation.leibniz_pow]
   rw [dxAddIMulTwoDx, complexDerivationEquivComplexifiedVectorField_symm_apply_apply, hre, him]
   simp only [Derivation.derivationEquivSmoothVectorField_apply_apply,
     Derivation.mvfderiv_vectorField, dx_coordSq_three, hY₁, hY₂, dx_coord, ContMDiffMap.coe_one,
@@ -225,7 +220,7 @@ example : mvfderiv 𝓘(ℝ) coordSq 2 ((firstOrderOperatorsEquivSmoothVectorFie
       4 ∧ coordSq 2 * dxAddThree.val 1 2 = 12 := by
   rw [fst_firstOrderOperatorsEquivSmoothVectorFieldProd_dxAddThree,
     Derivation.mvfderiv_vectorField, dxAddThree_apply, lineDerivation_one_apply_eq_deriv]
-  norm_num [coordSq]
+  norm_num
 
 /-! ### Symbol conventions -/
 
