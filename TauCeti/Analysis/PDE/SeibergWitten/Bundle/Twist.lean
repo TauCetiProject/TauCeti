@@ -418,29 +418,21 @@ the inverse is continuous because the fibres are finite-dimensional. -/
 def canonicalHalfSpinorTwistProdHomeomorph :
     TotalSpace (o.HalfSpinModel hQ b ρ hρ 1) (((𝔰).twist L).halfSpinorBundle o hQ b ρ hρ 1) ≃ₜ
       TotalSpace (ℂ × ProjectiveTensor ℂ ℂ ℂ) (AssociatedBundle Circle L ℂ ×ᵇ
-        fun x ↦ DetBundle ℂ G Jc.Fiber x ⊗[ℂ] AssociatedBundle Circle L ℂ x) where
-  toFun z := ⟨z.proj, (σ' z.proj) z.snd⟩
-  invFun z := ⟨z.proj, (σ' z.proj).symm z.snd⟩
-  left_inv z := by simp
-  right_inv z := by simp
-  continuous_toFun :=
-    continuous_totalSpaceMk_canonicalHalfSpinorTwistEquivProd (G := G) hJc hrank hω hu₀ L hJV hu
-  continuous_invFun := by
-    -- Instance search does not find the additive and module structures of the fibres
-    -- `E_x × (K⁻¹_x ⊗ E_x)` as families under the binder `∀ x`, although it finds them at each
-    -- `x`; supply these families and the vector bundle structure of `E ⊕ K⁻¹ ⊗ E` over them.
-    let (x : X) : AddCommGroup (AssociatedBundle Circle L ℂ x ×
-        (DetBundle ℂ G Jc.Fiber x ⊗[ℂ] AssociatedBundle Circle L ℂ x)) := inferInstance
-    let (x : X) : Module ℂ (AssociatedBundle Circle L ℂ x ×
-        (DetBundle ℂ G Jc.Fiber x ⊗[ℂ] AssociatedBundle Circle L ℂ x)) := inferInstance
-    let : VectorBundle ℂ (ℂ × ProjectiveTensor ℂ ℂ ℂ) (AssociatedBundle Circle L ℂ ×ᵇ
-        fun x ↦ DetBundle ℂ G Jc.Fiber x ⊗[ℂ] AssociatedBundle Circle L ℂ x) :=
-      VectorBundle.prod ℂ ℂ (AssociatedBundle Circle L ℂ) (ProjectiveTensor ℂ ℂ ℂ)
-        fun x ↦ DetBundle ℂ G Jc.Fiber x ⊗[ℂ] AssociatedBundle Circle L ℂ x
-    exact continuous_bundle_symm
-      (canonicalHalfSpinorTwistEquivProd (G := G) hJ hJ₂ hJ₀ hF e h₀ h₂ hJc hrank hω hu₀ L)
-      (continuous_totalSpaceMk_canonicalHalfSpinorTwistEquivProd (G := G) hJc hrank hω hu₀ L hJV
-        hu)
+        fun x ↦ DetBundle ℂ G Jc.Fiber x ⊗[ℂ] AssociatedBundle Circle L ℂ x) := by
+  -- Instance search does not find the additive and module structures of the fibres
+  -- `E_x × (K⁻¹_x ⊗ E_x)` as families under the binder `∀ x`, although it finds them at each
+  -- `x`; supply these families and the vector bundle structure of `E ⊕ K⁻¹ ⊗ E` over them.
+  let (x : X) : AddCommGroup (AssociatedBundle Circle L ℂ x ×
+      (DetBundle ℂ G Jc.Fiber x ⊗[ℂ] AssociatedBundle Circle L ℂ x)) := inferInstance
+  let (x : X) : Module ℂ (AssociatedBundle Circle L ℂ x ×
+      (DetBundle ℂ G Jc.Fiber x ⊗[ℂ] AssociatedBundle Circle L ℂ x)) := inferInstance
+  let : VectorBundle ℂ (ℂ × ProjectiveTensor ℂ ℂ ℂ) (AssociatedBundle Circle L ℂ ×ᵇ
+      fun x ↦ DetBundle ℂ G Jc.Fiber x ⊗[ℂ] AssociatedBundle Circle L ℂ x) :=
+    VectorBundle.prod ℂ ℂ (AssociatedBundle Circle L ℂ) (ProjectiveTensor ℂ ℂ ℂ)
+      fun x ↦ DetBundle ℂ G Jc.Fiber x ⊗[ℂ] AssociatedBundle Circle L ℂ x
+  exact bundleHomeomorph
+    (canonicalHalfSpinorTwistEquivProd (G := G) hJ hJ₂ hJ₀ hF e h₀ h₂ hJc hrank hω hu₀ L)
+    (continuous_totalSpaceMk_canonicalHalfSpinorTwistEquivProd (G := G) hJc hrank hω hu₀ L hJV hu)
 
 /-- The bundle isomorphism `W⁺(s_ω ⊗ E) ≃ E ⊕ K⁻¹ ⊗ E` is the fibrewise twisted splitting
 `W⁺(s_ω ⊗ E)_x ≃ E_x × (K⁻¹_x ⊗ E_x)`. -/
@@ -451,7 +443,8 @@ theorem canonicalHalfSpinorTwistProdHomeomorph_apply
     canonicalHalfSpinorTwistProdHomeomorph (G := G) hJ hJ₂ hJ₀ hF e h₀ h₂ hJc hrank hω hu₀ L hJV
         hu z =
       ⟨z.proj, (σ' z.proj) z.snd⟩ :=
-  (rfl)
+  -- Explicit holes let unification supply the instance families that instance search misses.
+  @bundleHomeomorph_apply (p := z) ..
 
 /-- The inverse of the bundle isomorphism `W⁺(s_ω ⊗ E) ≃ E ⊕ K⁻¹ ⊗ E` is the inverse of the
 fibrewise twisted splitting `W⁺(s_ω ⊗ E)_x ≃ E_x × (K⁻¹_x ⊗ E_x)`. -/
@@ -462,7 +455,8 @@ theorem canonicalHalfSpinorTwistProdHomeomorph_symm_apply
     (canonicalHalfSpinorTwistProdHomeomorph (G := G) hJ hJ₂ hJ₀ hF e h₀ h₂ hJc hrank hω hu₀ L hJV
         hu).symm z =
       ⟨z.proj, (σ' z.proj).symm z.snd⟩ :=
-  (rfl)
+  -- Explicit holes let unification supply the instance families that instance search misses.
+  @bundleHomeomorph_symm_apply (p := z) ..
 
 include hJV hu in
 /-- **A positive spinor field of the twist is continuous exactly when its components are**: a
@@ -477,10 +471,19 @@ theorem continuous_totalSpaceMk_iff_canonicalHalfSpinorTwistEquivProd
         Continuous (fun x ↦ TotalSpace.mk' (ProjectiveTensor ℂ ℂ ℂ)
           (E := fun x ↦ DetBundle ℂ G Jc.Fiber x ⊗[ℂ] AssociatedBundle Circle L ℂ x) x
           ((σ' x) (ψ x)).2) := by
-  rw [← (canonicalHalfSpinorTwistProdHomeomorph (G := G) hJ hJ₂ hJ₀ hF e h₀ h₂ hJc hrank hω hu₀ L
-    hJV hu).comp_continuous_iff, Function.comp_def]
-  simp only [canonicalHalfSpinorTwistProdHomeomorph_apply]
-  exact FiberBundle.Prod.continuous_iff
+  -- The instance families of `canonicalHalfSpinorTwistProdHomeomorph`.
+  let (x : X) : AddCommGroup (AssociatedBundle Circle L ℂ x ×
+      (DetBundle ℂ G Jc.Fiber x ⊗[ℂ] AssociatedBundle Circle L ℂ x)) := inferInstance
+  let (x : X) : Module ℂ (AssociatedBundle Circle L ℂ x ×
+      (DetBundle ℂ G Jc.Fiber x ⊗[ℂ] AssociatedBundle Circle L ℂ x)) := inferInstance
+  let : VectorBundle ℂ (ℂ × ProjectiveTensor ℂ ℂ ℂ) (AssociatedBundle Circle L ℂ ×ᵇ
+      fun x ↦ DetBundle ℂ G Jc.Fiber x ⊗[ℂ] AssociatedBundle Circle L ℂ x) :=
+    VectorBundle.prod ℂ ℂ (AssociatedBundle Circle L ℂ) (ProjectiveTensor ℂ ℂ ℂ)
+      fun x ↦ DetBundle ℂ G Jc.Fiber x ⊗[ℂ] AssociatedBundle Circle L ℂ x
+  exact (continuous_totalSpaceMk_iff_bundleHomeomorph
+    (canonicalHalfSpinorTwistEquivProd (G := G) hJ hJ₂ hJ₀ hF e h₀ h₂ hJc hrank hω hu₀ L)
+    (continuous_totalSpaceMk_canonicalHalfSpinorTwistEquivProd (G := G) hJc hrank hω hu₀ L hJV
+      hu)).trans FiberBundle.Prod.continuous_iff
 
 include hJV hu in
 /-- **Continuous components give a continuous positive spinor field of the twist**: a continuous
@@ -494,12 +497,19 @@ theorem continuous_canonicalHalfSpinorTwistEquivProd_symm {α : ∀ x, Associate
     (hβ : Continuous fun x ↦ TotalSpace.mk' (ProjectiveTensor ℂ ℂ ℂ)
       (E := fun x ↦ DetBundle ℂ G Jc.Fiber x ⊗[ℂ] AssociatedBundle Circle L ℂ x) x (β x)) :
     Continuous fun x ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) x ((σ' x).symm (α x, β x)) := by
-  have h := (canonicalHalfSpinorTwistProdHomeomorph (G := G) hJ hJ₂ hJ₀ hF e h₀ h₂ hJc hrank hω hu₀
-    L hJV hu).symm.continuous.comp (f := fun x ↦ (⟨x, (α x, β x)⟩ :
-      TotalSpace (ℂ × ProjectiveTensor ℂ ℂ ℂ) (AssociatedBundle Circle L ℂ ×ᵇ
-        fun x ↦ DetBundle ℂ G Jc.Fiber x ⊗[ℂ] AssociatedBundle Circle L ℂ x)))
+  -- The instance families of `canonicalHalfSpinorTwistProdHomeomorph`.
+  let (x : X) : AddCommGroup (AssociatedBundle Circle L ℂ x ×
+      (DetBundle ℂ G Jc.Fiber x ⊗[ℂ] AssociatedBundle Circle L ℂ x)) := inferInstance
+  let (x : X) : Module ℂ (AssociatedBundle Circle L ℂ x ×
+      (DetBundle ℂ G Jc.Fiber x ⊗[ℂ] AssociatedBundle Circle L ℂ x)) := inferInstance
+  let : VectorBundle ℂ (ℂ × ProjectiveTensor ℂ ℂ ℂ) (AssociatedBundle Circle L ℂ ×ᵇ
+      fun x ↦ DetBundle ℂ G Jc.Fiber x ⊗[ℂ] AssociatedBundle Circle L ℂ x) :=
+    VectorBundle.prod ℂ ℂ (AssociatedBundle Circle L ℂ) (ProjectiveTensor ℂ ℂ ℂ)
+      fun x ↦ DetBundle ℂ G Jc.Fiber x ⊗[ℂ] AssociatedBundle Circle L ℂ x
+  exact continuous_totalSpaceMk_bundle_symm
+    (canonicalHalfSpinorTwistEquivProd (G := G) hJ hJ₂ hJ₀ hF e h₀ h₂ hJc hrank hω hu₀ L)
+    (continuous_totalSpaceMk_canonicalHalfSpinorTwistEquivProd (G := G) hJc hrank hω hu₀ L hJV hu)
     (FiberBundle.Prod.continuous_iff.2 ⟨hα, hβ⟩)
-  simpa only [Function.comp_def, canonicalHalfSpinorTwistProdHomeomorph_symm_apply] using h
 
 end Continuity
 
