@@ -25,7 +25,11 @@ composite of `M ⊗ y` and `x ⊗ G`, where `⊗` is `CategoryTheory.objectwiseT
   classes with `CategoryTheory.Abelian.Ext.externalProduct`.
 * `CategoryTheory.Abelian.TotalExt.externalProduct_comp_mk₀_left`,
   `CategoryTheory.Abelian.TotalExt.externalProduct_comp_mk₀_right`,
-  `CategoryTheory.Abelian.TotalExt.externalProduct_comp_mk₀_left_right`: coefficient naturality.
+  `CategoryTheory.Abelian.TotalExt.externalProduct_comp_mk₀_left_right`,
+  `CategoryTheory.Abelian.TotalExt.externalProduct_mk₀_left`,
+  `CategoryTheory.Abelian.TotalExt.externalProduct_mk₀_right`,
+  `CategoryTheory.Abelian.TotalExt.externalProduct_comp_mk₀_eq_of_balanced`: coefficient
+  naturality, degree-zero factors, and balanced-morphism compatibility.
 * `CategoryTheory.Abelian.TotalExt.mk₀_comp_externalProduct_left`,
   `CategoryTheory.Abelian.TotalExt.mk₀_comp_externalProduct_right`,
   `CategoryTheory.Abelian.TotalExt.mk₀_comp_externalProduct`: source naturality.
@@ -33,10 +37,12 @@ composite of `M ⊗ y` and `x ⊗ G`, where `⊗` is `CategoryTheory.objectwiseT
 
 ## References
 
-* [ShortProof]: `grh-lean`, https://github.com/lsernau/grh-lean, file
+* [ShortProof]: `grh-lean`, https://github.com/lsernau/grh-lean (commit
+  `e4a38e1fd292c45690e455458c58cca52d646a87`, Apache 2.0, Copyright 2026 Anthropic, PBC), files
   `src/Lib/Cohomology/Hodge/CupProduct.lean` (`New.Variety.TotalH.cup`,
   `New.Variety.TotalH.cup_comp_homClass_left`, `New.Variety.TotalH.cup_comp_homClass_right`,
-  `New.Variety.TotalH.cup_of`); Apache 2.0, Copyright 2026 Anthropic, PBC.
+  `New.Variety.TotalH.cup_of`) and `src/Lib/Cohomology/Hodge/Kunneth.lean`
+  (`New.Variety.cross_comp_eq_comp_cross`).
 * C. A. Weibel, *An Introduction to Homological Algebra*, Cambridge University Press, 1994, §3.4.
 -/
 
@@ -112,6 +118,41 @@ lemma externalProduct_comp_mk₀_left_right [M.HasFlatValues] [G.HasFlatValues]
     externalProduct (comp x (mk₀ β)) (comp y (mk₀ γ)) =
       comp (externalProduct x y) (mk₀ (((T).map β).app G ≫ ((T).obj F').map γ)) := by
   rw [externalProduct_comp_mk₀_right, externalProduct_comp_mk₀_left, comp_assoc, mk₀_comp_mk₀]
+
+/-- External product with a degree-zero left factor `mk₀ f`. -/
+@[simp]
+lemma externalProduct_mk₀_left [M.HasFlatValues] [G.HasFlatValues]
+    (f : M ⟶ F) (y : TotalExt.{t} N G) :
+    externalProduct (mk₀ f) y = comp (map ((T).obj M) y) (mk₀ (((T).map f).app G)) := by
+  rw [externalProduct_apply, map_mk₀, Functor.flip_obj_map]
+  -- `((T).flip.obj G).obj M` and `((T).flip.obj G).obj F` are definitionally `((T).obj M).obj G`
+  -- and `((T).obj F).obj G` (`Functor.flip_obj_obj`).
+  rfl
+
+/-- External product with a degree-zero right factor `mk₀ f`. -/
+@[simp]
+lemma externalProduct_mk₀_right [M.HasFlatValues] [N.HasFlatValues] [G.HasFlatValues]
+    (x : TotalExt.{t} M F) (f : N ⟶ G) :
+    externalProduct x (mk₀ f) = comp (map ((T).flip.obj N) x) (mk₀ (((T).obj F).map f)) := by
+  have h := externalProduct_comp_mk₀_right (M := M) (N := N) (F := F) (G := N) (G' := G)
+    f x (mk₀ (𝟙 N))
+  rw [mk₀_id_comp] at h
+  rw [h, externalProduct_apply, map_mk₀, Functor.map_id, mk₀_id_comp]
+  -- `((T).flip.obj N).obj F` is definitionally `((T).obj F).obj N` (`Functor.flip_obj_obj`).
+  rfl
+
+/-- **Balanced coefficient pushforward on `TotalExt`.** If `β : F ⟶ F'` and `γ : G ⟶ G'` satisfy
+`(β ⊗ G) ≫ μ = (F ⊗ γ) ≫ μ'`, then pushing the first factor forward along `β` and pairing by `μ`
+agrees with pushing the second factor forward along `γ` and pairing by `μ'`. -/
+lemma externalProduct_comp_mk₀_eq_of_balanced [M.HasFlatValues] [G.HasFlatValues]
+    {F' G' K : C ⥤ AddCommGrpCat.{w}} [G'.HasFlatValues] (β : F ⟶ F') (γ : G ⟶ G')
+    (μ : ((T).obj F').obj G ⟶ K) (μ' : ((T).obj F).obj G' ⟶ K)
+    (hbal : ((T).map β).app G ≫ μ = ((T).obj F).map γ ≫ μ')
+    (x : TotalExt.{t} M F) (y : TotalExt.{t} N G) :
+    comp (externalProduct (comp x (mk₀ β)) y) (mk₀ μ) =
+      comp (externalProduct x (comp y (mk₀ γ))) (mk₀ μ') := by
+  rw [externalProduct_comp_mk₀_left, externalProduct_comp_mk₀_right, comp_assoc, comp_assoc,
+    mk₀_comp_mk₀, mk₀_comp_mk₀, hbal]
 
 /-- Pulling the first factor back along `α : M' ⟶ M` pulls `externalProduct` back along `α ⊗ N`. -/
 lemma mk₀_comp_externalProduct_left [M.HasFlatValues] [G.HasFlatValues]
