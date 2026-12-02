@@ -56,6 +56,10 @@ repeated. No infimum is taken, so no junk value appears in that case.
 * `TauCeti.exists_isPath_walkWeight_le` and `TauCeti.IsConservative.exists_isPath_walkWeight_le`:
   when the closed walks at the vertices of a walk have nonnegative weight, some path with the
   same ends weighs at most as much as the walk.
+* `TauCeti.ArrowWalk.finite_walkWeight_isPath`: finitely many arrows give finitely many path
+  weights between any two vertices.
+* `TauCeti.exists_isPath_isShortest`: if a walk exists and all closed walks on routes between
+  its ends are nonnegative, there is a shortest path.
 * `TauCeti.forall_exists_isDist_iff`: for finitely many arrows, distances exist for all pairs
   exactly when the weight is conservative.
 -/
@@ -101,6 +105,20 @@ theorem walkWeight_eq_sum_arrows (w : Assignment Q R) {s t : V} (p : ArrowWalk Q
   | nil => simp
   | cons p e ih => simp only [walkWeight_cons, ArrowWalk.arrows_cons, List.map_append,
       List.sum_append, ih, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero]
+
+/-- Path weights form a finite set when there are finitely many arrows. -/
+theorem ArrowWalk.finite_walkWeight_isPath [Finite (Σ x y, Q x y)] (w : Assignment Q R)
+    (s t : V) : ((fun q : ArrowWalk Q s t ↦ walkWeight w q) '' {q | q.IsPath}).Finite := by
+  classical
+  let : Fintype (Σ x y, Q x y) := Fintype.ofFinite _
+  let n := Fintype.card (Σ x y, Q x y)
+  let weightOf := fun l : List (Σ x y, Q x y) ↦ (l.map fun a ↦ w a.2.2).sum
+  have hbounded : ({l : List (Σ x y, Q x y) | l.length ≤ n}).Finite :=
+    List.finite_length_le _ _
+  refine (hbounded.image weightOf).subset ?_
+  rintro _ ⟨r, hr, rfl⟩
+  have hlength : r.arrows.length ≤ n := ArrowWalk.IsPath.nodup_arrows hr |>.length_le_card
+  exact ⟨r.arrows, hlength, (walkWeight_eq_sum_arrows w r).symm⟩
 
 section LE
 
@@ -252,6 +270,31 @@ theorem IsConservative.exists_isPath_walkWeight_le {w : Assignment Q R} (hw : Is
 
 end Preorder
 
+/-- If `t` is reachable from `s` and every closed walk at a vertex on an `s`–`t` route has
+nonnegative weight, then there is a shortest path from `s` to `t`. -/
+theorem exists_isPath_isShortest [Finite (Σ x y, Q x y)] [LinearOrder R]
+    [AddLeftMono R] [AddRightMono R] (w : Assignment Q R) {s t : V}
+    (hst : Nonempty (ArrowWalk Q s t))
+    (hw : ∀ ⦃v⦄ (c : ArrowWalk Q v v), Nonempty (ArrowWalk Q s v) →
+      Nonempty (ArrowWalk Q v t) → 0 ≤ walkWeight w c) :
+    ∃ p : ArrowWalk Q s t, p.IsPath ∧ IsShortest w p := by
+  classical
+  have hc (r : ArrowWalk Q s t) :
+      ∀ v ∈ r.vertices, ∀ c : ArrowWalk Q v v, 0 ≤ walkWeight w c := by
+    intro v hv c
+    obtain ⟨r₁, r₂, rfl⟩ := @Quiver.Path.exists_eq_comp_of_mem_vertices V ⟨Q⟩ _ _ r _ hv
+    exact hw c ⟨r₁⟩ ⟨r₂⟩
+  obtain ⟨p, hp, _⟩ := exists_isPath_walkWeight_le w hst.some (hc hst.some)
+  let weights : Set R := Set.image (fun q : ArrowWalk Q s t ↦ walkWeight w q) {q | q.IsPath}
+  have hfinite : weights.Finite := ArrowWalk.finite_walkWeight_isPath w s t
+  have hne : weights.Nonempty := ⟨walkWeight w p, p, hp, rfl⟩
+  obtain ⟨_, ⟨q, hq, rfl⟩, hmin⟩ := Set.exists_min_image weights id hfinite hne
+  have hs : IsShortest w q := by
+    intro r
+    obtain ⟨r₀, hr₀, hle⟩ := exists_isPath_walkWeight_le w r (hc r)
+    exact (hmin _ ⟨r₀, hr₀, rfl⟩).trans hle
+  exact ⟨q, hq, hs⟩
+
 /-- For an arrow family with finitely many arrows, every pair of vertices has a distance
 `IsDist` if and only if the weight is `IsConservative`. The weights form a linearly ordered additive
 monoid with left order reflection and right monotonicity. -/
@@ -273,25 +316,8 @@ theorem forall_exists_isDist_iff [Finite (Σ x y, Q x y)] [LinearOrder R]
   · intro hw s t
     let : AddLeftMono R := addLeftMono_of_addLeftStrictMono R
     by_cases h : Nonempty (ArrowWalk Q s t)
-    · obtain ⟨p, hp, _⟩ := hw.exists_isPath_walkWeight_le h.some
-      let weights : Set R := Set.image (fun q : ArrowWalk Q s t ↦ walkWeight w q) {q | q.IsPath}
-      have hfinite : Set.Finite weights := by
-        let : Fintype (Σ x y, Q x y) := Fintype.ofFinite _
-        let n := Fintype.card (Σ x y, Q x y)
-        let weightOf := fun l : List (Σ x y, Q x y) ↦ (l.map fun a ↦ w a.2.2).sum
-        have hbounded : ({l : List (Σ x y, Q x y) | l.length ≤ n}).Finite :=
-          List.finite_length_le _ _
-        refine (hbounded.image weightOf).subset ?_
-        rintro _ ⟨r, hr, rfl⟩
-        have hlength : r.arrows.length ≤ n := ArrowWalk.IsPath.nodup_arrows hr |>.length_le_card
-        exact ⟨r.arrows, hlength, (walkWeight_eq_sum_arrows w r).symm⟩
-      have hne : Set.Nonempty weights := ⟨walkWeight w p, p, hp, rfl⟩
-      obtain ⟨_, ⟨q, -, rfl⟩, hmin⟩ := Set.exists_min_image weights id hfinite hne
-      have hs : IsShortest w q := by
-        intro r
-        obtain ⟨r₀, hr₀, hle⟩ := hw.exists_isPath_walkWeight_le r
-        exact (hmin _ ⟨r₀, hr₀, rfl⟩).trans hle
-      exact ⟨_, hs.isDist⟩
+    · obtain ⟨p, -, hp⟩ := exists_isPath_isShortest w h (fun {_} c _ _ ↦ hw c)
+      exact ⟨_, hp.isDist⟩
     · exact ⟨⊤, isDist_top_iff.mpr (not_nonempty_iff.mp h)⟩
 
 end AddMonoid
