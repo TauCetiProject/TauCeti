@@ -109,6 +109,8 @@ pullback of the distribution of a function `g` is the distribution of `g ∘ f`.
   pullback along the identity is the identity, and `(g ∘ f)^* T = f^* (g^* T)`.
 * `TauCeti.BundleDistribution.pullback_smulLeftDualCLM`: `f^* (g T) = (g ∘ f) f^* T` for a smooth
   function `g` on `Y`.
+* `TauCeti.BundleDistribution.pullback_sum`: the pullback of a finite sum is the sum of the
+  pullbacks.
 
 ## References
 
@@ -609,6 +611,32 @@ theorem pullback_sub {S : BundleDistribution J Y ℝ (Trivial Y ℝ)}
     (Distribution.waveFrontSet_sub_subset _ _) hη)).elim
       (adjoint_fderiv_apply_ne_zero_chartReading hS x (f x) z hz η)
       (adjoint_fderiv_apply_ne_zero_chartReading hT x (f x) z hz η)
+
+/-- The pullback of a finite sum of scalar distributions, each satisfying the wave front condition,
+is the sum of their pullbacks. -/
+theorem pullback_sum {ι : Type*} (s : Finset ι) {T : ι → BundleDistribution J Y ℝ (Trivial Y ℝ)}
+    (hT : ∀ i, ∀ p ∈ BundleTest.waveFrontSet J (T i), ∀ x, f x = p.proj →
+      p.snd ∘L mfderiv I J f x ≠ 0)
+    (h : ∀ p ∈ BundleTest.waveFrontSet J (∑ i ∈ s, T i), ∀ x, f x = p.proj →
+      p.snd ∘L mfderiv I J f x ≠ 0) :
+    (∑ i ∈ s, T i).pullback f h = ∑ i ∈ s, (T i).pullback f (hT i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    simp only [Finset.sum_empty] at h ⊢
+    exact pullback_zero
+  | insert a s ha ih =>
+    simp only [Finset.sum_insert ha] at h ⊢
+    -- The sum over `s` satisfies the wave front condition, since its wave front set lies in the
+    -- union of those of its terms.
+    have hs : ∀ p ∈ BundleTest.waveFrontSet J (∑ i ∈ s, T i), ∀ x, f x = p.proj →
+        p.snd ∘L mfderiv I J f x ≠ 0 := by
+      intro p hp x hx hzero
+      obtain ⟨hp0, hps⟩ := BundleTest.mem_waveFrontSet_iff.1 hp
+      refine hps (BundleTest.IsMicrolocallySmoothAt.sum s fun i _ ↦ ?_)
+      by_contra hi
+      exact hT i p (BundleTest.mem_waveFrontSet_iff.2 ⟨hp0, hi⟩) x hx hzero
+    rw [pullback_add (hT a) hs, ih hs]
 
 /-- **The pullback commutes with multiplication by smooth functions**: for a smooth function `g`
 on `Y`, `f^* (g T) = (g ∘ f) f^* T`. -/
