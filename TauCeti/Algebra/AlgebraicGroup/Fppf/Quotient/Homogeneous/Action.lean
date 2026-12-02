@@ -69,7 +69,7 @@ variable {R : Type u} [CommRing R] (H : _root_.CommHopfAlgCat.{u} R) (I : HopfId
 /-- The left action `G × G/N ⟶ G/N` of an affine group on its fppf homogeneous quotient by the
 closed subgroup cut out by `I`. It is the unique extension of left multiplication on cosets,
 `(x, gN) ↦ xgN`, along the sheafification of the coset presheaf. -/
-def fppfHomogeneousQuotientAction :
+abbrev fppfHomogeneousQuotientAction :
     (HopfAlgebra.pointsPresheaf H ⋙ uliftFunctor.{u + 1, u}) ⊗
         (fppfHomogeneousQuotient H I).obj ⟶
       (fppfHomogeneousQuotient H I).obj :=
@@ -95,9 +95,8 @@ image of `xg`. -/
 theorem smul_fppfHomogeneousQuotientProjection_app (A : ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ)
     (x g : HopfAlgebra.points (R := R) (H := H) A.unop.unop) :
     dsimp% x • (fppfHomogeneousQuotientProjection H I).app A (ULift.up g) =
-      (fppfHomogeneousQuotientProjection H I).app A (ULift.up (x * g)) := by
-  rw [fppfHomogeneousQuotientProjection_eq_cosetSheaf_π]
-  exact cosetSheaf.smul_π_app.{u + 1} (CommAlgCat.fppfTopology R)
+      (fppfHomogeneousQuotientProjection H I).app A (ULift.up (x * g)) :=
+  cosetSheaf.smul_π_app.{u + 1} (CommAlgCat.fppfTopology R)
     (quotientPointsGroupPresheafHom H I) A x g
 
 /-- **Naturality of the action.** Changing the value algebra along `f` commutes with the action,

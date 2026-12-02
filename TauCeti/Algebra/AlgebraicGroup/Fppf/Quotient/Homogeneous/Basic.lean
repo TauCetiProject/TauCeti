@@ -73,19 +73,11 @@ abbrev homogeneousQuotientPresheaf : ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ ⥤ Type (
   cosetPresheaf.{u + 1} (quotientPointsGroupPresheafHom H I)
 
 /-- The left coset represented by a group point. -/
-def homogeneousQuotientPresheafMk
+abbrev homogeneousQuotientPresheafMk
     (A : ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ)
     (g : HopfAlgebra.points (R := R) (H := H) A.unop.unop) :
     (homogeneousQuotientPresheaf H I).obj A :=
   cosetPresheaf.mk (quotientPointsGroupPresheafHom H I) A g
-
-/-- The affine coset representative agrees with the representative in the general construction. -/
-theorem homogeneousQuotientPresheafMk_eq_cosetPresheaf_mk
-    (A : ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ)
-    (g : HopfAlgebra.points (R := R) (H := H) A.unop.unop) :
-    homogeneousQuotientPresheafMk H I A g =
-      cosetPresheaf.mk (quotientPointsGroupPresheafHom H I) A g :=
-  (rfl)
 
 /-- To prove a property of a coset section, it suffices to prove it for representatives. -/
 @[elab_as_elim]
@@ -107,16 +99,10 @@ theorem homogeneousQuotientPresheaf_map_mk
   cosetPresheaf.map_mk (quotientPointsGroupPresheafHom H I) χ g
 
 /-- The natural projection from affine-group points to left cosets. -/
-def homogeneousQuotientPresheafProjection :
+abbrev homogeneousQuotientPresheafProjection :
     HopfAlgebra.pointsPresheaf H ⋙ uliftFunctor.{u + 1, u} ⟶
       homogeneousQuotientPresheaf H I :=
   cosetPresheaf.π (quotientPointsGroupPresheafHom H I)
-
-/-- The affine coset projection is the projection of the general coset presheaf. -/
-theorem homogeneousQuotientPresheafProjection_eq_cosetPresheaf_π :
-    homogeneousQuotientPresheafProjection H I =
-      cosetPresheaf.π (quotientPointsGroupPresheafHom H I) :=
-  (rfl)
 
 /-- The projection sends a point to its left coset. -/
 @[simp]
@@ -173,16 +159,10 @@ theorem fppfHomogeneousQuotient_obj :
   (rfl)
 
 /-- The canonical map from affine-group points to the fppf homogeneous quotient. -/
-def fppfHomogeneousQuotientProjection :
+abbrev fppfHomogeneousQuotientProjection :
     HopfAlgebra.pointsPresheaf H ⋙ uliftFunctor.{u + 1, u} ⟶
       (fppfHomogeneousQuotient H I).obj :=
   cosetSheaf.π (CommAlgCat.fppfTopology R) (quotientPointsGroupPresheafHom H I)
-
-/-- The fppf quotient projection is the projection of the general coset sheaf. -/
-theorem fppfHomogeneousQuotientProjection_eq_cosetSheaf_π :
-    fppfHomogeneousQuotientProjection H I =
-      cosetSheaf.π (CommAlgCat.fppfTopology R) (quotientPointsGroupPresheafHom H I) :=
-  (rfl)
 
 /-- The projection to the homogeneous quotient is the coset projection followed
 by the unit of fppf sheafification. -/
@@ -219,13 +199,6 @@ theorem fppfHomogeneousQuotient_map_projection_app_of_base {A : ((CommAlgCat.{u}
   rw [← HopfAlgebra.mapPoints_extendPoint f.unop.unop, HopfAlgebra.extendPoint_self]
   exact (congrArg (fun t ↦ t (ULift.up g))
     ((fppfHomogeneousQuotientProjection H I).naturality f)).symm
-
-/-- Every section of the homogeneous quotient lifts fppf locally to a group point. -/
-instance fppfHomogeneousQuotientProjection_isLocallySurjective :
-    Presheaf.IsLocallySurjective (CommAlgCat.fppfTopology R)
-      (fppfHomogeneousQuotientProjection H I) :=
-  cosetSheaf.isLocallySurjective_π (CommAlgCat.fppfTopology R)
-    (quotientPointsGroupPresheafHom H I)
 
 /-- **Sections are determined on cosets.** Let `z` be an `A`-point of `G/N`. Two `A`-points of
 an fppf sheaf `F` are equal as soon as they agree after every change of value algebra `A ⟶ B`

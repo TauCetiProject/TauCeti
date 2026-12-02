@@ -59,9 +59,8 @@ theorem homogeneousQuotientPresheafMap_app_mk (hJI : J ≤ I)
     (g : HopfAlgebra.points (R := R) (H := H) A.unop.unop) :
     (homogeneousQuotientPresheafMap H hJI).app A
         (homogeneousQuotientPresheafMk H I A g) =
-      homogeneousQuotientPresheafMk H J A g := by
-  simp only [homogeneousQuotientPresheafMk_eq_cosetPresheaf_mk]
-  exact cosetPresheaf.map_app_mk (𝟙 (HopfAlgebra.pointsGroupPresheaf H))
+      homogeneousQuotientPresheafMk H J A g :=
+  cosetPresheaf.map_app_mk (𝟙 (HopfAlgebra.pointsGroupPresheaf H))
     (fun A _ hn ↦ quotientPointsSubgroup_le_of_le H hJI A.unop.unop hn) A g
 
 /-- The coset projection commutes with the maps from ambient group points. -/
@@ -69,7 +68,6 @@ theorem homogeneousQuotientPresheafMap_app_mk (hJI : J ≤ I)
 theorem homogeneousQuotientPresheafProjection_comp_map (hJI : J ≤ I) :
     homogeneousQuotientPresheafProjection H I ≫ homogeneousQuotientPresheafMap H hJI =
       homogeneousQuotientPresheafProjection H J := by
-  simp only [homogeneousQuotientPresheafProjection_eq_cosetPresheaf_π]
   exact (cosetPresheaf.π_map _ _).trans (by simp)
 
 /-- The projection associated to equality is the identity. -/
@@ -106,7 +104,6 @@ def fppfHomogeneousQuotientMap (hJI : J ≤ I) :
 theorem fppfHomogeneousQuotientProjection_comp_map (hJI : J ≤ I) :
     fppfHomogeneousQuotientProjection H I ≫ (fppfHomogeneousQuotientMap H hJI).hom =
       fppfHomogeneousQuotientProjection H J := by
-  simp only [fppfHomogeneousQuotientProjection_eq_cosetSheaf_π]
   exact (cosetSheaf.π_map _ _ _).trans (by simp)
 
 /-- Sheafification of a coset and projection to a larger subgroup commute.
