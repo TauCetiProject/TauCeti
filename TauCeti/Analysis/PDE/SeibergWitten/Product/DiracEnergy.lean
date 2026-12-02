@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Dirac.ScalarOneForm
 public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Interior
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
 import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
 import TauCeti.Geometry.Manifold.Riemannian.FormMetric
 import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Contraction
@@ -123,12 +124,8 @@ private theorem apply_eq_inner_sum {ι : Type*} [Fintype ι] {x : M}
     exact h
   have hTT : F x ![T x, T x] = 0 :=
     (F x).map_eq_zero_of_eq ![T x, T x] (i := 0) (j := 1) rfl (by decide)
-  have hLs (a : ℝ) (w : TangentSpace I x) : L (a • w) = a * F x ![T x, w] := by
-    rw [map_smul, hL, smul_eq_mul]
-  rw [← hL]
-  conv_lhs => rw [← b.sum_repr' u]
-  rw [map_sum, Fintype.sum_option]
-  simp [hLs, hb, hbe, hTT, sum_inner, real_inner_smul_right, real_inner_comm, mul_comm]
+  rw [← hL, ← b.sum_apply_mul_inner L u, Fintype.sum_option]
+  simp [hL, hb, hbe, hTT, sum_inner, real_inner_smul_left]
 
 /-- **The twisting term at a point of the curvature equation.** Let `T, e₁, …, eₖ` be an
 orthonormal frame at `x`, let `ι_T F = 2 ι_T dθ` along the frame, and let `σ` satisfy the
@@ -248,11 +245,15 @@ private theorem integral_inner_clifford_sum_mextDeriv_eq {ds : RoughForm I M ℝ
       RoughForm.wedge_def, RoughForm.wedgeWith_apply', ← ContinuousAlternatingMap.wedge_def, hds]
   -- The one-form `ds = ⟪T, ·⟫` is smooth, so the integrand is continuous.
   have hds' : IsSmoothForm I ∞ ds := by
-    obtain ⟨g, hgs, hg⟩ := (inferInstance :
-      IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)).exists_contMDiff
-    obtain rfl : g = fun x ↦ innerSL ℝ := funext fun x ↦ by ext v w; exact (hg x v w).symm
-    rw [funext hds]
-    exact isSmoothForm_ofSubsingleton_iff.2 (hgs.clm_bundle_apply hTs)
+    let g := ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle
+      (IB := I) (n := ∞) (F := E) (V := fun y : M ↦ TangentSpace I y)
+    have hg (x : M) : g.inner x (T x) = innerSL ℝ (T x) := by
+      ext w
+      simp only [g, ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle_inner]
+      -- `RiemannianBundle` installs `RiemannianBundle.g.inner` as the fibre `Inner.inner`.
+      rfl
+    simp only [funext hds, ← hg]
+    exact isSmoothForm_ofSubsingleton_iff.2 (g.contMDiff.clm_bundle_apply hTs)
   let dsF : SmoothForm I M ℝ 1 := ⟨ds, hds'.mem_smoothBundleForms⟩
   let ιF : SmoothForm I M ℝ 1 :=
     ⟨RoughForm.interior T F.val, (F.isSmoothForm.interior hTs).mem_smoothBundleForms⟩
