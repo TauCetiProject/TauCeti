@@ -106,10 +106,10 @@ noncomputable def invariantsHecke (D : HeckeCoset Δ Γ₁ Γ₂)
     fun v ↦ by
       classical
       have hright (x k : G) (hk : k ∈ Γ₂) : f (x * k) = f x :=
-        Γ₁.indicator_doubleCoset_mul_right (D.rep : G) x hk
+        indicator_doubleCoset_mul_right (D.rep : G) x hk
       have hleft (k : Γ₁) (x : G) : (1 : Γ₁ →* R) k * f (k * x) = f x := by
-        simp only [f, MonoidHom.one_apply, one_mul, Set.indicator_apply, Pi.one_apply,
-          mul_mem_doubleCoset_iff k.property]
+        rw [MonoidHom.one_apply, one_mul]
+        exact indicator_doubleCoset_mul_left (D.rep : G) x k.property
       have h := Subgroup.isCosetSystem_out_mul Γ₁ Γ₂ (D.rep : G)
       have hrange := (Subgroup.isCosetSystem_iff_injective_and_range_eq.mp h).2
       have hfin : (Function.support fun q : G ⧸ Γ₂ ↦ f q.out).Finite := by
@@ -135,7 +135,8 @@ theorem invariantsHecke_eq_sum_of_isCosetSystem [Finite (DecompQuotient Γ₁ Γ
   have hv : (v : V) ∈ weightSpace (ρ.comp Γ₂.subtype) 1 :=
     by simpa only [weightSpace_one] using v.property
   rw [invariantsHecke, LinearMap.codRestrict_apply, LinearMap.comp_apply, Submodule.subtype_apply,
-    heckeOperator_apply_eq_sum (fun x _ hk ↦ Γ₁.indicator_doubleCoset_mul_right _ x hk) hv
+    heckeOperator_apply_eq_sum
+      (fun x _ hk ↦ indicator_doubleCoset_mul_right (H := (Γ₁ : Set G)) _ x hk) hv
       (s := Finset.univ) ha.injective.injOn]
   · simp only [Set.indicator_of_mem (ha.mem_doubleCoset _), Pi.one_apply, one_smul]
   · intro x hx
@@ -143,9 +144,10 @@ theorem invariantsHecke_eq_sum_of_isCosetSystem [Finite (DecompQuotient Γ₁ Γ
       ⟨x, Set.mem_of_indicator_ne_zero hx, rfl⟩
     exact ⟨i, Finset.mem_univ i, hi⟩
 
+-- Use the sum formulas explicitly: the linear map already simplifies by the usual linear map
+-- rules, without expanding its applications into sums over `Quotient.out`.
 /-- The value of `invariantsHecke` is the sum over the canonical left coset representatives
 `i.out * D.rep`. -/
-@[simp]
 theorem invariantsHecke_apply [Fintype (DecompQuotient Γ₁ Γ₂ (D.rep : G))]
     (v : invariants (ρ.comp Γ₂.subtype)) :
     (D.invariantsHecke ρ v : V) =

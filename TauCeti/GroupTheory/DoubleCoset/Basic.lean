@@ -25,7 +25,8 @@ This file also records how membership in a double coset `HaK` interacts with mul
   `(h * a) • K`, `h` running over representatives of `H ⧸ (aKa⁻¹).subgroupOf H`.
 * `DoubleCoset.mul_mem_doubleCoset_iff`, `DoubleCoset.mul_mem_doubleCoset_iff_right`: membership
   in `HaK` is invariant under left multiplication by `H` and right multiplication by `K`.
-* `Subgroup.indicator_doubleCoset_mul_right`: the indicator of `H g K` is invariant under right
+* `DoubleCoset.indicator_doubleCoset_mul_left` and `DoubleCoset.indicator_doubleCoset_mul_right`:
+  the indicator of `H g K` is invariant under left multiplication by `H` and right
   multiplication by `K`.
 * `DoubleCoset.mul_mul_mem_doubleCoset`: membership in `HaK` is closed under left multiplication
   by `H` and right multiplication by `K`, for arbitrary subsemigroups `H` and `K`.
@@ -93,9 +94,17 @@ lemma mul_mem_doubleCoset_iff_right {H : Set G} {K : Subgroup G} {b : G} (hb : b
     exact mem_doubleCoset.mpr ⟨x, hx, y * c, K.mul_mem hy hc, by simp only [mul_assoc]⟩
   exact ⟨fun h ↦ by simpa using key (K.inv_mem hb) h, key hb⟩
 
+/-- The indicator of `H g K` is invariant under left multiplication by elements of `H`. -/
+theorem indicator_doubleCoset_mul_left {B : Type*} [Zero B] [One B]
+    {H : Subgroup G} {K : Set G} (g x : G) {h : G} (hh : h ∈ H) :
+    (doubleCoset g H K).indicator (1 : G → B) (h * x) =
+      (doubleCoset g H K).indicator 1 x := by
+  classical
+  simp only [Set.indicator_apply, Pi.one_apply, mul_mem_doubleCoset_iff hh]
+
 /-- The indicator of `H g K` is invariant under right multiplication by elements of `K`. -/
-theorem _root_.Subgroup.indicator_doubleCoset_mul_right {B : Type*} [Zero B] [One B]
-    (H : Subgroup G) {K : Subgroup G} (g x : G) {k : G} (hk : k ∈ K) :
+theorem indicator_doubleCoset_mul_right {B : Type*} [Zero B] [One B]
+    {H : Set G} {K : Subgroup G} (g x : G) {k : G} (hk : k ∈ K) :
     (doubleCoset g H K).indicator (1 : G → B) (x * k) =
       (doubleCoset g H K).indicator 1 x := by
   classical
