@@ -67,6 +67,8 @@ lengths and polynomial valuations to be compared compatibly across directed incl
   `eventually_exists_toInteger_eq`, `eventually_exists_isPrimitiveRoot`: directed-limit lifting
   into sufficiently large coefficient rings.
 * `TauCeti.PadicAlgCl.CoeffRing.toInteger_dvd_iff`: `O.toInteger` reflects divisibility.
+* `TauCeti.PadicAlgCl.CoeffRing.isUnit_natCast_of_not_dvd`: any natural number not divisible by `p`
+  is a unit in every coefficient ring.
 * `TauCeti.PadicAlgCl.CoeffRing.normLength_addVal`, `normLength_addVal_natCast`,
   `normLength_addVal_p`, `normLength_addVal_eval₂`: compatibility of `normLength` with
   `AddValuation.ofNorm (p : ℝ)` and multivariate polynomial evaluation across inclusions `O ≤ O'`.
@@ -223,6 +225,14 @@ theorem norm_pos_of_ne_zero {O : CoeffRing p} {x : O.val} (hx : x ≠ 0) :
 theorem norm_lt_one_of_not_isUnit {O : CoeffRing p} {x : O.val} (hx : ¬IsUnit x) :
     ‖(x : PadicAlgCl p)‖ < 1 :=
   lt_of_le_of_ne (norm_le_one x) fun h ↦ hx (isUnit_iff_norm_eq_one.2 h)
+
+/-- Any natural number `m` not divisible by `p` is a unit in every coefficient ring `O`. -/
+theorem isUnit_natCast_of_not_dvd (O : CoeffRing p) {m : ℕ} (hm : ¬ p ∣ m) :
+    IsUnit (m : O.val) := by
+  rw [isUnit_iff_norm_eq_one]
+  push_cast
+  rw [← map_natCast (algebraMap ℚ_[p] (PadicAlgCl p)), PadicAlgCl.norm_extends]
+  exact Padic.norm_natCast_eq_one_iff.mpr ((Fact.out : p.Prime).coprime_iff_not_dvd.mpr hm)
 
 /-- Every coefficient ring is a discrete valuation ring. -/
 instance instIsDiscreteValuationRing (O : CoeffRing p) : IsDiscreteValuationRing O.val :=

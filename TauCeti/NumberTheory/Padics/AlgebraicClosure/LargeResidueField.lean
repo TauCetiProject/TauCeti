@@ -10,6 +10,8 @@ public import TauCeti.NumberTheory.Padics.AlgebraicClosure.CoeffRing
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import Mathlib.NumberTheory.Cyclotomic.Basic
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import TauCeti.Data.Nat.GCD
+import TauCeti.Data.Nat.Pow
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.RootsOfUnity
 import TauCeti.NumberTheory.Padics.NormedAlgebra
 import TauCeti.RingTheory.RootsOfUnity.LocalRing
@@ -28,8 +30,6 @@ large compared with any affine function of their ramification index.
 
 * `TauCeti.PadicAlgCl.CoeffRing.addVal_p_le_finrank`: if a coefficient ring `O` is contained in a
   finite intermediate extension `K / ℚ_[p]`, then `addVal O.val (p : O.val) ≤ finrank ℚ_[p] K`.
-* `TauCeti.PadicAlgCl.CoeffRing.isUnit_natCast_of_not_dvd`: any natural number `m` not divisible by
-  `p` is a unit in every coefficient ring `O : CoeffRing p`.
 * `TauCeti.PadicAlgCl.CoeffRing.frequently_lt_natCard_residueField`: for any `c b : ℕ`, cofinally
   many coefficient rings `O : CoeffRing p` satisfy
   `c * addVal O.val (p : O.val) + b < Nat.card (ResidueField O.val)`.
@@ -77,24 +77,6 @@ theorem addVal_p_le_finrank (O : CoeffRing p) (K : IntermediateField ℚ_[p] (Pa
     _ = d := hϖ.addVal_pow d
     _ ≤ finrank ℚ_[p] K := Nat.cast_le.mpr hdeg
 
-/-- Any natural number `m` not divisible by `p` is a unit in every coefficient ring `O`. -/
-theorem isUnit_natCast_of_not_dvd (O : CoeffRing p) {m : ℕ} (hm : ¬ p ∣ m) :
-    IsUnit (m : O.val) := by
-  rw [isUnit_iff_norm_eq_one]
-  push_cast
-  rw [← map_natCast (algebraMap ℚ_[p] (PadicAlgCl p)), PadicAlgCl.norm_extends]
-  exact Padic.norm_natCast_eq_one_iff.mpr ((Fact.out : p.Prime).coprime_iff_not_dvd.mpr hm)
-
-private theorem exists_mul_add_lt_pow_sub_one {p : ℕ} (hp : 1 < p) (a b : ℕ) :
-    ∃ k : ℕ, 0 < k ∧ a * k + b < p ^ k - 1 := by
-  let j : ℕ := 2 * a + b + 1
-  refine ⟨j * 2, by positivity, Nat.lt_sub_of_add_lt ?_⟩
-  have hj : j + 1 ≤ p ^ j := Nat.succ_le_of_lt (Nat.lt_pow_self hp)
-  calc
-    a * (j * 2) + b + 1 < (j + 1) ^ 2 := by dsimp only [j]; nlinarith
-    _ ≤ (p ^ j) ^ 2 := Nat.pow_le_pow_left hj 2
-    _ = p ^ (j * 2) := (pow_mul p j 2).symm
-
 /-- For every `c b : ℕ` and every coefficient ring `O₀ : CoeffRing p`, there is a coefficient ring
 `O ≥ O₀` whose residue field has more than `c * addVal O.val p + b` elements. -/
 theorem frequently_lt_natCard_residueField (p : ℕ) [Fact p.Prime] (c b : ℕ) :
@@ -105,7 +87,7 @@ theorem frequently_lt_natCard_residueField (p : ℕ) [Fact p.Prime] (c b : ℕ) 
   let d : ℕ := finrank ℚ_[p] K₀
   obtain ⟨k, hk_pos, hk⟩ : ∃ k : ℕ, 0 < k ∧ c * (d * k) + b < p ^ k - 1 := by
     simpa only [← mul_assoc] using
-      exists_mul_add_lt_pow_sub_one (Fact.out : p.Prime).one_lt (c * d) b
+      Nat.exists_mul_add_lt_pow_sub_one (Fact.out : p.Prime).one_lt (c * d) b
   have hm_ne : p ^ k - 1 ≠ 0 := by
     have : 1 < p ^ k := one_lt_pow₀ (Fact.out : p.Prime).one_lt hk_pos.ne'
     omega
@@ -124,12 +106,8 @@ theorem frequently_lt_natCard_residueField (p : ℕ) [Fact p.Prime] (c b : ℕ) 
     have hmin : (minpoly ℚ_[p] ζ).natDegree ≤ k :=
       Nat.le_of_dvd hk_pos (natDegree_minpoly_dvd_of_pow_prime_pow_sub_one_eq_one hζ.pow_eq_one)
     exact (finrank_sup_le _ _).trans (Nat.mul_le_mul_left d ((adjoin.finrank hζ_int).trans_le hmin))
-  have hnot_dvd : ¬ p ∣ p ^ k - 1 := by
-    intro hdvd
-    have hpow : p ∣ p ^ k := dvd_pow_self p hk_pos.ne'
-    have hsub : p ^ k - (p ^ k - 1) = 1 :=
-      Nat.sub_sub_self (Nat.one_le_pow k p (Fact.out : p.Prime).pos)
-    exact (Fact.out : p.Prime).not_dvd_one (hsub ▸ Nat.dvd_sub hpow hdvd)
+  have hnot_dvd : ¬ p ∣ p ^ k - 1 := (Fact.out : p.Prime).coprime_iff_not_dvd.mp
+    (Nat.coprime_pow_sub_one (Fact.out : p.Prime).ne_zero hk_pos.ne')
   have haddVal : addVal (ofField K).val (p : (ofField K).val) ≤ (d * k : ℕ) :=
     (addVal_p_le_finrank (ofField K) K.toIntermediateField fun _ hx ↦
       (mem_ofField_iff.mp hx).2).trans (Nat.cast_le.mpr hdeg)

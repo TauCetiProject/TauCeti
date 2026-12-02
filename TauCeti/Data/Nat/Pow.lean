@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Nat.Prime.Defs
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Data.Nat.Factors
+import Mathlib.Tactic.Linarith
 
 /-!
 # Powers of natural numbers
@@ -41,6 +42,7 @@ below powers of two stay below the next power of two: `a < 2 ^ m` and `b < 2 ^ n
   `1 < p`, then `a ≤ b`; exponential growth rates are compared by their exponents.
 * `Nat.add_add_one_lt_two_pow_max_add_one`: `a + b + 1 < 2 ^ (max m n + 1)` when `a < 2 ^ m` and
   `b < 2 ^ n`.
+* `Nat.exists_mul_add_lt_pow_sub_one`: for `1 < p`, some `k > 0` has `a * k + b < p ^ k - 1`.
 -/
 
 public section
@@ -129,5 +131,22 @@ theorem add_add_one_lt_two_pow_max_add_one {a b m n : ℕ} (ha : a < 2 ^ m) (hb 
   have := Nat.pow_le_pow_right Nat.two_pos (le_max_right m n)
   rw [pow_succ]
   omega
+
+/-- For `1 < p` and any `a b : ℕ`, some positive exponent `k` makes `p ^ k - 1` exceed the affine
+function `a * k + b`: exponential growth beats linear growth.
+
+Adapted from `New.Selmer.exists_mul_add_one_lt_pow_sub_one` in
+`grh/src/Lib/General/NumberTheory/LargeResidueField.lean` of `lsernau/grh-lean`
+(https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+Apache 2.0, Copyright 2026 Anthropic, PBC), generalized to arbitrary offsets `b`. -/
+theorem exists_mul_add_lt_pow_sub_one {p : ℕ} (hp : 1 < p) (a b : ℕ) :
+    ∃ k : ℕ, 0 < k ∧ a * k + b < p ^ k - 1 := by
+  let j : ℕ := 2 * a + b + 1
+  refine ⟨j * 2, by omega, Nat.lt_sub_of_add_lt ?_⟩
+  have hj : j + 1 ≤ p ^ j := Nat.succ_le_of_lt (Nat.lt_pow_self hp)
+  calc
+    a * (j * 2) + b + 1 < (j + 1) ^ 2 := by dsimp only [j]; nlinarith
+    _ ≤ (p ^ j) ^ 2 := Nat.pow_le_pow_left hj 2
+    _ = p ^ (j * 2) := (pow_mul p j 2).symm
 
 end Nat
