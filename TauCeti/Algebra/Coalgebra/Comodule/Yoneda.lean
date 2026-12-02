@@ -11,10 +11,10 @@ import TauCeti.Algebra.Coalgebra.Convolution
 /-!
 # Comodules from natural actions on points
 
-Let `H` be a commutative bialgebra over a commutative ring `R` and `V` an `R`-module. A
+Let `H` be a commutative bialgebra over a commutative semiring `R` and `V` an `R`-module. A
 comodule structure on `V` makes each point `g : H →ₐ[R] A` act on the scalar extension
 `A ⊗[R] V` by the `A`-linear map `TauCeti.Comodule.endOfPoint V g`; these actions are
-multiplicative in `g` and natural in the commutative value ring `A`. This file proves the
+multiplicative in `g` and natural in the commutative value semiring `A`. This file proves the
 converse, which is the Yoneda lemma for representations: a family of `A`-linear actions of the
 convolution monoids `WithConv (H →ₐ[R] A)` on `A ⊗[R] V`, multiplicative and natural in `A`, is
 `endOfPoint` for exactly one comodule structure on `V` (`TauCeti.Comodule.ofNaturality`,
@@ -51,14 +51,14 @@ open WithConv
 
 namespace TauCeti.Comodule
 
-universe u w
+universe u v w
 
-variable {R : Type u} [CommRing R] {H : Type u} [CommRing H] [Bialgebra R H]
+variable {R : Type u} [CommSemiring R] {H : Type v} [CommSemiring H] [Bialgebra R H]
   {V : Type w} [AddCommMonoid V] [Module R V]
 
 section Naturality
 
-variable (ρ : ∀ (A : Type u) [CommRing A] [Algebra R A],
+variable (ρ : ∀ (A : Type v) [CommSemiring A] [Algebra R A],
     WithConv (H →ₐ[R] A) →* Module.End A (A ⊗[R] V))
 
 /-- The coaction defined by a family of actions on points: `v` is sent to the action of the
@@ -72,14 +72,14 @@ private theorem coactOfNaturality_apply (v : V) :
       TensorProduct.comm R H V (ρ H (toConv (AlgHom.id R H)) (1 ⊗ₜ[R] v)) :=
   rfl
 
-variable {ρ} (hρ : ∀ (A B : Type u) [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]
+variable {ρ} (hρ : ∀ (A B : Type v) [CommSemiring A] [Algebra R A] [CommSemiring B] [Algebra R B]
     (φ : A →ₐ[R] B) (g : WithConv (H →ₐ[R] A)) (x : A ⊗[R] V),
     LinearMap.rTensor V φ.toLinearMap (ρ A g x) =
       ρ B (AlgHom.mapValue φ g) (LinearMap.rTensor V φ.toLinearMap x))
 
 include hρ in
 /-- Naturality computes the action of every point from the action of the universal point. -/
-private theorem apply_one_tmul_eq_rTensor {A : Type u} [CommRing A] [Algebra R A]
+private theorem apply_one_tmul_eq_rTensor {A : Type v} [CommSemiring A] [Algebra R A]
     (g : WithConv (H →ₐ[R] A)) (v : V) :
     ρ A g (1 ⊗ₜ[R] v) =
       LinearMap.rTensor V g.ofConv.toLinearMap (ρ H (toConv (AlgHom.id R H)) (1 ⊗ₜ[R] v)) := by
@@ -88,7 +88,7 @@ private theorem apply_one_tmul_eq_rTensor {A : Type u} [CommRing A] [Algebra R A
 
 include hρ in
 /-- The action of a point on a pure tensor, computed from the universal point. -/
-private theorem apply_tmul_eq {A : Type u} [CommRing A] [Algebra R A]
+private theorem apply_tmul_eq {A : Type v} [CommSemiring A] [Algebra R A]
     (g : WithConv (H →ₐ[R] A)) (a : A) (v : V) :
     ρ A g (a ⊗ₜ[R] v) =
       a • LinearMap.rTensor V g.ofConv.toLinearMap
@@ -99,9 +99,15 @@ include hρ in
 private theorem counit_coactOfNaturality :
     Coalgebra.counit.lTensor V ∘ₗ coactOfNaturality ρ = (TensorProduct.mk R V R).flip 1 := by
   ext v
-  have h := apply_one_tmul_eq_rTensor hρ (1 : WithConv (H →ₐ[R] R)) v
+  have h := apply_one_tmul_eq_rTensor hρ (1 : WithConv (H →ₐ[R] H)) v
   rw [map_one, one_apply_eq_self] at h
-  rw [Bialgebra.ofConv_one_eq_counitAlgHom, Bialgebra.toLinearMap_counitAlgHom] at h
+  have h := congrArg (LinearMap.rTensor V (Coalgebra.counit : H →ₗ[R] R)) h
+  have hc : (Coalgebra.counit : H →ₗ[R] R) ∘ₗ
+      (1 : WithConv (H →ₐ[R] H)).ofConv.toLinearMap = Coalgebra.counit := by
+    ext x
+    simp [AlgHom.convOne_def]
+  simp only [LinearMap.rTensor_tmul, Bialgebra.counit_one,
+    ← LinearMap.rTensor_comp_apply, hc] at h
   simp only [LinearMap.coe_comp, Function.comp_apply, coactOfNaturality_apply,
     LinearMap.lTensor_comm, ← h, TensorProduct.comm_tmul, LinearMap.flip_apply,
     TensorProduct.mk_apply]
@@ -159,7 +165,8 @@ private theorem coassoc_coactOfNaturality :
 
 /-- **The comodule structure defined by a natural action on points.** A family `ρ` of
 `A`-linear actions of the convolution monoids `WithConv (H →ₐ[R] A)` on the scalar extensions
-`A ⊗[R] V`, natural in the commutative value ring `A` (`hρ`), defines a comodule structure on `V`:
+`A ⊗[R] V`, natural in the commutative value semiring `A` (`hρ`), defines a comodule structure
+on `V`:
 the coaction of `v` is the action of the universal point `AlgHom.id R H` on `1 ⊗ v`. Its points
 act by `ρ` (`TauCeti.Comodule.endOfPoint_ofNaturality`), and it is the only comodule structure
 with this property (`TauCeti.Comodule.eq_ofNaturality`). -/
@@ -178,7 +185,7 @@ theorem coact_ofNaturality_apply (v : V) :
   (rfl)
 
 /-- **The points of the comodule `TauCeti.Comodule.ofNaturality` act by the given family.** -/
-theorem endOfPoint_ofNaturality (A : Type u) [CommRing A] [Algebra R A]
+theorem endOfPoint_ofNaturality (A : Type v) [CommSemiring A] [Algebra R A]
     (g : WithConv (H →ₐ[R] A)) :
     letI := ofNaturality hρ
     endOfPoint V g.ofConv = ρ A g := by
@@ -189,7 +196,7 @@ theorem endOfPoint_ofNaturality (A : Type u) [CommRing A] [Algebra R A]
 /-- **Uniqueness of the comodule structure with given point actions.** A comodule structure on
 `V` whose points act by a natural family `ρ` is `TauCeti.Comodule.ofNaturality`. -/
 theorem eq_ofNaturality [c : Comodule R H V]
-    (hc : ∀ (A : Type u) [CommRing A] [Algebra R A] (g : WithConv (H →ₐ[R] A)),
+    (hc : ∀ (A : Type v) [CommSemiring A] [Algebra R A] (g : WithConv (H →ₐ[R] A)),
       endOfPoint V g.ofConv = ρ A g) :
     c = ofNaturality hρ := by
   refine Comodule.ext (LinearMap.ext fun v ↦ ?_)

@@ -13,6 +13,7 @@ import TauCeti.Algebra.AlgebraicGroup.Unipotent.Diagonalizable
 import TauCeti.Algebra.Coalgebra.Comodule.Yoneda
 import TauCeti.LinearAlgebra.Dual.BaseChange
 import TauCeti.LinearAlgebra.SymmetricAlgebra.FiniteType
+import Mathlib.Algebra.Ring.Ext
 
 /-!
 # Diagonalizable subgroups modulo the centre of the unipotent radical
@@ -170,33 +171,39 @@ variable {X : Type u} [CommGroup X] (π : G →ₐc[k] MonoidAlgebra k X)
 
 /-- The action of the points of the diagonalizable group `D(X)`, through `π`, on the scalar
 extensions of the dual of the primitive elements of the centre, by conjugation. -/
-private def centerAction (A : Type u) [CommRing A] [Algebra k A] :
+private def centerAction (A : Type u) [CommSemiring A] [Algebra k A] :
     WithConv (MonoidAlgebra k X →ₐ[k] A) →*
-      Module.End A (A ⊗[k] Module.Dual k (centerPrimitive G)) where
-  toFun t := (Module.Dual.baseChangeLinearMapEquiv).symm.toLinearMap ∘ₗ
-    (unipotentRadicalCenterConjLinearAut G A (BialgHom.mapDomain π t)).toLinearMap ∘ₗ
-      (Module.Dual.baseChangeLinearMapEquiv).toLinearMap
-  map_one' := LinearMap.ext fun x ↦ by
-    simp only [map_one, LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe,
-      one_apply_eq_self, LinearEquiv.symm_apply_apply]
-  map_mul' s t := LinearMap.ext fun x ↦ by
-    simp only [map_mul, LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe,
-      mul_apply_eq_comp, LinearEquiv.apply_symm_apply]
+      Module.End A (A ⊗[k] Module.Dual k (centerPrimitive G)) :=
+  letI : CommRing A := (algebraMap k A).commSemiringToCommRing
+  { toFun t := (Module.Dual.baseChangeLinearMapEquiv).symm.toLinearMap ∘ₗ
+      (unipotentRadicalCenterConjLinearAut G A (BialgHom.mapDomain π t)).toLinearMap ∘ₗ
+        (Module.Dual.baseChangeLinearMapEquiv).toLinearMap
+    map_one' := LinearMap.ext fun x ↦ by
+      simp only [map_one, LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe,
+        one_apply_eq_self, LinearEquiv.symm_apply_apply]
+    map_mul' s t := LinearMap.ext fun x ↦ by
+      simp only [map_mul, LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe,
+        mul_apply_eq_comp, LinearEquiv.apply_symm_apply] }
 
 private theorem baseChangeLinearMapEquiv_centerAction (A : Type u) [CommRing A] [Algebra k A]
     (t : WithConv (MonoidAlgebra k X →ₐ[k] A)) (x : A ⊗[k] Module.Dual k (centerPrimitive G)) :
     Module.Dual.baseChangeLinearMapEquiv (centerAction G π A t x) =
       unipotentRadicalCenterConjLinearAut G A (BialgHom.mapDomain π t)
         (Module.Dual.baseChangeLinearMapEquiv x) := by
+  have hring : (algebraMap k A).commSemiringToCommRing = ‹CommRing A› :=
+    CommRing.ext rfl rfl
   simp only [centerAction, MonoidHom.coe_mk, OneHom.coe_mk, LinearMap.coe_comp,
     Function.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
+  congr!
 
 /-- The conjugation action on the centre is natural in the value algebra. -/
-private theorem rTensor_centerAction (A B : Type u) [CommRing A] [Algebra k A] [CommRing B]
+private theorem rTensor_centerAction (A B : Type u) [CommSemiring A] [Algebra k A] [CommSemiring B]
     [Algebra k B] (φ : A →ₐ[k] B) (t : WithConv (MonoidAlgebra k X →ₐ[k] A))
     (x : A ⊗[k] Module.Dual k (centerPrimitive G)) :
     LinearMap.rTensor _ φ.toLinearMap (centerAction G π A t x) =
       centerAction G π B (AlgHom.mapValue φ t) (LinearMap.rTensor _ φ.toLinearMap x) := by
+  let : CommRing A := (algebraMap k A).commSemiringToCommRing
+  let : CommRing B := (algebraMap k B).commSemiringToCommRing
   refine (Module.Dual.baseChangeLinearMapEquiv).injective ?_
   rw [baseChangeLinearMapEquiv_centerAction, AlgHom.baseChangeLinearMapEquiv_rTensor,
     AlgHom.baseChangeLinearMapEquiv_rTensor, baseChangeLinearMapEquiv_centerAction,
