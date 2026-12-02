@@ -292,20 +292,72 @@ section Parametric
 variable {Λ : Type*} [NormedAddCommGroup Λ] [NormedSpace ℝ Λ] [CompleteSpace Λ]
   {M : Λ → X → X} (hM : ∀ c, LipschitzOnWith ε (M c) (closedBall 0 r)) {U : Set Λ} {c₀ : Λ}
 
+omit [NormedSpace ℝ Λ] [CompleteSpace Λ] in
+/-- Continuous dependence on a parameter, the case `n = 0` of
+`ContinuousLinearMap.contDiffAt_localStableGraphMap_prod_of_uniformContDiffOn`: if
+`(c, x) ↦ M c x` is uniformly continuous on `U × ball 0 r`, with `0 < r`, then the local stable
+graph map of `M c` at `ξ` is continuous in `(ξ, c)` on `univ × interior U`. It is Lipschitz in `ξ`
+with a constant independent of `c`, and uniformly close remainders give uniformly close graph
+maps. -/
+private theorem continuousOn_localStableGraphMap_prod (hr0 : 0 < r)
+    (hMu : UniformContinuousOn (fun p : Λ × X ↦ M p.1 p.2) (U ×ˢ ball (0 : X) r)) :
+    ContinuousOn
+      (fun p : X × Λ ↦ localStableGraphMap A P (M p.2) r hs hu hr (hM p.2) hsmall p.1)
+      (univ ×ˢ interior U) := by
+  have hα : 0 < α := pos_of_two_mul_mul_lt hsmall
+  have hq : (0 : ℝ) < 1 - 2 * K * ((ε * 2 : ℝ≥0) : ℝ) / α := by
+    have hsmallR : 2 * (K : ℝ) * ((ε * 2 : ℝ≥0) : ℝ) < α := by exact_mod_cast hsmall
+    linarith [(div_lt_one (show (0 : ℝ) < α by exact_mod_cast hα)).2 hsmallR]
+  set C : ℝ := 2 * K / α / (1 - 2 * K * ((ε * 2 : ℝ≥0) : ℝ) / α) with hCdef
+  have hC : 0 ≤ C := div_nonneg (by positivity) hq.le
+  have key (d : ℝ) : 2 * (K : ℝ) * d / α / (1 - 2 * K * ((ε * 2 : ℝ≥0) : ℝ) / α) = C * d := by
+    rw [hCdef]
+    ring
+  refine continuousOn_prod_of_continuousOn_lipschitzOnWith _ _ (fun ξ _ ↦ ?_)
+    fun c _ ↦ (lipschitzWith_localStableGraphMap hs hu hr (hM c) hsmall).lipschitzOnWith
+  refine Metric.continuousOn_iff.2 fun c hc e he ↦ ?_
+  have hd : 0 < e / (C + 1) := div_pos he (by linarith)
+  obtain ⟨δ, hδ, hMδ⟩ := Metric.uniformContinuousOn_iff.1 hMu _ hd
+  refine ⟨δ, hδ, fun c' hc' hcc' ↦ ?_⟩
+  -- `M c'` and `M c` are `e / (C + 1)`-close on the open ball, hence on its closure.
+  have hclose (z : X) (hz : z ∈ closedBall (0 : X) r) : ‖M c' z - M c z‖ ≤ e / (C + 1) := by
+    have hcont : ContinuousOn (fun z ↦ ‖M c' z - M c z‖) (closedBall (0 : X) r) :=
+      ((hM c').continuousOn.sub (hM c).continuousOn).norm
+    have hz' : z ∈ closure (ball (0 : X) r) := by rwa [closure_ball (0 : X) hr0.ne']
+    refine ContinuousWithinAt.closure_le hz' ((hcont z hz).mono ball_subset_closedBall)
+      continuousWithinAt_const fun y hy ↦ ?_
+    have h := hMδ (c', y) ⟨interior_subset hc', hy⟩ (c, y) ⟨interior_subset hc, hy⟩
+      (by simpa [Prod.dist_eq, hδ] using hcc')
+    rw [dist_eq_norm] at h
+    exact h.le
+  refine (dist_lyapunovPerronGraphMap_le_of_norm_sub_le hs hu hα
+    ((hM c').comp_radialRetraction hr) ((hM c).comp_radialRetraction hr) hsmall hsmall
+    (fun z ↦ hclose _ (TauCeti.radialRetraction_mem_closedBall hr z)) ξ).trans_lt ?_
+  rw [key, mul_div_assoc', div_lt_iff₀ (by linarith)]
+  nlinarith
+
 /-- **The local stable graph map depends smoothly on a parameter.** Let `M c` be nonlinearities,
 depending on a parameter `c` in a Banach space, that are `ε`-Lipschitz on the closed ball of
 radius `r`, where `M c₀` vanishes at the equilibrium. Suppose that `(c, x) ↦ M c x` is
-uniformly `C^n` (`TauCeti.UniformContDiffOn`), for some `n ≥ 1`, on `U × ball 0 r` for a
-neighborhood `U` of `c₀` in the parameter space. Then the local stable graph map of `M c` at `ξ` is
-jointly `C^n` in `(ξ, c)` at `(ξ₀, c₀)`, for every `ξ₀` small enough that the uniform bound
-`K / (1 - 2 K (2 ε) / α) ‖ξ₀‖` on the Lyapunov--Perron solution is less than `r`. -/
+uniformly `C^n` (`TauCeti.UniformContDiffOn`) on `U × ball 0 r` for a neighborhood `U` of `c₀`
+in the parameter space. Then the local stable graph map of `M c` at `ξ` is jointly `C^n` in
+`(ξ, c)` at `(ξ₀, c₀)`, for every `ξ₀` small enough that the uniform bound
+`K / (1 - 2 K (2 ε) / α) ‖ξ₀‖` on the Lyapunov--Perron solution is less than `r`. For `n = 0`
+this is continuity near `(ξ₀, c₀)`. -/
 theorem contDiffAt_localStableGraphMap_prod_of_uniformContDiffOn (hM0 : M c₀ 0 = 0)
-    {n : ℕ} (hn : 1 ≤ n) (hU : U ∈ 𝓝 c₀)
+    {n : ℕ} (hU : U ∈ 𝓝 c₀)
     (hMn : TauCeti.UniformContDiffOn ℝ n (fun p : Λ × X ↦ M p.1 p.2) (U ×ˢ ball (0 : X) r))
     {ξ₀ : X} (hξ₀ : (K : ℝ) / (1 - 2 * K * ((ε : ℝ) * 2) / α) * ‖ξ₀‖ < r) :
     ContDiffAt ℝ n
       (fun p : X × Λ ↦ localStableGraphMap A P (M p.2) r hs hu hr (hM p.2) hsmall p.1)
       (ξ₀, c₀) := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · have hr0 : 0 < r :=
+      (mul_nonneg (lyapunovPerronBound_nonneg hsmall) (norm_nonneg ξ₀)).trans_lt hξ₀
+    rw [Nat.cast_zero, contDiffAt_zero]
+    exact ⟨_, prod_mem_nhds univ_mem (interior_mem_nhds.2 hU),
+      continuousOn_localStableGraphMap_prod hs hu hr hsmall hM hr0
+        (TauCeti.uniformContDiffOn_zero_iff.1 hMn)⟩
   have hα : 0 < α := pos_of_two_mul_mul_lt hsmall
   obtain ⟨η, hη, hηU⟩ := Metric.mem_nhds_iff.1 (interior_mem_nhds.2 hU)
   have hδ : 0 < min η (r - (K : ℝ) / (1 - 2 * K * ((ε : ℝ) * 2) / α) * ‖ξ₀‖) :=
@@ -563,7 +615,7 @@ reversal. -/
 theorem contDiffAt_localUnstableGraphMap_prod_of_uniformContDiffOn {Λ : Type*}
     [NormedAddCommGroup Λ] [NormedSpace ℝ Λ] [CompleteSpace Λ] {M : Λ → X → X}
     (hM : ∀ c, LipschitzOnWith ε (M c) (closedBall 0 r)) {c₀ : Λ} (hM0 : M c₀ 0 = 0)
-    {n : ℕ} (hn : 1 ≤ n) {U : Set Λ} (hU : U ∈ 𝓝 c₀)
+    {n : ℕ} {U : Set Λ} (hU : U ∈ 𝓝 c₀)
     (hMn : TauCeti.UniformContDiffOn ℝ n (fun p : Λ × X ↦ M p.1 p.2) (U ×ˢ ball (0 : X) r))
     {ξ₀ : X} (hξ₀ : (K : ℝ) / (1 - 2 * K * ((ε : ℝ) * 2) / α) * ‖ξ₀‖ < r) :
     ContDiffAt ℝ n
@@ -571,7 +623,7 @@ theorem contDiffAt_localUnstableGraphMap_prod_of_uniformContDiffOn {Λ : Type*}
       (ξ₀, c₀) :=
   contDiffAt_localStableGraphMap_prod_of_uniformContDiffOn
     (norm_exp_smul_neg_id_sub_apply_le A P hu) (norm_exp_smul_neg_sub_id_sub_apply_le A P hs) hr
-    hsmall (M := fun c ↦ -M c) (fun c ↦ (hM c).neg) (by simp [hM0]) hn hU hMn.neg hξ₀
+    hsmall (M := fun c ↦ -M c) (fun c ↦ (hM c).neg) (by simp [hM0]) hU hMn.neg hξ₀
 
 /-- The local unstable graph map has the same Lipschitz bound as the stable graph map. -/
 theorem lipschitzWith_localUnstableGraphMap :
