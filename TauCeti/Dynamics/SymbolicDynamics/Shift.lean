@@ -29,6 +29,8 @@ the shift by `g⁻¹`.
   under `mulShift g` is invariant under every `mulShift (g ^ k)` (additively, `shift (k • g)`).
 * `SymbolicDynamics.FullShift.iterateMulAct_shift_smul_eq_comp`: under the action of the iterates
   of `shift g`, `n • x = x ∘ (n • g + ·)`.
+* `SymbolicDynamics.FullShift.mulShift_inv_eq`, `SymbolicDynamics.FullShift.shift_neg_eq`: on a
+  commutative group, `mulShift g⁻¹ x = (h ↦ x (h / g))` and `shift (-g) x = (h ↦ x (h - g))`.
 * `SymbolicDynamics.FullShift.arrowAction_smul_eq_mulShift`: under `arrowAction`,
   `g • x = mulShift g⁻¹ x`.
 * `SymbolicDynamics.FullShift.arrowAction_multiplicative_smul_eq_shift`: under `arrowAction` of
@@ -92,6 +94,18 @@ theorem arrowAction_smul_eq_mulShift (g : G) (x : G → A) :
   (rfl)
 
 end Group
+
+section CommGroup
+
+variable [CommGroup G]
+
+/-- On a commutative group, the shift by `g⁻¹` reads `x` at `h / g`. -/
+@[to_additive /-- On a commutative additive group, the shift by `-g` reads `x` at `h - g`. -/]
+theorem mulShift_inv_eq (g : G) (x : G → A) : mulShift g⁻¹ x = fun h ↦ x (h / g) := by
+  funext h
+  rw [mulShift_apply, div_eq_mul_inv, mul_comm]
+
+end CommGroup
 
 /-- The Bernoulli action of `Multiplicative Λ` on `Λ → A` (Mathlib's `arrowAction`, with `Λ` acting
 on itself by translation) is the shift by `-toAdd g`: `(g • x) n = x (-toAdd g + n)`. -/

@@ -10,7 +10,9 @@ public import TauCeti.AlgebraicGeometry.Modules.RationalFunctions
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 public import Mathlib.AlgebraicGeometry.FunctionField
 public import Mathlib.AlgebraicGeometry.ResidueField
+public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 
 /-!
 # Algebra structures induced by a scheme over an affine base
@@ -52,6 +54,11 @@ the base, stalk, and function-field algebra structures form a scalar tower.
 * `TauCeti.AlgebraicGeometry.exists_affineOpen_isFractionRing`: an integral scheme over `Spec k`
   has a nonempty affine open `U` whose sections are a `k`-algebra with fraction field the function
   field, compatibly with the structure morphism.
+* `TauCeti.AlgebraicGeometry.finiteType_sections_of_locallyOfFiniteType`: if `X` is locally of
+  finite type over `Spec k`, the functions on every affine open form a finitely generated
+  `k`-algebra.
+* `TauCeti.AlgebraicGeometry.essFiniteType_stalk`: if `X` is locally of finite type over
+  `Spec k`, every local ring of `X` is essentially of finite type over `k`.
 -/
 
 public section
@@ -568,5 +575,47 @@ theorem globalRationalFunctionsEquivFunctionField_apply
 end RationalFunctions
 
 end AlgebraicGeometry.Scheme
+
+namespace TauCeti.AlgebraicGeometry
+
+section FiniteType
+
+variable (k : Type u) [CommRing k] (X : Scheme.{u}) [X.Over (Spec (.of k))]
+
+/-- If `X` is locally of finite type over `Spec k`, then the ring of functions `Γ(X, U)` on every
+affine open `U` is a finitely generated `k`-algebra. -/
+theorem finiteType_sections_of_locallyOfFiniteType [LocallyOfFiniteType (X ↘ Spec (.of k))]
+    (U : X.affineOpens) :
+    letI : Algebra k Γ(X, U) :=
+      ((X.baseRingToStructurePresheaf k).app (.op U.val)).hom.toAlgebra
+    Algebra.FiniteType k Γ(X, U) := by
+  let : Algebra k Γ(X, U) :=
+    ((X.baseRingToStructurePresheaf k).app (.op U.val)).hom.toAlgebra
+  let : U.property.fromSpec.IsOver (Spec (.of k)) := isOver_fromSpec k X U
+  have : IsOpenImmersion U.property.fromSpec := IsAffineOpen.isOpenImmersion_fromSpec U.property
+  have hc : LocallyOfFiniteType (U.property.fromSpec ≫ X ↘ Spec (.of k)) := inferInstance
+  rw [HomIsOver.comp_over (f := U.property.fromSpec) (S := Spec (.of k))] at hc
+  exact RingHom.finiteType_algebraMap.mp (HasRingHomProperty.Spec_iff.mp hc)
+
+/-- If `X` is locally of finite type over `Spec k`, then every local ring `𝒪_{X,x}` is essentially
+of finite type over `k`: it is a localization of the finitely generated `k`-algebra of functions on
+an affine open neighbourhood of `x`. In particular `Ω[𝒪_{X,x}⁄k]` is a finitely generated
+`𝒪_{X,x}`-module. -/
+instance essFiniteType_stalk [LocallyOfFiniteType (X ↘ Spec (.of k))] (x : X) :
+    Algebra.EssFiniteType k (X.presheaf.stalk x) := by
+  obtain ⟨U, hU, hxU, -⟩ := exists_isAffineOpen_mem_and_subset (TopologicalSpace.Opens.mem_top x)
+  let : Algebra k Γ(X, U) := ((X.baseRingToStructurePresheaf k).app (.op U)).hom.toAlgebra
+  have : Algebra.FiniteType k Γ(X, U) := finiteType_sections_of_locallyOfFiniteType k X ⟨U, hU⟩
+  let := TopCat.Presheaf.algebra_section_stalk X.presheaf ⟨x, hxU⟩
+  have : IsScalarTower k Γ(X, U) (X.presheaf.stalk x) :=
+    Scheme.isScalarTower_base_section_stalk k X (⟨x, hxU⟩ : U)
+  have := hU.isLocalization_stalk ⟨x, hxU⟩
+  have : Algebra.EssFiniteType Γ(X, U) (X.presheaf.stalk x) :=
+    .of_isLocalization _ (hU.primeIdealOf ⟨x, hxU⟩).asIdeal.primeCompl
+  exact .comp k Γ(X, U) _
+
+end FiniteType
+
+end TauCeti.AlgebraicGeometry
 
 end

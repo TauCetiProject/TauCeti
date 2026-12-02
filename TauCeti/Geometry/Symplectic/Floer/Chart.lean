@@ -61,7 +61,8 @@ In the chart at a point `α`, the equation becomes a coordinate Floer equation o
   (`TauCeti.Floer.contDiffOn_almostComplexInChartAt_uncurry_const`,
   `TauCeti.SmoothTwoForm.contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const`). A smooth
   structure, as a constant family, is `Cⁿ` in every chart
-  (`TauCeti.Floer.contDiffOn_almostComplexInChartAt_const`), and the Hamiltonian vector field of
+  (`TauCeti.Floer.contDiffOn_almostComplexInChartAt_const`) and does not depend on the parameter
+  there (`TauCeti.Floer.almostComplexInChartAt_const`), and the Hamiltonian vector field of
   the zero Hamiltonian vanishes in every chart
   (`TauCeti.SmoothTwoForm.contDiffOn_hamiltonianVectorFieldInChartAt_zero`) and under every
   pushforward (`TauCeti.SmoothTwoForm.norm_mvfderiv_hamiltonianVectorField_zero_le_zero`). The
@@ -204,6 +205,13 @@ theorem almostComplexInChartAt_apply_apply {y : E} (hy : y ∈ (extChartAt I α)
 /-- Reparametrizing a family of structures reparametrizes the family read in the chart. -/
 theorem almostComplexInChartAt_comp {Q : Type*} (f : Q → P) (p : Q × E) :
     almostComplexInChartAt I α (fun z ↦ J (f z)) p = almostComplexInChartAt I α J (f p.1, p.2) :=
+  (rfl)
+
+/-- A constant family of structures read in the chart does not depend on the parameter. -/
+theorem almostComplexInChartAt_const (J : (x : M) → AlmostComplexStructure (TangentSpace I x))
+    (z z' : P) (y : E) :
+    almostComplexInChartAt I α (fun (_ : P) ↦ J) (z, y) =
+      almostComplexInChartAt I α (fun (_ : P) ↦ J) (z', y) :=
   (rfl)
 
 /-- The family read in the chart of the constant family `(r, q) ↦ J q` over a further parameter
@@ -671,18 +679,19 @@ omit [FiniteDimensional ℝ E] in
 /-- **Continuity of a Hamiltonian vector field at a point from its reading in one chart.** On a
 boundaryless manifold, let the Hamiltonian vector field of a family of Hamiltonians `K(z)`, read in
 the chart at `x₀`, be continuous on `U × (extChartAt I x₀).target` for an open set `U` of the
-domain. Then `(z, x) ↦ X_{K(z)}(x)` is continuous at `(z₀, x₀)` for `z₀ ∈ U`, as a map into the
-tangent bundle. -/
+space `Q` of the points `z`, such as the domain or a space of parameters times the domain. Then
+`(z, x) ↦ X_{K(z)}(x)` is continuous at `(z₀, x₀)` for `z₀ ∈ U`, as a map into the tangent
+bundle. -/
 theorem continuousAt_hamiltonianVectorField_of_continuousOn_inChartAt [I.Boundaryless]
-    (ω : SmoothTwoForm I M) {K : ℝ × ℝ → M → ℝ} {U : Set (ℝ × ℝ)} (hU : IsOpen U) {z₀ : ℝ × ℝ}
-    (hz₀ : z₀ ∈ U) {x₀ : M}
+    (ω : SmoothTwoForm I M) {Q : Type*} [TopologicalSpace Q] {K : Q → M → ℝ} {U : Set Q}
+    (hU : IsOpen U) {z₀ : Q} (hz₀ : z₀ ∈ U) {x₀ : M}
     (hK : ContinuousOn (ω.hamiltonianVectorFieldInChartAt x₀ K) (U ×ˢ (extChartAt I x₀).target)) :
-    ContinuousAt (fun p : (ℝ × ℝ) × M ↦
+    ContinuousAt (fun p : Q × M ↦
       (⟨p.2, ω.hamiltonianVectorField (K p.1) p.2⟩ : TangentBundle I M)) (z₀, x₀) := by
   refine (FiberBundle.continuousAt_totalSpace E _).2 ⟨continuousAt_snd, ?_⟩
   -- Near `(z₀, x₀)`, the fibre coordinate in the trivialization at `x₀` is the vector field read
   -- in the chart at `x₀`.
-  have hev : (fun p : (ℝ × ℝ) × M ↦ ω.hamiltonianVectorFieldInChartAt x₀ K
+  have hev : (fun p : Q × M ↦ ω.hamiltonianVectorFieldInChartAt x₀ K
       (p.1, extChartAt I x₀ p.2)) =ᶠ[𝓝 (z₀, x₀)] fun p ↦
       (trivializationAt E (TangentSpace I) x₀ ⟨p.2, ω.hamiltonianVectorField (K p.1) p.2⟩).2 := by
     filter_upwards [continuousAt_snd.preimage_mem_nhds (extChartAt_source_mem_nhds (I := I) x₀)]

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SchwartzBruhat
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SchwartzBruhat.Basic
 import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.ZLattice
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.IdealLattice
@@ -19,7 +19,7 @@ import TauCeti.Topology.Algebra.Support
 
 Let `K` be a number field with adeles `𝔸_K = K_∞ × 𝔸_f`, `S(𝔸_K)` the adelic Schwartz–Bruhat
 space and `𝓕 f (y) = ∫ ψ (-x y) f (x) dμ_𝔸 (x)` the adelic Fourier transform of
-`TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SchwartzBruhat`, for the standard
+`TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SchwartzBruhat.Basic`, for the standard
 character `ψ` and the normalized Haar measure `μ_𝔸 = μ_∞ × μ_f`. This file proves **Poisson
 summation** for the lattice `K ⊂ 𝔸_K`: for `f ∈ S(𝔸_K)` both `γ ↦ f γ` and `γ ↦ 𝓕 f γ` are
 summable over `K`, and
@@ -89,18 +89,6 @@ private theorem coe_dual_mul_inv (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
       FractionalIdeal.dual ℤ ℚ (I : FractionalIdeal (𝓞 K)⁰ K) := by
   rw [Units.val_mul, Units.val_mk0, Units.val_inv_eq_inv_val,
     ← FractionalIdeal.dual_eq_mul_inv]
-
-/-- The points of a fractional ideal `I`, as a subset of `K`, are in bijection with its lattice
-`σ(I)` by the mixed embedding. -/
-private def coeIdealLatticeEquiv (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
-    ((I : FractionalIdeal (𝓞 K)⁰ K) : Set K) ≃ idealLattice K I :=
-  (Equiv.subtypeEquivRight fun _ ↦
-    SetLike.mem_coe.trans FractionalIdeal.mem_coeToSubmodule.symm).trans (idealLatticeEquiv I)
-
-private theorem coe_coeIdealLatticeEquiv (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
-    (x : ((I : FractionalIdeal (𝓞 K)⁰ K) : Set K)) :
-    (coeIdealLatticeEquiv I x : mixedSpace K) = mixedEmbedding K x := by
-  simp [coeIdealLatticeEquiv]
 
 /-- `|d_K|^(1/2) ≠ 0`. -/
 private theorem sqrt_abs_discr_ne_zero : √|(discr K : ℝ)| ≠ 0 :=
@@ -230,7 +218,7 @@ private theorem hasSum_adeleTensor_indicator_algebraMap (φ : 𝓢(mixedSpace K,
     rw [← (Equiv.addLeft b).hasSum_iff]
     simp only [comp_def, Equiv.coe_addLeft, adeleTensor_indicator_algebraMap_add]
     rw [← hasSum_subtype_iff_indicator]
-    simpa only [comp_def, coe_coeIdealLatticeEquiv] using
+    simpa only [comp_def, coe_coeIdealLatticeEquiv, SetLike.coe_sort_coe] using
       ((coeIdealLatticeEquiv I).hasSum_iff
         (f := fun ℓ : idealLattice K I ↦ φ (mixedEmbedding K b + ℓ))).2
         (ZLattice.summable_poisson_left (idealLattice K I) φ (mixedEmbedding K b)).hasSum
@@ -247,7 +235,7 @@ private theorem hasSum_adeleTensor_indicator_algebraMap (φ : 𝓢(mixedSpace K,
         (((finiteAdeleHaar K).real (finiteAdelicIdeal I) : ℂ) * 2 ^ nrComplexPlaces K))
     rw [← e.hasSum_iff] at h
     simpa only [comp_def, e, Equiv.trans_apply, Equiv.neg_apply, NegMemClass.coe_neg,
-      coe_idealLatticeEquivMixedDual, coe_coeIdealLatticeEquiv] using h
+      coe_idealLatticeEquivMixedDual, coe_coeIdealLatticeEquiv, SetLike.coe_sort_coe] using h
 
 open scoped Classical in
 /-- Poisson summation for `φ ⊗ 1_{y + I Ô}` with `y` any finite adele: since `K` is dense in

@@ -95,6 +95,9 @@ the connecting morphism.
 * `TauCeti.HomologicalOrientation.fundamentalClassRel_ne_zero`: it is nonzero when `M` is
   nonempty.
 * `TauCeti.HomologicalOrientation.fundamentalClassRel_neg`: reversing the orientation negates it.
+* `TauCeti.HomologicalOrientation.localHomologyRestriction_uliftInt_fundamentalClassRel`: read with
+  coefficients `ℤ`, it restricts at an interior point `ι x` to the image under `ι` of the local
+  orientation at `x`.
 
 ## References
 
@@ -397,6 +400,34 @@ theorem fundamentalClassRel_neg :
   refine ((-o).eq_fundamentalClassRel hn hι hιf hf fun x ↦ ?_).symm
   rw [map_neg, o.localHomologyRestriction_fundamentalClassRel hn hι hιf hf x, neg_apply,
     LocalOrientation.coe_neg, map_neg]
+
+/-- **The relative fundamental class at an interior point, with coefficients `ℤ`.** Read with
+coefficients `ℤ`, the relative fundamental class `[X, ∂X]` restricts in the local homology at an
+interior point `ι x` to the image under `ι` of the local orientation of `o` at `x`. -/
+theorem localHomologyRestriction_uliftInt_fundamentalClassRel (x : M) :
+    localHomologyRestriction (ModuleCat.of ℤ ℤ) (singleton_subset_iff.2 (mem_range_self x)) n
+        ((TopPair.uliftIntSingularHomologyIso _ n).hom (o.fundamentalClassRel hn hι hιf hf)) =
+      localHomologyMap (ModuleCat.of ℤ ℤ) ⟨ι, hι.continuous⟩
+        (by rw [ContinuousMap.coe_mk, ← image_singleton, hι.injective.preimage_image]) n
+        ((TopPair.uliftIntSingularHomologyIso _ n).hom (o x).val) := by
+  have h : (⟨ι, hι.continuous⟩ : C(M, X)) ⁻¹' {ι x} ⊆ {x} := by
+    rw [ContinuousMap.coe_mk, ← image_singleton, hι.injective.preimage_image]
+  -- Change coefficients on both sides, and compare the classes with coefficients `ULift ℤ`.
+  have e := congr(($(TopPair.singularHomologyMap_comp_uliftIntSingularHomologyIso_hom
+    (TopPair.ofSubsetMap (𝟙 (TopCat.of X))
+      (compl_subset_compl.2 (singleton_subset_iff.2 (mem_range_self x)))) n)).hom
+    (o.fundamentalClassRel hn hι hιf hf))
+  have e' := congr(($(TopPair.singularHomologyMap_comp_uliftIntSingularHomologyIso_hom
+    (TopPair.ofSubsetMap (X := TopCat.of M) (Y := TopCat.of X) (B := ({x} : Set M)ᶜ)
+      (B' := ({ι x} : Set X)ᶜ) (TopCat.ofHom ⟨ι, hι.continuous⟩)
+      ((mapsTo_preimage _ _).mono_left (compl_subset_compl.2 h))) n)).hom (o x).val)
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at e e'
+  rw [localHomologyRestriction_def, localHomologyMap_def]
+  refine e.symm.trans (Eq.trans (congrArg _ ?_) e')
+  have := o.localHomologyRestriction_fundamentalClassRel hn hι hιf hf x
+  rw [localHomologyRestriction_def, localHomologyIsoOfIsOpenEmbedding_hom,
+    localHomologyMap_def] at this
+  exact this
 
 end HomologicalOrientation
 

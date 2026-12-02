@@ -11,9 +11,10 @@ public import TauCeti.Geometry.Manifold.Instances.AddCircle.Cover
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Geometry.Contact.Pullback
-import TauCeti.Geometry.Manifold.DifferentialForm.Closed
+import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.SmulRight
 
 /-!
 # The space of contact elements of the plane
@@ -42,12 +43,16 @@ form (`TauCeti.isContactForm_contactElementForm`): on its kernel, spanned by
 along surjective local diffeomorphisms
 (`TauCeti.IsContactDistribution.of_comap_mfderiv_of_isLocalDiffeomorph`).
 
-The deck transformation `τ ↦ τ + π` sends `α` to `-α`, so `α` itself does not descend, and in fact
-`ξ` is the kernel of no global one-form vanishing nowhere
-(`TauCeti.not_exists_smoothForm_ker_eq_contactElementDistribution`). Such a form would pull back to
-`f α` for a smooth function `f` vanishing nowhere on the connected space `ℝ² × ℝ`, and invariance
-under the deck transformation forces `f (x, y, τ + π) = -f (x, y, τ)`, so `f` would change sign.
-Hence the contact structure `ξ` has no global contact form
+The deck transformation `τ ↦ τ + π` sends `α` to `-α`, so `α` itself does not descend. In fact,
+over each point `q ∈ ℝ²`, the annihilator line `ξ⁰` has no continuous section vanishing nowhere
+along the circle `θ ↦ (q, θ)` of contact elements at `q`
+(`TauCeti.not_exists_continuous_annihilatorSpace_contactElementDistribution_prodMk`). Along the
+line `τ ↦ (q, τ)` such a section would take nonzero values `f τ` on the normal
+`((cos τ, sin τ), 0)` of the contact elements, which is reversed from `τ` to `τ + π`, so
+`f (τ + π) = -f τ` and `f` would change sign. So the contact line is nontrivial along each of these
+circles, and `ξ` is the kernel of no global one-form vanishing nowhere
+(`TauCeti.not_exists_smoothForm_ker_eq_contactElementDistribution`). Hence the contact structure `ξ`
+has no global contact form
 (`TauCeti.not_exists_isContactForm_kerDistribution_eq_contactElementDistribution`) and no
 coorientation (`TauCeti.not_exists_isCoorientation_contactElementDistribution`), and its
 contact line `TM ⧸ ξ` is not trivial
@@ -66,6 +71,8 @@ structures as kernels of global contact forms would miss this example.
 * `TauCeti.isContactForm_contactElementForm`: `cos τ dx + sin τ dy` is a contact form.
 * `TauCeti.isContactDistribution_contactElementDistribution`: the space of contact elements is a
   contact manifold.
+* `TauCeti.not_exists_continuous_annihilatorSpace_contactElementDistribution_prodMk`: the contact
+  line is nontrivial along the circle of contact elements at each point of the plane.
 * `TauCeti.not_exists_smoothForm_ker_eq_contactElementDistribution`,
   `TauCeti.not_exists_isContactForm_kerDistribution_eq_contactElementDistribution`,
   `TauCeti.not_exists_isCoorientation_contactElementDistribution`: its contact structure is not
@@ -333,49 +340,110 @@ theorem isContactDistribution_contactElementDistribution {n : ℕ∞ω} [ENat.LE
 
 /-! ### The contact structure is not coorientable -/
 
+/-- The tangent vector `((cos τ, sin τ), 0)` of `ℝ² × AddCircle π` at `z`, normal to the contact
+element of angle `τ`. -/
+private noncomputable def angleNormal (z : (ℝ × ℝ) × AddCircle π) (τ : ℝ) :
+    TangentSpace (𝓘(ℝ, ℝ × ℝ).prod 𝓘(ℝ)) z :=
+  (((cos τ, sin τ), 0) : (ℝ × ℝ) × ℝ)
+
+/-- The contact-element component of a tangent vector `v` minus a multiple of the normal
+`((cos τ, sin τ), 0)`. The vector operations of the tangent space of the model are those of
+`(ℝ × ℝ) × ℝ`. -/
+private theorem sub_smul_angleNormal_fst {z : (ℝ × ℝ) × AddCircle π}
+    (v : TangentSpace (𝓘(ℝ, ℝ × ℝ).prod 𝓘(ℝ)) z) (c τ : ℝ) :
+    (v - c • angleNormal z τ).1 = (v.1.1 - c * cos τ, v.1.2 - c * sin τ) :=
+  rfl
+
+/-- The normal of the contact element of angle `τ + π` is the negative of that of angle `τ`. -/
+private theorem angleNormal_add_pi (z : (ℝ × ℝ) × AddCircle π) (τ : ℝ) :
+    angleNormal z (τ + π) = -angleNormal z τ := by
+  -- Negation on the tangent space of the model is negation on `(ℝ × ℝ) × ℝ`.
+  change (((cos (τ + π), sin (τ + π)), 0) : (ℝ × ℝ) × ℝ) = -(((cos τ, sin τ), 0) : (ℝ × ℝ) × ℝ)
+  simp [cos_add_pi, sin_add_pi]
+
+/-- A covector at `(q, τ)` annihilating the contact element of angle `τ` and vanishing on its normal
+`((cos τ, sin τ), 0)` is zero: the contact element and its normal span the tangent space. -/
+private theorem eq_zero_of_mem_annihilatorSpace_of_apply_angleNormal (q : ℝ × ℝ) (τ : ℝ)
+    {σ : TangentSpace (𝓘(ℝ, ℝ × ℝ).prod 𝓘(ℝ)) ((q, (τ : AddCircle π)) : (ℝ × ℝ) × AddCircle π)
+      →L[ℝ] ℝ}
+    (hσ : σ ∈ CotangentBundle.annihilatorSpace (𝓘(ℝ, ℝ × ℝ).prod 𝓘(ℝ)) contactElementDistribution
+      ((q, (τ : AddCircle π)) : (ℝ × ℝ) × AddCircle π))
+    (h₀ : σ (angleNormal _ τ) = 0) : σ = 0 := by
+  rw [CotangentBundle.mem_annihilatorSpace_iff] at hσ
+  ext v
+  -- `v` minus its component along the normal lies on the contact element.
+  have hmem : v - (cos τ * v.1.1 + sin τ * v.1.2) • angleNormal _ τ ∈
+      contactElementDistribution ((q, (τ : AddCircle π)) : (ℝ × ℝ) × AddCircle π) := by
+    rw [mem_contactElementDistribution, mem_contactElementLine_coe, sub_smul_angleNormal_fst]
+    linear_combination (-(cos τ * v.1.1 + sin τ * v.1.2)) * sin_sq_add_cos_sq τ
+  have h := hσ _ hmem
+  rw [map_sub, map_smul, h₀, smul_zero, sub_zero] at h
+  simpa using h
+
+/-- **The fibres of the space of contact elements have nontrivial contact line.** For every
+`q ∈ ℝ²`, the annihilator line of the contact structure has no continuous section vanishing nowhere
+along the circle `θ ↦ (q, θ)` of contact elements at `q`: the annihilator line, and with it the
+contact line `TM ⧸ ξ`, is not trivial along this circle. -/
+theorem not_exists_continuous_annihilatorSpace_contactElementDistribution_prodMk (q : ℝ × ℝ) :
+    ¬ ∃ σ : Π θ : AddCircle π,
+        TangentSpace (𝓘(ℝ, ℝ × ℝ).prod 𝓘(ℝ)) ((q, θ) : (ℝ × ℝ) × AddCircle π) →L[ℝ] ℝ,
+      (Continuous fun θ ↦ Bundle.TotalSpace.mk' (((ℝ × ℝ) × ℝ) →L[ℝ] ℝ)
+        (E := fun z : (ℝ × ℝ) × AddCircle π ↦ TangentSpace (𝓘(ℝ, ℝ × ℝ).prod 𝓘(ℝ)) z →L[ℝ] ℝ)
+        (q, θ) (σ θ)) ∧
+      ∀ θ, σ θ ≠ 0 ∧ σ θ ∈ CotangentBundle.annihilatorSpace (𝓘(ℝ, ℝ × ℝ).prod 𝓘(ℝ))
+        contactElementDistribution (q, θ) := by
+  rintro ⟨σ, hσc, hσ⟩
+  have hcs : ContMDiff 𝓘(ℝ, (ℝ × ℝ) × ℝ) (𝓘(ℝ, ℝ × ℝ).prod 𝓘(ℝ)) ∞
+      (Prod.map id ((↑) : ℝ → AddCircle π)) :=
+    (AddCircle.isLocalDiffeomorph_prodMap_id_coe π ∞).contMDiff
+  -- The value `g τ` of the section at `(q, τ)` on the normal `((cos τ, sin τ), 0)`.
+  set g : ℝ → ℝ := fun τ ↦ σ τ (angleNormal _ τ) with hg
+  have hgc : Continuous g := by
+    -- The normal field along `τ ↦ (q, τ)` is the image of a constant-coefficient field on the
+    -- cover under the differential of the covering map, which is the identity.
+    have hv : Continuous fun τ : ℝ ↦ Bundle.TotalSpace.mk' ((ℝ × ℝ) × ℝ)
+        (E := TangentSpace (𝓘(ℝ, ℝ × ℝ).prod 𝓘(ℝ)))
+        ((q, (τ : AddCircle π)) : (ℝ × ℝ) × AddCircle π) (angleNormal _ τ) := by
+      refine ((hcs.continuous_tangentMap (by simp)).comp
+        ((tangentBundleModelSpaceHomeomorph 𝓘(ℝ, (ℝ × ℝ) × ℝ)).symm.continuous.comp
+          (show Continuous fun τ : ℝ ↦ (((q, τ), ((cos τ, sin τ), 0)) :
+            ModelProd ((ℝ × ℝ) × ℝ) ((ℝ × ℝ) × ℝ)) by fun_prop))).congr fun τ ↦ ?_
+      simp only [comp_apply, tangentBundleModelSpaceHomeomorph_coe_symm]
+      exact Bundle.TotalSpace.ext rfl (heq_of_eq (AddCircle.mfderiv_prodMap_id_coe_apply π _ _))
+    exact contMDiff_zero_iff.1 fun τ ↦ ContMDiffAt.clm_bundle_apply_scalar (n := 0)
+      (IM := 𝓘(ℝ)) (IB := 𝓘(ℝ, ℝ × ℝ).prod 𝓘(ℝ)) (F := (ℝ × ℝ) × ℝ)
+      (V := TangentSpace (𝓘(ℝ, ℝ × ℝ).prod 𝓘(ℝ)))
+      (contMDiff_zero_iff.2 (hσc.comp (AddCircle.continuous_mk' π)) τ)
+      (contMDiff_zero_iff.2 hv τ)
+  have hg₀ (τ : ℝ) : g τ ≠ 0 := fun h ↦
+    (hσ τ).1 (eq_zero_of_mem_annihilatorSpace_of_apply_angleNormal q τ (hσ τ).2 h)
+  -- The points `τ` and `τ + π` agree on the circle, where the normal changes sign.
+  have hdeck (τ : ℝ) : g (τ + π) = -g τ := by
+    have h : ((τ + π : ℝ) : AddCircle π) = τ := AddCircle.coe_add_period π τ
+    simp only [hg]
+    rw [h, angleNormal_add_pi, map_neg]
+  -- A continuous function vanishing nowhere on `ℝ` cannot change sign.
+  rcases (hg₀ 0).lt_or_gt with hneg | hpos
+  · obtain ⟨τ, hτ⟩ := intermediate_value_univ 0 π hgc ⟨hneg.le, by
+      rw [show π = 0 + π by ring, hdeck]; linarith⟩
+    exact hg₀ τ hτ
+  · obtain ⟨τ, hτ⟩ := intermediate_value_univ π 0 hgc ⟨by
+      rw [show π = 0 + π by ring, hdeck]; linarith, hpos.le⟩
+    exact hg₀ τ hτ
+
 /-- **The space of contact elements is not coorientable.** Its contact structure is not the kernel
-of any smooth one-form on `ℝ² × AddCircle π` vanishing nowhere. -/
+of any smooth one-form on `ℝ² × AddCircle π` vanishing nowhere. See also
+`TauCeti.not_exists_continuous_annihilatorSpace_contactElementDistribution_prodMk` for the
+nontriviality of the contact line along each circle of contact elements. -/
 theorem not_exists_smoothForm_ker_eq_contactElementDistribution :
     ¬ ∃ β : SmoothForm (𝓘(ℝ, ℝ × ℝ).prod 𝓘(ℝ)) ((ℝ × ℝ) × AddCircle π) ℝ 1,
       ∀ z, β.val z ≠ 0 ∧ RoughForm.ker β.val z = contactElementDistribution z := by
   rintro ⟨β, hβ⟩
-  set c : (ℝ × ℝ) × ℝ → (ℝ × ℝ) × AddCircle π := Prod.map id ((↑) : ℝ → AddCircle π) with hc
-  have hcs : ContMDiff 𝓘(ℝ, (ℝ × ℝ) × ℝ) (𝓘(ℝ, ℝ × ℝ).prod 𝓘(ℝ)) ∞ c :=
-    (AddCircle.isLocalDiffeomorph_prodMap_id_coe π ∞).contMDiff
-  -- The pullback `β'` of `β` to the cover reads `β` through the identity differential.
-  set β' := SmoothForm.mpullback c hcs β
-  have hβ' (p : (ℝ × ℝ) × ℝ) (v : TangentSpace 𝓘(ℝ, (ℝ × ℝ) × ℝ) p) :
-      β'.val p ![v] = β.val (c p) ![v] := by
-    rw [SmoothForm.mpullback_apply_one, hc, AddCircle.mfderiv_prodMap_id_coe_apply]
-  -- It has the same kernel as `α = cos τ dx + sin τ dy`, so `β' = f α` with `f` vanishing nowhere.
-  have hβD : β.kerDistribution = contactElementDistribution :=
-    funext fun z ↦ (SmoothForm.kerDistribution_eq_ker ..).trans (hβ z).2
-  have hker : β'.kerDistribution = contactElementForm.kerDistribution := by
-    rw [← comap_mfderiv_contactElementDistribution, ← hβD]
-    exact funext (SmoothForm.kerDistribution_mpullback c hcs β)
-  obtain ⟨f, ⟨hf, hf₀, hβf⟩, -⟩ :=
-    (SmoothForm.kerDistribution_eq_iff_existsUnique_fun_smul contactElementForm_apply_ne_zero).1
-      hker
-  -- The deck transformation fixes `β'` and reverses `α`, so it reverses the sign of `f`.
-  have hdeck (p : (ℝ × ℝ) × ℝ) : f (p.1, p.2 + π) = -f p := by
-    obtain ⟨e, h1⟩ := exists_contactElementForm_apply_eq_one p
-    have hcp : c (p.1, p.2 + π) = c p := by
-      rw [hc, Prod.map_apply, Prod.map_apply, AddCircle.coe_add_period]
-    have key : β'.val (p.1, p.2 + π) ![e] = β'.val p ![e] := by
-      rw [hβ' (p.1, p.2 + π) e, hβ' p e, hcp]
-    rw [hβf, hβf, ContinuousAlternatingMap.smul_apply, ContinuousAlternatingMap.smul_apply,
-      contactElementForm_apply_add_pi, h1, smul_eq_mul, smul_eq_mul] at key
-    linarith
-  -- A continuous function vanishing nowhere on the connected cover cannot change sign.
-  have hfc : Continuous f := hf.continuous
-  let p₀ : (ℝ × ℝ) × ℝ := ((0, 0), 0)
-  rcases (hf₀ p₀).lt_or_gt with hneg | hpos
-  · obtain ⟨p, hp⟩ := intermediate_value_univ p₀ (p₀.1, p₀.2 + π) hfc
-      ⟨hneg.le, by rw [hdeck]; linarith⟩
-    exact hf₀ p hp
-  · obtain ⟨p, hp⟩ := intermediate_value_univ (p₀.1, p₀.2 + π) p₀ hfc
-      ⟨by rw [hdeck]; linarith, hpos.le⟩
-    exact hf₀ p hp
+  refine not_exists_continuous_annihilatorSpace_contactElementDistribution_prodMk 0
+    ⟨fun θ ↦ SmoothForm.degreeOneEquiv β (0, θ),
+      (SmoothForm.degreeOneEquiv β).contMDiff.continuous.comp (by fun_prop), fun θ ↦ ⟨?_, ?_⟩⟩
+  · exact SmoothForm.degreeOneEquiv_ne_zero (hβ (0, θ)).1
+  · exact SmoothForm.degreeOneEquiv_mem_annihilatorSpace (hβ (0, θ)).2
 
 /-- The contact structure of the space of contact elements of the plane has no global contact
 form. -/

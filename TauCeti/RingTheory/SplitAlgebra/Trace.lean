@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.IntegralClosure.IntegralRestrict
 public import TauCeti.RingTheory.SplitAlgebra.Descent
 
 import Mathlib.RingTheory.Flat.Localization
+import TauCeti.RingTheory.Ideal.GoingUp
 
 /-!
 # Trace splittings and the direct summand theorem over `ℚ`
@@ -109,13 +110,7 @@ theorem SplitAlgebra.of_injective_of_algebraRat {R S : Type*} [CommRing R] [IsDo
     (h : Function.Injective (algebraMap R S)) : SplitAlgebra R S := by
   -- A prime `q` of `S` over `0` gives a domain `S ⧸ q` finite over `R` and containing `R`; the
   -- divided trace of its fraction field over that of `R` splits `S`.
-  obtain ⟨q, -, hq, hqR⟩ := Ideal.exists_ideal_over_prime_of_isIntegral (⊥ : Ideal R)
-    (⊥ : Ideal S) fun x hx ↦ (injective_iff_map_eq_zero _).1 h x ((Ideal.mem_under R _).1 hx)
-  have hinj : Function.Injective (algebraMap R (S ⧸ q)) := by
-    refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
-    rw [← Ideal.Quotient.mk_algebraMap, Ideal.Quotient.eq_zero_iff_mem,
-      ← Ideal.mem_under, hqR] at hx
-    exact Ideal.mem_bot.1 hx
+  obtain ⟨q, hq, hinj⟩ := Ideal.exists_isPrime_algebraMap_quotient_injective h
   have : IsTorsionFree R (S ⧸ q) := isTorsionFree_iff_algebraMap_injective.2 hinj
   let := FractionRing.liftAlgebra R (FractionRing (S ⧸ q))
   have hpos : 0 < finrank (FractionRing R) (FractionRing (S ⧸ q)) := Module.finrank_pos

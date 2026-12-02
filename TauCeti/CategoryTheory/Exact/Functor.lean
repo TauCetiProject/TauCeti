@@ -41,6 +41,10 @@ finite-colimit exactness.
   lifts, up to isomorphism of the middle term, is essentially surjective.
 * `TauCeti.ExactStructure.isConflationExact_split`: every additive functor preserves split
   conflations.
+* `TauCeti.ExactStructure.isConflationExact_id_split` and
+  `TauCeti.ExactStructure.reflectsConflations_id_split_iff`: the identity functor from the split
+  structure to an exact structure `E` is conflation-exact, and reflects conflations exactly when
+  `E` is the split structure.
 * `TauCeti.ExactStructure.isConflationExact_abelian_iff`: for canonical abelian exact structures,
   conflation-exactness agrees with Mathlib's exact-functor predicate.
 
@@ -194,6 +198,22 @@ theorem isConflationExact_split (F : C ⥤ D) [F.Additive] :
   map_conflation {S} hS := by
     obtain ⟨s⟩ := (split_conflation S).mp hS
     exact (split_conflation (S.map F)).mpr ⟨s.map F⟩
+
+/-- **The identity functor from the split exact structure to any exact structure `E` is
+conflation-exact**: a split short complex is a conflation of every exact structure. -/
+theorem isConflationExact_id_split (E : ExactStructure C) :
+    (split C).IsConflationExact E (𝟭 C) where
+  map_conflation {S} hS := by
+    simpa only [ShortComplex.map_id] using E.conflation_of_split_conflation hS
+
+/-- **The identity functor from the split exact structure to `E` reflects conflations exactly
+when `E` is the split structure.** -/
+theorem reflectsConflations_id_split_iff (E : ExactStructure C) :
+    (split C).ReflectsConflations E (𝟭 C) ↔ E = split C := by
+  refine ⟨fun h ↦ E.eq_split_iff.mpr fun {S} hS ↦ (split_conflation S).mp ?_, ?_⟩
+  · exact h.reflects_conflation (by simpa only [ShortComplex.map_id] using hS)
+  · rintro rfl
+    exact ReflectsConflations.id
 
 omit [Preadditive C] [HasZeroObject C] [HasBinaryBiproducts C] in
 /-- A functor is essentially surjective when the middle term of every target conflation has a

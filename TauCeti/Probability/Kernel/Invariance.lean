@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Kernel.PMF
 public import Mathlib.Probability.Kernel.Invariance
+public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 
 /-!
 # Invariant measures and detailed balance for kernels
@@ -25,7 +26,11 @@ exactly when the flux between every two states is the same in both directions,
 
 Neither characterization needs the measure to be finite or the kernel to be Markov, and
 the state space may be infinite. For a Markov kernel, the singleton form of detailed balance
-therefore gives invariance through Mathlib's `Kernel.IsReversible.invariant`.
+therefore gives invariance through Mathlib's `Kernel.IsReversible.invariant`. The deterministic
+kernel of a bijection `e` leaves `π` invariant exactly when `e` preserves the singleton masses.
+Detailed balance is much more restrictive for deterministic kernels: the kernel of a map `f`
+satisfies it exactly when `f` is an involution preserving the singleton masses on the support of
+`π`.
 
 For kernels given by transition weights, `Kernel.ofPMF p`, and laws given by a probability
 mass function, the same criteria are stated in terms of the weights alone. The finite
@@ -44,8 +49,16 @@ row-vector and symmetric-matrix forms are in `TauCeti.Probability.Kernel.Matrix.
   each state.
 * `ProbabilityTheory.Kernel.isReversible_iff_on_disjoint`: detailed balance can be checked on
   disjoint measurable sets.
+* `ProbabilityTheory.Kernel.Invariant.compProd_prod_compl_comm`: for an invariant finite measure
+  `π` of a Markov kernel `κ`, the edge measure `π ⊗ₘ κ` gives the transitions out of a measurable
+  set the same mass as the transitions into it.
 * `ProbabilityTheory.Kernel.isReversible_iff_singleton`: detailed balance as equality of the
   two directed fluxes between each pair of states.
+* `ProbabilityTheory.Kernel.invariant_deterministic_equiv_iff`: the deterministic kernel of a
+  bijection leaves a measure invariant exactly when the bijection preserves the singleton masses.
+* `ProbabilityTheory.Kernel.isReversible_deterministic_iff`: a deterministic kernel satisfies
+  detailed balance exactly when its map is a mass-preserving involution on the support of the
+  measure.
 * `ProbabilityTheory.Kernel.invariant_ofPMF_toMeasure_iff` and
   `ProbabilityTheory.Kernel.isReversible_ofPMF_toMeasure_iff`: the same criteria for
   transition weights and a probability mass function.
@@ -136,6 +149,21 @@ theorem isReversible_iff_on_disjoint {κ : Kernel α α} {π : Measure α} :
     h (hA.diff hB) (hB.diff hA) hAB]
   ac_rfl
 
+/-- For an invariant finite measure `π` of a Markov kernel `κ`, the edge measure `π ⊗ₘ κ` gives
+the transitions out of a measurable set `A` the same mass as the transitions into it. -/
+theorem Invariant.compProd_prod_compl_comm {κ : Kernel α α} [IsMarkovKernel κ] {π : Measure α}
+    [IsFiniteMeasure π] (hπ : κ.Invariant π) {A : Set α} (hA : MeasurableSet A) :
+    (π ⊗ₘ κ) (A ×ˢ Aᶜ) = (π ⊗ₘ κ) (Aᶜ ×ˢ A) := by
+  have hout : (π ⊗ₘ κ) (A ×ˢ A) + (π ⊗ₘ κ) (A ×ˢ Aᶜ) = π A := by
+    rw [← measure_union (Set.disjoint_prod.2 (.inr disjoint_compl_right)) (hA.prod hA.compl),
+      ← Set.prod_union, Set.union_compl_self, Measure.compProd_apply_prod hA .univ]
+    simp
+  have hin : (π ⊗ₘ κ) (A ×ˢ A) + (π ⊗ₘ κ) (Aᶜ ×ˢ A) = π A := by
+    rw [← measure_union (Set.disjoint_prod.2 (.inl disjoint_compl_right)) (hA.compl.prod hA),
+      ← Set.union_prod, Set.union_compl_self, Set.univ_prod, ← Measure.snd_apply hA,
+      Measure.snd_compProd, hπ.def]
+  exact (ENNReal.add_right_inj (measure_ne_top _ _)).1 (hout.trans hin.symm)
+
 end Basic
 
 variable {α : Type*} [MeasurableSpace α] [Countable α] [MeasurableSingletonClass α]
@@ -172,6 +200,45 @@ theorem isReversible_iff_singleton {κ : Kernel α α} {π : Measure α} :
   · rw [hflux, hflux, tsum_comm]
     refine tsum_congr fun y => tsum_congr fun x => ?_
     by_cases hx : x ∈ A <;> by_cases hy : y ∈ B <;> simp [hx, hy, h y x]
+
+/-- On a countable space, the deterministic kernel of a bijection `e` leaves `π` invariant exactly
+when `e` preserves the singleton masses, `π {e x} = π {x}` for every state `x`. -/
+@[simp]
+theorem invariant_deterministic_equiv_iff (e : α ≃ α) (he : Measurable e) {π : Measure α} :
+    (deterministic e he).Invariant π ↔ ∀ x, π {e x} = π {x} := by
+  -- Invariance says that the image measure of `π` under `e` has the masses of `π` on singletons.
+  have hmap : (deterministic e he).Invariant π ↔ ∀ y, π.map e {y} = π {y} := by
+    simp only [Invariant, Measure.deterministic_comp_eq_map, Measure.ext_iff_singleton]
+  -- The singleton `{e x}` has the preimage `{x}` under the bijection `e`.
+  have hpre (x : α) : e ⁻¹' {e x} = {x} := by
+    ext y
+    simp only [Set.mem_preimage, Set.mem_singleton_iff, e.apply_eq_iff_eq]
+  have hmap_apply (x : α) : π.map e {e x} = π {x} := by
+    simp only [Measure.map_apply he (measurableSet_singleton _), hpre]
+  rw [hmap, ← e.forall_congr_right]
+  simp only [hmap_apply, eq_comm]
+
+/-- On a countable space, the deterministic kernel of `f` satisfies detailed balance with respect
+to `π` exactly when every state `x` with `f (f x) = x` has the mass of its image `f x` and every
+other state has mass zero. So on the support of `π`, the map `f` is an involution that preserves
+the singleton masses. -/
+@[simp]
+theorem isReversible_deterministic_iff [DecidableEq α] {f : α → α} (hf : Measurable f)
+    {π : Measure α} :
+    (deterministic f hf).IsReversible π ↔ ∀ x, π {x} = if f (f x) = x then π {f x} else 0 := by
+  have hd (x y : α) : deterministic f hf x {y} = if f x = y then 1 else 0 := by
+    rw [deterministic_apply, Measure.dirac_apply' _ (measurableSet_singleton y)]
+    simp [Pi.single_apply]
+  simp only [isReversible_iff_singleton, hd, mul_ite, mul_one, mul_zero]
+  -- The flux out of `x` goes to `f x` only, so the balance equations are those for `y = f x`.
+  refine ⟨fun h x => by simpa using h x (f x), fun h x y => ?_⟩
+  by_cases hxy : f x = y
+  · subst hxy
+    simpa using h x
+  · by_cases hyx : f y = x
+    · subst hyx
+      simpa [hxy] using (h y).symm
+    · simp [hxy, hyx]
 
 /-- Transition weights `p` leave a probability mass function `π` invariant exactly when
 `∑' x, π x * p x y = π y` for every state `y`. -/

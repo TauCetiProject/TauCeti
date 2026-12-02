@@ -58,9 +58,11 @@ measures on varying spaces, invariant under measure-preserving isometries.
 
 The measures are raw `MeasureTheory.Measure`s, as for `TauCeti.wassersteinEDist`, and measures with
 no coupling, such as finite measures of different total mass, are at distance `∞`. The metric
-couplings take values in `[0, ∞]`; on ordinary pseudometric spaces this changes nothing, since a
-metric coupling with a finite value is finite everywhere (`TauCeti.IsMetricCoupling.ne_top`) and
-the identically infinite one contributes only the value `∞` against a nonzero measure.
+couplings take values in `[0, ∞]`. For `p ≠ 0` on ordinary pseudometric spaces this gives the same
+distance as finite-valued metric couplings: a metric coupling with a finite value is finite
+everywhere (`TauCeti.IsMetricCoupling.ne_top_iff`), and the identically infinite one has infinite
+cost against every nonzero plan. At `p = 0` that constant coupling has zero cost against every
+plan, so the distance is zero whenever the measures admit a coupling.
 
 The objective is measurable without any hypothesis on the couplings: the cross distances of a
 metric coupling are jointly continuous (`TauCeti.IsMetricCoupling.continuous`), so they are

@@ -13,6 +13,7 @@ import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.RingTheory.Finiteness.Prod
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import Mathlib.Tactic.Module
+import TauCeti.LinearAlgebra.Complex.Module
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -154,6 +155,14 @@ theorem real_smul_im (r : ℝ) (z : Complexification X) : (r • z).im = r • z
 theorem re_add_I_smul_im (z : Complexification X) :
     ofReal z.re + Complex.I • ofReal z.im = z := by
   ext <;> simp
+
+/-- For a complex vector space `X`, an element `c` of the complexification with `Re c = i Im c` is
+acted on through its real part: `Re (a • c) = a • Re c`. -/
+theorem smul_re_of_re_eq_I_smul_im [Module ℂ X] [IsScalarTower ℝ ℂ X] {c : Complexification X}
+    (hc : c.re = Complex.I • c.im) (a : ℂ) : (a • c).re = a • c.re := by
+  have him : c.im = -(Complex.I • c.re) := by
+    rw [hc, smul_smul, Complex.I_mul_I, neg_one_smul, neg_neg]
+  rw [smul_re, him, smul_neg, sub_neg_eq_add, Complex.re_smul_add_im_smul]
 
 /-- Complex-semilinear maps out of the complexification agree once they agree on real vectors. -/
 theorem ext_ofReal {S E : Type*} [Semiring S] {σ : ℂ →+* S} [AddCommMonoid E] [Module S E]

@@ -24,7 +24,8 @@ denominator dividing `c ^ T`.
 
 Over a commutative ring, evaluation also respects congruences modulo an element or an ideal: if
 `xᵢ - tᵢ` lies in an ideal `I` for every variable `Xᵢ` occurring in `p`, then `p(x) - p(t) ∈ I`;
-in particular, coordinatewise divisibility by `d` implies `d ∣ p(x) - p(t)`.
+in particular, coordinatewise divisibility by `d` implies `d ∣ p(x) - p(t)`. The same holds for
+the values at points of an algebra of a polynomial over the base ring.
 
 Over an ordered field, evaluating a polynomial at a coordinatewise rational map
 `x ↦ (a ↦ N_a(x) / D_a(x))` on a domain where the denominators appearing in `p` do not vanish can
@@ -121,6 +122,13 @@ theorem eval_sub_eval_mem {R : Type*} [CommRing R] (p : MvPolynomial σ R) {I : 
       ring
     rw [hlin]
     exact I.add_mem (I.mul_mem_right _ hp) (I.mul_mem_left _ (h i))
+
+/-- The values of a polynomial over `R` at points of an `R`-algebra `S` that agree modulo an
+ideal `I` of `S` agree modulo `I`. -/
+theorem aeval_sub_aeval_mem {R S : Type*} [CommSemiring R] [CommRing S] [Algebra R S]
+    (p : MvPolynomial σ R) {I : Ideal S} {x t : σ → S} (h : ∀ i, x i - t i ∈ I) :
+    aeval x p - aeval t p ∈ I := by
+  simpa only [aeval_def, eval₂_eq_eval_map] using eval_sub_eval_mem (map (algebraMap R S) p) h
 
 /-- The values of a polynomial at points whose coordinates on `p.vars` agree modulo an ideal `I`
 agree modulo `I`. -/

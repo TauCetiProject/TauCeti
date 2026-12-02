@@ -154,45 +154,23 @@ theorem exists_hilbertBasis_I_smul_loopOperator_eq_smul
         c ≤ |lam i| ∧ I • loopOperator T S (a i) = lam i • b i := by
   have := FiniteDimensional.completeSpace ℂ F
   obtain ⟨e, he⟩ := hL
-  -- `R x = L_S⁻¹ (-J₀ x)` inverts `A`, and `K = R` followed by the inclusion is compact.
+  -- `R x = L_S⁻¹ (-J₀ x)` inverts `A`, and `R` followed by the inclusion is compact and
+  -- symmetric.
   set R : CircleSobolev 0 F →L[ℝ] CircleSobolev 1 F :=
     (e.symm : CircleSobolev 0 F →L[ℝ] CircleSobolev 1 F) ∘L
       ((-I) • ContinuousLinearMap.id ℝ (CircleSobolev 0 F)) with hR
-  set K : CircleSobolev 0 F →L[ℝ] CircleSobolev 0 F :=
-    (inclusion (E := F) zero_le_one).restrictScalars ℝ ∘L R with hK
   have hLR (x) : I • loopOperator T S (R x) = x := by
     rw [hR, ContinuousLinearMap.comp_apply, ← he]
     simp [smul_smul]
-  have hKc : IsCompactOperator K :=
-    (isCompactOperator_inclusion (E := F) zero_lt_one).comp_clm R
-  have hKs : (K : CircleSobolev 0 F →ₗ[ℝ] CircleSobolev 0 F).IsSymmetric := fun x y ↦ by
-    have h := real_inner_I_smul_loopOperator_comm T S hS (R x) (R y)
-    rw [hLR, hLR] at h
-    simpa [hK] using h.symm
-  have hKi : LinearMap.ker (K : CircleSobolev 0 F →ₗ[ℝ] CircleSobolev 0 F) = ⊥ := by
-    refine LinearMap.ker_eq_bot'.2 fun x hx ↦ ?_
-    rw [← hLR x, show R x = 0 from inclusion_injective zero_le_one (by simpa [hK] using hx)]
-    simp
-  obtain ⟨s, b, nu, hb, hnu0, hev⟩ :=
-    ContinuousLinearMap.exists_hilbertBasis_forall_hasEigenvector_ne_zero hKc hKs hKi
-  -- An eigenvector `x` of `K` for `μ ≠ 0` is the image of `μ⁻¹ R x`, an eigenvector of `A` for
-  -- `μ⁻¹`, and `|μ| ≤ ‖K‖` since `‖x‖ = 1`.
-  refine ⟨s, b, fun i ↦ (nu i)⁻¹ • R i, fun i ↦ (nu i)⁻¹, (‖K‖ + 1)⁻¹, by positivity,
-    fun i ↦ ⟨?_, ?_, ?_⟩⟩
-  · have h : K i = nu i • (i : CircleSobolev 0 F) := (hev i).apply_eq_smul
-    rw [hb]
-    calc inclusion zero_le_one ((nu i)⁻¹ • R i) = (nu i)⁻¹ • K i :=
-          (inclusion zero_le_one).map_smul_of_tower _ _
-      _ = i := by rw [h, smul_smul, inv_mul_cancel₀ (hnu0 i), one_smul]
-  · have h : K i = nu i • (i : CircleSobolev 0 F) := (hev i).apply_eq_smul
-    have hn : ‖(i : CircleSobolev 0 F)‖ = 1 := by
-      rw [← hb]
-      exact b.orthonormal.1 i
-    have hle : |nu i| ≤ ‖K‖ := by
-      simpa [h, norm_smul, hn] using K.le_opNorm i
-    rw [abs_inv]
-    exact inv_anti₀ (abs_pos.2 (hnu0 i)) (by linarith)
-  · rw [map_smul, smul_comm, hLR, hb]
+  obtain ⟨s, b, a, lam, c, hc, ha⟩ :=
+    ContinuousLinearMap.exists_hilbertBasis_apply_eq_smul_of_isCompactOperator
+      ((I • loopOperator T S).restrictScalars ℝ)
+      ((inclusion (E := F) zero_le_one).restrictScalars ℝ) R hLR (inclusion_injective zero_le_one)
+      ((isCompactOperator_inclusion (E := F) zero_lt_one).comp_clm R) fun x y ↦ by
+        have h := real_inner_I_smul_loopOperator_comm T S hS (R x) (R y)
+        rw [hLR, hLR] at h
+        simpa using h.symm
+  exact ⟨s, b, a, lam, c, hc, ha⟩
 
 /-- **The eigenfunctions of the asymptotic operator span a dense subspace of `H¹`.** Let
 `ζ ↦ ζ' - S ζ` be invertible from `H¹` to `H⁰`, let `b` be a Hilbert basis of `H⁰`, with its real

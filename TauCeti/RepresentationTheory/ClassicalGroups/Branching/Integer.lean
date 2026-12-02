@@ -80,7 +80,7 @@ end API
 /-- For interlacing weights, the branching integer is nonzero and bounded in absolute value
 by `(λ₀ - λₘ + m - 1)^(m * D₁)`, where `D₁` is the sum of the sizes of the defect sets. -/
 theorem branchingInteger_ne_zero_and_abs_le (m : ℕ) (lam : Fin (m + 1) → ℤ) (sigma : Fin m → ℤ)
-    (hinterlace : Interlaces lam sigma) :
+    (hinterlace : Interlaces sigma lam) :
     branchingInteger m lam sigma ≠ 0 ∧
       |branchingInteger m lam sigma| ≤
         (lam 0 - lam (Fin.last m) + (m : ℤ) - 1) ^

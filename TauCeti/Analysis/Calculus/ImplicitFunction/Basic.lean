@@ -787,6 +787,7 @@ namespace ContDiffOn
 variable {E E' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
 
+omit [FiniteDimensional ℝ E'] in
 /-- **Straightening a submersion.** Near a point `x₀` of an open set on which `θ` is `C¹` with
 surjective derivative at `x₀`, `θ = A ∘ Ψ` for the surjective linear map `A = Dθ(x₀)` and a `C¹`
 map `Ψ` with invertible derivative.
@@ -800,6 +801,7 @@ theorem exists_straightening_of_surjective_fderiv {s : Set E} {θ : E → E'}
     ∃ t : Set E, IsOpen t ∧ x₀ ∈ t ∧ t ⊆ s ∧ ∃ Ψ : E → E, ContDiffOn ℝ 1 Ψ t ∧
       (∀ x ∈ t, (fderiv ℝ Ψ x).det ≠ 0) ∧ ∀ x, fderiv ℝ θ x₀ (Ψ x) = θ x := by
   set A := fderiv ℝ θ x₀
+  have : FiniteDimensional ℝ E' := Module.Finite.of_surjective A.toLinearMap hA
   set σ := A.linearSection hA
   set Ψ : E → E := fun x ↦ x + σ (θ x - A x)
   have hAΨ (x : E) : A (Ψ x) = θ x := by

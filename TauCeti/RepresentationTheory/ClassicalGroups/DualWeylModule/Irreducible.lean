@@ -38,7 +38,7 @@ the identity frame is the basis vector at the highest-weight tableau
 (`TauCeti.DualWeylModule.evalVector_submatrix_one`), the only tableau of its weight, so `A`
 multiplies it by a scalar `c`. Every evaluation vector is one of its translates
 (`TauCeti.DualWeylModule.schurMatrix_mulVec_evalVector_submatrix_one`), and the evaluation vectors
-span (`TauCeti.DualWeylModule.span_range_eval_bideterminant_eq_top`), so `A` is `c`. Over `ℂ` the
+span (`TauCeti.DualWeylModule.span_range_evalVector_eq_top`), so `A` is `c`. Over `ℂ` the
 entries of `A * S(g) - S(g) * A` are polynomials in `g` vanishing on the Zariski dense subset
 `U(N)` (`MvPolynomial.eq_of_eval_eq_on_unitaryGroup`), which gives
 `TauCeti.DualWeylModule.commute_schurMatrix_of_forall_unitary`.
@@ -129,16 +129,10 @@ theorem mem_range_scalar_of_commute_schurMatrix {K : Type*} [Field K] [Infinite 
     rw [← schurMatrix_mulVec_evalVector_submatrix_one μ hμ y, evalVector_submatrix_one,
       mulVec_mulVec, (hA _).eq, ← mulVec_mulVec, h₀, mulVec_smul]
   -- The evaluation vectors span.
-  have hspan := span_range_eval_bideterminant_eq_top (K := K) (N := N) μ le_rfl
+  have hspan := span_range_evalVector_eq_top (K := K) (N := N) μ le_rfl
     (s := fun _ => Set.univ) (fun _ => Set.infinite_univ) one_ne_zero
   refine ⟨A U₀ U₀, toLin'.injective (LinearMap.ext_on_range hspan fun x => ?_)⟩
   rw [toLin'_apply, toLin'_apply, scalar_mulVec]
-  -- The spanning vector at `x` is the evaluation vector of the matrix with entries `x`.
-  have hx : evalVector μ le_rfl (of fun i j => x.val (i, j)) =
-      fun T => eval x.val (bideterminant K μ le_rfl (ssytFilling T)) := by
-    funext T
-    simp only [evalVector_apply, of_apply, Prod.mk.eta]
-  rw [← hx]
   exact (hev _).symm
 
 /-! ### The unitary group -/

@@ -20,6 +20,8 @@ An unordered closed interval is a neighbourhood of each of its points other than
 A point of a closed interval at which a property fails, while it holds at both endpoints, is an
 interior point; at an interior point, continuity on the closed interval and properties holding on
 it hold nearby.
+The inclusions `Ioc a b → Icc a b` and `Ioo a b → Ioc a b` are open embeddings when the relevant
+open ray is open.
 The frontier of a closed or half-open interval avoids every set that misses both endpoints.
 In `ℝ`, an interval with endpoints near a point lies in the ball about that point, and the
 interval from a point of an order-connected set to a nearby point of that set stays in the ball
@@ -55,6 +57,9 @@ A function continuous on `[a, b]` and strictly monotone or antitone on `(a, b)` 
   with `Ici a` around any `t < b`, and dually with `Iic b` around any `a < t`.
 * `TauCeti.mem_Ioo_of_mem_Icc_of_not` — a point of `[a, b]` at which a property holding at `a`
   and `b` fails lies in `(a, b)`.
+* `TauCeti.isOpenEmbedding_inclusion_Ioc_Icc`, `TauCeti.isOpenEmbedding_inclusion_Ioo_Ioc` — the
+  inclusions `Ioc a b → Icc a b` and `Ioo a b → Ioc a b` are open embeddings when `Ioi a`,
+  respectively `Iio b`, is open.
 * `ContinuousOn.eventually_continuousAt_and_eventually_of_mem_Ioo` — near a point of `(a, b)`, a
   function continuous on `[a, b]` is continuous and a property holding on `[a, b]` holds.
 * `TauCeti.disjoint_frontier_Icc`, `TauCeti.disjoint_frontier_Ioc` — the frontier of `[a, b]` or
@@ -169,6 +174,26 @@ theorem uIcc_mem_nhds_of_ne {α : Type*} [TopologicalSpace α] [LinearOrder α]
 theorem mem_Ioo_of_mem_Icc_of_not {α : Type*} [PartialOrder α] (p : α → Prop) {a b t : α}
     (ha : p a) (hb : p b) (ht : t ∈ Icc a b) (hpt : ¬p t) : t ∈ Ioo a b :=
   ⟨lt_of_le_of_ne ht.1 fun h ↦ hpt (h ▸ ha), lt_of_le_of_ne ht.2 fun h ↦ hpt (h ▸ hb)⟩
+
+/-- The canonical inclusion `Ioc a b → Icc a b` is an open embedding whenever `Set.Ioi a` is
+open. -/
+theorem isOpenEmbedding_inclusion_Ioc_Icc {α : Type*} [TopologicalSpace α] [Preorder α]
+    {a b : α} (ha : IsOpen (Ioi a)) :
+    IsOpenEmbedding (Set.inclusion (Ioc_subset_Icc_self : Ioc a b ⊆ Icc a b)) :=
+  Topology.IsOpenEmbedding.inclusion Ioc_subset_Icc_self <| by
+    convert ha.preimage continuous_subtypeVal using 1
+    ext x
+    simp [x.property.2]
+
+/-- The canonical inclusion `Ioo a b → Ioc a b` is an open embedding whenever `Set.Iio b` is
+open. -/
+theorem isOpenEmbedding_inclusion_Ioo_Ioc {α : Type*} [TopologicalSpace α] [Preorder α]
+    {a b : α} (hb : IsOpen (Iio b)) :
+    IsOpenEmbedding (Set.inclusion (Ioo_subset_Ioc_self : Ioo a b ⊆ Ioc a b)) :=
+  Topology.IsOpenEmbedding.inclusion Ioo_subset_Ioc_self <| by
+    convert hb.preimage continuous_subtypeVal using 1
+    ext x
+    simp [x.property.1]
 
 /-- At a point `t₀` of `(a, b)`, a function continuous on `[a, b]` is continuous at every point
 near `t₀`, and a property holding on `[a, b]` holds at every point near `t₀`. -/

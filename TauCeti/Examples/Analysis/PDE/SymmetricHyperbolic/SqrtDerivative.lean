@@ -9,6 +9,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+import Mathlib.Analysis.Calculus.LocalExtr.Basic
 
 /-!
 # One-dimensional examples for the derivatives of square roots
@@ -19,7 +20,7 @@ Scalar examples of derivative bounds for the square root of a uniformly positive
   `-½ cos x (2 + sin x)^{-3/2}`, whose absolute value is at most `½`;
 * such bounds depend on the lower bound of `A`: `A(x) = sin² x + ε` has lower bound `ε` and
   derivatives bounded independently of `ε`, but the second derivative of `√(A x)` at `0` is
-  `ε^{-1/2}`.
+  `ε^{-1/2}`, and for `ε = 0`, `√(sin² x) = |sin x|` is not differentiable at `0`.
 -/
 
 public section
@@ -76,5 +77,23 @@ theorem deriv_deriv_sqrt_sin_sq_add_zero {ε : ℝ} (hε : 0 < ε) :
   have hne : √(sin 0 ^ 2 + ε) ≠ 0 := (sqrt_pos.2 (by positivity)).ne'
   rw [(hnum.fun_div hsq hne).deriv]
   simp [sq_sqrt hε.le, sqrt_div_self]
+
+/-- For `ε = 0` the square root `√(sin² x) = |sin x|` is not differentiable at `0`. -/
+theorem not_differentiableAt_sqrt_sin_sq : ¬ DifferentiableAt ℝ (fun x ↦ √(sin x ^ 2)) 0 := by
+  intro hd
+  have heq : (fun x ↦ √(sin x ^ 2)) = fun x ↦ |sin x| := funext fun x ↦ sqrt_sq_eq_abs _
+  rw [heq] at hd
+  have hmin : IsLocalMin (fun x ↦ |sin x|) 0 :=
+    Filter.Eventually.of_forall fun x ↦ by simp
+  have hπ : (0 : ℝ) < π / 2 := by positivity
+  have hright : HasDerivWithinAt (fun x ↦ |sin x|) 1 (Set.Icc 0 (π / 2)) 0 := by
+    have h := (hasDerivAt_sin 0).hasDerivWithinAt (s := Set.Icc 0 (π / 2))
+    rw [cos_zero] at h
+    exact h.congr (fun x hx ↦ abs_of_nonneg (sin_nonneg_of_nonneg_of_le_pi hx.left
+      (by linarith [hx.right, pi_pos]))) (by simp)
+  have h1 := (uniqueDiffOn_Icc hπ 0 ⟨le_rfl, hπ.le⟩).eq_deriv _
+    hd.hasDerivAt.hasDerivWithinAt hright
+  rw [hmin.deriv_eq_zero] at h1
+  exact zero_ne_one h1
 
 end TauCeti.Examples.SymmetricHyperbolicSqrtDerivative

@@ -194,6 +194,19 @@ theorem restrictScalars_complexConj [IsCMField K] :
   rw [AlgEquiv.restrictScalars_apply, IsCMField.complexEmbedding_complexConj,
     complexEmbedding_galEquivZMod_symm_neg_one_apply]
 
+/-- The cyclotomic automorphism attached to `-1` restricts to complex conjugation on a CM
+subfield. -/
+theorem restrictNormal_galEquivZMod_symm_neg_one (E : IntermediateField ℚ K)
+    [Normal ℚ E] [IsCMField E] :
+    ((galEquivZMod n K).symm (-1)).restrictNormal E =
+      (IsCMField.complexConj E).restrictScalars ℚ := by
+  let φ : K →+* ℂ := Classical.choice inferInstance
+  ext x
+  apply φ.injective
+  rw [AlgEquiv.restrictNormal_apply, AlgEquiv.restrictScalars_apply]
+  exact (complexEmbedding_galEquivZMod_symm_neg_one_apply n φ (x : K)).trans
+    (IsCMField.complexEmbedding_complexConj E (φ.comp (algebraMap E K)) x).symm
+
 variable {K} in
 /-- **The norm to the maximal real subfield for `n > 2`.** The relative norm from `ℚ(ζₙ)` to its
 maximal real subfield sends `x` to `x` times its image under `ζ ↦ ζ⁻¹`. -/
@@ -266,6 +279,26 @@ theorem toSubfield_intermediateFieldEquivSubgroupChar_symm_evenSubgroup :
   simp only [mem_intermediateFieldEquivSubgroupChar_fixedField_zpowers_iff,
     MulEquiv.apply_symm_apply, Units.val_neg, Units.val_one,
     _root_.DirichletCharacter.mem_evenSubgroup_iff, _root_.DirichletCharacter.Even]
+
+/-- A cyclotomic subfield with a non-even character in its character group is a CM field. -/
+theorem isCMField_of_mem_intermediateFieldEquivSubgroupChar_of_not_even
+    (E : IntermediateField ℚ K) {χ : DirichletCharacter R n}
+    (hχ : χ ∈ intermediateFieldEquivSubgroupChar n K R E) (hodd : ¬ χ.Even) : IsCMField E := by
+  have : IsTotallyComplex E := ⟨fun v ↦ by
+    obtain ⟨w, rfl⟩ := InfinitePlace.comap_surjective (K := K) v
+    dsimp only
+    rw [← InfinitePlace.mk_embedding w, InfinitePlace.comap_mk, InfinitePlace.isComplex_mk_iff]
+    intro hreal
+    have hc : (galEquivZMod n K).symm (-1) ∈ E.fixingSubgroup := by
+      rw [IntermediateField.mem_fixingSubgroup_iff]
+      intro x hx
+      apply w.embedding.injective
+      rw [complexEmbedding_galEquivZMod_symm_neg_one_apply]
+      exact DFunLike.congr_fun (ComplexEmbedding.isReal_iff.mp hreal) ⟨x, hx⟩
+    have he := (mem_intermediateFieldEquivSubgroupChar_iff n K R E χ).mp hχ _ hc
+    exact hodd (by simpa only [_root_.DirichletCharacter.Even, MulEquiv.apply_symm_apply,
+      Units.val_neg, Units.val_one] using he)⟩
+  infer_instance
 
 end TauCeti.IsCyclotomicExtension.Rat
 

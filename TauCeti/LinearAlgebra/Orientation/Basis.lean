@@ -113,6 +113,12 @@ theorem signBasis_cast_mul_self (o : Orientation R E ι) (b : Module.Basis ι R 
     (signBasis o b : R) * signBasis o b = 1 := by
   exact_mod_cast Int.isUnit_mul_self (signBasis o b).isUnit
 
+/-- The relative sign depends on the basis only through its orientation. -/
+theorem signBasis_eq_of_orientation_eq (o : Orientation R E ι) (b b' : Module.Basis ι R E)
+    (h : b'.orientation = b.orientation) : signBasis o b' = signBasis o b := by
+  simp only [signBasis]
+  rw [h]
+
 /-- Reversing the basis orientation reverses its relative sign. -/
 theorem signBasis_eq_neg_of_orientation_eq_neg (o : Orientation R E ι)
     (b b' : Module.Basis ι R E) (h : b'.orientation = -b.orientation) :
@@ -143,8 +149,8 @@ theorem signBasis_mul_det_mul_pos (o : Orientation R E ι)
       mul_neg, mul_right_comm (signBasis o b : R) (b.det b') _, hsign, one_mul]
     exact neg_pos.mpr hneg
   · have h : b.orientation = b'.orientation := (b.orientation_eq_iff_det_pos b').mpr hpos
-    have hs : signBasis o b' = signBasis o b := by simp only [signBasis]; rw [h]
-    rw [hs, mul_right_comm (signBasis o b : R) (b.det b') _, hsign, one_mul]
+    rw [signBasis_eq_of_orientation_eq o b b' h.symm,
+      mul_right_comm (signBasis o b : R) (b.det b') _, hsign, one_mul]
     exact hpos
 
 /-- A top-degree alternating form evaluated on a basis and weighted by that basis's sign relative

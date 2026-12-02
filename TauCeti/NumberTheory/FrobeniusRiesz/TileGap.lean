@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.Fin.Basic
 public import Mathlib.Probability.ConditionalProbability
 public import Mathlib.Probability.Distributions.Bernoulli
 import Mathlib.Data.Fin.Embedding
+import TauCeti.Algebra.BigOperators.Finset.Translation
 import TauCeti.Probability.Distributions.Bernoulli.Basic
 import TauCeti.Probability.Independence.CyclicWindows
 
@@ -20,6 +21,10 @@ incomplete suffix when cycling through the tiles. If each tile is marked with pr
 least `q`, a run of `M + 1` unmarked tiles has conditional probability at most `(1 - q)^M`
 given that a specified position is selected. A union bound costs one factor of the number of
 complete tiles. The bound can be used with any marking rule depending only on its tile.
+
+Conversely, if every run of `M + 1` complete tiles contains a tile meeting a set `s` of
+positions, then there are at most `(M + 1) |s|` complete tiles, so the orbit length is at most
+`2 (M + 1) w |s|`.
 
 This is the marked-tile term of Levent Alpöge's `Formalism.G0.TileConditionFailureProbBound`
 ([statement][tile-condition]), proved in
@@ -130,5 +135,48 @@ theorem cond_real_cyclicUnmarkedRun_le {n w M : ℕ} (hM : M + 1 ≤ n / w)
     (pairwise_disjoint_range_completeTileEmbedding n w) (fun _ i _ ↦ measurable_pi_apply i)
     (measurableSet_blockSigma_completeTile A) (measurable_pi_apply a)
     (measurableSet_blockSigma_selected a) hmark
+
+/-- If each cyclic run of `M + 1` complete tiles contains a tile meeting `s`, then there are
+at most `(M + 1) * |s|` complete tiles. A tile meeting `s` supplies one distinct point of `s`. -/
+theorem div_le_mul_card_of_exists_mem_completeTileEmbedding {n w M : ℕ} (s : Finset (Fin n))
+    (hM : M + 1 ≤ n / w)
+    (h : ∀ t : Fin (n / w), ∃ i : Fin (M + 1), ∃ j : Fin w,
+      completeTileEmbedding n w (t + Fin.castLE hM i, j) ∈ s) :
+    n / w ≤ (M + 1) * s.card := by
+  classical
+  let T := Finset.univ.filter fun t : Fin (n / w) ↦
+    ∃ j : Fin w, completeTileEmbedding n w (t, j) ∈ s
+  have hcard : T.card ≤ s.card := by
+    have ht (t : T) : ∃ j : Fin w, completeTileEmbedding n w (t, j) ∈ s :=
+      (Finset.mem_filter.mp t.property).2
+    choose j hj using ht
+    rw [← Fintype.card_coe T, ← Fintype.card_coe s]
+    exact Fintype.card_le_of_injective (fun t : T ↦ ⟨_, hj t⟩) fun t u he ↦
+      Subtype.ext (congrArg Prod.fst
+        ((completeTileEmbedding n w).injective (congrArg Subtype.val he)))
+  refine (T.le_mul_card_of_forall_exists_cyclic_window_mem hM fun t ↦ ?_).trans
+    (Nat.mul_le_mul_left _ hcard)
+  obtain ⟨i, j, hj⟩ := h t
+  exact ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, j, hj⟩⟩
+
+/-- If each cyclic run of `M + 1` complete tiles contains a tile meeting `s`, then the orbit
+length, including the incomplete suffix, is at most `2 (M + 1) w |s|`. -/
+theorem le_two_mul_mul_card_of_exists_mem_completeTileEmbedding {n w M : ℕ}
+    (s : Finset (Fin n)) (hM : M + 1 ≤ n / w)
+    (h : ∀ t : Fin (n / w), ∃ i : Fin (M + 1), ∃ j : Fin w,
+      completeTileEmbedding n w (t + Fin.castLE hM i, j) ∈ s) :
+    n ≤ 2 * ((M + 1) * w) * s.card := by
+  have hw : w ≠ 0 := by
+    rintro rfl
+    simp at hM
+  have hw' : w ≤ (n / w) * w := Nat.le_mul_of_pos_left w (by omega)
+  calc
+    n = (n / w) * w + n % w := by rw [Nat.div_add_mod' n w]
+    _ ≤ (n / w) * w + (n / w) * w :=
+      Nat.add_le_add_left ((Nat.mod_lt n (Nat.pos_of_ne_zero hw)).le.trans hw') _
+    _ = 2 * w * (n / w) := by ring
+    _ ≤ 2 * w * ((M + 1) * s.card) :=
+      Nat.mul_le_mul_left _ (div_le_mul_card_of_exists_mem_completeTileEmbedding s hM h)
+    _ = 2 * ((M + 1) * w) * s.card := by ring
 
 end TauCeti

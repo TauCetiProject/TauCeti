@@ -824,6 +824,15 @@ theorem nonneg_of_forall_pow_mul_norm_iteratedFDeriv_le {k : ℕ} {h B : ℝ} {f
     (hB : ∀ i ≤ k, ∀ x, h ^ i * ‖iteratedFDeriv 𝕜 i f x‖ ≤ B) (x : E) : 0 ≤ B :=
   (by positivity : (0 : ℝ) ≤ h ^ 0 * ‖iteratedFDeriv 𝕜 0 f x‖).trans (hB 0 (Nat.zero_le k) x)
 
+/-- Multiplying a map by a constant `c` multiplies its derivatives by `‖c‖`: if
+`hⁱ (‖c‖ ‖Dⁱ f‖) ≤ B` for `i ≤ k`, then `hⁱ ‖Dⁱ (c • f)‖ ≤ B` for `i ≤ k`. No smoothness is
+needed (`TauCeti.iteratedFDeriv_fun_const_smul_apply`). -/
+theorem pow_mul_norm_iteratedFDeriv_fun_const_smul_le {k : ℕ} {h B : ℝ} {f : E → F} (c : 𝕜)
+    (hB : ∀ i ≤ k, ∀ x, h ^ i * (‖c‖ * ‖iteratedFDeriv 𝕜 i f x‖) ≤ B) :
+    ∀ i ≤ k, ∀ x, h ^ i * ‖iteratedFDeriv 𝕜 i (fun y ↦ c • f y) x‖ ≤ B := fun i hi x ↦ by
+  rw [iteratedFDeriv_fun_const_smul_apply, norm_smul]
+  exact hB i hi x
+
 end TauCeti
 
 /-- Let `f p` be maps depending on a parameter `p`, jointly `C^n` in `(p, x)` on an open set `W`
