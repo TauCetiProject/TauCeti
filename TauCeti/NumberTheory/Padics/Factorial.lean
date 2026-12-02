@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Data.Nat.Choose.Factorization
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
@@ -63,6 +64,38 @@ public section
 namespace TauCeti
 
 open Filter Topology
+
+/-- The factorial of `n` contains at least `n / p` factors of every natural base `p ≠ 1`.
+The zero-base case is trivial; no primality hypothesis is required. -/
+theorem div_le_multiplicity_factorial {p n : ℕ} (hp : p ≠ 1) :
+    n / p ≤ multiplicity p n.factorial := by
+  rcases p.eq_zero_or_pos with rfl | hp0
+  · simp
+  have hpow (k : ℕ) : p ^ k ∣ (p * k).factorial := by
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      rw [pow_succ, Nat.mul_succ]
+      exact (Nat.mul_dvd_mul ih (Nat.dvd_factorial hp0 le_rfl)).trans
+        (Nat.factorial_mul_factorial_dvd_factorial_add _ _)
+  apply (Nat.pow_dvd_iff_le_multiplicity hp (Nat.factorial_ne_zero n)).mp
+  exact (hpow (n / p)).trans (Nat.factorial_dvd_factorial (by
+    simpa only [Nat.mul_comm] using Nat.div_mul_le_self n p))
+
+
+/-- The multiplicity of a prime in the factorial of a sum is bounded by the two factorial
+multiplicities plus the logarithm of the sum. -/
+theorem multiplicity_factorial_add_le {p : ℕ} [hp : Fact p.Prime] (i j : ℕ) :
+    multiplicity p (i + j).factorial ≤
+    multiplicity p i.factorial + multiplicity p j.factorial + Nat.log p (i + j) := by
+  have hchoose := Nat.factorization_choose_le_log (p := p) (n := i + j) (k := j)
+  rw [← Nat.multiplicity_eq_factorization hp.out] at hchoose
+  have hc := (Nat.choose_pos (Nat.le_add_left j i)).ne'
+  rw [← Nat.add_choose_mul_factorial_mul_factorial i j,
+    Nat.multiplicity_mul (Nat.mul_ne_zero hc (Nat.factorial_ne_zero _)) (Nat.factorial_ne_zero _),
+    Nat.multiplicity_mul hc (Nat.factorial_ne_zero _)]
+  omega
+
 
 /-- The factorials, viewed in a fixed p-adic field, tend to zero. -/
 theorem tendsto_padic_natCast_factorial (p : ℕ) [hp : Fact p.Prime] :

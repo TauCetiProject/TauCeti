@@ -10,9 +10,6 @@ public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Parameters
 import Mathlib.Algebra.Order.Floor.Semifield
 import Mathlib.Analysis.Complex.ExponentialBounds
-import Mathlib.Analysis.SpecialFunctions.Log.Base
-import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import Mathlib.Data.Nat.Choose.Factorization
 import TauCeti.NumberTheory.Padics.Factorial
 
 /-!
@@ -21,11 +18,15 @@ import TauCeti.NumberTheory.Padics.Factorial
 To compensate for losses when comparing a theta jet with its local prime sum, take the
 product of `⌈6b/k⌉` consecutive positive integers starting just after `l - ⌈6b/k⌉`
 (truncated at zero). This product both accounts for the removed factorial factors and has
-large enough valuation at every prime `p ≤ k` to pay for the local error budget.
+large enough multiplicity at every natural base `1 < p ≤ k` to pay for the local error budget,
+provided `2 ≤ x`, `x ^ 64 ≤ x₁ ≤ b`, `k ≤ 3 * x ^ 5`, and `s ≤ 32 * log x`.
 
 The interval and the budget follow `New.Data.lossProduct` and
-`New.Data.error_le_padicValNat_lossProduct` in `grh/src/New/Derivatives/Sharpness/NearPairs.lean`
-of [lsernau/grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`.
+`New.Data.error_le_padicValNat_lossProduct` in `grh/src/New/Derivatives/Sharpness/NearPairs.lean`.
+The three-factor factorial splitting estimate follows
+`New.Data.padicValNat_factorial_add_add_le` in that same file.
+
+The source is [lsernau/grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`.
 -/
 
 public section
@@ -150,9 +151,9 @@ private theorem smallWeightLoss_le {s : ℕ} {x x₁ b kp : ℝ} (hx : 2 ≤ x)
   have h := mul_le_mul_of_nonneg_right hpay hb
   convert h using 1 <;> ring
 
-/-- The loss budget at a small prime fits in the interval product. Here `x₁` is the second
+/-- The loss budget at a natural base `p > 1` fits in the interval product. Here `x₁` is the second
 cutoff, `b` is the large weight, `k` is the initial rank, and `s` is the tower exponent. -/
-theorem lossBudget_le_multiplicity_lossProduct {p s : ℕ} [hp : Fact p.Prime]
+theorem lossBudget_le_multiplicity_lossProduct {p s : ℕ} (hp : 1 < p)
     {x x₁ b k : ℝ} (hx : 2 ≤ x) (hx₁ : x ^ 64 ≤ x₁) (hb : x₁ ≤ b)
     (hk : k ≤ 3 * x ^ 5) (hpk : (p : ℝ) ≤ k) (hs : (s : ℝ) ≤ 32 * log x) (l : ℕ) :
     3 * (log b + 2) + x ^ 42 + 1 + l₀ s * (x * b / x₁) + 2 * b / (k * p) ≤
@@ -160,7 +161,7 @@ theorem lossBudget_le_multiplicity_lossProduct {p s : ℕ} [hp : Fact p.Prime]
   have hx0 : 0 < x := by linarith
   have hb64 := hx₁.trans hb
   have hb0 := (pow_pos hx0 64).trans_le hb64
-  have hp0 : 0 < (p : ℝ) := by exact_mod_cast hp.out.pos
+  have hp0 : 0 < (p : ℝ) := by exact_mod_cast (by omega : 0 < p)
   have hk0 := hp0.trans_le hpk
   have hkp0 := mul_pos hk0 hp0
   have hkp : k * p ≤ 9 * x ^ 10 := calc
@@ -182,12 +183,7 @@ theorem lossBudget_le_multiplicity_lossProduct {p s : ℕ} [hp : Fact p.Prime]
     _ ≤ _ := hfloor.trans (by
       have h : lossFactorCount b k / p ≤ multiplicity p (lossProduct b k l) := by
         apply le_trans _ (multiplicity_factorial_lossFactorCount_le p b k l)
-        have hfactor : multiplicity p (lossFactorCount b k).factorial =
-            multiplicity p (lossFactorCount b k / p).factorial + lossFactorCount b k / p := by
-          simpa only [Nat.padicValNat_def, Finset.sum_range_one, zero_add, pow_one] using
-            TauCeti.padicValNat_factorial_eq_add_sum p (lossFactorCount b k) 1
-        rw [hfactor]
-        exact Nat.le_add_left _ _
+        exact TauCeti.div_le_multiplicity_factorial (by omega : p ≠ 1)
       exact_mod_cast (Nat.add_le_add_right h 1))
   rw [mul_div_assoc] at hval
   calc
@@ -208,22 +204,13 @@ theorem multiplicity_factorial_add_add_le {p b u v w : ℕ} [hp : Fact p.Prime]
     have hv : v = 0 := by omega
     have hw : w = 0 := by omega
     norm_num [hu, hv, hw]
-  have hsplit (i j : ℕ) : multiplicity p (i + j).factorial ≤
-      multiplicity p i.factorial + multiplicity p j.factorial + Nat.log p (i + j) := by
-    have hchoose := Nat.factorization_choose_le_log (p := p) (n := i + j) (k := j)
-    rw [← Nat.multiplicity_eq_factorization hp.out] at hchoose
-    have hc := (Nat.choose_pos (Nat.le_add_left j i)).ne'
-    rw [← Nat.add_choose_mul_factorial_mul_factorial i j,
-      Nat.multiplicity_mul (Nat.mul_ne_zero hc (Nat.factorial_ne_zero _)) (Nat.factorial_ne_zero _),
-      Nat.multiplicity_mul hc (Nat.factorial_ne_zero _)]
-    omega
   have hsplit₃ : multiplicity p (u + v + w).factorial ≤
       multiplicity p u.factorial + multiplicity p v.factorial + multiplicity p w.factorial +
         2 * Nat.log p (2 * b) := by
     have h₁ := Nat.log_mono_right (b := p) (show u + v ≤ 2 * b by omega)
     have h₂ := Nat.log_mono_right (b := p) h
-    have huv := hsplit u v
-    have huvw := hsplit (u + v) w
+    have huv := TauCeti.multiplicity_factorial_add_le (p := p) u v
+    have huvw := TauCeti.multiplicity_factorial_add_le (p := p) (u + v) w
     omega
   have hp' : (2 : ℝ) ≤ p := by exact_mod_cast hp.out.two_le
   have hlogp : (2 / 3 : ℝ) < Real.log p :=
