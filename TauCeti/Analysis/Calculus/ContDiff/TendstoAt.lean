@@ -32,7 +32,8 @@ composing with a fixed `C^n` map preserves `C^n` convergence on open sets
   characterized by `TauCeti.tendstoContDiffAt_iff`; at `n = ∞`, by
   `TauCeti.tendstoContDiffAt_infty`.
 * `TauCeti.TendstoContDiffAt.tendsto`, `TauCeti.TendstoContDiffAt.tendsto_fderiv`: convergence
-  of the values and of the first derivatives.
+  of the values and of the first derivatives; `TauCeti.TendstoContDiffAt.tendsto_apply`:
+  convergence of the values at the base point.
 * `ContDiffAt.tendstoContDiffAt_const`: a constant family converges to its value.
 * `TauCeti.TendstoContDiffAt.comp`, `TauCeti.TendstoContDiffAt.prodMk`: stability under
   composition and pairing.
@@ -130,6 +131,11 @@ theorem tendsto (h : TendstoContDiffAt 𝕜 n f f₀ l x₀) :
   simpa only [iteratedFDeriv_zero_eq_comp, Function.comp_def,
     LinearIsometryEquiv.apply_symm_apply] using
     ((continuousMultilinearCurryFin0 𝕜 E F).continuous.tendsto _).comp (h 0 zero_le)
+
+/-- The values at `x₀` converge. -/
+theorem tendsto_apply (h : TendstoContDiffAt 𝕜 n f f₀ l x₀) :
+    Tendsto (fun i ↦ f i x₀) l (𝓝 (f₀ x₀)) :=
+  h.tendsto.comp (tendsto_id.prodMk tendsto_const_nhds)
 
 /-- Eventually along `l`, the members of the family map one open neighbourhood of `x₀` into a
 given neighbourhood of `f₀ x₀`. -/

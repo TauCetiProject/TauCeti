@@ -27,18 +27,18 @@ there extends continuously to all of `B`, is differentiable on `B`, with the ext
 derivatives off the hyperplane extend continuously, the function is `C²` on `B`
 (`TauCeti.contDiffOn_two_of_forall_ne_zero_hasFDerivAt`).
 
-Conversely, a map that sends the hyperplane `ρ = 0` into a hyperplane `σ = 0` and has positive
-transverse derivative `σ (Df v)` in a direction `v` with `ρ v = 1` sends each side to the
-corresponding side: on an open convex set containing the segment from a point to its projection
-on the hyperplane, `σ ∘ f ≥ 0` exactly when `ρ ≥ 0`, and `σ ∘ f = 0` exactly when `ρ = 0`
-(`TauCeti.transverse_nonneg_and_eq_zero_iff_of_mem_convex`).
-
 This is how functions defined piecewise on the two sides of a flat boundary, such as odd or even
 reflections, are shown to be smooth across it: only the matching of the one-sided limits of the
 derivatives on the hyperplane has to be checked.
 
 The one-sided statement applies Mathlib's `hasFDerivWithinAt_closure_of_tendsto_fderiv` on the open
 half-ball `B(x, r) ∩ {ℓ > 0}`, which is convex, and whose closure contains `B(x, r) ∩ {ℓ ≥ 0}`.
+
+Separately, a map that sends the hyperplane `ρ = 0` into a hyperplane `σ = 0` and has positive
+transverse derivative `σ (Df v)` in a direction `v` with `ρ v = 1` sends each side to the
+corresponding side: on an open convex set containing the segment from a point to its projection
+on the hyperplane, `σ ∘ f ≥ 0` exactly when `ρ ≥ 0`, and `σ ∘ f = 0` exactly when `ρ = 0`
+(`TauCeti.transverse_nonneg_and_eq_zero_iff_of_mem_convex`).
 -/
 
 public section

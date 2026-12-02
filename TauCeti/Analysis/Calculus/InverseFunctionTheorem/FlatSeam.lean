@@ -102,8 +102,7 @@ theorem exists_openPartialHomeomorph_tendstoContDiffAt_symm_of_flatSeam [Complet
       ∀ y ∈ T, TendstoContDiffAt ℝ n (fun i => ⇑(e i).symm) e₀.symm l y := by
   have hseam₀ : ∀ x ∈ s, ρ x = 0 → σ (Φ₀ x) = 0 := fun x hx hρ =>
     (isClosed_eq σ.continuous continuous_const).mem_of_tendsto
-      ((hconv x hx).tendsto.comp (tendsto_id.prodMk tendsto_const_nhds))
-      (hseam.mono fun _ hi => hi x hx hρ)
+      (hconv x hx).tendsto_apply (hseam.mono fun _ hi => hi x hx hρ)
   obtain ⟨U, hU, hxU, hUs, hs₀, hsF⟩ :=
     exists_common_open_flatSeam_preserved hv hs hx₀ hρ₀ hn hΦ hΦ₀ hseam hseam₀
       (hconv x₀ hx₀) hpos₀
@@ -115,8 +114,7 @@ theorem exists_openPartialHomeomorph_tendstoContDiffAt_symm_of_flatSeam [Complet
   refine ⟨e₀, e, T, hT, hy₀, hseam₀ x₀ hx₀ hρ₀, he₀, hxE, hEU.trans hUs, hT₀,
     hc₀, fun x hx => (hf₀ x hx).1, fun x hx => (hf₀ x hx).2, ?_, hInv⟩
   have hcentres : ∀ᶠ i in l, Φ i x₀ ∈ T :=
-    ((hconv x₀ hx₀).tendsto.comp (tendsto_id.prodMk tendsto_const_nhds)).eventually
-      (hT.mem_nhds hy₀)
+    (hconv x₀ hx₀).tendsto_apply.eventually (hT.mem_nhds hy₀)
   filter_upwards [hE, hsF, hcentres] with i ⟨hei, his, hiT, hic⟩ hi hi₀
   have hfi : ∀ x ∈ (e i).source,
       (0 ≤ σ (e i x) ↔ 0 ≤ ρ x) ∧ (σ (e i x) = 0 ↔ ρ x = 0) :=
