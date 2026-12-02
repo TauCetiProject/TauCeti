@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Basic
 import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.Data.Fin.Rev
 import TauCeti.Data.Fintype.Fiber
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
 # Signature and diagonalization of the graded Gram matrix
@@ -374,13 +375,8 @@ theorem exists_conjTranspose_mul_gradedGram_mul_eq_diagonal_sign
     rw [RCLike.ofReal_ofNat, mul_comm] at h
     exact h
   have hr : r ^ 2 * (N : 𝕜) = 1 := hsq_ofReal hN
-  have hsub (G : Matrix (X ⊕ Fin s) (X ⊕ Fin s) 𝕜) :
-      ((gradedFrame X s t r).submatrix id e)ᴴ * G * (gradedFrame X s t r).submatrix id e =
-        ((gradedFrame X s t r)ᴴ * G * gradedFrame X s t r).submatrix e e := by
-    rw [← submatrix_mul_equiv _ _ _ (Equiv.refl _), ← submatrix_mul_equiv _ _ _ (Equiv.refl _)]
-    simp [conjTranspose_submatrix]
   refine ⟨(gradedFrame X s t r).submatrix id e, ?_, fun hN1 ↦ ?_⟩
-  · rw [hsub,
+  · rw [conjTranspose_submatrix_id_mul_mul_submatrix_id,
       conjTranspose_gradedFrame_mul_gradedGram_mul (RCLike.conj_ofReal _) (RCLike.conj_ofReal _)
         ht hr]
     ext i j
@@ -391,7 +387,8 @@ theorem exists_conjTranspose_mul_gradedGram_mul_eq_diagonal_sign
           (e i) = (σ (e i) : 𝕜) := by cases e i <;> simp [σ]
       rw [hcast, hσe]
     · rfl
-  · rw [← mul_one ((gradedFrame X s t r).submatrix id e)ᴴ, hsub 1, mul_one,
+  · rw [← mul_one ((gradedFrame X s t r).submatrix id e)ᴴ,
+      conjTranspose_submatrix_id_mul_mul_submatrix_id, mul_one,
       conjTranspose_gradedFrame_mul_self (RCLike.conj_ofReal _) (RCLike.conj_ofReal _) ht
         (by simp [hN1]), submatrix_one_equiv]
 

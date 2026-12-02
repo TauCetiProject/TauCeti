@@ -41,6 +41,9 @@ weights `d` by `d ∘ e`.
   `(Aᴴ * diagonal d * B) i j = ∑ k, star (A k i) * d k * B k j`.
 * `Matrix.conjTranspose_reindex_mul_diagonal_mul_reindex`: reindexing the rows of `A` and `B`
   along `e` carries the pairing through `diagonal d` to the pairing through `diagonal (d ∘ e)`.
+* `Matrix.conjTranspose_submatrix_id_mul_mul_submatrix_id`: selecting columns along `e : q → p`
+  commutes with quadratic form conjugation:
+  `(F.submatrix id e)ᴴ * G * F.submatrix id e = (Fᴴ * G * F).submatrix e e`.
 * `Matrix.conjTranspose_mul_mul_mul_of_star_mul_mul_eq`: if `star x * A * x = B`, then
   `(x F)ᴴ A (x F') = Fᴴ B F'`.
 * `Matrix.conjTranspose_inv_mul_mul_mul_inv_mul`: for invertible `x` with `star x * A * x = B`,
@@ -148,6 +151,14 @@ theorem conjTranspose_reindex_mul_diagonal_mul_reindex {p' q' : Type*} [Fintype 
   simp only [reindex_apply, conjTranspose_submatrix, submatrix_mul_equiv]
 
 end DiagonalForm
+
+/-- Selecting columns along `e : q → p` commutes with quadratic form conjugation:
+`(F.submatrix id e)ᴴ * G * F.submatrix id e = (Fᴴ * G * F).submatrix e e`. -/
+theorem conjTranspose_submatrix_id_mul_mul_submatrix_id {n p q R : Type*} [Fintype n]
+    [NonUnitalNonAssocSemiring R] [Star R] (F : Matrix n p R) (G : Matrix n n R) (e : q → p) :
+    (F.submatrix id e)ᴴ * G * F.submatrix id e = (Fᴴ * G * F).submatrix e e := by
+  rw [← submatrix_mul_equiv _ _ _ (Equiv.refl _), ← submatrix_mul_equiv _ _ _ (Equiv.refl _)]
+  simp [conjTranspose_submatrix]
 
 section NonUnitalSemiring
 
