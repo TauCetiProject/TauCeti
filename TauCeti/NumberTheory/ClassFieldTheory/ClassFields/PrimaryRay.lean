@@ -106,10 +106,7 @@ is one. -/
 order of `RayClassGroup 𝔪`. -/
 theorem primaryRayClassField_eq_bot_iff_not_dvd {𝔪 : Modulus K} {p : ℕ} (hp : p.Prime) :
     primaryRayClassField 𝔪 p = ⊥ ↔ ¬ p ∣ Nat.card (RayClassGroup 𝔪) := by
-  have hlift : lift (primarySubfield K (rayClassField 𝔪) p) = ⊥ ↔
-      primarySubfield K (rayClassField 𝔪) p = ⊥ := by
-    simpa only [lift_bot] using lift_inj (primarySubfield K (rayClassField 𝔪) p) ⊥
-  rw [primaryRayClassField_def, hlift,
-    primarySubfield_eq_bot_iff_not_dvd hp, finrank_rayClassField]
+  rw [primaryRayClassField_eq_bot_iff, ← finrank_rayClassField, ← primarySubfield_eq_bot_iff,
+    primarySubfield_eq_bot_iff_not_dvd hp]
 
 end TauCeti.ClassFieldTheory
