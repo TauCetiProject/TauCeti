@@ -21,13 +21,15 @@ affine principal open `D(Φ) ⊆ 𝔸^ι ⊆ (ℙ¹)^ι` over `Spec (A ⧸ J)`.
 
 ## Main definitions and results
 
-* `MvPolynomial.multiHomogeneousEval`, `MvPolynomial.multiHomogeneousEval_eq_sum`: multihomogeneous
-  evaluation of `Φ` at coordinate pairs `r : ι → B × B` and its monomial expansion.
+* `MvPolynomial.multiHomogeneousEval`, `MvPolynomial.multiHomogeneousEval_def`,
+  `MvPolynomial.multiHomogeneousEval_eq_sum`: multihomogeneous evaluation of `Φ` at coordinate
+  pairs `r : ι → B × B`, its unfolding lemma, and its monomial expansion.
 * `MvPolynomial.multiHomogeneousEval_one_right`, `MvPolynomial.map_multiHomogeneousEval_of_smul`,
   `MvPolynomial.multiHomogeneousEval_smul`, `MvPolynomial.multiHomogeneousEval_eq_mul_eval₂`:
   specialization to `(x i, 1)`, homogeneity under ring homomorphisms and coordinate rescaling, and
   factorization when each `(r i).snd` is a unit.
 * `MvPolynomial.multiHomogeneousIdeal`, `MvPolynomial.multiHomogeneousIdeal_def`,
+  `MvPolynomial.mem_multiHomogeneousIdeal_iff`,
   `MvPolynomial.multiHomogeneousEval_mul_prod_mem_multiHomogeneousIdeal`,
   `MvPolynomial.map_le_multiHomogeneousIdeal`, `MvPolynomial.multiHomogeneousIdeal_le_iff`,
   `MvPolynomial.map_multiHomogeneousIdeal`: the multihomogeneous ideal, its basic membership and
@@ -63,11 +65,18 @@ noncomputable def multiHomogeneousEval (φ : A →+* B) (r : ι → B × B) (Φ 
   eval₂ φ (Sum.elim (fun i ↦ (r i).snd) (fun i ↦ (r i).fst))
     (blockHomogenize id (fun i ↦ Φ.degreeOf i) Φ)
 
+/-- Unfolding lemma for `multiHomogeneousEval`. -/
+theorem multiHomogeneousEval_def (φ : A →+* B) (r : ι → B × B) (Φ : MvPolynomial ι A) :
+    multiHomogeneousEval φ r Φ =
+      eval₂ φ (Sum.elim (fun i ↦ (r i).snd) (fun i ↦ (r i).fst))
+        (blockHomogenize id (fun i ↦ Φ.degreeOf i) Φ) := by
+  rfl
+
 /-- Explicit monomial expansion of `multiHomogeneousEval`. -/
 theorem multiHomogeneousEval_eq_sum (φ : A →+* B) (r : ι → B × B) (Φ : MvPolynomial ι A) :
     multiHomogeneousEval φ r Φ = ∑ m ∈ Φ.support,
       φ (Φ.coeff m) * ∏ i : ι, (r i).fst ^ m i * (r i).snd ^ (Φ.degreeOf i - m i) := by
-  unfold multiHomogeneousEval
+  rw [multiHomogeneousEval_def]
   set d : ι → ℕ := fun i ↦ Φ.degreeOf i
   conv_lhs => rw [Φ.as_sum]
   rw [blockHomogenize_finsetSum, eval₂_sum]
@@ -86,8 +95,9 @@ theorem multiHomogeneousEval_eq_sum (φ : A →+* B) (r : ι → B × B) (Φ : M
 @[simp]
 theorem multiHomogeneousEval_one_right (φ : A →+* B) (x : ι → B) (Φ : MvPolynomial ι A) :
     multiHomogeneousEval φ (fun i ↦ (x i, 1)) Φ = eval₂ φ x Φ := by
-  rw [multiHomogeneousEval, eval₂_blockHomogenize_of_eq_one id (fun i ↦ Φ.degreeOf i) φ _
-    (fun _ ↦ rfl) (fun _ hm i ↦ by simpa [Finsupp.mapDomain_id] using Φ.monomial_le_degreeOf i hm),
+  rw [multiHomogeneousEval_def, eval₂_blockHomogenize_of_eq_one id (fun i ↦ Φ.degreeOf i) φ _
+    (fun _ ↦ by simp)
+    (fun _ hm i ↦ by simpa [Finsupp.mapDomain_id] using Φ.monomial_le_degreeOf i hm),
     Sum.elim_comp_inr]
 
 /-- Applying a ring homomorphism `f : B →+* R` carrying `r i` to `l i • r' i` multiplies
@@ -97,8 +107,8 @@ theorem map_multiHomogeneousEval_of_smul (φ : A →+* B) (f : B →+* R) {r : �
     (Φ : MvPolynomial ι A) :
     f (multiHomogeneousEval φ r Φ) =
       (∏ i : ι, l i ^ Φ.degreeOf i) * multiHomogeneousEval (f.comp φ) r' Φ := by
-  have h_fst (i : ι) : f (r i).fst = l i * (r' i).fst := congrArg Prod.fst (h_row i)
-  have h_snd (i : ι) : f (r i).snd = l i * (r' i).snd := congrArg Prod.snd (h_row i)
+  have h_fst (i : ι) : f (r i).fst = l i * (r' i).fst := by simpa using congrArg Prod.fst (h_row i)
+  have h_snd (i : ι) : f (r i).snd = l i * (r' i).snd := by simpa using congrArg Prod.snd (h_row i)
   rw [multiHomogeneousEval_eq_sum, multiHomogeneousEval_eq_sum, map_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun m hm ↦ ?_
   simp only [map_mul, map_prod, map_pow, RingHom.comp_apply, h_fst, h_snd, mul_pow]
@@ -115,7 +125,7 @@ theorem multiHomogeneousEval_smul (φ : A →+* B) (r : ι → B × B) (l : ι �
     multiHomogeneousEval φ (fun i ↦ l i • r i) Φ =
       (∏ i : ι, l i ^ Φ.degreeOf i) * multiHomogeneousEval φ r Φ := by
   simpa using map_multiHomogeneousEval_of_smul φ (RingHom.id B)
-    (r := fun i ↦ l i • r i) (r' := r) (l := l) (fun _ ↦ rfl) Φ
+    (r := fun i ↦ l i • r i) (r' := r) (l := l) (fun _ ↦ by simp) Φ
 
 /-- When every `(r i).snd` is a unit `u i`, `multiHomogeneousEval` factors as
 `(∏ i, (u i : B) ^ Φ.degreeOf i)` times `eval₂` at `(r i).fst * (u i)⁻¹`. -/
@@ -141,6 +151,14 @@ theorem multiHomogeneousIdeal_def (Φ : MvPolynomial ι A) (J : Ideal A) (φ : A
     multiHomogeneousIdeal Φ J φ r =
       Ideal.span {multiHomogeneousEval φ r Φ * ∏ i : ι, (r i).snd} ⊔ Ideal.map φ J := by
   rfl
+
+/-- Membership characterization for `multiHomogeneousIdeal`. -/
+theorem mem_multiHomogeneousIdeal_iff {Φ : MvPolynomial ι A} {J : Ideal A} {φ : A →+* B}
+    {r : ι → B × B} {x : B} :
+    x ∈ multiHomogeneousIdeal Φ J φ r ↔
+      ∃ a : B, ∃ y ∈ Ideal.map φ J,
+        a * (multiHomogeneousEval φ r Φ * ∏ i : ι, (r i).snd) + y = x := by
+  rw [multiHomogeneousIdeal_def, Ideal.mem_span_singleton_sup]
 
 /-- The generator `multiHomogeneousEval φ r Φ * ∏ i, (r i).snd` lies in
 `multiHomogeneousIdeal Φ J φ r`. -/
@@ -173,7 +191,8 @@ theorem map_multiHomogeneousIdeal (Φ : MvPolynomial ι A) {J : Ideal A} {φ : A
     (multiHomogeneousIdeal Φ J φ r).map f = multiHomogeneousIdeal Φ J (f.comp φ) r' := by
   rw [multiHomogeneousIdeal_def, multiHomogeneousIdeal_def, Ideal.map_sup, Ideal.map_map,
     Ideal.map_span, Set.image_singleton]
-  have h_snd (i : ι) : f (r i).snd = (l i : R) * (r' i).snd := congrArg Prod.snd (h_row i)
+  have h_snd (i : ι) : f (r i).snd = (l i : R) * (r' i).snd := by
+    simpa using congrArg Prod.snd (h_row i)
   have h_gen : f (multiHomogeneousEval φ r Φ * ∏ i : ι, (r i).snd) =
       (multiHomogeneousEval (f.comp φ) r' Φ * ∏ i : ι, (r' i).snd) *
         ↑(∏ i : ι, l i ^ Φ.degreeOf i * l i) := by
