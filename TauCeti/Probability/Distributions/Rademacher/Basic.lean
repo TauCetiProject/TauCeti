@@ -272,11 +272,6 @@ open TauCeti.Probability
 
 variable {Omega : Type*} [MeasurableSpace Omega] {P : Measure Omega} {X : Omega → ℝ}
 
-/-- A random variable with the Rademacher law equals `±1` almost surely. -/
-theorem ae_eq_one_or_eq_neg_one_rademacherMeasure (hX : HasLaw X rademacherMeasure P) :
-    ∀ᵐ omega ∂P, X omega = 1 ∨ X omega = -1 :=
-  ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure hX.map_eq
-
 /-- Every function of a Rademacher random variable is integrable. -/
 theorem integrable_comp_rademacherMeasure {E : Type*} [NormedAddCommGroup E]
     (hX : HasLaw X rademacherMeasure P) (f : ℝ → E) :
