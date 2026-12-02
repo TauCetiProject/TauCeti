@@ -14,6 +14,7 @@ import TauCeti.Analysis.Sobolev.Wkp.ClosedGraph
 import TauCeti.Analysis.Sobolev.Wkp.Extension
 import TauCeti.Analysis.Sobolev.Wkp.Leibniz
 import TauCeti.Analysis.Sobolev.Wkp.MeyersSerrin
+import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
 
 /-!
 # Compactly supported higher-order Sobolev functions
@@ -221,73 +222,15 @@ theorem dense_exists_isCompact_value_ae_eq_zero (hp : p ≠ ∞) (k : ℕ) :
   rw [(dense_contDiffOn_representatives (mu := mu) (Omega := Omega) hp k).closure_eq] at hcl
   exact hcl (mem_univ u)
 
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [mu.IsAddHaarMeasure] [Fact (1 ≤ p)] in
-/-- If `|ψ| ≤ 1` and `f ∈ Lᵖ(Ω)`, then `ψ f` extended by zero from `Ω` lies in `Lᵖ(E)`. -/
-private theorem memLp_indicator_mul {ψ : E → ℝ} (hψ : Continuous ψ) (hψ1 : ∀ x, ‖ψ x‖ ≤ 1)
-    (f : Lp ℝ p (mu.restrict Omega)) :
-    MemLp ((Omega : Set E).indicator fun x ↦ ψ x * f x) p
-      (mu.restrict ((⊤ : Opens E) : Set E)) := by
-  rw [Opens.coe_top, Measure.restrict_univ,
-    memLp_indicator_iff_restrict Omega.isOpen.measurableSet.nullMeasurableSet]
-  exact (Lp.memLp f).of_le (hψ.aestronglyMeasurable.mul (Lp.aestronglyMeasurable f))
-    (.of_forall fun x ↦ by
-      rw [norm_mul]
-      exact mul_le_of_le_one_left (norm_nonneg _) (hψ1 x))
-
-/-- Multiplication by a continuous function `ψ` with `|ψ| ≤ 1`, followed by extension by zero from
-`Ω` to `E`, as a continuous linear map `Lᵖ(Ω) → Lᵖ(E)` of norm at most `1`. -/
-private def indicatorMulL {ψ : E → ℝ} (hψ : Continuous ψ) (hψ1 : ∀ x, ‖ψ x‖ ≤ 1) :
-    Lp ℝ p (mu.restrict Omega) →L[ℝ] Lp ℝ p (mu.restrict ((⊤ : Opens E) : Set E)) :=
-  LinearMap.mkContinuous
-    { toFun f := (memLp_indicator_mul hψ hψ1 f).toLp _
-      map_add' f f' := by
-        rw [← MemLp.toLp_add]
-        refine MemLp.toLp_congr _ _ ?_
-        simp only [Opens.coe_top, Measure.restrict_univ]
-        filter_upwards [(ae_restrict_iff' Omega.isOpen.measurableSet).1 (Lp.coeFn_add f f')]
-          with x hx
-        by_cases hxΩ : x ∈ (Omega : Set E)
-        · rw [Pi.add_apply, indicator_of_mem hxΩ, indicator_of_mem hxΩ, indicator_of_mem hxΩ,
-            hx hxΩ, Pi.add_apply, mul_add]
-        · rw [Pi.add_apply, indicator_of_notMem hxΩ, indicator_of_notMem hxΩ,
-            indicator_of_notMem hxΩ, add_zero]
-      map_smul' c f := by
-        rw [RingHom.id_apply, ← MemLp.toLp_const_smul]
-        refine MemLp.toLp_congr _ _ ?_
-        simp only [Opens.coe_top, Measure.restrict_univ]
-        filter_upwards [(ae_restrict_iff' Omega.isOpen.measurableSet).1 (Lp.coeFn_smul c f)]
-          with x hx
-        by_cases hxΩ : x ∈ (Omega : Set E)
-        · rw [Pi.smul_apply, indicator_of_mem hxΩ, indicator_of_mem hxΩ, hx hxΩ, Pi.smul_apply,
-            smul_eq_mul, smul_eq_mul, mul_left_comm]
-        · rw [Pi.smul_apply, indicator_of_notMem hxΩ, indicator_of_notMem hxΩ, smul_zero] }
-    1 fun f ↦ by
-      change ‖(memLp_indicator_mul hψ hψ1 f).toLp _‖ ≤ 1 * ‖f‖
-      rw [one_mul, Lp.norm_toLp, Lp.norm_def]
-      refine ENNReal.toReal_mono (Lp.eLpNorm_ne_top f) ?_
-      rw [Opens.coe_top, Measure.restrict_univ,
-        eLpNorm_indicator_eq_eLpNorm_restrict Omega.isOpen.measurableSet.nullMeasurableSet]
-      exact eLpNorm_mono (hψ.aestronglyMeasurable.mul (Lp.aestronglyMeasurable f)) fun x ↦ by
-        rw [norm_mul]
-        exact mul_le_of_le_one_left (norm_nonneg _) (hψ1 x)
-
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [mu.IsAddHaarMeasure] in
-/-- The value of `indicatorMulL` at `f` is `ψ f` extended by zero from `Ω`. -/
-private theorem coeFn_indicatorMulL {ψ : E → ℝ} (hψ : Continuous ψ) (hψ1 : ∀ x, ‖ψ x‖ ≤ 1)
-    (f : Lp ℝ p (mu.restrict Omega)) :
-    (indicatorMulL hψ hψ1 f : E → ℝ) =ᵐ[mu.restrict ((⊤ : Opens E) : Set E)]
-      (Omega : Set E).indicator fun x ↦ ψ x * f x :=
-  (memLp_indicator_mul hψ hψ1 f).coeFn_toLp
-
 /-- **Localization away from the boundary.** Let `Q` be open with compact closure inside `Ω`. Every
 element `u` of `W^{k,p}(Ω)` agrees on `Q` with an element `g` of `W^{k,p}(E)`: the product of `u`
 with a smooth cutoff equal to `1` near `closure Q`, extended by zero. No regularity of `∂Ω` is
-assumed. The extension is bounded: `‖g‖ ≤ C ‖u‖` for a constant `C` independent of `u`. The cutoff
-takes values in `[0, 1]`, so `|g| ≤ R` almost everywhere on `E` whenever `|u| ≤ R` almost
+assumed. The extension is bounded: `‖g‖ ≤ C ‖u‖` for a constant `C ≥ 0` independent of `u`. The
+cutoff takes values in `[0, 1]`, so `|g| ≤ R` almost everywhere on `E` whenever `|u| ≤ R` almost
 everywhere on `Ω` and `R ≥ 0`. -/
 theorem exists_value_ae_eq_of_isCompact_closure {Q : Opens E}
     (hQc : IsCompact (closure (Q : Set E))) (hQΩ : closure (Q : Set E) ⊆ Omega) (k : ℕ) :
-    ∃ C : ℝ, ∀ u : Wkp mu Omega p k, ∃ g : Wkp mu ⊤ p k,
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ u : Wkp mu Omega p k, ∃ g : Wkp mu ⊤ p k,
       (value k g : E → ℝ) =ᵐ[mu.restrict (Q : Set E)] value k u ∧ ‖g‖ ≤ C * ‖u‖ ∧
       ∀ R : ℝ, 0 ≤ R → (∀ᵐ x ∂mu.restrict Omega, ‖value k u x‖ ≤ R) →
         ∀ᵐ x ∂mu, ‖value k g x‖ ≤ R := by
@@ -310,21 +253,25 @@ theorem exists_value_ae_eq_of_isCompact_closure {Q : Opens E}
         filter_upwards [hu'] with x hx hxK
         rw [hx, image_eq_zero_of_notMem_tsupport hxK, zero_mul])
     exact ⟨g, hg.trans (hind hu')⟩
-  -- The map `u ↦ 1_Ω ψ u` is continuous `W^{k,p}(Ω) → Lᵖ(E)`, so the closed graph estimate
-  -- applies.
-  have hT (u : Wkp mu Omega p k) : ((indicatorMulL hψ.continuous hψn).comp (valueL k) u : E → ℝ)
-      =ᵐ[mu.restrict ((⊤ : Opens E) : Set E)]
-        (Omega : Set E).indicator fun x ↦ ψ x * value k u x := by
-    rw [ContinuousLinearMap.comp_apply, valueL_apply]
-    exact coeFn_indicatorMulL _ _ _
+  -- The map `u ↦ 1_Ω ψ u` is continuous `W^{k,p}(Ω) → Lᵖ(E)`: take the value, multiply by the
+  -- bounded function `ψ` and extend by zero. So the closed graph estimate applies.
+  let T : Wkp mu Omega p k →L[ℝ] Lp ℝ p (mu.restrict ((⊤ : Opens E) : Set E)) :=
+    (extendByZeroLpₗᵢ ℝ mu hΩ.nullMeasurableSet (subset_univ _)).toContinuousLinearMap.comp
+      ((Lp.multiplicationOperator (linftyOfContinuousOn mu hψ.continuous.continuousOn hΩ
+        ⟨1, fun x _ ↦ hψn x⟩)).comp (valueL k))
+  have hT (u : Wkp mu Omega p k) : (T u : E → ℝ) =ᵐ[mu.restrict ((⊤ : Opens E) : Set E)]
+      (Omega : Set E).indicator fun x ↦ ψ x * value k u x := by
+    refine (coeFn_extendByZeroLpₗᵢ ℝ _ _ _).trans (hind <|
+      (Lp.multiplicationOperator_linftyOfContinuousOn_ae _ _ _ (valueL k u)).trans ?_)
+    simp only [valueL_apply, smul_eq_mul, EventuallyEq.rfl]
   obtain ⟨C, hC⟩ := exists_norm_le_of_forall_exists_value_ae_eq _ fun u ↦
     (hext u).imp fun _ hg ↦ hg.trans (hT u).symm
-  refine ⟨C, fun u ↦ ?_⟩
+  refine ⟨max C 0, le_max_right _ _, fun u ↦ ?_⟩
   obtain ⟨g, hg, hgC⟩ := hC u
   have hg' : value k g =ᵐ[mu] (Omega : Set E).indicator fun x ↦ ψ x * value k u x := by
     simpa only [Opens.coe_top, Measure.restrict_univ] using hg.trans (hT u)
   have hQ : (Q : Set E) ⊆ Omega := subset_closure.trans hQΩ
-  refine ⟨g, ?_, hgC, fun R hR0 hR ↦ ?_⟩
+  refine ⟨g, ?_, hgC.trans (by gcongr; exact le_max_left _ _), fun R hR0 hR ↦ ?_⟩
   · filter_upwards [ae_restrict_of_ae hg', ae_restrict_mem Q.isOpen.measurableSet] with x h₁ hxQ
     rw [h₁, indicator_of_mem (hQ hxQ), (hψ1 x (subset_closure hxQ)).self_of_nhds, one_mul]
   -- Off `Ω` the extension vanishes; on `Ω` its value is `ψ u` with `|ψ| ≤ 1`.

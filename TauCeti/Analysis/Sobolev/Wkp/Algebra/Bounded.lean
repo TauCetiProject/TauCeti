@@ -329,17 +329,17 @@ private theorem value_ae_eq_mul_of_tendsto {k : ℕ} {R S : ℝ} {φ ψ : ℕ �
   simpa [sub_eq_zero] using hx
 
 /-- **`W^{k,p}(E) ∩ L^∞` is an algebra: the Moser product estimate.** Let `2 ≤ p < ∞`. There is a
-constant `C` such that for all `u, v ∈ W^{k,p}(E)` with `|u| ≤ R` and `|v| ≤ S` almost everywhere,
-the pointwise product of their values is the value of some `w ∈ W^{k,p}(E)` with
+constant `C ≥ 0` such that for all `u, v ∈ W^{k,p}(E)` with `|u| ≤ R` and `|v| ≤ S` almost
+everywhere, the pointwise product of their values is the value of some `w ∈ W^{k,p}(E)` with
 
 `‖w‖ ≤ C (R ‖v‖ + ‖u‖ S)`. -/
 theorem exists_value_ae_eq_mul_and_norm_le_of_ae_bound (hp : 2 ≤ p) (hp' : p ≠ ∞) (k : ℕ) :
-    ∃ C : ℝ, ∀ (u v : Wkp mu ⊤ p k) {R S : ℝ}, (∀ᵐ x ∂mu, ‖value k u x‖ ≤ R) →
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (u v : Wkp mu ⊤ p k) {R S : ℝ}, (∀ᵐ x ∂mu, ‖value k u x‖ ≤ R) →
       (∀ᵐ x ∂mu, ‖value k v x‖ ≤ S) →
       ∃ w : Wkp mu ⊤ p k, (value k w : E → ℝ) =ᵐ[mu] (fun x ↦ value k u x * value k v x) ∧
         ‖w‖ ≤ C * (R * ‖v‖ + ‖u‖ * S) := by
-  obtain ⟨C, -, hC⟩ := exists_norm_ofTestFunctionₗ_mulTest_le (mu := mu) hp hp' k
-  refine ⟨C, fun u v R S hR hS ↦ ?_⟩
+  obtain ⟨C, hC0, hC⟩ := exists_norm_ofTestFunctionₗ_mulTest_le (mu := mu) hp hp' k
+  refine ⟨C, hC0, fun u v R S hR hS ↦ ?_⟩
   -- Approximate `u` and `v` by test functions with the same bounds.
   obtain ⟨φ, hφR, hφ⟩ := exists_testFunction_approximation_norm_le (mu := mu) hp' k u
     (by simpa only [Opens.coe_top, Measure.restrict_univ] using hR)
@@ -352,9 +352,9 @@ theorem exists_value_ae_eq_mul_and_norm_le_of_ae_bound (hp : 2 ≤ p) (hp' : p �
     fun n ↦ hC _ _ (hφR n) (hψS n)⟩
 
 /-- **Interior Moser estimate in `W^{k,p}(Ω)`.** Let `2 ≤ p < ∞`, let `Ω` be open and let `Q` be
-open with compact closure inside `Ω`. There is a constant `C` such that for all `u, v ∈ W^{k,p}(Ω)`
-with `|u| ≤ R` and `|v| ≤ S` almost everywhere on `Ω`, the pointwise product of their values
-restricted to `Q` is the value of some `w ∈ W^{k,p}(Q)` with
+open with compact closure inside `Ω`. There is a constant `C ≥ 0` such that for all
+`u, v ∈ W^{k,p}(Ω)` with `|u| ≤ R` and `|v| ≤ S` almost everywhere on `Ω`, the pointwise product of
+their values restricted to `Q` is the value of some `w ∈ W^{k,p}(Q)` with
 
 `‖w‖ ≤ C (R ‖v‖ + ‖u‖ S)`.
 
@@ -362,13 +362,13 @@ No regularity of `∂Ω` is assumed. -/
 theorem exists_value_ae_eq_mul_and_norm_le_of_isCompact_closure_of_ae_bound (hp : 2 ≤ p)
     (hp' : p ≠ ∞) (k : ℕ) {Ω Q : Opens E} (hQc : IsCompact (closure (Q : Set E)))
     (hQΩ : closure (Q : Set E) ⊆ Ω) :
-    ∃ C : ℝ, ∀ (u v : Wkp mu Ω p k) {R S : ℝ}, (∀ᵐ x ∂mu.restrict Ω, ‖value k u x‖ ≤ R) →
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (u v : Wkp mu Ω p k) {R S : ℝ}, (∀ᵐ x ∂mu.restrict Ω, ‖value k u x‖ ≤ R) →
       (∀ᵐ x ∂mu.restrict Ω, ‖value k v x‖ ≤ S) →
       ∃ w : Wkp mu Q p k, (value k w : E → ℝ) =ᵐ[mu.restrict (Q : Set E)]
         (fun x ↦ value k u x * value k v x) ∧ ‖w‖ ≤ C * (R * ‖v‖ + ‖u‖ * S) := by
-  obtain ⟨C₀, hC₀⟩ := exists_value_ae_eq_mul_and_norm_le_of_ae_bound (mu := mu) hp hp' k
-  obtain ⟨C₁, hC₁⟩ := exists_value_ae_eq_of_isCompact_closure (mu := mu) (p := p) hQc hQΩ k
-  refine ⟨max C₀ 0 * max C₁ 0, fun u v R S hR hS ↦ ?_⟩
+  obtain ⟨C₀, hC₀0, hC₀⟩ := exists_value_ae_eq_mul_and_norm_le_of_ae_bound (mu := mu) hp hp' k
+  obtain ⟨C₁, hC₁0, hC₁⟩ := exists_value_ae_eq_of_isCompact_closure (mu := mu) (p := p) hQc hQΩ k
+  refine ⟨C₀ * C₁, mul_nonneg hC₀0 hC₁0, fun u v R S hR hS ↦ ?_⟩
   -- Extend `u` and `v` from `Q` to bounded elements of `W^{k,p}(E)`.
   obtain ⟨g, hg, hgC, hgR⟩ := hC₁ u
   obtain ⟨g', hg', hgC', hgS⟩ := hC₁ v
@@ -388,16 +388,11 @@ theorem exists_value_ae_eq_mul_and_norm_le_of_isCompact_closure_of_ae_bound (hp 
   · filter_upwards [value_restrictL_ae le_top k w, ae_restrict_of_ae hw, hg, hg']
       with x h₁ h₂ h₃ h₄
     rw [h₁, h₂, h₃, h₄]
-  have hC₁u {y : Wkp mu Ω p k} {z : Wkp mu ⊤ p k} (hz : ‖z‖ ≤ C₁ * ‖y‖) :
-      ‖z‖ ≤ max C₁ 0 * ‖y‖ :=
-    hz.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _))
   calc ‖restrictL le_top k w‖ ≤ C₀ * (max R 0 * ‖g'‖ + ‖g‖ * max S 0) :=
         (norm_restrictL_le le_top k w).trans hwC
-    _ ≤ max C₀ 0 * (max R 0 * (max C₁ 0 * ‖v‖) + max C₁ 0 * ‖u‖ * max S 0) := by
-        refine mul_le_mul (le_max_left _ _) ?_ (by positivity) (le_max_right _ _)
+    _ ≤ C₀ * (max R 0 * (C₁ * ‖v‖) + C₁ * ‖u‖ * max S 0) := by
         gcongr
-        exacts [hC₁u hgC', hC₁u hgC]
-    _ = max C₀ 0 * max C₁ 0 * (R * ‖v‖ + ‖u‖ * S) := by
+    _ = C₀ * C₁ * (R * ‖v‖ + ‖u‖ * S) := by
         rw [← hRS]
         ring
 
