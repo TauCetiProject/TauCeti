@@ -259,6 +259,15 @@ theorem contMDiff_uncurry_linearHomotopy {n : ℕ∞} {H₀ H₁ : ℝ → M →
   exact ((contMDiff_uncurry_comp_snd hH₀).add (hs.smul ((contMDiff_uncurry_comp_snd hH₁).sub
     (contMDiff_uncurry_comp_snd hH₀)))).congr fun p ↦ linearHomotopy_def β p.1 p.2
 
+/-- The continuation homotopy `H₀ + β(s) (H₁ - H₀)` of two `Cⁿ` time-dependent Hamiltonians on a
+manifold is a `Cⁿ` family of Hamiltonians. -/
+theorem contMDiff_uncurry_continuationHomotopy {n : ℕ∞} {H₀ H₁ : ℝ → M → ℝ}
+    (hH₀ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) n (uncurry H₀))
+    (hH₁ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) n (uncurry H₁)) :
+    ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) n (uncurry (continuationHomotopy H₀ H₁)) := by
+  rw [continuationHomotopy_eq_linearHomotopy]
+  exact contMDiff_uncurry_linearHomotopy smoothTransition.contDiff hH₀ hH₁
+
 /-- The reparametrization `(s, t) ↦ K_{(β(s), t)}` of a `Cⁿ` family of Hamiltonians on a manifold by
 a `Cⁿ` function `β` is a `Cⁿ` family of Hamiltonians. -/
 theorem contMDiff_uncurry_reparam {n : ℕ∞} {K : ℝ × ℝ → M → ℝ} {β : ℝ → ℝ}

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Closed
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 import TauCeti.Geometry.Symplectic.Floer.Rotation
 import TauCeti.Geometry.Symplectic.Floer.Tameness
 import TauCeti.MeasureTheory.Group.Integral
@@ -326,16 +327,8 @@ private theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_fins
   set f : ℕ → ℝ × ℝ → ℝ := fun k ↦ ω.floerEnergyDensity Ks Kt (u k)
   have hf0 (k : ℕ) (y : ℝ × ℝ) : 0 ≤ f k y := floerEnergyDensity_nonneg hω (hJt y _) (hfl k y)
   -- The energy densities are `1`-periodic in `t`.
-  have hfk (k : ℕ) (s t : ℝ) : f k (s, t + 1) = f k (s, t) := by
-    have hu1 : (fun w ↦ u k (w + ((0 : ℝ), (1 : ℝ)))) = u k :=
-      funext fun ⟨s, t⟩ ↦ by simpa using hper k s t
-    have hKs1 : (fun w ↦ Ks (w + ((0 : ℝ), (1 : ℝ)))) = Ks :=
-      funext fun ⟨s, t⟩ ↦ by simpa using hKsper s t
-    have hKt1 : (fun w ↦ Kt (w + ((0 : ℝ), (1 : ℝ)))) = Kt :=
-      funext fun ⟨s, t⟩ ↦ by simpa using hKtper s t
-    have h := ω.floerEnergyDensity_comp_add_right Ks Kt (u k) ((0 : ℝ), (1 : ℝ)) (s, t)
-    rw [hKs1, hKt1, hu1] at h
-    simpa using h.symm
+  have hfk (k : ℕ) (s t : ℝ) : f k (s, t + 1) = f k (s, t) :=
+    ω.floerEnergyDensity_add_one_of_periodic hKsper hKtper (hper k) s t
   -- The energy over the unit disc about each integer point is at most `2 * E₀`, so the windows
   -- apply to every subsequence; they are assembled into one subsequence on the cylinder.
   have hE2 (k : ℕ) (m : ℤ × ℤ) : ∫ z in ball ((m.1 : ℝ), (m.2 : ℝ)) 1, f k z ≤ 2 * E₀ :=

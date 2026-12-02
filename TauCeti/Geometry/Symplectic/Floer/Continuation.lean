@@ -245,6 +245,25 @@ theorem continuationHomotopy_eq_right_of_one_le {s : ℝ} (hs : 1 ≤ s) :
     (fun t ↦ continuationHomotopy H₀ H₁ (s, t)) = H₁ :=
   funext fun t ↦ funext (continuationHomotopy_of_one_le (z := (s, t)) hs)
 
+/-- At a parameter `s ≤ 0` the continuation homotopy is its value at `s = 0`. -/
+theorem continuationHomotopy_eq_of_nonpos {s : ℝ} (hs : s ≤ 0) (t : ℝ) :
+    continuationHomotopy H₀ H₁ (s, t) = continuationHomotopy H₀ H₁ (0, t) :=
+  funext fun x ↦ by
+    rw [continuationHomotopy_of_nonpos (z := (s, t)) hs,
+      continuationHomotopy_of_nonpos (z := (0, t)) le_rfl]
+
+/-- At a parameter `s ≥ 1` the continuation homotopy is its value at `s = 1`. -/
+theorem continuationHomotopy_eq_of_one_le {s : ℝ} (hs : 1 ≤ s) (t : ℝ) :
+    continuationHomotopy H₀ H₁ (s, t) = continuationHomotopy H₀ H₁ (1, t) :=
+  funext fun x ↦ by
+    rw [continuationHomotopy_of_one_le (z := (s, t)) hs,
+      continuationHomotopy_of_one_le (z := (1, t)) le_rfl]
+
+/-- The continuation homotopy of two Hamiltonians of period one in time has period one in `t`. -/
+theorem continuationHomotopy_add_one (hH₀ : Periodic H₀ 1) (hH₁ : Periodic H₁ 1) (s t : ℝ) :
+    continuationHomotopy H₀ H₁ (s, t + 1) = continuationHomotopy H₀ H₁ (s, t) :=
+  funext fun x ↦ by simp [continuationHomotopy_def, hH₀ t, hH₁ t]
+
 /-- The continuation homotopy is a convex combination of `H₀` and `H₁`, so a common bound
 `|H₀|, |H₁| ≤ B` bounds it. -/
 theorem abs_continuationHomotopy_le {B : ℝ} {z : ℝ × ℝ} {x : V} (h₀ : |H₀ z.2 x| ≤ B)
