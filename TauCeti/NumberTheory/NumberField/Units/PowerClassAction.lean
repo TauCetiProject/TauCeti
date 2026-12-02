@@ -62,8 +62,6 @@ theorem unitPowerClassAction_tmul {R K : Type*} [CommRing R] [Field K]
     unitPowerClassAction R K n f (r ⊗ₜ[ℤ] Submodule.Quotient.mk (Additive.ofMul u)) =
       r ⊗ₜ[ℤ] Submodule.Quotient.mk
         (Additive.ofMul (Units.map (RingOfIntegers.mapRingEquiv f).toMonoidHom u)) := by
-  rw [unitPowerClassAction, MonoidHom.coe_mk, OneHom.coe_mk, LinearMap.baseChange_tmul,
-    QuotSMulTop.map_apply_mk, AddMonoidHom.coe_toIntLinearMap, MonoidHom.toAdditive_apply_apply,
-    toMul_ofMul]
+  simp [unitPowerClassAction]
 
 end TauCeti.NumberField.Units

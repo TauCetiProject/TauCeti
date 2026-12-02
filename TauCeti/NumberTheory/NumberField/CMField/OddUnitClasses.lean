@@ -254,8 +254,8 @@ private theorem sub_conj_mem_span_torsion {p : ℕ} (hp : Odd p)
           r ⊗ₜ[ℤ] (Submodule.Quotient.mk (Additive.ofMul (unitsComplexConj K u)) :
             QuotSMulTop (p : ℤ) (Additive (𝓞 K)ˣ)) =
           r • ((1 : k) ⊗ₜ[ℤ] Submodule.Quotient.mk (Additive.ofMul ζ)) := by
-        rw [← TensorProduct.tmul_sub, TensorProduct.smul_tmul', smul_eq_mul, mul_one, ← hmk,
-          ← Submodule.Quotient.mk_sub, sub_eq_add_neg, ← ofMul_inv, ← ofMul_mul]
+        rw [← TensorProduct.tmul_sub, ← hmk]
+        simp [TensorProduct.smul_tmul', sub_eq_add_neg]
       rw [unitPowerClassAction_tmul, units_map_mapRingEquiv_complexConj, MulEquiv.coe_toMonoidHom]
       exact hsub ▸ T.smul_mem r (Submodule.subset_span ⟨⟨ζ, hζ⟩, rfl⟩)
   | add y₁ y₂ hy₁ hy₂ =>
@@ -342,9 +342,7 @@ theorem unitPowerClassAction_apply_of_mem_ker_id_add {p : ℕ} [NeZero p] [Algeb
           (Units.map (RingOfIntegers.mapRingEquiv f).toMonoidHom (ζ : (𝓞 K)ˣ))) :
           QuotSMulTop (p : ℤ) (Additive (𝓞 K)ˣ)) =
         c • Submodule.Quotient.mk (Additive.ofMul (ζ : (𝓞 K)ˣ)) := by
-      rw [ofMul_mul, ofMul_inv, ofMul_pow, Submodule.Quotient.mk_add, Submodule.Quotient.mk_neg,
-        Submodule.Quotient.mk_smul, add_neg_eq_zero] at hdiff
-      exact hdiff
+      simpa [add_neg_eq_zero] using hdiff
     rw [unitPowerClassAction_tmul, hq, TensorProduct.tmul_smul, ← Nat.cast_smul_eq_nsmul k,
       ← map_natCast (algebraMap (ZMod p) k), ZMod.natCast_zmod_val]
   have hxmem := ker_id_add_unitPowerClassAction_complexConj_le_span_torsion hp hx

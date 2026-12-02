@@ -192,9 +192,8 @@ variable {K} in
 /-- Complex conjugation on the units of `𝓞 K` is an involution. -/
 @[simp]
 theorem unitsComplexConj_apply_apply (u : (𝓞 K)ˣ) :
-    unitsComplexConj K (unitsComplexConj K u) = u := by
-  simp_rw [Units.ext_iff, RingOfIntegers.ext_iff, Units.coe_mapEquiv, RingEquiv.coe_toMulEquiv,
-    RingOfIntegers.mapRingEquiv_apply, AlgEquiv.coe_toRingEquiv, complexConj_apply_apply]
+    unitsComplexConj K (unitsComplexConj K u) = u :=
+  Units.ext <| RingOfIntegers.ext <| by simp
 
 section Pow
 
