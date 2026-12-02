@@ -73,47 +73,18 @@ section
 
 variable {ι : Type t} {S : C} {X : ι → C} {f : ∀ i, X i ⟶ S}
 
-/-- The coaction of `K : F.DescentDataAsCoalgebra f`, written with the fibres and left adjoints of
-`F.comp Adj.forget₁`. -/
-noncomputable def DescentDataAsCoalgebra.coaction (K : F.DescentDataAsCoalgebra f) (i j : ι) :
-    (K.obj i : (F.comp Adj.forget₁).obj (.mk (op (X i)))) ⟶
-      ((F.comp Adj.forget₁).map (f i).op.toLoc).toFunctor.obj
-        ((F.descentPushforward (f j)).obj (K.obj j)) :=
-  K.hom i j
-
-/-- The counit law of `DescentDataAsCoalgebra.coaction`. -/
-lemma DescentDataAsCoalgebra.coaction_counit (K : F.DescentDataAsCoalgebra f) (i : ι) :
-    K.coaction i i ≫ (F.descentAdjunction (f i)).counit.app (K.obj i) = 𝟙 _ :=
-  K.counit i
-
-/-- The coassociativity of `DescentDataAsCoalgebra.coaction`. -/
-lemma DescentDataAsCoalgebra.coaction_coassoc (K : F.DescentDataAsCoalgebra f) (i j k : ι) :
-    K.coaction i j ≫ ((F.comp Adj.forget₁).map (f i).op.toLoc).toFunctor.map
-        ((F.descentPushforward (f j)).map (K.coaction j k)) =
-      K.coaction i k ≫ ((F.comp Adj.forget₁).map (f i).op.toLoc).toFunctor.map
-        ((F.descentAdjunction (f j)).unit.app ((F.descentPushforward (f k)).obj (K.obj k))) :=
-  K.coassoc i j k
-
-/-- Morphisms of coalgebras commute with `DescentDataAsCoalgebra.coaction`. -/
-lemma DescentDataAsCoalgebra.coaction_comm {K K' : F.DescentDataAsCoalgebra f} (φ : K ⟶ K')
-    (i j : ι) :
-    K.coaction i j ≫ ((F.comp Adj.forget₁).map (f i).op.toLoc).toFunctor.map
-        ((F.descentPushforward (f j)).map (φ.hom j)) =
-      φ.hom i ≫ K'.coaction i j :=
-  φ.comm i j
-
 variable (F f) in
 /-- The descent datum attached to a coalgebra: its gluing morphism along `a : Y ⟶ X i` and
-`b : Y ⟶ X j` is the `baseChangeTranspose` of the coaction `K_i ⟶ f_i^* (f_j)_* K_j`. -/
+`b : Y ⟶ X j` is the `baseChangeTranspose` of the coaction `K.hom i j : K_i ⟶ f_i^* (f_j)_* K_j`. -/
 noncomputable def coalgebraToDescentObj (K : F.DescentDataAsCoalgebra f) :
     (F.comp Adj.forget₁).DescentData f where
   obj := K.obj
-  hom _ _ i₁ i₂ _ _ hf₁ hf₂ := baseChangeTranspose hf₁ hf₂ (K.coaction i₁ i₂)
+  hom _ _ i₁ i₂ _ _ hf₁ hf₂ := baseChangeTranspose hf₁ hf₂ (K.hom i₁ i₂)
   pullHom_hom _ _ g _ q' hq _ _ _ _ hf₁ hf₂ gf₁ gf₂ hgf₁ hgf₂ :=
     pullHom_baseChangeTranspose hf₁ hf₂ _ g gf₁ gf₂ q' hgf₁ hgf₂ hq
-  hom_self _ _ i _ hg := baseChangeTranspose_self hg _ (K.coaction_counit i)
+  hom_self _ _ i _ hg := baseChangeTranspose_self hg _ (K.counit i)
   hom_comp _ _ i₁ i₂ i₃ _ _ _ hf₁ hf₂ hf₃ :=
-    baseChangeTranspose_comp_baseChangeTranspose hf₁ hf₂ hf₃ _ _ _ (K.coaction_coassoc i₁ i₂ i₃)
+    baseChangeTranspose_comp_baseChangeTranspose hf₁ hf₂ hf₃ _ _ _ (K.coassoc i₁ i₂ i₃)
 
 variable (F f) in
 /-- The functor from coalgebras to descent data, by the reverse adjoint transposition
@@ -124,7 +95,7 @@ noncomputable def coalgebraToDescent :
   map {K K'} φ :=
     { hom := φ.hom
       comm _ _ i₁ i₂ _ _ hf₁ hf₂ :=
-        baseChangeTranspose_naturality hf₁ hf₂ _ _ _ _ (K.coaction_comm φ i₁ i₂) }
+        baseChangeTranspose_naturality hf₁ hf₂ _ _ _ _ (φ.comm i₁ i₂) }
 
 end
 
