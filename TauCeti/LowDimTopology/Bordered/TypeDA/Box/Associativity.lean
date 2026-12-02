@@ -47,7 +47,8 @@ module `B ⊠ P` identifies `((B ⊠ P) ⊠ Q) ⊠ U` with `(B ⊠ P) ⊠ (Q ⊠
 
 ## Main results
 
-* `TauCeti.TypeDAStructure.typeABoxAct_typeABoxModule_apply`: associativity
+* `TauCeti.TypeDAStructure.typeABoxAct_typeABoxModule_apply` and
+  `TauCeti.TypeDAStructure.typeABoxModule_typeABoxModule_act_apply`: associativity
   `(M ⊠ Q) ⊠ U = M ⊠ (Q ⊠ U)` for an `A∞` module `M`.
 * `TauCeti.TypeDAStructure.boxTypeDACoeff_boxTypeDA`: associativity `(P ⊠ Q) ⊠ U = P ⊠ (Q ⊠ U)` of
   type `DA` bimodules, on the coefficients.
@@ -258,6 +259,19 @@ theorem typeABoxAct_typeABoxModule_apply (hdA : IsUngradedDGAlgebra dA)
     -- Both sides test `a.2.2 = 0` and then evaluate `φ` or `0` at the same point.
     split_ifs <;> rfl
   rw [hΔ, hψ, Equiv.prodAssoc_apply]
+
+/-- **Associativity `(M ⊠ Q) ⊠ U = M ⊠ (Q ⊠ U)` of type `A` modules.** For an `A∞` right module
+`M` over `A` and type `DA` bimodules `^A Q_C` and `^C U_D`, the operations of `M` and of `Q`
+vanishing from some arity on, the operations of the type `A` module `(M ⊠ Q) ⊠ U` are those of
+`M ⊠ (Q ⊠ U)`, under the identification of the row vectors `W → Z → M` with the row vectors
+`Z × W → M`. -/
+theorem typeABoxModule_typeABoxModule_act_apply (hdA : IsUngradedDGAlgebra dA)
+    (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0) (hQ : ∃ L, ∀ l, L ≤ l → Q.coeff l = 0) (n : ℕ)
+    (d : Fin n → D) (φ : W → Z → M) (w' : W) (z' : Z) :
+    (U.typeABoxModule (Q.typeABoxModule Mm hM)
+        (Q.exists_forall_ge_typeABoxModule_act_eq_zero Mm hM hQ)).act n d φ w' z' =
+      ((Q.boxTypeDA U hdA hQ).typeABoxModule Mm hM).act n d (fun p => φ p.2 p.1) (z', w') := by
+  rw [typeABoxModule_act, typeABoxModule_act, Q.typeABoxAct_typeABoxModule_apply U Mm hdA hM hQ]
 
 end Module
 
