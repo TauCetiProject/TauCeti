@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.FirstJet.Connection
 public import TauCeti.Geometry.Manifold.VectorBundle.FirstJet.Sequence
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Analysis.Calculus.FDeriv.Add
 import TauCeti.Geometry.Manifold.VectorBundle.Prod
 
 /-!
@@ -100,13 +101,13 @@ theorem inCoordinates_covariantDerivative (hcov : IsCovariantDerivativeOn F cov)
   -- The jet `j` is the first jet of the affine section with coordinates `(w, A)`, which is
   -- `e.symm z (g z)` for `g = a ∘ φ` and the affine map `a z = w + A (z - φ y)`.
   set a : E → F := fun z ↦ w + A (z - extChartAt I x₀ y)
-  have ha := hasFDerivAt_affine w A (extChartAt I x₀ y) (extChartAt I x₀ y)
+  have ha := A.hasFDerivAt_const_add_comp_sub w (extChartAt I x₀ y) (extChartAt I x₀ y)
   have hφ := mdifferentiableAt_extChartAt_of_mem_baseSet I hy
   have hg : MDifferentiableAt I 𝓘(𝕜, F) (a ∘ extChartAt I x₀) y :=
     ha.differentiableAt.mdifferentiableAt.comp y hφ
   rw [← jet_affineSection I F hy j, covariantDerivative_jet hcov (mem_univ y)
     (mdifferentiableAt_of_eventuallyEq I F hy
-      (eventually_trivializationAt_affineSection I F hy w A))]
+      (eventually_trivializationAt_affineSection I F hy y w A))]
   refine ContinuousLinearMap.ext fun u ↦ ?_
   rw [ContinuousLinearMap.inCoordinates, ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.comp_apply, Trivialization.symmL_apply _ hyT]
