@@ -45,10 +45,13 @@ additive-group statement.
 
 ## Main results
 
+* `TauCeti.shift_fun_eq_self_iff`: a sequence `ℕ → α` is fixed by the shift `k ↦ f (k + 1)` iff it
+  is constant.
 * `TauCeti.mem_periodicSequencesAddSubmonoid_iff`,
+  `TauCeti.periodicSequencesAddSubmonoid.shift_mem`,
   `TauCeti.periodicSequencesAddSubmonoid.shift_apply_val`,
-  `TauCeti.periodicSequencesAddSubmonoid.shift_eq_self_iff`: membership, shift evaluation, and
-  fixed-point characterization for `periodicSequencesAddSubmonoid M`.
+  `TauCeti.periodicSequencesAddSubmonoid.shift_eq_self_iff`: membership, shift closure, shift
+  evaluation, and fixed-point characterization for `periodicSequencesAddSubmonoid M`.
 * `TauCeti.mem_periodicSequencesAddSubgroup_iff`,
   `TauCeti.periodicSequencesAddSubgroup.shift_apply_val`,
   `TauCeti.periodicSequencesAddSubgroup.shift_eq_self_iff`: the corresponding statements for
@@ -73,6 +76,13 @@ open Finset
 
 namespace TauCeti
 
+/-- A sequence `f : ℕ → α` is fixed by the shift `k ↦ f (k + 1)` iff it is constant. -/
+theorem shift_fun_eq_self_iff {α : Type*} {f : ℕ → α} :
+    (fun k ↦ f (k + 1)) = f ↔ ∃ c : α, f = Function.const ℕ c := by
+  refine ⟨fun h ↦ ⟨f 0, funext fun k ↦ ?_⟩, fun ⟨c, hc⟩ ↦ funext fun k ↦ by simp [hc]⟩
+  have h1 : Function.Periodic f 1 := fun i ↦ congr_fun h i
+  simpa [Nat.mod_one] using (h1.map_mod_nat k).symm
+
 section AddSubmonoid
 
 variable (M : Type*) [AddMonoid M]
@@ -92,14 +102,23 @@ namespace periodicSequencesAddSubmonoid
 
 variable {M}
 
+/-- Shifting a periodic sequence preserves membership in `periodicSequencesAddSubmonoid M`. -/
+theorem shift_mem {f : ℕ → M} (hf : f ∈ periodicSequencesAddSubmonoid M) :
+    (fun k ↦ f (k + 1)) ∈ periodicSequencesAddSubmonoid M := by
+  obtain ⟨n, hn, hf⟩ := mem_periodicSequencesAddSubmonoid_iff.mp hf
+  exact mem_periodicSequencesAddSubmonoid_iff.mpr
+    ⟨n, hn, fun k ↦ by simpa [add_right_comm] using hf (k + 1)⟩
+
 variable (M) in
 /-- The shift `f ↦ (k ↦ f (k + 1))` of periodic sequences, as an additive endomorphism. -/
 def shift : periodicSequencesAddSubmonoid M →+ periodicSequencesAddSubmonoid M :=
   ((AddMonoidHom.pi fun k ↦ Pi.evalAddMonoidHom (fun _ : ℕ ↦ M) (k + 1)).comp
     (periodicSequencesAddSubmonoid M).subtype).codRestrict _ fun f ↦ by
-      obtain ⟨n, hn, hf⟩ := mem_periodicSequencesAddSubmonoid_iff.mp f.property
-      exact mem_periodicSequencesAddSubmonoid_iff.mpr
-        ⟨n, hn, fun k ↦ by simpa [add_right_comm] using hf (k + 1)⟩
+      have h : ((AddMonoidHom.pi fun k ↦ Pi.evalAddMonoidHom (fun _ : ℕ ↦ M) (k + 1)).comp
+          (periodicSequencesAddSubmonoid M).subtype) f = fun k ↦ f.val (k + 1) := by
+        ext k; simp
+      rw [h]
+      exact shift_mem f.property
 
 @[simp]
 theorem shift_apply_val (f : periodicSequencesAddSubmonoid M) (k : ℕ) :
@@ -108,11 +127,8 @@ theorem shift_apply_val (f : periodicSequencesAddSubmonoid M) (k : ℕ) :
 /-- The shift fixes exactly the constant sequences. -/
 theorem shift_eq_self_iff {f : periodicSequencesAddSubmonoid M} :
     shift M f = f ↔ ∃ c : M, f.val = Function.const ℕ c := by
-  refine ⟨fun h ↦ ⟨f.val 0, funext fun k ↦ ?_⟩, fun ⟨c, hc⟩ ↦ by ext k; simp [hc]⟩
-  have h1 : Function.Periodic f.val 1 := fun i ↦ by
-    simpa [shift_apply_val] using
-      congr_arg (fun g : periodicSequencesAddSubmonoid M ↦ g.val i) h
-  simpa [Nat.mod_one] using (h1.map_mod_nat k).symm
+  simpa only [Subtype.ext_iff, funext_iff, shift_apply_val] using
+    shift_fun_eq_self_iff (f := f.val)
 
 end periodicSequencesAddSubmonoid
 
@@ -139,8 +155,14 @@ variable (M) in
 /-- The shift `f ↦ (k ↦ f (k + 1))` of periodic sequences, as an additive endomorphism. -/
 def shift : periodicSequencesAddSubgroup M →+ periodicSequencesAddSubgroup M :=
   ((AddMonoidHom.pi fun k ↦ Pi.evalAddMonoidHom (fun _ : ℕ ↦ M) (k + 1)).comp
-    (periodicSequencesAddSubgroup M).subtype).codRestrict _ fun f ↦
-      (periodicSequencesAddSubmonoid.shift M ⟨f.val, f.property⟩).property
+    (periodicSequencesAddSubgroup M).subtype).codRestrict _ fun f ↦ by
+      have h : ((AddMonoidHom.pi fun k ↦ Pi.evalAddMonoidHom (fun _ : ℕ ↦ M) (k + 1)).comp
+          (periodicSequencesAddSubgroup M).subtype) f = fun k ↦ f.val (k + 1) := by
+        ext k; simp
+      rw [h, mem_periodicSequencesAddSubgroup_iff, ← mem_periodicSequencesAddSubmonoid_iff]
+      exact periodicSequencesAddSubmonoid.shift_mem
+        (mem_periodicSequencesAddSubmonoid_iff.mpr
+          (mem_periodicSequencesAddSubgroup_iff.mp f.property))
 
 @[simp]
 theorem shift_apply_val (f : periodicSequencesAddSubgroup M) (k : ℕ) :
@@ -149,9 +171,8 @@ theorem shift_apply_val (f : periodicSequencesAddSubgroup M) (k : ℕ) :
 /-- The shift fixes exactly the constant sequences. -/
 theorem shift_eq_self_iff {f : periodicSequencesAddSubgroup M} :
     shift M f = f ↔ ∃ c : M, f.val = Function.const ℕ c := by
-  rw [← periodicSequencesAddSubmonoid.shift_eq_self_iff (f := ⟨f.val, f.property⟩),
-    Subtype.ext_iff, Subtype.ext_iff]
-  rfl
+  simpa only [Subtype.ext_iff, funext_iff, shift_apply_val] using
+    shift_fun_eq_self_iff (f := f.val)
 
 /-- If `M` is a torsion additive commutative group, every periodic sequence in `ℕ → M` is
 `σ g - g` for a periodic sequence `g`. -/
@@ -195,8 +216,13 @@ variable (R S) in
 /-- The shift `f ↦ (k ↦ f (k + 1))` of periodic sequences, as an `R`-algebra endomorphism. -/
 def shift : periodicSequences R S →ₐ[R] periodicSequences R S :=
   ((AlgHom.pi fun k ↦ Pi.evalAlgHom R (fun _ : ℕ ↦ S) (k + 1)).comp
-    (periodicSequences R S).val).codRestrict _ fun f ↦
-      (periodicSequencesAddSubmonoid.shift S ⟨f.val, f.property⟩).property
+    (periodicSequences R S).val).codRestrict _ fun f ↦ by
+      have h : ((AlgHom.pi fun k ↦ Pi.evalAlgHom R (fun _ : ℕ ↦ S) (k + 1)).comp
+          (periodicSequences R S).val) f = fun k ↦ f.val (k + 1) := by
+        ext k; simp
+      rw [h, mem_periodicSequences_iff, ← mem_periodicSequencesAddSubmonoid_iff]
+      exact periodicSequencesAddSubmonoid.shift_mem
+        (mem_periodicSequencesAddSubmonoid_iff.mpr (mem_periodicSequences_iff.mp f.property))
 
 @[simp]
 theorem shift_apply_val (f : periodicSequences R S) (k : ℕ) :
@@ -205,9 +231,8 @@ theorem shift_apply_val (f : periodicSequences R S) (k : ℕ) :
 /-- The shift fixes exactly the constant sequences. -/
 theorem shift_eq_self_iff {f : periodicSequences R S} :
     shift R S f = f ↔ ∃ c : S, f.val = Function.const ℕ c := by
-  rw [← periodicSequencesAddSubmonoid.shift_eq_self_iff (f := ⟨f.val, f.property⟩),
-    Subtype.ext_iff, Subtype.ext_iff]
-  rfl
+  simpa only [Subtype.ext_iff, funext_iff, shift_apply_val] using
+    shift_fun_eq_self_iff (f := f.val)
 
 /-- If `p = 0` in `S` for a positive integer `p`, every periodic sequence is `σ g - g` for a
 periodic sequence `g`. -/
@@ -216,8 +241,12 @@ theorem exists_shift_sub_eq {R S : Type*} [CommRing R] [Ring S] [Algebra R S]
     ∃ g : periodicSequences R S, shift R S g - g = f := by
   have hS : IsAddTorsion S := fun x ↦
     isOfFinAddOrder_iff_nsmul_eq_zero.mpr ⟨p, NeZero.pos p, by rw [nsmul_eq_mul, hp, zero_mul]⟩
-  obtain ⟨g, hg⟩ := periodicSequencesAddSubgroup.exists_shift_sub_eq hS ⟨f.val, f.property⟩
-  exact ⟨⟨g.val, g.property⟩, Subtype.ext (congr_arg Subtype.val hg)⟩
+  obtain ⟨g, hg⟩ := periodicSequencesAddSubgroup.exists_shift_sub_eq hS
+    ⟨f.val, mem_periodicSequencesAddSubgroup_iff.mpr (mem_periodicSequences_iff.mp f.property)⟩
+  refine ⟨⟨g.val, mem_periodicSequences_iff.mpr
+    (mem_periodicSequencesAddSubgroup_iff.mp g.property)⟩, ?_⟩
+  ext k
+  simpa using congr_fun (congr_arg Subtype.val hg) k
 
 end periodicSequences
 
