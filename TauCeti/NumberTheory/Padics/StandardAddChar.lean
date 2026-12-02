@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.Padics.HeightOneSpectrum
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.LocalAddChar
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.NumberTheory.Padics.AdicCompletion
 import TauCeti.RingTheory.DedekindDomain.Different.Basic
 
 /-!
@@ -61,22 +62,11 @@ theorem padicAddChar_apply (x : ℚ_[p]) :
 
 variable {p}
 
-/-- The transport of `ℚ_p` to the completion of `ℚ` at `p` matches their integers. -/
-private theorem adicCompletionEquiv_mem_iff {x : ℚ_[p]} :
-    Padic.adicCompletionEquiv (𝓞 ℚ) ⟨p, Fact.out⟩ x ∈
-        (primesEquiv.symm ⟨p, Fact.out⟩).adicCompletionIntegers ℚ ↔ ‖x‖ ≤ 1 := by
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have := ((PadicInt.adicCompletionIntegersEquiv (𝓞 ℚ) ⟨p, Fact.out⟩).symm ⟨_, h⟩).norm_le_one
-    rw [PadicInt.norm_def] at this
-    simpa [PadicInt.coe_adicCompletionIntegersEquiv_symm_apply (𝓞 ℚ) ⟨p, Fact.out⟩ ⟨_, h⟩]
-      using this
-  · exact PadicInt.coe_adicCompletionIntegersEquiv_apply (𝓞 ℚ) ⟨p, Fact.out⟩ ⟨x, h⟩ ▸
-      ((PadicInt.adicCompletionIntegersEquiv (𝓞 ℚ) ⟨p, Fact.out⟩) ⟨x, h⟩).property
-
 /-- `ψ_p` is trivial on `ℤ_p`. -/
 theorem padicAddChar_apply_of_norm_le_one {x : ℚ_[p]} (hx : ‖x‖ ≤ 1) : padicAddChar p x = 1 := by
   rw [padicAddChar_apply]
-  exact adicCompletionAddChar_apply_of_mem (adicCompletionEquiv_mem_iff.mpr hx)
+  exact adicCompletionAddChar_apply_of_mem
+    (Padic.adicCompletionEquiv_mem_adicCompletionIntegers_iff.mpr hx)
 
 /-- `ψ_p` is continuous. -/
 theorem continuous_padicAddChar : Continuous (padicAddChar p) :=
@@ -94,21 +84,21 @@ theorem forall_padicAddChar_mul_eq_one_iff (y : ℚ_[p]) :
     rw [hd, FractionalIdeal.coeIdeal_top, FractionalIdeal.count_one]
   have key := forall_adicCompletionAddChar_mul_eq_one_iff (e y)
   rw [hc, WithZero.exp_zero, ← HeightOneSpectrum.mem_adicCompletionIntegers,
-    adicCompletionEquiv_mem_iff] at key
+    Padic.adicCompletionEquiv_mem_adicCompletionIntegers_iff] at key
   rw [← key]
   refine ⟨fun h x hx ↦ ?_, fun h x hx ↦ ?_⟩
   · obtain ⟨x, rfl⟩ := EquivLike.surjective e x
-    have := h x (adicCompletionEquiv_mem_iff.mp hx)
+    have := h x (Padic.adicCompletionEquiv_mem_adicCompletionIntegers_iff.mp hx)
     rwa [padicAddChar_apply, map_mul] at this
   · rw [padicAddChar_apply, map_mul]
-    exact h _ (adicCompletionEquiv_mem_iff.mpr hx)
+    exact h _ (Padic.adicCompletionEquiv_mem_adicCompletionIntegers_iff.mpr hx)
 
 /-- `ψ_p` is nontrivial: it is not trivial on `p⁻¹ ℤ_p`. -/
 theorem padicAddChar_ne_one : padicAddChar p ≠ 1 := fun h ↦ by
   have := (forall_padicAddChar_mul_eq_one_iff (p := p) (p : ℚ_[p])⁻¹).mp fun _ _ ↦ by
     rw [h, _root_.one_apply]
-  rw [norm_inv, Padic.norm_p, inv_inv] at this
-  exact absurd this (not_le.mpr (by exact_mod_cast (Fact.out : p.Prime).one_lt))
+  simp only [norm_inv, Padic.norm_p, inv_inv, Nat.cast_le_one] at this
+  exact (Fact.out : p.Prime).one_lt.not_ge this
 
 /-- **`ψ_p (a / p ^ k) = exp (2πi a / p ^ k)`** for `a ∈ ℤ`: the rational number `a / p ^ k` is
 integral at every other prime, so the standard character of the finite adeles takes the value
@@ -125,9 +115,9 @@ theorem padicAddChar_intCast_div_pow (a : ℤ) (k : ℕ) :
   rw [FiniteAdeleRing.sub_apply]
   by_cases hw : w = primesEquiv.symm P
   · rw [hw, single_apply_self]
-    -- the two images of `q` in the completion agree definitionally
-    convert zero_mem ((primesEquiv.symm P).adicCompletionIntegers ℚ)
-    exact sub_self _
+    rw [FiniteAdeleRing.algebraMap_apply, HeightOneSpectrum.algebraMap_adicCompletion,
+      Function.comp_apply, Algebra.algebraMap_self_apply, sub_self]
+    exact zero_mem _
   · have : Fact (primesEquiv w : ℕ).Prime := ⟨(primesEquiv w).property⟩
     rw [single_apply_of_ne hw, zero_sub]
     refine neg_mem ?_

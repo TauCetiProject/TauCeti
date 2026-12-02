@@ -54,7 +54,7 @@ theorem ψ_ne_one : ψ ≠ 1 :=
   inv_ne_one.mpr padicAddChar_ne_one
 
 /-- `ψ₂(1/4) = exp(-πi/2) = -i`. -/
-theorem ψ_two_quarter : (ψ (1 / 4) : ℂ) = -I := by
+theorem ψ_one_div_four : (ψ (1 / 4) : ℂ) = -I := by
   have h : (1 / 4 : ℚ_[2]) = ((1 : ℤ) : ℚ_[2]) / ((2 : ℕ) : ℚ_[2]) ^ 2 := by norm_num
   rw [ψ, AddChar.inv_apply', Circle.coe_inv, h, padicAddChar_intCast_div_pow,
     Real.fourierChar_apply, ← inv_I]
@@ -149,7 +149,7 @@ theorem ψ_Q_eq_neg_I_of_mem_L'_of_notMem_L {x : Fin 1 → ℚ_[2]} (hx : x ∈ 
   have hzz : ‖z + z * z‖ ≤ 1 :=
     (IsUltrametricDist.norm_add_le_max _ _).trans
       (max_le hz ((norm_mul _ _).trans_le ((mul_le_of_le_one_left (norm_nonneg _) hz).trans hz)))
-  rw [hQ, AddChar.map_add_eq_mul, ψ_apply_of_norm_le_one hzz, mul_one, ψ_two_quarter]
+  rw [hQ, AddChar.map_add_eq_mul, ψ_apply_of_norm_le_one hzz, mul_one, ψ_one_div_four]
 
 /-- A class of `L'/L` is zero exactly when its representative lies in `L`. -/
 theorem out_mem_L_iff (c : L' ⧸ L.addSubgroupOf L') :
@@ -162,10 +162,8 @@ def halfClass : L' ⧸ L.addSubgroupOf L' :=
   QuotientAddGroup.mk ⟨fun _ ↦ 1 / 2, mem_L'.mpr (by norm_num)⟩
 
 theorem halfClass_ne_zero : halfClass ≠ 0 := by
-  rw [halfClass, Ne, QuotientAddGroup.eq_zero_iff, AddSubgroup.mem_addSubgroupOf, mem_L,
-    AddSubgroup.coe_mk, one_div, norm_inv, show (2 : ℚ_[2]) = ((2 : ℕ) : ℚ_[2]) by norm_num,
-    Padic.norm_p, inv_inv]
-  norm_num
+  have h2 : ‖(2 : ℚ_[2])‖ = 2⁻¹ := by simpa using Padic.norm_p (p := 2)
+  simp [halfClass, QuotientAddGroup.eq_zero_iff, AddSubgroup.mem_addSubgroupOf, mem_L, h2]
 
 /-- `L'/L` has exactly the two classes `0` and `½`. -/
 theorem eq_halfClass_of_ne_zero {c : L' ⧸ L.addSubgroupOf L'} (hc : c ≠ 0) : c = halfClass := by
