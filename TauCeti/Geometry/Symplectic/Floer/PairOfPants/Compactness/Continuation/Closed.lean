@@ -123,18 +123,20 @@ variable {E X M F P : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteD
 namespace IsNondegenerate
 
 omit [I.Boundaryless] [CompactSpace M] [FiniteDimensional ℝ P] in
-/-- Each component `(p, z) ↦ K_{L(p)}(z)(w)` of the perturbations of the continuation family is
-`C³` jointly in the parameter, the domain point of `S` and the target point, so its Hamiltonian
-vector field is `C²` in every chart, on `P × S` times the chart target. -/
-theorem contDiffOn_hamiltonianVectorFieldInChartAt_pantsContinuation
+/-- For `C^(n+1)` inner and outer Hamiltonians and neck positions, each component
+`(p, z) ↦ K_{L(p)}(z)(w)` of the perturbations of the continuation family is `C^(n+1)` jointly in
+the parameter, the domain point of `S` and the target point, so its Hamiltonian vector field is
+`Cⁿ` in every chart, on `P × S` times the chart target. -/
+theorem contDiffOn_hamiltonianVectorFieldInChartAt_pantsContinuation {n : ℕ∞}
     (hω : ω.IsNondegenerate) (hG : ∀ q, Periodic (G q) 1) (hH : ∀ q, Periodic (H q) 1)
-    (hGs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (G q)))
-    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H q)))
-    {L : P → Puncture → ℝ} (hL : ContDiff ℝ 3 L) (w : ℂ) (α : M) :
-    ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α (uncurry fun p z x ↦
+    (hGs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (n + 1) (uncurry (G q)))
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (n + 1) (uncurry (H q)))
+    {L : P → Puncture → ℝ} (hL : ContDiff ℝ (n + 1) L) (w : ℂ) (α : M) :
+    ContDiffOn ℝ n (ω.hamiltonianVectorFieldInChartAt α (uncurry fun p z x ↦
         pairOfPantsContinuationPerturbation G H (L p) (equivRealProdCLM.symm z) x w))
       ((univ ×ˢ thricePuncturedSphereReal) ×ˢ (extChartAt I α).target) := by
-  have hg : ContMDiff (𝓘(ℝ, P × (ℝ × ℝ)).prod I) (𝓘(ℝ, Puncture → ℝ).prod (𝓘(ℝ, ℂ).prod I)) 3
+  have hg : ContMDiff (𝓘(ℝ, P × (ℝ × ℝ)).prod I) (𝓘(ℝ, Puncture → ℝ).prod (𝓘(ℝ, ℂ).prod I))
+      (n + 1)
       (fun p : (P × (ℝ × ℝ)) × M ↦ (L p.1.1, (equivRealProdCLM.symm p.1.2, p.2))) :=
     ((hL.comp contDiff_fst).contMDiff.comp contMDiff_fst).prodMk
       (((equivRealProdCLM.symm.contDiff.comp contDiff_snd).contMDiff.comp contMDiff_fst).prodMk
@@ -240,10 +242,10 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_fins
         pairOfPantsContinuationPerturbation G H (L p) (equivRealProdCLM.symm z) x Complex.I)
       he he_inj hWS hC hD hCDWS
       (fun α ↦ (hJ α).mono (prod_mono inter_subset_left subset_rfl))
-      (fun α ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_pantsContinuation hω hG hH hGs hHs hL
-        1 α).mono (prod_mono inter_subset_right subset_rfl))
-      (fun α ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_pantsContinuation hω hG hH hGs hHs hL
-        Complex.I α).mono (prod_mono inter_subset_right subset_rfl))
+      (fun α ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_pantsContinuation (n := 2) hω hG hH hGs
+        hHs hL 1 α).mono (prod_mono inter_subset_right subset_rfl))
+      (fun α ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_pantsContinuation (n := 2) hω hG hH hGs
+        hHs hL Complex.I α).mono (prod_mono inter_subset_right subset_rfl))
       (fun p hp z hz ↦ hJt p hp z (hDS hz)) hκ hJc hLs hLt
   refine ⟨δ, hδ, fun Ω p u x A hΩ hΩD hpC hu hfl hx hint harea htop ↦ ?_⟩
   have hΩS : Ω ⊆ S := hΩD.trans hDS
@@ -362,10 +364,10 @@ exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pants
       (K := fun p ↦ pairOfPantsContinuationPerturbation G H (L p)) hWS hC
       (subset_inter hCW (prod_mono (subset_univ _) subset_rfl))
       (fun α ↦ (hJ α).mono (prod_mono inter_subset_left subset_rfl))
-      (fun α ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_pantsContinuation hω hG hH hGs hHs hL
-        1 α).mono (prod_mono inter_subset_right subset_rfl))
-      (fun α ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_pantsContinuation hω hG hH hGs hHs hL
-        Complex.I α).mono (prod_mono inter_subset_right subset_rfl))
+      (fun α ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_pantsContinuation (n := 2) hω hG hH hGs
+        hHs hL 1 α).mono (prod_mono inter_subset_right subset_rfl))
+      (fun α ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_pantsContinuation (n := 2) hω hG hH hGs
+        hHs hL Complex.I α).mono (prod_mono inter_subset_right subset_rfl))
       hJt hJc hLB (T₀ := max T₀ T) (fun p hp q w x hw ↦ hT p hp q w x ((le_max_right _ _).trans hw))
       hH hHs (fun p hp q s t x hs ↦ hJe p hp q s t x ((le_max_left _ _).trans hs)) he he_inj
   refine ⟨δ, hδ, fun p u x A hpC hu hfl hx hint harea htop ↦ ?_⟩
@@ -591,9 +593,10 @@ exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_pantsContinuation_
     (contDiffOn_almostComplexInChartAt_almostComplexStructureAt (n := 2) (J := Jf)
       fun q hq ↦ contMDiffAt_of_eq_pairOfPantsContinuationAlmostComplex h₀ J₁ J₂ hJ₁ hJ₂ hJ₁p
         hJ₂p hJ₁s hJ₂s (hL.of_le (by norm_num)) (fun _ ↦ hJf) hq.2)
-    (fun α ↦ hω.contDiffOn_hamiltonianVectorFieldInChartAt_pantsContinuation hG hH hGs hHs hL 1 α)
-    (fun α ↦ hω.contDiffOn_hamiltonianVectorFieldInChartAt_pantsContinuation hG hH hGs hHs hL
-      Complex.I α)
+    (fun α ↦ hω.contDiffOn_hamiltonianVectorFieldInChartAt_pantsContinuation (n := 2) hG hH hGs hHs
+      hL 1 α)
+    (fun α ↦ hω.contDiffOn_hamiltonianVectorFieldInChartAt_pantsContinuation (n := 2) hG hH hGs hHs
+      hL Complex.I α)
     (fun p _ z hz x ↦ hω.tames_iff.1
       (by rw [hJf (q := (p, z)) (hDS hz)]
           exact h₀.tames_pairOfPantsContinuationAlmostComplex _ _ _ _ _ _) x)
