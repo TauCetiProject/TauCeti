@@ -60,19 +60,13 @@ example (R : ℝ) [Fact (0 < 2 * Real.pi * R)] (s : ℝ) :
 line through `γ(s)` in the direction `−τ(s)`, so the infimum is `sInf ∅ = 0`, not `s + ℓ`. -/
 example {k : ℕ∞} {ℓ : ℝ} [Fact (0 < ℓ)] (T : ConvexTable k ℓ) (s : ℝ) :
     (T.billiardLift (s, Real.pi)).1 = 0 := by
-  have hset : {t | t ∈ Ioo s (s + ℓ) ∧
-      0 ≤ (conj (exp (Real.pi * I) * deriv T s) * (T t - T s)).im} = ∅ := by
-    refine Set.eq_empty_of_forall_notMem fun t ⟨ht, h⟩ => ?_
-    have hne : (s : AddCircle ℓ) ≠ t := fun h' =>
-      ht.1.ne (T.injOn_Ico s ⟨le_rfl, lt_add_of_pos_right s Fact.out⟩ ⟨ht.1.le, ht.2⟩
-        ((T.apply_eq_apply_iff).2 h'))
-    have hpos := T.im_conj_deriv_mul_sub_pos hne
-    rw [exp_pi_mul_I] at h
-    simp only [map_neg, neg_mul, neg_im, one_mul] at h
-    linarith
-  rw [billiardLift_def]
-  simp only
-  rw [hset, Real.sInf_empty]
+  rw [billiardLift_fst_eq_sInf]
+  convert Real.sInf_empty using 2
+  refine Set.eq_empty_of_forall_notMem fun t ⟨ht, h⟩ => ?_
+  have hpos := T.im_conj_deriv_mul_sub_pos_of_mem_Ioo ht
+  rw [exp_pi_mul_I] at h
+  simp only [map_neg, neg_mul, neg_im, one_mul] at h
+  linarith
 
 /-- In the coordinate `v = cos δ` the boundary circle `v = 1` is fixed. -/
 example {k : ℕ∞} {ℓ : ℝ} [Fact (0 < ℓ)] (T : ConvexTable k ℓ) (s : ℝ) :

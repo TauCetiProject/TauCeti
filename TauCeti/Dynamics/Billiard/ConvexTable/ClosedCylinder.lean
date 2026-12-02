@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Billiard.ConvexTable.BilliardMap
-import TauCeti.Topology.Instances.AddCircle.Coe
+public import TauCeti.Topology.Order.CylinderInclusion
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arccos
 
 /-!
 # The billiard ball map of a convex table on the closed cylinder
@@ -28,14 +29,16 @@ Hence the billiard ball map `T` extends to a homeomorphism `T'` of the closed cy
 circles pointwise (`TauCeti.ConvexTable.closedBilliardHomeomorph_zero`,
 `TauCeti.ConvexTable.closedBilliardHomeomorph_pi`) and restricting to `T` on the phase cylinder
 `AddCircle ℓ × (0, π)`, which is dense in it
-(`TauCeti.ConvexTable.closedBilliardHomeomorph_phaseCylinderInclusion`,
-`TauCeti.denseRange_phaseCylinderInclusion`).
+(`TauCeti.ConvexTable.closedBilliardHomeomorph_cylinderInclusion`,
+`TauCeti.denseRange_cylinderInclusion`).
 
-The extension is `F' = Ψ'⁻¹ ∘ B' ∘ Ψ'`, where `B'` is the next-collision map of the underlying
-strictly convex billiard table extended to the closed strip `ℝ × [-1, 1]`
-(`TauCeti.StrictConvexBilliardTable.closedNextCollisionHomeomorph`) and `Ψ'(s, δ) = (s, cos δ)`
-(`TauCeti.cosIccHomeomorph`): the statement is topological, and holds for every table of class
-`C¹`.
+Both extensions are read off the underlying strictly convex billiard table through
+`Ψ'(s, δ) = (s, cos δ)` (`TauCeti.cosIccHomeomorph`): `F' = Ψ'⁻¹ ∘ B' ∘ Ψ'`, where `B'` is its
+next-collision map extended to the closed strip `ℝ × [-1, 1]`
+(`TauCeti.StrictConvexBilliardTable.closedNextCollisionHomeomorph`), and `T'` is likewise its
+billiard map extended to the closed cylinder `AddCircle ℓ × [-1, 1]`
+(`TauCeti.StrictConvexBilliardTable.closedBilliardHomeomorph`) read through `Ψ'`. The statement is
+topological, and holds for every table of class `C¹`.
 
 ## References
 
@@ -52,72 +55,11 @@ open scoped ComplexConjugate
 
 namespace TauCeti
 
-/-- The cosine as a homeomorphism from `[0, π]` onto `[-1, 1]`, with inverse the arccosine. -/
-def cosIccHomeomorph : Icc 0 Real.pi ≃ₜ Icc (-1 : ℝ) 1 where
-  toFun δ := ⟨Real.cos δ, Real.neg_one_le_cos _, Real.cos_le_one _⟩
-  invFun v := ⟨Real.arccos v, Real.arccos_nonneg _, Real.arccos_le_pi _⟩
-  left_inv δ := Subtype.ext (Real.arccos_cos δ.property.1 δ.property.2)
-  right_inv v := Subtype.ext (Real.cos_arccos v.property.1 v.property.2)
-  continuous_toFun := (Real.continuous_cos.comp continuous_subtypeVal).subtype_mk _
-  continuous_invFun := (Real.continuous_arccos.comp continuous_subtypeVal).subtype_mk _
-
-@[simp]
-theorem coe_cosIccHomeomorph_apply (δ : Icc 0 Real.pi) :
-    (cosIccHomeomorph δ : ℝ) = Real.cos δ :=
-  (rfl)
-
-@[simp]
-theorem coe_cosIccHomeomorph_symm_apply (v : Icc (-1 : ℝ) 1) :
-    (cosIccHomeomorph.symm v : ℝ) = Real.arccos v :=
-  (rfl)
-
-/-- The inclusion of the phase cylinder `AddCircle ℓ × (0, π)` in the closed cylinder
-`AddCircle ℓ × [0, π]`. -/
-def phaseCylinderInclusion (ℓ : ℝ) : AddCircle ℓ × Ioo 0 Real.pi → AddCircle ℓ × Icc 0 Real.pi :=
-  Prod.map id (inclusion Ioo_subset_Icc_self)
-
-@[simp]
-theorem phaseCylinderInclusion_apply (ℓ : ℝ) (x : AddCircle ℓ × Ioo 0 Real.pi) :
-    phaseCylinderInclusion ℓ x = (x.1, inclusion Ioo_subset_Icc_self x.2) :=
-  (rfl)
-
-theorem phaseCylinderInclusion_injective (ℓ : ℝ) : Injective (phaseCylinderInclusion ℓ) :=
-  injective_id.prodMap (inclusion_injective _)
-
-theorem continuous_phaseCylinderInclusion (ℓ : ℝ) : Continuous (phaseCylinderInclusion ℓ) :=
-  continuous_id.prodMap (continuous_inclusion Ioo_subset_Icc_self)
-
-/-- The phase cylinder is dense in the closed cylinder. -/
-theorem denseRange_phaseCylinderInclusion (ℓ : ℝ) : DenseRange (phaseCylinderInclusion ℓ) :=
-  denseRange_id.prodMap
-    ((denseRange_inclusion_iff _).2 (closure_Ioo Real.pi_pos.ne).symm.subset)
-
 namespace ConvexTable
 
 attribute [local instance] Complex.finrank_real_complex_fact
 
 variable {k : ℕ∞} {ℓ : ℝ} [Fact (0 < ℓ)] (T : ConvexTable k ℓ)
-
-/-! ### The billiard lift on the line `δ = 0` -/
-
-/-- **The billiard lift on the line `δ = 0`** is the identity: every point of the curve lies to
-the left of the tangent line, so `s₁ = s`, and `δ₁ = arccos 1 = 0`. -/
-theorem billiardLift_zero (s : ℝ) : T.billiardLift (s, 0) = (s, 0) := by
-  have hset : {t | t ∈ Ioo s (s + ℓ) ∧
-      0 ≤ (conj (exp ((0 : ℝ) * I) * deriv T s) * (T t - T s)).im} = Ioo s (s + ℓ) := by
-    refine Set.ext fun t => and_iff_left_of_imp fun ht => ?_
-    have hne : (s : AddCircle ℓ) ≠ t := fun h =>
-      ht.1.ne (T.injOn_Ico s ⟨le_rfl, lt_add_of_pos_right s Fact.out⟩ ⟨ht.1.le, ht.2⟩
-        ((T.apply_eq_apply_iff).2 h))
-    simpa using (T.im_conj_deriv_mul_sub_pos hne).le
-  have hpos : s < s + ℓ := lt_add_of_pos_right s Fact.out
-  rw [billiardLift_def]
-  simp only
-  rw [hset, csInf_Ioo hpos]
-  refine Prod.ext rfl ?_
-  simp only [ofReal_zero, zero_mul, exp_zero, one_mul]
-  rw [← normSq_eq_conj_mul_self, normSq_eq_norm_sq, norm_deriv]
-  simp
 
 /-! ### The closed strip -/
 
@@ -146,6 +88,22 @@ theorem coe_closedBilliardLift_apply_snd (x : ℝ × Icc 0 Real.pi) :
       Real.arccos (T.toStrictConvexBilliardTable.closedNextTangential x.1 (Real.cos x.2)) := by
   simp [closedBilliardLift, StrictConvexBilliardTable.closedNextCollisionEquiv_apply]
 
+/-- The first coordinate of the inverse of the extended lift: the state `(s, δ)` comes from the
+parameter `t - ℓ`, where `t` is the extended exit parameter of `(s, π - δ)`. -/
+@[simp]
+theorem closedBilliardLift_symm_apply_fst (x : ℝ × Icc 0 Real.pi) :
+    (T.closedBilliardLift.symm x).1 =
+      T.toStrictConvexBilliardTable.closedNextParam x.1 (-Real.cos x.2) - ℓ := by
+  simp [closedBilliardLift]
+
+/-- The second coordinate of the inverse of the extended lift is the arccosine of minus the
+extended next tangential component of `(s, -cos δ)`. -/
+@[simp]
+theorem coe_closedBilliardLift_symm_apply_snd (x : ℝ × Icc 0 Real.pi) :
+    ((T.closedBilliardLift.symm x).2 : ℝ) =
+      Real.arccos (-T.toStrictConvexBilliardTable.closedNextTangential x.1 (-Real.cos x.2)) := by
+  simp [closedBilliardLift]
+
 /-- **The extended lift agrees with the billiard lift on the open strip.** -/
 theorem closedBilliardLift_of_mem_Ioo (s : ℝ) {δ : Icc 0 Real.pi} (hδ : (δ : ℝ) ∈ Ioo 0 Real.pi) :
     ((T.closedBilliardLift (s, δ)).1, ((T.closedBilliardLift (s, δ)).2 : ℝ)) =
@@ -172,22 +130,6 @@ theorem closedBilliardLift_pi (s : ℝ) :
   refine Prod.ext (by simp) (Subtype.ext ?_)
   simp [StrictConvexBilliardTable.closedNextTangential_neg_one]
 
-/-- On the line `δ = 0` the billiard lift is the extended lift. -/
-theorem closedBilliardLift_zero_eq_billiardLift (s : ℝ) :
-    ((T.closedBilliardLift (s, ⟨0, le_rfl, Real.pi_pos.le⟩)).1,
-        ((T.closedBilliardLift (s, ⟨0, le_rfl, Real.pi_pos.le⟩)).2 : ℝ)) =
-      T.billiardLift (s, 0) := by
-  rw [closedBilliardLift_zero, billiardLift_zero]
-
-/-- The extended lift commutes with the deck translation `s ↦ s + ℓ`. -/
-theorem closedBilliardLift_add_period (s : ℝ) (δ : Icc 0 Real.pi) :
-    T.closedBilliardLift (s + ℓ, δ) =
-      ((T.closedBilliardLift (s, δ)).1 + ℓ, (T.closedBilliardLift (s, δ)).2) := by
-  refine Prod.ext (by simp) (Subtype.ext ?_)
-  have h := T.toStrictConvexBilliardTable.closedNextTangential_add_period s (Real.cos δ)
-  rw [toStrictConvexBilliardTable_period] at h
-  simp only [coe_closedBilliardLift_apply_snd, h]
-
 /-- **The extended exit parameter `s₁(s, ·)` is strictly increasing on `[0, π]`.** -/
 theorem strictMono_closedBilliardLift_fst (s : ℝ) :
     StrictMono fun δ : Icc 0 Real.pi => (T.closedBilliardLift (s, δ)).1 := fun a b hab => by
@@ -196,23 +138,46 @@ theorem strictMono_closedBilliardLift_fst (s : ℝ) :
 /-! ### The closed cylinder -/
 
 /-- **The closed cylinder.** The billiard ball map extends to a homeomorphism `T'` of the closed
-cylinder `AddCircle ℓ × [0, π]`, induced by the extended lift. It fixes both boundary circles
-pointwise (`TauCeti.ConvexTable.closedBilliardHomeomorph_zero`,
+cylinder `AddCircle ℓ × [0, π]`: the extended billiard map of the underlying strictly convex
+billiard table read through `(θ, δ) ↦ (θ, cos δ)`. It fixes both boundary circles pointwise
+(`TauCeti.ConvexTable.closedBilliardHomeomorph_zero`,
 `TauCeti.ConvexTable.closedBilliardHomeomorph_pi`) and restricts to the billiard ball map on the
-phase cylinder (`TauCeti.ConvexTable.closedBilliardHomeomorph_phaseCylinderInclusion`). -/
-def closedBilliardHomeomorph : AddCircle ℓ × Icc 0 Real.pi ≃ₜ AddCircle ℓ × Icc 0 Real.pi where
-  toEquiv := AddCircle.prodEquivOfLift T.closedBilliardLift.toEquiv T.closedBilliardLift_add_period
-  continuous_toFun := AddCircle.continuous_prod_of_lift T.closedBilliardLift.continuous
-    fun _ _ => AddCircle.prodEquivOfLift_coe _ _ _ _
-  continuous_invFun := AddCircle.continuous_prod_of_lift T.closedBilliardLift.symm.continuous
-    fun _ _ => AddCircle.prodEquivOfLift_symm_coe _ _ _ _
+phase cylinder (`TauCeti.ConvexTable.closedBilliardHomeomorph_cylinderInclusion`). -/
+def closedBilliardHomeomorph : AddCircle ℓ × Icc 0 Real.pi ≃ₜ AddCircle ℓ × Icc 0 Real.pi :=
+  ((Homeomorph.refl (AddCircle ℓ)).prodCongr cosIccHomeomorph).trans
+    (T.toStrictConvexBilliardTable.closedBilliardHomeomorph.trans
+      ((Homeomorph.refl (AddCircle ℓ)).prodCongr cosIccHomeomorph).symm)
 
 /-- The extended billiard map sends the class of `(s, δ)` to the class of its extended lift. -/
 @[simp]
 theorem closedBilliardHomeomorph_coe (s : ℝ) (δ : Icc 0 Real.pi) :
     T.closedBilliardHomeomorph ((s : AddCircle ℓ), δ) =
-      (((T.closedBilliardLift (s, δ)).1 : AddCircle ℓ), (T.closedBilliardLift (s, δ)).2) :=
-  AddCircle.prodEquivOfLift_coe _ _ _ _
+      (((T.closedBilliardLift (s, δ)).1 : AddCircle ℓ), (T.closedBilliardLift (s, δ)).2) := by
+  refine (congrArg ((Homeomorph.refl (AddCircle ℓ)).prodCongr cosIccHomeomorph).symm
+    ((congrFun T.toStrictConvexBilliardTable.coe_closedBilliardHomeomorph _).trans
+      (T.toStrictConvexBilliardTable.closedBilliardMap_coe s (cosIccHomeomorph δ)))).trans
+      (Prod.ext ?_ (Subtype.ext ?_))
+  · exact congrArg ((↑) : ℝ → AddCircle ℓ)
+      (by rw [closedBilliardLift_apply_fst, exitParam_def, coe_cosIccHomeomorph_apply])
+  · exact (coe_cosIccHomeomorph_symm_apply _).trans
+      (by simp only [coe_closedBilliardLift_apply_snd, coe_cosIccHomeomorph_apply])
+
+/-- The inverse of the extended billiard map sends the class of `(s, δ)` to the class of the
+inverse of its extended lift. -/
+@[simp]
+theorem closedBilliardHomeomorph_symm_coe (s : ℝ) (δ : Icc 0 Real.pi) :
+    T.closedBilliardHomeomorph.symm ((s : AddCircle ℓ), δ) =
+      (((T.closedBilliardLift.symm (s, δ)).1 : AddCircle ℓ),
+        (T.closedBilliardLift.symm (s, δ)).2) := by
+  refine (congrArg ((Homeomorph.refl (AddCircle ℓ)).prodCongr cosIccHomeomorph).symm
+    ((congrFun T.toStrictConvexBilliardTable.coe_closedBilliardHomeomorph_symm _).trans
+      (T.toStrictConvexBilliardTable.closedBilliardMap_symm_coe s (cosIccHomeomorph δ)))).trans
+      (Prod.ext ?_ (Subtype.ext ?_))
+  · simp only [closedBilliardLift_symm_apply_fst, coe_cosIccHomeomorph_apply]
+    exact (congrArg ((↑) : ℝ → AddCircle ℓ) (sub_add_cancel _ ℓ).symm).trans
+      (AddCircle.coe_add_period (p := ℓ) _)
+  · exact (coe_cosIccHomeomorph_symm_apply _).trans
+      (by simp only [coe_closedBilliardLift_symm_apply_snd, coe_cosIccHomeomorph_apply])
 
 /-- The extended billiard map fixes the boundary circle `δ = 0` pointwise. -/
 @[simp]
@@ -231,9 +196,9 @@ theorem closedBilliardHomeomorph_pi (θ : AddCircle ℓ) :
   rw [closedBilliardHomeomorph_coe, closedBilliardLift_pi, AddCircle.coe_add_period]
 
 /-- **On the phase cylinder the extended billiard map is the billiard ball map.** -/
-theorem closedBilliardHomeomorph_phaseCylinderInclusion (x : AddCircle ℓ × Ioo 0 Real.pi) :
-    T.closedBilliardHomeomorph (phaseCylinderInclusion ℓ x) =
-      phaseCylinderInclusion ℓ (T.billiardHomeomorph x) := by
+theorem closedBilliardHomeomorph_cylinderInclusion (x : AddCircle ℓ × Ioo 0 Real.pi) :
+    T.closedBilliardHomeomorph (cylinderInclusion x) =
+      cylinderInclusion (T.billiardHomeomorph x) := by
   obtain ⟨θ, δ⟩ := x
   induction θ using QuotientAddGroup.induction_on with | H s => ?_
   set δ' : Icc 0 Real.pi := inclusion Ioo_subset_Icc_self δ
@@ -241,14 +206,14 @@ theorem closedBilliardHomeomorph_phaseCylinderInclusion (x : AddCircle ℓ × Io
   have h₁ : (T.closedBilliardLift (s, δ')).1 = (T.billiardLift (s, δ)).1 := congrArg Prod.fst h
   have h₂ : ((T.closedBilliardLift (s, δ')).2 : ℝ) = (T.billiardLift (s, δ)).2 :=
     congrArg Prod.snd h
-  rw [phaseCylinderInclusion_apply, closedBilliardHomeomorph_coe, billiardHomeomorph_apply_mk,
-    phaseCylinderInclusion_apply]
+  rw [cylinderInclusion_apply, closedBilliardHomeomorph_coe, billiardHomeomorph_apply_mk,
+    cylinderInclusion_apply]
   exact Prod.ext (congrArg ((↑) : ℝ → AddCircle ℓ) h₁) (Subtype.ext h₂)
 
 /-- The inclusion of the phase cylinder semiconjugates the billiard ball map to its extension. -/
-theorem semiconj_phaseCylinderInclusion :
-    Semiconj (phaseCylinderInclusion ℓ) T.billiardHomeomorph T.closedBilliardHomeomorph :=
-  fun x => (T.closedBilliardHomeomorph_phaseCylinderInclusion x).symm
+theorem semiconj_cylinderInclusion :
+    Semiconj cylinderInclusion T.billiardHomeomorph T.closedBilliardHomeomorph :=
+  fun x => (T.closedBilliardHomeomorph_cylinderInclusion x).symm
 
 end ConvexTable
 

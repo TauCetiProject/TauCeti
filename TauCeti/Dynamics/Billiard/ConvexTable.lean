@@ -182,6 +182,13 @@ theorem im_conj_deriv_mul_sub_pos {s t : ℝ} (h : (s : AddCircle ℓ) ≠ t) :
   rw [eq_comm, ← sub_eq_zero, ← AddCircle.coe_sub, AddCircle.coe_eq_zero_iff]
   exact ⟨m, by rw [hm, zsmul_eq_mul]⟩
 
+/-- Every point `γ t` with `t ∈ (s, s + ℓ)` lies strictly to the left of the tangent line at
+`γ s`. -/
+theorem im_conj_deriv_mul_sub_pos_of_mem_Ioo {s t : ℝ} (ht : t ∈ Ioo s (s + ℓ)) :
+    0 < (conj (deriv T s) * (T t - T s)).im :=
+  T.im_conj_deriv_mul_sub_pos fun h => ht.1.ne <| (AddCircle.coe_eq_coe_iff_of_mem_Ico
+    ⟨le_rfl, lt_add_of_pos_right s Fact.out⟩ (Ioo_subset_Ico_self ht)).1 h
+
 /-- A table is injective on every half-open interval of length `ℓ`. -/
 theorem injOn_Ico (a : ℝ) : InjOn T (Ico a (a + ℓ)) := fun _ hs _ ht hst => by_contra fun h => by
   simpa [hst] using T.im_conj_deriv_mul_sub_pos
@@ -490,7 +497,7 @@ theorem curvature_circle (R : ℝ) [Fact (0 < 2 * Real.pi * R)] (s : ℝ) :
 
 /-- A convex table is a strictly convex billiard table, of period `ℓ`, for the standard orientation
 of `ℂ`, whose area form is the cross product `(a, b) ↦ Im (conj a * b)`. -/
-def toStrictConvexBilliardTable : StrictConvexBilliardTable Complex.orientation where
+@[expose] def toStrictConvexBilliardTable : StrictConvexBilliardTable Complex.orientation where
   toFun := T
   period := ℓ
   period_pos := Fact.out
