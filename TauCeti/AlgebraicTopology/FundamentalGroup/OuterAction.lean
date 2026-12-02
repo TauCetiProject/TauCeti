@@ -8,14 +8,16 @@ module
 public import TauCeti.AlgebraicTopology.FundamentalGroup.Homeomorph.Path
 public import TauCeti.GroupTheory.Automorphism.Outer
 public import TauCeti.Topology.Homotopy.Isotopy.MappingClassGroup
+public import TauCeti.Topology.Homotopy.Isotopy.MappingClassGroup.Ambient
 
 /-!
 # Outer action of the topological mapping class group
 
 For a path-connected space, any self-homeomorphism induces an outer automorphism of the
 fundamental group. Its class is independent of the chosen path to the image of the basepoint.
-The action descends to isotopy classes and commutes with the path-independent isomorphism
-of outer automorphism groups induced by a change of basepoint.
+The action descends to isotopy classes, and through them to ambient isotopy classes, and commutes
+with the path-independent isomorphism of outer automorphism groups induced by a change of
+basepoint.
 
 ## References
 
@@ -143,6 +145,36 @@ noncomputable def _root_.TauCeti.mappingClassOuterAction (x : X) :
     MappingClassGroupFull X →* OuterAut (FundamentalGroup X x) :=
   MappingClassGroupFull.lift (TauCeti.homeomorphOuterAction x) fun f hf ↦
     Homeomorph.homeomorphOuterAction_eq_one_of_isotopic f hf
+
+/-- The mapping class of a homeomorphism acts by the outer action of that homeomorphism. -/
+@[simp]
+theorem _root_.TauCeti.mappingClassOuterAction_mk_eq_homeomorphOuterAction (x : X) (f : X ≃ₜ X) :
+    TauCeti.mappingClassOuterAction x (MappingClassGroupFull.mk X f) =
+      TauCeti.homeomorphOuterAction x f := by
+  rw [TauCeti.mappingClassOuterAction, MappingClassGroupFull.lift_mk]
+
+/-- The action of ambient isotopy classes of homeomorphisms on outer automorphisms,
+`Ψ_x : Mod^±(X) →* Out(π₁(X, x))`, through ordinary isotopy classes. -/
+noncomputable def _root_.TauCeti.ambientMappingClassOuterAction (x : X) :
+    AmbientMappingClassGroup X →* OuterAut (FundamentalGroup X x) :=
+  (TauCeti.mappingClassOuterAction x).comp (AmbientMappingClassGroup.toMappingClassGroupFull X)
+
+/-- The outer action of ambient mapping classes factors through ordinary mapping classes. -/
+theorem _root_.TauCeti.ambientMappingClassOuterAction_eq_comp (x : X) :
+    TauCeti.ambientMappingClassOuterAction x =
+      (TauCeti.mappingClassOuterAction x).comp
+        (AmbientMappingClassGroup.toMappingClassGroupFull X) :=
+  (rfl)
+
+/-- The ambient mapping class of a homeomorphism acts by the outer action of that
+homeomorphism. -/
+@[simp]
+theorem _root_.TauCeti.ambientMappingClassOuterAction_mk (x : X) (f : X ≃ₜ X) :
+    TauCeti.ambientMappingClassOuterAction x (QuotientGroup.mk f) =
+      TauCeti.homeomorphOuterAction x f := by
+  rw [TauCeti.ambientMappingClassOuterAction_eq_comp, MonoidHom.comp_apply,
+    AmbientMappingClassGroup.toMappingClassGroupFull_mk,
+    TauCeti.mappingClassOuterAction_mk_eq_homeomorphOuterAction]
 
 /-- A representative homeomorphism acts by its induced outer automorphism. -/
 theorem _root_.Homeomorph.mappingClassOuterAction_mk (f : X ≃ₜ X) (δ : Path x (f x)) :
