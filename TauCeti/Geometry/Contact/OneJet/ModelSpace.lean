@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Contact.Contactization
 public import TauCeti.Geometry.Contact.Standard
 public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.ModelSpace
+import TauCeti.Analysis.InnerProductSpace.Dual
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
@@ -72,7 +73,11 @@ open scoped Manifold ContDiff InnerProductSpace
 
 namespace TauCeti.CotangentBundle
 
-variable (V : Type*) [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+variable (V : Type*) [NormedAddCommGroup V]
+
+section NormedSpace
+
+variable [NormedSpace ℝ V]
 
 /-- The global coordinates `(q, p)` of the covector of a one-jet depend smoothly on the one-jet. -/
 private theorem contMDiff_modelSpaceDiffeomorph_fst :
@@ -80,7 +85,22 @@ private theorem contMDiff_modelSpaceDiffeomorph_fst :
       (fun x : CotangentBundle 𝓘(ℝ, V) V × ℝ ↦ modelSpaceDiffeomorph V x.1) :=
   (modelSpaceDiffeomorph V).contMDiff.comp contMDiff_fst
 
-variable [CompleteSpace V]
+/-- The derivative of the global coordinates `(q, p)` of the covector of a one-jet is the
+covector component `(δq, δp)` of a tangent vector `((δq, δp), δz)`. -/
+private theorem mfderiv_modelSpaceDiffeomorph_fst_apply (x : CotangentBundle 𝓘(ℝ, V) V × ℝ)
+    (v : TangentSpace ((𝓘(ℝ, V).prod 𝓘(ℝ, V →L[ℝ] ℝ)).prod 𝓘(ℝ)) x) :
+    mfderiv ((𝓘(ℝ, V).prod 𝓘(ℝ, V →L[ℝ] ℝ)).prod 𝓘(ℝ)) 𝓘(ℝ, V × (V →L[ℝ] ℝ))
+      (fun x : CotangentBundle 𝓘(ℝ, V) V × ℝ ↦ modelSpaceDiffeomorph V x.1) x v = v.1 := by
+  have hcomp := mfderiv_comp_apply (I' := 𝓘(ℝ, V).prod 𝓘(ℝ, V →L[ℝ] ℝ)) x
+    ((modelSpaceDiffeomorph V).mdifferentiable (by simp) x.1) mdifferentiableAt_fst v
+  rw [Function.comp_def] at hcomp
+  rw [hcomp, mfderiv_modelSpaceDiffeomorph, mfderiv_fst]
+  -- The identity applied to the first projection of `v`, across the tangent-space synonyms.
+  rfl
+
+end NormedSpace
+
+variable [InnerProductSpace ℝ V] [CompleteSpace V]
 
 /-- The map `(p, z) ↦ (q, p♯, z)`, written through the global coordinates of `T*V`. -/
 private theorem oneJetModelSpaceFun_eq :
@@ -138,21 +158,6 @@ theorem oneJetModelSpaceDiffeomorph_symm_apply (y : V × V × ℝ) :
       ((TotalSpace.mk' (V →L[ℝ] ℝ) y.1 (toDual ℝ V y.2.1) : CotangentBundle 𝓘(ℝ, V) V), y.2.2) :=
   (rfl)
 
-omit [CompleteSpace V] in
-/-- The derivative of the global coordinates `(q, p)` of the covector of a one-jet is the
-covector component `(δq, δp)` of a tangent vector `((δq, δp), δz)`. -/
-private theorem mvfderiv_modelSpaceDiffeomorph_fst_apply (x : CotangentBundle 𝓘(ℝ, V) V × ℝ)
-    (v : TangentSpace ((𝓘(ℝ, V).prod 𝓘(ℝ, V →L[ℝ] ℝ)).prod 𝓘(ℝ)) x) :
-    mvfderiv ((𝓘(ℝ, V).prod 𝓘(ℝ, V →L[ℝ] ℝ)).prod 𝓘(ℝ))
-      (fun x : CotangentBundle 𝓘(ℝ, V) V × ℝ ↦ modelSpaceDiffeomorph V x.1) x v = v.1 := by
-  rw [mvfderiv_apply_eq_mfderiv_apply]
-  have hcomp := mfderiv_comp_apply (I' := 𝓘(ℝ, V).prod 𝓘(ℝ, V →L[ℝ] ℝ)) x
-    ((modelSpaceDiffeomorph V).mdifferentiable (by simp) x.1) mdifferentiableAt_fst v
-  rw [Function.comp_def] at hcomp
-  rw [hcomp, mfderiv_modelSpaceDiffeomorph, mfderiv_fst]
-  -- The identity applied to the first projection of `v`, across the tangent-space synonyms.
-  rfl
-
 /-- The differential of `oneJetModelSpaceDiffeomorph` sends a tangent vector `((δq, δp), δz)` to
 `(δq, δp♯, δz)`. -/
 @[simp]
@@ -178,28 +183,11 @@ theorem mfderiv_oneJetModelSpaceDiffeomorph_apply (x : CotangentBundle 𝓘(ℝ,
   have hpR := (toDual ℝ V).symm.toContinuousLinearEquiv.mvfderiv_comp_apply
     (fun x : CotangentBundle 𝓘(ℝ, V) V × ℝ ↦ (modelSpaceDiffeomorph V x.1).2) x v
   rw [Function.comp_def] at hpR
-  rw [← mvfderiv_apply_eq_mfderiv_apply, hfun, hq.mvfderiv_prodMk_apply (hp.prodMk_space hz),
-    hp.mvfderiv_prodMk_apply hz, hpR, hd.mvfderiv_fst_apply, hd.mvfderiv_snd_apply,
-    mvfderiv_modelSpaceDiffeomorph_fst_apply, mvfderiv_apply_eq_mfderiv_apply, mfderiv_snd]
+  rw [← mvfderiv_apply_eq_mfderiv_apply, hfun]
+  simp only [hq.mvfderiv_prodMk_apply (hp.prodMk_space hz), hp.mvfderiv_prodMk_apply hz, hpR,
+    hd.mvfderiv_fst_apply, hd.mvfderiv_snd_apply, mvfderiv_apply_eq_mfderiv_apply,
+    mfderiv_modelSpaceDiffeomorph_fst_apply, mfderiv_snd]
   -- The last component is the second projection of `v`, across the tangent-space synonyms.
-  rfl
-
-omit [CompleteSpace V] in
-/-- Over the model space, the differential of the projection `T*V → V` reads off the base
-component `δq` of a tangent vector `(δq, δp)`. -/
-private theorem mfderiv_proj_modelSpace_apply (z : CotangentBundle 𝓘(ℝ, V) V)
-    (w : TangentSpace (𝓘(ℝ, V).prod 𝓘(ℝ, V →L[ℝ] ℝ)) z) :
-    mfderiv (𝓘(ℝ, V).prod 𝓘(ℝ, V →L[ℝ] ℝ)) 𝓘(ℝ, V)
-      (π (V →L[ℝ] ℝ) (fun x : V ↦ TangentSpace 𝓘(ℝ, V) x →L[ℝ] ℝ)) z w = w.1 := by
-  have hπ : π (V →L[ℝ] ℝ) (fun x : V ↦ TangentSpace 𝓘(ℝ, V) x →L[ℝ] ℝ) =
-      fun z ↦ (modelSpaceDiffeomorph V z).1 := by
-    funext z
-    simp
-  have hd := (modelSpaceDiffeomorph V).mdifferentiable (by simp) z
-  -- The projection is the first global coordinate, whose differential is the identity.
-  rw [← mvfderiv_apply_eq_mfderiv_apply, hπ, hd.mvfderiv_fst_apply, mvfderiv_apply_eq_mfderiv_apply,
-    mfderiv_modelSpaceDiffeomorph]
-  -- The identity of the tangent space, which is `V × (V →L[ℝ] ℝ)` itself.
   rfl
 
 /-- **The one-jet space of an inner product space is the standard contact space.** The
@@ -213,11 +201,12 @@ theorem mpullback_oneJetModelSpaceDiffeomorph_innerProductContactForm :
   refine SmoothBundleForm.ext_eval₁ fun x v ↦ ?_
   -- Both sides evaluate `((δq, δp), δz)` at `(p, z)` to `δz - p δq`, since `⟪p♯, δq⟫ = p δq`.
   rw [SmoothForm.mpullback_apply_one, innerProductContactForm_apply,
-    mfderiv_oneJetModelSpaceDiffeomorph_apply, SmoothForm.contactization_apply, liouvilleForm_apply,
-    Matrix.cons_val_zero, mfderiv_proj_modelSpace_apply, oneJetModelSpaceDiffeomorph_apply,
-    Manifold.tangentSpaceProdEquiv_apply, NormedSpace.fromTangentSpace_apply]
+    SmoothForm.contactization_apply, liouvilleForm_apply]
   -- The `z`-components agree on the nose; the Riesz identity compares the other terms.
-  exact congrArg₂ (· - ·) rfl (toDual_symm_apply (x := v.1.1) (y := (x.1.snd : V →L[ℝ] ℝ)))
+  simp [NormedSpace.fromTangentSpace_apply,
+    toDual_symm_apply (x := v.1.1) (y := (x.1.snd : V →L[ℝ] ℝ))]
+  -- The two sides are equal in `ℝ`, read through the trivial line bundle.
+  rfl
 
 /-- The coordinate swap `(a, b, c) ↦ (b, a, c)` of `ℝ³`. -/
 private def swapFstSnd : (ℝ × ℝ × ℝ) ≃L[ℝ] ℝ × ℝ × ℝ where
@@ -229,10 +218,6 @@ private def swapFstSnd : (ℝ × ℝ × ℝ) ≃L[ℝ] ℝ × ℝ × ℝ where
   right_inv _ := rfl
   continuous_toFun := by fun_prop
   continuous_invFun := by fun_prop
-
-/-- The Riesz vector of a covector `p` of the line is its value `p 1`. -/
-private theorem toDual_real_symm_apply (p : ℝ →L[ℝ] ℝ) : (toDual ℝ ℝ).symm p = p 1 := by
-  simpa [mul_comm] using toDual_symm_apply (x := (1 : ℝ)) (y := p)
 
 /-- **The one-jet space of the line is `ℝ³`.** The diffeomorphism `J¹ℝ = T*ℝ × ℝ ≃ ℝ × ℝ × ℝ`
 sending a one-jet `(p, z)`, with `p` a covector at `q`, to `(p 1, q, z)`. It pulls the standard
@@ -249,7 +234,7 @@ theorem oneJetLineDiffeomorph_apply (x : CotangentBundle 𝓘(ℝ) ℝ × ℝ) :
     oneJetLineDiffeomorph x = (x.1.snd (1 : ℝ), x.1.proj, x.2) := by
   rw [oneJetLineDiffeomorph, Diffeomorph.coe_trans, Function.comp_apply,
     ContinuousLinearEquiv.coe_toDiffeomorph, oneJetModelSpaceDiffeomorph_apply]
-  exact congrArg (fun a ↦ (a, x.1.proj, x.2)) (toDual_real_symm_apply x.1.snd)
+  exact congrArg (fun a ↦ (a, x.1.proj, x.2)) ((toDual_self_symm_apply _).trans (conj_trivial _))
 
 /-- The inverse of `oneJetLineDiffeomorph` sends `(a, q, z)` to the one-jet `(u ↦ u a, z)` at
 `q`. -/
