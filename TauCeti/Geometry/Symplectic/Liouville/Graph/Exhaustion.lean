@@ -557,10 +557,8 @@ contractible almost existence property in `M`, then `β` has a closed Reeb orbit
 So an almost existence theorem for the regular levels of the functions with compact sublevel sets
 that are negative on a set `K ⊆ W`, such as Theorems A and C of Barraud–Damian–Humilière–Oancea in
 a cotangent bundle, with `K` the image of a closed manifold, gives a contractible closed Reeb orbit
-of every contact form defining the contact structure of the boundary of `W`. In the proof, `G` is
-the function of `exists_smooth_exhaustion_liouvilleGraph_hasContractibleClosedCharacteristic` for
-a function `f > 1` with `f ι^* α = a β` for a nonzero constant `a` on each component of `S`; this
-theorem does not export the description of its level `0` and sublevel set `{G < 0}`. -/
+of every contact form defining the contact structure of the boundary of `W`. The function `G` is
+only guaranteed to satisfy `W ⊆ {G < 0}`; its level `0` is not described here. -/
 theorem exists_smooth_exhaustion_exists_isMIntegralCurve_reebVectorField
     [SigmaCompactSpace M] [FiniteDimensional ℝ E'] {β : SmoothForm J S ℝ 1}
     (hβ : β.IsContactForm)
