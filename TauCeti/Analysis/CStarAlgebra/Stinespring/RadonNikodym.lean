@@ -51,7 +51,7 @@ variable {A : Type u} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRin
 `T : K →L[ℂ] K`, evaluating to `a ↦ V† ∘L T ∘L π a ∘L V` when `0 ≤ T` commutes with `π(A)`. -/
 noncomputable def radonNikodymMap (T : K →L[ℂ] K) : A →CP (H →L[ℂ] H) :=
   (((CFC.sqrt T).comp V).conjAdjoint).comp
-    (CompletelyPositiveMapClass.toCompletelyPositiveLinearMap π)
+    (CompletelyPositiveMap.ofClass π)
 
 theorem radonNikodymMap_apply {T : K →L[ℂ] K} (hT : 0 ≤ T)
     (hcomm : ∀ a, Commute T (π a)) (a : A) :

@@ -103,64 +103,6 @@ private theorem isWeakCauchyRiemannOn_chartAt
     OpenPartialHomeomorph.refl_apply, Function.id_comp] at h'
   exact h'.mono fun z hz ↦ ⟨hW hz, hWs hz, by simp⟩
 
-omit [FiniteDimensional ℝ V] in
-/-- On a ball on whose closure `c` is the identity, composing the data with `c` does not change the
-planar equation. -/
-private theorem isWeakCauchyRiemannOn_ball_comp_iff {p : ENNReal} {z₀ : ℂ} {r : ℝ} {c : ℂ → ℂ}
-    (hc : ∀ z ∈ closedBall z₀ r, c z = z) {F : ℂ → V → V →L[ℝ] V} {G : ℂ → V → V} {w : ℂ → V} :
-    IsWeakCauchyRiemannOn p (ball z₀ r) (fun z ↦ F (c z)) (fun z ↦ G (c z)) w ↔
-      IsWeakCauchyRiemannOn p (ball z₀ r) F G w := by
-  refine isWeakCauchyRiemannOn_congr_ae ?_ ?_ <;>
-    refine ae_restrict_of_forall_mem measurableSet_interior fun z hz ↦ ?_ <;>
-    rw [hc z (ball_subset_closedBall (interior_subset hz))]
-
-omit [FiniteDimensional ℝ V] in
-/-- Composed with `(z, y) ↦ (c z, y)` for a smooth `c` with values in a preferred chart target,
-the chart data of `J n` and `ν n` are of class `C^ℓ` on `ℂ × V` and converge in `C^ℓ` to those
-of `J₀` and `ν₀`. -/
-private theorem contDiff_tendstoLocallyUniformly_chartData_comp
-    (hJt : ∀ (x : X) (k : ℕ), (k : ℕ∞) ≤ ℓ → TendstoLocallyUniformlyOn
-      (fun n ↦ iteratedFDeriv ℝ k fun q : ℂ × V ↦
-        (J n).chartField (chartAt ℂ x) (OpenPartialHomeomorph.refl V) q.1 q.2)
-      (iteratedFDeriv ℝ k fun q : ℂ × V ↦
-        J₀.chartField (chartAt ℂ x) (OpenPartialHomeomorph.refl V) q.1 q.2)
-      atTop ((chartAt ℂ x).target ×ˢ univ))
-    (hνt : ∀ (x : X) (k : ℕ), (k : ℕ∞) ≤ ℓ → TendstoLocallyUniformlyOn
-      (fun n ↦ iteratedFDeriv ℝ k fun q : ℂ × V ↦
-        (ν n).chartTerm (chartAt ℂ x) (OpenPartialHomeomorph.refl V) q.1 q.2)
-      (iteratedFDeriv ℝ k fun q : ℂ × V ↦
-        ν₀.chartTerm (chartAt ℂ x) (OpenPartialHomeomorph.refl V) q.1 q.2)
-      atTop ((chartAt ℂ x).target ×ˢ univ))
-    (x : X) {c : ℂ → ℂ} (hc : ContDiff ℝ ∞ c) (hcT : ∀ z, c z ∈ (chartAt ℂ x).target) :
-    (∀ n, ContDiff ℝ ℓ fun q : ℂ × V ↦
-      (J n).chartField (chartAt ℂ x) (OpenPartialHomeomorph.refl V) (c q.1) q.2) ∧
-    (∀ n, ContDiff ℝ ℓ fun q : ℂ × V ↦
-      (ν n).chartTerm (chartAt ℂ x) (OpenPartialHomeomorph.refl V) (c q.1) q.2) ∧
-    (∀ k : ℕ, (k : ℕ∞) ≤ ℓ → TendstoLocallyUniformly
-      (fun n ↦ iteratedFDeriv ℝ k fun q : ℂ × V ↦
-        (J n).chartField (chartAt ℂ x) (OpenPartialHomeomorph.refl V) (c q.1) q.2)
-      (iteratedFDeriv ℝ k fun q : ℂ × V ↦
-        J₀.chartField (chartAt ℂ x) (OpenPartialHomeomorph.refl V) (c q.1) q.2) atTop) ∧
-    ∀ k : ℕ, (k : ℕ∞) ≤ ℓ → TendstoLocallyUniformly
-      (fun n ↦ iteratedFDeriv ℝ k fun q : ℂ × V ↦
-        (ν n).chartTerm (chartAt ℂ x) (OpenPartialHomeomorph.refl V) (c q.1) q.2)
-      (iteratedFDeriv ℝ k fun q : ℂ × V ↦
-        ν₀.chartTerm (chartAt ℂ x) (OpenPartialHomeomorph.refl V) (c q.1) q.2) atTop := by
-  have hg : ContDiff ℝ ℓ (Prod.map c id : ℂ × V → ℂ × V) := (hc.prodMap contDiff_id).of_le
-    (by exact_mod_cast le_top)
-  have hgT : MapsTo (Prod.map c id : ℂ × V → ℂ × V) univ ((chartAt ℂ x).target ×ˢ univ) :=
-    fun q _ ↦ mk_mem_prod (hcT q.1) (mem_univ q.2)
-  have hopen := (chartAt ℂ x).open_target.prod (isOpen_univ (X := V))
-  refine ⟨fun n ↦ ((J n).contDiffOn_chartField_chartAt_refl x).comp_contDiff hg fun _ ↦ hgT trivial,
-    fun n ↦ ((ν n).contDiffOn_chartTerm_chartAt_refl x).comp_contDiff hg fun _ ↦ hgT trivial,
-    fun k hk ↦ tendstoLocallyUniformlyOn_univ.1 ?_, fun k hk ↦ tendstoLocallyUniformlyOn_univ.1 ?_⟩
-  · exact tendstoLocallyUniformlyOn_iteratedFDeriv_comp hopen isOpen_univ hgT
-      (Eventually.of_forall fun n ↦ (J n).contDiffOn_chartField_chartAt_refl x)
-      (J₀.contDiffOn_chartField_chartAt_refl x) hg.contDiffOn (hJt x) k hk
-  · exact tendstoLocallyUniformlyOn_iteratedFDeriv_comp hopen isOpen_univ hgT
-      (Eventually.of_forall fun n ↦ (ν n).contDiffOn_chartTerm_chartAt_refl x)
-      (ν₀.contDiffOn_chartTerm_chartAt_refl x) hg.contDiffOn (hνt x) k hk
-
 /-- **The local step.** Near each point `z₀` of a preferred chart target of `X` there is a ball on
 which, along every subsequence, a further subsequence of the chart expressions of the `u n`
 converges in `C^ℓ` to a solution of the limiting chart equation. -/
@@ -200,8 +142,21 @@ private theorem exists_ball_forall_exists_subseq (hp : 2 < p) (hℓ : 1 ≤ ℓ)
   set r := ε / 2
   have hcl : closedBall z₀ r ⊆ φ.target := (closedBall_subset_ball (half_lt_self hε)).trans hεT
   have hcT (z : ℂ) : c z ∈ φ.target := hεT (hcε z)
-  obtain ⟨hJs, hνs, hJc, hνc⟩ :=
-    contDiff_tendstoLocallyUniformly_chartData_comp hJt hνt x hc hcT
+  have hg : ContDiff ℝ ℓ (Prod.map c id : ℂ × V → ℂ × V) :=
+    (hc.prodMap contDiff_id).of_le (by exact_mod_cast le_top)
+  have hgT : MapsTo (Prod.map c id : ℂ × V → ℂ × V) univ (φ.target ×ˢ univ) :=
+    fun q _ ↦ mk_mem_prod (hcT q.1) (mem_univ q.2)
+  have hopen := φ.open_target.prod (isOpen_univ (X := V))
+  have hgT' (q : ℂ × V) : Prod.map c id q ∈ φ.target ×ˢ univ := hgT (mem_univ q)
+  have hJs (n : ℕ) := ((J n).contDiffOn_chartField_chartAt_refl x).comp_contDiff hg hgT'
+  have hνs (n : ℕ) := ((ν n).contDiffOn_chartTerm_chartAt_refl x).comp_contDiff hg hgT'
+  have hJc := tendstoLocallyUniformly_iteratedFDeriv_comp hopen
+    (fun n ↦ (J n).contDiffOn_chartField_chartAt_refl x) (J₀.contDiffOn_chartField_chartAt_refl x)
+    hg hgT (hJt x)
+  have hνc := tendstoLocallyUniformly_iteratedFDeriv_comp hopen
+    (fun n ↦ (ν n).contDiffOn_chartTerm_chartAt_refl x) (ν₀.contDiffOn_chartTerm_chartAt_refl x)
+    hg hgT (hνt x)
+  have hcid' : EqOn c id (ball z₀ r) := fun z hz ↦ hcid z (ball_subset_closedBall hz)
   -- From some index `N` on, the hypotheses hold uniformly over the ball.
   set K₀ := φ.symm '' closedBall z₀ r
   have hK₀ : IsCompact K₀ :=
@@ -229,15 +184,16 @@ private theorem exists_ball_forall_exists_subseq (hp : 2 < p) (hℓ : 1 ≤ ℓ)
       (fun n ↦ hJs _) (fun n ↦ hνs _) (fun k hk ↦ (hJc k hk).comp_tendsto hshift)
       (fun k hk ↦ (hνc k hk).comp_tendsto hshift)
       (fun n ↦ Eventually.of_forall fun _ ↦ (J _).chartField_refl_mul_self _ _ _)
-      (fun n ↦ (isWeakCauchyRiemannOn_ball_comp_iff hcid).2 (isWeakCauchyRiemannOn_chartAt (hu _) x
-        (ball_subset_closedBall.trans hcl) (hmaps.mono_right (hN _ (hNψ n)).1)))
+      (fun n ↦ (isWeakCauchyRiemannOn_comp_eqOn_id_iff (d := id)
+        (u := u (ψ (N + n)) ∘ φ.symm) hcid' (fun _ _ ↦ rfl)).2
+        (isWeakCauchyRiemannOn_chartAt (hu _) x (ball_subset_closedBall.trans hcl)
+          (hmaps.mono_right (hN _ (hNψ n)).1)))
       (fun Q hQW _ ↦ ⟨K, hK, fun n z hz ↦ (hN _ (hNψ n)).2.1 (hmaps (hQW hz))⟩)
-      fun W' _ hW'W ↦ ⟨C, fun n ↦ (hN _ (hNψ n)).2.2.imp fun D hD ↦
-        ⟨hD.1.mono (subset_closure.trans hW'W),
-          (eLpNorm_mono_measure _ (Measure.restrict_mono (subset_closure.trans hW'W) le_rfl)).trans
-            hD.2⟩⟩
+      fun W' _ hW'W ↦ ⟨C, fun n ↦ (hN _ (hNψ n)).2.2.imp fun _ hD ↦
+        ⟨hD.1.mono (subset_closure.trans hW'W), (eLpNorm_mono_measure _
+          (Measure.restrict_mono (subset_closure.trans hW'W) le_rfl)).trans hD.2⟩⟩
   exact ⟨fun n ↦ N + ψ' n, fun m n hmn ↦ by simpa using hψ' hmn, w,
-    (isWeakCauchyRiemannOn_ball_comp_iff hcid).1 hw, hconv⟩
+    (isWeakCauchyRiemannOn_comp_eqOn_id_iff (u := w) (d := id) hcid' (fun _ _ ↦ rfl)).1 hw, hconv⟩
 
 /-- **The diagonal step.** A subsequence of the `u n` converges at every point of `X`. -/
 private theorem exists_strictMono_forall_tendsto [SecondCountableTopology X] (hp : 2 < p)

@@ -67,7 +67,7 @@ theorem isGoodDihedralAt_dihedralRep (u : Kˣ) (hu : orderOf u = 7) :
     rw [pow_one, hψ, MulEquiv.orderOf_eq, orderOf_toMonoidHom_zmodChar, hu]
   · obtain ⟨i, rfl⟩ := mem_dihedralRotations_iff.mp hx
     rw [inv_one, one_mul, mul_one, diagonal_fin_two]
-    simp only [Subgroup.coe_subtype, coe_dihedralRep_r, MonoidHom.compAddChar_apply,
+    simp only [Subgroup.coe_subtype, coe_dihedralRep_r, MonoidHom.coe_compAddChar,
       Function.comp_apply, Units.coeHom_apply, dihedralRotationChar_r, zmodChar_apply, hpow]
     simp
   · norm_num at hs2

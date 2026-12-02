@@ -20,7 +20,9 @@ For a square-integrable potential on the positive half-line the limiting reflect
 the absolutely convergent integral of the phased potential divided by the square of the
 scattering function `a(s,z)`.
 The finite reflection ratios converge uniformly when the imaginary part stays above a positive
-constant. This yields a holomorphic reflection limit in the open upper half-plane.
+constant. This yields a holomorphic reflection limit in the open upper half-plane. For a
+potential vanishing after a time `t ≥ 0`, the reflection limit is the reflection ratio at time `t`
+throughout the closed upper half-plane.
 
 ## References
 
@@ -89,6 +91,22 @@ theorem diracScatteringRhoLimit_def (q : ℝ → ℂ) (z : ℂ) :
 theorem diracScatteringRhoLimit_zero_potential (z : ℂ) :
     diracScatteringRhoLimit 0 z = 0 := by
   simp [diracScatteringRhoLimit_def]
+
+/-- If the potential vanishes almost everywhere after time `t ≥ 0`, then in the closed upper
+half-plane the infinite-time reflection ratio is the reflection ratio at time `t`. -/
+theorem diracScatteringRhoLimit_eq_diracScatteringRho_of_ae_eq_zero
+    (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) (hz : 0 ≤ z.im)
+    (h0 : ∀ᵐ u ∂volume.restrict (Ioi t), q u = 0) :
+    diracScatteringRhoLimit q z = diracScatteringRho q t z := by
+  set f : ℝ → ℂ := fun u ↦ q u * exp (2 * I * (u * z)) / diracScatteringA q u z ^ 2 with hf
+  have hzero : f =ᵐ[volume.restrict (Ioi t)] 0 := by
+    filter_upwards [h0] with u hu
+    simp [hf, hu]
+  have hIoi : IntegrableOn f (Ioi t) := (integrable_zero _ _ _).congr hzero.symm
+  have hIoc : IntervalIntegrable f volume 0 t :=
+    intervalIntegrable_mul_cexp_div_diracScatteringA_sq hq ht hz
+  rw [diracScatteringRhoLimit_def, ← intervalIntegral.integral_interval_add_Ioi' hIoc hIoi,
+    integral_eq_zero_of_ae hzero, add_zero, diracScatteringRho_eq_integral hq ht hz]
 
 /-- At each point in the upper half-plane, the time truncations tend to the infinite reflection
 ratio. -/
