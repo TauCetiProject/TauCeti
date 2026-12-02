@@ -35,8 +35,12 @@ On the level `μ⁻¹(c₀)`, the map `(x, t) ↦ ψ_t x` for `t ∈ [0, 1]` mov
 action to itself (`TauCeti.mfderiv_fundamentalVectorField_of_map_smul`). This flow is the input
 from which the level homotopy of the Duistermaat–Heckman variation of reduced forms
 (`TauCeti.SmoothTwoForm.IsMomentMap.homotopyOperator_mpullback_apply_eq_neg`) is obtained, once it
-is restricted to a level submanifold `P` of a moment map of a torus action over a chamber of
-regular values; that restriction is not carried out here.
+is restricted to a level submanifold of a moment map over a segment of regular values. That
+restriction is `TauCeti.SmoothTwoForm.IsMomentMap.exists_equivariant_diffeomorph_and_homotopy`,
+and for the regular levels themselves
+`exists_equivariant_diffeomorph_levelSubMulAction_and_homotopy` in the namespace
+`TauCeti.SmoothTwoForm.IsEquivariantMomentMap`, both in
+`TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.LevelFlow`.
 
 The flow is that of the vector field `V = ρ(μ) gradientLift I μ (c₁ - c₀)`: the gradient lift of
 the direction `c₁ - c₀` (`TauCeti.Manifold.gradientLift`), cut off by a smooth bump `ρ` on `F`
