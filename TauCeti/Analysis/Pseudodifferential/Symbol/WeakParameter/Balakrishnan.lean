@@ -90,9 +90,7 @@ parametric calculus.
 * `TauCeti.WeakParameterSymbol.balakrishnanIntegral`: the symbol
   `(x, ξ) ↦ (sin (π σ) / π) ∫₀^∞ t ^ (-σ - 1) a(x, ξ, -t⁻¹) dt` of order `m - d σ`, with its
   coefficient (`TauCeti.WeakParameterSymbol.coefficient_balakrishnanIntegral`) and mixed derivatives
-  (`TauCeti.WeakParameterSymbol.mixedDeriv_balakrishnanIntegral`). It is linear in `a`, depends
-  only on the coefficients of `a`, and takes finite sums of symbols of different orders to the sums
-  of their integrals (`TauCeti.WeakParameterSymbol.balakrishnanIntegral_sum`).
+  (`TauCeti.WeakParameterSymbol.mixedDeriv_balakrishnanIntegral`). It is linear in `a`.
 * `TauCeti.WeakParameterSymbol.coefficient_balakrishnanIntegral_eq_rpow`: where `a(x, ξ, -t⁻¹)`
   inverts `(A + t) / t` along the axis, for a strictly positive operator `A` on a Hilbert space, the
   integral is `A ^ (-σ)`.
@@ -636,32 +634,6 @@ theorem balakrishnanIntegral_inclusion {m' : ℝ} (h : m ≤ m') {a : WeakParame
   Symbol.ext <| funext fun p ↦ by
     simp only [coefficient_balakrishnanIntegral, coefficient_inclusion,
       Symbol.coefficient_inclusion]
-
-/-- The Balakrishnan integral depends only on the coefficients: symbols with the same
-coefficients, possibly of different frequency orders, have integrals with the same coefficients. -/
-theorem coefficient_balakrishnanIntegral_congr {m' : ℝ} {a : WeakParameterSymbol n R V W d m}
-    {a' : WeakParameterSymbol n R V W d m'} (ha : a.HasParameterDecay)
-    (ha' : a'.HasParameterDecay) (h : a.coefficient = a'.coefficient) :
-    (balakrishnanIntegral hR hσ0 hσ1 ha).coefficient =
-      (balakrishnanIntegral hR hσ0 hσ1 ha').coefficient :=
-  funext fun q ↦ by simp only [coefficient_balakrishnanIntegral, h]
-
-/-- **The Balakrishnan integral of a finite sum.** For symbols `aᵢ` of frequency orders `mᵢ ≤ m`
-decaying in the parameter, the Balakrishnan integral of `∑ᵢ aᵢ`, a symbol of order `m - d σ`, is the
-sum of the integrals of the `aᵢ`, of orders `mᵢ - d σ`. -/
-theorem balakrishnanIntegral_sum {ι : Type*} (s : Finset ι) {mᵢ : ι → ℝ} (h : ∀ i, mᵢ i ≤ m)
-    {a : ∀ i, WeakParameterSymbol n R V W d (mᵢ i)} (ha : ∀ i, (a i).HasParameterDecay) :
-    balakrishnanIntegral hR hσ0 hσ1 (HasParameterDecay.sum s fun i _ ↦ (ha i).inclusion (h i)) =
-      ∑ i ∈ s, Symbol.inclusion (by linarith [h i]) (balakrishnanIntegral hR hσ0 hσ1 (ha i)) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => exact Symbol.ext (funext fun q ↦ by simp)
-  | insert i s hi ih =>
-    refine Symbol.ext ?_
-    have hs := HasParameterDecay.sum s fun i _ ↦ (ha i).inclusion (h i)
-    rw [coefficient_balakrishnanIntegral_congr hR hσ0 hσ1 _ (((ha i).inclusion (h i)).add hs)
-      (by rw [Finset.sum_insert hi]), balakrishnanIntegral_add hR hσ0 hσ1 ((ha i).inclusion (h i))
-      hs, balakrishnanIntegral_inclusion, ih, Finset.sum_insert hi]
 
 end Linear
 

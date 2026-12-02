@@ -42,10 +42,12 @@ so that their Balakrishnan integrals exist, and computes the leading part of the
   `TauCeti.WeakParameterSymbol.hasParameterDecay_rightNormalizedResolventParametrix`). The
   resolvent factor `r (1 - r p)⁻¹` itself does not decay: `r² (1 - r p)⁻¹` grows like `‖r‖`.
 * **The integral of the parametrix.** The Balakrishnan integral of `Bₙ` is the sum of the
-  integrals of its terms (`TauCeti.WeakParameterSymbol.balakrishnanIntegral_sum`), the `j`-th of
-  order `-j - d σ`. So for `N ≥ 1` it is the integral of the normalized resolvent plus a symbol of
-  order `-1 - d σ`, and at every `(x, ξ)` where `p(x, ξ)` is a strictly positive operator on a
-  Hilbert space it is `p(x, ξ) ^ (-σ)` plus that symbol
+  integrals of its terms, the `j`-th of order `-j - d σ`, since the integral respects linear
+  relations between symbols of different orders
+  (`TauCeti.WeakParameterSymbol.coefficient_balakrishnanIntegral_sub_sum`). So for `N ≥ 1` it is
+  the integral of the normalized resolvent plus a symbol of order `-1 - d σ`, and at every
+  `(x, ξ)` where `p(x, ξ)` is a strictly positive operator on a Hilbert space it is
+  `p(x, ξ) ^ (-σ)` plus that symbol
   (`exists_coefficient_balakrishnanIntegral_leftNormalizedResolventParametrix_eq_rpow_add` and
   its right counterpart, in the namespace `TauCeti.WeakParameterSymbol`). In this sense the
   integral of the parametrix has principal part `p ^ (-σ)`, the expected symbol of `A^{-σ}`.
@@ -134,18 +136,6 @@ end Calculus
 
 section Parametrix
 
-/-- The orders of the summands in the recursions for the parametrices: `-j - (N + 1 - j)` is at
-most `-(N + 1)` for every `j`, with truncated subtraction. -/
-private theorem neg_sub_tsub_le (N j : ℕ) :
-    -(j : ℝ) - ((N + 1 - j : ℕ) : ℝ) ≤ -((N + 1 : ℕ) : ℝ) := by
-  rcases le_total j (N + 1) with h | h
-  · rw [Nat.cast_sub h]
-    linarith
-  · have h' := (Nat.cast_le (α := ℝ)).2 h
-    rw [Nat.sub_eq_zero_of_le h]
-    push_cast at h' ⊢
-    linarith
-
 variable [CompleteSpace V] {p : Symbol n V V d} (hp : p.IsParameterElliptic R)
 
 /-- **The terms of the left parametrix decay in the parameter.** Every term `qⱼ` of the formal left
@@ -153,50 +143,42 @@ parametrix of `1 - r p` decays in the parameter: `r qⱼ` is weakly parameter-de
 `-j - d`. -/
 theorem hasParameterDecay_leftNormalizedResolventTerms (N : ℕ) :
     (leftNormalizedResolventTerms p hp N).HasParameterDecay := by
+  -- The definition of `qⱼ` is not exposed outside its module, so we compare coefficients.
   induction N using Nat.strong_induction_on with
   | _ N ih =>
     rcases N with _ | N
-    · rw [show leftNormalizedResolventTerms p hp 0 =
-          inclusion (by simp) le_rfl (normalizedResolvent p hp) from
-        ext_of_mem fun q r _ ↦ by simp]
-      exact (hasParameterDecay_normalizedResolvent hp).inclusion _
+    · exact (hasParameterDecay_normalizedResolvent hp).of_coefficient_eq (by simp)
+        (funext fun q ↦ funext fun r ↦ coefficient_leftNormalizedResolventTerms_zero q r)
     · -- `q_{N+1} = X ∘ r (1 - r p)⁻¹`, where `X = ∑_{j ≤ N} sharpTerm qⱼ p (N + 1 - j)` decays.
-      set X : WeakParameterSymbol n R V V d (d - ((N + 1 : ℕ) : ℝ)) :=
-        ∑ j ∈ range (N + 1), inclusion (by linarith [neg_sub_tsub_le N j])
-          le_rfl ((leftNormalizedResolventTerms p hp j).sharpTerm
-            (ofSymbol p : WeakParameterSymbol n R V V d d) (N + 1 - j))
-      have hX : X.HasParameterDecay := HasParameterDecay.sum _ fun j hj ↦
-        ((ih j (mem_range.1 hj)).sharpTerm_left _ _).inclusion _
-      rw [show leftNormalizedResolventTerms p hp (N + 1) =
-          inclusion (le_of_eq (by ring)) le_rfl (X.comp (resolvent p hp)) from
-        ext_of_mem fun q r _ ↦ by
-          simp [X, coefficient_leftNormalizedResolventTerms_succ, coefficient_sum]]
-      exact (hX.comp_left _).inclusion _
+      have hX := HasParameterDecay.sum univ fun j (_ : j ∈ (univ : Finset (Fin (N + 1)))) ↦
+        ((ih j j.isLt).sharpTerm_left (ofSymbol p : WeakParameterSymbol n R V V d d)
+          (N + 1 - j)).inclusion (m' := d - ((N + 1 : ℕ) : ℝ))
+          (by rw [Nat.cast_sub j.isLt.le]; push_cast; linarith)
+      refine (hX.comp_left (resolvent p hp)).of_coefficient_eq (le_of_eq (by ring)) ?_
+      funext q r
+      simp [coefficient_leftNormalizedResolventTerms_succ, coefficient_sum,
+        ← Fin.sum_univ_eq_sum_range]
 
 /-- **The terms of the right parametrix decay in the parameter.** Every term `qⱼ` of the formal
 right parametrix of `1 - r p` decays in the parameter: `r qⱼ` is weakly parameter-dependent of
 order `-j - d`. -/
 theorem hasParameterDecay_rightNormalizedResolventTerms (N : ℕ) :
     (rightNormalizedResolventTerms p hp N).HasParameterDecay := by
+  -- The definition of `qⱼ` is not exposed outside its module, so we compare coefficients.
   induction N using Nat.strong_induction_on with
   | _ N ih =>
     rcases N with _ | N
-    · rw [show rightNormalizedResolventTerms p hp 0 =
-          inclusion (by simp) le_rfl (normalizedResolvent p hp) from
-        ext_of_mem fun q r _ ↦ by simp]
-      exact (hasParameterDecay_normalizedResolvent hp).inclusion _
+    · exact (hasParameterDecay_normalizedResolvent hp).of_coefficient_eq (by simp)
+        (funext fun q ↦ funext fun r ↦ coefficient_rightNormalizedResolventTerms_zero q r)
     · -- `q_{N+1} = r (1 - r p)⁻¹ ∘ X`, where `X = ∑_{j ≤ N} sharpTerm p qⱼ (N + 1 - j)` decays.
-      set X : WeakParameterSymbol n R V V d (d - ((N + 1 : ℕ) : ℝ)) :=
-        ∑ j ∈ range (N + 1), inclusion (by linarith [neg_sub_tsub_le N j])
-          le_rfl ((ofSymbol p : WeakParameterSymbol n R V V d d).sharpTerm
-            (rightNormalizedResolventTerms p hp j) (N + 1 - j))
-      have hX : X.HasParameterDecay := HasParameterDecay.sum _ fun j hj ↦
-        ((ih j (mem_range.1 hj)).sharpTerm_right _ _).inclusion _
-      rw [show rightNormalizedResolventTerms p hp (N + 1) =
-          inclusion (le_of_eq (by ring)) le_rfl ((resolvent p hp).comp X) from
-        ext_of_mem fun q r _ ↦ by
-          simp [X, coefficient_rightNormalizedResolventTerms_succ, coefficient_sum]]
-      exact (hX.comp_right _).inclusion _
+      have hX := HasParameterDecay.sum univ fun j (_ : j ∈ (univ : Finset (Fin (N + 1)))) ↦
+        ((ih j j.isLt).sharpTerm_right (ofSymbol p : WeakParameterSymbol n R V V d d)
+          (N + 1 - j)).inclusion (m' := d - ((N + 1 : ℕ) : ℝ))
+          (by rw [Nat.cast_sub j.isLt.le]; push_cast; linarith)
+      refine (hX.comp_right (resolvent p hp)).of_coefficient_eq (le_of_eq (by ring)) ?_
+      funext q r
+      simp [coefficient_rightNormalizedResolventTerms_succ, coefficient_sum,
+        ← Fin.sum_univ_eq_sum_range]
 
 /-- The truncation `Bₙ = ∑_{j < N} qⱼ` of the formal left parametrix of `1 - r p` decays in the
 parameter. -/
@@ -239,15 +221,14 @@ private theorem exists_balakrishnanIntegral_eq_add_of_coefficient_eq_sum
     ∃ c : Symbol n V W (-1 - d * σ),
       balakrishnanIntegral hR hσ0 hσ1 ha =
         balakrishnanIntegral hR hσ0 hσ1 hb + Symbol.inclusion (by linarith) c := by
+  -- `a - ∑_{j < N} t_{j+1}` has the coefficients of `t₀`, hence those of `b`.
+  have hab : a.coefficient - ∑ j ∈ range N, (t (j + 1)).coefficient = b.coefficient := by
+    rw [h, sum_range_succ', add_sub_cancel_left, hb0]
   refine ⟨∑ j ∈ range N, Symbol.inclusion (by push_cast; linarith [Nat.cast_nonneg (α := ℝ) j])
     (balakrishnanIntegral hR hσ0 hσ1 (ht (j + 1))), Symbol.ext ?_⟩
-  rw [coefficient_balakrishnanIntegral_congr hR hσ0 hσ1 _
-      (HasParameterDecay.sum (range (N + 1)) fun j _ ↦
-        (ht j).inclusion (neg_nonpos.2 (Nat.cast_nonneg j)))
-      (by simp [h, coefficient_sum]),
-    balakrishnanIntegral_sum hR hσ0 hσ1 _ _ ht, sum_range_succ', Symbol.coefficient_add,
-    Symbol.coefficient_add, Symbol.coefficient_inclusion _ (balakrishnanIntegral hR hσ0 hσ1 (ht 0)),
-    coefficient_balakrishnanIntegral_congr hR hσ0 hσ1 (ht 0) hb hb0, add_comm]
+  -- The integrals satisfy the same relation, by linearity of the Balakrishnan integral.
+  rw [Symbol.coefficient_add, ← coefficient_balakrishnanIntegral_sub_sum hR hσ0 hσ1 (range N) ha
+    (fun j ↦ ht (j + 1)) hb hab]
   simp [Symbol.coefficient_sum]
 
 variable [CompleteSpace V] {p : Symbol n V V d} (hp : p.IsParameterElliptic R)
