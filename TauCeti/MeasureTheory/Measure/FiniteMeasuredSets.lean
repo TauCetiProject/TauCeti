@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.SeparableMeasure
 public import Mathlib.Topology.MetricSpace.Isometry
 public import Mathlib.Topology.UniformSpace.Separation
 import TauCeti.MeasureTheory.Measure.SeparableMeasure
+import TauCeti.Topology.MetricSpace.Isometry.SeparationQuotient
 
 /-!
 # The metric space of finite-measure sets modulo null sets
@@ -41,9 +42,10 @@ again a generalized Boolean algebra
 inclusion up to null sets (`TauCeti.FiniteMeasuredSets.mk_le_mk_iff`). On classes the same bounds
 hold for the real distance (`TauCeti.FiniteMeasuredSets.dist_sup_sup_le`,
 `TauCeti.FiniteMeasuredSets.dist_inf_inf_le`, `TauCeti.FiniteMeasuredSets.dist_sdiff_sdiff_le`),
-and the lattice operations are continuous. The real measure `μ.real s` of a set is the distance of
-its class to `⊥` (`TauCeti.FiniteMeasuredSets.dist_mk_bot`), and its measure `μ s` is the extended
-distance of the set to `⊥` (`TauCeti.FiniteMeasuredSets.edist_bot`).
+and the operations are jointly continuous
+(`TauCeti.FiniteMeasuredSets.continuous_sdiff_separationQuotient`). The real measure `μ.real s` of
+a set is the distance of its class to `⊥` (`TauCeti.FiniteMeasuredSets.dist_mk_bot`), and its
+measure `μ s` is the extended distance of the set to `⊥` (`TauCeti.FiniteMeasuredSets.edist_bot`).
 
 Separability of this metric space is separability of the measure
 (`TauCeti.FiniteMeasuredSets.separableSpace_separationQuotient_iff`). This is the condition on the
@@ -231,21 +233,25 @@ theorem edist_sdiff_sdiff_le (s t s' t' : FiniteMeasuredSets μ) :
 theorem edist_bot (s : FiniteMeasuredSets μ) : edist s ⊥ = μ s := by
   rw [edist_def, coe_bot, ← bot_eq_empty, symmDiff_bot]
 
+/-- A binary operation on finite-measure sets satisfying
+`edist (op s t) (op s' t') ≤ edist s s' + edist t t'` is jointly continuous: it is non-expansive in
+each variable. -/
+private theorem continuous_uncurry_of_edist_le
+    {op : FiniteMeasuredSets μ → FiniteMeasuredSets μ → FiniteMeasuredSets μ}
+    (h : ∀ s t s' t', edist (op s t) (op s' t') ≤ edist s s' + edist t t') :
+    Continuous (Function.uncurry op) :=
+  (LipschitzWith.uncurry (fun t ↦ .of_edist_le fun s s' ↦ by simpa using h s t s' t)
+    (fun s ↦ .of_edist_le fun t t' ↦ by simpa using h s t s t')).continuous
+
 /-- Union and intersection are jointly continuous: they are non-expansive in each variable. -/
 instance : TopologicalLattice (FiniteMeasuredSets μ) where
-  continuous_sup := (LipschitzWith.uncurry (f := fun s t : FiniteMeasuredSets μ ↦ s ⊔ t)
-    (fun t ↦ .of_edist_le fun s s' ↦ by simpa using edist_sup_sup_le s t s' t)
-    (fun s ↦ .of_edist_le fun t t' ↦ by simpa using edist_sup_sup_le s t s t')).continuous
-  continuous_inf := (LipschitzWith.uncurry (f := fun s t : FiniteMeasuredSets μ ↦ s ⊓ t)
-    (fun t ↦ .of_edist_le fun s s' ↦ by simpa using edist_inf_inf_le s t s' t)
-    (fun s ↦ .of_edist_le fun t t' ↦ by simpa using edist_inf_inf_le s t s t')).continuous
+  continuous_sup := continuous_uncurry_of_edist_le edist_sup_sup_le
+  continuous_inf := continuous_uncurry_of_edist_le edist_inf_inf_le
 
 /-- Difference is jointly continuous: it is non-expansive in each variable. -/
 theorem continuous_sdiff :
     Continuous fun p : FiniteMeasuredSets μ × FiniteMeasuredSets μ ↦ p.1 \ p.2 :=
-  (LipschitzWith.uncurry (f := fun s t : FiniteMeasuredSets μ ↦ s \ t)
-    (fun t ↦ .of_edist_le fun s s' ↦ by simpa using edist_sdiff_sdiff_le s t s' t)
-    (fun s ↦ .of_edist_le fun t t' ↦ by simpa using edist_sdiff_sdiff_le s t s t')).continuous
+  continuous_uncurry_of_edist_le edist_sdiff_sdiff_le
 
 /-! ### The separation quotient -/
 
@@ -388,18 +394,18 @@ theorem dist_sdiff_sdiff_le (a b a' b' : SeparationQuotient (FiniteMeasuredSets 
     dist (a \ b) (a' \ b') ≤ dist a a' + dist b b' :=
   dist_op_op_le (fun _ _ ↦ rfl) edist_sdiff_sdiff_le a b a' b'
 
-/-- Union and intersection of classes of finite-measure sets are jointly continuous. -/
+/-- Union and intersection of classes of finite-measure sets are jointly continuous, since they are
+induced by the jointly continuous operations on representatives. -/
 instance : TopologicalLattice (SeparationQuotient (FiniteMeasuredSets μ)) where
-  continuous_sup := (LipschitzWith.uncurry (f := fun a b : SeparationQuotient _ ↦ a ⊔ b)
-    (fun b ↦ .of_dist_le_mul (K := 1) fun a a' ↦ by
-      simpa using dist_sup_sup_le a b a' b)
-    (fun a ↦ .of_dist_le_mul (K := 1) fun b b' ↦ by
-      simpa using dist_sup_sup_le a b a b')).continuous
-  continuous_inf := (LipschitzWith.uncurry (f := fun a b : SeparationQuotient _ ↦ a ⊓ b)
-    (fun b ↦ .of_dist_le_mul (K := 1) fun a a' ↦ by
-      simpa using dist_inf_inf_le a b a' b)
-    (fun a ↦ .of_dist_le_mul (K := 1) fun b b' ↦ by
-      simpa using dist_inf_inf_le a b a b')).continuous
+  continuous_sup := continuous_lift₂.2 (continuous_mk.comp continuous_sup)
+  continuous_inf := continuous_lift₂.2 (continuous_mk.comp continuous_inf)
+
+/-- Difference of classes of finite-measure sets is jointly continuous, since it is induced by the
+jointly continuous difference of representatives. -/
+theorem continuous_sdiff_separationQuotient :
+    Continuous fun p : SeparationQuotient (FiniteMeasuredSets μ) ×
+      SeparationQuotient (FiniteMeasuredSets μ) ↦ p.1 \ p.2 :=
+  continuous_lift₂.2 (continuous_mk.comp continuous_sdiff)
 
 /-- A measure is separable exactly when the metric space of its finite-measure sets modulo null
 sets is separable. -/
@@ -410,14 +416,6 @@ theorem separableSpace_separationQuotient_iff :
     fun _ ↦ isQuotientMap_mk.separableSpace⟩
 
 /-! ### Induced maps of the quotients -/
-
-/-- An isometry of pseudo-extended metric spaces induces an isometry of their separation
-quotients. -/
-private theorem isometry_separationQuotientMap {X Y : Type*} [PseudoEMetricSpace X]
-    [PseudoEMetricSpace Y] {f : X → Y} (hf : Isometry f) :
-    Isometry (SeparationQuotient.map f) :=
-  surjective_mk.forall₂.2 fun s t ↦ by
-    simp only [map_mk hf.uniformContinuous, edist_mk, hf.edist_eq]
 
 /-- A uniformly continuous map of finite-measure sets that preserves union induces a map of the
 classes modulo null sets that preserves union. -/
@@ -500,7 +498,7 @@ theorem isometry_preimage {f : α → β} (hf : MeasurePreserving f μ ν) :
 modulo null sets. -/
 theorem isometry_map_preimage {f : α → β} (hf : MeasurePreserving f μ ν) :
     Isometry (SeparationQuotient.map fun t : FiniteMeasuredSets ν ↦ t.preimage hf) :=
-  isometry_separationQuotientMap (isometry_preimage hf)
+  (isometry_preimage hf).separationQuotientMap
 
 @[simp]
 theorem map_preimage_mk {f : α → β} (hf : MeasurePreserving f μ ν) (t : FiniteMeasuredSets ν) :
@@ -665,7 +663,7 @@ sets of `μ.restrict A` modulo null sets into those of `μ`. -/
 theorem isometry_map_ofRestrict {A : Set α} (hA : MeasurableSet A) :
     Isometry
       (SeparationQuotient.map fun s : FiniteMeasuredSets (μ.restrict A) ↦ s.ofRestrict hA) :=
-  isometry_separationQuotientMap (isometry_ofRestrict hA)
+  (isometry_ofRestrict hA).separationQuotientMap
 
 @[simp]
 theorem map_ofRestrict_mk {A : Set α} (hA : MeasurableSet A)
@@ -744,19 +742,22 @@ theorem isometry_toCompletion : Isometry (toCompletion (μ := μ)) := fun s t �
 spaces of finite-measure sets modulo null sets. -/
 theorem isometry_map_toCompletion :
     Isometry (SeparationQuotient.map (toCompletion (μ := μ))) :=
-  isometry_separationQuotientMap isometry_toCompletion
+  isometry_toCompletion.separationQuotientMap
 
 /-- Every null-measurable set of finite measure agrees almost everywhere with a measurable one. -/
 theorem surjective_map_toCompletion :
     Function.Surjective (SeparationQuotient.map (toCompletion (μ := μ))) :=
   surjective_mk.forall.2 fun t ↦ by
     let t' : Set α := (t : Set (NullMeasurableSpace α μ))
+    -- `NullMeasurableSet t' μ` is defined as measurability in `NullMeasurableSpace α μ`.
     have ht : NullMeasurableSet t' μ := t.measurableSet
     let s : FiniteMeasuredSets μ :=
       .ofMeasurableSet (toMeasurable μ t') (measurableSet_toMeasurable μ t')
         ((measure_toMeasurable t').trans_ne t.measure_ne_top)
-    exact ⟨mk s, (map_mk isometry_toCompletion.uniformContinuous s).trans
-      (mk_eq_mk_iff_ae_eq.2 ht.toMeasurable_ae_eq)⟩
+    refine ⟨mk s, ?_⟩
+    rw [map_mk isometry_toCompletion.uniformContinuous, mk_eq_mk_iff_ae_eq, coe_toCompletion,
+      Measure.ae_completion, coe_ofMeasurableSet]
+    exact ht.toMeasurable_ae_eq
 
 /-- Completing the measure does not change the metric space of finite-measure sets modulo null
 sets: the inclusion of measurable sets into null-measurable sets induces an isometric
