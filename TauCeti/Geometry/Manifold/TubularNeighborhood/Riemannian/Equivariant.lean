@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.VectorBundle
 public import TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.Noncompact
 
 import TauCeti.Geometry.Manifold.Riemannian.Invariant
+import TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.Invariant
 
 /-!
 # Equivariant tubular neighbourhoods of submanifolds of fixed points
@@ -21,7 +22,11 @@ metric, and let `f : M → N` be a smooth embedding of a submanifold of fixed po
 point `f x` the differentials of the action fix the tangent space of the submanifold, so `K` acts
 linearly on the normal space `T_(f x) N / df_x (T_x M)` by the isotropy representation
 `TauCeti.SmoothEmbedding.fixedNormalRepresentation`. This file shows that the normal exponential
-tubular neighbourhood of `f` is equivariant for this action.
+tubular neighbourhood of `f` is equivariant for this action. Each result is the case of the
+trivial action on `M` of its counterpart for invariant submanifolds in
+`TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.Invariant`, since the isotropy
+representation of `k` is the normal map of the square `(k • ·) ∘ f = f ∘ id`
+(`TauCeti.SmoothEmbedding.fixedNormalRepresentation_eq_normalMap`).
 
 * **Orthogonal representatives are equivariant.** The differential of `k` at `f x` is a linear
   isometry fixing the tangent space of the submanifold, so it preserves its orthogonal complement.
@@ -107,13 +112,10 @@ theorem normalRepresentative_fixedNormalRepresentation (x : M) (hn : n ≠ 0)
     (k : K) (ν : f.isImmersion.NormalSpace x hn) :
     f.normalRepresentative x hn (f.fixedNormalRepresentation hf x hn hd k ν) =
       mfderiv J J (fun y : N ↦ k • y) (f x) (f.normalRepresentative x hn ν) := by
-  refine (f.normalRepresentative_eq_iff x hn _ _).2 ⟨?_, ?_⟩
-  · -- `d(k •)` fixes the tangent space and preserves the metric, so it preserves the complement.
-    refine (Submodule.mem_orthogonal _ _).2 fun u hu ↦ ?_
-    rw [← f.mfderiv_smul_eq_self_of_mem_tangentRange hf (hd k) hn hu]
-    exact (inner_mfderiv_smul_of_smul_eq (hf k x) (hK k) _ _).trans
-      (Submodule.inner_right_of_mem_orthogonal hu (f.normalRepresentative_mem_orthogonal x hn ν))
-  · rw [← fixedNormalRepresentation_normalClass, normalClass_normalRepresentative]
+  -- This is the case of the trivial action on `M`.
+  let : SMul K M := ⟨fun _ x ↦ x⟩
+  rw [fixedNormalRepresentation_eq_normalMap]
+  exact f.normalRepresentative_normalMap_smul hf x hn k (hK k) ν
 
 include hf in
 /-- **The isotropy representation acts by isometries on the normal spaces.** On a submanifold of
@@ -127,10 +129,10 @@ theorem normalRiemannianMetric_inner_fixedNormalRepresentation (x : M) (hn : n �
     (f.normalRiemannianMetric hn).inner x (f.fixedNormalRepresentation hf x hn hd k ν)
         (f.fixedNormalRepresentation hf x hn hd k μ) =
       (f.normalRiemannianMetric hn).inner x ν μ := by
-  rw [normalRiemannianMetric_inner, normalRiemannianMetric_inner,
-    f.normalRepresentative_fixedNormalRepresentation hf x hn hd hK,
-    f.normalRepresentative_fixedNormalRepresentation hf x hn hd hK]
-  exact inner_mfderiv_smul_of_smul_eq (hf k x) (hK k) _ _
+  -- This is the case of the trivial action on `M`.
+  let : SMul K M := ⟨fun _ x ↦ x⟩
+  rw [fixedNormalRepresentation_eq_normalMap]
+  exact f.normalRiemannianMetric_inner_normalMap_smul hf x hn k (hK k) ν μ
 
 variable [IsManifold J ∞ N] [J.Boundaryless] [T2Space N]
   [IsContMDiffRiemannianBundle J ∞ V (fun y : N ↦ TangentSpace J y)] [ContMDiffConstSMul J ∞ K N]
@@ -146,9 +148,13 @@ theorem normalExp_fixedNormalRepresentation {P : Type*} (hn : n ≠ 0)
     (ν : f.isImmersion.NormalSpace x hn) :
     f.normalExp (P := P) hn ⟨x, f.fixedNormalRepresentation hf x hn hd k ν⟩ =
       k • f.normalExp (P := P) hn ⟨x, ν⟩ := by
-  rw [normalExp_apply, normalExp_apply,
-    f.normalRepresentative_fixedNormalRepresentation hf x hn hd (fun g ↦ hK g (f x)) k ν]
-  exact riemannianExp_mfderiv_smul_of_smul_eq (hK k) (hf k x) _
+  -- This is the case of the trivial action on `M`.
+  let : MulAction K M :=
+    { smul := fun _ x ↦ x, one_smul := fun _ ↦ rfl, mul_smul := fun _ _ _ ↦ rfl }
+  have h := f.normalExp_normalBundleMap_smul (P := P) hf hn hK k ⟨x, ν⟩
+  rw [normalBundleMap_apply] at h
+  rw [fixedNormalRepresentation_eq_normalMap]
+  exact h
 
 end Normal
 
@@ -200,39 +206,23 @@ theorem exists_partialDiffeomorph_normalExp_fixedNormalRepresentation [Nonempty 
   let := f.normalSpaceFiberBundle hn hdim
   let ν : M → Type _ := fun x ↦ f.isImmersion.NormalSpace x hn
   let : RiemannianBundle ν := ⟨f.normalRiemannianMetric hn⟩
-  let : ∀ x, NormedAddCommGroup (ν x) := fun x ↦ inferInstance
-  let : ∀ x, InnerProductSpace ℝ (ν x) := fun x ↦ inferInstance
   let ρ : K → TotalSpace P ν → TotalSpace P ν := fun k p ↦
     ⟨p.proj, f.fixedNormalRepresentation hf p.proj hn
       (fun g ↦ ContMDiffConstSMul.mdifferentiable_const_smul (n := ∞) (by simp) g _) k p.snd⟩
   obtain ⟨Φ, r, hΦ, hr, hsource, hΦO⟩ := f.exists_partialDiffeomorph_normalExp_norm_lt_subset hdim
     hO hfO
-  -- The isotropy representation preserves the fibre norms, so the disc bundle is invariant.
-  have hnorm (k : K) (p : TotalSpace P ν) : ‖(ρ k p).snd‖ = ‖p.snd‖ := by
-    have h := f.normalRiemannianMetric_inner_fixedNormalRepresentation hf p.proj hn
-      (fun g ↦ ContMDiffConstSMul.mdifferentiable_const_smul (n := ∞) (by simp) g _)
-      (fun g ↦ hK g (f p.proj)) k p.snd p.snd
-    rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), ← real_inner_self_eq_norm_sq,
-      ← real_inner_self_eq_norm_sq]
-    exact h
-  have hsmul_source (k : K) (p : TotalSpace P ν) : ρ k p ∈ Φ.source ↔ p ∈ Φ.source := by
-    rw [hsource]
-    exact iff_of_eq (congrArg (· < r p.proj) (hnorm k p))
-  have hequiv (k : K) (p : TotalSpace P ν) : Φ (ρ k p) = k • Φ p := by
-    rw [hΦ]
-    exact f.normalExp_fixedNormalRepresentation hf hn hK p.proj _ k p.snd
-  -- The target is the image of the invariant source, hence invariant.
-  have hsmul_target (k : K) {y : N} (hy : y ∈ Φ.target) : k • y ∈ Φ.target := by
-    rw [← Φ.toPartialEquiv.image_source_eq_target] at hy ⊢
-    obtain ⟨p, hp, rfl⟩ := hy
-    exact ⟨ρ k p, (hsmul_source k p).2 hp, hequiv k p⟩
-  refine ⟨Φ, r, hΦ, hr, hsource, hΦO, hsmul_source,
-    fun k y ↦ ⟨fun hy ↦ by simpa using hsmul_target k⁻¹ hy, hsmul_target k⟩, hequiv,
-    fun k y hy ↦ ?_⟩
-  -- Apply the inverse to `Φ (k • p) = k • Φ p = k • y`, with `p = Φ⁻¹ y`.
-  have h : Φ (ρ k (Φ.symm y)) = k • y := (hequiv k _).trans (congrArg (k • ·) (Φ.right_inv hy))
-  rw [← h]
-  exact Φ.left_inv ((hsmul_source k _).2 (Φ.map_target hy))
+  -- This is the case of the trivial action on `M`, on whose normal bundle `K` acts by `ρ`.
+  let : MulAction K M :=
+    { smul := fun _ x ↦ x, one_smul := fun _ ↦ rfl, mul_smul := fun _ _ _ ↦ rfl }
+  have hρ (k : K) (p : TotalSpace P ν) :
+      f.normalBundleMap f hn hn (u := fun x : M ↦ k • x) (v := fun y : N ↦ k • y)
+        (funext (hf k)) p = ρ k p :=
+    f.normalBundleMap_smul_apply hf hn
+      (fun x g ↦ ContMDiffConstSMul.mdifferentiable_const_smul (n := ∞) (by simp) g _) k p
+  obtain ⟨hsrc, htgt, hequiv, hsymm⟩ :=
+    f.partialDiffeomorph_normalExp_normalBundleMap_smul hf hK hdim Φ r hΦ (fun _ _ ↦ rfl) hsource
+  simp only [hρ] at hsrc hequiv hsymm
+  exact ⟨Φ, r, hΦ, hr, hsource, hΦO, hsrc, htgt, hequiv, hsymm⟩
 
 end Tubular
 

@@ -44,8 +44,8 @@ and in particular of continuous functions, which is `upperSemicontinuous_iInf`.
 * `Continuous.bddAbove_range_of_compactSpace`, `Continuous.le_ciSup_of_compactSpace`: a continuous
   function `g` on a compact space is bounded above, so `g x ≤ ⨆ x', g x'`.
 * `TauCeti.exists_continuous_pos_le_smul_eq`: for a continuous action of a compact group, a
-  positive continuous real function bounds a positive continuous function constant on the orbits,
-  its infimum `y ↦ ⨅ k, r (k • y)` over each orbit.
+  positive continuous real function bounds a positive continuous function constant on the orbits;
+  the witness constructed is its infimum `y ↦ ⨅ k, r (k • y)` over each orbit.
 -/
 
 public section
@@ -156,7 +156,7 @@ variable (K : Type*) [Group K] [TopologicalSpace K] [CompactSpace K] [MulAction 
 
 /-- **Orbit infima.** For a continuous action of a compact group `K` on `Y`, every positive
 continuous function `r` on `Y` bounds from above a positive continuous function constant on the
-orbits of `K`: its infimum over each orbit, `y ↦ ⨅ k, r (k • y)`, which is attained. -/
+orbits of `K`. The witness constructed is the infimum over each orbit, `y ↦ ⨅ k, r (k • y)`. -/
 theorem exists_continuous_pos_le_smul_eq {r : Y → ℝ} (hr : Continuous r) (hpos : ∀ y, 0 < r y) :
     ∃ r' : Y → ℝ, Continuous r' ∧ (∀ y, 0 < r' y) ∧ (∀ y, r' y ≤ r y) ∧
       ∀ (k : K) y, r' (k • y) = r' y := by

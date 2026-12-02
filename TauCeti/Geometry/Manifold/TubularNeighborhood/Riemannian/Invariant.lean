@@ -24,7 +24,8 @@ the normal bundle of `f` by the induced bundle map (`TauCeti.SmoothEmbedding.nor
 sending the class of a tangent vector `w` at `f x` to the class of `d(k •)_(f x) w` at `f (k • x)`.
 This file shows that the normal exponential tubular neighbourhood of `f` is equivariant for this
 action. For a submanifold of fixed points this is the isotropy representation on the normal
-spaces, treated in `TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.Equivariant`.
+spaces, the case of the trivial action on `M`, derived from the results here in
+`TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.Equivariant`.
 
 * **Orthogonal representatives are equivariant.** The differential of `k` at `f x` is a linear
   isometry carrying the tangent space of the submanifold at `f x` onto its tangent space at
@@ -37,6 +38,10 @@ spaces, treated in `TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.Equ
 * **The normal exponential is equivariant.** Isometries intertwine Riemannian exponential maps, so
   the normal exponential of the image of `ν` is `k • exp^⊥(ν)`
   (`TauCeti.SmoothEmbedding.normalExp_normalBundleMap_smul`).
+* **Invariant radii give equivariant discs.** If the normal exponential is a diffeomorphism from
+  the open disc bundle `{ν | ‖ν‖ < r}` of a radius `r` constant on the orbits, then this disc
+  bundle and its image are invariant, and the diffeomorphism and its inverse are equivariant
+  (`TauCeti.SmoothEmbedding.partialDiffeomorph_normalExp_normalBundleMap_smul`).
 * **Equivariant tubular neighbourhood.** For a compact group acting continuously on `M`, there is
   a positive continuous radius `r` on `M`, constant on the orbits, such that the normal
   exponential is a diffeomorphism from the open disc bundle `{ν | ‖ν‖ < r}` onto an open
@@ -59,6 +64,8 @@ induced action of `G`, and to every compact invariant submanifold.
 * `TauCeti.SmoothEmbedding.normalRiemannianMetric_inner_normalMap_smul`: the action on the normal
   bundle preserves the induced metric.
 * `TauCeti.SmoothEmbedding.normalExp_normalBundleMap_smul`: the normal exponential is equivariant.
+* `TauCeti.SmoothEmbedding.partialDiffeomorph_normalExp_normalBundleMap_smul`: the normal
+  exponential on the disc bundle of an orbit-invariant radius is equivariant, as is its inverse.
 * `TauCeti.SmoothEmbedding.exists_partialDiffeomorph_normalExp_normalBundleMap_smul`: the
   equivariant tubular neighbourhood theorem for an invariant submanifold of a compact group of
   isometries.
@@ -221,8 +228,62 @@ variable {E V P H G M N : Type*}
   [I.Boundaryless] [J.Boundaryless] [T2Space N] [SecondCountableTopology N]
   [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
   [IsContMDiffRiemannianBundle J ∞ V (fun y : N ↦ TangentSpace J y)]
-  {K : Type*} [Group K] [TopologicalSpace K] [CompactSpace K] [MulAction K M]
-  [ContinuousSMul K M] [MulAction K N] [ContMDiffConstSMul J ∞ K N]
+  {K : Type*} [Group K] [MulAction K M] [MulAction K N] [ContMDiffConstSMul J ∞ K N]
+
+omit [I.Boundaryless] [SecondCountableTopology N] in
+/-- **Normal exponential discs of an invariant radius are equivariant.** Let a group `K` act on
+`M`, and on a Riemannian manifold `N` by smooth maps preserving the metric, and let `f` be an
+equivariant smooth embedding, `k • f x = f (k • x)`. Let `Φ` be a partial diffeomorphism, equal to
+the normal exponential, whose source is the open disc bundle `{ν | ‖ν‖ < r}` of the normal bundle,
+for the metric induced by orthogonal representatives, of a radius `r` constant on the orbits of
+`K`. Then its source and target are invariant under `K`, acting on the normal bundle by the maps
+`ρ k` of the squares `(k • ·) ∘ f = f ∘ (k • ·)`, and `Φ` intertwines the two actions:
+`Φ (ρ k ν) = k • Φ ν`, and `Φ⁻¹ (k • y) = ρ k (Φ⁻¹ y)` on the target. -/
+theorem partialDiffeomorph_normalExp_normalBundleMap_smul (f : SmoothEmbedding I J ∞ M N)
+    (hf : ∀ (k : K) (x : M), k • f x = f (k • x))
+    (hK : ∀ (k : K) (y : N) (u w : TangentSpace J y),
+      inner ℝ (mfderiv J J (k • ·) y u) (mfderiv J J (k • ·) y w) = inner ℝ u w)
+    (hdim : Module.finrank ℝ P = Module.finrank ℝ V - Module.finrank ℝ E) :
+    let hn : (∞ : ℕ∞ω) ≠ 0 := by simp
+    letI := f.normalSpaceFiberBundle hn hdim
+    let ν : M → Type _ := fun x ↦ f.isImmersion.NormalSpace x hn
+    letI : RiemannianBundle ν := ⟨f.normalRiemannianMetric hn⟩
+    let ρ : K → TotalSpace P ν → TotalSpace P ν := fun k ↦
+      f.normalBundleMap f hn hn (u := fun x : M ↦ k • x) (v := fun y : N ↦ k • y) (funext (hf k))
+    ∀ (Φ : PartialDiffeomorph (I.prod 𝓘(ℝ, P)) J (TotalSpace P ν) N ∞) (r : M → ℝ),
+      ⇑Φ = f.normalExp hn → (∀ (k : K) x, r (k • x) = r x) →
+      Φ.source = {p : TotalSpace P ν | ‖p.snd‖ < r p.proj} →
+      (∀ k p, ρ k p ∈ Φ.source ↔ p ∈ Φ.source) ∧ (∀ (k : K) y, k • y ∈ Φ.target ↔ y ∈ Φ.target) ∧
+      (∀ k p, Φ (ρ k p) = k • Φ p) ∧
+      ∀ (k : K), ∀ y ∈ Φ.target, Φ.symm (k • y) = ρ k (Φ.symm y) := by
+  intro hn ν ρ Φ r hΦ hrK hsource
+  let := f.normalSpaceFiberBundle hn hdim
+  let : RiemannianBundle ν := ⟨f.normalRiemannianMetric hn⟩
+  have hρ (k : K) (p : TotalSpace P ν) : ρ k p = ⟨k • p.proj,
+      f.normalMap f hn hn (u := fun x : M ↦ k • x) (v := fun y : N ↦ k • y)
+        (EventuallyEq.of_eq (funext (hf k))) p.snd⟩ :=
+    normalBundleMap_apply _ _ _ _ _ _
+  -- The action on the normal bundle preserves the fibre norms, so the disc bundle is invariant.
+  have hnorm (k : K) (p : TotalSpace P ν) : ‖(ρ k p).snd‖ = ‖p.snd‖ := by
+    rw [hρ, ← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), ← real_inner_self_eq_norm_sq,
+      ← real_inner_self_eq_norm_sq]
+    exact f.normalRiemannianMetric_inner_normalMap_smul hf p.proj hn k (hK k _) p.snd p.snd
+  have hsmul_source (k : K) (p : TotalSpace P ν) : ρ k p ∈ Φ.source ↔ p ∈ Φ.source := by
+    simp only [hsource, mem_ofPred_eq, hnorm]
+    simp only [hρ, hrK]
+  have hequiv (k : K) (p : TotalSpace P ν) : Φ (ρ k p) = k • Φ p :=
+    hΦ ▸ f.normalExp_normalBundleMap_smul hf hn hK k p
+  -- The target is the image of the invariant source, hence invariant.
+  have hsmul_target (k : K) {y : N} (hy : y ∈ Φ.target) : k • y ∈ Φ.target := by
+    rw [← Φ.toPartialEquiv.image_source_eq_target] at hy ⊢
+    obtain ⟨p, hp, rfl⟩ := hy
+    exact ⟨ρ k p, (hsmul_source k p).2 hp, hequiv k p⟩
+  refine ⟨hsmul_source, fun k y ↦ ⟨fun hy ↦ by simpa using hsmul_target k⁻¹ hy, hsmul_target k⟩,
+    hequiv, fun k y hy ↦ ?_⟩
+  -- Apply the inverse to `Φ (ρ k p) = k • Φ p = k • y`, with `p = Φ⁻¹ y`.
+  have h : Φ (ρ k (Φ.symm y)) = k • y := (hequiv k _).trans (congrArg (k • ·) (Φ.right_inv hy))
+  rw [← h]
+  exact Φ.left_inv ((hsmul_source k _).2 (Φ.map_target hy))
 
 /-- **Equivariant tubular neighbourhood of an invariant submanifold.** Let a compact group `K` act
 continuously on `M`, and on a Riemannian manifold `N` by smooth maps preserving the metric, and let
@@ -234,7 +295,8 @@ neighbourhood `O` of `f(M)`. Its source and target are invariant under `K`, acti
 bundle by the maps `ρ k` of the squares `(k • ·) ∘ f = f ∘ (k • ·)`, and `Φ` intertwines the two
 actions: `Φ (ρ k ν) = k • Φ ν`, and `Φ⁻¹ (k • y) = ρ k (Φ⁻¹ y)` on the target. Nonemptiness of `M`
 is used only to define the inverse away from the target. -/
-theorem exists_partialDiffeomorph_normalExp_normalBundleMap_smul [Nonempty M]
+theorem exists_partialDiffeomorph_normalExp_normalBundleMap_smul [Nonempty M] [TopologicalSpace K]
+    [CompactSpace K] [ContinuousSMul K M]
     (f : SmoothEmbedding I J ∞ M N) (hf : ∀ (k : K) (x : M), k • f x = f (k • x))
     (hK : ∀ (k : K) (y : N) (u w : TangentSpace J y),
       inner ℝ (mfderiv J J (k • ·) y u) (mfderiv J J (k • ·) y w) = inner ℝ u w)
@@ -256,8 +318,6 @@ theorem exists_partialDiffeomorph_normalExp_normalBundleMap_smul [Nonempty M]
   let := f.normalSpaceFiberBundle hn hdim
   let ν : M → Type _ := fun x ↦ f.isImmersion.NormalSpace x hn
   let : RiemannianBundle ν := ⟨f.normalRiemannianMetric hn⟩
-  let ρ : K → TotalSpace P ν → TotalSpace P ν := fun k ↦
-    f.normalBundleMap f hn hn (u := fun x : M ↦ k • x) (v := fun y : N ↦ k • y) (funext (hf k))
   have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
   have : IsManifold J (∞ + 1) N := by simpa using (inferInstance : IsManifold J ∞ N)
   let := f.normalSpaceVectorBundle hn hdim
@@ -277,35 +337,12 @@ theorem exists_partialDiffeomorph_normalExp_normalBundleMap_smul [Nonempty M]
   have hΦ : ⇑Φ = f.normalExp hn := by rw [PartialDiffeomorph.coe_restrOpen, hΦ₀]
   have hsource : Φ.source = D := by
     rw [PartialDiffeomorph.restrOpen_source, inter_eq_right.2 hDsource]
-  have hρ (k : K) (p : TotalSpace P ν) : ρ k p = ⟨k • p.proj,
-      f.normalMap f hn hn (u := fun x : M ↦ k • x) (v := fun y : N ↦ k • y)
-        (EventuallyEq.of_eq (funext (hf k))) p.snd⟩ :=
-    normalBundleMap_apply _ _ _ _ _ _
-  -- The action on the normal bundle preserves the fibre norms, so the disc bundle is invariant.
-  have hnorm (k : K) (p : TotalSpace P ν) : ‖(ρ k p).snd‖ = ‖p.snd‖ := by
-    rw [hρ, ← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), ← real_inner_self_eq_norm_sq,
-      ← real_inner_self_eq_norm_sq]
-    exact f.normalRiemannianMetric_inner_normalMap_smul hf p.proj hn k (hK k _) p.snd p.snd
-  have hsmul_source (k : K) (p : TotalSpace P ν) : ρ k p ∈ Φ.source ↔ p ∈ Φ.source := by
-    simp only [hsource, D, mem_ofPred_eq, hnorm]
-    simp only [hρ, hrK]
-  have hequiv (k : K) (p : TotalSpace P ν) : Φ (ρ k p) = k • Φ p :=
-    hΦ ▸ f.normalExp_normalBundleMap_smul hf hn hK k p
-  -- The target is the image of the invariant source, hence invariant.
-  have hsmul_target (k : K) {y : N} (hy : y ∈ Φ.target) : k • y ∈ Φ.target := by
-    rw [← Φ.toPartialEquiv.image_source_eq_target] at hy ⊢
-    obtain ⟨p, hp, rfl⟩ := hy
-    exact ⟨ρ k p, (hsmul_source k p).2 hp, hequiv k p⟩
-  refine ⟨Φ, r, hΦ, hrc, hr, hrK, hsource, ?_, hsmul_source,
-    fun k y ↦ ⟨fun hy ↦ by simpa using hsmul_target k⁻¹ hy, hsmul_target k⟩, hequiv,
-    fun k y hy ↦ ?_⟩
-  · rw [PartialDiffeomorph.restrOpen_target]
-    exact inter_subset_left.trans hΦ₀O
-  -- Apply the inverse to `Φ (ρ k p) = k • Φ p = k • y`, with `p = Φ⁻¹ y`.
-  have h : Φ (ρ k (Φ.symm y)) = k • y := (hequiv k _).trans (congrArg (k • ·) (Φ.right_inv hy))
-  rw [← h]
-  exact Φ.left_inv ((hsmul_source k _).2 (Φ.map_target hy))
+  refine ⟨Φ, r, hΦ, hrc, hr, hrK, hsource, ?_,
+    f.partialDiffeomorph_normalExp_normalBundleMap_smul hf hK hdim Φ r hΦ hrK hsource⟩
+  rw [PartialDiffeomorph.restrOpen_target]
+  exact inter_subset_left.trans hΦ₀O
 
 end Tubular
+
 
 end TauCeti.SmoothEmbedding
