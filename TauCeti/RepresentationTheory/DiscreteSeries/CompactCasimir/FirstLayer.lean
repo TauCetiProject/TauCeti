@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Filtration.Highest
 public import TauCeti.RepresentationTheory.DiscreteSeries.CompactCasimir.Growth
 
+import TauCeti.Data.Int.Sign
+
 /-!
 # The first orthogonal layer has a compact Casimir gap
 
@@ -63,7 +65,7 @@ theorem DiscreteSeries.HasGap.le_glBlockCasimir_eigenvalue_of_mem_first_orthogon
     convert hzh using 1
     ext i
     simp [w, Pi.single_apply]
-  have hs : σ a ≠ σ b := fun h ↦ hab ((decide_intUnit_eq_one_eq_iff _ _).mpr h)
+  have hs : σ a ≠ σ b := fun h ↦ hab ((Int.decide_units_eq_one_eq_iff _ _).mpr h)
   have hbound := hg.le_glBlockCasimirEigenvalue_add_root hgap hs (hat _ z hzm hz0 hw) hw hz0
   have heq := hw.glBlockCasimir_apply hl
   rw [glBlockCasimirEigenvalue_intCast, hzc] at heq

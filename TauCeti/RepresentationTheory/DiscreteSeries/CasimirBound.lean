@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Basic
 
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Data.Int.Sign
 
 /-!
 # Quadratic Casimir lower bound for `K`-highest vectors in discrete series
@@ -124,17 +125,12 @@ private theorem IsKHighest.glRelationCasimir_top_apply {ρ : Matrix n n ℂ →�
   push_cast
   simp only [hrem]
 
-/-- Boolean encoding preserves equality of integer-unit signatures. -/
-theorem decide_intUnit_eq_one_eq_iff (u v : ℤˣ) : (decide (u = 1) = decide (v = 1)) ↔ u = v := by
-  rcases Int.units_eq_one_or u with hu | hu <;>
-    rcases Int.units_eq_one_or v with hv | hv <;> simp [hu, hv]
-
 omit [DecidableEq n] in
 /-- The compact rho sum is unchanged by encoding the signature as Booleans. -/
 theorem twoRhoOn_decide_eq_one (l : n → ℤ) (s : n → ℤˣ) (a : n) :
     twoRhoOn l (fun i j ↦ decide (s i = 1) = decide (s j = 1)) a =
       twoRhoOn l (fun i j ↦ s i = s j) a := by
-  simp only [twoRhoOn_def, decide_intUnit_eq_one_eq_iff]
+  simp only [twoRhoOn_def, Int.decide_units_eq_one_eq_iff]
 
 /-- **Casimir lower bound for `K`-highest vectors.** Let `l : n → ℤ` be injective and let
 `Λ : n → ℤ` satisfy
