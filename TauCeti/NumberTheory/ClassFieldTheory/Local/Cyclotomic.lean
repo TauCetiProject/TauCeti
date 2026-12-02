@@ -293,7 +293,7 @@ theorem abelianizedLocalCyclotomicCharacter_artinMap_congr (p : ℕ) [Fact p.Pri
       abelianizedLocalCyclotomicCharacter p K' (artinMap K' (Units.map e.toMonoidHom x)) := by
   -- Regard `K` as an extension of degree one of `K'` along `e⁻¹`, whose norm is `e`.
   let _ : Algebra K' K := e.symm.toRingHom.toAlgebra
-  let eA : K' ≃ₐ[K'] K := AlgEquiv.ofRingEquiv (f := e.symm) fun _ ↦ rfl
+  let eA : K' ≃ₐ[K'] K := AlgEquiv.ofCommutes (e := e.symm) fun _ ↦ rfl
   have : FiniteDimensional K' K := eA.toLinearEquiv.finiteDimensional
   have : Algebra.IsSeparable K' K := Algebra.IsSeparable.of_algHom K' K' eA.symm.toAlgHom
   have : ValuativeExtension K' K := ⟨fun {a b} ↦ by

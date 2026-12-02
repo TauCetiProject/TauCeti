@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Algebra.SeparatingIdeal.Primitive
 public import TauCeti.Analysis.Normed.Ring.Primitive
 public import TauCeti.Topology.Algebra.Module.Baire
+import Mathlib.Topology.Baire.CompleteMetrizable
 
 /-!
 # Separating ideals modulo the radical
@@ -105,7 +106,7 @@ private theorem false_of_forall_not_le (hJ : J.IsSeparatingIdeal) (P : ℕ → I
     exact (P n).mul_mem_right y ((P n).mul_mem_left _ (hgP n _ _))
   -- `W n` does not: as `P n` is prime and `J ⊄ P n`, some `C n * j` with `j ∈ J` avoids `P n`.
   have hnle (n : ℕ) : ¬ W n ≤ (P n).restrictScalars ℂ := by
-    obtain ⟨j, hj, hjP⟩ := IsConcreteLE.not_le_iff_exists.mp (hJP n)
+    obtain ⟨j, hj, hjP⟩ := not_le_iff_exists_mem_notMem.mp (hJP n)
     intro h
     refine ((hP n).mem_or_mem_of_forall_mul_mul_mem (a := (C n).val) (b := j) fun r ↦ ?_).elim
       ((C n).property n le_rfl) hjP

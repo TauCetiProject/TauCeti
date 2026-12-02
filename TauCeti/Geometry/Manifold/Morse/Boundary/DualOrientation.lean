@@ -298,7 +298,7 @@ theorem IsMorseSmale.toDual_comp_signedMorseBoundary_dual {R : Type*} [CommRing 
       (Finsupp.basisSingleOne q) = Finsupp.basisSingleOne (Set.equivOfEq criticalPoints_neg q) := by
     simp only [Finsupp.coe_basisSingleOne, Finsupp.domLCongr_single]
   -- Both sides are `(-1) ^ ind_f p` times the coefficient of `q` in the boundary of `p` for `f`.
-  simp only [LinearMap.comp_apply, LinearMap.dualMap_apply, LinearEquiv.coe_coe, hq,
+  simp only [LinearMap.comp_apply, LinearMap.dualMap_apply, LinearEquiv.coe_toLinearMap, hq,
     Module.Basis.toDual_apply_left, Module.Basis.toDual_apply_right,
     Finsupp.basisSingleOne_repr]
   simp only [LinearEquiv.refl_apply, Finsupp.domLCongr_apply, Finsupp.domCongr_apply,

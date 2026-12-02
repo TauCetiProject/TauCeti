@@ -100,15 +100,18 @@ theorem explicitCor2_unitsCoeff_bijective (U : Subgroup (AbsoluteGaloisGroup K))
   let _ := algebraicExtensionNormedFieldTopology K E
   have := finiteExtension_isNonarchimedeanLocalField K E
   have := algebraicExtension_valuativeExtension K E
+  -- Instance search for these two times out here, first trying the `IntermediateField` instance
+  -- `Algebra E X` from `Algebra (SeparableClosure K) X`, so provide the canonical ones directly.
+  let : Algebra E (SeparableClosure E) := (separableClosure E (AlgebraicClosure E)).algebra'
+  let : Module E (SeparableClosure E) := Algebra.toModule
   -- Read through the transport `T` from `G_E` to `Gal(Kˢ/E)`, corestriction is `brCor`, and `T`
   -- is surjective, with a right inverse given by the transport the other way.
   let T := explicitMap2 (AbsoluteGaloisGroup E) (UnitsCoeff E) ↥E.val.fieldRange.fixingSubgroup
-    (UnitsCoeff K) ((absoluteGaloisGroupEquivFixingSubgroup K E E.val).symm :
-      ↥E.val.fieldRange.fixingSubgroup →ₜ* AbsoluteGaloisGroup E)
+    (UnitsCoeff K) (absoluteGaloisGroupEquivFixingSubgroup K E E.val).symm.toContinuousMonoidHom
     (unitsCoeffMapSymm K E E.val) continuous_of_discreteTopology (unitsCoeffMapSymm_smul K E E.val)
   have hT : Function.RightInverse (explicitMap2 ↥E.val.fieldRange.fixingSubgroup (UnitsCoeff K)
-      (AbsoluteGaloisGroup E) (UnitsCoeff E) (absoluteGaloisGroupEquivFixingSubgroup K E E.val :
-        AbsoluteGaloisGroup E →ₜ* ↥E.val.fieldRange.fixingSubgroup)
+      (AbsoluteGaloisGroup E) (UnitsCoeff E) (absoluteGaloisGroupEquivFixingSubgroup K E
+          E.val).toContinuousMonoidHom
       (unitsCoeffMap K E E.val) continuous_of_discreteTopology (unitsCoeffMap_smul K E E.val)) T :=
     explicitMap2_unitsCoeffMapSymm_explicitMap2_unitsCoeffMap K E E.val
   have hcomp : explicitCor2 (AbsoluteGaloisGroup K) (UnitsCoeff K) _ hU ∘ T =
@@ -156,8 +159,7 @@ theorem subgroupInvMap_explicitMap2 (L : Type) [Field L] [ValuativeRel L] [Topol
     subgroupInvMap K σ.fieldRange.fixingSubgroup (isOpen_fixingSubgroup_fieldRange K L σ)
         (explicitMap2 (AbsoluteGaloisGroup L) (UnitsCoeff L) ↥σ.fieldRange.fixingSubgroup
           (UnitsCoeff K)
-          ((absoluteGaloisGroupEquivFixingSubgroup K L σ).symm :
-            ↥σ.fieldRange.fixingSubgroup →ₜ* AbsoluteGaloisGroup L)
+          ((absoluteGaloisGroupEquivFixingSubgroup K L σ).symm).toContinuousMonoidHom
           (unitsCoeffMapSymm K L σ) continuous_of_discreteTopology
           (unitsCoeffMapSymm_smul K L σ) ((unitsRepH2Equiv L).symm y)) =
       invMap L y := by

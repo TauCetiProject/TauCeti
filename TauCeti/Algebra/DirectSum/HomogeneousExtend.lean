@@ -38,7 +38,7 @@ noncomputable def homogeneousExtend (f : ∀ i, 𝒰 i →ₗ[R] M) : U →ₗ[R
 /-- A homogeneous extension agrees with its prescribed homogeneous map. -/
 theorem homogeneousExtend_of_mem (f : ∀ i, 𝒰 i →ₗ[R] M) {i : ι} {a : U}
     (ha : a ∈ 𝒰 i) : homogeneousExtend 𝒰 f a = f i ⟨a, ha⟩ := by
-  simp only [homogeneousExtend, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [homogeneousExtend, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     decomposeLinearEquiv_apply, decompose_of_mem 𝒰 ha, ← lof_eq_of R, toModule_lof]
 
 /-- Evaluate a homogeneous extension directly on a homogeneous subtype. -/

@@ -174,14 +174,21 @@ namespace LabeledClosedWeb
 
 variable (W : LabeledClosedWeb.{u} ℕ)
 
+/-- In a `{1,2}`-labelled web, the orientation at slot zero gives a vertex two-colouring
+that flips across every interval edge. -/
+theorem incident_endSwap_orientation_of_one_or_two
+    (hl : ∀ e, W.edgeLabel e = 1 ∨ W.edgeLabel e = 2) (d : W.End) :
+    (W.ends (W.incident (W.toClosedWeb.endSwap d), 0)).2 =
+      !(W.ends (W.incident d, 0)).2 := by
+  simpa only [ClosedWeb.endSwap_apply] using
+    W.orientation_zero_incident_opposite_eq_not_of_one_or_two d
+      (fun _ ↦ hl _) (fun _ ↦ hl _)
+
 /-- Every face of a `{1,2}`-labelled web has even boundary length. -/
 theorem even_faceLength_of_one_or_two (hl : ∀ e, W.edgeLabel e = 1 ∨ W.edgeLabel e = 2)
     (f : W.toClosedWeb.Face) : Even (W.toClosedWeb.faceLength f) :=
   W.toClosedWeb.even_faceLength_of_bipartition (fun v => (W.ends (v, 0)).2)
-    (fun d => by
-      simpa only [ClosedWeb.endSwap_apply] using
-        W.orientation_zero_incident_opposite_eq_not_of_one_or_two d
-          (fun _ => hl _) (fun _ => hl _)) f
+    (W.incident_endSwap_orientation_of_one_or_two hl) f
 
 /-- A compatibly planar `{1,2}`-labelled closed web with a vertex has a digon or square
 face boundary. This counts occurrences and makes no assertion that the boundary is simple. -/
@@ -191,10 +198,7 @@ theorem exists_faceLength_two_or_four (hl : ∀ e, W.edgeLabel e = 1 ∨ W.edgeL
       W.toClosedWeb.faceLength f = 2 ∨ W.toClosedWeb.faceLength f = 4 :=
   ClosedWeb.IsCompatiblyPlanar.exists_faceLength_two_or_four W.toClosedWeb hp
     (fun v => (W.ends (v, 0)).2)
-    (fun d => by
-      simpa only [ClosedWeb.endSwap_apply] using
-        W.orientation_zero_incident_opposite_eq_not_of_one_or_two d
-          (fun _ => hl _) (fun _ => hl _))
+    (W.incident_endSwap_orientation_of_one_or_two hl)
 
 end LabeledClosedWeb
 

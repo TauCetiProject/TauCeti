@@ -315,7 +315,7 @@ theorem flatDeformationDirac_neg_differentialOneForm_flatGaugeSpinor
   rw [fderiv_coe_flatGaugeSpinor_apply hf hψ, coe_flatGaugeSpinor, covariantDeriv_apply,
     ← LinearMap.map_smul (ρ (ι Q (e k)))]
   congr 1
-  simp only [Pi.neg_apply, ContinuousAlternatingMap.neg_apply, differentialOneForm_apply,
+  simp only [Pi.neg_apply, neg_apply, differentialOneForm_apply,
     ofReal_neg, smul_add, smul_smul, ← Complex.coe_smul]
   module
 
@@ -347,7 +347,7 @@ private theorem mul_flatDeformationGauge_eq {b' : V → V [⋀^Fin 1]→L[ℝ] �
   have hinner : (⟪(flatGaugeSpinor f ψ y : W), (ζ y : W)⟫_ℂ).re =
       f y * (⟪I • (ψ y : W), (ζ y : W)⟫_ℂ).re := by
     rw [coe_flatGaugeSpinor, mul_smul, inner_smul_left, conj_ofReal, re_ofReal_mul]
-  simp only [flatDeformationGauge_def, hinner, Pi.neg_apply, ContinuousAlternatingMap.neg_apply,
+  simp only [flatDeformationGauge_def, hinner, Pi.neg_apply, neg_apply,
     differentialOneForm_apply, fderiv_fun_mul hf (hbk _), add_apply,
     smul_apply, smul_eq_mul, Finset.sum_add_distrib,
     neg_mul, Finset.sum_neg_distrib]
@@ -431,7 +431,7 @@ theorem neg_differentialOneForm_comp_normalCoord (x : ℂ → EuclideanSpace ℝ
     apply Complex.ext <;> simp
   rw [hv, normalConnection_apply, normalCoord_re, normalCoord_im,
     Vortex.gaugeDirection_apply_zero, Vortex.gaugeDirection_apply_one,
-    ContinuousAlternatingMap.neg_apply, differentialOneForm_apply, Function.comp_def,
+    neg_apply, differentialOneForm_apply, Function.comp_def,
     fderiv_comp_normalCoord_apply hφ, hz, map_add, map_smul, map_smul, smul_eq_mul, smul_eq_mul]
   ring
 

@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Calculus.ContDiff.ContinuousLinearMap
 public import TauCeti.Analysis.Normed.Operator.Splitting.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
 /-!
 # Coordinates for families of split kernels

@@ -38,7 +38,7 @@ volume element is supplied by `CliffordAlgebra.isUnit_prod_map_ι` and the rever
 * `TauCeti.CliffordAlgebra.reverse_add_smul_volume` and
   `TauCeti.CliffordAlgebra.reverseEven_add_smul_volume`: reversal on scalar/volume coordinates
   over any commutative ring.
-* `TauCeti.CliffordAlgebra.reverseEven_prod_map_ι_of_pairwise_isOrtho`: reversal on an even
+* `TauCeti.CliffordAlgebra.reverseEven_evenVectorProduct_of_pairwise_isOrtho`: reversal on an even
   orthogonal volume element.
 * `TauCeti.CliffordAlgebra.reverse_add_smul_volume_eq_self_iff`: the fixed-point criterion for an
   anisotropic orthogonal volume element over a field with `2 ≠ 0`.
@@ -81,11 +81,10 @@ theorem reverse_add_smul_volume {l : List M} (hl : l.Pairwise Q.IsOrtho) (a b : 
   simp [reverse_prod_map_ι_of_pairwise_isOrtho hl, smul_smul, mul_comm]
 
 /-- Restricted reversal multiplies an even orthogonal volume element by its reversal sign. -/
-@[simp] theorem reverseEven_prod_map_ι_of_pairwise_isOrtho {l : List M}
+@[simp] theorem reverseEven_evenVectorProduct_of_pairwise_isOrtho {l : List M}
     (hl : l.Pairwise Q.IsOrtho) (hlen : Even l.length) :
-    reverseEven Q ⟨(l.map (ι Q)).prod, prod_map_ι_mem_even_of_even_length hlen⟩ =
-      ((-1 : R) ^ l.length.choose 2) •
-        (⟨(l.map (ι Q)).prod, prod_map_ι_mem_even_of_even_length hlen⟩ : even Q) := by
+    reverseEven Q (evenVectorProduct Q l hlen) =
+      ((-1 : R) ^ l.length.choose 2) • evenVectorProduct Q l hlen := by
   apply Subtype.ext
   simpa using reverse_prod_map_ι_of_pairwise_isOrtho hl
 
@@ -94,12 +93,12 @@ coordinate by its reversal sign. -/
 theorem reverseEven_add_smul_volume {l : List M}
     (hl : l.Pairwise Q.IsOrtho) (hlen : Even l.length) (a b : R) :
     reverseEven Q (algebraMap R (even Q) a +
-        b • ⟨(l.map (ι Q)).prod, prod_map_ι_mem_even_of_even_length hlen⟩) =
+        b • evenVectorProduct Q l hlen) =
       algebraMap R (even Q) a +
         (((-1 : R) ^ l.length.choose 2) * b) •
-          ⟨(l.map (ι Q)).prod, prod_map_ι_mem_even_of_even_length hlen⟩ := by
+          evenVectorProduct Q l hlen := by
   simp only [map_add, map_smul, reverseEven_algebraMap,
-    reverseEven_prod_map_ι_of_pairwise_isOrtho hl hlen, smul_smul, mul_comm]
+    reverseEven_evenVectorProduct_of_pairwise_isOrtho hl hlen, smul_smul, mul_comm]
 
 end CommRing
 
@@ -156,8 +155,10 @@ theorem reverseEven_eq_self_iff_of_mem_center [FiniteDimensional K V] (hQ : Q.No
   by_cases hsign : Even ((finrank K V).choose 2)
   · have hfix : reverseEven Q x = x := by
       have hxcoord : x = algebraMap K (even Q) a +
-          b • ⟨(l.map (ι Q)).prod, prod_map_ι_mem_even_of_even_length hle⟩ :=
-        Subtype.ext (by simpa using hab)
+          b • evenVectorProduct Q l hle :=
+        Subtype.ext (by
+          simpa only [Subalgebra.coe_add, Subalgebra.coe_algebraMap, Subalgebra.coe_smul,
+            coe_evenVectorProduct] using hab)
       rw [hxcoord, reverseEven_add_smul_volume hl hle, hlen, hsign.neg_one_pow, one_mul]
     exact iff_of_true hfix (Or.inl hsign)
   · simp only [hsign, false_or]

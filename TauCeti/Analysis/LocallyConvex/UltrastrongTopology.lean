@@ -385,7 +385,7 @@ theorem not_continuous_ofPointwiseConvergenceCLM [SeparatingDual 𝕜 E] [Nontri
       (ContinuousLinearMap.toUniformConvergenceCLM _ F _).symm.toLinearMap))
     (((withSeminorms.continuous_seminorm ξ).comp h).congr fun A ↦ by
       simp only [Function.comp_apply, seminormFamily_apply, seminorm_apply, Seminorm.comp_apply,
-        LinearMap.coe_comp, LinearEquiv.coe_coe, hof]
+        LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, hof]
       rw [hsymm])
   -- Some `ξ N` lies outside the span `K` of `s`.
   set K := Submodule.span 𝕜 (s : Set E)
