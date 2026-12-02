@@ -37,16 +37,18 @@ flag manifold of `ℂ³`. This file describes the fibres of `π` and how the mom
   (`TauCeti.BottSamelson.forall_moment_eq_moment_initialPlane_iff`). At `a = 0` the moment map
   forgets `L₁` everywhere (`TauCeti.BottSamelson.moment_zero_left`): it is the moment map of the
   flag manifold pulled back along `π`, and it collapses each exceptional fibre to a point.
-* **The exceptional locus and the edge `z = 0`.** For `b > 0` and `c ≥ 0` a point of `X` lies in
-  `E` exactly when its moment value lies in the coordinate plane `z = 0`
+* **The exceptional locus and the segment `z = 0`.** For `b > 0` and `c ≥ 0` a point of `X` lies
+  in `E` exactly when its moment value lies in the coordinate plane `z = 0`
   (`TauCeti.BottSamelson.moment_apply_two_eq_zero_iff`): the third diagonal entry of `Π_P`
   vanishes only for `P = P₀`. For nonnegative `a` and `c` the moment image of `E` is the whole
-  edge `z = 0` of the moment hexagon, the segment from row `6`, `(b, a + b + c, 0)`, to row `1`,
-  `(a + b + c, b, 0)`, of `TauCeti.BottSamelson.fixedMoment`
-  (`TauCeti.BottSamelson.setOf_moment_initialPlane_eq_segment_five_zero`). The four fixed flags
+  segment `z = 0` from row `6`, `(b, a + b + c, 0)`, to row `1`, `(a + b + c, b, 0)`, of
+  `TauCeti.BottSamelson.fixedMoment`
+  (`TauCeti.BottSamelson.setOf_moment_initialPlane_eq_segment_five_zero`); when `b ≥ 0` as well,
+  this segment is an edge of the moment hexagon
+  (`TauCeti.BottSamelson.momentPolygon_inter_eq_segment_five_zero`). The four fixed flags
   in `E` are rows `1`, `2`, `5` and `6`
   (`TauCeti.BottSamelson.fixedFlag_snd_fst_eq_initialPlane_iff`). Rows `1` and `6` are the
-  endpoints of the edge, and for positive `a` and `c` rows `2` and `5` lie strictly inside it
+  endpoints of the segment, and for positive `a` and `c` rows `2` and `5` lie strictly inside it
   (`TauCeti.BottSamelson.fixedMoment_one_mem_openSegment`,
   `TauCeti.BottSamelson.fixedMoment_four_mem_openSegment`): the two fixed points whose moment
   values are not vertices of the hexagon both lie in the exceptional locus.
@@ -63,8 +65,9 @@ flag manifold of `ℂ³`. This file describes the fibres of `π` and how the mom
   `TauCeti.BottSamelson.forall_moment_eq_moment_initialPlane_iff`: the moment image of an
   exceptional fibre is a segment, a single point exactly when `a = 0`.
 * `TauCeti.BottSamelson.moment_apply_two_eq_zero_iff`,
-  `TauCeti.BottSamelson.setOf_moment_initialPlane_eq_segment_five_zero`: the exceptional locus is
-  the preimage of the edge `z = 0` of the moment hexagon, and maps onto it.
+  `TauCeti.BottSamelson.setOf_moment_initialPlane_eq_segment_five_zero`: for `b > 0` and
+  `c ≥ 0` the exceptional locus is the preimage of the plane `z = 0`; for `a, c ≥ 0` it maps onto
+  the segment from row `6` to row `1` of `fixedMoment` (an edge of the hexagon when `b ≥ 0`).
 
 ## References
 
@@ -233,7 +236,7 @@ theorem forall_moment_eq_moment_initialPlane_iff {a b c : ℝ}
   · rintro rfl _ _ _ _ _ _
     simp
 
-/-! ### The exceptional locus and the edge `z = 0` of the moment hexagon -/
+/-! ### The exceptional locus and the segment `z = 0` -/
 
 /-- **The exceptional locus is the preimage of the coordinate plane `z = 0`.** For weights
 `b > 0` and `c ≥ 0`, a point `(L₁, P, L)` of the Bott–Samelson variety of the word `121` has
@@ -267,9 +270,9 @@ theorem moment_apply_two_eq_zero_iff {a b c : ℝ} (hb : 0 < b) (hc : 0 ≤ c)
     ring
 
 /-- **The moment image of the exceptional locus.** For nonnegative `a` and `c`, the moment map
-sends the exceptional locus `{(L₁, P₀, L) | L₁, L ⊆ P₀}` onto the edge `z = 0` of the moment
-hexagon, the segment from row `6`, `(b, a + b + c, 0)`, to row `1`, `(a + b + c, b, 0)`, of
-`fixedMoment`. -/
+sends the exceptional locus `{(L₁, P₀, L) | L₁, L ⊆ P₀}` onto the segment `z = 0` from row `6`,
+`(b, a + b + c, 0)`, to row `1`, `(a + b + c, b, 0)`, of `fixedMoment`. When `b` is also
+nonnegative, this segment is an edge of the hexagon `momentPolygon a b c`. -/
 theorem setOf_moment_initialPlane_eq_segment_five_zero {a b c : ℝ} (ha : 0 ≤ a) (hc : 0 ≤ c) :
     {x | ∃ L₁ L : Submodule ℂ (EuclideanSpace ℂ (Fin 3)), finrank ℂ L₁ = 1 ∧ finrank ℂ L = 1 ∧
       L₁ ≤ initialPlane ∧ L ≤ initialPlane ∧ moment a b c L₁ initialPlane L = x} =
@@ -308,9 +311,9 @@ theorem setOf_moment_initialPlane_eq_segment_five_zero {a b c : ℝ} (ha : 0 ≤
     fin_cases i <;> simp [moment_apply, hd, fixedMoment_def] <;> linear_combination (-b) * hst
 
 /-- The torus-fixed flags in the exceptional locus are those with `P = P₀`: rows `1`, `2`, `5`
-and `6` of `fixedMoment`, numbered from `1`. Their moment values lie on the edge `z = 0` of the
-moment hexagon: rows `1` and `6` are its endpoints, and for positive weights rows `2` and `5` lie
-strictly inside it. -/
+and `6` of `fixedMoment`, numbered from `1`. Their moment values lie on the segment `z = 0` from
+row `6` to row `1` (an edge of the hexagon when `b ≥ 0`): rows `1` and `6` are its endpoints, and
+for positive `a` and `c` rows `2` and `5` lie strictly inside it. -/
 theorem fixedFlag_snd_fst_eq_initialPlane_iff (k : Fin 8) :
     (fixedFlag k).2.1 = initialPlane ↔ k ∈ ({0, 1, 4, 5} : Finset (Fin 8)) := by
   have hinj := (span_image_single_injective (𝕜 := ℂ) (ι := Fin 3)).comp Finset.coe_injective
