@@ -264,10 +264,11 @@ data of a Morse function pulled back to a bundle with `n`-dimensional fibres
 (`TauCeti.BottChainData.morseBundle`), whose chains on the fibre over each critical point `p` are
 the graded module `⨁ m, (L m)(p)` with zero boundary, and whose transports are the graded
 transports `TauCeti.IsAdaptedPseudoGradient.gradedTwistedMorseBoundaryMap`. For the fibre homology,
-`(L m)(b) = H_m(Z_b)`, these are the data the pulled-back Bott complex induces on the homology of
-the critical fibres. It is indexed as `CochainComplex.spectralSequence`: the first page is
-numbered `2`, and the object at `(p, q)` lies over the critical points of index `q + 1` in total
-degree `-(p + q)`. -/
+`(L m)(b) = H_m(Z_b)`, these are the data the pulled-back Bott complex is expected to induce on
+the homology of the critical fibres, once its endpoint pushforwards are identified with parallel
+transport; that identification is not proved here. It is indexed as
+`CochainComplex.spectralSequence`: the first page is numbered `2`, and the object at `(p, q)` lies
+over the critical points of index `q + 1` in total degree `-(p + q)`. -/
 noncomputable abbrev localCoefficientIndexSpectralSequence :=
   BottChainData.morseBundleIndexSpectralSequence
     (fun p : criticalPoints 𝓘(ℝ, E) f ↦ manifoldMorseIndex 𝓘(ℝ, E) f p) n (fun _ ↦ 0)
@@ -297,6 +298,16 @@ private noncomputable def coefficientComplexXIso (l m : ℤ) :
   ((morseBundleChainsEquivTwistedMorseGrading L l m).trans
     (twistedMorseComplexXEquiv hf (hsq m) (-l)).symm).toModuleIso
 
+/-- The identification of the terms applies the identification of the chains followed by the
+inverse of `TauCeti.IsAdaptedPseudoGradient.twistedMorseComplexXEquiv`; this holds by the
+definitions of `LinearEquiv.toModuleIso` and `LinearEquiv.trans`. -/
+private theorem coefficientComplexXIso_hom_apply (l m : ℤ)
+    (x : (coefficientComplex hX 𝔬 L hf hsq m).X l) :
+    (coefficientComplexXIso hX 𝔬 L hf hsq l m).hom.hom x =
+      (twistedMorseComplexXEquiv hf (hsq m) (-l)).symm
+        (morseBundleChainsEquivTwistedMorseGrading L l m x) :=
+  (rfl)
+
 /-- Read through `TauCeti.IsAdaptedPseudoGradient.twistedMorseComplexXEquiv`, the identification
 of the terms takes the component of degree `m` of the value of a chain at each critical point. -/
 private theorem twistedMorseComplexXEquiv_coefficientComplexXIso_hom_apply (l m : ℤ)
@@ -304,8 +315,9 @@ private theorem twistedMorseComplexXEquiv_coefficientComplexXIso_hom_apply (l m 
     (twistedMorseComplexXEquiv hf (hsq m) (-l)
         ((coefficientComplexXIso hX 𝔬 L hf hsq l m).hom.hom x) :
           (p : criticalPoints 𝓘(ℝ, E) f) → (L m).obj (FundamentalGroupoid.mk (p : M))) p =
-      x.val p m :=
-  congrFun (congrArg Subtype.val (LinearEquiv.apply_symm_apply _ _)) p
+      x.val p m := by
+  rw [coefficientComplexXIso_hom_apply, LinearEquiv.apply_symm_apply]
+  exact coe_morseBundleChainsEquivTwistedMorseGrading_apply x p
 
 /-- The identification of the terms commutes with the differentials. -/
 private theorem coefficientComplex_d_comp_coefficientComplexXIso_hom {l l' : ℤ} (m : ℤ)
@@ -316,12 +328,10 @@ private theorem coefficientComplex_d_comp_coefficientComplexXIso_hom {l l' : ℤ
   subst hl
   ext x : 2
   refine (twistedMorseComplexXEquiv hf (hsq m) (-l')).injective (Subtype.ext (funext fun q ↦ ?_))
-  rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply,
-    twistedMorseComplexXEquiv_d_of_add_one_eq hf (hsq m) (by ring),
-    twistedMorseComplexXEquiv_coefficientComplexXIso_hom_apply, twistedMorseBoundary_apply,
-    finsum_eq_sum_of_fintype, morseBundleCoefficientComplex_d_apply _ _ _ _ _ _ m l' x q,
-    DirectSum.sum_apply]
-  simp only [gradedTwistedMorseBoundaryMap_apply,
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply]
+  rw [twistedMorseComplexXEquiv_d_of_add_one_eq hf (hsq m) (by ring)]
+  simp only [twistedMorseBoundary_apply, finsum_eq_sum_of_fintype,
+    morseBundleCoefficientComplex_d_apply, DirectSum.sum_apply, gradedTwistedMorseBoundaryMap_apply,
     twistedMorseComplexXEquiv_coefficientComplexXIso_hom_apply]
 
 /-- **The first page as Morse chains with local coefficients.** The object of the first page
@@ -335,6 +345,22 @@ noncomputable def localCoefficientIndexFirstPageXIso (pq : ℤ × ℤ) (k l m : 
       (hX.twistedMorseComplex 𝔬 (L m) hf (hsq m)).X (-l) :=
   BottChainData.morseBundleIndexFirstPageXIso _ n _ _ _ _ _ _ _ _ (fun _ ↦ rfl) pq k l m hk hl hm ≪≫
     coefficientComplexXIso hX 𝔬 L hf hsq l m
+
+/-- Read through `TauCeti.IsAdaptedPseudoGradient.twistedMorseComplexXEquiv`, the identification
+of the first page takes the component of degree `m` of the value at each critical point of the
+chain given by the identification of the first page with the base Morse complex with coefficients
+in the fibre chains (`TauCeti.BottChainData.morseBundleIndexFirstPageXIso`). -/
+theorem twistedMorseComplexXEquiv_localCoefficientIndexFirstPageXIso_hom_apply (pq : ℤ × ℤ)
+    (k l m : ℤ) (hk : pq.1 + pq.2 = -k) (hl : pq.2 + 1 = l) (hm : l + m = k)
+    (x : ((hX.localCoefficientIndexSpectralSequence 𝔬 L hf hsq n).page 2).X pq)
+    (p : criticalPoints 𝓘(ℝ, E) f) :
+    (twistedMorseComplexXEquiv hf (hsq m) (-l)
+        ((hX.localCoefficientIndexFirstPageXIso 𝔬 L hf hsq n pq k l m hk hl hm).hom.hom x) :
+          (p : criticalPoints 𝓘(ℝ, E) f) → (L m).obj (FundamentalGroupoid.mk (p : M))) p =
+      ((BottChainData.morseBundleIndexFirstPageXIso _ n _ _ _ _ _ _ _ _ (fun _ ↦ rfl) pq k l m hk
+        hl hm).hom.hom x).val p m := by
+  rw [localCoefficientIndexFirstPageXIso, Iso.trans_hom, ModuleCat.hom_comp, LinearMap.comp_apply,
+    twistedMorseComplexXEquiv_coefficientComplexXIso_hom_apply]
 
 /-- **The first differential is the Morse boundary with local coefficients.** Under the
 identifications of the first page with the Morse chains with coefficients in `L m`
