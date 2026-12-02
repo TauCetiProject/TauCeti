@@ -38,7 +38,6 @@ localization is.
 
 * `HomogeneousLocalization.Away.mkLinearMap_promoteNumerator`: raising numerator and denominator
   by the same power does not change a homogeneous fraction.
-
 * `HomogeneousLocalization.Away.mk_self`: the homogeneous fraction `f / f` is one.
 * `HomogeneousLocalization.Away.algHom_ext`: algebra homomorphisms out of `A_{(f)}` are
   determined by their values on the homogeneous fractions `a / fⁿ`.
@@ -140,16 +139,26 @@ theorem Away.lift_comp_awayMap (φ : A →+* R) {e : ι} {f g x : A} (hg : g ∈
   refine IsLocalization.ringHom_ext (Submonoid.powers f) (RingHom.ext fun a ↦ ?_)
   simp [IsLocalization.Away.lift_eq]
 
+/-- The homogeneous localization map is the restriction of the ordinary localization map. -/
+@[simp]
+theorem val_map (g : 𝒜 →+*ᵍ ℬ) {P : Submonoid A} {Q : Submonoid B} (h : P ≤ Q.comap g)
+    (z : HomogeneousLocalization 𝒜 P) :
+    (map g h z).val = IsLocalization.map (Localization Q) g.toRingHom h z.val := by
+  obtain ⟨c, rfl⟩ := mk_surjective z
+  simp only [HomogeneousLocalization.map_mk, HomogeneousLocalization.val_mk,
+    Localization.mk_eq_mk']
+  exact (IsLocalization.map_mk' (S := Localization P) (Q := Localization Q) (g := g.toRingHom)
+    (M := P) (T := Q) h (c.num : A) ⟨c.den, c.den_mem⟩).symm
+
 /-- `Away.lift` is compatible with the map `A_{(s)} →+* B_{(F s)}` induced by a graded ring
 homomorphism `F`. -/
 @[simp]
 theorem Away.lift_comp_map (φ : B →+* R) (F : 𝒜 →+*ᵍ ℬ) {s : A} (hs : IsUnit (φ (F s))) :
     (Away.lift ℬ φ hs).comp (Away.map F s) = Away.lift 𝒜 (φ.comp F.toRingHom) (f := s) hs := by
   ext z
-  have hval : (Away.map F s z).val = Localization.awayMap F.toRingHom s z.val := by
-    obtain ⟨c, rfl⟩ := mk_surjective z
-    simp [Away.map, HomogeneousLocalization.map_mk, Localization.mk_eq_mk',
-      IsLocalization.Away.map, IsLocalization.map_mk']
+  -- `Away.map` and `Localization.awayMap` are by definition `map` and `IsLocalization.map`
+  have hval : (Away.map F s z).val = Localization.awayMap F.toRingHom s z.val :=
+    val_map F _ z
   rw [RingHom.comp_apply, Away.lift_apply, Away.lift_apply, hval, ← RingHom.comp_apply]
   congr 1
   refine IsLocalization.ringHom_ext (Submonoid.powers s) (RingHom.ext fun a ↦ ?_)
@@ -230,26 +239,10 @@ instance isReduced (x : Submonoid A) [IsReduced (Localization x)] :
     IsReduced (HomogeneousLocalization 𝒜 x) :=
   isReduced_of_injective (algebraMap _ (Localization x)) (val_injective x)
 
-/-- The homogeneous localization map is the restriction of the ordinary localization map. -/
-@[simp]
-theorem val_map {ι A B σ τ : Type*} [AddCommMonoid ι] [DecidableEq ι]
-    [CommRing A] [CommRing B] [SetLike σ A] [AddSubgroupClass σ A]
-    [SetLike τ B] [AddSubgroupClass τ B] {𝒜 : ι → σ} {ℬ : ι → τ}
-    [GradedRing 𝒜] [GradedRing ℬ] (g : 𝒜 →+*ᵍ ℬ)
-    {P : Submonoid A} {Q : Submonoid B} (h : P ≤ Q.comap g)
-    (z : HomogeneousLocalization 𝒜 P) :
-    (map g h z).val = IsLocalization.map (Localization Q) g.toRingHom h z.val := by
-  obtain ⟨c, rfl⟩ := mk_surjective z
-  simp only [HomogeneousLocalization.map_mk, HomogeneousLocalization.val_mk,
-    Localization.mk_eq_mk']
-  exact (IsLocalization.map_mk' (S := Localization P) (Q := Localization Q) (g := g.toRingHom)
-    (M := P) (T := Q) h (c.num : A) ⟨c.den, c.den_mem⟩).symm
-
+variable (𝒜) in
 /-- The degree-zero coefficient map sends `a` to the ordinary fraction `a/1`. -/
 @[simp]
-theorem val_fromZeroRingHom {ι A σ : Type*} [AddCommMonoid ι] [DecidableEq ι]
-    [CommRing A] [SetLike σ A] [AddSubgroupClass σ A] (𝒜 : ι → σ)
-    [GradedRing 𝒜] (P : Submonoid A) (a : 𝒜 0) :
+theorem val_fromZeroRingHom (P : Submonoid A) (a : 𝒜 0) :
     (fromZeroRingHom 𝒜 P a).val = algebraMap A (Localization P) a :=
   Localization.mk_one_eq_algebraMap _
 
@@ -375,15 +368,10 @@ theorem Away.mkLinearMap_promoteNumerator {f : A} {d : ι} (hf : f ∈ 𝒜 d)
       Away.mkLinearMap hf n a := by
   apply val_injective
   simp only [Away.mkLinearMap_apply, Away.val_mk, Away.coe_promoteNumerator]
-  let b : Submonoid.powers f := ⟨f ^ n, ⟨n, rfl⟩⟩
-  let c : Submonoid.powers f := ⟨f ^ (N - n), ⟨N - n, rfl⟩⟩
-  have hbc : b * c = ⟨f ^ N, ⟨N, rfl⟩⟩ := by
-    apply Subtype.ext
-    simp only [b, c, Submonoid.coe_mul, ← pow_add, Nat.add_sub_of_le hnN]
-  rw [← hbc]
-  have hcancel := IsLocalization.mk'_cancel
-    (S := Localization (Submonoid.powers f)) (a : A) b c
-  rw [← Localization.mk_eq_mk'_apply, ← Localization.mk_eq_mk'_apply] at hcancel
-  convert hcancel using 1
+  rw [Localization.mk_eq_mk_iff, Localization.r_iff_exists]
+  refine ⟨1, ?_⟩
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hnN
+  simp only [OneMemClass.coe_one, one_mul, Nat.add_sub_cancel_left, pow_add]
+  ring
 
 end HomogeneousLocalization
