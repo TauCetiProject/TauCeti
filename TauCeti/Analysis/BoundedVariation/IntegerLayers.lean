@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.BoundedVariation.Coarea
+import Mathlib.Algebra.Order.Interval.Set.Group
 import Mathlib.Algebra.Order.ToIntervalMod
 
 /-!
@@ -23,20 +24,11 @@ open scoped ENNReal
 
 namespace TauCeti
 
-private theorem floor_eq_of_mem_Ico_intCast {n : ℤ} {t : ℝ} (ht : t ∈ Ico (n : ℝ) (n + 1)) :
-    ⌊t⌋ = n :=
-  le_antisymm (Int.floor_le_iff.mpr ht.2) (Int.le_floor.mpr ht.1)
-
 private theorem lintegral_eq_tsum_intCast_of_constant_on_Ico {f : ℝ → ℝ≥0∞}
     (hf : ∀ (n : ℤ) (t : ℝ), t ∈ Ico (n : ℝ) (n + 1) → f t = f n) :
     ∫⁻ t, f t = ∑' n : ℤ, f n := by
-  have hd : Pairwise (fun i j : ℤ ↦
-      Disjoint (Ico (i : ℝ) (i + 1)) (Ico (j : ℝ) (j + 1))) := by
-    intro i j hij
-    exact disjoint_left.2 fun t hti htj ↦
-      hij ((floor_eq_of_mem_Ico_intCast hti).symm.trans (floor_eq_of_mem_Ico_intCast htj))
   rw [← setLIntegral_univ, ← iUnion_Ico_intCast ℝ,
-    lintegral_iUnion (fun _ ↦ measurableSet_Ico) hd]
+    lintegral_iUnion (fun _ ↦ measurableSet_Ico) (pairwise_disjoint_Ico_intCast ℝ)]
   refine tsum_congr fun n ↦ ?_
   rw [setLIntegral_congr_fun measurableSet_Ico (fun t ht ↦ hf n t ht),
     setLIntegral_const, Real.volume_Ico]
@@ -47,7 +39,7 @@ private theorem setOf_lt_intCast_eq_of_mem_Ico {E : Type*} (m : E → ℤ)
     {x | t < (m x : ℝ)} = {x | n < m x} := by
   ext x
   change t < (m x : ℝ) ↔ n < m x
-  rw [← Int.floor_lt, floor_eq_of_mem_Ico_intCast ht]
+  rw [← Int.floor_lt, Int.floor_eq_on_Ico n t ht]
 
 private theorem lintegral_apply_intSuperlevel_eq_tsum {E : Type*} (m : E → ℤ)
     (F : Set E → ℝ≥0∞) :
