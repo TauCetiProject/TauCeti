@@ -27,6 +27,7 @@ import Mathlib.MeasureTheory.Integral.CircleIntegral
   `c`, so every point `w` is `circleMap c ‖w - c‖ (arg (w - c))`.
 * `TauCeti.hasDerivAt_circleMap_radius`: along the ray at angle `θ`, the radius derivative of
   `circleMap c R θ` is `e^{iθ}`.
+* `TauCeti.deriv_deriv_circleMap`: the second derivative of `circleMap c R` is `θ ↦ -R e^{iθ}`.
 * `TauCeti.circleMap_mem_setOf_le_norm_sub_le`: a circle of radius `r ∈ [a, b]`, `0 ≤ a`, about
   `z₀` lies in the closed annulus `a ≤ |z - z₀| ≤ b`.
 * `TauCeti.circleMap_mem_closedBall_diff_ball`: the same inclusion, with the annulus written as
@@ -102,6 +103,15 @@ theorem hasDerivAt_circleMap_radius (c : ℂ) (R θ : ℝ) :
   rw [hfun]
   simpa only [ofReal_one, one_mul] using
     ((hasDerivAt_id' R).ofReal_comp.mul_const (exp (θ * I))).const_add c
+
+/-- The second derivative of `circleMap c R` is `θ ↦ -R e^{iθ}`. -/
+@[simp]
+theorem deriv_deriv_circleMap (c : ℂ) (R : ℝ) :
+    deriv (deriv (circleMap c R)) = fun θ ↦ -circleMap 0 R θ := by
+  have h : deriv (circleMap c R) = fun θ ↦ circleMap 0 R θ * I := funext (deriv_circleMap c R)
+  funext θ
+  rw [h, deriv_mul_const (differentiable_circleMap 0 R θ), deriv_circleMap, mul_assoc, I_mul_I,
+    mul_neg_one]
 
 /-- A circle of radius `r ∈ [a, b]` about `z₀`, with `0 ≤ a`, lies in the closed annulus
 `a ≤ |z - z₀| ≤ b`. -/
