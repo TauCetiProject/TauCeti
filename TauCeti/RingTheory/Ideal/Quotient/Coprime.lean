@@ -6,13 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
-import Mathlib.GroupTheory.OrderOfElement
+public import Mathlib.GroupTheory.Torsion
 
 /-!
-# Elements coprime to an ideal whose quotient has finitely many units
+# Elements coprime to an ideal whose quotient has a torsion unit group
 
-Let `C` be an ideal of a commutative ring `R` such that the unit group of `R ⧸ C` is finite, for
-instance because `R ⧸ C` itself is finite. An element `x` with `(x) + C = R` is a unit modulo `C`,
+Let `C` be an ideal of a commutative ring `R` such that every unit of `R ⧸ C` has finite order,
+for instance because `R ⧸ C` is finite. An element `x` with `(x) + C = R` is a unit modulo `C`,
 so it has finite order there: some positive power of `x` is congruent to `1` modulo `C`. Conversely,
 an element with a positive power congruent to `1` modulo `C` is coprime to `C`.
 
@@ -29,10 +29,10 @@ maximal order is already coprime to `𝔣` in `O`.
   `(x) + C = R`; no finiteness is needed here.
 * `Ideal.Quotient.isUnit_mk_span_singleton_iff`: the class of `b` is a unit modulo `a` exactly
   when `a` and `b` are coprime.
-* `Ideal.exists_pow_sub_one_mem_iff_sup_eq_top`: if `R ⧸ C` has finitely many units, an element is
-  coprime to `C` exactly when it has a positive power congruent to `1` modulo `C`.
-* `Ideal.span_singleton_sup_comap_eq_top`: coprimality to an ideal whose quotient has finitely
-  many units descends along a ring homomorphism.
+* `Ideal.exists_pow_sub_one_mem_iff_sup_eq_top`: if the unit group of `R ⧸ C` is torsion, an
+  element is coprime to `C` exactly when it has a positive power congruent to `1` modulo `C`.
+* `Ideal.span_singleton_sup_comap_eq_top`: coprimality to an ideal whose quotient has a torsion
+  unit group descends along a ring homomorphism.
 -/
 
 public section
@@ -43,10 +43,15 @@ variable {R S : Type*} [CommRing R] [Ring S] {C : Ideal R}
 
 /-- The class of `x` is a unit of `R ⧸ C` exactly when `x` is coprime to `C`. -/
 theorem Quotient.isUnit_mk_iff {x : R} : IsUnit (Quotient.mk C x) ↔ span {x} ⊔ C = ⊤ := by
-  -- Both sides say that the image of `span {x}` in `R ⧸ C` is the unit ideal.
-  rw [← span_singleton_eq_top, ← Set.image_singleton, ← map_span,
-    ← comap_eq_top_iff (f := Quotient.mk C), comap_map_of_surjective' _ Quotient.mk_surjective,
-    mk_ker]
+  rw [eq_top_iff_one, mem_span_singleton_sup]
+  constructor
+  · intro hu
+    -- Lift the inverse of the class of `x` to `a`; then `1 - a * x` lies in `C`.
+    obtain ⟨a, ha⟩ := Quotient.mk_surjective (↑hu.unit⁻¹ : R ⧸ C)
+    exact ⟨a, 1 - a * x, Quotient.eq_zero_iff_mem.mp (by simp [ha]), by ring⟩
+  · rintro ⟨a, b, hb, hab⟩
+    refine IsUnit.of_mul_eq_one_right (Quotient.mk C a) ?_
+    simpa [Quotient.eq_zero_iff_mem.mpr hb] using congrArg (Quotient.mk C) hab
 
 /-- The class of `b` is a unit of `R ⧸ (a)` exactly when `a` and `b` are coprime. -/
 theorem Quotient.isUnit_mk_span_singleton_iff {a b : R} :
@@ -54,25 +59,28 @@ theorem Quotient.isUnit_mk_span_singleton_iff {a b : R} :
   rw [Quotient.isUnit_mk_iff, ← isCoprime_iff_sup_eq, isCoprime_span_singleton_iff,
     isCoprime_comm]
 
-/-- If the quotient ring `R ⧸ C` has finitely many units, an element is coprime to `C` exactly
-when it has a positive power congruent to `1` modulo `C`. -/
-theorem exists_pow_sub_one_mem_iff_sup_eq_top [Finite (R ⧸ C)ˣ] {x : R} :
+/-- If every unit of the quotient ring `R ⧸ C` has finite order, an element is coprime to `C`
+exactly when it has a positive power congruent to `1` modulo `C`. -/
+theorem exists_pow_sub_one_mem_iff_sup_eq_top (hC : IsMulTorsion (R ⧸ C)ˣ) {x : R} :
     (∃ n, 0 < n ∧ x ^ n - 1 ∈ C) ↔ span {x} ⊔ C = ⊤ := by
   -- Both sides say that the class of `x` has finite order in `R ⧸ C`.
-  simp_rw [← Quotient.isUnit_mk_iff, ← isOfFinOrder_iff_isUnit, isOfFinOrder_iff_pow_eq_one,
-    ← Quotient.eq_zero_iff_mem, map_sub, map_pow, map_one, sub_eq_zero]
+  have hx : IsOfFinOrder (Quotient.mk C x) ↔ IsUnit (Quotient.mk C x) :=
+    ⟨IsOfFinOrder.isUnit, fun hu ↦ hu.unit_spec ▸ Units.isOfFinOrder_val.mpr (hC hu.unit)⟩
+  rw [← Quotient.isUnit_mk_iff, ← hx, isOfFinOrder_iff_pow_eq_one]
+  simp [← Quotient.eq_zero_iff_mem, sub_eq_zero]
 
-/-- **Coprimality descends along a ring homomorphism to an ideal whose quotient has finitely many
-units.** If `f x` is coprime to an ideal `C` of a commutative ring and `R ⧸ C` has finitely many
-units, then `x` is coprime to `C.comap f`. -/
-theorem span_singleton_sup_comap_eq_top [Finite (R ⧸ C)ˣ] (f : S →+* R) {x : S}
+/-- **Coprimality descends along a ring homomorphism to an ideal whose quotient has a torsion
+unit group.** If `f x` is coprime to an ideal `C` of a commutative ring and every unit of `R ⧸ C`
+has finite order, then `x` is coprime to `C.comap f`. -/
+theorem span_singleton_sup_comap_eq_top (hC : IsMulTorsion (R ⧸ C)ˣ) (f : S →+* R) {x : S}
     (hx : span {f x} ⊔ C = ⊤) :
     span {x} ⊔ C.comap f = ⊤ := by
-  obtain ⟨n, hn, hxn⟩ := exists_pow_sub_one_mem_iff_sup_eq_top.mpr hx
+  obtain ⟨n, hn, hxn⟩ := (exists_pow_sub_one_mem_iff_sup_eq_top hC).mpr hx
   -- `1 = x ^ (n - 1) * x - (x ^ n - 1)`, where `x ^ n - 1` lies in the contraction of `C`.
   refine (eq_top_iff_one _).mpr (Submodule.mem_sup.mpr
     ⟨x ^ (n - 1) * x, mul_mem_left _ _ (mem_span_singleton_self x), -(x ^ n - 1),
       neg_mem (by simpa [mem_comap] using hxn), ?_⟩)
-  rw [← pow_succ, Nat.sub_add_cancel hn, neg_sub, add_sub_cancel]
+  rw [← pow_succ, Nat.sub_add_cancel hn]
+  abel
 
 end Ideal
