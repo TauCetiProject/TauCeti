@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.DirectSum.Algebra
-public import TauCeti.Algebra.DirectSum.Ring
+public import TauCeti.Algebra.Category.ModuleCat.Monoidal.GradedRing
 public import TauCeti.AlgebraicTopology.Cohomology.DegreeZero
 public import TauCeti.AlgebraicTopology.Cohomology.GradedCommutativity
 
@@ -88,17 +87,76 @@ variable {k : Type w} [CommRing k] (X : TopCat.{w})
 
 section Laws
 
-/-- A cup product does not change, as an element of the graded monoid of cohomology classes, when
-its target degree `n` is replaced by an equal degree `n'`. -/
-theorem gradedMonoid_mk_singularCup {p q n n' : ℕ} (h : p + q = n) (h' : p + q = n')
+/-- The unit class `1 ∈ H⁰(X; k)`, as the morphism `k ⟶ H⁰(X; k)` sending `r` to `r • 1`. -/
+private abbrev singularCohomologyOne :
+    𝟙_ (ModuleCat.{w} k) ⟶
+      X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) 0 :=
+  ModuleCat.ofHom (LinearMap.toSpanSingleton k _ X.singularCohomologyZeroOne)
+
+/-- The cup product `Hᵖ(X; k) ⊗ H^q(X; k) ⟶ Hⁿ(X; k)`, for `p + q = n`, as a morphism out of the
+tensor product. -/
+private abbrev singularCupHom (p q n : ℕ) (h : p + q = n) :
+    X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) p ⊗
+        X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) q ⟶
+      X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n :=
+  ModuleCat.ofHom (TensorProduct.lift (X.singularCup k (λ_ _).inv (λ_ _).hom p q n h))
+
+/-- The morphism `k ⟶ H⁰(X; k)` of the unit class sends `r` to `r • 1`. -/
+private theorem singularCohomologyOne_apply (r : k) :
+    X.singularCohomologyOne r = r • X.singularCohomologyZeroOne :=
+  rfl
+
+/-- The cup product morphism sends `a ⊗ b` to `a ⌣ b`. -/
+private theorem singularCupHom_tmul {p q n : ℕ} (h : p + q = n)
     (a : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) p)
     (b : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) q) :
-    GradedMonoid.mk
-        (A := fun n ↦ X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n) n
-        (X.singularCup k (λ_ _).inv (λ_ _).hom p q n h a b) =
-      GradedMonoid.mk n' (X.singularCup k (λ_ _).inv (λ_ _).hom p q n' h' a b) := by
-  subst h h'
+    (X.singularCupHom p q n h).hom (a ⊗ₜ b) =
+      X.singularCup k (λ_ _).inv (λ_ _).hom p q n h a b :=
   rfl
+
+/-- Transporting a cup product along an identification of degrees `n = n'` gives the cup product
+in degree `n'`. -/
+private theorem eqToHom_singularCup {p q n n' : ℕ} (h : p + q = n) (h' : p + q = n')
+    (e : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n =
+      X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n')
+    (a : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) p)
+    (b : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) q) :
+    (eqToHom e).hom (X.singularCup k (λ_ _).inv (λ_ _).hom p q n h a b) =
+      X.singularCup k (λ_ _).inv (λ_ _).hom p q n' h' a b := by
+  obtain rfl : n = n' := h.symm.trans h'
+  rfl
+
+/-- The left unit law of the cup product, as morphisms. -/
+private theorem singularCohomologyOne_whiskerRight_singularCupHom {q n : ℕ} (h : 0 + q = n)
+    (e : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) q =
+      X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n) :
+    (X.singularCohomologyOne ▷ _) ≫ X.singularCupHom 0 q n h = (λ_ _).hom ≫ eqToHom e :=
+  ModuleCat.MonoidalCategory.tensor_ext fun r b ↦ by
+    simp [singularCohomologyOne_apply, singularCupHom_tmul,
+      ← X.eqToHom_singularCup (zero_add q) h e]
+
+/-- The right unit law of the cup product, as morphisms. -/
+private theorem whiskerLeft_singularCohomologyOne_singularCupHom {p n : ℕ} (h : p + 0 = n)
+    (e : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) p =
+      X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n) :
+    (_ ◁ X.singularCohomologyOne) ≫ X.singularCupHom p 0 n h = (ρ_ _).hom ≫ eqToHom e :=
+  ModuleCat.MonoidalCategory.tensor_ext fun a r ↦ by
+    simp [singularCohomologyOne_apply, singularCupHom_tmul,
+      ← X.eqToHom_singularCup (add_zero p) h e]
+
+/-- The associativity of the cup product, as morphisms. -/
+private theorem singularCupHom_assoc {p q r m m' n n' : ℕ} (h₁₂ : p + q = m) (h : m + r = n)
+    (h₂₃ : q + r = m') (h' : p + m' = n')
+    (e : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n' =
+      X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n) :
+    (X.singularCupHom p q m h₁₂ ▷ _) ≫ X.singularCupHom m r n h =
+      (α_ _ _ _).hom ≫ (_ ◁ X.singularCupHom q r m' h₂₃) ≫ X.singularCupHom p m' n' h' ≫
+        eqToHom e :=
+  ModuleCat.MonoidalCategory.tensor_ext₃' fun a b c ↦ by
+    change _ = (eqToHom e).hom ((X.singularCupHom p m' n' h').hom
+      (a ⊗ₜ (X.singularCupHom q r m' h₂₃).hom (b ⊗ₜ c)))
+    simpa [singularCupHom_tmul, X.eqToHom_singularCup h' (by omega) e] using
+      X.singularCup_assoc_unit k h₁₂ h h₂₃ (by omega) a b c
 
 end Laws
 
@@ -109,17 +167,14 @@ singular cohomology groups with coefficients in a commutative ring `k` a graded 
 the class `1 ∈ H⁰(X; k)` of the constant cocycle. -/
 instance singularCohomologyGRing :
     GRing fun n : ℕ ↦ X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n :=
-  TauCeti.DirectSum.gRingOfMul
-    (fun p q ↦ LinearMap.toAddMonoidHom'.comp
-      (X.singularCup k (λ_ _).inv (λ_ _).hom p q (p + q) rfl).toAddMonoidHom)
-    X.singularCohomologyZeroOne
-    (fun {q} b ↦ (X.gradedMonoid_mk_singularCup rfl (zero_add q) _ b).trans
-      (congrArg _ (X.singularCup_singularCohomologyZeroOne_left _ b)))
-    (fun {p} a ↦ (X.gradedMonoid_mk_singularCup rfl (add_zero p) a _).trans
-      (congrArg _ (X.singularCup_singularCohomologyZeroOne_right _ a)))
-    (fun {p q r} a b c ↦
-      (congrArg _ (X.singularCup_assoc_unit k rfl rfl rfl (add_assoc p q r).symm a b c)).trans
-        (X.gradedMonoid_mk_singularCup _ _ _ _))
+  TauCeti.ModuleCat.gRingOfHomogeneous _
+    (ModuleCat.ofHom (LinearMap.toSpanSingleton k _ X.singularCohomologyZeroOne))
+    (fun p q ↦ ModuleCat.ofHom
+      (TensorProduct.lift (X.singularCup k (λ_ _).inv (λ_ _).hom p q (p + q) rfl)))
+    -- The laws are tactic blocks so that they may use this file's private lemmas.
+    (fun _ ↦ by exact X.singularCohomologyOne_whiskerRight_singularCupHom _ _)
+    (fun _ ↦ by exact X.whiskerLeft_singularCohomologyOne_singularCupHom _ _)
+    (fun _ _ _ ↦ by exact X.singularCupHom_assoc _ _ _ _ _)
 
 /-- In the cohomology ring the product of homogeneous classes is their cup product. -/
 @[simp]
@@ -138,49 +193,20 @@ theorem singularCohomologyGRing_gOne :
     GradedMonoid.GOne.one
         (A := fun n ↦ X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n) =
       X.singularCohomologyZeroOne :=
-  (rfl)
-
-/-- Multiplying a class `b` on the left by `r • 1`, for the unit class `1 ∈ H⁰(X; k)`, gives
-`r • b`, as elements of the graded monoid of cohomology classes. -/
-private theorem gradedMonoid_mk_smul_singularCohomologyZeroOne_mul_mk (r : k) {q : ℕ}
-    (b : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) q) :
-    GradedMonoid.mk
-        (A := fun n ↦ X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n)
-        0 (r • X.singularCohomologyZeroOne) * GradedMonoid.mk q b =
-      GradedMonoid.mk q (r • b) := by
-  rw [GradedMonoid.mk_mul_mk, singularCohomologyGRing_gMul,
-    X.gradedMonoid_mk_singularCup _ (zero_add q), map_smul, LinearMap.smul_apply,
-    singularCup_singularCohomologyZeroOne_left]
-
-/-- Multiplying a class `a` on the right by `r • 1`, for the unit class `1 ∈ H⁰(X; k)`, gives
-`r • a`, as elements of the graded monoid of cohomology classes. -/
-private theorem gradedMonoid_mk_mul_mk_smul_singularCohomologyZeroOne (r : k) {p : ℕ}
-    (a : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) p) :
-    GradedMonoid.mk
-        (A := fun n ↦ X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n)
-        p a * GradedMonoid.mk 0 (r • X.singularCohomologyZeroOne) =
-      GradedMonoid.mk p (r • a) := by
-  rw [GradedMonoid.mk_mul_mk, singularCohomologyGRing_gMul,
-    X.gradedMonoid_mk_singularCup _ (add_zero p), map_smul,
-    singularCup_singularCohomologyZeroOne_right]
+  one_smul k _
 
 /-- **The singular cohomology ring is a `k`-algebra**: the structure map `k → H⁰(X; k)` sends `r`
 to `r • 1`, so that the scalar multiplication of `H*(X; k)` is the product with `r • 1`. -/
 instance singularCohomologyGAlgebra :
-    GAlgebra k fun n : ℕ ↦ X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n
-    where
-  toFun := (LinearMap.toSpanSingleton k _ X.singularCohomologyZeroOne).toAddMonoidHom
-  map_one := one_smul k _
-  -- The proof fields are tactic blocks so that they may use this file's private lemmas.
-  map_mul r s := by
-    exact (congrArg (GradedMonoid.mk 0) (mul_smul r s _)).trans
-      (X.gradedMonoid_mk_smul_singularCohomologyZeroOne_mul_mk r
-        (s • X.singularCohomologyZeroOne)).symm
-  commutes r := fun ⟨_, b⟩ ↦ by
-    exact (X.gradedMonoid_mk_smul_singularCohomologyZeroOne_mul_mk r b).trans
-      (X.gradedMonoid_mk_mul_mk_smul_singularCohomologyZeroOne r b).symm
-  smul_def r := fun ⟨_, b⟩ ↦ by
-    exact (X.gradedMonoid_mk_smul_singularCohomologyZeroOne_mul_mk r b).symm
+    GAlgebra k fun n : ℕ ↦ X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n :=
+  TauCeti.ModuleCat.gAlgebraOfHomogeneous
+    (fun n ↦ X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n)
+    (ModuleCat.ofHom (LinearMap.toSpanSingleton k _ X.singularCohomologyZeroOne))
+    (fun p q ↦ ModuleCat.ofHom
+      (TensorProduct.lift (X.singularCup k (λ_ _).inv (λ_ _).hom p q (p + q) rfl)))
+    (fun _ ↦ by exact X.singularCohomologyOne_whiskerRight_singularCupHom _ _)
+    (fun _ ↦ by exact X.whiskerLeft_singularCohomologyOne_singularCupHom _ _)
+    (fun _ _ _ ↦ by exact X.singularCupHom_assoc _ _ _ _ _)
 
 /-- The structure map `k → H⁰(X; k)` of the cohomology ring sends `r` to `r • 1`. -/
 @[simp]
@@ -221,44 +247,40 @@ end Ring
 
 section EvenRing
 
-/-- A cup product landing in degree `2 i` does not change, as an element of the graded monoid of
-even-degree cohomology classes, when `i` is replaced by `i'` with `2 i = 2 i'`. -/
-theorem gradedMonoid_mk_singularCup_two_mul {p q i i' : ℕ} (h : p + q = 2 * i)
-    (h' : p + q = 2 * i')
-    (a : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) p)
-    (b : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) q) :
-    GradedMonoid.mk (A := fun i ↦
-        X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) (2 * i))
-        i (X.singularCup k (λ_ _).inv (λ_ _).hom p q (2 * i) h a b) =
-      GradedMonoid.mk i' (X.singularCup k (λ_ _).inv (λ_ _).hom p q (2 * i') h' a b) := by
-  obtain rfl : i = i' := by omega
-  rfl
+/-- The graded commutativity of the cup product, as morphisms, for classes whose degrees have
+even product. -/
+private theorem braiding_singularCupHom {p q n n' : ℕ} (hpq : Even (p * q)) (h : p + q = n)
+    (h' : q + p = n')
+    (e : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n =
+      X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n') :
+    (β_ _ _).hom ≫ X.singularCupHom q p n' h' = X.singularCupHom p q n h ≫ eqToHom e :=
+  ModuleCat.MonoidalCategory.tensor_ext fun a b ↦ by
+    simp [singularCupHom_tmul, X.eqToHom_singularCup h (by omega) e,
+      X.singularCup_gradedComm_tensorUnit k (μ := (λ_ _).hom) (by simp [unitors_inv_equal])
+        (by omega : p + q = n') a b, hpq.neg_one_pow]
 
-/-- **The even singular cohomology ring** `⨁ i, H²ⁱ(X; k)`, graded by `i`: the cup product makes
-the singular cohomology groups of even degree with coefficients in a commutative ring `k` a graded
-ring, with unit the class `1 ∈ H⁰(X; k)` of the constant cocycle. It is commutative
-(`TopCat.evenSingularCohomologyGCommRing`). -/
-instance evenSingularCohomologyGRing :
-    GRing fun i : ℕ ↦
+/-- **The even singular cohomology ring** `⨁ i, H²ⁱ(X; k)`, graded by `i`, is a graded commutative
+ring: the cup product makes the singular cohomology groups of even degree with coefficients in a
+commutative ring `k` a graded ring, with unit the class `1 ∈ H⁰(X; k)` of the constant cocycle. It
+is commutative because for classes `a` and `b` of degrees `p` and `q`,
+`b ⌣ a = (-1)^(p q) a ⌣ b` (`TopCat.singularCup_gradedComm_tensorUnit`), and the sign is `1` when
+`p` and `q` are even. -/
+instance evenSingularCohomologyGCommRing :
+    GCommRing fun i : ℕ ↦
       X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) (2 * i) :=
-  TauCeti.DirectSum.gRingOfMul
-    (fun i j ↦ LinearMap.toAddMonoidHom'.comp
-      (X.singularCup k (λ_ _).inv (λ_ _).hom (2 * i) (2 * j) (2 * (i + j))
-        (mul_add 2 i j).symm).toAddMonoidHom)
-    -- `2 * 0` reduces to `0`, so the unit class lies in the summand of index `0`.
-    X.singularCohomologyZeroOne
-    (fun {j} b ↦ (X.gradedMonoid_mk_singularCup_two_mul _ (zero_add (2 * j)) _ b).trans
-      (congrArg _ (X.singularCup_singularCohomologyZeroOne_left _ b)))
-    (fun {i} a ↦ (X.gradedMonoid_mk_singularCup_two_mul _ (add_zero (2 * i)) a _).trans
-      (congrArg _ (X.singularCup_singularCohomologyZeroOne_right _ a)))
-    (fun {i j l} a b c ↦
-      (congrArg _ (X.singularCup_assoc_unit k (mul_add 2 i j).symm (mul_add 2 (i + j) l).symm
-        (mul_add 2 j l).symm (by ring) a b c)).trans
-        (X.gradedMonoid_mk_singularCup_two_mul _ _ _ _))
+  -- `2 * 0` reduces to `0`, so the unit class lies in the summand of index `0`.
+  TauCeti.ModuleCat.gCommRingOfHomogeneous _
+    (ModuleCat.ofHom (LinearMap.toSpanSingleton k _ X.singularCohomologyZeroOne))
+    (fun i j ↦ ModuleCat.ofHom (TensorProduct.lift
+      (X.singularCup k (λ_ _).inv (λ_ _).hom (2 * i) (2 * j) (2 * (i + j)) (mul_add 2 i j).symm)))
+    (fun _ ↦ by exact X.singularCohomologyOne_whiskerRight_singularCupHom _ _)
+    (fun _ ↦ by exact X.whiskerLeft_singularCohomologyOne_singularCupHom _ _)
+    (fun _ _ _ ↦ by exact X.singularCupHom_assoc _ _ _ _ _)
+    (fun i j ↦ by exact X.braiding_singularCupHom ⟨2 * i * j, by ring⟩ _ _ _)
 
 /-- In the even cohomology ring the product of homogeneous classes is their cup product. -/
 @[simp]
-theorem evenSingularCohomologyGRing_gMul {i j : ℕ}
+theorem evenSingularCohomologyGCommRing_gMul {i j : ℕ}
     (a : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) (2 * i))
     (b : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) (2 * j)) :
     GradedMonoid.GMul.mul (A := fun i ↦
@@ -269,69 +291,25 @@ theorem evenSingularCohomologyGRing_gMul {i j : ℕ}
 
 /-- In the even cohomology ring the unit is the unit class `1 ∈ H⁰(X; k)`. -/
 @[simp]
-theorem evenSingularCohomologyGRing_gOne :
+theorem evenSingularCohomologyGCommRing_gOne :
     GradedMonoid.GOne.one (A := fun i ↦
         X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) (2 * i)) =
       X.singularCohomologyZeroOne :=
-  (rfl)
-
-/-- **The even singular cohomology ring is commutative**: for classes `a` and `b` of degrees `p`
-and `q`, `b ⌣ a = (-1)^(p q) a ⌣ b` (`TopCat.singularCup_gradedComm_tensorUnit`), and the sign is
-`1` when `p` and `q` are even. -/
-instance evenSingularCohomologyGCommRing :
-    GCommRing fun i : ℕ ↦
-      X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) (2 * i) where
-  __ := X.evenSingularCohomologyGRing
-  mul_comm := fun ⟨i, a⟩ ⟨j, b⟩ ↦ by
-    have hba := X.singularCup_gradedComm_tensorUnit k (μ := (λ_ _).hom)
-      (by simp [unitors_inv_equal]) (mul_add 2 i j).symm a b
-    rw [Even.neg_one_pow ⟨2 * i * j, by ring⟩, one_smul] at hba
-    exact (congrArg _ hba.symm).trans (X.gradedMonoid_mk_singularCup_two_mul _ _ _ _)
-
-/-- Multiplying a class `b` on the left by `r • 1`, for the unit class `1 ∈ H⁰(X; k)`, gives
-`r • b`, as elements of the graded monoid of even-degree cohomology classes. -/
-private theorem gradedMonoid_mk_smul_singularCohomologyZeroOne_mul_mk_two_mul (r : k) {j : ℕ}
-    (b : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) (2 * j)) :
-    GradedMonoid.mk (A := fun i ↦
-        X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) (2 * i))
-        0 (r • X.singularCohomologyZeroOne) * GradedMonoid.mk j b =
-      GradedMonoid.mk j (r • b) := by
-  rw [GradedMonoid.mk_mul_mk, evenSingularCohomologyGRing_gMul,
-    X.gradedMonoid_mk_singularCup_two_mul _ (by omega : 2 * 0 + 2 * j = 2 * j), map_smul,
-    LinearMap.smul_apply]
-  -- `2 * 0` reduces to `0`, the degree of the unit class.
-  exact congrArg (GradedMonoid.mk j <| r • ·) (X.singularCup_singularCohomologyZeroOne_left _ b)
-
-/-- Multiplying a class `a` on the right by `r • 1`, for the unit class `1 ∈ H⁰(X; k)`, gives
-`r • a`, as elements of the graded monoid of even-degree cohomology classes. -/
-private theorem gradedMonoid_mk_mul_mk_smul_singularCohomologyZeroOne_two_mul (r : k) {i : ℕ}
-    (a : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) (2 * i)) :
-    GradedMonoid.mk (A := fun i ↦
-        X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) (2 * i))
-        i a * GradedMonoid.mk 0 (r • X.singularCohomologyZeroOne) =
-      GradedMonoid.mk i (r • a) := by
-  rw [GradedMonoid.mk_mul_mk, evenSingularCohomologyGRing_gMul,
-    X.gradedMonoid_mk_singularCup_two_mul _ (by omega : 2 * i + 2 * 0 = 2 * i), map_smul]
-  -- `2 * 0` reduces to `0`, the degree of the unit class.
-  exact congrArg (GradedMonoid.mk i <| r • ·) (X.singularCup_singularCohomologyZeroOne_right _ a)
+  one_smul k _
 
 /-- **The even singular cohomology ring is a commutative `k`-algebra**: the structure map
 `k → H⁰(X; k)` sends `r` to `r • 1`. -/
 instance evenSingularCohomologyGAlgebra :
     GAlgebra k fun i : ℕ ↦
-      X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) (2 * i) where
-  toFun := (LinearMap.toSpanSingleton k _ X.singularCohomologyZeroOne).toAddMonoidHom
-  map_one := one_smul k _
-  -- The proof fields are tactic blocks so that they may use this file's private lemmas.
-  map_mul r s := by
-    exact (congrArg (GradedMonoid.mk 0) (mul_smul r s _)).trans
-      (X.gradedMonoid_mk_smul_singularCohomologyZeroOne_mul_mk_two_mul r (j := 0)
-        (s • X.singularCohomologyZeroOne)).symm
-  commutes r := fun ⟨_, b⟩ ↦ by
-    exact (X.gradedMonoid_mk_smul_singularCohomologyZeroOne_mul_mk_two_mul r b).trans
-      (X.gradedMonoid_mk_mul_mk_smul_singularCohomologyZeroOne_two_mul r b).symm
-  smul_def r := fun ⟨_, b⟩ ↦ by
-    exact (X.gradedMonoid_mk_smul_singularCohomologyZeroOne_mul_mk_two_mul r b).symm
+      X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) (2 * i) :=
+  TauCeti.ModuleCat.gAlgebraOfHomogeneous
+    (fun i ↦ X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) (2 * i))
+    (ModuleCat.ofHom (LinearMap.toSpanSingleton k _ X.singularCohomologyZeroOne))
+    (fun i j ↦ ModuleCat.ofHom (TensorProduct.lift
+      (X.singularCup k (λ_ _).inv (λ_ _).hom (2 * i) (2 * j) (2 * (i + j)) (mul_add 2 i j).symm)))
+    (fun _ ↦ by exact X.singularCohomologyOne_whiskerRight_singularCupHom _ _)
+    (fun _ ↦ by exact X.whiskerLeft_singularCohomologyOne_singularCupHom _ _)
+    (fun _ _ _ ↦ by exact X.singularCupHom_assoc _ _ _ _ _)
 
 /-- The structure map `k → H⁰(X; k)` of the even cohomology ring sends `r` to `r • 1`. -/
 theorem evenSingularCohomologyGAlgebra_toFun (r : k) :
@@ -361,14 +339,14 @@ theorem of_mul_of_evenSingularCohomology {i j : ℕ}
         i a * DirectSum.of _ j b =
       DirectSum.of _ (i + j) (X.singularCup k (λ_ _).inv (λ_ _).hom (2 * i) (2 * j) (2 * (i + j))
         (mul_add 2 i j).symm a b) := by
-  rw [of_mul_of, evenSingularCohomologyGRing_gMul]
+  rw [of_mul_of, evenSingularCohomologyGCommRing_gMul]
 
 /-- **The unit of the even cohomology ring** is the unit class `1 ∈ H⁰(X; k)`. -/
 theorem one_evenSingularCohomology :
     (1 : ⨁ i,
         (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) (2 * i) : Type w)) =
       DirectSum.of _ 0 X.singularCohomologyZeroOne := by
-  rw [one_def, evenSingularCohomologyGRing_gOne]
+  rw [one_def, evenSingularCohomologyGCommRing_gOne]
 
 end EvenRing
 
@@ -427,12 +405,12 @@ def evenSingularCohomologyAlgHom (f : X ⟶ Y) :
         Type w) :=
   toAlgebra k _ (fun i ↦ (lof k ℕ _ i).comp (TopCat.singularCohomologyMap f (2 * i)).hom)
     (by
-      rw [evenSingularCohomologyGRing_gOne, LinearMap.comp_apply, lof_eq_of,
+      rw [evenSingularCohomologyGCommRing_gOne, LinearMap.comp_apply, lof_eq_of,
         one_evenSingularCohomology]
       -- `2 * 0` reduces to `0`, the degree of the unit class.
       exact congrArg _ (TauCeti.singularCohomologyMap_singularCohomologyZeroOne f))
     (fun {i j} a b ↦ by
-      simp only [evenSingularCohomologyGRing_gMul, LinearMap.comp_apply, lof_eq_of,
+      simp only [evenSingularCohomologyGCommRing_gMul, LinearMap.comp_apply, lof_eq_of,
         of_mul_of_evenSingularCohomology, singularCup_naturality])
 
 /-- The pullback on even cohomology rings sends a homogeneous class `a` of degree `2 i` to
