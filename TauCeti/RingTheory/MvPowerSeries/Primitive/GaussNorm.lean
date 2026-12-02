@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.MvPowerSeries.Primitive.Basic
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Basic
 
+import TauCeti.Algebra.Order.BigOperators.GroupWithZero.Finsupp
 import TauCeti.Analysis.Normed.Field.NatCast
 import TauCeti.Order.Filter.Cofinite.Basic
 
