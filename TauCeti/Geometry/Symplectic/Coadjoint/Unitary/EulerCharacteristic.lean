@@ -177,23 +177,17 @@ theorem eulerChar_quotient_stabilizer_unitaryTorusDualInclusion_comp_mul_prod (s
       n.factorial := by
   classical
   -- An invariant inner product `B` on the Lie algebra of `U(n)`.
-  obtain ⟨b, hsymm, hpos, hinv⟩ :=
-    Lie.exists_isSymm_posDef_continuousBilinearMap_adjoint_invariant
+  obtain ⟨B, hBinv, hBs, hpos, hsep⟩ :=
+    Lie.exists_bilinForm_isInvariantForm_adjointRepresentation
       (I := Unitary.model (Matrix (Fin n) (Fin n) ℂ)) (G := unitary (Matrix (Fin n) (Fin n) ℂ))
-  let B : LinearMap.BilinForm ℝ (GroupLieAlgebra (Unitary.model (Matrix (Fin n) (Fin n) ℂ))
-    (unitary (Matrix (Fin n) (Fin n) ℂ))) := b.toLinearMap₁₂
-  have hBinv : Representation.IsInvariantForm (Lie.adjointRepresentation ℝ
-      (Unitary.model (Matrix (Fin n) (Fin n) ℂ)) (unitary (Matrix (Fin n) (Fin n) ℂ))) B :=
-    Representation.isInvariantForm_iff.2 fun g x y ↦ by
-      rw [Lie.adjointRepresentation_apply, Lie.adjointRepresentation_apply]
-      exact hinv g x y
-  have hsep : B.SeparatingLeft := fun a ha ↦ by
-    by_contra h
-    exact (hpos a h).ne' (ha a)
   -- Bott's theorem for the element `μ = i diag(s)` of the Lie algebra of the diagonal torus.
   let μ : (Lie.lieSubalgebraOfSubgroup (I := Unitary.model (Matrix (Fin n) (Fin n) ℂ))
       (unitaryTorus (Fin n))).toSubmodule :=
     ⟨_, symm_symm_unitaryTorusLieMap_mem_lieSubalgebraOfSubgroup_unitaryTorus s⟩
+  -- The orbit in the statement is a quotient by a subgroup equal, not syntactically identical, to
+  -- the one in Bott's theorem, and the `FiniteCWType` instance depends on the subgroup, so
+  -- rewriting the quotient directly fails. We state Bott's theorem for every subgroup `K` equal
+  -- to Bott's stabilizer, with any `FiniteCWType` instance on `G ⧸ K`, and then substitute.
   have hχ : ∀ (K : Subgroup (unitary (Matrix (Fin n) (Fin n) ℂ)))
       [FiniteCWType (unitary (Matrix (Fin n) (Fin n) ℂ) ⧸ K)],
       K = (Lie.coadjointRepresentation ℝ (Unitary.model (Matrix (Fin n) (Fin n) ℂ))
@@ -206,7 +200,7 @@ theorem eulerChar_quotient_stabilizer_unitaryTorusDualInclusion_comp_mul_prod (s
           (I := Unitary.model (Matrix (Fin n) (Fin n) ℂ))).stabilizer μ).index := by
     rintro K _ rfl
     exact Lie.eulerChar_quotient_stabilizer_coadjointRepresentation_eq_index
-      isMaximalTorus_unitaryTorus hBinv ⟨hsymm⟩ hpos μ
+      isMaximalTorus_unitaryTorus hBinv hBs hpos μ
   rw [hχ _ (by
     rw [stabilizer_coadjointRepresentation_unitaryTorusDualInclusion_comp_eq,
       Lie.stabilizer_coadjointRepresentation_eq_stabilizer_adjointRepresentation hBinv hsep,

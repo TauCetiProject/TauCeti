@@ -62,6 +62,8 @@ It uses `TauCeti.Lie.hasDerivAt_tangentAd_mulInvariantExp_smul_apply_zero` for `
 * `TauCeti.Lie.exists_isSymm_posDef_continuousBilinearMap_adjoint_invariant`:
   a continuous symmetric positive adjoint-invariant form on the tangent Lie algebra of a compact
   Lie group.
+* `TauCeti.Lie.exists_bilinForm_isInvariantForm_adjointRepresentation`: the same form as a
+  symmetric, positive, left-separating form invariant under `TauCeti.Lie.adjointRepresentation`.
 
 ## References
 
@@ -282,6 +284,24 @@ theorem exists_isSymm_posDef_continuousBilinearMap_adjoint_invariant [CompactSpa
       leftInvariantDerivationLieEquivGroupLieAlgebra_symm_mfderiv_conjDiffeomorph]
     rw [← continuousAdjointRepresentation_apply, ← continuousAdjointRepresentation_apply]
     exact hAd.apply g (e.symm a) (e.symm c)
+
+/-- **An invariant inner product on the Lie algebra of a compact Lie group.** The tangent Lie
+algebra of a compact Lie group has a symmetric, positive and hence left-separating bilinear form
+invariant under `TauCeti.Lie.adjointRepresentation`. This repackages
+`TauCeti.Lie.exists_isSymm_posDef_continuousBilinearMap_adjoint_invariant` for the
+representation-theoretic API. -/
+theorem exists_bilinForm_isInvariantForm_adjointRepresentation [CompactSpace G] :
+    ∃ B : LinearMap.BilinForm ℝ (GroupLieAlgebra I G),
+      Representation.IsInvariantForm (adjointRepresentation ℝ I G) B ∧ B.IsSymm ∧
+        (∀ a, a ≠ 0 → 0 < B a a) ∧ B.SeparatingLeft := by
+  obtain ⟨b, hsymm, hpos, hinv⟩ :=
+    exists_isSymm_posDef_continuousBilinearMap_adjoint_invariant (I := I) (G := G)
+  refine ⟨b.toLinearMap₁₂, Representation.isInvariantForm_iff.2 fun g x y ↦ ?_, ⟨hsymm⟩, hpos,
+    fun a ha ↦ ?_⟩
+  · rw [adjointRepresentation_apply, adjointRepresentation_apply]
+    exact hinv g x y
+  · by_contra h
+    exact (hpos a h).ne' (ha a)
 
 /-- **Hunt's lemma.** For `X` and `Y` in the Lie algebra of a compact Lie group, some adjoint
 translate of `X` brackets to zero with `Y`. -/
