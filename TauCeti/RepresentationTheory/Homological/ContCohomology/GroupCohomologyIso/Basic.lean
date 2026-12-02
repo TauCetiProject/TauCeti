@@ -9,6 +9,7 @@ public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LowDegree
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFunctoriality
+import TauCeti.Algebra.Group.Submonoid.Operations
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 
 /-!
@@ -265,13 +266,6 @@ include hψ in
 private theorem apply_symm_smul (h : H) (m : M) : ψ (φ.symm h • m) = B.ρ h (ψ m) := by
   rw [hψ, φ.apply_symm_apply]
 
-/-- An isomorphism `φS : T ≃* S` of subgroups that agrees with `φ` has inverse agreeing with
-`φ.symm`. -/
-private theorem coe_symm_apply_of_compatible {T : Subgroup G} {S : Subgroup H} {φS : T ≃* S}
-    (hφS : ∀ t : T, (φS t : H) = φ t) (s : S) : (φS.symm s : G) = φ.symm s := by
-  apply φ.injective
-  simpa using (hφS (φS.symm s)).symm
-
 section CompatiblePairDegree1
 
 /-- A `1`-cochain of `G` in `M`, read as a `1`-cochain of `H` in `B`. -/
@@ -362,7 +356,7 @@ theorem explicitH1AddEquivGroupCohomology_explicitRes1
     apply explicitH1AddEquivGroupCohomology_mk
     intro s
     rw [TauCeti.groupCohomology.mapCocycles₁_apply]
-    simp [cocyclesMap1_apply, c, transport₁, coe_symm_apply_of_compatible φ hφS]
+    simp [cocyclesMap1_apply, c, transport₁, φ.coe_symm_apply_of_coe_apply hφS]
 
 end CompatiblePairDegree1
 
@@ -465,7 +459,7 @@ theorem explicitH2AddEquivGroupCohomology_explicitRes2
     apply explicitH2AddEquivGroupCohomology_mk
     intro s
     rw [TauCeti.groupCohomology.mapCocycles₂_apply]
-    simp [cocyclesMap2_apply, c, coe_symm_apply_of_compatible φ hφS]
+    simp [cocyclesMap2_apply, c, φ.coe_symm_apply_of_coe_apply hφS]
 
 end CompatiblePairDegree2
 
