@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Complex.ThricePuncturedSphere.Plumbing
 public import TauCeti.Geometry.Symplectic.Floer.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Annulus
+import TauCeti.Analysis.InnerProductSpace.Radial.Clamp
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Truncation
 import TauCeti.MeasureTheory.Function.Jacobian.Plane
 
 /-!
@@ -56,8 +58,8 @@ integrable over `Σ_L` for a smooth two-form `ω`,
 `TauCeti.Floer.rectangleIntegral_comp_endAnnulusChart`) are stated for maps defined on the whole
 pair of pants, while `u` is not defined at `ψ(1)`, inside the end `q` of `S`, and `u ∘ ψ` is not
 defined at the preimage of the other input of `S`, far out on the end at `∞` of `S'`. The proofs
-apply them to `u` composed with a radial clamp about the center of the end `q`, which agrees with
-`u` where those computations look.
+apply them to `u` composed with a radial clamp about the center of the end `q`
+(`TauCeti.radialClamp`), which agrees with `u` where those computations look.
 
 ## Main definitions
 
@@ -86,82 +88,11 @@ public section
 
 open Set Real Function MeasureTheory Manifold Filter TauCeti.ThricePuncturedSphere
 open TauCeti.ThricePuncturedSphere.Puncture
-open TauCeti.Complex (realChart contDiff_realChart equivRealProdCLM_symm_realChart)
+open TauCeti.Complex (realChart contDiff_realChart contDiffAt_realChart_of_real
+  equivRealProdCLM_symm_realChart)
 open scoped Topology
 
 namespace TauCeti.Floer
-
-/-! ### Radial clamps about the center of an end -/
-
-/-- The radius `a + (r - a) β ((r - a) / (b - a))`, `β` the smooth transition: it is `r` once
-`r` lies beyond `b` on the side away from `a`, it is `a` once `r` lies on the side of `a`, and it
-always lies between `a` and `r`. -/
-private noncomputable def clampRadius (a b r : ℝ) : ℝ :=
-  a + (r - a) * smoothTransition ((r - a) / (b - a))
-
-private theorem contDiff_clampRadius (a b : ℝ) {n : ℕ∞} :
-    ContDiff ℝ n (clampRadius a b) := by
-  unfold clampRadius
-  exact contDiff_const.add ((contDiff_id.sub contDiff_const).mul
-    (smoothTransition.contDiff.comp ((contDiff_id.sub contDiff_const).div_const _)))
-
-private theorem clampRadius_mem_uIcc (a b r : ℝ) : clampRadius a b r ∈ uIcc a r := by
-  have h₀ := smoothTransition.nonneg ((r - a) / (b - a))
-  have h₁ := smoothTransition.le_one ((r - a) / (b - a))
-  unfold clampRadius
-  rcases le_total a r with h | h
-  · rw [uIcc_of_le h]
-    constructor <;> nlinarith
-  · rw [uIcc_of_ge h]
-    constructor <;> nlinarith
-
-private theorem clampRadius_of_one_le {a b r : ℝ} (h : 1 ≤ (r - a) / (b - a)) :
-    clampRadius a b r = r := by
-  rw [clampRadius, smoothTransition.one_of_one_le h]
-  ring
-
-private theorem clampRadius_of_nonpos {a b r : ℝ} (h : (r - a) / (b - a) ≤ 0) :
-    clampRadius a b r = a := by
-  rw [clampRadius, smoothTransition.zero_of_nonpos h]
-  ring
-
-/-- The radial clamp `w ↦ c + (g(‖w - c‖) / ‖w - c‖) (w - c)` about `c`, for the radius
-`g = clampRadius a b`: it moves each point along its ray from `c` to the distance `g(‖w - c‖)`. -/
-private noncomputable def radialClamp (c : ℂ) (a b : ℝ) (w : ℂ) : ℂ :=
-  c + ((clampRadius a b ‖w - c‖ / ‖w - c‖ : ℝ) : ℂ) * (w - c)
-
-private theorem contDiffAt_radialClamp (c : ℂ) (a b : ℝ) {n : ℕ∞} {w : ℂ}
-    (hw : w ≠ c) : ContDiffAt ℝ n (radialClamp c a b) w := by
-  have hn : ContDiffAt ℝ n (fun w : ℂ ↦ ‖w - c‖) w :=
-    (contDiffAt_norm ℝ (sub_ne_zero.2 hw)).comp w (contDiffAt_id.sub contDiffAt_const)
-  have hg : ContDiffAt ℝ n (fun w : ℂ ↦ clampRadius a b ‖w - c‖ / ‖w - c‖) w :=
-    ((contDiff_clampRadius a b).contDiffAt.comp w hn).div hn
-      (norm_ne_zero_iff.2 (sub_ne_zero.2 hw))
-  exact contDiffAt_const.add ((Complex.ofRealCLM.contDiff.contDiffAt.comp w hg).mul
-    (contDiffAt_id.sub contDiffAt_const))
-
-/-- Beyond `b`, on the side away from `a`, the radial clamp is the identity. -/
-private theorem radialClamp_of_one_le {c : ℂ} {a b : ℝ} {w : ℂ}
-    (h : 1 ≤ (‖w - c‖ - a) / (b - a)) : radialClamp c a b w = w := by
-  rcases eq_or_ne w c with rfl | hw
-  · simp [radialClamp]
-  · have hn : ‖w - c‖ ≠ 0 := norm_ne_zero_iff.2 (sub_ne_zero.2 hw)
-    rw [radialClamp, clampRadius_of_one_le h, div_self hn, Complex.ofReal_one, one_mul,
-      add_sub_cancel]
-
-/-- The distance of the radial clamp from the center is the clamped radius. -/
-private theorem norm_radialClamp_sub {c : ℂ} {a b : ℝ} {w : ℂ} (hw : w ≠ c) :
-    ‖radialClamp c a b w - c‖ = |clampRadius a b ‖w - c‖| := by
-  have hn : ‖w - c‖ ≠ 0 := norm_ne_zero_iff.2 (sub_ne_zero.2 hw)
-  rw [radialClamp, add_sub_cancel_left, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_div,
-    abs_norm, div_mul_cancel₀ _ hn]
-
-/-- A point at distance less than `1` from the center of a finite end, other than the center, lies
-in the thrice-punctured sphere. -/
-private theorem ne_zero_and_ne_one_of_norm_sub_endCenter_lt {q : Puncture} (hq : q ≠ inf) {w : ℂ}
-    (hc : w ≠ q.endCenter) (h : ‖w - q.endCenter‖ < 1) : w ≠ 0 ∧ w ≠ 1 := by
-  refine ⟨fun h0 ↦ ?_, fun h1 ↦ ?_⟩ <;> [rw [h0] at hc h; rw [h1] at hc h] <;>
-    cases q <;> simp_all
 
 /-! ### Clamping a map of the plumbed sphere to maps of the two pairs of pants
 
@@ -217,8 +148,7 @@ private theorem innerClamp_mem_plumbedSphere (hq : q ≠ inf) (hL : 4 < L) {z : 
   rcases le_or_gt (innerClampHigh L) ‖w - q.endCenter‖ with h | h
   · rw [radialClamp_of_one_le ((one_le_div (by linarith)).2 (by linarith))]
     exact mem_plumbedSphere_of_le_norm_sub_endCenter (.inr hw) (by
-      have := innerClampLow_lt_innerClampHigh hL
-      unfold innerClampLow at this
+      unfold innerClampLow at hab
       linarith)
   · -- Inside the circle `s_q = L/2 + 1` the clamp lands between the two circles.
     have hg := clampRadius_mem_uIcc (innerClampLow L) (innerClampHigh L) ‖w - q.endCenter‖
@@ -241,16 +171,6 @@ private theorem innerClamp_mem_plumbedSphere (hq : q ≠ inf) (hL : 4 < L) {z : 
     exact mem_plumbedSphere_of_le_norm_sub_endCenter (.inr
       (ne_zero_and_ne_one_of_norm_sub_endCenter_lt hq hc' (by
         rw [hn]; linarith [innerClampHigh_lt_half hL]))) (by rw [hn]; exact hlow)
-
-/-- A map of the plane smooth over `ℝ` at a point is smooth at that point in real coordinates. -/
-private theorem contDiffAt_realChart_of_real {f : ℂ → ℂ} {n : ℕ∞} {z : ℝ × ℝ}
-    (hf : ContDiffAt ℝ n f (Complex.equivRealProdCLM.symm z)) :
-    ContDiffAt ℝ n (realChart f) z := by
-  have h : realChart f = Complex.equivRealProdCLM ∘ f ∘ Complex.equivRealProdCLM.symm :=
-    funext fun _ ↦ TauCeti.Complex.realChart_apply _ _
-  rw [h]
-  exact Complex.equivRealProdCLM.contDiff.contDiffAt.comp z
-    (hf.comp z Complex.equivRealProdCLM.symm.contDiff.contDiffAt)
 
 /-- The inner clamp is smooth on the receiving pair of pants. -/
 private theorem contDiffAt_innerClamp {n : ℕ∞} {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal) :
@@ -450,14 +370,7 @@ private theorem endAnnulusChart_mem_and_fst_positiveEndCoord_mem (p : Puncture) 
     (ha : 0 ≤ a) (hb : 0 ≤ b) (y : ℝ × ℝ) :
     endAnnulusChart p a b y ∈ thricePuncturedSphereReal ∧
       (positiveEndCoord p (endAnnulusChart p a b y)).1 ∈ uIcc a b := by
-  have h₀ := smoothTransition.nonneg y.1
-  have h₁ := smoothTransition.le_one y.1
-  have hmem : a + (b - a) * smoothTransition y.1 ∈ uIcc a b := by
-    rcases le_total a b with h | h
-    · rw [uIcc_of_le h]
-      constructor <;> nlinarith
-    · rw [uIcc_of_ge h]
-      constructor <;> nlinarith
+  have hmem := add_sub_mul_smoothTransition_mem_uIcc a b y.1
   rw [endAnnulusChart_apply, fst_positiveEndCoord, re_endCoord_endChart, endSign_mul_endSign_mul]
   refine ⟨endChart_mem_thricePuncturedSphereReal ?_, hmem⟩
   rw [endSign_mul_endSign_mul]
@@ -648,23 +561,42 @@ private theorem endChart_zero_mem_and (p : Puncture) (t : ℝ) :
     (by simpa using norm_symm_endChart_zero_le p t), ?_⟩
   rw [fst_positiveEndCoord, re_endCoord_endChart, mul_zero]
 
-/-- The integrand `φ(∂_s f, ∂_t f)` of the area only depends on the germ of `f`. -/
-private theorem apply_mfderiv_congr {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    (φ : RoughForm I M F 2) {f g : ℝ × ℝ → M} {z : ℝ × ℝ} (h : f =ᶠ[𝓝 z] g) :
-    φ (f z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I f z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I f z (0, 1)] =
-      φ (g z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I g z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I g z (0, 1)] := by
-  rw [h.mfderiv_eq]
-  exact congrArg (fun x : M ↦ φ x ![mfderiv 𝓘(ℝ, ℝ × ℝ) I g z (1, 0),
-    mfderiv 𝓘(ℝ, ℝ × ℝ) I g z (0, 1)]) h.eq_of_nhds
+/-- The circles at height `0` of the three ends lie at height at most `0` on a finite end `q`. -/
+private theorem fst_positiveEndCoord_endChart_zero_le (hq : q ≠ inf) (p : Puncture) (t : ℝ) :
+    (positiveEndCoord q (endChart p (0, t))).1 ≤ 0 := by
+  rcases eq_or_ne p q with rfl | hpq
+  · exact (endChart_zero_mem_and p t).2.2.le
+  rw [fst_positiveEndCoord, endSign_eq_one hq, one_mul]
+  refine re_endCoord_nonpos_of_le_norm_sub_endCenter hq ?_
+  have hw : ‖Complex.equivRealProdCLM.symm (endChart p (0, t)) - p.endCenter‖ = ‖p.endScale‖ := by
+    rw [endChart_mk, ContinuousLinearEquiv.symm_apply_apply, norm_cylindricalEndLift_sub_endCenter]
+    simp
+  rcases eq_or_ne p inf with rfl | hp
+  · -- The circle at height `0` of the output end is the circle `‖w‖ = 2`.
+    rw [endCenter_inf, sub_zero, endScale_inf, show ‖(2 : ℂ)‖ = 2 by norm_num] at hw
+    have := norm_sub_norm_le (Complex.equivRealProdCLM.symm (endChart inf (0, t))) q.endCenter
+    linarith [q.norm_endCenter_le_one]
+  · have := one_sub_norm_sub_endCenter_le hp hq hpq.symm
+      (Complex.equivRealProdCLM.symm (endChart p (0, t)))
+    rw [hw, norm_endScale hp] at this
+    linarith
 
-/-- On a measurable set near each point of which `f` and `g` agree, `f` and `g` have the same
-area. -/
-private theorem setIntegral_apply_mfderiv_congr {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] (φ : RoughForm I M F 2) {f g : ℝ × ℝ → M} {s : Set (ℝ × ℝ)}
-    (hs : MeasurableSet s) (h : ∀ z ∈ s, f =ᶠ[𝓝 z] g) :
-    ∫ z in s, φ (f z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I f z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I f z (0, 1)] =
-      ∫ z in s, φ (g z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I g z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I g z (0, 1)] :=
-  setIntegral_congr_fun hs fun z hz ↦ apply_mfderiv_congr φ (h z hz)
+omit [TopologicalSpace M] in
+/-- The outer clamp does not change `u ∘ ψ` on the circles at height `0` of the ends. -/
+private theorem comp_outerClamp_endChart_zero (hq : q ≠ inf) (hL : 4 < L) (u : ℝ × ℝ → M)
+    (p : Puncture) (t : ℝ) :
+    (u ∘ outerClamp q L) (endChart p (0, t)) =
+      u (realChart (q.plumbingMap L) (endChart p (0, t))) :=
+  comp_outerClamp_apply hq hL u (endChart_zero_mem_and p t).1
+    ((endChart_zero_mem_and p t).2.1.trans (by linarith))
+
+omit [TopologicalSpace M] in
+/-- The inner clamp does not change `u` on the circles at height `0` of the ends. -/
+private theorem comp_innerClamp_endChart_zero (hq : q ≠ inf) (hL : 4 < L) (u : ℝ × ℝ → M)
+    (p : Puncture) (t : ℝ) :
+    (u ∘ innerClamp q L) (endChart p (0, t)) = u (endChart p (0, t)) :=
+  comp_innerClamp_apply hq hL u (endChart_zero_mem_and p t).1
+    ((fst_positiveEndCoord_endChart_zero_le hq p t).trans (by linarith))
 
 /-- The three pieces of the cap of the receiving input are `C¹`, and they meet. -/
 private theorem plumbedNeckCap_pieces (hq : q ≠ inf) (hL : 4 < L) {u : ℝ × ℝ → M}
@@ -686,13 +618,9 @@ private theorem plumbedNeckCap_pieces (hq : q ≠ inf) (hL : 4 < L) {u : ℝ × 
         (u ∘ endAnnulusChart q (L / 2) 0) (0, t) := by
   have hL2 : (0 : ℝ) ≤ L / 2 := by linarith
   have hv := contMDiffOn_comp_outerClamp hq hL hu
-  have hend (p : Puncture) (t : ℝ) :
-      u (realChart (q.plumbingMap L) (endChart p (0, t))) =
-        (u ∘ outerClamp q L) (endChart p (0, t)) :=
-    (comp_outerClamp_apply hq hL u (endChart_zero_mem_and p t).1
-      ((endChart_zero_mem_and p t).2.1.trans hL2)).symm
-  have hG := contMDiff_pairOfPantsGluedDisc hv hD₀ hD₁ h₀₁ h₁₀ (fun t ↦ (h₀ t).trans (hend _ t))
-    (fun t ↦ (h₁ t).trans (hend _ t))
+  have hG := contMDiff_pairOfPantsGluedDisc hv hD₀ hD₁ h₀₁ h₁₀
+    (fun t ↦ (h₀ t).trans (comp_outerClamp_endChart_zero hq hL u _ t).symm)
+    (fun t ↦ (h₁ t).trans (comp_outerClamp_endChart_zero hq hL u _ t).symm)
   rw [pairOfPantsGluedDisc_comp_outerClamp hq hL] at hG
   have hA := contMDiff_comp_endAnnulusChart hv inf le_rfl hL2
   rw [comp_assoc, comp_outerClamp_comp_endAnnulusChart hq hL u] at hA
@@ -755,11 +683,6 @@ theorem rectangleIntegral_plumbedNeckCap [IsManifold I 1 M] {φ : RoughForm I M 
   obtain ⟨hG, hA, hB, j₁, j₂⟩ := plumbedNeckCap_pieces hq hL hu hD₀ hD₁ h₀₁ h₁₀ h₀ h₁
   have hv := contMDiffOn_comp_outerClamp hq hL hu
   have hcu := contMDiffOn_comp_innerClamp hq hL hu
-  have hend (p : Puncture) (t : ℝ) :
-      u (realChart (q.plumbingMap L) (endChart p (0, t))) =
-        (u ∘ outerClamp q L) (endChart p (0, t)) :=
-    (comp_outerClamp_apply hq hL u (endChart_zero_mem_and p t).1
-      ((endChart_zero_mem_and p t).2.1.trans hL2)).symm
   -- The clamped maps have the same areas on the core, the neck annulus and the end annulus.
   have hmeas (p : Puncture) : MeasurableSet (Complex.equivRealProdCLM.symm ⁻¹' truncation (L / 2) ∩
       {z | 0 < (positiveEndCoord p z).1}) := (measurableSet_preimage_truncation _).inter
@@ -773,40 +696,62 @@ theorem rectangleIntegral_plumbedNeckCap [IsManifold I 1 M] {φ : RoughForm I M 
   have hann := setIntegral_apply_mfderiv_congr φ (hmeas q) fun z hz ↦
     have h := mem_preimage_truncation_iff.1 hz.1
     comp_innerClamp_eventuallyEq hq hL u h.1 (h.2 q)
-  rw [plumbedNeckCap_def, rectangleIntegral_rectangleTrans hφ (contMDiff_rectangleTrans hG hA j₁)
-      hB j₂, rectangleIntegral_rectangleTrans hφ hG hA j₁,
-    ← pairOfPantsGluedDisc_comp_outerClamp hq hL,
-    rectangleIntegral_pairOfPantsGluedDisc hφ hv hD₀ hD₁ h₀₁ h₁₀
-      (fun t ↦ (h₀ t).trans (hend _ t)) (fun t ↦ (h₁ t).trans (hend _ t)), hcore,
-    ← comp_outerClamp_comp_endAnnulusChart hq hL u, ← comp_assoc,
-    rectangleIntegral_comp_endAnnulusChart hφ hv inf le_rfl hL2,
-    rectangleIntegral_comp_endChart hφ hv inf le_rfl hL2, hneck,
-    ← comp_innerClamp_comp_endAnnulusChart hq hL u, ← comp_assoc,
-    rectangleIntegral_comp_endAnnulusChart hφ hcu q hL2 le_rfl,
+  -- The disc glued from `D₀` and `D₁` along `u ∘ ψ`.
+  have hGD := rectangleIntegral_pairOfPantsGluedDisc hφ hv hD₀ hD₁ h₀₁ h₁₀
+    (fun t ↦ (h₀ t).trans (comp_outerClamp_endChart_zero hq hL u _ t).symm)
+    (fun t ↦ (h₁ t).trans (comp_outerClamp_endChart_zero hq hL u _ t).symm)
+  rw [pairOfPantsGluedDisc_comp_outerClamp hq hL, hcore] at hGD
+  -- That disc followed by `u ∘ ψ` along the neck annulus of the inserted pair of pants.
+  have hGA := rectangleIntegral_rectangleTrans_comp_endAnnulusChart hφ hv inf hG
+    (fun t ↦ (pairOfPantsGluedDisc_mk_one _ _ _ t).trans
+      (comp_outerClamp_endChart_zero hq hL u inf t).symm) hL2
+  rw [comp_assoc, comp_outerClamp_comp_endAnnulusChart hq hL u, hneck] at hGA
+  -- `u` along the neck annulus of the receiving pair of pants, from the middle of the neck down.
+  have hBA := rectangleIntegral_comp_endAnnulusChart hφ hcu q hL2 le_rfl
+  rw [comp_assoc, comp_innerClamp_comp_endAnnulusChart hq hL u,
     rectangleIntegral_symm_fst φ _ (q.endSign * 0) 0 (q.endSign * (L / 2)) 1,
-    rectangleIntegral_comp_endChart hφ hcu q le_rfl hL2, hann, endSign_inf, endSign_eq_one hq,
-    neg_one_smul, one_smul]
+    rectangleIntegral_comp_endChart hφ hcu q le_rfl hL2, hann] at hBA
+  rw [plumbedNeckCap_def, rectangleIntegral_rectangleTrans hφ (contMDiff_rectangleTrans hG hA j₁)
+      hB j₂, hGA, hGD, hBA, endSign_inf, endSign_eq_one hq, neg_one_smul, one_smul]
   abel
 
-/-- The circles at height `0` of the three ends lie at height at most `0` on a finite end `q`. -/
-private theorem fst_positiveEndCoord_endChart_zero_le (hq : q ≠ inf) (p : Puncture) (t : ℝ) :
-    (positiveEndCoord q (endChart p (0, t))).1 ≤ 0 := by
-  rcases eq_or_ne p q with rfl | hpq
-  · exact (endChart_zero_mem_and p t).2.2.le
-  rw [fst_positiveEndCoord, endSign_eq_one hq, one_mul]
-  refine re_endCoord_nonpos_of_le_norm_sub_endCenter hq ?_
-  have hw : ‖Complex.equivRealProdCLM.symm (endChart p (0, t)) - p.endCenter‖ = ‖p.endScale‖ := by
-    rw [endChart_mk, ContinuousLinearEquiv.symm_apply_apply, norm_cylindricalEndLift_sub_endCenter]
-    simp
-  rcases eq_or_ne p inf with rfl | hp
-  · -- The circle at height `0` of the output end is the circle `‖w‖ = 2`.
-    rw [endCenter_inf, sub_zero, endScale_inf, show ‖(2 : ℂ)‖ = 2 by norm_num] at hw
-    have := norm_sub_norm_le (Complex.equivRealProdCLM.symm (endChart inf (0, t))) q.endCenter
-    linarith [q.norm_endCenter_le_one]
-  · have := one_sub_norm_sub_endCenter_le hp hq hpq.symm
-      (Complex.equivRealProdCLM.symm (endChart p (0, t)))
-    rw [hw, norm_endScale hp] at this
-    linarith
+/-- The two discs glued along `u` into the cap of the output, the cap of the receiving input and
+the cap of the other input `r`, in the order of the inputs `0` and `1`, are `C¹`, share their seam
+and end at the loops of `u` clamped by the inner clamp along the circles at height `0` of the
+inputs. -/
+private theorem plumbedGluedDisc_pieces (hq : q ≠ inf) {r : Puncture} (hrq : r ≠ q)
+    (hr : r ≠ inf) (hL : 4 < L) {u : ℝ × ℝ → M}
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
+      Complex.equivRealProdCLM.symm z ≠ 1) ∧
+      Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1}) {D₀ D₁ D : ℝ × ℝ → M}
+    (hD₀ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 D₀) (hD₁ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 D₁)
+    (hD : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 D)
+    (h₀₁ : ∀ s, D₀ (s, 1) = D₁ (s, 0)) (h₁₀ : ∀ s, D₁ (s, 1) = D₀ (s, 0))
+    (h₀ : ∀ t, D₀ (1, t) = u (realChart (q.plumbingMap L) (endChart zero (0, t))))
+    (h₁ : ∀ t, D₁ (1, t) = u (realChart (q.plumbingMap L) (endChart one (0, t))))
+    (hDr : ∀ t, D (1, t) = u (endChart r (0, t)))
+    (hs₀ : ∀ s, D (s, 0) = plumbedNeckCap q L D₀ D₁ u (s, 1))
+    (hs₁ : ∀ s, D (s, 1) = plumbedNeckCap q L D₀ D₁ u (s, 0)) :
+    ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 (if q = zero then plumbedNeckCap q L D₀ D₁ u else D) ∧
+      ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 (if q = zero then D else plumbedNeckCap q L D₀ D₁ u) ∧
+      (∀ s, (if q = zero then plumbedNeckCap q L D₀ D₁ u else D) (s, 1) =
+        (if q = zero then D else plumbedNeckCap q L D₀ D₁ u) (s, 0)) ∧
+      (∀ s, (if q = zero then D else plumbedNeckCap q L D₀ D₁ u) (s, 1) =
+        (if q = zero then plumbedNeckCap q L D₀ D₁ u else D) (s, 0)) ∧
+      (∀ t, (if q = zero then plumbedNeckCap q L D₀ D₁ u else D) (1, t) =
+        (u ∘ innerClamp q L) (endChart zero (0, t))) ∧
+      ∀ t, (if q = zero then D else plumbedNeckCap q L D₀ D₁ u) (1, t) =
+        (u ∘ innerClamp q L) (endChart one (0, t)) := by
+  have hN := contMDiff_plumbedNeckCap hq hL hu hD₀ hD₁ h₀₁ h₁₀ h₀ h₁
+  have hNe (t : ℝ) : plumbedNeckCap q L D₀ D₁ u (1, t) = (u ∘ innerClamp q L) (endChart q (0, t)) :=
+    (plumbedNeckCap_mk_one _ _ _ _ _ t).trans (comp_innerClamp_endChart_zero hq hL u q t).symm
+  have hDe (t : ℝ) : D (1, t) = (u ∘ innerClamp q L) (endChart r (0, t)) :=
+    (hDr t).trans (comp_innerClamp_endChart_zero hq hL u r t).symm
+  rcases eq_zero_and_eq_one_or_eq_one_and_eq_zero hq hrq hr with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+  · simp only [ite_true]
+    exact ⟨hN, hD, fun s ↦ (hs₀ s).symm, hs₁, hNe, hDe⟩
+  · simp only [reduceCtorEq, ite_false]
+    exact ⟨hD, hN, hs₁, fun s ↦ (hs₀ s).symm, hDe, hNe⟩
 
 /-- **The cap of the output is `C¹`.** Under the hypotheses of
 `TauCeti.Floer.contMDiff_plumbedNeckCap`, for a `C¹` map `D` ending at the loop of `u` along the
@@ -826,23 +771,10 @@ theorem contMDiff_plumbedGluedDisc (hq : q ≠ inf) {r : Puncture} (hrq : r ≠ 
     (hs₀ : ∀ s, D (s, 0) = plumbedNeckCap q L D₀ D₁ u (s, 1))
     (hs₁ : ∀ s, D (s, 1) = plumbedNeckCap q L D₀ D₁ u (s, 0)) :
     ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 (plumbedGluedDisc q L D₀ D₁ D u) := by
-  have hL2 : (0 : ℝ) ≤ L / 2 := by linarith
-  have hcu := contMDiffOn_comp_innerClamp hq hL hu
-  have hN := contMDiff_plumbedNeckCap hq hL hu hD₀ hD₁ h₀₁ h₁₀ h₀ h₁
-  have hend (p : Puncture) (t : ℝ) :
-      u (endChart p (0, t)) = (u ∘ innerClamp q L) (endChart p (0, t)) :=
-    (comp_innerClamp_apply hq hL u (endChart_zero_mem_and p t).1
-      ((fst_positiveEndCoord_endChart_zero_le hq p t).trans hL2)).symm
+  obtain ⟨hA, hB, hAB, hBA, hAe, hBe⟩ :=
+    plumbedGluedDisc_pieces hq hrq hr hL hu hD₀ hD₁ hD h₀₁ h₁₀ h₀ h₁ hDr hs₀ hs₁
   rw [plumbedGluedDisc_def, ← pairOfPantsGluedDisc_comp_innerClamp hq hL]
-  rcases eq_zero_and_eq_one_or_eq_one_and_eq_zero hq hrq hr with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-  · simp only [ite_true]
-    exact contMDiff_pairOfPantsGluedDisc hcu hN hD (fun s ↦ (hs₀ s).symm) hs₁
-      (fun t ↦ (plumbedNeckCap_mk_one _ _ _ _ _ t).trans (hend _ t))
-      (fun t ↦ (hDr t).trans (hend _ t))
-  · simp only [reduceCtorEq, ite_false]
-    exact contMDiff_pairOfPantsGluedDisc hcu hD hN hs₁ (fun s ↦ (hs₀ s).symm)
-      (fun t ↦ (hDr t).trans (hend _ t))
-      (fun t ↦ (plumbedNeckCap_mk_one _ _ _ _ _ t).trans (hend _ t))
+  exact contMDiff_pairOfPantsGluedDisc (contMDiffOn_comp_innerClamp hq hL hu) hA hB hAB hBA hAe hBe
 
 /-- **The area of the cap of the output.** Let `D` be a `C¹` map ending at the loop of `u` along the
 circle at height `0` of the other input `r` of the receiving pair of pants, sharing its seam with
@@ -870,176 +802,15 @@ theorem rectangleIntegral_plumbedGluedDisc [IsManifold I 1 M] {φ : RoughForm I 
         ∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation 0,
           φ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] := by
   have hL2 : (0 : ℝ) ≤ L / 2 := by linarith
-  have hcu := contMDiffOn_comp_innerClamp hq hL hu
-  have hN := contMDiff_plumbedNeckCap hq hL hu hD₀ hD₁ h₀₁ h₁₀ h₀ h₁
-  have hend (p : Puncture) (t : ℝ) :
-      u (endChart p (0, t)) = (u ∘ innerClamp q L) (endChart p (0, t)) :=
-    (comp_innerClamp_apply hq hL u (endChart_zero_mem_and p t).1
-      ((fst_positiveEndCoord_endChart_zero_le hq p t).trans hL2)).symm
+  obtain ⟨hA, hB, hAB, hBA, hAe, hBe⟩ :=
+    plumbedGluedDisc_pieces hq hrq hr hL hu hD₀ hD₁ hD h₀₁ h₁₀ h₀ h₁ hDr hs₀ hs₁
   have hcore := setIntegral_apply_mfderiv_congr φ (measurableSet_preimage_truncation 0)
     fun z hz ↦ have h := mem_preimage_truncation_iff.1 hz
       comp_innerClamp_eventuallyEq hq hL u h.1 ((h.2 q).trans hL2)
-  rw [plumbedGluedDisc_def, ← pairOfPantsGluedDisc_comp_innerClamp hq hL]
-  rcases eq_zero_and_eq_one_or_eq_one_and_eq_zero hq hrq hr with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-  · simp only [ite_true]
-    rw [rectangleIntegral_pairOfPantsGluedDisc hφ hcu hN hD (fun s ↦ (hs₀ s).symm) hs₁
-      (fun t ↦ (plumbedNeckCap_mk_one _ _ _ _ _ t).trans (hend _ t))
-      (fun t ↦ (hDr t).trans (hend _ t)), hcore]
-  · simp only [reduceCtorEq, ite_false]
-    rw [rectangleIntegral_pairOfPantsGluedDisc hφ hcu hD hN hs₁ (fun s ↦ (hs₀ s).symm)
-      (fun t ↦ (hDr t).trans (hend _ t))
-      (fun t ↦ (plumbedNeckCap_mk_one _ _ _ _ _ t).trans (hend _ t)), hcore]
-    abel
-
-/-- The points of `S` at height at most `c ≥ 0` on the end `p` are the core `S₀`, the annulus of
-`p` between the heights `0` and `c`, and the parts of the two other ends beyond the height `0`. -/
-private theorem inter_fst_positiveEndCoord_le_eq {p p₁ p₂ : Puncture} (h₁ : p₁ ≠ p) (h₂ : p₂ ≠ p)
-    (h₁₂ : p₁ ≠ p₂) {c : ℝ} (hc : 0 ≤ c) :
-    thricePuncturedSphereReal ∩ {z | (positiveEndCoord p z).1 ≤ c} =
-      ((Complex.equivRealProdCLM.symm ⁻¹' truncation 0 ∪
-        (Complex.equivRealProdCLM.symm ⁻¹' truncation c ∩ {z | 0 < (positiveEndCoord p z).1})) ∪
-        (thricePuncturedSphereReal ∩ {z | 0 < (positiveEndCoord p₁ z).1})) ∪
-        (thricePuncturedSphereReal ∩ {z | 0 < (positiveEndCoord p₂ z).1}) := by
-  have hall (x : Puncture) : x = p ∨ x = p₁ ∨ x = p₂ := by
-    cases x <;> cases p <;> cases p₁ <;> cases p₂ <;> simp_all
-  ext z
-  simp only [mem_inter_iff, mem_union, mem_preimage_truncation_iff, mem_ofPred_eq]
-  constructor
-  · rintro ⟨hz, hzc⟩
-    by_cases hp : 0 < (positiveEndCoord p z).1
-    · refine .inl (.inl (.inr ⟨⟨hz, fun x ↦ ?_⟩, hp⟩))
-      rcases eq_or_ne x p with rfl | hx
-      · exact hzc
-      · exact (fst_positiveEndCoord_nonpos_of_ne hx.symm hp).trans hc
-    by_cases hp₁ : 0 < (positiveEndCoord p₁ z).1
-    · exact .inl (.inr ⟨hz, hp₁⟩)
-    by_cases hp₂ : 0 < (positiveEndCoord p₂ z).1
-    · exact .inr ⟨hz, hp₂⟩
-    refine .inl (.inl (.inl ⟨hz, fun x ↦ ?_⟩))
-    rcases hall x with rfl | rfl | rfl <;> exact not_lt.1 ‹_›
-  · rintro (((⟨hz, h⟩ | ⟨⟨hz, h⟩, -⟩) | ⟨hz, h⟩) | ⟨hz, h⟩)
-    · exact ⟨hz, (h p).trans hc⟩
-    · exact ⟨hz, h p⟩
-    · exact ⟨hz, (fst_positiveEndCoord_nonpos_of_ne h₁ h).trans hc⟩
-    · exact ⟨hz, (fst_positiveEndCoord_nonpos_of_ne h₂ h).trans hc⟩
-
-/-- **The part of a pair of pants inside a circle of one end, as core, annulus and two ends.** For
-an end `p` and a height `c ≥ 0`, the integral over the points of `S` at height at most `c` on the
-end `p` is the sum of the integrals over the core `S₀`, over the annulus of `p` between the heights
-`0` and `c`, and over the parts of the two other ends beyond the height `0`, which are pairwise
-disjoint. -/
-private theorem setIntegral_inter_fst_positiveEndCoord_le {f : ℝ × ℝ → F}
-    {p p₁ p₂ : Puncture} (h₁ : p₁ ≠ p) (h₂ : p₂ ≠ p) (h₁₂ : p₁ ≠ p₂) {c : ℝ} (hc : 0 ≤ c)
-    (hf : IntegrableOn f (thricePuncturedSphereReal ∩ {z | (positiveEndCoord p z).1 ≤ c})) :
-    ∫ z in thricePuncturedSphereReal ∩ {z | (positiveEndCoord p z).1 ≤ c}, f z =
-      (∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation 0, f z) +
-        (∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation c ∩
-          {z | 0 < (positiveEndCoord p z).1}, f z) +
-        (∫ z in thricePuncturedSphereReal ∩ {z | 0 < (positiveEndCoord p₁ z).1}, f z) +
-        ∫ z in thricePuncturedSphereReal ∩ {z | 0 < (positiveEndCoord p₂ z).1}, f z := by
-  have hmeas (x : Puncture) : MeasurableSet {z : ℝ × ℝ | 0 < (positiveEndCoord x z).1} :=
-    measurableSet_lt measurable_const (measurable_positiveEndCoord x).fst
-  have hS := isOpen_thricePuncturedSphereReal.measurableSet
-  have d₀₁ : Disjoint (Complex.equivRealProdCLM.symm ⁻¹' truncation 0)
-      (Complex.equivRealProdCLM.symm ⁻¹' truncation c ∩ {z | 0 < (positiveEndCoord p z).1}) :=
-    disjoint_left.2 fun z hz₀ hz₁ ↦ (not_lt.2 ((mem_preimage_truncation_iff.1 hz₀).2 p)) hz₁.2
-  have d₁₂ : Disjoint (Complex.equivRealProdCLM.symm ⁻¹' truncation 0 ∪
-      (Complex.equivRealProdCLM.symm ⁻¹' truncation c ∩ {z | 0 < (positiveEndCoord p z).1}))
-      (thricePuncturedSphereReal ∩ {z | 0 < (positiveEndCoord p₁ z).1}) :=
-    disjoint_left.2 fun z hz hz₂ ↦ by
-      rcases hz with hz | hz
-      · exact (not_lt.2 ((mem_preimage_truncation_iff.1 hz).2 p₁)) hz₂.2
-      · exact (not_lt.2 (fst_positiveEndCoord_nonpos_of_ne h₁.symm hz.2)) hz₂.2
-  have d₂₃ : Disjoint ((Complex.equivRealProdCLM.symm ⁻¹' truncation 0 ∪
-      (Complex.equivRealProdCLM.symm ⁻¹' truncation c ∩ {z | 0 < (positiveEndCoord p z).1})) ∪
-      (thricePuncturedSphereReal ∩ {z | 0 < (positiveEndCoord p₁ z).1}))
-      (thricePuncturedSphereReal ∩ {z | 0 < (positiveEndCoord p₂ z).1}) :=
-    disjoint_left.2 fun z hz hz₃ ↦ by
-      rcases hz with (hz | hz) | hz
-      · exact (not_lt.2 ((mem_preimage_truncation_iff.1 hz).2 p₂)) hz₃.2
-      · exact (not_lt.2 (fst_positiveEndCoord_nonpos_of_ne h₂.symm hz.2)) hz₃.2
-      · exact (not_lt.2 (fst_positiveEndCoord_nonpos_of_ne h₁₂ hz.2)) hz₃.2
-  rw [inter_fst_positiveEndCoord_le_eq h₁ h₂ h₁₂ hc] at hf ⊢
-  rw [setIntegral_union d₂₃ (hS.inter (hmeas p₂)) (hf.mono_set subset_union_left)
-      (hf.mono_set subset_union_right),
-    setIntegral_union d₁₂ (hS.inter (hmeas p₁))
-      (hf.mono_set (subset_union_left.trans subset_union_left))
-      (hf.mono_set (subset_union_right.trans subset_union_left)),
-    setIntegral_union d₀₁ ((measurableSet_preimage_truncation c).inter (hmeas p))
-      (hf.mono_set (subset_union_left.trans (subset_union_left.trans subset_union_left)))
-      (hf.mono_set (subset_union_right.trans (subset_union_left.trans subset_union_left)))]
-
-/-- **The plumbed sphere as its two pieces.** The plumbed four-punctured sphere `ℂ ∖ {0, 1, ψ(1)}`
-is the part of the receiving pair of pants at height at most `L/2` on the end `q`, together with the
-image under `ψ` of the part of the inserted pair of pants at height at most `L/2` on its end at
-`∞`. -/
-private theorem plumbedSphere_eq_union (hq : q ≠ inf) (hL : 0 < L) :
-    {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧ Complex.equivRealProdCLM.symm z ≠ 1) ∧
-        Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1} =
-      (thricePuncturedSphereReal ∩ {z | (positiveEndCoord q z).1 ≤ L / 2}) ∪
-        realChart (q.plumbingMap L) ''
-          (thricePuncturedSphereReal ∩ {z | (positiveEndCoord inf z).1 ≤ L / 2}) := by
-  ext z
-  simp only [mem_ofPred_eq, mem_union, mem_inter_iff, mem_image]
-  constructor
-  · rintro ⟨hw, hψ⟩
-    by_cases h : (positiveEndCoord q z).1 ≤ L / 2
-    · exact .inl ⟨mem_thricePuncturedSphereReal_iff.2 hw, h⟩
-    -- Deep in the end `q`, the point is the image of `(w - c_q) / ψ'`.
-    have hwc := ne_endCenter hw q
-    refine .inr ⟨Complex.equivRealProdCLM ((Complex.equivRealProdCLM.symm z - q.endCenter) /
-      q.plumbingFactor L), ⟨mem_thricePuncturedSphereReal_iff.2 ?_, ?_⟩, ?_⟩
-    · rw [ContinuousLinearEquiv.symm_apply_apply]
-      exact sub_endCenter_div_plumbingFactor_ne_zero_and_ne_one q L ⟨hw, hψ⟩
-    · rw [fst_positiveEndCoord, ContinuousLinearEquiv.symm_apply_apply,
-        re_endCoord_inf_sub_endCenter_div q L hwc, endSign_inf]
-      rw [fst_positiveEndCoord, endSign_eq_one hq, one_mul] at h
-      linarith
-    · rw [TauCeti.Complex.realChart_apply, ContinuousLinearEquiv.symm_apply_apply,
-        plumbingMap_sub_endCenter_div, ContinuousLinearEquiv.apply_symm_apply]
-  · rintro (⟨hz, h⟩ | ⟨z', ⟨hz', h⟩, rfl⟩)
-    · exact mem_plumbedSphere_of_endSign_mul_re_endCoord_le hq hL
-        (mem_thricePuncturedSphereReal_iff.1 hz) (by rwa [fst_positiveEndCoord] at h)
-    · exact realChart_plumbingMap_mem_plumbedSphere hq hL
-        (mem_thricePuncturedSphereReal_iff.1 hz') (by rwa [fst_positiveEndCoord] at h)
-
-/-- The two pieces of the plumbed sphere meet only on the circle `s_q = L/2`, a null set. -/
-private theorem aedisjoint_inter_image (hq : q ≠ inf) :
-    AEDisjoint volume (thricePuncturedSphereReal ∩ {z | (positiveEndCoord q z).1 ≤ L / 2})
-      (realChart (q.plumbingMap L) ''
-        (thricePuncturedSphereReal ∩ {z | (positiveEndCoord inf z).1 ≤ L / 2})) := by
-  set C := Metric.sphere q.endCenter (‖q.endScale‖ * Real.exp (-(π * L)))
-  have hsub : (thricePuncturedSphereReal ∩ {z | (positiveEndCoord q z).1 ≤ L / 2}) ∩
-      realChart (q.plumbingMap L) ''
-        (thricePuncturedSphereReal ∩ {z | (positiveEndCoord inf z).1 ≤ L / 2}) ⊆
-      Complex.equivRealProdCLM.symm ⁻¹' C := by
-    rintro z ⟨⟨hz, hzq⟩, w, ⟨hw, hwi⟩, rfl⟩
-    have hw0 := (mem_thricePuncturedSphereReal_iff.1 hw).1
-    simp only [mem_ofPred_eq, fst_positiveEndCoord, endSign_eq_one hq, one_mul, endSign_inf,
-      neg_one_mul, equivRealProdCLM_symm_realChart] at hzq hwi
-    simp only [mem_preimage, equivRealProdCLM_symm_realChart]
-    set p := q.plumbingMap L (Complex.equivRealProdCLM.symm w)
-    have hpc : p ≠ q.endCenter := fun h ↦
-      hw0 (q.plumbingMap_injective L (h.trans (q.plumbingMap_zero L).symm))
-    have h₁ : L / 2 ≤ (q.endCoord p).re := by
-      rw [re_endCoord_plumbingMap q L hw0]
-      linarith
-    have hpos : 0 < ‖(p - q.endCenter) / q.endScale‖ :=
-      norm_pos_iff.2 (div_ne_zero (sub_ne_zero.2 hpc) q.endScale_ne_zero)
-    have hlog : Real.log ‖(p - q.endCenter) / q.endScale‖ = -(π * L) := by
-      have heq := le_antisymm hzq h₁
-      rw [re_endCoord] at heq
-      field_simp at heq
-      linarith
-    have hexp := Real.exp_log hpos
-    rw [hlog, norm_div, eq_div_iff (norm_ne_zero_iff.2 q.endScale_ne_zero)] at hexp
-    rw [Metric.mem_sphere, dist_eq_norm, ← hexp, mul_comm]
-  refine measure_mono_null hsub ?_
-  have hsymm : (Complex.equivRealProdCLM.symm : ℝ × ℝ → ℂ) = Complex.measurableEquivRealProd.symm :=
-    rfl
-  rw [hsymm, (Complex.volume_preserving_equiv_real_prod.symm _).measure_preimage
-    Metric.isClosed_sphere.measurableSet.nullMeasurableSet]
-  exact Measure.addHaar_sphere volume _ _
+  rw [plumbedGluedDisc_def, ← pairOfPantsGluedDisc_comp_innerClamp hq hL,
+    rectangleIntegral_pairOfPantsGluedDisc hφ (contMDiffOn_comp_innerClamp hq hL hu) hA hB hAB hBA
+      hAe hBe, hcore]
+  split_ifs <;> abel
 
 /-- **The area over the inserted piece.** The area of `u` over the image under `ψ` of the part of
 the inserted pair of pants at height at most `L/2` on its end at `∞` is the area of `u ∘ ψ` over
@@ -1078,8 +849,9 @@ private theorem setIntegral_image_plumbingMap [IsManifold I (⊤ : ℕ∞) M] (�
   have hψB : realChart (q.plumbingMap L) '' B ⊆ {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
       Complex.equivRealProdCLM.symm z ≠ 1) ∧
       Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1} := by
-    rw [plumbedSphere_eq_union hq hL]
-    exact subset_union_right
+    rintro _ ⟨w, ⟨hw, hwi⟩, rfl⟩
+    exact realChart_plumbingMap_mem_plumbedSphere hq hL (mem_thricePuncturedSphereReal_iff.1 hw)
+      (by rwa [mem_ofPred_eq, fst_positiveEndCoord] at hwi)
   have hinj : InjOn (realChart (q.plumbingMap L)) B :=
     (TauCeti.Complex.realChart_injective (q.plumbingMap_injective L)).injOn
   have hψd (w : ℝ × ℝ) (_ : w ∈ B) : DifferentiableAt ℝ (realChart (q.plumbingMap L)) w :=
@@ -1165,11 +937,14 @@ theorem setIntegral_plumbedSphere_eq_rectangleIntegral_plumbedGluedDisc
   have hL2 : (0 : ℝ) ≤ L / 2 := by linarith
   have hφ : IsSmoothForm I 0 ω.val := ω.isSmoothForm.of_le (by simp)
   obtain ⟨hcv, hAv, himm, hψB⟩ := setIntegral_image_plumbingMap ω hq hL0 hu hA
-  rw [plumbedSphere_eq_union hq hL0, setIntegral_union₀ (aedisjoint_inter_image hq)
-      himm.nullMeasurableSet (hA.mono_set (plumbedSphere_eq_union hq hL0 ▸ subset_union_left))
+  -- The plumbed sphere is its two pieces, which meet in a null set.
+  have hU := plumbedSphere_eq_union (L := L) hq hL0
+  have hd := aedisjoint_inter_image_plumbingMap (L := L) hq
+  simp only [← thricePuncturedSphereReal_def, ← fst_positiveEndCoord] at hU hd
+  rw [hU, setIntegral_union₀ hd himm.nullMeasurableSet (hA.mono_set (hU ▸ subset_union_left))
       (hA.mono_set hψB), hcv,
     setIntegral_inter_fst_positiveEndCoord_le hrq hq.symm hr hL2
-      (hA.mono_set (plumbedSphere_eq_union hq hL0 ▸ subset_union_left)),
+      (hA.mono_set (hU ▸ subset_union_left)),
     setIntegral_inter_fst_positiveEndCoord_le (p := inf) (by simp : zero ≠ inf)
       (by simp : one ≠ inf) (by simp) hL2 hAv,
     rectangleIntegral_plumbedGluedDisc hφ hq hrq hr hL hu hD₀ hD₁ hD h₀₁ h₁₀ h₀ h₁ hDr hs₀ hs₁,

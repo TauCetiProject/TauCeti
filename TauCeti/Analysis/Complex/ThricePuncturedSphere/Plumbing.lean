@@ -60,9 +60,11 @@ maps on the plumbed sphere is computed.
   inclusion of the first piece.
 * `TauCeti.ThricePuncturedSphere.Puncture.plumbingMap_image_inter`: the two pieces overlap
   exactly in the image of the neck `-L < Re z < 0`.
-* `TauCeti.ThricePuncturedSphere.Puncture.aedisjoint_truncation_inter_image`: in real coordinates,
-  the part `s_q ≤ L/2` of the truncation `S_R` of `S` and the image under the plumbing map of the
-  part `-s_∞ ≤ L/2` of the truncation `S_R` of `S'` meet only in the null circle `s_q = L/2`.
+* `TauCeti.ThricePuncturedSphere.Puncture.plumbedSphere_eq_union`: in real coordinates, the
+  plumbed four-punctured sphere is the part `s_q ≤ L/2` of `S` together with the image under the
+  plumbing map of the part `-s_∞ ≤ L/2` of `S'`;
+  `TauCeti.ThricePuncturedSphere.Puncture.aedisjoint_inter_image_plumbingMap`: these two pieces meet
+  only in the null circle `s_q = L/2`.
 
 * `TauCeti.ThricePuncturedSphere.Puncture.contDiff_plumbingMap`,
   `TauCeti.ThricePuncturedSphere.Puncture.contDiff_realChart_plumbingMap`: the plumbing map is
@@ -649,8 +651,7 @@ theorem plumbingMap_eq_endCenter_or_of_endSign_mul_re_endCoord_le (hq : q ≠ in
     have hexp : Real.exp (-(2 * π * (L - 1))) < 1 :=
       Real.exp_lt_one_iff.2 (by nlinarith [Real.pi_pos])
     have hlt : ‖q.plumbingMap L w - q.endCenter‖ < 1 := by linarith
-    refine (eq_or_ne _ _).imp id fun hc ↦ ⟨fun h0 ↦ ?_, fun h1 ↦ ?_⟩ <;>
-      [rw [h0] at hc hlt; rw [h1] at hc hlt] <;> cases q <;> simp_all
+    exact (eq_or_ne _ _).imp id fun hc ↦ ne_zero_and_ne_one_of_norm_sub_endCenter_lt hq hc hlt
   · have h1 : (1 : ℝ) ≤ 2 * Real.exp (2 * π) := by
       linarith [Real.one_le_exp (by positivity : (0 : ℝ) ≤ 2 * π)]
     exact Or.inr (plumbingMap_mem_plumbedSphere_of_endSign_mul_re_endCoord_le hq (by linarith)
@@ -695,33 +696,69 @@ theorem plumbingMap_mem_plumbedSphere_of_mem_truncation (hq : q ≠ inf) (hL : 4
   plumbingMap_mem_plumbedSphere_of_endSign_mul_re_endCoord_le hq (by linarith)
     ⟨(mem_truncation.1 hw).1, (mem_truncation.1 hw).2.1⟩ ((mem_truncation.1 hw).2.2 inf)
 
-/-- The two pieces of the truncated plumbed sphere meet only on the circle `s_q = L/2`, a null
-set: the part `±s_q ≤ L/2` of the receiving truncation `S_R` and the image under the plumbing map of
-the part `±s_∞ ≤ L/2` of the inserted one. -/
-theorem aedisjoint_truncation_inter_image (hq : q ≠ inf) (R : ℝ) :
-    AEDisjoint volume (Complex.equivRealProdCLM.symm ⁻¹' truncation R ∩
+/-- **The plumbed sphere as its two pieces.** In real coordinates, the plumbed four-punctured
+sphere `ℂ ∖ {0, 1, ψ(1)}` is the part `±s_q ≤ L/2` of the receiving thrice-punctured sphere together
+with the image under the plumbing map `ψ` of the part `±s_∞ ≤ L/2` of the inserted one. -/
+theorem plumbedSphere_eq_union (hq : q ≠ inf) (hL : 0 < L) :
+    {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧ Complex.equivRealProdCLM.symm z ≠ 1) ∧
+        Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1} =
+      ({z : ℝ × ℝ | Complex.equivRealProdCLM.symm z ≠ 0 ∧ Complex.equivRealProdCLM.symm z ≠ 1} ∩
+          {z | q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).re ≤ L / 2}) ∪
+        realChart (q.plumbingMap L) ''
+          ({z : ℝ × ℝ | Complex.equivRealProdCLM.symm z ≠ 0 ∧
+              Complex.equivRealProdCLM.symm z ≠ 1} ∩
+            {z | inf.endSign * (inf.endCoord (Complex.equivRealProdCLM.symm z)).re ≤ L / 2}) := by
+  ext z
+  simp only [mem_ofPred_eq, mem_union, mem_inter_iff, mem_image]
+  constructor
+  · rintro ⟨hw, hψ⟩
+    by_cases h : q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).re ≤ L / 2
+    · exact .inl ⟨hw, h⟩
+    -- Deep in the end `q`, the point is the image of `(w - c_q) / ψ'`.
+    have hwc := ne_endCenter hw q
+    refine .inr ⟨Complex.equivRealProdCLM ((Complex.equivRealProdCLM.symm z - q.endCenter) /
+      q.plumbingFactor L), ⟨?_, ?_⟩, ?_⟩
+    · rw [ContinuousLinearEquiv.symm_apply_apply]
+      exact sub_endCenter_div_plumbingFactor_ne_zero_and_ne_one q L ⟨hw, hψ⟩
+    · rw [ContinuousLinearEquiv.symm_apply_apply, re_endCoord_inf_sub_endCenter_div q L hwc,
+        endSign_inf]
+      rw [endSign_eq_one hq, one_mul] at h
+      linarith
+    · rw [realChart_apply, ContinuousLinearEquiv.symm_apply_apply, plumbingMap_sub_endCenter_div,
+        ContinuousLinearEquiv.apply_symm_apply]
+  · rintro (⟨hz, h⟩ | ⟨z', ⟨hz', h⟩, rfl⟩)
+    · exact mem_plumbedSphere_of_endSign_mul_re_endCoord_le hq hL hz h
+    · exact realChart_plumbingMap_mem_plumbedSphere hq hL hz' h
+
+/-- The two pieces of the plumbed sphere meet only on the circle `s_q = L/2`, a null set: the part
+`±s_q ≤ L/2` of the receiving thrice-punctured sphere and the image under the plumbing map of the
+part `±s_∞ ≤ L/2` of the inserted one, in real coordinates. -/
+theorem aedisjoint_inter_image_plumbingMap (hq : q ≠ inf) :
+    AEDisjoint volume
+      ({z : ℝ × ℝ | Complex.equivRealProdCLM.symm z ≠ 0 ∧ Complex.equivRealProdCLM.symm z ≠ 1} ∩
         {z | q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).re ≤ L / 2})
-      (realChart (q.plumbingMap L) '' (Complex.equivRealProdCLM.symm ⁻¹' truncation R ∩
-        {z | inf.endSign * (inf.endCoord (Complex.equivRealProdCLM.symm z)).re ≤ L / 2})) := by
+      (realChart (q.plumbingMap L) ''
+        ({z : ℝ × ℝ | Complex.equivRealProdCLM.symm z ≠ 0 ∧ Complex.equivRealProdCLM.symm z ≠ 1} ∩
+          {z | inf.endSign * (inf.endCoord (Complex.equivRealProdCLM.symm z)).re ≤ L / 2})) := by
   set C := Metric.sphere q.endCenter (‖q.endScale‖ * Real.exp (-(π * L)))
-  have hsub : (Complex.equivRealProdCLM.symm ⁻¹' truncation R ∩
+  have hsub : ({z : ℝ × ℝ | Complex.equivRealProdCLM.symm z ≠ 0 ∧
+          Complex.equivRealProdCLM.symm z ≠ 1} ∩
         {z | q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).re ≤ L / 2}) ∩
-      realChart (q.plumbingMap L) '' (Complex.equivRealProdCLM.symm ⁻¹' truncation R ∩
-        {z | inf.endSign * (inf.endCoord (Complex.equivRealProdCLM.symm z)).re ≤ L / 2}) ⊆
+      realChart (q.plumbingMap L) ''
+        ({z : ℝ × ℝ | Complex.equivRealProdCLM.symm z ≠ 0 ∧ Complex.equivRealProdCLM.symm z ≠ 1} ∩
+          {z | inf.endSign * (inf.endCoord (Complex.equivRealProdCLM.symm z)).re ≤ L / 2}) ⊆
       Complex.equivRealProdCLM.symm ⁻¹' C := by
     rintro z ⟨⟨hz, hzq⟩, w, ⟨hw, hwi⟩, rfl⟩
     simp only [mem_preimage, mem_ofPred_eq, realChart_apply,
-      ContinuousLinearEquiv.symm_apply_apply] at hz hzq hwi ⊢
+      ContinuousLinearEquiv.symm_apply_apply] at hz hzq hw hwi ⊢
     set p := q.plumbingMap L (Complex.equivRealProdCLM.symm w)
     have h₁ : L / 2 ≤ (q.endCoord p).re := by
-      rw [re_endCoord_plumbingMap q L (mem_truncation.1 hw).1]
+      rw [re_endCoord_plumbingMap q L hw.1]
       rw [endSign_inf, neg_one_mul] at hwi
       linarith
     rw [endSign_eq_one hq, one_mul] at hzq
     have hpos : 0 < ‖(p - q.endCenter) / q.endScale‖ :=
-      norm_pos_iff.2 (div_ne_zero (sub_ne_zero.2
-        (ne_endCenter ⟨(mem_truncation.1 hz).1, (mem_truncation.1 hz).2.1⟩ q))
-        q.endScale_ne_zero)
+      norm_pos_iff.2 (div_ne_zero (sub_ne_zero.2 (ne_endCenter hz q)) q.endScale_ne_zero)
     have hlog : Real.log ‖(p - q.endCenter) / q.endScale‖ = -(π * L) := by
       have heq := le_antisymm hzq h₁
       rw [re_endCoord] at heq
@@ -732,7 +769,9 @@ theorem aedisjoint_truncation_inter_image (hq : q ≠ inf) (R : ℝ) :
     rw [Metric.mem_sphere, dist_eq_norm, ← hexp, mul_comm]
   refine measure_mono_null hsub ?_
   have hsymm : (Complex.equivRealProdCLM.symm : ℝ × ℝ → ℂ) = Complex.measurableEquivRealProd.symm :=
-    rfl
+    funext fun z ↦ by
+      rw [Complex.equivRealProdCLM_symm_apply, Complex.measurableEquivRealProd_symm_apply,
+        Complex.mk_eq_add_mul_I]
   rw [hsymm, (Complex.volume_preserving_equiv_real_prod.symm _).measure_preimage
     Metric.isClosed_sphere.measurableSet.nullMeasurableSet]
   exact Measure.addHaar_sphere volume _ _

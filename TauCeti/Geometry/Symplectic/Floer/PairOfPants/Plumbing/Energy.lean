@@ -95,7 +95,7 @@ inserted half are transported along `ψ` by the change of variables formula
 (`TauCeti.SmoothTwoForm.floerEnergyDensity_comp_realChart_plumbingMap`,
 `TauCeti.SmoothTwoForm.integral_eval₂_mfderiv_stdComplexLine_image`), and the two halves meet in
 the null circle `s_q = L/2`
-(`TauCeti.ThricePuncturedSphere.Puncture.aedisjoint_truncation_inter_image`). On the same pieces
+(`TauCeti.ThricePuncturedSphere.Puncture.aedisjoint_inter_image_plumbingMap`). On the same pieces
 the curvature is integrable over `Σ_R`
 (`TauCeti.SmoothTwoForm.integrableOn_hamiltonianCurvature_plumbedTruncation`), and it vanishes on
 the rest of the four-punctured sphere for `R ≥ 2` (`SmoothTwoForm`'s
@@ -136,9 +136,11 @@ private theorem setIntegral_plumbedTruncation_of_integrableOn (hq : q ≠ inf) {
           truncation (L / 2)), f z := by
   have hA := (isCompact_preimage_truncation (L / 2)).image
     (contDiff_realChart_plumbingMap q L (n := 0)).continuous
-  have hd := (aedisjoint_truncation_inter_image (L := L) hq (L / 2)).mono
-    (fun z hz ↦ ⟨hz, (mem_truncation.1 hz).2.2 q⟩)
-    (image_mono fun w hw ↦ ⟨hw, (mem_truncation.1 hw).2.2 inf⟩)
+  have hd := (aedisjoint_inter_image_plumbingMap (L := L) hq).mono
+    (fun z (hz : z ∈ Complex.equivRealProdCLM.symm ⁻¹' truncation (L / 2)) ↦
+      ⟨⟨(mem_truncation.1 hz).1, (mem_truncation.1 hz).2.1⟩, (mem_truncation.1 hz).2.2 q⟩)
+    (image_mono fun w (hw : w ∈ Complex.equivRealProdCLM.symm ⁻¹' truncation (L / 2)) ↦
+      ⟨⟨(mem_truncation.1 hw).1, (mem_truncation.1 hw).2.1⟩, (mem_truncation.1 hw).2.2 inf⟩)
   rw [preimage_union, ← TauCeti.Complex.image_realChart_preimage]
   exact setIntegral_union₀ hd hA.isClosed.measurableSet.nullMeasurableSet hfT hfA
 
@@ -971,7 +973,9 @@ theorem IsNondegenerate.integral_floerEnergyDensity_plumbedTruncation
       ∫ z in Complex.equivRealProdCLM.symm ⁻¹' q.plumbedTruncation L R, f z =
         (∫ z in A, f z) + ∫ z in realChart (q.plumbingMap L) '' B, f z := by
     rw [preimage_plumbedTruncation hq L R]
-    exact setIntegral_union₀ (aedisjoint_truncation_inter_image hq R)
+    have hS := preimage_truncation_subset_thricePuncturedSphereReal R
+    exact setIntegral_union₀ ((aedisjoint_inter_image_plumbingMap hq).mono
+        (inter_subset_inter_left _ hS) (image_mono (inter_subset_inter_left _ hS)))
       hψBc.isClosed.measurableSet.nullMeasurableSet hfA hfB
   -- Compute each piece with the energy identity of its pair of pants with one end cut short.
   rw [hsplit _ (hω.integrableOn_floerEnergyDensity hPo hu (hKp 1) (hKp Complex.I) hAc hAP hRA)
