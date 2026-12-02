@@ -52,8 +52,8 @@ at the off-diagonal value. This also covers coincident atoms. -/
       (2 : ℝ≥0∞)⁻¹ • (Measure.dirac 0 + Measure.dirac a) := by
   simp [kernelSectionLaw_twoPointKernel, smul_add]
 
-/-- The uniform two-point kernel has the same Lᵖ size about zero as the eccentricity of either
-label. The formula includes infinite exponent. -/
+/-- The Lᵖ size about zero of the uniform two-point kernel is `2^(-1/p) · |a|` for nonzero `p`.
+At infinite exponent the factor is one. -/
 theorem gromovWassersteinSize_twoPointKernel (a : ℝ) {p : ℝ≥0∞} (hp : p ≠ 0) :
     gromovWassersteinSize p uniformTwo
       (twoPointKernel a) 0 =
@@ -64,7 +64,8 @@ theorem gromovWassersteinSize_twoPointKernel (a : ℝ) {p : ℝ≥0∞} (hp : p 
   simpa [gromovWassersteinSize_def, hz] using eLpNorm_twoPointKernel_edist a 0 hp
 
 /-- At every label the extended Lᵖ eccentricity about zero is the off-diagonal magnitude
-multiplied by the Lᵖ norm of an event of probability one half. -/
+multiplied by the Lᵖ norm of an event of probability one half. Thus each label has eccentricity
+equal to the global size computed by `gromovWassersteinSize_twoPointKernel`. -/
 theorem kernelEccentricity_twoPointKernel (a : ℝ) (i : Fin 2) {p : ℝ≥0∞} (hp : p ≠ 0) :
     kernelEccentricity p uniformTwo (twoPointKernel a) 0 i =
       (2 : ℝ≥0∞) ^ (-1 / p.toReal) * ENNReal.ofReal |a| := by
