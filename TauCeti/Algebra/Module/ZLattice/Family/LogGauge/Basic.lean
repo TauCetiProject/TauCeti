@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.ZLattice.Family.BaseChange.Basic
 public import TauCeti.Algebra.Module.ZLattice.Family.CyclicQuotient
-public import TauCeti.Algebra.Module.ZLattice.Family.LogGauge.Branch
+public import TauCeti.Algebra.Module.ZLattice.Family.LogTwist.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Branch
 
 /-!
@@ -522,16 +522,23 @@ noncomputable def torusFamilyLogGauge :
   torusFamilyBaseChangeMap P (rootsOfUnityBall.powMap m r) ∘
     torusFamilyLogTwistMap Subtype.val (powPullbackPeriod m r P) (-l)
 
+/-- Unfolding `torusFamilyLogGauge` as the logarithmic twist for `-l` followed by base change
+along `z ↦ z ^ m`. Kept `private` because `powPullbackPeriod` is not `@[expose]`. -/
+private theorem torusFamilyLogGauge_apply
+    (x : letI := periodAddAction (powPullbackPeriod m r P)
+      AddAction.orbitRel.Quotient Λ (rootsOfUnityBall m r × E)) :
+    torusFamilyLogGauge P l x =
+      torusFamilyBaseChangeMap P (rootsOfUnityBall.powMap m r)
+        (torusFamilyLogTwistMap Subtype.val (powPullbackPeriod m r P) (-l) x) :=
+  (rfl)
+
 /-- The logarithmic gauge on representatives, with the principal logarithm. -/
 @[simp] theorem torusFamilyLogGauge_mk (z : rootsOfUnityBall m r) (e : E) :
     letI := periodAddAction (powPullbackPeriod m r P)
     torusFamilyLogGauge P l (Quotient.mk _ (z, e)) =
       Quotient.mk _ (rootsOfUnityBall.powMap m r z,
         e - (log (z : ℂ) / (2 * π * I)) • P (rootsOfUnityBall.powMap m r z) l) := by
-  -- Unfold `torusFamilyLogGauge` and apply `∘`; `powPullbackPeriod` is not reducible.
-  change torusFamilyBaseChangeMap P (rootsOfUnityBall.powMap m r)
-      (torusFamilyLogTwistMap Subtype.val (powPullbackPeriod m r P) (-l) (Quotient.mk _ (z, e))) = _
-  rw [torusFamilyLogTwistMap_mk]
+  rw [torusFamilyLogGauge_apply, torusFamilyLogTwistMap_mk]
   refine (torusFamilyBaseChangeMap_mk P (rootsOfUnityBall.powMap m r) z _).trans ?_
   simp [powPullbackPeriod_apply, sub_eq_add_neg]
 
@@ -553,10 +560,8 @@ theorem torusFamilyLogGauge_mk_of_exp_eq {z : rootsOfUnityBall m r} {L : ℂ}
     torusFamilyLogGauge P l (Quotient.mk _ (z, e)) =
       Quotient.mk _ (rootsOfUnityBall.powMap m r z,
         e - (L / (2 * π * I)) • P (rootsOfUnityBall.powMap m r z) l) := by
-  -- Unfold `torusFamilyLogGauge` and apply `∘`; `powPullbackPeriod` is not reducible.
-  change torusFamilyBaseChangeMap P (rootsOfUnityBall.powMap m r)
-      (torusFamilyLogTwistMap Subtype.val (powPullbackPeriod m r P) (-l) (Quotient.mk _ (z, e))) = _
-  rw [torusFamilyLogTwistMap_mk_of_exp_eq Subtype.val (powPullbackPeriod m r P) (-l) hL e]
+  rw [torusFamilyLogGauge_apply,
+    torusFamilyLogTwistMap_mk_of_exp_eq Subtype.val (powPullbackPeriod m r P) (-l) hL e]
   refine (torusFamilyBaseChangeMap_mk P (rootsOfUnityBall.powMap m r) z _).trans ?_
   simp [powPullbackPeriod_apply, sub_eq_add_neg]
 

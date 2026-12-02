@@ -25,6 +25,7 @@ centred at `a` inverts `Complex.exp` on the strip `-π < (w - a).im ≤ π`
 * `Complex.logBranch_exp`: `Complex.logBranch a` inverts `Complex.exp` on `-π < (w - a).im ≤ π`.
 * `Complex.exp_logBranch`: `Complex.exp (Complex.logBranch a v) = v` for `v ≠ 0`.
 * `Complex.contDiffAt_logBranch`: `Complex.logBranch a` is `C^n` where `v / exp a ∈ slitPlane`.
+* `Complex.exp_log_add_log_div`: `exp (log z₀ + log (z / z₀)) = z` for nonzero `z₀` and `z`.
 * `Complex.contDiffAt_log_add_log_div`: the centered logarithm branch is `C^n` at `z₀ ≠ 0`.
 -/
 
@@ -63,6 +64,12 @@ theorem contDiffAt_logBranch {a v : ℂ} (h : v / exp a ∈ slitPlane) {n : With
 theorem logBranch_log {z₀ : ℂ} (hz₀ : z₀ ≠ 0) :
     logBranch (log z₀) = fun z : ℂ ↦ log z₀ + log (z / z₀) :=
   funext fun z ↦ by rw [logBranch_apply, exp_log hz₀]
+
+/-- The centered branch `z ↦ log z₀ + log (z / z₀)` satisfies `exp (log z₀ + log (z / z₀)) = z`
+for all nonzero `z₀` and `z`. -/
+theorem exp_log_add_log_div {z₀ z : ℂ} (hz₀ : z₀ ≠ 0) (hz : z ≠ 0) :
+    exp (log z₀ + log (z / z₀)) = z := by
+  simpa only [logBranch_apply, exp_log hz₀] using exp_logBranch (a := log z₀) hz
 
 /-- The centered branch `z ↦ log z₀ + log (z / z₀)` is `C^n` (over `ℂ`, hence holomorphic) at any
 nonzero `z₀`, even when `z₀` lies on the principal branch cut. -/
