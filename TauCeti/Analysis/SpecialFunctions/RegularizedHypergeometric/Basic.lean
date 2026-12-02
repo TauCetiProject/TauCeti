@@ -287,6 +287,16 @@ theorem regularizedHGFunCoeff_one_singleton (b : ℂ) (n : ℕ) :
   simpa [regularizedHGFunCoeff] using div_mul_cancel_left₀ (Nat.cast_ne_zero.2 n.factorial_ne_zero)
     (Gamma (b + n))
 
+/-- The coefficients of `𝐅₁₂(b₁, b₂; z) = ₁F₂(1; b₁, b₂; z) / (Γ(b₁) Γ(b₂))` are
+`1 / (Γ(b₁ + n) Γ(b₂ + n))`. -/
+@[simp]
+theorem regularizedHGFunCoeff_one_pair (b₁ b₂ : ℂ) (n : ℕ) :
+    regularizedHGFunCoeff {1} (b₁ ::ₘ {b₂}) n = (Gamma (b₁ + n))⁻¹ * (Gamma (b₂ + n))⁻¹ := by
+  have hn : (n ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 n.factorial_ne_zero
+  simp only [regularizedHGFunCoeff, Multiset.map_cons,
+    Multiset.map_singleton, Multiset.prod_cons, Multiset.prod_singleton, ascPochhammer_eval_one]
+  rw [div_mul_cancel_left₀ hn, mul_inv]
+
 /-- The complex-valued `₀F₁` series at real parameters and arguments sums to its regularized
 hypergeometric value. -/
 theorem hasSum_ofReal_regularizedHGFun_zero_singleton (b y : ℝ) :
