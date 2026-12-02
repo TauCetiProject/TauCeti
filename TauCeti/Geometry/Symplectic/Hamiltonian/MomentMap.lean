@@ -81,7 +81,10 @@ tangent to the level at `x` exactly when `df_x` vanishes on every `Z_M x`
 (`TauCeti.SmoothTwoForm.IsMomentMap.mem_ker_differential_iff_of_isHamiltonianVectorField`).
 Hence the moment map is conserved along the integral curves of `X` on which `df` vanishes on every
 `Z_M`, as it does for an invariant `f`
-(`TauCeti.SmoothTwoForm.IsMomentMap.apply_eq_of_isMIntegralCurveOn`).
+(`TauCeti.SmoothTwoForm.IsMomentMap.apply_eq_of_isMIntegralCurveOn`). For a nondegenerate form
+and a subspace `S` of `𝔤`, the `σ_x`-orthogonal of the orbit directions `S · x` consists of the
+`v` with `dμ_x(v)` vanishing on `S`
+(`TauCeti.SmoothTwoForm.IsMomentMap.mem_orthogonal_map_eval_iff`).
 
 The failure of a moment map to be infinitesimally equivariant is measured by its **cocycle**, the
 Lie algebra `2`-cochain `c(Z, Z') = σ(Z_M, Z'_M) - μ_{⁅Z, Z'⁆}` on `𝔤` at each point, with values
@@ -494,6 +497,17 @@ theorem ker_differential (h : σ.IsMomentMap a μ) (x : M) :
   simp only [LinearMap.mem_ker, LinearMap.BilinForm.mem_orthogonal_iff, LinearMap.ext_iff,
     InfinitesimalAction.mem_orbitTangent_iff, forall_exists_index, forall_apply_eq_imp_iff,
     SmoothForm.bilinFormAt_apply, h.differential_apply_eq_eval₂, LinearMap.zero_apply]
+
+/-- A tangent vector `v` lies in the `σ_x`-orthogonal of the orbit directions `S · x` of a
+subspace `S` of `𝔤` exactly when `dμ_x(v)` vanishes on `S`: the subspace version of
+`TauCeti.SmoothTwoForm.IsMomentMap.ker_differential`. -/
+theorem mem_orthogonal_map_eval_iff (h : σ.IsMomentMap a μ) (hσ : σ.IsNondegenerate) {x : M}
+    {S : Submodule ℝ 𝔤} {v : TangentSpace I x} :
+    v ∈ (hσ.symplecticFormAt x).orthogonal (S.map (a.eval x)) ↔
+      ∀ Z ∈ S, h.differential x v Z = 0 := by
+  simp only [SymplecticForm.mem_orthogonal_iff, Submodule.mem_map, forall_exists_index, and_imp,
+    forall_apply_eq_imp_iff₂, IsNondegenerate.symplecticFormAt_apply,
+    InfinitesimalAction.eval_apply, h.differential_apply_eq_eval₂]
 
 /-- The differential of a moment map along a Hamiltonian vector field `X` of `f`:
 `⟨dμ_x(X x), Z⟩ = -df_x(Z_M x)`. -/
