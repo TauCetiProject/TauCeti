@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain
 public import TauCeti.Analysis.ODE.TrajectoryOperator.FreeEndpoint
-import Mathlib.Analysis.Normed.Operator.Fredholm.Open
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 
 /-!
@@ -38,9 +37,9 @@ that the extended operators form a continuous family of operators between fixed 
   continuously on `x ∈ S`. So do the extended operators
   `(ξ, v) ↦ D_{A x - w' ι} ξ + endTailL w χ ι (A x) (P x v)` when the weighted coefficients depend
   continuously on `x` in `L∞`
-  (`TauCeti.WeakDerivStep.continuous_coprod_endTailL_comp_piMap_rangeRestrict`), and their
-  Fredholm property and index are then locally constant on `S`
-  (`TauCeti.WeakDerivStep.eventually_isFredholm_and_index_eq_coprod_endTailL_comp`).
+  (`TauCeti.WeakDerivStep.continuous_coprod_endTailL_comp_piMap_rangeRestrict`). Their Fredholm
+  property and index are then locally constant on `S`, by
+  `ContinuousLinearMap.IsFredholm.eventually_isFredholm_and_index_eq`.
 * **The kernel bundle of the asymptotic operators.** If the asymptotic operators `A₀ x i` are
   Fredholm at `x₀` and continuous in `x`, then near `x₀` there are continuous parametrizations
   `P x i : ker A₀ x₀ i →L[ℝ] D`, injective with range `ker A₀ x i` wherever the kernel has the
@@ -105,8 +104,9 @@ theorem tendsto_eLpNorm_sum_endTail_sub [(𝓝[S] x₀).IsCountablyGenerated] {p
       ‖∑ i, endTail w (χ i) ι (A x) (u x i) s‖ ≤ B * g s := by
     refine (norm_sum_le _ _).trans ?_
     rw [Finset.mul_sum]
-    refine Finset.sum_le_sum fun i _ ↦ (norm_endTail_le (A₀ := A₀ x i) (C := |C|) (hAu x hx i)
-      (fun s ↦ (htail x hx i s).trans (by gcongr; exact le_abs_self C)) s).trans ?_
+    refine Finset.sum_le_sum fun i _ ↦ (norm_endTail_le (A₀ := A₀ x i)
+      (b := |C| * Real.exp (-(ε * |s|))) (hAu x hx i)
+      ((htail x hx i s).trans (by gcongr; exact le_abs_self C))).trans ?_
     rw [mul_comm B]
     exact mul_le_mul_of_nonneg_left (hux i) (by positivity)
   have hnear : ∀ᶠ x in 𝓝[S] x₀, x ∈ S ∧ ∀ i, ‖u x i‖ ≤ B :=
@@ -191,39 +191,6 @@ theorem continuous_coprod_endTailL_comp_piMap_rangeRestrict [FirstCountableTopol
   ((continuous_familyDomainTrajectoryOperator (p := p) ι).comp
     hAL.domRestrict).continuousLinearMapCoprod
     (continuous_endTailL_comp_piMap_rangeRestrict hp hw hχ hχ' hA hAs hP hAP hε htail hmem)
-
-/-- **The extended operators of a parameter family have locally constant Fredholm index.** Under
-the hypotheses of `TauCeti.WeakDerivStep.continuous_coprod_endTailL_comp_piMap_rangeRestrict`, if
-the extended operator at `x₀ ∈ S` is Fredholm, then so are those at the parameters of `S` near `x₀`,
-with the same index. -/
-theorem eventually_isFredholm_and_index_eq_coprod_endTailL_comp
-    [FirstCountableTopology X] [CompleteSpace D] [CompleteSpace H] (hp : p ≠ ∞)
-    (hw : Continuous w) (hχ : ∀ i, ContDiff ℝ 1 (χ i))
-    (hχ' : ∀ i, HasCompactSupport (deriv (χ i))) (hA : ∀ x ∈ S, Continuous (A x))
-    (hAs : ∀ s, ContinuousOn (fun x ↦ A x s) S) (hP : ∀ i, ContinuousOn (fun x ↦ P x i) S)
-    (hAP : ∀ x ∈ S, ∀ i, A₀ x i ∘L P x i = 0) (hε : 0 < ε)
-    (htail : ∀ x ∈ S, ∀ i s,
-      Real.exp (w s) * |χ i s| * ‖A x s - A₀ x i‖ ≤ C * Real.exp (-(ε * |s|)))
-    (hmem : ∀ x : S, ∀ i, ∀ v ∈ LinearMap.range (P x i : V i →ₗ[ℝ] D),
-      MemLp (endTail w (χ i) ι (A x) v) p)
-    {AL : X → Lp (D →L[ℝ] H) ∞ μ⊤} (hAL : ContinuousOn AL S) (x₀ : S)
-    (hfred : ((familyDomainTrajectoryOperator ι (AL x₀)).coprod
-        ((endTailL w χ ι (A x₀) (hmem x₀)).comp
-          (ContinuousLinearMap.piMap fun i ↦ (P x₀ i).rangeRestrict))).IsFredholm) :
-    ∀ᶠ x : S in 𝓝 x₀,
-      ((familyDomainTrajectoryOperator ι (AL x)).coprod
-        ((endTailL w χ ι (A x) (hmem x)).comp
-          (ContinuousLinearMap.piMap fun i ↦ (P x i).rangeRestrict))).IsFredholm ∧
-      ((familyDomainTrajectoryOperator ι (AL x)).coprod
-          ((endTailL w χ ι (A x) (hmem x)).comp
-            (ContinuousLinearMap.piMap fun i ↦ (P x i).rangeRestrict))).index =
-        ((familyDomainTrajectoryOperator ι (AL x₀)).coprod
-          ((endTailL w χ ι (A x₀) (hmem x₀)).comp
-            (ContinuousLinearMap.piMap fun i ↦ (P x₀ i).rangeRestrict))).index :=
-  have hcont := (continuous_coprod_endTailL_comp_piMap_rangeRestrict hp hw hχ hχ' hA hAs hP hAP
-    hε htail hmem hAL).continuousAt (x := x₀)
-  (hcont.eventually hfred.eventually_nhds).and ((hcont.eventually
-    hfred.eventually_nhds_index_eq).mono fun _ hx ↦ by simpa only [ContinuousLinearMap.index_def])
 
 end WeakDerivStep
 

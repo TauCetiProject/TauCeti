@@ -53,8 +53,8 @@ with `AL` the class of `A - w' • id`. The results are:
   the end, and `exp w * |χ| * ‖A - A₀‖` is bounded by a two-sided exponential `C exp (-ε |s|)`,
   then the end tail of `v ∈ ker A₀` lies in every `Lᵖ`. The bound holds when `‖A - A₀‖` decays at
   a rate `κ` larger than the growth rate `δ` of the weight on the support of the cutoff
-  (`TauCeti.exp_mul_abs_mul_norm_sub_le`). Under the same condition the end tail of `v` is bounded
-  pointwise by `(exp w * |χ'| * ‖ι‖ + C exp (-ε |s|)) * ‖v‖` (`TauCeti.norm_endTail_le`);
+  (`TauCeti.exp_mul_abs_mul_norm_sub_le`). Pointwise, where `exp w * |χ| * ‖A - A₀‖ ≤ b`, the end
+  tail of `v` is at most `(exp w * |χ'| * ‖ι‖ + b) * ‖v‖` (`TauCeti.norm_endTail_le`);
 * **the kernel of the extended operator** (`TauCeti.WeakDerivStep.coprod_endTailL_eq_zero_iff`):
   `(ξ, v)` lies in it exactly when `u = exp (-w) • ξ + ∑ i, χ i • v i` solves `u' + A u = 0`. So
   the kernel corresponds to the solutions of this form. For a weight bounded below, `u` tends at
@@ -99,7 +99,8 @@ for a family `A(s) : D →L[ℝ] H` of operators on a Banach space `D` embedded 
 `ι : D →L[ℝ] H`, as `TauCeti.endTail w χ ι A v = exp w • (χ' • ι v + χ • A v)`, the weighted image
 of `χ • v` under `u ↦ (ι ∘ u)' + A u`; the case above is `ι = id`. The weighted-tail condition and
 `TauCeti.WeakDerivStep.index_coprod_endTailL` hold in that generality. The extended operator over a
-common domain is developed in `TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.FreeEndpoint`.
+common domain is developed in
+`TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.FreeEndpoint.Basic`.
 
 For the constant trajectory at a critical manifold filling `E`, the coefficient is `A = 0`. With
 the weight `log cosh` the weighted operator is `d/ds - tanh s`, of index `-dim E`, and the two end
@@ -162,13 +163,13 @@ theorem continuous_endTail (hw : Continuous w) (hχ : ContDiff ℝ 1 χ) (hA : C
     (hχ.continuous.smul (hA.clm_apply continuous_const)))
 
 /-- **The pointwise bound on an end tail.** Let `A₀` be the limit of `A` at an end and
-`v ∈ ker A₀`. Under the weighted-tail condition `exp w * |χ| * ‖A - A₀‖ ≤ C exp (-ε |s|)`, the end
-tail of `v` at `s` is at most `(exp (w s) * |χ' s| * ‖ι‖ + C exp (-ε |s|)) * ‖v‖`: the derivative of
-the cutoff contributes the first term and the decay of `A - A₀` the second. -/
-theorem norm_endTail_le {A₀ : D →L[ℝ] H} {v : D} (hv : A₀ v = 0) {C ε : ℝ}
-    (htail : ∀ s, Real.exp (w s) * |χ s| * ‖A s - A₀‖ ≤ C * Real.exp (-(ε * |s|))) (s : ℝ) :
-    ‖endTail w χ ι A v s‖ ≤
-      (Real.exp (w s) * |deriv χ s| * ‖ι‖ + C * Real.exp (-(ε * |s|))) * ‖v‖ := by
+`v ∈ ker A₀`. If `exp (w s) * |χ s| * ‖A s - A₀‖ ≤ b` at a point `s`, as the weighted-tail condition
+gives with `b = C exp (-ε |s|)`, the end tail of `v` at `s` is at most
+`(exp (w s) * |χ' s| * ‖ι‖ + b) * ‖v‖`: the derivative of the cutoff contributes the first term and
+the difference `A - A₀` the second. -/
+theorem norm_endTail_le {A₀ : D →L[ℝ] H} {v : D} (hv : A₀ v = 0) {s b : ℝ}
+    (htail : Real.exp (w s) * |χ s| * ‖A s - A₀‖ ≤ b) :
+    ‖endTail w χ ι A v s‖ ≤ (Real.exp (w s) * |deriv χ s| * ‖ι‖ + b) * ‖v‖ := by
   have hAv : A s v = (A s - A₀) v := by simp [hv]
   rw [endTail_apply, hAv, norm_smul, Real.norm_eq_abs, Real.abs_exp]
   calc Real.exp (w s) * ‖deriv χ s • ι v + χ s • (A s - A₀) v‖
@@ -179,8 +180,8 @@ theorem norm_endTail_le {A₀ : D →L[ℝ] H} {v : D} (hv : A₀ v = 0) {C ε :
         exacts [ι.le_opNorm v, (A s - A₀).le_opNorm v]
     _ = Real.exp (w s) * |deriv χ s| * ‖ι‖ * ‖v‖ +
           Real.exp (w s) * |χ s| * ‖A s - A₀‖ * ‖v‖ := by ring
-    _ ≤ Real.exp (w s) * |deriv χ s| * ‖ι‖ * ‖v‖ + C * Real.exp (-(ε * |s|)) * ‖v‖ :=
-        (add_le_add_iff_left _).2 (mul_le_mul_of_nonneg_right (htail s) (norm_nonneg v))
+    _ ≤ Real.exp (w s) * |deriv χ s| * ‖ι‖ * ‖v‖ + b * ‖v‖ :=
+        (add_le_add_iff_left _).2 (mul_le_mul_of_nonneg_right htail (norm_nonneg v))
     _ = _ := by ring
 
 /-- The bound of `TauCeti.norm_endTail_le` lies in every `Lᵖ`. -/
@@ -201,7 +202,7 @@ theorem memLp_endTail {p : ℝ≥0∞} (hw : Continuous w) (hχ : ContDiff ℝ 1
     MemLp (endTail w χ ι A v) p :=
   ((memLp_endTail_bound (C := |C|) hw hχ hχ' hε p).mul_const ‖v‖).of_le
     (continuous_endTail hw hχ hA v).aestronglyMeasurable (.of_forall fun s ↦
-      (norm_endTail_le hv (fun s ↦ (htail s).trans (by gcongr; exact le_abs_self C)) s).trans
+      (norm_endTail_le hv ((htail s).trans (by gcongr; exact le_abs_self C))).trans
         (le_abs_self _))
 
 /-- **Decay faster than the weight gives the weighted-tail bound.** If, on the support of a cutoff
