@@ -38,6 +38,11 @@ bounded by a multiple of the Riemannian length of the gradient
 (`TauCeti.exists_mul_abs_sub_le_norm_mgradient_sq_of_fderiv_comp_extChartAt_symm`). The metric
 need not be adapted to the chart, nor smooth.
 
+At a critical point `q` near `p`, a Łojasiewicz inequality `c |f y - f p| ^ θ ≤ ‖grad f y‖` reads
+`c |f q - f p| ^ θ ≤ 0`, so `f q = f p`. Hence `f` is constant on every preconnected set of
+critical points near each of which such an inequality holds
+(`IsPreconnected.constant_of_subset_criticalPoints`).
+
 Now let `γ` be the maximal integral curve of `-grad f` through `x`, defined for all positive time
 and converging to a critical point `p` near which such a Łojasiewicz inequality holds. Besides
 nondegenerate critical points, this covers the points of Morse–Bott critical submanifolds
@@ -97,6 +102,9 @@ converges exponentially fast to a critical point
   Riemannian gradient.
 * `TauCeti.exists_mul_abs_sub_rpow_le_norm_mgradient_of_fderiv_comp_extChartAt_symm`: the same
   passage from the preferred chart to the Riemannian gradient for any exponent `θ`.
+* `IsPreconnected.constant_of_subset_criticalPoints`: a function is constant on a preconnected set
+  of critical points near each of which a Łojasiewicz inequality holds, such as a connected
+  component of its critical set.
 * `TauCeti.exists_sub_le_mul_exp_maximalIntegralCurve_neg_mgradient`: along a forward negative
   gradient trajectory converging to a critical point with a Łojasiewicz inequality, such as a
   nondegenerate critical point, the energy decays exponentially.
@@ -199,6 +207,40 @@ theorem IsManifoldNondegenerateCriticalPoint.exists_mul_abs_sub_le_norm_mgradien
     (extChartAt I p).left_inv (mem_extChartAt_source p)] using hy
 
 end Lojasiewicz
+
+/-! ### Constancy on critical sets -/
+
+section Constant
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)] {f : M → ℝ}
+
+/-- **A function is constant on a preconnected set of critical points at which it satisfies
+Łojasiewicz inequalities.** If near each point `p` of a preconnected set `K` of critical points of
+`f` there are `c > 0` and `θ` with `c |f y - f p| ^ θ ≤ ‖grad f y‖`, then `f` takes the same value
+at all points of `K`. In particular this applies to every connected component of the critical set
+of a function satisfying a Łojasiewicz inequality near each of its critical points. -/
+theorem _root_.IsPreconnected.constant_of_subset_criticalPoints {K : Set M} (hK : IsPreconnected K)
+    (hKc : K ⊆ criticalPoints I f)
+    (hL : ∀ p ∈ K, ∃ c > 0, ∃ θ : ℝ, ∀ᶠ y in 𝓝 p, c * |f y - f p| ^ θ ≤ ‖mgradient I f y‖)
+    {x y : M} (hx : x ∈ K) (hy : y ∈ K) : f x = f y := by
+  -- `f` is locally constant on `K`: near a point `p` of `K`, the inequality at another critical
+  -- point `q` reads `c |f q - f p| ^ θ ≤ 0`.
+  have hloc : IsLocallyConstant fun q : K ↦ f q := by
+    refine (IsLocallyConstant.iff_eventually_eq _).2 fun p ↦ ?_
+    obtain ⟨c, hc, θ, hp⟩ := hL p p.property
+    filter_upwards [(continuous_subtypeVal.tendsto p).eventually hp] with q hq
+    have h0 : mgradient I f q = 0 := by simpa [mgradient_eq_zero_iff] using hKc q.property
+    rw [h0, norm_zero] at hq
+    have hpow : |f q - f p| ^ θ = 0 :=
+      le_antisymm (nonpos_of_mul_nonpos_right hq hc) (Real.rpow_nonneg (abs_nonneg _) _)
+    exact sub_eq_zero.1 (abs_eq_zero.1 ((Real.rpow_eq_zero_iff_of_nonneg (abs_nonneg _)).1 hpow).1)
+  have := isPreconnected_iff_preconnectedSpace.1 hK
+  exact hloc.apply_eq_of_preconnectedSpace ⟨x, hx⟩ ⟨y, hy⟩
+
+end Constant
 
 section Decay
 
