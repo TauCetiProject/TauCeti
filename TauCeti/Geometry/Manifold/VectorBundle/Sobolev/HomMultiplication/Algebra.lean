@@ -21,8 +21,9 @@ on sections `ξ` of `V₁` in `W^{k,p}` by `x ↦ α x (ξ x)`, giving a section
 this is a bounded bilinear map (`TauCeti.SobolevSection.homMulOfFinrankLtL`). This is the
 algebra property of `W^{k,p}` on compact manifolds, in the form in which coefficients act on
 sections; for trivial line bundles, identifying `ℝ →L[ℝ] ℝ` with `ℝ`, it is multiplication of
-functions. The hypothesis `k p > n` forces `p < ∞`. When `p ≤ n` the intermediate derivatives of
-the factors need not be bounded.
+functions. The hypothesis `k p > n` forces `p < ∞`; the endpoint `p = ∞`, where the condition
+holds at every order, is `TauCeti.SobolevSection.homMulTopL`. When `p ≤ n` the intermediate
+derivatives of the factors need not be bounded.
 
 ## The argument
 

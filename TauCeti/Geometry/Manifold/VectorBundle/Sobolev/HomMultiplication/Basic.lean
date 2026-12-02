@@ -32,7 +32,8 @@ analytic input is only that `x ↦ φ x (s x)` represents a Sobolev section of `
   the pointwise application of the chart data, and of section representatives.
 
 The surface case with `p > 2` is `TauCeti.SobolevSection.homMulSuccL`, the case `k p > n` in every
-dimension is `TauCeti.SobolevSection.homMulOfFinrankLtL`.
+dimension is `TauCeti.SobolevSection.homMulOfFinrankLtL`, and the action of `W^{k,∞}` coefficients
+on `W^{k,p}` sections is `TauCeti.SobolevSection.homMulTopL`.
 -/
 
 public section
