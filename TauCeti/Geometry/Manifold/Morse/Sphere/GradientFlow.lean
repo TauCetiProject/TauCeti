@@ -488,10 +488,9 @@ private theorem flowOf_neg_mgradient_sphereHeight_flowOf_neg (t : ℝ) (y : sphe
 private theorem flowOf_neg_mgradient_sphereHeight_eq_self (hx : x = v ∨ x = -v) (t : ℝ) :
     flowOf (-mgradient (𝓡 n) (sphereHeight v)) t x = x := by
   have : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ n
-  refine flowOf_eq_self_of_eq_zero
-    (contMDiff_neg_mgradient_one (contMDiff_sphereHeight (n := n) v)) ?_ t
-  rwa [Pi.neg_apply, neg_eq_zero, mgradient_eq_zero_iff, ← mem_criticalPoints,
-    criticalPoints_sphereHeight]
+  exact flowOf_eq_self_of_eq_zero
+    (contMDiff_neg_mgradient_one (contMDiff_sphereHeight (n := n) v))
+    (neg_mgradient_eq_zero_of_mem_criticalPoints (by rwa [criticalPoints_sphereHeight])) t
 
 /-- **The height along a trajectory, for the round metric.** If `x` is neither pole, then at every
 time `t` the trajectory of `-grad h` through `x` has height `tanh (artanh (h x) - t)`: along it,

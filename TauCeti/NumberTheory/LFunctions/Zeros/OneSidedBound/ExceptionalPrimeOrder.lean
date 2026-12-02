@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Parameters
 import TauCeti.Data.ZMod.DyadicOrder
+import TauCeti.GroupTheory.OrderOfElement.Basic
 
 /-!
 # Orders of exceptional prime labels
@@ -37,8 +38,6 @@ theorem two_pow_dvd_orderOf_neg_natCast_pow_q₁ (P : Parameters) {p e r : ℕ}
   have hord : 2 ^ e ∣ orderOf u :=
     (pow_dvd_pow 2 (Nat.le_succ e)).trans
       (ZMod.two_pow_succ_dvd_orderOf_neg_natCast hlevel hminus hplus)
-  have hprod : orderOf u ∣ r * orderOf (u ^ r) :=
-    orderOf_dvd_of_pow_eq_one (by rw [pow_mul, pow_orderOf_eq_one])
-  exact (hr.coprime_two_left.pow_left e).dvd_of_dvd_mul_left (hord.trans hprod)
+  exact (hr.coprime_two_left.pow_left e).dvd_orderOf_pow hord
 
 end TauCeti.OneSidedBound.Parameters

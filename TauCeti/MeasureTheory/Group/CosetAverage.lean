@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Group.Integral
+import TauCeti.GroupTheory.Coset.Basic
 
 /-!
 # Averaging over cosets of a subgroup
@@ -18,16 +19,22 @@ integral zero over every coset `v + M` with `v ∈ S`, then it has integral zero
 averages the translates `v ↦ f (v + m)` over `m ∈ M`: each has the same integral over `S` by
 invariance, and swapping the two integrals (Fubini) gives the integrals over the cosets.
 
+When `L ≤ L'` are subgroups with `L' ⧸ L` finite and `f` is invariant under `L` on `L'`, cutting
+`L'` into the cosets of `L` instead computes the integral over `L'` as a finite sum.
+
 ## Main results
 
 * `MeasureTheory.setIntegral_eq_zero_of_forall_setIntegral_add_eq_zero`: the integral over `S`
   vanishes when the integral over every coset in `S` does.
+* `MeasureTheory.setIntegral_addSubgroup_eq_smul_finsum`: for a right-invariant measure,
+  subgroups `L ≤ L'` with finite quotient and a function invariant under `L` on `L'`,
+  `∫_{L'} f = vol L • ∑_{L'/L} f`.
 -/
 
 public section
 
 open Set Filter
-open scoped ENNReal
+open scoped ENNReal Pointwise
 
 namespace MeasureTheory
 
@@ -72,5 +79,43 @@ theorem setIntegral_eq_zero_of_forall_setIntegral_add_eq_zero {M : AddSubgroup V
       rw [hgS m hm, indicator_of_notMem hv]
   simp only [hinner, integral_zero, htrans, setIntegral_const] at hswap
   exact (smul_eq_zero.mp hswap).resolve_left (ENNReal.toReal_ne_zero.mpr ⟨hμM, hμMfin⟩)
+
+section FiniteQuotient
+
+variable {V E : Type*} [AddCommGroup V] [MeasurableSpace V] [MeasurableAdd V] {μ : Measure V}
+  [μ.IsAddRightInvariant] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+
+/-- **Integrals over a finite union of cosets.** Let `μ` be a right-invariant measure and let
+`L ≤ L'` be additive subgroups with `L` measurable of finite measure and `L' ⧸ L` finite. If
+`f (x + l) = f x` for `x ∈ L'` and `l ∈ L`, then `∫_{L'} f = vol L • ∑_{c ∈ L' ⧸ L} f c.out`,
+evaluating `f` at the chosen representative `c.out`; by the invariance of `f` any other
+representative gives the same value. -/
+theorem setIntegral_addSubgroup_eq_smul_finsum {L L' : AddSubgroup V} (hLL' : L ≤ L')
+    [Finite (L' ⧸ L.addSubgroupOf L')] (hL : MeasurableSet (L : Set V)) (hμL : μ L ≠ ∞)
+    {f : V → E} (hf : ∀ x ∈ L', ∀ l ∈ L, f (x + l) = f x) :
+    ∫ x in L', f x ∂μ = μ.real L • ∑ᶠ c : L' ⧸ L.addSubgroupOf L', f (c.out : V) := by
+  have := Fintype.ofFinite (L' ⧸ L.addSubgroupOf L')
+  set s : L' ⧸ L.addSubgroupOf L' → Set V := fun c ↦ (c.out : V) +ᵥ (L : Set V)
+  have hs : ∀ c, MeasurableSet (s c) := fun c ↦ hL.const_vadd (c.out : V)
+  have hfs : ∀ c, ∀ x ∈ s c, f x = f (c.out : V) := by
+    rintro c _ ⟨l, hl, rfl⟩
+    simp only [vadd_eq_add]
+    exact hf _ c.out.property l hl
+  have hμs : ∀ c, μ (s c) = μ L := fun c ↦ by
+    rw [← measure_preimage_add_right μ (-(c.out : V)) L]
+    congr 1
+    ext x
+    rw [mem_preimage, mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add, add_comm]
+  have hint : ∀ c, IntegrableOn f (s c) μ := fun c ↦
+    (integrableOn_const (C := f (c.out : V)) (by rw [hμs]; exact hμL)).congr_fun
+      (fun x hx ↦ (hfs c x hx).symm) (hs c)
+  rw [← QuotientAddGroup.iUnion_out_vadd_addSubgroupOf_eq hLL',
+    integral_iUnion_fintype hs QuotientAddGroup.pairwise_disjoint_out_vadd_addSubgroupOf hint,
+    finsum_eq_sum_of_fintype, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun c _ ↦ ?_
+  rw [setIntegral_congr_fun (hs c) (hfs c), setIntegral_const, measureReal_def, hμs,
+    ← measureReal_def]
+
+end FiniteQuotient
 
 end MeasureTheory
