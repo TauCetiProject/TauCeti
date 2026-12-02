@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Adjugate
 
 import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 import Mathlib.Order.WellFoundedSet
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 
 /-!
 # Nonsingular matrices with rows from a separating set
@@ -34,8 +35,6 @@ and `R N.det ≠ 0` (`Matrix.exists_map_det_ne_zero_iff`).
 
 ## Main results
 
-* `Matrix.det_updateRow_eq_dotProduct_adjugate`: cofactor expansion of `det (A.updateRow k x)` as
-  the dot product of column `k` of `A.adjugate` with `x`.
 * `Matrix.exists_map_det_ne_zero_of_forall_dotProduct_eq_zero`: a separating set `X ⊆ d → S`
   modulo `R : S →+* D` contains the rows of a matrix `N` with `R N.det ≠ 0`.
 * `Matrix.exists_map_det_ne_zero_cols_of_forall_dotProduct_eq_zero`: the column version.
@@ -61,13 +60,6 @@ public section
 namespace Matrix
 
 variable {d S : Type*} [Fintype d] [DecidableEq d] [CommRing S]
-
-/-- Replacing row `k` of a square matrix `A` with `x` has determinant equal to the dot product of
-the `k`-th column of `A.adjugate` with `x`. -/
-theorem det_updateRow_eq_dotProduct_adjugate (A : Matrix d d S) (k : d) (x : d → S) :
-    (A.updateRow k x).det = (A.adjugate · k) ⬝ᵥ x := by
-  rw [← cramer_transpose_apply, cramer_eq_adjugate_mulVec, ← adjugate_transpose,
-    mulVec_transpose, vecMul, dotProduct_comm]
 
 /-- Let `R : S →+* D` be a homomorphism from a commutative ring to a nontrivial non-associative
 semiring and `X` a set of vectors over `S`. If `R (t ⬝ᵥ x) = 0` for all `x ∈ X` forces
