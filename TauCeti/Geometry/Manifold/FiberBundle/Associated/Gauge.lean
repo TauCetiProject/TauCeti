@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Associated.Section
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge
+public import TauCeti.Topology.FiberBundle.Associated.Principal
 public import TauCeti.Topology.VectorBundle.Associated.Basic
 
 /-!
@@ -24,11 +25,8 @@ fibre of `P ×_G F` by
 left action of the gauge group on every fibre
 (`TauCeti.AssociatedBundle.instMulActionGaugeGroup`), hence on the sections of `P ×_G F`, pointwise.
 
-The underlying fibre map `TauCeti.AssociatedBundle.gaugeSMul` is defined for every map
-`u : P → G`, in the frame `p₀` with coordinate `1` in the preferred trivialization of `P` at the
-base point. With that choice the action laws `gaugeSMul 1 = id` and
-`gaugeSMul (u v) = gaugeSMul u ∘ gaugeSMul v` hold for all maps; the equivariance of `u` is what
-makes `gaugeSMul u` independent of the frame (`TauCeti.AssociatedBundle.gaugeSMul_mk`).
+Since `[p, u(p) • v] = [p · u(p), v]`, the action of `u` on the fibres is the map induced by the
+equivariant automorphism `p ↦ p · u(p)` of `P` (`TauCeti.AssociatedBundle.equivOfEquivariant`).
 
 **Sections as equivariant functions.** A section `σ` of `P ×_G F` is represented by the function
 `φ_σ(p)` with `σ(b) = [p, φ_σ(p)]` (`TauCeti.AssociatedBundle.sectionFunction`). The gauge action
@@ -58,7 +56,6 @@ the product of the smooth gauge function and the representing function of `σ`.
 
 ## Main definitions
 
-* `TauCeti.AssociatedBundle.gaugeSMul`: the fibre map `[p, v] ↦ [p, u(p) • v]` of a map `u`.
 * `TauCeti.AssociatedBundle.instMulActionGaugeGroup`: the gauge group acts on each fibre of an
   associated bundle.
 * `TauCeti.AssociatedBundle.instDistribMulActionGaugeGroup`: for a linear representation the action
@@ -94,58 +91,6 @@ variable {B G F : Type*} [Group G] [TopologicalSpace G] [TopologicalSpace B]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
   [TopologicalSpace F] [MulAction G F] [ContinuousSMul G F]
 
-/-! ### The fibre map of a map into the structure group -/
-
-/-- The fibre map of `P ×_G F` over `b` defined by a map `u` from the principal bundle to its
-structure group: in the frame `p₀` with coordinate `1` in the preferred trivialization of `P` at
-`b`, it sends `[p₀, v]` to `[p₀, u(p₀) • v]`. When `u` is equivariant for the conjugation action,
-as gauge functions are, the same formula holds in every frame
-(`TauCeti.AssociatedBundle.gaugeSMul_mk`), and this is the action of the gauge group
-(`TauCeti.AssociatedBundle.instMulActionGaugeGroup`). -/
-def gaugeSMul (u : ManifoldTotalSpace G P → G) {b : B} (w : AssociatedBundle G P F b) :
-    AssociatedBundle G P F b :=
-  let p := (FiberBundle.homeomorphAt G P b).symm 1
-  mk G p (u (ManifoldTotalSpace.homeomorph G P ⟨b, p⟩) •
-    (Equiv.ofBijective (mk G p) (mk_bijective p)).symm w)
-
-/-- The fibre map of `u` in the frame used to define it. -/
-private theorem gaugeSMul_mk_homeomorphAt_symm_one (u : ManifoldTotalSpace G P → G) {b : B}
-    (v : F) :
-    gaugeSMul u (mk G ((FiberBundle.homeomorphAt G P b).symm 1) v) =
-      mk G ((FiberBundle.homeomorphAt G P b).symm 1)
-        (u (ManifoldTotalSpace.homeomorph G P ⟨b, (FiberBundle.homeomorphAt G P b).symm 1⟩) • v) :=
-  congrArg (fun v' ↦ mk G _ (_ • v'))
-    ((Equiv.ofBijective _ (mk_bijective (F := F) _)).symm_apply_apply v)
-
-/-- **The fibre map in an arbitrary frame.** For a map `u` equivariant for the conjugation action,
-`u (x · g) = g⁻¹ u(x) g`, the fibre map of `u` sends `[p, v]` to `[p, u(p) • v]` for every point `p`
-of the fibre of `P`. -/
-theorem gaugeSMul_mk {u : ManifoldTotalSpace G P → G}
-    (hu : ∀ (g : G) (x : ManifoldTotalSpace G P), u (op g • x) = g⁻¹ * u x * g) {b : B}
-    (p : P b) (v : F) :
-    gaugeSMul u (mk G p v) = mk G p (u (ManifoldTotalSpace.homeomorph G P ⟨b, p⟩) • v) := by
-  -- Write `p = p₀ · g` in the frame `p₀` used to define the fibre map.
-  obtain ⟨g, rfl⟩ : ∃ g : G, op g • (FiberBundle.homeomorphAt G P b).symm 1 = p :=
-    ⟨_, PrincipalBundle.smul_division _ p⟩
-  rw [mk_smul, gaugeSMul_mk_homeomorphAt_symm_one, mk_smul,
-    ← ManifoldTotalSpace.smul_homeomorph (op g) ⟨b, (FiberBundle.homeomorphAt G P b).symm 1⟩, hu,
-    smul_smul, smul_smul]
-  congr 2
-  group
-
-/-- The constant map `1` gives the identity fibre map. -/
-@[simp]
-theorem gaugeSMul_one {b : B} (w : AssociatedBundle G P F b) :
-    gaugeSMul (1 : ManifoldTotalSpace G P → G) w = w := by
-  simp only [gaugeSMul, Pi.one_apply, one_smul]
-  exact Equiv.ofBijective_apply_symm_apply _ _ w
-
-/-- The fibre maps of maps into the structure group compose as a left action:
-`gaugeSMul (u v) = gaugeSMul u ∘ gaugeSMul v`. -/
-theorem gaugeSMul_mul (u v : ManifoldTotalSpace G P → G) {b : B} (w : AssociatedBundle G P F b) :
-    gaugeSMul (u * v) w = gaugeSMul u (gaugeSMul v w) := by
-  simp only [gaugeSMul, Equiv.ofBijective_symm_apply_apply, Pi.mul_apply, mul_smul]
-
 /-! ### The action of the gauge group -/
 
 variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
@@ -154,19 +99,21 @@ variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
   {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG} [ChartedSpace HG G]
   [LieGroup IG ∞ G]
 
-/-- **The gauge group acts on the fibres of an associated bundle**, by
-`u • [p, v] = [p, u(p) • v]` (`TauCeti.AssociatedBundle.gaugeGroup_smul_mk`). Through the
-pointwise action it acts on the sections of the associated bundle. -/
-instance instMulActionGaugeGroup (b : B) :
-    MulAction (PrincipalBundle.gaugeGroup G P IB IG) (AssociatedBundle G P F b) where
-  smul u w := gaugeSMul (u : ManifoldTotalSpace G P → G) w
-  one_smul := gaugeSMul_one
-  mul_smul u v := gaugeSMul_mul (u : ManifoldTotalSpace G P → G) v
-
-/-- The action of a gauge function on the fibres is its fibre map. -/
-theorem gaugeGroup_smul_def (u : PrincipalBundle.gaugeGroup G P IB IG) {b : B}
-    (w : AssociatedBundle G P F b) : u • w = gaugeSMul (u : ManifoldTotalSpace G P → G) w :=
-  (rfl)
+/-- A gauge function `u` acts on the fibres of an associated bundle by the map induced by the
+equivariant automorphism `p ↦ p · u(p)` of the principal bundle, so that
+`u • [p, v] = [p · u(p), v] = [p, u(p) • v]` (`TauCeti.AssociatedBundle.gaugeGroup_smul_mk`). -/
+instance instSMulGaugeGroup (b : B) :
+    SMul (PrincipalBundle.gaugeGroup G P IB IG) (AssociatedBundle G P F b) where
+  smul u := equivOfEquivariant (MonoidHom.id G)
+    (fun b p ↦
+      op ((u : ManifoldTotalSpace G P → G) (ManifoldTotalSpace.homeomorph G P ⟨b, p⟩)) • p)
+    (fun b p g ↦ by
+      rw [← ManifoldTotalSpace.smul_homeomorph (op g) ⟨b, p⟩,
+        PrincipalBundle.apply_op_smul_of_mem_gaugeGroup u.property, MonoidHom.id_apply, smul_smul,
+        smul_smul, ← op_mul, ← op_mul]
+      congr 2
+      group)
+    (fun _ _ ↦ rfl) b
 
 /-- **The gauge action on classes**: `u • [p, v] = [p, u(p) • v]` for every point `p` of the
 fibre of `P`. -/
@@ -175,7 +122,20 @@ theorem gaugeGroup_smul_mk (u : PrincipalBundle.gaugeGroup G P IB IG) {b : B} (p
     (v : F) :
     u • mk G p v =
       mk G p ((u : ManifoldTotalSpace G P → G) (ManifoldTotalSpace.homeomorph G P ⟨b, p⟩) • v) :=
-  gaugeSMul_mk (PrincipalBundle.apply_op_smul_of_mem_gaugeGroup u.property) p v
+  (equivOfEquivariant_mk _ _ _ _ p v).trans (mk_smul _ _ _)
+
+/-- **The gauge group acts on the fibres of an associated bundle**, by
+`u • [p, v] = [p, u(p) • v]` (`TauCeti.AssociatedBundle.gaugeGroup_smul_mk`). Through the
+pointwise action it acts on the sections of the associated bundle. -/
+instance instMulActionGaugeGroup (b : B) :
+    MulAction (PrincipalBundle.gaugeGroup G P IB IG) (AssociatedBundle G P F b) where
+  one_smul w := by
+    obtain ⟨v, rfl⟩ := (mk_bijective (G := G) ((FiberBundle.homeomorphAt G P b).symm 1)).2 w
+    rw [gaugeGroup_smul_mk, OneMemClass.coe_one, Pi.one_apply, one_smul]
+  mul_smul u u' w := by
+    obtain ⟨v, rfl⟩ := (mk_bijective (G := G) ((FiberBundle.homeomorphAt G P b).symm 1)).2 w
+    rw [gaugeGroup_smul_mk, gaugeGroup_smul_mk, gaugeGroup_smul_mk, Subgroup.coe_mul, Pi.mul_apply,
+      mul_smul]
 
 /-- **The representing function of a gauge-transformed section**: if `σ = [p, φ(p)]`, then
 `u • σ = [p, u(p) • φ(p)]`. -/

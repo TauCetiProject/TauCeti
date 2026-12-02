@@ -90,6 +90,31 @@ private theorem eventuallyEq_gaugeGroup_smul_mk (u : PrincipalBundle.gaugeGroup 
   rw [Pi.smul_apply, hy, gaugeGroup_smul_mk, mk_smul]
 
 omit [IsManifold IB ∞ B] in
+/-- **The local frame at a point.** For a section `σ` of `P ×_G F` differentiable at `x`, the
+preferred section `s` of `P` at `x`, the moved section `s' = Φ_u ∘ s` and the coordinate `f` of `σ`
+in the preferred chart at `x` are all differentiable at `x`. Near `x`, `σ = [s, f]`
+(`TauCeti.AssociatedBundle.eventually_eq_mk_symm_one_trivializationAt_snd`) and
+`u • σ = [s', f]` (`eventuallyEq_gaugeGroup_smul_mk`). -/
+private theorem mdifferentiableAt_frame_gaugeGroup_smul [∀ b, Nonempty (P b)]
+    (u : PrincipalBundle.gaugeGroup G P IB IG) {σ : ∀ y, AssociatedBundle G P F y} {x : B}
+    (hσ : MDifferentiableAt IB (IB.prod 𝓘(ℝ, F)) (fun y ↦ TotalSpace.mk' F y (σ y)) x) :
+    MDifferentiableAt IB (IB.prod IG)
+        (fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, (trivializationAt G P x).symm y 1⟩) x ∧
+      MDifferentiableAt IB (IB.prod IG) (fun y ↦ ManifoldTotalSpace.homeomorph G P
+        ⟨y, op ((u : ManifoldTotalSpace G P → G)
+          (ManifoldTotalSpace.homeomorph G P ⟨y, (trivializationAt G P x).symm y 1⟩)) •
+            (trivializationAt G P x).symm y 1⟩) x ∧
+      MDifferentiableAt IB 𝓘(ℝ, F)
+        (fun y ↦ (trivializationAt F (AssociatedBundle G P F) x ⟨y, σ y⟩).2) x := by
+  have := contMDiffVectorBundle (𝕜 := ℝ) (n := 1) (G := G) (F := F) (P := P) (IB := IB) IG
+  have hs := PrincipalBundle.mdifferentiableAt_preferredSection (IB := IB) (IG := IG) (G := G)
+    (P := P) x
+  rw [PrincipalBundle.preferredSection_def] at hs
+  exact ⟨hs, PrincipalBundle.mdifferentiableAt_homeomorph_op_smul
+    (PrincipalBundle.contMDiff_of_mem_gaugeGroup u.property) (by simp) hs,
+    (mdifferentiableAt_section _ σ).mp hσ⟩
+
+omit [IsManifold IB ∞ B] in
 /-- **The gauge action preserves differentiable sections.** If a section `σ` of `P ×_G F` is
 differentiable at `x`, so is `u • σ`, for every gauge function `u`. -/
 theorem mdifferentiableAt_gaugeGroup_smul (u : PrincipalBundle.gaugeGroup G P IB IG)
@@ -99,29 +124,13 @@ theorem mdifferentiableAt_gaugeGroup_smul (u : PrincipalBundle.gaugeGroup G P IB
   have := fun b ↦ nonempty_fiber_of_nonempty G P b
   have := contMDiffVectorBundle (𝕜 := ℝ) (n := 1) (G := G) (F := F) (P := P) (IB := IB) IG
   have hx := mem_baseSet_trivializationAt G P x
-  -- Near `x`, `σ = [s, f]` for the preferred section `s` of `P` at `x` and the coordinate `f` of
-  -- `σ` in the preferred chart, both differentiable at `x`.
-  set s : ∀ y, P y := fun y ↦ (trivializationAt G P x).symm y 1
-  set f : B → F := fun y ↦ (trivializationAt F (AssociatedBundle G P F) x ⟨y, σ y⟩).2
-  have hs := PrincipalBundle.mdifferentiableAt_preferredSection (IB := IB) (IG := IG) (G := G)
-    (P := P) x
-  rw [PrincipalBundle.preferredSection_def] at hs
-  have hf : MDifferentiableAt IB 𝓘(ℝ, F) f x := (mdifferentiableAt_section _ σ).mp hσ
-  set U : ManifoldTotalSpace G P → G := ↑u
-  have hs' := PrincipalBundle.mdifferentiableAt_homeomorph_op_smul
-    (PrincipalBundle.contMDiff_of_mem_gaugeGroup u.property) (by simp) hs
-  -- In the preferred chart at `x`, the coordinate of `[s', f]` is `g' • f`, with `g'` the
-  -- coordinate of the moved section `s' = Φ_u ∘ s` in the preferred trivialization of `P` at `x`.
-  set g' : B → G := fun y ↦ (trivializationAt G P x
-    ⟨y, op (U (ManifoldTotalSpace.homeomorph G P ⟨y, s y⟩)) • s y⟩).2
-  have hg' : MDifferentiableAt IB IG g' x :=
-    ManifoldTotalSpace.mdifferentiableAt_trivializationAt_snd hs'
-  have hact : MDifferentiableAt (IG.prod 𝓘(ℝ, F)) 𝓘(ℝ, F) (fun p : G × F ↦ p.1 • p.2)
-      (g' x, f x) :=
-    (ContMDiffSMul.contMDiff_smul (I := IG) (I' := 𝓘(ℝ, F)) (n := 1)).mdifferentiableAt
-      one_ne_zero
+  obtain ⟨-, hs', hf⟩ := mdifferentiableAt_frame_gaugeGroup_smul u hσ
+  -- In the preferred chart at `x`, the coordinate of `u • σ = [s', f]` is `g' • f`, with `g'` the
+  -- coordinate of the moved section `s'` in the preferred trivialization of `P` at `x`.
+  have hg' := ManifoldTotalSpace.mdifferentiableAt_trivializationAt_snd hs'
   refine (mdifferentiableAt_section _ (u • σ)).mpr
-    ((hact.comp x (hg'.prodMk hf)).congr_of_eventuallyEq ?_)
+    ((((ContMDiffSMul.contMDiff_smul (I := IG) (I' := 𝓘(ℝ, F)) (n := 1) (G := G)
+      (M := F)).mdifferentiableAt one_ne_zero).comp x (hg'.prodMk hf)).congr_of_eventuallyEq ?_)
   filter_upwards [eventuallyEq_gaugeGroup_smul_mk u
       (eventually_eq_mk_symm_one_trivializationAt_snd hx σ),
     (trivializationAt G P x).open_baseSet.mem_nhds hx] with y hy hyx
@@ -148,22 +157,14 @@ theorem covariantDerivative_mpullback_gaugeMap_gaugeGroup_smul
         (u • σ) x v =
       u • covariantDerivative A σ x v := by
   have := fun b ↦ nonempty_fiber_of_nonempty G P b
-  have := contMDiffVectorBundle (𝕜 := ℝ) (n := 1) (G := G) (F := F) (P := P) (IB := IB) IG
   -- Near `x`, `σ = [s, f]` for the preferred section `s` of `P` at `x` and the coordinate `f` of
-  -- `σ` in the preferred chart, both differentiable at `x`.
-  set s : ∀ y, P y := fun y ↦ (trivializationAt G P x).symm y 1
-  set f : B → F := fun y ↦ (trivializationAt F (AssociatedBundle G P F) x ⟨y, σ y⟩).2
-  have hs := PrincipalBundle.mdifferentiableAt_preferredSection (IB := IB) (IG := IG) (G := G)
-    (P := P) x
-  rw [PrincipalBundle.preferredSection_def] at hs
-  have hf : MDifferentiableAt IB 𝓘(ℝ, F) f x := (mdifferentiableAt_section _ σ).mp hσ
+  -- `σ` in the preferred chart, and `u • σ = [s', f]` for the moved section `s' = Φ_u ∘ s`.
+  obtain ⟨hs, hs', hf⟩ := mdifferentiableAt_frame_gaugeGroup_smul u hσ
   have hσs := eventually_eq_mk_symm_one_trivializationAt_snd (mem_baseSet_trivializationAt G P x) σ
+  set s : ∀ y, P y := fun y ↦ (trivializationAt G P x).symm y 1
   set U : ManifoldTotalSpace G P → G := ↑u
   have hΦinv := PrincipalBundle.contMDiff_gaugeMap
     (PrincipalBundle.contMDiff_of_mem_gaugeGroup u⁻¹.property)
-  -- The moved local section `s' = Φ_u ∘ s` is differentiable at `x`.
-  have hs' := PrincipalBundle.mdifferentiableAt_homeomorph_op_smul
-    (PrincipalBundle.contMDiff_of_mem_gaugeGroup u.property) (by simp) hs
   -- Along `s'`, the local potential of `(Φ_{u⁻¹})^* A` is that of `A` along `s`, since
   -- `Φ_{u⁻¹} ∘ Φ_u` is the identity.
   have hpot : mpullback (F := EG) IB (IB.prod IG) (fun y ↦ ManifoldTotalSpace.homeomorph G P
