@@ -271,7 +271,8 @@ adically complete with respect to an open ideal). If `ϖ` is topologically nilpo
 Definition 3.15). -/
 theorem isPrimitive_p_add_teichmuller_mul {ϖ : S} (hϖ : IsTopologicallyNilpotent ϖ)
     (α : 𝕎 S) : ((p : 𝕎 S) + teichmuller p ϖ * α).IsPrimitive := by
-  obtain ⟨w, hw⟩ := exists_eq_teichmuller_add_verschiebung (teichmuller p ϖ * α)
+  have hw := eq_teichmuller_add_verschiebung_shift (teichmuller p ϖ * α)
+  generalize (teichmuller p ϖ * α).shift 1 = w at hw
   have hw₀ : w.coeff 0 = (teichmuller p ϖ * α).coeff 1 := by
     rw [hw, teichmuller_add_verschiebung_coeff_succ]
   have h : (p : 𝕎 S) + teichmuller p ϖ * α =
