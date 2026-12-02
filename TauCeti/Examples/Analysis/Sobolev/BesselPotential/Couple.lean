@@ -80,12 +80,7 @@ its norms in `H^{0,∞}(ℝ)` and in `H^{2,∞}(ℝ)` are `1`. -/
 theorem kMethodENorm_sndToSum_one_half_two :
     C∞.kMethodENorm (1 / 2) 2 (C∞.sndToSum 1) = ENNReal.ofReal √2 := by
   rw [kMethodENorm_besselPotentialSpace_sndToSum (by norm_num) norm_inclusion_one,
-    kMethodConst_eq (by norm_num) (by norm_num) (by norm_num), ← ofReal_norm, norm_one,
-    ENNReal.ofReal_one, mul_one, ENNReal.toReal_ofNat, Real.sqrt_eq_rpow]
-  congr 1
-  rw [show (1 / 2 : ℝ) * (1 - 1 / 2) * 2 = 2⁻¹ by norm_num, Real.inv_rpow (by norm_num),
-    Real.rpow_neg (by norm_num), inv_inv]
-  norm_num
+    kMethodConst_half_two, ← ofReal_norm, norm_one, ENNReal.ofReal_one, mul_one]
 
 end Top
 
@@ -96,8 +91,8 @@ section One
 /-- The couple `(H^{0,1}(ℝ), H^{2,1}(ℝ))`. -/
 local notation "C¹" => besselPotentialSpace ℝ ℂ 0 1 2 1
 
-/-- The Gaussian `x ↦ π^{-1/2} e^{-x²}` on `ℝ`. -/
-private theorem integrable_normalizedGaussian :
+/-- The Gaussian `x ↦ π^{-1/2} e^{-x²}` is integrable on `ℝ`. -/
+theorem integrable_normalizedGaussian :
     Integrable fun x : ℝ ↦ (((√π)⁻¹ * exp (-x ^ 2) : ℝ) : ℂ) := by
   refine ((integrable_exp_neg_mul_sq one_pos).const_mul (√π)⁻¹).ofReal.congr (.of_forall fun x ↦ ?_)
   simp
@@ -107,7 +102,8 @@ element of `L¹(ℝ)`. -/
 def normalizedGaussian : Lp ℂ 1 (volume : Measure ℝ) :=
   integrable_normalizedGaussian.toL1 _
 
-private theorem coeFn_normalizedGaussian :
+/-- The normalized Gaussian is almost everywhere the function `x ↦ π^{-1/2} e^{-x²}`. -/
+theorem coeFn_normalizedGaussian :
     ⇑normalizedGaussian =ᵐ[volume] fun x : ℝ ↦ (((√π)⁻¹ * exp (-x ^ 2) : ℝ) : ℂ) :=
   integrable_normalizedGaussian.coeFn_toL1
 

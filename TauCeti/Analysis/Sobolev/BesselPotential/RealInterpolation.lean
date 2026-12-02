@@ -49,12 +49,15 @@ couple between two Besov couples at the extreme fine indices `1` and `∞`:
   `K`-method (`TauCeti.CompatibleCouple.KMethodSpace.map`) furnishes mutually inverse continuous
   linear maps between `(H^{s₀,p}, H^{s₁,p})_{θ,q}` and `B^{s_θ}_{p,q}`.
 
-The isomorphism is not isometric, and the interpolation norm depends on `q`. For `s₀ ≤ s₁` the
-inclusion `H^{s₁,p} ⊆ H^{s₀,p}` does not increase norms
+The isomorphism need not be isometric, and the interpolation norm depends on `q`: for `p = ∞`,
+`θ = 1 / 2` and `q = 2` the constant `1` has interpolation norm `√2` and Besov norm `1`. For
+`s₀ ≤ s₁` the inclusion `H^{s₁,p} ⊆ H^{s₀,p}` does not increase norms
 (`BesselPotentialSpace.norm_inclusion_apply_le`), so the sum `H^{s₀,p} + H^{s₁,p}` is `H^{s₀,p}`
 with its own norm, and an element `u ∈ H^{s₁,p}` with the same norm in `H^{s₀,p}` has
 `K(t, u) = min 1 t * ‖u‖` and interpolation norm `c_{θ,q} ‖u‖`, where `c_{θ,q}` is
-`TauCeti.CompatibleCouple.kMethodConst`: `1` for `q = ∞` and `√2` for `θ = 1 / 2`, `q = 2`.
+`TauCeti.CompatibleCouple.kMethodConst`: `1` for `q = ∞` and `0 ≤ θ ≤ 1`
+(`TauCeti.CompatibleCouple.kMethodConst_top`), and `√2` for `θ = 1 / 2`, `q = 2`
+(`TauCeti.CompatibleCouple.kMethodConst_half_two`).
 Examples are the constant `1` in `H^{s,∞}` and, in `H^{s,1}`, the Bessel potentials of
 nonnegative integrable functions (`BesselPotentialSpace.norm_inclusion_ofLp_of_norm_integral_eq`).
 

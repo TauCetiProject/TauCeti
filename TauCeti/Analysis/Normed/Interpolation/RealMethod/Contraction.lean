@@ -23,9 +23,10 @@ for the couple `(X, X)`,
 
 since `x = x + 0 = 0 + x` gives the upper bound and the sum norm the lower bound. So its real
 interpolation norm is `c_{θ,q} ‖x‖`, where `c_{θ,q}` is `CompatibleCouple.kMethodConst`
-(`CompatibleCouple.kMethodENorm_sndToSum_of_norm_le`): `1` for `q = ∞` and `√2` for `θ = 1 / 2`,
-`q = 2`. The interpolation norm need not agree with the norms of `x` in `X₀` and `X₁`, even when
-these agree with each other, and it depends on `q`.
+(`CompatibleCouple.kMethodENorm_sndToSum_of_norm_le`): `1` for `q = ∞` and `0 ≤ θ ≤ 1`
+(`CompatibleCouple.kMethodConst_top`), and `√2` for `θ = 1 / 2`, `q = 2`
+(`CompatibleCouple.kMethodConst_half_two`). The interpolation norm need not agree with the norms
+of `x` in `X₀` and `X₁`, even when these agree with each other, and it depends on `q`.
 
 ## Main declarations
 
@@ -42,7 +43,6 @@ these agree with each other, and it depends on `q`.
 
 public noncomputable section
 
-open MeasureTheory
 open scoped ENNReal
 
 namespace TauCeti.CompatibleCouple
@@ -90,12 +90,7 @@ increasing norms and `x ∈ X₁` has the same norm in `X₀`, then `‖x‖_{θ
 theorem kMethodENorm_sndToSum_of_norm_le (hι : ∀ x, C.embed₀ (ι x) = C.embed₁ x)
     (hιn : ∀ x, ‖ι x‖ ≤ ‖x‖) {x : X₁} (hx : ‖ι x‖ = ‖x‖) (θ : ℝ) (q : ℝ≥0∞) :
     C.kMethodENorm θ q (C.sndToSum x) = kMethodConst θ q * ‖x‖ₑ := by
-  have h : (fun t ↦ t ^ (-θ) * C.kFunctional t (C.sndToSum x)) =ᵐ[multHaar]
-      ‖x‖ • fun t : ℝ ↦ t ^ (-θ) * min 1 t := by
-    filter_upwards [ae_pos_multHaar] with t ht
-    rw [kFunctional_sndToSum_of_norm_le hι hιn hx ht.le, Pi.smul_apply, smul_eq_mul]
-    ring
-  rw [kMethodENorm_def, eLpNorm_congr_ae h, eLpNorm_const_smul, eNorm_norm, mul_comm,
-    kMethodConst_def]
+  rw [kMethodENorm_eq_of_kFunctional_eq fun t ht ↦ kFunctional_sndToSum_of_norm_le hι hιn hx ht.le,
+    eNorm_norm]
 
 end TauCeti.CompatibleCouple

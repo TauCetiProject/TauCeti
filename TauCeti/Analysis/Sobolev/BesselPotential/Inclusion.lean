@@ -96,9 +96,11 @@ common compact support, are statements about this map.
 * `BesselPotentialSpace.toLp_inclusion_toBesselPotentialSpace`: for `s ≥ 0`, the `Lᵖ` function of
   the element of `H^{s,p}(E, G)` defined by an `Lᵖ` function `g` is `g`.
 * `TemperedDistribution.exists_besselPotential_neg_eq_and_norm_le_norm`: for `δ > 0`,
-  `J^{-δ} f = G_δ ⋆ f` is an `Lᵖ` function of norm at most `‖f‖_p`, and
-  `BesselPotentialSpace.coeFn_toLp_inclusion_ae_eq_convolution`: for `r < s`, the `Lᵖ` function of
-  the inclusion of `u` in `H^{r,p}` is `G_{s - r} ⋆ J^s u`.
+  `J^{-δ} f = G_δ ⋆ f` is an `Lᵖ` function of norm at most `‖f‖_p`;
+  `BesselPotentialSpace.toTemperedDistribution_toLp_inclusion_eq_besselPotential`: for `r ≤ s`,
+  the `Lᵖ` function of the inclusion of `u` in `H^{r,p}` is `J^{-(s - r)} J^s u`, and
+  `BesselPotentialSpace.coeFn_toLp_inclusion_ae_eq_convolution`: for `r < s`, it is
+  `G_{s - r} ⋆ J^s u`.
 * `BesselPotentialSpace.norm_inclusion_le`, `BesselPotentialSpace.norm_inclusionLp_le`: the
   operator norms of `inclusion` and `inclusionLp` are at most `1`, and
   `BesselPotentialSpace.norm_le_of_toDistr_eq`: an element of `H^{r,p}` with the tempered
@@ -424,8 +426,17 @@ theorem _root_.TemperedDistribution.exists_besselPotential_neg_eq_and_norm_le_no
   refine ⟨g, by rw [hsymbol]; exact hg, hgK, ?_⟩
   rwa [← Lp.norm_def] at hgf
 
-/-- For `r < s`, the `Lᵖ` function of the inclusion of `u ∈ H^{s,p}` in `H^{r,p}` is
-`J^{-(s - r)}` applied to that of `u`. -/
+/-- For `r ≤ s`, the `Lᵖ` function `J^r u` of the inclusion of `u ∈ H^{s,p}` in `H^{r,p}` is
+`J^{-(s - r)}` applied to the `Lᵖ` function `J^s u` of `u`, as tempered distributions. -/
+theorem toTemperedDistribution_toLp_inclusion_eq_besselPotential (h : r ≤ s)
+    (u : H^{s, p}(E, G)) :
+    ((inclusion h u).toLp : 𝓢'(E, G)) = besselPotential E G (-(s - r)) (u.toLp : 𝓢'(E, G)) := by
+  rw [← (inclusion h u).bessel_toDistr_eq_toLp, toDistr_inclusion,
+    ← u.besselPotential_neg_toLp_eq, besselPotential_besselPotential_apply,
+    show -s + r = -(s - r) by ring]
+
+/-- For `r < s`, the `Lᵖ` function of the inclusion of `u ∈ H^{s,p}` in `H^{r,p}` is the `Lᵖ`
+function `g` representing `J^{-(s - r)}` applied to that of `u`. -/
 private theorem toLp_inclusion_eq (h : r < s) (u : H^{s, p}(E, G))
     {g : Lp G p (volume : Measure E)}
     (hg : besselPotential E G (-(s - r)) (u.toLp : 𝓢'(E, G)) = g) :
@@ -433,9 +444,7 @@ private theorem toLp_inclusion_eq (h : r < s) (u : H^{s, p}(E, G))
   Lp.toTemperedDistribution_injective <| by
     -- `simp only` beta-reduces the injectivity goal to an equation of tempered distributions.
     simp only
-    rw [← (inclusion h.le u).bessel_toDistr_eq_toLp, toDistr_inclusion,
-      ← u.besselPotential_neg_toLp_eq, besselPotential_besselPotential_apply,
-      show -s + r = -(s - r) by ring, hg]
+    rw [toTemperedDistribution_toLp_inclusion_eq_besselPotential, hg]
 
 /-- **The inclusion is convolution with the Bessel kernel.** For `r < s` and `u ∈ H^{s,p}`, the
 `Lᵖ` function `J^r u` of the inclusion of `u` in `H^{r,p}` is `G_{s - r} ⋆ J^s u`. -/
