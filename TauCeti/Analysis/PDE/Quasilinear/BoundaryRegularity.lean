@@ -91,34 +91,6 @@ variable {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
   {Dg : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
   {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {u g : W1p volume Ω 2} {q : ℝ≥0∞}
 
-/-- **Carathéodory coefficients.** A coefficient field `A(x, s)` which is uniformly elliptic on
-`closure Ω` for every `s` and, on each range `s ∈ [-M, M]`, `α`-Hölder in `x ∈ closure Ω` and
-Lipschitz in `s`, satisfies on `Ω` the hypotheses of the existence and the global Hölder theorems
-for quasilinear equations: ellipticity, measurability in `x` for every `s` and continuity in `s` for
-almost every `x`. -/
-theorem caratheodory_of_holderOnWith {α : ℝ≥0} (hα : 0 < α)
-    (hA : ∀ s, UniformlyEllipticOn (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
-      (fun x => A x s) lam Lam)
-    (hAx : ∀ M : ℝ, ∃ Kx : ℝ≥0, ∀ s ∈ Icc (-M) M,
-      HolderOnWith Kx α (fun x => matrixBilinearForm (A x s))
-        (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))))
-    (hAs : ∀ M : ℝ, ∃ L : ℝ≥0, ∀ x ∈ closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
-      LipschitzOnWith L (fun s => matrixBilinearForm (A x s)) (Icc (-M) M)) :
-    (∀ s, UniformlyEllipticOn (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) (fun x => A x s)
-      lam Lam) ∧ (∀ s, AEStronglyMeasurable (fun x => A x s) (volume.restrict Ω)) ∧
-      ∀ᵐ x ∂volume.restrict Ω, Continuous (A x) := by
-  refine ⟨fun s => (hA s).mono_set subset_closure, fun s => ?_,
-    ae_restrict_of_forall_mem Ω.isOpen.measurableSet fun x hx => ?_⟩
-  · obtain ⟨Kx, hKx⟩ := hAx |s|
-    exact ((continuousOn_of_continuousOn_matrixBilinearForm
-      ((hKx s (abs_le.1 le_rfl)).continuousOn hα)).mono subset_closure).aestronglyMeasurable
-        Ω.isOpen.measurableSet
-  -- Every `s` is interior to `[-(|s| + 1), |s| + 1]`, on which `A x` is Lipschitz.
-  refine continuous_of_continuous_matrixBilinearForm (continuous_iff_continuousAt.2 fun s => ?_)
-  obtain ⟨L, hL⟩ := hAs (|s| + 1)
-  exact (hL x (subset_closure hx)).continuousOn.continuousAt
-    (Icc_mem_nhds (by linarith [neg_abs_le s]) (by linarith [le_abs_self s]))
-
 /-- **Gradient regularity up to the boundary for quasilinear equations with Hölder solutions.**
 Let `Ω ⊆ ℝⁿ⁺¹` be a bounded open set with `C^{1,α}` boundary: for every frontier point `x` there
 are rigid coordinates `e` with `e x = 0` and a `C¹` function `ψ` with `ψ 0 = 0` and `α`-Hölder
