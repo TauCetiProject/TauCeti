@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Airy.Equation
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
-import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # Airy functions: rotated solutions and their Wronskians

@@ -16,12 +16,13 @@ exactly on the slit plane. These facts control the branches in algebraic transfo
 involving sums of principal roots. The file also records the values `√i = e^{π i / 4}` and
 `√(-i τ) = (√i)⁻¹ √τ` for `τ` in the open upper half-plane, the splitting `√(r z) = √r √z`
 for real `r ≥ 0` and the identification of the real square root of `x ≥ 0` with the complex
-half-power `x ^ (1 / 2)`, records that the real square root of a nonnegative real, cast to `ℂ`,
-squares back to it, proves the negation law `Complex.sqrt_neg` and inversion product law
-`Complex.sqrt_inv_mul_sqrt`, and packages the principal square root of a nonzero complex number
-as a unit, `Complex.sqrtUnit`. On the open upper half-plane the principal square root lies in the
-open first quadrant (`Complex.sqrt_re_pos_iff`, `Complex.sqrt_im_pos`). A complex unit of absolute
-value one has a square root of absolute value one, `Complex.exists_sq_eq_and_star_mul_self_eq_one`.
+half-power `x ^ (1 / 2)` (also for numerals, `Complex.ofNat_cpow_one_half`), records that the
+real square root of a nonnegative real, cast to `ℂ`, squares back to it, proves the negation
+law `Complex.sqrt_neg` and inversion product law `Complex.sqrt_inv_mul_sqrt`, and packages the
+principal square root of a nonzero complex number as a unit, `Complex.sqrtUnit`. On the open
+upper half-plane the principal square root lies in the open first quadrant
+(`Complex.sqrt_re_pos_iff`, `Complex.sqrt_im_pos`). A complex unit of absolute value one has a
+square root of absolute value one, `Complex.exists_sq_eq_and_star_mul_self_eq_one`.
 
 The real square root of a positive real, cast to `ℂ`, is nonzero, and that of a nonnegative
 real `x` squares to `x` (`Complex.sq_ofReal_sqrt`), so its inverse squares to `x⁻¹`
@@ -57,6 +58,12 @@ theorem sqrt_eq_zero_iff {z : ℂ} : sqrt z = 0 ↔ z = 0 := by
 theorem ofReal_sqrt_eq_cpow {x : ℝ} (hx : 0 ≤ x) : (√x : ℂ) = (x : ℂ) ^ (1 / 2 : ℂ) := by
   rw [Real.sqrt_eq_rpow, ofReal_cpow hx]
   norm_num
+
+/-- For a numeral `n`, `n ^ (1 / 2) = √n` as complex numbers, for instance
+`(3 : ℂ) ^ (1 / 2 : ℂ) = √3`. -/
+theorem ofNat_cpow_one_half (n : ℕ) [n.AtLeastTwo] :
+    (ofNat(n) : ℂ) ^ (1 / 2 : ℂ) = ((√(ofNat(n) : ℝ) : ℝ) : ℂ) := by
+  rw [ofReal_sqrt_eq_cpow (Nat.ofNat_nonneg _), ofReal_ofNat]
 
 /-- The principal square root splits across a nonnegative real factor: `√(r z) = √r √z`. -/
 theorem sqrt_ofReal_mul {r : ℝ} (hr : 0 ≤ r) (z : ℂ) : sqrt (r * z) = sqrt r * sqrt z := by
