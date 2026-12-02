@@ -402,9 +402,23 @@ def padicCompletionUnitsAut :
   toFun σ := padicCompletionUnitsMulEquiv p L K σ
   map_one' := by
     apply MulEquiv.toMonoidHom_injective
+    have h : (1 : L ≃ₐ[K] L).toRingEquiv.toMonoidHom = MonoidHom.id L :=
+      MonoidHom.ext (AlgEquiv.one_apply (R := K))
+    -- Expose the forward hom stored by the private equivalence and automorphism map.
+    change padicCompletionUnitsMap p (1 : L ≃ₐ[K] L).toRingEquiv.toMonoidHom =
+      MonoidHom.id _
+    rw [h]
     exact padicCompletionUnitsMap_id p
   map_mul' σ τ := by
     apply MulEquiv.toMonoidHom_injective
+    have h : (σ * τ).toRingEquiv.toMonoidHom =
+        σ.toRingEquiv.toMonoidHom.comp τ.toRingEquiv.toMonoidHom :=
+      MonoidHom.ext (AlgEquiv.mul_apply σ τ)
+    -- Expose the stored forward homs; multiplication of automorphisms composes them.
+    change padicCompletionUnitsMap p (σ * τ).toRingEquiv.toMonoidHom =
+      (padicCompletionUnitsMap p σ.toRingEquiv.toMonoidHom).comp
+        (padicCompletionUnitsMap p τ.toRingEquiv.toMonoidHom)
+    rw [h]
     exact padicCompletionUnitsMap_comp p τ.toRingEquiv.toMonoidHom σ.toRingEquiv.toMonoidHom
 
 /-- The homomorphism underlying the Galois action is the induced monoid map. -/
