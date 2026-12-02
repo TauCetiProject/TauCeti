@@ -680,11 +680,6 @@ theorem fiberDifference_fiberAction (x : π ⁻¹' {b}) (ξ : F →L[ℝ] ℝ) :
     h.fiberDifference hσc b x (h.fiberAction hσc b ξ x) = -QuotientAddGroup.mk ξ := by
   rw [← QuotientAddGroup.mk_neg, fiberDifference_eq_mk_iff, neg_neg]
 
-/-- The point `(-ξ) • x` differs from `x` by the class of `ξ`. -/
-theorem fiberDifference_fiberAction_neg (x : π ⁻¹' {b}) (ξ : F →L[ℝ] ℝ) :
-    h.fiberDifference hσc b x (h.fiberAction hσc b (-ξ) x) = QuotientAddGroup.mk ξ := by
-  rw [fiberDifference_fiberAction, QuotientAddGroup.mk_neg, neg_neg]
-
 /-- A point does not differ from itself. -/
 @[simp]
 theorem fiberDifference_self (x : π ⁻¹' {b}) : h.fiberDifference hσc b x x = 0 := by

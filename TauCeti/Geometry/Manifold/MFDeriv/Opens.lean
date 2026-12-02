@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
+import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
 
 /-!
 # Tangent images on open submanifolds
@@ -130,8 +131,7 @@ theorem exists_contMDiffOn_eq_extend_subtype_val {n : WithTop ℕ∞} {U : Opens
     funext fun y ↦ (Subtype.val_injective.extend_apply _ _ y).symm
   refine ⟨g, fun y hy ↦ Subtype.val_injective.extend_apply _ _ (⟨y, hy⟩ : U),
     fun y hy ↦ Function.extend_apply' _ _ _ fun ⟨x, hx⟩ ↦ hy (hx ▸ x.property),
-    fun y hy ↦ (contMDiffAt_extend_subtype_val_iff (x := (⟨y, hy⟩ : U)).2
-      (contMDiff_subtypeVal.contMDiffAt.comp _ (hf _))).contMDiffWithinAt,
+    ContMDiffMap.contMDiffOn_extend U ⟨fun y ↦ (f y : M), contMDiff_subtypeVal.comp hf⟩ g₀,
     fun y hy u ↦ (mfderiv_apply_of_subtype_val_comp_eq (x := (⟨y, hy⟩ : U)) hgf u).symm⟩
 
 /-- Extending a vector-valued function `f` on an open subset `U` to the whole manifold, by any
