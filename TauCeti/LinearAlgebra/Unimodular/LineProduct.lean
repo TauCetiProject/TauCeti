@@ -17,7 +17,7 @@ import TauCeti.RingTheory.LocalRing.Basic
 Given scalars `a : ι → A` whose pairwise differences `a i - a j` (`i ≠ j`) are units, a unimodular
 vector `v : ι → A` (its entries generate the unit left ideal), and a unimodular pair `(u₀, u₁)`
 (generating the unit left ideal), consider the vector with coordinates `u₀ * ∑ i, v i` and
-`(u₁ - a i * u₀) * v i` for `i : ι`. In characteristic `0` with `ι = Fin (d + 1)` and `a i = i`,
+`(u₁ - a i * u₀) * v i` for `i : ι`. Over a `ℚ`-algebra with `ι = Fin (d + 1)` and `a i = i`,
 this defines the morphism `ℙ^d × ℙ¹ → ℙ^{d + 1}` used in projective space dimension induction.
 
 We prove that:
@@ -29,13 +29,13 @@ We prove that:
 
 ## Main results
 
-* `TauCeti.exists_isUnit_of_mul_eq_zero_of_span_eq_top`: over a local ring, vanishing of all
-  `(u₁ - a i * u₀) * v i` forces `v` to be supported at a single unit coordinate `j` and
+* `TauCeti.LineProduct.exists_isUnit_of_mul_eq_zero_of_span_eq_top`: over a local ring, vanishing
+  of all `(u₁ - a i * u₀) * v i` forces `v` to be supported at a single unit coordinate `j` and
   `a j * u₀ = u₁` with `u₀` a unit.
-* `TauCeti.span_insert_mul_sum_eq_top`: over a commutative ring with finite `ι`, the line-product
-  coordinates generate the unit ideal.
-* `TauCeti.isUnit_mul_sum_of_mul_eq_zero_of_span_eq_top`: over a commutative ring with finite `ι`,
-  vanishing of all `(u₁ - a i * u₀) * v i` forces `u₀ * ∑ i, v i` to be a unit.
+* `TauCeti.LineProduct.span_insert_mul_sum_eq_top`: over a commutative ring with finite `ι`, the
+  line-product coordinates generate the unit ideal.
+* `TauCeti.LineProduct.isUnit_mul_sum_of_mul_eq_zero_of_span_eq_top`: over a commutative ring with
+  finite `ι`, vanishing of all `(u₁ - a i * u₀) * v i` forces `u₀ * ∑ i, v i` to be a unit.
 
 ## Provenance
 
@@ -45,12 +45,12 @@ Adapted from `grh-lean` (https://github.com/lsernau/grh-lean at commit
 (`New.Variety.projSpace.exists_isUnit_coord_of_mul_eq_zero`,
 `New.Variety.projSpace.isUnit_mul_sum_of_mul_eq_zero`,
 `New.Variety.projSpace.span_range_cons_mul_eq_top`), generalized from `Fin (d + 1)` over a
-characteristic-zero algebra to an arbitrary family of scalars with pairwise unit differences.
+`ℚ`-algebra to an arbitrary family of scalars with pairwise unit differences.
 -/
 
 public section
 
-namespace TauCeti
+namespace TauCeti.LineProduct
 
 open Ideal
 
@@ -132,4 +132,4 @@ theorem isUnit_mul_sum_of_mul_eq_zero_of_span_eq_top {A ι : Type*} [CommRing A]
     · simp [h i]
   exact span_singleton_eq_top.mp (eq_top_mono hle htop)
 
-end TauCeti
+end TauCeti.LineProduct
