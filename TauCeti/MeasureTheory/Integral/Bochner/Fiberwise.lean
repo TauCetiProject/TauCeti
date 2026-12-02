@@ -7,10 +7,10 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import TauCeti.Topology.Algebra.InfiniteSum.Constructions
+import TauCeti.Topology.Algebra.InfiniteSum.Basic
 
 /-!
-# Fiber-stratified Bochner integrals of infinite sums
+# Fiberwise Bochner integration of infinite sums
 
 Given an index type `ι`, a classifying map `χ : ι → α`, and a family of functions `K : ι → X → E`,
 this file packages the analytic decomposition of a Bochner integral `∫ x, ∑' i, K i x ∂μ` into a
@@ -26,13 +26,10 @@ grouping rational elements `γ` of an algebraic group by their characteristic po
   sum is a.e. strongly measurable, and the finite partial sums over `F : Finset α` are uniformly
   dominated a.e. by an integrable function `g : X → ℝ`, then
   `HasSum (fun a ↦ ∫ x, ∑' i : χ ⁻¹' {a}, K i x ∂μ) (∫ x, ∑' i, K i x ∂μ)`.
-* `MeasureTheory.integral_tsum_preimage_eq_zero_of_ae`: a.e. vanishing of the Bochner integral
-  over `χ ⁻¹' S` for an arbitrary subset `S : Set α`.
 
 ## Provenance
 
-Adapted from `New.Space.geometricSide_coe_finset`, `New.Space.hasSum_geometricSide`, and
-`New.Space.geometricSide_singleton_eq_zero_of_forall` in
+Adapted from `New.Space.geometricSide_coe_finset` and `New.Space.hasSum_geometricSide` in
 `src/Lib/Adelic/TraceFormula/ReduciblePolynomials.lean` of
 [grh-lean](https://github.com/lsernau/grh-lean) at revision
 `72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC), generalized
@@ -62,7 +59,7 @@ theorem integral_tsum_preimage_coe_finset {χ : ι → α} {K : ι → X → E} 
   rw [← integral_finsetSum F hint]
   refine integral_congr_ae ?_
   filter_upwards [hs] with x hx
-  exact tsum_preimage_coe_finset (f := fun i ↦ K i x) F hx
+  exact TauCeti.tsum_preimage_coe_finset (f := fun i ↦ K i x) F hx
 
 /-- **Fiberwise decomposition of a Bochner integral of an infinite sum.** On a measure space
 `(X, μ)` with a countable target `α` and a real Banach space `E`, if `i ↦ K i x` is a.e. summable,
@@ -85,15 +82,6 @@ theorem hasSum_integral_tsum_fiberwise [CompleteSpace E] [Countable α] {χ : ι
       (.of_forall hbound) hg
       (by filter_upwards [hs] with x hx; exact hx.hasSum.tsum_fiberwise χ)
   exact hlim.congr fun F ↦ integral_finsetSum F fun a _ ↦ hsing_int a
-
-/-- If for a.e. `x`, `K i x = 0` for every index `i` with `χ i ∈ S`, then the Bochner integral of
-`x ↦ ∑' i : χ ⁻¹' S, K i x` vanishes. -/
-theorem integral_tsum_preimage_eq_zero_of_ae {χ : ι → α} {K : ι → X → E} {S : Set α}
-    (hzero : ∀ᵐ x ∂μ, ∀ i, χ i ∈ S → K i x = 0) :
-    ∫ x, ∑' i : χ ⁻¹' S, K i x ∂μ = 0 := by
-  refine integral_eq_zero_of_ae ?_
-  filter_upwards [hzero] with x hx
-  simp [show (fun i : χ ⁻¹' S ↦ K i x) = fun _ ↦ 0 from funext fun i ↦ hx i i.property]
 
 end Bochner
 
