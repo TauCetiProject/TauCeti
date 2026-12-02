@@ -45,20 +45,24 @@ theorem toOrderHom_zero_of_epi {x y : SimplexCategory} (f : x ⟶ y) [Epi f] :
 /-- The inclusion of the first ordinal into their endpoint gluing. -/
 def gluingInl (X : SimplexCategory) (Y : SimplexCategory) :
     X ⟶ ⦋X.len + Y.len⦌ :=
-  Hom.mk ⟨fun i ↦ ⟨i.val, by dsimp; omega⟩, fun _ _ h ↦ h⟩
+  subinterval 0 X.len (by omega)
 
 /-- The inclusion of the second ordinal into their endpoint gluing. -/
 def gluingInr (X : SimplexCategory) (Y : SimplexCategory) :
     Y ⟶ ⦋X.len + Y.len⦌ :=
-  Hom.mk ⟨fun i ↦ ⟨X.len + i.val, by dsimp; omega⟩, fun _ _ h ↦ Nat.add_le_add_left h _⟩
+  subinterval X.len Y.len (by omega)
 
 @[simp]
 theorem gluingInl_apply (X : SimplexCategory) (Y : SimplexCategory) (i : Fin (X.len + 1)) :
-    (gluingInl X Y).toOrderHom i = ⟨i.val, by dsimp; omega⟩ := (rfl)
+    (gluingInl X Y).toOrderHom i = ⟨i.val, by dsimp; omega⟩ := by
+  ext
+  simp [gluingInl, subinterval]
 
 @[simp]
 theorem gluingInr_apply (X : SimplexCategory) (Y : SimplexCategory) (i : Fin (Y.len + 1)) :
-    (gluingInr X Y).toOrderHom i = ⟨X.len + i.val, by dsimp; omega⟩ := (rfl)
+    (gluingInr X Y).toOrderHom i = ⟨X.len + i.val, by dsimp; omega⟩ := by
+  ext
+  simp [gluingInr, subinterval, Nat.add_comm]
 
 /-- The last vertex of the first factor is the first vertex of the second. -/
 theorem gluingInl_last_eq_gluingInr_zero (X : SimplexCategory) (Y : SimplexCategory) :
