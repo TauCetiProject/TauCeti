@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.Grp.Limits
 public import TauCeti.CategoryTheory.Sites.Descent.BandCenter.Banding
 public import TauCeti.CategoryTheory.Sites.Descent.BandCenter.Cover
 public import TauCeti.CategoryTheory.Sites.Descent.BandCenter.Local
-public import TauCeti.CategoryTheory.Sites.Whiskering
 
 /-!
 # The coefficients of a banding are the intrinsic central sections
